@@ -22,11 +22,16 @@ class FakeFarm:
 
 
 class Fake:
+    trees = None   # worker name -> True/False; None: every worker has the tree
+
     """A scripted farm: per worker, how much room it reports, whether it answers, and what a task's log says when it ends."""
 
     def __init__(self, room, away=(), logs=None):
         self.roomv, self.away, self.logs = dict(room), set(away), logs or {}
         self.submitted, self.tasks, self.n = [], {}, 0
+
+    def has_tree(self, w, c12):
+        return True if self.trees is None else self.trees.get(w["name"], True)
 
     def room(self, w):
         if w["name"] in self.away:
@@ -144,6 +149,29 @@ class Tests(unittest.TestCase):
         cl.log = lambda w, tid: "...a very long warning-filled log, cut off before the final line..."
         chunks, _ = self.go(c, cl)
         self.assertTrue(all(ch.state == "built" for ch in chunks))
+
+    def test_a_worker_without_the_tree_is_not_given_work_and_the_run_says_so(self):
+        c = cfg(("a1", "amd64"), ("a2", "amd64"))
+        cl = Fake({"a1": 5, "a2": 5})
+        cl.trees = {"a1": True, "a2": False}
+        chunks, _ = self.go(c, cl)
+        self.assertTrue(all(ch.state == "built" for ch in chunks))
+        self.assertEqual({w for w, _ in cl.submitted}, {"a1"})
+        self.assertIn("a2", fo.run.excluded)
+
+    def test_a_worker_that_loses_its_tree_mid_run_is_dropped_and_its_chunk_goes_elsewhere(self):
+        c = cfg(("a1", "amd64"), ("a2", "amd64"))
+        cl = Fake({"a1": 5, "a2": 5})
+        orig_log, orig_state = cl.log, cl.state
+
+        def state(w, tid):
+            name, script, key = cl.tasks[tid]
+            return ("failed", "exit status 1") if (name == "a1") else ("succeeded", "")
+        cl.state = state
+        cl.log = lambda w, tid: "bash: cd: /home/x/bz/farm/cccccccccccc: No such file or directory" if cl.tasks[tid][0] == "a1" else orig_log(w, tid)
+        chunks, _ = self.go(c, cl)
+        self.assertTrue(all(ch.state == "built" for ch in chunks))
+        self.assertIn("a1", fo.run.excluded)
 
     def test_chunks_are_cut_by_size_so_a_script_stays_under_the_farmd_argument_limit(self):
         targets = ["//pkgs/some/long/category/name%03d:name%03d" % (i, i) for i in range(400)]
