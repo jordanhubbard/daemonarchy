@@ -25,6 +25,7 @@ A commit is a **manifest of shards**; a shard is an immutable, content-addressed
 - **From the nearest source.** Per shard, in order: its own cache, **peers** (workers on the LAN serve their shard cache over HTTP; `srcsync.py serve`), the object store. A peer that
   is away or slow costs a short timeout, never correctness: the digest decides.
 - **Reuse the last tree.** Assembly starts from the closest tree the worker already has (hard links) and replaces only the shards whose digest changed.
+- **Checked before use.** `fanout.py` asks each worker whether it has the commit's tree (`has_tree`, which reads the `.synced` marker `farm.py` writes last), does not place work on one that lacks it, and drops one that loses it mid-run (#1148).
 - **Fallbacks.** If the shard path is not configured or fails, the sync falls back to a diff against the closest tree the worker has, then to the full archive.
 
 Git is needed only on the dispatcher. A worker needs python3 and a plain HTTP client.

@@ -185,9 +185,9 @@ output; several targets, and the steps of one target, run in order and stop at t
 kernel target prints the same sentence as the shell shim and exits 1. Ctrl-C cancels the job and waits until farmd has settled it
 (exit 130); the detach key (Ctrl-], `--detach-key`) leaves it running (exit 7); `make attach [ID]` rejoins the job (the newest
 `origin=make` one without an ID). Jobs carry the labels `origin=make`, `make=TARGET`, `cwd=DIR`. The pkg shim uses the same helpers
-(`run_job`, `attach_job`, `last_job_id`, `default_local_endpoint`, `parse_detach_key`, `report_failure` in `client.hpp`). Not done:
-`/usr/bin/make` still ships the shell script (`overlay-1.7/usr/bin/make`, tested by `tests/make-pkg-shims.sh`); switching the
-`pkgs/core/shims` package to the binary is a separate change.
+(`run_job`, `attach_job`, `last_job_id`, `default_local_endpoint`, `parse_detach_key`, `report_failure` in `client.hpp`). Done since: the
+`pkgs/core/shims` package installs this binary as `usr/bin/make` (#1067); the shell script `overlay-1.7/usr/bin/make` is gone, and the
+shim's tests are `make_shim_test`. `pkg` is no longer a shell shim either: it is `daemonarchy-pkg` (`//pkgs/sysutils/daemonarchy-pkg`, #1083).
 
 ## Requirements as built
 
@@ -519,5 +519,5 @@ The scripts the farm tooling runs from the controlling host, and their tests, ar
 FreeBSD `sh` (a hung `service farmd restart` session, a `null: unbound variable`): `farm.py`, `farmd-deploy.py` (the restart commands detach their
 standard streams), `farmd-rc-install.py`, `farmd-monitor.py`, `farmd-fleet-service-install.py`, `o13y-scrape.py`, `cache-relay.py`,
 `safe-reboot.py` and their tests (`safe_reboot_test.py`, `o13y_scrape_test.py`, `fleet_scripts_test.py`, `tests/farm.py`), with `fleetlib.py` for
-the ssh calls. Commands that run on a worker over ssh stay small shell one-liners, because the worker's own shell is what is there. `farmd` and
+the ssh calls (an index of each script is in [fleet scripts](fleet-scripts.md)). Commands that run on a worker over ssh stay small shell one-liners, because the worker's own shell is what is there. `farmd` and
 `farmctl` stay C++, and `etc/rc.d/farmd` stays a shell script because `rc.subr` requires it.

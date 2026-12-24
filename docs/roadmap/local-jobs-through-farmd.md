@@ -57,13 +57,13 @@ default) detaches (exit 7), farmd not running is exit 4 with a hint: there is no
 installer's own, tests) and read-only verbs stay in-process. The hooks live in `main_pkg.cc`; `dnix` itself does not link farmd.
 
 
-1. **Default start (built: `farmd-local-setup.sh` for rc.d and systemd, see farm-service.md; package: `//pkgs/core/farmd:farmd_nix` in the base manifest; open: confirming the image boots with it).** Ship farmd in the base closure and enable it on first boot: rc.d `farmd_enable=YES` on FreeBSD, the
+1. **Default start (built: `farmd-local-setup.sh` for rc.d and systemd, see farm-service.md; package: `//pkgs/core/farmd:farmd_nix` in the base manifest; done: the base image boots with it, receipts on aarch64 and amd64 in [farm service](farm-service.md), #1082 and #1092).** Ship farmd in the base closure and enable it on first boot: rc.d `farmd_enable=YES` on FreeBSD, the
    systemd unit on Linux guests, a generated `/etc/farmd/farmd.json` (node name from the hostname, unix socket, loopback listener).
 2. **Local kinds (built: `kinds.d/{bazel,dinst-install,dinst-pkg}.json`, per-kind root; built: `run_as: "submitter"` runs ordinary kinds as the unix-socket peer).** The allowlist needs kinds for the shim verbs (`bazel`, `nix-build`, `pkg-install`, `pkg-delete`, `sh` is not
    enough: root installs need `run_as`/a privileged kind with argument patterns).
-3. **Shims (make built: `//system/farmd-cpp:make`; pkg built: `daemonarchy-pkg`/`pkg`, see below; open: installing them as /usr/bin/make and pkg).** `make` and `pkg` become thin wrappers around `farmctl task run --endpoint unix:...`; `pkg install` on the
+3. **Shims (make built: `//system/farmd-cpp:make`; pkg built: `daemonarchy-pkg`/`pkg`, see below; built: `pkgs/core/shims` installs the C++ `make` as `usr/bin/make` and `//:world` carries `daemonarchy-pkg` as `usr/bin/pkg`).** `make` and `pkg` become thin wrappers around `farmctl task run --endpoint unix:...`; `pkg install` on the
    host itself runs as a privileged kind so ordinary users need no sudo.
-4. **Installer (open).** The installer submits its steps as jobs and attaches, so an install is detachable and survives a
+4. **Installer (built: #1061 `job` verb, #1071 interactive install as a farmd job, cancel and resume).** The installer submits its steps as jobs and attaches, so an install is detachable and survives a
    closed terminal.
 5. **Interrupt semantics for kinds (open, per kind).** Cancel kills the process group; a kind that must clean up (partial
    package installs) needs a TERM grace period before KILL; set per kind.
