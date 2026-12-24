@@ -13,6 +13,7 @@
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <regex>
 #include <sstream>
 
 #ifdef __FreeBSD__
@@ -21,6 +22,7 @@
 #include <sys/sysctl.h>
 #include <sys/types.h>
 #include <sys/user.h>
+#include <sys/devicestat.h>
 #endif
 
 namespace farmd {
@@ -92,6 +94,43 @@ bool mem_info(long long* total, long long* avail) {
   return true;
 #else
   (void)total; (void)avail;
+  return false;
+#endif
+}
+
+// Bytes the host's disks have read and written since boot: FreeBSD's kernel device statistics (the first long is a generation count, then one
+// struct devstat per device), Linux's /proc/diskstats (512-byte sectors, whole disks only).  False when the host offers neither.
+bool disk_io(long long* read_bytes, long long* write_bytes) {
+  *read_bytes = *write_bytes = 0;
+#ifdef __FreeBSD__
+  size_t n = 0;
+  if (sysctlbyname("kern.devstat.all", nullptr, &n, nullptr, 0) != 0 || n < sizeof(long)) return false;
+  std::string buf(n + 4096, '\0');
+  n = buf.size();
+  if (sysctlbyname("kern.devstat.all", &buf[0], &n, nullptr, 0) != 0 || n < sizeof(long)) return false;
+  const size_t cnt = (n - sizeof(long)) / sizeof(struct devstat);
+  const struct devstat* d = reinterpret_cast<const struct devstat*>(buf.data() + sizeof(long));
+  for (size_t i = 0; i < cnt; ++i) {
+    if ((d[i].device_type & DEVSTAT_TYPE_MASK) != DEVSTAT_TYPE_DIRECT) continue;
+    *read_bytes += static_cast<long long>(d[i].bytes[DEVSTAT_READ]);
+    *write_bytes += static_cast<long long>(d[i].bytes[DEVSTAT_WRITE]);
+  }
+  return true;
+#elif defined(__linux__)
+  std::ifstream f("/proc/diskstats");
+  if (!f) return false;
+  static const std::regex whole("^(sd[a-z]+|vd[a-z]+|nvme[0-9]+n[0-9]+|mmcblk[0-9]+)$");
+  std::string line;
+  while (std::getline(f, line)) {
+    std::istringstream ss(line);
+    long maj, mnr; std::string name; long long rd_ios, rd_merge, rd_sec, rd_ms, wr_ios, wr_merge, wr_sec;
+    if (!(ss >> maj >> mnr >> name >> rd_ios >> rd_merge >> rd_sec >> rd_ms >> wr_ios >> wr_merge >> wr_sec)) continue;
+    if (!std::regex_match(name, whole)) continue;
+    *read_bytes += rd_sec * 512;
+    *write_bytes += wr_sec * 512;
+  }
+  return true;
+#else
   return false;
 #endif
 }
