@@ -5,6 +5,10 @@
 - **Completion / archival evidence:** pending; complete when every `ours` row reads `ported` and no `base` row remains, verified by `check_targets.py --ports-tree` and a base-image install with no Python installed
 - **Related:** [default closure](default-closure.md), [farm service](farm-service.md), [native workspace](native-workspace.md)
 
+## Verification note (2026-12-24)
+
+Checked against `main`. The `overlay/` tree (the installer overlay, `overlay/usr/local/libexec/daemonarchy-installer/*`, `.../lib/daemonarchy-visual`, `.../profiles/base.packages`) was removed from `main` (#1131 and earlier ports), so the rows that name those paths record what was ported, not paths that exist: the installer is the C++ `pkgs/sysutils/daemonarchy-install/cc/` (the Python engine was removed in #912; only `distlib`, `ed25519`, `mkset`, `verify` remain under `daemonarchy_install/`), the UI is `//system/installer-ui`, `//system/platform-boot`, `//system/extensions` and `//system/visual`, and the guard test `tests/installer-profile.py` was removed with the overlay. `system/farmd` (Python) was removed (#905) and is `system/farmd-cpp`. The 1.7 `pkg` and `make` shims are C++ (`pkgs/sysutils/daemonarchy-pkg`, `system/farmd-cpp/make_shim.cpp`; the sh/jq worker, `tools/worker` and `overlay-1.7/usr/sbin/pkg` were retired in #1157). `pkgs/misc/opensolaris` does not exist; the pyzfs sources are `pkgs/kernel/core/contrib/openzfs/contrib/pyzfs`. `tools/retained-draft` and `native/*.py` were removed (#1131). The shipped-software language policy is C/C++ and Lua only.
+
 ## Rule (operator, 2026-12-21, narrowed the same day)
 
 The no-Python rule applies only to code we author. Third-party ports and their build tooling may use Python (git needs no Python-free build; udiskie and the desktop ports keep theirs). Build-time importers, generators and tests under `build/` and `scripts/` are out of scope for removal and are converted only when trivial. The shipped helpers of ours (the four in the order of work below) are being ported.
@@ -50,7 +54,7 @@ Classes used below: `base` (must go), `ours` (we wrote it; port to C/C++/Lua or 
 
 ## Build-time tooling (not rewritten)
 
-`build/**`, `scripts/*.py` (release, package feed, farm, key windows), `secureboot/{build,bundle,sign-boot-tree,module-inventory}.py`, `tools/{boottrace,linuxabi,retained-draft}`, `native/*.py`, `tests/*.py`, `pkgs/**/gen_*.py` (`drivers/gen_kmod.py`, `toolchain/clang/gen_bazel.py`) and vendored upstream test or doc scripts. Whether these may stay Python on builders is a separate operator decision.
+`build/**`, `scripts/*.py` (release, package feed, farm, key windows), `secureboot/{build,bundle,sign-boot-tree,module-inventory}.py`, `tools/{boottrace,linuxabi}` (`tools/retained-draft` and `native/*.py` no longer exist), `tests/*.py`, `pkgs/**/gen_*.py` (`drivers/gen_kmod.py`, `toolchain/clang/gen_bazel.py`) and vendored upstream test or doc scripts. Whether these may stay Python on builders is a separate operator decision.
 
 ## Order of work
 

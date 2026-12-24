@@ -4,12 +4,12 @@
 - **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
 - **Completion / archival evidence:** pending; a plan only, no Chromium code has been imported yet
 
-Status: plan only. No Chromium code has been imported. Roots: `port:www/chromium` in `profiles/desktop.manifest.json`
+Status: plan only. No Chromium code has been imported (verified 2026-12-24: `pkgs/www/` holds `epiphany`, `libnghttp2`, `nghttp2` and `webkit2-gtk41`; there is no `pkgs/www/chromium`, so `pkgs/www/chromium/patches/` below is the planned location). Roots: `port:www/chromium` in `profiles/desktop.manifest.json`
 (amd64 only, "no aarch64 package", default true).
 
 ## Source
 
-- Port version 154.0.8037.57 (`daemonarchy-ports/www/chromium`, 1661 files under `files/`, ports patches included).
+- Port version 154.0.8037.57 (`www/chromium` in the pre-monorepo `daemonarchy-ports` repository, 1661 files under `files/`, ports patches included).
 - Distfile `chromium-154.0.8037.57-linux.tar.xz`, 1.93 GB (sha256 pinned in the port's `distinfo`), plus a 16 MB PGO profdata
   tarball, pulseaudio 16.1 (headers only), the TypeScript 7 vendor tarball and 408 Rust crates (`Makefile.crates`).
 - Too large to commit. Import as a reference component (`source_ref`, like webkit and qt), the crates as a `cargo_vendor`
@@ -24,7 +24,7 @@ per-object reuse. Splitting it would need a Bazel-native GN/Ninja import, which 
 
 ## Dependencies
 
-Already in the monorepo as natives: icu, freetype2 (port uses bundled freetype), harfbuzz, cairo, libdrm, png, webp, dav1d,
+Already in the monorepo as natives (checked 2026-12-24 by directory name under `pkgs/*/`; `gtk3` is `pkgs/x11-toolkits/gtk30`, and `libpci` is `pkgs/devel/libpciaccess` or unverified): icu, freetype2 (port uses bundled freetype), harfbuzz, cairo, libdrm, png, webp, dav1d,
 libffi, libevent, jsoncpp, re2, nspr, nss, libgcrypt, libsecret, expat, fontconfig, wayland, libxkbcommon, libxml2, libxslt,
 gtk3, gdk-pixbuf, glib, at-spi2-core, dbus, libepoll-shim, libpci, flac, esbuild, nasm, xcb-proto, mesa, rust, llvm,
 and the epiphany/webkit closure (gtk, gcr, libsecret and others).
@@ -64,7 +64,7 @@ Estimates from published FreeBSD package builds; no Chromium build has been run 
 The shared Bazel cache (bazel-remote on ubumeh, partitioned per ABI) helps only for inputs that are separate Bazel actions:
 LLVM, Rust, ICU, node, Mesa and the GTK/Wayland closure above. Chromium's own build is one action, so a cache hit exists only
 for a repeat with identical inputs. On a cold build the plan is to take all dependency roots from the cache and build only
-Chromium on the farm. The cache wrapper (`build/cache/bz` with `abi-id`) is not in the monorepo yet; it lives in the 1.6-era
+Chromium on the farm. The cache wrapper (`bz` with `abi-id`, planned as `build/cache/`) is not in the monorepo (there is no `build/cache` directory; see [shared-caches](shared-caches.md)); it lives in the 1.6-era
 `daemonarchy-src` scripts, and macdaemon cannot resolve `ubumeh` today (tested with a plain connect). Until both are fixed,
 dependency roots build from source on the first run.
 
@@ -76,6 +76,8 @@ dependency roots build from source on the first run.
 4. aarch64 stays out of scope (no aarch64 package in the manifest).
 
 ## Farm kind for the build (applied 2026-12-22)
+
+Unverified from this repository: the `bazel-big` kind is host configuration of msibsd's farmd and is not in `system/farmd-cpp/etc` or `fleet/`.
 
 msibsd's farmd now has a second kind, `bazel-big`, identical to `bazel` except for its limits: maximum wall 86400 s, memory
 24 GiB, disk 64 GiB, CPU 2592000 s; default (what a submit gets without `resources`) wall 43200 s, memory 16 GiB, disk 48 GiB.
