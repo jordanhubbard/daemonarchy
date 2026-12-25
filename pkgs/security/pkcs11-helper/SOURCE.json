@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/pkcs11-helper-1.31.0.tar.bz2",
+ "sha256": "46f0067bccd7be2c28f88b8bca775172b9e52fb6fc1280b44ca8bb831433fef9",
+ "strip_prefix": "pkcs11-helper-1.31.0",
+ "version": "1.31.0",
+ "license": "BSD3CLAUSE GPLv2",
+ "origin": "security/pkcs11-helper",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-lib_pkcs11h-openssl.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "b4e82076e42f30027989504820e97994032f1a6f0d475e54d465e692d003494e"
+}

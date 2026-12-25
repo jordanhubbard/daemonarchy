@@ -1,0 +1,14 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/LibRaw-0.22.2.tar.gz",
+ "version": "0.22.2",
+ "license": "LGPL21 CDDL",
+ "origin": "graphics/libraw",
+ "package": "//pkgs/graphics/libraw",
+ "tarball_sha256": "de86b035655accff8d4010f1a221fdf50d353cb7b1422ba26f14a0db92612cfa",
+ "imported_patches": [
+  "patches/patch-Makefile.in",
+  "patches/patch-configure"
+ ],
+ "result_digest": "7b2ca19cf1b6fd63bb8c09ae2dbe1660f44d87789e21dc76cb486b3719741dbb",
+ "dropped_build_files": []
+}

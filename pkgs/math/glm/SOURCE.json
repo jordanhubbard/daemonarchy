@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/g-truc/glm/tar.gz/1.0.3",
+ "sha256": "6775e47231a446fd086d660ecc18bcd076531cfedd912fbd66e576b118607001",
+ "strip_prefix": "glm-1.0.3",
+ "version": "1.0.3",
+ "license": "MIT",
+ "origin": "math/glm",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-test_CMakeLists.txt"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "e21c85249233baddeabd38df066acf40ffd116b018f9098e54cc5acbf376bd9a",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

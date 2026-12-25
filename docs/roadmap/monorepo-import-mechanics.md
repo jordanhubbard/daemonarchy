@@ -14,7 +14,7 @@
 - Old-tree paths (`bin/echo`, `lib/libc`, `sys/modules`, `contrib/...`, `crypto/...`, `usr.bin/...`, `stand/`, `nix/`, `bazel/`, `share/`, `etc/`) are paths in the pre-monorepo `daemonarchy-src` and `daemonarchy-ports` trees, not paths in this repository. `bazel/ports.list`, `bazel/ports_index.json` and `nix/` are now `build/ports/ports.list`, `build/ports/ports_index.json` and `build/nix/world/`.
 - The `pkgs/<domain>` mapping (`pkgs/dev`, `libs`, `storage`, `sys`, `desktop`, `containers`, `apps`) and the destinations `drivers/native`, `drivers/linux`, `system/overlay/etc` and `tests/ports` were replaced by the one-level taxonomy `pkgs/<category>/<name>` ([taxonomy](monorepo-taxonomy.md), applied 2026-12-21; kernel modules are `pkgs/drivers-<class>/<module>`, 2026-12-23). `etc/` is `pkgs/core/etc`; there is no `system/overlay/` or `tests/ports/`. `pkgs/core/echo` is still `pkgs/core/echo`; `pkgs/libc/libc`, `pkgs/kernel/core`, `pkgs/boot/efi/*` and `pkgs/toolchain/*` exist as written.
 - `third_party/libecc` no longer exists (libecc was left behind with `crypto/libecc`, see the krb5 slice); `third_party/` holds only `bearssl`, `libder`, `openresolv`, `pjdfstest`.
-- `nix/check-nix.sh` and `nix/gen-components.py` were never imported; their replacements are `build/nix/check_nix.py` and `build/nix/gen_nix_components.py` (the old `build/check_nix.py` path in this text is `build/nix/check_nix.py`). `build/cache/*` does not exist. The `mk2bazel` ports generator is not in this repository.
+- `nix/check-nix.sh` and `nix/gen-components.py` were never imported; their replacements are `nixtool check` (`build/tools/check.cc`) and `nixtool gen-components` (`build/tools/check.cc`) (the old `build/check_nix.py` path in this text is `nixtool check` (`build/tools/check.cc`)). `build/cache/*` does not exist. The `mk2bazel` ports generator is not in this repository.
 - `tests/nix-install.sh` and the other installer tests were removed from `main` with the 1.6-only trees (#1131) and the Python installer engine (#912).
 - The `build/deps/{python,perl,ruby}` lockfile layout named in the super-source note below has not been created.
 - The path-map slices live in `build/fetch/slices/*.json`; `monoimport.py`, `genpathmap.py` and their tests (`build/tests/test_monoimport.py`, `test_genpathmap.py`) exist.
@@ -127,6 +127,34 @@ Every import records, per file, **source repository, source commit, original pat
 - the commit message of every importer commit names the source commits (the PR bodies of the import PRs repeat them).
 
 **`.literate/repository-lineage.json` is not written by the importer.** The plan says provenance goes there, but that file's nodes are Literate AI project identities (`urn:literate-ai:schema:v1:repository-lineage-node`, exact revisions, content identities of whole projects, with a 128-node limit) that `litai reparent` computes and validates; an importer writing them by hand would produce nodes that do not verify. The src and ports repositories enter the lineage as parents of the monorepo through litai, at the cutover (phase 5); the per-file provenance above is what litai does not carry. This is a deviation from the plan, **decided by the operator on 2026-12-20**: provenance lives in `build/fetch/provenance` and the path map only.
+
+## Fetching reference components: `srcref` (no Python)
+
+A reference component (`pkgs/<category>/<name>/` with `SOURCE.json`, `patches/`, no upstream source) is fetched by the `source_refs` module
+extension (`build/fetch/source_ref.bzl`). The fetch stage is Python-free (operator, 2026-12-24: Python is not a base build-time or runtime
+requirement); `source_ref.py`, `tree_digest.py`, `go_modcache.py`, `unpack_upstream.py` and `test_lzip.py` are gone and `build/fetch/srcref.{h,cc}`
+(C++17, standard library and POSIX only) replaced them:
+
+| Step | Who |
+|---|---|
+| download by sha256, mirrors tried in order, Go proxy downloads, archive extraction (tar.gz, xz, bz2, zst, zip) | Bazel: `rctx.download`, `rctx.extract` |
+| `SOURCE.json` validation (`srcref check`): a missing commit, sha256, name, urls or result_digest is a hard error, so a malformed `SOURCE.json` never builds | `srcref` |
+| archive sniffing (`magic`) and lzip decoding (`unlz`; Python's `lzma` module is not needed) | `srcref` |
+| the patch stage (`finish`): `patch -s -pN` for `patches` then this architecture's `arch_patches`, `delete`, removal of the `.orig` backups patch made, `result_digest` check (`SOURCE_REF_ARCH` or the host selects the digest of a per-architecture map) | `srcref`, which runs the host `patch` |
+| tree digest (`digest`), identical to the old `tree_digest.py` including its code-point file ordering, the symlink-to-directory quirk of `os.walk`, and the executable bit | `srcref` |
+| Go module cache (`gomod`): go.mod and zip hashes checked against `go.sum` h1 hashes (own zip reader and inflate) | Bazel downloads, `srcref` verifies |
+| `cargo_vendor`, `zig_deps`, `extra_archives`, `bazel_archive` | Starlark in `source_ref.bzl`, as before (`tar` for the last two) |
+| `import` (was `unpack_upstream.py`, including `--from-file` and `--normalize`): unpack a tarball in tree, apply patches, drop upstream Bazel files, write `SOURCE.json` (byte-identical JSON formatting) and the provenance file | `srcref import`; run `bazel run //build/fetch:srcref -- import ...` or set `SRCREF` for `tools/portgen`; the tarball is unpacked with the host `tar`, a missing `--from-file` downloads with `curl` |
+
+**Bootstrap.** A repository rule cannot use a `cc_binary`, because no toolchain is resolved at fetch time. `srcref_tool` (also in `source_ref.bzl`)
+therefore compiles the three `srcref` sources once with the host C++ compiler (`c++`, then `clang++`, `g++`; `CXX` overrides) into
+`@srcref_tool//:srcref`, which every `source_ref` repository runs. A host with only the FreeBSD base needs nothing else for a fetch: `c++` (clang), `patch`
+and `tar` are base utilities, and `git` only for a `git` kind (none is in use). No prebuilt binary is checked in and none is downloaded. The same
+sources are `//build/fetch:srcref` (a normal `cc_binary` for the exec platform) and are tested by `//build/fetch:srcref_test`
+(validation, digest, ordering, patch stage, lzip, zip and Go hashes, JSON writer, import).
+
+Not carried over: the kind `command` (its `build/fetch/commands` directory does not exist and no `SOURCE.json` uses it; validation still names it and the
+fetch fails with a message), and the old standalone `source_ref.py fetch` (it downloaded with urllib; downloads are now Bazel's).
 
 ## Rewriting labels and path literals
 
@@ -292,7 +320,7 @@ Hand-written, separate commits:
 - `build/gen_world_members.lua` writes `build/world_members.bzl` from `bazel query` over `//...` (kinds `cc_binary`, `kmod_rule`, `kernel_build`, minus `build/world_exclusions.txt`; the CPU split comes from `target_compatible_with`). It holds no package path, so it follows whatever layout the tree has; no `make -V`. While packages of the tree do not load (slices still landing) it refuses to write and exits 2, because the result would drop their members.
 - `build/gen_world_members.lua --check` runs it with `--check`: exit 1 when a native target is neither a member nor named, with a reason, in `build/world_exclusions.txt` (a slice landed a package nobody wired), or a member no longer exists; exit 2 when it matches only the packages that load. The exclusion list holds the old build-time generator patterns, rewritten to the mapped labels.
 - `build/world.bzl` (obj_stage) stages by the member's own package path as before (`<name>/usr/src/<machine>/<package>/<file>`; slice 1's stage comparison maps it back); the kernel packages (`pkgs/kernel/core`) and the module prefixes (`drivers/native/`, `drivers/linux/`) became attributes with those defaults instead of the old `sys` and `sys/modules` strings in code. `build/world.bzl` and `build/BUILD.bazel` are hand-owned from here and were removed from the `echo` slice (selection and provenance), so a re-import does not overwrite them.
-- `build/nix/check_nix.py` replaces `check-nix.sh`: every package that owns world members must have a component in `build/nix/world/comp_*.bzl`, looking the package up under the directory it was imported from.
+- `nixtool check` (`build/tools/check.cc`) replaces `check-nix.sh`: every package that owns world members must have a component in `build/nix/world/comp_*.bzl`, looking the package up under the directory it was imported from.
 
 Measured on amd64 (FreeBSD builder, Bazel 9.3.3, fresh output root), main at `0427336e` plus this change: `bazel build //:world` stages `world/usr/src/amd64.amd64/pkgs/core/echo/echo` with SHA-256 `87cab035...e5` (identical to slice 1); `//build/nix/world:bin_echo` builds; `build/gen_world_members.lua --check` reports 33 native targets in packages that already load and are not in `//:world` (flua, libc.so.7, the MIT krb5 libraries, libz, libmagic, rpcgen and others: other slices landed them but `world_members.bzl` still lists only echo) and 17 packages that do not load yet (third_party and `pkgs/kernel/core` parts whose `.bzl` or dependencies are not imported). Regenerating the lists now would add members whose dependencies are missing and break `//:world`, so the list is left alone until the tree loads; the check says so. `build/check_nix.py` exits 0 for the one listed member; `nix/check-nix.sh` exited 1 on the old main (sys/modules, tools and clang directories without a component) and that gap list returns when the kernel and tools slices are in.
 
@@ -326,7 +354,7 @@ Built with `//:world` in the monorepo and `//echo_world:world` (same members, ol
 ### Nix components for every world member (2026-12-21)
 
 - Slice `nix` was re-run against the taxonomy layout: `filter_component_lists` entries take `taxonomy_map` (`build/fetch/taxonomy-map.tsv`), so the component lists name `//pkgs/<category>/<name>` labels (the path map still yields the pre-rename component; `rename_taxonomy.translate_label` finishes it). 1,011 hand-kept components stay, 42 are left behind, 173 wait for their package.
-- `build/nix/gen_nix_components.py` writes `build/nix/world/comp_generated.bzl`: one component for every package that owns world members and has no hand-kept entry (958 at this writing, 946 of them kernel modules), the install layout taken from the rule kind found by `bazel query` (`kmod_rule` to `boot/modules`, `kernel_link` to `boot/kernel`, `cc_binary` to `usr/bin`, a shared object to `usr/lib`). A new Bazel component therefore needs no hand-written entry; a hand entry (man pages, links, renames) in another `comp_*.bzl` wins. `build/nix/check_nix.py` fails when a member package has neither. `build/nix/world/BUILD.bazel` is hand-owned from here (dropped from slice `nix`).
+- `nixtool gen-components` (`build/tools/check.cc`) writes `build/nix/world/comp_generated.bzl`: one component for every package that owns world members and has no hand-kept entry (958 at this writing, 946 of them kernel modules), the install layout taken from the rule kind found by `bazel query` (`kmod_rule` to `boot/modules`, `kernel_link` to `boot/kernel`, `cc_binary` to `usr/bin`, a shared object to `usr/lib`). A new Bazel component therefore needs no hand-written entry; a hand entry (man pages, links, renames) in another `comp_*.bzl` wins. `nixtool check` (`build/tools/check.cc`) fails when a member package has neither. `build/nix/world/BUILD.bazel` is hand-owned from here (dropped from slice `nix`).
 - The jail sandbox needs the Nix 2.37 source build of the trial (`nix-freebsd-trial-20261217.md`, installed under the trial prefix with `LD_LIBRARY_PATH` of its `lib` and boost, and the `nixbld` build user): the stock `pkg` Nix 2.32.4 answers `sandboxing builds is not supported on this platform` for every derivation that is not already in the store. The earlier "jail builds" of bin_cat, chmod, ls, sh and env on the first host were store hits, not sandbox builds; the sandbox-less builds are marked as such in the evidence.
 
 ## Not done (as of slice 3, 2026-12-21; superseded)

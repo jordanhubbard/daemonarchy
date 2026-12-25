@@ -1,0 +1,17 @@
+<map id="emojidef.c" name="emojidef.c">
+<area shape="rect" id="Node000001" title="Emoji&#45;related routine and data that are used internally." alt="" coords="58,5,139,31"/>
+<area shape="rect" id="Node000002" href="$emojidef_8h.html" title="Definitions of internal data structure and function for extended pictographs." alt="" coords="58,153,139,178"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="84,33,62,54,45,80,43,96,48,112,72,141,67,144,43,115,38,97,40,78,58,50,80,30"/>
+<area shape="rect" id="Node000003" href="$unibreakdef_8h.html" title="Header file for private definitions in the libunibreak library." alt="" coords="89,226,188,252"/>
+<area shape="poly" id="edge8_Node000001_Node000003" title=" " alt="" coords="117,30,139,50,157,78,165,113,165,150,159,184,151,212,146,211,154,183,159,149,160,114,152,80,135,54,113,33"/>
+<area shape="rect" id="Node000007" href="$emojidata_8c.html" title=" " alt="" coords="54,79,143,105"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="101,31,101,63,96,63,96,31"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="107,177,127,212,122,214,103,180"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="5,300,80,326"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="124,255,72,293,69,289,121,250"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="104,300,173,326"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="141,252,141,284,136,284,136,252"/>
+<area shape="rect" id="Node000006" href="$unibreakbase_8h.html" title="Header file for common definitions in the libunibreak library." alt="" coords="197,300,307,326"/>
+<area shape="poly" id="edge5_Node000003_Node000006" title=" " alt="" coords="159,250,221,289,218,294,156,255"/>
+<area shape="poly" id="edge7_Node000007_Node000002" title=" " alt="" coords="101,105,101,137,96,137,96,105"/>
+</map>

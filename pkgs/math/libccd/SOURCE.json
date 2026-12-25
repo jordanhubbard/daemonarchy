@@ -1,0 +1,22 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/danfis/libccd/tar.gz/v2.1",
+ "sha256": "542b6c47f522d581fbf39e51df32c7d1256ac0c626e7c2b41f1040d4b9d50d1e",
+ "strip_prefix": "libccd-2.1",
+ "version": "v2.1",
+ "license": "BSD3CLAUSE",
+ "origin": "math/libccd",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "a6f3b21ee036f2cb364c51e92cdf00705a82e90bc52255b52e3f87dd9f194f92",
+ "dropped_files": [
+  ".gitignore",
+  "src/.gitignore",
+  "src/testsuites/.gitignore",
+  "src/testsuites/cu/.gitignore"
+ ]
+}

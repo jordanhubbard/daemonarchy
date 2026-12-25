@@ -1,9 +1,8 @@
 """dist_set: a DIST-001 set from Bazel-built components (INSTALL-001, image-assembly step 2).
 
-The packages are nix_install targets (build/nix/world/install.bzl). One action lays each out as a store directory
-(build/dist/mkindex.py), writes the package index and packs the manifest's closure into a chunk store with
-build/closure/mkdist.py. Nothing is signed: signing is a release step outside the build, and no key reaches Bazel. The set is
-named ``<manifest>-partial`` while roots of the manifest (Nix, ports) are not among the packages; the report says which.
+The packages are nix_install targets (build/nix/world/install.bzl). One action (`disttool dist-set`, //build/tools) lays each out as a store
+directory, writes the package index and packs the manifest's closure into a chunk store. Nothing is signed: signing is a release step
+outside the build, and no key reaches Bazel. The set is named ``<manifest>-partial`` while roots of the manifest (Nix, ports) are not among the packages; the report says which.
 """
 
 load("//build/nix/world:install.bzl", "NixPkgInfo")
@@ -22,32 +21,25 @@ def _dist_set_impl(ctx):
         inputs += [i.tree, i.manifest, i.needs, i.provides]
     list_file = ctx.actions.declare_file(ctx.label.name + ".list")
     ctx.actions.write(list_file, "\n".join(sorted(rows)) + "\n")
-    tools = [ctx.file._mkindex, ctx.file._dist, ctx.file._mkdist, ctx.file._manifest] + ctx.files.manifests
-    ctx.actions.run_shell(
-        inputs = inputs + [list_file] + tools,
+    ctx.actions.run(
+        executable = ctx.executable._disttool,
+        arguments = [
+            "dist-set",
+            "--list", list_file.path,
+            "--store", store.path,
+            "--index", index.path,
+            "--name", ctx.attr.manifest,
+            "--arch", ctx.attr.arch,
+            "--abi", ctx.attr.abi,
+            "--dir", ctx.files.manifests[0].dirname,
+            "--out", dist.path,
+            "--report", report.path,
+            "--log", log.path,
+        ],
+        inputs = inputs + [list_file] + ctx.files.manifests,
         outputs = [dist, store, report, index, log],
         mnemonic = "DistSet",
         progress_message = "Packing the %s set %s" % (ctx.attr.manifest, ctx.label.name),
-        command = """set -e
-W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
-python3 {mkindex} --list {lst} --store {store} --index "$W/index.json" --allow-conflicts 2> {log}
-cp "$W/index.json" {index}
-python3 {mkdist} set {name} --arch {arch} --index "$W/index.json" --out {out} --abi {abi} --dir {profiles} --partial > {report} 2>> {log}
-""".format(
-            mkindex = ctx.file._mkindex.path,
-            mkdist = ctx.file._mkdist.path,
-            lst = list_file.path,
-            name = ctx.attr.manifest,
-            arch = ctx.attr.arch,
-            abi = ctx.attr.abi,
-            store = store.path,
-            out = dist.path,
-            report = report.path,
-            index = index.path,
-            log = log.path,
-            profiles = ctx.files.manifests[0].dirname,
-        ),
-        use_default_shell_env = True,
     )
     return [DefaultInfo(files = depset([dist, store, report, index, log]))]
 
@@ -59,9 +51,6 @@ dist_set = rule(
         "arch": attr.string(mandatory = True, values = ["amd64", "aarch64"]),
         "abi": attr.string(mandatory = True, doc = "The set's ABI string, e.g. freebsd16.0-amd64."),
         "manifests": attr.label(default = "//profiles:manifests", allow_files = True),
-        "_mkindex": attr.label(default = "//build/dist:mkindex.py", allow_single_file = True),
-        "_dist": attr.label(default = "//build/dist:dist.py", allow_single_file = True),
-        "_mkdist": attr.label(default = "//build/closure:mkdist.py", allow_single_file = True),
-        "_manifest": attr.label(default = "//build/closure:manifest.py", allow_single_file = True),
+        "_disttool": attr.label(default = "//build/tools:disttool", executable = True, cfg = "exec"),
     },
 )

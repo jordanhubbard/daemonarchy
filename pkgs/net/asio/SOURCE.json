@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/asio-1.38.2.tar.bz2",
+ "sha256": "c04e0e66ac29741faad763a56f3c50196421d4b968009fc237c53314769bf8ad",
+ "strip_prefix": "asio-1.38.2",
+ "version": "1.38.2",
+ "license": "BSL",
+ "origin": "net/asio",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-configure"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "11f7f650168d6ca3dbcc5f66817e7df1bbd800139c02d7e2153b12249059af44"
+}

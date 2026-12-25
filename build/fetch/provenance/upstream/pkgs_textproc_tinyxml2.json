@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/leethomason/tinyxml2/tar.gz/11.0.0",
+ "version": "11.0.0",
+ "license": "ZLIB",
+ "origin": "textproc/tinyxml2",
+ "package": "//pkgs/textproc/tinyxml2",
+ "tarball_sha256": "5556deb5081fb246ee92afae73efd943c889cef0cafea92b0b82422d6a18f289",
+ "imported_patches": [],
+ "result_digest": "5084538f6ef52551a6edb1073497c6091cca12cb9c56dcd6fccf7a241c17ed60",
+ "dropped_build_files": []
+}

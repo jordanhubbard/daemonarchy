@@ -36,7 +36,7 @@ The identity string is `<origin>/<name>@<version>+<source-hash:12>.<recipe-hash:
 
 ### Where each key family uses it
 
-- **Nix store path.** The output hash input is `id`, not the Bazel label or path. `nix_pkg` already writes `origin`, `pname`, `version` into `meta.json` and `default.nix`; it gains `source-hash` and `recipe-hash` there (computed by `stage.py` from the staged input list, which it already reads).
+- **Nix store path.** The output hash input is `id`, not the Bazel label or path. `nix_pkg` already writes `origin`, `pname`, `version` into `meta.json` and `default.nix`; it gains `source-hash` and `recipe-hash` there (computed by `nixtool stage` from the staged input list, which it already reads).
 - **Distribution artifacts.** The path manifest of [distribution-format](distribution-format.md) carries the `id` next to the ABI id it already has. Chunk digests are content addressed and stay as they are; set manifests list path-manifest digests, so they are untouched.
 - **Bazel remote cache.** Bazel's own action keys cannot be made path independent; this is its design. Two options, to be decided by the operator:
   1. *Accept one cold start* per layout change and keep the layout stable after the import (the importer's map is the last move). No work, honest about the cost.

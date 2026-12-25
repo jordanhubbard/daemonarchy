@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-2-Clause
 // Distribution manifests (DIST-002), read side: validate a <name>.manifest.json and resolve the roots of a composition for an
-// architecture. Same rules as build/closure/manifest.py (which mkdist.py still uses); only what the repository checks need is here.
+// architecture. The set builder (build/tools/manifest.cc, disttool) has its own, fuller resolver; only what the repository checks need is here.
 #pragma once
 #include <map>
 #include <string>

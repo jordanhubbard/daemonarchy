@@ -6,7 +6,7 @@ port()       the macro a generated per-port BUILD.bazel calls: port_build + port
 """
 
 load("//build/rules:providers.bzl", "PkgOutputInfo")
-load(":toolchain.bzl", "BASE_ENV", "PLIST_PYTHON", "hermetic", "toolchain_for")
+load(":toolchain.bzl", "BASE_ENV", "hermetic", "toolchain_for")
 
 PortInfo = provider(doc = "The package contents of a port.", fields = {"root": "tree artifact with usr/local/...", "plist": "file listing the package", "closure": "depset of the roots of the port and of all the ports it depends on"})
 
@@ -46,7 +46,7 @@ def _port_build_impl(ctx):
     s += _var("SRC_DISTS", " ".join([f.path for f in ctx.files.src]) if not marks else "")
     s += _var("STAGE_OUT", stage.path)
     s += _var("PYINSTALL", ctx.file._pyinstall.path)
-    s += _var("GOMODTXT", ctx.file._gomodtxt.path)
+    s += _var("NIXTOOL", ctx.executable._nixtool.path)
     s += _var("PATCHES", " ".join([p.path for p in patches]))
     s += _var("DIST_PATCHES", " ".join(dist_patches))
     s += _var("EXTRA_PATCHES", " ".join(ctx.attr.extra_patches))
@@ -117,7 +117,7 @@ def _port_build_impl(ctx):
     s += _var("ENV_EXPORTS", "\n".join(exports) if exports else ":")
     for hook in ["do_extract", "post_extract", "pre_patch", "post_patch", "pre_configure", "do_configure", "post_configure", "pre_build", "do_build", "post_build", "pre_install", "do_install", "post_install", "post_install_options", "post_stage"]:
         s += _var(hook.upper(), "\n".join(getattr(ctx.attr, hook)))
-    inputs = ctx.files.src + patches + ctx.files.dist_patches + ctx.files.files + [ctx.file._driver, ctx.file._pyinstall, ctx.file._gomodtxt]
+    inputs = ctx.files.src + patches + ctx.files.dist_patches + ctx.files.files + [ctx.file._driver, ctx.file._pyinstall, ctx.executable._nixtool]
     for k in ctx.attr.native_inputs:
         inputs.append(k.files.to_list()[0])
     for f, var in ctx.attr.native_inputs.items():
@@ -241,7 +241,7 @@ port_build = rule(
         "post_install_options": attr.string_list(),
         "_driver": attr.label(default = "//build/ports:driver/port_build.sh", allow_single_file = True),
         "_pyinstall": attr.label(default = "//build/ports:driver/pyinstall.py", allow_single_file = True),
-        "_gomodtxt": attr.label(default = "//build/ports:driver/gomodtxt.py", allow_single_file = True),
+        "_nixtool": attr.label(default = "//build/tools:nixtool", executable = True, cfg = "exec"),
     },
 )
 
@@ -250,7 +250,7 @@ def _port_install_impl(ctx):
     lst = ctx.actions.declare_file(ctx.label.name + ".plist")
     stage = ctx.files.stage[0]
     args = ["--stage", stage.path, "--out", out.path, "--list", lst.path]
-    inputs = [stage, ctx.file._plist_py]
+    inputs = [stage]
     if ctx.file.plist:
         args += ["--plist", ctx.file.plist.path]
         inputs.append(ctx.file.plist)
@@ -279,13 +279,12 @@ def _port_install_impl(ctx):
     for k, v in ctx.attr.plist_sub.items():
         args += ["--sub", "%s=%s" % (k, v)]
     ctx.actions.run(
-        executable = "/bin/sh",
-        arguments = ["-c", 'exec %s "$@"' % PLIST_PYTHON, "plist", ctx.file._plist_py.path] + args,
+        executable = ctx.executable._nixtool,
+        arguments = ["plist"] + args,
         inputs = inputs,
         outputs = [out, lst],
         mnemonic = "PortPlist",
         progress_message = "Checking the plist of %s" % ctx.label.name,
-        use_default_shell_env = True,
     )
     closure = depset([out], transitive = [d[PortInfo].closure for d in ctx.attr.deps])
     # A native upstream_build can depend on a converted port: PkgOutputInfo.root is the port's tree re-rooted from usr/local to
@@ -344,7 +343,7 @@ port_install = rule(
         "auto_dirs": attr.string_list(doc = "directories whose files the framework adds to the plist (gem files)"),
         "perl_packlist": attr.bool(default = False, doc = "USES=perl5: .packlist files are added to the plist"),
         "tolerate_unlisted": attr.string_list(doc = "directories whose files absent from the plist are not packaged"),
-        "_plist_py": attr.label(default = "//build/ports:driver/plist.py", allow_single_file = True),
+        "_nixtool": attr.label(default = "//build/tools:nixtool", executable = True, cfg = "exec"),
     },
 )
 

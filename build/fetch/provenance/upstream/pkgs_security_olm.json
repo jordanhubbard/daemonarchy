@@ -1,0 +1,16 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/matrix-org-olm-6d767aaf29bdf15571c2ef4d3f8f9e953de03733_GL0.tar.gz",
+ "version": "3.2.13",
+ "license": "APACHE20",
+ "origin": "security/olm",
+ "package": "//pkgs/security/olm",
+ "tarball_sha256": "aa01390d2704e6311bbe65a5c41f7b81cc045968b225c20071db5456162e7157",
+ "imported_patches": [
+  "patches/patch-include_olm_list.hh"
+ ],
+ "result_digest": "f84967ec59dbbf81cda222b2846255d9c0f4e649f8cfbbedf9ef432bf410010a",
+ "dropped_build_files": [
+  "lib/doctest/WORKSPACE",
+  "lib/doctest/doctest/BUILD.bazel"
+ ]
+}

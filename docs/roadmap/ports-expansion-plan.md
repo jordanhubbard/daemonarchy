@@ -177,7 +177,7 @@ Total 104 origins.
 ## Changes while importing
 
 - Batch 1 imported 11 of 16: `dns/libidn2` waits for `devel/libunistring`, which is a converted `port()` rule (`:pkg`) that an `upstream_build` cannot depend on; it moves to the batch that converts libunistring natively. `lang/gawk` (the source is a `.tar.lz`; the fetcher has no lzip reader), `devel/libunwind` (three patches and an LLVM libunwind already in base) and `devel/protobuf-c` (needs `devel/protobuf` checked) moved to a later batch. `databases/lmdb0` and `devel/boost-libs` were already native under their origin and were counted twice by the first ranking.
-  Resolved: `port_install` now also provides PkgOutputInfo (its tree re-rooted from usr/local to usr), so an `upstream_build` can depend on any converted port; the source fetcher reads `.tar.lz` (`source_ref.lzip_decompress`, standard library, `build/fetch/test_lzip.py`). `libidn2` and `gawk` follow in batch 2.
+  Resolved: `port_install` now also provides PkgOutputInfo (its tree re-rooted from usr/local to usr), so an `upstream_build` can depend on any converted port; the source fetcher reads `.tar.lz` (`srcref unlz`, C++, `build/fetch/srcref_test.cc`). `libidn2` and `gawk` follow in batch 2.
 
 ## Procedure per batch
 
@@ -196,3 +196,16 @@ Total 104 origins.
 - A converted port (`port_build`) needs `PortInfo` from its deps, and a native component does not provide it; a port whose dependency ports were never converted (Python, Ruby and Perl module ports, which do not ship, plus a few C ports) is listed in `.bazelignore` with `check_labels.py --closure`. Remove a line when its dependencies land. A native-to-PortInfo adapter would let the C ones back in.
 - Slave ports (gettext-runtime, gettext-tools, libltdl) pointed at a master port's `distinfo` that is not in the tree: each carries a copy.
 - `check_labels.lua` runs on pull requests (`.github/workflows/package-labels.yml`).
+
+## Ports backfill (portgen), blocked ports
+
+Batches of generator-converted ports; one pull request each, built on both ABIs on the farm (`farmctl fanout`). Ports that could not be converted yet:
+
+- `devel/libfmt`: the distfile is a `.zip`; `build/fetch/unpack_upstream.py` reads tarballs only.
+- `graphics/jasper`: `distcache.freebsd.org` timed out twice at 1.6 of 2.1 MB; retry later.
+
+- `print/qpdf` (backfill 2): `distcache.freebsd.org` reset the connection twice while fetching the distfile; retry later.
+
+- `www/neon` (backfill 3): `configure` looks for `SSL_library_init`, which OpenSSL 3 has only as a macro; needs a configure patch or `--without-ssl`. Left as a wrapper.
+- `www/aria2` (backfill 3): its default options need libxml2 and cppunit (and libgcrypt's `gpgrt-config` looks for `gcc`), none native yet. Left as a wrapper.
+- Generator gaps seen in backfill 3 (rc, sflowtool, libhangul, gumbo), fixed in `tools/portgen`: an option's `MAKE_ARGS` value with a quoted space is one word and a variable that extends itself (`CFLAGS="${CFLAGS} -static"`) reads the environment; a modifier holding `${VAR}` (`:S|^|${WRKSRC}/|`) closes at its own brace, applies to every word and, with two slashes after its colon (`:S/a/b/`), is no longer left unresolved; `autoreconf -fi` is preceded by `touch` of the ChangeLog, NEWS, README and AUTHORS the unpacked tree lacks; a default-on `TEST`/`TESTS` option with a `_BUILD_DEPENDS` (a test framework) is left off. Checked by diffing the recipe of 901 ports (the plan, and every generated package) before and after: only ports that were wrong or hand-fixed changed, and no earlier generated package other than gumbo, rc and sflowtool.

@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/diffutils-3.12.tar.xz",
+ "sha256": "7c8b7f9fc8609141fdea9cece85249d308624391ff61dedaf528fcb337727dfd",
+ "strip_prefix": "diffutils-3.12",
+ "version": "3.12",
+ "license": "GPLv3+",
+ "origin": "textproc/diffutils",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "5094d1b83406bbe3570673834d039bacf8ff3353fd7d6517284071368d9f9ddd"
+}

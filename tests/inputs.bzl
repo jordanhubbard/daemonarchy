@@ -204,9 +204,6 @@ TEST_INPUTS = {
         "//:release/current.json",
         "//:release/parity-1.5.1.json",
         "//:scripts/import-apple-bcm4364-firmware.py",
-        "//:scripts/peer-discover.py",
-        "//:scripts/peer-fetch.py",
-        "//:scripts/peer-serve.py",
         "//:secureboot/README.md",
         "//:tools/boottrace/msi-dev10-queue.txt",
         "//:tools/boottrace/qemu/rtc-0x70-conflict.asl",
@@ -453,9 +450,6 @@ TEST_INPUTS = {
         "//:.claude/skills/fleet-workers/SKILL.md",
         "//:fleet/config.json",
     ],
-    "nix_stage_modes_py": [
-        "//build/nix:stage.py",
-    ],
     "key_windows_design_sh": [
         "//:scripts/key-windows/boot-full-run.sh",
         "//:scripts/key-windows/boot-full-window.sh",
@@ -467,16 +461,6 @@ TEST_INPUTS = {
     ],
     "install_world_rules_sh": [
         "//build/nix/world:install-world.sh",
-    ],
-    "peer_discover_py": [
-        "//:scripts/peer-discover.py",
-    ],
-    "peer_fetch_py": [
-        "//:scripts/peer-fetch.py",
-    ],
-    "peer_serve_py": [
-        "//:scripts/peer-fetch.py",
-        "//:scripts/peer-serve.py",
     ],
     "resign_boot_bundle_rebundle_sh": [
         "//:VERSION",

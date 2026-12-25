@@ -1,0 +1,10 @@
+<map id="eastasianwidthdef.h" name="eastasianwidthdef.h">
+<area shape="rect" id="Node000001" title=" " alt="" coords="118,5,256,31"/>
+<area shape="rect" id="Node000002" href="$eastasianwidthdata_8c.html" title=" " alt="" coords="5,79,150,105"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="157,42,98,81,95,76,154,37"/>
+<area shape="rect" id="Node000003" href="$eastasianwidthdef_8c.html" title=" " alt="" coords="64,153,201,178"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="183,46,164,106,141,153,136,151,159,104,178,45"/>
+<area shape="rect" id="Node000004" href="$linebreak_8c.html" title="Implementation of the line breaking algorithm as described in Unicode Standard Annex 14." alt="" coords="225,79,309,105"/>
+<area shape="poly" id="edge4_Node000001_Node000004" title=" " alt="" coords="213,39,255,77,252,81,210,43"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="98,115,125,151,121,154,94,118"/>
+</map>

@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/rakitzis/rc/tar.gz/v1.7.4",
+ "sha256": "0b83f8698dd8ef44ca97b25c4748c087133f53c7fff39b6b70dab65931def8b0",
+ "strip_prefix": "rc-1.7.4",
+ "version": "v1.7.4",
+ "license": "ZLIB",
+ "origin": "shells/rc",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile.am"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "2eb76ce4686d778a5c854003dbd61f0f2a264dde609cdec312b098958ab67f34",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

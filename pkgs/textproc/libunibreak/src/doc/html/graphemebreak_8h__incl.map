@@ -1,0 +1,7 @@
+<map id="graphemebreak.h" name="graphemebreak.h">
+<area shape="rect" id="Node000001" title="Header file for the grapheme breaking algorithm." alt="" coords="35,5,156,31"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,79,74,105"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="88,33,60,68,56,65,84,30"/>
+<area shape="rect" id="Node000003" href="$unibreakbase_8h.html" title="Header file for common definitions in the libunibreak library." alt="" coords="98,79,208,105"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="107,30,136,65,132,68,103,33"/>
+</map>

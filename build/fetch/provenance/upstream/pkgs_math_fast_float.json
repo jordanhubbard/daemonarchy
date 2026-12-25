@@ -1,0 +1,16 @@
+{
+ "url": "https://codeload.github.com/fastfloat/fast_float/tar.gz/v8.3.0",
+ "version": "v8.3.0",
+ "license": "APACHE20 BSL MIT",
+ "origin": "math/fast_float",
+ "package": "//pkgs/math/fast_float",
+ "tarball_sha256": "90485994d0fed61d0693e8dba32c464b0e8adf7f2e7c2efbf5bff0df5ef5b13f",
+ "imported_patches": [],
+ "result_digest": "c9f4c1765d448be76804fae532b745084ee6cea4f87ed5edf3a204a7de788c51",
+ "dropped_build_files": [
+  ".bazelrc",
+  "BUILD.bazel",
+  "MODULE.bazel",
+  "tests/BUILD.bazel"
+ ]
+}

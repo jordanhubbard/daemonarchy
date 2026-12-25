@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/fukuchi/libqrencode/tar.gz/v4.1.1",
+ "sha256": "5385bc1b8c2f20f3b91d258bf8ccc8cf62023935df2d2676b5b67049f31a049c",
+ "strip_prefix": "libqrencode-4.1.1",
+ "version": "v4.1.1",
+ "license": "LGPL21",
+ "origin": "graphics/libqrencode",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "bf063dfe08d08cb5e35ed52c510ab0eb32c716efd2281d663ad15feefaa73d91",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}
