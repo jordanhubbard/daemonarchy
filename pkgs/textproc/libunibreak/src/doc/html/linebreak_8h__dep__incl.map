@@ -1,0 +1,7 @@
+<map id="linebreak.h" name="linebreak.h">
+<area shape="rect" id="Node000001" title="Header file for the line breaking algorithm." alt="" coords="64,5,148,31"/>
+<area shape="rect" id="Node000002" href="$linebreak_8c.html" title="Implementation of the line breaking algorithm as described in Unicode Standard Annex 14." alt="" coords="5,79,90,105"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="89,45,59,80,55,77,85,41"/>
+<area shape="rect" id="Node000003" href="$linebreakdef_8c.html" title="Definition of language&#45;specific data." alt="" coords="114,79,216,105"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="128,41,157,77,153,80,124,45"/>
+</map>

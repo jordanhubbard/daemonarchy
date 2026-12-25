@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/rpm-software-management/popt/tar.gz/14c42b4",
+ "sha256": "26b41ba003ed8a755b87bc912109d62eb9b593b38a07d56b458010cc53fca7ca",
+ "strip_prefix": "popt-14c42b4",
+ "version": "1.19",
+ "license": "MIT",
+ "origin": "devel/popt",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-popt.3"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "ff83bb8c669113770defe9bc2316c7c3760717cca90b185a0440b3322b25d3f1",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

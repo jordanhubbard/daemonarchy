@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/nodejs/llhttp/tar.gz/release/v9.4.3",
+ "version": "release/v9.4.3",
+ "license": "MIT",
+ "origin": "www/llhttp",
+ "package": "//pkgs/www/llhttp",
+ "tarball_sha256": "1eb813c7437b31a87496a1cd3ed79f00746720f5e7e29c79b42c02cb69f36c39",
+ "imported_patches": [],
+ "result_digest": "5ac165af2a0e2c21a5353e6f146c3849420f8948b0a0d5de2e1b244fcfc7b828",
+ "dropped_build_files": []
+}
