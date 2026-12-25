@@ -182,11 +182,37 @@ struct RunResult {
 
 // What a caller can hang on a run: progress after each poll, a stop request (the run cancels its running tasks and returns), a task priority,
 // and how much room to leave free on every worker for somebody else (a background run leaves one slot for the blocking one).
+// What runs that share one farm tell each other (a blocking run and a background run in one process): how many chunks each has on every worker,
+// so that together they never put more Bazel servers on a worker than it has memory for, and how many chunks wait per ABI, so that a background
+// run (yield) takes a slot only when the other has nothing queued for that ABI.
+struct Shared {
+  std::mutex mu;
+  std::map<std::string, std::map<std::string, long long>> running, queued;   // run tag -> worker -> chunks, run tag -> abi -> chunks
+  void publish(const std::string& tag, const std::map<std::string, long long>& r, const std::map<std::string, long long>& q) {
+    std::lock_guard<std::mutex> l(mu);
+    running[tag] = r;
+    queued[tag] = q;
+  }
+  long long others_running(const std::string& tag, const std::string& worker) {
+    std::lock_guard<std::mutex> l(mu);
+    long long n = 0;
+    for (const auto& kv : running) if (kv.first != tag && kv.second.count(worker)) n += kv.second.at(worker);
+    return n;
+  }
+  long long others_queued(const std::string& tag, const std::string& abi) {
+    std::lock_guard<std::mutex> l(mu);
+    long long n = 0;
+    for (const auto& kv : queued) if (kv.first != tag && kv.second.count(abi)) n += kv.second.at(abi);
+    return n;
+  }
+};
 struct Hooks {
   std::function<void(const std::vector<Chunk>&, size_t workers_up, size_t workers_excluded)> progress;
   std::function<bool()> stop;
   int priority = 0;
-  long long keep_free = 0;
+  Shared* shared = nullptr;
+  std::string tag = "run";
+  bool yield = false;   // place a chunk only when no other run sharing `shared` has one queued for that ABI
 };
 
 // deadline: absolute time on env.now() after which the run gives up (0: eight hours from now).

@@ -74,7 +74,7 @@ struct Rig {
   static void run_sh(const std::string& c) { if (system(c.c_str()) != 0) {} }
   int go(const std::string& sub, std::string args) {
     std::vector<std::string> v;
-    std::stringstream ss("--config " + farm + " --no-sync --poll 0 --label rb " + args);
+    std::stringstream ss("--config " + farm + " --no-sync --poll 0 --progress-interval 0 --label rb " + args);
     std::string w;
     while (ss >> w) v.push_back(w);
     return rel::command(env, sub, v);
@@ -322,6 +322,17 @@ TEST(ctrl_c_cancels_every_submitted_task_and_reports_what_was_left) {
   CHECK(j.get("interrupted").as_bool());
   CHECK(g.manifest_of(j, "base").get("abis").get("amd64").get("pending").arr().size() > 0);
   farmd::drv::g_interrupted = 0;
+}
+
+TEST(progress_is_one_line_per_manifest_and_abi_for_all_manifests_of_the_run) {
+  Rig g({"amd64", "aarch64"});
+  CHECK_EQ(g.go("release", ""), 0);
+  std::map<std::string, int> seen;
+  for (const auto& m : g.env.messages)
+    for (const char* name : {"base", "desktop", "everything"})
+      for (const char* abi : {"[amd64]", "[aarch64]"})
+        if (m.rfind(name, 0) == 0 && m.find(abi) != std::string::npos && m.find("labels") != std::string::npos) seen[std::string(name) + abi]++;
+  CHECK_EQ(seen.size(), size_t(6));                          // base, desktop and everything, each on both ABIs: not only the last manifest
 }
 
 TEST(a_targets_file_replaces_the_manifests) {

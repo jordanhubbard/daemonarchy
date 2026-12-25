@@ -20,6 +20,7 @@
 #include <fstream>
 #include <regex>
 #include <sstream>
+#include <thread>
 
 #include "farm_args.hpp"
 #include "farm_driver.hpp"
@@ -88,6 +89,16 @@ int has_tree(Env& env, const FarmConfig& c, const Worker& w, const std::string& 
   ExecResult r = env.rsh(w, "test -f " + dirs(c, w, c12).first + "/.synced", nullptr, 45);
   if (r.timed_out) return -1;
   return r.rc == 0 ? 1 : (r.rc == 1 ? 0 : -1);
+}
+
+// f(item) for every item at once, each in its own thread: one slow or silent worker must not hold up the questions to the others.
+template <class T, class F>
+auto par(const std::vector<T>& items, F f) -> std::vector<decltype(f(items[0]))> {
+  std::vector<decltype(f(items[0]))> out(items.size());
+  std::vector<std::thread> th;
+  for (size_t i = 0; i < items.size(); i++) th.emplace_back([&, i] { out[i] = f(items[i]); });
+  for (auto& t : th) t.join();
+  return out;
 }
 
 }  // namespace
@@ -182,9 +193,12 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
       break;
     }
     // collect
-    for (Chunk* ck : std::vector<Chunk*>(running.begin(), running.end())) {
+    std::vector<Chunk*> polled(running.begin(), running.end());
+    std::vector<TaskInfo> infos = par(polled, [&](Chunk* c) { return env.task(*c->worker, c->tid); });   // all at once: a slow worker costs one timeout, not one per chunk
+    for (size_t pi = 0; pi < polled.size(); pi++) {
+      Chunk* ck = polled[pi];
       const Worker* w = ck->worker;
-      TaskInfo t = env.task(*w, ck->tid);
+      TaskInfo t = infos[pi];
       if (!t.answered) {
         R.away[w->name] = env.now();
         env.log(fmt("%s not answering; chunk %d/%s goes back to the queue", w->name.c_str(), ck->idx, ck->abi.c_str()));
@@ -219,17 +233,33 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
         env.log(fmt("chunk %d/%s FAILED on %s: %s", ck->idx, ck->abi.c_str(), w->name.c_str(), head(join(ck->failed, ", "), 120).c_str()));
       }
     }
-    // place: the worker with the most room that is accepting; one that refuses is not asked again this round
+    // place: the worker with the most room that is accepting; each worker is asked once per round, all at once, and one that refuses is not asked again
+    auto publish = [&]() {
+      if (!hooks || !hooks->shared) return;
+      std::map<std::string, long long> r, q;
+      for (const Chunk* x : running) r[x->worker->name]++;
+      for (const Chunk* x : queue) q[x->abi]++;
+      hooks->shared->publish(hooks->tag, r, q);
+    };
+    publish();
+    std::map<const Worker*, long long> rooms;
+    if (!queue.empty()) {
+      std::vector<const Worker*> asked;
+      for (const auto& kv : by_abi) for (const Worker* w : kv.second) asked.push_back(w);
+      std::vector<long long> got = par(asked, [&](const Worker* w) { return env.room(*w); });
+      for (size_t i = 0; i < asked.size(); i++) rooms[asked[i]] = got[i];
+    }
     for (Chunk* ck : std::vector<Chunk*>(queue.begin(), queue.end())) {
+      if (hooks && hooks->yield && hooks->shared && hooks->shared->others_queued(hooks->tag, ck->abi) > 0) continue;   // the blocking run goes first
       std::vector<std::pair<long long, const Worker*>> cands;
       const auto& pool = by_abi[ck->abi];
       for (const Worker* w : pool) {
-        long long r = env.room(*w);
+        long long r = rooms[w];
         if (r < 0) { R.away[w->name] = env.now(); continue; }
         long long mine = 0;
         for (const Chunk* x : running) if (x->worker == w) mine++;
-        r = std::min(r, slots(*w) - mine);   // this driver's own chunks on the worker: its memory is shared among them
-        if (hooks) r -= hooks->keep_free;    // a background run leaves room for the blocking one
+        long long others = hooks && hooks->shared ? hooks->shared->others_running(hooks->tag, w->name) : 0;
+        r = std::min(r, slots(*w) - mine - others);   // the chunks of every run of this process on the worker share its memory
         if (r > 0 && !(ck->worker == w && ck->attempt > 0 && pool.size() > 1)) cands.push_back({r, w});
       }
       if (cands.empty()) continue;
@@ -250,6 +280,8 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
       ck->worker = w; ck->tid = s.id; ck->state = "running";
       erase(queue, ck);
       running.push_back(ck);
+      rooms[w]--;
+      publish();
     }
     if (hooks && hooks->progress) {
       size_t up = 0;

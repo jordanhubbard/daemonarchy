@@ -99,7 +99,7 @@ class RealEnv : public Env {
   }
   long long room(const Worker& w) override {
     if (w.farmd.empty()) return -1;
-    Reply r = FarmClient(w.farmd, "", 30).status();
+    Reply r = FarmClient(w.farmd, "", 8).status();   // a busy worker that cannot answer in 8 s is away for this round
     if (!r.ok() || !r.body.is_object()) return -1;
     if (r.body.get("accepting").str() == "reject") return 0;
     return std::max(0LL, r.body.get("max_running").as_int() - r.body.get("running").as_int() - r.body.get("backlog").get("length").as_int());
@@ -133,7 +133,7 @@ class RealEnv : public Env {
   }
   TaskInfo task(const Worker& w, const std::string& id) override {
     TaskInfo t;
-    Reply r = FarmClient(w.farmd, "", 30).get(id);
+    Reply r = FarmClient(w.farmd, "", 15).get(id);
     if (!r.ok() || !r.body.has("state")) return t;
     t.answered = true;
     t.state = r.body.get("state").str();

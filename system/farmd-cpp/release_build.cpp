@@ -386,6 +386,7 @@ const char* kHelp =
     "  --report FILE        write the JSON report              --json   print the JSON report instead of the table\n"
     "  --list               print the resolved targets per manifest and ABI and exit\n"
     "  --no-sync            do not distribute the tree         --poll S   seconds between polls (default 15)\n"
+    "  --progress-interval S   seconds between the progress lines, one per manifest and ABI (default 15)\n"
     "  --no-background-everything   (release) do not build everything behind the blockers\n"
     "  --detach             run the build as a farmd job on the local farmd and return its task id (farmctl task attach ID)\n"
     "  --repo DIR           the checkout\n"
@@ -436,18 +437,6 @@ void evaluate(Env& env, const fanout::RunResult& rr, Outcome* o) {
   for (const auto& kv : rr.away) o->away.insert(kv.first);
 }
 
-std::string progress_line(const std::string& tag, const std::vector<fanout::Chunk>& chunks, size_t up, size_t excluded) {
-  std::map<std::string, std::array<size_t, 5>> per;   // chunks, built, failed, running, queued
-  for (const auto& c : chunks) {
-    auto& a = per[c.abi];
-    a[0]++;
-    if (c.state == "built") a[1]++; else if (c.state == "failed") a[2]++; else if (c.state == "running") a[3]++; else if (c.state == "queued") a[4]++;
-  }
-  std::string s = tag;
-  for (const auto& kv : per) s += fmt(" [%s] chunks %zu/%zu done, %zu failed, %zu running, %zu queued;", kv.first.c_str(), kv.second[1] + kv.second[2], kv.second[0], kv.second[2], kv.second[3], kv.second[4]);
-  return s + fmt(" workers up %zu, excluded %zu", up, excluded);
-}
-
 std::string scrape_metrics(const std::string& cache_url) {
   if (cache_url.empty()) return "";
   Response r;
@@ -477,7 +466,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   if (sub == "--help" || sub == "-h" || sub == "help") { fputs(kHelp, stdout); return 0; }
   ParsedArgs a;
   std::string err;
-  if (!parse_args(args, {"config", "commit", "manifest", "gate", "targets", "only", "abis", "chunk", "retries", "resume", "report", "poll", "repo", "tree", "label"},
+  if (!parse_args(args, {"config", "commit", "manifest", "gate", "targets", "only", "abis", "chunk", "retries", "resume", "report", "poll", "progress-interval", "repo", "tree", "label"},
                   {"allow-dirty", "fail-fast", "keep-going", "json", "list", "no-sync", "no-background-everything", "detach", "write", "help", "h"}, false, &a, &err)) {
     fprintf(stderr, "farmctl: %s\n%s", err.c_str(), kHelp);
     return kUsage;
@@ -693,22 +682,43 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   g_interrupted = 0;
   auto old_int = signal(SIGINT, sigint), old_term = signal(SIGTERM, sigint);
   std::atomic<bool> failed_any(false);
-  double last_print = -1e9;
-  auto make_hooks = [&](const std::string& tag, int prio, long long keep_free) {
+  // Progress: every run reports its chunks; the label states of all runs are kept together, and one line per (manifest, ABI) is printed every
+  // --progress-interval seconds (default 15) by whichever run polls next.
+  fanout::Shared shared;
+  std::mutex pmu;
+  std::map<std::string, std::map<std::string, char>> lstate;   // abi -> label -> b(uilt) f(ailed) r(unning) q(ueued)
+  double last_print = -1e18, interval = atof(a.get("progress-interval", "15").c_str());
+  auto make_hooks = [&](const std::string& tag, int prio, bool yield) {
     fanout::Hooks h;
     h.priority = prio;
-    h.keep_free = keep_free;
-    h.stop = [&, tag]() {
+    h.shared = &shared;
+    h.tag = tag;
+    h.yield = yield;
+    h.stop = [&]() {
       if (g_interrupted) return true;
       return a.has("fail-fast") && failed_any.load();
     };
-    h.progress = [&, tag](const std::vector<fanout::Chunk>& chunks, size_t up, size_t ex) {
-      for (const auto& c : chunks) if (c.state == "failed") failed_any = true;
-      std::lock_guard<std::mutex> l(g_out_mu);
+    h.progress = [&](const std::vector<fanout::Chunk>& chunks, size_t up, size_t ex) {
+      std::lock_guard<std::mutex> l(pmu);
+      for (const auto& c : chunks) {
+        if (c.state == "failed") failed_any = true;
+        char st = c.state == "built" ? 'b' : c.state == "failed" ? 'f' : c.state == "running" ? 'r' : 'q';
+        for (const auto& t : c.targets) lstate[c.abi][t] = st;
+      }
       double now = env.now();
-      if (now - last_print < std::max(5.0, poll)) return;
+      if (now - last_print < interval) return;
       last_print = now;
-      env.log(progress_line(tag, chunks, up, ex));
+      for (const auto& p : plans)
+        for (const auto& kv : p.targets) {
+          size_t n[4] = {0, 0, 0, 0};   // built, failed, running, queued
+          for (const auto& t : kv.second) {
+            auto it = lstate[kv.first].find(t);
+            char st = it == lstate[kv.first].end() ? 'q' : it->second;
+            n[st == 'b' ? 0 : st == 'f' ? 1 : st == 'r' ? 2 : 3]++;
+          }
+          env.log(fmt("%-11s %-8s [%s] built %zu/%zu labels, %zu failed, %zu running, %zu queued; workers up %zu, excluded %zu", p.name.c_str(), p.gate.c_str(), kv.first.c_str(),
+                      n[0], kv.second.size(), n[1], n[2], n[3], up, ex));
+        }
     };
     return h;
   };
@@ -716,7 +726,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   // The task keys name the run (farmd treats a repeated key as the same task, so a second run of the same commit must not reuse the first one's).
   std::string label = a.get("label");
   if (label.empty()) { char b[16]; snprintf(b, sizeof b, "rb%llx", static_cast<unsigned long long>(env.now()) & 0xffffffULL); label = b; }
-  fanout::Hooks hfg = make_hooks("build", 0, 0), hbg = make_hooks("everything", -10, 1);
+  fanout::Hooks hfg = make_hooks("build", 0, false), hbg = make_hooks("everything", -10, true);
   std::thread bgt;
   if (!bg.empty()) bgt = std::thread([&] { rbg = fanout::run_abis(env, cfg, prof, commit, bg, chunk, retries, label + "e", poll, 0, &hbg); });
   if (!fg.empty()) rfg = fanout::run_abis(env, cfg, prof, commit, fg, chunk, retries, label, poll, 0, &hfg);
