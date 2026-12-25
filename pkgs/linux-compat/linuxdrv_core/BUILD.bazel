@@ -11,15 +11,12 @@ kmod(
         "s:compat/linuxkpi/kbi_providers/linuxdrv_core_kbi.c",
     ],
     export_syms_kind = "yes",
-    local = ["linuxdrv_core_kmod.c"],
 )
 
 daemonarchy_pkg(
     name = "linuxdrv_core_pkg",
     aliases = ["linuxdrv-core-kmod"],
-    deps = [
-        "//pkgs/linux-compat/linuxdrv_loader:linuxdrv_loader_pkg",
-    ],
+    rdeps = ["linuxdrv-loader-kmod"],
     files = {
         ":linuxdrv_core": "boot/modules:0555",
     },
