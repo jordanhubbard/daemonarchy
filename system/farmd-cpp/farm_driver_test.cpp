@@ -342,4 +342,138 @@ TEST(sync_puts_a_tree_on_a_worker_by_diff_when_it_has_a_near_one_and_by_archive_
     CHECK(what.find("a: sync failed") == 0); }
 }
 
+namespace {
+// A published commit of two shards in a directory store, and a worker whose farmd runs the srcsync jobs the test scripts.
+struct ShardFarm {
+  TmpDir td;
+  std::shared_ptr<srcsync::Store> store{srcsync::make_dir_store(td.path + "/store").release()};
+  FarmConfig c = make_config({{"a", "amd64"}});
+  std::string commit = std::string(40, 'n');
+  std::vector<std::string> bodies;               // request bodies of the POSTs the worker's farmd received
+  std::string assemble_fail;                     // non-empty: the assemble job fails with this
+  int assemble_status = 202;                     // 404: a farmd without the endpoint
+  ShardFarm() {
+    c.workers[0].workdir = "~/bz/farm"; c.workers[0].out_root = "~/bz/farm-out";
+    c.workers[0].peer_url = "http://a:7391/v1/src"; c.workers[0].mesh = "http://a:7391";
+    c.workers[0].store_endpoint = "http://10.0.2.2:9100";
+    store->put("shards/" + std::string(64, '1'), "one");
+    store->put("shards/" + std::string(64, '2'), "two");
+    c.manifest = J("{\"version\":1,\"commit\":\"" + commit + "\",\"shards\":[{\"path\":\"pkgs/a\",\"sha256\":\"" + std::string(64, '1') + "\",\"size\":3},"
+                   "{\"path\":\".\",\"sha256\":\"" + std::string(64, '2') + "\",\"size\":3}]}");
+    c.shards = true;
+    c.store = store;
+    c.srcsync_peers = {"http://a:7391/v1/src", "http://b:7391/v1/src"};
+    c.srcsync_mesh = {"http://m:7391"};
+  }
+  void script(FakeEnv& env, const std::string& listing = "") {
+    env.rsh_fn = [this, listing](const Worker&, const std::string& s, const std::string*) {
+      ExecResult r;
+      r.rc = 0;
+      if (s.rfind("test -f ", 0) == 0) r.rc = 1;
+      else if (s.find("printf '%s\\n' \"$HOME\"") != std::string::npos) r.out = "/home/u\n/home/u/bz/farm\n";
+      else if (s.find("ls -1t") != std::string::npos) r.out = listing;
+      return r;
+    };
+    env.farmd_fn = [this](const Worker&, const std::string& m, const std::string& path, const std::string& body) {
+      FarmdReply r;
+      r.answered = true;
+      if (m == "POST") bodies.push_back(path + " " + body);
+      if (m == "POST" && path == "/v1/srcsync/gc") { r.status = 202; r.body = "{\"id\":\"s1\",\"state\":\"running\"}"; }
+      else if (m == "POST" && path == "/v1/srcsync/assemble") {
+        r.status = assemble_status;
+        r.body = assemble_status == 404 ? "{\"error\":\"not_found\"}" : "{\"id\":\"s2\",\"state\":\"running\"}";
+      } else if (m == "GET" && path == "/v1/srcsync/jobs/s1") { r.status = 200; r.body = "{\"id\":\"s1\",\"state\":\"done\",\"result\":{\"trees_removed\":0}}"; }
+      else if (m == "GET" && path == "/v1/srcsync/jobs/s2") {
+        r.status = 200;
+        r.body = assemble_fail.empty() ? "{\"id\":\"s2\",\"state\":\"done\",\"result\":{\"cached\":0,\"fetched\":2,\"peer\":1,\"store\":1,\"reused\":5,\"mesh\":1,\"seconds\":1.5}}"
+                                       : "{\"id\":\"s2\",\"state\":\"failed\",\"error\":\"" + assemble_fail + "\",\"log\":[\"started\",\"12 shards fetched\"]}";
+      } else r.status = 404;
+      return r;
+    };
+  }
+};
+}  // namespace
+
+TEST(sync_has_the_workers_farmd_assemble_the_tree_from_the_published_shards) {
+  ShardFarm f;
+  FakeEnv env;
+  f.script(env, "oooooooooooo\n");
+  std::string old_commit(40, 'o');
+  env.git_fn = [&](const std::vector<std::string>& a) { ExecResult r; r.rc = 0;
+    if (a[0] == "rev-parse") r.out = a.back() == "oooooooooooo^{commit}" ? old_commit + "\n" : "";
+    else if (a[0] == "diff" && a[1] == "--name-only") r.out = "a\n";
+    return r; };
+  Json r = sync_one(env, f.c, f.c.workers[0], f.commit);
+  CHECK_EQ(r.str(), std::string("shards (cached 0, fetched 2, peer 1, store 1, reused 5, mesh 1)"));
+  CHECK(env.archives.empty());
+  // the old trees are dropped first, then the tree is assembled
+  CHECK_EQ(f.bodies.size(), 2u);
+  Json gc = J(f.bodies[0].substr(f.bodies[0].find(' ') + 1));
+  CHECK(f.bodies[0].rfind("/v1/srcsync/gc ", 0) == 0);
+  CHECK_EQ(gc.get("farm_dir").str(), std::string("/home/u/bz/farm"));
+  CHECK_EQ(gc.get("cache").str(), std::string("/home/u/bz/shards"));
+  CHECK_EQ(gc.get("keep").as_int(), 2);
+  CHECK(f.bodies[1].rfind("/v1/srcsync/assemble ", 0) == 0);
+  Json req = J(f.bodies[1].substr(f.bodies[1].find(' ') + 1));
+  CHECK_EQ(req.get("tree").str(), std::string("/home/u/bz/farm/nnnnnnnnnnnn"));
+  CHECK_EQ(req.get("base").str(), std::string("/home/u/bz/farm/oooooooooooo"));
+  CHECK_EQ(req.get("cache").str(), std::string("/home/u/bz/shards"));
+  // the worker's own farmd first, then the farm's
+  CHECK_EQ(req.get("mesh").dump(), std::string("[\"http://a:7391\",\"http://m:7391\"]"));
+  // per shard: the other peers (not the worker itself), then the store as the worker sees it
+  const Json& first = req.get("manifest").get("shards").arr()[0];
+  CHECK_EQ(first.get("urls").arr().size(), 2u);
+  CHECK_EQ(first.get("urls").arr()[0].str(), "http://b:7391/v1/src/" + std::string(64, '1'));
+  CHECK(first.get("urls").arr()[1].str().find("/store/shards/" + std::string(64, '1')) != std::string::npos);
+  // nothing is polled before the jobs exist, and nothing over ssh needs python
+  for (const auto& call : env.rsh_calls) CHECK(call.second.find("python") == std::string::npos && call.second.find("srcsync.py") == std::string::npos);
+}
+
+TEST(a_worker_whose_farmd_cannot_assemble_gets_the_tree_by_archive) {
+  ShardFarm f;
+  FakeEnv env;
+  f.assemble_status = 404;   // a farmd from before the endpoint
+  f.script(env);
+  Json r = sync_one(env, f.c, f.c.workers[0], f.commit);
+  CHECK_EQ(r.str(), std::string("synced"));
+  CHECK_EQ(env.archives.size(), 1u);
+  bool said = false;
+  for (const auto& m : env.messages) if (m.find("shard sync failed") != std::string::npos && m.find("lacks the srcsync endpoint") != std::string::npos) said = true;
+  CHECK(said);
+  // a failed job falls back as well, naming why; an unreachable farmd and a worker without a farmd endpoint too
+  ShardFarm g;
+  FakeEnv env2;
+  g.assemble_fail = "cannot fetch shard 111111111111: digest mismatch";
+  g.script(env2);
+  CHECK_EQ(sync_one(env2, g.c, g.c.workers[0], g.commit).str(), std::string("synced"));
+  bool why = false;
+  for (const auto& m : env2.messages) if (m.find("digest mismatch") != std::string::npos && m.find("12 shards fetched") != std::string::npos) why = true;   // the error and where the job had got to
+  CHECK(why);
+  ShardFarm h;
+  FakeEnv env3;
+  h.script(env3);
+  env3.farmd_fn = nullptr;   // nobody answers
+  CHECK_EQ(sync_one(env3, h.c, h.c.workers[0], h.commit).str(), std::string("synced"));
+  ShardFarm k;
+  FakeEnv env4;
+  k.script(env4);
+  k.c.workers[0].farmd = "";
+  CHECK_EQ(sync_one(env4, k.c, k.c.workers[0], k.commit).str(), std::string("synced"));
+  CHECK(k.bodies.empty());
+}
+
+TEST(the_shard_path_is_off_without_the_shards_flag) {
+  ShardFarm f;
+  f.c.shards = false;
+  FakeEnv env;
+  f.script(env);
+  CHECK_EQ(sync_one(env, f.c, f.c.workers[0], f.commit).str(), std::string("synced"));
+  CHECK(f.bodies.empty());
+  // and prepare_shards publishes nothing when srcsync is false
+  FarmConfig c = make_config({{"a", "amd64"}});
+  c.srcsync = Json(false);
+  CHECK(!prepare_shards(env, c, f.commit));
+  CHECK(!c.shards);
+}
+
 TEST_MAIN()

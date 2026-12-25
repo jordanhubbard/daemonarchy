@@ -23,7 +23,6 @@
 #include "farm_args.hpp"
 #include "farm_driver.hpp"
 #include "scrape.hpp"
-#include "srcsync_adapter.hpp"
 
 namespace farmd {
 namespace drv {
@@ -80,7 +79,16 @@ class RealEnv : public Env {
     av.push_back("sh -c " + sh_quote(script));
     return exec_capture(av, in, timeout_s);
   }
-  ExecResult local(const std::vector<std::string>& argv, const std::string* in) override { return exec_capture(argv, in); }
+  FarmdReply farmd(const Worker& w, const std::string& method, const std::string& path, const std::string& body) override {
+    FarmdReply o;
+    if (w.farmd.empty()) { o.error = "the worker has no farmd endpoint"; return o; }
+    Reply r = FarmClient(w.farmd, "", 60).call(method, path, body, body.empty() ? std::map<std::string, std::string>() : std::map<std::string, std::string>{{"Content-Type", "application/json"}});
+    if (r.unreachable()) { o.error = r.transport_error; return o; }
+    o.answered = true;
+    o.status = r.status;
+    o.body = r.raw;
+    return o;
+  }
   ExecResult git(const std::vector<std::string>& args, const std::string* in) override {
     std::vector<std::string> av = {"git", "-C", repo};
     av.insert(av.end(), args.begin(), args.end());
@@ -437,9 +445,8 @@ Json sync_one(Env& env, const FarmConfig& c, const Worker& w, const std::string&
   std::string base_dir = tree.substr(0, tree.rfind('/'));
   if (c.shards) {
     try {
-      adapter_prepare_worker(env, c, w, base_dir);
       auto have = words_of(env.rsh(w, "cd " + base_dir + " 2>/dev/null && for d in $(ls -1t); do [ -f $d/.shards.json ] && echo $d; done").out);
-      return Json(adapter_fetch(env, c, w, tree, base_dir, base_for(env, have, commit)));
+      return Json(shard_sync(env, c, w, base_dir, commit.substr(0, 12), base_for(env, have, commit).substr(0, 12)));
     } catch (const std::exception& e) {   // the shard path is an accelerator, never a single point of failure
       env.log(w.name + ": shard sync failed (" + tail(e.what(), 200) + "); falling back");
     }

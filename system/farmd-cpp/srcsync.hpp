@@ -1,0 +1,116 @@
+// SPDX-License-Identifier: BSD-2-Clause
+// Source shards (docs/source-shards.md, docs/roadmap/farm-source-distribution.md): a commit is cut into content-addressed shards, a worker
+// assembles the identical tree from them. This is the C++ replacement of scripts/fleet/srcsync.py; the shard bytes are the same, so shards
+// already in a store stay valid.
+//
+//   dispatcher  publish():   cut a commit into shards (deterministic `git archive`, gzip level 6 without a name or time), upload what the
+//                            store lacks, write manifests/<commit>.json.  with_urls(): the manifest with, per shard, where to take it from.
+//   worker      fetch():     read a manifest (with URLs), take the shards the cache lacks (mesh holders first, then the listed peers, then
+//                            the store), verify every digest, assemble the tree (hard links to a base tree, tar and gzip in-process).
+//               gc():        drop old trees and the shards only they used.
+//
+// A shard is the `git archive` of one directory: one per package (pkgs/<category>/<name>), one per other top-level directory, one for the loose
+// files of the root ("."), one for the loose files of pkgs/ ("pkgs/."). A worker verifies every digest, so a peer or a store can be slow or wrong
+// without being able to corrupt a tree.
+//
+// Failures are std::runtime_error with the reason.
+#pragma once
+#include <functional>
+#include <map>
+#include <memory>
+#include <set>
+#include <string>
+#include <vector>
+
+#include "json.hpp"
+#include "s3.hpp"
+
+namespace farmd {
+namespace srcsync {
+
+using LogFn = std::function<void(const std::string&)>;
+
+extern const char* const kMtime;   // "2000-01-01T00:00:00Z": fixed, so the same tree is the same archive
+
+// ---- shards ------------------------------------------------------------------------------------------------------------------------------
+// The shard a file of the tree belongs to: pkgs/<category>/<name>, else pkgs/. for a loose file of pkgs/, else the top-level directory, else ".".
+std::string shard_of(const std::string& path);
+
+// ---- stores --------------------------------------------------------------------------------------------------------------------------------
+// Where shards and manifests are kept: an S3-compatible bucket, or a directory (tests, a shared filesystem).
+class Store {
+ public:
+  virtual ~Store() = default;
+  virtual bool exists(const std::string& key) = 0;                       // throws when the store cannot be asked
+  virtual void put(const std::string& key, const std::string& body) = 0;
+  virtual std::string get(const std::string& key) = 0;
+  // A URL a worker can GET the object from, valid ttl seconds (a presigned URL: the worker needs no credential).
+  virtual std::string url(const std::string& key, long long ttl) const = 0;
+  // The same store as a VM behind NAT sees it (http://10.0.2.2:9100): the signature covers the host. nullptr for a store without endpoints.
+  virtual std::unique_ptr<Store> with_endpoint(const std::string& endpoint) const { (void)endpoint; return nullptr; }
+};
+std::unique_ptr<Store> make_dir_store(const std::string& path);
+std::unique_ptr<Store> make_s3_store(const S3Options& o);
+
+// ---- publish (dispatcher) ------------------------------------------------------------------------------------------------------------------
+// {shard path: [file paths]} for the whole tree of commit.
+std::map<std::string, std::vector<std::string>> list_shards(const std::string& repo, const std::string& commit);
+// The bytes of one shard (a gzipped tar). Cut from tree objects, not from the commit: an archive of a commit carries the commit id in a header.
+std::string make_shard(const std::string& repo, const std::string& commit, const std::string& shard, const std::vector<std::string>& files);
+// Cuts commit into shards, uploads what the store lacks, stores and returns the manifest {"version":1,"commit":C,"shards":[{path,sha256,size}]}.
+// cache_dir remembers the shard of a directory tree id ("" for ~/.cache/srcsync).
+Json publish(const std::string& repo, const std::string& commit, Store& store, const std::string& cache_dir = "", int workers = 8, const LogFn& log = nullptr);
+// A copy of the manifest with, per shard, "urls": the peers, then the store (as seen from `endpoint`, if given).
+Json with_urls(const Json& manifest, const Store& store, const std::vector<std::string>& peers, long long ttl = 21600, const std::string& endpoint = "");
+
+// ---- fetch (worker) --------------------------------------------------------------------------------------------------------------------------
+using HoldersFn = std::function<std::map<std::string, std::vector<std::string>>(const std::set<std::string>&)>;   // sha -> farmd endpoints
+
+struct FetchOptions {
+  std::string dest;                        // the tree to assemble (absolute)
+  std::string cache;                       // the shard cache, files named by sha256
+  std::string base;                        // a tree assembled by this code whose unchanged shards are carried over by hard link ("" for none)
+  int jobs = 8;
+  std::vector<std::string> mesh;           // farmd endpoints to ask which mesh members hold the shards (the first that answers is used)
+  HoldersFn holders;                       // this node's own holder table, asked before `mesh`
+  int peer_timeout = 8, store_timeout = 300;
+  LogFn log;
+  std::function<bool()> cancelled;         // polled between shards: true stops the fetch (farmd shutting down)
+};
+// Assembles the tree of the manifest at opt.dest. Returns {cached, fetched, peer, store, reused[, mesh]}. Writes dest/.shards.json and dest/.synced.
+Json fetch(const Json& manifest, const FetchOptions& opt);
+
+// ---- gc (worker) -----------------------------------------------------------------------------------------------------------------------------
+struct GcOptions {
+  std::string farm_dir, cache;
+  int keep = 2;
+  long long min_age = 1800;                // a shard, and a tree, younger than this (seconds) is kept: a fetch in flight has shards no tree lists yet, a task just
+                                           // queued has not started in its tree yet
+  std::set<std::string> busy;              // names of trees a running or queued task builds in: never removed
+  std::vector<std::string> task_args;      // every argument of every running or queued task: a tree whose name appears in one as a path component is busy
+  LogFn log;
+  std::function<bool()> cancelled;
+};
+// Whether `text` names the tree `name` as a path component: "/NAME" followed by the end or a character that cannot continue a name. That covers
+// $HOME/bz/farm/NAME, ~/bz/farm/NAME, ${HOME}/bz/farm/NAME and the absolute path, inside a script argument ("cd TREE && bazel ...") or alone.
+bool mentions_tree(const std::string& text, const std::string& name);
+// Names of the trees under farm_dir that a task in `tasks` ({"tasks":[{"args":[...]}]}, running and queued ones) names in its arguments.
+std::set<std::string> busy_trees(const std::string& farm_dir, const Json& tasks);
+// Keeps the `keep` newest trees assembled by this code (or by an older sync: they take the same disk), the busy ones and the shards they use.
+// Returns {trees_removed, shards_removed}.
+Json gc(const GcOptions& opt);
+
+// ---- pieces (exposed for the tests) -----------------------------------------------------------------------------------------------------------
+// The gzip a shard is wrapped in: header without flags or time, deflate level 6, and one OS byte that names the writer. 255 (unknown, the default)
+// is what Python 3.13+ writes; 3 (Unix) is what `gzip -n` and Python 3.12 write. The byte is part of a shard's digest, so a farm whose store holds shards
+// cut by one of them sets it to the same (srcsync.gzip_os in the farm config, --gzip-os of farmctl srcsync publish) to find them again.
+void set_gzip_os(int os);
+std::string gzip_bytes(const std::string& data);
+// Unpacks a gzipped ustar/pax archive under root (paths below root only); the names of the non-directory members, in order.
+std::vector<std::string> extract_tgz(const std::string& gz, const std::string& root);
+bool rm_rf(const std::string& path);
+bool link_tree(const std::string& from, const std::string& to);   // cp -Rl: directories are new, files are hard links, symlinks are copied
+bool mkdir_p(const std::string& path);
+
+}  // namespace srcsync
+}  // namespace farmd

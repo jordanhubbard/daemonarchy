@@ -78,7 +78,7 @@ farmctl --endpoint URL update status             # one node: state of its self-u
 
 **Failover.** Jobs submitted with `farmctl mesh submit` (and `fleet submit --retries N`) are owned, replicated and, when the owner is dead, taken over by another member at a higher epoch, so the job runs once; a partitioned owner that is still alive keeps its job. `farmctl mesh members`, `mesh jobs` and `mesh job KEY` show who is alive, who owns what and why a job moved. `farmctl fanout` does its own placement: a worker that stops answering is treated as away and its chunks go to the others; an infrastructure failure (killed Bazel server, missing tree, registry or DNS failure) is retried up to `--retries`, a build error is not.
 
-**Caches.** Builds read a shared Bazel remote cache with `--config=fleet --remote_cache=URL`; farm runs upload with `farmctl farm ... run --mode fill|topup`. See [the shared build cache](shared-build-cache.md). A full disk on a worker shows as "Disc quota exceeded": clean with `srcsync.py gc`.
+**Caches.** Builds read a shared Bazel remote cache with `--config=fleet --remote_cache=URL`; farm runs upload with `farmctl farm ... run --mode fill|topup`. See [the shared build cache](shared-build-cache.md). A full disk on a worker shows as "Disc quota exceeded": clean with `farmctl srcsync gc`.
 
 **The fleet page.** `farmctl fleet serve` or `fleet monitor` shows load, running and queued jobs and cache use for every worker, and `/v1/metrics` on each farmd feeds `farmctl scrape`: see [the fleet page and metrics](fleet-ui-and-metrics.md). Check it before and after a rolling update.
 
@@ -87,6 +87,6 @@ farmctl --endpoint URL update status             # one node: state of its self-u
 - **Exit 3**: the worker refused on purpose (429 queue full, 503 overloaded or draining). Nothing was queued. Submit to another worker or wait the `Retry-After` seconds; do not loop on the same worker.
 - **Exit 4 / "unreachable"**: farmd is not running, the tunnel is down, or (for the unix socket) your user is not in the socket's group (`wheel`).
 - **`422 exceeds_capacity`**: the job asked for more memory or time than the worker allows. Lower the request; the maximum is 4 GiB and 8 hours, defaults 1 GiB (shipped host configs) and 4 hours, per [farm-service](roadmap/farm-service.md) (limits may differ per kind and per worker config).
-- **A chunk fails with "Disc quota exceeded" or a missing tree**: a worker's disk is full. `srcsync.py gc` keeps the two newest trees; remove old trees under the worker's `~/bz/farm`.
+- **A chunk fails with "Disc quota exceeded" or a missing tree**: a worker's disk is full. `farmctl srcsync gc` (run by every sync) keeps the two newest trees and any a running task builds in; remove old trees under the worker's `~/bz/farm`.
 - **Do not put secrets in task arguments**: they appear in the job list (the web page redacts by heuristic only).
 - See also [the fleet web page and metrics](fleet-ui-and-metrics.md).
