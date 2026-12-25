@@ -4,6 +4,7 @@
 // This is not remote execution. Each worker builds and tests its own share with its own Bazel server and uploads unsigned results to the
 // shared, unauthenticated, dev-only cache. Hosts, jump hosts, users and key paths come from an untracked local config (fleet/farm.example.json);
 // nothing about them is stored in the repository.
+#include <strings.h>
 #include <unistd.h>
 
 #include <algorithm>
@@ -141,7 +142,12 @@ class RealEnv : public Env {
     return t;
   }
   std::string task_log(const Worker& w, const std::string& id) override {
-    Reply r = FarmClient(w.farmd, "", 60).logs(id);
+    // The end of the log, at most 1 MiB: a Bazel log is long, its errors and summary are at the end, and farmd returns the first megabyte by default.
+    FarmClient c(w.farmd, "", 30);
+    long long size = 0;
+    Reply probe = c.logs(id, 1LL << 50);
+    if (probe.ok()) for (const auto& kv : probe.headers) if (strcasecmp(kv.first.c_str(), "x-farmd-log-size") == 0) size = atoll(kv.second.c_str());
+    Reply r = c.logs(id, std::max(0LL, size - (1LL << 20)));
     return r.ok() ? r.raw : "";
   }
   double now() override { return std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count(); }

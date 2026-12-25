@@ -282,4 +282,47 @@ TEST(a_slow_worker_is_asked_once_per_round_not_once_per_queued_chunk_and_does_no
   CHECK(first_r1 <= 3);                                    // the aarch64 chunks are placed in the first round
 }
 
+// Regression (live release run): a UTF-8 file name in a source tree failed on every worker because the Bazel client's JVM read names as ISO-8859-1.
+TEST(the_worker_script_gives_bazel_a_utf8_locale_and_jvm_as_startup_options_before_the_verb) {
+  FarmConfig c = make_config({{"a1", "amd64"}});
+  std::string sc = fanout::build_script(c, make_profile(), c.workers[0], std::string(12, 'c'), "fo", 0, "amd64", {"//a:a"});
+  CHECK(sc.find("LANG=C.UTF-8") != std::string::npos && sc.find("LC_ALL=C.UTF-8") != std::string::npos);
+  size_t jvm = sc.find("--host_jvm_args=-Dfile.encoding=UTF-8"), jnu = sc.find("--host_jvm_args=-Dsun.jnu.encoding=UTF-8"), build = sc.find(" build "), root = sc.find("--output_user_root=");
+  CHECK(jvm != std::string::npos && jnu != std::string::npos);
+  CHECK(jvm < build && jnu < build && root < build);        // startup options come before the verb
+}
+
+TEST(network_flakes_during_a_fetch_are_infrastructure_failures_that_are_retried) {
+  for (const char* t : {"<urlopen error [Errno 110] Connection timed out>", "urllib.error.URLError: x", "Network is unreachable", "read timed out", "HTTP Error 503: Service Unavailable",
+                        "Connection reset by peer", "ConnectionResetError: [Errno 104]", "Error downloading [https://x] to /y", "Failed to fetch repository", "rctx.download failed"})
+    CHECK_MSG(!fanout::find_infra(t).empty(), t);
+  FarmConfig c = make_config({{"a1", "amd64"}, {"a2", "amd64"}});
+  FakeEnv env;
+  env.log_fn = [&](const Worker&, const std::string& id) { return id == "t1" ? std::string("ERROR: fetching qt6: urllib.error.URLError: <urlopen error timed out>") : std::string("INFO: ok"); };
+  auto r = go(env, c, {"//a:a"}, {"amd64"}, 1);
+  CHECK(all_state(r, "built"));                             // the second attempt, elsewhere, built it
+  CHECK_EQ(env.submitted.size(), size_t(2));
+}
+
+TEST(failed_chunks_name_their_failed_labels_and_their_logs_are_read_all_at_once) {
+  FarmConfig c = make_config({{"a1", "amd64"}, {"a2", "amd64"}});
+  FakeEnv env;
+  env.room_fn["a1"] = [] { return 6; }; env.room_fn["a2"] = [] { return 6; };
+  env.log_fn = [&](const Worker&, const std::string& id) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(150));   // a log through a slow tunnel
+    std::string script;
+    { std::lock_guard<std::mutex> l(env.mu); script = env.tasks.at(id).script; }
+    size_t at = script.rfind(" //") + 1;
+    std::string lbl = script.substr(at, script.find(';', at) - at);
+    return "ERROR: /w/BUILD.bazel:1:1: Building upstream package x failed: " + lbl + "\nFAILED: Build did NOT complete successfully";
+  };
+  std::vector<std::string> ts = {"//a:a", "//b:b", "//c:c", "//d:d", "//e:e", "//f:f"};
+  auto t0 = std::chrono::steady_clock::now();
+  auto r = go(env, c, ts, {"amd64"}, 1);
+  double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+  CHECK(all_state(r, "failed"));
+  for (const auto& ck : r.chunks) CHECK(ck.failed_labels == ck.targets);
+  CHECK_MSG(secs < 0.7, secs);                              // read one after the other, six logs take 0.9 s
+}
+
 TEST_MAIN()

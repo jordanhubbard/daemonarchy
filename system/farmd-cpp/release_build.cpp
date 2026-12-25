@@ -321,23 +321,7 @@ FarmConfig local_farm(const std::string& machine) {
   return c;
 }
 
-std::vector<std::string> failed_labels(const std::string& log) {
-  static const std::regex label("//[A-Za-z0-9_./+-]*:[A-Za-z0-9_./+=,@-]+");
-  std::vector<std::string> out;
-  std::set<std::string> seen;
-  std::istringstream is(log);
-  std::string line;
-  while (std::getline(is, line)) {
-    bool err = line.rfind("ERROR:", 0) == 0 || line.find(" FAILED") != std::string::npos || line.rfind("FAILED:", 0) == 0;
-    if (!err) continue;
-    for (std::sregex_iterator it(line.begin(), line.end(), label), end; it != end; ++it) {
-      std::string l = it->str();
-      while (!l.empty() && (l.back() == '.' || l.back() == ',' || l.back() == ':')) l.pop_back();
-      if (seen.insert(l).second) out.push_back(l);
-    }
-  }
-  return out;
-}
+std::vector<std::string> failed_labels(const std::string& log) { return fanout::failed_labels(log); }
 
 double cache_hit_rate(const std::string& before, const std::string& after) {
   // bazel-remote counts requests by method, kind and status; a GET that answered OK is a hit, NotFound a miss.
@@ -414,14 +398,12 @@ void sigint(int) { g_interrupted = 1; }
 
 // Reads the chunk results into the outcome; the log of a failed chunk says which labels failed.
 void evaluate(Env& env, const fanout::RunResult& rr, Outcome* o) {
+  (void)env;
   for (const auto& ck : rr.chunks) {
     if (ck.worker) o->workers_used.insert(ck.worker->name);
     if (ck.state == "built") { o->built[ck.abi].insert(ck.targets.begin(), ck.targets.end()); continue; }
     if (ck.state != "failed") { o->pending[ck.abi].insert(ck.targets.begin(), ck.targets.end()); continue; }
-    std::string text = ck.worker && !ck.tid.empty() ? env.task_log(*ck.worker, ck.tid) : "";
-    std::set<std::string> mine(ck.targets.begin(), ck.targets.end());
-    std::vector<std::string> bad;
-    for (const auto& l : failed_labels(text)) if (mine.count(l)) bad.push_back(l);
+    const std::vector<std::string>& bad = ck.failed_labels;   // read from the log when the chunk ended
     Failure f;
     f.worker = ck.worker ? ck.worker->name : "";
     f.task = ck.tid;
@@ -703,21 +685,25 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
       for (const auto& c : chunks) {
         if (c.state == "failed") failed_any = true;
         char st = c.state == "built" ? 'b' : c.state == "failed" ? 'f' : c.state == "running" ? 'r' : 'q';
-        for (const auto& t : c.targets) lstate[c.abi][t] = st;
+        for (const auto& t : c.targets) {
+          char x = st;
+          if (st == 'f' && !c.failed_labels.empty() && !std::count(c.failed_labels.begin(), c.failed_labels.end(), t)) x = 's';   // skipped behind a failure
+          lstate[c.abi][t] = x;
+        }
       }
       double now = env.now();
       if (now - last_print < interval) return;
       last_print = now;
       for (const auto& p : plans)
         for (const auto& kv : p.targets) {
-          size_t n[4] = {0, 0, 0, 0};   // built, failed, running, queued
+          size_t n[5] = {0, 0, 0, 0, 0};   // built, failed, running, queued, skipped behind a failure
           for (const auto& t : kv.second) {
             auto it = lstate[kv.first].find(t);
             char st = it == lstate[kv.first].end() ? 'q' : it->second;
-            n[st == 'b' ? 0 : st == 'f' ? 1 : st == 'r' ? 2 : 3]++;
+            n[st == 'b' ? 0 : st == 'f' ? 1 : st == 'r' ? 2 : st == 's' ? 4 : 3]++;
           }
-          env.log(fmt("%-11s %-8s [%s] built %zu/%zu labels, %zu failed, %zu running, %zu queued; workers up %zu, excluded %zu", p.name.c_str(), p.gate.c_str(), kv.first.c_str(),
-                      n[0], kv.second.size(), n[1], n[2], n[3], up, ex));
+          env.log(fmt("%-11s %-8s [%s] built %zu/%zu labels, %zu failed, %zu skipped, %zu running, %zu queued; workers up %zu, excluded %zu", p.name.c_str(), p.gate.c_str(), kv.first.c_str(),
+                      n[0], kv.second.size(), n[1], n[4], n[2], n[3], up, ex));
         }
     };
     return h;

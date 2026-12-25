@@ -159,6 +159,8 @@ namespace fanout {
 
 // The infrastructure failures a chunk is retried for; the first one found in a log (the earliest position), or "".
 std::string find_infra(const std::string& text);
+// The Bazel labels that a build log names as failed (ERROR: and FAILED lines), in order of first appearance; only those in `among` when it is not empty.
+std::vector<std::string> failed_labels(const std::string& log, const std::vector<std::string>& among = {});
 long long slots(const Worker& w, double gib_per_server = 6);
 std::vector<std::vector<std::string>> cut(const std::vector<std::string>& targets, size_t count, size_t max_bytes = 2800);
 std::string build_script(const FarmConfig& c, const Profile& p, const Worker& w, const std::string& c12, const std::string& label, int idx, const std::string& abi,
@@ -172,6 +174,7 @@ struct Chunk {
   const Worker* worker = nullptr;
   std::string tid, state = "queued", note;
   std::vector<std::string> failed;
+  std::vector<std::string> failed_labels;   // of `targets`, the labels the log of a failed task names as failed (empty: it did not say)
 };
 
 struct RunResult {

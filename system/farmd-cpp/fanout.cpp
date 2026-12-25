@@ -55,7 +55,10 @@ const std::vector<std::string>& infra_patterns() {
   static const std::vector<std::string> p = {
       "Server terminated abruptly", "No such file or directory", "Connection refused", "Connection timed out", "Disc quota", "out of swap", "unreachable",
       "Broken pipe", "Unknown host", "Error accessing registry", "Temporary failure in name resolution", "Could not resolve host",
-      "still trying to connect to local Bazel server"};
+      "still trying to connect to local Bazel server",
+      // a flaky network while a source is fetched (a urllib or Bazel downloader error), not a build error
+      "urlopen error", "URLError", "Network is unreachable", "timed out", "HTTP Error 5", "Connection reset", "ConnectionResetError", "Error downloading", "Failed to fetch",
+      "rctx.download"};
   return p;
 }
 
@@ -147,7 +150,10 @@ std::string build_script(const FarmConfig& c, const Profile& p, const Worker& w,
   // resident for hours. Dozens of finished chunks exhausted the swap of a 31 GiB worker and the kernel began killing the servers that were working.
   auto d = dirs(c, w, c12);
   std::string root = d.second + "/" + label + std::to_string(idx);
-  return "cd " + d.first + " && export PATH=$HOME/bz/bin:$PATH && bazel --output_user_root=" + root + " build " + join(flags, " ") + " " + join(targets, " ") + "; rc=$?; "
+  // UTF-8 for the Bazel client and its JVM: with no UTF-8 locale the JVM reads file names as ISO-8859-1 and a source tree with names like
+  // "utf8-test-ßµ™∃" or "这" fails on every worker ("error reading file"). JVM arguments are startup options, so they come before the verb.
+  return "cd " + d.first + " && export PATH=$HOME/bz/bin:$PATH LANG=C.UTF-8 LC_ALL=C.UTF-8 && bazel --host_jvm_args=-Dfile.encoding=UTF-8 --host_jvm_args=-Dsun.jnu.encoding=UTF-8 "
+         "--output_user_root=" + root + " build " + join(flags, " ") + " " + join(targets, " ") + "; rc=$?; "
          "bazel --output_user_root=" + root + " shutdown >/dev/null 2>&1; rm -rf " + root + "/install " + root + "/execroot 2>/dev/null; exit $rc";
 }
 
@@ -195,6 +201,16 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
     // collect
     std::vector<Chunk*> polled(running.begin(), running.end());
     std::vector<TaskInfo> infos = par(polled, [&](Chunk* c) { return env.task(*c->worker, c->tid); });   // all at once: a slow worker costs one timeout, not one per chunk
+    // the logs of the tasks that ended badly, all at once: each can be megabytes through a tunnel, and read one after the other they stalled the whole run
+    // (and its progress) for many minutes. A log is read only to explain a failure.
+    std::map<Chunk*, std::string> texts;
+    {
+      std::vector<Chunk*> need;
+      for (size_t pi = 0; pi < polled.size(); pi++)
+        if (infos[pi].answered && infos[pi].state != "queued" && infos[pi].state != "running" && infos[pi].state != "succeeded") need.push_back(polled[pi]);
+      std::vector<std::string> got = par(need, [&](Chunk* c) { return env.task_log(*c->worker, c->tid); });
+      for (size_t i = 0; i < need.size(); i++) texts[need[i]] = got[i];
+    }
     for (size_t pi = 0; pi < polled.size(); pi++) {
       Chunk* ck = polled[pi];
       const Worker* w = ck->worker;
@@ -210,7 +226,7 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
       R.away.erase(w->name);
       if (t.state == "queued" || t.state == "running") continue;
       erase(running, ck);
-      std::string text = t.state != "succeeded" ? env.task_log(*w, ck->tid) : "";   // a log is megabytes through a tunnel: read it only to explain a failure
+      std::string text = texts[ck];
       std::vector<std::string> failed = failed_packages(text);
       std::string infra = find_infra(text);
       if (t.state == "succeeded") {   // the task is `exec bazel ...`: its exit status is Bazel's (a long log can be truncated, so it is not read for success)
@@ -230,8 +246,14 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
       } else {
         ck->state = "failed";
         ck->failed = failed.empty() ? std::vector<std::string>{"(see log)"} : failed;
+        ck->failed_labels = failed_labels(text, ck->targets);
         env.log(fmt("chunk %d/%s FAILED on %s: %s", ck->idx, ck->abi.c_str(), w->name.c_str(), head(join(ck->failed, ", "), 120).c_str()));
       }
+    }
+    if (hooks && hooks->progress) {   // what was just collected is shown now, not after the placement round
+      size_t up = 0;
+      for (const auto& kv : by_abi) up += kv.second.size();
+      hooks->progress(R.chunks, up, R.excluded.size());
     }
     // place: the worker with the most room that is accepting; each worker is asked once per round, all at once, and one that refuses is not asked again
     auto publish = [&]() {
@@ -291,6 +313,25 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
     env.sleep(poll);
   }
   return R;
+}
+
+std::vector<std::string> failed_labels(const std::string& log, const std::vector<std::string>& among) {
+  static const std::regex label("//[A-Za-z0-9_./+-]*:[A-Za-z0-9_./+=,@-]+");
+  std::set<std::string> mine(among.begin(), among.end());
+  std::vector<std::string> out;
+  std::set<std::string> seen;
+  std::istringstream is(log);
+  std::string line;
+  while (std::getline(is, line)) {
+    bool err = line.rfind("ERROR:", 0) == 0 || line.find(" FAILED") != std::string::npos || line.rfind("FAILED:", 0) == 0;
+    if (!err) continue;
+    for (std::sregex_iterator it(line.begin(), line.end(), label), end; it != end; ++it) {
+      std::string l = it->str();
+      while (!l.empty() && (l.back() == '.' || l.back() == ',' || l.back() == ':')) l.pop_back();
+      if ((among.empty() || mine.count(l)) && seen.insert(l).second) out.push_back(l);
+    }
+  }
+  return out;
 }
 
 Json summarize(const std::vector<Chunk>& chunks, const std::vector<std::string>& abis, size_t ntargets) {
