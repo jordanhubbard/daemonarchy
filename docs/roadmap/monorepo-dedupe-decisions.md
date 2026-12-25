@@ -4,6 +4,7 @@
 - **Scope / notes:** Kerberos, source-wins-over-ports, and the 2026-12-20 super-source + lockfile decision ([monorepo-supersource-architecture.md](monorepo-supersource-architecture.md)) are confirmed; `src_port.bzl` below is superseded
 - **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
 - **Completion / archival evidence:** pending; see [the member analysis](monorepo-world-member-analysis.md) for the 212 members and 86 Kerberos members this works from
+- **Verification note (2026-12-24):** this is a decision record of 2026-12-20 to 2026-12-23 and its counts are not refreshed. Paths without a `pkgs/`, `build/` or `third_party/` prefix (`kerberos5/`, `krb5/`, `lib/libcom_err`, `usr.sbin/wpa`, `secure/lib/libssh`, `contrib/unbound`, `crypto/heimdal`) are paths in the pre-monorepo `daemonarchy-src` tree, not in this repository. `build/ports/src_port.bzl` was never created (superseded, see below). `bazel/ports.list` is now `build/ports/ports.list`. `mk2bazel.py` (`Tools/bazel/mk2bazel.py`) was a `daemonarchy-ports` tool and is not in the monorepo. The wrappers `pkgs/libs/p5-Sereal-*` and `pkgs/security/py-pynacl` were removed on 2026-12-23 (#1131). Sections that say "in progress in daemonarchy-src" or "daemonarchy-ports main" refer to the pre-monorepo repositories.
 - **Decision (operator, 2026-12-20):** pick one Kerberos and deduplicate against ports; obsolete components stay on the 1.6.x branches only.
 
 ## Kerberos: MIT krb5 stays, Heimdal is left behind
@@ -103,7 +104,7 @@ A port package that remains and depends on an excluded port keeps a `//:pruned-e
 
 ### A port provider for src packages (superseded 2026-12-20 by super-source `PkgOutputInfo` unification)
 
-> **Superseded (operator, 2026-12-20):** Do **not** implement `src_port.bzl` or wrap `src` packages in `/usr/local` `PortInfo` trees. Per [monorepo-supersource-architecture.md](monorepo-supersource-architecture.md), `port_build` / `PortInfo` / `/usr/local` are retired: third-party C/C++/system/desktop packages unpack pre-patched source in-tree under `pkgs/<domain>/<name>` and emit `PkgOutputInfo` (and `CcInfo`) under unified `/usr`, linking directly against in-tree `//pkgs/archivers/zstd`, `//pkgs/textproc/expat`, `//pkgs/net/libevent`, `//pkgs/security/openssl-src`, and `//pkgs/devel/pkgconf`. That eliminates `//:pruned-excluded-dependency` and lets `devel/libevent`, `textproc/expat2`, and `devel/pkgconf` drop cleanly as soon as `unbound` and remaining native packages migrate to `PkgOutputInfo`. The earlier draft below is retained only as historical context for why `PortInfo` failed.
+> **Superseded (operator, 2026-12-20):** Do **not** implement `src_port.bzl` or wrap `src` packages in `/usr/local` `PortInfo` trees. Per [monorepo-supersource-architecture.md](monorepo-supersource-architecture.md), `port_build` / `PortInfo` / `/usr/local` are retired: third-party C/C++/system/desktop packages unpack pre-patched source in-tree under `pkgs/<category>/<name>` and emit `PkgOutputInfo` (and `CcInfo`) under unified `/usr`, linking directly against in-tree `//pkgs/archivers/zstd`, `//pkgs/textproc/expat`, `//pkgs/net/libevent`, `//pkgs/security/openssl-src`, and `//pkgs/devel/pkgconf`. That eliminates `//:pruned-excluded-dependency` and lets `devel/libevent`, `textproc/expat2`, and `devel/pkgconf` drop cleanly as soon as `unbound` and remaining native packages migrate to `PkgOutputInfo`. The earlier draft below is retained only as historical context for why `PortInfo` failed.
 
 Problem (historical): a `port` rule takes `deps` and `tools` that must carry `PortInfo` (`root`: a tree with `usr/local/...`, `plist`, `closure`). A src package does not, so a port that depends on an origin that source wins (zstd, libevent, expat, pkgconf as a tool, ...) cannot name it: the importer prunes the label to `//:pruned-excluded-dependency` (17 today).
 
@@ -117,7 +118,7 @@ Why not host-provided dependencies: the staged closure keeps the ports hermetic 
 
 ## Ports left out of the import, with reasons
 
-Only the 2,949 converted ports of daemonarchy-ports are imported (`bazel/ports.list` minus the source-wins exclusions and ports-mgmt). Everything else stays out because its Makefile reader or build system is not modelled yet, not because it is judged unwanted; they come in through the importer as they are converted.
+Only the 2,949 converted ports of daemonarchy-ports are imported (`build/ports/ports.list` (then `bazel/ports.list`) minus the source-wins exclusions and ports-mgmt). Everything else stays out because its Makefile reader or build system is not modelled yet, not because it is judged unwanted; they come in through the importer as they are converted.
 
 | Group | Why it stays out |
 |---|---|
@@ -139,7 +140,7 @@ Nine `port(...)` wrappers load but fail at analysis, because their only dependen
 | `pkgs/archivers/kf6-karchive` | `archivers/zstd` | `//pkgs/devel/libzstd:root` |
 | `pkgs/archivers/libzip` | `archivers/zstd` | `//pkgs/devel/libzstd:root` |
 | `pkgs/mail/dovecot` | `archivers/zstd` (and `--with-libwrap`, which is dropped: tcp_wrappers is not part of 1.7) | `//pkgs/devel/libzstd:root` |
-| `pkgs/libs/p5-Sereal-Decoder`, `p5-Sereal-Encoder` | `archivers/zstd` | wrapper origins resolve from lockfiles, no rewire |
+| `pkgs/libs/p5-Sereal-Decoder`, `p5-Sereal-Encoder` | `archivers/zstd` | wrapper origins resolve from lockfiles, no rewire; removed 2026-12-23 (#1131) |
 | `pkgs/math/flann` | `archivers/liblz4` | liblz4 root (not yet) |
 | `pkgs/devel/gumbo` | `devel/googletest` (test only) | deferred with googletest |
 | `pkgs/sysutils/dtc` | `textproc/libyaml` | deferred with libyaml |
@@ -153,7 +154,7 @@ Nine `port(...)` wrappers load but fail at analysis, because their only dependen
 | Package | Old dependency | Disposition |
 |---|---|---|
 | `pkgs/devel/boehm-gc-threaded` | `boehm-gc:pkg`, `libatomic_ops:pkg` | superseded: the unpacked boehm-gc is the threaded build; the wrapper goes with the wrapper prune |
-| `pkgs/security/py-pynacl` | `libsodium:pkg` | wrapper origin (python): resolves from a lockfile, no rewire |
+| `pkgs/security/py-pynacl` | `libsodium:pkg` | wrapper origin (python): resolves from a lockfile, no rewire; removed 2026-12-23 (#1131) |
 | `pkgs/dns/unbound` | `libsodium:pkg`, `expat2:pkg`, `libnghttp2:pkg`, `libevent:pkg` | needs an in-tree conversion (unpack, `upstream_build` with the `libexpat` and `openssl` roots, plus libnghttp2 and libevent unpacks); deferred, not on the default closure |
 
 Still carrying `//:pruned-excluded-dependency`: `kf6-karchive` (Qt6 not in tree), `flann` (needs the lz4 root; 34 MB tarball) and `dovecot` (autotools, many patches; the `--with-libwrap` option of the port is dropped, tcp_wrappers is not part of 1.7). `dtc` and `c-blosc2` are converted (#880); `libzip` was converted by #807.

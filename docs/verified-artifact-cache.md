@@ -1,5 +1,7 @@
 # Verified package retention and iterative installer cache
 
+Status: 1.6.x-era record. The scripts and tests named below were removed from `main` by the monorepo transition (commit 69aef5f1d2, "retire the 1.6-only trees from main") and exist only on the 1.6 release branches (for example `origin/release/1.6.2`). The text is unchanged and describes the 1.6.x pre-monorepo system; the unreleased 1.7 (in development on `main`) builds with Bazel, Nix packages (`dnix`) and the farm instead (see the [1.7 user guides](README.md#unreleased-17-user-guides)).
+
 The package cache retains exact archive bytes in an append-only namespace and
 checks them before every hit. `scripts/signed-package-snapshot.py` remains the
 native authentication producer: it verifies the selected signed catalogue with

@@ -5,7 +5,7 @@
 # REQUIRE: NETWORKING
 # KEYWORD: shutdown
 #
-# rc.conf (set by scripts/fleet/farmd-rc-install.py):
+# rc.conf (set by farmctl fleet rc-install):
 #   farmd_enable="YES"   farmd_user="jkh"   farmd_dir="/home/jkh/farmd"   farmd_config="/home/jkh/farmd/etc/farmd.json"
 # farmd_dir holds bin/farmd and bin/farmd-run; the config and state are the user's, so a task survives a restart of the
 # service (farmd re-adopts running tasks by pid and start time).
@@ -25,8 +25,9 @@ load_rc_config $name
 # rc.subr runs the command as farmd_user (su), so the pid file lives in the user-owned farmd_dir.
 pidfile=${farmd_dir}/farmd.pid
 command=/usr/sbin/daemon
+# -f redirects stdin/stdout/stderr to /dev/null before -o opens the log so an ssh session running `service farmd restart` never hangs;
 # -r restarts the child when it exits (an update exits 75 to restart into the new binary); -P is the supervisor's pid file.
-command_args="-r -R 2 -P ${pidfile} -o ${farmd_dir}/farmd.log ${farmd_dir}/bin/farmd-run ${farmd_dir} ${farmd_config}"
+command_args="-f -r -R 2 -P ${pidfile} -o ${farmd_dir}/farmd.log ${farmd_dir}/bin/farmd-run ${farmd_dir} ${farmd_config}"
 
 start_precmd=farmd_prestart
 farmd_prestart()

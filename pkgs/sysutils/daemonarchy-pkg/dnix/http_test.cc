@@ -63,17 +63,19 @@ static std::string trim(std::string s) {
 
 static std::string testdata;
 
-// ---- a tiny server: one request per connection; the behaviour is chosen by the path prefix
+// ---- a tiny server: one request per connection (or keep-alive when asked); the behaviour is chosen by the path prefix
 class Server {
  public:
-  explicit Server(const std::string &dir, void *tls_ctx = nullptr) : dir_(dir), ctx_(tls_ctx) {
+  explicit Server(const std::string &dir, void *tls_ctx = nullptr, bool keep_alive = false)
+      : dir_(dir), ctx_(tls_ctx), keep_alive_(keep_alive) {
+    (void)ctx_;
     fd_ = socket(AF_INET, SOCK_STREAM, 0);
     int one = 1;
     setsockopt(fd_, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
     sockaddr_in a{};
     a.sin_family = AF_INET;
     a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    if (bind(fd_, (sockaddr *)&a, sizeof a) || listen(fd_, 16)) { perror("server"); exit(2); }
+    if (bind(fd_, (sockaddr *)&a, sizeof a) || listen(fd_, 32)) { perror("server"); exit(2); }
     socklen_t l = sizeof a;
     getsockname(fd_, (sockaddr *)&a, &l);
     port_ = ntohs(a.sin_port);
@@ -93,10 +95,12 @@ class Server {
   }
   int port() const { return port_; }
   std::atomic<int> requests{0};
+  std::atomic<int> accepts{0};
 
  private:
   std::string dir_;
   void *ctx_;
+  bool keep_alive_ = false;
   int fd_ = -1, port_ = 0;
   std::atomic<bool> stop_{false};
   std::thread th_;
@@ -106,6 +110,7 @@ class Server {
       int c = accept(fd_, nullptr, nullptr);
       if (c < 0) break;
       if (stop_) { close(c); break; }
+      accepts++;
       serve(c);
     }
   }
@@ -145,42 +150,52 @@ class Server {
       if (SSL_accept(io.ssl) != 1) { SSL_free(io.ssl); close(c); return; }   // the client refused our certificate
     }
 #endif
-    std::string req;
+    std::string buf_in;
     char b[4096];
-    while (req.find("\r\n\r\n") == std::string::npos) {
-      size_t n = io.rd(b, sizeof b);
-      if (!n) break;
-      req.append(b, n);
-    }
-    requests++;
-    std::string path = req.substr(req.find(' ') + 1);
-    path = path.substr(0, path.find(' '));
-    auto reply = [&](const std::string &status, const std::string &extra, const std::string &body) {
-      io.wr("HTTP/1.1 " + status + "\r\n" + extra + "Connection: close\r\n\r\n" + body);
-    };
-    auto cl = [](const std::string &body) { return "Content-Length: " + std::to_string(body.size()) + "\r\n"; };
-    if (path == "/ping") reply("200 OK", cl("pong"), "pong");
-    else if (path == "/chunked") {
-      std::string body;
-      for (const char *piece : {"hello ", "chunked ", "world"}) {
-        char h[32];
-        snprintf(h, sizeof h, "%zx\r\n", strlen(piece));
-        body += h + std::string(piece) + "\r\n";
+    while (!stop_ && io.ok) {
+      while (buf_in.find("\r\n\r\n") == std::string::npos) {
+        size_t n = io.rd(b, sizeof b);
+        if (!n) { io.ok = false; break; }
+        buf_in.append(b, n);
       }
-      body += "0\r\n\r\n";
-      reply("200 OK", "Transfer-Encoding: chunked\r\n", body);
-    } else if (path == "/short") reply("200 OK", "Content-Length: 100\r\n", "only a few");
-    else if (path == "/big") reply("200 OK", cl(std::string(5000, 'x')), std::string(5000, 'x'));
-    else if (path == "/gone") reply("404 Not Found", cl(""), "");
-    else if (path == "/boom") reply("500 Oops", cl(""), "");
-    else if (path == "/redirect") reply("302 Found", "Location: /ping\r\n" + cl(""), "");
-    else if (path == "/loop") reply("302 Found", "Location: /loop\r\n" + cl(""), "");
-    else if (path == "/downgrade") reply("302 Found", "Location: http://localhost:1/ping\r\n" + cl(""), "");
-    else if (path.rfind("/dist/", 0) == 0) {
-      std::string f = dir_ + path.substr(5);
-      if (path.find("..") != std::string::npos || !fs::is_regular_file(f)) reply("404 Not Found", cl(""), "");
-      else { std::string body = slurp(f); reply("200 OK", cl(body), body); }
-    } else reply("404 Not Found", cl(""), "");
+      if (!io.ok) break;
+      size_t hdr_end = buf_in.find("\r\n\r\n");
+      std::string req = buf_in.substr(0, hdr_end + 4);
+      buf_in.erase(0, hdr_end + 4);
+      requests++;
+      std::string path = req.substr(req.find(' ') + 1);
+      path = path.substr(0, path.find(' '));
+      const char *conn_hdr = keep_alive_ ? "Connection: keep-alive\r\n" : "Connection: close\r\n";
+      auto reply = [&](const std::string &status, const std::string &extra, const std::string &body) {
+        io.wr("HTTP/1.1 " + status + "\r\n" + extra + conn_hdr + "\r\n" + body);
+      };
+      auto cl = [](const std::string &body) { return "Content-Length: " + std::to_string(body.size()) + "\r\n"; };
+      if (path == "/ping") reply("200 OK", cl("pong"), "pong");
+      else if (path == "/chunked") {
+        std::string body;
+        for (const char *piece : {"hello ", "chunked ", "world"}) {
+          char h[32];
+          snprintf(h, sizeof h, "%zx\r\n", strlen(piece));
+          body += h + std::string(piece) + "\r\n";
+        }
+        body += "0\r\n\r\n";
+        reply("200 OK", "Transfer-Encoding: chunked\r\n", body);
+      } else if (path == "/short") {
+        io.wr("HTTP/1.1 200 OK\r\nContent-Length: 100\r\nConnection: close\r\n\r\nonly a few");
+        break;
+      } else if (path == "/big") reply("200 OK", cl(std::string(5000, 'x')), std::string(5000, 'x'));
+      else if (path == "/gone") reply("404 Not Found", cl(""), "");
+      else if (path == "/boom") reply("500 Oops", cl(""), "");
+      else if (path == "/redirect") reply("302 Found", "Location: /ping\r\n" + cl(""), "");
+      else if (path == "/loop") reply("302 Found", "Location: /loop\r\n" + cl(""), "");
+      else if (path == "/downgrade") reply("302 Found", "Location: http://localhost:1/ping\r\n" + cl(""), "");
+      else if (path.rfind("/dist/", 0) == 0) {
+        std::string f = dir_ + path.substr(5);
+        if (path.find("..") != std::string::npos || !fs::is_regular_file(f)) reply("404 Not Found", cl(""), "");
+        else { std::string body = slurp(f); reply("200 OK", cl(body), body); }
+      } else reply("404 Not Found", cl(""), "");
+      if (!keep_alive_) break;
+    }
 #ifdef DNIX_TLS
     if (io.ssl) { SSL_shutdown(io.ssl); SSL_free(io.ssl); }
 #endif
@@ -334,11 +349,28 @@ static void test_tls() {
 }
 #endif
 
+static void test_keep_alive() {
+  std::string dir = testdata + "/dist";
+  Server srv(dir, nullptr, true);
+  std::string base = "http://127.0.0.1:" + std::to_string(srv.port());
+  {
+    HttpSource ka(base);
+    for (int i = 0; i < 4; i++) {
+      Bytes b = ka.get("ping", 1 << 20);
+      CHECK(std::string(b.begin(), b.end()) == "pong");
+    }
+    Bytes ch = ka.get("chunked", 1 << 20);
+    CHECK(std::string(ch.begin(), ch.end()) == "hello chunked world");
+  }
+  CHECK(srv.requests.load() == 5 && srv.accepts.load() == 1);   // 5 HTTP requests reused 1 TCP connection
+}
+
 int main() {
   const char *src = getenv("TEST_SRCDIR");
   testdata = src ? std::string(src) + "/_main/pkgs/sysutils/daemonarchy-pkg/dnix/testdata" : "testdata";
   test_url();
   test_plain();
+  test_keep_alive();
 #ifdef DNIX_TLS
   test_tls();
 #else

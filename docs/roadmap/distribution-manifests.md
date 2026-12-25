@@ -105,7 +105,7 @@ The installer ([nix-installer.md](nix-installer.md), `pkgs/sysutils/daemonarchy-
 
 ## What the installer does today
 
-Implemented in `pkgs/sysutils/daemonarchy-install/daemonarchy_install/manifests.py` and `frontend.prepare`, with receipts in [nix-installer.md](nix-installer.md):
+Implemented (as written 2026-12-21 in `pkgs/sysutils/daemonarchy-install/daemonarchy_install/manifests.py` and `frontend.prepare`; the Python engine was removed in #912 and the same logic is the C++ `pkgs/sysutils/daemonarchy-install/cc/manifests.cc` with `frontend.cc` and `manifests_test.cc`), with receipts in [nix-installer.md](nix-installer.md):
 steps 1, 2, 4, 5 and 6 above (medium catalog and manifests; the default rule; download of a catalog and of `manifests/<digest>.json` from the sources, or a catalog or
 manifest by path or URL; the set check and the check that the set's `manifest.digest` equals the catalog's; the install record `var/db/daemonarchy/distribution.json`).
 **Trust applies as written**: the signed set is the root; a manifest is fetched by digest and must hash to it; the standalone `daemonarchy-dist-manifest/1` signature is optional;
@@ -123,7 +123,7 @@ The default set of a distribution is only what the distribution **requires and e
 - A component is default when `"default": true` (for example the hardware components, included when the hardware is detected); its roots are default entries and need targets. A component with `"default": false` is optional.
 - Build dependencies are separate (see above) and are neither default nor optional.
 
-Audit of the shipped manifests (judgment; operator to confirm): `base` keeps the Bazel `world:members`, Nix, the installer, the shims, git, python3, python312, py-sqlite3, lua54, jq, curl, ca_root_nss, bash, sudo and tmux, each used by the installer, `daemonarchy-visual` or the checkout tools (`overlay/`). `net/rsync` is optional: only the 1.6 package list names it. `desktop` keeps the Hyprland/Omarchy session (hyprland, aquamarine, omarchy, daemonarchy, quickshell, the share picker, owe, owe-lockfeed, aether, the fonts, udiskie), the browser (chromium on amd64, epiphany on aarch64) and the firmware modules; the editors, utilities and viewers (cliamp, tobi-try, usage, omarchy-nvim, omawrite, omasnap, tensaku, omacalc, ttfx, omacut, herdr, lazydocker, tzupdate, tigervnc-viewer with fltk, 7-zip) are optional.
+Audit of the shipped manifests (judgment; operator to confirm): `base` keeps the Bazel `world:members`, Nix, the installer, the shims, farmd, git, lua54, jq, curl, ca_root_nss, bash, sudo and tmux, each used by the installer, the visual SDK or the checkout tools (verified 2026-12-24 against `profiles/base.manifest.json`: python3, python312 and py-sqlite3, listed here on 2026-12-21, are no longer base roots; the `overlay/` tree named then was removed from `main`, #1131). `net/rsync` is optional: only the 1.6 package list names it. `desktop` keeps the Hyprland/Omarchy session (hyprland, aquamarine, omarchy, daemonarchy, quickshell, the share picker, owe, owe-lockfeed, aether, the fonts, udiskie), the browser (chromium on amd64, epiphany on aarch64) and the firmware modules; the editors, utilities and viewers (cliamp, tobi-try, usage, omarchy-nvim, omawrite, omasnap, tensaku, omacalc, ttfx, omacut, herdr, lazydocker, tzupdate, tigervnc-viewer with fltk, 7-zip) are optional.
 
 ### The target check
 
@@ -143,7 +143,7 @@ tcp_wrappers is not part of 1.7 (no libwrap, no `hosts.allow`; the access contro
 
 - Exists and tested (30 tests): the schema and validator, digests, composition, components, arch filtering, build-dependency separation, the closure over an index, set creation with the manifest recorded (and a real unpack of the result), the catalog (checked against the installer's own parser) and the two shipped manifests.
 - Not done: the closure tool that builds `index.json` from Bazel and Nix outputs ([closure doc](monorepo-closure.md)); installer support for components; manifest signing; a signature scheme beyond the provisional message; a Bazel rule that builds a set from a manifest.
-- The 1.6 files `overlay/usr/local/share/daemonarchy-installer/profiles/*.packages` are the ancestors of these manifests; they stay for 1.6.x.
+- The 1.6 files `overlay/usr/local/share/daemonarchy-installer/profiles/*.packages` are the ancestors of these manifests; they stay for 1.6.x only (the `overlay/` tree is not on `main`).
 
 
 Python (operator, 2026-12-21): the base manifest has no Python root and the check fails on one; the desktop manifest lists `port:lang/python3` as a root only while `build/closure/python-allowlist.txt` (default desktop components that need Python at run time, each with a reason) is not empty. Python is optional otherwise.

@@ -1,0 +1,226 @@
+// SPDX-License-Identifier: BSD-2-Clause
+// fanout places chunks by each worker's own room, retries elsewhere on refusal and loss, and only reports success when every chunk built
+// (port of scripts/fleet/fanout_test.py, against a scripted farm).
+#include <algorithm>
+
+#include "farm_fake_env.hpp"
+
+using namespace tu;
+
+namespace {
+const std::vector<std::string> kTargets = {"//a:a", "//b:b", "//c:c", "//d:d", "//e:e"};
+const std::string kCommit(40, 'c');
+
+fanout::RunResult go(FakeEnv& env, const FarmConfig& c, std::vector<std::string> targets = kTargets, std::vector<std::string> abis = {"amd64"}, size_t chunk = 2, int retries = 2,
+                     double rounds = 400) {
+  return fanout::run(env, c, make_profile(), kCommit, targets, abis, chunk, retries, "fo", 0, rounds);
+}
+bool all_state(const fanout::RunResult& r, const std::string& s) {
+  return std::all_of(r.chunks.begin(), r.chunks.end(), [&](const fanout::Chunk& c) { return c.state == s; });
+}
+int placed_on(const FakeEnv& e, const std::string& w) { int n = 0; for (const auto& s : e.submitted) if (s.first == w) n++; return n; }
+const fanout::Chunk& chunk_idx(const fanout::RunResult& r, int idx) { for (const auto& c : r.chunks) if (c.idx == idx) return c; return r.chunks[0]; }
+}  // namespace
+
+TEST(every_chunk_is_built_once_per_abi_and_placed_on_the_roomiest_worker) {
+  FarmConfig c = make_config({{"a1", "amd64"}, {"a2", "amd64"}, {"r1", "aarch64"}});
+  FakeEnv env;
+  env.room_fn["a1"] = [] { return 3; }; env.room_fn["a2"] = [] { return 1; }; env.room_fn["r1"] = [] { return 2; };
+  auto r = go(env, c, kTargets, {"amd64", "aarch64"});
+  Json s = fanout::summarize(r.chunks, {"amd64", "aarch64"}, kTargets.size());
+  CHECK_EQ(s.get("amd64").get("built").as_int(), 3);
+  CHECK_EQ(s.get("aarch64").get("built").as_int(), 3);
+  CHECK_EQ(placed_on(env, "r1"), 3);   // the only aarch64 worker takes them all
+  CHECK(placed_on(env, "a1") > placed_on(env, "a2") - 1);
+}
+
+TEST(a_worker_that_refuses_is_not_given_work_until_it_has_room) {
+  FarmConfig c = make_config({{"a1", "amd64"}, {"a2", "amd64"}});
+  FakeEnv env;
+  int calls = 0;
+  env.room_fn["a1"] = [&] { return ++calls < 6 ? 0 : 2; };   // saturated at first, then drains
+  env.room_fn["a2"] = [] { return 1; };
+  auto r = go(env, c);
+  CHECK(all_state(r, "built"));
+  CHECK_EQ(env.submitted[0].first, std::string("a2"));   // the first chunk went to the worker that had room
+}
+
+TEST(a_worker_that_goes_away_loses_its_chunks_to_the_others) {
+  FarmConfig c = make_config({{"a1", "amd64"}, {"a2", "amd64"}});
+  FakeEnv env;
+  env.state_fn = [&](const Worker& w, const std::string& id) {
+    TaskInfo ti;
+    if (w.name == "a1" && env.n >= 2) env.away.insert("a1");   // a1 dies after two chunks were placed
+    if (env.away.count(w.name)) return ti;
+    ti.answered = true; ti.state = "succeeded";
+    (void)id;
+    return ti;
+  };
+  auto r = go(env, c);
+  CHECK(all_state(r, "built"));
+  CHECK(r.away.count("a1") == 1);
+  CHECK(placed_on(env, "a2") > 0);
+}
+
+TEST(an_infrastructure_death_is_retried_on_another_worker_and_a_build_error_is_not) {
+  FarmConfig c = make_config({{"a1", "amd64"}, {"a2", "amd64"}});
+  FakeEnv env;
+  // chunk 0 dies of the infrastructure on its first attempt and succeeds on its second
+  env.log_fn = [&](const Worker&, const std::string& id) {
+    const std::string& key = env.tasks.at(id).key;
+    return key.size() > 5 && key.substr(key.size() - 5) == "-0-a1" ? std::string("Server terminated abruptly") : std::string("INFO: ok");
+  };
+  auto r = go(env, c);
+  CHECK(all_state(r, "built"));
+  CHECK_EQ(chunk_idx(r, 0).attempt, 2);
+  // a real build failure: reported, not retried
+  FakeEnv env2;
+  env2.log_fn = [](const Worker&, const std::string&) { return std::string("ERROR: Building upstream package libshout (gnu_configure) failed: (Exit 1)"); };
+  auto r2 = go(env2, c);
+  CHECK(all_state(r2, "failed"));
+  int most = 0;
+  for (const auto& ck : r2.chunks) most = std::max(most, ck.attempt);
+  CHECK_EQ(most, 1);
+  Json s = fanout::summarize(r2.chunks, {"amd64"}, 1);
+  CHECK_EQ(s.get("amd64").get("failed").arr().size(), 1u);
+  CHECK_EQ(s.get("amd64").get("failed").arr()[0].str(), std::string("libshout"));
+}
+
+TEST(the_run_is_not_a_success_while_a_chunk_is_unplaced) {
+  FarmConfig c = make_config({{"a1", "amd64"}});
+  FakeEnv env;
+  env.room_fn["a1"] = [] { return 0; };   // saturated for the whole run
+  auto r = go(env, c, kTargets, {"amd64"}, 2, 2, 10);
+  Json s = fanout::summarize(r.chunks, {"amd64"}, 1);
+  CHECK(s.get("amd64").get("unfinished").as_int() > 0);
+  CHECK_EQ(s.get("amd64").get("built").as_int(), 0);
+}
+
+TEST(success_is_the_exit_status_not_a_line_in_a_long_log) {
+  FarmConfig c = make_config({{"a1", "amd64"}, {"a2", "amd64"}});
+  FakeEnv env;
+  env.log_fn = [](const Worker&, const std::string&) { return std::string("...a very long warning-filled log, cut off before the final line..."); };
+  CHECK(all_state(go(env, c), "built"));
+}
+
+TEST(a_worker_without_the_tree_is_not_given_work_and_the_run_says_so) {
+  FarmConfig c = make_config({{"a1", "amd64"}, {"a2", "amd64"}});
+  FakeEnv env;
+  env.trees["a2"] = false;
+  auto r = go(env, c);
+  CHECK(all_state(r, "built"));
+  CHECK_EQ(placed_on(env, "a2"), 0);
+  CHECK(placed_on(env, "a1") > 0);
+  CHECK(r.excluded.count("a2") == 1);
+}
+
+TEST(a_worker_that_loses_its_tree_mid_run_is_dropped_and_its_chunk_goes_elsewhere) {
+  FarmConfig c = make_config({{"a1", "amd64"}, {"a2", "amd64"}});
+  FakeEnv env;
+  env.state_fn = [&](const Worker& w, const std::string&) {
+    TaskInfo ti; ti.answered = true;
+    ti.state = w.name == "a1" ? "failed" : "succeeded"; ti.error = w.name == "a1" ? "exit status 1" : "";
+    return ti;
+  };
+  env.log_fn = [](const Worker& w, const std::string&) { return w.name == "a1" ? std::string("bash: cd: /home/x/bz/farm/cccccccccccc: No such file or directory") : std::string("ok"); };
+  auto r = go(env, c);
+  CHECK(all_state(r, "built"));
+  CHECK(r.excluded.count("a1") == 1);
+}
+
+TEST(chunks_are_cut_by_size_so_a_script_stays_under_the_farmd_argument_limit) {
+  std::vector<std::string> targets;
+  for (int i = 0; i < 400; i++) { char b[80]; snprintf(b, sizeof b, "//pkgs/some/long/category/name%03d:name%03d", i, i); targets.push_back(b); }
+  auto chunks = fanout::cut(targets, 100);
+  std::vector<std::string> flat;
+  bool small = true, few = true;
+  for (const auto& ck : chunks) {
+    size_t bytes = 0;
+    for (size_t i = 0; i < ck.size(); i++) bytes += ck[i].size() + (i ? 1 : 0);
+    small = small && bytes <= 2800;
+    few = few && ck.size() <= 100;
+    flat.insert(flat.end(), ck.begin(), ck.end());
+  }
+  CHECK(small);
+  CHECK(few);
+  CHECK(flat == targets);          // nothing lost or repeated
+  CHECK(chunks.size() > 4);        // the size cap, not the count, decided here
+  CHECK_EQ(fanout::cut({"//a:a"}, 100).size(), 1u);
+}
+
+TEST(a_request_farmd_calls_bad_fails_the_chunk_loudly_instead_of_waiting_for_ever) {
+  FarmConfig c = make_config({{"a1", "amd64"}});
+  FakeEnv env;
+  env.submit_fn = [](const Worker&, const std::string&) { Submitted s; s.kind = Sub::Error; s.error = "farmctl: 400 bad_request: args must be a list of strings"; return s; };
+  auto r = go(env, c, kTargets, {"amd64"}, 2, 2, 10);
+  CHECK(all_state(r, "failed"));
+  CHECK(r.chunks[0].failed[0].find("rejected") != std::string::npos);
+}
+
+TEST(a_worker_takes_only_as_many_chunks_at_once_as_its_memory_holds) {
+  Worker w1, w2, w3;
+  w1.mem_gib = 8; w2.mem_gib = 31; w3.mem_gib = 2;
+  CHECK_EQ(fanout::slots(w1), 1);    // 8 GiB: one Bazel server
+  CHECK_EQ(fanout::slots(w2), 5);    // 31 GiB: five
+  CHECK_EQ(fanout::slots(w3), 1);
+  Worker w4; w4.fanout_slots = 3;
+  CHECK_EQ(fanout::slots(w4), 3);
+  CHECK_EQ(fanout::slots(Worker()), 2);   // memory unknown
+  FarmConfig c = make_config({{"small", "amd64"}});
+  c.workers[0].mem_gib = 8;
+  FakeEnv env;
+  env.room_fn["small"] = [] { return 9; };
+  std::set<std::string> done;
+  size_t peak = 0;
+  env.state_fn = [&](const Worker&, const std::string& id) {
+    TaskInfo ti; ti.answered = true; ti.state = "succeeded";
+    done.insert(id);   // a task finishes the poll after it was placed
+    return ti;
+  };
+  env.submit_fn = [&](const Worker&, const std::string& key) {
+    Submitted s; s.kind = Sub::Ok;
+    s.id = "t" + std::to_string(++env.n);
+    env.tasks[s.id] = {"small", "", key};
+    size_t live = 0;
+    for (const auto& t : env.tasks) if (!done.count(t.first)) live++;
+    peak = std::max(peak, live);
+    return s;
+  };
+  auto r = go(env, c, {"//a:a", "//b:b", "//c:c", "//d:d", "//e:e", "//f:f"}, {"amd64"}, 1);
+  CHECK(all_state(r, "built"));
+  CHECK_EQ(peak, 1u);   // never two at once on an 8 GiB worker, however much room it reports
+}
+
+TEST(the_build_command_carries_the_workers_cpu_memory_and_cache_settings) {
+  Worker w;
+  w.name = "a1"; w.abi = "aarch64"; w.cache_url = "http://10.0.2.2:9200"; w.workdir = "~/bz/farm"; w.out_root = "~/bz/farm-out";
+  FarmConfig c; c.cache_url = "http://c";
+  std::string sc = fanout::build_script(c, make_profile(4), w, std::string(12, 'c'), "fo", 3, "aarch64", {"//x:y"});
+  auto has = [&](const char* s) { return sc.find(s) != std::string::npos; };
+  CHECK(has("--config=freebsd-aarch64"));
+  CHECK(has("--remote_cache=http://10.0.2.2:9200"));
+  CHECK(has("--local_resources=memory=HOST_RAM*0.350"));   // two servers share 70% of the RAM
+  CHECK(has("shutdown"));                                  // a finished chunk must not leave its Bazel server (a few GiB of JVM) resident
+  CHECK(has("exit $rc"));                                  // and the task keeps bazel's exit status
+  CHECK(has("--jobs=2"));                                  // the profile's 4 jobs shared by the two servers a worker of unknown memory runs
+  CHECK(has("--skip_incompatible_explicit_targets"));      // without it --keep_going exits 1 with "not all targets were analyzed"
+  CHECK(has("cd $HOME/bz/farm/cccccccccccc"));
+  CHECK(has("--output_user_root=$HOME/bz/farm-out/fo3 "));
+}
+
+TEST(a_registry_or_dns_failure_is_retried_not_reported_as_a_build_failure) {
+  for (const char* t : {"Failed to fetch registry file https://bcr.bazel.build/x: Unknown host: bcr.bazel.build", "Error accessing registry https://bcr.bazel.build/",
+                        "Temporary failure in name resolution"})
+    CHECK_MSG(!fanout::find_infra(t).empty(), t);
+  CHECK(fanout::find_infra("ERROR: //pkgs/foo:bar failed: compile error").empty());
+}
+
+TEST(the_driver_waits_with_the_clock_it_is_given_and_gives_up_at_the_deadline) {
+  FarmConfig c = make_config({{"a1", "amd64"}});
+  FakeEnv env;
+  env.room_fn["a1"] = [] { return 0; };
+  auto r = go(env, c, kTargets, {"amd64"}, 2, 2, 3);   // the clock ticks once per call: three ticks are very few rounds
+  CHECK(!all_state(r, "built"));
+}
+
+TEST_MAIN()

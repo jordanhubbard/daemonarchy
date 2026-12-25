@@ -20,11 +20,11 @@ components stay behind on `release/1.6.x` only (2026-12-20).
 | `pkgs/`, `third_party/` | 248,117 / 772 | many | the monorepo's components |
 | `system/` | 161 | 59 | farmd, installer UI, visual SDK, extensions runtime: all 1.7 C++ |
 | `build/`, `tests/`, `docs/` | 932 / 5,575 / 218 | many | build tooling, tests, roadmap |
-| `tools/` | 68 | 15 | worker recipes, boot trace presets; used by `remote-worker.yml` and the fleet |
+| `tools/` | 68 | 15 | worker recipes (`tools/worker`, the sh and jq remote worker; replaced by farmd and removed), boot trace presets; used by the fleet |
 | `fleet/` | 4 | 11 | farmd fleet examples and costs, read by `scripts/fleet` and farmd |
 | `profiles/` | 3 | 9 | base and desktop manifests with a `BUILD.bazel` |
 | `boot/` | 8 | 1 | BOOT-001 loader core (#1100), new in 1.7 |
-| `overlay-1.7/` | 1 | 2 | the `pkg` shim over Nix, used by `tests/make-pkg-shims.sh` and `make_shim.cpp` |
+| `overlay-1.7/` | 1 | 2 | the old shell `pkg` shim over Nix (`usr/sbin/pkg`), used only by `tests/make-pkg-shims.sh`; not packaged, superseded by `daemonarchy-pkg`; removal is on the unmerged `review/1.7-architecture-shims-and-consolidation` branch |
 | `extensions/` | 12 | 1 | Lua games for `system/extensions` |
 | `sdk/` | 3 | 2 | visual SDK examples |
 | `secureboot/` | 25 | 1 | boot key policy, ported to C++ on 2026-12-21; used by `scripts/key-windows` |
@@ -57,9 +57,9 @@ Candidate scripts with no commit since 1.7: `adopt-candidate-packages.sh`, `buil
 `recover-retained-package-inventory.py`, `release-check-1.3.1.py`, `release-check-1.4.py`, `release-input-graph.py`,
 `release-measurements.py`, `release-qa-plan.py`, `resign-boot-bundle.sh`, `resolve-freebsd-dirdeps.py`, `scrub-install-log.py`,
 `signed-package-snapshot.py`, `start-build-vm.sh`, `test-loader.py`, `verified-artifact-cache.py`.
-Not candidates despite being in `scripts/`: `installer-e2e.py` (14 commits since 1.7), `bazel-test-inputs.py`, `nix-set-export.sh`, `peer-*.py`,
-`extension*.py`, `seal-games.py`, `gen-pkg-names.py`, `farmd-firstboot-check.sh`, `make-efi-iso.sh`, `media-layout.py`,
-`check-tree-clean.sh`, `prepare-release.py`, `release-current.py`, `fill-release.py`, `verify-release-assets.py`, `version.py`.
+Not candidates despite being in `scripts/`: `installer-e2e` (14 commits since 1.7), `bazel-test-inputs.lua`, `nix-set-export.sh`, `peer-*.py`,
+`gen-pkg-names.py`, `farmd-firstboot-check.sh`, `make-efi-iso.sh`,
+`check-tree-clean.sh`, `version.lua` (the 1.6.x release scripts were retired from `main` on 2026-12-24).
 
 ### Needs a decision, not just a deletion
 

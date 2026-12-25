@@ -3,6 +3,7 @@
 - **Status:** active
 - **Owning queue item:** [COMP-001](active-work.md#comp-001-model-complete-freebsd-source-and-ports-trees-as-components)
 - **Completion / archival evidence:** pending canonical full-tree coverage, native lifecycle and exact release receipts
+- **Verification (2026-12-24):** a 1.2-era Literate AI framing document; the source and ports trees it describes are now `pkgs/<category>/<name>` in the monorepo ([taxonomy](monorepo-taxonomy.md)). Paths such as `etc/os-release`, `etc/termcap`, `lib/libutil/expand_number.c`, `usr.bin/truncate/truncate.c` and `category/origin` are examples from the FreeBSD source and ports trees. The `verification/*.json` files it links exist. Framework revisions and issue numbers (`3badbdb7`, `545c4ae6`, literate-ai issues #22 and #74) and the test counts are unverified from this repository.
 
 The operator requires all of `/usr/src` and all of `/usr/ports` to be represented
 as Literate AI Components. G8 in [PROJECT.md](https://github.com/jordanhubbard/daemonarchy/blob/main/PROJECT.md)

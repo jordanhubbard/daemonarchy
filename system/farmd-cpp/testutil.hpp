@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: BSD-2-Clause
 #pragma once
 #include <dirent.h>
+#include <limits.h>
 #include <signal.h>
+#include <stdlib.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -23,7 +25,10 @@ inline std::string mkdtemp_dir() {
   std::string t = std::string(base ? base : "/tmp") + "/farmdXXXXXX";
   std::vector<char> b(t.begin(), t.end());
   b.push_back(0);
-  return mkdtemp(b.data()) ? std::string(b.data()) : "";
+  if (!mkdtemp(b.data())) return "";
+  char rp[PATH_MAX];
+  if (realpath(b.data(), rp)) return std::string(rp);
+  return std::string(b.data());
 }
 
 inline void rmrf(const std::string& p) {

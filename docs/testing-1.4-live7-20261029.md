@@ -1,5 +1,7 @@
 # 1.4 live7 acceptance candidate (unsigned) (2026-10-29)
 
+Status: historical (1.4 test record)
+
 This is a development record of an unsigned candidate for the MacBookPro16,1
 and MSI acceptance runs. It does not qualify a release. Nothing was signed or
 published. The evidence is kept on `daemon.local` under

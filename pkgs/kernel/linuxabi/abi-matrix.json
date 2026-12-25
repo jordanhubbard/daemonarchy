@@ -502,34 +502,34 @@
       "name": "init_module",
       "amd64_nr": 175,
       "arm64_nr": 105,
-      "current_amd64": "dummy",
-      "current_arm64": "dummy",
-      "priority": "DEFERRED",
+      "current_amd64": "implemented",
+      "current_arm64": "implemented",
+      "priority": "P1",
       "category": "linux-drivers",
-      "workloads": ["insmod", "modprobe"],
-      "freebsd_backing": "Deferred to //pkgs/kernel/linuxdrv Tier B binary .ko loader; Tier A uses kldload over kmod_linux_pkg"
+      "workloads": ["insmod", "modprobe", "rpi-videocore"],
+      "freebsd_backing": "Implemented in compat/linux/linux_kmod_load.c dispatching to //pkgs/kernel/linuxdrv/loader (linuxdrv_loader.ko); Verified Boot / SHA-256 allowlist enforced"
     },
     {
       "name": "finit_module",
       "amd64_nr": 313,
       "arm64_nr": 273,
-      "current_amd64": "dummy",
-      "current_arm64": "dummy",
-      "priority": "DEFERRED",
+      "current_amd64": "implemented",
+      "current_arm64": "implemented",
+      "priority": "P1",
       "category": "linux-drivers",
-      "workloads": ["modprobe"],
-      "freebsd_backing": "Deferred to //pkgs/kernel/linuxdrv Tier B binary .ko loader; requires Verified Boot signature check"
+      "workloads": ["modprobe", "rpi-videocore"],
+      "freebsd_backing": "Implemented in compat/linux/linux_kmod_load.c dispatching to //pkgs/kernel/linuxdrv/loader (linuxdrv_loader.ko); Verified Boot / SHA-256 allowlist enforced"
     },
     {
       "name": "delete_module",
       "amd64_nr": 176,
       "arm64_nr": 106,
-      "current_amd64": "dummy",
-      "current_arm64": "dummy",
-      "priority": "DEFERRED",
+      "current_amd64": "implemented",
+      "current_arm64": "implemented",
+      "priority": "P1",
       "category": "linux-drivers",
-      "workloads": ["rmmod"],
-      "freebsd_backing": "Deferred to //pkgs/kernel/linuxdrv Tier B binary .ko unloader"
+      "workloads": ["rmmod", "rpi-videocore"],
+      "freebsd_backing": "Implemented in compat/linux/linux_kmod_load.c dispatching to //pkgs/kernel/linuxdrv/loader (linuxdrv_loader.ko)"
     },
     {
       "name": "kexec_load",

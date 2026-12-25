@@ -1,5 +1,7 @@
 # Remote build worker: hosted tests and sample workloads, October 28
 
+Status: historical (1.4 test record, October 2026)
+
 This record covers the first implementation of
 [WORKER-001](roadmap/active-work.md), described in
 [the design and implementation note](remote-worker.md). The worker ran

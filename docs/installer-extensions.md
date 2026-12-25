@@ -1,5 +1,7 @@
 # Installer extensions
 
+Status: describes the 1.6.x system. Some scripts and tests named below were removed from `main` (commit 69aef5f1d2, "retire the 1.6-only trees from main") and exist only on the 1.6 release branches (for example `origin/release/1.6.2`): `tests/extension-bundles.py`, `tests/installer-extensions.py`, `tests/installer-sdk-audit.py`, `tests/plugins-and-games.py`, `tests/sdk-windows.py`, `tests/visual-sdk.py`. The behavior described is that of the released 1.6.x images; the text is otherwise unchanged.
+
 Extensions are optional extras that do work inside the installer when you choose them. The four arcade
 games are the first, and the proof that the design works: they are built on the [visual SDK](visual-sdk.md),
 loaded as plugins, and **downloaded from GitHub when chosen, not carried on the install media**. How they are
@@ -78,8 +80,7 @@ filesystem, network or `os`, an instruction budget, host-validated output), desc
 
 ## Adding an extension
 
-Put its directory under `extensions/` with a `manifest.json`, seal it (`scripts/seal-games.py` seals the games;
-`daemonarchy-plugin-seal DIR` does the same in C++), and add it to the feed with `scripts/extension-bundle.py` (see
+Put its directory under `extensions/` with a `manifest.json`, seal it (`daemonarchy-plugin-seal extensions/games` seals the games), and add it to the feed with `extension-bundle` (see
 [extension-feed.md](extension-feed.md)). It appears in the menu once the feed is published and the image can
 reach it; nothing in the ISO changes.
 

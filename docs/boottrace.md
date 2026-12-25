@@ -1,5 +1,7 @@
 # Hardware trace stick: reset-surviving boot trace
 
+Status: describes the 1.6.x system. Some scripts and tests named below were removed from `main` (commit 69aef5f1d2, "retire the 1.6-only trees from main") and exist only on the 1.6 release branches (for example `origin/release/1.6.2`): `tools/daemonarchy/tests/run-boottrace-blockmap.sh`. The behavior described is that of the released 1.6.x images; the text is otherwise unchanged.
+
 When a machine hangs or resets during kernel startup with nothing on screen
 that explains why (the MSI Raider 18 HX AI A2XWIG in
 [hardware quirks](hardware-quirks.md#msi-raider-18-hx-ai-a2xwig-early-installer-reset)),
@@ -61,7 +63,7 @@ no longer depends on it. QEMU checks of this design are in the
 The loader now avoids the FAT driver for writes:
 
 - **Block map.** `build-hwtrace-image.sh` preallocates `STATE.TXT` and the
-  200 `TRACES/NNNN.TXT` slots. `stick.py write-map` then records each
+  200 `TRACES/NNNN.TXT` slots. `stick write-map` then records each
   file's offset and size inside the DATRACE partition in `SLOTS.MAP`,
   together with the partition's start and length and an FNV-1a checksum.
   It refuses a file that is not contiguous.
@@ -112,7 +114,7 @@ but the stick still reads next=1 traces=0 pending=-.
 It leaves the kernel trace in NVRAM and waits at the prompt; the trace can
 be read with `boottrace show` or the Windows reader. The verdict sticks
 across reboots until the stick is queued again, which starts a new epoch
-(`epoch=` in `STATE.TXT`, written by `stick.py queue` and the builder), or
+(`epoch=` in `STATE.TXT`, written by `stick queue` and the builder), or
 until `boottrace clear`. As a second guard, staging the same experiment a
 third time in a row stops the loop (`boottrace_max_repeat`, default 2).
 Sticks without an epoch use epoch 0. Do not queue them between cycles
@@ -137,13 +139,15 @@ against a fake BlockIo whose writes reach only a cache.
 ## On the controller host
 
 The stick has a FAT32 partition labelled `DATRACE`. Linux mounts it
-directly (for example `/media/$USER/DATRACE`); `stick.py` also works on an
-unmounted device or image through mtools.
+directly (for example `/media/$USER/DATRACE`); `stick` also works on an
+unmounted device or image through mtools. `stick` and `decode-boottrace` are C++
+(`bazel build //tools/boottrace:all`, binaries in `bazel-bin/tools/boottrace/`;
+`build-hwtrace-image.sh` uses `HWTRACE_STICK` or that path).
 
 ```sh
-tools/boottrace/stick.py status  /media/$USER/DATRACE
-tools/boottrace/stick.py traces  /media/$USER/DATRACE --out traces-$(date +%F)
-tools/boottrace/stick.py queue   /media/$USER/DATRACE next.txt
+stick status  /media/$USER/DATRACE
+stick traces  /media/$USER/DATRACE --out traces-$(date +%F)
+stick queue   /media/$USER/DATRACE next.txt
 ```
 
 `queue` replaces `QUEUE/`, resets the queue pointer and keeps the filed
@@ -286,14 +290,14 @@ under OVMF, with a crowded store, it left less space (27 KiB instead of
   reads `DaemonarchyBootTrace`, the breadcrumb ring and `DBTLoader` and
   writes `DaemonarchyBootTrace-*.txt` and `.bin` to the desktop; `-Clear`
   deletes the trace variables afterwards.
-- **Linux:** `tools/boottrace/decode-boottrace.py --efivarfs
+- **Linux:** `decode-boottrace --efivarfs
   /sys/firmware/efi/efivars/DaemonarchyBootTrace-9262df38-e448-4c99-bdd0-e70eada0faa1`
   also reads the `DBTStep*` and `DBTLoader` files next to it; `--vars`
   decodes a QEMU OVMF vars file and counts stored copies.
 - **Wired network loop (optional):** with `boottrace_loop="YES"` and the
   plain `netdebug.*` settings in `loader.conf`, the loader starts the wired
   console, waits `boottrace_controller_wait` seconds for
-  `tools/boottrace/boottrace-loop.py`, which reads the trace with
+  the controller that was `tools/boottrace/boottrace-loop.py` (retired: never exercised; it remains on `release/1.6.2` and `release/1.6.3`), which reads the trace with
   `boottrace report` and sends the next experiment; otherwise it boots the
   `boottrace_conf` preset. The stick loop (`boottrace_autocycle`) takes
   precedence when both are set. This network path has not been exercised
@@ -335,14 +339,14 @@ find `daemonarchy-hwtrace` in the router's client list.
 ### Keys and the host key
 
 - The published image carries **no keys**, so it starts no network service.
-  Add yours to a stick: `tools/boottrace/stick.py keys STICK-OR-IMAGE
+  Add yours to a stick: `stick keys STICK-OR-IMAGE
   ~/.ssh/id_ed25519.pub` (`--replace` to replace, otherwise it adds). Only
   public keys are accepted. `build-hwtrace-image.sh -K FILE` does the same at
   build time for a private image.
 - The **host key** is made by the first boot that hands over and is kept on the
   stick in `KEYS/ssh_host_ed25519_key`, so its fingerprint is the same on every
   later boot; the fingerprint is printed, and written to `ADDRESS.TXT` and
-  `network.txt` (`stick.py network STICK` shows it). `-H` generates it at build
+  `network.txt` (`stick network STICK` shows it). `-H` generates it at build
   time instead and writes the fingerprint to `OUT.img.hostkey`, so the
   operator can pin it before the first boot. The key is on the stick
   (private) and is never shared between sticks unless you copy it.
@@ -359,7 +363,7 @@ what the kernel provides, Wi-Fi drivers or firmware (wired only).
 
 ### Testing it
 
-`tools/boottrace/qemu-trace-mvp-test.py` drives an image built with `-S` and a
+`tools/boottrace/qemu-trace-mvp-test.py` (retired from `main`; it remains on `release/1.6.2` and `release/1.6.3`) drove an image built with `-S` and a
 test key (`-K`) through four scenarios under QEMU/OVMF (user networking with a
 forwarded port): `handover`, `hang` (the first experiment hangs, the second
 hands over), `bounded` (the hold ends on its own) and `nokey` (an image with no
@@ -376,7 +380,7 @@ kernel and loader on an arm64 FreeBSD builder. `tools/boottrace/make-stick.sh` i
 earlier interim remaster of a live ISO. It was used for the first MSI
 iterations and adds the same stick settings (`boottrace_stick`,
 `boottrace_autocycle`) to a copy of the ISO.
-`tools/boottrace/qemu-stick-test.py` drives an image through several boots
+`tools/boottrace/qemu-stick-test.py` (retired from `main`; it remains on `release/1.6.2` and `release/1.6.3`) drove an image through several boots
 under QEMU/OVMF with a persistent vars file, resetting silent boots the way
 the MSI firmware does. `--bus ahci` attaches the stick as SATA, because
 QEMU's USB storage emulation rejected the rescue root's writes.

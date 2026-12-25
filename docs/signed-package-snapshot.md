@@ -1,5 +1,7 @@
 # Signed catalogue and package payload checks
 
+Status: 1.6.x-era record. The scripts and tests named below were removed from `main` by the monorepo transition (commit 69aef5f1d2, "retire the 1.6-only trees from main") and exist only on the 1.6 release branches (for example `origin/release/1.6.2`). The text is unchanged and describes the 1.6.x pre-monorepo system; the unreleased 1.7 (in development on `main`) builds with Bazel, Nix packages (`dnix`) and the farm instead (see the [1.7 user guides](README.md#unreleased-17-user-guides)).
+
 `scripts/signed-package-snapshot.py` uses native FreeBSD pkg to authenticate a
 frozen catalogue with an explicitly pinned public key, then fetch and verify
 selected package archives. It retains the exact catalogue inputs, command logs

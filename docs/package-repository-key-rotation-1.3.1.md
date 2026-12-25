@@ -1,5 +1,7 @@
 # Package repository key rotation for 1.3.1
 
+Status: historical (1.3.1 release record)
+
 The private key for the existing package feed is not present on the current
 native build host. The MacBook's installed `/usr/local/etc/pkg/keys/daemonarchy.pub`
 matches the public key shipped in the 1.1.1 installer. Preserve the existing

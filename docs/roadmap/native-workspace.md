@@ -3,6 +3,7 @@
 - **Status:** partial
 - **Owning queue item:** [DEV-001](active-work.md#dev-001-provide-an-operator-ready-native-component-development-system)
 - **Completion / archival evidence:** pending deployed source/ports execution, measured executor selection and cut-over
+- **Verification (2026-12-24):** this is a 1.2-era plan for the pre-monorepo layout (`/usr/daemonarchy` with `control`, `src` and `ports` checkouts). The tooling it names was removed from `main`: `native/workspace.json`, `native/worker-template.json` (retired with the 1.6-only `native/` tree, #1131) and `scripts/native-workspace.py` (not in `scripts/`; its test `tests/native-workspace.py` was also removed). It remains valid only for `release/1.6.x`. The monorepo replaces the parallel-workspace idea with `/opt/daemonarchy` and the Bazel + farmd build ([monorepo-import-mechanics](monorepo-import-mechanics.md), [farm service](farm-service.md)). The `verification/native-*.json` records linked below still exist. The `archivers/liblz4` probe below is a port origin of the ports tree, not a path.
 
 The operator requires a unified `litai-dev` build interface for source and ports,
 substantially shorter elapsed builds, regular upstream imports, and a parallel

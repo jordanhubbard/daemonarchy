@@ -3,11 +3,11 @@
 - **Status:** active
 - **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd), goals CACHE-001 and BUILD-002
 - **Completion / archival evidence:** deployed on the x86 build workers and an aarch64 VM, with a live rolling update recorded in the pull request that merged the update protocol (#901); test counts per platform are in the pull requests of the series (#787, #877, #879, #882, #886, #889, #892, #893, #901). Not done: nothing of the original list, and the aarch64 VMs that still run the first build.
-- **Method:** reading of `scripts/fleet/farm.py`, [the build farm page](build-farm.md) and `tests/farm.py`; written in C++17 (no Python ships); developed and tested on Linux aarch64 and FreeBSD amd64.
-- **Code:** `system/farmd-cpp/` (library `farmd_core`, daemon `farmd`, client `farmctl`), service files in `system/farmd-cpp/etc/`, deployment in `scripts/fleet/farmd-deploy.py`, `farmd-rc-install.py` and `farmd-monitor.py`
+- **Method:** reading of the former `scripts/fleet/farm.py` (now `farmctl farm`), [the build farm page](build-farm.md) and the former `tests/farm.py`; written in C++17 (no Python ships); developed and tested on Linux aarch64 and FreeBSD amd64.
+- **Code:** `system/farmd-cpp/` (library `farmd_core`, daemon `farmd`, client `farmctl`), service files in `system/farmd-cpp/etc/`, deployment by `farmctl fleet deploy`, `fleet rc-install` and `fleet monitor` (`fleet_ops.cpp`)
 
 `farmd` is a small service that runs on any Daemonarchy node and does work for requesting agents and services. It
-generalizes the static driver in [the build farm page](build-farm.md): `farm.py` pushes a fixed partition of Bazel targets
+generalizes the static driver in [the build farm page](build-farm.md): `farmctl farm` (formerly `farm.py`) pushes a fixed partition of Bazel targets
 to workers over ssh; `farmd` lets each worker decide for itself whether it can take a task, tells the requester plainly
 when it cannot, and lets the requester move on to another worker. It is remote code execution infrastructure and is
 designed as such for a private LAN under one administrator: tasks run from an allowlist, authentication and TLS are one
@@ -25,7 +25,7 @@ never in the repository:
     ssh -N -L 17391:127.0.0.1:7391 WORKER-SSH-ARGS &        # one tunnel per worker, any free local port
     export FARMD_ENDPOINT=http://127.0.0.1:17391             # or pass --endpoint to every farmctl call
 
-Put your sources on the worker (the same `git archive ... | ssh ... tar -x` that `scripts/fleet/farm.py sync` does), then
+Put your sources on the worker (the same `git archive ... | ssh ... tar -x` that `farmctl farm sync` does), then
 submit a Bazel job. The `bazel` kind takes the workspace directory first and Bazel's own arguments after it; give your
 own `--output_user_root` so you never share a Bazel server with another agent:
 
@@ -46,8 +46,8 @@ and disk bars, running jobs against the limit, backlog length, back-pressure sta
 refreshing every few seconds. It is read-only; `--controls` adds drain and cancel buttons. Each farmd also serves its
 own page at `http://127.0.0.1:LOCALPORT/ui` (add `?controls=1` for cancel buttons).
 
-The one-command version for all workers: `scripts/fleet/farmd-monitor.py` reads your untracked `fleet/farm.local.json` (the
-file `farm.py` uses), opens an ssh tunnel to every worker's farmd (jump hosts and the key path go to ssh as configured and are
+The one-command version for all workers: `farmctl fleet monitor` reads your untracked `fleet/farm.local.json` (the
+file `farmctl farm` uses), opens an ssh tunnel to every worker's farmd (jump hosts and the key path go to ssh as configured and are
 never read or printed), serves the fleet page on <http://127.0.0.1:8099/> and prints the URL. A worker whose tunnel does not
 come up is skipped with a warning; Ctrl-C stops only the tunnels and the server it started. It is `farmctl fleet monitor
 --farm-config FILE`; a worker's optional `"farmd"` endpoint in that file picks the local tunnel port.
@@ -59,7 +59,7 @@ Always use `--json` in scripts. Exit codes of `farmctl`: 0 ok, 1 error, 2 usage,
 draining) with `Retry-After` and its utilization. Nothing was queued and nothing was lost. Do not retry in a loop on the
 same worker: submit to another worker, or wait the `Retry-After` seconds. Exit 4 means the worker is unreachable
 (tunnel down or farmd stopped); treat it like exit 3 and move on. Queued tasks run strictly in the order accepted within a
-priority, so a task is never starved by one submitted later. `scripts/fleet/farm.py` does all of this for its runs: a
+priority, so a task is never starved by one submitted later. `farmctl farm` does all of this for its runs: a
 worker with a `farmd` endpoint in the config gets its run through farmd, and on exit 3 or 4 it falls back to the old
 ssh path.
 
@@ -72,7 +72,7 @@ loopback behind ssh, and nothing else.
 Tasks have default limits of four hours wall time and 2 GiB of memory (at most eight hours and 4 GiB); a task that
 exceeds its limit is killed and marked failed with the reason in `error`. Task directories under the worker's
 `~/farmd/state/tasks/` are garbage collected after three days; farmd deletes only directories it created. Deploying or
-refreshing a worker is `scripts/fleet/farmd-deploy.py NODE MAXRUN BINDIR -- SSH-COMMAND...`.
+refreshing a worker is `farmctl fleet deploy NODE MAXRUN BINDIR -- SSH-COMMAND...`.
 
 ## Placing a job on the least loaded worker
 
@@ -154,7 +154,7 @@ and kinds, `etc/farmd.linux.json` (state in `/var/lib/farmd`), `/etc/systemd/sys
 `/usr/lib/farmd`), the `multi-user.target.wants` link that enables it, and a `sysusers.d` entry that creates the `wheel` socket group where a distribution lacks it. It is
 not in a profile yet: there is no Linux image profile, and the product image is the FreeBSD base image (below).
 
-**Booted in an image (2026-12-22, aarch64).** `//pkgs/core/farmd:farmd_set` packs the farmd package (`farmd_install`) and the make shim (`//pkgs/core/shims:shims_install`, as `usr/local/bin/make` because the e2e base set comes from a host that still has its own `make`) as a set; `installer-e2e.py mkset --extra-store` adds it to the cxx_set (installer, dnix, `pkg`), `install --firstboot-script scripts/farmd-firstboot-check.sh` installs an rc.d script that runs once at boot and prints `E2E:` lines on the console, and `boot --expect E2E-DONE` waits for them. On the FreeBSD arm64 VM install and QEMU/KVM + AAVMF on Linux aarch64 (8 GiB RAM guest), the image booted to `login:` and the first boot printed: `service farmd status` ok; the socket exists; `farmctl status` over `/var/run/farmd/farmd.sock` ok; `make -C ws buildworld` run by an ordinary `wheel` user ran as a farmd `bazel` job as that user (uid 1001, with a stand-in `bazel`) and succeeded; `daemonarchy-pkg gc` ran as a `dinst-pkg` job and succeeded; `E2E-DONE failures=0`. What it showed: (1) a user outside `wheel` (`nobody`) gets "unreachable: connect: Permission denied", as designed; (2) a guest with 2 GiB of RAM refused the make job with `422 exceeds_capacity` because the shipped `default_limits` asked for 2 GiB: the shipped host configs now default to 1 GiB (a submit may ask for up to the 4 GiB maximum); (3) the `pkg` verbs have no `gc`: use `daemonarchy-pkg gc`. **amd64, 2026-12-22:** the same flow with the image built on the FreeBSD amd64 worker (cold Bazel build of `farmd_set` and `cxx_set`, `mkset`, `install --check` CHECK OK, `--firstboot-script`) and booted on a Linux amd64 host under QEMU/OVMF with TCG (no KVM) and 8 GiB of RAM reached `login:`; the first boot printed the same lines, `E2E-DONE failures=0` (farmd running, `farmctl` over the socket, `make` as an ordinary `wheel` user ran as a farmd job as that user, `daemonarchy-pkg gc` as a `dinst-pkg` job).
+**Booted in an image (2026-12-22, aarch64).** `//pkgs/core/farmd:farmd_set` packs the farmd package (`farmd_install`) and the make shim (`//pkgs/core/shims:shims_install`, as `usr/local/bin/make` because the e2e base set comes from a host that still has its own `make`) as a set; `installer-e2e mkset --extra-store` adds it to the cxx_set (installer, dnix, `pkg`), `install --firstboot-script scripts/farmd-firstboot-check.sh` installs an rc.d script that runs once at boot and prints `E2E:` lines on the console, and `boot --expect E2E-DONE` waits for them. On the FreeBSD arm64 VM install and QEMU/KVM + AAVMF on Linux aarch64 (8 GiB RAM guest), the image booted to `login:` and the first boot printed: `service farmd status` ok; the socket exists; `farmctl status` over `/var/run/farmd/farmd.sock` ok; `make -C ws buildworld` run by an ordinary `wheel` user ran as a farmd `bazel` job as that user (uid 1001, with a stand-in `bazel`) and succeeded; `daemonarchy-pkg gc` ran as a `dinst-pkg` job and succeeded; `E2E-DONE failures=0`. What it showed: (1) a user outside `wheel` (`nobody`) gets "unreachable: connect: Permission denied", as designed; (2) a guest with 2 GiB of RAM refused the make job with `422 exceeds_capacity` because the shipped `default_limits` asked for 2 GiB: the shipped host configs now default to 1 GiB (a submit may ask for up to the 4 GiB maximum); (3) the `pkg` verbs have no `gc`: use `daemonarchy-pkg gc`. **amd64, 2026-12-22:** the same flow with the image built on the FreeBSD amd64 worker (cold Bazel build of `farmd_set` and `cxx_set`, `mkset`, `install --check` CHECK OK, `--firstboot-script`) and booted on a Linux amd64 host under QEMU/OVMF with TCG (no KVM) and 8 GiB of RAM reached `login:`; the first boot printed the same lines, `E2E-DONE failures=0` (farmd running, `farmctl` over the socket, `make` as an ordinary `wheel` user ran as a farmd job as that user, `daemonarchy-pkg gc` as a `dinst-pkg` job).
 
 ### A job that survives the loss of its worker
 
@@ -185,9 +185,9 @@ output; several targets, and the steps of one target, run in order and stop at t
 kernel target prints the same sentence as the shell shim and exits 1. Ctrl-C cancels the job and waits until farmd has settled it
 (exit 130); the detach key (Ctrl-], `--detach-key`) leaves it running (exit 7); `make attach [ID]` rejoins the job (the newest
 `origin=make` one without an ID). Jobs carry the labels `origin=make`, `make=TARGET`, `cwd=DIR`. The pkg shim uses the same helpers
-(`run_job`, `attach_job`, `last_job_id`, `default_local_endpoint`, `parse_detach_key`, `report_failure` in `client.hpp`). Not done:
-`/usr/bin/make` still ships the shell script (`overlay-1.7/usr/bin/make`, tested by `tests/make-pkg-shims.sh`); switching the
-`pkgs/core/shims` package to the binary is a separate change.
+(`run_job`, `attach_job`, `last_job_id`, `default_local_endpoint`, `parse_detach_key`, `report_failure` in `client.hpp`). Done since: the
+`pkgs/core/shims` package installs this binary as `usr/bin/make` (#1067); the shell script `overlay-1.7/usr/bin/make` is gone, and the
+shim's tests are `make_shim_test`. `pkg` is no longer a shell shim either: it is `daemonarchy-pkg` (`//pkgs/sysutils/daemonarchy-pkg`, #1083).
 
 ## Requirements as built
 
@@ -204,7 +204,7 @@ kernel target prints the same sentence as the shell shim and exits 1. Ctrl-C can
 
 ## Transport and posture
 
-Options weighed: ssh-per-call (what `farm.py` does: no state, no queue, every call pays a login and needs a shell account);
+Options weighed: ssh-per-call (what the first `farm.py` did: no state, no queue, every call pays a login and needs a shell account);
 gRPC or a message queue (needs packages the product build must not require); a custom framing. The simplest robust choice is
 HTTP/1.1 with JSON bodies, implemented in `system/farmd-cpp/http.cpp` (thread per connection, one request per connection;
 load is tens of requests a second): `curl` can drive it, and status codes carry the back-pressure signal (429, 503 and
@@ -425,7 +425,7 @@ token_file=}}}`, no secrets; template `fleet/farmd-fleet.example.lua`); configs 
 prints the normalized JSON, which is how a Lua config is converted to JSON. `farmc` is the same binary under the old name.
 The web pages are in [Using the farm](#using-the-farm-agent-quick-start).
 
-## How farm.py becomes a client
+## How farm.py became a client
 
 `farm.py` keeps `targets` and `plan` (they only read the repository). Its `run` submits a worker's whole run through farmd
 when that worker has a `"farmd"` endpoint in the untracked config, and falls back to the ssh path on `farmctl` exit 3 or 4;
@@ -440,10 +440,10 @@ detail (load, running, queued and recently finished tasks with states, kinds, li
 own (3 to 4 s). `/api/fleet`, `/api/fleet/worker/NAME` and `/.well-known/farmd-fleet` (service, title, URL from the Host header,
 read-only flag) are the JSON behind them. A worker that is down or not on farmd yet stays in the list as unreachable with its
 registry `note` (`--note NAME=TEXT`, or `farmd_note` in the farm config) and never fails the page. `--supervise` registers every
-worker of the farm.py-style config, keeps its ssh tunnel up (a dead tunnel is restarted after 10 s, with ssh keepalives), and
+worker of the `farmctl farm`-style config, keeps its ssh tunnel up (a dead tunnel is restarted after 10 s, with ssh keepalives), and
 `--tunnel-base N` picks local ports that do not collide with other tunnels.
 
-`scripts/fleet/farmd-fleet-service-install.py install FARMCTL FARM-CONFIG [--listen 0.0.0.0:8099] [-- FARMCTL-ARGS]` installs it as
+`farmctl fleet service install FARMCTL FARM-CONFIG [--listen 0.0.0.0:8099] [--port-base N] [-- FARMCTL-ARGS]` installs it as
 a systemd **user** service (`farmd-fleet.service`, `Restart=always`, lingering enabled so it survives logout) with `--mdns`, which
 announces `_farmd-fleet._tcp.local` (TXT `path=/`, `readonly`, `title`); `farmctl` browsers and any DNS-SD client find it, and the
 page itself shows its own URL. Pass `--listen LAN-ADDRESS:8099` and, after `--`, `--mdns-address LAN-ADDRESS` to serve and announce on one interface only; the default 0.0.0.0 also serves the tailscale, docker and libvirt interfaces, and 127.0.0.1 is refused when a specific address is given. Stop it with `systemctl --user stop farmd-fleet`; the script's `uninstall` removes it.
@@ -490,7 +490,7 @@ port forwards are reached through the registry and ssh tunnels instead.
 ## Service files
 
 - FreeBSD: `system/farmd-cpp/etc/rc.d/farmd` (rc.conf: `farmd_enable`, `farmd_user`, `farmd_dir`, `farmd_config`), runs
-  `farmd-run` under `daemon(8) -r`; installed by `scripts/fleet/farmd-rc-install.py` with `sudo -n`.
+  `farmd-run` under `daemon(8) -r`; installed by `farmctl fleet rc-install` with `sudo -n`.
 - Linux: `system/farmd-cpp/etc/farmd.service` (`Restart=always`, `SuccessExitStatus=75`, `KillMode=control-group`, hardening).
 - `etc/farmd-run` is the fixed launcher (rollback logic, see the update protocol); `etc/farmd.worker.json` is the per-worker
   template (disk-only back-pressure metric so other agents' CPU load does not reject work; `bazel` and `sh` kinds).
@@ -513,11 +513,12 @@ auth, update with rollback, the client and the pages).
 
 - Results: artifacts are served through the API; an optional shared-store URL (`artifact_base_url`) is only a link.
 
-## The fleet scripts are Python (operator, 2026-12-23)
+## The fleet operations are C++ (operator, 2026-12-24; was: Python, 2026-12-23)
 
-The scripts the farm tooling runs from the controlling host, and their tests, are Python and not shell, so they do not depend on the quirks of a
-FreeBSD `sh` (a hung `service farmd restart` session, a `null: unbound variable`): `farm.py`, `farmd-deploy.py` (the restart commands detach their
-standard streams), `farmd-rc-install.py`, `farmd-monitor.py`, `farmd-fleet-service-install.py`, `o13y-scrape.py`, `cache-relay.py`,
-`safe-reboot.py` and their tests (`safe_reboot_test.py`, `o13y_scrape_test.py`, `fleet_scripts_test.py`, `tests/farm.py`), with `fleetlib.py` for
-the ssh calls. Commands that run on a worker over ssh stay small shell one-liners, because the worker's own shell is what is there. `farmd` and
+Python is not a base build-time or runtime requirement, so the operations run from the controlling host are `farmctl` subcommands in C++
+(`system/farmd-cpp/fleet_ops.cpp`, `safe_reboot.cpp`, `cache_tools.cpp`): `fleet deploy` (the restart commands detach their standard streams),
+`fleet tune`, `fleet rc-install`, `fleet monitor`, `fleet service`, `cache relay`, `cache serve` and `safe-reboot`, with the C++ tests
+`fleet_ops_test`, `safe_reboot_test` and `cache_tools_test`. Every ssh call is a fork/exec with an argument vector, the remote command being its last argument; the
+earlier `farmd-*.py`, `cache-relay.py`, `bazel-cache-server.py` and `safe-reboot.py` were removed in the same change. The build farm drivers `farm.py`, `fanout.py` and `o13y-scrape.py` are now `farmctl farm`, `farmctl fanout` and `farmctl scrape`, and `fleetlib.py` was removed (an index is in
+[fleet scripts](fleet-scripts.md)). Commands that run on a worker over ssh stay small shell one-liners, because the worker's own shell is what is there. `farmd` and
 `farmctl` stay C++, and `etc/rc.d/farmd` stays a shell script because `rc.subr` requires it.

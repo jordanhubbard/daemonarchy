@@ -1,5 +1,7 @@
 # MacBookPro16,1 S3 trial, 2026-10-24
 
+Status: historical (MacBookPro16,1 hardware test record, October 2026)
+
 This was a physical test of the installed Daemonarchy 1.1.1 desktop on
 FreeBSD 16.0-CURRENT kernel `bdcfeac3e1cb`, with the private diagnostic
 `if_brcmfmac-eapol-trace-20261023.ko` loaded. It does not qualify the new ISO,

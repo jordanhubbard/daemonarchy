@@ -1,5 +1,7 @@
 # Lua-repaired live4 boot candidate, October 28
 
+Status: historical (1.4 test record)
+
 This unsigned development ISO repairs live4's loader splash and live-desktop
 shortcut. The exact image passed default TUI and `T` live-mode boot checks.
 The live case prepared its in-memory overlays and safely fell back to the TUI

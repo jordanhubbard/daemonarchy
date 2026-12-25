@@ -1,8 +1,10 @@
 # 1.6.2: the daemonarchy-base image and the post-1.6.1 fixes
 
-- **Status:** active
+> **1.7 supersedes this mechanism (2026-12-24):** 1.7 builds with Bazel and Nix on farmd workers; poudriere, `pkg(8)` and `make` are not used as build tools there. See [the 1.7 status on main](release-1.7.0.md#status-on-main-2026-12-24). The text below is the historical record of what was planned or done for this release.
+
+- **Status:** partial
 - **Owning queue item:** [REL162-001](active-work.md#rel162-001-release-162-with-the-daemonarchy-base-image-and-the-post-161-fixes)
-- **Completion / archival evidence:** pending. This is a plan written on 2026-12-17. Nothing in it has been built, mastered or released.
+- **Completion / archival evidence:** 1.6.2 was published as tag `daemonarchy-1.6.2-r3` on 2026-12-18 (see [release notes](../release-1.6.2.md) and `release/current.json`). The plan below was written on 2026-12-17 before the build; which of its acceptance items were met is recorded in the release notes, not here.
 - **Method:** the operator's decision, the contents of `release/1.6.2` on 2026-12-17 (six cherry-picked fixes over `daemonarchy-1.6.1`), and a read of `build-iso.sh`, `origins.sh`, `build-hwtrace-image.sh` and the mastering notes.
 
 **Decision (operator, 2026-12-17).** A `daemonarchy-base` distribution is cut as a 1.6.2 deliverable. It does not carry the desktop packages, but its dependency list has the fundamental developer tools: `sudo`, `git`, `bazel` and others. It is used instead of the stock FreeBSD 15.2 images to create fleet VM workers. 1.6.2 is the right vehicle because it is still relatively stock FreeBSD and pulls in only a small number of changes. The x86 and arm ISOs are mastered from the `release/1.6.2` branch, 1.7 deliverables are adjusted to start from the base ISO, and 1.6.2 is released first.

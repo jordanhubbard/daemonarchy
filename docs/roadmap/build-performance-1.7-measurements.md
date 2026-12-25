@@ -99,3 +99,24 @@ Local was 23% faster. The sandbox run came first and both started cold, so file 
    leaf change (2.1 s). Per-recipe re-unpack of upstream trees was not in this target set and is not measured.
 
 No speedup was implemented: none above is proven output-preserving by this run.
+
+## Update (2026-12-24): farm world builds with the shared cache, runs 10 to 16
+
+The measurements above are one worker, no remote cache, 2026-12-22. Later runs through farmd with the shared Bazel cache (S3 tier) are recorded in
+[the farm world build record](farm-world-build-2026-12-23.md) (runs 10 to 16); the numbers below are copied from it, not remeasured, and that record has the commits and the caveats.
+
+| Run | What | Wall | Remote cache hits |
+|---|---|---|---|
+| 10 | `msibsd` (amd64), 34,298 actions | 100 s | 89% |
+| 10 | `macdaemon` (amd64), 32,617 actions | 163 s | 93% |
+| 10 | `yowza` (aarch64, whole list on one VM), 45,154 actions | 3,047 s | 72% |
+| 10b | `freebsd` (amd64, 2,592 targets), 45,498 actions | 2,260 s | 71% |
+| 13 | amd64, `fanout.py`, 3 workers, 2,592 targets | 546 s | not stated |
+| 13 | aarch64, `fanout.py`, 1 VM, 2,592 targets | 2,618 s | not stated |
+| 14 | amd64 3 workers / aarch64 3 VMs, 36/36 chunks each | 524 s / 1,096 s | not stated |
+| 15 | amd64 / aarch64, 7 workers, 36/36 chunks | 518 s / 742 s (a rerun of the aarch64 half: 776 s) | not stated |
+| 16 | amd64 / aarch64, 7 workers, 36/36 chunks | 547 s / 734 s | not stated |
+
+Read against the cold build above: a cold single-worker build of the 1,621-target set took 9,641 s; the same class of work with the cache warm and the 2,592-target list split over
+workers takes under 10 minutes on amd64 and about 12 minutes on aarch64 (runs 15 and 16). Different target sets and commits, so this is not a like-for-like speedup. aarch64 was measured here
+only through the farm record above; no cold aarch64 profile like the table at the top exists.

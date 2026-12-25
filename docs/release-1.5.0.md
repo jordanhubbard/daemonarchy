@@ -1,5 +1,7 @@
 # Daemonarchy 1.5.0 release notes
 
+Status: historical (1.5.0 release record)
+
 <!-- Template for the draft release pull request (scripts/prepare-release.py copies it to
 docs/release-1.5.0.md). Written from what is merged on main when the template was made.
 Before the release the owner re-checks every claim below against main and the evidence,

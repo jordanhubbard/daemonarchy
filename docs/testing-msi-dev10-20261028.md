@@ -1,5 +1,7 @@
 # MSI capture candidate dev10: AT RTC left alone on a UEFI port conflict, October 28
 
+Status: historical (1.4 test record, October 2026)
+
 On the MSI Raider 18 HX (Ultra 9 285HX, RTX 5080, BIOS E1824IMS.317), the
 dev8 kernel fixed the legacy VGA hang, and the AT RTC driver is now the
 next hang. dev10 carries a kernel that records a boot-trace event before

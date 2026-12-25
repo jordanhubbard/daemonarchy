@@ -86,6 +86,7 @@ bool Config::from_json(const Json& in, const std::map<std::string, std::string>&
     if (ms.get("endpoint").is_string()) c->mesh.endpoint = ms.get("endpoint").str();
     if (ms.get("token_file").is_string()) c->mesh.token_file = ms.get("token_file").str();
     if (ms.get("checkpoint_dir").is_string()) c->mesh.checkpoint_dir = ms.get("checkpoint_dir").str();
+    if (ms.get("src_dir").is_string()) c->mesh.src_dir = ms.get("src_dir").str();
     const Json& ck = ms.get("checkpoint");
     if (ck.is_object()) {
       std::string kind = ck.get("kind").is_string() ? ck.get("kind").str() : "s3";

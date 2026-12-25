@@ -271,6 +271,18 @@ int main() {
   CHECK(pkg({"query", "%v", "app-ui"}) == 0 && trim(out) == "1.0");
   CHECK(pkg({"query", "%o", "app"}) == 1 && has(out, "not supported"));
   CHECK(pkg({"info"}) == 0 && has(out, "app-ui"));
+  CHECK(pkg({"list"}) == 0 && has(out, "app-ui"));
+  CHECK(pkg({"info", "-l", "app-ui"}) == 0 && has(out, "/usr/bin/app-ui") && !has(out, "/usr/bin/app\n"));
+  CHECK(pkg({"info", "-l", "-q", "app"}) == 0 && trim(out) == "/usr/bin/app\n/usr/share/app/data");
+  CHECK(pkg({"which", "/usr/bin/app-ui"}) == 0 && has(out, "app-ui-1.0"));
+  CHECK(pkg({"which", "-q", "/usr/bin/app"}) == 0 && trim(out) == "app-1.0");
+  CHECK(pkg({"which", "/usr/bin/nonexistent"}) == 1 && has(out, "not found"));
+  CHECK(pkg({"check"}) == 0 && has(out, "ok:"));
+  CHECK(pkg({"stats"}) == 0 && has(out, "Current generation:") && has(out, "Installed applications:"));
+  CHECK(pkg({"repos"}) == 0 && has(out, "source "));
+  CHECK(pkg({"-vv"}) == 0 && has(out, "source "));
+  CHECK(pkg({"autoremove", "-n"}) == 0);
+  CHECK(pkg({"clean", "-n"}) == 0);
   CHECK(pkg({"update", "-f"}) == 0);
   CHECK(pkg({"fetch", "-y", "x"}) == 1 && has(out, "not supported by the dnix shim"));
   CHECK(pkg({"delete", "-n", "app"}) == 1 && has(out, "requires app"));

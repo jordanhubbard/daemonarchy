@@ -1,5 +1,7 @@
 # Why Omarchy installs quickly and Daemonarchy slowly
 
+Status: 1.6.x-era record. The scripts and tests named below were removed from `main` by the monorepo transition (commit 69aef5f1d2, "retire the 1.6-only trees from main") and exist only on the 1.6 release branches (for example `origin/release/1.6.2`). The text is unchanged and describes the 1.6.x pre-monorepo system; the unreleased 1.7 (in development on `main`) builds with Bazel, Nix packages (`dnix`) and the farm instead (see the [1.7 user guides](README.md#unreleased-17-user-guides)). It is also an investigation record dated 2026-10-30.
+
 Written 2026-10-30 as the investigation record for INSTALL-PERF-001 and PKG-002. Sources: Omarchy's latest
 release, v4.0.6 (2026-10-19; a 4.5.0 release candidate exists), and `quattro` at
 `5ea3d951` for the package lists (`install/omarchy-base.packages`,

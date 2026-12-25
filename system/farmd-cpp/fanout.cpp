@@ -1,0 +1,334 @@
+// SPDX-License-Identifier: BSD-2-Clause
+// `farmctl fanout`: 1:n fan-out of a Bazel build over the farm (was scripts/fleet/fanout.py): submit many small jobs, let each worker refuse by its
+// own measurements, retry elsewhere, collect.
+//
+//   farmctl fanout --config FARM.json --commit REF --targets FILE [--abis amd64,aarch64] [--chunk 100] [--retries 2] [--report FILE]
+//
+// This is what `make buildworld` and the build of all ports map onto (docs/roadmap/farm-submission-collection.md). The target list is cut into
+// chunks; each chunk is built once per ABI. The driver
+//   - puts the tree of COMMIT on every reachable worker first (srcsync shards, peers, diffs), so no job can start on a worker that lacks it;
+//   - places a chunk on the worker that reports the most room, and only on one that is accepting: a worker that answers "reject" (its own CPU,
+//     memory, disk I/O or queue pressure) is simply not asked again until it says it has room;
+//   - treats a worker that stops answering as away: its running chunks are queued again for the others (a worker that comes back is used again);
+//   - retries a chunk that died of the infrastructure (a killed Bazel server, a missing tree) on another worker, up to --retries times, and reports
+//     a chunk that failed to build as failed (a real build error is not retried);
+//   - exits 0 only when every chunk built on every ABI.
+#include <algorithm>
+#include <cmath>
+#include <cstdarg>
+#include <deque>
+#include <fstream>
+#include <regex>
+#include <sstream>
+
+#include "farm_args.hpp"
+#include "farm_driver.hpp"
+
+namespace farmd {
+namespace drv {
+namespace fanout {
+namespace {
+
+std::string fmt(const char* f, ...) __attribute__((format(printf, 1, 2)));
+std::string fmt(const char* f, ...) {
+  char b[2048];
+  va_list ap;
+  va_start(ap, f);
+  vsnprintf(b, sizeof b, f, ap);
+  va_end(ap);
+  return b;
+}
+std::string trim(const std::string& s) {
+  size_t a = s.find_first_not_of(" \t\r\n"), b = s.find_last_not_of(" \t\r\n");
+  return a == std::string::npos ? "" : s.substr(a, b - a + 1);
+}
+std::string head(const std::string& s, size_t n) { return s.size() > n ? s.substr(0, n) : s; }
+std::string join(const std::vector<std::string>& v, const std::string& sep) {
+  std::string o;
+  for (size_t i = 0; i < v.size(); i++) o += (i ? sep : "") + v[i];
+  return o;
+}
+
+// The failures of the infrastructure rather than of a build: a Bazel server killed (the kernel, out of swap), a missing tree, the network, a full disk.
+const std::vector<std::string>& infra_patterns() {
+  static const std::vector<std::string> p = {
+      "Server terminated abruptly", "No such file or directory", "Connection refused", "Connection timed out", "Disc quota", "out of swap", "unreachable",
+      "Broken pipe", "Unknown host", "Error accessing registry", "Temporary failure in name resolution", "Could not resolve host",
+      "still trying to connect to local Bazel server"};
+  return p;
+}
+
+// Package names of "Building upstream package NAME (kind) failed" lines.
+std::vector<std::string> failed_packages(const std::string& text) {
+  static const std::regex re("Building upstream package (\\S+) \\(\\w+\\) failed");
+  std::vector<std::string> out;
+  std::istringstream is(text);
+  std::string line;
+  while (std::getline(is, line)) {
+    if (line.find("Building upstream package ") == std::string::npos) continue;
+    for (std::sregex_iterator it(line.begin(), line.end(), re), end; it != end; ++it) out.push_back((*it)[1].str());
+  }
+  return out;
+}
+
+// "cd: ...: No such file or directory" on one line: the tree vanished from the worker.
+bool cd_missing(const std::string& text) {
+  std::istringstream is(text);
+  std::string line;
+  while (std::getline(is, line)) {
+    size_t p = line.find("cd: ");
+    if (p != std::string::npos && line.find("No such file or directory", p + 4) != std::string::npos) return true;
+  }
+  return false;
+}
+
+// 1: the worker has the tree of the commit (the farm driver writes .synced last), 0: it does not, -1: it cannot be asked.
+int has_tree(Env& env, const FarmConfig& c, const Worker& w, const std::string& c12) {
+  if (w.ssh.empty()) return 1;   // no ssh path configured: nothing to check with
+  ExecResult r = env.rsh(w, "test -f " + dirs(c, w, c12).first + "/.synced", nullptr, 45);
+  if (r.timed_out) return -1;
+  return r.rc == 0 ? 1 : (r.rc == 1 ? 0 : -1);
+}
+
+}  // namespace
+
+std::string find_infra(const std::string& text) {
+  size_t best = std::string::npos;
+  std::string which;
+  for (const auto& p : infra_patterns()) {
+    size_t at = text.find(p);
+    if (at != std::string::npos && at < best) { best = at; which = p; }
+  }
+  return which;
+}
+
+long long slots(const Worker& w, double gib_per_server) {
+  // How many Bazel servers one worker may run at once: each is a JVM plus its compile actions, a few GiB, and the kernel kills the largest process
+  // when the host runs out of swap. fanout_slots in the worker config overrides; without a known memory size the worker takes two.
+  if (w.fanout_slots > 0) return w.fanout_slots;
+  if (w.mem_gib > 0) return std::max(1LL, static_cast<long long>(w.mem_gib / gib_per_server));
+  return 2;
+}
+
+std::vector<std::vector<std::string>> cut(const std::vector<std::string>& targets, size_t count, size_t max_bytes) {
+  // Chunks of at most `count` targets and, because farmd refuses an argument over about 4 KB and the build script carries the labels, at most
+  // `max_bytes` of labels.
+  std::vector<std::vector<std::string>> out;
+  std::vector<std::string> cur;
+  size_t size = 0;
+  for (const auto& t : targets) {
+    if (!cur.empty() && (cur.size() >= count || size + t.size() + 1 > max_bytes)) { out.push_back(cur); cur.clear(); size = 0; }
+    cur.push_back(t);
+    size += t.size() + 1;
+  }
+  if (!cur.empty()) out.push_back(cur);
+  return out;
+}
+
+std::string build_script(const FarmConfig& c, const Profile& p, const Worker& w, const std::string& c12, const std::string& label, int idx, const std::string& abi,
+                         const std::vector<std::string>& targets) {
+  std::string cache = !w.cache_url.empty() ? w.cache_url : c.cache_url;
+  long long s = slots(w);
+  std::vector<std::string> flags = {"--config=" + p.config + "-" + abi, "--keep_going", "--skip_incompatible_explicit_targets", "--curses=no", "--color=no", "--noshow_progress",
+                                    fmt("--jobs=%lld", std::max(1LL, bazel_jobs(w, p) / s)), fmt("--local_resources=memory=HOST_RAM*%.3f", 0.7 / static_cast<double>(s))};
+  if (!cache.empty()) { flags.push_back("--remote_cache=" + cache); flags.push_back("--remote_upload_local_results"); }
+  // The server is shut down when the chunk ends: each chunk has its own output root, and a Bazel server left idle keeps a JVM of a few GiB
+  // resident for hours. Dozens of finished chunks exhausted the swap of a 31 GiB worker and the kernel began killing the servers that were working.
+  auto d = dirs(c, w, c12);
+  std::string root = d.second + "/" + label + std::to_string(idx);
+  return "cd " + d.first + " && export PATH=$HOME/bz/bin:$PATH && bazel --output_user_root=" + root + " build " + join(flags, " ") + " " + join(targets, " ") + "; rc=$?; "
+         "bazel --output_user_root=" + root + " shutdown >/dev/null 2>&1; rm -rf " + root + "/install " + root + "/execroot 2>/dev/null; exit $rc";
+}
+
+RunResult run(Env& env, const FarmConfig& c, const Profile& p, const std::string& commit, const std::vector<std::string>& targets, const std::vector<std::string>& abis,
+              size_t chunk, int retries, const std::string& label, double poll, double deadline) {
+  RunResult R;
+  std::string c12 = commit.substr(0, 12);
+  std::map<std::string, std::vector<const Worker*>> by_abi;
+  for (const Worker& w : c.workers) {
+    int have = has_tree(env, c, w, c12);
+    if (have == 1) by_abi[w.abi].push_back(&w);
+    else {   // a worker without the tree would fail every chunk it was given ("no such directory"): it is not used, and the run says so
+      R.excluded[w.name] = have == 0 ? "no tree for " + c12 : "cannot be asked";
+      env.log(w.name + " is not used: " + R.excluded[w.name]);
+    }
+  }
+  auto groups = cut(targets, chunk);
+  R.chunks.reserve(abis.size() * groups.size());
+  for (const auto& abi : abis)
+    for (size_t i = 0; i < groups.size(); i++) { Chunk ck; ck.idx = static_cast<int>(i); ck.abi = abi; ck.targets = groups[i]; R.chunks.push_back(ck); }
+  std::deque<Chunk*> queue;
+  for (auto& ck : R.chunks) queue.push_back(&ck);
+  std::vector<Chunk*> running;
+  auto erase = [](auto& v, Chunk* x) { v.erase(std::remove(v.begin(), v.end(), x), v.end()); };
+  double stop_at = deadline > 0 ? deadline : env.now() + 8 * 3600;
+  while ((!queue.empty() || !running.empty()) && env.now() < stop_at) {
+    // collect
+    for (Chunk* ck : std::vector<Chunk*>(running.begin(), running.end())) {
+      const Worker* w = ck->worker;
+      TaskInfo t = env.task(*w, ck->tid);
+      if (!t.answered) {
+        R.away[w->name] = env.now();
+        env.log(fmt("%s not answering; chunk %d/%s goes back to the queue", w->name.c_str(), ck->idx, ck->abi.c_str()));
+        erase(running, ck);
+        ck->state = "queued";
+        queue.push_back(ck);
+        continue;
+      }
+      R.away.erase(w->name);
+      if (t.state == "queued" || t.state == "running") continue;
+      erase(running, ck);
+      std::string text = t.state != "succeeded" ? env.task_log(*w, ck->tid) : "";   // a log is megabytes through a tunnel: read it only to explain a failure
+      std::vector<std::string> failed = failed_packages(text);
+      std::string infra = find_infra(text);
+      if (t.state == "succeeded") {   // the task is `exec bazel ...`: its exit status is Bazel's (a long log can be truncated, so it is not read for success)
+        ck->state = "built";
+      } else if (cd_missing(text) && failed.empty()) {   // the tree vanished from that worker (a gc, a wipe): stop using it
+        auto& v = by_abi[ck->abi];
+        v.erase(std::remove(v.begin(), v.end(), w), v.end());
+        R.excluded[w->name] = "lost its tree during the run";
+        env.log(w->name + " lost its tree; not used again");
+        ck->state = "queued";
+        queue.push_back(ck);
+      } else if (!infra.empty() && failed.empty() && ck->attempt <= retries) {
+        ck->state = "queued";
+        ck->note = "infra: " + infra;
+        env.log(fmt("chunk %d/%s died of the infrastructure on %s (%s); retrying elsewhere", ck->idx, ck->abi.c_str(), w->name.c_str(), ck->note.c_str()));
+        queue.push_back(ck);
+      } else {
+        ck->state = "failed";
+        ck->failed = failed.empty() ? std::vector<std::string>{"(see log)"} : failed;
+        env.log(fmt("chunk %d/%s FAILED on %s: %s", ck->idx, ck->abi.c_str(), w->name.c_str(), head(join(ck->failed, ", "), 120).c_str()));
+      }
+    }
+    // place: the worker with the most room that is accepting; one that refuses is not asked again this round
+    for (Chunk* ck : std::vector<Chunk*>(queue.begin(), queue.end())) {
+      std::vector<std::pair<long long, const Worker*>> cands;
+      const auto& pool = by_abi[ck->abi];
+      for (const Worker* w : pool) {
+        long long r = env.room(*w);
+        if (r < 0) { R.away[w->name] = env.now(); continue; }
+        long long mine = 0;
+        for (const Chunk* x : running) if (x->worker == w) mine++;
+        r = std::min(r, slots(*w) - mine);   // this driver's own chunks on the worker: its memory is shared among them
+        if (r > 0 && !(ck->worker == w && ck->attempt > 0 && pool.size() > 1)) cands.push_back({r, w});
+      }
+      if (cands.empty()) continue;
+      std::stable_sort(cands.begin(), cands.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+      const Worker* w = cands[0].second;
+      ck->attempt++;
+      Submitted s = env.submit(*w, fmt("%s-%s-%s-%d-a%d", label.c_str(), c12.c_str(), ck->abi.c_str(), ck->idx, ck->attempt), 28800, "fanout", "1",
+                               build_script(c, p, *w, c12, label, ck->idx, ck->abi, ck->targets));
+      if (s.kind == Sub::Error) {
+        ck->attempt--;
+        ck->state = "failed";
+        ck->failed = {"(farmd rejected the submission: " + head(s.error, 80) + ")"};
+        env.log(fmt("chunk %d/%s cannot be submitted: %s", ck->idx, ck->abi.c_str(), head(s.error, 120).c_str()));
+        erase(queue, ck);
+        continue;
+      }
+      if (s.kind != Sub::Ok) { ck->attempt--; continue; }
+      ck->worker = w; ck->tid = s.id; ck->state = "running";
+      erase(queue, ck);
+      running.push_back(ck);
+    }
+    env.sleep(poll);
+  }
+  return R;
+}
+
+Json summarize(const std::vector<Chunk>& chunks, const std::vector<std::string>& abis, size_t ntargets) {
+  Json out = Json::object();
+  for (const auto& abi : abis) {
+    long long n = 0, built = 0, unfinished = 0, tb = 0;
+    std::set<std::string> failed;
+    for (const auto& c : chunks) {
+      if (c.abi != abi) continue;
+      n++;
+      if (c.state == "built") { built++; tb += static_cast<long long>(c.targets.size()); }
+      if (c.state == "failed") failed.insert(c.failed.begin(), c.failed.end());
+      if (c.state == "queued" || c.state == "running") unfinished++;
+    }
+    Json s = Json::object();
+    s["chunks"] = n; s["built"] = built; s["unfinished"] = unfinished; s["targets_built"] = tb;
+    s["targets"] = static_cast<long long>(ntargets);
+    Json f = Json::array();
+    for (const auto& x : failed) f.push(x);
+    s["failed"] = f;
+    out[abi] = s;
+  }
+  return out;
+}
+
+namespace {
+const char* kUsage =
+    "usage: farmctl fanout --config FARM.json --commit REF --targets FILE [--abis amd64,aarch64] [--chunk 100] [--retries 2] [--label fo]\n"
+    "                      [--poll 15] [--no-sync] [--report FILE] [--repo DIR]\n"
+    "\n"
+    "1:n fan-out of a Bazel build over the farm: the target list (one label per line) is cut into chunks, each built once per ABI on the worker\n"
+    "with the most room that is accepting; a refusing or lost worker is skipped, infrastructure failures are retried elsewhere, a build error is\n"
+    "reported. Exits 0 only when every chunk built on every ABI. See docs/farm-usage.md.\n";
+}
+
+int command(Env& env, const std::vector<std::string>& args) {
+  ParsedArgs a;
+  std::string err;
+  if (!parse_args(args, {"config", "commit", "targets", "abis", "chunk", "retries", "label", "poll", "report", "repo"}, {"no-sync", "help", "h"}, false, &a, &err)) {
+    fprintf(stderr, "farmctl: %s\n%s", err.c_str(), kUsage);
+    return 2;
+  }
+  if (a.has("help") || a.has("h")) { fputs(kUsage, stdout); return 0; }
+  if (!a.has("config") || !a.has("commit") || !a.has("targets") || !a.pos.empty()) { fputs(kUsage, stderr); return 2; }
+  FarmConfig cfg;
+  Profile prof;
+  if (!load_config(a.get("config"), &cfg, &err) || !load_profile(env.repo, &prof, &err)) { fprintf(stderr, "farmctl: %s\n", err.c_str()); return 1; }
+  std::string commit;
+  try { commit = resolve_commit(env, a.get("commit")); } catch (const std::exception& e) { fprintf(stderr, "farmctl: %s\n", e.what()); return 1; }
+  std::vector<std::string> targets;
+  {
+    std::ifstream f(a.get("targets"));
+    if (!f) { fprintf(stderr, "farmctl: cannot read %s\n", a.get("targets").c_str()); return 1; }
+    std::string l;
+    while (std::getline(f, l)) { l = trim(l); if (!l.empty()) targets.push_back(l); }
+  }
+  std::vector<std::string> abis;
+  { std::stringstream ss(a.get("abis", "amd64,aarch64")); std::string x; while (std::getline(ss, x, ',')) abis.push_back(x); }
+  size_t chunk = static_cast<size_t>(std::max(1, atoi(a.get("chunk", "100").c_str())));
+  int retries = atoi(a.get("retries", "2").c_str());
+  double poll = atof(a.get("poll", "15").c_str());
+  if (!a.has("no-sync")) {
+    // only workers that answer: an absent worker does not hold the run up
+    std::vector<Worker> live;
+    for (const auto& w : cfg.workers) if (env.room(w) >= 0) live.push_back(w);
+    prepare_shards(env, cfg, commit);
+    std::map<std::string, Json> res;
+    std::map<std::string, std::string> errs;
+    parallel(live, [&](const Worker& w) { return sync_one(env, cfg, w, commit); }, &res, &errs);
+    for (const auto& kv : errs) fprintf(stderr, "%s: sync failed (%s); not used\n", kv.first.c_str(), head(kv.second, 100).c_str());
+    cfg.workers.clear();
+    for (const auto& w : live) if (!errs.count(w.name)) cfg.workers.push_back(w);
+  }
+  double t0 = env.now();
+  RunResult rr = run(env, cfg, prof, commit, targets, abis, chunk, retries, a.get("label", "fo"), poll);
+  Json summary = summarize(rr.chunks, abis, targets.size());
+  Json rep = Json::object();
+  rep["commit"] = commit;
+  rep["seconds"] = static_cast<long long>(env.now() - t0);
+  rep["chunk"] = static_cast<long long>(chunk);
+  rep["summary"] = summary;
+  Json away = Json::array(), excluded = Json::object(), workers = Json::array();
+  for (const auto& kv : rr.away) away.push(kv.first);
+  for (const auto& kv : rr.excluded) excluded[kv.first] = kv.second;
+  for (const auto& w : cfg.workers) workers.push(w.name);
+  rep["away"] = away; rep["excluded"] = excluded; rep["workers"] = workers;
+  std::string text = pretty(rep);
+  if (a.has("report")) { std::ofstream f(a.get("report")); f << text << "\n"; }
+  printf("%s\n", text.c_str());
+  bool ok = true;
+  for (const auto& kv : summary.obj()) ok = ok && kv.second.get("built").as_int() == kv.second.get("chunks").as_int() && kv.second.get("unfinished").as_int() == 0;
+  return ok ? 0 : 1;
+}
+
+}  // namespace fanout
+}  // namespace drv
+}  // namespace farmd

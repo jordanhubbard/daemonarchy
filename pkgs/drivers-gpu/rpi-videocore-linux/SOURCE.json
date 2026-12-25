@@ -1,0 +1,8 @@
+{
+  "kind": "file",
+  "name": "linux-image-6.12.96+rpt-rpi-v8_6.12.96-1+rpt1_arm64.deb",
+  "url": "https://archive.raspberrypi.com/debian/pool/main/l/linux/linux-image-6.12.96+rpt-rpi-v8_6.12.96-1+rpt1_arm64.deb",
+  "sha256": "9d6046e827a03d3521116caa6694dd28ebc3ab325fded958abeb72dd2149c821",
+  "patches": [],
+  "result_digest": "2e34e0ba1613e72bb2225450f7716fa7ad488cd343746b2865a00e2c04caf332"
+}

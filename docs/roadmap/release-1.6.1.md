@@ -1,5 +1,7 @@
 # 1.6.1: restart 1.6 from 1.5.1
 
+> **1.7 supersedes this mechanism (2026-12-24):** 1.7 builds with Bazel and Nix on farmd workers; poudriere, `pkg(8)` and `make` are not used as build tools there. See [the 1.7 status on main](release-1.7.0.md#status-on-main-2026-12-24). The text below is the historical record of what was planned or done for this release.
+
 - **Status:** completed
 - **Owning queue item:** [REL161-001](active-work.md#x-rel161-001-release-161-with-no-functional-regression-against-151)
 - **Completion / archival evidence:** published as `daemonarchy-1.6.1` on 2026-12-16 ([release notes](../release-1.6.1.md)); images, feeds and hardware results in `verification/1.6.1/` (`verification/1.6.1/parity.md`); parity in `release/parity-1.5.1.json`.

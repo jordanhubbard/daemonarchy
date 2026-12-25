@@ -1,4 +1,4 @@
-# mesa 26.2.2 (meson) with the port's patches. Replaces the ports graphics/mesa-libs and graphics/mesa-dri. Gallium drivers softpipe, virgl and llvmpipe (LLVM 21.1.8 dylib in tree), plus iris on amd64 (mesa-clc and the precompiler built from libclc/llvm-spirv); no radeonsi, zink, Vulkan, OpenCL, Wayland platform only (no GLX/X11), glvnd on. Gives EGL, GBM and GLES2 for aquamarine and hyprland. The LLVM-based drivers (llvmpipe, iris, radeonsi, crocus) follow once an LLVM with llvm-config is in tree. Shader cache uses zlib only (no zstd root in tree yet). Build-time Python (mako, ply, pyyaml) and bison/flex only; none installed.
+# mesa 26.2.2 (meson) with the port's patches. Replaces the ports graphics/mesa-libs and graphics/mesa-dri. Gallium drivers softpipe, virgl and llvmpipe (LLVM 21.1.8 dylib in tree), iris on amd64 (mesa-clc and the precompiler built from libclc/llvm-spirv), and vc4 + v3d (+ kmsro) on aarch64 for Raspberry Pi 4 (BCM2711 V3D 4.2) and Raspberry Pi 5 (BCM2712 V3D 7.1) over the Linux VideoCore binary drivers; no radeonsi, zink, Vulkan, OpenCL, Wayland platform only (no GLX/X11), glvnd on. Gives EGL, GBM and GLES2 for aquamarine and hyprland. Shader cache uses zlib only (no zstd root in tree yet). Build-time Python (mako, ply, pyyaml) and bison/flex only; none installed.
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -14,9 +14,10 @@ S="$PWD/pkgs/graphics/mesa/src"
 mkdir -p "$TMPDIR/pc"
 printf 'Name: zlib\nDescription: zlib in base\nVersion: 1.3.1\nLibs: -lz\n' > "$TMPDIR/pc/zlib.pc"
 export PKG_CONFIG_PATH="$TMPDIR/pc${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
-# llvmpipe on both CPUs; iris (Intel, needs the mesa-clc and precompiler tools built from libclc, llvm-spirv and the LLVM dylib) on amd64
+# llvmpipe on both CPUs; iris on amd64; vc4 + v3d (+ automatic kmsro) on aarch64 for Raspberry Pi 4/5 VideoCore hardware rendering
 case "$(uname -m)" in
 amd64|x86_64) DRV="softpipe,virgl,llvmpipe,iris"; CLC="-Dspirv-tools=enabled -Dmesa-clc=enabled -Dprecomp-compiler=enabled -Dinstall-mesa-clc=false -Dinstall-precomp-compiler=false" ;;
+aarch64|arm64) DRV="softpipe,virgl,llvmpipe,vc4,v3d"; CLC="" ;;
 *) DRV="softpipe,virgl,llvmpipe"; CLC="" ;;
 esac
 # LLVM and its SPIRV translator are the in-tree ones: without this meson takes the host's /usr/local/bin/llvm-config22 (or llvm-config19)

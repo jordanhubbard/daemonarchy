@@ -4,7 +4,7 @@
 #   boot-relabel-run.sh RELEASE          e.g. 1.5.0
 #
 # scripts/resign-boot-bundle.sh only signs when the module inventory changed, so it cannot do this: the
-# bundle's signed `release` field must equal the release record's version (scripts/verify-release-assets.py
+# bundle's signed `release` field must equal the release record's version (the 1.6.x verify-release-assets step
 # checks it), and a rename changes no module. This re-runs only secureboot/bundle.py on the ALREADY SIGNED
 # boot tree, so the one private-key operation is the detached signature over the new tar. The boot manifest,
 # runtime manifest and signed loader are not touched.

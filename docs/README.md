@@ -30,30 +30,83 @@ another version are historical records.
 - [1.7 plan: release engineering on Bazel and Nix, and incremental builds](roadmap/releng-bazel-nix-plan.md)
 - [1.7 plan: Docker and the Linuxulator, a gap analysis](roadmap/docker-gap-analysis.md)
 - [5BSD evaluation for 1.7 (draft)](roadmap/5bsd-evaluation.md)
-- [Daemonarchy 1.5.1 release notes](release-1.5.1.md)
-- [Daemonarchy 1.5.0 release notes](release-1.5.0.md)
 
 - Licenses of the components in this repository: see `licenses/README.md` at the repository root
 - [Application note: MacBook Pro 16-inch (2019)](application-note-macbookpro16-1.md)
 - [Application note: NVIDIA RTX Spark laptop (aarch64)](application-note-rtx-spark.md)
 - [MacBookPro16,1 physical acceptance for 1.3.1](testing-macbookpro16-1-1.3.1.md)
-- [Daemonarchy 1.3.1 release notes and evidence](release-1.3.1.md)
 - [Product architecture and acceptance traceability](architecture/design-traceability.md)
 - [Enterprise Wi-Fi](enterprise-wifi.md)
 - [FreeBSD application and menu policy](freebsd-application-policy.md)
-- [Pinned package dependency graphs](package-dag.md)
-- [Native package resolution checks](native-package-plan.md)
-- [Signed catalogue and package payload checks](signed-package-snapshot.md)
-- [1.3.1 package repository key rotation](package-repository-key-rotation-1.3.1.md)
 - [Getting started with Daemonarchy](getting-started.md)
 - [Presentations: user and engineering slide decks for 1.5.x](presentations/README.md)
 - [Newcomer tutorial: course source, narration script and evidence](tutorial/README.md)
-- [Installer reference: unattended installs, optional checkouts, CUDA and cudalab](installer-reference.md)
 - [Hardware quirks](hardware-quirks.md)
 - [GPU report: which GPU the desktop uses](gpu-report.md)
-- [Hardware trace stick: reset-surviving boot trace](boottrace.md)
 - [Login trace: timing from the login screen to a usable desktop](login-trace.md)
 - [Post-mortem: the 1.4.0 image stopped installing (tigervnc-viewer)](post-mortem-1.4.0-tigervnc.md)
+- [Optional ports and system source: space estimate](optional-source-sizing.md)
+- [EFI loader cannot find loader.lua](repair-efi-root.md)
+- [Installation logs and the rescue console](rescue-console.md)
+- [Active work](roadmap/active-work.md)
+- [Historical 1.3.2 network debugging plan](roadmap/release-1.3.2.md)
+- [1.4.0 plan: Literate AI cross-repository build and release orchestration](roadmap/release-1.4.0.md)
+- [1.4.1 plan: measured faster installation and deferred exact-image checks](roadmap/release-1.4.1.md)
+- [1.5.0 plan (opened as 1.4.2): re-scoped to evidenced work](roadmap/release-1.5.0.md)
+- [1.5.1 plan: network upgrades, forkability and the framework-executed goals deferred from 1.5.0](roadmap/release-1.5.1.md)
+- [Earlier 1.3.1 diagnostics scope and preflight evidence](roadmap/release-1.3.1.md)
+- [Owned FreeBSD source builds](source-builds.md)
+- [Remote build worker (historical 1.4 plan and implementation status)](remote-worker.md)
+- [Complete FreeBSD source and ports Component coverage](roadmap/freebsd-components.md)
+- [Native Component execution and build performance](roadmap/build-performance.md)
+- [Parallel native workspace and executor selection](roadmap/native-workspace.md)
+- [Manual Secure Boot certificate enrollment](secure-boot.md)
+
+- [Unpublished 1.2.0 plan and worker model](roadmap/release-1.2.0.md)
+
+
+- [NetGDB peer-close patch for human review](contributions/netgdb-peer-close.md)
+
+- [Upcoming 1.4 install screen demos](demos/installer-visuals/README.md)
+
+## Unreleased 1.7 user guides
+
+Task-oriented guides for the user-facing features of the unreleased 1.7 series (in development on `main`). The design records are under [roadmap/](roadmap/active-work.md).
+
+- [Using the build farm: farmd, farmctl and farmctl fanout](farm-usage.md)
+- [Building with Bazel in the monorepo](build-with-bazel.md)
+- [Using the shared build cache](shared-build-cache.md)
+- [The fleet web page and farm metrics](fleet-ui-and-metrics.md)
+- [Source shards: distributing the tree to workers](source-shards.md)
+- [Installing the sources: the "Install daemonarchy sources" dialog and the views](install-sources.md)
+- [The `make` and `pkg` shims](make-pkg-shims.md) and [the remote build worker](remote-worker.md) (historical 1.4 design, retired from main; superseded by farmd)
+
+## 1.6.x-era tooling records
+
+These describe the pre-monorepo 1.6.x system; the scripts they name exist only on the 1.6 release branches. Each carries a status line.
+
+- [Pinned package dependency graphs](package-dag.md)
+- [Native package resolution checks](native-package-plan.md)
+- [Signed catalogue and package payload checks](signed-package-snapshot.md)
+- [Installer reference: unattended installs, optional checkouts, CUDA and cudalab](installer-reference.md)
+- [Hardware trace stick: reset-surviving boot trace](boottrace.md)
+- [Installer remote agent debug mode](remote-agent-debug.md)
+- [aarch64 inventory and VMware worker bring-up (ARCH-001)](aarch64.md)
+- [Disposable QEMU worker ownership](native-qemu-worker.md)
+- [Measured installer progress](installer-progress.md)
+- [Package reuse provenance inventory](package-reuse-inventory.md)
+- [Release measurement and pending QA drivers](release-measurements.md)
+- [Verified package retention and iterative installer cache](verified-artifact-cache.md)
+- [Cross-repository retained input graph](release-input-graph.md)
+
+## Historical records
+
+Release notes, test records and mastering notes for 1.1 to 1.6. They are kept as written; each carries a `Status: historical` line and must not be rewritten.
+
+- [Daemonarchy 1.5.1 release notes](release-1.5.1.md)
+- [Daemonarchy 1.5.0 release notes](release-1.5.0.md)
+- [Daemonarchy 1.3.1 release notes and evidence](release-1.3.1.md)
+- [1.3.1 package repository key rotation](package-repository-key-rotation-1.3.1.md)
 - [Mastering a release image: resumable steps](mastering-1.4.1.md)
 - [Mastering notes for 1.5.0: the re-roll sequence and the build VM](mastering-1.5.0.md)
 - [ADOPT-002 and SRC-001 native adoption steps for the operator](native-adoption-steps.md)
@@ -69,28 +122,9 @@ another version are historical records.
 - [MSI capture candidate dev10: AT RTC left alone on a UEFI port conflict](testing-msi-dev10-20261028.md)
 - [Hardware trace image with the network hand-over: QEMU record, October 31](testing-1.5-trace-mvp-20261031.md)
 - [1.4.0 test record](testing-1.4.0.md)
-- [Optional ports and system source: space estimate](optional-source-sizing.md)
 - [Daemonarchy 1.1.0 release notes (historical)](release-1.1.0.md)
-- [Installer remote agent debug mode](remote-agent-debug.md)
-- [EFI loader cannot find loader.lua](repair-efi-root.md)
-- [Installation logs and the rescue console](rescue-console.md)
-- [Active work](roadmap/active-work.md)
-- [Historical 1.3.2 network debugging plan](roadmap/release-1.3.2.md)
-- [1.4.0 plan: Literate AI cross-repository build and release orchestration](roadmap/release-1.4.0.md)
-- [1.4.1 plan: measured faster installation and deferred exact-image checks](roadmap/release-1.4.1.md)
-- [1.5.0 plan (opened as 1.4.2): re-scoped to evidenced work](roadmap/release-1.5.0.md)
-- [1.5.1 plan: network upgrades, forkability and the framework-executed goals deferred from 1.5.0](roadmap/release-1.5.1.md)
-- [aarch64 inventory and VMware worker bring-up (ARCH-001)](aarch64.md)
 - [1.1.1-to-1.3.1 application package reuse inventory](evidence/release-1.3.1-package-reuse-inventory.md)
-- [Earlier 1.3.1 diagnostics scope and preflight evidence](roadmap/release-1.3.1.md)
-- [Owned FreeBSD source builds](source-builds.md)
-- [Disposable QEMU worker ownership](native-qemu-worker.md)
-- [Remote build worker (historical 1.4 plan and implementation status)](remote-worker.md)
 - [Remote build worker: hosted tests and sample workloads, October 28](testing-remote-worker-20261028.md)
-- [Complete FreeBSD source and ports Component coverage](roadmap/freebsd-components.md)
-- [Native Component execution and build performance](roadmap/build-performance.md)
-- [Parallel native workspace and executor selection](roadmap/native-workspace.md)
-- [Manual Secure Boot certificate enrollment](secure-boot.md)
 - [1.1 BIOS development checks](testing-1.1-bios.md)
 - [Bluetooth audio development checks](testing-1.1-bluetooth-audio.md)
 - [Final 1.1 image qualification](testing-1.1-final-image.md)
@@ -115,21 +149,5 @@ another version are historical records.
 - [MacBook signed firmware handoff candidate, October 23](testing-macbookpro16-1-firmware-handoff-20261023.md)
 - [MacBook physical S3 suspend and resume trial, October 24](testing-macbookpro16-1-s3-20261024.md)
 - [MacBook Apple T2 NVMe fatal status: root cause and driver fix, October 26](testing-macbookpro16-1-nvme-20261026.md)
-
-- [Unpublished 1.2.0 plan and worker model](roadmap/release-1.2.0.md)
-
 - [1.2 loader test ISO and qualification](testing-1.2-test-iso.md)
 - [1.4 development: network-debug native rerun, October 26](testing-1.4-network-debug-20261026.md)
-
-- [NetGDB peer-close patch for human review](contributions/netgdb-peer-close.md)
-
-- [Measured installer progress](installer-progress.md)
-- [Upcoming 1.4 install screen demos](demos/installer-visuals/README.md)
-
-- [Package reuse provenance inventory](package-reuse-inventory.md)
-
-- [Release measurement and pending QA drivers](release-measurements.md)
-
-- [Verified package retention and iterative installer cache](verified-artifact-cache.md)
-
-- [Cross-repository retained input graph](release-input-graph.md)

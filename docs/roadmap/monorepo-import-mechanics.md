@@ -7,6 +7,16 @@
 - **Pinned inputs:** `daemonarchy-src` main at `13cef3b59364324b34bcc7911f1516cf907898df` (after #376), `daemonarchy-ports` main at `314d4f1c0322c011fcac10b1c2966f851f479f37`
 - **Method:** full scans of shallow checkouts of both repositories on an amd64 FreeBSD builder, the member classification of this directory, and a real import of one slice built on amd64 and aarch64. Numbers below were measured, not estimated, unless a line says so.
 
+**Verification note (2026-12-24).** This is the record of the import as designed and run on 2026-12-20 to 2026-12-21; its counts and the "Not done" list are not refreshed. Checked against `main`:
+
+- Old-tree paths (`bin/echo`, `lib/libc`, `sys/modules`, `contrib/...`, `crypto/...`, `usr.bin/...`, `stand/`, `nix/`, `bazel/`, `share/`, `etc/`) are paths in the pre-monorepo `daemonarchy-src` and `daemonarchy-ports` trees, not paths in this repository. `bazel/ports.list`, `bazel/ports_index.json` and `nix/` are now `build/ports/ports.list`, `build/ports/ports_index.json` and `build/nix/world/`.
+- The `pkgs/<domain>` mapping (`pkgs/dev`, `libs`, `storage`, `sys`, `desktop`, `containers`, `apps`) and the destinations `drivers/native`, `drivers/linux`, `system/overlay/etc` and `tests/ports` were replaced by the one-level taxonomy `pkgs/<category>/<name>` ([taxonomy](monorepo-taxonomy.md), applied 2026-12-21; kernel modules are `pkgs/drivers-<class>/<module>`, 2026-12-23). `etc/` is `pkgs/core/etc`; there is no `system/overlay/` or `tests/ports/`. `pkgs/core/echo` is still `pkgs/core/echo`; `pkgs/libc/libc`, `pkgs/kernel/core`, `pkgs/boot/efi/*` and `pkgs/toolchain/*` exist as written.
+- `third_party/libecc` no longer exists (libecc was left behind with `crypto/libecc`, see the krb5 slice); `third_party/` holds only `bearssl`, `libder`, `openresolv`, `pjdfstest`.
+- `nix/check-nix.sh` and `nix/gen-components.py` were never imported; their replacements are `build/nix/check_nix.py` and `build/nix/gen_nix_components.py` (the old `build/check_nix.py` path in this text is `build/nix/check_nix.py`). `build/cache/*` does not exist. The `mk2bazel` ports generator is not in this repository.
+- `tests/nix-install.sh` and the other installer tests were removed from `main` with the 1.6-only trees (#1131) and the Python installer engine (#912).
+- The `build/deps/{python,perl,ruby}` lockfile layout named in the super-source note below has not been created.
+- The path-map slices live in `build/fetch/slices/*.json`; `monoimport.py`, `genpathmap.py` and their tests (`build/tests/test_monoimport.py`, `test_genpathmap.py`) exist.
+
 This note implements the decisions of the [unification plan](monorepo-unification-plan.md) (snapshot import, no history, unified `/usr`, amd64 and aarch64 only) and honours the operator's later decision that obsolete components are not imported. It does not change them.
 
 ## The shape of the import
@@ -45,6 +55,8 @@ Two choices were made by the operator on 2026-12-20 (they are not in the plan):
 2. **Tests stay with their package** (`pkgs/libc/libc/tests`), not in `//tests`, which is where finding 8 of the member analysis would put them. The classification TSV already gives them their package's target, and moving a nested package would rewrite its relative references. Moving them later is a mechanical second pass.
 
 ### Ports origins
+
+> Superseded (2026-12-21): the domain table below is the original design. Ports origins now map to `pkgs/<ports category>/<port>` with no domain layer (see the [taxonomy](monorepo-taxonomy.md)); the table is kept as the record of what the first slices used.
 
 `category/port` maps to `pkgs/<domain>/<port>`; a name that collides across categories gets `-<category>` appended (the generator reports it; none collide today). The domain per category:
 
@@ -315,7 +327,9 @@ Built with `//:world` in the monorepo and `//echo_world:world` (same members, ol
 - `build/nix/gen_nix_components.py` writes `build/nix/world/comp_generated.bzl`: one component for every package that owns world members and has no hand-kept entry (958 at this writing, 946 of them kernel modules), the install layout taken from the rule kind found by `bazel query` (`kmod_rule` to `boot/modules`, `kernel_link` to `boot/kernel`, `cc_binary` to `usr/bin`, a shared object to `usr/lib`). A new Bazel component therefore needs no hand-written entry; a hand entry (man pages, links, renames) in another `comp_*.bzl` wins. `build/nix/check_nix.py` fails when a member package has neither. `build/nix/world/BUILD.bazel` is hand-owned from here (dropped from slice `nix`).
 - The jail sandbox needs the Nix 2.37 source build of the trial (`nix-freebsd-trial-20261217.md`, installed under the trial prefix with `LD_LIBRARY_PATH` of its `lib` and boost, and the `nixbld` build user): the stock `pkg` Nix 2.32.4 answers `sandboxing builds is not supported on this platform` for every derivation that is not already in the store. The earlier "jail builds" of bin_cat, chmod, ls, sh and env on the first host were store hits, not sandbox builds; the sandbox-less builds are marked as such in the evidence.
 
-## Not done
+## Not done (as of slice 3, 2026-12-21; superseded)
+
+The list below is the state when slice 3 landed. Slices 3 to 6 (`lib/`, `usr.bin`, `usr.sbin`, `libexec`, `third_party/`, kernel, LLVM, krb5, ports and Nix lists) have since landed; see [import status](monorepo-import-status.md) and the closure status for what is left.
 
 - Slices 1 and 2 are imported. `usr.bin`, `usr.sbin`, `libexec`, the rest of `lib/`, `bin/` and `sbin/`, `third_party/`, the kernel, ports and Nix lists, and the full-`//:world` comparison are not.
 - Nothing was linked against the staged libc, and nothing was built with the in-tree compiler (`hermetic_link` and `native_cc` stay off).

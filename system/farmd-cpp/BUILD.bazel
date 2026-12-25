@@ -14,13 +14,20 @@ cc_library(
     srcs = [
         "api.cpp",
         "auth.cpp",
+        "cache_tools.cpp",
         "client.cpp",
         "config.cpp",
         "config_file.cpp",
         "farm.cpp",
+        "farm_driver.cpp",
+        "farm_exec.cpp",
+        "fanout.cpp",
+        "scrape.cpp",
+        "srcsync_adapter.cpp",
         "checkpoint.cpp",
         "fleet.cpp",
         "fleet_job.cpp",
+        "fleet_ops.cpp",
         "http.cpp",
         "json.cpp",
         "mdns.cpp",
@@ -28,6 +35,7 @@ cc_library(
         "resources.cpp",
         "runner.cpp",
         "s3.cpp",
+        "safe_reboot.cpp",
         "scheduler.cpp",
         "sha256.cpp",
         "task.cpp",
@@ -37,12 +45,19 @@ cc_library(
     hdrs = [
         "api.hpp",
         "auth.hpp",
+        "cache_tools.hpp",
         "client.hpp",
         "config.hpp",
         "config_file.hpp",
         "farm.hpp",
+        "farm_args.hpp",
+        "farm_driver.hpp",
+        "farm_exec.hpp",
+        "scrape.hpp",
+        "srcsync_adapter.hpp",
         "fleet.hpp",
         "fleet_job.hpp",
+        "fleet_ops.hpp",
         "http.hpp",
         "json.hpp",
         "mdns.hpp",
@@ -51,6 +66,7 @@ cc_library(
         "s3.hpp",
         "resources.hpp",
         "runner.hpp",
+        "safe_reboot.hpp",
         "scheduler.hpp",
         "sha256.hpp",
         "task.hpp",
@@ -324,6 +340,69 @@ cc_test(
     srcs = ["rollout_test.cpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
     data = [":farmd", ":farmctl", "etc/farmd-run"],
+    size = "medium",
+    tags = ["no-sandbox"],
+    deps = [":farmd_core"],
+)
+
+# The build farm drivers (farmctl farm, fanout, scrape) against a scripted farm: no process, no socket.
+cc_test(
+    name = "fanout_test",
+    srcs = ["fanout_test.cpp", "farm_fake_env.hpp", "testing.hpp"],
+    copts = COPTS,
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "farm_driver_test",
+    srcs = ["farm_driver_test.cpp", "farm_fake_env.hpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    data = ["//:fleet/farm.example.json"],
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "scrape_test",
+    srcs = ["scrape_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    size = "medium",
+    deps = [":farmd_core"],
+)
+
+# Real processes, a real farmd on loopback and a real git repository.
+cc_test(
+    name = "farm_env_test",
+    srcs = ["farm_env_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    size = "medium",
+    tags = ["no-sandbox"],
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "fleet_ops_test",
+    srcs = ["fleet_ops_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    data = glob(["etc/**"]),
+    size = "medium",
+    # Runs a fake ssh through sh and tar, which the sandbox times out on.
+    tags = ["no-sandbox"],
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "safe_reboot_test",
+    srcs = ["safe_reboot_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    size = "medium",
+    tags = ["no-sandbox"],
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "cache_tools_test",
+    srcs = ["cache_tools_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
     size = "medium",
     tags = ["no-sandbox"],
     deps = [":farmd_core"],

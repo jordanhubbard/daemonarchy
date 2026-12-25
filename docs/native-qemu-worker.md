@@ -1,5 +1,7 @@
 # Disposable QEMU worker ownership
 
+Status: 1.6.x-era record. The scripts and tests named below were removed from `main` by the monorepo transition (commit 69aef5f1d2, "retire the 1.6-only trees from main") and exist only on the 1.6 release branches (for example `origin/release/1.6.2`). The text is unchanged and describes the 1.6.x pre-monorepo system; the unreleased 1.7 (in development on `main`) builds with Bazel, Nix packages (`dnix`) and the farm instead (see the [1.7 user guides](README.md#unreleased-17-user-guides)).
+
 `native/qemu-worker.py` supervises one operator-started disposable worker. It owns
 the QEMU child, enforces a monotonic lifetime and answers read-only allocation
 inspection requests. It does not implement automatic Literate AI allocation or

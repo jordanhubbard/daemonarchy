@@ -1,4 +1,4 @@
-"""Files each test reads, traced with strace on sparky (scripts/bazel-test-inputs.py); regenerate when a test changes."""
+"""Files each test reads, traced with strace on sparky (scripts/bazel-test-inputs.lua); regenerate when a test changes."""
 
 TEST_INPUTS = {
     "hwtrace_net_sh": [
@@ -9,11 +9,6 @@ TEST_INPUTS = {
     ],
     "apple_firmware_offline_py": [
         "//:scripts/import-apple-bcm4364-firmware.py",
-    ],
-    "boottrace_tools_py": [
-        "//:tools/boottrace/decode-boottrace.py",
-        "//:tools/boottrace/stick.py",
-        "//:tools/windows/read-boottrace.ps1",
     ],
     "docs_lifecycle_py": [
         "//:.claude/skills/fleet-workers/SKILL.md",
@@ -454,15 +449,9 @@ TEST_INPUTS = {
         "//:verification/release-1.4.0.json",
         "//:verification/release-1.5.1.json",
     ],
-    "farm_py": [
-        "//:fleet/config.json",
-        "//:fleet/farm.example.json",
-        "//:scripts/fleet/farm.py",
-    ],
     "fleet_config_py": [
         "//:.claude/skills/fleet-workers/SKILL.md",
         "//:fleet/config.json",
-        "//:scripts/fleet/bazel-cache-server.py",
     ],
     "nix_stage_modes_py": [
         "//build/nix:stage.py",
@@ -479,17 +468,6 @@ TEST_INPUTS = {
     "install_world_rules_sh": [
         "//build/nix/world:install-world.sh",
     ],
-    "make_pkg_shims_sh": [
-        "//:overlay-1.7/usr/sbin/pkg",
-        "//:scripts/gen-pkg-names.py",
-    ],
-    "media_layout_py": [
-        "//:release/media-baseline/daemonarchy-1.5.1-aarch64.json",
-        "//:release/media-baseline/daemonarchy-1.5.1-amd64.json",
-        "//:scripts/media-layout.py",
-        ":fixtures/media-layout/daemonarchy-1.6.0-aarch64.json",
-        ":fixtures/media-layout/daemonarchy-1.6.0-amd64.json",
-    ],
     "peer_discover_py": [
         "//:scripts/peer-discover.py",
     ],
@@ -500,36 +478,13 @@ TEST_INPUTS = {
         "//:scripts/peer-fetch.py",
         "//:scripts/peer-serve.py",
     ],
-    "release_asset_names_py": [
-        "//:scripts/fill-release.py",
-        "//:scripts/prepare-release.py",
-        "//:scripts/release-current.py",
-        "//:scripts/verify-release-assets.py",
-    ],
     "resign_boot_bundle_rebundle_sh": [
         "//:VERSION",
         "//:scripts/resign-boot-bundle.sh",
     ],
-    "release_check_1_4_py": [
-        "//:VERSION",
-        "//:scripts/release-check-1.4.py",
-    ],
-    "remote_worker_sh": [
-        "//:tools/worker/daemonarchy-remote",
-        "//:tools/worker/daemonarchy-worker",
-        "//:tools/worker/recipes/lib/fetch-input.sh",
-        "//:tools/worker/recipes/sample-long.json",
-        "//:tools/worker/recipes/sample.json",
-        "//:tools/worker/recipes/sample/cleanup.sh",
-        "//:tools/worker/recipes/sample/long.sh",
-        "//:tools/worker/recipes/sample/step.sh",
-        "//:tools/worker/recipes/src-world-kernel.json",
-        "//:tools/worker/recipes/src-world-kernel/build.sh",
-        "//:tools/worker/recipes/src-world-kernel/cleanup.sh",
-    ],
-    "version_sync_py": [
+    "version_sync_lua": [
         "//:VERSION",
         "//:literate.project.json",
-        "//:scripts/version.py",
+        "//:scripts/version.lua",
     ],
 }

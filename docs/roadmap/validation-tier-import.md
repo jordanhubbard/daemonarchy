@@ -7,6 +7,8 @@
 
 ## Batches
 
+Status as of 2026-12-24 (verified from `build/fetch/slices/` and `build/fetch/provenance/daemonarchy-src/`): slices exist for B1 and B2 (`tests-sys-b1.json`, `tests-sys-b2.json`), B3 (`val-b3-tools-tools.json`), B4 (`val-b4-tools-regression.json`) and B5 (`val-b5-validation-rest.json`); the imported files are under `tests/freebsd/` and `tests/freebsd-tools/` (`tools/` of the source tree maps to `tests/freebsd-tools/`). The directory names in the table are paths in the `daemonarchy-src` tree (`tests/sys` becomes `tests/freebsd/sys`). Run `build/closure/closure.py` for the current validation-tier count; the batch member counts below are those of 2026-12-21.
+
 | Batch | Directories | Members | Agent |
 |---|---|---|---|
 | B1 | `tests/sys` kern, pmc, netinet, cddl (plus `tests/sys/BUILD.bazel`) | 139 | ports agent |

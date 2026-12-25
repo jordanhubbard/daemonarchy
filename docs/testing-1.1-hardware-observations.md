@@ -1,5 +1,7 @@
 # Physical hardware observations
 
+Status: historical (1.1 test record)
+
 Historical 1.1 development/candidate evidence and a scoped 1.1.1 upgrade result.
 Revisions, checksums and results below apply to the named artifact and date; earlier results do not qualify the new
 [1.1.1 source/package set](testing-1.1.1.md). Follow that record for current

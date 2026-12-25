@@ -3,8 +3,12 @@
 """Distribute a source tree to farm workers as content-addressed shards (docs/roadmap/farm-source-distribution.md).
 
     srcsync.py publish --commit REF [--store s3|DIR] [...]    dispatcher: cut the commit into shards, upload the ones the store lacks, write the manifest
-    srcsync.py fetch   --dest TREE --cache DIR [--base TREE]  worker: read a manifest (with URLs) on stdin, take the shards it lacks, assemble TREE
-    srcsync.py serve   --cache DIR --port N                   worker: serve its shard cache to peers
+    srcsync.py fetch   --dest TREE --cache DIR [--base TREE] [--mesh URL ...]
+                                                              worker: read a manifest (with URLs) on stdin, take the shards it lacks, assemble TREE
+    srcsync.py gc      --farm-dir DIR --cache DIR             worker: drop old trees and the shards only they used
+
+Peers are found through the farm mesh: farmd (mesh.src_dir = the shard cache) announces the shards a node holds and serves them at /v1/src/<sha256>;
+`fetch --mesh URL` asks that farmd's /v1/mesh/src which live members hold the shards it lacks (docs/roadmap/farm-mesh.md).
 
 A shard is a deterministic `git archive` of one directory (one per package, one per other top-level directory, one for loose files), gzipped with
 `gzip -n`, named by its SHA-256.  The manifest lists {path, sha256, size}.  A worker verifies every digest, so a peer or a store can be slow or
@@ -16,9 +20,9 @@ import datetime
 import gzip
 import hashlib
 import hmac
-import http.server
 import json
 import os
+import random
 import shutil
 import subprocess
 import sys
@@ -247,7 +251,20 @@ def _download(urls, dest_file, sha256, peer_timeout=8):
     raise RuntimeError("cannot fetch shard %s: %s" % (sha256[:12], last))
 
 
-def fetch(manifest, dest, cache, base=None, jobs=8, log=lambda m: None):
+def mesh_holders(mesh, shas, timeout=10):
+    """{sha256: [farmd endpoint, ...]} from the first farmd in `mesh` that answers: the live members that announced the shard."""
+    for ep in mesh:
+        try:
+            req = urllib.request.Request(ep.rstrip("/") + "/v1/mesh/src", data=json.dumps({"sha": sorted(shas)}).encode(), method="POST",
+                                         headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.load(r).get("holders", {})
+        except Exception:
+            continue
+    return {}
+
+
+def fetch(manifest, dest, cache, base=None, jobs=8, log=lambda m: None, mesh=()):
     """Assemble the tree of the manifest at dest, from the shard cache, taking what it lacks from the listed sources.  With a base tree
     (one assembled by this tool) the shards that did not change are carried over by hard link."""
     os.makedirs(cache, exist_ok=True)
@@ -267,6 +284,13 @@ def fetch(manifest, dest, cache, base=None, jobs=8, log=lambda m: None):
     if base and os.path.exists(os.path.join(base, ".shards.json")):
         have = json.load(open(os.path.join(base, ".shards.json")))
     todo = [e for e in manifest["shards"] if have.get(e["path"]) != e["sha256"]]
+    if mesh:   # announced holders go first, ahead of the static peers and the store; shuffled so that holders share the load
+        holders = mesh_holders(mesh, {e["sha256"] for e in todo if not os.path.exists(os.path.join(cache, e["sha256"]))})
+        for e in todo:
+            hs = list(holders.get(e["sha256"], []))
+            random.shuffle(hs)
+            e["urls"] = ["%s/v1/src/%s" % (h.rstrip("/"), e["sha256"]) for h in hs] + e["urls"]
+        stats["mesh"] = sum(1 for e in todo if e["sha256"] in holders)
     with concurrent.futures.ThreadPoolExecutor(jobs) as ex:
         list(ex.map(need, todo))
 
@@ -324,6 +348,23 @@ def fetch(manifest, dest, cache, base=None, jobs=8, log=lambda m: None):
 
 
 # ---- gc (worker) --------------------------------------------------------------------------------------------------------------------------
+def busy_trees(farm_dir, endpoint="http://127.0.0.1:7391"):
+    """Names of the trees under farm_dir that a running or queued task of the local farmd names in its arguments."""
+    names = set()
+    base = os.path.abspath(farm_dir).rstrip("/") + "/"
+    for state in ("running", "queued"):
+        try:
+            with urllib.request.urlopen("%s/v1/tasks?state=%s&limit=500" % (endpoint, state), timeout=5) as r:
+                tasks = json.load(r).get("tasks", [])
+        except Exception:
+            continue
+        for t in tasks:
+            for arg in t.get("args", []):
+                if isinstance(arg, str) and (arg + "/").startswith(base):   # the workspace argument has no trailing slash
+                    names.add(arg[len(base):].split("/", 1)[0])
+    return names
+
+
 def gc(farm_dir, cache, keep=2, min_age=1800, log=lambda m: None):
     """Keep the `keep` newest trees assembled by this tool, remove the older ones, and remove cached shards that no kept tree uses (and that are
     not brand new: a fetch in flight has shards that no tree lists yet).  Disk on a worker is finite and a tree is several gigabytes."""
@@ -336,11 +377,15 @@ def gc(farm_dir, cache, keep=2, min_age=1800, log=lambda m: None):
                     trees.append((os.path.getmtime(marker), d))
                     break
     trees.sort(reverse=True)
+    busy = busy_trees(farm_dir)
     for _, d in trees[keep:]:
+        if d in busy:   # a running or queued task builds in it: removing it would pull the workspace out from under Bazel
+            log("kept tree %s: in use by a task" % d)
+            continue
         subprocess.run(["rm", "-rf", os.path.join(farm_dir, d)], capture_output=True)   # rm is far faster than walking millions of files in python
         log("removed tree " + d)
     used = set()
-    for _, d in trees[:keep]:
+    for _, d in [t for t in trees if t[1] in busy] + trees[:keep]:
         try:
             with open(os.path.join(farm_dir, d, ".shards.json")) as f:
                 used.update(json.load(f).values())
@@ -358,20 +403,6 @@ def gc(farm_dir, cache, keep=2, min_age=1800, log=lambda m: None):
                 except OSError:
                     pass
     log("gc: %d trees removed, %d unused shards removed" % (max(0, len(trees) - keep), removed))
-
-
-# ---- serve (worker, as a peer) ------------------------------------------------------------------------------------------------------------
-def serve(cache, port, bind="0.0.0.0"):
-    class H(http.server.SimpleHTTPRequestHandler):
-        def __init__(self, *a, **k):
-            super().__init__(*a, directory=cache, **k)
-
-        def log_message(self, *a):
-            pass
-
-    os.makedirs(cache, exist_ok=True)
-    srv = http.server.ThreadingHTTPServer((bind, port), H)
-    srv.serve_forever()
 
 
 # ---- command line --------------------------------------------------------------------------------------------------------------------------
@@ -398,15 +429,12 @@ def main(argv=None):
     f.add_argument("--cache", required=True)
     f.add_argument("--base", default=None)
     f.add_argument("--jobs", type=int, default=8)
+    f.add_argument("--mesh", action="append", default=[], help="a farmd endpoint to ask which mesh members hold the shards (repeatable)")
     g = sub.add_parser("gc")
     g.add_argument("--farm-dir", required=True)
     g.add_argument("--cache", required=True)
     g.add_argument("--keep", type=int, default=2)
     g.add_argument("--min-age", type=int, default=1800)
-    s = sub.add_parser("serve")
-    s.add_argument("--cache", required=True)
-    s.add_argument("--port", type=int, default=7392)
-    s.add_argument("--bind", default="0.0.0.0")
     a = ap.parse_args(argv)
     if a.cmd == "publish":
         t0 = time.time()
@@ -415,12 +443,10 @@ def main(argv=None):
     elif a.cmd == "fetch":
         manifest = json.load(sys.stdin)
         t0 = time.time()
-        st = fetch(manifest, a.dest, a.cache, a.base, a.jobs, log=lambda x: print(x, file=sys.stderr))
+        st = fetch(manifest, a.dest, a.cache, a.base, a.jobs, log=lambda x: print(x, file=sys.stderr), mesh=a.mesh)
         print(json.dumps(dict(st, seconds=round(time.time() - t0, 1))))
     elif a.cmd == "gc":
         gc(os.path.expanduser(a.farm_dir), os.path.expanduser(a.cache), a.keep, a.min_age, log=lambda x: print(x, file=sys.stderr))
-    else:
-        serve(a.cache, a.port, a.bind)
     return 0
 
 

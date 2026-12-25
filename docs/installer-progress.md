@@ -1,5 +1,7 @@
 # Installer progress
 
+Status: describes the 1.6.x system. Some scripts and tests named below were removed from `main` (commit 69aef5f1d2, "retire the 1.6-only trees from main") and exist only on the 1.6 release branches (for example `origin/release/1.6.2`): `scripts/installer-charm-tour.sh`, `scripts/installer-visuals-demo.py`, `scripts/scrub-install-log.py`, `tests/installer-progress-stats.py`, `tests/vt-console-colors.py`. The behavior described is that of the released 1.6.x images; the text is otherwise unchanged.
+
 The install screen shows what the installation is doing while it runs. Every
 counter measures something real, and the two figures that cannot be measured, the
 overall percentage and the time left, are labelled estimates and say what they

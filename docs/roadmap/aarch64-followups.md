@@ -6,6 +6,8 @@
 
 The merge gate is a fresh-root AMD64 farmd build plus GitGuardian (operator 2026-12-22). aarch64 verification trails and does not block merging. One line per PR merged on amd64 evidence only: "#NNNN name: aarch64 pending"; remove the line when the aarch64 build and smoke run pass.
 
+**Status (2026-12-24):** the PR lines below were not re-verified against aarch64 runs. aarch64 world builds pass on the farm (runs 15 and 16 in [the farm record](farm-world-build-2026-12-23.md)), but that does not clear an individual line.
+
 - #1010 aether 4.30.0: aarch64 pending (needs a FreeBSD arm64 npm cache asset, second sha256-pinned extra_archives entry)
 - gap: py312-wheel skipped (needs flit_core)
 - #1039 owe-lockfeed: aarch64 pending
