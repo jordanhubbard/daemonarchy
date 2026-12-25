@@ -16,6 +16,9 @@ struct SchedConfig {
   int max_backlog = 64, max_running = 4, retry_after = 30;
   double backlog_ratio = 0;   // refuse work once queued tasks reach this many per running task; 0: the number of CPUs the node measures
   double start_settle = 0;
+  // Seconds over which cpu and disk-io utilization are averaged for admission (a short spike, as Bazel starts, must not refuse work), and the
+  // windows of the two means the status reports.  Memory and disk space are always judged as they are now.
+  double reject_window = 60, mean_window_1m = 60, mean_window_5m = 300;
 };
 
 struct Rejection {
@@ -59,6 +62,7 @@ class Scheduler {
   SchedConfig& config() { return cfg_; }
 
  private:
+  static double gate(const Util& u) { return u.gate >= 0 ? u.gate : u.max; }   // what admission compares to the reject threshold
   bool would_run(double u) const;
   bool fits(const TaskPtr& t);
   void sort();

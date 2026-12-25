@@ -13,6 +13,8 @@ h1{font-size:16px;margin:0}main{padding:12px 16px}small,.dim{color:#8a93a3}
 table{border-collapse:collapse;width:100%;margin-bottom:16px}
 th,td{text-align:left;padding:4px 8px;border-bottom:1px solid #262c36;vertical-align:middle}th{color:#8a93a3;font-weight:500}
 .bar{display:inline-block;width:90px;height:10px;background:#262c36;border-radius:2px;vertical-align:middle;margin-right:6px}
+.bar{position:relative}.bar b{position:absolute;top:-2px;bottom:-2px;width:2px;background:#d8dde6;opacity:.75}
+.neu{color:#9fb4d0}tr.stale{opacity:.55}
 .bar i{display:block;height:100%;border-radius:2px;background:#3fa66b}.bar i.w{background:#d6a23a}.bar i.h{background:#d4574a}
 .pill{padding:1px 8px;border-radius:9px;font-size:12px;background:#262c36}
 .ok{color:#3fa66b}.warn{color:#d6a23a}.bad{color:#d4574a}
@@ -54,7 +56,11 @@ function stor(s,key){const g=s.storage;if(!g)return"";key=key||"self";const now=
   const f=g.disk_total?g.disk_free/g.disk_total:1,rt=rates[key];
   const io=g.io_read_bytes===undefined?"":"disk I/O "+(rt?"read "+sz(rt.r)+"/s, write "+sz(rt.w)+"/s":"measuring")+"; since boot read "+sz(g.io_read_bytes)+", written "+sz(g.io_write_bytes)+"; ";
   return '<span class="'+(f<.1?"bad":f<.2?"warn":"")+'">'+sz(g.disk_free)+" free</span> of "+sz(g.disk_total)+' <span class="dim">('+io+"task store "+sz(g.state_bytes)+", task output "+sz(g.task_output_bytes)+")</span>"}
-function bar(v){v=Math.max(0,Math.min(1,v||0));const c=v>.9?"h":v>.75?"w":"";return '<span class="bar"><i class="'+c+'" style="width:'+Math.round(v*100)+'%"></i></span>'+Math.round(v*100)+"%"}
+function bar(v,peak,tip){v=Math.max(0,Math.min(1,v||0));const c=v>.9?"h":v>.75?"w":"";const pk=peak===undefined?"":'<b style="left:'+Math.round(Math.max(0,Math.min(1,peak||0))*100)+'%"></b>';return '<span class="bar"'+(tip?' title="'+tip+'"':"")+'><i class="'+c+'" style="width:'+Math.round(v*100)+'%"></i>'+pk+'</span>'+Math.round(v*100)+"%"}
+function mean(u,k){const m=u&&u.mean_1m;return m&&typeof m[k]==="number"?m[k]:((u&&u[k])||0)}
+function peak(u,k){const n=u&&u.now;return n&&typeof n[k]==="number"?n[k]:((u&&u[k])||0)}
+function pc(v){return Math.round((v||0)*100)+"%"}
+function ubar(u,k){u=u||{};const m=u.mean_5m&&typeof u.mean_5m[k]==="number"?", 5m mean "+pc(u.mean_5m[k]):"";return bar(mean(u,k),peak(u,k),"charted: 1m mean "+pc(mean(u,k))+"; marker: now "+pc(peak(u,k))+m)}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function age(t){if(!t)return"";const s=Math.max(0,Date.now()/1000-t);return s<90?Math.round(s)+"s":s<5400?Math.round(s/60)+"m":(s/3600).toFixed(1)+"h"}
 function rows(ts,run){
@@ -73,7 +79,7 @@ async function refresh(){
     const draining=st.draining,acc=st.accepting;
     $("state").textContent=draining?"draining":acc==="run"?"accepting":acc;$("state").className="pill "+(draining?"warn":acc==="run"?"ok":"warn");
     const u=st.utilization||{};
-    $("loadrow").innerHTML="<td>"+bar(u.cpu)+"</td><td>"+bar(u.mem)+"</td><td>"+bar(u.disk)+"</td><td>"+st.running+" / "+st.max_running+"</td><td>"+st.backlog.length+" / "+st.backlog.max+"</td><td>"+(st.backlog.length>=st.backlog.max?'<span class="bad">full (429)</span>':u.max>=st.thresholds.reject?'<span class="bad">overloaded (503)</span>':draining?'<span class="warn">draining (503)</span>':'<span class="ok">accepting</span>')+"</td>";
+    $("loadrow").innerHTML="<td>"+ubar(u,"cpu")+"</td><td>"+ubar(u,"mem")+"</td><td>"+ubar(u,"disk")+"</td><td>"+st.running+" / "+st.max_running+"</td><td>"+st.backlog.length+" / "+st.backlog.max+"</td><td>"+(st.backlog.length>=st.backlog.max?'<span class="bad">full (429)</span>':draining?'<span class="warn">draining (503)</span>':acc==="reject"?'<span class="bad">refusing new work (503)</span>':Math.max(mean(u,"cpu"),mean(u,"mem"),mean(u,"io"))>.8?'<span class="neu">busy</span>':'<span class="ok">accepting</span>')+"</td>";
     $("stor").innerHTML="storage: "+stor(st,"self");
     $("running").innerHTML=rows(run.tasks||[],true);$("queued").innerHTML=rows(que.tasks||[],false);
     $("caps").textContent="kinds: "+(caps.kinds||[]).map(k=>k.name).join(", ")+"\nmax per task: "+JSON.stringify(caps.limits)+"\nfeatures: "+(caps.features||[]).join(", ");
@@ -103,20 +109,33 @@ function stor(s,key){const g=s.storage;if(!g)return"";key=key||"self";const now=
   const f=g.disk_total?g.disk_free/g.disk_total:1,rt=rates[key];
   const io=g.io_read_bytes===undefined?"":"disk I/O "+(rt?"read "+sz(rt.r)+"/s, write "+sz(rt.w)+"/s":"measuring")+"; since boot read "+sz(g.io_read_bytes)+", written "+sz(g.io_write_bytes)+"; ";
   return '<span class="'+(f<.1?"bad":f<.2?"warn":"")+'">'+sz(g.disk_free)+" free</span> of "+sz(g.disk_total)+' <span class="dim">('+io+"task store "+sz(g.state_bytes)+", task output "+sz(g.task_output_bytes)+")</span>"}
-function bar(v){v=Math.max(0,Math.min(1,v||0));const c=v>.9?"h":v>.75?"w":"";return '<span class="bar"><i class="'+c+'" style="width:'+Math.round(v*100)+'%"></i></span>'+Math.round(v*100)+"%"}
+function bar(v,peak,tip){v=Math.max(0,Math.min(1,v||0));const c=v>.9?"h":v>.75?"w":"";const pk=peak===undefined?"":'<b style="left:'+Math.round(Math.max(0,Math.min(1,peak||0))*100)+'%"></b>';return '<span class="bar"'+(tip?' title="'+tip+'"':"")+'><i class="'+c+'" style="width:'+Math.round(v*100)+'%"></i>'+pk+'</span>'+Math.round(v*100)+"%"}
+function mean(u,k){const m=u&&u.mean_1m;return m&&typeof m[k]==="number"?m[k]:((u&&u[k])||0)}
+function peak(u,k){const n=u&&u.now;return n&&typeof n[k]==="number"?n[k]:((u&&u[k])||0)}
+function pc(v){return Math.round((v||0)*100)+"%"}
+function ubar(u,k){u=u||{};const m=u.mean_5m&&typeof u.mean_5m[k]==="number"?", 5m mean "+pc(u.mean_5m[k]):"";return bar(mean(u,k),peak(u,k),"charted: 1m mean "+pc(mean(u,k))+"; marker: now "+pc(peak(u,k))+m)}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function age(t){if(!t)return"";const s=Math.max(0,Date.now()/1000-t);return s<90?Math.round(s)+"s":s<5400?Math.round(s/60)+"m":(s/3600).toFixed(1)+"h"}
-function bp(w){const s=w.status;if(s.draining)return'<span class="warn">draining</span>';if(s.backlog.length>=s.backlog.max)return'<span class="bad">full (429)</span>';if(s.utilization.max>=s.thresholds.reject)return'<span class="bad">overloaded (503)</span>';return'<span class="ok">accepting</span>'}
+function bp(w){const st=w.state||"accepting",s=w.status||{};let h;
+  if(st==="draining")h='<span class="warn">draining</span>';
+  else if(st==="full")h='<span class="bad">full (429)</span>';
+  else if(st==="overloaded")h='<span class="bad" title="refusing new work (sustained)">overloaded (503) - refusing new work for '+w.refusing_for+'s</span>';
+  else if(st==="busy")h='<span class="neu" title="high utilization (1m mean) but still accepting work">busy</span>';
+  else h='<span class="ok">accepting</span>';
+  if(s.accepting==="reject"&&st!=="overloaded"&&st!=="draining"&&st!=="full")h+=' <span class="dim" title="refusing for '+w.refusing_for+'s; shown as overloaded after a sustained minute">(refusing '+w.refusing_for+'s)</span>';
+  return h}
 let token=sessionStorage.getItem("fleet-token")||"";
 async function act(worker,op,id){const h={};if(token)h.Authorization="Bearer "+token;const r=await fetch("/api/fleet/action",{method:"POST",headers:h,body:JSON.stringify({worker:worker,op:op,id:id})});if(r.status===401){$("tokbox").hidden=false}refresh()}
-async function refresh(){
+let polling=false;
+async function refresh(){if(polling)return;polling=true;try{await refresh1()}finally{polling=false}}
+async function refresh1(){
   try{
     const f=await (await fetch("/api/fleet")).json();controls=!!f.controls;
     let up=0,run=0,que=0,slots=0,h="<tr><th>worker</th><th>version</th><th>os</th><th>cpu</th><th>memory</th><th>disk</th><th>storage</th><th>jobs</th><th>backlog</th><th>mesh</th><th>state</th>"+(controls?"<th></th>":"")+"</tr>",j="<tr><th>worker</th><th>id</th><th>state</th><th>command</th><th>client</th><th>age</th>"+(controls?"<th></th>":"")+"</tr>";
     for(const w of f.workers){
-      if(!w.reachable){h+="<tr><td><b>"+esc(w.name)+"</b></td><td colspan='"+(controls?10:9)+"'><span class='bad'>unreachable</span> <span class='dim'>"+esc(w.note?w.note+" - ":"")+esc(w.error||"")+"</span></td></tr>";continue}
+      if(!w.reachable){h+="<tr><td><b>"+esc(w.name)+"</b></td><td colspan='"+(controls?10:9)+"'>"+(w.pending?"<span class='dim'>connecting</span> <span class='dim'>"+esc(w.error||"")+"</span>":"<span class='bad'>unreachable</span> <span class='dim'>"+esc(w.note?w.note+" - ":"")+esc(w.error||"")+(w.last_seen_ago?" (last seen "+age(Date.now()/1000-w.last_seen_ago)+" ago)":"")+" after "+w.fail_polls+" failed polls</span>")+"</td></tr>";continue}
       up++;const s=w.status,u=s.utilization;run+=s.running;que+=s.backlog.length;slots+=s.max_running;
-      h+="<tr><td><a href='/worker/"+encodeURIComponent(w.name)+"'><b>"+esc(w.name)+"</b></a></td><td>"+esc(w.version||"")+"</td><td class='dim'>"+esc(w.os||"")+" "+esc(w.arch||"")+"</td><td>"+bar(u.cpu)+"</td><td>"+bar(u.mem)+"</td><td>"+bar(u.disk)+"</td><td>"+stor(s,w.name)+"</td><td>"+s.running+" / "+s.max_running+"</td><td>"+s.backlog.length+" / "+s.backlog.max+"</td><td class='dim'>"+(w.mesh?w.mesh.alive+" up"+(w.mesh.suspect?", <span class='warn'>"+w.mesh.suspect+" suspect</span>":"")+(w.mesh.dead?", <span class='bad'>"+w.mesh.dead+" dead</span>":"")+", owns "+w.mesh.owned:"")+"</td><td>"+bp(w)+"</td>"+(controls?'<td><button data-w="'+esc(w.name)+'" data-op="'+(s.draining?"undrain":"drain")+'">'+(s.draining?"undrain":"drain")+"</button></td>":"")+"</tr>";
+      h+="<tr"+(w.stale?" class='stale'":"")+"><td><a href='/worker/"+encodeURIComponent(w.name)+"'><b>"+esc(w.name)+"</b></a></td><td>"+esc(w.version||"")+"</td><td class='dim'>"+esc(w.os||"")+" "+esc(w.arch||"")+"</td><td>"+ubar(u,"cpu")+"</td><td>"+ubar(u,"mem")+"</td><td>"+ubar(u,"disk")+"</td><td>"+stor(s,w.name)+"</td><td>"+s.running+" / "+s.max_running+"</td><td>"+s.backlog.length+" / "+s.backlog.max+"</td><td class='dim'>"+(w.mesh?w.mesh.alive+" up"+(w.mesh.suspect?", <span class='warn'>"+w.mesh.suspect+" suspect</span>":"")+(w.mesh.dead?", <span class='bad'>"+w.mesh.dead+" dead</span>":"")+", owns "+w.mesh.owned:"")+"</td><td>"+bp(w)+(w.stale?" <span class='warn' title='"+esc(w.stale_error||"")+"'>stale "+w.stale+"s</span>":"")+"</td>"+(controls?'<td><button data-w="'+esc(w.name)+'" data-op="'+(s.draining?"undrain":"drain")+'">'+(s.draining?"undrain":"drain")+"</button></td>":"")+"</tr>";
       for(const t of (w.tasks||[]))j+="<tr><td>"+esc(w.name)+"</td><td><code>"+esc(t.id)+"</code></td><td>"+esc(t.state)+"</td><td>"+esc(t.kind+" "+(t.args||[]).join(" "))+"</td><td>"+esc(t.client)+"</td><td>"+age(t.state==="running"?t.started:t.created)+"</td>"+(controls?'<td><button data-w="'+esc(w.name)+'" data-op="cancel" data-id="'+esc(t.id)+'">cancel</button></td>':"")+"</tr>";
     }
     $("workers").innerHTML=h;$("jobs").innerHTML=j;
@@ -159,7 +178,11 @@ function stor(s,key){const g=s.storage;if(!g)return"";key=key||"self";const now=
   const f=g.disk_total?g.disk_free/g.disk_total:1,rt=rates[key];
   const io=g.io_read_bytes===undefined?"":"disk I/O "+(rt?"read "+sz(rt.r)+"/s, write "+sz(rt.w)+"/s":"measuring")+"; since boot read "+sz(g.io_read_bytes)+", written "+sz(g.io_write_bytes)+"; ";
   return '<span class="'+(f<.1?"bad":f<.2?"warn":"")+'">'+sz(g.disk_free)+" free</span> of "+sz(g.disk_total)+' <span class="dim">('+io+"task store "+sz(g.state_bytes)+", task output "+sz(g.task_output_bytes)+")</span>"}
-function bar(v){v=Math.max(0,Math.min(1,v||0));const c=v>.9?"h":v>.75?"w":"";return '<span class="bar"><i class="'+c+'" style="width:'+Math.round(v*100)+'%"></i></span>'+Math.round(v*100)+"%"}
+function bar(v,peak,tip){v=Math.max(0,Math.min(1,v||0));const c=v>.9?"h":v>.75?"w":"";const pk=peak===undefined?"":'<b style="left:'+Math.round(Math.max(0,Math.min(1,peak||0))*100)+'%"></b>';return '<span class="bar"'+(tip?' title="'+tip+'"':"")+'><i class="'+c+'" style="width:'+Math.round(v*100)+'%"></i>'+pk+'</span>'+Math.round(v*100)+"%"}
+function mean(u,k){const m=u&&u.mean_1m;return m&&typeof m[k]==="number"?m[k]:((u&&u[k])||0)}
+function peak(u,k){const n=u&&u.now;return n&&typeof n[k]==="number"?n[k]:((u&&u[k])||0)}
+function pc(v){return Math.round((v||0)*100)+"%"}
+function ubar(u,k){u=u||{};const m=u.mean_5m&&typeof u.mean_5m[k]==="number"?", 5m mean "+pc(u.mean_5m[k]):"";return bar(mean(u,k),peak(u,k),"charted: 1m mean "+pc(mean(u,k))+"; marker: now "+pc(peak(u,k))+m)}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function age(t){if(!t)return"";const s=Math.max(0,Date.now()/1000-t);return s<90?Math.round(s)+"s":s<5400?Math.round(s/60)+"m":s<172800?(s/3600).toFixed(1)+"h":Math.round(s/86400)+"d"}
 function rows(ts,col){
@@ -180,8 +203,8 @@ async function refresh(){
     const s=w.status,u=s.utilization||{};
     $("ver").textContent="v"+(w.version||"")+" "+(w.os||"")+" "+(w.arch||"");
     $("state").textContent=s.draining?"draining":"accepting";$("state").className="pill "+(s.draining?"warn":"ok");
-    const bp=s.draining?"draining":s.backlog.length>=s.backlog.max?"full (429)":u.max>=s.thresholds.reject?"overloaded (503)":"accepting";
-    $("loadrow").innerHTML="<td>"+bar(u.cpu)+"</td><td>"+bar(u.mem)+"</td><td>"+bar(u.disk)+"</td><td>"+s.running+" / "+s.max_running+"</td><td>"+s.backlog.length+" / "+s.backlog.max+"</td><td>"+bp+"</td>";
+    const bp=s.draining?"draining":s.backlog.length>=s.backlog.max?"full (429)":s.accepting==="reject"?"refusing new work (503)":Math.max(mean(u,"cpu"),mean(u,"mem"),mean(u,"io"))>.8?"busy":"accepting";
+    $("loadrow").innerHTML="<td>"+ubar(u,"cpu")+"</td><td>"+ubar(u,"mem")+"</td><td>"+ubar(u,"disk")+"</td><td>"+s.running+" / "+s.max_running+"</td><td>"+s.backlog.length+" / "+s.backlog.max+"</td><td>"+bp+"</td>";
     $("stor").innerHTML="storage: "+stor(s,"w");
     const run=(w.tasks||[]).filter(t=>t.state==="running"),que=(w.tasks||[]).filter(t=>t.state==="queued");
     $("running").innerHTML=rows(run,"running");$("queued").innerHTML=rows(que,"waiting");

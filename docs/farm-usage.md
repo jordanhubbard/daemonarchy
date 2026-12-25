@@ -14,7 +14,7 @@ This guide is for someone who wants to submit a build or a test run. The design 
 ## Submit and watch one job
 
 ```sh
-farmctl status                                   # utilization, running/max, backlog, accepting or draining
+farmctl status                                   # utilization, running/max, backlog, accepting or draining (JSON: now, mean_1m, mean_5m)
 farmctl task run bazel /path/to/tree --output_user_root=/path/out test //pkgs/archivers/gzip/...   # streams the output like a local command
 farmctl task submit --label owner=me bazel /path/to/tree --output_user_root=/path/out build //:world   # prints a task id
 farmctl task logs ID -f                          # follow the log
@@ -88,7 +88,7 @@ farmctl --endpoint URL update status             # one node: state of its self-u
 
 ## Troubleshooting
 
-- **Exit 3**: the worker refused on purpose (429 queue full, 503 overloaded or draining). Nothing was queued. Submit to another worker or wait the `Retry-After` seconds; do not loop on the same worker.
+- **Exit 3**: the worker refused on purpose (429 queue full, 503 overloaded or draining). Overload is judged on the worker's rolling mean over `reject_window` (default 60 s) for CPU and disk I/O, so a short spike does not refuse work, while memory and disk space refuse at once; see `status.utilization.mean_1m` and `mean_5m`. Nothing was queued. Submit to another worker or wait the `Retry-After` seconds; do not loop on the same worker.
 - **Exit 4 / "unreachable"**: farmd is not running, the tunnel is down, or (for the unix socket) your user is not in the socket's group (`wheel`).
 - **`422 exceeds_capacity`**: the job asked for more memory or time than the worker allows. Lower the request; the maximum is 4 GiB and 8 hours, defaults 1 GiB (shipped host configs) and 4 hours, per [farm-service](roadmap/farm-service.md) (limits may differ per kind and per worker config).
 - **A chunk fails with "Disc quota exceeded" or a missing tree**: a worker's disk is full. `farmctl srcsync gc` (run by every sync) keeps the two newest trees and any a running task builds in; remove old trees under the worker's `~/bz/farm`.
