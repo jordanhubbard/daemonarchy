@@ -42,7 +42,9 @@ fail() { tail -80 "$LOG"; exit 1; }
 # toolchain: LLVM 22 from the host (the port's LLVM_DEFAULT); cc, c++, ar, nm, ld resolve to it
 LB=/usr/local; mkdir -p "$TMPDIR/bin"
 for t in cc:clang22 c++:clang++22 cpp:clang-cpp22 ar:llvm-ar22 nm:llvm-nm22 ld:ld.lld22; do ln -sf "$LB/bin/${t#*:}" "$TMPDIR/bin/${t%%:*}"; done
-export PATH="$TMPDIR/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" RUSTC_BOOTSTRAP=1 C_INCLUDE_PATH="/usr/local/include" CPLUS_INCLUDE_PATH="/usr/local/include"
+export PATH="$TMPDIR/bin:$PATH:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" RUSTC_BOOTSTRAP=1 C_INCLUDE_PATH="/usr/local/include" CPLUS_INCLUDE_PATH="/usr/local/include"
+# dawn/tint generate sources with `go run` (the port builds with lang/go): the Go from the tool root, modules fetched into a private cache
+export GOCACHE="$TMPDIR/gocache" GOPATH="$TMPDIR/gopath" GOTOOLCHAIN=local GOFLAGS=-mod=mod
 unset LD_LIBRARY_PATH_SAVE
 # FreeBSD placeholders (the port's pre-configure)
 sed -i.orig -e 's|${LOCALBASE}|/usr/local|;s|${MODCLANG_VERSION}|22|' build/linux/strip_binary.gni build/rust/rust_bindgen.gni build/rust/rust_bindgen_generator.gni
@@ -64,7 +66,10 @@ printf 'Name: zlib\\nDescription: zlib in base\\nVersion: 1.3.1\\nLibs: -lz\\n' 
 export PKG_CONFIG_PATH="$TMPDIR/pc:$PKG_CONFIG_PATH"
 for p in atk atk-bridge-2.0 atspi-2 dav1d dbus-1 dri flac gbm gio-2.0 gio-unix-2.0 glib-2.0 gmodule-2.0 gobject-2.0 gthread-2.0 gtk+-3.0 gtk+-unix-print-3.0 harfbuzz harfbuzz-subset libdrm libffi libpng libsharpyuv libwebp libwebpdemux libwebpmux libxml-2.0 libxslt nss openh264 opus pangocairo xkbcommon fontconfig; do pkg-config --print-errors --cflags "$p" >/dev/null 2>"$TMPDIR/pkgerr" || { echo "pkg-config $p failed:" >&2; cat "$TMPDIR/pkgerr" >&2; }; done
 EXTRA_CXX="-I/usr/local/include/libepoll-shim"
-for r in $DEP_ROOT_DIRS; do EXTRA_CXX="$EXTRA_CXX -I$r/include"; done
+# DEP_ROOT_DIRS is colon separated: every dependency root is an include path (last in gn order), nspr and nss headers sit in subdirectories
+_ifs="$IFS"; IFS=:
+for r in $DEP_ROOT_DIRS; do for d in include include/nspr include/nss; do [ ! -d "$r/$d" ] || EXTRA_CXX="$EXTRA_CXX -I$r/$d"; done; done
+IFS="$_ifs"
 EXTRA_LD="$LDFLAGS"
 out/Release/gn gen out/Release --args="clang_use_chrome_plugins=false enable_backup_ref_ptr_support=false enable_remoting=false enable_widevine=true fatal_linker_warnings=false icu_use_data_file=false is_clang=true optimize_webui=false toolkit_views=true treat_warnings_as_errors=false use_allocator_shim=false use_aura=true use_custom_libcxx=true use_custom_libunwind=true use_lld=true use_partition_alloc=true use_partition_alloc_as_malloc=false use_qt5=false use_sysroot=false use_system_freetype=false use_system_harfbuzz=true use_system_libffi=true use_system_libjpeg=true use_udev=false use_typescript_go=false proprietary_codecs=true ffmpeg_branding=\\"$BR\\" use_cups=false use_kerberos=false use_alsa=false use_pulseaudio=false use_sndio=false rtc_use_pipewire=false rtc_link_pipewire=false use_vaapi=false use_speechd=false use_v4l2_codec=false is_debug=false is_official_build=true chrome_pgo_phase=0 symbol_level=0 blink_symbol_level=0 use_thin_lto=false enable_rust=true rust_sysroot_absolute=\\"/usr/local\\" extra_cxxflags=\\"$EXTRA_CXX\\" extra_ldflags=\\"$EXTRA_LD\\"" >>"$LOG" 2>&1 || fail
 # gn lists the Chromium Rust toolchain's rustc as an input even with a system toolchain (rust_sysroot_absolute)
@@ -123,6 +128,7 @@ rm -rf "$TMPDIR"
     origin = "www/chromium",
     owner = "desktop",
     pname = "chromium",
+    tools = ["//pkgs/lang/go:go"],
     srcs = [":archive", "//build/rules:dep_env.sh", "//pkgs/www/chromium-rollup:archive", "//pkgs/www/chromium-esbuild:src"],
     stratum = "app",
     version = "154.0.8037.57",
