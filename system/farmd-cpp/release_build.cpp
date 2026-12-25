@@ -1034,7 +1034,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
           std::string ex;
           for (const auto& x : f.get("blocked_examples").arr()) ex += (ex.empty() ? "" : ", ") + x.str();
           printf("  FAILED %s (%s) %s  (worker %s, task %s)\n", f.get("label").str().c_str(), kv.first.c_str(),
-                 f.has("blocks") ? fmt("blocks %lld labels%s", static_cast<long long>(f.get("blocks").as_int()), ex.empty() ? "" : (" (" + ex + ", ...)").c_str()).c_str() : m.get("name").str().c_str(),
+                 f.has("blocks") ? fmt("blocks %lld labels%s", static_cast<long long>(f.get("blocks").as_int()), ex.empty() ? "" : (" (" + ex + (f.get("blocked_examples").arr().size() < static_cast<size_t>(f.get("blocks").as_int()) ? ", ..." : "") + ")").c_str()).c_str() : m.get("name").str().c_str(),
                  f.get("worker").str().c_str(), f.get("task").str().c_str());
         }
     printf("\n%s in %llds on commit %s%s\n", rc == kOk ? "all built" : interrupted ? "cancelled" : blocker_bad ? "RELEASE BLOCKERS FAILED" : "advisory failures only (release blockers passed)",
