@@ -360,6 +360,8 @@ int report(const std::vector<std::string> &problems) {
 
 }  // namespace
 
+Json catalog_json(const std::vector<std::string> &entries, const Finder &finder) { return make_catalog(entries, finder); }
+
 int disttool_mkdist_verb(const std::string &verb, const std::vector<std::string> &args) {
   static const std::set<std::string> kVerbs = {"resolve", "closure", "set", "apps", "restricted", "catalog", "dist-set"};
   if (!kVerbs.count(verb)) return -1;

@@ -1,6 +1,5 @@
 // End-to-end harness of the 1.7 installer (INSTALL-001), in C++: install a signed set onto a blank virtual disk with the real disk
-// commands, check the result, and boot it in QEMU. The set-making verbs (mkset, sign) run the Python builder helper
-// pkgs/sysutils/daemonarchy-install/daemonarchy_install/e2e_sets.py, which drives build/dist/dist.py and build/closure/mkdist.py.
+// commands, check the result, and boot it in QEMU. mkset and sign (sets.cc) make and sign the sets with the C++ distribution tools (//build/tools:distlib).
 #pragma once
 #include <map>
 #include <set>
@@ -48,6 +47,19 @@ std::string replace_all(std::string s, const std::string &from, const std::strin
 std::string py_repr(const std::string &s);
 
 int run_verb(const Args &a, const std::string &self_dir_hint);
-void set_raw_args(const std::vector<std::string> &v);   // the verb and options as given, forwarded to the mkset/sign helper
+
+// sets.cc: the set-making verbs.
+struct PackageSpec {
+  std::string name, version = "1";
+  std::vector<std::string> include, exclude;                 // paths below the source; fnmatch patterns on the relative paths
+  std::map<std::string, std::string> overrides;              // relative path -> contents, instead of the source's file
+  std::map<std::string, unsigned> override_modes;            // the real mode of an override (default 0644)
+  std::vector<std::pair<std::string, unsigned>> dirs;        // directories the package makes
+};
+std::vector<PackageSpec> host_specs(const std::string &src);                                    // kernel, boot-files and base of a FreeBSD tree
+std::string make_package(const std::string &src, const PackageSpec &spec, const std::string &out);   // the store path of the package made under `out`
+std::string sign_message(const std::string &set_digest);
+int cmd_mkset(const Args &a, const std::string &hint);
+int cmd_sign(const Args &a, const std::string &hint);
 
 }  // namespace e2e
