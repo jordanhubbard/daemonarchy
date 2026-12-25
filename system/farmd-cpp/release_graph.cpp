@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-2-Clause
 #include "release_graph.hpp"
+#include "srcsync.hpp"
 
 #include <sys/stat.h>
 
@@ -45,6 +46,64 @@ std::set<std::string> closure_of(const std::map<std::string, std::set<std::strin
   return seen;
 }
 
+std::map<std::string, std::set<std::string>> package_closures(const std::map<std::string, std::set<std::string>>& raw, const std::set<std::string>& nodes) {
+  // labels as numbers: the closure of 6,000 nodes visits each target of the graph many times
+  std::map<std::string, int> id;
+  std::vector<const std::string*> name;
+  auto num = [&](const std::string& l) { auto r = id.emplace(l, static_cast<int>(name.size())); if (r.second) name.push_back(&r.first->first); return r.first->second; };
+  for (const auto& kv : raw) { num(kv.first); for (const auto& d : kv.second) num(d); }
+  for (const auto& n : nodes) num(n);
+  std::vector<std::vector<int>> adj(name.size());
+  for (const auto& kv : raw) { auto& v = adj[static_cast<size_t>(id[kv.first])]; for (const auto& d : kv.second) v.push_back(id[d]); }
+  std::vector<int> pkg(name.size(), -1);   // index into `pk`, -1 for a label outside the main repository
+  std::vector<std::string> pk;
+  std::map<std::string, int> pkid;
+  for (size_t i = 0; i < name.size(); i++) {
+    std::string p;
+    if (!srcsync::package_of_label(*name[i], &p)) continue;
+    auto r = pkid.emplace(p, static_cast<int>(pk.size()));
+    if (r.second) pk.push_back(p);
+    pkg[i] = r.first->second;
+  }
+  std::map<std::string, std::set<std::string>> out;
+  std::vector<int> mark(name.size(), -1), pmark(pk.size(), -1);
+  int stamp = 0;
+  for (const auto& n : nodes) {
+    ++stamp;
+    std::vector<int> stack = {id[n]}, got;
+    while (!stack.empty()) {
+      int x = stack.back();
+      stack.pop_back();
+      if (mark[static_cast<size_t>(x)] == stamp) continue;
+      mark[static_cast<size_t>(x)] = stamp;
+      int p = pkg[static_cast<size_t>(x)];
+      if (p >= 0 && pmark[static_cast<size_t>(p)] != stamp) { pmark[static_cast<size_t>(p)] = stamp; got.push_back(p); }
+      for (int d : adj[static_cast<size_t>(x)]) stack.push_back(d);
+    }
+    auto& o = out[n];
+    for (int p : got) o.insert(pk[static_cast<size_t>(p)]);
+  }
+  return out;
+}
+
+bool load_packages_file(const std::string& path, GraphResult* out) {
+  std::ifstream f(path);
+  if (!f) return false;
+  std::string line;
+  while (std::getline(f, line)) {
+    size_t p = line.find('\t');
+    std::string node = line.substr(0, p);
+    if (node.empty()) continue;
+    auto& s = out->packages[node];
+    while (p != std::string::npos) {
+      size_t q = line.find('\t', p + 1);
+      s.insert(line.substr(p + 1, q == std::string::npos ? std::string::npos : q - p - 1));   // "" is the root package
+      p = q;
+    }
+  }
+  return !out->packages.empty();
+}
+
 bool load_graph_file(const std::string& path, GraphResult* out) {
   std::ifstream f(path);
   if (!f) return false;
@@ -74,10 +133,15 @@ bool acquire_graph(Env& env, const FarmConfig& cfg, const Profile& prof, const s
   sorted.erase(std::unique(sorted.begin(), sorted.end()), sorted.end());
   std::string key = sha256_hex(commit + "|" + prof.config + "|" + (closure ? "closure" : "set") + "|" + join(sorted, "\n"));
   std::string dir = graph_cache_dir(), path = dir + "/graph-" + key.substr(0, 24) + ".tsv";
-  if (load_graph_file(path, out)) { out->from_cache = true; return true; }
+  if (load_graph_file(path, out) && (!out->want_packages || load_packages_file(path + ".pkgs", out))) { out->from_cache = true; return true; }
+  out->deps.clear(); out->edges = 0; out->packages.clear();   // a graph file with no packages next to it is read again when they are wanted
   const Worker* w = query_worker(cfg);
   if (!w) { *err = "no worker to run the query on"; return false; }
   out->worker = w->name;
+  if (cfg.lazy_shards) {   // the query reads every package of the closure: that one worker has the whole tree (the others are given what their chunks need)
+    std::string why = LazyTrees(env, cfg, commit).ensure(*w, srcsync_all_shards(cfg));
+    if (!why.empty()) env.log("graph: cannot give " + w->name + " the whole tree (" + why + "); the query may fail");
+  }
   auto d = dirs(cfg, *w, commit);
   // No --config=freebsd-<abi>: `build:` configs are not read by `query`. A query sees every branch of a select(), so the graph holds the nodes of both ABIs;
   // the build skips an incompatible explicit target (--skip_incompatible_explicit_targets).
@@ -116,6 +180,15 @@ bool acquire_graph(Env& env, const FarmConfig& cfg, const Profile& prof, const s
   for (const auto& kv : out->deps) { f << kv.first; for (const auto& y : kv.second) f << '\t' << y; f << '\n'; }
   f.close();
   rename((path + ".tmp").c_str(), path.c_str());
+  if (out->want_packages) {
+    std::set<std::string> ns;
+    for (const auto& kv : out->deps) ns.insert(kv.first);
+    out->packages = package_closures(raw, ns);
+    std::ofstream pf(path + ".pkgs.tmp");
+    for (const auto& kv : out->packages) { pf << kv.first; for (const auto& y : kv.second) pf << '\t' << y; pf << '\n'; }
+    pf.close();
+    rename((path + ".pkgs.tmp").c_str(), (path + ".pkgs").c_str());
+  }
   return true;
 }
 

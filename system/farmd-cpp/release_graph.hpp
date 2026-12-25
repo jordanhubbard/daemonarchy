@@ -26,7 +26,15 @@ struct GraphResult {
   std::string worker;                                  // where the query ran
   double seconds = 0;                                  // how long it took
   size_t edges = 0;
+  // On-demand source (srcsync.lazy): for each node, the packages of the main repository that every target it depends on, files included, lives in (the
+  // package closure of its source), from the same query. Asked for with want_packages; empty when the graph came from a file that has none.
+  bool want_packages = false;
+  std::map<std::string, std::set<std::string>> packages;
 };
+// For each node of `nodes`: the packages ("pkgs/ftp/curl", "" for the root package) of the main-repository targets reachable from it in `raw`, itself included.
+std::map<std::string, std::set<std::string>> package_closures(const std::map<std::string, std::set<std::string>>& raw, const std::set<std::string>& nodes);
+// The packages file next to a graph file (one node per line: label, then its packages, tab separated). false when it cannot be read.
+bool load_packages_file(const std::string& path, GraphResult* out);
 // Loads a graph file (one node per line: label, then its dependencies, tab separated; what the cache holds). false when it cannot be read.
 bool load_graph_file(const std::string& path, GraphResult* out);
 // The worker to run the query on: the one with the most memory (then CPUs) that has the tree. The graph does not depend on the ABI.

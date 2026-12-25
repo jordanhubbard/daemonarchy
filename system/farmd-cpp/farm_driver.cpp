@@ -454,12 +454,13 @@ Json sync_one(Env& env, const FarmConfig& c, const Worker& w, const std::string&
   // The first time it is a full git archive over ssh; after that a copy of the closest tree the worker already has plus the diff between the two
   // commits (a few files, not the whole multi-gigabyte tree). Falls back to the full archive if the diff cannot be applied.
   std::string tree = dirs(c, w, commit).first;
-  if (env.rsh(w, "test -f " + tree + "/.synced").rc == 0) return Json("present");
+  if (env.rsh(w, "test -f " + tree + "/.synced" + (c.lazy_shards ? " || test -f " + tree + "/.synced-partial" : "")).rc == 0) return Json("present");
   std::string base_dir = tree.substr(0, tree.rfind('/'));
   if (c.shards) {
     try {
       auto have = words_of(env.rsh(w, "cd " + base_dir + " 2>/dev/null && for d in $(ls -1t); do [ -f $d/.shards.json ] && echo $d; done").out);
-      return Json(shard_sync(env, c, w, base_dir, commit.substr(0, 12), base_for(env, have, commit).substr(0, 12)));
+      return Json(shard_sync(env, c, w, base_dir, commit.substr(0, 12), base_for(env, have, commit).substr(0, 12),
+                                  c.lazy_shards ? LazyTrees::baseline_shards(c) : std::set<std::string>()));
     } catch (const std::exception& e) {   // the shard path is an accelerator, never a single point of failure
       env.log(w.name + ": shard sync failed (" + tail(e.what(), 200) + "); falling back");
     }

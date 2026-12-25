@@ -11,6 +11,7 @@
 
 #include "farm.hpp"
 #include "mesh.hpp"
+#include "sha256.hpp"
 #include "srcsync.hpp"
 
 namespace farmd {
@@ -203,7 +204,14 @@ SrcService::Work SrcService::make_work(const std::string& kind, const Json& body
       for (const auto& kv : answer.get("holders").obj()) for (const auto& h : kv.second.arr()) out[kv.first].push_back(h.str());
       return out;
     };
+  for (const auto& p : body.get("only").arr()) if (!p.str().empty()) o.only.insert(p.str());
+  o.extend = body.get("extend").as_bool(false);
   *key = "assemble:" + o.dest;
+  if (!o.only.empty() || o.extend) {   // an on-demand call is a different job from the full one (and from one that wants other shards) for the same tree
+    std::string names;
+    for (const auto& p : o.only) names += p + "\n";
+    *key += std::string(o.extend ? ":extend:" : ":only:") + sha256_hex(names);
+  }
   Json manifest = body.get("manifest");
   return [o, manifest, stop = &stopping_](const std::function<void(const std::string&)>& say) mutable {
     o.log = say;

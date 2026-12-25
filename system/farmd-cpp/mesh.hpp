@@ -19,6 +19,7 @@
 // Not here yet: an Azure sink. See docs/roadmap/farm-mesh.md.
 #pragma once
 #include <atomic>
+#include <deque>
 #include <map>
 #include <mutex>
 #include <set>
@@ -72,8 +73,9 @@ class Mesh {
   Json cancel(const std::string& key);
 
   // Source shard holders (the shards themselves are plain files in src_dir)
-  Json src_index();                              // {"gen":N,"shards":[sha256...]} of this node
-  Json src_holders(const Json& body);            // {"sha":[...]} -> {"holders":{sha:[endpoint...]}}, live peers only
+  // {"gen":N,"inst":ID,"shards":[sha256...]} of this node. With since=G and inst=ID (what a puller last saw) and a change log that reaches back to G:
+  // {"gen":N,"inst":ID,"delta":true,"add":[...],"del":[...]}: a node that gained one shard costs its peers a few dozen bytes, not the whole list.
+  Json src_index(long long since = -1, const std::string& inst = "");  Json src_holders(const Json& body);            // {"sha":[...]} -> {"holders":{sha:[endpoint...]}}, live peers only
   bool src_read(const std::string& sha, std::string* data);   // false when this node does not hold it
 
   std::string metrics();                         // Prometheus text: members by state, jobs, gossip, replication, takeovers, checkpoint queue
@@ -85,7 +87,8 @@ class Mesh {
 
  private:
   struct Member { std::string name, endpoint; long long inc = 0, hb = 0; double last_change = 0; long long src_gen = 0, src_n = 0; };
-  struct Holding { long long gen = -1; std::set<std::string> shards; double tried = 0; };
+  struct Holding { long long gen = -1; std::string inst; std::set<std::string> shards; double tried = 0; };
+  struct SrcChange { long long gen = 0; std::vector<std::string> add, del; };
   using Lock = std::lock_guard<std::recursive_mutex>;
 
   std::string token() const;
@@ -139,9 +142,11 @@ class Mesh {
   long long ticks_ = 0;
   std::set<std::string> src_local_;               // digests in src_dir (under mu_)
   long long src_gen_ = 0;
+  std::string src_inst_;                          // random per process: generation numbers restart with it, so a delta is only valid against the same one
+  std::deque<SrcChange> src_log_;                 // the latest changes of src_local_, newest last (under mu_)
   long long src_dir_stamp_ = -1;
   std::map<std::string, Holding> holdings_;       // member -> the digests it announced (under mu_)
-  std::atomic<long long> src_served_{0}, src_served_bytes_{0}, src_index_pulls_{0};
+  std::atomic<long long> src_served_{0}, src_served_bytes_{0}, src_index_pulls_{0}, src_index_deltas_{0}, src_index_bytes_{0};
 };
 
 }  // namespace farmd
