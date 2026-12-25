@@ -3,6 +3,7 @@
 // the fanout driver chunks of READY nodes only (sched.hpp). See docs/release-builds.md, "How the build is scheduled".
 #pragma once
 #include <deque>
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -53,6 +54,9 @@ class GraphFeed : public fanout::Feed {
   void done(const fanout::Chunk& c) override;
   bool finished() override;
   void abandon(const std::string& abi, const std::string& why) override;
+
+  // Called with `mu` held for every node whose fate is decided: event "node_built" or "node_failed", the ABI, the label, and where it ran (the release ledger).
+  std::function<void(const std::string& ev, const std::string& abi, const std::string& label, const FailInfo& where)> on_node;
 
   std::mutex mu;   // guards everything below; hold it to read the scheduler
   std::map<std::string, std::unique_ptr<sched::Scheduler>> sched;

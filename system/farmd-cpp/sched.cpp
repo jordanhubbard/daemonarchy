@@ -181,6 +181,22 @@ void Scheduler::built(const std::vector<std::string>& labels) {
   }
 }
 
+size_t Scheduler::seed_built(const std::vector<std::string>& labels) {
+  size_t n = 0;
+  for (const auto& l : labels) {
+    auto it = index_.find(l);
+    if (it == index_.end()) continue;
+    int i = it->second;
+    State st = nodes_[i].state;
+    if (st != State::Ready && st != State::Pending) continue;
+    if (st == State::Ready) ready_[nodes_[i].advisory ? 1 : 0].erase(key(i));
+    nodes_[i].state = State::Built;
+    n++;
+    for (int r : nodes_[i].rdeps) if (nodes_[r].state == State::Pending && --nodes_[r].missing == 0) make_ready(r);
+  }
+  return n;
+}
+
 void Scheduler::failed(const std::string& label) {
   auto it = index_.find(label);
   if (it == index_.end() || nodes_[it->second].state != State::Running) return;

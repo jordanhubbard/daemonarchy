@@ -25,6 +25,7 @@ cc_library(
         "release_build.cpp",
         "sched.cpp",
         "release_graph.cpp",
+        "release_ledger.cpp",
         "farm_gc.cpp",
         "farm_reap.cpp",
         "scrape.cpp",
@@ -62,6 +63,7 @@ cc_library(
         "release_build.hpp",
         "sched.hpp",
         "release_graph.hpp",
+        "release_ledger.hpp",
         "farm_gc.hpp",
         "farm_reap.hpp",
         "farm_exec.hpp",
@@ -394,6 +396,13 @@ cc_test(
     srcs = ["release_build_test.cpp", "farm_fake_env.hpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
     data = ["//profiles:manifests"],
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "release_ledger_test",
+    srcs = ["release_ledger_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
     deps = [":farmd_core"],
 )
 
