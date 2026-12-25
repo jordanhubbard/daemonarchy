@@ -200,18 +200,22 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
       env.log(w.name + " is not used: " + R.excluded[w.name]);
     }
   }
+  Feed* feed = hooks ? hooks->feed : nullptr;
+  std::deque<Chunk> store;   // chunks are added while the run goes on (a feed): pointers into a deque stay valid
+  std::map<std::string, int> next_idx;
   for (const auto& kv : targets) {
     auto groups = cut(kv.second, chunk);
-    for (size_t i = 0; i < groups.size(); i++) { Chunk ck; ck.idx = static_cast<int>(i); ck.abi = kv.first; ck.targets = groups[i]; R.chunks.push_back(ck); }
+    for (size_t i = 0; i < groups.size(); i++) { Chunk ck; ck.idx = next_idx[kv.first]++; ck.abi = kv.first; ck.targets = groups[i]; store.push_back(ck); }
   }
   std::deque<Chunk*> queue;
-  for (auto& ck : R.chunks) queue.push_back(&ck);
+  for (auto& ck : store) queue.push_back(&ck);
   std::vector<Chunk*> running;
   std::map<const Worker*, double> mem_util;   // the worker's memory utilization at the start of the round (-1: unknown)
   std::set<std::string> low_disk;   // workers refused a chunk for their disk, as of the last round
   auto erase = [](auto& v, Chunk* x) { v.erase(std::remove(v.begin(), v.end(), x), v.end()); };
   double stop_at = deadline > 0 ? deadline : env.now() + 8 * 3600;
-  while ((!queue.empty() || !running.empty()) && env.now() < stop_at) {
+  std::map<const Worker*, double> cpu_util;
+  while ((!queue.empty() || !running.empty() || (feed && !feed->finished())) && env.now() < stop_at) {
     if (hooks && hooks->stop && hooks->stop()) {   // asked to stop (Ctrl-C): cancel what is running here and give up on the rest
       for (Chunk* ck : running) { env.cancel(*ck->worker, ck->tid); ck->state = "cancelled"; }
       for (Chunk* ck : queue) ck->state = "cancelled";
@@ -264,6 +268,7 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
       std::string infra = find_infra(text);
       if (t.state == "succeeded") {   // the task is `exec bazel ...`: its exit status is Bazel's (a long log can be truncated, so it is not read for success)
         ck->state = "built";
+        if (feed) feed->done(*ck);
       } else if (cd_missing(text) && failed.empty()) {   // the tree vanished from that worker (a gc, a wipe): stop using it
         auto& v = by_abi[ck->abi];
         v.erase(std::remove(v.begin(), v.end(), w), v.end());
@@ -281,12 +286,13 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
         ck->failed = failed.empty() ? std::vector<std::string>{"(see log)"} : failed;
         ck->failed_labels = failed_labels(text, ck->targets);
         env.log(fmt("chunk %d/%s FAILED on %s: %s", ck->idx, ck->abi.c_str(), w->name.c_str(), head(join(ck->failed, ", "), 120).c_str()));
+        if (feed) feed->done(*ck);
       }
     }
     if (hooks && hooks->progress) {   // what was just collected is shown now, not after the placement round
       size_t up = 0;
       for (const auto& kv : by_abi) up += kv.second.size();
-      hooks->progress(R.chunks, up, R.excluded, low_disk);
+      hooks->progress(store, up, R.excluded, low_disk);
     }
     // place: the worker with the most room that is accepting; each worker is asked once per round, all at once, and one that refuses is not asked again
     auto publish = [&]() {
@@ -301,7 +307,7 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
     };
     publish();
     std::map<const Worker*, long long> rooms, added;
-    if (!queue.empty()) {
+    if (!queue.empty() || feed) {
       std::vector<const Worker*> asked;
       for (const auto& kv : by_abi) for (const Worker* w : kv.second) asked.push_back(w);
       bool check_disk = hooks && hooks->disk_limit > 0;
@@ -312,12 +318,44 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
       for (size_t i = 0; i < asked.size(); i++) {
         rooms[asked[i]] = got[i].first;
         mem_util[asked[i]] = got[i].second.mem;
+        cpu_util[asked[i]] = got[i].second.cpu;
         if (check_disk && got[i].second.disk >= hooks->disk_limit) {   // farmd's own admission refuses at about this level: say so, clean the worker, place elsewhere
           rooms[asked[i]] = 0;
           if (!low_disk.count(asked[i]->name)) env.log(fmt("%s: disk %.0f%% full, no chunk is placed on it until it has been cleaned", asked[i]->name.c_str(), got[i].second.disk * 100));
           low_disk.insert(asked[i]->name);
           if (hooks->low_disk) hooks->low_disk(*asked[i]);
         } else low_disk.erase(asked[i]->name);
+      }
+    }
+    if (feed) {   // chunks from the dependency graph: only as many as there are free slots, so the nodes that become ready later still go in rank order
+      for (const std::string& abi : feed->abis()) {
+        auto pool_it = by_abi.find(abi);
+        if (pool_it == by_abi.end() || pool_it->second.empty()) { feed->abandon(abi, "no worker has the tree"); continue; }
+        long long free_slots = 0;
+        double busy = 0, total = 0;
+        for (const Worker* w : pool_it->second) {
+          long long r = rooms[w];
+          total += static_cast<double>(w->cpus);
+          if (cpu_util[w] >= 0) busy += cpu_util[w] * static_cast<double>(w->cpus);
+          if (r <= 0) continue;
+          long long mine = 0;
+          for (const Chunk* x : running) if (x->worker == w) mine++;
+          for (const Chunk* x : queue) if (x->abi == abi && x->worker == w) mine++;
+          long long others = hooks->shared ? hooks->shared->others_running(hooks->tag, w->name) : 0;
+          r = std::min(r, slot_limit(*w, mem_util[w]) - mine - others);
+          if (mem_util[w] >= 0 && w->mem_gib > 0) r = std::min(r, static_cast<long long>(w->mem_gib * (1.0 - mem_util[w]) / 6.0));
+          free_slots += std::max(0LL, r);
+        }
+        size_t queued_abi = 0;
+        for (const Chunk* x : queue) if (x->abi == abi) queued_abi++;
+        size_t want = free_slots > static_cast<long long>(queued_abi) ? static_cast<size_t>(free_slots) - queued_abi : 0;
+        if (want > 0)
+          for (const FedChunk& f : feed->pull(abi, want)) {
+            Chunk ck; ck.idx = next_idx[abi]++; ck.abi = abi; ck.targets = f.targets; ck.priority = f.priority;
+            store.push_back(ck);
+            queue.push_back(&store.back());
+          }
+        if (hooks->capacity) hooks->capacity(abi, static_cast<size_t>(std::max(0LL, free_slots)), feed->ready(abi), busy, total);
       }
     }
     for (Chunk* ck : std::vector<Chunk*>(queue.begin(), queue.end())) {
@@ -351,13 +389,14 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
         base = hooks->base_prefix + "-" + ck->abi + "-" + std::to_string(slot);
       }
       Submitted s = env.submit_prio(*w, fmt("%s-%s-%s-%d-a%d", label.c_str(), c12.c_str(), ck->abi.c_str(), ck->idx, ck->attempt), 28800, "fanout", "1",
-                                    build_script(c, p, *w, c12, label, ck->idx, ck->abi, ck->targets, base, hooks ? hooks->base_budget_mib : 6144), hooks ? hooks->priority : 0);
+                                    build_script(c, p, *w, c12, label, ck->idx, ck->abi, ck->targets, base, hooks ? hooks->base_budget_mib : 6144), feed ? ck->priority : hooks ? hooks->priority : 0);
       if (s.kind == Sub::Error) {
         ck->attempt--;
         ck->state = "failed";
         ck->failed = {"(farmd rejected the submission: " + head(s.error, 80) + ")"};
         env.log(fmt("chunk %d/%s cannot be submitted: %s", ck->idx, ck->abi.c_str(), head(s.error, 120).c_str()));
         erase(queue, ck);
+        if (feed) feed->done(*ck);
         continue;
       }
       if (s.kind != Sub::Ok) { ck->attempt--; continue; }
@@ -372,10 +411,11 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
     if (hooks && hooks->progress) {
       size_t up = 0;
       for (const auto& kv : by_abi) up += kv.second.size();
-      hooks->progress(R.chunks, up, R.excluded, low_disk);
+      hooks->progress(store, up, R.excluded, low_disk);
     }
     env.sleep(poll);
   }
+  R.chunks.assign(store.begin(), store.end());
   return R;
 }
 

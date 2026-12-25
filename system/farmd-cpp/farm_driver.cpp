@@ -125,6 +125,7 @@ class RealEnv : public Env {
     const Json& j = r.body.get("utilization");
     if (j.get("disk").is_number()) u.disk = j.get("disk").as_double();
     if (j.get("mem").is_number()) u.mem = j.get("mem").as_double();
+    if (j.get("cpu").is_number()) u.cpu = j.get("cpu").as_double();
     return u;
   }
   void cancel(const Worker& w, const std::string& id) override { FarmClient(w.farmd, "", 30).cancel(id); }

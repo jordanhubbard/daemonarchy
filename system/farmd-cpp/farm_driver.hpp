@@ -5,6 +5,7 @@
 // Everything the drivers need from outside (ssh, git, farmd, the clock) goes through Env, so the tests run them against a fake.
 #pragma once
 #include <csignal>
+#include <deque>
 #include <functional>
 #include <map>
 #include <memory>
@@ -94,7 +95,7 @@ class Env {
   // The disk utilization farmd reports for the worker (status.utilization.disk, 0..1); -1 when unknown.
   virtual double disk_utilization(const Worker& w) { return utilization(w).disk; }
   // Disk and memory utilization (0..1) in one call to the worker's farmd; -1 for what it does not say.
-  struct Utilization { double disk = -1, mem = -1; };
+  struct Utilization { double disk = -1, mem = -1, cpu = -1; };
   virtual Utilization utilization(const Worker& w) { (void)w; return Utilization(); }
   virtual TaskInfo task(const Worker& w, const std::string& id) = 0;
   virtual std::string task_log(const Worker& w, const std::string& id) = 0;
@@ -200,6 +201,7 @@ struct Chunk {
   std::string tid, state = "queued", note;
   std::vector<std::string> failed;
   std::string base;                         // the output base (a directory name under out_root) the chunk builds in
+  int priority = 0;                         // the farmd task priority this chunk was fed with (a Feed)
   int slot = -1;                            // the worker's output base slot this chunk builds in (stable bases only)
   std::vector<std::string> failed_labels;   // of `targets`, the labels the log of a failed task names as failed (empty: it did not say)
 };
@@ -244,8 +246,25 @@ struct Shared {
     return n;
   }
 };
+// Chunks made while the run goes on, from a dependency graph (release_build.cpp, sched.hpp): only nodes whose dependencies are built are pulled.
+struct FedChunk { std::vector<std::string> targets; int priority = 0; };
+class Feed {
+ public:
+  virtual ~Feed() = default;
+  virtual std::vector<std::string> abis() = 0;
+  // Up to `want` chunks for the ABI, as many as it takes to use `want` free slots; the feed decides their size. May return fewer or none.
+  virtual std::vector<FedChunk> pull(const std::string& abi, size_t want) = 0;
+  virtual size_t ready(const std::string& abi) = 0;          // nodes that could start now but are not pulled yet
+  virtual void done(const Chunk& c) = 0;                     // a chunk ended, built or failed (an infrastructure retry is not an end)
+  virtual bool finished() = 0;                               // nothing more will be pulled and nothing is outstanding
+  virtual void abandon(const std::string& abi, const std::string& why) = 0;   // no worker can build this ABI
+};
+
 struct Hooks {
-  std::function<void(const std::vector<Chunk>&, size_t workers_up, const std::map<std::string, std::string>& excluded, const std::set<std::string>& low_disk)> progress;   // excluded: worker -> why
+  std::function<void(const std::deque<Chunk>&, size_t workers_up, const std::map<std::string, std::string>& excluded, const std::set<std::string>& low_disk)> progress;
+  Feed* feed = nullptr;   // chunks come from the feed as the run goes on (run_abis' `targets` are then not used)
+  // Called every round per ABI: free slots on its workers, ready nodes the feed has, the cores busy and in all (from farmd's cpu utilization and the workers' cpus).
+  std::function<void(const std::string& abi, size_t free_slots, size_t ready, double cores_busy, double cores_total)> capacity;
   std::function<bool()> stop;
   // Output bases: with a prefix, chunk N of a worker builds in `<out_root>/<prefix>-<abi>-<slot>`, the lowest slot not in use on that worker by this or
   // any run of the process, and the base is kept for the next run (the Bazel action cache stays warm; the disk is bounded by one base per concurrent

@@ -361,7 +361,7 @@ TEST(a_worker_with_a_nearly_full_disk_is_given_no_chunk_is_reported_and_cleaned_
   std::set<std::string> seen_low;
   fanout::Hooks h; h.disk_limit = 0.92;
   h.low_disk = [&](const Worker& w) { cleaned.push_back(w.name); env.disk[w.name] = 0.50; };   // the clean-up frees it
-  h.progress = [&](const std::vector<fanout::Chunk>&, size_t, const std::map<std::string, std::string>&, const std::set<std::string>& low) { seen_low.insert(low.begin(), low.end()); };
+  h.progress = [&](const std::deque<fanout::Chunk>&, size_t, const std::map<std::string, std::string>&, const std::set<std::string>& low) { seen_low.insert(low.begin(), low.end()); };
   std::map<std::string, std::vector<std::string>> t = {{"amd64", {"//a:a", "//b:b", "//c:c", "//d:d", "//e:e", "//f:f"}}};
   auto r = fanout::run_abis(env, c, make_profile(), kCommit, t, 1, 2, "fo", 0, 0, &h);
   CHECK(all_state(r, "built"));
@@ -396,7 +396,7 @@ TEST(workers_left_out_of_a_run_are_reported_with_the_reason) {
   env.trees["a2"] = false;
   std::map<std::string, std::string> seen;
   fanout::Hooks h; h.disk_limit = 0;
-  h.progress = [&](const std::vector<fanout::Chunk>&, size_t, const std::map<std::string, std::string>& ex, const std::set<std::string>&) { seen.insert(ex.begin(), ex.end()); };
+  h.progress = [&](const std::deque<fanout::Chunk>&, size_t, const std::map<std::string, std::string>& ex, const std::set<std::string>&) { seen.insert(ex.begin(), ex.end()); };
   std::map<std::string, std::vector<std::string>> t = {{"amd64", {"//a:a"}}};
   auto r = fanout::run_abis(env, c, make_profile(), kCommit, t, 1, 2, "fo", 0, 0, &h);
   CHECK(all_state(r, "built"));

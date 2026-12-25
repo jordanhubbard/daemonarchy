@@ -55,7 +55,7 @@ struct Rig {
   TmpDir td;
   Repo repo;
   FakeEnv env;
-  std::string farm;
+  std::string farm, base_flags = "--no-graph";   // most tests are about the flat list; GraphRig turns the graph on
   Rig(std::initializer_list<const char*> abis = {"amd64"}) {
     env.repo = td.path;
     env.git_fn = repo.fn();
@@ -74,7 +74,7 @@ struct Rig {
   static void run_sh(const std::string& c) { if (system(c.c_str()) != 0) {} }
   int go(const std::string& sub, std::string args) {
     std::vector<std::string> v;
-    std::stringstream ss("--config " + farm + " --no-sync --poll 0 --progress-interval 0 --no-gc --label rb " + args);
+    std::stringstream ss("--config " + farm + " --no-sync --poll 0 --progress-interval 0 --no-gc " + base_flags + " --label rb " + args);
     std::string w;
     while (ss >> w) v.push_back(w);
     return rel::command(env, sub, v);
@@ -373,10 +373,145 @@ TEST(a_failing_gc_never_keeps_a_worker_out_of_the_run) {
     return r;
   };
   std::string rep = g.td.path + "/r.json";
-  std::vector<std::string> v = {"--config", g.farm, "--no-sync", "--poll", "0", "--progress-interval", "0", "--label", "rb", "--report", rep};
+  std::vector<std::string> v = {"--config", g.farm, "--no-sync", "--poll", "0", "--progress-interval", "0", "--no-graph", "--label", "rb", "--report", rep};
   CHECK_EQ(rel::command(g.env, "world", v), 0);             // the gc warned; the build ran on the worker
   CHECK(!g.env.submitted.empty() && g.env.submitted[0].first == "w1");
   CHECK(g.report(rep).get("farm").get("excluded").obj().empty());
+}
+
+// ---- the dependency graph --------------------------------------------------------------------------------------------------------------------
+namespace {
+// A worker that answers `bazel query` with a fixed graph: libc and curl are leaves outside the manifests; ls and amd use libc, git uses curl, git_nix packs git.
+struct GraphRig : Rig {
+  std::vector<std::pair<std::string, std::string>> edges = {{"//pkgs/devel/git:git", "//pkgs/devel/curl:curl"}, {"//pkgs/devel/git:git_nix", "//pkgs/devel/git:git"},
+                                                           {"//pkgs/boot/amd:amd", "//pkgs/libc/libc:libc"}, {"//pkgs/core/ls:ls", "//pkgs/libc/libc:libc"}};
+  int queries = 0;
+  GraphRig() {
+    base_flags = "";
+    static int n = 0;
+    setenv("FARMCTL_CACHE_DIR", (td.path + "/cache" + std::to_string(++n)).c_str(), 1);
+    env.rsh_fn = [this](const Worker&, const std::string& s, const std::string* in) {
+      ExecResult r; r.rc = 0;
+      if (s.find("===RULES===") != std::string::npos) {
+        std::lock_guard<std::mutex> l(env.mu);
+        queries++;
+        std::string rules = in ? *in : "";
+        rules += "//pkgs/devel/curl:curl\n//pkgs/libc/libc:libc\n";
+        std::string dot;
+        for (const auto& e : edges) dot += "  \"" + e.first + "\" -> \"" + e.second + "\"\n";
+        r.out = "===RULES===\n" + rules + "===GRAPH===\ndigraph mygraph {\n" + dot + "}\n===END===\n";
+      }
+      return r;
+    };
+  }
+  std::vector<std::string> labels_of(const std::string& script) {   // the labels a chunk's script builds
+    std::vector<std::string> out;
+    std::stringstream ss(script.substr(script.find(" build ")));
+    std::string w;
+    while (ss >> w) if (w.rfind("//", 0) == 0) { while (!w.empty() && w.back() == ';') w.pop_back(); out.push_back(w); }
+    return out;
+  }
+  // The labels of every chunk in submission order.
+  std::vector<std::vector<std::string>> chunks() {
+    std::vector<std::vector<std::string>> out;
+    for (int i = 1; i <= env.n; i++) { auto it = env.tasks.find("t" + std::to_string(i)); if (it != env.tasks.end()) out.push_back(labels_of(it->second.script)); }
+    return out;
+  }
+  size_t times_built(const std::string& label) { size_t n = 0; for (const auto& c : chunks()) n += std::count(c.begin(), c.end(), label); return n; }
+};
+}  // namespace
+
+TEST(the_graph_is_built_leaves_first_each_node_exactly_once) {
+  GraphRig g;
+  std::string rep = g.td.path + "/r.json";
+  CHECK_EQ(g.go("world", "--report " + rep), 0);
+  CHECK_EQ(g.queries, 1);                                          // one query for the ABI
+  auto ch = g.chunks();
+  auto round_of = [&](const std::string& l) { for (size_t i = 0; i < ch.size(); i++) if (std::count(ch[i].begin(), ch[i].end(), l)) return static_cast<int>(i); return -1; };
+  for (const char* l : {"//pkgs/devel/curl:curl", "//pkgs/libc/libc:libc", "//pkgs/devel/git:git", "//pkgs/devel/git:git_nix", "//pkgs/core/ls:ls", "//pkgs/boot/amd:amd"})
+    CHECK_MSG(g.times_built(l) == 1, l);                           // built once, not once per chunk
+  CHECK(round_of("//pkgs/devel/curl:curl") < round_of("//pkgs/devel/git:git"));
+  CHECK(round_of("//pkgs/devel/git:git") < round_of("//pkgs/devel/git:git_nix"));
+  CHECK(round_of("//pkgs/libc/libc:libc") < round_of("//pkgs/core/ls:ls"));
+  Json j = g.report(rep);
+  CHECK_EQ(g.manifest_of(j, "base").get("abis").get("amd64").get("built").as_int(), 4);
+  size_t chunks_after_first = g.env.submitted.size();
+  CHECK_EQ(g.go("world", "--report " + rep), 0);                   // the second run reads the graph from the cache: no second query
+  CHECK_EQ(g.queries, 1);
+  CHECK(g.env.submitted.size() > chunks_after_first);
+}
+
+TEST(a_failed_leaf_blocks_what_is_above_it_is_reported_once_with_its_dependents_and_resume_rebuilds_only_those) {
+  GraphRig g;
+  g.env.log_fn = [&](const Worker&, const std::string& id) {
+    std::string script;
+    { std::lock_guard<std::mutex> l(g.env.mu); script = g.env.tasks.at(id).script; }
+    return script.find("//pkgs/devel/curl:curl") != std::string::npos ? std::string("ERROR: /w/pkgs/devel/curl/BUILD.bazel:1:1: Building //pkgs/devel/curl:curl failed\n") : std::string("INFO: ok");
+  };
+  std::string rep = g.td.path + "/r.json";
+  CHECK_EQ(g.go("world", "--report " + rep), 1);
+  CHECK_EQ(g.times_built("//pkgs/devel/git:git"), size_t(0));      // never started: its dependency failed
+  CHECK_EQ(g.times_built("//pkgs/devel/git:git_nix"), size_t(0));
+  Json j = g.report(rep);
+  const Json& e = g.manifest_of(j, "base").get("abis").get("amd64");
+  CHECK_EQ(e.get("failed").arr().size(), size_t(1));               // one root cause, not three failures
+  CHECK_EQ(e.get("failed").arr()[0].get("label").str(), std::string("//pkgs/devel/curl:curl"));
+  CHECK_EQ(e.get("failed").arr()[0].get("blocks").as_int(), 2);
+  CHECK(!e.get("failed").arr()[0].get("blocked_examples").arr().empty());
+  CHECK_EQ(e.get("blocked").arr().size(), size_t(2));
+  CHECK_EQ(e.get("blocked").arr()[0].get("by").str(), std::string("//pkgs/devel/curl:curl"));
+  CHECK_EQ(e.get("built").as_int(), 2);                            // ls and amd do not depend on curl
+  // resume: the failed root and its blocked dependents only
+  g.env.log_fn = nullptr;
+  size_t before = g.env.n;
+  CHECK_EQ(g.go("world", "--resume " + rep), 0);
+  for (int i = static_cast<int>(before) + 1; i <= g.env.n; i++) {
+    auto l = g.labels_of(g.env.tasks.at("t" + std::to_string(i)).script);
+    CHECK(std::find(l.begin(), l.end(), "//pkgs/core/ls:ls") == l.end());
+  }
+  CHECK_EQ(g.times_built("//pkgs/devel/git:git_nix"), size_t(1));
+}
+
+TEST(a_dependency_cycle_is_refused_before_anything_is_built) {
+  GraphRig g;
+  g.edges.push_back({"//pkgs/devel/curl:curl", "//pkgs/devel/git:git"});   // git -> curl -> git
+  CHECK_EQ(g.go("world", ""), 1);
+  CHECK(g.env.submitted.empty());
+}
+
+TEST(two_manifests_share_their_nodes_which_are_built_once_blocking_work_first_and_advisory_work_queued_behind) {
+  GraphRig g;
+  CHECK_EQ(g.go("release", ""), 0);
+  for (const char* l : {"//pkgs/devel/curl:curl", "//pkgs/libc/libc:libc", "//pkgs/devel/git:git", "//pkgs/x11/hypr:hypr", "//pkgs/misc/extra:extra"}) CHECK_MSG(g.times_built(l) == 1, l);
+  bool advisory_low = false, blocking_normal = false;
+  for (const auto& p : g.env.priorities) { if (p.second < 0) advisory_low = true; else blocking_normal = true; }
+  CHECK(advisory_low && blocking_normal);                          // everything's own nodes at a lower priority than the blockers'
+  // an advisory node is never started while a blocking one is ready: hypr (blocking) is submitted before extra (advisory)
+  size_t hypr = 99, extra = 99, i = 0;
+  for (const auto& c : g.chunks()) { for (const auto& l : c) { if (l == "//pkgs/x11/hypr:hypr") hypr = std::min(hypr, i); if (l == "//pkgs/misc/extra:extra") extra = std::min(extra, i); } i++; }
+  CHECK(hypr <= extra);
+}
+
+TEST(progress_says_how_much_of_the_possible_parallelism_is_used) {
+  GraphRig g;
+  CHECK_EQ(g.go("world", ""), 0);
+  bool saw_ready_line = false, saw_parallelism = false;
+  for (const auto& m : g.env.messages) {
+    if (m.rfind("base", 0) == 0 && m.find("ready") != std::string::npos && m.find("blocked") != std::string::npos && m.find("built") != std::string::npos) saw_ready_line = true;
+    if (m.rfind("parallelism [amd64]", 0) == 0 && m.find("ready nodes for") != std::string::npos && m.find("cores busy") != std::string::npos) saw_parallelism = true;
+  }
+  CHECK(saw_ready_line && saw_parallelism);
+}
+
+TEST(a_failing_query_falls_back_to_the_flat_list) {
+  Rig g;                                                           // the fake worker answers the query with nothing
+  std::string rep = g.td.path + "/r.json";
+  setenv("FARMCTL_CACHE_DIR", (g.td.path + "/cachex").c_str(), 1);
+  std::vector<std::string> v = {"--config", g.farm, "--no-sync", "--poll", "0", "--progress-interval", "0", "--no-gc", "--label", "rb", "--report", rep};
+  CHECK_EQ(rel::command(g.env, "world", v), 0);
+  bool said = false;
+  for (const auto& m : g.env.messages) if (m.find("building the flat list") != std::string::npos) said = true;
+  CHECK(said);
 }
 
 TEST(a_targets_file_replaces_the_manifests) {

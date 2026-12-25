@@ -65,12 +65,14 @@ struct FakeEnv : Env {
     ExecResult r; r.rc = archive_rc; return r;
   }
   std::map<std::string, double> disk;                               // worker -> disk utilization (default: unknown)
+  std::map<std::string, double> cpu;                                // worker -> cpu utilization (default: unknown)
   std::map<std::string, double> mem;                                // worker -> memory utilization (default: unknown)
   Utilization utilization(const Worker& w) override {
     std::lock_guard<std::mutex> l(mu);
     Utilization u;
     auto d = disk.find(w.name); if (d != disk.end()) u.disk = d->second;
     auto m = mem.find(w.name); if (m != mem.end()) u.mem = m->second;
+    auto cp = cpu.find(w.name); if (cp != cpu.end()) u.cpu = cp->second;
     return u;
   }
   long long room(const Worker& w) override {

@@ -4,6 +4,10 @@
 
 ### Added (1.7, on `main`)
 
+- `farmctl build` schedules the dependency graph (`bazel query`, cached per commit and ABI): leaves first, each node built exactly once, a node
+  starts when its dependencies are built, a failed node blocks everything above it (reported as one root cause with what it blocks), `--resume`
+  rebuilds the failed roots and their blocked dependents, and the progress lines show ready, running, blocked and the parallelism in use.
+  `--no-graph` keeps the flat list.
 - A stopped release leaves nothing running: every chunk cancelled by Ctrl-C, `--fail-fast` or `farmctl task cancel` is followed by `bazel shutdown` and a
   TERM/KILL of its server and compilers over the worker's ssh (never a base another task uses or a protected one); `farmctl farm gc` stops orphaned Bazel
   servers (idle 30 min, no task names the base) and works over ssh when a loaded worker's farmd does not answer. Chunk slots follow the worker's measured
