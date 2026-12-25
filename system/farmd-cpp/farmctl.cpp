@@ -28,6 +28,7 @@
 #include "fleet.hpp"
 #include "farm_driver.hpp"
 #include "fleet_ops.hpp"
+#include "fleet_runner.hpp"
 #include "fleet_job.hpp"
 #include "http.hpp"
 #include "mdns.hpp"
@@ -89,6 +90,9 @@ const char* kUsageText =
     "                         the fleet page as a persistent systemd user service on this host\n"
     "  cache relay DEST_HOST:PORT [LISTEN_PORT] [LISTEN_HOST]   TCP relay so VMs reach the shared Bazel cache (default 127.0.0.1:9200)\n"
     "  cache serve DIR PORT [HOST]   throwaway unauthenticated HTTP Bazel cache (/ac/ and /cas/) for a trial\n"
+    "  fleet runner COMMAND   runners as data: plan, add/list/show/update/remove/verify/repair static hosts, create/delete on-demand and cloud runners\n"
+    "                         through provider specs, bootstrap, register, drain (farmctl fleet runner help; docs/fleet-runners.md)\n"
+    "  drain | undrain        stop or resume accepting work on this node (running tasks finish)\n"
     "  safe-reboot [--check|--dry-run]   reboot this host only when no agent session or farm job would be killed (cron; see scripts/fleet/etc)\n"
     "  mesh members           the mesh as this node sees it: every peer, alive, suspect or dead, and how long since it changed\n"
     "  mesh jobs [--local]    the merged job ledger of the mesh (--local: this node only): job, state, owner, epoch, attempts\n"
@@ -440,6 +444,7 @@ int main(int argc, char** argv) {
   if (argc >= 2 && (!strcmp(argv[1], "world") || !strcmp(argv[1], "ports") || !strcmp(argv[1], "release")))
     return farmd::drv::release::entry(argv[1], std::vector<std::string>(argv + 2, argv + argc));
   if (argc == 2 && !strcmp(argv[1], "build")) return farmd::drv::release::entry("--help", {});
+  if (argc >= 3 && !strcmp(argv[1], "fleet") && !strcmp(argv[2], "runner")) return runner_main(std::vector<std::string>(argv + 3, argv + argc));
   // Every host runs a farm of one on a local unix socket: with no endpoint given, use that socket when it exists.
   std::string endpoint = default_local_endpoint();
   std::string token_file = getenv("FARMD_TOKEN_FILE") ? getenv("FARMD_TOKEN_FILE") : "";
@@ -603,6 +608,12 @@ int main(int argc, char** argv) {
              r.body.get("max_running").as_int(), r.body.get("backlog").get("length").as_int(), r.body.get("backlog").get("max").as_int(),
              r.body.get("draining").as_bool() ? "DRAINING" : "accepting");
     }
+    return kOk;
+  }
+  if ((pos[0] == "drain" || pos[0] == "undrain") && pos.size() == 1) {
+    Reply r = c.call("POST", "/v1/" + pos[0]);
+    if (!r.ok()) return fail(r);
+    printf("%s\n", r.body.dump().c_str());
     return kOk;
   }
   if (pos[0] == "capabilities" && pos.size() == 1) {
