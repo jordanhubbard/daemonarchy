@@ -57,6 +57,7 @@ class Scheduler {
   size_t blocked_count(const std::string& root) const;
   std::vector<std::string> blocked_samples(const std::string& root, size_t n) const;
   std::vector<std::string> labels() const;
+  size_t level(const std::string& label) const;    // the longest path down to a leaf (0: a leaf)
   size_t height(const std::string& label) const;   // the longest path up to a node nothing depends on
 
  private:
@@ -64,7 +65,7 @@ class Scheduler {
     std::string label;
     std::vector<int> deps, rdeps;
     State state = State::Pending;
-    int missing = 0, height = 0, blocker = -1;   // dependencies not built yet; the root cause that blocks it
+    int missing = 0, height = 0, level = 0, blocker = -1;   // dependencies not built yet; the root cause that blocks it
     bool advisory = false;
   };
   struct Key {
