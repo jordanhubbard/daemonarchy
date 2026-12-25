@@ -1,0 +1,26 @@
+{
+  "schema": "daemonarchy-runner-provider@1",
+  "name": "libvirt-freebsd",
+  "kind": "vm",
+  "description": "FreeBSD VM on a libvirt/KVM host (run with --on HOST); copy-on-write disk over a prepared FreeBSD or base image",
+  "needs_host": true,
+  "jump_via_host": true,
+  "default_user": "builder",
+  "ssh_wait": 600,
+  "requires": ["base_image"],
+  "vars": {"pool_dir": "/var/lib/libvirt/images", "os_variant": "freebsd14.0", "network": "network=default"},
+  "create": [
+    ["qemu-img", "create", "-f", "qcow2", "-F", "qcow2", "-b", "{base_image}", "{pool_dir}/{name}.qcow2", "{disk_gb}G"],
+    ["virt-install", "--name", "{name}", "--vcpus", "{cpus}", "--memory", "{mem_mib}", "--import", "--disk", "path={pool_dir}/{name}.qcow2,format=qcow2",
+     "--os-variant", "{os_variant}", "--network", "{network}", "--graphics", "none", "--noautoconsole"]
+  ],
+  "id_from": "none",
+  "ssh_info": ["virsh", "domifaddr", "{name}", "--source", "lease"],
+  "ssh_info_regex": {"host": "(\\d+\\.\\d+\\.\\d+\\.\\d+)/\\d+"},
+  "list": ["virsh", "list", "--all", "--name"],
+  "delete": [
+    {"argv": ["virsh", "destroy", "{name}"], "ignore_failure": true},
+    {"argv": ["virsh", "undefine", "{name}", "--nvram", "--remove-all-storage"], "ignore_failure": true},
+    {"argv": ["rm", "-f", "{pool_dir}/{name}.qcow2"]}
+  ]
+}

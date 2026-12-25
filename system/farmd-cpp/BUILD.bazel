@@ -38,6 +38,7 @@ cc_library(
         "fleet.cpp",
         "fleet_job.cpp",
         "fleet_ops.cpp",
+        "fleet_runner.cpp",
         "http.cpp",
         "json.cpp",
         "mdns.cpp",
@@ -77,6 +78,7 @@ cc_library(
         "fleet.hpp",
         "fleet_job.hpp",
         "fleet_ops.hpp",
+        "fleet_runner.hpp",
         "http.hpp",
         "json.hpp",
         "mdns.hpp",
@@ -471,6 +473,16 @@ cc_test(
     name = "safe_reboot_test",
     srcs = ["safe_reboot_test.cpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
+    size = "medium",
+    tags = ["no-sandbox"],
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "fleet_runner_test",
+    srcs = ["fleet_runner_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    data = glob(["etc/**"]),
     size = "medium",
     tags = ["no-sandbox"],
     deps = [":farmd_core"],

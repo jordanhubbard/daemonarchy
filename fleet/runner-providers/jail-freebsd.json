@@ -1,0 +1,22 @@
+{
+  "schema": "daemonarchy-runner-provider@1",
+  "name": "jail-freebsd",
+  "kind": "jail",
+  "description": "FreeBSD jail on a FreeBSD host through bastille (run with --on HOST); the jail needs sshd and a build user from its template",
+  "needs_host": true,
+  "jump_via_host": true,
+  "default_user": "builder",
+  "ssh_wait": 300,
+  "requires": ["ip", "release"],
+  "create": [
+    ["bastille", "create", "{name}", "{release}", "{ip}"],
+    ["bastille", "rctl", "{name}", "memoryuse", "{mem_gib}G", "deny"],
+    ["bastille", "rctl", "{name}", "pcpu", "{cpus}00", "deny"]
+  ],
+  "ssh_static": {"host": "{ip}"},
+  "list": ["bastille", "list", "-a"],
+  "delete": [
+    {"argv": ["bastille", "stop", "{name}"], "ignore_failure": true},
+    {"argv": ["bastille", "destroy", "-a", "-f", "{name}"]}
+  ]
+}
