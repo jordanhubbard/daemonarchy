@@ -26,7 +26,7 @@ farmctl build release      # base and desktop, plus everything behind them (advi
 
 `release` runs `base` and `desktop` (one deduplicated target set per ABI) at normal priority and starts `everything` on the same farm at farmd task priority -10. The two runs share one slot count per worker (a Bazel server needs about 6 GiB, so a worker with `mem_gib` 11 has one slot), so they never overcommit a worker, and `everything` takes a slot for an ABI only while the blockers have nothing queued for it: it follows them and never delays them. Every worker is asked for its room once per round, all at once, so one slow worker does not hold up the others. Progress is one line per manifest and ABI every `--progress-interval` seconds (default 15). `--no-background-everything` turns it off.
 
-On a farm config with `"srcsync": {"lazy": true}` the workers are not given the whole tree up front: each chunk brings the shards of its packages, placement prefers the worker that holds most of them, and the next queued chunks are fetched ahead ([on-demand trees](source-shards.md#on-demand-trees-srcsync-lazy-true); the numbers are in the [shard I/O audit](roadmap/shard-io-audit-2026-12-25.md)).
+The workers are not given the whole tree up front (unless the farm config says `"srcsync": {"lazy": false}`): each chunk brings the shards of what it reads, placement prefers the worker that holds most of them, and the next queued chunks are fetched ahead ([on-demand trees](source-shards.md#on-demand-trees-the-default-of-farmctl-build); the numbers are in the [shard I/O audit](roadmap/shard-io-audit-2026-12-25.md)).
 
 ## Prerequisites
 

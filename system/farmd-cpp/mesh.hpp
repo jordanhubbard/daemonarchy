@@ -75,8 +75,10 @@ class Mesh {
   // Source shard holders (the shards themselves are plain files in src_dir)
   // {"gen":N,"inst":ID,"shards":[sha256...]} of this node. With since=G and inst=ID (what a puller last saw) and a change log that reaches back to G:
   // {"gen":N,"inst":ID,"delta":true,"add":[...],"del":[...]}: a node that gained one shard costs its peers a few dozen bytes, not the whole list.
-  Json src_index(long long since = -1, const std::string& inst = "");  Json src_holders(const Json& body);            // {"sha":[...]} -> {"holders":{sha:[endpoint...]}}, live peers only
-  bool src_read(const std::string& sha, std::string* data);   // false when this node does not hold it
+  Json src_index(long long since = -1, const std::string& inst = "", bool packed = false);   // packed: the full list as one string of 64-hex digests, no quotes or commas
+  Json src_holders(const Json& body);            // {"sha":[...]} -> {"holders":{sha:[endpoint...]}}, live peers only
+  // The file of a shard this node holds, for the server to stream from (nothing is read here), and counted as served; "" when it does not hold it.
+  std::string src_path(const std::string& sha);
 
   std::string metrics();                         // Prometheus text: members by state, jobs, gossip, replication, takeovers, checkpoint queue
 

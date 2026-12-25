@@ -356,7 +356,7 @@ void Mesh::refresh_holdings() {
     long long have_gen = -1;
     std::string have_inst;
     { Lock g(mu_); auto it = holdings_.find(w.first); if (it != holdings_.end() && !it->second.inst.empty()) { have_gen = it->second.gen; have_inst = it->second.inst; } }
-    Reply r = c.call("GET", have_gen >= 0 ? "/v1/src/index?since=" + std::to_string(have_gen) + "&inst=" + have_inst : "/v1/src/index", "");
+    Reply r = c.call("GET", have_gen >= 0 ? "/v1/src/index?since=" + std::to_string(have_gen) + "&inst=" + have_inst + "&packed=1" : "/v1/src/index?packed=1", "");
     if (!r.ok()) continue;
     ++src_index_pulls_;
     src_index_bytes_ += static_cast<long long>(r.body.dump().size());
@@ -373,12 +373,14 @@ void Mesh::refresh_holdings() {
       for (const auto& e : r.body.get("add").arr()) if (is_sha256(e.str())) h.shards.insert(e.str());
     } else {
       for (const auto& e : r.body.get("shards").arr()) if (is_sha256(e.str())) h.shards.insert(e.str());
+      const std::string& pk = r.body.get("packed").str();
+      for (size_t i = 0; i + 64 <= pk.size(); i += 64) if (is_sha256(pk.substr(i, 64))) h.shards.insert(pk.substr(i, 64));
     }
     cur = std::move(h);
   }
 }
 
-Json Mesh::src_index(long long since, const std::string& inst) {
+Json Mesh::src_index(long long since, const std::string& inst, bool packed) {
   Lock g(mu_);
   if (src_inst_.empty()) { std::random_device rd; char b[32]; snprintf(b, sizeof b, "%08x%08x", rd(), rd()); src_inst_ = b; }
   if (since >= 0 && inst == src_inst_ && since <= src_gen_) {
@@ -398,6 +400,12 @@ Json Mesh::src_index(long long since, const std::string& inst) {
       o["delta"] = true; o["add"] = a; o["del"] = d;
       return o;
     }
+  }
+  if (packed) {   // 64 bytes a shard instead of 68, and one value for the JSON parser instead of thousands
+    std::string all;
+    all.reserve(src_local_.size() * 64);
+    for (const auto& s : src_local_) all += s;
+    return Json(Json::Obj{{"gen", Json(src_gen_)}, {"inst", Json(src_inst_)}, {"packed", Json(all)}});
   }
   Json a = Json::array();
   for (const auto& s : src_local_) a.push(Json(s));
@@ -421,14 +429,13 @@ Json Mesh::src_holders(const Json& body) {
   return Json(Json::Obj{{"holders", out}});
 }
 
-bool Mesh::src_read(const std::string& sha, std::string* data) {
-  if (o_.src_dir.empty() || !is_sha256(sha)) return false;
-  std::ifstream f(o_.src_dir + "/" + sha, std::ios::binary);
-  if (!f) return false;
-  std::ostringstream ss; ss << f.rdbuf();
-  *data = ss.str();
-  ++src_served_; src_served_bytes_ += (long long)data->size();
-  return true;
+std::string Mesh::src_path(const std::string& sha) {
+  if (o_.src_dir.empty() || !is_sha256(sha)) return "";
+  std::string p = o_.src_dir + "/" + sha;
+  struct stat st;
+  if (::stat(p.c_str(), &st) != 0 || !S_ISREG(st.st_mode)) return "";
+  ++src_served_; src_served_bytes_ += (long long)st.st_size;
+  return p;
 }
 
 // ---------------------------------------------------------------- the ledger

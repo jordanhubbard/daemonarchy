@@ -4,6 +4,7 @@
 #include <unistd.h>
 
 #include <chrono>
+#include <fstream>
 #include <cstdio>
 #include <sstream>
 
@@ -12,6 +13,7 @@
 #include "client.hpp"
 #include "farm_args.hpp"
 #include "farm_driver.hpp"
+#include "release_graph.hpp"
 
 namespace farmd {
 namespace drv {
@@ -32,7 +34,7 @@ std::string tail_of(const std::string& s, size_t n) { return s.size() > n ? s.su
 
 }  // namespace
 
-bool prepare_shards(Env& env, FarmConfig& c, const std::string& commit) {
+bool prepare_shards(Env& env, FarmConfig& c, const std::string& commit, bool on_demand) {
   if (c.srcsync.is_bool() && !c.srcsync.as_bool()) return false;
   const Json& conf = c.srcsync;
   std::string ak = expand_home(conf.get("access_key_file").str("~/.config/farmd/farm-src-access-key"));
@@ -49,7 +51,14 @@ bool prepare_shards(Env& env, FarmConfig& c, const std::string& commit) {
   Json manifest;
   std::shared_ptr<srcsync::Store> store(srcsync::make_s3_store(o).release());
   try {
-    manifest = srcsync::publish(env.repo, commit, *store, "", 8, [&](const std::string& m) { env.log(m); });
+    srcsync::SplitPlan plan;   // "split": false (version 1: a shard per component), or {"max_raw_mib": N, "min_raw_mib": N}
+    const Json& sp = conf.get("split");
+    if (sp.is_bool() && !sp.as_bool()) plan.enabled = false;
+    if (sp.is_object()) {
+      plan.max_raw = sp.get("max_raw_mib").as_int(plan.max_raw >> 20) << 20;
+      plan.min_raw = sp.get("min_raw_mib").as_int(plan.min_raw >> 20) << 20;
+    }
+    manifest = srcsync::publish(env.repo, commit, *store, "", 8, [&](const std::string& m) { env.log(m); }, plan);
   } catch (const std::exception& e) {
     env.log("shard publish failed (" + tail_of(e.what(), 200) + "); using diffs and archives");
     return false;
@@ -58,7 +67,7 @@ bool prepare_shards(Env& env, FarmConfig& c, const std::string& commit) {
   snprintf(msg, sizeof msg, "published %zu shards of %s in %.0f s", manifest.get("shards").arr().size(), commit.substr(0, 12).c_str(), env.now() - t0);
   env.log(msg);
   c.shards = true;
-  c.lazy_shards = conf.get("lazy").as_bool(false);
+  c.lazy_shards = on_demand && conf.get("lazy").as_bool(true);   // on demand is the default; "lazy": false is the escape hatch
   c.manifest = manifest;
   c.store = store;
   c.srcsync_peers.clear();
@@ -177,10 +186,9 @@ LazyTrees::LazyTrees(Env& env, const FarmConfig& c, const std::string& commit) :
   for (const auto& w : c.workers) held_[w.name] = baseline_shards(c);   // what sync_one gave every worker
 }
 
-std::set<std::string> LazyTrees::shards_for(const std::set<std::string>& packages) const {
-  std::set<std::string> out = baseline_shards(c_), known;
-  for (const auto& kv : size_) known.insert(kv.first);
-  for (const auto& s : srcsync::working_set(packages)) if (known.count(s)) out.insert(s);   // a package of the closure that this commit has no shard for does not exist
+std::set<std::string> LazyTrees::shards_for(const std::set<std::string>& closure) const {
+  std::set<std::string> out = baseline_shards(c_);
+  for (const auto& s : closure) if (size_.count(s)) out.insert(s);   // a shard this commit does not have (the graph is of another plan) is not needed: the build finds out, and is given the whole tree
   return out;
 }
 
@@ -288,16 +296,31 @@ std::string LazyTrees::ensure(const Worker& w, const std::set<std::string>& want
   return run(w, want, true, nullptr);
 }
 
-void LazyTrees::prefetch(const Worker& w, const std::set<std::string>& want) {
+void LazyTrees::prefetch(const Worker& w, const std::vector<const std::set<std::string>*>& queue) {
   if (inflight_.count(w.name) && !settle(w, 0)) return;   // one at a time per worker
-  if (missing_bytes(w, want) == 0 || missing_bytes(w, want) > prefetch_bytes) return;
+  long long flying = 0;
+  for (const auto& kv : inflight_) flying += kv.second.bytes;
+  if (flying >= inflight_cap) return;
   std::set<std::string> need;
-  auto h = held_.find(w.name);
-  for (const auto& s : want) if (h == held_.end() || !h->second.count(s)) need.insert(s);
+  long long bytes = 0;
+  for (const std::set<std::string>* want : queue) {
+    std::set<std::string> add;
+    long long b = 0;
+    auto h = held_.find(w.name);
+    for (const auto& s : *want) {
+      if ((h != held_.end() && h->second.count(s)) || need.count(s)) continue;
+      add.insert(s);
+      auto z = size_.find(s);
+      if (z != size_.end()) b += z->second;
+    }
+    if (bytes + b > prefetch_bytes) break;   // this one does not fit, so none behind it is fetched ahead of it
+    need.insert(add.begin(), add.end());
+    bytes += b;
+  }
   if (need.empty()) return;
   std::string id;
   if (!run(w, need, false, &id).empty() || id.empty()) return;
-  inflight_[w.name] = {id, need};
+  inflight_[w.name] = {id, need, bytes};
   prefetch_calls++;
 }
 
@@ -306,12 +329,14 @@ void LazyTrees::prefetch(const Worker& w, const std::set<std::string>& want) {
 // ---- farmctl srcsync ------------------------------------------------------------------------------------------------------------------------
 namespace {
 const char* kSrcsyncUsage =
-    "usage: farmctl srcsync publish --commit REF [--repo DIR] [--store s3|DIR] [--endpoint URL] [--bucket B] [--access-key-file F] [--secret-key-file F] [--cache DIR] [--gzip-os N]\n"
+    "usage: farmctl srcsync publish --commit REF [--repo DIR] [--store s3|DIR] [--endpoint URL] [--bucket B] [--access-key-file F] [--secret-key-file F] [--cache DIR] [--gzip-os N] [--no-split] [--split-max-mib N] [--split-min-mib N]\n"
     "                       fetch   --dest TREE --cache DIR [--base TREE] [--jobs N] [--mesh URL ...] [--only SHARD ...] [--extend]   (the manifest, with URLs, on stdin)\n"
+    "                       shards  --manifest FILE [--loads FILE]   (labels, one per line, as `bazel query 'deps(L)' --output=label` prints them, on stdin)\n"
     "                       gc      --farm-dir DIR --cache DIR [--keep N] [--min-age SECONDS]\n"
     "  publish  cut a commit into content-addressed shards, upload the ones the store lacks, write the manifest (docs/source-shards.md)\n"
     "  fetch    assemble a tree from a manifest here (farmd does the same for a worker: POST /v1/srcsync/assemble); --only takes just those shards (a partial tree,\n"
     "           .synced-partial), --extend adds them to the tree already at --dest\n"
+    "  shards   the shards (and compressed bytes) a build of those labels needs, with the baseline: what `farmctl build` gives a worker for them\n"
     "  gc       drop old trees (keeping the newest, and those a task of the local farmd builds in) and the shards only they used\n";
 }  // namespace
 
@@ -325,7 +350,7 @@ int srcsync_main(const std::vector<std::string>& args) {
   auto now = [] { return std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count(); };
   try {
     if (cmd == "publish") {
-      if (!parse_args(rest, {"repo", "commit", "store", "endpoint", "bucket", "access-key-file", "secret-key-file", "cache", "gzip-os"}, {}, false, &a, &err) || a.get("commit").empty()) {
+      if (!parse_args(rest, {"repo", "commit", "store", "endpoint", "bucket", "access-key-file", "secret-key-file", "cache", "gzip-os", "split-max-mib", "split-min-mib"}, {"no-split"}, false, &a, &err) || a.get("commit").empty()) {
         fprintf(stderr, "farmctl: %s\n%s", err.empty() ? "srcsync publish needs --commit" : err.c_str(), kSrcsyncUsage);
         return 2;
       }
@@ -346,12 +371,58 @@ int srcsync_main(const std::vector<std::string>& args) {
         store = srcsync::make_s3_store(o);
       } else store = srcsync::make_dir_store(drv::expand_home(which));
       double t0 = now();
-      Json m = srcsync::publish(repo, a.get("commit"), *store, drv::expand_home(a.get("cache")), 8, log);
+      srcsync::SplitPlan plan;
+      plan.enabled = !a.has("no-split");
+      if (a.has("split-max-mib")) plan.max_raw = atoll(a.get("split-max-mib").c_str()) << 20;
+      if (a.has("split-min-mib")) plan.min_raw = atoll(a.get("split-min-mib").c_str()) << 20;
+      Json m = srcsync::publish(repo, a.get("commit"), *store, drv::expand_home(a.get("cache")), 8, log, plan);
       long long bytes = 0;
       for (const auto& e : m.get("shards").arr()) bytes += e.get("size").as_int();
       Json o = Json::object();
       o["commit"] = m.get("commit"); o["shards"] = static_cast<long long>(m.get("shards").arr().size()); o["bytes"] = bytes;
       o["seconds"] = static_cast<double>(static_cast<long long>((now() - t0) * 10)) / 10;
+      printf("%s\n", o.dump().c_str());
+      return 0;
+    }
+    if (cmd == "shards") {
+      if (!parse_args(rest, {"manifest", "loads"}, {}, false, &a, &err) || a.get("manifest").empty()) {
+        fprintf(stderr, "farmctl: %s\n%s", err.empty() ? "srcsync shards needs --manifest" : err.c_str(), kSrcsyncUsage);
+        return 2;
+      }
+      std::ifstream mf(drv::expand_home(a.get("manifest")));
+      std::stringstream ms;
+      ms << mf.rdbuf();
+      Json manifest;
+      if (!Json::parse(ms.str(), &manifest, &err)) { fprintf(stderr, "farmctl: the manifest is not JSON: %s\n", err.c_str()); return 1; }
+      srcsync::check_manifest(manifest);
+      srcsync::ShardMap map(manifest);
+      std::map<std::string, std::set<std::string>> loads;   // package -> the .bzl labels its BUILD file loads (the "B"/"L" lines the release query prints)
+      if (a.has("loads")) { std::ifstream lf(drv::expand_home(a.get("loads"))); std::stringstream ls; ls << lf.rdbuf(); loads = drv::release::parse_loads(ls.str()); }
+      std::set<std::string> dirs;   // the directory of every label's package and of the file it names (a rule's name has no slash and adds nothing)
+      std::string line;
+      while (std::getline(std::cin, line)) {
+        std::string pkg;
+        if (!srcsync::package_of_label(drv::trim_ws(line), &pkg)) continue;
+        dirs.insert(pkg);
+        auto lo = loads.find(pkg);
+        if (lo != loads.end()) for (const auto& bz : lo->second) {
+          std::string bp;
+          size_t c = bz.find(':');
+          if (srcsync::package_of_label(bz, &bp) && c != std::string::npos) { std::string f = bp.empty() ? bz.substr(c + 1) : bp + "/" + bz.substr(c + 1); size_t sl = f.rfind('/'); dirs.insert(sl == std::string::npos ? "" : f.substr(0, sl)); }
+        }
+        size_t colon = line.find(':');
+        if (colon != std::string::npos) { std::string f = pkg.empty() ? line.substr(colon + 1) : pkg + "/" + line.substr(colon + 1); size_t sl = f.rfind('/'); if (sl != std::string::npos) dirs.insert(f.substr(0, sl)); }
+      }
+      std::set<std::string> want = map.working_set(dirs);
+      for (const char* b : {"build", "third_party", "tools"}) want.insert(b);
+      long long bytes = 0, total = 0;
+      Json list = Json::array();
+      for (const auto& e : manifest.get("shards").arr()) {
+        total += e.get("size").as_int();
+        if (want.count(e.get("path").str())) { bytes += e.get("size").as_int(); list.push(e.get("path")); }
+      }
+      Json o = Json::object();
+      o["shards"] = list; o["count"] = static_cast<long long>(list.arr().size()); o["bytes"] = bytes; o["tree_shards"] = static_cast<long long>(manifest.get("shards").arr().size()); o["tree_bytes"] = total;
       printf("%s\n", o.dump().c_str());
       return 0;
     }

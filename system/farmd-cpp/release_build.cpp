@@ -823,7 +823,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     // Only a worker that cannot get the tree is left out, and the run says why.
     std::vector<Worker> live = cfg.workers;
     prog.stage("sync", "giving every worker the source tree");
-    prepare_shards(env, cfg, commit);
+    prepare_shards(env, cfg, commit, true);   // on demand: a chunk is given the shards of its closure (the whole tree when there is none, below)
     std::map<std::string, Json> res;
     std::map<std::string, std::string> errs;
     parallel(live, [&](const Worker& w) { return sync_one(env, cfg, w, commit); }, &res, &errs);
@@ -856,7 +856,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
 
   // ---- the dependency graph: leaves first, each node once --------------------------------------------------------------------------------------
   std::unique_ptr<GraphFeed> gfeed;
-  // On-demand source (srcsync.lazy): the packages a chunk's labels need, from the graph query. Unset: every worker has the whole tree (below).
+  // On-demand source (srcsync.lazy): the shards a chunk's labels need, from the graph query. Unset: every worker has the whole tree (below).
   std::function<bool(const std::string&, const std::vector<std::string>&, std::set<std::string>*)> closure_fn;
   const bool list_graph = a.has("list-graph");
   if (!a.has("no-graph") || list_graph) {
@@ -889,14 +889,14 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     } else {
       const Worker* qw = query_worker(cfg);
       env.log("graph: reading the dependency graph (one bazel query on " + std::string(qw ? qw->name : "?") + ", the worker with the most memory; cached per commit)");
-      g.want_packages = cfg.lazy_shards && !report_resume;
+      if (cfg.lazy_shards && !report_resume) g.shard_map = std::make_shared<const srcsync::ShardMap>(cfg.manifest);
       have = acquire_graph(env, cfg, prof, commit, wanted_all, !report_resume, &g, &gerr);
     }
     if (!have && list_graph) return fail("the dependency graph could not be had: " + gerr);   // a dry mode never builds
     if (!have) { env.log("graph: " + gerr + "; building the flat list in chunks instead"); gfeed.reset(); }
     else {
-      if (cfg.lazy_shards && !g.packages.empty()) {
-        auto pk = std::make_shared<std::map<std::string, std::set<std::string>>>(g.packages);
+      if (cfg.lazy_shards && !g.shards.empty()) {
+        auto pk = std::make_shared<std::map<std::string, std::set<std::string>>>(g.shards);
         closure_fn = [pk](const std::string&, const std::vector<std::string>& labels, std::set<std::string>* out) {
           for (const auto& l : labels) {
             auto it = pk->find(l);
@@ -1218,7 +1218,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   auto make_hooks = [&](const std::string& tag, int prio, bool yield) {
     fanout::Hooks h;
     h.priority = prio;
-    h.closure_packages = closure_fn;
+    h.closure_shards = closure_fn;
     h.base_prefix = "rel";
     h.base_budget_mib = cfg.farm.get("base_budget_mib").as_int(6144);
     h.low_disk = [&](const Worker& w) {   // a worker too full to take a chunk is cleaned (oldest bases first, trees too) while the others work

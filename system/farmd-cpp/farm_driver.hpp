@@ -43,8 +43,8 @@ struct FarmConfig {
   std::vector<Worker> workers;
   // Filled by prepare_shards when an object store is configured.
   bool shards = false;
-  bool lazy_shards = false;              // srcsync.lazy: a worker is given a baseline tree; a chunk's packages are added when it is placed (LazyTrees)
-  Json manifest;                         // the published commit: {version, commit, shards:[{path, sha256, size}]}
+  bool lazy_shards = false;              // set by prepare_shards(on_demand) unless "srcsync": {"lazy": false}: a worker is given a baseline tree; a chunk's shards are added when it is placed (LazyTrees)
+  Json manifest;                         // the published commit: {version, commit, split?, shards:[{path, sha256, size, nested?}]}
   std::vector<std::string> srcsync_peers, srcsync_mesh;
   std::shared_ptr<srcsync::Store> store; // the object store the shards were published to (per-worker URLs are presigned from it)
 };
@@ -163,7 +163,9 @@ class Failover {
 // Publishes the commit as shards to the configured object store (config "srcsync": false turns it off; endpoint, bucket, access_key_file,
 // secret_key_file, peers, mesh). false when no store is configured, its key files are missing or the publish fails: the diff and archive paths
 // then carry the sync.
-bool prepare_shards(Env& env, FarmConfig& c, const std::string& commit);
+// on_demand: the caller (farmctl build) gives each chunk its shards from a graph closure, so workers may be given a baseline tree first (unless the farm config says
+// "srcsync": {"lazy": false}). Everything else (farm sync, fanout) needs whole trees and passes false.
+bool prepare_shards(Env& env, FarmConfig& c, const std::string& commit, bool on_demand = false);
 // Has the worker's own farmd assemble `tree` (absolute) from the published manifest, with `base` (absolute, "" for none) as the tree to reuse, after a
 // gc that keeps the two newest trees. Returns the one-line summary; throws std::runtime_error when the farmd cannot do it (it lacks the srcsync
 // endpoint, it is unreachable, the job fails): the caller falls back.
@@ -187,20 +189,24 @@ class LazyTrees {
   LazyTrees(Env& env, const FarmConfig& c, const std::string& commit);
   // The shards that must be on every worker whatever it builds: the loose files, build/, third_party/, tools/ and the "lazy_base" list of the config.
   static std::set<std::string> baseline_shards(const FarmConfig& c);
-  // The shards the packages of `labels` need, given their package closure (the packages of every label they depend on).
-  std::set<std::string> shards_for(const std::set<std::string>& packages) const;
+  // The shards a chunk needs, given the shards of its labels' closure (the graph query's answer): those plus the baseline, and only ones this commit has.
+  std::set<std::string> shards_for(const std::set<std::string>& closure) const;
   // Puts `want` on the worker, waiting for a running prefetch first. "" when done, else why not (the worker is then not given the chunk).
   std::string ensure(const Worker& w, const std::set<std::string>& want);
-  // Starts adding `want` on the worker and returns; does nothing while one is in flight or when it would exceed prefetch_bytes.
-  void prefetch(const Worker& w, const std::set<std::string>& want);
+  // Starts adding what the next queued chunks need on the worker and returns (`queue`: their shard sets, nearest first). One job per worker at a time. Chunks are
+  // taken in queue order while what the worker still lacks stays within prefetch_bytes, and a chunk further back in the queue only joins when the ones before it
+  // are already there (it is the least likely to run on this worker, so it is the first to be left out); nothing starts while the prefetches in flight on all
+  // workers carry inflight_cap or more, so a farm of workers does not take the store's bandwidth for work that may be placed elsewhere.
+  void prefetch(const Worker& w, const std::vector<const std::set<std::string>*>& queue);
   // Compressed bytes of `want` the worker does not hold: what placing the chunk there would cost on the network.
   long long missing_bytes(const Worker& w, const std::set<std::string>& want) const;
-  long long prefetch_bytes = 512LL << 20;
+  long long prefetch_bytes = 256LL << 20;   // one worker's prefetch, compressed
+  long long inflight_cap = 1LL << 30;       // all workers' prefetches together
   // Totals for the run summary.
   long long fetched_bytes = 0, ensure_calls = 0, ensure_skipped = 0, prefetch_calls = 0;
  private:
   struct Paths { std::string dir, cache; bool ok = false; };
-  struct Inflight { std::string id; std::set<std::string> want; };
+  struct Inflight { std::string id; std::set<std::string> want; long long bytes = 0; };
   Paths paths(const Worker& w);
   std::string run(const Worker& w, const std::set<std::string>& want, bool wait, std::string* job_id);
   bool settle(const Worker& w, double wait_s);
@@ -308,9 +314,9 @@ struct Hooks {
   // Called every round per ABI: free slots on its workers, ready nodes the feed has, the cores busy and in all (from farmd's cpu utilization and the workers' cpus).
   std::function<void(const std::string& abi, size_t free_slots, size_t ready, double cores_busy, double cores_total)> capacity;
   std::function<bool()> stop;
-  // On-demand source (config srcsync.lazy): the packages a chunk's labels depend on (their closure), for the ABI; false when unknown (the chunk is then given the
+  // On-demand source (the default; config srcsync.lazy false turns it off): the shards that hold what a chunk's labels depend on (their closure), for the ABI; false when unknown (the chunk is then given the
   // whole tree). Without it every worker has the whole tree before the run, as ever.
-  std::function<bool(const std::string& abi, const std::vector<std::string>& labels, std::set<std::string>* packages)> closure_packages;
+  std::function<bool(const std::string& abi, const std::vector<std::string>& labels, std::set<std::string>* shards)> closure_shards;
   // Output bases: with a prefix, chunk N of a worker builds in `<out_root>/<prefix>-<abi>-<slot>`, the lowest slot not in use on that worker by this or
   // any run of the process, and the base is kept for the next run (the Bazel action cache stays warm; the disk is bounded by one base per concurrent
   // chunk, trimmed to `base_budget_mib`). Without one each chunk has a base of its own that its script removes when it ends.

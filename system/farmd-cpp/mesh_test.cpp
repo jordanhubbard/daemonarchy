@@ -361,6 +361,15 @@ TEST(a_node_announces_the_source_shards_it_holds_and_peers_find_and_fetch_them) 
   CHECK(same.get("delta").as_bool() && same.get("add").arr().empty() && same.get("del").arr().empty());
   Json other = FarmClient(a.url, "", 5).call("GET", "/v1/src/index?since=0&inst=somebody-else").body;   // another incarnation: the whole list, never a delta
   CHECK(!other.get("delta").as_bool(false) && other.get("shards").arr().size() == 2u);
+  Json packed = FarmClient(a.url, "", 5).call("GET", "/v1/src/index?packed=1").body;   // the full list as one string of digests: what the pullers ask for
+  CHECK(!packed.has("shards") && packed.get("packed").str().size() == 2u * 64u);
+  CHECK(packed.get("packed").str().find(s2) != std::string::npos && packed.get("packed").str().find(s3) != std::string::npos);
+  // a bigger shard is served in full from its file, not from memory (the holder reads 64 KiB at a time): 3 MiB, byte for byte
+  std::string big(3 << 20, 'q');
+  for (size_t i = 0; i < big.size(); i += 4099) big[i] = static_cast<char>(i % 251);
+  const std::string sb(64, 'd');
+  put(sb, big);
+  CHECK_EQ(FarmClient(a.url, "", 30).call("GET", "/v1/src/" + sb).raw == big, true);
   // a dead holder is not offered
   a.partition();
   CHECK(wait_for([&] { return holders(b, s2) == 0; }));

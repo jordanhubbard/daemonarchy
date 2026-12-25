@@ -90,7 +90,7 @@ bool cd_missing(const std::string& text) {
 
 // Bazel could not find a package: with an on-demand tree (srcsync.lazy) that means a shard was not in the chunk's working set.
 bool package_missing(const std::string& text) {
-  for (const char* p : {"no such package", "BUILD file not found", "Unable to find package for", "missing input file"})
+  for (const char* p : {"no such package", "BUILD file not found", "Unable to find package for", "missing input file", "not declared in package"})   // the last: a glob that did not see a file because its shard is not here
     if (text.find(p) != std::string::npos) return true;
   return false;
 }
@@ -218,7 +218,7 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
   std::set<std::string> all_shards;
   std::map<const Chunk*, std::set<std::string>> want_cache;
   std::map<const Chunk*, int> stage_failures;
-  if (c.lazy_shards && c.shards && hooks && hooks->closure_packages) {
+  if (c.lazy_shards && c.shards && hooks && hooks->closure_shards) {
     lazy.reset(new LazyTrees(env, c, commit));
     for (const auto& e : c.manifest.get("shards").arr()) all_shards.insert(e.get("path").str());
     env.log("source: on demand; each chunk is given the shards of its packages (" + std::to_string(LazyTrees::baseline_shards(c).size()) + " baseline shards of " + std::to_string(all_shards.size()) + ")");
@@ -227,7 +227,7 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
     auto it = want_cache.find(ck);
     if (it != want_cache.end()) return it->second;
     std::set<std::string> pk;
-    bool known = !ck->full_tree && hooks->closure_packages(ck->abi, ck->targets, &pk);
+    bool known = !ck->full_tree && hooks->closure_shards(ck->abi, ck->targets, &pk);
     return want_cache[ck] = known ? lazy->shards_for(pk) : all_shards;
   };
   std::deque<Chunk> store;   // chunks are added while the run goes on (a feed): pointers into a deque stay valid
@@ -458,8 +458,9 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
       rooms[w]--;
       added[w]++;
       if (lazy && !low_disk.count(w->name)) {   // while this chunk builds, the next ones queued get their shards here (the network is idle now), in queue order
-        size_t seen = 0;
-        for (Chunk* q : queue) { if (q->abi != ck->abi) continue; lazy->prefetch(*w, want_of(q)); if (++seen >= 2) break; }
+        std::vector<const std::set<std::string>*> next;   // the nearest queued chunks of this ABI, in queue order
+        for (Chunk* q : queue) { if (q->abi != ck->abi) continue; next.push_back(&want_of(q)); if (next.size() >= 4) break; }
+        lazy->prefetch(*w, next);
       }
       publish();
     }

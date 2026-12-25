@@ -96,10 +96,11 @@ Response handle_request(Farm& farm, Auth& auth, const Request& rq) {
       if (!mesh) throw ApiError{404, "not_found", "the mesh is not configured"};
       if (path == "/v1/src/index") {
         auto sc = rq.query.find("since"), in = rq.query.find("inst");
-        return json_response(200, mesh->src_index(sc == rq.query.end() ? -1 : atoll(sc->second.c_str()), in == rq.query.end() ? "" : in->second));
+        return json_response(200, mesh->src_index(sc == rq.query.end() ? -1 : atoll(sc->second.c_str()), in == rq.query.end() ? "" : in->second, rq.query.count("packed") != 0));
       }
       Response r;
-      if (!mesh->src_read(path.substr(8), &r.body)) throw ApiError{404, "not_found", "this node does not hold that shard"};
+      r.body_file = mesh->src_path(path.substr(8));   // streamed from the file: a shard is never held whole in memory
+      if (r.body_file.empty()) throw ApiError{404, "not_found", "this node does not hold that shard"};
       r.ctype = "application/octet-stream";
       return r;
     }

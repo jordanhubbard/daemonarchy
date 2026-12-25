@@ -5,7 +5,9 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <atomic>
+#include <fstream>
 #include <set>
 
 #include "api.hpp"
@@ -61,7 +63,7 @@ struct Repo {
 
 // Every file of a tree with its content and executable bit, as one text; the markers a sync writes are left out.
 std::string listing(const std::string& root) {
-  return sh("cd " + sh_quote(root) + " && find . \\( -name .synced -o -name .shards.json -o -name '.loose-*' \\) -prune -o \\( -type f -o -type l \\) -print | LC_ALL=C sort | "
+  return sh("cd " + sh_quote(root) + " && find . \\( -name .synced -o -name .shards.json -o -name '.loose-*' -o -name .nested \\) -prune -o \\( -type f -o -type l \\) -print | LC_ALL=C sort | "
             "while read f; do if [ -L \"$f\" ]; then echo \"$f -> $(readlink \"$f\")\"; else echo \"$f $(test -x \"$f\" && echo x || echo -) $(sha256sum < \"$f\" | cut -c1-16)\"; fi; done");
 }
 std::string expected(Repo& r, const std::string& commit) {
@@ -216,7 +218,10 @@ TEST(a_label_names_its_shard_and_a_working_set_always_has_the_loose_shards) {
   CHECK_EQ(srcsync::shard_of_package("build/rules"), std::string("build"));
   CHECK_EQ(srcsync::shard_of_package("pkgs/audio"), std::string("pkgs/."));
   CHECK_EQ(srcsync::shard_of_package(""), std::string("."));
-  CHECK_EQ(srcsync::working_set({"pkgs/ftp/curl", "pkgs/ftp/curl", "build/rules"}), (std::set<std::string>{".", "pkgs/.", "pkgs/ftp/curl", "build"}));
+  {
+    srcsync::ShardMap v1(std::set<std::string>{"pkgs/ftp/curl", "build", "system"});
+    CHECK_EQ(v1.working_set({"pkgs/ftp/curl", "pkgs/ftp/curl", "build/rules"}), (std::set<std::string>{".", "pkgs/.", "pkgs/ftp/curl", "build"}));
+  }
 }
 
 TEST(a_tree_can_be_assembled_on_demand_and_grown_shard_by_shard) {
@@ -227,7 +232,7 @@ TEST(a_tree_can_be_assembled_on_demand_and_grown_shard_by_shard) {
   Worker w(r.td, "w1");
   // only the working set of one package: its shard and the loose ones travel, nothing else is taken from the store
   auto o = opts(w.tree("t1"), w.cache);
-  o.only = srcsync::working_set({"pkgs/audio/lame"});
+  o.only = srcsync::ShardMap(m).working_set({"pkgs/audio/lame"});
   Json st = srcsync::fetch(urls_for(m, *store), o);
   CHECK_EQ(st.get("fetched").as_int(), 3);
   CHECK(st.get("partial").as_bool());
@@ -243,7 +248,7 @@ TEST(a_tree_can_be_assembled_on_demand_and_grown_shard_by_shard) {
   CHECK(stat((w.tree("t1") + "/pkgs/audio/lame/src/lame.c").c_str(), &before) == 0);
   auto e = opts(w.tree("t1"), w.cache);
   e.extend = true;
-  e.only = srcsync::working_set({"pkgs/audio/lame", "pkgs/devel/gmake"});
+  e.only = srcsync::ShardMap(m).working_set({"pkgs/audio/lame", "pkgs/devel/gmake"});
   Json g = srcsync::fetch(urls_for(m, *store), e);
   CHECK_EQ(g.get("added").as_int(), 1);
   CHECK_EQ(g.get("fetched").as_int(), 1);
@@ -265,7 +270,7 @@ TEST(a_tree_can_be_assembled_on_demand_and_grown_shard_by_shard) {
   // a request that names only the entries it needs, and the commit's shard count, extends the same way and keeps what the tree holds
   {
     auto o2 = opts(w.tree("t2"), w.cache);
-    o2.only = srcsync::working_set({"pkgs/audio/lame"});
+    o2.only = srcsync::ShardMap(m).working_set({"pkgs/audio/lame"});
     srcsync::fetch(urls_for(m, *store), o2);
     Json small = Json::object(), list = Json::array();
     Json with = urls_for(m, *store);   // a named value: a range-for over a temporary's member reads freed memory
@@ -295,13 +300,13 @@ TEST(a_new_commit_on_a_partial_base_carries_what_is_unchanged_and_wants_only_its
   Json m1 = srcsync::publish(r.dir, c1, *store, r.td.path + "/pub");
   Worker w(r.td, "w1");
   auto o = opts(w.tree("t1"), w.cache);
-  o.only = srcsync::working_set({"pkgs/audio/lame", "pkgs/devel/gmake"});
+  o.only = srcsync::ShardMap(m1).working_set({"pkgs/audio/lame", "pkgs/devel/gmake"});
   srcsync::fetch(urls_for(m1, *store), o);
   r.write("pkgs/audio/lame/src/lame.c", "int main(){return 1;}\n");
   std::string c2 = r.commit("two");
   Json m2 = srcsync::publish(r.dir, c2, *store, r.td.path + "/pub");
   auto n = opts(w.tree("t2"), w.cache, w.tree("t1"));
-  n.only = srcsync::working_set({"pkgs/audio/lame"});
+  n.only = srcsync::ShardMap(m2).working_set({"pkgs/audio/lame"});
   Json st = srcsync::fetch(urls_for(m2, *store), n);
   CHECK_EQ(st.get("fetched").as_int(), 1);   // the changed package; the loose shards are unchanged, gmake rides along by hard link
   CHECK_EQ(trimmed(sh("cat " + w.tree("t2") + "/pkgs/audio/lame/src/lame.c")), std::string("int main(){return 1;}"));
@@ -1000,5 +1005,210 @@ TEST(farmd_refuses_a_bad_srcsync_request) {
   for (const auto& f : caps.get("features").arr()) if (f.str() == "srcsync") has = true;
   CHECK(has);
 }
+
+// ---- finer shards: manifest version 2 -------------------------------------------------------------------------------------------------------------
+namespace {
+// A repository with one large component (pkgs/big/comp: files of its own, a big subdirectory, a bigger one cut again, a small one) and a .gitattributes above the pieces.
+struct BigRepo : Repo {
+  BigRepo() {
+    std::string blob(3000, 'x');
+    write("pkgs/big/comp/BUILD.bazel", "comp\n");
+    write("pkgs/big/comp/.gitattributes", "*.skip export-ignore\n");
+    write("pkgs/big/comp/top.c", blob + "top\n");
+    write("pkgs/big/comp/tiny/a.h", "tiny\n");
+    for (int i = 0; i < 4; i++) write("pkgs/big/comp/sys/f" + std::to_string(i) + ".h", blob + std::to_string(i) + "\n");
+    write("pkgs/big/comp/sys/ignored.skip", "an attribute of the component's own .gitattributes\n");
+    for (int i = 0; i < 4; i++) write("pkgs/big/comp/dev/loose" + std::to_string(i) + ".c", blob + "d" + std::to_string(i) + "\n");
+    for (int i = 0; i < 4; i++) write("pkgs/big/comp/dev/mlx/m" + std::to_string(i) + ".c", blob + "m" + std::to_string(i) + "\n");
+    for (int i = 0; i < 4; i++) write("pkgs/big/comp/dev/qlx/q" + std::to_string(i) + ".c", blob + "q" + std::to_string(i) + "\n");
+    commit("big");
+  }
+};
+srcsync::SplitPlan small_plan() { srcsync::SplitPlan p; p.max_raw = 8000; p.min_raw = 4000; return p; }   // the files above are 3 KB each
+}  // namespace
+
+TEST(a_large_component_is_cut_by_subdirectory_and_the_cut_is_a_pure_function_of_the_tree) {
+  std::vector<std::pair<std::string, long long>> files = {{"pkgs/c/n/BUILD", 10}, {"pkgs/c/n/a/x", 5000}, {"pkgs/c/n/a/y", 5000}, {"pkgs/c/n/b/z", 100}, {"pkgs/c/small/f", 3},
+                                                          {"pkgs/c/n/a/deep/g", 9000}, {"top/dir/file", 7}, {"README", 1}, {"pkgs/INDEX", 1}};
+  srcsync::SplitPlan p;
+  p.max_raw = 8000; p.min_raw = 4000;
+  CHECK_EQ(srcsync::plan_shards(files, p), (std::set<std::string>{"pkgs/c/n", "pkgs/c/n/a", "pkgs/c/n/a/deep", "pkgs/c/small", "top"}));   // b/ is small: it stays in pkgs/c/n; the loose files are not directories
+  auto shuffled = files;
+  std::reverse(shuffled.begin(), shuffled.end());
+  CHECK_EQ(srcsync::plan_shards(shuffled, p), srcsync::plan_shards(files, p));
+  srcsync::SplitPlan off;
+  off.enabled = false;
+  CHECK_EQ(srcsync::plan_shards(files, off), (std::set<std::string>{"pkgs/c/n", "pkgs/c/small", "top"}));
+  // a directory whose files are all in its subshards has no shard of its own
+  CHECK_EQ(srcsync::plan_shards({{"pkgs/c/n/a/x", 9000}, {"pkgs/c/n/b/y", 9000}}, p), (std::set<std::string>{"pkgs/c/n/a", "pkgs/c/n/b"}));
+  srcsync::ShardMap map(std::set<std::string>{"pkgs/c/n", "pkgs/c/n/a", "pkgs/c/n/a/deep", "pkgs/c/small", "top"});
+  CHECK_EQ(map.shard_of("pkgs/c/n/a/deep/g"), std::string("pkgs/c/n/a/deep"));
+  CHECK_EQ(map.shard_of("pkgs/c/n/a/y"), std::string("pkgs/c/n/a"));
+  CHECK_EQ(map.shard_of("pkgs/c/n/b/z"), std::string("pkgs/c/n"));
+  CHECK_EQ(map.shard_of("pkgs/c/n/BUILD"), std::string("pkgs/c/n"));
+  CHECK_EQ(map.shard_of_dir("pkgs/c/n/a/deep/more"), std::string("pkgs/c/n/a/deep"));
+  CHECK_EQ(map.shard_of("pkgs/c/INDEX"), std::string("pkgs/."));
+  CHECK_EQ(map.shard_of("README"), std::string("."));
+  CHECK_EQ(map.shard_of("top/dir/file"), std::string("top"));
+  CHECK_EQ(map.shard_of("system/x/y"), std::string("system"));   // not in this manifest: its component
+  CHECK_EQ(map.working_set({"pkgs/c/n/a/deep", "pkgs/c/n/b"}), (std::set<std::string>{".", "pkgs/.", "pkgs/c/n/a/deep", "pkgs/c/n"}));
+}
+
+TEST(version_2_shards_assemble_the_same_tree_as_version_1_and_nested_shards_leave_each_other_alone) {
+  BigRepo r;
+  std::string c1 = r.git("rev-parse HEAD");
+  auto s1 = srcsync::make_dir_store(r.td.path + "/store1");
+  auto s2 = srcsync::make_dir_store(r.td.path + "/store2");
+  Json m2 = srcsync::publish(r.dir, c1, *s2, r.td.path + "/c2", 8, nullptr, small_plan());
+  srcsync::SplitPlan off;
+  off.enabled = false;
+  Json m1 = srcsync::publish(r.dir, c1, *s1, r.td.path + "/c1", 8, nullptr, off);
+  CHECK_EQ(m1.get("version").as_int(), 1);
+  CHECK(!m1.has("split"));
+  CHECK_EQ(m2.get("version").as_int(), 2);
+  CHECK_EQ(m2.get("split").get("max_raw").as_int(), 8000);
+  auto p2 = by_path(m2);
+  for (const char* p : {"pkgs/big/comp", "pkgs/big/comp/sys", "pkgs/big/comp/dev", "pkgs/big/comp/dev/mlx", "pkgs/big/comp/dev/qlx"}) CHECK_MSG(p2.count(p), p);
+  CHECK(!p2.count("pkgs/big/comp/tiny"));   // too small for a shard of its own
+  for (const auto& e : m2.get("shards").arr()) {
+    bool nested = e.get("path").str() == "pkgs/big/comp" || e.get("path").str() == "pkgs/big/comp/dev";
+    CHECK_MSG(e.get("nested").as_bool(false) == nested, e.get("path").str());
+  }
+  // the same digests as version 1 where nothing was cut
+  CHECK_EQ(by_path(m1).at("pkgs/audio/lame"), p2.at("pkgs/audio/lame"));
+  CHECK(by_path(m1).at("pkgs/big/comp") != p2.at("pkgs/big/comp"));
+  // deterministic: another store and cache give byte-for-byte the same manifest
+  auto s3 = srcsync::make_dir_store(r.td.path + "/store3");
+  Json m3 = srcsync::publish(r.dir, c1, *s3, r.td.path + "/c3", 3, nullptr, small_plan());
+  CHECK_EQ(m3.dump(), m2.dump());
+  Worker w(r.td, "w1");
+  srcsync::fetch(urls_for(m2, *s2), opts(w.tree("t2"), w.cache));
+  srcsync::fetch(urls_for(m1, *s1), opts(w.tree("t1"), r.td.path + "/w1/shards1"));
+  CHECK_EQ(listing(w.tree("t2")), listing(w.tree("t1")));   // what a worker has does not depend on how the tree was cut
+  CHECK_EQ(listing(w.tree("t2")), expected(r, c1));
+  CHECK(!exists(w.tree("t2") + "/pkgs/big/comp/sys/ignored.skip"));   // the .gitattributes above the piece still applies to it
+  CHECK(exists(w.tree("t2") + "/.nested"));
+  // a change in the remainder of the component and one in a piece: the other pieces are reused from the base, the changed ones replaced file by file
+  r.write("pkgs/big/comp/top.c", std::string(3000, 'y') + "changed\n");
+  r.write("pkgs/big/comp/dev/mlx/m0.c", std::string(3000, 'z') + "changed\n");
+  std::string c2 = r.commit("two");
+  Json m2b = srcsync::publish(r.dir, c2, *s2, r.td.path + "/c2", 8, nullptr, small_plan());
+  Json st = srcsync::fetch(urls_for(m2b, *s2), opts(w.tree("t2b"), w.cache, w.tree("t2")));
+  CHECK_EQ(st.get("fetched").as_int(), 2);   // pkgs/big/comp and pkgs/big/comp/dev/mlx
+  CHECK_EQ(listing(w.tree("t2b")), expected(r, c2));
+  CHECK_EQ(listing(w.tree("t2")), expected(r, c1));   // the base is as it was
+  // and an assembly from a version 1 base of the same repository (an older plan) is the right tree too
+  Json st1 = srcsync::fetch(urls_for(m2b, *s2), opts(w.tree("t3"), w.cache, w.tree("t1")));
+  CHECK(st1.get("reused").as_int() > 0);
+  CHECK_EQ(listing(w.tree("t3")), expected(r, c2));
+  // and back: a version 2 base, a version 1 manifest
+  Json m1b = srcsync::publish(r.dir, c2, *s1, r.td.path + "/c1", 8, nullptr, off);
+  srcsync::fetch(urls_for(m1b, *s1), opts(w.tree("t4"), r.td.path + "/w1/shards1", w.tree("t2b")));
+  CHECK_EQ(listing(w.tree("t4")), expected(r, c2));
+}
+
+TEST(nested_shards_are_added_on_demand_in_any_order_and_the_tree_is_whole_at_the_end) {
+  BigRepo r;
+  std::string c1 = r.git("rev-parse HEAD");
+  auto store = srcsync::make_dir_store(r.td.path + "/store");
+  Json m = srcsync::publish(r.dir, c1, *store, r.td.path + "/pub", 8, nullptr, small_plan());
+  srcsync::ShardMap map(m);
+  Worker w(r.td, "w1");
+  auto o = opts(w.tree("t"), w.cache);
+  o.only = map.working_set({"pkgs/big/comp/dev/mlx"});   // a piece, not its parent
+  Json st = srcsync::fetch(urls_for(m, *store), o);
+  CHECK(st.get("partial").as_bool());
+  CHECK(exists(w.tree("t") + "/pkgs/big/comp/dev/mlx/m0.c"));
+  CHECK(!exists(w.tree("t") + "/pkgs/big/comp/BUILD.bazel") && !exists(w.tree("t") + "/pkgs/big/comp/dev/loose0.c"));
+  auto e = opts(w.tree("t"), w.cache);
+  e.extend = true;
+  e.only = map.working_set({"pkgs/big/comp"});   // the remainder of the component, whose directory holds the piece already there
+  Json g = srcsync::fetch(urls_for(m, *store), e);
+  CHECK_EQ(g.get("added").as_int(), 1);
+  CHECK(exists(w.tree("t") + "/pkgs/big/comp/BUILD.bazel") && exists(w.tree("t") + "/pkgs/big/comp/top.c") && exists(w.tree("t") + "/pkgs/big/comp/tiny/a.h"));
+  CHECK(exists(w.tree("t") + "/pkgs/big/comp/dev/mlx/m0.c"));   // the piece is still there
+  CHECK(!exists(w.tree("t") + "/pkgs/big/comp/sys") && !exists(w.tree("t") + "/pkgs/big/comp/dev/qlx"));
+  // the middle one, then a replaced remainder (the tree is extended with a manifest of a later commit): the pieces around it stay
+  e.only = map.working_set({"pkgs/big/comp/dev"});
+  srcsync::fetch(urls_for(m, *store), e);
+  CHECK(exists(w.tree("t") + "/pkgs/big/comp/dev/loose0.c") && exists(w.tree("t") + "/pkgs/big/comp/dev/mlx/m3.c"));
+  auto all = opts(w.tree("t"), w.cache);
+  all.extend = true;
+  Json done = srcsync::fetch(urls_for(m, *store), all);
+  CHECK(!done.get("partial").as_bool());
+  CHECK(exists(w.tree("t") + "/.synced") && !exists(w.tree("t") + "/.synced-partial"));
+  CHECK_EQ(listing(w.tree("t")), expected(r, c1));
+  // the same remainder replaced by one of another commit, in place: its own files are swapped, the pieces inside its directory are not touched
+  r.write("pkgs/big/comp/top.c", std::string(3000, 'y') + "changed\n");
+  r.write("pkgs/big/comp/dev/loose0.c", std::string(3000, 'w') + "changed\n");
+  std::string c2 = r.commit("two");
+  Json m2 = srcsync::publish(r.dir, c2, *store, r.td.path + "/pub", 8, nullptr, small_plan());
+  struct stat before, after;
+  CHECK(stat((w.tree("t") + "/pkgs/big/comp/dev/mlx/m1.c").c_str(), &before) == 0);
+  auto up = opts(w.tree("t"), w.cache);
+  up.extend = true;
+  up.only = {"pkgs/big/comp", "pkgs/big/comp/dev"};
+  Json u = srcsync::fetch(urls_for(m2, *store), up);
+  CHECK_EQ(u.get("added").as_int(), 2);
+  CHECK(stat((w.tree("t") + "/pkgs/big/comp/dev/mlx/m1.c").c_str(), &after) == 0 && before.st_ino == after.st_ino);
+  CHECK_EQ(trimmed(sh("tail -c 8 " + w.tree("t") + "/pkgs/big/comp/top.c")), std::string("changed"));
+  CHECK_EQ(trimmed(sh("tail -c 8 " + w.tree("t") + "/pkgs/big/comp/dev/loose0.c")), std::string("changed"));
+}
+
+TEST(a_manifest_of_a_version_this_farmd_does_not_know_is_refused_with_a_message_that_says_to_update) {
+  Repo r;
+  auto store = srcsync::make_dir_store(r.td.path + "/store");
+  Json m = srcsync::publish(r.dir, r.git("rev-parse HEAD"), *store, r.td.path + "/pub");
+  CHECK_EQ(m.get("version").as_int(), 2);
+  m["version"] = 3;
+  Worker w(r.td, "w1");
+  std::string e = error_of([&] { srcsync::fetch(urls_for(m, *store), opts(w.tree("t"), w.cache)); });
+  CHECK_MSG(e.find("version 3") != std::string::npos && e.find("update farmd") != std::string::npos, e);
+  m["version"] = 1;   // a version 1 manifest (no "split", no "nested") is read as before
+  srcsync::fetch(urls_for(m, *store), opts(w.tree("t"), w.cache));
+  CHECK(exists(w.tree("t") + "/.synced"));
+}
+
+TEST(a_shard_is_streamed_from_the_file_to_the_wire_and_to_the_cache) {
+  TmpDir td;
+  std::string big(6 << 20, 'a');   // bigger than any buffer used on the way
+  for (size_t i = 0; i < big.size(); i += 1000) big[i] = static_cast<char>('a' + (i / 1000) % 26);
+  put_file(td.path, "blob", big);
+  HttpServer srv([&](const Request& rq) {
+    Response r;
+    if (rq.path == "/blob") { r.body_file = td.path + "/blob"; r.ctype = "application/octet-stream"; }
+    else if (rq.path == "/gone") r.body_file = td.path + "/no-such-file";
+    else { r.body = "{}"; }
+    return r;
+  });
+  std::string err;
+  CHECK(srv.listen_tcp("127.0.0.1:0", &err));
+  srv.start();
+  std::string ep = "http://127.0.0.1:" + std::to_string(srv.port());
+  Response resp;
+  std::string got;
+  size_t biggest_piece = 0;
+  BodySink sink = [&](const char* p, size_t n) { got.append(p, n); biggest_piece = std::max(biggest_piece, n); return true; };
+  CHECK(http_request(ep, "GET", "/blob", {}, "", &resp, &err, 30, &sink));
+  CHECK_EQ(resp.status, 200);
+  CHECK(resp.body.empty());   // not collected
+  CHECK(got == big);
+  CHECK(biggest_piece <= 65536u);
+  CHECK(http_request(ep, "HEAD", "/blob", {}, "", &resp, &err, 30));
+  CHECK_EQ(resp.headers["content-length"], std::to_string(big.size()));
+  CHECK(resp.body.empty());
+  got.clear();
+  CHECK(http_request(ep, "GET", "/gone", {}, "", &resp, &err, 30, &sink));
+  CHECK_EQ(resp.status, 404);   // a status other than 200 is collected, for its message
+  CHECK(got.empty() && !resp.body.empty());
+  BodySink refuse = [](const char*, size_t) { return false; };
+  CHECK(!http_request(ep, "GET", "/blob", {}, "", &resp, &err, 30, &refuse));
+  // and the incremental hash matches the whole one
+  Sha256 h;
+  for (size_t i = 0; i < big.size(); i += 7777) h.update(big.data() + i, std::min<size_t>(7777, big.size() - i));
+  CHECK_EQ(h.finish_hex(), sha256_hex(big));
+  srv.stop();
+}
+
 
 TEST_MAIN()

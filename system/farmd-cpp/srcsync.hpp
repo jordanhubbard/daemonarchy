@@ -9,9 +9,11 @@
 //                            the store), verify every digest, assemble the tree (hard links to a base tree, tar and gzip in-process).
 //               gc():        drop old trees and the shards only they used.
 //
-// A shard is the `git archive` of one directory: one per package (pkgs/<category>/<name>), one per other top-level directory, one for the loose
-// files of the root ("."), one for the loose files of pkgs/ ("pkgs/."). A worker verifies every digest, so a peer or a store can be slow or wrong
-// without being able to corrupt a tree.
+// A shard is the `git archive` of one directory, minus the directories that have a shard of their own (manifest version 2: a component larger than
+// SplitPlan::max_raw is cut by subdirectory, so a build that reads a few headers of the kernel does not take the whole kernel): one per package
+// (pkgs/<category>/<name>) or per piece of a large one (pkgs/kernel/core/dev/mlx5), one per other top-level directory, one for the loose files of the
+// root ("."), one for the loose files of pkgs/ ("pkgs/."). A worker verifies every digest, so a peer or a store can be slow or wrong without being
+// able to corrupt a tree.
 //
 // Failures are std::runtime_error with the reason.
 #pragma once
@@ -33,14 +35,45 @@ using LogFn = std::function<void(const std::string&)>;
 extern const char* const kMtime;   // "2000-01-01T00:00:00Z": fixed, so the same tree is the same archive
 
 // ---- shards ------------------------------------------------------------------------------------------------------------------------------
-// The shard a file of the tree belongs to: pkgs/<category>/<name>, else pkgs/. for a loose file of pkgs/, else the top-level directory, else ".".
+// Manifest versions this code reads (and writes: 2). Version 1 has one shard per component and no nested shards; version 2 may cut a component into a shard
+// for its own files and one per large subdirectory, and says so with "nested": true on the shard whose directory holds the others. A newer version is refused
+// with a message that says to update farmd (check_manifest).
+constexpr int kManifestVersion = 2;
+void check_manifest(const Json& manifest);   // throws for a version this code does not know
+
+// The component of a file in the version 1 layout: pkgs/<category>/<name>, else pkgs/. for a loose file of pkgs/, else the top-level directory, else ".".
 std::string shard_of(const std::string& path);
-// The shard that holds the BUILD file of a Bazel package ("" is the root package): pkgs/<category>/<name>/... -> pkgs/<category>/<name>, build/rules -> build.
+// The version 1 shard that holds the BUILD file of a Bazel package ("" is the root package): pkgs/<category>/<name>/... -> pkgs/<category>/<name>, build/rules -> build.
 std::string shard_of_package(const std::string& package);
 // The package of a label ("//pkgs/ftp/curl:curl" -> "pkgs/ftp/curl", "//:world" -> ""); false for a label outside the main repository ("@x//y").
 bool package_of_label(const std::string& label, std::string* package);
-// The shards the manifest needs to build `packages`: their own, plus the loose shards (the root files and pkgs/ files every build reads). Sorted, no duplicates.
-std::set<std::string> working_set(const std::set<std::string>& packages);
+
+// Where a file or a directory lives, given the shards of a manifest. A shard is a directory (its "path"); a file belongs to the deepest shard directory above it.
+// Needs nothing but the shard paths, so it works for a version 1 manifest (the components) as well.
+class ShardMap {
+ public:
+  explicit ShardMap(const std::set<std::string>& shard_paths);
+  explicit ShardMap(const Json& manifest);
+  // The shard of the files directly in `dir` ("" is the root of the tree), and of the file `path`. The loose shards "." and "pkgs/." take the files of the root and of
+  // pkgs/ and pkgs/<category>/. A directory with no shard above it (a tree that is not this manifest's) falls back to its version 1 component.
+  std::string shard_of_dir(const std::string& dir) const;
+  std::string shard_of(const std::string& path) const;
+  // The shards a build that reads these directories needs, plus the two loose ones (the root files and the pkgs/ files every build reads).
+  std::set<std::string> working_set(const std::set<std::string>& dirs) const;
+  const std::set<std::string>& paths() const { return paths_; }
+ private:
+  std::set<std::string> paths_;
+};
+
+// How a large component is cut: a directory whose files add up to more than max_raw bytes (uncompressed) is a shard of its own files, and each subdirectory of at
+// least min_raw bytes is cut the same way. A shard of ~32 MiB raw is 6 to 9 MB gzipped (docs/source-shards.md). enabled=false: version 1, a shard per component.
+struct SplitPlan {
+  bool enabled = true;
+  long long max_raw = 32LL << 20;
+  long long min_raw = 1LL << 20;
+};
+// The directories that are shards, for the files of a tree ({path, size}); pure and deterministic. The loose shards are not in it.
+std::set<std::string> plan_shards(const std::vector<std::pair<std::string, long long>>& files, const SplitPlan& plan);
 
 // ---- stores --------------------------------------------------------------------------------------------------------------------------------
 // Where shards and manifests are kept: an S3-compatible bucket, or a directory (tests, a shared filesystem).
@@ -59,13 +92,17 @@ std::unique_ptr<Store> make_dir_store(const std::string& path);
 std::unique_ptr<Store> make_s3_store(const S3Options& o);
 
 // ---- publish (dispatcher) ------------------------------------------------------------------------------------------------------------------
-// {shard path: [file paths]} for the whole tree of commit.
-std::map<std::string, std::vector<std::string>> list_shards(const std::string& repo, const std::string& commit);
+// {shard path: [file paths]} for the whole tree of commit, and for each shard the shards nested in its directory (`nested`, when asked for).
+std::map<std::string, std::vector<std::string>> list_shards(const std::string& repo, const std::string& commit, const SplitPlan& plan = SplitPlan(),
+                                                            std::map<std::string, std::vector<std::string>>* nested = nullptr);
 // The bytes of one shard (a gzipped tar). Cut from tree objects, not from the commit: an archive of a commit carries the commit id in a header.
-std::string make_shard(const std::string& repo, const std::string& commit, const std::string& shard, const std::vector<std::string>& files);
-// Cuts commit into shards, uploads what the store lacks, stores and returns the manifest {"version":1,"commit":C,"shards":[{path,sha256,size}]}.
-// cache_dir remembers the shard of a directory tree id ("" for ~/.cache/srcsync).
-Json publish(const std::string& repo, const std::string& commit, Store& store, const std::string& cache_dir = "", int workers = 8, const LogFn& log = nullptr);
+// `nested`: the directories (relative to the shard's) left out because they are shards of their own.
+std::string make_shard(const std::string& repo, const std::string& commit, const std::string& shard, const std::vector<std::string>& files,
+                       const std::vector<std::string>& nested = {});
+// Cuts commit into shards, uploads what the store lacks, stores and returns the manifest {"version":2,"commit":C,"split":{max_raw,min_raw},"shards":[{path,sha256,size[,nested]}]}
+// (version 1, no "split": with plan.enabled false). cache_dir remembers the shard of a directory tree id ("" for ~/.cache/srcsync).
+Json publish(const std::string& repo, const std::string& commit, Store& store, const std::string& cache_dir = "", int workers = 8, const LogFn& log = nullptr,
+             const SplitPlan& plan = SplitPlan());
 // A copy of the manifest with, per shard, "urls": the peers, then the store (as seen from `endpoint`, if given).
 // With `only`, just those shards get URLs (the request for an on-demand fetch names the rest only by digest: no presigning, no bytes, for shards nobody will take).
 Json with_urls(const Json& manifest, const Store& store, const std::vector<std::string>& peers, long long ttl = 21600, const std::string& endpoint = "",
@@ -91,7 +128,7 @@ struct FetchOptions {
   // base is not used. Calls for the same dest are serialized. When the tree is complete afterwards .synced replaces .synced-partial.
   bool extend = false;
 };
-// Assembles the tree of the manifest at opt.dest. Returns {cached, fetched, peer, store, reused, fetched_bytes[, mesh], partial, present, total}. Writes
+// Assembles the tree of the manifest at opt.dest (every shard is streamed: downloaded to a file, hashed on the way, and unpacked from the file; nothing is held whole). Returns {cached, fetched, peer, store, reused, fetched_bytes[, mesh], partial, present, total}. Writes
 // dest/.shards.json and dest/.synced (dest/.synced-partial for a partial tree).
 Json fetch(const Json& manifest, const FetchOptions& opt);
 
@@ -121,8 +158,10 @@ Json gc(const GcOptions& opt);
 // cut by one of them sets it to the same (srcsync.gzip_os in the farm config, --gzip-os of farmctl srcsync publish) to find them again.
 void set_gzip_os(int os);
 std::string gzip_bytes(const std::string& data);
-// Unpacks a gzipped ustar/pax archive under root (paths below root only); the names of the non-directory members, in order.
+// Unpacks a gzipped ustar/pax archive under root (paths below root only); the names of the non-directory members, in order. The _file form reads the archive
+// from a file in pieces.
 std::vector<std::string> extract_tgz(const std::string& gz, const std::string& root);
+std::vector<std::string> extract_tgz_file(const std::string& path, const std::string& root);
 bool rm_rf(const std::string& path);
 bool link_tree(const std::string& from, const std::string& to);   // cp -Rl: directories are new, files are hard links, symlinks are copied
 bool mkdir_p(const std::string& path);

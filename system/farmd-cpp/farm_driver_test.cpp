@@ -532,7 +532,7 @@ struct LazyFarm {
   bool seen_missing = false;
   fanout::Hooks hooks() {
     fanout::Hooks h;
-    h.closure_packages = [](const std::string&, const std::vector<std::string>& labels, std::set<std::string>* out) {
+    h.closure_shards = [](const std::string&, const std::vector<std::string>& labels, std::set<std::string>* out) {
       for (const auto& l : labels) {
         if (l == "//x/a:a") out->insert("pkgs/x/a");
         else if (l == "//x/b:b") { out->insert("pkgs/x/b"); out->insert("pkgs/x/a"); }
@@ -583,6 +583,26 @@ TEST(a_label_the_graph_does_not_know_gets_the_whole_tree_and_without_the_hook_no
   fanout::Hooks none;
   auto r2 = fanout::run_abis(g.env, g.c, make_profile(), std::string(40, 'c'), {{"amd64", {"//x/a:a"}}}, 1, 2, "fo", 0, 400, &none);
   CHECK_EQ(r2.chunks[0].state, std::string("built"));
+  CHECK(g.asked.empty());
+}
+
+TEST(prefetch_takes_queued_chunks_in_order_within_the_budget_and_stops_at_the_first_that_does_not_fit) {
+  LazyFarm f;
+  LazyTrees lazy(f.env, f.c, std::string(40, 'c'));
+  const std::set<std::string> a = {"pkgs/x/a"}, b = {"pkgs/x/b"}, big = {"pkgs/x/big"}, ab = {"pkgs/x/a", "pkgs/x/b"};
+  lazy.prefetch(f.c.workers[0], {&a, &big, &b});   // the 500 MB one does not fit the budget: b, behind it, is left for later
+  CHECK_EQ(f.asked.size(), 1u);
+  CHECK(f.asked[0] == (std::vector<std::string>{"a1", "pkgs/x/a"}));
+  CHECK_EQ(lazy.prefetch_calls, 1);
+  lazy.prefetch(f.c.workers[0], {&a, &b, &ab});   // a is held (the first job is done: the fake answers "done"); b is taken, once
+  CHECK_EQ(f.asked.size(), 2u);
+  CHECK(f.asked[1] == (std::vector<std::string>{"a1", "pkgs/x/b"}));
+  lazy.prefetch(f.c.workers[0], {&a, &b});   // nothing missing: no job
+  CHECK_EQ(f.asked.size(), 2u);
+  LazyFarm g;
+  LazyTrees capped(g.env, g.c, std::string(40, 'c'));
+  capped.inflight_cap = 0;   // prefetches in flight over the farm are at the cap: none starts
+  capped.prefetch(g.c.workers[0], {&a});
   CHECK(g.asked.empty());
 }
 

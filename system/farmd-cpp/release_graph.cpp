@@ -5,6 +5,7 @@
 #include <sys/stat.h>
 
 #include <algorithm>
+#include <array>
 #include <fstream>
 #include <sstream>
 
@@ -46,7 +47,9 @@ std::set<std::string> closure_of(const std::map<std::string, std::set<std::strin
   return seen;
 }
 
-std::map<std::string, std::set<std::string>> package_closures(const std::map<std::string, std::set<std::string>>& raw, const std::set<std::string>& nodes) {
+std::map<std::string, std::set<std::string>> shard_closures(const std::map<std::string, std::set<std::string>>& raw, const std::set<std::string>& nodes,
+                                                            const srcsync::ShardMap& map, const std::set<std::string>* rules,
+                                                            const std::map<std::string, std::set<std::string>>* loads) {
   // labels as numbers: the closure of 6,000 nodes visits each target of the graph many times
   std::map<std::string, int> id;
   std::vector<const std::string*> name;
@@ -55,18 +58,29 @@ std::map<std::string, std::set<std::string>> package_closures(const std::map<std
   for (const auto& n : nodes) num(n);
   std::vector<std::vector<int>> adj(name.size());
   for (const auto& kv : raw) { auto& v = adj[static_cast<size_t>(id[kv.first])]; for (const auto& d : kv.second) v.push_back(id[d]); }
-  std::vector<int> pkg(name.size(), -1);   // index into `pk`, -1 for a label outside the main repository
-  std::vector<std::string> pk;
-  std::map<std::string, int> pkid;
+  std::vector<std::string> sh;   // shard numbers
+  std::map<std::string, int> shid;
+  auto shard_no = [&](const std::string& s) { auto r = shid.emplace(s, static_cast<int>(sh.size())); if (r.second) sh.push_back(s); return r.first->second; };
+  std::vector<std::vector<int>> own(name.size());   // the shard of the package's BUILD file, of the file the label names, and of the .bzl files the BUILD file loads
   for (size_t i = 0; i < name.size(); i++) {
     std::string p;
-    if (!srcsync::package_of_label(*name[i], &p)) continue;
-    auto r = pkid.emplace(p, static_cast<int>(pk.size()));
-    if (r.second) pk.push_back(p);
-    pkg[i] = r.first->second;
+    const std::string& l = *name[i];
+    if (!srcsync::package_of_label(l, &p)) continue;   // outside the main repository
+    own[i].push_back(shard_no(map.shard_of_dir(p)));
+    size_t colon = l.find(':');
+    if (rules && colon != std::string::npos && !rules->count(l)) own[i].push_back(shard_no(map.shard_of(p.empty() ? l.substr(colon + 1) : p + "/" + l.substr(colon + 1))));
+    if (loads) {
+      auto lo = loads->find(p);
+      if (lo != loads->end()) for (const auto& bz : lo->second) {
+        std::string bp;
+        size_t c = bz.find(':');
+        if (!srcsync::package_of_label(bz, &bp) || c == std::string::npos) continue;   // @repo//...: not in this tree
+        own[i].push_back(shard_no(map.shard_of(bp.empty() ? bz.substr(c + 1) : bp + "/" + bz.substr(c + 1))));
+      }
+    }
   }
   std::map<std::string, std::set<std::string>> out;
-  std::vector<int> mark(name.size(), -1), pmark(pk.size(), -1);
+  std::vector<int> mark(name.size(), -1), smark(sh.size(), -1);
   int stamp = 0;
   for (const auto& n : nodes) {
     ++stamp;
@@ -76,17 +90,37 @@ std::map<std::string, std::set<std::string>> package_closures(const std::map<std
       stack.pop_back();
       if (mark[static_cast<size_t>(x)] == stamp) continue;
       mark[static_cast<size_t>(x)] = stamp;
-      int p = pkg[static_cast<size_t>(x)];
-      if (p >= 0 && pmark[static_cast<size_t>(p)] != stamp) { pmark[static_cast<size_t>(p)] = stamp; got.push_back(p); }
+      for (int s : own[static_cast<size_t>(x)]) if (smark[static_cast<size_t>(s)] != stamp) { smark[static_cast<size_t>(s)] = stamp; got.push_back(s); }
       for (int d : adj[static_cast<size_t>(x)]) stack.push_back(d);
     }
     auto& o = out[n];
-    for (int p : got) o.insert(pk[static_cast<size_t>(p)]);
+    for (int s : got) o.insert(sh[static_cast<size_t>(s)]);
   }
   return out;
 }
 
-bool load_packages_file(const std::string& path, GraphResult* out) {
+std::map<std::string, std::set<std::string>> parse_loads(const std::string& text) {
+  std::map<std::string, std::set<std::string>> out;
+  std::istringstream is(text);
+  std::string line, pkg;
+  bool have = false;
+  while (std::getline(is, line)) {
+    if (line.size() < 3) continue;
+    if (line[0] == 'B' && line[1] == ' ') {   // "B //pkgs/ftp/curl:BUILD.bazel"
+      have = srcsync::package_of_label(line.substr(2), &pkg);
+      if (have) out[pkg];
+    } else if (line[0] == 'L' && line[1] == ' ' && have) out[pkg].insert(line.substr(2));
+  }
+  return out;
+}
+
+std::string shards_file_for(const std::string& graph_path, const srcsync::ShardMap& map) {
+  std::string j;
+  for (const auto& p : map.paths()) j += p + "\n";
+  return graph_path + ".shards-" + sha256_hex(j).substr(0, 12);   // another plan (another commit's shards) has other shards: its own file
+}
+
+bool load_shards_file(const std::string& path, GraphResult* out) {
   std::ifstream f(path);
   if (!f) return false;
   std::string line;
@@ -94,14 +128,14 @@ bool load_packages_file(const std::string& path, GraphResult* out) {
     size_t p = line.find('\t');
     std::string node = line.substr(0, p);
     if (node.empty()) continue;
-    auto& s = out->packages[node];
+    auto& s = out->shards[node];
     while (p != std::string::npos) {
       size_t q = line.find('\t', p + 1);
-      s.insert(line.substr(p + 1, q == std::string::npos ? std::string::npos : q - p - 1));   // "" is the root package
+      s.insert(line.substr(p + 1, q == std::string::npos ? std::string::npos : q - p - 1));
       p = q;
     }
   }
-  return !out->packages.empty();
+  return !out->shards.empty();
 }
 
 bool load_graph_file(const std::string& path, GraphResult* out) {
@@ -134,8 +168,9 @@ bool acquire_graph(Env& env, const FarmConfig& cfg, const Profile& prof, const s
   sorted.erase(std::unique(sorted.begin(), sorted.end()), sorted.end());
   std::string key = sha256_hex(commit + "|" + prof.config + "|" + (closure ? "closure" : "set") + "|" + join(sorted, "\n"));
   std::string dir = graph_cache_dir(), path = dir + "/graph-" + key.substr(0, 24) + ".tsv";
-  if (load_graph_file(path, out) && (!out->want_packages || load_packages_file(path + ".pkgs", out))) { out->from_cache = true; return true; }
-  out->deps.clear(); out->edges = 0; out->packages.clear();   // a graph file with no packages next to it is read again when they are wanted
+  const std::string shards_path = out->shard_map ? shards_file_for(path, *out->shard_map) : "";
+  if (load_graph_file(path, out) && (!out->shard_map || load_shards_file(shards_path, out))) { out->from_cache = true; return true; }
+  out->deps.clear(); out->edges = 0; out->shards.clear();   // a graph file with no shard closures next to it is read again when they are wanted
   const Worker* w = query_worker(cfg);
   if (!w) { *err = "no worker to run the query on"; return false; }
   out->worker = w->name;
@@ -153,12 +188,14 @@ bool acquire_graph(Env& env, const FarmConfig& cfg, const Profile& prof, const s
   // the worker (only the edges that touch `//` matter). The queries' stderr is kept and its tail is the error message when they fail.
   std::string script =
       "cd " + d.first + " && export PATH=$HOME/bz/bin:$PATH LANG=C.UTF-8 LC_ALL=C.UTF-8 && Q=$(mktemp) && cat > $Q && "
-      "{ echo 'kind(\"rule\", deps(set('; cat $Q; echo ')))'; } > $Q.1 && { echo 'deps(set('; cat $Q; echo '))'; } > $Q.2 && "
+      "{ echo 'kind(\"rule\", deps(set('; cat $Q; echo ')))'; } > $Q.1 && { echo 'deps(set('; cat $Q; echo '))'; } > $Q.2 && { echo 'buildfiles(deps(set('; cat $Q; echo ')))'; } > $Q.3 && "
       "echo '===RULES==='; bazel " + startup + " query --noimplicit_deps --keep_going --query_file=$Q.1 --output=label 2>$Q.err1; echo \"rc=$?\" >> $Q.err1; "
       "echo '===GRAPH==='; bazel " + startup + " query --noimplicit_deps --keep_going --query_file=$Q.2 --output=graph --nograph:factored 2>$Q.err2 "
       "| grep ' -> ' | grep -v '^ *\"@[^\"]*\" -> \"@'; echo \"rc=$?\" >> $Q.err2; echo '===END==='; "
+      "echo '===LOADS==='; if " + std::string(out->shard_map ? "true" : "false") + "; then bazel " + startup + " query --noimplicit_deps --keep_going --query_file=$Q.3 --output=xml 2>/dev/null "
+      "| sed -n -e 's|^ *<source-file .*name=\"\\([^\"]*\\)\" package_contains_errors.*|B \\1|p' -e 's|^ *<load name=\"\\([^\"]*\\)\"/>|L \\1|p'; fi; echo '===LEND==='; "
       "echo '===ERR==='; tail -c 700 $Q.err1; tail -c 700 $Q.err2; "
-      "bazel " + startup + " shutdown >/dev/null 2>&1; rm -f $Q $Q.1 $Q.2 $Q.err1 $Q.err2";
+      "bazel " + startup + " shutdown >/dev/null 2>&1; rm -f $Q $Q.1 $Q.2 $Q.3 $Q.err1 $Q.err2";
   std::string in;
   for (const auto& l : sorted) in += "\"" + l + "\"\n";
   double t0 = env.now();
@@ -168,6 +205,8 @@ bool acquire_graph(Env& env, const FarmConfig& cfg, const Profile& prof, const s
   std::string why = x == std::string::npos ? r.err.substr(0, 300) : r.out.substr(x + 9);
   if (a == std::string::npos || b == std::string::npos || e == std::string::npos) { *err = w->name + ": the bazel query did not finish (exit " + std::to_string(r.rc) + "): " + why; return false; }
   std::set<std::string> rules = sched::parse_labels(r.out.substr(a + 10, b - a - 10));
+  std::map<std::string, std::set<std::string>> loads;   // the .bzl files each package's BUILD file loads (a source file's shard must be had too), for the shard closures
+  { size_t la = r.out.find("===LOADS==="), le = r.out.find("===LEND==="); if (la != std::string::npos && le != std::string::npos && le > la) loads = parse_loads(r.out.substr(la + 10, le - la - 10)); }
   sched::RawGraph raw;
   sched::parse_graph(r.out.substr(b + 10, e - b - 10), &raw);
   if (rules.empty() && closure) { *err = w->name + ": the bazel query returned no targets: " + why; return false; }
@@ -183,14 +222,14 @@ bool acquire_graph(Env& env, const FarmConfig& cfg, const Profile& prof, const s
   for (const auto& kv : out->deps) { f << kv.first; for (const auto& y : kv.second) f << '\t' << y; f << '\n'; }
   f.close();
   rename((path + ".tmp").c_str(), path.c_str());
-  if (out->want_packages) {
+  if (out->shard_map) {
     std::set<std::string> ns;
     for (const auto& kv : out->deps) ns.insert(kv.first);
-    out->packages = package_closures(raw, ns);
-    std::ofstream pf(path + ".pkgs.tmp");
-    for (const auto& kv : out->packages) { pf << kv.first; for (const auto& y : kv.second) pf << '\t' << y; pf << '\n'; }
+    out->shards = shard_closures(raw, ns, *out->shard_map, &rules, &loads);
+    std::ofstream pf(shards_path + ".tmp");
+    for (const auto& kv : out->shards) { pf << kv.first; for (const auto& y : kv.second) pf << '\t' << y; pf << '\n'; }
     pf.close();
-    rename((path + ".pkgs.tmp").c_str(), (path + ".pkgs").c_str());
+    rename((shards_path + ".tmp").c_str(), shards_path.c_str());
   }
   return true;
 }
