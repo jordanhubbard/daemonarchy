@@ -272,7 +272,7 @@ slot per CPU (the Nix build queued in 130 chunks of four across five workers), t
 What the Nix step found that the plain build did not:
 
 - **Build-tree RUNPATH.** Libraries and programs linked against a dependency's stage directory carry `bazel-out/.../<dep>.stage/usr/lib` in their RUNPATH, which the Nix packager
-  (`build/nix/stage.py`) rejects. The generated recipes now strip build-tree entries after install (`patchelf`, in the worker profile).
+  (`nixtool stage` (`build/tools/stage.cc`)) rejects. The generated recipes now strip build-tree entries after install (`patchelf`, in the worker profile).
 - **Memory is a capacity too.** Six concurrent Bazel servers on a 12 GB VM were killed ("Server terminated abruptly"); at three slots they ran. A node's admission has to account for
   the memory a task will use, not only CPUs and the pressure it measures after the fact.
 - **A submission must depend on its sync.** Chunks sent to workers that did not yet have the commit failed with "no such directory"; the product's submit has to place the tree first.

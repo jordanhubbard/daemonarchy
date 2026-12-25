@@ -1,6 +1,10 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+load("//build/dist:defs.bzl", "dist_set")
 load("//build/nix:defs.bzl", "nix_pkg", "nix_system_index")
 load("//build/rules:kbi.bzl", "kmod_linux_pkg")
+load("//build/tests:fake_install.bzl", "fake_install")
 load("//build/rules:pkg.bzl", "daemonarchy_pkg", "upstream_build")
 load("//build/rules:sbom.bzl", "sbom_dep")
 
@@ -233,11 +237,25 @@ filegroup(
     output_group = "digest",
 )
 
-sh_test(
+# 6. The dist_set rule end to end on one package (fake_install stands in for nix_install, which stages with BSD tar): the package index, the store and a (partial) set of profiles/base.
+fake_install(
+    name = "sample_install",
+    src = "fixtures/upstream_src.sh",
+    pname = "sample-install",
+    version = "1.0",
+)
+
+dist_set(
+    name = "sample_dist_set",
+    abi = "freebsd16.0-amd64",
+    arch = "amd64",
+    pkgs = [":sample_install"],
+)
+
+cc_test(
     name = "unified_pipeline_test",
-    srcs = ["run_py_test.sh"],
+    srcs = ["unified_pipeline_test.cc"],
     args = [
-        "build/tests/test_unified_pipeline.py",
         "$(location :unified_report)",
         "$(location :unified_nix)",
         "$(location :unified_names)",
@@ -245,12 +263,12 @@ sh_test(
         "$(location :sample_core_tool_manifest)",
         "$(location //build/abi:fingerprint)",
         "$(location :linuxdrv_kbi_digest)",
-        "$(location //build/nix:stage.py)",
-        "$(location //build/nix:index.py)",
         "$(location :sample_upstream_manifest)",
+        "$(locations :sample_dist_set)",
     ],
+    copts = ["-std=c++20"],
     data = [
-        "test_unified_pipeline.py",
+        ":sample_dist_set",
         ":sample_upstream_manifest",
         ":linuxdrv_kbi_digest",
         ":sample_core_tool_manifest",
@@ -258,8 +276,6 @@ sh_test(
         ":unified_nix",
         ":unified_report",
         ":unified_unresolved",
-        "//build/nix:index.py",
-        "//build/nix:stage.py",
         "//build/abi:fingerprint",
         "//:components/compatibility/component.md",
         "//:components/desktop/component.md",
@@ -270,21 +286,15 @@ sh_test(
         "//:components/updates/component.md",
         "//:components/verified-boot/component.md",
     ],
+    deps = ["//build/tools:testing"],
+    linkopts = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []}),
+    additional_linker_inputs = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []}),
 )
 
-# DIST-001: NAR writer, FastCDC chunker, manifests, chunk store and reassembly (build/dist/dist.py).
-sh_test(
-    name = "dist_format_test",
-    srcs = ["run_py_test.sh"],
-    args = ["build/tests/test_dist_format.py"],
-    data = [
-        "test_dist_format.py",
-        "//:scripts/peer-fetch.py",
-        "//build/dist:dist.py",
-    ],
-)
+# DIST-001 (NAR writer, FastCDC chunker, chunk store, pack), mkindex and the manifest-to-set tool are tested by //build/tools:disttool_test;
+# the stager, the indexes, the digests and the component tools by //build/tools:nixtool_test.
 
-# DIST-002: distribution manifests, manifest-to-set tool, and the shipped base and desktop manifests.
+# DIST-002: distribution manifests (manifest.py) and the shipped base and desktop manifests; the manifest-to-set tool is tested by //build/tools:disttool_test.
 sh_test(
     name = "manifest_test",
     srcs = ["run_py_test.sh"],
@@ -293,8 +303,6 @@ sh_test(
         "test_manifest.py",
         "//build/closure:manifest.py",
         "//build/closure:manifest.schema.json",
-        "//build/closure:mkdist.py",
-        "//build/dist:dist.py",
         "//profiles:manifests",
     ],
 )
@@ -334,20 +342,6 @@ sh_test(
         "test_measure_wrappers.py",
         "//build/closure:manifest.py",
         "//build/deps:measure_wrappers.py",
-    ],
-)
-
-# DIST-001 peer routes: scripts/peer-serve.py serves /chunks, /paths, /sets; dist.py reads a list of sources.
-sh_test(
-    name = "dist_peer_test",
-    srcs = ["run_py_test.sh"],
-    args = ["build/tests/test_dist_peer.py"],
-    data = [
-        "test_dist_peer.py",
-        "//:scripts/peer-fetch.py",
-        "//:scripts/peer-serve.py",
-        "//:scripts/peer-discover.py",
-        "//build/dist:dist.py",
     ],
 )
 
@@ -444,28 +438,5 @@ sh_test(
         "//pkgs/security/sshd:sshd",
         "//pkgs/security/sshd-session:sshd-session",
         "//pkgs/security/sshd-auth:sshd-auth",
-    ],
-)
-
-sh_test(
-    name = "gen_nix_components_test",
-    srcs = ["run_py_test.sh"],
-    args = ["build/tests/test_gen_nix_components.py"],
-    data = [
-        "test_gen_nix_components.py",
-        "//build/nix:check_nix.py",
-        "//build/nix:gen_nix_components.py",
-    ],
-)
-
-# INSTALL-001 image assembly: store directories and the package index from staged components (build/dist/mkindex.py).
-sh_test(
-    name = "mkindex_test",
-    srcs = ["run_py_test.sh"],
-    args = ["build/tests/test_mkindex.py"],
-    data = [
-        "test_mkindex.py",
-        "//build/dist:dist.py",
-        "//build/dist:mkindex.py",
     ],
 )

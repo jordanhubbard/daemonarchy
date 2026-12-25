@@ -195,7 +195,7 @@ dist_set(
 )
 
 # The distribution sets from //:world and the manifests (docs/roadmap/nix-installer.md, "Distribution builds"): every component of the world,
-# the installer, dnix/pkg, farmd with its kinds and the make shim, packed by the manifest's closure (build/closure/mkdist.py). The manifest's
+# the installer, dnix/pkg, farmd with its kinds and the make shim, packed by the manifest's closure (//build/tools:disttool). The manifest's
 # port: roots have no package yet, so the sets are partial and the report names what is missing. Packages whose LICENSE_PERMS forbid
 # redistribution are left out. Build under --config=freebsd; unsigned (signing is the release step).
 [

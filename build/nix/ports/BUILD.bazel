@@ -4,8 +4,6 @@ load("//build/nix/ports:tables.bzl", "ROWS", "VERIFIED_AARCH64", "VERIFIED_AMD64
 exports_files([
     "builder.sh",
     "default.nix.tpl",
-    "nixindex.py",
-    "nixport.py",
     "install-ports.sh",
     "check-nix.sh",
 ])

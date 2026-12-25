@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Tests for build/closure/manifest.py and mkdist.py: distribution manifests (DIST-002).
+"""Tests for build/closure/manifest.py: distribution manifests (DIST-002). The manifest-to-set tool (mkdist) is C++ and tested by
+//build/tools:disttool_test.
 
 Run: python3 build/tests/test_manifest.py   (also registered as //build/tests:manifest_test)."""
 import copy
@@ -26,8 +27,6 @@ def load(name, rel):
 
 sys.path.insert(0, str(ROOT / "build" / "closure"))
 mf = load("manifest", "build/closure/manifest.py")
-dist = load("dist", "build/dist/dist.py")
-mk = load("mkdist", "build/closure/mkdist.py")
 
 
 def read(path):
@@ -130,10 +129,10 @@ class Identity(unittest.TestCase):
         self.assertEqual(mf.digest(reordered), d)
         self.assertNotEqual(mf.digest(manifest(roots=[ref("port:a/c")])), d)
 
-    def test_canonical_form_is_distpys(self):
+    def test_canonical_form_is_the_distribution_formats(self):
+        """Sorted keys, no spaces, UTF-8 (the C++ tools, dnix and disttool, produce the same bytes: //build/tools:disttool_test)."""
         m = manifest(roots=[ref("port:a/b", note="é")])
-        self.assertEqual(mf.canonical(m), dist.canonical(m))
-        self.assertEqual(mf.digest(m), dist.manifest_digest(m))
+        self.assertEqual(mf.canonical(m), json.dumps(m, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode())
 
 
 class Composition(Dirs):
@@ -237,210 +236,7 @@ class Shipped(unittest.TestCase):
                              "build dependencies must not be runtime roots")
 
 
-def make_store(tmp, name, content, link=None):
-    """A tiny store path: <32 nix32 chars>-<name> holding one file."""
-    h = (name.encode().hex() + "0" * 32)[:32].translate(str.maketrans("eotu", "abcd"))
-    h = "".join(c if c in dist.NIX32 else "a" for c in h)
-    p = os.path.join(tmp, "%s-%s" % (h, name))
-    os.makedirs(os.path.join(p, "bin"))
-    with open(os.path.join(p, "bin", name), "w") as f:
-        f.write(content)
-    return p
-
-
-SMALL = {"min": 1024, "avg": 4096, "max": 16384}
-
-
-class MkDist(Dirs):
-    def setUp(self):
-        super().setUp()
-        self.stores = tempfile.mkdtemp(prefix="mfs-")
-        self.addCleanup(shutil.rmtree, self.stores, True)
-        self.a = make_store(self.stores, "alpha", "alpha\n" * 50)
-        self.b = make_store(self.stores, "beta", "beta\n" * 50)
-        self.c = make_store(self.stores, "gamma", "gamma\n" * 50)
-        self.index = {"format": mk.INDEX_FORMAT, "world": ["bazel://w/a"],
-                      "packages": {"bazel://w/a": {"store": self.a, "requires": ["port:x/b"]},
-                                   "port:x/b": {"store": self.b, "requires": []},
-                                   "port:x/c": {"store": self.c, "requires": ["port:x/missing"]}}}
-        self.put(manifest("base", roots=[ref("world:members")], default=True))
-        self.put(manifest("desk", includes=["base"], roots=[ref("port:x/c")]))
-
-    def test_closure_follows_requires_and_world(self):
-        res = mf.resolve(self.finder, "base", "amd64")
-        pkgs, missing = mk.closure(res, self.index)
-        self.assertEqual([p["ref"] for p in pkgs], ["bazel://w/a", "port:x/b"])
-        self.assertEqual(missing, [])
-        self.assertTrue(pkgs[0]["root"])
-        self.assertFalse(pkgs[1]["root"])
-
-    def test_missing_is_an_error_unless_partial(self):
-        res = mf.resolve(self.finder, "desk", "amd64")
-        with self.assertRaises(mf.ManifestError) as cm:
-            mk.closure(res, self.index)
-        self.assertIn("port:x/missing", str(cm.exception))
-        pkgs, missing = mk.closure(res, self.index, partial=True)
-        self.assertEqual(missing, ["port:x/missing"])
-        self.assertEqual(len(pkgs), 3)
-
-    def test_set_records_manifest_and_unpacks(self):
-        out = os.path.join(self.tmp, "store")
-        os.makedirs(out)
-        res = mk.make_set(self.finder, "base", "amd64", self.index, out, "freebsd16.0-amd64-test")
-        self.assertEqual(res["packages"], 2)
-        sm = read_json(os.path.join(out, "sets", res["set"] + ".json"))
-        self.assertEqual(sm["manifest"], {"name": "base", "version": "1.0.0", "digest": mf.digest(self.finder.get("base"))})
-        self.assertEqual(sm["name"], "base")
-        self.assertEqual(sm["signatures"], [])
-        stored = os.path.join(out, "manifests", res["manifest"] + ".json")
-        self.assertEqual(mf.digest(read_json(stored)), res["manifest"])
-        target = os.path.join(self.tmp, "target")
-        r = dist.unpack(res["set"], dist.Sources([out]), target)
-        self.assertEqual(r["paths"], 2)
-        self.assertEqual(read(os.path.join(target, os.path.basename(self.a), "bin", "alpha")), "alpha\n" * 50)
-
-    def test_partial_set_is_named_partial(self):
-        out = os.path.join(self.tmp, "store")
-        os.makedirs(out)
-        res = mk.make_set(self.finder, "desk", "amd64", self.index, out, "abi", partial=True)
-        sm = read_json(os.path.join(out, "sets", res["set"] + ".json"))
-        self.assertEqual(sm["name"], "desk-partial")
-        self.assertEqual(res["missing"], ["port:x/missing"])
-
-    def test_same_manifest_same_set(self):
-        o1, o2 = os.path.join(self.tmp, "s1"), os.path.join(self.tmp, "s2")
-        os.makedirs(o1)
-        os.makedirs(o2)
-        r1 = mk.make_set(self.finder, "base", "amd64", self.index, o1, "abi")
-        r2 = mk.make_set(self.finder, "base", "amd64", self.index, o2, "abi")
-        self.assertEqual(r1["set"], r2["set"])
-
-    def test_dist_pack_refuses_to_replace_reserved_meta(self):
-        store = dist.ChunkStore(os.path.join(self.tmp, "s"), dist.Zstd(3))
-        os.makedirs(store.root)
-        with self.assertRaises(dist.DistError):
-            dist.pack(store, [self.a], "n", "1", meta={"paths": []})
-
-    def test_restricted_packages_stay_off_a_release_set(self):
-        """LICENSE_PERMS: no-*-mirror packages are left out of the set (and named in it); no-*-sell ones are packed and marked."""
-        self.index["packages"]["port:x/b"]["license_perms"] = ["no-pkg-mirror", "dist-sell"]
-        self.index["packages"]["bazel://w/a"]["license_perms"] = ["dist-mirror", "no-dist-sell", "auto-accept"]
-        out = os.path.join(self.tmp, "store")
-        os.makedirs(out)
-        res = mk.make_set(self.finder, "base", "amd64", self.index, out, "abi")
-        self.assertEqual((res["packages"], res["paths"]), (1, 1))
-        self.assertEqual(res["withheld"], ["port:x/b"])
-        self.assertEqual(res["no_sell"], ["bazel://w/a"])
-        sm = read_json(os.path.join(out, "sets", res["set"] + ".json"))
-        self.assertEqual(sm["name"], "base")
-        self.assertEqual(sm["license"], {"withheld": [{"ref": "port:x/b", "name": os.path.basename(self.b)}], "no_sell": ["bazel://w/a"]})
-        self.assertEqual(dist.unpack(res["set"], dist.Sources([out]), os.path.join(self.tmp, "t"))["paths"], 1)
-        self.assertFalse(os.path.exists(os.path.join(self.tmp, "t", os.path.basename(self.b))))
-        # kept on request: a private set, named so that nobody publishes it
-        out2 = os.path.join(self.tmp, "private")
-        os.makedirs(out2)
-        res2 = mk.make_set(self.finder, "base", "amd64", self.index, out2, "abi", include_restricted=True)
-        sm2 = read_json(os.path.join(out2, "sets", res2["set"] + ".json"))
-        self.assertEqual((res2["paths"], sm2["name"]), (2, "base-private"))
-        self.assertEqual(sm2["license"]["private"], ["port:x/b"])
-        self.assertNotIn("withheld", sm2["license"])
-        # an index may state the lists itself
-        del self.index["packages"]["port:x/b"]["license_perms"]
-        self.index["no_redistribute"] = ["port:x/b"]
-        self.assertEqual(mk.make_set(self.finder, "base", "amd64", self.index, os.path.join(self.tmp, "s3"), "abi")["withheld"], ["port:x/b"])
-        # a set with nothing it may carry is an error, not an empty set
-        self.index["packages"]["bazel://w/a"]["license_perms"] = ["no-pkg-mirror"]
-        with self.assertRaises(mf.ManifestError):
-            mk.make_set(self.finder, "base", "amd64", self.index, os.path.join(self.tmp, "s4"), "abi")
-
-    def test_restricted_verb_lists_what_a_publisher_must_not_copy(self):
-        import contextlib, io
-        self.index["packages"]["port:x/b"]["license_perms"] = ["no-pkg-mirror"]
-        self.index["packages"]["port:x/c"]["license_perms"] = ["no-dist-sell"]
-        ip = os.path.join(self.tmp, "index.json")
-        with open(ip, "w") as f:
-            json.dump(self.index, f)
-        for argv, want in ((["restricted", "--index", ip], [os.path.basename(self.b)]),
-                           (["restricted", "--index", ip, "--no-sell"], [os.path.basename(self.c)])):
-            buf = io.StringIO()
-            with contextlib.redirect_stdout(buf):
-                self.assertEqual(mk.main(argv), 0)
-            self.assertEqual(buf.getvalue().split(), want)
-
-    def test_apps_catalog_marks_no_sell_and_names_withheld(self):
-        self.put(manifest("lic", includes=["base"], roots=[ref("port:x/b")],
-                          optional=[ref("port:x/c", default=False, note="free to mirror, not to sell"), ref("bazel://w/a", default=False, note="not redistributable")]))
-        self.index["packages"]["port:x/c"]["requires"] = []
-        self.index["packages"]["port:x/c"]["license_perms"] = ["dist-mirror", "no-pkg-sell"]
-        self.index["packages"]["bazel://w/a"]["license_perms"] = ["no-dist-mirror"]
-        self.index["packages"]["bazel://w/a"]["requires"] = []
-        out = os.path.join(self.tmp, "apps")
-        os.makedirs(out)
-        cat, _ = mk.make_apps(self.finder, ["lic"], "amd64", self.index, out, "abi")
-        self.assertEqual([a["name"] for a in cat["apps"]], ["c"])
-        self.assertTrue(cat["apps"][0]["no_sell"])
-        self.assertEqual(cat["withheld"], [{"name": "a", "packages": [os.path.basename(self.a)]}])
-
-    def test_apps_catalog(self):
-        """One set per optional entry and unselected component; the catalog names them; an entry not built yet is reported."""
-        self.put(manifest("withopt", includes=["base"], roots=[ref("port:x/b")],
-                          optional=[ref("port:x/c", default=False, note="not default; goes with gamma"), ref("port:x/b2", default=False, note="later")],
-                          components=[{"id": "extras", "title": "Extras", "description": "more", "default": False, "when": "user",
-                                       "roots": [ref("bazel://w/a")]}]))
-        self.index["packages"]["port:x/c"]["requires"] = []          # gamma is complete in this index
-        out = os.path.join(self.tmp, "apps")
-        os.makedirs(out)
-        cat, skipped = mk.make_apps(self.finder, ["withopt"], "amd64", self.index, out, "abi")
-        self.assertEqual(cat["format"], "daemonarchy-apps/1")
-        self.assertEqual(cat["arch"], "amd64")
-        self.assertEqual([a["name"] for a in cat["apps"]], ["c", "extras"])
-        self.assertEqual(skipped, [{"name": "b2", "missing": ["port:x/b2"]}])
-        by = {a["name"]: a for a in cat["apps"]}
-        self.assertEqual(by["c"]["kind"], "optional")
-        self.assertEqual(by["c"]["category"], "x")
-        self.assertEqual(by["c"]["comment"], "not default")
-        self.assertEqual(by["extras"]["kind"], "component")
-        # each set is in the store, named for its app, and unpacks to its closure
-        sm = read_json(os.path.join(out, "sets", by["c"]["set"] + ".json"))
-        self.assertEqual((sm["name"], sm["version"]), ("c", "1.0.0"))
-        self.assertEqual(sm["app"], {"name": "c", "kind": "optional"})
-        target = os.path.join(self.tmp, "t2")
-        self.assertEqual(dist.unpack(by["c"]["set"], dist.Sources([out]), target)["paths"], 1)
-        em = read_json(os.path.join(out, "sets", by["extras"]["set"] + ".json"))
-        self.assertEqual(len(em["paths"]), 2)                       # alpha and its requirement beta
-        # the same inputs give the same catalog
-        out2 = os.path.join(self.tmp, "apps2")
-        os.makedirs(out2)
-        cat2, _ = mk.make_apps(self.finder, ["withopt"], "amd64", self.index, out2, "abi")
-        self.assertEqual(cat, cat2)
-        # two entries of one name are refused
-        self.put(manifest("dup", optional=[ref("port:x/c", default=False, note="a"), ref("port:y/c", default=False, note="b")]))
-        with self.assertRaises(mf.ManifestError):
-            mk.make_apps(self.finder, ["dup"], "amd64", self.index, out, "abi")
-
-    def test_catalog(self):
-        a, d = mf.digest(self.finder.get("base")), mf.digest(self.finder.get("desk"))
-        cat = mk.catalog(["base:amd64:%s:%s" % ("1" * 64, a), "desk:aarch64:%s:%s" % ("2" * 64, d)], self.finder)
-        self.assertEqual(cat["format"], "daemonarchy-profiles/1")
-        self.assertEqual([p["id"] for p in cat["profiles"]], ["base-amd64", "desk-aarch64"])
-        self.assertTrue(cat["profiles"][0]["default"])
-        self.assertEqual(cat["profiles"][0]["manifest"], a)
-        with self.assertRaises(mf.ManifestError):
-            mk.catalog(["base:amd64:%s:%s" % ("1" * 64, "0" * 64)], self.finder)
-        self.put(manifest("other", default=True))
-        o = mf.digest(self.finder.get("other"))
-        with self.assertRaises(mf.ManifestError):
-            mk.catalog(["base:amd64:%s:%s" % ("1" * 64, a), "other:amd64:%s:%s" % ("3" * 64, o)], self.finder)
-
-    def test_catalog_has_the_shape_the_installer_reads(self):
-        """The catalog this tool writes has the fields the installer's parser (cc/plan.cc parse_catalog) requires."""
-        a = mf.digest(self.finder.get("base"))
-        cat = mk.catalog(["base:amd64:%s:%s" % ("1" * 64, a)], self.finder)
-        self.assertEqual(cat["format"], "daemonarchy-profiles/1")
-        p = cat["profiles"][0]
-        self.assertEqual((p["id"], p["arch"], p["set"], p["manifest"]), ("base-amd64", "amd64", "1" * 64, a))
-        self.assertTrue(p["title"])
-
+class Cli(Dirs):
     def test_cli(self):
         out = subprocess.run([sys.executable, str(ROOT / "build/closure/manifest.py"), "validate",
                               str(ROOT / "profiles" / "base.manifest.json")], capture_output=True, text=True)

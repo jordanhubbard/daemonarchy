@@ -4,7 +4,7 @@
 - **Owning queue item:** [DIST-002](active-work.md#dist-002-distribution-manifests-are-first-class-and-drive-every-distribution-closure)
 - **Completion / archival evidence:** pending; schema, validator, resolver and manifest-to-set tool exist with tests (`build/tests/test_manifest.py`), and `base`/`desktop` manifests are read by the installer (INSTALL-001; see [the closure](monorepo-closure.md))
 - **Owner decision (operator, 2026-12-20):** distribution manifests are first-class citizens. A release engineer defines any manifest and its distribution set, and the installer consumes it at installation time. If the ISO has no default manifest the installer prompts for one, and manifests can be downloaded at install time. All distribution closures are manifest driven: nothing is listed by hand anywhere else.
-- **Files:** `build/closure/manifest.py` (validate, digest, resolve), `build/closure/mkdist.py` (manifest to DIST-001 set), `build/closure/manifest.schema.json` (the same schema for other tools), `profiles/*.manifest.json`, `build/tests/test_manifest.py`.
+- **Files:** `build/closure/manifest.py` (validate, digest, resolve), `build/tools/mkdist.cc` (`disttool resolve|closure|set|apps|restricted|catalog|dist-set`: manifest to DIST-001 set; C++ since 2026-12-24, with its own resolver that reads the same manifests as `manifest.py`), `build/closure/manifest.schema.json` (the same schema for other tools), `profiles/*.manifest.json`, `build/tests/test_manifest.py` (the manifest rules) and `build/tools/disttool_test.cc` (resolve, closure, set, apps, catalog; `//build/tools:disttool_test`).
 
 A manifest answers one question: *what is in this distribution, and what does the installer say about it?* The set (DIST-001, [distribution format](distribution-format.md)) is the answer in bytes; the manifest is the answer in names. The manifest is the source, the set is derived from it by a tool, and a set records which manifest made it.
 
@@ -75,7 +75,7 @@ A component is an optional part of a manifest: `id`, `title`, `description`, `de
 ## Identity, signing and reference
 
 - **Identity.** A manifest is identified by its digest: SHA-256 of its canonical JSON without `signatures` (`manifest.py digest`, the same rule as `dist.manifest_digest`). Two manifests with equal bodies are the same manifest whatever their file names or key order, and signing one never changes who it is.
-- **Reference by a set.** `mkdist.py set` records the manifest in the set manifest as `"manifest": {"name", "version", "digest"}` and stores the manifest file in the chunk store as `manifests/<digest>.json`, served next to `chunks/`, `paths/` and `sets/` (so local peers, S3 and GitHub serve it the same way, and `dist.py` sources can fetch it). Because the set digest covers that field, a signed set binds the manifest it was made from: the installer can show the title and description it got from the manifest, knowing the set really contains what that manifest says.
+- **Reference by a set.** `disttool set` records the manifest in the set manifest as `"manifest": {"name", "version", "digest"}` and stores the manifest file in the chunk store as `manifests/<digest>.json`, served next to `chunks/`, `paths/` and `sets/` (so local peers, S3 and GitHub serve it the same way, and the dnix sources can fetch it). Because the set digest covers that field, a signed set binds the manifest it was made from: the installer can show the title and description it got from the manifest, knowing the set really contains what that manifest says.
 - **Trust.** The root of trust is the signed set. A manifest that arrives alone (downloaded to choose from) is **untrusted data**: the installer may display it and use it to find a set, but it installs only a set whose signature verifies against a trusted key, and refuses a set whose `manifest.digest` differs from the manifest it showed the user. A manifest may also carry its own signature (`daemonarchy-dist-manifest/1 <digest>`, Ed25519, ASCII message). The installer shows signed and unsigned manifests differently and asks the user to confirm an unsigned one. **PROVISIONAL:** the manifest and set signature messages are proposals until SIGN-001 fixes them, and a change touches only the signer and `pkgs/sysutils/daemonarchy-install/daemonarchy_install/verify.py`. Builders make unsigned manifests and sets; keys stay with the key holder.
 
 ## Making a distribution from a manifest
@@ -84,11 +84,13 @@ A release engineer writes `profiles/mine.manifest.json` (or keeps it in any dire
 
 ```sh
 python3 build/closure/manifest.py validate mine.manifest.json
-python3 build/closure/mkdist.py resolve mine --arch amd64 --dir .
-python3 build/closure/mkdist.py closure mine --arch amd64 --dir . --index index.json
-python3 build/closure/mkdist.py set     mine --arch amd64 --dir . --index index.json --out STORE --abi ABI
-python3 build/closure/mkdist.py catalog --out catalog.json mine:amd64:SETDIGEST:MANIFESTDIGEST
+bazel run //build/tools:disttool -- resolve mine --arch amd64 --dir .
+bazel run //build/tools:disttool -- closure mine --arch amd64 --dir . --index index.json
+bazel run //build/tools:disttool -- set mine --arch amd64 --dir . --index index.json --out STORE --abi ABI
+bazel run //build/tools:disttool -- catalog --out catalog.json --dir . mine:amd64:SETDIGEST:MANIFESTDIGEST
 ```
+
+`disttool` finds manifests only in the `--dir` directories (repeatable, first wins) and in `$DAEMONARCHY_PROFILES`; unlike the Python tool it has no default `profiles/` next to the script, so pass `--dir profiles` for the shipped ones. The `dist_set` rule (`build/dist/defs.bzl`) runs `disttool dist-set`, which makes the package index and the set in one process. The C++ resolver is a port of `manifest.py`'s `problems_of`, `resolve` and `digest`: the two are kept equal by hand, the shipped `profiles/` are resolved by both in their tests.
 
 `set` writes the DIST-001 chunk store and prints the set digest. `index.json` (`daemonarchy-index/1`) maps each ref to the store path its build produced and to the refs it needs at run time; the closure tool ([closure doc](monorepo-closure.md)) produces it from the Bazel and Nix outputs. A ref the index does not describe is an error: the set would be incomplete. `--partial` builds what it can, reports the rest and names the set `NAME-partial` so no installer mistakes it for a release. The tool signs nothing and reads no key.
 
@@ -110,7 +112,7 @@ steps 1, 2, 4, 5 and 6 above (medium catalog and manifests; the default rule; do
 manifest by path or URL; the set check and the check that the set's `manifest.digest` equals the catalog's; the install record `var/db/daemonarchy/distribution.json`).
 **Trust applies as written**: the signed set is the root; a manifest is fetched by digest and must hash to it; the standalone `daemonarchy-dist-manifest/1` signature is optional;
 an unbound, unsigned manifest needs explicit confirmation (`confirm_unverified_manifest` unattended). Not implemented: step 3's components (`when` and `user` parts), and
-`--from`/`--discover` spellings (the sources are the installer's `sources` list). Receipts, 2026-12-21: the set of `profiles/base` made by `mkdist.py set --partial` (the three
+`--from`/`--discover` spellings (the sources are the installer's `sources` list). Receipts, 2026-12-21: the set of `profiles/base` made by `mkdist.py set --partial` (now `disttool set --partial`) (the three
 packages standing for `world:members` were made from the build host; 15 roots not built) was installed from its manifest digest onto virtual disks and booted to the login banner on
 amd64 (QEMU/KVM) and aarch64 (QEMU/hvf); a manifest changed under its digest was refused.
 

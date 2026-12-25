@@ -47,7 +47,7 @@ Members under a `tests/` directory count as validation, not world, whatever the 
 
 What it cannot see is printed at the end of every run: Bazel dependencies between targets (give `--graph` a `bazel query` dump to add them), whether an imported package builds or matches the old tree (that is the stagecmp check), open pull requests unless given, ports outside the index unless `--ports-tree` is given, and run-time dependencies of ports. The graph collector was not run for this first table (the tree is a sparse clone; no full Bazel load), so the closure below is roots and world members, not their transitive dependencies.
 
-Tests: `build/tests/test_closure.py` (synthetic tree; also run on msibsd). Deriving sets and the installer catalog from a manifest is `build/closure/mkdist.py` ([distribution manifests](distribution-manifests.md)): `mkdist.py resolve|closure|set|catalog`. A set needs an index (`daemonarchy-index/1`) of built store paths; building that index is the job of the nix slice once packages exist, so a real set can only be made for the part of the closure that builds.
+Tests: `build/tests/test_closure.py` (synthetic tree; also run on msibsd). Deriving sets and the installer catalog from a manifest is `//build/tools:disttool` (`build/tools/mkdist.cc`) ([distribution manifests](distribution-manifests.md)): `disttool resolve|closure|set|catalog`. A set needs an index (`daemonarchy-index/1`) of built store paths; building that index is the job of the nix slice once packages exist, so a real set can only be made for the part of the closure that builds.
 
 ## Status at 2026-12-20
 

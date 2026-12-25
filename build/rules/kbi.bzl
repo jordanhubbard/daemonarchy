@@ -13,38 +13,18 @@ def _kernel_kbi_impl(ctx):
     digest_file = ctx.actions.declare_file(ctx.label.name + ".kbi.digest")
     inputs = sorted(headers, key = lambda f: f.short_path) + [symbols]
     args = ctx.actions.args()
+    args.add("kbi")
     args.add(ctx.attr.kind)
     args.add(digest_file.path)
     args.add(symbols.path)
     for h in sorted(headers, key = lambda f: f.short_path):
         args.add(h.short_path + "=" + h.path)
-    ctx.actions.run_shell(
+    ctx.actions.run(
+        executable = ctx.executable._nixtool,
         inputs = inputs,
         outputs = [digest_file],
         mnemonic = "KernelKbiDigest",
-        use_default_shell_env = True,
         progress_message = "Computing %s KBI digest for %s" % (ctx.attr.kind, ctx.label),
-        command = """python3 - "$@" <<'PY'
-import hashlib, os, sys
-kind, out_path, sym_path = sys.argv[1], sys.argv[2], sys.argv[3]
-h = hashlib.sha256()
-h.update(("kbi:" + kind + "\\n").encode("utf-8"))
-h.update(b"symbols\\n")
-with open(sym_path, "rb") as f:
-    h.update(f.read())
-for pair in sorted(sys.argv[4:]):
-    rel, path = pair.split("=", 1)
-    files = [(rel, path)]
-    if os.path.isdir(path):
-        files = sorted((rel + "/" + os.path.relpath(os.path.join(d, n), path), os.path.join(d, n))
-                       for d, _, ns in os.walk(path) for n in ns)
-    for r, pth in files:
-        h.update(("hdr:" + r + "\\n").encode("utf-8"))
-        with open(pth, "rb") as f:
-            h.update(f.read())
-with open(out_path, "w", encoding="utf-8") as out:
-    out.write(h.hexdigest() + "\\n")
-PY""",
         arguments = [args],
     )
     return [
@@ -64,6 +44,7 @@ kernel_kbi = rule(
         "kind": attr.string(mandatory = True, values = ["freebsd", "linuxdrv"]),
         "headers": attr.label_list(allow_files = True, mandatory = True),
         "symbols": attr.label(allow_single_file = True, mandatory = True),
+        "_nixtool": attr.label(default = "//build/tools:nixtool", executable = True, cfg = "exec"),
     },
     provides = [KernelKbiInfo],
 )
@@ -106,6 +87,7 @@ def _kmod_pkg_impl(ctx):
             kbi_provides = [],
             modes = [],
             aliases = ctx.attr.aliases,
+            license_perms = [],
         ),
     ]
 
