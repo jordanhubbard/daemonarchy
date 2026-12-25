@@ -23,6 +23,7 @@
 
 #include "client.hpp"
 #include "farm_args.hpp"
+#include "farm_gc.hpp"
 #include "http.hpp"
 
 namespace farmd {
@@ -369,6 +370,7 @@ const char* kHelp =
     "  --resume REPORT      rebuild only what failed or was left unfinished in a previous --report\n"
     "  --report FILE        write the JSON report              --json   print the JSON report instead of the table\n"
     "  --list               print the resolved targets per manifest and ABI and exit\n"
+    "  --no-gc              do not clean the workers' disks before and after the run (farmctl farm gc --help)\n"
     "  --no-sync            do not distribute the tree         --poll S   seconds between polls (default 15)\n"
     "  --progress-interval S   seconds between the progress lines, one per manifest and ABI (default 15)\n"
     "  --no-background-everything   (release) do not build everything behind the blockers\n"
@@ -419,6 +421,12 @@ void evaluate(Env& env, const fanout::RunResult& rr, Outcome* o) {
   for (const auto& kv : rr.away) o->away.insert(kv.first);
 }
 
+std::string join_names(const std::set<std::string>& s) {
+  std::string o;
+  for (const auto& x : s) o += (o.empty() ? "" : ",") + x;
+  return o;
+}
+
 std::string scrape_metrics(const std::string& cache_url) {
   if (cache_url.empty()) return "";
   Response r;
@@ -449,7 +457,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   ParsedArgs a;
   std::string err;
   if (!parse_args(args, {"config", "commit", "manifest", "gate", "targets", "only", "abis", "chunk", "retries", "resume", "report", "poll", "progress-interval", "repo", "tree", "label"},
-                  {"allow-dirty", "fail-fast", "keep-going", "json", "list", "no-sync", "no-background-everything", "detach", "write", "help", "h"}, false, &a, &err)) {
+                  {"allow-dirty", "no-gc", "fail-fast", "keep-going", "json", "list", "no-sync", "no-background-everything", "detach", "write", "help", "h"}, false, &a, &err)) {
     fprintf(stderr, "farmctl: %s\n%s", err.c_str(), kHelp);
     return kUsage;
   }
@@ -634,6 +642,28 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   int retries = atoi(a.get("retries", "2").c_str());
   double poll = atof(a.get("poll", "15").c_str());
   double t0 = env.now();
+  // Disk space is part of the release cycle: what earlier runs left on the workers is removed first (output bases unused for two hours; trees go through
+  // the shard sync's own gc), and again when the run ends, however it ends. What was freed is reported per worker.
+  std::vector<Worker> all_workers = cfg.workers;
+  std::map<std::string, long long> freed_kb;
+  Json gc_log = Json::array();
+  std::mutex gc_mu;
+  auto note_gc = [&](const std::string& when, const std::vector<gc::Result>& rs) {
+    std::lock_guard<std::mutex> l(gc_mu);
+    for (const auto& r : rs) {
+      env.log("gc " + when + ": " + gc::summary_line(r));
+      for (const auto& x : r.removed) env.log("gc " + when + ":   " + r.worker + " removed " + x.name + " (" + x.reason + ")");
+      freed_kb[r.worker] += r.freed_kb;
+      Json j = gc::to_json(r);
+      j["when"] = when;
+      gc_log.push(j);
+    }
+  };
+  if (!a.has("no-gc")) {
+    gc::Options go;
+    go.max_age = 7200; go.trees = false;
+    note_gc("before", gc::gc_all(env, cfg, all_workers, go));
+  }
   if (!a.has("no-sync")) {
     std::vector<Worker> live;
     for (const auto& w : cfg.workers) if (env.room(w) >= 0) live.push_back(w);
@@ -667,12 +697,29 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   // Progress: every run reports its chunks; the label states of all runs are kept together, and one line per (manifest, ABI) is printed every
   // --progress-interval seconds (default 15) by whichever run polls next.
   fanout::Shared shared;
+  std::map<std::string, double> gc_started;
+  std::vector<std::thread> gc_threads;
   std::mutex pmu;
   std::map<std::string, std::map<std::string, char>> lstate;   // abi -> label -> b(uilt) f(ailed) r(unning) q(ueued)
   double last_print = -1e18, interval = atof(a.get("progress-interval", "15").c_str());
   auto make_hooks = [&](const std::string& tag, int prio, bool yield) {
     fanout::Hooks h;
     h.priority = prio;
+    h.base_prefix = "rel";
+    h.base_budget_mib = cfg.farm.get("base_budget_mib").as_int(6144);
+    h.low_disk = [&](const Worker& w) {   // a worker too full to take a chunk is cleaned (oldest bases first, trees too) while the others work
+      if (a.has("no-gc")) return;
+      std::lock_guard<std::mutex> l(gc_mu);
+      double now = env.now();
+      if (gc_started.count(w.name) && now - gc_started[w.name] < 600) return;
+      gc_started[w.name] = now;
+      gc_threads.emplace_back([&, w] {
+        gc::Options go;
+        go.max_age = 600; go.keep_recent = 0; go.max_used_pct = 80;
+        auto r = gc::gc_worker(env, cfg, w, go);
+        note_gc("low disk", {r});
+      });
+    };
     h.shared = &shared;
     h.tag = tag;
     h.yield = yield;
@@ -680,7 +727,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
       if (g_interrupted) return true;
       return a.has("fail-fast") && failed_any.load();
     };
-    h.progress = [&](const std::vector<fanout::Chunk>& chunks, size_t up, size_t ex) {
+    h.progress = [&](const std::vector<fanout::Chunk>& chunks, size_t up, size_t ex, const std::set<std::string>& low) {
       std::lock_guard<std::mutex> l(pmu);
       for (const auto& c : chunks) {
         if (c.state == "failed") failed_any = true;
@@ -702,8 +749,8 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
             char st = it == lstate[kv.first].end() ? 'q' : it->second;
             n[st == 'b' ? 0 : st == 'f' ? 1 : st == 'r' ? 2 : st == 's' ? 4 : 3]++;
           }
-          env.log(fmt("%-11s %-8s [%s] built %zu/%zu labels, %zu failed, %zu skipped, %zu running, %zu queued; workers up %zu, excluded %zu", p.name.c_str(), p.gate.c_str(), kv.first.c_str(),
-                      n[0], kv.second.size(), n[1], n[4], n[2], n[3], up, ex));
+          env.log(fmt("%-11s %-8s [%s] built %zu/%zu labels, %zu failed, %zu skipped, %zu running, %zu queued; workers up %zu, excluded %zu%s%s", p.name.c_str(), p.gate.c_str(), kv.first.c_str(),
+                      n[0], kv.second.size(), n[1], n[4], n[2], n[3], up, ex, low.empty() ? "" : ", low disk: ", join_names(low).c_str()));
         }
     };
     return h;
@@ -725,6 +772,12 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   Outcome out;
   evaluate(env, rfg, &out);
   evaluate(env, rbg, &out);
+  for (auto& t : gc_threads) t.join();
+  if (!a.has("no-gc")) {   // also after Ctrl-C: the tasks that are still stopping are busy and stay
+    gc::Options go;
+    go.max_age = 3600;
+    note_gc("after", gc::gc_all(env, cfg, all_workers, go));
+  }
 
   // ---- report ----------------------------------------------------------------------------------------------------------------------------
   Json rep = Json::object();
@@ -788,6 +841,8 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     mj.push(m);
   }
   rep["manifests"] = mj;
+  rep["gc"] = gc_log;
+  { Json f = Json::object(); for (const auto& kv : freed_kb) f[kv.first] = kv.second; rep["freed_kb"] = f; }
   int rc = interrupted ? kInterrupted : blocker_bad ? kBlockerFailed : advisory_bad ? kAdvisoryFailed : kOk;
   rep["exit_status"] = static_cast<long long>(rc);
   rep["release_blockers_passed"] = !blocker_bad && !interrupted;
@@ -805,6 +860,11 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
           printf("  FAILED %s/%s %s  (worker %s, task %s)\n", m.get("name").str().c_str(), kv.first.c_str(), f.get("label").str().c_str(), f.get("worker").str().c_str(), f.get("task").str().c_str());
     printf("\n%s in %llds on commit %s%s\n", rc == kOk ? "all built" : interrupted ? "cancelled" : blocker_bad ? "RELEASE BLOCKERS FAILED" : "advisory failures only (release blockers passed)",
            static_cast<long long>(env.now() - t0), commit.substr(0, 12).c_str(), rate >= 0 ? fmt(", cache hit rate %.0f%%", rate * 100).c_str() : "");
+    if (!freed_kb.empty()) {
+      printf("disk freed on the workers:");
+      for (const auto& kv : freed_kb) printf(" %s %.1f GiB;", kv.first.c_str(), static_cast<double>(kv.second) / (1024.0 * 1024.0));
+      printf("\n");
+    }
     if (a.has("report")) printf("report: %s  (rebuild what failed: farmctl build %s --resume %s)\n", a.get("report").c_str(), sub.c_str(), a.get("report").c_str());
   }
   return rc;

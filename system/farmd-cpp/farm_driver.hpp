@@ -37,6 +37,7 @@ struct FarmConfig {
   std::string cache_url, workdir = "~/bz/farm", out_root = "~/bz/farm-out";
   long long wall_seconds = 28800, lost_after = 300;
   bool incremental_sync = true, farmd_only = false;
+  Json farm;                             // "farm" section: gc_keep (output base names the gc never removes), base_budget_mib (see fanout::build_script)
   Json srcsync;                          // Null: defaults; false: shard path off; object: endpoint, bucket, key files, peers, mesh
   std::vector<Worker> workers;
   // Filled by prepare_shards when an object store is configured.
@@ -90,6 +91,8 @@ class Env {
   }
   // Cancels a task this driver submitted (a Ctrl-C); an Env that cannot ignores it.
   virtual void cancel(const Worker& w, const std::string& id) { (void)w; (void)id; }
+  // The disk utilization farmd reports for the worker (status.utilization.disk, 0..1); -1 when unknown.
+  virtual double disk_utilization(const Worker& w) { (void)w; return -1; }
   virtual TaskInfo task(const Worker& w, const std::string& id) = 0;
   virtual std::string task_log(const Worker& w, const std::string& id) = 0;
   virtual double now() = 0;
@@ -159,6 +162,10 @@ bool prepare_shards(Env& env, FarmConfig& c, const std::string& commit);
 // Has the worker's own farmd assemble `tree` (absolute) from the published manifest, with `base` (absolute, "" for none) as the tree to reuse, after a
 // gc that keeps the two newest trees. Returns the one-line summary; throws std::runtime_error when the farmd cannot do it (it lacks the srcsync
 // endpoint, it is unreachable, the job fails): the caller falls back.
+// The worker's farmd drops its old trees (keeping `keep`, those a task builds in, and the shards they use) and trims the shard cache; the result is
+// {trees_removed, shards_removed}. Throws std::runtime_error when farmd cannot (unreachable, no srcsync endpoint).
+Json srcsync_gc(Env& env, const Worker& w, const std::string& farm_dir, const std::string& cache, int keep);
+
 std::string shard_sync(Env& env, const FarmConfig& c, const Worker& w, const std::string& base_dir, const std::string& commit12, const std::string& base_commit12);
 
 int farm_command(Env& env, const std::vector<std::string>& args);      // farmctl farm ...
@@ -172,8 +179,10 @@ std::string find_infra(const std::string& text);
 std::vector<std::string> failed_labels(const std::string& log, const std::vector<std::string>& among = {});
 long long slots(const Worker& w, double gib_per_server = 6);
 std::vector<std::vector<std::string>> cut(const std::vector<std::string>& targets, size_t count, size_t max_bytes = 2800);
+// base empty: the chunk's own output base `<label><idx>`, removed whole when the chunk ends. base set: that directory under out_root, kept (but its
+// execroot and install trimmed when it is larger than budget_mib).
 std::string build_script(const FarmConfig& c, const Profile& p, const Worker& w, const std::string& c12, const std::string& label, int idx, const std::string& abi,
-                         const std::vector<std::string>& targets);
+                         const std::vector<std::string>& targets, const std::string& base = "", long long budget_mib = 6144);
 
 struct Chunk {
   int idx = 0;
@@ -183,6 +192,7 @@ struct Chunk {
   const Worker* worker = nullptr;
   std::string tid, state = "queued", note;
   std::vector<std::string> failed;
+  int slot = -1;                            // the worker's output base slot this chunk builds in (stable bases only)
   std::vector<std::string> failed_labels;   // of `targets`, the labels the log of a failed task names as failed (empty: it did not say)
 };
 
@@ -200,6 +210,14 @@ struct RunResult {
 struct Shared {
   std::mutex mu;
   std::map<std::string, std::map<std::string, long long>> running, queued;   // run tag -> worker -> chunks, run tag -> abi -> chunks
+  std::map<std::string, std::map<std::string, std::set<int>>> slots;         // run tag -> worker -> output base slots in use
+  void publish_slots(const std::string& tag, const std::map<std::string, std::set<int>>& s) { std::lock_guard<std::mutex> l(mu); slots[tag] = s; }
+  std::set<int> others_slots(const std::string& tag, const std::string& worker) {
+    std::lock_guard<std::mutex> l(mu);
+    std::set<int> out;
+    for (const auto& kv : slots) if (kv.first != tag && kv.second.count(worker)) out.insert(kv.second.at(worker).begin(), kv.second.at(worker).end());
+    return out;
+  }
   void publish(const std::string& tag, const std::map<std::string, long long>& r, const std::map<std::string, long long>& q) {
     std::lock_guard<std::mutex> l(mu);
     running[tag] = r;
@@ -219,8 +237,17 @@ struct Shared {
   }
 };
 struct Hooks {
-  std::function<void(const std::vector<Chunk>&, size_t workers_up, size_t workers_excluded)> progress;
+  std::function<void(const std::vector<Chunk>&, size_t workers_up, size_t workers_excluded, const std::set<std::string>& low_disk)> progress;
   std::function<bool()> stop;
+  // Output bases: with a prefix, chunk N of a worker builds in `<out_root>/<prefix>-<abi>-<slot>`, the lowest slot not in use on that worker by this or
+  // any run of the process, and the base is kept for the next run (the Bazel action cache stays warm; the disk is bounded by one base per concurrent
+  // chunk, trimmed to `base_budget_mib`). Without one each chunk has a base of its own that its script removes when it ends.
+  std::string base_prefix;
+  long long base_budget_mib = 6144;
+  // A worker whose disk utilization is at or above this is given no chunk (0: no check) and is reported as "low disk"; low_disk is called for it
+  // (the caller cleans it) and the run goes on with the others and with this worker again when it has room.
+  double disk_limit = 0.92;
+  std::function<void(const Worker&)> low_disk;
   int priority = 0;
   Shared* shared = nullptr;
   std::string tag = "run";
@@ -242,6 +269,7 @@ int command(Env& env, const std::vector<std::string>& args);            // farmc
 
 // The entry from farmctl: "farm", "fanout" or "scrape" followed by their arguments. Returns the exit status.
 int farm_driver_main(const std::string& which, const std::vector<std::string>& args);
+
 // farmctl srcsync publish|fetch|gc (farm_shards.cpp): the shard operations on their own.
 int srcsync_main(const std::vector<std::string>& args);
 

@@ -140,7 +140,7 @@ std::vector<std::vector<std::string>> cut(const std::vector<std::string>& target
 }
 
 std::string build_script(const FarmConfig& c, const Profile& p, const Worker& w, const std::string& c12, const std::string& label, int idx, const std::string& abi,
-                         const std::vector<std::string>& targets) {
+                         const std::vector<std::string>& targets, const std::string& base, long long budget_mib) {
   std::string cache = !w.cache_url.empty() ? w.cache_url : c.cache_url;
   long long s = slots(w);
   std::vector<std::string> flags = {"--config=" + p.config + "-" + abi, "--keep_going", "--skip_incompatible_explicit_targets", "--curses=no", "--color=no", "--noshow_progress",
@@ -149,12 +149,16 @@ std::string build_script(const FarmConfig& c, const Profile& p, const Worker& w,
   // The server is shut down when the chunk ends: each chunk has its own output root, and a Bazel server left idle keeps a JVM of a few GiB
   // resident for hours. Dozens of finished chunks exhausted the swap of a 31 GiB worker and the kernel began killing the servers that were working.
   auto d = dirs(c, w, c12);
-  std::string root = d.second + "/" + label + std::to_string(idx);
+  std::string root = d.second + "/" + (base.empty() ? label + std::to_string(idx) : base);
   // UTF-8 for the Bazel client and its JVM: with no UTF-8 locale the JVM reads file names as ISO-8859-1 and a source tree with names like
   // "utf8-test-ßµ™∃" or "这" fails on every worker ("error reading file"). JVM arguments are startup options, so they come before the verb.
   return "cd " + d.first + " && export PATH=$HOME/bz/bin:$PATH LANG=C.UTF-8 LC_ALL=C.UTF-8 && bazel --host_jvm_args=-Dfile.encoding=UTF-8 --host_jvm_args=-Dsun.jnu.encoding=UTF-8 "
          "--output_user_root=" + root + " build " + join(flags, " ") + " " + join(targets, " ") + "; rc=$?; "
-         "bazel --output_user_root=" + root + " shutdown >/dev/null 2>&1; rm -rf " + root + "/install " + root + "/execroot 2>/dev/null; exit $rc";
+         "bazel --output_user_root=" + root + " shutdown >/dev/null 2>&1; " +
+         (base.empty()
+              ? "rm -rf " + root + " 2>/dev/null; "   // nothing is kept: the remote cache holds the results
+              : "kb=$(du -sk " + root + " 2>/dev/null | cut -f1); [ \"${kb:-0}\" -le " + std::to_string(std::max(0LL, budget_mib) * 1024) + " ] || rm -rf " + root + "/install " + root + "/execroot 2>/dev/null; ") +
+         "exit $rc";
 }
 
 RunResult run(Env& env, const FarmConfig& c, const Profile& p, const std::string& commit, const std::vector<std::string>& targets, const std::vector<std::string>& abis,
@@ -189,6 +193,7 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
   std::deque<Chunk*> queue;
   for (auto& ck : R.chunks) queue.push_back(&ck);
   std::vector<Chunk*> running;
+  std::set<std::string> low_disk;   // workers refused a chunk for their disk, as of the last round
   auto erase = [](auto& v, Chunk* x) { v.erase(std::remove(v.begin(), v.end(), x), v.end()); };
   double stop_at = deadline > 0 ? deadline : env.now() + 8 * 3600;
   while ((!queue.empty() || !running.empty()) && env.now() < stop_at) {
@@ -253,7 +258,7 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
     if (hooks && hooks->progress) {   // what was just collected is shown now, not after the placement round
       size_t up = 0;
       for (const auto& kv : by_abi) up += kv.second.size();
-      hooks->progress(R.chunks, up, R.excluded.size());
+      hooks->progress(R.chunks, up, R.excluded.size(), low_disk);
     }
     // place: the worker with the most room that is accepting; each worker is asked once per round, all at once, and one that refuses is not asked again
     auto publish = [&]() {
@@ -262,14 +267,29 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
       for (const Chunk* x : running) r[x->worker->name]++;
       for (const Chunk* x : queue) q[x->abi]++;
       hooks->shared->publish(hooks->tag, r, q);
+      std::map<std::string, std::set<int>> sl;
+      for (const Chunk* x : running) if (x->slot >= 0) sl[x->worker->name].insert(x->slot);
+      hooks->shared->publish_slots(hooks->tag, sl);
     };
     publish();
     std::map<const Worker*, long long> rooms;
     if (!queue.empty()) {
       std::vector<const Worker*> asked;
       for (const auto& kv : by_abi) for (const Worker* w : kv.second) asked.push_back(w);
-      std::vector<long long> got = par(asked, [&](const Worker* w) { return env.room(*w); });
-      for (size_t i = 0; i < asked.size(); i++) rooms[asked[i]] = got[i];
+      bool check_disk = hooks && hooks->disk_limit > 0;
+      std::vector<std::pair<long long, double>> got = par(asked, [&](const Worker* w) {
+        long long r = env.room(*w);
+        return std::make_pair(r, check_disk && r >= 0 ? env.disk_utilization(*w) : -1.0);
+      });
+      for (size_t i = 0; i < asked.size(); i++) {
+        rooms[asked[i]] = got[i].first;
+        if (check_disk && got[i].second >= hooks->disk_limit) {   // farmd's own admission refuses at about this level: say so, clean the worker, place elsewhere
+          rooms[asked[i]] = 0;
+          if (!low_disk.count(asked[i]->name)) env.log(fmt("%s: disk %.0f%% full, no chunk is placed on it until it has been cleaned", asked[i]->name.c_str(), got[i].second * 100));
+          low_disk.insert(asked[i]->name);
+          if (hooks->low_disk) hooks->low_disk(*asked[i]);
+        } else low_disk.erase(asked[i]->name);
+      }
     }
     for (Chunk* ck : std::vector<Chunk*>(queue.begin(), queue.end())) {
       if (hooks && hooks->yield && hooks->shared && hooks->shared->others_queued(hooks->tag, ck->abi) > 0) continue;   // the blocking run goes first
@@ -288,8 +308,16 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
       std::stable_sort(cands.begin(), cands.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
       const Worker* w = cands[0].second;
       ck->attempt++;
+      int slot = -1;
+      std::string base;
+      if (hooks && !hooks->base_prefix.empty()) {   // the lowest output base slot free on this worker, among this run's chunks and every other run's
+        std::set<int> used = hooks->shared ? hooks->shared->others_slots(hooks->tag, w->name) : std::set<int>();
+        for (const Chunk* x : running) if (x->worker == w && x->slot >= 0) used.insert(x->slot);
+        for (slot = 0; used.count(slot); slot++) {}
+        base = hooks->base_prefix + "-" + ck->abi + "-" + std::to_string(slot);
+      }
       Submitted s = env.submit_prio(*w, fmt("%s-%s-%s-%d-a%d", label.c_str(), c12.c_str(), ck->abi.c_str(), ck->idx, ck->attempt), 28800, "fanout", "1",
-                                    build_script(c, p, *w, c12, label, ck->idx, ck->abi, ck->targets), hooks ? hooks->priority : 0);
+                                    build_script(c, p, *w, c12, label, ck->idx, ck->abi, ck->targets, base, hooks ? hooks->base_budget_mib : 6144), hooks ? hooks->priority : 0);
       if (s.kind == Sub::Error) {
         ck->attempt--;
         ck->state = "failed";
@@ -299,7 +327,7 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
         continue;
       }
       if (s.kind != Sub::Ok) { ck->attempt--; continue; }
-      ck->worker = w; ck->tid = s.id; ck->state = "running";
+      ck->worker = w; ck->tid = s.id; ck->state = "running"; ck->slot = slot;
       erase(queue, ck);
       running.push_back(ck);
       rooms[w]--;
@@ -308,7 +336,7 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
     if (hooks && hooks->progress) {
       size_t up = 0;
       for (const auto& kv : by_abi) up += kv.second.size();
-      hooks->progress(R.chunks, up, R.excluded.size());
+      hooks->progress(R.chunks, up, R.excluded.size(), low_disk);
     }
     env.sleep(poll);
   }

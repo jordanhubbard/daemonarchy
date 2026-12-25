@@ -4,6 +4,10 @@
 
 ### Added (1.7, on `main`)
 
+- Disk space is part of the release cycle: `farmctl farm gc` (all workers at once, `--dry-run`, `--keep-recent`, `--max-used`, `--local` for the dispatcher host)
+  removes stale Bazel output bases, old trees and shards; `farmctl build` reuses one output base per worker slot (`rel-<abi>-<slot>`) instead of one per chunk
+  per run, runs the gc before and after (`--no-gc`), reports what was freed per worker, and places no chunk on a worker whose disk is 92% full (it cleans it
+  and says `low disk`). The `fanout` chunk script removes its output base when it ends.
 - No Python in the monorepo maintainer tooling of `build/closure`, `build/fetch`, `build/cutover` and `build/tests`: the
   default-entry check is C++ (`bazel run //build/closure:check_targets -- --tree .`, test `//build/closure:check_targets_test`); the
   label check, the `pkgs/INDEX` generator and the world-member generator are Lua 5.4 (`lua5.4 build/closure/check_labels.lua`,

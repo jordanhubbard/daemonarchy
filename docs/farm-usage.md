@@ -61,6 +61,10 @@ The older static partitioner is `farmctl farm sync|targets|plan|run|stop --confi
 
 `farmctl build world` (the base manifest), `farmctl build ports` (the `everything` manifest: every buildable package) and `farmctl build release` (base and desktop as release blockers, everything advisory behind them) run the fan-out above for you: they find your farm (a farm of one without a fleet), enumerate the targets from the distribution manifests, build with back-pressure, retries and failover, keep going past failures and report per manifest and ABI, with `--resume` and `--detach`. See [release builds](release-builds.md). `make buildworld` and `make -C /usr/ports build-all` run them.
 
+## Disk space on the workers: farmctl farm gc
+
+`farmctl farm gc [--worker NAME]... [--dry-run] [--max-age S] [--keep-recent N] [--keep-trees N] [--max-used PCT] [--keep GLOB]` removes stale Bazel output bases, old trees and shards on every worker at once, never what a running or queued task names; `farmctl farm gc --local --yes` does it for the host you run on. `farmctl build` runs it before and after (see [release builds](release-builds.md#disk-space)). Farm config keys: `farm.gc_keep` (names never removed) and `farm.base_budget_mib`.
+
 ## Operating the farm
 
 For the person who runs the workers. Flags below are from `farmctl --help` and `farmctl fleet tune`.
