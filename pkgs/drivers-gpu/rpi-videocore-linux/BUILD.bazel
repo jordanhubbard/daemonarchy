@@ -14,10 +14,7 @@ load("//build/rules:pkg.bzl", "daemonarchy_pkg")
 
 package(default_visibility = ["//visibility:public"])
 
-exports_files([
-    "SOURCE.json",
-    "extract_deb_kmods.py",
-])
+exports_files(["SOURCE.json"])
 
 RPI_DEB = "@source_refs//:pkgs_drivers_gpu_rpi_videocore_linux"
 VERSION = "6.12.96"
@@ -25,10 +22,7 @@ INSTALL_DIR = "boot/linuxdrv/6.12.96+rpt-rpi-v8"
 
 genrule(
     name = "extract_videocore_kmods",
-    srcs = [
-        RPI_DEB,
-        "extract_deb_kmods.py",
-    ],
+    srcs = [RPI_DEB],
     outs = [
         "drm_shmem_helper.ko",
         "drm_dma_helper.ko",
@@ -36,25 +30,8 @@ genrule(
         "vc4.ko",
         "videocore.sha256",
     ],
-    cmd = """
-DEB=""
-for f in $(SRCS); do
-  case "$$f" in *.deb) DEB="$$f" ;; esac
-done
-python3 $(location extract_deb_kmods.py) "$$DEB" \
-  $(location drm_shmem_helper.ko) \
-  $(location drm_dma_helper.ko) \
-  $(location v3d.ko) \
-  $(location vc4.ko)
-python3 -c '
-import hashlib, pathlib, sys
-lines = []
-for p in sys.argv[1:-1]:
-    fp = pathlib.Path(p)
-    lines.append(f"{hashlib.sha256(fp.read_bytes()).hexdigest()}  {fp.name}")
-pathlib.Path(sys.argv[-1]).write_text("\\n".join(lines) + "\\n")
-' $(location drm_shmem_helper.ko) $(location drm_dma_helper.ko) $(location v3d.ko) $(location vc4.ko) $(location videocore.sha256)
-""",
+    cmd = "$(location //build/tools:debkmods) EXTRACT $(location %s) $(location drm_shmem_helper.ko) $(location drm_dma_helper.ko) $(location v3d.ko) $(location vc4.ko) --sha256-file $(location videocore.sha256)" % RPI_DEB,
+    tools = ["//build/tools:debkmods"],
 )
 
 filegroup(
