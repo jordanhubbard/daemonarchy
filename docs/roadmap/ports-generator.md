@@ -42,4 +42,4 @@ Of the 671 ports in scope: 64 were native when the tool was written, the generat
 
 - aarch64 builds of the generated packages: reported by #1140 (130/130 Nix packages), not re-verified for this page (x86 first).
 - Option states other than the defaults, hooks with conditionals, and ports with several distfiles.
-- The generated packages are not yet wired into the base and desktop closures; `build/closure/closure.py` reports where they stand.
+- The generated packages are not yet wired into the base and desktop closures; `//build/closure:check_targets` states which default entries still lack a target.

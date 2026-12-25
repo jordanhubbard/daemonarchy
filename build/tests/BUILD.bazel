@@ -1,4 +1,5 @@
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//build/closure:lua_test.bzl", "lua_test")
 load("//build/nix:defs.bzl", "nix_pkg", "nix_system_index")
 load("//build/rules:kbi.bzl", "kmod_linux_pkg")
 load("//build/rules:pkg.bzl", "daemonarchy_pkg", "upstream_build")
@@ -299,32 +300,6 @@ sh_test(
     ],
 )
 
-# DIST-002: required-closure status tool (synthetic tree).
-sh_test(
-    name = "closure_test",
-    srcs = ["run_py_test.sh"],
-    args = ["build/tests/test_closure.py"],
-    data = [
-        "test_closure.py",
-        "//build/closure:closure.py",
-        "//build/closure:manifest.py",
-    ],
-)
-
-# Default-enabled closure table (docs/roadmap/default-closure.md).
-sh_test(
-    name = "default_closure_test",
-    srcs = ["run_py_test.sh"],
-    args = ["build/tests/test_default_closure.py"],
-    data = [
-        "test_default_closure.py",
-        "//build/closure:closure.py",
-        "//build/closure:default_closure.py",
-        "//build/closure:manifest.py",
-        "//build/deps:measure_wrappers.py",
-    ],
-)
-
 # Language-ecosystem wrapper measurement (docs/roadmap/language-ecosystem-lockfiles.md).
 sh_test(
     name = "measure_wrappers_test",
@@ -348,82 +323,6 @@ sh_test(
         "//:scripts/peer-serve.py",
         "//:scripts/peer-discover.py",
         "//build/dist:dist.py",
-    ],
-)
-
-sh_test(
-    name = "monoimport_test",
-    srcs = ["run_py_test.sh"],
-    args = ["build/tests/test_monoimport.py"],
-    data = [
-        "test_monoimport.py",
-        "//build/fetch:monoimport.py",
-    ],
-)
-
-sh_test(
-    name = "gen_world_members_test",
-    srcs = ["run_py_test.sh"],
-    args = ["build/tests/test_gen_world_members.py"],
-    data = [
-        "test_gen_world_members.py",
-        "//build:gen_world_members.py",
-        "//build:world_exclusions.txt",
-    ],
-)
-
-sh_test(
-    name = "taxonomy_test",
-    srcs = ["run_py_test.sh"],
-    args = ["build/tests/test_taxonomy.py"],
-    data = [
-        "test_taxonomy.py",
-        "//build/fetch:gentaxonomy.py",
-        "//build/fetch:rename_taxonomy.py",
-        "//build/fetch:taxonomy-base.tsv",
-        "//build/fetch:taxonomy-map.tsv",
-        "//build/fetch:freebsd-path-map.json",
-    ],
-)
-
-sh_test(
-    name = "genpathmap_test",
-    srcs = ["run_py_test.sh"],
-    args = ["build/tests/test_genpathmap.py"],
-    data = [
-        "test_genpathmap.py",
-        "//build/fetch:genpathmap.py",
-        "//build/fetch:gentaxonomy.py",
-        "//build/fetch:monoimport.py",
-        "//build/fetch:freebsd-path-map.json",
-        "//build/fetch:provenance",
-    ],
-)
-
-sh_test(
-    name = "genindex_test",
-    srcs = ["run_py_test.sh"],
-    args = ["build/tests/test_genindex.py"],
-    data = [
-        "test_genindex.py",
-        "//build/fetch:genindex.py",
-    ],
-)
-
-# DIST-002: default manifest entries need a target. The checkout-wide part (every default entry has a package) skips itself
-# in the sandbox, where pkgs/ is not data; CI runs it on the checkout: python3 build/closure/check_targets.py --tree .
-sh_test(
-    name = "dist_targets_test",
-    srcs = ["run_py_test.sh"],
-    args = ["build/tests/test_dist_targets.py"],
-    data = [
-        "test_dist_targets.py",
-        "//build/closure:check_targets.py",
-        "//build/closure:closure.py",
-        "//build/closure:manifest.py",
-        "//build/closure:pending-targets.txt",
-        "//build/deps:measure_wrappers.py",
-        "//profiles:manifests",
     ],
 )
 
@@ -468,4 +367,34 @@ sh_test(
         "//build/dist:dist.py",
         "//build/dist:mkindex.py",
     ],
+)
+
+# Repository maintenance tools in Lua (the operator's language rule: C, C++ and Lua; no Python in the base). The default-entry check
+# (check_targets) is C++ and its test is //build/closure:check_targets_test.
+lua_test(
+    name = "check_labels_test",
+    script = "test_check_labels.lua",
+    data = ["//build/closure:check_labels.lua"],
+)
+
+lua_test(
+    name = "genindex_test",
+    script = "test_genindex.lua",
+    data = ["//build/fetch:genindex.lua"],
+)
+
+lua_test(
+    name = "gen_world_members_test",
+    script = "test_gen_world_members.lua",
+    data = [
+        "//build:gen_world_members.lua",
+        "//build:world_exclusions.txt",
+    ],
+)
+
+# build/rules/dep_env.sh: the dependency environment of upstream_build recipes (runs sh; the test is Lua).
+lua_test(
+    name = "dep_env_test",
+    script = "test_dep_env.lua",
+    data = ["//build/rules:dep_env.sh"],
 )
