@@ -21,9 +21,9 @@
   `farmctl fanout` is the 1:n submit-and-collect driver (placement on the worker with the most room, retry
   elsewhere, one result; registry and DNS failures count as infrastructure failures and are retried). The fleet web page and
   Prometheus metrics (`/v1/metrics`) with `farmctl scrape`.
-- Source shards: the commit's tree reaches workers as content-addressed shards (`srcsync.py`, per-package); with
+- Source shards: the commit's tree reaches workers as content-addressed shards (`farmctl srcsync` and `farmd`, per-package); with
   `mesh.src_dir` set, farmd announces the shards it holds and serves them at `GET /v1/src/<sha256>`, and
-  `srcsync.py fetch --mesh` asks the mesh first. The earlier `srcsync.py serve` is retired.
+  `farmd` asks the mesh first when it assembles a tree (`POST /v1/srcsync/assemble`). `srcsync.py` and its python3 worker requirement are gone (farmd 1.7.4); shards are byte-identical to the old ones.
 - Ports: `tools/portgen` generates native Bazel packages from FreeBSD ports without running `make` (131 generated and
   building on amd64 in the first batches; Nix packages for them). Drivers are grouped as `pkgs/drivers-<class>/<name>`.
 - Bazel and Nix: src and ports build natively with Bazel (Bazel 9.3.3, `//:world`, a platform per CPU so the shared remote

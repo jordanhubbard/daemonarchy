@@ -109,6 +109,33 @@ std::string sigv4_authorization(const std::string& method, const std::string& ca
   return "AWS4-HMAC-SHA256 Credential=" + access_key + "/" + scope + ", SignedHeaders=" + signed_headers + ", Signature=" + hex_of(hmac_sha256(k, to_sign));
 }
 
+std::string s3_presign_query(const std::string& host, const std::string& canonical_uri, const std::string& access_key, const std::string& secret_key,
+                             const std::string& region, const std::string& amz_date, long long ttl) {
+  std::string day = amz_date.substr(0, 8), scope = day + "/" + region + "/s3/aws4_request";
+  std::map<std::string, std::string> q{{"X-Amz-Algorithm", "AWS4-HMAC-SHA256"}, {"X-Amz-Credential", access_key + "/" + scope}, {"X-Amz-Date", amz_date},
+                                       {"X-Amz-Expires", std::to_string(ttl)}, {"X-Amz-SignedHeaders", "host"}};
+  std::vector<std::pair<std::string, std::string>> enc;
+  for (const auto& kv : q) enc.push_back({url_encode(kv.first), url_encode(kv.second)});
+  std::sort(enc.begin(), enc.end());
+  std::string qs;
+  for (const auto& kv : enc) qs += (qs.empty() ? "" : "&") + kv.first + "=" + kv.second;
+  std::string canonical = "GET\n" + canonical_uri + "\n" + qs + "\nhost:" + host + "\n\nhost\nUNSIGNED-PAYLOAD";
+  std::string to_sign = "AWS4-HMAC-SHA256\n" + amz_date + "\n" + scope + "\n" + sha256_hex(canonical);
+  std::string k = hmac_sha256("AWS4" + secret_key, day);
+  k = hmac_sha256(k, region);
+  k = hmac_sha256(k, "s3");
+  k = hmac_sha256(k, "aws4_request");
+  return qs + "&X-Amz-Signature=" + hex_of(hmac_sha256(k, to_sign));
+}
+
+std::string s3_presign_get(const S3Options& o, const std::string& key, long long ttl, const std::string& amz_date) {
+  std::string ep = o.endpoint;
+  while (!ep.empty() && ep.back() == '/') ep.pop_back();
+  std::string authority = ep.substr(ep.find("://") == std::string::npos ? 0 : ep.find("://") + 3);
+  std::string uri = "/" + url_encode(o.bucket) + "/" + encode_path(o.prefix + key);
+  return ep + uri + "?" + s3_presign_query(authority, uri, o.access_key, o.secret_key, o.region, amz_date.empty() ? amz_now() : amz_date, ttl);
+}
+
 bool S3Store::call(const std::string& method, const std::string& key, const std::map<std::string, std::string>& query, const std::string& body,
                    int* status, std::string* resp, std::string* err) {
   std::string ep = o_.endpoint;
@@ -153,6 +180,17 @@ bool S3Store::get(const std::string& key, std::string* body, bool* found, std::s
   if (st == 404) return true;
   if (st / 100 != 2) { *err = why(st, *body); return false; }
   *found = true;
+  return true;
+}
+
+bool S3Store::head(const std::string& key, bool* exists, std::string* err) {
+  int st = 0;
+  std::string resp;
+  *exists = false;
+  if (!call("HEAD", key, {}, "", &st, &resp, err)) return false;
+  if (st == 404) return true;
+  if (st / 100 != 2) { *err = "S3 status " + std::to_string(st); return false; }
+  *exists = true;
   return true;
 }
 
