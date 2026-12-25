@@ -606,4 +606,19 @@ TEST(prefetch_takes_queued_chunks_in_order_within_the_budget_and_stops_at_the_fi
   CHECK(g.asked.empty());
 }
 
+TEST(manifest_version_2_is_published_only_when_every_worker_that_answers_can_read_it) {
+  FakeEnv env;
+  FarmConfig c = make_config({{"new", "amd64"}, {"old", "amd64"}, {"away", "amd64"}});
+  env.farmd_fn = [](const Worker& w, const std::string& m, const std::string& path, const std::string&) {
+    FarmdReply r;
+    if (m != "GET" || path != "/v1/capabilities" || w.name == "away") return r;   // unanswered
+    r.answered = true; r.status = 200;
+    r.body = w.name == "new" ? R"({"features":["tasks","srcsync","srcsync-v2"]})" : R"({"features":["tasks","srcsync"]})";
+    return r;
+  };
+  CHECK_EQ(workers_lacking_v2(env, c), std::string("old"));
+  c.workers.erase(c.workers.begin() + 1);
+  CHECK_EQ(workers_lacking_v2(env, c), std::string(""));   // the unreachable one is left out of the run anyway
+}
+
 TEST_MAIN()

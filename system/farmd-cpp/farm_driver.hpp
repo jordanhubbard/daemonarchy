@@ -166,6 +166,9 @@ class Failover {
 // on_demand: the caller (farmctl build) gives each chunk its shards from a graph closure, so workers may be given a baseline tree first (unless the farm config says
 // "srcsync": {"lazy": false}). Everything else (farm sync, fanout) needs whole trees and passes false.
 bool prepare_shards(Env& env, FarmConfig& c, const std::string& commit, bool on_demand = false);
+// Names (comma separated) of the workers whose farmd answers and does not list "srcsync-v2" among its features: it cannot read manifest version 2 (finer, nested
+// shards), so the commit is published as version 1 while there is one. "" when all that answer can.
+std::string workers_lacking_v2(Env& env, const FarmConfig& c);
 // Has the worker's own farmd assemble `tree` (absolute) from the published manifest, with `base` (absolute, "" for none) as the tree to reuse, after a
 // gc that keeps the two newest trees. Returns the one-line summary; throws std::runtime_error when the farmd cannot do it (it lacks the srcsync
 // endpoint, it is unreachable, the job fails): the caller falls back.

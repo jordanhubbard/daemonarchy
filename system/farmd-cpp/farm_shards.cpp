@@ -34,6 +34,21 @@ std::string tail_of(const std::string& s, size_t n) { return s.size() > n ? s.su
 
 }  // namespace
 
+std::string workers_lacking_v2(Env& env, const FarmConfig& c) {
+  std::string old;
+  for (const auto& w : c.workers) {
+    if (w.farmd.empty()) continue;
+    FarmdReply r = env.farmd(w, "GET", "/v1/capabilities");
+    Json caps;
+    std::string perr;
+    if (!r.answered || r.status != 200 || !Json::parse(r.body, &caps, &perr)) continue;   // not reachable: it is left out of the run anyway
+    bool v2 = false;
+    for (const auto& f : caps.get("features").arr()) if (f.str() == "srcsync-v2") v2 = true;
+    if (!v2) old += (old.empty() ? "" : ", ") + w.name;
+  }
+  return old;
+}
+
 bool prepare_shards(Env& env, FarmConfig& c, const std::string& commit, bool on_demand) {
   if (c.srcsync.is_bool() && !c.srcsync.as_bool()) return false;
   const Json& conf = c.srcsync;
@@ -57,6 +72,10 @@ bool prepare_shards(Env& env, FarmConfig& c, const std::string& commit, bool on_
     if (sp.is_object()) {
       plan.max_raw = sp.get("max_raw_mib").as_int(plan.max_raw >> 20) << 20;
       plan.min_raw = sp.get("min_raw_mib").as_int(plan.min_raw >> 20) << 20;
+    }
+    if (plan.enabled) {   // a farmd that predates manifest version 2 would take a nested shard for a whole directory: publish version 1 while any worker is one
+      std::string old = workers_lacking_v2(env, c);
+      if (!old.empty()) { plan.enabled = false; env.log("shards: version 1 (a shard per component): the farmd of " + old + " predates manifest version 2; update it (farmctl fleet update) to get finer shards"); }
     }
     manifest = srcsync::publish(env.repo, commit, *store, "", 8, [&](const std::string& m) { env.log(m); }, plan);
   } catch (const std::exception& e) {

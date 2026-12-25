@@ -1002,8 +1002,9 @@ TEST(farmd_refuses_a_bad_srcsync_request) {
   // the node says it can do this
   Json caps = J(svc.call("GET", "/v1/capabilities").body);
   bool has = false;
-  for (const auto& f : caps.get("features").arr()) if (f.str() == "srcsync") has = true;
-  CHECK(has);
+  bool v2 = false;
+  for (const auto& f : caps.get("features").arr()) { if (f.str() == "srcsync") has = true; if (f.str() == "srcsync-v2") v2 = true; }
+  CHECK(has && v2);
 }
 
 // ---- finer shards: manifest version 2 -------------------------------------------------------------------------------------------------------------
