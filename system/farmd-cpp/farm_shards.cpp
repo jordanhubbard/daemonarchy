@@ -70,6 +70,14 @@ bool prepare_shards(Env& env, FarmConfig& c, const std::string& commit) {
 
 namespace {
 
+// The last lines of a job's log, for an error message: where it had got to.
+std::string log_tail(const Json& job) {
+  const auto& l = job.get("log").arr();
+  std::string o;
+  for (size_t i = l.size() > 3 ? l.size() - 3 : 0; i < l.size(); i++) o += (o.empty() ? "" : "; ") + l[i].str();
+  return o.empty() ? "" : " [job log: " + o + "]";
+}
+
 // POSTs a srcsync request to the worker's farmd and waits for its job; returns the job's result.
 Json run_job(Env& env, const Worker& w, const std::string& path, const Json& req, double wait_s) {
   FarmdReply r = env.farmd(w, "POST", path, req.dump());
@@ -88,13 +96,13 @@ Json run_job(Env& env, const Worker& w, const std::string& path, const Json& req
   for (;;) {
     std::string state = j.get("state").str();
     if (state == "done") return j.get("result");
-    if (state == "failed") throw std::runtime_error(j.get("error").str("failed"));
+    if (state == "failed") throw std::runtime_error(j.get("error").str("failed") + log_tail(j));
     if (env.now() > deadline) throw std::runtime_error("timed out waiting for " + path + " job " + id);
     env.sleep(2);
     FarmdReply p = env.farmd(w, "GET", "/v1/srcsync/jobs/" + id);
     if (!p.answered) { if (++away > 5) throw std::runtime_error("the worker's farmd stopped answering: " + tail_of(p.error, 200)); continue; }
     away = 0;
-    if (p.status == 404) throw std::runtime_error("farmd forgot the job (restarted?)");
+    if (p.status == 404) throw std::runtime_error("farmd has no record of job " + id + " (an older farmd that restarted does not keep jobs); last seen: " + log_tail(j));
     if (!Json::parse(p.body, &j, &perr)) throw std::runtime_error("farmd answered with something that is not JSON");
   }
 }

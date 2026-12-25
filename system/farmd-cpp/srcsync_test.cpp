@@ -12,8 +12,10 @@
 #include "auth.hpp"
 #include "fake_s3.hpp"
 #include "farm_exec.hpp"
+#include "mesh.hpp"
 #include "sha256.hpp"
 #include "srcsync.hpp"
+#include "srcsync_service.hpp"
 #include "testutil.hpp"
 
 using namespace tu;
@@ -537,6 +539,163 @@ TEST(farmd_assembles_a_tree_from_a_manifest_as_a_job) {
   CHECK_EQ(failed.get("state").str(), std::string("failed"));
   CHECK(failed.get("error").str().find("cannot fetch shard") != std::string::npos);
   CHECK(!exists(svc.td.path + "/farm/tree3"));
+}
+
+namespace {
+// A store that serves shards over HTTP like a presigned bucket would: GET /shards/<sha>?X-Amz-...
+struct HttpStore {
+  std::map<std::string, std::string> objects;
+  std::unique_ptr<HttpServer> srv;
+  std::string url;
+  HttpStore() {
+    srv.reset(new HttpServer([this](const Request& rq) {
+      Response r;
+      auto it = objects.find(rq.path.substr(rq.path.rfind('/') + 1));
+      if (it == objects.end()) { r.status = 404; return r; }
+      r.body = it->second;
+      return r;
+    }, 70u << 20));
+    std::string err;
+    srv->listen_tcp("127.0.0.1:0", &err);
+    srv->start();
+    url = "http://127.0.0.1:" + std::to_string(srv->port());
+  }
+};
+}  // namespace
+
+TEST(a_cold_sync_of_a_large_manifest_through_the_real_server_and_a_failed_job_keeps_its_error) {
+  // 2147 shards with presigned-style URLs: the request is well over a megabyte and the cache and tree do not exist yet.
+  TmpDir td;
+  HttpStore store;
+  Json shards = Json::array();
+  std::string pad(300, 'x');   // a presigned URL is a few hundred bytes of query
+  for (int i = 0; i < 2147; i++) {
+    std::string name = "pkgs/cat/p" + std::to_string(i);
+    std::string body = "package " + std::to_string(i) + "\n";
+    // one-file tar of "<name>/BUILD.bazel"
+    std::string h(512, '\0');
+    auto put = [&](size_t off, const std::string& v) { h.replace(off, v.size(), v); };
+    std::string file = name + "/BUILD.bazel";
+    put(0, file); put(100, "0000644"); put(108, "0000000"); put(116, "0000000");
+    char buf[16];
+    snprintf(buf, sizeof buf, "%011zo", body.size()); put(124, buf);
+    put(136, "00000000000"); put(148, "        "); h[156] = '0'; put(257, "ustar"); put(263, "00");
+    unsigned sum = 0;
+    for (unsigned char c : h) sum += c;
+    snprintf(buf, sizeof buf, "%06o", sum); put(148, buf); h[154] = '\0'; h[155] = ' ';
+    std::string tar = h + body + std::string(512 - body.size(), '\0') + std::string(1024, '\0');
+    std::string gz = srcsync::gzip_bytes(tar), sha = sha256_hex(gz);
+    store.objects[sha] = gz;
+    Json e = Json::object();
+    e["path"] = name; e["sha256"] = sha; e["size"] = static_cast<long long>(gz.size());
+    e["urls"] = Json(Json::Arr{Json("http://127.0.0.1:1/v1/src/" + sha), Json(store.url + "/farm-src/shards/" + sha + "?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=" + pad + "&X-Amz-Signature=" + pad)});
+    shards.push(e);
+  }
+  Json manifest = Json::object();
+  manifest["version"] = 1; manifest["commit"] = std::string(40, 'a'); manifest["shards"] = shards;
+  Svc svc;
+  HttpServer srv([&](const Request& rq) { return handle_request(*svc.farm, *svc.auth, rq); }, 70u << 20);   // as farmd main sets it up
+  std::string err;
+  srv.listen_tcp("127.0.0.1:0", &err);
+  srv.start();
+  std::string ep = "http://127.0.0.1:" + std::to_string(srv.port());
+  auto post = [&](const std::string& path, const Json& body) { Response r; std::string e; CHECK(http_request(ep, "POST", path, {{"Content-Type", "application/json"}}, body.dump(), &r, &e, 30)); return r; };
+  auto get = [&](const std::string& path) { Response r; std::string e; CHECK(http_request(ep, "GET", path, {}, "", &r, &e, 30)); return r; };
+  auto wait = [&](const std::string& id) {
+    Json j;
+    for (int i = 0; i < 3000; i++) { j = J(get("/v1/srcsync/jobs/" + id).body); if (j.get("state").str() != "running") break; usleep(20000); }
+    return j;
+  };
+  Json req = Json::object();
+  req["manifest"] = manifest;
+  req["tree"] = td.path + "/new/farm/tree"; req["cache"] = td.path + "/new/shards";   // neither exists
+  Response a = post("/v1/srcsync/assemble", req);
+  CHECK_EQ(a.status, 202);
+  CHECK(a.body.size() < 100000);
+  Json done = wait(J(a.body).get("id").str());
+  CHECK_EQ(done.get("state").str(), std::string("done"));
+  CHECK_EQ(done.get("result").get("fetched").as_int(), 2147);
+  CHECK_EQ(done.get("result").get("store").as_int(), 2147);   // the dead first URL was skipped
+  CHECK(exists(td.path + "/new/farm/tree/pkgs/cat/p2146/BUILD.bazel"));
+  // the same cold sync on a node that is in a mesh: its own holder table and the farm's mesh endpoints (itself, a dead one) are asked first
+  {
+    MeshOptions mo;
+    mo.self = "w"; mo.endpoint = ep; mo.state_dir = svc.td.path + "/state"; mo.src_dir = td.path + "/mesh/shards"; mo.interval = 0.1;
+    Mesh mesh(mo);
+    svc.farm->set_mesh(&mesh);
+    mesh.start();
+    Json m = req;
+    m["tree"] = td.path + "/mesh/farm/tree"; m["cache"] = mo.src_dir; m["mesh"] = Json(Json::Arr{Json(ep), Json("http://127.0.0.1:1")});
+    Json d = wait(J(post("/v1/srcsync/assemble", m).body).get("id").str());
+    CHECK_EQ(d.get("state").str(), std::string("done"));
+    CHECK_EQ(d.get("result").get("fetched").as_int(), 2147);
+    mesh.stop();
+    svc.farm->set_mesh(nullptr);
+  }
+  // a failing job stays queryable, with the reason, for as long as the node runs
+  Json bad = req;
+  bad["tree"] = td.path + "/new/farm/tree2"; bad["cache"] = td.path + "/new/shards2";
+  store.objects.clear();
+  Response b = post("/v1/srcsync/assemble", bad);
+  std::string id = J(b.body).get("id").str();
+  Json failed = wait(id);
+  CHECK_EQ(failed.get("state").str(), std::string("failed"));
+  CHECK(failed.get("error").str().find("cannot fetch shard") != std::string::npos);
+  for (int i = 0; i < 5; i++) CHECK_EQ(J(get("/v1/srcsync/jobs/" + id).body).get("state").str(), std::string("failed"));
+  srv.stop();
+}
+
+TEST(jobs_survive_a_farmd_restart_a_running_one_is_run_again_and_a_failed_one_keeps_its_error) {
+  Repo r;
+  std::string c1 = r.git("rev-parse HEAD");
+  auto store = srcsync::make_dir_store(r.td.path + "/store");
+  Json m = srcsync::publish(r.dir, c1, *store, r.td.path + "/pub");
+  TmpDir td;
+  std::string state = td.path + "/state", tree = td.path + "/farm/tree", cache = td.path + "/shards";
+  auto poll = [](Farm& farm, Auth& auth, const std::string& id) {
+    Json j;
+    for (int i = 0; i < 1000; i++) {
+      Request rq; rq.method = "GET"; rq.path = "/v1/srcsync/jobs/" + id;
+      Response rsp = handle_request(farm, auth, rq);
+      j = J(rsp.body);
+      if (rsp.status != 200 || j.get("state").str() != "running") break;
+      usleep(20000);
+    }
+    return j;
+  };
+  std::string failed_id;
+  {   // a first farmd: one job fails (no such shard anywhere)
+    Farm farm(make_cfg(state));
+    Auth auth("", "");
+    farm.set_auth_open(true);
+    Json bad = Json::object();
+    bad["manifest"] = Json(Json::Obj{{"shards", Json(Json::Arr{Json(Json::Obj{{"path", Json("x")}, {"sha256", Json(std::string(64, '9'))}, {"urls", Json(Json::Arr{Json("file:///nonexistent")})}})})}});
+    bad["tree"] = td.path + "/farm/bad"; bad["cache"] = cache;
+    failed_id = farm.srcsync().assemble(bad).get("id").str();
+    CHECK_EQ(poll(farm, auth, failed_id).get("state").str(), std::string("failed"));
+    farm.shutdown();
+  }
+  // a record of a job that was running when that farmd went away
+  Json req = Json::object();
+  req["manifest"] = urls_for(m, *store); req["tree"] = tree; req["cache"] = cache;
+  Json rec = Json::object();
+  rec["id"] = "s41"; rec["kind"] = "assemble"; rec["state"] = "running"; rec["request"] = req;
+  put_file(state + "/srcsync", "s41.json", rec.dump());
+  Farm farm(make_cfg(state));
+  Auth auth("", "");
+  farm.set_auth_open(true);
+  Json f = poll(farm, auth, failed_id);
+  CHECK_EQ(f.get("state").str(), std::string("failed"));
+  CHECK(f.get("error").str().find("cannot fetch shard") != std::string::npos);
+  Json again = poll(farm, auth, "s41");
+  CHECK_EQ(again.get("state").str(), std::string("done"));
+  CHECK_EQ(again.get("result").get("fetched").as_int(), static_cast<long long>(m.get("shards").arr().size()));
+  CHECK(exists(tree + "/.synced"));
+  // new jobs do not reuse an id
+  Json g = Json::object();
+  g["farm_dir"] = td.path + "/farm"; g["cache"] = cache;
+  CHECK_EQ(farm.srcsync().gc(g).get("id").str(), std::string("s42"));
+  farm.shutdown();
 }
 
 TEST(farmd_refuses_a_bad_srcsync_request) {

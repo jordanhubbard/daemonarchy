@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: BSD-2-Clause
 #include "srcsync_service.hpp"
 
+#include <dirent.h>
+#include <stdio.h>
+#include <unistd.h>
+
+#include <fstream>
 #include <functional>
+#include <sstream>
 
 #include "farm.hpp"
 #include "mesh.hpp"
@@ -50,37 +56,116 @@ Json SrcService::view(const Job& j) {
   return o;
 }
 
-Json SrcService::start(const std::string& kind, const std::string& key, std::function<Json(const std::function<void(const std::string&)>&)> work) {
+SrcService::SrcService(Farm& farm) : farm_(farm), dir_(farm.config().state_dir + "/srcsync") {
+  if (farm.config().state_dir.empty()) return;
+  srcsync::mkdir_p(dir_);
+  std::vector<std::string> names;
+  if (DIR* d = opendir(dir_.c_str())) {
+    while (struct dirent* e = readdir(d)) { std::string n = e->d_name; if (n.size() > 5 && n.compare(n.size() - 5, 5, ".json") == 0) names.push_back(n); }
+    closedir(d);
+  }
+  for (const auto& n : names) {
+    std::ifstream f(dir_ + "/" + n);
+    std::stringstream ss;
+    ss << f.rdbuf();
+    Json j;
+    std::string err;
+    if (!Json::parse(ss.str(), &j, &err) || !j.is_object()) continue;
+    auto job = std::make_shared<Job>();
+    job->id = j.get("id").str(); job->kind = j.get("kind").str(); job->state = j.get("state").str(); job->error = j.get("error").str();
+    job->result = j.get("result"); job->request = j.get("request");
+    job->n = atoll(job->id.c_str() + (job->id.empty() ? 0 : 1));
+    for (const auto& l : j.get("log").arr()) job->log.push_back(l.str());
+    seq_ = std::max(seq_, job->n);
+    jobs_[job->id] = job;
+  }
+  std::vector<std::shared_ptr<Job>> again;
+  for (const auto& kv : jobs_) if (kv.second->state == "running") again.push_back(kv.second);
+  for (const auto& job : again) {
+    jobs_.erase(job->id);
+    try { start(job->kind, job->request, job->id); }
+    catch (const std::exception& e) {   // the record cannot be run again: say so, keep it for the poller
+      job->state = "failed"; job->error = std::string("farmd restarted while the job was running and it cannot be resumed: ") + e.what();
+      jobs_[job->id] = job;
+      record(*job);
+    }
+  }
+}
+
+void SrcService::record(const Job& j) {
+  if (dir_.empty() || farm_.config().state_dir.empty()) return;
+  Json o = Json::object();
+  o["id"] = j.id; o["kind"] = j.kind; o["state"] = j.state; o["error"] = j.error; o["result"] = j.result; o["request"] = j.request;
+  Json l = Json::array();
+  for (const auto& s : j.log) l.push(Json(s));
+  o["log"] = l;
+  std::string f = dir_ + "/" + j.id + ".json", tmp = f + ".tmp";
+  { std::ofstream out(tmp, std::ios::trunc); out << o.dump(); }
+  rename(tmp.c_str(), f.c_str());
+}
+
+Json SrcService::start(const std::string& kind, const Json& body, const std::string& forced_id) {
+  std::string key;
+  Work work = make_work(kind, body, &key);
   std::lock_guard<std::mutex> l(mu_);
   for (const auto& kv : jobs_)
     if (kv.second->key == key && kv.second->state == "running") return view(*kv.second);   // the same work is already going on
   auto job = std::make_shared<Job>();
-  job->n = ++seq_;
-  job->id = "s" + std::to_string(job->n);
+  if (forced_id.empty()) { job->n = ++seq_; job->id = "s" + std::to_string(job->n); }
+  else { job->id = forced_id; job->n = atoll(forced_id.c_str() + 1); }
   job->kind = kind;
   job->key = key;
+  job->request = body;
   jobs_[job->id] = job;
   while (jobs_.size() > 32) {   // keep the last few finished jobs for polling clients, forget the oldest
     auto oldest = jobs_.end();
     for (auto it = jobs_.begin(); it != jobs_.end(); ++it)
       if (it->second->state != "running" && (oldest == jobs_.end() || it->second->n < oldest->second->n)) oldest = it;
     if (oldest == jobs_.end()) break;
+    unlink((dir_ + "/" + oldest->second->id + ".json").c_str());
     jobs_.erase(oldest);
   }
+  record(*job);
   threads_.emplace_back([this, job, work] {
     auto say = [this, job](const std::string& m) { std::lock_guard<std::mutex> g(mu_); if (job->log.size() < 200) job->log.push_back(m); };
+    say("started");
     Json result;
     std::string error;
-    try { result = work(say); } catch (const std::exception& e) { error = e.what(); if (error.empty()) error = "failed"; }
+    try { result = work(say); }
+    catch (const std::exception& e) { error = e.what(); if (error.empty()) error = "failed"; }
+    catch (...) { error = "failed with an unknown exception"; }
     std::lock_guard<std::mutex> g(mu_);
     job->result = result;
     job->error = error;
     job->state = error.empty() ? "done" : "failed";
+    if (stopping_ && !error.empty()) { job->state = "running"; job->error.clear(); }   // stopped by farmd shutting down: the next farmd runs it again
+    record(*job);
   });
   return view(*job);
 }
 
-Json SrcService::assemble(const Json& body) {
+SrcService::Work SrcService::make_work(const std::string& kind, const Json& body, std::string* key) {
+  if (kind == "gc") {
+    srcsync::GcOptions o;
+    o.farm_dir = need_path(body, "farm_dir");
+    o.cache = body.has("cache") ? need_path(body, "cache") : farm_.config().mesh.src_dir;
+    if (o.cache.empty()) throw ApiError{400, "bad_request", "no shard cache: pass 'cache' or configure mesh.src_dir"};
+    o.keep = static_cast<int>(std::max<long long>(0, body.get("keep").as_int(2)));
+    o.min_age = body.get("min_age").as_int(1800);
+    *key = "gc:" + o.farm_dir;
+    Farm* farm = &farm_;
+    return [o, farm, stop = &stopping_](const std::function<void(const std::string&)>& say) mutable {
+      Client admin;   // this node's own view of its tasks
+      Json tasks = Json::object();
+      Json all = Json::array();
+      for (const char* st : {"running", "queued"}) for (const auto& t : farm->list(admin, st, "", 1000).get("tasks").arr()) all.push(t);
+      tasks["tasks"] = all;
+      o.busy = srcsync::busy_trees(o.farm_dir, tasks);
+      o.log = say;
+      o.cancelled = [stop] { return stop->load(); };
+      return srcsync::gc(o);
+    };
+  }
   if (!body.get("manifest").is_object() || !body.get("manifest").get("shards").is_array()) throw ApiError{400, "bad_request", "'manifest' with a 'shards' list is required"};
   srcsync::FetchOptions o;
   o.dest = need_path(body, "tree");
@@ -100,34 +185,17 @@ Json SrcService::assemble(const Json& body) {
       for (const auto& kv : mesh->src_holders(b).get("holders").obj()) for (const auto& h : kv.second.arr()) out[kv.first].push_back(h.str());
       return out;
     };
+  *key = "assemble:" + o.dest;
   Json manifest = body.get("manifest");
-  return start("assemble", "assemble:" + o.dest, [o, manifest, stop = &stopping_](const std::function<void(const std::string&)>& say) mutable {
+  return [o, manifest, stop = &stopping_](const std::function<void(const std::string&)>& say) mutable {
     o.log = say;
     o.cancelled = [stop] { return stop->load(); };
     return srcsync::fetch(manifest, o);
-  });
+  };
 }
 
-Json SrcService::gc(const Json& body) {
-  srcsync::GcOptions o;
-  o.farm_dir = need_path(body, "farm_dir");
-  o.cache = body.has("cache") ? need_path(body, "cache") : farm_.config().mesh.src_dir;
-  if (o.cache.empty()) throw ApiError{400, "bad_request", "no shard cache: pass 'cache' or configure mesh.src_dir"};
-  o.keep = static_cast<int>(std::max<long long>(0, body.get("keep").as_int(2)));
-  o.min_age = body.get("min_age").as_int(1800);
-  Farm* farm = &farm_;
-  return start("gc", "gc:" + o.farm_dir, [o, farm, stop = &stopping_](const std::function<void(const std::string&)>& say) mutable {
-    Client admin;   // this node's own view of its tasks
-    Json tasks = Json::object();
-    Json all = Json::array();
-    for (const char* st : {"running", "queued"}) for (const auto& t : farm->list(admin, st, "", 1000).get("tasks").arr()) all.push(t);
-    tasks["tasks"] = all;
-    o.busy = srcsync::busy_trees(o.farm_dir, tasks);
-    o.log = say;
-    o.cancelled = [stop] { return stop->load(); };
-    return srcsync::gc(o);
-  });
-}
+Json SrcService::assemble(const Json& body) { return start("assemble", body); }
+Json SrcService::gc(const Json& body) { return start("gc", body); }
 
 Json SrcService::job(const std::string& id) {
   std::lock_guard<std::mutex> l(mu_);

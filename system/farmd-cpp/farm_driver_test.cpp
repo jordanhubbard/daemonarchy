@@ -386,7 +386,7 @@ struct ShardFarm {
       else if (m == "GET" && path == "/v1/srcsync/jobs/s2") {
         r.status = 200;
         r.body = assemble_fail.empty() ? "{\"id\":\"s2\",\"state\":\"done\",\"result\":{\"cached\":0,\"fetched\":2,\"peer\":1,\"store\":1,\"reused\":5,\"mesh\":1,\"seconds\":1.5}}"
-                                       : "{\"id\":\"s2\",\"state\":\"failed\",\"error\":\"" + assemble_fail + "\"}";
+                                       : "{\"id\":\"s2\",\"state\":\"failed\",\"error\":\"" + assemble_fail + "\",\"log\":[\"started\",\"12 shards fetched\"]}";
       } else r.status = 404;
       return r;
     };
@@ -447,7 +447,7 @@ TEST(a_worker_whose_farmd_cannot_assemble_gets_the_tree_by_archive) {
   g.script(env2);
   CHECK_EQ(sync_one(env2, g.c, g.c.workers[0], g.commit).str(), std::string("synced"));
   bool why = false;
-  for (const auto& m : env2.messages) if (m.find("digest mismatch") != std::string::npos) why = true;
+  for (const auto& m : env2.messages) if (m.find("digest mismatch") != std::string::npos && m.find("12 shards fetched") != std::string::npos) why = true;   // the error and where the job had got to
   CHECK(why);
   ShardFarm h;
   FakeEnv env3;

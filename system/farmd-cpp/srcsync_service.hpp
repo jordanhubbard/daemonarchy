@@ -21,7 +21,9 @@ class Farm;
 
 class SrcService {
  public:
-  explicit SrcService(Farm& farm) : farm_(farm) {}
+  // Jobs are recorded under <state_dir>/srcsync; one found running at start (farmd restarted under it) is run again under its id: the cache keeps what
+  // was fetched, so it goes on rather than starting over.
+  explicit SrcService(Farm& farm);
   ~SrcService();
   // Body {manifest (with per-shard "urls"), tree, base?, cache?, mesh?:[endpoint], jobs?}. Throws ApiError (400 for a bad request).
   Json assemble(const Json& body);
@@ -34,10 +36,15 @@ class SrcService {
   struct Job {
     std::string id, kind, key, state = "running", error;
     long long n = 0;
+    Json request;
     Json result;
     std::vector<std::string> log;
   };
-  Json start(const std::string& kind, const std::string& key, std::function<Json(const std::function<void(const std::string&)>&)> work);
+  using Work = std::function<Json(const std::function<void(const std::string&)>&)>;
+  Work make_work(const std::string& kind, const Json& body, std::string* key);   // throws ApiError
+  Json start(const std::string& kind, const Json& body, const std::string& forced_id = "");
+  void record(const Job& j);                                                       // under mu_
+  std::string dir_;
   Json view(const Job& j);
   Farm& farm_;
   std::mutex mu_;

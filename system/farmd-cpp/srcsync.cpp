@@ -820,6 +820,7 @@ Json fetch(const Json& manifest, const FetchOptions& opt) {
   }
   std::vector<std::vector<std::string>> urls(shards.size());
   for (size_t i : todo) for (const auto& u : shards[i].get("urls").arr()) urls[i].push_back(u.str());
+  say(std::to_string(todo.size()) + " of " + std::to_string(shards.size()) + " shards are not in the base tree");
   long long from_mesh = 0;
   bool asked_mesh = opt.holders || !opt.mesh.empty();
   if (asked_mesh) {   // announced holders go first, ahead of the static peers and the store; shuffled so that holders share the load
@@ -829,7 +830,9 @@ Json fetch(const Json& manifest, const FetchOptions& opt) {
       std::string sha = shards[i].get("sha256").str();
       if (stat((opt.cache + "/" + sha).c_str(), &st) != 0) lacking.insert(sha);
     }
+    say(std::to_string(lacking.size()) + " shards are not in the cache; asking the mesh who holds them");
     auto holders = mesh_holders(opt, lacking);
+    say(std::to_string(holders.size()) + " of them are announced by mesh members");
     std::mt19937 rng{std::random_device{}()};
     for (size_t i : todo) {
       std::string sha = shards[i].get("sha256").str();
@@ -855,10 +858,12 @@ Json fetch(const Json& manifest, const FetchOptions& opt) {
     std::string have_sha = sha256_file_hex(f, &ok);
     if (ok && have_sha == sha) { cached++; return; }
     std::string src = take(urls[i], f, sha, opt);
-    fetched++;
+    long long nf = ++fetched;
+    if (nf % 100 == 0) say(std::to_string(nf) + " shards fetched");
     if (!urls[i].empty() && src == without_query(urls[i].back())) store++; else peer++;
   }, opt.cancelled);
 
+  say("all shards are in the cache; assembling " + opt.dest);
   std::string part = opt.dest + ".partial";
   rm_rf(part);
   if (have_base) {
