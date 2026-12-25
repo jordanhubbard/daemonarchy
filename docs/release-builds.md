@@ -132,6 +132,16 @@ farmd kills a cancelled task's process group, but the Bazel server and the sandb
 
 Each chunk runs a Bazel server, about 6 GiB at its start. A worker takes at most `fanout_slots` chunks of the run at once (worker config); without it, with `mem_gib` set, the limit is one per 4 GiB of `mem_gib` when farmd reports memory utilization (`status.utilization.mem`), else one per 6 GiB. On top of that no chunk is placed unless `mem_gib` x free memory fits another 6 GiB server now, so a worker already busy with other people's builds takes fewer and an idle one takes more: a 16 GiB worker that is idle takes up to 4 chunks (2 per round, as its memory is used up the next round sees less), one that is 80% used takes none. The chunk's own memory cap (`0.7 x mem_gib / slots`, what its Bazel is given with `--local_resources=memory`) is the unit of "does another fit"; the 6 GiB above is that unit for the default of one server per 6 GiB. A worker that is accepting and has none of this run's chunks on it always takes one, whatever its utilization says (a file cache such as ZFS ARC counts as used, so an idle 8 GiB worker can read 40% busy). Workers left out of a run are named with the reason in the progress line (`excluded: NAME (reason)`) and in the report; only a worker that cannot be given the tree is left out, never because the gc or a slow status call failed. Set `mem_gib` for every worker; use `fanout_slots` to fix the number by hand (for example 3 for a 16 GiB machine and 2 for an 8 GiB one). `fleet/farm.example.json` shows both.
 
+## Progress on the fleet page
+
+The driver writes a small snapshot (`daemonarchy-progress/1`, see `system/farmd-cpp/release_progress.hpp`) at every stage change and every
+`--progress-interval`: to `$FARM_PROGRESS_DIR` (default `~/.local/state/farmd/progress`) as `RUN_ID.json` and, with `--report DIR`, to
+`DIR/release.progress.json`. `farmctl fleet monitor|serve` reads that directory (`--progress-dir DIR`, `--progress-file FILE|RUNDIR`, which also
+accepts a `release.err` of a driver that predates the snapshot) and serves it as JSON at `/api/progress`; the fleet page shows the stage
+(gc, sync, graph, building blockers, advisory, finished or failed), a bar per manifest and ABI, the blockers' and the advisory gate's ETA from
+the built rate of the last ten minutes, workers up, cores busy against the ready set, and the failed roots with the dependents each blocks. A
+snapshot not rewritten for 90 s is shown as "driver silent" with its last numbers. `--no-progress` turns the snapshot off.
+
 ## Cost
 
 A warm world build (shared cache populated) on the seven-worker farm (three amd64 and four aarch64 workers) took about 9 minutes on amd64 and 13 minutes on aarch64 (runs 15 and 16 of the [world build record](roadmap/farm-world-build-2026-12-23.md): 518 and 547 s, 742 and 734 s). A cold build, with nothing in the cache, takes hours. The `everything` build is larger than the world (about 3,100 targets against 2,400 per ABI at this writing) and mostly third-party code; expect it to take longer than the world when cold.

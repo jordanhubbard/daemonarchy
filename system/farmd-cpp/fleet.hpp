@@ -52,6 +52,10 @@ class Fleet {
   bool controls = false;
   std::string controls_token;   // when set, actions need `Authorization: Bearer <token>`
   std::string title = "farm fleet";
+  // Build progress (release_progress.hpp): where the release driver's snapshots are (directories of RUN_ID.json; files: a snapshot, a release.err or a
+  // run directory). Served at GET /api/progress; with neither set the well-known directory ($FARM_PROGRESS_DIR, ~/.local/state/farmd/progress) is read.
+  std::vector<std::string> progress_dirs, progress_files;
+  Json progress() const;
   std::vector<std::string> caches;   // shared Bazel cache URLs (bazel-remote); shown with their disk and S3-tier use on the fleet page
 
  private:

@@ -26,6 +26,7 @@ cc_library(
         "sched.cpp",
         "release_graph.cpp",
         "release_ledger.cpp",
+        "release_progress.cpp",
         "farm_gc.cpp",
         "farm_reap.cpp",
         "scrape.cpp",
@@ -64,6 +65,7 @@ cc_library(
         "sched.hpp",
         "release_graph.hpp",
         "release_ledger.hpp",
+        "release_progress.hpp",
         "farm_gc.hpp",
         "farm_reap.hpp",
         "farm_exec.hpp",
@@ -471,5 +473,12 @@ cc_test(
     copts = COPTS,
     size = "medium",
     tags = ["no-sandbox"],
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "release_progress_test",
+    srcs = ["release_progress_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
     deps = [":farmd_core"],
 )

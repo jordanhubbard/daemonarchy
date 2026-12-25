@@ -26,6 +26,7 @@
 #include "farm_gc.hpp"
 #include "release_graph.hpp"
 #include "release_ledger.hpp"
+#include "release_progress.hpp"
 #include "http.hpp"
 
 namespace farmd {
@@ -381,6 +382,8 @@ const char* kHelp =
     "  --graph-from FILE    use a graph file (a cached graph: one node per line, then its dependencies, tab separated) instead of querying\n"
     "  --no-gc              do not clean the workers' disks before and after the run (farmctl farm gc --help)\n"
     "  --no-sync            do not distribute the tree         --poll S   seconds between polls (default 15)\n"
+    "  --progress-dir DIR   where the progress snapshot for the fleet page is written (default $FARM_PROGRESS_DIR or ~/.local/state/farmd/progress);\n"
+    "                       with --report DIR it is also DIR/release.progress.json. --no-progress turns it off.\n"
     "  --progress-interval S   seconds between the progress lines, one per manifest and ABI (default 15)\n"
     "  --no-background-everything   (release) do not build everything behind the blockers\n"
     "  --detach             run the build as a farmd job on the local farmd and return its task id (farmctl task attach ID)\n"
@@ -466,8 +469,8 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   if (sub == "--help" || sub == "-h" || sub == "help") { fputs(kHelp, stdout); return 0; }
   ParsedArgs a;
   std::string err;
-  if (!parse_args(args, {"config", "commit", "manifest", "gate", "targets", "only", "abis", "chunk", "retries", "resume", "report", "graph-from", "poll", "progress-interval", "repo", "tree", "label"},
-                  {"allow-dirty", "no-graph", "list-graph", "no-gc", "fail-fast", "keep-going", "json", "list", "no-sync", "no-background-everything", "detach", "write", "help", "h"}, false, &a, &err)) {
+  if (!parse_args(args, {"config", "commit", "manifest", "gate", "targets", "only", "abis", "chunk", "retries", "resume", "report", "graph-from", "poll", "progress-interval", "repo", "tree", "label", "progress-dir"},
+                  {"allow-dirty", "no-graph", "list-graph", "no-gc", "fail-fast", "keep-going", "json", "list", "no-sync", "no-background-everything", "no-progress", "detach", "write", "help", "h"}, false, &a, &err)) {
     fprintf(stderr, "farmctl: %s\n%s", err.c_str(), kHelp);
     return kUsage;
   }
@@ -699,6 +702,27 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     }
     if (!ledger.open(ledger_path, &err)) return fail(err);
   }
+  // The progress snapshot the fleet page reads (release_progress.hpp): the stage of the run and how far it is from its goal.
+  Progress prog;
+  RateTracker rates;
+  {
+    std::string rid = dir_mode ? fs::path(report_path).parent_path().filename().string() : sub + "-" + commit.substr(0, 12);
+    if (rid.empty()) rid = sub + "-" + commit.substr(0, 12);
+    for (auto& ch : rid) if (!isalnum(static_cast<unsigned char>(ch)) && ch != '-' && ch != '_' && ch != '.') ch = '_';
+    std::vector<std::string> pp;
+    if (!dry && !a.has("no-progress")) {
+      std::string pd = a.has("progress-dir") ? a.get("progress-dir") : default_progress_dir();
+      pp.push_back(pd + "/" + rid + ".json");
+      if (dir_mode) pp.push_back(fs::path(report_path).parent_path().string() + "/release.progress.json");
+    }
+    Json base = Json::object();
+    char hn[256] = "";
+    gethostname(hn, sizeof hn);
+    base["run_id"] = rid; base["command"] = sub; base["commit"] = commit; base["host"] = std::string(hn); base["pid"] = static_cast<long long>(getpid());
+    base["report"] = report_path; base["resumed"] = ledger_resume;
+    base["started"] = static_cast<long long>(std::time(nullptr));
+    prog.open(pp, base);
+  }
   // What the ledger says is built on this commit is not built again. On another commit nothing is taken on trust: the nodes are scheduled again and
   // the remote cache answers for what did not change.
   std::map<std::string, std::set<std::string>> seeded;   // ABI -> labels
@@ -714,6 +738,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     env.log(fmt("resume: %zu nodes already built on %s per %s (%zu runs, %zu events%s)", seeded_n, commit.substr(0, 12).c_str(), resume_ledger.c_str(), lstate0.runs, lstate0.events,
                 lstate0.torn ? fmt(", %zu damaged lines skipped", lstate0.torn).c_str() : ""));
   }
+  { Json pj = Json::object(); pj["already_built"] = static_cast<long long>(seeded_n); prog.merge(pj); }
   {
     Json j = Json::object();
     j["command"] = sub; j["commit"] = commit; j["pid"] = static_cast<long long>(getpid());
@@ -785,6 +810,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     }
   };
   if (!a.has("no-gc") && !a.has("list-graph")) {
+    prog.stage("gc", "removing what earlier runs left on the workers");
     gc::Options go;
     go.max_age = 7200; go.trees = false;
     note_gc("before", gc::gc_all(env, cfg, all_workers, go));
@@ -794,6 +820,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     // Every worker is given the tree: a worker whose farmd answers slowly under load (it may take longer than a status call is given) is still a worker.
     // Only a worker that cannot get the tree is left out, and the run says why.
     std::vector<Worker> live = cfg.workers;
+    prog.stage("sync", "giving every worker the source tree");
     prepare_shards(env, cfg, commit);
     std::map<std::string, Json> res;
     std::map<std::string, std::string> errs;
@@ -803,6 +830,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     for (const auto& w : live) if (!errs.count(w.name)) cfg.workers.push_back(w);
     if (cfg.workers.empty()) return fail("no worker could be given the tree: " + (sync_excluded.empty() ? std::string("is farmd running? (farmctl status)") : sync_excluded.begin()->second));
     env.log(fmt("workers up: %zu of %zu", cfg.workers.size(), live.size() + 0));
+    { Json pj = Json::object(), w = Json::object(); w["up"] = static_cast<long long>(cfg.workers.size()); w["total"] = static_cast<long long>(live.size()); pj["workers"] = w; prog.merge(pj); }
   }
 
   // ---- run -------------------------------------------------------------------------------------------------------------------------------
@@ -842,6 +870,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
         wanted_all.insert(wanted_all.end(), kv.second.begin(), kv.second.end());
       }
     }
+    prog.stage("graph", "reading the dependency graph");
     gfeed.reset(new GraphFeed(chunk, any_blocking ? -10 : 0));   // advisory work queues behind the blockers' at farmd
     gfeed->on_node = [&](const std::string& ev, const std::string& abi, const std::string& label, const FailInfo& w) { node_event(ev, abi, label, w.worker, w.task, w.note, ""); };
     GraphResult g;
@@ -1039,6 +1068,10 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
       }
     }
   };
+  Outcome last_outcome;   // the outcome of the last snapshot (under pmu): the failed roots of the progress snapshot
+  std::map<std::string, std::array<double, 4>> capinfo;   // by ABI: free slots, ready nodes, cores busy, cores in all (under pmu)
+  size_t last_up = 0;
+  std::set<std::string> last_low;
   auto snapshot = [&]() {   // pmu held
     Outcome out;
     if (gfeed) collect_graph(&out);
@@ -1050,6 +1083,80 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     out.excluded = live_ex;
     ReportInfo ri;
     write_report(make_report(out, false, g_interrupted != 0, -1, &ri));
+    last_outcome = out;
+  };
+  // The progress snapshot for the fleet page: a row per manifest and ABI, the parallelism, the workers and the failed roots (pmu held).
+  auto publish = [&](size_t up, const std::map<std::string, std::string>& exmap, const std::set<std::string>& low, const std::deque<fanout::Chunk>* chunks) {
+    if (!prog.enabled()) return;
+    Json ms = Json::array(), par = Json::object();
+    {
+      std::unique_lock<std::mutex> gl;
+      if (gfeed) gl = std::unique_lock<std::mutex>(gfeed->mu);
+      for (const auto& p : plans)
+        for (const auto& kv : p.targets) {
+          long long n[6] = {0, 0, 0, 0, 0, 0};   // ready, running, built, failed, blocked, waiting
+          auto sit = gfeed ? gfeed->sched.find(kv.first) : decltype(gfeed->sched.end())();
+          for (const auto& t : kv.second) {
+            if (gfeed) {
+              if (sit == gfeed->sched.end()) { n[5]++; continue; }
+              switch (sit->second->state(t)) {
+                case sched::State::Ready: n[0]++; break;
+                case sched::State::Running: n[1]++; break;
+                case sched::State::Built: n[2]++; break;
+                case sched::State::Failed: n[3]++; break;
+                case sched::State::Blocked: n[4]++; break;
+                default: n[5]++;
+              }
+            } else {
+              auto& ls = lstate[kv.first];
+              auto it = ls.find(t);
+              char st = it == ls.end() ? 'q' : it->second;
+              n[st == 'b' ? 2 : st == 'f' ? 3 : st == 'r' ? 1 : st == 's' ? 4 : 5]++;
+            }
+          }
+          Json m = Json::object();
+          m["name"] = p.name; m["gate"] = p.gate; m["abi"] = kv.first;
+          m["targets"] = static_cast<long long>(kv.second.size());
+          m["ready"] = n[0]; m["running"] = n[1]; m["built"] = n[2]; m["failed"] = n[3]; m["blocked"] = n[4]; m["waiting"] = n[5];
+          ms.push(m);
+        }
+      if (gfeed)
+        for (const auto& kv : capinfo) {
+          size_t running = 0;
+          if (chunks) for (const auto& c : *chunks) if (c.abi == kv.first && c.state == "running") running++;
+          sched::Stats st = gfeed->sched.count(kv.first) ? gfeed->sched[kv.first]->stats() : sched::Stats();
+          Json q = Json::object();
+          q["chunks_running"] = static_cast<long long>(running); q["running_nodes"] = static_cast<long long>(st.running); q["waiting"] = static_cast<long long>(st.pending);
+          q["free_slots"] = static_cast<long long>(kv.second[0]); q["ready_width"] = static_cast<long long>(kv.second[1]);
+          q["cores_busy"] = static_cast<long long>(kv.second[2]); q["cores_total"] = static_cast<long long>(kv.second[3]);
+          par[kv.first] = q;
+        }
+    }
+    annotate_rates(&ms, &rates, static_cast<double>(std::time(nullptr)));
+    Json roots = Json::array();
+    {
+      std::vector<std::pair<size_t, Json>> rs;
+      for (const auto& ak : last_outcome.failed)
+        for (const auto& lk : ak.second) {
+          Json r = Json::object();
+          r["abi"] = ak.first; r["label"] = lk.first; r["worker"] = lk.second.worker; r["task"] = lk.second.task;
+          r["blocks"] = static_cast<long long>(lk.second.blocks);
+          r["examples"] = strings(lk.second.samples);
+          if (!lk.second.note.empty()) r["note"] = lk.second.note.substr(0, 200);
+          rs.emplace_back(lk.second.blocks, r);
+        }
+      std::stable_sort(rs.begin(), rs.end(), [](const std::pair<size_t, Json>& x, const std::pair<size_t, Json>& y) { return x.first > y.first; });
+      for (size_t i = 0; i < rs.size() && i < 50; i++) roots.push(rs[i].second);
+    }
+    Json w = Json::object(), exj = Json::object(), lowj = Json::array();
+    std::map<std::string, std::string> all_ex = sync_excluded;
+    for (const auto& kv : exmap) all_ex[kv.first] = kv.second;
+    for (const auto& kv : all_ex) exj[kv.first] = kv.second;
+    for (const auto& n : low) lowj.push(n);
+    w["up"] = static_cast<long long>(up); w["total"] = static_cast<long long>(all_workers.size()); w["excluded"] = exj; w["low_disk"] = lowj;
+    Json pj = Json::object();
+    pj["manifests"] = ms; pj["parallelism"] = par; pj["failed_roots"] = roots; pj["workers"] = w;
+    prog.merge(pj);
   };
   bool snap_on_signal = false;
   double last_print = -1e18, interval = atof(a.get("progress-interval", "15").c_str());
@@ -1091,13 +1198,14 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
           lstate[c.abi][t] = x;
         }
       }
-      live_ex = exmap;
+      live_ex = exmap; last_up = up; last_low = low;
       for (const auto& kv : exmap) note_excluded(kv.first, kv.second);
       double now = env.now();
       if (g_interrupted && !snap_on_signal) { snap_on_signal = true; snapshot(); }   // SIGINT or SIGTERM: the report is on disk before the run winds down
       if (now - last_print < interval) return;
       last_print = now;
       snapshot();
+      publish(up, exmap, low, &chunks);
       std::map<std::string, std::string> all_ex = sync_excluded;
       for (const auto& kv : exmap) all_ex[kv.first] = kv.second;
       std::string ex;   // "excluded: NAME (reason), ..."
@@ -1120,7 +1228,6 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   std::string label = a.get("label");
   if (label.empty()) { char b[16]; snprintf(b, sizeof b, "rb%llx", static_cast<unsigned long long>(env.now()) & 0xffffffULL); label = b; }
   fanout::Hooks hfg = make_hooks("build", 0, false), hbg = make_hooks("everything", -10, true);
-  std::map<std::string, std::array<double, 4>> capinfo;   // by ABI: free slots, ready nodes, cores busy, cores in all (under pmu)
   if (gfeed) {
     hfg.feed = gfeed.get();
     hfg.capacity = [&](const std::string& abi, size_t free_slots, size_t ready, double busy, double total) {
@@ -1134,12 +1241,13 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
         std::lock_guard<std::mutex> gl(gfeed->mu);
         for (const auto& kv : gfeed->failed) if (!kv.second.empty()) failed_any = true;
       }
-      live_ex = exmap;
+      live_ex = exmap; last_up = up; last_low = low;
       for (const auto& kv : exmap) note_excluded(kv.first, kv.second);
       if (g_interrupted && !snap_on_signal) { snap_on_signal = true; snapshot(); }
       if (now - last_print < interval) return;
       last_print = now;
       snapshot();
+      publish(up, exmap, low, &chunks);
       std::map<std::string, std::string> all_ex = sync_excluded;
       for (const auto& kv : exmap) all_ex[kv.first] = kv.second;
       std::string ex;
@@ -1172,6 +1280,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
       }
     };
   }
+  prog.stage("building", "building the manifests per ABI");
   std::thread bgt;
   if (gfeed) {} else
   if (!bg.empty()) bgt = std::thread([&] { rbg = fanout::run_abis(env, cfg, prof, commit, bg, chunk, retries, label + "e", poll, 0, &hbg); });
@@ -1208,6 +1317,14 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   std::vector<Row>& rows = ri.rows;
   const bool blocker_bad = ri.blocker_bad;
   const int rc = ri.rc;
+  {
+    { std::lock_guard<std::mutex> l(pmu); last_outcome = out; publish(last_up, live_ex, last_low, nullptr); }
+    Json pj = Json::object();
+    pj["exit_status"] = static_cast<long long>(rc);
+    prog.merge(pj);
+    prog.stage(interrupted ? "interrupted" : (rc == kOk || rc == kAdvisoryFailed) ? "finished" : "failed",
+               rc == kOk ? "all built" : interrupted ? "cancelled" : blocker_bad ? "release blockers failed" : "advisory failures only; release blockers passed");
+  }
   std::string text = pretty(rep);
   write_report(rep);
   if (ledger.is_open()) {
