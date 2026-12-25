@@ -274,11 +274,11 @@ directory named by `FARMD_OUT`. A rejected submission is never silent:
 
     HTTP/1.1 503 Service Unavailable
     Retry-After: 30
-    {"error": "overloaded", "state": "rejected", "retry_after": 30, "reason": "utilization >= reject threshold",
+    {"error": "overloaded", "state": "rejected", "retry_after": 30, "reason": "utilization (mean over the reject window for cpu and io) >= reject threshold",
      "utilization": {"cpu": 0.97, "mem": 0.41, "disk": 0.12, "max": 0.97}, "thresholds": {"run": 0.8, "reject": 0.95},
      "backlog": {"length": 3, "max": 64}}
 
-`overloaded` (503) means utilization is at or above the reject threshold, `backlog_full` (429) means the bounded backlog is
+`overloaded` (503) means utilization (the gate above) is at or above the reject threshold, `backlog_full` (429) means the bounded backlog is
 full, `draining` (503) means the node is preparing an update. All carry `Retry-After` and the utilization object. 401 and
 403 are authentication and authorization; 400 a bad request; 422 a request the node can never satisfy (unknown kind,
 hints above the node's totals).
@@ -300,6 +300,18 @@ work file system's used fraction and farmd's use of its optional `disk_budget_by
 
 - `thresholds.run` (default 0.80): below it, queued work may start.
 - `thresholds.reject` (default 0.95): at or above it, new submissions are rejected (503).
+
+**Admission decides on rolling means, not the instantaneous peak (2026-12-24).** farmd keeps time-weighted rolling means of its own
+signals (cpu, mem, disk space, disk io, and load per CPU), sampled on every tick. The reject threshold is compared with the *gate*:
+the mean over `reject_window` seconds (default 60) for CPU and disk I/O, which oscillate, and the value *now* for memory and
+disk space, which do not (exhausting either still refuses at once). A burst while Bazel starts or a compile spikes does not
+503 new work; a CPU that stays at the threshold for a window does. The `run` threshold (starting queued work) and `start_settle`
+are unchanged. Keys (top level of the farmd config, seconds, all > 0): `reject_window` (60), `mean_window_1m` (60) and
+`mean_window_5m` (300), the windows of the two means `/v1/status` reports. `/v1/status` `utilization` keeps `cpu`, `mem`,
+`disk`, `io`, `max` (instantaneous) and adds `load`, `now` (the instantaneous values, with `load`), `mean_1m`, `mean_5m` (each
+`cpu`, `mem`, `disk`, `io`, `load`, `max`), `windows` (`1m`, `5m`, `reject`, seconds) and `reject_mean` (the gate). `/v1/metrics`
+adds `farmd_utilization_mean{signal="cpu|mem|disk|io|load|max",window="1m|5m"}` and `farmd_utilization_reject_mean`; the
+`farmd_utilization{resource=}` gauges stay instantaneous. An older farmd lacks the new fields; readers fall back to `now`.
 
 On submit: if utilization is at or above `reject`, or the node is draining, reject. Otherwise append to the backlog; if the
 backlog already holds `max_backlog` tasks, reject (429). A task is never started directly by `submit`: it is enqueued and

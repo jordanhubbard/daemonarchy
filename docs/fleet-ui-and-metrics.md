@@ -34,9 +34,28 @@ farmctl scrape --interval 30 OUTDIR http://127.0.0.1:17391 http://127.0.0.1:1739
 
 The scraper appends one `# scrape EPOCH` line and the Prometheus text to `OUTDIR/NAME.prom` per source (NAME is the node name farmd reports; the cache is `cache.prom`). An unreachable source is recorded as `# scrape EPOCH unreachable`, which is itself data. A cache without Prometheus metrics is recorded from its `/status` JSON as `bazel_remote_status_*` gauges. `--count N` stops after N rounds. Whether a Prometheus server or dashboard is deployed in your farm is not documented in this repository.
 
+## What the page shows (and how tolerant it is)
+
+The CPU, memory and disk bars chart the worker's **1-minute rolling mean** (`status.utilization.mean_1m`; an older farmd that does not report it is charted by its instantaneous value). A thin white marker on the bar is the peak *now*, and the tooltip gives both and the 5-minute mean. A compile burst therefore no longer paints a red bar.
+
+The monitor is tolerant of delays. Each worker is polled with a 10 s timeout and retried once at once. A failed poll keeps the **last good data**, dimmed and marked `stale Ns`; the row is never blanked. A worker is shown `unreachable` only after **3 consecutive failed polls and more than 30 s without a success**; the next success clears it silently. A worker that has not answered yet is `connecting`. The JSON (`/api/fleet`) carries per worker `stale` (seconds, 0 when fresh), `stale_error`, `fail_polls`, `refusing_for` and `state`, and top-level `policy`.
+
+States of the last column:
+
+| State | Meaning |
+| --- | --- |
+| `accepting` | takes new work; the 1-minute mean of cpu, mem and disk I/O is at most 80% |
+| `busy` (neutral colour) | still accepting, but that mean is above 80% |
+| `overloaded (503)` | the worker has refused new work (`accepting` = `reject`) continuously for 60 s or more: sustained refusal, not merely high CPU. A shorter refusal shows `accepting` or `busy` with a dim `(refusing Ns)` |
+| `full (429)` | the bounded backlog is full |
+| `draining` | preparing for an update |
+| `unreachable` | see above |
+
+The farmd's own refusal uses the same idea: it decides on a rolling mean (`reject_window`, default 60 s) for cpu and disk I/O, so a short spike does not turn work away; see [farm-service.md](roadmap/farm-service.md#scheduler-and-back-pressure).
+
 ## Troubleshooting
 
-- A worker shows unreachable: its tunnel is down or farmd stopped. `farmctl --endpoint URL status` shows which; `--supervise` restarts a dead tunnel after 10 s.
+- A worker shows `stale Ns` (dimmed): polls are failing or slow but it was fine within the last 30 s; it turns `unreachable` after 3 failed polls and 30 s. If it is unreachable: its tunnel is down or farmd stopped. `farmctl --endpoint URL status` shows which; `--supervise` restarts a dead tunnel after 10 s.
 - `fleet monitor` says it needs `--farm-config`: pass the `farmctl farm` config.
 - Port clash: `--tunnel-base PORT` picks other local tunnel ports.
 - Secrets in job arguments are redacted only heuristically; keep them out of arguments.

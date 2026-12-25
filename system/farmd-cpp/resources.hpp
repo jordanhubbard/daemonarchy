@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: BSD-2-Clause
 // CPU, memory and disk accounting. Linux: procfs. FreeBSD: sysctl(3) (no ps(1)); ZFS ARC above its floor counts as available.
 #pragma once
+#include <functional>
 #include <mutex>
 #include <string>
 #include <vector>
 
 #include "task.hpp"
+#include "util_window.hpp"
 
 namespace farmd {
 
@@ -28,10 +30,16 @@ class Resources {
  public:
   Resources(std::string work_root, std::vector<std::string> metrics = {"cpu", "mem", "disk", "io"});
   Util sample();       // call about once per tick
-  Util utilization();  // last sample
+  Util utilization();  // last sample, with the rolling means as of then
+  // Windows (seconds) of the two reported means and of the admission gate; the clock is injectable for tests.
+  void set_windows(double w1m, double w5m, double reject);
+  void set_clock(std::function<double()> c) { clock_ = std::move(c); }
+  // Applies the windows to one raw sample taken at `now` (what sample() does with the host's readings); load is the 1-minute load average per CPU.
+  Util observe(Util raw, double load, double now);
   HostTotals totals();
 
  private:
+  Util observe_locked(Util raw, double load, double now);
   std::string root_;
   std::vector<std::string> metrics_;
   std::mutex mu_;
@@ -40,6 +48,9 @@ class Resources {
   std::vector<double> prev_busy_s_;
   double prev_io_t_ = 0, io_ = 0;
   Util last_;
+  UtilWindow win_;
+  double w1_ = 60, w5_ = 300, wrej_ = 60, last_add_ = -1e9;
+  std::function<double()> clock_;
 };
 
 }  // namespace farmd
