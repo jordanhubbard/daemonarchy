@@ -105,6 +105,10 @@ class RealEnv : public Env {
     return std::max(0LL, r.body.get("max_running").as_int() - r.body.get("running").as_int() - r.body.get("backlog").get("length").as_int());
   }
   Submitted submit(const Worker& w, const std::string& key, long long wall, const std::string& lk, const std::string& lv, const std::string& script) override {
+    return submit_prio(w, key, wall, lk, lv, script, 0);
+  }
+  void cancel(const Worker& w, const std::string& id) override { FarmClient(w.farmd, "", 30).cancel(id); }
+  Submitted submit_prio(const Worker& w, const std::string& key, long long wall, const std::string& lk, const std::string& lv, const std::string& script, int priority) override {
     Submitted s;
     Json spec = Json::object();
     spec["kind"] = "sh";
@@ -115,6 +119,7 @@ class RealEnv : public Env {
     Json labels = Json::object();
     labels[lk] = lv;
     spec["labels"] = labels;
+    if (priority != 0) spec["priority"] = static_cast<long long>(priority);
     Reply r = FarmClient(w.farmd, "", 30).submit(spec, key);
     if (r.ok()) { s.kind = Sub::Ok; s.id = r.body.get("id").str(); if (s.id.empty()) s.kind = Sub::Away; return s; }
     if (r.back_pressure()) { s.kind = Sub::Refused; return s; }
@@ -140,11 +145,15 @@ class RealEnv : public Env {
     return r.ok() ? r.raw : "";
   }
   double now() override { return std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count(); }
-  void sleep(double s) override { std::this_thread::sleep_for(std::chrono::duration<double>(s)); }
+  void sleep(double s) override {   // in slices, so that a Ctrl-C is noticed within a quarter of a second
+    for (double left = s; left > 0 && !g_interrupted; left -= 0.25) std::this_thread::sleep_for(std::chrono::duration<double>(std::min(left, 0.25)));
+  }
   void log(const std::string& line) override { fprintf(stderr, "%s\n", line.c_str()); }
 };
 
 }  // namespace
+
+volatile std::sig_atomic_t g_interrupted = 0;
 
 std::unique_ptr<Env> make_real_env(const std::string& repo) { return std::unique_ptr<Env>(new RealEnv(repo)); }
 

@@ -4,6 +4,7 @@
 //   farmctl fanout                             1:n submit and collect with placement by each worker's own room
 // Everything the drivers need from outside (ssh, git, farmd, the clock) goes through Env, so the tests run them against a fake.
 #pragma once
+#include <csignal>
 #include <functional>
 #include <map>
 #include <memory>
@@ -79,12 +80,23 @@ class Env {
   // Submits `sh SCRIPT` as a farmd task on the worker's endpoint (key makes a repeated submit the same task).
   virtual Submitted submit(const Worker& w, const std::string& key, long long wall, const std::string& label_key, const std::string& label_val,
                            const std::string& script) = 0;
+  // The same with a farmd task priority (higher runs first); an Env that has none ignores it.
+  virtual Submitted submit_prio(const Worker& w, const std::string& key, long long wall, const std::string& label_key, const std::string& label_val,
+                                const std::string& script, int priority) {
+    (void)priority;
+    return submit(w, key, wall, label_key, label_val, script);
+  }
+  // Cancels a task this driver submitted (a Ctrl-C); an Env that cannot ignores it.
+  virtual void cancel(const Worker& w, const std::string& id) { (void)w; (void)id; }
   virtual TaskInfo task(const Worker& w, const std::string& id) = 0;
   virtual std::string task_log(const Worker& w, const std::string& id) = 0;
   virtual double now() = 0;
   virtual void sleep(double seconds) = 0;
   virtual void log(const std::string& line) = 0;
 };
+
+// Set by the SIGINT/SIGTERM handler of a command that wants to cancel what it submitted; the real Env's sleep returns early when it is set.
+extern volatile std::sig_atomic_t g_interrupted;
 
 // The real thing: ssh and git processes, farmd over HTTP, the wall clock, messages on stderr.
 std::unique_ptr<Env> make_real_env(const std::string& repo);
@@ -168,9 +180,21 @@ struct RunResult {
   std::map<std::string, std::string> excluded;
 };
 
+// What a caller can hang on a run: progress after each poll, a stop request (the run cancels its running tasks and returns), a task priority,
+// and how much room to leave free on every worker for somebody else (a background run leaves one slot for the blocking one).
+struct Hooks {
+  std::function<void(const std::vector<Chunk>&, size_t workers_up, size_t workers_excluded)> progress;
+  std::function<bool()> stop;
+  int priority = 0;
+  long long keep_free = 0;
+};
+
 // deadline: absolute time on env.now() after which the run gives up (0: eight hours from now).
 RunResult run(Env& env, const FarmConfig& c, const Profile& p, const std::string& commit, const std::vector<std::string>& targets, const std::vector<std::string>& abis,
               size_t chunk, int retries, const std::string& label, double poll, double deadline = 0);
+// The same with a target list of its own per ABI (the ABIs are the keys of `targets`).
+RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::string& commit, const std::map<std::string, std::vector<std::string>>& targets, size_t chunk,
+                   int retries, const std::string& label, double poll, double deadline = 0, const Hooks* hooks = nullptr);
 Json summarize(const std::vector<Chunk>& chunks, const std::vector<std::string>& abis, size_t ntargets);
 
 int command(Env& env, const std::vector<std::string>& args);            // farmctl fanout ...

@@ -1,0 +1,833 @@
+// SPDX-License-Identifier: BSD-2-Clause
+// `farmctl build world|ports|release` (see release_build.hpp and docs/release-builds.md).
+#include "release_build.hpp"
+
+#include <fnmatch.h>
+#include <sys/utsname.h>
+#include <unistd.h>
+
+#include <algorithm>
+#include <array>
+#include <atomic>
+#include <cmath>
+#include <csignal>
+#include <cstdarg>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <mutex>
+#include <regex>
+#include <set>
+#include <sstream>
+#include <thread>
+
+#include "client.hpp"
+#include "farm_args.hpp"
+#include "http.hpp"
+
+namespace farmd {
+namespace drv {
+namespace release {
+namespace {
+
+namespace fs = std::filesystem;
+
+std::string fmt(const char* f, ...) __attribute__((format(printf, 1, 2)));
+std::string fmt(const char* f, ...) {
+  char b[2048];
+  va_list ap;
+  va_start(ap, f);
+  vsnprintf(b, sizeof b, f, ap);
+  va_end(ap);
+  return b;
+}
+std::string trim(const std::string& s) {
+  size_t a = s.find_first_not_of(" \t\r\n"), b = s.find_last_not_of(" \t\r\n");
+  return a == std::string::npos ? "" : s.substr(a, b - a + 1);
+}
+std::vector<std::string> split(const std::string& s, char sep) {
+  std::vector<std::string> out;
+  std::stringstream ss(s);
+  std::string x;
+  while (std::getline(ss, x, sep)) if (!x.empty()) out.push_back(x);
+  return out;
+}
+std::string read_all(const std::string& path, bool* ok = nullptr) {
+  std::ifstream f(path, std::ios::binary);
+  if (!f) { if (ok) *ok = false; return ""; }
+  std::stringstream s;
+  s << f.rdbuf();
+  if (ok) *ok = true;
+  return s.str();
+}
+bool show(Env& env, const std::string& commit, const std::string& path, std::string* text) {
+  ExecResult r = env.git({"show", commit + ":" + path});
+  if (r.rc != 0) return false;
+  *text = r.out;
+  return true;
+}
+Json strings(const std::vector<std::string>& v) { Json a = Json::array(); for (const auto& s : v) a.push(s); return a; }
+std::vector<std::string> strings_of(const Json& j) { std::vector<std::string> v; for (const auto& x : j.arr()) v.push_back(x.str()); return v; }
+
+const char* kRefPattern = "^(?:bazel:(?://[A-Za-z0-9_./+-]*(?::[A-Za-z0-9_./+=,@-]+)?)|port:[A-Za-z0-9_+.-]+/[A-Za-z0-9_+.@-]+|world:members)$";
+const char* kNamePattern = "^[a-z0-9][a-z0-9._-]*$";
+
+bool arch_ok(const Json& arch, const std::string& abi) {
+  if (!arch.is_array() || arch.arr().empty()) return true;
+  for (const auto& a : arch.arr()) if (a.str() == abi) return true;
+  return false;
+}
+
+}  // namespace
+
+std::string default_gate(const std::string& n) { return n == "base" || n == "desktop" ? "blocking" : "advisory"; }
+
+// ---- manifests -------------------------------------------------------------------------------------------------------------------------------
+std::vector<std::string> validate_manifest(const Json& m) {
+  std::vector<std::string> p;
+  if (!m.is_object()) return {"a manifest is a JSON object"};
+  static const std::set<std::string> keys = {"format", "name", "version", "title", "description", "default", "arches", "includes", "installer", "roots",
+                                             "components", "exclude", "build_dependencies", "signatures", "optional"};
+  for (const auto& kv : m.obj()) if (!keys.count(kv.first)) p.push_back("unknown key '" + kv.first + "'");
+  if (m.get("format").str() != "daemonarchy-manifest/1") p.push_back("format must be daemonarchy-manifest/1");
+  std::regex name(kNamePattern), ref(kRefPattern), version("^[0-9]+(\\.[0-9]+)*([-+._a-z0-9]*)$");
+  if (!std::regex_match(m.get("name").str(), name)) p.push_back("bad name '" + m.get("name").str() + "'");
+  if (!std::regex_match(m.get("version").str(), version)) p.push_back("bad version '" + m.get("version").str() + "'");
+  if (m.get("title").str().empty()) p.push_back("title is required");
+  if (!m.get("arches").is_array() || m.get("arches").arr().empty()) p.push_back("arches needs at least one of amd64, aarch64");
+  for (const auto& a : m.get("arches").arr()) if (a.str() != "amd64" && a.str() != "aarch64") p.push_back("unknown arch '" + a.str() + "'");
+  for (const auto& i : m.get("includes").arr()) if (!std::regex_match(i.str(), name)) p.push_back("bad include '" + i.str() + "'");
+  auto check_roots = [&](const Json& roots, const std::string& where, bool must_default) {
+    std::set<std::string> seen;
+    for (const auto& r : roots.arr()) {
+      if (!std::regex_match(r.get("ref").str(), ref)) p.push_back(where + ": bad ref '" + r.get("ref").str() + "'");
+      if (!seen.insert(r.get("ref").str()).second) p.push_back(where + ": ref '" + r.get("ref").str() + "' listed twice");
+      if (must_default && r.has("default") && !r.get("default").as_bool(true)) p.push_back(where + ": a root cannot be default false (use optional)");
+      for (const auto& kv : r.obj()) if (kv.first != "ref" && kv.first != "arch" && kv.first != "note" && kv.first != "default") p.push_back(where + ": unknown key '" + kv.first + "'");
+    }
+  };
+  check_roots(m.get("roots"), "roots", true);
+  check_roots(m.get("optional"), "optional", false);
+  for (const auto& c : m.get("components").arr()) check_roots(c.get("roots"), "component " + c.get("id").str(), false);
+  for (const auto& e : m.get("exclude").arr()) if (!std::regex_match(e.str(), ref)) p.push_back("exclude: bad ref '" + e.str() + "'");
+  return p;
+}
+
+bool Loader::by_name(const std::string& name, Json* m, std::string* err) {
+  auto it = cache_.find(name);
+  if (it != cache_.end()) { *m = it->second; return true; }
+  std::string text;
+  bool got = false;
+  for (const auto& d : dirs_) { text = read_all(d + "/" + name + ".manifest.json", &got); if (got) break; }
+  if (!got) got = show(env_, commit_, "profiles/" + name + ".manifest.json", &text);
+  if (!got) { *err = "no manifest named " + name + " (profiles/" + name + ".manifest.json at " + commit_.substr(0, 12) + ")"; return false; }
+  std::string perr;
+  if (!Json::parse(text, m, &perr)) { *err = "manifest " + name + ": " + perr; return false; }
+  auto problems = validate_manifest(*m);
+  if (!problems.empty()) { *err = "manifest " + name + ": " + problems[0] + (problems.size() > 1 ? fmt(" (and %zu more)", problems.size() - 1) : ""); return false; }
+  cache_[name] = *m;
+  return true;
+}
+
+bool Loader::load(const std::string& spec, Json* m, std::string* name, std::string* err) {
+  bool is_file = spec.find('/') != std::string::npos || (spec.size() > 5 && spec.compare(spec.size() - 5, 5, ".json") == 0);
+  if (!is_file) { if (!by_name(spec, m, err)) return false; *name = m->get("name").str(); return true; }
+  bool ok = false;
+  std::string text = read_all(spec, &ok);
+  if (!ok) { *err = "cannot read manifest " + spec; return false; }
+  std::string perr;
+  if (!Json::parse(text, m, &perr)) { *err = spec + ": " + perr; return false; }
+  auto problems = validate_manifest(*m);
+  if (!problems.empty()) { *err = spec + ": " + problems[0]; return false; }
+  *name = m->get("name").str();
+  cache_[*name] = *m;
+  size_t slash = spec.rfind('/');
+  dirs_.push_back(slash == std::string::npos ? "." : spec.substr(0, slash));
+  return true;
+}
+
+namespace {
+bool collect(Loader& l, const Json& m, const std::string& abi, std::vector<std::string>* chain, std::set<std::string>* done, std::vector<std::string>* refs,
+             std::set<std::string>* seen, std::set<std::string>* excluded, std::string* err) {
+  std::string name = m.get("name").str();
+  if (std::find(chain->begin(), chain->end(), name) != chain->end()) { *err = "manifest includes form a cycle at " + name; return false; }
+  if (done->count(name)) return true;
+  if (!arch_ok(m.get("arches"), abi)) { *err = "manifest " + name + " does not support " + abi; return false; }
+  chain->push_back(name);
+  for (const auto& inc : m.get("includes").arr()) {
+    Json im;
+    if (!l.by_name(inc.str(), &im, err)) return false;
+    if (!collect(l, im, abi, chain, done, refs, seen, excluded, err)) return false;
+  }
+  auto add = [&](const Json& roots) {
+    for (const auto& r : roots.arr()) {
+      if (!r.get("default").as_bool(true) || !arch_ok(r.get("arch"), abi)) continue;
+      if (seen->insert(r.get("ref").str()).second) refs->push_back(r.get("ref").str());
+    }
+  };
+  add(m.get("roots"));
+  for (const auto& c : m.get("components").arr())
+    if (c.get("default").as_bool(false) && arch_ok(c.get("arch"), abi)) add(c.get("roots"));
+  for (const auto& e : m.get("exclude").arr()) excluded->insert(e.str());
+  chain->pop_back();
+  done->insert(name);
+  return true;
+}
+}  // namespace
+
+bool resolve(Loader& loader, const Json& manifest, const std::string& abi, Resolved* out, std::string* err) {
+  std::vector<std::string> chain, refs;
+  std::set<std::string> done, seen, excluded;
+  if (!collect(loader, manifest, abi, &chain, &done, &refs, &seen, &excluded, err)) return false;
+  out->name = manifest.get("name").str();
+  out->title = manifest.get("title").str();
+  out->arches = strings_of(manifest.get("arches"));
+  out->refs.clear();
+  for (const auto& r : refs) if (!excluded.count(r)) out->refs.push_back(r);
+  return true;
+}
+
+// ---- refs to labels --------------------------------------------------------------------------------------------------------------------------
+std::vector<std::string> world_members(const std::string& text, const std::string& abi) {
+  static const std::regex list("^(WORLD_MEMBERS[A-Z0-9_]*)\\s*=\\s*\\[");
+  std::vector<std::string> out;
+  std::istringstream is(text);
+  std::string line, cur;
+  const std::string mine = abi == "amd64" ? "WORLD_MEMBERS_AMD64" : "WORLD_MEMBERS_AARCH64";
+  while (std::getline(is, line)) {
+    std::smatch m;
+    if (std::regex_search(line, m, list)) { cur = m[1].str(); continue; }
+    if (trim(line) == "]") { cur.clear(); continue; }
+    if (cur != "WORLD_MEMBERS" && cur != mine) continue;
+    size_t a = line.find("\"//");
+    if (a == std::string::npos) continue;
+    size_t b = line.find('"', a + 1);
+    if (b != std::string::npos) out.push_back(line.substr(a + 1, b - a - 1));
+  }
+  std::sort(out.begin(), out.end());
+  out.erase(std::unique(out.begin(), out.end()), out.end());
+  return out;
+}
+
+Targets targets_for(Env& env, const std::string& commit, const std::vector<std::string>& refs, const std::string& abi) {
+  Targets t;
+  std::set<std::string> labels;
+  std::string members_text, ports_text;
+  bool have_members = false, have_ports = false;
+  Json ports;
+  for (const auto& ref : refs) {
+    if (ref.rfind("bazel:", 0) == 0) { labels.insert(ref.substr(6)); continue; }
+    if (ref == "world:members") {
+      if (!have_members) { have_members = true; if (!show(env, commit, "build/world_members.bzl", &members_text)) members_text.clear(); }
+      auto m = world_members(members_text, abi);
+      if (m.empty()) t.unbuilt.push_back(ref);
+      labels.insert(m.begin(), m.end());
+      continue;
+    }
+    if (ref.rfind("port:", 0) != 0) { t.unbuilt.push_back(ref); continue; }
+    std::string origin = ref.substr(5), dir = "pkgs/" + origin;
+    if (!have_ports) {
+      have_ports = true;
+      std::string perr;
+      if (!show(env, commit, "build/ports/ports_index.json", &ports_text) || !Json::parse(ports_text, &ports, &perr)) ports = Json::object();
+    }
+    if (ports.has(origin) && !ports.get(origin).get("pkg").str().empty()) dir = ports.get(origin).get("pkg").str();
+    else if (origin == "lang/lua54") dir = "pkgs/lang/lua";           // version aliases of differently named packages (closure.py NATIVE_ALIASES)
+    else if (origin == "lang/python3") dir = "pkgs/lang/python312";
+    std::string build;
+    if (!show(env, commit, dir + "/BUILD.bazel", &build) && !show(env, commit, dir + "/BUILD", &build)) { t.unbuilt.push_back(ref); continue; }
+    std::string base = origin.substr(origin.rfind('/') + 1), dbase = dir.substr(dir.rfind('/') + 1);
+    auto has_name = [&](const std::string& n) { return build.find("name = \"" + n + "\"") != std::string::npos; };
+    std::string pick = has_name(base) ? base : has_name(dbase) ? dbase : "";
+    if (pick.empty()) { labels.insert("//" + dir + ":all"); continue; }
+    labels.insert("//" + dir + ":" + pick);
+    if (has_name(pick + "_nix")) labels.insert("//" + dir + ":" + pick + "_nix");
+  }
+  t.labels.assign(labels.begin(), labels.end());
+  return t;
+}
+
+// ---- the everything manifest -----------------------------------------------------------------------------------------------------------------
+std::string generate_everything(const std::string& tree, std::string* err) {
+  std::vector<std::string> pruned;
+  { bool ok = false; std::istringstream is(read_all(tree + "/.bazelignore", &ok)); std::string l;
+    while (std::getline(is, l)) { l = trim(l); if (!l.empty() && l[0] != '#') pruned.push_back(l); } }
+  auto is_pruned = [&](const std::string& rel) {
+    for (const auto& p : pruned) if (rel == p || rel.rfind(p + "/", 0) == 0) return true;
+    return false;
+  };
+  if (!fs::is_directory(tree + "/pkgs")) { *err = tree + "/pkgs is not a directory"; return ""; }
+  static const std::regex rule("(?:^|\\n)(upstream_build|daemonarchy_pkg|nix_pkg)\\(\\s*name\\s*=\\s*\"([^\"]+)\"");
+  static const std::regex label_ok("^//[A-Za-z0-9_./+-]*:[A-Za-z0-9_./+=,@-]+$");
+  std::set<std::string> labels;
+  for (auto it = fs::recursive_directory_iterator(tree + "/pkgs", fs::directory_options::skip_permission_denied); it != fs::recursive_directory_iterator(); ++it) {
+    if (!it->is_regular_file() || it->path().filename() != "BUILD.bazel") continue;
+    std::string rel = fs::relative(it->path().parent_path(), tree).generic_string();
+    if (is_pruned(rel)) continue;
+    std::string text = read_all(it->path().string());
+    for (std::sregex_iterator i(text.begin(), text.end(), rule), end; i != end; ++i) {
+      std::string label = "//" + rel + ":" + (*i)[2].str();
+      if (std::regex_match(label, label_ok)) labels.insert(label);
+    }
+  }
+  Json m = Json::object();
+  m["format"] = "daemonarchy-manifest/1";
+  m["name"] = "everything";
+  m["version"] = "1.7.0";
+  m["title"] = "Daemonarchy Everything";
+  m["description"] = "Every package of the collection that is built: the base and desktop closures plus every upstream_build, daemonarchy_pkg and nix_pkg target of pkgs/ "
+                     "that .bazelignore does not prune. Not a distribution to install: it is what `farmctl build ports` builds, to prove that everything builds before a release "
+                     "(advisory; base and desktop are the blockers). Generated by `farmctl build everything-manifest --write`; do not edit by hand.";
+  m["default"] = false;
+  m["arches"] = Json(Json::Arr{Json("amd64"), Json("aarch64")});
+  m["includes"] = Json(Json::Arr{Json("base"), Json("desktop")});
+  Json roots = Json::array();
+  for (const auto& l : labels) { Json r = Json::object(); r["ref"] = "bazel:" + l; r["default"] = true; roots.push(r); }
+  m["roots"] = roots;
+  std::string out = pretty(m, 2);
+  return out + "\n";
+}
+
+// ---- the farm and the failures ---------------------------------------------------------------------------------------------------------------
+std::string find_farm_config(const std::string& explicit_path, const std::string& repo, std::string* source) {
+  if (!explicit_path.empty()) { *source = "--config"; return explicit_path; }
+  const char* e = getenv("FARMCTL_FARM");
+  if (e && *e) { *source = "$FARMCTL_FARM"; return e; }
+  const char* home = getenv("HOME");
+  std::vector<std::pair<std::string, std::string>> cands;
+  if (home && *home) cands.push_back({std::string(home) + "/.config/farmd/farm.json", "~/.config/farmd/farm.json"});
+  cands.push_back({repo + "/fleet/farm.local.json", "fleet/farm.local.json"});
+  for (const auto& c : cands) if (fs::exists(c.first)) { *source = c.second; return c.first; }
+  return "";
+}
+
+std::string abi_of_machine(const std::string& m) {
+  if (m == "x86_64" || m == "amd64") return "amd64";
+  if (m == "aarch64" || m == "arm64") return "aarch64";
+  return "";
+}
+
+FarmConfig local_farm(const std::string& machine) {
+  FarmConfig c;
+  Worker w;
+  w.name = "local";
+  w.abi = abi_of_machine(machine);
+  w.farmd = default_local_endpoint();
+  w.ssh = {"sh", "-c"};
+  w.cpus = std::max(1u, std::thread::hardware_concurrency());
+  w.workdir = c.workdir;
+  w.out_root = c.out_root;
+  c.workers.push_back(w);
+  return c;
+}
+
+std::vector<std::string> failed_labels(const std::string& log) {
+  static const std::regex label("//[A-Za-z0-9_./+-]*:[A-Za-z0-9_./+=,@-]+");
+  std::vector<std::string> out;
+  std::set<std::string> seen;
+  std::istringstream is(log);
+  std::string line;
+  while (std::getline(is, line)) {
+    bool err = line.rfind("ERROR:", 0) == 0 || line.find(" FAILED") != std::string::npos || line.rfind("FAILED:", 0) == 0;
+    if (!err) continue;
+    for (std::sregex_iterator it(line.begin(), line.end(), label), end; it != end; ++it) {
+      std::string l = it->str();
+      while (!l.empty() && (l.back() == '.' || l.back() == ',' || l.back() == ':')) l.pop_back();
+      if (seen.insert(l).second) out.push_back(l);
+    }
+  }
+  return out;
+}
+
+double cache_hit_rate(const std::string& before, const std::string& after) {
+  // bazel-remote counts requests by method, kind and status; a GET that answered OK is a hit, NotFound a miss.
+  auto count = [](const std::string& text, double* hit, double* miss) {
+    std::istringstream is(text);
+    std::string line;
+    *hit = *miss = 0;
+    while (std::getline(is, line)) {
+      if (line.empty() || line[0] == '#' || line.find("incoming_requests") == std::string::npos || line.find("method=\"GET\"") == std::string::npos) continue;
+      if (line.find("_total") == std::string::npos) continue;
+      size_t sp = line.rfind(' ');
+      if (sp == std::string::npos) continue;
+      double v = atof(line.c_str() + sp + 1);
+      if (line.find("status=\"OK\"") != std::string::npos) *hit += v;
+      else if (line.find("status=\"NotFound\"") != std::string::npos) *miss += v;
+    }
+  };
+  double h0, m0, h1, m1;
+  count(before, &h0, &m0);
+  count(after, &h1, &m1);
+  double h = h1 - h0, m = m1 - m0;
+  if (h + m <= 0) return -1;
+  return h / (h + m);
+}
+
+namespace {
+
+const char* kHelp =
+    "usage: farmctl build world|ports|release [options]      (aliases: farmctl world, farmctl ports, farmctl release)\n"
+    "       farmctl build everything-manifest [--tree DIR] [--write]   regenerate profiles/everything.manifest.json\n"
+    "\n"
+    "  world    build the base manifest: //:world and the rest of the base closure          (gate: blocking)\n"
+    "  ports    build the everything manifest: base, desktop and every buildable package     (gate: advisory)\n"
+    "  release  build base and desktop (blocking) and, behind them at a lower priority, everything (advisory)\n"
+    "\n"
+    "  --config FILE        the farm (default: $FARMCTL_FARM, ~/.config/farmd/farm.json, fleet/farm.local.json, else the local farmd as a farm of one)\n"
+    "  --commit REF         the commit to build (default HEAD); a dirty tree is refused unless --allow-dirty (only the commit is built)\n"
+    "  --manifest NAME|FILE select manifests (repeatable): base, desktop, everything or a manifest file; replaces the command's default\n"
+    "  --gate NAME=blocking|advisory   override the gate of a manifest\n"
+    "  --targets FILE       build the labels of FILE (one per line) instead of a manifest's closure\n"
+    "  --only PATTERN       only labels matching the glob (repeatable)\n"
+    "  --abis amd64,aarch64 (default: the ABIs of the farm that the manifest supports)\n"
+    "  --chunk N            labels per job (default 100)       --retries N   infrastructure retries per chunk (default 2)\n"
+    "  --fail-fast          stop at the first failed chunk (default: keep going, report every failure at the end)\n"
+    "  --resume REPORT      rebuild only what failed or was left unfinished in a previous --report\n"
+    "  --report FILE        write the JSON report              --json   print the JSON report instead of the table\n"
+    "  --list               print the resolved targets per manifest and ABI and exit\n"
+    "  --no-sync            do not distribute the tree         --poll S   seconds between polls (default 15)\n"
+    "  --no-background-everything   (release) do not build everything behind the blockers\n"
+    "  --detach             run the build as a farmd job on the local farmd and return its task id (farmctl task attach ID)\n"
+    "  --repo DIR           the checkout\n"
+    "\n"
+    "Exit: 0 every selected blocking manifest built (and advisory ones too), 1 a blocker failed or the build could not run, 2 usage,\n"
+    "3 only advisory manifests failed, 130 cancelled. Ctrl-C cancels every submitted task.\n";
+
+struct ManifestPlan {
+  std::string name, title, gate;
+  std::map<std::string, std::vector<std::string>> targets;   // by ABI
+  std::vector<std::string> unbuilt;
+  bool background = false;
+};
+
+struct Failure { std::string worker, task, note; };
+struct Outcome {
+  std::map<std::string, std::set<std::string>> built, pending;       // by ABI
+  std::map<std::string, std::map<std::string, Failure>> failed;      // by ABI, by label
+  std::map<std::string, std::string> excluded;
+  std::set<std::string> away, workers_used;
+};
+
+std::mutex g_out_mu;
+void sigint(int) { g_interrupted = 1; }
+
+// Reads the chunk results into the outcome; the log of a failed chunk says which labels failed.
+void evaluate(Env& env, const fanout::RunResult& rr, Outcome* o) {
+  for (const auto& ck : rr.chunks) {
+    if (ck.worker) o->workers_used.insert(ck.worker->name);
+    if (ck.state == "built") { o->built[ck.abi].insert(ck.targets.begin(), ck.targets.end()); continue; }
+    if (ck.state != "failed") { o->pending[ck.abi].insert(ck.targets.begin(), ck.targets.end()); continue; }
+    std::string text = ck.worker && !ck.tid.empty() ? env.task_log(*ck.worker, ck.tid) : "";
+    std::set<std::string> mine(ck.targets.begin(), ck.targets.end());
+    std::vector<std::string> bad;
+    for (const auto& l : failed_labels(text)) if (mine.count(l)) bad.push_back(l);
+    Failure f;
+    f.worker = ck.worker ? ck.worker->name : "";
+    f.task = ck.tid;
+    if (bad.empty()) {   // the log did not say which: the whole chunk is suspect
+      f.note = ck.failed.empty() ? "chunk failed" : "chunk failed: " + ck.failed[0];
+      for (const auto& t : ck.targets) o->failed[ck.abi][t] = f;
+      continue;
+    }
+    for (const auto& l : bad) o->failed[ck.abi][l] = f;
+    for (const auto& t : ck.targets) if (!std::count(bad.begin(), bad.end(), t)) o->pending[ck.abi].insert(t);   // skipped behind a failure: rebuilt on --resume
+  }
+  for (const auto& kv : rr.excluded) o->excluded[kv.first] = kv.second;
+  for (const auto& kv : rr.away) o->away.insert(kv.first);
+}
+
+std::string progress_line(const std::string& tag, const std::vector<fanout::Chunk>& chunks, size_t up, size_t excluded) {
+  std::map<std::string, std::array<size_t, 5>> per;   // chunks, built, failed, running, queued
+  for (const auto& c : chunks) {
+    auto& a = per[c.abi];
+    a[0]++;
+    if (c.state == "built") a[1]++; else if (c.state == "failed") a[2]++; else if (c.state == "running") a[3]++; else if (c.state == "queued") a[4]++;
+  }
+  std::string s = tag;
+  for (const auto& kv : per) s += fmt(" [%s] chunks %zu/%zu done, %zu failed, %zu running, %zu queued;", kv.first.c_str(), kv.second[1] + kv.second[2], kv.second[0], kv.second[2], kv.second[3], kv.second[4]);
+  return s + fmt(" workers up %zu, excluded %zu", up, excluded);
+}
+
+std::string scrape_metrics(const std::string& cache_url) {
+  if (cache_url.empty()) return "";
+  Response r;
+  std::string err;
+  if (!http_request(cache_url, "GET", "/metrics", {}, "", &r, &err, 10) || r.status != 200) return "";
+  return r.body;
+}
+
+std::string iso_now(double t) {
+  time_t tt = static_cast<time_t>(t);
+  struct tm tmv;
+  gmtime_r(&tt, &tmv);
+  char b[40];
+  strftime(b, sizeof b, "%Y-%m-%dT%H:%M:%SZ", &tmv);
+  return b;
+}
+
+bool glob_any(const std::vector<std::string>& pats, const std::string& label) {
+  if (pats.empty()) return true;
+  for (const auto& p : pats) if (fnmatch(p.c_str(), label.c_str(), 0) == 0) return true;
+  return false;
+}
+
+}  // namespace
+
+int command(Env& env, const std::string& sub, const std::vector<std::string>& args) {
+  if (sub == "--help" || sub == "-h" || sub == "help") { fputs(kHelp, stdout); return 0; }
+  ParsedArgs a;
+  std::string err;
+  if (!parse_args(args, {"config", "commit", "manifest", "gate", "targets", "only", "abis", "chunk", "retries", "resume", "report", "poll", "repo", "tree", "label"},
+                  {"allow-dirty", "fail-fast", "keep-going", "json", "list", "no-sync", "no-background-everything", "detach", "write", "help", "h"}, false, &a, &err)) {
+    fprintf(stderr, "farmctl: %s\n%s", err.c_str(), kHelp);
+    return kUsage;
+  }
+  if (a.has("help") || a.has("h")) { fputs(kHelp, stdout); return 0; }
+  auto fail = [&](const std::string& m) { fprintf(stderr, "farmctl build: %s\n", m.c_str()); return static_cast<int>(kBlockerFailed); };
+
+  if (sub == "everything-manifest") {
+    std::string tree = a.has("tree") ? a.get("tree") : env.repo;
+    std::string text = generate_everything(tree, &err);
+    if (text.empty()) return fail(err);
+    if (a.has("write")) {
+      std::ofstream f(tree + "/profiles/everything.manifest.json");
+      f << text;
+      fprintf(stderr, "wrote %s/profiles/everything.manifest.json\n", tree.c_str());
+    } else {
+      fputs(text.c_str(), stdout);
+    }
+    return 0;
+  }
+  if (sub != "world" && sub != "ports" && sub != "release") { fputs(kHelp, stderr); return kUsage; }
+  if (!a.pos.empty()) { fprintf(stderr, "farmctl build: unexpected argument %s\n", a.pos[0].c_str()); return kUsage; }
+
+  // ---- the commit ------------------------------------------------------------------------------------------------------------------------
+  std::string ref = a.get("commit", "HEAD"), commit;
+  try { commit = resolve_commit(env, ref); } catch (const std::exception& e) { return fail(e.what()); }
+  {
+    std::string head;
+    try { head = resolve_commit(env, "HEAD"); } catch (const std::exception&) {}
+    ExecResult st = env.git({"status", "--porcelain", "--untracked-files=no"});
+    bool dirty = st.rc == 0 && !trim(st.out).empty();
+    if (dirty && commit == head) {
+      if (!a.has("allow-dirty")) {
+        fprintf(stderr, "farmctl build: the working tree has uncommitted changes, and the farm builds a commit, not your files.\n"
+                        "  Commit them, build another commit with --commit, or pass --allow-dirty to build %s without them.\n", commit.substr(0, 12).c_str());
+        return kUsage;
+      }
+      fprintf(stderr, "farmctl build: warning: uncommitted changes are NOT built; only commit %s is\n", commit.substr(0, 12).c_str());
+    }
+  }
+
+  // ---- the farm --------------------------------------------------------------------------------------------------------------------------
+  FarmConfig cfg;
+  Profile prof;
+  std::string source, config_path = find_farm_config(a.get("config"), env.repo, &source);
+  if (!load_profile(env.repo, &prof, &err)) return fail(err);
+  if (!config_path.empty()) {
+    if (!load_config(config_path, &cfg, &err)) return fail(err);
+  } else {
+    struct utsname u {};
+    uname(&u);
+    cfg = local_farm(u.machine);
+    source = "the local farmd (a farm of one)";
+    if (cfg.workers[0].abi.empty()) return fail(std::string("cannot tell the ABI of this host (") + u.machine + "): give a farm with --config");
+  }
+  env.log("farm: " + (config_path.empty() ? source : config_path + " (" + source + ")"));
+
+  // ---- detach: the same command as a farmd job ------------------------------------------------------------------------------------------
+  if (a.has("detach")) {
+    std::string cmd = "farmctl build " + sub + " --commit " + commit + " --repo " + sh_quote(env.repo);
+    if (!config_path.empty()) { std::string abs = fs::absolute(config_path).string(); cmd += " --config " + sh_quote(abs); }
+    for (const auto& kv : a.opt) {
+      static const std::set<std::string> skip = {"detach", "commit", "repo", "config", "report", "help", "h"};
+      if (skip.count(kv.first)) continue;
+      for (const auto& v : kv.second) cmd += " --" + kv.first + (v == "1" && (kv.first == "allow-dirty" || kv.first == "fail-fast" || kv.first == "no-sync" || kv.first == "no-background-everything" || kv.first == "json" || kv.first == "list" || kv.first == "keep-going") ? "" : " " + sh_quote(v));
+    }
+    std::string report = a.has("report") ? a.get("report") : "$HOME/.local/state/farmctl/build-" + sub + "-" + commit.substr(0, 12) + ".json";
+    std::string script = "mkdir -p $HOME/.local/state/farmctl && exec " + cmd + " --report " + (a.has("report") ? sh_quote(report) : report);
+    Worker local;
+    local.name = "local"; local.farmd = default_local_endpoint();
+    Submitted s = env.submit(local, "build-" + sub + "-" + commit.substr(0, 12) + "-" + std::to_string(static_cast<long long>(env.now())), 7 * 24 * 3600, "origin", "build", script);
+    if (s.kind != Sub::Ok) return fail("the local farmd did not take the job (" + s.error + "); is it running? (farmctl status)");
+    printf("%s\n", s.id.c_str());
+    fprintf(stderr, "farmctl build: running as farmd task %s on the local farmd; follow it with `farmctl task attach %s` (the detach key leaves it running).\n"
+                    "The report will be %s on the host of that farmd.\n", s.id.c_str(), s.id.c_str(), report.c_str());
+    return 0;
+  }
+
+  // ---- what to build ---------------------------------------------------------------------------------------------------------------------
+  std::vector<std::string> specs = a.all("manifest");
+  bool background = false;
+  if (specs.empty()) {
+    if (sub == "world") specs = {"base"};
+    else if (sub == "ports") specs = {"everything"};
+    else { specs = {"base", "desktop"}; background = !a.has("no-background-everything"); }
+  }
+  std::map<std::string, std::string> gates;
+  for (const auto& g : a.all("gate")) {
+    size_t eq = g.find('=');
+    if (eq == std::string::npos || (g.substr(eq + 1) != "blocking" && g.substr(eq + 1) != "advisory")) { fprintf(stderr, "farmctl build: --gate wants NAME=blocking|advisory\n"); return kUsage; }
+    gates[g.substr(0, eq)] = g.substr(eq + 1);
+  }
+  std::vector<std::string> only = a.all("only");
+
+  // a previous report: what failed or was left, per manifest and ABI
+  std::map<std::string, std::map<std::string, std::vector<std::string>>> resume;   // manifest -> abi -> labels
+  std::map<std::string, std::string> resume_gate;
+  if (a.has("resume")) {
+    bool ok = false;
+    std::string text = read_all(a.get("resume"), &ok), perr;
+    Json rj;
+    if (!ok || !Json::parse(text, &rj, &perr)) return fail("cannot read the report " + a.get("resume") + (perr.empty() ? "" : ": " + perr));
+    for (const auto& m : rj.get("manifests").arr()) {
+      std::string n = m.get("name").str();
+      resume_gate[n] = m.get("gate").str();
+      for (const auto& kv : m.get("abis").obj()) {
+        std::vector<std::string> labels;
+        for (const auto& f : kv.second.get("failed").arr()) labels.push_back(f.get("label").str());
+        for (const auto& p : kv.second.get("pending").arr()) labels.push_back(p.str());
+        if (!labels.empty()) resume[n][kv.first] = labels;
+      }
+    }
+    if (a.all("manifest").empty()) { specs.clear(); for (const auto& kv : resume_gate) specs.push_back(kv.first); background = false; }
+    if (resume.empty()) { fprintf(stderr, "farmctl build: nothing failed or unfinished in %s: nothing to resume\n", a.get("resume").c_str()); return kOk; }
+  }
+
+  std::set<std::string> farm_abis;
+  for (const auto& w : cfg.workers) farm_abis.insert(w.abi);
+  std::vector<std::string> want_abis = a.has("abis") ? split(a.get("abis"), ',') : std::vector<std::string>(farm_abis.begin(), farm_abis.end());
+  for (const auto& x : want_abis) if (x != "amd64" && x != "aarch64") { fprintf(stderr, "farmctl build: unknown ABI %s\n", x.c_str()); return kUsage; }
+
+  std::vector<ManifestPlan> plans;
+  std::vector<std::string> list_specs = specs;
+  if (background) list_specs.push_back("everything");
+  Loader loader(env, commit);
+  if (a.has("targets")) {
+    bool ok = false;
+    std::string text = read_all(a.get("targets"), &ok);
+    if (!ok) return fail("cannot read " + a.get("targets"));
+    ManifestPlan p;
+    p.name = "targets";
+    p.title = "targets of " + a.get("targets");
+    std::vector<std::string> labels;
+    for (const auto& l : split(text, '\n')) { std::string t = trim(l); if (!t.empty() && t[0] != '#') labels.push_back(t); }
+    for (const auto& abi : want_abis) p.targets[abi] = labels;
+    plans.push_back(p);
+  } else {
+    for (size_t i = 0; i < list_specs.size(); i++) {
+      Json m;
+      std::string name;
+      if (!loader.load(list_specs[i], &m, &name, &err)) return fail(err);
+      ManifestPlan p;
+      p.name = name;
+      p.title = m.get("title").str();
+      p.background = background && i + 1 == list_specs.size();
+      for (const auto& abi : want_abis) {
+        if (!arch_ok(m.get("arches"), abi)) continue;
+        Resolved r;
+        if (!resolve(loader, m, abi, &r, &err)) return fail(err);
+        Targets t = targets_for(env, commit, r.refs, abi);
+        p.targets[abi] = t.labels;
+        for (const auto& u : t.unbuilt) if (std::find(p.unbuilt.begin(), p.unbuilt.end(), u) == p.unbuilt.end()) p.unbuilt.push_back(u);
+      }
+      plans.push_back(p);
+    }
+  }
+  for (auto& p : plans) {
+    if (p.name == "targets") p.gate = sub == "ports" ? "advisory" : "blocking";
+    else p.gate = gates.count(p.name) ? gates[p.name] : resume_gate.count(p.name) && !resume_gate[p.name].empty() ? resume_gate[p.name] : default_gate(p.name);
+    for (auto& kv : p.targets) {
+      std::vector<std::string> keep;
+      std::set<std::string> res;
+      bool resuming = a.has("resume");
+      if (resuming) { auto it = resume.find(p.name); if (it != resume.end() && it->second.count(kv.first)) res.insert(it->second[kv.first].begin(), it->second[kv.first].end()); }
+      for (const auto& l : kv.second) if (glob_any(only, l) && (!resuming || res.count(l))) keep.push_back(l);
+      kv.second = keep;
+    }
+  }
+  if (a.has("list")) {
+    for (const auto& p : plans) {
+      printf("# %s (%s)\n", p.name.c_str(), p.gate.c_str());
+      for (const auto& kv : p.targets) { printf("# %s: %zu targets\n", kv.first.c_str(), kv.second.size()); for (const auto& l : kv.second) printf("%s %s\n", kv.first.c_str(), l.c_str()); }
+      for (const auto& u : p.unbuilt) printf("# no target yet: %s\n", u.c_str());
+    }
+    return kOk;
+  }
+  size_t total = 0;
+  for (const auto& p : plans) for (const auto& kv : p.targets) total += kv.second.size();
+  if (total == 0) return fail("no targets to build (check --manifest, --only and --abis)");
+
+  // ---- sync ------------------------------------------------------------------------------------------------------------------------------
+  size_t chunk = static_cast<size_t>(std::max(1, atoi(a.get("chunk", "100").c_str())));
+  int retries = atoi(a.get("retries", "2").c_str());
+  double poll = atof(a.get("poll", "15").c_str());
+  double t0 = env.now();
+  if (!a.has("no-sync")) {
+    std::vector<Worker> live;
+    for (const auto& w : cfg.workers) if (env.room(w) >= 0) live.push_back(w);
+    prepare_shards(env, cfg, commit);
+    std::map<std::string, Json> res;
+    std::map<std::string, std::string> errs;
+    parallel(live, [&](const Worker& w) { return sync_one(env, cfg, w, commit); }, &res, &errs);
+    for (const auto& kv : errs) env.log(kv.first + ": sync failed (" + kv.second.substr(0, 100) + "); not used");
+    cfg.workers.clear();
+    for (const auto& w : live) if (!errs.count(w.name)) cfg.workers.push_back(w);
+    if (cfg.workers.empty()) return fail("no worker answers and has the tree: is farmd running? (farmctl status)");
+    env.log(fmt("workers up: %zu of %zu", cfg.workers.size(), live.size() + 0));
+  }
+
+  // ---- run -------------------------------------------------------------------------------------------------------------------------------
+  std::map<std::string, std::vector<std::string>> fg, bg;
+  {
+    std::map<std::string, std::set<std::string>> fgset;
+    for (const auto& p : plans) if (!p.background) for (const auto& kv : p.targets) fgset[kv.first].insert(kv.second.begin(), kv.second.end());
+    for (const auto& kv : fgset) fg[kv.first].assign(kv.second.begin(), kv.second.end());
+    for (const auto& p : plans) if (p.background) for (const auto& kv : p.targets) for (const auto& l : kv.second) if (!fgset[kv.first].count(l)) bg[kv.first].push_back(l);
+    for (auto it = bg.begin(); it != bg.end();) it = it->second.empty() ? bg.erase(it) : std::next(it);
+  }
+  std::string cache_url = cfg.cache_url;
+  for (const auto& w : cfg.workers) if (cache_url.empty()) cache_url = w.cache_url;
+  std::string metrics_before = scrape_metrics(cache_url);
+
+  g_interrupted = 0;
+  auto old_int = signal(SIGINT, sigint), old_term = signal(SIGTERM, sigint);
+  std::atomic<bool> failed_any(false);
+  double last_print = -1e9;
+  auto make_hooks = [&](const std::string& tag, int prio, long long keep_free) {
+    fanout::Hooks h;
+    h.priority = prio;
+    h.keep_free = keep_free;
+    h.stop = [&, tag]() {
+      if (g_interrupted) return true;
+      return a.has("fail-fast") && failed_any.load();
+    };
+    h.progress = [&, tag](const std::vector<fanout::Chunk>& chunks, size_t up, size_t ex) {
+      for (const auto& c : chunks) if (c.state == "failed") failed_any = true;
+      std::lock_guard<std::mutex> l(g_out_mu);
+      double now = env.now();
+      if (now - last_print < std::max(5.0, poll)) return;
+      last_print = now;
+      env.log(progress_line(tag, chunks, up, ex));
+    };
+    return h;
+  };
+  fanout::RunResult rfg, rbg;
+  // The task keys name the run (farmd treats a repeated key as the same task, so a second run of the same commit must not reuse the first one's).
+  std::string label = a.get("label");
+  if (label.empty()) { char b[16]; snprintf(b, sizeof b, "rb%llx", static_cast<unsigned long long>(env.now()) & 0xffffffULL); label = b; }
+  fanout::Hooks hfg = make_hooks("build", 0, 0), hbg = make_hooks("everything", -10, 1);
+  std::thread bgt;
+  if (!bg.empty()) bgt = std::thread([&] { rbg = fanout::run_abis(env, cfg, prof, commit, bg, chunk, retries, label + "e", poll, 0, &hbg); });
+  if (!fg.empty()) rfg = fanout::run_abis(env, cfg, prof, commit, fg, chunk, retries, label, poll, 0, &hfg);
+  if (bgt.joinable()) bgt.join();
+  bool interrupted = g_interrupted != 0;
+  signal(SIGINT, old_int);
+  signal(SIGTERM, old_term);
+  std::string metrics_after = scrape_metrics(cache_url);
+
+  Outcome out;
+  evaluate(env, rfg, &out);
+  evaluate(env, rbg, &out);
+
+  // ---- report ----------------------------------------------------------------------------------------------------------------------------
+  Json rep = Json::object();
+  rep["schema"] = "daemonarchy-release-build/1";
+  rep["command"] = sub;
+  rep["commit"] = commit;
+  rep["finished"] = iso_now(std::time(nullptr));
+  rep["seconds"] = static_cast<long long>(env.now() - t0);
+  rep["interrupted"] = interrupted;
+  Json farm = Json::object();
+  farm["source"] = config_path.empty() ? "local" : config_path;
+  Json wl = Json::array();
+  for (const auto& w : cfg.workers) wl.push(w.name);
+  farm["workers"] = wl;
+  Json ex = Json::object();
+  for (const auto& kv : out.excluded) ex[kv.first] = kv.second;
+  farm["excluded"] = ex;
+  farm["away"] = strings(std::vector<std::string>(out.away.begin(), out.away.end()));
+  farm["chunk"] = static_cast<long long>(chunk);
+  rep["farm"] = farm;
+  double rate = cache_hit_rate(metrics_before, metrics_after);
+  if (rate >= 0) { Json c = Json::object(); c["url"] = cache_url; c["hit_rate"] = std::round(rate * 1000) / 1000.0; rep["cache"] = c; }
+  bool blocker_bad = false, advisory_bad = false;
+  Json mj = Json::array();
+  struct Row { std::string name, gate, abi, status; size_t targets, built, failed, pending; };
+  std::vector<Row> rows;
+  for (const auto& p : plans) {
+    Json m = Json::object();
+    m["name"] = p.name; m["gate"] = p.gate; m["title"] = p.title;
+    m["unbuilt_refs"] = strings(p.unbuilt);
+    Json abis = Json::object();
+    bool bad = false;
+    for (const auto& kv : p.targets) {
+      const std::string& abi = kv.first;
+      Json e = Json::object();
+      Json failed = Json::array(), pending = Json::array();
+      size_t built = 0, nf = 0, np = 0;
+      for (const auto& l : kv.second) {
+        auto fi = out.failed[abi].find(l);
+        if (fi != out.failed[abi].end()) {
+          Json f = Json::object();
+          f["label"] = l; f["worker"] = fi->second.worker; f["task"] = fi->second.task;
+          f["log"] = "farmctl --endpoint <farmd of " + fi->second.worker + "> task logs " + fi->second.task;
+          if (!fi->second.note.empty()) f["note"] = fi->second.note;
+          failed.push(f); nf++;
+        } else if (out.built[abi].count(l)) built++;
+        else { pending.push(l); np++; }
+      }
+      e["targets"] = static_cast<long long>(kv.second.size());
+      e["built"] = static_cast<long long>(built);
+      e["failed"] = failed;
+      e["pending"] = pending;
+      abis[abi] = e;
+      std::string st = nf ? "FAILED" : np ? "INCOMPLETE" : "ok";
+      if (nf || np) bad = true;
+      rows.push_back({p.name, p.gate, abi, st, kv.second.size(), built, nf, np});
+    }
+    m["abis"] = abis;
+    m["status"] = bad ? "failed" : "passed";
+    if (bad) (p.gate == "blocking" ? blocker_bad : advisory_bad) = true;
+    mj.push(m);
+  }
+  rep["manifests"] = mj;
+  int rc = interrupted ? kInterrupted : blocker_bad ? kBlockerFailed : advisory_bad ? kAdvisoryFailed : kOk;
+  rep["exit_status"] = static_cast<long long>(rc);
+  rep["release_blockers_passed"] = !blocker_bad && !interrupted;
+  std::string text = pretty(rep);
+  if (a.has("report")) { std::ofstream f(a.get("report")); f << text << "\n"; }
+
+  if (a.has("json")) {
+    printf("%s\n", text.c_str());
+  } else {
+    printf("\n%-12s %-9s %-8s %-11s %8s %8s %7s %8s\n", "MANIFEST", "GATE", "ABI", "STATUS", "TARGETS", "BUILT", "FAILED", "PENDING");
+    for (const auto& r : rows) printf("%-12s %-9s %-8s %-11s %8zu %8zu %7zu %8zu\n", r.name.c_str(), r.gate.c_str(), r.abi.c_str(), r.status.c_str(), r.targets, r.built, r.failed, r.pending);
+    for (const auto& m : rep.get("manifests").arr())
+      for (const auto& kv : m.get("abis").obj())
+        for (const auto& f : kv.second.get("failed").arr())
+          printf("  FAILED %s/%s %s  (worker %s, task %s)\n", m.get("name").str().c_str(), kv.first.c_str(), f.get("label").str().c_str(), f.get("worker").str().c_str(), f.get("task").str().c_str());
+    printf("\n%s in %llds on commit %s%s\n", rc == kOk ? "all built" : interrupted ? "cancelled" : blocker_bad ? "RELEASE BLOCKERS FAILED" : "advisory failures only (release blockers passed)",
+           static_cast<long long>(env.now() - t0), commit.substr(0, 12).c_str(), rate >= 0 ? fmt(", cache hit rate %.0f%%", rate * 100).c_str() : "");
+    if (a.has("report")) printf("report: %s  (rebuild what failed: farmctl build %s --resume %s)\n", a.get("report").c_str(), sub.c_str(), a.get("report").c_str());
+  }
+  return rc;
+}
+
+int entry(const std::string& sub, const std::vector<std::string>& args) {
+  std::string repo;
+  for (size_t i = 0; i < args.size(); i++) {
+    if (args[i] == "--repo" && i + 1 < args.size()) repo = args[i + 1];
+    else if (args[i].rfind("--repo=", 0) == 0) repo = args[i].substr(7);
+  }
+  if (repo.empty()) {
+    ExecResult r = exec_capture({"git", "rev-parse", "--show-toplevel"});
+    repo = r.rc == 0 ? trim(r.out) : ".";
+  }
+  auto env = make_real_env(repo);
+  return command(*env, sub, args);
+}
+
+}  // namespace release
+}  // namespace drv
+}  // namespace farmd

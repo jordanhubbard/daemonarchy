@@ -142,6 +142,18 @@ std::string build_script(const FarmConfig& c, const Profile& p, const Worker& w,
 
 RunResult run(Env& env, const FarmConfig& c, const Profile& p, const std::string& commit, const std::vector<std::string>& targets, const std::vector<std::string>& abis,
               size_t chunk, int retries, const std::string& label, double poll, double deadline) {
+  std::map<std::string, std::vector<std::string>> per;
+  for (const auto& abi : abis) per[abi] = targets;
+  RunResult R = run_abis(env, c, p, commit, per, chunk, retries, label, poll, deadline, nullptr);
+  // the historical order: by ABI as asked
+  std::stable_sort(R.chunks.begin(), R.chunks.end(), [&](const Chunk& a, const Chunk& b) {
+    return std::find(abis.begin(), abis.end(), a.abi) < std::find(abis.begin(), abis.end(), b.abi);
+  });
+  return R;
+}
+
+RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::string& commit, const std::map<std::string, std::vector<std::string>>& targets, size_t chunk,
+                   int retries, const std::string& label, double poll, double deadline, const Hooks* hooks) {
   RunResult R;
   std::string c12 = commit.substr(0, 12);
   std::map<std::string, std::vector<const Worker*>> by_abi;
@@ -153,16 +165,22 @@ RunResult run(Env& env, const FarmConfig& c, const Profile& p, const std::string
       env.log(w.name + " is not used: " + R.excluded[w.name]);
     }
   }
-  auto groups = cut(targets, chunk);
-  R.chunks.reserve(abis.size() * groups.size());
-  for (const auto& abi : abis)
-    for (size_t i = 0; i < groups.size(); i++) { Chunk ck; ck.idx = static_cast<int>(i); ck.abi = abi; ck.targets = groups[i]; R.chunks.push_back(ck); }
+  for (const auto& kv : targets) {
+    auto groups = cut(kv.second, chunk);
+    for (size_t i = 0; i < groups.size(); i++) { Chunk ck; ck.idx = static_cast<int>(i); ck.abi = kv.first; ck.targets = groups[i]; R.chunks.push_back(ck); }
+  }
   std::deque<Chunk*> queue;
   for (auto& ck : R.chunks) queue.push_back(&ck);
   std::vector<Chunk*> running;
   auto erase = [](auto& v, Chunk* x) { v.erase(std::remove(v.begin(), v.end(), x), v.end()); };
   double stop_at = deadline > 0 ? deadline : env.now() + 8 * 3600;
   while ((!queue.empty() || !running.empty()) && env.now() < stop_at) {
+    if (hooks && hooks->stop && hooks->stop()) {   // asked to stop (Ctrl-C): cancel what is running here and give up on the rest
+      for (Chunk* ck : running) { env.cancel(*ck->worker, ck->tid); ck->state = "cancelled"; }
+      for (Chunk* ck : queue) ck->state = "cancelled";
+      env.log("stopped: running tasks cancelled");
+      break;
+    }
     // collect
     for (Chunk* ck : std::vector<Chunk*>(running.begin(), running.end())) {
       const Worker* w = ck->worker;
@@ -211,14 +229,15 @@ RunResult run(Env& env, const FarmConfig& c, const Profile& p, const std::string
         long long mine = 0;
         for (const Chunk* x : running) if (x->worker == w) mine++;
         r = std::min(r, slots(*w) - mine);   // this driver's own chunks on the worker: its memory is shared among them
+        if (hooks) r -= hooks->keep_free;    // a background run leaves room for the blocking one
         if (r > 0 && !(ck->worker == w && ck->attempt > 0 && pool.size() > 1)) cands.push_back({r, w});
       }
       if (cands.empty()) continue;
       std::stable_sort(cands.begin(), cands.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
       const Worker* w = cands[0].second;
       ck->attempt++;
-      Submitted s = env.submit(*w, fmt("%s-%s-%s-%d-a%d", label.c_str(), c12.c_str(), ck->abi.c_str(), ck->idx, ck->attempt), 28800, "fanout", "1",
-                               build_script(c, p, *w, c12, label, ck->idx, ck->abi, ck->targets));
+      Submitted s = env.submit_prio(*w, fmt("%s-%s-%s-%d-a%d", label.c_str(), c12.c_str(), ck->abi.c_str(), ck->idx, ck->attempt), 28800, "fanout", "1",
+                                    build_script(c, p, *w, c12, label, ck->idx, ck->abi, ck->targets), hooks ? hooks->priority : 0);
       if (s.kind == Sub::Error) {
         ck->attempt--;
         ck->state = "failed";
@@ -231,6 +250,11 @@ RunResult run(Env& env, const FarmConfig& c, const Profile& p, const std::string
       ck->worker = w; ck->tid = s.id; ck->state = "running";
       erase(queue, ck);
       running.push_back(ck);
+    }
+    if (hooks && hooks->progress) {
+      size_t up = 0;
+      for (const auto& kv : by_abi) up += kv.second.size();
+      hooks->progress(R.chunks, up, R.excluded.size());
     }
     env.sleep(poll);
   }

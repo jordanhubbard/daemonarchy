@@ -1,0 +1,92 @@
+# Release builds on your farm: `farmctl build world|ports|release`
+
+Release engineering on Daemonarchy is manifest driven, and any user is a potential release engineer. Three manifests define what a release is. This guide shows how to ask your farm to build them: the world, the whole collection of packages, or the release gate.
+
+| Manifest | Is | Gate |
+|---|---|---|
+| `base` (`profiles/base.manifest.json`) | the console system: every member of `//:world`, the kernel, Nix, the installer, farmd, the shims and the developer tools | **blocking** |
+| `desktop` (`profiles/desktop.manifest.json`) | `base` plus the Hyprland/Omarchy desktop | **blocking** |
+| `everything` (`profiles/everything.manifest.json`) | the superset of `base` and `desktop` plus every buildable package of `pkgs/` that `.bazelignore` does not prune (every `upstream_build`, `daemonarchy_pkg` and `nix_pkg` target, so each port and its `_nix` pair) | advisory |
+
+`base` and `desktop` are release blockers: a 1.7 release does not ship until both build. `everything` runs in the background as validation that the whole collection works before 1.7 ships; its failures are reported and never block. The roadmap states the same ([release 1.7.0](roadmap/release-1.7.0.md)); the manifest format is in [distribution manifests](roadmap/distribution-manifests.md).
+
+## What it does
+
+```sh
+farmctl build world        # the base manifest              (also: make buildworld, farmctl world)
+farmctl build ports        # the everything manifest        (also: make -C /usr/ports build-all, farmctl ports)
+farmctl build release      # base and desktop, plus everything behind them (advisory, lower priority)
+```
+
+1. **Finds your farm**: `--config FILE`, else `$FARMCTL_FARM`, else `~/.config/farmd/farm.json`, else `fleet/farm.local.json` of the checkout (the format is `fleet/farm.example.json`). With none of these the **local farmd is the farm**: a farm of one worker of this host's ABI, reached on `$FARMD_ENDPOINT`, else `/var/run/farmd/farmd.sock`, else `127.0.0.1:7391`. A user with no fleet can run all of this on one host.
+2. **Picks the commit**: `HEAD` of the checkout, or `--commit REF`. A tree with uncommitted changes is refused when the commit is `HEAD` (the farm builds a commit, not your files); `--allow-dirty` builds the commit anyway and says that your changes are not in it. Nothing is committed for you. The commit's tree is put on every worker through the usual [source shards](source-shards.md) and each worker is checked for it before it gets work; a worker that cannot get the tree is left out and named.
+3. **Enumerates the targets from the manifests**, in C++, without Python and without Bazel on your machine. A manifest names roots; `build/closure` rules resolve them per ABI: includes first, the default roots and the roots of default components, filtered by `arch`, minus `exclude`. Each root becomes labels: `bazel:LABEL` is that label; `world:members` is `WORLD_MEMBERS` plus the ABI's own list of `build/world_members.bzl` (so arch-specific members only go to their ABI); `port:CATEGORY/NAME` is the package of `build/ports/ports_index.json` (name target plus its `_nix` pair). A port with no package in the tree yet is listed under `unbuilt_refs` in the report and is not a failure. `--list` prints the result and exits. `--targets FILE` (one label per line) replaces the manifests, for a build of your own.
+4. **Fans out** over all workers of each ABI with the existing [fanout](farm-usage.md#build-many-targets-in-parallel-farmctl-fanout) driver: chunks (`--chunk`, default 100 labels) placed on the worker with the most room, back-pressure honoured (a refusing worker is not asked again until it has room), a lost worker's chunks given to the others, infrastructure failures retried (`--retries`, default 2), a real build error not retried. Bazel runs with `--keep_going`, so **one failing package never stops the rest**; every failure is reported at the end. `--fail-fast` stops at the first failed chunk instead.
+5. **Reports**: progress on stderr while it runs (chunks done and total per ABI, failures so far, workers up and excluded), then a table on stdout and, with `--report FILE`, the JSON.
+
+`release` runs `base` and `desktop` (one deduplicated target set per ABI) at normal priority and starts `everything` on the same farm at farmd task priority -10 and leaving one slot of room free on every worker, so it queues behind the blockers and never takes the last slot from them. `--no-background-everything` turns it off.
+
+## Prerequisites
+
+- `farmctl` on your PATH, run from a checkout of the repository (or `--repo DIR`), with `git` and, for a remote farm, `ssh`.
+- A farm: workers running `farmd` with Bazel 9.3.3 (see [farm usage](farm-usage.md)), or one host running `farmd`. The shared Bazel cache is what makes a world build fast: without `cache_url` in the farm config every worker builds everything itself ([shared cache](shared-build-cache.md)).
+- Workers need `sh`, `tar`, Bazel and the disk for the trees and outputs under `workdir` and `out_root`.
+
+## Options
+
+| Option | Meaning |
+|---|---|
+| `--manifest NAME\|FILE` | build these manifests instead of the command's default (repeatable); a FILE is a manifest of your own, which may `include` the shipped ones |
+| `--gate NAME=blocking\|advisory` | change the gate of a manifest |
+| `--only PATTERN` | only labels matching the glob (repeatable): `--only '//pkgs/core/*'` |
+| `--abis amd64,aarch64` | default: the ABIs of your workers that the manifest supports |
+| `--resume REPORT` | build again only what failed or was left unfinished in a previous report |
+| `--detach` | run the whole command as a farmd job on the local farmd and print the task id |
+| `--no-sync`, `--poll S`, `--label L`, `--json`, `--list` | see `farmctl build --help` |
+
+### Closing the terminal
+
+`--detach` submits `farmctl build ...` itself as a job on your **local** farmd (the unix socket or `$FARMD_ENDPOINT`), with the commit already resolved, so the build outlives your terminal. Follow it with `farmctl task attach ID` (Ctrl-C cancels, the detach key leaves it running, as for any [farm job](farm-usage.md#submit-and-watch-one-job)). The job runs as the user of that farmd, so the checkout, the farm config and any ssh keys of a remote farm must be readable by it; the report is written to `~/.local/state/farmctl/build-<command>-<commit>.json` on that host (or `--report`). Without `--detach` the client must stay up, and **Ctrl-C cancels every submitted task** cleanly: running chunks are cancelled on their workers, the partial report is printed and written, and the exit status is 130.
+
+## Reading the result
+
+```
+MANIFEST     GATE      ABI      STATUS       TARGETS    BUILT  FAILED  PENDING
+base         blocking  amd64    ok              2363     2363       0        0
+desktop      blocking  amd64    ok              2383     2383       0        0
+everything   advisory  amd64    FAILED          3126     3120       1        5
+  FAILED everything/amd64 //pkgs/x/y:y  (worker msibsd, task 8f3a...)
+```
+
+- **FAILED** lists each failing label with its worker and farmd task id; the log is `farmctl --endpoint <that worker's farmd> task logs ID`. When a failed chunk's log does not name the failing label, the whole chunk is listed with a note.
+- **PENDING** are labels not built and not named as failing: the rest of a failed chunk (Bazel skipped them behind the failure, or their result was not read), or chunks left when you cancelled or `--fail-fast` stopped. `--resume` builds them again; with the cache they are hits.
+- The **exit status**: `0` every selected manifest built; `1` a blocking manifest failed, or the build could not run (no workers, no tree, unknown manifest); `2` usage, or a dirty tree; `3` only advisory manifests failed (the release blockers passed: `release_blockers_passed` is true in the JSON); `130` cancelled. A failing `everything` never masks a failing blocker: if both fail the status is 1 and both are in the report.
+- The JSON (`--report`, schema `daemonarchy-release-build/1`) has the commit, the farm (workers used, excluded and away), `cache.hit_rate` when the cache serves bazel-remote metrics, and per manifest: `name`, `gate`, `status`, `unbuilt_refs` and per ABI `targets`, `built`, `failed` (label, worker, task, log) and `pending`. Rebuild what failed: `farmctl build world --resume report.json`.
+
+Gates are per manifest. A manifest you name yourself is advisory unless you pass `--gate NAME=blocking`; a `--targets` list is blocking for `world` and `release` and advisory for `ports`; `farmctl build ports --gate everything=blocking` makes the all-ports build fail the command.
+
+## The everything manifest
+
+`profiles/everything.manifest.json` is generated, not edited: `farmctl build everything-manifest [--tree DIR] --write` scans `pkgs/**/BUILD.bazel` for `upstream_build`, `daemonarchy_pkg` and `nix_pkg` rules, skips what `.bazelignore` prunes, and writes `base` and `desktop` as `includes` plus one root per package, sorted. Regenerate it in the change that adds or removes packages. `release_build_test` validates the shipped manifests against the schema and the generator's rules.
+
+## `make`
+
+| Command | Runs |
+|---|---|
+| `cd /usr/src && make buildworld` (or `make world`, `make -C /usr/src buildworld`) | `farmctl build world` |
+| `cd /usr/ports && make build-all` (or `make all` at the top of `/usr/ports`) | `farmctl build ports` |
+
+`build-all` is the closest equivalent of `poudriere bulk -a`. See [make and pkg shims](make-pkg-shims.md). `make installworld` still copies the staged world; it does not build.
+
+## Cost
+
+A warm world build (shared cache populated) on the seven-worker farm (three amd64 and four aarch64 workers) took about 9 minutes on amd64 and 13 minutes on aarch64 (runs 15 and 16 of the [world build record](roadmap/farm-world-build-2026-12-23.md): 518 and 547 s, 742 and 734 s). A cold build, with nothing in the cache, takes hours. The `everything` build is larger than the world (about 3,100 targets against 2,400 per ABI at this writing) and mostly third-party code; expect it to take longer than the world when cold.
+
+## Troubleshooting
+
+- **"the working tree has uncommitted changes"**: commit, pass `--commit`, or `--allow-dirty`.
+- **"no worker answers and has the tree"**: farmd is not running or reachable (`farmctl status`; for a remote worker the tunnel), or the tree could not be put on the worker (disk full: "Disc quota exceeded" or "No space left"). Workers that are left out are named on stderr and in the report.
+- **A manifest or a ref is unknown**: `no manifest named X` means `profiles/X.manifest.json` is not in the commit; pass a FILE.
+- **Everything is PENDING after Ctrl-C**: expected; `--resume` the report.
+- **Nothing builds on a worker with no `cache_url`**: set it in the farm config.
+- The tasks are ordinary farmd tasks labelled `fanout=1`: `farmctl task list` on a worker shows them, and `farmctl task cancel ID` stops one.

@@ -21,6 +21,10 @@ binaries: the Linuxulator is to be completed far enough to run all popular Linux
 natively and to load Linux kernel drivers. This is a goal, not a measured state; the survey of what the Linuxulator
 lacks today is in [the Docker gap analysis](docker-gap-analysis.md).
 
+## Release gates (operator, 2026-12-24)
+
+Release engineering is manifest driven, with three manifests: `base` and `desktop` are **release blockers**: 1.7.0 does not ship until both build on every ABI; `everything` (the superset of both plus every buildable package of `pkgs/` that is not pruned, `profiles/everything.manifest.json`) runs in the background as validation that everything works before 1.7 ships, and is advisory: its failures are fixed and reported but do not block. `farmctl build release` builds base and desktop and, behind them at a lower priority, everything, and reports the gate of each; see [release builds](../release-builds.md).
+
 ## Status on main (2026-12-24)
 
 Written from `main` at `1a2c43397e` (#1157), the farm record in [farm-world-build-2026-12-23.md](farm-world-build-2026-12-23.md) and the PR list. Nothing here is a release claim: no 1.7 image exists.
