@@ -24,8 +24,8 @@ here="$PWD"
 . build/rules/dep_env.sh
 case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
 T=
-# $SRCS also holds the rollup archive (*/chromium-rollup/archive.tar.gz): that one is not the Chromium tree
-for f in $SRCS; do case $f in */chromium-rollup/archive.tar.gz) ;; */archive.tar.gz) T="$here/$f" ;; esac; done
+# $SRCS also holds the rollup archive (*_chromium_rollup/archive.tar.gz): that one is not the Chromium tree
+for f in $SRCS; do case $f in *_chromium_rollup/archive.tar.gz) ;; */archive.tar.gz) T="$here/$f" ;; esac; done
 [ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
 mkdir -p "$TMPDIR/s" && tar -xzf "$T" -C "$TMPDIR/s"
 W="$TMPDIR/s/tree"
@@ -74,7 +74,7 @@ mkdir -p third_party/devtools-frontend/src/third_party/esbuild; [ -e third_party
 mkdir -p third_party/typescript/linux-amd64/src/lib && ln -sf /usr/local/bin/tsc third_party/typescript/linux-amd64/src/lib/tsc
 # rollup's native N-API module (the devtools frontend needs it on FreeBSD): the port's Makefile.crates, vendored at fetch
 RT=
-for f in $SRCS; do case $f in */chromium-rollup/archive.tar.gz) RT="$here/$f" ;; esac; done
+for f in $SRCS; do case $f in *_chromium_rollup/archive.tar.gz) RT="$here/$f" ;; esac; done
 [ -n "$RT" ] || { echo "rollup archive not found" >&2; exit 1; }
 mkdir -p "$TMPDIR/rr" && tar -xzf "$RT" -C "$TMPDIR/rr"
 mkdir -p "$TMPDIR/rr/tree/rust/.cargo"
