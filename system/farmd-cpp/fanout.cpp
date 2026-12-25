@@ -343,7 +343,8 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
           for (const Chunk* x : queue) if (x->abi == abi && x->worker == w) mine++;
           long long others = hooks->shared ? hooks->shared->others_running(hooks->tag, w->name) : 0;
           r = std::min(r, slot_limit(*w, mem_util[w]) - mine - others);
-          if (mem_util[w] >= 0 && w->mem_gib > 0) r = std::min(r, static_cast<long long>(w->mem_gib * (1.0 - mem_util[w]) / 6.0));
+          if (mem_util[w] >= 0 && w->mem_gib > 0) r = std::min(r, static_cast<long long>(w->mem_gib * (1.0 - mem_util[w]) / chunk_memory_gib(*w)));
+          if (mine + others == 0 && rooms[w] > 0) r = std::max(r, 1LL);   // an idle accepting worker always takes one (as in the placement below)
           free_slots += std::max(0LL, r);
         }
         size_t queued_abi = 0;

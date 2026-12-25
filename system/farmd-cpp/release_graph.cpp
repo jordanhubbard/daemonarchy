@@ -71,15 +71,16 @@ bool acquire_graph(Env& env, const FarmConfig& cfg, const Profile& prof, const s
   for (const Worker& x : cfg.workers) if (x.abi == abi) { w = &x; break; }
   if (!w) { *err = "no worker of ABI " + abi; return false; }
   auto d = dirs(cfg, *w, commit);
-  std::string cfgflag = "--config=" + prof.config + "-" + abi;
+  // No --config=freebsd-<abi>: `build:` configs are not read by `query`. A query sees every branch of a select(), so the graph of an ABI also holds the
+  // nodes only the other one uses; the build skips an incompatible explicit target (--skip_incompatible_explicit_targets).
   std::string startup = "--host_jvm_args=-Dfile.encoding=UTF-8 --host_jvm_args=-Dsun.jnu.encoding=UTF-8 --output_user_root=" + d.second + "/query-" + abi;
   // Loading phase only: the query needs no toolchain and builds nothing. The rule targets (the nodes) and the dependency edges come from two queries on
   // the same server. Edges between two external repositories are dropped on the worker: only the edges that touch `//` matter and the graph is large.
   std::string script =
       "cd " + d.first + " && export PATH=$HOME/bz/bin:$PATH LANG=C.UTF-8 LC_ALL=C.UTF-8 && Q=$(mktemp) && cat > $Q && "
       "{ echo 'kind(\"rule\", deps(set('; cat $Q; echo ')))'; } > $Q.1 && { echo 'deps(set('; cat $Q; echo '))'; } > $Q.2 && "
-      "echo '===RULES==='; bazel " + startup + " query " + cfgflag + " --noimplicit_deps --keep_going --query_file=$Q.1 --output=label 2>/dev/null; "
-      "echo '===GRAPH==='; bazel " + startup + " query " + cfgflag + " --noimplicit_deps --keep_going --query_file=$Q.2 --output=graph --nograph:factored 2>/dev/null "
+      "echo '===RULES==='; bazel " + startup + " query --noimplicit_deps --keep_going --query_file=$Q.1 --output=label 2>/dev/null; "
+      "echo '===GRAPH==='; bazel " + startup + " query --noimplicit_deps --keep_going --query_file=$Q.2 --output=graph --nograph:factored 2>/dev/null "
       "| grep ' -> ' | grep -v '^ *\"@[^\"]*\" -> \"@'; echo '===END==='; "
       "bazel " + startup + " shutdown >/dev/null 2>&1; rm -f $Q $Q.1 $Q.2";
   std::string in = join(sorted, "\n") + "\n";
