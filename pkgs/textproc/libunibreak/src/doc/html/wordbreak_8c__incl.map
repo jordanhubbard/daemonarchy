@@ -1,0 +1,28 @@
+<map id="wordbreak.c" name="wordbreak.c">
+<area shape="rect" id="Node000001" title="Implementation of the word breaking algorithm as described in Unicode Standard Annex 29." alt="" coords="212,5,304,31"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,79,74,105"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="222,34,90,77,88,72,220,29"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="359,300,427,326"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="290,29,323,49,352,77,367,103,378,131,392,188,397,242,397,284,392,285,392,242,387,189,373,132,362,105,348,81,320,53,287,34"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="442,79,506,105"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="296,29,428,73,426,78,294,34"/>
+<area shape="rect" id="Node000005" href="$unibreakdef_8h.html" title="Header file for private definitions in the libunibreak library." alt="" coords="126,226,225,252"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="238,34,211,53,190,80,178,113,173,149,174,211,169,211,167,148,173,112,185,78,208,49,235,29"/>
+<area shape="rect" id="Node000008" href="$wordbreak_8h.html" title="Header file for the word breaking (segmentation) algorithm." alt="" coords="275,226,367,252"/>
+<area shape="poly" id="edge8_Node000001_Node000008" title=" " alt="" coords="283,29,309,49,331,78,341,113,343,149,339,184,332,212,327,211,333,183,337,149,336,114,326,80,306,53,279,34"/>
+<area shape="rect" id="Node000009" href="$wordbreakdata_8c.html" title=" " alt="" coords="200,79,317,105"/>
+<area shape="poly" id="edge11_Node000001_Node000009" title=" " alt="" coords="261,31,261,63,256,63,256,31"/>
+<area shape="rect" id="Node000011" href="$emojidef_8h.html" title="Definitions of internal data structure and function for extended pictographs." alt="" coords="43,153,124,178"/>
+<area shape="poly" id="edge14_Node000001_Node000011" title=" " alt="" coords="227,34,186,53,145,81,119,110,99,141,94,138,115,107,142,77,183,49,224,29"/>
+<area shape="poly" id="edge6_Node000005_Node000003" title=" " alt="" coords="213,250,345,293,343,298,212,255"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="126,300,201,326"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="176,253,171,285,165,284,171,252"/>
+<area shape="rect" id="Node000007" href="$unibreakbase_8h.html" title="Header file for common definitions in the libunibreak library." alt="" coords="225,300,334,326"/>
+<area shape="poly" id="edge7_Node000005_Node000007" title=" " alt="" coords="195,250,251,289,248,293,192,255"/>
+<area shape="poly" id="edge9_Node000008_Node000003" title=" " alt="" coords="335,250,372,287,368,291,331,254"/>
+<area shape="poly" id="edge10_Node000008_Node000007" title=" " alt="" coords="316,254,296,288,292,285,312,251"/>
+<area shape="rect" id="Node000010" href="$wordbreakdef_8h.html" title="Definitions of internal data structures, declarations of global variables, and function prototypes fo..." alt="" coords="202,153,312,178"/>
+<area shape="poly" id="edge12_Node000009_Node000010" title=" " alt="" coords="261,105,260,137,255,137,255,105"/>
+<area shape="poly" id="edge13_Node000010_Node000005" title=" " alt="" coords="245,181,202,218,199,214,241,177"/>
+<area shape="poly" id="edge15_Node000011_Node000005" title=" " alt="" coords="101,177,150,215,147,219,97,181"/>
+</map>

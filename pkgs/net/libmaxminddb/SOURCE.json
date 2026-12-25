@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libmaxminddb-1.14.1.tar.gz",
+ "sha256": "ca5c87d41339f8bc4daabb53e8a9356b3c995f2d2419b85d7bff823b2ecc252d",
+ "strip_prefix": "libmaxminddb-1.14.1",
+ "version": "1.14.1",
+ "license": "APACHE20",
+ "origin": "net/libmaxminddb",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "2ab92adb83e49c1c920bc482a0f5a8991c7f9009ee7ce75509be34b7638b49a3"
+}

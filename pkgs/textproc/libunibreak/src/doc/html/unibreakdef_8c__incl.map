@@ -1,0 +1,14 @@
+<map id="unibreakdef.c" name="unibreakdef.c">
+<area shape="rect" id="Node000001" title="Definition of utility functions used by the libunibreak library." alt="" coords="62,5,161,31"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,79,74,105"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="101,33,64,70,61,66,98,29"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="75,153,143,178"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="114,31,112,137,107,137,109,31"/>
+<area shape="rect" id="Node000004" href="$unibreakdef_8h.html" title="Header file for private definitions in the libunibreak library." alt="" coords="153,79,252,105"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="129,29,177,67,174,72,125,34"/>
+<area shape="poly" id="edge5_Node000004_Node000003" title=" " alt="" coords="188,107,138,145,135,141,185,103"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="168,153,242,178"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="205,105,206,137,201,137,200,105"/>
+<area shape="rect" id="Node000006" href="$unibreakbase_8h.html" title="Header file for common definitions in the libunibreak library." alt="" coords="266,153,376,178"/>
+<area shape="poly" id="edge6_Node000004_Node000006" title=" " alt="" coords="224,103,289,142,286,147,221,107"/>
+</map>

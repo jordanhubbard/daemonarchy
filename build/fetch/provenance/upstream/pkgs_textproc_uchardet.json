@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/uchardet-0.0.8.tar.xz",
+ "version": "0.0.8",
+ "license": "GPLv2+ LGPL21+ MPL11",
+ "origin": "textproc/uchardet",
+ "package": "//pkgs/textproc/uchardet",
+ "tarball_sha256": "e97a60cfc00a1c147a674b097bb1422abd9fa78a2d9ce3f3fdcc2e78a34ac5f0",
+ "imported_patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "result_digest": "c1b4ab1e8cdd64df437c176009e039cfe44cd071a1312fb4ca72ebc7978f9e21",
+ "dropped_build_files": []
+}
