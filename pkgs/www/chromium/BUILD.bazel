@@ -24,12 +24,20 @@ here="$PWD"
 . build/rules/dep_env.sh
 case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
 T=
-for f in $SRCS; do case $f in */archive.tar.gz) T="$here/$f" ;; esac; done
+# $SRCS also holds the rollup archive (*/chromium-rollup/archive.tar.gz): that one is not the Chromium tree
+for f in $SRCS; do case $f in */chromium-rollup/archive.tar.gz) ;; */archive.tar.gz) T="$here/$f" ;; esac; done
 [ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
 mkdir -p "$TMPDIR/s" && tar -xzf "$T" -C "$TMPDIR/s"
 W="$TMPDIR/s/tree"
 cd "$W"
 LOG="$TMPDIR/build.log"
+# parallelism: JOBS from the caller, else the lesser of the CPU count and physmem/3 GiB (a clang job peaks near 2-3 GiB, links near 12)
+if [ -z "${JOBS:-}" ]; then
+  _cpu=$(sysctl -n hw.ncpu 2>/dev/null || getconf _NPROCESSORS_ONLN)
+  _mem=$(sysctl -n hw.physmem 2>/dev/null || echo 0)
+  JOBS=$((_mem / 3221225472)); [ "$JOBS" -le "$_cpu" ] || JOBS=$_cpu; [ "$JOBS" -ge 1 ] || JOBS=1
+fi
+echo "chromium: ninja jobs $JOBS" >&2
 fail() { tail -80 "$LOG"; exit 1; }
 # toolchain: LLVM 22 from the host (the port's LLVM_DEFAULT); cc, c++, ar, nm, ld resolve to it
 LB=/usr/local; mkdir -p "$TMPDIR/bin"
@@ -45,7 +53,8 @@ BR=Chrome
 FB="$W/third_party/ffmpeg/build.$FT.freebsd/$BR"; FC="$W/third_party/ffmpeg/chromium/config/$BR/freebsd/$FT"
 (cd "$FB" && gmake ffversion.h) >>"$LOG" 2>&1 || fail
 mkdir -p "$FC"
-for e in config.h config.asm config_components.asm config_components.h libavcodec libavformat libavutil; do cp -pR "$FB/$e" "$FC/" 2>/dev/null || true; done
+for e in config.h config_components.h libavcodec libavformat libavutil; do cp -pR "$FB/$e" "$FC/" || fail; done
+for e in config.asm config_components.asm; do [ ! -e "$FB/$e" ] || cp -p "$FB/$e" "$FC/" || fail; done
 # gn, bootstrapped from the tree
 mkdir -p out/Release
 python3 tools/gn/bootstrap/bootstrap.py --no-clean --no-rebuild --skip-generate-buildfiles -o out/Release/gn >>"$LOG" 2>&1 || fail
@@ -61,7 +70,7 @@ out/Release/gn gen out/Release --args="clang_use_chrome_plugins=false enable_bac
 # gn lists the Chromium Rust toolchain's rustc as an input even with a system toolchain (rust_sysroot_absolute)
 mkdir -p third_party/rust-toolchain/bin && ln -sf /usr/local/bin/rustc third_party/rust-toolchain/bin/rustc
 mkdir -p third_party/node/freebsd/node-freebsd/bin && printf '#!/bin/sh\\nunset LD_LIBRARY_PATH\\nexec /usr/local/bin/node "$@"\\n' > third_party/node/freebsd/node-freebsd/bin/node && chmod 755 third_party/node/freebsd/node-freebsd/bin/node
-mkdir -p third_party/devtools-frontend/src/third_party/esbuild 2>/dev/null; [ -e third_party/devtools-frontend/src/third_party/esbuild/esbuild ] || ln -sf /usr/local/bin/esbuild third_party/devtools-frontend/src/third_party/esbuild/esbuild
+mkdir -p third_party/devtools-frontend/src/third_party/esbuild; [ -e third_party/devtools-frontend/src/third_party/esbuild/esbuild ] || ln -sf /usr/local/bin/esbuild third_party/devtools-frontend/src/third_party/esbuild/esbuild
 mkdir -p third_party/typescript/linux-amd64/src/lib && ln -sf /usr/local/bin/tsc third_party/typescript/linux-amd64/src/lib/tsc
 # rollup's native N-API module (the devtools frontend needs it on FreeBSD): the port's Makefile.crates, vendored at fetch
 RT=
@@ -77,7 +86,7 @@ directory = "$TMPDIR/rr/vendor"
 [net]
 offline = true
 CFG
-(cd "$TMPDIR/rr/tree/rust" && CARGO_HOME="$TMPDIR/rr/cargo" CARGO_TARGET_DIR="$TMPDIR/rr/target" env -u LD_LIBRARY_PATH cargo build --release --offline --locked -j "${JOBS:-8}") >>"$LOG" 2>&1 || fail
+(cd "$TMPDIR/rr/tree/rust" && CARGO_HOME="$TMPDIR/rr/cargo" CARGO_TARGET_DIR="$TMPDIR/rr/target" env -u LD_LIBRARY_PATH cargo build --release --offline --locked -j "$JOBS") >>"$LOG" 2>&1 || fail
 RN="$W/third_party/devtools-frontend/src/node_modules/@rollup/rollup-freebsd"
 mkdir -p "$RN" && cp "$TMPDIR/rr/target/release/libbindings_napi.so" "$RN/rollup.freebsd.node" && echo '{ "main": "./rollup.freebsd.node" }' > "$RN/package.json"
 # esbuild's npm wrapper around the system esbuild binary
@@ -87,17 +96,23 @@ for f in $SRCS; do case $f in */chromium-esbuild/src/*) ET="$here/${f%%/chromium
 cp -RL "$ET" "$TMPDIR/esb" && chmod -R u+w "$TMPDIR/esb"
 (cd "$TMPDIR/esb" && env -u LD_LIBRARY_PATH node scripts/esbuild.js /usr/local/bin/esbuild --neutral) >>"$LOG" 2>&1 || fail
 rm -rf "$W/third_party/devtools-frontend/src/node_modules/esbuild" && ln -sf "$TMPDIR/esb/npm/esbuild" "$W/third_party/devtools-frontend/src/node_modules/esbuild"
-ln -sf /usr/local/bin/gperf third_party/gperf/cipd/bin/gperf 2>/dev/null || true
-ninja -C out/Release -j "${JOBS:-22}" chrome >>"$LOG" 2>&1 || fail
+mkdir -p third_party/gperf/cipd/bin && ln -sf /usr/local/bin/gperf third_party/gperf/cipd/bin/gperf
+ninja -C out/Release -j "$JOBS" chrome >>"$LOG" 2>&1 || fail
 O="$W/out/Release"
+[ -x "$O/chrome" ] || { echo "ninja finished but $O/chrome is missing" >&2; fail; }
 D="$STAGE_OUT/usr/share/chromium"
 mkdir -p "$D" "$STAGE_OUT/usr/bin" "$STAGE_OUT/usr/share/man/man1"
 install -m 755 "$O/chrome" "$D/chrome"
-cp "$O"/*.pak "$O"/*.png "$O/snapshot_blob.bin" "$O/v8_context_snapshot.bin" "$D/" 2>/dev/null || true
-for l in libEGL.so libGLESv2.so libvulkan.so libVkICD_mock_icd.so; do [ -f "$O/$l" ] && install -m 755 "$O/$l" "$D/$l"; done
-cp -R "$O/locales" "$O/resources" "$D/" 2>/dev/null || true
+for f in resources.pak chrome_100_percent.pak chrome_200_percent.pak v8_context_snapshot.bin; do install -m 644 "$O/$f" "$D/$f"; done
+for f in "$O"/*.pak "$O"/*.png "$O/snapshot_blob.bin"; do [ ! -f "$f" ] || cp "$f" "$D/"; done
+for l in libEGL.so libGLESv2.so libvulkan.so libVkICD_mock_icd.so; do [ ! -f "$O/$l" ] || install -m 755 "$O/$l" "$D/$l"; done
+cp -R "$O/locales" "$D/"
+[ ! -d "$O/resources" ] || cp -R "$O/resources" "$D/"
 install -m 755 chrome/tools/build/linux/chrome-wrapper "$D/chrome-wrapper"
 printf '#!/bin/sh\\nexec /usr/share/chromium/chrome "$@"\\n' > "$STAGE_OUT/usr/bin/chrome" && chmod 755 "$STAGE_OUT/usr/bin/chrome"
+# the installed binary must start: it links the dependency roots and /usr/local
+ver=$(LD_LIBRARY_PATH="${LD_LIBRARY_PATH:+$LD_LIBRARY_PATH:}/usr/local/lib" "$D/chrome" --version 2>&1) || { echo "chrome --version failed: $ver" >&2; exit 1; }
+case "$ver" in *154.0.8037.57*) echo "$ver" >&2 ;; *) echo "unexpected chrome --version: $ver" >&2; exit 1 ;; esac
 rm -rf "$TMPDIR"
 """,
     env = {
