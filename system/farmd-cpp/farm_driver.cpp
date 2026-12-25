@@ -130,6 +130,10 @@ class RealEnv : public Env {
   }
   void cancel(const Worker& w, const std::string& id) override { FarmClient(w.farmd, "", 30).cancel(id); }
   Submitted submit_prio(const Worker& w, const std::string& key, long long wall, const std::string& lk, const std::string& lv, const std::string& script, int priority) override {
+    return submit_labeled(w, key, wall, lk, lv, script, priority, {});
+  }
+  Submitted submit_labeled(const Worker& w, const std::string& key, long long wall, const std::string& lk, const std::string& lv, const std::string& script, int priority,
+                           const std::map<std::string, std::string>& extra) override {
     Submitted s;
     Json spec = Json::object();
     spec["kind"] = "sh";
@@ -139,6 +143,7 @@ class RealEnv : public Env {
     spec["resources"] = res;
     Json labels = Json::object();
     labels[lk] = lv;
+    for (const auto& kv : extra) labels[kv.first] = kv.second;
     spec["labels"] = labels;
     if (priority != 0) spec["priority"] = static_cast<long long>(priority);
     Reply r = FarmClient(w.farmd, "", 30).submit(spec, key);

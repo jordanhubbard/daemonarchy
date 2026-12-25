@@ -382,6 +382,9 @@ const char* kHelp =
     "  --list-graph         read the dependency graph and print its size, levels, ready set and roots; build nothing\n"
     "  --graph-from FILE    use a graph file (a cached graph: one node per line, then its dependencies, tab separated) instead of querying\n"
     "  --why LABEL          (with --list-graph) print the chain from a manifest root that pulls LABEL in, and what a failure of LABEL would block\n"
+    "  --pool               shared task pool (docs/farm-pool.md): the chunks are items of a pool hosted by one worker's farmd; every worker claims up to its slots plus\n"
+    "                       --pool-overcommit N (default 2) and an idle worker takes what a busy one has not started; the farmd verifies each claim before work.\n"
+    "                       --pool-home NAME (default: the first worker with a farmd)  --pool-claim-ttl S (120)  --pool-lease-ttl S (60). Needs farmds that serve /v1/pool.\n"
     "  --no-gc              do not clean the workers' disks before and after the run (farmctl farm gc --help)\n"
     "  --no-sync            do not distribute the tree         --poll S   seconds between polls (default 15)\n"
     "  --progress-dir DIR   where the progress snapshot for the fleet page is written (default $FARM_PROGRESS_DIR or ~/.local/state/farmd/progress);\n"
@@ -467,12 +470,25 @@ bool glob_any(const std::vector<std::string>& pats, const std::string& label) {
 
 }  // namespace
 
+// The highest pool_seq the ledger holds for a pool: a resumed run does not write the pool's earlier events again.
+static long long max_pool_seq(const std::string& ledger_path, const std::string& pool_id) {
+  std::ifstream in(ledger_path);
+  std::string line;
+  long long best = 0;
+  while (std::getline(in, line)) {
+    if (line.find("\"pool_seq\"") == std::string::npos) continue;
+    Json j;
+    if (Json::parse(line, &j, nullptr) && j.get("pool").str() == pool_id) best = std::max(best, j.get("pool_seq").as_int());
+  }
+  return best;
+}
+
 int command(Env& env, const std::string& sub, const std::vector<std::string>& args) {
   if (sub == "--help" || sub == "-h" || sub == "help") { fputs(kHelp, stdout); return 0; }
   ParsedArgs a;
   std::string err;
-  if (!parse_args(args, {"config", "commit", "manifest", "gate", "targets", "only", "abis", "chunk", "retries", "resume", "report", "graph-from", "why", "poll", "progress-interval", "repo", "tree", "label", "progress-dir"},
-                  {"allow-dirty", "no-graph", "list-graph", "no-gc", "fail-fast", "keep-going", "json", "list", "no-sync", "no-background-everything", "no-progress", "detach", "write", "help", "h"}, false, &a, &err)) {
+  if (!parse_args(args, {"config", "commit", "manifest", "gate", "targets", "only", "abis", "chunk", "retries", "resume", "report", "graph-from", "why", "poll", "progress-interval", "repo", "tree", "label", "progress-dir", "pool-home", "pool-overcommit", "pool-claim-ttl", "pool-lease-ttl"},
+                  {"allow-dirty", "no-graph", "list-graph", "no-gc", "fail-fast", "keep-going", "json", "list", "no-sync", "no-background-everything", "no-progress", "detach", "write", "pool", "help", "h"}, false, &a, &err)) {
     fprintf(stderr, "farmctl: %s\n%s", err.c_str(), kHelp);
     return kUsage;
   }
@@ -1284,6 +1300,41 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   std::string label = a.get("label");
   if (label.empty()) { char b[16]; snprintf(b, sizeof b, "rb%llx", static_cast<unsigned long long>(env.now()) & 0xffffffULL); label = b; }
   fanout::Hooks hfg = make_hooks("build", 0, false), hbg = make_hooks("everything", -10, true);
+  // The shared task pool: one pool per run (the blocking run and the background run claim from their own), hosted by one worker's farmd.
+  std::vector<std::unique_ptr<pool::JsonAuthority>> pool_auths;
+  std::mutex pool_mu;
+  if (a.has("pool")) {
+    const Worker* home = nullptr;
+    for (const Worker& w : cfg.workers) if (!w.farmd.empty() && (!a.has("pool-home") || w.name == a.get("pool-home"))) { home = &w; break; }
+    if (!home) return fail("--pool needs a worker with a farmd endpoint" + (a.has("pool-home") ? " named " + a.get("pool-home") : std::string()));
+    pool::PoolConfig pc;
+    pc.overcommit = atoll(a.get("pool-overcommit", "2").c_str());
+    pc.claim_ttl = atof(a.get("pool-claim-ttl", "120").c_str());
+    pc.lease_ttl = atof(a.get("pool-lease-ttl", "60").c_str());
+    pool::Transport tr = [&env, home](const std::string& m, const std::string& path, const std::string& body, int* st, std::string* reply) {
+      FarmdReply r = env.farmd(*home, m, path, body);
+      if (!r.answered) return false;
+      *st = r.status; *reply = r.body;
+      return true;
+    };
+    auto attach = [&](fanout::Hooks& h, const std::string& id, const std::string& key) {
+      pool_auths.emplace_back(new pool::JsonAuthority(tr, id));
+      h.pool = pool_auths.back().get(); h.pool_home = home->farmd; h.pool_id = id; h.pool_overcommit = pc.overcommit;
+      long long seen = ledger_resume ? max_pool_seq(ledger_path, id) : 0;   // a resumed run's ledger already has the pool events up to here
+      h.pool_event = [&, seen](const std::string& ev, const Json& f) {
+        if (!ledger.is_open() || f.get("seq").as_int() <= seen) return;
+        Json j = f;
+        j["pool_seq"] = f.get("seq").as_int();
+        j.obj().erase("seq");
+        ledger.append(ev, j);
+      };
+      h.pool_status = [&, key](const Json& st) { std::lock_guard<std::mutex> l(pool_mu); Json pj = Json::object(); pj[key] = st; prog.merge(pj); };
+    };
+    attach(hfg, label, "pool");
+    if (!bg.empty()) attach(hbg, label + "e", "pool_background");
+    for (auto& pa : pool_auths) if (!pa->open(pc)) return fail("the task pool cannot be opened on " + home->name + " (is its farmd new enough to serve /v1/pool?)");
+    env.log(fmt("task pool on %s: items are claimed by the workers (slots + %lld over-commit), claim deadline %.0fs, lease %.0fs", home->name.c_str(), pc.overcommit, pc.claim_ttl, pc.lease_ttl));
+  }
   if (gfeed) {
     hfg.feed = gfeed.get();
     hfg.capacity = [&](const std::string& abi, size_t free_slots, size_t ready, double busy, double total) {

@@ -47,6 +47,8 @@ cc_library(
         "runner.cpp",
         "s3.cpp",
         "safe_reboot.cpp",
+        "pool.cpp",
+        "pool_gate.cpp",
         "scheduler.cpp",
         "sha256.cpp",
         "task.cpp",
@@ -88,6 +90,8 @@ cc_library(
         "resources.hpp",
         "runner.hpp",
         "safe_reboot.hpp",
+        "pool.hpp",
+        "pool_gate.hpp",
         "scheduler.hpp",
         "sha256.hpp",
         "task.hpp",
@@ -150,6 +154,21 @@ cc_binary(
 cc_binary(
     name = "farmctl",
     srcs = ["farmctl.cpp"],
+    copts = COPTS,
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "pool_test",
+    srcs = ["pool_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    size = "medium",
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "pool_fanout_test",
+    srcs = ["pool_fanout_test.cpp", "farm_fake_env.hpp", "testing.hpp"],
     copts = COPTS,
     deps = [":farmd_core"],
 )

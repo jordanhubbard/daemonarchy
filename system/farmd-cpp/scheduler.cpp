@@ -76,18 +76,24 @@ bool Scheduler::fits(const TaskPtr& t) {
   return mem_ok && cpu_ok;
 }
 
-std::vector<TaskPtr> Scheduler::pump(const std::function<void(const TaskPtr&)>& start) {
+std::vector<TaskPtr> Scheduler::pump(const std::function<void(const TaskPtr&)>& start, const std::function<void(const TaskPtr&)>& drop) {
   std::vector<TaskPtr> started;
   std::lock_guard<std::recursive_mutex> g(mu_);
   if (draining_) return started;
-  while (!queue_.empty()) {
+  size_t i = 0;   // the head, unless the start gate defers it (a pool claim being verified): then the next one is looked at, without overtaking on resources
+  while (i < queue_.size()) {
     double u = util_().max;
     if (u >= cfg_.run || static_cast<int>(running_.size()) >= cfg_.max_running) break;
     double now = clock_();
     if (last_start_ && now - *last_start_ < cfg_.start_settle) break;
-    TaskPtr head = queue_.front();
-    if (!fits(head)) break;  // strict: never skip the head
-    queue_.erase(queue_.begin());
+    TaskPtr head = queue_[i];
+    if (gate_) {
+      int v = gate_(head, cfg_.max_running - static_cast<int>(running_.size()));
+      if (v == 2) { queue_.erase(queue_.begin() + static_cast<long>(i)); if (drop) drop(head); continue; }
+      if (v == 1) { i++; continue; }
+    }
+    if (!fits(head)) break;  // strict: never skip a task that is ready to start
+    queue_.erase(queue_.begin() + static_cast<long>(i));
     running_.push_back(head);
     last_start_ = now;
     started.push_back(head);

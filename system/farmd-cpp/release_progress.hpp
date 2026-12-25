@@ -18,6 +18,8 @@
 //   manifests  [{name, gate, abi, targets, built, running, ready, failed, blocked, waiting, rate_per_min, eta_s}]   (null rate/eta: not known yet)
 //   gates      {blocking|advisory: {targets, built, running, failed, blocked, waiting, eta_s}}      (derived from manifests)
 //   parallelism {ABI: {cores_busy, cores_total, ready_width, free_slots, chunks_running, running_nodes, waiting}}
+//   pool, pool_background   with --pool, the task pool of the blocking and of the background run: {depth, claimed, running, done, failed, stolen, claims, duplicates,
+//                            requeued, stale_begins, late_wins, workers: {NAME: {held, running}}} (docs/farm-pool.md); absent without --pool
 //   failed_roots [{abi, label, worker, task, blocks, examples, note}]    (a failed node and how many dependents it blocks)
 //   exit_status   at the end
 #pragma once
