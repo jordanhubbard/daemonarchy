@@ -25,6 +25,7 @@
 #include "farm_args.hpp"
 #include "farm_gc.hpp"
 #include "release_graph.hpp"
+#include "release_verify.hpp"
 #include "release_ledger.hpp"
 #include "release_progress.hpp"
 #include "release_dag.hpp"
@@ -381,6 +382,8 @@ const char* kHelp =
     "  --no-graph           build the flat list in chunks, without the dependency graph (default: leaves first, each node once, dependents blocked by a failure)\n"
     "  --list-graph         read the dependency graph and print its size, levels, ready set and roots; build nothing\n"
     "  --graph-from FILE    use a graph file (a cached graph: one node per line, then its dependencies, tab separated) instead of querying\n"
+    "  --verify-graph       check the graph against `bazel cquery` per ABI on a sample of the labels (--sample N, default 30) and the schedule against the graph; build nothing\n"
+    "  --abi-graph          read the graph of each ABI from `bazel cquery` under its platform (no other CPU's nodes, the toolchain's and implicit edges) instead of the union `query`; slower, cached per ABI\n"
     "  --why LABEL          (with --list-graph) print the chain from a manifest root that pulls LABEL in, and what a failure of LABEL would block\n"
     "  --pool               shared task pool (docs/farm-pool.md): the chunks are items of a pool hosted by one worker's farmd; every worker claims up to its slots plus\n"
     "                       --pool-overcommit N (default 2) and an idle worker takes what a busy one has not started; the farmd verifies each claim before work.\n"
@@ -487,8 +490,8 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   if (sub == "--help" || sub == "-h" || sub == "help") { fputs(kHelp, stdout); return 0; }
   ParsedArgs a;
   std::string err;
-  if (!parse_args(args, {"config", "commit", "manifest", "gate", "targets", "only", "abis", "chunk", "retries", "resume", "report", "graph-from", "why", "poll", "progress-interval", "repo", "tree", "label", "progress-dir", "pool-home", "pool-overcommit", "pool-claim-ttl", "pool-lease-ttl"},
-                  {"allow-dirty", "no-graph", "list-graph", "no-gc", "fail-fast", "keep-going", "json", "list", "no-sync", "no-background-everything", "no-progress", "detach", "write", "pool", "help", "h"}, false, &a, &err)) {
+  if (!parse_args(args, {"config", "commit", "manifest", "gate", "targets", "only", "abis", "chunk", "retries", "resume", "report", "graph-from", "why", "sample", "poll", "progress-interval", "repo", "tree", "label", "progress-dir", "pool-home", "pool-overcommit", "pool-claim-ttl", "pool-lease-ttl"},
+                  {"allow-dirty", "no-graph", "list-graph", "verify-graph", "abi-graph", "no-gc", "fail-fast", "keep-going", "json", "list", "no-sync", "no-background-everything", "no-progress", "detach", "write", "pool", "help", "h"}, false, &a, &err)) {
     fprintf(stderr, "farmctl: %s\n%s", err.c_str(), kHelp);
     return kUsage;
   }
@@ -708,7 +711,8 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   else if (dir_mode) report_path = report_path_for(report_arg);
   std::string ledger_path = ledger_resume ? resume_ledger : dir_mode ? ledger_path_for(report_arg) : ledger_path_for(report_path);
   Ledger ledger;
-  const bool dry = a.has("list-graph");
+  const bool verify_graph = a.has("verify-graph");
+  const bool dry = a.has("list-graph") || verify_graph;
   if (!dry) {
     std::error_code ec;
     fs::create_directories(fs::path(report_path).parent_path(), ec);
@@ -874,7 +878,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   std::unique_ptr<GraphFeed> gfeed;
   // On-demand source (srcsync.lazy): the shards a chunk's labels need, from the graph query. Unset: every worker has the whole tree (below).
   std::function<bool(const std::string&, const std::vector<std::string>&, std::set<std::string>*)> closure_fn;
-  const bool list_graph = a.has("list-graph");
+  const bool list_graph = a.has("list-graph") || verify_graph;
   if (!a.has("no-graph") || list_graph) {
     bool any_blocking = false;
     std::set<std::string> abis_in;
@@ -894,6 +898,8 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     gfeed.reset(new GraphFeed(chunk, any_blocking ? -10 : 0));   // advisory work queues behind the blockers' at farmd
     gfeed->on_node = [&](const std::string& ev, const std::string& abi, const std::string& label, const FailInfo& w) { node_event(ev, abi, label, w.worker, w.task, w.note, ""); };
     GraphResult g;
+    std::map<std::string, GraphResult> gabi;   // --abi-graph: the graph of each ABI from cquery under its platform
+    auto deps_of = [&](const std::string& abi) -> const DepMap& { auto it = gabi.find(abi); return it == gabi.end() ? g.deps : it->second.deps; };
     std::map<std::string, DagReport> dags;
     std::map<std::string, DepMap> abi_deps;
     std::string gerr, cyc;
@@ -902,6 +908,21 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
       have = load_graph_file(a.get("graph-from"), &g);
       if (!have) return fail("cannot read the graph file " + a.get("graph-from"));
       g.from_cache = true;
+    } else if (a.has("abi-graph")) {   // one cquery per ABI: no foreign nodes, the toolchain's and the implicit edges (release_graph.hpp)
+      have = true;
+      for (const auto& abi : abis_in) {
+        env.log("graph: reading the dependency graph of " + abi + " (bazel cquery under its platform on " + std::string(query_worker(cfg) ? query_worker(cfg)->name : "?") + "; cached per commit and ABI)");
+        GraphResult x;
+        if (!acquire_graph(env, cfg, prof, commit, wanted_abi[abi], !report_resume, &x, &gerr, abi)) { have = false; break; }
+        g.edges += x.edges;
+        g.seconds += x.seconds;
+        g.worker = x.worker;
+        g.from_cache = (gabi.empty() || g.from_cache) && x.from_cache;
+        g.unresolved.insert(x.unresolved.begin(), x.unresolved.end());
+        g.query_errors.insert(g.query_errors.end(), x.query_errors.begin(), x.query_errors.end());
+        for (const auto& kv : x.deps) g.deps[kv.first].insert(kv.second.begin(), kv.second.end());   // the union, only for the counts printed below
+        gabi[abi] = std::move(x);
+      }
     } else {
       const Worker* qw = query_worker(cfg);
       env.log("graph: reading the dependency graph (one bazel query on " + std::string(qw ? qw->name : "?") + ", the worker with the most memory; cached per commit)");
@@ -925,12 +946,19 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
       env.log(g.from_cache ? fmt("graph: %zu nodes, %zu edges, from the cache or file", g.deps.size(), g.edges)
                            : fmt("graph: %zu nodes, %zu edges, queried in %.0f s on %s", g.deps.size(), g.edges, g.seconds, g.worker.c_str()));
       for (const auto& abi : abis_in) {   // the graph does not depend on the ABI: each ABI takes the part its labels need
-        std::set<std::string> nodes = report_resume ? std::set<std::string>(wanted_abi[abi].begin(), wanted_abi[abi].end()) : closure_of(g.deps, wanted_abi[abi]);
+        const DepMap& gd = deps_of(abi);
+        std::set<std::string> nodes = report_resume ? std::set<std::string>(wanted_abi[abi].begin(), wanted_abi[abi].end()) : closure_of(gd, wanted_abi[abi]);
         std::map<std::string, std::set<std::string>> deps;
         for (const auto& n : nodes) {
           auto& d = deps[n];
-          auto it = g.deps.find(n);
-          if (it != g.deps.end()) for (const auto& x : it->second) if (nodes.count(x)) d.insert(x);
+          auto it = gd.find(n);
+          if (it != gd.end()) for (const auto& x : it->second) if (nodes.count(x)) d.insert(x);
+        }
+        if (gabi.count(abi)) {   // cquery's labels merge the configurations: the toolchain/sysroot bootstrap is a cycle (release_dag.hpp)
+          auto broken = break_cycles(&deps);
+          size_t members = 0;
+          for (const auto& c : broken) members += c.size();
+          if (!broken.empty()) env.log(fmt("graph [%s]: %zu cycles of %zu nodes in all (a bootstrap: toolchain and sysroot): edges inside them dropped, edges into and out of them kept", abi.c_str(), broken.size(), members));
         }
         DagReport dag = analyze_dag(deps, wanted_abi[abi], g.unresolved);
         if (!dag.unresolved.empty()) {
@@ -951,6 +979,26 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
         }
         env.log(fmt("graph [%s]: %zu nodes", abi.c_str(), deps.size()));
       }
+      if (verify_graph) {   // a dry mode: the graph against cquery per ABI and the schedule against the graph (release_verify.hpp)
+        VerifyReport vr;
+        vr.nodes = g.deps.size();
+        vr.edges = g.edges;
+        size_t n = a.has("sample") ? static_cast<size_t>(std::max(1, atoi(a.get("sample").c_str()))) : 30;
+        std::map<std::string, std::vector<std::string>> sample;
+        for (const auto& abi : abis_in) {
+          for (const auto& l : pick_sample(wanted_abi[abi], n)) if (abi_deps[abi].count(l)) sample[abi].push_back(l);
+          vr.schedule_violations = check_schedule(abi_deps[abi], chunk, &vr.schedule_rounds);
+          if (!vr.schedule_violations.empty()) break;
+        }
+        vr.dangling = dangling_edges(g.deps);
+        vr.query_errors = g.query_errors;
+        vr.pc_gaps = pc_requires_gaps(g.deps, scan_pc_files(env.repo));
+        env.log(fmt("verify-graph: %zu labels per ABI against cquery under //build/platforms:freebsd_<abi> (read only, on %s)", n, query_worker(cfg) ? query_worker(cfg)->name.c_str() : "?"));
+        for (const auto& abi : abis_in) run_verify_graph(env, cfg, prof, commit, deps_of(abi), {{abi, sample[abi]}}, &vr);
+        std::string text = render_verify(vr);
+        fputs(text.c_str(), stdout);
+        return vr.ok() ? kOk : 1;
+      }
       if (list_graph) {   // a dry mode: what the scheduler would do, without building anything
         for (const auto& abi : abis_in) {
           sched::Scheduler& sc = *gfeed->sched[abi];
@@ -959,7 +1007,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
           size_t edges = 0;
           for (const auto& l : sc.labels()) { levels[sc.level(l)]++; if (sc.height(l) == 0) roots.push_back(l); }
           for (const auto& l : wanted_abi[abi]) (void)l;
-          for (const auto& kv : g.deps) if (sc.has(kv.first)) edges += kv.second.size();
+          for (const auto& kv : deps_of(abi)) if (sc.has(kv.first)) edges += kv.second.size();
           printf("[%s] %zu nodes, %zu edges, %zu levels, ready set %zu, %zu roots\n", abi.c_str(), sc.stats().total, edges, levels.size(), sc.ready(), roots.size());
           printf("  level histogram (level: nodes; level 0 are the leaves, built first):\n");
           for (const auto& kv : levels) printf("    %3zu: %zu\n", kv.first, kv.second);

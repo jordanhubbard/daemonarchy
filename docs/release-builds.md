@@ -45,6 +45,8 @@ The workers are not given the whole tree up front (unless the farm config says `
 | `--report FILE\|DIR` | where the report goes; the [ledger](#restarting-a-release) goes beside it (default `~/.local/state/farmctl/build-<command>-<commit>.json`). A DIR keeps `release.json`, `release.ledger.jsonl`, `release.out` and `release.err` together |
 | `--resume REPORT\|LEDGER\|DIR` | continue a previous run: what its ledger says is built is not built again, and the run appends to the same ledger and logs; a report with no ledger beside it rebuilds only what failed or was left unfinished |
 | `--detach` | run the whole command as a farmd job on the local farmd and print the task id |
+| `--verify-graph [--sample N]` | check the graph against `bazel cquery` under each ABI's platform on a sample of the labels, the schedule against the graph, the query errors and the pkg-config requirements of the dependencies; builds nothing (see [the DAG review](roadmap/release-dag-review-2026-12-25.md)) |
+| `--abi-graph` | read the graph of each ABI from `cquery` instead of the union `query`: no other CPU's nodes, the toolchain's and implicit edges; slower, cached per ABI |
 | `--no-graph` | build the flat label list in chunks, as before the graph scheduler (see [How the build is scheduled](#how-the-build-is-scheduled)) |
 | `--no-sync`, `--poll S`, `--label L`, `--json`, `--list` | see `farmctl build --help` |
 

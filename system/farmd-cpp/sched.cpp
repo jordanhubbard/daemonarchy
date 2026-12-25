@@ -9,6 +9,13 @@ namespace farmd {
 namespace drv {
 namespace sched {
 
+// cquery names a node "//a:b (abc123)": the configuration after the label is not part of it (a label has no space).
+static std::string cut_config(std::string s) {
+  size_t sp = s.find(" (");
+  if (sp != std::string::npos && !s.empty() && s.back() == ')') s.resize(sp);
+  return s;
+}
+
 void parse_graph(const std::string& dot, RawGraph* g) {
   std::istringstream is(dot);
   std::string line;
@@ -23,7 +30,7 @@ void parse_graph(const std::string& dot, RawGraph* g) {
     if (c == std::string::npos) continue;
     size_t d = line.find('"', c + 1);
     if (d == std::string::npos) continue;
-    (*g)[line.substr(a + 1, b - a - 1)].insert(line.substr(c + 1, d - c - 1));
+    (*g)[cut_config(line.substr(a + 1, b - a - 1))].insert(cut_config(line.substr(c + 1, d - c - 1)));
   }
 }
 
@@ -35,7 +42,7 @@ std::set<std::string> parse_labels(const std::string& text) {
     size_t a = l.find_first_not_of(" \t\r"), b = l.find_last_not_of(" \t\r");
     if (a == std::string::npos) continue;
     l = l.substr(a, b - a + 1);
-    if (l.rfind("//", 0) == 0) out.insert(l);
+    if (l.rfind("//", 0) == 0) out.insert(cut_config(l));
   }
   return out;
 }

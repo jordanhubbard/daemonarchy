@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <deque>
+#include <iterator>
 
 namespace farmd {
 namespace drv {
@@ -92,6 +93,25 @@ DagReport analyze_dag(const DepMap& deps, const std::vector<std::string>& roots_
     r.levels[kv.second].push_back(kv.first);   // kv is sorted by label: every level is
   }
   return r;
+}
+
+std::vector<std::vector<std::string>> break_cycles(DepMap* deps) {
+  std::vector<std::string> all;
+  for (const auto& kv : *deps) all.push_back(kv.first);
+  DagReport r = analyze_dag(*deps, all, {});
+  std::map<std::string, size_t> comp_of;
+  for (size_t c = 0; c < r.cycles.size(); c++) for (const auto& n : r.cycles[c]) comp_of[n] = c;
+  for (auto& kv : *deps) {
+    auto self = comp_of.find(kv.first);
+    std::set<size_t> enter;   // the components this node depends on from outside
+    for (auto it = kv.second.begin(); it != kv.second.end();) {
+      auto d = comp_of.find(*it);
+      if (self != comp_of.end() && d != comp_of.end() && self->second == d->second) it = kv.second.erase(it);   // inside the component
+      else { if (d != comp_of.end()) enter.insert(d->second); ++it; }
+    }
+    for (size_t c : enter) kv.second.insert(r.cycles[c].begin(), r.cycles[c].end());   // outside: it waits for the whole component
+  }
+  return r.cycles;
 }
 
 std::vector<std::string> inclusion_path(const DagReport& r, const std::string& label) {

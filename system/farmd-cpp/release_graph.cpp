@@ -9,6 +9,7 @@
 #include <fstream>
 #include <sstream>
 
+#include "release_verify.hpp"
 #include "sha256.hpp"
 
 namespace farmd {
@@ -114,6 +115,24 @@ std::map<std::string, std::set<std::string>> parse_loads(const std::string& text
   return out;
 }
 
+std::vector<std::string> extract_query_errors(const std::string& text, size_t max) {
+  std::vector<std::string> out;
+  std::set<std::string> seen;
+  std::istringstream is(text);
+  std::string l;
+  while (std::getline(is, l) && out.size() < max) {
+    size_t a = l.find("ERROR:");
+    if (a == std::string::npos) continue;
+    std::string e = l.substr(a + 6);
+    size_t b = e.find_first_not_of(" \t"), c = e.find_last_not_of(" \t\r");
+    if (b == std::string::npos) continue;
+    e = e.substr(b, c - b + 1);
+    for (char& ch : e) if (ch == '\t') ch = ' ';
+    if (seen.insert(e).second) out.push_back(e);
+  }
+  return out;
+}
+
 std::string shards_file_for(const std::string& graph_path, const srcsync::ShardMap& map) {
   std::string j;
   for (const auto& p : map.paths()) j += p + "\n";
@@ -147,6 +166,7 @@ bool load_graph_file(const std::string& path, GraphResult* out) {
     size_t p = 0;
     for (;;) { size_t q = line.find('\t', p); cols.push_back(line.substr(p, q == std::string::npos ? std::string::npos : q - p)); if (q == std::string::npos) break; p = q + 1; }
     if (cols.empty() || cols[0].empty()) continue;
+    if (cols[0] == "#error") { for (size_t i = 1; i < cols.size(); i++) if (!cols[i].empty()) out->query_errors.push_back(cols[i]); continue; }
     if (cols[0] == "#unresolved") { for (size_t i = 1; i < cols.size(); i++) if (!cols[i].empty()) out->unresolved.insert(cols[i]); continue; }
     auto& d = out->deps[cols[0]];
     for (size_t i = 1; i < cols.size(); i++) if (!cols[i].empty()) { d.insert(cols[i]); out->edges++; }
@@ -162,11 +182,11 @@ const Worker* query_worker(const FarmConfig& cfg) {
 }
 
 bool acquire_graph(Env& env, const FarmConfig& cfg, const Profile& prof, const std::string& commit, const std::vector<std::string>& wanted,
-                   bool closure, GraphResult* out, std::string* err) {
+                   bool closure, GraphResult* out, std::string* err, const std::string& abi) {
   std::vector<std::string> sorted = wanted;
   std::sort(sorted.begin(), sorted.end());
   sorted.erase(std::unique(sorted.begin(), sorted.end()), sorted.end());
-  std::string key = sha256_hex(commit + "|" + prof.config + "|" + (closure ? "closure" : "set") + "|" + join(sorted, "\n"));
+  std::string key = sha256_hex(commit + "|" + prof.config + "|" + (closure ? "closure" : "set") + "|" + join(sorted, "\n") + (abi.empty() ? "" : "|cquery2|" + abi));
   std::string dir = graph_cache_dir(), path = dir + "/graph-" + key.substr(0, 24) + ".tsv";
   const std::string shards_path = out->shard_map ? shards_file_for(path, *out->shard_map) : "";
   if (load_graph_file(path, out) && (!out->shard_map || load_shards_file(shards_path, out))) { out->from_cache = true; return true; }
@@ -186,15 +206,20 @@ bool acquire_graph(Env& env, const FarmConfig& cfg, const Profile& prof, const s
   // Loading phase only: the query needs no toolchain and builds nothing. The rule targets (the nodes) and the dependency edges come from two queries on
   // the same server. Labels are quoted in the query file: a `+` (libc++) is an operator otherwise. Edges between two external repositories are dropped on
   // the worker (only the edges that touch `//` matter). The queries' stderr is kept and its tail is the error message when they fail.
+  // The union graph (default): `query`. Per ABI (--abi-graph): `cquery` under the platform of the ABI, as the workers build (--config=freebsd-<abi> sets the host
+  // platform, and the target platform follows it); cquery prints each node with its configuration, "//a:b (abc123)", which the parsers cut (sched.hpp), so the
+  // same label under two configurations (target and exec) is one node.
+  std::string plat = "//build/platforms:freebsd_" + abi;
+  std::string verb = abi.empty() ? "query --noimplicit_deps" : "cquery --config=" + prof.config + " --platforms=" + plat + " --host_platform=" + plat;
   std::string script =
       "cd " + d.first + " && export PATH=$HOME/bz/bin:$PATH LANG=C.UTF-8 LC_ALL=C.UTF-8 && Q=$(mktemp) && cat > $Q && "
       "{ echo 'kind(\"rule\", deps(set('; cat $Q; echo ')))'; } > $Q.1 && { echo 'deps(set('; cat $Q; echo '))'; } > $Q.2 && { echo 'buildfiles(deps(set('; cat $Q; echo ')))'; } > $Q.3 && "
-      "echo '===RULES==='; bazel " + startup + " query --noimplicit_deps --keep_going --query_file=$Q.1 --output=label 2>$Q.err1; echo \"rc=$?\" >> $Q.err1; "
-      "echo '===GRAPH==='; bazel " + startup + " query --noimplicit_deps --keep_going --query_file=$Q.2 --output=graph --nograph:factored 2>$Q.err2 "
+      "echo '===RULES==='; bazel " + startup + " " + verb + " --keep_going --query_file=$Q.1 --output=label_kind 2>$Q.err1; echo \"rc=$?\" >> $Q.err1; "
+      "echo '===GRAPH==='; bazel " + startup + " " + verb + " --keep_going --query_file=$Q.2 --output=graph --nograph:factored 2>$Q.err2 "
       "| grep ' -> ' | grep -v '^ *\"@[^\"]*\" -> \"@'; echo \"rc=$?\" >> $Q.err2; echo '===END==='; "
       "echo '===LOADS==='; if " + std::string(out->shard_map ? "true" : "false") + "; then bazel " + startup + " query --noimplicit_deps --keep_going --query_file=$Q.3 --output=xml 2>/dev/null "
       "| sed -n -e 's|^ *<source-file .*name=\"\\([^\"]*\\)\" package_contains_errors.*|B \\1|p' -e 's|^ *<load name=\"\\([^\"]*\\)\"/>|L \\1|p'; fi; echo '===LEND==='; "
-      "echo '===ERR==='; tail -c 700 $Q.err1; tail -c 700 $Q.err2; "
+      "echo '===ERR==='; tail -c 700 $Q.err1; tail -c 700 $Q.err2; echo '===ERRORS==='; grep -h 'ERROR:' $Q.err1 $Q.err2 | sort -u | head -80; "
       "bazel " + startup + " shutdown >/dev/null 2>&1; rm -f $Q $Q.1 $Q.2 $Q.3 $Q.err1 $Q.err2";
   std::string in;
   for (const auto& l : sorted) in += "\"" + l + "\"\n";
@@ -202,9 +227,18 @@ bool acquire_graph(Env& env, const FarmConfig& cfg, const Profile& prof, const s
   ExecResult r = env.rsh(*w, script, &in, 3600);
   out->seconds = env.now() - t0;
   size_t a = r.out.find("===RULES==="), b = r.out.find("===GRAPH==="), e = r.out.find("===END==="), x = r.out.find("===ERR===");
-  std::string why = x == std::string::npos ? r.err.substr(0, 300) : r.out.substr(x + 9);
+  size_t xe = r.out.find("===ERRORS===");
+  std::string why = x == std::string::npos ? r.err.substr(0, 300) : r.out.substr(x + 9, xe == std::string::npos ? std::string::npos : xe - x - 9);
+  if (xe != std::string::npos) out->query_errors = extract_query_errors(r.out.substr(xe + 12));
   if (a == std::string::npos || b == std::string::npos || e == std::string::npos) { *err = w->name + ": the bazel query did not finish (exit " + std::to_string(r.rc) + "): " + why; return false; }
-  std::set<std::string> rules = sched::parse_labels(r.out.substr(a + 10, b - a - 10));
+  // `kind rule //x:y`, or a bare label: platforms, config_settings, toolchain() and flags configure the build and are not work, so not nodes (an edge looks through them).
+  std::set<std::string> rules;
+  {
+    std::string rtext = r.out.substr(a + 10, b - a - 10);
+    rules = sched::parse_labels(rtext);
+    for (const auto& kv : parse_label_kinds(rtext)) if (!is_configuration_kind(kv.second)) rules.insert(kv.first);
+    for (const auto& kv : parse_label_kinds(rtext)) if (is_configuration_kind(kv.second)) rules.erase(kv.first);
+  }
   std::map<std::string, std::set<std::string>> loads;   // the .bzl files each package's BUILD file loads (a source file's shard must be had too), for the shard closures
   { size_t la = r.out.find("===LOADS==="), le = r.out.find("===LEND==="); if (la != std::string::npos && le != std::string::npos && le > la) loads = parse_loads(r.out.substr(la + 10, le - la - 10)); }
   sched::RawGraph raw;
@@ -218,6 +252,7 @@ bool acquire_graph(Env& env, const FarmConfig& cfg, const Profile& prof, const s
   for (const auto& kv : out->deps) out->edges += kv.second.size();
   mkdir_p(dir);
   std::ofstream f(path + ".tmp");
+  for (const auto& e : out->query_errors) f << "#error\t" << e << '\n';
   if (!out->unresolved.empty()) { f << "#unresolved"; for (const auto& l : out->unresolved) f << '\t' << l; f << '\n'; }
   for (const auto& kv : out->deps) { f << kv.first; for (const auto& y : kv.second) f << '\t' << y; f << '\n'; }
   f.close();
