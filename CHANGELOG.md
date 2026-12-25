@@ -39,6 +39,7 @@
 
 ### Removed (1.7, on `main`)
 
+- No Python under `tools/` and almost none under `scripts/` (operator, 2026-12-24): `tools/portgen` (`//tools/portgen`), `tools/linuxabi` (`//tools/linuxabi:linuxabi-audit`), `tools/boottrace` (`:stick`, `:decode-boottrace`) and `scripts/installer-e2e` (`//tools/installer-e2e`) are C++; `extension-bundle` is C++ (`//system/extensions:extension-bundle`, `seal-games` is `daemonarchy-plugin-seal`), `version` and `bazel-test-inputs` are Lua. The superseded Python and its tests are removed. The 1.6.x release scripts (`prepare-release`, `fill-release`, `verify-release-assets`, `release-current`, `release-check-1.4`, `media-layout`), the unexercised boottrace loop and QEMU drivers and the `scripts/fleet/prototypes` are retired from `main` (the release scripts and boottrace drivers remain on `release/1.6.2` and `release/1.6.3`). Remaining: `peer-*.py` and `import-apple-bcm4364-firmware.py` (loaded by `build/` and `tests/` Python), and the `mkset`/`sign` verbs of `installer-e2e` (`daemonarchy_install/e2e_sets.py`).
 - The 1.6-only trees (image tooling, rescue and similar) are retired from `main` and remain on `release/1.6.x`
   (`build/cutover/retire-at-cutover.tsv`).
 - The shell/`jq` worker (`tools/worker`), the shell `pkg` in `overlay-1.7`, `mkviews.lua` and

@@ -59,9 +59,9 @@ Candidate scripts with no commit since 1.7: `adopt-candidate-packages.sh`, `buil
 `recover-retained-package-inventory.py`, `release-check-1.3.1.py`, `release-check-1.4.py`, `release-input-graph.py`,
 `release-measurements.py`, `release-qa-plan.py`, `resign-boot-bundle.sh`, `resolve-freebsd-dirdeps.py`, `scrub-install-log.py`,
 `signed-package-snapshot.py`, `start-build-vm.sh`, `test-loader.py`, `verified-artifact-cache.py`.
-Not candidates despite being in `scripts/`: `installer-e2e.py` (14 commits since 1.7), `bazel-test-inputs.py`, `nix-set-export.sh`, `peer-*.py`,
-`extension*.py`, `seal-games.py`, `gen-pkg-names.py`, `farmd-firstboot-check.sh`, `make-efi-iso.sh`, `media-layout.py`,
-`check-tree-clean.sh`, `prepare-release.py`, `release-current.py`, `fill-release.py`, `verify-release-assets.py`, `version.py`.
+Not candidates despite being in `scripts/`: `installer-e2e` (14 commits since 1.7), `bazel-test-inputs.lua`, `nix-set-export.sh`, `peer-*.py`,
+`gen-pkg-names.py`, `farmd-firstboot-check.sh`, `make-efi-iso.sh`,
+`check-tree-clean.sh`, `version.lua` (the 1.6.x release scripts were retired from `main` on 2026-12-24).
 
 ### Needs a decision, not just a deletion
 

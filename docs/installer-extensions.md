@@ -80,8 +80,7 @@ filesystem, network or `os`, an instruction budget, host-validated output), desc
 
 ## Adding an extension
 
-Put its directory under `extensions/` with a `manifest.json`, seal it (`scripts/seal-games.py` seals the games;
-`daemonarchy-plugin-seal DIR` does the same in C++), and add it to the feed with `scripts/extension-bundle.py` (see
+Put its directory under `extensions/` with a `manifest.json`, seal it (`daemonarchy-plugin-seal extensions/games` seals the games), and add it to the feed with `extension-bundle` (see
 [extension-feed.md](extension-feed.md)). It appears in the menu once the feed is published and the image can
 reach it; nothing in the ISO changes.
 
