@@ -83,6 +83,6 @@ farmctl --endpoint URL update status             # one node: state of its self-u
 - **Exit 3**: the worker refused on purpose (429 queue full, 503 overloaded or draining). Nothing was queued. Submit to another worker or wait the `Retry-After` seconds; do not loop on the same worker.
 - **Exit 4 / "unreachable"**: farmd is not running, the tunnel is down, or (for the unix socket) your user is not in the socket's group (`wheel`).
 - **`422 exceeds_capacity`**: the job asked for more memory or time than the worker allows. Lower the request; the maximum is 4 GiB and 8 hours, defaults 1 GiB (shipped host configs) and 4 hours, per [farm-service](roadmap/farm-service.md) (limits may differ per kind and per worker config).
-- **A chunk fails with "Disc quota exceeded" or a missing tree**: a worker's disk is full. `srcsync.py gc` keeps the two newest trees; remove old trees under the worker's `~/bz/farm`.
+- **A chunk fails with "Disc quota exceeded" or a missing tree**: a worker's disk is full. `farmctl srcsync gc` (run by every sync) keeps the two newest trees and any a running task builds in; remove old trees under the worker's `~/bz/farm`.
 - **Do not put secrets in task arguments**: they appear in the job list (the web page redacts by heuristic only).
 - See also [the fleet web page and metrics](fleet-ui-and-metrics.md).

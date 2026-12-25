@@ -1,0 +1,564 @@
+// SPDX-License-Identifier: BSD-2-Clause
+// Source shards (srcsync.cpp, srcsync_service.cpp): a commit is cut into content-addressed shards, uploaded only where the store lacks them, and a
+// worker assembles the identical tree. Ported from scripts/fleet/srcsync_test.py. Real git, real files, a directory store or the in-process S3
+// server as the store, and small in-process HTTP servers standing in for mesh members and the local farmd's task list.
+#include <sys/stat.h>
+#include <unistd.h>
+
+#include <atomic>
+#include <set>
+
+#include "api.hpp"
+#include "auth.hpp"
+#include "fake_s3.hpp"
+#include "farm_exec.hpp"
+#include "sha256.hpp"
+#include "srcsync.hpp"
+#include "testutil.hpp"
+
+using namespace tu;
+using namespace farmd;
+
+namespace {
+
+std::string sh(const std::string& script) {
+  ExecResult r = exec_capture({"sh", "-c", script});
+  if (r.rc != 0) throw std::runtime_error("sh failed: " + script + ": " + r.err);
+  return r.out;
+}
+std::string trimmed(std::string s) { while (!s.empty() && (s.back() == '\n' || s.back() == ' ')) s.pop_back(); return s; }
+
+void put_file(const std::string& root, const std::string& path, const std::string& text) {
+  size_t slash = path.rfind('/');
+  if (slash != std::string::npos) sh("mkdir -p " + sh_quote(root + "/" + path.substr(0, slash)));
+  std::ofstream f(root + "/" + path, std::ios::binary);
+  f << text;
+}
+
+struct Repo {
+  TmpDir td;
+  std::string dir = td.path + "/repo";
+  Repo() {
+    sh("mkdir -p " + dir + " && git -C " + dir + " init -q");
+    put_file(dir, "README", "root\n");
+    put_file(dir, "pkgs/INDEX", "loose in pkgs\n");
+    put_file(dir, "pkgs/audio/INDEX", "loose in a category\n");
+    put_file(dir, "pkgs/audio/lame/BUILD.bazel", "lame\n");
+    put_file(dir, "pkgs/audio/lame/src/lame.c", "int main(){}\n");
+    put_file(dir, "pkgs/devel/gmake/BUILD.bazel", "gmake\n");
+    put_file(dir, "system/farmd/farmd.cpp", "farmd\n");
+    put_file(dir, "tools/x.sh", "#!/bin/sh\n");
+    put_file(dir, "docs/" + std::string(60, 'd') + "/" + std::string(60, 'e') + "/long-name.md", "a path longer than a ustar name field\n");
+    sh("chmod 755 " + dir + "/tools/x.sh && ln -s ../README " + dir + "/tools/link-to-readme");
+    commit("one");
+  }
+  std::string git(const std::string& args) { return trimmed(sh("git -C " + dir + " " + args)); }
+  std::string commit(const std::string& msg) { git("add -A"); git("-c user.email=t@example.com -c user.name=t commit -q -m " + msg); return git("rev-parse HEAD"); }
+  void write(const std::string& path, const std::string& text) { put_file(dir, path, text); }
+};
+
+// Every file of a tree with its content and executable bit, as one text; the markers a sync writes are left out.
+std::string listing(const std::string& root) {
+  return sh("cd " + sh_quote(root) + " && find . \\( -name .synced -o -name .shards.json -o -name '.loose-*' \\) -prune -o \\( -type f -o -type l \\) -print | LC_ALL=C sort | "
+            "while read f; do if [ -L \"$f\" ]; then echo \"$f -> $(readlink \"$f\")\"; else echo \"$f $(test -x \"$f\" && echo x || echo -) $(sha256sum < \"$f\" | cut -c1-16)\"; fi; done");
+}
+std::string expected(Repo& r, const std::string& commit) {
+  std::string d = r.td.path + "/want-" + commit.substr(0, 8);
+  sh("mkdir -p " + d + " && git -C " + r.dir + " archive " + commit + " | tar -x -C " + d);
+  return listing(d);
+}
+
+struct Worker {
+  std::string cache, root;
+  Worker(TmpDir& td, const std::string& name) : cache(td.path + "/" + name + "/shards"), root(td.path + "/" + name) {}
+  std::string tree(const std::string& n) const { return root + "/" + n; }
+};
+
+Json urls_for(const Json& manifest, srcsync::Store& store) { return srcsync::with_urls(manifest, store, {}); }
+std::set<std::string> shard_files(const std::string& store) {
+  std::set<std::string> s;
+  std::string out = sh("ls " + sh_quote(store + "/shards") + " 2>/dev/null; true");
+  size_t i = 0;
+  while (i < out.size()) { size_t j = out.find('\n', i); if (j == std::string::npos) j = out.size(); if (j > i) s.insert(out.substr(i, j - i)); i = j + 1; }
+  return s;
+}
+std::map<std::string, std::string> by_path(const Json& m) {
+  std::map<std::string, std::string> r;
+  for (const auto& e : m.get("shards").arr()) r[e.get("path").str()] = e.get("sha256").str();
+  return r;
+}
+srcsync::FetchOptions opts(const std::string& dest, const std::string& cache, const std::string& base = "") {
+  srcsync::FetchOptions o;
+  o.dest = dest; o.cache = cache; o.base = base;
+  return o;
+}
+bool exists(const std::string& p) { struct stat st; return stat(p.c_str(), &st) == 0; }
+std::string error_of(const std::function<void()>& f) { try { f(); } catch (const std::exception& e) { return e.what(); } return ""; }
+
+}  // namespace
+
+TEST(shards_follow_the_layout) {
+  using srcsync::shard_of;
+  CHECK_EQ(shard_of("pkgs/audio/lame/src/lame.c"), std::string("pkgs/audio/lame"));
+  CHECK_EQ(shard_of("pkgs/audio/INDEX"), std::string("pkgs/."));
+  CHECK_EQ(shard_of("pkgs/INDEX"), std::string("pkgs/."));
+  CHECK_EQ(shard_of("system/farmd/farmd.cpp"), std::string("system"));
+  CHECK_EQ(shard_of("README"), std::string("."));
+}
+
+TEST(the_gzip_is_the_one_the_python_tool_wrote) {
+  // Pinned against Python's gzip.compress(b"hello shard\n" * 1000, 6, mtime=0): a shard cut here has the bytes, hence the name, of one cut there.
+  std::string data;
+  for (int i = 0; i < 1000; i++) data += "hello shard\n";
+  srcsync::set_gzip_os(255);
+  std::string gz = srcsync::gzip_bytes(data);
+  CHECK_EQ(gz.size(), 75u);
+  CHECK_EQ(hex_of(gz.substr(0, 10)), std::string("1f8b08000000000000ff"));
+  CHECK_EQ(sha256_hex(gz), std::string("bbe6129c2d867d5b46abc0ebc4ad3be95fdea0b0bcfcf3ef69917647237c444f"));
+  srcsync::set_gzip_os(3);   // what `gzip -n` and Python 3.12 write
+  CHECK_EQ(hex_of(srcsync::gzip_bytes(data).substr(0, 10)), std::string("1f8b0800000000000003"));
+  srcsync::set_gzip_os(255);
+  TmpDir td;
+  put_file(td.path, "a.gz", gz);
+  CHECK_EQ(sh("gzip -dc " + td.path + "/a.gz | wc -c"), std::string("12000\n"));
+}
+
+TEST(publishing_twice_gives_the_same_shards_and_uploads_nothing_new) {
+  Repo r;
+  std::string c1 = r.git("rev-parse HEAD");
+  auto s1 = srcsync::make_dir_store(r.td.path + "/store1");
+  auto s2 = srcsync::make_dir_store(r.td.path + "/store2");
+  Json m1 = srcsync::publish(r.dir, c1, *s1, r.td.path + "/c1");
+  Json m2 = srcsync::publish(r.dir, c1, *s2, r.td.path + "/c2");   // another cache, another store: cut again from scratch
+  CHECK_EQ(by_path(m1), by_path(m2));
+  CHECK_EQ(m1.get("commit").str(), c1);
+  CHECK_EQ(shard_files(r.td.path + "/store1"), shard_files(r.td.path + "/store2"));
+  auto p = by_path(m1);
+  CHECK(p.count(".") && p.count("pkgs/.") && p.count("pkgs/audio/lame") && p.count("pkgs/devel/gmake") && p.count("system") && p.count("tools") && p.count("docs"));
+  CHECK_EQ(p.size(), 7u);   // ., pkgs/. (both INDEX files), lame, gmake, system, tools, docs
+  CHECK(s1->exists("manifests/" + c1 + ".json"));
+  // the manifest in the store parses back to what publish returned
+  Json stored;
+  std::string err;
+  CHECK(Json::parse(s1->get("manifests/" + c1 + ".json"), &stored, &err));
+  CHECK_EQ(by_path(stored), p);
+  // the same commit again with the same cache: the shards are in the store, nothing is cut or sent
+  std::vector<std::string> log;
+  srcsync::publish(r.dir, c1, *s1, r.td.path + "/c1", 8, [&](const std::string& m) { log.push_back(m); });
+  CHECK(log.empty());
+}
+
+TEST(a_worker_gets_the_identical_tree_and_modes) {
+  Repo r;
+  std::string c1 = r.git("rev-parse HEAD");
+  auto store = srcsync::make_dir_store(r.td.path + "/store");
+  Json m = srcsync::publish(r.dir, c1, *store, r.td.path + "/pub");
+  Worker w(r.td, "w1");
+  Json st = srcsync::fetch(urls_for(m, *store), opts(w.tree("t1"), w.cache));
+  CHECK_EQ(st.get("fetched").as_int(), static_cast<long long>(m.get("shards").arr().size()));
+  CHECK_EQ(listing(w.tree("t1")), expected(r, c1));
+  CHECK(access((w.tree("t1") + "/tools/x.sh").c_str(), X_OK) == 0);
+  CHECK(exists(w.tree("t1") + "/.synced"));
+  CHECK(exists(w.tree("t1") + "/.shards.json"));
+  CHECK(!exists(w.tree("t1") + ".partial"));
+  Json sj;
+  std::string err;
+  CHECK(Json::parse(sh("cat " + w.tree("t1") + "/.shards.json"), &sj, &err));
+  CHECK_EQ(sj.obj().size(), m.get("shards").arr().size());
+  // a second assembly from the same cache fetches nothing
+  Json st2 = srcsync::fetch(urls_for(m, *store), opts(w.tree("t1b"), w.cache));
+  CHECK_EQ(st2.get("fetched").as_int(), 0);
+  CHECK_EQ(st2.get("cached").as_int(), static_cast<long long>(m.get("shards").arr().size()));
+}
+
+TEST(a_new_commit_uploads_and_moves_only_what_changed) {
+  Repo r;
+  std::string c1 = r.git("rev-parse HEAD");
+  auto store = srcsync::make_dir_store(r.td.path + "/store");
+  Json m1 = srcsync::publish(r.dir, c1, *store, r.td.path + "/pub");
+  Worker w(r.td, "w1");
+  srcsync::fetch(urls_for(m1, *store), opts(w.tree("t1"), w.cache));
+  r.write("pkgs/audio/lame/src/lame.c", "int main(){return 1;}\n");   // one package
+  r.write("README", "root changed\n");                                  // the loose shard
+  std::string c2 = r.commit("two");
+  auto before = shard_files(r.td.path + "/store");
+  Json m2 = srcsync::publish(r.dir, c2, *store, r.td.path + "/pub");
+  auto after = shard_files(r.td.path + "/store");
+  CHECK_EQ(after.size() - before.size(), 2u);   // the lame shard and the root files shard: everything else is the same bytes
+  auto p1 = by_path(m1), p2 = by_path(m2);
+  std::vector<std::string> changed;
+  for (const auto& kv : p2) if (p1[kv.first] != kv.second) changed.push_back(kv.first);
+  CHECK_EQ(changed, (std::vector<std::string>{".", "pkgs/audio/lame"}));
+  Json st = srcsync::fetch(urls_for(m2, *store), opts(w.tree("t2"), w.cache, w.tree("t1")));
+  CHECK_EQ(st.get("fetched").as_int(), 2);
+  CHECK_EQ(st.get("reused").as_int(), static_cast<long long>(m2.get("shards").arr().size()) - 2);
+  CHECK_EQ(listing(w.tree("t2")), expected(r, c2));
+  // the base tree is untouched: its files were hard-linked, and a changed shard is replaced, never written into
+  CHECK_EQ(trimmed(sh("cat " + w.tree("t1") + "/README")), std::string("root"));
+  CHECK_EQ(trimmed(sh("cat " + w.tree("t1") + "/pkgs/audio/lame/src/lame.c")), std::string("int main(){}"));
+  CHECK_EQ(listing(w.tree("t1")), expected(r, c1));
+  struct stat a, b;
+  CHECK(stat((w.tree("t1") + "/system/farmd/farmd.cpp").c_str(), &a) == 0 && stat((w.tree("t2") + "/system/farmd/farmd.cpp").c_str(), &b) == 0);
+  CHECK(a.st_ino == b.st_ino);   // carried over by hard link
+  CHECK(exists(w.tree("t2") + "/.synced"));
+}
+
+TEST(a_deleted_file_and_a_deleted_package_disappear) {
+  Repo r;
+  std::string c1 = r.git("rev-parse HEAD");
+  auto store = srcsync::make_dir_store(r.td.path + "/store");
+  Json m1 = srcsync::publish(r.dir, c1, *store, r.td.path + "/pub");
+  Worker w(r.td, "w1");
+  srcsync::fetch(urls_for(m1, *store), opts(w.tree("t1"), w.cache));
+  r.git("rm -q -r pkgs/devel/gmake pkgs/audio/INDEX");
+  r.write("README", "changed too\n");
+  std::string c2 = r.commit("rm");
+  Json m2 = srcsync::publish(r.dir, c2, *store, r.td.path + "/pub");
+  srcsync::fetch(urls_for(m2, *store), opts(w.tree("t2"), w.cache, w.tree("t1")));
+  CHECK_EQ(listing(w.tree("t2")), expected(r, c2));
+  CHECK(!exists(w.tree("t2") + "/pkgs/devel/gmake"));
+  CHECK(!exists(w.tree("t2") + "/pkgs/audio/INDEX"));
+  CHECK(exists(w.tree("t1") + "/pkgs/devel/gmake/BUILD.bazel"));   // still in the base
+  // a shard that vanished from the manifest altogether (the whole loose-pkgs shard) is gone as well
+  r.git("rm -q pkgs/INDEX");
+  std::string c3 = r.commit("rm2");
+  Json m3 = srcsync::publish(r.dir, c3, *store, r.td.path + "/pub");
+  srcsync::fetch(urls_for(m3, *store), opts(w.tree("t3"), w.cache, w.tree("t2")));
+  CHECK_EQ(listing(w.tree("t3")), expected(r, c3));
+}
+
+TEST(a_wrong_shard_is_refused_and_a_dead_peer_is_skipped) {
+  Repo r;
+  std::string c1 = r.git("rev-parse HEAD");
+  auto store = srcsync::make_dir_store(r.td.path + "/store");
+  Json m = srcsync::publish(r.dir, c1, *store, r.td.path + "/pub");
+  Worker w(r.td, "w2");
+  // the dead peer costs a failed attempt, the store answers
+  Json mm = m;
+  Json list = Json::array();
+  for (const auto& e : m.get("shards").arr()) {
+    Json c = e;
+    c["urls"] = Json(Json::Arr{Json("http://127.0.0.1:1/" + e.get("sha256").str()), Json(store->url("shards/" + e.get("sha256").str(), 0))});
+    list.push(c);
+  }
+  mm["shards"] = list;
+  srcsync::fetch(mm, opts(w.tree("t"), w.cache));
+  CHECK(exists(w.tree("t") + "/.synced"));
+  // the store now serves the wrong bytes for one shard: refused, and nothing wrong ends up in the cache
+  std::string sha = m.get("shards").arr()[0].get("sha256").str();
+  put_file(r.td.path + "/store/shards", sha, "not the shard");
+  Worker w3(r.td, "w3");
+  std::string what = error_of([&] { srcsync::fetch(urls_for(m, *store), opts(w3.tree("t"), w3.cache)); });
+  CHECK(what.find("cannot fetch shard " + sha.substr(0, 12)) != std::string::npos);
+  CHECK(what.find("digest mismatch") != std::string::npos);
+  CHECK(!exists(w3.cache + "/" + sha));
+  CHECK(!exists(w3.tree("t")));
+}
+
+namespace {
+// What farmd serves for the mesh: POST /v1/mesh/src names itself as the holder of every shard asked for, GET /v1/src/<sha256> the shard from its cache.
+struct FakeMember {
+  std::string cache;
+  std::atomic<int> asked{0}, served{0};
+  std::unique_ptr<HttpServer> srv;
+  std::string url;
+  explicit FakeMember(std::string c) : cache(std::move(c)) {
+    srv.reset(new HttpServer([this](const Request& rq) {
+      Response r;
+      if (rq.method == "POST" && rq.path == "/v1/mesh/src") {
+        ++asked;
+        Json b, holders = Json::object();
+        std::string err;
+        Json::parse(rq.body, &b, &err);
+        for (const auto& s : b.get("sha").arr()) holders[s.str()] = Json(Json::Arr{Json(url)});
+        r.body = Json(Json::Obj{{"holders", holders}}).dump();
+        return r;
+      }
+      if (rq.method == "GET" && rq.path.rfind("/v1/src/", 0) == 0) {
+        std::ifstream f(cache + "/" + rq.path.substr(8), std::ios::binary);
+        if (!f) { r.status = 404; return r; }
+        std::stringstream ss;
+        ss << f.rdbuf();
+        r.body = ss.str();
+        ++served;
+        return r;
+      }
+      r.status = 404;
+      return r;
+    }));
+    std::string err;
+    srv->listen_tcp("127.0.0.1:0", &err);
+    srv->start();
+    url = "http://127.0.0.1:" + std::to_string(srv->port());
+  }
+};
+}  // namespace
+
+TEST(shards_come_from_the_mesh_members_that_announce_them_before_the_store) {
+  Repo r;
+  std::string c1 = r.git("rev-parse HEAD");
+  auto store = srcsync::make_dir_store(r.td.path + "/store");
+  Json m = srcsync::publish(r.dir, c1, *store, r.td.path + "/pub");
+  size_t n = m.get("shards").arr().size();
+  Worker holder(r.td, "holder");
+  srcsync::fetch(urls_for(m, *store), opts(holder.tree("t"), holder.cache));   // this worker now holds every shard
+  FakeMember member(holder.cache);
+  sh("rm -rf " + r.td.path + "/store/shards");   // the store has nothing left: only the mesh can answer
+  // the farmd named first does not answer: the next one is asked
+  {
+    Worker joiner(r.td, "joiner");
+    srcsync::FetchOptions o = opts(joiner.tree("t"), joiner.cache);
+    o.mesh = {"http://127.0.0.1:1", member.url};
+    Json st = srcsync::fetch(urls_for(m, *store), o);
+    CHECK_EQ(st.get("mesh").as_int(), static_cast<long long>(n));
+    CHECK_EQ(st.get("peer").as_int(), static_cast<long long>(n));
+    CHECK_EQ(st.get("store").as_int(), 0);
+    CHECK_EQ(member.served.load(), static_cast<int>(n));
+    CHECK(exists(joiner.tree("t") + "/.synced"));
+    CHECK_EQ(listing(joiner.tree("t")), expected(r, c1));
+  }
+  // the node's own holder table (farmd) is asked before any other farmd, and no HTTP call is made for it
+  {
+    Worker joiner(r.td, "joiner2");
+    int asked = member.asked.load();
+    srcsync::FetchOptions o = opts(joiner.tree("t"), joiner.cache);
+    o.holders = [&](const std::set<std::string>& shas) {
+      std::map<std::string, std::vector<std::string>> h;
+      for (const auto& s : shas) h[s] = {member.url};
+      return h;
+    };
+    Json st = srcsync::fetch(urls_for(m, *store), o);
+    CHECK_EQ(st.get("mesh").as_int(), static_cast<long long>(n));
+    CHECK_EQ(st.get("store").as_int(), 0);
+    CHECK_EQ(member.asked.load(), asked);
+  }
+  // with the store back, a shard no member announces still comes from the store
+  {
+    Json m2 = srcsync::publish(r.dir, c1, *store, r.td.path + "/pub-fresh");   // uploads every shard again
+    Worker joiner(r.td, "joiner3");
+    srcsync::FetchOptions o = opts(joiner.tree("t"), joiner.cache);
+    o.holders = [](const std::set<std::string>&) { return std::map<std::string, std::vector<std::string>>(); };
+    Json st = srcsync::fetch(urls_for(m2, *store), o);
+    CHECK_EQ(st.get("store").as_int(), static_cast<long long>(n));
+    CHECK_EQ(st.get("mesh").as_int(), 0);
+  }
+}
+
+TEST(an_archive_cannot_write_outside_the_tree_and_long_names_and_links_survive) {
+  // a hand-made ustar with a member named ../evil
+  auto header = [](const std::string& name, char type, const std::string& link, size_t size) {
+    std::string h(512, '\0');
+    auto put = [&](size_t off, const std::string& s) { h.replace(off, s.size(), s); };
+    put(0, name); put(100, "0000644"); put(108, "0000000"); put(116, "0000000");
+    char buf[16];
+    snprintf(buf, sizeof buf, "%011zo", size); put(124, buf);
+    put(136, "00000000000"); put(148, "        "); h[156] = type; put(157, link); put(257, "ustar"); put(263, "00");
+    unsigned sum = 0;
+    for (unsigned char c : h) sum += c;
+    snprintf(buf, sizeof buf, "%06o", sum); put(148, buf); h[154] = '\0'; h[155] = ' ';
+    return h;
+  };
+  TmpDir td;
+  std::string tar = header("../evil", '0', "", 4) + "evil" + std::string(508, '\0') + std::string(1024, '\0');
+  std::string what = error_of([&] { srcsync::extract_tgz(srcsync::gzip_bytes(tar), td.path + "/root"); });
+  CHECK(what.find("unsafe path") != std::string::npos);
+  CHECK(!exists(td.path + "/evil"));
+  // a symlink in the way is not followed
+  std::string tar2 = header("a", '2', "/etc", 0) + header("a/passwd", '0', "", 1) + "x" + std::string(511, '\0') + std::string(1024, '\0');
+  what = error_of([&] { srcsync::extract_tgz(srcsync::gzip_bytes(tar2), td.path + "/root2"); });
+  CHECK(what.find("unsafe path") != std::string::npos);
+  // a damaged stream is an error, not a half tree taken for a whole one
+  std::string gz = srcsync::gzip_bytes(header("f", '0', "", 4) + "data" + std::string(508, '\0') + std::string(1024, '\0'));
+  what = error_of([&] { srcsync::extract_tgz(gz.substr(0, gz.size() / 2), td.path + "/root3"); });
+  CHECK(!what.empty());
+  what = error_of([&] { srcsync::extract_tgz("not gzip at all", td.path + "/root4"); });
+  CHECK(!what.empty());
+  // names of the members come back in order, directories not among them
+  auto names = srcsync::extract_tgz(gz, td.path + "/root5");
+  CHECK_EQ(names, (std::vector<std::string>{"f"}));
+  CHECK_EQ(trimmed(sh("cat " + td.path + "/root5/f")), std::string("data"));
+}
+
+TEST(gc_keeps_the_newest_trees_and_the_shards_they_use) {
+  Repo r;
+  std::string c1 = r.git("rev-parse HEAD");
+  auto store = srcsync::make_dir_store(r.td.path + "/store");
+  Json m = srcsync::publish(r.dir, c1, *store, r.td.path + "/pub");
+  Worker w(r.td, "g");
+  std::string farm = w.root + "/farm";
+  sh("mkdir -p " + farm);
+  for (int i = 0; i < 4; i++) {
+    std::string dest = farm + "/t" + std::to_string(i);
+    srcsync::fetch(urls_for(m, *store), opts(dest, w.cache));
+    sh("touch -d @" + std::to_string(1000 + i) + " " + dest + "/.shards.json");
+  }
+  put_file(w.cache, std::string(64, '0'), "unused");
+  sh("touch -d @1 " + w.cache + "/" + std::string(64, '0'));   // old and referenced by nothing
+  put_file(w.cache, std::string(64, '1'), "fresh unused");     // young: a fetch may be in flight
+  put_file(w.cache, "something-else", "not a shard");
+  srcsync::GcOptions o;
+  o.farm_dir = farm; o.cache = w.cache; o.keep = 2;
+  Json res = srcsync::gc(o);
+  CHECK_EQ(sh("ls " + farm), std::string("t2\nt3\n"));
+  CHECK_EQ(res.get("trees_removed").as_int(), 2);
+  CHECK(!exists(w.cache + "/" + std::string(64, '0')));
+  CHECK(exists(w.cache + "/" + std::string(64, '1')));
+  CHECK(exists(w.cache + "/something-else"));
+  for (const auto& e : m.get("shards").arr()) CHECK(exists(w.cache + "/" + e.get("sha256").str()));
+}
+
+TEST(gc_keeps_a_tree_a_running_task_builds_in) {
+  TmpDir td;
+  std::string farm = td.path + "/busy/farm";
+  const char* names[] = {"old_busy", "old_idle", "new1", "new2"};
+  for (int i = 0; i < 4; i++) {
+    sh("mkdir -p " + farm + "/" + names[i] + " && touch -d @" + std::to_string(1000 + i) + " " + farm + "/" + names[i] + "/.synced");
+  }
+  // the workspace is an argument of the task, or a path inside its script
+  Json tasks = J("{\"tasks\":[{\"state\":\"running\",\"args\":[\"" + farm + "/old_busy\",\"--output_user_root=/x\",\"build\"]},"
+                 "{\"state\":\"queued\",\"args\":[\"cd " + farm + "/old_idle && bazel test //...\"]},"
+                 "{\"state\":\"succeeded\",\"args\":[\"" + farm + "/new1\"]},"
+                 "{\"state\":\"running\",\"args\":[\"/elsewhere/old_idle\"]}]}");
+  auto busy = srcsync::busy_trees(farm, tasks);
+  CHECK_EQ(busy, (std::set<std::string>{"old_busy", "old_idle"}));
+  srcsync::GcOptions o;
+  o.farm_dir = farm; o.cache = td.path + "/shards"; o.keep = 2;
+  o.busy = {"old_busy"};
+  std::vector<std::string> log;
+  o.log = [&](const std::string& m) { log.push_back(m); };
+  srcsync::gc(o);
+  CHECK_EQ(sh("ls " + farm), std::string("new1\nnew2\nold_busy\n"));
+  bool kept = false;
+  for (const auto& l : log) if (l.find("kept tree old_busy") != std::string::npos) kept = true;
+  CHECK(kept);
+}
+
+TEST(publishing_to_an_s3_store_uploads_missing_shards_once_and_writes_the_manifest) {
+  Repo r;
+  std::string c1 = r.git("rev-parse HEAD");
+  FakeS3 s3;
+  auto store = srcsync::make_s3_store(s3.options());
+  Json m = srcsync::publish(r.dir, c1, *store, r.td.path + "/pub");
+  size_t n = m.get("shards").arr().size();
+  int puts = s3.puts.load();
+  CHECK_EQ(static_cast<size_t>(puts), n + 1);   // every shard, and the manifest
+  CHECK(s3.objects.count("manifests/" + c1 + ".json") == 1);
+  for (const auto& e : m.get("shards").arr()) CHECK_EQ(sha256_hex(s3.objects["shards/" + e.get("sha256").str()]), e.get("sha256").str());
+  // a second publish (another cache) cuts everything again but sends only the manifest
+  srcsync::publish(r.dir, c1, *store, r.td.path + "/pub2");
+  CHECK_EQ(s3.puts.load(), puts + 1);
+  // the URLs handed to a worker carry the endpoint that worker uses and no secret
+  Json w = srcsync::with_urls(m, *store, {"http://peer-a:7391/v1/src", "http://peer-b:7391/v1/src/"}, 60, "http://10.0.2.2:9100");
+  const Json& first = w.get("shards").arr()[0];
+  CHECK_EQ(first.get("urls").arr().size(), 3u);
+  CHECK_EQ(first.get("urls").arr()[0].str(), "http://peer-a:7391/v1/src/" + first.get("sha256").str());
+  CHECK_EQ(first.get("urls").arr()[1].str(), "http://peer-b:7391/v1/src/" + first.get("sha256").str());
+  const std::string& u = first.get("urls").arr()[2].str();
+  CHECK(u.rfind("http://10.0.2.2:9100/bkt/shards/" + first.get("sha256").str() + "?", 0) == 0);
+  CHECK(u.find("X-Amz-Expires=60") != std::string::npos);
+  CHECK(u.find(s3.secret) == std::string::npos);
+}
+
+namespace {
+struct Svc {
+  TmpDir td;
+  std::unique_ptr<Farm> farm;
+  std::unique_ptr<Auth> auth;
+  UtilVar util;
+  Svc() {
+    farm.reset(new Farm(make_cfg(td.path + "/state"), util.fn()));
+    auth.reset(new Auth("", ""));
+    farm->set_auth_open(auth->open());
+  }
+  ~Svc() { farm->shutdown(); }
+  Response call(const std::string& m, const std::string& path, const std::string& body = "") {
+    Request rq;
+    rq.method = m; rq.path = path; rq.body = body;
+    return handle_request(*farm, *auth, rq);
+  }
+  Json wait_job(const std::string& id) {
+    Json j;
+    for (int i = 0; i < 1000; i++) {
+      Response r = call("GET", "/v1/srcsync/jobs/" + id);
+      std::string err;
+      Json::parse(r.body, &j, &err);
+      if (j.get("state").str() != "running") return j;
+      usleep(20000);
+    }
+    return j;
+  }
+};
+}  // namespace
+
+TEST(farmd_assembles_a_tree_from_a_manifest_as_a_job) {
+  Repo r;
+  std::string c1 = r.git("rev-parse HEAD");
+  auto store = srcsync::make_dir_store(r.td.path + "/store");
+  Json m = srcsync::publish(r.dir, c1, *store, r.td.path + "/pub");
+  Svc svc;
+  std::string tree = svc.td.path + "/farm/tree1", cache = svc.td.path + "/shards";
+  Json req = Json::object();
+  req["manifest"] = urls_for(m, *store);
+  req["tree"] = tree; req["cache"] = cache;
+  Response a = svc.call("POST", "/v1/srcsync/assemble", req.dump());
+  CHECK_EQ(a.status, 202);
+  Json started = J(a.body);
+  CHECK(!started.get("id").str().empty());
+  Json done = svc.wait_job(started.get("id").str());
+  CHECK_EQ(done.get("state").str(), std::string("done"));
+  CHECK_EQ(done.get("result").get("fetched").as_int(), static_cast<long long>(m.get("shards").arr().size()));
+  CHECK_EQ(listing(tree), expected(r, c1));
+  // a second commit with the first as the base: only what changed moves
+  r.write("README", "second\n");
+  std::string c2 = r.commit("two");
+  Json m2 = srcsync::publish(r.dir, c2, *store, r.td.path + "/pub");
+  Json req2 = Json::object();
+  req2["manifest"] = urls_for(m2, *store);
+  req2["tree"] = svc.td.path + "/farm/tree2"; req2["base"] = tree; req2["cache"] = cache;
+  Json done2 = svc.wait_job(J(svc.call("POST", "/v1/srcsync/assemble", req2.dump()).body).get("id").str());
+  CHECK_EQ(done2.get("state").str(), std::string("done"));
+  CHECK_EQ(done2.get("result").get("fetched").as_int(), 1);
+  CHECK_EQ(listing(svc.td.path + "/farm/tree2"), expected(r, c2));
+  // gc as a job: keep=1 removes the older tree; a task of this farmd building in the newer one would keep that one (covered above)
+  Json g = Json::object();
+  g["farm_dir"] = svc.td.path + "/farm"; g["cache"] = cache; g["keep"] = 1;
+  Json gd = svc.wait_job(J(svc.call("POST", "/v1/srcsync/gc", g.dump()).body).get("id").str());
+  CHECK_EQ(gd.get("state").str(), std::string("done"));
+  CHECK_EQ(gd.get("result").get("trees_removed").as_int(), 1);
+  CHECK(!exists(tree));
+  // a failure is reported by the job, not by the request
+  Json bad = req2;
+  bad["tree"] = svc.td.path + "/farm/tree3";
+  Json shards = Json::array();
+  for (const auto& e : bad.get("manifest").get("shards").arr()) { Json c = e; c["urls"] = Json(Json::Arr{Json("file:///nonexistent/" + e.get("sha256").str())}); shards.push(c); }
+  bad["manifest"]["shards"] = shards;
+  bad["cache"] = svc.td.path + "/empty-cache"; bad.obj().erase("base");
+  Json failed = svc.wait_job(J(svc.call("POST", "/v1/srcsync/assemble", bad.dump()).body).get("id").str());
+  CHECK_EQ(failed.get("state").str(), std::string("failed"));
+  CHECK(failed.get("error").str().find("cannot fetch shard") != std::string::npos);
+  CHECK(!exists(svc.td.path + "/farm/tree3"));
+}
+
+TEST(farmd_refuses_a_bad_srcsync_request) {
+  Svc svc;
+  CHECK_EQ(svc.call("POST", "/v1/srcsync/assemble", "{}").status, 400);
+  CHECK_EQ(svc.call("POST", "/v1/srcsync/assemble", "not json").status, 400);
+  Json r = Json::object();
+  r["manifest"] = Json(Json::Obj{{"shards", Json::array()}});
+  r["tree"] = "relative/tree"; r["cache"] = "/tmp/x";
+  CHECK_EQ(svc.call("POST", "/v1/srcsync/assemble", r.dump()).status, 400);
+  r["tree"] = "/tmp/a/../../etc";
+  CHECK_EQ(svc.call("POST", "/v1/srcsync/assemble", r.dump()).status, 400);
+  r["tree"] = "/tmp/ok"; r.obj().erase("cache");
+  CHECK_EQ(svc.call("POST", "/v1/srcsync/assemble", r.dump()).status, 400);   // no cache and no mesh.src_dir
+  CHECK_EQ(svc.call("POST", "/v1/srcsync/gc", "{\"farm_dir\":\"/\"}").status, 400);
+  CHECK_EQ(svc.call("GET", "/v1/srcsync/jobs/s99").status, 404);
+  CHECK_EQ(svc.call("GET", "/v1/srcsync/other").status, 404);
+  // the node says it can do this
+  Json caps = J(svc.call("GET", "/v1/capabilities").body);
+  bool has = false;
+  for (const auto& f : caps.get("features").arr()) if (f.str() == "srcsync") has = true;
+  CHECK(has);
+}
+
+TEST_MAIN()
