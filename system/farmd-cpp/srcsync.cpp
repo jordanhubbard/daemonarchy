@@ -4,6 +4,7 @@
 
 #include <dirent.h>
 #include <fcntl.h>
+#include <sys/file.h>
 #include <sys/stat.h>
 #include <sys/time.h>
 #include <unistd.h>
@@ -126,9 +127,116 @@ std::string shard_of(const std::string& path) {
   return parts[0];
 }
 
+std::string shard_of_package(const std::string& package) { return shard_of(package.empty() ? "BUILD.bazel" : package + "/BUILD.bazel"); }
+
+bool package_of_label(const std::string& label, std::string* package) {
+  if (label.rfind("//", 0) != 0) return false;   // "@repo//..." or a relative label: not a package of this tree
+  size_t colon = label.find(':');
+  *package = label.substr(2, colon == std::string::npos ? std::string::npos : colon - 2);
+  return true;
+}
+
+void check_manifest(const Json& manifest) {
+  long long v = manifest.get("version").as_int(1);
+  if (v < 1 || v > kManifestVersion)
+    fail("the shard manifest is version " + std::to_string(v) + "; this farmd reads versions 1 to " + std::to_string(kManifestVersion) + " (update farmd on this node first)");
+}
+
 namespace {
 bool loose_shard(const std::string& s) { return s == "." || s == "pkgs/."; }
 
+std::vector<std::string> split_path(const std::string& path) {
+  std::vector<std::string> parts;
+  size_t i = 0;
+  while (true) {
+    size_t j = path.find('/', i);
+    if (j == std::string::npos) { parts.push_back(path.substr(i)); break; }
+    parts.push_back(path.substr(i, j - i));
+    i = j + 1;
+  }
+  return parts;
+}
+
+std::string dirname_of(const std::string& path) {
+  size_t slash = path.rfind('/');
+  return slash == std::string::npos ? "" : path.substr(0, slash);
+}
+
+// The directory a v1 component is: pkgs/<category>/<name> or a top-level directory; "" for the loose shards.
+std::string component_dir(const std::string& path) {
+  std::string c = shard_of(path);
+  return loose_shard(c) ? "" : c;
+}
+}  // namespace
+
+ShardMap::ShardMap(const std::set<std::string>& shard_paths) {
+  for (const auto& p : shard_paths) if (!loose_shard(p)) paths_.insert(p);
+}
+
+ShardMap::ShardMap(const Json& manifest) {
+  for (const auto& e : manifest.get("shards").arr()) {
+    std::string p = e.get("path").str();
+    if (!p.empty() && !loose_shard(p)) paths_.insert(p);
+  }
+}
+
+std::string ShardMap::shard_of_dir(const std::string& dir) const {
+  if (dir.empty()) return ".";
+  std::vector<std::string> parts = split_path(dir);
+  if (parts[0] == "pkgs" && parts.size() < 3) return "pkgs/.";   // pkgs/ and pkgs/<category>/ hold only loose files
+  std::string d = dir;
+  for (;;) {
+    if (paths_.count(d)) return d;
+    size_t slash = d.rfind('/');
+    if (slash == std::string::npos) break;
+    d.resize(slash);
+  }
+  return srcsync::shard_of(dir + "/x");   // no shard above it in this manifest: the v1 component
+}
+
+std::string ShardMap::shard_of(const std::string& path) const { return shard_of_dir(dirname_of(path)); }
+
+std::set<std::string> ShardMap::working_set(const std::set<std::string>& dirs) const {
+  std::set<std::string> out = {".", "pkgs/."};
+  for (const auto& d : dirs) out.insert(shard_of_dir(d));
+  return out;
+}
+
+std::set<std::string> plan_shards(const std::vector<std::pair<std::string, long long>>& files, const SplitPlan& plan) {
+  std::map<std::string, long long> raw, count;
+  std::map<std::string, std::set<std::string>> kids;
+  std::set<std::string> comps;
+  for (const auto& f : files) {
+    std::string c = component_dir(f.first);
+    if (c.empty()) continue;   // a loose file
+    comps.insert(c);
+    std::vector<std::string> parts = split_path(f.first);
+    size_t depth = split_path(c).size();
+    std::string d;
+    for (size_t i = 0; i + 1 < parts.size(); i++) {
+      std::string parent = d;
+      d += (d.empty() ? "" : "/") + parts[i];
+      if (i + 1 < depth) continue;   // above the component
+      raw[d] += f.second;
+      count[d]++;
+      if (i + 1 > depth) kids[parent].insert(d);
+    }
+  }
+  std::set<std::string> roots;
+  std::function<void(const std::string&)> rec = [&](const std::string& d) {
+    std::vector<std::string> sub;
+    if (plan.enabled && raw[d] > plan.max_raw)
+      for (const auto& c : kids[d]) if (raw[c] >= plan.min_raw) sub.push_back(c);
+    long long rest = count[d];
+    for (const auto& c : sub) rest -= count[c];
+    if (rest > 0) roots.insert(d);   // a directory whose files are all in its subshards has no shard of its own
+    for (const auto& c : sub) rec(c);
+  };
+  for (const auto& c : comps) rec(c);
+  return roots;
+}
+
+namespace {
 std::string git_out(const std::string& repo, const std::vector<std::string>& args, bool* ok = nullptr, std::string* err = nullptr) {
   std::vector<std::string> av = {"git", "-C", repo};
   av.insert(av.end(), args.begin(), args.end());
@@ -139,18 +247,43 @@ std::string git_out(const std::string& repo, const std::vector<std::string>& arg
 }
 }  // namespace
 
-std::map<std::string, std::vector<std::string>> list_shards(const std::string& repo, const std::string& commit) {
+std::map<std::string, std::vector<std::string>> list_shards(const std::string& repo, const std::string& commit, const SplitPlan& plan,
+                                                            std::map<std::string, std::vector<std::string>>* nested) {
   bool ok = false;
   std::string err;
-  std::string out = git_out(repo, {"ls-tree", "-r", "-z", "--name-only", commit}, &ok, &err);
+  std::string out = git_out(repo, {"ls-tree", "-r", "-z", "-l", commit}, &ok, &err);
   if (!ok) fail("git ls-tree " + commit + ": " + tail(trim(err), 200));
-  std::map<std::string, std::vector<std::string>> shards;
+  std::vector<std::pair<std::string, long long>> files;   // "<mode> <type> <sha> <size>\t<path>"
   size_t i = 0;
   while (i < out.size()) {
     size_t j = out.find('\0', i);
     if (j == std::string::npos) j = out.size();
-    if (j > i) { std::string p = out.substr(i, j - i); shards[shard_of(p)].push_back(p); }
+    if (j > i) {
+      std::string rec = out.substr(i, j - i);
+      size_t tab = rec.find('\t');
+      if (tab != std::string::npos) {
+        size_t sp = rec.find_last_of(' ', tab);
+        std::string size = trim(rec.substr(sp == std::string::npos ? 0 : sp, tab - (sp == std::string::npos ? 0 : sp)));
+        files.push_back({rec.substr(tab + 1), size == "-" ? 0 : atoll(size.c_str())});
+      }
+    }
     i = j + 1;
+  }
+  std::set<std::string> roots = plan_shards(files, plan);
+  ShardMap map(roots);
+  std::map<std::string, std::vector<std::string>> shards;
+  for (const auto& f : files) shards[map.shard_of(f.first)].push_back(f.first);
+  if (nested) {
+    nested->clear();
+    for (const auto& r : roots) {   // the nearest root above r owns r's directory: it leaves it out
+      std::string d = r;
+      for (;;) {
+        size_t slash = d.rfind('/');
+        if (slash == std::string::npos) break;
+        d.resize(slash);
+        if (roots.count(d)) { (*nested)[d].push_back(r.substr(d.size() + 1)); break; }
+      }
+    }
   }
   return shards;
 }
@@ -214,15 +347,29 @@ std::string gzip_bytes(const std::string& data) {
   return out;
 }
 
-std::string make_shard(const std::string& repo, const std::string& commit, const std::string& shard, const std::vector<std::string>& files) {
-  std::vector<std::string> cmd = {"git", "-C", repo, "--literal-pathspecs", "archive", "--format=tar", std::string("--mtime=") + kMtime};
+std::string make_shard(const std::string& repo, const std::string& commit, const std::string& shard, const std::vector<std::string>& files,
+                       const std::vector<std::string>& nested) {
+  // --literal-pathspecs only for the loose shards (their file names are the pathspecs); the exclusions of a nested shard are pathspec magic
+  std::vector<std::string> cmd = {"git", "-C", repo};
+  if (loose_shard(shard)) cmd.push_back("--literal-pathspecs");
+  for (const char* x : {"archive", "--format=tar"}) cmd.push_back(x);
+  cmd.push_back(std::string("--mtime=") + kMtime);
   if (loose_shard(shard)) {
     cmd.push_back(commit + "^{tree}");
     cmd.push_back("--");
     cmd.insert(cmd.end(), files.begin(), files.end());
   } else {
-    cmd.push_back("--prefix=" + shard + "/");
-    cmd.push_back(commit + ":" + shard);
+    // The tree-ish is the component, whatever piece of it the shard is: git archive reads .gitattributes (eol conversion, export-ignore) from the tree it archives, so the
+    // piece must be cut from the tree that holds the attribute files above it, or its bytes would differ from what the whole component has (and a worker's tree would not
+    // be the tree of v1). The piece itself, and what is left out of it, are pathspecs.
+    std::string comp = component_dir(shard + "/x"), rel = shard.size() > comp.size() ? shard.substr(comp.size() + 1) : "";
+    cmd.push_back("--prefix=" + comp + "/");
+    cmd.push_back(commit + ":" + comp);
+    if (!rel.empty() || !nested.empty()) {   // pathspec magic: no --literal-pathspecs here
+      cmd.push_back("--");
+      if (!rel.empty()) cmd.push_back(":(literal)" + rel);
+      for (const auto& n : nested) cmd.push_back(":(exclude,literal)" + (rel.empty() ? "" : rel + "/") + n);
+    }
   }
   int fd = -1;
   pid_t pid = spawn_stdout_pipe(cmd, &fd);
@@ -323,7 +470,8 @@ bool mkdir_p(const std::string& path) {
   return true;
 }
 
-Json publish(const std::string& repo, const std::string& commit_ref, Store& store, const std::string& cache_dir_in, int workers, const LogFn& log) {
+Json publish(const std::string& repo, const std::string& commit_ref, Store& store, const std::string& cache_dir_in, int workers, const LogFn& log,
+             const SplitPlan& plan) {
   auto say = [&](const std::string& m) { if (log) log(m); };
   bool ok = false;
   std::string err;
@@ -332,7 +480,9 @@ Json publish(const std::string& repo, const std::string& commit_ref, Store& stor
   std::string cache_dir = cache_dir_in.empty() ? home_dir() + "/.cache/srcsync" : cache_dir_in;
   mkdir_p(cache_dir + "/shards");
   mkdir_p(cache_dir + "/trees");
-  auto shards = list_shards(repo, commit);
+  std::map<std::string, std::vector<std::string>> nested;
+  auto shards = list_shards(repo, commit, plan, &nested);
+  auto nested_of = [&](const std::string& shard) { static const std::vector<std::string> none; auto n = nested.find(shard); return n == nested.end() ? none : n->second; };
   std::vector<std::pair<std::string, std::vector<std::string>>> items(shards.begin(), shards.end());
 
   struct Entry { std::string path, sha; long long size = 0; };
@@ -342,7 +492,19 @@ Json publish(const std::string& repo, const std::string& commit_ref, Store& stor
     if (loose_shard(shard)) return "";
     bool o = false;
     std::string t = trim(git_out(repo, {"rev-parse", commit + ":" + shard}, &o));
-    return o ? t : "";
+    if (!o) return "";
+    auto n = nested.find(shard);   // the same directory with other subdirectories left out is another shard
+    std::string j;
+    if (n != nested.end()) for (const auto& x : n->second) j += x + "\n";
+    std::string comp = component_dir(shard + "/x");
+    for (std::string d = shard; shard.size() > comp.size() && d.size() > comp.size();) {   // a piece of a component is cut with the .gitattributes of the directories above it
+      d.resize(d.rfind('/'));
+      bool a = false;
+      std::string blob = trim(git_out(repo, {"rev-parse", commit + ":" + d + "/.gitattributes"}, &a));
+      if (a) j += d + "=" + blob + "\n";
+    }
+    if (!j.empty()) t += "-" + sha256_hex(j).substr(0, 16);
+    return t;
   };
   parallel_for(items.size(), workers, [&](size_t i) {
     const std::string& shard = items[i].first;
@@ -355,7 +517,7 @@ Json publish(const std::string& repo, const std::string& commit_ref, Store& stor
       long long size = 0;
       if (is >> sha >> size && is_sha256_name(sha)) { entries[i] = {shard, sha, size}; return; }
     }
-    std::string body = make_shard(repo, commit, shard, items[i].second);
+    std::string body = make_shard(repo, commit, shard, items[i].second, nested_of(shard));
     std::string sha = sha256_hex(body);
     if (!store.exists("shards/" + sha)) {
       store.put("shards/" + sha, body);
@@ -370,29 +532,37 @@ Json publish(const std::string& repo, const std::string& commit_ref, Store& stor
   parallel_for(entries.size(), workers, [&](size_t i) { missing[i] = store.exists("shards/" + entries[i].sha) ? 0 : 1; });
   for (size_t i = 0; i < entries.size(); i++) {
     if (!missing[i]) continue;
-    std::string body = make_shard(repo, commit, entries[i].path, items[i].second);
+    std::string body = make_shard(repo, commit, entries[i].path, items[i].second, nested_of(entries[i].path));
     entries[i].sha = sha256_hex(body);
     entries[i].size = static_cast<long long>(body.size());
     store.put("shards/" + entries[i].sha, body);
     say("re-uploaded " + entries[i].path);
   }
   Json list = Json::array();
-  for (const auto& e : entries) list.push(Json(Json::Obj{{"path", Json(e.path)}, {"sha256", Json(e.sha)}, {"size", Json(e.size)}}));
+  for (const auto& e : entries) {
+    Json j(Json::Obj{{"path", Json(e.path)}, {"sha256", Json(e.sha)}, {"size", Json(e.size)}});
+    auto n = nested.find(e.path);
+    if (n != nested.end() && !n->second.empty()) j["nested"] = true;
+    list.push(j);
+  }
   Json manifest = Json::object();
-  manifest["version"] = 1;
+  manifest["version"] = plan.enabled ? kManifestVersion : 1;
+  if (plan.enabled) manifest["split"] = Json(Json::Obj{{"max_raw", Json(plan.max_raw)}, {"min_raw", Json(plan.min_raw)}});
   manifest["commit"] = commit;
   manifest["shards"] = list;
   store.put("manifests/" + commit + ".json", manifest.dump());
   return manifest;
 }
 
-Json with_urls(const Json& manifest, const Store& store_in, const std::vector<std::string>& peers, long long ttl, const std::string& endpoint) {
+Json with_urls(const Json& manifest, const Store& store_in, const std::vector<std::string>& peers, long long ttl, const std::string& endpoint,
+               const std::set<std::string>* only) {
   std::unique_ptr<Store> alt;
   if (!endpoint.empty()) alt = store_in.with_endpoint(endpoint);
   const Store& store = alt ? *alt : store_in;
   Json out = manifest;
   Json list = Json::array();
   for (const auto& e : manifest.get("shards").arr()) {
+    if (only && !only->count(e.get("path").str())) { list.push(e); continue; }
     Json urls = Json::array();
     std::string sha = e.get("sha256").str();
     for (const auto& p : peers) {
@@ -689,28 +859,58 @@ class Untar {
 
 }  // namespace
 
-std::vector<std::string> extract_tgz(const std::string& gz, const std::string& root) {
+namespace {
+// Unpacks a gzipped tar that `more` supplies in pieces (it returns the bytes read into the buffer, 0 at the end): never more than a piece is held.
+std::vector<std::string> extract_pieces(const std::string& root, const std::function<size_t(unsigned char*, size_t)>& more) {
   mkdir_p(root);
   Untar tar(root);
   z_stream z;
   memset(&z, 0, sizeof z);
   if (inflateInit2(&z, 15 + 16) != Z_OK) fail("inflateInit2 failed");   // gzip only
   struct Guard { z_stream* z; ~Guard() { inflateEnd(z); } } guard{&z};
-  z.next_in = reinterpret_cast<Bytef*>(const_cast<char*>(gz.data()));
-  z.avail_in = static_cast<uInt>(gz.size());
-  std::vector<unsigned char> bufv(262144);   // not on the stack: a worker thread's stack is small
-  unsigned char* buf = bufv.data();
-  int rc;
+  std::vector<unsigned char> in(65536), out(262144);   // not on the stack: a worker thread's stack is small
+  int rc = Z_OK;
+  bool eof = false;
   do {
-    z.next_out = buf;
-    z.avail_out = static_cast<uInt>(bufv.size());
+    if (z.avail_in == 0 && !eof) {
+      size_t n = more(in.data(), in.size());
+      if (n == 0) eof = true;
+      z.next_in = in.data();
+      z.avail_in = static_cast<uInt>(n);
+    }
+    if (z.avail_in == 0 && eof) fail("gunzip: truncated stream");
+    z.next_out = out.data();
+    z.avail_out = static_cast<uInt>(out.size());
     rc = inflate(&z, Z_NO_FLUSH);
     if (rc != Z_OK && rc != Z_STREAM_END) fail(std::string("gunzip: ") + (z.msg ? z.msg : "data error"));
-    tar.feed(reinterpret_cast<char*>(buf), bufv.size() - z.avail_out);
-    if (rc == Z_OK && z.avail_in == 0 && z.avail_out != 0) fail("gunzip: truncated stream");
+    tar.feed(reinterpret_cast<char*>(out.data()), out.size() - z.avail_out);
   } while (rc != Z_STREAM_END);
   tar.finish();
   return tar.files();
+}
+}  // namespace
+
+std::vector<std::string> extract_tgz(const std::string& gz, const std::string& root) {
+  size_t off = 0;
+  return extract_pieces(root, [&](unsigned char* buf, size_t n) {
+    size_t take = std::min(n, gz.size() - off);
+    memcpy(buf, gz.data() + off, take);
+    off += take;
+    return take;
+  });
+}
+
+std::vector<std::string> extract_tgz_file(const std::string& path, const std::string& root) {
+  int fd = open(path.c_str(), O_RDONLY);
+  if (fd < 0) fail("cannot read " + path + ": " + errno_text());
+  struct Closer { int fd; ~Closer() { ::close(fd); } } closer{fd};
+  return extract_pieces(root, [&](unsigned char* buf, size_t n) -> size_t {
+    for (;;) {
+      ssize_t r = ::read(fd, buf, n);
+      if (r >= 0) return static_cast<size_t>(r);
+      if (errno != EINTR) fail("reading " + path + ": " + errno_text());
+    }
+  });
 }
 
 // ---- fetch -------------------------------------------------------------------------------------------------------------------------------
@@ -718,35 +918,67 @@ namespace {
 
 std::string without_query(const std::string& u) { return u.substr(0, u.find('?')); }
 
-// The body of a URL: http(s) through the client, file:// from disk.
-void download(const std::string& url, int timeout, std::string* body) {
+// Streams the body of a URL into `file` (http(s) through the client, file:// from disk), hashing it on the way; the body is never held whole. Returns the bytes
+// written, and the digest in *sha. The file is left behind when it throws (the caller removes it).
+long long download_to(const std::string& url, int timeout, const std::string& file, std::string* sha) {
+  int fd = open(file.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+  if (fd < 0) fail("cannot write " + file + ": " + errno_text());
+  Sha256 h;
+  long long total = 0;
+  struct Closer { int fd; ~Closer() { if (fd >= 0) ::close(fd); } } closer{fd};
+  auto put = [&](const char* p, size_t n) {
+    h.update(p, n);
+    total += static_cast<long long>(n);
+    while (n > 0) {
+      ssize_t w = ::write(fd, p, n);
+      if (w < 0) { if (errno == EINTR) continue; return false; }
+      p += w; n -= static_cast<size_t>(w);
+    }
+    return true;
+  };
   if (url.rfind("file://", 0) == 0) {
-    if (!read_whole(url.substr(7), body)) fail("cannot read " + url);
-    return;
+    int in = open(url.substr(7).c_str(), O_RDONLY);
+    if (in < 0) fail("cannot read " + url);
+    std::vector<char> buf(65536);
+    for (;;) {
+      ssize_t n = ::read(in, buf.data(), buf.size());
+      if (n < 0 && errno == EINTR) continue;
+      if (n <= 0) { ::close(in); if (n < 0) fail("cannot read " + url); break; }
+      if (!put(buf.data(), static_cast<size_t>(n))) { ::close(in); fail("cannot write " + file + ": " + errno_text()); }
+    }
+  } else {
+    size_t scheme = url.find("://");
+    if (scheme == std::string::npos) fail("not a URL");
+    size_t slash = url.find('/', scheme + 3);
+    std::string endpoint = url.substr(0, slash), path = slash == std::string::npos ? "/" : url.substr(slash);
+    Response r;
+    std::string err;
+    BodySink sink = put;
+    if (!http_request(endpoint, "GET", path, {}, "", &r, &err, timeout, &sink)) fail(err);
+    if (r.status != 200) fail("HTTP " + std::to_string(r.status));
   }
-  size_t scheme = url.find("://");
-  if (scheme == std::string::npos) fail("not a URL");
-  size_t slash = url.find('/', scheme + 3);
-  std::string endpoint = url.substr(0, slash), path = slash == std::string::npos ? "/" : url.substr(slash);
-  Response r;
-  std::string err;
-  if (!http_request(endpoint, "GET", path, {}, "", &r, &err, timeout)) fail(err);
-  if (r.status != 200) fail("HTTP " + std::to_string(r.status));
-  *body = std::move(r.body);
+  if (::close(fd) != 0) { closer.fd = -1; fail("cannot write " + file + ": " + errno_text()); }
+  closer.fd = -1;
+  *sha = h.finish_hex();
+  return total;
 }
 
 std::atomic<unsigned long> g_part{0};
 
 // Takes the shard from the first source that has the right bytes. Returns the URL (without the query) it came from.
+std::atomic<long long> g_taken_bytes{0};   // bytes this process has downloaded for shards (the fetch reports its own difference)
+
 std::string take(const std::vector<std::string>& urls, const std::string& dest_file, const std::string& sha, const FetchOptions& opt) {
   std::string last = "no source";
   for (size_t i = 0; i < urls.size(); i++) {
+    std::string tmp = dest_file + ".part" + std::to_string(getpid()) + "." + std::to_string(g_part.fetch_add(1));
     try {
-      std::string data;
-      download(urls[i], i + 1 < urls.size() ? opt.peer_timeout : opt.store_timeout, &data);
-      if (sha256_hex(data) != sha) { last = "digest mismatch from " + without_query(urls[i]); continue; }
-      std::string tmp = dest_file + ".part" + std::to_string(getpid()) + "." + std::to_string(g_part.fetch_add(1));
-      if (!write_whole(tmp, data)) { unlink(tmp.c_str()); fail("cannot write " + tmp); }
+      std::string got;
+      long long n = 0;
+      try { n = download_to(urls[i], i + 1 < urls.size() ? opt.peer_timeout : opt.store_timeout, tmp, &got); }
+      catch (...) { unlink(tmp.c_str()); throw; }
+      g_taken_bytes += n;   // wrong bytes cost the network too
+      if (got != sha) { unlink(tmp.c_str()); last = "digest mismatch from " + without_query(urls[i]); continue; }
       if (rename(tmp.c_str(), dest_file.c_str()) != 0) { unlink(tmp.c_str()); fail("cannot rename " + tmp); }
       return without_query(urls[i]);
     } catch (const std::exception& e) {   // try the next source
@@ -793,38 +1025,65 @@ std::string loose_names_file(const std::string& part, const std::string& shard) 
   return part + "/.loose-" + t + ".txt";
 }
 
+// A shard whose directory holds the directories of other shards owns its files one by one: where they are is kept in dest/.nested/<shard>, so it can be
+// replaced without touching the others.
+std::string nested_names_file(const std::string& tree, const std::string& shard) {
+  std::string t;
+  for (char c : shard) { if (c == '/') t += "%2F"; else if (c == '%') t += "%25"; else t += c; }
+  return tree + "/.nested/" + t + ".txt";
+}
+
+bool has_descendant(const std::set<std::string>& paths, const std::string& p) {
+  auto it = paths.lower_bound(p + "/");
+  return it != paths.end() && it->compare(0, p.size() + 1, p + "/") == 0;
+}
+
+bool write_names(const std::string& file, const std::vector<std::string>& names) {
+  std::string list;
+  for (const auto& nm : names) list += (list.empty() ? "" : "\n") + nm;
+  mkdir_p(file.substr(0, file.rfind('/')));
+  return write_fresh(file, list);
+}
+
+// Removes the files a names list records (and the list); false when there is no list.
+bool unlink_listed(const std::string& tree, const std::string& list_file) {
+  std::string names;
+  if (!read_whole(list_file, &names)) return false;
+  std::istringstream is(names);
+  std::string nm;
+  while (std::getline(is, nm)) if (!nm.empty()) unlink((tree + "/" + nm).c_str());
+  unlink(list_file.c_str());
+  return true;
+}
+
+// Moves the files an extraction left in `stage` into `dest`, each by one rename, the BUILD files last: a directory is not a package for Bazel before its
+// BUILD file is there, so a build that starts meanwhile does not see half of one.
+void install_staged(const std::string& stage, const std::string& dest, const std::vector<std::string>& names) {
+  auto is_build = [](const std::string& n) { size_t s = n.rfind('/'); std::string b = s == std::string::npos ? n : n.substr(s + 1); return b == "BUILD" || b == "BUILD.bazel"; };
+  for (int pass = 0; pass < 2; pass++)
+    for (const auto& nm : names) {
+      if (is_build(nm) != (pass == 1)) continue;
+      std::string to = dest + "/" + nm;
+      size_t slash = nm.rfind('/');
+      if (slash != std::string::npos && !mkdir_p(dest + "/" + nm.substr(0, slash))) fail("cannot create the parent of " + nm);
+      struct stat st;
+      if (lstat(to.c_str(), &st) == 0 && S_ISDIR(st.st_mode)) rm_rf(to);
+      if (rename((stage + "/" + nm).c_str(), to.c_str()) != 0) fail("cannot move " + nm + " into the tree: " + errno_text());
+    }
+}
+
 }  // namespace
 
-Json fetch(const Json& manifest, const FetchOptions& opt) {
-  auto say = [&](const std::string& m) { if (opt.log) opt.log(m); };
-  if (opt.dest.empty() || opt.cache.empty()) fail("fetch needs a destination and a cache");
-  if (!mkdir_p(opt.cache)) fail("cannot create " + opt.cache);
-  std::vector<Json> shards(manifest.get("shards").arr().begin(), manifest.get("shards").arr().end());
-  std::atomic<long long> cached{0}, fetched{0}, peer{0}, store{0}, reused{0};
+namespace {
 
-  // only what a base tree cannot supply needs to be in the cache at all
-  std::map<std::string, std::string> have;
-  bool have_base = false;
-  if (!opt.base.empty()) {
-    std::string text;
-    Json hj;
-    std::string perr;
-    if (read_whole(opt.base + "/.shards.json", &text) && Json::parse(text, &hj, &perr) && hj.is_object()) {
-      have_base = true;
-      for (const auto& kv : hj.obj()) have[kv.first] = kv.second.str();
-    }
-  }
-  std::vector<size_t> todo;
-  for (size_t i = 0; i < shards.size(); i++) {
-    auto it = have.find(shards[i].get("path").str());
-    if (it == have.end() || it->second != shards[i].get("sha256").str()) todo.push_back(i);
-  }
+struct Counts { std::atomic<long long> cached{0}, fetched{0}, peer{0}, store{0}; long long from_mesh = 0; };
+
+// Puts the shards of `todo` (indices into `shards`) in the cache: its own copy first, then the mesh holders, the listed peers, the store.
+void acquire(const std::vector<Json>& shards, const std::vector<size_t>& todo, const FetchOptions& opt, Counts* n) {
+  auto say = [&](const std::string& m) { if (opt.log) opt.log(m); };
   std::vector<std::vector<std::string>> urls(shards.size());
   for (size_t i : todo) for (const auto& u : shards[i].get("urls").arr()) urls[i].push_back(u.str());
-  say(std::to_string(todo.size()) + " of " + std::to_string(shards.size()) + " shards are not in the base tree");
-  long long from_mesh = 0;
-  bool asked_mesh = opt.holders || !opt.mesh.empty();
-  if (asked_mesh) {   // announced holders go first, ahead of the static peers and the store; shuffled so that holders share the load
+  if (opt.holders || !opt.mesh.empty()) {   // announced holders go first, ahead of the static peers and the store; shuffled so that holders share the load
     std::set<std::string> lacking;
     for (size_t i : todo) {
       struct stat st;
@@ -849,7 +1108,7 @@ Json fetch(const Json& manifest, const FetchOptions& opt) {
       }
       v.insert(v.end(), urls[i].begin(), urls[i].end());
       urls[i] = std::move(v);
-      from_mesh++;
+      n->from_mesh++;
     }
   }
   parallel_for(todo.size(), opt.jobs, [&](size_t k) {
@@ -857,27 +1116,171 @@ Json fetch(const Json& manifest, const FetchOptions& opt) {
     std::string sha = shards[i].get("sha256").str(), f = opt.cache + "/" + sha;
     bool ok = false;
     std::string have_sha = sha256_file_hex(f, &ok);
-    if (ok && have_sha == sha) { cached++; return; }
+    if (ok && have_sha == sha) { n->cached++; return; }
     std::string src = take(urls[i], f, sha, opt);
-    long long nf = ++fetched;
+    long long nf = ++n->fetched;
     if (nf % 100 == 0) say(std::to_string(nf) + " shards fetched");
-    if (!urls[i].empty() && src == without_query(urls[i].back())) store++; else peer++;
+    if (!urls[i].empty() && src == without_query(urls[i].back())) n->store++; else n->peer++;
   }, opt.cancelled);
+}
 
-  say("all shards are in the cache; assembling " + opt.dest);
+// {path: sha} from a tree's .shards.json.
+bool read_shards_json(const std::string& tree, std::map<std::string, std::string>* out) {
+  std::string text, perr;
+  Json hj;
+  if (!read_whole(tree + "/.shards.json", &text) || !Json::parse(text, &hj, &perr) || !hj.is_object()) return false;
+  for (const auto& kv : hj.obj()) (*out)[kv.first] = kv.second.str();
+  return true;
+}
+
+std::string shards_json(const std::vector<std::string>& order, const std::map<std::string, std::string>& m) {
+  std::string sj = "{";
+  bool first = true;
+  for (const auto& p : order) {
+    auto it = m.find(p);
+    if (it == m.end()) continue;
+    sj += (first ? "" : ", ") + Json(p).dump() + ": " + Json(it->second).dump();
+    first = false;
+  }
+  return sj + "}";
+}
+
+// Holds an exclusive flock on `path` for its lifetime: callers extending the same tree take turns, in this process and across processes.
+class DirLock {
+ public:
+  explicit DirLock(const std::string& path) { fd_ = open(path.c_str(), O_RDWR | O_CREAT, 0644); if (fd_ >= 0) flock(fd_, LOCK_EX); }
+  ~DirLock() { if (fd_ >= 0) { flock(fd_, LOCK_UN); ::close(fd_); } }
+  bool ok() const { return fd_ >= 0; }
+ private:
+  int fd_ = -1;
+};
+
+// Adds the missing shards of opt.only to the tree at opt.dest, in place.
+Json extend_tree(const Json& manifest, const FetchOptions& opt) {
+  auto say = [&](const std::string& m) { if (opt.log) opt.log(m); };
+  DirLock lock(opt.dest + ".lock");
+  if (!lock.ok()) fail("cannot lock " + opt.dest + ".lock: " + errno_text());
+  std::map<std::string, std::string> have;
+  if (!read_shards_json(opt.dest, &have)) fail("cannot extend " + opt.dest + ": it has no .shards.json (it is not a tree assembled by this code)");
+  std::vector<Json> shards(manifest.get("shards").arr().begin(), manifest.get("shards").arr().end());
+  std::set<std::string> known;   // every shard path the tree or the request names: a shard whose directory holds another is a nested one
+  for (const auto& kv : have) known.insert(kv.first);
+  for (const auto& e : shards) known.insert(e.get("path").str());
+  std::vector<std::string> order;
+  std::vector<size_t> todo;
+  for (size_t i = 0; i < shards.size(); i++) {
+    std::string path = shards[i].get("path").str();
+    order.push_back(path);
+    if (!opt.only.empty() && !opt.only.count(path)) continue;
+    auto it = have.find(path);
+    if (it == have.end() || it->second != shards[i].get("sha256").str()) todo.push_back(i);
+  }
+  say(std::to_string(todo.size()) + " of " + std::to_string(opt.only.empty() ? shards.size() : opt.only.size()) + " wanted shards are not in " + opt.dest);
+  Counts n;
+  long long bytes0 = g_taken_bytes.load();
+  acquire(shards, todo, opt, &n);
+  std::string stage = opt.dest + ".stage" + std::to_string(getpid());
+  long long added = 0;
+  for (size_t i : todo) {   // one at a time: each becomes visible whole, by one rename, so a build that starts now never sees half a package
+    if (opt.cancelled && opt.cancelled()) fail("cancelled");
+    std::string path = shards[i].get("path").str(), sha = shards[i].get("sha256").str();
+    const std::string file = opt.cache + "/" + sha;
+    struct stat fst;
+    if (stat(file.c_str(), &fst) != 0) fail("shard " + path + " is not in the cache");
+    bool listed = !loose_shard(path) && (shards[i].get("nested").as_bool(false) || has_descendant(known, path));
+    if (loose_shard(path)) {
+      std::vector<std::string> names;
+      try { names = extract_tgz_file(file, opt.dest); } catch (const std::exception& e) { fail("extracting " + path + ": " + e.what()); }
+      write_names(loose_names_file(opt.dest, path), names);
+    } else if (listed) {   // its directory holds other shards: replace its own files only
+      if (have.count(path) && !unlink_listed(opt.dest, nested_names_file(opt.dest, path))) {   // a tree that has it whole (an older plan): it goes, and what was in it
+        rm_rf(opt.dest + "/" + path);
+        for (auto it = have.lower_bound(path + "/"); it != have.end() && it->first.compare(0, path.size() + 1, path + "/") == 0;) it = have.erase(it);
+      }
+      rm_rf(stage);
+      std::vector<std::string> names;
+      try { names = extract_tgz_file(file, stage); install_staged(stage, opt.dest, names); } catch (const std::exception& e) { rm_rf(stage); fail("extracting " + path + ": " + e.what()); }
+      rm_rf(stage);
+      write_names(nested_names_file(opt.dest, path), names);
+    } else {
+      rm_rf(stage);
+      try { extract_tgz_file(file, stage); } catch (const std::exception& e) { rm_rf(stage); fail("extracting " + path + ": " + e.what()); }
+      size_t slash = path.rfind('/');
+      if (slash != std::string::npos && !mkdir_p(opt.dest + "/" + path.substr(0, slash))) { rm_rf(stage); fail("cannot create the parent of " + path); }
+      rm_rf(opt.dest + "/" + path);
+      if (rename((stage + "/" + path).c_str(), (opt.dest + "/" + path).c_str()) != 0) { std::string e = errno_text(); rm_rf(stage); fail("cannot move " + path + " into the tree: " + e); }
+      rm_rf(stage);
+    }
+    have[path] = sha;
+    added++;
+    std::string tmp = opt.dest + "/.shards.json.new";   // after every shard: a crash keeps what is whole
+    std::vector<std::string> held;   // every shard the tree has, not only those this request names
+    for (const auto& kv : have) held.push_back(kv.first);
+    if (!write_whole(tmp, shards_json(held, have)) || rename(tmp.c_str(), (opt.dest + "/.shards.json").c_str()) != 0) fail("cannot write " + opt.dest + "/.shards.json");
+  }
+  // a request that carries only the entries it needs says how many shards the commit has ("total"); the tree is whole when it holds that many
+  size_t total = manifest.has("total") ? static_cast<size_t>(manifest.get("total").as_int()) : shards.size();
+  bool complete = have.size() >= total;
+  if (complete) { write_whole(opt.dest + "/.synced", ""); unlink((opt.dest + "/.synced-partial").c_str()); }
+  Json st = Json::object();
+  st["cached"] = n.cached.load(); st["fetched"] = n.fetched.load(); st["peer"] = n.peer.load(); st["store"] = n.store.load(); st["reused"] = static_cast<long long>(shards.size() - todo.size());
+  st["added"] = added; st["fetched_bytes"] = g_taken_bytes.load() - bytes0; st["partial"] = !complete; st["present"] = static_cast<long long>(have.size()); st["total"] = static_cast<long long>(total);
+  say("extended " + opt.dest + ": " + std::to_string(added) + " shards added, " + std::to_string(have.size()) + " of " + std::to_string(total) + " present");
+  return st;
+}
+
+}  // namespace
+
+Json fetch(const Json& manifest, const FetchOptions& opt) {
+  auto say = [&](const std::string& m) { if (opt.log) opt.log(m); };
+  if (opt.dest.empty() || opt.cache.empty()) fail("fetch needs a destination and a cache");
+  if (!mkdir_p(opt.cache)) fail("cannot create " + opt.cache);
+  check_manifest(manifest);
+  if (opt.extend) return extend_tree(manifest, opt);
+  std::vector<Json> shards(manifest.get("shards").arr().begin(), manifest.get("shards").arr().end());
+  std::atomic<long long> reused{0};
+  Counts n;
+  long long bytes0 = g_taken_bytes.load();
+
+  // only what a base tree cannot supply needs to be in the cache at all
+  std::map<std::string, std::string> have;
+  bool have_base = false;
+  if (!opt.base.empty()) have_base = read_shards_json(opt.base, &have);
+  std::vector<size_t> todo;   // wanted (all, or the `only` set) and not supplied by the base tree
+  for (size_t i = 0; i < shards.size(); i++) {
+    if (!opt.only.empty() && !opt.only.count(shards[i].get("path").str())) continue;
+    auto it = have.find(shards[i].get("path").str());
+    if (it == have.end() || it->second != shards[i].get("sha256").str()) todo.push_back(i);
+  }
+  say(std::to_string(todo.size()) + " of " + std::to_string(shards.size()) + " shards are not in the base tree" + (opt.only.empty() ? "" : " (on demand: " + std::to_string(opt.only.size()) + " wanted)"));
+  acquire(shards, todo, opt, &n);
+
+  say("all wanted shards are in the cache; assembling " + opt.dest);
   std::string part = opt.dest + ".partial";
   rm_rf(part);
   if (have_base) {
     if (!link_tree(opt.base, part)) { rm_rf(part); have_base = false; have.clear(); }   // hard links: nothing is copied
   }
   if (!mkdir_p(part)) fail("cannot create " + part);
-  if (have_base) unlink((part + "/.synced").c_str());
-  std::map<std::string, std::string> wanted;
+  if (have_base) { unlink((part + "/.synced").c_str()); unlink((part + "/.synced-partial").c_str()); }
+  std::map<std::string, std::string> wanted, present;
   std::vector<std::string> order;
   for (const auto& e : shards) { wanted[e.get("path").str()] = e.get("sha256").str(); order.push_back(e.get("path").str()); }
+  std::set<std::string> wanted_paths, have_paths;   // a shard whose directory holds another shard's is a nested one, in the new plan or in the base's
+  for (const auto& kv : wanted) wanted_paths.insert(kv.first);
+  for (const auto& kv : have) have_paths.insert(kv.first);
+  std::map<std::string, bool> nested_flag;
+  for (const auto& e : shards) nested_flag[e.get("path").str()] = e.get("nested").as_bool(false);
+  auto is_listed = [&](const std::string& p) { return !loose_shard(p) && (nested_flag[p] || has_descendant(wanted_paths, p)); };
   for (const auto& kv : have) {   // shards the new commit no longer has, and shards that changed
     auto w = wanted.find(kv.first);
-    if (w == wanted.end() || w->second != kv.second) if (!loose_shard(kv.first)) rm_rf(part + "/" + kv.first);
+    if (w == wanted.end() || w->second != kv.second) {
+      if (loose_shard(kv.first)) continue;
+      std::string lf = nested_names_file(part, kv.first), probe;
+      if (has_descendant(have_paths, kv.first) || read_whole(lf, &probe)) unlink_listed(part, lf);   // a nested shard: its own files only, the others stay
+      else rm_rf(part + "/" + kv.first);
+    }
+    else present[kv.first] = kv.second;
   }
   // loose-file shards are replaced file by file: remove the old ones the base carried, by their recorded names
   for (const char* loose : {".", "pkgs/."}) {
@@ -888,36 +1291,38 @@ Json fetch(const Json& manifest, const FetchOptions& opt) {
     std::string names, nf = loose_names_file(part, loose);
     if (read_whole(nf, &names)) {
       std::istringstream is(names);
-      std::string n;
-      while (std::getline(is, n)) if (!n.empty()) unlink((part + "/" + n).c_str());
+      std::string nm;
+      while (std::getline(is, nm)) if (!nm.empty()) unlink((part + "/" + nm).c_str());
     }
   }
+  std::mutex pmu;
   parallel_for(shards.size(), opt.jobs, [&](size_t i) {
     std::string path = shards[i].get("path").str(), sha = shards[i].get("sha256").str();
+    if (!opt.only.empty() && !opt.only.count(path)) return;
     auto h = have.find(path);
     if (h != have.end() && h->second == sha) { reused++; return; }
-    std::string gz;
-    if (!read_whole(opt.cache + "/" + sha, &gz)) fail("shard " + path + " is not in the cache");
+    const std::string file = opt.cache + "/" + sha;
+    struct stat fst;
+    if (stat(file.c_str(), &fst) != 0) fail("shard " + path + " is not in the cache");
     std::vector<std::string> names;
-    try { names = extract_tgz(gz, part); } catch (const std::exception& e) { fail("extracting " + path + ": " + e.what()); }
-    if (loose_shard(path)) {   // remember which files the loose shard owns
-      std::string list;
-      for (const auto& n : names) list += (list.empty() ? "" : "\n") + n;
-      write_fresh(loose_names_file(part, path), list);
-    }
+    try { names = extract_tgz_file(file, part); } catch (const std::exception& e) { fail("extracting " + path + ": " + e.what()); }
+    if (loose_shard(path)) write_names(loose_names_file(part, path), names);   // remember which files the loose shard owns
+    else if (is_listed(path)) write_names(nested_names_file(part, path), names);   // and the nested one
+    std::lock_guard<std::mutex> l(pmu);
+    present[path] = sha;
   }, opt.cancelled);
-  std::string sj = "{";
-  for (size_t i = 0; i < order.size(); i++) sj += (i ? ", " : "") + Json(order[i]).dump() + ": " + Json(wanted[order[i]]).dump();
-  sj += "}";
-  if (!write_fresh(part + "/.shards.json", sj)) fail("cannot write " + part + "/.shards.json");
+  bool complete = present.size() == wanted.size();
+  if (!write_fresh(part + "/.shards.json", shards_json(order, present))) fail("cannot write " + part + "/.shards.json");
   rm_rf(opt.dest);
   if (rename(part.c_str(), opt.dest.c_str()) != 0) fail("cannot move " + part + " to " + opt.dest + ": " + errno_text());
-  if (!write_whole(opt.dest + "/.synced", "")) fail("cannot write " + opt.dest + "/.synced");
+  if (!write_whole(opt.dest + (complete ? "/.synced" : "/.synced-partial"), "")) fail("cannot write the marker of " + opt.dest);
   Json st = Json::object();
-  st["cached"] = cached.load(); st["fetched"] = fetched.load(); st["peer"] = peer.load(); st["store"] = store.load(); st["reused"] = reused.load();
-  if (asked_mesh) st["mesh"] = from_mesh;
-  say("shards: " + std::to_string(cached.load()) + " cached, " + std::to_string(fetched.load()) + " fetched (" + std::to_string(peer.load()) + " from peers, " +
-      std::to_string(store.load()) + " from the store), " + std::to_string(reused.load()) + " reused from the base tree");
+  st["cached"] = n.cached.load(); st["fetched"] = n.fetched.load(); st["peer"] = n.peer.load(); st["store"] = n.store.load(); st["reused"] = reused.load();
+  st["fetched_bytes"] = g_taken_bytes.load() - bytes0;
+  if (opt.holders || !opt.mesh.empty()) st["mesh"] = n.from_mesh;
+  if (!opt.only.empty()) { st["partial"] = !complete; st["present"] = static_cast<long long>(present.size()); st["total"] = static_cast<long long>(wanted.size()); }
+  say("shards: " + std::to_string(n.cached.load()) + " cached, " + std::to_string(n.fetched.load()) + " fetched (" + std::to_string(n.peer.load()) + " from peers, " +
+      std::to_string(n.store.load()) + " from the store), " + std::to_string(reused.load()) + " reused from the base tree" + (complete ? "" : "; partial tree: " + std::to_string(present.size()) + " of " + std::to_string(wanted.size()) + " shards"));
   return st;
 }
 

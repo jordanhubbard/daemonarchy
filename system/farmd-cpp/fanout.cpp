@@ -18,6 +18,7 @@
 #include <cstdarg>
 #include <deque>
 #include <fstream>
+#include <memory>
 #include <regex>
 #include <sstream>
 #include <thread>
@@ -87,10 +88,18 @@ bool cd_missing(const std::string& text) {
   return false;
 }
 
+// Bazel could not find a package: with an on-demand tree (srcsync.lazy) that means a shard was not in the chunk's working set.
+bool package_missing(const std::string& text) {
+  for (const char* p : {"no such package", "BUILD file not found", "Unable to find package for", "missing input file", "not declared in package"})   // the last: a glob that did not see a file because its shard is not here
+    if (text.find(p) != std::string::npos) return true;
+  return false;
+}
+
 // 1: the worker has the tree of the commit (the farm driver writes .synced last), 0: it does not, -1: it cannot be asked.
 int has_tree(Env& env, const FarmConfig& c, const Worker& w, const std::string& c12) {
   if (w.ssh.empty()) return 1;   // no ssh path configured: nothing to check with
-  ExecResult r = env.rsh(w, "test -f " + dirs(c, w, c12).first + "/.synced", nullptr, 45);
+  const std::string tree = dirs(c, w, c12).first;
+  ExecResult r = env.rsh(w, "test -f " + tree + "/.synced" + (c.lazy_shards ? " || test -f " + tree + "/.synced-partial" : ""), nullptr, 45);
   if (r.timed_out) return -1;
   return r.rc == 0 ? 1 : (r.rc == 1 ? 0 : -1);
 }
@@ -160,6 +169,9 @@ std::string build_script(const FarmConfig& c, const Profile& p, const Worker& w,
   std::vector<std::string> flags = {"--config=" + p.config + "-" + abi, "--keep_going", "--skip_incompatible_explicit_targets", "--curses=no", "--color=no", "--noshow_progress",
                                     fmt("--jobs=%lld", std::max(1LL, bazel_jobs(w, p) / s)), fmt("--local_resources=memory=HOST_RAM*%.3f", 0.7 / static_cast<double>(s))};
   if (!cache.empty()) { flags.push_back("--remote_cache=" + cache); flags.push_back("--remote_upload_local_results"); }
+  // farm.chunk_flags: extra Bazel flags for every chunk, e.g. --remote_download_minimal (a chunk's own outputs are not downloaded to a worker nobody reads them on:
+  // inputs of an action that does run there still are) or --remote_cache_compression. Nothing is added by default.
+  for (const auto& f : c.farm.get("chunk_flags").arr()) if (!f.str().empty()) flags.push_back(f.str());
   // The server is shut down when the chunk ends: each chunk has its own output root, and a Bazel server left idle keeps a JVM of a few GiB
   // resident for hours. Dozens of finished chunks exhausted the swap of a 31 GiB worker and the kernel began killing the servers that were working.
   auto d = dirs(c, w, c12);
@@ -201,6 +213,23 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
     }
   }
   Feed* feed = hooks ? hooks->feed : nullptr;
+  // On-demand source: what each queued chunk needs, and what each worker holds (LazyTrees).
+  std::unique_ptr<LazyTrees> lazy;
+  std::set<std::string> all_shards;
+  std::map<const Chunk*, std::set<std::string>> want_cache;
+  std::map<const Chunk*, int> stage_failures;
+  if (c.lazy_shards && c.shards && hooks && hooks->closure_shards) {
+    lazy.reset(new LazyTrees(env, c, commit));
+    for (const auto& e : c.manifest.get("shards").arr()) all_shards.insert(e.get("path").str());
+    env.log("source: on demand; each chunk is given the shards of its packages (" + std::to_string(LazyTrees::baseline_shards(c).size()) + " baseline shards of " + std::to_string(all_shards.size()) + ")");
+  }
+  auto want_of = [&](const Chunk* ck) -> const std::set<std::string>& {
+    auto it = want_cache.find(ck);
+    if (it != want_cache.end()) return it->second;
+    std::set<std::string> pk;
+    bool known = !ck->full_tree && hooks->closure_shards(ck->abi, ck->targets, &pk);
+    return want_cache[ck] = known ? lazy->shards_for(pk) : all_shards;
+  };
   std::deque<Chunk> store;   // chunks are added while the run goes on (a feed): pointers into a deque stay valid
   std::map<std::string, int> next_idx;
   for (const auto& kv : targets) {
@@ -275,6 +304,13 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
         R.excluded[w->name] = "lost its tree during the run";
         env.log(w->name + " lost its tree; not used again");
         ck->state = "queued";
+        queue.push_back(ck);
+      } else if (lazy && !ck->full_tree && package_missing(text)) {   // the working set was short of a package: the chunk is given the whole tree, once
+        ck->full_tree = true;
+        want_cache.erase(ck);
+        ck->state = "queued";
+        ck->note = "a package was missing from the on-demand tree";
+        env.log(fmt("chunk %d/%s needs a package that its working set lacked on %s; it is given the whole tree", ck->idx, ck->abi.c_str(), w->name.c_str()));
         queue.push_back(ck);
       } else if (!infra.empty() && failed.empty() && ck->attempt <= retries) {
         ck->state = "queued";
@@ -378,8 +414,22 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
         if (r > 0 && !(ck->worker == w && ck->attempt > 0 && pool.size() > 1)) cands.push_back({r, w});
       }
       if (cands.empty()) continue;
-      std::stable_sort(cands.begin(), cands.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+      if (lazy) {   // the worker that already holds most of the chunk's shards goes first (what the network would carry is in 256 MiB steps), then the one with the most room
+        const std::set<std::string>& want = want_of(ck);
+        std::map<const Worker*, long long> cost;
+        for (const auto& cd : cands) cost[cd.second] = lazy->missing_bytes(*cd.second, want) >> 28;
+        std::stable_sort(cands.begin(), cands.end(), [&](const auto& a, const auto& b) { return cost[a.second] != cost[b.second] ? cost[a.second] < cost[b.second] : a.first > b.first; });
+      } else
+        std::stable_sort(cands.begin(), cands.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
       const Worker* w = cands[0].second;
+      if (lazy) {   // the shards of this chunk's packages are on the worker before the chunk is: only what is missing travels
+        std::string why = lazy->ensure(*w, want_of(ck));
+        if (!why.empty()) {
+          env.log(fmt("%s: cannot be given the shards of chunk %d/%s (%s)", w->name.c_str(), ck->idx, ck->abi.c_str(), head(why, 120).c_str()));
+          if (++stage_failures[ck] >= 3 && !ck->full_tree) { ck->full_tree = true; want_cache.erase(ck); }   // three failures: the old way, the whole tree
+          continue;
+        }
+      }
       ck->attempt++;
       int slot = -1;
       std::string base;
@@ -407,6 +457,11 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
       running.push_back(ck);
       rooms[w]--;
       added[w]++;
+      if (lazy && !low_disk.count(w->name)) {   // while this chunk builds, the next ones queued get their shards here (the network is idle now), in queue order
+        std::vector<const std::set<std::string>*> next;   // the nearest queued chunks of this ABI, in queue order
+        for (Chunk* q : queue) { if (q->abi != ck->abi) continue; next.push_back(&want_of(q)); if (next.size() >= 4) break; }
+        lazy->prefetch(*w, next);
+      }
       publish();
     }
     if (hooks && hooks->progress) {
@@ -416,6 +471,9 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
     }
     env.sleep(poll);
   }
+  if (lazy)
+    env.log(fmt("source on demand: %.1f MiB fetched for chunks, %lld placements (%lld needed nothing new), %lld prefetches", static_cast<double>(lazy->fetched_bytes) / 1048576.0,
+                lazy->ensure_calls, lazy->ensure_skipped, lazy->prefetch_calls));
   R.chunks.assign(store.begin(), store.end());
   return R;
 }

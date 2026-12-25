@@ -59,7 +59,7 @@ Json openapi_spec() {
   add("/v1/tasks/{id}/artifacts/{path}", "get", "Download a result file", "tasks");
   add("/v1/mesh/members", "get", "Mesh membership as this node sees it (alive, suspect, dead)", "mesh");
   add("/v1/mesh/src", "post", "Which live members hold each of the given source shards: {sha:[...]} -> {holders:{sha:[endpoint]}}", "mesh");
-  add("/v1/src/index", "get", "This node's source shard digests and their generation (no token: content-addressed)", "mesh", false);
+  add("/v1/src/index", "get", "This node's source shard digests and their generation (no token: content-addressed); ?since=GEN&inst=ID answers with only the change since GEN", "mesh", false);
   add("/v1/mesh/jobs", "post", "Submit a mesh job: this node owns it, replicates it, and another node takes it over if this one dies", "mesh");
   add("/v1/mesh/jobs", "get", "The merged job ledger of the mesh (local=1: this node only)", "mesh");
   add("/v1/srcsync/assemble", "post", "Assemble a source tree from a shard manifest (a job; mesh holders first, then the manifest's URLs): {manifest, tree, base?, cache?, mesh?}", "srcsync");
@@ -94,9 +94,13 @@ Response handle_request(Farm& farm, Auth& auth, const Request& rq) {
     if (m == "GET" && path.rfind("/v1/src/", 0) == 0) {   // content-addressed source shards: the reader verifies the digest, so no token is needed
       Mesh* mesh = farm.mesh();
       if (!mesh) throw ApiError{404, "not_found", "the mesh is not configured"};
-      if (path == "/v1/src/index") return json_response(200, mesh->src_index());
+      if (path == "/v1/src/index") {
+        auto sc = rq.query.find("since"), in = rq.query.find("inst");
+        return json_response(200, mesh->src_index(sc == rq.query.end() ? -1 : atoll(sc->second.c_str()), in == rq.query.end() ? "" : in->second, rq.query.count("packed") != 0));
+      }
       Response r;
-      if (!mesh->src_read(path.substr(8), &r.body)) throw ApiError{404, "not_found", "this node does not hold that shard"};
+      r.body_file = mesh->src_path(path.substr(8));   // streamed from the file: a shard is never held whole in memory
+      if (r.body_file.empty()) throw ApiError{404, "not_found", "this node does not hold that shard"};
       r.ctype = "application/octet-stream";
       return r;
     }

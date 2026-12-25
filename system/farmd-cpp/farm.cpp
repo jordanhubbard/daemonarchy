@@ -736,6 +736,7 @@ Json Farm::capabilities(const Client& c) {
     feat.push(f);
   if (mesh_) feat.push("mesh");
   feat.push("srcsync");   // POST /v1/srcsync/assemble, /v1/srcsync/gc, GET /v1/srcsync/jobs/<id>
+  feat.push("srcsync-v2");   // reads shard manifests of version 2 (nested shards); a dispatcher publishes version 1 while a worker lacks this
   if (updater_ && updater_->enabled()) {
     feat.push("update-push");
     feat.push("update-apply-now");

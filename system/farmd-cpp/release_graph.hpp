@@ -13,6 +13,7 @@
 
 #include "farm_driver.hpp"
 #include "sched.hpp"
+#include "srcsync.hpp"
 
 namespace farmd {
 namespace drv {
@@ -28,7 +29,23 @@ struct GraphResult {
   double seconds = 0;                                  // how long it took
   size_t edges = 0;
   std::set<std::string> unresolved;                    // wanted labels the query did not resolve (cached as `#unresolved<TAB>label` lines)
+  // On-demand source (srcsync.lazy): for each node, the shards (srcsync.hpp) that hold the BUILD file of every package it reaches and every source file it reads, from the
+// same query (the closure of its source). Asked for by setting shard_map (the manifest's shards); empty when the graph came from a file that has none.
+  std::shared_ptr<const srcsync::ShardMap> shard_map;
+  std::map<std::string, std::set<std::string>> shards;
 };
+// For each node of `nodes`: the shards of the main-repository targets reachable from it in `raw`, itself included: the one with the BUILD file of each target's package,
+// for a label that is not in `rules` (a source file), the one with the file, and the ones with the .bzl files its package loads (`loads`, may be null).
+// `rules` null: packages only.
+std::map<std::string, std::set<std::string>> shard_closures(const std::map<std::string, std::set<std::string>>& raw, const std::set<std::string>& nodes,
+                                                            const srcsync::ShardMap& map, const std::set<std::string>* rules,
+                                                            const std::map<std::string, std::set<std::string>>* loads = nullptr);
+// The .bzl files of each package from `bazel query 'buildfiles(...)' --output=xml` reduced to lines "B <BUILD label>" and "L <loaded label>" (what the query script
+// prints): package -> labels it loads, transitively. A shard closure needs them: a BUILD file reads the .bzl files it loads, and a node's deps() do not list them.
+std::map<std::string, std::set<std::string>> parse_loads(const std::string& text);
+// The file next to a graph file that holds the shard closures for a shard map (one node per line: label, then its shards, tab separated). false when it cannot be read.
+std::string shards_file_for(const std::string& graph_path, const srcsync::ShardMap& map);
+bool load_shards_file(const std::string& path, GraphResult* out);
 // Loads a graph file (one node per line: label, then its dependencies, tab separated; what the cache holds). false when it cannot be read.
 bool load_graph_file(const std::string& path, GraphResult* out);
 // The worker to run the query on: the one with the most memory (then CPUs) that has the tree. The graph does not depend on the ABI.

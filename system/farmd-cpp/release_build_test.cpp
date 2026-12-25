@@ -7,6 +7,8 @@
 #include "release_build.hpp"
 #include "release_progress.hpp"
 #include "release_ledger.hpp"
+#include "release_graph.hpp"
+#include "sched.hpp"
 #include "testutil.hpp"
 
 using namespace tu;
@@ -94,6 +96,43 @@ struct Rig {
   }
 };
 }  // namespace
+
+namespace {
+std::map<std::string, std::set<std::string>> parse_loads_for_test() {
+  // what the release query prints: "B <BUILD label>" then the "L <loaded label>" lines of that package
+  return drv::release::parse_loads(
+      "B //build/rules:BUILD.bazel\n"
+      "B //pkgs/devel/libz:BUILD.bazel\nL //build/rules:pkg.bzl\nL //pkgs/kernel/core/conf:kernel.bzl\nL @rules_cc//cc:defs.bzl\n"
+      "B //pkgs/ftp/curl:BUILD.bazel\nL //build/rules:pkg.bzl\n"
+      "B //:BUILD.bazel\nL //build/rules:lib.bzl\n");
+}
+}  // namespace
+
+TEST(the_shard_closure_of_a_node_is_the_shards_of_every_package_and_source_file_it_reaches_and_the_bzl_files_they_load) {
+  drv::release::GraphResult gr;
+  sched::RawGraph raw;
+  raw["//pkgs/ftp/curl:curl"] = {"//pkgs/devel/libz:root", "//pkgs/ftp/curl:src/main.c", "@bazel_tools//tools/cpp:toolchain"};
+  raw["//pkgs/devel/libz:root"] = {"//pkgs/kernel/core:sys/zlib.h", "//pkgs/kernel/core:dev/mlx5/mlx5.h", "//:world_file"};
+  raw["//pkgs/other/x:x"] = {"//pkgs/other/y:y"};
+  // the kernel is cut by subdirectory: its own files, sys/ and dev/mlx5
+  srcsync::ShardMap map(std::set<std::string>{"pkgs/kernel/core", "pkgs/kernel/core/sys", "pkgs/kernel/core/dev/mlx5", "pkgs/ftp/curl", "pkgs/devel/libz", "pkgs/other/x", "pkgs/other/y", "pkgs/odd/lonely", "build"});
+  std::set<std::string> rules = {"//pkgs/ftp/curl:curl", "//pkgs/devel/libz:root", "//pkgs/other/x:x", "//pkgs/other/y:y", "//pkgs/odd/lonely:l"};
+  std::map<std::string, std::set<std::string>> loads = parse_loads_for_test();
+  auto pk = drv::release::shard_closures(raw, {"//pkgs/ftp/curl:curl", "//pkgs/other/x:x", "//pkgs/odd/lonely:l"}, map, &rules, &loads);
+  // the .bzl files loaded by pkgs/devel/libz live in build/ and in the kernel's conf/ (which belongs to the kernel's own shard here); @rules_cc is not ours
+  CHECK_EQ(pk["//pkgs/ftp/curl:curl"], (std::set<std::string>{"pkgs/ftp/curl", "pkgs/devel/libz", "pkgs/kernel/core", "pkgs/kernel/core/sys", "pkgs/kernel/core/dev/mlx5", ".", "build"}));   // "." holds the root files; @bazel_tools is not ours
+  CHECK_EQ(pk["//pkgs/other/x:x"], (std::set<std::string>{"pkgs/other/x", "pkgs/other/y"}));
+  CHECK_EQ(pk["//pkgs/odd/lonely:l"], (std::set<std::string>{"pkgs/odd/lonely"}));   // a node with no edges is its own package
+  // without `rules` only packages count: the file labels are then taken for packages' own targets
+  auto pk2 = drv::release::shard_closures(raw, {"//pkgs/ftp/curl:curl"}, map, nullptr, nullptr);
+  CHECK(!pk2["//pkgs/ftp/curl:curl"].count("pkgs/kernel/core/sys"));
+  std::string path = std::string(getenv("TEST_TMPDIR") ? getenv("TEST_TMPDIR") : "/tmp") + "/pk-" + std::to_string(getpid()) + ".tsv";
+  { std::ofstream f(path); for (const auto& kv : pk) { f << kv.first; for (const auto& p : kv.second) f << '\t' << p; f << '\n'; } }
+  CHECK(drv::release::load_shards_file(path, &gr));
+  CHECK_EQ(gr.shards, pk);
+  unlink(path.c_str());
+  CHECK(drv::release::shards_file_for("/c/graph.tsv", map) != drv::release::shards_file_for("/c/graph.tsv", srcsync::ShardMap(std::set<std::string>{"pkgs/kernel/core"})));   // another plan, another file
+}
 
 TEST(world_members_are_the_common_list_and_the_abis_own) {
   Repo r;

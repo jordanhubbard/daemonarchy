@@ -193,6 +193,21 @@ TEST(a_worker_takes_only_as_many_chunks_at_once_as_its_memory_holds) {
   CHECK_EQ(peak, 1u);   // never two at once on an 8 GiB worker, however much room it reports
 }
 
+TEST(farm_chunk_flags_reach_every_chunks_bazel_command_and_are_absent_by_default) {
+  Worker w;
+  w.name = "a1"; w.abi = "amd64"; w.cache_url = "http://c"; w.workdir = "~/bz/farm"; w.out_root = "~/bz/farm-out";
+  FarmConfig c;
+  std::string plain = fanout::build_script(c, make_profile(4), w, std::string(12, 'c'), "fo", 0, "amd64", {"//x:y"});
+  CHECK(plain.find("--remote_download") == std::string::npos);
+  Json flags = Json::array();
+  flags.push(Json("--remote_download_minimal"));
+  c.farm = Json::object();
+  c.farm["chunk_flags"] = flags;
+  std::string with = fanout::build_script(c, make_profile(4), w, std::string(12, 'c'), "fo", 0, "amd64", {"//x:y"});
+  CHECK(with.find(" --remote_download_minimal ") != std::string::npos);
+  CHECK(with.find(" --remote_download_minimal ") < with.find("//x:y"));   // a flag, before the targets
+}
+
 TEST(the_build_command_carries_the_workers_cpu_memory_and_cache_settings) {
   Worker w;
   w.name = "a1"; w.abi = "aarch64"; w.cache_url = "http://10.0.2.2:9200"; w.workdir = "~/bz/farm"; w.out_root = "~/bz/farm-out";
