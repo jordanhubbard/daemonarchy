@@ -5,6 +5,7 @@
 
 #include "farm_fake_env.hpp"
 #include "release_build.hpp"
+#include "release_progress.hpp"
 #include "release_ledger.hpp"
 #include "testutil.hpp"
 
@@ -75,7 +76,7 @@ struct Rig {
   static void run_sh(const std::string& c) { if (system(c.c_str()) != 0) {} }
   int go(const std::string& sub, std::string args) {
     std::vector<std::string> v;
-    std::stringstream ss("--config " + farm + " --no-sync --poll 0 --progress-interval 0 --no-gc " + base_flags + " --label rb " + args);
+    std::stringstream ss("--config " + farm + " --no-sync --poll 0 --progress-interval 0 --no-gc --progress-dir " + td.path + "/progress " + base_flags + " --label rb " + args);
     std::string w;
     while (ss >> w) v.push_back(w);
     return rel::command(env, sub, v);
@@ -256,6 +257,22 @@ TEST(one_failing_package_does_not_stop_the_rest_and_every_failure_is_reported) {
   CHECK(!e.get("failed").arr()[0].get("task").str().empty());             // where to find its log
   CHECK(!e.get("failed").arr()[0].get("worker").str().empty());
   CHECK(!j.get("release_blockers_passed").as_bool());
+  {   // the progress snapshot for the fleet page: the end, the rows and the failed root with what it blocks
+    rel::FeedOptions fo;
+    fo.dirs = {g.td.path + "/progress"};
+    Json feed = rel::load_progress(fo, static_cast<double>(time(nullptr)));
+    CHECK_EQ(feed.get("runs").arr().size(), size_t(1));
+    const Json& pr = feed.get("runs").arr()[0];
+    CHECK_EQ(pr.get("stage").str(), std::string("failed"));
+    CHECK_EQ(pr.get("command").str(), std::string("world"));
+    CHECK_EQ(pr.get("exit_status").as_int(), 1);
+    CHECK_EQ(pr.get("manifests").arr()[0].get("name").str(), std::string("base"));
+    CHECK_EQ(pr.get("manifests").arr()[0].get("built").as_int(), 3);
+    CHECK_EQ(pr.get("manifests").arr()[0].get("failed").as_int(), 1);
+    CHECK_EQ(pr.get("failed_roots").arr().size(), size_t(1));
+    CHECK_EQ(pr.get("failed_roots").arr()[0].get("label").str(), std::string("//pkgs/boot/amd:amd"));
+    CHECK(!pr.get("stages").arr().empty());
+  }
   // resume: only what failed is built again, and it passes now
   g.env.log_fn = nullptr;
   size_t before = g.env.submitted.size();
@@ -350,7 +367,7 @@ TEST(the_release_cleans_the_workers_before_and_after_and_reports_what_was_freed_
     return r;
   };
   std::string rep = g.td.path + "/r.json";
-  std::vector<std::string> v = {"--config", g.farm, "--no-sync", "--poll", "0", "--progress-interval", "0", "--label", "rb", "--report", rep};
+  std::vector<std::string> v = {"--config", g.farm, "--no-sync", "--poll", "0", "--progress-interval", "0", "--no-progress", "--label", "rb", "--report", rep};
   CHECK_EQ(rel::command(g.env, "world", v), 0);
   CHECK(rm >= 1);                                           // output bases older than the limit were removed before and after
   bool before = false, after = false;
@@ -374,7 +391,7 @@ TEST(a_failing_gc_never_keeps_a_worker_out_of_the_run) {
     return r;
   };
   std::string rep = g.td.path + "/r.json";
-  std::vector<std::string> v = {"--config", g.farm, "--no-sync", "--poll", "0", "--progress-interval", "0", "--no-graph", "--label", "rb", "--report", rep};
+  std::vector<std::string> v = {"--config", g.farm, "--no-sync", "--poll", "0", "--progress-interval", "0", "--no-progress", "--no-graph", "--label", "rb", "--report", rep};
   CHECK_EQ(rel::command(g.env, "world", v), 0);             // the gc warned; the build ran on the worker
   CHECK(!g.env.submitted.empty() && g.env.submitted[0].first == "w1");
   CHECK(g.report(rep).get("farm").get("excluded").obj().empty());
@@ -613,7 +630,7 @@ TEST(a_failing_query_falls_back_to_the_flat_list) {
   Rig g;                                                           // the fake worker answers the query with nothing
   std::string rep = g.td.path + "/r.json";
   setenv("FARMCTL_CACHE_DIR", (g.td.path + "/cachex").c_str(), 1);
-  std::vector<std::string> v = {"--config", g.farm, "--no-sync", "--poll", "0", "--progress-interval", "0", "--no-gc", "--label", "rb", "--report", rep};
+  std::vector<std::string> v = {"--config", g.farm, "--no-sync", "--poll", "0", "--progress-interval", "0", "--no-progress", "--no-gc", "--label", "rb", "--report", rep};
   CHECK_EQ(rel::command(g.env, "world", v), 0);
   bool said = false;
   for (const auto& m : g.env.messages) if (m.find("building the flat list") != std::string::npos) said = true;

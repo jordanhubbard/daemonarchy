@@ -70,6 +70,7 @@ const char* kUsageText =
     "  fleet monitor --farm-config FILE   open an ssh tunnel to each worker of a `farmctl farm` config, then serve the fleet page\n"
     "                         [--supervise] list every worker and keep its tunnel up (a service); [--tunnel-base PORT] [--note NAME=TEXT]...\n"
     "                         serve and monitor: [--listen HOST:PORT] (0.0.0.0:8099 for the LAN) [--mdns [--name N]] announce _farmd-fleet._tcp\n"
+    "                         [--progress-dir DIR]... [--progress-file FILE|RUNDIR]... where the build progress snapshots (or a release.err) are read\n"
     "                         [--cache-url URL]... show the shared Bazel cache (disk and S3-tier use) on the page; monitor reads the farm config's cache_url\n"
     "                         [--controls --controls-token-file FILE] drain/cancel buttons; only with a loopback --listen\n"
     "                         (unreachable workers are skipped with a warning; tunnels are closed on exit)\n"
@@ -248,6 +249,7 @@ struct ServeOpts {
   std::vector<std::string> mdns_addresses;
   MdnsOptions mdns_opt;
   std::map<std::string, std::string> notes;   // worker name -> note
+  std::vector<std::string> progress_dirs, progress_files;   // build progress snapshots shown on the fleet page (default: the well-known directory)
   std::vector<std::string> caches;            // shared Bazel cache URLs shown on the fleet page (monitor: the farm config's cache_url)
   int tunnel_base = 0;                        // monitor: local ports from here (0: the farm config's)
   bool supervise = false;                     // monitor: register every worker, keep its tunnel up
@@ -277,6 +279,7 @@ int serve_fleet(Fleet& fleet, const ServeOpts& o, const char* tail) {
   std::string err;
   if (!o.title.empty()) fleet.title = o.title;
   if (!o.caches.empty()) fleet.caches = o.caches;
+  fleet.progress_dirs = o.progress_dirs; fleet.progress_files = o.progress_files;
   HttpServer srv([&fleet](const Request& rq) { return fleet.handle(rq); });
   if (!srv.listen_tcp(o.listen, &err)) { fprintf(stderr, "farmctl: %s\n", err.c_str()); return kError; }
   srv.start();
@@ -336,6 +339,7 @@ int fleet_monitor(const std::string& cfgpath, const ServeOpts& o) {
   Fleet fleet;
   if (!check_controls(o, &fleet, &err)) { fprintf(stderr, "farmctl: %s\n", err.c_str()); return kUsage; }
   if (fleet.caches.empty() && !cfg.get("cache_url").str().empty()) fleet.caches.push_back(cfg.get("cache_url").str());
+  fleet.progress_dirs = o.progress_dirs; fleet.progress_files = o.progress_files;
   std::vector<Tunnel> tunnels;
   int idx = 0;
   for (const auto& w : cfg.get("workers").arr()) {
@@ -491,6 +495,8 @@ int main(int argc, char** argv) {
     else if (!opts_done && a == "--sig") val(&sig_file);
     else if (!opts_done && a == "--farm-config") val(&farm_config);
     else if (!opts_done && a == "--cache-url") { std::string u; val(&u); so.caches.push_back(u); }
+    else if (!opts_done && a == "--progress-dir") { std::string d; val(&d); so.progress_dirs.push_back(d); }
+    else if (!opts_done && a == "--progress-file") { std::string d; val(&d); so.progress_files.push_back(d); }
     else if (!opts_done && a == "--listen") { val(&listen); listen_given = true; }
     else if (!opts_done && a == "--install-only") dep.install_only = true;
     else if (!opts_done && a == "--no-restart") tune.no_restart = true;

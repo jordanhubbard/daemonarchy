@@ -11,6 +11,7 @@
 
 #include "client.hpp"
 #include "config_file.hpp"
+#include "release_progress.hpp"
 #include "ui.hpp"
 #include "version.hpp"
 
@@ -366,6 +367,14 @@ Json Fleet::action(const std::string& worker, const std::string& op, const std::
   return o;
 }
 
+Json Fleet::progress() const {
+  drv::release::FeedOptions o;
+  o.dirs = progress_dirs;
+  o.files = progress_files;
+  if (o.dirs.empty() && o.files.empty()) o.dirs.push_back(drv::release::default_progress_dir());
+  return drv::release::load_progress(o, clock ? clock() : static_cast<double>(std::time(nullptr)));
+}
+
 Response Fleet::handle(const Request& rq) const {
   if (rq.method == "GET" && (rq.path == "/" || rq.path == "/index.html")) {
     Response r;
@@ -375,6 +384,7 @@ Response Fleet::handle(const Request& rq) const {
     return r;
   }
   if (rq.method == "GET" && rq.path == "/api/fleet") return json_resp(200, monitor_snapshot());
+  if (rq.method == "GET" && rq.path == "/api/progress") return json_resp(200, progress());
   if (rq.method == "GET" && rq.path == "/.well-known/farmd-fleet") {
     Json o = Json::object();
     std::string host = rq.header("host");
