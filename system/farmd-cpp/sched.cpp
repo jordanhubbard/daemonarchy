@@ -108,6 +108,7 @@ Scheduler::Scheduler(const std::map<std::string, std::set<std::string>>& deps, c
     cycle_ = s + nodes_[cur].label;
     return;
   }
+  for (int i : order) for (int d : nodes_[i].deps) nodes_[i].level = std::max(nodes_[i].level, nodes_[d].level + 1);   // leaves first
   for (auto it = order.rbegin(); it != order.rend(); ++it)   // dependents first: the longest path up to a root
     for (int r : nodes_[*it].rdeps) nodes_[*it].height = std::max(nodes_[*it].height, nodes_[r].height + 1);
   for (size_t i = 0; i < nodes_.size(); i++) if (nodes_[i].missing == 0) make_ready(static_cast<int>(i));
@@ -274,6 +275,11 @@ std::vector<std::string> Scheduler::labels() const {
   std::vector<std::string> out;
   for (const auto& n : nodes_) out.push_back(n.label);
   return out;
+}
+
+size_t Scheduler::level(const std::string& label) const {
+  auto it = index_.find(label);
+  return it == index_.end() ? 0 : static_cast<size_t>(nodes_[it->second].level);
 }
 
 size_t Scheduler::height(const std::string& label) const {

@@ -45,58 +45,75 @@ std::set<std::string> closure_of(const std::map<std::string, std::set<std::strin
   return seen;
 }
 
-bool acquire_graph(Env& env, const FarmConfig& cfg, const Profile& prof, const std::string& commit, const std::string& abi, const std::vector<std::string>& wanted,
+bool load_graph_file(const std::string& path, GraphResult* out) {
+  std::ifstream f(path);
+  if (!f) return false;
+  std::string line;
+  while (std::getline(f, line)) {
+    std::vector<std::string> cols;
+    size_t p = 0;
+    for (;;) { size_t q = line.find('\t', p); cols.push_back(line.substr(p, q == std::string::npos ? std::string::npos : q - p)); if (q == std::string::npos) break; p = q + 1; }
+    if (cols.empty() || cols[0].empty()) continue;
+    auto& d = out->deps[cols[0]];
+    for (size_t i = 1; i < cols.size(); i++) if (!cols[i].empty()) { d.insert(cols[i]); out->edges++; }
+  }
+  return !out->deps.empty();
+}
+
+const Worker* query_worker(const FarmConfig& cfg) {
+  const Worker* best = nullptr;
+  for (const Worker& w : cfg.workers)
+    if (!best || w.mem_gib > best->mem_gib || (w.mem_gib == best->mem_gib && w.cpus > best->cpus)) best = &w;
+  return best;
+}
+
+bool acquire_graph(Env& env, const FarmConfig& cfg, const Profile& prof, const std::string& commit, const std::vector<std::string>& wanted,
                    bool closure, GraphResult* out, std::string* err) {
   std::vector<std::string> sorted = wanted;
   std::sort(sorted.begin(), sorted.end());
   sorted.erase(std::unique(sorted.begin(), sorted.end()), sorted.end());
-  std::string key = sha256_hex(commit + "|" + abi + "|" + prof.config + "|" + (closure ? "closure" : "set") + "|" + join(sorted, "\n"));
+  std::string key = sha256_hex(commit + "|" + prof.config + "|" + (closure ? "closure" : "set") + "|" + join(sorted, "\n"));
   std::string dir = graph_cache_dir(), path = dir + "/graph-" + key.substr(0, 24) + ".tsv";
-  {
-    std::ifstream f(path);
-    if (f) {   // one node per line: label, then its dependencies, tab separated
-      std::string line;
-      while (std::getline(f, line)) {
-        std::vector<std::string> cols;
-        size_t p = 0;
-        for (;;) { size_t q = line.find('\t', p); cols.push_back(line.substr(p, q == std::string::npos ? std::string::npos : q - p)); if (q == std::string::npos) break; p = q + 1; }
-        if (cols.empty() || cols[0].empty()) continue;
-        auto& d = out->deps[cols[0]];
-        for (size_t i = 1; i < cols.size(); i++) if (!cols[i].empty()) d.insert(cols[i]);
-      }
-      if (!out->deps.empty()) { out->from_cache = true; return true; }
-    }
-  }
-  const Worker* w = nullptr;
-  for (const Worker& x : cfg.workers) if (x.abi == abi) { w = &x; break; }
-  if (!w) { *err = "no worker of ABI " + abi; return false; }
+  if (load_graph_file(path, out)) { out->from_cache = true; return true; }
+  const Worker* w = query_worker(cfg);
+  if (!w) { *err = "no worker to run the query on"; return false; }
+  out->worker = w->name;
   auto d = dirs(cfg, *w, commit);
-  // No --config=freebsd-<abi>: `build:` configs are not read by `query`. A query sees every branch of a select(), so the graph of an ABI also holds the
-  // nodes only the other one uses; the build skips an incompatible explicit target (--skip_incompatible_explicit_targets).
-  std::string startup = "--host_jvm_args=-Dfile.encoding=UTF-8 --host_jvm_args=-Dsun.jnu.encoding=UTF-8 --output_user_root=" + d.second + "/query-" + abi;
+  // No --config=freebsd-<abi>: `build:` configs are not read by `query`. A query sees every branch of a select(), so the graph holds the nodes of both ABIs;
+  // the build skips an incompatible explicit target (--skip_incompatible_explicit_targets).
+  std::string startup = "--host_jvm_args=-Dfile.encoding=UTF-8 --host_jvm_args=-Dsun.jnu.encoding=UTF-8 --output_user_root=" + d.second + "/query";
+  // The query has an output base of its own, never one a chunk may be using: a `bazel shutdown` there must not end somebody's build.
   // Loading phase only: the query needs no toolchain and builds nothing. The rule targets (the nodes) and the dependency edges come from two queries on
-  // the same server. Edges between two external repositories are dropped on the worker: only the edges that touch `//` matter and the graph is large.
+  // the same server. Labels are quoted in the query file: a `+` (libc++) is an operator otherwise. Edges between two external repositories are dropped on
+  // the worker (only the edges that touch `//` matter). The queries' stderr is kept and its tail is the error message when they fail.
   std::string script =
       "cd " + d.first + " && export PATH=$HOME/bz/bin:$PATH LANG=C.UTF-8 LC_ALL=C.UTF-8 && Q=$(mktemp) && cat > $Q && "
       "{ echo 'kind(\"rule\", deps(set('; cat $Q; echo ')))'; } > $Q.1 && { echo 'deps(set('; cat $Q; echo '))'; } > $Q.2 && "
-      "echo '===RULES==='; bazel " + startup + " query --noimplicit_deps --keep_going --query_file=$Q.1 --output=label 2>/dev/null; "
-      "echo '===GRAPH==='; bazel " + startup + " query --noimplicit_deps --keep_going --query_file=$Q.2 --output=graph --nograph:factored 2>/dev/null "
-      "| grep ' -> ' | grep -v '^ *\"@[^\"]*\" -> \"@'; echo '===END==='; "
-      "bazel " + startup + " shutdown >/dev/null 2>&1; rm -f $Q $Q.1 $Q.2";
-  std::string in = join(sorted, "\n") + "\n";
+      "echo '===RULES==='; bazel " + startup + " query --noimplicit_deps --keep_going --query_file=$Q.1 --output=label 2>$Q.err1; echo \"rc=$?\" >> $Q.err1; "
+      "echo '===GRAPH==='; bazel " + startup + " query --noimplicit_deps --keep_going --query_file=$Q.2 --output=graph --nograph:factored 2>$Q.err2 "
+      "| grep ' -> ' | grep -v '^ *\"@[^\"]*\" -> \"@'; echo \"rc=$?\" >> $Q.err2; echo '===END==='; "
+      "echo '===ERR==='; tail -c 700 $Q.err1; tail -c 700 $Q.err2; "
+      "bazel " + startup + " shutdown >/dev/null 2>&1; rm -f $Q $Q.1 $Q.2 $Q.err1 $Q.err2";
+  std::string in;
+  for (const auto& l : sorted) in += "\"" + l + "\"\n";
+  double t0 = env.now();
   ExecResult r = env.rsh(*w, script, &in, 3600);
-  size_t a = r.out.find("===RULES==="), b = r.out.find("===GRAPH==="), e = r.out.find("===END===");
-  if (a == std::string::npos || b == std::string::npos || e == std::string::npos) { *err = w->name + ": the bazel query did not finish (" + std::to_string(r.rc) + "): " + r.err.substr(0, 200); return false; }
+  out->seconds = env.now() - t0;
+  size_t a = r.out.find("===RULES==="), b = r.out.find("===GRAPH==="), e = r.out.find("===END==="), x = r.out.find("===ERR===");
+  std::string why = x == std::string::npos ? r.err.substr(0, 300) : r.out.substr(x + 9);
+  if (a == std::string::npos || b == std::string::npos || e == std::string::npos) { *err = w->name + ": the bazel query did not finish (exit " + std::to_string(r.rc) + "): " + why; return false; }
   std::set<std::string> rules = sched::parse_labels(r.out.substr(a + 10, b - a - 10));
   sched::RawGraph raw;
   sched::parse_graph(r.out.substr(b + 10, e - b - 10), &raw);
-  if (rules.empty() && closure) { *err = w->name + ": the bazel query returned no targets"; return false; }
+  if (rules.empty() && closure) { *err = w->name + ": the bazel query returned no targets: " + why; return false; }
+  if (raw.empty() && rules.size() > 1) { *err = w->name + ": the bazel query returned " + std::to_string(rules.size()) + " targets but no dependency edges (" + std::to_string(r.out.size()) + " bytes of output): " + why; return false; }
   std::set<std::string> nodes(wanted.begin(), wanted.end());
   if (closure) nodes.insert(rules.begin(), rules.end());
   out->deps = sched::restrict_graph(raw, nodes);
+  for (const auto& kv : out->deps) out->edges += kv.second.size();
   mkdir_p(dir);
   std::ofstream f(path + ".tmp");
-  for (const auto& kv : out->deps) { f << kv.first; for (const auto& x : kv.second) f << '\t' << x; f << '\n'; }
+  for (const auto& kv : out->deps) { f << kv.first; for (const auto& y : kv.second) f << '\t' << y; f << '\n'; }
   f.close();
   rename((path + ".tmp").c_str(), path.c_str());
   return true;

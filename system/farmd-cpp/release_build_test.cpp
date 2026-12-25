@@ -386,16 +386,21 @@ struct GraphRig : Rig {
   std::vector<std::pair<std::string, std::string>> edges = {{"//pkgs/devel/git:git", "//pkgs/devel/curl:curl"}, {"//pkgs/devel/git:git_nix", "//pkgs/devel/git:git"},
                                                            {"//pkgs/boot/amd:amd", "//pkgs/libc/libc:libc"}, {"//pkgs/core/ls:ls", "//pkgs/libc/libc:libc"}};
   int queries = 0;
-  GraphRig() {
+  std::string query_on, query_in, query_error;   // where the query ran, its labels, and what to say on stderr instead of answering
+  GraphRig(std::initializer_list<const char*> abis = {"amd64"}) : Rig(abis) {
     base_flags = "";
     static int n = 0;
     setenv("FARMCTL_CACHE_DIR", (td.path + "/cache" + std::to_string(++n)).c_str(), 1);
-    env.rsh_fn = [this](const Worker&, const std::string& s, const std::string* in) {
+    env.rsh_fn = [this](const Worker& w, const std::string& s, const std::string* in) {
       ExecResult r; r.rc = 0;
       if (s.find("===RULES===") != std::string::npos) {
         std::lock_guard<std::mutex> l(env.mu);
         queries++;
-        std::string rules = in ? *in : "";
+        query_on = w.name;
+        query_in = in ? *in : "";
+        if (!query_error.empty()) { r.out = "===RULES===\n===GRAPH===\n===END===\n===ERR===\n" + query_error; return r; }
+        std::string rules;
+        if (in) for (char ch : *in) if (ch != '"') rules += ch;   // the labels come quoted
         rules += "//pkgs/devel/curl:curl\n//pkgs/libc/libc:libc\n";
         std::string dot;
         for (const auto& e : edges) dot += "  \"" + e.first + "\" -> \"" + e.second + "\"\n";
@@ -501,6 +506,46 @@ TEST(progress_says_how_much_of_the_possible_parallelism_is_used) {
     if (m.rfind("parallelism [amd64]", 0) == 0 && m.find("ready nodes for") != std::string::npos && m.find("cores busy") != std::string::npos) saw_parallelism = true;
   }
   CHECK(saw_ready_line && saw_parallelism);
+}
+
+TEST(the_query_quotes_its_labels_runs_once_for_all_abis_on_the_worker_with_the_most_memory_and_says_why_it_failed) {
+  GraphRig g({"amd64", "aarch64"});
+  { std::ofstream(g.farm) << "{\"workers\":[{\"name\":\"w1\",\"abi\":\"amd64\",\"mem_gib\":8,\"farmd\":\"http://x/w1\",\"ssh\":[\"ssh\",\"w\"]},"
+                                  "{\"name\":\"w2\",\"abi\":\"aarch64\",\"mem_gib\":32,\"farmd\":\"http://x/w2\",\"ssh\":[\"ssh\",\"w\"]}]}"; }
+  g.edges.push_back({"//pkgs/libc/libcxx:c++", "//pkgs/libc/libc:libc"});
+  CHECK_EQ(g.go("world", ""), 0);
+  CHECK_EQ(g.queries, 1);                                          // one query for both ABIs
+  CHECK_EQ(g.query_on, std::string("w2"));                         // on the worker with the most memory, whatever its ABI
+  CHECK(g.query_in.find("\"//pkgs/core/ls:ls\"\n") != std::string::npos);   // labels are quoted: a + is an operator in a query
+  bool graph_line = false;
+  for (const auto& m : g.env.messages) if (m.rfind("graph: ", 0) == 0 && m.find("nodes") != std::string::npos && m.find("edges") != std::string::npos) graph_line = true;
+  CHECK(graph_line);
+  bool both = false, a = false, r = false;
+  for (const auto& m : g.env.messages) { if (m.rfind("graph [amd64]", 0) == 0) a = true; if (m.rfind("graph [aarch64]", 0) == 0) r = true; }
+  both = a && r;
+  CHECK(both);                                                     // a graph line for every ABI
+  GraphRig f;
+  f.query_error = "ERROR: syntax error at '+': //pkgs/x:libc++";
+  CHECK_EQ(f.go("world", ""), 0);                                  // falls back to the flat list...
+  bool said = false;
+  for (const auto& m : f.env.messages) if (m.find("syntax error at '+'") != std::string::npos && m.find("flat list") != std::string::npos) said = true;
+  CHECK(said);                                                     // ...and says why, with bazel's own words
+}
+
+TEST(a_graph_file_replaces_the_query_and_list_graph_builds_nothing) {
+  GraphRig g;
+  { std::ofstream f(g.td.path + "/g.tsv");
+    f << "//pkgs/devel/git:git\t//pkgs/devel/curl:curl\n//pkgs/devel/curl:curl\n//pkgs/devel/git:git_nix\t//pkgs/devel/git:git\n//pkgs/boot/amd:amd\n//pkgs/core/ls:ls\n"; }
+  CHECK_EQ(g.go("world", "--graph-from " + g.td.path + "/g.tsv"), 0);
+  CHECK_EQ(g.queries, 0);
+  CHECK_EQ(g.times_built("//pkgs/devel/curl:curl"), size_t(1));
+  size_t before = g.env.submitted.size();
+  CHECK_EQ(g.go("world", "--list-graph --graph-from " + g.td.path + "/g.tsv"), 0);
+  CHECK_EQ(g.env.submitted.size(), before);                        // nothing built
+  GraphRig f;
+  f.query_error = "ERROR: boom";
+  CHECK_EQ(f.go("world", "--list-graph"), 1);                      // a failed query is an error in the dry mode, never a build
+  CHECK(f.env.submitted.empty());
 }
 
 TEST(a_failing_query_falls_back_to_the_flat_list) {

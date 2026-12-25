@@ -23,11 +23,18 @@ std::string graph_cache_dir();
 struct GraphResult {
   std::map<std::string, std::set<std::string>> deps;   // every scheduled node -> its direct dependencies among them
   bool from_cache = false;
+  std::string worker;                                  // where the query ran
+  double seconds = 0;                                  // how long it took
+  size_t edges = 0;
 };
-// The dependency graph for `wanted` on the worker's tree: the nodes are the rule targets of the `//` repository that `wanted` depends on (with
+// Loads a graph file (one node per line: label, then its dependencies, tab separated; what the cache holds). false when it cannot be read.
+bool load_graph_file(const std::string& path, GraphResult* out);
+// The worker to run the query on: the one with the most memory (then CPUs) that has the tree. The graph does not depend on the ABI.
+const Worker* query_worker(const FarmConfig& cfg);
+// The dependency graph for `wanted` (the labels of every ABI) on the tree of the commit, queried once on the best worker: the nodes are the rule targets of the `//` repository that `wanted` depends on (with
 // closure false: only `wanted`, whose dependencies elsewhere are taken as built, for --resume), the edges the dependencies between them, also through
 // external repositories and files. The query runs once per commit, ABI and label set: the answer is cached. false with *err when it cannot be had.
-bool acquire_graph(Env& env, const FarmConfig& cfg, const Profile& prof, const std::string& commit, const std::string& abi, const std::vector<std::string>& wanted,
+bool acquire_graph(Env& env, const FarmConfig& cfg, const Profile& prof, const std::string& commit, const std::vector<std::string>& wanted,
                    bool closure, GraphResult* out, std::string* err);
 // The labels of `roots` and everything they depend on within `deps`.
 std::set<std::string> closure_of(const std::map<std::string, std::set<std::string>>& deps, const std::vector<std::string>& roots);

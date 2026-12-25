@@ -372,6 +372,8 @@ const char* kHelp =
     "  --report FILE        write the JSON report              --json   print the JSON report instead of the table\n"
     "  --list               print the resolved targets per manifest and ABI and exit\n"
     "  --no-graph           build the flat list in chunks, without the dependency graph (default: leaves first, each node once, dependents blocked by a failure)\n"
+    "  --list-graph         read the dependency graph and print its size, levels, ready set and roots; build nothing\n"
+    "  --graph-from FILE    use a graph file (a cached graph: one node per line, then its dependencies, tab separated) instead of querying\n"
     "  --no-gc              do not clean the workers' disks before and after the run (farmctl farm gc --help)\n"
     "  --no-sync            do not distribute the tree         --poll S   seconds between polls (default 15)\n"
     "  --progress-interval S   seconds between the progress lines, one per manifest and ABI (default 15)\n"
@@ -459,8 +461,8 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   if (sub == "--help" || sub == "-h" || sub == "help") { fputs(kHelp, stdout); return 0; }
   ParsedArgs a;
   std::string err;
-  if (!parse_args(args, {"config", "commit", "manifest", "gate", "targets", "only", "abis", "chunk", "retries", "resume", "report", "poll", "progress-interval", "repo", "tree", "label"},
-                  {"allow-dirty", "no-graph", "no-gc", "fail-fast", "keep-going", "json", "list", "no-sync", "no-background-everything", "detach", "write", "help", "h"}, false, &a, &err)) {
+  if (!parse_args(args, {"config", "commit", "manifest", "gate", "targets", "only", "abis", "chunk", "retries", "resume", "report", "graph-from", "poll", "progress-interval", "repo", "tree", "label"},
+                  {"allow-dirty", "no-graph", "list-graph", "no-gc", "fail-fast", "keep-going", "json", "list", "no-sync", "no-background-everything", "detach", "write", "help", "h"}, false, &a, &err)) {
     fprintf(stderr, "farmctl: %s\n%s", err.c_str(), kHelp);
     return kUsage;
   }
@@ -663,7 +665,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
       gc_log.push(j);
     }
   };
-  if (!a.has("no-gc")) {
+  if (!a.has("no-gc") && !a.has("list-graph")) {
     gc::Options go;
     go.max_age = 7200; go.trees = false;
     note_gc("before", gc::gc_all(env, cfg, all_workers, go));
@@ -699,25 +701,69 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
 
   // ---- the dependency graph: leaves first, each node once --------------------------------------------------------------------------------------
   std::unique_ptr<GraphFeed> gfeed;
-  if (!a.has("no-graph")) {
+  const bool list_graph = a.has("list-graph");
+  if (!a.has("no-graph") || list_graph) {
     bool any_blocking = false;
     std::set<std::string> abis_in;
-    for (const auto& p : plans) { any_blocking = any_blocking || p.gate == "blocking"; for (const auto& kv : p.targets) if (!kv.second.empty()) abis_in.insert(kv.first); }
-    gfeed.reset(new GraphFeed(chunk, any_blocking ? -10 : 0));   // advisory work queues behind the blockers' at farmd
-    for (const auto& abi : abis_in) {
-      std::vector<std::string> wanted, blocking_roots;
-      for (const auto& p : plans) {
-        auto it = p.targets.find(abi);
-        if (it == p.targets.end()) continue;
-        wanted.insert(wanted.end(), it->second.begin(), it->second.end());
-        if (p.gate == "blocking") blocking_roots.insert(blocking_roots.end(), it->second.begin(), it->second.end());
+    std::map<std::string, std::vector<std::string>> wanted_abi, blocking_abi;
+    std::vector<std::string> wanted_all;
+    for (const auto& p : plans) {
+      any_blocking = any_blocking || p.gate == "blocking";
+      for (const auto& kv : p.targets) {
+        if (kv.second.empty()) continue;
+        abis_in.insert(kv.first);
+        wanted_abi[kv.first].insert(wanted_abi[kv.first].end(), kv.second.begin(), kv.second.end());
+        if (p.gate == "blocking") blocking_abi[kv.first].insert(blocking_abi[kv.first].end(), kv.second.begin(), kv.second.end());
+        wanted_all.insert(wanted_all.end(), kv.second.begin(), kv.second.end());
       }
-      GraphResult g;
-      std::string gerr, cyc;
-      env.log("graph [" + abi + "]: reading the dependency graph (bazel query on a worker; cached per commit)");
-      if (!acquire_graph(env, cfg, prof, commit, abi, wanted, !a.has("resume"), &g, &gerr)) { env.log("graph: " + gerr + "; building the flat list in chunks instead"); gfeed.reset(); break; }
-      if (!gfeed->add_abi(abi, g.deps, closure_of(g.deps, blocking_roots), &cyc)) return fail("the dependency graph has a cycle, nothing was built: " + cyc);
-      env.log(fmt("graph [%s]: %zu nodes%s", abi.c_str(), g.deps.size(), g.from_cache ? " (from the cache)" : ""));
+    }
+    gfeed.reset(new GraphFeed(chunk, any_blocking ? -10 : 0));   // advisory work queues behind the blockers' at farmd
+    GraphResult g;
+    std::string gerr, cyc;
+    bool have = false;
+    if (a.has("graph-from")) {
+      have = load_graph_file(a.get("graph-from"), &g);
+      if (!have) return fail("cannot read the graph file " + a.get("graph-from"));
+      g.from_cache = true;
+    } else {
+      const Worker* qw = query_worker(cfg);
+      env.log("graph: reading the dependency graph (one bazel query on " + std::string(qw ? qw->name : "?") + ", the worker with the most memory; cached per commit)");
+      have = acquire_graph(env, cfg, prof, commit, wanted_all, !a.has("resume"), &g, &gerr);
+    }
+    if (!have && list_graph) return fail("the dependency graph could not be had: " + gerr);   // a dry mode never builds
+    if (!have) { env.log("graph: " + gerr + "; building the flat list in chunks instead"); gfeed.reset(); }
+    else {
+      env.log(g.from_cache ? fmt("graph: %zu nodes, %zu edges, from the cache or file", g.deps.size(), g.edges)
+                           : fmt("graph: %zu nodes, %zu edges, queried in %.0f s on %s", g.deps.size(), g.edges, g.seconds, g.worker.c_str()));
+      for (const auto& abi : abis_in) {   // the graph does not depend on the ABI: each ABI takes the part its labels need
+        std::set<std::string> nodes = a.has("resume") ? std::set<std::string>(wanted_abi[abi].begin(), wanted_abi[abi].end()) : closure_of(g.deps, wanted_abi[abi]);
+        std::map<std::string, std::set<std::string>> deps;
+        for (const auto& n : nodes) {
+          auto& d = deps[n];
+          auto it = g.deps.find(n);
+          if (it != g.deps.end()) for (const auto& x : it->second) if (nodes.count(x)) d.insert(x);
+        }
+        if (!gfeed->add_abi(abi, deps, closure_of(deps, blocking_abi[abi]), &cyc)) return fail("the dependency graph has a cycle, nothing was built: " + cyc);
+        env.log(fmt("graph [%s]: %zu nodes", abi.c_str(), deps.size()));
+      }
+      if (list_graph) {   // a dry mode: what the scheduler would do, without building anything
+        for (const auto& abi : abis_in) {
+          sched::Scheduler& sc = *gfeed->sched[abi];
+          std::map<size_t, size_t> levels;
+          std::vector<std::string> roots;
+          size_t edges = 0;
+          for (const auto& l : sc.labels()) { levels[sc.level(l)]++; if (sc.height(l) == 0) roots.push_back(l); }
+          for (const auto& l : wanted_abi[abi]) (void)l;
+          for (const auto& kv : g.deps) if (sc.has(kv.first)) edges += kv.second.size();
+          printf("[%s] %zu nodes, %zu edges, %zu levels, ready set %zu, %zu roots\n", abi.c_str(), sc.stats().total, edges, levels.size(), sc.ready(), roots.size());
+          printf("  level histogram (level: nodes; level 0 are the leaves, built first):\n");
+          for (const auto& kv : levels) printf("    %3zu: %zu\n", kv.first, kv.second);
+          printf("  roots (nothing depends on them):\n");
+          for (size_t k = 0; k < roots.size() && k < 15; k++) printf("    %s\n", roots[k].c_str());
+          if (roots.size() > 15) printf("    ... and %zu more\n", roots.size() - 15);
+        }
+        return kOk;
+      }
     }
   }
 
