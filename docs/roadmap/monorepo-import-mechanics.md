@@ -126,6 +126,34 @@ Every import records, per file, **source repository, source commit, original pat
 
 **`.literate/repository-lineage.json` is not written by the importer.** The plan says provenance goes there, but that file's nodes are Literate AI project identities (`urn:literate-ai:schema:v1:repository-lineage-node`, exact revisions, content identities of whole projects, with a 128-node limit) that `litai reparent` computes and validates; an importer writing them by hand would produce nodes that do not verify. The src and ports repositories enter the lineage as parents of the monorepo through litai, at the cutover (phase 5); the per-file provenance above is what litai does not carry. This is a deviation from the plan, **decided by the operator on 2026-12-20**: provenance lives in `build/fetch/provenance` and the path map only.
 
+## Fetching reference components: `srcref` (no Python)
+
+A reference component (`pkgs/<category>/<name>/` with `SOURCE.json`, `patches/`, no upstream source) is fetched by the `source_refs` module
+extension (`build/fetch/source_ref.bzl`). The fetch stage is Python-free (operator, 2026-12-24: Python is not a base build-time or runtime
+requirement); `source_ref.py`, `tree_digest.py`, `go_modcache.py`, `unpack_upstream.py` and `test_lzip.py` are gone and `build/fetch/srcref.{h,cc}`
+(C++17, standard library and POSIX only) replaced them:
+
+| Step | Who |
+|---|---|
+| download by sha256, mirrors tried in order, Go proxy downloads, archive extraction (tar.gz, xz, bz2, zst, zip) | Bazel: `rctx.download`, `rctx.extract` |
+| `SOURCE.json` validation (`srcref check`): a missing commit, sha256, name, urls or result_digest is a hard error, so a malformed `SOURCE.json` never builds | `srcref` |
+| archive sniffing (`magic`) and lzip decoding (`unlz`; Python's `lzma` module is not needed) | `srcref` |
+| the patch stage (`finish`): `patch -s -pN` for `patches` then this architecture's `arch_patches`, `delete`, removal of the `.orig` backups patch made, `result_digest` check (`SOURCE_REF_ARCH` or the host selects the digest of a per-architecture map) | `srcref`, which runs the host `patch` |
+| tree digest (`digest`), identical to the old `tree_digest.py` including its code-point file ordering, the symlink-to-directory quirk of `os.walk`, and the executable bit | `srcref` |
+| Go module cache (`gomod`): go.mod and zip hashes checked against `go.sum` h1 hashes (own zip reader and inflate) | Bazel downloads, `srcref` verifies |
+| `cargo_vendor`, `zig_deps`, `extra_archives`, `bazel_archive` | Starlark in `source_ref.bzl`, as before (`tar` for the last two) |
+| `import` (was `unpack_upstream.py`, including `--from-file` and `--normalize`): unpack a tarball in tree, apply patches, drop upstream Bazel files, write `SOURCE.json` (byte-identical JSON formatting) and the provenance file | `srcref import`; run `bazel run //build/fetch:srcref -- import ...` or set `SRCREF` for `tools/portgen`; the tarball is unpacked with the host `tar`, a missing `--from-file` downloads with `curl` |
+
+**Bootstrap.** A repository rule cannot use a `cc_binary`, because no toolchain is resolved at fetch time. `srcref_tool` (also in `source_ref.bzl`)
+therefore compiles the three `srcref` sources once with the host C++ compiler (`c++`, then `clang++`, `g++`; `CXX` overrides) into
+`@srcref_tool//:srcref`, which every `source_ref` repository runs. A host with only the FreeBSD base needs nothing else for a fetch: `c++` (clang), `patch`
+and `tar` are base utilities, and `git` only for a `git` kind (none is in use). No prebuilt binary is checked in and none is downloaded. The same
+sources are `//build/fetch:srcref` (a normal `cc_binary` for the exec platform) and are tested by `//build/fetch:srcref_test`
+(validation, digest, ordering, patch stage, lzip, zip and Go hashes, JSON writer, import).
+
+Not carried over: the kind `command` (its `build/fetch/commands` directory does not exist and no `SOURCE.json` uses it; validation still names it and the
+fetch fails with a message), and the old standalone `source_ref.py fetch` (it downloaded with urllib; downloads are now Bazel's).
+
 ## Rewriting labels and path literals
 
 ### What the BUILD files contain

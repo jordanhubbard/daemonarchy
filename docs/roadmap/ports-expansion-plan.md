@@ -175,7 +175,7 @@ Total 104 origins.
 ## Changes while importing
 
 - Batch 1 imported 11 of 16: `dns/libidn2` waits for `devel/libunistring`, which is a converted `port()` rule (`:pkg`) that an `upstream_build` cannot depend on; it moves to the batch that converts libunistring natively. `lang/gawk` (the source is a `.tar.lz`; the fetcher has no lzip reader), `devel/libunwind` (three patches and an LLVM libunwind already in base) and `devel/protobuf-c` (needs `devel/protobuf` checked) moved to a later batch. `databases/lmdb0` and `devel/boost-libs` were already native under their origin and were counted twice by the first ranking.
-  Resolved: `port_install` now also provides PkgOutputInfo (its tree re-rooted from usr/local to usr), so an `upstream_build` can depend on any converted port; the source fetcher reads `.tar.lz` (`source_ref.lzip_decompress`, standard library, `build/fetch/test_lzip.py`). `libidn2` and `gawk` follow in batch 2.
+  Resolved: `port_install` now also provides PkgOutputInfo (its tree re-rooted from usr/local to usr), so an `upstream_build` can depend on any converted port; the source fetcher reads `.tar.lz` (`srcref unlz`, C++, `build/fetch/srcref_test.cc`). `libidn2` and `gawk` follow in batch 2.
 
 ## Procedure per batch
 

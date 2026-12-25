@@ -9,7 +9,7 @@
 The port's Makefile is read, not run (no make): plain assignments only, `.if` and `.for` blocks are skipped and counted, the common
 variable modifiers (:tl :tu :S/x/y/) are expanded, and what cannot be expanded is reported, never guessed.  The distfile comes from
 the upstream URL when it can be derived (GitHub) or from the FreeBSD distfile cache by file name, and its SHA-256 must equal the
-port's distinfo.  build/fetch/unpack_upstream.py unpacks it, applies files/patch-* and records SOURCE.json.  The recipe is chosen
+port's distinfo.  `srcref import` (build/fetch/srcref.cc) unpacks it, applies files/patch-* and records SOURCE.json.  The recipe is chosen
 from USES: cmake, meson, GNU configure (with or without autoreconf) and plain make are generated; qmake, cargo, go, python, perl,
 gnome and other ecosystems are reported as "manual" with the reason.  Dependencies that already exist in the monorepo become `deps`;
 the others are listed in a comment, as the old converter did.  A generated package is a first draft: the farm build decides.
@@ -543,6 +543,11 @@ def build_text(port, system, dest, tree, manifest, dist, links=()):
     return out, deps, missing
 
 
+def srcref_cmd():
+    """The srcref tool (build/fetch/srcref.cc, C++): $SRCREF, a built binary, or `bazel run` of the target."""
+    return [os.environ["SRCREF"]] if os.environ.get("SRCREF") else ["bazel", "run", "//build/fetch:srcref", "--"]
+
+
 def fetch(name, sha, url, distdir):
     path = os.path.join(distdir, name)
     os.makedirs(os.path.dirname(path), exist_ok=True)   # a DIST_SUBDIR makes the name "subdir/file"
@@ -650,7 +655,7 @@ def convert(origin, args, manifest):
         else:
             return {"origin": origin, "status": "skip", "reason": "src already exists"}
     path, url = fetch(df[0], df[1], df[2], args.distdir)
-    cmd = [sys.executable, os.path.join(args.tree, "build/fetch/unpack_upstream.py"), "--dest", dest, "--url", url, "--sha256", df[1], "--from-file", path,
+    cmd = srcref_cmd() + ["import", "--dest", dest, "--url", url, "--sha256", df[1], "--from-file", path,
            "--version", port.version, "--license", port.mk.get("LICENSE"), "--origin", origin]
     for p in port.patches:
         cmd += ["--patch", p]
@@ -675,7 +680,7 @@ def convert(origin, args, manifest):
             meta["dropped_symlinks"] = [list(x) for x in links]
         json.dump(meta, open(os.path.join(full, "SOURCE.json"), "w"), indent=1)
         open(os.path.join(full, "SOURCE.json"), "a").write("\n")
-        subprocess.run([sys.executable, os.path.join(args.tree, "build/fetch/unpack_upstream.py"), "--normalize", dest], cwd=args.tree, capture_output=True, check=True)
+        subprocess.run(srcref_cmd() + ["import", "--normalize", dest], cwd=args.tree, capture_output=True, check=True)
     if links:
         text, deps, missing = build_text(port, system, dest, args.tree, manifest, df, links)
         res["symlinks"] = len(links)
