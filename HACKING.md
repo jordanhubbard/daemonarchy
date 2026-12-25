@@ -1488,7 +1488,7 @@ sh build-hwtrace-image.sh -I daemonarchy-1.6.2-amd64.iso \
 ```
 
 The builder needs Python 3 (`python3` or `python3.12`): it runs
-`tools/boottrace/stick.py write-map` on the assembled image, which fails the
+`stick write-map` on the assembled image, which fails the
 build unless `STATE.TXT` and every `TRACES/` slot are contiguous.
 
 The result is `out/daemonarchy-hwtrace-<version>-amd64.img` (about 390 MB)
@@ -1512,11 +1512,11 @@ those sectors through `EFI_BLOCK_IO`, flushes the partition and the disk,
 and reads them back through the disk's BlockIo. It does not write through
 the firmware FAT driver. On the MSI Raider, FAT-driver writes were
 acknowledged, read back from the driver's cache, and never reached the
-stick. `stick.py check-map IMAGE` verifies a map, and `write-map` rewrites
+stick. `stick check-map IMAGE` verifies a map, and `write-map` rewrites
 it. A stick without a map, such as one made by an older builder, falls back
 to the FAT driver.
 
-`tools/boottrace/qemu-stick-test.py IMAGE --vars VARS.fd --log LOG` boots an
+`tools/boottrace/qemu-stick-test.py IMAGE --vars VARS.fd --log LOG` (retired from `main`; it is on `release/1.6.2` and `release/1.6.3`) boots an
 image under QEMU/OVMF. It resets silent boots the way laptop firmware does.
 On an arm64 host, add `--cpu Westmere` (x86 TCG). For the failure tests,
 build an image with `-S -x knobs.conf`, where `knobs.conf` holds
@@ -1528,10 +1528,13 @@ acknowledges those writes without making them, which imitates the MSI.
 Write a queue on any host with mtools; Linux can also mount `DATRACE`
 directly:
 
+`stick` is `bazel-bin/tools/boottrace/stick` (`bazel build //tools/boottrace:stick`;
+the decoder is `//tools/boottrace:decode-boottrace`).
+
 ```sh
-tools/boottrace/stick.py queue IMAGE-or-DEVICE-or-MOUNT experiments.txt
-tools/boottrace/stick.py status TARGET
-tools/boottrace/stick.py traces TARGET --out traces/   # readable text
+stick queue IMAGE-or-DEVICE-or-MOUNT experiments.txt
+stick status TARGET
+stick traces TARGET --out traces/   # readable text
 ```
 
 An experiments file is a list of `[name]` blocks. Each line is
@@ -1552,7 +1555,7 @@ debug.boottrace.from_sub=0x4800000
 
 `queue` replaces the queue and keeps filed traces; `--reset-traces` deletes
 them. It also starts a new queue generation (`epoch=` in `STATE.TXT`).
-`stick.py` rewrites `STATE.TXT` and the slots in place: raw through the map
+`stick` rewrites `STATE.TXT` and the slots in place: raw through the map
 on an image or device, and without truncation on a mounted volume. Their
 sectors therefore never move.
 
@@ -1568,9 +1571,9 @@ sectors therefore never move.
    it. In that case the last kernel trace stays in NVRAM; read it with
    `boottrace show` or the Windows reader. It also stops when the same
    experiment would be staged a third time in a row
-   (`boottrace_max_repeat`, default 2). A new `stick.py queue` or
+   (`boottrace_max_repeat`, default 2). A new `stick queue` or
    `boottrace clear` starts over.
-3. Detach the stick and bring it back. Read `TRACES/` with `stick.py traces`
+3. Detach the stick and bring it back. Read `TRACES/` with `stick traces`
    and `DUMPS/`, write the next queue and reattach.
 
 ### Zooming in and the NVRAM budget

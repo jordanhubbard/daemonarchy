@@ -10,11 +10,6 @@ TEST_INPUTS = {
     "apple_firmware_offline_py": [
         "//:scripts/import-apple-bcm4364-firmware.py",
     ],
-    "boottrace_tools_py": [
-        "//:tools/boottrace/decode-boottrace.py",
-        "//:tools/boottrace/stick.py",
-        "//:tools/windows/read-boottrace.ps1",
-    ],
     "docs_lifecycle_py": [
         "//:.claude/skills/fleet-workers/SKILL.md",
         "//:CHANGELOG.md",

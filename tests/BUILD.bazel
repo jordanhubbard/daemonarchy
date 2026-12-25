@@ -7,7 +7,6 @@ exports_files(glob(["**"], exclude = ["BUILD.bazel"]))
 # A target is the file name with its extension: apple_firmware_offline_py runs tests/apple-firmware-offline.py.
 # pwsh exits 46 inside the Bazel sandbox (it starts with a bare environment outside it), so this one is unsandboxed.
 repo_test("apple_firmware_offline_py")
-repo_test("boottrace_tools_py", tags = ["no-sandbox"])
 repo_test("hwtrace_net_sh")
 repo_test("install_world_rules_sh")
 repo_test("fleet_config_py")
