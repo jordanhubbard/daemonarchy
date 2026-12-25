@@ -165,6 +165,8 @@ function runHtml(r){
     for(const [abi,p] of pr){const f=p.cores_total?p.cores_busy/p.cores_total:0,lim=f<.5&&p.ready_width<p.cores_total?'<span class="warn">limited by the dependency graph (ready set is narrow)</span>':f<.5&&p.free_slots>0?'<span class="neu">room to spare, work is ready</span>':"";
       h+="<tr><td>"+esc(abi)+"</td><td>"+bar(f,undefined,p.cores_busy+" of "+p.cores_total+" cores")+" <span class='dim'>"+p.cores_busy+" / "+p.cores_total+"</span></td><td class='num'>"+p.ready_width+"</td><td class='num'>"+p.free_slots+"</td><td class='num'>"+p.chunks_running+"</td><td class='num'>"+p.running_nodes+"</td><td class='num'>"+p.waiting+"</td><td>"+lim+"</td></tr>"}
     h+="</table>"}
+  for(const k of ["pool","pool_background"]){const q=r[k];
+    if(q)h+="<div class='dim'>task pool"+(k==="pool"?"":" (background)")+": <b>"+(q.depth||0)+"</b> in backlog, "+(q.claimed||0)+" claimed, "+(q.running||0)+" running, "+(q.done||0)+" done"+(q.failed?", <span class='bad'>"+q.failed+" failed</span>":"")+", "+(q.stolen||0)+" stolen"+(q.requeued?", "+q.requeued+" lease requeues":"")+(q.duplicates?", "+q.duplicates+" duplicate results":"")+"</div>"}
   const fr=r.failed_roots||[];
   if(fr.length){h+='<table><tr><th>failed root</th><th>ABI</th><th class="num">blocked dependents</th><th>examples</th><th>worker</th><th>task</th></tr>';
     for(const f of fr)h+="<tr><td><code>"+esc(f.label)+"</code></td><td>"+esc(f.abi)+"</td><td class='num bad'>"+(f.blocks||0)+"</td><td class='dim'>"+(f.examples||[]).map(esc).join(", ")+"</td><td>"+esc(f.worker||"")+"</td><td><code>"+esc(f.task||"")+"</code></td></tr>";

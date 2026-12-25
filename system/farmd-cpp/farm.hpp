@@ -13,6 +13,8 @@
 #include <vector>
 
 #include "config.hpp"
+#include "pool.hpp"
+#include "pool_gate.hpp"
 #include "resources.hpp"
 #include "runner.hpp"
 #include "scheduler.hpp"
@@ -96,6 +98,7 @@ class Farm {
   const std::string& version() const { return version_; }
   Updater* updater() const { return updater_; }
   Mesh* mesh() const { return mesh_; }
+  pool::PoolRegistry& pools() { return *pools_; }   // the shared task pools this farmd is the authority for (pool.hpp, /v1/pool)
   SrcService& srcsync();                       // the worker half of source shard distribution (srcsync_service.hpp)
   Scheduler& scheduler() { return sched_; }
   const Config& config() const { return cfg_; }
@@ -166,6 +169,8 @@ class Farm {
   std::thread loop_;
   std::mutex save_mu_;
   std::atomic<int> active_waiters_{0};
+  std::unique_ptr<pool::PoolRegistry> pools_;
+  std::unique_ptr<PoolGate> pool_gate_;   // last: its thread calls back into the farm and must stop first
 };
 
 // Validates an input or artifact name: relative, no traversal, safe characters.

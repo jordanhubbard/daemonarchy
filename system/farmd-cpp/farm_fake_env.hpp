@@ -97,6 +97,12 @@ struct FakeEnv : Env {
     { std::lock_guard<std::mutex> l(mu); priorities.push_back({key, prio}); }
     return submit(w, key, wall, lk, lv, script);
   }
+  std::vector<std::map<std::string, std::string>> labelled;        // the extra labels (pool claims) of every submit_labeled, with "worker" and "key" added
+  Submitted submit_labeled(const Worker& w, const std::string& key, long long wall, const std::string& lk, const std::string& lv, const std::string& script, int prio,
+                           const std::map<std::string, std::string>& labels) override {
+    { std::lock_guard<std::mutex> l(mu); auto m = labels; m["worker"] = w.name; m["key"] = key; labelled.push_back(m); }
+    return submit_prio(w, key, wall, lk, lv, script, prio);
+  }
   void cancel(const Worker&, const std::string& id) override { std::lock_guard<std::mutex> l(mu); cancelled.push_back(id); }
   TaskInfo task(const Worker& w, const std::string& id) override {
     TaskInfo ti;

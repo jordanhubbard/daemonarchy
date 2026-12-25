@@ -62,6 +62,14 @@ Json openapi_spec() {
   add("/v1/src/index", "get", "This node's source shard digests and their generation (no token: content-addressed); ?since=GEN&inst=ID answers with only the change since GEN", "mesh", false);
   add("/v1/mesh/jobs", "post", "Submit a mesh job: this node owns it, replicates it, and another node takes it over if this one dies", "mesh");
   add("/v1/mesh/jobs", "get", "The merged job ledger of the mesh (local=1: this node only)", "mesh");
+  add("/v1/pool/{id}", "post", "Open (create) a shared task pool hosted by this node: {config?}; GET shows depth, claimed, running, done, failed, stolen", "pool");
+  add("/v1/pool/{id}/items", "post", "Add work items {items:[{id,kind,abi,priority,payload,hint}]} (idempotent by id); GET lists them", "pool");
+  add("/v1/pool/{id}/claim", "post", "Claim up to want items: {worker,slots,running,queued,want,abis?} -> claims with epoch, ttl_s, payload, hint; may steal", "pool");
+  add("/v1/pool/{id}/begin", "post", "Verify a claim before work (compare-and-swap claimed->running): {worker,item,epoch} -> ok|stolen|done", "pool");
+  add("/v1/pool/{id}/heartbeat", "post", "Renew the lease of a running item: {worker,item,epoch} -> ok|lost", "pool");
+  add("/v1/pool/{id}/complete", "post", "Report an item ended (first success wins): {worker,item,epoch,ok,retry?,result?} -> accepted|duplicate|ignored", "pool");
+  add("/v1/pool/{id}/release", "post", "Give an unstarted claim back to the pool: {worker,item,epoch}", "pool");
+  add("/v1/pool/{id}/events", "get", "Pool events after a sequence number (claim, steal, begin, done, requeue, ...): ?after=N", "pool");
   add("/v1/srcsync/assemble", "post", "Assemble a source tree from a shard manifest (a job; mesh holders first, then the manifest's URLs): {manifest, tree, base?, cache?, mesh?}", "srcsync");
   add("/v1/srcsync/gc", "post", "Drop old trees (not the newest ones, not those a task builds in) and the shards only they used: {farm_dir, cache?, keep?}", "srcsync");
   add("/v1/srcsync/jobs/{id}", "get", "State of an assemble or gc job", "srcsync");
@@ -138,6 +146,18 @@ Response handle_request(Farm& farm, Auth& auth, const Request& rq) {
         return json_response(202, path == "/v1/srcsync/gc" ? svc.gc(body) : svc.assemble(body));
       }
       throw ApiError{404, "not_found", "no such endpoint"};
+    }
+    if (path == "/v1/pool" || path.rfind("/v1/pool/", 0) == 0) {   // the shared task pool (pool.hpp): this farmd is the authority of the pools it hosts
+      Json body = Json::object();
+      if (m == "POST") {
+        std::string err;
+        if (!Json::parse(rq.body.empty() ? "{}" : rq.body, &body, &err) || !body.is_object()) throw ApiError{400, "bad_request", "body is not a JSON object"};
+      }
+      std::string q;
+      for (const auto& kv : rq.query) q += (q.empty() ? "" : "&") + kv.first + "=" + kv.second;
+      int code = 200;
+      Json out = farm.pools().handle(m, path.substr(8), q, body, &code);
+      return json_response(code, out);
     }
     if (path.rfind("/v1/mesh", 0) == 0) {
       Mesh* mesh = farm.mesh();

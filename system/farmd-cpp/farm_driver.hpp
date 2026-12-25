@@ -18,6 +18,7 @@
 
 #include "farm_exec.hpp"
 #include "json.hpp"
+#include "pool.hpp"
 #include "srcsync.hpp"
 
 namespace farmd {
@@ -90,6 +91,13 @@ class Env {
                                 const std::string& script, int priority) {
     (void)priority;
     return submit(w, key, wall, label_key, label_val, script);
+  }
+  // The same with extra labels on the task (the pool claim: pool.home, pool.id, pool.item, pool.epoch, pool.worker; see pool_gate.hpp). An Env that
+  // cannot label ignores them.
+  virtual Submitted submit_labeled(const Worker& w, const std::string& key, long long wall, const std::string& label_key, const std::string& label_val,
+                                   const std::string& script, int priority, const std::map<std::string, std::string>& labels) {
+    (void)labels;
+    return submit_prio(w, key, wall, label_key, label_val, script, priority);
   }
   // Cancels a task this driver submitted (a Ctrl-C); an Env that cannot ignores it.
   virtual void cancel(const Worker& w, const std::string& id) { (void)w; (void)id; }
@@ -252,6 +260,9 @@ struct Chunk {
   std::vector<std::string> failed;
   std::string base;                         // the output base (a directory name under out_root) the chunk builds in
   int priority = 0;                         // the farmd task priority this chunk was fed with (a Feed)
+  std::string item;                         // pool mode: the item of the shared pool this chunk is (Hooks::pool), and the epoch of the claim it runs under
+  long long epoch = 0;
+  std::vector<std::string> hint;            // the working set a thief can prefetch (source shards, a base), carried in the pool item
   int slot = -1;                            // the worker's output base slot this chunk builds in (stable bases only)
   bool full_tree = false;                   // on-demand source (srcsync.lazy): the chunk found a package missing, so it is given the whole tree
   std::vector<std::string> failed_labels;   // of `targets`, the labels the log of a failed task names as failed (empty: it did not say)
@@ -298,7 +309,7 @@ struct Shared {
   }
 };
 // Chunks made while the run goes on, from a dependency graph (release_build.cpp, sched.hpp): only nodes whose dependencies are built are pulled.
-struct FedChunk { std::vector<std::string> targets; int priority = 0; };
+struct FedChunk { std::vector<std::string> targets; int priority = 0; std::vector<std::string> hint; };
 class Feed {
  public:
   virtual ~Feed() = default;
@@ -333,6 +344,14 @@ struct Hooks {
   Shared* shared = nullptr;
   std::string tag = "run";
   bool yield = false;   // place a chunk only when no other run sharing `shared` has one queued for that ABI
+  // The shared task pool (docs/farm-pool.md). With `pool` set the chunks are items of a pool hosted by one farmd instead of being placed by this run: each
+  // worker is claimed for up to its slots plus `pool_overcommit` items, an item a worker has not started can be taken by an idle one, the worker's farmd
+  // verifies the claim before it starts the task, and the pool (not this process) is where the truth about every item lives.
+  pool::Authority* pool = nullptr;
+  std::string pool_home, pool_id;                                              // the authority's endpoint and the pool's id (task labels, so farmds can verify)
+  long long pool_overcommit = 2;
+  std::function<void(const std::string& ev, const Json& fields)> pool_event;   // every pool event, in order (the release ledger)
+  std::function<void(const Json& status)> pool_status;                         // the pool's counts after each round (the progress snapshot)
 };
 
 // deadline: absolute time on env.now() after which the run gives up (0: eight hours from now).

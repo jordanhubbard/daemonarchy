@@ -155,7 +155,7 @@ TEST(json_roundtrip_and_errors) {
   Json x; CHECK(!Json::parse(deep, &x, &err));
 }
 
-TEST_MAIN()
+
 
 TEST(a_node_refuses_work_at_its_own_queued_per_running_capacity) {
   double now = 0, v = 0.9;   // busy enough that nothing starts, not busy enough to reject on utilization
@@ -193,3 +193,23 @@ TEST(a_node_starts_a_task_only_when_the_free_memory_covers_its_estimate_beyond_w
   CHECK_EQ(started, (V{"t1", "t2"}));
 }
 
+
+// The start gate (pool claims): a deferred head does not hold up the tasks behind it, a dropped one never starts, and without a gate nothing changes.
+TEST(start_gate_defers_drops_and_does_not_block_the_queue) {
+  Fix f;
+  std::map<std::string, int> verdict{{"t1", 1}, {"t2", 2}, {"t3", 0}};
+  std::vector<int> budgets;
+  f.s.set_start_gate([&](const TaskPtr& t, int budget) { budgets.push_back(budget); return verdict[t->id]; });
+  for (int i : {1, 2, 3}) f.s.admit(task(i));
+  std::vector<std::string> dropped;
+  f.s.pump([&](const TaskPtr& t) { f.started.push_back(t->id); }, [&](const TaskPtr& t) { dropped.push_back(t->id); });
+  CHECK_EQ(f.started, V{"t3"});               // t1 was deferred (its claim is being verified), t2 dropped (stolen), t3 started
+  CHECK_EQ(dropped, V{"t2"});
+  CHECK_EQ(ids(f.s.queue()), V{"t1"});        // t1 stays queued, still ahead of whatever is admitted later
+  CHECK(!budgets.empty() && budgets[0] == 2);
+  verdict["t1"] = 0;
+  f.s.pump([&](const TaskPtr& t) { f.started.push_back(t->id); });
+  CHECK_EQ(f.started, (V{"t3", "t1"}));
+}
+
+TEST_MAIN()

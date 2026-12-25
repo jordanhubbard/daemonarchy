@@ -44,7 +44,12 @@ class Scheduler {
   void reprioritize();
   TaskPtr remove_queued(const std::string& id);
   // Start queued tasks, head first, while utilization allows. Returns started tasks.
-  std::vector<TaskPtr> pump(const std::function<void(const TaskPtr&)>& start);
+  // `drop` is called for a task the start gate refuses for good (it is removed from the queue and never started).
+  std::vector<TaskPtr> pump(const std::function<void(const TaskPtr&)>& start, const std::function<void(const TaskPtr&)>& drop = nullptr);
+  // The gate is asked about a queued task at the moment it could start (a free slot, utilization allows): 0 start it, 1 not now (the next one is
+  // looked at), 2 drop it. Its second argument is how many more tasks may start. Used by the pool claims (pool_gate.hpp).
+  using GateFn = std::function<int(const TaskPtr&, int budget)>;
+  void set_start_gate(GateFn g) { gate_ = std::move(g); }
   void finished(const std::string& id);
   void add_running(const TaskPtr& t);
   // What a task is expected to use at its peak, from what its kind has used before; the node starts it only when it has that much free beyond
@@ -70,6 +75,7 @@ class Scheduler {
   std::function<Util()> util_;
   std::function<long long(const TaskPtr&)> mem_need_;
   std::function<double()> clock_;
+  GateFn gate_;
   std::function<Totals()> totals_;
   std::vector<TaskPtr> queue_, running_;
   bool draining_ = false;
