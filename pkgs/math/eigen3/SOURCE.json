@@ -1,0 +1,22 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libeigen-eigen-3147391d946bb4b6c68edd901f2add6ac1f31f8c_GL0.tar.gz",
+ "sha256": "0c8c490764f9c2a793133491adca0cd073b73e0bde965c68cbe58d91b5ed4261",
+ "strip_prefix": "eigen-3147391d946bb4b6c68edd901f2add6ac1f31f8c",
+ "version": "3.4.0",
+ "license": "LGPL21 MPL20",
+ "origin": "math/eigen3",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Eigen_Core",
+  "patches/patch-Eigen_src_Core_arch_AltiVec_Complex.h",
+  "patches/patch-Eigen_src_Core_arch_AltiVec_MathFunctions.h",
+  "patches/patch-Eigen_src_Core_arch_AltiVec_PacketMath.h"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "aaa816aa6b4e5e68497d1dbae162795c85c3c9d10ca7e5e04e23839b63cf0ae3",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libunibreak-7.0.tar.gz",
+ "version": "7.0",
+ "license": "ZLIB",
+ "origin": "textproc/libunibreak",
+ "package": "//pkgs/textproc/libunibreak",
+ "tarball_sha256": "8c9a6e121736cd0d5c890ae3ae96f3f4010a19aa040f1dbded833a62a87717d3",
+ "imported_patches": [],
+ "result_digest": "16a7c6adb452cdc852b443c763b77d76f9872d2923deffd19a04a74d4284dc54",
+ "dropped_build_files": []
+}

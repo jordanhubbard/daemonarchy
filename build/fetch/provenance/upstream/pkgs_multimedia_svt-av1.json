@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/SVT-AV1-v4.2.0.tar.bz2",
+ "version": "v4.2.0",
+ "license": "BSD2CLAUSE BSD3CLAUSE MIT",
+ "origin": "multimedia/svt-av1",
+ "package": "//pkgs/multimedia/svt-av1",
+ "tarball_sha256": "512f2ea5649e3e76c2dddcc25c2556fb67a9582baaab207c9c96161c94659dad",
+ "imported_patches": [],
+ "result_digest": "01c74fa270d8fff76c299f1f62e7d6c80015371b81001f144c2dbd337105c40f",
+ "dropped_build_files": [
+  "third_party/googletest/test/BUILD.bazel"
+ ]
+}

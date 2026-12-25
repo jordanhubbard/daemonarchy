@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libntlm-1.8.tar.gz",
+ "version": "1.8",
+ "license": "LGPL21+",
+ "origin": "security/libntlm",
+ "package": "//pkgs/security/libntlm",
+ "tarball_sha256": "ce6569a47a21173ba69c990965f73eb82d9a093eb871f935ab64ee13df47fda1",
+ "imported_patches": [],
+ "result_digest": "ef352befb865a3266ce68eb8e314c6c5d117afa109174f1101f2d80ed7cf3c33",
+ "dropped_build_files": []
+}

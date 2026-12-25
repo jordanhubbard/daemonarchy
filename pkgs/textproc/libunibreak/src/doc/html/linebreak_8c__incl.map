@@ -1,0 +1,27 @@
+<map id="linebreak.c" name="linebreak.c">
+<area shape="rect" id="Node000001" title="Implementation of the line breaking algorithm as described in Unicode Standard Annex 14." alt="" coords="356,5,440,31"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,79,74,105"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="356,29,89,81,88,76,355,24"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="375,226,443,252"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="405,31,421,94,427,136,426,179,420,212,414,210,421,178,422,136,416,95,400,32"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="486,79,550,105"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="420,29,486,68,483,73,417,34"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="574,79,638,105"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="434,29,560,72,558,77,433,34"/>
+<area shape="rect" id="Node000006" href="$eastasianwidthdef_8h.html" title=" " alt="" coords="98,79,235,105"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="360,34,221,77,219,71,358,29"/>
+<area shape="rect" id="Node000010" href="$linebreak_8h.html" title="Header file for the line breaking algorithm." alt="" coords="327,153,411,178"/>
+<area shape="poly" id="edge10_Node000001_Node000010" title=" " alt="" coords="398,32,377,138,372,137,393,31"/>
+<area shape="rect" id="Node000011" href="$linebreakdef_8h.html" title="Definitions of internal data structures, declarations of global variables, and function prototypes fo..." alt="" coords="259,79,361,105"/>
+<area shape="poly" id="edge13_Node000001_Node000011" title=" " alt="" coords="385,34,338,71,335,67,382,29"/>
+<area shape="rect" id="Node000007" href="$unibreakdef_8h.html" title="Header file for private definitions in the libunibreak library." alt="" coords="203,153,302,178"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="183,103,228,141,225,145,179,107"/>
+<area shape="poly" id="edge8_Node000007_Node000003" title=" " alt="" coords="280,176,370,217,367,222,278,181"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="142,226,217,252"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="243,180,204,217,201,214,239,177"/>
+<area shape="rect" id="Node000009" href="$unibreakbase_8h.html" title="Header file for common definitions in the libunibreak library." alt="" coords="241,226,350,252"/>
+<area shape="poly" id="edge9_Node000007_Node000009" title=" " alt="" coords="262,177,283,211,278,214,258,180"/>
+<area shape="poly" id="edge11_Node000010_Node000003" title=" " alt="" coords="378,177,397,212,392,214,373,180"/>
+<area shape="poly" id="edge12_Node000010_Node000009" title=" " alt="" coords="359,180,320,217,317,214,355,177"/>
+<area shape="poly" id="edge14_Node000011_Node000007" title=" " alt="" coords="303,107,274,142,270,139,299,103"/>
+</map>
