@@ -1,0 +1,63 @@
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "linuxdrv_loader_host",
+    srcs = [
+        "linuxdrv_elf_loader.c",
+    ],
+    hdrs = [
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_kbi.h",
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_loader.h",
+    ],
+    copts = [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+)
+
+cc_test(
+    name = "linuxdrv_elf_loader_test",
+    size = "small",
+    srcs = ["linuxdrv_elf_loader_test.c"],
+    copts = [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    deps = [":linuxdrv_loader_host"],
+)
+
+cc_test(
+    name = "rpi_videocore_binary_test",
+    size = "small",
+    srcs = ["rpi_videocore_binary_test.c"],
+    args = [
+        "$(location //pkgs/drivers-gpu/rpi-videocore-linux:drm_shmem_helper.ko)",
+        "$(location //pkgs/drivers-gpu/rpi-videocore-linux:drm_dma_helper.ko)",
+        "$(location //pkgs/drivers-gpu/rpi-videocore-linux:v3d.ko)",
+        "$(location //pkgs/drivers-gpu/rpi-videocore-linux:vc4.ko)",
+        "$(location //pkgs/drivers-gpu/rpi-videocore-linux:videocore.sha256)",
+    ],
+    copts = [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    data = [
+        "//pkgs/drivers-gpu/rpi-videocore-linux:drm_dma_helper.ko",
+        "//pkgs/drivers-gpu/rpi-videocore-linux:drm_shmem_helper.ko",
+        "//pkgs/drivers-gpu/rpi-videocore-linux:v3d.ko",
+        "//pkgs/drivers-gpu/rpi-videocore-linux:vc4.ko",
+        "//pkgs/drivers-gpu/rpi-videocore-linux:videocore.sha256",
+    ],
+    deps = [
+        ":linuxdrv_loader_host",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_core_host",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_drm_host",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_platform_of_host",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_rpi_fw_host",
+    ],
+)

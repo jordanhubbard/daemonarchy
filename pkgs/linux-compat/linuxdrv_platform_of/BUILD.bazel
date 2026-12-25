@@ -1,0 +1,45 @@
+load("//build/nix:defs.bzl", "nix_pkg")
+load("//build/rules:pkg.bzl", "daemonarchy_pkg")
+load("//pkgs/drivers:kmod.bzl", "kmod")
+
+package(default_visibility = ["//visibility:public"])
+
+kmod(
+    name = "linuxdrv_platform_of",
+    srcs = [
+        "l:linuxdrv_platform_of_kmod.c",
+        "s:compat/linuxkpi/kbi_providers/linuxdrv_platform_of_kbi.c",
+        "g:bus_if.h",
+        "g:device_if.h",
+    ],
+    export_syms_kind = "yes",
+    local = ["linuxdrv_platform_of_kmod.c"],
+    m_files = {
+        "bus_if": "kern/bus_if.m",
+        "device_if": "kern/device_if.m",
+    },
+)
+
+daemonarchy_pkg(
+    name = "linuxdrv_platform_of_pkg",
+    aliases = ["linuxdrv-platform-of-kmod"],
+    deps = [
+        "//pkgs/linux-compat/linuxdrv_core:linuxdrv_core_pkg",
+        "//pkgs/linux-compat/linuxdrv_loader:linuxdrv_loader_pkg",
+    ],
+    files = {
+        ":linuxdrv_platform_of": "boot/modules:0555",
+    },
+    kbi_provides = ["//pkgs/kernel/linuxdrv:kbi_platform_of"],
+    kbi_requires = ["//pkgs/kernel/core:kbi"],
+    origin = "pkgs/linux-compat/linuxdrv_platform_of",
+    owner = "compatibility",
+    pname = "linuxdrv-platform-of-kmod",
+    stratum = "kernel",
+    version = "1.7.0",
+)
+
+nix_pkg(
+    name = "linuxdrv_platform_of_nix",
+    pkg = ":linuxdrv_platform_of_pkg",
+)
