@@ -63,7 +63,7 @@ The older static partitioner is `farmctl farm sync|targets|plan|run|stop --confi
 
 ## Disk space on the workers: farmctl farm gc
 
-`farmctl farm gc [--worker NAME]... [--dry-run] [--max-age S] [--keep-recent N] [--keep-trees N] [--max-used PCT] [--keep GLOB]` removes stale Bazel output bases, old trees and shards on every worker at once, never what a running or queued task names; `farmctl farm gc --local --yes` does it for the host you run on. `farmctl build` runs it before and after (see [release builds](release-builds.md#disk-space)). Farm config keys: `farm.gc_keep` (names never removed) and `farm.base_budget_mib`.
+`farmctl farm gc [--worker NAME]... [--dry-run] [--max-age S] [--keep-recent N] [--keep-trees N] [--max-used PCT] [--keep GLOB]` removes stale Bazel output bases, old trees and shards on every worker at once, never what a running or queued task names; `farmctl farm gc --local --yes` does it for the host you run on. `farmctl farm gc` also stops orphaned Bazel servers (`--orphan-minutes`, `--no-reap`). `farmctl build` runs it before and after (see [release builds](release-builds.md#disk-space)). Farm config keys: `farm.gc_keep` (names never removed) and `farm.base_budget_mib`.
 
 ## Operating the farm
 

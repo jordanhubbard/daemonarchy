@@ -4,6 +4,10 @@
 
 ### Added (1.7, on `main`)
 
+- A stopped release leaves nothing running: every chunk cancelled by Ctrl-C, `--fail-fast` or `farmctl task cancel` is followed by `bazel shutdown` and a
+  TERM/KILL of its server and compilers over the worker's ssh (never a base another task uses or a protected one); `farmctl farm gc` stops orphaned Bazel
+  servers (idle 30 min, no task names the base) and works over ssh when a loaded worker's farmd does not answer. Chunk slots follow the worker's measured
+  free memory (`status.utilization.mem`) instead of only `mem_gib`/6; `fanout_slots` is documented.
 - Disk space is part of the release cycle: `farmctl farm gc` (all workers at once, `--dry-run`, `--keep-recent`, `--max-used`, `--local` for the dispatcher host)
   removes stale Bazel output bases, old trees and shards; `farmctl build` reuses one output base per worker slot (`rel-<abi>-<slot>`) instead of one per chunk
   per run, runs the gc before and after (`--no-gc`), reports what was freed per worker, and places no chunk on a worker whose disk is 92% full (it cleans it

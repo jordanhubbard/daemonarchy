@@ -2,7 +2,8 @@
 // `farmctl farm gc`: keeps the workers' disks (and the dispatcher's) from filling with what builds leave behind: Bazel output bases of finished
 // chunks and of trees that are gone, old trees, old shards. Part of the release engineering cycle (docs/release-builds.md).
 //
-//   farmctl farm gc [--config F] [--worker NAME]... [--max-age S] [--keep-recent N] [--keep-trees N] [--max-used PCT] [--keep GLOB]... [--dry-run]
+// It also stops orphaned Bazel servers: a cancelled build leaves its server and compilers running, outside the task's process group.
+//   farmctl farm gc [--config F] [--worker NAME]... [--max-age S] [--keep-recent N] [--keep-trees N] [--max-used PCT] [--keep GLOB]... [--orphan-minutes N] [--no-reap] [--dry-run]
 //   farmctl farm gc --local [--output-user-root DIR] [--yes]
 #pragma once
 #include <string>
@@ -20,6 +21,8 @@ struct Options {
   int keep_trees = 2;             // trees under the farm workdir kept by farmd's srcsync gc
   int max_used_pct = 0;           // 0: no budget. Above it the oldest bases go first (down to 5 minutes old, keep_recent ignored) until the disk is below it
   bool dry_run = false;
+  bool reap_orphans = true;       // stop Bazel servers (and what they started) whose output base no running or queued task names and that were idle this long
+  double orphan_minutes = 30;
   bool trees = true;              // also srcsync gc of ~/bz/farm and ~/bz/shards
   std::vector<std::string> keep;  // extra protected names (globs); the farm config key farm.gc_keep adds to them
 };
@@ -27,6 +30,7 @@ struct Options {
 struct Removed { std::string name, reason; long long kb = 0; };
 struct Result {
   std::string worker, error, trees_note;
+  std::vector<std::string> reaped;   // "base: N processes" for each orphaned Bazel server stopped (or that would be, on a dry run)
   std::vector<Removed> removed;
   long long freed_kb = 0;         // the disk's used space before minus after; the sum of what was removed when df cannot say (and for a dry run: what would be)
   int used_before_pct = -1, used_after_pct = -1;
