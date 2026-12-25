@@ -78,6 +78,24 @@ Gates are per manifest. A manifest you name yourself is advisory unless you pass
 
 `build-all` is the closest equivalent of `poudriere bulk -a`. See [make and pkg shims](make-pkg-shims.md). `make installworld` still copies the staged world; it does not build.
 
+## Disk space
+
+Builds leave things behind, and rebuilding the same components must not make it worse. Release engineering manages the disks of every worker, bare metal and VM guests alike.
+
+- **Stable output bases.** The chunks of a `build` command do not get a fresh Bazel output base each. Chunk N of a worker builds in `~/bz/farm-out/rel-<abi>-<slot>`, the lowest slot free on that worker (one Bazel server per base, so one base per concurrent chunk), and later runs reuse the same bases: the Bazel action cache stays warm when you rerun the same commit or `--resume`, and the disk use is bounded by the number of slots. A base is trimmed (its `execroot` and `install` removed) at the end of a chunk when it is larger than `farm.base_budget_mib` of the farm config (default 6144). A different commit lives in its own tree and so in its own output base inside the same slot; those whose tree has been removed are cleaned by the gc. (The older `farmctl fanout` keeps one output base per chunk, `<label><idx>`, and its script removes it when the chunk ends: the remote cache holds the results. If you want warm local reuse there, use the build commands.)
+- **`farmctl build`** runs the gc on every worker before the run (output bases unused for two hours; the trees are handled by the shard sync) and after it ends, also on Ctrl-C (a base that a task still stopping names is busy and stays), unless `--no-gc`. The summary and the report (`gc`, `freed_kb`) say what was freed per worker.
+- **Low disk.** A worker whose farmd reports disk utilization of 0.92 or more is given no chunk (farmd's own admission refuses at about that level). The progress line says `low disk: NAME`, the worker is cleaned in the background (oldest bases first, down to 80% full) and used again when it has room.
+- **`farmctl farm gc`** does it by hand, on all workers at once:
+
+```sh
+farmctl farm gc --dry-run                 # what would go, per worker
+farmctl farm gc --max-age 7200 --keep-recent 2 --keep-trees 2 --max-used 85
+farmctl farm gc --worker lyf --keep 'mybase*'
+```
+
+  It removes, under `~/bz/farm-out`, output bases that no running or queued task names (read from the worker's farmd: with no answer nothing is removed) and that were not used for `--max-age` seconds (default 3600), except the `--keep-recent N` (default 2) most recent of each family (the part of the name before its first digit: `rb`, `rel-amd`), names starting `chromium` or `farmd-build`, `cache`, `install`, and names matching `--keep` or the farm config's `farm.gc_keep` list; and the output bases inside `rel-*` whose tree no longer exists. Old trees under `~/bz/farm` and the shard cache `~/bz/shards` go through the worker's farmd (`POST /v1/srcsync/gc`, which keeps `--keep-trees` trees and the busy ones). With `--max-used PCT`, a disk above it is cleaned further, oldest first (recent ones too, but nothing younger than five minutes) until it is below. Names come from `ls` on the worker, are checked against `[A-Za-z0-9._-]+` and quoted; anything else is ignored.
+- **`farmctl farm gc --local`** is for the host you run farmctl on (the dispatcher). It lists Bazel output bases whose worktree is gone (`--output-user-root DIR`, default `~/.cache/bazel/_bazel_$USER`) and entries of `~/bz/farm` and `~/bz/shards` (`--scratch DIR`), only those older than 24 hours and not named in a running process's command line, and removes them only with `--yes`. Listing a large output root takes a while.
+
 ## Cost
 
 A warm world build (shared cache populated) on the seven-worker farm (three amd64 and four aarch64 workers) took about 9 minutes on amd64 and 13 minutes on aarch64 (runs 15 and 16 of the [world build record](roadmap/farm-world-build-2026-12-23.md): 518 and 547 s, 742 and 734 s). A cold build, with nothing in the cache, takes hours. The `everything` build is larger than the world (about 3,100 targets against 2,400 per ABI at this writing) and mostly third-party code; expect it to take longer than the world when cold.

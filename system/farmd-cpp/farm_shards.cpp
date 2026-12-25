@@ -109,6 +109,12 @@ Json run_job(Env& env, const Worker& w, const std::string& path, const Json& req
 
 }  // namespace
 
+Json srcsync_gc(Env& env, const Worker& w, const std::string& farm_dir, const std::string& cache, int keep) {
+  Json g = Json::object();
+  g["farm_dir"] = farm_dir; g["cache"] = cache; g["keep"] = static_cast<long long>(keep);
+  return run_job(env, w, "/v1/srcsync/gc", g, 1800);
+}
+
 std::string shard_sync(Env& env, const FarmConfig& c, const Worker& w, const std::string& base_dir, const std::string& commit12, const std::string& base_commit12) {
   if (w.farmd.empty()) throw std::runtime_error("the worker has no farmd endpoint; shards are assembled by its farmd");
   if (!c.store) throw std::runtime_error("no object store");

@@ -64,6 +64,8 @@ struct FakeEnv : Env {
     archives.push_back(w.name + " " + commit.substr(0, 12) + " " + script);
     ExecResult r; r.rc = archive_rc; return r;
   }
+  std::map<std::string, double> disk;                               // worker -> disk utilization (default: unknown)
+  double disk_utilization(const Worker& w) override { std::lock_guard<std::mutex> l(mu); auto it = disk.find(w.name); return it == disk.end() ? -1 : it->second; }
   long long room(const Worker& w) override {
     std::function<long long()> f;
     { std::lock_guard<std::mutex> l(mu); if (away.count(w.name)) return -1; f = room_fn[w.name]; }

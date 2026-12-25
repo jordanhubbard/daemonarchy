@@ -23,6 +23,7 @@ cc_library(
         "farm_exec.cpp",
         "fanout.cpp",
         "release_build.cpp",
+        "farm_gc.cpp",
         "scrape.cpp",
         "farm_shards.cpp",
         "srcsync.cpp",
@@ -56,6 +57,7 @@ cc_library(
         "farm_args.hpp",
         "farm_driver.hpp",
         "release_build.hpp",
+        "farm_gc.hpp",
         "farm_exec.hpp",
         "scrape.hpp",
         "srcsync.hpp",
@@ -385,6 +387,13 @@ cc_test(
     srcs = ["release_build_test.cpp", "farm_fake_env.hpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
     data = ["//profiles:manifests"],
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "farm_gc_test",
+    srcs = ["farm_gc_test.cpp", "farm_fake_env.hpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
     deps = [":farmd_core"],
 )
 

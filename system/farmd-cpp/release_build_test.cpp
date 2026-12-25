@@ -74,7 +74,7 @@ struct Rig {
   static void run_sh(const std::string& c) { if (system(c.c_str()) != 0) {} }
   int go(const std::string& sub, std::string args) {
     std::vector<std::string> v;
-    std::stringstream ss("--config " + farm + " --no-sync --poll 0 --progress-interval 0 --label rb " + args);
+    std::stringstream ss("--config " + farm + " --no-sync --poll 0 --progress-interval 0 --no-gc --label rb " + args);
     std::string w;
     while (ss >> w) v.push_back(w);
     return rel::command(env, sub, v);
@@ -333,6 +333,35 @@ TEST(progress_is_one_line_per_manifest_and_abi_for_all_manifests_of_the_run) {
       for (const char* abi : {"[amd64]", "[aarch64]"})
         if (m.rfind(name, 0) == 0 && m.find(abi) != std::string::npos && m.find("labels") != std::string::npos) seen[std::string(name) + abi]++;
   CHECK_EQ(seen.size(), size_t(6));                          // base, desktop and everything, each on both ABIs: not only the last manifest
+}
+
+TEST(the_release_cleans_the_workers_before_and_after_and_reports_what_was_freed_per_worker) {
+  Rig g;
+  int rm = 0;
+  g.env.farmd_fn = [&](const Worker&, const std::string&, const std::string& path, const std::string&) {
+    FarmdReply r; r.answered = true; r.status = 200; r.body = path.find("/v1/tasks") == 0 ? "{\"tasks\":[]}" : "{}"; return r;
+  };
+  g.env.rsh_fn = [&](const Worker&, const std::string& s, const std::string*) {
+    ExecResult r; r.rc = 0;
+    if (s.find("NOW $(date") != std::string::npos) r.out = "NOW 1800000000\nDF /dev/x 2000000 1000000 1000000 50% /\nENT\trb1\t1799990000\t1000\nENT\trb2\t1799990100\t1000\nENT\trb3\t1799990200\t1000\n";
+    else if (s.find("rm -rf --") != std::string::npos) rm++;
+    else if (s.find("df -Pk") != std::string::npos) r.out = "DF /dev/x 2000000 900000 1100000 45% /\n";
+    return r;
+  };
+  std::string rep = g.td.path + "/r.json";
+  std::vector<std::string> v = {"--config", g.farm, "--no-sync", "--poll", "0", "--progress-interval", "0", "--label", "rb", "--report", rep};
+  CHECK_EQ(rel::command(g.env, "world", v), 0);
+  CHECK(rm >= 1);                                           // output bases older than the limit were removed before and after
+  bool before = false, after = false;
+  for (const auto& m : g.env.messages) { if (m.rfind("gc before", 0) == 0) before = true; if (m.rfind("gc after", 0) == 0) after = true; }
+  CHECK(before && after);
+  Json j = g.report(rep);
+  CHECK(j.get("freed_kb").get("w1").as_int() > 0);          // per worker, in the report (and printed in the summary)
+  CHECK_EQ(j.get("gc").arr().size(), size_t(2));
+  rm = 0;
+  v.push_back("--no-gc");
+  CHECK_EQ(rel::command(g.env, "world", v), 0);
+  CHECK_EQ(rm, 0);                                          // --no-gc leaves the disks alone
 }
 
 TEST(a_targets_file_replaces_the_manifests) {

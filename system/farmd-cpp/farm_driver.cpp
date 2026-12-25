@@ -22,6 +22,7 @@
 #include "config_file.hpp"
 #include "farm_args.hpp"
 #include "farm_driver.hpp"
+#include "farm_gc.hpp"
 #include "scrape.hpp"
 
 namespace farmd {
@@ -116,6 +117,12 @@ class RealEnv : public Env {
   Submitted submit(const Worker& w, const std::string& key, long long wall, const std::string& lk, const std::string& lv, const std::string& script) override {
     return submit_prio(w, key, wall, lk, lv, script, 0);
   }
+  double disk_utilization(const Worker& w) override {
+    if (w.farmd.empty()) return -1;
+    Reply r = FarmClient(w.farmd, "", 8).status();
+    if (!r.ok() || !r.body.is_object() || !r.body.get("utilization").get("disk").is_number()) return -1;
+    return r.body.get("utilization").get("disk").as_double();
+  }
   void cancel(const Worker& w, const std::string& id) override { FarmClient(w.farmd, "", 30).cancel(id); }
   Submitted submit_prio(const Worker& w, const std::string& key, long long wall, const std::string& lk, const std::string& lv, const std::string& script, int priority) override {
     Submitted s;
@@ -181,6 +188,7 @@ bool parse_config(const Json& j, FarmConfig* c, std::string* err) {
   c->lost_after = j.get("lost_after").as_int(c->lost_after);
   if (j.has("incremental_sync")) c->incremental_sync = j.get("incremental_sync").as_bool(true);
   c->srcsync = j.get("srcsync");
+  c->farm = j.get("farm");
   std::set<std::string> seen;
   for (const auto& wj : j.get("workers").arr()) {
     for (const char* key : {"name", "abi", "ssh"})
@@ -582,7 +590,8 @@ const char* kFarmUsage =
     "  run     fill: all workers at once, each with its share, fresh output root, uploads results, ignores cached results\n"
     "          topup: like fill but reads the cache too, so it builds and uploads only what is missing\n"
     "          proof: one worker (--worker), the whole list for its ABI, fresh output root, no uploads; every action should be a hit\n"
-    "  stop    bazel shutdown on every worker\n";
+    "  stop    bazel shutdown on every worker\n"
+    "       farmctl farm gc [--worker NAME]... [--dry-run] ...   clean the workers' disks (farmctl farm gc --help)\n";
 
 int die(const std::string& m) { fprintf(stderr, "farmctl: %s\n", m.c_str()); return 1; }
 
@@ -617,6 +626,7 @@ std::string run_id_now(Env& env) {
 }  // namespace
 
 int farm_command(Env& env, const std::vector<std::string>& args) {
+  if (!args.empty() && args[0] == "gc") return gc::command(env, std::vector<std::string>(args.begin() + 1, args.end()));   // farmctl farm gc
   ParsedArgs a;
   std::string err;
   if (!parse_args(args, {"config", "mode", "worker", "report", "costs", "poll", "repo"}, {"farmd-only", "help", "h"}, false, &a, &err)) { fprintf(stderr, "farmctl: %s\n%s", err.c_str(), kFarmUsage); return 2; }
