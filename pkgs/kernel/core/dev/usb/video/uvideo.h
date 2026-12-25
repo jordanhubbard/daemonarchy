@@ -653,16 +653,7 @@ struct uvideo_vs_iface {
 	int			 bulk_running;
 };
 
-struct uvideo_frame_buffer {
-	int		 sample;
-	uint8_t		 fid;
-	uint8_t		 error;
-	uint8_t		 mmap_q_full;
-	int		 offset;
-	int		 buf_size;
-	uint8_t		*buf;
-	uint32_t	 fmt_flags;
-};
+#include <dev/usb/video/uvideo_bulk.h>
 
 /*
  * 1920x1080 uncompressed (e.g. YUYV422) requires ~4MB image data per frame.

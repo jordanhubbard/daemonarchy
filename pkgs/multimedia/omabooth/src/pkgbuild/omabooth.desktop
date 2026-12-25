@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Omabooth
+GenericName=Photo Booth
+Comment=Daemonarchy Photo Booth — take camera snapshots and 4-pose strips with live effects
+Exec=omabooth
+Icon=omabooth
+Terminal=false
+Categories=AudioVideo;Video;Recorder;Photography;Qt;
+Keywords=camera;webcam;photo;booth;selfie;strip;daemonarchy;
+StartupWMClass=omabooth

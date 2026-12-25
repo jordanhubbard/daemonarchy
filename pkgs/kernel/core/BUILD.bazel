@@ -36,7 +36,11 @@ filegroup(
     visibility = ["//visibility:public"],
 )
 # lib/libc/tests/net builds aton_ether_subr.c from it.
-exports_files(["net/if_ethersubr.c"], visibility = ["//visibility:public"])
+exports_files([
+    "net/if_ethersubr.c",
+    "dev/usb/video/uvideo_bulk.h",
+    "dev/apple_bce/apple_bce_vhci_ring.h",
+], visibility = ["//visibility:public"])
 
 # --- kernel (Daemonarchy 1.7 BAZEL-001): sys/conf/README.bazel.md ---
 # //sys:kernel builds the GENERIC kernel of the machine Bazel runs on (amd64 or aarch64): bazel-bin/sys/kernel/{kernel,

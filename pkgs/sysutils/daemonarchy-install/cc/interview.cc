@@ -211,7 +211,7 @@ Json interview(Prompter &p, const std::vector<Disk> &disks, const std::vector<Pr
     Json acct = jobj();
     acct.set("name", jstr(user));
     acct.set("password_hash", jstr(confirmed_password(p, user, run)));
-    acct.set("groups", jarr({"wheel"}));
+    acct.set("groups", pid.rfind("desktop", 0) == 0 ? jarr({"wheel", "video"}) : jarr({"wheel"}));
     Json accts; accts.type = Json::Array;
     accts.a.push_back(acct);
     out.set("accounts", accts);
