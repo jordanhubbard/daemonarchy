@@ -20,7 +20,7 @@ bazel query //pkgs/...                   # list targets
 ```
 
 - `--config=freebsd` is needed on FreeBSD; `--config=freebsd-amd64` and `--config=freebsd-aarch64` also select the host platform so that cache results of the two CPUs stay apart. Without a `--config` the default is the Linux CI run.
-- `//:world` is the staged `obj_stage` of every member listed in `build/world_members.bzl`. `build/check-world.sh` fails when that list and the tree differ (a native program that is neither a member nor listed with a reason in `build/world_exclusions.txt`).
+- `//:world` is the staged `obj_stage` of every member listed in `build/world_members.bzl`. `lua5.4 build/gen_world_members.lua --check` fails when that list and the tree differ (a native program that is neither a member nor listed with a reason in `build/world_exclusions.txt`).
 - `pkgs/INDEX` (generated, do not edit) lists every component as `category/name`, its label and origin.
 - The repository's `.bazelrc` sets `--symlink_prefix=/`, so a build creates no `bazel-bin` symlinks in the checkout; find outputs with `bazel cquery --output=files LABEL` or `bazel info bazel-bin`. A developer who wants the shortcuts sets `--symlink_prefix=_build/` in `user.bazelrc`.
 - Builds use a hermetic sysroot (`build/sysroot`); `--//build/sysroot:hermetic_link=false` links against the host instead.

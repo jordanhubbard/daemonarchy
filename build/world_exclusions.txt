@@ -1,6 +1,6 @@
 # Native targets (cc_binary, kmod_rule, kernel_link) that are not members of //:world, one label per line with the reason.
-# `//pkg/...` excludes a package tree. Read by build/gen_world_members.py; labels follow the monorepo layout (the old
-# daemonarchy-src labels are in build/fetch/freebsd-path-map.json order: `monoimport.py map <old path>` gives the new one).
+# `//pkg/...` excludes a package tree. Read by build/gen_world_members.lua; labels follow the monorepo layout (the old
+# daemonarchy-src labels are in build/fetch/freebsd-path-map.json order: the importer's path-map reader, `monoimport.py map <old path>`, is retired; read the map file).
 # Build-time generator programs are private to their packages and are not part of the world.
 //pkgs/sysutils/init:reroot_seed_static  # sbin/init: static helper of the reroot test seed
 //pkgs/textproc/awk:maketab  # usr.bin/awk: generator of proctab.c
@@ -33,4 +33,5 @@
 //pkgs/lang/lua:luac54  # optional component: lua54 bytecode compiler, ships with lua54_root
 //pkgs/sysutils/daemonarchy-pkg/dnix:daemonarchy-pkg-gui  # the GTK 4 window: incompatible until GTK 4 is a root in the tree (build/world exclusion ends with that root; gui/build-host.sh builds it on a host with GTK 4)
 //system/farmd-cpp:farmctl  # not yet a //:world member: farm client, ships with farmd once the install layout lands
+//build/closure:check_targets  # repository maintainer check (default manifest entries have a target): a build-time tool, not shipped
 //pkgs/lang/lua:lua54_interp  # optional component: lua54 interpreter (libedit), ships with lua54_root

@@ -48,7 +48,7 @@ New users can still `cd /usr/src` or `cd /usr/ports` and run `make` and `pkg` â€
 python3 tests/docs-lifecycle.py -v
 python3 tests/docs-release-sync.py -v
 python3 tests/version-sync.py -v
-python3 build/closure/check_targets.py --tree .
+bazel run //build/closure:check_targets -- --tree .
 sh tools/mkviews/mkviews_test.sh
 ```
 
@@ -80,9 +80,10 @@ On a host with a small root disk, put Bazel's output and cache elsewhere: `bazel
 build --disk_cache=/big/bazel-disk-cache //...` (the startup option comes before the command). `tests/` holds repo-level
 checks (`//tests:all` is the set that passes on Linux); the fleet script tests are plain Python:
 `for t in scripts/fleet/*_test.py; do python3 "$t"; done`. Documentation checks: `python3 tests/docs-lifecycle.py -v` and
-`python3 tests/docs-release-sync.py -v`. After changing `pkgs/`, regenerate the index with `python3 build/fetch/genindex.py`
-(`--check` verifies it); after adding a program or library that belongs in the world, run `sh build/check-world.sh`
-(`build/gen_world_members.py` is the fix).
+`python3 tests/docs-release-sync.py -v`. After changing `pkgs/`, regenerate the index with `lua5.4 build/fetch/genindex.lua`
+(`--check` verifies it); after adding a program or library that belongs in the world, run `lua5.4 build/gen_world_members.lua --check`
+(without `--check` it is the fix; run it from a shell, not from `bazel run`, because it calls `bazel query`). `lua5.4 build/closure/check_labels.lua`
+checks that every `//pkgs` and `//third_party` label in a BUILD file resolves.
 
 **3. Use the farm.** In the unreleased 1.7 work every host runs `farmd` ([system/farmd-cpp](system/farmd-cpp/README.md)). Workers are listed in
 untracked files made from the templates in [fleet/](fleet/README.md). Put the tree on the workers and build there:

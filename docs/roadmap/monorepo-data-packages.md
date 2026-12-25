@@ -7,13 +7,15 @@ Paths without a `pkgs/` or `build/` prefix in this document (`share/`, `etc/`, `
 - **Completion / archival evidence:** pending; slice `s6-share-etc` is imported, built and compared on amd64 and aarch64; what is under "Not default / not yet" is open
 - **Related:** [import status](monorepo-import-status.md), [import mechanics](monorepo-import-mechanics.md), [taxonomy](monorepo-taxonomy.md)
 
+> **Tooling retired (2026-12-24, [python-removal](python-removal.md)):** `gen_man_layout.py` was deleted: the share/man Makefiles it read are not in the monorepo, so it could not be re-run; `pkgs/core/data/man_layout.bzl` is now the hand-edited record of the layout. It remains in git history, last at `611080faad`.
+
 ## What the source tree already had
 
 The pinned `daemonarchy-src` commit (13cef3b59364) has Bazel for `share/` and `etc/` (the earlier audit of the monorepo said it had none, because nothing of it was imported): `BUILD.bazel` files with filegroups, genrules that run the imported `zic`, `cap_mkdb`, `localedef`, `mkesdb`, `mkcsmapper` and `vtfontcvt`, `share/locale_data.bzl`, and the install layouts of `nix/comp_share.bzl` (now `build/nix/world/comp_share.bzl`). Slice `s6-share-etc` imports all of it with the importer, no hand edits: `share/` to `pkgs/core/share/<dir>` (one package per directory), `etc/` to `pkgs/core/etc`, and the inputs the genrules read: `contrib/tzdata` to `pkgs/misc/tzdata`, `contrib/spleen` to `pkgs/misc/spleen`, `contrib/smbfs` to `pkgs/net/smbfs`, the iwm firmware to `pkgs/kernel/core/contrib/dev/iwm`, and the locale charmaps `tools/tools/locale/etc` to `pkgs/core/locale-maps` (build inputs of `share/colldef` and `share/ctypedef`; the rest of `tools/` and `tests/` still wait).
 
 ## `data_install`
 
-`build/data.bzl` has `data_install`, the rule kind of a data package: it lays out the installed files in a tree artifact `<name>` (DESTDIR-relative) and lists them in `<name>.install.list`. It takes the attributes of `nix_install` (`files`, `renames`, `man`, `mlinks`, `links`, `symlinks`), so the install layouts of `build/nix/world/comp_share.bzl` are used as they are. `pkgs/core/data/BUILD.bazel` instantiates one target per share component and the hand-read `etc` target. `build/gen_world_members.py` lists `data_install` among the member kinds, so every data package is a `//:world` member, staged as `<package>/<name>/<DESTDIR path>`. A link whose target is not in the package (`etc/os-release`) is only in the install list, because a tree artifact cannot hold a dangling link.
+`build/data.bzl` has `data_install`, the rule kind of a data package: it lays out the installed files in a tree artifact `<name>` (DESTDIR-relative) and lists them in `<name>.install.list`. It takes the attributes of `nix_install` (`files`, `renames`, `man`, `mlinks`, `links`, `symlinks`), so the install layouts of `build/nix/world/comp_share.bzl` are used as they are. `pkgs/core/data/BUILD.bazel` instantiates one target per share component and the hand-read `etc` target. `build/gen_world_members.lua` lists `data_install` among the member kinds, so every data package is a `//:world` member, staged as `<package>/<name>/<DESTDIR path>`. A link whose target is not in the package (`etc/os-release`) is only in the install list, because a tree artifact cannot hold a dangling link.
 
 ## Decisions (operator, 2026-12-21)
 

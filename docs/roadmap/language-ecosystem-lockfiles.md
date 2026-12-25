@@ -9,6 +9,8 @@
 - **Measurement script:** `build/deps/measure_wrappers.py` (tests: `build/tests/test_measure_wrappers.py`); recorded output: [language-ecosystem-lockfiles-measurements.txt](language-ecosystem-lockfiles-measurements.txt).
 - **Related:** [monorepo-unification-plan.md](monorepo-unification-plan.md) (already says lockfiles live under `build/deps/` and external ecosystems are refused below the `system` stratum), [monorepo-closure.md](monorepo-closure.md), [component-identity-namespace.md](component-identity-namespace.md), [monorepo-import-mechanics.md](monorepo-import-mechanics.md).
 
+> **Tooling retired (2026-12-24, [python-removal](python-removal.md)):** `closure.py` and `monoimport.py` were deleted (the report and the importer are retired; see [python-removal](python-removal.md)); they remain in git history, last at `611080faad`. `//build/closure:check_targets` is the default-entry check.
+
 ## Proposal in one paragraph
 
 Do not carry a port per library for Python, Perl, Ruby, Rust and Go. A shipped application declares one lockfile (its own upstream one, or one generated and committed under `build/deps/`); Bazel fetches exactly the locked, hash-pinned sources, builds them offline, and Nix packages the application with its closure. The few real FreeBSD or OS patches live in a small central override table. Build-system tools (setuptools, flit, meson, a few Perl modules) come from one pinned toolchain bundle under `//build/toolchain`. Only shipped applications are packages under `//pkgs/<domain>/<app>`.

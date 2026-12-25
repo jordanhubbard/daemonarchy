@@ -10,12 +10,12 @@ install, relative to DESTDIR, in a tree artifact <name> and lists it in <name>.i
 
 It takes the attributes of the nix_install rule of //build/nix/world (files, renames, man, mlinks, links, symlinks), so the
 install layouts of build/nix/world/comp_*.bzl are used as they are and the two cannot differ: man pages are gzip -cn9'd, as
-bsd.man.mk does. The staged tree is what `//:world` collects for the target (build/gen_world_members.py lists targets of this
+bsd.man.mk does. The staged tree is what `//:world` collects for the target (build/gen_world_members.lua lists targets of this
 kind), so a data package appears in the object tree as <package>/<name>/<DESTDIR-relative path>.
 
 Further attributes for what the Makefiles of share/ install: `trees` (a filegroup installed with the paths it has under its
 package, for examples/), `tars` (a tar extracted under a directory, for the zic output of share/zoneinfo) and `man_select` (the
-basenames of the man pages to install, from the MAN and MLINKS of share/man read by build/fetch/gen_man_layout.py; the pages of
+basenames of the man pages to install, from the MAN and MLINKS of share/man read by the former build/fetch/gen_man_layout.py (retired: the share/man Makefiles are not in the monorepo; man_layout.bzl is the record); the pages of
 `man` not named are not installed).
 """
 

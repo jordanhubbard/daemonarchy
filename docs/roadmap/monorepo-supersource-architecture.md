@@ -2,8 +2,10 @@
 
 - **Status:** active
 - **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
-- **Completion / archival evidence:** pending. Primary-source audit tool ([`build/fetch/audit_supersource.py`](../../build/fetch/audit_supersource.py)) and the full 2,949-port classification table ([`monorepo-supersource-manifest.tsv`](monorepo-supersource-manifest.tsv)) are committed; pruning of language-module port wrappers, lockfile generation under `build/deps/`, and unpacked super-source migration under unified `/usr` are in progress.
+- **Completion / archival evidence:** pending. Primary-source audit tool (`build/fetch/audit_supersource.py`) and the full 2,949-port classification table ([`monorepo-supersource-manifest.tsv`](monorepo-supersource-manifest.tsv)) are committed; pruning of language-module port wrappers, lockfile generation under `build/deps/`, and unpacked super-source migration under unified `/usr` are in progress.
 - **Method:** direct inspection of `daemonarchy` (`main` at `f8005a7ff`), `build/ports/ports_index.json` (2,949 converted ports), `build/fetch/freebsd-path-map.json`, `build/rules/pkg.bzl`, `build/ports/{ports.bzl,driver/port_build.sh,extensions.bzl}`, `build/nix/{defs.bzl,index.py}`, `daemonarchy-ports` (`eaf559d3b5` full git tree of `files/patch-*` and port metadata), and Nixpkgs' lockfile builders (`importCargoLock`, `buildGoModule`, `bundlerEnv`, `uv2nix`/`pyproject.nix`) on 2026-12-20.
+
+> **Tooling retired (2026-12-24, [python-removal](python-removal.md)):** `audit_supersource.py`, `monoimport.py` and `genpathmap.py` were deleted (the audit's output `monorepo-supersource-manifest.tsv` is committed; the import is finished); they remain in git history, last at `611080faad`. Commands in this document that name them are history.
 
 ## Verification note (2026-12-24)
 
