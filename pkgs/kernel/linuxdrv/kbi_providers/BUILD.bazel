@@ -1,0 +1,72 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "linuxdrv_core_host",
+    srcs = ["linuxdrv_core_kbi.c"],
+    hdrs = [
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_core.h",
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_loader.h",
+    ],
+    copts = [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    deps = ["//pkgs/kernel/linuxdrv/loader:linuxdrv_loader_host"],
+)
+
+cc_library(
+    name = "linuxdrv_platform_of_host",
+    srcs = ["linuxdrv_platform_of_kbi.c"],
+    hdrs = [
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_core.h",
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_loader.h",
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_platform_of.h",
+    ],
+    copts = [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    deps = [":linuxdrv_core_host"],
+)
+
+cc_library(
+    name = "linuxdrv_drm_host",
+    srcs = ["linuxdrv_drm_kbi.c"],
+    hdrs = [
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_core.h",
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_drm.h",
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_loader.h",
+    ],
+    copts = [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    deps = [":linuxdrv_core_host"],
+)
+
+cc_library(
+    name = "linuxdrv_rpi_fw_host",
+    srcs = ["linuxdrv_rpi_fw_kbi.c"],
+    hdrs = [
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_core.h",
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_drm.h",
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_loader.h",
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_platform_of.h",
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_videocore.h",
+    ],
+    copts = [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    deps = [
+        ":linuxdrv_core_host",
+        ":linuxdrv_drm_host",
+        ":linuxdrv_platform_of_host",
+    ],
+)
