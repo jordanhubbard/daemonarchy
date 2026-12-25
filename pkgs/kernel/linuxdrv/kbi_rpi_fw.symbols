@@ -1,0 +1,10 @@
+# Raspberry Pi firmware mailbox KBI facet (kbi_rpi_fw)
+linuxdrv_rpi_fw_provider_get
+linuxdrv_rpi_fw_register_kbi
+rpi_firmware_find_node
+rpi_firmware_get
+devm_rpi_firmware_get
+rpi_firmware_put
+rpi_firmware_clk_get_max_rate
+rpi_firmware_property
+rpi_firmware_property_list

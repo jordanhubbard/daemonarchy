@@ -265,7 +265,7 @@ void HttpServer::serve_conn(int fd) {
   for (const auto& kv : resp.headers) out << kv.first << ": " << kv.second << "\r\n";
   out << "\r\n";
   send_all(io, out.str());
-  send_all(io, resp.body);
+  if (rq.method != "HEAD") send_all(io, resp.body);   // HEAD carries the length, not the body
 }
 
 bool http_request(const std::string& endpoint, const std::string& method, const std::string& path,
@@ -336,6 +336,7 @@ bool http_request(const std::string& endpoint, const std::string& method, const 
     out->headers[lower(line.substr(0, c))] = v;
   }
   if (out->headers.count("content-length")) want = static_cast<size_t>(atoll(out->headers["content-length"].c_str()));
+  if (method == "HEAD") want = 0;   // the length of the object, not a body
   out->body = rest;
   if (want != std::string::npos) { if (out->body.size() < want) read_body(io, want, &out->body); out->body.resize(std::min(out->body.size(), want)); }
   else { char tmp[65536]; ssize_t n; while ((n = io.rd(tmp, sizeof tmp)) > 0) out->body.append(tmp, static_cast<size_t>(n)); }

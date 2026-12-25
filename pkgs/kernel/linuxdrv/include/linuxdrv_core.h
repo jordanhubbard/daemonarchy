@@ -1,17 +1,39 @@
 /*
  * Daemonarchy Linux Driver KBI — Core Runtime Facet (kbi_core)
  * Target Linux compatibility baseline: 6.12 LTS (amd64, aarch64)
+ *
+ * Augments FreeBSD sys/compat/linuxkpi (linuxkpi.ko): in _KERNEL, memory,
+ * RCU, and firmware operations delegate directly to linuxkpi.ko / FreeBSD
+ * kernel primitives rather than duplicating linuxkpi functionality.
  */
 #ifndef DAEMONARCHY_LINUXDRV_CORE_H
 #define DAEMONARCHY_LINUXDRV_CORE_H
 
+#ifdef _KERNEL
+#include <sys/types.h>
+#else
 #include <stddef.h>
 #include <stdint.h>
+#endif
+
+#include "linuxdrv_loader.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 #define DAEMONARCHY_LINUXDRV_CORE_KBI_VERSION 1
 
 struct linuxdrv_device;
 struct linuxdrv_firmware;
+
+typedef void (*linuxdrv_sleep_poll_hook_fn)(unsigned long min_us);
+
+struct linuxdrv_kbi_provider *linuxdrv_core_provider_get(void);
+int linuxdrv_core_register_kbi(struct linuxdrv_loader_ctx *ctx);
+void linuxdrv_core_reset_runtime(void);
+void linuxdrv_core_set_sleep_poll_hook(linuxdrv_sleep_poll_hook_fn fn);
+uint32_t linuxdrv_core_irq_registered_count(void);
 
 void *linuxdrv_kmalloc(size_t size, unsigned int gfp_flags);
 void linuxdrv_kfree(const void *ptr);
@@ -26,5 +48,9 @@ void *linuxdrv_dma_alloc_coherent(struct linuxdrv_device *dev, size_t size,
                                   uint64_t *dma_handle, unsigned int gfp_flags);
 void linuxdrv_dma_free_coherent(struct linuxdrv_device *dev, size_t size,
                                 void *cpu_addr, uint64_t dma_handle);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* DAEMONARCHY_LINUXDRV_CORE_H */

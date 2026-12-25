@@ -17,14 +17,14 @@ bazel build --config=freebsd-amd64 --config=fleet --remote_cache=http://CACHE-HO
 bazel build --config=freebsd-amd64 --config=fleet --remote_cache=http://CACHE-HOST:9200 --remote_upload_local_results //:world
 ```
 
-`--config=fleet` turns uploads off and sets a 30 s remote timeout (`.bazelrc`); `--remote_upload_local_results` is the explicit opt-in to write. `scripts/fleet/farm.py CONFIG run COMMIT --mode fill|topup|proof` drives this across workers: `fill` builds and uploads, ignoring cached results; `topup` also reads the cache and uploads only what is missing; `proof` builds on one worker with no uploads, where every action should be a hit.
+`--config=fleet` turns uploads off and sets a 30 s remote timeout (`.bazelrc`); `--remote_upload_local_results` is the explicit opt-in to write. `farmctl farm CONFIG run COMMIT --mode fill|topup|proof` drives this across workers: `fill` builds and uploads, ignoring cached results; `topup` also reads the cache and uploads only what is missing; `proof` builds on one worker with no uploads, where every action should be a hit.
 
 A local disk cache works the same way: `--disk_cache=DIR`.
 
 ## Reaching the cache from a VM or another network
 
-- A QEMU user-network VM sees its host as `10.0.2.2`. `scripts/fleet/cache-relay.py DEST_HOST:PORT [LISTEN_PORT] [LISTEN_HOST]` runs a dumb TCP relay on the host; point the VM at `http://10.0.2.2:LISTEN_PORT`. A worker can have its own `cache_url` in the farm config.
-- For a trial without a real server, `scripts/fleet/bazel-cache-server.py DIR PORT [HOST]` is a throwaway HTTP cache (`/ac/` and `/cas/`). It binds to 127.0.0.1 by default; use `0.0.0.0` only on a trusted network and stop it when the trial ends.
+- A QEMU user-network VM sees its host as `10.0.2.2`. `farmctl cache relay DEST_HOST:PORT [LISTEN_PORT] [LISTEN_HOST]` runs a dumb TCP relay on the host; point the VM at `http://10.0.2.2:LISTEN_PORT`. A worker can have its own `cache_url` in the farm config.
+- For a trial without a real server, `farmctl cache serve DIR PORT [HOST]` is a throwaway HTTP cache (`/ac/` and `/cas/`). It binds to 127.0.0.1 by default; use `0.0.0.0` only on a trusted network and stop it when the trial ends.
 
 ## Troubleshooting
 

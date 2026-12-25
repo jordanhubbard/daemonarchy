@@ -60,12 +60,12 @@ the supervisors with it. The only peer-visible liveness was a task lease renewed
 - **Looking at the mesh.** `farmctl mesh members` (every peer, its state and age as this node sees it), `mesh jobs [--local]` (the merged ledger),
   `mesh job KEY`, `mesh submit [--key K] [--retries N] [--unreachable-after S] [--arch A] KIND [ARG...]` and `mesh cancel KEY`.
 
-- **Source shard holders.** With `mesh.src_dir` set to the node's shard cache (the directory `scripts/fleet/srcsync.py` fills, files named by SHA-256), each round gossips
+- **Source shard holders.** With `mesh.src_dir` set to the node's shard cache (the directory `farmd`'s `POST /v1/srcsync/assemble` fills, files named by SHA-256), each round gossips
   `src: {gen, n}` for the node: how many shards it holds and a generation that moves when the set changes (the directory is rescanned only when its mtime moves). A peer that sees
   a new generation pulls `GET /v1/src/index` once (at most every 3 s per member) and keeps the digest set. `POST /v1/mesh/src {"sha":[...]}` answers `{"holders":{sha:[endpoint]}}`
   from live members only (never the asking node: its cache is read directly), and `GET /v1/src/<sha256>` serves the file. Both `/v1/src/` routes need no token: the content is
   addressed by digest and the reader verifies it, so a wrong or hostile peer costs a retry, never correctness. Metrics: `farmd_src_shards`, `farmd_src_peer_shards`,
-  `farmd_src_served_total`, `farmd_src_served_bytes_total`, `farmd_src_index_pulls_total`. Used by `srcsync.py fetch --mesh` ([source distribution](farm-source-distribution.md)).
+  `farmd_src_served_total`, `farmd_src_served_bytes_total`, `farmd_src_index_pulls_total`. Used by `farmd` itself when it assembles a tree (`/v1/srcsync/assemble` asks this node's own holder table first, then any `mesh` endpoints the request names) and by `farmctl srcsync fetch --mesh` ([source distribution](farm-source-distribution.md)).
 
 ## Observability (`/v1/metrics`)
 
@@ -76,7 +76,7 @@ Prometheus text on every node, with or without the mesh. Per task kind: `farmd_t
 `farmd_mesh_members{state}`, `farmd_mesh_jobs{state}`, `farmd_mesh_jobs_owned`, `farmd_mesh_jobs_replicated`, `farmd_mesh_epoch_max`, gossip,
 replication, takeover and refused-claim counters, and the checkpoint queue (`..._checkpoint_pending`, `_writes_total`, `_failures_total`,
 `_last_success_age_seconds`). Counters are per process, so a restart starts them at zero; tasks already on disk at start are history, not counted.
-`scripts/fleet/o13y-scrape.py` records every worker's output (and the cache's) over time.
+`farmctl scrape` records every worker's output (and the cache's) over time.
 
 ## Rolling updates that keep a build running
 

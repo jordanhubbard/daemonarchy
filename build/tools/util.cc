@@ -230,10 +230,12 @@ std::string sorted_join(const std::set<std::string> &s) {
 
 #include <sys/wait.h>
 #include <poll.h>
+#include <signal.h>
+#include <chrono>
 
 namespace bt {
 
-static int spawn(const std::vector<std::string> &argv, const std::string &cwd, const std::string *input, std::string *out, std::string *err) {
+static int spawn(const std::vector<std::string> &argv, const std::string &cwd, const std::string *input, std::string *out, std::string *err, int timeout_ms = -1) {
   int po[2], pe[2], pi[2] = {-1, -1};
   if (pipe(po) != 0 || pipe(pe) != 0) throw Fail("pipe: " + err_text());
   if (input && pipe(pi) != 0) throw Fail("pipe: " + err_text());
@@ -265,8 +267,18 @@ static int spawn(const std::vector<std::string> &argv, const std::string &cwd, c
   struct pollfd fds[2] = {{po[0], POLLIN, 0}, {pe[0], POLLIN, 0}};
   int open_fds = 2;
   char buf[1 << 16];
+  auto start = std::chrono::steady_clock::now();
+  bool timed_out = false;
   while (open_fds > 0) {
-    if (poll(fds, 2, -1) < 0) { if (errno == EINTR) continue; break; }
+    int wait = -1;
+    if (timeout_ms >= 0) {
+      long left = timeout_ms - (long)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
+      if (left <= 0) { timed_out = true; kill(pid, SIGKILL); break; }
+      wait = (int)left;
+    }
+    int pr = poll(fds, 2, wait);
+    if (pr == 0) continue;
+    if (pr < 0) { if (errno == EINTR) continue; break; }
     for (int i = 0; i < 2; i++) {
       if (fds[i].fd < 0 || !(fds[i].revents & (POLLIN | POLLHUP | POLLERR))) continue;
       ssize_t n = read(fds[i].fd, buf, sizeof buf);
@@ -274,14 +286,16 @@ static int spawn(const std::vector<std::string> &argv, const std::string &cwd, c
       else { close(fds[i].fd); fds[i].fd = -1; open_fds--; }
     }
   }
+  for (auto &f : fds) if (f.fd >= 0) close(f.fd);
   int status = 0;
   waitpid(pid, &status, 0);
+  if (timed_out) return 124;
   return WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
 }
 
-int run_capture(const std::vector<std::string> &argv, const std::string &cwd, std::string *out, std::string *err) {
+int run_capture(const std::vector<std::string> &argv, const std::string &cwd, std::string *out, std::string *err, int timeout_ms) {
   std::string e;
-  return spawn(argv, cwd, nullptr, out, err ? err : &e);
+  return spawn(argv, cwd, nullptr, out, err ? err : &e, timeout_ms);
 }
 
 int run_pipe(const std::vector<std::string> &argv, const std::string &input, std::string *out) {

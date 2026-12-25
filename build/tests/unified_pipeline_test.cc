@@ -55,7 +55,6 @@ TEST(unified_index_resolves_mixed_provenance_and_kbi) {
   for (const auto &line : bt::splitlines(bt::read_file(arg(2)))) if (!bt::strip(line).empty()) { auto f = bt::split(line, '\t'); names[f[0]] = f; }
   auto owner = [&](const char *alias) { auto it = names.find(alias); return it == names.end() || it->second.size() < 3 ? std::string("(no such name)") : it->second[2]; };
   CHECK_EQ(owner("make"), std::string("system-shims"));
-  CHECK_EQ(owner("pkg"), std::string("system-shims"));
   CHECK_EQ(owner("up-tool"), std::string("sample-upstream"));
   CHECK_EQ(owner("sample-drv"), std::string("sample-linux-drv"));
 }

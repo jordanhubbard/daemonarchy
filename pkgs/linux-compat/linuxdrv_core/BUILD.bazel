@@ -1,0 +1,38 @@
+load("//build/nix:defs.bzl", "nix_pkg")
+load("//build/rules:pkg.bzl", "daemonarchy_pkg")
+load("//pkgs/drivers:kmod.bzl", "kmod")
+
+package(default_visibility = ["//visibility:public"])
+
+kmod(
+    name = "linuxdrv_core",
+    srcs = [
+        "l:linuxdrv_core_kmod.c",
+        "s:compat/linuxkpi/kbi_providers/linuxdrv_core_kbi.c",
+    ],
+    export_syms_kind = "yes",
+    local = ["linuxdrv_core_kmod.c"],
+)
+
+daemonarchy_pkg(
+    name = "linuxdrv_core_pkg",
+    aliases = ["linuxdrv-core-kmod"],
+    deps = [
+        "//pkgs/linux-compat/linuxdrv_loader:linuxdrv_loader_pkg",
+    ],
+    files = {
+        ":linuxdrv_core": "boot/modules:0555",
+    },
+    kbi_provides = ["//pkgs/kernel/linuxdrv:kbi_core"],
+    kbi_requires = ["//pkgs/kernel/core:kbi"],
+    origin = "pkgs/linux-compat/linuxdrv_core",
+    owner = "compatibility",
+    pname = "linuxdrv-core-kmod",
+    stratum = "kernel",
+    version = "1.7.0",
+)
+
+nix_pkg(
+    name = "linuxdrv_core_nix",
+    pkg = ":linuxdrv_core_pkg",
+)

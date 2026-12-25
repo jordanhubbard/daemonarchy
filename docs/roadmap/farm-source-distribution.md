@@ -2,7 +2,7 @@
 
 - **Status:** active
 - **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
-- **Completion / archival evidence:** `scripts/fleet/srcsync_test.py`; measured numbers are in the run record ([farm-world-build-2026-12-23.md](farm-world-build-2026-12-23.md))
+- **Completion / archival evidence:** `system/farmd-cpp/srcsync_test.cpp` (`bazel test //system/farmd-cpp:srcsync_test`; ported from the removed `scripts/fleet/srcsync_test.py`) and the `farm_driver_test` sync cases; measured numbers are in the run record ([farm-world-build-2026-12-23.md](farm-world-build-2026-12-23.md))
 - **Related:** [farm submission and collection](farm-submission-collection.md), [farm mesh](farm-mesh.md)
 
 ## The problem
@@ -25,10 +25,10 @@ A commit is a **manifest of shards**; a shard is an immutable, content-addressed
 - **From the nearest source.** Per shard, in order: its own cache, **peers** (mesh members that announced the shard; farmd itself serves the cache at `/v1/src/<sha256>`, see [the mesh](farm-mesh.md)), the object store. A peer that
   is away or slow costs a short timeout, never correctness: the digest decides.
 - **Reuse the last tree.** Assembly starts from the closest tree the worker already has (hard links) and replaces only the shards whose digest changed.
-- **Checked before use.** `fanout.py` asks each worker whether it has the commit's tree (`has_tree`, which reads the `.synced` marker `farm.py` writes last), does not place work on one that lacks it, and drops one that loses it mid-run (#1148).
+- **Checked before use.** `farmctl fanout` asks each worker whether it has the commit's tree (`has_tree`, which reads the `.synced` marker `farmctl farm` writes last), does not place work on one that lacks it, and drops one that loses it mid-run (#1148).
 - **Fallbacks.** If the shard path is not configured or fails, the sync falls back to a diff against the closest tree the worker has, then to the full archive.
 
-Git is needed only on the dispatcher. A worker needs python3 and a plain HTTP client.
+Git is needed only on the dispatcher. A worker needs its `farmd` (1.7.4 or later) and nothing else: the fetch, the digest checks, the gzip and tar reading, the hard-link reuse and the gc are `system/farmd-cpp/srcsync.cpp`, run by `farmd` on request (`POST /v1/srcsync/assemble`, a job). The dispatcher half (cutting shards, uploading, per-worker presigned URLs) is the same code in `farmctl farm` and `farmctl srcsync publish`. Python is not involved on either side (it was until 2026-12-24: `srcsync.py`, copied to each worker). The shard bytes are unchanged, so the shards already in the store remain valid (see [source shards](../source-shards.md) for the one gzip header byte that depends on which Python cut them).
 
 ## Properties
 

@@ -16,7 +16,7 @@ In the 1.7 development tree on `main`, the historical five-repository split (`da
    - `profiles/` — declarative distribution manifests (`base.manifest.json`, `desktop.manifest.json`).
    - `system/` — Daemonarchy's native C++ services and UI (`system/farmd-cpp`, `system/visual`, `system/installer-ui`, `system/extensions`).
 2. **Sharded Build & Execution Service (`farmd` + Bazel):**
-   - Every planned 1.7 host runs `farmd` (`//system/farmd-cpp:farmd`) as a "farm of one" on `/var/run/farmd/farmd.sock`, scaling out to a multi-host gossip mesh with epoch-fenced failover, self-measured disk/CPU backpressure and S3/HTTP remote build caching (`scripts/fleet/farm.py`).
+   - Every planned 1.7 host runs `farmd` (`//system/farmd-cpp:farmd`) as a "farm of one" on `/var/run/farmd/farmd.sock`, scaling out to a multi-host gossip mesh with epoch-fenced failover, self-measured disk/CPU backpressure and S3/HTTP remote build caching (`farmctl farm`).
 3. **Zero-Python Signed Nix Package & Install Engine (`dnix` + `daemonarchy-install`):**
    - Built components emit `NixPkgInfo` (`DT_NEEDED`/`DT_SONAME` ELF closure edges + `install-manifest` mode/owner rows) and pack directly into zstd-compressed FastCDC chunks (`DIST-001`).
    - At install and upgrade time, `dnix` (`//pkgs/sysutils/daemonarchy-pkg/dnix`) verifies Ed25519 signatures up front, fetches chunks over persistent HTTP/1.1 keep-alive pools in parallel across CPU cores, populates `/nix/store` (on its own ZFS dataset outside boot environments), and atomically switches `/nix/var/nix/profiles/system-N-link` generations.
@@ -39,7 +39,7 @@ New users can still `cd /usr/src` or `cd /usr/ports` and run `make` and `pkg` �
 | Inspect or roll back OS generation | `daemonarchy-pkg generations` / `daemonarchy-pkg rollback` | `pkg generations` / `pkg rollback` |
 | Garbage-collect `/nix/store` | `daemonarchy-pkg gc --keep 3` | `pkg autoremove` or `pkg clean` |
 | Inspect local/mesh build jobs | `farmctl status` / `farmctl task list` / `farmctl task logs -f <id>` | `make attach [id]` |
-| Run sharded multi-worker farm build | `python3 scripts/fleet/farm.py fleet/farm.local.json run HEAD --mode topup` | — |
+| Run sharded multi-worker farm build | `farmctl farm fleet/farm.local.json run HEAD --mode topup` | — |
 | Rebuild `/usr/src` & `/usr/ports` views | `/usr/libexec/daemonarchy/mkviews --root /opt/daemonarchy --src /usr/src --ports /usr/ports` | — |
 
 ### 3. Fast portable verification checks (any macOS, Linux or FreeBSD host)
@@ -48,8 +48,7 @@ New users can still `cd /usr/src` or `cd /usr/ports` and run `make` and `pkg` �
 python3 tests/docs-lifecycle.py -v
 python3 tests/docs-release-sync.py -v
 python3 tests/version-sync.py -v
-python3 tests/farm.py -v
-python3 build/closure/check_targets.py --tree .
+bazel run //build/closure:check_targets -- --tree .
 sh tools/mkviews/mkviews_test.sh
 ```
 
@@ -73,7 +72,7 @@ out of the checkout (`--symlink_prefix=/` in `.bazelrc`).
 ```sh
 bazel build //pkgs/archivers/lz4/...              # one package
 bazel test  //system/farmd-cpp/...                # the farm service and its tests
-bazel test  //tests:docs_lifecycle_py //tests:farm_py //tools/portgen:portgen_test
+bazel test  //tests:docs_lifecycle_py //tools/portgen:portgen_test   # the farm drivers (farmctl farm, fanout, scrape) are tested by //system/farmd-cpp:farm_driver_test, fanout_test, scrape_test
 bazel build //...                                 # everything; a cold build belongs on the farm
 ```
 
@@ -81,23 +80,24 @@ On a host with a small root disk, put Bazel's output and cache elsewhere: `bazel
 build --disk_cache=/big/bazel-disk-cache //...` (the startup option comes before the command). `tests/` holds repo-level
 checks (`//tests:all` is the set that passes on Linux); the fleet script tests are plain Python:
 `for t in scripts/fleet/*_test.py; do python3 "$t"; done`. Documentation checks: `python3 tests/docs-lifecycle.py -v` and
-`python3 tests/docs-release-sync.py -v`. After changing `pkgs/`, regenerate the index with `python3 build/fetch/genindex.py`
-(`--check` verifies it); after adding a program or library that belongs in the world, run `sh build/check-world.sh`
-(`build/gen_world_members.py` is the fix).
+`python3 tests/docs-release-sync.py -v`. After changing `pkgs/`, regenerate the index with `lua5.4 build/fetch/genindex.lua`
+(`--check` verifies it); after adding a program or library that belongs in the world, run `lua5.4 build/gen_world_members.lua --check`
+(without `--check` it is the fix; run it from a shell, not from `bazel run`, because it calls `bazel query`). `lua5.4 build/closure/check_labels.lua`
+checks that every `//pkgs` and `//third_party` label in a BUILD file resolves.
 
 **3. Use the farm.** In the unreleased 1.7 work every host runs `farmd` ([system/farmd-cpp](system/farmd-cpp/README.md)). Workers are listed in
 untracked files made from the templates in [fleet/](fleet/README.md). Put the tree on the workers and build there:
 
 ```sh
-python3 scripts/fleet/farm.py fleet/farm.local.json sync HEAD            # git archive of the commit to every worker
-python3 scripts/fleet/farm.py fleet/farm.local.json targets HEAD         # the target list per ABI, as JSON
+farmctl farm fleet/farm.local.json sync HEAD            # git archive of the commit to every worker
+farmctl farm fleet/farm.local.json targets HEAD         # the target list per ABI, as JSON
 farmctl task run bazel /path/on/worker --output_user_root=/path/out test --config=freebsd //pkgs/archivers/gzip/...
-python3 scripts/fleet/fanout.py --config fleet/farm.local.json --commit HEAD --targets targets.txt   # 1:n over workers and ABIs
+farmctl fanout --config fleet/farm.local.json --commit HEAD --targets targets.txt   # 1:n over workers and ABIs
 farmctl fleet status --registry fleet/farmd-fleet.local.lua              # who has room; `fleet serve` is a web page
 ```
 
-`farmctl` exits 3 when a worker refuses work because of its own load: that is back-pressure, not an error. `fanout.py`
-reads `targets.txt` as one Bazel label per line (the JSON from `farm.py targets` is not that format; write the list yourself
+`farmctl` exits 3 when a worker refuses work because of its own load: that is back-pressure, not an error. `farmctl fanout`
+reads `targets.txt` as one Bazel label per line (the JSON from `farmctl farm targets` is not that format; write the list yourself
 or derive it with `bazel query`).
 Agent quick start, mesh and exit codes: [farm-service](docs/roadmap/farm-service.md); the scripts:
 [scripts/fleet](scripts/fleet/README.md).
@@ -118,8 +118,8 @@ and the Nix package it emits.
 **6. Add a generated port.** `tools/portgen` reads a FreeBSD port without running `make` and writes the package:
 
 ```sh
-python3 tools/portgen/portgen.py show audio/lame         # what it read
-python3 tools/portgen/portgen.py gen audio/lame --deps   # needs a ports checkout, default ~/Src/daemonarchy-ports (--ports DIR)
+bazel run //tools/portgen -- show audio/lame         # what it read
+bazel run //tools/portgen -- gen audio/lame --deps   # needs a ports checkout, default ~/Src/daemonarchy-ports (--ports DIR)
 bazel build //pkgs/audio/lame/...                        # on a worker; a generated package is a first draft
 ```
 
@@ -393,7 +393,7 @@ When `docs-release-sync` fails it lists `path:line: problem` for each stale clai
 Other portable suites, as CI runs them (a few more take `-I`, which isolates Python from the working directory):
 
 ```sh
-python3 tests/package-mirror-plan.py -v ; python3 tests/release-check-1.4.py -v
+python3 tests/package-mirror-plan.py -v
 python3 -I tests/plugins-and-games.py -v ; python3 -I tests/extension-bundles.py -v
 python3 tests/install-trace.py -v ; python3 tests/parallel-fetch.py -v
 bash tests/master-release.sh ; bash tests/build-release-packages.sh
@@ -406,9 +406,11 @@ Other suites need a FreeBSD host, root, or both, and mount memory disks or build
 
 ## How a release happens
 
+> **Retired from `main` (2026-12-24, no Python in the base).** `scripts/prepare-release.py`, `scripts/fill-release.py`, `scripts/verify-release-assets.py`, `scripts/release-current.py`, `scripts/release-check-1.4.py` and `scripts/media-layout.py` (and their tests) served 1.6.x release procedures only. They are present on the `release/1.6.2` and `release/1.6.3` branches and are not maintained on `main`; every mention of them below describes the 1.6.x procedure and runs from those branches. 1.7 release checks are native C++/Bazel tools.
+
 The release is a sequence of resumable steps, driven by `scripts/master-release.sh` and recorded step by step in a state file so a rerun resumes. The reference [Releasing](#releasing) section is the full procedure; this is the shape.
 
-1. **Pin** one daemonarchy-ports commit and one daemonarchy-src commit, and set the version once with `python3 scripts/version.py set X.Y.Z`.
+1. **Pin** one daemonarchy-ports commit and one daemonarchy-src commit, and set the version once with `lua5.4 scripts/version.lua set X.Y.Z`.
 2. **List what changed** against the last release's feed with `scripts/diff-release-packages.sh`, which only evaluates `make -V PKGNAME` and builds nothing.
 3. **Build**: `master-release.sh packages` (poudriere, seeded from the previous set so retained packages are not rebuilt), `secureboot` (regenerate the module inventory; re-signing is the operator's), `feed` (collect and sign the application feed on the builder, which holds the key), `resolve`, `catalogue`, `iso`, `verify`, `hwtrace` and `qa`. `master-release.sh --dry-run --config master.env all` prints every command without running anything; `all` never writes sticks and never publishes.
 4. **Draft the release pull request** with `scripts/prepare-release.py` (placeholders) and `scripts/fill-release.py` (from the verified artifacts), and check staged assets with `scripts/verify-release-assets.py`. The documentation guard is expected to fail until the placeholders are filled; that is why the pull request stays a draft.
@@ -920,7 +922,7 @@ space than a cached installer-only rebuild. Check resources before dispatching.
    ./build-iso.sh
    ```
 
-   The image is named from the repository's `VERSION` file (`scripts/version.py`): `daemonarchy-<version>-<arch>.iso`, for example `daemonarchy-1.6.2-amd64.iso` (published xz-compressed as `.iso.xz`). Set `NAME` to override. `build-iso.sh` refuses a `VERSION` that is not `X.Y.Z`.
+   The image is named from the repository's `VERSION` file (`scripts/version.lua`): `daemonarchy-<version>-<arch>.iso`, for example `daemonarchy-1.6.2-amd64.iso` (published xz-compressed as `.iso.xz`). Set `NAME` to override. `build-iso.sh` refuses a `VERSION` that is not `X.Y.Z`.
 
    The image and its `.sha256` land in `/usr/local/poudriere/data/images`.
 
@@ -1487,7 +1489,7 @@ sh build-hwtrace-image.sh -I daemonarchy-1.6.2-amd64.iso \
 ```
 
 The builder needs Python 3 (`python3` or `python3.12`): it runs
-`tools/boottrace/stick.py write-map` on the assembled image, which fails the
+`stick write-map` on the assembled image, which fails the
 build unless `STATE.TXT` and every `TRACES/` slot are contiguous.
 
 The result is `out/daemonarchy-hwtrace-<version>-amd64.img` (about 390 MB)
@@ -1511,11 +1513,11 @@ those sectors through `EFI_BLOCK_IO`, flushes the partition and the disk,
 and reads them back through the disk's BlockIo. It does not write through
 the firmware FAT driver. On the MSI Raider, FAT-driver writes were
 acknowledged, read back from the driver's cache, and never reached the
-stick. `stick.py check-map IMAGE` verifies a map, and `write-map` rewrites
+stick. `stick check-map IMAGE` verifies a map, and `write-map` rewrites
 it. A stick without a map, such as one made by an older builder, falls back
 to the FAT driver.
 
-`tools/boottrace/qemu-stick-test.py IMAGE --vars VARS.fd --log LOG` boots an
+`tools/boottrace/qemu-stick-test.py IMAGE --vars VARS.fd --log LOG` (retired from `main`; it is on `release/1.6.2` and `release/1.6.3`) boots an
 image under QEMU/OVMF. It resets silent boots the way laptop firmware does.
 On an arm64 host, add `--cpu Westmere` (x86 TCG). For the failure tests,
 build an image with `-S -x knobs.conf`, where `knobs.conf` holds
@@ -1527,10 +1529,13 @@ acknowledges those writes without making them, which imitates the MSI.
 Write a queue on any host with mtools; Linux can also mount `DATRACE`
 directly:
 
+`stick` is `bazel-bin/tools/boottrace/stick` (`bazel build //tools/boottrace:stick`;
+the decoder is `//tools/boottrace:decode-boottrace`).
+
 ```sh
-tools/boottrace/stick.py queue IMAGE-or-DEVICE-or-MOUNT experiments.txt
-tools/boottrace/stick.py status TARGET
-tools/boottrace/stick.py traces TARGET --out traces/   # readable text
+stick queue IMAGE-or-DEVICE-or-MOUNT experiments.txt
+stick status TARGET
+stick traces TARGET --out traces/   # readable text
 ```
 
 An experiments file is a list of `[name]` blocks. Each line is
@@ -1551,7 +1556,7 @@ debug.boottrace.from_sub=0x4800000
 
 `queue` replaces the queue and keeps filed traces; `--reset-traces` deletes
 them. It also starts a new queue generation (`epoch=` in `STATE.TXT`).
-`stick.py` rewrites `STATE.TXT` and the slots in place: raw through the map
+`stick` rewrites `STATE.TXT` and the slots in place: raw through the map
 on an image or device, and without truncation on a mounted volume. Their
 sectors therefore never move.
 
@@ -1567,9 +1572,9 @@ sectors therefore never move.
    it. In that case the last kernel trace stays in NVRAM; read it with
    `boottrace show` or the Windows reader. It also stops when the same
    experiment would be staged a third time in a row
-   (`boottrace_max_repeat`, default 2). A new `stick.py queue` or
+   (`boottrace_max_repeat`, default 2). A new `stick queue` or
    `boottrace clear` starts over.
-3. Detach the stick and bring it back. Read `TRACES/` with `stick.py traces`
+3. Detach the stick and bring it back. Read `TRACES/` with `stick traces`
    and `DUMPS/`, write the next queue and reattach.
 
 ### Zooming in and the NVRAM budget
@@ -1619,6 +1624,8 @@ self-report. It writes a text and a raw copy to the desktop; `-Clear`
 deletes the trace variables.
 
 ## Releasing
+
+> **Retired from `main` (2026-12-24, no Python in the base).** `scripts/prepare-release.py`, `scripts/fill-release.py`, `scripts/verify-release-assets.py`, `scripts/release-current.py`, `scripts/release-check-1.4.py` and `scripts/media-layout.py` (and their tests) served 1.6.x release procedures only. They are present on the `release/1.6.2` and `release/1.6.3` branches and are not maintained on `main`; every mention of them below describes the 1.6.x procedure and runs from those branches. 1.7 release checks are native C++/Bazel tools.
 
 ### Build a release from your own checkout
 
@@ -1753,7 +1760,7 @@ coordinated operation.
 1. Tag daemonarchy-desktop `v<version>`, set `DISTVERSION` in `x11-wm/daemonarchy` to it and run `make makesum`, then build the packages and the image as above, publish the packages, and run a test.
 
    The release version lives in one place, the `VERSION` file. Change it with
-   `python3 scripts/version.py set X.Y.Z` before building (`show` and `show
+   `lua5.4 scripts/version.lua set X.Y.Z` before building (`show` and `show
    --json` read it, `check` verifies the copy in `literate.project.json`).
    `build-iso.sh` takes the installer screen's version line and the default
    image name from it, not from the `daemonarchy` package, which is reused
@@ -1828,14 +1835,14 @@ coordinated operation.
    Installer extensions, the arcade games first, are not on the ISO: they are
    downloaded when the user chooses them. For each architecture, stage a release
    `extensions-<os>-<arch>-<version>` (for example `extensions-16-amd64-1.4.1`)
-   with `python3 scripts/extension-bundle.py stage extensions/games/* --out DIR
+   with `bazel run //system/extensions:extension-bundle -- stage extensions/games/* --out DIR
    --feed <tag> --arch <arch> --key <signing key> --pubkey <pinned public key>`.
    Sign with the private key whose public half the image pins as
    `daemonarchy.pub` (the package repository key; staging with a throwaway key and
-   re-signing with `extension-bundle.py sign` changes only the `.sig` files), then
-   `extension-bundle.py verify DIR --pubkey <pinned public key> --feed <tag>`.
+   re-signing with `extension-bundle sign` changes only the `.sig` files), then
+   `extension-bundle verify DIR --pubkey <pinned public key> --feed <tag>`.
    Everything published is compressed (`.tar.xz` bundles and the `.json.xz` index)
-   or a signature; record the table `extension-bundle.py table DIR` prints
+   or a signature; record the table `extension-bundle table DIR` prints
    (names, compressed and uncompressed sizes, SHA-256). Create it as a
    **non-latest** release with a new tag, never an existing release or the
    latest, and upload exactly those assets. Install from the exact image against

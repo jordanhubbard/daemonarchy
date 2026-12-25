@@ -22,7 +22,7 @@ user can reattach later.
 | Cancel | Done server side: `POST /v1/tasks/ID/cancel`. A queued task is cancelled at once; a running task is signalled and settles a moment later, so "cancelled" is observed by polling `GET /v1/tasks/ID`. |
 | Follow output | Partly: `task logs -f` followed output but had no cancel, no detach, no replay-then-follow contract, and polled for ever on a vanished node. |
 | Attach, detach, reattach | Missing. |
-| Default single-node start | Missing: `etc/farmd.service`, `etc/farmd-run` and `etc/rc.d/farmd` exist, but nothing installs and enables them on a 1.7 host; deployment is `scripts/fleet/farmd-deploy.py` for workers by hand. |
+| Default single-node start | Missing: `etc/farmd.service`, `etc/farmd-run` and `etc/rc.d/farmd` exist, but nothing installs and enables them on a 1.7 host; deployment is `farmctl fleet deploy` for workers by hand. |
 
 ## Design
 

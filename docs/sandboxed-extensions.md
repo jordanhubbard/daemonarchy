@@ -85,7 +85,7 @@ Terminals report key repeat but not release, so an action counts as held for 0.4
 2. A real-console check: block characters in `vt(4)`, key repeat over tmux and serial.
 3. A read-only "progress" capability (a critter that walks along the real progress bar), if wanted.
 4. Publish the fish tank in the feed (it is sealed in `extensions/games/index.json` but the feed is staged by
-   `scripts/extension-bundle.py` as usual); more Lua toys and a third-party authoring guide.
+   `extension-bundle` as usual); more Lua toys and a third-party authoring guide.
 5. Decide whether third-party content is signed with the package-repository key (as now) or a separate key so a
    plugin key compromise cannot sign packages.
 

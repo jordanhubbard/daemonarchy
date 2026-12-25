@@ -94,7 +94,7 @@ cc_library(
 
 cc_library(
     name = "nixlib",
-    srcs = ["stage.cc", "index.cc", "sums.cc", "check.cc"],
+    srcs = ["stage.cc", "index.cc", "sums.cc", "check.cc", "plist.cc", "gomodtxt.cc"],
     hdrs = ["nixtool.h"],
     copts = ["-std=c++20", "-Wall"],
     deps = [":buildlib", "//pkgs/sysutils/daemonarchy-pkg/dnix:dnix_json"],
@@ -112,8 +112,8 @@ cc_binary(
 # NAR writer, FastCDC chunker, zstd encoder, chunk store and pack; mkindex; manifests and the manifest-to-set tool.
 cc_library(
     name = "distlib",
-    srcs = ["distlib.cc", "distindex.cc", "manifest.cc", "mkdist.cc"],
-    hdrs = ["distlib.h", "distindex.h", "manifest.h", "mkdist.h"],
+    srcs = ["distlib.cc", "distindex.cc", "manifest.cc", "mkdist.cc", "peers.cc"],
+    hdrs = ["distlib.h", "distindex.h", "manifest.h", "mkdist.h", "peers.h"],
     copts = ["-std=c++20", "-Wall"],
     deps = [
         ":buildlib",
@@ -152,6 +152,16 @@ cc_test(
     srcs = ["disttool_test.cc"],
     copts = ["-std=c++20", "-Wall"],
     deps = [":distlib", ":testing"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)
+
+# The program the installer runs to find peers (pkgs/sysutils/daemonarchy-install/cc/apply.cc): one base URL per line, none without Avahi.
+cc_binary(
+    name = "daemonarchy-peer-discover",
+    srcs = ["peer_discover_main.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = [":distlib"],
     linkopts = _LINKOPTS,
     additional_linker_inputs = _LINK_INPUTS,
 )

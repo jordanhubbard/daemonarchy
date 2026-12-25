@@ -5,6 +5,8 @@
 //   stat DIGEST --from SRC...                     sizes and chunk counts of a set;  stat --tree PATH  chunks a tree
 //   measure single|pair|versions ...              chunk statistics and compression against xz and zstd of the whole NAR
 //   mkindex --list FILE --store DIR --index FILE  store directories and the package index
+//   serve STORE [--dist DIR --set DIGEST]...      the read-only LAN peer server (was scripts/peer-serve.py)
+//   discover FAMILY                               base URLs of LAN peers that hold FAMILY (was scripts/peer-discover.py)
 //   resolve | closure | set | apps | restricted | catalog | dist-set    the manifest-to-set tool (mkdist.h)
 // This signs nothing and reads no key; signatures are added at the release step. Readers of the format are dnix (pkgs/sysutils/daemonarchy-pkg).
 #include <algorithm>
@@ -16,6 +18,7 @@
 #include "build/tools/distindex.h"
 #include "build/tools/distlib.h"
 #include "build/tools/mkdist.h"
+#include "build/tools/peers.h"
 #include "build/tools/util.h"
 #include "pkgs/sysutils/daemonarchy-pkg/dnix/dist.h"
 #include "pkgs/sysutils/daemonarchy-pkg/dnix/hash.h"
@@ -212,7 +215,7 @@ int measure_main(const Args &args) {
 int main(int argc, char **argv) {
   bt::Args args(argv + 1, argv + argc);
   if (args.empty()) {
-    std::cerr << "usage: disttool pack|unpack|verify|stat|measure|mkindex|resolve|closure|set|apps|restricted|catalog|dist-set ...\n";
+    std::cerr << "usage: disttool pack|unpack|verify|stat|measure|mkindex|serve|discover|resolve|closure|set|apps|restricted|catalog|dist-set ...\n";
     return 2;
   }
   std::string verb = args[0];
@@ -225,6 +228,8 @@ int main(int argc, char **argv) {
     if (verb == "stat") return bt::stat_main(args);
     if (verb == "measure") return bt::measure_main(args);
     if (verb == "mkindex") return bt::mkindex_main(args);
+    if (verb == "serve") return bt::serve_main(args);
+    if (verb == "discover") return bt::discover_main(args);
   } catch (const std::exception &e) {
     std::cerr << "dist: " << e.what() << "\n";
     return 1;

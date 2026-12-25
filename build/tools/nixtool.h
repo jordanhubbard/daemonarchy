@@ -8,6 +8,8 @@
 //   nixtool check [ROOT]     every member package has a Nix component                      (was build/nix/check_nix.py)
 //   nixtool gen-components   writes build/nix/world/comp_generated.bzl                     (was build/nix/gen_nix_components.py)
 //   nixtool apply-exports TREE exports.json [OUTDIR]                                       (was build/nix/world/apply-exports.py)
+//   nixtool plist --stage DIR --out DIR --list FILE ...                                     (was build/ports/driver/plist.py)
+//   nixtool gomodtxt SRCDIR                                                                 (was build/ports/driver/gomodtxt.py)
 #pragma once
 #include <map>
 #include <set>
@@ -27,6 +29,8 @@ int kbi_main(const Args &args);
 int check_main(const Args &args);
 int gen_components_main(const Args &args);
 int apply_exports_main(const Args &args);
+int plist_main(const Args &args);
+int gomodtxt_main(const Args &args);
 
 // The pieces the tests call directly.
 struct Component { std::string dir; };

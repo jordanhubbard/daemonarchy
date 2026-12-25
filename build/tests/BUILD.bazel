@@ -2,6 +2,7 @@ load("@rules_cc//cc:defs.bzl", "cc_test")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
 load("//build/dist:defs.bzl", "dist_set")
+load("//build/closure:lua_test.bzl", "lua_test")
 load("//build/nix:defs.bzl", "nix_pkg", "nix_system_index")
 load("//build/rules:kbi.bzl", "kmod_linux_pkg")
 load("//build/tests:fake_install.bzl", "fake_install")
@@ -182,8 +183,24 @@ nix_pkg(
 )
 
 # 5. ONE unified index combining kernel, core, system and multi-version app packages.
+# The base system is not a package of this index (//pkgs/libc/libc is not imported into it), so the C library and the other base
+# sonames that the real shims package needs are named here: FreeBSD ones on FreeBSD, the host's on a Linux development host.
+_BASE_SONAMES = select({
+    "@platforms//os:freebsd": [
+        "libc.so.7", "libm.so.5", "libthr.so.3", "libutil.so.9", "libsys.so.7", "libc++.so.1", "libcxxrt.so.1", "libgcc_s.so.1",
+        "libssl.so.35", "libcrypto.so.35", "libz.so.6", "libexecinfo.so.1", "libprivatezstd.so.5", "libarchive.so.7", "libbz2.so.4",
+        "liblzma.so.5", "libmd.so.6", "libcrypt.so.5",
+    ],
+    "//conditions:default": [
+        "libc.so.6", "libm.so.6", "libstdc++.so.6", "libgcc_s.so.1", "libssl.so.3", "libcrypto.so.3", "libz.so.1", "libzstd.so.1", "libarchive.so.13",
+        "libbz2.so.1.0", "liblzma.so.5",
+        "ld-linux-aarch64.so.1", "ld-linux-x86-64.so.2",
+    ],
+})
+
 nix_system_index(
     name = "unified_index",
+    ignore_sonames = _BASE_SONAMES,
     pkgs = [
         ":sample_core_lib_nix",
         ":sample_core_tool_nix",
@@ -294,133 +311,6 @@ cc_test(
 # DIST-001 (NAR writer, FastCDC chunker, chunk store, pack), mkindex and the manifest-to-set tool are tested by //build/tools:disttool_test;
 # the stager, the indexes, the digests and the component tools by //build/tools:nixtool_test.
 
-# DIST-002: distribution manifests (manifest.py) and the shipped base and desktop manifests; the manifest-to-set tool is tested by //build/tools:disttool_test.
-sh_test(
-    name = "manifest_test",
-    srcs = ["run_py_test.sh"],
-    args = ["build/tests/test_manifest.py"],
-    data = [
-        "test_manifest.py",
-        "//build/closure:manifest.py",
-        "//build/closure:manifest.schema.json",
-        "//profiles:manifests",
-    ],
-)
-
-# DIST-002: required-closure status tool (synthetic tree).
-sh_test(
-    name = "closure_test",
-    srcs = ["run_py_test.sh"],
-    args = ["build/tests/test_closure.py"],
-    data = [
-        "test_closure.py",
-        "//build/closure:closure.py",
-        "//build/closure:manifest.py",
-    ],
-)
-
-# Default-enabled closure table (docs/roadmap/default-closure.md).
-sh_test(
-    name = "default_closure_test",
-    srcs = ["run_py_test.sh"],
-    args = ["build/tests/test_default_closure.py"],
-    data = [
-        "test_default_closure.py",
-        "//build/closure:closure.py",
-        "//build/closure:default_closure.py",
-        "//build/closure:manifest.py",
-        "//build/deps:measure_wrappers.py",
-    ],
-)
-
-# Language-ecosystem wrapper measurement (docs/roadmap/language-ecosystem-lockfiles.md).
-sh_test(
-    name = "measure_wrappers_test",
-    srcs = ["run_py_test.sh"],
-    args = ["build/tests/test_measure_wrappers.py"],
-    data = [
-        "test_measure_wrappers.py",
-        "//build/closure:manifest.py",
-        "//build/deps:measure_wrappers.py",
-    ],
-)
-
-sh_test(
-    name = "monoimport_test",
-    srcs = ["run_py_test.sh"],
-    args = ["build/tests/test_monoimport.py"],
-    data = [
-        "test_monoimport.py",
-        "//build/fetch:monoimport.py",
-    ],
-)
-
-sh_test(
-    name = "gen_world_members_test",
-    srcs = ["run_py_test.sh"],
-    args = ["build/tests/test_gen_world_members.py"],
-    data = [
-        "test_gen_world_members.py",
-        "//build:gen_world_members.py",
-        "//build:world_exclusions.txt",
-    ],
-)
-
-sh_test(
-    name = "taxonomy_test",
-    srcs = ["run_py_test.sh"],
-    args = ["build/tests/test_taxonomy.py"],
-    data = [
-        "test_taxonomy.py",
-        "//build/fetch:gentaxonomy.py",
-        "//build/fetch:rename_taxonomy.py",
-        "//build/fetch:taxonomy-base.tsv",
-        "//build/fetch:taxonomy-map.tsv",
-        "//build/fetch:freebsd-path-map.json",
-    ],
-)
-
-sh_test(
-    name = "genpathmap_test",
-    srcs = ["run_py_test.sh"],
-    args = ["build/tests/test_genpathmap.py"],
-    data = [
-        "test_genpathmap.py",
-        "//build/fetch:genpathmap.py",
-        "//build/fetch:gentaxonomy.py",
-        "//build/fetch:monoimport.py",
-        "//build/fetch:freebsd-path-map.json",
-        "//build/fetch:provenance",
-    ],
-)
-
-sh_test(
-    name = "genindex_test",
-    srcs = ["run_py_test.sh"],
-    args = ["build/tests/test_genindex.py"],
-    data = [
-        "test_genindex.py",
-        "//build/fetch:genindex.py",
-    ],
-)
-
-# DIST-002: default manifest entries need a target. The checkout-wide part (every default entry has a package) skips itself
-# in the sandbox, where pkgs/ is not data; CI runs it on the checkout: python3 build/closure/check_targets.py --tree .
-sh_test(
-    name = "dist_targets_test",
-    srcs = ["run_py_test.sh"],
-    args = ["build/tests/test_dist_targets.py"],
-    data = [
-        "test_dist_targets.py",
-        "//build/closure:check_targets.py",
-        "//build/closure:closure.py",
-        "//build/closure:manifest.py",
-        "//build/closure:pending-targets.txt",
-        "//build/deps:measure_wrappers.py",
-        "//profiles:manifests",
-    ],
-)
-
 # No Kerberos/GSSAPI/libwrap NEEDED entry in the default ssh programs (Kerberos and tcp_wrappers are optional or absent in 1.7).
 # The programs are native FreeBSD builds (libc headers from the imported source), so the test runs under --config=freebsd and is skipped elsewhere.
 sh_test(
@@ -439,4 +329,34 @@ sh_test(
         "//pkgs/security/sshd-session:sshd-session",
         "//pkgs/security/sshd-auth:sshd-auth",
     ],
+)
+
+# Repository maintenance tools in Lua (the operator's language rule: C, C++ and Lua; no Python in the base). The default-entry check
+# (check_targets) is C++ and its test is //build/closure:check_targets_test.
+lua_test(
+    name = "check_labels_test",
+    script = "test_check_labels.lua",
+    data = ["//build/closure:check_labels.lua"],
+)
+
+lua_test(
+    name = "genindex_test",
+    script = "test_genindex.lua",
+    data = ["//build/fetch:genindex.lua"],
+)
+
+lua_test(
+    name = "gen_world_members_test",
+    script = "test_gen_world_members.lua",
+    data = [
+        "//build:gen_world_members.lua",
+        "//build:world_exclusions.txt",
+    ],
+)
+
+# build/rules/dep_env.sh: the dependency environment of upstream_build recipes (runs sh; the test is Lua).
+lua_test(
+    name = "dep_env_test",
+    script = "test_dep_env.lua",
+    data = ["//build/rules:dep_env.sh"],
 )

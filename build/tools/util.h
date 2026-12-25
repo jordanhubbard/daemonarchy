@@ -76,7 +76,7 @@ Opts parse_opts(const Args &args, const std::set<std::string> &with_value, const
 
 
 // Run a command (no shell) in `cwd`, capturing stdout and stderr; returns the exit status (or 128+signal).
-int run_capture(const std::vector<std::string> &argv, const std::string &cwd, std::string *out, std::string *err);
+int run_capture(const std::vector<std::string> &argv, const std::string &cwd, std::string *out, std::string *err, int timeout_ms = -1);   // on a timeout the child is killed and 124 returned
 // Run a command with stdin fed from `input`, discarding nothing: stdout captured; returns the exit status.
 int run_pipe(const std::vector<std::string> &argv, const std::string &input, std::string *out);
 std::vector<std::string> list_dir(const std::string &path);   // sorted names, empty when it cannot be read

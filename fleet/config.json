@@ -73,7 +73,7 @@
     "ssh_port_base": 2200
   },
   "cache": {
-    "server": "scripts/fleet/bazel-cache-server.py",
+    "server": "farmctl cache serve",
     "port": 18080,
     "bind": "127.0.0.1"
   },
@@ -81,7 +81,7 @@
     "note": "1.7 workers are installed from the Daemonarchy base image (operator, 2026-12-18), not from a stock FreeBSD image.",
     "release_tag": "daemonarchy-1.6.2-r3",
     "asset": "daemonarchy-base-1.6.2-ARCH.iso.xz",
-    "install_harness": "installer-e2e.py",
+    "install_harness": "//tools/installer-e2e",
     "install_env": {
       "QA_PROFILE": "base"
     },

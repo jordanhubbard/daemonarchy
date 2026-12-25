@@ -21,6 +21,8 @@ int main(int argc, char **argv) {
     if (verb == "check") return bt::check_main(args);
     if (verb == "gen-components") return bt::gen_components_main(args);
     if (verb == "apply-exports") return bt::apply_exports_main(args);
+    if (verb == "plist") return bt::plist_main(args);
+    if (verb == "gomodtxt") return bt::gomodtxt_main(args);
   } catch (const std::exception &e) {
     std::cerr << "nixtool " << verb << ": " << e.what() << "\n";
     return 1;

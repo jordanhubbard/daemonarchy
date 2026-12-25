@@ -1,16 +1,35 @@
-load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
 
 package(default_visibility = ["//visibility:public"])
 
-exports_files(["portgen.py"])
+# On FreeBSD the C++ runtime is linked by path (cxx_link); elsewhere the host toolchain does it.
+_LINKOPTS = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []})
+_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []})
 
-sh_test(
+cc_library(
+    name = "portgen_lib",
+    srcs = ["portgen.cc"],
+    hdrs = ["portgen.h"],
+    copts = ["-std=c++20", "-Wall"],
+)
+
+# Developer tool (not shipped): bazel run //tools/portgen -- plan | show ORIGIN | gen ORIGIN...
+cc_binary(
+    name = "portgen",
+    srcs = ["main.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+    deps = [":portgen_lib"],
+)
+
+cc_test(
     name = "portgen_test",
     size = "small",
-    srcs = ["//build/tests:run_py_test.sh"],
-    args = ["$(location portgen_test.py)"],
-    data = [
-        "portgen.py",
-        "portgen_test.py",
-    ],
+    srcs = ["portgen_test.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+    deps = [":portgen_lib"],
 )

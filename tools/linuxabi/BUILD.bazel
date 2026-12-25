@@ -1,24 +1,30 @@
-load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
 
 package(default_visibility = ["//visibility:public"])
 
-exports_files([
-    "audit.py",
-    "run-docker-smoke.sh",
-    "test_audit.py",
-])
+exports_files(["run-docker-smoke.sh"])
 
-sh_test(
+# Linux ABI gap analyzer and Linux ELF auditor (DOCKER-001, MONO-001); C++17, replaces the former audit.py.
+cc_library(
+    name = "audit_lib",
+    srcs = ["audit.cpp"],
+    hdrs = ["audit.hpp"],
+    copts = ["-std=c++17", "-Wall", "-Wextra"],
+    deps = ["//system/farmd-cpp:farmd_core"],
+)
+
+cc_binary(
+    name = "linuxabi-audit",
+    srcs = ["main.cpp"],
+    copts = ["-std=c++17", "-Wall", "-Wextra"],
+    deps = [":audit_lib"],
+)
+
+cc_test(
     name = "audit_test",
-    srcs = ["//build/tests:run_py_test.sh"],
-    args = [
-        "tools/linuxabi/test_audit.py",
-        "$(location :audit.py)",
-        "$(location //pkgs/kernel/linuxabi:abi-matrix.json)",
-    ],
-    data = [
-        "audit.py",
-        "test_audit.py",
-        "//pkgs/kernel/linuxabi:abi-matrix.json",
-    ],
+    srcs = ["audit_test.cpp"],
+    args = ["$(location //pkgs/kernel/linuxabi:abi-matrix.json)"],
+    copts = ["-std=c++17", "-Wall", "-Wextra"],
+    data = ["//pkgs/kernel/linuxabi:abi-matrix.json"],
+    deps = [":audit_lib"],
 )

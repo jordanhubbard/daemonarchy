@@ -4,6 +4,12 @@
 
 ### Added (1.7, on `main`)
 
+- No Python in the monorepo maintainer tooling of `build/closure`, `build/fetch`, `build/cutover` and `build/tests`: the
+  default-entry check is C++ (`bazel run //build/closure:check_targets -- --tree .`, test `//build/closure:check_targets_test`); the
+  label check, the `pkgs/INDEX` generator and the world-member generator are Lua 5.4 (`lua5.4 build/closure/check_labels.lua`,
+  `build/fetch/genindex.lua`, `build/gen_world_members.lua [--check]`, replacing `check-world.sh`). The monorepo importer and its
+  generators, the status reports (`closure.py`, `default_closure.py`), `ports_rank.py`, `gen_man_layout.py` and `retire_cutover.py`
+  are retired: the import is finished and their output is committed. See `docs/roadmap/python-removal.md`.
 - Developer documentation for 1.7: the "Developing Daemonarchy 1.7" quick start in `HACKING.md`, READMEs for
   `build/`, `pkgs/`, `system/`, `system/farmd-cpp/`, `boot/`, `fleet/`, `scripts/fleet/`, `tools/`, `tools/portgen/`,
   `tools/mkviews/` and `build/platforms/`, and user guides (`docs/farm-usage.md`, `build-with-bazel.md`,
@@ -12,12 +18,12 @@
   disk I/O, queued per running); a peer mesh with gossip membership, a replicated job ledger and takeover of a dead
   owner's jobs, with leases that fence lost attempts; `farmctl fleet submit --retries` resubmits a job whose worker is lost;
   `fleet join`, `leave` and `discover`; a self-update that a rolling `fleet update` pushes one worker at a time.
-  `scripts/fleet/fanout.py` is the 1:n submit-and-collect driver (placement on the worker with the most room, retry
+  `farmctl fanout` is the 1:n submit-and-collect driver (placement on the worker with the most room, retry
   elsewhere, one result; registry and DNS failures count as infrastructure failures and are retried). The fleet web page and
-  Prometheus metrics (`/v1/metrics`) with `scripts/fleet/o13y-scrape.py`.
-- Source shards: the commit's tree reaches workers as content-addressed shards (`srcsync.py`, per-package); with
+  Prometheus metrics (`/v1/metrics`) with `farmctl scrape`.
+- Source shards: the commit's tree reaches workers as content-addressed shards (`farmctl srcsync` and `farmd`, per-package); with
   `mesh.src_dir` set, farmd announces the shards it holds and serves them at `GET /v1/src/<sha256>`, and
-  `srcsync.py fetch --mesh` asks the mesh first. The earlier `srcsync.py serve` is retired.
+  `farmd` asks the mesh first when it assembles a tree (`POST /v1/srcsync/assemble`). `srcsync.py` and its python3 worker requirement are gone (farmd 1.7.4); shards are byte-identical to the old ones.
 - Ports: `tools/portgen` generates native Bazel packages from FreeBSD ports without running `make` (131 generated and
   building on amd64 in the first batches; Nix packages for them). Drivers are grouped as `pkgs/drivers-<class>/<name>`.
 - Bazel and Nix: src and ports build natively with Bazel (Bazel 9.3.3, `//:world`, a platform per CPU so the shared remote
@@ -33,6 +39,7 @@
 
 ### Removed (1.7, on `main`)
 
+- No Python under `tools/` and almost none under `scripts/` (operator, 2026-12-24): `tools/portgen` (`//tools/portgen`), `tools/linuxabi` (`//tools/linuxabi:linuxabi-audit`), `tools/boottrace` (`:stick`, `:decode-boottrace`) and `scripts/installer-e2e` (`//tools/installer-e2e`) are C++; `extension-bundle` is C++ (`//system/extensions:extension-bundle`, `seal-games` is `daemonarchy-plugin-seal`), `version` and `bazel-test-inputs` are Lua. The superseded Python and its tests are removed. The 1.6.x release scripts (`prepare-release`, `fill-release`, `verify-release-assets`, `release-current`, `release-check-1.4`, `media-layout`), the unexercised boottrace loop and QEMU drivers and the `scripts/fleet/prototypes` are retired from `main` (the release scripts and boottrace drivers remain on `release/1.6.2` and `release/1.6.3`). Remaining: `peer-*.py` and `import-apple-bcm4364-firmware.py` (loaded by `build/` and `tests/` Python), and the `mkset`/`sign` verbs of `installer-e2e` (`daemonarchy_install/e2e_sets.py`).
 - The 1.6-only trees (image tooling, rescue and similar) are retired from `main` and remain on `release/1.6.x`
   (`build/cutover/retire-at-cutover.tsv`).
 - The shell/`jq` worker (`tools/worker`), the shell `pkg` in `overlay-1.7`, `mkviews.lua` and

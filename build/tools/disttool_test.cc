@@ -7,11 +7,14 @@
 #include <filesystem>
 #include <iostream>
 #include <sstream>
+#include <arpa/inet.h>
+#include <sys/socket.h>
 
 #include "build/tools/distindex.h"
 #include "build/tools/distlib.h"
 #include "build/tools/manifest.h"
 #include "build/tools/mkdist.h"
+#include "build/tools/peers.h"
 #include "build/tools/testing.h"
 #include "pkgs/sysutils/daemonarchy-pkg/dnix/dist.h"
 #include "pkgs/sysutils/daemonarchy-pkg/dnix/hash.h"
@@ -580,6 +583,139 @@ TEST(manifest_validation_and_composition) {
   f.put("c2", "\"includes\": [\"c1\"]");
   CHECK(tt::throws([&] { resolve_manifest(f.finder, "c1", "amd64", nullptr, nullptr); }, "include cycle: c1 -> c2 -> c1"));
   CHECK(tt::throws([&] { resolve_manifest(Finder{{f.tmp + "/nowhere"}}, "zz", "amd64", nullptr, nullptr); }, "not found in"));
+}
+
+// ---- peers (was tests/peer-serve.py, tests/peer-discover.py, tests/peer-fetch.py: the server and the discovery are C++; the verified fetcher is dnix)
+
+namespace {
+
+// one raw HTTP/1.1 request against a loopback server; returns "<status>\n<body>"
+std::string http(int port, const std::string &request_line) {
+  int fd = socket(AF_INET, SOCK_STREAM, 0);
+  sockaddr_in a{};
+  a.sin_family = AF_INET;
+  a.sin_port = htons((uint16_t)port);
+  inet_pton(AF_INET, "127.0.0.1", &a.sin_addr);
+  if (connect(fd, (sockaddr *)&a, sizeof a) != 0) { close(fd); return "connect failed"; }
+  std::string req = request_line + "\r\nHost: x\r\n\r\n";
+  send(fd, req.data(), req.size(), 0);
+  std::string resp;
+  char buf[4096];
+  for (ssize_t n; (n = recv(fd, buf, sizeof buf, 0)) > 0;) resp.append(buf, (size_t)n);
+  close(fd);
+  size_t sp = resp.find(' '), eol = resp.find("\r\n"), body = resp.find("\r\n\r\n");
+  return resp.substr(sp + 1, 3) + "\n" + (body == std::string::npos ? "" : resp.substr(body + 4)) + (eol == std::string::npos ? "" : "");
+}
+std::string status_of(const std::string &r) { return r.substr(0, 3); }
+
+}  // namespace
+
+TEST(peer_server_serves_only_catalogued_verified_files) {
+  std::string t = tt::tmpdir();
+  std::string good = "package bytes", digest = sha256_hex_of(good), other = sha256_hex_of("not served"), bad = sha256_hex_of("damaged");
+  tt::put(t + "/store/feeds/" + digest, good);
+  tt::put(t + "/store/feeds/" + other, "not served");
+  tt::put(t + "/store/feeds/" + bad, "something else");   // the file no longer hashes to its name
+  symlink((t + "/store/feeds/" + digest).c_str(), (t + "/store/feeds/" + std::string(64, 'a')).c_str());
+  ServeOptions o;
+  o.store = t + "/store";
+  o.catalogue["feeds"] = {digest, bad, std::string(64, 'a')};
+  PeerServer s(o);
+  s.start();
+  int port = s.port();
+  CHECK_EQ(http(port, "GET /feeds/" + digest + " HTTP/1.1"), "200\n" + good);
+  CHECK_EQ(status_of(http(port, "GET /feeds/" + other + " HTTP/1.1")), std::string("404"));          // on disk, not in the catalogue
+  CHECK_EQ(status_of(http(port, "GET /feeds/" + bad + " HTTP/1.1")), std::string("404"));            // damaged: never passed on
+  CHECK_EQ(status_of(http(port, "GET /feeds/" + std::string(64, 'a') + " HTTP/1.1")), std::string("404"));   // a symlink
+  CHECK_EQ(status_of(http(port, "GET /other/" + digest + " HTTP/1.1")), std::string("404"));         // a family with no catalogue
+  CHECK_EQ(status_of(http(port, "GET /feeds/../" + digest + " HTTP/1.1")), std::string("404"));
+  CHECK_EQ(status_of(http(port, "GET /feeds/ HTTP/1.1")), std::string("404"));                       // no listing
+  CHECK_EQ(status_of(http(port, "POST /feeds/" + digest + " HTTP/1.1")), std::string("405"));
+  s.stop();
+}
+
+TEST(peer_server_serves_dist_objects_that_dnix_reads_and_checks) {
+  std::string t = tt::tmpdir();
+  std::string tree = make_tree(t + "/" + H0 + "-demo");
+  ChunkStore store(t + "/cache", 3);
+  std::string digest = pack(store, {tree}, "demo", "1.0", "/nix/store", "unspecified", "app", kStore, nullptr, nullptr);
+  // a chunk of another set is in the store but not reachable from the served set
+  make_tree(t + "/" + H1 + "-hidden");
+  tt::put(t + "/" + H1 + "-hidden/only-here", lcg(90000, 5));
+  pack(store, {t + "/" + H1 + "-hidden"}, "hidden", "1.0", "/nix/store", "unspecified", "app", kStore, nullptr, nullptr);
+  ServeOptions o;
+  o.store = t + "/empty-store";
+  o.dist_store = t + "/cache";
+  o.dist_sets = {digest};
+  fs::create_directories(o.store);
+  PeerServer s(o);
+  s.start();
+  std::string base = "http://127.0.0.1:" + std::to_string(s.port());
+  dnix::Sources src({base});   // dnix asks for the store names; the routes work too
+  auto r = dnix::unpack(digest, src, t + "/target", nullptr, nullptr);
+  CHECK_EQ(r.paths, 1);
+  CHECK_EQ(snapshot(tree), snapshot(t + "/target/" + H0 + "-demo"));
+  dnix::Json sm = dnix::Json::parse(read_file(t + "/cache/sets/" + digest + ".json"));
+  dnix::Json pm = dnix::Json::parse(read_file(t + "/cache/paths/" + sm.at("paths").a[0].s + ".json"));
+  std::string chunk = pm.at("chunks").a[0].a[0].s;
+  CHECK_EQ(status_of(http(s.port(), "GET /chunks/" + chunk + " HTTP/1.1")), std::string("200"));
+  CHECK_EQ(status_of(http(s.port(), "GET /sets/" + digest + " HTTP/1.1")), std::string("200"));
+  CHECK_EQ(status_of(http(s.port(), "GET /sets/" + std::string(64, '0') + " HTTP/1.1")), std::string("404"));
+  // an object of the other set is not served, and a chunk damaged on disk is not passed on
+  dnix::Json hm = dnix::Json::parse(read_file(t + "/cache/sets/" + [&] { for (auto &e : fs::directory_iterator(t + "/cache/sets")) if (e.path().stem().string() != digest) return e.path().stem().string(); return std::string(); }() + ".json"));
+  dnix::Json hp = dnix::Json::parse(read_file(t + "/cache/paths/" + hm.at("paths").a[0].s + ".json"));
+  std::string hidden;
+  for (const auto &c : hp.at("chunks").a) { bool in = false; for (const auto &d : pm.at("chunks").a) if (d.a[0].s == c.a[0].s) in = true; if (!in) hidden = c.a[0].s; }
+  CHECK(!hidden.empty());
+  CHECK_EQ(status_of(http(s.port(), "GET /chunks/" + hidden + " HTTP/1.1")), std::string("404"));
+  std::string cf = t + "/cache/chunks/" + chunk.substr(0, 2) + "/" + chunk + ".zst", good = read_file(cf);
+  tt::put(cf, "garbage" + good.substr(7));
+  CHECK_EQ(status_of(http(s.port(), "GET /chunks/" + chunk + " HTTP/1.1")), std::string("404"));
+  tt::put(cf, good);
+  s.stop();
+  // a tampered manifest stops the server at start
+  tt::put(t + "/cache/sets/" + digest + ".json", sm.pretty());
+  CHECK(tt::throws([&] { PeerServer again(o); }));
+}
+
+namespace {
+std::string avahi_line(const std::string &addr, const std::string &port, const std::string &txt, const std::string &proto = "IPv4", const std::string &kind = "=",
+                       const std::string &stype = "_daemonarchy-cache._tcp", const std::string &name = "cache") {
+  return kind + ";eth0;" + proto + ";" + name + ";" + stype + ";local;host.local;" + addr + ";" + port + ";" + txt;
+}
+std::string txt_of(const std::string &v = "1", const std::string &families = "packages-16-amd64-1.7") { return "\"v=" + v + "\" \"families=" + families + "\""; }
+std::vector<std::string> urls(const std::vector<std::string> &lines, const std::string &family = "packages-16-amd64-1.7") {
+  std::string text;
+  for (const auto &l : lines) text += l + "\n";
+  return select_peers(parse_browse(text), family);
+}
+}  // namespace
+
+TEST(peer_discovery_parses_avahi_and_selects_peers) {
+  const std::string FAM = "packages-16-amd64-1.7", OTHER = "packages-16-aarch64-1.7";
+  CHECK(urls({avahi_line("192.168.1.20", "8731", txt_of())}) == std::vector<std::string>{"http://192.168.1.20:8731"});
+  CHECK(urls({avahi_line("10.0.0.2", "1", txt_of("1", OTHER)), avahi_line("10.0.0.3", "1", txt_of("2")), avahi_line("10.0.0.4", "1", txt_of("1", OTHER + "," + FAM))}) ==
+        std::vector<std::string>{"http://10.0.0.4:1"});
+  CHECK(urls({avahi_line("10.0.0.2", "9", txt_of("1", FAM + "-extra"))}).empty());   // a family is matched whole
+  CHECK(urls({avahi_line("10.0.0.2", "9", txt_of(), "IPv4", "+"), avahi_line("10.0.0.3", "9", txt_of(), "IPv4", "=", "_http._tcp"), "", "garbage", "=;x",
+              "=;eth0;IPv4;n;_daemonarchy-cache._tcp;local;h;not-an-ip;9;" + txt_of(), "=;eth0;IPv4;n;_daemonarchy-cache._tcp;local;h;10.0.0.5;nan;" + txt_of()}).empty());
+  CHECK(urls({avahi_line("10.0.0.2", "0", txt_of()), avahi_line("10.0.0.3", "70000", txt_of()), avahi_line("0.0.0.0", "80", txt_of()), avahi_line("224.0.0.251", "80", txt_of()),
+              avahi_line("169.254.1.1", "80", txt_of()), avahi_line("fe80::1", "80", txt_of(), "IPv6")}).empty());
+  CHECK(urls({avahi_line("2001:db8::5", "8000", txt_of(), "IPv6"), avahi_line("10.1.1.1", "8000", txt_of())}) ==
+        (std::vector<std::string>{"http://10.1.1.1:8000", "http://[2001:db8::5]:8000"}));   // IPv6 is bracketed and sorted after IPv4
+  CHECK(urls({avahi_line("10.1.1.1", "8000", txt_of()), avahi_line("10.1.1.1", "8000", txt_of(), "IPv4", "=", "_daemonarchy-cache._tcp", "again")}).size() == 1);   // once
+  std::vector<std::string> many;
+  for (int i = 0; i < 40; i++) many.push_back(avahi_line("10.0." + std::to_string(i) + ".1", "8000", txt_of()));
+  CHECK_EQ(urls(many).size(), 16u);
+  auto peers = parse_browse(avahi_line("10.1.1.1", "8000", "\"v=1\" \"families=" + FAM + "\" \"note=a\\032b\" \"v=9\" \"bare\""));
+  CHECK_EQ(peers.size(), 1u);
+  CHECK_EQ(peers[0].txt.size(), 3u);   // the first of a repeated key wins, a bare word is no key, \032 is a space
+  CHECK_EQ(peers[0].txt.at("v"), std::string("1"));
+  CHECK_EQ(peers[0].txt.at("note"), std::string("a b"));
+  CHECK(tt::throws([&] { select_peers({}, "../x"); }, "bad family"));
+  CHECK(advertise_command(8731, {"f1", "f2"}) == (std::vector<std::string>{"avahi-publish", "-s", "daemonarchy-cache", "_daemonarchy-cache._tcp", "8731", "v=1", "families=f1,f2"}));
+  CHECK(tt::throws([] { advertise_command(0, {"f"}); }));
+  CHECK(tt::throws([] { advertise_command(80, {}); }));
 }
 
 TEST_MAIN()

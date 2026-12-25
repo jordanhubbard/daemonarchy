@@ -24,10 +24,14 @@
 
 #include "client.hpp"
 #include "config_file.hpp"
+#include "cache_tools.hpp"
 #include "fleet.hpp"
+#include "farm_driver.hpp"
+#include "fleet_ops.hpp"
 #include "fleet_job.hpp"
 #include "http.hpp"
 #include "mdns.hpp"
+#include "safe_reboot.hpp"
 #include "update.hpp"
 
 using namespace farmd;
@@ -62,12 +66,27 @@ const char* kUsageText =
     "  fleet join NAME ENDPOINT [--token-file F] [--registry FILE]   add a node to the JSON registry once it answers a status request\n"
     "  fleet leave NAME [--registry FILE]   remove it (a Lua registry is edited by hand)\n"
     "  fleet discover [--seconds S] [--json]   find farmd nodes that announce themselves over mDNS (--json prints a registry for --registry)\n"
-    "  fleet monitor --farm-config FILE   open an ssh tunnel to each worker of a farm.py config, then serve the fleet page\n"
+    "  fleet monitor --farm-config FILE   open an ssh tunnel to each worker of a `farmctl farm` config, then serve the fleet page\n"
     "                         [--supervise] list every worker and keep its tunnel up (a service); [--tunnel-base PORT] [--note NAME=TEXT]...\n"
     "                         serve and monitor: [--listen HOST:PORT] (0.0.0.0:8099 for the LAN) [--mdns [--name N]] announce _farmd-fleet._tcp\n"
     "                         [--cache-url URL]... show the shared Bazel cache (disk and S3-tier use) on the page; monitor reads the farm config's cache_url\n"
     "                         [--controls --controls-token-file FILE] drain/cancel buttons; only with a loopback --listen\n"
     "                         (unreachable workers are skipped with a warning; tunnels are closed on exit)\n"
+    "  farm sync|targets|plan|run|stop COMMIT --config FARM.json   static partition of the monorepo targets over the workers of a farm config (farmctl farm --help)\n"
+    "  fanout --config FARM.json --commit REF --targets FILE   1:n build of a target list: chunks placed by each worker's own room, retried elsewhere (farmctl fanout --help)\n"
+    "  scrape [--interval S] OUTDIR ENDPOINT... [-- CACHE-URL]   append every farmd's /v1/metrics (and the cache's) to per-source .prom files\n"
+    "  srcsync publish|fetch|gc ...   source shards (docs/source-shards.md): publish a commit, assemble a tree from a manifest, drop old trees; see farmctl srcsync --help\n"
+"  mesh members           the mesh as this node sees it: every peer, alive, suspect or dead, and how long since it changed\n"
+    "  fleet deploy [--install-only] [--etc DIR] NODE MAXRUN BINDIR -- SSH-COMMAND...   install or refresh farmd on one worker over ssh as the\n"
+    "                         ssh user, bound to 127.0.0.1:7391 (BINDIR holds farmd, farmctl, optionally VERSION); a running task survives\n"
+    "  fleet tune [--max-running N | --per-cpu K] [--metrics cpu,mem,disk,io] [--start-settle S] [--backlog-ratio R] [--mesh-src-dir DIR]\n"
+    "                         [--no-restart] NODE -- SSH-COMMAND...   edit keys of a worker's farmd config in place and restart it\n"
+    "  fleet rc-install [--etc DIR] -- SSH-COMMAND...   start farmd at boot through its rc.d script (sudo -n on the worker)\n"
+    "  fleet service install FARMCTL FARM-CONFIG [--listen HOST:PORT] [--port-base N] [-- FARMCTL-ARGS...] | uninstall | status\n"
+    "                         the fleet page as a persistent systemd user service on this host\n"
+    "  cache relay DEST_HOST:PORT [LISTEN_PORT] [LISTEN_HOST]   TCP relay so VMs reach the shared Bazel cache (default 127.0.0.1:9200)\n"
+    "  cache serve DIR PORT [HOST]   throwaway unauthenticated HTTP Bazel cache (/ac/ and /cas/) for a trial\n"
+    "  safe-reboot [--check|--dry-run]   reboot this host only when no agent session or farm job would be killed (cron; see scripts/fleet/etc)\n"
     "  mesh members           the mesh as this node sees it: every peer, alive, suspect or dead, and how long since it changed\n"
     "  mesh jobs [--local]    the merged job ledger of the mesh (--local: this node only): job, state, owner, epoch, attempts\n"
     "  mesh job KEY           one job record: spec, owner, epoch, replicas, every attempt and why it moved\n"
@@ -214,7 +233,7 @@ int fleet_update(const Fleet& fleet, const std::string& bundle_file, const std::
   return kOk;
 }
 
-// `fleet monitor`: tunnels for every worker of a farm.py-style config ("ssh" argument array, optional "farmd" endpoint whose
+// `fleet monitor`: tunnels for every worker of a farm-config-style file ("ssh" argument array, optional "farmd" endpoint whose
 // port is the local end), a fleet registry built in memory, and the fleet page. Only the tunnels this process started are
 // stopped, by pid, on exit. The ssh arguments (jump host, port, key path) come from the config and are passed through
 // unread; no secret is printed.
@@ -405,6 +424,10 @@ static bool discover_workers(const MdnsOptions& mo, double secs, std::vector<Wor
 }
 
 int main(int argc, char** argv) {
+  // The build farm drivers (farm_driver.cpp, fanout.cpp, scrape.cpp) take their own options: they are handed the rest of the command line.
+  if (argc >= 2 && !strcmp(argv[1], "srcsync")) return srcsync_main(std::vector<std::string>(argv + 2, argv + argc));
+  if (argc >= 2 && (!strcmp(argv[1], "farm") || !strcmp(argv[1], "fanout") || !strcmp(argv[1], "scrape")))
+    return farm_driver_main(argv[1], std::vector<std::string>(argv + 2, argv + argc));
   // Every host runs a farm of one on a local unix socket: with no endpoint given, use that socket when it exists.
   std::string endpoint = default_local_endpoint();
   std::string token_file = getenv("FARMD_TOKEN_FILE") ? getenv("FARMD_TOKEN_FILE") : "";
@@ -419,7 +442,11 @@ int main(int argc, char** argv) {
   MdnsOptions mdns_opt;
   double discover_secs = 2;
   ServeOpts so;
-  bool opts_done = false, tls_set = false;
+  bool opts_done = false, tls_set = false, listen_given = false;
+  size_t dashdash = std::string::npos;   // pos.size() where "--" was: what follows is an ssh invocation or passed-through arguments
+  DeployOptions dep;
+  TuneOptions tune;
+  std::string port_base;
   TlsClientOptions tlso = TlsClientOptions::from_env();
   PlaceOptions place;
   AttachOptions ao;
@@ -433,7 +460,7 @@ int main(int argc, char** argv) {
       if (i + 1 >= argc) { fprintf(stderr, "farmctl: %s needs a value\n", a.c_str()); exit(kUsage); }
       *out = argv[++i];
     };
-    if (!opts_done && a == "--") opts_done = true;
+    if (!opts_done && a == "--") { opts_done = true; dashdash = pos.size(); }
     else if (!opts_done && (a == "-h" || a == "--help")) { fputs(kUsageText, stdout); return kOk; }
     else if (!opts_done && a == "--json") g_json = true;
     else if (!opts_done && a == "--endpoint") val(&endpoint);
@@ -456,7 +483,17 @@ int main(int argc, char** argv) {
     else if (!opts_done && a == "--sig") val(&sig_file);
     else if (!opts_done && a == "--farm-config") val(&farm_config);
     else if (!opts_done && a == "--cache-url") { std::string u; val(&u); so.caches.push_back(u); }
-    else if (!opts_done && a == "--listen") val(&listen);
+    else if (!opts_done && a == "--listen") { val(&listen); listen_given = true; }
+    else if (!opts_done && a == "--install-only") dep.install_only = true;
+    else if (!opts_done && a == "--no-restart") tune.no_restart = true;
+    else if (!opts_done && a == "--etc") val(&dep.etc_dir);
+    else if (!opts_done && a == "--port-base") val(&port_base);
+    else if (!opts_done && a == "--max-running") { std::string t; val(&t); tune.max_running = atoll(t.c_str()); }
+    else if (!opts_done && a == "--per-cpu") { std::string t; val(&t); tune.per_cpu = atof(t.c_str()); }
+    else if (!opts_done && a == "--metrics") val(&tune.metrics);
+    else if (!opts_done && a == "--start-settle") { std::string t; val(&t); tune.start_settle = atof(t.c_str()); tune.have_start_settle = true; }
+    else if (!opts_done && a == "--backlog-ratio") { std::string t; val(&t); tune.backlog_ratio = atof(t.c_str()); tune.have_backlog_ratio = true; }
+    else if (!opts_done && a == "--mesh-src-dir") val(&tune.mesh_src_dir);
     else if (!opts_done && a == "--controls") controls = true;
     else if (!opts_done && a == "--retries") { std::string t; val(&t); retries = atoi(t.c_str()); }
     else if (!opts_done && a == "--unreachable-after") { std::string t; val(&t); unreachable_after = atof(t.c_str()); }
@@ -499,6 +536,48 @@ int main(int argc, char** argv) {
   }
   if (tls_set) set_client_tls(tlso);
   if (pos.empty()) { fputs(kUsageText, stderr); return kUsage; }
+
+  // Operating the farm from here: nothing below talks to a farmd of this host; ssh is run by fork/exec with an argument vector.
+  {
+    auto emit = [](const std::string& out, const std::string& err) { fputs(out.c_str(), stdout); fputs(err.c_str(), stderr); fflush(stdout); };
+    auto ssh_of = [&](std::vector<std::string>* ssh) {
+      if (dashdash == std::string::npos || dashdash >= pos.size()) { fprintf(stderr, "farmctl: an ssh invocation is needed after --, for example: -- ssh -o BatchMode=yes HOST\n"); return false; }
+      ssh->assign(pos.begin() + static_cast<long>(dashdash), pos.end());
+      return true;
+    };
+    size_t head = std::min(dashdash, pos.size());   // the words before "--"
+    std::string out, err;
+    int rc = -1;
+    if (pos[0] == "fleet" && pos.size() >= 2 && pos[1] == "deploy") {
+      std::vector<std::string> ssh;
+      if (head != 5 || !ssh_of(&ssh)) { if (head != 5) fprintf(stderr, "usage: farmctl fleet deploy [--install-only] [--etc DIR] NODE MAXRUN BINDIR -- SSH-COMMAND...\n"); return kUsage; }
+      dep.node = pos[2]; dep.maxrun = atoll(pos[3].c_str()); dep.bindir = pos[4];
+      rc = fleet_deploy(dep, ssh, &out, &err);
+    } else if (pos[0] == "fleet" && pos.size() >= 2 && pos[1] == "tune") {
+      std::vector<std::string> ssh;
+      if (head != 3 || !ssh_of(&ssh)) { if (head != 3) fprintf(stderr, "usage: farmctl fleet tune [options] NODE -- SSH-COMMAND...\n"); return kUsage; }
+      tune.node = pos[2];
+      rc = fleet_tune(tune, ssh, &out, &err);
+    } else if (pos[0] == "fleet" && pos.size() >= 2 && pos[1] == "rc-install") {
+      std::vector<std::string> ssh;
+      if (head != 2 || !ssh_of(&ssh)) return kUsage;
+      rc = fleet_rc_install(dep.etc_dir, ssh, &out, &err);
+    } else if (pos[0] == "fleet" && pos.size() >= 3 && pos[1] == "service") {
+      ServiceOptions so2;
+      so2.command = pos[2];
+      if (head > 3) so2.farmctl = pos[3];
+      if (head > 4) so2.config = pos[4];
+      if (listen_given) so2.listen = listen;
+      if (!port_base.empty()) so2.port_base = port_base;
+      if (dashdash != std::string::npos) so2.extra.assign(pos.begin() + static_cast<long>(dashdash), pos.end());
+      rc = fleet_service(so2, &out, &err);
+    } else if (pos[0] == "cache" && pos.size() >= 2) {
+      return cache_main(pos[1], std::vector<std::string>(pos.begin() + 2, pos.end()));
+    } else if (pos[0] == "safe-reboot") {
+      return safe_reboot_main(std::vector<std::string>(pos.begin() + 1, pos.end()));
+    }
+    if (rc >= 0) { emit(out, err); return rc; }
+  }
   FarmClient c(endpoint, read_token(token_file), timeout);
 
   if (pos[0] == "status" && pos.size() == 1) {
@@ -519,7 +598,8 @@ int main(int argc, char** argv) {
     return kOk;
   }
   if (pos[0] == "fleet" && pos.size() == 2 && pos[1] == "monitor") {
-    if (farm_config.empty()) { fprintf(stderr, "farmctl: fleet monitor needs --farm-config FILE (the farm.py config)\n"); return kUsage; }
+    if (farm_config.empty() && access("fleet/farm.local.json", R_OK) == 0) farm_config = "fleet/farm.local.json";   // the untracked per-operator file
+    if (farm_config.empty()) { fprintf(stderr, "farmctl: fleet monitor needs --farm-config FILE (copy fleet/farm.example.json to fleet/farm.local.json and fill it in)\n"); return kUsage; }
     so.listen = listen; so.controls = controls; so.mdns_opt = mdns_opt;
     return fleet_monitor(farm_config, so);
   }

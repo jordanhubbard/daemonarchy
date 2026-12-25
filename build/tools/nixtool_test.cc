@@ -2,6 +2,7 @@
 // Python tools these replace (build/nix/stage.py at 0dd0720a8f, Python 3.14 with zlib 1.3.2) on the same fixtures.
 #include <sys/stat.h>
 
+#include <algorithm>
 #include <iostream>
 
 #include "build/tools/elf.h"
@@ -318,6 +319,98 @@ TEST(check_and_apply_exports) {
   std::string once = b;
   CHECK_EQ(apply_exports_main({t + "/tree", t + "/exports.json"}), 0);   // a second run replaces the block, it does not repeat it
   CHECK(read_file(t + "/tree/pkgs/a/BUILD.bazel") == once);
+}
+
+// build/tests/nix-stage-modes (was tests/nix-stage-modes.py): --modes puts the real mode and owner in install.list, the store keeps neither.
+namespace {
+Args stage_root_args(const std::string &t, const std::string &name, const std::string &root, const Args &extra) {
+  return stage_args(t, name, [&] { Args a = {"--root", root}; a.insert(a.end(), extra.begin(), extra.end()); return a; }());
+}
+}  // namespace
+
+TEST(stage_modes_setuid_and_owner_reach_the_manifest_but_not_the_store) {
+  std::string t = tt::tmpdir();
+  tt::put(t + "/root/usr/bin/sudo", "x", 0755);
+  CHECK_EQ(stage_main(stage_root_args(t, "m", t + "/root", {"--modes", "usr/bin/sudo:4111:root:wheel"})), 0);
+  auto rows = splitlines(read_file(t + "/m.list"));
+  CHECK(std::find(rows.begin(), rows.end(), "f 0555 4111 usr/bin/sudo") != rows.end());
+  CHECK(std::find(rows.begin(), rows.end(), "o root wheel usr/bin/sudo") != rows.end());
+  struct stat st;
+  stat((t + "/m_tree/usr/bin/sudo").c_str(), &st);
+  CHECK_EQ(st.st_mode & 07777, 0555u);   // the store keeps neither
+}
+
+TEST(stage_sandbox_input_links_are_files_and_a_package_symlink_stays_one) {
+  std::string t = tt::tmpdir();
+  tt::put(t + "/real/usr/bin/tool", "x", 0755);
+  mkdir_p(t + "/root/usr/bin");
+  symlink((t + "/real/usr/bin/tool").c_str(), (t + "/root/usr/bin/tool").c_str());   // what a sandbox makes of a tree artifact's file
+  symlink("tool", (t + "/root/usr/bin/alias").c_str());                              // a package's own symlink stays one
+  CHECK_EQ(stage_main(stage_root_args(t, "s", t + "/root", {})), 0);
+  auto rows = splitlines(read_file(t + "/s.list"));
+  CHECK(std::find(rows.begin(), rows.end(), "f 0555 0755 usr/bin/tool") != rows.end());
+  CHECK(std::find(rows.begin(), rows.end(), "s usr/bin/alias tool") != rows.end());
+}
+
+TEST(stage_modes_refusals) {
+  for (const char *bad : {"usr/bin/none:4111", "usr/bin/sudo:9999", "usr/bin/sudo:4111:ro;ot:wheel", "usr/bin/sudo"}) {
+    std::string t = tt::tmpdir();
+    tt::put(t + "/root/usr/bin/sudo", "x", 0755);
+    CHECK(tt::throws([&] { stage_main(stage_root_args(t, "r", t + "/root", {"--modes", bad})); }));
+  }
+}
+
+// plist (was build/ports/driver/plist.py)
+TEST(plist_checks_the_stage_against_the_plist_and_writes_the_package_tree) {
+  std::string t = tt::tmpdir();
+  tt::put(t + "/stage/usr/local/bin/tool", "#!/bin/sh\n", 0755);
+  tt::put(t + "/stage/usr/local/share/doc/p/README", "doc");
+  tt::put(t + "/stage/usr/local/share/info/p.info.gz", "info");
+  tt::put(t + "/stage/usr/local/etc/p.conf.sample", "conf");
+  symlink("tool", (t + "/stage/usr/local/bin/alias").c_str());
+  tt::put(t + "/plist", "@comment skipped\n@mode 0755\nbin/tool\nbin/%%ALIAS%%\n@sample etc/p.conf.sample\n@dir share/empty\n@dir /var/log/p\n");
+  Args a = {"--stage", t + "/stage", "--out", t + "/out", "--list", t + "/list", "--plist", t + "/plist", "--sub", "ALIAS=alias", "--docsdir", "share/doc/p", "--docs", "*",
+            "--info", "p", "--auto-file", "share/doc/p/README"};
+  std::streambuf *old = std::cout.rdbuf(nullptr);
+  CHECK_EQ(plist_main(a), 0);
+  std::cout.rdbuf(old);
+  CHECK_EQ(read_file(t + "/list"), std::string("bin/alias\nbin/tool\netc/p.conf.sample\nshare/doc/p/README\nshare/info/p.info.gz\n"));
+  CHECK_EQ(readlink_str(t + "/out/usr/local/bin/alias"), std::string("tool"));
+  CHECK(is_dir(t + "/out/usr/local/share/empty") && is_dir(t + "/out/var/log/p"));
+  struct stat st;
+  stat((t + "/out/usr/local/bin/tool").c_str(), &st);
+  CHECK_EQ(st.st_mode & 0777, 0755u);
+  // a staged file the plist does not list, and a listed file that is not staged, are errors; --autoplist lists what is staged
+  tt::put(t + "/stage/usr/local/bin/extra", "x");
+  old = std::cerr.rdbuf(nullptr);
+  CHECK_EQ(plist_main(a), 1);
+  Args b = {"--stage", t + "/stage", "--out", t + "/out2", "--list", t + "/list2", "--autoplist"};
+  std::streambuf *oc = std::cout.rdbuf(nullptr);
+  CHECK_EQ(plist_main(b), 0);
+  std::cout.rdbuf(oc);
+  tt::put(t + "/plist2", "@frobnicate x\n");
+  CHECK_EQ(plist_main({"--stage", t + "/stage", "--out", t + "/out3", "--list", t + "/list3", "--plist", t + "/plist2"}), 3);
+  std::cerr.rdbuf(old);
+}
+
+TEST(gomodtxt_writes_vendor_modules_txt_like_go_mod_vendor) {
+  std::string t = tt::tmpdir();
+  tt::put(t + "/go.mod", "module example.com/m\n\ngo 1.21\n\nrequire (\n\texample.com/a v1.2.0\n\texample.com/a/b v0.1.0 // indirect\n)\nrequire example.com/c v2.0.0\nreplace example.com/c => ./c\n");
+  tt::put(t + "/vendor/example.com/a/a.go", "package a");
+  tt::put(t + "/vendor/example.com/a/go.mod", "module example.com/a\ngo 1.19\n");
+  tt::put(t + "/vendor/example.com/a/sub/s.go", "package sub");
+  tt::put(t + "/vendor/example.com/a/b/b.go", "package b");
+  tt::put(t + "/vendor/example.com/a/testdata/x.go", "package x");
+  tt::put(t + "/vendor/example.com/a/_skip/x.go", "package x");
+  tt::put(t + "/vendor/example.com/a/only_test.go", "package a");
+  tt::put(t + "/vendor/example.com/c/c.go", "package c");
+  CHECK_EQ(gomodtxt_main({t}), 0);
+  CHECK_EQ(read_file(t + "/vendor/modules.txt"),
+           std::string("# example.com/a v1.2.0\n## explicit; go 1.19\nexample.com/a\nexample.com/a/sub\n# example.com/a/b v0.1.0\n## explicit\nexample.com/a/b\n"
+                       "# example.com/c v2.0.0 => ./c\n## explicit\nexample.com/c\n"));
+  tt::put(t + "/vendor/modules.txt", "kept");
+  CHECK_EQ(gomodtxt_main({t}), 0);   // nothing happens when the file is there
+  CHECK_EQ(read_file(t + "/vendor/modules.txt"), std::string("kept"));
 }
 
 TEST_MAIN()

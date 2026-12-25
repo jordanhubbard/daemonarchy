@@ -43,7 +43,7 @@ The 8-CPU `freebsd` worker built 16,694 actions itself because its share held ac
    driver has `--farmd-only` now: a worker whose farmd cannot take the share fails the run.
 2. **Tunnel numbering.** The fleet monitor numbers its ssh tunnels by registry order, not by the registry's port plus 10000. Mapping by arithmetic
    crossed two workers' submissions once. The run config is built by asking each tunnel for its node name (`/v1/capabilities`).
-3. **The arm64 VMs had no cache** (`Connection refused 10.0.2.2:9200`): no relay was running on their hosts. `scripts/fleet/cache-relay.py` is a
+3. **The arm64 VMs had no cache** (`Connection refused 10.0.2.2:9200`): no relay was running on their hosts. `farmctl cache relay` (then the Python `scripts/fleet/cache-relay.py`) is a
    relay; on two hosts macOS's local-network privacy refused it (`No route to host` from the interpreter while `curl` worked), so those hosts use a
    supervised `ssh -R` instead, which depends on the host that started it.
 4. **A regression of the driver regrouping ([the taxonomy](monorepo-taxonomy.md)):** `pkgs/drivers/systree.bzl` overlaid `pkgs/drivers` onto the
@@ -259,7 +259,7 @@ Run 8 was a `fill` (every action rebuilt and uploaded, so S3 writes at scale: th
 - **The wall limit.** A share is a whole build. `farmctl task submit --wall` now exists and `farm.py` asks for the node maximum; the driver asks farmd about the task when `done` is missing and reports a killed share.
 - **The shared cache mixed the CPU architectures.** Rules that run host tools have no CPU in their action key, so an arm64 and an amd64 build of the same package shared one remote cache entry, and a build linked the other architecture's library (`libjson-c.so is incompatible with /usr/lib/crti.o`). `build/platforms` defines an execution platform per CPU with an `exec_properties` marker, and `--config=freebsd-amd64` / `freebsd-aarch64` select it (the farm driver does it from the worker's ABI). Verified on `msibsd` (x86-64) and `yowza` (ARM aarch64): each built its own `libjson-c.so`, and the second did not receive the first's cache entry.
 - **Workers had drifted from the worker profile.** `macdaemon` and `yowza` had no autotools, `makeinfo` was on two workers, `ctangle` and `a2x` on none. Packages that built on `msibsd` failed elsewhere. `fleet/config.json` gains texinfo, cweb, asciidoc and gmp and was installed on every reachable worker.
-- **Converting `devel/gmake` broke every make-based wrapper port**: `build/ports/toolchain.bzl` names `//pkgs/devel/gmake:pkg` as their build tool. It is a wrapper again, the generator refuses it, and `check_labels.py` now checks `.bzl` references too.
+- **Converting `devel/gmake` broke every make-based wrapper port**: `build/ports/toolchain.bzl` names `//pkgs/devel/gmake:pkg` as their build tool. It is a wrapper again, the generator refuses it, and `check_labels.lua` now checks `.bzl` references too.
 - **`lyf`**: its VM stayed up; the path through its host (a laptop) came and went. The host is reachable by ssh, which is how a VM there can be inspected and restarted.
 - **Nix packages**: every generated port carries a `nix_pkg` target. With per-architecture configs the rerun was in progress when this was written; the earlier mixed-cache run built 115 of 131 on amd64 and 117 of 131 on aarch64, the rest failing on the cache mix and on six port-specific issues (aws-c-cal, aws-checksums, liba52, libshout, libyubikey, tpm2-tss on amd64; tiff, tpm2-tss on aarch64).
 
@@ -323,7 +323,7 @@ is 100% full); it was restarted on its host with the same QEMU command line and 
 
 **Run 12** (restarts and a failover during the build): all five shares exit 0, 719 s. One minute in, the ssh path to `freebsd` (the long share) was cut; the driver logged
 `lost: amd64-freebsd unreachable for 60 s; its share goes to amd64-macdaemon now`, and `macdaemon` ran that share as a second farmd task (607 s, exit 0, 85% remote hits), reported as
-`reassigned: {amd64-freebsd: amd64-macdaemon}`. Meanwhile every other farmd was restarted one at a time with a config edit (`farmd-tune.py`):
+`reassigned: {amd64-freebsd: amd64-macdaemon}`. Meanwhile every other farmd was restarted one at a time with a config edit (`farmd-tune.py`, now `farmctl fleet tune`):
 
 | worker | running before | running after | restart (s) | adopted | lost |
 |---|---|---|---|---|---|
@@ -387,6 +387,6 @@ Run 15 (commit `9fc65ccde7a6`): msibsd, macdaemon, freebsd, cxw, cxw2, yowza and
 
 Run 16 (commit `6bbbf8a48a8b`): both ABIs 36/36, amd64 547 s, aarch64 734 s, on all seven workers while farmd 1.7.14 was rolled to **1.7.15** (the build that adds shard announcement to the mesh) one worker at a time, then macdaemon's farmd was stopped for 150 s, and the three LAN workers were restarted once more to turn on `mesh.src_dir`. Worth knowing:
 
-- `farmctl fleet update` cannot start a stopped farmd (it reports "unreachable"); a restart by other means (here `farmd-tune.py`, which restarts it) brings it back on the old binary, so macdaemon needed a second update.
+- `farmctl fleet update` cannot start a stopped farmd (it reports "unreachable"); a restart by other means (here `farmd-tune.py`, now `farmctl fleet tune`, which restarts it) brings it back on the old binary, so macdaemon needed a second update.
 - After the rollout `GET /v1/src/index` on the three LAN workers reports their shard sets (msibsd and macdaemon 2,151, freebsd 146) and `POST /v1/mesh/src` returns the other members as holders for 50 of 50 shards asked about.
 - The arm64 VMs are not mesh members: they ask a LAN farmd (`srcsync.mesh` in the farm config) who holds a shard.

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/jordanhubbard/daemonarchy/build/closure/manifest.schema.json",
   "title": "Daemonarchy distribution manifest (daemonarchy-manifest/1)",
-  "description": "Documentation form of the schema. The authority is build/closure/manifest.py, which reports every defect; a test keeps the two in step. See docs/roadmap/distribution-manifests.md.",
+  "description": "Documentation form of the schema. The authority is build/tools/manifest.cc (manifest_problems), which reports every defect; a test keeps the two in step. See docs/roadmap/distribution-manifests.md.",
   "type": "object",
   "additionalProperties": false,
   "required": [
