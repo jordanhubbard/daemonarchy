@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/LadySerenaKitty-rotate-11865e9748bb1a949c9450771283e4423b7c7115_GL0.tar.gz",
+ "version": "1.2",
+ "license": "BSD2CLAUSE",
+ "origin": "security/rotate",
+ "package": "//pkgs/security/rotate",
+ "tarball_sha256": "dcfab65d48ea44d555b6167ace8c675934b38f5dbc95c618afafa39682588f6a",
+ "imported_patches": [],
+ "result_digest": "ee65b280b1128174ca984b0b492544599f17c3c60f33b234652dfffa47f635a0",
+ "dropped_build_files": []
+}

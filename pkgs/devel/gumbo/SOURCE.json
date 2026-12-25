@@ -1,0 +1,18 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/gumbo-0.14.1.tar.gz",
+ "sha256": "ba5d13b9b508ec693613b3b61518163aced38f8e885f7e28dc047348a4e61365",
+ "strip_prefix": "gumbo-parser",
+ "version": "0.14.1",
+ "license": "APACHE20",
+ "origin": "devel/gumbo",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "0635d7ca4c338079388c17cb3f7ffcb0a0643c6aba52ecf0cc3a9c5bdee85eb1",
+ "dropped_files": [
+  ".gitignore",
+  ".gitmodules"
+ ]
+}

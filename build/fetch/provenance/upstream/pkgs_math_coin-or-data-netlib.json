@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/coin-or-tools/Data-Netlib/tar.gz/releases/1.2.11",
+ "version": "releases/1.2.11",
+ "license": "EPL",
+ "origin": "math/coin-or-data-netlib",
+ "package": "//pkgs/math/coin-or-data-netlib",
+ "tarball_sha256": "68876fbd33f0f99d4ccf1f02fe203947fe758a42eac5d5e795e2fca051735791",
+ "imported_patches": [],
+ "result_digest": "c02952005b38d6d97cd6fa70c243ce8bf1fa05647e4350a5353e6030471dffa6",
+ "dropped_build_files": []
+}

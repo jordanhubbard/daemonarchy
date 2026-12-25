@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/bugaevc/wl-clipboard/tar.gz/v2.3.0",
+ "sha256": "b4dc560973f0cd74e02f817ffa2fd44ba645a4f1ea94b7b9614dacc9f895f402",
+ "strip_prefix": "wl-clipboard-2.3.0",
+ "version": "v2.3.0",
+ "license": "GPLv3+",
+ "origin": "x11/wl-clipboard",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "95fe65bc8c836ed610e7060067f25f7fc5ce3baddb563047ec92869c27aa602d",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

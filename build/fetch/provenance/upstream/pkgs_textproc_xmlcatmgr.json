@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/xmlcatmgr-2.2.tar.gz",
+ "version": "2.2",
+ "license": "BSD3CLAUSE",
+ "origin": "textproc/xmlcatmgr",
+ "package": "//pkgs/textproc/xmlcatmgr",
+ "tarball_sha256": "ea1142b6aef40fbd624fc3e2130cf10cf081b5fa88e5229c92b8f515779d6fdc",
+ "imported_patches": [],
+ "result_digest": "dbfac6fc992324deda962cfea88256ebf27fdad0ece32670cc996feb3900cee3",
+ "dropped_build_files": []
+}

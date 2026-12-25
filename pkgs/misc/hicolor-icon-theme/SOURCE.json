@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/hicolor-icon-theme-0.18.tar.xz",
+ "sha256": "db0e50a80aa3bf64bb45cbca5cf9f75efd9348cf2ac690b907435238c3cf81d7",
+ "strip_prefix": "hicolor-icon-theme-0.18",
+ "version": "0.18",
+ "license": "GPLv2",
+ "origin": "misc/hicolor-icon-theme",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-meson.build"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "c93ace85368cb66120483f673001b33142fcd9128033fac8fbc1a3e6479312c0",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

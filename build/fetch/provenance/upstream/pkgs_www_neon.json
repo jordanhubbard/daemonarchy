@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/neon-0.34.0.tar.gz",
+ "version": "0.34.0",
+ "license": "GPLv2",
+ "origin": "www/neon",
+ "package": "//pkgs/www/neon",
+ "tarball_sha256": "2e3ee8535039966c80764f539d5c9bfee1651a17e2f36e5ca462632181253977",
+ "imported_patches": [
+  "patches/patch-Makefile.in"
+ ],
+ "result_digest": "2aa6c8021b889e4c19546e420719a5cb52fd930bccd3c1089420b7aeaa53e9df",
+ "dropped_build_files": []
+}
