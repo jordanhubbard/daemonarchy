@@ -361,7 +361,7 @@ TEST(a_worker_with_a_nearly_full_disk_is_given_no_chunk_is_reported_and_cleaned_
   std::set<std::string> seen_low;
   fanout::Hooks h; h.disk_limit = 0.92;
   h.low_disk = [&](const Worker& w) { cleaned.push_back(w.name); env.disk[w.name] = 0.50; };   // the clean-up frees it
-  h.progress = [&](const std::vector<fanout::Chunk>&, size_t, size_t, const std::set<std::string>& low) { seen_low.insert(low.begin(), low.end()); };
+  h.progress = [&](const std::vector<fanout::Chunk>&, size_t, const std::map<std::string, std::string>&, const std::set<std::string>& low) { seen_low.insert(low.begin(), low.end()); };
   std::map<std::string, std::vector<std::string>> t = {{"amd64", {"//a:a", "//b:b", "//c:c", "//d:d", "//e:e", "//f:f"}}};
   auto r = fanout::run_abis(env, c, make_profile(), kCommit, t, 1, 2, "fo", 0, 0, &h);
   CHECK(all_state(r, "built"));
@@ -371,6 +371,36 @@ TEST(a_worker_with_a_nearly_full_disk_is_given_no_chunk_is_reported_and_cleaned_
   bool a1_used = false;
   for (const auto& s : env.submitted) if (s.first == "a1") a1_used = true;
   CHECK(a1_used);                                            // and a1 was used again once it was clean
+}
+
+// Regression (live run): an idle 8 GiB worker, farmd accepting, 0 running, was given no chunk: its memory utilization of 0.41 (the file cache counts as used)
+// left 4.7 GiB "free", below the budget of a chunk.
+TEST(an_idle_accepting_worker_always_takes_one_chunk_whatever_its_memory_utilization_says) {
+  FarmConfig c = make_config({{"a1", "amd64"}});
+  c.workers[0].mem_gib = 8;
+  FakeEnv env;
+  env.mem["a1"] = 0.41;
+  env.state_fn = [&](const Worker&, const std::string&) { TaskInfo t; t.answered = true; t.state = "running"; return t; };
+  fanout::Hooks h; h.disk_limit = 0;
+  int rounds = 0;
+  h.stop = [&] { return ++rounds > 3; };
+  std::map<std::string, std::vector<std::string>> t = {{"amd64", {"//a:a", "//b:b", "//c:c"}}};
+  fanout::run_abis(env, c, make_profile(), kCommit, t, 1, 2, "fo", 0, 0, &h);
+  CHECK_EQ(env.submitted.size(), size_t(1));               // one chunk: it is not idle any more, and 4.7 GiB is not enough for a second
+  CHECK(fanout::chunk_memory_gib(c.workers[0]) > 0 && fanout::chunk_memory_gib(c.workers[0]) < 8);   // the unit is the chunk's own cap, not a constant
+}
+
+TEST(workers_left_out_of_a_run_are_reported_with_the_reason) {
+  FarmConfig c = make_config({{"a1", "amd64"}, {"a2", "amd64"}});
+  FakeEnv env;
+  env.trees["a2"] = false;
+  std::map<std::string, std::string> seen;
+  fanout::Hooks h; h.disk_limit = 0;
+  h.progress = [&](const std::vector<fanout::Chunk>&, size_t, const std::map<std::string, std::string>& ex, const std::set<std::string>&) { seen.insert(ex.begin(), ex.end()); };
+  std::map<std::string, std::vector<std::string>> t = {{"amd64", {"//a:a"}}};
+  auto r = fanout::run_abis(env, c, make_profile(), kCommit, t, 1, 2, "fo", 0, 0, &h);
+  CHECK(all_state(r, "built"));
+  CHECK(seen.count("a2") != 0 && seen["a2"].find("no tree") != std::string::npos);
 }
 
 TEST_MAIN()

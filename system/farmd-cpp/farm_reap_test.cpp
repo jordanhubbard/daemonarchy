@@ -170,7 +170,7 @@ TEST(a_worker_short_of_free_memory_is_given_fewer_chunks_than_one_with_room) {
   fanout::run_abis(env, c, make_profile(), kCommit, t, 1, 2, "fo", 0, 0, &h);
   int on1 = 0, on2 = 0;
   for (const auto& s : env.submitted) (s.first == "a1" ? on1 : on2)++;
-  CHECK_EQ(on1, 0);
+  CHECK_EQ(on1, 1);                                        // only the one an idle worker always takes
   CHECK(on2 >= 2);
 }
 

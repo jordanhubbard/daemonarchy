@@ -161,4 +161,24 @@ TEST(the_dispatchers_own_host_lists_old_unused_candidates_and_removes_only_with_
   CHECK(!fs::exists(root + "/aaa111") && !fs::exists(scratch + "/oldtree") && fs::exists(root + "/ccc333") && fs::exists(scratch + "/newtree"));
 }
 
+TEST(du_and_rm_errors_on_the_worker_are_warnings_the_listing_stays_usable_and_readonly_trees_are_made_writable) {
+  Rig g;
+  auto base = g.env.rsh_fn;
+  g.env.rsh_fn = [&](const Worker& w, const std::string& s, const std::string* in) {
+    if (s.find("NOW $(date") != std::string::npos) {       // a du racing with an rm: stderr noise, a non-zero exit, an entry without a size
+      ExecResult r; r.rc = 1; r.err = "du: fs15/x/geom_stripe: No such file or directory\n";
+      r.out = "NOW " + std::to_string(kNow) + "\nDF /dev/x 2000000 1000000 1000000 50% /\nENT\trbgone\t" + std::to_string(kNow - 90000) + "\t\n" + Rig::ent("rb1", 99990, 10) + Rig::ent("rb2", 99991, 10) + Rig::ent("rb3", 99992, 10);
+      return r;
+    }
+    if (s.find("rm -rf --") != std::string::npos) { g.removed_cmd = s; ExecResult r; r.rc = 1; r.out = "rm: fa37/x/libtinfow.so: Permission denied\n"; return r; }
+    return base(w, s, in);
+  };
+  gc::Options o; o.trees = false;
+  gc::Result r = gc::gc_worker(g.env, g.cfg, g.cfg.workers[0], o);
+  CHECK(r.error.empty());                                  // never a reason to give up on (or exclude) the worker
+  CHECK(!r.removed.empty());
+  CHECK(g.removed_cmd.find("chmod -R u+w --") != std::string::npos && g.removed_cmd.find("rm -rf --") != std::string::npos);   // Bazel leaves read-only trees
+  CHECK(r.trees_note.find("could not be removed") != std::string::npos);
+}
+
 TEST_MAIN()

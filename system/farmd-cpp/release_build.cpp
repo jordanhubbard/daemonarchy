@@ -664,17 +664,19 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     go.max_age = 7200; go.trees = false;
     note_gc("before", gc::gc_all(env, cfg, all_workers, go));
   }
+  std::map<std::string, std::string> sync_excluded;   // worker -> why it was left out of the run
   if (!a.has("no-sync")) {
-    std::vector<Worker> live;
-    for (const auto& w : cfg.workers) if (env.room(w) >= 0) live.push_back(w);
+    // Every worker is given the tree: a worker whose farmd answers slowly under load (it may take longer than a status call is given) is still a worker.
+    // Only a worker that cannot get the tree is left out, and the run says why.
+    std::vector<Worker> live = cfg.workers;
     prepare_shards(env, cfg, commit);
     std::map<std::string, Json> res;
     std::map<std::string, std::string> errs;
     parallel(live, [&](const Worker& w) { return sync_one(env, cfg, w, commit); }, &res, &errs);
-    for (const auto& kv : errs) env.log(kv.first + ": sync failed (" + kv.second.substr(0, 100) + "); not used");
+    for (const auto& kv : errs) { sync_excluded[kv.first] = "sync failed: " + kv.second.substr(0, 100); env.log("excluded: " + kv.first + " (" + sync_excluded[kv.first] + ")"); }
     cfg.workers.clear();
     for (const auto& w : live) if (!errs.count(w.name)) cfg.workers.push_back(w);
-    if (cfg.workers.empty()) return fail("no worker answers and has the tree: is farmd running? (farmctl status)");
+    if (cfg.workers.empty()) return fail("no worker could be given the tree: " + (sync_excluded.empty() ? std::string("is farmd running? (farmctl status)") : sync_excluded.begin()->second));
     env.log(fmt("workers up: %zu of %zu", cfg.workers.size(), live.size() + 0));
   }
 
@@ -727,7 +729,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
       if (g_interrupted) return true;
       return a.has("fail-fast") && failed_any.load();
     };
-    h.progress = [&](const std::vector<fanout::Chunk>& chunks, size_t up, size_t ex, const std::set<std::string>& low) {
+    h.progress = [&](const std::vector<fanout::Chunk>& chunks, size_t up, const std::map<std::string, std::string>& exmap, const std::set<std::string>& low) {
       std::lock_guard<std::mutex> l(pmu);
       for (const auto& c : chunks) {
         if (c.state == "failed") failed_any = true;
@@ -741,6 +743,10 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
       double now = env.now();
       if (now - last_print < interval) return;
       last_print = now;
+      std::map<std::string, std::string> all_ex = sync_excluded;
+      for (const auto& kv : exmap) all_ex[kv.first] = kv.second;
+      std::string ex;   // "excluded: NAME (reason), ..."
+      for (const auto& kv : all_ex) ex += (ex.empty() ? "" : ", ") + kv.first + " (" + kv.second + ")";
       for (const auto& p : plans)
         for (const auto& kv : p.targets) {
           size_t n[5] = {0, 0, 0, 0, 0};   // built, failed, running, queued, skipped behind a failure
@@ -749,8 +755,8 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
             char st = it == lstate[kv.first].end() ? 'q' : it->second;
             n[st == 'b' ? 0 : st == 'f' ? 1 : st == 'r' ? 2 : st == 's' ? 4 : 3]++;
           }
-          env.log(fmt("%-11s %-8s [%s] built %zu/%zu labels, %zu failed, %zu skipped, %zu running, %zu queued; workers up %zu, excluded %zu%s%s", p.name.c_str(), p.gate.c_str(), kv.first.c_str(),
-                      n[0], kv.second.size(), n[1], n[4], n[2], n[3], up, ex, low.empty() ? "" : ", low disk: ", join_names(low).c_str()));
+          env.log(fmt("%-11s %-8s [%s] built %zu/%zu labels, %zu failed, %zu skipped, %zu running, %zu queued; workers up %zu%s%s%s%s", p.name.c_str(), p.gate.c_str(), kv.first.c_str(),
+                      n[0], kv.second.size(), n[1], n[4], n[2], n[3], up, ex.empty() ? "" : "; excluded: ", ex.c_str(), low.empty() ? "" : "; low disk: ", join_names(low).c_str()));
         }
     };
     return h;
@@ -792,6 +798,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   Json wl = Json::array();
   for (const auto& w : cfg.workers) wl.push(w.name);
   farm["workers"] = wl;
+  for (const auto& kv : sync_excluded) out.excluded[kv.first] = kv.second;
   Json ex = Json::object();
   for (const auto& kv : out.excluded) ex[kv.first] = kv.second;
   farm["excluded"] = ex;

@@ -80,9 +80,9 @@ struct Entry { std::string name; long long mtime = 0, kb = 0; bool stale_ws = fa
 std::string listing_script(const std::string& root) {
   return "cd \"" + root + "\" 2>/dev/null || { echo NODIR; exit 0; }; echo \"NOW $(date +%s)\"; echo \"DF $(df -Pk . | tail -1)\"; "
          "if [ \"$(uname)\" = Linux ]; then M='stat -c %Y'; else M='stat -f %m'; fi; "
-         "for d in *; do [ -d \"$d\" ] || continue; printf 'ENT\\t%s\\t%s\\t%s\\n' \"$d\" \"$($M \"$d\")\" \"$(du -sk \"$d\" | cut -f1)\"; done; "
+         "for d in *; do [ -d \"$d\" ] || continue; printf 'ENT\\t%s\\t%s\\t%s\\n' \"$d\" \"$($M \"$d\" 2>/dev/null)\" \"$(du -sk \"$d\" 2>/dev/null | tail -1 | cut -f1)\"; done; "
          "for d in rel-*/*; do [ -f \"$d/DO_NOT_BUILD_HERE\" ] || continue; ws=$(cat \"$d/DO_NOT_BUILD_HERE\"); if [ -d \"$ws\" ]; then st=live; else st=gone; fi; "
-         "printf 'WS\\t%s\\t%s\\t%s\\n' \"$d\" \"$st\" \"$(du -sk \"$d\" | cut -f1)\"; done";
+         "printf 'WS\\t%s\\t%s\\t%s\\n' \"$d\" \"$st\" \"$(du -sk \"$d\" 2>/dev/null | tail -1 | cut -f1)\"; done; true";
 }
 
 struct Df { long long total = 0, used = 0; int pct = -1; };
@@ -172,7 +172,9 @@ Result gc_worker(Env& env, const FarmConfig& c, const Worker& w, const Options& 
   }
 
   ExecResult ls = env.rsh(w, listing_script(root), nullptr, 300);
-  if (ls.rc != 0) { R.error = "cannot list " + root + ": " + trim(ls.err).substr(0, 200); return R; }
+  // best effort: a du that races with an rm on the worker, or a vanished directory, makes the listing partial but not useless; only a listing with no
+  // clock line at all is given up on
+  if (ls.out.find("NOW ") == std::string::npos) { R.error = "cannot list " + root + ": " + trim(ls.err).substr(0, 200); return R; }
   long long now = 0;
   Df before;
   std::vector<Entry> entries;
@@ -181,7 +183,7 @@ Result gc_worker(Env& env, const FarmConfig& c, const Worker& w, const Options& 
     else if (line.rfind("DF ", 0) == 0) before = parse_df(line.substr(3));
     else if (line.rfind("ENT\t", 0) == 0) {
       auto f = split_tabs(line);
-      if (f.size() == 4 && valid_name(f[1])) { Entry e; e.name = f[1]; e.mtime = atoll(f[2].c_str()); e.kb = atoll(f[3].c_str()); entries.push_back(e); }
+      if (f.size() == 4 && valid_name(f[1]) && atoll(f[2].c_str()) > 0) { Entry e; e.name = f[1]; e.mtime = atoll(f[2].c_str()); e.kb = atoll(f[3].c_str()); entries.push_back(e); }
     } else if (line.rfind("WS\t", 0) == 0) {
       auto f = split_tabs(line);
       if (f.size() == 4 && f[2] == "gone" && valid_path(f[1])) { Entry e; e.name = f[1]; e.kb = atoll(f[3].c_str()); e.stale_ws = true; entries.push_back(e); }
@@ -218,11 +220,13 @@ Result gc_worker(Env& env, const FarmConfig& c, const Worker& w, const Options& 
   long long sum = 0;
   for (const auto& r : R.removed) sum += r.kb;
 
+  std::string rm_warn;
   if (!R.removed.empty() && !o.dry_run) {
-    std::string cmd = "cd \"" + root + "\" && rm -rf --";
-    for (const auto& r : R.removed) cmd += " " + sh_quote(r.name);   // each name was validated above
-    ExecResult rm = env.rsh(w, cmd, nullptr, 900);
-    if (rm.rc != 0) R.error = "rm failed: " + trim(rm.err).substr(0, 200);
+    // Bazel leaves read-only directories and files in its output trees: make them writable first. Failures are warnings, never an exclusion.
+    std::string names;
+    for (const auto& r : R.removed) names += " " + sh_quote(r.name);   // each name was validated above
+    ExecResult rm = env.rsh(w, "cd \"" + root + "\" && { chmod -R u+w --" + names + " 2>/dev/null; rm -rf --" + names + " 2>&1 | tail -3; }", nullptr, 900);
+    if (rm.rc != 0 || !trim(rm.out).empty()) rm_warn = "some files could not be removed (" + trim(rm.out + rm.err).substr(0, 120) + ")";
   }
   // the trees under the workdir and the shard cache: farmd's own gc, which keeps the newest and the busy ones
   if (o.trees) {
@@ -238,6 +242,7 @@ Result gc_worker(Env& env, const FarmConfig& c, const Worker& w, const Options& 
       } catch (const std::exception& e) { R.trees_note = std::string("srcsync gc skipped: ") + e.what(); }
     }
   }
+  if (!rm_warn.empty()) R.trees_note += (R.trees_note.empty() ? "" : "; ") + rm_warn;
   Df after = before;
   if (!o.dry_run) {
     ExecResult d = env.rsh(w, "cd \"" + root + "\" 2>/dev/null && echo \"DF $(df -Pk . | tail -1)\"", nullptr, 60);
