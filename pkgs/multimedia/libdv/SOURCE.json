@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/meson-ports-libdv-24218c36bed3b0a3bd5a57d5790ac12ade44e88d_GL0.tar.gz",
+ "sha256": "6fb04ac45146f7c4a642c973b2ce70e03a771767997d420f7934c064d3fa7cfd",
+ "strip_prefix": "libdv-24218c36bed3b0a3bd5a57d5790ac12ade44e88d",
+ "version": "1.0.0",
+ "license": "LGPL21",
+ "origin": "multimedia/libdv",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-meson.build"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "628a5058559c1f7d2afb122a27d522d85124e7498285fa0ad3531782acdefd5f"
+}

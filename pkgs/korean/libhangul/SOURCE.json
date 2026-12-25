@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/choehwanjin/libhangul/tar.gz/41c702f",
+ "sha256": "c20ca40d0edd0c0cf3d3a6c674fb38956c50c57af1638b4a1ddf46b76b428248",
+ "strip_prefix": "libhangul-41c702f",
+ "version": "0.2.0",
+ "license": "LGPL21+",
+ "origin": "korean/libhangul",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-hangul_Makefile.am"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "3a70c1b75af29e88a40651a34c4a5c2f5f657dcdc9c30777f0400bb405134372",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

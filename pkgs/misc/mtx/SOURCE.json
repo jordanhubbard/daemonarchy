@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/mtx-1.3.12.tar.gz",
+ "sha256": "0261c5e90b98b6138cd23dadecbc7bc6e2830235145ed2740290e1f35672d843",
+ "strip_prefix": "mtx-1.3.12",
+ "version": "1.3.12",
+ "license": "GPLv2",
+ "origin": "misc/mtx",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-mtx.h",
+  "patches/patch-mtx1.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "ed9a4d764ec28c0b9263fae056fd369900fe152425e2c85798c72ce7a630efad"
+}

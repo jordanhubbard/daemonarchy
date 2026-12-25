@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/ragel-6.10.tar.gz",
+ "version": "6.10",
+ "license": "GPLv2 GPLv3",
+ "origin": "devel/ragel",
+ "package": "//pkgs/devel/ragel",
+ "tarball_sha256": "5f156edb65d20b856d638dd9ee2dfb43285914d9aa2b6ec779dac0270cd56c3f",
+ "imported_patches": [],
+ "result_digest": "bcb4c798b48ad1ae6c9811740c29161c84031d2f0a9aca7b3bd5e03bde8c8e53",
+ "dropped_build_files": []
+}

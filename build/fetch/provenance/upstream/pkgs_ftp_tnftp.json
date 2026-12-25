@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/tnftp-20260211.tar.gz",
+ "version": "20260211",
+ "license": "BSD2CLAUSE BSD3CLAUSE",
+ "origin": "ftp/tnftp",
+ "package": "//pkgs/ftp/tnftp",
+ "tarball_sha256": "101cda6927e5de4338ad9d4b264304d7d15d6a78b435968a7b95093e0a2efe03",
+ "imported_patches": [],
+ "result_digest": "f8f8e1825f83d8bc951e4c1589a0151e595297c11bfaf2fa1bca6e8ae508283c",
+ "dropped_build_files": []
+}
