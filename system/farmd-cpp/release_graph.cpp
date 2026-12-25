@@ -54,6 +54,7 @@ bool load_graph_file(const std::string& path, GraphResult* out) {
     size_t p = 0;
     for (;;) { size_t q = line.find('\t', p); cols.push_back(line.substr(p, q == std::string::npos ? std::string::npos : q - p)); if (q == std::string::npos) break; p = q + 1; }
     if (cols.empty() || cols[0].empty()) continue;
+    if (cols[0] == "#unresolved") { for (size_t i = 1; i < cols.size(); i++) if (!cols[i].empty()) out->unresolved.insert(cols[i]); continue; }
     auto& d = out->deps[cols[0]];
     for (size_t i = 1; i < cols.size(); i++) if (!cols[i].empty()) { d.insert(cols[i]); out->edges++; }
   }
@@ -110,9 +111,11 @@ bool acquire_graph(Env& env, const FarmConfig& cfg, const Profile& prof, const s
   std::set<std::string> nodes(wanted.begin(), wanted.end());
   if (closure) nodes.insert(rules.begin(), rules.end());
   out->deps = sched::restrict_graph(raw, nodes);
+  if (closure) for (const auto& l : sorted) if (!rules.count(l)) out->unresolved.insert(l);
   for (const auto& kv : out->deps) out->edges += kv.second.size();
   mkdir_p(dir);
   std::ofstream f(path + ".tmp");
+  if (!out->unresolved.empty()) { f << "#unresolved"; for (const auto& l : out->unresolved) f << '\t' << l; f << '\n'; }
   for (const auto& kv : out->deps) { f << kv.first; for (const auto& y : kv.second) f << '\t' << y; f << '\n'; }
   f.close();
   rename((path + ".tmp").c_str(), path.c_str());
