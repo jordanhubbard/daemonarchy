@@ -1,4 +1,5 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -27,6 +28,10 @@ filegroup(
 # srcref: the fetch-stage tool (SOURCE.json validation, patch stage, tree digest, lzip, Go module-cache check, upstream import), C++17.
 # source_ref.bzl compiles the same sources with the host c++ at fetch time (a repository rule cannot use a cc_binary); this target is for
 # tests and for `bazel run //build/fetch:srcref -- import ...`.
+# On FreeBSD the C++ runtime is linked by path (the hermetic toolchain is -nostdlib), as for //tools/mkviews; elsewhere the host toolchain does it.
+_LINKOPTS = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []})
+_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []})
+
 cc_library(
     name = "srcref_lib",
     srcs = ["srcref.cc"],
@@ -38,6 +43,8 @@ cc_binary(
     name = "srcref",
     srcs = ["srcref_main.cc"],
     copts = ["-std=c++17"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
     deps = [":srcref_lib"],
 )
 
@@ -45,5 +52,7 @@ cc_test(
     name = "srcref_test",
     srcs = ["srcref_test.cc", "srcref_test_fixtures.inc"],
     copts = ["-std=c++17"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
     deps = [":srcref_lib"],
 )
