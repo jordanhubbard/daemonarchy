@@ -27,6 +27,7 @@
 #include "release_graph.hpp"
 #include "release_ledger.hpp"
 #include "release_progress.hpp"
+#include "release_dag.hpp"
 #include "http.hpp"
 
 namespace farmd {
@@ -380,6 +381,7 @@ const char* kHelp =
     "  --no-graph           build the flat list in chunks, without the dependency graph (default: leaves first, each node once, dependents blocked by a failure)\n"
     "  --list-graph         read the dependency graph and print its size, levels, ready set and roots; build nothing\n"
     "  --graph-from FILE    use a graph file (a cached graph: one node per line, then its dependencies, tab separated) instead of querying\n"
+    "  --why LABEL          (with --list-graph) print the chain from a manifest root that pulls LABEL in, and what a failure of LABEL would block\n"
     "  --no-gc              do not clean the workers' disks before and after the run (farmctl farm gc --help)\n"
     "  --no-sync            do not distribute the tree         --poll S   seconds between polls (default 15)\n"
     "  --progress-dir DIR   where the progress snapshot for the fleet page is written (default $FARM_PROGRESS_DIR or ~/.local/state/farmd/progress);\n"
@@ -469,7 +471,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   if (sub == "--help" || sub == "-h" || sub == "help") { fputs(kHelp, stdout); return 0; }
   ParsedArgs a;
   std::string err;
-  if (!parse_args(args, {"config", "commit", "manifest", "gate", "targets", "only", "abis", "chunk", "retries", "resume", "report", "graph-from", "poll", "progress-interval", "repo", "tree", "label", "progress-dir"},
+  if (!parse_args(args, {"config", "commit", "manifest", "gate", "targets", "only", "abis", "chunk", "retries", "resume", "report", "graph-from", "why", "poll", "progress-interval", "repo", "tree", "label", "progress-dir"},
                   {"allow-dirty", "no-graph", "list-graph", "no-gc", "fail-fast", "keep-going", "json", "list", "no-sync", "no-background-everything", "no-progress", "detach", "write", "help", "h"}, false, &a, &err)) {
     fprintf(stderr, "farmctl: %s\n%s", err.c_str(), kHelp);
     return kUsage;
@@ -874,6 +876,8 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     gfeed.reset(new GraphFeed(chunk, any_blocking ? -10 : 0));   // advisory work queues behind the blockers' at farmd
     gfeed->on_node = [&](const std::string& ev, const std::string& abi, const std::string& label, const FailInfo& w) { node_event(ev, abi, label, w.worker, w.task, w.note, ""); };
     GraphResult g;
+    std::map<std::string, DagReport> dags;
+    std::map<std::string, DepMap> abi_deps;
     std::string gerr, cyc;
     bool have = false;
     if (a.has("graph-from")) {
@@ -898,6 +902,17 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
           auto it = g.deps.find(n);
           if (it != g.deps.end()) for (const auto& x : it->second) if (nodes.count(x)) d.insert(x);
         }
+        DagReport dag = analyze_dag(deps, wanted_abi[abi], g.unresolved);
+        if (!dag.unresolved.empty()) {
+          env.log(fmt("graph [%s]: %zu wanted labels do not resolve to a target (not in the closure)", abi.c_str(), dag.unresolved.size()));
+          for (size_t k = 0; k < dag.unresolved.size() && k < 20; k++) env.log("  unresolved: " + dag.unresolved[k]);
+        }
+        if (list_graph) { dags[abi] = dag; abi_deps[abi] = deps; }
+        for (const auto& cy : dag.cycles) {   // every cycle, not only the first the scheduler names
+          std::string m;
+          for (size_t k = 0; k < cy.size() && k < 12; k++) m += " " + cy[k];
+          env.log(fmt("graph [%s]: cycle of %zu nodes:%s%s", abi.c_str(), cy.size(), m.c_str(), cy.size() > 12 ? " ..." : ""));
+        }
         if (!gfeed->add_abi(abi, deps, closure_of(deps, blocking_abi[abi]), &cyc)) return fail("the dependency graph has a cycle, nothing was built: " + cyc);
         if (seeded.count(abi)) {
           std::vector<std::string> sl(seeded[abi].begin(), seeded[abi].end());
@@ -918,6 +933,24 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
           printf("[%s] %zu nodes, %zu edges, %zu levels, ready set %zu, %zu roots\n", abi.c_str(), sc.stats().total, edges, levels.size(), sc.ready(), roots.size());
           printf("  level histogram (level: nodes; level 0 are the leaves, built first):\n");
           for (const auto& kv : levels) printf("    %3zu: %zu\n", kv.first, kv.second);
+          const DagReport& dag = dags[abi];
+          printf("  %zu wanted labels, %zu unresolved, %zu cycles\n", wanted_abi[abi].size(), dag.unresolved.size(), dag.cycles.size());
+          for (const auto& u : dag.unresolved) printf("    unresolved: %s\n", u.c_str());
+          for (const auto& cy : dag.cycles) { printf("    cycle of %zu:", cy.size()); for (size_t k = 0; k < cy.size() && k < 8; k++) printf(" %s", cy[k].c_str()); printf("\n"); }
+          if (a.has("why")) {
+            std::string w = a.get("why");
+            auto path = inclusion_path(dag, w);
+            if (path.empty()) printf("  why %s: not in the closure of this ABI\n", w.c_str());
+            else {
+              printf("  why %s (level %zu), included through:\n", w.c_str(), dag.level.at(w));
+              for (const auto& p : path) printf("    %s\n", p.c_str());
+              auto blk = blocked_by_failure(abi_deps[abi], dag, w);
+              printf("  a failure of %s blocks %zu nodes", w.c_str(), blk.size());
+              size_t k = 0;
+              for (const auto& x : blk) { if (k++ >= 8) { printf(" ..."); break; } printf("%s%s", k == 1 ? ": " : ", ", x.c_str()); }
+              printf("\n");
+            }
+          }
           printf("  roots (nothing depends on them):\n");
           for (size_t k = 0; k < roots.size() && k < 15; k++) printf("    %s\n", roots[k].c_str());
           if (roots.size() > 15) printf("    ... and %zu more\n", roots.size() - 15);

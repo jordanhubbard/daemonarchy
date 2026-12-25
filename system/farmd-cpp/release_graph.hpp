@@ -27,6 +27,7 @@ struct GraphResult {
   std::string worker;                                  // where the query ran
   double seconds = 0;                                  // how long it took
   size_t edges = 0;
+  std::set<std::string> unresolved;                    // wanted labels the query did not resolve (cached as `#unresolved<TAB>label` lines)
 };
 // Loads a graph file (one node per line: label, then its dependencies, tab separated; what the cache holds). false when it cannot be read.
 bool load_graph_file(const std::string& path, GraphResult* out);
