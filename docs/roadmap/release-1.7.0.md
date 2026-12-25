@@ -98,7 +98,7 @@ scripts here, and the src and ports builds. No `make` or shell machinery is dele
 - **Targets** are the test file name with `-` and `.` written as `_` (`//tests:clock_floor_sh` runs
   `tests/clock-floor.sh`). `live-image-runtime.sh` needs FreeBSD and is not ported.
 - **Inputs are per test.** `tests/inputs.bzl` lists the tracked files each test reads (1 to 299 files), traced with
-  `strace` by `scripts/bazel-test-inputs.py`; regenerate it when a test starts reading a new file. Editing one
+  `strace` by `scripts/bazel-test-inputs.lua`; regenerate it when a test starts reading a new file. Editing one
   installer file reran 1 of 34 tests (measured before the extra 37 were added). A test that needs a file it never
   opens (for example to count a directory) fails under Bazel and takes `extra_data`.
 - **Exceptions.** `boottrace_tools_py` is tagged `no-sandbox` (`pwsh` exits 46 inside the Bazel sandbox);

@@ -94,16 +94,25 @@ cc_binary(
     deps = [":bundle"],
 )
 
-# The dev-only Python signing tooling against the C++ that runs on images.
+# Release tooling: build, sign, verify and stage feeds (replaces scripts/extension-bundle.py).
+cc_binary(
+    name = "extension-bundle",
+    srcs = ["bundle_main.cpp"],
+    copts = COPTS,
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+    deps = [":bundle"],
+)
+
+# The staging tool and the sealer against the committed games and the image-side verifier.
 cc_test(
     name = "tooling_parity_test",
     srcs = ["tooling_parity_test.cpp"],
     copts = COPTS,
     data = [
         ":daemonarchy-extension-verify",
+        ":extension-bundle",
         "//extensions/games:files",
-        "//:scripts/extension_tooling.py",
-        "//:scripts/extension-bundle.py",
     ],
     linkopts = _LINKOPTS,
     additional_linker_inputs = _LINK_INPUTS,
