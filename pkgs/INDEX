@@ -1232,6 +1232,7 @@ multimedia/omacut	//pkgs/multimedia/omacut	daemonarchy:pkgs/multimedia/omacut			
 multimedia/openh264	//pkgs/multimedia/openh264	daemonarchy:pkgs/multimedia/openh264			openh264 2.6.0 (upstream make, nasm). Needed by Chromium.
 multimedia/pipewire	//pkgs/multimedia/pipewire	daemonarchy:pkgs/multimedia/pipewire			pipewire 1.6.9 (meson) with the port's 18 patches and the upstream EBADF commit db8bb8d4. Replaces the port multimedia/pipewire. Core server, client library, SP
 multimedia/qt6-multimedia	//pkgs/multimedia/qt6-multimedia	daemonarchy:pkgs/multimedia/qt6-multimedia			Qt 6.11.3 qtmultimedia as a reference component: SOURCE.json + patches/ here, the tree fetched and digest-verified by build/fetch/source_ref.bzl;
+multimedia/v4l_compat	//pkgs/multimedia/v4l_compat	daemonarchy:pkgs/multimedia/v4l_compat			v4l_compat: the Video4Linux2 headers adapted for FreeBSD (port multimedia/v4l_compat, v4l-utils 1.23.0 contrib/freebsd), pre-copied in src/.
 net/accf_data	//pkgs/net/accf_data	daemonarchy:pkgs/net/accf_data			kernel network stack, firewall and pseudo-interface, no hardware (regrouped from pkgs/drivers/accf_data, 2026-12-23)
 net/accf_dns	//pkgs/net/accf_dns	daemonarchy:pkgs/net/accf_dns			kernel network stack, firewall and pseudo-interface, no hardware (regrouped from pkgs/drivers/accf_dns, 2026-12-23)
 net/accf_http	//pkgs/net/accf_http	daemonarchy:pkgs/net/accf_http			kernel network stack, firewall and pseudo-interface, no hardware (regrouped from pkgs/drivers/accf_http, 2026-12-23)

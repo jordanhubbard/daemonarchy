@@ -1,0 +1,10 @@
+{
+ "package": "//pkgs/multimedia/v4l_compat",
+ "url": "https://github.com/hselasky/v4l-utils/archive/refs/tags/v4l-utils-1.23.0.tar.gz",
+ "version": "1.23.0",
+ "license": "GPL-2.0-only WITH Linux-syscall-note OR BSD-3-Clause",
+ "origin": "multimedia/v4l_compat",
+ "tarball_sha256": "38a56997126e2585913a7b8896b9d9ade078634b62a96ba018c0d4de5f818054",
+ "imported_patches": [],
+ "result_digest": "798fd768822b38bc7a9bb19f3f51b2ec5b08e1670c6132df02ee1210bb18735e"
+}
