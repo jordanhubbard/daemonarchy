@@ -698,14 +698,15 @@ std::vector<std::string> extract_tgz(const std::string& gz, const std::string& r
   struct Guard { z_stream* z; ~Guard() { inflateEnd(z); } } guard{&z};
   z.next_in = reinterpret_cast<Bytef*>(const_cast<char*>(gz.data()));
   z.avail_in = static_cast<uInt>(gz.size());
-  unsigned char buf[262144];
+  std::vector<unsigned char> bufv(262144);   // not on the stack: a worker thread's stack is small
+  unsigned char* buf = bufv.data();
   int rc;
   do {
     z.next_out = buf;
-    z.avail_out = sizeof buf;
+    z.avail_out = static_cast<uInt>(bufv.size());
     rc = inflate(&z, Z_NO_FLUSH);
     if (rc != Z_OK && rc != Z_STREAM_END) fail(std::string("gunzip: ") + (z.msg ? z.msg : "data error"));
-    tar.feed(reinterpret_cast<char*>(buf), sizeof buf - z.avail_out);
+    tar.feed(reinterpret_cast<char*>(buf), bufv.size() - z.avail_out);
     if (rc == Z_OK && z.avail_in == 0 && z.avail_out != 0) fail("gunzip: truncated stream");
   } while (rc != Z_STREAM_END);
   tar.finish();

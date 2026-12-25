@@ -74,6 +74,7 @@ SrcService::SrcService(Farm& farm) : farm_(farm), dir_(farm.config().state_dir +
     auto job = std::make_shared<Job>();
     job->id = j.get("id").str(); job->kind = j.get("kind").str(); job->state = j.get("state").str(); job->error = j.get("error").str();
     job->result = j.get("result"); job->request = j.get("request");
+    job->resumed = static_cast<int>(j.get("resumed").as_int()); job->clean = j.get("clean").as_bool();
     job->n = atoll(job->id.c_str() + (job->id.empty() ? 0 : 1));
     for (const auto& l : j.get("log").arr()) job->log.push_back(l.str());
     seq_ = std::max(seq_, job->n);
@@ -83,7 +84,15 @@ SrcService::SrcService(Farm& farm) : farm_(farm), dir_(farm.config().state_dir +
   for (const auto& kv : jobs_) if (kv.second->state == "running") again.push_back(kv.second);
   for (const auto& job : again) {
     jobs_.erase(job->id);
-    try { start(job->kind, job->request, job->id); }
+    if (!job->clean && job->resumed >= 1) {   // it was run again after the last crash and the process died under it once more
+      job->state = "failed";
+      job->error = "crashed during " + job->kind + " (" + std::to_string(job->resumed + 1) + " restarts)";
+      job->log.push_back(job->error);
+      jobs_[job->id] = job;
+      record(*job);
+      continue;
+    }
+    try { start(job->kind, job->request, job->id, job->clean ? job->resumed : job->resumed + 1); }
     catch (const std::exception& e) {   // the record cannot be run again: say so, keep it for the poller
       job->state = "failed"; job->error = std::string("farmd restarted while the job was running and it cannot be resumed: ") + e.what();
       jobs_[job->id] = job;
@@ -96,6 +105,7 @@ void SrcService::record(const Job& j) {
   if (dir_.empty() || farm_.config().state_dir.empty()) return;
   Json o = Json::object();
   o["id"] = j.id; o["kind"] = j.kind; o["state"] = j.state; o["error"] = j.error; o["result"] = j.result; o["request"] = j.request;
+  o["resumed"] = j.resumed; o["clean"] = j.clean;
   Json l = Json::array();
   for (const auto& s : j.log) l.push(Json(s));
   o["log"] = l;
@@ -104,7 +114,7 @@ void SrcService::record(const Job& j) {
   rename(tmp.c_str(), f.c_str());
 }
 
-Json SrcService::start(const std::string& kind, const Json& body, const std::string& forced_id) {
+Json SrcService::start(const std::string& kind, const Json& body, const std::string& forced_id, int resumed) {
   std::string key;
   Work work = make_work(kind, body, &key);
   std::lock_guard<std::mutex> l(mu_);
@@ -116,6 +126,7 @@ Json SrcService::start(const std::string& kind, const Json& body, const std::str
   job->kind = kind;
   job->key = key;
   job->request = body;
+  job->resumed = resumed;
   jobs_[job->id] = job;
   while (jobs_.size() > 32) {   // keep the last few finished jobs for polling clients, forget the oldest
     auto oldest = jobs_.end();
@@ -138,7 +149,7 @@ Json SrcService::start(const std::string& kind, const Json& body, const std::str
     job->result = result;
     job->error = error;
     job->state = error.empty() ? "done" : "failed";
-    if (stopping_ && !error.empty()) { job->state = "running"; job->error.clear(); }   // stopped by farmd shutting down: the next farmd runs it again
+    if (stopping_ && !error.empty()) { job->state = "running"; job->error.clear(); job->clean = true; }   // stopped by farmd shutting down: the next farmd runs it again
     record(*job);
   });
   return view(*job);
@@ -158,7 +169,10 @@ SrcService::Work SrcService::make_work(const std::string& kind, const Json& body
       Client admin;   // this node's own view of its tasks
       Json tasks = Json::object();
       Json all = Json::array();
-      for (const char* st : {"running", "queued"}) for (const auto& t : farm->list(admin, st, "", 1000).get("tasks").arr()) all.push(t);
+      for (const char* st : {"running", "queued"}) {
+        Json listed = farm->list(admin, st, "", 1000);   // a named value: a range-for over listed.get(..) of a temporary reads freed memory
+        for (const auto& t : listed.get("tasks").arr()) all.push(t);
+      }
       tasks["tasks"] = all;
       o.busy = srcsync::busy_trees(o.farm_dir, tasks);
       o.log = say;
@@ -182,7 +196,8 @@ SrcService::Work SrcService::make_work(const std::string& kind, const Json& body
       for (const auto& s : shas) l.push(Json(s));
       b["sha"] = l;
       std::map<std::string, std::vector<std::string>> out;
-      for (const auto& kv : mesh->src_holders(b).get("holders").obj()) for (const auto& h : kv.second.arr()) out[kv.first].push_back(h.str());
+      Json answer = mesh->src_holders(b);   // a named value, see the gc job
+      for (const auto& kv : answer.get("holders").obj()) for (const auto& h : kv.second.arr()) out[kv.first].push_back(h.str());
       return out;
     };
   *key = "assemble:" + o.dest;

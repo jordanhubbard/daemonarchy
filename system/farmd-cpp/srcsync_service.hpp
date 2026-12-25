@@ -21,8 +21,9 @@ class Farm;
 
 class SrcService {
  public:
-  // Jobs are recorded under <state_dir>/srcsync; one found running at start (farmd restarted under it) is run again under its id: the cache keeps what
-  // was fetched, so it goes on rather than starting over.
+  // Jobs are recorded under <state_dir>/srcsync. One found running after an orderly shutdown is run again under its id (the cache keeps what was
+  // fetched, so it goes on). One found running after a crash is run again once; if the process dies under it again it is marked failed, so a job
+  // that kills farmd cannot make it crash for ever.
   explicit SrcService(Farm& farm);
   ~SrcService();
   // Body {manifest (with per-shard "urls"), tree, base?, cache?, mesh?:[endpoint], jobs?}. Throws ApiError (400 for a bad request).
@@ -36,17 +37,19 @@ class SrcService {
   struct Job {
     std::string id, kind, key, state = "running", error;
     long long n = 0;
+    int resumed = 0;       // times farmd found this job running after a crash and ran it again
+    bool clean = false;    // stopped by an orderly farmd shutdown (not a crash)
     Json request;
     Json result;
     std::vector<std::string> log;
   };
   using Work = std::function<Json(const std::function<void(const std::string&)>&)>;
   Work make_work(const std::string& kind, const Json& body, std::string* key);   // throws ApiError
-  Json start(const std::string& kind, const Json& body, const std::string& forced_id = "");
+  Json start(const std::string& kind, const Json& body, const std::string& forced_id = "", int resumed = 0);
   void record(const Job& j);                                                       // under mu_
-  std::string dir_;
   Json view(const Job& j);
   Farm& farm_;
+  std::string dir_;
   std::mutex mu_;
   std::map<std::string, std::shared_ptr<Job>> jobs_;
   std::vector<std::thread> threads_;

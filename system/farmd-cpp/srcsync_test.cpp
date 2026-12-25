@@ -698,6 +698,145 @@ TEST(jobs_survive_a_farmd_restart_a_running_one_is_run_again_and_a_failed_one_ke
   farm.shutdown();
 }
 
+TEST(a_job_that_keeps_killing_farmd_is_resumed_once_and_then_failed) {
+  Repo r;
+  std::string c1 = r.git("rev-parse HEAD");
+  auto store = srcsync::make_dir_store(r.td.path + "/store");
+  Json m = srcsync::publish(r.dir, c1, *store, r.td.path + "/pub");
+  TmpDir td;
+  std::string state = td.path + "/state", cache = td.path + "/shards";
+  auto record = [&](const std::string& id, int resumed, bool clean) {
+    Json req = Json::object();
+    req["manifest"] = urls_for(m, *store); req["tree"] = td.path + "/farm/" + id; req["cache"] = cache;
+    Json rec = Json::object();
+    rec["id"] = id; rec["kind"] = "assemble"; rec["state"] = "running"; rec["request"] = req; rec["resumed"] = resumed; rec["clean"] = clean;
+    sh("mkdir -p " + state + "/srcsync");
+    put_file(state + "/srcsync", id + ".json", rec.dump());
+  };
+  auto poll = [](Farm& farm, Auth& auth, const std::string& id) {
+    Json j;
+    for (int i = 0; i < 1000; i++) {
+      Request rq; rq.method = "GET"; rq.path = "/v1/srcsync/jobs/" + id;
+      j = J(handle_request(farm, auth, rq).body);
+      if (j.get("state").str() != "running") break;
+      usleep(20000);
+    }
+    return j;
+  };
+  record("s1", 0, false);   // found running after a crash, never resumed: run again, once
+  record("s2", 1, false);   // resumed after the last crash and the process died again: failed, not run
+  record("s3", 5, true);    // stopped by an orderly shutdown, however many times before: run again
+  {
+    Farm farm(make_cfg(state));
+    Auth auth("", "");
+    farm.set_auth_open(true);
+    Json s1j = poll(farm, auth, "s1");
+    CHECK_MSG(s1j.get("state").str() == "done", s1j.dump());
+    Json s2 = poll(farm, auth, "s2");
+    CHECK_EQ(s2.get("state").str(), std::string("failed"));
+    CHECK_EQ(s2.get("error").str(), std::string("crashed during assemble (2 restarts)"));
+    CHECK(!exists(td.path + "/farm/s2"));
+    CHECK_EQ(poll(farm, auth, "s3").get("state").str(), std::string("done"));
+    CHECK(exists(td.path + "/farm/s1/.synced") && exists(td.path + "/farm/s3/.synced"));
+    farm.shutdown();
+  }
+  // the next boot: finished and failed jobs stay as they are, nothing is run again
+  Json s1 = J(slurp(state + "/srcsync/s1.json"));
+  CHECK_EQ(s1.get("state").str(), std::string("done"));
+  CHECK_EQ(s1.get("resumed").as_int(), 1);
+  sh("rm -rf " + td.path + "/farm");
+  Farm farm(make_cfg(state));
+  Auth auth("", "");
+  farm.set_auth_open(true);
+  CHECK_EQ(poll(farm, auth, "s2").get("error").str(), std::string("crashed during assemble (2 restarts)"));
+  CHECK_EQ(poll(farm, auth, "s1").get("state").str(), std::string("done"));
+  CHECK(!exists(td.path + "/farm/s1"));
+  // a job that crashes farmd again after its one resume: the record of the resume says running with resumed=1 (as written by the first boot)
+  record("s9", 0, false);
+  { Farm f2(make_cfg(state + "2")); (void)f2; }
+  sh("mkdir -p " + state + "2/srcsync");
+  put_file(state + "2/srcsync", "s9.json", slurp(state + "/srcsync/s9.json"));
+  Json rec = J(slurp(state + "2/srcsync/s9.json"));
+  rec["resumed"] = 1;   // what the first boot wrote when it resumed it, before the process died again
+  put_file(state + "2/srcsync", "s9.json", rec.dump());
+  Farm farm2(make_cfg(state + "2"));
+  Auth auth2("", "");
+  farm2.set_auth_open(true);
+  Json s9 = poll(farm2, auth2, "s9");
+  CHECK_EQ(s9.get("state").str(), std::string("failed"));
+  CHECK(s9.get("error").str().find("crashed during assemble") != std::string::npos);
+  farm2.shutdown();
+  farm.shutdown();
+}
+
+TEST(farmd_assembles_from_shards_a_mesh_member_announces_through_its_own_holder_table) {
+  // This is the path the live cold sync took: the node's own holder table names a peer, and the job reads that answer on its own thread.
+  Repo r;
+  std::string c1 = r.git("rev-parse HEAD");
+  auto store = srcsync::make_dir_store(r.td.path + "/store");
+  Json m = srcsync::publish(r.dir, c1, *store, r.td.path + "/pub");
+  size_t n = m.get("shards").arr().size();
+  Worker holder(r.td, "holder");
+  srcsync::fetch(urls_for(m, *store), opts(holder.tree("t"), holder.cache));   // the holder has every shard in its cache
+  struct Member {
+    TmpDir td;
+    Auth auth{"", ""};
+    std::unique_ptr<Farm> farm;
+    std::unique_ptr<HttpServer> srv;
+    std::unique_ptr<Mesh> mesh;
+    std::string url;
+    Member(const std::string& name, const std::string& src_dir, const std::vector<std::string>& seeds, int port) {
+      farm.reset(new Farm(make_cfg(td.path + "/s")));
+      farm->set_auth_open(true);
+      srv.reset(new HttpServer([this](const Request& rq) { return handle_request(*farm, auth, rq); }, 70u << 20));
+      std::string err;
+      srv->listen_tcp("127.0.0.1:" + std::to_string(port), &err);
+      srv->start();
+      url = "http://127.0.0.1:" + std::to_string(srv->port());
+      MeshOptions mo;
+      mo.self = name; mo.endpoint = url; mo.state_dir = td.path + "/s"; mo.src_dir = src_dir; mo.seeds = seeds; mo.interval = 0.1;
+      mesh.reset(new Mesh(mo));
+      farm->set_mesh(mesh.get());
+      mesh->start();
+    }
+    ~Member() { mesh->stop(); srv->stop(); farm->shutdown(); }
+  };
+  Member a("holder", holder.cache, {}, 0);
+  Member b("joiner", r.td.path + "/joiner/shards", {a.url}, 0);
+  bool seen = wait_for([&] {
+    Json q = Json::object(), l = Json::array();
+    l.push(Json(m.get("shards").arr()[0].get("sha256").str()));
+    q["sha"] = l;
+    Json ans = b.mesh->src_holders(q);
+    return !ans.get("holders").obj().empty();
+  }, 15);
+  CHECK(seen);
+  sh("rm -rf " + r.td.path + "/store/shards");   // only the mesh member can supply them
+  Json req = Json::object();
+  req["manifest"] = urls_for(m, *store); req["tree"] = r.td.path + "/joiner/farm/tree"; req["cache"] = r.td.path + "/joiner/shards";
+  Response resp;
+  std::string err;
+  CHECK(http_request(b.url, "POST", "/v1/srcsync/assemble", {{"Content-Type", "application/json"}}, req.dump(), &resp, &err, 30));
+  CHECK_EQ(resp.status, 202);
+  Json j;
+  for (int i = 0; i < 1500; i++) {
+    Response g;
+    http_request(b.url, "GET", "/v1/srcsync/jobs/" + J(resp.body).get("id").str(), {}, "", &g, &err, 30);
+    j = J(g.body);
+    if (j.get("state").str() != "running") break;
+    usleep(20000);
+  }
+  CHECK_MSG(j.get("state").str() == "done", j.dump());
+  CHECK_EQ(j.get("result").get("mesh").as_int(), static_cast<long long>(n));
+  CHECK_EQ(j.get("result").get("store").as_int(), 0);
+  CHECK_EQ(listing(r.td.path + "/joiner/farm/tree"), expected(r, c1));
+  // and the gc job on that node (it lists the node's own tasks)
+  Json g = Json::object();
+  g["farm_dir"] = r.td.path + "/joiner/farm"; g["cache"] = r.td.path + "/joiner/shards"; g["keep"] = 0; g["min_age"] = 0;
+  CHECK(http_request(b.url, "POST", "/v1/srcsync/gc", {{"Content-Type", "application/json"}}, g.dump(), &resp, &err, 30));
+  CHECK_EQ(resp.status, 202);
+}
+
 TEST(farmd_refuses_a_bad_srcsync_request) {
   Svc svc;
   CHECK_EQ(svc.call("POST", "/v1/srcsync/assemble", "{}").status, 400);
