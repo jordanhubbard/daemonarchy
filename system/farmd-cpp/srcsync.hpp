@@ -35,6 +35,12 @@ extern const char* const kMtime;   // "2000-01-01T00:00:00Z": fixed, so the same
 // ---- shards ------------------------------------------------------------------------------------------------------------------------------
 // The shard a file of the tree belongs to: pkgs/<category>/<name>, else pkgs/. for a loose file of pkgs/, else the top-level directory, else ".".
 std::string shard_of(const std::string& path);
+// The shard that holds the BUILD file of a Bazel package ("" is the root package): pkgs/<category>/<name>/... -> pkgs/<category>/<name>, build/rules -> build.
+std::string shard_of_package(const std::string& package);
+// The package of a label ("//pkgs/ftp/curl:curl" -> "pkgs/ftp/curl", "//:world" -> ""); false for a label outside the main repository ("@x//y").
+bool package_of_label(const std::string& label, std::string* package);
+// The shards the manifest needs to build `packages`: their own, plus the loose shards (the root files and pkgs/ files every build reads). Sorted, no duplicates.
+std::set<std::string> working_set(const std::set<std::string>& packages);
 
 // ---- stores --------------------------------------------------------------------------------------------------------------------------------
 // Where shards and manifests are kept: an S3-compatible bucket, or a directory (tests, a shared filesystem).
@@ -61,7 +67,9 @@ std::string make_shard(const std::string& repo, const std::string& commit, const
 // cache_dir remembers the shard of a directory tree id ("" for ~/.cache/srcsync).
 Json publish(const std::string& repo, const std::string& commit, Store& store, const std::string& cache_dir = "", int workers = 8, const LogFn& log = nullptr);
 // A copy of the manifest with, per shard, "urls": the peers, then the store (as seen from `endpoint`, if given).
-Json with_urls(const Json& manifest, const Store& store, const std::vector<std::string>& peers, long long ttl = 21600, const std::string& endpoint = "");
+// With `only`, just those shards get URLs (the request for an on-demand fetch names the rest only by digest: no presigning, no bytes, for shards nobody will take).
+Json with_urls(const Json& manifest, const Store& store, const std::vector<std::string>& peers, long long ttl = 21600, const std::string& endpoint = "",
+               const std::set<std::string>* only = nullptr);
 
 // ---- fetch (worker) --------------------------------------------------------------------------------------------------------------------------
 using HoldersFn = std::function<std::map<std::string, std::vector<std::string>>(const std::set<std::string>&)>;   // sha -> farmd endpoints
@@ -76,8 +84,15 @@ struct FetchOptions {
   int peer_timeout = 8, store_timeout = 300;
   LogFn log;
   std::function<bool()> cancelled;         // polled between shards: true stops the fetch (farmd shutting down)
+  // On-demand assembly: only these shards (by path) are taken and unpacked. Empty means the whole tree. A tree that does not hold every shard of the manifest is
+  // PARTIAL: it carries .synced-partial instead of .synced (so nothing that wants a whole tree takes it for one) and .shards.json lists the shards it has.
+  std::set<std::string> only;
+  // Add the shards of `only` that dest lacks to the tree already at dest, in place (each shard becomes visible whole, by one rename). Nothing is removed and the
+  // base is not used. Calls for the same dest are serialized. When the tree is complete afterwards .synced replaces .synced-partial.
+  bool extend = false;
 };
-// Assembles the tree of the manifest at opt.dest. Returns {cached, fetched, peer, store, reused[, mesh]}. Writes dest/.shards.json and dest/.synced.
+// Assembles the tree of the manifest at opt.dest. Returns {cached, fetched, peer, store, reused, fetched_bytes[, mesh], partial, present, total}. Writes
+// dest/.shards.json and dest/.synced (dest/.synced-partial for a partial tree).
 Json fetch(const Json& manifest, const FetchOptions& opt);
 
 // ---- gc (worker) -----------------------------------------------------------------------------------------------------------------------------

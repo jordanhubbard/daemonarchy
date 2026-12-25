@@ -7,6 +7,8 @@
 #include "release_build.hpp"
 #include "release_progress.hpp"
 #include "release_ledger.hpp"
+#include "release_graph.hpp"
+#include "sched.hpp"
 #include "testutil.hpp"
 
 using namespace tu;
@@ -94,6 +96,23 @@ struct Rig {
   }
 };
 }  // namespace
+
+TEST(the_package_closure_of_a_node_is_the_packages_of_everything_it_reaches_files_and_external_repositories_included) {
+  drv::release::GraphResult gr;
+  sched::RawGraph raw;
+  raw["//pkgs/ftp/curl:curl"] = {"//pkgs/devel/libz:root", "//pkgs/ftp/curl:src/main.c", "@bazel_tools//tools/cpp:toolchain"};
+  raw["//pkgs/devel/libz:root"] = {"//pkgs/kernel/core/contrib/zlib:zlib.h", "//:world_file"};
+  raw["//pkgs/other/x:x"] = {"//pkgs/other/y:y"};
+  auto pk = drv::release::package_closures(raw, {"//pkgs/ftp/curl:curl", "//pkgs/other/x:x", "//pkgs/lonely:l"});
+  CHECK_EQ(pk["//pkgs/ftp/curl:curl"], (std::set<std::string>{"pkgs/ftp/curl", "pkgs/devel/libz", "pkgs/kernel/core/contrib/zlib", ""}));   // "" is the root package; @bazel_tools is not ours
+  CHECK_EQ(pk["//pkgs/other/x:x"], (std::set<std::string>{"pkgs/other/x", "pkgs/other/y"}));
+  CHECK_EQ(pk["//pkgs/lonely:l"], (std::set<std::string>{"pkgs/lonely"}));   // a node with no edges is its own package
+  std::string path = std::string(getenv("TEST_TMPDIR") ? getenv("TEST_TMPDIR") : "/tmp") + "/pk-" + std::to_string(getpid()) + ".tsv";
+  { std::ofstream f(path); for (const auto& kv : pk) { f << kv.first; for (const auto& p : kv.second) f << '\t' << p; f << '\n'; } }
+  CHECK(drv::release::load_packages_file(path, &gr));
+  CHECK_EQ(gr.packages, pk);
+  unlink(path.c_str());
+}
 
 TEST(world_members_are_the_common_list_and_the_abis_own) {
   Repo r;

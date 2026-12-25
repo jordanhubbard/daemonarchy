@@ -856,6 +856,8 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
 
   // ---- the dependency graph: leaves first, each node once --------------------------------------------------------------------------------------
   std::unique_ptr<GraphFeed> gfeed;
+  // On-demand source (srcsync.lazy): the packages a chunk's labels need, from the graph query. Unset: every worker has the whole tree (below).
+  std::function<bool(const std::string&, const std::vector<std::string>&, std::set<std::string>*)> closure_fn;
   const bool list_graph = a.has("list-graph");
   if (!a.has("no-graph") || list_graph) {
     bool any_blocking = false;
@@ -887,11 +889,23 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     } else {
       const Worker* qw = query_worker(cfg);
       env.log("graph: reading the dependency graph (one bazel query on " + std::string(qw ? qw->name : "?") + ", the worker with the most memory; cached per commit)");
+      g.want_packages = cfg.lazy_shards && !report_resume;
       have = acquire_graph(env, cfg, prof, commit, wanted_all, !report_resume, &g, &gerr);
     }
     if (!have && list_graph) return fail("the dependency graph could not be had: " + gerr);   // a dry mode never builds
     if (!have) { env.log("graph: " + gerr + "; building the flat list in chunks instead"); gfeed.reset(); }
     else {
+      if (cfg.lazy_shards && !g.packages.empty()) {
+        auto pk = std::make_shared<std::map<std::string, std::set<std::string>>>(g.packages);
+        closure_fn = [pk](const std::string&, const std::vector<std::string>& labels, std::set<std::string>* out) {
+          for (const auto& l : labels) {
+            auto it = pk->find(l);
+            if (it == pk->end()) return false;   // a label the query did not know: the whole tree
+            out->insert(it->second.begin(), it->second.end());
+          }
+          return true;
+        };
+      }
       env.log(g.from_cache ? fmt("graph: %zu nodes, %zu edges, from the cache or file", g.deps.size(), g.edges)
                            : fmt("graph: %zu nodes, %zu edges, queried in %.0f s on %s", g.deps.size(), g.edges, g.seconds, g.worker.c_str()));
       for (const auto& abi : abis_in) {   // the graph does not depend on the ABI: each ABI takes the part its labels need
@@ -958,6 +972,14 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
         return kOk;
       }
     }
+  }
+
+  if (cfg.lazy_shards && !closure_fn && !a.has("no-sync")) {   // no package closure (no graph, or --resume): the whole tree on every worker, as before
+    env.log("source: no package closure; giving every worker the whole tree");
+    std::set<std::string> all = srcsync_all_shards(cfg);
+    std::vector<std::thread> th;
+    for (const auto& w : cfg.workers) th.emplace_back([&, w] { std::string why = LazyTrees(env, cfg, commit).ensure(w, all); if (!why.empty()) env.log(w.name + ": the whole tree: " + why); });
+    for (auto& t : th) t.join();
   }
 
   g_interrupted = 0;
@@ -1196,6 +1218,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   auto make_hooks = [&](const std::string& tag, int prio, bool yield) {
     fanout::Hooks h;
     h.priority = prio;
+    h.closure_packages = closure_fn;
     h.base_prefix = "rel";
     h.base_budget_mib = cfg.farm.get("base_budget_mib").as_int(6144);
     h.low_disk = [&](const Worker& w) {   // a worker too full to take a chunk is cleaned (oldest bases first, trees too) while the others work

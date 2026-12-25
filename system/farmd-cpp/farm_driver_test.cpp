@@ -476,4 +476,114 @@ TEST(the_shard_path_is_off_without_the_shards_flag) {
   CHECK(!c.shards);
 }
 
+
+// ---- on-demand source (srcsync.lazy) -------------------------------------------------------------------------------------------------------------
+namespace {
+struct LazyFarm {
+  TmpDir td;
+  FarmConfig c = make_config({{"a1", "amd64"}, {"a2", "amd64"}});
+  FakeEnv env;
+  std::vector<std::vector<std::string>> asked;   // the `only` of every extend request, with the worker first
+  std::string no_such_package_chunk;               // a label whose first build says a package is missing
+  LazyFarm() {
+    c.shards = true;
+    c.lazy_shards = true;
+    c.store = std::shared_ptr<srcsync::Store>(srcsync::make_dir_store(td.path + "/store").release());
+    Json shards = Json::array();
+    for (const char* p : {".", "pkgs/.", "build", "third_party", "tools", "pkgs/x/a", "pkgs/x/b", "pkgs/x/big"}) {
+      Json e = Json::object();
+      e["path"] = p; e["sha256"] = std::string(64, 'a') + std::to_string(shards.arr().size()); e["size"] = std::string(p) == "pkgs/x/big" ? 500000000LL : 1000LL;
+      shards.push(e);
+    }
+    c.manifest = Json::object();
+    c.manifest["shards"] = shards;
+    env.rsh_fn = [](const Worker&, const std::string& script, const std::string*) {
+      ExecResult r; r.rc = 0;
+      if (script.rfind("printf", 0) == 0) r.out = "/home/u\n/home/u/bz/farm\n";
+      return r;
+    };
+    env.farmd_fn = [this](const Worker& w, const std::string& m, const std::string& path, const std::string& body) {
+      FarmdReply r; r.answered = true; r.status = 200;
+      if (m == "POST" && path == "/v1/srcsync/assemble") {
+        Json b; std::string err;
+        Json::parse(body, &b, &err);
+        std::vector<std::string> only = {w.name};
+        for (const auto& p : b.get("only").arr()) only.push_back(p.str());
+        std::lock_guard<std::mutex> l(env.mu);
+        asked.push_back(only);
+        r.status = 202;
+        r.body = R"({"id":"j1","state":"done","result":{"fetched_bytes":1000}})";
+      } else r.body = R"({"id":"j1","state":"done","result":{"fetched_bytes":1000}})";
+      return r;
+    };
+    env.log_fn = [this](const Worker&, const std::string& id) {   // asked for the state and for the log: the answer is decided once per task
+      std::lock_guard<std::mutex> l(mu_);
+      auto it = missing_.find(id);
+      if (it == missing_.end()) {
+        bool bad = !no_such_package_chunk.empty() && !seen_missing && env.tasks.at(id).script.find(no_such_package_chunk) != std::string::npos;
+        if (bad) seen_missing = true;
+        it = missing_.emplace(id, bad).first;
+      }
+      return it->second ? std::string("ERROR: no such package 'pkgs/x/big': BUILD file not found in any of the following directories") : std::string("INFO: Build completed successfully");
+    };
+  }
+  std::mutex mu_;
+  std::map<std::string, bool> missing_;
+  bool seen_missing = false;
+  fanout::Hooks hooks() {
+    fanout::Hooks h;
+    h.closure_packages = [](const std::string&, const std::vector<std::string>& labels, std::set<std::string>* out) {
+      for (const auto& l : labels) {
+        if (l == "//x/a:a") out->insert("pkgs/x/a");
+        else if (l == "//x/b:b") { out->insert("pkgs/x/b"); out->insert("pkgs/x/a"); }
+        else return false;
+      }
+      return true;
+    };
+    return h;
+  }
+};
+}  // namespace
+
+TEST(a_chunk_is_given_only_the_shards_of_its_packages_and_nothing_is_sent_twice) {
+  LazyFarm f;
+  fanout::Hooks h = f.hooks();
+  auto r = fanout::run_abis(f.env, f.c, make_profile(), std::string(40, 'c'), {{"amd64", {"//x/a:a", "//x/b:b"}}}, 1, 2, "fo", 0, 400, &h);
+  for (const auto& ck : r.chunks) CHECK_EQ(ck.state, std::string("built"));
+  std::set<std::string> sent;
+  for (const auto& a : f.asked) for (size_t i = 1; i < a.size(); i++) { CHECK(a[i] != "pkgs/x/big"); CHECK(a[i] != "build"); CHECK(a[i] != "."); sent.insert(a[0] + ":" + a[i]); }
+  CHECK(sent.count("a1:pkgs/x/a") + sent.count("a2:pkgs/x/a") >= 1);   // never the 500 MB shard no chunk needs, never the baseline again
+  CHECK(sent.count("a1:pkgs/x/b") + sent.count("a2:pkgs/x/b") >= 1);
+  std::map<std::string, int> per;   // a worker is sent a shard at most once
+  for (const auto& a : f.asked) for (size_t i = 1; i < a.size(); i++) CHECK_EQ(++per[a[0] + ":" + a[i]], 1);
+}
+
+TEST(a_chunk_that_finds_a_package_missing_is_given_the_whole_tree_and_built_again) {
+  LazyFarm f;
+  f.no_such_package_chunk = "//x/a:a";
+  fanout::Hooks h = f.hooks();
+  auto r = fanout::run_abis(f.env, f.c, make_profile(), std::string(40, 'c'), {{"amd64", {"//x/a:a"}}}, 1, 2, "fo", 0, 400, &h);
+  CHECK_EQ(r.chunks.size(), 1u);
+  CHECK_EQ(r.chunks[0].state, std::string("built"));
+  CHECK(r.chunks[0].full_tree);
+  bool whole = false;
+  for (const auto& a : f.asked) for (const auto& p : a) if (p == "pkgs/x/big") whole = true;
+  CHECK(whole);
+}
+
+TEST(a_label_the_graph_does_not_know_gets_the_whole_tree_and_without_the_hook_nothing_is_on_demand) {
+  LazyFarm f;
+  fanout::Hooks h = f.hooks();
+  auto r = fanout::run_abis(f.env, f.c, make_profile(), std::string(40, 'c'), {{"amd64", {"//x/unknown:u"}}}, 1, 2, "fo", 0, 400, &h);
+  CHECK_EQ(r.chunks[0].state, std::string("built"));
+  bool whole = false;
+  for (const auto& a : f.asked) for (const auto& p : a) if (p == "pkgs/x/big") whole = true;
+  CHECK(whole);
+  LazyFarm g;
+  fanout::Hooks none;
+  auto r2 = fanout::run_abis(g.env, g.c, make_profile(), std::string(40, 'c'), {{"amd64", {"//x/a:a"}}}, 1, 2, "fo", 0, 400, &none);
+  CHECK_EQ(r2.chunks[0].state, std::string("built"));
+  CHECK(g.asked.empty());
+}
+
 TEST_MAIN()

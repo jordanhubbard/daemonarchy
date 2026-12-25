@@ -33,6 +33,20 @@ The shard bytes are the ones `srcsync.py` cut, so shards already in a store stay
 
 If the shard path is not configured or fails, `farmctl farm` falls back to a diff against the closest tree the worker has, then to the full archive. That includes a worker whose `farmd` is older than 1.7.4 and answers 404 to `/v1/srcsync/assemble`: update its `farmd` first (`farmctl fleet update`, one worker at a time) and the shard path takes over on its own. A worker keeps its two newest trees.
 
+## On-demand trees (`"srcsync": {"lazy": true}`)
+
+By default every worker pulls the whole tree (2,172 shards, 1.5 GB compressed, 5.4 GB unpacked) before any chunk, although a chunk reads a few percent of it (a median label needs 17 MB of shards, a 100-label chunk about 420 MB; see [the shard I/O audit](roadmap/shard-io-audit-2026-12-25.md)). With `lazy` set in the farm config's `srcsync` section, `farmctl build` changes three things (nothing changes without it):
+
+- **A worker is first given a baseline**: the loose-file shards, `build/`, `third_party/` and `tools/` (17 MB compressed), plus any shard named in `srcsync.lazy_base`. The tree is *partial*: it carries `.synced-partial` instead of `.synced` and its `.shards.json` lists only the shards it has, so nothing that wants a whole tree takes it for one (a later full sync uses it as a base and fetches only what it lacks).
+- **A chunk brings its shards**: the dependency query that already runs once per commit also records, per node, the packages of everything the node reaches (`graph-*.tsv.pkgs` next to the graph file). Before a chunk is placed on a worker, the driver asks that worker's farmd to extend its tree with the shards of the chunk's packages (`POST /v1/srcsync/assemble` with `only` and `extend`; one job, only what is missing, from the mesh holders first, then the store). Each shard becomes visible by one rename, so a build that starts meanwhile never sees half a package; extensions of one tree take turns (a lock file next to it).
+- **Placement and prefetch**: among workers with room, the one missing the fewest bytes of the chunk's shards goes first (in 256 MiB steps, then by room), and when a chunk is placed the shards of the next two queued chunks are fetched in the background (one job in flight per worker, at most 512 MiB, never on a worker that is short of disk).
+
+Safety nets: a label the query did not know, a run with `--resume`, `--no-graph` or `--graph-from`, or a query worker (it is given the whole tree, because the query reads every package) fall back to the whole tree, and a chunk whose log says `no such package` or `BUILD file not found` is given the whole tree and built again, once. `farmctl srcsync fetch --only SHARD... [--extend]` does the same by hand. The shard bytes and digests are unchanged.
+
+The mesh holder list is also cheaper: a peer asked for `GET /v1/src/index?since=GEN&inst=ID` answers with the shards added and removed since GEN (a few dozen bytes) instead of the whole list (148 KB for 2,172 shards); `inst` changes when the peer restarts, which forces a full list. `farmd_src_index_deltas_total` and `farmd_src_index_bytes_total` show it.
+
+`farm.chunk_flags` (farm config, a list) adds Bazel flags to every chunk of `fanout` and `build`, for example `--remote_download_minimal`, which keeps a chunk from downloading its own build outputs to a worker where nobody reads them.
+
 ## Troubleshooting
 
 - **"shard publish failed; using diffs and archives"**: the store is unreachable or keys are missing. Check the endpoint and key files.

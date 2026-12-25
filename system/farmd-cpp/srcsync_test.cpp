@@ -205,6 +205,116 @@ TEST(a_new_commit_uploads_and_moves_only_what_changed) {
   CHECK(exists(w.tree("t2") + "/.synced"));
 }
 
+TEST(a_label_names_its_shard_and_a_working_set_always_has_the_loose_shards) {
+  std::string pkg;
+  CHECK(srcsync::package_of_label("//pkgs/ftp/curl:curl", &pkg));
+  CHECK_EQ(pkg, std::string("pkgs/ftp/curl"));
+  CHECK(srcsync::package_of_label("//:world", &pkg));
+  CHECK_EQ(pkg, std::string(""));
+  CHECK(!srcsync::package_of_label("@bazel_tools//tools/cpp:toolchain", &pkg));
+  CHECK_EQ(srcsync::shard_of_package("pkgs/kernel/core/contrib/zlib"), std::string("pkgs/kernel/core"));
+  CHECK_EQ(srcsync::shard_of_package("build/rules"), std::string("build"));
+  CHECK_EQ(srcsync::shard_of_package("pkgs/audio"), std::string("pkgs/."));
+  CHECK_EQ(srcsync::shard_of_package(""), std::string("."));
+  CHECK_EQ(srcsync::working_set({"pkgs/ftp/curl", "pkgs/ftp/curl", "build/rules"}), (std::set<std::string>{".", "pkgs/.", "pkgs/ftp/curl", "build"}));
+}
+
+TEST(a_tree_can_be_assembled_on_demand_and_grown_shard_by_shard) {
+  Repo r;
+  std::string c1 = r.git("rev-parse HEAD");
+  auto store = srcsync::make_dir_store(r.td.path + "/store");
+  Json m = srcsync::publish(r.dir, c1, *store, r.td.path + "/pub");
+  Worker w(r.td, "w1");
+  // only the working set of one package: its shard and the loose ones travel, nothing else is taken from the store
+  auto o = opts(w.tree("t1"), w.cache);
+  o.only = srcsync::working_set({"pkgs/audio/lame"});
+  Json st = srcsync::fetch(urls_for(m, *store), o);
+  CHECK_EQ(st.get("fetched").as_int(), 3);
+  CHECK(st.get("partial").as_bool());
+  CHECK_EQ(st.get("present").as_int(), 3);
+  CHECK(st.get("fetched_bytes").as_int() > 0);
+  CHECK(exists(w.tree("t1") + "/pkgs/audio/lame/src/lame.c") && exists(w.tree("t1") + "/README") && exists(w.tree("t1") + "/pkgs/INDEX"));
+  CHECK(!exists(w.tree("t1") + "/system") && !exists(w.tree("t1") + "/pkgs/devel"));
+  CHECK(exists(w.tree("t1") + "/.synced-partial") && !exists(w.tree("t1") + "/.synced"));   // nothing that wants a whole tree takes it for one
+  CHECK_EQ(shard_files(w.cache).size(), 0u);   // (the cache is not the store: count its own files)
+  CHECK_EQ(trimmed(sh("ls " + sh_quote(w.cache) + " | wc -l")), std::string("3"));
+  // grow it: one more package; what is there stays the same files (no rewrite), nothing already held is fetched again
+  struct stat before, after;
+  CHECK(stat((w.tree("t1") + "/pkgs/audio/lame/src/lame.c").c_str(), &before) == 0);
+  auto e = opts(w.tree("t1"), w.cache);
+  e.extend = true;
+  e.only = srcsync::working_set({"pkgs/audio/lame", "pkgs/devel/gmake"});
+  Json g = srcsync::fetch(urls_for(m, *store), e);
+  CHECK_EQ(g.get("added").as_int(), 1);
+  CHECK_EQ(g.get("fetched").as_int(), 1);
+  CHECK_EQ(g.get("present").as_int(), 4);
+  CHECK(exists(w.tree("t1") + "/pkgs/devel/gmake/BUILD.bazel"));
+  CHECK(stat((w.tree("t1") + "/pkgs/audio/lame/src/lame.c").c_str(), &after) == 0 && before.st_ino == after.st_ino);
+  Json again = srcsync::fetch(urls_for(m, *store), e);   // idempotent
+  CHECK_EQ(again.get("added").as_int(), 0);
+  CHECK_EQ(again.get("fetched").as_int(), 0);
+  CHECK_EQ(again.get("fetched_bytes").as_int(), 0);
+  CHECK(exists(w.tree("t1") + "/.synced-partial"));
+  // everything: the tree is whole, identical to the commit, and says so
+  auto all = opts(w.tree("t1"), w.cache);
+  all.extend = true;
+  Json whole = srcsync::fetch(urls_for(m, *store), all);
+  CHECK(!whole.get("partial").as_bool());
+  CHECK(exists(w.tree("t1") + "/.synced") && !exists(w.tree("t1") + "/.synced-partial"));
+  CHECK_EQ(listing(w.tree("t1")), expected(r, c1));
+  // a request that names only the entries it needs, and the commit's shard count, extends the same way and keeps what the tree holds
+  {
+    auto o2 = opts(w.tree("t2"), w.cache);
+    o2.only = srcsync::working_set({"pkgs/audio/lame"});
+    srcsync::fetch(urls_for(m, *store), o2);
+    Json small = Json::object(), list = Json::array();
+    Json with = urls_for(m, *store);   // a named value: a range-for over a temporary's member reads freed memory
+    for (const auto& e : with.get("shards").arr()) if (e.get("path").str() == "pkgs/devel/gmake") list.push(e);
+    small["shards"] = list;
+    small["total"] = static_cast<long long>(m.get("shards").arr().size());
+    auto e2 = opts(w.tree("t2"), w.cache);
+    e2.extend = true;
+    e2.only.insert("pkgs/devel/gmake");
+    Json r2 = srcsync::fetch(small, e2);
+    CHECK_EQ(r2.get("added").as_int(), 1);
+    CHECK_EQ(r2.get("present").as_int(), 4);   // the three it had and the new one
+    CHECK_EQ(r2.get("total").as_int(), static_cast<long long>(m.get("shards").arr().size()));
+    CHECK(r2.get("partial").as_bool());
+    std::string held = trimmed(sh("cat " + w.tree("t2") + "/.shards.json"));
+    CHECK(held.find("pkgs/audio/lame") != std::string::npos && held.find("pkgs/devel/gmake") != std::string::npos);
+  }
+  // a bad extension target is refused, and a stale stage directory is not left behind
+  CHECK(!error_of([&] { auto b = opts(w.tree("none"), w.cache); b.extend = true; srcsync::fetch(urls_for(m, *store), b); }).empty());
+  CHECK(!exists(w.tree("t1") + ".stage" + std::to_string(getpid())));
+}
+
+TEST(a_new_commit_on_a_partial_base_carries_what_is_unchanged_and_wants_only_its_set) {
+  Repo r;
+  std::string c1 = r.git("rev-parse HEAD");
+  auto store = srcsync::make_dir_store(r.td.path + "/store");
+  Json m1 = srcsync::publish(r.dir, c1, *store, r.td.path + "/pub");
+  Worker w(r.td, "w1");
+  auto o = opts(w.tree("t1"), w.cache);
+  o.only = srcsync::working_set({"pkgs/audio/lame", "pkgs/devel/gmake"});
+  srcsync::fetch(urls_for(m1, *store), o);
+  r.write("pkgs/audio/lame/src/lame.c", "int main(){return 1;}\n");
+  std::string c2 = r.commit("two");
+  Json m2 = srcsync::publish(r.dir, c2, *store, r.td.path + "/pub");
+  auto n = opts(w.tree("t2"), w.cache, w.tree("t1"));
+  n.only = srcsync::working_set({"pkgs/audio/lame"});
+  Json st = srcsync::fetch(urls_for(m2, *store), n);
+  CHECK_EQ(st.get("fetched").as_int(), 1);   // the changed package; the loose shards are unchanged, gmake rides along by hard link
+  CHECK_EQ(trimmed(sh("cat " + w.tree("t2") + "/pkgs/audio/lame/src/lame.c")), std::string("int main(){return 1;}"));
+  CHECK(exists(w.tree("t2") + "/pkgs/devel/gmake/BUILD.bazel"));
+  CHECK(!exists(w.tree("t2") + "/system"));
+  CHECK(exists(w.tree("t2") + "/.synced-partial") && !exists(w.tree("t2") + "/.synced"));
+  // a full assembly on the partial base completes it and fetches only what the base lacks
+  Json full = srcsync::fetch(urls_for(m2, *store), opts(w.tree("t3"), w.cache, w.tree("t2")));
+  CHECK(exists(w.tree("t3") + "/.synced") && !exists(w.tree("t3") + "/.synced-partial"));
+  CHECK_EQ(listing(w.tree("t3")), expected(r, c2));
+  CHECK(full.get("reused").as_int() >= 4);
+}
+
 TEST(a_deleted_file_and_a_deleted_package_disappear) {
   Repo r;
   std::string c1 = r.git("rev-parse HEAD");
