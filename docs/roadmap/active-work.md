@@ -7,6 +7,17 @@ Checkboxes below are execution status, not substitutes for test receipts.
 
 **Status (2026-12-24) lines** were added by an audit of stale items: they record paths that no longer exist on `main` (with the PR that removed them) and subjects retired in 1.7. Items without such a line were not re-audited; the original text of every item is kept. State of 1.7 on main: [release-1.7.0.md](release-1.7.0.md#status-on-main-2026-12-24).
 
+## Omabooth verification follow-up, 2026-12-25
+
+The T2 camera branch adds Omabooth, a product package rule and repeatable
+[application checks](../../pkgs/multimedia/omabooth/README.md). The
+[controller smoke record](../../verification/omabooth-controller-smoke-20261225.json)
+records macOS Qt application execution only. FreeBSD package builds, the changed
+PipeWire/libudev and kernel modules, a graphical session and real camera capture
+remain unverified pending an operator-selected test host. These results do not
+qualify the T2 camera or a release. The existing BOOT-001 roadmap dependency
+error still blocks the LitAI authority and receipt gates.
+
 ## 1.3.1 release execution, 2026-10-24
 
 All previously open Daemonarchy product, source, and ports pull requests are

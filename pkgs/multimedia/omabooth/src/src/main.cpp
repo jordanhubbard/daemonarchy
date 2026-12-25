@@ -5,6 +5,7 @@
 #include <QCommandLineOption>
 #include <QCommandLineParser>
 #include <QDir>
+#include <QFile>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QQmlApplicationEngine>
@@ -68,7 +69,8 @@ int main(int argc, char *argv[]) {
             return 2;
 
         QDir outDir(showcaseDir);
-        outDir.mkpath(QStringLiteral("."));
+        if (!outDir.mkpath(QStringLiteral(".")))
+            return 3;
 
         // Populate two filmstrip items first (one 1-up, one 4-pose strip), then return to live stage.
         backend.setActiveEffect(0); // Daemon Glow shot in tray
@@ -83,25 +85,30 @@ int main(int argc, char *argv[]) {
         if (!backend.shots().isEmpty()) {
             const QVariantMap newest = backend.shots().first().toMap();
             QFile::remove(outDir.filePath(QStringLiteral("omabooth-strip.png")));
-            QFile::copy(newest.value(QStringLiteral("path")).toString(),
-                        outDir.filePath(QStringLiteral("omabooth-strip.png")));
+            if (!QFile::copy(newest.value(QStringLiteral("path")).toString(),
+                             outDir.filePath(QStringLiteral("omabooth-strip.png"))))
+                return 3;
+        } else {
+            return 3;
         }
 
         backend.returnToLive();
         backend.setActiveEffect(4);
         backend.refreshAllTiles();
 
-        QTimer::singleShot(180, &app, [&]() {
+        QTimer::singleShot(180, &app, [win, outDir, &backend, &app]() {
             const QImage stageImg = win->grabWindow();
-            stageImg.save(outDir.filePath(QStringLiteral("omabooth-stage.png")));
+            if (!stageImg.save(outDir.filePath(QStringLiteral("omabooth-stage.png")))) {
+                app.exit(3);
+                return;
+            }
 
             backend.setEffectsGridOpen(true);
             backend.refreshAllTiles();
 
-            QTimer::singleShot(180, &app, [&]() {
+            QTimer::singleShot(180, &app, [win, outDir, &app]() {
                 const QImage gridImg = win->grabWindow();
-                gridImg.save(outDir.filePath(QStringLiteral("omabooth-effects.png")));
-                app.quit();
+                app.exit(gridImg.save(outDir.filePath(QStringLiteral("omabooth-effects.png"))) ? 0 : 3);
             });
         });
     }

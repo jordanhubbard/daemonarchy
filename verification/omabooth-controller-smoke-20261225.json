@@ -1,0 +1,101 @@
+{
+  "schema": "daemonarchy-controller-smoke@1",
+  "date": "2026-12-25",
+  "scope": "Omabooth standalone Qt application with synthetic demo frames; not FreeBSD product or camera acceptance",
+  "branch_base_commit": "9446ae0881cdd13f3d534a7aec2383c9c7317d16",
+  "source_sha256": {
+    "pkgs/multimedia/omabooth/BUILD.bazel": "238707bbf01deb117101f1ded6f48eb1841871aca1c1a88b8bfca7e4d0bb71da",
+    "pkgs/multimedia/omabooth/README.md": "8f0cc6a9e62f62c81112d6eade434c9d72a1d61c3c70a18c3a05b9fa0ddab088",
+    "pkgs/multimedia/omabooth/src/omabooth.pro": "2e8978615cbaa60d6ded13e4cd058bd69c8a8e8a5c8f0a245de3fbb843346c94",
+    "pkgs/multimedia/omabooth/src/pkgbuild/omabooth.desktop": "804d0958e7c0facc17be7a2b6801464bd543f1300b19b220369cb9cf127bf638",
+    "pkgs/multimedia/omabooth/src/pkgbuild/omabooth.svg": "55f1e799e5e68f0384904ba5a6baf97351b309e36de3d33a966ed573c3eeaba3",
+    "pkgs/multimedia/omabooth/src/src/Main.qml": "fec4c858dcaf618c85e9f25f6d3bdde86f342c7dec4ea0042cb691df523f057e",
+    "pkgs/multimedia/omabooth/src/src/boothbackend.cpp": "50b521f9198bdbfe05ec059cf1568b00f934d8bea0f44429d666539b5f1069d2",
+    "pkgs/multimedia/omabooth/src/src/boothbackend.h": "856089bfa52f108cb425d3275674d016d1c4323f3c024ec04b398a76f8437b1f",
+    "pkgs/multimedia/omabooth/src/src/effects.cpp": "9a5ebf0a29dbb605fba31ca4ce59cf2f6852ea8cb1ec8ff75182ded485614c98",
+    "pkgs/multimedia/omabooth/src/src/effects.h": "efcb4f8c86d2b585f215bcf82fb81053eff65a111568277482d31fb3442a8e47",
+    "pkgs/multimedia/omabooth/src/src/main.cpp": "1148cbcd3b56ca9679da825662ead19129b7f05eca3183dede546fce6caecae9",
+    "pkgs/multimedia/omabooth/src/src/previewprovider.cpp": "3dc3c24f5eca22580426c17da4046f7c64af170e3fc1aad7151e38775cb3a6c2",
+    "pkgs/multimedia/omabooth/src/src/previewprovider.h": "019492680aa2c9a4bcb78727d2df9b39cf5132a91597e0af62b84981c5d2add5",
+    "pkgs/multimedia/omabooth/src/src/resources.qrc": "d501a63af4c21e49c0213e6d55e0fcd98f0877b4b31d0192c8af21e3f7c84645",
+    "pkgs/multimedia/omabooth/tests/backend.pro": "33d51f329681b871fe142e4ff2bad47118cdf65364324f95559ff73550af476a",
+    "pkgs/multimedia/omabooth/tests/backend_test.cpp": "161de4a7076326830e021ca719cd8f216d519f86f3b43349d12c10826754497b",
+    "pkgs/multimedia/omabooth/tests/showcase_test.py": "a5254796749e008d14b6a4542fa15d2bef5b631c2bea327fb42fa60deedb1a6a"
+  },
+  "platform": {
+    "os": "macOS 26.7.4",
+    "arch": "arm64",
+    "qt": "6.12.1",
+    "compiler": "Apple LLVM 21.0.0"
+  },
+  "checks": [
+    {
+      "command": "qmake6 <source>/src/omabooth.pro && make -j4",
+      "result": "pass"
+    },
+    {
+      "command": "qmake6 <source>/tests/backend.pro && make -j4",
+      "result": "pass"
+    },
+    {
+      "command": "QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software ./omabooth_backend_test",
+      "result": "pass",
+      "qt_test_totals": {
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0
+      },
+      "scenarios": [
+        "nine effects",
+        "mirroring",
+        "single capture",
+        "four-pose capture through timers",
+        "saved image decoding",
+        "reload",
+        "delete",
+        "countdown cancellation"
+      ]
+    },
+    {
+      "command": "python3 <source>/tests/showcase_test.py <binary>",
+      "result": "pass",
+      "scenarios": [
+        "actual QML application rendering",
+        "nonblank stage and effects PNGs",
+        "two saved captures",
+        "invalid output destination returns exit 3"
+      ]
+    },
+    {
+      "command": "bazel query //pkgs/multimedia/omabooth:omabooth",
+      "result": "pass"
+    },
+    {
+      "command": "cc -std=c11 -Wall -Wextra -Werror -I . <test.c> -o <test> && <test>",
+      "tests": [
+        "uvideo_bulk_test",
+        "apple_bce_vhci_test"
+      ],
+      "result": "pass"
+    }
+  ],
+  "binary_sha256": "580c3ab95f627ca8414fab25ae83277207240550528582749b09ad2b0b4c98ad",
+  "rendered_artifacts": {
+    "omabooth-effects.png": {
+      "sha256": "1a6bab4df973e926b0e3f9e1b17a26c45c6f3588f82ab07acd750a9d830d06f6"
+    },
+    "omabooth-stage.png": {
+      "sha256": "214025e2fe1660a9fd89f9959c44dede899cc685d299a67e260deca5d46c7906"
+    },
+    "omabooth-strip.png": {
+      "sha256": "0f8934667c6c4a3696b1d96e7c07d9de29881d79767d0fd06794480089ae7687"
+    }
+  },
+  "limitations": [
+    "No FreeBSD package, kernel or module build; no FreeBSD graphical session or physical camera capture.",
+    "The Bazel installer interview regression target could not build on this macOS controller: dnix zstd_decode absolute SDKSettings.json inclusion rejected by the host toolchain. No passing installer result is claimed.",
+    "litai project validate and litai verify fail on the existing BOOT-001 unknown completion prerequisite; authority and receipt fail, 8 committed locks current.",
+    "Standalone macOS linking warns that Homebrew Qt frameworks target newer macOS than qmake default deployment target; execution passes on the recorded host OS.",
+    "Other group repositories retain the 1.6.x layout; this monorepo-only 1.7 change does not change, merge or release them."
+  ]
+}
