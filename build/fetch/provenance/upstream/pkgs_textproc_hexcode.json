@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/LadySerenaKitty-hexcode-28014ba87c67b7d352c131a7a985b8188506a2ed_GL0.tar.gz",
+ "version": "1.0",
+ "license": "BSD2CLAUSE",
+ "origin": "textproc/hexcode",
+ "package": "//pkgs/textproc/hexcode",
+ "tarball_sha256": "f1e73e3cb8e098b067b780906ad2d5d01e490944c8c8d059e68c6b6ec3d199c5",
+ "imported_patches": [],
+ "result_digest": "2f6fc15582e0f8be9b7b9d913bc210963196ba8267b05c8a0fae3f4463a698cc",
+ "dropped_build_files": []
+}

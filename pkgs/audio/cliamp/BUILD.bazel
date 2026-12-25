@@ -5,7 +5,7 @@ package(default_visibility = ["//visibility:public"])
 exports_files(["SOURCE.json"] + glob(["patches/*"]))
 
 # cliamp 2.3.0 as a reference component: SOURCE.json here, the tree and the Go modules of its go.sum (fetched and verified against go.sum's h1
-# hashes, build/fetch/go_modcache.py) from build/fetch/source_ref.bzl; one tarball (tree/ and modcache/) for the build action.
+# hashes, `srcref gomod`) from build/fetch/source_ref.bzl; one tarball (tree/ and modcache/) for the build action.
 alias(
     name = "archive",
     actual = "@source_refs//:pkgs_audio_cliamp_archive",

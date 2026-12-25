@@ -143,7 +143,50 @@ struct Parser {
   }
 };
 
+bool g_ascii = false;   // quote() escapes non-ASCII (set around a pretty() call; the tools are single threaded)
+
+void quote_ascii(const std::string &s, std::string *out) {
+  static const char *d = "0123456789abcdef";
+  auto u = [&](uint32_t c) {
+    *out += "\\u";
+    for (int sh = 12; sh >= 0; sh -= 4) *out += d[(c >> sh) & 15];
+  };
+  *out += '"';
+  for (size_t i = 0; i < s.size();) {
+    unsigned char c = s[i];
+    if (c >= 0x20 && c < 0x7f && c != '"' && c != '\\') { *out += (char)c; i++; continue; }
+    if (c < 0x80) {
+      switch (c) {
+        case '"': *out += "\\\""; break;
+        case '\\': *out += "\\\\"; break;
+        case '\n': *out += "\\n"; break;
+        case '\r': *out += "\\r"; break;
+        case '\t': *out += "\\t"; break;
+        case '\b': *out += "\\b"; break;
+        case '\f': *out += "\\f"; break;
+        default: u(c);
+      }
+      i++;
+      continue;
+    }
+    uint32_t cp = 0;
+    int n = c >= 0xf0 ? 3 : c >= 0xe0 ? 2 : 1;
+    cp = c & (0x3f >> n);
+    for (int k = 1; k <= n && i + k < s.size() + 0; k++) cp = (cp << 6) | ((unsigned char)s[i + k] & 0x3f);
+    i += n + 1;
+    if (cp >= 0x10000) {
+      cp -= 0x10000;
+      u(0xd800 + (cp >> 10));
+      u(0xdc00 + (cp & 0x3ff));
+    } else {
+      u(cp);
+    }
+  }
+  *out += '"';
+}
+
 void quote(const std::string &s, std::string *out) {
+  if (g_ascii) return quote_ascii(s, out);
   *out += '"';
   for (unsigned char c : s) {
     switch (c) {
@@ -195,8 +238,10 @@ void dump(const Json &j, std::string *out) {
   }
 }
 
+int g_indent = 2;
+
 void dump_pretty(const Json &j, int depth, std::string *out) {
-  std::string pad((size_t)(depth + 1) * 2, ' '), end((size_t)depth * 2, ' ');
+  std::string pad((size_t)(depth + 1) * g_indent, ' '), end((size_t)depth * g_indent, ' ');
   if (j.type == Json::Array && !j.a.empty()) {
     *out += "[\n";
     for (size_t k = 0; k < j.a.size(); k++) {
@@ -236,9 +281,13 @@ std::string Json::canonical() const {
   return out;
 }
 
-std::string Json::pretty() const {
+std::string Json::pretty(int indent, bool ascii) const {
   std::string out;
+  g_ascii = ascii;
+  g_indent = indent;
   dump_pretty(*this, 0, &out);
+  g_ascii = false;
+  g_indent = 2;
   return out;
 }
 

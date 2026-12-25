@@ -19,7 +19,6 @@ nix_ports() makes the packages and the index from the generated tables (nix/tabl
 
 load("//build/ports:origins.bzl", "EXCLUDED_ORIGIN_PREFIXES", "ORIGIN_PKG")
 load("//build/ports:ports.bzl", "PortInfo")
-load("//build/ports:toolchain.bzl", "PLIST_PYTHON")
 
 NixPortInfo = provider(fields = ["pname", "needs", "provides", "rdeps"], doc = "Closure inputs of one nix_port package.")
 
@@ -35,13 +34,12 @@ def _nix_port_impl(ctx):
     rdeps = ctx.actions.declare_file(d + "/rdeps.txt")
     ctx.actions.write(rdeps, "".join([x + "\n" for x in ctx.attr.rdeps]))
     ctx.actions.run(
-        executable = "/bin/sh",
-        arguments = ["-c", "exec %s \"$@\"" % PLIST_PYTHON, "nixport", ctx.file._stage.path, root.path, plist.path, tarball.path, manifest.path, needs.path, provides.path, plist_copy.path],
-        inputs = [root, plist, ctx.file._stage],
+        executable = ctx.executable._nixtool,
+        arguments = ["port", root.path, plist.path, tarball.path, manifest.path, needs.path, provides.path, plist_copy.path],
+        inputs = [root, plist],
         outputs = [tarball, manifest, needs, provides, plist_copy],
         mnemonic = "NixPortStage",
         progress_message = "Staging Nix package %s" % ctx.attr.pname,
-        use_default_shell_env = True,
         execution_requirements = {"requires-network": "0"},
     )
     builder = ctx.actions.declare_file(d + "/builder.sh")
@@ -71,7 +69,7 @@ nix_port = rule(
         "origin": attr.string(mandatory = True, doc = "category/port"),
         "rdeps": attr.string_list(doc = "pnames of the packages of the port's RUN_DEPENDS and LIB_DEPENDS."),
         "system": attr.string(default = "x86_64-freebsd", doc = "Nix system: x86_64-freebsd or aarch64-freebsd."),
-        "_stage": attr.label(default = "//build/nix/ports:nixport.py", allow_single_file = True),
+        "_nixtool": attr.label(default = "//build/tools:nixtool", executable = True, cfg = "exec"),
         "_builder": attr.label(default = "//build/nix/ports:builder.sh", allow_single_file = True),
         "_template": attr.label(default = "//build/nix/ports:default.nix.tpl", allow_single_file = True),
     },
@@ -90,12 +88,11 @@ def _index_impl(ctx):
     list_file = ctx.actions.declare_file(ctx.label.name + ".list")
     ctx.actions.write(list_file, "\n".join(rows) + "\n")
     ctx.actions.run(
-        executable = "/bin/sh",
-        arguments = ["-c", "exec %s \"$@\"" % PLIST_PYTHON, "nixindex", ctx.file._index.path, list_file.path, out.path, unres.path, report.path],
-        inputs = inputs + [list_file, ctx.file._index],
+        executable = ctx.executable._nixtool,
+        arguments = ["port-index", list_file.path, out.path, unres.path, report.path],
+        inputs = inputs + [list_file],
         outputs = [out, unres, report],
         mnemonic = "NixPortIndex",
-        use_default_shell_env = True,
     )
     return [DefaultInfo(files = depset([out, unres, report, list_file]))]
 
@@ -103,7 +100,7 @@ nix_ports_index = rule(
     implementation = _index_impl,
     attrs = {
         "pkgs": attr.label_list(providers = [NixPortInfo]),
-        "_index": attr.label(default = "//build/nix/ports:nixindex.py", allow_single_file = True),
+        "_nixtool": attr.label(default = "//build/tools:nixtool", executable = True, cfg = "exec"),
     },
 )
 

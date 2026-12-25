@@ -1,0 +1,114 @@
+Sat May 16 2026 Caolán McNamara (caolan.mcnamara@collabora.com)
+	* bump release to 3.4.8
+	  + respect bufsize in prepbuffer
+	  + widen fp_Create bufsize from uint4 to size_t (ABI break;
+	    SONAME bumped libexttextcat-2.0.so.0 -> libexttextcat-2.0.so.1
+	    via -version-info 1:0:0)
+	  + fix leak in textcat_Init bailout path
+	  + avoid forming &dest[-1] in wg_trim (undefined behavior)
+	  + update README for current UDHR source location (efele.net,
+	    after unicode.org/udhr retired in January 2024)
+	  + add Telugu, Kabyle, Nenets, Karakalpak, Morisyen, Arpitan,
+	    Sidamo, Quechua (North Bolivian), Inari Saami and Skolt Saami
+	  + rename ha-NG to ha-Latn-NG to match BCP-47/LibreOffice
+
+Mon Jan 01 2024 Caolán McNamara (caolan.mcnamara@collabora.com)
+	* bump release to 3.4.7
+	  + add Saraiki and Ilocano
+
+Mon Nov 08 2021 Caolán McNamara (caolanm@redhat.com)
+	* bump release to 3.4.6
+	  + add Bushi, Chuvash, Comorian Maore, Dzongkha, Finnish (Kven),
+	    Fon, Kabardian, Komi-Permyak, Ladin, Ligurian, Minangkabau,
+	    Nganasan, Papiamentu, Quechua (South Bolivian, renamed from
+	    qxa), Sundanese and Venetian
+	  + sort the language list
+	  + fix a broken link
+
+Wed Sep 20 2017 Caolán McNamara (caolanm@redhat.com)
+	* bump release number
+	  + regenerate broken uk.lm
+	  + silence various -fsanitize=shift-base warnings
+
+Fri Jun 27 2014 Caolán McNamara (caolanm@redhat.com)
+	* bump release number
+	  + replace Hungarian UDHR with utf-8 version
+	  + MSVC 2010 has finally grown a <stdint.h>
+	  + add Akan, Kurdish (Central), Maninkakan (Eastern, Latn),
+	    Koongo, Saxon (Low), Quechua (Cusco), Tamazight (Latn),
+	    Uzbek (Cyrillic) and Veps
+
+Fri Jul 05 2013 Caolán McNamara (caolanm@redhat.com)
+	* re-tag release
+	  + retag only, no source changes
+
+Fri Jul 05 2013 Caolán McNamara (caolanm@redhat.com)
+	* bump release
+	  + overlapping memcpy
+	  + allow old spelling of TEXTCAT_RESULT_UNKOWN.
+
+Wed May 29 2013 Caolán McNamara (caolanm@redhat.com)
+	* merge in Giulio's work and bump release
+	  + Updated libexttextcat.vapi.
+	  + Enable changing mindocsize at runtime.
+	  + Fixed spelling of TEXTCAT_RESULT_UNKOWN.
+
+Mon Nov 05 2012 Caolán McNamara (caolanm@redhat.com)
+	* fix up the Polish LM
+
+Wed May 30 2012 Caolán McNamara (caolanm@redhat.com)
+	* add a pile of new fingerprints
+	* bump the .pc file
+
+Mon Jan 09 2012 Caolán McNamara (caolanm@redhat.com)
+	* merge in changes from Giulio Paci <giuliopaci@gmail.com>
+	* bump soname for abi changes
+
+Sun Nov 14 2011 Caolán McNamara (caolanm@redhat.com)
+	* Release a libexttextcat 3.2:
+	  + add a large amount of new language signatures.  Basically the
+	    subset of languages supported by LibreOffice which have a UDHR
+	    translation. Required a re-work of some existing signatures to
+	    disambiguate similar languages
+
+Fri Sep 30 2011 Rene Engelhard <rene@debian.org>
+	* rename library to libexttextcat
+	* make the tests use bash explicitely
+
+Tue Sep 27 2011 Caolán McNamara (caolanm@redhat.com)
+	* fix utf8-ization of createfp
+	* regenerate various encoding mangled fingerprints
+	* add a make check
+	* use UDHR as sample utf-8 text where possible
+		+ manx unavailable
+
+Mon Sep 19 2011 Caolán McNamara (caolanm@redhat.com)
+	* Release a libexttextcat 3.0 to bundle together:
+	  + the various OpenOffice.org, Linux distributions and LibreOffice
+	    modifications to libtextcat
+	  + utf-8 signature conversions
+	  + additional contributed language signatures
+
+Fri Dec  5 2003 Frank Scheelen (fscheelen@wise-guys.nl)
+	* Released 2.2
+	
+Thu May 22 2003 Rob de Wit (rdewit@wise-guys.nl)
+	* Introduced autotools config as proposed by Jeff
+	  Johnson (jbj@redhat.com)
+	* Made some changes according to config.h
+	* Succesfully tested under Solaris8
+
+Tue May 20 2003 Frank Scheelen (fscheelen@wise-guys.nl)
+	* Added Gertjan van Noord's language models to distro.
+	* Released libtextcat 2.1
+
+Mon May 19 2003  Rob de Wit (rdewit@wise-guys.nl)
+	* Removed unused variables
+	* Cleaned up Makefile
+	* Added top Makefile with dist target
+	* Added some include files for more peortability
+	* Sucessfully tested testlibtextcat under IRIX64 (both 32 and 64 bits)
+	* Started ChangeLog
+
+Thu May 15 2003 Frank Scheelen (fscheelen@wise-guys.nl)
+	* Released libtextcat 2.0 under BSD license

@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libdc1394-2.2.7.tar.gz",
+ "sha256": "537ceb78dd3cef271a183f4a176191d1cecf85f025520e6bd3758b0e19e6609f",
+ "strip_prefix": "libdc1394-2.2.7",
+ "version": "2.2.7",
+ "license": "LGPL21+",
+ "origin": "multimedia/libdc1394",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "0ebb9900190b1b51a687a450155fdd7a9318d945f263a128f7ddff117a4dc144"
+}

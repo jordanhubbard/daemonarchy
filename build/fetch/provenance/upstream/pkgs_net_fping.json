@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/fping-5.5.tar.gz",
+ "version": "5.5",
+ "license": "PreviousBSD",
+ "origin": "net/fping",
+ "package": "//pkgs/net/fping",
+ "tarball_sha256": "15c4e32b6c55ff105bafe03e8c91c7ca1b2eda31bf9a7127326bb87887ee18fe",
+ "imported_patches": [],
+ "result_digest": "32e65a235c0eab217c96ab46f1bce5e41003b6a0028636a351071f356c04769c",
+ "dropped_build_files": []
+}

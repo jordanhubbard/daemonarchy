@@ -10,11 +10,7 @@ repo_test("apple_firmware_offline_py")
 repo_test("hwtrace_net_sh")
 repo_test("install_world_rules_sh")
 repo_test("fleet_config_py")
-repo_test("nix_stage_modes_py")
-# Builds with Nix on a FreeBSD builder; skips (and passes) everywhere else and with NO_NIX=1.
-repo_test("peer_discover_py")
-repo_test("peer_fetch_py")
-repo_test("peer_serve_py")
+# nix_stage_modes and the three peer tests are C++ now: //build/tools:nixtool_test and //build/tools:disttool_test.
 
 # Found by running every test without network in a throwaway copy; these pass. The rest need FreeBSD, pkg,
 # literate_ai, git history or a removable disk, or fail for reasons still to be looked at.

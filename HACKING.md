@@ -12,7 +12,7 @@ In the 1.7 development tree on `main`, the historical five-repository split (`da
 
 1. **Unified Monorepo (`/opt/daemonarchy`):**
    - `pkgs/<category>/<name>/` — every base utility, library (`pkgs/libc/*`), kernel (`pkgs/kernel/core`), driver (`pkgs/drivers-*/*`) and third-party port (`pkgs/ftp/curl`, `pkgs/x11-wm/hyprland`, ...) lives under one Bazel workspace (`MODULE.bazel`).
-   - `build/` — hermetic FreeBSD C/C++ sysroot & toolchain rules (`build/cc/`, `build/rules/`), Nix component & world index rules (`build/nix/`), closure manifests (`build/closure/`), and the content-addressed `DIST-001` chunk packer (`build/dist/`).
+   - `build/` — hermetic FreeBSD C/C++ sysroot & toolchain rules (`build/cc/`, `build/rules/`), Nix component & world index rules (`build/nix/`), the C++ build tools of the Nix and distribution rules (`build/tools/`), closure manifests (`build/closure/`), and the content-addressed `DIST-001` chunk packer (`build/dist/`).
    - `profiles/` — declarative distribution manifests (`base.manifest.json`, `desktop.manifest.json`).
    - `system/` — Daemonarchy's native C++ services and UI (`system/farmd-cpp`, `system/visual`, `system/installer-ui`, `system/extensions`).
 2. **Sharded Build & Execution Service (`farmd` + Bazel):**
@@ -48,7 +48,7 @@ New users can still `cd /usr/src` or `cd /usr/ports` and run `make` and `pkg` �
 python3 tests/docs-lifecycle.py -v
 python3 tests/docs-release-sync.py -v
 python3 tests/version-sync.py -v
-python3 build/closure/check_targets.py --tree .
+bazel run //build/closure:check_targets -- --tree .
 sh tools/mkviews/mkviews_test.sh
 ```
 
@@ -80,9 +80,10 @@ On a host with a small root disk, put Bazel's output and cache elsewhere: `bazel
 build --disk_cache=/big/bazel-disk-cache //...` (the startup option comes before the command). `tests/` holds repo-level
 checks (`//tests:all` is the set that passes on Linux); the fleet script tests are plain Python:
 `for t in scripts/fleet/*_test.py; do python3 "$t"; done`. Documentation checks: `python3 tests/docs-lifecycle.py -v` and
-`python3 tests/docs-release-sync.py -v`. After changing `pkgs/`, regenerate the index with `python3 build/fetch/genindex.py`
-(`--check` verifies it); after adding a program or library that belongs in the world, run `sh build/check-world.sh`
-(`build/gen_world_members.py` is the fix).
+`python3 tests/docs-release-sync.py -v`. After changing `pkgs/`, regenerate the index with `lua5.4 build/fetch/genindex.lua`
+(`--check` verifies it); after adding a program or library that belongs in the world, run `lua5.4 build/gen_world_members.lua --check`
+(without `--check` it is the fix; run it from a shell, not from `bazel run`, because it calls `bazel query`). `lua5.4 build/closure/check_labels.lua`
+checks that every `//pkgs` and `//third_party` label in a BUILD file resolves.
 
 **3. Use the farm.** In the unreleased 1.7 work every host runs `farmd` ([system/farmd-cpp](system/farmd-cpp/README.md)). Workers are listed in
 untracked files made from the templates in [fleet/](fleet/README.md). Put the tree on the workers and build there:
@@ -107,7 +108,7 @@ is unauthenticated and for development only. Design and operation: [shared-cache
 [package-cache-design](docs/roadmap/package-cache-design.md).
 
 **5. Add a package.** Create `pkgs/<category>/<name>/`, using `pkgs/archivers/lz4` as a model. Unpack the pinned upstream
-source in tree with `python3 build/fetch/unpack_upstream.py --dest pkgs/<category>/<name> --url URL --sha256 HEX [--patch FILE]`
+source in tree with `bazel run //build/fetch:srcref -- import --dest pkgs/<category>/<name> --url URL --sha256 HEX --from-file FILE [--patch FILE]`
 (it writes `src/`, `patches/` and `SOURCE.json`), then write `BUILD.bazel` with `upstream_build` or `daemonarchy_pkg` from
 `//build/rules:pkg.bzl`, staging under `/usr` and never `/usr/local`. Build it with `bazel build //pkgs/<category>/<name>/...`
 on a worker, then regenerate the index. Choose the category from [monorepo-taxonomy](docs/roadmap/monorepo-taxonomy.md)

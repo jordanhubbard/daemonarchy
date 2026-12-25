@@ -1,30 +1,104 @@
 """Reference components (monorepo-supersource-architecture.md 1b): fetch + patch driven only by SOURCE.json.
 
 A component directory pkgs/<domain>/<name>/ holds SOURCE.json, patches/ and BUILD rules but no upstream source. The module
-extension `source_refs` reads build/fetch/source_refs.json (a list of such package paths), runs build/fetch/source_ref.py for each
-(kind git, tarball or command; patches applied; result_digest verified) and makes the tree available as
-`@source_refs//:<pkg_path_with_underscores>` (a filegroup of the tree). A missing commit, sha256 or result_digest is a hard error
-in source_ref.py, so a malformed SOURCE.json never builds.
+extension `source_refs` reads build/fetch/source_refs.json (a list of such package paths), fetches each (kind tarball, file or files by
+sha256; git by commit; patches applied; result_digest verified) and makes the tree available as `@source_refs//:<pkg_path_with_underscores>`
+(a filegroup of the tree). A missing commit, sha256 or result_digest is a hard error, so a malformed SOURCE.json never builds.
+
+No Python. Downloads and archive extraction are Bazel's own (`rctx.download`, `rctx.extract`, which verify the sha256 and try mirrors in
+order); everything that is not a download is `srcref` (build/fetch/srcref.cc, C++17): SOURCE.json validation, lzip decoding, the patch
+stage and the tree digest, the Go module-cache hash check. Bootstrap: a repository rule cannot use a cc_binary, so `srcref_tool` below
+compiles the few srcref sources once with the host C++ compiler (`c++`, which the FreeBSD base has; CXX overrides) into @srcref_tool//:srcref.
+The only host tools a fetch uses are that compiler, patch(1) and, for git kinds, git; tar(1) for bazel_archive and zig_deps as before.
 """
+
+def _run(rctx, argv, what, timeout = 7200):
+    res = rctx.execute([str(a) for a in argv], timeout = timeout)
+    if res.return_code != 0:
+        fail("source_ref %s: %s failed:\n%s%s" % (rctx.name, what, res.stdout, res.stderr))
+    return res.stdout.strip()
+
+def _acquire(rctx, tool, meta):
+    """The download stage of every kind: the tree before patches in tree/ (srcref finish patches and verifies it)."""
+    kind = meta["kind"]
+    if kind == "tarball":
+        # Python's tarfile sniffed the compression; so does `srcref magic` (an URL may end in .crate or have no suffix). lzip is not a
+        # type Bazel extracts, so srcref decodes it to a plain tar first.
+        rctx.download(url = meta["url"], output = "dl/archive", sha256 = meta["sha256"])
+        archive = "dl/archive"
+        typ = _run(rctx, [tool, "magic", archive], "magic")
+        if typ == "tar.lz":
+            _run(rctx, [tool, "unlz", archive, "dl/archive.tar"], "lzip decode")
+            archive = "dl/archive.tar"
+            typ = "tar"
+        rctx.extract(archive, output = "tree", stripPrefix = meta.get("strip_prefix", ""), type = typ)
+        rctx.delete("dl")
+    elif kind == "file":
+        # a single file pinned by sha256 and kept as it is (a vendor's self-extracting archive), as tree/<name>
+        rctx.download(url = meta["url"], output = "tree/" + meta["name"], sha256 = meta["sha256"])
+    elif kind == "files":
+        # many files, each pinned by sha256 with mirrors tried in order (the Rocky Linux RPM set), kept as they are under tree/<name>; an
+        # entry with an "arch" of the other architecture is not part of this tree
+        arch = _run(rctx, [tool, "arch"], "arch")
+        pending = []
+        for f in meta["files"]:
+            if f.get("arch") and f["arch"] != arch:
+                continue
+            pending.append(rctx.download(url = f["urls"], output = "tree/" + f["name"], sha256 = f["sha256"], block = False))
+        for p in pending:
+            p.wait()
+    elif kind == "git":
+        _run(rctx, ["git", "init", "-q", "tree"], "git init")
+        _run(rctx, ["git", "-C", "tree", "fetch", "-q", "--depth", "1", meta["url"], meta["commit"]], "git fetch")
+        _run(rctx, ["git", "-C", "tree", "checkout", "-q", "FETCH_HEAD"], "git checkout")
+        head = _run(rctx, ["git", "-C", "tree", "rev-parse", "HEAD"], "git rev-parse")
+        if head != meta["commit"]:
+            fail("source_ref %s: git HEAD %s != %s" % (rctx.name, head, meta["commit"]))
+        rctx.delete("tree/.git")
+    else:
+        fail("source_ref %s: kind %s cannot be fetched (the former `command` kind had no commands directory in the tree)" % (rctx.name, kind))
+
+def _go_escape(s):
+    return "".join(["!" + c.lower() if c.isupper() else c for c in s.elems()])
+
+def _go_modcache(rctx, tool):
+    """Every module of tree/go.sum from the Go proxy into modcache/ (a file:// GOPROXY layout); `srcref gomod` then checks each go.mod and
+    zip against go.sum's own h1 hashes."""
+    mods = {}
+    for line in rctx.read("tree/go.sum").split("\n"):
+        f = [x for x in line.replace("\t", " ").replace("\r", " ").split(" ") if x]
+        if len(f) != 3:
+            continue
+        key = (f[0], f[1][:-7] if f[1].endswith("/go.mod") else f[1])
+        mods.setdefault(key, {})["mod" if f[1].endswith("/go.mod") else "zip"] = f[2]
+    pending = []
+    for key, h in mods.items():
+        mod, ver = key
+        if "mod" not in h:
+            fail("source_ref %s: go.sum has no go.mod hash for %s %s" % (rctx.name, mod, ver))
+        base = "https://proxy.golang.org/%s/@v/%s" % (_go_escape(mod), _go_escape(ver))
+        out = "modcache/%s/@v/%s" % (_go_escape(mod), ver)
+        pending.append(rctx.download(url = base + ".mod", output = out + ".mod", block = False))
+        rctx.file(out + ".info", '{"Version": "%s", "Time": "2000-01-01T00:00:00Z"}' % ver)
+        if "zip" in h:
+            pending.append(rctx.download(url = base + ".zip", output = out + ".zip", block = False))
+    for p in pending:
+        p.wait()
+    _run(rctx, [tool, "gomod", "tree/go.sum", "modcache"], "go_modcache", 3600)
 
 def _ref_impl(rctx):
     src_json = rctx.path(rctx.attr.source)
-    py = None
-    for name in ["python3", "python3.12", "python3.13", "python3.11", "python"]:
-        py = rctx.which(name)
-        if py:
-            break
-    if not py:
-        fail("source_ref %s needs python3 on PATH" % rctx.name)
-    script = rctx.path(rctx.attr._script)
-    res = rctx.execute([py, "-I", str(script), "fetch", str(src_json), "tree", str(src_json.dirname)], timeout = 7200)
+    tool = rctx.path(rctx.attr.tool)
+    meta = json.decode(rctx.read(src_json))
+    res = rctx.execute([str(tool), "check", str(src_json)])
     if res.return_code != 0:
-        fail("source_ref %s failed:\n%s%s" % (rctx.name, res.stdout, res.stderr))
+        fail("source_ref %s: SOURCE.json is not valid:\n%s%s" % (rctx.name, res.stdout, res.stderr))
+    _acquire(rctx, tool, meta)
+    _run(rctx, [tool, "finish", src_json, "tree", src_json.dirname], "patch and verify")
     # "bazel_exclude" in SOURCE.json: tree paths left out of the filegroup (files Bazel cannot read, e.g. non-UTF-8 names, or test trees no build uses).
-    excl = json.decode(rctx.read(src_json)).get("bazel_exclude", [])
+    excl = meta.get("bazel_exclude", [])
     # "bazel_archive": also a single tarball of the tree (":archive"), for a build whose environment cannot list every file of the tree (a toolchain
     # with tens of thousands of files); the action unpacks it.
-    meta = json.decode(rctx.read(src_json))
     extra = ""
     members = ["tree"]
     if meta.get("cargo_vendor"):
@@ -67,11 +141,9 @@ def _ref_impl(rctx):
         rctx.delete("zigdl")
         members.append("zigdeps")
     if meta.get("go_modcache"):
-        # "go_modcache": every module of tree/go.sum fetched into modcache/ (a file:// GOPROXY layout) and verified against go.sum's own h1 hashes
-        # (build/fetch/go_modcache.py); the build runs with GOPROXY=file://.../modcache GOFLAGS=-mod=mod GONOSUMDB=* and no network.
-        res = rctx.execute([py, "-I", str(rctx.path(rctx.attr._gomod)), "tree/go.sum", "modcache"], timeout = 3600)
-        if res.return_code != 0:
-            fail("source_ref %s: go_modcache failed:\n%s%s" % (rctx.name, res.stdout, res.stderr))
+        # "go_modcache": every module of tree/go.sum fetched into modcache/ and verified against go.sum's own h1 hashes (srcref gomod); the
+        # build runs with GOPROXY=file://.../modcache GOFLAGS=-mod=mod GONOSUMDB=* and no network.
+        _go_modcache(rctx, tool)
         members.append("modcache")
     if meta.get("extra_archives"):
         # "extra_archives": [{url, sha256, dir}]: release assets pinned by sha256 and unpacked into assets/<dir> (for example a frontend npm cache
@@ -92,10 +164,41 @@ source_ref = repository_rule(
     attrs = {
         "source": attr.label(allow_single_file = True, mandatory = True),
         "patches": attr.label_list(allow_files = True),
-        "_script": attr.label(default = "//build/fetch:source_ref.py", allow_single_file = True),
-        "_gomod": attr.label(default = "//build/fetch:go_modcache.py", allow_single_file = True),
-        "_digest": attr.label(default = "//build/fetch:tree_digest.py", allow_single_file = True),
+        "tool": attr.label(allow_single_file = True, mandatory = True),
     },
+)
+
+def _tool_impl(rctx):
+    # srcref is a few C++17 files with no dependency beyond the C++ standard library and POSIX. A repository rule cannot build a cc_binary
+    # (no toolchain is resolved at fetch time), so the host compiler builds it once here: `c++` is in the FreeBSD base, CXX overrides it.
+    cands = []
+    if rctx.getenv("CXX"):
+        cands.append(rctx.getenv("CXX"))
+    cands += ["c++", "clang++", "g++"]
+    cxx = None
+    for c in cands:
+        cxx = rctx.path(c) if c.startswith("/") else rctx.which(c)
+        if cxx:
+            break
+    if not cxx:
+        fail("srcref_tool: no C++ compiler found (set CXX, or install c++/clang++/g++): %s" % cands)
+    srcs = []
+    for l in rctx.attr.srcs:
+        p = rctx.path(l)
+        rctx.watch(p)
+        if str(p).endswith(".cc"):
+            srcs.append(str(p))
+    res = rctx.execute([str(cxx), "-std=c++17", "-O2", "-o", "srcref", "-I", str(rctx.path(rctx.attr.srcs[0]).dirname)] + srcs, timeout = 900)
+    if res.return_code != 0:
+        fail("srcref_tool: %s failed:\n%s%s" % (cxx, res.stdout, res.stderr))
+    rctx.file("BUILD.bazel", 'exports_files(["srcref"], visibility = ["//visibility:public"])\n')
+
+_srcref_tool = repository_rule(
+    implementation = _tool_impl,
+    attrs = {
+        "srcs": attr.label_list(allow_files = True, mandatory = True),
+    },
+    environ = ["CXX"],
 )
 
 def _hub_impl(rctx):
@@ -110,12 +213,14 @@ _hub = repository_rule(implementation = _hub_impl, attrs = {"repos": attr.string
 def _refs_impl(mctx):
     pkgs = json.decode(mctx.read(Label("//build/fetch:source_refs.json")))
     repos = {}
+    _srcref_tool(name = "srcref_tool", srcs = [Label("//build/fetch:srcref.h"), Label("//build/fetch:srcref.cc"), Label("//build/fetch:srcref_main.cc")])
     for pkg in pkgs:
         key = pkg.replace("/", "_").replace("-", "_").replace(".", "_")
         meta = json.decode(mctx.read(Label("//%s:SOURCE.json" % pkg)))
         source_ref(
             name = "ref_" + key,
             source = Label("//%s:SOURCE.json" % pkg),
+            tool = "@srcref_tool//:srcref",
             patches = [Label("//%s:%s" % (pkg, p)) for p in meta.get("patches", [])],
         )
         repos[key] = "ref_" + key

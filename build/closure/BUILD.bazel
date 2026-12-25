@@ -1,12 +1,61 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+
 package(default_visibility = ["//visibility:public"])
 
-# DIST-002: distribution manifests. manifest.py validates and resolves them, mkdist.py makes a DIST-001 set from one, closure.py reports where the base+desktop closure stands.
+# DIST-002: distribution manifests. The set builder is //build/tools:disttool (mkdist verbs, its own manifest resolver). The repository checks that read
+# manifests are C++ (check_targets) and Lua (check_labels.lua).
 exports_files([
-    "check_targets.py",
-    "closure.py",
-    "default_closure.py",
-    "manifest.py",
-    "mkdist.py",
+    "check_labels.lua",
+    "lua_runner.cpp",
     "manifest.schema.json",
     "pending-targets.txt",
+    "python-allowlist.txt",
 ])
+
+COPTS = ["-std=c++17", "-Wall", "-Wextra"]
+
+LINKOPTS = select({
+    "@platforms//os:freebsd": ["-lc++", "-lm"],
+    "//conditions:default": [],
+})
+
+# The default-entry check: every default entry of the base and desktop manifests has a build target, and no MTA, tcp_wrappers,
+# Kerberos or Python is in the default set. Replaces build/closure/{check_targets,closure,manifest-reader}.py for this purpose.
+cc_library(
+    name = "check_targets_lib",
+    srcs = [
+        "check_targets.cpp",
+        "closure.cpp",
+        "manifest.cpp",
+    ],
+    hdrs = [
+        "check_targets.hpp",
+        "closure.hpp",
+        "fsutil.hpp",
+        "manifest.hpp",
+    ],
+    copts = COPTS,
+    linkopts = LINKOPTS,
+    deps = ["//system/farmd-cpp:farmd_core"],
+)
+
+cc_binary(
+    name = "check_targets",
+    srcs = ["check_targets_main.cpp"],
+    copts = COPTS,
+    linkopts = LINKOPTS,
+    deps = [":check_targets_lib"],
+)
+
+cc_test(
+    name = "check_targets_test",
+    srcs = ["check_targets_test.cpp"],
+    copts = COPTS,
+    data = [
+        "pending-targets.txt",
+        "python-allowlist.txt",
+        "//profiles:manifests",
+    ],
+    linkopts = LINKOPTS,
+    deps = [":check_targets_lib"],
+)

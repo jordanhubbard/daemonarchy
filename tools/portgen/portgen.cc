@@ -1247,6 +1247,13 @@ std::vector<std::pair<std::string, std::string>> drop_symlinks(const std::string
   return out;
 }
 
+// The srcref tool (build/fetch/srcref.cc, C++): $SRCREF, a built binary, or `bazel run` of the target.
+static Strs srcref_argv() {
+  const char* e = getenv("SRCREF");
+  if (e && *e) return {e};
+  return {"bazel", "run", "//build/fetch:srcref", "--"};
+}
+
 static std::pair<std::string, std::string> fetch(const std::string& name, const std::string& sha, const std::string& url, const std::string& distdir) {
   std::string path = pjoin(distdir, name);
   fs::create_directories(dirname_(path));  // a DIST_SUBDIR makes the name "subdir/file"
@@ -1321,8 +1328,10 @@ J convert(const std::string& origin, Args& args, const Manifest& manifest) {
     } else return res_obj(origin, "skip", "src already exists");
   }
   auto [path, url] = fetch(df->name, df->sha, df->url, args.distdir);
-  Strs cmd = {"python3", pjoin(args.tree, "build/fetch/unpack_upstream.py"), "--dest", dest, "--url", url, "--sha256", df->sha, "--from-file", path,
-              "--version", port.version, "--license", port.mk.get("LICENSE"), "--origin", origin};
+  Strs cmd = srcref_argv();
+  for (const char* a : {"import", "--dest"}) cmd.push_back(a);
+  for (const std::string& a : Strs{dest, "--url", url, "--sha256", df->sha, "--from-file", path,
+              "--version", port.version, "--license", port.mk.get("LICENSE"), "--origin", origin}) cmd.push_back(a);
   for (auto& p : port.patches) { cmd.push_back("--patch"); cmd.push_back(p); }
   fs::create_directories(full);
   Proc p = run_proc(cmd, args.tree);
@@ -1350,8 +1359,10 @@ J convert(const std::string& origin, Args& args, const Manifest& manifest) {
       meta.set("dropped_symlinks", a);
     }
     write_file(pjoin(full, "SOURCE.json"), dumps(meta, 1) + "\n");
-    Proc n = run_proc({"python3", pjoin(args.tree, "build/fetch/unpack_upstream.py"), "--normalize", dest}, args.tree);
-    if (n.rc != 0) throw std::runtime_error("unpack_upstream.py --normalize failed: " + strip(n.err));
+    Strs ncmd = srcref_argv();
+    for (const std::string& a : Strs{"import", "--normalize", dest}) ncmd.push_back(a);
+    Proc n = run_proc(ncmd, args.tree);
+    if (n.rc != 0) throw std::runtime_error("srcref import --normalize failed: " + strip(n.err));
   }
   if (!links.empty()) {
     text = build_text(port, system, dest, args.tree, manifest, links, &deps, &missing);
@@ -1380,7 +1391,7 @@ static const char* kHelp =
     "The port's Makefile is read, not run (no make): plain assignments only, `.if` and `.for` blocks are skipped and counted, the common\n"
     "variable modifiers (:tl :tu :S/x/y/) are expanded, and what cannot be expanded is reported, never guessed.  The distfile comes from\n"
     "the upstream URL when it can be derived (GitHub) or from the FreeBSD distfile cache by file name, and its SHA-256 must equal the\n"
-    "port's distinfo.  build/fetch/unpack_upstream.py unpacks it, applies files/patch-* and records SOURCE.json.  The recipe is chosen\n"
+    "port's distinfo.  `srcref import` (build/fetch/srcref.cc) unpacks it, applies files/patch-* and records SOURCE.json.  The recipe is chosen\n"
     "from USES: cmake, meson, GNU configure (with or without autoreconf) and plain make are generated; qmake, cargo, go, python, perl,\n"
     "gnome and other ecosystems are reported as \"manual\" with the reason.  Dependencies that already exist in the monorepo become `deps`;\n"
     "the others are listed in a comment.  A generated package is a first draft: the farm build decides.\n\n"

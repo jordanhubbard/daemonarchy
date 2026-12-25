@@ -98,7 +98,7 @@ std::vector<std::string> expand_sources(const std::vector<std::string> &specs) {
   std::vector<std::string> out;
   for (auto &s : specs) {
     if (s != "discover") { out.push_back(s); continue; }
-    // peer discovery is a program of its own (scripts/peer-discover): one base URL per line; none when it is absent
+    // peer discovery is a program of its own (//build/tools:daemonarchy-peer-discover): one base URL per line; none when it is absent
     FILE *p = popen("daemonarchy-peer-discover daemonarchy 2>/dev/null", "r");
     if (!p) continue;
     char line[1024];

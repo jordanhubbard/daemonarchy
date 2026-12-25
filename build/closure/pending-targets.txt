@@ -1,5 +1,5 @@
 # Default manifest entries that have no build target yet (DIST-002). One per line: ref<TAB>reason.
-# The list only shrinks: check_targets.py fails when an entry gains a target or stops being a default entry.
+# The list only shrinks: `//build/closure:check_targets` fails when an entry gains a target or stops being a default entry.
 
 port:net/if_brcmfmac-kmod	no package in the tree yet (unresolved); belongs under //drivers
 port:www/chromium	no package in the tree yet (unresolved)

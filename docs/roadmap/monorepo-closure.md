@@ -2,7 +2,7 @@
 
 - **Status:** active
 - **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
-- **Completion / archival evidence:** pending; `build/closure/closure.py` computes where the closure stands ([monorepo-closure-status.txt](monorepo-closure-status.txt))
+- **Completion / archival evidence:** pending; `//build/closure:check_targets` enforces that every default entry has a target; the last status report is [monorepo-closure-status.txt](monorepo-closure-status.txt) (the report tool `closure.py` was retired 2026-12-24)
 - **Decision (operator, 2026-12-20):** the required closure for 1.7 is the union of the `base` and `desktop` manifests (`profiles/base.manifest.json`, `profiles/desktop.manifest.json`); `desktop` includes `base`. All distribution closures are manifest driven ([distribution manifests](distribution-manifests.md)). The `worker`, `docker-host`, `rescue` and hardware-overlay profiles are optional manifests and add nothing to the required closure or to the priorities. Anything a build worker needs (Bazel, the JDK, toolchains) is a build dependency, listed apart from the runtime closure.
 - **Decided (operator, 2026-12-20):**
   1. The first desktop closure ships chromium (amd64) and epiphany (aarch64).
@@ -22,14 +22,11 @@ For each architecture (amd64, aarch64) resolve `base` and `desktop` with `build/
 
 Build dependencies (`port:devel/bazel9`, `port:java/openjdk21`) are reported on their own. Optional components (`cuda`, `nvidia`, `macbook-bcm4364`) are not part of the required roots.
 
-## The tool
+## The tool (retired as a report; the check remains)
 
-```
-python3 build/closure/closure.py --tree <monorepo checkout> [--ports-tree /usr/ports] \
-    [--pending <provenance dir or tsv of an open pull request>]... [--graph deps.json] [--format text|json|tsv]
-```
+`build/closure/closure.py`, the status report (`--tree`, `--ports-tree`, `--pending`, `--graph`, `--format`), and `default_closure.py` were deleted on 2026-12-24 ([python-removal](python-removal.md)): the monorepo import they tracked is finished, so there is no open pull request, slice or old-layout member left to report, and the last report is kept as [monorepo-closure-status.txt](monorepo-closure-status.txt). They remain in git history (last in `611080faad`). What the check needs of them, the evaluation of one manifest ref, is `build/closure/closure.cpp`, used by `//build/closure:check_targets`, with the same states. The text below describes the retired report; the states are unchanged.
 
-It reads the manifests, the importer provenance (`build/fetch/provenance`), the converted ports index (`build/ports/ports_index.json`), the path map (`build/fetch/freebsd-path-map.json`: exclusions and prefix rules) and the world-member classification. Per root or member it reports one state:
+It read the manifests, the importer provenance (`build/fetch/provenance`), the converted ports index (`build/ports/ports_index.json`), the path map (`build/fetch/freebsd-path-map.json`: exclusions and prefix rules) and the world-member classification. Per root or member it reports one state:
 
 | State | Meaning |
 |---|---|
@@ -47,11 +44,11 @@ Members under a `tests/` directory count as validation, not world, whatever the 
 
 What it cannot see is printed at the end of every run: Bazel dependencies between targets (give `--graph` a `bazel query` dump to add them), whether an imported package builds or matches the old tree (that is the stagecmp check), open pull requests unless given, ports outside the index unless `--ports-tree` is given, and run-time dependencies of ports. The graph collector was not run for this first table (the tree is a sparse clone; no full Bazel load), so the closure below is roots and world members, not their transitive dependencies.
 
-Tests: `build/tests/test_closure.py` (synthetic tree; also run on msibsd). Deriving sets and the installer catalog from a manifest is `build/closure/mkdist.py` ([distribution manifests](distribution-manifests.md)): `mkdist.py resolve|closure|set|catalog`. A set needs an index (`daemonarchy-index/1`) of built store paths; building that index is the job of the nix slice once packages exist, so a real set can only be made for the part of the closure that builds.
+Tests: `//build/closure:check_targets_test` (synthetic trees: the ref states, the manifest schema and resolution; it replaced `build/tests/test_closure.py`). Deriving sets and the installer catalog from a manifest is `//build/tools:disttool` (`build/tools/mkdist.cc`) ([distribution manifests](distribution-manifests.md)): `disttool resolve|closure|set|catalog`. A set needs an index (`daemonarchy-index/1`) of built store paths; building that index is the job of the nix slice once packages exist, so a real set can only be made for the part of the closure that builds.
 
 ## Status at 2026-12-20
 
-Historical snapshot (as of 2026-12-20, main at ebe9f8f5): the counts below are not refreshed. Since then `sysutils/nix`, `lang/go`, `lang/rust`, `lang/zig` and the kernel-module ports have been imported under `pkgs/<category>/<name>`; re-run `build/closure/closure.py` for current numbers.
+Historical snapshot (as of 2026-12-20, main at ebe9f8f5): the counts below are not refreshed. Since then `sysutils/nix`, `lang/go`, `lang/rust`, `lang/zig` and the kernel-module ports have been imported under `pkgs/<category>/<name>`; the report tool is retired, `check_targets` states the current default-entry gaps (`pending-targets.txt`).
 
 Recorded output: [monorepo-closure-status.txt](monorepo-closure-status.txt) (main at ebe9f8f5, open PRs #696, #719, #726, run on msibsd with `/usr/ports`).
 
@@ -76,7 +73,7 @@ The 51 manifest roots: three are on main (the installer, the shims, `textproc/jq
 5. **Validation only:** 1,075 test members. They validate the import and the world build; neither the first world build nor the first installer needs them. Run them once the world builds.
 6. **Still open:** confirm the 51 `drop-candidate` and `replace-by-intent` members stay left behind. They are already excluded from the world-tier counts.
 
-What the cold amd64 and aarch64 world builds need: item 1 in full, plus the Nix layer lists regenerated after each slice (`build/gen_world_members.py`). They do not need items 2 to 6.
+What the cold amd64 and aarch64 world builds need: item 1 in full, plus the Nix layer lists regenerated after each slice (`lua5.4 build/gen_world_members.lua`). They do not need items 2 to 6.
 
 ## Re-running
 

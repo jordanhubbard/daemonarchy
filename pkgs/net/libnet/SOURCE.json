@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libnet-1.3.tar.gz",
+ "sha256": "ad1e2dd9b500c58ee462acd839d0a0ea9a2b9248a1287840bc601e774fb6b28f",
+ "strip_prefix": "libnet-1.3",
+ "version": "1.3",
+ "license": "BSD2CLAUSE",
+ "origin": "net/libnet",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile.in",
+  "patches/patch-include-libnet.h.in"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "522e8d226c16136fcf6a69e91720e94ee08c19199c5b80f9ba07a2dc9d6d4ae3"
+}
