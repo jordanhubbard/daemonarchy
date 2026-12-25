@@ -188,6 +188,8 @@ Farm::Farm(const Config& cfg, UtilFn util, ClockFn clock)
                return o;
              }, &mu_),
       started_at_(clock_()), last_tick_(clock_()) {
+  res_.set_windows(cfg.sched.mean_window_1m, cfg.sched.mean_window_5m, cfg.sched.reject_window);
+  res_.sample();   // so the first status already carries the configured windows
   sched_.set_mem_need([this](const TaskPtr& t) { return mem_estimate(t->kind, t->res.mem_bytes); });
   log_configure(cfg.log_json);
   { std::string rerr; runner_ = Runner::make(cfg_.runner, &rerr); if (!runner_) throw std::runtime_error(rerr); }
@@ -864,7 +866,17 @@ std::string Farm::metrics() {
   std::ostringstream m;
   m << "# HELP farmd_info Build information.\n# TYPE farmd_info gauge\nfarmd_info{version=\"" << version_ << "\",api=\"1\"} 1\n# TYPE farmd_utilization gauge\n";
   m << "farmd_utilization{resource=\"cpu\"} " << u.cpu << "\nfarmd_utilization{resource=\"mem\"} " << u.mem << "\nfarmd_utilization{resource=\"disk\"} " << u.disk
-    << "\nfarmd_utilization{resource=\"max\"} " << u.max << "\n# TYPE farmd_tasks gauge\n";
+    << "\nfarmd_utilization{resource=\"max\"} " << u.max << "\n";
+  if (u.has_means) {
+    m << "# HELP farmd_utilization_mean Rolling mean of a utilization signal over a window (signal cpu|mem|disk|io|load|max; window 1m|5m).\n# TYPE farmd_utilization_mean gauge\n";
+    for (const auto& w : {std::make_pair("1m", &u.mean_1m), std::make_pair("5m", &u.mean_5m)}) {
+      const UtilMean& a = *w.second;
+      const std::pair<const char*, double> sig[] = {{"cpu", a.cpu}, {"mem", a.mem}, {"disk", a.disk}, {"io", a.io}, {"load", a.load}, {"max", a.max}};
+      for (const auto& s : sig) m << "farmd_utilization_mean{signal=\"" << s.first << "\",window=\"" << w.first << "\"} " << s.second << "\n";
+    }
+    m << "# TYPE farmd_utilization_reject_mean gauge\nfarmd_utilization_reject_mean " << u.gate << "\n";
+  }
+  m << "# TYPE farmd_tasks gauge\n";
   std::map<std::string, int> counts{{"queued", 0}, {"running", 0}, {"succeeded", 0}, {"failed", 0}, {"cancelled", 0}};
   {
     std::lock_guard<std::recursive_mutex> g(mu_);

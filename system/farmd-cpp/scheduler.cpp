@@ -40,7 +40,7 @@ std::optional<Rejection> Scheduler::admit(const TaskPtr& t) {
   Rejection r;
   r.util = u; r.retry_after = cfg_.retry_after; r.backlog_length = static_cast<int>(queue_.size()); r.backlog_max = cfg_.max_backlog;
   if (draining_) { r.code = "draining"; r.status = 503; r.reason = "node is draining for an update"; return r; }
-  if (u.max >= cfg_.reject) { r.code = "overloaded"; r.status = 503; r.reason = "utilization >= reject threshold"; return r; }
+  if (gate(u) >= cfg_.reject) { r.code = "overloaded"; r.status = 503; r.reason = "utilization (mean over the reject window for cpu and io) >= reject threshold"; return r; }
   if (static_cast<int>(queue_.size()) >= cfg_.max_backlog && !would_run(u.max)) {
     r.code = "backlog_full"; r.status = 429; r.reason = "backlog is full"; return r;
   }
@@ -108,7 +108,7 @@ void Scheduler::add_running(const TaskPtr& t) { std::lock_guard<std::recursive_m
 std::string Scheduler::accepting() {
   std::lock_guard<std::recursive_mutex> g(mu_);
   double u = util_().max;
-  if (draining_ || u >= cfg_.reject) return "reject";
+  if (draining_ || gate(util_()) >= cfg_.reject) return "reject";
   if (static_cast<int>(queue_.size()) >= cfg_.max_backlog && !would_run(u)) return "reject";
   if (ratio_full() && !would_run(u)) return "reject";
   if (u < cfg_.run && static_cast<int>(running_.size()) < cfg_.max_running && queue_.empty()) return "run";

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 // The fleet web UI as a LAN service: credentials never reach the page, per-worker detail, notes for workers that are not up,
 // controls only with a token and a loopback listener, the monitor's supervised mode, and the mDNS announcement of the page.
+#include <atomic>
 #include <fcntl.h>
 #include <fstream>
 #include <netinet/in.h>
@@ -14,6 +15,7 @@
 #include "api.hpp"
 #include "fleet.hpp"
 #include "mdns.hpp"
+#include "ui.hpp"
 #include "testutil.hpp"
 
 using namespace tu;
@@ -399,6 +401,141 @@ TEST(fleet_submit_places_on_the_least_loaded_worker_and_honours_worker_and_key) 
   Json jo = J(out);
   CHECK_EQ(jo.get("worker").str(), std::string("beta"));
   CHECK(!jo.get("id").str().empty());
+}
+
+namespace {
+// A farmd that answers /v1/status by script: fails the next N requests, fails every one, delays, or refuses work.
+struct FakeFarmd {
+  std::atomic<int> fail_next{0}, delay_ms{0}, mean_pct{40};
+  std::atomic<bool> fail_all{false}, reject{false};
+  std::unique_ptr<HttpServer> srv;
+  std::string url;
+  FakeFarmd() {
+    srv.reset(new HttpServer([this](const Request& rq) {
+      Response r;
+      r.ctype = "application/json";
+      if (rq.path != "/v1/status") { r.status = 404; r.body = "{}"; return r; }
+      if (delay_ms > 0) usleep(static_cast<useconds_t>(delay_ms) * 1000);
+      if (fail_all || fail_next > 0) { if (fail_next > 0) --fail_next; r.status = 500; r.body = "{}"; return r; }
+      r.body = std::string("{\"accepting\":\"") + (reject ? "reject" : "run") + "\",\"draining\":false,\"running\":1,\"max_running\":4,"
+               "\"utilization\":{\"cpu\":1.0,\"mem\":0.2,\"disk\":0.3,\"io\":0,\"max\":1.0,\"now\":{\"cpu\":1.0},"
+               "\"mean_1m\":{\"cpu\":" + std::to_string(mean_pct / 100.0) + ",\"mem\":0.2,\"disk\":0.3,\"io\":0,\"max\":0.4}},\"backlog\":{\"length\":0,\"max\":64},\"thresholds\":{\"run\":0.8,\"reject\":0.95}}";
+      return r;
+    }));
+    std::string err;
+    if (!srv->listen_tcp("127.0.0.1:0", &err)) throw std::runtime_error(err);
+    url = "http://127.0.0.1:" + std::to_string(srv->port());
+    srv->start();
+  }
+  ~FakeFarmd() { srv->stop(); }
+};
+struct Mon {
+  FakeFarmd fk;
+  Fleet fl;
+  double now = 1000;
+  Mon() {
+    fl.poll_timeout = 1;
+    fl.clock = [this] { return now; };
+    WorkerEntry w; w.name = "w"; w.endpoint = fk.url;
+    fl.add(w);
+  }
+  Json poll(double advance = 0) { now += advance; return fl.monitor_snapshot().get("workers").arr()[0]; }
+};
+}  // namespace
+
+TEST(monitor_one_dropped_request_is_retried_and_one_failed_poll_keeps_last_good_data) {
+  Mon m;
+  Json w = m.poll();
+  CHECK(w.get("reachable").as_bool()); CHECK_EQ(w.get("stale").as_int(), 0); CHECK_EQ(w.get("state").str(), std::string("accepting"));   // now 100% but the 1m mean is 40%: not busy
+  m.fk.fail_next = 1;                       // one request fails; the immediate retry succeeds
+  w = m.poll(4);
+  CHECK(w.get("reachable").as_bool()); CHECK_EQ(w.get("stale").as_int(), 0);
+  m.fk.fail_next = 2;                       // the poll fails, retry included
+  w = m.poll(4);
+  CHECK(w.get("reachable").as_bool());      // the row is not blanked and not unreachable
+  CHECK(w.get("stale").as_int() >= 4);
+  CHECK_EQ(w.get("status").get("running").as_int(), 1);   // last good data
+  CHECK_EQ(w.get("fail_polls").as_int(), 1);
+  w = m.poll(4);                            // recovers silently
+  CHECK_EQ(w.get("stale").as_int(), 0); CHECK_EQ(w.get("fail_polls").as_int(), 0); CHECK_EQ(w.get("state").str(), std::string("accepting"));
+}
+
+TEST(monitor_unreachable_needs_three_failed_polls_and_thirty_seconds) {
+  Mon m;
+  CHECK(m.poll().get("reachable").as_bool());
+  m.fk.fail_all = true;
+  Json w = m.poll(5);  CHECK(w.get("reachable").as_bool()); CHECK_EQ(w.get("fail_polls").as_int(), 1);
+  w = m.poll(5);       CHECK(w.get("reachable").as_bool());
+  w = m.poll(5);       CHECK(w.get("reachable").as_bool());          // three failed polls but only 15 s: still stale
+  CHECK_EQ(w.get("fail_polls").as_int(), 3); CHECK(w.get("stale").as_int() >= 15);
+  w = m.poll(20);      CHECK(!w.get("reachable").as_bool());          // 35 s and 4 failures: now unreachable
+  CHECK_EQ(w.get("state").str(), std::string("unreachable"));
+  m.fk.fail_all = false;
+  w = m.poll(4);       CHECK(w.get("reachable").as_bool()); CHECK_EQ(w.get("stale").as_int(), 0);   // silent recovery
+}
+
+TEST(monitor_few_failures_over_a_long_time_are_still_not_unreachable) {
+  Mon m;
+  CHECK(m.poll().get("reachable").as_bool());
+  m.fk.fail_all = true;
+  CHECK(m.poll(40).get("reachable").as_bool());                       // one failed poll, 40 s since success: fewer than 3 polls
+  CHECK(m.poll(40).get("reachable").as_bool());                       // two
+  CHECK(!m.poll(40).get("reachable").as_bool());                      // three, and over 30 s: unreachable
+}
+
+TEST(monitor_a_never_seen_worker_is_connecting_then_unreachable) {
+  Mon m;
+  m.fk.fail_all = true;
+  Json w = m.poll();
+  CHECK(!w.get("reachable").as_bool()); CHECK(w.get("pending").as_bool()); CHECK_EQ(w.get("state").str(), std::string("connecting"));
+  m.poll(10); m.poll(10);
+  w = m.poll(20);
+  CHECK_EQ(w.get("state").str(), std::string("unreachable"));
+}
+
+TEST(monitor_a_slow_answer_is_waited_for_and_a_too_slow_one_counts_as_a_failed_poll) {
+  Mon m;
+  m.fl.poll_timeout = 2;
+  m.fk.delay_ms = 800;                      // slow but inside the timeout
+  Json w = m.poll();
+  CHECK(w.get("reachable").as_bool()); CHECK_EQ(w.get("stale").as_int(), 0);
+  m.fk.delay_ms = 3000;                     // beyond the timeout
+  w = m.poll(5);
+  CHECK(w.get("reachable").as_bool()); CHECK(w.get("stale").as_int() >= 5); CHECK_EQ(w.get("fail_polls").as_int(), 1);
+  m.fk.delay_ms = 0;
+  CHECK_EQ(m.poll(1).get("stale").as_int(), 0);
+}
+
+TEST(monitor_overloaded_only_after_sixty_seconds_of_continuous_refusal) {
+  Mon m;
+  m.fk.reject = true;
+  Json w = m.poll();
+  CHECK_EQ(w.get("refusing_for").as_int(), 0);
+  CHECK_EQ(w.get("state").str(), std::string("accepting"));            // refusing, but not for long: no 503 state, the 1m mean is 40%
+  w = m.poll(30);  CHECK_EQ(w.get("refusing_for").as_int(), 30); CHECK(w.get("state").str() != std::string("overloaded"));
+  m.fk.reject = false;                                                  // a burst that ends resets the clock
+  w = m.poll(20);  CHECK_EQ(w.get("refusing_for").as_int(), 0);
+  m.fk.reject = true;
+  w = m.poll(20);  CHECK_EQ(w.get("refusing_for").as_int(), 0);
+  w = m.poll(59);  CHECK(w.get("state").str() != std::string("overloaded"));
+  w = m.poll(2);   CHECK(w.get("refusing_for").as_int() >= 60); CHECK_EQ(w.get("state").str(), std::string("overloaded"));
+  m.fk.reject = false;
+  CHECK_EQ(m.poll(1).get("state").str(), std::string("accepting"));
+}
+
+TEST(monitor_busy_when_the_mean_is_high_and_charts_use_the_mean) {
+  Mon m;   // reports now 100% cpu, 1m mean 40%
+  m.fk.mean_pct = 90;
+  CHECK_EQ(m.poll().get("state").str(), std::string("busy"));      // a high mean is busy (neutral), not overloaded
+  m.fk.mean_pct = 40;
+  CHECK_EQ(m.poll(4).get("state").str(), std::string("accepting"));
+  Json u = J(R"({"cpu":1.0,"now":{"cpu":1.0},"mean_1m":{"cpu":0.4}})");
+  CHECK_EQ(fleet_mean(u, "cpu"), 0.4); CHECK_EQ(fleet_peak(u, "cpu"), 1.0);
+  Json old = J(R"({"cpu":0.7})");           // an older farmd: now is all there is
+  CHECK_EQ(fleet_mean(old, "cpu"), 0.7); CHECK_EQ(fleet_peak(old, "cpu"), 0.7);
+  const char* page = ui_fleet_page();
+  CHECK(std::string(page).find("mean_1m") != std::string::npos);
+  CHECK(std::string(page).find("stale ") != std::string::npos);
 }
 
 TEST_MAIN()
