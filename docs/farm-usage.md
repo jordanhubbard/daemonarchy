@@ -74,7 +74,7 @@ farmctl --endpoint URL update status             # one node: state of its self-u
 
 **Failover.** Jobs submitted with `farmctl mesh submit` (and `fleet submit --retries N`) are owned, replicated and, when the owner is dead, taken over by another member at a higher epoch, so the job runs once; a partitioned owner that is still alive keeps its job. `farmctl mesh members`, `mesh jobs` and `mesh job KEY` show who is alive, who owns what and why a job moved. `farmctl fanout` does its own placement: a worker that stops answering is treated as away and its chunks go to the others; an infrastructure failure (killed Bazel server, missing tree, registry or DNS failure) is retried up to `--retries`, a build error is not.
 
-**Caches.** Builds read a shared Bazel remote cache with `--config=fleet --remote_cache=URL`; farm runs upload with `farmctl farm ... run --mode fill|topup`. See [the shared build cache](shared-build-cache.md). A full disk on a worker shows as "Disc quota exceeded": clean with `srcsync.py gc`.
+**Caches.** Builds read a shared Bazel remote cache with `--config=fleet --remote_cache=URL`; farm runs upload with `farmctl farm ... run --mode fill|topup`. See [the shared build cache](shared-build-cache.md). A full disk on a worker shows as "Disc quota exceeded": clean with `farmctl srcsync gc`.
 
 **The fleet page.** `farmctl fleet serve` or `fleet monitor` shows load, running and queued jobs and cache use for every worker, and `/v1/metrics` on each farmd feeds `farmctl scrape`: see [the fleet page and metrics](fleet-ui-and-metrics.md). Check it before and after a rolling update.
 

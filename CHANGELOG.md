@@ -4,6 +4,12 @@
 
 ### Added (1.7, on `main`)
 
+- No Python in the monorepo maintainer tooling of `build/closure`, `build/fetch`, `build/cutover` and `build/tests`: the
+  default-entry check is C++ (`bazel run //build/closure:check_targets -- --tree .`, test `//build/closure:check_targets_test`); the
+  label check, the `pkgs/INDEX` generator and the world-member generator are Lua 5.4 (`lua5.4 build/closure/check_labels.lua`,
+  `build/fetch/genindex.lua`, `build/gen_world_members.lua [--check]`, replacing `check-world.sh`). The monorepo importer and its
+  generators, the status reports (`closure.py`, `default_closure.py`), `ports_rank.py`, `gen_man_layout.py` and `retire_cutover.py`
+  are retired: the import is finished and their output is committed. See `docs/roadmap/python-removal.md`.
 - Developer documentation for 1.7: the "Developing Daemonarchy 1.7" quick start in `HACKING.md`, READMEs for
   `build/`, `pkgs/`, `system/`, `system/farmd-cpp/`, `boot/`, `fleet/`, `scripts/fleet/`, `tools/`, `tools/portgen/`,
   `tools/mkviews/` and `build/platforms/`, and user guides (`docs/farm-usage.md`, `build-with-bazel.md`,
@@ -33,6 +39,7 @@
 
 ### Removed (1.7, on `main`)
 
+- No Python under `tools/` and almost none under `scripts/` (operator, 2026-12-24): `tools/portgen` (`//tools/portgen`), `tools/linuxabi` (`//tools/linuxabi:linuxabi-audit`), `tools/boottrace` (`:stick`, `:decode-boottrace`) and `scripts/installer-e2e` (`//tools/installer-e2e`) are C++; `extension-bundle` is C++ (`//system/extensions:extension-bundle`, `seal-games` is `daemonarchy-plugin-seal`), `version` and `bazel-test-inputs` are Lua. The superseded Python and its tests are removed. The 1.6.x release scripts (`prepare-release`, `fill-release`, `verify-release-assets`, `release-current`, `release-check-1.4`, `media-layout`), the unexercised boottrace loop and QEMU drivers and the `scripts/fleet/prototypes` are retired from `main` (the release scripts and boottrace drivers remain on `release/1.6.2` and `release/1.6.3`). Remaining: `peer-*.py` and `import-apple-bcm4364-firmware.py` (loaded by `build/` and `tests/` Python), and the `mkset`/`sign` verbs of `installer-e2e` (`daemonarchy_install/e2e_sets.py`).
 - The 1.6-only trees (image tooling, rescue and similar) are retired from `main` and remain on `release/1.6.x`
   (`build/cutover/retire-at-cutover.tsv`).
 - The shell/`jq` worker (`tools/worker`), the shell `pkg` in `overlay-1.7`, `mkviews.lua` and

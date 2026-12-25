@@ -60,8 +60,7 @@ DUMMY(vhangup);
 DUMMY(pivot_root);
 DUMMY(adjtimex);
 DUMMY(swapoff);
-DUMMY(init_module);
-DUMMY(delete_module);
+/* init_module and delete_module are implemented in compat/linux/linux_kmod_load.c */
 DUMMY(lookup_dcookie);
 DUMMY(remap_file_pages);
 DUMMY(mbind);
@@ -94,8 +93,7 @@ DUMMY(setns);
 /* Linux 3.2: */
 DUMMY(process_vm_readv);
 DUMMY(process_vm_writev);
-/* Linux 3.8: */
-DUMMY(finit_module);
+/* Linux 3.8: finit_module is implemented in compat/linux/linux_kmod_load.c */
 DUMMY(sched_setattr);
 /* Linux 3.18: */
 DUMMY(bpf);

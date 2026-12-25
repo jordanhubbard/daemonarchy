@@ -5,11 +5,7 @@ package(default_visibility = ["//visibility:public"])
 exports_files([
     "fetch.bzl",
     "freebsd-path-map.json",
-    "genpathmap.py",
-    "gentaxonomy.py",
-    "genindex.py",
-    "monoimport.py",
-    "rename_taxonomy.py",
+    "genindex.lua",
     "source_ref.bzl",
     "source_ref.py",
     "source_refs.json",

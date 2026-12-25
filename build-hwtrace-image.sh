@@ -29,7 +29,7 @@
 # block map).  The world pieces
 # (rescue, a few diagnostic tools and libraries, modules) come from the
 # release ISO the kernel matches.  Queue experiments afterwards with
-# tools/boottrace/stick.py queue IMAGE EXPERIMENTS (any host with mtools).
+# bazel-bin/tools/boottrace/stick queue IMAGE EXPERIMENTS (any host with mtools).
 #
 # usage: build-hwtrace-image.sh -I RELEASE.iso -k KERNEL -l LOADER.efi
 #            -L LUADIR -V VERSION [-o OUTDIR] [-m "MODULE ..."] [-s DATA-MIB]
@@ -39,7 +39,7 @@
 #   -K  put these public keys on the stick as KEYS/authorized_keys: the
 #       network debugger starts only for them.  Without -K the image never
 #       starts a network service (the published form carries no keys; add
-#       yours with tools/boottrace/stick.py keys).
+#       yours with `stick keys`).
 #   -a  target architecture: amd64 (default) or aarch64 (also from the ARCH
 #       environment variable).  Selects the ESP fallback loader name and the
 #       output name; the ISO, kernel and loader must be for that architecture.
@@ -76,8 +76,10 @@ case $version in
 *[!A-Za-z0-9.+-]*|'') echo "invalid version: $version" >&2; exit 64 ;;
 esac
 [ "$(uname -s)" = FreeBSD ] || { echo "run on the FreeBSD builder" >&2; exit 1; }
-py=$(command -v python3 || command -v python3.12 || command -v python3.11) ||
-    { echo "Python 3 is needed for the block map" >&2; exit 1; }
+# The block map is written by the C++ stick tool: HWTRACE_STICK, or the one `bazel build //tools/boottrace:stick` made.
+stick=${HWTRACE_STICK:-$here/bazel-bin/tools/boottrace/stick}
+[ -x "$stick" ] ||
+    { echo "stick tool not found at $stick: bazel build //tools/boottrace:stick, or set HWTRACE_STICK" >&2; exit 1; }
 case $arch in
 amd64) efiname=BOOTX64.EFI ;;
 aarch64) efiname=BOOTAA64.EFI ;;
@@ -225,12 +227,12 @@ cp "$loader" "$work/esp/EFI/BOOT/$efiname"
 makefs -t msdos -s 40m -o fat_type=16,volume_label=EFISYS \
     "$work/esp.img" "$work/esp"
 
-# Preallocated files, rewritten in place by the loader (see stick.py):
+# Preallocated files, rewritten in place by the loader (see tools/boottrace/stick.cpp):
 # 200 trace slots of 16 KiB and a 512-byte STATE.TXT, newline padded, and
 # a 16 KiB SLOTS.MAP filled in after the image is assembled.  A fresh
 # makefs allocates each file contiguously; write-map checks that.
 mkdir -p "$work/data/QUEUE" "$work/data/TRACES" "$work/data/DUMPS" "$work/data/KEYS"
-printf 'authorized_keys: public keys the network debugger accepts (tools/boottrace/stick.py keys)\n' >"$work/data/KEYS/README.TXT"
+printf 'authorized_keys: public keys the network debugger accepts (stick keys)\n' >"$work/data/KEYS/README.TXT"
 [ -n "$keys" ] && cp "$keys" "$work/data/KEYS/authorized_keys"
 if [ -n "$hostkey" ]; then
 	ssh-keygen -q -t ed25519 -N '' -C hwtrace-host -f "$work/data/KEYS/ssh_host_ed25519_key"
@@ -265,7 +267,7 @@ mkimg -s gpt -f raw -p efi/EFISYS:="$work/esp.img" \
     -p freebsd-ufs/HWTROOT:="$work/root.ufs" \
     -p ms-basic-data/DATRACE:="$work/data.img" -o "$out"
 # Record where STATE.TXT and the trace slots are; fails unless contiguous.
-"$py" "$here/tools/boottrace/stick.py" write-map "$out"
+"$stick" write-map "$out"
 [ -n "$hostkey" ] && { printf '%s\n' "$fingerprint" >"$out.hostkey"; echo "host key $fingerprint"; }
 (cd "$outdir" && sha256 -r "$name" | awk '{ print $1 "  " $2 }' >"$name.sha256")
 cat "$out.sha256"
@@ -275,4 +277,4 @@ if [ -n "$compress" ]; then
 	    awk '{ print $1 "  " $2 }' >"$name.xz.sha256")
 	cat "$out.xz.sha256"
 fi
-echo "Queue experiments: tools/boottrace/stick.py queue $out EXPERIMENTS"
+echo "Queue experiments: $stick queue $out EXPERIMENTS"

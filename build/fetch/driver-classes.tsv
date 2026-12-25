@@ -1,6 +1,6 @@
 # Where each loadable kernel module went when pkgs/drivers was regrouped by device class (operator, 2026-12-23).
 # hardware -> pkgs/drivers-<class>/<name>; non-hardware modules reuse an existing category. A module whose name is also a userland
-# component of that category takes the ports kmod suffix (zfs-kmod). Applied by regroup_drivers.py; the result is recorded in taxonomy-map.tsv.
+# component of that category takes the ports kmod suffix (zfs-kmod). Applied by the former regroup_drivers.py (retired, applied 2026-12-23, #1129); the result is recorded in taxonomy-map.tsv.
 name	new_name	category	why
 3dfx	3dfx	drivers-gpu	Display, graphics and console video
 3dfx_linux	3dfx_linux	drivers-gpu	Display, graphics and console video
@@ -223,6 +223,11 @@ lindebugfs	lindebugfs	linux-compat	Linux ABI layer
 linprocfs	linprocfs	linux-compat	Linux ABI layer
 linsysfs	linsysfs	linux-compat	Linux ABI layer
 linux_common	linux_common	linux-compat	Linux ABI layer
+linuxdrv_core	linuxdrv_core	linux-compat	Linux ABI layer
+linuxdrv_drm	linuxdrv_drm	linux-compat	Linux ABI layer
+linuxdrv_loader	linuxdrv_loader	linux-compat	Linux ABI layer
+linuxdrv_platform_of	linuxdrv_platform_of	linux-compat	Linux ABI layer
+linuxdrv_rpi_fw	linuxdrv_rpi_fw	linux-compat	Linux ABI layer
 linux_ntsync	linux_ntsync	linux-compat	Linux ABI layer
 linuxkpi	linuxkpi	linux-compat	Linux ABI layer
 linuxkpi_hdmi	linuxkpi_hdmi	drivers-gpu	Display, graphics and console video

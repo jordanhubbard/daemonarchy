@@ -26,4 +26,4 @@ Constants and the record layout are checked against `pkgs/kernel/core/sys/linker
 - Kernel and modules are read from the ESP (no ZFS reader); `zfs.ko` and `opensolaris.ko` are listed as `module` lines.
 - The kernel environment is the entry's `env` lines; `vfs.root.mountfrom` is always set by the installer.
 - Development trust mode: no signature check in stage 1 (verified boot is P4); an unsigned boot prints that on the console.
-- Until stage 1d passes, the e2e harness boots with the host's own loader (`installer-e2e.py install --host-loader`), and its receipt is labelled as a host-loader boot, not a boot of the product.
+- Until stage 1d passes, the e2e harness boots with the host's own loader (`installer-e2e install --host-loader`), and its receipt is labelled as a host-loader boot, not a boot of the product.

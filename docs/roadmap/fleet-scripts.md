@@ -22,7 +22,6 @@ come from an untracked local config (examples in `fleet/farm.example.json`, `fle
 | `farmctl safe-reboot [--check\|--dry-run]` (was `safe-reboot.py`, removed) | Replaces a bare cron `reboot` on a coordinator host: defers while an agent session or a farm job is active, reboots anyway after `MAX_DEFER_MINUTES`. Cron entry: `etc/fleet-safe-reboot.cron`. | `system/farmd-cpp/safe_reboot_test.cpp` |
 | `farmctl cache relay DEST:PORT [LPORT] [LHOST]` (was `cache-relay.py`, removed) | TCP relay so FreeBSD VMs on QEMU user networking (host is `10.0.2.2`) reach the shared Bazel cache. A byte pipe: no caching, no authentication. | `system/farmd-cpp/cache_tools_test.cpp` |
 | `farmctl cache serve DIR PORT [HOST]` (was `bazel-cache-server.py`, removed) | Throwaway unauthenticated HTTP Bazel cache (`/ac/<sha256>`, `/cas/<sha256>`) for trials. Not the shared cache, which is bazel-remote over an S3 bucket ([run record](farm-world-build-2026-12-23.md#the-shared-bazel-cache-is-s3-backed-2026-12-23-after-run-6)). | `system/farmd-cpp/cache_tools_test.cpp` |
-| `prototypes/` | The first chunk/collect/tally scripts that `farmctl fanout` replaced; not the product. | none |
 
 ## Open
 

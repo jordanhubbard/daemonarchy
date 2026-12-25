@@ -12,9 +12,7 @@ matches HISTORICAL below or carries `<!-- release-sync: historical -->` in its
 first lines. Inside a current-state document, a passage between
 `<!-- release-sync: history -->` and `<!-- /release-sync -->` is history too.
 
-Run `python3 tests/docs-release-sync.py -v`. It needs no network; use
-`python3 scripts/release-current.py check-published` to compare the source of
-truth itself with GitHub.
+Run `python3 tests/docs-release-sync.py -v`. It needs no network.
 """
 
 from fnmatch import fnmatch

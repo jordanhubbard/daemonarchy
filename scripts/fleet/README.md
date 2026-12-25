@@ -8,7 +8,6 @@ never live in the repository: they come from untracked local files made from the
 | Script | Purpose |
 |---|---|
 | `etc/fleet-safe-reboot.cron` | Cron entry for `farmctl safe-reboot`. |
-| `prototypes/` | Fanout experiments (`submit_chunks.py`, `collect.py`, `tally.py`, `errs.py`). |
 
 ## Now `farmctl` (C++, `system/farmd-cpp`)
 

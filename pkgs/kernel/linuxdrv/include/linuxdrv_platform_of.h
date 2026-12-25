@@ -1,15 +1,22 @@
 /*
  * Daemonarchy Linux Driver KBI — Platform / Device Tree / Clock / Reset / Component Facet
- * Required for ARM SoC drivers such as Raspberry Pi 4/5 VideoCore (vc4, v3d, rp1).
- * Bridges missing Linux 6.12 headers (clk.h, reset.h, component.h, of_device.h, of_platform.h)
- * onto FreeBSD newbus/simplebus/fdt/clk/hwreset.
+ *
+ * Augments FreeBSD linuxkpi with the ARM/SoC platform_driver, OpenFirmware (of_*),
+ * clk, reset_control, pm_runtime, and component master/sub-driver APIs absent
+ * from base linuxkpi. Wired in _KERNEL to FreeBSD newbus (device_t), rman/bus_space,
+ * and ofw_bus (FDT).
  */
 #ifndef DAEMONARCHY_LINUXDRV_PLATFORM_OF_H
 #define DAEMONARCHY_LINUXDRV_PLATFORM_OF_H
 
 #include "linuxdrv_core.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #define DAEMONARCHY_LINUXDRV_PLATFORM_OF_KBI_VERSION 1
+#define LINUXDRV_MAX_MMIO_REGIONS 8
 
 struct linuxdrv_platform_device;
 struct linuxdrv_platform_driver;
@@ -19,6 +26,49 @@ struct linuxdrv_reset_control;
 struct linuxdrv_component_match;
 struct linuxdrv_component_master_ops;
 struct linuxdrv_component_ops;
+
+struct linuxdrv_mmio_region {
+    const char *name;
+    void *vaddr;
+    uint64_t phys_base;
+    size_t size;
+};
+
+struct linuxdrv_platform_dev_spec {
+    const char *driver_name;
+    const char *compatible;
+    uintptr_t match_data;
+    struct linuxdrv_mmio_region regions[LINUXDRV_MAX_MMIO_REGIONS];
+    uint32_t region_count;
+    int irqs[4];
+    uint32_t irq_count;
+#ifdef _KERNEL
+    void *bsd_dev; /* optional FreeBSD device_t for real newbus resource mapping */
+#endif
+};
+
+struct linuxdrv_platform_dev_handle;
+
+struct linuxdrv_platform_of_stats {
+    uint32_t platform_driver_count;
+    uint32_t component_driver_count;
+    uint32_t component_master_count;
+    uint32_t clk_enabled_count;
+};
+
+struct linuxdrv_kbi_provider *linuxdrv_platform_of_provider_get(void);
+int linuxdrv_platform_of_register_kbi(struct linuxdrv_loader_ctx *ctx);
+void linuxdrv_platform_of_reset_runtime(void);
+void linuxdrv_platform_of_get_stats(struct linuxdrv_platform_of_stats *out);
+
+int linuxdrv_platform_has_driver(const char *driver_name);
+int linuxdrv_platform_driver_matches_compatible(const char *driver_name,
+                                                const char *compatible,
+                                                uintptr_t *out_match_data);
+int linuxdrv_platform_probe_device(const struct linuxdrv_platform_dev_spec *spec,
+                                   struct linuxdrv_platform_dev_handle **out_hdl);
+void *linuxdrv_platform_handle_linux_dev(const struct linuxdrv_platform_dev_handle *hdl);
+int linuxdrv_platform_remove_device(struct linuxdrv_platform_dev_handle *hdl);
 
 int linuxdrv_platform_driver_register(struct linuxdrv_platform_driver *drv);
 void linuxdrv_platform_driver_unregister(struct linuxdrv_platform_driver *drv);
@@ -51,5 +101,9 @@ void linuxdrv_component_master_del(struct linuxdrv_device *dev,
                                    const struct linuxdrv_component_master_ops *ops);
 int linuxdrv_pm_runtime_resume_and_get(struct linuxdrv_device *dev);
 int linuxdrv_pm_runtime_put_autosuspend(struct linuxdrv_device *dev);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* DAEMONARCHY_LINUXDRV_PLATFORM_OF_H */

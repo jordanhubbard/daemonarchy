@@ -35,7 +35,7 @@ data_install(
 # old install tree for them, see docs/roadmap/monorepo-data-packages.md).
 
 # share/man/man*/Makefile: MAN (and the MANGROUPS) and MLINKS with the defaults of src.opts.mk, tests off, no MTA, read by
-# build/fetch/gen_man_layout.py into man_layout.bzl; pages gzip'd, MLINKS hard links. man4 also installs every man4.<arch> directory.
+# the former build/fetch/gen_man_layout.py (retired) into man_layout.bzl; pages gzip'd, MLINKS hard links. man4 also installs every man4.<arch> directory.
 data_install(
     name = "share_man",
     man = [
