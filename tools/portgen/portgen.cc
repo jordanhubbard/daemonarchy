@@ -489,7 +489,14 @@ std::string Makefile::expand(const std::string& s, int depth) {
       while (j < s.size() && name_dot(s[j])) j++;
       if (j > i + 2) {
         size_t k = j;
-        if (k < s.size() && s[k] == ':') while (k < s.size() && s[k] != '}') k++;
+        if (k < s.size() && s[k] == ':') {
+          int nest = 0;  // a modifier may hold ${VAR} (":S|^|${WRKSRC}/|"): its closing brace is not the end
+          while (k < s.size() && (s[k] != '}' || nest > 0)) {
+            if (s[k] == '$' && k + 1 < s.size() && s[k + 1] == '{') { nest++; k++; }
+            else if (s[k] == '}') nest--;
+            k++;
+          }
+        }
         if (k < s.size() && s[k] == '}') {
           std::string name = s.substr(i + 2, j - i - 2), mods = s.substr(j, k - j);
           i = k + 1;
@@ -512,7 +519,8 @@ std::string Makefile::expand(const std::string& s, int depth) {
           std::string val = depth < 8 ? expand(*v, depth + 1) : *v;
           // re.split(r":(?![^/]*/[^/]*/)", mods): a colon splits only when fewer than two slashes follow it
           Strs pieces; size_t start = 0;
-          for (size_t c = 0; c < mods.size(); c++) {
+          if (!mods.empty() && mods[0] == ':') start = 1;  // the colon that opens the modifiers is not a separator (":S/a/b/" has two slashes after it)
+          for (size_t c = start; c < mods.size(); c++) {
             if (mods[c] != ':') continue;
             size_t slashes = std::count(mods.begin() + c + 1, mods.end(), '/');
             if (slashes < 2) { pieces.push_back(mods.substr(start, c - start)); start = c + 1; }
@@ -534,14 +542,21 @@ std::string Makefile::expand(const std::string& s, int depth) {
                 const std::string& rep = parts[1];
                 std::string flags = parts.size() > 2 ? parts[2] : "";
                 bool global = flags.find('g') != std::string::npos;
-                if (!starts(pat, "^")) {
-                  size_t a = 0, b = pat.size();
-                  while (a < b && (pat[a] == '^' || pat[a] == '$')) a++;
-                  while (b > a && (pat[b - 1] == '^' || pat[b - 1] == '$')) b--;
-                  val = py_replace_literal(val, pat.substr(a, b - a), rep, global, false);
-                } else {
-                  val = py_replace_literal(val, pat.substr(1), rep, global, true);
-                }
+                auto one = [&](const std::string& x) {
+                  if (!starts(pat, "^")) {
+                    size_t a = 0, b = pat.size();
+                    while (a < b && (pat[a] == '^' || pat[a] == '$')) a++;
+                    while (b > a && (pat[b - 1] == '^' || pat[b - 1] == '$')) b--;
+                    return py_replace_literal(x, pat.substr(a, b - a), rep, global, false);
+                  }
+                  return py_replace_literal(x, pat.substr(1), rep, global, true);
+                };
+                // make applies a modifier to each word of a list: ":S|^|dir/|" prefixes every word, not only the first
+                if (starts(pat, "^") && val.find_first_of(" \t") != std::string::npos) {
+                  Strs ws = split_ws(val), r;
+                  for (auto& w : ws) r.push_back(one(w));
+                  val = join(r, " ");
+                } else val = one(val);
               }
             } else unresolved.insert(name + ":" + mod);
           }
@@ -634,7 +649,12 @@ Translated translate_hook(Port& port, const Strs& lines_in, const std::string& s
           while (j < line.size() && name_ch(line[j])) j++;
           if (j > p + 2 && j < line.size() && line[j] == ':') {
             size_t k = j + 1;
-            while (k < line.size() && line[k] != '}') k++;
+            int nest = 0;  // ${VAR} inside a modifier
+            while (k < line.size() && (line[k] != '}' || nest > 0)) {
+              if (line[k] == '$' && k + 1 < line.size() && line[k + 1] == '{') { nest++; k++; }
+              else if (line[k] == '}') nest--;
+              k++;
+            }
             if (k < line.size()) {
               std::string nm = line.substr(p + 2, j - p - 2), whole = line.substr(p, k + 1 - p);
               o += (mk.vars.count(nm) || nm == "PORTVERSION") ? mk.expand(whole) : whole;
@@ -834,6 +854,8 @@ Strs option_flags(Makefile& mk, const std::string& kind) {
   auto add = [&](const Strs& v) { out.insert(out.end(), v.begin(), v.end()); };
   for (auto& opt : all) {
     bool state = on.count(opt) != 0;
+    // a test option that pulls in a test framework as a build dependency (googletest) is left off: the framework is not part of the build environment
+    if (state && (opt == "TEST" || opt == "TESTS") && !mk.get(opt + "_BUILD_DEPENDS").empty()) state = false;
     if (kind == "cmake") {
       for (auto& x : mk.words(opt + "_CMAKE_BOOL")) out.push_back("-D" + x + "=" + (state ? "ON" : "OFF"));
       for (auto& x : mk.words(opt + "_CMAKE_BOOL_OFF")) out.push_back("-D" + x + "=" + (state ? "OFF" : "ON"));
@@ -849,7 +871,12 @@ Strs option_flags(Makefile& mk, const std::string& kind) {
       for (auto& x : mk.words(opt + "_CONFIGURE_WITH")) out.push_back((state ? "--with-" : "--without-") + x);
       add(mk.words(opt + (state ? "_CONFIGURE_ON" : "_CONFIGURE_OFF")));
     }
-    if (kind == "make") add(mk.words(opt + (state ? "_MAKE_ARGS" : "_MAKE_ARGS_OFF")));
+    if (kind == "make") {
+      std::string text = mk.get(opt + (state ? "_MAKE_ARGS" : "_MAKE_ARGS_OFF"));
+      bool ok = false;
+      Strs w = text.find_first_of("\"'") != std::string::npos ? shlex_split(text, &ok) : Strs();  // a quoted value is one word
+      add(ok ? w : mk.words(opt + (state ? "_MAKE_ARGS" : "_MAKE_ARGS_OFF")));
+    }
   }
   return out;
 }
@@ -937,7 +964,15 @@ std::string Port::recipe(const std::string& system, const std::string& dest, con
   W.push_back("for l in ja ru de fr it; do mkdir -p \"$OUT/usr/share/man/$l/man1\"; done");
   Strs mav = args("MAKE_ARGS");
   for (auto& a : option_flags(mk, "make")) mav.push_back(clean(a));
-  Strs q; for (auto& x : mav) q.push_back(shq(x));
+  Strs q;
+  for (auto& x : mav) {
+    // CFLAGS="${CFLAGS} -static": a make variable that extends itself.  Left to make it recurses; the shell takes the value from the environment.
+    size_t eq = x.find('=');
+    if (eq != std::string::npos && eq > 0 && x.find("${" + x.substr(0, eq) + "}") != std::string::npos && x.find_first_of("\"'`\\") == std::string::npos) {
+      std::string n = x.substr(0, eq);
+      q.push_back(n + "=\"" + replace_all(x.substr(eq + 1), "${" + n + "}", "${" + n + ":-}") + "\"");
+    } else q.push_back(shq(x));
+  }
   std::string margs = join(q, " ");
   std::string install_target = mk.get("INSTALL_TARGET");
   if (install_target.empty()) install_target = "install";
@@ -973,8 +1008,13 @@ std::string Port::recipe(const std::string& system, const std::string& dest, con
   } else if (system == "gnu_configure") {
     Strs extra = args("CONFIGURE_ARGS");
     for (auto& a : option_flags(mk, "configure")) extra.push_back(clean(a));
+    // automake in gnu mode insists on these files: touch the ones the source tree lacks (known only once it is unpacked)
+    std::string gnu_files;
+    if (contains(uses, "autoreconf") && !src_dir.empty())
+      for (const char* f : {"ChangeLog", "NEWS", "README", "AUTHORS"})
+        if (!fs::exists(src_dir + "/" + f)) gnu_files += std::string(gnu_files.empty() ? "" : " ") + f;
     Strs pre = contains(uses, "autoreconf")
-                   ? Strs{"autoreconf -fi >autoreconf.log 2>&1 || { tail -40 autoreconf.log; exit 1; }"}
+                   ? Strs{(gnu_files.empty() ? std::string() : "touch " + gnu_files + "; ") + "autoreconf -fi >autoreconf.log 2>&1 || { tail -40 autoreconf.log; exit 1; }"}
                    : Strs{"find . -name aclocal.m4 -exec touch {} +; sleep 1; find . -name configure -exec touch {} +; sleep 1; find . \\( -name Makefile.in -o -name config.h.in -o -name stamp-h.in \\) -exec touch {} +; sleep 1; find . -type f \\( -name \"*.[1-8]\" -o -name \"*.info\" \\) -exec touch {} +"};
     W.push_back("export MAKEINFO=true TEXI2DVI=true TEXI2PDF=true");  // documentation tools are not part of the build environment
     W.push_back("export CFLAGS=\"${CFLAGS:-} -std=gnu17\"");  // old C (K&R declarations, hidden BSD functions) breaks under the default C23 of a current clang
@@ -1156,6 +1196,7 @@ static std::string build_text(Port& port, const std::string& system, const std::
   std::string pn = basename_(dest);  // the label is //pkgs/<category>/<dir>, so the target is named after the directory
   std::string out = head + "load(\"//build/nix:defs.bzl\", \"nix_pkg\")\nload(\"//build/rules:pkg.bzl\", \"upstream_build\")\n\npackage(default_visibility = [\"//visibility:public\"])\n\nupstream_build(\n";
   out += "    name = " + jstr(pn) + ",\n    aliases = [" + jstr(port.name != pn ? port.name : pn) + "],\n    build_system = " + jstr(system) + ",\n";
+  port.src_dir = pjoin(tree, dest) + "/src";
   out += "    cmd = \"\"\"\n" + replace_all(port.recipe(system, dest, links), "\\", "\\\\") + "\n\"\"\",\n";
   out += "    origin = " + jstr(port.origin) + ",\n    owner = " + jstr(pn) + ",\n    pname = " + jstr(pn) + ",\n";
   out += "    srcs = glob([\"src/**\"]) + [\"//build/rules:dep_env.sh\"],\n    stratum = \"app\",\n    version = " + jstr(port.version) + ",\n";

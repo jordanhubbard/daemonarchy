@@ -40,11 +40,11 @@ find . -name aclocal.m4 -exec touch {} +; sleep 1; find . -name configure -exec 
 find "$OUT" -name '*.la' -delete
 ( mkdir -p $OUT/usr/share/doc/sflowtool
 )
-( install -m 0444 README $OUT/usr/share/doc/sflowtool
+( install -m 0444 ./README $OUT/usr/share/doc/sflowtool
 )
 ( mkdir -p $OUT/usr/share/examples/sflowtool
 )
-( install -m 0444 scripts/sflowenable $OUT/usr/share/examples/sflowtool
+( install -m 0444 ./scripts/sflowenable $OUT/usr/share/examples/sflowtool
 )
 if command -v patchelf >/dev/null 2>&1; then
   find "$OUT" -type f \\( -perm -u+x -o -name "*.so*" \\) | while read -r f; do
