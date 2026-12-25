@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: BSD-2-Clause
+// The graph-aware part of `farmctl build`: the dependency graph of the labels per ABI from `bazel query` on a worker (cached), and the Feed that hands
+// the fanout driver chunks of READY nodes only (sched.hpp). See docs/release-builds.md, "How the build is scheduled".
+#pragma once
+#include <deque>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <set>
+#include <string>
+#include <vector>
+
+#include "farm_driver.hpp"
+#include "sched.hpp"
+
+namespace farmd {
+namespace drv {
+namespace release {
+
+// Where graphs are cached: $FARMCTL_CACHE_DIR, else $XDG_CACHE_HOME/farmctl, else ~/.cache/farmctl.
+std::string graph_cache_dir();
+
+struct GraphResult {
+  std::map<std::string, std::set<std::string>> deps;   // every scheduled node -> its direct dependencies among them
+  bool from_cache = false;
+};
+// The dependency graph for `wanted` on the worker's tree: the nodes are the rule targets of the `//` repository that `wanted` depends on (with
+// closure false: only `wanted`, whose dependencies elsewhere are taken as built, for --resume), the edges the dependencies between them, also through
+// external repositories and files. The query runs once per commit, ABI and label set: the answer is cached. false with *err when it cannot be had.
+bool acquire_graph(Env& env, const FarmConfig& cfg, const Profile& prof, const std::string& commit, const std::string& abi, const std::vector<std::string>& wanted,
+                   bool closure, GraphResult* out, std::string* err);
+// The labels of `roots` and everything they depend on within `deps`.
+std::set<std::string> closure_of(const std::map<std::string, std::set<std::string>>& deps, const std::vector<std::string>& roots);
+
+struct FailInfo { std::string worker, task, note; };
+
+class GraphFeed : public fanout::Feed {
+ public:
+  GraphFeed(size_t chunk_size, int advisory_priority) : chunk_(chunk_size), advisory_priority_(advisory_priority) {}
+  // false with a description of the cycle when the graph has one.
+  bool add_abi(const std::string& abi, const std::map<std::string, std::set<std::string>>& deps, const std::set<std::string>& blocking, std::string* cycle);
+
+  std::vector<std::string> abis() override;
+  std::vector<fanout::FedChunk> pull(const std::string& abi, size_t want) override;
+  size_t ready(const std::string& abi) override;
+  void done(const fanout::Chunk& c) override;
+  bool finished() override;
+  void abandon(const std::string& abi, const std::string& why) override;
+
+  std::mutex mu;   // guards everything below; hold it to read the scheduler
+  std::map<std::string, std::unique_ptr<sched::Scheduler>> sched;
+  std::map<std::string, std::map<std::string, FailInfo>> failed;   // by ABI, by root label
+ private:
+  size_t chunk_;
+  int advisory_priority_;
+  std::map<std::string, std::deque<std::string>> singles_;         // nodes of a chunk that failed without saying which: tried one by one
+  std::set<std::string> single_tried_;
+};
+
+}  // namespace release
+}  // namespace drv
+}  // namespace farmd

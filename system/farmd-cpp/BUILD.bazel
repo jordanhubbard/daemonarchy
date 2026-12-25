@@ -23,6 +23,8 @@ cc_library(
         "farm_exec.cpp",
         "fanout.cpp",
         "release_build.cpp",
+        "sched.cpp",
+        "release_graph.cpp",
         "farm_gc.cpp",
         "farm_reap.cpp",
         "scrape.cpp",
@@ -58,6 +60,8 @@ cc_library(
         "farm_args.hpp",
         "farm_driver.hpp",
         "release_build.hpp",
+        "sched.hpp",
+        "release_graph.hpp",
         "farm_gc.hpp",
         "farm_reap.hpp",
         "farm_exec.hpp",
@@ -389,6 +393,13 @@ cc_test(
     srcs = ["release_build_test.cpp", "farm_fake_env.hpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
     data = ["//profiles:manifests"],
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "sched_test",
+    srcs = ["sched_test.cpp", "testing.hpp"],
+    copts = COPTS,
     deps = [":farmd_core"],
 )
 
