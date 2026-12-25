@@ -23,7 +23,9 @@ cc_library(
         "farm_exec.cpp",
         "fanout.cpp",
         "scrape.cpp",
-        "srcsync_adapter.cpp",
+        "farm_shards.cpp",
+        "srcsync.cpp",
+        "srcsync_service.cpp",
         "checkpoint.cpp",
         "fleet.cpp",
         "fleet_job.cpp",
@@ -54,7 +56,8 @@ cc_library(
         "farm_driver.hpp",
         "farm_exec.hpp",
         "scrape.hpp",
-        "srcsync_adapter.hpp",
+        "srcsync.hpp",
+        "srcsync_service.hpp",
         "fleet.hpp",
         "fleet_job.hpp",
         "fleet_ops.hpp",
@@ -75,10 +78,14 @@ cc_library(
         "version.hpp",
     ],
     copts = COPTS,
-    deps = ["//pkgs/lang/lua:lua54_a", "//pkgs/lang/lua:lua54_hdrs", ":tls"],
+    # zlib (srcsync.cpp: the gzip of the shards): the in-tree libz on FreeBSD, the system one elsewhere (development builds).
+    deps = ["//pkgs/lang/lua:lua54_a", "//pkgs/lang/lua:lua54_hdrs", ":tls"] + select({
+        "@platforms//os:freebsd": ["//pkgs/devel/libz:z"],
+        "//conditions:default": [],
+    }),
     linkopts = ["-lpthread"] + select({
         "@platforms//os:freebsd": ["-lc++", "-lm"],
-        "//conditions:default": ["-lm", "-ldl"],
+        "//conditions:default": ["-lm", "-ldl", "-lz"],
     }),
 )
 
@@ -358,6 +365,16 @@ cc_test(
     srcs = ["farm_driver_test.cpp", "farm_fake_env.hpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
     data = ["//:fleet/farm.example.json"],
+    deps = [":farmd_core"],
+)
+
+# Cuts real commits into shards and assembles them: real git, tar, gzip and sha256sum, so no sandbox.
+cc_test(
+    name = "srcsync_test",
+    srcs = ["srcsync_test.cpp", "fake_s3.hpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    size = "medium",
+    tags = ["no-sandbox"],
     deps = [":farmd_core"],
 )
 

@@ -16,6 +16,7 @@
 
 #include "farm_exec.hpp"
 #include "json.hpp"
+#include "srcsync.hpp"
 
 namespace farmd {
 namespace drv {
@@ -37,12 +38,11 @@ struct FarmConfig {
   bool incremental_sync = true, farmd_only = false;
   Json srcsync;                          // Null: defaults; false: shard path off; object: endpoint, bucket, key files, peers, mesh
   std::vector<Worker> workers;
-  // Filled by prepare_shards (the srcsync adapter) when an object store is configured.
+  // Filled by prepare_shards when an object store is configured.
   bool shards = false;
-  Json manifest;
+  Json manifest;                         // the published commit: {version, commit, shards:[{path, sha256, size}]}
   std::vector<std::string> srcsync_peers, srcsync_mesh;
-  std::string srcsync_py;                // path of scripts/fleet/srcsync.py (the adapter)
-  Json srcsync_conf;
+  std::shared_ptr<srcsync::Store> store; // the object store the shards were published to (per-worker URLs are presigned from it)
 };
 
 // false with *err set when the file is malformed (a worker without name, abi or ssh, an unknown abi, a duplicate name).
@@ -62,6 +62,8 @@ enum class Sub { Ok, Refused, Error, Away };
 struct Submitted { Sub kind = Sub::Away; std::string id, error; };
 struct TaskInfo { bool answered = false; std::string state, error; };
 
+struct FarmdReply { bool answered = false; int status = 0; std::string body, error; };
+
 class Env {
  public:
   virtual ~Env() = default;
@@ -70,8 +72,8 @@ class Env {
   virtual ExecResult rsh(const Worker& w, const std::string& script, const std::string* in = nullptr, int timeout_s = 0) = 0;
   // Runs `git -C repo ARGS...` here.
   virtual ExecResult git(const std::vector<std::string>& args, const std::string* in = nullptr) = 0;
-  // Runs a command here (the srcsync adapter).
-  virtual ExecResult local(const std::vector<std::string>& argv, const std::string* in = nullptr) = 0;
+  // One call to the worker's farmd (its "farmd" endpoint): the srcsync jobs. answered is false when it could not be reached.
+  virtual FarmdReply farmd(const Worker& w, const std::string& method, const std::string& path, const std::string& body = "") = 0;
   // `git archive COMMIT | ssh WORKER sh -c SCRIPT`.
   virtual ExecResult archive_to(const Worker& w, const std::string& commit, const std::string& script) = 0;
   // Free slots the worker would take now; -1 when it does not answer, 0 when it says reject.
@@ -137,8 +139,15 @@ class Failover {
   std::map<std::string, size_t> turn_;
 };
 
-// The srcsync adapter (srcsync_adapter.cpp) publishes the commit as shards when an object store is configured; false when it is not or fails.
+// ---- source shards (farm_shards.cpp) ---------------------------------------------------------------------------------------------------
+// Publishes the commit as shards to the configured object store (config "srcsync": false turns it off; endpoint, bucket, access_key_file,
+// secret_key_file, peers, mesh). false when no store is configured, its key files are missing or the publish fails: the diff and archive paths
+// then carry the sync.
 bool prepare_shards(Env& env, FarmConfig& c, const std::string& commit);
+// Has the worker's own farmd assemble `tree` (absolute) from the published manifest, with `base` (absolute, "" for none) as the tree to reuse, after a
+// gc that keeps the two newest trees. Returns the one-line summary; throws std::runtime_error when the farmd cannot do it (it lacks the srcsync
+// endpoint, it is unreachable, the job fails): the caller falls back.
+std::string shard_sync(Env& env, const FarmConfig& c, const Worker& w, const std::string& base_dir, const std::string& commit12, const std::string& base_commit12);
 
 int farm_command(Env& env, const std::vector<std::string>& args);      // farmctl farm ...
 
@@ -180,5 +189,7 @@ int command(Env& env, const std::vector<std::string>& args);            // farmc
 
 // The entry from farmctl: "farm", "fanout" or "scrape" followed by their arguments. Returns the exit status.
 int farm_driver_main(const std::string& which, const std::vector<std::string>& args);
+// farmctl srcsync publish|fetch|gc (farm_shards.cpp): the shard operations on their own.
+int srcsync_main(const std::vector<std::string>& args);
 
 }  // namespace farmd

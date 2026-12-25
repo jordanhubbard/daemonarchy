@@ -4,6 +4,12 @@
 
 ### Added (1.7, on `main`)
 
+- No Python in the monorepo maintainer tooling of `build/closure`, `build/fetch`, `build/cutover` and `build/tests`: the
+  default-entry check is C++ (`bazel run //build/closure:check_targets -- --tree .`, test `//build/closure:check_targets_test`); the
+  label check, the `pkgs/INDEX` generator and the world-member generator are Lua 5.4 (`lua5.4 build/closure/check_labels.lua`,
+  `build/fetch/genindex.lua`, `build/gen_world_members.lua [--check]`, replacing `check-world.sh`). The monorepo importer and its
+  generators, the status reports (`closure.py`, `default_closure.py`), `ports_rank.py`, `gen_man_layout.py` and `retire_cutover.py`
+  are retired: the import is finished and their output is committed. See `docs/roadmap/python-removal.md`.
 - Developer documentation for 1.7: the "Developing Daemonarchy 1.7" quick start in `HACKING.md`, READMEs for
   `build/`, `pkgs/`, `system/`, `system/farmd-cpp/`, `boot/`, `fleet/`, `scripts/fleet/`, `tools/`, `tools/portgen/`,
   `tools/mkviews/` and `build/platforms/`, and user guides (`docs/farm-usage.md`, `build-with-bazel.md`,
@@ -15,9 +21,9 @@
   `farmctl fanout` is the 1:n submit-and-collect driver (placement on the worker with the most room, retry
   elsewhere, one result; registry and DNS failures count as infrastructure failures and are retried). The fleet web page and
   Prometheus metrics (`/v1/metrics`) with `farmctl scrape`.
-- Source shards: the commit's tree reaches workers as content-addressed shards (`srcsync.py`, per-package); with
+- Source shards: the commit's tree reaches workers as content-addressed shards (`farmctl srcsync` and `farmd`, per-package); with
   `mesh.src_dir` set, farmd announces the shards it holds and serves them at `GET /v1/src/<sha256>`, and
-  `srcsync.py fetch --mesh` asks the mesh first. The earlier `srcsync.py serve` is retired.
+  `farmd` asks the mesh first when it assembles a tree (`POST /v1/srcsync/assemble`). `srcsync.py` and its python3 worker requirement are gone (farmd 1.7.4); shards are byte-identical to the old ones.
 - Ports: `tools/portgen` generates native Bazel packages from FreeBSD ports without running `make` (131 generated and
   building on amd64 in the first batches; Nix packages for them). Drivers are grouped as `pkgs/drivers-<class>/<name>`.
 - Bazel and Nix: src and ports build natively with Bazel (Bazel 9.3.3, `//:world`, a platform per CPU so the shared remote

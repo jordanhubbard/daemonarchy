@@ -5,6 +5,8 @@
 - **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
 - **Completion / archival evidence:** pending; `closure.py` reads `validation ... slice-not-landed=0`
 
+> **Tooling retired (2026-12-24, [python-removal](python-removal.md)):** `monoimport.py`, `closure.py` and the slice commands below were deleted (the validation tiers B1 to B5 landed and the import is finished); they remain in git history, last at `611080faad`. The procedure below is how the tiers were imported.
+
 ## Batches
 
 Status as of 2026-12-24 (verified from `build/fetch/slices/` and `build/fetch/provenance/daemonarchy-src/`): slices exist for B1 and B2 (`tests-sys-b1.json`, `tests-sys-b2.json`), B3 (`val-b3-tools-tools.json`), B4 (`val-b4-tools-regression.json`) and B5 (`val-b5-validation-rest.json`); the imported files are under `tests/freebsd/` and `tests/freebsd-tools/` (`tools/` of the source tree maps to `tests/freebsd-tools/`). The directory names in the table are paths in the `daemonarchy-src` tree (`tests/sys` becomes `tests/freebsd/sys`). Run `build/closure/closure.py` for the current validation-tier count; the batch member counts below are those of 2026-12-21.
