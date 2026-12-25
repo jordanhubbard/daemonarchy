@@ -40,4 +40,4 @@ Procedure for an agent. Reference: `docs/fleet-runners.md`. The worker setup and
 
 ## Report
 
-Say what ran, each runner's state from `farmctl fleet runner list`, and anything unverified (the shipped VM and jail specs have not been run on real hosts).
+Say what ran, each runner's state from `farmctl fleet runner list`, and anything unverified (the bhyve and jail specs have not been run on real hosts).

@@ -20,7 +20,7 @@ named in code. The agent procedure is the skill `.claude/skills/fleet-runners/SK
 - Farm config the runners are registered in: `fleet/farm.local.json` when present, else `~/.config/farmd-fleet/farm.json` (`--farm-config FILE`); the
   same file `farmctl farm`, `fanout` and `fleet monitor` read. A fleet registry (`~/.config/farmctl/fleet.json`, `--registry`) gets the tunnel endpoint too
   when it exists. Registration writes `name, abi, cpus, jobs, mem_gib, farmd` (tunnel end `127.0.0.1:PORT`, ports from 17391), `ssh` argv,
-  `cache_url` and `store_url`; `farmctl fleet monitor` opens the tunnels and the fleet page shows the runner.
+  `cache_url` and `store_endpoint` (the inventory calls it `store_url`); `farmctl fleet monitor` opens the tunnels and the fleet page shows the runner.
 - Provider specs: `~/.config/farmd-fleet/providers/NAME.json|lua`, or `fleet/runner-providers/` in a checkout (`--providers DIR`, or a file path to `--provider`).
 
 ## Commands
@@ -70,11 +70,23 @@ A spec (`daemonarchy-runner-provider@1`) is argument-vector templates, never a s
 - ssh address: `ssh_info` output parsed as JSON or `key=value` lines, mapped by `ssh_info_map` (dotted paths; default keys host, user, port), plus
   `ssh_info_regex` ({key: regex with one group}) and `ssh_static` ({key: template}). `jump_via_host` reaches the instance through its host runner.
 - On-demand specs set `needs_host`; the commands then run on the `--on` runner, as one quoted ssh argument.
+- `ssh_options` (optional array): ssh `-o` options recorded with the runner and used by every later ssh to it. A new VM has fresh host keys, so the VM specs set
+  `StrictHostKeyChecking=accept-new`. A recreated VM on a reused loopback port still conflicts with the old `known_hosts` line: run `ssh-keygen -R '[127.0.0.1]:PORT'` for it
+  (only after checking the VM is the one you made).
 - `install` (optional) runs after create and before the address is read, for a spec that installs the FreeBSD image or base image in a separate step.
 - Never put a secret in a spec or `--var`; the provider's own CLI holds its login. Output of a failing command is shown trimmed, so keep the CLI quiet about credentials.
 
-Examples in `fleet/runner-providers/`: `libvirt-freebsd`, `qemu-mac-freebsd`, `bhyve-freebsd`, `jail-freebsd` and a `cloud.example` template. The first four have
-not been run on real hosts yet; check them against the host's tooling before relying on them.
+Tunnels: `fleet/systemd/farmd-tunnel@.service` is a user unit, one instance per runner (`systemctl --user enable --now farmd-tunnel@NAME`), reading
+`~/.config/farmd-fleet/tunnels/NAME.env` (`PORT`, `JUMP`, `SSHPORT`, `TARGET`). It replaces ad-hoc `while true; ssh -L` loops. `fleet monitor --supervise` also opens its
+own tunnels (ports from `--tunnel-base` by position in the farm config); both can run, the second to bind retries harmlessly.
+
+Images and hosts (run on real hosts 2026-12-25): the VM specs boot a prepared copy of the Daemonarchy 1.6.x base image (`daemonarchy-base-1.6.2-ARCH.iso.xz`, installed with
+the release's `test-qemu.sh`, then given user `jkh`, the worker key, passwordless sudo, the `fleet/config.json` packages and a first-boot script that grows the pool to the
+resized disk). `libvirt-freebsd` gives the VM a fixed address by a DHCP reservation on the libvirt network (`--var mac= --var ip=`); a QEMU user-net VM on a Mac cannot
+reach the LAN (macOS blocks it), so it uses the host loopback relays: `--cache-url http://10.0.2.2:9200 --store-url http://10.0.2.2:9100`. `qemu-mac-freebsd` refuses to start
+when the host has less than disk + 60 GB free and passes `discard=unmap` so a guest that trims returns space to the Mac.
+
+Examples in `fleet/runner-providers/`: `libvirt-freebsd`, `qemu-mac-freebsd`, `bhyve-freebsd`, `jail-freebsd` and a `cloud.example` template. `libvirt-freebsd` and `qemu-mac-freebsd` have been run on real hosts (see above); `bhyve-freebsd` and `jail-freebsd` have not.
 
 ## Lifecycle
 
@@ -98,5 +110,5 @@ plus 20% raises the disk, and lost tasks advise fewer jobs per runner (`--maxrun
 ## What was verified
 
 Unit tests (`//system/farmd-cpp:fleet_runner_test`) run the lifecycle against echo-style fake provider commands and a fake ssh, with no real VM: CRUD and
-registration, verify, resume without re-running create, delete refusals, storage-not-reclaimed handling, the on-host quoting and the dry run. The libvirt,
-QEMU, bhyve and jail specs and any cloud spec have only been rendered by `provider check`.
+registration, verify, resume without re-running create, delete refusals, storage-not-reclaimed handling, the on-host quoting and the dry run. The bhyve
+and jail specs and any cloud spec have only been rendered by `provider check`; libvirt and QEMU-on-Mac created and deleted real VMs.

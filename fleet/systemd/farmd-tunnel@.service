@@ -1,0 +1,12 @@
+[Unit]
+Description=ssh tunnel to the farmd of farm runner %i
+After=network-online.target
+
+[Service]
+EnvironmentFile=%h/.config/farmd-fleet/tunnels/%i.env
+ExecStart=/usr/bin/ssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o IdentitiesOnly=yes -i %h/.ssh/daemonarchy-worker-ed25519 -J ${JUMP} -p ${SSHPORT} -L ${PORT}:127.0.0.1:7391 ${TARGET}
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

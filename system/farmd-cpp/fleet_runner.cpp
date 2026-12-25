@@ -452,7 +452,7 @@ bool register_runner(Ctx& c, Json* r, std::string* err) {
   for (const auto& a : runner_ssh_argv(*r)) ssh.push(a);
   w["ssh"] = ssh;
   if (!r->get("cache_url").str().empty()) w["cache_url"] = r->get("cache_url");
-  if (!r->get("store_url").str().empty()) w["store_url"] = r->get("store_url");
+  if (!r->get("store_url").str().empty()) w["store_endpoint"] = r->get("store_url");   // the key the farm driver reads (farm_driver.cpp)
   w["runner"] = r->get("name");   // the inventory entry this worker came from
   list.push(w);
   cfg["workers"] = list;
@@ -855,6 +855,12 @@ bool fill_ssh(Ctx& c, Json* r, const Json& spec, const std::string& host_name, c
     if (!os.get("jump").str().empty()) jump = os.get("jump").str() + "," + jump;
   }
   if (!jump.empty()) s["jump"] = jump;
+  // A fresh VM has fresh host keys: a spec may name ssh options (for example StrictHostKeyChecking=accept-new) that every later ssh to it uses.
+  if (spec.get("ssh_options").is_array() && !spec.get("ssh_options").arr().empty()) {
+    Json opts = Json::array();
+    for (const auto& x : spec.get("ssh_options").arr()) opts.push(x);
+    s["options"] = opts;
+  }
   return true;
 }
 

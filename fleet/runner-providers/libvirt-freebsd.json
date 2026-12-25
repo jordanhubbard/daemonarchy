@@ -2,25 +2,29 @@
   "schema": "daemonarchy-runner-provider@1",
   "name": "libvirt-freebsd",
   "kind": "vm",
-  "description": "FreeBSD VM on a libvirt/KVM host (run with --on HOST); copy-on-write disk over a prepared FreeBSD or base image",
+  "description": "Daemonarchy base-image VM on a libvirt/KVM host (run with --on HOST): copy-on-write disk over a prepared farm template of the 1.6.x base image, UEFI, a static address from a DHCP reservation on the libvirt network",
   "needs_host": true,
   "jump_via_host": true,
-  "default_user": "builder",
-  "ssh_wait": 600,
-  "requires": ["base_image"],
-  "vars": {"pool_dir": "/var/lib/libvirt/images", "os_variant": "freebsd14.0", "network": "network=default"},
+  "default_user": "jkh",
+  "ssh_options": ["StrictHostKeyChecking=accept-new"],
+  "ssh_wait": 900,
+  "requires": ["base_image", "mac", "ip"],
+  "vars": {"pool_dir": "/var/lib/libvirt/images", "network": "default", "uri": "qemu:///system"},
   "create": [
-    ["qemu-img", "create", "-f", "qcow2", "-F", "qcow2", "-b", "{base_image}", "{pool_dir}/{name}.qcow2", "{disk_gb}G"],
-    ["virt-install", "--name", "{name}", "--vcpus", "{cpus}", "--memory", "{mem_mib}", "--import", "--disk", "path={pool_dir}/{name}.qcow2,format=qcow2",
-     "--os-variant", "{os_variant}", "--network", "{network}", "--graphics", "none", "--noautoconsole"]
+    ["sudo", "-n", "qemu-img", "create", "-f", "qcow2", "-F", "qcow2", "-b", "{base_image}", "{pool_dir}/{name}.qcow2", "{disk_gb}G"],
+    ["sudo", "-n", "chown", "libvirt-qemu:kvm", "{pool_dir}/{name}.qcow2"],
+    ["virsh", "-c", "{uri}", "net-update", "{network}", "add", "ip-dhcp-host", "<host mac='{mac}' name='{name}' ip='{ip}'/>", "--live", "--config"],
+    ["virt-install", "--connect", "{uri}", "--name", "{name}", "--vcpus", "{cpus}", "--cpu", "host-passthrough", "--memory", "{mem_mib}", "--import",
+     "--disk", "path={pool_dir}/{name}.qcow2,format=qcow2,bus=virtio,discard=unmap", "--osinfo", "detect=on,require=off", "--boot", "uefi",
+     "--network", "network={network},mac={mac},model=virtio", "--graphics", "none", "--noautoconsole", "--autostart"]
   ],
   "id_from": "none",
-  "ssh_info": ["virsh", "domifaddr", "{name}", "--source", "lease"],
-  "ssh_info_regex": {"host": "(\\d+\\.\\d+\\.\\d+\\.\\d+)/\\d+"},
-  "list": ["virsh", "list", "--all", "--name"],
+  "ssh_static": {"host": "{ip}"},
+  "list": ["virsh", "-c", "{uri}", "list", "--all", "--name"],
   "delete": [
-    {"argv": ["virsh", "destroy", "{name}"], "ignore_failure": true},
-    {"argv": ["virsh", "undefine", "{name}", "--nvram", "--remove-all-storage"], "ignore_failure": true},
-    {"argv": ["rm", "-f", "{pool_dir}/{name}.qcow2"]}
+    {"argv": ["virsh", "-c", "{uri}", "destroy", "{name}"], "ignore_failure": true},
+    {"argv": ["virsh", "-c", "{uri}", "undefine", "{name}", "--nvram"], "ignore_failure": true},
+    {"argv": ["virsh", "-c", "{uri}", "net-update", "{network}", "delete", "ip-dhcp-host", "<host mac='{mac}' name='{name}' ip='{ip}'/>", "--live", "--config"], "ignore_failure": true},
+    {"argv": ["sudo", "-n", "rm", "-f", "{pool_dir}/{name}.qcow2"]}
   ]
 }

@@ -2,24 +2,27 @@
   "schema": "daemonarchy-runner-provider@1",
   "name": "qemu-mac-freebsd",
   "kind": "vm",
-  "description": "FreeBSD aarch64 VM under QEMU (hvf) on a Mac host (run with --on HOST); ssh through a forward on the host's loopback",
+  "description": "Daemonarchy base-image aarch64 VM under QEMU (hvf) on a Mac host (run with --on HOST): copy-on-write qcow2 over a prepared farm template, ssh through a forward on the host's loopback, refuses to start when the host disk has too little free space",
   "needs_host": true,
   "jump_via_host": true,
-  "default_user": "builder",
-  "ssh_wait": 600,
-  "requires": ["base_image", "firmware"],
-  "vars": {"vm_dir": "/Users/Shared/farm-vms"},
+  "default_user": "jkh",
+  "ssh_options": ["StrictHostKeyChecking=accept-new"],
+  "ssh_wait": 900,
+  "requires": ["base_image", "vm_dir"],
+  "vars": {"qemu_dir": "/opt/homebrew", "firmware": "/opt/homebrew/share/qemu/edk2-aarch64-code.fd", "min_free_gb_margin": "60"},
   "create": [
     ["mkdir", "-p", "{vm_dir}"],
-    ["qemu-img", "create", "-f", "qcow2", "-F", "qcow2", "-b", "{base_image}", "{vm_dir}/{name}.qcow2", "{disk_gb}G"],
-    ["qemu-system-aarch64", "-daemonize", "-pidfile", "{vm_dir}/{name}.pid", "-machine", "virt,accel=hvf", "-cpu", "host", "-smp", "{cpus}", "-m", "{mem_mib}",
-     "-bios", "{firmware}", "-drive", "file={vm_dir}/{name}.qcow2,if=virtio,format=qcow2", "-netdev", "user,id=n0,hostfwd=tcp:127.0.0.1:{ssh_port}-:22",
-     "-device", "virtio-net-pci,netdev=n0", "-display", "none", "-serial", "file:{vm_dir}/{name}.log"]
+    ["sh", "-c", "test $(df -k {vm_dir} | awk 'NR==2{{print $4}}') -gt $(( ({disk_gb} + {min_free_gb_margin}) * 1048576 ))"],
+    ["{qemu_dir}/bin/qemu-img", "create", "-f", "qcow2", "-F", "qcow2", "-b", "{base_image}", "{vm_dir}/{name}.qcow2", "{disk_gb}G"],
+    ["{qemu_dir}/bin/qemu-system-aarch64", "-daemonize", "-pidfile", "{vm_dir}/{name}.pid", "-machine", "virt,accel=hvf", "-cpu", "host", "-smp", "{cpus}", "-m", "{mem_mib}",
+     "-bios", "{firmware}", "-drive", "file={vm_dir}/{name}.qcow2,if=virtio,format=qcow2,discard=unmap,detect-zeroes=unmap", "-netdev", "user,id=n0,hostfwd=tcp:127.0.0.1:{ssh_port}-:22",
+     "-device", "virtio-net-pci,netdev=n0", "-device", "virtio-rng-pci", "-display", "none", "-serial", "file:{vm_dir}/{name}.log"]
   ],
   "ssh_static": {"host": "127.0.0.1", "port": "{ssh_port}"},
   "list": ["ls", "{vm_dir}"],
   "delete": [
     {"argv": ["pkill", "-F", "{vm_dir}/{name}.pid"], "ignore_failure": true},
+    {"argv": ["sleep", "3"], "ignore_failure": true},
     {"argv": ["rm", "-f", "{vm_dir}/{name}.qcow2", "{vm_dir}/{name}.pid", "{vm_dir}/{name}.log"]}
   ]
 }
