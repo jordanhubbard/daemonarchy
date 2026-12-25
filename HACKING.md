@@ -117,8 +117,8 @@ and the Nix package it emits.
 **6. Add a generated port.** `tools/portgen` reads a FreeBSD port without running `make` and writes the package:
 
 ```sh
-python3 tools/portgen/portgen.py show audio/lame         # what it read
-python3 tools/portgen/portgen.py gen audio/lame --deps   # needs a ports checkout, default ~/Src/daemonarchy-ports (--ports DIR)
+bazel run //tools/portgen -- show audio/lame         # what it read
+bazel run //tools/portgen -- gen audio/lame --deps   # needs a ports checkout, default ~/Src/daemonarchy-ports (--ports DIR)
 bazel build //pkgs/audio/lame/...                        # on a worker; a generated package is a first draft
 ```
 
