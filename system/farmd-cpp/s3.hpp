@@ -26,19 +26,11 @@ std::string sigv4_authorization(const std::string& method, const std::string& ca
                                 const std::string& amz_date, const std::string& region, const std::string& access_key,
                                 const std::string& secret_key);
 
-// The query string (with X-Amz-Signature last) of a presigned GET: `host` as the client will send it, `canonical_uri` already percent-encoded.
-// Exposed for the known-answer test (the example of the AWS documentation).
-std::string s3_presign_query(const std::string& host, const std::string& canonical_uri, const std::string& access_key, const std::string& secret_key,
-                             const std::string& region, const std::string& amz_date, long long ttl);
-// A presigned GET URL for the object, valid ttl seconds: whoever holds it needs no credential. amz_date "" is now.
-std::string s3_presign_get(const S3Options& o, const std::string& key, long long ttl, const std::string& amz_date = "");
-
 class S3Store {
  public:
   explicit S3Store(S3Options o) : o_(std::move(o)) {}
   bool put(const std::string& key, const std::string& body, std::string* err);
   bool get(const std::string& key, std::string* body, bool* found, std::string* err);
-  bool head(const std::string& key, bool* exists, std::string* err);       // HEAD: whether the object exists
   bool del(const std::string& key, std::string* err);                         // a missing object is success
   bool list(const std::string& prefix, std::vector<std::string>* keys, std::string* err);   // keys relative to the store prefix
   const S3Options& options() const { return o_; }

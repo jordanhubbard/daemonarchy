@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/eclipse/paho.mqtt.c/tar.gz/v1.3.16",
+ "version": "v1.3.16",
+ "license": "EPL",
+ "origin": "net/libpaho-mqtt3",
+ "package": "//pkgs/net/libpaho-mqtt3",
+ "tarball_sha256": "8b960f51edc7e03507637d987882bc486d8f4be6e79431bf99e2763344fd14c5",
+ "imported_patches": [],
+ "result_digest": "cec2094965885071fb412b8911a965c39750732c58e30d29d764f409d1042c84",
+ "dropped_build_files": []
+}

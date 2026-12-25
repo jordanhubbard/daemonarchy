@@ -23,7 +23,6 @@ namespace farmd {
 
 class Updater;
 class Mesh;
-class SrcService;
 
 struct ApiError {
   int status;
@@ -96,7 +95,6 @@ class Farm {
   const std::string& version() const { return version_; }
   Updater* updater() const { return updater_; }
   Mesh* mesh() const { return mesh_; }
-  SrcService& srcsync();                       // the worker half of source shard distribution (srcsync_service.hpp)
   Scheduler& scheduler() { return sched_; }
   const Config& config() const { return cfg_; }
   TaskPtr find(const std::string& id);
@@ -136,8 +134,6 @@ class Farm {
   Updater* updater_ = nullptr;
   Mesh* mesh_ = nullptr;
   std::string version_ = kVersion;
-  std::unique_ptr<SrcService> srcsync_;
-  std::mutex srcsync_mu_;
   Scheduler sched_;
   std::map<std::string, TaskPtr> tasks_;
   std::map<std::string, std::shared_ptr<Runtime>> rt_;

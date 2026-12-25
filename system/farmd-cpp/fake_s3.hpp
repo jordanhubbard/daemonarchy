@@ -72,7 +72,6 @@ struct FakeS3 {
     std::lock_guard<std::mutex> g(mu);
     if (rq.method == "PUT") { objects[key] = rq.body; ++puts; return r; }
     if (rq.method == "DELETE") { objects.erase(key); r.status = 204; return r; }
-    if (rq.method == "HEAD" && !key.empty()) { if (!objects.count(key)) r.status = 404; return r; }
     if (rq.method == "GET" && !key.empty()) {
       auto it = objects.find(key);
       if (it == objects.end()) { r.status = 404; r.body = "<Error><Code>NoSuchKey</Code><Message>no key</Message></Error>"; return r; }

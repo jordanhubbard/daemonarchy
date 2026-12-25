@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/sixel-1.8.7-r2.tar.gz",
+ "version": "1.8.7-r2",
+ "license": "MIT",
+ "origin": "graphics/libsixel",
+ "package": "//pkgs/graphics/libsixel",
+ "tarball_sha256": "9088475e5a1332f84b92ad46fd3c199ac56500c67f8a4054efccbc0db644bdba",
+ "imported_patches": [],
+ "result_digest": "ad071fe0363769213de6ec99bbaa7660d0801d5cd7bfdae1eadf0a026041d4cc",
+ "dropped_build_files": []
+}

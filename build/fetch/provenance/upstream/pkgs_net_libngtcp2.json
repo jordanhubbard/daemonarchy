@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/ngtcp2-1.25.0.tar.xz",
+ "version": "1.25.0",
+ "license": "MIT",
+ "origin": "net/libngtcp2",
+ "package": "//pkgs/net/libngtcp2",
+ "tarball_sha256": "2a34d2484ba17847a5d11965704e9dd0fac4c6d8efc75ffe1ec7de66d8c6b6fb",
+ "imported_patches": [
+  "patches/patch-Makefile.in"
+ ],
+ "result_digest": "477f286f3a8851f77e18cb364ad06f3a2e499a5ca391d101428abac549ba5199",
+ "dropped_build_files": []
+}

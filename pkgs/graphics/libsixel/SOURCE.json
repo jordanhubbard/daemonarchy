@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/sixel-1.8.7-r2.tar.gz",
+ "sha256": "9088475e5a1332f84b92ad46fd3c199ac56500c67f8a4054efccbc0db644bdba",
+ "strip_prefix": "sixel-1.8.7-r2",
+ "version": "1.8.7-r2",
+ "license": "MIT",
+ "origin": "graphics/libsixel",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "ad071fe0363769213de6ec99bbaa7660d0801d5cd7bfdae1eadf0a026041d4cc",
+ "dropped_files": [
+  "images/.gitattributes"
+ ]
+}

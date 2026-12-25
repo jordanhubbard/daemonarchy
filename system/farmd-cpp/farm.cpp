@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BSD-2-Clause
 #include "farm.hpp"
 #include "mesh.hpp"
-#include "srcsync_service.hpp"
 #include "update.hpp"
 
 #include <dirent.h>
@@ -206,13 +205,7 @@ Farm::Farm(const Config& cfg, UtilFn util, ClockFn clock)
   recover();
 }
 
-Farm::~Farm() { shutdown(); srcsync_.reset(); }
-
-SrcService& Farm::srcsync() {
-  std::lock_guard<std::mutex> l(srcsync_mu_);
-  if (!srcsync_) srcsync_.reset(new SrcService(*this));
-  return *srcsync_;
-}
+Farm::~Farm() { shutdown(); }
 
 std::string Farm::task_dir(const std::string& id) const {
   if (!valid_id(id)) throw ApiError{404, "not_found", "no such task"};
@@ -733,7 +726,6 @@ Json Farm::capabilities(const Client& c) {
                         "readiness", "adopt-on-restart"})
     feat.push(f);
   if (mesh_) feat.push("mesh");
-  feat.push("srcsync");   // POST /v1/srcsync/assemble, /v1/srcsync/gc, GET /v1/srcsync/jobs/<id>
   if (updater_ && updater_->enabled()) {
     feat.push("update-push");
     feat.push("update-apply-now");

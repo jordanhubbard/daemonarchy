@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libretls-3.8.1.tar.gz",
+ "version": "3.8.1",
+ "license": "ISCL",
+ "origin": "security/libretls",
+ "package": "//pkgs/security/libretls",
+ "tarball_sha256": "3bc9fc0e61827ee2f608e5e44993a8fda6d610b80a1e01a9c75610cc292997b5",
+ "imported_patches": [
+  "patches/patch-configure"
+ ],
+ "result_digest": "9384f819b5841d1b0cbfcdb152a838293b70d19089a7c1c105149a51bbdf6e5d",
+ "dropped_build_files": []
+}

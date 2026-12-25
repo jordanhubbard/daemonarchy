@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/nghttp3-1.18.0.tar.xz",
+ "version": "1.18.0",
+ "license": "MIT",
+ "origin": "www/libnghttp3",
+ "package": "//pkgs/www/libnghttp3",
+ "tarball_sha256": "aad782c23d3f01bd4bb52c8bac7a553b631ef8115fd1612703df6183449fef19",
+ "imported_patches": [
+  "patches/patch-Makefile.in"
+ ],
+ "result_digest": "48c2b454166ba391d370724543af7fb232b673aca2152ad0b805d2bf37b0a2bc",
+ "dropped_build_files": []
+}
