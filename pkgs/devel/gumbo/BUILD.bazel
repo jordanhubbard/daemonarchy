@@ -31,7 +31,7 @@ printf 'Name: libusb-1.0\\nDescription: in base\\nVersion: 1.0\\nLibs: -lusb\\n'
 PKG_CONFIG_PATH="$W/pc${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"; export PKG_CONFIG_PATH
 mkdir -p "$OUT/usr/bin" "$OUT/usr/sbin" "$OUT/usr/lib" "$OUT/usr/libexec" "$OUT/usr/include" "$OUT/usr/share/man/man1" "$OUT/usr/share/man/man3" "$OUT/usr/share/man/man5" "$OUT/usr/share/man/man8" "$OUT/usr/libdata/pkgconfig"
 for l in ja ru de fr it; do mkdir -p "$OUT/usr/share/man/$l/man1"; done
-meson setup "$W/b" . --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload -Dtests=true >meson.log 2>&1 || { tail -40 meson.log; exit 1; }
+meson setup "$W/b" . --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload -Dtests=false >meson.log 2>&1 || { tail -40 meson.log; exit 1; }
 ninja -C "$W/b" -j "${JOBS:-4}" >build.log 2>&1 || { tail -40 build.log; exit 1; }
 DESTDIR="$OUT" meson install -C "$W/b" --no-rebuild >install.log 2>&1 || { tail -40 install.log; exit 1; }
 if command -v patchelf >/dev/null 2>&1; then

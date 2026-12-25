@@ -196,3 +196,7 @@ Total 104 origins.
 - A converted port (`port_build`) needs `PortInfo` from its deps, and a native component does not provide it; a port whose dependency ports were never converted (Python, Ruby and Perl module ports, which do not ship, plus a few C ports) is listed in `.bazelignore` with `check_labels.py --closure`. Remove a line when its dependencies land. A native-to-PortInfo adapter would let the C ones back in.
 - Slave ports (gettext-runtime, gettext-tools, libltdl) pointed at a master port's `distinfo` that is not in the tree: each carries a copy.
 - `check_labels.lua` runs on pull requests (`.github/workflows/package-labels.yml`).
+
+- `www/neon` (backfill 3): `configure` looks for `SSL_library_init`, which OpenSSL 3 has only as a macro; needs a configure patch or `--without-ssl`. Left as a wrapper.
+- `www/aria2` (backfill 3): its default options need libxml2 and cppunit (and libgcrypt's `gpgrt-config` looks for `gcc`), none native yet. Left as a wrapper.
+- Generator gaps seen in backfill 3, fixed by hand in the package: `MAKE_ARGS` values holding a quoted space and a variable (`CFLAGS="${CFLAGS} -static"`, shells/rc) are split into two words; the `:S|^|${WRKSRC}/|` modifier in a post-install `INSTALL_DATA` line produced `${WRKSRCREADME/|}` (net/sflowtool); `autoreconf -fi` needs `ChangeLog NEWS README AUTHORS` touched (korean/libhangul); meson ports whose `tests` option is on need gtest (devel/gumbo, built with `-Dtests=false`).

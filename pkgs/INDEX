@@ -2065,10 +2065,8 @@ toolchain/strings	//pkgs/toolchain/strings	freebsd-src:usr.bin/strings	src:usr.b
 toolchain/ts	//pkgs/toolchain/ts	daemonarchy:pkgs/toolchain/ts			toolchain, C runtime pieces and their data
 toolchain/tzcode	//pkgs/toolchain/tzcode	daemonarchy:pkgs/toolchain/tzcode			toolchain, C runtime pieces and their data
 toolchain/xstr	//pkgs/toolchain/xstr	freebsd-src:usr.bin/xstr	src:usr.bin/xstr		compilers, linkers helpers, C++ runtime and binary inspection (new category)
-www/aria2	//pkgs/www/aria2	freebsd-ports:www/aria2	www/aria2		not yet imported; lands in its ports category
 www/epiphany	//pkgs/www/epiphany	daemonarchy:pkgs/www/epiphany			Epiphany (GNOME Web) 47.7 (meson): GTK4 and libadwaita browser on WebKitGTK 6.0; no unit tests.
 www/libnghttp2	//pkgs/www/libnghttp2	freebsd-ports:www/libnghttp2	www/libnghttp2		not yet imported; lands in its ports category
-www/neon	//pkgs/www/neon	freebsd-ports:www/neon	www/neon		not yet imported; lands in its ports category
 www/nghttp2	//pkgs/www/nghttp2	daemonarchy:pkgs/www/nghttp2			nghttp2 1.70.0 (library only): HTTP/2 framing for libsoup3.
 www/srt	//pkgs/www/srt	freebsd-ports:www/srt	www/srt		not yet imported; lands in its ports category
 www/webkit2-gtk41	//pkgs/www/webkit2-gtk41	daemonarchy:pkgs/www/webkit2-gtk41			WebKitGTK 2.46.6, API 4.1 (GTK 3 + libsoup 3), Wayland target only. No X11, GStreamer media, geolocation, bubblewrap sandbox, introspection, docs or minibrowser
