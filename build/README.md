@@ -8,7 +8,7 @@ Bazel is the only build system for src and ports; `make` and `pkg` on a 1.7 syst
 |---|---|
 | `rules/` | `upstream_build` and `daemonarchy_pkg` (`pkg.bzl`), KBI rules for kernel modules (`kbi.bzl`), `sbom.bzl`, shared build environment scripts (`dep_env.sh`). How a `pkgs/<category>/<name>/BUILD.bazel` is written. |
 | `ports/` | The transitional `port()` wrappers and their driver for ports not yet converted to native packages (`ports.bzl`, `driver/`), plus `ports.list`, `ports_index.json`. Being replaced by native packages (see `tools/portgen`). |
-| `fetch/` | Source provenance and the records of the monorepo import: `unpack_upstream.py`, `genindex.lua` (writes `pkgs/INDEX`), the taxonomy and path maps, `provenance/`, `slices/`, `source_ref`. The importer itself is retired (import finished; [python-removal](../docs/roadmap/python-removal.md)). |
+| `fetch/` | Source provenance and the records of the monorepo import: `srcref` (C++: `import`, the fetch stage of `source_ref.bzl`), `genindex.lua` (writes `pkgs/INDEX`), the taxonomy and path maps, `provenance/`, `slices/`, `source_ref`. The importer itself is retired (import finished; [python-removal](../docs/roadmap/python-removal.md)). |
 | `toolchain/`, `sysroot/` | The C/C++ toolchain and the hermetic sysroot (headers and `libc` from this tree). |
 | `platforms/` | One platform per CPU architecture, so caches keep amd64 and aarch64 apart ([README](platforms/README.md)). |
 | `abi/` | The ABI fingerprint that partitions shared Bazel and Nix caches. |

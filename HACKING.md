@@ -108,7 +108,7 @@ is unauthenticated and for development only. Design and operation: [shared-cache
 [package-cache-design](docs/roadmap/package-cache-design.md).
 
 **5. Add a package.** Create `pkgs/<category>/<name>/`, using `pkgs/archivers/lz4` as a model. Unpack the pinned upstream
-source in tree with `python3 build/fetch/unpack_upstream.py --dest pkgs/<category>/<name> --url URL --sha256 HEX [--patch FILE]`
+source in tree with `bazel run //build/fetch:srcref -- import --dest pkgs/<category>/<name> --url URL --sha256 HEX --from-file FILE [--patch FILE]`
 (it writes `src/`, `patches/` and `SOURCE.json`), then write `BUILD.bazel` with `upstream_build` or `daemonarchy_pkg` from
 `//build/rules:pkg.bzl`, staging under `/usr` and never `/usr/local`. Build it with `bazel build //pkgs/<category>/<name>/...`
 on a worker, then regenerate the index. Choose the category from [monorepo-taxonomy](docs/roadmap/monorepo-taxonomy.md)
