@@ -364,6 +364,21 @@ TEST(the_release_cleans_the_workers_before_and_after_and_reports_what_was_freed_
   CHECK_EQ(rm, 0);                                          // --no-gc leaves the disks alone
 }
 
+TEST(a_failing_gc_never_keeps_a_worker_out_of_the_run) {
+  Rig g;
+  g.env.rsh_fn = [&](const Worker&, const std::string& s, const std::string*) {
+    ExecResult r; r.rc = 0;
+    if (s.find("NOW $(date") != std::string::npos) { r.rc = 1; r.err = "du: fs15/geom_stripe: No such file or directory"; }   // a du racing with an rm: no usable listing at all
+    else if (s.find("rm -rf --") != std::string::npos) { r.rc = 1; r.err = "rm: Permission denied"; }
+    return r;
+  };
+  std::string rep = g.td.path + "/r.json";
+  std::vector<std::string> v = {"--config", g.farm, "--no-sync", "--poll", "0", "--progress-interval", "0", "--label", "rb", "--report", rep};
+  CHECK_EQ(rel::command(g.env, "world", v), 0);             // the gc warned; the build ran on the worker
+  CHECK(!g.env.submitted.empty() && g.env.submitted[0].first == "w1");
+  CHECK(g.report(rep).get("farm").get("excluded").obj().empty());
+}
+
 TEST(a_targets_file_replaces_the_manifests) {
   Rig g;
   { std::ofstream(g.td.path + "/t.txt") << "//pkgs/a:a\n# comment\n//pkgs/b:b\n"; }

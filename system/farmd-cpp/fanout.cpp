@@ -117,6 +117,11 @@ std::string find_infra(const std::string& text) {
   return which;
 }
 
+double chunk_memory_gib(const Worker& w) {
+  // What one chunk's Bazel may use: the cap build_script gives it (--local_resources=memory=HOST_RAM*0.7/slots).
+  return w.mem_gib > 0 ? w.mem_gib * 0.7 / static_cast<double>(std::max(1LL, slots(w))) : 4.2;
+}
+
 long long slot_limit(const Worker& w, double mem_utilization) {
   // With memory measurements (farmd's status.utilization.mem) the static cap is looser, a server per 4 GiB, and placement follows what is free now;
   // without them it is the conservative one server per 6 GiB. fanout_slots in the worker's config overrides either.
@@ -281,7 +286,7 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
     if (hooks && hooks->progress) {   // what was just collected is shown now, not after the placement round
       size_t up = 0;
       for (const auto& kv : by_abi) up += kv.second.size();
-      hooks->progress(R.chunks, up, R.excluded.size(), low_disk);
+      hooks->progress(R.chunks, up, R.excluded, low_disk);
     }
     // place: the worker with the most room that is accepting; each worker is asked once per round, all at once, and one that refuses is not asked again
     auto publish = [&]() {
@@ -326,8 +331,11 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
         for (const Chunk* x : running) if (x->worker == w) mine++;
         long long others = hooks && hooks->shared ? hooks->shared->others_running(hooks->tag, w->name) : 0;
         r = std::min(r, slot_limit(*w, mem_util[w]) - mine - others);   // the chunks of every run of this process on the worker share its memory
-        if (mem_util[w] >= 0 && w->mem_gib > 0)   // and what is free now (other people's builds count): a Bazel server needs about 6 GiB to start
-          r = std::min(r, static_cast<long long>(w->mem_gib * (1.0 - mem_util[w]) / 6.0) - added[w]);
+        if (mem_util[w] >= 0 && w->mem_gib > 0)   // and what is free now (other people's builds count), in units of one chunk's Bazel memory budget
+          r = std::min(r, static_cast<long long>(w->mem_gib * (1.0 - mem_util[w]) / chunk_memory_gib(*w)) - added[w]);
+        // an accepting worker with nothing of ours on it always takes one chunk: the free memory farmd reports can be inflated by a file cache
+        // (ZFS ARC counts as used) and an idle worker must never go hungry
+        if (mine + others + added[w] == 0 && rooms[w] > 0) r = std::max(r, 1LL);
         if (r > 0 && !(ck->worker == w && ck->attempt > 0 && pool.size() > 1)) cands.push_back({r, w});
       }
       if (cands.empty()) continue;
@@ -364,7 +372,7 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
     if (hooks && hooks->progress) {
       size_t up = 0;
       for (const auto& kv : by_abi) up += kv.second.size();
-      hooks->progress(R.chunks, up, R.excluded.size(), low_disk);
+      hooks->progress(R.chunks, up, R.excluded, low_disk);
     }
     env.sleep(poll);
   }
