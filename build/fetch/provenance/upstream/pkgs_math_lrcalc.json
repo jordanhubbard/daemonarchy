@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/lrcalc-2.1.tar.gz",
+ "version": "2.1",
+ "license": "GPLv2+",
+ "origin": "math/lrcalc",
+ "package": "//pkgs/math/lrcalc",
+ "tarball_sha256": "996ac00e6ea8321ef09b34478f5379f613933c3254aeba624b6419b8afa5df57",
+ "imported_patches": [],
+ "result_digest": "00facc7ca6575339edeeb82f9b3fe92c202421ed2eeb9bf2f1a62f94a6f654f5",
+ "dropped_build_files": []
+}

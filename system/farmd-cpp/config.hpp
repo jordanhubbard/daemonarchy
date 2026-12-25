@@ -48,7 +48,7 @@ struct MeshConfig {
     bool enabled = false;
     std::string endpoint, bucket, prefix, region = "us-east-1", access_key_file, secret_key_file;
   } checkpoint;
-  std::string src_dir;                         // source shard cache (srcsync.cpp; farmd's /v1/srcsync/assemble fills it): the mesh announces what is in it and serves it at /v1/src/<sha256>
+  std::string src_dir;                         // source shard cache (scripts/fleet/srcsync.py): the mesh announces what is in it and serves it at /v1/src/<sha256>
   std::vector<std::string> seeds;              // peer endpoints to start gossiping with
   bool mdns = false;                           // also find peers by browsing _farmd._tcp (uses the top-level mdns group and port)
   double mdns_interval = 10;

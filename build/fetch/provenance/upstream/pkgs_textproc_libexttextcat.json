@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libexttextcat-3.4.8.tar.xz",
+ "version": "3.4.8",
+ "license": "BSD3CLAUSE",
+ "origin": "textproc/libexttextcat",
+ "package": "//pkgs/textproc/libexttextcat",
+ "tarball_sha256": "93eb89fd4fc8f565806354e100e778b3ac9a24e5fc04c24e6a83fb1e9b6c9d59",
+ "imported_patches": [
+  "patches/patch-src__Makefile.in"
+ ],
+ "result_digest": "49f68bde635637fc8693ead708a6312289ab467fe455ac6d589d7e66105032f7",
+ "dropped_build_files": []
+}

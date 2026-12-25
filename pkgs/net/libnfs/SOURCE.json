@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/sahlberg/libnfs/tar.gz/libnfs-5.0.2",
+ "sha256": "637e56643b19da9fba98f06847788c4dad308b723156a64748041035dcdf9bd3",
+ "strip_prefix": "libnfs-libnfs-5.0.2",
+ "version": "libnfs-5.0.2",
+ "license": "GPLv3 LGPL21",
+ "origin": "net/libnfs",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "e3e5519dcb1e7c85698389eb0739e0adb407843f689ff6f4d6a7fac62833afbc",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}
