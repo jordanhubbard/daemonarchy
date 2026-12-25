@@ -1,0 +1,355 @@
+// SPDX-License-Identifier: BSD-2-Clause
+// `farmctl build world|ports|release`: the manifests' closures per ABI, the commit and the dirty tree, the farm of one, keep-going with a failure report,
+// resume, and the gates (base and desktop block the release, everything only advises), against a scripted farm (farm_fake_env.hpp).
+#include <fstream>
+
+#include "farm_fake_env.hpp"
+#include "release_build.hpp"
+#include "testutil.hpp"
+
+using namespace tu;
+namespace rel = farmd::drv::release;
+
+namespace {
+const std::string kCommit(40, 'a');
+
+std::string manifest(const std::string& name, const std::string& includes, const std::string& roots) {
+  return "{\"format\":\"daemonarchy-manifest/1\",\"name\":\"" + name + "\",\"version\":\"1.7.0\",\"title\":\"T " + name + "\",\"arches\":[\"amd64\",\"aarch64\"],"
+         "\"includes\":[" + includes + "],\"roots\":[" + roots + "]}";
+}
+std::string root(const std::string& ref, const std::string& extra = "") { return "{\"ref\":\"" + ref + "\",\"default\":true" + extra + "}"; }
+
+// A repository as `git show`, `git cat-file`, `git rev-parse` and `git status` see it.
+struct Repo {
+  std::map<std::string, std::string> files;
+  std::string status;                       // `git status --porcelain` output
+  std::string head = kCommit;
+  Repo() {
+    files["build/world_members.bzl"] = "WORLD_MEMBERS = [\n    \"//pkgs/core/ls:ls\",\n]\n\nWORLD_MEMBERS_AMD64 = [\n    \"//pkgs/boot/amd:amd\",\n]\n\nWORLD_MEMBERS_AARCH64 = [\n    \"//pkgs/boot/arm:arm\",\n]\n";
+    files["build/ports/ports_index.json"] = "{\"devel/git\": {\"pkg\": \"pkgs/devel/git\"}}";
+    files["pkgs/devel/git/BUILD.bazel"] = "upstream_build(\n    name = \"git\",\n)\nnix_pkg(\n    name = \"git_nix\",\n)\n";
+    files["profiles/base.manifest.json"] = manifest("base", "", root("world:members") + "," + root("port:devel/git") + "," + root("port:lang/missing"));
+    files["profiles/desktop.manifest.json"] = manifest("desktop", "\"base\"", root("bazel://pkgs/x11/hypr:hypr") + "," + root("bazel://pkgs/x11/chrome:chrome", ",\"arch\":[\"amd64\"]"));
+    files["profiles/everything.manifest.json"] = manifest("everything", "\"base\",\"desktop\"", root("bazel://pkgs/misc/extra:extra"));
+  }
+  std::function<ExecResult(const std::vector<std::string>&)> fn() {
+    return [this](const std::vector<std::string>& a) {
+      ExecResult r;
+      if (a[0] == "rev-parse") { std::string ref = a[1].substr(0, a[1].find('^')); r.rc = 0; r.out = (ref == "HEAD" ? head : ref.size() == 40 ? ref : kCommit) + "\n"; return r; }
+      if (a[0] == "status") { r.rc = 0; r.out = status; return r; }
+      if (a[0] == "show" || a[0] == "cat-file") {
+        std::string spec = a.back();
+        auto it = files.find(spec.substr(spec.find(':') + 1));
+        if (it == files.end()) { r.rc = 128; return r; }
+        r.rc = 0;
+        if (a[0] == "show") r.out = it->second;
+        return r;
+      }
+      r.rc = 1;
+      return r;
+    };
+  }
+};
+
+struct Rig {
+  TmpDir td;
+  Repo repo;
+  FakeEnv env;
+  std::string farm;
+  Rig(std::initializer_list<const char*> abis = {"amd64"}) {
+    env.repo = td.path;
+    env.git_fn = repo.fn();
+    env.tick = 0.001;
+    run_sh("mkdir -p " + td.path + "/fleet");
+    { std::ofstream(td.path + "/fleet/config.json") << "{\"bazel\":{\"config\":\"freebsd\",\"jobs\":4}}"; }
+    std::string ws;
+    int i = 0;
+    for (const char* abi : abis) {
+      i++;
+      ws += std::string(i > 1 ? "," : "") + "{\"name\":\"w" + std::to_string(i) + "\",\"abi\":\"" + abi + "\",\"farmd\":\"http://x/w" + std::to_string(i) + "\",\"ssh\":[\"ssh\",\"w\"]}";
+    }
+    farm = td.path + "/farm.json";
+    { std::ofstream(farm) << "{\"workers\":[" << ws << "]}"; }
+  }
+  static void run_sh(const std::string& c) { if (system(c.c_str()) != 0) {} }
+  int go(const std::string& sub, std::string args) {
+    std::vector<std::string> v;
+    std::stringstream ss("--config " + farm + " --no-sync --poll 0 --progress-interval 0 --label rb " + args);
+    std::string w;
+    while (ss >> w) v.push_back(w);
+    return rel::command(env, sub, v);
+  }
+  Json report(const std::string& path) {
+    Json j; std::string err;
+    std::ifstream f(path); std::stringstream s; s << f.rdbuf();
+    CHECK(Json::parse(s.str(), &j, &err));
+    return j;
+  }
+  const Json& manifest_of(const Json& rep, const std::string& name) {
+    for (const auto& m : rep.get("manifests").arr()) if (m.get("name").str() == name) return m;
+    static Json none;
+    return none;
+  }
+};
+}  // namespace
+
+TEST(world_members_are_the_common_list_and_the_abis_own) {
+  Repo r;
+  auto amd = rel::world_members(r.files["build/world_members.bzl"], "amd64");
+  CHECK(amd == (std::vector<std::string>{"//pkgs/boot/amd:amd", "//pkgs/core/ls:ls"}));
+  auto arm = rel::world_members(r.files["build/world_members.bzl"], "aarch64");
+  CHECK(arm == (std::vector<std::string>{"//pkgs/boot/arm:arm", "//pkgs/core/ls:ls"}));
+}
+
+TEST(a_manifests_targets_are_its_resolved_closure_per_abi) {
+  Rig g;
+  rel::Loader l(g.env, kCommit);
+  Json m; std::string name, err;
+  CHECK(l.load("desktop", &m, &name, &err));
+  rel::Resolved res;
+  CHECK(rel::resolve(l, m, "amd64", &res, &err));
+  CHECK_EQ(res.refs.size(), size_t(5));                    // base first (world:members, git, missing), then the desktop's own
+  CHECK_EQ(res.refs[0], std::string("world:members"));
+  rel::Targets t = rel::targets_for(g.env, kCommit, res.refs, "amd64");
+  CHECK(t.labels == (std::vector<std::string>{"//pkgs/boot/amd:amd", "//pkgs/core/ls:ls", "//pkgs/devel/git:git", "//pkgs/devel/git:git_nix", "//pkgs/x11/chrome:chrome", "//pkgs/x11/hypr:hypr"}));
+  CHECK(t.unbuilt == (std::vector<std::string>{"port:lang/missing"}));   // a port that is not converted is said, never failed
+  CHECK(rel::resolve(l, m, "aarch64", &res, &err));
+  t = rel::targets_for(g.env, kCommit, res.refs, "aarch64");
+  CHECK(std::find(t.labels.begin(), t.labels.end(), "//pkgs/x11/chrome:chrome") == t.labels.end());   // amd64 only
+  CHECK(std::find(t.labels.begin(), t.labels.end(), "//pkgs/boot/arm:arm") != t.labels.end());
+}
+
+TEST(includes_cycles_exclusions_and_missing_manifests_are_reported) {
+  Rig g;
+  g.repo.files["profiles/a.manifest.json"] = manifest("a", "\"b\"", root("bazel://x:a"));
+  g.repo.files["profiles/b.manifest.json"] = manifest("b", "\"a\"", root("bazel://x:b"));
+  g.repo.files["profiles/c.manifest.json"] = "{\"format\":\"daemonarchy-manifest/1\",\"name\":\"c\",\"version\":\"1\",\"title\":\"c\",\"arches\":[\"amd64\"],\"includes\":[\"base\"],\"exclude\":[\"port:devel/git\"],\"roots\":[]}";
+  rel::Loader l(g.env, kCommit);
+  Json m; std::string name, err;
+  CHECK(l.load("a", &m, &name, &err));
+  rel::Resolved res;
+  CHECK(!rel::resolve(l, m, "amd64", &res, &err));
+  CHECK(err.find("cycle") != std::string::npos);
+  CHECK(l.load("c", &m, &name, &err));
+  CHECK(rel::resolve(l, m, "amd64", &res, &err));
+  CHECK(std::find(res.refs.begin(), res.refs.end(), "port:devel/git") == res.refs.end());
+  CHECK(!rel::resolve(l, m, "aarch64", &res, &err));               // c supports amd64 only
+  CHECK(!l.load("nosuch", &m, &name, &err));
+  CHECK(err.find("no manifest named nosuch") != std::string::npos);
+}
+
+TEST(the_manifest_validator_refuses_what_the_schema_does) {
+  Json m; std::string err;
+  CHECK(Json::parse(manifest("ok", "", root("port:a/b")), &m, &err));
+  CHECK(rel::validate_manifest(m).empty());
+  CHECK(Json::parse("{\"format\":\"x\",\"name\":\"Bad\",\"version\":\"1\",\"title\":\"\",\"arches\":[\"sparc\"],\"typo\":1,\"roots\":[{\"ref\":\"nix:foo\"},{\"ref\":\"port:a/b\",\"default\":false}]}", &m, &err));
+  CHECK(rel::validate_manifest(m).size() >= 6);
+}
+
+TEST(the_shipped_manifests_are_valid_and_everything_is_the_superset) {
+  const char* roots[] = {"profiles/", "../_main/profiles/", "../../profiles/"};
+  int seen = 0;
+  for (const char* r : roots) {
+    std::ifstream probe(std::string(r) + "base.manifest.json");
+    if (!probe) continue;
+    for (const char* n : {"base", "desktop", "everything"}) {
+      std::ifstream f(std::string(r) + n + ".manifest.json");
+      CHECK_MSG(bool(f), n);
+      std::stringstream s; s << f.rdbuf();
+      Json m; std::string err;
+      CHECK(Json::parse(s.str(), &m, &err));
+      for (const auto& p : rel::validate_manifest(m)) CHECK_MSG(false, std::string(n) + ": " + p);
+      if (std::string(n) == "everything") {
+        CHECK(m.get("includes").arr().size() == 2);
+        CHECK(m.get("roots").arr().size() > 100);
+      }
+      seen++;
+    }
+    break;
+  }
+  if (!seen) fprintf(stderr, "(profiles/ is not in the test data here: skipped)\n");
+}
+
+TEST(the_everything_manifest_lists_every_unpruned_buildable_package) {
+  TmpDir td;
+  Rig::run_sh("mkdir -p " + td.path + "/pkgs/a/one " + td.path + "/pkgs/a/two " + td.path + "/pkgs/b/pruned " + td.path + "/pkgs/c/none");
+  { std::ofstream(td.path + "/.bazelignore") << "# pruned\npkgs/b/pruned\n"; }
+  { std::ofstream(td.path + "/pkgs/a/one/BUILD.bazel") << "upstream_build(\n    name = \"one\",\n)\nnix_pkg(\n    name = \"one_nix\",\n)\ncc_binary(name = \"native\")\n"; }
+  { std::ofstream(td.path + "/pkgs/a/two/BUILD.bazel") << "daemonarchy_pkg(\n    name = \"two\",\n)\n"; }
+  { std::ofstream(td.path + "/pkgs/b/pruned/BUILD.bazel") << "upstream_build(\n    name = \"pruned\",\n)\n"; }
+  { std::ofstream(td.path + "/pkgs/c/none/BUILD.bazel") << "cc_binary(name = \"none\")\n"; }
+  std::string err, text = rel::generate_everything(td.path, &err);
+  Json m;
+  CHECK(Json::parse(text, &m, &err));
+  CHECK(rel::validate_manifest(m).empty());
+  std::vector<std::string> refs;
+  for (const auto& r : m.get("roots").arr()) refs.push_back(r.get("ref").str());
+  CHECK(refs == (std::vector<std::string>{"bazel://pkgs/a/one:one", "bazel://pkgs/a/one:one_nix", "bazel://pkgs/a/two:two"}));
+  CHECK_EQ(rel::generate_everything(td.path, &err), text);           // deterministic
+}
+
+TEST(the_farm_is_found_by_flag_then_environment_then_home_then_the_checkout_else_it_is_the_local_farmd) {
+  TmpDir td;
+  Rig::run_sh("mkdir -p " + td.path + "/home/.config/farmd " + td.path + "/repo/fleet");
+  std::string src;
+  setenv("HOME", (td.path + "/home").c_str(), 1);
+  unsetenv("FARMCTL_FARM");
+  CHECK_EQ(rel::find_farm_config("", td.path + "/repo", &src), std::string(""));   // nothing: the farm of one
+  { std::ofstream(td.path + "/repo/fleet/farm.local.json") << "{}"; }
+  CHECK_EQ(rel::find_farm_config("", td.path + "/repo", &src), td.path + "/repo/fleet/farm.local.json");
+  { std::ofstream(td.path + "/home/.config/farmd/farm.json") << "{}"; }
+  CHECK_EQ(rel::find_farm_config("", td.path + "/repo", &src), td.path + "/home/.config/farmd/farm.json");
+  setenv("FARMCTL_FARM", "/env/farm.json", 1);
+  CHECK_EQ(rel::find_farm_config("", td.path + "/repo", &src), std::string("/env/farm.json"));
+  CHECK_EQ(rel::find_farm_config("/flag.json", td.path + "/repo", &src), std::string("/flag.json"));
+  unsetenv("FARMCTL_FARM");
+  FarmConfig one = rel::local_farm("x86_64");
+  CHECK_EQ(one.workers.size(), size_t(1));
+  CHECK_EQ(one.workers[0].abi, std::string("amd64"));
+  CHECK((one.workers[0].ssh == std::vector<std::string>{"sh", "-c"}));   // reached without ssh
+  CHECK_EQ(rel::local_farm("arm64").workers[0].abi, std::string("aarch64"));
+  CHECK_EQ(rel::abi_of_machine("riscv64"), std::string(""));
+}
+
+TEST(a_dirty_tree_is_refused_unless_allowed_and_only_the_commit_is_built) {
+  Rig g;
+  g.repo.status = " M system/farmd-cpp/fanout.cpp\n";
+  CHECK_EQ(g.go("world", "--list"), 2);
+  CHECK(g.env.rsh_calls.empty() && g.env.submitted.empty());
+  CHECK_EQ(g.go("world", "--list --allow-dirty"), 0);
+  CHECK_EQ(g.go("world", "--list --commit " + std::string(40, 'b')), 0);   // another commit than HEAD is not affected by the tree
+}
+
+TEST(world_builds_the_base_closure_and_reports_it_per_manifest_and_abi) {
+  Rig g({"amd64", "aarch64"});
+  std::string rep = g.td.path + "/r.json";
+  CHECK_EQ(g.go("world", "--chunk 100 --report " + rep), 0);
+  Json j = g.report(rep);
+  const Json& base = g.manifest_of(j, "base");
+  CHECK_EQ(base.get("gate").str(), std::string("blocking"));
+  CHECK_EQ(base.get("abis").get("amd64").get("targets").as_int(), 4);     // ls, amd, git, git_nix
+  CHECK_EQ(base.get("abis").get("amd64").get("built").as_int(), 4);
+  CHECK_EQ(base.get("abis").get("aarch64").get("built").as_int(), 4);
+  CHECK_EQ(j.get("exit_status").as_int(), 0);
+  CHECK(j.get("release_blockers_passed").as_bool());
+  CHECK_EQ(base.get("unbuilt_refs").arr().size(), size_t(1));
+}
+
+TEST(one_failing_package_does_not_stop_the_rest_and_every_failure_is_reported) {
+  Rig g;
+  g.env.log_fn = [&](const Worker&, const std::string& id) {
+    std::string script = g.env.tasks.at(id).script;
+    std::string out = "INFO: Build completed";
+    if (script.find("//pkgs/devel/git:git ") != std::string::npos || script.find("//pkgs/boot/amd:amd") != std::string::npos)
+      out = "ERROR: /w/pkgs/x/BUILD.bazel:1:1: Building upstream package x failed: (Exit 2) for //pkgs/boot/amd:amd\\nFAILED: Build did NOT complete successfully";
+    for (size_t p; (p = out.find("\\n")) != std::string::npos;) out.replace(p, 2, "\n");
+    return out;
+  };
+  std::string rep = g.td.path + "/r.json";
+  CHECK_EQ(g.go("world", "--chunk 1 --report " + rep), 1);               // base is a blocker
+  Json j = g.report(rep);
+  const Json& e = g.manifest_of(j, "base").get("abis").get("amd64");
+  CHECK_EQ(e.get("built").as_int(), 3);                                    // every other label was still built
+  CHECK_EQ(e.get("failed").arr().size(), size_t(1));
+  CHECK_EQ(e.get("failed").arr()[0].get("label").str(), std::string("//pkgs/boot/amd:amd"));
+  CHECK(!e.get("failed").arr()[0].get("task").str().empty());             // where to find its log
+  CHECK(!e.get("failed").arr()[0].get("worker").str().empty());
+  CHECK(!j.get("release_blockers_passed").as_bool());
+  // resume: only what failed is built again, and it passes now
+  g.env.log_fn = nullptr;
+  size_t before = g.env.submitted.size();
+  CHECK_EQ(g.go("world", "--chunk 1 --resume " + rep), 0);
+  CHECK_EQ(g.env.submitted.size() - before, size_t(1));
+  CHECK(g.env.tasks.at("t" + std::to_string(g.env.n)).script.find("//pkgs/boot/amd:amd") != std::string::npos);
+}
+
+TEST(only_filters_the_labels_by_glob) {
+  Rig g;
+  CHECK_EQ(g.go("world", "--only //pkgs/core/* --only //pkgs/devel/git:git"), 0);
+  size_t n = 0;
+  for (const auto& kv : g.env.tasks) { CHECK(kv.second.script.find("//pkgs/boot/amd") == std::string::npos); n++; }
+  CHECK_EQ(n, size_t(1));
+}
+
+TEST(everything_is_advisory_a_failure_there_has_its_own_status_and_does_not_mask_a_blocker) {
+  Rig g;
+  g.env.log_fn = [&](const Worker&, const std::string& id) {
+    std::string script;
+    { std::lock_guard<std::mutex> l(g.env.mu); script = g.env.tasks.at(id).script; }
+    return script.find("//pkgs/misc/extra:extra") != std::string::npos ? std::string("ERROR: /w/BUILD.bazel:1:1: Building //pkgs/misc/extra:extra failed\n") : std::string("INFO: ok");
+  };
+  std::string rep = g.td.path + "/r.json";
+  CHECK_EQ(g.go("ports", "--report " + rep), 3);                          // everything alone: advisory failure
+  CHECK_EQ(g.manifest_of(g.report(rep), "everything").get("gate").str(), std::string("advisory"));
+  CHECK_EQ(g.go("release", "--report " + rep), 3);                        // blockers pass, everything fails behind them
+  Json j = g.report(rep);
+  CHECK(j.get("release_blockers_passed").as_bool());
+  CHECK_EQ(g.manifest_of(j, "base").get("status").str(), std::string("passed"));
+  CHECK_EQ(g.manifest_of(j, "desktop").get("status").str(), std::string("passed"));
+  CHECK_EQ(g.manifest_of(j, "everything").get("status").str(), std::string("failed"));
+  bool low = false;
+  for (const auto& p : g.env.priorities) if (p.first.rfind("rbe-", 0) == 0 && p.second < 0) low = true;
+  CHECK(low);                                                              // the background run is submitted at a lower priority
+  for (const auto& p : g.env.priorities) if (p.first.rfind("rb-", 0) == 0) CHECK_EQ(p.second, 0);
+  // a blocker failing is exit 1 whatever everything does
+  g.env.log_fn = [&](const Worker&, const std::string& id) {
+    std::string script;
+    { std::lock_guard<std::mutex> l(g.env.mu); script = g.env.tasks.at(id).script; }
+    return script.find("//pkgs/x11/hypr:hypr") != std::string::npos || script.find("//pkgs/misc/extra:extra") != std::string::npos ? std::string("ERROR: /w/BUILD.bazel: //pkgs/x11/hypr:hypr failed\n") : std::string("INFO: ok");
+  };
+  CHECK_EQ(g.go("release", "--report " + rep), 1);
+  CHECK(!g.report(rep).get("release_blockers_passed").as_bool());
+  // --no-background-everything leaves everything out; --gate promotes it
+  size_t before = g.env.submitted.size();
+  g.env.log_fn = nullptr;
+  CHECK_EQ(g.go("release", "--no-background-everything"), 0);
+  for (size_t i = before; i < g.env.submitted.size(); i++) CHECK(g.env.submitted[i].second.rfind("rbe-", 0) != 0);
+  g.env.log_fn = [&](const Worker&, const std::string&) { return std::string("ERROR: //pkgs/misc/extra:extra failed\n"); };
+  CHECK_EQ(g.go("ports", "--gate everything=blocking"), 1);
+}
+
+TEST(ctrl_c_cancels_every_submitted_task_and_reports_what_was_left) {
+  Rig g;
+  g.env.state_fn = [&](const Worker&, const std::string&) {
+    TaskInfo t; t.answered = true; t.state = "running";
+    farmd::drv::g_interrupted = 1;                                             // the user presses Ctrl-C while the chunks run
+    return t;
+  };
+  std::string rep = g.td.path + "/r.json";
+  CHECK_EQ(g.go("world", "--chunk 1 --report " + rep), 130);
+  CHECK(!g.env.cancelled.empty());
+  Json j = g.report(rep);
+  CHECK(j.get("interrupted").as_bool());
+  CHECK(g.manifest_of(j, "base").get("abis").get("amd64").get("pending").arr().size() > 0);
+  farmd::drv::g_interrupted = 0;
+}
+
+TEST(progress_is_one_line_per_manifest_and_abi_for_all_manifests_of_the_run) {
+  Rig g({"amd64", "aarch64"});
+  CHECK_EQ(g.go("release", ""), 0);
+  std::map<std::string, int> seen;
+  for (const auto& m : g.env.messages)
+    for (const char* name : {"base", "desktop", "everything"})
+      for (const char* abi : {"[amd64]", "[aarch64]"})
+        if (m.rfind(name, 0) == 0 && m.find(abi) != std::string::npos && m.find("labels") != std::string::npos) seen[std::string(name) + abi]++;
+  CHECK_EQ(seen.size(), size_t(6));                          // base, desktop and everything, each on both ABIs: not only the last manifest
+}
+
+TEST(a_targets_file_replaces_the_manifests) {
+  Rig g;
+  { std::ofstream(g.td.path + "/t.txt") << "//pkgs/a:a\n# comment\n//pkgs/b:b\n"; }
+  CHECK_EQ(g.go("world", "--targets " + g.td.path + "/t.txt"), 0);
+  CHECK_EQ(g.env.tasks.size(), size_t(1));
+  CHECK(g.env.tasks.begin()->second.script.find("//pkgs/a:a //pkgs/b:b") != std::string::npos);
+}
+
+TEST(failed_labels_and_the_cache_hit_rate_are_read_from_logs_and_metrics) {
+  auto l = rel::failed_labels("INFO: x //pkgs/ok:ok\nERROR: /w/pkgs/a/BUILD.bazel:3:1: Building upstream package a (make) failed: (Exit 2): //pkgs/a:a\n//pkgs/t:t FAILED in 1s\n");
+  CHECK((l == std::vector<std::string>{"//pkgs/a:a", "//pkgs/t:t"}));
+  std::string before = "bazel_remote_incoming_requests_total{method=\"GET\",kind=\"CAS\",status=\"OK\"} 10\nbazel_remote_incoming_requests_total{method=\"GET\",kind=\"CAS\",status=\"NotFound\"} 10\n";
+  std::string after = "bazel_remote_incoming_requests_total{method=\"GET\",kind=\"CAS\",status=\"OK\"} 40\nbazel_remote_incoming_requests_total{method=\"GET\",kind=\"CAS\",status=\"NotFound\"} 20\n";
+  CHECK(std::abs(rel::cache_hit_rate(before, after) - 0.75) < 1e-9);
+  CHECK(rel::cache_hit_rate("", "") < 0);
+}
+
+TEST_MAIN()

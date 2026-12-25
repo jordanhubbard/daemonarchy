@@ -4,6 +4,7 @@
 //   farmctl fanout                             1:n submit and collect with placement by each worker's own room
 // Everything the drivers need from outside (ssh, git, farmd, the clock) goes through Env, so the tests run them against a fake.
 #pragma once
+#include <csignal>
 #include <functional>
 #include <map>
 #include <memory>
@@ -79,12 +80,23 @@ class Env {
   // Submits `sh SCRIPT` as a farmd task on the worker's endpoint (key makes a repeated submit the same task).
   virtual Submitted submit(const Worker& w, const std::string& key, long long wall, const std::string& label_key, const std::string& label_val,
                            const std::string& script) = 0;
+  // The same with a farmd task priority (higher runs first); an Env that has none ignores it.
+  virtual Submitted submit_prio(const Worker& w, const std::string& key, long long wall, const std::string& label_key, const std::string& label_val,
+                                const std::string& script, int priority) {
+    (void)priority;
+    return submit(w, key, wall, label_key, label_val, script);
+  }
+  // Cancels a task this driver submitted (a Ctrl-C); an Env that cannot ignores it.
+  virtual void cancel(const Worker& w, const std::string& id) { (void)w; (void)id; }
   virtual TaskInfo task(const Worker& w, const std::string& id) = 0;
   virtual std::string task_log(const Worker& w, const std::string& id) = 0;
   virtual double now() = 0;
   virtual void sleep(double seconds) = 0;
   virtual void log(const std::string& line) = 0;
 };
+
+// Set by the SIGINT/SIGTERM handler of a command that wants to cancel what it submitted; the real Env's sleep returns early when it is set.
+extern volatile std::sig_atomic_t g_interrupted;
 
 // The real thing: ssh and git processes, farmd over HTTP, the wall clock, messages on stderr.
 std::unique_ptr<Env> make_real_env(const std::string& repo);
@@ -147,6 +159,8 @@ namespace fanout {
 
 // The infrastructure failures a chunk is retried for; the first one found in a log (the earliest position), or "".
 std::string find_infra(const std::string& text);
+// The Bazel labels that a build log names as failed (ERROR: and FAILED lines), in order of first appearance; only those in `among` when it is not empty.
+std::vector<std::string> failed_labels(const std::string& log, const std::vector<std::string>& among = {});
 long long slots(const Worker& w, double gib_per_server = 6);
 std::vector<std::vector<std::string>> cut(const std::vector<std::string>& targets, size_t count, size_t max_bytes = 2800);
 std::string build_script(const FarmConfig& c, const Profile& p, const Worker& w, const std::string& c12, const std::string& label, int idx, const std::string& abi,
@@ -160,6 +174,7 @@ struct Chunk {
   const Worker* worker = nullptr;
   std::string tid, state = "queued", note;
   std::vector<std::string> failed;
+  std::vector<std::string> failed_labels;   // of `targets`, the labels the log of a failed task names as failed (empty: it did not say)
 };
 
 struct RunResult {
@@ -168,9 +183,47 @@ struct RunResult {
   std::map<std::string, std::string> excluded;
 };
 
+// What a caller can hang on a run: progress after each poll, a stop request (the run cancels its running tasks and returns), a task priority,
+// and how much room to leave free on every worker for somebody else (a background run leaves one slot for the blocking one).
+// What runs that share one farm tell each other (a blocking run and a background run in one process): how many chunks each has on every worker,
+// so that together they never put more Bazel servers on a worker than it has memory for, and how many chunks wait per ABI, so that a background
+// run (yield) takes a slot only when the other has nothing queued for that ABI.
+struct Shared {
+  std::mutex mu;
+  std::map<std::string, std::map<std::string, long long>> running, queued;   // run tag -> worker -> chunks, run tag -> abi -> chunks
+  void publish(const std::string& tag, const std::map<std::string, long long>& r, const std::map<std::string, long long>& q) {
+    std::lock_guard<std::mutex> l(mu);
+    running[tag] = r;
+    queued[tag] = q;
+  }
+  long long others_running(const std::string& tag, const std::string& worker) {
+    std::lock_guard<std::mutex> l(mu);
+    long long n = 0;
+    for (const auto& kv : running) if (kv.first != tag && kv.second.count(worker)) n += kv.second.at(worker);
+    return n;
+  }
+  long long others_queued(const std::string& tag, const std::string& abi) {
+    std::lock_guard<std::mutex> l(mu);
+    long long n = 0;
+    for (const auto& kv : queued) if (kv.first != tag && kv.second.count(abi)) n += kv.second.at(abi);
+    return n;
+  }
+};
+struct Hooks {
+  std::function<void(const std::vector<Chunk>&, size_t workers_up, size_t workers_excluded)> progress;
+  std::function<bool()> stop;
+  int priority = 0;
+  Shared* shared = nullptr;
+  std::string tag = "run";
+  bool yield = false;   // place a chunk only when no other run sharing `shared` has one queued for that ABI
+};
+
 // deadline: absolute time on env.now() after which the run gives up (0: eight hours from now).
 RunResult run(Env& env, const FarmConfig& c, const Profile& p, const std::string& commit, const std::vector<std::string>& targets, const std::vector<std::string>& abis,
               size_t chunk, int retries, const std::string& label, double poll, double deadline = 0);
+// The same with a target list of its own per ABI (the ABIs are the keys of `targets`).
+RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::string& commit, const std::map<std::string, std::vector<std::string>>& targets, size_t chunk,
+                   int retries, const std::string& label, double poll, double deadline = 0, const Hooks* hooks = nullptr);
 Json summarize(const std::vector<Chunk>& chunks, const std::vector<std::string>& abis, size_t ntargets);
 
 int command(Env& env, const std::vector<std::string>& args);            // farmctl fanout ...

@@ -39,6 +39,7 @@ New users can still `cd /usr/src` or `cd /usr/ports` and run `make` and `pkg` �
 | Inspect or roll back OS generation | `daemonarchy-pkg generations` / `daemonarchy-pkg rollback` | `pkg generations` / `pkg rollback` |
 | Garbage-collect `/nix/store` | `daemonarchy-pkg gc --keep 3` | `pkg autoremove` or `pkg clean` |
 | Inspect local/mesh build jobs | `farmctl status` / `farmctl task list` / `farmctl task logs -f <id>` | `make attach [id]` |
+| Build the world / every package / the release gate on your farm | `farmctl build world` / `farmctl build ports` / `farmctl build release` ([guide](docs/release-builds.md)) | `make buildworld` / `make -C /usr/ports build-all` |
 | Run sharded multi-worker farm build | `farmctl farm fleet/farm.local.json run HEAD --mode topup` | — |
 | Rebuild `/usr/src` & `/usr/ports` views | `/usr/libexec/daemonarchy/mkviews --root /opt/daemonarchy --src /usr/src --ports /usr/ports` | — |
 

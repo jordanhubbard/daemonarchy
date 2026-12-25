@@ -343,8 +343,18 @@ bool plan_target(const std::string& t, const Options& o, const Location& loc, co
     return bz_in(loc.exec_dir, o, rc_hints, verb, std::move(rest));
   };
 
+  // The release builds are farm jobs of their own: `farmctl build world` builds the base manifest on every worker of the farm (docs/release-builds.md).
   if (t == "buildworld" || t == "world") {
-    out->push_back(bz("build", {"//:world"}));
+    out->push_back(Step{"farmctl", {loc.exec_dir, "build", "world"}, ""});
+    return true;
+  }
+  bool ports_root = loc.view_kind == "ports" && loc.view_rel.empty();
+  if (t == "build-all" || (ports_root && (t == "all" || t == "build" || t.empty()))) {   // the poudriere-style "build every port": the everything manifest
+    if (t == "build-all" && !ports_root && !(loc.view_kind.empty() && loc.rel.empty())) {
+      *msg = "build-all: run it at the top of /usr/ports (or of the monorepo)";
+      return false;
+    }
+    out->push_back(Step{"farmctl", {loc.exec_dir, "build", "ports"}, ""});
     return true;
   }
   if (t == "installworld") {
@@ -469,12 +479,24 @@ int run_direct_step(const Step& s) {
       return kJobFailed;
     }
   }
+  // farmctl handles Ctrl-C itself (it cancels what it submitted and prints the report): make waits for it.
+  void (*old_int)(int) = s.kind == "farmctl" ? signal(SIGINT, SIG_IGN) : SIG_DFL;
   pid_t pid = fork();
   if (pid < 0) return kJobFailed;
   if (pid == 0) {
     std::vector<char*> av;
     std::string prog;
-    if (s.kind == "bazel") {
+    if (s.kind == "farmctl") {
+      signal(SIGINT, SIG_DFL);
+      if (chdir(s.args[0].c_str()) != 0) {
+        std::perror(("make: cd " + s.args[0]).c_str());
+        _exit(126);
+      }
+      const char* fc = std::getenv("FARMCTL");
+      prog = (fc && *fc) ? fc : "farmctl";
+      av.push_back(const_cast<char*>(prog.c_str()));
+      for (size_t i = 1; i < s.args.size(); i++) av.push_back(const_cast<char*>(s.args[i].c_str()));
+    } else if (s.kind == "bazel") {
       if (chdir(s.args[0].c_str()) != 0) {
         std::perror(("make: cd " + s.args[0]).c_str());
         _exit(126);
@@ -495,6 +517,10 @@ int run_direct_step(const Step& s) {
   }
   int st = 0;
   while (waitpid(pid, &st, 0) < 0) {}
+  if (s.kind == "farmctl") {
+    signal(SIGINT, old_int);
+    if (WIFEXITED(st) && WEXITSTATUS(st) == 130) return 130;
+  }
   if (WIFEXITED(st)) return WEXITSTATUS(st) == 0 ? kJobOk : kJobFailed;
   if (WIFSIGNALED(st) && WTERMSIG(st) == SIGINT) return 130;
   return kJobFailed;
@@ -532,7 +558,7 @@ int main(int argc, char** argv) {
       std::fputs("usage: make [-C dir] [-j N] [-k] [-n] [-s] [DESTDIR=...] [MAKEOBJDIRPREFIX=...] [target...]\n"
                  "  Thin 1.7 shim over Bazel and farmd (works in /opt/daemonarchy, /usr/src, and /usr/ports).\n"
                  "  Targets: all (build), test (check), package (stage), install (reinstall),\n"
-                 "           buildworld (world), installworld, buildkernel, installkernel, kernel,\n"
+                 "           buildworld (world: farmctl build world), build-all (every port: farmctl build ports), installworld, buildkernel, installkernel, kernel,\n"
                  "           clean, cleandir (distclean), search key=<pattern>, attach [ID]\n", stderr);
       return 0;
     } else if (a == "-V" || a == "-v" || a == "-f" || a.rfind("-V", 0) == 0 || a.rfind("-f", 0) == 0) {
@@ -597,7 +623,7 @@ int main(int argc, char** argv) {
     for (const auto& s : steps) {
       if (o.dry) {
         std::printf("%s", s.kind.c_str());
-        for (size_t k = s.kind == "bazel" ? 1 : 0; k < s.args.size(); k++) std::printf(" %s", s.args[k].c_str());
+        for (size_t k = s.kind == "bazel" || s.kind == "farmctl" ? 1 : 0; k < s.args.size(); k++) std::printf(" %s", s.args[k].c_str());
         std::printf("\n");
         continue;
       }
@@ -607,7 +633,7 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "  (in %s)\n", s.args[0].c_str());
       }
       int jr = kJobOk;
-      if (use_direct) {
+      if (use_direct || s.kind == "farmctl") {
         jr = run_direct_step(s);
       } else {
         Json args = Json::array();

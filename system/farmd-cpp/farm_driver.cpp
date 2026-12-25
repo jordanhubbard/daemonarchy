@@ -4,6 +4,7 @@
 // This is not remote execution. Each worker builds and tests its own share with its own Bazel server and uploads unsigned results to the
 // shared, unauthenticated, dev-only cache. Hosts, jump hosts, users and key paths come from an untracked local config (fleet/farm.example.json);
 // nothing about them is stored in the repository.
+#include <strings.h>
 #include <unistd.h>
 
 #include <algorithm>
@@ -99,12 +100,16 @@ class RealEnv : public Env {
   }
   long long room(const Worker& w) override {
     if (w.farmd.empty()) return -1;
-    Reply r = FarmClient(w.farmd, "", 30).status();
+    Reply r = FarmClient(w.farmd, "", 8).status();   // a busy worker that cannot answer in 8 s is away for this round
     if (!r.ok() || !r.body.is_object()) return -1;
     if (r.body.get("accepting").str() == "reject") return 0;
     return std::max(0LL, r.body.get("max_running").as_int() - r.body.get("running").as_int() - r.body.get("backlog").get("length").as_int());
   }
   Submitted submit(const Worker& w, const std::string& key, long long wall, const std::string& lk, const std::string& lv, const std::string& script) override {
+    return submit_prio(w, key, wall, lk, lv, script, 0);
+  }
+  void cancel(const Worker& w, const std::string& id) override { FarmClient(w.farmd, "", 30).cancel(id); }
+  Submitted submit_prio(const Worker& w, const std::string& key, long long wall, const std::string& lk, const std::string& lv, const std::string& script, int priority) override {
     Submitted s;
     Json spec = Json::object();
     spec["kind"] = "sh";
@@ -115,6 +120,7 @@ class RealEnv : public Env {
     Json labels = Json::object();
     labels[lk] = lv;
     spec["labels"] = labels;
+    if (priority != 0) spec["priority"] = static_cast<long long>(priority);
     Reply r = FarmClient(w.farmd, "", 30).submit(spec, key);
     if (r.ok()) { s.kind = Sub::Ok; s.id = r.body.get("id").str(); if (s.id.empty()) s.kind = Sub::Away; return s; }
     if (r.back_pressure()) { s.kind = Sub::Refused; return s; }
@@ -128,7 +134,7 @@ class RealEnv : public Env {
   }
   TaskInfo task(const Worker& w, const std::string& id) override {
     TaskInfo t;
-    Reply r = FarmClient(w.farmd, "", 30).get(id);
+    Reply r = FarmClient(w.farmd, "", 15).get(id);
     if (!r.ok() || !r.body.has("state")) return t;
     t.answered = true;
     t.state = r.body.get("state").str();
@@ -136,15 +142,24 @@ class RealEnv : public Env {
     return t;
   }
   std::string task_log(const Worker& w, const std::string& id) override {
-    Reply r = FarmClient(w.farmd, "", 60).logs(id);
+    // The end of the log, at most 1 MiB: a Bazel log is long, its errors and summary are at the end, and farmd returns the first megabyte by default.
+    FarmClient c(w.farmd, "", 30);
+    long long size = 0;
+    Reply probe = c.logs(id, 1LL << 50);
+    if (probe.ok()) for (const auto& kv : probe.headers) if (strcasecmp(kv.first.c_str(), "x-farmd-log-size") == 0) size = atoll(kv.second.c_str());
+    Reply r = c.logs(id, std::max(0LL, size - (1LL << 20)));
     return r.ok() ? r.raw : "";
   }
   double now() override { return std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count(); }
-  void sleep(double s) override { std::this_thread::sleep_for(std::chrono::duration<double>(s)); }
+  void sleep(double s) override {   // in slices, so that a Ctrl-C is noticed within a quarter of a second
+    for (double left = s; left > 0 && !g_interrupted; left -= 0.25) std::this_thread::sleep_for(std::chrono::duration<double>(std::min(left, 0.25)));
+  }
   void log(const std::string& line) override { fprintf(stderr, "%s\n", line.c_str()); }
 };
 
 }  // namespace
+
+volatile std::sig_atomic_t g_interrupted = 0;
 
 std::unique_ptr<Env> make_real_env(const std::string& repo) { return std::unique_ptr<Env>(new RealEnv(repo)); }
 

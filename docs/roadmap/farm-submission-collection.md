@@ -2,7 +2,7 @@
 
 - **Status:** active
 - **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
-- **Completion / archival evidence:** the node side (self-measured back-pressure and memory-aware admission) is built and tested (`scheduler_test`, `api_test`, `farm_test`); the fan-out driver is `farmctl fanout` (C++, `fanout_test`, `farm_driver_test`, `scrape_test`, `farm_env_test`; converted from the Python scripts on 2026-12-24); the `make buildworld` mapping onto the fan-out is not
+- **Completion / archival evidence:** the node side (self-measured back-pressure and memory-aware admission) is built and tested (`scheduler_test`, `api_test`, `farm_test`); the fan-out driver is `farmctl fanout` (C++, `fanout_test`, `farm_driver_test`, `scrape_test`, `farm_env_test`; converted from the Python scripts on 2026-12-24); the `make buildworld` and all-ports mapping onto the fan-out is `farmctl build world|ports|release` ([release builds](../release-builds.md), `release_build_test`; not yet run against the full live farm)
 - **Related:** [farm service](farm-service.md), [farm mesh](farm-mesh.md), [world build run record](farm-world-build-2026-12-23.md)
 
 ## Principle (operator, 2026-12-23)
@@ -38,6 +38,6 @@ results. Hand-resubmitting what a lost worker held is what the product must do i
 
 - ~~A `farmctl` subcommand for the fan-out~~ done 2026-12-24: `farmctl fanout` (the Python driver ran the whole world build on the farm, runs 13 to 16 of [the run record](farm-world-build-2026-12-23.md); the C++ driver is covered by tests against a scripted farm and a loopback farmd but has not itself been run against the live farm yet).
 - Per-target cost learned from earlier runs (costs are still the static `fleet/farm.costs.json`).
-- The mapping of the `make` shim's `buildworld` and `installworld` (today a single `bazel` farmd job on the local node, [make shim](farm-service.md#the-make-shim)) onto the fan-out, and of all-ports (what poudriere did on 1.6) onto it.
+- ~~The mapping of the `make` shim's `buildworld` and all-ports onto the fan-out~~ done 2026-12-24: `farmctl build world|ports|release` ([release builds](../release-builds.md)) build the `base`, `everything` and `desktop` manifests through the fan-out, and `make buildworld` and `make -C /usr/ports build-all` run them. Built and tested against a scripted farm and a private loopback farmd; not yet run against the full live farm. `installworld` still copies the staged world.
 - Over-commit tuning: per-node settle times; a memory estimate that also follows the declared per-task limit.
 - The cache keeps the ABIs apart: see `build/platforms/BUILD.bazel` (an execution platform per CPU).
