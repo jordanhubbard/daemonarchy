@@ -89,4 +89,18 @@ TEST(a_failed_leaf_blocks_exactly_its_dependents) {
   CHECK(blocked_by_failure(d, r, "//nix").empty());
 }
 
+TEST(a_bootstrap_cycle_is_broken_inside_and_kept_outside) {
+  DepMap d = {{"//cc_binary", {"//toolchain"}}, {"//toolchain", {"//sysroot_overlay"}}, {"//sysroot_overlay", {"//sysroot_libs"}},
+              {"//sysroot_libs", {"//toolchain", "//zlib"}}, {"//zlib", {}}, {"//self", {"//self"}}};
+  auto cycles = break_cycles(&d);
+  CHECK_EQ(cycles.size(), size_t(2));   // the three-node bootstrap and the self loop
+  CHECK(d["//toolchain"].empty() && d["//sysroot_overlay"].empty());
+  CHECK(d["//sysroot_libs"] == (std::set<std::string>{"//zlib"}));   // its way out stays
+  CHECK(d["//cc_binary"] == (std::set<std::string>{"//toolchain", "//sysroot_overlay", "//sysroot_libs"}));  // it waits for the whole component
+  CHECK(analyze_dag(d, {"//cc_binary"}, {}).cycles.empty());
+  DepMap ok = sample();
+  CHECK(break_cycles(&ok).empty());
+  CHECK(ok == sample());
+}
+
 TEST_MAIN()

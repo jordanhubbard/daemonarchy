@@ -28,6 +28,7 @@ cc_library(
         "release_ledger.cpp",
         "release_progress.cpp",
         "release_dag.cpp",
+        "release_verify.cpp",
         "farm_gc.cpp",
         "farm_reap.cpp",
         "scrape.cpp",
@@ -71,6 +72,7 @@ cc_library(
         "release_ledger.hpp",
         "release_progress.hpp",
         "release_dag.hpp",
+        "release_verify.hpp",
         "farm_gc.hpp",
         "farm_reap.hpp",
         "farm_exec.hpp",
@@ -434,6 +436,13 @@ cc_test(
 cc_test(
     name = "release_dag_test",
     srcs = ["release_dag_test.cpp", "testing.hpp"],
+    copts = COPTS,
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "release_verify_test",
+    srcs = ["release_verify_test.cpp", "testing.hpp"],
     copts = COPTS,
     deps = [":farmd_core"],
 )

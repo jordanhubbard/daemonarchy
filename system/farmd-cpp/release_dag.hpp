@@ -28,6 +28,12 @@ struct DagReport {
 // are the wanted labels, `unresolved` the labels the query could not load (GraphResult::unresolved): a root in it, or not in the graph, is unresolved. Deterministic: same input, same output.
 DagReport analyze_dag(const DepMap& deps, const std::vector<std::string>& roots, const std::set<std::string>& unresolved);
 
+// cquery's graph is per label, not per configured target, so a bootstrap shows as a cycle: the cc toolchain depends on the sysroot files, the sysroot is compiled by
+// a cc toolchain (a different configuration of the same labels): //build/toolchain -> //build/sysroot:overlay -> ... -> //build/toolchain. The scheduler refuses a cycle.
+// Removes every edge inside a strongly connected component (the members are then built in any order, in whatever chunks; Bazel orders them inside a chunk),
+// keeps every edge out of it, and makes whatever depends on any member depend on all of them: it waits for the whole component. Returns the components that had edges removed (each sorted).
+std::vector<std::vector<std::string>> break_cycles(DepMap* deps);
+
 // The chain from a root to `label`: {root, ..., label} (empty when `label` is not in the closure).
 std::vector<std::string> inclusion_path(const DagReport& r, const std::string& label);
 // The nodes that are blocked when `label` fails: everything that depends on it, within the closure (sorted).
