@@ -712,31 +712,12 @@ static int cmd_boot(const Args &a) {
   return ok ? 0 : 1;
 }
 
-// ---------------------------------------------------------------- mkset, sign: the Python builder helper
-
-static std::string find_helper(const std::string &hint) {
-  const std::string rel = "pkgs/sysutils/daemonarchy-install/daemonarchy_install/e2e_sets.py";
-  if (const char *e = getenv("INSTALLER_E2E_SETS")) return e;
-  for (fs::path s : {fs::current_path(), fs::path(hint)}) {     // the checkout first: the helper needs build/ and profiles/ beside it
-    for (;; s = s.parent_path()) {
-      for (const char *base : {"", "installer-e2e.runfiles/_main/", "installer-e2e.runfiles/"})
-        if (fs::exists(s / base / rel)) return (s / base / rel).string();
-      if (s == s.parent_path()) break;
-    }
-  }
-  die("e2e_sets.py not found (set INSTALLER_E2E_SETS, or run from the repository)");
-}
-
-static std::vector<std::string> g_raw;
-void set_raw_args(const std::vector<std::string> &v) { g_raw = v; }
+// ---------------------------------------------------------------- mkset, sign: sets.cc
 
 int run_verb(const Args &a, const std::string &hint) {
   try {
-    if (a.verb == "mkset" || a.verb == "sign") {
-      std::vector<std::string> v = {"python3", "-I", find_helper(hint)};
-      v.insert(v.end(), g_raw.begin(), g_raw.end());
-      return run_proc(v, false).rc;
-    }
+    if (a.verb == "mkset") return cmd_mkset(a, hint);
+    if (a.verb == "sign") return cmd_sign(a, hint);
     if (a.verb == "install") return cmd_install(a);
     if (a.verb == "migrate-test") return cmd_migrate(a);
     if (a.verb == "boot") return cmd_boot(a);

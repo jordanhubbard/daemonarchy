@@ -30,6 +30,8 @@ SetResult make_set(const Finder &finder, const std::string &name, const std::str
                    bool include_restricted);
 
 dnix::Json load_index(const std::string &path);
+// The installer's choice list (daemonarchy-profiles/1) from NAME:ARCH:SETDIGEST:MANIFESTDIGEST entries and the manifests `finder` finds.
+dnix::Json catalog_json(const std::vector<std::string> &entries, const Finder &finder);
 int disttool_mkdist_verb(const std::string &verb, const std::vector<std::string> &args);   // -1: not a mkdist verb
 
 }  // namespace bt
