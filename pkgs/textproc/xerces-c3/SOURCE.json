@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/xerces-c-3.3.0.tar.gz",
+ "sha256": "9555f1d06f82987fbb4658862705515740414fd34b4db6ad2ed76a2dc08d3bde",
+ "strip_prefix": "xerces-c-3.3.0",
+ "version": "3.3.0",
+ "license": "APACHE20",
+ "origin": "textproc/xerces-c3",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "3d093219b18e3daecb997acb1d09fc801b9adb2db2690be6a221b99e371aa8f5"
+}

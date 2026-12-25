@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BSD-2-Clause
 #include "api.hpp"
 #include "mesh.hpp"
-#include "srcsync_service.hpp"
 #include "ui.hpp"
 #include "update.hpp"
 
@@ -62,9 +61,6 @@ Json openapi_spec() {
   add("/v1/src/index", "get", "This node's source shard digests and their generation (no token: content-addressed)", "mesh", false);
   add("/v1/mesh/jobs", "post", "Submit a mesh job: this node owns it, replicates it, and another node takes it over if this one dies", "mesh");
   add("/v1/mesh/jobs", "get", "The merged job ledger of the mesh (local=1: this node only)", "mesh");
-  add("/v1/srcsync/assemble", "post", "Assemble a source tree from a shard manifest (a job; mesh holders first, then the manifest's URLs): {manifest, tree, base?, cache?, mesh?}", "srcsync");
-  add("/v1/srcsync/gc", "post", "Drop old trees (not the newest ones, not those a task builds in) and the shards only they used: {farm_dir, cache?, keep?}", "srcsync");
-  add("/v1/srcsync/jobs/{id}", "get", "State of an assemble or gc job", "srcsync");
   add("/v1/drain", "post", "Stop accepting work; running tasks finish", "ops");
   add("/v1/undrain", "post", "Resume accepting work", "ops");
   Json spec = Json::object();
@@ -121,17 +117,6 @@ Response handle_request(Farm& farm, Auth& auth, const Request& rq) {
       if (m == "POST" && path == "/v1/update/push") {
         Json r = up->push(rq.body, rq.header("x-farmd-version"), rq.header("x-farmd-signature"), rq.header("x-farmd-apply") == "now");
         return json_response(r.get("result").str() == "error" || r.get("result").str() == "install failed" ? 422 : 200, r);
-      }
-      throw ApiError{404, "not_found", "no such endpoint"};
-    }
-    if (path.rfind("/v1/srcsync/", 0) == 0) {
-      SrcService& svc = farm.srcsync();
-      if (m == "GET" && path.rfind("/v1/srcsync/jobs/", 0) == 0) return json_response(200, svc.job(path.substr(17)));
-      if (m == "POST" && (path == "/v1/srcsync/assemble" || path == "/v1/srcsync/gc")) {
-        Json body;
-        std::string err;
-        if (!Json::parse(rq.body.empty() ? "{}" : rq.body, &body, &err) || !body.is_object()) throw ApiError{400, "bad_request", "body is not a JSON object"};
-        return json_response(202, path == "/v1/srcsync/gc" ? svc.gc(body) : svc.assemble(body));
       }
       throw ApiError{404, "not_found", "no such endpoint"};
     }

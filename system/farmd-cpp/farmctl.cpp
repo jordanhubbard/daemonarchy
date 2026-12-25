@@ -75,7 +75,6 @@ const char* kUsageText =
     "  farm sync|targets|plan|run|stop COMMIT --config FARM.json   static partition of the monorepo targets over the workers of a farm config (farmctl farm --help)\n"
     "  fanout --config FARM.json --commit REF --targets FILE   1:n build of a target list: chunks placed by each worker's own room, retried elsewhere (farmctl fanout --help)\n"
     "  scrape [--interval S] OUTDIR ENDPOINT... [-- CACHE-URL]   append every farmd's /v1/metrics (and the cache's) to per-source .prom files\n"
-    "  srcsync publish|fetch|gc ...   source shards (docs/source-shards.md): publish a commit, assemble a tree from a manifest, drop old trees; see farmctl srcsync --help\n"
 "  mesh members           the mesh as this node sees it: every peer, alive, suspect or dead, and how long since it changed\n"
     "  fleet deploy [--install-only] [--etc DIR] NODE MAXRUN BINDIR -- SSH-COMMAND...   install or refresh farmd on one worker over ssh as the\n"
     "                         ssh user, bound to 127.0.0.1:7391 (BINDIR holds farmd, farmctl, optionally VERSION); a running task survives\n"
@@ -425,7 +424,6 @@ static bool discover_workers(const MdnsOptions& mo, double secs, std::vector<Wor
 
 int main(int argc, char** argv) {
   // The build farm drivers (farm_driver.cpp, fanout.cpp, scrape.cpp) take their own options: they are handed the rest of the command line.
-  if (argc >= 2 && !strcmp(argv[1], "srcsync")) return srcsync_main(std::vector<std::string>(argv + 2, argv + argc));
   if (argc >= 2 && (!strcmp(argv[1], "farm") || !strcmp(argv[1], "fanout") || !strcmp(argv[1], "scrape")))
     return farm_driver_main(argv[1], std::vector<std::string>(argv + 2, argv + argc));
   // Every host runs a farm of one on a local unix socket: with no endpoint given, use that socket when it exists.
