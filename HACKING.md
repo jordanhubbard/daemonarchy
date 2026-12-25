@@ -12,7 +12,7 @@ In the 1.7 development tree on `main`, the historical five-repository split (`da
 
 1. **Unified Monorepo (`/opt/daemonarchy`):**
    - `pkgs/<category>/<name>/` — every base utility, library (`pkgs/libc/*`), kernel (`pkgs/kernel/core`), driver (`pkgs/drivers-*/*`) and third-party port (`pkgs/ftp/curl`, `pkgs/x11-wm/hyprland`, ...) lives under one Bazel workspace (`MODULE.bazel`).
-   - `build/` — hermetic FreeBSD C/C++ sysroot & toolchain rules (`build/cc/`, `build/rules/`), Nix component & world index rules (`build/nix/`), closure manifests (`build/closure/`), and the content-addressed `DIST-001` chunk packer (`build/dist/`).
+   - `build/` — hermetic FreeBSD C/C++ sysroot & toolchain rules (`build/cc/`, `build/rules/`), Nix component & world index rules (`build/nix/`), the C++ build tools of the Nix and distribution rules (`build/tools/`), closure manifests (`build/closure/`), and the content-addressed `DIST-001` chunk packer (`build/dist/`).
    - `profiles/` — declarative distribution manifests (`base.manifest.json`, `desktop.manifest.json`).
    - `system/` — Daemonarchy's native C++ services and UI (`system/farmd-cpp`, `system/visual`, `system/installer-ui`, `system/extensions`).
 2. **Sharded Build & Execution Service (`farmd` + Bazel):**

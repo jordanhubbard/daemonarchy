@@ -2,13 +2,11 @@ load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
 
 package(default_visibility = ["//visibility:public"])
 
-# DIST-002: distribution manifests. manifest.py validates and resolves them and mkdist.py makes a DIST-001 set from one (both still
-# Python; mkdist is being converted separately). The repository checks that read manifests are C++ (check_targets) and Lua (check_labels.lua).
+# DIST-002: distribution manifests. The set builder is //build/tools:disttool (mkdist verbs, its own manifest resolver). The repository checks that read
+# manifests are C++ (check_targets) and Lua (check_labels.lua).
 exports_files([
     "check_labels.lua",
     "lua_runner.cpp",
-    "manifest.py",
-    "mkdist.py",
     "manifest.schema.json",
     "pending-targets.txt",
     "python-allowlist.txt",

@@ -1,7 +1,5 @@
 exports_files([
     "ports_index.json",
     "driver/port_build.sh",
-    "driver/plist.py",
     "driver/pyinstall.py",
-    "driver/gomodtxt.py",
 ])
