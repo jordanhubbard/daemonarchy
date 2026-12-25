@@ -17,6 +17,7 @@
 
 #include "client.hpp"
 #include "farm_args.hpp"
+#include "farm_reap.hpp"
 #include "release_build.hpp"
 
 namespace farmd {
@@ -125,14 +126,50 @@ Result gc_worker(Env& env, const FarmConfig& c, const Worker& w, const Options& 
 
   // the tasks that are running or queued: the bases and trees their arguments name are in use. Without that knowledge nothing is removed.
   std::string busy_text;
+  bool farmd_ok = true;
   for (const char* st : {"running", "queued"}) {
     FarmdReply r = env.farmd(w, "GET", std::string("/v1/tasks?state=") + st + "&limit=1000", "");
     Json j;
     std::string perr;
-    if (!r.answered || r.status != 200 || !Json::parse(r.body, &j, &perr)) { R.error = "cannot read the " + std::string(st) + " tasks from its farmd; nothing was removed"; return R; }
+    if (!r.answered || r.status != 200 || !Json::parse(r.body, &j, &perr)) { farmd_ok = false; break; }
     for (const auto& t : j.get("tasks").arr()) for (const auto& a : t.get("args").arr()) busy_text += a.str() + "\n";
   }
+  if (!farmd_ok) {
+    // A loaded worker's farmd answers slowly or not at all: the tasks' shells name their output bases and trees on the worker's own process list, which
+    // the ssh path can read. Without either nothing is removed.
+    busy_text.clear();
+    ExecResult pr = env.rsh(w, reap::ps_script(), nullptr, 60);
+    bool have = false;
+    for (const auto& l : split_lines(pr.out)) if (l.rfind("HOME ", 0) == 0) have = true;
+    if (!have) { R.error = "cannot read the running tasks (farmd does not answer and neither does the process list); nothing was removed"; return R; }
+    for (const auto& p : reap::parse_ps(pr.out)) if (p.args.rfind("sh -c", 0) == 0 || p.args.rfind("/bin/sh", 0) == 0) busy_text += p.args + "\n";
+    R.trees_note = "its farmd did not answer: busy bases were read from the process list";
+  }
   auto busy = [&](const std::string& name) { return srcsync::mentions_tree(busy_text, name); };
+
+  // orphaned Bazel servers first: they hold their output bases open
+  if (o.reap_orphans) {
+    ExecResult pr = env.rsh(w, reap::ps_script(), nullptr, 60);
+    std::string home;
+    for (const auto& l : split_lines(pr.out)) if (l.rfind("HOME ", 0) == 0) home = l.substr(5);
+    std::string abs_root = root.rfind("$HOME", 0) == 0 ? home + root.substr(5) : root;
+    std::set<std::string> done;
+    for (const auto& sv : reap::servers(reap::parse_ps(pr.out))) {
+      if (home.empty() || sv.root.rfind(abs_root + "/", 0) != 0) continue;
+      std::string base = sv.root.substr(abs_root.size() + 1);
+      base = base.substr(0, base.find('/'));
+      if (!valid_name(base) || protected_name(base, keep) || busy(base) || !done.insert(base).second) continue;
+      // idle: the newest command log of the base's output bases (Bazel writes one for every command it runs)
+      std::string q = "M='stat -f %m'; [ \"$(uname)\" = Linux ] && M='stat -c %Y'; for f in \"" + root + "/" + base + "\"/*/command.log; do [ -f \"$f\" ] && $M \"$f\"; done | sort -n | tail -1; date +%s";
+      ExecResult mt = env.rsh(w, q, nullptr, 60);
+      auto ml = split_lines(mt.out);
+      long long last = 0, nowt = 0;
+      if (ml.size() == 2) { last = atoll(ml[0].c_str()); nowt = atoll(ml[1].c_str()); } else if (ml.size() == 1) nowt = atoll(ml[0].c_str());
+      if (nowt == 0 || last == 0 || static_cast<double>(nowt - last) < o.orphan_minutes * 60) continue;   // used recently, or its idleness cannot be told: leave it
+      reap::Outcome ro = reap::reap_base(env, c, w, base, "", o.dry_run);
+      if (!ro.skipped && !ro.killed.empty()) R.reaped.push_back(base + ": " + std::to_string(ro.killed.size()) + " processes");
+    }
+  }
 
   ExecResult ls = env.rsh(w, listing_script(root), nullptr, 300);
   if (ls.rc != 0) { R.error = "cannot list " + root + ": " + trim(ls.err).substr(0, 200); return R; }
@@ -230,6 +267,7 @@ Json to_json(const Result& r) {
   j["used_after_pct"] = static_cast<long long>(r.used_after_pct);
   if (!r.error.empty()) j["error"] = r.error;
   if (!r.trees_note.empty()) j["trees"] = r.trees_note;
+  { Json rp = Json::array(); for (const auto& x : r.reaped) rp.push(x); j["reaped"] = rp; }
   Json rm = Json::array();
   for (const auto& x : r.removed) { Json e = Json::object(); e["name"] = x.name; e["kb"] = x.kb; e["reason"] = x.reason; rm.push(e); }
   j["removed"] = rm;
@@ -238,9 +276,10 @@ Json to_json(const Result& r) {
 
 std::string summary_line(const Result& r) {
   if (!r.error.empty()) return r.worker + ": " + r.error;
+  std::string orphans = r.reaped.empty() ? "" : fmt("; %zu orphaned Bazel servers %s", r.reaped.size(), r.dry_run ? "to stop" : "stopped");
   std::string disk = r.used_before_pct < 0 ? "" : r.used_after_pct < 0 ? fmt(" (disk %d%%)", r.used_before_pct) : fmt(" (disk %d%% -> %d%%)", r.used_before_pct, r.used_after_pct);
   return r.worker + ": " + (r.dry_run ? "would free " : "freed ") + size_text(r.freed_kb) + disk + fmt(", %zu output bases %s", r.removed.size(), r.dry_run ? "to remove" : "removed") +
-         (r.trees_note.empty() ? "" : "; " + r.trees_note);
+         orphans + (r.trees_note.empty() ? "" : "; " + r.trees_note);
 }
 
 // ---- the dispatcher's own host -------------------------------------------------------------------------------------------------------------
@@ -310,6 +349,8 @@ const char* kHelp =
     "    matching --keep or the farm config's farm.gc_keep; and bases inside rel-<abi>-<slot> whose tree no longer exists;\n"
     "  - old trees and shards, through the worker's farmd (srcsync gc, keeping --keep-trees trees and the busy ones);\n"
     "  - with --max-used PCT: when the disk is that full, the oldest bases first (recent ones too) until it is below.\n"
+    "  - Bazel servers (and their compilers) of a base that no running or queued task names and that has been idle --orphan-minutes (default 30)\n"
+    "    are stopped (--no-reap leaves them): a cancelled build leaves its server running outside the task's process group.\n"
     "--dry-run lists only. It removes nothing when it cannot read a worker's running tasks.\n"
     "--local is for the host you run farmctl on: it lists Bazel output bases of worktrees that are gone and entries of ~/bz/farm and ~/bz/shards older than 24 h,\n"
     "never anything newer or named in a running process, and removes them only with --yes.\n";
@@ -318,7 +359,7 @@ const char* kHelp =
 int command(Env& env, const std::vector<std::string>& args) {
   ParsedArgs a;
   std::string err;
-  if (!parse_args(args, {"config", "worker", "max-age", "keep-recent", "keep-trees", "max-used", "keep", "repo", "output-user-root", "scratch"}, {"dry-run", "json", "local", "yes", "help", "h"}, false, &a, &err)) {
+  if (!parse_args(args, {"config", "worker", "max-age", "keep-recent", "keep-trees", "max-used", "keep", "repo", "output-user-root", "scratch", "orphan-minutes"}, {"no-reap", "dry-run", "json", "local", "yes", "help", "h"}, false, &a, &err)) {
     fprintf(stderr, "farmctl: %s\n%s", err.c_str(), kHelp);
     return 2;
   }
@@ -356,11 +397,14 @@ int command(Env& env, const std::vector<std::string>& args) {
   o.max_used_pct = atoi(a.get("max-used", "0").c_str());
   o.dry_run = a.has("dry-run");
   o.keep = a.all("keep");
+  o.reap_orphans = !a.has("no-reap");
+  o.orphan_minutes = atof(a.get("orphan-minutes", "30").c_str());
   auto results = gc_all(env, cfg, workers, o);
   bool bad = false;
   if (a.has("json")) { Json arr = Json::array(); for (const auto& r : results) arr.push(to_json(r)); printf("%s\n", arr.dump().c_str()); }
   else for (const auto& r : results) {
     printf("%s\n", summary_line(r).c_str());
+    for (const auto& x : r.reaped) printf("  %s orphaned Bazel server of %s\n", o.dry_run ? "would stop" : "stopped", x.c_str());
     for (const auto& x : r.removed) printf("  %s %s  %s  (%s)\n", o.dry_run ? "would remove" : "removed", x.name.c_str(), size_text(x.kb).c_str(), x.reason.c_str());
   }
   for (const auto& r : results) if (!r.error.empty()) bad = true;

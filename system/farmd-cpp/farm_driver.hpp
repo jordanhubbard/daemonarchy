@@ -92,7 +92,10 @@ class Env {
   // Cancels a task this driver submitted (a Ctrl-C); an Env that cannot ignores it.
   virtual void cancel(const Worker& w, const std::string& id) { (void)w; (void)id; }
   // The disk utilization farmd reports for the worker (status.utilization.disk, 0..1); -1 when unknown.
-  virtual double disk_utilization(const Worker& w) { (void)w; return -1; }
+  virtual double disk_utilization(const Worker& w) { return utilization(w).disk; }
+  // Disk and memory utilization (0..1) in one call to the worker's farmd; -1 for what it does not say.
+  struct Utilization { double disk = -1, mem = -1; };
+  virtual Utilization utilization(const Worker& w) { (void)w; return Utilization(); }
   virtual TaskInfo task(const Worker& w, const std::string& id) = 0;
   virtual std::string task_log(const Worker& w, const std::string& id) = 0;
   virtual double now() = 0;
@@ -177,6 +180,8 @@ namespace fanout {
 std::string find_infra(const std::string& text);
 // The Bazel labels that a build log names as failed (ERROR: and FAILED lines), in order of first appearance; only those in `among` when it is not empty.
 std::vector<std::string> failed_labels(const std::string& log, const std::vector<std::string>& among = {});
+// The most chunks of this process on a worker at once: see fanout.cpp.
+long long slot_limit(const Worker& w, double mem_utilization);
 long long slots(const Worker& w, double gib_per_server = 6);
 std::vector<std::vector<std::string>> cut(const std::vector<std::string>& targets, size_t count, size_t max_bytes = 2800);
 // base empty: the chunk's own output base `<label><idx>`, removed whole when the chunk ends. base set: that directory under out_root, kept (but its
@@ -192,6 +197,7 @@ struct Chunk {
   const Worker* worker = nullptr;
   std::string tid, state = "queued", note;
   std::vector<std::string> failed;
+  std::string base;                         // the output base (a directory name under out_root) the chunk builds in
   int slot = -1;                            // the worker's output base slot this chunk builds in (stable bases only)
   std::vector<std::string> failed_labels;   // of `targets`, the labels the log of a failed task names as failed (empty: it did not say)
 };

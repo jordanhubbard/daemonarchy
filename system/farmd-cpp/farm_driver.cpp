@@ -117,11 +117,15 @@ class RealEnv : public Env {
   Submitted submit(const Worker& w, const std::string& key, long long wall, const std::string& lk, const std::string& lv, const std::string& script) override {
     return submit_prio(w, key, wall, lk, lv, script, 0);
   }
-  double disk_utilization(const Worker& w) override {
-    if (w.farmd.empty()) return -1;
+  Utilization utilization(const Worker& w) override {
+    Utilization u;
+    if (w.farmd.empty()) return u;
     Reply r = FarmClient(w.farmd, "", 8).status();
-    if (!r.ok() || !r.body.is_object() || !r.body.get("utilization").get("disk").is_number()) return -1;
-    return r.body.get("utilization").get("disk").as_double();
+    if (!r.ok() || !r.body.is_object()) return u;
+    const Json& j = r.body.get("utilization");
+    if (j.get("disk").is_number()) u.disk = j.get("disk").as_double();
+    if (j.get("mem").is_number()) u.mem = j.get("mem").as_double();
+    return u;
   }
   void cancel(const Worker& w, const std::string& id) override { FarmClient(w.farmd, "", 30).cancel(id); }
   Submitted submit_prio(const Worker& w, const std::string& key, long long wall, const std::string& lk, const std::string& lv, const std::string& script, int priority) override {

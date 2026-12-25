@@ -24,6 +24,7 @@
 
 #include "farm_args.hpp"
 #include "farm_driver.hpp"
+#include "farm_reap.hpp"
 
 namespace farmd {
 namespace drv {
@@ -116,6 +117,14 @@ std::string find_infra(const std::string& text) {
   return which;
 }
 
+long long slot_limit(const Worker& w, double mem_utilization) {
+  // With memory measurements (farmd's status.utilization.mem) the static cap is looser, a server per 4 GiB, and placement follows what is free now;
+  // without them it is the conservative one server per 6 GiB. fanout_slots in the worker's config overrides either.
+  if (w.fanout_slots > 0) return w.fanout_slots;
+  if (mem_utilization >= 0 && w.mem_gib > 0) return std::max(1LL, static_cast<long long>(w.mem_gib / 4.0));
+  return slots(w);
+}
+
 long long slots(const Worker& w, double gib_per_server) {
   // How many Bazel servers one worker may run at once: each is a JVM plus its compile actions, a few GiB, and the kernel kills the largest process
   // when the host runs out of swap. fanout_slots in the worker config overrides; without a known memory size the worker takes two.
@@ -193,6 +202,7 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
   std::deque<Chunk*> queue;
   for (auto& ck : R.chunks) queue.push_back(&ck);
   std::vector<Chunk*> running;
+  std::map<const Worker*, double> mem_util;   // the worker's memory utilization at the start of the round (-1: unknown)
   std::set<std::string> low_disk;   // workers refused a chunk for their disk, as of the last round
   auto erase = [](auto& v, Chunk* x) { v.erase(std::remove(v.begin(), v.end(), x), v.end()); };
   double stop_at = deadline > 0 ? deadline : env.now() + 8 * 3600;
@@ -201,6 +211,15 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
       for (Chunk* ck : running) { env.cancel(*ck->worker, ck->tid); ck->state = "cancelled"; }
       for (Chunk* ck : queue) ck->state = "cancelled";
       env.log("stopped: running tasks cancelled");
+      // farmd kills a task's process group; the Bazel server and the compilers it started are not in it and would go on building (and loading the worker):
+      // each cancelled chunk is followed by a cleanup over the worker's ssh
+      std::vector<Chunk*> to_reap(running.begin(), running.end());
+      par(to_reap, [&](Chunk* ck) {
+        reap::Outcome o = reap::reap_base(env, c, *ck->worker, ck->base, ck->tid);
+        env.log(fmt("%s: cancelled chunk %d/%s: %s", ck->worker->name.c_str(), ck->idx, ck->abi.c_str(),
+                    o.skipped ? ("base " + ck->base + " left alone: " + o.note).c_str() : fmt("%zu left-over processes stopped", o.killed.size()).c_str()));
+        return 0;
+      });
       break;
     }
     // collect
@@ -232,6 +251,10 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
       if (t.state == "queued" || t.state == "running") continue;
       erase(running, ck);
       std::string text = texts[ck];
+      if (t.state == "cancelled" && !ck->base.empty()) {   // somebody cancelled the task (farmctl task cancel): its Bazel server may still be building
+        reap::Outcome o = reap::reap_base(env, c, *w, ck->base, ck->tid);
+        env.log(fmt("%s: chunk %d/%s was cancelled outside this run; %s", w->name.c_str(), ck->idx, ck->abi.c_str(), o.skipped ? o.note.c_str() : fmt("%zu left-over processes stopped", o.killed.size()).c_str()));
+      }
       std::vector<std::string> failed = failed_packages(text);
       std::string infra = find_infra(text);
       if (t.state == "succeeded") {   // the task is `exec bazel ...`: its exit status is Bazel's (a long log can be truncated, so it is not read for success)
@@ -272,20 +295,21 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
       hooks->shared->publish_slots(hooks->tag, sl);
     };
     publish();
-    std::map<const Worker*, long long> rooms;
+    std::map<const Worker*, long long> rooms, added;
     if (!queue.empty()) {
       std::vector<const Worker*> asked;
       for (const auto& kv : by_abi) for (const Worker* w : kv.second) asked.push_back(w);
       bool check_disk = hooks && hooks->disk_limit > 0;
-      std::vector<std::pair<long long, double>> got = par(asked, [&](const Worker* w) {
+      std::vector<std::pair<long long, Env::Utilization>> got = par(asked, [&](const Worker* w) {
         long long r = env.room(*w);
-        return std::make_pair(r, check_disk && r >= 0 ? env.disk_utilization(*w) : -1.0);
+        return std::make_pair(r, r >= 0 ? env.utilization(*w) : Env::Utilization());
       });
       for (size_t i = 0; i < asked.size(); i++) {
         rooms[asked[i]] = got[i].first;
-        if (check_disk && got[i].second >= hooks->disk_limit) {   // farmd's own admission refuses at about this level: say so, clean the worker, place elsewhere
+        mem_util[asked[i]] = got[i].second.mem;
+        if (check_disk && got[i].second.disk >= hooks->disk_limit) {   // farmd's own admission refuses at about this level: say so, clean the worker, place elsewhere
           rooms[asked[i]] = 0;
-          if (!low_disk.count(asked[i]->name)) env.log(fmt("%s: disk %.0f%% full, no chunk is placed on it until it has been cleaned", asked[i]->name.c_str(), got[i].second * 100));
+          if (!low_disk.count(asked[i]->name)) env.log(fmt("%s: disk %.0f%% full, no chunk is placed on it until it has been cleaned", asked[i]->name.c_str(), got[i].second.disk * 100));
           low_disk.insert(asked[i]->name);
           if (hooks->low_disk) hooks->low_disk(*asked[i]);
         } else low_disk.erase(asked[i]->name);
@@ -301,7 +325,9 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
         long long mine = 0;
         for (const Chunk* x : running) if (x->worker == w) mine++;
         long long others = hooks && hooks->shared ? hooks->shared->others_running(hooks->tag, w->name) : 0;
-        r = std::min(r, slots(*w) - mine - others);   // the chunks of every run of this process on the worker share its memory
+        r = std::min(r, slot_limit(*w, mem_util[w]) - mine - others);   // the chunks of every run of this process on the worker share its memory
+        if (mem_util[w] >= 0 && w->mem_gib > 0)   // and what is free now (other people's builds count): a Bazel server needs about 6 GiB to start
+          r = std::min(r, static_cast<long long>(w->mem_gib * (1.0 - mem_util[w]) / 6.0) - added[w]);
         if (r > 0 && !(ck->worker == w && ck->attempt > 0 && pool.size() > 1)) cands.push_back({r, w});
       }
       if (cands.empty()) continue;
@@ -328,9 +354,11 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
       }
       if (s.kind != Sub::Ok) { ck->attempt--; continue; }
       ck->worker = w; ck->tid = s.id; ck->state = "running"; ck->slot = slot;
+      ck->base = base.empty() ? label + std::to_string(ck->idx) : base;
       erase(queue, ck);
       running.push_back(ck);
       rooms[w]--;
+      added[w]++;
       publish();
     }
     if (hooks && hooks->progress) {
