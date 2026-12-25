@@ -481,7 +481,7 @@ go)
     export CGO_ENABLED="${CGO_ENABLED:-1}" CGO_CFLAGS="${CGO_CFLAGS:+$CGO_CFLAGS }-I$DEPLOCAL/include -I$LOCALBASE/include" \
         CGO_LDFLAGS="${CGO_LDFLAGS:+$CGO_LDFLAGS }-L$DEPLOCAL/lib -L$LOCALBASE/lib"
     # vendor/modules.txt of a tree whose dependencies were extracted into vendor/ (nothing happens when it has one)
-    python3.12 "$(abs "$GOMODTXT")" "$WRKSRC"
+    "$(abs "$NIXTOOL")" gomodtxt "$WRKSRC"
     run_hooks post-configure "${POST_CONFIGURE:-}"
     run_hooks pre-build "${PRE_BUILD:-}"
     if [ -n "${DO_BUILD:-}" ]; then run_hooks do-build "$DO_BUILD"; else

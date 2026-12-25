@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libassuan-3.0.2.tar.bz2",
+ "version": "3.0.2",
+ "license": "LGPL21",
+ "origin": "security/libassuan",
+ "package": "//pkgs/security/libassuan",
+ "tarball_sha256": "d2931cdad266e633510f9970e1a2f346055e351bb19f9b78912475b8074c36f6",
+ "imported_patches": [
+  "patches/patch-configure"
+ ],
+ "result_digest": "ad9e68fdee270f6788cf2d94f764907c4cfa708ed3e60e7b75d1718dd9ee28d5",
+ "dropped_build_files": []
+}

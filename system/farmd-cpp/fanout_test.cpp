@@ -2,6 +2,8 @@
 // fanout places chunks by each worker's own room, retries elsewhere on refusal and loss, and only reports success when every chunk built
 // (port of scripts/fleet/fanout_test.py, against a scripted farm).
 #include <algorithm>
+#include <chrono>
+#include <thread>
 
 #include "farm_fake_env.hpp"
 
@@ -221,6 +223,106 @@ TEST(the_driver_waits_with_the_clock_it_is_given_and_gives_up_at_the_deadline) {
   env.room_fn["a1"] = [] { return 0; };
   auto r = go(env, c, kTargets, {"amd64"}, 2, 2, 3);   // the clock ticks once per call: three ticks are very few rounds
   CHECK(!all_state(r, "built"));
+}
+
+// Regression (live run of `farmctl build release`): a one-slot worker shared by a blocking run and a background run starved the background run
+// for ever (it left "one slot free" and had only one), and a slow worker was asked once per queued chunk, one after the other.
+TEST(two_runs_share_a_one_slot_worker_without_overcommitting_it_and_the_background_run_still_finishes) {
+  FarmConfig c = make_config({{"a1", "amd64"}});
+  c.workers[0].mem_gib = 6;                                // one Bazel server at a time
+  FakeEnv env;
+  std::mutex m;
+  std::map<std::string, int> polls;
+  std::set<std::string> done;
+  std::vector<std::string> order;
+  int active = 0, max_active = 0, n = 0;
+  env.submit_fn = [&](const Worker&, const std::string& key) {
+    std::lock_guard<std::mutex> l(m);
+    Submitted s; s.kind = Sub::Ok; s.id = "t" + std::to_string(++n);
+    polls[s.id] = 0; order.push_back(key);
+    max_active = std::max(max_active, ++active);
+    return s;
+  };
+  env.state_fn = [&](const Worker&, const std::string& id) {
+    std::lock_guard<std::mutex> l(m);
+    TaskInfo t; t.answered = true; t.state = "running";
+    if (++polls[id] >= 3) { t.state = "succeeded"; if (done.insert(id).second) active--; }
+    return t;
+  };
+  fanout::Shared shared;
+  fanout::Hooks fg, bg;
+  fg.shared = bg.shared = &shared;
+  fg.tag = "fg"; bg.tag = "bg"; bg.yield = true; bg.priority = -10;
+  std::map<std::string, std::vector<std::string>> tf = {{"amd64", {"//a:a", "//b:b", "//c:c"}}}, tb = {{"amd64", {"//d:d", "//e:e", "//f:f"}}};
+  fanout::RunResult rf, rb;
+  std::thread t([&] { rb = fanout::run_abis(env, c, make_profile(), kCommit, tb, 1, 2, "bg", 0, 0, &bg); });
+  rf = fanout::run_abis(env, c, make_profile(), kCommit, tf, 1, 2, "fg", 0, 0, &fg);
+  t.join();
+  CHECK(all_state(rf, "built"));
+  CHECK(all_state(rb, "built"));                           // not starved
+  CHECK_EQ(max_active, 1);                                 // and never two servers on the one-slot worker
+  CHECK_EQ(order.size(), size_t(6));
+  size_t last_fg = 0, first_bg = 99;
+  for (size_t i = 0; i < order.size(); i++) { if (order[i].rfind("fg-", 0) == 0) last_fg = i; else first_bg = std::min(first_bg, i); }
+  CHECK(last_fg < first_bg);                               // the blocking run goes first
+}
+
+TEST(a_slow_worker_is_asked_once_per_round_not_once_per_queued_chunk_and_does_not_hold_up_the_others) {
+  FarmConfig c = make_config({{"a1", "amd64"}, {"r1", "aarch64"}});
+  FakeEnv env;
+  env.room_fn["a1"] = [] { std::this_thread::sleep_for(std::chrono::milliseconds(150)); return 2; };   // a worker saturated by somebody else's build
+  std::map<std::string, std::vector<std::string>> t = {{"amd64", {"//a:a", "//b:b", "//c:c", "//d:d", "//e:e", "//f:f"}}, {"aarch64", {"//a:a", "//b:b", "//c:c", "//d:d", "//e:e", "//f:f"}}};
+  auto t0 = std::chrono::steady_clock::now();
+  auto r = fanout::run_abis(env, c, make_profile(), kCommit, t, 1, 2, "fo", 0, 0, nullptr);
+  double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+  CHECK(all_state(r, "built"));
+  CHECK_MSG(secs < 1.2, secs);                             // one question per round (about 0.15 s each), not six
+  size_t first_r1 = 99;
+  for (size_t i = 0; i < env.submitted.size(); i++) if (env.submitted[i].first == "r1") { first_r1 = i; break; }
+  CHECK(first_r1 <= 3);                                    // the aarch64 chunks are placed in the first round
+}
+
+// Regression (live release run): a UTF-8 file name in a source tree failed on every worker because the Bazel client's JVM read names as ISO-8859-1.
+TEST(the_worker_script_gives_bazel_a_utf8_locale_and_jvm_as_startup_options_before_the_verb) {
+  FarmConfig c = make_config({{"a1", "amd64"}});
+  std::string sc = fanout::build_script(c, make_profile(), c.workers[0], std::string(12, 'c'), "fo", 0, "amd64", {"//a:a"});
+  CHECK(sc.find("LANG=C.UTF-8") != std::string::npos && sc.find("LC_ALL=C.UTF-8") != std::string::npos);
+  size_t jvm = sc.find("--host_jvm_args=-Dfile.encoding=UTF-8"), jnu = sc.find("--host_jvm_args=-Dsun.jnu.encoding=UTF-8"), build = sc.find(" build "), root = sc.find("--output_user_root=");
+  CHECK(jvm != std::string::npos && jnu != std::string::npos);
+  CHECK(jvm < build && jnu < build && root < build);        // startup options come before the verb
+}
+
+TEST(network_flakes_during_a_fetch_are_infrastructure_failures_that_are_retried) {
+  for (const char* t : {"<urlopen error [Errno 110] Connection timed out>", "urllib.error.URLError: x", "Network is unreachable", "read timed out", "HTTP Error 503: Service Unavailable",
+                        "Connection reset by peer", "ConnectionResetError: [Errno 104]", "Error downloading [https://x] to /y", "Failed to fetch repository", "rctx.download failed"})
+    CHECK_MSG(!fanout::find_infra(t).empty(), t);
+  FarmConfig c = make_config({{"a1", "amd64"}, {"a2", "amd64"}});
+  FakeEnv env;
+  env.log_fn = [&](const Worker&, const std::string& id) { return id == "t1" ? std::string("ERROR: fetching qt6: urllib.error.URLError: <urlopen error timed out>") : std::string("INFO: ok"); };
+  auto r = go(env, c, {"//a:a"}, {"amd64"}, 1);
+  CHECK(all_state(r, "built"));                             // the second attempt, elsewhere, built it
+  CHECK_EQ(env.submitted.size(), size_t(2));
+}
+
+TEST(failed_chunks_name_their_failed_labels_and_their_logs_are_read_all_at_once) {
+  FarmConfig c = make_config({{"a1", "amd64"}, {"a2", "amd64"}});
+  FakeEnv env;
+  env.room_fn["a1"] = [] { return 6; }; env.room_fn["a2"] = [] { return 6; };
+  env.log_fn = [&](const Worker&, const std::string& id) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(150));   // a log through a slow tunnel
+    std::string script;
+    { std::lock_guard<std::mutex> l(env.mu); script = env.tasks.at(id).script; }
+    size_t at = script.rfind(" //") + 1;
+    std::string lbl = script.substr(at, script.find(';', at) - at);
+    return "ERROR: /w/BUILD.bazel:1:1: Building upstream package x failed: " + lbl + "\nFAILED: Build did NOT complete successfully";
+  };
+  std::vector<std::string> ts = {"//a:a", "//b:b", "//c:c", "//d:d", "//e:e", "//f:f"};
+  auto t0 = std::chrono::steady_clock::now();
+  auto r = go(env, c, ts, {"amd64"}, 1);
+  double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+  CHECK(all_state(r, "failed"));
+  for (const auto& ck : r.chunks) CHECK(ck.failed_labels == ck.targets);
+  CHECK_MSG(secs < 0.7, secs);                              // read one after the other, six logs take 0.9 s
 }
 
 TEST_MAIN()

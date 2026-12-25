@@ -33,9 +33,9 @@ def _nix_pkg_impl(ctx):
     rdeps = ctx.actions.declare_file(d + "/rdeps.txt")
     meta = ctx.actions.declare_file(d + "/meta.json")
 
-    inputs = [ctx.file._stage]
+    inputs = []
     args = ctx.actions.args()
-    args.add(ctx.file._stage.path)
+    args.add("stage")
     args.add("--pname", info.pname)
     args.add("--version", info.version)
     args.add("--origin", info.origin)
@@ -73,13 +73,12 @@ def _nix_pkg_impl(ctx):
     args.add("--out-rdeps", rdeps.path)
     args.add("--out-meta", meta.path)
 
-    ctx.actions.run_shell(
+    ctx.actions.run(
+        executable = ctx.executable._nixtool,
         inputs = inputs,
         outputs = [tree, tarball, manifest, needs, provides, rdeps, meta],
         mnemonic = "NixPkgStage",
         progress_message = "Staging unified Nix package %s" % info.pname,
-        command = 'exec python3 "$@"',
-        use_default_shell_env = True,
         arguments = [args],
     )
 
@@ -125,7 +124,7 @@ nix_pkg = rule(
     attrs = {
         "pkg": attr.label(mandatory = True, providers = [PkgOutputInfo]),
         "system": attr.string(default = "x86_64-freebsd", doc = "Target Nix system: x86_64-freebsd, aarch64-freebsd, x86_64-linux or aarch64-linux."),
-        "_stage": attr.label(default = "//build/nix:stage.py", allow_single_file = True),
+        "_nixtool": attr.label(default = "//build/tools:nixtool", executable = True, cfg = "exec"),
         "_builder": attr.label(default = "//build/nix:builder.sh", allow_single_file = True),
         "_template": attr.label(default = "//build/nix:pkg.nix.tpl", allow_single_file = True),
     },
@@ -140,7 +139,7 @@ def _nix_system_index_impl(ctx):
     list_file = ctx.actions.declare_file(ctx.label.name + ".list")
 
     rows = []
-    inputs = [ctx.file._index, list_file]
+    inputs = [list_file]
     for p in ctx.attr.pkgs:
         info = p[NixPkgInfo]
         rel_dir = (p.label.package + "/" + info.pkg_dir) if p.label.package else info.pkg_dir
@@ -149,7 +148,7 @@ def _nix_system_index_impl(ctx):
     ctx.actions.write(list_file, "\n".join(sorted(rows)) + "\n")
 
     args = ctx.actions.args()
-    args.add(ctx.file._index.path)
+    args.add("index")
     args.add("--list", list_file.path)
     args.add("--out-nix", out_nix.path)
     args.add("--out-unresolved", out_unres.path)
@@ -160,13 +159,12 @@ def _nix_system_index_impl(ctx):
     if ctx.attr.allow_unresolved:
         args.add("--allow-unresolved")
 
-    ctx.actions.run_shell(
+    ctx.actions.run(
+        executable = ctx.executable._nixtool,
         inputs = inputs,
         outputs = [out_nix, out_unres, out_report, out_names],
         mnemonic = "NixSystemIndex",
         progress_message = "Resolving unified Daemonarchy package index %s" % ctx.label.name,
-        command = 'exec python3 "$@"',
-        use_default_shell_env = True,
         arguments = [args],
     )
     return [
@@ -190,6 +188,6 @@ nix_system_index = rule(
             default = False,
             doc = "Fail closed by default; set True only for diagnostic partial-closure inspections.",
         ),
-        "_index": attr.label(default = "//build/nix:index.py", allow_single_file = True),
+        "_nixtool": attr.label(default = "//build/tools:nixtool", executable = True, cfg = "exec"),
     },
 )

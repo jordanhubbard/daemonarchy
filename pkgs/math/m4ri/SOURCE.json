@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/malb/m4ri/tar.gz/20260122",
+ "sha256": "68196ed43bc2f20f8cf84433ff5d7161bf71011f2f429ce3c70b372740f4d4cf",
+ "strip_prefix": "m4ri-20260122",
+ "version": "20260122",
+ "license": "GPLv2+",
+ "origin": "math/m4ri",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "2bb78bf9635e5ea99e6866167d834ebf815b4fb93157db12c2319ab91d27f759",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

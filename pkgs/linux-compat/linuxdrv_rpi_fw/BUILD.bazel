@@ -11,18 +11,12 @@ kmod(
         "s:compat/linuxkpi/kbi_providers/linuxdrv_rpi_fw_kbi.c",
     ],
     export_syms_kind = "yes",
-    local = ["linuxdrv_rpi_fw_kmod.c"],
 )
 
 daemonarchy_pkg(
     name = "linuxdrv_rpi_fw_pkg",
     aliases = ["linuxdrv-rpi-fw-kmod"],
-    deps = [
-        "//pkgs/linux-compat/linuxdrv_core:linuxdrv_core_pkg",
-        "//pkgs/linux-compat/linuxdrv_drm:linuxdrv_drm_pkg",
-        "//pkgs/linux-compat/linuxdrv_loader:linuxdrv_loader_pkg",
-        "//pkgs/linux-compat/linuxdrv_platform_of:linuxdrv_platform_of_pkg",
-    ],
+    rdeps = ["linuxdrv-core-kmod", "linuxdrv-drm-kmod", "linuxdrv-loader-kmod", "linuxdrv-platform-of-kmod"],
     files = {
         ":linuxdrv_rpi_fw": "boot/modules:0555",
     },

@@ -50,12 +50,16 @@ farmctl fanout --config fleet/farm.local.json --commit REF --targets targets.txt
     --abis amd64,aarch64 --chunk 100 --retries 2 --report report.json
 ```
 
-- `targets.txt` holds one Bazel label per line. `farmctl farm targets --config CONFIG COMMIT` prints the sorted target list per ABI; whether its output can be fed to `--targets` unchanged is not verified here.
+- This is the building block of [release builds](release-builds.md) (`farmctl build world|ports|release`), which enumerate the targets from the manifests. `targets.txt` holds one Bazel label per line. `farmctl farm targets --config CONFIG COMMIT` prints the sorted target list per ABI; whether its output can be fed to `--targets` unchanged is not verified here.
 - The commit's tree is put on every reachable worker first (as shards, see [source shards](source-shards.md)); a worker that cannot get it is not used.
 - Each chunk is placed on the worker with the most room. A worker that answers "reject" (its own CPU, memory, disk I/O or queue pressure) is not asked again until it has room. A worker that stops answering is treated as away and its chunks are queued for the others. Infrastructure failures are retried elsewhere up to `--retries`; a real build error is reported as failed and not retried.
 - The exit status is 0 only if every chunk built on every ABI. `--report FILE` writes the JSON summary (workers used and excluded, per-ABI counts). `--no-sync` skips the tree distribution.
 
 The older static partitioner is `farmctl farm sync|targets|plan|run|stop --config CONFIG COMMIT` (`run --mode fill|topup|proof`; the old order `farmctl farm CONFIG run COMMIT` also works); `farmctl farm --help` lists the modes. `farmctl scrape` records the farm over time (see below). These replaced `scripts/fleet/farm.py`, `fanout.py` and `o13y-scrape.py`; every flag and the config file formats (`farm.json` with `workers`, `cache_url`, `workdir`, `out_root`; the targets file, one label per line) are unchanged. The `farmctl` key of the config is no longer read: the drivers talk to each worker's `farmd` endpoint in-process.
+
+## Release builds: farmctl build world, ports and release
+
+`farmctl build world` (the base manifest), `farmctl build ports` (the `everything` manifest: every buildable package) and `farmctl build release` (base and desktop as release blockers, everything advisory behind them) run the fan-out above for you: they find your farm (a farm of one without a fleet), enumerate the targets from the distribution manifests, build with back-pressure, retries and failover, keep going past failures and report per manifest and ABI, with `--resume` and `--detach`. See [release builds](release-builds.md). `make buildworld` and `make -C /usr/ports build-all` run them.
 
 ## Operating the farm
 

@@ -73,6 +73,13 @@ struct FakeEnv : Env {
     s.kind = Sub::Ok; s.id = id;
     return s;
   }
+  std::vector<std::pair<std::string, int>> priorities;             // (key, priority) of every submit_prio
+  std::vector<std::string> cancelled;                              // task ids cancelled
+  Submitted submit_prio(const Worker& w, const std::string& key, long long wall, const std::string& lk, const std::string& lv, const std::string& script, int prio) override {
+    { std::lock_guard<std::mutex> l(mu); priorities.push_back({key, prio}); }
+    return submit(w, key, wall, lk, lv, script);
+  }
+  void cancel(const Worker&, const std::string& id) override { std::lock_guard<std::mutex> l(mu); cancelled.push_back(id); }
   TaskInfo task(const Worker& w, const std::string& id) override {
     TaskInfo ti;
     { std::lock_guard<std::mutex> l(mu); if (away.count(w.name)) return ti; }

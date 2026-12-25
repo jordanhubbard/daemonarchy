@@ -3,7 +3,7 @@
 - **Status:** active
 - **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
 - **Completion / archival evidence:** `//tools/portgen:portgen_test` (C++; the 9 checks of the former Python test plus shlex, modifier and JSON checks; the C++ generator was diffed against the former Python one on `plan`, `show` for 2913 ports and `gen` for 374 ports, byte-identical); the generated packages built on the FreeBSD amd64 worker `msibsd` through farmd (`bazel build --config=freebsd --remote_cache=...`), 131 packages when written (2026-12-21), every one building on amd64. As of 2026-12-24 the tree holds 130 generated packages (their `BUILD.bazel` carry the generator header); #1140 regenerated them and reports their Nix packages building on 130/130 aarch64 and 129/130 amd64 targets (not re-run here). See [aarch64-followups.md](aarch64-followups.md)
-- **Method:** `tools/portgen` (C++17, `//tools/portgen`) reads a port's Makefile, distinfo and files/ (no make), fetches the distfile (upstream URL for GitHub, otherwise the FreeBSD distfile cache by file name; the SHA-256 must equal distinfo), has `build/fetch/unpack_upstream.py` unpack and patch it, and writes `pkgs/<category>/<name>/{BUILD.bazel,SOURCE.json,src,patches}`
+- **Method:** `tools/portgen` (C++17, `//tools/portgen`) reads a port's Makefile, distinfo and files/ (no make), fetches the distfile (upstream URL for GitHub, otherwise the FreeBSD distfile cache by file name; the SHA-256 must equal distinfo), has `srcref import` (`build/fetch/srcref.cc`) unpack and patch it, and writes `pkgs/<category>/<name>/{BUILD.bazel,SOURCE.json,src,patches}`
 - **Related:** [super-source architecture](monorepo-supersource-architecture.md), [ports expansion plan](ports-expansion-plan.md), [import mechanics](monorepo-import-mechanics.md)
 
 ## Why
@@ -42,4 +42,4 @@ Of the 671 ports in scope: 64 were native when the tool was written, the generat
 
 - aarch64 builds of the generated packages: reported by #1140 (130/130 Nix packages), not re-verified for this page (x86 first).
 - Option states other than the defaults, hooks with conditionals, and ports with several distfiles.
-- The generated packages are not yet wired into the base and desktop closures; `build/closure/closure.py` reports where they stand.
+- The generated packages are not yet wired into the base and desktop closures; `//build/closure:check_targets` states which default entries still lack a target.

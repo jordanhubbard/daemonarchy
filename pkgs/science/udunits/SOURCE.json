@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/udunits-2.2.28.tar.gz",
+ "sha256": "590baec83161a3fd62c00efa66f6113cec8a7c461e3f61a5182167e0cc5d579e",
+ "strip_prefix": "udunits-2.2.28",
+ "version": "2.2.28",
+ "license": "UCAR_UNIDATA",
+ "origin": "science/udunits",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-lib-xml.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "8f982b63cf474d90fe364e99aedd795683e1324ed2ce083d1fcded62cc0fbb18"
+}

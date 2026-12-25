@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/LadySerenaKitty-diffcode-4ae08b53b657ad2aa6816123b49709d903e4593c_GL0.tar.gz",
+ "version": "1.2",
+ "license": "BSD2CLAUSE",
+ "origin": "security/diffcode",
+ "package": "//pkgs/security/diffcode",
+ "tarball_sha256": "051d0ab36deb492509f477110ad491af9f034dbdcf7de771913f26ca0571d1cf",
+ "imported_patches": [],
+ "result_digest": "603616cfdd9b4907a8a1dd664bd4d0e790a21bd61b15b0d23d210a80cfc13ff8",
+ "dropped_build_files": []
+}

@@ -22,6 +22,7 @@ cc_library(
         "farm_driver.cpp",
         "farm_exec.cpp",
         "fanout.cpp",
+        "release_build.cpp",
         "scrape.cpp",
         "srcsync_adapter.cpp",
         "checkpoint.cpp",
@@ -52,6 +53,7 @@ cc_library(
         "farm.hpp",
         "farm_args.hpp",
         "farm_driver.hpp",
+        "release_build.hpp",
         "farm_exec.hpp",
         "scrape.hpp",
         "srcsync_adapter.hpp",
@@ -358,6 +360,14 @@ cc_test(
     srcs = ["farm_driver_test.cpp", "farm_fake_env.hpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
     data = ["//:fleet/farm.example.json"],
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "release_build_test",
+    srcs = ["release_build_test.cpp", "farm_fake_env.hpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    data = ["//profiles:manifests"],
     deps = [":farmd_core"],
 )
 

@@ -1,0 +1,14 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/potrace-1.16.tar.gz",
+ "version": "1.16",
+ "license": "GPLv2",
+ "origin": "graphics/libpotrace",
+ "package": "//pkgs/graphics/libpotrace",
+ "tarball_sha256": "be8248a17dedd6ccbaab2fcc45835bb0502d062e40fbded3bc56028ce5eb7acc",
+ "imported_patches": [
+  "patches/patch-Makefile.in",
+  "patches/patch-src-Makefile.in"
+ ],
+ "result_digest": "991975ec96d996b81fb186e59321d9b3d663747322ef51c3a4120541e71d267c",
+ "dropped_build_files": []
+}

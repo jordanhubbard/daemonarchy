@@ -1,8 +1,6 @@
 package(default_visibility = ["//visibility:public"])
 
+# The tools are C++ (//build/tools:disttool: pack, stat, measure, mkindex, mkdist); the dist_set rule is defs.bzl.
 exports_files([
-    "dist.py",
-    "measure.py",
     "defs.bzl",
-    "mkindex.py",
 ])

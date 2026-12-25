@@ -6,6 +6,8 @@
 - **Method:** on 2026-12-23, for every top-level entry of `main` (at `5c344c7c89` plus the open taxonomy PRs): files tracked, commits that touched it since 1.7 work began (2026-12-16), and the non-documentation files outside the tree that name it (`git grep` outside `docs/`, `verification/`, `pkgs/`, the provenance records and the tree itself). Not done: no build or test was run to prove a tree unused, so "no consumer" means no reference was found, and each retirement must still pass `bazel query //...` and the test suite.
 - **Related:** [monorepo taxonomy](monorepo-taxonomy.md), [monorepo unification plan](monorepo-unification-plan.md)
 
+> **Tooling retired (2026-12-24, [python-removal](python-removal.md)):** `build/cutover/retire_cutover.py` was deleted after it did its work (`--apply`, #1131); `retire-at-cutover.tsv` and `reviewed.tsv` stay as the record. The tool remains in git history, last at `611080faad`.
+
 ## Directive (operator)
 
 Audit first, then retire the 1.6-only trees (2026-12-23). Anything slated for removal is removed outright, never renamed first. Obsolete

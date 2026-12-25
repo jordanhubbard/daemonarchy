@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/pothosware/SoapySDR/tar.gz/soapy-sdr-0.8.1",
+ "version": "soapy-sdr-0.8.1",
+ "license": "BSL",
+ "origin": "misc/soapysdr",
+ "package": "//pkgs/misc/soapysdr",
+ "tarball_sha256": "a508083875ed75d1090c24f88abef9895ad65f0f1b54e96d74094478f0c400e6",
+ "imported_patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "result_digest": "b842b9d818c55403c745c1a1808e951c4e4d28950edb8bb46d441f1473c4c679",
+ "dropped_build_files": []
+}

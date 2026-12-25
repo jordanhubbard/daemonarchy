@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/team-charls/charls/tar.gz/2.4.4",
+ "sha256": "fbd712903d61306ad00d5fa5029a9882630c7311ca487f48d2d76000956e8ff9",
+ "strip_prefix": "charls-2.4.4",
+ "version": "2.4.4",
+ "license": "BSD3CLAUSE",
+ "origin": "graphics/charls",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "3b5f477ff5607a393dc183dfeedb0d04f734f46a5c980a3707bb7c45b0d8b1df"
+}

@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/geos-3.15.0.tar.bz2",
+ "sha256": "d5e5192a686d065eaed082de14dd26244c5c8e02bff16b2c6cce3265f648e00e",
+ "strip_prefix": "geos-3.15.0",
+ "version": "3.15.0",
+ "license": "LGPL21",
+ "origin": "graphics/geos",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt",
+  "patches/patch-tools-CMakeLists.txt"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "02a00c3fdad8820493cc1db1dfe075e262ceed7402edd8de05ecf1da5539876a"
+}

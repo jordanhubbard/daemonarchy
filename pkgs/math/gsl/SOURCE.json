@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/gsl-2.8.tar.gz",
+ "sha256": "6a99eeed15632c6354895b1dd542ed5a855c0f15d9ad1326c6fe2b2c9e423190",
+ "strip_prefix": "gsl-2.8",
+ "version": "2.8",
+ "license": "GPLv3",
+ "origin": "math/gsl",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-ieee-utils__fp.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "a65a0d4237fe4cbb20f265b228cb83329be082053f8b74bcd82718ccb96edf42"
+}

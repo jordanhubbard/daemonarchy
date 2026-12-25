@@ -13,7 +13,6 @@ kmod(
         "g:device_if.h",
     ],
     export_syms_kind = "yes",
-    local = ["linuxdrv_platform_of_kmod.c"],
     m_files = {
         "bus_if": "kern/bus_if.m",
         "device_if": "kern/device_if.m",
@@ -23,10 +22,7 @@ kmod(
 daemonarchy_pkg(
     name = "linuxdrv_platform_of_pkg",
     aliases = ["linuxdrv-platform-of-kmod"],
-    deps = [
-        "//pkgs/linux-compat/linuxdrv_core:linuxdrv_core_pkg",
-        "//pkgs/linux-compat/linuxdrv_loader:linuxdrv_loader_pkg",
-    ],
+    rdeps = ["linuxdrv-core-kmod", "linuxdrv-loader-kmod"],
     files = {
         ":linuxdrv_platform_of": "boot/modules:0555",
     },

@@ -4,6 +4,17 @@
 
 ### Added (1.7, on `main`)
 
+- No Python in the monorepo maintainer tooling of `build/closure`, `build/fetch`, `build/cutover` and `build/tests`: the
+  default-entry check is C++ (`bazel run //build/closure:check_targets -- --tree .`, test `//build/closure:check_targets_test`); the
+  label check, the `pkgs/INDEX` generator and the world-member generator are Lua 5.4 (`lua5.4 build/closure/check_labels.lua`,
+  `build/fetch/genindex.lua`, `build/gen_world_members.lua [--check]`, replacing `check-world.sh`). The monorepo importer and its
+  generators, the status reports (`closure.py`, `default_closure.py`), `ports_rank.py`, `gen_man_layout.py` and `retire_cutover.py`
+  are retired: the import is finished and their output is committed. See `docs/roadmap/python-removal.md`.
+- Release builds on your farm: `farmctl build world`, `ports` and `release` (aliases `farmctl world|ports|release`; `make buildworld` and
+  `make -C /usr/ports build-all` run them) build the distribution manifests `base`, `desktop` and the new generated `everything`
+  (`profiles/everything.manifest.json`: every buildable package) on the farm, per ABI, with back-pressure, retries, `--resume`,
+  `--detach` and a per-manifest report. `base` and `desktop` are release blockers; `everything` is advisory (exit status 3).
+  The local farmd is a valid farm of one. See `docs/release-builds.md`.
 - Developer documentation for 1.7: the "Developing Daemonarchy 1.7" quick start in `HACKING.md`, READMEs for
   `build/`, `pkgs/`, `system/`, `system/farmd-cpp/`, `boot/`, `fleet/`, `scripts/fleet/`, `tools/`, `tools/portgen/`,
   `tools/mkviews/` and `build/platforms/`, and user guides (`docs/farm-usage.md`, `build-with-bazel.md`,

@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/google/libultrahdr/tar.gz/v2.0.2",
+ "sha256": "aa8d193bb887c348c419780511dd03b374f4e07af8812b6d3f80c8537cf1ef2c",
+ "strip_prefix": "libultrahdr-2.0.2",
+ "version": "v2.0.2",
+ "license": "APACHE20 MIT",
+ "origin": "graphics/libultrahdr",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "0aea7c71976624c46fa31847910513d069723a23eabab8710812c96352ad7f22",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

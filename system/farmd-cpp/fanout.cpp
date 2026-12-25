@@ -20,6 +20,7 @@
 #include <fstream>
 #include <regex>
 #include <sstream>
+#include <thread>
 
 #include "farm_args.hpp"
 #include "farm_driver.hpp"
@@ -54,7 +55,10 @@ const std::vector<std::string>& infra_patterns() {
   static const std::vector<std::string> p = {
       "Server terminated abruptly", "No such file or directory", "Connection refused", "Connection timed out", "Disc quota", "out of swap", "unreachable",
       "Broken pipe", "Unknown host", "Error accessing registry", "Temporary failure in name resolution", "Could not resolve host",
-      "still trying to connect to local Bazel server"};
+      "still trying to connect to local Bazel server",
+      // a flaky network while a source is fetched (a urllib or Bazel downloader error), not a build error
+      "urlopen error", "URLError", "Network is unreachable", "timed out", "HTTP Error 5", "Connection reset", "ConnectionResetError", "Error downloading", "Failed to fetch",
+      "rctx.download"};
   return p;
 }
 
@@ -88,6 +92,16 @@ int has_tree(Env& env, const FarmConfig& c, const Worker& w, const std::string& 
   ExecResult r = env.rsh(w, "test -f " + dirs(c, w, c12).first + "/.synced", nullptr, 45);
   if (r.timed_out) return -1;
   return r.rc == 0 ? 1 : (r.rc == 1 ? 0 : -1);
+}
+
+// f(item) for every item at once, each in its own thread: one slow or silent worker must not hold up the questions to the others.
+template <class T, class F>
+auto par(const std::vector<T>& items, F f) -> std::vector<decltype(f(items[0]))> {
+  std::vector<decltype(f(items[0]))> out(items.size());
+  std::vector<std::thread> th;
+  for (size_t i = 0; i < items.size(); i++) th.emplace_back([&, i] { out[i] = f(items[i]); });
+  for (auto& t : th) t.join();
+  return out;
 }
 
 }  // namespace
@@ -136,12 +150,27 @@ std::string build_script(const FarmConfig& c, const Profile& p, const Worker& w,
   // resident for hours. Dozens of finished chunks exhausted the swap of a 31 GiB worker and the kernel began killing the servers that were working.
   auto d = dirs(c, w, c12);
   std::string root = d.second + "/" + label + std::to_string(idx);
-  return "cd " + d.first + " && export PATH=$HOME/bz/bin:$PATH && bazel --output_user_root=" + root + " build " + join(flags, " ") + " " + join(targets, " ") + "; rc=$?; "
+  // UTF-8 for the Bazel client and its JVM: with no UTF-8 locale the JVM reads file names as ISO-8859-1 and a source tree with names like
+  // "utf8-test-ßµ™∃" or "这" fails on every worker ("error reading file"). JVM arguments are startup options, so they come before the verb.
+  return "cd " + d.first + " && export PATH=$HOME/bz/bin:$PATH LANG=C.UTF-8 LC_ALL=C.UTF-8 && bazel --host_jvm_args=-Dfile.encoding=UTF-8 --host_jvm_args=-Dsun.jnu.encoding=UTF-8 "
+         "--output_user_root=" + root + " build " + join(flags, " ") + " " + join(targets, " ") + "; rc=$?; "
          "bazel --output_user_root=" + root + " shutdown >/dev/null 2>&1; rm -rf " + root + "/install " + root + "/execroot 2>/dev/null; exit $rc";
 }
 
 RunResult run(Env& env, const FarmConfig& c, const Profile& p, const std::string& commit, const std::vector<std::string>& targets, const std::vector<std::string>& abis,
               size_t chunk, int retries, const std::string& label, double poll, double deadline) {
+  std::map<std::string, std::vector<std::string>> per;
+  for (const auto& abi : abis) per[abi] = targets;
+  RunResult R = run_abis(env, c, p, commit, per, chunk, retries, label, poll, deadline, nullptr);
+  // the historical order: by ABI as asked
+  std::stable_sort(R.chunks.begin(), R.chunks.end(), [&](const Chunk& a, const Chunk& b) {
+    return std::find(abis.begin(), abis.end(), a.abi) < std::find(abis.begin(), abis.end(), b.abi);
+  });
+  return R;
+}
+
+RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::string& commit, const std::map<std::string, std::vector<std::string>>& targets, size_t chunk,
+                   int retries, const std::string& label, double poll, double deadline, const Hooks* hooks) {
   RunResult R;
   std::string c12 = commit.substr(0, 12);
   std::map<std::string, std::vector<const Worker*>> by_abi;
@@ -153,20 +182,39 @@ RunResult run(Env& env, const FarmConfig& c, const Profile& p, const std::string
       env.log(w.name + " is not used: " + R.excluded[w.name]);
     }
   }
-  auto groups = cut(targets, chunk);
-  R.chunks.reserve(abis.size() * groups.size());
-  for (const auto& abi : abis)
-    for (size_t i = 0; i < groups.size(); i++) { Chunk ck; ck.idx = static_cast<int>(i); ck.abi = abi; ck.targets = groups[i]; R.chunks.push_back(ck); }
+  for (const auto& kv : targets) {
+    auto groups = cut(kv.second, chunk);
+    for (size_t i = 0; i < groups.size(); i++) { Chunk ck; ck.idx = static_cast<int>(i); ck.abi = kv.first; ck.targets = groups[i]; R.chunks.push_back(ck); }
+  }
   std::deque<Chunk*> queue;
   for (auto& ck : R.chunks) queue.push_back(&ck);
   std::vector<Chunk*> running;
   auto erase = [](auto& v, Chunk* x) { v.erase(std::remove(v.begin(), v.end(), x), v.end()); };
   double stop_at = deadline > 0 ? deadline : env.now() + 8 * 3600;
   while ((!queue.empty() || !running.empty()) && env.now() < stop_at) {
+    if (hooks && hooks->stop && hooks->stop()) {   // asked to stop (Ctrl-C): cancel what is running here and give up on the rest
+      for (Chunk* ck : running) { env.cancel(*ck->worker, ck->tid); ck->state = "cancelled"; }
+      for (Chunk* ck : queue) ck->state = "cancelled";
+      env.log("stopped: running tasks cancelled");
+      break;
+    }
     // collect
-    for (Chunk* ck : std::vector<Chunk*>(running.begin(), running.end())) {
+    std::vector<Chunk*> polled(running.begin(), running.end());
+    std::vector<TaskInfo> infos = par(polled, [&](Chunk* c) { return env.task(*c->worker, c->tid); });   // all at once: a slow worker costs one timeout, not one per chunk
+    // the logs of the tasks that ended badly, all at once: each can be megabytes through a tunnel, and read one after the other they stalled the whole run
+    // (and its progress) for many minutes. A log is read only to explain a failure.
+    std::map<Chunk*, std::string> texts;
+    {
+      std::vector<Chunk*> need;
+      for (size_t pi = 0; pi < polled.size(); pi++)
+        if (infos[pi].answered && infos[pi].state != "queued" && infos[pi].state != "running" && infos[pi].state != "succeeded") need.push_back(polled[pi]);
+      std::vector<std::string> got = par(need, [&](Chunk* c) { return env.task_log(*c->worker, c->tid); });
+      for (size_t i = 0; i < need.size(); i++) texts[need[i]] = got[i];
+    }
+    for (size_t pi = 0; pi < polled.size(); pi++) {
+      Chunk* ck = polled[pi];
       const Worker* w = ck->worker;
-      TaskInfo t = env.task(*w, ck->tid);
+      TaskInfo t = infos[pi];
       if (!t.answered) {
         R.away[w->name] = env.now();
         env.log(fmt("%s not answering; chunk %d/%s goes back to the queue", w->name.c_str(), ck->idx, ck->abi.c_str()));
@@ -178,7 +226,7 @@ RunResult run(Env& env, const FarmConfig& c, const Profile& p, const std::string
       R.away.erase(w->name);
       if (t.state == "queued" || t.state == "running") continue;
       erase(running, ck);
-      std::string text = t.state != "succeeded" ? env.task_log(*w, ck->tid) : "";   // a log is megabytes through a tunnel: read it only to explain a failure
+      std::string text = texts[ck];
       std::vector<std::string> failed = failed_packages(text);
       std::string infra = find_infra(text);
       if (t.state == "succeeded") {   // the task is `exec bazel ...`: its exit status is Bazel's (a long log can be truncated, so it is not read for success)
@@ -198,27 +246,50 @@ RunResult run(Env& env, const FarmConfig& c, const Profile& p, const std::string
       } else {
         ck->state = "failed";
         ck->failed = failed.empty() ? std::vector<std::string>{"(see log)"} : failed;
+        ck->failed_labels = failed_labels(text, ck->targets);
         env.log(fmt("chunk %d/%s FAILED on %s: %s", ck->idx, ck->abi.c_str(), w->name.c_str(), head(join(ck->failed, ", "), 120).c_str()));
       }
     }
-    // place: the worker with the most room that is accepting; one that refuses is not asked again this round
+    if (hooks && hooks->progress) {   // what was just collected is shown now, not after the placement round
+      size_t up = 0;
+      for (const auto& kv : by_abi) up += kv.second.size();
+      hooks->progress(R.chunks, up, R.excluded.size());
+    }
+    // place: the worker with the most room that is accepting; each worker is asked once per round, all at once, and one that refuses is not asked again
+    auto publish = [&]() {
+      if (!hooks || !hooks->shared) return;
+      std::map<std::string, long long> r, q;
+      for (const Chunk* x : running) r[x->worker->name]++;
+      for (const Chunk* x : queue) q[x->abi]++;
+      hooks->shared->publish(hooks->tag, r, q);
+    };
+    publish();
+    std::map<const Worker*, long long> rooms;
+    if (!queue.empty()) {
+      std::vector<const Worker*> asked;
+      for (const auto& kv : by_abi) for (const Worker* w : kv.second) asked.push_back(w);
+      std::vector<long long> got = par(asked, [&](const Worker* w) { return env.room(*w); });
+      for (size_t i = 0; i < asked.size(); i++) rooms[asked[i]] = got[i];
+    }
     for (Chunk* ck : std::vector<Chunk*>(queue.begin(), queue.end())) {
+      if (hooks && hooks->yield && hooks->shared && hooks->shared->others_queued(hooks->tag, ck->abi) > 0) continue;   // the blocking run goes first
       std::vector<std::pair<long long, const Worker*>> cands;
       const auto& pool = by_abi[ck->abi];
       for (const Worker* w : pool) {
-        long long r = env.room(*w);
+        long long r = rooms[w];
         if (r < 0) { R.away[w->name] = env.now(); continue; }
         long long mine = 0;
         for (const Chunk* x : running) if (x->worker == w) mine++;
-        r = std::min(r, slots(*w) - mine);   // this driver's own chunks on the worker: its memory is shared among them
+        long long others = hooks && hooks->shared ? hooks->shared->others_running(hooks->tag, w->name) : 0;
+        r = std::min(r, slots(*w) - mine - others);   // the chunks of every run of this process on the worker share its memory
         if (r > 0 && !(ck->worker == w && ck->attempt > 0 && pool.size() > 1)) cands.push_back({r, w});
       }
       if (cands.empty()) continue;
       std::stable_sort(cands.begin(), cands.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
       const Worker* w = cands[0].second;
       ck->attempt++;
-      Submitted s = env.submit(*w, fmt("%s-%s-%s-%d-a%d", label.c_str(), c12.c_str(), ck->abi.c_str(), ck->idx, ck->attempt), 28800, "fanout", "1",
-                               build_script(c, p, *w, c12, label, ck->idx, ck->abi, ck->targets));
+      Submitted s = env.submit_prio(*w, fmt("%s-%s-%s-%d-a%d", label.c_str(), c12.c_str(), ck->abi.c_str(), ck->idx, ck->attempt), 28800, "fanout", "1",
+                                    build_script(c, p, *w, c12, label, ck->idx, ck->abi, ck->targets), hooks ? hooks->priority : 0);
       if (s.kind == Sub::Error) {
         ck->attempt--;
         ck->state = "failed";
@@ -231,10 +302,36 @@ RunResult run(Env& env, const FarmConfig& c, const Profile& p, const std::string
       ck->worker = w; ck->tid = s.id; ck->state = "running";
       erase(queue, ck);
       running.push_back(ck);
+      rooms[w]--;
+      publish();
+    }
+    if (hooks && hooks->progress) {
+      size_t up = 0;
+      for (const auto& kv : by_abi) up += kv.second.size();
+      hooks->progress(R.chunks, up, R.excluded.size());
     }
     env.sleep(poll);
   }
   return R;
+}
+
+std::vector<std::string> failed_labels(const std::string& log, const std::vector<std::string>& among) {
+  static const std::regex label("//[A-Za-z0-9_./+-]*:[A-Za-z0-9_./+=,@-]+");
+  std::set<std::string> mine(among.begin(), among.end());
+  std::vector<std::string> out;
+  std::set<std::string> seen;
+  std::istringstream is(log);
+  std::string line;
+  while (std::getline(is, line)) {
+    bool err = line.rfind("ERROR:", 0) == 0 || line.find(" FAILED") != std::string::npos || line.rfind("FAILED:", 0) == 0;
+    if (!err) continue;
+    for (std::sregex_iterator it(line.begin(), line.end(), label), end; it != end; ++it) {
+      std::string l = it->str();
+      while (!l.empty() && (l.back() == '.' || l.back() == ',' || l.back() == ':')) l.pop_back();
+      if ((among.empty() || mine.count(l)) && seen.insert(l).second) out.push_back(l);
+    }
+  }
+  return out;
 }
 
 Json summarize(const std::vector<Chunk>& chunks, const std::vector<std::string>& abis, size_t ntargets) {

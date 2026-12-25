@@ -91,6 +91,27 @@ int main() {
     CHECK(r.find("-DX=/usr/y") != std::string::npos);
     CHECK(r.find("/usr/local/y") == std::string::npos);
   }
+  {  // a modifier may hold ${VAR}, applies to every word of a list, and has two slashes after its colon
+    Makefile m("PORTDOCS=A B\nX=a-b\n");
+    CHECK_EQ(m.expand("${PORTDOCS:S|^|${WRKSRC}/|}"), "${WRKSRC}/A ${WRKSRC}/B");
+    CHECK_EQ(m.expand("${X:S/a/c/}"), "c-b");
+  }
+  {  // MAKE_ARGS of an option: a quoted value is one word, and a variable that extends itself reads the environment
+    Port p = make_port("PORTNAME=a\nDISTVERSION=1\nGNU_CONFIGURE=yes\nOPTIONS_DEFINE=RL\nRL_MAKE_ARGS_OFF=\tCFLAGS=\"${CFLAGS} -static\"\n", {{"distinfo", ""}});
+    CHECK_EQ(option_flags(p.mk, "make"), (Strs{"CFLAGS=${CFLAGS} -static"}));
+    std::string r = p.recipe("gnu_configure", "pkgs/cat/name");
+    CHECK(r.find("CFLAGS=\"${CFLAGS:-} -static\"") != std::string::npos);
+  }
+  {  // a TEST option that needs a build dependency is left off; autoreconf touches the GNU files the tree lacks
+    Port p = make_port("PORTNAME=a\nDISTVERSION=1\nUSES=meson\nOPTIONS_DEFINE=TEST\nOPTIONS_DEFAULT=TEST\nTEST_BUILD_DEPENDS=x:devel/googletest\nTEST_MESON_TRUE=tests\n", {{"distinfo", ""}});
+    CHECK(p.recipe("meson", "pkgs/cat/name").find("-Dtests=false") != std::string::npos);
+    Port q = make_port("PORTNAME=a\nDISTVERSION=1\nGNU_CONFIGURE=yes\nUSES=autoreconf\n", {{"distinfo", ""}});
+    std::string d = tmpdir();
+    put(d + "/NEWS", "x");
+    q.src_dir = d;
+    std::string r = q.recipe("gnu_configure", "pkgs/cat/name");
+    CHECK(r.find("touch ChangeLog README AUTHORS; autoreconf") != std::string::npos);
+  }
   {  // tree cleaning keeps Bazel and git from choking
     std::string d = tmpdir();
     for (const char* n : {".gitignore", "sub/.gitattributes", "sub/\xC3\x85 \xC3\x89xample.txt", "ok.txt"}) put(d + "/" + n, "x");
@@ -120,13 +141,13 @@ int main() {
     CHECK_EQ(shq("a b"), "'a b'");
     CHECK_EQ(shq("a=b/c"), "a=b/c");
   }
-  {  // modifiers: :tu :E :T :S with a non-slash delimiter, and the S/// form that never splits (kept as it was)
+  {  // modifiers: :tu :E :T :S with a non-slash delimiter, and the S/// form (its colon is not a separator)
     Makefile m("V=a.b.c\nW=${V:tu}\nX=${V:E}\nY=${V:S,b,X,}\nZ=${V:S/b/X/}\n");
     CHECK_EQ(m.get("W"), "A.B.C");
     CHECK_EQ(m.get("X"), "c");
     CHECK_EQ(m.get("Y"), "a.X.c");
-    CHECK_EQ(m.get("Z"), "a.b.c");
-    CHECK(m.unresolved.count("V::S/b/X/"));
+    CHECK_EQ(m.get("Z"), "a.X.c");
+    CHECK(m.unresolved.empty());
   }
   {  // json and sha256
     J o = J::obj();

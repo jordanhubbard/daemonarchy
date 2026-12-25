@@ -1,0 +1,23 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/FastCGI-Archives/fcgi2/tar.gz/2.4.7",
+ "sha256": "e41ddc3a473b555bdc0cbd80703dcb1f4610c1a7700d3b9d3d0c14a416e1074b",
+ "strip_prefix": "fcgi2-2.4.7",
+ "version": "2.4.7",
+ "license": "Open_Market_FastCGI_license",
+ "origin": "www/fcgi",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "21274077eb67eb1bc63b54b5d08ceca9a1f189bccd8071158e12f8bdd6bf468c",
+ "dropped_files": [
+  ".gitignore",
+  "Win32/.gitignore",
+  "cgi-fcgi/.gitignore",
+  "doc/.gitignore",
+  "examples/.gitignore",
+  "include/.gitignore",
+  "perl/.gitignore"
+ ]
+}

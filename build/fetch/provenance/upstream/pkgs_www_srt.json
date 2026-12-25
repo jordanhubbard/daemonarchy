@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/Haivision/srt/tar.gz/v1.5.7",
+ "version": "v1.5.7",
+ "license": "LGPL21",
+ "origin": "www/srt",
+ "package": "//pkgs/www/srt",
+ "tarball_sha256": "017cd1e437ef2073a4dd10ddf7b55e86bc3d6ebac0393d13bd22f6a57055d32b",
+ "imported_patches": [],
+ "result_digest": "723934f7495f295226c97bec752142aebb61261c4668edef2c0317198f4b300c",
+ "dropped_build_files": []
+}

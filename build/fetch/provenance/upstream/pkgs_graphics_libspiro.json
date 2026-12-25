@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libspiro-dist-20240903.tar.gz",
+ "version": "20240903",
+ "license": "GPLv3+",
+ "origin": "graphics/libspiro",
+ "package": "//pkgs/graphics/libspiro",
+ "tarball_sha256": "1412a21b943c6e1db834ee2d74145aad20b3f62b12152d475613b8241d9cde10",
+ "imported_patches": [
+  "patches/patch-Makefile.in"
+ ],
+ "result_digest": "2456947fe9ba1471a545833d8a564e84f2f177ca4805817a9c29b06569589be6",
+ "dropped_build_files": []
+}

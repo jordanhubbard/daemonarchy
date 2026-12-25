@@ -1,0 +1,167 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+
+# The build-time tools of the Nix and distribution rules, in C++ (operator decision 2026-12-24: Python is not a build-time requirement
+# of //:world, and the approved languages are C, C++ and Lua). The rules take them as `executable = True, cfg = "exec"` attributes,
+# so they are built for the machine that runs the build (a FreeBSD worker, or the Linux development host).
+#
+#   nixtool   stage, index, port, port-index, abi, kbi, check, gen-components, apply-exports   (build/nix, build/abi, build/rules/kbi.bzl)
+#   disttool  pack, stat, measure, mkindex, mkdist, set, catalog, ...                            (build/dist, build/closure)
+#
+# Anything that reads or writes the distribution format reuses //pkgs/sysutils/daemonarchy-pkg/dnix (hash, JSON, canonical manifests,
+# chunk sources, NAR restore); only the builder side (NAR writer, FastCDC, zstd encoder) is added here.
+package(default_visibility = ["//visibility:public"])
+
+# The dnix library links the in-tree OpenSSL by path on FreeBSD (https sources); the binaries that use it link the same way (see dnix/BUILD.bazel).
+_TLS_LIBS = [
+    "//pkgs/security/libssl:libssl.so.35",
+    "//pkgs/security/libcrypto:libcrypto.so.35",
+    "//pkgs/libc/libthr:libthr.so.3",
+]
+_LINKOPTS = select({"@platforms//os:freebsd": cxx_link(_TLS_LIBS)[0], "//conditions:default": ["-lpthread"]})
+_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link(_TLS_LIBS)[1], "//conditions:default": []})
+
+# nixtool needs no TLS: only the C++ runtime, linked by path on FreeBSD like the tree's other C++ programs.
+_CXX_LINKOPTS = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []})
+_CXX_INPUTS = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []})
+
+# zlib of the vendored FreeBSD source (pkgs/kernel/core/contrib/zlib): deflate and crc32 for gzip -9 of man pages.
+cc_library(
+    name = "zlib_deflate",
+    srcs = [
+        "//pkgs/kernel/core/contrib/zlib:adler32.c",
+        "//pkgs/kernel/core/contrib/zlib:compress.c",
+        "//pkgs/kernel/core/contrib/zlib:crc32.c",
+        "//pkgs/kernel/core/contrib/zlib:deflate.c",
+        "//pkgs/kernel/core/contrib/zlib:trees.c",
+        "//pkgs/kernel/core/contrib/zlib:zutil.c",
+    ],
+    hdrs = glob(["zlib_shim/*.h"], allow_empty = True) + [
+        "//pkgs/kernel/core/contrib/zlib:zlib.h",
+        "//pkgs/kernel/core/contrib/zlib:zconf.h",
+        "//pkgs/kernel/core/contrib/zlib:deflate.h",
+        "//pkgs/kernel/core/contrib/zlib:crc32.h",
+        "//pkgs/kernel/core/contrib/zlib:trees.h",
+        "//pkgs/kernel/core/contrib/zlib:zutil.h",
+        "//pkgs/kernel/core/contrib/zlib:gzguts.h",
+    ],
+    copts = ["-Ipkgs/kernel/core/contrib/zlib", "-DHAVE_UNISTD_H", "-w"],
+    includes = ["../../pkgs/kernel/core/contrib/zlib"],
+)
+
+# The zstd encoder of the vendored zstd source, next to the decoder dnix already builds (:zstd_decode).
+cc_library(
+    name = "zstd_encode",
+    srcs = [
+        "//pkgs/kernel/core/contrib/zstd:lib/common/pool.c",
+        "//pkgs/kernel/core/contrib/zstd:lib/common/threading.c",
+        "//pkgs/kernel/core/contrib/zstd:lib/compress/fse_compress.c",
+        "//pkgs/kernel/core/contrib/zstd:lib/compress/hist.c",
+        "//pkgs/kernel/core/contrib/zstd:lib/compress/huf_compress.c",
+        "//pkgs/kernel/core/contrib/zstd:lib/compress/zstd_compress.c",
+        "//pkgs/kernel/core/contrib/zstd:lib/compress/zstd_compress_literals.c",
+        "//pkgs/kernel/core/contrib/zstd:lib/compress/zstd_compress_sequences.c",
+        "//pkgs/kernel/core/contrib/zstd:lib/compress/zstd_compress_superblock.c",
+        "//pkgs/kernel/core/contrib/zstd:lib/compress/zstd_double_fast.c",
+        "//pkgs/kernel/core/contrib/zstd:lib/compress/zstd_fast.c",
+        "//pkgs/kernel/core/contrib/zstd:lib/compress/zstd_lazy.c",
+        "//pkgs/kernel/core/contrib/zstd:lib/compress/zstd_ldm.c",
+        "//pkgs/kernel/core/contrib/zstd:lib/compress/zstd_opt.c",
+        "//pkgs/kernel/core/contrib/zstd:lib/compress/zstd_preSplit.c",
+        "//pkgs/kernel/core/contrib/zstd:lib/compress/zstdmt_compress.c",
+    ],
+    hdrs = ["//pkgs/kernel/core/contrib/zstd:lib_hdrs"],
+    copts = [
+        "-Ipkgs/kernel/core/contrib/zstd/lib",
+        "-Ipkgs/kernel/core/contrib/zstd/lib/common",
+        "-DXXH_NAMESPACE=ZSTD_",
+        "-DZSTD_DISABLE_ASM",
+        "-DZSTD_LEGACY_SUPPORT=0",
+        "-DZSTD_STRIP_ERROR_STRINGS=0",
+        "-w",
+    ],
+    includes = ["../../pkgs/kernel/core/contrib/zstd/lib"],
+    deps = ["//pkgs/sysutils/daemonarchy-pkg/dnix:zstd_decode"],
+)
+
+cc_library(
+    name = "buildlib",
+    srcs = ["util.cc", "elf.cc", "tar.cc", "gz.cc"],
+    hdrs = ["util.h", "elf.h", "tar.h", "gz.h"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = [":zlib_deflate"],
+)
+
+cc_library(
+    name = "nixlib",
+    srcs = ["stage.cc", "index.cc", "sums.cc", "check.cc", "plist.cc", "gomodtxt.cc"],
+    hdrs = ["nixtool.h"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = [":buildlib", "//pkgs/sysutils/daemonarchy-pkg/dnix:dnix_json"],
+)
+
+cc_binary(
+    name = "nixtool",
+    srcs = ["nixtool.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = [":nixlib"],
+    linkopts = _CXX_LINKOPTS,
+    additional_linker_inputs = _CXX_INPUTS,
+)
+
+# NAR writer, FastCDC chunker, zstd encoder, chunk store and pack; mkindex; manifests and the manifest-to-set tool.
+cc_library(
+    name = "distlib",
+    srcs = ["distlib.cc", "distindex.cc", "manifest.cc", "mkdist.cc", "peers.cc"],
+    hdrs = ["distlib.h", "distindex.h", "manifest.h", "mkdist.h", "peers.h"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = [
+        ":buildlib",
+        ":zstd_encode",
+        "//pkgs/sysutils/daemonarchy-pkg/dnix:dnix",
+    ],
+)
+
+cc_binary(
+    name = "disttool",
+    srcs = ["disttool.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = [":distlib"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)
+
+cc_library(
+    name = "testing",
+    hdrs = ["testing.h"],
+    deps = [":buildlib", "//pkgs/sysutils/daemonarchy-pkg/dnix:dnix_json"],
+    testonly = True,
+)
+
+cc_test(
+    name = "nixtool_test",
+    srcs = ["nixtool_test.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = [":nixlib", ":testing"],
+    linkopts = _CXX_LINKOPTS,
+    additional_linker_inputs = _CXX_INPUTS,
+)
+
+cc_test(
+    name = "disttool_test",
+    srcs = ["disttool_test.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = [":distlib", ":testing"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)
+
+# The program the installer runs to find peers (pkgs/sysutils/daemonarchy-install/cc/apply.cc): one base URL per line, none without Avahi.
+cc_binary(
+    name = "daemonarchy-peer-discover",
+    srcs = ["peer_discover_main.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = [":distlib"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)

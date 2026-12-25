@@ -31,6 +31,7 @@
 #include "fleet_job.hpp"
 #include "http.hpp"
 #include "mdns.hpp"
+#include "release_build.hpp"
 #include "safe_reboot.hpp"
 #include "update.hpp"
 
@@ -74,6 +75,7 @@ const char* kUsageText =
     "                         (unreachable workers are skipped with a warning; tunnels are closed on exit)\n"
     "  farm sync|targets|plan|run|stop COMMIT --config FARM.json   static partition of the monorepo targets over the workers of a farm config (farmctl farm --help)\n"
     "  fanout --config FARM.json --commit REF --targets FILE   1:n build of a target list: chunks placed by each worker's own room, retried elsewhere (farmctl fanout --help)\n"
+    "  build world|ports|release [--manifest NAME|FILE]... [--commit REF] [--resume REPORT]   release builds of the manifests on the farm (farmctl build --help; aliases: world, ports, release)\n"
     "  scrape [--interval S] OUTDIR ENDPOINT... [-- CACHE-URL]   append every farmd's /v1/metrics (and the cache's) to per-source .prom files\n"
 "  mesh members           the mesh as this node sees it: every peer, alive, suspect or dead, and how long since it changed\n"
     "  fleet deploy [--install-only] [--etc DIR] NODE MAXRUN BINDIR -- SSH-COMMAND...   install or refresh farmd on one worker over ssh as the\n"
@@ -426,6 +428,12 @@ int main(int argc, char** argv) {
   // The build farm drivers (farm_driver.cpp, fanout.cpp, scrape.cpp) take their own options: they are handed the rest of the command line.
   if (argc >= 2 && (!strcmp(argv[1], "farm") || !strcmp(argv[1], "fanout") || !strcmp(argv[1], "scrape")))
     return farm_driver_main(argv[1], std::vector<std::string>(argv + 2, argv + argc));
+  // The release engineer's builds (release_build.cpp): `farmctl build world|ports|release`, and `farmctl world|ports|release`.
+  if (argc >= 3 && !strcmp(argv[1], "build"))
+    return farmd::drv::release::entry(argv[2], std::vector<std::string>(argv + 3, argv + argc));
+  if (argc >= 2 && (!strcmp(argv[1], "world") || !strcmp(argv[1], "ports") || !strcmp(argv[1], "release")))
+    return farmd::drv::release::entry(argv[1], std::vector<std::string>(argv + 2, argv + argc));
+  if (argc == 2 && !strcmp(argv[1], "build")) return farmd::drv::release::entry("--help", {});
   // Every host runs a farm of one on a local unix socket: with no endpoint given, use that socket when it exists.
   std::string endpoint = default_local_endpoint();
   std::string token_file = getenv("FARMD_TOKEN_FILE") ? getenv("FARMD_TOKEN_FILE") : "";

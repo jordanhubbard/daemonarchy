@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/sflowtool-6.10.tar.gz",
+ "version": "6.10",
+ "license": "InMon",
+ "origin": "net/sflowtool",
+ "package": "//pkgs/net/sflowtool",
+ "tarball_sha256": "fda6358fed05e5f5de6f05e837fa7cefc8fb7a0f972399d07f21fd7698795eef",
+ "imported_patches": [],
+ "result_digest": "42dd36c80ef7fb94a59f3417b4cc168fe4852a17ff71c99770c63a7d0749a224",
+ "dropped_build_files": []
+}

@@ -1,0 +1,16 @@
+{
+ "url": "https://codeload.github.com/ericniebler/range-v3/tar.gz/0.12.0",
+ "version": "0.12.0",
+ "license": "BSL",
+ "origin": "devel/range-v3",
+ "package": "//pkgs/devel/range-v3",
+ "tarball_sha256": "015adb2300a98edfceaf0725beec3337f542af4915cec4d0b89fa0886f4ba9cb",
+ "imported_patches": [
+  "patches/patch-cmake_ranges__env.cmake"
+ ],
+ "result_digest": "1c55c2bd7ed0a914601d3143a98dfb76035a9edcd6556c23ccf057888c51e2ef",
+ "dropped_build_files": [
+  "BUILD.bazel",
+  "WORKSPACE"
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/xmlcatmgr-2.2.tar.gz",
+ "sha256": "ea1142b6aef40fbd624fc3e2130cf10cf081b5fa88e5229c92b8f515779d6fdc",
+ "strip_prefix": "xmlcatmgr-2.2",
+ "version": "2.2",
+ "license": "BSD3CLAUSE",
+ "origin": "textproc/xmlcatmgr",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "dbfac6fc992324deda962cfea88256ebf27fdad0ece32670cc996feb3900cee3"
+}

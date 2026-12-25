@@ -64,6 +64,7 @@ class Port {
   std::string origin, dir, name, version;
   Makefile mk;
   Strs uses, on, patches;
+  std::string src_dir;  // the unpacked tree, when known (set by convert before recipe())
   std::vector<std::pair<std::string, std::string>> distinfo;  // file name -> sha256, in file order
 
   std::pair<std::string, std::string> build_system();  // (system, why)

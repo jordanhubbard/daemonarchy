@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/FastCGI-Archives/fcgi2/tar.gz/2.4.7",
+ "version": "2.4.7",
+ "license": "Open_Market_FastCGI_license",
+ "origin": "www/fcgi",
+ "package": "//pkgs/www/fcgi",
+ "tarball_sha256": "e41ddc3a473b555bdc0cbd80703dcb1f4610c1a7700d3b9d3d0c14a416e1074b",
+ "imported_patches": [],
+ "result_digest": "21274077eb67eb1bc63b54b5d08ceca9a1f189bccd8071158e12f8bdd6bf468c",
+ "dropped_build_files": []
+}

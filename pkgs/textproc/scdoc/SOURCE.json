@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/scdoc-1.11.5.tar.gz",
+ "sha256": "98780bbdf16c1bce89ef3a8c0f537ac6e4ea77087b609e7698857614488a2a62",
+ "strip_prefix": "scdoc-1.11.5",
+ "version": "1.11.5",
+ "license": "MIT",
+ "origin": "textproc/scdoc",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "da15fc7b3841ba57ac622fd5c43d965d9c021423b07568afd1c15ecf5ec8d87a",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}
