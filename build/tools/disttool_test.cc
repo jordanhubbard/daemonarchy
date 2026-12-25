@@ -1,14 +1,19 @@
 // Tests of the builder side of the distribution format and the manifest-to-set tool (ports of build/tests/test_dist_format.py,
 // test_mkindex.py and the mkdist half of test_manifest.py). The golden values come from build/dist/dist.py at 0dd0720a8f (Python 3.14).
+#include <sys/types.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
+
+#include <arpa/inet.h>
+#include <netinet/in.h>
 #include <unistd.h>
 
 #include <cstring>
 #include <filesystem>
 #include <iostream>
 #include <sstream>
-#include <arpa/inet.h>
-#include <sys/socket.h>
+#include <algorithm>
+#include <set>
 
 #include "build/tools/distindex.h"
 #include "build/tools/distlib.h"

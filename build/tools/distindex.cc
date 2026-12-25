@@ -1,8 +1,10 @@
 #include "build/tools/distindex.h"
 
+#include <sys/types.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <cerrno>
 #include <algorithm>
 #include <cstring>
 #include <iostream>

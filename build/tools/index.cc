@@ -1,7 +1,10 @@
 // nixtool index and nixtool port-index: the closure indexes of nix_system_index (build/nix/index.py) and nix_ports_index
 // (build/nix/ports/nixindex.py), which this replaces. Same inputs, same outputs, byte for byte.
+#include <sys/types.h>
 #include <dirent.h>
 
+#include <cerrno>
+#include <cstdio>
 #include <algorithm>
 #include <array>
 #include <cstring>

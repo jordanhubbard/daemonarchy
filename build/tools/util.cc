@@ -1,10 +1,12 @@
 #include "util.h"
 
+#include <sys/types.h>
 #include <dirent.h>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <cstdio>
 #include <algorithm>
 #include <cerrno>
 #include <climits>

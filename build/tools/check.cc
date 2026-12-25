@@ -1,5 +1,6 @@
 // nixtool check, gen-components and apply-exports: the maintenance tools of build/nix/world (were build/nix/check_nix.py,
 // build/nix/gen_nix_components.py and build/nix/world/apply-exports.py).
+#include <cstdio>
 #include <algorithm>
 #include <cstdlib>
 #include <iostream>

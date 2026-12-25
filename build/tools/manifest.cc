@@ -1,5 +1,7 @@
 #include "build/tools/manifest.h"
 
+#include <cstdio>
+#include <functional>
 #include <algorithm>
 #include <map>
 #include <regex>

@@ -1,16 +1,20 @@
 #include "build/tools/peers.h"
 
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <sys/stat.h>
+
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <poll.h>
-#include <sys/socket.h>
-#include <sys/stat.h>
 #include <unistd.h>
 #include <zstd.h>
 
 #include <algorithm>
+#include <cerrno>
 #include <chrono>
 #include <cstring>
+#include <tuple>
 #include <iostream>
 #include <regex>
 
@@ -33,7 +37,7 @@ std::string file_sha256(const std::string &path) {
 void send_all(int fd, const std::string &s) {
   size_t off = 0;
   while (off < s.size()) {
-    ssize_t n = send(fd, s.data() + off, s.size() - off, 0);
+    ssize_t n = send(fd, s.data() + off, s.size() - off, MSG_NOSIGNAL);
     if (n <= 0) return;
     off += (size_t)n;
   }

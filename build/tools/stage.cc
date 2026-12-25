@@ -1,8 +1,10 @@
 // nixtool stage and nixtool port: see nixtool.h. The semantics are those of build/nix/stage.py and build/nix/ports/nixport.py, which
 // this replaces; the outputs are byte for byte the same.
+#include <sys/types.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <cerrno>
 #include <algorithm>
 #include <cstring>
 #include <filesystem>

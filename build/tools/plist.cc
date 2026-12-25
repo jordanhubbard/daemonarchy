@@ -3,12 +3,14 @@
 // Expands the %%VAR%% substitutions of the plist, understands the plist keywords that name no file (@comment, @dir, @owner, @group,
 // @mode, @ldconfig, @shell ...), and compares the listed files with what the port staged. Files listed but not staged, and staged but
 // not listed, are errors unless --autoplist. The out tree holds exactly the listed files, so dependents see the package and nothing else.
+#include <sys/types.h>
 #include <fcntl.h>
 #include <fnmatch.h>
 #include <sys/stat.h>
 #include <sys/time.h>
 #include <unistd.h>
 
+#include <cerrno>
 #include <algorithm>
 #include <iostream>
 #include <map>

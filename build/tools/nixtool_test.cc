@@ -1,5 +1,6 @@
 // Tests of nixtool (stage, index, port, abi, kbi, gen-components, check, apply-exports). The golden hashes were made by running the
 // Python tools these replace (build/nix/stage.py at 0dd0720a8f, Python 3.14 with zlib 1.3.2) on the same fixtures.
+#include <sys/types.h>
 #include <sys/stat.h>
 
 #include <algorithm>

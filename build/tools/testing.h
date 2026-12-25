@@ -1,5 +1,6 @@
 // A tiny test harness for the build tools' tests: TEST(name) registers a case, CHECK records a failure, TEST_MAIN runs them all.
 #pragma once
+#include <sys/types.h>
 #include <sys/stat.h>
 #include <unistd.h>
 

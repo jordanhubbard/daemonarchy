@@ -1,5 +1,6 @@
 #include "build/tools/mkdist.h"
 
+#include <cstdlib>
 #include <algorithm>
 #include <deque>
 #include <iostream>

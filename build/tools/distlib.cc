@@ -1,10 +1,12 @@
 #include "build/tools/distlib.h"
 
+#include <sys/types.h>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #include <zstd.h>
 
+#include <cerrno>
 #include <algorithm>
 #include <array>
 #include <chrono>
