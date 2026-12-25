@@ -194,3 +194,10 @@ Total 104 origins.
 - A converted port (`port_build`) needs `PortInfo` from its deps, and a native component does not provide it; a port whose dependency ports were never converted (Python, Ruby and Perl module ports, which do not ship, plus a few C ports) is listed in `.bazelignore` with `check_labels.py --closure`. Remove a line when its dependencies land. A native-to-PortInfo adapter would let the C ones back in.
 - Slave ports (gettext-runtime, gettext-tools, libltdl) pointed at a master port's `distinfo` that is not in the tree: each carries a copy.
 - `check_labels.py` runs on pull requests (`.github/workflows/package-labels.yml`).
+
+## Ports backfill (portgen), blocked ports
+
+Batches of generator-converted ports; one pull request each, built on both ABIs on the farm (`farmctl fanout`). Ports that could not be converted yet:
+
+- `devel/libfmt`: the distfile is a `.zip`; `build/fetch/unpack_upstream.py` reads tarballs only.
+- `graphics/jasper`: `distcache.freebsd.org` timed out twice at 1.6 of 2.1 MB; retry later.
