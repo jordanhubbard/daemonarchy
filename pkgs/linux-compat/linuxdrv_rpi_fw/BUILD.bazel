@@ -1,0 +1,41 @@
+load("//build/nix:defs.bzl", "nix_pkg")
+load("//build/rules:pkg.bzl", "daemonarchy_pkg")
+load("//pkgs/drivers:kmod.bzl", "kmod")
+
+package(default_visibility = ["//visibility:public"])
+
+kmod(
+    name = "linuxdrv_rpi_fw",
+    srcs = [
+        "l:linuxdrv_rpi_fw_kmod.c",
+        "s:compat/linuxkpi/kbi_providers/linuxdrv_rpi_fw_kbi.c",
+    ],
+    export_syms_kind = "yes",
+    local = ["linuxdrv_rpi_fw_kmod.c"],
+)
+
+daemonarchy_pkg(
+    name = "linuxdrv_rpi_fw_pkg",
+    aliases = ["linuxdrv-rpi-fw-kmod"],
+    deps = [
+        "//pkgs/linux-compat/linuxdrv_core:linuxdrv_core_pkg",
+        "//pkgs/linux-compat/linuxdrv_drm:linuxdrv_drm_pkg",
+        "//pkgs/linux-compat/linuxdrv_loader:linuxdrv_loader_pkg",
+        "//pkgs/linux-compat/linuxdrv_platform_of:linuxdrv_platform_of_pkg",
+    ],
+    files = {
+        ":linuxdrv_rpi_fw": "boot/modules:0555",
+    },
+    kbi_provides = ["//pkgs/kernel/linuxdrv:kbi_rpi_fw"],
+    kbi_requires = ["//pkgs/kernel/core:kbi"],
+    origin = "pkgs/linux-compat/linuxdrv_rpi_fw",
+    owner = "compatibility",
+    pname = "linuxdrv-rpi-fw-kmod",
+    stratum = "kernel",
+    version = "1.7.0",
+)
+
+nix_pkg(
+    name = "linuxdrv_rpi_fw_nix",
+    pkg = ":linuxdrv_rpi_fw_pkg",
+)

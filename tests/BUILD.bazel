@@ -7,7 +7,6 @@ exports_files(glob(["**"], exclude = ["BUILD.bazel"]))
 # A target is the file name with its extension: apple_firmware_offline_py runs tests/apple-firmware-offline.py.
 # pwsh exits 46 inside the Bazel sandbox (it starts with a bare environment outside it), so this one is unsandboxed.
 repo_test("apple_firmware_offline_py")
-repo_test("boottrace_tools_py", tags = ["no-sandbox"])
 repo_test("hwtrace_net_sh")
 repo_test("install_world_rules_sh")
 repo_test("fleet_config_py")
@@ -16,19 +15,16 @@ repo_test("nix_stage_modes_py")
 repo_test("peer_discover_py")
 repo_test("peer_fetch_py")
 repo_test("peer_serve_py")
-repo_test("release_asset_names_py")
 
 # Found by running every test without network in a throwaway copy; these pass. The rest need FreeBSD, pkg,
 # literate_ai, git history or a removable disk, or fail for reasons still to be looked at.
 repo_test("docs_lifecycle_py")
-repo_test("version_sync_py")
+repo_test("version_sync_lua")
 
 # Found by running tests that mention mounts, disks, sudo or curl in a throwaway copy with no network and a
 # sudo that always refuses: these pass, so the mentions are text or fakes.
 repo_test("docs_release_sync_py")
 repo_test("key_windows_design_sh")
-repo_test("media_layout_py")
-repo_test("release_check_1_4_py", src = "release-check-1.4.py")
 repo_test("resign_boot_bundle_rebundle_sh")
 
 

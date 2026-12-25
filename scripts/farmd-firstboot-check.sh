@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: BSD-2-Clause
-# First-boot check of the farm of one, installed by `installer-e2e.py install --firstboot-script`. Runs once at boot as an rc.d
+# First-boot check of the farm of one, installed by `installer-e2e install --firstboot-script`. Runs once at boot as an rc.d
 # script and prints its results to the console (the serial log the e2e boot reads), ending with E2E-DONE. It uses a stand-in
 # `bazel` so the make shim's job can finish on an image that has no Bazel.
 # `make` is called as /usr/local/bin/make and pkg as /usr/bin/pkg: the e2e base set is made from a host that still has FreeBSD's own

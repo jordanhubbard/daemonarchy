@@ -9,7 +9,6 @@ never live in the repository: they come from untracked local files made from the
 |---|---|
 | `srcsync.py publish\|fetch\|gc` | Distribute a commit to workers as content-addressed shards ([farm-source-distribution](../../docs/roadmap/farm-source-distribution.md)). |
 | `etc/fleet-safe-reboot.cron` | Cron entry for `farmctl safe-reboot`. |
-| `prototypes/` | Fanout experiments (`submit_chunks.py`, `collect.py`, `tally.py`, `errs.py`). |
 
 ## Now `farmctl` (C++, `system/farmd-cpp`)
 

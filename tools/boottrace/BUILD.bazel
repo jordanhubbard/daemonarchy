@@ -1,0 +1,54 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+
+# Host tools for the hardware-trace stick (docs/boottrace.md): the decoder of the reset-surviving boot trace and the
+# manager of the DATRACE volume. build-hwtrace-image.sh and make-stick.sh run `stick`; the stick tool shells out to
+# sgdisk, mkfs.fat and mtools for images and devices, as before.
+_COPTS = ["-std=c++17", "-Wall"]
+
+# On FreeBSD the C++ runtime is linked by path (cxx_link); elsewhere the host toolchain does it.
+_LINKOPTS = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []})
+_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []})
+
+cc_library(
+    name = "boottrace",
+    srcs = [
+        "decode.cpp",
+        "stick.cpp",
+    ],
+    hdrs = [
+        "decode.hpp",
+        "stick.hpp",
+    ],
+    copts = _COPTS,
+)
+
+cc_binary(
+    name = "decode-boottrace",
+    srcs = ["decode_main.cpp"],
+    copts = _COPTS,
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+    visibility = ["//visibility:public"],
+    deps = [":boottrace"],
+)
+
+cc_binary(
+    name = "stick",
+    srcs = ["stick_main.cpp"],
+    copts = _COPTS,
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+    visibility = ["//visibility:public"],
+    deps = [":boottrace"],
+)
+
+cc_test(
+    name = "boottrace_test",
+    srcs = ["boottrace_test.cpp"],
+    copts = _COPTS,
+    data = ["//:tools/windows/read-boottrace.ps1"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+    deps = [":boottrace"],
+)
