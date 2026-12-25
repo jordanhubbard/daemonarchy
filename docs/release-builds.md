@@ -40,7 +40,8 @@ farmctl build release      # base and desktop, plus everything behind them (advi
 | `--gate NAME=blocking\|advisory` | change the gate of a manifest |
 | `--only PATTERN` | only labels matching the glob (repeatable): `--only '//pkgs/core/*'` |
 | `--abis amd64,aarch64` | default: the ABIs of your workers that the manifest supports |
-| `--resume REPORT` | build again only what failed or was left unfinished in a previous report |
+| `--report FILE\|DIR` | where the report goes; the [ledger](#restarting-a-release) goes beside it (default `~/.local/state/farmctl/build-<command>-<commit>.json`). A DIR keeps `release.json`, `release.ledger.jsonl`, `release.out` and `release.err` together |
+| `--resume REPORT\|LEDGER\|DIR` | continue a previous run: what its ledger says is built is not built again, and the run appends to the same ledger and logs; a report with no ledger beside it rebuilds only what failed or was left unfinished |
 | `--detach` | run the whole command as a farmd job on the local farmd and print the task id |
 | `--no-graph` | build the flat label list in chunks, as before the graph scheduler (see [How the build is scheduled](#how-the-build-is-scheduled)) |
 | `--no-sync`, `--poll S`, `--label L`, `--json`, `--list` | see `farmctl build --help` |
@@ -48,6 +49,21 @@ farmctl build release      # base and desktop, plus everything behind them (advi
 ### Closing the terminal
 
 `--detach` submits `farmctl build ...` itself as a job on your **local** farmd (the unix socket or `$FARMD_ENDPOINT`), with the commit already resolved, so the build outlives your terminal. Follow it with `farmctl task attach ID` (Ctrl-C cancels, the detach key leaves it running, as for any [farm job](farm-usage.md#submit-and-watch-one-job)). The job runs as the user of that farmd, so the checkout, the farm config and any ssh keys of a remote farm must be readable by it; the report is written to `~/.local/state/farmctl/build-<command>-<commit>.json` on that host (or `--report`). Without `--detach` the client must stay up, and **Ctrl-C cancels every submitted task** cleanly: running chunks are cancelled on their workers, the partial report is printed and written, and the exit status is 130.
+
+### Restarting a release
+
+When a release is restarted, the logs, the release ledger and the components already built are kept, not started over. Every run of `farmctl build` keeps three things together:
+
+- **The ledger**, `FILE.ledger.jsonl` beside the report (`release.ledger.jsonl` in a `--report DIR`): an append-only file with one JSON object per line, written as each event happens with one `write(2)` on an append descriptor, so a run killed with SIGKILL, a crash or a reboot of the driver host loses nothing already recorded. Events (`ev`, with a UTC time `t`): `run_start` (commit, command, farm, workers, manifests with gate and target counts, whether it resumes and how many nodes were already built), `node_built`, `node_failed` and `node_blocked` (commit, ABI, label, the manifests it belongs to, the worker and farmd task that built or failed it, the failed root a blocked node waits on), `worker_excluded` (worker and reason), `gc` (what was freed on a worker) and `run_end` (exit status, interrupted, counts). A last line torn by a kill is skipped when the ledger is read.
+- **The report snapshot**: `release.json` is rewritten every `--progress-interval` and as soon as SIGINT or SIGTERM is seen, not only at the end, so a killed run leaves a report that says `"complete": false` and what had been built when it was written (after SIGKILL it can be one interval behind the ledger, which is the record to trust).
+- **The logs**, with `--report DIR`: `release.out` (the table and report) and `release.err` (progress lines) in that directory. A restart into the same directory opens them for appending.
+
+`--resume DIR` (or the ledger, or the report beside it) continues the release: the commit is the ledger's unless `--commit` says otherwise; the manifests are the ones of its last `run_start` (give `--targets FILE` again if the run used one); the nodes the ledger records as built on that commit are marked built in the scheduler, so they are not scheduled again and their dependents are released at once; progress counts (`built N/M`) and the report include them; and new events and log lines are appended to the same files. If the commit differs, the run says so and takes nothing on trust: every node is scheduled again, and the remote cache answers for what did not change. A node recorded as failed or blocked is built again, as is anything with no `node_built` line.
+
+```
+farmctl build release --report ~/rel/1.7.0-rc1 --detach          # first run
+farmctl build release --resume ~/rel/1.7.0-rc1 --detach          # after a kill or a reboot: same ledger, same logs
+```
 
 ## Reading the result
 
@@ -125,6 +141,6 @@ A warm world build (shared cache populated) on the seven-worker farm (three amd6
 - **"the working tree has uncommitted changes"**: commit, pass `--commit`, or `--allow-dirty`.
 - **"no worker answers and has the tree"**: farmd is not running or reachable (`farmctl status`; for a remote worker the tunnel), or the tree could not be put on the worker (disk full: "Disc quota exceeded" or "No space left"). Workers that are left out are named on stderr and in the report.
 - **A manifest or a ref is unknown**: `no manifest named X` means `profiles/X.manifest.json` is not in the commit; pass a FILE.
-- **Everything is PENDING after Ctrl-C**: expected; `--resume` the report.
+- **Everything is PENDING after Ctrl-C**: expected; `--resume` the report, the ledger or the directory ([Restarting a release](#restarting-a-release)).
 - **Nothing builds on a worker with no `cache_url`**: set it in the farm config.
 - The tasks are ordinary farmd tasks labelled `fanout=1`: `farmctl task list` on a worker shows them, and `farmctl task cancel ID` stops one.

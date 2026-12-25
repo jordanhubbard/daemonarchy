@@ -172,10 +172,11 @@ void GraphFeed::done(const fanout::Chunk& c) {
   auto it = sched.find(c.abi);
   if (it == sched.end()) return;
   sched::Scheduler& s = *it->second;
-  if (c.state == "built") { s.built(c.targets); return; }
   FailInfo f;
   f.worker = c.worker ? c.worker->name : "";
   f.task = c.tid;
+  auto note = [&](const char* ev, const std::string& label, const FailInfo& w) { if (on_node) on_node(ev, c.abi, label, w); };
+  if (c.state == "built") { s.built(c.targets); for (const auto& t : c.targets) note("node_built", t, f); return; }
   if (c.failed_labels.empty()) {
     if (c.targets.size() > 1) {   // the log does not say which node failed: each is tried alone before any is called failed
       s.requeue(c.targets);
@@ -185,13 +186,15 @@ void GraphFeed::done(const fanout::Chunk& c) {
     f.note = c.failed.empty() ? "build failed" : "build failed: " + c.failed[0];
     failed[c.abi][c.targets[0]] = f;
     s.failed(c.targets[0]);
+    note("node_failed", c.targets[0], f);
     return;
   }
   std::set<std::string> bad(c.failed_labels.begin(), c.failed_labels.end());
   std::vector<std::string> ok;
   for (const auto& t : c.targets) if (!bad.count(t)) ok.push_back(t);
   s.built(ok);   // with --keep_going everything in the chunk that did not fail was built: the nodes of a chunk do not depend on each other
-  for (const auto& b : bad) { failed[c.abi][b] = f; s.failed(b); }
+  for (const auto& t : ok) note("node_built", t, f);
+  for (const auto& b : bad) { failed[c.abi][b] = f; s.failed(b); note("node_failed", b, f); }
 }
 
 bool GraphFeed::finished() {

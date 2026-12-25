@@ -25,6 +25,7 @@
 #include "farm_args.hpp"
 #include "farm_gc.hpp"
 #include "release_graph.hpp"
+#include "release_ledger.hpp"
 #include "http.hpp"
 
 namespace farmd {
@@ -368,8 +369,12 @@ const char* kHelp =
     "  --abis amd64,aarch64 (default: the ABIs of the farm that the manifest supports)\n"
     "  --chunk N            labels per job (default 100)       --retries N   infrastructure retries per chunk (default 2)\n"
     "  --fail-fast          stop at the first failed chunk (default: keep going, report every failure at the end)\n"
-    "  --resume REPORT      rebuild only what failed or was left unfinished in a previous --report\n"
-    "  --report FILE        write the JSON report              --json   print the JSON report instead of the table\n"
+    "  --resume REPORT|LEDGER|DIR   continue a previous run: what its ledger says is built is not built again (same commit), and the run appends to the\n"
+    "                       same ledger and logs; a report without a ledger rebuilds only what failed or was left unfinished\n"
+    "  --report FILE|DIR    the JSON report (rewritten every progress interval and when the run ends) and, beside it, the ledger FILE.ledger.jsonl of every\n"
+    "                       event, written as it happens. A DIR holds release.json, release.ledger.jsonl, release.out and release.err (appended to on --resume).\n"
+    "                       Default: ~/.local/state/farmctl/build-COMMAND-COMMIT.json\n"
+    "  --json               print the JSON report instead of the table\n"
     "  --list               print the resolved targets per manifest and ABI and exit\n"
     "  --no-graph           build the flat list in chunks, without the dependency graph (default: leaves first, each node once, dependents blocked by a failure)\n"
     "  --list-graph         read the dependency graph and print its size, levels, ready set and roots; build nothing\n"
@@ -485,8 +490,25 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   if (sub != "world" && sub != "ports" && sub != "release") { fputs(kHelp, stderr); return kUsage; }
   if (!a.pos.empty()) { fprintf(stderr, "farmctl build: unexpected argument %s\n", a.pos[0].c_str()); return kUsage; }
 
+  // ---- a ledger to continue --------------------------------------------------------------------------------------------------------------
+  // --resume names a report, a ledger or the directory of a run; when its ledger exists the run continues it (the same commit unless --commit says
+  // otherwise, the built nodes are not scheduled again, new events and logs are appended). Without a ledger the report says what to rebuild.
+  std::string resume_ledger;
+  LedgerState lstate0;
+  bool ledger_resume = false;
+  if (a.has("resume")) {
+    std::string lp = ledger_path_for(a.get("resume"));
+    if (fs::is_regular_file(lp)) {
+      std::string rerr;
+      if (!replay_ledger(lp, &lstate0, &rerr)) return fail(rerr);
+      ledger_resume = true;
+      resume_ledger = lp;
+    }
+  }
+  const bool report_resume = a.has("resume") && !ledger_resume;
+
   // ---- the commit ------------------------------------------------------------------------------------------------------------------------
-  std::string ref = a.get("commit", "HEAD"), commit;
+  std::string ref = a.has("commit") || !ledger_resume || lstate0.commit.empty() ? a.get("commit", "HEAD") : lstate0.commit, commit;
   try { commit = resolve_commit(env, ref); } catch (const std::exception& e) { return fail(e.what()); }
   {
     std::string head;
@@ -559,7 +581,18 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   // a previous report: what failed or was left, per manifest and ABI
   std::map<std::string, std::map<std::string, std::vector<std::string>>> resume;   // manifest -> abi -> labels
   std::map<std::string, std::string> resume_gate;
-  if (a.has("resume")) {
+  if (a.has("resume") && ledger_resume) {   // the ledger names the manifests; their targets are resolved again and what is built is taken out below
+    if (a.all("manifest").empty() && !a.has("targets")) {
+      specs.clear();
+      background = false;
+      for (const auto& m : lstate0.manifests) {
+        if (m.name == "targets") return fail("the run being continued built a --targets file: give it again with --targets FILE");
+        resume_gate[m.name] = m.gate;
+        if (m.background) background = !a.has("no-background-everything"); else specs.push_back(m.name);
+      }
+      if (specs.empty() && !background) return fail("the ledger " + resume_ledger + " has no run to continue (no run_start)");
+    }
+  } else if (a.has("resume")) {
     bool ok = false;
     std::string text = read_all(a.get("resume"), &ok), perr;
     Json rj;
@@ -625,7 +658,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     for (auto& kv : p.targets) {
       std::vector<std::string> keep;
       std::set<std::string> res;
-      bool resuming = a.has("resume");
+      bool resuming = a.has("resume") && !ledger_resume;
       if (resuming) { auto it = resume.find(p.name); if (it != resume.end() && it->second.count(kv.first)) res.insert(it->second[kv.first].begin(), it->second[kv.first].end()); }
       for (const auto& l : kv.second) if (glob_any(only, l) && (!resuming || res.count(l))) keep.push_back(l);
       kv.second = keep;
@@ -642,6 +675,91 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   size_t total = 0;
   for (const auto& p : plans) for (const auto& kv : p.targets) total += kv.second.size();
   if (total == 0) return fail("no targets to build (check --manifest, --only and --abis)");
+
+  // ---- the report, the ledger and the logs -----------------------------------------------------------------------------------------------
+  // The report is rewritten as the run goes; the ledger records every event as it happens, so a run that is killed leaves both. A --report DIR keeps
+  // release.json, release.ledger.jsonl and the logs release.out and release.err together; a restart into it appends to all of them.
+  std::string report_arg = a.get("report");
+  if (report_arg.empty() && ledger_resume) report_arg = a.get("resume").size() > 13 && a.get("resume").compare(a.get("resume").size() - 13, 13, ".ledger.jsonl") == 0 ? report_path_for(a.get("resume")) : a.get("resume");
+  const bool dir_mode = !report_arg.empty() && (report_arg.back() == '/' || fs::is_directory(report_arg));
+  std::string report_path = report_arg;
+  if (report_path.empty()) { const char* home = getenv("HOME"); report_path = std::string(home ? home : ".") + "/.local/state/farmctl/build-" + sub + "-" + commit.substr(0, 12) + ".json"; }
+  else if (dir_mode) report_path = report_path_for(report_arg);
+  std::string ledger_path = ledger_resume ? resume_ledger : dir_mode ? ledger_path_for(report_arg) : ledger_path_for(report_path);
+  Ledger ledger;
+  const bool dry = a.has("list-graph");
+  if (!dry) {
+    std::error_code ec;
+    fs::create_directories(fs::path(report_path).parent_path(), ec);
+    if (dir_mode) {   // the logs of every run of the release in one place
+      std::string d = report_path_for(report_arg);
+      d = d.substr(0, d.size() - std::string("/release.json").size());
+      if (!freopen((d + "/release.out").c_str(), "a", stdout) || !freopen((d + "/release.err").c_str(), "a", stderr)) return fail("cannot open the logs in " + d);
+      setvbuf(stderr, nullptr, _IOLBF, 0);
+    }
+    if (!ledger.open(ledger_path, &err)) return fail(err);
+  }
+  // What the ledger says is built on this commit is not built again. On another commit nothing is taken on trust: the nodes are scheduled again and
+  // the remote cache answers for what did not change.
+  std::map<std::string, std::set<std::string>> seeded;   // ABI -> labels
+  size_t seeded_n = 0;
+  if (ledger_resume) {
+    if (lstate0.commit != commit && !lstate0.commit.empty())
+      env.log("resume: the ledger " + resume_ledger + " is for commit " + lstate0.commit.substr(0, 12) + ", this run is on " + commit.substr(0, 12) +
+              ": nothing is taken as built; the remote cache answers for what did not change");
+    for (const auto& p : plans) for (const auto& kv : p.targets) {
+      std::set<std::string> b = lstate0.built_for(commit, kv.first);
+      for (const auto& l : kv.second) if (b.count(l) && seeded[kv.first].insert(l).second) seeded_n++;
+    }
+    env.log(fmt("resume: %zu nodes already built on %s per %s (%zu runs, %zu events%s)", seeded_n, commit.substr(0, 12).c_str(), resume_ledger.c_str(), lstate0.runs, lstate0.events,
+                lstate0.torn ? fmt(", %zu damaged lines skipped", lstate0.torn).c_str() : ""));
+  }
+  {
+    Json j = Json::object();
+    j["command"] = sub; j["commit"] = commit; j["pid"] = static_cast<long long>(getpid());
+    j["resumed"] = ledger_resume; j["already_built"] = static_cast<long long>(seeded_n);
+    j["farm"] = config_path.empty() ? "local" : config_path;
+    Json wl = Json::array();
+    for (const auto& w : cfg.workers) wl.push(w.name);
+    j["workers"] = wl;
+    Json ms = Json::array();
+    for (const auto& p : plans) {
+      Json m = Json::object();
+      m["name"] = p.name; m["gate"] = p.gate; m["background"] = p.background;
+      Json ab = Json::object();
+      for (const auto& kv : p.targets) ab[kv.first] = static_cast<long long>(kv.second.size());
+      m["targets"] = ab;
+      ms.push(m);
+    }
+    j["manifests"] = ms;
+    j["chunk"] = static_cast<long long>(std::max(1, atoi(a.get("chunk", "100").c_str())));
+    j["report"] = report_path;
+    if (ledger.is_open()) ledger.append("run_start", j);
+  }
+  // the manifests a label belongs to, for the node events
+  std::map<std::string, std::vector<std::string>> label_manifests;   // abi + "\n" + label -> names
+  for (const auto& p : plans) for (const auto& kv : p.targets) for (const auto& l : kv.second) label_manifests[kv.first + "\n" + l].push_back(p.name);
+  auto node_event = [&](const std::string& ev, const std::string& abi, const std::string& label, const std::string& worker, const std::string& task, const std::string& note, const std::string& by) {
+    if (!ledger.is_open()) return;
+    Json j = Json::object();
+    j["commit"] = commit; j["abi"] = abi; j["label"] = label;
+    Json ms = Json::array();
+    auto it = label_manifests.find(abi + "\n" + label);
+    if (it != label_manifests.end()) for (const auto& m : it->second) ms.push(m);
+    j["manifests"] = ms;
+    if (!worker.empty()) j["worker"] = worker;
+    if (!task.empty()) j["task"] = task;
+    if (!note.empty()) j["note"] = note;
+    if (!by.empty()) j["by"] = by;
+    ledger.append(ev, j);
+  };
+  std::set<std::string> excluded_logged, ledgered;   // ledgered: the node events of the flat build already written
+  auto note_excluded = [&](const std::string& w, const std::string& why) {
+    if (!ledger.is_open() || !excluded_logged.insert(w + "|" + why).second) return;
+    Json j = Json::object();
+    j["worker"] = w; j["reason"] = why;
+    ledger.append("worker_excluded", j);
+  };
 
   // ---- sync ------------------------------------------------------------------------------------------------------------------------------
   size_t chunk = static_cast<size_t>(std::max(1, atoi(a.get("chunk", "100").c_str())));
@@ -663,6 +781,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
       Json j = gc::to_json(r);
       j["when"] = when;
       gc_log.push(j);
+      if (ledger.is_open()) { Json e = j; e["summary"] = gc::summary_line(r); ledger.append("gc", e); }
     }
   };
   if (!a.has("no-gc") && !a.has("list-graph")) {
@@ -679,7 +798,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     std::map<std::string, Json> res;
     std::map<std::string, std::string> errs;
     parallel(live, [&](const Worker& w) { return sync_one(env, cfg, w, commit); }, &res, &errs);
-    for (const auto& kv : errs) { sync_excluded[kv.first] = "sync failed: " + kv.second.substr(0, 100); env.log("excluded: " + kv.first + " (" + sync_excluded[kv.first] + ")"); }
+    for (const auto& kv : errs) { sync_excluded[kv.first] = "sync failed: " + kv.second.substr(0, 100); env.log("excluded: " + kv.first + " (" + sync_excluded[kv.first] + ")"); note_excluded(kv.first, sync_excluded[kv.first]); }
     cfg.workers.clear();
     for (const auto& w : live) if (!errs.count(w.name)) cfg.workers.push_back(w);
     if (cfg.workers.empty()) return fail("no worker could be given the tree: " + (sync_excluded.empty() ? std::string("is farmd running? (farmctl status)") : sync_excluded.begin()->second));
@@ -694,6 +813,12 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     for (const auto& kv : fgset) fg[kv.first].assign(kv.second.begin(), kv.second.end());
     for (const auto& p : plans) if (p.background) for (const auto& kv : p.targets) for (const auto& l : kv.second) if (!fgset[kv.first].count(l)) bg[kv.first].push_back(l);
     for (auto it = bg.begin(); it != bg.end();) it = it->second.empty() ? bg.erase(it) : std::next(it);
+    if (!seeded.empty()) {   // the flat list is built in chunks: what is built is not put in one
+      for (auto* m : {&fg, &bg}) {
+        for (auto& kv : *m) { std::vector<std::string> keep; for (const auto& l : kv.second) if (!seeded[kv.first].count(l)) keep.push_back(l); kv.second = keep; }
+        for (auto it = m->begin(); it != m->end();) it = it->second.empty() ? m->erase(it) : std::next(it);
+      }
+    }
   }
   std::string cache_url = cfg.cache_url;
   for (const auto& w : cfg.workers) if (cache_url.empty()) cache_url = w.cache_url;
@@ -718,6 +843,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
       }
     }
     gfeed.reset(new GraphFeed(chunk, any_blocking ? -10 : 0));   // advisory work queues behind the blockers' at farmd
+    gfeed->on_node = [&](const std::string& ev, const std::string& abi, const std::string& label, const FailInfo& w) { node_event(ev, abi, label, w.worker, w.task, w.note, ""); };
     GraphResult g;
     std::string gerr, cyc;
     bool have = false;
@@ -728,7 +854,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     } else {
       const Worker* qw = query_worker(cfg);
       env.log("graph: reading the dependency graph (one bazel query on " + std::string(qw ? qw->name : "?") + ", the worker with the most memory; cached per commit)");
-      have = acquire_graph(env, cfg, prof, commit, wanted_all, !a.has("resume"), &g, &gerr);
+      have = acquire_graph(env, cfg, prof, commit, wanted_all, !report_resume, &g, &gerr);
     }
     if (!have && list_graph) return fail("the dependency graph could not be had: " + gerr);   // a dry mode never builds
     if (!have) { env.log("graph: " + gerr + "; building the flat list in chunks instead"); gfeed.reset(); }
@@ -736,7 +862,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
       env.log(g.from_cache ? fmt("graph: %zu nodes, %zu edges, from the cache or file", g.deps.size(), g.edges)
                            : fmt("graph: %zu nodes, %zu edges, queried in %.0f s on %s", g.deps.size(), g.edges, g.seconds, g.worker.c_str()));
       for (const auto& abi : abis_in) {   // the graph does not depend on the ABI: each ABI takes the part its labels need
-        std::set<std::string> nodes = a.has("resume") ? std::set<std::string>(wanted_abi[abi].begin(), wanted_abi[abi].end()) : closure_of(g.deps, wanted_abi[abi]);
+        std::set<std::string> nodes = report_resume ? std::set<std::string>(wanted_abi[abi].begin(), wanted_abi[abi].end()) : closure_of(g.deps, wanted_abi[abi]);
         std::map<std::string, std::set<std::string>> deps;
         for (const auto& n : nodes) {
           auto& d = deps[n];
@@ -744,6 +870,11 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
           if (it != g.deps.end()) for (const auto& x : it->second) if (nodes.count(x)) d.insert(x);
         }
         if (!gfeed->add_abi(abi, deps, closure_of(deps, blocking_abi[abi]), &cyc)) return fail("the dependency graph has a cycle, nothing was built: " + cyc);
+        if (seeded.count(abi)) {
+          std::vector<std::string> sl(seeded[abi].begin(), seeded[abi].end());
+          size_t n = gfeed->sched[abi]->seed_built(sl);
+          env.log(fmt("graph [%s]: %zu nodes already built (ledger)", abi.c_str(), n));
+        }
         env.log(fmt("graph [%s]: %zu nodes", abi.c_str(), deps.size()));
       }
       if (list_graph) {   // a dry mode: what the scheduler would do, without building anything
@@ -777,172 +908,18 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   std::vector<std::thread> gc_threads;
   std::mutex pmu;
   std::map<std::string, std::map<std::string, char>> lstate;   // abi -> label -> b(uilt) f(ailed) r(unning) q(ueued)
-  double last_print = -1e18, interval = atof(a.get("progress-interval", "15").c_str());
-  auto make_hooks = [&](const std::string& tag, int prio, bool yield) {
-    fanout::Hooks h;
-    h.priority = prio;
-    h.base_prefix = "rel";
-    h.base_budget_mib = cfg.farm.get("base_budget_mib").as_int(6144);
-    h.low_disk = [&](const Worker& w) {   // a worker too full to take a chunk is cleaned (oldest bases first, trees too) while the others work
-      if (a.has("no-gc")) return;
-      std::lock_guard<std::mutex> l(gc_mu);
-      double now = env.now();
-      if (gc_started.count(w.name) && now - gc_started[w.name] < 600) return;
-      gc_started[w.name] = now;
-      gc_threads.emplace_back([&, w] {
-        gc::Options go;
-        go.max_age = 600; go.keep_recent = 0; go.max_used_pct = 80;
-        auto r = gc::gc_worker(env, cfg, w, go);
-        note_gc("low disk", {r});
-      });
-    };
-    h.shared = &shared;
-    h.tag = tag;
-    h.yield = yield;
-    h.stop = [&]() {
-      if (g_interrupted) return true;
-      return a.has("fail-fast") && failed_any.load();
-    };
-    h.progress = [&](const std::deque<fanout::Chunk>& chunks, size_t up, const std::map<std::string, std::string>& exmap, const std::set<std::string>& low) {
-      std::lock_guard<std::mutex> l(pmu);
-      for (const auto& c : chunks) {
-        if (c.state == "failed") failed_any = true;
-        char st = c.state == "built" ? 'b' : c.state == "failed" ? 'f' : c.state == "running" ? 'r' : 'q';
-        for (const auto& t : c.targets) {
-          char x = st;
-          if (st == 'f' && !c.failed_labels.empty() && !std::count(c.failed_labels.begin(), c.failed_labels.end(), t)) x = 's';   // skipped behind a failure
-          lstate[c.abi][t] = x;
-        }
-      }
-      double now = env.now();
-      if (now - last_print < interval) return;
-      last_print = now;
-      std::map<std::string, std::string> all_ex = sync_excluded;
-      for (const auto& kv : exmap) all_ex[kv.first] = kv.second;
-      std::string ex;   // "excluded: NAME (reason), ..."
-      for (const auto& kv : all_ex) ex += (ex.empty() ? "" : ", ") + kv.first + " (" + kv.second + ")";
-      for (const auto& p : plans)
-        for (const auto& kv : p.targets) {
-          size_t n[5] = {0, 0, 0, 0, 0};   // built, failed, running, queued, skipped behind a failure
-          for (const auto& t : kv.second) {
-            auto it = lstate[kv.first].find(t);
-            char st = it == lstate[kv.first].end() ? 'q' : it->second;
-            n[st == 'b' ? 0 : st == 'f' ? 1 : st == 'r' ? 2 : st == 's' ? 4 : 3]++;
-          }
-          env.log(fmt("%-11s %-8s [%s] built %zu/%zu labels, %zu failed, %zu skipped, %zu running, %zu queued; workers up %zu%s%s%s%s", p.name.c_str(), p.gate.c_str(), kv.first.c_str(),
-                      n[0], kv.second.size(), n[1], n[4], n[2], n[3], up, ex.empty() ? "" : "; excluded: ", ex.c_str(), low.empty() ? "" : "; low disk: ", join_names(low).c_str()));
-        }
-    };
-    return h;
-  };
-  fanout::RunResult rfg, rbg;
-  // The task keys name the run (farmd treats a repeated key as the same task, so a second run of the same commit must not reuse the first one's).
-  std::string label = a.get("label");
-  if (label.empty()) { char b[16]; snprintf(b, sizeof b, "rb%llx", static_cast<unsigned long long>(env.now()) & 0xffffffULL); label = b; }
-  fanout::Hooks hfg = make_hooks("build", 0, false), hbg = make_hooks("everything", -10, true);
-  std::map<std::string, std::array<double, 4>> capinfo;   // by ABI: free slots, ready nodes, cores busy, cores in all (under pmu)
-  if (gfeed) {
-    hfg.feed = gfeed.get();
-    hfg.capacity = [&](const std::string& abi, size_t free_slots, size_t ready, double busy, double total) {
-      std::lock_guard<std::mutex> l(pmu);
-      capinfo[abi] = {static_cast<double>(free_slots), static_cast<double>(ready), busy, total};
-    };
-    hfg.progress = [&](const std::deque<fanout::Chunk>& chunks, size_t up, const std::map<std::string, std::string>& exmap, const std::set<std::string>& low) {
-      std::lock_guard<std::mutex> l(pmu);
-      double now = env.now();
-      {
-        std::lock_guard<std::mutex> gl(gfeed->mu);
-        for (const auto& kv : gfeed->failed) if (!kv.second.empty()) failed_any = true;
-      }
-      if (now - last_print < interval) return;
-      last_print = now;
-      std::map<std::string, std::string> all_ex = sync_excluded;
-      for (const auto& kv : exmap) all_ex[kv.first] = kv.second;
-      std::string ex;
-      for (const auto& kv : all_ex) ex += (ex.empty() ? "" : ", ") + kv.first + " (" + kv.second + ")";
-      std::lock_guard<std::mutex> gl(gfeed->mu);
-      for (const auto& p : plans)
-        for (const auto& kv : p.targets) {
-          auto sit = gfeed->sched.find(kv.first);
-          if (sit == gfeed->sched.end()) continue;
-          size_t n[6] = {0, 0, 0, 0, 0, 0};   // ready, running, built, failed, blocked, waiting
-          for (const auto& t : kv.second) {
-            switch (sit->second->state(t)) {
-              case sched::State::Ready: n[0]++; break;
-              case sched::State::Running: n[1]++; break;
-              case sched::State::Built: n[2]++; break;
-              case sched::State::Failed: n[3]++; break;
-              case sched::State::Blocked: n[4]++; break;
-              default: n[5]++;
-            }
-          }
-          env.log(fmt("%-11s %-8s [%s] ready %zu, running %zu, built %zu/%zu, failed %zu, blocked %zu, waiting %zu; workers up %zu%s%s%s%s", p.name.c_str(), p.gate.c_str(),
-                      kv.first.c_str(), n[0], n[1], n[2], kv.second.size(), n[3], n[4], n[5], up, ex.empty() ? "" : "; excluded: ", ex.c_str(), low.empty() ? "" : "; low disk: ", join_names(low).c_str()));
-        }
-      for (const auto& kv : capinfo) {
-        size_t running = 0;
-        for (const auto& c : chunks) if (c.abi == kv.first && c.state == "running") running++;
-        sched::Stats st = gfeed->sched.count(kv.first) ? gfeed->sched[kv.first]->stats() : sched::Stats();
-        env.log(fmt("parallelism [%s]: %zu chunks running (%zu nodes), %.0f ready nodes for %.0f free slots (the ready set is the most that could start now), %zu waiting on dependencies; cores busy %.0f of %.0f",
-                    kv.first.c_str(), running, st.running, kv.second[1], kv.second[0], st.pending, kv.second[2], kv.second[3]));
-      }
-    };
-  }
-  std::thread bgt;
-  if (gfeed) {} else
-  if (!bg.empty()) bgt = std::thread([&] { rbg = fanout::run_abis(env, cfg, prof, commit, bg, chunk, retries, label + "e", poll, 0, &hbg); });
-  if (gfeed) rfg = fanout::run_abis(env, cfg, prof, commit, {}, chunk, retries, label, poll, 0, &hfg);
-  else if (!fg.empty()) rfg = fanout::run_abis(env, cfg, prof, commit, fg, chunk, retries, label, poll, 0, &hfg);
-  if (bgt.joinable()) bgt.join();
-  bool interrupted = g_interrupted != 0;
-  signal(SIGINT, old_int);
-  signal(SIGTERM, old_term);
-  std::string metrics_after = scrape_metrics(cache_url);
-
-  Outcome out;
-  evaluate(env, rfg, &out);
-  evaluate(env, rbg, &out);
-  if (gfeed) {   // the scheduler knows more than the chunks: what is built, the roots that failed, what each blocks, what was never started
-    out.built.clear(); out.pending.clear(); out.failed.clear();
-    std::lock_guard<std::mutex> gl(gfeed->mu);
-    for (auto& kv : gfeed->sched) {
-      const std::string& abi = kv.first;
-      sched::Scheduler& sc = *kv.second;
-      for (const auto& l : sc.labels()) {
-        switch (sc.state(l)) {
-          case sched::State::Built: out.built[abi].insert(l); break;
-          case sched::State::Failed: {
-            Failure f;
-            auto fi = gfeed->failed[abi].find(l);
-            if (fi != gfeed->failed[abi].end()) { f.worker = fi->second.worker; f.task = fi->second.task; f.note = fi->second.note; }
-            f.blocks = sc.blocked_count(l);
-            f.samples = sc.blocked_samples(l, 5);
-            out.failed[abi][l] = f;
-            break;
-          }
-          case sched::State::Blocked: {
-            std::string by = sc.blocked_by(l);
-            if (by.empty()) out.pending[abi].insert(l); else out.blocked[abi][l] = by;
-            break;
-          }
-          default: out.pending[abi].insert(l);
-        }
-      }
-    }
-  }
-  for (auto& t : gc_threads) t.join();
-  if (!a.has("no-gc")) {   // also after Ctrl-C: the tasks that are still stopping are busy and stay
-    gc::Options go;
-    go.max_age = 3600;
-    note_gc("after", gc::gc_all(env, cfg, all_workers, go));
-  }
-
-  // ---- report ----------------------------------------------------------------------------------------------------------------------------
+  for (const auto& kv : seeded) for (const auto& l : kv.second) lstate[kv.first][l] = 'b';   // built by an earlier run of the release
+  struct Row { std::string name, gate, abi, status; size_t targets, built, failed, blocked, pending; };
+  struct ReportInfo { std::vector<Row> rows; int rc = kOk; bool blocker_bad = false, advisory_bad = false; };
+  // The report of the run as it stands (final: it has ended). Written as a snapshot every progress interval and when the run is stopped, and at the end.
+  auto make_report = [&](Outcome& out, bool final, bool interrupted, double rate, ReportInfo* ri) -> Json {
   Json rep = Json::object();
   rep["schema"] = "daemonarchy-release-build/1";
   rep["command"] = sub;
   rep["commit"] = commit;
-  rep["finished"] = iso_now(std::time(nullptr));
+  rep["updated"] = iso_now(std::time(nullptr));
+  rep["complete"] = final;
+  if (final) rep["finished"] = iso_now(std::time(nullptr));
   rep["seconds"] = static_cast<long long>(env.now() - t0);
   rep["interrupted"] = interrupted;
   Json farm = Json::object();
@@ -957,12 +934,10 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   farm["away"] = strings(std::vector<std::string>(out.away.begin(), out.away.end()));
   farm["chunk"] = static_cast<long long>(chunk);
   rep["farm"] = farm;
-  double rate = cache_hit_rate(metrics_before, metrics_after);
   if (rate >= 0) { Json c = Json::object(); c["url"] = cache_url; c["hit_rate"] = std::round(rate * 1000) / 1000.0; rep["cache"] = c; }
   bool blocker_bad = false, advisory_bad = false;
   Json mj = Json::array();
-  struct Row { std::string name, gate, abi, status; size_t targets, built, failed, blocked, pending; };
-  std::vector<Row> rows;
+  std::vector<Row>& rows = ri->rows;
   for (const auto& p : plans) {
     Json m = Json::object();
     m["name"] = p.name; m["gate"] = p.gate; m["title"] = p.title;
@@ -1014,14 +989,239 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     mj.push(m);
   }
   rep["manifests"] = mj;
-  rep["gc"] = gc_log;
-  { Json f = Json::object(); for (const auto& kv : freed_kb) f[kv.first] = kv.second; rep["freed_kb"] = f; }
-  int rc = interrupted ? kInterrupted : blocker_bad ? kBlockerFailed : advisory_bad ? kAdvisoryFailed : kOk;
-  rep["exit_status"] = static_cast<long long>(rc);
-  rep["release_blockers_passed"] = !blocker_bad && !interrupted;
-  std::string text = pretty(rep);
-  if (a.has("report")) { std::ofstream f(a.get("report")); f << text << "\n"; }
+  {
+    std::lock_guard<std::mutex> l(gc_mu);
+    rep["gc"] = gc_log;
+    Json f = Json::object();
+    for (const auto& kv : freed_kb) f[kv.first] = kv.second;
+    rep["freed_kb"] = f;
+  }
+  ri->blocker_bad = blocker_bad; ri->advisory_bad = advisory_bad;
+  ri->rc = interrupted ? kInterrupted : blocker_bad ? kBlockerFailed : advisory_bad ? kAdvisoryFailed : kOk;
+  rep["exit_status"] = static_cast<long long>(ri->rc);
+  rep["release_blockers_passed"] = final && !blocker_bad && !interrupted;
+  return rep;
+  };
+  // Replaces the report file whole (a killed run never leaves half of one).
+  auto write_report = [&](const Json& rep) {
+    std::string tmp = report_path + ".tmp" + std::to_string(getpid());
+    { std::ofstream f(tmp); f << pretty(rep) << "\n"; if (!f) return; }
+    std::error_code ec;
+    fs::rename(tmp, report_path, ec);
+  };
+  fanout::RunResult rfg, rbg;
+  std::map<std::string, std::string> live_ex;   // the workers left out so far, as the last progress said (under pmu)
+  // The state of the labels while the run goes: from the scheduler with a graph, else from the chunks the progress hook has seen (pmu held).
+  auto collect_graph = [&](Outcome* out) {
+    std::lock_guard<std::mutex> gl(gfeed->mu);
+    for (auto& kv : gfeed->sched) {
+      const std::string& abi = kv.first;
+      sched::Scheduler& sc = *kv.second;
+      for (const auto& l : sc.labels()) {
+        switch (sc.state(l)) {
+          case sched::State::Built: out->built[abi].insert(l); break;
+          case sched::State::Failed: {
+            Failure f;
+            auto fi = gfeed->failed[abi].find(l);
+            if (fi != gfeed->failed[abi].end()) { f.worker = fi->second.worker; f.task = fi->second.task; f.note = fi->second.note; }
+            f.blocks = sc.blocked_count(l);
+            f.samples = sc.blocked_samples(l, 5);
+            out->failed[abi][l] = f;
+            break;
+          }
+          case sched::State::Blocked: {
+            std::string by = sc.blocked_by(l);
+            if (by.empty()) out->pending[abi].insert(l); else out->blocked[abi][l] = by;
+            break;
+          }
+          default: out->pending[abi].insert(l);
+        }
+      }
+    }
+  };
+  auto snapshot = [&]() {   // pmu held
+    Outcome out;
+    if (gfeed) collect_graph(&out);
+    else for (const auto& ak : lstate) for (const auto& lk : ak.second) {
+      if (lk.second == 'b') out.built[ak.first].insert(lk.first);
+      else if (lk.second == 'f') out.failed[ak.first][lk.first] = Failure();
+      else out.pending[ak.first].insert(lk.first);
+    }
+    out.excluded = live_ex;
+    ReportInfo ri;
+    write_report(make_report(out, false, g_interrupted != 0, -1, &ri));
+  };
+  bool snap_on_signal = false;
+  double last_print = -1e18, interval = atof(a.get("progress-interval", "15").c_str());
+  auto make_hooks = [&](const std::string& tag, int prio, bool yield) {
+    fanout::Hooks h;
+    h.priority = prio;
+    h.base_prefix = "rel";
+    h.base_budget_mib = cfg.farm.get("base_budget_mib").as_int(6144);
+    h.low_disk = [&](const Worker& w) {   // a worker too full to take a chunk is cleaned (oldest bases first, trees too) while the others work
+      if (a.has("no-gc")) return;
+      std::lock_guard<std::mutex> l(gc_mu);
+      double now = env.now();
+      if (gc_started.count(w.name) && now - gc_started[w.name] < 600) return;
+      gc_started[w.name] = now;
+      gc_threads.emplace_back([&, w] {
+        gc::Options go;
+        go.max_age = 600; go.keep_recent = 0; go.max_used_pct = 80;
+        auto r = gc::gc_worker(env, cfg, w, go);
+        note_gc("low disk", {r});
+      });
+    };
+    h.shared = &shared;
+    h.tag = tag;
+    h.yield = yield;
+    h.stop = [&]() {
+      if (g_interrupted) return true;
+      return a.has("fail-fast") && failed_any.load();
+    };
+    h.progress = [&](const std::deque<fanout::Chunk>& chunks, size_t up, const std::map<std::string, std::string>& exmap, const std::set<std::string>& low) {
+      std::lock_guard<std::mutex> l(pmu);
+      for (const auto& c : chunks) {
+        if (c.state == "failed") failed_any = true;
+        char st = c.state == "built" ? 'b' : c.state == "failed" ? 'f' : c.state == "running" ? 'r' : 'q';
+        for (const auto& t : c.targets) {
+          char x = st;
+          if (st == 'f' && !c.failed_labels.empty() && !std::count(c.failed_labels.begin(), c.failed_labels.end(), t)) x = 's';   // skipped behind a failure
+          if ((x == 'b' || x == 'f') && ledgered.insert(std::string(1, x) + "|" + c.abi + "|" + t).second)
+            node_event(x == 'b' ? "node_built" : "node_failed", c.abi, t, c.worker ? c.worker->name : "", c.tid, x == 'f' ? c.note : "", "");
+          lstate[c.abi][t] = x;
+        }
+      }
+      live_ex = exmap;
+      for (const auto& kv : exmap) note_excluded(kv.first, kv.second);
+      double now = env.now();
+      if (g_interrupted && !snap_on_signal) { snap_on_signal = true; snapshot(); }   // SIGINT or SIGTERM: the report is on disk before the run winds down
+      if (now - last_print < interval) return;
+      last_print = now;
+      snapshot();
+      std::map<std::string, std::string> all_ex = sync_excluded;
+      for (const auto& kv : exmap) all_ex[kv.first] = kv.second;
+      std::string ex;   // "excluded: NAME (reason), ..."
+      for (const auto& kv : all_ex) ex += (ex.empty() ? "" : ", ") + kv.first + " (" + kv.second + ")";
+      for (const auto& p : plans)
+        for (const auto& kv : p.targets) {
+          size_t n[5] = {0, 0, 0, 0, 0};   // built, failed, running, queued, skipped behind a failure
+          for (const auto& t : kv.second) {
+            auto it = lstate[kv.first].find(t);
+            char st = it == lstate[kv.first].end() ? 'q' : it->second;
+            n[st == 'b' ? 0 : st == 'f' ? 1 : st == 'r' ? 2 : st == 's' ? 4 : 3]++;
+          }
+          env.log(fmt("%-11s %-8s [%s] built %zu/%zu labels, %zu failed, %zu skipped, %zu running, %zu queued; workers up %zu%s%s%s%s", p.name.c_str(), p.gate.c_str(), kv.first.c_str(),
+                      n[0], kv.second.size(), n[1], n[4], n[2], n[3], up, ex.empty() ? "" : "; excluded: ", ex.c_str(), low.empty() ? "" : "; low disk: ", join_names(low).c_str()));
+        }
+    };
+    return h;
+  };
+  // The task keys name the run (farmd treats a repeated key as the same task, so a second run of the same commit must not reuse the first one's).
+  std::string label = a.get("label");
+  if (label.empty()) { char b[16]; snprintf(b, sizeof b, "rb%llx", static_cast<unsigned long long>(env.now()) & 0xffffffULL); label = b; }
+  fanout::Hooks hfg = make_hooks("build", 0, false), hbg = make_hooks("everything", -10, true);
+  std::map<std::string, std::array<double, 4>> capinfo;   // by ABI: free slots, ready nodes, cores busy, cores in all (under pmu)
+  if (gfeed) {
+    hfg.feed = gfeed.get();
+    hfg.capacity = [&](const std::string& abi, size_t free_slots, size_t ready, double busy, double total) {
+      std::lock_guard<std::mutex> l(pmu);
+      capinfo[abi] = {static_cast<double>(free_slots), static_cast<double>(ready), busy, total};
+    };
+    hfg.progress = [&](const std::deque<fanout::Chunk>& chunks, size_t up, const std::map<std::string, std::string>& exmap, const std::set<std::string>& low) {
+      std::lock_guard<std::mutex> l(pmu);
+      double now = env.now();
+      {
+        std::lock_guard<std::mutex> gl(gfeed->mu);
+        for (const auto& kv : gfeed->failed) if (!kv.second.empty()) failed_any = true;
+      }
+      live_ex = exmap;
+      for (const auto& kv : exmap) note_excluded(kv.first, kv.second);
+      if (g_interrupted && !snap_on_signal) { snap_on_signal = true; snapshot(); }
+      if (now - last_print < interval) return;
+      last_print = now;
+      snapshot();
+      std::map<std::string, std::string> all_ex = sync_excluded;
+      for (const auto& kv : exmap) all_ex[kv.first] = kv.second;
+      std::string ex;
+      for (const auto& kv : all_ex) ex += (ex.empty() ? "" : ", ") + kv.first + " (" + kv.second + ")";
+      std::lock_guard<std::mutex> gl(gfeed->mu);
+      for (const auto& p : plans)
+        for (const auto& kv : p.targets) {
+          auto sit = gfeed->sched.find(kv.first);
+          if (sit == gfeed->sched.end()) continue;
+          size_t n[6] = {0, 0, 0, 0, 0, 0};   // ready, running, built, failed, blocked, waiting
+          for (const auto& t : kv.second) {
+            switch (sit->second->state(t)) {
+              case sched::State::Ready: n[0]++; break;
+              case sched::State::Running: n[1]++; break;
+              case sched::State::Built: n[2]++; break;
+              case sched::State::Failed: n[3]++; break;
+              case sched::State::Blocked: n[4]++; break;
+              default: n[5]++;
+            }
+          }
+          env.log(fmt("%-11s %-8s [%s] ready %zu, running %zu, built %zu/%zu, failed %zu, blocked %zu, waiting %zu; workers up %zu%s%s%s%s", p.name.c_str(), p.gate.c_str(),
+                      kv.first.c_str(), n[0], n[1], n[2], kv.second.size(), n[3], n[4], n[5], up, ex.empty() ? "" : "; excluded: ", ex.c_str(), low.empty() ? "" : "; low disk: ", join_names(low).c_str()));
+        }
+      for (const auto& kv : capinfo) {
+        size_t running = 0;
+        for (const auto& c : chunks) if (c.abi == kv.first && c.state == "running") running++;
+        sched::Stats st = gfeed->sched.count(kv.first) ? gfeed->sched[kv.first]->stats() : sched::Stats();
+        env.log(fmt("parallelism [%s]: %zu chunks running (%zu nodes), %.0f ready nodes for %.0f free slots (the ready set is the most that could start now), %zu waiting on dependencies; cores busy %.0f of %.0f",
+                    kv.first.c_str(), running, st.running, kv.second[1], kv.second[0], st.pending, kv.second[2], kv.second[3]));
+      }
+    };
+  }
+  std::thread bgt;
+  if (gfeed) {} else
+  if (!bg.empty()) bgt = std::thread([&] { rbg = fanout::run_abis(env, cfg, prof, commit, bg, chunk, retries, label + "e", poll, 0, &hbg); });
+  if (gfeed) rfg = fanout::run_abis(env, cfg, prof, commit, {}, chunk, retries, label, poll, 0, &hfg);
+  else if (!fg.empty()) rfg = fanout::run_abis(env, cfg, prof, commit, fg, chunk, retries, label, poll, 0, &hfg);
+  if (bgt.joinable()) bgt.join();
+  bool interrupted = g_interrupted != 0;
+  signal(SIGINT, old_int);
+  signal(SIGTERM, old_term);
+  std::string metrics_after = scrape_metrics(cache_url);
 
+  Outcome out;
+  evaluate(env, rfg, &out);
+  evaluate(env, rbg, &out);
+  if (gfeed) {   // the scheduler knows more than the chunks: what is built, the roots that failed, what each blocks, what was never started
+    out.built.clear(); out.pending.clear(); out.failed.clear();
+    collect_graph(&out);
+  } else {   // flat: what the chunks did, recorded once each
+    for (const auto& ak : out.built) for (const auto& l : ak.second) if (!seeded[ak.first].count(l) && ledgered.insert("b|" + ak.first + "|" + l).second) node_event("node_built", ak.first, l, "", "", "", "");
+    for (const auto& ak : out.failed) for (const auto& lk : ak.second) if (ledgered.insert("f|" + ak.first + "|" + lk.first).second) node_event("node_failed", ak.first, lk.first, lk.second.worker, lk.second.task, lk.second.note, "");
+  }
+  if (!gfeed) for (const auto& kv : seeded) out.built[kv.first].insert(kv.second.begin(), kv.second.end());
+  for (auto& t : gc_threads) t.join();
+  if (!a.has("no-gc")) {   // also after Ctrl-C: the tasks that are still stopping are busy and stay
+    gc::Options go;
+    go.max_age = 3600;
+    note_gc("after", gc::gc_all(env, cfg, all_workers, go));
+  }
+
+  // ---- report ----------------------------------------------------------------------------------------------------------------------------
+  ReportInfo ri;
+  double rate = cache_hit_rate(metrics_before, metrics_after);
+  Json rep = make_report(out, true, interrupted, rate, &ri);
+  std::vector<Row>& rows = ri.rows;
+  const bool blocker_bad = ri.blocker_bad;
+  const int rc = ri.rc;
+  std::string text = pretty(rep);
+  write_report(rep);
+  if (ledger.is_open()) {
+    for (const auto& ak : out.blocked) for (const auto& lk : ak.second) node_event("node_blocked", ak.first, lk.first, "", "", "", lk.second);
+    Json j = Json::object();
+    j["commit"] = commit; j["interrupted"] = interrupted; j["exit_status"] = static_cast<long long>(rc);
+    j["seconds"] = static_cast<long long>(env.now() - t0);
+    size_t nb = 0, nf = 0, np = 0;
+    for (const auto& kv : out.built) nb += kv.second.size();
+    for (const auto& kv : out.failed) nf += kv.second.size();
+    for (const auto& kv : out.pending) np += kv.second.size();
+    j["built"] = static_cast<long long>(nb); j["failed"] = static_cast<long long>(nf); j["pending"] = static_cast<long long>(np);
+    ledger.append("run_end", j);
+  }
   if (a.has("json")) {
     printf("%s\n", text.c_str());
   } else {
@@ -1044,7 +1244,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
       for (const auto& kv : freed_kb) printf(" %s %.1f GiB;", kv.first.c_str(), static_cast<double>(kv.second) / (1024.0 * 1024.0));
       printf("\n");
     }
-    if (a.has("report")) printf("report: %s  (rebuild what failed: farmctl build %s --resume %s)\n", a.get("report").c_str(), sub.c_str(), a.get("report").c_str());
+    printf("report: %s  ledger: %s\n  (continue or rebuild what failed: farmctl build %s --resume %s)\n", report_path.c_str(), ledger_path.c_str(), sub.c_str(), dir_mode ? report_path_for(report_arg).substr(0, report_path_for(report_arg).size() - 13).c_str() : report_path.c_str());
   }
   return rc;
 }

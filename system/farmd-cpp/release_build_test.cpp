@@ -5,6 +5,7 @@
 
 #include "farm_fake_env.hpp"
 #include "release_build.hpp"
+#include "release_ledger.hpp"
 #include "testutil.hpp"
 
 using namespace tu;
@@ -475,6 +476,66 @@ TEST(a_failed_leaf_blocks_what_is_above_it_is_reported_once_with_its_dependents_
     CHECK(std::find(l.begin(), l.end(), "//pkgs/core/ls:ls") == l.end());
   }
   CHECK_EQ(g.times_built("//pkgs/devel/git:git_nix"), size_t(1));
+}
+
+TEST(a_run_writes_a_ledger_as_it_goes_and_a_restart_from_the_ledger_alone_does_not_rebuild_what_is_built) {
+  GraphRig g;
+  g.env.log_fn = [&](const Worker&, const std::string& id) {
+    std::string script;
+    { std::lock_guard<std::mutex> l(g.env.mu); script = g.env.tasks.at(id).script; }
+    return script.find("//pkgs/devel/curl:curl") != std::string::npos ? std::string("ERROR: /w/pkgs/devel/curl/BUILD.bazel:1:1: Building //pkgs/devel/curl:curl failed\n") : std::string("INFO: ok");
+  };
+  std::string rep = g.td.path + "/r.json", led = g.td.path + "/r.ledger.jsonl";
+  CHECK_EQ(g.go("world", "--report " + rep), 1);
+  rel::LedgerState st;
+  std::string err;
+  CHECK(rel::replay_ledger(led, &st, &err));
+  CHECK_EQ(st.runs, size_t(1));
+  CHECK(st.ended);
+  auto built = st.built_for(st.commit, "amd64");
+  CHECK((built == std::set<std::string>{"//pkgs/core/ls:ls", "//pkgs/boot/amd:amd", "//pkgs/libc/libc:libc"}));   // the nodes that built; the failed root and what it blocks are not
+  { std::ifstream f(led); std::stringstream ss; ss << f.rdbuf();
+    CHECK(ss.str().find("\"ev\":\"node_failed\"") != std::string::npos);
+    CHECK(ss.str().find("\"ev\":\"node_blocked\"") != std::string::npos);
+    CHECK(ss.str().find("\"ev\":\"run_start\"") != std::string::npos);
+    CHECK(ss.str().find("\"worker\":\"w1\"") != std::string::npos); }
+  // the driver was killed: only the ledger is left
+  std::remove(rep.c_str());
+  g.env.log_fn = nullptr;
+  size_t before = g.env.n;
+  CHECK_EQ(g.go("world", "--resume " + led), 0);
+  for (int i = static_cast<int>(before) + 1; i <= g.env.n; i++) {
+    auto l = g.labels_of(g.env.tasks.at("t" + std::to_string(i)).script);
+    CHECK(std::find(l.begin(), l.end(), "//pkgs/core/ls:ls") == l.end());
+    CHECK(std::find(l.begin(), l.end(), "//pkgs/boot/amd:amd") == l.end());
+  }
+  CHECK_EQ(g.times_built("//pkgs/devel/git:git_nix"), size_t(1));
+  CHECK_EQ(g.times_built("//pkgs/core/ls:ls"), size_t(1));          // once, in the first run
+  rel::LedgerState st2;
+  CHECK(rel::replay_ledger(led, &st2, &err));                       // the same ledger, appended to
+  CHECK_EQ(st2.runs, size_t(2));
+  CHECK_EQ(st2.built_for(st2.commit, "amd64").size(), size_t(6));
+  Json j = g.report(rep);                                           // the report is rewritten, and counts what the ledger had built
+  CHECK_EQ(g.manifest_of(j, "base").get("abis").get("amd64").get("built").as_int(), 4);
+  CHECK(j.get("complete").as_bool());
+}
+
+TEST(a_ledger_of_another_commit_is_not_taken_as_built) {
+  GraphRig g;
+  std::string rep = g.td.path + "/r.json", led = g.td.path + "/r.ledger.jsonl";
+  CHECK_EQ(g.go("world", "--report " + rep), 0);
+  rel::LedgerState st;
+  std::string err;
+  CHECK(rel::replay_ledger(led, &st, &err));
+  CHECK_EQ(st.built_for(st.commit, "amd64").size(), size_t(6));
+  // rewrite the ledger as another commit's
+  { std::ifstream f(led); std::stringstream ss; ss << f.rdbuf(); std::string t = ss.str(); size_t at;
+    while ((at = t.find(st.commit)) != std::string::npos) t.replace(at, st.commit.size(), std::string(st.commit.size(), '0'));
+    std::ofstream o(led); o << t; }
+  size_t before = g.env.n;
+  CHECK_EQ(g.go("world", "--resume " + led + " --commit HEAD"), 0);
+  CHECK_EQ(g.times_built("//pkgs/core/ls:ls"), size_t(2));          // scheduled again (the remote cache answers for it)
+  CHECK(g.env.n > static_cast<int>(before));
 }
 
 TEST(a_dependency_cycle_is_refused_before_anything_is_built) {

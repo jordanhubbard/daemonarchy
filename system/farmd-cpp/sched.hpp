@@ -42,6 +42,9 @@ class Scheduler {
   // give every wanted chunk something to do.
   std::vector<std::vector<std::string>> take(size_t want_chunks, size_t max_size, size_t max_bytes = 2800);
   void built(const std::vector<std::string>& labels);
+  // Nodes known to be built before the run (a release ledger): READY or PENDING nodes become BUILT without running, and their dependents are released.
+  // Returns how many were taken; running, failed and blocked nodes are left alone.
+  size_t seed_built(const std::vector<std::string>& labels);
   void failed(const std::string& label);                 // marks everything above it BLOCKED
   void requeue(const std::vector<std::string>& labels);  // an infrastructure failure: READY again
   // Starts one particular READY node by itself (a suspect node of a chunk that failed without saying which node did); false when it is not ready.
