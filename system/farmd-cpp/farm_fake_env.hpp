@@ -50,7 +50,14 @@ struct FakeEnv : Env {
     }
     return r;
   }
-  ExecResult local(const std::vector<std::string>&, const std::string*) override { ExecResult r; r.rc = 1; return r; }
+  // the worker's farmd for srcsync: scripted by the test; unreachable by default
+  std::function<FarmdReply(const Worker&, const std::string& method, const std::string& path, const std::string& body)> farmd_fn;
+  std::vector<std::string> farmd_calls;                            // "worker METHOD path"
+  FarmdReply farmd(const Worker& w, const std::string& method, const std::string& path, const std::string& body) override {
+    { std::lock_guard<std::mutex> l(mu); farmd_calls.push_back(w.name + " " + method + " " + path); }
+    if (farmd_fn) return farmd_fn(w, method, path, body);
+    return FarmdReply();
+  }
   ExecResult git(const std::vector<std::string>& args, const std::string*) override { if (git_fn) return git_fn(args); ExecResult r; r.rc = 1; return r; }
   ExecResult archive_to(const Worker& w, const std::string& commit, const std::string& script) override {
     std::lock_guard<std::mutex> l(mu);
