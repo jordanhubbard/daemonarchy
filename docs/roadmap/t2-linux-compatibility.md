@@ -285,15 +285,18 @@ and releases leases with interrupts disabled and checks BUSY followed by a
 successful drain/unload through 32 cycles in a disposable guest and on the
 physical MacBook.
 
-Latest unsigned artifacts passed the revised native guest and physical trials:
+The final source comparison matched all 43 changed compatibility source, build
+and manifest files to the controller checkout, including the export manifest
+used by KBI metadata. The resulting unsigned artifacts passed repeated native
+guest and physical trials:
 
 | Artifact | SHA-256 |
 | --- | --- |
-| Callback-aware loader | `c7e9b79888055df87c0b88cda8c579b33f0a31819759116f74e848c374341913` |
-| Matching core provider | `db2ce52d4bfd98a20631372e380e238bc1eb631c8815aa6ed1cb391ba859130f` |
-| Native callback/placement fixture KLD | `9a3d803a782ec3b6b11879ac2459d497d1474bfb91ccc65053bcd895d0f4442c` |
-| Native synchronization test KLD | `d6a0b14a2fc770ba595908bc2445d1d65dda60493b9354c5b0e160a70f7791d2` |
-| Real T2 rejection-audit KLD | `38d9cd5bce8f670d07e15a68630472959505048df50444cf48c606e8983ca1f8` |
+| Callback-aware loader | `3f26fdacf97aa91eb52629f791d04f54b6491f835a9fba3e7651e8985e4ae08f` |
+| Matching core provider | `a5ee8a60af16df2198cc45320ec8435fef0b6e07831f9292fc6c7af6cc0b689f` |
+| Native callback/placement fixture KLD | `d5caf6af7d748c3414d32b99ffec786cc76bdee3600c31fc6424f601ac2537a6` |
+| Native synchronization test KLD | `4bef2c0365dd3bd2888fd7990c0dc34da05bfb894b46c0aedfc074121e14cee2` |
+| Real T2 rejection-audit KLD | `2c187cbb6ee8b01945e0ec80bdc72ba4150d4ac0ed0e640af1d4bd608a3c1914` |
 
 The real-binary negative audit again passed missing-path, wrong-digest and
 missing-import rejection. All test KLDs unloaded normally, the temporary path
