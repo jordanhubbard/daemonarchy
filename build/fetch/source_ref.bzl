@@ -104,7 +104,7 @@ def _ref_impl(rctx):
     if meta.get("cargo_vendor"):
         # "cargo_vendor": every crate of tree/Cargo.lock fetched by the lock file's own checksum into vendor/<name>-<version>/ (with the
         # .cargo-checksum.json cargo's vendored-source replacement expects), so the build needs no network.  Registry crates only.
-        lock = rctx.read("tree/Cargo.lock")
+        lock = rctx.read("tree/" + meta.get("cargo_lock", "Cargo.lock"))
         for blk in lock.split("[[package]]")[1:]:
             f = {}
             for line in blk.split("\n"):

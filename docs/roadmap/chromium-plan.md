@@ -2,9 +2,9 @@
 
 - **Status:** active
 - **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
-- **Completion / archival evidence:** pending; a plan only, no Chromium code has been imported yet
+- **Completion / archival evidence:** pending; the first green build and `chrome --version` from the staged tree
 
-Status: plan only. No Chromium code has been imported (verified 2026-12-24: `pkgs/www/` holds `epiphany`, `libnghttp2`, `nghttp2` and `webkit2-gtk41`; there is no `pkgs/www/chromium`, so `pkgs/www/chromium/patches/` below is the planned location). Roots: `port:www/chromium` in `profiles/desktop.manifest.json`
+Status: imported and building (2026-12-24). `//pkgs/www/chromium:chromium` is a reference component (`pkgs/www/chromium/`: `SOURCE.json`, the port's 1657 patches in `patches/`, one `upstream_build` recipe); the build runs on msibsd as a `bazel-big` task and is not yet green (see Build status). Roots: `port:www/chromium` in `profiles/desktop.manifest.json`
 (amd64 only, "no aarch64 package", default true).
 
 ## Source
@@ -51,7 +51,7 @@ the port enables the Qt5 UI integration, the desktop profile does not need it; s
 
 ## Build time and resources
 
-Estimates from published FreeBSD package builds; no Chromium build has been run here yet.
+Estimates from published FreeBSD package builds; the measurements from the first farm builds are under Build status.
 
 - About 45,000 ninja actions for `chrome` at 154, plus Rust crates (bindgen and a small amount of `rustc`).
 - 24-CPU amd64 (msibsd): roughly 5 to 7 hours cold with `-j24`. 16-CPU macdaemon: roughly 8 to 10 hours.
@@ -83,3 +83,22 @@ msibsd's farmd now has a second kind, `bazel-big`, identical to `bazel` except f
 24 GiB, disk 64 GiB, CPU 2592000 s; default (what a submit gets without `resources`) wall 43200 s, memory 16 GiB, disk 48 GiB.
 Other kinds keep the node-wide 8 h, 4 GiB and 32 GiB maximums. Submit Chromium with `task submit bazel-big ...`. Only msibsd
 has the kind; other workers do not.
+
+## Build status (2026-12-24)
+
+The recipe is one action: unpack the patched tree, bootstrap `gn`, `gn gen`, vendored rollup native module and esbuild npm wrapper, `ninja -k 0 chrome`,
+then install `usr/share/chromium/chrome` (and `usr/bin/chrome`, a two-line wrapper) and require `chrome --version` to print 154.0.8037.57. The installed
+name is `chrome`, as in the FreeBSD port (`/usr/local/bin/chrome`); the profiles name the port origin only (`port:www/chromium`), no profile or system
+file refers to a binary name.
+
+Problems found and fixed by farm runs on msibsd (24 CPUs, 31 GiB), each a `bazel-big` task with dependencies from the shared cache:
+
+- the recipe unpacked the rollup archive instead of the Chromium one (`*/archive.tar.gz` matched both): `sed: build/linux/strip_binary.gni: No such file`;
+- the system esbuild is 0.28.2, the tree ships a Linux 0.25.1 binary and the npm wrapper claimed 0.28.1: the wrapper is stamped with the system binary's version and the tree's binary is replaced by a link to it;
+- dawn/tint generate sources with `go run`: `//pkgs/lang/go` is a tool root now (modules are fetched from the Go proxy into a private cache; vendoring them like the rollup crates is open);
+- `DEP_ROOT_DIRS` is colon separated and was used as one word, so only the last dependency's headers reached the compiler (nspr, evdev `linux/input.h`): every root's `include` (and `include/nspr`, `include/nss`) is passed;
+- `linux/videodev2.h` for video capture: new `//pkgs/multimedia/v4l_compat` (the headers of v4l-utils 1.23.0 `contrib/freebsd`, as in the port multimedia/v4l_compat).
+
+Ninja parallelism is derived from the host (the lesser of the CPU count and physical memory / 3 GiB, 10 on msibsd) unless `JOBS` is set; install steps no longer
+ignore failures. About 55,000 ninja actions: the first 20,000 took under two hours at `JOBS=10` while the machine was shared; the rest is slower (V8, Blink).
+The result of the full build is recorded in the pull request that merges this change.

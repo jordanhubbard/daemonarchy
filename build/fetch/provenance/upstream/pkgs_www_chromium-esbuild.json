@@ -1,0 +1,11 @@
+{
+ "url": "https://github.com/evanw/esbuild/archive/refs/tags/v0.28.1.tar.gz",
+ "version": "0.28.1",
+ "license": "MIT",
+ "origin": "www/chromium",
+ "package": "//pkgs/www/chromium-esbuild",
+ "tarball_sha256": "65c756fa87d43178ac4a5242454c2bd0fde325f8ecf77997f8fa4b88f94d5cd2",
+ "imported_patches": [],
+ "result_digest": "e65cfb0f5b512e464ea954b9ba2c3e7bf64737471c6e4b59ba15a0da767e25c7",
+ "dropped_build_files": []
+}

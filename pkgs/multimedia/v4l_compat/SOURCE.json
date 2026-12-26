@@ -1,0 +1,19 @@
+{
+ "kind": "command",
+ "command": "copy-v4l-utils-1.23.0-freebsd-headers",
+ "sha256": "38a56997126e2585913a7b8896b9d9ade078634b62a96ba018c0d4de5f818054",
+ "url": "https://github.com/hselasky/v4l-utils/archive/refs/tags/v4l-utils-1.23.0.tar.gz",
+ "upstream_sha256": {
+  "videodev2.h": "9f6c15548333bb70a7de26751d993bc9a0619e31c3de184a3499f7c4917d8aa6",
+  "v4l2-common.h": "753e5f31cbf5d1300213d7fa47c88ae5fdf9d37ad69821957d38a5757fa209f0",
+  "v4l2-controls.h": "66e6a0333c7e6c65904b2aa60442ea016d9cdfe00ad1ba349ec20eb73ae62d8d"
+ },
+ "version": "1.23.0",
+ "license": "GPL-2.0-only WITH Linux-syscall-note OR BSD-3-Clause",
+ "origin": "multimedia/v4l_compat",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "post_fetch": "contrib/freebsd/include/linux/{videodev2,v4l2-common,v4l2-controls}.h of the tarball; types.h is the port's multimedia/libv4l files/types.h",
+ "result_digest": "798fd768822b38bc7a9bb19f3f51b2ec5b08e1670c6132df02ee1210bb18735e"
+}
