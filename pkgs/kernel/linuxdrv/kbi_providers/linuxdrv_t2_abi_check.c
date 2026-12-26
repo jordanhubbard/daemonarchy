@@ -1,0 +1,170 @@
+/*- SPDX-License-Identifier: BSD-2-Clause
+ * Compile with the pinned upstream Linux headers, never as kernel source.
+ * This checks measured numeric ABI facts without importing Linux definitions.
+ */
+#include <linux/slab.h>
+#include <linux/gfp.h>
+#include <linux/pci.h>
+#include <linux/dma-mapping.h>
+#include <linux/scatterlist.h>
+#include <linux/vmalloc.h>
+#include <sound/core.h>
+#include <sound/pcm.h>
+#include <linux/completion.h>
+#include <linux/timer.h>
+#include <linux/workqueue.h>
+#include <linux/io.h>
+#include "linuxdrv_abi_6_12_6_x86_64.h"
+_Static_assert(sizeof(kmalloc_caches)==448 && NR_KMALLOC_TYPES==4 && KMALLOC_SHIFT_HIGH==13 && KMALLOC_SHIFT_LOW==3, "kmalloc cache table");
+_Static_assert(KMALLOC_NORMAL==0 && KMALLOC_RECLAIM==1 && KMALLOC_DMA==2 && KMALLOC_CGROUP==3, "kmalloc types");
+_Static_assert(KMALLOC_MAX_SIZE==4194304 && KMALLOC_MAX_CACHE_SIZE==8192 && MAX_PAGE_ORDER==10, "allocation limits");
+_Static_assert(__GFP_ZERO==0x100 && __GFP_DIRECT_RECLAIM==0x400 && __GFP_NOWARN==0x2000 && __GFP_NORETRY==0x10000 && __GFP_RETRY_MAYFAIL==0x4000 && ARCH_KMALLOC_MINALIGN==8, "allocation flags/alignment");
+_Static_assert(__builtin_types_compatible_p(typeof(&__kmalloc_cache_noprof), void *(*)(struct kmem_cache *, gfp_t, size_t)), "cache allocation ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&__kmalloc_large_noprof), void *(*)(size_t,gfp_t)), "large allocation ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&__kmalloc_noprof), void *(*)(size_t,gfp_t)), "allocation ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&__kvmalloc_node_noprof), void *(*)(size_t,kmem_buckets *,gfp_t,int)), "kvmalloc ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&krealloc_noprof), void *(*)(const void *,size_t,gfp_t)), "reallocation ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&get_free_pages_noprof), unsigned long (*)(gfp_t,unsigned int)), "page allocation ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&free_pages), void (*)(unsigned long,unsigned int)), "page free ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&vmalloc_noprof), void *(*)(unsigned long)), "vmalloc ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&vzalloc_noprof), void *(*)(unsigned long)), "vzalloc ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&kfree), void (*)(const void *)), "kfree ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&kvfree), void (*)(const void *)), "kvfree ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&vfree), void (*)(const void *)), "vfree ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&kmemdup_noprof), void *(*)(const void *,size_t,gfp_t)), "kmemdup ABI");
+#define SIZE(n,t) _Static_assert(sizeof(struct t) == LDRV_ABI_##n, #n)
+#define OFF(n,t,f) _Static_assert(__builtin_offsetof(struct t,f) == LDRV_ABI_##n, #n)
+_Static_assert(__builtin_types_compatible_p(typeof(&ioread32), unsigned int (*)(const void *)), "ioread32 ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&iowrite32), void (*)(u32, void *)), "iowrite32 ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&memcpy_fromio), void (*)(void *, const volatile void *, size_t)), "memcpy_fromio ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&memcpy_toio), void (*)(volatile void *, const void *, size_t)), "memcpy_toio ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&dma_alloc_attrs), void *(*)(struct device *, size_t, dma_addr_t *, gfp_t, unsigned long)), "dma_alloc_attrs ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&dma_free_attrs), void (*)(struct device *, size_t, void *, dma_addr_t, unsigned long)), "dma_free_attrs ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&dma_set_mask), int (*)(struct device *, u64)), "dma_set_mask ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&dma_set_coherent_mask), int (*)(struct device *, u64)), "dma_set_coherent_mask ABI");
+_Static_assert(GFP_KERNEL == 0xcc0 && GFP_ATOMIC == 0x820, "DMA GFP profile");
+SIZE(SG_SIZE,scatterlist);
+OFF(SG_PAGE,scatterlist,page_link);
+OFF(SG_OFFSET,scatterlist,offset);
+OFF(SG_LENGTH,scatterlist,length);
+OFF(SG_DMA,scatterlist,dma_address);
+SIZE(SGT_SIZE,sg_table);
+OFF(SGT_SGL,sg_table,sgl);
+OFF(SGT_NENTS,sg_table,nents);
+OFF(SGT_ORIG,sg_table,orig_nents);
+SIZE(PAGE_SIZE_PROFILE,page);
+OFF(SG_DMA_LENGTH,scatterlist,dma_length);
+OFF(SG_DMA_FLAGS,scatterlist,dma_flags);
+_Static_assert(__builtin_types_compatible_p(typeof(&dma_map_page_attrs), dma_addr_t (*)(struct device *, struct page *, size_t, size_t, enum dma_data_direction, unsigned long)), "dma map page ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&dma_unmap_page_attrs), void (*)(struct device *, dma_addr_t, size_t, enum dma_data_direction, unsigned long)), "dma unmap page ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&dma_map_sg_attrs), unsigned int (*)(struct device *, struct scatterlist *, int, enum dma_data_direction, unsigned long)), "dma map SG ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&dma_unmap_sg_attrs), void (*)(struct device *, struct scatterlist *, int, enum dma_data_direction, unsigned long)), "dma unmap SG ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&__dma_sync_single_for_cpu), void (*)(struct device *, dma_addr_t, size_t, enum dma_data_direction)), "dma sync CPU ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&__dma_sync_single_for_device), void (*)(struct device *, dma_addr_t, size_t, enum dma_data_direction)), "dma sync device ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&sg_alloc_table_from_pages_segment), int (*)(struct sg_table *, struct page **, unsigned int, unsigned int, unsigned long, unsigned int, gfp_t)), "SG from pages ABI");
+SIZE(PCI_DRIVER_SIZE,pci_driver);
+OFF(PCI_DRIVER_NAME,pci_driver,name);
+OFF(PCI_DRIVER_IDS,pci_driver,id_table);
+OFF(PCI_DRIVER_PROBE,pci_driver,probe);
+OFF(PCI_DRIVER_REMOVE,pci_driver,remove);
+SIZE(PCI_DEV_SIZE,pci_dev);
+OFF(PCI_DEV_DEVICE,pci_dev,dev);
+OFF(PCI_DEV_BUS,pci_dev,bus);
+OFF(PCI_DEV_DEVFN,pci_dev,devfn);
+OFF(PCI_DEV_VENDOR,pci_dev,vendor);
+OFF(PCI_DEV_SUBVENDOR,pci_dev,subsystem_vendor);
+OFF(PCI_DEV_SUBDEVICE,pci_dev,subsystem_device);
+OFF(PCI_DEV_CLASS,pci_dev,class);
+OFF(PCI_DEV_REVISION,pci_dev,revision);
+OFF(PCI_DEV_ENABLE_COUNT,pci_dev,enable_cnt);
+_Static_assert(__builtin_types_compatible_p(typeof(&pci_get_slot), struct pci_dev *(*)(struct pci_bus *, unsigned int)), "pci_get_slot ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&pci_dev_put), void (*)(struct pci_dev *)), "pci_dev_put ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&pci_request_regions), int (*)(struct pci_dev *, const char *)), "pci_request_regions ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&pci_release_regions), void (*)(struct pci_dev *)), "pci_release_regions ABI");
+OFF(PCI_DEV_IRQ,pci_dev,irq);
+OFF(PCI_DEV_RESOURCES,pci_dev,resource);
+OFF(DEVICE_DRIVER_DATA,device,driver_data);
+OFF(DEVICE_DMA_MASK,device,dma_mask);
+OFF(DEVICE_COHERENT_DMA_MASK,device,coherent_dma_mask);
+SIZE(PCI_BUS_SIZE,pci_bus);
+OFF(PCI_BUS_NUMBER,pci_bus,number);
+SIZE(RESOURCE_STRUCT_SIZE,resource);
+OFF(RESOURCE_START,resource,start);
+OFF(RESOURCE_END,resource,end);
+OFF(RESOURCE_FLAGS,resource,flags);
+OFF(SND_CARD_PRIVATE_FREE,snd_card,private_free);
+OFF(SND_PCM_RUNTIME_PRIVATE_FREE,snd_pcm_runtime,private_free);
+OFF(SND_PCM_NONATOMIC,snd_pcm,nonatomic);
+OFF(SND_PCM_RUNTIME_STATE,snd_pcm_runtime,state);
+OFF(SND_PCM_RUNTIME_BOUNDARY,snd_pcm_runtime,boundary);
+OFF(SND_PCM_RUNTIME_ACCESS,snd_pcm_runtime,access);
+OFF(SND_PCM_RUNTIME_PERIODS,snd_pcm_runtime,periods);
+OFF(SND_PCM_STATUS_STATE,snd_pcm_mmap_status,state);
+OFF(SND_PCM_STATUS_HW_PTR,snd_pcm_mmap_status,hw_ptr);
+OFF(SND_PCM_CONTROL_APPL_PTR,snd_pcm_mmap_control,appl_ptr);
+OFF(SND_PCM_CONTROL_AVAIL_MIN,snd_pcm_mmap_control,avail_min);
+_Static_assert(__builtin_types_compatible_p(typeof(&_snd_pcm_stream_lock_irqsave), unsigned long (*)(struct snd_pcm_substream *)), "PCM stream lock ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&snd_pcm_stream_unlock_irqrestore), void (*)(struct snd_pcm_substream *, unsigned long)), "PCM stream unlock ABI");
+SIZE(SND_CARD_SIZE,snd_card);
+OFF(SND_CARD_INDEX,snd_card,number);
+OFF(SND_CARD_ID,snd_card,id);
+OFF(SND_CARD_DRIVER,snd_card,driver);
+OFF(SND_CARD_SHORTNAME,snd_card,shortname);
+OFF(SND_CARD_LONGNAME,snd_card,longname);
+OFF(SND_CARD_MIXERNAME,snd_card,mixername);
+OFF(SND_CARD_PRIVATE_DATA,snd_card,private_data);
+SIZE(SND_PCM_SIZE,snd_pcm);
+OFF(SND_PCM_CARD,snd_pcm,card);
+OFF(SND_PCM_ID,snd_pcm,id);
+OFF(SND_PCM_NAME,snd_pcm,name);
+OFF(SND_PCM_STREAMS,snd_pcm,streams);
+OFF(SND_PCM_PRIVATE_DATA,snd_pcm,private_data);
+SIZE(SND_PCM_STR_SIZE,snd_pcm_str);
+OFF(SND_PCM_STR_SUBSTREAM,snd_pcm_str,substream);
+SIZE(SND_PCM_SUBSTREAM_SIZE,snd_pcm_substream);
+OFF(SND_PCM_SUBSTREAM_PCM,snd_pcm_substream,pcm);
+OFF(SND_PCM_SUBSTREAM_NUMBER,snd_pcm_substream,number);
+OFF(SND_PCM_SUBSTREAM_PRIVATE_DATA,snd_pcm_substream,private_data);
+OFF(SND_PCM_SUBSTREAM_STREAM,snd_pcm_substream,stream);
+OFF(SND_PCM_SUBSTREAM_RUNTIME,snd_pcm_substream,runtime);
+OFF(SND_PCM_SUBSTREAM_NEXT,snd_pcm_substream,next);
+SIZE(SND_PCM_RUNTIME_SIZE,snd_pcm_runtime);
+OFF(SND_PCM_RUNTIME_HW,snd_pcm_runtime,hw);
+OFF(SND_PCM_RUNTIME_CONTROL,snd_pcm_runtime,control);
+OFF(SND_PCM_RUNTIME_STATUS,snd_pcm_runtime,status);
+OFF(SND_PCM_RUNTIME_FORMAT,snd_pcm_runtime,format);
+OFF(SND_PCM_RUNTIME_RATE,snd_pcm_runtime,rate);
+OFF(SND_PCM_RUNTIME_CHANNELS,snd_pcm_runtime,channels);
+OFF(SND_PCM_RUNTIME_BUFFER_SIZE,snd_pcm_runtime,buffer_size);
+OFF(SND_PCM_RUNTIME_PERIOD_SIZE,snd_pcm_runtime,period_size);
+OFF(SND_PCM_RUNTIME_DMA_AREA,snd_pcm_runtime,dma_area);
+OFF(SND_PCM_RUNTIME_DMA_ADDR,snd_pcm_runtime,dma_addr);
+OFF(SND_PCM_RUNTIME_DMA_BYTES,snd_pcm_runtime,dma_bytes);
+OFF(SND_PCM_RUNTIME_FRAME_BITS,snd_pcm_runtime,frame_bits);
+OFF(SND_PCM_RUNTIME_SAMPLE_BITS,snd_pcm_runtime,sample_bits);
+SIZE(SND_PCM_HARDWARE_SIZE,snd_pcm_hardware);
+SIZE(MUTEX_SIZE,mutex);
+OFF(MUTEX_OWNER,mutex,owner);
+OFF(MUTEX_WAIT_LIST,mutex,wait_list);
+SIZE(COMPLETION_SIZE,completion);
+OFF(COMPLETION_DONE,completion,done);
+OFF(COMPLETION_WAIT,completion,wait);
+SIZE(SWAIT_SIZE,swait_queue_head);
+OFF(SWAIT_LIST,swait_queue_head,task_list);
+SIZE(RAW_SPINLOCK_SIZE,raw_spinlock);
+_Static_assert(HZ == LDRV_ABI_HZ, "HZ");
+SIZE(TIMER_SIZE,timer_list);
+OFF(TIMER_ENTRY,timer_list,entry);
+OFF(TIMER_EXPIRES,timer_list,expires);
+OFF(TIMER_FN,timer_list,function);
+OFF(TIMER_FLAGS,timer_list,flags);
+_Static_assert(sizeof(jiffies) == sizeof(unsigned long), "jiffies");
+SIZE(WORK_SIZE,work_struct);
+OFF(WORK_DATA,work_struct,data);
+OFF(WORK_LIST,work_struct,entry);
+OFF(WORK_FN,work_struct,func);
+_Static_assert(WORK_STRUCT_NO_POOL == LDRV_ABI_WORK_INITIAL_DATA, "work initial data");
+_Static_assert(WORK_CPU_UNBOUND == LDRV_ABI_WORK_CPU_UNBOUND, "work cpu");
+_Static_assert(WORK_STRUCT_STATIC == 0, "work static profile");
+_Static_assert(WQ_UNBOUND == LDRV_ABI_WQ_UNBOUND && __WQ_ORDERED == LDRV_ABI_WQ_ORDERED, "work flags");
+_Static_assert(WQ_HIGHPRI == LDRV_ABI_WQ_HIGHPRI && WQ_MEM_RECLAIM == LDRV_ABI_WQ_MEM_RECLAIM, "work flags");

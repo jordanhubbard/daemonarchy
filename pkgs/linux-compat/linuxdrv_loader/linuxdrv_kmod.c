@@ -170,6 +170,9 @@ linuxdrv_backend_load(struct thread *td __unused, const void *elf_bytes,
     rc = linuxdrv_module_init_run(mod);
     if (rc != 0) {
         (void)linuxdrv_module_unload(mod);
+        /* Failed init may leave callbacks draining. Keep that arena registered
+         * and visible until a later unload can remove it safely. */
+        linuxdrv_loaded_count = linuxdrv_loader_module_count(linuxdrv_kmod_ctx);
         sx_xunlock(&linuxdrv_kmod_sx);
         return ((rc < 0) ? linuxdrv_err_to_bsd(rc) : EIO);
     }
@@ -263,5 +266,5 @@ static moduledata_t linuxdrv_moddata = {
 };
 
 DECLARE_MODULE(linuxdrv_loader, linuxdrv_moddata, SI_SUB_KLD, SI_ORDER_ANY);
-MODULE_VERSION(linuxdrv_loader, 1);
+MODULE_VERSION(linuxdrv_loader, 3);
 MODULE_DEPEND(linuxdrv_loader, linux_common, 1, 1, 1);

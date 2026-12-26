@@ -21,7 +21,7 @@
 extern "C" {
 #endif
 
-#define DAEMONARCHY_LINUXDRV_LOADER_KBI_VERSION 1
+#define DAEMONARCHY_LINUXDRV_LOADER_KBI_VERSION 3
 
 /* ELF64 machine constants supported by the loader. */
 #define LINUXDRV_EM_X86_64  62
@@ -68,6 +68,7 @@ struct linuxdrv_symbol {
     uint8_t is_func;
     uint8_t is_gpl;
     uint16_t data_size;
+    uint16_t required_machine; /* zero for architecture-neutral symbols */
 };
 
 /*
@@ -75,11 +76,14 @@ struct linuxdrv_symbol {
  * (linuxdrv_core, linuxdrv_platform_of, linuxdrv_drm, linuxdrv_pci,
  * linuxdrv_net80211, SoC bus shims) so linuxdrv_loader stays hardware-agnostic.
  */
+struct linuxdrv_loaded_module;
 struct linuxdrv_kbi_provider {
     const char *name;
     const struct linuxdrv_symbol *syms;
     size_t sym_count;
     uint32_t active_modules;
+    uint16_t required_machine; /* zero for architecture-neutral providers */
+    int (*prepare_unload)(const struct linuxdrv_loaded_module *);
 };
 
 struct linuxdrv_modinfo {
@@ -145,7 +149,7 @@ struct linuxdrv_loaded_module {
 };
 
 struct linuxdrv_loader_ctx *linuxdrv_loader_ctx_create(uint32_t target_page_shift);
-void linuxdrv_loader_ctx_destroy(struct linuxdrv_loader_ctx *ctx);
+int linuxdrv_loader_ctx_destroy(struct linuxdrv_loader_ctx *ctx);
 
 void linuxdrv_loader_set_allow_unsigned(struct linuxdrv_loader_ctx *ctx, int allow);
 int linuxdrv_loader_get_allow_unsigned(const struct linuxdrv_loader_ctx *ctx);
@@ -174,8 +178,29 @@ int linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
                              uint32_t flags,
                              struct linuxdrv_loaded_module **out_mod);
 
+/* Callback leases pin the executable arena across queued/running work or timers.
+ * Acquire before publishing a callback; release only after cancellation/drain or
+ * the final callback return. Context load/init/exit/unload remain serialized by
+ * the caller; lease acquire/release may run concurrently, including in IRQs.
+ */
+struct linuxdrv_callback_ref;
+int linuxdrv_callback_acquire(const void *fn, struct linuxdrv_callback_ref **out);
+void linuxdrv_callback_release(struct linuxdrv_callback_ref *ref);
+
+/* Sleepable resources owned by the module containing a leased callback.
+ * Registration returns one caller reference. Cleanup runs exactly once, either
+ * explicitly or after exit/drain and before arena/provider release. Concurrent
+ * runners wait for completion; callers must hold a reference while running.
+ */
+struct linuxdrv_cleanup;
+int linuxdrv_callback_add_cleanup(struct linuxdrv_callback_ref *,
+    void (*)(void *), void *, struct linuxdrv_cleanup **);
+void linuxdrv_cleanup_get(struct linuxdrv_cleanup *);
+void linuxdrv_cleanup_put(struct linuxdrv_cleanup *);
+void linuxdrv_cleanup_run(struct linuxdrv_cleanup *);
+
 int linuxdrv_module_init_run(struct linuxdrv_loaded_module *mod);
-void linuxdrv_module_exit_run(struct linuxdrv_loaded_module *mod);
+int linuxdrv_module_exit_run(struct linuxdrv_loaded_module *mod);
 int linuxdrv_module_unload(struct linuxdrv_loaded_module *mod);
 struct linuxdrv_loaded_module *linuxdrv_loader_find_module(
     const struct linuxdrv_loader_ctx *ctx, const char *name);

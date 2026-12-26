@@ -1846,3 +1846,68 @@ remains open; report files do not establish a passing gate.
 - **Evidence:**
   - [x] `build/tests/test_manifest.py`, 30 tests pass on Linux (Python 3.15.2). FreeBSD runs: pending.
   - [ ] Pending: an installer run that installs from a manifest-derived set on amd64 and aarch64.
+
+### [ ] HW-T2-001 — Qualify Linux T2 transport, USB and native audio support
+
+- **Priority:** P1
+- **Owner:** compatibility
+- **Direction:** Use Linux T2 drivers where native FreeBSD support is incomplete or slow, preserving recovery and native desktop interfaces.
+- **Conclusion:** Initial PCI/ALSA adapters build natively. The real Linux binary audit identifies remaining core and USB gaps; physical transport/audio acceptance is open. See the [implementation and evidence](t2-linux-compatibility.md).
+- **Depends on:** MONO-001
+- **Completion prerequisites:** none
+- **Implementation:**
+  - [x] Add binary PCI/PCM adapters and native newbus/sound(4) backends, version checks and busy-unload guards.
+  - [x] Pin the unmodified T2 binary separately and audit actual imports/CRCs on native FreeBSD.
+  - [x] Implement measured amd64 foreign mutex/spin/completion semantics, CRC and per-symbol architecture checks; pass host sanitizers, native VM and three physical test cycles with old-provider ABI refusal.
+  - [x] Add IRQ-safe callback leases, draining unload and failed-initializer cleanup/refusal; verify races with host sanitizers and kernel fixture tests.
+  - [x] Implement measured flags=0 Linux timers with independently advancing jiffies, callback leases, synchronous cancellation/shutdown and unload guards; pass host sanitizers, native guest and three physical fixture cycles.
+  - [x] Implement measured ordered/unbound workqueues and module resource cleanup; pass controller/native sanitizers, disposable kernel guest and three physical fixture cycles, including exit-time draining and failed initialization.
+  - [x] Retain primary/threaded IRQ callback arenas through synchronous native teardown; add CRC-bound mailbox MMIO, fail closed for unsupported number-only IRQ registration, and pass sanitizer/guest/physical fixture checks.
+  - [x] Implement PCI ABI 2 regions, canonical sibling references and registration/probe cleanup with unload admission closure; pass sanitizers, native QEMU BAR/failed-probe tests and three physical read-only NVMe reference cycles.
+  - [x] Replace unrestricted coherent allocation/mask trampolines with checked Core DMA ownership and native PCI bus_dma tags; pass sanitizers, Linux-target ELF QEMU DMA roundtrip and DMA-only retained-buffer unload refusal/retry, then physical native-owner denial checks.
+  - [x] Implement measured virtual-page handles, streaming DMA/sync and SG ownership/rollback with native bus mappings; pass sanitizers, three native Bazel tests, high-memory/32-bit-mask QEMU transfers, streaming-only unload refusal/retry and physical ownership checks.
+  - [x] Implement ALSA ABI 2 stream locks, PCM callback leases/reentry and PCI pre-remove/card lifetime; pass sanitizers, native guest and three physical mock-backend cycles. Real native sound I/O remains unqualified.
+  - [x] Replace raw GFP/cache forwarding with measured heap/vmalloc/page ownership, realloc preservation, IRQ-safe allocation/cleanup reserves and deferred frees; pass header checks, sanitizers, four native Bazel tests, final guest and three physical fixture cycles.
+  - [ ] Finish native PCM I/O and USB buffer/callback retention, ALSA jacks/routing and USB HCD bridge; extend the selected allocation profile as needed.
+  - [ ] Qualify full T2 transport replacement in a matching boot environment with rollback and measured performance.
+- **Evidence:**
+  - [x] Native targeted module build and sanitizer tests; actual driver dry load fails closed.
+  - [x] Matching physical provider load/unload, 32 native ELF placement/init/unload cycles, and real T2 native dry load reaching missing-import rejection without initialization.
+  - [ ] Speaker/headphone listening, input, camera frames, suspend/resume and performance acceptance.
+- **Lifecycle:** `litai work record` was attempted but rejected the existing BOOT-001 completion-prerequisite syntax; this queue entry preserves the work without inventing a receipt.
+
+### [x] HW-KERNEL-001 — Boot the source-built kernel into the MacBook desktop
+
+- **Priority:** P1
+- **Owner:** compatibility
+- **Direction:** Build the kernel and matching boot, storage, graphics, network and input modules, then boot the physical machine into its desktop with recovery.
+- **Conclusion:** The exact candidate booted the physical MacBook's installed ZFS root and rendered a native Wayland client with AMD acceleration. All 45 loaded module hashes match the 47-module staged set; wired control and input attachment remain available. The original boot environment remains the persistent default. See the [scoped hardware evidence](kernel-desktop-boot.md); Linux T2 takeover and full 1.7 release acceptance remain separate.
+- **Depends on:** MONO-001
+- **Completion prerequisites:** none
+- **Implementation:**
+  - [x] Add the missing ZFS kernel module build and an explicit 34-module MacBook boot profile.
+  - [x] Add native loaded-module inventory and an isolated ZFS-root smoke-image harness.
+  - [x] Complete and inspect the native kernel and module-set builds.
+  - [x] Boot the exact candidate in the ZFS-root smoke guest.
+  - [x] Stage a recoverable boot environment and verify the physical desktop after reboot.
+- **Evidence:**
+  - [x] Native ZFS compile/link and read-only inventory execution; shell syntax check of the image harness.
+  - [x] Matching artifact identities, symbol closure and guest boot with writable root and all staged modules loaded.
+  - [x] Physical kernel/root identity, native graphics and rendered desktop client; the desktop session used authenticated SSH/ConsoleKit after observing the SDDM greeter.
+- **Lifecycle:** The work-record command failed on existing BOOT-001 prerequisite syntax; no lifecycle receipt was synthesized.
+
+### [x] LITAI-160-001 — Select Literate AI 1.6.0 for 1.7 development
+
+- **Priority:** P1
+- **Owner:** release
+- **Direction:** Install the exact 1.6.0 wheel and rebind the Standard lifecycle without weakening receipt policy.
+- **Conclusion:** The published developers-release wheel is installed and its reviewed rebind is applied. See the [runtime and binding record](literate-ai-1.6-upgrade.md); existing authority, lock and receipt failures remain explicit.
+- **Depends on:** MONO-001
+- **Completion prerequisites:** none
+- **Implementation:**
+  - [x] Verify and install the exact published wheel, preserving the prior runtime for recovery.
+  - [x] Review and apply the supported Standard lifecycle rebind; retain the receipt policy.
+- **Evidence:**
+  - [x] CLI reports 1.6.0, dependency check passes, and the follow-up rebind plan requires no change.
+  - [x] Run authority/lifecycle checks and report their existing failures without synthesizing a receipt.
+- **Lifecycle:** `litai work record LITAI-160-001` failed on the existing BOOT-001 prerequisite syntax; this manual queue entry preserves the observed work.

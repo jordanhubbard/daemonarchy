@@ -44,6 +44,6 @@ static moduledata_t linuxdrv_pof_moddata = {
 
 DECLARE_MODULE(linuxdrv_platform_of, linuxdrv_pof_moddata, SI_SUB_KLD, SI_ORDER_ANY);
 MODULE_VERSION(linuxdrv_platform_of, 1);
-MODULE_DEPEND(linuxdrv_platform_of, linuxdrv_loader, 1, 1, 1);
+MODULE_DEPEND(linuxdrv_platform_of, linuxdrv_loader, 3, 3, 3);
 MODULE_DEPEND(linuxdrv_platform_of, linuxdrv_core, 1, 1, 1);
 MODULE_DEPEND(linuxdrv_platform_of, linuxkpi, 1, 1, 1);

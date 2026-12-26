@@ -1,20 +1,74 @@
-load("@rules_cc//cc:defs.bzl", "cc_library")
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
 
 package(default_visibility = ["//visibility:public"])
 
+exports_files(["linuxdrv_abi_6_12_6_x86_64.h"])
+
+cc_library(
+    name = "linuxdrv_pci_alsa_host",
+    srcs = ["linuxdrv_pci_kbi.c", "linuxdrv_alsa_kbi.c"],
+    hdrs = [
+        "linuxdrv_binary_access.h",
+        "linuxdrv_abi_6_12_6_x86_64.h",
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_core.h",
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_sync.h",
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_timer.h",
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_workqueue.h",
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_irq.h",
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_loader.h",
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_pci.h",
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_alsa.h",
+    ],
+    copts = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-pthread"],
+    linkopts = ["-pthread"],
+    deps = ["//pkgs/kernel/linuxdrv/loader:linuxdrv_loader_host", ":linuxdrv_core_host"],
+)
+
+cc_test(
+    name = "linuxdrv_pci_alsa_test",
+    size = "small",
+    srcs = ["linuxdrv_pci_alsa_test.c"],
+    copts = ["-std=c11", "-Wall", "-Wextra", "-Werror"],
+    deps = [":linuxdrv_pci_alsa_host", "//pkgs/kernel/linuxdrv/loader:linuxdrv_test_fixture"],
+)
+
 cc_library(
     name = "linuxdrv_core_host",
-    srcs = ["linuxdrv_core_kbi.c"],
+    srcs = ["linuxdrv_core_kbi.c", "linuxdrv_memory.c", "linuxdrv_sync.c", "linuxdrv_timer.c", "linuxdrv_workqueue.c", "linuxdrv_irq.c", "linuxdrv_dma.c"],
     hdrs = [
+        "linuxdrv_binary_access.h",
         "//pkgs/kernel/linuxdrv:include/linuxdrv_core.h",
         "//pkgs/kernel/linuxdrv:include/linuxdrv_loader.h",
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_sync.h",
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_timer.h",
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_workqueue.h",
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_irq.h",
+        "linuxdrv_abi_6_12_6_x86_64.h",
     ],
     copts = [
         "-Wall",
         "-Wextra",
         "-Werror",
+        "-pthread",
     ],
+    linkopts = ["-pthread"],
     deps = ["//pkgs/kernel/linuxdrv/loader:linuxdrv_loader_host"],
+)
+
+cc_test(
+    name = "linuxdrv_irq_mmio_test",
+    size = "small",
+    srcs = ["linuxdrv_irq_mmio_test.c"],
+    copts = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-pthread"],
+    deps = [":linuxdrv_core_host", "//pkgs/kernel/linuxdrv/loader:linuxdrv_test_fixture"],
+)
+
+cc_test(
+    name = "linuxdrv_sync_test",
+    size = "small",
+    srcs = ["linuxdrv_sync_test.c"],
+    copts = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-pthread"],
+    deps = [":linuxdrv_core_host"],
 )
 
 cc_library(
@@ -69,4 +123,44 @@ cc_library(
         ":linuxdrv_drm_host",
         ":linuxdrv_platform_of_host",
     ],
+)
+
+cc_test(
+    name = "linuxdrv_timer_test",
+    size = "small",
+    srcs = ["linuxdrv_timer_test.c"],
+    copts = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-pthread"],
+    deps = [":linuxdrv_core_host", "//pkgs/kernel/linuxdrv/loader:linuxdrv_test_fixture"],
+)
+
+cc_test(
+    name = "linuxdrv_workqueue_test",
+    size = "small",
+    srcs = ["linuxdrv_workqueue_test.c"],
+    copts = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-pthread"],
+    deps = [":linuxdrv_core_host", "//pkgs/kernel/linuxdrv/loader:linuxdrv_test_fixture"],
+)
+
+cc_test(
+    name = "linuxdrv_dma_test",
+    size = "small",
+    srcs = ["linuxdrv_dma_test.c"],
+    copts = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-pthread"],
+    deps = [":linuxdrv_core_host"],
+)
+
+cc_test(
+    name = "linuxdrv_stream_test",
+    size = "small",
+    srcs = ["linuxdrv_stream_test.c"],
+    copts = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-pthread"],
+    deps = [":linuxdrv_core_host"],
+)
+
+cc_test(
+    name = "linuxdrv_memory_test",
+    size = "small",
+    srcs = ["linuxdrv_memory_test.c"],
+    copts = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-pthread"],
+    deps = [":linuxdrv_core_host", "//pkgs/kernel/linuxdrv/loader:linuxdrv_test_fixture"],
 )

@@ -17,6 +17,10 @@
 #endif
 
 #include "linuxdrv_loader.h"
+#include "linuxdrv_sync.h"
+#include "linuxdrv_timer.h"
+#include "linuxdrv_workqueue.h"
+#include "linuxdrv_irq.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -34,6 +38,27 @@ int linuxdrv_core_register_kbi(struct linuxdrv_loader_ctx *ctx);
 void linuxdrv_core_reset_runtime(void);
 void linuxdrv_core_set_sleep_poll_hook(linuxdrv_sleep_poll_hook_fn fn);
 uint32_t linuxdrv_core_irq_registered_count(void);
+uint32_t linuxdrv_ioread32(const volatile void *);
+void linuxdrv_iowrite32(uint32_t, volatile void *);
+void linuxdrv_memcpy_fromio(void *, const volatile void *, size_t);
+void linuxdrv_memcpy_toio(volatile void *, const void *, size_t);
+int linuxdrv_core_symbol_is_placeholder(const struct linuxdrv_symbol *);
+
+#define LINUXDRV_MEMORY_HEAP 0U
+#define LINUXDRV_MEMORY_VIRTUAL 1U
+#define LINUXDRV_MEMORY_PAGES 2U
+#define LINUXDRV_MEMORY_ANY 3U
+extern const void *const linuxdrv_memory_caches[56];
+void *linuxdrv_memory_alloc(size_t, unsigned, unsigned, unsigned, const void *);
+void *linuxdrv_memory_cache_alloc(void *, unsigned, size_t, const void *);
+void *linuxdrv_memory_realloc(const void *, size_t, unsigned, const void *);
+void linuxdrv_memory_free(const void *, unsigned, unsigned);
+unsigned linuxdrv_memory_allocation_count(void);
+unsigned linuxdrv_memory_rejection_count(void);
+int linuxdrv_memory_quiescent(void);
+int linuxdrv_memory_runtime_init(void);
+int linuxdrv_memory_runtime_fini(void);
+void linuxdrv_memory_drain(void);
 
 void *linuxdrv_kmalloc(size_t size, unsigned int gfp_flags);
 void linuxdrv_kfree(const void *ptr);
@@ -44,6 +69,47 @@ void linuxdrv_release_firmware(const struct linuxdrv_firmware *fw);
 void linuxdrv_rcu_read_lock(void);
 void linuxdrv_rcu_read_unlock(void);
 void linuxdrv_synchronize_rcu(void);
+/* Coherent DMA uses an owning bus backend. No physical-address fallback.
+ * Backend callbacks may allocate/sleep only as permitted by the requested GFP
+ * profile; successful allocations hold their device until free completes. */
+#define LINUXDRV_DMA_BACKEND_ABI_VERSION 2U
+struct linuxdrv_dma_backend {
+    unsigned abi_version, struct_size;
+    int (*set_mask)(void *, uint64_t, int);
+    int (*alloc)(void *, size_t, unsigned, void **, uint64_t *, void **);
+    int (*free)(void *);
+    int (*map)(void *, void *, size_t, int, uint64_t *, void **);
+    int (*unmap)(void *);
+    int (*sync)(void *, int);
+    /* -EINVAL for invalid memory, 0 for direct/contiguous, 1 for virtual. */
+    int (*classify)(const void *);
+};
+int linuxdrv_dma_set_backend(const struct linuxdrv_dma_backend *);
+int linuxdrv_dma_quiescent(void);
+unsigned linuxdrv_dma_allocation_count(void);
+unsigned linuxdrv_dma_rejection_count(void);
+unsigned linuxdrv_dma_stream_count(void);
+unsigned linuxdrv_sg_allocation_count(void);
+/* Opaque numeric page handles for the measured x86 module profile. These are
+ * not native vm_page pointers or dereferenceable Linux page structures. */
+extern const uint64_t linuxdrv_page_offset_base, linuxdrv_vmemmap_base, linuxdrv_phys_base;
+void *linuxdrv_page_encode(const void *);
+void *linuxdrv_page_address(const void *, size_t, size_t);
+int linuxdrv_is_vmalloc_addr(const void *);
+void *linuxdrv_vmalloc_to_page(const void *);
+uint64_t linuxdrv_dma_map_page_attrs(void *, void *, size_t, size_t, int, unsigned long);
+void linuxdrv_dma_unmap_page_attrs(void *, uint64_t, size_t, int, unsigned long);
+void linuxdrv_dma_sync_for_cpu(void *, uint64_t, size_t, int);
+void linuxdrv_dma_sync_for_device(void *, uint64_t, size_t, int);
+unsigned linuxdrv_dma_map_sg_attrs(void *, void *, int, int, unsigned long);
+void linuxdrv_dma_unmap_sg_attrs(void *, void *, int, int, unsigned long);
+void *linuxdrv_sg_next(void *);
+int linuxdrv_sg_alloc_table(void *, unsigned, unsigned);
+int linuxdrv_sg_alloc_table_from_pages_segment(void *, void **, unsigned, unsigned, unsigned long, unsigned, unsigned);
+void linuxdrv_sg_free_table(void *);
+int linuxdrv_dma_set_mask(void *, uint64_t, int);
+void *linuxdrv_dma_alloc_attrs(void *, size_t, uint64_t *, unsigned, unsigned long);
+void linuxdrv_dma_free_attrs(void *, size_t, void *, uint64_t, unsigned long);
 void *linuxdrv_dma_alloc_coherent(struct linuxdrv_device *dev, size_t size,
                                   uint64_t *dma_handle, unsigned int gfp_flags);
 void linuxdrv_dma_free_coherent(struct linuxdrv_device *dev, size_t size,

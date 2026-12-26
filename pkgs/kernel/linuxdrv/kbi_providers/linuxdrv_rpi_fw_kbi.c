@@ -271,7 +271,7 @@ tramp_rpi_firmware_property_list(void *fw, void *data, size_t tag_size)
     return 0;
 }
 
-#define RPI_FN(sym, fn) { #sym, (uintptr_t)(const void *)&(fn), 0U, 1U, 0U, 0U }
+#define RPI_FN(sym, fn) { #sym, (uintptr_t)(const void *)&(fn), 0U, 1U, 0U, 0U, 0U }
 
 static const struct linuxdrv_symbol g_rpi_fw_syms[] = {
     RPI_FN(devm_rpi_firmware_get, tramp_rpi_firmware_get),

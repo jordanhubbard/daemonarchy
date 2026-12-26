@@ -171,9 +171,9 @@ cc_binary(
     name = "debkmods",
     srcs = ["debkmods.cc"],
     copts = ["-std=c++20", "-Wall"],
-    deps = [":distlib"],
-    linkopts = _LINKOPTS,
-    additional_linker_inputs = _LINK_INPUTS,
+    deps = [":buildlib", "//pkgs/sysutils/daemonarchy-pkg/dnix:dnix_json"],
+    linkopts = _CXX_LINKOPTS,
+    additional_linker_inputs = _CXX_INPUTS,
 )
 
 cc_test(
@@ -183,6 +183,6 @@ cc_test(
     data = [":debkmods"],
     env = {"DEBKMODS": "$(rootpath :debkmods)"},
     deps = [":buildlib", ":testing"],
-    linkopts = _LINKOPTS,
-    additional_linker_inputs = _LINK_INPUTS,
+    linkopts = _CXX_LINKOPTS,
+    additional_linker_inputs = _CXX_INPUTS,
 )

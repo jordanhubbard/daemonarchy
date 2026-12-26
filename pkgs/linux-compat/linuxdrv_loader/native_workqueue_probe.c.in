@@ -1,0 +1,167 @@
+/*- SPDX-License-Identifier: BSD-2-Clause
+ * Manual KLD: real kernel workers execute CRC-bound self-authored Linux ELF.
+ */
+#include <sys/param.h>
+#include <sys/systm.h>
+#include <sys/errno.h>
+#include <sys/kernel.h>
+#include <sys/callout.h>
+#include <sys/malloc.h>
+#include <sys/module.h>
+#include <sys/priority.h>
+#include <sys/sysctl.h>
+#include <sys/taskqueue.h>
+#include <sys/time.h>
+#include <machine/cpufunc.h>
+#include <machine/psl.h>
+#include <compat/linuxkpi/include/linuxdrv_core.h>
+MALLOC_DEFINE(M_LDRV_WQTEST, "linuxdrv work test", "Test work objects");
+static unsigned allocations, frees, failures, exits;
+static int want_init_failure, probe_passed;
+static struct linuxdrv_loader_ctx *retained_ctx;
+static struct linuxdrv_irq_callback *irq_callbacks;
+static struct callout irq_clock;
+static struct task irq_task;
+static struct taskqueue *irq_queue;
+static unsigned irq_done;
+SYSCTL_DECL(_compat_linuxdrv);
+SYSCTL_INT(_compat_linuxdrv, OID_AUTO, workqueue_test_passed, CTLFLAG_RD,
+    &probe_passed, 0, "Manual workqueue fixture completed successfully");
+static void *fixture_alloc(void)
+{
+    void *p = malloc(64, M_LDRV_WQTEST, M_WAITOK | M_ZERO);
+    if (p != NULL) __atomic_add_fetch(&allocations, 1, __ATOMIC_RELAXED);
+    return p;
+}
+static void fixture_free(void *p)
+{ free(p, M_LDRV_WQTEST); __atomic_add_fetch(&frees, 1, __ATOMIC_RELAXED); }
+static void fixture_fail(void) { __atomic_add_fetch(&failures, 1, __ATOMIC_RELAXED); }
+static int fixture_init_fail(void) { return want_init_failure; }
+static void fixture_exit(void) { exits++; }
+static int fixture_irq_context(int threaded)
+{ return ((read_rflags() & PSL_I) != 0) == (threaded != 0); }
+static void irq_thread_task(void *arg __unused, int pending __unused)
+{
+    if (linuxdrv_irq_callback_thread(irq_callbacks, 79) != 1) fixture_fail();
+    __atomic_store_n(&irq_done, 1, __ATOMIC_RELEASE);
+}
+static void irq_clock_fire(void *arg __unused)
+{
+    register_t flags = intr_disable();
+    if (linuxdrv_irq_callback_primary(irq_callbacks, 79) != 2) fixture_fail();
+    intr_restore(flags);
+    taskqueue_enqueue(irq_queue, &irq_task);
+}
+static int fixture_irq_register(void *primary, void *threaded, void *cookie)
+{
+    unsigned attempt;
+    int error;
+    if (irq_callbacks != NULL) return -16;
+    error = linuxdrv_irq_callback_create(primary, threaded, cookie, &irq_callbacks);
+    if (error != 0) return error;
+    irq_queue = taskqueue_create_fast("ldrv_irqfixture", M_WAITOK,
+        taskqueue_thread_enqueue, &irq_queue);
+    if (irq_queue == NULL) return -12;
+    if (taskqueue_start_threads(&irq_queue, 1, PI_SOFT + 4, "ldrv_irqfixture") != 0) {
+        taskqueue_free(irq_queue); irq_queue = NULL; return -12;
+    }
+    irq_done = 0;
+    callout_init(&irq_clock, 1);
+    TASK_INIT(&irq_task, 0, irq_thread_task, NULL);
+    callout_reset_sbt(&irq_clock, SBT_1MS, 0, irq_clock_fire, NULL, C_DIRECT_EXEC);
+    for (attempt = 0; attempt < 1000 && !__atomic_load_n(&irq_done, __ATOMIC_ACQUIRE); attempt++)
+        pause("ldrv_irqtest", 1);
+    callout_drain(&irq_clock);
+    taskqueue_drain(irq_queue, &irq_task);
+    taskqueue_free(irq_queue); irq_queue = NULL;
+    /* Keep the registration, but no native source can invoke it again. Unload
+     * must refuse until the registration leases are explicitly released. */
+    return irq_done ? 0 : -110;
+}
+#define HELPER(n, f, crc) { n, (uintptr_t)(const void *)&f, crc, 1, 0, 0, 0 }
+static const struct linuxdrv_symbol helpers[] = {
+    HELPER("fixture_work_alloc", fixture_alloc, 0x6b770001),
+    HELPER("fixture_work_free", fixture_free, 0x6b770002),
+    HELPER("fixture_work_fail", fixture_fail, 0x6b770003),
+    HELPER("fixture_init_fail", fixture_init_fail, 0x6b770004),
+    HELPER("fixture_exit_called", fixture_exit, 0x6b770005),
+    HELPER("fixture_irq_register", fixture_irq_register, 0x6b770006),
+    HELPER("fixture_irq_context", fixture_irq_context, 0x6b770007),
+};
+static int work_test(int fail_init)
+{
+    struct linuxdrv_loader_ctx *ctx = linuxdrv_loader_ctx_create(PAGE_SHIFT);
+    struct linuxdrv_loaded_module *module = NULL;
+    char digest[LINUXDRV_SHA256_HEX_LEN];
+    unsigned base = linuxdrv_workqueue_count(), attempt, irq_base = linuxdrv_irq_callback_count();
+    int error, cleanup_error;
+    if (ctx == NULL) return ENOMEM;
+    allocations = frees = failures = exits = 0; want_init_failure = fail_init;
+    linuxdrv_sha256_hex(native_fixture, sizeof(native_fixture), digest);
+    error = linuxdrv_loader_register_symbols(ctx, helpers, nitems(helpers));
+    if (!error) error = linuxdrv_core_register_kbi(ctx);
+    if (!error) error = linuxdrv_loader_allow_sha256(ctx, digest);
+    if (!error) error = linuxdrv_elf_load_buffer(ctx, native_fixture, sizeof(native_fixture), "", 0, &module);
+    if (!error) {
+        error = linuxdrv_module_init_run(module);
+        if (fail_init && error == LINUXDRV_ERR_IO) error = 0;
+        else if (fail_init) error = LINUXDRV_ERR_IO;
+    }
+    if (!error && !fail_init) {
+        /* Make the exit path wake a real sleeping foreign work callback. A
+         * global 'some Linux lock is busy' pre-exit gate would deadlock this. */
+        for (attempt = 0; attempt < 100 && linuxdrv_sync_quiescent(); attempt++) pause("ldrvwait", 1);
+        if (linuxdrv_sync_quiescent()) error = LINUXDRV_ERR_IO;
+    }
+    if (module != NULL) {
+        cleanup_error = linuxdrv_module_unload(module);
+        if (!error && !fail_init && (cleanup_error != LINUXDRV_ERR_BUSY ||
+            irq_callbacks == NULL || exits != 1)) error = LINUXDRV_ERR_IO;
+        if (irq_callbacks != NULL) {
+            linuxdrv_irq_callback_synchronize(irq_callbacks);
+            linuxdrv_irq_callback_destroy(irq_callbacks);
+            irq_callbacks = NULL;
+        }
+        if (cleanup_error != 0) cleanup_error = linuxdrv_module_unload(module);
+        if (!error) error = cleanup_error;
+    }
+    cleanup_error = linuxdrv_loader_ctx_destroy(ctx);
+    if (cleanup_error != 0) retained_ctx = ctx;
+    if (!error) error = cleanup_error;
+    if (!error && (allocations != frees || failures != 0 || exits != (fail_init ? 0U : 1U) ||
+        linuxdrv_workqueue_count() != base || !linuxdrv_workqueue_quiescent() ||
+        linuxdrv_irq_callback_count() != irq_base ||
+        linuxdrv_workqueue_rejections() != 0)) error = LINUXDRV_ERR_IO;
+    if (error) printf("linuxdrv_workqueue_test: failed %d (alloc=%u free=%u failures=%u exits=%u queues=%u)\n",
+        error, allocations, frees, failures, exits, linuxdrv_workqueue_count());
+    return error ? EIO : 0;
+}
+static int work_modevent(module_t mod __unused, int event, void *arg __unused)
+{
+    int error;
+    if (event == MOD_UNLOAD) {
+        if (retained_ctx != NULL) {
+            if (linuxdrv_loader_ctx_destroy(retained_ctx) != 0) return EBUSY;
+            retained_ctx = NULL;
+        }
+        return 0;
+    }
+    if (event != MOD_LOAD) return EOPNOTSUPP;
+    error = work_test(0);
+    if (!error) error = work_test(1);
+    probe_passed = error == 0;
+    if (!error) printf("linuxdrv_workqueue_test: PASS: CRC-bound ordered work, cancel/flush/self-free, "
+        "exit draining, failed-init cleanup, IRQ leases/context and MMIO\n");
+    /* An unsafe failed test must keep its helper code mapped until its retained
+     * context can drain. The explicit read-only pass flag stays false. */
+    if (error && retained_ctx != NULL) {
+        printf("linuxdrv_workqueue_test: FAIL: context retained; pass flag is false\n");
+        return 0;
+    }
+    return error;
+}
+static moduledata_t work_module = { "linuxdrv_workqueue_test", work_modevent, NULL };
+DECLARE_MODULE(linuxdrv_workqueue_test, work_module, SI_SUB_DRIVERS, SI_ORDER_MIDDLE);
+MODULE_VERSION(linuxdrv_workqueue_test, 1);
+MODULE_DEPEND(linuxdrv_workqueue_test, linuxdrv_loader, 3, 3, 3);
+MODULE_DEPEND(linuxdrv_workqueue_test, linuxdrv_core, 1, 1, 1);

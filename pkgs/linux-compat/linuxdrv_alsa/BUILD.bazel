@@ -1,0 +1,26 @@
+# Linux binary ALSA adapter with native sound(4) channels.
+load("//build/nix:defs.bzl", "nix_pkg")
+load("//build/rules:pkg.bzl", "daemonarchy_pkg")
+load("//pkgs/drivers:kmod.bzl", "kmod")
+package(default_visibility = ["//visibility:public"])
+kmod(
+    name = "linuxdrv_alsa",
+    srcs = ["l:linuxdrv_alsa_kmod.c", "s:compat/linuxkpi/kbi_providers/linuxdrv_alsa_kbi.c", "s:compat/linuxkpi/kbi_providers/linuxdrv_alsa_freebsd.c", "g:bus_if.h", "g:device_if.h", "g:channel_if.h"],
+    m_files = {"bus_if": "kern/bus_if.m", "device_if": "kern/device_if.m", "channel_if": "dev/sound/pcm/channel_if.m"},
+    archs = ["amd64"],
+    export_syms_kind = "yes",
+)
+daemonarchy_pkg(
+    name = "linuxdrv_alsa_pkg",
+    aliases = ["linuxdrv-alsa-kmod"],
+    rdeps = ["linuxdrv-loader-kmod", "linuxdrv-pci-kmod", "linuxdrv-core-kmod"],
+    files = {":linuxdrv_alsa": "boot/modules:0555"},
+    kbi_provides = ["//pkgs/kernel/linuxdrv:kbi_alsa"],
+    kbi_requires = ["//pkgs/kernel/core:kbi", "//pkgs/kernel/linuxdrv:kbi_core", "//pkgs/kernel/linuxdrv:kbi_pci"],
+    origin = "pkgs/linux-compat/linuxdrv_alsa",
+    owner = "compatibility",
+    pname = "linuxdrv-alsa-kmod",
+    stratum = "kernel",
+    version = "1.7.0",
+)
+nix_pkg(name = "linuxdrv_alsa_nix", pkg = ":linuxdrv_alsa_pkg")

@@ -1,0 +1,1041 @@
+# Linux T2 compatibility and native audio
+
+Status: implementation in progress, 2026-12-26. Work ID HW-T2-001, under
+MONO-001. Physical speaker, headphone, camera and transport acceptance is open.
+
+The operator authorizes evaluating the Linux T2 stack across transport, USB,
+camera and audio because the native FreeBSD stack is incomplete and slow. A
+working native driver is a fallback, not a requirement to preserve its internal
+implementation. Success means a usable MacBook desktop, with measured behavior
+and recoverable driver selection.
+
+## Implemented boundary
+
+`pkgs/kernel/linuxdrv/kbi_providers/linuxdrv_pci_kbi.c` represents Linux PCI
+objects separately from FreeBSD LinuxKPI objects. Its FreeBSD backend uses
+newbus, native BAR resources, PCI configuration operations, bus mastering,
+MSI/MSI-X allocation and interrupt teardown. It skips devices already attached
+to a native driver. Module unload first asks the provider to detach owned
+devices; a busy device keeps the Linux module's code and context alive.
+
+`linuxdrv_alsa_kbi.c` implements card and PCM lifetimes and invokes the foreign
+PCM operations. `linuxdrv_alsa_freebsd.c` publishes PCM streams through sound(4),
+uses the driver's external DMA buffer, and routes period notifications to native
+channels. It exposes one supported interleaved S16, S32 or float format per
+channel and fixed hardware geometry. It is an initial adapter, not a complete
+ALSA implementation: jack reporting and additional formats/constraints remain
+open. The selected stream-lock and callback-lifetime profile is qualified below;
+real native sound I/O remains unqualified. The ioctl and mmap exports return ENOSYS.
+
+The amd64 profile uses numeric layouts measured from published
+`6.12.6-1-t2-bookworm` headers. The loader rejects a provider's wrong machine
+architecture, absent/mismatched genksyms CRC, or an attempt to bypass its CRC
+check with IGNORE_MODVERSIONS. All providers must be rebuilt against loader
+provider ABI version 3. FreeBSD MODULE_DEPEND also requires loader version 3,
+so old provider binaries cannot register with the new loader. No Linux structure is cast to a FreeBSD LinuxKPI
+structure. `linuxdrv_t2_abi_check.c` independently checks the measured constants
+when compiled against those upstream headers; it is not linked into the kernel.
+
+## Retained upstream input
+
+`pkgs/drivers/t2-linux/SOURCE.json` pins the upstream Linux image archive and its
+source-tree digest. `modules.tsv` pins the extracted, unmodified `apple-bce.ko`:
+
+- Linux image archive SHA-256:
+  `eca5e100466b813c65b86c4744e2283f691ca60c3d1089507a912b6226babd0e`.
+- Driver SHA-256:
+  `295a2aaf415db3359387a2919b0efee79dac90677163d854a6f7793048bb1834`.
+- Header package SHA-256:
+  `18e982bbe7983a4d432d9128e8e9094a113f5a1e9452c297a0597cb88bff9e2e`.
+
+The image and header packages are from the
+[t2linux v6.12.6-1 release](https://github.com/t2linux/T2-Debian-and-Ubuntu-Kernel/releases/tag/v6.12.6-1).
+The header package is `linux-headers-6.12.6-1-t2-bookworm_6.12.6-1_amd64.deb`.
+The baseline matches the compatibility layer's Linux 6.12 scope; it is not a
+claim that this is the latest upstream driver. The combined driver includes BCE
+transport, VHCI and audio. Its audio initialization requires its Linux BCE
+transport; loading only audio alongside native `apple_bce` is insufficient.
+Newer upstream split drivers need a separate pinned ABI qualification.
+
+GPL modules remain separate binary inputs. No GPL driver source or binary is
+compiled into the BSD kernel, and this test input has no package installation
+or autoload rule.
+
+## Reproducible checks
+
+On a native FreeBSD amd64 worker with the project's pinned Bazel:
+
+```sh
+bazel build --config=freebsd --jobs=2 \
+  //pkgs/linux-compat/linux_common:linux_common \
+  //pkgs/linux-compat/linuxdrv_loader:linuxdrv_loader \
+  //pkgs/linux-compat/linuxdrv_pci:linuxdrv_pci \
+  //pkgs/linux-compat/linuxdrv_alsa:linuxdrv_alsa \
+  //pkgs/linux-compat/linuxdrv_core:linuxdrv_core \
+  //pkgs/linux-compat/linuxdrv_platform_of:linuxdrv_platform_of \
+  //pkgs/linux-compat/linuxdrv_drm:linuxdrv_drm \
+  //pkgs/linux-compat/linuxdrv_rpi_fw:linuxdrv_rpi_fw
+bazel test --config=freebsd --jobs=2 \
+  //pkgs/kernel/linuxdrv/loader:linuxdrv_elf_loader_test \
+  //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_pci_alsa_test \
+  //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_sync_test \
+  //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_timer_test \
+  //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_workqueue_test \
+  //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_irq_mmio_test \
+  //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_dma_test \
+  //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_stream_test \
+  //pkgs/kernel/linuxdrv/loader:t2_binary_compat_test \
+  //build/tools:debkmods_test
+```
+
+The retained execution used direct native `cc`/`c++` for the test programs,
+`-Wall -Wextra -Werror`, and AddressSanitizer/UndefinedBehaviorSanitizer for the
+three C tests (`UBSAN_OPTIONS=halt_on_error=1`). Kernel modules used Bazel 9.3.3,
+`--config=freebsd --jobs=2 --lockfile_mode=off`. The commands above describe
+Bazel test entrypoints; they are not a claim that the complete Bazel test
+invocation was executed.
+
+For ABI layout verification, compile `linuxdrv_t2_abi_check.c` with
+`clang --target=x86_64-linux-gnu -D__KERNEL__ -DMODULE -nostdinc`, the compiler's
+builtin include directory, the pinned headers' `include`, `include/uapi`,
+`include/generated/uapi`, `arch/x86/include`, `arch/x86/include/generated`,
+`arch/x86/include/uapi` and `arch/x86/include/generated/uapi` directories, and
+`-include include/linux/kconfig.h -fsyntax-only`. Compare new export CRCs with
+that header package's `Module.symvers`; a different kernel configuration needs
+its own measured profile.
+
+## Observed results and limits
+
+On the physical MacBookPro16,1 running FreeBSD 16.0-CURRENT amd64,
+`kern.osreldate=1600032`:
+
+- The eight kernel modules above compile and link successfully. All four test
+  entrypoints also pass native Bazel analysis (`--nobuild`), including the pinned
+  T2 archive reference.
+- PCI/ALSA lifecycle, failed-probe cleanup, PCM callbacks and busy-state tests
+  pass with sanitizers. Loader execution, version rejection and refused-unload
+  tests pass with sanitizers on both the macOS arm64 controller and native
+  FreeBSD amd64.
+- The unmodified T2 binary has 126 undefined imports. 22 PCI/ALSA imports match
+  published ABI CRCs, with zero CRC errors; 58 imports are absent, 25 resolve to
+  core placeholders, and 21 other core imports still need T2 qualification.
+  Counts are not a claim of functional coverage: the 22 include the explicit
+  ENOSYS ioctl/mmap entries.
+- At the initial checkpoint the real binary dry load returned
+  `LINUXDRV_ERR_RANGE` (-34) on both hosts.
+  The binary was not initialized. Import coverage and relocation placement are
+  separate blockers; the test currently verifies that this unsupported binary
+  is rejected, not that the loader can execute it.
+- Initial runtime loading of the candidate loader failed because the installed
+  `linux_common` lacks `linux_kmod_register_backend`. A normal unload of the
+  installed common module returns `Device busy`. It was left loaded; no force
+  unload or persistent boot-file change was made. A matching boot environment
+  was required. The matching kernel now boots; the follow-up below clears this
+  initial loader-registration blocker.
+- The five extractor tests pass, including uncompressed modules and refusal of
+  a wrong digest. Extraction from the real upstream image matches the pinned
+  driver SHA-256 on the controller.
+
+No Linux T2 initializer, speaker/headphone playback, native-device takeover,
+input regression, suspend/resume or performance trial has run. Builds, byte
+layout checks and import resolution do not demonstrate working hardware.
+
+`litai project validate`, `litai work record`, and lifecycle verification are
+not passing release evidence. At this checkout the existing BOOT-001 completion
+prerequisite is not a valid work ID, and the previously identified release-lock
+and native-receipt gates remain open. No receipt was manufactured.
+
+## Native runtime follow-up, 2026-12-26
+
+The [source-built kernel trial](kernel-desktop-boot.md) provides a matching
+`linux_common`. Rebuilding the loader, core, PCI and ALSA providers against its
+corrected option headers passed. Those four KLDs then loaded and unloaded on
+the physical machine: three providers registered, no foreign module was live,
+and unsigned-loading permission stayed disabled. Native Apple BCE retained
+the device; this was provider registration, not T2 takeover.
+
+The amd64 foreign-module arena now follows FreeBSD's native ELF placement
+policy above `KERNBASE`, with a wired VM object, initially non-executable RW
+mapping and final RX/R permissions. The previous general allocator could place
+Linux kernel-model code outside its signed 32-bit address range. Normal VM-map
+removal frees the new arena. Other architecture allocation paths are unchanged.
+
+`//pkgs/linux-compat/linuxdrv_loader:linuxdrv_native_test` is a manual,
+test-only KLD. It embeds only a self-authored BSD fixture compiled as Linux
+ELF, with a checked `R_X86_64_32S` relocation. Thirty-two relocation,
+initialization and unload cycles passed first in a private x86 UEFI guest and
+then on the physical kernel. The existing host loader test also passed with
+address/undefined-behavior sanitizers. This proves the tested placement and
+call path, not T2 object layouts, scheduling or device behavior.
+
+`//pkgs/linux-compat/linuxdrv_loader:linuxdrv_t2_audit` is a separate manual
+test-only KLD. It reads the separately retained binary from the temporary
+`debug.linuxdrv.t2_audit_path` kernel environment value and requires the exact
+pinned driver digest. Missing-path and wrong-digest negative cases passed.
+With the pinned binary, native dry loading now reaches
+`LINUXDRV_ERR_NOENT` (-2) for unresolved imports, rather than the previous
+placement range error. It uses `LINUXDRV_LOAD_DRY_RUN`, never invokes the T2
+initializer and leaves no foreign module live. The test KLD and providers
+unloaded normally, and the temporary path was removed. No GPL driver bytes
+are embedded into either test KLD.
+
+These targets have no package or autoload rule. Build them explicitly with
+the same native kernel headers:
+
+```sh
+bazel build --config=freebsd --jobs=2 \
+  //pkgs/linux-compat/linuxdrv_loader:linuxdrv_native_test \
+  //pkgs/linux-compat/linuxdrv_loader:linuxdrv_sync_test \
+  //pkgs/linux-compat/linuxdrv_loader:linuxdrv_timer_test \
+  //pkgs/linux-compat/linuxdrv_loader:linuxdrv_t2_audit
+```
+
+Run the fixture in a disposable matching guest before a physical trial. The
+real-binary audit requires the matching loader/core/PCI/ALSA providers already
+loaded and a temporary absolute input path set with `kenv`. Remove that path
+and unload only modules owned by the test afterward. It deliberately rejects
+the still-unsupported binary; eventual T2 initialization and hardware
+acceptance remain required.
+
+Latest physical follow-up unsigned artifact identities (the initial guest and
+first physical fixture used an earlier build of the same loader source):
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Loader, also passing a further physical 32-cycle fixture test | `b12f21e2f519d7d33a5dcd63a7eb782b9e87053119f36c0d6e95d76bd1aae37b` |
+| Native fixture KLD | `b44ec5f73ca0fd6e6ab8328c76922e7999c12c164c96eb43c71a58126a215f2c` |
+| Native T2 rejection-audit KLD | `25b1f5c547f1206246fc2c6a47cf5dfa03a31a6929a22a02c9aee73acf99c621` |
+
+At that checkpoint, 58 missing imports, 25 core placeholders and 21 unqualified
+core imports still needed implementation/qualification. The synchronization
+follow-up below supersedes those counts. The native rejection audit must
+evolve into hardware acceptance once that runtime is complete. Speaker,
+headphone and camera acceptance remain open. The
+[Literate AI 1.6.0 update](literate-ai-1.6-upgrade.md) is complete independently
+of those hardware requirements.
+
+## Foreign-object synchronization follow-up, 2026-12-26
+
+`linuxdrv_sync.c` now implements mutex lock/trylock/unlock, raw spin locks with
+IRQ save/restore, and counted/broadcast completions with real timed waits.
+Foreign objects retain the measured Linux 6.12.6 numeric layout; native hashed
+mutex/spin gates provide sleeping and wakeups without casting these objects to
+LinuxKPI lock structures. Completion gates are usable with interrupts disabled.
+Timeout conversion uses the pinned Linux HZ of 250 and a monotonic clock.
+
+Fourteen synchronization exports carry upstream genksyms CRCs and an individual
+amd64 machine requirement. Provider ABI 3 adds that per-symbol architecture
+field, so an architecture-neutral core provider cannot accidentally offer an
+amd64 object layout to an AArch64 module. Exported inter-module symbols also
+retain their exporting module's architecture. All provider KLDs now depend on
+loader version 3. Registering a shared provider in an inspection context no
+longer resets its live-module reference count.
+
+Host tests passed with address/undefined-behavior sanitizers for contended
+mutex/plain-spin/IRQ-spin counters, completion token counting, broadcast and
+reinitialization, timeout, hash collisions and refusal to destroy a busy
+runtime. Loader and PCI/ALSA regression tests also passed with sanitizers on
+the controller. Native FreeBSD sanitizer runs also passed the synchronization,
+loader and real-binary audit tests, and all ABI-3 provider KLDs built natively.
+The independently compiled upstream-header ABI assertions
+include the new synchronization layouts and HZ.
+
+The manual `//pkgs/linux-compat/linuxdrv_loader:linuxdrv_sync_test` KLD embeds
+a self-authored BSD Linux-ELF fixture with all fourteen CRC-bound imports. It
+also runs two private native kernel taskqueues through contended mutex and
+spin-lock counters, timed completion waits and an IRQ-disabled completion.
+Those tests passed first in a disposable x86 UEFI guest and then in three
+load/unload cycles on the physical MacBook's matching kernel. The physical
+loader rejected the old ABI-2 core provider and retained zero registered
+providers after that refusal. All test modules subsequently unloaded normally;
+the existing native Apple BCE driver retained the hardware.
+
+| Unsigned artifact tested on physical hardware | SHA-256 |
+| --- | --- |
+| ABI-3 loader | `fdc4cef1745f03f1b4038a49f33369f45766dd550b147c06f371dfb16cd07424` |
+| Core provider with synchronization | `dc1e8f24d9c0571a50bd38ead0ea3d9b6583c6b3e2edaa9ede9a24616800f23e` |
+| Native synchronization test KLD | `d4156e371f8d3f9606f4726b5cde3c1cc56155797988566fc0a538fd61c64d70` |
+| ABI-3 real T2 rejection-audit KLD | `e7122d8d12c18a93f745cc2d7f191f55086ce00fa067139cfa23282b719ebc2f` |
+
+At the synchronization checkpoint, the real T2 binary audit counted **35 CRC matches, zero CRC errors, 56 missing
+imports, 14 placeholders and 21 unqualified core imports**, out of 126 imports.
+These are import qualifications, not a driver acceptance score. Host userspace
+dry loading still returns the expected signed-address range rejection (-34);
+the matching native kernel audit reaches missing-import rejection (-2).
+Neither invokes the T2 initializer. Workqueue/timer callback ownership,
+streaming DMA and USB HCD integration remain required before takeover.
+
+## Callback lifetime follow-up, 2026-12-26
+
+The loader now provides `linuxdrv_callback_acquire` and
+`linuxdrv_callback_release`. A separate IRQ-safe registry maps executable
+callback addresses to their owning module and holds its arena across queued or
+running callbacks. Native clients must acquire before publishing a callback
+and release only after cancellation/drain or its final return. These leases
+are separate from the sleeping KLD lock, so a draining thread does not block
+the worker that must release its reference.
+
+Module exit can cancel and drain its callbacks normally. If a callback survives
+exit, unload returns BUSY, keeps the module/providers/arena registered, and
+closes admission to new callbacks. A later unload can finish after references
+drain, without invoking exit twice. Failed initialization also retains callback
+code and invokes provider cleanup/refusal hooks before freeing resources; its
+foreign exit function is not invoked. The kernel loader's module count includes
+such retained failures.
+
+Host tests cover failed initialization and provider cleanup refusal, exactly-once
+exit, exit-time cancellation, context destruction refusal, and four worker
+threads racing callback admission/release against arena removal. They pass with
+address/undefined-behavior sanitizers on the controller and native FreeBSD; the
+controller also passes ThreadSanitizer. The native fixture additionally acquires
+and releases leases with interrupts disabled and checks BUSY followed by a
+successful drain/unload through 32 cycles in a disposable guest and on the
+physical MacBook.
+
+The final source comparison matched all 43 changed compatibility source, build
+and manifest files to the controller checkout, including the export manifest
+used by KBI metadata. The resulting unsigned artifacts passed repeated native
+guest and physical trials:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Callback-aware loader | `3f26fdacf97aa91eb52629f791d04f54b6491f835a9fba3e7651e8985e4ae08f` |
+| Matching core provider | `a5ee8a60af16df2198cc45320ec8435fef0b6e07831f9292fc6c7af6cc0b689f` |
+| Native callback/placement fixture KLD | `d5caf6af7d748c3414d32b99ffec786cc76bdee3600c31fc6424f601ac2537a6` |
+| Native synchronization test KLD | `4bef2c0365dd3bd2888fd7990c0dc34da05bfb894b46c0aedfc074121e14cee2` |
+| Real T2 rejection-audit KLD | `2c187cbb6ee8b01945e0ec80bdc72ba4150d4ac0ed0e640af1d4bd608a3c1914` |
+
+The real-binary negative audit again passed missing-path, wrong-digest and
+missing-import rejection. All test KLDs unloaded normally, the temporary path
+was cleared, and native Apple BCE remained attached. Native sound devices were
+still HDMI-only; no Apple speaker/headphone endpoint is claimed.
+
+These are lifetime primitives for the forthcoming workqueue/timer adapters.
+Existing IRQ, PCM and USB callback paths do not gain leases automatically;
+each must integrate the API and prove cancellation/drain before hardware
+acceptance. The pinned T2 initializer has still not run.
+
+## Timer and clock follow-up, 2026-12-26
+
+`linuxdrv_timer.c` implements the measured amd64 `init_timer_key`, `mod_timer`,
+`timer_delete`, `timer_delete_sync` and `timer_shutdown_sync` exports, plus a real
+HZ-250 `jiffies` symbol. All six carry their published genksyms CRCs and machine
+requirements; shutdown retains its upstream GPL-only export classification.
+
+The pending list uses the foreign timer's core-private link words, holds a
+callback lease for every pending or running timer, and allocates nothing while
+arming from interrupt context. The requested `expires` value is preserved;
+past-deadline arms run on a subsequent tick. Synchronous cancellation drains a
+running callback and fences rearming while it waits. Shutdown disables future
+arming until initialization. Runtime teardown refuses pending/running timers
+and drains its native callouts before releasing locks and code.
+
+A native direct-execution callout advances jiffies independently of the soft
+callout that invokes foreign callbacks. Host tests use separate clock and
+callback threads. This matters when a callback waits for a tick: advancing the
+clock only on the callback worker would deadlock it. Native fixture callbacks
+explicitly wait for jiffies to advance while executing, and then rearm twice.
+
+Qualification is for the pinned T2 caller's flags=0 timer profile. CPU-pinned,
+deferrable and other flag variants are not implemented; nonzero initialization
+flags violate the adapter's asserted precondition. The independently compiled
+upstream-header check now includes all timer offsets, size and the jiffies type.
+This is not general timer qualification for every Linux kernel configuration.
+
+Validation:
+
+- Host expiry, reschedule, past-deadline rearm, cancellation while a callback
+  runs, shutdown/reinitialize, self-freeing objects and retained module code
+  pass address/undefined-behavior sanitizers on the controller and native
+  FreeBSD. Controller ThreadSanitizer also passes.
+- The shared self-authored ELF test helper preserves the existing loader
+  execution and lifetime tests; those pass with sanitizers on both hosts.
+- All affected provider KLDs build natively. The two changed host test targets
+  pass native Bazel dependency analysis with `build --nobuild`. Functional test
+  execution used direct native compilers. The initial `test --nobuild` command
+  reported successful analysis but exit 1 because it could not run tests; it is
+  not counted as a test pass.
+- A new manual `//pkgs/linux-compat/linuxdrv_loader:linuxdrv_timer_test` KLD
+  embeds only a self-authored BSD Linux-ELF fixture with CRC-bound imports. It
+  passes in the disposable x86 UEFI guest, then three physical load/unload
+  cycles. Both normal exit-time cancellation and unload refusal for a surviving
+  timer are exercised; a later drain releases the arena without repeating exit.
+- Native synchronization, 32-cycle placement/callback tests and the old-provider
+  ABI refusal continue to pass. The real T2 audit passes missing-path,
+  wrong-digest and missing-import rejection (-2), with no initializer call.
+
+The source comparison matches **49 changed compatibility source, build and
+manifest files** between controller and worker. Latest unsigned artifacts:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Loader | `64905cdc03d9b4bcb14eed55f98d9b6030496b1ecee04b7ff974a53766a382a8` |
+| Core provider with native clocks and timers | `de713af9810d8d18d8da72f48f66deb4ddf2dcff61a84158f5d5a023aa3df6a6` |
+| Timer fixture KLD | `b7f6c05cf2623d53015f8f76a715eaa7256250e5f520ed70dcfa222223085d18` |
+| Synchronization fixture KLD | `d08dcf45d6de30bf1c63153c04dd1b97a463e6067061ca1ceee51951f668b6bc` |
+| Placement/callback fixture KLD | `c1df90ec60fd653f3aa8cc67c2a70c9f123071b8d4cff65d83263a5cfa8853d7` |
+| Real T2 rejection-audit KLD | `f146412ba98a239a207b985cc0f9a8838ade6ee70c0b1e83d569fc190f4213c4` |
+
+The pinned T2 binary now has **39 matching CRCs, zero CRC errors, 55 missing
+imports, 12 placeholders and 20 unqualified core imports**. The driver has not
+been initialized. Native Apple BCE still owns the hardware, and all temporary
+test modules unload normally. Speaker, headphone and camera acceptance remain
+open. The existing BOOT-001 authority/prerequisite, release-lock and receipt
+verification failures remain unchanged and explicit.
+
+## Ordered workqueues and resource cleanup, 2026-12-26
+
+`linuxdrv_workqueue.c` implements the measured Linux 6.12 work-object profile,
+using private native taskqueues or host pthread workers. Pending admission needs
+no allocation. Separate running records retain callback leases without reading
+the work object after its callback returns, so callbacks can free their objects.
+Cancellation fences requeue; flush captures the submitted generation; drain and
+destroy wait for running and chained work. A work address cannot run concurrently
+with itself, including across queues.
+
+The pinned T2 binary requests an ordered unbound queue (`flags=0x20002`,
+`max_active=1`) and uses `WORK_CPU_UNBOUND=8192`. This is the qualified profile.
+The implementation reserves up to eight workers per queue and two separate
+system queues. CPU affinity, delayed work, freezing, bottom-half workqueues and
+general NUMA scheduling are not qualified. Unsupported flags and CPU arguments
+are rejected and counted; `WQ_MEM_RECLAIM` is rejected because a reclaim rescuer
+is not implemented. Host tests exercise those rejection paths explicitly.
+
+The loader now supports exactly-once native resource cleanup handles. Named
+queues register with their owning foreign module. Cleanup runs after exit and
+callback drain, including failed initialization, while provider references and
+the module arena still exist. Concurrent explicit destruction and module cleanup
+join the same cleanup operation; a completed retained handle can be released
+after its original module is gone. This does not repair arbitrary foreign driver
+data-lifetime bugs or replace the device providers' detach obligations.
+
+The Core provider no longer refuses foreign module exit merely because a global
+synchronization object is busy: exit must be allowed to wake and drain its own
+sleeping work callback. Callback leases still prevent releasing active code;
+native Core unload still checks synchronization, timer and queue quiescence.
+IRQ, PCM and USB callback paths still need equivalent lifetime integration
+before the real T2 driver can initialize.
+
+Validation of this checkpoint:
+
+- Ordered FIFO, duplicate admission, self-requeue without reentrancy, pending
+  and running cancellation, generation flush, callback self-free and cleanup/
+  unload races pass controller address/undefined-behavior and thread sanitizers.
+  Native FreeBSD address/undefined-behavior tests pass, alongside the loader and
+  timer regressions. The upstream-header ABI check compiles independently.
+- All affected provider modules compile natively. Loader, timer and workqueue
+  test targets pass Bazel dependency analysis with `build --nobuild`; functional
+  userspace tests use direct native compilers. An initial userspace build exposed
+  `_POSIX_C_SOURCE` hiding FreeBSD's `MAP_ANON`; the corrected build passes.
+- The manual `linuxdrv_workqueue_test` KLD embeds self-authored BSD Linux ELF
+  with CRC-bound imports. A disposable x86 UEFI guest boots ZFS and passes the
+  placement, synchronization, timer and workqueue fixtures. The final artifact
+  then passes three physical workqueue fixture load/unload cycles, each requiring
+  its explicit `compat.linuxdrv.workqueue_test_passed=1` flag. Exit wakes a sleeping
+  callback; failed initialization leaves no queue and does not call foreign exit.
+- Native old-provider ABI refusal and the real T2 missing-path, wrong-digest and
+  missing-import rejection checks pass. Temporary modules unload normally. No
+  Linux T2 initializer or native hardware takeover runs.
+
+All **54 changed compatibility source, build and manifest files** match between
+the controller and worker. Latest unsigned artifact identities (superseding the
+timer checkpoint's artifacts above):
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Loader | `7d918904284839aece497d53626b4b4f9251d43609a6c1363ed97f5f7434feaf` |
+| Core provider with workqueues | `eaf696947313845a5f29e93959708081788b23b7af49fb3a552d3b06c3f12e80` |
+| Workqueue fixture KLD | `fb94ea43089420cf1bae999395cc0e0ca5065a3be902d62f9d3e145d0af735d4` |
+| Synchronization fixture KLD | `a1b138595e39fc50268a3e731aed60a45ce8a9eb41f8ff0db638b2d1d22058ec` |
+| Timer fixture KLD | `ac5c7d2d95a13db3d6d1035fa888e7e7945f0e7cdc76d00669376736f2b64ab4` |
+| Placement/callback fixture KLD | `021dd83ddec953e865468f8d7893f7bca8cfc805320b174e518dac7fa45ef730` |
+| Real T2 rejection-audit KLD | `29a62fbd40636e24ddd895ddd138ea8537241b53afa1c3c182fa4b41b1cae3de` |
+
+The real pinned binary now has **42 matching CRCs, zero CRC errors, 54 missing
+imports, 11 placeholders and 19 unqualified core imports**. These are import
+categories, not hardware functionality. The initializer remains blocked; speaker,
+headphone and camera acceptance is open. Authority validation still fails on the
+existing BOOT-001 completion prerequisite; lifecycle verification exits nonzero.
+No passing lifecycle or native receipt is manufactured.
+
+## Interrupt registration lifetime and mailbox MMIO, 2026-12-26
+
+The native PCI backend now retains separate leases for primary and threaded
+foreign interrupt callbacks. Primary dispatch uses a native interrupt filter
+with interrupts masked and restored afterward; threaded dispatch uses the native
+interrupt thread. Callback invocation allocates nothing. Synchronous teardown
+stops native admission before releasing either callback's executable arena.
+The Core KLD refuses unload while registrations exist, and the PCI KLD/package
+now explicitly depend on Core and its KBI.
+
+PCI interrupt teardown errors retain their registration, device identity and
+register mappings for retry. Interrupt teardown precedes the adapter's automatic
+MMIO unmapping. The generic number-only `request_threaded_irq` and managed
+variant now return ENOSYS instead of reporting a registration without installing
+one; those controller interfaces remain unimplemented. Arbitrary Linux IRQ
+flags, controller routing and the real T2 hardware interrupt path are not
+qualified by this checkpoint.
+
+The amd64 T2 profile adds CRC-bound `ioread32`, `iowrite32`, `memcpy_fromio` and
+`memcpy_toio`. Word operations use native memory bus-space accesses; copies use
+volatile byte accesses and compiler ordering barriers, preserving bounds and
+device side effects that ordinary vectorized `memcpy` need not preserve. This
+profile takes mapped MMIO addresses, not Linux encoded I/O-port cookies. Export
+CRCs and upstream function types are checked against the retained header package.
+
+Evidence:
+
+- Controller address/undefined-behavior and thread sanitizers pass real relocated
+  ELF primary/thread callback tests, including registrations spanning two foreign
+  modules, partial-registration rollback, unload refusal, synchronization and
+  teardown while a callback runs. Guarded-memory MMIO tests cover little-endian
+  words, unaligned x86 words, byte-copy bounds and zero-length operations. Native
+  FreeBSD address/undefined-behavior tests pass as well.
+- Fault-injected PCI/ALSA host tests confirm a failed IRQ teardown retains MMIO
+  and the device for retry and does not repeat foreign removal. This is mock
+  backend error coverage, not an induced physical interrupt-controller failure.
+- All affected provider KLDs build natively. Host targets and the PCI package's
+  new Core dependency pass Bazel analysis; userspace functional tests use direct
+  native compilers. The initial native IRQ source build missed `sys/kernel.h`;
+  the corrected build passes.
+- The existing manual workqueue fixture also exercises all four CRC-bound MMIO
+  exports on guarded RAM. A direct kernel callout invokes its foreign primary
+  callback with interrupts masked; a private fast taskqueue invokes the thread
+  callback with interrupts enabled. It checks IRQ/cookie arguments and interrupt
+  state. A retained registration refuses module unload until explicitly drained
+  and released; foreign exit is not repeated. Fixture compilation now explicitly
+  disables the red zone and SIMD.
+- The final disposable UEFI guest loads Core, PCI and ALSA and passes the
+  placement/synchronization/timer/extended-workqueue fixtures and writable ZFS
+  root checks. Three subsequent physical fixture cycles require the explicit
+  workqueue pass sysctl. Missing-path, wrong-digest and actual T2 missing-import
+  rejection checks pass without initialization. Temporary KLDs unload normally,
+  the audit setting is cleared, and native Apple BCE retains hardware ownership.
+
+All **57 changed compatibility source, build and manifest files** match the
+native worker. Staged guest modules match the subsequent native artifacts byte
+for byte. Latest unsigned identities supersede the workqueue checkpoint above:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Loader | `14e9cb47179207c884dbc42e83c84bc97bec16db7fcc6fff61594e4afbb4759d` |
+| Core | `8428747b86fe1ae7b4f630a2d2428b0688420c796769293145dec201b6168e28` |
+| PCI | `4141d19eb0dc6fb2fbb4ba5d8a70de4a7d845e8a242df1132f5db042383f16fb` |
+| ALSA | `baa947009bc22989730cea97cc47c1b47cce6523b56cd174a417a8480cc73475` |
+| Placement/callback fixture | `c409627d2c8cce3f7cf3e7636b65505437848fdf9a43f32b7c2b86322fc334a0` |
+| Synchronization fixture | `dfef1825d1854351b25bbf685b8b88c3ed1dd9c648d7a8d70cc7678ae66212df` |
+| Timer fixture | `8e6b02d0084dc24da746bf8a88a9b1f0a645306c2ec078ad7957de2197b37994` |
+| Extended workqueue/IRQ/MMIO fixture | `12fa980d43d9194b7c8cf852c67afb7bae30bebf172ec931f0d123813af74e2d` |
+| Actual T2 rejection audit | `2955d1dc64f3d6d51d4fd8fc5401b44b8dc73b4a5c15817eb203f282477a51b5` |
+
+The pinned T2 binary has **46 matching CRCs, zero CRC errors, 50 missing imports,
+11 placeholders and 19 unqualified core imports**. No T2 initializer, physical
+register test, real T2 IRQ delivery, speaker/headphone listening or camera frame
+capture is claimed. The prior authority and lifecycle failures remain open.
+
+## PCI ownership, regions and registration cleanup checkpoint
+
+The PCI facet and native backend now use ABI **2**. Rebuild PCI consumers,
+including ALSA and the native T2 audit; Loader ABI remains 3 and Core ABI remains
+1. Older backend layouts are rejected before trailing fields are accessed.
+
+- A short IRQ-safe registry gate protects canonical PCI buses/devices and
+  references. Native-owned sibling lookups hold a native device reference and
+  deny BAR/IRQ capture. Proxy promotion preserves foreign pointer identity.
+  Nested enable/disable calls maintain the measured Linux enable counter and
+  restore the original IO/MEM decode bits on final disable.
+- Region reservation is independent of mapping. Partial reservation failures
+  unwind in reverse order; failed rollback, short/null mappings with failed
+  unmap, IRQ teardown and resource-release errors retain state for retry.
+- Permanent probe/remove callback leases cover asynchronous newbus probing.
+  Unload closes admission and retires registrations in reverse order, including
+  registration without devices and failed initialization. Foreign remove runs
+  once and can drop its own references; external references delay final cleanup.
+  A failed probe with live resources retains its native softc with an explicit
+  cleanup-pending description. It is not reported as a working device.
+- Controller address/undefined-behavior and thread sanitizer tests pass, as do
+  native FreeBSD address/undefined-behavior tests. Coverage includes concurrent
+  sibling lookup, duplicate native holds, proxy promotion, registration/probe
+  versus unload races, admission closure, reverse cleanup and injected errors.
+  An independent compile against the pinned Linux headers checks the new
+  offsets and signatures. All providers build natively; test and package
+  dependencies pass Bazel analysis.
+- New manual target `//pkgs/linux-compat/linuxdrv_loader:linuxdrv_pci_test`
+  loads a self-authored Linux-target ELF fixture. It is neither autoloaded nor
+  packaged. A disposable UEFI/ZFS guest uses QEMU PCI test device `1b36:0005`
+  for native BAR reservation, activation/reactivation, MMIO and detach. The
+  device's own counter confirms the write. Normal exit, failed initialization
+  and a failed probe retaining a self-reference all clean up, with unload
+  refusing until that reference is released. QEMU's interface is described in
+  its [PCI test-device specification](https://www.qemu.org/docs/master/specs/pci-testdev.html).
+- The first guest attempt failed before fixture initialization because the
+  compiler removed a descriptor referenced only by inline assembly. Marking
+  that descriptor used fixed the fixture; the failed guest was stopped and
+  does not count as a pass. The final guest passes all fixtures and writable
+  ZFS boot checks and exits zero.
+- Three subsequent physical cycles require explicit workqueue and PCI pass
+  sysctls. PCI resource writes use a synthetic backend on physical hardware;
+  the Apple NVMe path only acquires/releases references, checks identity and
+  denied capture, and confirms its command register is unchanged. Native BCE
+  retains keyboard/trackpad ownership. These checks do not qualify real T2
+  probe, IRQ delivery, audio, camera or PCI takeover.
+
+All **60 changed compatibility source/build/manifest files** match the native
+worker. Guest-staged modules match the final native outputs byte for byte.
+These unsigned identities supersede the preceding checkpoint:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Loader | `000f7f631ad5bea6d898dac027e0453cb101ec23c852c026daa25cf24c40a11f` |
+| Core | `7d0275ec62f93c9333a9a9e221404016123be83505308ff812f627142b8fe04d` |
+| PCI ABI 2 | `7ece2baf00a3becf37a9633d16b83a6ad3408ea66f183d4d1428340e02a63c9b` |
+| ALSA (PCI ABI 2) | `582ce167c209c3293fc7993184d324d39a7b09ba8c38a16b1ff3bf8677344001` |
+| Placement/callback fixture | `f8a8abead480ee3f3d04a1b0726f7ed05381d4eaec9abfdec960cfa4af94cd35` |
+| Synchronization fixture | `c84624453c71784ec86ac8afe090ac8f699dd3c2df6818543450f7091890a78a` |
+| Timer fixture | `8e6b02d0084dc24da746bf8a88a9b1f0a645306c2ec078ad7957de2197b37994` |
+| Workqueue/IRQ/MMIO fixture | `43c2cba5a4709cc2238cf2bef0181955e3cf3b794b5cb40ecc558ece50bbb732` |
+| PCI ownership fixture | `2922ea7f4f162af4c88f44fc086091fe8216d64a0b3faac9ef58beed1daa9030` |
+| Actual T2 rejection audit | `cbcfbd38a601bc41b3b33edf685c65546c705c41d475287bf728519bcbf3e731` |
+
+The pinned T2 audit now reports **50 matching CRCs, zero CRC errors, 46 missing
+imports, 11 placeholders and 19 unqualified core imports**. Native missing-path,
+wrong-digest and real-module missing-import rejection checks pass. Temporary
+KLDs are unloaded and the audit setting is cleared; only native Apple BCE
+remains from these transport modules. No T2 initializer is authorized by these
+fixture results. Existing authority, stale
+release-lock and receipt failures remain open.
+
+## Coherent DMA checkpoint
+
+Coherent allocation now uses the owning PCI device's native `bus_dma` parent,
+a one-segment tag, zeroed DMA memory and the bus address returned by the loaded
+map. It no longer uses an unrestricted contiguous allocation plus a CPU physical
+address, and the controller path no longer invents a DMA address. Native
+allocation uses nonblocking metadata/memory requests; allocation can fail.
+
+`dma_alloc_attrs`, `dma_free_attrs`, `dma_set_mask` and
+`dma_set_coherent_mask` are now machine/CRC-qualified for the pinned amd64
+profile. The independent header check verifies all four signatures and the
+actual `GFP_KERNEL=0xcc0` and `GFP_ATOMIC=0x820` values. Observed T2 coherent
+allocation call sites use `GFP_KERNEL` and zero attributes. The adapter accepts
+only GFP bits within `0xce0` and zero attributes; other flags/attributes
+fail. Atomic interrupt-context allocation is not hardware-qualified here.
+
+PCI streaming/coherent masks start at 32 bits, matching the
+[Linux 6.12 PCI initialization](https://github.com/torvalds/linux/blob/v6.12/drivers/pci/probe.c).
+The selected profile accepts contiguous masks from 32 through 64 bits, including
+T2's 37-bit mask, and validates the complete returned bus-address range. Mask
+changes are refused while a coherent buffer holds that device. The old mask
+trampoline's stale numeric offset is removed; measured fields are updated
+through the canonical PCI object.
+
+Each successful buffer holds its managed PCI device until free completes.
+Native-owned reference-only siblings cannot allocate DMA or change masks.
+The Core registry tracks device, exact size, CPU address and bus address;
+mismatched and concurrent duplicate frees are refused. Backend
+free errors retain the record for retry, and allocation/free operations fence
+backend replacement. Live buffers block native device/provider unload. This
+adds a versioned DMA backend interface without changing the existing PCI backend
+layout; use matching rebuilt Core and PCI artifacts.
+
+Validation is scoped as follows:
+
+- Controller ASan/UBSan and TSan tests pass coherent allocation/free ownership,
+  distinct CPU/bus addresses, unsupported input rejection, injected allocation
+  and free failures, retained free/retry and concurrent backend teardown.
+  PCI tests additionally check managed DMA holds/masks and native-owner denial.
+- Native FreeBSD ASan/UBSan regressions and all provider builds pass. Both
+  targeted Bazel tests execute and pass with host headers/libraries; package
+  dependencies pass analysis. The initial default hermetic invocation began
+  building the full source libc dependency closure and was deliberately
+  cancelled; it is not a pass. The bounded host-library run is reproducible:
+
+  ```sh
+  bazel test --config=freebsd --jobs=2 --local_resources=memory=1024 \
+    --//build/sysroot:hermetic=false --//build/sysroot:hermetic_link=false \
+    //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_dma_test \
+    //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_pci_alsa_test
+  ```
+- The manual PCI Linux-target ELF fixture also captures only QEMU EDU
+  `1234:11e8` for DMA. Following the device's
+  [published register interface](https://www.qemu.org/docs/master/specs/edu.html),
+  it transfers a pattern from one page of an 8 KiB coherent allocation into
+  device memory and back into another page, then compares every byte. It checks
+  zeroing, default/updated masks, alignment and invalid-free refusal. Normal
+  exit and failed initialization clean up. A failed probe drops its ordinary
+  self-reference, leaving **only the DMA hold**: unload refuses, then freeing
+  that buffer permits retry, detach and exit. This is emulated PCI bus-master
+  transfer evidence, not physical T2 DMA evidence.
+- The final UEFI/ZFS guest requires explicit PCI/workqueue pass flags, zero
+  loaded foreign modules and disabled unsigned admission before its boot-pass
+  markers; it exits zero. The first DMA guest also passed, then the failed-probe
+  case was tightened to isolate the DMA hold and the final artifacts retested.
+- Three subsequent physical fixture cycles pass the explicit flags and the
+  native Apple NVMe reference/identity check. Allocation and mask changes on
+  that native-owned device are refused with its command register unchanged.
+  Physical synthetic resource tests and actual T2 missing-path/wrong-digest/
+  missing-import rejection also pass. Temporary KLDs unload, the audit setting
+  is cleared, and native Apple BCE retains input. No T2 initializer runs.
+
+All **62 changed compatibility source/build/manifest files** match the worker;
+guest-staged KLDs match the final native artifacts. Latest unsigned identities:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Loader | `0ba85fc9d2c4ca2b1a62ebd6cc2096cfe18163f20ac2de64bd5b849d6df6d7c2` |
+| Core with coherent DMA | `def5247288dde6063dc54bebc3b74f3f07ce17a69e20125b6c23521008acebb4` |
+| PCI with native DMA backend | `901ced95d98c336f682008e7d50c351faaa86203c940cb63bda404d0bb7ce13a` |
+| ALSA | `14a092d999db7a506dcb9616dd5a65f4afab8b556e1cb234ddb42d75f60a4f38` |
+| Placement/callback fixture | `6f05f2aa15bdfdd5e1b87da23fd9c421c7409827d5b4b88bc76f80acff706514` |
+| Synchronization fixture | `1b8675f3f35e8097cc00c1c3ab9cb14c2df7ae7ebb8e128a447dd719b8d156d3` |
+| Timer fixture | `8e6b02d0084dc24da746bf8a88a9b1f0a645306c2ec078ad7957de2197b37994` |
+| Workqueue/IRQ/MMIO fixture | `ac1d8202620013a680cbaf7d0bd0805c804057c15b4e5adc5956bb53bc5f5aa9` |
+| PCI/EDU DMA fixture | `d698c3edf13a799813997f57656e265402e1a21c21b2b486d33cee19cf4df71f` |
+| Actual T2 rejection audit | `701f02ee73b230cbe5883f84f7e6cb2c5d1d50c9b1a4e7ba17a5a97543900e1f` |
+
+The actual pinned T2 binary now has **54 matching CRCs, zero CRC errors,
+46 missing imports, 11 placeholders and 15 unqualified core imports**. This
+qualifies the measured coherent DMA path only. Streaming page/scatter-gather
+DMA, foreign page representation, other architectures and IOMMU hardware
+qualification remain open, along with PCM/USB lifetime and actual audio/camera
+acceptance. Existing authority, release-lock and receipt gates remain failed.
+
+## Streaming DMA and scatter-gather checkpoint
+
+The Core DMA backend is now ABI **2**; matching rebuilt Core and PCI modules
+are required. A version/size guard rejects the old callback layout. Coherent
+allocation remains separate from streaming mappings, and PCI DMA acquisition
+selects the device's streaming or coherent mask explicitly.
+
+- Native page mappings validate that the CPU range is wired kernel memory,
+  inherit the owning PCI bus DMA tag and obtain bus addresses through
+  `bus_dmamap_load`. Direction 0/1/2 selects bidirectional/to-device/from-device
+  synchronization. Admission performs PRE synchronization; unmap performs POST
+  synchronization before unloading/destroying the map. Explicit CPU/device
+  synchronization is implemented too. Native buffers remain the caller's
+  responsibility through unmap; this is not user-memory pinning.
+- Each live mapping holds its managed PCI device and prevents backend teardown.
+  Unmap errors retain mappings for retry. SG construction, mapping and rollback
+  track ownership independently; a failed later segment unwinds earlier ones.
+  If rollback itself fails, remaining mappings stay visible for explicit retry
+  and unload stays busy. Registry publication of completed page-map results is
+  serialized; the first TSan run found a publication race and the corrected
+  implementation passes.
+- The measured SG layout includes original length at 12, DMA address at 16,
+  DMA length at 24 and DMA flags at 28, with 32-byte entries. Both length fields
+  are populated correctly. Flat and chained lists work; mapped entries preserve
+  the original count as required by this T2 binary. Page-array construction
+  keeps entries within each page and requested segment limit instead of
+  assuming virtual adjacency means physical adjacency. Nonzero DMA flags,
+  attributes, unsupported directions and invalid geometry fail. The profile
+  bounds lists to 16,384 entries and native individual mappings to 64 MiB.
+- Owned SG tables refuse destruction during pending or live mapping. Mismatched
+  unmaps cannot release another device/direction/length. Live SG metadata also
+  blocks Core KLD unload. Callers must retain external SG arrays through unmap.
+
+The pinned binary computes 64-byte page handles inline and passes them to
+DMA/SG APIs without dereferencing Linux page fields. This adapter models those
+handles as reversible virtual page numbers. The imported address-bias globals
+and `vmalloc_to_page` agree with that arithmetic; **page handles are neither
+FreeBSD vm_page pointers nor hardware DMA addresses**. The native backend always
+translates the corresponding CPU buffer through `bus_dma`. This does not supply
+dereferenceable Linux page structures, a physical-PFN interface, general highmem
+or arbitrary modules' inline page operations. A different driver binary needs
+its page use qualified separately. Numeric layouts, function signatures and
+configuration fields are independently checked against the pinned headers.
+
+Validation:
+
+- Controller ASan/UBSan and TSan pass page arithmetic, page/SG lifetime and sync,
+  chained lists, page-array geometry, partial rollback and retained rollback
+  failures. Tests also block an in-flight SG map while another thread attempts
+  table destruction, duplicate admission and backend teardown. Native FreeBSD
+  ASan/UBSan regressions pass. All providers build, and package dependencies
+  pass analysis. The first native attempt exhausted the retained 512 MiB JVM
+  cache; bounded batch builds avoid that retained cache. A fixture header-order
+  error was corrected before the successful native build.
+- Three native Bazel tests execute and pass with host headers/libraries:
+  `linuxdrv_dma_test`, `linuxdrv_stream_test` and `linuxdrv_pci_alsa_test`, using
+  the host-library flags in the preceding checkpoint. This is not a full
+  hermetic project-test claim.
+- A fresh **6 GiB** UEFI/ZFS guest runs the Linux-target ELF PCI fixture against
+  QEMU EDU. Its native test buffer is explicitly allocated **above 4 GiB**;
+  the device/streaming mask is **32 bits**. Page and SG transfers copy patterns
+  into emulated device memory and back, requiring bounce-buffer synchronization
+  to recover every byte in the high CPU buffer. To-device, from-device and
+  bidirectional paths, explicit CPU/device sync, the seven-argument page-array
+  constructor and mapped-table free refusal pass. Coherent tests still pass.
+- The failed-probe cases independently retain a coherent buffer and a streaming
+  SG mapping. The streaming case frees its coherent buffer and drops ordinary
+  self references, leaving **only streaming device holds**: unload refuses,
+  unmap/table free releases them, and retry/detach/exit succeeds. Explicit
+  PCI/workqueue flags, zero loaded foreign modules, disabled unsigned admission
+  and writable ZFS boot markers pass; the guest exits zero.
+- Three subsequent physical fixture cycles and actual pinned-module rejection
+  checks pass. Physical writes remain on the synthetic backend; the real Apple
+  NVMe path checks native ownership/identity and denied DMA allocation with its
+  command register unchanged. No physical T2 DMA transfer is claimed. Temporary
+  KLDs unload, the audit setting is cleared and native Apple BCE retains input.
+
+All **63 changed compatibility source/build/manifest files** match the worker.
+Guest-staged modules match the native outputs byte for byte. Unsigned identities
+superseding the coherent checkpoint:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Loader | `ac92f101a6340ccf8426eacc7d156591df72285282d104a2bbaa57925d9f7ea3` |
+| Core with streaming DMA/SG | `b00f4a263043b14956fde05ce907306dc07f636432288b359411b154a9c45f39` |
+| PCI with streaming backend | `878798e43655d0313f550c320daec0fab7c5aac6600877285dab3cde17093785` |
+| ALSA | `31db579950d53a2a987b16d454bb0353c02e98036078627f3cba6eed91ab5f2d` |
+| Placement/callback fixture | `1ac8119f5d48eea4114586061e361d8024927f673cc2b2b8525c22e850964653` |
+| Synchronization fixture | `76447db09f0c40dd6dc60f184dab6b002e1709429ea0de5792501464c34c9d11` |
+| Timer fixture | `8e6b02d0084dc24da746bf8a88a9b1f0a645306c2ec078ad7957de2197b37994` |
+| Workqueue/IRQ/MMIO fixture | `dd1f71434eedb8ea7dbedfd575df172106b202c8884a9fe3143c72c7085d3f2c` |
+| PCI/coherent/streaming fixture | `3d3841229181ed48ff2a0572fce284b1b27a04bd3cf68af6e31b55d49c920455` |
+| Actual T2 rejection audit | `0c9901c9ce3379be49d957b337e649c6fd1a96fb47fe1686923a4b347d1dfd1d` |
+
+The actual T2 audit now reports **67 matching CRCs, zero CRC errors, 37 missing
+imports, 7 placeholders and 15 unqualified core imports**. The real initializer
+still does not run. Core allocator/GFP/cache semantics and page-allocation
+exports, PCM/USB lifetimes, ALSA locks/jacks and the USB HCD bridge remain open.
+Physical T2/IOMMU behavior, input, listening, frames, suspend/resume and measured
+performance still require acceptance. Authority, release-lock and receipt gates
+remain failed.
+
+## ALSA locks, callbacks and teardown checkpoint — 2026-12-26
+
+The ALSA facet/backend and NativeALSA KLD now require **ABI 2**. Core remains
+KLD 1, NativePCI 2 and Loader 3. Backend version/size checks precede callback
+access; explicit Core and PCI dependencies supply synchronization and teardown
+ordering. All seven required PCM operations hold executable-arena leases. Card
+and stream references protect native calls while locks are dropped, and module
+admission closes before cleanup. The generic post-exit cleanup also covers a
+failed initializer which omits card destruction.
+
+The measured `pcm->nonatomic` byte at offset 465 selects a sleepable mutex;
+zero selects IRQ-saving spin locking. The actual pinned T2 binary writes one
+to this byte. Native fixture triggers assert interrupts enabled and sleep for
+one tick in that mode; the atomic variant asserts interrupts disabled. Numeric
+layouts, function signatures, runtime boundary/state and status/control fields
+are independently compiled against the pinned headers. Both stream-lock exports
+have matching CRCs and per-symbol amd64 checks.
+
+Native operations serialize control changes, track hardware setup through
+partial failures, and preserve state for close/hw-free retries. Ring position
+updates maintain a wrapped hardware total, while application pointers may span
+the ALSA boundary rather than only one ring. Period notification releases the
+operation and PCM data locks before calling the native backend, while retaining
+the stream/card; the callback can reenter position and stop operations. The
+native sound backend drops its channel mutex around foreign trigger/position
+calls and keeps the last good pointer on a position error.
+
+A native PCI client pre-remove hook quiesces published audio children before
+foreign driver removal. A busy child stops removal before the driver's remove
+callback. Cards retain canonical PCI parent references until native users are
+quiesced. Native unpublish/close happens before releasing callback leases, while
+card/private bytes remain available to foreign remove/exit. Explicit card free
+and post-exit fallback destroy them exactly once. Failed publish rollback and
+unpublish errors retain objects and leases for retry; partially completed
+unpublish leaves admission closed. Nonnull card/runtime `private_free` hooks
+are outside this selected profile and return ENOSYS with state retained.
+
+Validation:
+
+- Controller ASan/UBSan and TSan pass both lock modes, contended locking,
+  concurrent pointer/stop, pointer wraparound, notification reentry, close and
+  hw-free retries, unpublish refusal/retry, executable leases and late card
+  admission refusal. Native FreeBSD ASan/UBSan regressions pass; all providers
+  build and package dependencies pass analysis. Three native Bazel tests run
+  with host headers/libraries and pass using the preceding checkpoint's flags.
+- A fresh 6 GiB UEFI/ZFS guest passes both ALSA lock modes, the sleeping trigger,
+  callback reentry, lease-based unload refusal and exit-time card/private-data
+  checks. Failed initialization leaves an otherwise unfreed card for generic
+  post-exit cleanup. Existing BAR, coherent and high-memory streaming/SG DMA
+  checks still pass, including 32-bit bounce mapping and retained-resource retry.
+  Explicit PCI/workqueue flags are one, loaded foreign modules zero and unsigned
+  admission disabled. Writable ZFS boot markers pass and QEMU exits zero.
+- Three subsequent physical fixture cycles pass on the MacBook. ALSA uses a
+  **mock native backend**, including notification reentry; these are kernel
+  compatibility checks, not sound(4) playback or speaker tests. Actual PCI access
+  remains read-only Apple NVMe identity/reference and native-owner denial, with
+  its command register unchanged. The real T2 initializer is not called.
+- The actual pinned driver still reaches native missing-import rejection (-2).
+  Missing-path and wrong-digest checks also refuse it. Temporary KLDs unload
+  normally, the audit setting is cleared, and native Apple BCE retains input.
+
+All 63 changed compatibility source/build/manifest files match the native
+worker. The nine guest-staged modules match native outputs byte for byte. These
+unsigned identities supersede the streaming checkpoint:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Loader | `265674c333e74bad530c0046ffbeec6bc6d75dd50a6f0dac2cb0bbe235cebdf3` |
+| Core | `3e53da6d020174a892c22d557e1949c7514776d5fa464017c6ab7d62aaeae2f5` |
+| PCI with client pre-remove hook | `65b4f563318574f672d2d2946c32ab0745de33bb11426a3450e346ca4dd20a56` |
+| ALSA ABI 2 | `8711fde1e72181edcba0a199a4a2293639462ea2afb20329cf1141729c80a24c` |
+| Placement/callback fixture | `f9a48ea031143a1a9d0d1fe3ed199d1f92defdff5649963fa263bd75a0249ca4` |
+| Synchronization fixture | `236c10be1fce60d2dd4ca44fa2e47920eaef602ec88f75b327ecf3521231ccb1` |
+| Timer fixture | `8e6b02d0084dc24da746bf8a88a9b1f0a645306c2ec078ad7957de2197b37994` |
+| Workqueue/IRQ/MMIO fixture | `644bb6dfea4b280108b4b5c87831fd4c7308dad28719d0966d1e072440068d39` |
+| PCI/DMA/ALSA fixture | `0cebc9ef5d587918ff6c0e012d3c7925f76b821b8309d798ecbddb3f7b1f7d10` |
+| Actual T2 rejection audit | `372c2f7788b6c4b80d32d2743b07202b4f1118e740dcb5bed5fb3af0c708674e` |
+
+The actual driver audit now reports **69 matching CRCs, zero CRC errors,
+35 missing imports, 7 placeholders and 15 unqualified core imports**. Remaining
+work includes jack/routing, allocator/GFP/cache/page-allocation semantics, native
+USB HCD/URB and buffer lifetime, architecture-specific core imports, and real
+sound I/O. Select and qualify the current upstream T2 stack before recoverable
+hardware takeover. Listening, frames, input, suspend/resume and performance
+acceptance remain open. Authority, release-lock and receipt gates remain failed.
+
+## Allocation, cache and page checkpoint — 2026-12-26
+
+`linuxdrv_memory.c` replaces raw Linux GFP forwarding to native LinuxKPI and
+unchecked cache tokens. The measured cache table is 448 bytes: four rows of
+14 pointers. Only the normal, unaccounted, non-DMA row is supported; opaque
+handles and requested size must select the same measured bucket, including
+96/192-byte buckets. No Linux `kmem_cache` fields are supplied. The pinned
+headers also prove this build's `__kvmalloc_node_noprof` takes **four arguments**
+(size, bucket-table pointer, flags, node). Its old three-argument wrapper is
+replaced; custom bucket tables and explicit NUMA nodes are rejected.
+
+The selected amd64 profile provides checked heap/cache allocation, duplication,
+reallocation, vmalloc/vzalloc, kvmalloc, page allocation and exact frees:
+
+- Linux GFP bits are checked and translated, never passed to a native allocator.
+  Reclaim/IO/FS/priority hints permit best-effort allocation; native requests use
+  NOWAIT and may fail early. Allocations are zeroed, including requests without
+  ZERO. NOFAIL, zone/accounted/movable/compound-page requests and unsupported
+  flags fail rather than silently gaining different semantics.
+- Heap allocations are bounded to 4 MiB, virtual allocations to 64 MiB and page
+  orders to 0–10. Heap/page memory is wired and physically contiguous; virtual
+  memory is wired but need not be contiguous. The amd64 direct-map alias of
+  larger contiguous allocations preserves CPU and physical order alignment;
+  the original native mapping is retained for free. Small heap windows have
+  sufficient alignment to stay within one physical page.
+- Non-reclaim and atomic-context requests use a preallocated reserve of
+  **256 page-sized buffers with metadata**. Exhaustion returns NULL and released
+  slots can be reused. Larger requests without reclaim permission fail when
+  this reserve cannot serve them. Critical nesting, interrupt nesting and the
+  amd64 interrupt-enable flag are checked, including inline IRQ masking which
+  has no FreeBSD critical counter. Native malloc/free are never called there.
+- Native frees requiring allocator/VM work are deferred from atomic context to
+  a private fast taskqueue. Drain and in-flight/retired guards precede Core
+  teardown. Module-owner records use a 128-entry pool, and kernel loader cleanup
+  registration uses a separate 1,024-handle pool so the first atomic allocation
+  can register cleanup without native allocation. Admission fails on exhaustion.
+- Zero-size heap requests return Linux's ZERO_SIZE_PTR. Reallocation copies the
+  valid old prefix and releases the old buffer only after success; failure
+  preserves it. Unknown, interior, wrong-kind and wrong-order frees are rejected. A repeat
+  free after removal cannot find that allocation. Reallocation across different module owners
+  is rejected. Per-owner post-exit cleanup handles ordinary exit and failed
+  initialization; driver-private data stays valid through foreign exit.
+
+Native C clients retain responsibility for their own allocations, and runtime
+reset does not invalidate their live buffers. DMA callers must still retain
+wired CPU buffers through unmap/completion. This does not provide dereferenceable
+Linux page structures, arbitrary cache creation, Linux reclaim policy/reserves,
+NUMA policy or general physical-PFN operations. Core/Loader/PCI/ALSA KLD versions
+remain 1/3/2/2; all affected modules are rebuilt together.
+
+Validation:
+
+- Independent compilation against the pinned headers checks cache geometry,
+  GFP values, limits and all newly qualified allocation signatures. Controller
+  ASan/UBSan and TSan pass allocation/free, realloc growth/shrink/failure, cache
+  rejection, concurrent native callers and concurrent first module-owner
+  admission. Native FreeBSD sanitizer regressions and all provider builds pass.
+  Four native Bazel tests pass with host headers/libraries: memory, coherent DMA,
+  streaming DMA and PCI/ALSA. This does not claim a full hermetic project pass.
+- An earlier guest caught a malloc-in-critical-section panic even with NOWAIT;
+  another attempt failed allocation validation. The implementation now uses
+  reserves/deferred frees and aligned direct aliases. A premature image copy
+  also failed checksum validation and was discarded. None is counted as a pass.
+- The final checksum-matched 6 GiB UEFI/ZFS guest runs actual CRC-bound Linux ELF
+  imports. It verifies first owner/cleanup admission under an IRQ-saving lock,
+  two complete atomic reserve exhaustion/reuse cycles, inline CLI allocation,
+  deferred heap/vmalloc frees, physical heap/page contiguity, zeroing, data
+  preservation, unsupported requests, wrong-order refusal, and private data
+  remaining live through exit followed by automatic cleanup. Normal and failed
+  initialization leave zero memory owners/allocations after draining.
+- Existing ALSA lock/reentry/lifetime, BAR, coherent and high-memory streaming
+  DMA tests still pass. Explicit PCI/workqueue flags are one, foreign module
+  count is zero, unsigned admission is disabled, writable ZFS markers pass and
+  QEMU exits zero.
+- Three subsequent physical fixture cycles pass the same memory/ALSA assertions.
+  Actual PCI access remains read-only native NVMe identity/reference and denied
+  ownership capture with its command register unchanged; resource writes use
+  the synthetic backend. This is not physical T2 DMA or sound playback.
+- The actual pinned module again refuses missing path, wrong digest and missing
+  imports (-2) without initialization. Temporary KLDs unload normally, the audit
+  setting is removed and native Apple BCE retains input.
+
+All **65 changed compatibility source/build/manifest files** match the native
+worker; the nine guest-staged KLDs match native outputs byte for byte. Unsigned
+identities superseding the ALSA checkpoint:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Loader with IRQ-safe cleanup reserve | `4be0c047ac17684cc6cd05ca726fe547749efdab40e840030d0fe67542176db2` |
+| Core with checked memory runtime | `c706fb583c8dd10be776ccec9e618e41d7fa51a7bc0905c92060ce314a56c6bd` |
+| PCI | `017a4f386e54b8c831019a0d5b6bc23de94b6f4c57a76aa61c16b22e48f2fd7b` |
+| ALSA | `f5baea87bf8192099ea0d459b6db99424b86284869b6db3046c217f17da3e62a` |
+| Placement/callback fixture | `a4369ebc6efa55e7cb8c4eef34dc00b6114c06a8c32aca0d8de539ce04d97de6` |
+| Synchronization fixture | `1fdeeaadfac67728696eb198495012020a269f333c9c99ba49344b46ad2b5f32` |
+| Timer fixture | `8e6b02d0084dc24da746bf8a88a9b1f0a645306c2ec078ad7957de2197b37994` |
+| Workqueue/IRQ/MMIO fixture | `c16b27cd0eeabd0ce15ada3b008ce2bacef0515000a494458e34f503be8f169c` |
+| PCI/DMA/ALSA/memory fixture | `54218aba99790f46458755af7b32b5b7d08f071204880c29c4cbfb68e5386e60` |
+| Actual T2 rejection audit | `d5701f58e3f8a0b750798f7e8cd1927cc46eaf36974dd2cf1afb6d6f8e8d67b8` |
+
+The actual binary audit now reports **77 matching CRCs, zero CRC errors,
+32 missing imports, 7 placeholders and 10 unqualified core imports**. Remaining
+core qualification includes strings/formatting, clocks, module parameter objects
+and x86 execution state. Native sound I/O, ALSA jacks/routing, USB HCD/URB lifetime,
+current upstream T2 driver selection and recoverable hardware takeover remain
+open. No speaker/headphone listening or camera frames are claimed. Existing
+authority, release-lock and receipt gates remain failed.
+
+## Remaining implementation and acceptance
+
+1. Finish native PCM I/O and USB asynchronous buffer/callback lifetime handling.
+   The measured ordered/unbound workqueues, flags=0 timers and foreign-object
+   synchronization now have native fixture evidence. Qualify x86 call
+   thunks and per-CPU/current state. The amd64 arena placement now has native
+   fixture and real-binary rejection evidence above. No symbol-name
+   fallback to a zero-return stub can qualify the T2 initializer.
+2. Implement ALSA jack state and routing and retain native USB/PCM buffers
+   through DMA completion. Extend allocation semantics beyond the measured
+   profile when the selected driver requires it. The selected streaming/SG profile has guest evidence above;
+   physical T2 and IOMMU qualification remain open.
+3. Add a Linux USB HCD to native USB bridge for T2 VHCI, including URB lifetime,
+   cancellation, endpoint state, interrupt ordering and disconnect. This is
+   required for a full BCE replacement and native input/camera clients.
+4. Matching `linux_common` and rebuilt provider load/unload are tested in a
+   recoverable environment. Keep the existing boot entry and native driver files. Select
+   one owner for each PCI function and verify detach/rollback before takeover.
+5. Verify keyboard, trackpad, camera frames, speaker and headphone output and
+   jack routing, recording/microphone where exposed, suspend/resume and repeated
+   attach/detach. Use a low-volume diagnostic signal, then real listening.
+   Measure camera frame latency/rate, transport throughput, CPU usage and audio
+   underruns against the existing native stack under equivalent conditions.
+
+This is 1.7 monorepo development. The archived sibling repositories and their
+1.6.x release branches are not changed; the upstream Omarchy mirror has no
+applicable change. The earlier Omabooth/T2 camera branch remains separate and
+unmerged because its physical camera test did not produce frames.
+
+## Native build artifact identities
+
+SHA-256 of the initial 2026-12-25 unsigned native module outputs (build evidence only;
+these modules were not installed or successfully loaded):
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `linux_common.ko` | `7c3940d5802216c62169ca61a4c5a714d38e31ea7d771ea638fae47b7be79b84` |
+| `linuxdrv_loader.ko` | `5af5b26a92a2149bacdb8101005902b57290563f7869a1a2939cfc5df1d4bfa8` |
+| `linuxdrv_pci.ko` | `b3ebaa6898d2d8bdcf5284184ed21324a0f80a5b94780852f099b8475be5b558` |
+| `linuxdrv_alsa.ko` | `9964048fc57df26eaf4f16f740937d3b5d812c1e6e571d0bce69c7d88628c4e8` |
+| `linuxdrv_core.ko` | `b336eb8dc5f1508e610e14029890a6d08b7d88346322cdd94787f366ab9db53d` |
+| `linuxdrv_platform_of.ko` | `ccc2fc4f5842d96cb5c57badd77d17379633f7ec8bd9b4781296d4246290da1b` |
+| `linuxdrv_drm.ko` | `ce959c41a6f64cd92a71acbf9415abb5fea2e6fcdc5f3ad45bddb823d1ac2ad5` |
+| `linuxdrv_rpi_fw.ko` | `120792b6f4af6b31883f3f949c1a88bf72f8bc30a77e392178f283484a693188` |

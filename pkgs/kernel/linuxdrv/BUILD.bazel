@@ -5,7 +5,12 @@ package(default_visibility = ["//visibility:public"])
 exports_files([
     "include/linuxdrv_kbi.h",
     "include/linuxdrv_core.h",
+    "include/linuxdrv_sync.h",
+    "include/linuxdrv_timer.h",
+    "include/linuxdrv_workqueue.h",
+    "include/linuxdrv_irq.h",
     "include/linuxdrv_pci.h",
+    "include/linuxdrv_alsa.h",
     "include/linuxdrv_platform_of.h",
     "include/linuxdrv_drm.h",
     "include/linuxdrv_net80211.h",
@@ -19,7 +24,12 @@ kernel_kbi(
     headers = [
         "include/linuxdrv_kbi.h",
         "include/linuxdrv_core.h",
+        "include/linuxdrv_sync.h",
+        "include/linuxdrv_timer.h",
+        "include/linuxdrv_workqueue.h",
+        "include/linuxdrv_irq.h",
         "include/linuxdrv_pci.h",
+        "include/linuxdrv_alsa.h",
         "include/linuxdrv_platform_of.h",
         "include/linuxdrv_drm.h",
         "include/linuxdrv_net80211.h",
@@ -32,10 +42,21 @@ kernel_kbi(
 
 # Composable KBI facets (see docs/roadmap/linux-driver-loader-spec.md).
 kernel_kbi(
+    name = "kbi_alsa",
+    headers = ["include/linuxdrv_loader.h", "include/linuxdrv_alsa.h"],
+    kind = "linuxdrv",
+    symbols = "kbi_alsa.symbols",
+)
+
+kernel_kbi(
     name = "kbi_core",
     headers = [
         "include/linuxdrv_loader.h",
         "include/linuxdrv_core.h",
+        "include/linuxdrv_sync.h",
+        "include/linuxdrv_timer.h",
+        "include/linuxdrv_workqueue.h",
+        "include/linuxdrv_irq.h",
     ],
     kind = "linuxdrv",
     symbols = "kbi_core.symbols",

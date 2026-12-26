@@ -6,14 +6,87 @@
 
 #include "linuxdrv_core.h"
 
-#define DAEMONARCHY_LINUXDRV_PCI_KBI_VERSION 1
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define DAEMONARCHY_LINUXDRV_PCI_KBI_VERSION 2
+#define LINUXDRV_PCI_BACKEND_ABI_VERSION 2U
 
 struct linuxdrv_pci_dev;
 struct linuxdrv_pci_driver;
 
+struct linuxdrv_pci_id {
+    uint32_t vendor, device, subvendor, subdevice, class_code, class_mask;
+    uint64_t driver_data;
+};
+struct linuxdrv_pci_bar {
+    uint64_t address, size;
+    uint64_t flags;
+};
+struct linuxdrv_pci_dev_spec {
+    uint32_t domain;
+    uint8_t bus, slot, function;
+    uint16_t vendor, device, subvendor, subdevice;
+    uint32_t class_code;
+    uint8_t revision;
+    int already_owned;
+    void *native_device;
+    struct linuxdrv_pci_bar bars[6];
+};
+struct linuxdrv_pci_backend {
+    unsigned abi_version, struct_size;
+    int (*rescan)(void);
+    /* Non-sleeping configuration operations; on=1 means IO+MEM, on=2 MEM. */
+    int (*enable)(void *, int, uint16_t);
+    int (*master)(void *, int);
+    int (*config_read)(void *, unsigned, unsigned, uint32_t *);
+    int (*config_write)(void *, unsigned, unsigned, uint32_t);
+    int (*map)(void *, unsigned, void **, uint64_t *);
+    int (*unmap)(void *, unsigned, void *);
+    int (*irq_alloc)(void *, unsigned, unsigned, unsigned);
+    int (*irq_free)(void *);
+    int (*irq_setup)(void *, unsigned, void *, void *, void *);
+    int (*irq_teardown)(void *, unsigned, void *);
+    int (*detach)(void *);
+    int (*reserve)(void *, unsigned);
+    int (*release)(void *, unsigned);
+    /* Successful lookup holds one native device reference, released by put. */
+    int (*lookup)(uint32_t, uint8_t, uint8_t, uint8_t, struct linuxdrv_pci_dev_spec *);
+    void (*put)(void *);
+};
+
+struct linuxdrv_kbi_provider *linuxdrv_pci_provider_get(void);
+int linuxdrv_pci_register_kbi(struct linuxdrv_loader_ctx *ctx);
+int linuxdrv_pci_set_backend(const struct linuxdrv_pci_backend *backend);
+int linuxdrv_pci_probe_device(const struct linuxdrv_pci_dev_spec *spec,
+    struct linuxdrv_pci_dev **out);
+int linuxdrv_pci_remove_device(struct linuxdrv_pci_dev *dev);
+void *linuxdrv_pci_native_device(const void *linux_device);
+int linuxdrv_pci_driver_matches(const struct linuxdrv_pci_dev_spec *spec);
+int linuxdrv_pci_reset_runtime(void);
+/* Native dependent clients quiesce before foreign remove may free private data.
+ * Unregister refuses while a callback is active. Callers must keep their KLD
+ * loaded until successful unregister. */
+int linuxdrv_pci_register_client(int (*)(void *));
+int linuxdrv_pci_unregister_client(int (*)(void *));
+unsigned linuxdrv_pci_device_count(void);
+unsigned linuxdrv_pci_driver_count(void);
+unsigned linuxdrv_pci_failed_probe_count(void);
+/* Managed devices only. A DMA hold prevents removal and callback-code release. */
+int linuxdrv_pci_dma_acquire(void *, void **, void **, uint64_t *);
+int linuxdrv_pci_dma_acquire_for(void *, int, void **, void **, uint64_t *);
+void linuxdrv_pci_dma_release(void *);
+int linuxdrv_pci_dma_set_mask(void *, uint64_t, int);
+#ifdef _KERNEL
+int linuxdrv_pci_freebsd_init(void);
+int linuxdrv_pci_freebsd_fini(void);
+#endif
+
 int linuxdrv_pci_register_driver(struct linuxdrv_pci_driver *drv);
 void linuxdrv_pci_unregister_driver(struct linuxdrv_pci_driver *drv);
 int linuxdrv_pci_enable_device(struct linuxdrv_pci_dev *pdev);
+int linuxdrv_pci_enable_device_mem(struct linuxdrv_pci_dev *pdev);
 void linuxdrv_pci_disable_device(struct linuxdrv_pci_dev *pdev);
 void linuxdrv_pci_set_master(struct linuxdrv_pci_dev *pdev);
 int linuxdrv_pci_alloc_irq_vectors(struct linuxdrv_pci_dev *pdev, unsigned int min_vecs,
@@ -21,5 +94,14 @@ int linuxdrv_pci_alloc_irq_vectors(struct linuxdrv_pci_dev *pdev, unsigned int m
 void linuxdrv_pci_free_irq_vectors(struct linuxdrv_pci_dev *pdev);
 void *linuxdrv_pci_iomap(struct linuxdrv_pci_dev *pdev, int bar, unsigned long maxlen);
 void linuxdrv_pci_iounmap(struct linuxdrv_pci_dev *pdev, void *addr);
+int linuxdrv_pci_request_regions(struct linuxdrv_pci_dev *, const char *);
+void linuxdrv_pci_release_regions(struct linuxdrv_pci_dev *);
+struct linuxdrv_pci_dev *linuxdrv_pci_get_slot(void *, unsigned);
+struct linuxdrv_pci_dev *linuxdrv_pci_get_domain_bus_and_slot(int, unsigned, unsigned);
+struct linuxdrv_pci_dev *linuxdrv_pci_dev_get(struct linuxdrv_pci_dev *);
+void linuxdrv_pci_dev_put(struct linuxdrv_pci_dev *);
 
+#ifdef __cplusplus
+}
+#endif
 #endif /* DAEMONARCHY_LINUXDRV_PCI_H */

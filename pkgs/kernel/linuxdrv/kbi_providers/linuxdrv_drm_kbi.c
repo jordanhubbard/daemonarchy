@@ -628,9 +628,9 @@ tramp_video_firmware_drivers_only(void)
     return 0;
 }
 
-#define DRM_FN(sym, fn)    { #sym, (uintptr_t)(const void *)&(fn), 0U, 1U, 0U, 0U }
-#define DRM_STUB(sym)      { #sym, (uintptr_t)(const void *)&drm_noop_zero, 0U, 1U, 0U, 0U }
-#define DRM_DATA(sym, obj) { #sym, (uintptr_t)(const void *)&(obj), 0U, 0U, 0U, (uint16_t)(sizeof(obj) > 512U ? 512U : sizeof(obj)) }
+#define DRM_FN(sym, fn)    { #sym, (uintptr_t)(const void *)&(fn), 0U, 1U, 0U, 0U, 0U }
+#define DRM_STUB(sym)      { #sym, (uintptr_t)(const void *)&drm_noop_zero, 0U, 1U, 0U, 0U, 0U }
+#define DRM_DATA(sym, obj) { #sym, (uintptr_t)(const void *)&(obj), 0U, 0U, 0U, (uint16_t)(sizeof(obj) > 512U ? 512U : sizeof(obj)), 0U }
 
 #ifdef _KERNEL
 #define LKPI_VIDEO_FN(sym) DRM_FN(sym, sym)

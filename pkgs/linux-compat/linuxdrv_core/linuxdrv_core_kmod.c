@@ -20,15 +20,63 @@ linuxdrv_core_modevent(module_t mod __unused, int type, void *data __unused)
 
     switch (type) {
     case MOD_LOAD:
-        error = linuxdrv_kmod_register_provider(linuxdrv_core_provider_get());
+        error = linuxdrv_sync_runtime_init();
+        if (error != 0)
+            return (ENOMEM);
+        error = linuxdrv_irq_runtime_init();
+        if (error != 0) {
+            (void)linuxdrv_sync_runtime_fini();
+            return (ENOMEM);
+        }
+        error = linuxdrv_timer_runtime_init();
+        if (error != 0) {
+            (void)linuxdrv_irq_runtime_fini();
+            (void)linuxdrv_sync_runtime_fini();
+            return (ENOMEM);
+        }
+        error = linuxdrv_workqueue_runtime_init();
+        if (error != 0) {
+            (void)linuxdrv_timer_runtime_fini();
+            (void)linuxdrv_irq_runtime_fini();
+            (void)linuxdrv_sync_runtime_fini();
+            return (ENOMEM);
+        }
+        error = linuxdrv_memory_runtime_init();
+        if (error == 0) error = linuxdrv_kmod_register_provider(linuxdrv_core_provider_get());
+        if (error != 0) {
+            (void)linuxdrv_memory_runtime_fini();
+            (void)linuxdrv_workqueue_runtime_fini();
+            (void)linuxdrv_timer_runtime_fini();
+            (void)linuxdrv_irq_runtime_fini();
+            (void)linuxdrv_sync_runtime_fini();
+        }
         if (error == 0)
             printf("linuxdrv_core: registered core Linux 6.12 KBI provider (backed by linuxkpi)\n");
         return (error);
 
     case MOD_UNLOAD:
+        linuxdrv_memory_drain();
+        if (!linuxdrv_sync_quiescent() || !linuxdrv_timer_quiescent() ||
+            !linuxdrv_workqueue_quiescent() || linuxdrv_irq_callback_count() != 0 || !linuxdrv_dma_quiescent() || !linuxdrv_memory_quiescent())
+            return (EBUSY);
         error = linuxdrv_kmod_unregister_provider(linuxdrv_core_provider_get());
-        if (error == 0)
+        if (error == 0) {
+            error = linuxdrv_workqueue_runtime_fini();
+            if (error == 0) error = linuxdrv_timer_runtime_fini();
+            if (error == 0) error = linuxdrv_irq_runtime_fini();
+            if (error == 0) error = linuxdrv_sync_runtime_fini();
+            if (error == 0) error = linuxdrv_memory_runtime_fini();
+            if (error != 0) {
+                (void)linuxdrv_memory_runtime_init();
+                (void)linuxdrv_sync_runtime_init();
+                (void)linuxdrv_irq_runtime_init();
+                (void)linuxdrv_timer_runtime_init();
+                (void)linuxdrv_workqueue_runtime_init();
+                (void)linuxdrv_kmod_register_provider(linuxdrv_core_provider_get());
+                return (EBUSY);
+            }
             linuxdrv_core_reset_runtime();
+        }
         return (error);
 
     default:
@@ -44,5 +92,5 @@ static moduledata_t linuxdrv_core_moddata = {
 
 DECLARE_MODULE(linuxdrv_core, linuxdrv_core_moddata, SI_SUB_KLD, SI_ORDER_ANY);
 MODULE_VERSION(linuxdrv_core, 1);
-MODULE_DEPEND(linuxdrv_core, linuxdrv_loader, 1, 1, 1);
+MODULE_DEPEND(linuxdrv_core, linuxdrv_loader, 3, 3, 3);
 MODULE_DEPEND(linuxdrv_core, linuxkpi, 1, 1, 1);

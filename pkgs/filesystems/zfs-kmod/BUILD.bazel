@@ -1,3 +1,9 @@
+load("//build/rules:kbi.bzl", "kmod_pkg")
+load("//pkgs/drivers:kmod.bzl", "kmod")
+load(":sources.bzl", "ZFS_AMD64_SRCS", "ZFS_COMMON_SRCS", "ZFS_FILE_COPTS")
+
+package(default_visibility = ["//visibility:public"])
+
 exports_files(
     ["zfs_config.h", "static_ccompile.h", "zfs_gitrev.h"],
     visibility = ["//visibility:public"],
@@ -7,4 +13,67 @@ filegroup(
     name = "hdrs",
     srcs = glob(["*.h"]),
     visibility = ["//visibility:public"],
+)
+
+# The retained OpenZFS FreeBSD module recipe, with FreeBSD's static nvpair
+# namespace header. Initial native qualification is on the amd64 ZFS-root
+# MacBook; arm64 assembly needs a native worker before enabling that target.
+kmod(
+    name = "zfs",
+    srcs = ZFS_COMMON_SRCS + ZFS_AMD64_SRCS,
+    archs = ["amd64"],
+    m_files = {"bus_if": "kern/bus_if.m", "device_if": "kern/device_if.m"},
+    copts_pre = [
+        "-D__KERNEL__",
+        "-D__KERNEL",
+        "-DBUILDING_ZFS",
+        "-D_SYS_VMEM_H_",
+        "-D_SYS_CONDVAR_H_",
+        "-DFREEBSD_NAMECACHE",
+        "-D__BSD_VISIBLE=1",
+        "-DHAVE_UIO_ZEROCOPY",
+        "-DWITHOUT_NETDUMP",
+        "-DKDTRACE_HOOKS",
+        "-DCOMPAT_FREEBSD11",
+        "-DBITS_PER_LONG=64",
+        "-D__x86_64",
+        "-DHAVE_TOOLCHAIN_SSE2",
+        "-DHAVE_TOOLCHAIN_SSSE3",
+        "-DHAVE_TOOLCHAIN_SSE4_1",
+        "-DHAVE_TOOLCHAIN_AVX",
+        "-DHAVE_TOOLCHAIN_AVX2",
+        "-DHAVE_TOOLCHAIN_AVX512F",
+        "-DHAVE_TOOLCHAIN_AVX512VL",
+        "-DHAVE_TOOLCHAIN_AVX512BW",
+        "-DHAVE_TOOLCHAIN_SHA512EXT",
+    ],
+    incs = [
+        "-I$S/contrib/openzfs/include",
+        "-I$S/contrib/openzfs/include/os/freebsd",
+        "-I$S/contrib/openzfs/include/os/freebsd/spl",
+        "-I$S/contrib/openzfs/include/os/freebsd/zfs",
+        "-I$S/contrib/openzfs/module/icp/include",
+        "-I$S/contrib/openzfs/module/zstd/include",
+        "-I$X/pkgs/filesystems/zfs-kmod",
+    ],
+    copts = [
+        "-include",
+        "$S/contrib/openzfs/include/sys/simd_config.h",
+        "-include",
+        "$S/contrib/openzfs/include/os/freebsd/spl/sys/ccompile.h",
+        "-include",
+        "$X/pkgs/filesystems/zfs-kmod/static_ccompile.h",
+    ],
+    file_copts = ZFS_FILE_COPTS,
+    export_syms_kind = "no",
+)
+
+kmod_pkg(
+    name = "pkg",
+    module = ":zfs",
+    owner = "compatibility",
+    pname = "zfs-kmod",
+    version = "2.4.99",
+    kbi = "//pkgs/kernel/core:kbi",
+    target_compatible_with = ["@platforms//cpu:x86_64"],
 )

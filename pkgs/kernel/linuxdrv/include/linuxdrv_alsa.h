@@ -1,0 +1,97 @@
+/*-
+ * SPDX-License-Identifier: BSD-2-Clause
+ * Binary ALSA PCM interface. Linux objects are opaque; their layout is an
+ * explicitly selected binary ABI, never a FreeBSD LinuxKPI structure cast.
+ */
+#ifndef DAEMONARCHY_LINUXDRV_ALSA_H
+#define DAEMONARCHY_LINUXDRV_ALSA_H
+
+#include "linuxdrv_core.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define DAEMONARCHY_LINUXDRV_ALSA_KBI_VERSION 2
+#define LINUXDRV_PCM_PLAYBACK 0
+#define LINUXDRV_PCM_CAPTURE 1
+
+struct linuxdrv_alsa_stream;
+
+struct linuxdrv_pcm_params {
+    uint32_t format;          /* Linux SNDRV_PCM_FORMAT_* */
+    uint32_t rate;
+    uint32_t channels;
+    uint32_t sample_bits;
+    uint64_t period_frames;
+    uint64_t buffer_frames;
+};
+
+struct linuxdrv_pcm_caps {
+    uint64_t formats;
+    uint32_t rate_min, rate_max;
+    uint32_t channels_min, channels_max;
+    uint64_t buffer_bytes_max;
+    uint64_t period_bytes_min, period_bytes_max;
+};
+
+/* The backend must publish actual OS channels or return an error. */
+#define LINUXDRV_ALSA_BACKEND_ABI_VERSION 2U
+struct linuxdrv_alsa_backend {
+    unsigned abi_version, struct_size;
+    int (*publish)(void *card, void *parent);
+    int (*unpublish)(void *card);
+    void (*period_elapsed)(struct linuxdrv_alsa_stream *stream, void *cookie);
+};
+
+struct linuxdrv_kbi_provider *linuxdrv_alsa_provider_get(void);
+int linuxdrv_alsa_register_kbi(struct linuxdrv_loader_ctx *ctx);
+int linuxdrv_alsa_set_backend(const struct linuxdrv_alsa_backend *backend);
+int linuxdrv_alsa_reset_runtime(void);
+unsigned linuxdrv_alsa_card_count(void);
+unsigned linuxdrv_alsa_rejection_count(void);
+unsigned long linuxdrv_snd_pcm_stream_lock_irqsave(void *);
+void linuxdrv_snd_pcm_stream_unlock_irqrestore(void *, unsigned long);
+/* Borrowed stream pointers remain valid through backend unpublish. Retain
+ * across dropped native locks; callers release before returning to sound(4). */
+int linuxdrv_alsa_stream_retain(struct linuxdrv_alsa_stream *);
+void linuxdrv_alsa_stream_release(struct linuxdrv_alsa_stream *);
+
+int linuxdrv_snd_card_new(void *parent, int index, const char *id, void *owner,
+    int extra_bytes, void **out);
+int linuxdrv_snd_card_register(void *card);
+int linuxdrv_snd_card_free(void *card);
+int linuxdrv_snd_pcm_new(void *card, const char *id, int device,
+    int playback_count, int capture_count, void **out);
+void linuxdrv_snd_pcm_set_ops(void *pcm, int direction, const void *ops);
+void linuxdrv_snd_pcm_period_elapsed(void *substream);
+uint32_t linuxdrv_snd_pcm_rate_to_rate_bit(uint32_t rate);
+
+/* Accessors for native sound(4) backends; no Linux layout assumptions there. */
+size_t linuxdrv_alsa_card_stream_count(void *card);
+struct linuxdrv_alsa_stream *linuxdrv_alsa_card_stream(void *card, size_t index);
+const char *linuxdrv_alsa_stream_name(struct linuxdrv_alsa_stream *stream);
+int linuxdrv_alsa_stream_direction(struct linuxdrv_alsa_stream *stream);
+void linuxdrv_alsa_stream_set_cookie(struct linuxdrv_alsa_stream *stream, void *cookie);
+int linuxdrv_alsa_stream_open(struct linuxdrv_alsa_stream *stream,
+    struct linuxdrv_pcm_caps *caps);
+int linuxdrv_alsa_stream_configure(struct linuxdrv_alsa_stream *stream,
+    const struct linuxdrv_pcm_params *params);
+int linuxdrv_alsa_stream_trigger(struct linuxdrv_alsa_stream *stream, int start);
+int linuxdrv_alsa_stream_close(struct linuxdrv_alsa_stream *stream);
+int linuxdrv_alsa_stream_buffer(struct linuxdrv_alsa_stream *stream,
+    void **address, uint64_t *physical, size_t *bytes);
+int linuxdrv_alsa_stream_position(struct linuxdrv_alsa_stream *stream,
+    uint64_t *frames);
+int linuxdrv_alsa_stream_commit(struct linuxdrv_alsa_stream *stream,
+    uint64_t application_frames);
+void *linuxdrv_alsa_stream_linux_object(struct linuxdrv_alsa_stream *stream);
+
+#ifdef _KERNEL
+int linuxdrv_alsa_freebsd_init(void);
+int linuxdrv_alsa_freebsd_fini(void);
+#endif
+#ifdef __cplusplus
+}
+#endif
+#endif

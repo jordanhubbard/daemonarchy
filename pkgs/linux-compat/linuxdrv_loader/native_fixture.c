@@ -1,0 +1,97 @@
+/*- SPDX-License-Identifier: BSD-2-Clause
+ * Freestanding Linux ELF fixture. It accesses no hardware and imports nothing.
+ */
+static const char name[] __attribute__((used, section(".modinfo"))) =
+#ifdef LINUXDRV_SYNC_FIXTURE
+    "name=linuxdrv_sync_probe";
+#else
+    "name=linuxdrv_allocator_probe";
+#endif
+static const char license[] __attribute__((used, section(".modinfo"))) =
+    "license=BSD";
+const char linuxdrv_fixture_marker[] = "T2 allocator probe";
+static volatile unsigned long state;
+
+#ifdef LINUXDRV_SYNC_FIXTURE
+#ifndef LINUXDRV_ABI_6_12_6_X86_64_H
+#include "linuxdrv_abi_6_12_6_x86_64.h"
+#endif
+extern void __mutex_init(void *, const char *, void *);
+extern void mutex_lock(void *);
+extern void mutex_unlock(void *);
+extern int mutex_trylock(void *);
+extern void __init_swait_queue_head(void *, const char *, void *);
+extern void complete(void *);
+extern void complete_all(void *);
+extern void wait_for_completion(void *);
+extern unsigned long wait_for_completion_timeout(void *, unsigned long);
+extern int try_wait_for_completion(void *);
+extern void _raw_spin_lock(void *);
+extern void _raw_spin_unlock(void *);
+extern unsigned long _raw_spin_lock_irqsave(void *);
+extern void _raw_spin_unlock_irqrestore(void *, unsigned long);
+struct version { unsigned long crc; char name[56]; };
+#define VERSION(n) { LDRV_ABI_CRC_##n, #n }
+static const struct version versions[] __attribute__((used, section("__versions"))) = {
+    VERSION(__mutex_init), VERSION(mutex_lock), VERSION(mutex_unlock), VERSION(mutex_trylock),
+    VERSION(__init_swait_queue_head), VERSION(complete), VERSION(complete_all),
+    VERSION(wait_for_completion), VERSION(wait_for_completion_timeout), VERSION(try_wait_for_completion),
+    VERSION(_raw_spin_lock), VERSION(_raw_spin_unlock), VERSION(_raw_spin_lock_irqsave),
+    VERSION(_raw_spin_unlock_irqrestore)
+};
+static _Alignas(8) unsigned char mutex_object[LDRV_ABI_MUTEX_SIZE];
+static _Alignas(8) unsigned char completion_object[LDRV_ABI_COMPLETION_SIZE];
+static unsigned spin_word;
+static int test_sync(void)
+{
+    unsigned long flags;
+    __mutex_init(mutex_object, "foreign fixture", (void *)0);
+    mutex_lock(mutex_object);
+    if (mutex_trylock(mutex_object)) return -22;
+    mutex_unlock(mutex_object);
+    if (!mutex_trylock(mutex_object)) return -22;
+    mutex_unlock(mutex_object);
+    *(unsigned *)completion_object = 0;
+    __init_swait_queue_head(completion_object + LDRV_ABI_COMPLETION_WAIT, "foreign", (void *)0);
+    complete(completion_object);
+    if (wait_for_completion_timeout(completion_object, 0) != 1) return -22;
+    if (try_wait_for_completion(completion_object)) return -22;
+    complete_all(completion_object);
+    if (!try_wait_for_completion(completion_object) || !try_wait_for_completion(completion_object)) return -22;
+    *(unsigned *)completion_object = 0;
+    if (wait_for_completion_timeout(completion_object, 1) != 0) return -22;
+    complete(completion_object); wait_for_completion(completion_object);
+    _raw_spin_lock(&spin_word); _raw_spin_unlock(&spin_word);
+    flags = _raw_spin_lock_irqsave(&spin_word);
+    _raw_spin_unlock_irqrestore(&spin_word, flags);
+    return spin_word ? -22 : 0;
+}
+#endif
+
+static __attribute__((noinline)) const char *
+marker_address(void)
+{
+    const char *address;
+    /* Deliberately require the signed absolute relocation used by real Linux
+     * kernel-model objects, rather than only position-independent references. */
+    __asm__ volatile("movq $linuxdrv_fixture_marker, %0" : "=r"(address));
+    return address;
+}
+
+int
+init_module(void)
+{
+    if (marker_address()[0] != 'T' || state != 0)
+        return -22;
+#ifdef LINUXDRV_SYNC_FIXTURE
+    if (test_sync() != 0) return -22;
+#endif
+    state = 42;
+    return 0;
+}
+
+void
+cleanup_module(void)
+{
+    state = 0;
+}
