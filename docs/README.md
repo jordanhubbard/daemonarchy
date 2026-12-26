@@ -20,6 +20,7 @@ another version are historical records.
 - [1.7 plan: Linux ABI compatibility specification (Linux 6.12 LTS, `amd64` and `aarch64`)](roadmap/linux-abi-spec.md)
 - [Source-built kernel to MacBook desktop: build and physical boot gates](roadmap/kernel-desktop-boot.md)
 - [Linux T2 compatibility: native PCI/ALSA work and remaining hardware gates](roadmap/t2-linux-compatibility.md)
+- [Literate AI 1.6.0 controller runtime and reviewed lifecycle rebind](roadmap/literate-ai-1.6-upgrade.md)
 - [1.7 plan: Linux device driver loader and KBI specification (`//pkgs/kernel/linuxdrv`)](roadmap/linux-driver-loader-spec.md)
 - [1.7 plan: shared build caches (CACHE-001)](roadmap/shared-caches.md)
 - [1.7 plan: Nix, what upstream already has](roadmap/nix-gap-analysis.md)

@@ -1884,3 +1884,19 @@ remains open; report files do not establish a passing gate.
   - [x] Matching artifact identities, symbol closure and guest boot with writable root and all staged modules loaded.
   - [x] Physical kernel/root identity, native graphics and rendered desktop client; the desktop session used authenticated SSH/ConsoleKit after observing the SDDM greeter.
 - **Lifecycle:** The work-record command failed on existing BOOT-001 prerequisite syntax; no lifecycle receipt was synthesized.
+
+### [x] LITAI-160-001 — Select Literate AI 1.6.0 for 1.7 development
+
+- **Priority:** P1
+- **Owner:** release
+- **Direction:** Install the exact 1.6.0 wheel and rebind the Standard lifecycle without weakening receipt policy.
+- **Conclusion:** The published developers-release wheel is installed and its reviewed rebind is applied. See the [runtime and binding record](literate-ai-1.6-upgrade.md); existing authority, lock and receipt failures remain explicit.
+- **Depends on:** MONO-001
+- **Completion prerequisites:** none
+- **Implementation:**
+  - [x] Verify and install the exact published wheel, preserving the prior runtime for recovery.
+  - [x] Review and apply the supported Standard lifecycle rebind; retain the receipt policy.
+- **Evidence:**
+  - [x] CLI reports 1.6.0, dependency check passes, and the follow-up rebind plan requires no change.
+  - [x] Run authority/lifecycle checks and report their existing failures without synthesizing a receipt.
+- **Lifecycle:** `litai work record LITAI-160-001` failed on the existing BOOT-001 prerequisite syntax; this manual queue entry preserves the observed work.

@@ -426,18 +426,20 @@ Where you are in all this as a contributor: open a pull request against `main`; 
 
 **What it is.** A release-engineering and software-lifecycle tool built around specifications: you declare the product's contracts (what the installer, the desktop, the package engine and so on are responsible for), pin them with locks, and record evidence (receipts) of what was built and tested. Daemonarchy adopted it "in place": the existing scripts remain the implementation and release authority, and Literate AI sits beside them as a checking layer. Its footprint in this repository is `literate.project.json`, `literate.release.json`, the eight Component contracts under `components/`, the work queue in [docs/roadmap/active-work.md](docs/roadmap/active-work.md), `SKILL.md` and `AGENTS.md` (which tell coding agents how to behave here), and the architecture map in [design-traceability.md](docs/architecture/design-traceability.md).
 
-**Where it is installed.** Not on the ISO, not in the package feeds, and not in any port. A port and package ("LITAI-PKG-001") is a queue item for after 1.5, unscheduled. `litai` is a Python package (Python 3.11 or later) that you install yourself, side by side with whatever else you have, in its own virtual environment: on a laptop or workstation for the authority checks, and on a FreeBSD build worker for native build work. CI installs it by building a wheel from a pinned framework revision (the "controls" job in `release-14-controls.yml`); you can do the same:
+**Where it is installed.** Not on the ISO, not in the package feeds, and not in any port. `litai` is a Python package requiring Python 3.11 or later. The selected 1.7 controller runtime is **1.6.0**, distributed under the upstream **v1.6.0-dev.1 developers release**. Its exact wheel and Standard lifecycle binding are recorded in the [upgrade record](docs/roadmap/literate-ai-1.6-upgrade.md). This is a framework version, separate from the Daemonarchy product version.
+
+On a macOS or Linux controller, install it in a separate environment (use an available Python 3.11 or newer):
 
 ```sh
-git clone https://github.com/jordanhubbard/literate-ai.git
-git -C literate-ai checkout 0a267a6646f20e3a635a1f870042b6b034f026a1   # the revision CI pins
-python3 -m venv ~/litai-venv
-~/litai-venv/bin/pip wheel --no-deps --wheel-dir ~/litai-wheels ./literate-ai
-~/litai-venv/bin/pip install ~/litai-wheels/literate_ai-1.4.0-*.whl
-~/litai-venv/bin/litai --version
+python3.12 -m venv ~/litai-1.6-runtime
+curl --fail --location --output /tmp/literate_ai-1.6.0-py3-none-any.whl \
+  https://github.com/jordanhubbard/literate-ai/releases/download/v1.6.0-dev.1/01a27909-a1d3-731f-a7e9-f00ce5b73618-literate_ai-1.6.0-py3-none-any.whl
+~/litai-1.6-runtime/bin/python -c 'import hashlib,pathlib; assert hashlib.sha256(pathlib.Path("/tmp/literate_ai-1.6.0-py3-none-any.whl").read_bytes()).hexdigest() == "ee77b34b8a87184c45dac1683909646733904125db2912e5483ae8b5d66ddcfe"'
+~/litai-1.6-runtime/bin/pip install --only-binary=:all: /tmp/literate_ai-1.6.0-py3-none-any.whl
+~/litai-1.6-runtime/bin/litai --version
 ```
 
-The project's lifecycle binding names an exact framework distribution. The framework's newest published release when this page was written was v1.3.1, which is not what the project pins, so build from the pinned revision, which is a development build of the framework's next version. The checks reported below were run with a development build of the same line; the procedure for moving to another framework build ("rebind") is in [native-adoption-steps.md](docs/native-adoption-steps.md). Do not replace a stable `litai` you rely on elsewhere.
+The project's lifecycle binding names an exact distribution, not just a version. After an intentional runtime upgrade, use the reviewed `litai project lifecycle rebind-standard` plan/apply flow before lifecycle execution. The 1.6.0 rebind changes only that distribution identity and preserves the receipt policy; prior evidence is stale until rebuilt. Native product builds still use Bazel/farmd. A FreeBSD framework runtime needs its own native dependency qualification; the controller wheel installation is not worker qualification. Keep an older runtime available when other projects still require it. The historical 1.4 adoption procedure remains in [native-adoption-steps.md](docs/native-adoption-steps.md).
 
 **What it does in 1.5.x, command by command.**
 
