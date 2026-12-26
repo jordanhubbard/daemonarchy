@@ -1,0 +1,176 @@
+{
+  "schema": "daemonarchy-native-verification@1",
+  "date": "2026-12-25",
+  "overall_result": "failed-real-camera-gate",
+  "merge_decision": "Keep PR 1196 in draft; do not merge on the strength of demo rendering.",
+  "source_commit": "a8f43dd195cbf68a6bb2c63d9d42480db8c37f6d",
+  "tested_source_sha256": {
+    "pkgs/multimedia/omabooth/src/omabooth.pro": "2e8978615cbaa60d6ded13e4cd058bd69c8a8e8a5c8f0a245de3fbb843346c94",
+    "pkgs/multimedia/omabooth/src/pkgbuild/omabooth.desktop": "804d0958e7c0facc17be7a2b6801464bd543f1300b19b220369cb9cf127bf638",
+    "pkgs/multimedia/omabooth/src/pkgbuild/omabooth.svg": "55f1e799e5e68f0384904ba5a6baf97351b309e36de3d33a966ed573c3eeaba3",
+    "pkgs/multimedia/omabooth/src/src/Main.qml": "fec4c858dcaf618c85e9f25f6d3bdde86f342c7dec4ea0042cb691df523f057e",
+    "pkgs/multimedia/omabooth/src/src/boothbackend.cpp": "50b521f9198bdbfe05ec059cf1568b00f934d8bea0f44429d666539b5f1069d2",
+    "pkgs/multimedia/omabooth/src/src/boothbackend.h": "856089bfa52f108cb425d3275674d016d1c4323f3c024ec04b398a76f8437b1f",
+    "pkgs/multimedia/omabooth/src/src/effects.cpp": "9a5ebf0a29dbb605fba31ca4ce59cf2f6852ea8cb1ec8ff75182ded485614c98",
+    "pkgs/multimedia/omabooth/src/src/effects.h": "efcb4f8c86d2b585f215bcf82fb81053eff65a111568277482d31fb3442a8e47",
+    "pkgs/multimedia/omabooth/src/src/main.cpp": "1148cbcd3b56ca9679da825662ead19129b7f05eca3183dede546fce6caecae9",
+    "pkgs/multimedia/omabooth/src/src/previewprovider.cpp": "3dc3c24f5eca22580426c17da4046f7c64af170e3fc1aad7151e38775cb3a6c2",
+    "pkgs/multimedia/omabooth/src/src/previewprovider.h": "019492680aa2c9a4bcb78727d2df9b39cf5132a91597e0af62b84981c5d2add5",
+    "pkgs/multimedia/omabooth/src/src/resources.qrc": "d501a63af4c21e49c0213e6d55e0fcd98f0877b4b31d0192c8af21e3f7c84645",
+    "pkgs/multimedia/omabooth/tests/backend_test.cpp": "22f71e3869a627bfbf5c8a1c5755ba31a2ce1a661642721b085bd4f318b04617",
+    "pkgs/multimedia/omabooth/tests/backend.pro": "33d51f329681b871fe142e4ff2bad47118cdf65364324f95559ff73550af476a"
+  },
+  "platform": {
+    "os": "FreeBSD 16.0-CURRENT",
+    "osreldate": 1600032,
+    "architecture": "amd64",
+    "model": "MacBookPro16,1",
+    "qt": "6.11.3",
+    "qt_ffmpeg_runtime": "9.0.2",
+    "compiler": "FreeBSD Clang 21.1.8",
+    "bazel": "9.3.3"
+  },
+  "checks": [
+    {
+      "name": "Standalone application build",
+      "state": "pass",
+      "command": "qmake6 <source>/src/omabooth.pro && gmake -j4",
+      "artifact_sha256": "96adc21e7989dff105dd01e7211bb88dccc042472228566fa8c2487570fd9a4e"
+    },
+    {
+      "name": "Qt backend demo suite",
+      "state": "pass",
+      "command": "QT_QPA_PLATFORM=offscreen QT_MEDIA_BACKEND=ffmpeg ./omabooth_backend_test",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 1,
+      "skip_reason": "Real-camera slot requires explicit OMABOOTH_TEST_CAMERA=1",
+      "artifact_sha256": "7ef946247824c556242651fdf989b0123857c6ea0b929da9252a876e90327694"
+    },
+    {
+      "name": "QML showcase smoke",
+      "state": "pass",
+      "command": "python3 tests/showcase_test.py <omabooth>",
+      "outputs": [
+        "1040x760 stage",
+        "1040x760 effects grid",
+        "1204x1016 strip",
+        "two saved images"
+      ],
+      "negative_case": "Invalid output destination returned exit 3"
+    },
+    {
+      "name": "Native Hyprland application rendering",
+      "state": "pass",
+      "environment": {
+        "QT_QPA_PLATFORM": "wayland",
+        "QSG_RHI_BACKEND": "opengl",
+        "QT_MEDIA_BACKEND": "ffmpeg"
+      },
+      "command": "omabooth --showcase-dir <private-output>",
+      "outputs": {
+        "stage": {
+          "size": [
+            3024,
+            1820
+          ],
+          "sha256": "bfea9697597565e120a37da1ba982a42f6d24165a1430d8e92d61d100803e97a"
+        },
+        "effects": {
+          "size": [
+            3024,
+            1820
+          ],
+          "sha256": "20c3fbae581e4dc829953ea095e1da1324fce58e7f132f894effc01f19037f3b"
+        },
+        "strip": {
+          "size": [
+            1204,
+            1016
+          ],
+          "sha256": "e75a75a17f220ded37bae5ddf5abbc75b7ed7e088bef33ee16e15c6fabeeabf0"
+        }
+      }
+    },
+    {
+      "name": "Actual camera frames and photos",
+      "state": "fail",
+      "command": "QT_QPA_PLATFORM=offscreen QT_MEDIA_BACKEND=ffmpeg OMABOOTH_TEST_CAMERA=1 ./omabooth_backend_test realCamera",
+      "passed": 2,
+      "failed": 1,
+      "skipped": 0,
+      "test_exit_code": 1,
+      "observed": [
+        "Camera enumerated with NV12 and YUYV modes at 640x480 and 1280x720.",
+        "Qt could not set video format (EINVAL) or start the V4L2 stream.",
+        "No five real QVideoSink frames arrived; synthetic provider frames cannot satisfy this assertion."
+      ],
+      "photos_qualified": false
+    },
+    {
+      "name": "Direct native V4L2 diagnosis",
+      "state": "fail",
+      "scope": "Readiness diagnostic, not a passing capture test",
+      "observed": [
+        "Native VIDIOC_S_FMT negotiated 640x480 NV12, 460800-byte frames.",
+        "Four MMAP buffers were allocated and queued; VIDIOC_STREAMON returned success.",
+        "poll timed out after 5000 ms with no frame.",
+        "Bounded DTrace inspection observed control traffic and setup/cancel callbacks, with no completed bulk frame.",
+        "hw.usb.uvideo.debug was restored to 0."
+      ]
+    },
+    {
+      "name": "Camera helper tests",
+      "state": "pass",
+      "command": "cc -std=c11 -Wall -Wextra -Werror -I . <test.c> -o <test> && <test>",
+      "tests": [
+        "uvideo_bulk_test",
+        "apple_bce_vhci_test"
+      ]
+    },
+    {
+      "name": "Branch kernel module builds",
+      "state": "pass",
+      "source_snapshot_commit": "be5b78e85672461834350a1fa5ff0bc5df1bb5f3",
+      "command": "bazel build --config=freebsd --lockfile_mode=off --jobs=4 //pkgs/drivers-platform/apple_bce:apple_bce //pkgs/drivers-bus/usb/uvideo:uvideo",
+      "artifact_sha256": {
+        "apple_bce.ko": "689ceaffefe4492c2d54e5ebaf5b8ebd3d5fce40203bdc998a6a4dc57c03fce6",
+        "uvideo.ko": "791f799d5d35d2cba9fba9d5044a2cc97210974cf19fcccdacd178cd2673f274"
+      },
+      "installed_sha256": {
+        "apple_bce.ko": "0b101861804c9c92a313b277d381fa3f8e234d8980bfbb0fbae2481b3780dc6b",
+        "uvideo.ko": "8f045fd2bb33e4e61126d3cf6a45286451b6db7adc6caa38882353abfd8a4fa8"
+      },
+      "section_comparison": "Every section compared equal except .note.gnu.build-id and .gnu_debuglink for both modules; executable code, relocations, data, symbols and CTF match. No replacement driver was loaded."
+    },
+    {
+      "name": "Product package build",
+      "state": "not_completed",
+      "observed": "Dependency analysis was cancelled after the hardware gate failed; no full product-package or changed PipeWire/libudev build/runtime pass is claimed."
+    },
+    {
+      "name": "Additional project checks",
+      "state": "blocked",
+      "observed": [
+        "Bazel docs_lifecycle_py analysis fails on the existing undeclared //:tools/boottrace/msi-dev10-queue.txt data label.",
+        "The broader installer interview regression bootstrap was cancelled; no passing result is claimed.",
+        "Static package-label audit reports nine existing unresolved labels, including libunistring:pkg, ragel:pkg and popt:pkg.",
+        "litai project validate fails on the existing BOOT-001 unknown completion prerequisite.",
+        "litai verify fails authority, receipt and a stale release component lock after integration with current main."
+      ]
+    }
+  ],
+  "audio": {
+    "state": "unsupported-no-attached-driver",
+    "observed": [
+      "Apple PCI audio function 106b:1803 is unbound.",
+      "Only six ATI R6xx HDMI PCM playback devices exist; no Apple speaker/headphone PCM device.",
+      "No audible speaker or headphone-jack success was observed."
+    ],
+    "linux_driver_source_commit": "c7448ca0a58299a78836969ddd3b43761ffac6b1",
+    "compatibility": "Source audit found ALSA card/PCM requirements without implemented providers and a declared PCI facet without its registration implementation. No unsupported Linux module was inserted.",
+    "follow_up": "docs/roadmap/apple-t2-audio.md"
+  },
+  "repository_group": "Monorepo-only 1.7 development. No 1.6.x sibling merge, backport, tag or release action applies.",
+  "privacy": "No private worker address, device serial, raw hardware trace, camera image or credential is retained in this record."
+}
