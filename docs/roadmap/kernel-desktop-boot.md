@@ -63,3 +63,19 @@ checking; its first runtime qualification is pending the candidate artifacts.
 BOOT-001 completion-prerequisite syntax. No passing lifecycle receipt is claimed.
 All changes are 1.7 monorepo development; the archived sibling repositories and
 1.6.x branches have no applicable change.
+
+## Additional pre-boot checks
+
+The read-only artifact preflight compiles on macOS arm64 and FreeBSD amd64. Its
+native test accepts the installed kernel/module/firmware set with the actual
+FreeBSD local-symbol lookup setting, rejects an object with a deliberately
+missing required symbol, and rejects an unsafe installation path. These are
+checks of the verifier, not a passing candidate boot receipt.
+
+Comparing the independent full-kernel and module generated option headers
+revealed two differences: the module headers omitted `HAMMER=1` and
+`MAXUSERS=0`. The amd64 module header data is corrected to match GENERIC, and a
+follow-up module-set build waits for the original job to terminate before
+changing its inputs. The ZFS target also follows the installed module's private
+export convention. The final rebuilt ZFS digest and module set must replace the
+initial compile-only identities before boot qualification.

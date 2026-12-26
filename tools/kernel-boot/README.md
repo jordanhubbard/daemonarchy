@@ -52,3 +52,24 @@ the candidate boot environment, changed kernel version, boot time and staged
 artifact identities. Check graphics, a real desktop session and a rendered test
 client before accepting the physical boot. Keep the old environment available
 and use a one-boot candidate selection for the trial.
+
+Before staging, check ELF architecture and native module symbol closure with the
+preflight helper. It records hashes and rejects unsafe/duplicate destinations:
+
+```sh
+c++ -std=c++20 -Wall -Wextra -Werror -iquote . \
+  tools/kernel-boot/check-artifacts.cc build/tools/util.cc \
+  pkgs/sysutils/daemonarchy-pkg/dnix/json.cc \
+  pkgs/sysutils/daemonarchy-pkg/dnix/hash.cc -o /tmp/kernel-preflight
+/tmp/kernel-preflight --leak-locals /absolute/kernel \
+  /absolute/macbookpro16_1_modules.json /absolute/build/execroot \
+  /private/test/directory/modules.tsv > /private/test/directory/preflight.json
+```
+
+Use `--leak-locals` only when it matches the intended FreeBSD kernel's
+`debug.link_elf_obj_leak_locals` setting. The kernel's own private symbols are
+always excluded. FreeBSD supplies `__this_linker_file` during module relocation;
+this exact loader-provided symbol is accounted for. The optional inventory adds
+and rechecks retained AMD firmware inputs. This is symbol-availability evidence,
+not function-signature, module initialization, complete dependency-order or boot
+qualification. Keep the result private because it contains build paths.

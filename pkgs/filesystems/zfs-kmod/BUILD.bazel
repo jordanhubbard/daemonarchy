@@ -65,7 +65,7 @@ kmod(
         "$X/pkgs/filesystems/zfs-kmod/static_ccompile.h",
     ],
     file_copts = ZFS_FILE_COPTS,
-    export_syms_kind = "yes",
+    export_syms_kind = "no",
 )
 
 kmod_pkg(
