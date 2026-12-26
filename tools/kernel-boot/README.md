@@ -39,6 +39,13 @@ marker. Capture the guest's kernel identity and artifact hashes with that result
 The pool uses baseline ZFS features; the later physical boot tests the actual
 installed pool and its enabled features.
 
+An optional fourth argument selects a staged root whose kernel and ZFS module
+must match the first two arguments. The helper copies its `boot/kernel/*.ko`,
+`boot/modules/*.ko` and linker hints into the private image. The guest loads
+every listed module before printing `KERNEL_MODULE_VM_LOAD_PASS`. This checks
+loader dependencies and initialization without claiming that hardware absent
+from the VM has attached or performed I/O. The physical boot remains required.
+
 Compile the read-only inventory on FreeBSD to record actual loaded paths and
 on-disk artifact hashes before and after the physical boot:
 

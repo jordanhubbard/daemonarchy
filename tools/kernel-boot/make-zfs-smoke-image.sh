@@ -2,8 +2,8 @@
 # Build-only FreeBSD harness. Writes only a new image through its own md device.
 # Uses the host loader and rescue userland to test a candidate kernel and zfs.ko.
 set -eu
-if [ "$#" -ne 3 ]; then
-    echo "usage: $0 KERNEL ZFS_KO WORKDIR" >&2
+if [ "$#" -ne 3 ] && [ "$#" -ne 4 ]; then
+    echo "usage: $0 KERNEL ZFS_KO WORKDIR [STAGED_ROOT]" >&2
     exit 64
 fi
 [ "$(uname -s)" = FreeBSD ] && [ "$(id -u)" = 0 ] || {
@@ -12,6 +12,13 @@ fi
 kernel=$(realpath "$1")
 zfs_ko=$(realpath "$2")
 workdir=$(realpath "$3")
+staged_root=
+if [ "$#" = 4 ]; then
+    staged_root=$(realpath "$4")
+    [ "$staged_root" != / ]
+    cmp -s "$kernel" "$staged_root/boot/kernel/kernel"
+    cmp -s "$zfs_ko" "$staged_root/boot/kernel/zfs.ko"
+fi
 [ -f "$kernel" ] && [ -f "$zfs_ko" ] && [ -d "$workdir" ]
 [ "$workdir" != / ] && [ ! -e "$workdir/disk.img" ] && [ ! -e "$workdir/root" ]
 [ -f /boot/loader.efi ] && [ -x /rescue/rescue ]
@@ -66,7 +73,22 @@ cp "$kernel" "$root/boot/kernel/kernel"
 cp "$zfs_ko" "$root/boot/kernel/zfs.ko"
 cp /rescue/rescue "$root/bin/rescue"
 for name in sh echo; do ln "$root/bin/rescue" "$root/bin/$name"; done
-for name in init mount halt sysctl sleep; do ln "$root/bin/rescue" "$root/sbin/$name"; done
+for name in init mount halt sysctl sleep kldload kldstat; do ln "$root/bin/rescue" "$root/sbin/$name"; done
+if [ -n "$staged_root" ]; then
+    : > "$root/etc/kernel-boot-modules"
+    for directory in kernel modules; do
+        mkdir -p "$root/boot/$directory"
+        for module in "$staged_root/boot/$directory/"*.ko; do
+            [ -f "$module" ] || continue
+            name=$(basename "$module")
+            cp -p "$module" "$root/boot/$directory/$name"
+            printf '/boot/%s/%s\n' "$directory" "$name" >> "$root/etc/kernel-boot-modules"
+        done
+        if [ -f "$staged_root/boot/$directory/linker.hints" ]; then
+            cp -p "$staged_root/boot/$directory/linker.hints" "$root/boot/$directory/"
+        fi
+    done
+fi
 cat > "$root/boot/loader.conf" <<CONF
 console="comconsole"
 comconsole_speed="115200"
@@ -85,6 +107,14 @@ set -eu
 /bin/rescue sync
 read -r marker < /kernel-zfs-write-test
 [ "$marker" = KERNEL_ZFS_ROOT_WRITE_READ ]
+if [ -f /etc/kernel-boot-modules ]; then
+    while IFS= read -r module; do
+        [ "$module" = /boot/kernel/zfs.ko ] && continue
+        /sbin/kldload -n "$module"
+    done < /etc/kernel-boot-modules
+    /sbin/kldstat
+    /bin/echo KERNEL_MODULE_VM_LOAD_PASS
+fi
 /sbin/mount
 /bin/echo KERNEL_ZFS_VM_BOOT_PASS
 /sbin/halt -p
