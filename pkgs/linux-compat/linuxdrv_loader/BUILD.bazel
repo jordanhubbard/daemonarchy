@@ -23,7 +23,7 @@ genrule(
 work=$$(mktemp -d "$${TMPDIR:-/tmp}/linuxdrv-probe.XXXXXX")
 trap 'rm -rf "$$work"' EXIT
 cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
-  -mcmodel=kernel -fno-stack-protector -fno-asynchronous-unwind-tables \\
+  -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fno-stack-protector -fno-asynchronous-unwind-tables \\
   -c $(location native_fixture.c) -o "$$work/fixture.ko"
 readelf -r "$$work/fixture.ko" > "$$work/relocations"
 grep -q R_X86_64_32S "$$work/relocations"
@@ -65,7 +65,7 @@ genrule(
 work=$$(mktemp -d "$${TMPDIR:-/tmp}/linuxdrv-sync.XXXXXX")
 trap 'rm -rf "$$work"' EXIT
 cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
-  -mcmodel=kernel -fno-stack-protector -fno-asynchronous-unwind-tables \\
+  -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fno-stack-protector -fno-asynchronous-unwind-tables \\
   -DLINUXDRV_SYNC_FIXTURE \\
   -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h) \\
   -c $(location native_fixture.c) -o "$$work/fixture.ko"
@@ -100,7 +100,7 @@ genrule(
 work=$$(mktemp -d "$${TMPDIR:-/tmp}/linuxdrv-timer.XXXXXX")
 trap 'rm -rf "$$work"' EXIT
 cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
-  -mcmodel=kernel -fno-stack-protector -fno-asynchronous-unwind-tables \\
+  -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fno-stack-protector -fno-asynchronous-unwind-tables \\
   -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h) \\
   -c $(location native_timer_fixture.c) -o "$$work/fixture.ko"
 readelf -r "$$work/fixture.ko" > "$$work/relocations"
@@ -134,7 +134,7 @@ genrule(
 work=$$(mktemp -d "$${TMPDIR:-/tmp}/linuxdrv-work.XXXXXX")
 trap 'rm -rf "$$work"' EXIT
 cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
-  -mcmodel=kernel -fno-stack-protector -fno-asynchronous-unwind-tables \\
+  -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fno-stack-protector -fno-asynchronous-unwind-tables \\
   -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h) \\
   -c $(location native_workqueue_fixture.c) -o "$$work/fixture.ko"
 readelf -r "$$work/fixture.ko" > "$$work/relocations"

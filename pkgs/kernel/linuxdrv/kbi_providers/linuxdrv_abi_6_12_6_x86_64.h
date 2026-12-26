@@ -7,6 +7,10 @@
 #ifndef LINUXDRV_ABI_6_12_6_X86_64_H
 #define LINUXDRV_ABI_6_12_6_X86_64_H
 #define LDRV_ABI_PCI_DRIVER_SIZE 280U
+#define LDRV_ABI_CRC_ioread32 0xa78af5f3U
+#define LDRV_ABI_CRC_iowrite32 0x4a453f53U
+#define LDRV_ABI_CRC_memcpy_fromio 0x7d628444U
+#define LDRV_ABI_CRC_memcpy_toio 0xb9e7429cU
 #define LDRV_ABI_PCI_DRIVER_NAME 0U
 #define LDRV_ABI_PCI_DRIVER_IDS 8U
 #define LDRV_ABI_PCI_DRIVER_PROBE 16U

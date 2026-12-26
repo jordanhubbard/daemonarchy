@@ -41,9 +41,9 @@ struct linuxdrv_pci_backend {
     int (*map)(void *, unsigned, void **, uint64_t *);
     void (*unmap)(void *, unsigned, void *);
     int (*irq_alloc)(void *, unsigned, unsigned, unsigned);
-    void (*irq_free)(void *);
+    int (*irq_free)(void *);
     int (*irq_setup)(void *, unsigned, void *, void *, void *);
-    void (*irq_teardown)(void *, unsigned, void *);
+    int (*irq_teardown)(void *, unsigned, void *);
     int (*detach)(void *);
 };
 

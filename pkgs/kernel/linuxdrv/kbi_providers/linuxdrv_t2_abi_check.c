@@ -8,9 +8,14 @@
 #include <linux/completion.h>
 #include <linux/timer.h>
 #include <linux/workqueue.h>
+#include <linux/io.h>
 #include "linuxdrv_abi_6_12_6_x86_64.h"
 #define SIZE(n,t) _Static_assert(sizeof(struct t) == LDRV_ABI_##n, #n)
 #define OFF(n,t,f) _Static_assert(__builtin_offsetof(struct t,f) == LDRV_ABI_##n, #n)
+_Static_assert(__builtin_types_compatible_p(typeof(&ioread32), unsigned int (*)(const void *)), "ioread32 ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&iowrite32), void (*)(u32, void *)), "iowrite32 ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&memcpy_fromio), void (*)(void *, const volatile void *, size_t)), "memcpy_fromio ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&memcpy_toio), void (*)(volatile void *, const void *, size_t)), "memcpy_toio ABI");
 SIZE(PCI_DRIVER_SIZE,pci_driver);
 OFF(PCI_DRIVER_NAME,pci_driver,name);
 OFF(PCI_DRIVER_IDS,pci_driver,id_table);

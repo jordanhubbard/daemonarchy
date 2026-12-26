@@ -20,6 +20,7 @@
 #include "linuxdrv_sync.h"
 #include "linuxdrv_timer.h"
 #include "linuxdrv_workqueue.h"
+#include "linuxdrv_irq.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -37,6 +38,10 @@ int linuxdrv_core_register_kbi(struct linuxdrv_loader_ctx *ctx);
 void linuxdrv_core_reset_runtime(void);
 void linuxdrv_core_set_sleep_poll_hook(linuxdrv_sleep_poll_hook_fn fn);
 uint32_t linuxdrv_core_irq_registered_count(void);
+uint32_t linuxdrv_ioread32(const volatile void *);
+void linuxdrv_iowrite32(uint32_t, volatile void *);
+void linuxdrv_memcpy_fromio(void *, const volatile void *, size_t);
+void linuxdrv_memcpy_toio(volatile void *, const void *, size_t);
 int linuxdrv_core_symbol_is_placeholder(const struct linuxdrv_symbol *);
 
 void *linuxdrv_kmalloc(size_t size, unsigned int gfp_flags);

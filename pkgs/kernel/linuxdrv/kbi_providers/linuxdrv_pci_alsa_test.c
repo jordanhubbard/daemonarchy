@@ -90,7 +90,7 @@ static void test_pcm(void)
     assert(linuxdrv_alsa_reset_runtime()==0);
 }
 
-static int mappings, enabled, mastered, irq_count, probes, removes, probe_error;
+static int mappings, enabled, mastered, irq_count, probes, removes, probe_error, irq_free_error;
 static uint32_t config_value;
 static int rescan(void) { return 0; }
 static int enable(void *d,int yes) { assert(d==(void *)(uintptr_t)3); enabled=yes; return 0; }
@@ -100,7 +100,7 @@ static int config_write(void *d,unsigned o,unsigned w,uint32_t v) { (void)d; ass
 static int map(void *d,unsigned bar,void **p,uint64_t *n) { (void)d; assert(bar==0); *p=dma; *n=sizeof(dma); mappings++; return 0; }
 static void unmap(void *d,unsigned b,void *p) { (void)d; assert(b==0 && p==dma); mappings--; }
 static int alloc_irq(void *d,unsigned lo,unsigned hi,unsigned flags) { (void)d; assert(lo==1 && hi==1 && flags==2); irq_count=1; return 1; }
-static void free_irq(void *d) { (void)d; irq_count=0; }
+static int free_irq(void *d) { (void)d; if(irq_free_error) return irq_free_error; irq_count=0; return 0; }
 static int probe(void *d,const struct linuxdrv_pci_id *id)
 {
     assert(id->vendor==0x106b); probes++;
@@ -134,6 +134,13 @@ static void test_pci(void)
     assert(linuxdrv_pci_alloc_irq_vectors(dev,1,1,2)==1);
     assert(linuxdrv_pci_alloc_irq_vectors(dev,1,1,2)==-22);
     assert(linuxdrv_pci_reset_runtime()==-16);
+    irq_free_error=-16;
+    linuxdrv_pci_free_irq_vectors(dev);
+    assert(irq_count==1);
+    /* Failed teardown must retain MMIO and device identity for a later retry. */
+    assert(linuxdrv_pci_remove_device(dev)==-16);
+    assert(mappings==1 && irq_count==1 && linuxdrv_pci_native_device(dev)==spec.native_device);
+    irq_free_error=0;
     linuxdrv_pci_unregister_driver((void *)driver);
     assert(!mappings && !irq_count && !enabled && !mastered && removes==1 && probes==2);
     assert(linuxdrv_pci_reset_runtime()==0);

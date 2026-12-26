@@ -11,6 +11,7 @@
 #include <dev/pci/pcivar.h>
 #include <dev/pci/pcireg.h>
 #include <machine/resource.h>
+#include <machine/cpufunc.h>
 #include "../include/linuxdrv_pci.h"
 #include "bus_if.h"
 #include "device_if.h"
@@ -18,8 +19,9 @@
 #define NATIVE_MAX_IRQS 32
 struct binary_irq {
     struct resource *resource;
-    void *interrupt_cookie, *handler, *thread, *driver_cookie;
-    int rid;
+    void *interrupt_cookie, *driver_cookie;
+    struct linuxdrv_irq_callback *callbacks;
+    int rid, threaded;
 };
 struct binary_pci_softc {
     device_t dev;
@@ -155,12 +157,20 @@ static int native_irq_alloc(void *p,unsigned min,unsigned max,unsigned flags)
     sc->vector_count=count;
     return count;
 }
+static int irq_filter(void *arg)
+{
+    struct binary_irq *q=arg;
+    register_t flags=intr_disable();
+    unsigned result=linuxdrv_irq_callback_primary(q->callbacks,rman_get_start(q->resource));
+    intr_restore(flags);
+    if(result==0) return FILTER_STRAY;
+    if(result==2 && q->threaded) return FILTER_SCHEDULE_THREAD;
+    return FILTER_HANDLED;
+}
 static void irq_thread(void *arg)
 {
     struct binary_irq *q=arg;
-    uintptr_t result=2;
-    if(q->handler) result=linuxdrv_call2(q->handler,rman_get_start(q->resource),(uintptr_t)q->driver_cookie);
-    if(result==2 && q->thread) (void)linuxdrv_call2(q->thread,rman_get_start(q->resource),(uintptr_t)q->driver_cookie);
+    (void)linuxdrv_irq_callback_thread(q->callbacks,rman_get_start(q->resource));
 }
 static int native_irq_setup(void *p,unsigned vector,void *handler,void *thread,void *cookie)
 {
@@ -168,31 +178,51 @@ static int native_irq_setup(void *p,unsigned vector,void *handler,void *thread,v
     struct binary_irq *q=&sc->irqs[vector];
     int error;
     if(q->resource) return -16;
+    error=linuxdrv_irq_callback_create(handler,thread,cookie,&q->callbacks);
+    if(error) return error;
     q->rid=sc->msi ? vector+1 : 0;
     q->resource=bus_alloc_resource_any(p,SYS_RES_IRQ,&q->rid,RF_ACTIVE | (sc->msi?0:RF_SHAREABLE));
-    if(!q->resource) return -12;
-    q->handler=handler; q->thread=thread; q->driver_cookie=cookie;
-    error=bus_setup_intr(p,q->resource,INTR_TYPE_MISC|INTR_MPSAFE,NULL,irq_thread,q,&q->interrupt_cookie);
-    if(error) { bus_release_resource(p,SYS_RES_IRQ,q->rid,q->resource); memset(q,0,sizeof(*q)); }
+    if(!q->resource) {
+        linuxdrv_irq_callback_destroy(q->callbacks); memset(q,0,sizeof(*q)); return -12;
+    }
+    q->driver_cookie=cookie; q->threaded=thread!=NULL;
+    error=bus_setup_intr(p,q->resource,INTR_TYPE_MISC|INTR_MPSAFE,
+        handler ? irq_filter : NULL,thread ? irq_thread : NULL,q,&q->interrupt_cookie);
+    if(error) {
+        bus_release_resource(p,SYS_RES_IRQ,q->rid,q->resource);
+        linuxdrv_irq_callback_destroy(q->callbacks); memset(q,0,sizeof(*q));
+    }
     return -error;
 }
-static void native_irq_teardown(void *p,unsigned vector,void *cookie)
+static int native_irq_teardown(void *p,unsigned vector,void *cookie)
 {
     struct binary_pci_softc *sc=device_get_softc(p);
     struct binary_irq *q=&sc->irqs[vector];
+    int error;
     if(q->resource && q->driver_cookie==cookie) {
-        bus_teardown_intr(p,q->resource,q->interrupt_cookie);
-        bus_release_resource(p,SYS_RES_IRQ,q->rid,q->resource);
+        if(q->interrupt_cookie) {
+            error=bus_teardown_intr(p,q->resource,q->interrupt_cookie);
+            if(error) return -error;
+            q->interrupt_cookie=NULL;
+        }
+        error=bus_release_resource(p,SYS_RES_IRQ,q->rid,q->resource);
+        if(error) return -error;
+        linuxdrv_irq_callback_destroy(q->callbacks);
         memset(q,0,sizeof(*q));
     }
+    return 0;
 }
-static void native_irq_free(void *p)
+static int native_irq_free(void *p)
 {
     struct binary_pci_softc *sc=device_get_softc(p);
-    int i;
-    for(i=0;i<sc->vector_count;i++) native_irq_teardown(p,i,sc->irqs[i].driver_cookie);
+    int i,error;
+    for(i=0;i<sc->vector_count;i++) {
+        error=native_irq_teardown(p,i,sc->irqs[i].driver_cookie);
+        if(error) return error;
+    }
     if(sc->msi) pci_release_msi(p);
     sc->vector_count=0; sc->msi=0;
+    return 0;
 }
 static int native_detach(void *dev) { return -device_detach(dev); }
 static const struct linuxdrv_pci_backend native_backend={

@@ -80,6 +80,7 @@ bazel test --config=freebsd --jobs=2 \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_sync_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_timer_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_workqueue_test \
+  //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_irq_mmio_test \
   //pkgs/kernel/linuxdrv/loader:t2_binary_compat_test \
   //build/tools:debkmods_test
 ```
@@ -454,15 +455,91 @@ headphone and camera acceptance is open. Authority validation still fails on the
 existing BOOT-001 completion prerequisite; lifecycle verification exits nonzero.
 No passing lifecycle or native receipt is manufactured.
 
+## Interrupt registration lifetime and mailbox MMIO, 2026-12-26
+
+The native PCI backend now retains separate leases for primary and threaded
+foreign interrupt callbacks. Primary dispatch uses a native interrupt filter
+with interrupts masked and restored afterward; threaded dispatch uses the native
+interrupt thread. Callback invocation allocates nothing. Synchronous teardown
+stops native admission before releasing either callback's executable arena.
+The Core KLD refuses unload while registrations exist, and the PCI KLD/package
+now explicitly depend on Core and its KBI.
+
+PCI interrupt teardown errors retain their registration, device identity and
+register mappings for retry. Interrupt teardown precedes the adapter's automatic
+MMIO unmapping. The generic number-only `request_threaded_irq` and managed
+variant now return ENOSYS instead of reporting a registration without installing
+one; those controller interfaces remain unimplemented. Arbitrary Linux IRQ
+flags, controller routing and the real T2 hardware interrupt path are not
+qualified by this checkpoint.
+
+The amd64 T2 profile adds CRC-bound `ioread32`, `iowrite32`, `memcpy_fromio` and
+`memcpy_toio`. Word operations use native memory bus-space accesses; copies use
+volatile byte accesses and compiler ordering barriers, preserving bounds and
+device side effects that ordinary vectorized `memcpy` need not preserve. This
+profile takes mapped MMIO addresses, not Linux encoded I/O-port cookies. Export
+CRCs and upstream function types are checked against the retained header package.
+
+Evidence:
+
+- Controller address/undefined-behavior and thread sanitizers pass real relocated
+  ELF primary/thread callback tests, including registrations spanning two foreign
+  modules, partial-registration rollback, unload refusal, synchronization and
+  teardown while a callback runs. Guarded-memory MMIO tests cover little-endian
+  words, unaligned x86 words, byte-copy bounds and zero-length operations. Native
+  FreeBSD address/undefined-behavior tests pass as well.
+- Fault-injected PCI/ALSA host tests confirm a failed IRQ teardown retains MMIO
+  and the device for retry and does not repeat foreign removal. This is mock
+  backend error coverage, not an induced physical interrupt-controller failure.
+- All affected provider KLDs build natively. Host targets and the PCI package's
+  new Core dependency pass Bazel analysis; userspace functional tests use direct
+  native compilers. The initial native IRQ source build missed `sys/kernel.h`;
+  the corrected build passes.
+- The existing manual workqueue fixture also exercises all four CRC-bound MMIO
+  exports on guarded RAM. A direct kernel callout invokes its foreign primary
+  callback with interrupts masked; a private fast taskqueue invokes the thread
+  callback with interrupts enabled. It checks IRQ/cookie arguments and interrupt
+  state. A retained registration refuses module unload until explicitly drained
+  and released; foreign exit is not repeated. Fixture compilation now explicitly
+  disables the red zone and SIMD.
+- The final disposable UEFI guest loads Core, PCI and ALSA and passes the
+  placement/synchronization/timer/extended-workqueue fixtures and writable ZFS
+  root checks. Three subsequent physical fixture cycles require the explicit
+  workqueue pass sysctl. Missing-path, wrong-digest and actual T2 missing-import
+  rejection checks pass without initialization. Temporary KLDs unload normally,
+  the audit setting is cleared, and native Apple BCE retains hardware ownership.
+
+All **57 changed compatibility source, build and manifest files** match the
+native worker. Staged guest modules match the subsequent native artifacts byte
+for byte. Latest unsigned identities supersede the workqueue checkpoint above:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Loader | `14e9cb47179207c884dbc42e83c84bc97bec16db7fcc6fff61594e4afbb4759d` |
+| Core | `8428747b86fe1ae7b4f630a2d2428b0688420c796769293145dec201b6168e28` |
+| PCI | `4141d19eb0dc6fb2fbb4ba5d8a70de4a7d845e8a242df1132f5db042383f16fb` |
+| ALSA | `baa947009bc22989730cea97cc47c1b47cce6523b56cd174a417a8480cc73475` |
+| Placement/callback fixture | `c409627d2c8cce3f7cf3e7636b65505437848fdf9a43f32b7c2b86322fc334a0` |
+| Synchronization fixture | `dfef1825d1854351b25bbf685b8b88c3ed1dd9c648d7a8d70cc7678ae66212df` |
+| Timer fixture | `8e6b02d0084dc24da746bf8a88a9b1f0a645306c2ec078ad7957de2197b37994` |
+| Extended workqueue/IRQ/MMIO fixture | `12fa980d43d9194b7c8cf852c67afb7bae30bebf172ec931f0d123813af74e2d` |
+| Actual T2 rejection audit | `2955d1dc64f3d6d51d4fd8fc5401b44b8dc73b4a5c15817eb203f282477a51b5` |
+
+The pinned T2 binary has **46 matching CRCs, zero CRC errors, 50 missing imports,
+11 placeholders and 19 unqualified core imports**. No T2 initializer, physical
+register test, real T2 IRQ delivery, speaker/headphone listening or camera frame
+capture is claimed. The prior authority and lifecycle failures remain open.
+
 ## Remaining implementation and acceptance
 
-1. Integrate asynchronous lifetime handling into every device callback path.
+1. Integrate asynchronous lifetime handling into PCM and USB callback paths.
    The measured ordered/unbound workqueues, flags=0 timers and foreign-object
    synchronization now have native fixture evidence. Qualify x86 call
    thunks and per-CPU/current state. The amd64 arena placement now has native
    fixture and real-binary rejection evidence above. No symbol-name
    fallback to a zero-return stub can qualify the T2 initializer.
-2. Implement PCI region reservation, sibling lookup/refcounts, and ALSA stream
+2. Implement PCI region reservation, sibling lookup/refcounts, driver-registration
+   cleanup after failed initialization, and ALSA stream
    locks and jack state. Complete streaming DMA/scatter-gather mapping against
    the owning PCI device and its DMA constraints.
 3. Add a Linux USB HCD to native USB bridge for T2 VHCI, including URB lifetime,

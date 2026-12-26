@@ -23,14 +23,21 @@ linuxdrv_core_modevent(module_t mod __unused, int type, void *data __unused)
         error = linuxdrv_sync_runtime_init();
         if (error != 0)
             return (ENOMEM);
+        error = linuxdrv_irq_runtime_init();
+        if (error != 0) {
+            (void)linuxdrv_sync_runtime_fini();
+            return (ENOMEM);
+        }
         error = linuxdrv_timer_runtime_init();
         if (error != 0) {
+            (void)linuxdrv_irq_runtime_fini();
             (void)linuxdrv_sync_runtime_fini();
             return (ENOMEM);
         }
         error = linuxdrv_workqueue_runtime_init();
         if (error != 0) {
             (void)linuxdrv_timer_runtime_fini();
+            (void)linuxdrv_irq_runtime_fini();
             (void)linuxdrv_sync_runtime_fini();
             return (ENOMEM);
         }
@@ -38,6 +45,7 @@ linuxdrv_core_modevent(module_t mod __unused, int type, void *data __unused)
         if (error != 0) {
             (void)linuxdrv_workqueue_runtime_fini();
             (void)linuxdrv_timer_runtime_fini();
+            (void)linuxdrv_irq_runtime_fini();
             (void)linuxdrv_sync_runtime_fini();
         }
         if (error == 0)
@@ -45,14 +53,17 @@ linuxdrv_core_modevent(module_t mod __unused, int type, void *data __unused)
         return (error);
 
     case MOD_UNLOAD:
-        if (!linuxdrv_sync_quiescent() || !linuxdrv_timer_quiescent() || !linuxdrv_workqueue_quiescent())
+        if (!linuxdrv_sync_quiescent() || !linuxdrv_timer_quiescent() ||
+            !linuxdrv_workqueue_quiescent() || linuxdrv_irq_callback_count() != 0)
             return (EBUSY);
         error = linuxdrv_kmod_unregister_provider(linuxdrv_core_provider_get());
         if (error == 0) {
             error = linuxdrv_workqueue_runtime_fini();
             if (error == 0) error = linuxdrv_timer_runtime_fini();
+            if (error == 0) error = linuxdrv_irq_runtime_fini();
             if (error == 0) error = linuxdrv_sync_runtime_fini();
             if (error != 0) {
+                (void)linuxdrv_irq_runtime_init();
                 (void)linuxdrv_timer_runtime_init();
                 (void)linuxdrv_workqueue_runtime_init();
                 (void)linuxdrv_kmod_register_provider(linuxdrv_core_provider_get());

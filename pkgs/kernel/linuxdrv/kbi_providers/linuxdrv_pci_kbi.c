@@ -182,13 +182,19 @@ int linuxdrv_pci_alloc_irq_vectors(struct linuxdrv_pci_dev *object, unsigned min
     d->vector_count = (unsigned)result;
     return result;
 }
-void linuxdrv_pci_free_irq_vectors(struct linuxdrv_pci_dev *object)
+static int free_irq_vectors(struct linuxdrv_pci_dev *object)
 {
     struct linuxdrv_pci_dev *d = find_device(object);
+    int error;
     if (d && d->vector_count && backend && backend->irq_free) {
-        backend->irq_free(d->spec.native_device); d->vector_count = 0;
+        error = backend->irq_free(d->spec.native_device);
+        if (error) return error;
+        d->vector_count = 0;
     }
+    return 0;
 }
+void linuxdrv_pci_free_irq_vectors(struct linuxdrv_pci_dev *object)
+{ (void)free_irq_vectors(object); }
 void *linuxdrv_pci_iomap(struct linuxdrv_pci_dev *object, int bar, unsigned long maxlen)
 {
     struct linuxdrv_pci_dev *d = find_device(object);
@@ -245,6 +251,7 @@ int linuxdrv_pci_remove_device(struct linuxdrv_pci_dev *object)
 {
     struct linuxdrv_pci_dev *d = find_device(object), **link;
     unsigned i;
+    int error;
     if (!d) return -19;
     if (d->references) return -16;
     if (d->probed) {
@@ -252,8 +259,11 @@ int linuxdrv_pci_remove_device(struct linuxdrv_pci_dev *object)
         if (remove) (void)linuxdrv_call1(remove,(uintptr_t)d->object);
         d->probed = 0;
     }
+    /* Stop and drain interrupts before removing registers their handlers use.
+     * A failed teardown retains mappings, device identity and callback leases. */
+    error = free_irq_vectors(object);
+    if (error) return error;
     for (i = 0; i < 6; i++) linuxdrv_pci_iounmap(object,d->maps[i]);
-    linuxdrv_pci_free_irq_vectors(object);
     if (backend && backend->master) (void)backend->master(d->spec.native_device,0);
     linuxdrv_pci_disable_device(object);
     for (link = &devices; *link != d; link = &(*link)->next) {}

@@ -11,9 +11,11 @@ static const struct version versions[] __attribute__((used, section("__versions"
     VERSION(cancel_work_sync), VERSION(__flush_workqueue), VERSION(drain_workqueue),
     VERSION(current_work), VERSION(work_busy), VERSION(system_wq),
     VERSION(__init_swait_queue_head), VERSION(complete), VERSION(wait_for_completion_timeout),
+    VERSION(ioread32), VERSION(iowrite32), VERSION(memcpy_fromio), VERSION(memcpy_toio),
     { 0x6b770001, "fixture_work_alloc" }, { 0x6b770002, "fixture_work_free" },
     { 0x6b770003, "fixture_work_fail" }, { 0x6b770004, "fixture_init_fail" },
-    { 0x6b770005, "fixture_exit_called" }
+    { 0x6b770005, "fixture_exit_called" },
+    { 0x6b770006, "fixture_irq_register" }, { 0x6b770007, "fixture_irq_context" }
 };
 struct work {
     unsigned long data;
@@ -38,6 +40,29 @@ extern void fixture_work_free(void *);
 extern void fixture_work_fail(void);
 extern int fixture_init_fail(void);
 extern void fixture_exit_called(void);
+extern int fixture_irq_register(void *, void *, void *);
+extern int fixture_irq_context(int);
+extern unsigned ioread32(const volatile void *);
+extern void iowrite32(unsigned, volatile void *);
+extern void memcpy_fromio(void *, const volatile void *, unsigned long);
+extern void memcpy_toio(volatile void *, const void *, unsigned long);
+static _Alignas(8) volatile unsigned char registers[40];
+static int irq_primary(unsigned irq, void *cookie)
+{
+    if (irq != 79 || cookie != (void *)registers || !fixture_irq_context(0) ||
+        ioread32(registers + 4) != 0x12345678) fixture_work_fail();
+    return 2;
+}
+static int irq_thread(unsigned irq, void *cookie)
+{
+    unsigned char bytes[8];
+    if (irq != 79 || cookie != (void *)registers || !fixture_irq_context(1)) fixture_work_fail();
+    memcpy_fromio(bytes, registers + 4, 4);
+    if (bytes[0] != 0x78 || bytes[3] != 0x12) fixture_work_fail();
+    bytes[0] = 0xab; bytes[1] = 0xcd; bytes[2] = 0xef;
+    memcpy_toio(registers + 17, bytes, 3);
+    return 1;
+}
 static void *queue;
 static struct work blocker, items[3], self, waiter;
 static unsigned calls, recorded;
@@ -86,6 +111,14 @@ int init_module(void)
     if (fixture_init_fail()) return -5;
     completion_init(started); completion_init(release_blocker);
     completion_init(waiting); completion_init(stop);
+    for (i = 0; i < sizeof(registers); i++) registers[i] = 0xa5;
+    iowrite32(0x12345678, registers + 4);
+    iowrite32(0x89abcdef, registers + 9);
+    if (ioread32(registers + 9) != 0x89abcdef || registers[8] != 0xa5 ||
+        registers[13] != 0xa5) goto fail;
+    if (fixture_irq_register(irq_primary, irq_thread, (void *)registers) ||
+        registers[16] != 0xa5 || registers[17] != 0xab || registers[19] != 0xef ||
+        registers[20] != 0xa5) goto fail;
     work_init(&blocker, block_callback);
     if (!submit(&blocker, queue) || !wait_for_completion_timeout(started, 250)) goto fail;
     if (work_busy(&blocker) != 2) goto fail;

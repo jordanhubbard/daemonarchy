@@ -29,6 +29,9 @@
 #include <vm/vm.h>
 #include <vm/vm_param.h>
 #include <vm/pmap.h>
+#if defined(__amd64__)
+#include <machine/bus.h>
+#endif
 
 /* Exported directly by FreeBSD's BSD-2-Clause linuxkpi.ko (linux_slab.c, linux_rcu.c). */
 extern void *lkpi_kmalloc(size_t size, unsigned int flags);
@@ -61,7 +64,6 @@ static uint32_t g_core_alloc_count;
 static uint64_t g_monotonic_ns = 1000000ULL;
 #endif
 
-static uint32_t g_irq_registered_count;
 static linuxdrv_sleep_poll_hook_fn g_sleep_poll_hook;
 
 /* Linux 6.12 global kernel data symbols referenced via ADRP / LDST / ABS64. */
@@ -125,7 +127,6 @@ linuxdrv_core_reset_runtime(void)
     g_core_alloc_count = 0;
     g_monotonic_ns = 1000000ULL;
 #endif
-    g_irq_registered_count = 0;
     g_sleep_poll_hook = NULL;
 }
 
@@ -138,7 +139,55 @@ linuxdrv_core_set_sleep_poll_hook(linuxdrv_sleep_poll_hook_fn fn)
 uint32_t
 linuxdrv_core_irq_registered_count(void)
 {
-    return g_irq_registered_count;
+    return linuxdrv_irq_callback_count();
+}
+
+/* The measured T2 profile supplies mapped MMIO addresses, not Linux's encoded
+ * I/O-port cookies. Volatile accesses preserve device side effects; ordinary
+ * memcpy may vectorize or merge accesses and must not be used for this ABI. */
+uint32_t linuxdrv_ioread32(const volatile void *address)
+{
+    uint32_t value;
+#if defined(_KERNEL) && defined(__amd64__)
+    value = bus_space_read_4(X86_BUS_SPACE_MEM, (bus_space_handle_t)address, 0);
+#else
+    struct mmio_word { uint32_t value; } __attribute__((packed, may_alias));
+    value = ((const volatile struct mmio_word *)address)->value;
+#if __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+    value = __builtin_bswap32(value);
+#endif
+#endif
+    __asm__ __volatile__("" ::: "memory");
+    return value;
+}
+void linuxdrv_iowrite32(uint32_t value, volatile void *address)
+{
+    __asm__ __volatile__("" ::: "memory");
+#if defined(_KERNEL) && defined(__amd64__)
+    bus_space_write_4(X86_BUS_SPACE_MEM, (bus_space_handle_t)address, 0, value);
+#else
+    struct mmio_word { uint32_t value; } __attribute__((packed, may_alias));
+#if __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+    value = __builtin_bswap32(value);
+#endif
+    ((volatile struct mmio_word *)address)->value = value;
+#endif
+}
+void linuxdrv_memcpy_fromio(void *destination, const volatile void *source, size_t count)
+{
+    uint8_t *to = destination;
+    const volatile uint8_t *from = source;
+    size_t i;
+    for (i = 0; i < count; i++) to[i] = from[i];
+    __asm__ __volatile__("" ::: "memory");
+}
+void linuxdrv_memcpy_toio(volatile void *destination, const void *source, size_t count)
+{
+    volatile uint8_t *to = destination;
+    const uint8_t *from = source;
+    size_t i;
+    __asm__ __volatile__("" ::: "memory");
+    for (i = 0; i < count; i++) to[i] = from[i];
 }
 
 /* ---------------- Public C KBI Facet Functions ---------------- */
@@ -424,8 +473,8 @@ tramp_devm_request_threaded_irq(void *dev, unsigned int irq, void *handler,
 {
     (void)dev; (void)irq; (void)handler; (void)thread_fn;
     (void)irqflags; (void)devname; (void)dev_id;
-    g_irq_registered_count++;
-    return 0;
+    /* Number-only IRQ registration is not wired to a native controller. */
+    return -38;
 }
 
 static int
@@ -600,6 +649,10 @@ static const struct linuxdrv_symbol g_core_syms[] = {
     CORE_FN(__kmalloc_noprof, tramp_kmalloc_noprof),
     CORE_FN(__kvmalloc_node_noprof, tramp_kvmalloc_node_noprof),
     CORE_FN(__memcpy_toio, tramp_memcpy_wrap),
+    SYNC_FN(ioread32, linuxdrv_ioread32),
+    SYNC_FN(iowrite32, linuxdrv_iowrite32),
+    SYNC_FN(memcpy_fromio, linuxdrv_memcpy_fromio),
+    SYNC_FN(memcpy_toio, linuxdrv_memcpy_toio),
     CORE_FN(__rcu_read_lock, linuxdrv_rcu_read_lock),
     CORE_FN(__rcu_read_unlock, linuxdrv_rcu_read_unlock),
     CORE_FN(__stack_chk_fail, tramp_stack_chk_fail_wrap),
