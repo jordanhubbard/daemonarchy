@@ -14,7 +14,7 @@
 struct timer_object { uint64_t words[LDRV_ABI_TIMER_SIZE / 8]; };
 static struct timer_object timer;
 static void *active;
-static unsigned mode, calls, entered, release_callback, cancelled;
+static unsigned mode, calls, entered, release_callback, cancelled, cancel_started;
 static unsigned long fired_at;
 static int cancel_result;
 static unsigned read_word(unsigned *p) { return __atomic_load_n(p, __ATOMIC_ACQUIRE); }
@@ -41,6 +41,13 @@ static void await_idle(void)
     uint64_t deadline = now_ns() + 2000000000ULL;
     while (!linuxdrv_timer_quiescent() && now_ns() < deadline) sleep_ms(1);
     assert(linuxdrv_timer_quiescent());
+}
+static void await_published_ticks(unsigned long before,unsigned long count)
+{
+    uint64_t deadline=now_ns()+2000000000ULL;
+    while((long)(__atomic_load_n(&linuxdrv_timer_jiffies,__ATOMIC_ACQUIRE)-before)<(long)count && now_ns()<deadline)
+        sleep_ms(1);
+    assert((long)(__atomic_load_n(&linuxdrv_timer_jiffies,__ATOMIC_ACQUIRE)-before)>=(long)count);
 }
 static int pending(void *object)
 {
@@ -70,6 +77,7 @@ static int timer_hook(int value)
 static void *cancel_worker(void *unused)
 {
     (void)unused;
+    write_word(&cancel_started,1);
     cancel_result = linuxdrv_timer_delete_sync(&timer);
     write_word(&cancelled, 1);
     return NULL;
@@ -88,8 +96,7 @@ int main(void)
     pthread_t canceller;
     assert(linuxdrv_timer_runtime_init() == 0);
     before = linuxdrv_timer_now();
-    sleep_ms(12);
-    assert((long)(__atomic_load_n(&linuxdrv_timer_jiffies, __ATOMIC_ACQUIRE) - before) >= 2);
+    await_published_ticks(before,2);
     ctx = linuxdrv_loader_ctx_create(12); assert(ctx);
     assert(linuxdrv_loader_register_symbols(ctx, &symbol, 1) == 0);
     length = build_synthetic_ko(elf, sizeof(elf), linuxdrv_host_elf_machine(),
@@ -148,10 +155,12 @@ int main(void)
     await(&entered, 1);
     assert(linuxdrv_timer_runtime_fini() == -16);
     assert(pthread_create(&canceller, NULL, cancel_worker, NULL) == 0);
+    await(&cancel_started,1);
     before = __atomic_load_n(&linuxdrv_timer_jiffies, __ATOMIC_ACQUIRE);
-    sleep_ms(20);
+    /* Observe the independent clock instead of assuming that a host thread
+     * was scheduled within a fixed 20 ms. This helper never drives the clock. */
+    await_published_ticks(before,2);
     assert(!read_word(&cancelled));
-    assert((long)(__atomic_load_n(&linuxdrv_timer_jiffies, __ATOMIC_ACQUIRE) - before) >= 2);
     write_word(&release_callback, 1);
     assert(pthread_join(canceller, NULL) == 0);
     assert(read_word(&cancelled) && !pending(&timer));

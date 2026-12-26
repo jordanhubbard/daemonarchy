@@ -44,6 +44,16 @@ void linuxdrv_iowrite32(uint32_t, volatile void *);
 void linuxdrv_memcpy_fromio(void *, const volatile void *, size_t);
 void linuxdrv_memcpy_toio(volatile void *, const void *, size_t);
 int linuxdrv_core_symbol_is_placeholder(const struct linuxdrv_symbol *);
+int linuxdrv_ida_runtime_init(void);
+int linuxdrv_ida_runtime_fini(void);
+int linuxdrv_ida_quiescent(void);
+unsigned linuxdrv_ida_count(void);
+unsigned linuxdrv_ida_id_count(void);
+unsigned linuxdrv_ida_rejections(void);
+int linuxdrv_ida_alloc(void *, unsigned, unsigned, unsigned);
+int linuxdrv_ida_alloc_for(const void *, void *, unsigned, unsigned, unsigned);
+void linuxdrv_ida_free(void *, unsigned);
+void linuxdrv_ida_destroy(void *);
 
 #define LINUXDRV_MEMORY_HEAP 0U
 #define LINUXDRV_MEMORY_VIRTUAL 1U

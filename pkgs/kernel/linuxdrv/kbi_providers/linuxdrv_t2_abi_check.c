@@ -3,6 +3,7 @@
  * This checks measured numeric ABI facts without importing Linux definitions.
  */
 #include <linux/slab.h>
+#include <linux/idr.h>
 #include <linux/gfp.h>
 #include <linux/pci.h>
 #include <linux/dma-mapping.h>
@@ -38,6 +39,13 @@ _Static_assert(__builtin_types_compatible_p(typeof(&kmemdup_noprof), void *(*)(c
 _Static_assert(SNDRV_PCM_TRIGGER_START==LDRV_ABI_PCM_TRIGGER_START && SNDRV_PCM_TRIGGER_STOP==LDRV_ABI_PCM_TRIGGER_STOP, "PCM trigger commands");
 #define SIZE(n,t) _Static_assert(sizeof(struct t) == LDRV_ABI_##n, #n)
 #define OFF(n,t,f) _Static_assert(__builtin_offsetof(struct t,f) == LDRV_ABI_##n, #n)
+SIZE(IDA_SIZE,ida);
+_Static_assert(__builtin_offsetof(struct ida,xa)==0 && __builtin_offsetof(struct xarray,xa_lock)==0 &&
+    __builtin_offsetof(struct xarray,xa_flags)==LDRV_ABI_IDA_FLAGS && __builtin_offsetof(struct xarray,xa_head)==LDRV_ABI_IDA_HEAD, "IDA inline layout");
+_Static_assert(IDA_INIT_FLAGS==LDRV_ABI_IDA_INIT_FLAGS, "IDA initializer flags");
+_Static_assert(__builtin_types_compatible_p(typeof(&ida_alloc_range),int (*)(struct ida *,unsigned,unsigned,gfp_t)), "IDA allocation ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&ida_free),void (*)(struct ida *,unsigned)), "IDA free ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&ida_destroy),void (*)(struct ida *)), "IDA destroy ABI");
 SIZE(WAIT_HEAD_SIZE,wait_queue_head);
 OFF(WAIT_HEAD_LIST,wait_queue_head,head);
 SIZE(WAIT_ENTRY_SIZE,wait_queue_entry);

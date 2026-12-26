@@ -132,3 +132,14 @@ linuxdrv_dma_pool_drain
 linuxdrv_dma_pool_quiescent
 linuxdrv_dma_pool_count
 linuxdrv_dma_pool_rejection_count
+
+linuxdrv_ida_runtime_init
+linuxdrv_ida_runtime_fini
+linuxdrv_ida_quiescent
+linuxdrv_ida_count
+linuxdrv_ida_id_count
+linuxdrv_ida_rejections
+linuxdrv_ida_alloc
+linuxdrv_ida_alloc_for
+linuxdrv_ida_free
+linuxdrv_ida_destroy

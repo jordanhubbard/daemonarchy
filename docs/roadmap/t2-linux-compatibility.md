@@ -80,6 +80,7 @@ bazel test --config=freebsd --jobs=2 \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_pci_alsa_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_sync_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_wait_test \
+  //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_ida_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_timer_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_workqueue_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_irq_mmio_test \
@@ -1389,6 +1390,89 @@ initialization is claimed. SRCU, high-resolution timers, bound/reclaim workqueue
 device/architecture interfaces, ALSA extensions and the native USB HCD bridge
 still block the selected stack. Authority, release-lock and receipt gates remain
 failed independently of these native tests.
+
+## Sparse ID namespaces (2026-12-26)
+
+The Core provider now implements the measured Linux 6.12 IDA entrypoints
+`ida_alloc_range`, `ida_free` and `ida_destroy`. The 16-byte foreign IDA/xarray
+layout and initial flags `0x02000005` are header-checked; the three entrypoints
+are bound to measured symbol CRCs. The native LinuxKPI IDA has a different
+layout, allocation flags and locking contract and is not used as a binary cast.
+
+The adapter uses native FreeBSD bitstring operations under a spin lock, with
+128 namespaces, 128 creator owners and 4,096 reserved 256-ID chunks. It returns
+the lowest available ID in the inclusive range, clamps the upper bound to
+`INT_MAX`, reuses released IDs and rejects unsupported GFP bits. Sparse high
+IDs do not require allocating the intervening range. Exhausted ranges return
+`-ENOSPC`; exhausted metadata returns `-ENOMEM`. First use, release and destroy
+are allocation-free under masked interrupts. The foreign root is an opaque
+nonempty marker supporting the selected driver's inline emptiness check;
+this does not implement general xarray traversal or mutation.
+
+Creator-module cleanup recovers pure ID metadata without writing to foreign
+storage: the IDA can live in another module's heap, which may already be gone.
+Explicit free/destroy publishes an empty foreign root. A live root reset is
+rejected rather than allowing duplicate IDs. This does not qualify other
+cross-module namespace-lifetime protocols.
+
+The timer regression now observes independently published ticks within a
+bounded deadline rather than assuming a host worker runs within 12 or 20 ms.
+The original native run failed that scheduling assumption during a blocked
+callback; the callback did not finish early. The replacement still proves that
+the clock advances independently and synchronous cancellation stays blocked
+until the callback is released. No timer runtime behavior changed.
+
+Qualification:
+
+- Controller IDA and timer Address/UndefinedBehaviorSanitizer and
+  ThreadSanitizer tests pass. Native IDA, wait, pool, IRQ, PCI/ALSA, workqueue,
+  timer, loader, allocation and DMA/SG sanitizer regressions pass in
+  `1798324788-5ba9a7a1`, as do provider builds and package/test analysis.
+  Its following Bazel invocation stopped on registry DNS resolution; after
+  resolution recovered, task `1798324891-2f7e8460` passes all eight targeted
+  Bazel tests and the split/old candidate audits. Five unchanged tests use
+  cached results. Host header/link overrides remain as disclosed above.
+- Build/image task `1798324787-22088ed8` builds all 12 native targets. The 76
+  changed compatibility files match their native copies, and all ten staged
+  KLDs plus the DSP application match their outputs. The two-CPU/6 GiB guest
+  exits zero, requires `sync_test_passed=1` and passes first-use IRQ-masked IDA
+  allocation/reuse/exhaustion/destroy, inclusive `INT_MAX`, and exit cleanup.
+  Existing wait, timer, workqueue, PCI/DMA/pool, native DSP and ZFS boot markers
+  also pass. DSP comparison remains 65,536 exact bytes over 80 periods.
+- Physical sequential task `1798324927-4cb0a537` passes placement, three
+  sync/IDA/wait/timer/workqueue/PCI fixture cycles, three exact native DSP
+  cycles and the old T2 guarded kernel audit. Each sync cycle requires the
+  explicit pass flag. Native NVMe command state is unchanged. The old binary
+  reaches missing-import refusal (-2) without initialization. Test KLDs are
+  unloaded, the audit path is absent and native BCE retains ownership.
+- Authority validation and verification retain the three existing failed
+  gates (BOOT-001 prerequisite, component lock and receipt) and two skips;
+  no passing lifecycle receipt is claimed.
+
+The split DMA candidate now has 26 qualified provider CRC matches, four missing
+imports, one placeholder (`_printk`) and two unqualified imports. Other split
+counts are unchanged from the wait checkpoint above; **60 distinct kernel
+imports remain missing** after separating sibling dependencies. The old
+combined binary has 79 qualified CRC matches, 32 missing, five placeholders
+and ten unqualified imports. Every audit has zero CRC errors and calls no
+initializer; the userspace dry-load placement refusal remains -34. Replacing
+IDA placeholders does not remove the remaining x86 execution-state gates.
+
+The guest image SHA-256 before boot is
+`a132102fd3d7cf09c2cd11e1fb44b3bbfa3cf52c7f83287fcdceb4df586307fc`.
+Final native artifact identities for this checkpoint:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Loader | `2dfa1b2761d67811b33baf678ac51b97695778d6dd6cdd8a29dbcd0b298a348a` |
+| Core | `61214e353147a4a690b30ec85603aaf42485dcc5acfc8c2d3c161c18fc3f914a` |
+| PCI | `cc19f8dbc503df413f8295e621dbdace1223c51cd465c8eb6d58593337473f99` |
+| ALSA | `7721b4a7b7c3436602eeba8936c0c9d7ee62ec4b710a89c6ea32bc609bf2861a` |
+| Sync/wait/IDA fixture | `6f3972c54329f2b53aa9300aef1dd877c032c93a7973d10d52866b9478d34f22` |
+| PCI/DMA/pool fixture | `64230a785818fd127611afe8f1e12a6c5aa02ac852eb458726da760051fb5787` |
+| Old T2 kernel refusal audit | `60a8eac6c18daa36d05750c3ce205001f2ec811daabb6dc7f5d723fccf19165a` |
+
+Real T2 audio, transport and camera acceptance remain open.
 
 ## Remaining implementation and acceptance
 

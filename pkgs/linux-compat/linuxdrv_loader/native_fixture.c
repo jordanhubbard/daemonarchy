@@ -38,6 +38,8 @@ extern int __wake_up(void *,unsigned,int,void *);
 extern long schedule_timeout(long);
 extern void schedule(void);
 extern int fixture_wait_arm(void *,void *);
+extern int ida_alloc_range(void *,unsigned,unsigned,unsigned);
+extern void ida_free(void *,unsigned),ida_destroy(void *);
 struct version { unsigned long crc; char name[56]; };
 #define VERSION(n) { LDRV_ABI_CRC_##n, #n }
 static const struct version versions[] __attribute__((used, section("__versions"))) = {
@@ -48,11 +50,35 @@ static const struct version versions[] __attribute__((used, section("__versions"
     VERSION(_raw_spin_unlock_irqrestore),
     VERSION(__init_waitqueue_head),VERSION(init_wait_entry),VERSION(prepare_to_wait_event),
     VERSION(finish_wait),VERSION(__wake_up),VERSION(schedule),VERSION(schedule_timeout),
-    {0x6b790001,"fixture_wait_arm"}
+    {0x6b790001,"fixture_wait_arm"},
+    VERSION(ida_alloc_range),VERSION(ida_free),VERSION(ida_destroy)
 };
 static _Alignas(8) unsigned char mutex_object[LDRV_ABI_MUTEX_SIZE];
 static _Alignas(8) unsigned char completion_object[LDRV_ABI_COMPLETION_SIZE];
 static unsigned spin_word;
+static _Alignas(8) unsigned char ida_object[LDRV_ABI_IDA_SIZE],ida_orphan[LDRV_ABI_IDA_SIZE];
+static int test_ida(void)
+{
+    unsigned long flags;int a,b,error=0;
+    *(unsigned *)(ida_object+LDRV_ABI_IDA_FLAGS)=LDRV_ABI_IDA_INIT_FLAGS;
+    /* First use, including cleanup-owner registration, occurs under IRQ
+     * masking. Neither ID metadata nor its allocator may sleep/allocate. */
+    flags=_raw_spin_lock_irqsave(&spin_word);
+    a=ida_alloc_range(ida_object,1,2,0x820);b=ida_alloc_range(ida_object,1,2,0x820);
+    if(a!=1 || b!=2 || ida_alloc_range(ida_object,1,2,0x820)!=-28)error=-22;
+    ida_free(ida_object,1);
+    if(ida_alloc_range(ida_object,1,1,0x820)!=1)error=-22;
+    ida_destroy(ida_object);
+    if(*(unsigned long *)(ida_object+LDRV_ABI_IDA_HEAD))error=-22;
+    _raw_spin_unlock_irqrestore(&spin_word,flags);
+    if(error)return error;
+    if(ida_alloc_range(ida_object,0x7fffffffU,~0U,0xcc0)!=0x7fffffff)return -22;
+    ida_free(ida_object,0x7fffffffU);
+    if(*(unsigned long *)(ida_object+LDRV_ABI_IDA_HEAD))return -22;
+    *(unsigned *)(ida_orphan+LDRV_ABI_IDA_FLAGS)=LDRV_ABI_IDA_INIT_FLAGS;
+    /* Leave a pure software namespace for post-exit fallback cleanup. */
+    return ida_alloc_range(ida_orphan,3,3,0xcc0)==3 ? 0 : -22;
+}
 static _Alignas(8) unsigned char wait_head[LDRV_ABI_WAIT_HEAD_SIZE];
 static unsigned wait_condition;
 static int test_wait(void)
@@ -94,6 +120,7 @@ static int test_wait(void)
 static int test_sync(void)
 {
     unsigned long flags;
+    if(test_ida())return -22;
     __mutex_init(mutex_object, "foreign fixture", (void *)0);
     mutex_lock(mutex_object);
     if (mutex_trylock(mutex_object)) return -22;

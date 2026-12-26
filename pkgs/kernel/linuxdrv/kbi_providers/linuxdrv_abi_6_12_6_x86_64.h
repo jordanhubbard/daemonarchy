@@ -6,6 +6,13 @@
  */
 #ifndef LINUXDRV_ABI_6_12_6_X86_64_H
 #define LINUXDRV_ABI_6_12_6_X86_64_H
+#define LDRV_ABI_IDA_SIZE 16U
+#define LDRV_ABI_IDA_FLAGS 4U
+#define LDRV_ABI_IDA_HEAD 8U
+#define LDRV_ABI_IDA_INIT_FLAGS 0x02000005U
+#define LDRV_ABI_CRC_ida_alloc_range 0xe7a02573U
+#define LDRV_ABI_CRC_ida_free 0xffb7c514U
+#define LDRV_ABI_CRC_ida_destroy 0xa7d5f92eU
 #define LDRV_ABI_WAIT_HEAD_SIZE 24U
 #define LDRV_ABI_WAIT_HEAD_LIST 8U
 #define LDRV_ABI_WAIT_ENTRY_SIZE 40U

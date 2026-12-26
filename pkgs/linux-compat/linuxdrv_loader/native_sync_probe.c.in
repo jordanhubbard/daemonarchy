@@ -162,10 +162,10 @@ static int test_modevent(module_t mod __unused, int event, void *arg __unused)
     if (!linuxdrv_sync_try_wait(&completion)) error = EIO;
     if (!error) error = concurrency_test(0);
     if (!error) error = concurrency_test(1);
-    if (!error && (!linuxdrv_sync_quiescent() || !linuxdrv_wait_quiescent())) error = EBUSY;
+    if (!error && (!linuxdrv_sync_quiescent() || !linuxdrv_wait_quiescent() || !linuxdrv_ida_quiescent())) error = EBUSY;
     passed=error==0;
     if (!error) printf("linuxdrv_sync_test: PASS: foreign CRC-bound calls, "
-        "contended kernel mutex/spin locks, completions, prepared waits, timeouts, direct IRQ wake and IRQ restore\n");
+        "IDA inclusive bounds/reuse/IRQ/exit cleanup, contended kernel mutex/spin locks, completions, prepared waits, timeouts, direct IRQ wake and IRQ restore\n");
     return error;
 }
 static moduledata_t test_module = { "linuxdrv_sync_test", test_modevent, NULL };
