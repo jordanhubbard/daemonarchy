@@ -1861,7 +1861,8 @@ remains open; report files do not establish a passing gate.
   - [x] Implement measured amd64 foreign mutex/spin/completion semantics, CRC and per-symbol architecture checks; pass host sanitizers, native VM and three physical test cycles with old-provider ABI refusal.
   - [x] Add IRQ-safe callback leases, draining unload and failed-initializer cleanup/refusal; verify races with host sanitizers and kernel fixture tests.
   - [x] Implement measured flags=0 Linux timers with independently advancing jiffies, callback leases, synchronous cancellation/shutdown and unload guards; pass host sanitizers, native guest and three physical fixture cycles.
-  - [ ] Implement workqueues and integrate leases into device callbacks; complete streaming DMA, PCI regions/sibling references, ALSA locks/jacks and USB HCD bridge.
+  - [x] Implement measured ordered/unbound workqueues and module resource cleanup; pass controller/native sanitizers, disposable kernel guest and three physical fixture cycles, including exit-time draining and failed initialization.
+  - [ ] Integrate leases into device callbacks; complete streaming DMA, PCI regions/sibling references, ALSA locks/jacks and USB HCD bridge.
   - [ ] Qualify full T2 transport replacement in a matching boot environment with rollback and measured performance.
 - **Evidence:**
   - [x] Native targeted module build and sanitizer tests; actual driver dry load fails closed.

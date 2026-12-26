@@ -187,6 +187,18 @@ struct linuxdrv_callback_ref;
 int linuxdrv_callback_acquire(const void *fn, struct linuxdrv_callback_ref **out);
 void linuxdrv_callback_release(struct linuxdrv_callback_ref *ref);
 
+/* Sleepable resources owned by the module containing a leased callback.
+ * Registration returns one caller reference. Cleanup runs exactly once, either
+ * explicitly or after exit/drain and before arena/provider release. Concurrent
+ * runners wait for completion; callers must hold a reference while running.
+ */
+struct linuxdrv_cleanup;
+int linuxdrv_callback_add_cleanup(struct linuxdrv_callback_ref *,
+    void (*)(void *), void *, struct linuxdrv_cleanup **);
+void linuxdrv_cleanup_get(struct linuxdrv_cleanup *);
+void linuxdrv_cleanup_put(struct linuxdrv_cleanup *);
+void linuxdrv_cleanup_run(struct linuxdrv_cleanup *);
+
 int linuxdrv_module_init_run(struct linuxdrv_loaded_module *mod);
 int linuxdrv_module_exit_run(struct linuxdrv_loaded_module *mod);
 int linuxdrv_module_unload(struct linuxdrv_loaded_module *mod);

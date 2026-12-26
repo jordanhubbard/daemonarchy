@@ -66,8 +66,8 @@ static linuxdrv_sleep_poll_hook_fn g_sleep_poll_hook;
 
 /* Linux 6.12 global kernel data symbols referenced via ADRP / LDST / ABS64. */
 static uint64_t g_lnx_kmalloc_caches[64];
-static uint64_t g_lnx_system_wq = 0x57510001ULL;
-static uint64_t g_lnx_system_unbound_wq = 0x57510002ULL;
+static uint64_t g_lnx_system_wq;
+static uint64_t g_lnx_system_unbound_wq;
 static uint64_t g_lnx_cpu_online_mask[4] = { 1ULL, 0ULL, 0ULL, 0ULL };
 static int64_t  g_lnx_memstart_addr = 0LL;
 static uint8_t  g_lnx_arm64_use_ng_mappings = 0U;
@@ -573,8 +573,23 @@ static const struct linuxdrv_symbol g_core_syms[] = {
     CORE_DATA(param_ops_bool, g_lnx_param_ops_bool),
     CORE_DATA(param_ops_charp, g_lnx_param_ops_charp),
     CORE_DATA(param_ops_int, g_lnx_param_ops_int),
-    CORE_DATA(system_unbound_wq, g_lnx_system_unbound_wq),
-    CORE_DATA(system_wq, g_lnx_system_wq),
+    { "system_unbound_wq", (uintptr_t)&g_lnx_system_unbound_wq, LDRV_ABI_CRC_system_unbound_wq,
+      0U, 1U, sizeof(g_lnx_system_unbound_wq), LINUXDRV_EM_X86_64 },
+    { "system_wq", (uintptr_t)&g_lnx_system_wq, LDRV_ABI_CRC_system_wq,
+      0U, 0U, sizeof(g_lnx_system_wq), LINUXDRV_EM_X86_64 },
+    { "alloc_workqueue", (uintptr_t)(const void *)&linuxdrv_workqueue_alloc,
+      LDRV_ABI_CRC_alloc_workqueue, 1U, 1U, 0U, LINUXDRV_EM_X86_64 },
+    { "destroy_workqueue", (uintptr_t)(const void *)&linuxdrv_workqueue_destroy,
+      LDRV_ABI_CRC_destroy_workqueue, 1U, 1U, 0U, LINUXDRV_EM_X86_64 },
+    { "drain_workqueue", (uintptr_t)(const void *)&linuxdrv_drain_workqueue,
+      LDRV_ABI_CRC_drain_workqueue, 1U, 1U, 0U, LINUXDRV_EM_X86_64 },
+    { "flush_work", (uintptr_t)(const void *)&linuxdrv_flush_work,
+      LDRV_ABI_CRC_flush_work, 1U, 1U, 0U, LINUXDRV_EM_X86_64 },
+    { "work_busy", (uintptr_t)(const void *)&linuxdrv_work_busy,
+      LDRV_ABI_CRC_work_busy, 1U, 1U, 0U, LINUXDRV_EM_X86_64 },
+    SYNC_FN(__flush_workqueue, linuxdrv_flush_workqueue),
+    SYNC_FN(current_work, linuxdrv_current_work),
+    SYNC_FN(cancel_work, linuxdrv_cancel_work),
 
     SYNC_FN(complete_all, linuxdrv_sync_complete_all),
     SYNC_FN(wait_for_completion, linuxdrv_sync_wait),
@@ -644,7 +659,8 @@ static const struct linuxdrv_symbol g_core_syms[] = {
     CORE_STUB(bpf_trace_run4),
     CORE_STUB(bpf_trace_run5),
     CORE_STUB(cancel_delayed_work_sync),
-    CORE_STUB(cancel_work_sync),
+    { "cancel_work_sync", (uintptr_t)(const void *)&linuxdrv_cancel_work_sync,
+      LDRV_ABI_CRC_cancel_work_sync, 1U, 1U, 0U, LINUXDRV_EM_X86_64 },
     SYNC_FN(complete, linuxdrv_sync_complete),
     CORE_STUB(debugfs_create_bool),
     CORE_STUB(delayed_work_timer_fn),
@@ -692,7 +708,7 @@ static const struct linuxdrv_symbol g_core_syms[] = {
     CORE_STUB(prepare_to_wait),
     CORE_STUB(put_device),
     CORE_STUB(queue_delayed_work_on),
-    CORE_STUB(queue_work_on),
+    SYNC_FN(queue_work_on, linuxdrv_queue_work),
     CORE_STUB(rational_best_approximation),
     CORE_STUB(refcount_dec_not_one),
     CORE_STUB(refcount_warn_saturate),
@@ -741,25 +757,22 @@ linuxdrv_core_symbol_is_placeholder(const struct linuxdrv_symbol *sym)
     return sym != NULL && sym->addr == (uintptr_t)(const void *)&core_noop_zero;
 }
 
-static int
-core_prepare_unload(const struct linuxdrv_loaded_module *module)
-{
-    (void)module;
-    return linuxdrv_sync_quiescent() ? 0 : LINUXDRV_ERR_BUSY;
-}
-
+/* Per-callback leases and device providers protect foreign arenas. The native
+ * runtime's lock tables are guarded at KLD unload, rather than preventing a
+ * foreign exit routine from waking/draining its own waiting work callbacks. */
 static struct linuxdrv_kbi_provider g_core_provider = {
     .name = "linuxdrv_core",
     .syms = g_core_syms,
     .sym_count = sizeof(g_core_syms) / sizeof(g_core_syms[0]),
     .active_modules = 0,
-    .prepare_unload = core_prepare_unload,
 };
 
 struct linuxdrv_kbi_provider *
 linuxdrv_core_provider_get(void)
 {
     size_t i;
+    g_lnx_system_wq = (uintptr_t)linuxdrv_workqueue_system(0);
+    g_lnx_system_unbound_wq = (uintptr_t)linuxdrv_workqueue_system(1);
     for (i = 0; i < 64U; i++)
         g_lnx_kmalloc_caches[i] = 0x4b4d434143484500ULL + i;
     return &g_core_provider;

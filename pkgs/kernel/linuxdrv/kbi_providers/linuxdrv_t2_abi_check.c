@@ -7,6 +7,7 @@
 #include <sound/pcm.h>
 #include <linux/completion.h>
 #include <linux/timer.h>
+#include <linux/workqueue.h>
 #include "linuxdrv_abi_6_12_6_x86_64.h"
 #define SIZE(n,t) _Static_assert(sizeof(struct t) == LDRV_ABI_##n, #n)
 #define OFF(n,t,f) _Static_assert(__builtin_offsetof(struct t,f) == LDRV_ABI_##n, #n)
@@ -85,3 +86,12 @@ OFF(TIMER_EXPIRES,timer_list,expires);
 OFF(TIMER_FN,timer_list,function);
 OFF(TIMER_FLAGS,timer_list,flags);
 _Static_assert(sizeof(jiffies) == sizeof(unsigned long), "jiffies");
+SIZE(WORK_SIZE,work_struct);
+OFF(WORK_DATA,work_struct,data);
+OFF(WORK_LIST,work_struct,entry);
+OFF(WORK_FN,work_struct,func);
+_Static_assert(WORK_STRUCT_NO_POOL == LDRV_ABI_WORK_INITIAL_DATA, "work initial data");
+_Static_assert(WORK_CPU_UNBOUND == LDRV_ABI_WORK_CPU_UNBOUND, "work cpu");
+_Static_assert(WORK_STRUCT_STATIC == 0, "work static profile");
+_Static_assert(WQ_UNBOUND == LDRV_ABI_WQ_UNBOUND && __WQ_ORDERED == LDRV_ABI_WQ_ORDERED, "work flags");
+_Static_assert(WQ_HIGHPRI == LDRV_ABI_WQ_HIGHPRI && WQ_MEM_RECLAIM == LDRV_ABI_WQ_MEM_RECLAIM, "work flags");

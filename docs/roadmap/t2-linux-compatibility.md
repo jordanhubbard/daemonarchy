@@ -79,6 +79,7 @@ bazel test --config=freebsd --jobs=2 \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_pci_alsa_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_sync_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_timer_test \
+  //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_workqueue_test \
   //pkgs/kernel/linuxdrv/loader:t2_binary_compat_test \
   //build/tools:debkmods_test
 ```
@@ -378,10 +379,85 @@ test modules unload normally. Speaker, headphone and camera acceptance remain
 open. The existing BOOT-001 authority/prerequisite, release-lock and receipt
 verification failures remain unchanged and explicit.
 
+## Ordered workqueues and resource cleanup, 2026-12-26
+
+`linuxdrv_workqueue.c` implements the measured Linux 6.12 work-object profile,
+using private native taskqueues or host pthread workers. Pending admission needs
+no allocation. Separate running records retain callback leases without reading
+the work object after its callback returns, so callbacks can free their objects.
+Cancellation fences requeue; flush captures the submitted generation; drain and
+destroy wait for running and chained work. A work address cannot run concurrently
+with itself, including across queues.
+
+The pinned T2 binary requests an ordered unbound queue (`flags=0x20002`,
+`max_active=1`) and uses `WORK_CPU_UNBOUND=8192`. This is the qualified profile.
+The implementation reserves up to eight workers per queue and two separate
+system queues. CPU affinity, delayed work, freezing, bottom-half workqueues and
+general NUMA scheduling are not qualified. Unsupported flags and CPU arguments
+are rejected and counted; `WQ_MEM_RECLAIM` is rejected because a reclaim rescuer
+is not implemented. Host tests exercise those rejection paths explicitly.
+
+The loader now supports exactly-once native resource cleanup handles. Named
+queues register with their owning foreign module. Cleanup runs after exit and
+callback drain, including failed initialization, while provider references and
+the module arena still exist. Concurrent explicit destruction and module cleanup
+join the same cleanup operation; a completed retained handle can be released
+after its original module is gone. This does not repair arbitrary foreign driver
+data-lifetime bugs or replace the device providers' detach obligations.
+
+The Core provider no longer refuses foreign module exit merely because a global
+synchronization object is busy: exit must be allowed to wake and drain its own
+sleeping work callback. Callback leases still prevent releasing active code;
+native Core unload still checks synchronization, timer and queue quiescence.
+IRQ, PCM and USB callback paths still need equivalent lifetime integration
+before the real T2 driver can initialize.
+
+Validation of this checkpoint:
+
+- Ordered FIFO, duplicate admission, self-requeue without reentrancy, pending
+  and running cancellation, generation flush, callback self-free and cleanup/
+  unload races pass controller address/undefined-behavior and thread sanitizers.
+  Native FreeBSD address/undefined-behavior tests pass, alongside the loader and
+  timer regressions. The upstream-header ABI check compiles independently.
+- All affected provider modules compile natively. Loader, timer and workqueue
+  test targets pass Bazel dependency analysis with `build --nobuild`; functional
+  userspace tests use direct native compilers. An initial userspace build exposed
+  `_POSIX_C_SOURCE` hiding FreeBSD's `MAP_ANON`; the corrected build passes.
+- The manual `linuxdrv_workqueue_test` KLD embeds self-authored BSD Linux ELF
+  with CRC-bound imports. A disposable x86 UEFI guest boots ZFS and passes the
+  placement, synchronization, timer and workqueue fixtures. The final artifact
+  then passes three physical workqueue fixture load/unload cycles, each requiring
+  its explicit `compat.linuxdrv.workqueue_test_passed=1` flag. Exit wakes a sleeping
+  callback; failed initialization leaves no queue and does not call foreign exit.
+- Native old-provider ABI refusal and the real T2 missing-path, wrong-digest and
+  missing-import rejection checks pass. Temporary modules unload normally. No
+  Linux T2 initializer or native hardware takeover runs.
+
+All **54 changed compatibility source, build and manifest files** match between
+the controller and worker. Latest unsigned artifact identities (superseding the
+timer checkpoint's artifacts above):
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Loader | `7d918904284839aece497d53626b4b4f9251d43609a6c1363ed97f5f7434feaf` |
+| Core provider with workqueues | `eaf696947313845a5f29e93959708081788b23b7af49fb3a552d3b06c3f12e80` |
+| Workqueue fixture KLD | `fb94ea43089420cf1bae999395cc0e0ca5065a3be902d62f9d3e145d0af735d4` |
+| Synchronization fixture KLD | `a1b138595e39fc50268a3e731aed60a45ce8a9eb41f8ff0db638b2d1d22058ec` |
+| Timer fixture KLD | `ac5c7d2d95a13db3d6d1035fa888e7e7945f0e7cdc76d00669376736f2b64ab4` |
+| Placement/callback fixture KLD | `021dd83ddec953e865468f8d7893f7bca8cfc805320b174e518dac7fa45ef730` |
+| Real T2 rejection-audit KLD | `29a62fbd40636e24ddd895ddd138ea8537241b53afa1c3c182fa4b41b1cae3de` |
+
+The real pinned binary now has **42 matching CRCs, zero CRC errors, 54 missing
+imports, 11 placeholders and 19 unqualified core imports**. These are import
+categories, not hardware functionality. The initializer remains blocked; speaker,
+headphone and camera acceptance is open. Authority validation still fails on the
+existing BOOT-001 completion prerequisite; lifecycle verification exits nonzero.
+No passing lifecycle or native receipt is manufactured.
+
 ## Remaining implementation and acceptance
 
-1. Complete core workqueues and integrate asynchronous lifetime handling into
-   every device callback path. The measured flags=0 timers and foreign-object
+1. Integrate asynchronous lifetime handling into every device callback path.
+   The measured ordered/unbound workqueues, flags=0 timers and foreign-object
    synchronization now have native fixture evidence. Qualify x86 call
    thunks and per-CPU/current state. The amd64 arena placement now has native
    fixture and real-binary rejection evidence above. No symbol-name

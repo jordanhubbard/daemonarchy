@@ -12,6 +12,15 @@
  *     live native AArch64 / x86_64 binary .ko execution tests.
  */
 
+#ifndef _KERNEL
+#if !defined(_POSIX_C_SOURCE) && !defined(__FreeBSD__)
+#define _POSIX_C_SOURCE 200809L
+#endif
+#define _DEFAULT_SOURCE 1
+#ifdef __APPLE__
+#define _DARWIN_C_SOURCE 1
+#endif
+#endif
 #include "../include/linuxdrv_loader.h"
 
 #ifdef _KERNEL
@@ -44,6 +53,7 @@ MALLOC_DEFINE(M_LINUXDRV, "linuxdrv", "Daemonarchy Linux binary .ko loader");
 #include <string.h>
 #include <unistd.h>
 #include <sched.h>
+#include <time.h>
 #include <sys/mman.h>
 #if defined(__APPLE__)
 #include <libkern/OSCacheControl.h>
@@ -59,6 +69,7 @@ MALLOC_DEFINE(M_LINUXDRV, "linuxdrv", "Daemonarchy Linux binary .ko loader");
 struct linuxdrv_callback_ref {
     struct linuxdrv_loaded_module *module;
     unsigned references, closing;
+    struct linuxdrv_cleanup *cleanups;
     struct linuxdrv_callback_ref *next;
 };
 static struct linuxdrv_callback_ref *callback_registry;
@@ -123,6 +134,106 @@ void linuxdrv_callback_release(struct linuxdrv_callback_ref *ref)
     ref->references--;
     callback_unlock();
 }
+/* Resource callbacks execute outside the registry lock. Their handles remain
+ * referenced while an explicit destroy races the owning module's unload. */
+struct linuxdrv_cleanup {
+    void (*function)(void *);
+    void *argument;
+    struct linuxdrv_callback_ref *owner;
+    struct linuxdrv_cleanup *next;
+    uintptr_t runner;
+    unsigned references, state; /* registered=0, running=1, done=2 */
+};
+static uintptr_t cleanup_thread(void)
+{
+#ifdef _KERNEL
+    return (uintptr_t)curthread;
+#else
+    static _Thread_local unsigned token;
+    return (uintptr_t)&token;
+#endif
+}
+static void cleanup_require(int condition)
+{
+#ifdef _KERNEL
+    KASSERT(condition, ("linuxdrv cleanup lifetime invariant"));
+#else
+    if (!condition) abort();
+#endif
+}
+int linuxdrv_callback_add_cleanup(struct linuxdrv_callback_ref *owner,
+    void (*function)(void *), void *argument, struct linuxdrv_cleanup **out)
+{
+    struct linuxdrv_cleanup *cleanup;
+    if (out == NULL) return LINUXDRV_ERR_INVAL;
+    *out = NULL;
+    if (owner == NULL || function == NULL) return LINUXDRV_ERR_INVAL;
+    cleanup = LDRV_ZALLOC(sizeof(*cleanup));
+    if (cleanup == NULL) return LINUXDRV_ERR_NOMEM;
+    cleanup->function = function; cleanup->argument = argument;
+    cleanup->owner = owner; cleanup->references = 2; /* caller and owner list */
+    callback_lock();
+    cleanup_require(owner->references != 0);
+    if (owner->closing) {
+        callback_unlock(); LDRV_FREE(cleanup); return LINUXDRV_ERR_BUSY;
+    }
+    cleanup->next = owner->cleanups;
+    owner->cleanups = cleanup;
+    callback_unlock();
+    *out = cleanup;
+    return 0;
+}
+void linuxdrv_cleanup_get(struct linuxdrv_cleanup *cleanup)
+{
+    callback_lock();
+    cleanup_require(cleanup->references != 0 && cleanup->references != UINT32_MAX);
+    cleanup->references++;
+    callback_unlock();
+}
+void linuxdrv_cleanup_put(struct linuxdrv_cleanup *cleanup)
+{
+    unsigned remaining;
+    if (cleanup == NULL) return;
+    callback_lock();
+    cleanup_require(cleanup->references != 0);
+    remaining = --cleanup->references;
+    callback_unlock();
+    if (remaining == 0) LDRV_FREE(cleanup);
+}
+void linuxdrv_cleanup_run(struct linuxdrv_cleanup *cleanup)
+{
+    struct linuxdrv_cleanup **link;
+    linuxdrv_cleanup_get(cleanup); /* includes the entire callback/wait */
+    callback_lock();
+    while (cleanup->state == 1) {
+        cleanup_require(cleanup->runner != cleanup_thread());
+        callback_unlock();
+#ifdef _KERNEL
+        pause("ldrvclean", 1);
+#else
+        const struct timespec delay = { 0, 1000000 };
+        (void)nanosleep(&delay, NULL);
+#endif
+        callback_lock();
+    }
+    if (cleanup->state == 2) {
+        callback_unlock(); linuxdrv_cleanup_put(cleanup); return;
+    }
+    cleanup->state = 1; cleanup->runner = cleanup_thread();
+    callback_unlock();
+    cleanup->function(cleanup->argument);
+    callback_lock();
+    cleanup->state = 2;
+    if (cleanup->owner != NULL) {
+        for (link = &cleanup->owner->cleanups; *link != cleanup; link = &(*link)->next) {}
+        *link = cleanup->next;
+        cleanup->owner = NULL;
+        cleanup->references--; /* unlink owner reference; runner keeps it alive */
+    }
+    callback_unlock();
+    linuxdrv_cleanup_put(cleanup);
+}
+
 /* Closing is irreversible until a deliberate reinitialization. A module's exit
  * may cancel/drain callbacks first; any survivors retain the arena while the
  * loader reports BUSY. No new callbacks can enter after this barrier. */
@@ -150,10 +261,20 @@ static void callback_reopen(struct linuxdrv_loaded_module *module)
 static void callback_forget(struct linuxdrv_loaded_module *module)
 {
     struct linuxdrv_callback_ref **link, *ref = NULL;
+    struct linuxdrv_cleanup *cleanup, *next;
     callback_lock();
     for (link = &callback_registry; *link != NULL; link = &(*link)->next)
         if ((*link)->module == module) { ref = *link; *link = ref->next; break; }
+    cleanup_require(ref != NULL && ref->closing && ref->references == 0);
+    cleanup = ref->cleanups;
+    for (next = cleanup; next != NULL; next = next->next) next->owner = NULL;
+    ref->cleanups = NULL;
     callback_unlock();
+    for (; cleanup != NULL; cleanup = next) {
+        next = cleanup->next;
+        linuxdrv_cleanup_run(cleanup);
+        linuxdrv_cleanup_put(cleanup); /* detached owner-list reference */
+    }
     LDRV_FREE(ref);
 }
 
@@ -1999,6 +2120,7 @@ linuxdrv_module_unload(struct linuxdrv_loaded_module *mod)
             break;
         }
     }
+    callback_forget(mod);
     {
         uint32_t d;
         for (d = 0; d < mod->dep_module_count; d++) {
@@ -2010,7 +2132,6 @@ linuxdrv_module_unload(struct linuxdrv_loaded_module *mod)
                 mod->dep_providers[d]->active_modules--;
         }
     }
-    callback_forget(mod);
     ldrv_arena_free(mod->arena_base, mod->arena_size);
     LDRV_FREE(mod);
     return LINUXDRV_OK;
