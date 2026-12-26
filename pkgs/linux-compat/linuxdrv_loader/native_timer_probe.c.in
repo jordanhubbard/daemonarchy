@@ -6,8 +6,26 @@
 #include <sys/errno.h>
 #include <sys/kernel.h>
 #include <sys/module.h>
+#include <sys/sysctl.h>
 #include <compat/linuxkpi/include/linuxdrv_core.h>
 
+static struct linuxdrv_loader_ctx *retained_ctx;
+static void *old_timer,*high_timer;
+static unsigned long long min_delay,max_delay;
+static int passed;
+SYSCTL_DECL(_compat_linuxdrv);
+SYSCTL_INT(_compat_linuxdrv,OID_AUTO,timer_test_passed,CTLFLAG_RD,&passed,0,"Timer/high-resolution fixture passed");
+static int fixture_publish_timers(void *old,void *high,unsigned long long min,unsigned long long max)
+{
+    old_timer=old;high_timer=high;
+    if(!min_delay || min<min_delay)min_delay=min;
+    if(max>max_delay)max_delay=max;
+    return min>=1000000 && min<4000000 ? 0 : -22;
+}
+static const struct linuxdrv_symbol helpers[]={
+    {"fixture_hrtime_ns",(uintptr_t)(const void *)&linuxdrv_hrtimer_now,0x6b790002,1,0,0,LINUXDRV_EM_X86_64},
+    {"fixture_publish_timers",(uintptr_t)(const void *)&fixture_publish_timers,0x6b790003,1,0,0,LINUXDRV_EM_X86_64}
+};
 static int timer_test(int leave_pending)
 {
     struct linuxdrv_loader_ctx *ctx = linuxdrv_loader_ctx_create(PAGE_SHIFT);
@@ -16,13 +34,21 @@ static int timer_test(int leave_pending)
     int error, cleanup_error;
     void (*exit_fn)(void);
     if (ctx == NULL) return ENOMEM;
+    old_timer=high_timer=NULL;
     linuxdrv_sha256_hex(native_fixture, sizeof(native_fixture), digest);
     error = linuxdrv_core_register_kbi(ctx);
+    if (!error) error = linuxdrv_loader_register_symbols(ctx,helpers,2);
     if (!error) error = linuxdrv_loader_allow_sha256(ctx, digest);
     if (!error) error = linuxdrv_elf_load_buffer(ctx, native_fixture,
         sizeof(native_fixture), "", 0, &module);
     if (!error) error = linuxdrv_module_init_run(module);
-    if (!error && linuxdrv_timer_quiescent()) error = LINUXDRV_ERR_IO;
+    if (!error && (linuxdrv_timer_quiescent() || linuxdrv_hrtimer_quiescent() || !old_timer || !high_timer)) error = LINUXDRV_ERR_IO;
+    if(!error && leave_pending==1) {
+        if(linuxdrv_hrtimer_cancel(high_timer)!=1 || !linuxdrv_hrtimer_quiescent())error=LINUXDRV_ERR_IO;
+    }
+    if(!error && leave_pending==2) {
+        if(linuxdrv_timer_shutdown_sync(old_timer)!=1 || !linuxdrv_timer_quiescent())error=LINUXDRV_ERR_IO;
+    }
     if (!error && leave_pending) {
         exit_fn = module->exit_fn;
         module->exit_fn = NULL;
@@ -43,21 +69,27 @@ static int timer_test(int leave_pending)
         if (!error) error = cleanup_error;
     }
     cleanup_error = linuxdrv_loader_ctx_destroy(ctx);
+    if(cleanup_error)retained_ctx=ctx;
     if (!error) error = cleanup_error;
-    if (!error && !linuxdrv_timer_quiescent()) error = LINUXDRV_ERR_BUSY;
+    if (!error && (!linuxdrv_timer_quiescent() || !linuxdrv_hrtimer_quiescent())) error = LINUXDRV_ERR_BUSY;
     if (error) printf("linuxdrv_timer_test: cycle failed %d\n", error);
     return error ? EIO : 0;
 }
 static int timer_modevent(module_t mod __unused, int event, void *arg __unused)
 {
     int error;
-    if (event == MOD_UNLOAD) return 0;
+    if (event == MOD_UNLOAD) {
+        if(retained_ctx && linuxdrv_loader_ctx_destroy(retained_ctx))return EBUSY;
+        retained_ctx=NULL;return 0;
+    }
     if (event != MOD_LOAD) return EOPNOTSUPP;
     error = timer_test(0);
     if (!error) error = timer_test(1);
+    if (!error) error = timer_test(2);
+    passed=error==0;
     if (!error) printf("linuxdrv_timer_test: PASS: CRC-bound Linux timers, real jiffies, "
-        "rearm/delete/shutdown and pending-callback unload refusal/drain\n");
-    return error;
+        "rearm/delete/shutdown and pending-callback unload refusal/drain; monotonic high-resolution manual/RESTART callbacks, masked IF, minimum=%lluns maximum=%lluns\n",min_delay,max_delay);
+    return error && retained_ctx ? 0 : error;
 }
 static moduledata_t timer_module = { "linuxdrv_timer_test", timer_modevent, NULL };
 DECLARE_MODULE(linuxdrv_timer_test, timer_module, SI_SUB_DRIVERS, SI_ORDER_MIDDLE);

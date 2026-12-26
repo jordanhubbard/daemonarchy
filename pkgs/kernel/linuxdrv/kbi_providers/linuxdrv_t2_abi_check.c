@@ -3,6 +3,7 @@
  * This checks measured numeric ABI facts without importing Linux definitions.
  */
 #include <linux/srcu.h>
+#include <linux/hrtimer.h>
 #include <linux/slab.h>
 #include <linux/idr.h>
 #include <linux/gfp.h>
@@ -208,3 +209,15 @@ _Static_assert(__builtin_types_compatible_p(typeof(&__srcu_read_lock),int (*)(st
 _Static_assert(__builtin_types_compatible_p(typeof(&__srcu_read_unlock),void (*)(struct srcu_struct *,int)), "SRCU unlock ABI");
 _Static_assert(__builtin_types_compatible_p(typeof(&synchronize_srcu),void (*)(struct srcu_struct *)), "SRCU synchronize ABI");
 _Static_assert(__builtin_types_compatible_p(typeof(&cleanup_srcu_struct),void (*)(struct srcu_struct *)), "SRCU cleanup ABI");
+
+SIZE(HRTIMER_SIZE,hrtimer);
+OFF(HRTIMER_EXPIRES,hrtimer,node.expires);
+OFF(HRTIMER_SOFT,hrtimer,_softexpires);
+OFF(HRTIMER_FN,hrtimer,function);
+OFF(HRTIMER_BASE,hrtimer,base);
+OFF(HRTIMER_STATE,hrtimer,state);
+_Static_assert(CLOCK_MONOTONIC==1 && HRTIMER_MODE_ABS==0 && HRTIMER_MODE_REL==1, "hrtimer profile");
+_Static_assert(HRTIMER_NORESTART==0 && HRTIMER_RESTART==1, "hrtimer restart ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&hrtimer_init),void (*)(struct hrtimer *,clockid_t,enum hrtimer_mode)), "hrtimer init ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&hrtimer_start_range_ns),void (*)(struct hrtimer *,ktime_t,u64,const enum hrtimer_mode)), "hrtimer start ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&hrtimer_cancel),int (*)(struct hrtimer *)), "hrtimer cancel ABI");

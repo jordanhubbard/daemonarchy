@@ -157,6 +157,21 @@ void linuxdrv_srcu_synchronize(void *);
 int linuxdrv_srcu_cleanup_checked(void *);
 void linuxdrv_srcu_cleanup(void *);
 
+
+int linuxdrv_hrtimer_runtime_init(void);
+int linuxdrv_hrtimer_runtime_fini(void);
+int linuxdrv_hrtimer_quiescent(void);
+unsigned linuxdrv_hrtimer_count(void);
+unsigned linuxdrv_hrtimer_rejections(void);
+unsigned linuxdrv_hrtimer_cancellers(void *);
+int64_t linuxdrv_hrtimer_now(void);
+int linuxdrv_hrtimer_init_checked(void *,int,int);
+void linuxdrv_hrtimer_init(void *,int,int);
+int linuxdrv_hrtimer_start_checked(void *,int64_t,uint64_t,int);
+void linuxdrv_hrtimer_start(void *,int64_t,uint64_t,int);
+int linuxdrv_hrtimer_cancel_checked(void *);
+int linuxdrv_hrtimer_cancel(void *);
+
 #ifdef __cplusplus
 }
 #endif

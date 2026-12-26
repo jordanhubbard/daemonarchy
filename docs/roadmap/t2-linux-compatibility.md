@@ -83,6 +83,7 @@ bazel test --config=freebsd --jobs=2 \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_ida_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_srcu_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_timer_test \
+  //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_hrtimer_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_workqueue_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_irq_mmio_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_dma_test \
@@ -1554,6 +1555,91 @@ Final native artifact identities:
 | Sync/SRCU/IDA/wait fixture | `7c51ff3e56e029ffcedcaebddfc196365f9e75839ef031d887a278cf67839f7e` |
 | PCI/DMA/pool fixture | `d06b5947da9cdd2d6bdfb0ff6e0de3d8bdda8b6cf3fc432f3fc70e7c1ce43d2d` |
 | Old T2 kernel refusal audit | `e160ac5794735a1b47366f946eb829d67ca2317db1a948a24e203501450edc3a` |
+
+## Monotonic high-resolution timers (2026-12-26)
+
+Core implements the selected `hrtimer_init`, `hrtimer_start_range_ns` and
+`hrtimer_cancel` call ABI with measured CRCs. The 64-byte object, callback,
+expiry/soft-expiry, base and state offsets and signatures are independently
+header-checked. The selected T2 timestamp timer uses monotonic relative
+125 ms deadlines, a 200 ms allowed range and explicit rearming from a callback
+that returns NORESTART. Its separate `ktime_get_raw` timestamp source remains
+unqualified; an adjusted monotonic clock is not substituted for that import.
+
+The adapter reserves 128 native active records. Initialization consumes no
+record, and first arm/rearm/cancel allocates no memory. Each native record has
+its own high-resolution callout. Absolute native deadlines with explicit zero
+precision avoid hardclock alignment and the native relative-callout default
+coalescing policy. Firing at the soft deadline is permitted within the Linux
+range; the hard expiry remains visible in foreign storage. Very distant
+expiries are rechecked in bounded chunks without sbintime conversion overflow.
+
+Callbacks run with native preemption and x86 interrupts masked and retain code
+leases through return. A callback may rearm explicitly or return RESTART after
+advancing its expiry. A NORESTART callback can free its object: the adapter
+never dereferences that storage after return. Cancellation drains a running
+callback and removes its rearm; multiple cancellers coordinate without
+recycling an active record. Final provider teardown drains native callout
+execution before code can be released.
+
+This profile accepts monotonic absolute/relative default hard timers. Pinned,
+soft and other clock domains remain unsupported. Sleeping cancellation in
+atomic context and self-cancellation are rejected. The foreign base is an
+opaque profile marker; general inline Linux clock-base dereferences are not
+implemented. Binary void/indexless errors stop the caller instead of silently
+losing a timer; native checked helpers report failures, including quota
+exhaustion. Pending/active callbacks keep module unload busy until drained.
+
+Qualification:
+
+- Controller Address/UndefinedBehaviorSanitizer and ThreadSanitizer tests pass
+  for bounds/saturation, expiry metadata, manual/RESTART callbacks, parallel
+  timer progress, two confirmed blocked cancellers, rearm during cancellation,
+  self-free, 128-record capacity/reuse and module-lease unload refusal.
+- Native task `1798326187-919d272d` passes the high-resolution and existing
+  sanitizer regressions, provider builds, test/package analysis, ten targeted
+  Bazel tests and all five non-initializing audits. Eight unchanged tests use
+  cached Bazel results. Host-header/link overrides remain as disclosed above.
+- Build/image task `1798326187-39e1526f` builds all 12 native targets. All 80
+  changed compatibility files match their worker copies; the staged KLDs and
+  DSP application match their outputs. The two-CPU/6 GiB guest exits zero,
+  requires the new `timer_test_passed=1` flag and passes masked-IF callbacks,
+  manual/RESTART rearming and independent pending-timer unload refusal for
+  each timer class. Requested 1 ms callbacks measure 1.230–3.264 ms in this
+  guest. Existing wait/SRCU/DMA/pool/PCI/workqueue, exact DSP and ZFS markers
+  also pass. A failed timer fixture retains any busy context/KLD and leaves
+  its explicit pass flag false, preserving helper-code lifetime.
+- Physical sequential task `1798326362-91419f8c` passes three strict fixture
+  cycles, three DSP cycles and the guarded old T2 kernel audit. Each timer
+  cycle requires `timer_test_passed=1`; measured 1 ms callback ranges are
+  1.000671–1.052258, 1.000682–1.040374 and 1.000678–1.037378 ms. These are
+  synthetic timer observations, not T2 firmware or audio latency. Each DSP
+  cycle again compares 65,536 exact bytes over 80 periods. Native NVMe state
+  is unchanged, test KLDs are unloaded, the temporary audit path is absent
+  and native BCE remains loaded.
+
+The split Core candidate now has 47 provider CRC matches, 51 missing imports,
+seven placeholders and three unqualified imports. After separating the 76
+sibling dependencies, **52 distinct kernel imports remain missing**. Other
+split and old combined counts are unchanged from the SRCU checkpoint above.
+Every audit has zero CRC errors and calls no initializer. Raw clock semantics,
+x86 execution state, actual T2 timestamping, sound and camera acceptance
+remain open. The three pre-existing authority/lock/receipt gates and two skips
+remain unchanged; no passing lifecycle receipt is claimed.
+
+The guest image SHA-256 before boot is
+`e3d6f12de10476ee3d56562275895407965bbbcb261dcab7729e7552c22589ce`.
+Final native artifact identities:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Loader | `aef4e2120f6218581ce2dd9ecf5deb0a9a46075eeca1755ca0eed1ca6933756f` |
+| Core | `25b5e4577f2e0777dc73c41b42c6606850d3c429d47c2c3e525e42a9c5ececf9` |
+| PCI | `42e70d5a2eca3abd4c095895aeef2c47e7672d43f1fd9f98466aff5ec631d065` |
+| ALSA | `434d61eb950c163c0888e42d954afde297d0e4ab8bc5f50a404e957eeb55dedb` |
+| Timer/high-resolution fixture | `fe3e766100a08233df7420f2d7ab86e2c3aa858268d0349a6d3993642adb7693` |
+| Sync/SRCU fixture | `3032086c9760056a79968cf5cde31730f940e64054a39334669c2bcec25f24cf` |
+| Old T2 kernel refusal audit | `3f13dfaa01ecceee562d70a094ab8c837ea70e77cc74fcc94fc81da7b1e1e662` |
 
 ## Remaining implementation and acceptance
 

@@ -6,6 +6,15 @@
  */
 #ifndef LINUXDRV_ABI_6_12_6_X86_64_H
 #define LINUXDRV_ABI_6_12_6_X86_64_H
+#define LDRV_ABI_HRTIMER_SIZE 64U
+#define LDRV_ABI_HRTIMER_EXPIRES 24U
+#define LDRV_ABI_HRTIMER_SOFT 32U
+#define LDRV_ABI_HRTIMER_FN 40U
+#define LDRV_ABI_HRTIMER_BASE 48U
+#define LDRV_ABI_HRTIMER_STATE 56U
+#define LDRV_ABI_CRC_hrtimer_init 0x48879f20U
+#define LDRV_ABI_CRC_hrtimer_start_range_ns 0xd955afa6U
+#define LDRV_ABI_CRC_hrtimer_cancel 0x4a666d56U
 #define LDRV_ABI_SRCU_SIZE 24U
 #define LDRV_ABI_CRC_init_srcu_struct 0xe325f6fdU
 #define LDRV_ABI_CRC_cleanup_srcu_struct 0x04297ac9U
