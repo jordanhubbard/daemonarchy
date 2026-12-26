@@ -1,0 +1,268 @@
+/*- SPDX-License-Identifier: BSD-2-Clause
+ * Manual integration fixture: a synthetic newbus/PCI parent publishes a real
+ * sound(4) PCM device. No physical PCI function or sound hardware is captured.
+ */
+#include <sys/param.h>
+#include <sys/systm.h>
+#include <sys/bus.h>
+#include <sys/callout.h>
+#include <sys/errno.h>
+#include <sys/kernel.h>
+#include <sys/lock.h>
+#include <sys/malloc.h>
+#include <sys/module.h>
+#include <sys/mutex.h>
+#include <sys/priority.h>
+#include <sys/sysctl.h>
+#include <sys/sx.h>
+#include <sys/taskqueue.h>
+#include <sys/time.h>
+#include <compat/linuxkpi/include/linuxdrv_pci.h>
+#include <compat/linuxkpi/include/linuxdrv_alsa.h>
+#include "native_pcm_test.h"
+#include "bus_if.h"
+#include "device_if.h"
+static struct mtx data_lock,clock_lock;
+static struct sx control_lock;
+static struct callout clock_callout;
+static struct task tick_task;
+static struct taskqueue *tick_queue;
+static struct linuxdrv_loader_ctx *ctx;
+static struct linuxdrv_loaded_module *module;
+static struct linuxdrv_callback_ref *tick_lease;
+static struct linuxdrv_pci_dev *model;
+static device_t parent;
+static void *tick_function,*pcm_buffer;
+static unsigned char capture[PCM_TEST_CAPTURE_MAX];
+static unsigned position,stopping=1,backend_override;
+static struct pcm_test_result result={.version=1,.unit=-1};
+SYSCTL_DECL(_compat_linuxdrv);
+static int retire_foreign(void);
+static int cleanup(void);
+static int result_sysctl(SYSCTL_HANDLER_ARGS)
+{
+    struct pcm_test_result snapshot;
+    (void)oidp;(void)arg1;(void)arg2;
+    mtx_lock(&data_lock);snapshot=result;mtx_unlock(&data_lock);
+    return SYSCTL_OUT(req,&snapshot,sizeof(snapshot));
+}
+static int capture_sysctl(SYSCTL_HANDLER_ARGS)
+{
+    unsigned char *snapshot;unsigned length;int error;
+    (void)oidp;(void)arg1;(void)arg2;
+    snapshot=malloc(sizeof(capture),M_TEMP,M_WAITOK);
+    mtx_lock(&data_lock);length=result.bytes;memcpy(snapshot,capture,length);mtx_unlock(&data_lock);
+    error=SYSCTL_OUT(req,snapshot,length);free(snapshot,M_TEMP);return error;
+}
+static int reset_sysctl(SYSCTL_HANDLER_ARGS)
+{
+    int value=0,error;
+    (void)arg1;(void)arg2;
+    error=sysctl_handle_int(oidp,&value,0,req);if(error || !req->newptr)return error;
+    if(value!=1)return EINVAL;
+    sx_xlock(&control_lock);
+    mtx_lock(&data_lock);
+    if(result.running)error=EBUSY;
+    else { result.bytes=result.periods=result.starts=result.stops=0;position=0; }
+    mtx_unlock(&data_lock);sx_xunlock(&control_lock);return error;
+}
+static int busy_sysctl(SYSCTL_HANDLER_ARGS)
+{
+    int value=0,error;
+    (void)arg1;(void)arg2;
+    error=sysctl_handle_int(oidp,&value,0,req);if(error || !req->newptr)return error;
+    if(value!=1)return EINVAL;
+    sx_xlock(&control_lock);
+    if(!module) { sx_xunlock(&control_lock);return EINVAL; }
+    error=retire_foreign();
+    mtx_lock(&data_lock);
+    if(error==EBUSY && module && result.ready) { result.busy_checks++;error=0; }
+    else { result.errors++;error=EIO; }
+    mtx_unlock(&data_lock);sx_xunlock(&control_lock);return error;
+}
+static int finish_sysctl(SYSCTL_HANDLER_ARGS)
+{
+    int value=0,error;
+    (void)arg1;(void)arg2;
+    error=sysctl_handle_int(oidp,&value,0,req);if(error || !req->newptr)return error;
+    if(value!=1)return EINVAL;
+    sx_xlock(&control_lock);error=cleanup();sx_xunlock(&control_lock);return error;
+}
+SYSCTL_PROC(_compat_linuxdrv,OID_AUTO,pcm_test_finish,CTLTYPE_INT|CTLFLAG_RW|CTLFLAG_MPSAFE,0,0,finish_sysctl,"I","Retire the synthetic PCM and retain test results");
+SYSCTL_PROC(_compat_linuxdrv,OID_AUTO,pcm_test_result,CTLTYPE_OPAQUE|CTLFLAG_RD|CTLFLAG_MPSAFE,0,0,result_sysctl,"S,pcm_test_result","Native PCM fixture state");
+SYSCTL_PROC(_compat_linuxdrv,OID_AUTO,pcm_test_capture,CTLTYPE_OPAQUE|CTLFLAG_RD|CTLFLAG_MPSAFE,0,0,capture_sysctl,"S","Captured software PCM bytes");
+SYSCTL_PROC(_compat_linuxdrv,OID_AUTO,pcm_test_reset,CTLTYPE_INT|CTLFLAG_RW|CTLFLAG_MPSAFE,0,0,reset_sysctl,"I","Reset stopped fixture capture");
+SYSCTL_PROC(_compat_linuxdrv,OID_AUTO,pcm_test_try_unload,CTLTYPE_INT|CTLFLAG_RW|CTLFLAG_MPSAFE,0,0,busy_sysctl,"I","Require foreign unload to refuse an open DSP");
+static int fixture_bind(void *card,void *buffer,void *function)
+{
+    device_t *children=NULL;int count=0,error,i,unit=-1;
+    (void)card;
+    if(tick_lease || !buffer || !function)return -22;
+    error=linuxdrv_callback_acquire(function,&tick_lease);if(error)return error;
+    tick_function=function;pcm_buffer=buffer;
+    bus_topo_lock();error=device_get_children(parent,&children,&count);
+    if(!error)for(i=0;i<count;i++)if(!strcmp(device_get_name(children[i]),"pcm"))unit=device_get_unit(children[i]);
+    bus_topo_unlock();free(children,M_TEMP);
+    if(error || unit<0)return -5;
+    mtx_lock(&data_lock);result.unit=unit;result.ready=1;mtx_unlock(&data_lock);return 0;
+}
+static int fixture_trigger(int start)
+{
+    mtx_lock(&data_lock);
+    result.running=!!start;
+    if(start) { position=0;result.starts++; }else result.stops++;
+    mtx_unlock(&data_lock);
+    /* The actual Linux T2 PCM is nonatomic and its trigger can sleep. */
+    pause("pcmtrig",1);return 0;
+}
+static int fixture_step(void *buffer)
+{
+    unsigned offset;int running;
+    mtx_lock(&data_lock);running=result.running;
+    if(running) {
+        if(buffer!=pcm_buffer) { result.errors++;running=0; }
+        else {
+            offset=position*4;
+            if(result.bytes+1024<=sizeof(capture)) { memcpy(capture+result.bytes,(char *)buffer+offset,1024);result.bytes+=1024; }
+            else result.errors++;
+            position=(position+256)%2048;result.periods++;
+        }
+    }
+    mtx_unlock(&data_lock);return running;
+}
+static unsigned long fixture_position(void)
+{ unsigned p;mtx_lock(&data_lock);p=position;mtx_unlock(&data_lock);return p; }
+static void fixture_event(int event)
+{
+    mtx_lock(&data_lock);
+    if(event==1)result.opens++;
+    else if(event==2)result.closes++;
+    else if(event==3)result.exits++;
+    else result.errors++;
+    mtx_unlock(&data_lock);
+}
+#define H(n,f,c) {n,(uintptr_t)(void *)(f),c,1,0,0,LINUXDRV_EM_X86_64}
+static const struct linuxdrv_symbol helpers[]={
+    H("fixture_pcm_bind",fixture_bind,0x74a90001),H("fixture_pcm_trigger",fixture_trigger,0x74a90002),
+    H("fixture_pcm_step",fixture_step,0x74a90003),H("fixture_pcm_position",fixture_position,0x74a90004),
+    H("fixture_pcm_event",fixture_event,0x74a90005),
+};
+static int parent_attach(device_t dev) { (void)dev;return 0; }
+static device_method_t parent_methods[]={
+    DEVMETHOD(device_attach,parent_attach),DEVMETHOD(device_detach,bus_generic_detach),
+    DEVMETHOD(bus_print_child,bus_generic_print_child),DEVMETHOD_END
+};
+static driver_t parent_driver={"linuxdrv_pci",parent_methods,0};
+static int model_read(void *dev,unsigned offset,unsigned width,uint32_t *value)
+{ if(dev!=parent || offset!=4 || width!=2)return -22;*value=0;return 0; }
+static int model_rescan(void)
+{
+    struct linuxdrv_pci_dev_spec spec={0};
+    spec.domain=47;spec.bus=1;spec.slot=1;spec.vendor=0xffff;spec.device=0xff02;spec.native_device=parent;
+    return linuxdrv_pci_probe_device(&spec,&model);
+}
+static int model_detach(void *dev)
+{
+    int error;
+    if(dev!=parent || !model)return -19;
+    error=linuxdrv_pci_remove_device(model);if(!error)model=NULL;return error;
+}
+static const struct linuxdrv_pci_backend model_backend={
+    .abi_version=LINUXDRV_PCI_BACKEND_ABI_VERSION,.struct_size=sizeof(struct linuxdrv_pci_backend),
+    .rescan=model_rescan,.config_read=model_read,.detach=model_detach,
+};
+static void tick_worker(void *argument,int pending)
+{ (void)argument;(void)pending;if(tick_lease)(void)linuxdrv_call0(tick_function); }
+static void clock_tick(void *argument)
+{
+    (void)argument;mtx_assert(&clock_lock,MA_OWNED);
+    if(!stopping) { taskqueue_enqueue(tick_queue,&tick_task);callout_reset_sbt(&clock_callout,SBT_1S*256/48000,0,clock_tick,NULL,0); }
+}
+static void start_clock(void)
+{ mtx_lock(&clock_lock);stopping=0;callout_reset(&clock_callout,1,clock_tick,NULL);mtx_unlock(&clock_lock); }
+static void stop_clock(void)
+{
+    mtx_lock(&clock_lock);stopping=1;callout_stop(&clock_callout);mtx_unlock(&clock_lock);
+    callout_drain(&clock_callout);if(tick_queue)taskqueue_drain(tick_queue,&tick_task);
+}
+static int retire_foreign(void)
+{
+    int error;
+    stop_clock();linuxdrv_callback_release(tick_lease);tick_lease=NULL;
+    if(!module)return 0;
+    error=linuxdrv_module_unload(module);
+    if(error) {
+        if(module->state!=LINUXDRV_MOD_UNLOADING && tick_function &&
+            !linuxdrv_callback_acquire(tick_function,&tick_lease))start_clock();
+        return error<0 ? -error : error;
+    }
+    module=NULL;mtx_lock(&data_lock);result.ready=0;mtx_unlock(&data_lock);tick_function=pcm_buffer=NULL;
+    return 0;
+}
+static int cleanup(void)
+{
+    int error=retire_foreign();
+    if(error)return error;
+    if(ctx) { error=linuxdrv_loader_ctx_destroy(ctx);if(error)return -error;ctx=NULL; }
+    linuxdrv_memory_drain();
+    if(linuxdrv_alsa_card_count() || linuxdrv_pci_device_count() || linuxdrv_pci_driver_count() || !linuxdrv_memory_quiescent())return EBUSY;
+    if(backend_override) { error=linuxdrv_pci_freebsd_init();if(error)return -error;backend_override=0; }
+    if(parent) {
+        bus_topo_lock();error=device_delete_child(root_bus,parent);bus_topo_unlock();
+        if(error)return error;parent=NULL;
+    }
+    if(tick_queue) { taskqueue_free(tick_queue);tick_queue=NULL; }
+    return 0;
+}
+static int load(void)
+{
+    char sha[65];int error;
+    if(linuxdrv_alsa_card_count() || linuxdrv_pci_device_count() || linuxdrv_pci_driver_count())return EBUSY;
+    tick_queue=taskqueue_create_fast("linuxdrv PCM",M_WAITOK,taskqueue_thread_enqueue,&tick_queue);
+    if(!tick_queue || taskqueue_start_threads(&tick_queue,1,PI_SOFT+4,"linuxdrv PCM"))return ENOMEM;
+    bus_topo_lock();parent=device_add_child(root_bus,"linuxdrv_pci",DEVICE_UNIT_ANY);
+    error=parent ? device_set_driver(parent,&parent_driver) : ENOMEM;
+    if(!error) { device_set_desc(parent,"Synthetic Linux PCM test parent");error=device_attach(parent); }
+    bus_topo_unlock();if(error)return error;
+    error=linuxdrv_pci_set_backend(&model_backend);if(error)return -error;backend_override=1;
+    ctx=linuxdrv_loader_ctx_create(12);if(!ctx)return ENOMEM;
+    error=linuxdrv_loader_register_symbols(ctx,helpers,nitems(helpers));
+    if(!error)error=linuxdrv_core_register_kbi(ctx);
+    if(!error)error=linuxdrv_pci_register_kbi(ctx);
+    if(!error)error=linuxdrv_alsa_register_kbi(ctx);
+    linuxdrv_sha256_hex(native_fixture,sizeof(native_fixture),sha);
+    if(!error)error=linuxdrv_loader_allow_sha256(ctx,sha);
+    if(!error)error=linuxdrv_elf_load_buffer(ctx,native_fixture,sizeof(native_fixture),"",0,&module);
+    if(!error)error=linuxdrv_module_init_run(module);
+    if(error || !result.ready || linuxdrv_pci_failed_probe_count())return error<0 ? -error : error ? error : EIO;
+    start_clock();return 0;
+}
+static int modevent(module_t mod,int event,void *arg)
+{
+    int error;(void)mod;(void)arg;
+    if(event==MOD_LOAD) {
+        sx_init(&control_lock,"PCM fixture control");
+        mtx_init(&data_lock,"PCM fixture data",NULL,MTX_DEF);mtx_init(&clock_lock,"PCM fixture clock",NULL,MTX_DEF);
+        callout_init_mtx(&clock_callout,&clock_lock,0);TASK_INIT(&tick_task,0,tick_worker,NULL);
+        error=load();mtx_lock(&data_lock);result.error=error;mtx_unlock(&data_lock);
+        if(error)printf("linuxdrv_pcm_test: initialization failed %d; retained for explicit cleanup\n",error);
+        else printf("linuxdrv_pcm_test: real sound(4) device pcm%d ready; synthetic data sink only\n",result.unit);
+        return 0;
+    }
+    if(event!=MOD_UNLOAD)return EOPNOTSUPP;
+    sx_xlock(&control_lock);
+    error=cleanup();if(error) { sx_xunlock(&control_lock);return error; }
+    error=result.error || result.errors || result.opens!=1 || result.closes!=1 || result.exits!=1 || !result.starts || !result.stops;
+    printf("linuxdrv_pcm_test: %s: opens=%u closes=%u exits=%u starts=%u stops=%u periods=%u errors=%u\n",
+        error ? "FAIL" : "PASS",result.opens,result.closes,result.exits,result.starts,result.stops,result.periods,result.errors);
+    sx_xunlock(&control_lock);sx_destroy(&control_lock);
+    mtx_destroy(&clock_lock);mtx_destroy(&data_lock);
+    return 0;
+}
+static moduledata_t data={"linuxdrv_pcm_test",modevent,NULL};
+DECLARE_MODULE(linuxdrv_pcm_test,data,SI_SUB_DRIVERS,SI_ORDER_MIDDLE);
+MODULE_VERSION(linuxdrv_pcm_test,1);
+MODULE_DEPEND(linuxdrv_pcm_test,linuxdrv_loader,3,3,3);
+MODULE_DEPEND(linuxdrv_pcm_test,linuxdrv_core,1,1,1);
+MODULE_DEPEND(linuxdrv_pcm_test,linuxdrv_pci,2,2,2);
+MODULE_DEPEND(linuxdrv_pcm_test,linuxdrv_alsa,2,2,2);

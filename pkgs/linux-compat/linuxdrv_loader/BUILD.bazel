@@ -189,6 +189,53 @@ kmod(
     tags = ["manual"],
 )
 
+genrule(
+    name = "native_pcm_test_source",
+    testonly = True,
+    srcs = [
+        "native_pcm_fixture.c",
+        "native_pcm_probe.c.in",
+        "native_pcm_test.h",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h",
+    ],
+    outs = ["native_pcm_probe.c"],
+    cmd = """set -eu
+work=$$(mktemp -d "$${TMPDIR:-/tmp}/linuxdrv-pcm.XXXXXX")
+trap 'rm -rf "$$work"' EXIT
+cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
+  -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fno-stack-protector -fno-asynchronous-unwind-tables \\
+  -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h) \\
+  -c $(location native_pcm_fixture.c) -o "$$work/fixture.ko"
+readelf -r "$$work/fixture.ko" > "$$work/relocations"
+grep -q R_X86_64_32S "$$work/relocations"
+python3 -c 'import pathlib,sys; b=pathlib.Path(sys.argv[1]).read_bytes(); pathlib.Path(sys.argv[3]).write_text("static const unsigned char native_fixture[] = {" + ",".join(str(x) for x in b) + "};\\n" + pathlib.Path(sys.argv[2]).read_text())' "$$work/fixture.ko" $(location native_pcm_probe.c.in) $@
+python3 -c 'import pathlib,sys; p=pathlib.Path(sys.argv[1]); p.write_text(p.read_text().replace(chr(35)+"include "+chr(34)+"native_pcm_test.h"+chr(34), pathlib.Path(sys.argv[2]).read_text()))' $@ $(location native_pcm_test.h)
+""",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+
+kmod(
+    name = "linuxdrv_pcm_test",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:native_pcm_probe.c"],
+    local = [":native_pcm_test_source"],
+    export_syms_kind = "no",
+    tags = ["manual"],
+)
+
+genrule(
+    name = "native_pcm_user",
+    testonly = True,
+    srcs = ["native_pcm_user.c", "native_pcm_test.h"],
+    outs = ["linuxdrv_pcm_user"],
+    executable = True,
+    cmd = "cc -O2 -Wall -Wextra -Werror -static -I$$(dirname $(location native_pcm_test.h)) $(location native_pcm_user.c) -o $@",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+
 daemonarchy_pkg(
     name = "linuxdrv_loader_pkg",
     aliases = ["linuxdrv-loader-kmod"],

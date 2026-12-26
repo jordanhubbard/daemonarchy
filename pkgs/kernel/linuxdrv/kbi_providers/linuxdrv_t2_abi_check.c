@@ -32,6 +32,7 @@ _Static_assert(__builtin_types_compatible_p(typeof(&kfree), void (*)(const void 
 _Static_assert(__builtin_types_compatible_p(typeof(&kvfree), void (*)(const void *)), "kvfree ABI");
 _Static_assert(__builtin_types_compatible_p(typeof(&vfree), void (*)(const void *)), "vfree ABI");
 _Static_assert(__builtin_types_compatible_p(typeof(&kmemdup_noprof), void *(*)(const void *,size_t,gfp_t)), "kmemdup ABI");
+_Static_assert(SNDRV_PCM_TRIGGER_START==LDRV_ABI_PCM_TRIGGER_START && SNDRV_PCM_TRIGGER_STOP==LDRV_ABI_PCM_TRIGGER_STOP, "PCM trigger commands");
 #define SIZE(n,t) _Static_assert(sizeof(struct t) == LDRV_ABI_##n, #n)
 #define OFF(n,t,f) _Static_assert(__builtin_offsetof(struct t,f) == LDRV_ABI_##n, #n)
 _Static_assert(__builtin_types_compatible_p(typeof(&ioread32), unsigned int (*)(const void *)), "ioread32 ABI");

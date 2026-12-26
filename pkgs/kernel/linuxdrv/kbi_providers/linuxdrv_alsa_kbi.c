@@ -41,7 +41,7 @@ struct linuxdrv_alsa_stream {
     unsigned references,operations,lock_users;
     _Alignas(8) unsigned char mutex[A(MUTEX_SIZE)],operation_mutex[A(MUTEX_SIZE)];
     uint32_t spin;
-    uint64_t last_position,hw_total;
+    uint64_t last_position,hw_total,period_position;
     struct linuxdrv_pcm_params params;
     struct linuxdrv_alsa_stream *next;
 };
@@ -342,7 +342,7 @@ int linuxdrv_snd_card_register(void *object)
 static int quiesce_card(void *object,struct alsa_card **result)
 {
     struct alsa_card *c;struct alsa_pcm *p;struct linuxdrv_alsa_stream *s;
-    int error=0,published;
+    int error=0,published,was_closing;
     lock();c=find_card(object);
     if(!c) { unlock();return -22; }
     if(c->references || c->free_busy || c->publishing) { unlock();return -16; }
@@ -350,8 +350,11 @@ static int quiesce_card(void *object,struct alsa_card **result)
     for(p=c->pcms;p;p=p->next) for(s=p->streams;s;s=s->next)
         if(s->running || (s->opened && !c->published && !c->closing))error=-16;
     if(error) { unlock();return error; }
-    c->free_busy=1;c->closing=1;published=c->published;unlock();
+    c->free_busy=1;was_closing=c->closing;c->closing=1;published=c->published;unlock();
     if(published)error=c->backend->unpublish(object);
+    if(error==LINUXDRV_ALSA_UNPUBLISH_BUSY) {
+        lock();c->free_busy=0;c->closing=was_closing;unlock();return -16;
+    }
     if(!error)for(p=c->pcms;p && !error;p=p->next)for(s=p->streams;s && !error;s=s->next)
         if(s->opened)error=linuxdrv_alsa_stream_close(s);
     lock();if(!error || !published)c->published=0;
@@ -506,6 +509,7 @@ static int stream_configure_impl(struct linuxdrv_alsa_stream *s, const struct li
         ldrv_w64(s->control,A(SND_PCM_CONTROL_APPL_PTR),0);
         ldrv_w64(s->status,A(SND_PCM_STATUS_HW_PTR),0);
         s->last_position=0; s->hw_total=0;
+        lock();s->period_position=0;unlock();
         set_state(s,2); /* PREPARED */
     }
     return 0;
@@ -516,7 +520,7 @@ static int stream_trigger_impl(struct linuxdrv_alsa_stream *s, int start)
     const void *fn;
     if (!s || !s->configured || !!start == !!s->running) return -22;
     fn = operation(s, 6);
-    error = fn ? (int)linuxdrv_call2(fn, (uintptr_t)s->object, start ? 0 : 1) : -38;
+    error = fn ? (int)linuxdrv_call2(fn, (uintptr_t)s->object, start ? A(PCM_TRIGGER_START) : A(PCM_TRIGGER_STOP)) : -38;
     if (!error) { s->running = !!start; set_state(s,start ? 3 : 2); }
     return error;
 }
@@ -579,6 +583,14 @@ int linuxdrv_alsa_stream_commit(struct linuxdrv_alsa_stream *s,uint64_t frames)
     unsigned long flags;int e=operation_get(s,0,0);if(e)return e;
     flags=data_lock(s);e=stream_commit_impl(s,frames);data_unlock(s,flags);operation_put(s,0);return e;
 }
+int linuxdrv_alsa_stream_period_position(struct linuxdrv_alsa_stream *s,uint64_t *frames)
+{
+    int error=0;
+    if(!frames)return -22;
+    lock();s=find_stream(s,1);
+    if(!s || s->pcm->card->retired)error=-19;else *frames=s->period_position;
+    unlock();return error;
+}
 void linuxdrv_snd_pcm_period_elapsed(void *object)
 {
     struct linuxdrv_alsa_stream *s;
@@ -592,6 +604,7 @@ void linuxdrv_snd_pcm_period_elapsed(void *object)
     if(s->running && b && !stream_position_impl(s,&position)) {
         uint64_t delta=(position+s->params.buffer_frames-s->last_position)%s->params.buffer_frames;
         uint64_t boundary=ldrv_u64(s->runtime,A(SND_PCM_RUNTIME_BOUNDARY));
+        lock();s->period_position=position;unlock();
         s->last_position=position;s->hw_total=(s->hw_total+delta)%boundary;
         ldrv_w64(s->status,A(SND_PCM_STATUS_HW_PTR),s->hw_total);notify=1;
     }

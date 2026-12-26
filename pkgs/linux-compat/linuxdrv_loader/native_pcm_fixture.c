@@ -1,0 +1,79 @@
+/*- SPDX-License-Identifier: BSD-2-Clause
+ * Linux-target PCM driver for manual sound(4) integration tests. A synthetic
+ * PCI parent supplies no physical hardware. Period data is captured, not played.
+ */
+static const char name[] __attribute__((used,section(".modinfo")))="name=linuxdrv_pcm_probe";
+static const char license[] __attribute__((used,section(".modinfo")))="license=Dual BSD/GPL";
+struct version { unsigned long crc;char name[56]; };
+#define V(n) {LDRV_ABI_CRC_##n,#n}
+static const struct version versions[] __attribute__((used,section("__versions")))={
+ V(__pci_register_driver),V(snd_card_new),V(snd_card_register),V(snd_card_free),V(snd_pcm_new),V(snd_pcm_set_ops),V(snd_pcm_period_elapsed),
+ {0x74a90001,"fixture_pcm_bind"},{0x74a90002,"fixture_pcm_trigger"},{0x74a90003,"fixture_pcm_step"},
+ {0x74a90004,"fixture_pcm_position"},{0x74a90005,"fixture_pcm_event"}
+};
+extern int __pci_register_driver(void *,void *,const char *),snd_card_new(void *,int,const char *,void *,int,void **);
+extern int snd_card_register(void *),snd_card_free(void *),snd_pcm_new(void *,const char *,int,int,int,void **);
+extern void snd_pcm_set_ops(void *,int,const void *),snd_pcm_period_elapsed(void *);
+extern int fixture_pcm_bind(void *,void *,void *),fixture_pcm_trigger(int);
+extern int fixture_pcm_step(void *);
+extern unsigned long fixture_pcm_position(void);
+extern void fixture_pcm_event(int);
+struct id { unsigned vendor,device,subvendor,subdevice,class_code,class_mask;unsigned long data; };
+static struct id ids[]={{0xffff,0xff02,~0U,~0U,0,0,0},{0}};
+static _Alignas(8) unsigned char driver[LDRV_ABI_PCI_DRIVER_SIZE] __attribute__((used));
+static _Alignas(4096) unsigned char buffer[8192];
+static void *card,*substream;
+static int open_stream(void *s)
+{
+ char *r=*(void **)((char *)s+LDRV_ABI_SND_PCM_SUBSTREAM_RUNTIME);
+ char *h=r+LDRV_ABI_SND_PCM_RUNTIME_HW;
+ *(unsigned long *)(h+8)=1UL<<2;*(unsigned *)(h+20)=*(unsigned *)(h+24)=48000;
+ *(unsigned *)(h+28)=*(unsigned *)(h+32)=2;
+ *(unsigned long *)(h+40)=8192;*(unsigned long *)(h+48)=1024;*(unsigned long *)(h+56)=4096;
+ fixture_pcm_event(1);return 0;
+}
+static int close_stream(void *s) { (void)s;fixture_pcm_event(2);return 0; }
+static int hw_free(void *s) { (void)s;return 0; }
+static int prepare(void *s) { (void)s;return 0; }
+static int hw_params(void *s,void *p)
+{
+ char *r=*(void **)((char *)s+LDRV_ABI_SND_PCM_SUBSTREAM_RUNTIME);(void)p;
+ *(void **)(r+LDRV_ABI_SND_PCM_RUNTIME_DMA_AREA)=buffer;
+ *(unsigned long *)(r+LDRV_ABI_SND_PCM_RUNTIME_DMA_ADDR)=0;
+ *(unsigned long *)(r+LDRV_ABI_SND_PCM_RUNTIME_DMA_BYTES)=sizeof(buffer);return 0;
+}
+static int trigger(void *s,int command)
+{
+ (void)s;
+ if(command!=LDRV_ABI_PCM_TRIGGER_START && command!=LDRV_ABI_PCM_TRIGGER_STOP)return -22;
+ return fixture_pcm_trigger(command==LDRV_ABI_PCM_TRIGGER_START);
+}
+static unsigned long pointer(void *s) { (void)s;return fixture_pcm_position(); }
+static void tick(void)
+{ if(fixture_pcm_step(buffer))snd_pcm_period_elapsed(substream); }
+static void *ops[9]={open_stream,close_stream,0,hw_params,hw_free,prepare,trigger,0,pointer};
+static int probe(void *device,const void *id)
+{
+ void *pcm;int error;(void)id;
+ error=snd_card_new((char *)device+LDRV_ABI_PCI_DEV_DEVICE,-1,"capture",0,0,&card);
+ if(error)return error;
+ error=snd_pcm_new(card,"Linux PCM capture fixture",0,1,0,&pcm);if(error)return error;
+ *((unsigned char *)pcm+LDRV_ABI_SND_PCM_NONATOMIC)=1;
+ snd_pcm_set_ops(pcm,0,ops);
+ error=snd_card_register(card);if(error)return error;
+ substream=*(void **)((char *)pcm+LDRV_ABI_SND_PCM_STREAMS+LDRV_ABI_SND_PCM_STR_SUBSTREAM);
+ return fixture_pcm_bind(card,buffer,tick);
+}
+static void remove_device(void *device)
+{ (void)device;if(card) { if(snd_card_free(card))fixture_pcm_event(5);else card=0; } }
+int init_module(void)
+{
+ void *object;
+ __asm__ volatile("movq $driver,%0":"=r"(object));
+ *(void **)((char *)object+LDRV_ABI_PCI_DRIVER_NAME)="Linux PCM capture fixture";
+ *(void **)((char *)object+LDRV_ABI_PCI_DRIVER_IDS)=ids;
+ *(void **)((char *)object+LDRV_ABI_PCI_DRIVER_PROBE)=probe;
+ *(void **)((char *)object+LDRV_ABI_PCI_DRIVER_REMOVE)=remove_device;
+ return __pci_register_driver(object,0,"Linux PCM capture fixture");
+}
+void cleanup_module(void) { fixture_pcm_event(3); }

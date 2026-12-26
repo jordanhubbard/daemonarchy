@@ -37,6 +37,9 @@ struct linuxdrv_pcm_caps {
 
 /* The backend must publish actual OS channels or return an error. */
 #define LINUXDRV_ALSA_BACKEND_ABI_VERSION 2U
+/* No-progress busy: unpublish changed no native object or admission state.
+ * The common layer restores card admission and reports EBUSY to its caller. */
+#define LINUXDRV_ALSA_UNPUBLISH_BUSY (-4096)
 struct linuxdrv_alsa_backend {
     unsigned abi_version, struct_size;
     int (*publish)(void *card, void *parent);
@@ -81,6 +84,8 @@ int linuxdrv_alsa_stream_trigger(struct linuxdrv_alsa_stream *stream, int start)
 int linuxdrv_alsa_stream_close(struct linuxdrv_alsa_stream *stream);
 int linuxdrv_alsa_stream_buffer(struct linuxdrv_alsa_stream *stream,
     void **address, uint64_t *physical, size_t *bytes);
+/* Non-sleeping snapshot of the last period sample; invokes no foreign code. */
+int linuxdrv_alsa_stream_period_position(struct linuxdrv_alsa_stream *, uint64_t *);
 int linuxdrv_alsa_stream_position(struct linuxdrv_alsa_stream *stream,
     uint64_t *frames);
 int linuxdrv_alsa_stream_commit(struct linuxdrv_alsa_stream *stream,

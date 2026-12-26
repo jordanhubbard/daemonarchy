@@ -14,3 +14,4 @@ linuxdrv_snd_pcm_stream_lock_irqsave
 linuxdrv_snd_pcm_stream_unlock_irqrestore
 linuxdrv_alsa_stream_retain
 linuxdrv_alsa_stream_release
+linuxdrv_alsa_stream_period_position

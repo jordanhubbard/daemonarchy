@@ -6,6 +6,8 @@
  */
 #ifndef LINUXDRV_ABI_6_12_6_X86_64_H
 #define LINUXDRV_ABI_6_12_6_X86_64_H
+#define LDRV_ABI_PCM_TRIGGER_START 1U
+#define LDRV_ABI_PCM_TRIGGER_STOP 0U
 #define LDRV_ABI_CRC_kmalloc_caches 0x39520690U
 #define LDRV_ABI_CRC___kmalloc_cache_noprof 0x545408a0U
 #define LDRV_ABI_CRC___kmalloc_noprof 0x52c5c991U

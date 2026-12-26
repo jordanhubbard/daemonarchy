@@ -52,6 +52,7 @@ static void callback_open(struct callback_owner *owner, void *function)
 static int publish_error, unpublish_error, publications, periods, starts, stops;
 static unsigned char dma[8192];
 static uint64_t hw_position;
+static unsigned pointer_calls;
 static int hw_free_error,close_error,reenter_period;
 static unsigned pointer_block,pointer_entered,pointer_release;
 static int pcm_hwfree(void *s) { (void)s;return hw_free_error; }
@@ -77,10 +78,10 @@ static int pcm_params(void *s, const void *p)
     return 0;
 }
 static int pcm_trigger(void *s, int command)
-{ (void)s; if(command==0) starts++; else if(command==1) stops++; else return -22; return 0; }
+{ (void)s; if(command==1) starts++; else if(command==0) stops++; else return -22; return 0; }
 static uint64_t pcm_pointer(void *s)
 {
-    (void)s;
+    (void)s;__atomic_add_fetch(&pointer_calls,1,__ATOMIC_RELAXED);
     if(__atomic_load_n(&pointer_block,__ATOMIC_ACQUIRE)) {
         __atomic_store_n(&pointer_entered,1,__ATOMIC_RELEASE);
         while(!__atomic_load_n(&pointer_release,__ATOMIC_ACQUIRE)) { struct timespec pause={0,1000000};nanosleep(&pause,NULL); }
@@ -93,7 +94,7 @@ static int publish(void *c,void *parent)
 static int unpublish(void *c) { (void)c; if(unpublish_error) return unpublish_error; if(publications)publications--; return 0; }
 static void period(struct linuxdrv_alsa_stream *s,void *cookie)
 { assert(s); assert(cookie==(void *)(uintptr_t)9); periods++;
-    if(reenter_period) { uint64_t pos;assert(!linuxdrv_alsa_stream_position(s,&pos)); } }
+    if(reenter_period) { uint64_t pos;unsigned calls=__atomic_load_n(&pointer_calls,__ATOMIC_RELAXED);assert(!linuxdrv_alsa_stream_period_position(s,&pos) && pos==hw_position);assert(calls==__atomic_load_n(&pointer_calls,__ATOMIC_RELAXED));assert(!linuxdrv_alsa_stream_position(s,&pos)); } }
 
 static void test_pcm(void)
 {
@@ -148,6 +149,12 @@ static void test_pcm(void)
     hw_position=128; assert(linuxdrv_alsa_stream_position(s,&position)==0 && position==128);
     hw_position=2048; assert(linuxdrv_alsa_stream_position(s,&position)==-5);
     assert(linuxdrv_alsa_stream_close(s)==0 && stops==1);
+    unpublish_error=LINUXDRV_ALSA_UNPUBLISH_BUSY;
+    assert(linuxdrv_snd_card_free(card)==-16);
+    assert(linuxdrv_alsa_stream_open(s,&caps)==0);
+    assert(linuxdrv_alsa_stream_configure(s,&p)==0);
+    assert(linuxdrv_alsa_stream_trigger(s,1)==0);
+    assert(linuxdrv_alsa_stream_close(s)==0);
     unpublish_error=-16; assert(linuxdrv_snd_card_free(card)==-16);
     unpublish_error=0; assert(linuxdrv_snd_card_free(card)==0 && publications==0);
     for(i=0;i<5;i++)assert(linuxdrv_loader_ctx_destroy(owners[i].ctx)==0);

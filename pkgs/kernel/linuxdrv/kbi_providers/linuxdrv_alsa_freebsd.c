@@ -8,6 +8,7 @@
 #include <sys/kernel.h>
 #include <sys/module.h>
 #include <sys/malloc.h>
+#include <sys/refcount.h>
 #include <dev/sound/pcm/sound.h>
 #include "../include/linuxdrv_alsa.h"
 #include "../include/linuxdrv_pci.h"
@@ -27,6 +28,7 @@ struct native_pcm {
     struct pcmchan_caps caps;
     uint32_t formats[2];
     uint32_t period_bytes, buffer_bytes, last_pointer;
+    int detaching;
     struct native_pcm *next;
 };
 static struct native_pcm *native_channels;
@@ -108,6 +110,7 @@ static int channel_trigger(kobj_t obj,void *arg,int command)
     (void)obj;
     error=linuxdrv_alsa_stream_retain(n->stream);
     if(error) return -error;
+    if(command==PCMTRIG_START)n->last_pointer=0;
     CHN_UNLOCK(n->channel);
     if(command==PCMTRIG_START) {
         error=linuxdrv_alsa_stream_commit(n->stream,n->params.buffer_frames);
@@ -123,17 +126,10 @@ static int channel_trigger(kobj_t obj,void *arg,int command)
 static uint32_t channel_getptr(kobj_t obj,void *arg)
 {
     struct native_pcm *n=arg;
-    uint64_t frames;
     (void)obj;
-    uint32_t pointer;
-    if(linuxdrv_alsa_stream_retain(n->stream)) return n->last_pointer;
-    CHN_UNLOCK(n->channel);
-    if(!linuxdrv_alsa_stream_position(n->stream,&frames))
-        pointer=frames*n->params.channels*(n->params.sample_bits/8);
-    else pointer=UINT32_MAX;
-    CHN_LOCK(n->channel);
-    if(pointer!=UINT32_MAX)n->last_pointer=pointer;
-    linuxdrv_alsa_stream_release(n->stream);
+    /* sound(4) expects getptr to preserve its channel lock. A foreign pointer
+     * may sleep; dropping this lock permits stale concurrent pointer commits.
+     * Period notification samples Linux first and publishes this cache. */
     return n->last_pointer;
 }
 static struct pcmchan_caps *channel_getcaps(kobj_t obj,void *arg)
@@ -152,6 +148,7 @@ static int pcm_native_attach(device_t dev)
     char status[SND_STATUSLEN];
     int error;
     pcm_init(dev,n);
+    pcm_setflags(dev,pcm_getflags(dev)|SD_F_MPSAFE);
     error=pcm_addchan(dev,direction,&binary_pcm_class,n);
     if(error) { (void)pcm_unregister(dev); return error; }
     snprintf(status,sizeof(status),"Linux binary PCM on %s",device_get_nameunit(device_get_parent(dev)));
@@ -159,18 +156,44 @@ static int pcm_native_attach(device_t dev)
     if(error) (void)pcm_unregister(dev);
     return error;
 }
-static int pcm_native_detach(device_t dev) { return pcm_unregister(dev); }
+static int pcm_native_detach(device_t dev)
+{
+    struct native_pcm *n=device_get_ivars(dev);
+    /* Only card/PCI quiesce may tear down channels and their foreign leases. */
+    if(!n || !n->detaching)return EBUSY;
+    return pcm_unregister(dev);
+}
 static int native_unpublish(void *card)
 {
     struct native_pcm **link=&native_channels;
     int result=0;
     bus_topo_lock();
+    /* Refuse ordinary unload while a DSP client or mapping owns a channel.
+     * Preflight every child before changing any publication. */
+    for(struct native_pcm *n=native_channels;n;n=n->next) {
+        struct snddev_info *d;
+        struct pcm_channel *c;
+        int busy=0;
+        if(n->card!=card)continue;
+        d=device_get_softc(n->dev);if(!PCM_ALIVE(d))continue;
+        PCM_ACQUIRE(d);
+        if(!CHN_EMPTY(d,channels.pcm.opened))busy=1;
+        CHN_FOREACH(c,d,channels.pcm) {
+            CHN_LOCK(c);
+            if((c->bufhard && refcount_load(&c->bufhard->refcount)>1) ||
+                (c->bufsoft && refcount_load(&c->bufsoft->refcount)>1))busy=1;
+            CHN_UNLOCK(c);
+        }
+        PCM_RELEASE(d);
+        if(busy) { bus_topo_unlock();return LINUXDRV_ALSA_UNPUBLISH_BUSY; }
+    }
     while(*link) {
         struct native_pcm *n=*link;
         int error;
         if(n->card!=card) { link=&n->next; continue; }
+        n->detaching=1;
         error=device_delete_child(device_get_parent(n->dev),n->dev);
-        if(error) { result=-error;break; }
+        if(error) { n->detaching=0;result=-error;break; }
         *link=n->next;
         free(n,M_LINUXDRV_PCM);
     }
@@ -201,8 +224,14 @@ static int native_publish(void *card,void *parent)
 static void native_period(struct linuxdrv_alsa_stream *stream,void *cookie)
 {
     struct native_pcm *n=cookie;
-    (void)stream;
-    if(n && n->channel) chn_intr(n->channel);
+    if(n && n->channel) {
+        uint64_t frames;
+        CHN_LOCK(n->channel);
+        if(!linuxdrv_alsa_stream_period_position(stream,&frames))
+            n->last_pointer=(uint32_t)(frames*n->params.channels*(n->params.sample_bits/8));
+        CHN_UNLOCK(n->channel);
+        chn_intr(n->channel);
+    }
 }
 static const struct linuxdrv_alsa_backend native_backend={
     .abi_version=LINUXDRV_ALSA_BACKEND_ABI_VERSION,.struct_size=sizeof(struct linuxdrv_alsa_backend),

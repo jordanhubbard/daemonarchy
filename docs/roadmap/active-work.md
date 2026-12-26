@@ -1868,7 +1868,8 @@ remains open; report files do not establish a passing gate.
   - [x] Implement measured virtual-page handles, streaming DMA/sync and SG ownership/rollback with native bus mappings; pass sanitizers, three native Bazel tests, high-memory/32-bit-mask QEMU transfers, streaming-only unload refusal/retry and physical ownership checks.
   - [x] Implement ALSA ABI 2 stream locks, PCM callback leases/reentry and PCI pre-remove/card lifetime; pass sanitizers, native guest and three physical mock-backend cycles. Real native sound I/O remains unqualified.
   - [x] Replace raw GFP/cache forwarding with measured heap/vmalloc/page ownership, realloc preservation, IRQ-safe allocation/cleanup reserves and deferred frees; pass header checks, sanitizers, four native Bazel tests, final guest and three physical fixture cycles.
-  - [ ] Finish native PCM I/O and USB buffer/callback retention, ALSA jacks/routing and USB HCD bridge; extend the selected allocation profile as needed.
+  - [x] Fix Linux START/STOP mapping and native getptr locking; qualify real sound(4) DSP writes with a synthetic Linux PCM sink, exact 65,536-byte comparison, sleeping trigger, open-client unload refusal/resume and cleanup in a guest and three physical cycles.
+  - [ ] Qualify real T2 PCM buffering/routing, USB buffer/callback retention, ALSA jacks and USB HCD bridge; extend selected profiles as needed.
   - [ ] Qualify full T2 transport replacement in a matching boot environment with rollback and measured performance.
 - **Evidence:**
   - [x] Native targeted module build and sanitizer tests; actual driver dry load fails closed.
