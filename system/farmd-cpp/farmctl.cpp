@@ -28,9 +28,11 @@
 #include "fleet.hpp"
 #include "farm_driver.hpp"
 #include "fleet_ops.hpp"
+#include "fleet_runner.hpp"
 #include "fleet_job.hpp"
 #include "http.hpp"
 #include "mdns.hpp"
+#include "release_build.hpp"
 #include "safe_reboot.hpp"
 #include "update.hpp"
 
@@ -69,12 +71,15 @@ const char* kUsageText =
     "  fleet monitor --farm-config FILE   open an ssh tunnel to each worker of a `farmctl farm` config, then serve the fleet page\n"
     "                         [--supervise] list every worker and keep its tunnel up (a service); [--tunnel-base PORT] [--note NAME=TEXT]...\n"
     "                         serve and monitor: [--listen HOST:PORT] (0.0.0.0:8099 for the LAN) [--mdns [--name N]] announce _farmd-fleet._tcp\n"
+    "                         [--progress-dir DIR]... [--progress-file FILE|RUNDIR]... where the build progress snapshots (or a release.err) are read\n"
     "                         [--cache-url URL]... show the shared Bazel cache (disk and S3-tier use) on the page; monitor reads the farm config's cache_url\n"
     "                         [--controls --controls-token-file FILE] drain/cancel buttons; only with a loopback --listen\n"
     "                         (unreachable workers are skipped with a warning; tunnels are closed on exit)\n"
     "  farm sync|targets|plan|run|stop COMMIT --config FARM.json   static partition of the monorepo targets over the workers of a farm config (farmctl farm --help)\n"
     "  fanout --config FARM.json --commit REF --targets FILE   1:n build of a target list: chunks placed by each worker's own room, retried elsewhere (farmctl fanout --help)\n"
+    "  build world|ports|release [--manifest NAME|FILE]... [--commit REF] [--resume REPORT]   release builds of the manifests on the farm (farmctl build --help; aliases: world, ports, release)\n"
     "  scrape [--interval S] OUTDIR ENDPOINT... [-- CACHE-URL]   append every farmd's /v1/metrics (and the cache's) to per-source .prom files\n"
+    "  srcsync publish|fetch|gc ...   source shards (docs/source-shards.md): publish a commit, assemble a tree from a manifest, drop old trees; see farmctl srcsync --help\n"
 "  mesh members           the mesh as this node sees it: every peer, alive, suspect or dead, and how long since it changed\n"
     "  fleet deploy [--install-only] [--etc DIR] NODE MAXRUN BINDIR -- SSH-COMMAND...   install or refresh farmd on one worker over ssh as the\n"
     "                         ssh user, bound to 127.0.0.1:7391 (BINDIR holds farmd, farmctl, optionally VERSION); a running task survives\n"
@@ -85,6 +90,9 @@ const char* kUsageText =
     "                         the fleet page as a persistent systemd user service on this host\n"
     "  cache relay DEST_HOST:PORT [LISTEN_PORT] [LISTEN_HOST]   TCP relay so VMs reach the shared Bazel cache (default 127.0.0.1:9200)\n"
     "  cache serve DIR PORT [HOST]   throwaway unauthenticated HTTP Bazel cache (/ac/ and /cas/) for a trial\n"
+    "  fleet runner COMMAND   runners as data: plan, add/list/show/update/remove/verify/repair static hosts, create/delete on-demand and cloud runners\n"
+    "                         through provider specs, bootstrap, register, drain (farmctl fleet runner help; docs/fleet-runners.md)\n"
+    "  drain | undrain        stop or resume accepting work on this node (running tasks finish)\n"
     "  safe-reboot [--check|--dry-run]   reboot this host only when no agent session or farm job would be killed (cron; see scripts/fleet/etc)\n"
     "  mesh members           the mesh as this node sees it: every peer, alive, suspect or dead, and how long since it changed\n"
     "  mesh jobs [--local]    the merged job ledger of the mesh (--local: this node only): job, state, owner, epoch, attempts\n"
@@ -245,6 +253,7 @@ struct ServeOpts {
   std::vector<std::string> mdns_addresses;
   MdnsOptions mdns_opt;
   std::map<std::string, std::string> notes;   // worker name -> note
+  std::vector<std::string> progress_dirs, progress_files;   // build progress snapshots shown on the fleet page (default: the well-known directory)
   std::vector<std::string> caches;            // shared Bazel cache URLs shown on the fleet page (monitor: the farm config's cache_url)
   int tunnel_base = 0;                        // monitor: local ports from here (0: the farm config's)
   bool supervise = false;                     // monitor: register every worker, keep its tunnel up
@@ -274,6 +283,7 @@ int serve_fleet(Fleet& fleet, const ServeOpts& o, const char* tail) {
   std::string err;
   if (!o.title.empty()) fleet.title = o.title;
   if (!o.caches.empty()) fleet.caches = o.caches;
+  fleet.progress_dirs = o.progress_dirs; fleet.progress_files = o.progress_files;
   HttpServer srv([&fleet](const Request& rq) { return fleet.handle(rq); });
   if (!srv.listen_tcp(o.listen, &err)) { fprintf(stderr, "farmctl: %s\n", err.c_str()); return kError; }
   srv.start();
@@ -333,6 +343,7 @@ int fleet_monitor(const std::string& cfgpath, const ServeOpts& o) {
   Fleet fleet;
   if (!check_controls(o, &fleet, &err)) { fprintf(stderr, "farmctl: %s\n", err.c_str()); return kUsage; }
   if (fleet.caches.empty() && !cfg.get("cache_url").str().empty()) fleet.caches.push_back(cfg.get("cache_url").str());
+  fleet.progress_dirs = o.progress_dirs; fleet.progress_files = o.progress_files;
   std::vector<Tunnel> tunnels;
   int idx = 0;
   for (const auto& w : cfg.get("workers").arr()) {
@@ -424,8 +435,16 @@ static bool discover_workers(const MdnsOptions& mo, double secs, std::vector<Wor
 
 int main(int argc, char** argv) {
   // The build farm drivers (farm_driver.cpp, fanout.cpp, scrape.cpp) take their own options: they are handed the rest of the command line.
+  if (argc >= 2 && !strcmp(argv[1], "srcsync")) return srcsync_main(std::vector<std::string>(argv + 2, argv + argc));
   if (argc >= 2 && (!strcmp(argv[1], "farm") || !strcmp(argv[1], "fanout") || !strcmp(argv[1], "scrape")))
     return farm_driver_main(argv[1], std::vector<std::string>(argv + 2, argv + argc));
+  // The release engineer's builds (release_build.cpp): `farmctl build world|ports|release`, and `farmctl world|ports|release`.
+  if (argc >= 3 && !strcmp(argv[1], "build"))
+    return farmd::drv::release::entry(argv[2], std::vector<std::string>(argv + 3, argv + argc));
+  if (argc >= 2 && (!strcmp(argv[1], "world") || !strcmp(argv[1], "ports") || !strcmp(argv[1], "release")))
+    return farmd::drv::release::entry(argv[1], std::vector<std::string>(argv + 2, argv + argc));
+  if (argc == 2 && !strcmp(argv[1], "build")) return farmd::drv::release::entry("--help", {});
+  if (argc >= 3 && !strcmp(argv[1], "fleet") && !strcmp(argv[2], "runner")) return runner_main(std::vector<std::string>(argv + 3, argv + argc));
   // Every host runs a farm of one on a local unix socket: with no endpoint given, use that socket when it exists.
   std::string endpoint = default_local_endpoint();
   std::string token_file = getenv("FARMD_TOKEN_FILE") ? getenv("FARMD_TOKEN_FILE") : "";
@@ -481,6 +500,8 @@ int main(int argc, char** argv) {
     else if (!opts_done && a == "--sig") val(&sig_file);
     else if (!opts_done && a == "--farm-config") val(&farm_config);
     else if (!opts_done && a == "--cache-url") { std::string u; val(&u); so.caches.push_back(u); }
+    else if (!opts_done && a == "--progress-dir") { std::string d; val(&d); so.progress_dirs.push_back(d); }
+    else if (!opts_done && a == "--progress-file") { std::string d; val(&d); so.progress_files.push_back(d); }
     else if (!opts_done && a == "--listen") { val(&listen); listen_given = true; }
     else if (!opts_done && a == "--install-only") dep.install_only = true;
     else if (!opts_done && a == "--no-restart") tune.no_restart = true;
@@ -587,6 +608,12 @@ int main(int argc, char** argv) {
              r.body.get("max_running").as_int(), r.body.get("backlog").get("length").as_int(), r.body.get("backlog").get("max").as_int(),
              r.body.get("draining").as_bool() ? "DRAINING" : "accepting");
     }
+    return kOk;
+  }
+  if ((pos[0] == "drain" || pos[0] == "undrain") && pos.size() == 1) {
+    Reply r = c.call("POST", "/v1/" + pos[0]);
+    if (!r.ok()) return fail(r);
+    printf("%s\n", r.body.dump().c_str());
     return kOk;
   }
   if (pos[0] == "capabilities" && pos.size() == 1) {

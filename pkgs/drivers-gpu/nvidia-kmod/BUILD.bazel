@@ -10,7 +10,7 @@ load("//pkgs/drivers:kmod.bzl", "kmod")
 
 package(default_visibility = ["//visibility:public"])
 
-NV = "@source_refs//:pkgs_drivers_nvidia_kmod"
+NV = "@source_refs//:pkgs_drivers_gpu_nvidia_kmod"
 
 VERSION = "595.104.02"
 

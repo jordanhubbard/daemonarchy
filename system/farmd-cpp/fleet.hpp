@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: BSD-2-Clause
 // The fleet registry and its aggregation: one snapshot of every registered farmd, and the fleet web page server.
 #pragma once
+#include <functional>
+#include <map>
+#include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -26,6 +30,17 @@ class Fleet {
   // "reachable": false and an "error"; it never fails the snapshot.
   Json snapshot(int timeout_s = 3) const;
 
+  // The snapshot the fleet page and `farmctl fleet monitor` serve: tolerant of delays.  Each worker is polled with poll_timeout and retried once at
+  // once; a failed poll keeps the LAST GOOD data (the row is never blanked), marked "stale": seconds since it was good, and the worker is shown
+  // unreachable only after fail_polls consecutive failed polls AND more than unreachable_after seconds without a success.  A success clears it.
+  // Per worker it adds: stale, fail_polls, refusing_for (seconds the worker has answered "reject" without a break), and state (accepting | busy |
+  // overloaded | full | draining | connecting | unreachable) where overloaded needs refusing_for >= refuse_after and busy a mean above busy_above.
+  Json monitor_snapshot() const;
+  int poll_timeout = 10;
+  int fail_polls = 3;
+  double unreachable_after = 30, refuse_after = 60, busy_above = 0.80;
+  std::function<double()> clock;   // seconds; the wall clock unless a test sets it
+
   // One worker in detail (capabilities, running, queued and recent finished tasks); {"error":...} when unknown.
   Json worker_detail(const std::string& name, int timeout_s = 3) const;
 
@@ -37,9 +52,16 @@ class Fleet {
   bool controls = false;
   std::string controls_token;   // when set, actions need `Authorization: Bearer <token>`
   std::string title = "farm fleet";
+  // Build progress (release_progress.hpp): where the release driver's snapshots are (directories of RUN_ID.json; files: a snapshot, a release.err or a
+  // run directory). Served at GET /api/progress; with neither set the well-known directory ($FARM_PROGRESS_DIR, ~/.local/state/farmd/progress) is read.
+  std::vector<std::string> progress_dirs, progress_files;
+  Json progress() const;
   std::vector<std::string> caches;   // shared Bazel cache URLs (bazel-remote); shown with their disk and S3-tier use on the fleet page
 
  private:
+  struct WState { Json last_good; double last_ok = 0, first_fail = 0; int fails = 0; double refusing_since = -1; };
+  struct State { std::mutex mu; std::map<std::string, WState> w; };
+  std::shared_ptr<State> st_ = std::make_shared<State>();
   std::vector<WorkerEntry> workers_;
 };
 
@@ -61,6 +83,10 @@ struct Candidate {
 // not accepting, backlog full, wrong arch, excluded, low disk) are described in *skipped as "NAME: reason".
 std::vector<Candidate> rank_workers(const Json& snapshot, const PlaceOptions& opt, std::vector<std::string>* skipped);
 std::string normalize_arch(const std::string& a);
+// A signal of a worker's status.utilization as the pages chart it: the 1-minute mean when the worker reports it, the instantaneous value for an
+// older farmd.  fleet_peak is the instantaneous value (status.utilization.now.X, or the plain key).
+double fleet_mean(const Json& utilization, const std::string& signal);
+double fleet_peak(const Json& utilization, const std::string& signal);
 // Task arguments and label values as shown on the pages: anything that looks like a credential is replaced by ***.
 std::string redact_arg(const std::string& arg, const std::string& previous);
 }  // namespace farmd

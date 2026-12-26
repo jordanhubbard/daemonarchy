@@ -1,0 +1,7 @@
+<map id="graphemebreakdef.h" name="graphemebreakdef.h">
+<area shape="rect" id="Node000001" title="Definitions of internal data structures, declarations of global variables, and function prototypes fo..." alt="" coords="9,5,148,31"/>
+<area shape="rect" id="Node000002" href="$graphemebreakdata_8c.html" title=" " alt="" coords="5,79,152,105"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="81,46,81,79,76,79,76,46"/>
+<area shape="rect" id="Node000003" href="$graphemebreak_8c.html" title="Implementation of the grapheme breaking algorithm as described in Unicode Standard Annex 29." alt="" coords="18,153,139,178"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="81,120,81,152,76,152,76,120"/>
+</map>

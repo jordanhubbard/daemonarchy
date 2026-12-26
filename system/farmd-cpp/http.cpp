@@ -12,8 +12,12 @@
 #include <sys/un.h>
 #include <unistd.h>
 
+#include <fcntl.h>
+
+#include <algorithm>
 #include <cstring>
 #include <sstream>
+#include <vector>
 
 namespace farmd {
 namespace {
@@ -259,17 +263,38 @@ void HttpServer::serve_conn(int fd) {
       resp = handler_(rq);
     }
   }
+  struct stat fst;
+  int ffd = -1;
+  if (!resp.body_file.empty()) {
+    ffd = open(resp.body_file.c_str(), O_RDONLY);
+    if (ffd >= 0 && (fstat(ffd, &fst) != 0 || !S_ISREG(fst.st_mode))) { close(ffd); ffd = -1; }
+    if (ffd < 0) { resp.status = 404; resp.body = "{\"error\":\"not_found\",\"message\":\"no such file\"}"; resp.ctype = "application/json"; resp.body_file.clear(); }
+  }
   std::ostringstream out;
-  out << "HTTP/1.1 " << resp.status << " " << reason(resp.status) << "\r\nContent-Type: " << resp.ctype << "\r\nContent-Length: " << resp.body.size()
+  out << "HTTP/1.1 " << resp.status << " " << reason(resp.status) << "\r\nContent-Type: " << resp.ctype << "\r\nContent-Length: " << (ffd >= 0 ? static_cast<unsigned long long>(fst.st_size) : static_cast<unsigned long long>(resp.body.size()))
       << "\r\nConnection: close\r\n";
   for (const auto& kv : resp.headers) out << kv.first << ": " << kv.second << "\r\n";
   out << "\r\n";
   send_all(io, out.str());
+  if (ffd >= 0) {
+    if (rq.method != "HEAD") {
+      std::vector<char> buf(65536);
+      unsigned long long left = static_cast<unsigned long long>(fst.st_size);
+      while (left > 0) {
+        ssize_t n = read(ffd, buf.data(), static_cast<size_t>(std::min<unsigned long long>(buf.size(), left)));
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0 || !send_all(io, std::string(buf.data(), static_cast<size_t>(n)))) break;
+        left -= static_cast<unsigned long long>(n);
+      }
+    }
+    close(ffd);
+    return;
+  }
   if (rq.method != "HEAD") send_all(io, resp.body);   // HEAD carries the length, not the body
 }
 
 bool http_request(const std::string& endpoint, const std::string& method, const std::string& path,
-                  const std::map<std::string, std::string>& headers, const std::string& body, Response* out, std::string* err, int timeout_s) {
+                  const std::map<std::string, std::string>& headers, const std::string& body, Response* out, std::string* err, int timeout_s, const BodySink* sink) {
   int fd = -1;
   std::string hostheader = "farmd", tls_host;
   bool use_tls = false;
@@ -336,6 +361,30 @@ bool http_request(const std::string& endpoint, const std::string& method, const 
     out->headers[lower(line.substr(0, c))] = v;
   }
   if (out->headers.count("content-length")) want = static_cast<size_t>(atoll(out->headers["content-length"].c_str()));
+  if (method == "HEAD") want = 0;   // the length of the object, not a body
+  if (sink && out->status == 200) {   // streamed: never more than a piece in memory
+    out->body.clear();
+    size_t got = 0;
+    bool good = true;
+    auto push = [&](const char* p, size_t n) {
+      if (want != std::string::npos && got + n > want) n = want - got;
+      got += n;
+      if (n && good && !(*sink)(p, n)) good = false;
+    };
+    push(rest.data(), rest.size());
+    char tmp[65536];
+    while (good && (want == std::string::npos || got < want)) {
+      ssize_t n = io.rd(tmp, want == std::string::npos ? sizeof tmp : std::min(sizeof tmp, want - got));
+      if (n <= 0) break;
+      push(tmp, static_cast<size_t>(n));
+    }
+    out->ctype = out->headers.count("content-type") ? out->headers["content-type"] : "";
+    tc.reset();
+    close(fd);
+    if (!good) { *err = "the receiver stopped the transfer"; return false; }
+    if (want != std::string::npos && got < want) { *err = "connection closed after " + std::to_string(got) + " of " + std::to_string(want) + " bytes"; return false; }
+    return true;
+  }
   out->body = rest;
   if (want != std::string::npos) { if (out->body.size() < want) read_body(io, want, &out->body); out->body.resize(std::min(out->body.size(), want)); }
   else { char tmp[65536]; ssize_t n; while ((n = io.rd(tmp, sizeof tmp)) > 0) out->body.append(tmp, static_cast<size_t>(n)); }

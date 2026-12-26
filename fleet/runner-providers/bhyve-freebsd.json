@@ -1,0 +1,21 @@
+{
+  "schema": "daemonarchy-runner-provider@1",
+  "name": "bhyve-freebsd",
+  "kind": "vm",
+  "description": "FreeBSD VM under bhyve through vm-bhyve on a FreeBSD host (run with --on HOST)",
+  "needs_host": true,
+  "jump_via_host": true,
+  "default_user": "builder",
+  "ssh_wait": 600,
+  "requires": ["ip", "template"],
+  "create": [
+    ["vm", "create", "-t", "{template}", "-c", "{cpus}", "-m", "{mem_gib}G", "-s", "{disk_gb}G", "{name}"],
+    ["vm", "start", "{name}"]
+  ],
+  "ssh_static": {"host": "{ip}"},
+  "list": ["vm", "list"],
+  "delete": [
+    {"argv": ["vm", "stop", "-f", "{name}"], "ignore_failure": true},
+    {"argv": ["vm", "destroy", "-f", "{name}"]}
+  ]
+}

@@ -34,7 +34,7 @@ bool Config::from_json(const Json& in, const std::map<std::string, std::string>&
     std::string key = kv.first.substr(6);
     for (auto& ch : key) ch = static_cast<char>(tolower(ch));
     static const char* known[] = {"node", "listen", "unix_socket", "state_dir", "tokens_file", "shared_token_file", "enforce_auth", "require_tls",
-                                  "max_backlog", "backlog_ratio", "max_running", "retry_after", "start_settle", "thresholds", "metrics", "shutdown_tasks",
+                                  "max_backlog", "backlog_ratio", "max_running", "retry_after", "start_settle", "reject_window", "mean_window_1m", "mean_window_5m", "thresholds", "metrics", "shutdown_tasks",
                                   "artifact_base_url", "tick", "log_json", "run_as", "runner"};
     bool ok = false;
     for (const char* k : known) ok = ok || key == k;
@@ -129,6 +129,9 @@ bool Config::from_json(const Json& in, const std::map<std::string, std::string>&
   c->sched.max_running = j.has("max_running") ? static_cast<int>(j.get("max_running").as_int()) : std::max<long>(1, sysconf(_SC_NPROCESSORS_ONLN));
   if (j.has("retry_after")) c->sched.retry_after = static_cast<int>(j.get("retry_after").as_int());
   if (j.has("start_settle")) c->sched.start_settle = j.get("start_settle").as_double();
+  if (j.has("reject_window")) c->sched.reject_window = j.get("reject_window").as_double();
+  if (j.has("mean_window_1m")) c->sched.mean_window_1m = j.get("mean_window_1m").as_double();
+  if (j.has("mean_window_5m")) c->sched.mean_window_5m = j.get("mean_window_5m").as_double();
   if (j.has("tick")) c->tick = j.get("tick").as_double();
   if (j.has("kill_grace")) c->kill_grace = j.get("kill_grace").as_double();
   if (j.has("limit_check")) c->limit_check = j.get("limit_check").as_double();
@@ -238,6 +241,7 @@ bool Config::from_json(const Json& in, const std::map<std::string, std::string>&
     c->state_dir = geteuid() == 0 ? "/var/db/farmd" : std::string(home ? home : "/tmp") + "/.local/state/farmd";
   }
   if (!(c->sched.run > 0 && c->sched.run <= c->sched.reject && c->sched.reject <= 1.0)) { if (err) *err = "need 0 < thresholds.run <= thresholds.reject <= 1"; return false; }
+  if (!(c->sched.reject_window > 0 && c->sched.mean_window_1m > 0 && c->sched.mean_window_5m > 0)) { if (err) *err = "reject_window, mean_window_1m and mean_window_5m must be > 0 seconds"; return false; }
   if (c->shutdown_tasks != "keep" && c->shutdown_tasks != "stop") { if (err) *err = "bad shutdown_tasks"; return false; }
   if (c->metrics.empty()) { if (err) *err = "metrics must not be empty"; return false; }
   for (const auto& m : c->metrics) if (m != "cpu" && m != "mem" && m != "disk" && m != "io") { if (err) *err = "bad metric"; return false; }

@@ -38,7 +38,5 @@ def hermetic(system):
 # The FreeBSD base PATH: what an action sees when every tool of its build system is a toolchain port.
 BASE_ENV = {"PATH": "/usr/bin:/bin:/usr/sbin:/sbin"}
 
-# The plist checker (bazel/driver/plist.py) and the PEP 517 installer are Python. Until //lang/python312:pkg
-# is converted they run on the one bootstrap interpreter named here; it is the only host program besides the
-# base that a hermetic build still uses, and it never sees the sources of a port.
-PLIST_PYTHON = "/usr/local/bin/python3.12"
+# The plist checker is C++ (//build/tools:nixtool plist). The PEP 517 installer (driver/pyinstall.py) runs only for python_pep517 ports,
+# on the python312 those ports build with.

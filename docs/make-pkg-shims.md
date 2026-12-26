@@ -24,7 +24,9 @@ For FreeBSD users and developers arriving with decades of `/usr/src`, `/usr/port
 
 | FreeBSD habit | What `/usr/bin/make` runs | Native planned 1.7 command to graduate to |
 | --- | --- | --- |
-| `cd /usr/src && make buildworld` (or `make world`, `make`) | `bazel build //:world` in `/opt/daemonarchy` | `bazel build --config=freebsd-amd64 //:world` |
+| `cd /usr/src && make buildworld` (or `make world`) | `farmctl build world`: the base manifest on every worker of your farm (a farm of one without a fleet), with back-pressure and a report; `-j`, `-k` and `MAKEOBJDIRPREFIX` do not apply to it (the farm sizes the jobs and always keeps going). See [release builds](release-builds.md) | `farmctl build world`; one host: `bazel build --config=freebsd-amd64 //:world` |
+| `cd /usr/src && make` (the top, no target) | `bazel build //:world` in `/opt/daemonarchy`, on this host | `bazel build --config=freebsd-amd64 //:world` |
+| `cd /usr/ports && make build-all` (or `make all` at the top of `/usr/ports`) | `farmctl build ports`: the `everything` manifest, every buildable package, on the farm. The closest poudriere equivalent is `poudriere bulk -a`; `build-all` is named for the one thing it does and `make all` at the top follows it. See [release builds](release-builds.md) | `farmctl build ports` |
 | `cd /usr/src && make buildkernel` | `bazel query //pkgs/kernel/core:kernel` then `bazel build //pkgs/kernel/core:kernel` | `bazel build --config=freebsd-amd64 //pkgs/kernel/core:kernel` |
 | `cd /usr/src && make kernel DESTDIR=/mnt` | Builds `//pkgs/kernel/core:kernel` and copies staged kernel + modules to `/mnt/boot/kernel/` | `bazel build //pkgs/kernel/core:kernel` |
 | `cd /usr/src && make installworld DESTDIR=/mnt` | Copies `<bindir>/world/.` to `/mnt/` | `bazel build //build/nix/world:base_set` + `dnix` / `daemonarchy-install` |
@@ -45,7 +47,7 @@ For FreeBSD users and developers arriving with decades of `/usr/src`, `/usr/port
 
 - **`-f <file>` and `-V <var>`:** Makefiles are not evaluated and make variables do not exist; query the build graph with `bazel query` or `bazel cquery`.
 - **`make deinstall`:** Source directories do not mutate the system package database; remove installed packages with `pkg delete <name>` or `daemonarchy-pkg remove <name>`.
-- **Legacy release targets (`universe`, `tinderbox`, `buildenv`, `distribution`):** Replaced by multi-worker `farmctl farm` and `bazel build //build/nix/world:base_set //build/nix/world:desktop_set`.
+- **Legacy release targets (`universe`, `tinderbox`, `buildenv`, `distribution`):** Replaced by `farmctl build release` (base and desktop as release blockers, everything advisory; see [release builds](release-builds.md)), the multi-worker `farmctl farm` and `bazel build //build/nix/world:base_set //build/nix/world:desktop_set`.
 
 Rebuilding or refreshing the `/usr/src` and `/usr/ports` views at any time:
 

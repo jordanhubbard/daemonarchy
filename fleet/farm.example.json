@@ -1,13 +1,13 @@
 {
-  "note": "Copy to an untracked file and fill in. Every ssh value is a placeholder. Never commit the real file. A worker with a farmd endpoint (an ssh tunnel to 127.0.0.1:7391 on it) gets its runs through farmd; without it, or when farmd is unreachable or full, farmctl farm uses ssh.",
+  "note": "Copy to an untracked file and fill in. mem_gib and fanout_slots set how many Bazel servers a build runs at once on a worker (docs/release-builds.md). Every ssh value is a placeholder. Never commit the real file. A worker with a farmd endpoint (an ssh tunnel to 127.0.0.1:7391 on it) gets its runs through farmd; without it, or when farmd is unreachable or full, farmctl farm uses ssh.",
   "cache_url": "http://CACHE-HOST:9200",
   "farmctl": "farmctl",
   "workdir": "~/bz/farm",
   "out_root": "~/bz/farm-out",
   "workers": [
-    {"name": "amd64-a", "abi": "amd64", "cpus": 24, "jobs": 24, "farmd": "http://127.0.0.1:17391",
+    {"name": "amd64-a", "abi": "amd64", "cpus": 24, "jobs": 24, "mem_gib": 31, "farmd": "http://127.0.0.1:17391",
      "ssh": ["ssh", "-o", "BatchMode=yes", "BUILDER-A"]},
-    {"name": "amd64-small", "abi": "amd64", "cpus": 8, "jobs": 4,
+    {"name": "amd64-small", "abi": "amd64", "cpus": 8, "jobs": 4, "mem_gib": 8, "fanout_slots": 2,
      "ssh": ["ssh", "-o", "BatchMode=yes", "BUILDER-B"]},
     {"name": "arm64-a", "abi": "aarch64", "cpus": 8, "jobs": 8,
      "cache_url": "http://RELAY-ADDRESS:9200",

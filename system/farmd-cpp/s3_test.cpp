@@ -42,6 +42,33 @@ TEST(sigv4_matches_the_aws_documentation_example) {
   CHECK(b.find("Signature=34b48302e7b5fa45bde8084f4b7868a86f0a534bc59db6670ed5711ef69dc6f7") != std::string::npos);
 }
 
+TEST(a_presigned_url_matches_the_aws_documentation_example_and_carries_no_secret) {
+  // "Example: Presigned URL" from the AWS documentation (GET /test.txt, 86400 s).
+  std::string q = s3_presign_query("examplebucket.s3.amazonaws.com", "/test.txt", "AKIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", "us-east-1",
+                                   "20130524T000000Z", 86400);
+  CHECK_EQ(q, std::string("X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAIOSFODNN7EXAMPLE%2F20130524%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20130524T000000Z"
+                          "&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=aeeed9bbccd4d02ee5c0109b86d86835f995330da4c265957d157751f604d404"));
+  S3Options o;
+  o.endpoint = "http://127.0.0.1:9"; o.bucket = "b"; o.access_key = "AKIDEXAMPLE"; o.secret_key = "SECRETSECRETSECRET";
+  std::string u = s3_presign_get(o, "shards/abc", 60);
+  CHECK(u.rfind("http://127.0.0.1:9/b/shards/abc?", 0) == 0);
+  CHECK(u.find("X-Amz-Signature=") != std::string::npos);
+  CHECK(u.find("SECRETSECRETSECRET") == std::string::npos);
+  CHECK(u.find("X-Amz-Expires=60") != std::string::npos);
+}
+
+TEST(head_tells_whether_an_object_exists) {
+  tu::FakeS3 s3;
+  S3Store st(s3.options());
+  std::string err;
+  bool e = true;
+  CHECK(st.head("shards/x", &e, &err));
+  CHECK(!e);
+  CHECK(st.put("shards/x", "body", &err));
+  CHECK(st.head("shards/x", &e, &err));
+  CHECK(e);
+}
+
 TEST(put_get_list_and_delete_against_a_server_that_verifies_signatures) {
   tu::FakeS3 s3;
   S3Store st(s3.options());

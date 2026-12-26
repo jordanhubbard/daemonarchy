@@ -154,7 +154,7 @@ and kinds, `etc/farmd.linux.json` (state in `/var/lib/farmd`), `/etc/systemd/sys
 `/usr/lib/farmd`), the `multi-user.target.wants` link that enables it, and a `sysusers.d` entry that creates the `wheel` socket group where a distribution lacks it. It is
 not in a profile yet: there is no Linux image profile, and the product image is the FreeBSD base image (below).
 
-**Booted in an image (2026-12-22, aarch64).** `//pkgs/core/farmd:farmd_set` packs the farmd package (`farmd_install`) and the make shim (`//pkgs/core/shims:shims_install`, as `usr/local/bin/make` because the e2e base set comes from a host that still has its own `make`) as a set; `installer-e2e.py mkset --extra-store` adds it to the cxx_set (installer, dnix, `pkg`), `install --firstboot-script scripts/farmd-firstboot-check.sh` installs an rc.d script that runs once at boot and prints `E2E:` lines on the console, and `boot --expect E2E-DONE` waits for them. On the FreeBSD arm64 VM install and QEMU/KVM + AAVMF on Linux aarch64 (8 GiB RAM guest), the image booted to `login:` and the first boot printed: `service farmd status` ok; the socket exists; `farmctl status` over `/var/run/farmd/farmd.sock` ok; `make -C ws buildworld` run by an ordinary `wheel` user ran as a farmd `bazel` job as that user (uid 1001, with a stand-in `bazel`) and succeeded; `daemonarchy-pkg gc` ran as a `dinst-pkg` job and succeeded; `E2E-DONE failures=0`. What it showed: (1) a user outside `wheel` (`nobody`) gets "unreachable: connect: Permission denied", as designed; (2) a guest with 2 GiB of RAM refused the make job with `422 exceeds_capacity` because the shipped `default_limits` asked for 2 GiB: the shipped host configs now default to 1 GiB (a submit may ask for up to the 4 GiB maximum); (3) the `pkg` verbs have no `gc`: use `daemonarchy-pkg gc`. **amd64, 2026-12-22:** the same flow with the image built on the FreeBSD amd64 worker (cold Bazel build of `farmd_set` and `cxx_set`, `mkset`, `install --check` CHECK OK, `--firstboot-script`) and booted on a Linux amd64 host under QEMU/OVMF with TCG (no KVM) and 8 GiB of RAM reached `login:`; the first boot printed the same lines, `E2E-DONE failures=0` (farmd running, `farmctl` over the socket, `make` as an ordinary `wheel` user ran as a farmd job as that user, `daemonarchy-pkg gc` as a `dinst-pkg` job).
+**Booted in an image (2026-12-22, aarch64).** `//pkgs/core/farmd:farmd_set` packs the farmd package (`farmd_install`) and the make shim (`//pkgs/core/shims:shims_install`, as `usr/local/bin/make` because the e2e base set comes from a host that still has its own `make`) as a set; `installer-e2e mkset --extra-store` adds it to the cxx_set (installer, dnix, `pkg`), `install --firstboot-script scripts/farmd-firstboot-check.sh` installs an rc.d script that runs once at boot and prints `E2E:` lines on the console, and `boot --expect E2E-DONE` waits for them. On the FreeBSD arm64 VM install and QEMU/KVM + AAVMF on Linux aarch64 (8 GiB RAM guest), the image booted to `login:` and the first boot printed: `service farmd status` ok; the socket exists; `farmctl status` over `/var/run/farmd/farmd.sock` ok; `make -C ws buildworld` run by an ordinary `wheel` user ran as a farmd `bazel` job as that user (uid 1001, with a stand-in `bazel`) and succeeded; `daemonarchy-pkg gc` ran as a `dinst-pkg` job and succeeded; `E2E-DONE failures=0`. What it showed: (1) a user outside `wheel` (`nobody`) gets "unreachable: connect: Permission denied", as designed; (2) a guest with 2 GiB of RAM refused the make job with `422 exceeds_capacity` because the shipped `default_limits` asked for 2 GiB: the shipped host configs now default to 1 GiB (a submit may ask for up to the 4 GiB maximum); (3) the `pkg` verbs have no `gc`: use `daemonarchy-pkg gc`. **amd64, 2026-12-22:** the same flow with the image built on the FreeBSD amd64 worker (cold Bazel build of `farmd_set` and `cxx_set`, `mkset`, `install --check` CHECK OK, `--firstboot-script`) and booted on a Linux amd64 host under QEMU/OVMF with TCG (no KVM) and 8 GiB of RAM reached `login:`; the first boot printed the same lines, `E2E-DONE failures=0` (farmd running, `farmctl` over the socket, `make` as an ordinary `wheel` user ran as a farmd job as that user, `daemonarchy-pkg gc` as a `dinst-pkg` job).
 
 ### A job that survives the loss of its worker
 
@@ -274,11 +274,11 @@ directory named by `FARMD_OUT`. A rejected submission is never silent:
 
     HTTP/1.1 503 Service Unavailable
     Retry-After: 30
-    {"error": "overloaded", "state": "rejected", "retry_after": 30, "reason": "utilization >= reject threshold",
+    {"error": "overloaded", "state": "rejected", "retry_after": 30, "reason": "utilization (mean over the reject window for cpu and io) >= reject threshold",
      "utilization": {"cpu": 0.97, "mem": 0.41, "disk": 0.12, "max": 0.97}, "thresholds": {"run": 0.8, "reject": 0.95},
      "backlog": {"length": 3, "max": 64}}
 
-`overloaded` (503) means utilization is at or above the reject threshold, `backlog_full` (429) means the bounded backlog is
+`overloaded` (503) means utilization (the gate above) is at or above the reject threshold, `backlog_full` (429) means the bounded backlog is
 full, `draining` (503) means the node is preparing an update. All carry `Retry-After` and the utilization object. 401 and
 403 are authentication and authorization; 400 a bad request; 422 a request the node can never satisfy (unknown kind,
 hints above the node's totals).
@@ -300,6 +300,18 @@ work file system's used fraction and farmd's use of its optional `disk_budget_by
 
 - `thresholds.run` (default 0.80): below it, queued work may start.
 - `thresholds.reject` (default 0.95): at or above it, new submissions are rejected (503).
+
+**Admission decides on rolling means, not the instantaneous peak (2026-12-24).** farmd keeps time-weighted rolling means of its own
+signals (cpu, mem, disk space, disk io, and load per CPU), sampled on every tick. The reject threshold is compared with the *gate*:
+the mean over `reject_window` seconds (default 60) for CPU and disk I/O, which oscillate, and the value *now* for memory and
+disk space, which do not (exhausting either still refuses at once). A burst while Bazel starts or a compile spikes does not
+503 new work; a CPU that stays at the threshold for a window does. The `run` threshold (starting queued work) and `start_settle`
+are unchanged. Keys (top level of the farmd config, seconds, all > 0): `reject_window` (60), `mean_window_1m` (60) and
+`mean_window_5m` (300), the windows of the two means `/v1/status` reports. `/v1/status` `utilization` keeps `cpu`, `mem`,
+`disk`, `io`, `max` (instantaneous) and adds `load`, `now` (the instantaneous values, with `load`), `mean_1m`, `mean_5m` (each
+`cpu`, `mem`, `disk`, `io`, `load`, `max`), `windows` (`1m`, `5m`, `reject`, seconds) and `reject_mean` (the gate). `/v1/metrics`
+adds `farmd_utilization_mean{signal="cpu|mem|disk|io|load|max",window="1m|5m"}` and `farmd_utilization_reject_mean`; the
+`farmd_utilization{resource=}` gauges stay instantaneous. An older farmd lacks the new fields; readers fall back to `now`.
 
 On submit: if utilization is at or above `reject`, or the node is draining, reject. Otherwise append to the backlog; if the
 backlog already holds `max_backlog` tasks, reject (429). A task is never started directly by `submit`: it is enqueued and

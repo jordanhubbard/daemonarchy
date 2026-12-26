@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libudfread-1.2.0.tar.xz",
+ "sha256": "bb477cbd4cfbfc7787d9d05b71ee5e70430f5cfebf1297497f7e83547958050f",
+ "strip_prefix": "libudfread-1.2.0",
+ "version": "1.2.0",
+ "license": "LGPL21",
+ "origin": "multimedia/libudfread",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "8ef665a62ccb571f2674af876a5dca448bc4563c3f9938d524b5b0c772cb6528",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

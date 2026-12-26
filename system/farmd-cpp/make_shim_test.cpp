@@ -26,11 +26,11 @@ struct Node {
   std::string url;
   Node() {
     // the shipped kinds (bazel, cp, mkdir with their real argument patterns); only the bazel program is replaced by a stand-in that
-    // echoes its arguments, fails when they hold --expunge and waits to be cancelled when they name //:world
+    // echoes its arguments, fails when they hold --expunge and waits to be cancelled when they hold --jobs=99
     Json o = Json::object(); o["node"] = "alpha"; o["max_running"] = 2; o["kinds_dir"] = "system/farmd-cpp/etc/kinds.d";
     o["kinds"] = Json::object();
     Config cfg = make_cfg(td.path + "/state", o);
-    cfg.kinds["bazel"].argv = {"/bin/sh", "-c", "echo \"$@\"; case \"$*\" in *--expunge*) exit 1;; *//:world*) sleep 60;; esac", "fake"};
+    cfg.kinds["bazel"].argv = {"/bin/sh", "-c", "echo \"$@\"; case \"$*\" in *--expunge*) exit 1;; *--jobs=99*) sleep 60;; esac", "fake"};
     farm.reset(new Farm(cfg, util.fn()));
     auth.reset(new Auth("", ""));
     farm->set_auth_open(true);
@@ -200,7 +200,7 @@ TEST(dry_run_prints_the_commands_and_unknown_things_are_make_errors) {
   Tree t;
   std::string out;
   CHECK_EQ(run(t.cmd(n, "-n check buildworld installworld DESTDIR=/d"), &out), 0);
-  CHECK_EQ(out, std::string("bazel test :all\nbazel build //:world\nmkdir -p /d\ncp -R " + t.ws + "/bazel-bin/world/. /d/\n"));
+  CHECK_EQ(out, std::string("bazel test :all\nfarmctl build world\nmkdir -p /d\ncp -R " + t.ws + "/bazel-bin/world/. /d/\n"));
   CHECK_EQ(n.count(), size_t(0));                                         // nothing submitted
   CHECK_EQ(run(t.cmd(n, "-n buildkernel"), &out), 0);
   CHECK_EQ(out, std::string("bazel query //sys:kernel\nbazel build //sys:kernel\n"));
@@ -221,11 +221,14 @@ TEST(the_documented_table_maps_each_command_to_exactly_one_operation) {
   auto in = [&](const std::string& dir, const std::string& args) { Tree t0; return "cd " + dir + " && env FARMD_ENDPOINT=" + n.url + " " + std::string(std::getenv("PWD")) + "/" + kMake + " " + args; };
   auto dry = [&](const std::string& dir, const std::string& args) { std::string o; int rc = run(in(dir, "-n " + args), &o); return std::make_pair(rc, o); };
   auto is = [&](const std::string& dir, const std::string& args, const std::string& want) { auto r = dry(dir, args); CHECK_EQ(r.first, 0); if (r.second != want) fprintf(stderr, "make %s\n got:  %s want: %s", args.c_str(), r.second.c_str(), want.c_str()); CHECK_EQ(r.second, want); };
-  is(src, "buildworld", "bazel build //:world\n");
-  is(src, "world", "bazel build //:world\n");
-  is(src, "-j8 buildworld", "bazel build --jobs=8 //:world\n");
-  is(src, "-j 4 -k buildworld", "bazel build --jobs=4 --keep_going //:world\n");
-  is(src, "buildworld MAKEOBJDIRPREFIX=/obj", "bazel build --symlink_prefix=/obj/bazel- //:world\n");
+  is(src, "buildworld", "farmctl build world\n");
+  is(src, "world", "farmctl build world\n");
+  is(src, "-j8 buildworld", "farmctl build world\n");                        // the farm sizes its own jobs
+  is(src, "-j 4 -k buildworld", "farmctl build world\n");                    // keep-going is always on
+  is(src, "buildworld MAKEOBJDIRPREFIX=/obj", "farmctl build world\n");
+  is(ports, "build-all", "farmctl build ports\n");                          // the poudriere-style build of every port
+  is(ports, "-C devel/libffi all", "bazel build :all\n");                  // below the top, all is the one port
+  CHECK_EQ(dry(src + "/bin/ls", "build-all").first, 2);                    // not a place to build every port
   is(src, "installworld DESTDIR=/root", "mkdir -p /root\ncp -R " + src + "/bazel-bin/world/. /root/\n");
   is(src, "installworld DESTDIR=/root MAKEOBJDIRPREFIX=/obj", "mkdir -p /root\ncp -R /obj/bazel-bin/world/. /root/\n");
   is(src, "installkernel DESTDIR=/k", "bazel query //sys:kernel\nmkdir -p /k/boot/kernel\ncp -R " + src + "/bazel-bin/sys/kernel/. /k/boot/kernel/\n");
@@ -275,8 +278,8 @@ TEST(a_missing_kernel_target_is_reported_and_exits_1) {
 TEST(interrupt_cancels_the_job_waits_for_farmd_and_exits_130) {
   Node n;
   Tree t;
-  Child c = spawn({"buildworld"}, false, t.pkg, n.url);
-  CHECK(c.read_until("//:world"));
+  Child c = spawn({"-j99", "all"}, false, t.pkg, n.url);
+  CHECK(c.read_until("--jobs=99"));
   kill(c.pid, SIGINT);
   CHECK_EQ(c.finish(), 130);
   CHECK_EQ(n.farm->get(Client{}, n.last_id()).get("state").str(), std::string("cancelled"));
@@ -286,8 +289,8 @@ TEST(interrupt_cancels_the_job_waits_for_farmd_and_exits_130) {
 TEST(detach_key_leaves_the_job_and_make_attach_rejoins_it_with_or_without_an_id) {
   Node n;
   Tree t;
-  Child c = spawn({"world"}, true, t.pkg, n.url);
-  CHECK(c.read_until("//:world"));
+  Child c = spawn({"-j99", "all"}, true, t.pkg, n.url);
+  CHECK(c.read_until("--jobs=99"));
   CHECK_EQ(write(c.master, "\x1d", 1), 1);
   CHECK_EQ(c.finish(), 7);
   std::string id = n.last_id();
@@ -295,13 +298,13 @@ TEST(detach_key_leaves_the_job_and_make_attach_rejoins_it_with_or_without_an_id)
   CHECK(c.seen.find("make attach " + id) != std::string::npos);
   close(c.master); close(c.out);
   Child d = spawn({"attach"}, false, t.pkg, n.url);                       // no id: the newest make job
-  CHECK(d.read_until("//:world"));                                        // the log is replayed from the start
+  CHECK(d.read_until("--jobs=99"));                                        // the log is replayed from the start
   kill(d.pid, SIGINT);
   CHECK_EQ(d.finish(), 130);
   CHECK_EQ(n.farm->get(Client{}, id).get("state").str(), std::string("cancelled"));
   std::string out;
   CHECK_EQ(run(t.cmd(n, "attach " + id), &out), 2);                       // a finished job replays its log; a cancelled one is a failure to make
-  CHECK(out.find("//:world") != std::string::npos && out.find("cancelled") != std::string::npos);
+  CHECK(out.find("--jobs=99") != std::string::npos && out.find("cancelled") != std::string::npos);
   CHECK_EQ(run(t.cmd(n, "attach nosuchid"), &out), 5);
 }
 
@@ -332,7 +335,7 @@ TEST(monorepo_views_kernel_target_upstream_build_and_bazelrc_staging_all_resolve
   // 1. /usr/src root -> //:world and real monorepo kernel //pkgs/kernel/core:kernel with _build/bazel- staging
   auto w = dry(src, "buildworld");
   CHECK_EQ(w.first, 0);
-  CHECK_EQ(w.second, "bazel build --symlink_prefix=" + mono + "/_build/bazel- //:world\n");
+  CHECK_EQ(w.second, "farmctl build world\n");
 
   auto k = dry(src, "buildkernel");
   CHECK_EQ(k.first, 0);
@@ -341,6 +344,10 @@ TEST(monorepo_views_kernel_target_upstream_build_and_bazelrc_staging_all_resolve
   auto ik = dry(src, "installkernel DESTDIR=/mnt");
   CHECK_EQ(ik.first, 0);
   CHECK_EQ(ik.second, "bazel query //pkgs/kernel/core:kernel\nmkdir -p /mnt/boot/kernel\ncp -R " + mono + "/_build/bazel-bin/pkgs/kernel/core/kernel/. /mnt/boot/kernel/\n");
+
+  // 1b. the top of /usr/ports builds every port on the farm: build-all, or all
+  CHECK_EQ(dry(ports, "build-all").second, "farmctl build ports\n");
+  CHECK_EQ(dry(ports, "all").second, "farmctl build ports\n");
 
   // 2. /usr/src/bin/ls -> //build/nix/world:bin_ls
   auto ls_inst = dry(src + "/bin/ls", "install DESTDIR=/mnt");

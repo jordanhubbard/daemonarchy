@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 #include "farm.hpp"
 #include "mesh.hpp"
+#include "srcsync_service.hpp"
 #include "update.hpp"
 
 #include <dirent.h>
@@ -187,6 +188,8 @@ Farm::Farm(const Config& cfg, UtilFn util, ClockFn clock)
                return o;
              }, &mu_),
       started_at_(clock_()), last_tick_(clock_()) {
+  res_.set_windows(cfg.sched.mean_window_1m, cfg.sched.mean_window_5m, cfg.sched.reject_window);
+  res_.sample();   // so the first status already carries the configured windows
   sched_.set_mem_need([this](const TaskPtr& t) { return mem_estimate(t->kind, t->res.mem_bytes); });
   log_configure(cfg.log_json);
   { std::string rerr; runner_ = Runner::make(cfg_.runner, &rerr); if (!runner_) throw std::runtime_error(rerr); }
@@ -202,10 +205,35 @@ Farm::Farm(const Config& cfg, UtilFn util, ClockFn clock)
   tasks_dir_ = root_ + "/tasks";
   mkdirs(tasks_dir_);
   if (geteuid() == 0 && (!cfg_.run_as.empty() || any_submitter)) chmod(tasks_dir_.c_str(), 0711);   // task directories stay 0700 and owned by their task user
+  pools_.reset(new pool::PoolRegistry(root_ + "/pools"));
+  {
+    PoolGate::Hooks ph;
+    ph.kick = [this] { pump(); };
+    ph.cancel = [this](const std::string& id, const std::string& why) { std::lock_guard<std::recursive_mutex> g(mu_); stop_task(id, why, "cancelled"); };
+    ph.token = [this] {
+      std::string s;
+      if (cfg_.mesh.token_file.empty() || !read_file(cfg_.mesh.token_file, &s)) return std::string();
+      while (!s.empty() && (s.back() == '\n' || s.back() == '\r')) s.pop_back();
+      return s;
+    };
+    ph.clock = [] { return mono(); };
+    pool_gate_.reset(new PoolGate(ph));
+    sched_.set_start_gate([this](const TaskPtr& t, int budget) {
+      if (!PoolGate::is_pool_task(*t)) return 0;
+      PoolGate::Out o = pool_gate_->check(t, budget);
+      return o == PoolGate::Out::Start ? 0 : o == PoolGate::Out::Defer ? 1 : 2;
+    });
+  }
   recover();
 }
 
-Farm::~Farm() { shutdown(); }
+Farm::~Farm() { if (pool_gate_) pool_gate_->stop(); shutdown(); srcsync_.reset(); }
+
+SrcService& Farm::srcsync() {
+  std::lock_guard<std::mutex> l(srcsync_mu_);
+  if (!srcsync_) srcsync_.reset(new SrcService(*this));
+  return *srcsync_;
+}
 
 std::string Farm::task_dir(const std::string& id) const {
   if (!valid_id(id)) throw ApiError{404, "not_found", "no such task"};
@@ -259,7 +287,7 @@ long long Farm::state_size() {
 }
 
 void Farm::save(const TaskPtr& t) {
-  if (t->terminal()) account(t);
+  if (t->terminal()) { account(t); if (pool_gate_) pool_gate_->finished(t); }
   std::lock_guard<std::mutex> g(save_mu_);  // saves come from request, scheduler and waiter threads
   mkdirs(task_dir(t->id));
   write_atomic(task_dir(t->id) + "/task.json", t->to_json(true).dump());
@@ -300,6 +328,7 @@ void Farm::reconcile(const TaskPtr& t) {
     rt->pid = t->pid; rt->adopted = true;
     rt_[t->id] = rt;
     sched_.add_running(t);
+    if (pool_gate_) pool_gate_->adopt(t);
     spawn_waiter(t, rt);
     { std::lock_guard<std::mutex> sg(stat_mu_); ++adopted_total_; }
     log_event("task.adopted", Json(Json::Obj{{"task", t->id}, {"pid", t->pid}}));
@@ -726,6 +755,8 @@ Json Farm::capabilities(const Client& c) {
                         "readiness", "adopt-on-restart"})
     feat.push(f);
   if (mesh_) feat.push("mesh");
+  feat.push("srcsync");   // POST /v1/srcsync/assemble, /v1/srcsync/gc, GET /v1/srcsync/jobs/<id>
+  feat.push("srcsync-v2");   // reads shard manifests of version 2 (nested shards); a dispatcher publishes version 1 while a worker lacks this
   if (updater_ && updater_->enabled()) {
     feat.push("update-push");
     feat.push("update-apply-now");
@@ -856,7 +887,17 @@ std::string Farm::metrics() {
   std::ostringstream m;
   m << "# HELP farmd_info Build information.\n# TYPE farmd_info gauge\nfarmd_info{version=\"" << version_ << "\",api=\"1\"} 1\n# TYPE farmd_utilization gauge\n";
   m << "farmd_utilization{resource=\"cpu\"} " << u.cpu << "\nfarmd_utilization{resource=\"mem\"} " << u.mem << "\nfarmd_utilization{resource=\"disk\"} " << u.disk
-    << "\nfarmd_utilization{resource=\"max\"} " << u.max << "\n# TYPE farmd_tasks gauge\n";
+    << "\nfarmd_utilization{resource=\"max\"} " << u.max << "\n";
+  if (u.has_means) {
+    m << "# HELP farmd_utilization_mean Rolling mean of a utilization signal over a window (signal cpu|mem|disk|io|load|max; window 1m|5m).\n# TYPE farmd_utilization_mean gauge\n";
+    for (const auto& w : {std::make_pair("1m", &u.mean_1m), std::make_pair("5m", &u.mean_5m)}) {
+      const UtilMean& a = *w.second;
+      const std::pair<const char*, double> sig[] = {{"cpu", a.cpu}, {"mem", a.mem}, {"disk", a.disk}, {"io", a.io}, {"load", a.load}, {"max", a.max}};
+      for (const auto& s : sig) m << "farmd_utilization_mean{signal=\"" << s.first << "\",window=\"" << w.first << "\"} " << s.second << "\n";
+    }
+    m << "# TYPE farmd_utilization_reject_mean gauge\nfarmd_utilization_reject_mean " << u.gate << "\n";
+  }
+  m << "# TYPE farmd_tasks gauge\n";
   std::map<std::string, int> counts{{"queued", 0}, {"running", 0}, {"succeeded", 0}, {"failed", 0}, {"cancelled", 0}};
   {
     std::lock_guard<std::recursive_mutex> g(mu_);
@@ -928,6 +969,10 @@ std::string Farm::metrics() {
       << "\n# TYPE farmd_tasks_adopted_total counter\nfarmd_tasks_adopted_total " << adopted_total_
       << "\n# TYPE farmd_tasks_lost_total counter\nfarmd_tasks_lost_total " << lost_total_ << "\n";
   }
+  if (pool_gate_)
+    m << "# TYPE farmd_pool_claims_verified_total counter\nfarmd_pool_claims_verified_total " << pool_gate_->verified()
+      << "\n# TYPE farmd_pool_claims_refused_total counter\nfarmd_pool_claims_refused_total " << pool_gate_->refused()
+      << "\n# TYPE farmd_pool_leases_lost_total counter\nfarmd_pool_leases_lost_total " << pool_gate_->lost() << "\n";
   if (mesh_) m << mesh_->metrics();
   return m.str();
 }
@@ -936,7 +981,11 @@ std::string Farm::metrics() {
 
 void Farm::pump() {
   std::lock_guard<std::recursive_mutex> g(mu_);
-  sched_.pump([this](const TaskPtr& t) { start_task(t); });
+  sched_.pump([this](const TaskPtr& t) { start_task(t); }, [this](const TaskPtr& t) {   // a pool claim that failed verification: stolen, expired or done elsewhere
+    t->state = "cancelled"; t->finished = clock_(); t->error = "pool claim lost: the item was stolen or finished by another worker";
+    save(t);
+    log_event("task.pool_dropped", Json(Json::Obj{{"task", t->id}}));
+  });
 }
 
 long long Farm::task_disk(const std::string& dir) {

@@ -1,0 +1,15 @@
+{
+ "url": "https://codeload.github.com/cisco/libsrtp/tar.gz/v2.8.1",
+ "version": "v2.8.1",
+ "license": "BSD3CLAUSE",
+ "origin": "net/libsrtp2",
+ "package": "//pkgs/net/libsrtp2",
+ "tarball_sha256": "ef5569220749529d778013aae1178391d972570a2b4f7288dda22effa875b07c",
+ "imported_patches": [
+  "patches/patch-test_meson.build",
+  "patches/patch-test_rtpw__test.sh",
+  "patches/patch-test_rtpw__test__gcm.sh"
+ ],
+ "result_digest": "beb6e4b2bccee41e3523493cbe4b727f2913983305b4a3a2ea60b0872099affd",
+ "dropped_build_files": []
+}

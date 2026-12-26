@@ -63,6 +63,8 @@ struct Ctx {
 };
 }  // namespace
 
+struct Sha256::Impl : Ctx {};
+
 std::string sha256_hex(const std::string& data) {
   Ctx c;
   c.update(reinterpret_cast<const uint8_t*>(data.data()), data.size());
@@ -89,6 +91,11 @@ std::string hmac_sha256(const std::string& key, const std::string& msg) {
   for (int i = 0; i < 64; ++i) { ipad[i] = static_cast<char>(k[i] ^ 0x36); opad[i] = static_cast<char>(k[i] ^ 0x5c); }
   return sha256_bin(opad + sha256_bin(ipad + msg));
 }
+
+Sha256::Sha256() : impl_(new Impl) {}
+Sha256::~Sha256() { delete impl_; }
+void Sha256::update(const void* data, size_t n) { impl_->update(static_cast<const uint8_t*>(data), n); }
+std::string Sha256::finish_hex() { return impl_->finish(); }
 
 std::string sha256_file_hex(const std::string& path, bool* ok) {
   FILE* f = fopen(path.c_str(), "rb");

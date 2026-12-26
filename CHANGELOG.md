@@ -4,6 +4,29 @@
 
 ### Added (1.7, on `main`)
 
+- `farmctl build` schedules the dependency graph (`bazel query`, cached per commit and ABI): leaves first, each node built exactly once, a node
+  starts when its dependencies are built, a failed node blocks everything above it (reported as one root cause with what it blocks), `--resume`
+  rebuilds the failed roots and their blocked dependents, and the progress lines show ready, running, blocked and the parallelism in use.
+  `--no-graph` keeps the flat list.
+- A stopped release leaves nothing running: every chunk cancelled by Ctrl-C, `--fail-fast` or `farmctl task cancel` is followed by `bazel shutdown` and a
+  TERM/KILL of its server and compilers over the worker's ssh (never a base another task uses or a protected one); `farmctl farm gc` stops orphaned Bazel
+  servers (idle 30 min, no task names the base) and works over ssh when a loaded worker's farmd does not answer. Chunk slots follow the worker's measured
+  free memory (`status.utilization.mem`) instead of only `mem_gib`/6; `fanout_slots` is documented.
+- Disk space is part of the release cycle: `farmctl farm gc` (all workers at once, `--dry-run`, `--keep-recent`, `--max-used`, `--local` for the dispatcher host)
+  removes stale Bazel output bases, old trees and shards; `farmctl build` reuses one output base per worker slot (`rel-<abi>-<slot>`) instead of one per chunk
+  per run, runs the gc before and after (`--no-gc`), reports what was freed per worker, and places no chunk on a worker whose disk is 92% full (it cleans it
+  and says `low disk`). The `fanout` chunk script removes its output base when it ends.
+- No Python in the monorepo maintainer tooling of `build/closure`, `build/fetch`, `build/cutover` and `build/tests`: the
+  default-entry check is C++ (`bazel run //build/closure:check_targets -- --tree .`, test `//build/closure:check_targets_test`); the
+  label check, the `pkgs/INDEX` generator and the world-member generator are Lua 5.4 (`lua5.4 build/closure/check_labels.lua`,
+  `build/fetch/genindex.lua`, `build/gen_world_members.lua [--check]`, replacing `check-world.sh`). The monorepo importer and its
+  generators, the status reports (`closure.py`, `default_closure.py`), `ports_rank.py`, `gen_man_layout.py` and `retire_cutover.py`
+  are retired: the import is finished and their output is committed. See `docs/roadmap/python-removal.md`.
+- Release builds on your farm: `farmctl build world`, `ports` and `release` (aliases `farmctl world|ports|release`; `make buildworld` and
+  `make -C /usr/ports build-all` run them) build the distribution manifests `base`, `desktop` and the new generated `everything`
+  (`profiles/everything.manifest.json`: every buildable package) on the farm, per ABI, with back-pressure, retries, `--resume`,
+  `--detach` and a per-manifest report. `base` and `desktop` are release blockers; `everything` is advisory (exit status 3).
+  The local farmd is a valid farm of one. See `docs/release-builds.md`.
 - Developer documentation for 1.7: the "Developing Daemonarchy 1.7" quick start in `HACKING.md`, READMEs for
   `build/`, `pkgs/`, `system/`, `system/farmd-cpp/`, `boot/`, `fleet/`, `scripts/fleet/`, `tools/`, `tools/portgen/`,
   `tools/mkviews/` and `build/platforms/`, and user guides (`docs/farm-usage.md`, `build-with-bazel.md`,
@@ -15,9 +38,9 @@
   `farmctl fanout` is the 1:n submit-and-collect driver (placement on the worker with the most room, retry
   elsewhere, one result; registry and DNS failures count as infrastructure failures and are retried). The fleet web page and
   Prometheus metrics (`/v1/metrics`) with `farmctl scrape`.
-- Source shards: the commit's tree reaches workers as content-addressed shards (`srcsync.py`, per-package); with
+- Source shards: the commit's tree reaches workers as content-addressed shards (`farmctl srcsync` and `farmd`, per-package); with
   `mesh.src_dir` set, farmd announces the shards it holds and serves them at `GET /v1/src/<sha256>`, and
-  `srcsync.py fetch --mesh` asks the mesh first. The earlier `srcsync.py serve` is retired.
+  `farmd` asks the mesh first when it assembles a tree (`POST /v1/srcsync/assemble`). `srcsync.py` and its python3 worker requirement are gone (farmd 1.7.4); shards are byte-identical to the old ones.
 - Ports: `tools/portgen` generates native Bazel packages from FreeBSD ports without running `make` (131 generated and
   building on amd64 in the first batches; Nix packages for them). Drivers are grouped as `pkgs/drivers-<class>/<name>`.
 - Bazel and Nix: src and ports build natively with Bazel (Bazel 9.3.3, `//:world`, a platform per CPU so the shared remote
@@ -33,6 +56,7 @@
 
 ### Removed (1.7, on `main`)
 
+- No Python under `tools/` and almost none under `scripts/` (operator, 2026-12-24): `tools/portgen` (`//tools/portgen`), `tools/linuxabi` (`//tools/linuxabi:linuxabi-audit`), `tools/boottrace` (`:stick`, `:decode-boottrace`) and `scripts/installer-e2e` (`//tools/installer-e2e`) are C++; `extension-bundle` is C++ (`//system/extensions:extension-bundle`, `seal-games` is `daemonarchy-plugin-seal`), `version` and `bazel-test-inputs` are Lua. The superseded Python and its tests are removed. The 1.6.x release scripts (`prepare-release`, `fill-release`, `verify-release-assets`, `release-current`, `release-check-1.4`, `media-layout`), the unexercised boottrace loop and QEMU drivers and the `scripts/fleet/prototypes` are retired from `main` (the release scripts and boottrace drivers remain on `release/1.6.2` and `release/1.6.3`). Remaining: `peer-*.py` and `import-apple-bcm4364-firmware.py` (loaded by `build/` and `tests/` Python). The `mkset`/`sign` verbs of `installer-e2e` are C++ now (`tools/installer-e2e/sets.cc`).
 - The 1.6-only trees (image tooling, rescue and similar) are retired from `main` and remain on `release/1.6.x`
   (`build/cutover/retire-at-cutover.tsv`).
 - The shell/`jq` worker (`tools/worker`), the shell `pkg` in `overlay-1.7`, `mkviews.lua` and

@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/blend2d/blend2d/tar.gz/6dbc2cefbc996379e07104e34519a440b49b15d7",
+ "version": "g20260703",
+ "license": "ZLIB",
+ "origin": "graphics/blend2d",
+ "package": "//pkgs/graphics/blend2d",
+ "tarball_sha256": "212a77ceebf8c37ad5ca7e7eac1757ce7aa911b88085b076a9ed24f6de6e36fa",
+ "imported_patches": [],
+ "result_digest": "42987b2e3434dcc7995a3438d4834c66d53451f9ee690e0a4aeeeb4886daa75a",
+ "dropped_build_files": []
+}

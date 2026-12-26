@@ -1,0 +1,18 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/coin-or-tools/Data-Sample/tar.gz/releases/1.2.13",
+ "sha256": "cb4c3713b2a2510d0b6387c24a68c88ba5eff27e2c392429653b1bdef50f06c9",
+ "strip_prefix": "Data-Sample-releases-1.2.13",
+ "version": "releases/1.2.13",
+ "license": "EPL",
+ "origin": "math/coin-or-data-sample",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "dc69737378eb867831885b35b0086a7b56c54add5d73b47ebada54a111d61c41",
+ "dropped_files": [
+  ".gitattributes",
+  ".gitignore"
+ ]
+}

@@ -4,7 +4,7 @@ load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
 package(default_visibility = ["//visibility:public"])
 
 # The set-building and test-fixture side of the installer (INSTALL-001): Ed25519 verification, the DIST-001 packer loader and the set maker. Builder and test-host
-# tools only (installer-e2e.py, the fixture generators); the installer itself is the C++ engine below. Standard library Python only.
+# tools only (the fixture generators of cc/testdata, a later wave of the Python removal; //tools/installer-e2e mkset and sign are C++ now); the installer itself is the C++ engine below. Standard library Python only.
 filegroup(
     name = "daemonarchy_install",
     srcs = glob(["daemonarchy_install/*.py"]),

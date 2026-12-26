@@ -50,12 +50,30 @@ struct FakeEnv : Env {
     }
     return r;
   }
-  ExecResult local(const std::vector<std::string>&, const std::string*) override { ExecResult r; r.rc = 1; return r; }
+  // the worker's farmd for srcsync: scripted by the test; unreachable by default
+  std::function<FarmdReply(const Worker&, const std::string& method, const std::string& path, const std::string& body)> farmd_fn;
+  std::vector<std::string> farmd_calls;                            // "worker METHOD path"
+  FarmdReply farmd(const Worker& w, const std::string& method, const std::string& path, const std::string& body) override {
+    { std::lock_guard<std::mutex> l(mu); farmd_calls.push_back(w.name + " " + method + " " + path); }
+    if (farmd_fn) return farmd_fn(w, method, path, body);
+    return FarmdReply();
+  }
   ExecResult git(const std::vector<std::string>& args, const std::string*) override { if (git_fn) return git_fn(args); ExecResult r; r.rc = 1; return r; }
   ExecResult archive_to(const Worker& w, const std::string& commit, const std::string& script) override {
     std::lock_guard<std::mutex> l(mu);
     archives.push_back(w.name + " " + commit.substr(0, 12) + " " + script);
     ExecResult r; r.rc = archive_rc; return r;
+  }
+  std::map<std::string, double> disk;                               // worker -> disk utilization (default: unknown)
+  std::map<std::string, double> cpu;                                // worker -> cpu utilization (default: unknown)
+  std::map<std::string, double> mem;                                // worker -> memory utilization (default: unknown)
+  Utilization utilization(const Worker& w) override {
+    std::lock_guard<std::mutex> l(mu);
+    Utilization u;
+    auto d = disk.find(w.name); if (d != disk.end()) u.disk = d->second;
+    auto m = mem.find(w.name); if (m != mem.end()) u.mem = m->second;
+    auto cp = cpu.find(w.name); if (cp != cpu.end()) u.cpu = cp->second;
+    return u;
   }
   long long room(const Worker& w) override {
     std::function<long long()> f;
@@ -73,6 +91,19 @@ struct FakeEnv : Env {
     s.kind = Sub::Ok; s.id = id;
     return s;
   }
+  std::vector<std::pair<std::string, int>> priorities;             // (key, priority) of every submit_prio
+  std::vector<std::string> cancelled;                              // task ids cancelled
+  Submitted submit_prio(const Worker& w, const std::string& key, long long wall, const std::string& lk, const std::string& lv, const std::string& script, int prio) override {
+    { std::lock_guard<std::mutex> l(mu); priorities.push_back({key, prio}); }
+    return submit(w, key, wall, lk, lv, script);
+  }
+  std::vector<std::map<std::string, std::string>> labelled;        // the extra labels (pool claims) of every submit_labeled, with "worker" and "key" added
+  Submitted submit_labeled(const Worker& w, const std::string& key, long long wall, const std::string& lk, const std::string& lv, const std::string& script, int prio,
+                           const std::map<std::string, std::string>& labels) override {
+    { std::lock_guard<std::mutex> l(mu); auto m = labels; m["worker"] = w.name; m["key"] = key; labelled.push_back(m); }
+    return submit_prio(w, key, wall, lk, lv, script, prio);
+  }
+  void cancel(const Worker&, const std::string& id) override { std::lock_guard<std::mutex> l(mu); cancelled.push_back(id); }
   TaskInfo task(const Worker& w, const std::string& id) override {
     TaskInfo ti;
     { std::lock_guard<std::mutex> l(mu); if (away.count(w.name)) return ti; }

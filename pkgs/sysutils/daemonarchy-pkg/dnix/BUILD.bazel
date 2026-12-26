@@ -41,6 +41,16 @@ cc_library(
         "-w",
     ],
     includes = ["../../../kernel/core/contrib/zstd/lib"],
+    visibility = ["//build/tools:__pkg__"],
+)
+
+# SHA-256/512, Nix base32 and the strict JSON of the manifests: no I/O, no zstd, no TLS. The build tools (//build/tools) use it too.
+cc_library(
+    name = "dnix_json",
+    srcs = ["hash.cc", "json.cc"],
+    hdrs = ["hash.h", "json.h"],
+    copts = ["-std=c++20", "-Wall"],
+    visibility = ["//build/tools:__pkg__"],
 )
 
 cc_library(
@@ -50,10 +60,10 @@ cc_library(
 
 cc_library(
     name = "dnix",
-    srcs = ["apps.cc", "plan.cc", "pkgcmd.cc", "pkgmain.cc", "pkgui.cc", "repo.cc", "hash.cc", "ed25519.cc", "json.cc", "dist.cc", "http.cc", "layout.cc", "generation.cc"],
-    hdrs = ["apps.h", "plan.h", "pkgcmd.h", "pkgui.h", "repo.h", "hash.h", "ed25519.h", "json.h", "dist.h", "http.h", "layout.h", "generation.h"],
+    srcs = ["apps.cc", "plan.cc", "pkgcmd.cc", "pkgmain.cc", "pkgui.cc", "repo.cc", "ed25519.cc", "dist.cc", "http.cc", "layout.cc", "generation.cc"],
+    hdrs = ["apps.h", "plan.h", "pkgcmd.h", "pkgui.h", "repo.h", "ed25519.h", "dist.h", "http.h", "layout.h", "generation.h"],
     copts = ["-std=c++20", "-Wall"] + _TLS_COPTS,
-    deps = [":zstd_decode", ":tls_headers"],
+    deps = [":dnix_json", ":zstd_decode", ":tls_headers"],
     visibility = ["//visibility:public"],
 )
 

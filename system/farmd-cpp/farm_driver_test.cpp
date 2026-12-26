@@ -342,4 +342,283 @@ TEST(sync_puts_a_tree_on_a_worker_by_diff_when_it_has_a_near_one_and_by_archive_
     CHECK(what.find("a: sync failed") == 0); }
 }
 
+namespace {
+// A published commit of two shards in a directory store, and a worker whose farmd runs the srcsync jobs the test scripts.
+struct ShardFarm {
+  TmpDir td;
+  std::shared_ptr<srcsync::Store> store{srcsync::make_dir_store(td.path + "/store").release()};
+  FarmConfig c = make_config({{"a", "amd64"}});
+  std::string commit = std::string(40, 'n');
+  std::vector<std::string> bodies;               // request bodies of the POSTs the worker's farmd received
+  std::string assemble_fail;                     // non-empty: the assemble job fails with this
+  int assemble_status = 202;                     // 404: a farmd without the endpoint
+  ShardFarm() {
+    c.workers[0].workdir = "~/bz/farm"; c.workers[0].out_root = "~/bz/farm-out";
+    c.workers[0].peer_url = "http://a:7391/v1/src"; c.workers[0].mesh = "http://a:7391";
+    c.workers[0].store_endpoint = "http://10.0.2.2:9100";
+    store->put("shards/" + std::string(64, '1'), "one");
+    store->put("shards/" + std::string(64, '2'), "two");
+    c.manifest = J("{\"version\":1,\"commit\":\"" + commit + "\",\"shards\":[{\"path\":\"pkgs/a\",\"sha256\":\"" + std::string(64, '1') + "\",\"size\":3},"
+                   "{\"path\":\".\",\"sha256\":\"" + std::string(64, '2') + "\",\"size\":3}]}");
+    c.shards = true;
+    c.store = store;
+    c.srcsync_peers = {"http://a:7391/v1/src", "http://b:7391/v1/src"};
+    c.srcsync_mesh = {"http://m:7391"};
+  }
+  void script(FakeEnv& env, const std::string& listing = "") {
+    env.rsh_fn = [this, listing](const Worker&, const std::string& s, const std::string*) {
+      ExecResult r;
+      r.rc = 0;
+      if (s.rfind("test -f ", 0) == 0) r.rc = 1;
+      else if (s.find("printf '%s\\n' \"$HOME\"") != std::string::npos) r.out = "/home/u\n/home/u/bz/farm\n";
+      else if (s.find("ls -1t") != std::string::npos) r.out = listing;
+      return r;
+    };
+    env.farmd_fn = [this](const Worker&, const std::string& m, const std::string& path, const std::string& body) {
+      FarmdReply r;
+      r.answered = true;
+      if (m == "POST") bodies.push_back(path + " " + body);
+      if (m == "POST" && path == "/v1/srcsync/gc") { r.status = 202; r.body = "{\"id\":\"s1\",\"state\":\"running\"}"; }
+      else if (m == "POST" && path == "/v1/srcsync/assemble") {
+        r.status = assemble_status;
+        r.body = assemble_status == 404 ? "{\"error\":\"not_found\"}" : "{\"id\":\"s2\",\"state\":\"running\"}";
+      } else if (m == "GET" && path == "/v1/srcsync/jobs/s1") { r.status = 200; r.body = "{\"id\":\"s1\",\"state\":\"done\",\"result\":{\"trees_removed\":0}}"; }
+      else if (m == "GET" && path == "/v1/srcsync/jobs/s2") {
+        r.status = 200;
+        r.body = assemble_fail.empty() ? "{\"id\":\"s2\",\"state\":\"done\",\"result\":{\"cached\":0,\"fetched\":2,\"peer\":1,\"store\":1,\"reused\":5,\"mesh\":1,\"seconds\":1.5}}"
+                                       : "{\"id\":\"s2\",\"state\":\"failed\",\"error\":\"" + assemble_fail + "\",\"log\":[\"started\",\"12 shards fetched\"]}";
+      } else r.status = 404;
+      return r;
+    };
+  }
+};
+}  // namespace
+
+TEST(sync_has_the_workers_farmd_assemble_the_tree_from_the_published_shards) {
+  ShardFarm f;
+  FakeEnv env;
+  f.script(env, "oooooooooooo\n");
+  std::string old_commit(40, 'o');
+  env.git_fn = [&](const std::vector<std::string>& a) { ExecResult r; r.rc = 0;
+    if (a[0] == "rev-parse") r.out = a.back() == "oooooooooooo^{commit}" ? old_commit + "\n" : "";
+    else if (a[0] == "diff" && a[1] == "--name-only") r.out = "a\n";
+    return r; };
+  Json r = sync_one(env, f.c, f.c.workers[0], f.commit);
+  CHECK_EQ(r.str(), std::string("shards (cached 0, fetched 2, peer 1, store 1, reused 5, mesh 1)"));
+  CHECK(env.archives.empty());
+  // the old trees are dropped first, then the tree is assembled
+  CHECK_EQ(f.bodies.size(), 2u);
+  Json gc = J(f.bodies[0].substr(f.bodies[0].find(' ') + 1));
+  CHECK(f.bodies[0].rfind("/v1/srcsync/gc ", 0) == 0);
+  CHECK_EQ(gc.get("farm_dir").str(), std::string("/home/u/bz/farm"));
+  CHECK_EQ(gc.get("cache").str(), std::string("/home/u/bz/shards"));
+  CHECK_EQ(gc.get("keep").as_int(), 2);
+  CHECK(f.bodies[1].rfind("/v1/srcsync/assemble ", 0) == 0);
+  Json req = J(f.bodies[1].substr(f.bodies[1].find(' ') + 1));
+  CHECK_EQ(req.get("tree").str(), std::string("/home/u/bz/farm/nnnnnnnnnnnn"));
+  CHECK_EQ(req.get("base").str(), std::string("/home/u/bz/farm/oooooooooooo"));
+  CHECK_EQ(req.get("cache").str(), std::string("/home/u/bz/shards"));
+  // the worker's own farmd first, then the farm's
+  CHECK_EQ(req.get("mesh").dump(), std::string("[\"http://a:7391\",\"http://m:7391\"]"));
+  // per shard: the other peers (not the worker itself), then the store as the worker sees it
+  const Json& first = req.get("manifest").get("shards").arr()[0];
+  CHECK_EQ(first.get("urls").arr().size(), 2u);
+  CHECK_EQ(first.get("urls").arr()[0].str(), "http://b:7391/v1/src/" + std::string(64, '1'));
+  CHECK(first.get("urls").arr()[1].str().find("/store/shards/" + std::string(64, '1')) != std::string::npos);
+  // nothing is polled before the jobs exist, and nothing over ssh needs python
+  for (const auto& call : env.rsh_calls) CHECK(call.second.find("python") == std::string::npos && call.second.find("srcsync.py") == std::string::npos);
+}
+
+TEST(a_worker_whose_farmd_cannot_assemble_gets_the_tree_by_archive) {
+  ShardFarm f;
+  FakeEnv env;
+  f.assemble_status = 404;   // a farmd from before the endpoint
+  f.script(env);
+  Json r = sync_one(env, f.c, f.c.workers[0], f.commit);
+  CHECK_EQ(r.str(), std::string("synced"));
+  CHECK_EQ(env.archives.size(), 1u);
+  bool said = false;
+  for (const auto& m : env.messages) if (m.find("shard sync failed") != std::string::npos && m.find("lacks the srcsync endpoint") != std::string::npos) said = true;
+  CHECK(said);
+  // a failed job falls back as well, naming why; an unreachable farmd and a worker without a farmd endpoint too
+  ShardFarm g;
+  FakeEnv env2;
+  g.assemble_fail = "cannot fetch shard 111111111111: digest mismatch";
+  g.script(env2);
+  CHECK_EQ(sync_one(env2, g.c, g.c.workers[0], g.commit).str(), std::string("synced"));
+  bool why = false;
+  for (const auto& m : env2.messages) if (m.find("digest mismatch") != std::string::npos && m.find("12 shards fetched") != std::string::npos) why = true;   // the error and where the job had got to
+  CHECK(why);
+  ShardFarm h;
+  FakeEnv env3;
+  h.script(env3);
+  env3.farmd_fn = nullptr;   // nobody answers
+  CHECK_EQ(sync_one(env3, h.c, h.c.workers[0], h.commit).str(), std::string("synced"));
+  ShardFarm k;
+  FakeEnv env4;
+  k.script(env4);
+  k.c.workers[0].farmd = "";
+  CHECK_EQ(sync_one(env4, k.c, k.c.workers[0], k.commit).str(), std::string("synced"));
+  CHECK(k.bodies.empty());
+}
+
+TEST(the_shard_path_is_off_without_the_shards_flag) {
+  ShardFarm f;
+  f.c.shards = false;
+  FakeEnv env;
+  f.script(env);
+  CHECK_EQ(sync_one(env, f.c, f.c.workers[0], f.commit).str(), std::string("synced"));
+  CHECK(f.bodies.empty());
+  // and prepare_shards publishes nothing when srcsync is false
+  FarmConfig c = make_config({{"a", "amd64"}});
+  c.srcsync = Json(false);
+  CHECK(!prepare_shards(env, c, f.commit));
+  CHECK(!c.shards);
+}
+
+
+// ---- on-demand source (srcsync.lazy) -------------------------------------------------------------------------------------------------------------
+namespace {
+struct LazyFarm {
+  TmpDir td;
+  FarmConfig c = make_config({{"a1", "amd64"}, {"a2", "amd64"}});
+  FakeEnv env;
+  std::vector<std::vector<std::string>> asked;   // the `only` of every extend request, with the worker first
+  std::string no_such_package_chunk;               // a label whose first build says a package is missing
+  LazyFarm() {
+    c.shards = true;
+    c.lazy_shards = true;
+    c.store = std::shared_ptr<srcsync::Store>(srcsync::make_dir_store(td.path + "/store").release());
+    Json shards = Json::array();
+    for (const char* p : {".", "pkgs/.", "build", "third_party", "tools", "pkgs/x/a", "pkgs/x/b", "pkgs/x/big"}) {
+      Json e = Json::object();
+      e["path"] = p; e["sha256"] = std::string(64, 'a') + std::to_string(shards.arr().size()); e["size"] = std::string(p) == "pkgs/x/big" ? 500000000LL : 1000LL;
+      shards.push(e);
+    }
+    c.manifest = Json::object();
+    c.manifest["shards"] = shards;
+    env.rsh_fn = [](const Worker&, const std::string& script, const std::string*) {
+      ExecResult r; r.rc = 0;
+      if (script.rfind("printf", 0) == 0) r.out = "/home/u\n/home/u/bz/farm\n";
+      return r;
+    };
+    env.farmd_fn = [this](const Worker& w, const std::string& m, const std::string& path, const std::string& body) {
+      FarmdReply r; r.answered = true; r.status = 200;
+      if (m == "POST" && path == "/v1/srcsync/assemble") {
+        Json b; std::string err;
+        Json::parse(body, &b, &err);
+        std::vector<std::string> only = {w.name};
+        for (const auto& p : b.get("only").arr()) only.push_back(p.str());
+        std::lock_guard<std::mutex> l(env.mu);
+        asked.push_back(only);
+        r.status = 202;
+        r.body = R"({"id":"j1","state":"done","result":{"fetched_bytes":1000}})";
+      } else r.body = R"({"id":"j1","state":"done","result":{"fetched_bytes":1000}})";
+      return r;
+    };
+    env.log_fn = [this](const Worker&, const std::string& id) {   // asked for the state and for the log: the answer is decided once per task
+      std::lock_guard<std::mutex> l(mu_);
+      auto it = missing_.find(id);
+      if (it == missing_.end()) {
+        bool bad = !no_such_package_chunk.empty() && !seen_missing && env.tasks.at(id).script.find(no_such_package_chunk) != std::string::npos;
+        if (bad) seen_missing = true;
+        it = missing_.emplace(id, bad).first;
+      }
+      return it->second ? std::string("ERROR: no such package 'pkgs/x/big': BUILD file not found in any of the following directories") : std::string("INFO: Build completed successfully");
+    };
+  }
+  std::mutex mu_;
+  std::map<std::string, bool> missing_;
+  bool seen_missing = false;
+  fanout::Hooks hooks() {
+    fanout::Hooks h;
+    h.closure_shards = [](const std::string&, const std::vector<std::string>& labels, std::set<std::string>* out) {
+      for (const auto& l : labels) {
+        if (l == "//x/a:a") out->insert("pkgs/x/a");
+        else if (l == "//x/b:b") { out->insert("pkgs/x/b"); out->insert("pkgs/x/a"); }
+        else return false;
+      }
+      return true;
+    };
+    return h;
+  }
+};
+}  // namespace
+
+TEST(a_chunk_is_given_only_the_shards_of_its_packages_and_nothing_is_sent_twice) {
+  LazyFarm f;
+  fanout::Hooks h = f.hooks();
+  auto r = fanout::run_abis(f.env, f.c, make_profile(), std::string(40, 'c'), {{"amd64", {"//x/a:a", "//x/b:b"}}}, 1, 2, "fo", 0, 400, &h);
+  for (const auto& ck : r.chunks) CHECK_EQ(ck.state, std::string("built"));
+  std::set<std::string> sent;
+  for (const auto& a : f.asked) for (size_t i = 1; i < a.size(); i++) { CHECK(a[i] != "pkgs/x/big"); CHECK(a[i] != "build"); CHECK(a[i] != "."); sent.insert(a[0] + ":" + a[i]); }
+  CHECK(sent.count("a1:pkgs/x/a") + sent.count("a2:pkgs/x/a") >= 1);   // never the 500 MB shard no chunk needs, never the baseline again
+  CHECK(sent.count("a1:pkgs/x/b") + sent.count("a2:pkgs/x/b") >= 1);
+  std::map<std::string, int> per;   // a worker is sent a shard at most once
+  for (const auto& a : f.asked) for (size_t i = 1; i < a.size(); i++) CHECK_EQ(++per[a[0] + ":" + a[i]], 1);
+}
+
+TEST(a_chunk_that_finds_a_package_missing_is_given_the_whole_tree_and_built_again) {
+  LazyFarm f;
+  f.no_such_package_chunk = "//x/a:a";
+  fanout::Hooks h = f.hooks();
+  auto r = fanout::run_abis(f.env, f.c, make_profile(), std::string(40, 'c'), {{"amd64", {"//x/a:a"}}}, 1, 2, "fo", 0, 400, &h);
+  CHECK_EQ(r.chunks.size(), 1u);
+  CHECK_EQ(r.chunks[0].state, std::string("built"));
+  CHECK(r.chunks[0].full_tree);
+  bool whole = false;
+  for (const auto& a : f.asked) for (const auto& p : a) if (p == "pkgs/x/big") whole = true;
+  CHECK(whole);
+}
+
+TEST(a_label_the_graph_does_not_know_gets_the_whole_tree_and_without_the_hook_nothing_is_on_demand) {
+  LazyFarm f;
+  fanout::Hooks h = f.hooks();
+  auto r = fanout::run_abis(f.env, f.c, make_profile(), std::string(40, 'c'), {{"amd64", {"//x/unknown:u"}}}, 1, 2, "fo", 0, 400, &h);
+  CHECK_EQ(r.chunks[0].state, std::string("built"));
+  bool whole = false;
+  for (const auto& a : f.asked) for (const auto& p : a) if (p == "pkgs/x/big") whole = true;
+  CHECK(whole);
+  LazyFarm g;
+  fanout::Hooks none;
+  auto r2 = fanout::run_abis(g.env, g.c, make_profile(), std::string(40, 'c'), {{"amd64", {"//x/a:a"}}}, 1, 2, "fo", 0, 400, &none);
+  CHECK_EQ(r2.chunks[0].state, std::string("built"));
+  CHECK(g.asked.empty());
+}
+
+TEST(prefetch_takes_queued_chunks_in_order_within_the_budget_and_stops_at_the_first_that_does_not_fit) {
+  LazyFarm f;
+  LazyTrees lazy(f.env, f.c, std::string(40, 'c'));
+  const std::set<std::string> a = {"pkgs/x/a"}, b = {"pkgs/x/b"}, big = {"pkgs/x/big"}, ab = {"pkgs/x/a", "pkgs/x/b"};
+  lazy.prefetch(f.c.workers[0], {&a, &big, &b});   // the 500 MB one does not fit the budget: b, behind it, is left for later
+  CHECK_EQ(f.asked.size(), 1u);
+  CHECK(f.asked[0] == (std::vector<std::string>{"a1", "pkgs/x/a"}));
+  CHECK_EQ(lazy.prefetch_calls, 1);
+  lazy.prefetch(f.c.workers[0], {&a, &b, &ab});   // a is held (the first job is done: the fake answers "done"); b is taken, once
+  CHECK_EQ(f.asked.size(), 2u);
+  CHECK(f.asked[1] == (std::vector<std::string>{"a1", "pkgs/x/b"}));
+  lazy.prefetch(f.c.workers[0], {&a, &b});   // nothing missing: no job
+  CHECK_EQ(f.asked.size(), 2u);
+  LazyFarm g;
+  LazyTrees capped(g.env, g.c, std::string(40, 'c'));
+  capped.inflight_cap = 0;   // prefetches in flight over the farm are at the cap: none starts
+  capped.prefetch(g.c.workers[0], {&a});
+  CHECK(g.asked.empty());
+}
+
+TEST(manifest_version_2_is_published_only_when_every_worker_that_answers_can_read_it) {
+  FakeEnv env;
+  FarmConfig c = make_config({{"new", "amd64"}, {"old", "amd64"}, {"away", "amd64"}});
+  env.farmd_fn = [](const Worker& w, const std::string& m, const std::string& path, const std::string&) {
+    FarmdReply r;
+    if (m != "GET" || path != "/v1/capabilities" || w.name == "away") return r;   // unanswered
+    r.answered = true; r.status = 200;
+    r.body = w.name == "new" ? R"({"features":["tasks","srcsync","srcsync-v2"]})" : R"({"features":["tasks","srcsync"]})";
+    return r;
+  };
+  CHECK_EQ(workers_lacking_v2(env, c), std::string("old"));
+  c.workers.erase(c.workers.begin() + 1);
+  CHECK_EQ(workers_lacking_v2(env, c), std::string(""));   // the unreachable one is left out of the run anyway
+}
+
 TEST_MAIN()

@@ -1,4 +1,4 @@
-"""Files each test reads, traced with strace on sparky (scripts/bazel-test-inputs.py); regenerate when a test changes."""
+"""Files each test reads, traced with strace on sparky (scripts/bazel-test-inputs.lua); regenerate when a test changes."""
 
 TEST_INPUTS = {
     "hwtrace_net_sh": [
@@ -9,11 +9,6 @@ TEST_INPUTS = {
     ],
     "apple_firmware_offline_py": [
         "//:scripts/import-apple-bcm4364-firmware.py",
-    ],
-    "boottrace_tools_py": [
-        "//:tools/boottrace/decode-boottrace.py",
-        "//:tools/boottrace/stick.py",
-        "//:tools/windows/read-boottrace.ps1",
     ],
     "docs_lifecycle_py": [
         "//:.claude/skills/fleet-workers/SKILL.md",
@@ -209,9 +204,6 @@ TEST_INPUTS = {
         "//:release/current.json",
         "//:release/parity-1.5.1.json",
         "//:scripts/import-apple-bcm4364-firmware.py",
-        "//:scripts/peer-discover.py",
-        "//:scripts/peer-fetch.py",
-        "//:scripts/peer-serve.py",
         "//:secureboot/README.md",
         "//:tools/boottrace/msi-dev10-queue.txt",
         "//:tools/boottrace/qemu/rtc-0x70-conflict.asl",
@@ -458,9 +450,6 @@ TEST_INPUTS = {
         "//:.claude/skills/fleet-workers/SKILL.md",
         "//:fleet/config.json",
     ],
-    "nix_stage_modes_py": [
-        "//build/nix:stage.py",
-    ],
     "key_windows_design_sh": [
         "//:scripts/key-windows/boot-full-run.sh",
         "//:scripts/key-windows/boot-full-window.sh",
@@ -473,40 +462,13 @@ TEST_INPUTS = {
     "install_world_rules_sh": [
         "//build/nix/world:install-world.sh",
     ],
-    "media_layout_py": [
-        "//:release/media-baseline/daemonarchy-1.5.1-aarch64.json",
-        "//:release/media-baseline/daemonarchy-1.5.1-amd64.json",
-        "//:scripts/media-layout.py",
-        ":fixtures/media-layout/daemonarchy-1.6.0-aarch64.json",
-        ":fixtures/media-layout/daemonarchy-1.6.0-amd64.json",
-    ],
-    "peer_discover_py": [
-        "//:scripts/peer-discover.py",
-    ],
-    "peer_fetch_py": [
-        "//:scripts/peer-fetch.py",
-    ],
-    "peer_serve_py": [
-        "//:scripts/peer-fetch.py",
-        "//:scripts/peer-serve.py",
-    ],
-    "release_asset_names_py": [
-        "//:scripts/fill-release.py",
-        "//:scripts/prepare-release.py",
-        "//:scripts/release-current.py",
-        "//:scripts/verify-release-assets.py",
-    ],
     "resign_boot_bundle_rebundle_sh": [
         "//:VERSION",
         "//:scripts/resign-boot-bundle.sh",
     ],
-    "release_check_1_4_py": [
-        "//:VERSION",
-        "//:scripts/release-check-1.4.py",
-    ],
-    "version_sync_py": [
+    "version_sync_lua": [
         "//:VERSION",
         "//:literate.project.json",
-        "//:scripts/version.py",
+        "//:scripts/version.lua",
     ],
 }

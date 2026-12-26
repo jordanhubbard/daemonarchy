@@ -6,6 +6,8 @@
 #include <unistd.h>
 
 #include <algorithm>
+#include <iterator>
+#include <random>
 #include <chrono>
 #include <cstdio>
 #include <fstream>
@@ -323,7 +325,15 @@ void Mesh::scan_src() {
   }
   Lock g(mu_);
   src_dir_stamp_ = stamp;
-  if (now != src_local_) { src_local_ = std::move(now); ++src_gen_; }
+  if (now != src_local_) {
+    SrcChange ch;
+    std::set_difference(now.begin(), now.end(), src_local_.begin(), src_local_.end(), std::back_inserter(ch.add));
+    std::set_difference(src_local_.begin(), src_local_.end(), now.begin(), now.end(), std::back_inserter(ch.del));
+    src_local_ = std::move(now);
+    ch.gen = ++src_gen_;
+    src_log_.push_back(std::move(ch));
+    while (src_log_.size() > 256) src_log_.pop_front();
+  }
   members_[o_.self].src_gen = src_gen_;
   members_[o_.self].src_n = (long long)src_local_.size();
 }
@@ -343,22 +353,63 @@ void Mesh::refresh_holdings() {
   }
   for (const auto& w : todo) {
     FarmClient c(w.second, token(), o_.probe_timeout + 4);
-    Reply r = c.call("GET", "/v1/src/index", "");
+    long long have_gen = -1;
+    std::string have_inst;
+    { Lock g(mu_); auto it = holdings_.find(w.first); if (it != holdings_.end() && !it->second.inst.empty()) { have_gen = it->second.gen; have_inst = it->second.inst; } }
+    Reply r = c.call("GET", have_gen >= 0 ? "/v1/src/index?since=" + std::to_string(have_gen) + "&inst=" + have_inst + "&packed=1" : "/v1/src/index?packed=1", "");
     if (!r.ok()) continue;
     ++src_index_pulls_;
-    Holding h; h.gen = r.body.get("gen").as_int();
-    for (const auto& e : r.body.get("shards").arr()) if (is_sha256(e.str())) h.shards.insert(e.str());
+    src_index_bytes_ += static_cast<long long>(r.body.dump().size());
     Lock g(mu_);
-    h.tried = holdings_[w.first].tried;
-    holdings_[w.first] = std::move(h);
+    Holding& cur = holdings_[w.first];
+    Holding h;
+    h.gen = r.body.get("gen").as_int();
+    h.inst = r.body.get("inst").str();
+    h.tried = cur.tried;
+    if (r.body.get("delta").as_bool(false) && !have_inst.empty() && cur.inst == have_inst && cur.gen == have_gen) {   // only against the list it was made from
+      ++src_index_deltas_;
+      h.shards = cur.shards;
+      for (const auto& e : r.body.get("del").arr()) h.shards.erase(e.str());
+      for (const auto& e : r.body.get("add").arr()) if (is_sha256(e.str())) h.shards.insert(e.str());
+    } else {
+      for (const auto& e : r.body.get("shards").arr()) if (is_sha256(e.str())) h.shards.insert(e.str());
+      const std::string& pk = r.body.get("packed").str();
+      for (size_t i = 0; i + 64 <= pk.size(); i += 64) if (is_sha256(pk.substr(i, 64))) h.shards.insert(pk.substr(i, 64));
+    }
+    cur = std::move(h);
   }
 }
 
-Json Mesh::src_index() {
+Json Mesh::src_index(long long since, const std::string& inst, bool packed) {
   Lock g(mu_);
+  if (src_inst_.empty()) { std::random_device rd; char b[32]; snprintf(b, sizeof b, "%08x%08x", rd(), rd()); src_inst_ = b; }
+  if (since >= 0 && inst == src_inst_ && since <= src_gen_) {
+    Json o = Json::object();
+    o["gen"] = src_gen_; o["inst"] = src_inst_;
+    if (since == src_gen_) { o["delta"] = true; o["add"] = Json::array(); o["del"] = Json::array(); return o; }
+    if (!src_log_.empty() && src_log_.front().gen <= since + 1) {   // the log reaches back to the first change after `since`: replay it
+      std::set<std::string> add, del;
+      for (const auto& ch : src_log_) {
+        if (ch.gen <= since) continue;
+        for (const auto& x : ch.add) { add.insert(x); del.erase(x); }
+        for (const auto& x : ch.del) { del.insert(x); add.erase(x); }
+      }
+      Json a = Json::array(), d = Json::array();
+      for (const auto& x : add) a.push(Json(x));
+      for (const auto& x : del) d.push(Json(x));
+      o["delta"] = true; o["add"] = a; o["del"] = d;
+      return o;
+    }
+  }
+  if (packed) {   // 64 bytes a shard instead of 68, and one value for the JSON parser instead of thousands
+    std::string all;
+    all.reserve(src_local_.size() * 64);
+    for (const auto& s : src_local_) all += s;
+    return Json(Json::Obj{{"gen", Json(src_gen_)}, {"inst", Json(src_inst_)}, {"packed", Json(all)}});
+  }
   Json a = Json::array();
   for (const auto& s : src_local_) a.push(Json(s));
-  return Json(Json::Obj{{"gen", Json(src_gen_)}, {"shards", a}});
+  return Json(Json::Obj{{"gen", Json(src_gen_)}, {"inst", Json(src_inst_)}, {"shards", a}});
 }
 
 Json Mesh::src_holders(const Json& body) {
@@ -378,14 +429,13 @@ Json Mesh::src_holders(const Json& body) {
   return Json(Json::Obj{{"holders", out}});
 }
 
-bool Mesh::src_read(const std::string& sha, std::string* data) {
-  if (o_.src_dir.empty() || !is_sha256(sha)) return false;
-  std::ifstream f(o_.src_dir + "/" + sha, std::ios::binary);
-  if (!f) return false;
-  std::ostringstream ss; ss << f.rdbuf();
-  *data = ss.str();
-  ++src_served_; src_served_bytes_ += (long long)data->size();
-  return true;
+std::string Mesh::src_path(const std::string& sha) {
+  if (o_.src_dir.empty() || !is_sha256(sha)) return "";
+  std::string p = o_.src_dir + "/" + sha;
+  struct stat st;
+  if (::stat(p.c_str(), &st) != 0 || !S_ISREG(st.st_mode)) return "";
+  ++src_served_; src_served_bytes_ += (long long)st.st_size;
+  return p;
 }
 
 // ---------------------------------------------------------------- the ledger
@@ -891,7 +941,9 @@ std::string Mesh::metrics() {
       << "\n# HELP farmd_src_peer_shards Source shard copies announced by live and dead peers together.\n# TYPE farmd_src_peer_shards gauge\nfarmd_src_peer_shards " << known
       << "\n# TYPE farmd_src_served_total counter\nfarmd_src_served_total " << src_served_.load()
       << "\n# TYPE farmd_src_served_bytes_total counter\nfarmd_src_served_bytes_total " << src_served_bytes_.load()
-      << "\n# TYPE farmd_src_index_pulls_total counter\nfarmd_src_index_pulls_total " << src_index_pulls_.load() << "\n";
+      << "\n# TYPE farmd_src_index_pulls_total counter\nfarmd_src_index_pulls_total " << src_index_pulls_.load()
+      << "\n# HELP farmd_src_index_deltas_total Holder-list pulls answered with only the change since the last one.\n# TYPE farmd_src_index_deltas_total counter\nfarmd_src_index_deltas_total " << src_index_deltas_.load()
+      << "\n# HELP farmd_src_index_bytes_total Bytes of holder lists pulled from peers.\n# TYPE farmd_src_index_bytes_total counter\nfarmd_src_index_bytes_total " << src_index_bytes_.load() << "\n";
   }
   if (o_.sink)
     m << "# TYPE farmd_mesh_checkpoint_pending gauge\nfarmd_mesh_checkpoint_pending " << pending

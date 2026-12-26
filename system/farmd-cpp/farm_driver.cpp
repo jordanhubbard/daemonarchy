@@ -4,6 +4,7 @@
 // This is not remote execution. Each worker builds and tests its own share with its own Bazel server and uploads unsigned results to the
 // shared, unauthenticated, dev-only cache. Hosts, jump hosts, users and key paths come from an untracked local config (fleet/farm.example.json);
 // nothing about them is stored in the repository.
+#include <strings.h>
 #include <unistd.h>
 
 #include <algorithm>
@@ -21,8 +22,8 @@
 #include "config_file.hpp"
 #include "farm_args.hpp"
 #include "farm_driver.hpp"
+#include "farm_gc.hpp"
 #include "scrape.hpp"
-#include "srcsync_adapter.hpp"
 
 namespace farmd {
 namespace drv {
@@ -79,7 +80,16 @@ class RealEnv : public Env {
     av.push_back("sh -c " + sh_quote(script));
     return exec_capture(av, in, timeout_s);
   }
-  ExecResult local(const std::vector<std::string>& argv, const std::string* in) override { return exec_capture(argv, in); }
+  FarmdReply farmd(const Worker& w, const std::string& method, const std::string& path, const std::string& body) override {
+    FarmdReply o;
+    if (w.farmd.empty()) { o.error = "the worker has no farmd endpoint"; return o; }
+    Reply r = FarmClient(w.farmd, "", 60).call(method, path, body, body.empty() ? std::map<std::string, std::string>() : std::map<std::string, std::string>{{"Content-Type", "application/json"}});
+    if (r.unreachable()) { o.error = r.transport_error; return o; }
+    o.answered = true;
+    o.status = r.status;
+    o.body = r.raw;
+    return o;
+  }
   ExecResult git(const std::vector<std::string>& args, const std::string* in) override {
     std::vector<std::string> av = {"git", "-C", repo};
     av.insert(av.end(), args.begin(), args.end());
@@ -99,12 +109,31 @@ class RealEnv : public Env {
   }
   long long room(const Worker& w) override {
     if (w.farmd.empty()) return -1;
-    Reply r = FarmClient(w.farmd, "", 30).status();
+    Reply r = FarmClient(w.farmd, "", 8).status();   // a busy worker that cannot answer in 8 s is away for this round
     if (!r.ok() || !r.body.is_object()) return -1;
     if (r.body.get("accepting").str() == "reject") return 0;
     return std::max(0LL, r.body.get("max_running").as_int() - r.body.get("running").as_int() - r.body.get("backlog").get("length").as_int());
   }
   Submitted submit(const Worker& w, const std::string& key, long long wall, const std::string& lk, const std::string& lv, const std::string& script) override {
+    return submit_prio(w, key, wall, lk, lv, script, 0);
+  }
+  Utilization utilization(const Worker& w) override {
+    Utilization u;
+    if (w.farmd.empty()) return u;
+    Reply r = FarmClient(w.farmd, "", 8).status();
+    if (!r.ok() || !r.body.is_object()) return u;
+    const Json& j = r.body.get("utilization");
+    if (j.get("disk").is_number()) u.disk = j.get("disk").as_double();
+    if (j.get("mem").is_number()) u.mem = j.get("mem").as_double();
+    if (j.get("cpu").is_number()) u.cpu = j.get("cpu").as_double();
+    return u;
+  }
+  void cancel(const Worker& w, const std::string& id) override { FarmClient(w.farmd, "", 30).cancel(id); }
+  Submitted submit_prio(const Worker& w, const std::string& key, long long wall, const std::string& lk, const std::string& lv, const std::string& script, int priority) override {
+    return submit_labeled(w, key, wall, lk, lv, script, priority, {});
+  }
+  Submitted submit_labeled(const Worker& w, const std::string& key, long long wall, const std::string& lk, const std::string& lv, const std::string& script, int priority,
+                           const std::map<std::string, std::string>& extra) override {
     Submitted s;
     Json spec = Json::object();
     spec["kind"] = "sh";
@@ -114,7 +143,9 @@ class RealEnv : public Env {
     spec["resources"] = res;
     Json labels = Json::object();
     labels[lk] = lv;
+    for (const auto& kv : extra) labels[kv.first] = kv.second;
     spec["labels"] = labels;
+    if (priority != 0) spec["priority"] = static_cast<long long>(priority);
     Reply r = FarmClient(w.farmd, "", 30).submit(spec, key);
     if (r.ok()) { s.kind = Sub::Ok; s.id = r.body.get("id").str(); if (s.id.empty()) s.kind = Sub::Away; return s; }
     if (r.back_pressure()) { s.kind = Sub::Refused; return s; }
@@ -128,7 +159,7 @@ class RealEnv : public Env {
   }
   TaskInfo task(const Worker& w, const std::string& id) override {
     TaskInfo t;
-    Reply r = FarmClient(w.farmd, "", 30).get(id);
+    Reply r = FarmClient(w.farmd, "", 15).get(id);
     if (!r.ok() || !r.body.has("state")) return t;
     t.answered = true;
     t.state = r.body.get("state").str();
@@ -136,15 +167,24 @@ class RealEnv : public Env {
     return t;
   }
   std::string task_log(const Worker& w, const std::string& id) override {
-    Reply r = FarmClient(w.farmd, "", 60).logs(id);
+    // The end of the log, at most 1 MiB: a Bazel log is long, its errors and summary are at the end, and farmd returns the first megabyte by default.
+    FarmClient c(w.farmd, "", 30);
+    long long size = 0;
+    Reply probe = c.logs(id, 1LL << 50);
+    if (probe.ok()) for (const auto& kv : probe.headers) if (strcasecmp(kv.first.c_str(), "x-farmd-log-size") == 0) size = atoll(kv.second.c_str());
+    Reply r = c.logs(id, std::max(0LL, size - (1LL << 20)));
     return r.ok() ? r.raw : "";
   }
   double now() override { return std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count(); }
-  void sleep(double s) override { std::this_thread::sleep_for(std::chrono::duration<double>(s)); }
+  void sleep(double s) override {   // in slices, so that a Ctrl-C is noticed within a quarter of a second
+    for (double left = s; left > 0 && !g_interrupted; left -= 0.25) std::this_thread::sleep_for(std::chrono::duration<double>(std::min(left, 0.25)));
+  }
   void log(const std::string& line) override { fprintf(stderr, "%s\n", line.c_str()); }
 };
 
 }  // namespace
+
+volatile std::sig_atomic_t g_interrupted = 0;
 
 std::unique_ptr<Env> make_real_env(const std::string& repo) { return std::unique_ptr<Env>(new RealEnv(repo)); }
 
@@ -158,6 +198,7 @@ bool parse_config(const Json& j, FarmConfig* c, std::string* err) {
   c->lost_after = j.get("lost_after").as_int(c->lost_after);
   if (j.has("incremental_sync")) c->incremental_sync = j.get("incremental_sync").as_bool(true);
   c->srcsync = j.get("srcsync");
+  c->farm = j.get("farm");
   std::set<std::string> seen;
   for (const auto& wj : j.get("workers").arr()) {
     for (const char* key : {"name", "abi", "ssh"})
@@ -418,13 +459,13 @@ Json sync_one(Env& env, const FarmConfig& c, const Worker& w, const std::string&
   // The first time it is a full git archive over ssh; after that a copy of the closest tree the worker already has plus the diff between the two
   // commits (a few files, not the whole multi-gigabyte tree). Falls back to the full archive if the diff cannot be applied.
   std::string tree = dirs(c, w, commit).first;
-  if (env.rsh(w, "test -f " + tree + "/.synced").rc == 0) return Json("present");
+  if (env.rsh(w, "test -f " + tree + "/.synced" + (c.lazy_shards ? " || test -f " + tree + "/.synced-partial" : "")).rc == 0) return Json("present");
   std::string base_dir = tree.substr(0, tree.rfind('/'));
   if (c.shards) {
     try {
-      adapter_prepare_worker(env, c, w, base_dir);
       auto have = words_of(env.rsh(w, "cd " + base_dir + " 2>/dev/null && for d in $(ls -1t); do [ -f $d/.shards.json ] && echo $d; done").out);
-      return Json(adapter_fetch(env, c, w, tree, base_dir, base_for(env, have, commit)));
+      return Json(shard_sync(env, c, w, base_dir, commit.substr(0, 12), base_for(env, have, commit).substr(0, 12),
+                                  c.lazy_shards ? LazyTrees::baseline_shards(c) : std::set<std::string>()));
     } catch (const std::exception& e) {   // the shard path is an accelerator, never a single point of failure
       env.log(w.name + ": shard sync failed (" + tail(e.what(), 200) + "); falling back");
     }
@@ -560,7 +601,8 @@ const char* kFarmUsage =
     "  run     fill: all workers at once, each with its share, fresh output root, uploads results, ignores cached results\n"
     "          topup: like fill but reads the cache too, so it builds and uploads only what is missing\n"
     "          proof: one worker (--worker), the whole list for its ABI, fresh output root, no uploads; every action should be a hit\n"
-    "  stop    bazel shutdown on every worker\n";
+    "  stop    bazel shutdown on every worker\n"
+    "       farmctl farm gc [--worker NAME]... [--dry-run] ...   clean the workers' disks (farmctl farm gc --help)\n";
 
 int die(const std::string& m) { fprintf(stderr, "farmctl: %s\n", m.c_str()); return 1; }
 
@@ -595,6 +637,7 @@ std::string run_id_now(Env& env) {
 }  // namespace
 
 int farm_command(Env& env, const std::vector<std::string>& args) {
+  if (!args.empty() && args[0] == "gc") return gc::command(env, std::vector<std::string>(args.begin() + 1, args.end()));   // farmctl farm gc
   ParsedArgs a;
   std::string err;
   if (!parse_args(args, {"config", "mode", "worker", "report", "costs", "poll", "repo"}, {"farmd-only", "help", "h"}, false, &a, &err)) { fprintf(stderr, "farmctl: %s\n%s", err.c_str(), kFarmUsage); return 2; }

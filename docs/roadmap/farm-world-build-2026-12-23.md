@@ -259,7 +259,7 @@ Run 8 was a `fill` (every action rebuilt and uploaded, so S3 writes at scale: th
 - **The wall limit.** A share is a whole build. `farmctl task submit --wall` now exists and `farm.py` asks for the node maximum; the driver asks farmd about the task when `done` is missing and reports a killed share.
 - **The shared cache mixed the CPU architectures.** Rules that run host tools have no CPU in their action key, so an arm64 and an amd64 build of the same package shared one remote cache entry, and a build linked the other architecture's library (`libjson-c.so is incompatible with /usr/lib/crti.o`). `build/platforms` defines an execution platform per CPU with an `exec_properties` marker, and `--config=freebsd-amd64` / `freebsd-aarch64` select it (the farm driver does it from the worker's ABI). Verified on `msibsd` (x86-64) and `yowza` (ARM aarch64): each built its own `libjson-c.so`, and the second did not receive the first's cache entry.
 - **Workers had drifted from the worker profile.** `macdaemon` and `yowza` had no autotools, `makeinfo` was on two workers, `ctangle` and `a2x` on none. Packages that built on `msibsd` failed elsewhere. `fleet/config.json` gains texinfo, cweb, asciidoc and gmp and was installed on every reachable worker.
-- **Converting `devel/gmake` broke every make-based wrapper port**: `build/ports/toolchain.bzl` names `//pkgs/devel/gmake:pkg` as their build tool. It is a wrapper again, the generator refuses it, and `check_labels.py` now checks `.bzl` references too.
+- **Converting `devel/gmake` broke every make-based wrapper port**: `build/ports/toolchain.bzl` names `//pkgs/devel/gmake:pkg` as their build tool. It is a wrapper again, the generator refuses it, and `check_labels.lua` now checks `.bzl` references too.
 - **`lyf`**: its VM stayed up; the path through its host (a laptop) came and went. The host is reachable by ssh, which is how a VM there can be inspected and restarted.
 - **Nix packages**: every generated port carries a `nix_pkg` target. With per-architecture configs the rerun was in progress when this was written; the earlier mixed-cache run built 115 of 131 on amd64 and 117 of 131 on aarch64, the rest failing on the cache mix and on six port-specific issues (aws-c-cal, aws-checksums, liba52, libshout, libyubikey, tpm2-tss on amd64; tiff, tpm2-tss on aarch64).
 
@@ -272,7 +272,7 @@ slot per CPU (the Nix build queued in 130 chunks of four across five workers), t
 What the Nix step found that the plain build did not:
 
 - **Build-tree RUNPATH.** Libraries and programs linked against a dependency's stage directory carry `bazel-out/.../<dep>.stage/usr/lib` in their RUNPATH, which the Nix packager
-  (`build/nix/stage.py`) rejects. The generated recipes now strip build-tree entries after install (`patchelf`, in the worker profile).
+  (`nixtool stage` (`build/tools/stage.cc`)) rejects. The generated recipes now strip build-tree entries after install (`patchelf`, in the worker profile).
 - **Memory is a capacity too.** Six concurrent Bazel servers on a 12 GB VM were killed ("Server terminated abruptly"); at three slots they ran. A node's admission has to account for
   the memory a task will use, not only CPUs and the pressure it measures after the fact.
 - **A submission must depend on its sync.** Chunks sent to workers that did not yet have the commit failed with "no such directory"; the product's submit has to place the tree first.

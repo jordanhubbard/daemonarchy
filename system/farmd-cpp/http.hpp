@@ -23,6 +23,9 @@ struct Request {
 struct Response {
   int status = 200;
   std::string body, ctype = "application/json";
+  // Server only: send this file as the body (Content-Length from its size), read and written in 64 KiB pieces: a shard of 100 MB never sits in memory.
+  // `body` is ignored when it is set. A file that cannot be opened answers 404.
+  std::string body_file;
   std::map<std::string, std::string> headers;
 };
 
@@ -55,9 +58,12 @@ class HttpServer {
 };
 
 // Client. endpoint: "http://host:port", "https://host:port" (options from set_client_tls, default TlsClientOptions::from_env()) or "unix:/path". Returns false with *err on a transport failure.
+// With a `sink`, the body of a 200 answer is passed to it piece by piece instead of being collected in out->body (which stays empty); the sink returns false to
+// stop (the call then fails). Any other status is collected as usual, so an error text can be read.
+using BodySink = std::function<bool(const char*, size_t)>;
 bool http_request(const std::string& endpoint, const std::string& method, const std::string& path,
                   const std::map<std::string, std::string>& headers, const std::string& body, Response* out, std::string* err,
-                  int timeout_s = 30);
+                  int timeout_s = 30, const BodySink* sink = nullptr);
 
 void set_client_tls(const TlsClientOptions& o);
 

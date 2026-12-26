@@ -1,0 +1,36 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+
+package(default_visibility = ["//visibility:public"])
+
+# The installer end-to-end harness (INSTALL-001): install a signed set onto a blank virtual disk, check it, boot it in QEMU.
+# Every verb is native. mkset and sign (sets.cc) find the checkout they run from (profiles/ and build/fetch/ beside it; INSTALLER_E2E_ROOT overrides).
+_LINKOPTS = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": ["-lpthread"]})
+_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []})
+
+cc_library(
+    name = "e2e",
+    srcs = ["e2e.cc", "sets.cc"],
+    hdrs = ["e2e.h"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = ["//build/tools:distlib", "//pkgs/sysutils/daemonarchy-pkg/dnix:dnix"],
+)
+
+cc_binary(
+    name = "installer-e2e",
+    srcs = ["main.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = [":e2e"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)
+
+cc_test(
+    name = "e2e_test",
+    srcs = ["e2e_test.cc"],
+    data = ["//profiles:manifests", "//build/fetch:taxonomy-map.tsv"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = [":e2e"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)

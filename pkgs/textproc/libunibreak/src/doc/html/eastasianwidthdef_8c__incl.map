@@ -1,0 +1,17 @@
+<map id="eastasianwidthdef.c" name="eastasianwidthdef.c">
+<area shape="rect" id="Node000001" title=" " alt="" coords="25,5,162,31"/>
+<area shape="rect" id="Node000002" href="$eastasianwidthdef_8h.html" title=" " alt="" coords="25,153,162,178"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="66,34,36,53,22,65,12,80,9,98,18,115,34,130,54,143,51,147,30,134,13,118,4,99,7,78,18,62,32,49,63,29"/>
+<area shape="rect" id="Node000003" href="$unibreakdef_8h.html" title="Header file for private definitions in the libunibreak library." alt="" coords="99,226,198,252"/>
+<area shape="poly" id="edge8_Node000001_Node000003" title=" " alt="" coords="124,29,155,49,169,62,180,78,190,113,187,150,177,185,165,214,160,211,172,183,182,149,184,114,175,80,165,65,152,53,122,34"/>
+<area shape="rect" id="Node000007" href="$eastasianwidthdata_8c.html" title=" " alt="" coords="21,79,166,105"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="96,31,96,63,91,63,91,31"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="105,177,132,212,128,216,101,180"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="15,300,89,326"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="134,255,82,293,79,289,130,250"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="114,300,182,326"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="151,252,151,284,146,284,146,252"/>
+<area shape="rect" id="Node000006" href="$unibreakbase_8h.html" title="Header file for common definitions in the libunibreak library." alt="" coords="207,300,316,326"/>
+<area shape="poly" id="edge5_Node000003_Node000006" title=" " alt="" coords="169,250,231,289,228,294,166,255"/>
+<area shape="poly" id="edge7_Node000007_Node000002" title=" " alt="" coords="96,105,96,137,91,137,91,105"/>
+</map>

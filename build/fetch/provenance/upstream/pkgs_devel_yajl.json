@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/lloyd/yajl/tar.gz/2.1.0",
+ "version": "2.1.0",
+ "license": "ISCL",
+ "origin": "devel/yajl",
+ "package": "//pkgs/devel/yajl",
+ "tarball_sha256": "3fb73364a5a30efe615046d07e6db9d09fd2b41c763c5f7d3bfb121cd5c5ac5a",
+ "imported_patches": [
+  "patches/patch-cmake4"
+ ],
+ "result_digest": "82352134acfe1d6ee8bd4805e27e911d826b60a157ba99a218e9d67be82eed09",
+ "dropped_build_files": []
+}
