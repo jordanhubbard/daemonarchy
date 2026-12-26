@@ -51,6 +51,10 @@
 
 ### Changed (1.7, on `main`)
 
+- Root documentation now describes the monorepo, native Bazel/Nix build and
+  farm workflow. Older multi-repository procedures remain on `release/1.6.x`;
+  `main` tracks development version and milestone 1.7.0. Published release
+  identities and artifacts are unchanged.
 - `make` (`system/farmd-cpp/make_shim.cpp`), `pkg` (`daemonarchy-pkg` in `pkg(8)` mode) and `mkviews` are single C++
   implementations; `make` and `pkg` submit farmd jobs that can be attached, detached and cancelled.
 

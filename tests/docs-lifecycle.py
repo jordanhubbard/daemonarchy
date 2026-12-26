@@ -83,6 +83,17 @@ class RoadmapLifecycle(unittest.TestCase):
 
 
 class LinkFragments(unittest.TestCase):
+    def test_root_guide_fragments_resolve(self):
+        for path in sorted(ROOT.glob("*.md")):
+            for target in LINK.findall(path.read_text(encoding="utf-8")):
+                split = urlsplit(target)
+                if split.scheme or not split.fragment:
+                    continue
+                dest = (path.parent / unquote(split.path)).resolve() if split.path else path
+                if dest.is_file() and dest.suffix == ".md":
+                    with self.subTest(f"{path.name} -> {target}"):
+                        self.assertIn(unquote(split.fragment), anchors(dest.read_text(encoding="utf-8")))
+
     def test_active_work_fragments_resolve(self):
         queue = anchors(QUEUE.read_text(encoding="utf-8"))
         for path in sorted(DOCS.rglob("*.md")):
@@ -98,7 +109,7 @@ class LinkFragments(unittest.TestCase):
 
 class LocalLinks(unittest.TestCase):
     def test_relative_links_exist(self):
-        for path in sorted(DOCS.rglob("*.md")):
+        for path in sorted([*ROOT.glob("*.md"), *DOCS.rglob("*.md")]):
             for target in LINK.findall(path.read_text(encoding="utf-8")):
                 split = urlsplit(target)
                 if split.scheme or not split.path or split.path.startswith("/"):

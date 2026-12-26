@@ -9,7 +9,7 @@ This guide is for someone who wants to submit a build or a test run. The design 
 - `farmctl` on your PATH (built from `system/farmd-cpp`; packaged as `//pkgs/core/farmd:farmd_nix`).
 - A reachable `farmd`. On a host set up with `system/farmd-cpp/etc/farmd-local-setup.sh` it listens only on the unix socket `/var/run/farmd/farmd.sock` (group `wheel`), and `farmctl` uses that socket by default. For a remote worker, open an ssh tunnel to its `127.0.0.1:7391` and set `FARMD_ENDPOINT=http://127.0.0.1:LOCALPORT` (or pass `--endpoint`).
 - For several workers: a registry or farm config listing them. Use your own untracked copy of `fleet/farm.example.json` (for `farmctl farm` and `farmctl fanout`) and `fleet/farmd-fleet.example.lua` (for `farmctl fleet`). Host names, jump hosts and key paths never belong in the repository.
-- Run `farmctl farm`, `fanout` and `scrape` from a checkout of the repository (they read `fleet/config.json`, `fleet/farm.costs.json` and use `git`), or pass `--repo DIR`. They need `ssh` and `git` and nothing else on the controller; a worker needs `sh`, `tar` and Bazel. (The optional shard path, [source shards](source-shards.md), still runs `scripts/fleet/srcsync.py` with `python3` through a marked adapter until srcsync is converted; without an object store configured it is not used.)
+- Run `farmctl farm`, `fanout` and `scrape` from a checkout of the repository (they read `fleet/config.json`, `fleet/farm.costs.json` and use `git`), or pass `--repo DIR`. They need `ssh` and `git` and nothing else on the controller; a worker needs `sh`, `tar` and Bazel. The C++ `farmctl srcsync` supplies the optional [source-shard path](source-shards.md); no Python adapter is required.
 
 ## Submit and watch one job
 

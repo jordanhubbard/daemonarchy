@@ -1,7 +1,8 @@
 # Shard and build-product I/O audit: where a node is sent more than it needs (2026-12-25)
 
-- **Status:** active (items 1, 2 and 6's streaming are fixed; the rest listed under "Not done")
-- **Owning queue item:** operator checklist item 4 (performance of the sharded build and sharded build-product)
+- **Status:** partial
+- **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd)
+- **Completion / archival evidence:** items 1, 2 and 6's streaming are fixed; the remaining work is listed under "Not done" below. See [source distribution](farm-source-distribution.md) for the wider scope.
 - **Related:** [farm source distribution](farm-source-distribution.md), [source shards](../source-shards.md), [release builds](../release-builds.md), [farm mesh](farm-mesh.md), [shared caches](shared-caches.md)
 
 The rule applied: network I/O is expensive, so a node should receive what a task it has been given needs, when it is given it, and the design should still let a driver fetch ahead for work that is queued. Everything below was measured read-only against the tree of `87998af1b6` (main on 2026-12-25) and with Bazel run locally on sparky; nothing was run on a worker, in farmd or in the release driver.

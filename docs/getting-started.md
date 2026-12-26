@@ -4,7 +4,7 @@ This guide takes you from a download to a working desktop, and through the thing
 
 Daemonarchy is the [Omarchy](https://omarchy.org) desktop running on [FreeBSD](https://www.freebsd.org). If you are curious how it is put together, or want to change it, read the [hacking guide](https://github.com/jordanhubbard/daemonarchy/blob/main/HACKING.md) when you are done here.
 
-This guide describes the published Daemonarchy 1.6.x images (1.6.2 is the latest; see [release/current.json](../release/current.json) and the [1.6.2 release notes](release-1.6.2.md)), which install the FreeBSD-based desktop with the text installer, ZFS and `pkg`. The unreleased 1.7 series (in development on `main`) changes how the system is built and how packages and sources are delivered; it has no published image yet, and its user-facing features are described in the [1.7 user guides](README.md#unreleased-17-user-guides). The [download page](https://github.com/jordanhubbard/daemonarchy/blob/main/README.md#download) identifies what is published, and each release's notes record its image, hardware status and outstanding qualification. Read them before choosing hardware. Where a feature arrived after an earlier release, this guide says so.
+This guide describes the published Daemonarchy 1.6.x images (1.6.2 is the latest; see [release/current.json](../release/current.json) and the [1.6.2 release notes](release-1.6.2.md)), which install the FreeBSD-based desktop with the text installer, ZFS and `pkg`. The unreleased 1.7 series (in development on `main`) changes how the system is built and how packages and sources are delivered; it has no published image yet, and its user-facing features are described in the [1.7 user guides](README.md#unreleased-17-user-guides). The [download page](https://github.com/jordanhubbard/daemonarchy/blob/release/1.6.2/README.md#download) identifies what is published, and each release's notes record its image, hardware status and outstanding qualification. Read them before choosing hardware. Where a feature arrived after an earlier release, this guide says so.
 
 ![The Daemonarchy desktop, with the System > FreeBSD menu open](images/desktop.png)
 
@@ -18,7 +18,7 @@ This guide describes the published Daemonarchy 1.6.x images (1.6.2 is the latest
 
 ## 1. Download the image
 
-Get the `.iso.xz` and matching `.sha256` from the [download page](https://github.com/jordanhubbard/daemonarchy/blob/main/README.md#download). GitHub **Latest** selects the newest stable release. Read its release notes (linked from the download page) before installing: publication does not establish physical-hardware compatibility or completion of the final installation matrix.
+Get the `.iso.xz` and matching `.sha256` from the [download page](https://github.com/jordanhubbard/daemonarchy/blob/release/1.6.2/README.md#download). GitHub **Latest** selects the newest stable release. Read its release notes (linked from the download page) before installing: publication does not establish physical-hardware compatibility or completion of the final installation matrix.
 
 Checking the download is optional but quick. In a terminal, in the folder you saved both files to:
 
@@ -151,13 +151,13 @@ Open the menu (**Super + Space**) and choose **Update**. Daemonarchy updates Fre
 
 In a terminal, `daemonarchy update` uses the desktop update flow.
 `sudo pkg upgrade` updates packages directly and does not create a boot
-environment for you. A new release that changes the FreeBSD snapshot, the kernel or the boot bundle is installed from its image; there is no network upgrade of those yet (see [the upgrade model](https://github.com/jordanhubbard/daemonarchy/blob/main/HACKING.md#the-upgrade-model-today)). Application-package upgrades do not migrate the FreeBSD
+environment for you. A new release that changes the FreeBSD snapshot, the kernel or the boot bundle is installed from its image; there is no network upgrade of those yet (see [the upgrade model](https://github.com/jordanhubbard/daemonarchy/blob/release/1.6.2/HACKING.md#the-upgrade-model-today)). Application-package upgrades do not migrate the FreeBSD
 base/kernel or convert an old installation to Secure Boot. Verified installations
 keep kernel-module packages locked to their signed snapshot. The 1.3.1 feed requires OSVERSION `1600029` in both the base system and kernel, with matching drivers; changing the feed URL alone does not perform that upgrade. 1.3.1 also signs its feeds with a new key, and no in-place upgrade from 1.1.1 is qualified: install 1.3.1 from the new image (see the [key rotation record](package-repository-key-rotation-1.3.1.md)). Use the documented
 [signed maintenance workflow](secure-boot.md#update-and-recovery-contract) for protected boot updates.
 
 Installations made with an older image need a one-time
-[boot-root mount-policy check](https://github.com/jordanhubbard/daemonarchy/blob/main/HACKING.md#boot-environment-mount-policy)
+[boot-root mount-policy check](https://github.com/jordanhubbard/daemonarchy/blob/release/1.6.2/HACKING.md#boot-environment-mount-policy)
 before switching boot environments. Installations made with 1.1.1 or later set the correct
 policy; an application-package update alone does not repair existing ZFS
 dataset properties.

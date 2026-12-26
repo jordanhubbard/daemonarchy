@@ -43,7 +43,7 @@ A worker reads versions 1 and 2 (`check_manifest`); a farmd that does not know a
 ## Prerequisites
 
 - Dispatcher: git, `farmctl`, a checkout containing the commit, and an S3-compatible store (bucket `farm-src` by default; endpoint, bucket and key files are options, with keys in `~/.config/farmd/farm-src-access-key` and `farm-src-secret-key`). Do not commit keys. Nothing else: no Python.
-- Workers: a `farmd` of 1.7.4 or later (it has the `srcsync` feature in `GET /v1/capabilities`), reachable through the worker's `farmd` endpoint in the farm config, and a writable `~/bz`. The worker does the fetching, the checking and the unpacking itself, in `farmd`; it needs no `python3`, `tar`, `gzip` or `git`, and nothing is copied to it.
+- Workers: a `farmd` of version `1.7.4` or later (it has the `srcsync` feature in `GET /v1/capabilities`), reachable through the worker's `farmd` endpoint in the farm config, and a writable `~/bz`. The worker does the fetching, the checking and the unpacking itself, in `farmd`; it needs no `python3`, `tar`, `gzip` or `git`, and nothing is copied to it.
 - Optional peers: workers on the same LAN can serve their shard cache.
 
 ## Commands
@@ -64,7 +64,7 @@ The shard bytes are the ones `srcsync.py` cut, so shards already in a store stay
 
 `--store DIR` uses a directory instead of S3 (useful for a trial). Peers come from the farm mesh: set `mesh.src_dir` in a worker's farmd config to its shard cache (`~/bz/shards`) and farmd announces which shards it holds (gossip: a count and a generation; peers pull the digest list when the generation moves) and serves them at `GET /v1/src/<sha256>`. `fetch --mesh URL` (repeatable; `farmctl farm` passes the worker's own `mesh` endpoint and any `srcsync.mesh` endpoints, and a `farmd` also uses its own table) asks `POST /v1/mesh/src` which live members hold the shards it lacks and tries them first, then the static peers (`peer_url`, `srcsync_peers`), then the store. A peer that is away or slow costs a short timeout, never correctness, because the digest decides. The farmd metrics `farmd_src_shards`, `farmd_src_peer_shards` and `farmd_src_served_bytes_total` (at `/v1/metrics`) show it working. Enabling it on a worker is in [Operating the farm](farm-usage.md#operating-the-farm).
 
-If the shard path is not configured or fails, `farmctl farm` falls back to a diff against the closest tree the worker has, then to the full archive. That includes a worker whose `farmd` is older than 1.7.4 and answers 404 to `/v1/srcsync/assemble`: update its `farmd` first (`farmctl fleet update`, one worker at a time) and the shard path takes over on its own. A worker keeps its two newest trees.
+If the shard path is not configured or fails, `farmctl farm` falls back to a diff against the closest tree the worker has, then to the full archive. That includes a worker whose `farmd` is older than version `1.7.4` and answers 404 to `/v1/srcsync/assemble`: update its `farmd` first (`farmctl fleet update`, one worker at a time) and the shard path takes over on its own. A worker keeps its two newest trees.
 
 ## On-demand trees (the default of `farmctl build`)
 
