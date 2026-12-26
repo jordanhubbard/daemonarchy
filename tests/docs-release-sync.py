@@ -286,8 +286,21 @@ class CurrentStateDocuments(unittest.TestCase):
         self.current = load_current()
         self.readme = (ROOT / "README.md").read_text()
 
-    def test_readme_download_section(self):
+    def test_readme_matches_the_development_or_published_line(self):
         current = self.current
+        development = (ROOT / "VERSION").read_text().strip()
+        if version_tuple(development) > version_tuple(current["version"]):
+            # Main may make an architectural break from the published system.
+            # Keep its guide on the development line without advertising an
+            # unpublished image or requiring the old release's download table.
+            line = ".".join(development.split(".")[:2])
+            self.assertRegex(self.readme, rf"(?i)unreleased Daemonarchy {re.escape(line)}\b")
+            self.assertIn("HACKING.md", self.readme)
+            self.assertIn("docs/release-builds.md", self.readme)
+            self.assertIn("release/current.json", self.readme)
+            self.assertNotIn("releases/download/", self.readme)
+            self.assertIn("no published monorepo-system image", self.readme)
+            return
         base = f"https://github.com/jordanhubbard/daemonarchy/releases/download/{current['tag']}/"
         self.assertIn(current["url"], self.readme)
         for image in current["images"]:

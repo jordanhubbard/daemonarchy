@@ -43,18 +43,18 @@ A hostile or broken peer can therefore only waste time. It cannot change what ge
 
 ## Status
 
-- **Phase 1 (protocol and verifier): implemented as a library**, [`scripts/peer-fetch.py`](../../scripts/peer-fetch.py), with 12 tests
+- **Phase 1 (protocol and verifier): implemented as a library**, `scripts/peer-fetch.py` (retired; see [the C++ distribution tools](../../build/README.md)), with 12 tests
   (`tests/peer-fetch.py`, Bazel target `//tests:peer_fetch_py`) that pass on Linux and natively on FreeBSD (amd64). The tests cover a good peer, no
   peers, wrong bytes, every peer wrong, a missing and an unreachable peer, a slow peer, a peer that trickles bytes, many slow peers against the total
   budget, an oversized answer, a peer dropped for the run, nothing matching anywhere, and malformed input. Writing them found one bug in the first
   version, a read that blocked past the deadline; it is fixed. Peers are passed in; nothing discovers them, serves anything or is wired into the
   installer or `pkg`.
-- **Phase 3 (serving): implemented as a library and a command**, [`scripts/peer-serve.py`](../../scripts/peer-serve.py), with 12 tests
+- **Phase 3 (serving): implemented as a library and a command**, `scripts/peer-serve.py` (retired; see [the C++ distribution tools](../../build/README.md)), with 12 tests
   (`tests/peer-serve.py`, `//tests:peer_serve_py`). It serves `GET /<family>/<digest>` only when the digest is in a catalogue the caller passes in, the
   file exists and its SHA-256 still matches; it refuses listing, writes, symlinks and any other path, and answers 503 beyond a client limit. A
   test fetches through it with the phase 1 client. Not done: running it in a jail, disk and bandwidth policy beyond a per-transfer rate, the off
   switch, and anything that loads or verifies a catalogue (the caller must).
-- **Phase 2 (discovery): implemented as a library**, [`scripts/peer-discover.py`](../../scripts/peer-discover.py), with 14 tests
+- **Phase 2 (discovery): implemented as a library**, `scripts/peer-discover.py` (retired; see [the C++ distribution tools](../../build/README.md)), with 14 tests
   (`tests/peer-discover.py`, `//tests:peer_discover_py`). `discover(family)` browses `_daemonarchy-cache._tcp` with `avahi-browse`, keeps peers that
   speak `v=1` and list the family, and returns base URLs for the phase 1 client; no Avahi, a hang or a failure gives no peers, never an exception.
   `advertise_command` builds the `avahi-publish` line. The parsing and filtering are tested on fixtures. The one live test (advertise, find, withdraw)

@@ -1,21 +1,29 @@
 # Documentation index
 
-Product goals and completeness are in root `PROJECT.md`; the developer guide,
-build and release commands are in root `HACKING.md` (narrative first, then the full
-reference); the newcomer's overview is root `README.md`. This index makes the retained evidence
-reachable without changing its historical scope.
+The root [README](../README.md) describes **unreleased Daemonarchy 1.7
+monorepo development**. Start with [HACKING.md](../HACKING.md) for current
+commands, [PROJECT.md](../PROJECT.md) for goals and evidence boundaries, and
+[ROADMAP.md](../ROADMAP.md) for work and release gates.
 
-The current release is **1.6.2**: start with its
-[release notes](release-1.6.2.md) and the [getting-started guide](getting-started.md).
-The [1.6.1 release notes](release-1.6.1.md) remain as a historical record.
-Its published identity is recorded in
-[`release/current.json`](../release/current.json); documents dated or named for
-another version are historical records.
+## Monorepo development
 
-- [Daemonarchy 1.6.1 release notes](release-1.6.1.md) and its [plan](roadmap/release-1.6.1.md)
-- [1.6.2 plan: the daemonarchy-base image and the post-1.6.1 fixes](roadmap/release-1.6.2.md) (planned, not released)
+- [Building one component with Bazel](build-with-bazel.md)
+- [Release manifest builds, reports and resume](release-builds.md)
+- [Using the farm](farm-usage.md), [shared task pool](farm-pool.md) and [shared build cache](shared-build-cache.md)
+- [Source shards](source-shards.md), [source views](install-sources.md) and [`make` / `pkg` shims](make-pkg-shims.md)
+- [Current product architecture and evidence boundaries](architecture/design-traceability.md)
+- [Active queue](roadmap/active-work.md) and [release gates](roadmap/release-1.7.0.md)
+
+## Development plans and implementation records
+
+The guides above describe `main`. Earlier multi-repository build and release
+procedures stay on `release/1.6.x`. Dated records below retain the scope of the
+results they document; they are not the development workflow for this branch.
+Published release identity is retained separately in
+[`release/current.json`](../release/current.json).
+
 - [1.7 plan: Bazel, Nix and Docker, and a departure from FreeBSD](roadmap/release-1.7.0.md)
-- [1.7 plan: monorepo unification — merging `src` and `ports` into `daemonarchy` (MONO-001)](roadmap/monorepo-unification-plan.md)
+- [Monorepo unification: import decisions and retained implementation record (MONO-001)](roadmap/monorepo-unification-plan.md)
 - [1.7 plan: super-source tree and NixOS-style lockfiles — retiring the `src` vs. `ports` pipeline split (MONO-001)](roadmap/monorepo-supersource-architecture.md)
 - [1.7 plan: Linux ABI compatibility specification (Linux 6.12 LTS, `amd64` and `aarch64`)](roadmap/linux-abi-spec.md)
 - [1.7 plan: Linux device driver loader and KBI specification (`//pkgs/kernel/linuxdrv`)](roadmap/linux-driver-loader-spec.md)
@@ -23,7 +31,7 @@ another version are historical records.
 - [1.7 plan: Nix, what upstream already has](roadmap/nix-gap-analysis.md)
 - [1.7 plan: Nix in a FreeBSD jail, a first amd64 trial (partial)](roadmap/nix-freebsd-trial-20261217.md)
 - [1.7 plan: the pkg shim contract for Nix](roadmap/pkg-shim-contract.md)
-- [Planned 1.7: the `make` and `pkg` shims over Bazel and Nix](make-pkg-shims.md)
+- [Unreleased monorepo `make` and `pkg` shims over Bazel and Nix](make-pkg-shims.md)
 - [1.7 plan: peer-to-peer package caches, a design](roadmap/package-cache-design.md)
 - [1.7 plan: the installer's Nix backend (package sets, layout, generations)](roadmap/nix-installer.md)
 - [1.7 plan: remote signing with keys off the build hosts, a design](roadmap/remote-signing-design.md)
@@ -102,6 +110,8 @@ These describe the pre-monorepo 1.6.x system; the scripts they name exist only o
 - [Cross-repository retained input graph](release-input-graph.md)
 
 ## Historical records
+
+- [Published artifact notes](release-1.6.2.md), matching the retained published release record
 
 Release notes, test records and mastering notes for 1.1 to 1.6. They are kept as written; each carries a `Status: historical` line and must not be rewritten.
 

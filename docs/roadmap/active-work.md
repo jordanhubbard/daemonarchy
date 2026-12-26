@@ -1,5 +1,13 @@
 # Active work
 
+For current monorepo development, start with [the root roadmap](../../ROADMAP.md)
+and [the contributor guide](../../HACKING.md). The queue below retains stable
+work IDs and historical release execution records; an older release heading
+is not the development branch or current build procedure. The unreleased
+monorepo release is tracked by REL170-001, with MONO-001, BOOT-001, INSTALL-001
+and DIST-002 carrying separate implementation and acceptance work.
+
+
 The release-goal ledger for the Literate AI release policy is [release-goals.json](release-goals.json).
 
 [PROJECT.md](https://github.com/jordanhubbard/daemonarchy/blob/main/PROJECT.md) owns product goals and completeness.
@@ -1617,7 +1625,7 @@ remains open; report files do not establish a passing gate.
 - **Release:** 1.5.1 (opened 2026-11-01 after the network-upgrade assertion was checked; nothing here is claimed done; see [the 1.5.1 plan](release-1.5.1.md))
 - **Owner:** installer, secure-boot maintenance and release engineering
 - **Direction:** Let an installed system move from release N to N+1 with no ISO, including a change of FreeBSD snapshot or ABI: a signed, versioned base and kernel feed (pkgbase packages or a signed set bundle, published as GitHub release assets like the application feeds), the matching kernel-module packages, the signed Secure Boot boot bundle and module inventory, and the EFI loader and ESP files, applied through one supported command into a new ZFS boot environment with rollback.
-- **Conclusion:** Today only application packages upgrade over the network. `daemonarchy-secureboot stage` and `activate` (`secureboot/maintenance.py`) are a development tool for same-snapshot boot maintenance, with a whitelist of known source commits, and the 1.1-era evidence is development-authority QEMU only. No base, kernel or pkgbase feed is published, a feed built for a newer OSVERSION is refused on an older base (`scripts/adopt-candidate-packages.sh`), and kernel-module packages are locked to the signed snapshot. See [the upgrade model](https://github.com/jordanhubbard/daemonarchy/blob/main/HACKING.md#the-upgrade-model-today).
+- **Conclusion:** Today only application packages upgrade over the network. `daemonarchy-secureboot stage` and `activate` (`secureboot/maintenance.py`) are a development tool for same-snapshot boot maintenance, with a whitelist of known source commits, and the 1.1-era evidence is development-authority QEMU only. No base, kernel or pkgbase feed is published, a feed built for a newer OSVERSION is refused on an older base (`scripts/adopt-candidate-packages.sh`), and kernel-module packages are locked to the signed snapshot. See [the upgrade model](https://github.com/jordanhubbard/daemonarchy/blob/release/1.6.2/HACKING.md#the-upgrade-model-today).
 - **Depends on:** SRC-001 (owned, repeatable base and pkgbase outputs) for any new-snapshot upgrade; not for a same-snapshot one.
 - **Implementation:**
   - [ ] Decide the artifact: pkgbase packages in a signed feed, or a signed base-and-kernel set bundle; record the decision with the ABI and `OSVERSION` rules (what is a same-snapshot update, what needs a new base).
@@ -1669,7 +1677,7 @@ remains open; report files do not establish a passing gate.
 - **Release:** 1.5.1 (opened 2026-11-01; nothing here is claimed done; see [the 1.5.1 plan](release-1.5.1.md))
 - **Owner:** installer, release engineering and documentation
 - **Direction:** Make the installer, package feeds, extension feed and release scripts configurable from one place, so a fork changes a small, documented set of values (owner and repository, feed tags, signing and pinned keys, checkout sources) instead of editing code, and write the fork guide.
-- **Conclusion:** A fork is possible but not easy. The repository, feed URLs and some validation patterns are hard-coded to `jordanhubbard/daemonarchy` in the installer and image scripts, the pinned public key is a committed file, there is no fork guide, and the build needs a FreeBSD builder with poudriere. The checklist is in [Forking Daemonarchy](https://github.com/jordanhubbard/daemonarchy/blob/main/HACKING.md#forking-daemonarchy).
+- **Conclusion:** A fork is possible but not easy. The repository, feed URLs and some validation patterns are hard-coded to `jordanhubbard/daemonarchy` in the installer and image scripts, the pinned public key is a committed file, there is no fork guide, and the build needs a FreeBSD builder with poudriere. The checklist is in [Forking Daemonarchy](https://github.com/jordanhubbard/daemonarchy/blob/release/1.6.2/HACKING.md#forking-daemonarchy).
 - **Depends on:** none for the guide; NETUP-001 for upgrade feeds of a fork.
 - **Implementation:**
   - [ ] One configuration (owner, repository, feed tags, key paths, checkout remotes) read by `build-iso.sh`, the installer, `pkg-repo.sh`, the feed scripts and the release scripts; remove the hard-coded `jordanhubbard` URLs and the validation patterns that pin them.
@@ -1689,7 +1697,7 @@ remains open; report files do not establish a passing gate.
 - **Conclusion:** During 1.5.0 preparation the operator ran six key windows by hand. The cause was process and policy as much as security: three windows were avoidable, one was a genuine QA finding, and the rest were needed once the order was wrong. The record and options are in [the 1.5.0 plan](release-1.5.0.md#sign-001-one-signing-session-per-release). **Operator decision, 2026-11-03: option A**, a process rule (freeze signed inputs, finish QA, sign once). The published 1.5.0 release record lacks the count and timing needed to close this item; apply and measure option A for 1.5.1. Options B, C and D need a separate operator decision.
 - **Depends on:** none (option A is a process, no code).
 - **Implementation:**
-  - [ ] Follow option A for the 1.5.1 signing: freeze every signed input (boot tree files, feeds, extension feeds, release label), finish QA, then sign once. The rule is documented in [HACKING.md](https://github.com/jordanhubbard/daemonarchy/blob/main/HACKING.md#one-signing-session-per-release) and [mastering-1.5.0.md](../mastering-1.5.0.md#one-signing-session-per-release-the-rule).
+  - [ ] Follow option A for the 1.5.1 signing: freeze every signed input (boot tree files, feeds, extension feeds, release label), finish QA, then sign once. The rule is documented in [HACKING.md](https://github.com/jordanhubbard/daemonarchy/blob/release/1.6.2/HACKING.md#one-signing-session-per-release) and [mastering-1.5.0.md](../mastering-1.5.0.md#one-signing-session-per-release-the-rule).
   - [ ] Record the operator signing command count and wall-clock time in the 1.5.1 release record.
   - Not in 1.5.0: options B (one manifest-driven window script), C (a signing service) and D (a simplified policy) remain recorded in the plan for a later release; any of them needs a new operator decision, and any code needs throwaway-key tests only (`tests/key-windows-design.sh`).
 - **Evidence:**
@@ -1766,7 +1774,7 @@ remains open; report files do not establish a passing gate.
 - **Direction:** `stand/` is not imported into the monorepo. Replace it with a new minimal UEFI loader written in C with the hermetic clang (operator decision 2026-12-20: option B of [the boot path scoping](boot-path-replacement.md), in C), built by Bazel for `amd64` and `arm64`. It reads one boot entry per Nix generation from the EFI system partition, implements only the FreeBSD kernel handoff (ELF load, `modulep` metadata, kernel environment, EFI memory map, ACPI or FDT, framebuffer), and needs no ZFS reader because the generation-switching tool places each generation's kernel and modules on the partition. ZFS boot environments stay supported through `vfs.root.mountfrom`.
 - **Conclusion:** The scoping document (read, counted and reasoned from `stand/` sources; nothing built or booted yet) puts the protocol core at about 10,000 to 12,000 of `stand/`'s 145,000 lines and estimates 4,000 to 7,000 lines of C for the new loader (an estimate). Option A (vendoring a native build of the current loader) is kept only as a time-boxed fallback. Third-party loaders cannot supply the handoff and only chainload `loader.efi`. Rust is not chosen: the plan restricts external ecosystems below `//build` and allows audited `no_std` Rust only under `//pkgs/kernel/linuxdrv` and `//drivers/linux`. Netboot, BIOS, i386, the Forth and Lua interpreters and UFS/ext2/cd9660/NFS/GELI readers are dropped.
 - **Depends on:** MONO-001, SIGN-001
-- **Completion prerequisites:** the operator decisions listed in the scoping document (entry size and garbage collection, ZFS built in or preloaded, GELI, the boot-manifest signature scheme and verifier, firmware Secure Boot on the T2 MacBook, licence policy, which Linux drivers are preloaded).
+- **Acceptance decisions:** completion still requires the operator decisions listed in the scoping document (entry size and garbage collection, ZFS built in or preloaded, GELI, the boot-manifest signature scheme and verifier, firmware Secure Boot on the T2 MacBook, licence policy, which Linux drivers are preloaded). These are acceptance requirements, not work-ID dependency references.
 - **Implementation:**
   - [ ] P0: specification of the entry format and the handoff, and the open decisions closed.
   - [ ] P1: amd64 loader in QEMU with a ZFS root mounted by name, as a `bazel test`.
@@ -1788,7 +1796,7 @@ remains open; report files do not establish a passing gate.
   - **Anonymity:** every report is scrubbed of personally identifiable information and anonymised before filing. The user can see exactly what will be sent before confirming.
 - **Conclusion:** Request recorded; no design or code exists yet. Operator decisions of 2026-12-20: reports are filed with the user's own GitHub account, so each report waits in a local review queue until the user has set up and authenticated that account; de-duplication and the privacy disclosure are part of the feature; the other proposals below are accepted. The channel is therefore decided; no relay and no credential ship with the system.
 - **Depends on:** MONO-001, the Daemonarchy installer (replaces `bsdinstall`)
-- **Completion prerequisites:** none beyond the dependencies.
+- **Completion prerequisites:** none
 - **Decisions:**
   - Scrubbing method: build each report from an allowlist of fields (hardware and platform identifiers such as PCI and USB ids, DMI product and board names, firmware version, kernel and package versions, symbolised stack trace, error and exit codes) instead of removing sensitive text from free-form logs. Never attach core dumps, memory, environment, command lines, home paths, hostnames, user names, network addresses, serial numbers, MAC addresses or disk labels. Log excerpts, if any, pass the same allowlist and a redaction filter, and the redacted text is shown to the user.
   - Filing channel (decided): the user submits each report with their own GitHub account. Authenticating is an extra step, so every confirmed report is stored in a local queue for review, already scrubbed, and nothing is sent. When the user later signs in to GitHub, the queue is shown for a final review and each report is filed only after the user approves it. The user can edit or delete a queued report at any time, and the queue has a size and age limit. No GitHub credential and no relay are shipped.

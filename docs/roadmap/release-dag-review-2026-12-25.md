@@ -1,5 +1,10 @@
 # Release DAG review, 2026-12-25
 
+- **Status:** partial
+- **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd)
+- **Completion / archival evidence:** scoped findings and remaining work below; [farm record](farm-world-build-2026-12-23.md). This audit is not release acceptance.
+
+
 Operator order: "review the DAG to ensure that it's accurate." The release scheduler (`farmctl build release`, `system/farmd-cpp`: `release_graph.*`, `release_dag.*`, `sched.*`) orders the build from one `bazel query` graph (6,583 nodes, 16,510 edges). This is what was checked, what was wrong, what was fixed, and what is left. Tool: `farmctl build release --verify-graph` (new, below).
 
 ## Verdict
