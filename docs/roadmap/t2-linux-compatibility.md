@@ -1150,7 +1150,7 @@ the actual generated configuration files instead.
 The new manual `linuxdrv_module_audit` target extends the existing pinned
 combined-driver audit with an explicit candidate SHA argument and a larger
 bounded input size. It never calls an initializer. Native FreeBSD task
-`1798320472-5cfe759b` compiled the exact audit source with warnings as errors
+`1798320665-f36745d1` compiled the final audit source with warnings as errors
 and AddressSanitizer/UndefinedBehaviorSanitizer, verified all candidate file
 hashes and audited them plus the old combined binary. The macOS controller
 audit agrees with the native result:
