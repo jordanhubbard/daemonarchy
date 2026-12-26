@@ -1870,16 +1870,17 @@ remains open; report files do not establish a passing gate.
 - **Priority:** P1
 - **Owner:** compatibility
 - **Direction:** Build the kernel and matching boot, storage, graphics, network and input modules, then boot the physical machine into its desktop with recovery.
-- **Conclusion:** The full native kernel and GENERIC plan check pass, and the kernel boots a private ZFS-root guest with the first rebuilt ZFS module. Final matching module builds and physical desktop acceptance remain open. See the [implementation and evidence requirements](kernel-desktop-boot.md).
+- **Conclusion:** The full native kernel, GENERIC plan check and matching module profile pass. The exact staged set boots a private writable ZFS-root guest and loads all 47 rebuilt/retained modules. Physical desktop acceptance remains open. See the [implementation and evidence requirements](kernel-desktop-boot.md).
 - **Depends on:** MONO-001
 - **Completion prerequisites:** none
 - **Implementation:**
   - [x] Add the missing ZFS kernel module build and an explicit 34-module MacBook boot profile.
   - [x] Add native loaded-module inventory and an isolated ZFS-root smoke-image harness.
-  - [ ] Complete and inspect the native kernel and module-set builds.
-  - [ ] Boot the exact candidate in the ZFS-root smoke guest.
+  - [x] Complete and inspect the native kernel and module-set builds.
+  - [x] Boot the exact candidate in the ZFS-root smoke guest.
   - [ ] Stage a recoverable boot environment and verify the physical desktop after reboot.
 - **Evidence:**
   - [x] Native ZFS compile/link and read-only inventory execution; shell syntax check of the image harness.
-  - [ ] Matching artifact identities, guest boot, physical kernel/root identity, native graphics and rendered desktop client.
+  - [x] Matching artifact identities, symbol closure and guest boot with writable root and all staged modules loaded.
+  - [ ] Physical kernel/root identity, native graphics and rendered desktop client.
 - **Lifecycle:** The work-record command failed on existing BOOT-001 prerequisite syntax; no lifecycle receipt was synthesized.

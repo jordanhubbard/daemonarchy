@@ -52,8 +52,8 @@ The full native kernel and GENERIC plan check passed with Bazel 9.3.3 in
 SHA-256 is
 `45d4d50dd34b8c1b508297b50d05de5c88fce146a120511d9ccd1b92b4639c53`.
 Its generated version is `FreeBSD 16.0-CURRENT GENERIC`, distinct from the
-installed revision-bearing kernel. The final matching module profile remains
-in progress. Native jobs and raw logs are retained privately; re-poll existing
+installed revision-bearing kernel. The final matching 34-module profile passed
+in 1,898.3 seconds. Native jobs and raw logs are retained privately; re-poll existing
 job handles before deciding that a build stopped or starting a replacement.
 
 The [boot-test tools](../../tools/kernel-boot/README.md) include a read-only
@@ -92,11 +92,17 @@ changing its inputs. The ZFS target also follows the installed module's private
 export convention. The final rebuilt ZFS digest and module set must replace the
 initial compile-only identities before boot qualification.
 
-The follow-up build has regenerated its headers; all 210 shared option headers
+The follow-up build regenerated its headers; all 210 shared option headers
 now have matching macro definitions against the full kernel's generated set.
 A separate physical trial boot environment has been cloned and mounted, with
 the identified kernel and 13 hash-checked retained AMD firmware modules staged.
-It is not activated. Its old module directories are retained outside the normal
+All 34 rebuilt modules and 13 retained firmware modules passed the candidate
+symbol check with zero unresolved strong imports and were staged with their
+hashes checked again. An additional UEFI guest boot of that complete staged set
+successfully loaded all 47 modules, then reported both
+`KERNEL_MODULE_VM_LOAD_PASS` and `KERNEL_ZFS_VM_BOOT_PASS` and powered off.
+This tests loader dependencies/initialization, not absent physical hardware.
+The physical trial environment is not yet activated. Its old module directories are retained outside the normal
 module search paths, and a trial-only userspace timer requests a reboot after
 ten minutes unless validation acknowledges success. The original default boot
 environment and EFI inputs remain the recovery path. This timer cannot recover
