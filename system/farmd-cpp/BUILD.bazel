@@ -23,12 +23,23 @@ cc_library(
         "farm_exec.cpp",
         "fanout.cpp",
         "release_build.cpp",
+        "sched.cpp",
+        "release_graph.cpp",
+        "release_ledger.cpp",
+        "release_progress.cpp",
+        "release_dag.cpp",
+        "release_verify.cpp",
+        "farm_gc.cpp",
+        "farm_reap.cpp",
         "scrape.cpp",
-        "srcsync_adapter.cpp",
+        "farm_shards.cpp",
+        "srcsync.cpp",
+        "srcsync_service.cpp",
         "checkpoint.cpp",
         "fleet.cpp",
         "fleet_job.cpp",
         "fleet_ops.cpp",
+        "fleet_runner.cpp",
         "http.cpp",
         "json.cpp",
         "mdns.cpp",
@@ -37,6 +48,8 @@ cc_library(
         "runner.cpp",
         "s3.cpp",
         "safe_reboot.cpp",
+        "pool.cpp",
+        "pool_gate.cpp",
         "scheduler.cpp",
         "sha256.cpp",
         "task.cpp",
@@ -54,12 +67,22 @@ cc_library(
         "farm_args.hpp",
         "farm_driver.hpp",
         "release_build.hpp",
+        "sched.hpp",
+        "release_graph.hpp",
+        "release_ledger.hpp",
+        "release_progress.hpp",
+        "release_dag.hpp",
+        "release_verify.hpp",
+        "farm_gc.hpp",
+        "farm_reap.hpp",
         "farm_exec.hpp",
         "scrape.hpp",
-        "srcsync_adapter.hpp",
+        "srcsync.hpp",
+        "srcsync_service.hpp",
         "fleet.hpp",
         "fleet_job.hpp",
         "fleet_ops.hpp",
+        "fleet_runner.hpp",
         "http.hpp",
         "json.hpp",
         "mdns.hpp",
@@ -69,18 +92,25 @@ cc_library(
         "resources.hpp",
         "runner.hpp",
         "safe_reboot.hpp",
+        "pool.hpp",
+        "pool_gate.hpp",
         "scheduler.hpp",
         "sha256.hpp",
         "task.hpp",
+        "util_window.hpp",
         "ui.hpp",
         "update.hpp",
         "version.hpp",
     ],
     copts = COPTS,
-    deps = ["//pkgs/lang/lua:lua54_a", "//pkgs/lang/lua:lua54_hdrs", ":tls"],
+    # zlib (srcsync.cpp: the gzip of the shards): the in-tree libz on FreeBSD, the system one elsewhere (development builds).
+    deps = ["//pkgs/lang/lua:lua54_a", "//pkgs/lang/lua:lua54_hdrs", ":tls"] + select({
+        "@platforms//os:freebsd": ["//pkgs/devel/libz:z"],
+        "//conditions:default": [],
+    }),
     linkopts = ["-lpthread"] + select({
         "@platforms//os:freebsd": ["-lc++", "-lm"],
-        "//conditions:default": ["-lm", "-ldl"],
+        "//conditions:default": ["-lm", "-ldl", "-lz"],
     }),
 )
 
@@ -126,6 +156,21 @@ cc_binary(
 cc_binary(
     name = "farmctl",
     srcs = ["farmctl.cpp"],
+    copts = COPTS,
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "pool_test",
+    srcs = ["pool_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    size = "medium",
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "pool_fanout_test",
+    srcs = ["pool_fanout_test.cpp", "farm_fake_env.hpp", "testing.hpp"],
     copts = COPTS,
     deps = [":farmd_core"],
 )
@@ -363,11 +408,63 @@ cc_test(
     deps = [":farmd_core"],
 )
 
+# Cuts real commits into shards and assembles them: real git, tar, gzip and sha256sum, so no sandbox.
+cc_test(
+    name = "srcsync_test",
+    srcs = ["srcsync_test.cpp", "fake_s3.hpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    size = "medium",
+    tags = ["no-sandbox"],
+    deps = [":farmd_core"],
+)
+
 cc_test(
     name = "release_build_test",
     srcs = ["release_build_test.cpp", "farm_fake_env.hpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
     data = ["//profiles:manifests"],
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "release_ledger_test",
+    srcs = ["release_ledger_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "release_dag_test",
+    srcs = ["release_dag_test.cpp", "testing.hpp"],
+    copts = COPTS,
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "release_verify_test",
+    srcs = ["release_verify_test.cpp", "testing.hpp"],
+    copts = COPTS,
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "sched_test",
+    srcs = ["sched_test.cpp", "testing.hpp"],
+    copts = COPTS,
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "farm_reap_test",
+    srcs = ["farm_reap_test.cpp", "farm_fake_env.hpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "farm_gc_test",
+    srcs = ["farm_gc_test.cpp", "farm_fake_env.hpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
     deps = [":farmd_core"],
 )
 
@@ -410,10 +507,27 @@ cc_test(
 )
 
 cc_test(
+    name = "fleet_runner_test",
+    srcs = ["fleet_runner_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    data = glob(["etc/**"]),
+    size = "medium",
+    tags = ["no-sandbox"],
+    deps = [":farmd_core"],
+)
+
+cc_test(
     name = "cache_tools_test",
     srcs = ["cache_tools_test.cpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
     size = "medium",
     tags = ["no-sandbox"],
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "release_progress_test",
+    srcs = ["release_progress_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
     deps = [":farmd_core"],
 )

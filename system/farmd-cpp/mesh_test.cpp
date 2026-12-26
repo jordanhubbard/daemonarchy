@@ -350,7 +350,27 @@ TEST(a_node_announces_the_source_shards_it_holds_and_peers_find_and_fetch_them) 
   CHECK(wait_for([&] { return holders(b, s3) == 1; }));
   CHECK(b.farm->metrics().find("farmd_src_peer_shards 3") != std::string::npos || b.farm->metrics().find("farmd_src_peer_shards") == std::string::npos);
   CHECK(a.farm->metrics().find("farmd_src_shards 3") != std::string::npos);
+  // after the first full list, a change travels as a delta (the add and del of the generations in between), and the result is the same set
+  CHECK(wait_for([&] { return b.farm->metrics().find("farmd_src_index_deltas_total 0\n") == std::string::npos; }));
+  unlink((cache.path + "/" + s1).c_str());
+  CHECK(wait_for([&] { return holders(b, s1) == 0 && holders(b, s2) == 1 && holders(b, s3) == 1; }));
+  Json full = FarmClient(a.url, "", 5).call("GET", "/v1/src/index").body;
+  std::string inst = full.get("inst").str();
+  CHECK(!inst.empty() && full.get("shards").arr().size() == 2u);
+  Json same = FarmClient(a.url, "", 5).call("GET", "/v1/src/index?since=" + std::to_string(full.get("gen").as_int()) + "&inst=" + inst).body;
+  CHECK(same.get("delta").as_bool() && same.get("add").arr().empty() && same.get("del").arr().empty());
+  Json other = FarmClient(a.url, "", 5).call("GET", "/v1/src/index?since=0&inst=somebody-else").body;   // another incarnation: the whole list, never a delta
+  CHECK(!other.get("delta").as_bool(false) && other.get("shards").arr().size() == 2u);
+  Json packed = FarmClient(a.url, "", 5).call("GET", "/v1/src/index?packed=1").body;   // the full list as one string of digests: what the pullers ask for
+  CHECK(!packed.has("shards") && packed.get("packed").str().size() == 2u * 64u);
+  CHECK(packed.get("packed").str().find(s2) != std::string::npos && packed.get("packed").str().find(s3) != std::string::npos);
+  // a bigger shard is served in full from its file, not from memory (the holder reads 64 KiB at a time): 3 MiB, byte for byte
+  std::string big(3 << 20, 'q');
+  for (size_t i = 0; i < big.size(); i += 4099) big[i] = static_cast<char>(i % 251);
+  const std::string sb(64, 'd');
+  put(sb, big);
+  CHECK_EQ(FarmClient(a.url, "", 30).call("GET", "/v1/src/" + sb).raw == big, true);
   // a dead holder is not offered
   a.partition();
-  CHECK(wait_for([&] { return holders(b, s1) == 0; }));
+  CHECK(wait_for([&] { return holders(b, s2) == 0; }));
 }

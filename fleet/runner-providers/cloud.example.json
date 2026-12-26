@@ -1,0 +1,15 @@
+{
+  "schema": "daemonarchy-runner-provider@1",
+  "name": "cloud-example",
+  "kind": "cloud",
+  "description": "TEMPLATE for a cloud CLI the user names (hgx, aws, azure, gcp ...): copy to ~/.config/farmd-fleet/providers/NAME.json and replace the CLI-WORD placeholders with the commands the user gave you",
+  "default_user": "builder",
+  "ssh_wait": 900,
+  "id_from": "json:id",
+  "create": ["CLI-WORD", "create", "--name", "{name}", "--cpus", "{cpus}", "--memory-gib", "{mem_gib}", "--disk-gb", "{disk_gb}", "--image", "{image}", "--output", "json"],
+  "ssh_info": ["CLI-WORD", "show", "{id}", "--output", "json"],
+  "ssh_info_map": {"host": "network.ip", "user": "login"},
+  "list": ["CLI-WORD", "list", "--output", "names"],
+  "delete": ["CLI-WORD", "delete", "{id}", "--yes"],
+  "timeout": 1800
+}

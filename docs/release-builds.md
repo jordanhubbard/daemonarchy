@@ -26,6 +26,8 @@ farmctl build release      # base and desktop, plus everything behind them (advi
 
 `release` runs `base` and `desktop` (one deduplicated target set per ABI) at normal priority and starts `everything` on the same farm at farmd task priority -10. The two runs share one slot count per worker (a Bazel server needs about 6 GiB, so a worker with `mem_gib` 11 has one slot), so they never overcommit a worker, and `everything` takes a slot for an ABI only while the blockers have nothing queued for it: it follows them and never delays them. Every worker is asked for its room once per round, all at once, so one slow worker does not hold up the others. Progress is one line per manifest and ABI every `--progress-interval` seconds (default 15). `--no-background-everything` turns it off.
 
+The workers are not given the whole tree up front (unless the farm config says `"srcsync": {"lazy": false}`): each chunk brings the shards of what it reads, placement prefers the worker that holds most of them, and the next queued chunks are fetched ahead ([on-demand trees](source-shards.md#on-demand-trees-the-default-of-farmctl-build); the numbers are in the [shard I/O audit](roadmap/shard-io-audit-2026-12-25.md)).
+
 ## Prerequisites
 
 - `farmctl` on your PATH, run from a checkout of the repository (or `--repo DIR`), with `git` and, for a remote farm, `ssh`.
@@ -40,13 +42,32 @@ farmctl build release      # base and desktop, plus everything behind them (advi
 | `--gate NAME=blocking\|advisory` | change the gate of a manifest |
 | `--only PATTERN` | only labels matching the glob (repeatable): `--only '//pkgs/core/*'` |
 | `--abis amd64,aarch64` | default: the ABIs of your workers that the manifest supports |
-| `--resume REPORT` | build again only what failed or was left unfinished in a previous report |
+| `--report FILE\|DIR` | where the report goes; the [ledger](#restarting-a-release) goes beside it (default `~/.local/state/farmctl/build-<command>-<commit>.json`). A DIR keeps `release.json`, `release.ledger.jsonl`, `release.out` and `release.err` together |
+| `--resume REPORT\|LEDGER\|DIR` | continue a previous run: what its ledger says is built is not built again, and the run appends to the same ledger and logs; a report with no ledger beside it rebuilds only what failed or was left unfinished |
 | `--detach` | run the whole command as a farmd job on the local farmd and print the task id |
+| `--verify-graph [--sample N]` | check the graph against `bazel cquery` under each ABI's platform on a sample of the labels, the schedule against the graph, the query errors and the pkg-config requirements of the dependencies; builds nothing (see [the DAG review](roadmap/release-dag-review-2026-12-25.md)) |
+| `--abi-graph` | read the graph of each ABI from `cquery` instead of the union `query`: no other CPU's nodes, the toolchain's and implicit edges; slower, cached per ABI |
+| `--no-graph` | build the flat label list in chunks, as before the graph scheduler (see [How the build is scheduled](#how-the-build-is-scheduled)) |
 | `--no-sync`, `--poll S`, `--label L`, `--json`, `--list` | see `farmctl build --help` |
 
 ### Closing the terminal
 
 `--detach` submits `farmctl build ...` itself as a job on your **local** farmd (the unix socket or `$FARMD_ENDPOINT`), with the commit already resolved, so the build outlives your terminal. Follow it with `farmctl task attach ID` (Ctrl-C cancels, the detach key leaves it running, as for any [farm job](farm-usage.md#submit-and-watch-one-job)). The job runs as the user of that farmd, so the checkout, the farm config and any ssh keys of a remote farm must be readable by it; the report is written to `~/.local/state/farmctl/build-<command>-<commit>.json` on that host (or `--report`). Without `--detach` the client must stay up, and **Ctrl-C cancels every submitted task** cleanly: running chunks are cancelled on their workers, the partial report is printed and written, and the exit status is 130.
+
+### Restarting a release
+
+When a release is restarted, the logs, the release ledger and the components already built are kept, not started over. Every run of `farmctl build` keeps three things together:
+
+- **The ledger**, `FILE.ledger.jsonl` beside the report (`release.ledger.jsonl` in a `--report DIR`): an append-only file with one JSON object per line, written as each event happens with one `write(2)` on an append descriptor, so a run killed with SIGKILL, a crash or a reboot of the driver host loses nothing already recorded. Events (`ev`, with a UTC time `t`): `run_start` (commit, command, farm, workers, manifests with gate and target counts, whether it resumes and how many nodes were already built), `node_built`, `node_failed` and `node_blocked` (commit, ABI, label, the manifests it belongs to, the worker and farmd task that built or failed it, the failed root a blocked node waits on), `worker_excluded` (worker and reason), `gc` (what was freed on a worker) and `run_end` (exit status, interrupted, counts). A last line torn by a kill is skipped when the ledger is read.
+- **The report snapshot**: `release.json` is rewritten every `--progress-interval` and as soon as SIGINT or SIGTERM is seen, not only at the end, so a killed run leaves a report that says `"complete": false` and what had been built when it was written (after SIGKILL it can be one interval behind the ledger, which is the record to trust).
+- **The logs**, with `--report DIR`: `release.out` (the table and report) and `release.err` (progress lines) in that directory. A restart into the same directory opens them for appending.
+
+`--resume DIR` (or the ledger, or the report beside it) continues the release: the commit is the ledger's unless `--commit` says otherwise; the manifests are the ones of its last `run_start` (give `--targets FILE` again if the run used one); the nodes the ledger records as built on that commit are marked built in the scheduler, so they are not scheduled again and their dependents are released at once; progress counts (`built N/M`) and the report include them; and new events and log lines are appended to the same files. If the commit differs, the run says so and takes nothing on trust: every node is scheduled again, and the remote cache answers for what did not change. A node recorded as failed or blocked is built again, as is anything with no `node_built` line.
+
+```
+farmctl build release --report ~/rel/1.7.0-rc1 --detach          # first run
+farmctl build release --resume ~/rel/1.7.0-rc1 --detach          # after a kill or a reboot: same ledger, same logs
+```
 
 ## Reading the result
 
@@ -78,6 +99,55 @@ Gates are per manifest. A manifest you name yourself is advisory unless you pass
 
 `build-all` is the closest equivalent of `poudriere bulk -a`. See [make and pkg shims](make-pkg-shims.md). `make installworld` still copies the staged world; it does not build.
 
+## Disk space
+
+Builds leave things behind, and rebuilding the same components must not make it worse. Release engineering manages the disks of every worker, bare metal and VM guests alike.
+
+- **Stable output bases.** The chunks of a `build` command do not get a fresh Bazel output base each. Chunk N of a worker builds in `~/bz/farm-out/rel-<abi>-<slot>`, the lowest slot free on that worker (one Bazel server per base, so one base per concurrent chunk), and later runs reuse the same bases: the Bazel action cache stays warm when you rerun the same commit or `--resume`, and the disk use is bounded by the number of slots. A base is trimmed (its `execroot` and `install` removed) at the end of a chunk when it is larger than `farm.base_budget_mib` of the farm config (default 6144). A different commit lives in its own tree and so in its own output base inside the same slot; those whose tree has been removed are cleaned by the gc. (The older `farmctl fanout` keeps one output base per chunk, `<label><idx>`, and its script removes it when the chunk ends: the remote cache holds the results. If you want warm local reuse there, use the build commands.)
+- **`farmctl build`** runs the gc on every worker before the run (output bases unused for two hours; the trees are handled by the shard sync) and after it ends, also on Ctrl-C (a base that a task still stopping names is busy and stays), unless `--no-gc`. The summary and the report (`gc`, `freed_kb`) say what was freed per worker.
+- **Low disk.** A worker whose farmd reports disk utilization of 0.92 or more is given no chunk (farmd's own admission refuses at about that level). The progress line says `low disk: NAME`, the worker is cleaned in the background (oldest bases first, down to 80% full) and used again when it has room.
+- **`farmctl farm gc`** does it by hand, on all workers at once:
+
+```sh
+farmctl farm gc --dry-run                 # what would go, per worker
+farmctl farm gc --max-age 7200 --keep-recent 2 --keep-trees 2 --max-used 85
+farmctl farm gc --worker lyf --keep 'mybase*'
+```
+
+  It removes, under `~/bz/farm-out`, output bases that no running or queued task names (read from the worker's farmd: with no answer nothing is removed) and that were not used for `--max-age` seconds (default 3600), except the `--keep-recent N` (default 2) most recent of each family (the part of the name before its first digit: `rb`, `rel-amd`), names starting `chromium` or `farmd-build`, `cache`, `install`, and names matching `--keep` or the farm config's `farm.gc_keep` list; and the output bases inside `rel-*` whose tree no longer exists. Old trees under `~/bz/farm` and the shard cache `~/bz/shards` go through the worker's farmd (`POST /v1/srcsync/gc`, which keeps `--keep-trees` trees and the busy ones). With `--max-used PCT`, a disk above it is cleaned further, oldest first (recent ones too, but nothing younger than five minutes) until it is below. Names come from `ls` on the worker, are checked against `[A-Za-z0-9._-]+` and quoted; anything else is ignored.
+- **`farmctl farm gc --local`** is for the host you run farmctl on (the dispatcher). It lists Bazel output bases whose worktree is gone (`--output-user-root DIR`, default `~/.cache/bazel/_bazel_$USER`) and entries of `~/bz/farm` and `~/bz/shards` (`--scratch DIR`), only those older than 24 hours and not named in a running process's command line, and removes them only with `--yes`. Listing a large output root takes a while.
+
+## How the build is scheduled
+
+A manifest is a list of labels, but what they need is a graph. Cutting the list into chunks and running one `bazel build --keep_going` per chunk lets every chunk build the shared dependencies (curl, boost, glib, ...) it reaches first, on whichever worker, while other workers build them again at the same time (the remote cache only helps after the upload), and lets one failed leaf fail every dependent in every chunk, so one root cause shows up as hundreds of failures. `farmctl build` therefore schedules the dependency graph (`--no-graph` gives the flat list back):
+
+1. **The graph.** Once for all ABIs (the graph does not depend on the ABI: a query sees every branch of a `select()`, and the build skips an incompatible explicit target), on the worker with the most `mem_gib` (then CPUs), in the tree of the commit, `bazel query` (loading phase only: no toolchain, nothing is built; the labels are quoted in the query file, a `+` as in `libc++` is an operator otherwise) gives the rule targets of the `//` repository that the manifests' labels depend on, and the dependency edges between them (`--noimplicit_deps`; a dependency that goes through an external repository or a file counts as an edge between the nodes at its ends). The answer is cached in `$FARMCTL_CACHE_DIR` (default `~/.cache/farmctl`) per commit, ABI and label set, so only the first run of a commit pays for the query; a graph with a cycle is refused before anything is built. The run prints the node and edge counts and how long the query took (minutes for the whole closure on a busy worker). If the query cannot be had, the run says why, with the tail of Bazel's own stderr, and builds the flat list. `--graph-from FILE` uses a graph file instead (the cache format: one node per line, then its dependencies, tab separated); `--list-graph` reads the graph and prints the nodes, edges, level histogram, the ready set and the roots for each ABI, and builds nothing.
+2. **Leaves first, each node once.** A node is READY when every dependency is BUILT. Chunks are made only from READY nodes: blocking nodes (the closure of `base` and `desktop`) before advisory ones, then by the longest path up to a manifest root and the number of dependents, with nodes that share a dependent kept together. A chunk names only its READY labels, so what it needs below is found in the shared remote cache and each shared dependency is built exactly once, by one worker, whichever manifest needs it. When a chunk ends, the nodes it made READY are queued at once (a wavefront, not level by level), so every worker stays busy up the tree. Chunks are made only for as many slots as are free, and are made smaller when fewer nodes are READY than there are free slots, so the whole farm is used as soon as there is anything to do. Advisory nodes (only `everything` needs them) go to farmd at a lower priority.
+3. **Failures.** When a node fails, everything above it is BLOCKED: it is not started, and the report names the root cause. A chunk that fails without saying which node did is tried again node by node before any node is called failed; infrastructure failures are retried as before. The final report lists the root failures with what each blocks, for example `FAILED //pkgs/ftp/curl:curl (aarch64) blocks 143 labels (//pkgs/sysutils/nix:nix, ...)`, and per manifest and ABI the `blocked` labels with `by` (the root). `--resume` builds the failed roots and everything they blocked, assuming what it does not name is built.
+4. **Progress.** One line per manifest and ABI, `ready N, running M, built X/Y, failed F, blocked B, waiting W` (waiting: not ready, a dependency is not built yet), and one line per ABI of how much of the possible parallelism is in use: `parallelism [amd64]: 12 chunks running (480 nodes), 9 ready nodes for 3 free slots (the ready set is the most that could start now), 7410 waiting on dependencies; cores busy 31 of 48`. The ready set is the width of the graph at that moment: when it is smaller than the free slots the build is limited by the graph (a long chain), when it is larger the limit is the farm.
+
+`--pool` replaces the placement above with a shared task pool: workers claim up to their slots plus an over-commit, an idle worker steals what a busy one has not started, and each farmd verifies a claim before it starts the task ([the shared task pool](farm-pool.md)). Pool events go to the ledger and the pool's depth, claims and steals to the progress snapshot.
+
+## Stopped runs leave nothing running
+
+farmd kills a cancelled task's process group, but the Bazel server and the sandboxed compilers it started are outside it, and the chunk script's closing `bazel shutdown` never runs: a cancelled release used to keep building on its workers and load them for hours. Now, when a run stops (Ctrl-C, `--fail-fast`) every cancelled chunk is followed by a cleanup over the worker's ssh (not its farmd, which answers slowly on a loaded worker): `bazel --output_user_root=BASE shutdown`, then TERM and, after three seconds, KILL for what is left, which means the processes whose command line names `--output_user_root=BASE` or a path under it, and their descendants. A chunk that somebody cancels with `farmctl task cancel` gets the same cleanup. The cleanup leaves a base alone when another running or queued task names it (farmd's list; if farmd does not answer, a live task's shell on the worker's process list stands in) and always leaves `chromium*`, `farmd-build*`, `cache`, `install` and `farm.gc_keep` names.
+
+`farmctl farm gc` also finds orphans left by anything else (a `kill -9` of the driver): a Bazel server (`A-server.jar`) whose output base no running or queued task names, whose newest `command.log` is older than `--orphan-minutes` (default 30), is stopped with its processes; `--no-reap` skips it and `--dry-run` lists them. If a worker's farmd does not answer, gc still works over ssh and takes the busy bases from the task shells on the process list.
+
+## How many chunks a worker takes
+
+Each chunk runs a Bazel server, about 6 GiB at its start. A worker takes at most `fanout_slots` chunks of the run at once (worker config); without it, with `mem_gib` set, the limit is one per 4 GiB of `mem_gib` when farmd reports memory utilization (`status.utilization.mem`), else one per 6 GiB. On top of that no chunk is placed unless `mem_gib` x free memory fits another 6 GiB server now, so a worker already busy with other people's builds takes fewer and an idle one takes more: a 16 GiB worker that is idle takes up to 4 chunks (2 per round, as its memory is used up the next round sees less), one that is 80% used takes none. The chunk's own memory cap (`0.7 x mem_gib / slots`, what its Bazel is given with `--local_resources=memory`) is the unit of "does another fit"; the 6 GiB above is that unit for the default of one server per 6 GiB. A worker that is accepting and has none of this run's chunks on it always takes one, whatever its utilization says (a file cache such as ZFS ARC counts as used, so an idle 8 GiB worker can read 40% busy). Workers left out of a run are named with the reason in the progress line (`excluded: NAME (reason)`) and in the report; only a worker that cannot be given the tree is left out, never because the gc or a slow status call failed. Set `mem_gib` for every worker; use `fanout_slots` to fix the number by hand (for example 3 for a 16 GiB machine and 2 for an 8 GiB one). `fleet/farm.example.json` shows both.
+
+## Progress on the fleet page
+
+The driver writes a small snapshot (`daemonarchy-progress/1`, see `system/farmd-cpp/release_progress.hpp`) at every stage change and every
+`--progress-interval`: to `$FARM_PROGRESS_DIR` (default `~/.local/state/farmd/progress`) as `RUN_ID.json` and, with `--report DIR`, to
+`DIR/release.progress.json`. `farmctl fleet monitor|serve` reads that directory (`--progress-dir DIR`, `--progress-file FILE|RUNDIR`, which also
+accepts a `release.err` of a driver that predates the snapshot) and serves it as JSON at `/api/progress`; the fleet page shows the stage
+(gc, sync, graph, building blockers, advisory, finished or failed), a bar per manifest and ABI, the blockers' and the advisory gate's ETA from
+the built rate of the last ten minutes, workers up, cores busy against the ready set, and the failed roots with the dependents each blocks. A
+snapshot not rewritten for 90 s is shown as "driver silent" with its last numbers. `--no-progress` turns the snapshot off.
+
 ## Cost
 
 A warm world build (shared cache populated) on the seven-worker farm (three amd64 and four aarch64 workers) took about 9 minutes on amd64 and 13 minutes on aarch64 (runs 15 and 16 of the [world build record](roadmap/farm-world-build-2026-12-23.md): 518 and 547 s, 742 and 734 s). A cold build, with nothing in the cache, takes hours. The `everything` build is larger than the world (about 3,100 targets against 2,400 per ABI at this writing) and mostly third-party code; expect it to take longer than the world when cold.
@@ -87,6 +157,6 @@ A warm world build (shared cache populated) on the seven-worker farm (three amd6
 - **"the working tree has uncommitted changes"**: commit, pass `--commit`, or `--allow-dirty`.
 - **"no worker answers and has the tree"**: farmd is not running or reachable (`farmctl status`; for a remote worker the tunnel), or the tree could not be put on the worker (disk full: "Disc quota exceeded" or "No space left"). Workers that are left out are named on stderr and in the report.
 - **A manifest or a ref is unknown**: `no manifest named X` means `profiles/X.manifest.json` is not in the commit; pass a FILE.
-- **Everything is PENDING after Ctrl-C**: expected; `--resume` the report.
+- **Everything is PENDING after Ctrl-C**: expected; `--resume` the report, the ledger or the directory ([Restarting a release](#restarting-a-release)).
 - **Nothing builds on a worker with no `cache_url`**: set it in the farm config.
 - The tasks are ordinary farmd tasks labelled `fanout=1`: `farmctl task list` on a worker shows them, and `farmctl task cancel ID` stops one.

@@ -5,6 +5,7 @@
 // Everything the drivers need from outside (ssh, git, farmd, the clock) goes through Env, so the tests run them against a fake.
 #pragma once
 #include <csignal>
+#include <deque>
 #include <functional>
 #include <map>
 #include <memory>
@@ -17,6 +18,8 @@
 
 #include "farm_exec.hpp"
 #include "json.hpp"
+#include "pool.hpp"
+#include "srcsync.hpp"
 
 namespace farmd {
 namespace drv {
@@ -36,14 +39,15 @@ struct FarmConfig {
   std::string cache_url, workdir = "~/bz/farm", out_root = "~/bz/farm-out";
   long long wall_seconds = 28800, lost_after = 300;
   bool incremental_sync = true, farmd_only = false;
+  Json farm;                             // "farm" section: gc_keep (output base names the gc never removes), base_budget_mib (see fanout::build_script)
   Json srcsync;                          // Null: defaults; false: shard path off; object: endpoint, bucket, key files, peers, mesh
   std::vector<Worker> workers;
-  // Filled by prepare_shards (the srcsync adapter) when an object store is configured.
+  // Filled by prepare_shards when an object store is configured.
   bool shards = false;
-  Json manifest;
+  bool lazy_shards = false;              // set by prepare_shards(on_demand) unless "srcsync": {"lazy": false}: a worker is given a baseline tree; a chunk's shards are added when it is placed (LazyTrees)
+  Json manifest;                         // the published commit: {version, commit, split?, shards:[{path, sha256, size, nested?}]}
   std::vector<std::string> srcsync_peers, srcsync_mesh;
-  std::string srcsync_py;                // path of scripts/fleet/srcsync.py (the adapter)
-  Json srcsync_conf;
+  std::shared_ptr<srcsync::Store> store; // the object store the shards were published to (per-worker URLs are presigned from it)
 };
 
 // false with *err set when the file is malformed (a worker without name, abi or ssh, an unknown abi, a duplicate name).
@@ -63,6 +67,8 @@ enum class Sub { Ok, Refused, Error, Away };
 struct Submitted { Sub kind = Sub::Away; std::string id, error; };
 struct TaskInfo { bool answered = false; std::string state, error; };
 
+struct FarmdReply { bool answered = false; int status = 0; std::string body, error; };
+
 class Env {
  public:
   virtual ~Env() = default;
@@ -71,8 +77,8 @@ class Env {
   virtual ExecResult rsh(const Worker& w, const std::string& script, const std::string* in = nullptr, int timeout_s = 0) = 0;
   // Runs `git -C repo ARGS...` here.
   virtual ExecResult git(const std::vector<std::string>& args, const std::string* in = nullptr) = 0;
-  // Runs a command here (the srcsync adapter).
-  virtual ExecResult local(const std::vector<std::string>& argv, const std::string* in = nullptr) = 0;
+  // One call to the worker's farmd (its "farmd" endpoint): the srcsync jobs. answered is false when it could not be reached.
+  virtual FarmdReply farmd(const Worker& w, const std::string& method, const std::string& path, const std::string& body = "") = 0;
   // `git archive COMMIT | ssh WORKER sh -c SCRIPT`.
   virtual ExecResult archive_to(const Worker& w, const std::string& commit, const std::string& script) = 0;
   // Free slots the worker would take now; -1 when it does not answer, 0 when it says reject.
@@ -86,8 +92,20 @@ class Env {
     (void)priority;
     return submit(w, key, wall, label_key, label_val, script);
   }
+  // The same with extra labels on the task (the pool claim: pool.home, pool.id, pool.item, pool.epoch, pool.worker; see pool_gate.hpp). An Env that
+  // cannot label ignores them.
+  virtual Submitted submit_labeled(const Worker& w, const std::string& key, long long wall, const std::string& label_key, const std::string& label_val,
+                                   const std::string& script, int priority, const std::map<std::string, std::string>& labels) {
+    (void)labels;
+    return submit_prio(w, key, wall, label_key, label_val, script, priority);
+  }
   // Cancels a task this driver submitted (a Ctrl-C); an Env that cannot ignores it.
   virtual void cancel(const Worker& w, const std::string& id) { (void)w; (void)id; }
+  // The disk utilization farmd reports for the worker (status.utilization.disk, 0..1); -1 when unknown.
+  virtual double disk_utilization(const Worker& w) { return utilization(w).disk; }
+  // Disk and memory utilization (0..1) in one call to the worker's farmd; -1 for what it does not say.
+  struct Utilization { double disk = -1, mem = -1, cpu = -1; };
+  virtual Utilization utilization(const Worker& w) { (void)w; return Utilization(); }
   virtual TaskInfo task(const Worker& w, const std::string& id) = 0;
   virtual std::string task_log(const Worker& w, const std::string& id) = 0;
   virtual double now() = 0;
@@ -149,8 +167,68 @@ class Failover {
   std::map<std::string, size_t> turn_;
 };
 
-// The srcsync adapter (srcsync_adapter.cpp) publishes the commit as shards when an object store is configured; false when it is not or fails.
-bool prepare_shards(Env& env, FarmConfig& c, const std::string& commit);
+// ---- source shards (farm_shards.cpp) ---------------------------------------------------------------------------------------------------
+// Publishes the commit as shards to the configured object store (config "srcsync": false turns it off; endpoint, bucket, access_key_file,
+// secret_key_file, peers, mesh). false when no store is configured, its key files are missing or the publish fails: the diff and archive paths
+// then carry the sync.
+// on_demand: the caller (farmctl build) gives each chunk its shards from a graph closure, so workers may be given a baseline tree first (unless the farm config says
+// "srcsync": {"lazy": false}). Everything else (farm sync, fanout) needs whole trees and passes false.
+bool prepare_shards(Env& env, FarmConfig& c, const std::string& commit, bool on_demand = false);
+// Names (comma separated) of the workers whose farmd answers and does not list "srcsync-v2" among its features: it cannot read manifest version 2 (finer, nested
+// shards), so the commit is published as version 1 while there is one. "" when all that answer can.
+std::string workers_lacking_v2(Env& env, const FarmConfig& c);
+// Has the worker's own farmd assemble `tree` (absolute) from the published manifest, with `base` (absolute, "" for none) as the tree to reuse, after a
+// gc that keeps the two newest trees. Returns the one-line summary; throws std::runtime_error when the farmd cannot do it (it lacks the srcsync
+// endpoint, it is unreachable, the job fails): the caller falls back.
+// The worker's farmd drops its old trees (keeping `keep`, those a task builds in, and the shards they use) and trims the shard cache; the result is
+// {trees_removed, shards_removed}. Throws std::runtime_error when farmd cannot (unreachable, no srcsync endpoint).
+Json srcsync_gc(Env& env, const Worker& w, const std::string& farm_dir, const std::string& cache, int keep);
+
+// With `only` (non-empty) the worker's tree is assembled on demand: just those shards, a partial tree (.synced-partial) that LazyTrees grows.
+std::string shard_sync(Env& env, const FarmConfig& c, const Worker& w, const std::string& base_dir, const std::string& commit12, const std::string& base_commit12,
+                       const std::set<std::string>& only = {});
+
+// The paths of every shard of the published manifest.
+std::set<std::string> srcsync_all_shards(const FarmConfig& c);
+
+// On-demand source trees for one run (config "srcsync": {"lazy": true}). The tree a worker is first given holds only the baseline shards (baseline_shards);
+// before a chunk is placed on a worker its farmd is asked to add the shards the chunk's packages live in (one extend job, only what is missing, from the mesh
+// or the store), and while a chunk is placed the shards of the next queued chunks are fetched in the background (prefetch: one job in flight per worker,
+// bounded by `prefetch_bytes`). Everything is checked by digest and nothing is sent twice: `held` is what the worker is known to have.
+class LazyTrees {
+ public:
+  LazyTrees(Env& env, const FarmConfig& c, const std::string& commit);
+  // The shards that must be on every worker whatever it builds: the loose files, build/, third_party/, tools/ and the "lazy_base" list of the config.
+  static std::set<std::string> baseline_shards(const FarmConfig& c);
+  // The shards a chunk needs, given the shards of its labels' closure (the graph query's answer): those plus the baseline, and only ones this commit has.
+  std::set<std::string> shards_for(const std::set<std::string>& closure) const;
+  // Puts `want` on the worker, waiting for a running prefetch first. "" when done, else why not (the worker is then not given the chunk).
+  std::string ensure(const Worker& w, const std::set<std::string>& want);
+  // Starts adding what the next queued chunks need on the worker and returns (`queue`: their shard sets, nearest first). One job per worker at a time. Chunks are
+  // taken in queue order while what the worker still lacks stays within prefetch_bytes, and a chunk further back in the queue only joins when the ones before it
+  // are already there (it is the least likely to run on this worker, so it is the first to be left out); nothing starts while the prefetches in flight on all
+  // workers carry inflight_cap or more, so a farm of workers does not take the store's bandwidth for work that may be placed elsewhere.
+  void prefetch(const Worker& w, const std::vector<const std::set<std::string>*>& queue);
+  // Compressed bytes of `want` the worker does not hold: what placing the chunk there would cost on the network.
+  long long missing_bytes(const Worker& w, const std::set<std::string>& want) const;
+  long long prefetch_bytes = 256LL << 20;   // one worker's prefetch, compressed
+  long long inflight_cap = 1LL << 30;       // all workers' prefetches together
+  // Totals for the run summary.
+  long long fetched_bytes = 0, ensure_calls = 0, ensure_skipped = 0, prefetch_calls = 0;
+ private:
+  struct Paths { std::string dir, cache; bool ok = false; };
+  struct Inflight { std::string id; std::set<std::string> want; long long bytes = 0; };
+  Paths paths(const Worker& w);
+  std::string run(const Worker& w, const std::set<std::string>& want, bool wait, std::string* job_id);
+  bool settle(const Worker& w, double wait_s);
+  Env& env_;
+  const FarmConfig& c_;
+  std::string c12_;
+  std::map<std::string, long long> size_;
+  std::map<std::string, std::set<std::string>> held_;
+  std::map<std::string, Paths> paths_;
+  std::map<std::string, Inflight> inflight_;
+};
 
 int farm_command(Env& env, const std::vector<std::string>& args);      // farmctl farm ...
 
@@ -161,10 +239,16 @@ namespace fanout {
 std::string find_infra(const std::string& text);
 // The Bazel labels that a build log names as failed (ERROR: and FAILED lines), in order of first appearance; only those in `among` when it is not empty.
 std::vector<std::string> failed_labels(const std::string& log, const std::vector<std::string>& among = {});
+// The most chunks of this process on a worker at once: see fanout.cpp.
+long long slot_limit(const Worker& w, double mem_utilization);
+// The memory (GiB) one chunk of a worker may use: the budget unit of the free-memory check.
+double chunk_memory_gib(const Worker& w);
 long long slots(const Worker& w, double gib_per_server = 6);
 std::vector<std::vector<std::string>> cut(const std::vector<std::string>& targets, size_t count, size_t max_bytes = 2800);
+// base empty: the chunk's own output base `<label><idx>`, removed whole when the chunk ends. base set: that directory under out_root, kept (but its
+// execroot and install trimmed when it is larger than budget_mib).
 std::string build_script(const FarmConfig& c, const Profile& p, const Worker& w, const std::string& c12, const std::string& label, int idx, const std::string& abi,
-                         const std::vector<std::string>& targets);
+                         const std::vector<std::string>& targets, const std::string& base = "", long long budget_mib = 6144);
 
 struct Chunk {
   int idx = 0;
@@ -174,6 +258,13 @@ struct Chunk {
   const Worker* worker = nullptr;
   std::string tid, state = "queued", note;
   std::vector<std::string> failed;
+  std::string base;                         // the output base (a directory name under out_root) the chunk builds in
+  int priority = 0;                         // the farmd task priority this chunk was fed with (a Feed)
+  std::string item;                         // pool mode: the item of the shared pool this chunk is (Hooks::pool), and the epoch of the claim it runs under
+  long long epoch = 0;
+  std::vector<std::string> hint;            // the working set a thief can prefetch (source shards, a base), carried in the pool item
+  int slot = -1;                            // the worker's output base slot this chunk builds in (stable bases only)
+  bool full_tree = false;                   // on-demand source (srcsync.lazy): the chunk found a package missing, so it is given the whole tree
   std::vector<std::string> failed_labels;   // of `targets`, the labels the log of a failed task names as failed (empty: it did not say)
 };
 
@@ -191,6 +282,14 @@ struct RunResult {
 struct Shared {
   std::mutex mu;
   std::map<std::string, std::map<std::string, long long>> running, queued;   // run tag -> worker -> chunks, run tag -> abi -> chunks
+  std::map<std::string, std::map<std::string, std::set<int>>> slots;         // run tag -> worker -> output base slots in use
+  void publish_slots(const std::string& tag, const std::map<std::string, std::set<int>>& s) { std::lock_guard<std::mutex> l(mu); slots[tag] = s; }
+  std::set<int> others_slots(const std::string& tag, const std::string& worker) {
+    std::lock_guard<std::mutex> l(mu);
+    std::set<int> out;
+    for (const auto& kv : slots) if (kv.first != tag && kv.second.count(worker)) out.insert(kv.second.at(worker).begin(), kv.second.at(worker).end());
+    return out;
+  }
   void publish(const std::string& tag, const std::map<std::string, long long>& r, const std::map<std::string, long long>& q) {
     std::lock_guard<std::mutex> l(mu);
     running[tag] = r;
@@ -209,13 +308,50 @@ struct Shared {
     return n;
   }
 };
+// Chunks made while the run goes on, from a dependency graph (release_build.cpp, sched.hpp): only nodes whose dependencies are built are pulled.
+struct FedChunk { std::vector<std::string> targets; int priority = 0; std::vector<std::string> hint; };
+class Feed {
+ public:
+  virtual ~Feed() = default;
+  virtual std::vector<std::string> abis() = 0;
+  // Up to `want` chunks for the ABI, as many as it takes to use `want` free slots; the feed decides their size. May return fewer or none.
+  virtual std::vector<FedChunk> pull(const std::string& abi, size_t want) = 0;
+  virtual size_t ready(const std::string& abi) = 0;          // nodes that could start now but are not pulled yet
+  virtual void done(const Chunk& c) = 0;                     // a chunk ended, built or failed (an infrastructure retry is not an end)
+  virtual bool finished() = 0;                               // nothing more will be pulled and nothing is outstanding
+  virtual void abandon(const std::string& abi, const std::string& why) = 0;   // no worker can build this ABI
+};
+
 struct Hooks {
-  std::function<void(const std::vector<Chunk>&, size_t workers_up, size_t workers_excluded)> progress;
+  std::function<void(const std::deque<Chunk>&, size_t workers_up, const std::map<std::string, std::string>& excluded, const std::set<std::string>& low_disk)> progress;
+  Feed* feed = nullptr;   // chunks come from the feed as the run goes on (run_abis' `targets` are then not used)
+  // Called every round per ABI: free slots on its workers, ready nodes the feed has, the cores busy and in all (from farmd's cpu utilization and the workers' cpus).
+  std::function<void(const std::string& abi, size_t free_slots, size_t ready, double cores_busy, double cores_total)> capacity;
   std::function<bool()> stop;
+  // On-demand source (the default; config srcsync.lazy false turns it off): the shards that hold what a chunk's labels depend on (their closure), for the ABI; false when unknown (the chunk is then given the
+  // whole tree). Without it every worker has the whole tree before the run, as ever.
+  std::function<bool(const std::string& abi, const std::vector<std::string>& labels, std::set<std::string>* shards)> closure_shards;
+  // Output bases: with a prefix, chunk N of a worker builds in `<out_root>/<prefix>-<abi>-<slot>`, the lowest slot not in use on that worker by this or
+  // any run of the process, and the base is kept for the next run (the Bazel action cache stays warm; the disk is bounded by one base per concurrent
+  // chunk, trimmed to `base_budget_mib`). Without one each chunk has a base of its own that its script removes when it ends.
+  std::string base_prefix;
+  long long base_budget_mib = 6144;
+  // A worker whose disk utilization is at or above this is given no chunk (0: no check) and is reported as "low disk"; low_disk is called for it
+  // (the caller cleans it) and the run goes on with the others and with this worker again when it has room.
+  double disk_limit = 0.92;
+  std::function<void(const Worker&)> low_disk;
   int priority = 0;
   Shared* shared = nullptr;
   std::string tag = "run";
   bool yield = false;   // place a chunk only when no other run sharing `shared` has one queued for that ABI
+  // The shared task pool (docs/farm-pool.md). With `pool` set the chunks are items of a pool hosted by one farmd instead of being placed by this run: each
+  // worker is claimed for up to its slots plus `pool_overcommit` items, an item a worker has not started can be taken by an idle one, the worker's farmd
+  // verifies the claim before it starts the task, and the pool (not this process) is where the truth about every item lives.
+  pool::Authority* pool = nullptr;
+  std::string pool_home, pool_id;                                              // the authority's endpoint and the pool's id (task labels, so farmds can verify)
+  long long pool_overcommit = 2;
+  std::function<void(const std::string& ev, const Json& fields)> pool_event;   // every pool event, in order (the release ledger)
+  std::function<void(const Json& status)> pool_status;                         // the pool's counts after each round (the progress snapshot)
 };
 
 // deadline: absolute time on env.now() after which the run gives up (0: eight hours from now).
@@ -233,5 +369,8 @@ int command(Env& env, const std::vector<std::string>& args);            // farmc
 
 // The entry from farmctl: "farm", "fanout" or "scrape" followed by their arguments. Returns the exit status.
 int farm_driver_main(const std::string& which, const std::vector<std::string>& args);
+
+// farmctl srcsync publish|fetch|gc (farm_shards.cpp): the shard operations on their own.
+int srcsync_main(const std::vector<std::string>& args);
 
 }  // namespace farmd

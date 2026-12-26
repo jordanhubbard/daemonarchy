@@ -165,3 +165,24 @@ cc_binary(
     linkopts = _LINKOPTS,
     additional_linker_inputs = _LINK_INPUTS,
 )
+
+# The VideoCore kernel modules out of the pinned Raspberry Pi OS .deb (pkgs/drivers-gpu/rpi-videocore-linux), replacing extract_deb_kmods.py.
+cc_binary(
+    name = "debkmods",
+    srcs = ["debkmods.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = [":distlib"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)
+
+cc_test(
+    name = "debkmods_test",
+    srcs = ["debkmods_test.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    data = [":debkmods"],
+    env = {"DEBKMODS": "$(rootpath :debkmods)"},
+    deps = [":buildlib", ":testing"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)

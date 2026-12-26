@@ -11,6 +11,7 @@
 
 #include "client.hpp"
 #include "config_file.hpp"
+#include "release_progress.hpp"
 #include "ui.hpp"
 #include "version.hpp"
 
@@ -167,6 +168,16 @@ Json query_worker(const WorkerEntry& w, int timeout_s, bool detail = false) {
 
 }  // namespace
 
+double fleet_mean(const Json& u, const std::string& k) {
+  const Json& m = u.get("mean_1m");
+  return m.is_object() && m.get(k).is_number() ? m.get(k).as_double() : u.get(k).as_double();
+}
+
+double fleet_peak(const Json& u, const std::string& k) {
+  const Json& n = u.get("now");
+  return n.is_object() && n.get(k).is_number() ? n.get(k).as_double() : u.get(k).as_double();
+}
+
 std::string normalize_arch(const std::string& a) {
   if (a == "x86_64" || a == "amd64") return "amd64";
   if (a == "arm64" || a == "aarch64") return "aarch64";
@@ -192,7 +203,7 @@ std::vector<Candidate> rank_workers(const Json& snapshot, const PlaceOptions& op
     Candidate c;
     c.name = name;
     c.free_slots = s.get("max_running").as_int() - s.get("running").as_int() - qlen;
-    c.cpu = s.get("utilization").get("cpu").as_double(); c.mem = s.get("utilization").get("mem").as_double();
+    c.cpu = fleet_mean(s.get("utilization"), "cpu"); c.mem = fleet_mean(s.get("utilization"), "mem");
     out.push_back(c);
   }
   std::stable_sort(out.begin(), out.end(), [](const Candidate& a, const Candidate& b) {
@@ -261,6 +272,78 @@ Json Fleet::snapshot(int timeout_s) const {
   return o;
 }
 
+Json Fleet::monitor_snapshot() const {
+  auto now = [this] { return clock ? clock() : static_cast<double>(time(nullptr)); };
+  std::vector<Json> res(workers_.size());
+  std::vector<std::thread> th;
+  for (size_t i = 0; i < workers_.size(); i++)
+    th.emplace_back([&, i] {
+      const WorkerEntry& w = workers_[i];
+      Json r = query_worker(w, poll_timeout);
+      if (!r.get("reachable").as_bool()) r = query_worker(w, poll_timeout);   // one immediate retry: a single dropped poll must not show
+      double t = now();
+      std::lock_guard<std::mutex> g(st_->mu);
+      WState& s = st_->w[w.name];
+      Json out;
+      if (r.get("reachable").as_bool()) {
+        s.fails = 0; s.last_ok = t;
+        const Json& status = r.get("status");
+        bool refusing = status.get("accepting").str() == "reject" && !status.get("draining").as_bool();
+        if (refusing) { if (s.refusing_since < 0) s.refusing_since = t; } else s.refusing_since = -1;
+        s.last_good = r;
+        out = r;
+        out["stale"] = 0LL;
+      } else {
+        if (s.fails == 0) s.first_fail = t;
+        ++s.fails;
+        double since = s.last_ok > 0 ? s.last_ok : s.first_fail;
+        bool down = s.fails >= fail_polls && t - since > unreachable_after;
+        if (!down && s.last_good.is_object()) {
+          out = s.last_good;   // dimmed on the page, never blank
+          out["stale"] = std::max(1LL, static_cast<long long>(t - s.last_ok + 0.5));
+          out["stale_error"] = r.get("error");
+        } else {
+          out = r;
+          if (down) { out["reachable"] = false; if (s.last_ok > 0) out["last_seen_ago"] = static_cast<long long>(t - s.last_ok); }
+          else out["pending"] = true;   // no data yet and not failed long enough to say so
+        }
+        s.refusing_since = down ? -1 : s.refusing_since;
+        out["stale"] = out.get("stale").is_number() ? out.get("stale") : Json(0LL);
+      }
+      out["fail_polls"] = static_cast<long long>(s.fails);
+      double rf = s.refusing_since >= 0 ? t - s.refusing_since : 0;
+      out["refusing_for"] = static_cast<long long>(rf);
+      std::string state;
+      if (!out.get("reachable").as_bool()) state = out.get("pending").as_bool() ? "connecting" : "unreachable";
+      else {
+        const Json& status = out.get("status");
+        const Json& u = status.get("utilization");
+        double busy = std::max({fleet_mean(u, "cpu"), fleet_mean(u, "mem"), fleet_mean(u, "io")});
+        if (status.get("draining").as_bool()) state = "draining";
+        else if (status.get("backlog").get("max").as_int() > 0 && status.get("backlog").get("length").as_int() >= status.get("backlog").get("max").as_int()) state = "full";
+        else if (rf >= refuse_after) state = "overloaded";
+        else if (busy > busy_above) state = "busy";
+        else state = "accepting";
+      }
+      out["state"] = state;
+      res[i] = out;
+    });
+  for (auto& t : th) t.join();
+  Json arr = Json::array();
+  for (auto& r : res) arr.push(r);
+  Json o = Json::object();
+  o["workers"] = arr;
+  Json cs = Json::array();
+  for (const auto& u : caches) cs.push(query_cache(u, std::min(poll_timeout, 5)));
+  o["caches"] = cs;
+  o["controls"] = controls;
+  o["time"] = static_cast<long long>(time(nullptr));
+  Json pol = Json::object();
+  pol["poll_timeout"] = poll_timeout; pol["fail_polls"] = fail_polls; pol["unreachable_after"] = unreachable_after; pol["refuse_after"] = refuse_after;
+  o["policy"] = pol;
+  return o;
+}
+
 Json Fleet::worker_detail(const std::string& name, int timeout_s) const {
   for (const auto& w : workers_) if (w.name == name) { Json o = query_worker(w, timeout_s, true); o["controls"] = controls; return o; }
   return Json(Json::Obj{{"error", Json("no such worker")}});
@@ -284,6 +367,14 @@ Json Fleet::action(const std::string& worker, const std::string& op, const std::
   return o;
 }
 
+Json Fleet::progress() const {
+  drv::release::FeedOptions o;
+  o.dirs = progress_dirs;
+  o.files = progress_files;
+  if (o.dirs.empty() && o.files.empty()) o.dirs.push_back(drv::release::default_progress_dir());
+  return drv::release::load_progress(o, clock ? clock() : static_cast<double>(std::time(nullptr)));
+}
+
 Response Fleet::handle(const Request& rq) const {
   if (rq.method == "GET" && (rq.path == "/" || rq.path == "/index.html")) {
     Response r;
@@ -292,7 +383,8 @@ Response Fleet::handle(const Request& rq) const {
     r.headers["Cache-Control"] = "no-store";
     return r;
   }
-  if (rq.method == "GET" && rq.path == "/api/fleet") return json_resp(200, snapshot());
+  if (rq.method == "GET" && rq.path == "/api/fleet") return json_resp(200, monitor_snapshot());
+  if (rq.method == "GET" && rq.path == "/api/progress") return json_resp(200, progress());
   if (rq.method == "GET" && rq.path == "/.well-known/farmd-fleet") {
     Json o = Json::object();
     std::string host = rq.header("host");
@@ -309,7 +401,7 @@ Response Fleet::handle(const Request& rq) const {
     return r;
   }
   if (rq.method == "GET" && rq.path.rfind("/api/fleet/worker/", 0) == 0) {
-    Json d = worker_detail(rq.path.substr(18));
+    Json d = worker_detail(rq.path.substr(18), poll_timeout);
     return json_resp(d.has("reachable") ? 200 : 404, d);
   }
   if (rq.method == "POST" && rq.path == "/api/fleet/action") {

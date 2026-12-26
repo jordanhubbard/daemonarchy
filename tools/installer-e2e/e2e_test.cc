@@ -2,6 +2,12 @@
 // expected-file list. The disk, ZFS and QEMU steps need FreeBSD and root and are not run here.
 #include "e2e.h"
 
+#include <sys/stat.h>
+
+#include <sstream>
+
+#include "pkgs/sysutils/daemonarchy-pkg/dnix/dist.h"
+
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -73,6 +79,54 @@ int main() {
   CHECK(pk.size() == 1);
   auto rows = expected_files(pk);
   CHECK(rows.size() == 2 && rows[0].first == "etc/y" && rows[0].second == 0644 && rows[1].first == "usr/bin/x" && rows[1].second == 0755);
+
+  // mkset and sign: a small host tree made into a set whose paths and set verify under the public key written beside it; the hard link, the symlink,
+  // the excluded files and the locked account database come out as the install manifest says; sign re-signs the set under a new key
+  {
+    fs::path r = fs::path(getenv("TEST_TMPDIR") ? getenv("TEST_TMPDIR") : "/tmp") / "e2e_test_sets";
+    fs::remove_all(r);
+    fs::create_directories(r / "src/etc"); fs::create_directories(r / "src/boot/kernel"); fs::create_directories(r / "src/bin"); fs::create_directories(r / "src/usr/bin");
+    auto put = [&](const std::string &rel, const std::string &data) { std::ofstream(r / "src" / rel) << data; };
+    put("etc/passwd", "root:x:0:0:Charlie &:/root:/bin/sh\njkh:x:1001:1001:u:/home/jkh:/bin/sh\nnobody:x:65534:65534:n:/nonexistent:/usr/sbin/nologin\n");
+    put("etc/group", "wheel:x:0:root\nusers:x:1001:\n");
+    put("etc/rc.conf", "secret\n"); put("etc/motd", "hello\n"); put("boot/kernel/kernel", "k"); put("boot/kernel/kernel.debug", "d"); put("bin/sh", "#!/bin/sh\n");
+    chmod((r / "src/bin/sh").c_str(), 0755);
+    fs::create_hard_link(r / "src/bin/sh", r / "src/usr/bin/sh2");
+    fs::create_symlink("../../bin/sh", r / "src/usr/bin/link");
+    setenv("INSTALLER_E2E_ROOT", ".", 1);
+    CHECK(cmd_mkset(parse_args({"mkset", "--src", (r / "src").string(), "--out", (r / "o").string()}), ".") == 0);
+    auto slurp = [](const fs::path &p) { std::ifstream f(p, std::ios::binary); std::stringstream ss; ss << f.rdbuf(); return ss.str(); };
+    auto strip = [](std::string s) { while (!s.empty() && (s.back() == '\n' || s.back() == ' ')) s.pop_back(); return s; };
+    std::string key = strip(slurp(r / "o/public-key")), set = strip(slurp(r / "o/set-digest")), sset = strip(slurp(r / "o/source-set-digest"));
+    dnix::Keys keys = dnix::Keys::parse({key});
+    for (const std::string &d : {set, sset}) {
+      dnix::Json sm = dnix::Json::parse(slurp(r / "o/dist/sets" / (d + ".json")));
+      CHECK(dnix::set_signature_status(sm, d, keys, false) == "verified");
+      for (const auto &p : sm.at("paths").a) dnix::check_path_manifest(dnix::Json::parse(slurp(r / "o/dist/paths" / (p.s + ".json"))), &keys);   // throws unless signed
+    }
+    dnix::Keys other = dnix::Keys::parse({"e2e-throwaway-1:" + std::string(43, 'A') + "="});
+    CHECK(dnix::set_signature_status(dnix::Json::parse(slurp(r / "o/dist/sets" / (set + ".json"))), set, other, false) != "verified");   // a different key does not verify
+    CHECK(slurp(r / "o/dist/catalog.json").find("base-") != std::string::npos);
+    CHECK(!fs::exists(r / "o/store"));
+    // the package maker on the same tree: modes, links, exclusions, locked accounts
+    auto specs = host_specs((r / "src").string());
+    fs::create_directories(r / "st");
+    std::string base = make_package((r / "src").string(), specs[2], (r / "st").string());
+    std::string mf = slurp(fs::path(base) / "nix-support/install-manifest");
+    CHECK(mf.find("f 0555 0755 bin/sh\n") != std::string::npos && mf.find("h usr/bin/sh2 bin/sh\n") != std::string::npos && mf.find("s usr/bin/link ../../bin/sh\n") != std::string::npos);
+    CHECK(mf.find("etc/motd") != std::string::npos && mf.find("rc.conf") == std::string::npos && mf.find("f 0444 0600 etc/master.passwd\n") != std::string::npos);
+    CHECK(slurp(fs::path(base) / "etc/master.passwd") == "root:*:0:0::0:0:Charlie &:/root:/bin/sh\nnobody:*:65534:65534::0:0:n:/nonexistent:/usr/sbin/nologin\n");
+    CHECK(slurp(fs::path(base) / "etc/group") == "wheel:x:0:root\n");
+    CHECK(mf.compare(0, 2, "d ") == 0);   // directories first
+    // sign: the Bazel-built dist of a set (here the mkset one) is copied and signed again under a new key
+    CHECK(cmd_sign(parse_args({"sign", "--dist", (r / "o/dist").string(), "--out", (r / "s").string(), "--manifest", "base", "--arch", "x86_64"}), ".") == 0);
+    std::string key2 = strip(slurp(r / "s/public-key"));
+    CHECK(key2 != key);
+    dnix::Keys keys2 = dnix::Keys::parse({key2});
+    CHECK(dnix::set_signature_status(dnix::Json::parse(slurp(r / "s/dist/sets" / (set + ".json"))), set, keys2, false) == "verified");
+    CHECK(slurp(r / "s/dist/catalog.json").find("base-amd64") != std::string::npos);
+    CHECK(strip(slurp(r / "s/set-digest")) == set);
+  }
 
   if (failures) { fprintf(stderr, "%d failures\n", failures); return 1; }
   puts("installer-e2e tests passed");

@@ -14,7 +14,7 @@ This guide is for someone who wants to submit a build or a test run. The design 
 ## Submit and watch one job
 
 ```sh
-farmctl status                                   # utilization, running/max, backlog, accepting or draining
+farmctl status                                   # utilization, running/max, backlog, accepting or draining (JSON: now, mean_1m, mean_5m)
 farmctl task run bazel /path/to/tree --output_user_root=/path/out test //pkgs/archivers/gzip/...   # streams the output like a local command
 farmctl task submit --label owner=me bazel /path/to/tree --output_user_root=/path/out build //:world   # prints a task id
 farmctl task logs ID -f                          # follow the log
@@ -61,6 +61,12 @@ The older static partitioner is `farmctl farm sync|targets|plan|run|stop --confi
 
 `farmctl build world` (the base manifest), `farmctl build ports` (the `everything` manifest: every buildable package) and `farmctl build release` (base and desktop as release blockers, everything advisory behind them) run the fan-out above for you: they find your farm (a farm of one without a fleet), enumerate the targets from the distribution manifests, build with back-pressure, retries and failover, keep going past failures and report per manifest and ABI, with `--resume` and `--detach`. See [release builds](release-builds.md). `make buildworld` and `make -C /usr/ports build-all` run them.
 
+A worker that is slow or over-committed must not hold its backlog hostage while others idle: `--pool` makes the chunks items of a shared pool with claims, stealing and verify-before-work, see [the shared task pool](farm-pool.md).
+
+## Disk space on the workers: farmctl farm gc
+
+`farmctl farm gc [--worker NAME]... [--dry-run] [--max-age S] [--keep-recent N] [--keep-trees N] [--max-used PCT] [--keep GLOB]` removes stale Bazel output bases, old trees and shards on every worker at once, never what a running or queued task names; `farmctl farm gc --local --yes` does it for the host you run on. `farmctl farm gc` also stops orphaned Bazel servers (`--orphan-minutes`, `--no-reap`). `farmctl build` runs it before and after (see [release builds](release-builds.md#disk-space)). Farm config keys: `farm.gc_keep` (names never removed) and `farm.base_budget_mib`.
+
 ## Operating the farm
 
 For the person who runs the workers. Flags below are from `farmctl --help` and `farmctl fleet tune`.
@@ -78,15 +84,15 @@ farmctl --endpoint URL update status             # one node: state of its self-u
 
 **Failover.** Jobs submitted with `farmctl mesh submit` (and `fleet submit --retries N`) are owned, replicated and, when the owner is dead, taken over by another member at a higher epoch, so the job runs once; a partitioned owner that is still alive keeps its job. `farmctl mesh members`, `mesh jobs` and `mesh job KEY` show who is alive, who owns what and why a job moved. `farmctl fanout` does its own placement: a worker that stops answering is treated as away and its chunks go to the others; an infrastructure failure (killed Bazel server, missing tree, registry or DNS failure) is retried up to `--retries`, a build error is not.
 
-**Caches.** Builds read a shared Bazel remote cache with `--config=fleet --remote_cache=URL`; farm runs upload with `farmctl farm ... run --mode fill|topup`. See [the shared build cache](shared-build-cache.md). A full disk on a worker shows as "Disc quota exceeded": clean with `srcsync.py gc`.
+**Caches.** Builds read a shared Bazel remote cache with `--config=fleet --remote_cache=URL`; farm runs upload with `farmctl farm ... run --mode fill|topup`. See [the shared build cache](shared-build-cache.md). A full disk on a worker shows as "Disc quota exceeded": clean with `farmctl srcsync gc`.
 
 **The fleet page.** `farmctl fleet serve` or `fleet monitor` shows load, running and queued jobs and cache use for every worker, and `/v1/metrics` on each farmd feeds `farmctl scrape`: see [the fleet page and metrics](fleet-ui-and-metrics.md). Check it before and after a rolling update.
 
 ## Troubleshooting
 
-- **Exit 3**: the worker refused on purpose (429 queue full, 503 overloaded or draining). Nothing was queued. Submit to another worker or wait the `Retry-After` seconds; do not loop on the same worker.
+- **Exit 3**: the worker refused on purpose (429 queue full, 503 overloaded or draining). Overload is judged on the worker's rolling mean over `reject_window` (default 60 s) for CPU and disk I/O, so a short spike does not refuse work, while memory and disk space refuse at once; see `status.utilization.mean_1m` and `mean_5m`. Nothing was queued. Submit to another worker or wait the `Retry-After` seconds; do not loop on the same worker.
 - **Exit 4 / "unreachable"**: farmd is not running, the tunnel is down, or (for the unix socket) your user is not in the socket's group (`wheel`).
 - **`422 exceeds_capacity`**: the job asked for more memory or time than the worker allows. Lower the request; the maximum is 4 GiB and 8 hours, defaults 1 GiB (shipped host configs) and 4 hours, per [farm-service](roadmap/farm-service.md) (limits may differ per kind and per worker config).
-- **A chunk fails with "Disc quota exceeded" or a missing tree**: a worker's disk is full. `srcsync.py gc` keeps the two newest trees; remove old trees under the worker's `~/bz/farm`.
+- **A chunk fails with "Disc quota exceeded" or a missing tree**: a worker's disk is full. `farmctl srcsync gc` (run by every sync) keeps the two newest trees and any a running task builds in; remove old trees under the worker's `~/bz/farm`.
 - **Do not put secrets in task arguments**: they appear in the job list (the web page redacts by heuristic only).
 - See also [the fleet web page and metrics](fleet-ui-and-metrics.md).

@@ -256,21 +256,20 @@ static int spawn(const std::vector<std::string> &argv, const std::string &cwd, c
     _exit(127);
   }
   close(po[1]); close(pe[1]);
+  // The input is written from the poll loop, not before it: a child that answers before it has read everything (xz, on a large file) would
+  // otherwise block on a full stdout pipe while this process blocks on the full stdin pipe.
+  size_t off = 0;
   if (input) {
     close(pi[0]);
-    size_t off = 0;
-    while (off < input->size()) {
-      ssize_t n = write(pi[1], input->data() + off, input->size() - off);
-      if (n <= 0) break;
-      off += (size_t)n;
-    }
-    close(pi[1]);
+    fcntl(pi[1], F_SETFL, fcntl(pi[1], F_GETFL) | O_NONBLOCK);
+    if (input->empty()) { close(pi[1]); pi[1] = -1; }
   }
-  struct pollfd fds[2] = {{po[0], POLLIN, 0}, {pe[0], POLLIN, 0}};
+  struct pollfd fds[3] = {{po[0], POLLIN, 0}, {pe[0], POLLIN, 0}, {input && pi[1] >= 0 ? pi[1] : -1, POLLOUT, 0}};
   int open_fds = 2;
   char buf[1 << 16];
   auto start = std::chrono::steady_clock::now();
   bool timed_out = false;
+  signal(SIGPIPE, SIG_IGN);   // a child that exits without reading its input is an exit status, not a signal for us
   while (open_fds > 0) {
     int wait = -1;
     if (timeout_ms >= 0) {
@@ -278,9 +277,14 @@ static int spawn(const std::vector<std::string> &argv, const std::string &cwd, c
       if (left <= 0) { timed_out = true; kill(pid, SIGKILL); break; }
       wait = (int)left;
     }
-    int pr = poll(fds, 2, wait);
+    int pr = poll(fds, 3, wait);
     if (pr == 0) continue;
     if (pr < 0) { if (errno == EINTR) continue; break; }
+    if (fds[2].fd >= 0 && (fds[2].revents & (POLLOUT | POLLERR | POLLHUP))) {
+      ssize_t n = write(fds[2].fd, input->data() + off, std::min<size_t>(input->size() - off, 1 << 16));
+      if (n > 0) off += (size_t)n;
+      if ((n < 0 && errno != EAGAIN && errno != EINTR) || off >= input->size()) { close(fds[2].fd); fds[2].fd = -1; }
+    }
     for (int i = 0; i < 2; i++) {
       if (fds[i].fd < 0 || !(fds[i].revents & (POLLIN | POLLHUP | POLLERR))) continue;
       ssize_t n = read(fds[i].fd, buf, sizeof buf);

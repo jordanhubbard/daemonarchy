@@ -9,7 +9,6 @@ int main(int argc, char **argv) {
   std::vector<std::string> v(argv + 1, argv + argc);
   try {
     e2e::Args a = e2e::parse_args(v);
-    e2e::set_raw_args(v);
     char exe[4096];
     ssize_t n = readlink("/proc/self/exe", exe, sizeof exe - 1);
     std::string hint = n > 0 ? std::filesystem::path(std::string(exe, n)).parent_path().string() : ".";

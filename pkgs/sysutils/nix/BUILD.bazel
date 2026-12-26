@@ -35,6 +35,7 @@ ln -s ../../bin/nix "$OUT/usr/libexec/nix/build-remote"
     deps = [
         "//pkgs/devel/boost:boost",
         "//pkgs/ftp/curl:curl",
+        "//pkgs/www/libnghttp2:libnghttp2",  # libcurl.pc Requires.private libnghttp2
         "//pkgs/devel/libgit2:libgit2",
         "//pkgs/textproc/lowdown:lowdown",
         "//pkgs/devel/libblake3:libblake3",

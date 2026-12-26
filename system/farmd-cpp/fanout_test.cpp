@@ -193,6 +193,21 @@ TEST(a_worker_takes_only_as_many_chunks_at_once_as_its_memory_holds) {
   CHECK_EQ(peak, 1u);   // never two at once on an 8 GiB worker, however much room it reports
 }
 
+TEST(farm_chunk_flags_reach_every_chunks_bazel_command_and_are_absent_by_default) {
+  Worker w;
+  w.name = "a1"; w.abi = "amd64"; w.cache_url = "http://c"; w.workdir = "~/bz/farm"; w.out_root = "~/bz/farm-out";
+  FarmConfig c;
+  std::string plain = fanout::build_script(c, make_profile(4), w, std::string(12, 'c'), "fo", 0, "amd64", {"//x:y"});
+  CHECK(plain.find("--remote_download") == std::string::npos);
+  Json flags = Json::array();
+  flags.push(Json("--remote_download_minimal"));
+  c.farm = Json::object();
+  c.farm["chunk_flags"] = flags;
+  std::string with = fanout::build_script(c, make_profile(4), w, std::string(12, 'c'), "fo", 0, "amd64", {"//x:y"});
+  CHECK(with.find(" --remote_download_minimal ") != std::string::npos);
+  CHECK(with.find(" --remote_download_minimal ") < with.find("//x:y"));   // a flag, before the targets
+}
+
 TEST(the_build_command_carries_the_workers_cpu_memory_and_cache_settings) {
   Worker w;
   w.name = "a1"; w.abi = "aarch64"; w.cache_url = "http://10.0.2.2:9200"; w.workdir = "~/bz/farm"; w.out_root = "~/bz/farm-out";
@@ -208,6 +223,8 @@ TEST(the_build_command_carries_the_workers_cpu_memory_and_cache_settings) {
   CHECK(has("--skip_incompatible_explicit_targets"));      // without it --keep_going exits 1 with "not all targets were analyzed"
   CHECK(has("cd $HOME/bz/farm/cccccccccccc"));
   CHECK(has("--output_user_root=$HOME/bz/farm-out/fo3 "));
+  CHECK(has("rm -rf $HOME/bz/farm-out/fo3 "));             // the chunk's whole output base goes when it ends: the remote cache holds the results
+  CHECK(sc.find("; exit $rc") != std::string::npos && sc.find("rm -rf $HOME/bz/farm-out/fo3 2>/dev/null; exit $rc") != std::string::npos);   // and bazel's status is kept
 }
 
 TEST(a_registry_or_dns_failure_is_retried_not_reported_as_a_build_failure) {
@@ -323,6 +340,82 @@ TEST(failed_chunks_name_their_failed_labels_and_their_logs_are_read_all_at_once)
   CHECK(all_state(r, "failed"));
   for (const auto& ck : r.chunks) CHECK(ck.failed_labels == ck.targets);
   CHECK_MSG(secs < 0.7, secs);                              // read one after the other, six logs take 0.9 s
+}
+
+TEST(stable_output_bases_are_one_per_concurrent_chunk_reused_by_later_runs_and_trimmed_not_removed) {
+  FarmConfig c = make_config({{"a1", "amd64"}});
+  Worker w = c.workers[0]; w.out_root = "~/bz/farm-out";
+  std::string sc = fanout::build_script(c, make_profile(), w, std::string(12, 'c'), "rb2ddb57", 7, "amd64", {"//a:a"}, "rel-amd64-1", 2);
+  CHECK(sc.find("--output_user_root=$HOME/bz/farm-out/rel-amd64-1 ") != std::string::npos);   // not named after the run: the next run uses it again
+  CHECK(sc.find("rb2ddb57") == std::string::npos);
+  CHECK(sc.find("rm -rf $HOME/bz/farm-out/rel-amd64-1 ") == std::string::npos);               // the base is kept warm...
+  CHECK(sc.find("-le 2048") != std::string::npos && sc.find("/execroot") != std::string::npos);   // ...and trimmed only above the budget (2 MiB of 1 KiB blocks)
+  CHECK(sc.find("exit $rc") != std::string::npos);
+  // two runs of one process on one worker: slots 0 and 1, never the same base twice at once; a later run starts at 0 again
+  c.workers[0].mem_gib = 12;
+  FakeEnv env;
+  std::mutex m; std::set<std::string> live; std::vector<std::string> scripts; int n = 0;
+  env.submit_fn = [&](const Worker&, const std::string& key) { Submitted s; s.kind = Sub::Ok; s.id = "t" + std::to_string(++n); (void)key; return s; };
+  env.state_fn = [&](const Worker&, const std::string&) { TaskInfo t; t.answered = true; t.state = "succeeded"; return t; };
+  fanout::Hooks h; h.base_prefix = "rel"; h.disk_limit = 0;
+  std::map<std::string, std::vector<std::string>> t = {{"amd64", {"//a:a", "//b:b", "//c:c"}}};
+  auto r = fanout::run_abis(env, c, make_profile(), kCommit, t, 1, 2, "r1", 0, 0, &h);
+  CHECK(all_state(r, "built"));
+  std::set<int> slots;
+  for (const auto& ck : r.chunks) slots.insert(ck.slot);
+  CHECK(slots.size() <= 2 && *slots.begin() == 0);        // at most as many bases as the worker has slots
+  auto r2 = fanout::run_abis(env, c, make_profile(), kCommit, t, 1, 2, "r2", 0, 0, &h);
+  CHECK(all_state(r2, "built") && r2.chunks[0].slot == 0);  // the next run reuses the same bases
+}
+
+TEST(a_worker_with_a_nearly_full_disk_is_given_no_chunk_is_reported_and_cleaned_then_used_again) {
+  FarmConfig c = make_config({{"a1", "amd64"}, {"a2", "amd64"}});
+  FakeEnv env;
+  env.disk["a1"] = 0.95; env.disk["a2"] = 0.40;
+  std::vector<std::string> cleaned;
+  std::set<std::string> seen_low;
+  fanout::Hooks h; h.disk_limit = 0.92;
+  h.low_disk = [&](const Worker& w) { cleaned.push_back(w.name); env.disk[w.name] = 0.50; };   // the clean-up frees it
+  h.progress = [&](const std::deque<fanout::Chunk>&, size_t, const std::map<std::string, std::string>&, const std::set<std::string>& low) { seen_low.insert(low.begin(), low.end()); };
+  std::map<std::string, std::vector<std::string>> t = {{"amd64", {"//a:a", "//b:b", "//c:c", "//d:d", "//e:e", "//f:f"}}};
+  auto r = fanout::run_abis(env, c, make_profile(), kCommit, t, 1, 2, "fo", 0, 0, &h);
+  CHECK(all_state(r, "built"));
+  CHECK(cleaned == std::vector<std::string>{"a1"});
+  CHECK(seen_low.count("a1") != 0);                          // shown as low disk, not a silent stall
+  CHECK_EQ(env.submitted[0].first, std::string("a2"));       // the first chunks went to the worker with room
+  bool a1_used = false;
+  for (const auto& s : env.submitted) if (s.first == "a1") a1_used = true;
+  CHECK(a1_used);                                            // and a1 was used again once it was clean
+}
+
+// Regression (live run): an idle 8 GiB worker, farmd accepting, 0 running, was given no chunk: its memory utilization of 0.41 (the file cache counts as used)
+// left 4.7 GiB "free", below the budget of a chunk.
+TEST(an_idle_accepting_worker_always_takes_one_chunk_whatever_its_memory_utilization_says) {
+  FarmConfig c = make_config({{"a1", "amd64"}});
+  c.workers[0].mem_gib = 8;
+  FakeEnv env;
+  env.mem["a1"] = 0.41;
+  env.state_fn = [&](const Worker&, const std::string&) { TaskInfo t; t.answered = true; t.state = "running"; return t; };
+  fanout::Hooks h; h.disk_limit = 0;
+  int rounds = 0;
+  h.stop = [&] { return ++rounds > 3; };
+  std::map<std::string, std::vector<std::string>> t = {{"amd64", {"//a:a", "//b:b", "//c:c"}}};
+  fanout::run_abis(env, c, make_profile(), kCommit, t, 1, 2, "fo", 0, 0, &h);
+  CHECK_EQ(env.submitted.size(), size_t(1));               // one chunk: it is not idle any more, and 4.7 GiB is not enough for a second
+  CHECK(fanout::chunk_memory_gib(c.workers[0]) > 0 && fanout::chunk_memory_gib(c.workers[0]) < 8);   // the unit is the chunk's own cap, not a constant
+}
+
+TEST(workers_left_out_of_a_run_are_reported_with_the_reason) {
+  FarmConfig c = make_config({{"a1", "amd64"}, {"a2", "amd64"}});
+  FakeEnv env;
+  env.trees["a2"] = false;
+  std::map<std::string, std::string> seen;
+  fanout::Hooks h; h.disk_limit = 0;
+  h.progress = [&](const std::deque<fanout::Chunk>&, size_t, const std::map<std::string, std::string>& ex, const std::set<std::string>&) { seen.insert(ex.begin(), ex.end()); };
+  std::map<std::string, std::vector<std::string>> t = {{"amd64", {"//a:a"}}};
+  auto r = fanout::run_abis(env, c, make_profile(), kCommit, t, 1, 2, "fo", 0, 0, &h);
+  CHECK(all_state(r, "built"));
+  CHECK(seen.count("a2") != 0 && seen["a2"].find("no tree") != std::string::npos);
 }
 
 TEST_MAIN()

@@ -183,7 +183,7 @@ TEST(capability_schema) {
                         "utilization", "thresholds", "backlog", "update", "runner", "auth"})
     CHECK(cap.has(k));
   CHECK_EQ(cap.get("api_version").as_int(), 1LL);
-  CHECK_EQ(cap.get("resources").obj().size(), size_t(4)); CHECK_EQ(cap.get("utilization").obj().size(), size_t(5));
+  CHECK_EQ(cap.get("resources").obj().size(), size_t(4)); for (const char* k : {"cpu", "mem", "disk", "io", "max", "load", "now"}) CHECK(cap.get("utilization").has(k));
   CHECK_EQ(cap.get("thresholds").get("run").as_double(), 0.8); CHECK_EQ(cap.get("thresholds").get("reject").as_double(), 0.95);
   CHECK_EQ(cap.get("auth").str(), std::string("token"));
   bool shell = false;

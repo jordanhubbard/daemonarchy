@@ -198,6 +198,38 @@ U mod_q(const uint8_t h[64]) {
   return r;
 }
 
+
+void encode_pt(const Pt &p, uint8_t out[32]) {
+  U zi = finv(p.z), x = fmul(p.x, zi), y = fmul(p.y, zi);
+  for (int i = 0; i < 4; i++) for (int j = 0; j < 8; j++) out[8 * i + j] = (uint8_t)(y.v[i] >> (8 * j));
+  out[31] = (uint8_t)((out[31] & 0x7f) | ((x.v[0] & 1) << 7));
+}
+Pt base_point() {
+  U gy = base_y(), gx;
+  recover_x(gy, 0, &gx);
+  return Pt{gx, gy, small(1), fmul(gx, gy)};
+}
+U add_q(const U &a, const U &b) {   // a, b < q
+  U r;
+  uint64_t c = add_raw(a, b, &r);
+  if (c || geq(r, Q)) sub_raw(r, Q, &r);
+  return r;
+}
+U mul_q(const U &a, const U &b) {   // a * b mod q, double and add
+  U r = small(0), t = b;
+  for (int i = 0; i < 256; i++) {
+    if (a.v[i / 64] >> (i % 64) & 1) r = add_q(r, t);
+    t = add_q(t, t);
+  }
+  return r;
+}
+U from_le(const uint8_t *s) {
+  U y;
+  for (int i = 0; i < 4; i++) { y.v[i] = 0; for (int j = 7; j >= 0; j--) y.v[i] = y.v[i] << 8 | s[8 * i + j]; }
+  return y;
+}
+void to_le(const U &x, uint8_t *out) { for (int i = 0; i < 4; i++) for (int j = 0; j < 8; j++) out[8 * i + j] = (uint8_t)(x.v[i] >> (8 * j)); }
+
 }  // namespace
 
 bool ed25519_verify(const uint8_t pub[32], const uint8_t *msg, size_t len, const uint8_t sig[64]) {
@@ -218,6 +250,33 @@ bool ed25519_verify(const uint8_t pub[32], const uint8_t *msg, size_t len, const
   auto digest = sha512(buf.data(), buf.size());
   U h = mod_q(digest.data());
   return peq(pmul(s, G), padd(R, pmul(h, A)));
+}
+
+void ed25519_sign(const uint8_t seed[32], const uint8_t *msg, size_t len, uint8_t pub[32], uint8_t sig[64]) {
+  auto h = sha512(seed, 32);
+  uint8_t ab[32];
+  memcpy(ab, h.data(), 32);
+  ab[0] &= 248; ab[31] &= 127; ab[31] |= 64;                    // the clamped scalar (a < 2^255, reduced mod q below)
+  uint8_t wide[64] = {0};
+  memcpy(wide, ab, 32);
+  U a = mod_q(wide);
+  Pt G = base_point();
+  uint8_t A[32], Rb[32];
+  encode_pt(pmul(from_le(ab), G), A);                           // the public point uses the unreduced scalar: the same point, the group order divides q * cofactor
+  Bytes rin(h.begin() + 32, h.end());
+  rin.insert(rin.end(), msg, msg + len);
+  auto rh = sha512(rin.data(), rin.size());
+  U r = mod_q(rh.data());
+  encode_pt(pmul(r, G), Rb);
+  Bytes kin(Rb, Rb + 32);
+  kin.insert(kin.end(), A, A + 32);
+  kin.insert(kin.end(), msg, msg + len);
+  auto kh = sha512(kin.data(), kin.size());
+  U k = mod_q(kh.data());
+  U s = add_q(r, mul_q(k, a));
+  memcpy(pub, A, 32);
+  memcpy(sig, Rb, 32);
+  to_le(s, sig + 32);
 }
 
 }  // namespace dnix

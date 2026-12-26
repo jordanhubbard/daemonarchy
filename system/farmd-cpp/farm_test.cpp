@@ -461,4 +461,72 @@ TEST(per_kind_limits_raise_the_cap_for_that_kind_only) {
   CHECK(shown);
 }
 
+namespace {
+Util raw_util(double cpu, double mem = 0.2, double disk = 0.3) { Util u; u.cpu = cpu; u.mem = mem; u.disk = disk; return u; }
+TaskPtr probe_task(int i) { auto t = std::make_shared<Task>(); t->id = "p" + std::to_string(i); t->seq = i; return t; }
+}  // namespace
+
+TEST(rolling_means_gate_admission_a_spike_is_accepted_and_sustained_load_refuses) {
+  TmpDir td;
+  Resources r(td.path, {"cpu", "mem", "disk", "io"});
+  r.set_windows(60, 300, 60);
+  const double t0 = 1e7;
+  Util cur;
+  SchedConfig sc; sc.max_backlog = 100; sc.backlog_ratio = 1000;
+  Scheduler sched(sc, [&] { return cur; });
+  double t = t0;
+  for (int i = 0; i < 55; ++i, t += 1) cur = r.observe(raw_util(0.35), 0.35, t);    // 55 s of ordinary work
+  for (int i = 0; i < 5; ++i, t += 1) cur = r.observe(raw_util(1.0), 1.0, t);      // then a 5 s burst to 100% (a Bazel server starting)
+  cur = r.observe(raw_util(1.0), 1.0, t);
+  CHECK(cur.has_means);
+  CHECK_EQ(cur.cpu, 1.0);                                  // now is still the peak
+  CHECK(std::abs(cur.mean_1m.cpu - (55 * 0.35 + 5 * 1.0) / 60) < 1e-9);   // about 40%
+  CHECK(cur.mean_5m.cpu < cur.mean_1m.cpu + 1e-9);
+  CHECK(std::abs(cur.gate - cur.mean_1m.cpu) < 1e-9 || cur.gate >= 0.3);
+  CHECK(!sched.admit(probe_task(1)).has_value());           // accepted: the mean is far below the reject threshold
+  CHECK_EQ(sched.accepting() == "reject", false);
+  Json j = cur.to_json();
+  CHECK_EQ(j.get("now").get("cpu").as_double(), 1.0);
+  CHECK(j.get("mean_1m").get("cpu").as_double() < 0.5);
+  CHECK(j.has("mean_5m")); CHECK(j.has("windows")); CHECK(j.get("mean_1m").has("load"));
+  for (int i = 0; i < 65; ++i, t += 1) cur = r.observe(raw_util(1.0), 1.0, t);     // sustained for over a minute
+  CHECK(cur.mean_1m.cpu > 0.99);
+  auto rej = sched.admit(probe_task(2));
+  CHECK(rej.has_value());
+  if (rej) { CHECK_EQ(rej->code, std::string("overloaded")); CHECK_EQ(rej->status, 503); }
+  CHECK_EQ(sched.accepting(), std::string("reject"));
+}
+
+TEST(memory_and_disk_space_still_refuse_at_once) {
+  TmpDir td;
+  Resources r(td.path, {"cpu", "mem", "disk", "io"});
+  Util cur;
+  Scheduler sched(SchedConfig{}, [&] { return cur; });
+  double t = 2e7;
+  for (int i = 0; i < 30; ++i, t += 1) cur = r.observe(raw_util(0.1), 0.1, t);
+  CHECK(!sched.admit(probe_task(1)).has_value());
+  cur = r.observe(raw_util(0.1, 0.99), 0.1, t); t += 1;     // memory exhausted this second
+  auto a = sched.admit(probe_task(2));
+  CHECK(a.has_value());
+  cur = r.observe(raw_util(0.1, 0.2, 0.99), 0.1, t);        // disk space exhausted
+  CHECK(sched.admit(probe_task(3)).has_value());
+}
+
+TEST(reject_window_and_mean_windows_are_configurable) {
+  TmpDir td;
+  Config c = make_cfg(td.path + "/s", J(R"({"reject_window":30,"mean_window_1m":45,"mean_window_5m":200})"));
+  CHECK_EQ(c.sched.reject_window, 30.0); CHECK_EQ(c.sched.mean_window_1m, 45.0); CHECK_EQ(c.sched.mean_window_5m, 200.0);
+  Config d = make_cfg(td.path + "/s");
+  CHECK_EQ(d.sched.reject_window, 60.0);
+  Json o = Json::object(); o["state_dir"] = td.path + "/s"; o["reject_window"] = 0;
+  Config bad; std::string err;
+  CHECK(!Config::from_json(o, {}, &bad, &err));
+  Farm f(c, nullptr);
+  Json st = f.status();
+  CHECK(st.get("utilization").has("now")); CHECK(st.get("utilization").has("mean_1m")); CHECK(st.get("utilization").has("mean_5m"));
+  CHECK_EQ(st.get("utilization").get("windows").get("1m").as_double(), 45.0);
+  CHECK(f.metrics().find("farmd_utilization_mean{signal=\"cpu\",window=\"1m\"}") != std::string::npos);
+  CHECK(f.metrics().find("farmd_utilization_mean{signal=\"io\",window=\"5m\"}") != std::string::npos);
+}
+
 TEST_MAIN()

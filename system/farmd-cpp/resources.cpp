@@ -349,9 +349,36 @@ Util Resources::sample() {
     }
     u.io = io_;
   }
+  double la[1], load = 0;
+  if (getloadavg(la, 1) == 1) load = std::max(0.0, la[0] / std::max<long>(1, sysconf(_SC_NPROCESSORS_ONLN)));
+  last_ = observe_locked(u, load, clock_ ? clock_() : now);
+  return last_;
+}
+
+void Resources::set_windows(double w1m, double w5m, double reject) {
+  std::lock_guard<std::mutex> g(mu_);
+  w1_ = w1m > 0 ? w1m : 60; w5_ = w5m > 0 ? w5m : 300; wrej_ = reject > 0 ? reject : 60;
+  win_.set_keep(std::max(w1_, std::max(w5_, wrej_)));
+}
+
+Util Resources::observe(Util raw, double load, double now) {
+  std::lock_guard<std::mutex> g(mu_);
+  last_ = observe_locked(raw, load, now);
+  return last_;
+}
+
+Util Resources::observe_locked(Util u, double load, double now) {
   u.max = 0;
   for (const auto& m : metrics_) u.max = std::max(u.max, m == "cpu" ? u.cpu : m == "mem" ? u.mem : m == "io" ? u.io : u.disk);
-  last_ = u;
+  u.load = load;
+  if (now - last_add_ >= 0.25 || win_.empty()) { win_.add(now, u, load); last_add_ = now; }
+  u.has_means = true;
+  u.window_1m = w1_; u.window_5m = w5_; u.reject_window = wrej_;
+  u.mean_1m = win_.mean(now, w1_, metrics_);
+  u.mean_5m = win_.mean(now, w5_, metrics_);
+  UtilMean r = win_.mean(now, wrej_, metrics_);
+  u.gate = 0;   // admission: the oscillating signals by their mean, memory and disk space as they are (they do not oscillate; exhausting them refuses at once)
+  for (const auto& m : metrics_) u.gate = std::max(u.gate, m == "cpu" ? r.cpu : m == "io" ? r.io : m == "mem" ? u.mem : u.disk);
   return u;
 }
 
