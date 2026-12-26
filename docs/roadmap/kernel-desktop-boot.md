@@ -1,109 +1,123 @@
 # Source-built kernel to MacBook desktop
 
-Status: in progress, 2026-12-25. Work ID HW-KERNEL-001, under MONO-001.
-The requested end state is a physical boot of the candidate kernel into a usable
-desktop. A successful compile, module load or VM boot alone does not satisfy it.
+Status: physical kernel trial passed, 2026-12-25. Work ID HW-KERNEL-001,
+under MONO-001. The candidate booted the physical MacBookPro16,1 from its
+installed ZFS pool and rendered a native Wayland client with AMD acceleration.
 
-## Required evidence
+## Acceptance scope
 
-1. The source-built amd64 kernel and matching ZFS, graphics, networking and input
-   modules build from identified sources. The generated kernel plan matches the
-   retained GENERIC configuration.
-2. The candidate kernel loads the rebuilt ZFS module, mounts a ZFS root and
-   reaches userspace in an isolated smoke guest.
-3. A separate, recoverable physical boot environment contains the exact candidate
-   kernel/modules and preserves the existing boot environment and firmware. A
-   one-boot selection boots the physical MacBook from its installed ZFS pool.
-4. After reboot, kernel identity, boot time, boot environment and on-disk hashes
-   bind the running system to the staged candidate. Native graphics and the
-   desktop compositor run, and a test client visibly renders. Storage, input
-   attachment and the network used for control remain available.
+| Required result | Observed evidence |
+| --- | --- |
+| Build the kernel and matching storage, graphics, network and input modules from identified sources | Native amd64 kernel build, GENERIC plan check and explicit 34-module profile passed with Bazel 9.3.3; all 210 shared option headers match. |
+| Boot the exact kernel and rebuilt ZFS module in isolation | UEFI bhyve guest reached init, remounted its ZFS root writable, wrote/synced/read a marker and powered off. A further guest loaded all 47 staged modules/firmware and printed both success markers. |
+| Preserve recovery and boot the physical installed pool | A separate boot environment received the exact artifacts, with the old module directories outside normal search paths. One-boot activation selected the candidate while preserving the original default and EFI inputs. |
+| Verify the running kernel, root and desktop | Changed kernel version and boot time, candidate root dataset, matching disk/module hashes, native AMD renderer, visible test client and an inspected screenshot bind the physical result to the staged set. Wired SSH and input attachment remained available. |
 
-The existing EFI loader and userland are retained inputs for this kernel trial.
-This is not full 1.7 release qualification or BOOT-001 loader acceptance. The
-[Linux T2 implementation](t2-linux-compatibility.md) remains separately open;
-booting the desktop does not establish speaker playback or Linux T2 takeover.
+The existing EFI loader and installed userland are retained inputs for this
+kernel trial. This is not full 1.7 release qualification or BOOT-001 loader
+acceptance. The [Linux T2 implementation](t2-linux-compatibility.md) remains
+separately open: the physical trial uses native Apple BCE, not Linux T2 takeover.
+Speaker playback, camera capture, Wi-Fi association and Bluetooth operation
+were not established by this test.
 
-## Implementation and observed results
+## Implementation and artifact identities
 
-The MacBook inventory identifies 34 non-firmware modules. Graphics and Wi-Fi
-modules load from `/boot/modules`, while most base modules load from
-`/boot/kernel`. `profiles/macbookpro16-1-kernel.bzl` records that explicit module
-set and the paths; `//profiles:macbookpro16_1_module_manifest` builds its artifacts
-and emits the mapping. Firmware-only modules stay separate, with retained
-installed identities.
+The ZFS component previously exported headers only. It now has a native `kmod`
+target and KBI-bound package, using source/flag data from the retained OpenZFS
+`module/Makefile.bsd` and FreeBSD's existing static nvpair namespace header.
+Upstream implementation sources are unchanged. Initial native qualification is
+amd64; arm64 remains explicitly incompatible pending native build qualification.
 
-The ZFS module component previously exported headers only, so it could not
-supply a rebuilt `zfs.ko` for the machine's ZFS root. It now has a native `kmod`
-target and KBI-bound package. Its source/flag data derives from the retained
-`contrib/openzfs/module/Makefile.bsd`, with FreeBSD's existing static nvpair
-namespace header. The upstream implementation is unchanged. Initial native
-qualification is amd64; arm64 remains explicitly incompatible pending native
-assembly/build qualification.
+[`profiles/macbookpro16-1-kernel.bzl`](../../profiles/macbookpro16-1-kernel.bzl)
+records the 34 non-firmware modules and their installation paths. Most load from
+`/boot/kernel`; graphics and Wi-Fi modules load from `/boot/modules`.
+`//profiles:macbookpro16_1_module_manifest` builds that mapping. Thirteen existing
+AMD firmware modules are retained separately with checked hashes. This hardware
+profile does not replace the complete base/desktop release manifests.
 
-The new ZFS target compiled and linked on the physical FreeBSD 16.0-CURRENT
-amd64 worker (`kern.osreldate=1600032`) with Bazel 9.3.3. The successful native
-build took about 175 seconds. Its initial unsigned output SHA-256 was
-`cd32350240326e649f2615d6123be771c4b48f44f21c782c0c2f05d5afa2d310`.
-This is compile/link evidence, not a loaded-module or filesystem-runtime result.
+On the physical FreeBSD 16.0-CURRENT amd64 worker (`kern.osreldate=1600032`):
 
-The full native kernel and GENERIC plan check passed with Bazel 9.3.3 in
-2,387.8 seconds (17,575 actions), using two build jobs. The unsigned kernel
-SHA-256 is
-`45d4d50dd34b8c1b508297b50d05de5c88fce146a120511d9ccd1b92b4639c53`.
-Its generated version is `FreeBSD 16.0-CURRENT GENERIC`, distinct from the
-installed revision-bearing kernel. The final matching 34-module profile passed
-in 1,898.3 seconds. Native jobs and raw logs are retained privately; re-poll existing
-job handles before deciding that a build stopped or starting a replacement.
+- The full kernel and GENERIC plan check passed in 2,387.8 seconds with two
+  build jobs (17,575 actions).
+- The final ZFS module build passed in 169.0 seconds.
+- The final matching module profile passed in 1,898.3 seconds with one build job.
 
-The [boot-test tools](../../tools/kernel-boot/README.md) include a read-only
-loaded-module inventory and an image builder which creates its own temporary
-md-backed ZFS disk. The inventory compiled and ran on the physical worker and
-recorded the loaded paths/hashes. The first image creation attempt exposed the
-host formatter's cluster default being too large for the 64 MiB FAT32 ESP.
-The helper now explicitly selects one sector per cluster. With that correction,
-a two-vCPU, 1.5 GiB bhyve guest booted the identified kernel and initial ZFS
-artifact, mounted its private ZFS root, printed `KERNEL_ZFS_VM_BOOT_PASS` from
-userspace and powered off. The final ZFS rebuild then passed in 169.0 seconds;
-its unsigned SHA-256 is
-`66cfcd0bca8b375679569cfe00423113f3120a4c3cd79f606c254d85c3cad954`.
-That exact kernel/ZFS pair passed a further guest boot which remounted its root
-writable, wrote, synced and read a marker before reporting success and powering
-off. No physical candidate boot has run yet.
+The native source tree was based on `558db723795a`, with the tracked source
+delta through `c40f894ad3`. A post-boot comparison of all 75 changed
+non-documentation build/source files in the applied archives found zero byte
+differences against this branch. Test-helper changes are recorded separately
+in the subsequent commits; no kernel/module source changed during the final
+build or physical trial.
 
-`litai work record HW-KERNEL-001` was attempted and failed on the existing
-BOOT-001 completion-prerequisite syntax. No passing lifecycle receipt is claimed.
-All changes are 1.7 monorepo development; the archived sibling repositories and
-1.6.x branches have no applicable change.
+| Unsigned artifact | SHA-256 |
+| --- | --- |
+| Kernel | `45d4d50dd34b8c1b508297b50d05de5c88fce146a120511d9ccd1b92b4639c53` |
+| ZFS module | `66cfcd0bca8b375679569cfe00423113f3120a4c3cd79f606c254d85c3cad954` |
+| Retained EFI loader | `48dc912d7d6e819ac98602890ab34511a18dea869376d1ef58abf10bff5e245f` |
 
-## Additional pre-boot checks
+The generated kernel version is `FreeBSD 16.0-CURRENT GENERIC`, distinct from
+the previously installed revision-bearing kernel. The physical reboot changed
+that running version and boot time. The EFI loader hash stayed unchanged.
+Raw source inventories, module hashes, job records, serial logs and screenshots
+are retained privately; none is a synthesized framework receipt.
 
-The read-only artifact preflight compiles on macOS arm64 and FreeBSD amd64. Its
-native test accepts the installed kernel/module/firmware set with the actual
-FreeBSD local-symbol lookup setting, rejects an object with a deliberately
-missing required symbol, and rejects an unsafe installation path. These are
-checks of the verifier, not a passing candidate boot receipt.
+## Preflight and guest qualification
 
-Comparing the independent full-kernel and module generated option headers
-revealed two differences: the module headers omitted `HAMMER=1` and
-`MAXUSERS=0`. The amd64 module header data is corrected to match GENERIC, and a
-follow-up module-set build waits for the original job to terminate before
-changing its inputs. The ZFS target also follows the installed module's private
-export convention. The final rebuilt ZFS digest and module set must replace the
-initial compile-only identities before boot qualification.
+The [boot-test tools](../../tools/kernel-boot/README.md) include a native
+read-only module inventory, artifact preflight and private md-backed ZFS image
+builder. Native preflight tests accepted the installed module set and rejected
+a deliberately missing strong symbol and an unsafe destination. Candidate
+preflight then passed for all 47 modules/firmware with zero unresolved strong
+imports and rechecked the retained firmware hashes.
 
-The follow-up build regenerated its headers; all 210 shared option headers
-now have matching macro definitions against the full kernel's generated set.
-A separate physical trial boot environment has been cloned and mounted, with
-the identified kernel and 13 hash-checked retained AMD firmware modules staged.
-All 34 rebuilt modules and 13 retained firmware modules passed the candidate
-symbol check with zero unresolved strong imports and were staged with their
-hashes checked again. An additional UEFI guest boot of that complete staged set
-successfully loaded all 47 modules, then reported both
-`KERNEL_MODULE_VM_LOAD_PASS` and `KERNEL_ZFS_VM_BOOT_PASS` and powered off.
-This tests loader dependencies/initialization, not absent physical hardware.
-The physical trial environment is not yet activated. Its old module directories are retained outside the normal
-module search paths, and a trial-only userspace timer requests a reboot after
-ten minutes unless validation acknowledges success. The original default boot
-environment and EFI inputs remain the recovery path. This timer cannot recover
-a kernel hang before userspace.
+Comparing independent kernel/module option generation found missing `HAMMER=1`
+and `MAXUSERS=0` definitions in the amd64 module headers. Those are corrected;
+the final 210-header comparison has zero macro differences. ZFS follows the
+installed module's private export convention. The checker uses FreeBSD's actual
+local-symbol lookup setting and accounts for the loader-supplied
+`__this_linker_file`; it does not exempt arbitrary unresolved symbols.
+
+The first image creation attempt exposed an unsuitable FAT32 cluster default
+for the 64 MiB ESP. Selecting one sector per cluster fixed it. A two-vCPU guest
+booted the exact final kernel/ZFS pair, mounted root writable and completed the
+write/sync/read check. The final two-vCPU, 2 GiB guest also loaded every staged
+module and firmware module, printing `KERNEL_MODULE_VM_LOAD_PASS` and
+`KERNEL_ZFS_VM_BOOT_PASS` before powering off. Hardware absent from that guest
+was qualified only by the later physical trial where explicitly noted.
+
+## Physical result and recovery
+
+The one-boot trial reached the installed ZFS root read/write. All 47 staged
+module hashes matched, and all 45 actually loaded modules matched the staged
+artifacts. The two staged netgraph modules were not needed by the physical
+session; both had loaded in the guest. ZFS reported healthy pools. Native AMD DRM created the display and
+render nodes, and Wayland EGL reported `AMD Radeon Graphics` with
+`radeonsi, navi14, ACO, DRM 3.61`, without a software renderer.
+
+The SDDM greeter ran on native graphics. The desktop test then started the
+existing user's normal Omarchy/Hyprland session through authenticated SSH,
+ConsoleKit and seatd. It did not change login policy or exercise SDDM password
+entry. A native `foot` client was mapped and visible on the physical display;
+a screenshot showing its kernel/root identities was captured and inspected.
+The compositor remained responsive to IPC. An existing Bluetooth authorization
+prompt appeared during session startup; that request was canceled rather than
+using credentials or claiming Bluetooth acceptance.
+
+USB wired networking stayed up and carried the control connection. Native Apple
+BCE attached the internal keyboard and trackpad pointer; libinput listed those
+capabilities. Physical key/gesture interaction was not sampled. This preserves
+the distinction between attached input and complete peripheral qualification.
+
+The trial's ten-minute userspace rollback timer was acknowledged after the
+checks and disabled for future starts. The candidate remains running; the
+original environment remains the persistent default for the next reboot. The
+trial can be selected again without overwriting that original environment.
+No firmware boot entry or trust setting was changed. The timer cannot recover
+a hang before userspace, and this successful boot is not a rollback-fault test.
+
+`litai work record HW-KERNEL-001` was attempted but rejected the pre-existing
+BOOT-001 completion-prerequisite syntax. After these changes, `litai project
+validate` still reports that prerequisite error, and `litai verify` fails its
+authority/receipt gates plus the existing stale release lock. No passing
+lifecycle receipt is claimed. All changes are 1.7 monorepo development; archived
+sibling repositories and 1.6.x branches have no applicable change.

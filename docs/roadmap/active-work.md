@@ -1865,12 +1865,12 @@ remains open; report files do not establish a passing gate.
   - [ ] Speaker/headphone listening, input, camera frames, suspend/resume and performance acceptance.
 - **Lifecycle:** `litai work record` was attempted but rejected the existing BOOT-001 completion-prerequisite syntax; this queue entry preserves the work without inventing a receipt.
 
-### [ ] HW-KERNEL-001 — Boot the source-built kernel into the MacBook desktop
+### [x] HW-KERNEL-001 — Boot the source-built kernel into the MacBook desktop
 
 - **Priority:** P1
 - **Owner:** compatibility
 - **Direction:** Build the kernel and matching boot, storage, graphics, network and input modules, then boot the physical machine into its desktop with recovery.
-- **Conclusion:** The full native kernel, GENERIC plan check and matching module profile pass. The exact staged set boots a private writable ZFS-root guest and loads all 47 rebuilt/retained modules. Physical desktop acceptance remains open. See the [implementation and evidence requirements](kernel-desktop-boot.md).
+- **Conclusion:** The exact candidate booted the physical MacBook's installed ZFS root and rendered a native Wayland client with AMD acceleration. All 45 loaded module hashes match the 47-module staged set; wired control and input attachment remain available. The original boot environment remains the persistent default. See the [scoped hardware evidence](kernel-desktop-boot.md); Linux T2 takeover and full 1.7 release acceptance remain separate.
 - **Depends on:** MONO-001
 - **Completion prerequisites:** none
 - **Implementation:**
@@ -1878,9 +1878,9 @@ remains open; report files do not establish a passing gate.
   - [x] Add native loaded-module inventory and an isolated ZFS-root smoke-image harness.
   - [x] Complete and inspect the native kernel and module-set builds.
   - [x] Boot the exact candidate in the ZFS-root smoke guest.
-  - [ ] Stage a recoverable boot environment and verify the physical desktop after reboot.
+  - [x] Stage a recoverable boot environment and verify the physical desktop after reboot.
 - **Evidence:**
   - [x] Native ZFS compile/link and read-only inventory execution; shell syntax check of the image harness.
   - [x] Matching artifact identities, symbol closure and guest boot with writable root and all staged modules loaded.
-  - [ ] Physical kernel/root identity, native graphics and rendered desktop client.
+  - [x] Physical kernel/root identity, native graphics and rendered desktop client; the desktop session used authenticated SSH/ConsoleKit after observing the SDDM greeter.
 - **Lifecycle:** The work-record command failed on existing BOOT-001 prerequisite syntax; no lifecycle receipt was synthesized.
