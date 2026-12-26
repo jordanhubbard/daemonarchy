@@ -39,6 +39,17 @@ QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software ./omabooth_backend_test
 python3 /path/to/daemonarchy/pkgs/multimedia/omabooth/tests/showcase_test.py /path/to/omabooth
 ```
 
+On a host with a real camera, test the application's FFmpeg capture path:
+
+```sh
+QT_QPA_PLATFORM=offscreen QT_MEDIA_BACKEND=ffmpeg OMABOOTH_TEST_CAMERA=1 ./omabooth_backend_test realCamera
+```
+
+This opt-in test requires five actual `QVideoSink` frames, compares the saved
+single photo with the last camera frame, and captures a four-pose strip. It
+fails if the camera cannot stream; synthetic fallback frames cannot pass it.
+Its images stay in a temporary directory that the test removes.
+
 The showcase test runs the actual application and QML UI, checks that the
 rendered PNG files contain image data, checks both saved captures and verifies
 the failure exit status for an unwritable output destination.

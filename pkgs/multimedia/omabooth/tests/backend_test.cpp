@@ -12,6 +12,45 @@ class BackendTest : public QObject {
     Q_OBJECT
 
 private slots:
+    void realCamera() {
+        if (qgetenv("OMABOOTH_TEST_CAMERA") != "1")
+            QSKIP("Set OMABOOTH_TEST_CAMERA=1 on a camera-equipped test host");
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        qputenv("OMABOOTH_PICTURES_DIR", dir.path().toUtf8());
+        PreviewProvider provider;
+        BoothBackend backend(&provider, false);
+        QVERIFY2(backend.hasHardwareCamera(), "No camera enumerated by Qt Multimedia");
+        QVERIFY(!backend.demoStage());
+        auto *camera = backend.findChild<QCamera *>();
+        QVERIFY(camera);
+        QVERIFY(camera->captureSession());
+        auto *sink = camera->captureSession()->videoSink();
+        QVERIFY(sink);
+        QSignalSpy frames(sink, &QVideoSink::videoFrameChanged);
+        QTRY_VERIFY_WITH_TIMEOUT(frames.size() >= 5, 30000);
+        const QImage live = qvariant_cast<QVideoFrame>(frames.last().first()).toImage();
+        QVERIFY2(!live.isNull(), qPrintable(camera->errorString()));
+        qInfo() << "Real camera frames:" << frames.size() << "resolution:" << live.size();
+
+        backend.setActiveEffect(omabooth::EffectNormal);
+        backend.setMirrorEnabled(false);
+        backend.setTimerEnabled(false);
+        QSignalSpy saved(&backend, &BoothBackend::shotSaved);
+        backend.triggerShutter();
+        QCOMPARE(saved.size(), 1);
+        const QImage photo(QDir(dir.path()).filePath(saved.last().first().toString()));
+        QCOMPARE(photo.convertToFormat(QImage::Format_ARGB32), live.convertToFormat(QImage::Format_ARGB32));
+
+        backend.setCaptureMode(BoothBackend::ModeStrip4);
+        backend.triggerShutter();
+        QTRY_COMPARE_WITH_TIMEOUT(saved.size(), 2, 15000);
+        const QImage strip(QDir(dir.path()).filePath(saved.last().first().toString()));
+        QVERIFY(!strip.isNull());
+        QCOMPARE(strip.size(), QSize(1204, 1016));
+        QVERIFY(!backend.busy());
+    }
+
     void effectsAndMirror() {
         const QImage frame = omabooth::renderStageTestFrame(160, 120, 0.0);
         QVERIFY(!frame.isNull());
