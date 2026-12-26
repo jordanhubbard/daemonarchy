@@ -127,5 +127,5 @@ DECLARE_MODULE(linuxdrv_t2_audit, audit_module, SI_SUB_DRIVERS, SI_ORDER_MIDDLE)
 MODULE_VERSION(linuxdrv_t2_audit, 1);
 MODULE_DEPEND(linuxdrv_t2_audit, linuxdrv_loader, 3, 3, 3);
 MODULE_DEPEND(linuxdrv_t2_audit, linuxdrv_core, 1, 1, 1);
-MODULE_DEPEND(linuxdrv_t2_audit, linuxdrv_pci, 1, 1, 1);
+MODULE_DEPEND(linuxdrv_t2_audit, linuxdrv_pci, 2, 2, 2);
 MODULE_DEPEND(linuxdrv_t2_audit, linuxdrv_alsa, 1, 1, 1);

@@ -1,45 +1,154 @@
 /*- SPDX-License-Identifier: BSD-2-Clause
- * Binary PCI adapter. Native resource/interrupt operations are supplied by the
- * OS backend; the Linux pci_dev and pci_driver layouts are never cast to LKPI.
+ * Binary PCI objects and ownership. Registry transitions use a short IRQ-safe
+ * gate; native allocations, resource operations and foreign callbacks run
+ * outside it. Permanent driver leases cover asynchronous native probing.
  */
 #include "../include/linuxdrv_pci.h"
 #define LDRV_ABI_ALLOC_TYPE M_LINUXDRV_PCI
 #include "linuxdrv_binary_access.h"
 #include "linuxdrv_abi_6_12_6_x86_64.h"
-
 #ifdef _KERNEL
-MALLOC_DEFINE(M_LINUXDRV_PCI,"linuxdrv_pci","Linux binary PCI objects");
+#include <sys/lock.h>
+#include <sys/mutex.h>
+#include <sys/proc.h>
+MALLOC_DEFINE(M_LINUXDRV_PCI, "linuxdrv_pci", "Linux binary PCI objects");
+static struct mtx gate;
+MTX_SYSINIT(linuxdrv_pci_gate, &gate, "linuxdrv pci", MTX_SPIN);
+static void lock(void) { mtx_lock_spin(&gate); }
+static void unlock(void) { mtx_unlock_spin(&gate); }
+static void wait_change(void *p) { (void)msleep_spin(p, &gate, "ldrv_pci", 0); }
+static void wake(void *p) { wakeup(p); }
+static uintptr_t thread_token(void) { return (uintptr_t)curthread; }
+#define REQUIRE(c) KASSERT((c), ("linuxdrv pci invariant: " #c))
+#else
+#include <assert.h>
+#include <pthread.h>
+static pthread_mutex_t gate = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t changed = PTHREAD_COND_INITIALIZER;
+static void lock(void) { assert(pthread_mutex_lock(&gate) == 0); }
+static void unlock(void) { assert(pthread_mutex_unlock(&gate) == 0); }
+static void wait_change(void *p) { (void)p; assert(pthread_cond_wait(&changed, &gate) == 0); }
+static void wake(void *p) { (void)p; assert(pthread_cond_broadcast(&changed) == 0); }
+static uintptr_t thread_token(void) { static _Thread_local unsigned token; return (uintptr_t)&token; }
+#define REQUIRE(c) assert(c)
 #endif
-
 #define A(n) LDRV_ABI_##n
-#define MAX_DRIVERS 32
-#define MAX_IDS 256
-struct pci_registration { void *object; const struct linuxdrv_pci_id *ids; };
+#define MAX_DRIVERS 32U
+#define MAX_IDS 256U
+struct pci_registration {
+    void *object, *probe, *remove;
+    const struct linuxdrv_pci_id *ids;
+    struct linuxdrv_callback_ref *probe_lease, *remove_lease;
+    uintptr_t unregistering;
+    uint64_t sequence;
+    unsigned probes;
+    int registering, closing;
+};
+struct pci_bus {
+    uint32_t domain;
+    uint8_t number;
+    unsigned devices;
+    void *object;
+    struct pci_bus *next;
+};
 struct linuxdrv_pci_dev {
-    void *object, *bus_object;
+    void *object;
+    struct pci_bus *bus, *retired_bus;
     struct linuxdrv_pci_dev_spec spec;
+    const struct linuxdrv_pci_backend *backend;
     struct pci_registration *driver;
     void *maps[6];
-    unsigned vector_count, references;
+    unsigned vector_count, references, operations, region_mask, bar_busy, mapped_mask;
+    unsigned enabled;
+    uint16_t original_decode;
     uint64_t dma_mask;
-    int enabled, probed;
+    uintptr_t probe_owner, remove_owner;
+    int probed, native_hold, regions_busy, irq_busy, failed, probe_failed;
     struct linuxdrv_pci_dev *next;
+};
+struct closing_range {
+    const struct linuxdrv_loaded_module *module;
+    uintptr_t base;
+    size_t size;
+    struct linuxdrv_cleanup *cleanup;
+    struct closing_range *next;
 };
 static const struct linuxdrv_pci_backend *backend;
 static struct pci_registration drivers[MAX_DRIVERS];
 static struct linuxdrv_pci_dev *devices;
-
-static struct linuxdrv_pci_dev *
-find_device(const void *object)
+static struct pci_bus *buses;
+static struct closing_range *closing_ranges;
+static unsigned transactions;
+static uint64_t registration_sequence;
+static struct linuxdrv_pci_dev *find_device(const void *object)
 {
     struct linuxdrv_pci_dev *d;
     for (d = devices; d; d = d->next)
-        if (d->object == object || (const uint8_t *)d->object + A(PCI_DEV_DEVICE) == object)
-            return d;
+        if (d->object == object || (const uint8_t *)d->object + A(PCI_DEV_DEVICE) == object) return d;
     return NULL;
 }
-static int
-id_matches(const struct linuxdrv_pci_id *id, const struct linuxdrv_pci_dev_spec *s)
+static struct linuxdrv_pci_dev *find_bdf(uint32_t domain, unsigned bus, unsigned devfn)
+{
+    struct linuxdrv_pci_dev *d;
+    for (d = devices; d; d = d->next)
+        if (d->spec.domain == domain && d->spec.bus == bus &&
+            ((unsigned)d->spec.slot << 3 | d->spec.function) == devfn) return d;
+    return NULL;
+}
+static int admitted(struct linuxdrv_pci_dev *d)
+{ return d != NULL && (!d->remove_owner || d->remove_owner == thread_token()); }
+static int managed(struct linuxdrv_pci_dev *d)
+{ return admitted(d) && d->driver != NULL; }
+static int in_range(uintptr_t value, uintptr_t base, size_t size)
+{ return value >= base && value - base < size; }
+static int closing(const void *fn)
+{
+    struct closing_range *r;
+    for (r = closing_ranges; r; r = r->next) if (in_range((uintptr_t)fn, r->base, r->size)) return 1;
+    return 0;
+}
+static int closing_descriptor(const void *object)
+{
+    struct closing_range *r;
+    for (r = closing_ranges; r; r = r->next)
+        if (in_range((uintptr_t)object, (uintptr_t)r->module->arena_base, r->module->arena_size)) return 1;
+    return 0;
+}
+static void clear_closing_range(void *argument)
+{
+    struct closing_range *r = argument, **link;
+    lock();
+    for (link = &closing_ranges; *link && *link != r; link = &(*link)->next) {}
+    if (*link) *link = r->next;
+    unlock();
+    linuxdrv_cleanup_put(r->cleanup);
+    ldrv_free(r);
+}
+static int close_registration_admission(const struct linuxdrv_loaded_module *module)
+{
+    struct closing_range *r, *old;
+    struct linuxdrv_callback_ref *lease;
+    int error;
+    if (module->e_machine != linuxdrv_host_elf_machine() || !module->exec_size) return 0;
+    lock();
+    for (r = closing_ranges; r; r = r->next) if (r->module == module) { unlock(); return 0; }
+    unlock();
+    r = ldrv_zalloc(sizeof(*r));
+    if (!r) return -12;
+    r->module = module; r->base = (uintptr_t)module->exec_base; r->size = module->exec_size;
+    error = linuxdrv_callback_acquire(module->exec_base, &lease);
+    if (error) { ldrv_free(r); return error; }
+    error = linuxdrv_callback_add_cleanup(lease, clear_closing_range, r, &r->cleanup);
+    if (error) { linuxdrv_callback_release(lease); ldrv_free(r); return error; }
+    lock();
+    for (old = closing_ranges; old; old = old->next) if (old->module == module) break;
+    if (!old) { r->next = closing_ranges; closing_ranges = r; }
+    unlock();
+    if (old) linuxdrv_cleanup_run(r->cleanup);
+    linuxdrv_callback_release(lease);
+    return 0;
+}
+static int id_matches(const struct linuxdrv_pci_id *id, const struct linuxdrv_pci_dev_spec *s)
 {
     return (id->vendor == UINT32_MAX || id->vendor == s->vendor) &&
         (id->device == UINT32_MAX || id->device == s->device) &&
@@ -47,11 +156,10 @@ id_matches(const struct linuxdrv_pci_id *id, const struct linuxdrv_pci_dev_spec 
         (id->subdevice == UINT32_MAX || id->subdevice == s->subdevice) &&
         !((s->class_code ^ id->class_code) & id->class_mask);
 }
-static const struct linuxdrv_pci_id *
-match(struct pci_registration *r, const struct linuxdrv_pci_dev_spec *s)
+static const struct linuxdrv_pci_id *match(struct pci_registration *r, const struct linuxdrv_pci_dev_spec *s)
 {
     unsigned i;
-    if (!r->object) return NULL;
+    if (!r->object || r->closing) return NULL;
     for (i = 0; i < MAX_IDS; i++) {
         const struct linuxdrv_pci_id *id = &r->ids[i];
         if (!id->vendor && !id->device && !id->subvendor && !id->subdevice &&
@@ -62,264 +170,587 @@ match(struct pci_registration *r, const struct linuxdrv_pci_dev_spec *s)
 }
 int linuxdrv_pci_driver_matches(const struct linuxdrv_pci_dev_spec *s)
 {
-    unsigned i;
+    unsigned i; int found = 0;
     if (!s || s->already_owned) return 0;
-    for (i = 0; i < MAX_DRIVERS; i++) if (match(&drivers[i], s)) return 1;
-    return 0;
+    lock();
+    for (i = 0; i < MAX_DRIVERS; i++) if (match(&drivers[i], s)) { found = 1; break; }
+    unlock(); return found;
 }
 int linuxdrv_pci_set_backend(const struct linuxdrv_pci_backend *b)
 {
-    unsigned i;
-    if (devices) return -16;
-    for (i = 0; i < MAX_DRIVERS; i++) if (drivers[i].object) return -16;
-    backend = b;
-    return 0;
+    unsigned i; int error = 0;
+    if (b && (b->abi_version != LINUXDRV_PCI_BACKEND_ABI_VERSION || b->struct_size != sizeof(*b))) return -22;
+    lock();
+    if (devices || transactions || closing_ranges) error = -16;
+    for (i = 0; i < MAX_DRIVERS; i++) if (drivers[i].object) error = -16;
+    if (!error) { backend = b; registration_sequence = 0; }
+    unlock(); return error;
 }
-int linuxdrv_pci_register_driver(struct linuxdrv_pci_driver *object)
-{
-    unsigned i;
-    const void *ids;
-    if (!object) return -22;
-    ids = ldrv_ptr(object, A(PCI_DRIVER_IDS));
-    if (!ids || !ldrv_ptr(object, A(PCI_DRIVER_PROBE))) return -22;
-    for (i = 0; i < MAX_DRIVERS; i++) if (drivers[i].object == object) return -17;
-    for (i = 0; i < MAX_DRIVERS; i++) if (!drivers[i].object) {
-        int error;
-        drivers[i].object = object; drivers[i].ids = ids;
-        if (backend && backend->rescan && (error = backend->rescan()) != 0) {
-            drivers[i].object = NULL; drivers[i].ids = NULL;
-            return error;
-        }
-        return 0;
-    }
-    return -12;
-}
-int linuxdrv_pci_probe_device(const struct linuxdrv_pci_dev_spec *s, struct linuxdrv_pci_dev **out)
+/* New objects are private until committed under the gate. The candidate bus is
+ * discarded if another function already created the canonical bus object. */
+static struct linuxdrv_pci_dev *allocate_device(const struct linuxdrv_pci_dev_spec *s)
 {
     struct linuxdrv_pci_dev *d;
-    const struct linuxdrv_pci_id *id = NULL;
-    struct pci_registration *driver = NULL;
     unsigned i;
-    int error;
-    if (!out || !s) return -22;
-    *out = NULL;
-    if (s->already_owned) return -16;
-    if (!backend) return -38;
-    for (d = devices; d; d = d->next)
-        if (d->spec.domain == s->domain && d->spec.bus == s->bus &&
-            d->spec.slot == s->slot && d->spec.function == s->function) return -17;
-    for (i = 0; i < MAX_DRIVERS; i++) if ((id = match(&drivers[i], s)) != NULL) { driver = &drivers[i]; break; }
-    if (!driver) return -19;
+    if (s->slot > 31 || s->function > 7) return NULL;
+    for (i = 0; i < 6; i++) if (s->bars[i].size && s->bars[i].address > UINT64_MAX - (s->bars[i].size - 1)) return NULL;
     d = ldrv_zalloc(sizeof(*d));
-    if (!d) return -12;
+    if (!d) return NULL;
+    d->bus = ldrv_zalloc(sizeof(*d->bus));
     d->object = ldrv_zalloc(A(PCI_DEV_SIZE));
-    d->bus_object = ldrv_zalloc(A(PCI_BUS_SIZE));
-    if (!d->object || !d->bus_object) { ldrv_free(d->object); ldrv_free(d->bus_object); ldrv_free(d); return -12; }
-    d->spec = *s; d->driver = driver; d->dma_mask = UINT64_MAX;
-    ldrv_wp(d->object, A(PCI_DEV_BUS), d->bus_object);
-    *((uint8_t *)d->bus_object + A(PCI_BUS_NUMBER)) = s->bus;
+    if (d->bus) d->bus->object = ldrv_zalloc(A(PCI_BUS_SIZE));
+    if (!d->object || !d->bus || !d->bus->object) {
+        if (d->bus) { ldrv_free(d->bus->object); ldrv_free(d->bus); }
+        ldrv_free(d->object); ldrv_free(d); return NULL;
+    }
+    d->spec = *s; d->dma_mask = UINT64_MAX;
+    d->bus->domain = s->domain; d->bus->number = s->bus;
+    *((uint8_t *)d->bus->object + A(PCI_BUS_NUMBER)) = s->bus;
     ldrv_w32(d->object, A(PCI_DEV_DEVFN), (s->slot << 3) | s->function);
     memcpy((uint8_t *)d->object + A(PCI_DEV_VENDOR), &s->vendor, sizeof(s->vendor));
     memcpy((uint8_t *)d->object + A(PCI_DEV_VENDOR) + 2, &s->device, sizeof(s->device));
+    memcpy((uint8_t *)d->object + A(PCI_DEV_SUBVENDOR), &s->subvendor, sizeof(s->subvendor));
+    memcpy((uint8_t *)d->object + A(PCI_DEV_SUBDEVICE), &s->subdevice, sizeof(s->subdevice));
+    ldrv_w32(d->object, A(PCI_DEV_CLASS), s->class_code);
+    *((uint8_t *)d->object + A(PCI_DEV_REVISION)) = s->revision;
     ldrv_wp(d->object, A(PCI_DEV_DEVICE) + A(DEVICE_DMA_MASK), &d->dma_mask);
     ldrv_w64(d->object, A(PCI_DEV_DEVICE) + A(DEVICE_COHERENT_DMA_MASK), UINT64_MAX);
     for (i = 0; i < 6; i++) {
         uint8_t *r = (uint8_t *)d->object + A(PCI_DEV_RESOURCES) + i * A(RESOURCE_STRUCT_SIZE);
-        if (s->bars[i].size && s->bars[i].address > UINT64_MAX - (s->bars[i].size - 1)) {
-            ldrv_free(d->bus_object); ldrv_free(d->object); ldrv_free(d); return -22;
-        }
         ldrv_w64(r, A(RESOURCE_START), s->bars[i].address);
         ldrv_w64(r, A(RESOURCE_END), s->bars[i].size ? s->bars[i].address + s->bars[i].size - 1 : 0);
         ldrv_w64(r, A(RESOURCE_FLAGS), s->bars[i].flags);
     }
+    return d;
+}
+static struct pci_bus *commit_device(struct linuxdrv_pci_dev *d)
+{
+    struct pci_bus *b, *unused = NULL;
+    for (b = buses; b; b = b->next) if (b->domain == d->spec.domain && b->number == d->spec.bus) break;
+    if (b) { unused = d->bus; d->bus = b; }
+    else { b = d->bus; b->next = buses; buses = b; }
+    b->devices++;
+    ldrv_wp(d->object, A(PCI_DEV_BUS), b->object);
     d->next = devices; devices = d;
-    error = (int)linuxdrv_call2(ldrv_ptr(driver->object, A(PCI_DRIVER_PROBE)), (uintptr_t)d->object, (uintptr_t)id);
-    if (error) {
-        /* Failed probes must not retain mappings, interrupts, or bus mastering. */
-        (void)linuxdrv_pci_remove_device((struct linuxdrv_pci_dev *)d->object);
-        return error;
+    return unused;
+}
+static void free_bus(struct pci_bus *b)
+{ if (b) { ldrv_free(b->object); ldrv_free(b); } }
+static void discard_device(struct linuxdrv_pci_dev *d)
+{ if (d) { free_bus(d->bus); ldrv_free(d->object); ldrv_free(d); } }
+static void unlink_device(struct linuxdrv_pci_dev *d)
+{
+    struct linuxdrv_pci_dev **link;
+    struct pci_bus **bp;
+    for (link = &devices; *link != d; link = &(*link)->next) {}
+    *link = d->next;
+    REQUIRE(d->bus->devices); d->bus->devices--;
+    if (!d->bus->devices) {
+        for (bp = &buses; *bp != d->bus; bp = &(*bp)->next) {}
+        *bp = d->bus->next; d->retired_bus = d->bus;
     }
-    *out = d->object;
-    d->probed = 1;
+    transactions++; /* keeps the backend alive until disposal finishes */
+}
+static void dispose_device(struct linuxdrv_pci_dev *d)
+{
+    if (!d) return;
+    if (d->native_hold) d->backend->put(d->spec.native_device);
+    free_bus(d->retired_bus); ldrv_free(d->object); ldrv_free(d);
+    lock(); REQUIRE(transactions); transactions--; unlock();
+}
+static struct linuxdrv_pci_dev *retire_lookup(struct linuxdrv_pci_dev *d)
+{
+    if (!d->driver && !d->references && !d->operations && !d->probe_owner && !d->enabled) {
+        unlink_device(d); return d;
+    }
+    return NULL;
+}
+static void operation_put(struct linuxdrv_pci_dev *d)
+{
+    struct linuxdrv_pci_dev *retired;
+    lock(); REQUIRE(d->operations); d->operations--; wake(d); retired = retire_lookup(d); unlock();
+    dispose_device(retired);
+}
+static int unregister_driver(void *object)
+{
+    struct pci_registration *r = NULL;
+    struct linuxdrv_callback_ref *probe_lease, *remove_lease;
+    uint64_t sequence;
+    unsigned i;
+    lock();
+    for (i = 0; i < MAX_DRIVERS; i++) if (drivers[i].object == object) { r = &drivers[i]; break; }
+    if (!r) { unlock(); return 0; }
+    sequence = r->sequence;
+    r->closing = 1;
+    while (r->unregistering && r->unregistering != thread_token()) {
+        wait_change(r);
+        if (r->object != object || r->sequence != sequence) { unlock(); return 0; }
+    }
+    if (r->unregistering) { unlock(); return -16; }
+    r->unregistering = thread_token();
+    while (r->registering || r->probes) wait_change(r);
+    for (;;) {
+        struct linuxdrv_pci_dev *d;
+        void *foreign, *native;
+        int error;
+        for (d = devices; d; d = d->next) if (d->driver == r) break;
+        if (!d) break;
+        if (d->remove_owner) { wait_change(d); continue; }
+        foreign = d->object; native = d->spec.native_device;
+        d->remove_owner = thread_token();
+        unlock();
+        error = backend && backend->detach ? backend->detach(native) : linuxdrv_pci_remove_device(foreign);
+        lock();
+        d = find_device(foreign);
+        if (d) { d->remove_owner = 0; wake(d); }
+        if (error || d) {
+            r->unregistering = 0; wake(r); unlock(); return error ? error : -16;
+        }
+    }
+    probe_lease = r->probe_lease; remove_lease = r->remove_lease;
+    memset(r, 0, sizeof(*r)); wake(r);
+    transactions++;
+    unlock();
+    linuxdrv_callback_release(remove_lease); linuxdrv_callback_release(probe_lease);
+    lock(); transactions--; unlock();
     return 0;
 }
-void *linuxdrv_pci_native_device(const void *object)
-{ struct linuxdrv_pci_dev *d = find_device(object); return d ? d->spec.native_device : NULL; }
-int linuxdrv_pci_enable_device(struct linuxdrv_pci_dev *object)
+int linuxdrv_pci_register_driver(struct linuxdrv_pci_driver *object)
 {
-    struct linuxdrv_pci_dev *d = find_device(object);
-    int error;
-    if (!d) return -19;
-    if (!backend || !backend->enable) return -38;
-    error = backend->enable(d->spec.native_device, 1);
-    if (!error) d->enabled = 1;
+    struct pci_registration registration, *r = NULL;
+    const struct linuxdrv_pci_backend *b;
+    unsigned i; int error;
+    if (!object) return -22;
+    memset(&registration, 0, sizeof(registration));
+    registration.object = object;
+    registration.ids = ldrv_ptr(object, A(PCI_DRIVER_IDS));
+    registration.probe = ldrv_ptr(object, A(PCI_DRIVER_PROBE));
+    registration.remove = ldrv_ptr(object, A(PCI_DRIVER_REMOVE));
+    if (!registration.ids || !registration.probe) return -22;
+    error = linuxdrv_callback_acquire(registration.probe, &registration.probe_lease);
+    if (error) return error;
+    if (registration.remove && (error = linuxdrv_callback_acquire(registration.remove, &registration.remove_lease))) {
+        linuxdrv_callback_release(registration.probe_lease); return error;
+    }
+    lock();
+    if (closing(registration.probe) || closing(registration.remove) || closing_descriptor(object)) error = -16;
+    if (registration_sequence == UINT64_MAX) error = -16;
+    for (i = 0; i < MAX_DRIVERS; i++) if (drivers[i].object == object) error = -17;
+    if (!error) for (i = 0; i < MAX_DRIVERS; i++) if (!drivers[i].object) { r = &drivers[i]; break; }
+    if (!error && !r) error = -12;
+    if (!error) {
+        *r = registration; r->sequence = ++registration_sequence;
+        r->registering = 1; b = backend; transactions++;
+    } else b = NULL;
+    unlock();
+    if (error) {
+        linuxdrv_callback_release(registration.remove_lease); linuxdrv_callback_release(registration.probe_lease);
+        return error;
+    }
+    error = b && b->rescan ? b->rescan() : 0;
+    lock(); r->registering = 0; transactions--; wake(r); unlock();
+    if (error) (void)unregister_driver(object);
     return error;
 }
+int linuxdrv_pci_probe_device(const struct linuxdrv_pci_dev_spec *s, struct linuxdrv_pci_dev **out)
+{
+    struct linuxdrv_pci_dev *candidate, *d;
+    struct pci_registration *r = NULL;
+    struct pci_bus *unused = NULL;
+    const struct linuxdrv_pci_id *id = NULL;
+    const struct linuxdrv_pci_backend *b;
+    void *object;
+    unsigned i; int error, held = 0;
+    if (!s || !out || s->slot > 31 || s->function > 7) return -22;
+    *out = NULL;
+    if (s->already_owned) return -16;
+    candidate = allocate_device(s);
+    if (!candidate) return -12;
+    lock();
+    b = backend;
+    if (!b) { unlock(); discard_device(candidate); return -38; }
+    for (i = 0; i < MAX_DRIVERS; i++) if ((id = match(&drivers[i], s))) { r = &drivers[i]; break; }
+    if (!r) { unlock(); discard_device(candidate); return -19; }
+    d = find_bdf(s->domain, s->bus, (s->slot << 3) | s->function);
+    if (d && (d->driver || d->probe_owner || d->remove_owner)) {
+        unlock(); discard_device(candidate); return -17;
+    }
+    if (!d) { d = candidate; candidate = NULL; unused = commit_device(d); }
+    d->probe_owner = thread_token();
+    while (d->operations) wait_change(d);
+    held = d->native_hold; d->native_hold = 0;
+    d->spec = *s; d->backend = b; d->driver = r; d->failed = d->probe_failed = 0;
+    r->probes++; object = d->object;
+    unlock();
+    discard_device(candidate); free_bus(unused);
+    if (held) b->put(s->native_device);
+    error = (int)linuxdrv_call2(r->probe, (uintptr_t)object, (uintptr_t)id);
+    if (error) {
+        lock(); d->failed = d->probe_failed = 1; unlock();
+        (void)linuxdrv_pci_remove_device(object);
+    }
+    lock();
+    d = find_device(object);
+    if (d) {
+        d->probe_owner = 0;
+        if (!error) d->probed = 1;
+        *out = d->object; /* failed cleanup must retain its native binding */
+        wake(d);
+    }
+    REQUIRE(r->probes); r->probes--; wake(r);
+    unlock(); return error;
+}
+void *linuxdrv_pci_native_device(const void *object)
+{
+    struct linuxdrv_pci_dev *d; void *native;
+    lock(); d = find_device(object); native = admitted(d) ? d->spec.native_device : NULL; unlock(); return native;
+}
+/* Configuration callbacks are non-sleeping. Gate ownership serializes command
+ * read/modify/write with reference and removal transitions, including IRQ use. */
+static int enable_device(struct linuxdrv_pci_dev *object, int mode)
+{
+    struct linuxdrv_pci_dev *d; uint32_t command = 0; int error;
+    lock(); d = find_device(object);
+    if (!admitted(d)) error = -19;
+    else if (!d->backend->enable || !d->backend->config_read) error = -38;
+    else if (d->enabled == UINT32_MAX) error = -16;
+    else {
+        error = d->enabled ? 0 : d->backend->config_read(d->spec.native_device, 4, 2, &command);
+        if (!error && !d->enabled) d->original_decode = (uint16_t)command;
+        if (!error) error = d->backend->enable(d->spec.native_device, mode, d->original_decode);
+        if (!error) { d->enabled++; ldrv_w32(d->object, A(PCI_DEV_ENABLE_COUNT), d->enabled); }
+    }
+    unlock(); return error;
+}
+int linuxdrv_pci_enable_device(struct linuxdrv_pci_dev *d) { return enable_device(d, 1); }
+int linuxdrv_pci_enable_device_mem(struct linuxdrv_pci_dev *d) { return enable_device(d, 2); }
 void linuxdrv_pci_disable_device(struct linuxdrv_pci_dev *object)
 {
-    struct linuxdrv_pci_dev *d = find_device(object);
-    if (d && d->enabled && backend && backend->enable) {
-        if (!backend->enable(d->spec.native_device, 0)) d->enabled = 0;
+    struct linuxdrv_pci_dev *d, *retired = NULL;
+    lock(); d = find_device(object);
+    if (admitted(d) && d->enabled) {
+        if (d->enabled > 1) d->enabled--;
+        else if (!d->backend->enable(d->spec.native_device, 0, d->original_decode)) d->enabled = 0;
+        ldrv_w32(d->object, A(PCI_DEV_ENABLE_COUNT), d->enabled);
+        retired = retire_lookup(d);
     }
+    unlock(); dispose_device(retired);
 }
 void linuxdrv_pci_set_master(struct linuxdrv_pci_dev *object)
 {
-    struct linuxdrv_pci_dev *d = find_device(object);
-    if (d && backend && backend->master) (void)backend->master(d->spec.native_device, 1);
+    struct linuxdrv_pci_dev *d;
+    lock(); d = find_device(object);
+    if (admitted(d) && d->backend->master) (void)d->backend->master(d->spec.native_device, 1);
+    unlock();
 }
-int linuxdrv_pci_alloc_irq_vectors(struct linuxdrv_pci_dev *object, unsigned min, unsigned max, unsigned flags)
+static int begin_bar(struct linuxdrv_pci_dev *d, unsigned mask)
 {
-    struct linuxdrv_pci_dev *d = find_device(object);
-    int result;
-    if (!d || !min || max < min || max > 2048 || d->vector_count || !(flags & 7U) || flags & ~15U) return -22;
-    if (!backend || !backend->irq_alloc) return -38;
-    result = backend->irq_alloc(d->spec.native_device, min, max, flags);
-    if (result < 0) return result;
-    if ((unsigned)result < min || (unsigned)result > max) {
-        if (backend->irq_free) backend->irq_free(d->spec.native_device);
-        return -5;
-    }
-    d->vector_count = (unsigned)result;
-    return result;
-}
-static int free_irq_vectors(struct linuxdrv_pci_dev *object)
-{
-    struct linuxdrv_pci_dev *d = find_device(object);
-    int error;
-    if (d && d->vector_count && backend && backend->irq_free) {
-        error = backend->irq_free(d->spec.native_device);
-        if (error) return error;
-        d->vector_count = 0;
-    }
+    if (!managed(d)) return -19;
+    d->operations++;
+    while ((d->bar_busy & mask) || d->regions_busy) wait_change(d);
+    d->bar_busy |= mask;
     return 0;
 }
-void linuxdrv_pci_free_irq_vectors(struct linuxdrv_pci_dev *object)
-{ (void)free_irq_vectors(object); }
 void *linuxdrv_pci_iomap(struct linuxdrv_pci_dev *object, int bar, unsigned long maxlen)
 {
-    struct linuxdrv_pci_dev *d = find_device(object);
-    uint64_t size = 0;
-    void *address = NULL;
-    if (!d || bar < 0 || bar >= 6 || !d->spec.bars[bar].size || !backend || !backend->map) return NULL;
-    if (d->maps[bar]) return d->maps[bar];
-    if (backend->map(d->spec.native_device, (unsigned)bar, &address, &size)) return NULL;
-    if (!address || size < (maxlen && maxlen < d->spec.bars[bar].size ? maxlen : d->spec.bars[bar].size)) {
-        if (address && backend->unmap) backend->unmap(d->spec.native_device, (unsigned)bar, address);
-        return NULL;
+    struct linuxdrv_pci_dev *d; void *address = NULL; uint64_t size = 0, minimum; int error, mapped = 0;
+    if (bar < 0 || bar >= 6) return NULL;
+    lock(); d = find_device(object);
+    if (!managed(d) || !d->spec.bars[bar].size || !d->backend->map || !d->backend->unmap ||
+        (d->failed && !d->remove_owner)) { unlock(); return NULL; }
+    (void)begin_bar(d, 1U << bar);
+    if (d->maps[bar]) { address = d->maps[bar]; d->bar_busy &= ~(1U << bar); wake(d); unlock(); operation_put(d); return address; }
+    minimum = maxlen && maxlen < d->spec.bars[bar].size ? maxlen : d->spec.bars[bar].size;
+    unlock();
+    error = d->backend->map(d->spec.native_device, (unsigned)bar, &address, &size);
+    if (!error) mapped = 1;
+    if (!error && (!address || size < minimum)) {
+        if (!d->backend->unmap(d->spec.native_device, (unsigned)bar, address)) mapped = 0;
+        error = -5;
     }
-    d->maps[bar] = address;
-    return address;
+    lock();
+    if (mapped) { d->maps[bar] = address; d->mapped_mask |= 1U << bar; }
+    if (error && mapped) d->failed = 1;
+    d->bar_busy &= ~(1U << bar); wake(d); unlock();
+    operation_put(d); return error ? NULL : address;
+}
+static int unmap_index(struct linuxdrv_pci_dev *object, unsigned i, void *address, int match_address)
+{
+    struct linuxdrv_pci_dev *d; int error;
+    lock(); d = find_device(object);
+    if (!managed(d)) { unlock(); return -19; }
+    (void)begin_bar(d, 1U << i);
+    if (!(d->mapped_mask & (1U << i)) || (match_address && d->maps[i] != address)) {
+        d->bar_busy &= ~(1U << i); wake(d); unlock(); operation_put(d); return 0;
+    }
+    address = d->maps[i];
+    unlock();
+    error = d->backend->unmap ? d->backend->unmap(d->spec.native_device, i, address) : -38;
+    lock(); if (!error) { d->maps[i] = NULL; d->mapped_mask &= ~(1U << i); }
+    d->bar_busy &= ~(1U << i); wake(d); unlock();
+    operation_put(d); return error;
 }
 void linuxdrv_pci_iounmap(struct linuxdrv_pci_dev *object, void *address)
 {
-    struct linuxdrv_pci_dev *d = find_device(object);
-    unsigned i;
-    if (d && address) for (i = 0; i < 6; i++) if (d->maps[i] == address) {
-        if (backend && backend->unmap) backend->unmap(d->spec.native_device, i, address);
-        d->maps[i] = NULL; return;
-    }
+    struct linuxdrv_pci_dev *d; unsigned i;
+    if (!address) return;
+    lock(); d = find_device(object);
+    if (!managed(d)) { unlock(); return; }
+    for (i = 0; i < 6; i++) if ((d->mapped_mask & (1U << i)) && d->maps[i] == address) break;
+    if (i == 6) { unlock(); return; }
+    d->operations++; unlock();
+    (void)unmap_index(object, i, address, 1);
+    operation_put(d);
 }
+int linuxdrv_pci_request_regions(struct linuxdrv_pci_dev *object, const char *name)
+{
+    struct linuxdrv_pci_dev *d; unsigned i, acquired = 0; int error = 0;
+    if (!name) return -22;
+    lock(); d = find_device(object);
+    if (!managed(d) || d->failed) { unlock(); return -19; }
+    if (!d->backend->reserve || !d->backend->release) { unlock(); return -38; }
+    d->operations++;
+    while (d->regions_busy || d->bar_busy) wait_change(d);
+    if (d->region_mask) { unlock(); operation_put(d); return -16; }
+    d->regions_busy = 1; unlock();
+    for (i = 0; i < 6; i++) if (d->spec.bars[i].size && (d->spec.bars[i].flags & 0x300)) {
+        error = d->backend->reserve(d->spec.native_device, i);
+        if (error) break;
+        acquired |= 1U << i;
+    }
+    if (error) for (i = 6; i-- > 0;) if (acquired & (1U << i))
+        if (!d->backend->release(d->spec.native_device, i)) acquired &= ~(1U << i);
+    lock(); d->region_mask = acquired; d->regions_busy = 0; wake(d); unlock();
+    operation_put(d); return error;
+}
+static int release_regions(struct linuxdrv_pci_dev *object)
+{
+    struct linuxdrv_pci_dev *d; unsigned i, mask; int result = 0;
+    lock(); d = find_device(object);
+    if (!managed(d)) { unlock(); return -19; }
+    d->operations++;
+    while (d->regions_busy || d->bar_busy) wait_change(d);
+    d->regions_busy = 1; mask = d->region_mask; unlock();
+    for (i = 6; i-- > 0;) if (mask & (1U << i)) {
+        int error = d->backend->release ? d->backend->release(d->spec.native_device, i) : -38;
+        if (!error) mask &= ~(1U << i); else if (!result) result = error;
+    }
+    lock(); d->region_mask = mask; d->regions_busy = 0; wake(d); unlock();
+    operation_put(d); return result;
+}
+void linuxdrv_pci_release_regions(struct linuxdrv_pci_dev *d) { (void)release_regions(d); }
+static struct linuxdrv_pci_dev *lookup(uint32_t domain, unsigned bus, unsigned devfn)
+{
+    struct linuxdrv_pci_dev_spec s;
+    struct linuxdrv_pci_dev *candidate = NULL, *d;
+    struct pci_bus *unused = NULL;
+    const struct linuxdrv_pci_backend *b;
+    void *object = NULL; int error, held;
+    if (bus > 255 || devfn > 255) return NULL;
+    lock(); b = backend;
+    if (!b || !b->lookup || !b->put) { unlock(); return NULL; }
+    d = find_bdf(domain, bus, devfn);
+    if (admitted(d)) {
+        if (d->references != UINT32_MAX) { d->references++; object = d->object; }
+        unlock(); return object;
+    }
+    if (d) { unlock(); return NULL; }
+    transactions++; unlock();
+    memset(&s, 0, sizeof(s));
+    error = b->lookup(domain, (uint8_t)bus, (uint8_t)(devfn >> 3), (uint8_t)(devfn & 7), &s);
+    held = error == 0;
+    if (!error && (!s.native_device || s.domain != domain || s.bus != bus ||
+        s.slot != (devfn >> 3) || s.function != (devfn & 7))) error = -5;
+    if (!error) candidate = allocate_device(&s);
+    if (!error && !candidate) error = -12;
+    if (!error) {
+        candidate->backend = b; candidate->native_hold = 1; candidate->references = 1;
+        lock(); d = find_bdf(domain, bus, devfn);
+        if (!d) {
+            d = candidate; candidate = NULL; unused = commit_device(d); object = d->object;
+        } else if (admitted(d) && d->references != UINT32_MAX) { d->references++; object = d->object; }
+        unlock();
+    }
+    /* A successful backend lookup owns exactly one native hold even if object
+     * allocation or canonical insertion fails. A mismatching result also puts. */
+    if (held && s.native_device && (candidate || error)) b->put(s.native_device);
+    discard_device(candidate); free_bus(unused);
+    lock(); transactions--; unlock(); return object;
+}
+struct linuxdrv_pci_dev *linuxdrv_pci_get_domain_bus_and_slot(int domain, unsigned bus, unsigned devfn)
+{ return domain < 0 ? NULL : lookup((uint32_t)domain, bus, devfn); }
+struct linuxdrv_pci_dev *linuxdrv_pci_get_slot(void *object, unsigned devfn)
+{
+    struct pci_bus *b; uint32_t domain = 0; unsigned number = 0; int found = 0;
+    lock();
+    for (b = buses; b; b = b->next) if (b->object == object) { domain = b->domain; number = b->number; found = 1; break; }
+    /* Only numeric identity is used after unlock; the caller owns its pci_dev. */
+    unlock(); return found ? lookup(domain, number, devfn) : NULL;
+}
+struct linuxdrv_pci_dev *linuxdrv_pci_dev_get(struct linuxdrv_pci_dev *object)
+{
+    struct linuxdrv_pci_dev *d; void *result = NULL;
+    if (!object) return NULL;
+    lock(); d = find_device(object);
+    if (admitted(d) && d->references != UINT32_MAX) { d->references++; result = d->object; }
+    unlock(); return result;
+}
+void linuxdrv_pci_dev_put(struct linuxdrv_pci_dev *object)
+{
+    struct linuxdrv_pci_dev *d, *retired = NULL;
+    if (!object) return;
+    lock(); d = find_device(object);
+    if (d && d->references) { d->references--; wake(d); retired = retire_lookup(d); }
+    unlock(); dispose_device(retired);
+}
+int linuxdrv_pci_alloc_irq_vectors(struct linuxdrv_pci_dev *object, unsigned min, unsigned max, unsigned flags)
+{
+    struct linuxdrv_pci_dev *d; int result;
+    if (!min || max < min || max > 2048 || !(flags & 7U) || (flags & ~15U)) return -22;
+    lock(); d = find_device(object);
+    if (!managed(d) || d->failed) { unlock(); return -19; }
+    if (d->vector_count || d->irq_busy) { unlock(); return -22; }
+    if (!d->backend->irq_alloc || !d->backend->irq_free) { unlock(); return -38; }
+    d->irq_busy = 1; d->operations++; unlock();
+    result = d->backend->irq_alloc(d->spec.native_device, min, max, flags);
+    if (result >= 0 && ((unsigned)result < min || (unsigned)result > max)) {
+        (void)d->backend->irq_free(d->spec.native_device); result = -5;
+    }
+    lock(); if (result >= 0) d->vector_count = (unsigned)result; d->irq_busy = 0; wake(d); unlock();
+    operation_put(d); return result;
+}
+static int free_irq_vectors(struct linuxdrv_pci_dev *object)
+{
+    struct linuxdrv_pci_dev *d; int error = 0;
+    lock(); d = find_device(object);
+    if (!managed(d)) { unlock(); return -19; }
+    d->operations++;
+    while (d->irq_busy) wait_change(d);
+    d->irq_busy = 1; unlock();
+    if (d->vector_count) error = d->backend->irq_free ? d->backend->irq_free(d->spec.native_device) : -38;
+    lock(); if (!error) d->vector_count = 0; d->irq_busy = 0; wake(d); unlock();
+    operation_put(d); return error;
+}
+void linuxdrv_pci_free_irq_vectors(struct linuxdrv_pci_dev *d) { (void)free_irq_vectors(d); }
 static int pci_config_read(void *object, unsigned off, uint32_t *value)
 {
-    struct linuxdrv_pci_dev *d = find_device(object);
+    struct linuxdrv_pci_dev *d; int error;
     if (!value || off > 4092 || off % 4) return -22;
     *value = UINT32_MAX;
-    if (!d) return -19;
-    return backend && backend->config_read ? backend->config_read(d->spec.native_device,off,4,value) : -38;
+    lock(); d = find_device(object);
+    error = !admitted(d) ? -19 : d->backend->config_read ? d->backend->config_read(d->spec.native_device, off, 4, value) : -38;
+    unlock(); return error;
 }
 static int pci_config_write(void *object, unsigned off, uint32_t value)
 {
-    struct linuxdrv_pci_dev *d = find_device(object);
+    struct linuxdrv_pci_dev *d; int error;
     if (off > 4092 || off % 4) return -22;
-    if (!d) return -19;
-    return backend && backend->config_write ? backend->config_write(d->spec.native_device,off,4,value) : -38;
+    lock(); d = find_device(object);
+    error = !admitted(d) ? -19 : d->backend->config_write ? d->backend->config_write(d->spec.native_device, off, 4, value) : -38;
+    unlock(); return error;
 }
 static int pci_request_irq(void *object, unsigned vector, void *handler, void *thread, void *cookie, const char *name, ...)
 {
-    struct linuxdrv_pci_dev *d = find_device(object);
+    struct linuxdrv_pci_dev *d; int error;
     (void)name;
-    if (!d || vector >= d->vector_count || (!handler && !thread)) return -22;
-    return backend && backend->irq_setup ? backend->irq_setup(d->spec.native_device,vector,handler,thread,cookie) : -38;
+    lock(); d = find_device(object);
+    if (!managed(d) || d->failed || vector >= d->vector_count || (!handler && !thread)) { unlock(); return -22; }
+    if (!d->backend->irq_setup || !d->backend->irq_teardown) { unlock(); return -38; }
+    d->operations++;
+    while (d->irq_busy) wait_change(d);
+    if (vector >= d->vector_count) { unlock(); operation_put(d); return -22; }
+    d->irq_busy = 1; unlock();
+    error = d->backend->irq_setup(d->spec.native_device, vector, handler, thread, cookie);
+    lock(); d->irq_busy = 0; wake(d); unlock(); operation_put(d); return error;
 }
 static void pci_free_irq(void *object, unsigned vector, void *cookie)
 {
-    struct linuxdrv_pci_dev *d = find_device(object);
-    if (d && vector < d->vector_count && backend && backend->irq_teardown)
-        backend->irq_teardown(d->spec.native_device,vector,cookie);
+    struct linuxdrv_pci_dev *d;
+    lock(); d = find_device(object);
+    if (!managed(d) || vector >= d->vector_count) { unlock(); return; }
+    d->operations++;
+    while (d->irq_busy) wait_change(d);
+    if (vector >= d->vector_count) { unlock(); operation_put(d); return; }
+    d->irq_busy = 1; unlock();
+    if (d->backend->irq_teardown) (void)d->backend->irq_teardown(d->spec.native_device, vector, cookie);
+    lock(); d->irq_busy = 0; wake(d); unlock(); operation_put(d);
 }
 int linuxdrv_pci_remove_device(struct linuxdrv_pci_dev *object)
 {
-    struct linuxdrv_pci_dev *d = find_device(object), **link;
-    unsigned i;
-    int error;
-    if (!d) return -19;
-    if (d->references) return -16;
+    struct linuxdrv_pci_dev *d; unsigned i; int error = 0;
+    lock(); d = find_device(object);
+    if (!managed(d) || (d->probe_owner && d->probe_owner != thread_token())) { unlock(); return -19; }
+    if (d->remove_owner && d->remove_owner != thread_token()) { unlock(); return -16; }
+    d->remove_owner = thread_token();
+    while (d->operations) wait_change(d);
     if (d->probed) {
-        void *remove = ldrv_ptr(d->driver->object,A(PCI_DRIVER_REMOVE));
-        if (remove) (void)linuxdrv_call1(remove,(uintptr_t)d->object);
+        void *remove = d->driver->remove;
         d->probed = 0;
+        unlock(); if (remove) (void)linuxdrv_call1(remove, (uintptr_t)d->object); lock();
     }
-    /* Stop and drain interrupts before removing registers their handlers use.
-     * A failed teardown retains mappings, device identity and callback leases. */
-    error = free_irq_vectors(object);
-    if (error) return error;
-    for (i = 0; i < 6; i++) linuxdrv_pci_iounmap(object,d->maps[i]);
-    if (backend && backend->master) (void)backend->master(d->spec.native_device,0);
-    linuxdrv_pci_disable_device(object);
-    for (link = &devices; *link != d; link = &(*link)->next) {}
-    *link = d->next;
-    ldrv_free(d->bus_object); ldrv_free(d->object); ldrv_free(d);
-    return 0;
-}
-void linuxdrv_pci_unregister_driver(struct linuxdrv_pci_driver *object)
-{
-    unsigned i;
-    struct linuxdrv_pci_dev *d, *next;
-    for (d = devices; d; d = d->next) if (d->driver->object == object && d->references) return;
-    for (d = devices; d; d = next) {
-        next = d->next;
-        if (d->driver->object == object) {
-            int error = backend && backend->detach ? backend->detach(d->spec.native_device) :
-                linuxdrv_pci_remove_device(d->object);
-            if (error) return;
-        }
+    if (d->references) error = -16;
+    unlock();
+    if (!error) error = free_irq_vectors(object);
+    for (i = 0; !error && i < 6; i++) error = unmap_index(object, i, NULL, 0);
+    if (!error) error = release_regions(object);
+    if (!error) {
+        lock();
+        if (d->backend->master) error = d->backend->master(d->spec.native_device, 0);
+        if (!error && d->enabled) error = d->backend->enable(d->spec.native_device, 0, d->original_decode);
+        if (!error) { d->enabled = 0; unlink_device(d); }
+        unlock();
     }
-    for (i = 0; i < MAX_DRIVERS; i++) if (drivers[i].object == object) memset(&drivers[i],0,sizeof(drivers[i]));
+    if (error) {
+        lock(); d->remove_owner = 0; d->failed = 1; wake(d); unlock(); return error;
+    }
+    dispose_device(d); return 0;
 }
-int linuxdrv_pci_reset_runtime(void)
-{
-    unsigned i;
-    if (devices) return -16;
-    for (i = 0; i < MAX_DRIVERS; i++) if (drivers[i].object) return -16;
-    backend = NULL;
-    return 0;
-}
+void linuxdrv_pci_unregister_driver(struct linuxdrv_pci_driver *d) { (void)unregister_driver(d); }
+int linuxdrv_pci_reset_runtime(void) { return linuxdrv_pci_set_backend(NULL); }
+unsigned linuxdrv_pci_device_count(void)
+{ struct linuxdrv_pci_dev *d; unsigned n = 0; lock(); for (d = devices; d; d = d->next) n++; unlock(); return n; }
+unsigned linuxdrv_pci_driver_count(void)
+{ unsigned i, n = 0; lock(); for (i = 0; i < MAX_DRIVERS; i++) if (drivers[i].object) n++; unlock(); return n; }
+unsigned linuxdrv_pci_failed_probe_count(void)
+{ struct linuxdrv_pci_dev *d; unsigned n = 0; lock(); for (d = devices; d; d = d->next) if (d->probe_failed) n++; unlock(); return n; }
 static int register_driver(void *drv, void *owner, const char *name)
 { (void)owner; (void)name; return linuxdrv_pci_register_driver(drv); }
 static int prepare_unload(const struct linuxdrv_loaded_module *m)
 {
-    struct linuxdrv_pci_dev *d, *next;
-    uintptr_t base=(uintptr_t)m->arena_base;
-    for (d=devices; d; d=next) {
-        uintptr_t object=(uintptr_t)d->driver->object;
-        int error;
-        next=d->next;
-        if (object<base || object-base>=m->arena_size) continue;
-        error=backend && backend->detach ? backend->detach(d->spec.native_device) :
-            linuxdrv_pci_remove_device(d->object);
+    unsigned i; int error;
+    error = close_registration_admission(m);
+    if (error) return error;
+    for (;;) {
+        void *object = NULL;
+        uint64_t sequence = 0;
+        lock();
+        for (i = 0; i < MAX_DRIVERS; i++) if (drivers[i].object &&
+            (in_range((uintptr_t)drivers[i].object, (uintptr_t)m->arena_base, m->arena_size) ||
+             in_range((uintptr_t)drivers[i].probe, (uintptr_t)m->exec_base, m->exec_size) ||
+             in_range((uintptr_t)drivers[i].remove, (uintptr_t)m->exec_base, m->exec_size)) &&
+             drivers[i].sequence > sequence) { object = drivers[i].object; sequence = drivers[i].sequence; }
+        unlock();
+        if (!object) return 0;
+        error = unregister_driver(object);
         if (error) return error;
     }
-    return 0;
 }
-#define PCI_FN(n,f) {#n,(uintptr_t)(const void *)&f,LDRV_ABI_CRC_##n,1,0,0, 0U }
+#define PCI_FN(n,f) {#n,(uintptr_t)(const void *)&f,LDRV_ABI_CRC_##n,1,0,0, LINUXDRV_EM_X86_64 }
 static const struct linuxdrv_symbol symbols[] = {
     PCI_FN(__pci_register_driver,register_driver),
     PCI_FN(pci_unregister_driver,linuxdrv_pci_unregister_driver),
     PCI_FN(pci_enable_device,linuxdrv_pci_enable_device),
+    PCI_FN(pci_enable_device_mem,linuxdrv_pci_enable_device_mem),
     PCI_FN(pci_disable_device,linuxdrv_pci_disable_device),
     PCI_FN(pci_set_master,linuxdrv_pci_set_master),
     PCI_FN(pci_iomap,linuxdrv_pci_iomap),
     PCI_FN(pci_iounmap,linuxdrv_pci_iounmap),
+    PCI_FN(pci_request_regions,linuxdrv_pci_request_regions),
+    PCI_FN(pci_release_regions,linuxdrv_pci_release_regions),
+    PCI_FN(pci_get_slot,linuxdrv_pci_get_slot),
+    PCI_FN(pci_get_domain_bus_and_slot,linuxdrv_pci_get_domain_bus_and_slot),
+    PCI_FN(pci_dev_get,linuxdrv_pci_dev_get),
+    PCI_FN(pci_dev_put,linuxdrv_pci_dev_put),
     PCI_FN(pci_alloc_irq_vectors,linuxdrv_pci_alloc_irq_vectors),
     PCI_FN(pci_free_irq_vectors,linuxdrv_pci_free_irq_vectors),
     PCI_FN(pci_request_irq,pci_request_irq),

@@ -26,10 +26,12 @@ struct binary_irq {
 struct binary_pci_softc {
     device_t dev;
     struct linuxdrv_pci_dev *linux_dev;
-    struct resource *bars[6];
+    struct {
+        struct resource *resource;
+        int type, reserved, mapped;
+    } bars[6];
     struct binary_irq irqs[NATIVE_MAX_IRQS];
     int vector_count, msi;
-    uint16_t original_command;
 };
 static void fill_spec(device_t dev, struct linuxdrv_pci_dev_spec *s)
 {
@@ -40,6 +42,7 @@ static void fill_spec(device_t dev, struct linuxdrv_pci_dev_spec *s)
     s->vendor=pci_get_vendor(dev); s->device=pci_get_device(dev);
     s->subvendor=pci_get_subvendor(dev); s->subdevice=pci_get_subdevice(dev);
     s->class_code=(pci_get_class(dev)<<16)|(pci_get_subclass(dev)<<8)|pci_get_progif(dev);
+    s->revision=pci_get_revid(dev);
     s->already_owned=device_is_attached(dev);
     s->native_device=dev;
     for(i=0;i<6;i++) {
@@ -65,9 +68,16 @@ static int binary_attach(device_t dev)
     struct binary_pci_softc *sc=device_get_softc(dev);
     struct linuxdrv_pci_dev_spec s;
     int error;
-    sc->dev=dev; sc->original_command=pci_read_config(dev,PCIR_COMMAND,2);
+    sc->dev=dev;
     fill_spec(dev,&s);
     error=linuxdrv_pci_probe_device(&s,&sc->linux_dev);
+    if(error && sc->linux_dev) {
+        /* Keep the softc and interrupt arguments mapped until cleanup can
+         * finish. The failed foreign probe is explicitly not a usable device. */
+        device_set_desc(dev,"Linux binary PCI driver (failed probe; cleanup pending)");
+        device_printf(dev,"foreign probe failed (%d); retaining binding for cleanup\n",error);
+        return 0;
+    }
     return error<0 ? -error : error;
 }
 static int binary_detach(device_t dev)
@@ -104,14 +114,14 @@ static int native_rescan(void)
     free(buses,M_TEMP);
     return 0;
 }
-static int native_enable(void *p,int on)
+static int native_enable(void *p,int on,uint16_t original)
 {
     device_t dev=p;
-    struct binary_pci_softc *sc=device_get_softc(dev);
     uint16_t command=pci_read_config(dev,PCIR_COMMAND,2);
-    if(on) command|=PCIM_CMD_MEMEN|PCIM_CMD_PORTEN;
+    if(on==2) command|=PCIM_CMD_MEMEN;
+    else if(on) command|=PCIM_CMD_MEMEN|PCIM_CMD_PORTEN;
     else command=(command & ~(PCIM_CMD_MEMEN|PCIM_CMD_PORTEN)) |
-        (sc->original_command & (PCIM_CMD_MEMEN|PCIM_CMD_PORTEN));
+        (original & (PCIM_CMD_MEMEN|PCIM_CMD_PORTEN));
     pci_write_config(dev,PCIR_COMMAND,command,2);
     return 0;
 }
@@ -128,21 +138,68 @@ static int native_map(void *p,unsigned bar,void **address,uint64_t *size)
 {
     struct binary_pci_softc *sc=device_get_softc(p);
     int rid=PCIR_BAR(bar);
-    if(sc->bars[bar]) return -16;
-    sc->bars[bar]=bus_alloc_resource_any(p,SYS_RES_MEMORY,&rid,RF_ACTIVE);
-    if(!sc->bars[bar]) return -12;
-    *address=rman_get_virtual(sc->bars[bar]);
-    *size=rman_get_size(sc->bars[bar]);
+    if(sc->bars[bar].mapped) return -16;
+    if(sc->bars[bar].resource) {
+        int error;
+        if(sc->bars[bar].type!=SYS_RES_MEMORY) return -38;
+        error=(rman_get_flags(sc->bars[bar].resource)&RF_ACTIVE) ? 0 :
+            bus_activate_resource(p,SYS_RES_MEMORY,rid,sc->bars[bar].resource);
+        if(error) return -error;
+    } else {
+        sc->bars[bar].resource=bus_alloc_resource_any(p,SYS_RES_MEMORY,&rid,RF_ACTIVE);
+        if(!sc->bars[bar].resource) return -12;
+        sc->bars[bar].type=SYS_RES_MEMORY;
+    }
+    sc->bars[bar].mapped=1;
+    *address=rman_get_virtual(sc->bars[bar].resource);
+    *size=rman_get_size(sc->bars[bar].resource);
     return 0;
 }
-static void native_unmap(void *p,unsigned bar,void *address)
+static int native_unmap(void *p,unsigned bar,void *address)
 {
     struct binary_pci_softc *sc=device_get_softc(p);
+    int error;
     (void)address;
-    if(sc->bars[bar]) {
-        bus_release_resource(p,SYS_RES_MEMORY,PCIR_BAR(bar),sc->bars[bar]);
-        sc->bars[bar]=NULL;
+    if(sc->bars[bar].resource && sc->bars[bar].mapped) {
+        if(sc->bars[bar].reserved) {
+            error=bus_deactivate_resource(p,sc->bars[bar].type,PCIR_BAR(bar),sc->bars[bar].resource);
+            if(error) return -error;
+            sc->bars[bar].mapped=0;
+        } else {
+            error=bus_release_resource(p,sc->bars[bar].type,PCIR_BAR(bar),sc->bars[bar].resource);
+            if(error) return -error;
+            memset(&sc->bars[bar],0,sizeof(sc->bars[bar]));
+        }
     }
+    return 0;
+}
+static int native_reserve(void *p,unsigned bar)
+{
+    struct binary_pci_softc *sc=device_get_softc(p);
+    rman_res_t base,size;
+    int rid=PCIR_BAR(bar),type;
+    if(sc->bars[bar].reserved) return -16;
+    if(!sc->bars[bar].resource) {
+        if(!bus_get_resource(p,SYS_RES_MEMORY,rid,&base,&size)) type=SYS_RES_MEMORY;
+        else if(!bus_get_resource(p,SYS_RES_IOPORT,rid,&base,&size)) type=SYS_RES_IOPORT;
+        else return -19;
+        sc->bars[bar].resource=bus_alloc_resource_any(p,type,&rid,0);
+        if(!sc->bars[bar].resource) return -16;
+        sc->bars[bar].type=type;
+    }
+    sc->bars[bar].reserved=1;
+    return 0;
+}
+static int native_release(void *p,unsigned bar)
+{
+    struct binary_pci_softc *sc=device_get_softc(p);
+    int error;
+    if(!sc->bars[bar].reserved) return 0;
+    if(sc->bars[bar].mapped) { sc->bars[bar].reserved=0; return 0; }
+    error=bus_release_resource(p,sc->bars[bar].type,PCIR_BAR(bar),sc->bars[bar].resource);
+    if(error) return -error;
+    memset(&sc->bars[bar],0,sizeof(sc->bars[bar]));
+    return 0;
 }
 static int native_irq_alloc(void *p,unsigned min,unsigned max,unsigned flags)
 {
@@ -224,10 +281,27 @@ static int native_irq_free(void *p)
     sc->vector_count=0; sc->msi=0;
     return 0;
 }
-static int native_detach(void *dev) { return -device_detach(dev); }
+static int native_detach(void *dev)
+{ int error; bus_topo_lock(); error=device_detach(dev); bus_topo_unlock(); return -error; }
+static int native_lookup(uint32_t domain,uint8_t bus,uint8_t slot,uint8_t function,
+    struct linuxdrv_pci_dev_spec *spec)
+{
+    device_t dev;
+    bus_topo_lock();
+    dev=pci_find_dbsf(domain,bus,slot,function);
+    if(dev) { device_busy(dev); fill_spec(dev,spec); }
+    bus_topo_unlock();
+    return dev ? 0 : -19;
+}
+static void native_put(void *dev)
+{ bus_topo_lock(); device_unbusy(dev); bus_topo_unlock(); }
 static const struct linuxdrv_pci_backend native_backend={
-    native_rescan,native_enable,native_master,native_read,native_write,native_map,
-    native_unmap,native_irq_alloc,native_irq_free,native_irq_setup,native_irq_teardown,native_detach,
+    .abi_version=LINUXDRV_PCI_BACKEND_ABI_VERSION,.struct_size=sizeof(struct linuxdrv_pci_backend),
+    .rescan=native_rescan,.enable=native_enable,.master=native_master,
+    .config_read=native_read,.config_write=native_write,.map=native_map,.unmap=native_unmap,
+    .irq_alloc=native_irq_alloc,.irq_free=native_irq_free,.irq_setup=native_irq_setup,
+    .irq_teardown=native_irq_teardown,.detach=native_detach,.reserve=native_reserve,
+    .release=native_release,.lookup=native_lookup,.put=native_put,
 };
 int linuxdrv_pci_freebsd_init(void) { return linuxdrv_pci_set_backend(&native_backend); }
 int linuxdrv_pci_freebsd_fini(void) { return linuxdrv_pci_set_backend(NULL); }

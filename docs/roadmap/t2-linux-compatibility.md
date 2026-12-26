@@ -530,6 +530,78 @@ The pinned T2 binary has **46 matching CRCs, zero CRC errors, 50 missing imports
 register test, real T2 IRQ delivery, speaker/headphone listening or camera frame
 capture is claimed. The prior authority and lifecycle failures remain open.
 
+## PCI ownership, regions and registration cleanup checkpoint
+
+The PCI facet and native backend now use ABI **2**. Rebuild PCI consumers,
+including ALSA and the native T2 audit; Loader ABI remains 3 and Core ABI remains
+1. Older backend layouts are rejected before trailing fields are accessed.
+
+- A short IRQ-safe registry gate protects canonical PCI buses/devices and
+  references. Native-owned sibling lookups hold a native device reference and
+  deny BAR/IRQ capture. Proxy promotion preserves foreign pointer identity.
+  Nested enable/disable calls maintain the measured Linux enable counter and
+  restore the original IO/MEM decode bits on final disable.
+- Region reservation is independent of mapping. Partial reservation failures
+  unwind in reverse order; failed rollback, short/null mappings with failed
+  unmap, IRQ teardown and resource-release errors retain state for retry.
+- Permanent probe/remove callback leases cover asynchronous newbus probing.
+  Unload closes admission and retires registrations in reverse order, including
+  registration without devices and failed initialization. Foreign remove runs
+  once and can drop its own references; external references delay final cleanup.
+  A failed probe with live resources retains its native softc with an explicit
+  cleanup-pending description. It is not reported as a working device.
+- Controller address/undefined-behavior and thread sanitizer tests pass, as do
+  native FreeBSD address/undefined-behavior tests. Coverage includes concurrent
+  sibling lookup, duplicate native holds, proxy promotion, registration/probe
+  versus unload races, admission closure, reverse cleanup and injected errors.
+  An independent compile against the pinned Linux headers checks the new
+  offsets and signatures. All providers build natively; test and package
+  dependencies pass Bazel analysis.
+- New manual target `//pkgs/linux-compat/linuxdrv_loader:linuxdrv_pci_test`
+  loads a self-authored Linux-target ELF fixture. It is neither autoloaded nor
+  packaged. A disposable UEFI/ZFS guest uses QEMU PCI test device `1b36:0005`
+  for native BAR reservation, activation/reactivation, MMIO and detach. The
+  device's own counter confirms the write. Normal exit, failed initialization
+  and a failed probe retaining a self-reference all clean up, with unload
+  refusing until that reference is released. QEMU's interface is described in
+  its [PCI test-device specification](https://www.qemu.org/docs/master/specs/pci-testdev.html).
+- The first guest attempt failed before fixture initialization because the
+  compiler removed a descriptor referenced only by inline assembly. Marking
+  that descriptor used fixed the fixture; the failed guest was stopped and
+  does not count as a pass. The final guest passes all fixtures and writable
+  ZFS boot checks and exits zero.
+- Three subsequent physical cycles require explicit workqueue and PCI pass
+  sysctls. PCI resource writes use a synthetic backend on physical hardware;
+  the Apple NVMe path only acquires/releases references, checks identity and
+  denied capture, and confirms its command register is unchanged. Native BCE
+  retains keyboard/trackpad ownership. These checks do not qualify real T2
+  probe, IRQ delivery, audio, camera or PCI takeover.
+
+All **60 changed compatibility source/build/manifest files** match the native
+worker. Guest-staged modules match the final native outputs byte for byte.
+These unsigned identities supersede the preceding checkpoint:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Loader | `000f7f631ad5bea6d898dac027e0453cb101ec23c852c026daa25cf24c40a11f` |
+| Core | `7d0275ec62f93c9333a9a9e221404016123be83505308ff812f627142b8fe04d` |
+| PCI ABI 2 | `7ece2baf00a3becf37a9633d16b83a6ad3408ea66f183d4d1428340e02a63c9b` |
+| ALSA (PCI ABI 2) | `582ce167c209c3293fc7993184d324d39a7b09ba8c38a16b1ff3bf8677344001` |
+| Placement/callback fixture | `f8a8abead480ee3f3d04a1b0726f7ed05381d4eaec9abfdec960cfa4af94cd35` |
+| Synchronization fixture | `c84624453c71784ec86ac8afe090ac8f699dd3c2df6818543450f7091890a78a` |
+| Timer fixture | `8e6b02d0084dc24da746bf8a88a9b1f0a645306c2ec078ad7957de2197b37994` |
+| Workqueue/IRQ/MMIO fixture | `43c2cba5a4709cc2238cf2bef0181955e3cf3b794b5cb40ecc558ece50bbb732` |
+| PCI ownership fixture | `2922ea7f4f162af4c88f44fc086091fe8216d64a0b3faac9ef58beed1daa9030` |
+| Actual T2 rejection audit | `cbcfbd38a601bc41b3b33edf685c65546c705c41d475287bf728519bcbf3e731` |
+
+The pinned T2 audit now reports **50 matching CRCs, zero CRC errors, 46 missing
+imports, 11 placeholders and 19 unqualified core imports**. Native missing-path,
+wrong-digest and real-module missing-import rejection checks pass. Temporary
+KLDs are unloaded and the audit setting is cleared; only native Apple BCE
+remains from these transport modules. No T2 initializer is authorized by these
+fixture results. Existing authority, stale
+release-lock and receipt failures remain open.
+
 ## Remaining implementation and acceptance
 
 1. Integrate asynchronous lifetime handling into PCM and USB callback paths.
@@ -538,9 +610,8 @@ capture is claimed. The prior authority and lifecycle failures remain open.
    thunks and per-CPU/current state. The amd64 arena placement now has native
    fixture and real-binary rejection evidence above. No symbol-name
    fallback to a zero-return stub can qualify the T2 initializer.
-2. Implement PCI region reservation, sibling lookup/refcounts, driver-registration
-   cleanup after failed initialization, and ALSA stream
-   locks and jack state. Complete streaming DMA/scatter-gather mapping against
+2. Implement ALSA stream locks and jack state. Complete streaming
+   DMA/scatter-gather mapping against
    the owning PCI device and its DMA constraints.
 3. Add a Linux USB HCD to native USB bridge for T2 VHCI, including URB lifetime,
    cancellation, endpoint state, interrupt ordering and disconnect. This is

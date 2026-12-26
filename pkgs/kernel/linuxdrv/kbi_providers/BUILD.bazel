@@ -19,7 +19,8 @@ cc_library(
         "//pkgs/kernel/linuxdrv:include/linuxdrv_pci.h",
         "//pkgs/kernel/linuxdrv:include/linuxdrv_alsa.h",
     ],
-    copts = ["-std=c11", "-Wall", "-Wextra", "-Werror"],
+    copts = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-pthread"],
+    linkopts = ["-pthread"],
     deps = ["//pkgs/kernel/linuxdrv/loader:linuxdrv_loader_host"],
 )
 
@@ -28,7 +29,7 @@ cc_test(
     size = "small",
     srcs = ["linuxdrv_pci_alsa_test.c"],
     copts = ["-std=c11", "-Wall", "-Wextra", "-Werror"],
-    deps = [":linuxdrv_pci_alsa_host"],
+    deps = [":linuxdrv_pci_alsa_host", "//pkgs/kernel/linuxdrv/loader:linuxdrv_test_fixture"],
 )
 
 cc_library(

@@ -7,6 +7,13 @@
 #ifndef LINUXDRV_ABI_6_12_6_X86_64_H
 #define LINUXDRV_ABI_6_12_6_X86_64_H
 #define LDRV_ABI_PCI_DRIVER_SIZE 280U
+#define LDRV_ABI_CRC_pci_request_regions 0x79425e79U
+#define LDRV_ABI_CRC_pci_release_regions 0x7c3b71bcU
+#define LDRV_ABI_CRC_pci_get_slot 0xf4d15ecbU
+#define LDRV_ABI_CRC_pci_get_domain_bus_and_slot 0x840bd65aU
+#define LDRV_ABI_CRC_pci_dev_get 0x7fe1b919U
+#define LDRV_ABI_CRC_pci_dev_put 0x3a4d07b3U
+#define LDRV_ABI_CRC_pci_enable_device_mem 0x0338d3c9U
 #define LDRV_ABI_CRC_ioread32 0xa78af5f3U
 #define LDRV_ABI_CRC_iowrite32 0x4a453f53U
 #define LDRV_ABI_CRC_memcpy_fromio 0x7d628444U
@@ -20,6 +27,11 @@
 #define LDRV_ABI_PCI_DEV_BUS 16U
 #define LDRV_ABI_PCI_DEV_DEVFN 56U
 #define LDRV_ABI_PCI_DEV_VENDOR 60U
+#define LDRV_ABI_PCI_DEV_SUBVENDOR 64U
+#define LDRV_ABI_PCI_DEV_SUBDEVICE 66U
+#define LDRV_ABI_PCI_DEV_CLASS 68U
+#define LDRV_ABI_PCI_DEV_REVISION 72U
+#define LDRV_ABI_PCI_DEV_ENABLE_COUNT 2112U
 #define LDRV_ABI_PCI_DEV_IRQ 948U
 #define LDRV_ABI_PCI_DEV_RESOURCES 952U
 #define LDRV_ABI_DEVICE_DRIVER_DATA 120U
