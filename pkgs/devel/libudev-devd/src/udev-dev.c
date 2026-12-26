@@ -46,6 +46,10 @@
 #ifdef HAVE_DEV_HID_HIDRAW_H
 #include <dev/hid/hidraw.h>
 #endif
+#ifdef HAVE_SYS_VIDEOIO_H
+#include <sys/ioctl.h>
+#include <sys/videoio.h>
+#endif
 #ifdef HAVE_LINUX_INPUT_H
 #include <linux/input.h>
 #else
@@ -593,8 +597,16 @@ set_parent(struct udev_device *ud)
 
 	snprintf(mib, sizeof(mib), "dev.%.17s.%.3s.%%desc", devname, unit);
 	len = sizeof(name);
-	if (sysctlbyname(mib, name, &len, NULL, 0) < 0)
-		return;
+	if (sysctlbyname(mib, name, &len, NULL, 0) < 0) {
+		if (strcmp(devname, "video") != 0)
+			return;
+		strlcpy(devname, "uvideo", sizeof(devname));
+		snprintf(mib, sizeof(mib), "dev.%.17s.%.3s.%%desc",
+		    devname, unit);
+		len = sizeof(name);
+		if (sysctlbyname(mib, name, &len, NULL, 0) < 0)
+			return;
+	}
 	*(strchrnul(name, ',')) = '\0';	/* strip name */
 
 	snprintf(mib, sizeof(mib), "dev.%.14s.%.3s.%%pnpinfo", devname, unit);
@@ -814,6 +826,70 @@ create_hidraw_handler(struct udev_device *ud)
 	free(uevent);
 
 bail_out:
+	if (opened)
+		close(fd);
+}
+#endif
+
+#ifdef HAVE_SYS_VIDEOIO_H
+void
+create_v4l_handler(struct udev_device *ud)
+{
+	struct v4l2_capability cap;
+	struct udev_list *props;
+	const char *devpath;
+	char caps_str[64];
+	uint32_t caps;
+	int fd = -1;
+	bool opened = false;
+
+	set_parent(ud);
+
+	devpath = udev_device_get_devnode(ud);
+	if (devpath == NULL)
+		return;
+
+	props = udev_device_get_properties_list(ud);
+	udev_list_insert(props, "ID_V4L_VERSION", "2");
+
+	fd = path_to_fd(devpath);
+	if (fd == -1) {
+		fd = open(devpath, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+		opened = (fd != -1);
+	}
+	if (fd == -1)
+		return;
+
+	memset(&cap, 0, sizeof(cap));
+	if (ioctl(fd, VIDIOC_QUERYCAP, &cap) == 0) {
+		caps = (cap.capabilities & V4L2_CAP_DEVICE_CAPS) != 0 ?
+		    cap.device_caps : cap.capabilities;
+		if (cap.card[0] != '\0') {
+			cap.card[sizeof(cap.card) - 1] = '\0';
+			udev_list_insert(props, "ID_V4L_PRODUCT",
+			    (const char *)cap.card);
+		}
+		caps_str[0] = ':';
+		caps_str[1] = '\0';
+		if ((caps & (V4L2_CAP_VIDEO_CAPTURE |
+		    V4L2_CAP_VIDEO_CAPTURE_MPLANE)) != 0)
+			strlcat(caps_str, "capture:", sizeof(caps_str));
+		if ((caps & (V4L2_CAP_VIDEO_OUTPUT |
+		    V4L2_CAP_VIDEO_OUTPUT_MPLANE)) != 0)
+			strlcat(caps_str, "video_output:", sizeof(caps_str));
+		if ((caps & V4L2_CAP_VIDEO_OVERLAY) != 0)
+			strlcat(caps_str, "video_overlay:", sizeof(caps_str));
+		if ((caps & V4L2_CAP_AUDIO) != 0)
+			strlcat(caps_str, "audio:", sizeof(caps_str));
+		if ((caps & V4L2_CAP_TUNER) != 0)
+			strlcat(caps_str, "tuner:", sizeof(caps_str));
+		if ((caps & V4L2_CAP_RADIO) != 0)
+			strlcat(caps_str, "radio:", sizeof(caps_str));
+		if (caps_str[1] != '\0')
+			udev_list_insert(props, "ID_V4L_CAPABILITIES",
+			    caps_str);
+	}
+
 	if (opened)
 		close(fd);
 }

@@ -139,6 +139,13 @@ static const struct subsystem_config subsystems[] = {
 		.create_handler = create_hidraw_handler,
 	},
 #endif
+#ifdef HAVE_SYS_VIDEOIO_H
+	{
+		.subsystem = "video4linux",
+		.syspath = DEV_PATH_ROOT "/video[0-9]*",
+		.create_handler = create_v4l_handler,
+	},
+#endif
 #ifdef HAVE_DEVINFO_H
 	{
 		.subsystem = "pci",

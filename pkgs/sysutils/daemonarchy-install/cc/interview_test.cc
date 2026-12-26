@@ -131,7 +131,7 @@ int main() {
     Json j = interview(t.p, disks, profiles, "amd64", {"https://a.example/dist"}, {"k:abc"}, nullptr, fake_hash());
     CHECK(j.at("profile").s == "desktop-amd64" && j.at("disk").s == "nda0" && j.at("confirm_erase").s == "nda0");
     CHECK(j.at("hostname").s == "host1" && j.at("timezone").s == "Europe/Berlin" && j.at("root_password_hash").s == HASH);
-    CHECK(j.at("accounts").a.size() == 1 && j.at("accounts").a[0].at("name").s == "alice" && j.at("accounts").a[0].at("groups").a[0].s == "wheel");
+    CHECK(j.at("accounts").a.size() == 1 && j.at("accounts").a[0].at("name").s == "alice" && j.at("accounts").a[0].at("groups").a.size() == 2 && j.at("accounts").a[0].at("groups").a[0].s == "wheel" && j.at("accounts").a[0].at("groups").a[1].s == "video");
     CHECK(!j.find("network") && !j.find("source"));
     CHECK(j.at("crash_reporting").at("install_failures").b == true && j.at("crash_reporting").at("platform_success").b == false);
     CHECK(j.at("sources").a.size() == 1 && j.at("trusted_keys").a[0].s == "k:abc");

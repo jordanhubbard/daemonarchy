@@ -50,6 +50,10 @@ if cc.has_header('dev/hid/hidraw.h')
 	config_h.set('HAVE_DEV_HID_HIDRAW_H', '1')
 endif
 
+if cc.has_header('sys/videoio.h')
+	config_h.set('HAVE_SYS_VIDEOIO_H', '1')
+endif
+
 if cc.has_header('linux/input.h')
 	config_h.set('HAVE_LINUX_INPUT_H', '1')
 endif

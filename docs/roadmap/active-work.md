@@ -7,6 +7,24 @@ Checkboxes below are execution status, not substitutes for test receipts.
 
 **Status (2026-12-24) lines** were added by an audit of stale items: they record paths that no longer exist on `main` (with the PR that removed them) and subjects retired in 1.7. Items without such a line were not re-audited; the original text of every item is kept. State of 1.7 on main: [release-1.7.0.md](release-1.7.0.md#status-on-main-2026-12-24).
 
+## Omabooth verification follow-up, 2026-12-25
+
+The T2 camera branch adds Omabooth, a product package rule and repeatable
+[application checks](../../pkgs/multimedia/omabooth/README.md). The
+[controller smoke record](../../verification/omabooth-controller-smoke-20261225.json)
+records macOS Qt application execution only. The
+[FreeBSD verification record](../../verification/omabooth-freebsd-20261225.json)
+adds successful standalone Qt builds, demo tests, actual Hyprland rendering and
+BCE/uvideo module builds. Real camera capture fails: Qt cannot start its stream,
+and direct V4L2 streaming receives no frames after successful negotiation. The
+branch must remain unmerged until that hardware failure is resolved; the demo
+generator is not camera acceptance. Full product-package and PipeWire/libudev
+runtime qualification remain open. The existing BOOT-001 roadmap dependency
+error still blocks the LitAI authority and receipt gates. The accompanying
+[T2 speaker/jack investigation](apple-t2-audio.md) confirms an unbound Apple audio
+function and missing Linux ALSA/PCI provider implementations; no built-in audio
+success is claimed.
+
 ## 1.3.1 release execution, 2026-10-24
 
 All previously open Daemonarchy product, source, and ports pull requests are

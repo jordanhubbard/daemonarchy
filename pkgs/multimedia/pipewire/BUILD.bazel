@@ -1,4 +1,4 @@
-# pipewire 1.6.9 (meson) with the port's 18 patches and the upstream EBADF commit db8bb8d4. Replaces the port multimedia/pipewire. Core server, client library, SPA support plugins and the D-Bus module only; all optional audio/video backends (ALSA, JACK, PulseAudio, GStreamer, Vulkan, v4l2, fftw, opus, sndfile, webrtc-AEC, lv2, avahi, libcamera, bluez, raop) are off until their libraries are in tree. Build-time Python (meson) only.
+# pipewire 1.6.9 (meson) with the port's 18 patches and the upstream EBADF commit db8bb8d4. Replaces the port multimedia/pipewire. Core server, client library, SPA support + V4L2 camera backend (libspa-v4l2) and the D-Bus module; optional audio/video backends whose libraries are not in tree (ALSA, JACK, PulseAudio, GStreamer, Vulkan, pipewire-v4l2 LD_PRELOAD, fftw, opus, sndfile, webrtc-AEC, lv2, avahi, libcamera, bluez, raop) remain off. Build-time Python (meson) only.
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -11,12 +11,14 @@ export TMPDIR="$(mktemp -d)"
 . build/rules/dep_env.sh
 case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
 S="$PWD/pkgs/multimedia/pipewire/src"
+V4L2_INC="$PWD/pkgs/multimedia/pipewire/v4l2-include"
+export CFLAGS="${CFLAGS:+$CFLAGS }-I$V4L2_INC"
 # libinotify: FreeBSD base provides sys/inotify.h natively; pipewire only wants the pkg-config module
 mkdir -p "$TMPDIR/pc"
 printf 'Name: libinotify\nDescription: native inotify in libc\nVersion: 1.0\n' > "$TMPDIR/pc/libinotify.pc"
 printf 'Name: zlib\nDescription: zlib in base\nVersion: 1.3.1\nLibs: -lz\n' > "$TMPDIR/pc/zlib.pc"
 export PKG_CONFIG_PATH="$TMPDIR/pc${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
-meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload --auto-features=disabled -Dpipewire-v4l2=disabled -Dv4l2=disabled -Dflatpak=disabled -Dgsettings=disabled -Dexamples=disabled -Dtests=disabled -Dman=disabled -Ddocs=disabled -Dsession-managers=[] -Ddbus=enabled -Dudevrulesdir=/usr/lib/udev/rules.d
+meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload --auto-features=disabled -Dpipewire-v4l2=disabled -Dv4l2=enabled -Dflatpak=disabled -Dgsettings=disabled -Dexamples=disabled -Dtests=disabled -Dman=disabled -Ddocs=disabled -Dsession-managers=[] -Ddbus=enabled -Dudevrulesdir=/usr/lib/udev/rules.d
 ninja -C "$TMPDIR/b" -j "${JOBS:-8}"
 DESTDIR="$STAGE_OUT" meson install -C "$TMPDIR/b" --no-rebuild
 # FreeBSD keeps .pc files in libdata/pkgconfig
@@ -32,7 +34,7 @@ rm -rf "$TMPDIR"
     origin = "multimedia/pipewire",
     owner = "desktop",
     pname = "pipewire",
-    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    srcs = glob(["src/**", "v4l2-include/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "1.6.9",
     deps = ["//pkgs/devel/dbus", "//pkgs/devel/glib20", "//pkgs/devel/libepoll-shim", "//pkgs/devel/libudev-devd", "//pkgs/devel/evdev-proto", "//pkgs/devel/gettext-runtime:gettext-runtime", "//pkgs/devel/pcre2", "//pkgs/devel/libffi:libffi", "//pkgs/textproc/expat2:expat2"],
