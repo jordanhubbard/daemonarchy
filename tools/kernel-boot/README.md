@@ -33,8 +33,9 @@ The helper allocates its own vnode-backed md device, creates GPT/EFI/ZFS only
 inside the new image, and exports the pool and detaches the device on exit. It
 refuses an existing image or staging root. It does not write an installed disk,
 change a boot environment, or activate a boot entry. The guest serial console
-must print `KERNEL_ZFS_VM_BOOT_PASS` after mounting the guest ZFS root and running
-init/rc. Capture the guest's kernel identity and artifact hashes with that result.
+must print `KERNEL_ZFS_VM_BOOT_PASS` after mounting the guest ZFS root, running
+init/rc, remounting the root writable and writing, syncing and reading a test
+marker. Capture the guest's kernel identity and artifact hashes with that result.
 The pool uses baseline ZFS features; the later physical boot tests the actual
 installed pool and its enabled features.
 

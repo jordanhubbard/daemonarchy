@@ -77,8 +77,14 @@ vfs.root.mountfrom="zfs:$pool/ROOT/default"
 CONF
 cat > "$root/etc/rc" <<'RC'
 #!/bin/sh
+set -eu
 /sbin/mount -t devfs devfs /dev 2>/dev/null || :
 /sbin/sysctl kern.version kern.osreldate kern.bootfile
+/sbin/mount -u -w /
+/bin/echo KERNEL_ZFS_ROOT_WRITE_READ > /kernel-zfs-write-test
+/bin/rescue sync
+read -r marker < /kernel-zfs-write-test
+[ "$marker" = KERNEL_ZFS_ROOT_WRITE_READ ]
 /sbin/mount
 /bin/echo KERNEL_ZFS_VM_BOOT_PASS
 /sbin/halt -p

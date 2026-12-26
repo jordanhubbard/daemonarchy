@@ -64,8 +64,12 @@ host formatter's cluster default being too large for the 64 MiB FAT32 ESP.
 The helper now explicitly selects one sector per cluster. With that correction,
 a two-vCPU, 1.5 GiB bhyve guest booted the identified kernel and initial ZFS
 artifact, mounted its private ZFS root, printed `KERNEL_ZFS_VM_BOOT_PASS` from
-userspace and powered off. The final rebuilt ZFS artifact still requires its
-own smoke boot. No physical candidate boot has run yet.
+userspace and powered off. The final ZFS rebuild then passed in 169.0 seconds;
+its unsigned SHA-256 is
+`66cfcd0bca8b375679569cfe00423113f3120a4c3cd79f606c254d85c3cad954`.
+That exact kernel/ZFS pair passed a further guest boot which remounted its root
+writable, wrote, synced and read a marker before reporting success and powering
+off. No physical candidate boot has run yet.
 
 `litai work record HW-KERNEL-001` was attempted and failed on the existing
 BOOT-001 completion-prerequisite syntax. No passing lifecycle receipt is claimed.
