@@ -24,6 +24,7 @@ SYSCTL_DECL(_compat_linuxdrv);
 SYSCTL_INT(_compat_linuxdrv,OID_AUTO,pci_test_passed,CTLFLAG_RD,&passed,0,"Manual PCI ownership fixture passed");
 static int fixture_mode(void) { return mode; }
 static int fixture_init_fail(void) { return fail_init; }
+static void fixture_pause(void) { pause("ldrv_dma",1); }
 static void fixture_event(int event)
 {
     if(event>0 && event<7) __atomic_add_fetch(&events[event],1,__ATOMIC_RELAXED);
@@ -120,6 +121,7 @@ static const struct linuxdrv_symbol helpers[]={
     HELPER("fixture_pci_init_fail",fixture_init_fail,0x6b780002),
     HELPER("fixture_pci_event",fixture_event,0x6b780003),
     HELPER("fixture_pci_retained_ref",fixture_retained_ref,0x6b780004),
+    HELPER("fixture_pci_pause",fixture_pause,0x6b780005),
 };
 static int run_cycle(int failed)
 {
@@ -143,10 +145,11 @@ static int run_cycle(int failed)
         linuxdrv_pci_device_count()!=(mode==0 ? 2U : 1U))) error=LINUXDRV_ERR_IO;
     if(!error && failed==2) {
         if(!drop_reference || events[6]!=1 || linuxdrv_pci_failed_probe_count()!=1 ||
+            (mode==2 && linuxdrv_dma_allocation_count()!=1) ||
             linuxdrv_module_unload(module)!=LINUXDRV_ERR_BUSY || events[3]!=0) error=LINUXDRV_ERR_IO;
-        if(!error && mode==1) {
+        if(!error && mode!=0) {
             device_t dev;
-            bus_topo_lock(); dev=pci_find_device(0x1b36,0x0005);
+            bus_topo_lock(); dev=mode==2 ? pci_find_device(0x1234,0x11e8) : pci_find_device(0x1b36,0x0005);
             if(!dev || !device_is_attached(dev) || !strstr(device_get_desc(dev),"failed probe")) error=LINUXDRV_ERR_IO;
             bus_topo_unlock();
         }
@@ -157,7 +160,7 @@ static int run_cycle(int failed)
     if(cleanup) retained_ctx=ctx;
     if(!error) error=cleanup;
     if(!error && (events[2]!=(failed==2 ? 0U : 1U) || events[3]!=(failed==1 ? 0U : 1U) || events[5]!=0 ||
-        linuxdrv_pci_driver_count() || linuxdrv_pci_device_count() ||
+        linuxdrv_pci_driver_count() || linuxdrv_pci_device_count() || linuxdrv_dma_allocation_count() || !linuxdrv_dma_quiescent() ||
         (mode==0 && (mapped || reserved || native_holds || command[0] || command[1]!=0x406)))) error=LINUXDRV_ERR_IO;
     if(error) printf("linuxdrv_pci_test: cycle failed %d mode=%d failed_init=%d events=%u/%u/%u/%u/%u devices=%u drivers=%u\n",
         error,mode,failed,events[1],events[2],events[3],events[4],events[5],linuxdrv_pci_device_count(),linuxdrv_pci_driver_count());
@@ -183,6 +186,11 @@ static int reference_native_device(void)
         linuxdrv_pci_request_regions(a,"must not claim native device")!=-19 || linuxdrv_pci_iomap(a,0,0)!=NULL) error=EIO;
     if(a) {
         uint32_t observed;
+        uint64_t dma=0xdead;
+        void *foreign=(char *)a+200;
+        if(linuxdrv_dma_set_mask(foreign,UINT32_MAX,0)!=-19 ||
+            linuxdrv_dma_alloc_attrs(foreign,4096,&dma,0xcc0,0)!=NULL || dma!=0xdead ||
+            linuxdrv_dma_allocation_count()) error=EIO;
         memcpy(&observed,(char *)a+60,sizeof(observed));
         if(observed!=identity) error=EIO;
     }
@@ -220,6 +228,15 @@ static int modevent(module_t mod __unused,int event,void *arg __unused)
         if(!error) error=run_cycle(1);
         if(!error) error=run_cycle(2);
         if(!error) printf("linuxdrv_pci_test: QEMU BAR reservation/map/reactivation/MMIO, retained failed probe and native detach PASS\n");
+    }
+    if(!error) {
+        bus_topo_lock(); mode=pci_find_device(0x1234,0x11e8) ? 2 : 0; bus_topo_unlock();
+        if(mode==2) {
+            error=run_cycle(0);
+            if(!error) error=run_cycle(1);
+            if(!error) error=run_cycle(2);
+            if(!error) printf("linuxdrv_pci_test: QEMU EDU coherent DMA roundtrip, mask/zeroing, invalid free and retained DMA unload/retry PASS\n");
+        }
     }
     if(!error) {
         mode=0; command[0]=0; command[1]=0x406;

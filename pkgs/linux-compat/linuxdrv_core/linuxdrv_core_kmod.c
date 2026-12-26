@@ -54,7 +54,7 @@ linuxdrv_core_modevent(module_t mod __unused, int type, void *data __unused)
 
     case MOD_UNLOAD:
         if (!linuxdrv_sync_quiescent() || !linuxdrv_timer_quiescent() ||
-            !linuxdrv_workqueue_quiescent() || linuxdrv_irq_callback_count() != 0)
+            !linuxdrv_workqueue_quiescent() || linuxdrv_irq_callback_count() != 0 || !linuxdrv_dma_quiescent())
             return (EBUSY);
         error = linuxdrv_kmod_unregister_provider(linuxdrv_core_provider_get());
         if (error == 0) {

@@ -18,3 +18,6 @@ linuxdrv_pci_dev_put
 linuxdrv_pci_device_count
 linuxdrv_pci_driver_count
 linuxdrv_pci_failed_probe_count
+linuxdrv_pci_dma_acquire
+linuxdrv_pci_dma_release
+linuxdrv_pci_dma_set_mask

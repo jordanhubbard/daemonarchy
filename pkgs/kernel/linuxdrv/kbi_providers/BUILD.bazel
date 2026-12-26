@@ -34,8 +34,9 @@ cc_test(
 
 cc_library(
     name = "linuxdrv_core_host",
-    srcs = ["linuxdrv_core_kbi.c", "linuxdrv_sync.c", "linuxdrv_timer.c", "linuxdrv_workqueue.c", "linuxdrv_irq.c"],
+    srcs = ["linuxdrv_core_kbi.c", "linuxdrv_sync.c", "linuxdrv_timer.c", "linuxdrv_workqueue.c", "linuxdrv_irq.c", "linuxdrv_dma.c"],
     hdrs = [
+        "linuxdrv_binary_access.h",
         "//pkgs/kernel/linuxdrv:include/linuxdrv_core.h",
         "//pkgs/kernel/linuxdrv:include/linuxdrv_loader.h",
         "//pkgs/kernel/linuxdrv:include/linuxdrv_sync.h",
@@ -138,4 +139,12 @@ cc_test(
     srcs = ["linuxdrv_workqueue_test.c"],
     copts = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-pthread"],
     deps = [":linuxdrv_core_host", "//pkgs/kernel/linuxdrv/loader:linuxdrv_test_fixture"],
+)
+
+cc_test(
+    name = "linuxdrv_dma_test",
+    size = "small",
+    srcs = ["linuxdrv_dma_test.c"],
+    copts = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-pthread"],
+    deps = [":linuxdrv_core_host"],
 )

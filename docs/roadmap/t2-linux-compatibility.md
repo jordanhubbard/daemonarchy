@@ -81,6 +81,7 @@ bazel test --config=freebsd --jobs=2 \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_timer_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_workqueue_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_irq_mmio_test \
+  //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_dma_test \
   //pkgs/kernel/linuxdrv/loader:t2_binary_compat_test \
   //build/tools:debkmods_test
 ```
@@ -601,6 +602,101 @@ KLDs are unloaded and the audit setting is cleared; only native Apple BCE
 remains from these transport modules. No T2 initializer is authorized by these
 fixture results. Existing authority, stale
 release-lock and receipt failures remain open.
+
+## Coherent DMA checkpoint
+
+Coherent allocation now uses the owning PCI device's native `bus_dma` parent,
+a one-segment tag, zeroed DMA memory and the bus address returned by the loaded
+map. It no longer uses an unrestricted contiguous allocation plus a CPU physical
+address, and the controller path no longer invents a DMA address. Native
+allocation uses nonblocking metadata/memory requests; allocation can fail.
+
+`dma_alloc_attrs`, `dma_free_attrs`, `dma_set_mask` and
+`dma_set_coherent_mask` are now machine/CRC-qualified for the pinned amd64
+profile. The independent header check verifies all four signatures and the
+actual `GFP_KERNEL=0xcc0` and `GFP_ATOMIC=0x820` values. Observed T2 coherent
+allocation call sites use `GFP_KERNEL` and zero attributes. The adapter accepts
+only GFP bits within `0xce0` and zero attributes; other flags/attributes
+fail. Atomic interrupt-context allocation is not hardware-qualified here.
+
+PCI streaming/coherent masks start at 32 bits, matching the
+[Linux 6.12 PCI initialization](https://github.com/torvalds/linux/blob/v6.12/drivers/pci/probe.c).
+The selected profile accepts contiguous masks from 32 through 64 bits, including
+T2's 37-bit mask, and validates the complete returned bus-address range. Mask
+changes are refused while a coherent buffer holds that device. The old mask
+trampoline's stale numeric offset is removed; measured fields are updated
+through the canonical PCI object.
+
+Each successful buffer holds its managed PCI device until free completes.
+Native-owned reference-only siblings cannot allocate DMA or change masks.
+The Core registry tracks device, exact size, CPU address and bus address;
+mismatched and concurrent duplicate frees are refused. Backend
+free errors retain the record for retry, and allocation/free operations fence
+backend replacement. Live buffers block native device/provider unload. This
+adds a versioned DMA backend interface without changing the existing PCI backend
+layout; use matching rebuilt Core and PCI artifacts.
+
+Validation is scoped as follows:
+
+- Controller ASan/UBSan and TSan tests pass coherent allocation/free ownership,
+  distinct CPU/bus addresses, unsupported input rejection, injected allocation
+  and free failures, retained free/retry and concurrent backend teardown.
+  PCI tests additionally check managed DMA holds/masks and native-owner denial.
+- Native FreeBSD ASan/UBSan regressions and all provider builds pass. Both
+  targeted Bazel tests execute and pass with host headers/libraries; package
+  dependencies pass analysis. The initial default hermetic invocation began
+  building the full source libc dependency closure and was deliberately
+  cancelled; it is not a pass. The bounded host-library run is reproducible:
+
+  ```sh
+  bazel test --config=freebsd --jobs=2 --local_resources=memory=1024 \
+    --//build/sysroot:hermetic=false --//build/sysroot:hermetic_link=false \
+    //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_dma_test \
+    //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_pci_alsa_test
+  ```
+- The manual PCI Linux-target ELF fixture also captures only QEMU EDU
+  `1234:11e8` for DMA. Following the device's
+  [published register interface](https://www.qemu.org/docs/master/specs/edu.html),
+  it transfers a pattern from one page of an 8 KiB coherent allocation into
+  device memory and back into another page, then compares every byte. It checks
+  zeroing, default/updated masks, alignment and invalid-free refusal. Normal
+  exit and failed initialization clean up. A failed probe drops its ordinary
+  self-reference, leaving **only the DMA hold**: unload refuses, then freeing
+  that buffer permits retry, detach and exit. This is emulated PCI bus-master
+  transfer evidence, not physical T2 DMA evidence.
+- The final UEFI/ZFS guest requires explicit PCI/workqueue pass flags, zero
+  loaded foreign modules and disabled unsigned admission before its boot-pass
+  markers; it exits zero. The first DMA guest also passed, then the failed-probe
+  case was tightened to isolate the DMA hold and the final artifacts retested.
+- Three subsequent physical fixture cycles pass the explicit flags and the
+  native Apple NVMe reference/identity check. Allocation and mask changes on
+  that native-owned device are refused with its command register unchanged.
+  Physical synthetic resource tests and actual T2 missing-path/wrong-digest/
+  missing-import rejection also pass. Temporary KLDs unload, the audit setting
+  is cleared, and native Apple BCE retains input. No T2 initializer runs.
+
+All **62 changed compatibility source/build/manifest files** match the worker;
+guest-staged KLDs match the final native artifacts. Latest unsigned identities:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Loader | `0ba85fc9d2c4ca2b1a62ebd6cc2096cfe18163f20ac2de64bd5b849d6df6d7c2` |
+| Core with coherent DMA | `def5247288dde6063dc54bebc3b74f3f07ce17a69e20125b6c23521008acebb4` |
+| PCI with native DMA backend | `901ced95d98c336f682008e7d50c351faaa86203c940cb63bda404d0bb7ce13a` |
+| ALSA | `14a092d999db7a506dcb9616dd5a65f4afab8b556e1cb234ddb42d75f60a4f38` |
+| Placement/callback fixture | `6f05f2aa15bdfdd5e1b87da23fd9c421c7409827d5b4b88bc76f80acff706514` |
+| Synchronization fixture | `1b8675f3f35e8097cc00c1c3ab9cb14c2df7ae7ebb8e128a447dd719b8d156d3` |
+| Timer fixture | `8e6b02d0084dc24da746bf8a88a9b1f0a645306c2ec078ad7957de2197b37994` |
+| Workqueue/IRQ/MMIO fixture | `ac1d8202620013a680cbaf7d0bd0805c804057c15b4e5adc5956bb53bc5f5aa9` |
+| PCI/EDU DMA fixture | `d698c3edf13a799813997f57656e265402e1a21c21b2b486d33cee19cf4df71f` |
+| Actual T2 rejection audit | `701f02ee73b230cbe5883f84f7e6cb2c5d1d50c9b1a4e7ba17a5a97543900e1f` |
+
+The actual pinned T2 binary now has **54 matching CRCs, zero CRC errors,
+46 missing imports, 11 placeholders and 15 unqualified core imports**. This
+qualifies the measured coherent DMA path only. Streaming page/scatter-gather
+DMA, foreign page representation, other architectures and IOMMU hardware
+qualification remain open, along with PCM/USB lifetime and actual audio/camera
+acceptance. Existing authority, release-lock and receipt gates remain failed.
 
 ## Remaining implementation and acceptance
 

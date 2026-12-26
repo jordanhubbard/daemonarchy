@@ -1864,7 +1864,8 @@ remains open; report files do not establish a passing gate.
   - [x] Implement measured ordered/unbound workqueues and module resource cleanup; pass controller/native sanitizers, disposable kernel guest and three physical fixture cycles, including exit-time draining and failed initialization.
   - [x] Retain primary/threaded IRQ callback arenas through synchronous native teardown; add CRC-bound mailbox MMIO, fail closed for unsupported number-only IRQ registration, and pass sanitizer/guest/physical fixture checks.
   - [x] Implement PCI ABI 2 regions, canonical sibling references and registration/probe cleanup with unload admission closure; pass sanitizers, native QEMU BAR/failed-probe tests and three physical read-only NVMe reference cycles.
-  - [ ] Integrate leases into PCM/USB callbacks; complete streaming DMA, ALSA locks/jacks and USB HCD bridge.
+  - [x] Replace unrestricted coherent allocation/mask trampolines with checked Core DMA ownership and native PCI bus_dma tags; pass sanitizers, Linux-target ELF QEMU DMA roundtrip and DMA-only retained-buffer unload refusal/retry, then physical native-owner denial checks.
+  - [ ] Integrate leases into PCM/USB callbacks; complete streaming DMA/page/SG, ALSA locks/jacks and USB HCD bridge.
   - [ ] Qualify full T2 transport replacement in a matching boot environment with rollback and measured performance.
 - **Evidence:**
   - [x] Native targeted module build and sanitizer tests; actual driver dry load fails closed.

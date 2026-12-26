@@ -11,6 +11,7 @@
 #include <dev/pci/pcivar.h>
 #include <dev/pci/pcireg.h>
 #include <machine/resource.h>
+#include <machine/bus.h>
 #include <machine/cpufunc.h>
 #include "../include/linuxdrv_pci.h"
 #include "bus_if.h"
@@ -295,6 +296,74 @@ static int native_lookup(uint32_t domain,uint8_t bus,uint8_t slot,uint8_t functi
 }
 static void native_put(void *dev)
 { bus_topo_lock(); device_unbusy(dev); bus_topo_unlock(); }
+/* One-segment coherent mappings inherit the owning bus's DMA tag. The Linux
+ * coherent contract requires direct visibility: bus_dmamem_alloc supplies
+ * memory satisfying this tag, so this path does not map arbitrary buffers. */
+struct native_coherent {
+    void *owner, *address;
+    bus_dma_tag_t tag;
+    bus_dmamap_t map;
+    bus_addr_t dma;
+    size_t size;
+    int loaded, callback_error;
+};
+static void coherent_loaded(void *arg,bus_dma_segment_t *segments,int count,int error)
+{
+    struct native_coherent *a=arg;
+    a->callback_error=error;
+    if(!error) {
+        a->loaded=1;
+        if(count!=1 || segments[0].ds_len<a->size) a->callback_error=EFBIG;
+        else a->dma=segments[0].ds_addr;
+    }
+}
+static int native_coherent_free(void *cookie)
+{
+    struct native_coherent *a=cookie;
+    int error;
+    if(a->loaded) { bus_dmamap_unload(a->tag,a->map); a->loaded=0; }
+    if(a->address) { bus_dmamem_free(a->tag,a->address,a->map); a->address=NULL; }
+    error=bus_dma_tag_destroy(a->tag);
+    if(error) return -error;
+    linuxdrv_pci_dma_release(a->owner);
+    free(a,M_DEVBUF); return 0;
+}
+static int native_coherent_alloc(void *device,size_t size,unsigned gfp,void **address,uint64_t *dma,void **cookie)
+{
+    struct native_coherent *a;
+    void *native;
+    uint64_t mask;
+    int error;
+    (void)gfp;
+    a=malloc(sizeof(*a),M_DEVBUF,M_NOWAIT|M_ZERO);
+    if(!a) return -12;
+    error=linuxdrv_pci_dma_acquire(device,&a->owner,&native,&mask);
+    if(error) { free(a,M_DEVBUF); return error; }
+    a->size=size;
+    error=bus_dma_tag_create(bus_get_dma_tag(native),PAGE_SIZE,0,mask,BUS_SPACE_MAXADDR,
+        NULL,NULL,size,1,size,0,NULL,NULL,&a->tag);
+    if(error) goto fail;
+    error=bus_dmamem_alloc(a->tag,&a->address,BUS_DMA_NOWAIT|BUS_DMA_ZERO|BUS_DMA_COHERENT,&a->map);
+    if(error) goto fail;
+    a->callback_error=EIO;
+    error=bus_dmamap_load(a->tag,a->map,a->address,size,coherent_loaded,a,BUS_DMA_NOWAIT);
+    if(!error) error=a->callback_error;
+    /* Validate the full device address range, not a CPU physical address.
+     * Streaming mappings and non-amd64 cache coherency need separate support. */
+    if(!error && (a->dma>mask || size-1>mask-a->dma || (a->dma & PAGE_MASK))) error=EFBIG;
+    if(error) goto fail;
+    *address=a->address; *dma=a->dma; *cookie=a; return 0;
+fail:
+    if(a->loaded) bus_dmamap_unload(a->tag,a->map);
+    if(a->address) bus_dmamem_free(a->tag,a->address,a->map);
+    if(a->tag) (void)bus_dma_tag_destroy(a->tag);
+    linuxdrv_pci_dma_release(a->owner); free(a,M_DEVBUF);
+    return -error;
+}
+static const struct linuxdrv_dma_backend native_dma_backend={
+    .abi_version=LINUXDRV_DMA_BACKEND_ABI_VERSION,.struct_size=sizeof(struct linuxdrv_dma_backend),
+    .set_mask=linuxdrv_pci_dma_set_mask,.alloc=native_coherent_alloc,.free=native_coherent_free,
+};
 static const struct linuxdrv_pci_backend native_backend={
     .abi_version=LINUXDRV_PCI_BACKEND_ABI_VERSION,.struct_size=sizeof(struct linuxdrv_pci_backend),
     .rescan=native_rescan,.enable=native_enable,.master=native_master,
@@ -303,8 +372,23 @@ static const struct linuxdrv_pci_backend native_backend={
     .irq_teardown=native_irq_teardown,.detach=native_detach,.reserve=native_reserve,
     .release=native_release,.lookup=native_lookup,.put=native_put,
 };
-int linuxdrv_pci_freebsd_init(void) { return linuxdrv_pci_set_backend(&native_backend); }
-int linuxdrv_pci_freebsd_fini(void) { return linuxdrv_pci_set_backend(NULL); }
+int linuxdrv_pci_freebsd_init(void)
+{
+    int error=linuxdrv_pci_set_backend(&native_backend);
+    if(!error) {
+        error=linuxdrv_dma_set_backend(&native_dma_backend);
+        if(error) (void)linuxdrv_pci_set_backend(NULL);
+    }
+    return error;
+}
+int linuxdrv_pci_freebsd_fini(void)
+{
+    int error=linuxdrv_dma_set_backend(NULL);
+    if(error) return error;
+    error=linuxdrv_pci_set_backend(NULL);
+    if(error) (void)linuxdrv_dma_set_backend(&native_dma_backend);
+    return error;
+}
 static device_method_t binary_methods[]={
     DEVMETHOD(device_probe,binary_probe), DEVMETHOD(device_attach,binary_attach),
     DEVMETHOD(device_detach,binary_detach), DEVMETHOD_END

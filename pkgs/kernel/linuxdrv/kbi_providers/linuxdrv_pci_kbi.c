@@ -59,7 +59,7 @@ struct linuxdrv_pci_dev {
     struct pci_registration *driver;
     void *maps[6];
     unsigned vector_count, references, operations, region_mask, bar_busy, mapped_mask;
-    unsigned enabled;
+    unsigned enabled, dma_users;
     uint16_t original_decode;
     uint64_t dma_mask;
     uintptr_t probe_owner, remove_owner;
@@ -99,6 +99,36 @@ static int admitted(struct linuxdrv_pci_dev *d)
 { return d != NULL && (!d->remove_owner || d->remove_owner == thread_token()); }
 static int managed(struct linuxdrv_pci_dev *d)
 { return admitted(d) && d->driver != NULL; }
+int linuxdrv_pci_dma_acquire(void *object, void **owner, void **native, uint64_t *mask)
+{
+    struct linuxdrv_pci_dev *d;
+    if (!owner || !native || !mask) return -22;
+    lock(); d = find_device(object);
+    if (!managed(d) || d->failed || d->driver->closing || d->references == UINT32_MAX) {
+        unlock(); return -19;
+    }
+    d->references++; d->dma_users++;
+    *owner = d; *native = d->spec.native_device;
+    *mask = ldrv_u64(d->object, A(PCI_DEV_DEVICE) + A(DEVICE_COHERENT_DMA_MASK));
+    unlock(); return 0;
+}
+void linuxdrv_pci_dma_release(void *owner)
+{
+    struct linuxdrv_pci_dev *d = owner;
+    lock(); REQUIRE(d->dma_users && d->references);
+    d->dma_users--; d->references--; wake(d); unlock();
+}
+int linuxdrv_pci_dma_set_mask(void *object, uint64_t mask, int coherent)
+{
+    struct linuxdrv_pci_dev *d; int error = 0;
+    if (mask < UINT32_MAX || (mask & (mask + 1)) || (coherent != 0 && coherent != 1)) return -22;
+    lock(); d = find_device(object);
+    if (!managed(d) || d->failed || d->driver->closing) error = -19;
+    else if (d->dma_users) error = -16;
+    else if (coherent) ldrv_w64(d->object, A(PCI_DEV_DEVICE) + A(DEVICE_COHERENT_DMA_MASK), mask);
+    else d->dma_mask = mask;
+    unlock(); return error;
+}
 static int in_range(uintptr_t value, uintptr_t base, size_t size)
 { return value >= base && value - base < size; }
 static int closing(const void *fn)
@@ -203,7 +233,7 @@ static struct linuxdrv_pci_dev *allocate_device(const struct linuxdrv_pci_dev_sp
         if (d->bus) { ldrv_free(d->bus->object); ldrv_free(d->bus); }
         ldrv_free(d->object); ldrv_free(d); return NULL;
     }
-    d->spec = *s; d->dma_mask = UINT64_MAX;
+    d->spec = *s; d->dma_mask = UINT32_MAX;
     d->bus->domain = s->domain; d->bus->number = s->bus;
     *((uint8_t *)d->bus->object + A(PCI_BUS_NUMBER)) = s->bus;
     ldrv_w32(d->object, A(PCI_DEV_DEVFN), (s->slot << 3) | s->function);
@@ -214,7 +244,7 @@ static struct linuxdrv_pci_dev *allocate_device(const struct linuxdrv_pci_dev_sp
     ldrv_w32(d->object, A(PCI_DEV_CLASS), s->class_code);
     *((uint8_t *)d->object + A(PCI_DEV_REVISION)) = s->revision;
     ldrv_wp(d->object, A(PCI_DEV_DEVICE) + A(DEVICE_DMA_MASK), &d->dma_mask);
-    ldrv_w64(d->object, A(PCI_DEV_DEVICE) + A(DEVICE_COHERENT_DMA_MASK), UINT64_MAX);
+    ldrv_w64(d->object, A(PCI_DEV_DEVICE) + A(DEVICE_COHERENT_DMA_MASK), UINT32_MAX);
     for (i = 0; i < 6; i++) {
         uint8_t *r = (uint8_t *)d->object + A(PCI_DEV_RESOURCES) + i * A(RESOURCE_STRUCT_SIZE);
         ldrv_w64(r, A(RESOURCE_START), s->bars[i].address);

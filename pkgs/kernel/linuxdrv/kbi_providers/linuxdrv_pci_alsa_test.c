@@ -301,6 +301,17 @@ static void test_pci(void)
     again=linuxdrv_pci_get_domain_bus_and_slot(17,4,17); assert(again && lookup_holds==1);
     assert(linuxdrv_pci_probe_device(&spec,&dev)==0 && dev);
     assert(dev==again && !lookup_holds); linuxdrv_pci_dev_put(again);
+    {
+        void *owner, *native, *foreign=(char *)dev+LDRV_ABI_PCI_DEV_DEVICE;
+        uint64_t mask;
+        assert(linuxdrv_pci_dma_set_mask(foreign,0x1fffffffffULL,0)==0);
+        assert(linuxdrv_pci_dma_set_mask(foreign,UINT32_MAX,1)==0);
+        assert(*(uint64_t *)ldrv_ptr(dev,LDRV_ABI_PCI_DEV_DEVICE+LDRV_ABI_DEVICE_DMA_MASK)==0x1fffffffffULL);
+        assert(linuxdrv_pci_dma_acquire(foreign,&owner,&native,&mask)==0 && native==spec.native_device && mask==UINT32_MAX);
+        assert(linuxdrv_pci_dma_set_mask(foreign,UINT64_MAX,1)==-16);
+        linuxdrv_pci_dma_release(owner);
+        assert(linuxdrv_pci_dma_set_mask(foreign,UINT64_MAX,1)==0);
+    }
     assert(linuxdrv_pci_native_device(dev)==spec.native_device && mappings==1 && reserved==5);
     assert(linuxdrv_pci_request_regions(dev,"duplicate")==-16);
     linuxdrv_pci_release_regions(dev); assert(!reserved && mappings==1);
@@ -312,6 +323,11 @@ static void test_pci(void)
     assert(linuxdrv_pci_native_device(sibling)==(void *)(uintptr_t)4 && lookup_holds==1);
     assert(linuxdrv_pci_request_regions(sibling,"native owner")==-19);
     assert(linuxdrv_pci_iomap(sibling,0,0)==NULL);
+    {
+        void *owner,*native; uint64_t mask;
+        assert(linuxdrv_pci_dma_set_mask(sibling,UINT32_MAX,1)==-19);
+        assert(linuxdrv_pci_dma_acquire(sibling,&owner,&native,&mask)==-19);
+    }
     linuxdrv_pci_set_master(sibling); /* its put must never disable native DMA */
     assert(linuxdrv_pci_enable_device_mem(sibling)==0 && native_command==0x406);
     assert(linuxdrv_pci_enable_device(sibling)==0 && native_command==0x407);

@@ -6,6 +6,10 @@
  */
 #ifndef LINUXDRV_ABI_6_12_6_X86_64_H
 #define LINUXDRV_ABI_6_12_6_X86_64_H
+#define LDRV_ABI_CRC_dma_alloc_attrs 0x26caece3U
+#define LDRV_ABI_CRC_dma_free_attrs 0x705b4785U
+#define LDRV_ABI_CRC_dma_set_mask 0x349ae87bU
+#define LDRV_ABI_CRC_dma_set_coherent_mask 0x5d4dbde8U
 #define LDRV_ABI_PCI_DRIVER_SIZE 280U
 #define LDRV_ABI_CRC_pci_request_regions 0x79425e79U
 #define LDRV_ABI_CRC_pci_release_regions 0x7c3b71bcU

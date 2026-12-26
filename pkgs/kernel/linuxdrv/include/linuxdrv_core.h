@@ -53,6 +53,23 @@ void linuxdrv_release_firmware(const struct linuxdrv_firmware *fw);
 void linuxdrv_rcu_read_lock(void);
 void linuxdrv_rcu_read_unlock(void);
 void linuxdrv_synchronize_rcu(void);
+/* Coherent DMA uses an owning bus backend. No physical-address fallback.
+ * Backend callbacks may allocate/sleep only as permitted by the requested GFP
+ * profile; successful allocations hold their device until free completes. */
+#define LINUXDRV_DMA_BACKEND_ABI_VERSION 1U
+struct linuxdrv_dma_backend {
+    unsigned abi_version, struct_size;
+    int (*set_mask)(void *, uint64_t, int);
+    int (*alloc)(void *, size_t, unsigned, void **, uint64_t *, void **);
+    int (*free)(void *);
+};
+int linuxdrv_dma_set_backend(const struct linuxdrv_dma_backend *);
+int linuxdrv_dma_quiescent(void);
+unsigned linuxdrv_dma_allocation_count(void);
+unsigned linuxdrv_dma_rejection_count(void);
+int linuxdrv_dma_set_mask(void *, uint64_t, int);
+void *linuxdrv_dma_alloc_attrs(void *, size_t, uint64_t *, unsigned, unsigned long);
+void linuxdrv_dma_free_attrs(void *, size_t, void *, uint64_t, unsigned long);
 void *linuxdrv_dma_alloc_coherent(struct linuxdrv_device *dev, size_t size,
                                   uint64_t *dma_handle, unsigned int gfp_flags);
 void linuxdrv_dma_free_coherent(struct linuxdrv_device *dev, size_t size,

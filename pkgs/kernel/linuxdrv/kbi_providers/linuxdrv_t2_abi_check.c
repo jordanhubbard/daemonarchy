@@ -3,6 +3,7 @@
  * This checks measured numeric ABI facts without importing Linux definitions.
  */
 #include <linux/pci.h>
+#include <linux/dma-mapping.h>
 #include <sound/core.h>
 #include <sound/pcm.h>
 #include <linux/completion.h>
@@ -16,6 +17,11 @@ _Static_assert(__builtin_types_compatible_p(typeof(&ioread32), unsigned int (*)(
 _Static_assert(__builtin_types_compatible_p(typeof(&iowrite32), void (*)(u32, void *)), "iowrite32 ABI");
 _Static_assert(__builtin_types_compatible_p(typeof(&memcpy_fromio), void (*)(void *, const volatile void *, size_t)), "memcpy_fromio ABI");
 _Static_assert(__builtin_types_compatible_p(typeof(&memcpy_toio), void (*)(volatile void *, const void *, size_t)), "memcpy_toio ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&dma_alloc_attrs), void *(*)(struct device *, size_t, dma_addr_t *, gfp_t, unsigned long)), "dma_alloc_attrs ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&dma_free_attrs), void (*)(struct device *, size_t, void *, dma_addr_t, unsigned long)), "dma_free_attrs ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&dma_set_mask), int (*)(struct device *, u64)), "dma_set_mask ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&dma_set_coherent_mask), int (*)(struct device *, u64)), "dma_set_coherent_mask ABI");
+_Static_assert(GFP_KERNEL == 0xcc0 && GFP_ATOMIC == 0x820, "DMA GFP profile");
 SIZE(PCI_DRIVER_SIZE,pci_driver);
 OFF(PCI_DRIVER_NAME,pci_driver,name);
 OFF(PCI_DRIVER_IDS,pci_driver,id_table);

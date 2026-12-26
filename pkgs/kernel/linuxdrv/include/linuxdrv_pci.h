@@ -68,6 +68,10 @@ int linuxdrv_pci_reset_runtime(void);
 unsigned linuxdrv_pci_device_count(void);
 unsigned linuxdrv_pci_driver_count(void);
 unsigned linuxdrv_pci_failed_probe_count(void);
+/* Managed devices only. A DMA hold prevents removal and callback-code release. */
+int linuxdrv_pci_dma_acquire(void *, void **, void **, uint64_t *);
+void linuxdrv_pci_dma_release(void *);
+int linuxdrv_pci_dma_set_mask(void *, uint64_t, int);
 #ifdef _KERNEL
 int linuxdrv_pci_freebsd_init(void);
 int linuxdrv_pci_freebsd_fini(void);

@@ -1,7 +1,7 @@
 /*- SPDX-License-Identifier: BSD-2-Clause
  * Self-authored Linux-target PCI driver fixture. Numeric layout/CRC facts come
  * from the independently checked profile; no Linux driver source is linked.
- * The physical run uses a mock device. Only QEMU's 1b36:0005 is capturable on
+ * The physical run uses a mock device. Only QEMU test devices 1b36:0005 and 1234:11e8 are capturable on
  * the native backend; real T2 functions are never in this ID table.
  */
 static const char name[] __attribute__((used,section(".modinfo")))="name=linuxdrv_pci_probe";
@@ -14,7 +14,8 @@ static const struct version versions[] __attribute__((used,section("__versions")
     VERSION(pci_iomap),VERSION(pci_iounmap),VERSION(pci_dev_get),VERSION(pci_dev_put),VERSION(pci_get_slot),
     VERSION(pci_set_master),VERSION(ioread32),VERSION(iowrite32),VERSION(memcpy_fromio),VERSION(memcpy_toio),
     {0x6b780001,"fixture_pci_mode"},{0x6b780002,"fixture_pci_init_fail"},{0x6b780003,"fixture_pci_event"},
-    {0x6b780004,"fixture_pci_retained_ref"}
+    VERSION(dma_alloc_attrs),VERSION(dma_free_attrs),VERSION(dma_set_mask),VERSION(dma_set_coherent_mask),
+    {0x6b780004,"fixture_pci_retained_ref"},{0x6b780005,"fixture_pci_pause"}
 };
 extern int __pci_register_driver(void *,void *,const char *);
 extern int pci_enable_device(void *),pci_enable_device_mem(void *);
@@ -28,12 +29,58 @@ extern void memcpy_fromio(void *,const volatile void *,unsigned long),memcpy_toi
 extern int fixture_pci_mode(void),fixture_pci_init_fail(void);
 extern void fixture_pci_event(int);
 extern void fixture_pci_retained_ref(void *);
+extern void fixture_pci_pause(void);
+extern int dma_set_mask(void *,unsigned long),dma_set_coherent_mask(void *,unsigned long);
+extern void *dma_alloc_attrs(void *,unsigned long,unsigned long *,unsigned,unsigned long);
+extern void dma_free_attrs(void *,unsigned long,void *,unsigned long,unsigned long);
 struct id { unsigned vendor,device,subvendor,subdevice,class_code,class_mask; unsigned long data; };
 static struct id ids[2];
 static _Alignas(8) unsigned char driver[LDRV_ABI_PCI_DRIVER_SIZE] __attribute__((used));
-static void *mapped,*sibling,*self;
+static void *mapped,*sibling,*self,*dma_device,*dma_buffer;
+static unsigned long dma_address;
+static void write64(unsigned offset,unsigned long value)
+{
+    iowrite32((unsigned)value,(char *)mapped+offset);
+    iowrite32((unsigned)(value>>32),(char *)mapped+offset+4);
+}
+static int dma_transfer(unsigned long source,unsigned long destination,unsigned command)
+{
+    unsigned n;
+    write64(0x80,source); write64(0x88,destination); write64(0x90,1024);
+    iowrite32(command,(char *)mapped+0x98);
+    for(n=0;n<200;n++) {
+        if(!(ioread32((char *)mapped+0x98)&1)) return 0;
+        fixture_pci_pause();
+    }
+    return -5;
+}
+static int test_dma(void *device)
+{
+    unsigned n;
+    unsigned char *data;
+    dma_device=(char *)device+LDRV_ABI_PCI_DEV_DEVICE;
+    if(*(unsigned long *)((char *)dma_device+LDRV_ABI_DEVICE_COHERENT_DMA_MASK)!=0xffffffffUL ||
+        **(unsigned long **)((char *)dma_device+LDRV_ABI_DEVICE_DMA_MASK)!=0xffffffffUL) return -5;
+    if(dma_set_mask(dma_device,0x1fffffffffUL) || dma_set_coherent_mask(dma_device,0xffffffffUL)) return -5;
+    if(*(unsigned long *)((char *)dma_device+LDRV_ABI_DEVICE_COHERENT_DMA_MASK)!=0xffffffffUL ||
+        **(unsigned long **)((char *)dma_device+LDRV_ABI_DEVICE_DMA_MASK)!=0x1fffffffffUL) return -5;
+    dma_buffer=dma_alloc_attrs(dma_device,8192,&dma_address,0xcc0,0);
+    if(!dma_buffer || (dma_address&4095) || dma_address>0xffffffffUL-8191) return -5;
+    if(dma_set_coherent_mask(dma_device,0x1fffffffffUL)!=-16) return -5;
+    data=dma_buffer;
+    for(n=0;n<8192;n++) if(data[n]) return -5;
+    for(n=0;n<1024;n++) data[n]=(unsigned char)(n*17+31);
+    pci_set_master(device);
+    if(dma_transfer(dma_address,0x40000,1) || dma_transfer(0x40000,dma_address+4096,3)) return -5;
+    for(n=0;n<1024;n++) if(data[4096+n]!=(unsigned char)(n*17+31)) return -5;
+    /* Invalid frees must retain the DMA hold and leave the mapping usable. */
+    dma_free_attrs(dma_device,8191,dma_buffer,dma_address,0);
+    if(dma_set_coherent_mask(dma_device,0xffffffffUL)!=-16) return -5;
+    return 0;
+}
 static void drop_reference(void)
 {
+    if(dma_buffer) { dma_free_attrs(dma_device,8192,dma_buffer,dma_address,0); dma_buffer=0; }
     if(self) { pci_dev_put(self); self=0; }
     if(sibling) { pci_dev_put(sibling); sibling=0; }
 }
@@ -59,6 +106,8 @@ static int probe(void *device,const struct id *id)
         if(!sibling || word(sibling,LDRV_ABI_PCI_DEV_VENDOR)!=0x2005106b ||
             pointer(sibling,LDRV_ABI_PCI_DEV_BUS)!=pointer(device,LDRV_ABI_PCI_DEV_BUS)) goto fail;
         pci_set_master(sibling);
+    } else if(fixture_pci_mode()==2) {
+        if(ioread32(mapped)!=0x010000ed || test_dma(device)) goto fail;
     } else {
         /* QEMU pci-testdev test 0 is a byte-write test. Read the descriptor
          * through the MMIO adapter, then verify the device's write counter. */
@@ -74,7 +123,7 @@ static int probe(void *device,const struct id *id)
     /* Unmapping must retain the reservation; mapping again must reactivate it. */
     pci_iounmap(device,mapped); mapped=0;
     mapped=pci_iomap(device,0,0); if(!mapped) goto fail;
-    if(fixture_pci_mode()!=0 && ioread32((char *)mapped+12)!=1) goto fail;
+    if(fixture_pci_mode()==1 && ioread32((char *)mapped+12)!=1) goto fail;
     /* Releasing the reservation must leave the independent mapping valid. */
     pci_release_regions(device);
     if(pci_request_regions(device,"foreign pci fixture again")) goto fail;
@@ -82,6 +131,8 @@ static int probe(void *device,const struct id *id)
     if(fixture_pci_init_fail()==2) {
         /* Force failed-probe cleanup to remain busy until the native test
          * releases this reference, proving the native softc stays alive. */
+        /* EDU must be retained by DMA alone, not the ordinary self reference. */
+        if(fixture_pci_mode()==2) { pci_dev_put(self); self=0; }
         fixture_pci_retained_ref(drop_reference);
         fixture_pci_event(6);
         return -5;
@@ -96,8 +147,7 @@ fail:
 static void remove_device(void *device)
 {
     fixture_pci_event(2);
-    if(sibling) { pci_dev_put(sibling); sibling=0; }
-    if(self) { pci_dev_put(self); self=0; }
+    drop_reference();
     if(mapped) { pci_iounmap(device,mapped); mapped=0; }
     pci_release_regions(device);
     pci_disable_device(device);
@@ -108,8 +158,8 @@ int init_module(void)
     int error;
     __asm__ volatile("movq $driver,%0":"=r"(object));
     /* Synthetic vendor ffff must never match a real present PCI function. */
-    ids[0].vendor=fixture_pci_mode()==0 ? 0xffff : 0x1b36;
-    ids[0].device=fixture_pci_mode()==0 ? 0xff01 : 0x0005;
+    ids[0].vendor=fixture_pci_mode()==0 ? 0xffff : fixture_pci_mode()==2 ? 0x1234 : 0x1b36;
+    ids[0].device=fixture_pci_mode()==0 ? 0xff01 : fixture_pci_mode()==2 ? 0x11e8 : 0x0005;
     ids[0].subvendor=ids[0].subdevice=~0U;
     put_pointer(object,LDRV_ABI_PCI_DRIVER_NAME,"foreign pci fixture");
     put_pointer(object,LDRV_ABI_PCI_DRIVER_IDS,ids);

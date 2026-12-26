@@ -13,6 +13,7 @@ kmod(
         "s:compat/linuxkpi/kbi_providers/linuxdrv_timer.c",
         "s:compat/linuxkpi/kbi_providers/linuxdrv_workqueue.c",
         "s:compat/linuxkpi/kbi_providers/linuxdrv_irq.c",
+        "s:compat/linuxkpi/kbi_providers/linuxdrv_dma.c",
     ],
     export_syms_kind = "yes",
 )

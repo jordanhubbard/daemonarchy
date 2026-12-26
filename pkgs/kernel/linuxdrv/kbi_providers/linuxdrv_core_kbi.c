@@ -8,9 +8,8 @@
  * binary Linux .ko drivers:
  *   - In _KERNEL, memory (lkpi_kmalloc / lkpi_kvmalloc / lkpi_kfree), RCU
  *     (linux_rcu_read_lock / unlock / synchronize_rcu), firmware
- *     (firmware_get / firmware_put), and contiguous DMA (contigmalloc +
- *     pmap_kextract) delegate directly to linuxkpi.ko and FreeBSD VM/kernel
- *     primitives with zero duplication.
+ *     (firmware_get / firmware_put) delegate to native kernel primitives.
+ *   - Coherent DMA delegates to the owning bus backend in linuxdrv_dma.c.
  *   - Carries zero driver-specific or board-specific logic.
  */
 
@@ -47,7 +46,6 @@ extern void  linux_synchronize_rcu(unsigned int type);
 #include <string.h>
 #endif
 
-#define LNX_DEV_DMA_MASK_PTR_OFF 0x228U /* offsetof(struct device, dma_mask) */
 
 struct linuxdrv_firmware_wrap {
     size_t size;
@@ -280,52 +278,6 @@ linuxdrv_synchronize_rcu(void)
 #endif
 }
 
-void *
-linuxdrv_dma_alloc_coherent(struct linuxdrv_device *dev, size_t size,
-                            uint64_t *dma_handle, unsigned int gfp_flags)
-{
-    size_t alloc_sz = (size < 4096U) ? 4096U : size;
-    (void)dev;
-    (void)gfp_flags;
-#ifdef _KERNEL
-    {
-        void *va = contigmalloc(alloc_sz, M_DEVBUF, M_NOWAIT | M_ZERO,
-                                0UL, ~0UL, PAGE_SIZE, 0UL);
-        if (va == NULL)
-            return NULL;
-        if (dma_handle != NULL)
-            *dma_handle = (uint64_t)pmap_kextract((vm_offset_t)va);
-        return va;
-    }
-#else
-    {
-        void *raw = core_alloc_zero(alloc_sz + 4096U, 0);
-        if (raw == NULL)
-            return NULL;
-        raw = (void *)(((uintptr_t)raw + 4095ULL) & ~(uintptr_t)4095ULL);
-        if (dma_handle != NULL)
-            *dma_handle = 0x40000000ULL;
-        return raw;
-    }
-#endif
-}
-
-void
-linuxdrv_dma_free_coherent(struct linuxdrv_device *dev, size_t size,
-                           void *cpu_addr, uint64_t dma_handle)
-{
-    size_t alloc_sz = (size < 4096U) ? 4096U : size;
-    (void)dev;
-    (void)dma_handle;
-    if (cpu_addr == NULL)
-        return;
-#ifdef _KERNEL
-    contigfree(cpu_addr, alloc_sz, M_DEVBUF);
-#else
-    (void)alloc_sz;
-#endif
-}
-
 /* ---------------- Binary Linux 6.12 Core Trampolines ---------------- */
 
 static int
@@ -399,43 +351,10 @@ tramp_kfree(const void *p)
     core_free_ptr(p);
 }
 
-static void *
-tramp_dma_alloc_attrs(void *dev, size_t size, uint64_t *dma_handle,
-                      unsigned int gfp, unsigned long attrs)
-{
-    (void)attrs;
-    return linuxdrv_dma_alloc_coherent((struct linuxdrv_device *)dev, size,
-                                       dma_handle, gfp);
-}
-
-static void
-tramp_dma_free_attrs(void *dev, size_t size, void *cpu_addr,
-                     uint64_t dma_handle, unsigned long attrs)
-{
-    (void)attrs;
-    linuxdrv_dma_free_coherent((struct linuxdrv_device *)dev, size,
-                               cpu_addr, dma_handle);
-}
-
-static int
-tramp_dma_set_mask(void *dev, uint64_t mask)
-{
-    uint64_t *mp = NULL;
-    if (dev != NULL) {
-        memcpy(&mp, (const uint8_t *)dev + LNX_DEV_DMA_MASK_PTR_OFF, sizeof(mp));
-        if (mp != NULL)
-            *mp = mask;
-    }
-    return 0;
-}
-
-static int
-tramp_dma_set_coherent_mask(void *dev, uint64_t mask)
-{
-    (void)dev;
-    (void)mask;
-    return 0;
-}
+static int tramp_dma_set_mask(void *dev, uint64_t mask)
+{ return linuxdrv_dma_set_mask(dev, mask, 0); }
+static int tramp_dma_set_coherent_mask(void *dev, uint64_t mask)
+{ return linuxdrv_dma_set_mask(dev, mask, 1); }
 
 static uint64_t
 tramp_ktime_get_raw(void)
@@ -662,10 +581,10 @@ static const struct linuxdrv_symbol g_core_syms[] = {
     CORE_FN(dev_err_probe, tramp_dev_err_probe),
     CORE_FN(devm_kmalloc, tramp_devm_kmalloc),
     CORE_FN(devm_request_threaded_irq, tramp_devm_request_threaded_irq),
-    CORE_FN(dma_alloc_attrs, tramp_dma_alloc_attrs),
-    CORE_FN(dma_free_attrs, tramp_dma_free_attrs),
-    CORE_FN(dma_set_coherent_mask, tramp_dma_set_coherent_mask),
-    CORE_FN(dma_set_mask, tramp_dma_set_mask),
+    SYNC_FN(dma_alloc_attrs, linuxdrv_dma_alloc_attrs),
+    SYNC_FN(dma_free_attrs, linuxdrv_dma_free_attrs),
+    SYNC_FN(dma_set_coherent_mask, tramp_dma_set_coherent_mask),
+    SYNC_FN(dma_set_mask, tramp_dma_set_mask),
     CORE_FN(kfree, tramp_kfree),
     CORE_FN(kmemdup_noprof, tramp_kmemdup_noprof),
     CORE_FN(krealloc_noprof, tramp_krealloc_noprof),
