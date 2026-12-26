@@ -23,6 +23,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <pthread.h>
+#include <sched.h>
 
 static int g_host_callback_sum;
 
@@ -310,10 +312,138 @@ static void test_version_and_unload_guards(void)
     assert(linuxdrv_loader_ctx_destroy(ctx) == 0);
 }
 
+
+static unsigned callback_exit_count;
+static int callback_refuse_cleanup;
+static int failed_callback_init(void) { return LINUXDRV_ERR_IO; }
+static int callback_prepare_hook(const struct linuxdrv_loaded_module *module)
+{
+    assert(module->state == LINUXDRV_MOD_LIVE || module->state == LINUXDRV_MOD_RELOCATED);
+    return callback_refuse_cleanup ? LINUXDRV_ERR_BUSY : 0;
+}
+static struct linuxdrv_callback_ref *exit_release_ref;
+static void callback_exit_hook(void)
+{
+    callback_exit_count++;
+    if (exit_release_ref != NULL) {
+        linuxdrv_callback_release(exit_release_ref);
+        exit_release_ref = NULL;
+    }
+}
+struct lease_race {
+    const void *fn;
+    unsigned ready, release;
+};
+static void *lease_worker(void *argument)
+{
+    struct lease_race *race = argument;
+    struct linuxdrv_callback_ref *ref;
+    unsigned i;
+    assert(linuxdrv_callback_acquire(race->fn, &ref) == 0);
+    __atomic_add_fetch(&race->ready, 1, __ATOMIC_RELEASE);
+    while (!__atomic_load_n(&race->release, __ATOMIC_ACQUIRE)) sched_yield();
+    linuxdrv_callback_release(ref);
+    for (i = 0; i < 4000; i++) {
+        int error = linuxdrv_callback_acquire(race->fn, &ref);
+        assert(error == LINUXDRV_ERR_BUSY || error == LINUXDRV_ERR_NOENT);
+        assert(ref == NULL);
+    }
+    return NULL;
+}
+static void test_callback_lifetimes(void)
+{
+    uint8_t ko[4096];
+    size_t used = build_synthetic_ko(ko, sizeof(ko), linuxdrv_host_elf_machine(),
+        "callbacks", "GPL v2", "6.12.6 SMP", "host_kbi_add_hook", NULL);
+    struct linuxdrv_loader_ctx *ctx = linuxdrv_loader_ctx_create(12);
+    struct linuxdrv_loaded_module *m;
+    struct linuxdrv_callback_ref *ref, *other;
+    struct linuxdrv_symbol sym = { .name = "host_kbi_add_hook",
+        .addr = (uintptr_t)(const void *)&host_kbi_add_hook, .is_func = 1 };
+    struct linuxdrv_kbi_provider provider = {
+        .name = "callbacks", .syms = &sym, .sym_count = 1,
+        .prepare_unload = callback_prepare_hook,
+    };
+    const void *fn;
+    struct lease_race race;
+    pthread_t threads[4];
+    unsigned i;
+    assert(ctx);
+    linuxdrv_loader_set_allow_unsigned(ctx, 1);
+    assert(linuxdrv_loader_register_provider(ctx, &provider) == 0);
+    assert(linuxdrv_callback_acquire((const void *)1, NULL) == LINUXDRV_ERR_INVAL);
+    assert(linuxdrv_callback_acquire((const void *)1, &ref) == LINUXDRV_ERR_NOENT && ref == NULL);
+
+    /* Failed/unfinished initialization cannot free queued callback code. */
+    assert(linuxdrv_elf_load_buffer(ctx, ko, used, "", 0, &m) == 0);
+    fn = (const void *)(uintptr_t)m->init_fn;
+    assert(linuxdrv_callback_acquire(m->rw_base, &ref) == LINUXDRV_ERR_NOENT);
+    assert(linuxdrv_callback_acquire(fn, &ref) == 0);
+    m->init_fn = failed_callback_init;
+    m->exit_fn = callback_exit_hook;
+    assert(linuxdrv_module_init_run(m) == LINUXDRV_ERR_IO);
+    callback_refuse_cleanup = 1;
+    assert(linuxdrv_module_unload(m) == LINUXDRV_ERR_BUSY);
+    assert(m->state == LINUXDRV_MOD_RELOCATED && provider.active_modules == 1);
+    callback_refuse_cleanup = 0;
+    assert(linuxdrv_module_unload(m) == LINUXDRV_ERR_BUSY);
+    assert(m->state == LINUXDRV_MOD_UNLOADING && callback_exit_count == 0);
+    assert(linuxdrv_callback_acquire(fn, &other) == LINUXDRV_ERR_BUSY && other == NULL);
+    assert(linuxdrv_module_init_run(m) == LINUXDRV_ERR_BUSY);
+    assert(linuxdrv_loader_ctx_destroy(ctx) == LINUXDRV_ERR_BUSY);
+    linuxdrv_callback_release(ref);
+    assert(linuxdrv_module_unload(m) == 0);
+    assert(linuxdrv_callback_acquire(fn, &ref) == LINUXDRV_ERR_NOENT);
+
+    /* Exit executes exactly once; outstanding callbacks leave a drainable
+     * UNLOADING module, and no callback may newly enter its closing arena. */
+    assert(linuxdrv_elf_load_buffer(ctx, ko, used, "", 0, &m) == 0);
+    assert(linuxdrv_module_init_run(m) == 0);
+    m->exit_fn = callback_exit_hook;
+    fn = (const void *)(uintptr_t)m->init_fn;
+    assert(linuxdrv_callback_acquire(fn, &ref) == 0);
+    callback_exit_count = 0;
+    assert(linuxdrv_module_unload(m) == LINUXDRV_ERR_BUSY);
+    assert(callback_exit_count == 1 && m->state == LINUXDRV_MOD_UNLOADING);
+    assert(linuxdrv_module_exit_run(m) == LINUXDRV_ERR_BUSY);
+    assert(linuxdrv_loader_module_count(ctx) == 1);
+    linuxdrv_callback_release(ref);
+    assert(linuxdrv_module_exit_run(m) == 0);
+    assert(m->state == LINUXDRV_MOD_RELOCATED && callback_exit_count == 1);
+    assert(linuxdrv_module_unload(m) == 0);
+
+    /* Normal exit can synchronously drain/cancel its own queued callbacks. */
+    assert(linuxdrv_elf_load_buffer(ctx, ko, used, "", 0, &m) == 0);
+    assert(linuxdrv_module_init_run(m) == 0);
+    m->exit_fn = callback_exit_hook;
+    assert(linuxdrv_callback_acquire((const void *)(uintptr_t)m->init_fn, &exit_release_ref) == 0);
+    assert(linuxdrv_module_unload(m) == 0);
+    assert(exit_release_ref == NULL && callback_exit_count == 2);
+
+    /* IRQ/worker lookup and release race the arena's close/removal barrier. */
+    assert(linuxdrv_elf_load_buffer(ctx, ko, used, "", 0, &m) == 0);
+    assert(linuxdrv_module_init_run(m) == 0);
+    memset(&race, 0, sizeof(race));
+    race.fn = (const void *)(uintptr_t)m->init_fn;
+    for (i = 0; i < 4; i++) assert(pthread_create(&threads[i], NULL, lease_worker, &race) == 0);
+    while (__atomic_load_n(&race.ready, __ATOMIC_ACQUIRE) != 4) sched_yield();
+    assert(linuxdrv_module_unload(m) == LINUXDRV_ERR_BUSY);
+    __atomic_store_n(&race.release, 1, __ATOMIC_RELEASE);
+    {
+        int error;
+        while ((error = linuxdrv_module_unload(m)) == LINUXDRV_ERR_BUSY) sched_yield();
+        assert(error == 0);
+    }
+    for (i = 0; i < 4; i++) assert(pthread_join(threads[i], NULL) == 0);
+    assert(linuxdrv_loader_module_count(ctx) == 0);
+    assert(linuxdrv_loader_ctx_destroy(ctx) == 0);
+}
+
 int
 main(void)
 {
     test_version_and_unload_guards();
+    test_callback_lifetimes();
     uint8_t ko_arm64[4096], ko_x64[4096], ko_16k[4096], ko_prop[4096], ko_consumer[4096];
     size_t sz_arm64, sz_x64, sz_16k, sz_prop, sz_consumer;
     char sha_hex[LINUXDRV_SHA256_HEX_LEN];

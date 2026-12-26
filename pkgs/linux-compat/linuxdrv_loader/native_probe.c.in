@@ -7,6 +7,7 @@
 #include <sys/errno.h>
 #include <sys/kernel.h>
 #include <sys/module.h>
+#include <machine/cpufunc.h>
 #include <vm/vm.h>
 #include <vm/vm_param.h>
 #include <vm/pmap.h>
@@ -17,6 +18,9 @@ probe_cycle(void)
 {
     struct linuxdrv_loader_ctx *ctx;
     struct linuxdrv_loaded_module *module = NULL;
+    struct linuxdrv_callback_ref *lease = NULL, *other = NULL;
+    unsigned long irq_flags;
+    const void *callback;
     char digest[LINUXDRV_SHA256_HEX_LEN];
     int error, cleanup_error;
 
@@ -34,6 +38,24 @@ probe_cycle(void)
         error = LINUXDRV_ERR_RANGE;
     if (error == 0)
         error = linuxdrv_module_init_run(module);
+    if (error == 0) {
+        callback = (const void *)(uintptr_t)module->init_fn;
+        irq_flags = intr_disable();
+        error = linuxdrv_callback_acquire(callback, &lease);
+        intr_restore(irq_flags);
+        if (error == 0) {
+            cleanup_error = linuxdrv_module_unload(module);
+            if (cleanup_error != LINUXDRV_ERR_BUSY) {
+                error = LINUXDRV_ERR_IO;
+                if (cleanup_error == 0) { module = NULL; lease = NULL; }
+            } else if (linuxdrv_callback_acquire(callback, &other) != LINUXDRV_ERR_BUSY)
+                error = LINUXDRV_ERR_IO;
+        }
+    }
+    linuxdrv_callback_release(other);
+    irq_flags = intr_disable();
+    linuxdrv_callback_release(lease);
+    intr_restore(irq_flags);
     if (module != NULL) {
         cleanup_error = linuxdrv_module_unload(module);
         if (error == 0)
@@ -65,7 +87,8 @@ probe_modevent(module_t mod __unused, int event, void *arg __unused)
             return error;
     }
     printf("linuxdrv_native_test: PASS: 32 Linux ELF signed-address "
-        "relocation/init/unload cycles; hardware not exercised\n");
+        "relocation/init/unload cycles and callback lease refusal/drain; "
+        "hardware not exercised\n");
     return 0;
 }
 

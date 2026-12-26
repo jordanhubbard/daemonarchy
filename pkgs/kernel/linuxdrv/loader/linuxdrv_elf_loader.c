@@ -43,6 +43,7 @@ MALLOC_DEFINE(M_LINUXDRV, "linuxdrv", "Daemonarchy Linux binary .ko loader");
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <sched.h>
 #include <sys/mman.h>
 #if defined(__APPLE__)
 #include <libkern/OSCacheControl.h>
@@ -51,6 +52,110 @@ MALLOC_DEFINE(M_LINUXDRV, "linuxdrv", "Daemonarchy Linux binary .ko loader");
 #define LDRV_ZALLOC(sz) calloc(1, (sz))
 #define LDRV_FREE(p)    free((p))
 #endif
+
+/* The callback registry has a separate IRQ-safe lock: queued work must never
+ * acquire the sleeping KLD/context lock held by the thread draining that work.
+ * Nodes remain allocated until the module arena can be freed. */
+struct linuxdrv_callback_ref {
+    struct linuxdrv_loaded_module *module;
+    unsigned references, closing;
+    struct linuxdrv_callback_ref *next;
+};
+static struct linuxdrv_callback_ref *callback_registry;
+#ifdef _KERNEL
+static struct mtx callback_mtx;
+MTX_SYSINIT(linuxdrv_callback_mtx, &callback_mtx, "linuxdrv callbacks", MTX_SPIN);
+static void callback_lock(void) { mtx_lock_spin(&callback_mtx); }
+static void callback_unlock(void) { mtx_unlock_spin(&callback_mtx); }
+#else
+static unsigned char callback_gate;
+static void callback_lock(void)
+{
+    while (__atomic_test_and_set(&callback_gate, __ATOMIC_ACQUIRE)) sched_yield();
+}
+static void callback_unlock(void) { __atomic_clear(&callback_gate, __ATOMIC_RELEASE); }
+#endif
+static int callback_register(struct linuxdrv_loaded_module *module)
+{
+    struct linuxdrv_callback_ref *ref = LDRV_ZALLOC(sizeof(*ref));
+    if (ref == NULL) return LINUXDRV_ERR_NOMEM;
+    ref->module = module;
+    callback_lock();
+    ref->next = callback_registry;
+    callback_registry = ref;
+    callback_unlock();
+    return 0;
+}
+int linuxdrv_callback_acquire(const void *fn, struct linuxdrv_callback_ref **out)
+{
+    struct linuxdrv_callback_ref *ref;
+    uintptr_t address = (uintptr_t)fn;
+    int error = LINUXDRV_ERR_NOENT;
+    if (out == NULL) return LINUXDRV_ERR_INVAL;
+    *out = NULL;
+    callback_lock();
+    for (ref = callback_registry; ref != NULL; ref = ref->next) {
+        struct linuxdrv_loaded_module *module = ref->module;
+        uintptr_t base = (uintptr_t)module->exec_base;
+        if (address < base || address - base >= module->exec_size) continue;
+        if (ref->closing) { error = LINUXDRV_ERR_BUSY; break; }
+        if (module->e_machine != linuxdrv_host_elf_machine()) {
+            error = LINUXDRV_ERR_NOEXEC; break;
+        }
+        if (ref->references == UINT32_MAX) { error = LINUXDRV_ERR_BUSY; break; }
+        ref->references++;
+        *out = ref;
+        error = 0;
+        break;
+    }
+    callback_unlock();
+    return error;
+}
+void linuxdrv_callback_release(struct linuxdrv_callback_ref *ref)
+{
+    if (ref == NULL) return;
+    callback_lock();
+#ifdef _KERNEL
+    KASSERT(ref->references != 0, ("linuxdrv callback lease underflow"));
+#else
+    if (ref->references == 0) abort();
+#endif
+    ref->references--;
+    callback_unlock();
+}
+/* Closing is irreversible until a deliberate reinitialization. A module's exit
+ * may cancel/drain callbacks first; any survivors retain the arena while the
+ * loader reports BUSY. No new callbacks can enter after this barrier. */
+static int callback_close(struct linuxdrv_loaded_module *module)
+{
+    struct linuxdrv_callback_ref *ref;
+    int error = LINUXDRV_ERR_NOENT;
+    callback_lock();
+    for (ref = callback_registry; ref != NULL; ref = ref->next) if (ref->module == module) {
+        ref->closing = 1;
+        error = ref->references ? LINUXDRV_ERR_BUSY : 0;
+        break;
+    }
+    callback_unlock();
+    return error;
+}
+static void callback_reopen(struct linuxdrv_loaded_module *module)
+{
+    struct linuxdrv_callback_ref *ref;
+    callback_lock();
+    for (ref = callback_registry; ref != NULL; ref = ref->next)
+        if (ref->module == module) { ref->closing = 0; break; }
+    callback_unlock();
+}
+static void callback_forget(struct linuxdrv_loaded_module *module)
+{
+    struct linuxdrv_callback_ref **link, *ref = NULL;
+    callback_lock();
+    for (link = &callback_registry; *link != NULL; link = &(*link)->next)
+        if ((*link)->module == module) { ref = *link; *link = ref->next; break; }
+    callback_unlock();
+    LDRV_FREE(ref);
+}
 
 /* Minimal self-contained ELF64 definitions (avoids host header drift). */
 #define LDRV_EI_NIDENT     16
@@ -1746,6 +1851,9 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
         return LINUXDRV_OK;
     }
 
+    rc = callback_register(mod);
+    if (rc != 0) goto fail;
+
     /* Acquire refcounts on provider modules and exported .ko dependencies now that load succeeded. */
     {
         uint32_t d;
@@ -1796,9 +1904,12 @@ linuxdrv_module_init_run(struct linuxdrv_loaded_module *mod)
         return LINUXDRV_ERR_INVAL;
     if (mod->state == LINUXDRV_MOD_LIVE)
         return LINUXDRV_ERR_EXIST;
+    if (mod->state != LINUXDRV_MOD_RELOCATED)
+        return LINUXDRV_ERR_BUSY;
     if (mod->e_machine != linuxdrv_host_elf_machine())
         return LINUXDRV_ERR_NOEXEC;
 
+    callback_reopen(mod);
     if (mod->init_fn == NULL) {
         /* Pure helper modules (e.g. drm_shmem_helper.ko, drm_dma_helper.ko) have no init_module. */
         mod->state = LINUXDRV_MOD_LIVE;
@@ -1811,12 +1922,9 @@ linuxdrv_module_init_run(struct linuxdrv_loaded_module *mod)
     return rc;
 }
 
-int
-linuxdrv_module_exit_run(struct linuxdrv_loaded_module *mod)
+static int module_prepare_unload(struct linuxdrv_loaded_module *mod)
 {
     uint32_t i;
-    if (mod == NULL || mod->state != LINUXDRV_MOD_LIVE)
-        return LINUXDRV_ERR_INVAL;
     for (i = 0; i < mod->dep_provider_count; i++) {
         struct linuxdrv_kbi_provider *p = mod->dep_providers[i];
         if (p->prepare_unload) {
@@ -1824,9 +1932,27 @@ linuxdrv_module_exit_run(struct linuxdrv_loaded_module *mod)
             if (error) return error;
         }
     }
+    return 0;
+}
+
+int
+linuxdrv_module_exit_run(struct linuxdrv_loaded_module *mod)
+{
+    int error;
+    if (mod == NULL) return LINUXDRV_ERR_INVAL;
+    if (mod->state == LINUXDRV_MOD_UNLOADING) {
+        int error = callback_close(mod);
+        if (error == 0) mod->state = LINUXDRV_MOD_RELOCATED;
+        return error;
+    }
+    if (mod->state != LINUXDRV_MOD_LIVE) return LINUXDRV_ERR_INVAL;
+    error = module_prepare_unload(mod);
+    if (error != 0) return error;
     mod->state = LINUXDRV_MOD_UNLOADING;
     if (mod->exit_fn != NULL && mod->e_machine == linuxdrv_host_elf_machine())
         (void)linuxdrv_call0((const void *)(uintptr_t)mod->exit_fn);
+    if (callback_close(mod) != 0)
+        return LINUXDRV_ERR_BUSY;
     mod->state = LINUXDRV_MOD_RELOCATED;
     return LINUXDRV_OK;
 }
@@ -1836,6 +1962,7 @@ linuxdrv_module_unload(struct linuxdrv_loaded_module *mod)
 {
     struct linuxdrv_loader_ctx *ctx;
     struct linuxdrv_loaded_module **pp;
+    int exited = 0;
 
     if (mod == NULL || mod->ctx == NULL)
         return LINUXDRV_ERR_INVAL;
@@ -1846,6 +1973,24 @@ linuxdrv_module_unload(struct linuxdrv_loaded_module *mod)
     if (mod->state == LINUXDRV_MOD_LIVE) {
         int error = linuxdrv_module_exit_run(mod);
         if (error) return error;
+        exited = 1;
+    }
+
+    if (!exited && mod->state == LINUXDRV_MOD_RELOCATED) {
+        /* A failed initializer may already have registered native resources.
+         * Providers must be able to refuse or detach them before code is freed.
+         * The foreign exit function is not called after failed initialization. */
+        int error = module_prepare_unload(mod);
+        if (error != 0) return error;
+    }
+
+    /* Also covers failed initialization and a previous exit with callbacks
+     * still draining. Never invoke exit twice and never free their code. */
+    {
+        int error;
+        mod->state = LINUXDRV_MOD_UNLOADING;
+        error = callback_close(mod);
+        if (error != 0) return error;
     }
 
     for (pp = &ctx->modules; *pp != NULL; pp = &(*pp)->next) {
@@ -1865,6 +2010,7 @@ linuxdrv_module_unload(struct linuxdrv_loaded_module *mod)
                 mod->dep_providers[d]->active_modules--;
         }
     }
+    callback_forget(mod);
     ldrv_arena_free(mod->arena_base, mod->arena_size);
     LDRV_FREE(mod);
     return LINUXDRV_OK;

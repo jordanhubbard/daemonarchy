@@ -22,6 +22,7 @@ cc_test(
     name = "linuxdrv_elf_loader_test",
     size = "small",
     srcs = ["linuxdrv_elf_loader_test.c"],
+    linkopts = ["-pthread"],
     copts = [
         "-Wall",
         "-Wextra",

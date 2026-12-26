@@ -1859,7 +1859,8 @@ remains open; report files do not establish a passing gate.
   - [x] Add binary PCI/PCM adapters and native newbus/sound(4) backends, version checks and busy-unload guards.
   - [x] Pin the unmodified T2 binary separately and audit actual imports/CRCs on native FreeBSD.
   - [x] Implement measured amd64 foreign mutex/spin/completion semantics, CRC and per-symbol architecture checks; pass host sanitizers, native VM and three physical test cycles with old-provider ABI refusal.
-  - [ ] Complete workqueues/timers and asynchronous lifetime, streaming DMA, PCI regions/sibling references, ALSA locks/jacks and USB HCD bridge.
+  - [x] Add IRQ-safe callback leases, draining unload and failed-initializer cleanup/refusal; verify races with host sanitizers and kernel fixture tests.
+  - [ ] Integrate leases into workqueues/timers and device callbacks; complete streaming DMA, PCI regions/sibling references, ALSA locks/jacks and USB HCD bridge.
   - [ ] Qualify full T2 transport replacement in a matching boot environment with rollback and measured performance.
 - **Evidence:**
   - [x] Native targeted module build and sanitizer tests; actual driver dry load fails closed.

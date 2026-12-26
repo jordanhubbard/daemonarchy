@@ -258,6 +258,53 @@ the matching native kernel audit reaches missing-import rejection (-2).
 Neither invokes the T2 initializer. Workqueue/timer callback ownership,
 streaming DMA and USB HCD integration remain required before takeover.
 
+## Callback lifetime follow-up, 2026-12-26
+
+The loader now provides `linuxdrv_callback_acquire` and
+`linuxdrv_callback_release`. A separate IRQ-safe registry maps executable
+callback addresses to their owning module and holds its arena across queued or
+running callbacks. Native clients must acquire before publishing a callback
+and release only after cancellation/drain or its final return. These leases
+are separate from the sleeping KLD lock, so a draining thread does not block
+the worker that must release its reference.
+
+Module exit can cancel and drain its callbacks normally. If a callback survives
+exit, unload returns BUSY, keeps the module/providers/arena registered, and
+closes admission to new callbacks. A later unload can finish after references
+drain, without invoking exit twice. Failed initialization also retains callback
+code and invokes provider cleanup/refusal hooks before freeing resources; its
+foreign exit function is not invoked. The kernel loader's module count includes
+such retained failures.
+
+Host tests cover failed initialization and provider cleanup refusal, exactly-once
+exit, exit-time cancellation, context destruction refusal, and four worker
+threads racing callback admission/release against arena removal. They pass with
+address/undefined-behavior sanitizers on the controller and native FreeBSD; the
+controller also passes ThreadSanitizer. The native fixture additionally acquires
+and releases leases with interrupts disabled and checks BUSY followed by a
+successful drain/unload through 32 cycles in a disposable guest and on the
+physical MacBook.
+
+Latest unsigned artifacts passed the revised native guest and physical trials:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Callback-aware loader | `c7e9b79888055df87c0b88cda8c579b33f0a31819759116f74e848c374341913` |
+| Matching core provider | `db2ce52d4bfd98a20631372e380e238bc1eb631c8815aa6ed1cb391ba859130f` |
+| Native callback/placement fixture KLD | `9a3d803a782ec3b6b11879ac2459d497d1474bfb91ccc65053bcd895d0f4442c` |
+| Native synchronization test KLD | `d6a0b14a2fc770ba595908bc2445d1d65dda60493b9354c5b0e160a70f7791d2` |
+| Real T2 rejection-audit KLD | `38d9cd5bce8f670d07e15a68630472959505048df50444cf48c606e8983ca1f8` |
+
+The real-binary negative audit again passed missing-path, wrong-digest and
+missing-import rejection. All test KLDs unloaded normally, the temporary path
+was cleared, and native Apple BCE remained attached. Native sound devices were
+still HDMI-only; no Apple speaker/headphone endpoint is claimed.
+
+These are lifetime primitives for the forthcoming workqueue/timer adapters.
+Existing IRQ, PCM and USB callback paths do not gain leases automatically;
+each must integrate the API and prove cancellation/drain before hardware
+acceptance. The pinned T2 initializer has still not run.
+
 ## Remaining implementation and acceptance
 
 1. Complete core workqueues, timers and asynchronous lifetime handling on top

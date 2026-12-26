@@ -178,6 +178,15 @@ int linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
                              uint32_t flags,
                              struct linuxdrv_loaded_module **out_mod);
 
+/* Callback leases pin the executable arena across queued/running work or timers.
+ * Acquire before publishing a callback; release only after cancellation/drain or
+ * the final callback return. Context load/init/exit/unload remain serialized by
+ * the caller; lease acquire/release may run concurrently, including in IRQs.
+ */
+struct linuxdrv_callback_ref;
+int linuxdrv_callback_acquire(const void *fn, struct linuxdrv_callback_ref **out);
+void linuxdrv_callback_release(struct linuxdrv_callback_ref *ref);
+
 int linuxdrv_module_init_run(struct linuxdrv_loaded_module *mod);
 int linuxdrv_module_exit_run(struct linuxdrv_loaded_module *mod);
 int linuxdrv_module_unload(struct linuxdrv_loaded_module *mod);
