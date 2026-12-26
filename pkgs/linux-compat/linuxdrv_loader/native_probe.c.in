@@ -1,0 +1,77 @@
+/*- SPDX-License-Identifier: BSD-2-Clause
+ * A manual test KLD for the real kernel allocator, relocator and call gates.
+ * The generated prefix embeds native_fixture.c's Linux-target ELF bytes.
+ */
+#include <sys/param.h>
+#include <sys/systm.h>
+#include <sys/errno.h>
+#include <sys/kernel.h>
+#include <sys/module.h>
+#include <vm/vm.h>
+#include <vm/vm_param.h>
+#include <vm/pmap.h>
+#include <compat/linuxkpi/include/linuxdrv_loader.h>
+
+static int
+probe_cycle(void)
+{
+    struct linuxdrv_loader_ctx *ctx;
+    struct linuxdrv_loaded_module *module = NULL;
+    char digest[LINUXDRV_SHA256_HEX_LEN];
+    int error, cleanup_error;
+
+    ctx = linuxdrv_loader_ctx_create(PAGE_SHIFT);
+    if (ctx == NULL)
+        return ENOMEM;
+    linuxdrv_sha256_hex(native_fixture, sizeof(native_fixture), digest);
+    error = linuxdrv_loader_allow_sha256(ctx, digest);
+    if (error == 0)
+        error = linuxdrv_elf_load_buffer(ctx, native_fixture,
+            sizeof(native_fixture), "", 0, &module);
+    if (error == 0 && ((uintptr_t)module->arena_base < KERNBASE ||
+        (uintptr_t)module->arena_base + module->arena_size <
+        (uintptr_t)module->arena_base))
+        error = LINUXDRV_ERR_RANGE;
+    if (error == 0)
+        error = linuxdrv_module_init_run(module);
+    if (module != NULL) {
+        cleanup_error = linuxdrv_module_unload(module);
+        if (error == 0)
+            error = cleanup_error;
+    }
+    cleanup_error = linuxdrv_loader_ctx_destroy(ctx);
+    if (error == 0)
+        error = cleanup_error;
+    if (error != 0) {
+        printf("linuxdrv_native_test: cycle failed (%d)\n", error);
+        return EIO;
+    }
+    return 0;
+}
+
+static int
+probe_modevent(module_t mod __unused, int event, void *arg __unused)
+{
+    unsigned i;
+    int error;
+
+    if (event == MOD_UNLOAD)
+        return 0;
+    if (event != MOD_LOAD)
+        return EOPNOTSUPP;
+    for (i = 0; i < 32; i++) {
+        error = probe_cycle();
+        if (error != 0)
+            return error;
+    }
+    printf("linuxdrv_native_test: PASS: 32 Linux ELF signed-address "
+        "relocation/init/unload cycles; hardware not exercised\n");
+    return 0;
+}
+
+static moduledata_t probe_module = {
+    "linuxdrv_native_test", probe_modevent, NULL
+};
+DECLARE_MODULE(linuxdrv_native_test, probe_module, SI_SUB_DRIVERS, SI_ORDER_MIDDLE);
+MODULE_VERSION(linuxdrv_native_test, 1);
+MODULE_DEPEND(linuxdrv_native_test, linuxdrv_loader, 2, 2, 2);

@@ -5,7 +5,7 @@
  * (//pkgs/kernel/linuxdrv/loader, MONO-001).
  *
  * Dual-environment implementation:
- *   - _KERNEL: FreeBSD 16 kernel VM (kmem_malloc/kmem_free, pmap_change_prot,
+ *   - _KERNEL: FreeBSD 16 kernel VM (wired module mappings, page protection,
  *     cpu_icache_sync_range, SHA256_Init/Update/Final).
  *   - !_KERNEL: POSIX host userspace (mmap/mprotect/munmap, sys_icache_invalidate
  *     / __builtin___clear_cache, built-in FIPS 180-4 SHA-256) for fast unit and
@@ -18,11 +18,20 @@
 #include <sys/param.h>
 #include <sys/systm.h>
 #include <sys/kernel.h>
+#include <sys/lock.h>
 #include <sys/malloc.h>
+#include <sys/mutex.h>
+#include <sys/proc.h>
+#include <sys/rwlock.h>
 #include <vm/vm.h>
+#include <vm/vm_param.h>
 #include <vm/pmap.h>
 #include <vm/vm_extern.h>
 #include <vm/vm_kern.h>
+#include <vm/vm_map.h>
+#include <vm/vm_object.h>
+#include <vm/vm_page.h>
+#include <vm/vm_pager.h>
 #include <machine/cpufunc.h>
 #include <crypto/sha2/sha256.h>
 
@@ -327,7 +336,35 @@ static uint8_t *
 ldrv_arena_alloc_rw(size_t total_size)
 {
 #ifdef _KERNEL
+#ifdef __amd64__
+    vm_object_t object;
+    vm_offset_t base = KERNBASE;
+    int error;
+
+    /* Linux -mcmodel=kernel objects contain signed absolute 32-bit addresses.
+     * Use the native ELF linker's placement policy, not malloc's direct map.
+     * Start non-executable and restrict each segment after relocation. */
+    object = vm_pager_allocate(OBJT_PHYS, NULL, total_size,
+        VM_PROT_READ | VM_PROT_WRITE, 0, thread0.td_ucred);
+    if (object == NULL)
+        return NULL;
+    error = vm_map_find(kernel_map, object, 0, &base, total_size, 0,
+        VMFS_OPTIMAL_SPACE, VM_PROT_READ | VM_PROT_WRITE, VM_PROT_ALL, 0);
+    if (error != KERN_SUCCESS) {
+        vm_object_deallocate(object);
+        return NULL;
+    }
+    error = vm_map_wire(kernel_map, base, base + total_size,
+        VM_MAP_WIRE_SYSTEM | VM_MAP_WIRE_NOHOLES);
+    if (error != KERN_SUCCESS) {
+        (void)vm_map_remove(kernel_map, base, base + total_size);
+        return NULL;
+    }
+    memset((void *)base, 0, total_size);
+    return (uint8_t *)base;
+#else
     return (uint8_t *)kmem_malloc(total_size, M_WAITOK | M_ZERO);
+#endif
 #else
     /*
      * Hint an address within +256 MiB of our code so direct ADRP/PC32 offsets
@@ -353,8 +390,13 @@ ldrv_arena_free(uint8_t *base, size_t total_size)
     if (base == NULL || total_size == 0)
         return;
 #ifdef _KERNEL
+#ifdef __amd64__
+    (void)vm_map_remove(kernel_map, (vm_offset_t)base,
+        (vm_offset_t)base + total_size);
+#else
     (void)pmap_change_prot(base, total_size, VM_PROT_READ | VM_PROT_WRITE);
     kmem_free(base, total_size);
+#endif
 #else
     (void)munmap(base, total_size);
 #endif
@@ -365,8 +407,14 @@ ldrv_arena_protect_wx(struct linuxdrv_loaded_module *mod)
 {
 #ifdef _KERNEL
     if (mod->exec_size > 0) {
+#ifdef __amd64__
+        int rc = vm_map_protect(kernel_map, (vm_offset_t)mod->exec_base,
+            (vm_offset_t)mod->exec_base + mod->exec_size,
+            VM_PROT_READ | VM_PROT_EXECUTE, 0, VM_MAP_PROTECT_SET_PROT);
+#else
         int rc = pmap_change_prot(mod->exec_base, mod->exec_size,
                                   VM_PROT_READ | VM_PROT_EXECUTE);
+#endif
         if (rc != 0)
             return LINUXDRV_ERR_NOMEM;
 #if defined(__aarch64__)
@@ -374,8 +422,14 @@ ldrv_arena_protect_wx(struct linuxdrv_loaded_module *mod)
 #endif
     }
     if (mod->ro_size > 0) {
+#ifdef __amd64__
+        int rc = vm_map_protect(kernel_map, (vm_offset_t)mod->ro_base,
+            (vm_offset_t)mod->ro_base + mod->ro_size,
+            VM_PROT_READ, 0, VM_MAP_PROTECT_SET_PROT);
+#else
         int rc = pmap_change_prot(mod->ro_base, mod->ro_size,
                                   VM_PROT_READ);
+#endif
         if (rc != 0)
             return LINUXDRV_ERR_NOMEM;
     }

@@ -13,6 +13,45 @@ kmod(
     export_syms_kind = "yes",
 )
 
+# Developer-only native execution test: no package or autoload rule.
+genrule(
+    name = "native_test_source",
+    testonly = True,
+    srcs = ["native_fixture.c", "native_probe.c.in"],
+    outs = ["native_loader_probe.c"],
+    cmd = """set -eu
+work=$$(mktemp -d "$${TMPDIR:-/tmp}/linuxdrv-probe.XXXXXX")
+trap 'rm -rf "$$work"' EXIT
+cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
+  -mcmodel=kernel -fno-stack-protector -fno-asynchronous-unwind-tables \\
+  -c $(location native_fixture.c) -o "$$work/fixture.ko"
+readelf -r "$$work/fixture.ko" > "$$work/relocations"
+grep -q R_X86_64_32S "$$work/relocations"
+python3 -c 'import pathlib,sys; b=pathlib.Path(sys.argv[1]).read_bytes(); pathlib.Path(sys.argv[3]).write_text("static const unsigned char native_fixture[] = {" + ",".join(str(x) for x in b) + "};\\n" + pathlib.Path(sys.argv[2]).read_text())' "$$work/fixture.ko" $(location native_probe.c.in) $@
+""",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+
+kmod(
+    name = "linuxdrv_native_test",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:native_loader_probe.c"],
+    local = [":native_test_source"],
+    export_syms_kind = "no",
+    tags = ["manual"],
+)
+
+kmod(
+    name = "linuxdrv_t2_audit",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:t2_native_audit.c"],
+    export_syms_kind = "no",
+    tags = ["manual"],
+)
+
 daemonarchy_pkg(
     name = "linuxdrv_loader_pkg",
     aliases = ["linuxdrv-loader-kmod"],

@@ -1862,6 +1862,7 @@ remains open; report files do not establish a passing gate.
   - [ ] Qualify full T2 transport replacement in a matching boot environment with rollback and measured performance.
 - **Evidence:**
   - [x] Native targeted module build and sanitizer tests; actual driver dry load fails closed.
+  - [x] Matching physical provider load/unload, 32 native ELF placement/init/unload cycles, and real T2 native dry load reaching missing-import rejection without initialization.
   - [ ] Speaker/headphone listening, input, camera frames, suspend/resume and performance acceptance.
 - **Lifecycle:** `litai work record` was attempted but rejected the existing BOOT-001 completion-prerequisite syntax; this queue entry preserves the work without inventing a receipt.
 

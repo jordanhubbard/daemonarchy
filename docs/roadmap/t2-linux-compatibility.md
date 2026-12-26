@@ -1,6 +1,6 @@
 # Linux T2 compatibility and native audio
 
-Status: implementation in progress, 2026-12-25. Work ID HW-T2-001, under
+Status: implementation in progress, 2026-12-26. Work ID HW-T2-001, under
 MONO-001. Physical speaker, headphone, camera and transport acceptance is open.
 
 The operator authorizes evaluating the Linux T2 stack across transport, USB,
@@ -114,15 +114,17 @@ On the physical MacBookPro16,1 running FreeBSD 16.0-CURRENT amd64,
   core placeholders, and 21 other core imports still need T2 qualification.
   Counts are not a claim of functional coverage: the 22 include the explicit
   ENOSYS ioctl/mmap entries.
-- The real binary dry load returns `LINUXDRV_ERR_RANGE` (-34) on both hosts.
+- At the initial checkpoint the real binary dry load returned
+  `LINUXDRV_ERR_RANGE` (-34) on both hosts.
   The binary was not initialized. Import coverage and relocation placement are
   separate blockers; the test currently verifies that this unsupported binary
   is rejected, not that the loader can execute it.
-- Runtime loading of the candidate loader fails because the installed
+- Initial runtime loading of the candidate loader failed because the installed
   `linux_common` lacks `linux_kmod_register_backend`. A normal unload of the
   installed common module returns `Device busy`. It was left loaded; no force
   unload or persistent boot-file change was made. A matching boot environment
-  is required for the next kernel runtime trial.
+  was required. The matching kernel now boots; the follow-up below clears this
+  initial loader-registration blocker.
 - The five extractor tests pass, including uncompressed modules and refusal of
   a wrong digest. Extraction from the real upstream image matches the pinned
   driver SHA-256 on the controller.
@@ -136,11 +138,79 @@ not passing release evidence. At this checkout the existing BOOT-001 completion
 prerequisite is not a valid work ID, and the previously identified release-lock
 and native-receipt gates remain open. No receipt was manufactured.
 
+## Native runtime follow-up, 2026-12-26
+
+The [source-built kernel trial](kernel-desktop-boot.md) provides a matching
+`linux_common`. Rebuilding the loader, core, PCI and ALSA providers against its
+corrected option headers passed. Those four KLDs then loaded and unloaded on
+the physical machine: three providers registered, no foreign module was live,
+and unsigned-loading permission stayed disabled. Native Apple BCE retained
+the device; this was provider registration, not T2 takeover.
+
+The amd64 foreign-module arena now follows FreeBSD's native ELF placement
+policy above `KERNBASE`, with a wired VM object, initially non-executable RW
+mapping and final RX/R permissions. The previous general allocator could place
+Linux kernel-model code outside its signed 32-bit address range. Normal VM-map
+removal frees the new arena. Other architecture allocation paths are unchanged.
+
+`//pkgs/linux-compat/linuxdrv_loader:linuxdrv_native_test` is a manual,
+test-only KLD. It embeds only a self-authored BSD fixture compiled as Linux
+ELF, with a checked `R_X86_64_32S` relocation. Thirty-two relocation,
+initialization and unload cycles passed first in a private x86 UEFI guest and
+then on the physical kernel. The existing host loader test also passed with
+address/undefined-behavior sanitizers. This proves the tested placement and
+call path, not T2 object layouts, scheduling or device behavior.
+
+`//pkgs/linux-compat/linuxdrv_loader:linuxdrv_t2_audit` is a separate manual
+test-only KLD. It reads the separately retained binary from the temporary
+`debug.linuxdrv.t2_audit_path` kernel environment value and requires the exact
+pinned driver digest. Missing-path and wrong-digest negative cases passed.
+With the pinned binary, native dry loading now reaches
+`LINUXDRV_ERR_NOENT` (-2) for unresolved imports, rather than the previous
+placement range error. It uses `LINUXDRV_LOAD_DRY_RUN`, never invokes the T2
+initializer and leaves no foreign module live. The test KLD and providers
+unloaded normally, and the temporary path was removed. No GPL driver bytes
+are embedded into either test KLD.
+
+These targets have no package or autoload rule. Build them explicitly with
+the same native kernel headers:
+
+```sh
+bazel build --config=freebsd --jobs=2 \
+  //pkgs/linux-compat/linuxdrv_loader:linuxdrv_native_test \
+  //pkgs/linux-compat/linuxdrv_loader:linuxdrv_t2_audit
+```
+
+Run the fixture in a disposable matching guest before a physical trial. The
+real-binary audit requires the matching loader/core/PCI/ALSA providers already
+loaded and a temporary absolute input path set with `kenv`. Remove that path
+and unload only modules owned by the test afterward. It deliberately rejects
+the still-unsupported binary; eventual T2 initialization and hardware
+acceptance remain required.
+
+Latest physical follow-up unsigned artifact identities (the initial guest and
+first physical fixture used an earlier build of the same loader source):
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Loader, also passing a further physical 32-cycle fixture test | `b12f21e2f519d7d33a5dcd63a7eb782b9e87053119f36c0d6e95d76bd1aae37b` |
+| Native fixture KLD | `b44ec5f73ca0fd6e6ab8328c76922e7999c12c164c96eb43c71a58126a215f2c` |
+| Native T2 rejection-audit KLD | `25b1f5c547f1206246fc2c6a47cf5dfa03a31a6929a22a02c9aee73acf99c621` |
+
+The known 58 missing imports, 25 core placeholders and 21 unqualified core
+imports still need implementation/qualification; those counts have not been
+replaced with a symbol-name success claim. The native rejection audit must
+evolve into hardware acceptance once that runtime is complete. Speaker,
+headphone and camera acceptance remain open. The
+[Literate AI 1.6.0 update](literate-ai-1.6-upgrade.md) is complete independently
+of those hardware requirements.
+
 ## Remaining implementation and acceptance
 
 1. Replace core placeholders with real LinuxKPI-backed synchronization,
    completions, workqueues, timers and lifetime handling. Qualify x86 call
-   thunks, per-CPU/current state and module relocation placement. No symbol-name
+   thunks and per-CPU/current state. The amd64 arena placement now has native
+   fixture and real-binary rejection evidence above. No symbol-name
    fallback to a zero-return stub can qualify the T2 initializer.
 2. Implement PCI region reservation, sibling lookup/refcounts, and ALSA stream
    locks and jack state. Complete streaming DMA/scatter-gather mapping against
@@ -148,8 +218,8 @@ and native-receipt gates remain open. No receipt was manufactured.
 3. Add a Linux USB HCD to native USB bridge for T2 VHCI, including URB lifetime,
    cancellation, endpoint state, interrupt ordering and disconnect. This is
    required for a full BCE replacement and native input/camera clients.
-4. Boot matching `linux_common`, loader and rebuilt providers in a recoverable
-   environment. Keep the existing boot entry and native driver files. Select
+4. Matching `linux_common` and rebuilt provider load/unload are tested in a
+   recoverable environment. Keep the existing boot entry and native driver files. Select
    one owner for each PCI function and verify detach/rollback before takeover.
 5. Verify keyboard, trackpad, camera frames, speaker and headphone output and
    jack routing, recording/microphone where exposed, suspend/resume and repeated
@@ -164,7 +234,7 @@ unmerged because its physical camera test did not produce frames.
 
 ## Native build artifact identities
 
-SHA-256 of the final unsigned native module outputs (build evidence only;
+SHA-256 of the initial 2026-12-25 unsigned native module outputs (build evidence only;
 these modules were not installed or successfully loaded):
 
 | Artifact | SHA-256 |
