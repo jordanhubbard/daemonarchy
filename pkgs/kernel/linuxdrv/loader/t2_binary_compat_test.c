@@ -1,9 +1,13 @@
 /*- SPDX-License-Identifier: BSD-2-Clause
- * Import/CRC coverage and fail-closed load test of an unmodified upstream T2
- * module. This never calls init_module and is not a hardware acceptance test.
+ * Import/CRC coverage and fail-closed load test of the retained upstream T2
+ * module or an explicitly identified diagnostic candidate. This never calls
+ * init_module and is not a hardware acceptance test.
  */
 #include "../include/linuxdrv_alsa.h"
 #include "../include/linuxdrv_pci.h"
+#ifdef NDEBUG
+#undef NDEBUG /* Identity and rejection checks must also run in optimized builds. */
+#endif
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -38,7 +42,7 @@ int main(int argc,char **argv)
     long length;
     uint8_t *bytes;
     struct ehdr e;
-    struct shdr sections[128], *symbols=NULL, *names, *versions=NULL;
+    struct shdr sections[512], *symbols=NULL, *names, *versions=NULL;
     struct linuxdrv_kbi_provider *core=linuxdrv_core_provider_get();
     struct linuxdrv_kbi_provider *pci=linuxdrv_pci_provider_get();
     struct linuxdrv_kbi_provider *alsa=linuxdrv_alsa_provider_get();
@@ -47,17 +51,27 @@ int main(int argc,char **argv)
     char sha[65];
     size_t i,j;
     unsigned total=0,missing=0,placeholder=0,unqualified=0,matched=0,bad_crc=0;
+    const char *path, *expected;
+    int candidate;
     int rc;
-    assert(argc==2);
-    file=fopen(argv[1],"rb"); assert(file);
-    assert(!fseek(file,0,SEEK_END)); length=ftell(file); assert(length>0 && length<1048576);
+    candidate=argc==4 && !strcmp(argv[1],"--audit");
+    if (!candidate && argc!=2) {
+        fprintf(stderr,"usage: %s [--audit SHA256] MODULE\n",argv[0]);
+        return 2;
+    }
+    path=argv[candidate?3:1];
+    expected=candidate?argv[2]:"295a2aaf415db3359387a2919b0efee79dac90677163d854a6f7793048bb1834";
+    assert(strlen(expected)==64 && strspn(expected,"0123456789abcdef")==64);
+    file=fopen(path,"rb"); assert(file);
+    assert(!fseek(file,0,SEEK_END)); length=ftell(file); assert(length>0 && length<32*1048576);
     rewind(file); bytes=malloc((size_t)length); assert(bytes);
     assert(fread(bytes,1,(size_t)length,file)==(size_t)length); fclose(file);
     linuxdrv_sha256_hex(bytes,(size_t)length,sha);
-    assert(!strcmp(sha,"295a2aaf415db3359387a2919b0efee79dac90677163d854a6f7793048bb1834"));
+    assert(!strcmp(sha,expected));
+    if (candidate) printf("CANDIDATE %s SHA256 %s\n",path,sha);
     memcpy(&e,bytes,sizeof(e));
     assert(!memcmp(e.ident,"\177ELF\2\1",6) && e.machine==LINUXDRV_EM_X86_64);
-    assert(e.shentsize==sizeof(sections[0]) && e.shnum<128 && e.shstrndx<e.shnum);
+    assert(e.shentsize==sizeof(sections[0]) && e.shnum<512 && e.shstrndx<e.shnum);
     assert(e.shoff<=(size_t)length && e.shnum*sizeof(sections[0])<=(size_t)length-e.shoff);
     memcpy(sections,bytes+e.shoff,e.shnum*sizeof(sections[0]));
     for(i=0;i<e.shnum;i++) if(sections[i].type!=8) {
@@ -93,6 +107,7 @@ int main(int argc,char **argv)
             }
             if(found!=1) bad_crc++;
             matched++;
+            if (candidate) printf("CRC_MATCH %s\n",name);
             continue;
         }
         k=lookup(core,name);
@@ -103,12 +118,14 @@ int main(int argc,char **argv)
             /* A name resolving against the older core provider does not prove
              * its object layout, DMA mapping or lifetime is valid for T2. */
             unqualified++;
+            if (candidate) printf("UNQUALIFIED %s\n",name);
         }
     }
     printf("T2 imports: %u total, %u qualified ABI CRC matches, %u CRC errors, "
         "%u missing, %u placeholders, %u core imports requiring qualification\n",
         total,matched,bad_crc,missing,placeholder,unqualified);
-    assert(total>100 && matched>=20 && !bad_crc && missing && placeholder);
+    assert(!bad_crc);
+    if (!candidate) assert(total>100 && matched>=20 && missing && placeholder);
     ctx=linuxdrv_loader_ctx_create(12); assert(ctx);
     assert(!linuxdrv_core_register_kbi(ctx));
     assert(!linuxdrv_pci_register_kbi(ctx));
@@ -119,6 +136,6 @@ int main(int argc,char **argv)
     assert(rc!=LINUXDRV_OK && !module && !linuxdrv_loader_module_count(ctx));
     assert(!linuxdrv_loader_ctx_destroy(ctx));
     free(bytes);
-    puts("PASS: real T2 binary ABI audit and rejection; hardware acceptance remains blocked");
+    puts("PASS: module ABI audit and rejection; initializer never called; hardware acceptance remains blocked");
     return 0;
 }

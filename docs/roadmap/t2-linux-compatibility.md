@@ -1105,6 +1105,92 @@ coverage, underrun behavior under load, latency, suspend/resume or physical
 speaker/headphone/camera acceptance. Authority, release-lock and receipt gates
 remain failed.
 
+## Current split stack candidate, 2026-12-26
+
+The operator agreed to evaluate the current split stack before extending the old
+combined binary further. The selected diagnostic source is
+[t2linux/linux-t2-patches at dac1c80e6d318a90eac39fffb1c564f1b04370ea](https://github.com/t2linux/linux-t2-patches/tree/dac1c80e6d318a90eac39fffb1c564f1b04370ea),
+whose `version` file selects Linux 7.4. Its complete archive and the earlier
+complete 6.12 header package are retained by
+[`pkgs/drivers/t2bce-linux/SOURCE.json`](../../pkgs/drivers/t2bce-linux/SOURCE.json).
+The full patch archive SHA-256 is
+`94f85c3c07cc9ba8e3c31a59e251ee737ed6ff3d37061e9820ebfb015e3f091d`;
+the upstream driver patch SHA-256 is
+`4d578bc58d40d2c521f90e8aa9eb3d941e0ad3339e8df584f3795cd36ae2fa6c`.
+No upstream source is discarded, including the optional AVE encoder source.
+
+Unchanged source fails to compile against 6.12 because `WQ_PERCPU` is newer.
+The retained one-line backport uses flags `0`, which selects the bound default
+in the pinned 6.12 headers. This preserves the requested queue type; it does
+not establish that the compatibility layer implements it. These are patched,
+locally built diagnostic modules, not unmodified upstream binaries or a
+replacement for the primary binary-loading policy. No GPL source is linked
+into the BSD kernel. The old combined binary remains the regression input.
+
+The standalone recipe verifies both full input hashes and the upstream patch,
+extracts all source, applies the explicit backport and builds DMA, core, VHCI
+and audio with external Kbuild, two jobs and no installation/loading. Linux
+amd64 farmd tasks `1798320433-a02c1ae4` and `1798320446-2665a861` each succeeded
+in a fresh directory, with 2 GiB memory and 600-second wall limits. All four
+hashes agree between directories and are retained in `modules.sha256`.
+Compiler: GCC 16.2.1, with Kbuild's warning that upstream headers were built
+using GCC 12.2.0. Path normalization changes debug paths, not hardening flags.
+BTF generation was skipped because no matching `vmlinux` was supplied.
+An earlier recipe attempt built the modules but failed its evidence step on
+the header package's unavailable `.config` link; the corrected recipe hashes
+the actual generated configuration files instead.
+
+| Candidate | SHA-256 |
+| --- | --- |
+| DMA | `69804076ad5e80e044365bc1788b283248f4c1cd6f39ecea18f1fee8625d21ea` |
+| Core | `f367d7144c8e5c9ca97db1056d4f9c1b2c61feea2902127e0ed6b7cee264075f` |
+| VHCI | `33e403e226c186ca2bd0762513dd4459e1fe9308959894767fcb02cbdee5203a` |
+| Audio | `dc8ff9f2983c081b91ad53a53ddd990e9b28efbff08516c69212efb076c5ca12` |
+
+The new manual `linuxdrv_module_audit` target extends the existing pinned
+combined-driver audit with an explicit candidate SHA argument and a larger
+bounded input size. It never calls an initializer. Native FreeBSD task
+`1798320472-5cfe759b` compiled the exact audit source with warnings as errors
+and AddressSanitizer/UndefinedBehaviorSanitizer, verified all candidate file
+hashes and audited them plus the old combined binary. The macOS controller
+audit agrees with the native result:
+
+| Candidate | Imports | Provider CRC matches | CRC errors | Missing | Placeholders | Unqualified |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| DMA | 33 | 14 | 0 | 10 | 7 | 2 |
+| Core | 108 | 39 | 0 | 59 | 7 | 3 |
+| VHCI | 76 | 19 | 0 | 50 | 5 | 2 |
+| Audio | 119 | 45 | 0 | 56 | 9 | 9 |
+
+Native Bazel analysis of the manual audit, existing regression test and new
+retained-input target also passes (`1798320514-a242b42a`); the fetch verifies
+the new source-reference tree digest. This is analysis, not a claim that a
+FreeBSD build compiled the GPL Linux sources.
+
+These standalone audits report sibling-module imports as missing: 31 in Core,
+25 in VHCI and 20 in Audio. A separate comparison of the actual `__versions`
+sections against generated `Module.symvers` finds matching CRCs for all 76
+dependency imports. It does not initialize or register any sibling module.
+After separating those dependencies there are 66 distinct missing kernel
+imports, in addition to placeholders and imports awaiting qualification.
+CRC matches are ABI metadata checks, not proof of complete semantics or valid
+inlined page/per-CPU accesses for the new stack.
+
+The candidate adds DMA pools, wait queues, SRCU, high-resolution timers,
+device links, IRQ controls, debugfs/user mappings and additional ALSA operations
+to the earlier gaps. In particular, `snd_pcm_period_elapsed_under_stream_lock`
+must preserve the new driver's stream-lock ownership, and its bound message
+queue and reclaim-capable ordered queue require explicit runtime support.
+USB HCD/URB ownership and ALSA jacks remain required. Compiler thunks, stack
+canaries, scheduling instrumentation and x86 execution state are still gates.
+
+All five native userspace dry loads returned -34; this remains the userspace
+address-placement limit, not a native kernel execution result. The earlier
+old-binary kernel audit remains separate. No new candidate was initialized,
+no native BCE owner was detached and no physical sound or frames were produced.
+The source/build candidate is now pinned; physical driver selection and
+application acceptance remain open.
+
 ## Remaining implementation and acceptance
 
 1. Qualify real T2 PCM buffering/routing and USB asynchronous buffer/callback

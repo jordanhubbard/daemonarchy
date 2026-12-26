@@ -1,0 +1,21 @@
+{
+  "kind": "files",
+  "files": [
+    {
+      "name": "linux-t2-patches.tar.gz",
+      "urls": [
+        "https://codeload.github.com/t2linux/linux-t2-patches/tar.gz/dac1c80e6d318a90eac39fffb1c564f1b04370ea"
+      ],
+      "sha256": "94f85c3c07cc9ba8e3c31a59e251ee737ed6ff3d37061e9820ebfb015e3f091d"
+    },
+    {
+      "name": "headers.deb",
+      "urls": [
+        "https://github.com/t2linux/T2-Debian-and-Ubuntu-Kernel/releases/download/v6.12.6-1/linux-headers-6.12.6-1-t2-bookworm_6.12.6-1_amd64.deb"
+      ],
+      "sha256": "18e982bbe7983a4d432d9128e8e9094a113f5a1e9452c297a0597cb88bff9e2e"
+    }
+  ],
+  "patches": [],
+  "result_digest": "2624237969004b8e21c57c909ba6ebd4f7f1c699435f48d03baaa634c3ea2206"
+}

@@ -1,4 +1,4 @@
-load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -70,6 +70,21 @@ cc_test(
     args = ["$(location //pkgs/drivers/t2-linux:apple-bce.ko)"],
     data = ["//pkgs/drivers/t2-linux:apple-bce.ko"],
     copts = ["-std=c11", "-Wall", "-Wextra", "-Werror"],
+    deps = [
+        ":linuxdrv_loader_host",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_core_host",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_pci_alsa_host",
+    ],
+)
+
+# Manual, non-executing audit of a separately built candidate. --audit SHA FILE
+# verifies its identity and rejects initialization even when symbols resolve.
+cc_binary(
+    name = "linuxdrv_module_audit",
+    testonly = True,
+    srcs = ["t2_binary_compat_test.c"],
+    copts = ["-std=c11", "-Wall", "-Wextra", "-Werror"],
+    tags = ["manual"],
     deps = [
         ":linuxdrv_loader_host",
         "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_core_host",

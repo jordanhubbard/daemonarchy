@@ -1869,6 +1869,7 @@ remains open; report files do not establish a passing gate.
   - [x] Implement ALSA ABI 2 stream locks, PCM callback leases/reentry and PCI pre-remove/card lifetime; pass sanitizers, native guest and three physical mock-backend cycles. Real native sound I/O remains unqualified.
   - [x] Replace raw GFP/cache forwarding with measured heap/vmalloc/page ownership, realloc preservation, IRQ-safe allocation/cleanup reserves and deferred frees; pass header checks, sanitizers, four native Bazel tests, final guest and three physical fixture cycles.
   - [x] Fix Linux START/STOP mapping and native getptr locking; qualify real sound(4) DSP writes with a synthetic Linux PCM sink, exact 65,536-byte comparison, sleeping trigger, open-client unload refusal/resume and cleanup in a guest and three physical cycles.
+  - [x] Pin the current split t2bce source and complete 6.12 headers separately; build all four modules twice with identical hashes, retain the explicit workqueue backport, and audit exact candidates on native FreeBSD without initialization. The new candidate has additional Core/DMA/USB/ALSA gaps and is not hardware-qualified.
   - [ ] Qualify real T2 PCM buffering/routing, USB buffer/callback retention, ALSA jacks and USB HCD bridge; extend selected profiles as needed.
   - [ ] Qualify full T2 transport replacement in a matching boot environment with rollback and measured performance.
 - **Evidence:**

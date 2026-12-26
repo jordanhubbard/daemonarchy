@@ -1,0 +1,15 @@
+# Separate diagnostic Linux build input; no package or hardware autoload.
+package(default_visibility = ["//visibility:public"])
+
+exports_files([
+    "SOURCE.json",
+    "README.md",
+    "build-candidate.sh",
+    "modules.sha256",
+    "patches/0001-linux-6.12-bound-workqueue.patch",
+])
+
+filegroup(
+    name = "inputs",
+    srcs = ["@source_refs//:pkgs_drivers_t2bce_linux"],
+)

@@ -1,0 +1,18 @@
+From: Daemonarchy maintainers
+Subject: [PATCH] audio: express the bound workqueue using Linux 6.12 flags
+
+Linux 6.12 uses a bound workqueue by default, before the introduction of
+WQ_PERCPU. This candidate is built only against the retained 6.12 headers.
+This is a diagnostic backport, not an unmodified upstream binary.
+
+--- a/drivers/staging/t2bce/t2bce_audio/audio.c
++++ b/drivers/staging/t2bce/t2bce_audio/audio.c
+@@ -90,7 +90,7 @@
+         status = -ENOMEM;
+         goto fail;
+     }
+-    t2audio->msg_wq = alloc_workqueue("t2bce_audio_msg", WQ_PERCPU, 0);
++    t2audio->msg_wq = alloc_workqueue("t2bce_audio_msg", 0, 0);
+     if (!t2audio->msg_wq) {
+         status = -ENOMEM;
+         goto fail;
