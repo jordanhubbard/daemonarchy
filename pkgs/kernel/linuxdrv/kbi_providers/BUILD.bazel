@@ -21,7 +21,7 @@ cc_library(
     ],
     copts = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-pthread"],
     linkopts = ["-pthread"],
-    deps = ["//pkgs/kernel/linuxdrv/loader:linuxdrv_loader_host"],
+    deps = ["//pkgs/kernel/linuxdrv/loader:linuxdrv_loader_host", ":linuxdrv_core_host"],
 )
 
 cc_test(

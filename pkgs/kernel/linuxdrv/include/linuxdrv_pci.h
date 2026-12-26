@@ -65,6 +65,11 @@ int linuxdrv_pci_remove_device(struct linuxdrv_pci_dev *dev);
 void *linuxdrv_pci_native_device(const void *linux_device);
 int linuxdrv_pci_driver_matches(const struct linuxdrv_pci_dev_spec *spec);
 int linuxdrv_pci_reset_runtime(void);
+/* Native dependent clients quiesce before foreign remove may free private data.
+ * Unregister refuses while a callback is active. Callers must keep their KLD
+ * loaded until successful unregister. */
+int linuxdrv_pci_register_client(int (*)(void *));
+int linuxdrv_pci_unregister_client(int (*)(void *));
 unsigned linuxdrv_pci_device_count(void);
 unsigned linuxdrv_pci_driver_count(void);
 unsigned linuxdrv_pci_failed_probe_count(void);

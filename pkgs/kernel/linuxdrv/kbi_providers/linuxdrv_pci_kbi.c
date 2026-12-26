@@ -131,6 +131,42 @@ int linuxdrv_pci_dma_set_mask(void *object, uint64_t mask, int coherent)
     else d->dma_mask = mask;
     unlock(); return error;
 }
+static struct pci_client { int (*prepare)(void *); unsigned running; } clients[8];
+int linuxdrv_pci_register_client(int (*prepare)(void *))
+{
+    unsigned i,free_slot=8;
+    if(!prepare)return -22;
+    lock();
+    for(i=0;i<8;i++) {
+        if(clients[i].prepare==prepare) { unlock();return -17; }
+        if(!clients[i].prepare)free_slot=i;
+    }
+    if(free_slot<8)clients[free_slot].prepare=prepare;
+    unlock();return free_slot<8 ? 0 : -12;
+}
+int linuxdrv_pci_unregister_client(int (*prepare)(void *))
+{
+    unsigned i;int error=-2;
+    lock();
+    for(i=0;i<8;i++) {
+        if(clients[i].prepare!=prepare)continue;
+        if(clients[i].running)error=-16;else { clients[i].prepare=NULL;error=0; }
+        break;
+    }
+    unlock();return error;
+}
+static int prepare_clients(struct linuxdrv_pci_dev *d)
+{
+    unsigned i;int error=0;
+    for(i=0;i<8;i++) {
+        int (*prepare)(void *);
+        lock();prepare=clients[i].prepare;if(prepare)clients[i].running++;unlock();
+        if(!prepare)continue;
+        error=prepare(d->object);
+        lock();clients[i].running--;unlock();if(error)break;
+    }
+    return error;
+}
 static int in_range(uintptr_t value, uintptr_t base, size_t size)
 { return value >= base && value - base < size; }
 static int closing(const void *fn)
@@ -715,6 +751,8 @@ int linuxdrv_pci_remove_device(struct linuxdrv_pci_dev *object)
     if (d->remove_owner && d->remove_owner != thread_token()) { unlock(); return -16; }
     d->remove_owner = thread_token();
     while (d->operations) wait_change(d);
+    unlock();error=prepare_clients(d);lock();
+    if(error) { d->remove_owner=0;wake(d);unlock();return error; }
     if (d->probed) {
         void *remove = d->driver->remove;
         d->probed = 0;

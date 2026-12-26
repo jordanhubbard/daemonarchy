@@ -22,3 +22,5 @@ linuxdrv_pci_dma_acquire
 linuxdrv_pci_dma_release
 linuxdrv_pci_dma_set_mask
 linuxdrv_pci_dma_acquire_for
+linuxdrv_pci_register_client
+linuxdrv_pci_unregister_client

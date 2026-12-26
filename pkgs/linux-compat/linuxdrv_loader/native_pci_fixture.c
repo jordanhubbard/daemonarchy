@@ -14,6 +14,9 @@ static const struct version versions[] __attribute__((used,section("__versions")
     VERSION(pci_iomap),VERSION(pci_iounmap),VERSION(pci_dev_get),VERSION(pci_dev_put),VERSION(pci_get_slot),
     VERSION(pci_set_master),VERSION(ioread32),VERSION(iowrite32),VERSION(memcpy_fromio),VERSION(memcpy_toio),
     {0x6b780001,"fixture_pci_mode"},{0x6b780002,"fixture_pci_init_fail"},{0x6b780003,"fixture_pci_event"},
+    VERSION(snd_card_new),VERSION(snd_card_register),VERSION(snd_card_free),VERSION(snd_pcm_new),VERSION(snd_pcm_set_ops),
+    VERSION(_snd_pcm_stream_lock_irqsave),VERSION(snd_pcm_stream_unlock_irqrestore),
+    {0x6b780008,"fixture_pci_irqs_enabled"},{0x6b780009,"fixture_pci_alsa_cards"},
     VERSION(dma_map_page_attrs),VERSION(dma_unmap_page_attrs),VERSION(dma_map_sg_attrs),VERSION(dma_unmap_sg_attrs),
     VERSION(__dma_sync_single_for_cpu),VERSION(__dma_sync_single_for_device),
     VERSION(sg_alloc_table),VERSION(sg_free_table),VERSION(sg_next),VERSION(sg_alloc_table_from_pages_segment),
@@ -53,6 +56,61 @@ extern _Bool is_vmalloc_addr(const void *);
 static _Alignas(8) unsigned char stream_table[LDRV_ABI_SGT_SIZE];
 static void *stream_head;
 static unsigned stream_entries;
+extern int snd_card_new(void *,int,const char *,void *,int,void **),snd_card_register(void *),snd_card_free(void *);
+extern int snd_pcm_new(void *,const char *,int,int,int,void **);
+extern void snd_pcm_set_ops(void *,int,const void *);
+extern unsigned long _snd_pcm_stream_lock_irqsave(void *);
+extern void snd_pcm_stream_unlock_irqrestore(void *,unsigned long);
+extern int fixture_pci_irqs_enabled(void);
+extern unsigned fixture_pci_alsa_cards(void);
+static void *alsa_card,*exit_card;
+static int alsa_nonatomic;
+static _Alignas(8) unsigned char pcm_buffer[8192];
+static int alsa_open(void *substream)
+{
+    unsigned char *runtime=*(void **)((char *)substream+LDRV_ABI_SND_PCM_SUBSTREAM_RUNTIME);
+    unsigned char *hw=runtime+LDRV_ABI_SND_PCM_RUNTIME_HW;
+    *(unsigned long *)(hw+8)=1UL<<2;*(unsigned *)(hw+20)=*(unsigned *)(hw+24)=48000;
+    *(unsigned *)(hw+28)=*(unsigned *)(hw+32)=2;*(unsigned long *)(hw+40)=8192;
+    *(unsigned long *)(hw+48)=1024;*(unsigned long *)(hw+56)=4096;
+    return 0;
+}
+static int alsa_close(void *substream) { (void)substream;return 0; }
+static int alsa_params(void *substream,void *params)
+{
+    char *runtime=*(void **)((char *)substream+LDRV_ABI_SND_PCM_SUBSTREAM_RUNTIME);
+    (void)params;*(void **)(runtime+LDRV_ABI_SND_PCM_RUNTIME_DMA_AREA)=pcm_buffer;
+    *(unsigned long *)(runtime+LDRV_ABI_SND_PCM_RUNTIME_DMA_ADDR)=0x123000;
+    *(unsigned long *)(runtime+LDRV_ABI_SND_PCM_RUNTIME_DMA_BYTES)=8192;return 0;
+}
+static int alsa_trigger(void *substream,int command)
+{
+    (void)substream;
+    if(command!=0 && command!=1)return -22;
+    if(fixture_pci_irqs_enabled()!=alsa_nonatomic)return -5;
+    if(alsa_nonatomic)fixture_pci_pause();
+    return 0;
+}
+static unsigned long alsa_pointer(void *substream) { (void)substream;return 256; }
+static int test_alsa(void *device)
+{
+    void *pcm,*stream;
+    void *pcm_ops[9]={alsa_open,alsa_close,0,alsa_params,alsa_close,alsa_close,alsa_trigger,0,alsa_pointer};
+    unsigned long flags;
+    alsa_nonatomic=fixture_pci_init_fail()&1;
+    if(snd_card_new((char *)device+LDRV_ABI_PCI_DEV_DEVICE,-1,"fixture",0,0,&alsa_card) ||
+        snd_pcm_new(alsa_card,"silent fixture",0,1,0,&pcm))return -5;
+    *((unsigned char *)pcm+LDRV_ABI_SND_PCM_NONATOMIC)=(unsigned char)alsa_nonatomic;
+    snd_pcm_set_ops(pcm,0,pcm_ops);
+    if(snd_card_register(alsa_card))return -5;
+    stream=*(void **)((char *)pcm+LDRV_ABI_SND_PCM_STREAMS+LDRV_ABI_SND_PCM_STR_SUBSTREAM);
+    flags=_snd_pcm_stream_lock_irqsave(stream);
+    if(fixture_pci_irqs_enabled()!=alsa_nonatomic)return -5;
+    if(snd_card_free(alsa_card)!=-16)return -5;
+    snd_pcm_stream_unlock_irqrestore(stream,flags);
+    if(!fixture_pci_irqs_enabled())return -5;
+    return 0;
+}
 struct id { unsigned vendor,device,subvendor,subdevice,class_code,class_mask; unsigned long data; };
 static struct id ids[2];
 static _Alignas(8) unsigned char driver[LDRV_ABI_PCI_DRIVER_SIZE] __attribute__((used));
@@ -170,6 +228,7 @@ static int test_stream(void)
 }
 static void drop_reference(void)
 {
+    if(alsa_card) { if(snd_card_free(alsa_card))fixture_pci_event(5);alsa_card=0; }
     if(stream_entries) { dma_unmap_sg_attrs(dma_device,stream_head,(int)stream_entries,0,0);stream_entries=0; }
     if(stream_head) { sg_free_table(stream_table);stream_head=0; }
     if(dma_buffer) { dma_free_attrs(dma_device,8192,dma_buffer,dma_address,0); dma_buffer=0; }
@@ -219,6 +278,7 @@ static int probe(void *device,const struct id *id)
     /* Releasing the reservation must leave the independent mapping valid. */
     pci_release_regions(device);
     if(pci_request_regions(device,"foreign pci fixture again")) goto fail;
+    if(test_alsa(device))goto fail;
     self=pci_dev_get(device); if(self!=device) goto fail;
     if(fixture_pci_init_fail()>=2) {
         /* Force failed-probe cleanup to remain busy until the native test
@@ -264,11 +324,17 @@ int init_module(void)
     put_pointer(object,LDRV_ABI_PCI_DRIVER_REMOVE,remove_device);
     error=__pci_register_driver(object,0,"foreign pci fixture");
     if(error) return error;
+    if(snd_card_new(0,-1,"exit lifetime",0,16,&exit_card))return -5;
+    *(unsigned long *)(*(char **)((char *)exit_card+LDRV_ABI_SND_CARD_PRIVATE_DATA))=0xadcafe1234UL;
     /* Deliberately leave the registration after failed initialization. */
     return fixture_pci_init_fail()==1 ? -5 : 0;
 }
 void cleanup_module(void)
 {
     /* The provider has already retired devices and registrations before exit. */
+    if(fixture_pci_alsa_cards()!=1 || !exit_card)fixture_pci_event(5);
+    else if(**(unsigned long **)((char *)exit_card+LDRV_ABI_SND_CARD_PRIVATE_DATA)!=0xadcafe1234UL)
+        fixture_pci_event(5);
+    if(exit_card) { if(snd_card_free(exit_card))fixture_pci_event(5);exit_card=0; }
     fixture_pci_event(3);
 }

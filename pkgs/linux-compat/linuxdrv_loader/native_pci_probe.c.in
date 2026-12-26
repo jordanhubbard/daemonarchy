@@ -16,7 +16,10 @@
 #include <dev/pci/pcivar.h>
 #include <dev/pci/pcireg.h>
 #include <compat/linuxkpi/include/linuxdrv_pci.h>
-static int mode,fail_init,passed,backend_override;
+#include <compat/linuxkpi/include/linuxdrv_alsa.h>
+#include <machine/cpufunc.h>
+static int mode,fail_init,passed,backend_override,alsa_override;
+static unsigned pcm_publications,pcm_periods;
 static unsigned events[7],reserved,mapped,native_holds;
 static void *drop_reference,*stream_buffer;
 static unsigned stream_checks;
@@ -41,6 +44,43 @@ static void fixture_event(int event)
     else __atomic_add_fetch(&events[5],1,__ATOMIC_RELAXED);
 }
 static void fixture_retained_ref(void *function) { drop_reference=function; }
+static int fixture_irqs_enabled(void) { return (read_rflags() & 0x200)!=0; }
+static int mock_pcm_publish(void *card,void *parent)
+{
+    struct linuxdrv_alsa_stream *s=linuxdrv_alsa_card_stream(card,0);
+    struct linuxdrv_pcm_caps caps;struct linuxdrv_pcm_params params={2,48000,2,16,256,2048};
+    int error;
+    (void)parent;
+    if(!s)return -5;
+    error=linuxdrv_alsa_stream_open(s,&caps);
+    if(!error)error=linuxdrv_alsa_stream_configure(s,&params);
+    if(!error)error=linuxdrv_alsa_stream_trigger(s,1);
+    if(!error) {
+        linuxdrv_alsa_stream_set_cookie(s,s);
+        linuxdrv_snd_pcm_period_elapsed(linuxdrv_alsa_stream_linux_object(s));
+        error=linuxdrv_alsa_stream_trigger(s,0);
+    }
+    pcm_publications++;return error;
+}
+static int mock_pcm_unpublish(void *card)
+{
+    struct linuxdrv_alsa_stream *s=linuxdrv_alsa_card_stream(card,0);
+    int error;
+    if(!pcm_publications)return 0;
+    error=linuxdrv_alsa_stream_close(s);
+    if(error)return error;
+    pcm_publications--;return 0;
+}
+static void mock_pcm_period(struct linuxdrv_alsa_stream *s,void *cookie)
+{
+    uint64_t position;
+    if(cookie!=s || linuxdrv_alsa_stream_position(s,&position) || position!=256)fixture_event(5);
+    pcm_periods++;
+}
+static const struct linuxdrv_alsa_backend mock_alsa_backend={
+    .abi_version=LINUXDRV_ALSA_BACKEND_ABI_VERSION,.struct_size=sizeof(struct linuxdrv_alsa_backend),
+    .publish=mock_pcm_publish,.unpublish=mock_pcm_unpublish,.period_elapsed=mock_pcm_period,
+};
 static int model_index(void *p)
 { return p==(void *)(uintptr_t)3 ? 0 : p==(void *)(uintptr_t)4 ? 1 : -1; }
 static int model_enable(void *p,int on,uint16_t original)
@@ -134,6 +174,8 @@ static const struct linuxdrv_symbol helpers[]={
     HELPER("fixture_pci_pause",fixture_pause,0x6b780005),
     HELPER("fixture_pci_stream_buffer",fixture_stream_buffer,0x6b780006),
     HELPER("fixture_pci_stream_seen",fixture_stream_seen,0x6b780007),
+    HELPER("fixture_pci_irqs_enabled",fixture_irqs_enabled,0x6b780008),
+    HELPER("fixture_pci_alsa_cards",linuxdrv_alsa_card_count,0x6b780009),
 };
 static int run_cycle(int failed)
 {
@@ -142,7 +184,7 @@ static int run_cycle(int failed)
     char digest[LINUXDRV_SHA256_HEX_LEN];
     int error,cleanup;
     if(!ctx) return ENOMEM;
-    stream_checks=0;
+    stream_checks=0;pcm_publications=pcm_periods=0;
     if(mode==2) {
         stream_buffer=contigmalloc(16384,M_DEVBUF,M_NOWAIT|M_ZERO,0x100000000ULL,~0UL,PAGE_SIZE,0);
         if(!stream_buffer) { (void)linuxdrv_loader_ctx_destroy(ctx); return ENOMEM; }
@@ -152,6 +194,7 @@ static int run_cycle(int failed)
     error=linuxdrv_loader_register_symbols(ctx,helpers,nitems(helpers));
     if(!error) error=linuxdrv_core_register_kbi(ctx);
     if(!error) error=linuxdrv_pci_register_kbi(ctx);
+    if(!error) error=linuxdrv_alsa_register_kbi(ctx);
     if(!error) error=linuxdrv_loader_allow_sha256(ctx,digest);
     if(!error) error=linuxdrv_elf_load_buffer(ctx,native_fixture,sizeof(native_fixture),"",0,&module);
     if(!error) {
@@ -178,6 +221,7 @@ static int run_cycle(int failed)
     if(cleanup) retained_ctx=ctx;
     if(!error) error=cleanup;
     if(!error && (events[2]!=(failed>=2 ? 0U : 1U) || events[3]!=(failed==1 ? 0U : 1U) || events[5]!=0 ||
+        linuxdrv_alsa_card_count() || pcm_publications || pcm_periods!=1 ||
         linuxdrv_pci_driver_count() || linuxdrv_pci_device_count() || linuxdrv_dma_allocation_count() || !linuxdrv_dma_quiescent() ||
         (mode==0 && (mapped || reserved || native_holds || command[0] || command[1]!=0x406)))) error=LINUXDRV_ERR_IO;
     if(!error && mode==2 && stream_checks<5) error=LINUXDRV_ERR_IO;
@@ -223,6 +267,9 @@ static int reference_native_device(void)
 static int restore_backend(void)
 {
     int error;
+    if(alsa_override) {
+        error=linuxdrv_alsa_freebsd_init();if(error)return error;alsa_override=0;
+    }
     if(!backend_override) return 0;
     error=linuxdrv_pci_freebsd_init();
     if(!error) backend_override=0;
@@ -243,7 +290,8 @@ static int modevent(module_t mod __unused,int event,void *arg __unused)
         return restore_backend() ? EBUSY : 0;
     }
     if(event!=MOD_LOAD) return EOPNOTSUPP;
-    if(linuxdrv_pci_device_count() || linuxdrv_pci_driver_count()) return EBUSY;
+    if(linuxdrv_pci_device_count() || linuxdrv_pci_driver_count() || linuxdrv_alsa_card_count()) return EBUSY;
+    error=linuxdrv_alsa_set_backend(&mock_alsa_backend);if(error)return -error;alsa_override=1;
     bus_topo_lock();
     mode=pci_find_device(0x1b36,0x0005)!=NULL;
     bus_topo_unlock();
@@ -277,9 +325,10 @@ static int modevent(module_t mod __unused,int event,void *arg __unused)
     cleanup=restore_backend(); if(!error) error=cleanup;
     if(!error) error=reference_native_device();
     passed=error==0;
+    if(passed) printf("linuxdrv_pci_test: ALSA atomic/nonatomic locks, sleeping trigger, PCM reentry, leases and exit-time card/private lifetime PASS\n");
     if(passed) printf("linuxdrv_pci_test: PASS: CRC-bound regions/sibling refs, registration leases, normal/failed-init cleanup; native ownership preserved\n");
     /* Keep helper callbacks and any overridden backend mapped after failure. */
-    if(error && (retained_ctx || backend_override || stream_buffer)) {
+    if(error && (retained_ctx || backend_override || stream_buffer || alsa_override)) {
         printf("linuxdrv_pci_test: FAIL: retained context/backend; explicit pass flag is false\n"); return 0;
     }
     return error;
@@ -290,3 +339,5 @@ MODULE_VERSION(linuxdrv_pci_test,1);
 MODULE_DEPEND(linuxdrv_pci_test,linuxdrv_loader,3,3,3);
 MODULE_DEPEND(linuxdrv_pci_test,linuxdrv_core,1,1,1);
 MODULE_DEPEND(linuxdrv_pci_test,linuxdrv_pci,2,2,2);
+
+MODULE_DEPEND(linuxdrv_pci_test, linuxdrv_alsa, 2, 2, 2);

@@ -23,8 +23,9 @@ PCM operations. `linuxdrv_alsa_freebsd.c` publishes PCM streams through sound(4)
 uses the driver's external DMA buffer, and routes period notifications to native
 channels. It exposes one supported interleaved S16, S32 or float format per
 channel and fixed hardware geometry. It is an initial adapter, not a complete
-ALSA implementation: jack reporting, stream synchronization and additional
-formats/constraints remain open. The ioctl and mmap exports return ENOSYS.
+ALSA implementation: jack reporting and additional formats/constraints remain
+open. The selected stream-lock and callback-lifetime profile is qualified below;
+real native sound I/O remains unqualified. The ioctl and mmap exports return ENOSYS.
 
 The amd64 profile uses numeric layouts measured from published
 `6.12.6-1-t2-bookworm` headers. The loader rejects a provider's wrong machine
@@ -801,15 +802,101 @@ Physical T2/IOMMU behavior, input, listening, frames, suspend/resume and measure
 performance still require acceptance. Authority, release-lock and receipt gates
 remain failed.
 
+## ALSA locks, callbacks and teardown checkpoint — 2026-12-26
+
+The ALSA facet/backend and NativeALSA KLD now require **ABI 2**. Core remains
+KLD 1, NativePCI 2 and Loader 3. Backend version/size checks precede callback
+access; explicit Core and PCI dependencies supply synchronization and teardown
+ordering. All seven required PCM operations hold executable-arena leases. Card
+and stream references protect native calls while locks are dropped, and module
+admission closes before cleanup. The generic post-exit cleanup also covers a
+failed initializer which omits card destruction.
+
+The measured `pcm->nonatomic` byte at offset 465 selects a sleepable mutex;
+zero selects IRQ-saving spin locking. The actual pinned T2 binary writes one
+to this byte. Native fixture triggers assert interrupts enabled and sleep for
+one tick in that mode; the atomic variant asserts interrupts disabled. Numeric
+layouts, function signatures, runtime boundary/state and status/control fields
+are independently compiled against the pinned headers. Both stream-lock exports
+have matching CRCs and per-symbol amd64 checks.
+
+Native operations serialize control changes, track hardware setup through
+partial failures, and preserve state for close/hw-free retries. Ring position
+updates maintain a wrapped hardware total, while application pointers may span
+the ALSA boundary rather than only one ring. Period notification releases the
+operation and PCM data locks before calling the native backend, while retaining
+the stream/card; the callback can reenter position and stop operations. The
+native sound backend drops its channel mutex around foreign trigger/position
+calls and keeps the last good pointer on a position error.
+
+A native PCI client pre-remove hook quiesces published audio children before
+foreign driver removal. A busy child stops removal before the driver's remove
+callback. Cards retain canonical PCI parent references until native users are
+quiesced. Native unpublish/close happens before releasing callback leases, while
+card/private bytes remain available to foreign remove/exit. Explicit card free
+and post-exit fallback destroy them exactly once. Failed publish rollback and
+unpublish errors retain objects and leases for retry; partially completed
+unpublish leaves admission closed. Nonnull card/runtime `private_free` hooks
+are outside this selected profile and return ENOSYS with state retained.
+
+Validation:
+
+- Controller ASan/UBSan and TSan pass both lock modes, contended locking,
+  concurrent pointer/stop, pointer wraparound, notification reentry, close and
+  hw-free retries, unpublish refusal/retry, executable leases and late card
+  admission refusal. Native FreeBSD ASan/UBSan regressions pass; all providers
+  build and package dependencies pass analysis. Three native Bazel tests run
+  with host headers/libraries and pass using the preceding checkpoint's flags.
+- A fresh 6 GiB UEFI/ZFS guest passes both ALSA lock modes, the sleeping trigger,
+  callback reentry, lease-based unload refusal and exit-time card/private-data
+  checks. Failed initialization leaves an otherwise unfreed card for generic
+  post-exit cleanup. Existing BAR, coherent and high-memory streaming/SG DMA
+  checks still pass, including 32-bit bounce mapping and retained-resource retry.
+  Explicit PCI/workqueue flags are one, loaded foreign modules zero and unsigned
+  admission disabled. Writable ZFS boot markers pass and QEMU exits zero.
+- Three subsequent physical fixture cycles pass on the MacBook. ALSA uses a
+  **mock native backend**, including notification reentry; these are kernel
+  compatibility checks, not sound(4) playback or speaker tests. Actual PCI access
+  remains read-only Apple NVMe identity/reference and native-owner denial, with
+  its command register unchanged. The real T2 initializer is not called.
+- The actual pinned driver still reaches native missing-import rejection (-2).
+  Missing-path and wrong-digest checks also refuse it. Temporary KLDs unload
+  normally, the audit setting is cleared, and native Apple BCE retains input.
+
+All 63 changed compatibility source/build/manifest files match the native
+worker. The nine guest-staged modules match native outputs byte for byte. These
+unsigned identities supersede the streaming checkpoint:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Loader | `265674c333e74bad530c0046ffbeec6bc6d75dd50a6f0dac2cb0bbe235cebdf3` |
+| Core | `3e53da6d020174a892c22d557e1949c7514776d5fa464017c6ab7d62aaeae2f5` |
+| PCI with client pre-remove hook | `65b4f563318574f672d2d2946c32ab0745de33bb11426a3450e346ca4dd20a56` |
+| ALSA ABI 2 | `8711fde1e72181edcba0a199a4a2293639462ea2afb20329cf1141729c80a24c` |
+| Placement/callback fixture | `f9a48ea031143a1a9d0d1fe3ed199d1f92defdff5649963fa263bd75a0249ca4` |
+| Synchronization fixture | `236c10be1fce60d2dd4ca44fa2e47920eaef602ec88f75b327ecf3521231ccb1` |
+| Timer fixture | `8e6b02d0084dc24da746bf8a88a9b1f0a645306c2ec078ad7957de2197b37994` |
+| Workqueue/IRQ/MMIO fixture | `644bb6dfea4b280108b4b5c87831fd4c7308dad28719d0966d1e072440068d39` |
+| PCI/DMA/ALSA fixture | `0cebc9ef5d587918ff6c0e012d3c7925f76b821b8309d798ecbddb3f7b1f7d10` |
+| Actual T2 rejection audit | `372c2f7788b6c4b80d32d2743b07202b4f1118e740dcb5bed5fb3af0c708674e` |
+
+The actual driver audit now reports **69 matching CRCs, zero CRC errors,
+35 missing imports, 7 placeholders and 15 unqualified core imports**. Remaining
+work includes jack/routing, allocator/GFP/cache/page-allocation semantics, native
+USB HCD/URB and buffer lifetime, architecture-specific core imports, and real
+sound I/O. Select and qualify the current upstream T2 stack before recoverable
+hardware takeover. Listening, frames, input, suspend/resume and performance
+acceptance remain open. Authority, release-lock and receipt gates remain failed.
+
 ## Remaining implementation and acceptance
 
-1. Integrate asynchronous lifetime handling into PCM and USB callback paths.
+1. Finish native PCM I/O and USB asynchronous buffer/callback lifetime handling.
    The measured ordered/unbound workqueues, flags=0 timers and foreign-object
    synchronization now have native fixture evidence. Qualify x86 call
    thunks and per-CPU/current state. The amd64 arena placement now has native
    fixture and real-binary rejection evidence above. No symbol-name
    fallback to a zero-return stub can qualify the T2 initializer.
-2. Implement ALSA stream locks and jack state, qualify allocator/GFP/cache and
+2. Implement ALSA jack state and routing, qualify allocator/GFP/cache and
    page-allocation semantics, and retain native USB/PCM buffers through DMA
    completion. The selected streaming/SG profile has guest evidence above;
    physical T2 and IOMMU qualification remain open.

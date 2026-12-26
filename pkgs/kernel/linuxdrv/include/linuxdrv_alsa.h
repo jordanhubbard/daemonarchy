@@ -12,7 +12,7 @@
 extern "C" {
 #endif
 
-#define DAEMONARCHY_LINUXDRV_ALSA_KBI_VERSION 1
+#define DAEMONARCHY_LINUXDRV_ALSA_KBI_VERSION 2
 #define LINUXDRV_PCM_PLAYBACK 0
 #define LINUXDRV_PCM_CAPTURE 1
 
@@ -36,7 +36,9 @@ struct linuxdrv_pcm_caps {
 };
 
 /* The backend must publish actual OS channels or return an error. */
+#define LINUXDRV_ALSA_BACKEND_ABI_VERSION 2U
 struct linuxdrv_alsa_backend {
+    unsigned abi_version, struct_size;
     int (*publish)(void *card, void *parent);
     int (*unpublish)(void *card);
     void (*period_elapsed)(struct linuxdrv_alsa_stream *stream, void *cookie);
@@ -46,6 +48,14 @@ struct linuxdrv_kbi_provider *linuxdrv_alsa_provider_get(void);
 int linuxdrv_alsa_register_kbi(struct linuxdrv_loader_ctx *ctx);
 int linuxdrv_alsa_set_backend(const struct linuxdrv_alsa_backend *backend);
 int linuxdrv_alsa_reset_runtime(void);
+unsigned linuxdrv_alsa_card_count(void);
+unsigned linuxdrv_alsa_rejection_count(void);
+unsigned long linuxdrv_snd_pcm_stream_lock_irqsave(void *);
+void linuxdrv_snd_pcm_stream_unlock_irqrestore(void *, unsigned long);
+/* Borrowed stream pointers remain valid through backend unpublish. Retain
+ * across dropped native locks; callers release before returning to sound(4). */
+int linuxdrv_alsa_stream_retain(struct linuxdrv_alsa_stream *);
+void linuxdrv_alsa_stream_release(struct linuxdrv_alsa_stream *);
 
 int linuxdrv_snd_card_new(void *parent, int index, const char *id, void *owner,
     int extra_bytes, void **out);

@@ -26,7 +26,7 @@ struct native_pcm {
     struct linuxdrv_pcm_params params;
     struct pcmchan_caps caps;
     uint32_t formats[2];
-    uint32_t period_bytes, buffer_bytes;
+    uint32_t period_bytes, buffer_bytes, last_pointer;
     struct native_pcm *next;
 };
 static struct native_pcm *native_channels;
@@ -106,13 +106,18 @@ static int channel_trigger(kobj_t obj,void *arg,int command)
     struct native_pcm *n=arg;
     int error;
     (void)obj;
+    error=linuxdrv_alsa_stream_retain(n->stream);
+    if(error) return -error;
+    CHN_UNLOCK(n->channel);
     if(command==PCMTRIG_START) {
         error=linuxdrv_alsa_stream_commit(n->stream,n->params.buffer_frames);
         if(!error) error=linuxdrv_alsa_stream_trigger(n->stream,1);
     } else if(command==PCMTRIG_STOP || command==PCMTRIG_ABORT) {
         error=linuxdrv_alsa_stream_trigger(n->stream,0);
         if(error==-22) error=0; /* sound(4) can stop an already stopped channel */
-    } else return 0;
+    } else error=0;
+    CHN_LOCK(n->channel);
+    linuxdrv_alsa_stream_release(n->stream);
     return error<0 ? -error : error;
 }
 static uint32_t channel_getptr(kobj_t obj,void *arg)
@@ -120,8 +125,16 @@ static uint32_t channel_getptr(kobj_t obj,void *arg)
     struct native_pcm *n=arg;
     uint64_t frames;
     (void)obj;
-    if(linuxdrv_alsa_stream_position(n->stream,&frames)) return 0;
-    return frames*n->params.channels*(n->params.sample_bits/8);
+    uint32_t pointer;
+    if(linuxdrv_alsa_stream_retain(n->stream)) return n->last_pointer;
+    CHN_UNLOCK(n->channel);
+    if(!linuxdrv_alsa_stream_position(n->stream,&frames))
+        pointer=frames*n->params.channels*(n->params.sample_bits/8);
+    else pointer=UINT32_MAX;
+    CHN_LOCK(n->channel);
+    if(pointer!=UINT32_MAX)n->last_pointer=pointer;
+    linuxdrv_alsa_stream_release(n->stream);
+    return n->last_pointer;
 }
 static struct pcmchan_caps *channel_getcaps(kobj_t obj,void *arg)
 { struct native_pcm *n=arg; (void)obj; return &n->caps; }
@@ -150,37 +163,40 @@ static int pcm_native_detach(device_t dev) { return pcm_unregister(dev); }
 static int native_unpublish(void *card)
 {
     struct native_pcm **link=&native_channels;
+    int result=0;
+    bus_topo_lock();
     while(*link) {
         struct native_pcm *n=*link;
         int error;
         if(n->card!=card) { link=&n->next; continue; }
         error=device_delete_child(device_get_parent(n->dev),n->dev);
-        if(error) return -error;
+        if(error) { result=-error;break; }
         *link=n->next;
         free(n,M_LINUXDRV_PCM);
     }
-    return 0;
+    bus_topo_unlock();return result;
 }
 static int native_publish(void *card,void *parent)
 {
     device_t dev=linuxdrv_pci_native_device(parent);
     size_t i,count=linuxdrv_alsa_card_stream_count(card);
+    int result=0;
     if(!dev) return -19;
+    bus_topo_lock();
     for(i=0;i<count;i++) {
         struct native_pcm *n=malloc(sizeof(*n),M_LINUXDRV_PCM,M_WAITOK|M_ZERO);
         int error;
-        n->card=card; n->stream=linuxdrv_alsa_card_stream(card,i);
+        n->card=card;n->stream=linuxdrv_alsa_card_stream(card,i);
         n->dev=device_add_child(dev,"pcm",DEVICE_UNIT_ANY);
-        if(!n->dev) { free(n,M_LINUXDRV_PCM); (void)native_unpublish(card); return -12; }
+        if(!n->dev) { free(n,M_LINUXDRV_PCM);result=-12;break; }
         device_set_ivars(n->dev,n);
+        /* Track before attach: a failed attach/delete must retain its ivars
+         * and stream. The common layer always attempts rollback/unpublish. */
+        n->next=native_channels;native_channels=n;
         error=device_probe_and_attach(n->dev);
-        if(error) {
-            (void)device_delete_child(dev,n->dev); free(n,M_LINUXDRV_PCM);
-            (void)native_unpublish(card); return -error;
-        }
-        n->next=native_channels; native_channels=n;
+        if(error) { result=-error;break; }
     }
-    return 0;
+    bus_topo_unlock();return result;
 }
 static void native_period(struct linuxdrv_alsa_stream *stream,void *cookie)
 {
@@ -188,7 +204,10 @@ static void native_period(struct linuxdrv_alsa_stream *stream,void *cookie)
     (void)stream;
     if(n && n->channel) chn_intr(n->channel);
 }
-static const struct linuxdrv_alsa_backend native_backend={native_publish,native_unpublish,native_period};
+static const struct linuxdrv_alsa_backend native_backend={
+    .abi_version=LINUXDRV_ALSA_BACKEND_ABI_VERSION,.struct_size=sizeof(struct linuxdrv_alsa_backend),
+    .publish=native_publish,.unpublish=native_unpublish,.period_elapsed=native_period,
+};
 int linuxdrv_alsa_freebsd_init(void) { return linuxdrv_alsa_set_backend(&native_backend); }
 int linuxdrv_alsa_freebsd_fini(void) { return linuxdrv_alsa_set_backend(NULL); }
 static device_method_t pcm_methods[]={

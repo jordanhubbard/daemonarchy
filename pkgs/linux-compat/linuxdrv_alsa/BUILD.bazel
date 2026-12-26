@@ -13,10 +13,10 @@ kmod(
 daemonarchy_pkg(
     name = "linuxdrv_alsa_pkg",
     aliases = ["linuxdrv-alsa-kmod"],
-    rdeps = ["linuxdrv-loader-kmod", "linuxdrv-pci-kmod"],
+    rdeps = ["linuxdrv-loader-kmod", "linuxdrv-pci-kmod", "linuxdrv-core-kmod"],
     files = {":linuxdrv_alsa": "boot/modules:0555"},
     kbi_provides = ["//pkgs/kernel/linuxdrv:kbi_alsa"],
-    kbi_requires = ["//pkgs/kernel/core:kbi"],
+    kbi_requires = ["//pkgs/kernel/core:kbi", "//pkgs/kernel/linuxdrv:kbi_core", "//pkgs/kernel/linuxdrv:kbi_pci"],
     origin = "pkgs/linux-compat/linuxdrv_alsa",
     owner = "compatibility",
     pname = "linuxdrv-alsa-kmod",
