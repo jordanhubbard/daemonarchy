@@ -22,6 +22,10 @@
 #define LDRV_ABI_CRC_vmalloc_noprof 0x1b2fa1a9U
 #define LDRV_ABI_CRC_get_free_pages_noprof 0xccf69887U
 #define LDRV_ABI_CRC_free_pages 0x4302d0ebU
+#define LDRV_ABI_CRC_dma_pool_create 0x1c3cf636U
+#define LDRV_ABI_CRC_dma_pool_destroy 0xb5aa7165U
+#define LDRV_ABI_CRC_dma_pool_alloc 0x678b96ecU
+#define LDRV_ABI_CRC_dma_pool_free 0x2f7754a8U
 
 #define LDRV_ABI_SG_SIZE 32U
 #define LDRV_ABI_SG_PAGE 0U

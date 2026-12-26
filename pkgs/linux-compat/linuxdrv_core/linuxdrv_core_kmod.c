@@ -55,9 +55,10 @@ linuxdrv_core_modevent(module_t mod __unused, int type, void *data __unused)
         return (error);
 
     case MOD_UNLOAD:
+        linuxdrv_dma_pool_drain();
         linuxdrv_memory_drain();
         if (!linuxdrv_sync_quiescent() || !linuxdrv_timer_quiescent() ||
-            !linuxdrv_workqueue_quiescent() || linuxdrv_irq_callback_count() != 0 || !linuxdrv_dma_quiescent() || !linuxdrv_memory_quiescent())
+            !linuxdrv_workqueue_quiescent() || linuxdrv_irq_callback_count() != 0 || !linuxdrv_dma_quiescent() || !linuxdrv_memory_quiescent() || !linuxdrv_dma_pool_quiescent())
             return (EBUSY);
         error = linuxdrv_kmod_unregister_provider(linuxdrv_core_provider_get());
         if (error == 0) {

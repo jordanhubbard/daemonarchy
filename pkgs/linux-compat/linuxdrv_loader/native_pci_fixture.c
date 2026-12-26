@@ -28,6 +28,7 @@ static const struct version versions[] __attribute__((used,section("__versions")
     VERSION(page_offset_base),VERSION(vmemmap_base),VERSION(phys_base),VERSION(is_vmalloc_addr),VERSION(vmalloc_to_page),
     {0x6b780006,"fixture_pci_stream_buffer"},{0x6b780007,"fixture_pci_stream_seen"},
     VERSION(dma_alloc_attrs),VERSION(dma_free_attrs),VERSION(dma_set_mask),VERSION(dma_set_coherent_mask),
+    VERSION(dma_pool_create),VERSION(dma_pool_alloc),VERSION(dma_pool_free),VERSION(dma_pool_destroy),
     {0x6b780004,"fixture_pci_retained_ref"},{0x6b780005,"fixture_pci_pause"}
 };
 extern void *__kmalloc_noprof(unsigned long,unsigned),*__kmalloc_large_noprof(unsigned long,unsigned);
@@ -210,6 +211,43 @@ static int dma_transfer(unsigned long source,unsigned long destination,unsigned 
     }
     return -5;
 }
+extern void *dma_pool_create(const char *,void *,unsigned long,unsigned long,unsigned long);
+extern void *dma_pool_alloc(void *,unsigned,unsigned long *);
+extern void dma_pool_free(void *,void *,unsigned long),dma_pool_destroy(void *);
+static int test_pool(void *device)
+{
+    void *pool;
+    unsigned char *a,*b;
+    unsigned long dma=0,bus=0xdead,flags;
+    unsigned i;int error=0;
+    pool=dma_pool_create("foreign segment lists",(char *)device+LDRV_ABI_PCI_DEV_DEVICE,4096,4096,0);
+    if(!pool)return -130;
+    /* First backing page is cached before interrupt masking. No native
+     * allocation/free is permitted in these fast paths. */
+    __asm__ volatile("pushfq; popq %0; cli":"=r"(flags)::"memory");
+    a=dma_pool_alloc(pool,0x920,&dma);
+    if(!a || (dma&4095) || fixture_pci_irqs_enabled())error=-131;
+    if(dma_pool_alloc(pool,0x820,&bus) || bus!=0xdead)error=-132;
+    if(a)dma_pool_free(pool,a,dma);
+    __asm__ volatile("pushq %0; popfq"::"r"(flags):"memory","cc");
+    if(error) { dma_pool_destroy(pool);return error; }
+    a=dma_pool_alloc(pool,0x920,&dma);if(!a)error=-133;
+    if(a)for(i=0;i<4096;i++)if(a[i])error=-134;
+    b=dma_pool_alloc(pool,0xdc0,&bus);if(!b || bus==dma)error=-135;
+    if(!error && fixture_pci_mode()==2) {
+        for(i=0;i<1024;i++)a[i]=(unsigned char)(i*7+29);
+        if(dma_transfer(dma,0x40000,1) || dma_transfer(0x40000,bus,3))error=-136;
+        for(i=0;i<1024;i++)if(b[i]!=(unsigned char)(i*7+29))error=-137;
+    }
+    /* Destroy refuses in-use pages. Closing the pool prevents new work,
+     * while exact frees and another destroy release its native holds. */
+    dma_pool_destroy(pool);
+    if(dma_pool_alloc(pool,0xcc0,&bus))error=-138;
+    if(a)dma_pool_free(pool,a,dma);
+    if(b)dma_pool_free(pool,b,bus);
+    dma_pool_destroy(pool);
+    return error;
+}
 static int test_dma(void *device)
 {
     unsigned n;
@@ -356,7 +394,12 @@ static int probe(void *device,const struct id *id)
     /* Releasing the reservation must leave the independent mapping valid. */
     pci_release_regions(device);
     if(pci_request_regions(device,"foreign pci fixture again")) goto fail;
-    if(test_alsa(device))goto fail;
+    if(test_pool(device) || test_alsa(device))goto fail;
+    /* The synthetic bus has no physical DMA consumer. Leave one empty pool
+     * to verify actual foreign-callsite ownership and post-exit/failed-init
+     * fallback cleanup. Real DMA devices must destroy pools before detach. */
+    if(fixture_pci_mode()==0 && !dma_pool_create("synthetic exit cleanup",
+        (char *)device+LDRV_ABI_PCI_DEV_DEVICE,4096,4096,0))goto fail;
     self=pci_dev_get(device); if(self!=device) goto fail;
     if(fixture_pci_init_fail()>=2) {
         /* Force failed-probe cleanup to remain busy until the native test

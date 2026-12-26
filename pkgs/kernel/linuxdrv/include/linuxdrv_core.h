@@ -88,6 +88,18 @@ int linuxdrv_dma_set_backend(const struct linuxdrv_dma_backend *);
 int linuxdrv_dma_quiescent(void);
 unsigned linuxdrv_dma_allocation_count(void);
 unsigned linuxdrv_dma_rejection_count(void);
+/* Separate pool ownership prevents coherent-free bypass of live pool slots. */
+void *linuxdrv_dma_alloc_pool_page(void *, void *, uint64_t *);
+int linuxdrv_dma_free_pool_page(void *, void *, void *, uint64_t);
+void *linuxdrv_dma_pool_create(const char *, void *, size_t, size_t, size_t);
+void *linuxdrv_dma_pool_create_for(const void *, const char *, void *, size_t, size_t, size_t);
+void *linuxdrv_dma_pool_alloc(void *, unsigned, uint64_t *);
+void linuxdrv_dma_pool_free(void *, void *, uint64_t);
+void linuxdrv_dma_pool_destroy(void *);
+void linuxdrv_dma_pool_drain(void);
+int linuxdrv_dma_pool_quiescent(void);
+unsigned linuxdrv_dma_pool_count(void);
+unsigned linuxdrv_dma_pool_rejection_count(void);
 unsigned linuxdrv_dma_stream_count(void);
 unsigned linuxdrv_sg_allocation_count(void);
 /* Opaque numeric page handles for the measured x86 module profile. These are

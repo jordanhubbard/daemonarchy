@@ -6,6 +6,7 @@
 #include <linux/gfp.h>
 #include <linux/pci.h>
 #include <linux/dma-mapping.h>
+#include <linux/dmapool.h>
 #include <linux/scatterlist.h>
 #include <linux/vmalloc.h>
 #include <sound/core.h>
@@ -44,6 +45,10 @@ _Static_assert(__builtin_types_compatible_p(typeof(&dma_free_attrs), void (*)(st
 _Static_assert(__builtin_types_compatible_p(typeof(&dma_set_mask), int (*)(struct device *, u64)), "dma_set_mask ABI");
 _Static_assert(__builtin_types_compatible_p(typeof(&dma_set_coherent_mask), int (*)(struct device *, u64)), "dma_set_coherent_mask ABI");
 _Static_assert(GFP_KERNEL == 0xcc0 && GFP_ATOMIC == 0x820, "DMA GFP profile");
+_Static_assert(__builtin_types_compatible_p(typeof(&dma_pool_create), struct dma_pool *(*)(const char *,struct device *,size_t,size_t,size_t)), "DMA pool create ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&dma_pool_destroy), void (*)(struct dma_pool *)), "DMA pool destroy ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&dma_pool_alloc), void *(*)(struct dma_pool *,gfp_t,dma_addr_t *)), "DMA pool alloc ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&dma_pool_free), void (*)(struct dma_pool *,void *,dma_addr_t)), "DMA pool free ABI");
 SIZE(SG_SIZE,scatterlist);
 OFF(SG_PAGE,scatterlist,page_link);
 OFF(SG_OFFSET,scatterlist,offset);

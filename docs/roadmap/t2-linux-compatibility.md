@@ -1191,6 +1191,104 @@ no native BCE owner was detached and no physical sound or frames were produced.
 The source/build candidate is now pinned; physical driver selection and
 application acceptance remain open.
 
+## DMA pools for the split transport, 2026-12-26
+
+Core now exports the measured amd64 `dma_pool_create`, `dma_pool_alloc`,
+`dma_pool_free` and `dma_pool_destroy` interfaces. The independent pinned-header
+check verifies all four prototypes and `Module.symvers` supplies their CRCs.
+The split driver's segment-list allocator requests 4,096-byte blocks aligned
+to 4,096 bytes. This closes that interface gap without importing its GPL
+implementation into the BSD kernel.
+
+`linuxdrv_dma_pool.c` uses opaque pool handles and bitmaps outside the DMA
+buffers. Each pool primes one coherent 4 KiB page through the existing owning
+bus backend; its native device hold remains even while every block is free.
+CPU and DMA addresses remain distinct. Ordinary coherent free cannot bypass
+pool ownership. Exact pool, CPU block and DMA identity are required to free a
+slot; double frees and interior/cross-pool/mismatched frees are rejected.
+Blocks respect their bus-address boundary and requested power-of-two alignment;
+`__GFP_ZERO` clears the returned rounded block before publication.
+
+Cached allocation/free takes a spin lock and calls no native allocator,
+bus_dma operation or sleeping primitive. Empty-cache atomic/non-reclaim
+requests fail without changing the caller's DMA output. Reclaim-capable
+requests can grow in thread context; creation/destruction require thread
+context, including when x86 IF is masked without native critical nesting.
+Supported payloads and alignment are at most 4 KiB; there are at most 128
+pools and 256 coherent pages per pool. Larger geometries, unsupported GFP
+semantics and a guarantee of atomic growth are outside this profile.
+Priming one page is an eager allocation choice and may make creation fail
+earlier than Linux under memory pressure. Hardware load/latency qualification
+will determine whether the real USB workload needs additional reserves.
+
+Destroy closes allocation admission. Active blocks, concurrent growth or a
+failed backend free retain the pool, mapping and device hold. Exact frees and
+another destroy/drain retry teardown. Module cleanup retires empty pools after
+exit or failed initialization; orphaned active mappings remain retained rather
+than being unmapped under hardware. Core refuses unload with retained pools.
+Generation checks keep cleanup/drain snapshots from destroying a newer pool
+that reused a freed handle's address. There is no forced release of an active
+orphan and no general Linux sysfs pool interface.
+
+Qualification:
+
+- Controller ASan/UBSan and TSan pass boundary gaps, alignment/zeroing, cache
+  exhaustion/reuse, coherent-free ownership denial, invalid frees, injected
+  allocation/free failures, retained misaligned backend output, growth versus
+  destroy, concurrent create/destroy/drain and owner/failed-init cleanup.
+- Native build `1798321626-193cc329` compiles all 12 module/application targets
+  and stages the final image.
+  Native sanitizer/provider qualification `1798321237-597bda74` passes, followed
+  by five native Bazel tests (`1798321298-cc649bad`). The expanded final pool
+  test passes native ASan/UBSan and Bazel again in `1798321411-21acb9cd`.
+  Bazel tests use the previously disclosed native host-header/link overrides;
+  no full hermetic test pass is claimed.
+- The final image task stages the exact matching modules. All 71
+  changed compatibility files match their native copies, and the ten staged
+  KLDs and DSP application match their build outputs. The guest image's
+  SHA-256 before boot is
+  `da1528f11b4f2634b1845d10aea81251a8114f8f17cf04b4e31d2f9a32051e19`.
+  The 6 GiB/two-CPU UEFI/ZFS QEMU guest exits zero, passes its explicit PCI and
+  workqueue flags, EDU pool-backed DMA roundtrip, inline-CLI pool cache and
+  teardown checks, prior DMA/streaming fixtures and writable-root markers.
+  Its native DSP test again compares 65,536 exact bytes over 80 periods. The
+  final synthetic foreign module deliberately leaves an empty pool; normal
+  exit and failed initialization both release it through recorded callsite
+  ownership. All pool/DMA counters return to quiescence. The same final fixture
+  is used in the physical check below.
+- Physical task `1798321759-317c8d55` passes placement qualification and three
+  sync/timer/workqueue/PCI fixture cycles, including new pool calls, inline-CLI
+  cache exhaustion, foreign-owned empty-pool cleanup,
+  busy destroy/free/retry and native-owned device denial. Physical pool pages
+  use a synthetic bus backend with deliberately distinct CPU/DMA addresses;
+  actual pool DMA transfer is qualified only on QEMU EDU. Native NVMe command
+  state remains unchanged. The same sequential task passes three native DSP
+  cycles, each with the same exact-byte/80-period comparison.
+- Native split-candidate audit `1798321324-b906ec4e` now finds **18 provider CRC
+  matches, zero CRC errors, six missing imports, seven placeholders and two
+  unqualified imports** in the 33-import DMA module. Other split-module counts
+  are unchanged. Across the stack there are **62 distinct missing kernel
+  imports** after separating the same 76 sibling dependencies. These are
+  non-initializing userspace audits; the old combined binary's separate native
+  kernel missing-path/wrong-digest and missing-import refusal still passes
+  (the same final sequential physical task), without calling its initializer.
+
+| Current native artifact | SHA-256 |
+| --- | --- |
+| Loader | `dac4bef9051554cda061b4f628234df4b5eb3e8d707928342971d0e4283b7320` |
+| Core | `b99609a2a54908ca337a845b709be0b0c640313ee3d758df14dae85d8042e925` |
+| PCI | `74d5207f643c47cd0e3db53066651471e8d71e142860506ad2dd99cb12ceb395` |
+| ALSA | `6e2dfa53fd2c7925672db00f1d18020785f9c6206faf10458e22fe8a15b585d6` |
+| PCI/DMA/pool fixture | `2d128cd4df94a881b196e6049e896a42877fa29d1121f6d321f2236934d4b15f` |
+| Old T2 kernel refusal audit | `ca5f6d8290ea4b289683eb908c87f9894cad4b6b49a9e9b383088c46ee2583c6` |
+
+No real T2 module was initialized and no native T2 owner was detached. Pool
+behavior under actual T2 DMA/IOMMU, parallel USB load, suspend/resume and
+performance remains unqualified. Wait queues, SRCU, high-resolution timers,
+bound/reclaim workqueues, ALSA extensions, architecture execution state and the
+native USB HCD bridge still block the split stack. Speaker/headphone listening
+and camera frames remain open, as do the existing authority/lock/receipt gates.
+
 ## Remaining implementation and acceptance
 
 1. Qualify real T2 PCM buffering/routing and USB asynchronous buffer/callback

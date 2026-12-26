@@ -23,6 +23,29 @@ static unsigned pcm_publications,pcm_periods;
 static unsigned events[7],reserved,mapped,native_holds;
 static void *drop_reference,*stream_buffer;
 static unsigned stream_checks;
+static unsigned pool_model_live,pool_model_sequence;
+/* Used only for the synthetic PCI function. Bus addresses intentionally
+ * differ from CPU addresses; no physical device consumes these mappings. */
+static int pool_model_alloc(void *device,size_t size,unsigned gfp,void **address,uint64_t *dma,void **cookie)
+{
+    void *p;
+    if(mode!=0 || !device || size!=PAGE_SIZE || gfp!=0xcc0)return -22;
+    p=contigmalloc(size,M_DEVBUF,M_NOWAIT|M_ZERO,0,~0UL,PAGE_SIZE,0);
+    if(!p)return -12;
+    *address=p;*cookie=p;*dma=0x60000000ULL+(++pool_model_sequence)*8192;pool_model_live++;return 0;
+}
+static int pool_model_free(void *cookie)
+{ contigfree(cookie,PAGE_SIZE,M_DEVBUF);pool_model_live--;return 0; }
+static int pool_model_mask(void *d,uint64_t m,int c) { (void)d;(void)m;(void)c;return -38; }
+static int pool_model_map(void *d,void *p,size_t n,int dir,uint64_t *dma,void **cookie)
+{ (void)d;(void)p;(void)n;(void)dir;(void)dma;(void)cookie;return -38; }
+static int pool_model_sync(void *p,int c) { (void)p;(void)c;return -38; }
+static int pool_model_classify(const void *p) { (void)p;return -22; }
+static const struct linuxdrv_dma_backend pool_model_backend={
+    .abi_version=LINUXDRV_DMA_BACKEND_ABI_VERSION,.struct_size=sizeof(struct linuxdrv_dma_backend),
+    .alloc=pool_model_alloc,.free=pool_model_free,.set_mask=pool_model_mask,
+    .map=pool_model_map,.unmap=pool_model_free,.sync=pool_model_sync,.classify=pool_model_classify,
+};
 static void *fixture_stream_buffer(void) { return stream_buffer; }
 static int fixture_stream_seen(uint64_t dma)
 {
@@ -237,7 +260,7 @@ static int run_cycle(int failed)
     if(!error) error=cleanup;
     if(!error && (events[2]!=(failed>=2 ? 0U : 1U) || events[3]!=(failed==1 ? 0U : 1U) || events[5]!=0 ||
         !linuxdrv_memory_quiescent() || linuxdrv_alsa_card_count() || pcm_publications || pcm_periods!=1 ||
-        linuxdrv_pci_driver_count() || linuxdrv_pci_device_count() || linuxdrv_dma_allocation_count() || !linuxdrv_dma_quiescent() ||
+        linuxdrv_pci_driver_count() || linuxdrv_pci_device_count() || linuxdrv_dma_allocation_count() || !linuxdrv_dma_quiescent() || !linuxdrv_dma_pool_quiescent() || pool_model_live ||
         (mode==0 && (mapped || reserved || native_holds || command[0] || command[1]!=0x406)))) error=LINUXDRV_ERR_IO;
     if(!error && mode==2 && stream_checks<5) error=LINUXDRV_ERR_IO;
     if(stream_buffer && linuxdrv_dma_quiescent()) { contigfree(stream_buffer,16384,M_DEVBUF);stream_buffer=NULL; }
@@ -269,7 +292,8 @@ static int reference_native_device(void)
         void *foreign=(char *)a+200;
         if(linuxdrv_dma_set_mask(foreign,UINT32_MAX,0)!=-19 ||
             linuxdrv_dma_alloc_attrs(foreign,4096,&dma,0xcc0,0)!=NULL || dma!=0xdead ||
-            linuxdrv_dma_allocation_count()) error=EIO;
+            linuxdrv_dma_pool_create("native owner denial",foreign,4096,4096,0)!=NULL ||
+            linuxdrv_dma_allocation_count() || !linuxdrv_dma_pool_quiescent()) error=EIO;
         memcpy(&observed,(char *)a+60,sizeof(observed));
         if(observed!=identity) error=EIO;
     }
@@ -332,7 +356,8 @@ static int modevent(module_t mod __unused,int event,void *arg __unused)
         error=linuxdrv_pci_set_backend(&model_backend);
         if(!error) {
             backend_override=1;
-            error=run_cycle(0);
+            error=linuxdrv_dma_set_backend(&pool_model_backend);
+            if(!error)error=run_cycle(0);
             if(!error) error=run_cycle(1);
             if(!error) error=run_cycle(2);
         }
@@ -341,6 +366,7 @@ static int modevent(module_t mod __unused,int event,void *arg __unused)
     if(!error) error=reference_native_device();
     passed=error==0;
     if(passed) printf("linuxdrv_pci_test: allocation/cache/GFP, physical heap/pages, atomic allocation, realloc and exit cleanup PASS\n");
+    if(passed) printf("linuxdrv_pci_test: DMA pool page alignment/zeroing, cached inline-CLI allocation/free and busy destroy/retry PASS\n");
     if(passed) printf("linuxdrv_pci_test: ALSA atomic/nonatomic locks, sleeping trigger, PCM reentry, leases and exit-time card/private lifetime PASS\n");
     if(passed) printf("linuxdrv_pci_test: PASS: CRC-bound regions/sibling refs, registration leases, normal/failed-init cleanup; native ownership preserved\n");
     /* Keep helper callbacks and any overridden backend mapped after failure. */
