@@ -12,6 +12,10 @@
 #include <dev/pci/pcireg.h>
 #include <machine/resource.h>
 #include <machine/bus.h>
+#include <vm/vm.h>
+#include <vm/pmap.h>
+#include <vm/vm_page.h>
+#include <vm/vm_phys.h>
 #include <machine/cpufunc.h>
 #include "../include/linuxdrv_pci.h"
 #include "bus_if.h"
@@ -360,9 +364,101 @@ fail:
     linuxdrv_pci_dma_release(a->owner); free(a,M_DEVBUF);
     return -error;
 }
+/* The caller owns wired kernel memory through unmap, as with native bus_dma.
+ * Validate every covered page without treating its CPU physical address as a
+ * DMA address. bus_dmamap_load supplies translations and bounce buffers. */
+static int native_memory_valid(const void *address,size_t size)
+{
+    uintptr_t start=(uintptr_t)address,end,at;
+    if(!size || size>64U*1024U*1024U || start>UINTPTR_MAX-(size-1) ||
+        (!VIRT_IN_DMAP(start) && (start<VM_MIN_KERNEL_ADDRESS || start>=VM_MAX_KERNEL_ADDRESS))) return 0;
+    end=start+size-1;
+    if(!VIRT_IN_DMAP(end) && (end<VM_MIN_KERNEL_ADDRESS || end>=VM_MAX_KERNEL_ADDRESS)) return 0;
+    for(at=start&~(uintptr_t)PAGE_MASK;;at+=PAGE_SIZE) {
+        vm_paddr_t physical=pmap_kextract(at);
+        vm_page_t page=vm_phys_paddr_to_vm_page(physical);
+        if(!physical || !page || !vm_page_wired(page)) return 0;
+        if((end&~(uintptr_t)PAGE_MASK)==at) break;
+    }
+    return 1;
+}
+static int native_classify(const void *address)
+{
+    if(!native_memory_valid(address,1)) return -22;
+    return VIRT_IN_DMAP((uintptr_t)address) ? 0 : 1;
+}
+struct native_stream {
+    void *owner;
+    bus_dma_tag_t tag;
+    bus_dmamap_t map;
+    bus_addr_t dma;
+    size_t size;
+    int loaded,created,callback_error,direction;
+};
+static void stream_loaded(void *cookie,bus_dma_segment_t *segments,int count,int error)
+{
+    struct native_stream *s=cookie;
+    s->callback_error=error;
+    if(!error) {
+        s->loaded=1;
+        if(count!=1 || segments[0].ds_len<s->size) s->callback_error=EFBIG;
+        else s->dma=segments[0].ds_addr;
+    }
+}
+static int native_stream_sync(void *cookie,int for_cpu)
+{
+    struct native_stream *s=cookie;
+    int flags=0;
+    if(!s->loaded) return -22;
+    if(s->direction!=1) flags|=for_cpu ? BUS_DMASYNC_POSTREAD : BUS_DMASYNC_PREREAD;
+    if(s->direction!=2) flags|=for_cpu ? BUS_DMASYNC_POSTWRITE : BUS_DMASYNC_PREWRITE;
+    bus_dmamap_sync(s->tag,s->map,flags); return 0;
+}
+static int native_stream_unmap(void *cookie)
+{
+    struct native_stream *s=cookie;
+    int error;
+    if(s->loaded) { (void)native_stream_sync(s,1); bus_dmamap_unload(s->tag,s->map); s->loaded=0; }
+    if(s->created) {
+        error=bus_dmamap_destroy(s->tag,s->map); if(error) return -error;
+        s->created=0;
+    }
+    error=bus_dma_tag_destroy(s->tag); if(error) return -error;
+    linuxdrv_pci_dma_release(s->owner); free(s,M_DEVBUF); return 0;
+}
+static int native_stream_map(void *device,void *cpu,size_t size,int direction,uint64_t *dma,void **cookie)
+{
+    struct native_stream *s;
+    uint64_t mask;
+    void *native;
+    int error;
+    if(direction<0 || direction>2 || !native_memory_valid(cpu,size)) return -22;
+    s=malloc(sizeof(*s),M_DEVBUF,M_NOWAIT|M_ZERO); if(!s) return -12;
+    s->direction=direction; s->size=size;
+    error=linuxdrv_pci_dma_acquire_for(device,0,&s->owner,&native,&mask);
+    if(error) { free(s,M_DEVBUF); return error; }
+    error=bus_dma_tag_create(bus_get_dma_tag(native),1,0,mask,BUS_SPACE_MAXADDR,
+        NULL,NULL,size,1,size,0,NULL,NULL,&s->tag);
+    if(error) goto fail;
+    error=bus_dmamap_create(s->tag,BUS_DMA_NOWAIT,&s->map);
+    if(error) goto fail;
+    s->created=1; s->callback_error=EIO;
+    error=bus_dmamap_load(s->tag,s->map,cpu,size,stream_loaded,s,BUS_DMA_NOWAIT);
+    if(!error) error=s->callback_error;
+    if(!error && (s->dma>mask || size-1>mask-s->dma)) error=EFBIG;
+    if(error) goto fail;
+    (void)native_stream_sync(s,0);
+    *dma=s->dma; *cookie=s; return 0;
+fail:
+    if(s->loaded) bus_dmamap_unload(s->tag,s->map);
+    if(s->created) (void)bus_dmamap_destroy(s->tag,s->map);
+    if(s->tag) (void)bus_dma_tag_destroy(s->tag);
+    linuxdrv_pci_dma_release(s->owner); free(s,M_DEVBUF); return -error;
+}
 static const struct linuxdrv_dma_backend native_dma_backend={
     .abi_version=LINUXDRV_DMA_BACKEND_ABI_VERSION,.struct_size=sizeof(struct linuxdrv_dma_backend),
     .set_mask=linuxdrv_pci_dma_set_mask,.alloc=native_coherent_alloc,.free=native_coherent_free,
+    .map=native_stream_map,.unmap=native_stream_unmap,.sync=native_stream_sync,.classify=native_classify,
 };
 static const struct linuxdrv_pci_backend native_backend={
     .abi_version=LINUXDRV_PCI_BACKEND_ABI_VERSION,.struct_size=sizeof(struct linuxdrv_pci_backend),

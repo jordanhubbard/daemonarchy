@@ -56,17 +56,41 @@ void linuxdrv_synchronize_rcu(void);
 /* Coherent DMA uses an owning bus backend. No physical-address fallback.
  * Backend callbacks may allocate/sleep only as permitted by the requested GFP
  * profile; successful allocations hold their device until free completes. */
-#define LINUXDRV_DMA_BACKEND_ABI_VERSION 1U
+#define LINUXDRV_DMA_BACKEND_ABI_VERSION 2U
 struct linuxdrv_dma_backend {
     unsigned abi_version, struct_size;
     int (*set_mask)(void *, uint64_t, int);
     int (*alloc)(void *, size_t, unsigned, void **, uint64_t *, void **);
     int (*free)(void *);
+    int (*map)(void *, void *, size_t, int, uint64_t *, void **);
+    int (*unmap)(void *);
+    int (*sync)(void *, int);
+    /* -EINVAL for invalid memory, 0 for direct/contiguous, 1 for virtual. */
+    int (*classify)(const void *);
 };
 int linuxdrv_dma_set_backend(const struct linuxdrv_dma_backend *);
 int linuxdrv_dma_quiescent(void);
 unsigned linuxdrv_dma_allocation_count(void);
 unsigned linuxdrv_dma_rejection_count(void);
+unsigned linuxdrv_dma_stream_count(void);
+unsigned linuxdrv_sg_allocation_count(void);
+/* Opaque numeric page handles for the measured x86 module profile. These are
+ * not native vm_page pointers or dereferenceable Linux page structures. */
+extern const uint64_t linuxdrv_page_offset_base, linuxdrv_vmemmap_base, linuxdrv_phys_base;
+void *linuxdrv_page_encode(const void *);
+void *linuxdrv_page_address(const void *, size_t, size_t);
+int linuxdrv_is_vmalloc_addr(const void *);
+void *linuxdrv_vmalloc_to_page(const void *);
+uint64_t linuxdrv_dma_map_page_attrs(void *, void *, size_t, size_t, int, unsigned long);
+void linuxdrv_dma_unmap_page_attrs(void *, uint64_t, size_t, int, unsigned long);
+void linuxdrv_dma_sync_for_cpu(void *, uint64_t, size_t, int);
+void linuxdrv_dma_sync_for_device(void *, uint64_t, size_t, int);
+unsigned linuxdrv_dma_map_sg_attrs(void *, void *, int, int, unsigned long);
+void linuxdrv_dma_unmap_sg_attrs(void *, void *, int, int, unsigned long);
+void *linuxdrv_sg_next(void *);
+int linuxdrv_sg_alloc_table(void *, unsigned, unsigned);
+int linuxdrv_sg_alloc_table_from_pages_segment(void *, void **, unsigned, unsigned, unsigned long, unsigned, unsigned);
+void linuxdrv_sg_free_table(void *);
 int linuxdrv_dma_set_mask(void *, uint64_t, int);
 void *linuxdrv_dma_alloc_attrs(void *, size_t, uint64_t *, unsigned, unsigned long);
 void linuxdrv_dma_free_attrs(void *, size_t, void *, uint64_t, unsigned long);

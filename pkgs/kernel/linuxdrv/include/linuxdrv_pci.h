@@ -70,6 +70,7 @@ unsigned linuxdrv_pci_driver_count(void);
 unsigned linuxdrv_pci_failed_probe_count(void);
 /* Managed devices only. A DMA hold prevents removal and callback-code release. */
 int linuxdrv_pci_dma_acquire(void *, void **, void **, uint64_t *);
+int linuxdrv_pci_dma_acquire_for(void *, int, void **, void **, uint64_t *);
 void linuxdrv_pci_dma_release(void *);
 int linuxdrv_pci_dma_set_mask(void *, uint64_t, int);
 #ifdef _KERNEL

@@ -9,13 +9,23 @@
 #include <sys/errno.h>
 #include <sys/kernel.h>
 #include <sys/module.h>
+#include <sys/malloc.h>
+#include <vm/vm.h>
+#include <vm/pmap.h>
 #include <sys/sysctl.h>
 #include <dev/pci/pcivar.h>
 #include <dev/pci/pcireg.h>
 #include <compat/linuxkpi/include/linuxdrv_pci.h>
 static int mode,fail_init,passed,backend_override;
 static unsigned events[7],reserved,mapped,native_holds;
-static void *drop_reference;
+static void *drop_reference,*stream_buffer;
+static unsigned stream_checks;
+static void *fixture_stream_buffer(void) { return stream_buffer; }
+static int fixture_stream_seen(uint64_t dma)
+{
+    if(!stream_buffer || pmap_kextract((vm_offset_t)stream_buffer)<0x100000000ULL || dma>UINT32_MAX) return -5;
+    stream_checks++; return 0;
+}
 static uint16_t command[2];
 static struct linuxdrv_loader_ctx *retained_ctx;
 static struct linuxdrv_pci_dev *model_device;
@@ -122,6 +132,8 @@ static const struct linuxdrv_symbol helpers[]={
     HELPER("fixture_pci_event",fixture_event,0x6b780003),
     HELPER("fixture_pci_retained_ref",fixture_retained_ref,0x6b780004),
     HELPER("fixture_pci_pause",fixture_pause,0x6b780005),
+    HELPER("fixture_pci_stream_buffer",fixture_stream_buffer,0x6b780006),
+    HELPER("fixture_pci_stream_seen",fixture_stream_seen,0x6b780007),
 };
 static int run_cycle(int failed)
 {
@@ -130,6 +142,11 @@ static int run_cycle(int failed)
     char digest[LINUXDRV_SHA256_HEX_LEN];
     int error,cleanup;
     if(!ctx) return ENOMEM;
+    stream_checks=0;
+    if(mode==2) {
+        stream_buffer=contigmalloc(16384,M_DEVBUF,M_NOWAIT|M_ZERO,0x100000000ULL,~0UL,PAGE_SIZE,0);
+        if(!stream_buffer) { (void)linuxdrv_loader_ctx_destroy(ctx); return ENOMEM; }
+    }
     memset(events,0,sizeof(events)); fail_init=failed; drop_reference=NULL;
     linuxdrv_sha256_hex(native_fixture,sizeof(native_fixture),digest);
     error=linuxdrv_loader_register_symbols(ctx,helpers,nitems(helpers));
@@ -141,11 +158,12 @@ static int run_cycle(int failed)
         error=linuxdrv_module_init_run(module);
         if(failed==1) error=error==LINUXDRV_ERR_IO ? 0 : LINUXDRV_ERR_IO;
     }
-    if(!error && (events[1]!=1 || events[4]!=(failed==2 ? 0U : 1U) || events[5]!=0 || linuxdrv_pci_driver_count()!=1 ||
+    if(!error && (events[1]!=1 || events[4]!=(failed>=2 ? 0U : 1U) || events[5]!=0 || linuxdrv_pci_driver_count()!=1 ||
         linuxdrv_pci_device_count()!=(mode==0 ? 2U : 1U))) error=LINUXDRV_ERR_IO;
-    if(!error && failed==2) {
+    if(!error && failed>=2) {
         if(!drop_reference || events[6]!=1 || linuxdrv_pci_failed_probe_count()!=1 ||
-            (mode==2 && linuxdrv_dma_allocation_count()!=1) ||
+            (mode==2 && (linuxdrv_dma_allocation_count()!=(failed==3 ? 0U : 1U) ||
+                linuxdrv_dma_stream_count()!=(failed==3 ? 1U : 0U))) ||
             linuxdrv_module_unload(module)!=LINUXDRV_ERR_BUSY || events[3]!=0) error=LINUXDRV_ERR_IO;
         if(!error && mode!=0) {
             device_t dev;
@@ -159,9 +177,11 @@ static int run_cycle(int failed)
     cleanup=linuxdrv_loader_ctx_destroy(ctx);
     if(cleanup) retained_ctx=ctx;
     if(!error) error=cleanup;
-    if(!error && (events[2]!=(failed==2 ? 0U : 1U) || events[3]!=(failed==1 ? 0U : 1U) || events[5]!=0 ||
+    if(!error && (events[2]!=(failed>=2 ? 0U : 1U) || events[3]!=(failed==1 ? 0U : 1U) || events[5]!=0 ||
         linuxdrv_pci_driver_count() || linuxdrv_pci_device_count() || linuxdrv_dma_allocation_count() || !linuxdrv_dma_quiescent() ||
         (mode==0 && (mapped || reserved || native_holds || command[0] || command[1]!=0x406)))) error=LINUXDRV_ERR_IO;
+    if(!error && mode==2 && stream_checks<5) error=LINUXDRV_ERR_IO;
+    if(stream_buffer && linuxdrv_dma_quiescent()) { contigfree(stream_buffer,16384,M_DEVBUF);stream_buffer=NULL; }
     if(error) printf("linuxdrv_pci_test: cycle failed %d mode=%d failed_init=%d events=%u/%u/%u/%u/%u devices=%u drivers=%u\n",
         error,mode,failed,events[1],events[2],events[3],events[4],events[5],linuxdrv_pci_device_count(),linuxdrv_pci_driver_count());
     return error ? EIO : 0;
@@ -216,6 +236,10 @@ static int modevent(module_t mod __unused,int event,void *arg __unused)
             if(linuxdrv_loader_ctx_destroy(retained_ctx)) return EBUSY;
             retained_ctx=NULL;
         }
+        if(stream_buffer) {
+            if(!linuxdrv_dma_quiescent()) return EBUSY;
+            contigfree(stream_buffer,16384,M_DEVBUF);stream_buffer=NULL;
+        }
         return restore_backend() ? EBUSY : 0;
     }
     if(event!=MOD_LOAD) return EOPNOTSUPP;
@@ -235,6 +259,8 @@ static int modevent(module_t mod __unused,int event,void *arg __unused)
             error=run_cycle(0);
             if(!error) error=run_cycle(1);
             if(!error) error=run_cycle(2);
+            if(!error) error=run_cycle(3);
+            if(!error) printf("linuxdrv_pci_test: QEMU streaming page/SG bounce DMA above 4GiB through 32-bit mask, explicit sync and streaming-only unload/retry PASS\n");
             if(!error) printf("linuxdrv_pci_test: QEMU EDU coherent DMA roundtrip, mask/zeroing, invalid free and retained DMA unload/retry PASS\n");
         }
     }
@@ -253,7 +279,7 @@ static int modevent(module_t mod __unused,int event,void *arg __unused)
     passed=error==0;
     if(passed) printf("linuxdrv_pci_test: PASS: CRC-bound regions/sibling refs, registration leases, normal/failed-init cleanup; native ownership preserved\n");
     /* Keep helper callbacks and any overridden backend mapped after failure. */
-    if(error && (retained_ctx || backend_override)) {
+    if(error && (retained_ctx || backend_override || stream_buffer)) {
         printf("linuxdrv_pci_test: FAIL: retained context/backend; explicit pass flag is false\n"); return 0;
     }
     return error;

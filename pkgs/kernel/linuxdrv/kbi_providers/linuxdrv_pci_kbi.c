@@ -99,19 +99,21 @@ static int admitted(struct linuxdrv_pci_dev *d)
 { return d != NULL && (!d->remove_owner || d->remove_owner == thread_token()); }
 static int managed(struct linuxdrv_pci_dev *d)
 { return admitted(d) && d->driver != NULL; }
-int linuxdrv_pci_dma_acquire(void *object, void **owner, void **native, uint64_t *mask)
+int linuxdrv_pci_dma_acquire_for(void *object, int coherent, void **owner, void **native, uint64_t *mask)
 {
     struct linuxdrv_pci_dev *d;
-    if (!owner || !native || !mask) return -22;
+    if (!owner || !native || !mask || (coherent != 0 && coherent != 1)) return -22;
     lock(); d = find_device(object);
     if (!managed(d) || d->failed || d->driver->closing || d->references == UINT32_MAX) {
         unlock(); return -19;
     }
     d->references++; d->dma_users++;
     *owner = d; *native = d->spec.native_device;
-    *mask = ldrv_u64(d->object, A(PCI_DEV_DEVICE) + A(DEVICE_COHERENT_DMA_MASK));
+    *mask = coherent ? ldrv_u64(d->object, A(PCI_DEV_DEVICE) + A(DEVICE_COHERENT_DMA_MASK)) : d->dma_mask;
     unlock(); return 0;
 }
+int linuxdrv_pci_dma_acquire(void *object, void **owner, void **native, uint64_t *mask)
+{ return linuxdrv_pci_dma_acquire_for(object, 1, owner, native, mask); }
 void linuxdrv_pci_dma_release(void *owner)
 {
     struct linuxdrv_pci_dev *d = owner;

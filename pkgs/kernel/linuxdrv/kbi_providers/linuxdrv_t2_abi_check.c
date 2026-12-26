@@ -4,6 +4,8 @@
  */
 #include <linux/pci.h>
 #include <linux/dma-mapping.h>
+#include <linux/scatterlist.h>
+#include <linux/vmalloc.h>
 #include <sound/core.h>
 #include <sound/pcm.h>
 #include <linux/completion.h>
@@ -22,6 +24,25 @@ _Static_assert(__builtin_types_compatible_p(typeof(&dma_free_attrs), void (*)(st
 _Static_assert(__builtin_types_compatible_p(typeof(&dma_set_mask), int (*)(struct device *, u64)), "dma_set_mask ABI");
 _Static_assert(__builtin_types_compatible_p(typeof(&dma_set_coherent_mask), int (*)(struct device *, u64)), "dma_set_coherent_mask ABI");
 _Static_assert(GFP_KERNEL == 0xcc0 && GFP_ATOMIC == 0x820, "DMA GFP profile");
+SIZE(SG_SIZE,scatterlist);
+OFF(SG_PAGE,scatterlist,page_link);
+OFF(SG_OFFSET,scatterlist,offset);
+OFF(SG_LENGTH,scatterlist,length);
+OFF(SG_DMA,scatterlist,dma_address);
+SIZE(SGT_SIZE,sg_table);
+OFF(SGT_SGL,sg_table,sgl);
+OFF(SGT_NENTS,sg_table,nents);
+OFF(SGT_ORIG,sg_table,orig_nents);
+SIZE(PAGE_SIZE_PROFILE,page);
+OFF(SG_DMA_LENGTH,scatterlist,dma_length);
+OFF(SG_DMA_FLAGS,scatterlist,dma_flags);
+_Static_assert(__builtin_types_compatible_p(typeof(&dma_map_page_attrs), dma_addr_t (*)(struct device *, struct page *, size_t, size_t, enum dma_data_direction, unsigned long)), "dma map page ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&dma_unmap_page_attrs), void (*)(struct device *, dma_addr_t, size_t, enum dma_data_direction, unsigned long)), "dma unmap page ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&dma_map_sg_attrs), unsigned int (*)(struct device *, struct scatterlist *, int, enum dma_data_direction, unsigned long)), "dma map SG ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&dma_unmap_sg_attrs), void (*)(struct device *, struct scatterlist *, int, enum dma_data_direction, unsigned long)), "dma unmap SG ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&__dma_sync_single_for_cpu), void (*)(struct device *, dma_addr_t, size_t, enum dma_data_direction)), "dma sync CPU ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&__dma_sync_single_for_device), void (*)(struct device *, dma_addr_t, size_t, enum dma_data_direction)), "dma sync device ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&sg_alloc_table_from_pages_segment), int (*)(struct sg_table *, struct page **, unsigned int, unsigned int, unsigned long, unsigned int, gfp_t)), "SG from pages ABI");
 SIZE(PCI_DRIVER_SIZE,pci_driver);
 OFF(PCI_DRIVER_NAME,pci_driver,name);
 OFF(PCI_DRIVER_IDS,pci_driver,id_table);

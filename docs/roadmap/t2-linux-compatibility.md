@@ -82,6 +82,7 @@ bazel test --config=freebsd --jobs=2 \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_workqueue_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_irq_mmio_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_dma_test \
+  //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_stream_test \
   //pkgs/kernel/linuxdrv/loader:t2_binary_compat_test \
   //build/tools:debkmods_test
 ```
@@ -698,6 +699,108 @@ DMA, foreign page representation, other architectures and IOMMU hardware
 qualification remain open, along with PCM/USB lifetime and actual audio/camera
 acceptance. Existing authority, release-lock and receipt gates remain failed.
 
+## Streaming DMA and scatter-gather checkpoint
+
+The Core DMA backend is now ABI **2**; matching rebuilt Core and PCI modules
+are required. A version/size guard rejects the old callback layout. Coherent
+allocation remains separate from streaming mappings, and PCI DMA acquisition
+selects the device's streaming or coherent mask explicitly.
+
+- Native page mappings validate that the CPU range is wired kernel memory,
+  inherit the owning PCI bus DMA tag and obtain bus addresses through
+  `bus_dmamap_load`. Direction 0/1/2 selects bidirectional/to-device/from-device
+  synchronization. Admission performs PRE synchronization; unmap performs POST
+  synchronization before unloading/destroying the map. Explicit CPU/device
+  synchronization is implemented too. Native buffers remain the caller's
+  responsibility through unmap; this is not user-memory pinning.
+- Each live mapping holds its managed PCI device and prevents backend teardown.
+  Unmap errors retain mappings for retry. SG construction, mapping and rollback
+  track ownership independently; a failed later segment unwinds earlier ones.
+  If rollback itself fails, remaining mappings stay visible for explicit retry
+  and unload stays busy. Registry publication of completed page-map results is
+  serialized; the first TSan run found a publication race and the corrected
+  implementation passes.
+- The measured SG layout includes original length at 12, DMA address at 16,
+  DMA length at 24 and DMA flags at 28, with 32-byte entries. Both length fields
+  are populated correctly. Flat and chained lists work; mapped entries preserve
+  the original count as required by this T2 binary. Page-array construction
+  keeps entries within each page and requested segment limit instead of
+  assuming virtual adjacency means physical adjacency. Nonzero DMA flags,
+  attributes, unsupported directions and invalid geometry fail. The profile
+  bounds lists to 16,384 entries and native individual mappings to 64 MiB.
+- Owned SG tables refuse destruction during pending or live mapping. Mismatched
+  unmaps cannot release another device/direction/length. Live SG metadata also
+  blocks Core KLD unload. Callers must retain external SG arrays through unmap.
+
+The pinned binary computes 64-byte page handles inline and passes them to
+DMA/SG APIs without dereferencing Linux page fields. This adapter models those
+handles as reversible virtual page numbers. The imported address-bias globals
+and `vmalloc_to_page` agree with that arithmetic; **page handles are neither
+FreeBSD vm_page pointers nor hardware DMA addresses**. The native backend always
+translates the corresponding CPU buffer through `bus_dma`. This does not supply
+dereferenceable Linux page structures, a physical-PFN interface, general highmem
+or arbitrary modules' inline page operations. A different driver binary needs
+its page use qualified separately. Numeric layouts, function signatures and
+configuration fields are independently checked against the pinned headers.
+
+Validation:
+
+- Controller ASan/UBSan and TSan pass page arithmetic, page/SG lifetime and sync,
+  chained lists, page-array geometry, partial rollback and retained rollback
+  failures. Tests also block an in-flight SG map while another thread attempts
+  table destruction, duplicate admission and backend teardown. Native FreeBSD
+  ASan/UBSan regressions pass. All providers build, and package dependencies
+  pass analysis. The first native attempt exhausted the retained 512 MiB JVM
+  cache; bounded batch builds avoid that retained cache. A fixture header-order
+  error was corrected before the successful native build.
+- Three native Bazel tests execute and pass with host headers/libraries:
+  `linuxdrv_dma_test`, `linuxdrv_stream_test` and `linuxdrv_pci_alsa_test`, using
+  the host-library flags in the preceding checkpoint. This is not a full
+  hermetic project-test claim.
+- A fresh **6 GiB** UEFI/ZFS guest runs the Linux-target ELF PCI fixture against
+  QEMU EDU. Its native test buffer is explicitly allocated **above 4 GiB**;
+  the device/streaming mask is **32 bits**. Page and SG transfers copy patterns
+  into emulated device memory and back, requiring bounce-buffer synchronization
+  to recover every byte in the high CPU buffer. To-device, from-device and
+  bidirectional paths, explicit CPU/device sync, the seven-argument page-array
+  constructor and mapped-table free refusal pass. Coherent tests still pass.
+- The failed-probe cases independently retain a coherent buffer and a streaming
+  SG mapping. The streaming case frees its coherent buffer and drops ordinary
+  self references, leaving **only streaming device holds**: unload refuses,
+  unmap/table free releases them, and retry/detach/exit succeeds. Explicit
+  PCI/workqueue flags, zero loaded foreign modules, disabled unsigned admission
+  and writable ZFS boot markers pass; the guest exits zero.
+- Three subsequent physical fixture cycles and actual pinned-module rejection
+  checks pass. Physical writes remain on the synthetic backend; the real Apple
+  NVMe path checks native ownership/identity and denied DMA allocation with its
+  command register unchanged. No physical T2 DMA transfer is claimed. Temporary
+  KLDs unload, the audit setting is cleared and native Apple BCE retains input.
+
+All **63 changed compatibility source/build/manifest files** match the worker.
+Guest-staged modules match the native outputs byte for byte. Unsigned identities
+superseding the coherent checkpoint:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Loader | `ac92f101a6340ccf8426eacc7d156591df72285282d104a2bbaa57925d9f7ea3` |
+| Core with streaming DMA/SG | `b00f4a263043b14956fde05ce907306dc07f636432288b359411b154a9c45f39` |
+| PCI with streaming backend | `878798e43655d0313f550c320daec0fab7c5aac6600877285dab3cde17093785` |
+| ALSA | `31db579950d53a2a987b16d454bb0353c02e98036078627f3cba6eed91ab5f2d` |
+| Placement/callback fixture | `1ac8119f5d48eea4114586061e361d8024927f673cc2b2b8525c22e850964653` |
+| Synchronization fixture | `76447db09f0c40dd6dc60f184dab6b002e1709429ea0de5792501464c34c9d11` |
+| Timer fixture | `8e6b02d0084dc24da746bf8a88a9b1f0a645306c2ec078ad7957de2197b37994` |
+| Workqueue/IRQ/MMIO fixture | `dd1f71434eedb8ea7dbedfd575df172106b202c8884a9fe3143c72c7085d3f2c` |
+| PCI/coherent/streaming fixture | `3d3841229181ed48ff2a0572fce284b1b27a04bd3cf68af6e31b55d49c920455` |
+| Actual T2 rejection audit | `0c9901c9ce3379be49d957b337e649c6fd1a96fb47fe1686923a4b347d1dfd1d` |
+
+The actual T2 audit now reports **67 matching CRCs, zero CRC errors, 37 missing
+imports, 7 placeholders and 15 unqualified core imports**. The real initializer
+still does not run. Core allocator/GFP/cache semantics and page-allocation
+exports, PCM/USB lifetimes, ALSA locks/jacks and the USB HCD bridge remain open.
+Physical T2/IOMMU behavior, input, listening, frames, suspend/resume and measured
+performance still require acceptance. Authority, release-lock and receipt gates
+remain failed.
+
 ## Remaining implementation and acceptance
 
 1. Integrate asynchronous lifetime handling into PCM and USB callback paths.
@@ -706,9 +809,10 @@ acceptance. Existing authority, release-lock and receipt gates remain failed.
    thunks and per-CPU/current state. The amd64 arena placement now has native
    fixture and real-binary rejection evidence above. No symbol-name
    fallback to a zero-return stub can qualify the T2 initializer.
-2. Implement ALSA stream locks and jack state. Complete streaming
-   DMA/scatter-gather mapping against
-   the owning PCI device and its DMA constraints.
+2. Implement ALSA stream locks and jack state, qualify allocator/GFP/cache and
+   page-allocation semantics, and retain native USB/PCM buffers through DMA
+   completion. The selected streaming/SG profile has guest evidence above;
+   physical T2 and IOMMU qualification remain open.
 3. Add a Linux USB HCD to native USB bridge for T2 VHCI, including URB lifetime,
    cancellation, endpoint state, interrupt ordering and disconnect. This is
    required for a full BCE replacement and native input/camera clients.

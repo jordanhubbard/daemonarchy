@@ -6,6 +6,33 @@
  */
 #ifndef LINUXDRV_ABI_6_12_6_X86_64_H
 #define LINUXDRV_ABI_6_12_6_X86_64_H
+#define LDRV_ABI_SG_SIZE 32U
+#define LDRV_ABI_SG_PAGE 0U
+#define LDRV_ABI_SG_OFFSET 8U
+#define LDRV_ABI_SG_LENGTH 12U
+#define LDRV_ABI_SG_DMA 16U
+#define LDRV_ABI_SG_DMA_LENGTH 24U
+#define LDRV_ABI_SG_DMA_FLAGS 28U
+#define LDRV_ABI_SGT_SIZE 16U
+#define LDRV_ABI_SGT_SGL 0U
+#define LDRV_ABI_SGT_NENTS 8U
+#define LDRV_ABI_SGT_ORIG 12U
+#define LDRV_ABI_PAGE_SIZE_PROFILE 64U
+#define LDRV_ABI_CRC_dma_map_page_attrs 0xd914015dU
+#define LDRV_ABI_CRC_dma_unmap_page_attrs 0x643dd981U
+#define LDRV_ABI_CRC_dma_map_sg_attrs 0xf9950e12U
+#define LDRV_ABI_CRC_dma_unmap_sg_attrs 0x25dfcf2aU
+#define LDRV_ABI_CRC___dma_sync_single_for_cpu 0x3806c69dU
+#define LDRV_ABI_CRC___dma_sync_single_for_device 0xd4d3b401U
+#define LDRV_ABI_CRC_is_vmalloc_addr 0xc31db0ceU
+#define LDRV_ABI_CRC_vmalloc_to_page 0x512115d8U
+#define LDRV_ABI_CRC_page_offset_base 0x7cd8d75eU
+#define LDRV_ABI_CRC_phys_base 0x4c9d28b0U
+#define LDRV_ABI_CRC_vmemmap_base 0x97651e6cU
+#define LDRV_ABI_CRC_sg_alloc_table 0xb3f985a8U
+#define LDRV_ABI_CRC_sg_alloc_table_from_pages_segment 0x78314139U
+#define LDRV_ABI_CRC_sg_free_table 0xc8c85086U
+#define LDRV_ABI_CRC_sg_next 0xfbe215e4U
 #define LDRV_ABI_CRC_dma_alloc_attrs 0x26caece3U
 #define LDRV_ABI_CRC_dma_free_attrs 0x705b4785U
 #define LDRV_ABI_CRC_dma_set_mask 0x349ae87bU

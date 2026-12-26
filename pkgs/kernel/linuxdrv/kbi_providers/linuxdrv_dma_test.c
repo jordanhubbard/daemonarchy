@@ -36,9 +36,14 @@ static int release(void *cookie)
     frees++; live--;
     assert(!pthread_mutex_unlock(&gate)); free(a->address); free(a); return 0;
 }
+static int no_map(void *d,void *cpu,size_t n,int direction,uint64_t *dma,void **cookie)
+{ (void)d;(void)cpu;(void)n;(void)direction;(void)dma;(void)cookie; return -38; }
+static int no_sync(void *cookie,int cpu) { (void)cookie;(void)cpu;return -38; }
+static int no_classify(const void *address) { (void)address;return -22; }
 static const struct linuxdrv_dma_backend backend={
     .abi_version=LINUXDRV_DMA_BACKEND_ABI_VERSION,.struct_size=sizeof(struct linuxdrv_dma_backend),
     .set_mask=mask,.alloc=alloc,.free=release,
+    .map=no_map,.unmap=release,.sync=no_sync,.classify=no_classify,
 };
 static void *exercise(void *arg)
 {

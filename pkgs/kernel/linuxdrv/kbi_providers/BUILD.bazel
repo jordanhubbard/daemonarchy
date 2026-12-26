@@ -148,3 +148,11 @@ cc_test(
     copts = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-pthread"],
     deps = [":linuxdrv_core_host"],
 )
+
+cc_test(
+    name = "linuxdrv_stream_test",
+    size = "small",
+    srcs = ["linuxdrv_stream_test.c"],
+    copts = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-pthread"],
+    deps = [":linuxdrv_core_host"],
+)
