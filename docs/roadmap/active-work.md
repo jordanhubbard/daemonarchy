@@ -1846,3 +1846,21 @@ remains open; report files do not establish a passing gate.
 - **Evidence:**
   - [x] `build/tests/test_manifest.py`, 30 tests pass on Linux (Python 3.15.2). FreeBSD runs: pending.
   - [ ] Pending: an installer run that installs from a manifest-derived set on amd64 and aarch64.
+
+### [ ] HW-T2-001 — Qualify Linux T2 transport, USB and native audio support
+
+- **Priority:** P1
+- **Owner:** compatibility
+- **Direction:** Use Linux T2 drivers where native FreeBSD support is incomplete or slow, preserving recovery and native desktop interfaces.
+- **Conclusion:** Initial PCI/ALSA adapters build natively. The real Linux binary audit identifies remaining core and USB gaps; physical transport/audio acceptance is open. See the [implementation and evidence](t2-linux-compatibility.md).
+- **Depends on:** MONO-001
+- **Completion prerequisites:** none
+- **Implementation:**
+  - [x] Add binary PCI/PCM adapters and native newbus/sound(4) backends, version checks and busy-unload guards.
+  - [x] Pin the unmodified T2 binary separately and audit actual imports/CRCs on native FreeBSD.
+  - [ ] Complete core synchronization, workqueues/timers, streaming DMA, PCI regions/sibling references, ALSA locks/jacks and USB HCD bridge.
+  - [ ] Qualify full T2 transport replacement in a matching boot environment with rollback and measured performance.
+- **Evidence:**
+  - [x] Native targeted module build and sanitizer tests; actual driver dry load fails closed.
+  - [ ] Speaker/headphone listening, input, camera frames, suspend/resume and performance acceptance.
+- **Lifecycle:** `litai work record` was attempted but rejected the existing BOOT-001 completion-prerequisite syntax; this queue entry preserves the work without inventing a receipt.

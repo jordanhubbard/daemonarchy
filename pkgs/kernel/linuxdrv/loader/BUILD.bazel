@@ -61,3 +61,17 @@ cc_test(
         "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_rpi_fw_host",
     ],
 )
+
+cc_test(
+    name = "t2_binary_compat_test",
+    size = "small",
+    srcs = ["t2_binary_compat_test.c"],
+    args = ["$(location //pkgs/drivers/t2-linux:apple-bce.ko)"],
+    data = ["//pkgs/drivers/t2-linux:apple-bce.ko"],
+    copts = ["-std=c11", "-Wall", "-Wextra", "-Werror"],
+    deps = [
+        ":linuxdrv_loader_host",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_core_host",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_pci_alsa_host",
+    ],
+)

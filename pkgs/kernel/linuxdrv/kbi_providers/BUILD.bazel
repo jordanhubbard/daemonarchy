@@ -1,6 +1,29 @@
-load("@rules_cc//cc:defs.bzl", "cc_library")
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
 
 package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "linuxdrv_pci_alsa_host",
+    srcs = ["linuxdrv_pci_kbi.c", "linuxdrv_alsa_kbi.c"],
+    hdrs = [
+        "linuxdrv_binary_access.h",
+        "linuxdrv_abi_6_12_6_x86_64.h",
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_core.h",
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_loader.h",
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_pci.h",
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_alsa.h",
+    ],
+    copts = ["-std=c11", "-Wall", "-Wextra", "-Werror"],
+    deps = ["//pkgs/kernel/linuxdrv/loader:linuxdrv_loader_host"],
+)
+
+cc_test(
+    name = "linuxdrv_pci_alsa_test",
+    size = "small",
+    srcs = ["linuxdrv_pci_alsa_test.c"],
+    copts = ["-std=c11", "-Wall", "-Wextra", "-Werror"],
+    deps = [":linuxdrv_pci_alsa_host"],
+)
 
 cc_library(
     name = "linuxdrv_core_host",

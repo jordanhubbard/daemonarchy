@@ -263,5 +263,5 @@ static moduledata_t linuxdrv_moddata = {
 };
 
 DECLARE_MODULE(linuxdrv_loader, linuxdrv_moddata, SI_SUB_KLD, SI_ORDER_ANY);
-MODULE_VERSION(linuxdrv_loader, 1);
+MODULE_VERSION(linuxdrv_loader, 2);
 MODULE_DEPEND(linuxdrv_loader, linux_common, 1, 1, 1);

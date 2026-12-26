@@ -47,3 +47,13 @@ All composable KBI facet targets live in `pkgs/kernel/linuxdrv/BUILD.bazel` and 
 2. **FreeBSD 16 `_KERNEL` `amd64` + `arm64` `-Werror` compilation:** All five `linuxdrv_*.ko` kernel modules (`linuxdrv_loader`, `linuxdrv_core`, `linuxdrv_platform_of`, `linuxdrv_drm`, `linuxdrv_rpi_fw`) and `linux_common.ko` compile and link cleanly against `//pkgs/kernel/core` + `linuxkpi` + `linuxkpi_video` with `-nostdinc -Werror`.
 3. **Unmodified upstream `.ko` relocation, refcounting & live execution (`//pkgs/kernel/linuxdrv/loader/...`):** `linuxdrv_elf_loader_test` and `rpi_videocore_binary_test` verify fail-closed SHA-256 & `16k_pages` gates, provider/module `EBUSY` refcounting, zero-unresolved-symbol relocation of unmodified `drm_shmem_helper.ko`, `drm_dma_helper.ko`, `v3d.ko` (2,394 relocs), and `vc4.ko` (8,256 relocs), live AArch64 execution of `init_module` / `probe` / Mesa UAPI `DRM_IOCTL_VERSION` + `DRM_IOCTL_GET_CAP` + `DRM_IOCTL_V3D_GET_PARAM` / `remove` / `cleanup_module`, and clean provider teardown.
 4. **Physical Daemonarchy hardware qualification:** Bare-metal acceptance on Raspberry Pi 4 & Pi 5 (`vc4.ko` + `v3d.ko` replacing `efifb` + `llvmpipe`), MacBookPro16,1 (`brcmfmac` / T2), and desktop GPU/Wi-Fi gap hardware before claiming production hardware support.
+
+## T2 PCI and ALSA implementation work, 2026-12-25
+
+The amd64 binary PCI and sound(4) PCM adapters now have a scoped native build
+and sanitizer result. The unmodified Linux T2 binary still fails its dry load;
+core placeholders, missing USB/DMA interfaces and the running host's older
+`linux_common` block hardware initialization. See the [T2 implementation and
+acceptance record](t2-linux-compatibility.md) for exact limits and the broader
+transport/USB/audio replacement authorized by the operator. Earlier Pi results
+above do not qualify this T2 work.

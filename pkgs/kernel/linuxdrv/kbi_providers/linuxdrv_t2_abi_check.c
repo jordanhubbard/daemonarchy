@@ -1,0 +1,69 @@
+/*- SPDX-License-Identifier: BSD-2-Clause
+ * Compile with the pinned upstream Linux headers, never as kernel source.
+ * This checks measured numeric ABI facts without importing Linux definitions.
+ */
+#include <linux/pci.h>
+#include <sound/core.h>
+#include <sound/pcm.h>
+#include "linuxdrv_abi_6_12_6_x86_64.h"
+#define SIZE(n,t) _Static_assert(sizeof(struct t) == LDRV_ABI_##n, #n)
+#define OFF(n,t,f) _Static_assert(__builtin_offsetof(struct t,f) == LDRV_ABI_##n, #n)
+SIZE(PCI_DRIVER_SIZE,pci_driver);
+OFF(PCI_DRIVER_NAME,pci_driver,name);
+OFF(PCI_DRIVER_IDS,pci_driver,id_table);
+OFF(PCI_DRIVER_PROBE,pci_driver,probe);
+OFF(PCI_DRIVER_REMOVE,pci_driver,remove);
+SIZE(PCI_DEV_SIZE,pci_dev);
+OFF(PCI_DEV_DEVICE,pci_dev,dev);
+OFF(PCI_DEV_BUS,pci_dev,bus);
+OFF(PCI_DEV_DEVFN,pci_dev,devfn);
+OFF(PCI_DEV_VENDOR,pci_dev,vendor);
+OFF(PCI_DEV_IRQ,pci_dev,irq);
+OFF(PCI_DEV_RESOURCES,pci_dev,resource);
+OFF(DEVICE_DRIVER_DATA,device,driver_data);
+OFF(DEVICE_DMA_MASK,device,dma_mask);
+OFF(DEVICE_COHERENT_DMA_MASK,device,coherent_dma_mask);
+SIZE(PCI_BUS_SIZE,pci_bus);
+OFF(PCI_BUS_NUMBER,pci_bus,number);
+SIZE(RESOURCE_STRUCT_SIZE,resource);
+OFF(RESOURCE_START,resource,start);
+OFF(RESOURCE_END,resource,end);
+OFF(RESOURCE_FLAGS,resource,flags);
+SIZE(SND_CARD_SIZE,snd_card);
+OFF(SND_CARD_INDEX,snd_card,number);
+OFF(SND_CARD_ID,snd_card,id);
+OFF(SND_CARD_DRIVER,snd_card,driver);
+OFF(SND_CARD_SHORTNAME,snd_card,shortname);
+OFF(SND_CARD_LONGNAME,snd_card,longname);
+OFF(SND_CARD_MIXERNAME,snd_card,mixername);
+OFF(SND_CARD_PRIVATE_DATA,snd_card,private_data);
+SIZE(SND_PCM_SIZE,snd_pcm);
+OFF(SND_PCM_CARD,snd_pcm,card);
+OFF(SND_PCM_ID,snd_pcm,id);
+OFF(SND_PCM_NAME,snd_pcm,name);
+OFF(SND_PCM_STREAMS,snd_pcm,streams);
+OFF(SND_PCM_PRIVATE_DATA,snd_pcm,private_data);
+SIZE(SND_PCM_STR_SIZE,snd_pcm_str);
+OFF(SND_PCM_STR_SUBSTREAM,snd_pcm_str,substream);
+SIZE(SND_PCM_SUBSTREAM_SIZE,snd_pcm_substream);
+OFF(SND_PCM_SUBSTREAM_PCM,snd_pcm_substream,pcm);
+OFF(SND_PCM_SUBSTREAM_NUMBER,snd_pcm_substream,number);
+OFF(SND_PCM_SUBSTREAM_PRIVATE_DATA,snd_pcm_substream,private_data);
+OFF(SND_PCM_SUBSTREAM_STREAM,snd_pcm_substream,stream);
+OFF(SND_PCM_SUBSTREAM_RUNTIME,snd_pcm_substream,runtime);
+OFF(SND_PCM_SUBSTREAM_NEXT,snd_pcm_substream,next);
+SIZE(SND_PCM_RUNTIME_SIZE,snd_pcm_runtime);
+OFF(SND_PCM_RUNTIME_HW,snd_pcm_runtime,hw);
+OFF(SND_PCM_RUNTIME_CONTROL,snd_pcm_runtime,control);
+OFF(SND_PCM_RUNTIME_STATUS,snd_pcm_runtime,status);
+OFF(SND_PCM_RUNTIME_FORMAT,snd_pcm_runtime,format);
+OFF(SND_PCM_RUNTIME_RATE,snd_pcm_runtime,rate);
+OFF(SND_PCM_RUNTIME_CHANNELS,snd_pcm_runtime,channels);
+OFF(SND_PCM_RUNTIME_BUFFER_SIZE,snd_pcm_runtime,buffer_size);
+OFF(SND_PCM_RUNTIME_PERIOD_SIZE,snd_pcm_runtime,period_size);
+OFF(SND_PCM_RUNTIME_DMA_AREA,snd_pcm_runtime,dma_area);
+OFF(SND_PCM_RUNTIME_DMA_ADDR,snd_pcm_runtime,dma_addr);
+OFF(SND_PCM_RUNTIME_DMA_BYTES,snd_pcm_runtime,dma_bytes);
+OFF(SND_PCM_RUNTIME_FRAME_BITS,snd_pcm_runtime,frame_bits);
+OFF(SND_PCM_RUNTIME_SAMPLE_BITS,snd_pcm_runtime,sample_bits);
+SIZE(SND_PCM_HARDWARE_SIZE,snd_pcm_hardware);

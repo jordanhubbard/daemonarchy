@@ -1,0 +1,13 @@
+# Unmodified GPL Linux binary retained separately for compatibility testing.
+# No installation package or hardware autoload until T2 execution is qualified.
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json", "modules.tsv"])
+
+genrule(
+    name = "extract_t2_kmod",
+    srcs = ["@source_refs//:pkgs_drivers_t2_linux", "modules.tsv"],
+    outs = ["apple-bce.ko", "t2.sha256"],
+    cmd = "$(location //build/tools:debkmods) EXTRACT $(location @source_refs//:pkgs_drivers_t2_linux) $(location apple-bce.ko) --table $(location modules.tsv) --sha256-file $(location t2.sha256)",
+    tools = ["//build/tools:debkmods"],
+)

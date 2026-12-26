@@ -44,5 +44,5 @@ static moduledata_t linuxdrv_core_moddata = {
 
 DECLARE_MODULE(linuxdrv_core, linuxdrv_core_moddata, SI_SUB_KLD, SI_ORDER_ANY);
 MODULE_VERSION(linuxdrv_core, 1);
-MODULE_DEPEND(linuxdrv_core, linuxdrv_loader, 1, 1, 1);
+MODULE_DEPEND(linuxdrv_core, linuxdrv_loader, 2, 2, 2);
 MODULE_DEPEND(linuxdrv_core, linuxkpi, 1, 1, 1);

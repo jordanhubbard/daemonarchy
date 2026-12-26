@@ -18,6 +18,7 @@ another version are historical records.
 - [1.7 plan: monorepo unification — merging `src` and `ports` into `daemonarchy` (MONO-001)](roadmap/monorepo-unification-plan.md)
 - [1.7 plan: super-source tree and NixOS-style lockfiles — retiring the `src` vs. `ports` pipeline split (MONO-001)](roadmap/monorepo-supersource-architecture.md)
 - [1.7 plan: Linux ABI compatibility specification (Linux 6.12 LTS, `amd64` and `aarch64`)](roadmap/linux-abi-spec.md)
+- [Linux T2 compatibility: native PCI/ALSA work and remaining hardware gates](roadmap/t2-linux-compatibility.md)
 - [1.7 plan: Linux device driver loader and KBI specification (`//pkgs/kernel/linuxdrv`)](roadmap/linux-driver-loader-spec.md)
 - [1.7 plan: shared build caches (CACHE-001)](roadmap/shared-caches.md)
 - [1.7 plan: Nix, what upstream already has](roadmap/nix-gap-analysis.md)

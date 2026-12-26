@@ -413,6 +413,11 @@ linuxdrv_host_elf_machine(void)
 #endif
 }
 
+/* Foreign ELF callbacks deliberately have signatures outside the host C type
+ * system. Keep the function-type sanitizer off this ABI boundary only. */
+#if defined(__clang__)
+__attribute__((no_sanitize("function")))
+#endif
 uintptr_t
 linuxdrv_call3(const void *fn, uintptr_t a0, uintptr_t a1, uintptr_t a2)
 {
@@ -474,31 +479,17 @@ linuxdrv_loader_ctx_create(uint32_t target_page_shift)
     return ctx;
 }
 
-void
+int
 linuxdrv_loader_ctx_destroy(struct linuxdrv_loader_ctx *ctx)
 {
     if (ctx == NULL)
-        return;
+        return LINUXDRV_OK;
     while (ctx->modules != NULL) {
-        struct linuxdrv_loaded_module *m = ctx->modules;
-        uint32_t d;
-        ctx->modules = m->next;
-        if (m->state == LINUXDRV_MOD_LIVE && m->exit_fn != NULL &&
-            m->e_machine == linuxdrv_host_elf_machine()) {
-            (void)linuxdrv_call0((const void *)(uintptr_t)m->exit_fn);
-        }
-        for (d = 0; d < m->dep_module_count; d++) {
-            if (m->dep_modules[d] != NULL && m->dep_modules[d]->refcount > 0)
-                m->dep_modules[d]->refcount--;
-        }
-        for (d = 0; d < m->dep_provider_count; d++) {
-            if (m->dep_providers[d] != NULL && m->dep_providers[d]->active_modules > 0)
-                m->dep_providers[d]->active_modules--;
-        }
-        ldrv_arena_free(m->arena_base, m->arena_size);
-        LDRV_FREE(m);
+        int error = linuxdrv_module_unload(ctx->modules);
+        if (error != LINUXDRV_OK) return error;
     }
     LDRV_FREE(ctx);
+    return LINUXDRV_OK;
 }
 
 void
@@ -1199,7 +1190,7 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
     size_t undef_max = 0, plt_area_off = 0, mirror_area_off = 0;
     size_t task_shim_off = 0, fallback_mod_off = 0;
     int this_mod_sec = -1, ksym_sec = -1, ksym_gpl_sec = -1;
-    int kcrc_sec = -1, kcrc_gpl_sec = -1;
+    int kcrc_sec = -1, kcrc_gpl_sec = -1, versions_sec = -1;
     uint16_t i;
     int rc = LINUXDRV_OK;
 
@@ -1286,6 +1277,8 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
             kcrc_sec = (int)i;
         } else if (strcmp(sname, "__kcrctab_gpl") == 0) {
             kcrc_gpl_sec = (int)i;
+        } else if (strcmp(sname, "__versions") == 0) {
+            versions_sec = (int)i;
         }
     }
 
@@ -1485,6 +1478,51 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
                         if (ksym->is_gpl && !mod->modinfo.is_gpl_compatible) {
                             rc = LINUXDRV_ERR_PERM;
                             goto fail;
+                        }
+                        if (prov_owner && prov_owner->required_machine &&
+                            prov_owner->required_machine != eh.e_machine) {
+                            rc = LINUXDRV_ERR_NOEXEC;
+                            goto fail;
+                        }
+                        /* A versioned provider accesses Linux structures by a
+                         * measured ABI. Its genksyms CRC must match, even when
+                         * an unversioned prototype provider would accept the
+                         * symbol name. Never guess a PCI/ALSA object layout. */
+                        if (ksym->crc != 0) {
+                            const uint8_t *versions;
+                            size_t n, length;
+                            int found = 0;
+                            if (versions_sec < 0 ||
+                                (flags & LINUXDRV_INIT_IGNORE_MODVERSIONS) != 0) {
+                                rc = LINUXDRV_ERR_NOEXEC;
+                                goto fail;
+                            }
+                            length = (size_t)shdrs[versions_sec].sh_size;
+                            if (length % 64 != 0 ||
+                                shdrs[versions_sec].sh_type == LDRV_SHT_NOBITS) {
+                                rc = LINUXDRV_ERR_NOEXEC;
+                                goto fail;
+                            }
+                            versions = raw + shdrs[versions_sec].sh_offset;
+                            for (n = 0; n < length; n += 64) {
+                                uint64_t crc;
+                                const char *version_name = (const char *)versions + n + 8;
+                                if (memchr(version_name, 0, 56) == NULL) {
+                                    rc = LINUXDRV_ERR_NOEXEC;
+                                    goto fail;
+                                }
+                                if (strcmp(version_name, sname) != 0) continue;
+                                memcpy(&crc, versions + n, sizeof(crc));
+                                if (found || crc != ksym->crc) {
+                                    rc = LINUXDRV_ERR_NOEXEC;
+                                    goto fail;
+                                }
+                                found = 1;
+                            }
+                            if (!found) {
+                                rc = LINUXDRV_ERR_NOEXEC;
+                                goto fail;
+                            }
                         }
                         if (m_owner != NULL && m_owner != mod) {
                             uint32_t d, seen = 0;
@@ -1715,15 +1753,24 @@ linuxdrv_module_init_run(struct linuxdrv_loaded_module *mod)
     return rc;
 }
 
-void
+int
 linuxdrv_module_exit_run(struct linuxdrv_loaded_module *mod)
 {
+    uint32_t i;
     if (mod == NULL || mod->state != LINUXDRV_MOD_LIVE)
-        return;
+        return LINUXDRV_ERR_INVAL;
+    for (i = 0; i < mod->dep_provider_count; i++) {
+        struct linuxdrv_kbi_provider *p = mod->dep_providers[i];
+        if (p->prepare_unload) {
+            int error = p->prepare_unload(mod);
+            if (error) return error;
+        }
+    }
     mod->state = LINUXDRV_MOD_UNLOADING;
     if (mod->exit_fn != NULL && mod->e_machine == linuxdrv_host_elf_machine())
         (void)linuxdrv_call0((const void *)(uintptr_t)mod->exit_fn);
     mod->state = LINUXDRV_MOD_RELOCATED;
+    return LINUXDRV_OK;
 }
 
 int
@@ -1738,8 +1785,10 @@ linuxdrv_module_unload(struct linuxdrv_loaded_module *mod)
         return LINUXDRV_ERR_BUSY;
 
     ctx = mod->ctx;
-    if (mod->state == LINUXDRV_MOD_LIVE)
-        linuxdrv_module_exit_run(mod);
+    if (mod->state == LINUXDRV_MOD_LIVE) {
+        int error = linuxdrv_module_exit_run(mod);
+        if (error) return error;
+    }
 
     for (pp = &ctx->modules; *pp != NULL; pp = &(*pp)->next) {
         if (*pp == mod) {

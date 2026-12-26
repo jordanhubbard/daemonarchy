@@ -44,7 +44,7 @@ static moduledata_t linuxdrv_drm_moddata = {
 
 DECLARE_MODULE(linuxdrv_drm, linuxdrv_drm_moddata, SI_SUB_KLD, SI_ORDER_ANY);
 MODULE_VERSION(linuxdrv_drm, 1);
-MODULE_DEPEND(linuxdrv_drm, linuxdrv_loader, 1, 1, 1);
+MODULE_DEPEND(linuxdrv_drm, linuxdrv_loader, 2, 2, 2);
 MODULE_DEPEND(linuxdrv_drm, linuxdrv_core, 1, 1, 1);
 MODULE_DEPEND(linuxdrv_drm, linuxkpi, 1, 1, 1);
 MODULE_DEPEND(linuxdrv_drm, linuxkpi_video, 1, 1, 1);

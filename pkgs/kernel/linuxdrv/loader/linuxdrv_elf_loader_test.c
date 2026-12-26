@@ -176,6 +176,7 @@ build_synthetic_ko(uint8_t *buf, size_t cap, uint16_t e_machine,
     size_t mod_off = off; memcpy(buf + off, modinfo, modinfo_len); off += modinfo_len;
     off = (off + 7U) & ~7U;
     size_t ksym_off = off; memcpy(buf + off, ksymtab, sizeof(ksymtab)); off += sizeof(ksymtab);
+    off = (off + 7U) & ~7U;
     size_t rksym_off = off; memcpy(buf + off, rela_ksym, sizeof(rela_ksym)); off += sizeof(rela_ksym);
     size_t kstr_off = off; memcpy(buf + off, ksym_strings, ksym_strings_len); off += ksym_strings_len;
     off = (off + 7U) & ~7U;
@@ -212,9 +213,96 @@ build_synthetic_ko(uint8_t *buf, size_t cap, uint16_t e_machine,
     return off;
 }
 
+/* Attach a real Linux modversion record without changing the ELF fixture's
+ * relocation or executable code. */
+static size_t
+add_version(uint8_t *buf, size_t used, const char *name, uint64_t crc)
+{
+    struct t_ehdr eh;
+    struct t_shdr sh[11];
+    size_t names, record, table;
+    memcpy(&eh, buf, sizeof(eh));
+    assert(eh.e_shnum == 10);
+    memset(sh, 0, sizeof(sh));
+    memcpy(sh, buf + eh.e_shoff, 10 * sizeof(sh[0]));
+    names = used;
+    memcpy(buf + names, buf + sh[9].sh_offset, sh[9].sh_size);
+    memcpy(buf + names + sh[9].sh_size, "__versions", 11);
+    sh[10].sh_name = (uint32_t)sh[9].sh_size;
+    sh[9].sh_offset = names;
+    sh[9].sh_size += 11;
+    record = (names + sh[9].sh_size + 7) & ~(size_t)7;
+    memset(buf + record, 0, 64);
+    memcpy(buf + record, &crc, sizeof(crc));
+    assert(strlen(name) < 56);
+    memcpy(buf + record + 8, name, strlen(name));
+    sh[10].sh_type = 1;
+    sh[10].sh_offset = record;
+    sh[10].sh_size = 64;
+    sh[10].sh_addralign = 8;
+    table = record + 64;
+    memcpy(buf + table, sh, sizeof(sh));
+    eh.e_shoff = table;
+    eh.e_shnum = 11;
+    memcpy(buf, &eh, sizeof(eh));
+    return table + sizeof(sh);
+}
+static int refuse_unload;
+static int prepare_test_unload(const struct linuxdrv_loaded_module *mod)
+{
+    assert(mod->state == LINUXDRV_MOD_LIVE);
+    return refuse_unload ? LINUXDRV_ERR_BUSY : 0;
+}
+static void test_version_and_unload_guards(void)
+{
+    uint8_t ko[4096];
+    size_t used;
+    struct linuxdrv_loader_ctx *ctx = linuxdrv_loader_ctx_create(12);
+    struct linuxdrv_loaded_module *m = NULL;
+    struct linuxdrv_symbol sym = {"host_kbi_add_hook",
+        (uintptr_t)(const void *)&host_kbi_add_hook, 0x1234, 1, 0, 0};
+    struct linuxdrv_kbi_provider provider = {
+        .name = "versioned", .syms = &sym, .sym_count = 1,
+        .required_machine = linuxdrv_host_elf_machine(),
+        .prepare_unload = prepare_test_unload,
+    };
+    assert(ctx);
+    linuxdrv_loader_set_allow_unsigned(ctx, 1);
+    assert(linuxdrv_loader_register_provider(ctx, &provider) == 0);
+    used = build_synthetic_ko(ko, sizeof(ko), linuxdrv_host_elf_machine(),
+        "guard", "GPL v2", "6.12.6 SMP modversions", "host_kbi_add_hook", NULL);
+    assert(linuxdrv_elf_load_buffer(ctx, ko, used, "", 0, &m) == LINUXDRV_ERR_NOEXEC);
+    used = add_version(ko, used, sym.name, 0x1235);
+    assert(linuxdrv_elf_load_buffer(ctx, ko, used, "", 0, &m) == LINUXDRV_ERR_NOEXEC);
+    /* Fix just the CRC; IGNORE_MODVERSIONS must still fail closed. */
+    struct t_ehdr eh;
+    struct t_shdr sh;
+    memcpy(&eh, ko, sizeof(eh));
+    memcpy(&sh, ko + eh.e_shoff + 10 * sizeof(sh), sizeof(sh));
+    uint64_t crc = sym.crc;
+    memcpy(ko + sh.sh_offset, &crc, sizeof(crc));
+    assert(linuxdrv_elf_load_buffer(ctx, ko, used, "",
+        LINUXDRV_INIT_IGNORE_MODVERSIONS, &m) == LINUXDRV_ERR_NOEXEC);
+    provider.required_machine = linuxdrv_host_elf_machine() == LINUXDRV_EM_X86_64 ?
+        LINUXDRV_EM_AARCH64 : LINUXDRV_EM_X86_64;
+    assert(linuxdrv_elf_load_buffer(ctx, ko, used, "", 0, &m) == LINUXDRV_ERR_NOEXEC);
+    provider.required_machine = linuxdrv_host_elf_machine();
+    assert(linuxdrv_elf_load_buffer(ctx, ko, used, "", 0, &m) == 0);
+    assert(linuxdrv_module_init_run(m) == 0);
+    refuse_unload = 1;
+    assert(linuxdrv_module_unload(m) == LINUXDRV_ERR_BUSY);
+    assert(linuxdrv_loader_ctx_destroy(ctx) == LINUXDRV_ERR_BUSY);
+    assert(m->state == LINUXDRV_MOD_LIVE && provider.active_modules == 1);
+    refuse_unload = 0;
+    assert(linuxdrv_module_unload(m) == 0);
+    assert(linuxdrv_loader_unregister_provider(ctx, &provider) == 0);
+    assert(linuxdrv_loader_ctx_destroy(ctx) == 0);
+}
+
 int
 main(void)
 {
+    test_version_and_unload_guards();
     uint8_t ko_arm64[4096], ko_x64[4096], ko_16k[4096], ko_prop[4096], ko_consumer[4096];
     size_t sz_arm64, sz_x64, sz_16k, sz_prop, sz_consumer;
     char sha_hex[LINUXDRV_SHA256_HEX_LEN];
