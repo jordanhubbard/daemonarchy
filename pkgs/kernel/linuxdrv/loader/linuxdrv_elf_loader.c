@@ -630,7 +630,8 @@ linuxdrv_loader_register_provider(struct linuxdrv_loader_ctx *ctx,
     if (ctx->provider_count >= LINUXDRV_MAX_PROVIDERS)
         return LINUXDRV_ERR_NOMEM;
 
-    prov->active_modules = 0;
+    /* A provider may be shared by inspection contexts. Registration must not
+     * erase references held by a live module in another context. */
     ctx->providers[ctx->provider_count++] = prov;
     return LINUXDRV_OK;
 }
@@ -1533,8 +1534,10 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
                             rc = LINUXDRV_ERR_PERM;
                             goto fail;
                         }
-                        if (prov_owner && prov_owner->required_machine &&
-                            prov_owner->required_machine != eh.e_machine) {
+                        if ((prov_owner && prov_owner->required_machine &&
+                            prov_owner->required_machine != eh.e_machine) ||
+                            (ksym->required_machine &&
+                            ksym->required_machine != eh.e_machine)) {
                             rc = LINUXDRV_ERR_NOEXEC;
                             goto fail;
                         }
@@ -1719,6 +1722,7 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
             uint8_t is_fn = (val_addr >= (uintptr_t)mod->exec_base &&
                              val_addr < (uintptr_t)(mod->exec_base + mod->exec_size)) ? 1U : 0U;
             struct linuxdrv_symbol *dst = &mod->exports[mod->export_count++];
+            dst->required_machine = mod->e_machine;
             dst->name = exp_name;
             dst->addr = val_addr;
             dst->crc = (crcs != NULL) ? crcs[e] : 0U;

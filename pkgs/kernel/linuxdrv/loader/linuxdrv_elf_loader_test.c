@@ -260,7 +260,7 @@ static void test_version_and_unload_guards(void)
     struct linuxdrv_loader_ctx *ctx = linuxdrv_loader_ctx_create(12);
     struct linuxdrv_loaded_module *m = NULL;
     struct linuxdrv_symbol sym = {"host_kbi_add_hook",
-        (uintptr_t)(const void *)&host_kbi_add_hook, 0x1234, 1, 0, 0};
+        (uintptr_t)(const void *)&host_kbi_add_hook, 0x1234, 1, 0, 0, 0};
     struct linuxdrv_kbi_provider provider = {
         .name = "versioned", .syms = &sym, .sym_count = 1,
         .required_machine = linuxdrv_host_elf_machine(),
@@ -287,8 +287,19 @@ static void test_version_and_unload_guards(void)
         LINUXDRV_EM_AARCH64 : LINUXDRV_EM_X86_64;
     assert(linuxdrv_elf_load_buffer(ctx, ko, used, "", 0, &m) == LINUXDRV_ERR_NOEXEC);
     provider.required_machine = linuxdrv_host_elf_machine();
+    sym.required_machine = linuxdrv_host_elf_machine() == LINUXDRV_EM_X86_64 ?
+        LINUXDRV_EM_AARCH64 : LINUXDRV_EM_X86_64;
+    assert(linuxdrv_elf_load_buffer(ctx, ko, used, "", 0, &m) == LINUXDRV_ERR_NOEXEC);
+    sym.required_machine = linuxdrv_host_elf_machine();
     assert(linuxdrv_elf_load_buffer(ctx, ko, used, "", 0, &m) == 0);
     assert(linuxdrv_module_init_run(m) == 0);
+    struct linuxdrv_loader_ctx *inspection = linuxdrv_loader_ctx_create(12);
+    assert(inspection && provider.active_modules == 1);
+    assert(linuxdrv_loader_register_provider(inspection, &provider) == 0);
+    assert(provider.active_modules == 1);
+    assert(linuxdrv_loader_unregister_provider(inspection, &provider) == LINUXDRV_ERR_BUSY);
+    assert(linuxdrv_loader_ctx_destroy(inspection) == 0);
+    assert(provider.active_modules == 1);
     refuse_unload = 1;
     assert(linuxdrv_module_unload(m) == LINUXDRV_ERR_BUSY);
     assert(linuxdrv_loader_ctx_destroy(ctx) == LINUXDRV_ERR_BUSY);

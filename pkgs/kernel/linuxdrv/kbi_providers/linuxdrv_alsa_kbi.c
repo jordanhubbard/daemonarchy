@@ -413,7 +413,7 @@ uint32_t linuxdrv_snd_pcm_rate_to_rate_bit(uint32_t rate)
     return 1U << 31; /* SNDRV_PCM_RATE_KNOT */
 }
 static int alsa_unsupported(void *a, void *b) { (void)a; (void)b; return -38; }
-#define ALSA_FN(n,f) {#n,(uintptr_t)(const void *)&f,LDRV_ABI_CRC_##n,1,0,0}
+#define ALSA_FN(n,f) {#n,(uintptr_t)(const void *)&f,LDRV_ABI_CRC_##n,1,0,0, 0U }
 static const struct linuxdrv_symbol symbols[] = {
     ALSA_FN(snd_card_new,linuxdrv_snd_card_new),
     ALSA_FN(snd_card_register,linuxdrv_snd_card_register),

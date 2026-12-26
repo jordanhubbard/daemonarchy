@@ -74,4 +74,4 @@ static moduledata_t probe_module = {
 };
 DECLARE_MODULE(linuxdrv_native_test, probe_module, SI_SUB_DRIVERS, SI_ORDER_MIDDLE);
 MODULE_VERSION(linuxdrv_native_test, 1);
-MODULE_DEPEND(linuxdrv_native_test, linuxdrv_loader, 2, 2, 2);
+MODULE_DEPEND(linuxdrv_native_test, linuxdrv_loader, 3, 3, 3);

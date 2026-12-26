@@ -21,7 +21,7 @@
 extern "C" {
 #endif
 
-#define DAEMONARCHY_LINUXDRV_LOADER_KBI_VERSION 2
+#define DAEMONARCHY_LINUXDRV_LOADER_KBI_VERSION 3
 
 /* ELF64 machine constants supported by the loader. */
 #define LINUXDRV_EM_X86_64  62
@@ -68,6 +68,7 @@ struct linuxdrv_symbol {
     uint8_t is_func;
     uint8_t is_gpl;
     uint16_t data_size;
+    uint16_t required_machine; /* zero for architecture-neutral symbols */
 };
 
 /*

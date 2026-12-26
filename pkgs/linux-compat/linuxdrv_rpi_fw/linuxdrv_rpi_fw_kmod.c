@@ -41,7 +41,7 @@ static moduledata_t linuxdrv_rpi_fw_moddata = {
 
 DECLARE_MODULE(linuxdrv_rpi_fw, linuxdrv_rpi_fw_moddata, SI_SUB_KLD, SI_ORDER_ANY);
 MODULE_VERSION(linuxdrv_rpi_fw, 1);
-MODULE_DEPEND(linuxdrv_rpi_fw, linuxdrv_loader, 2, 2, 2);
+MODULE_DEPEND(linuxdrv_rpi_fw, linuxdrv_loader, 3, 3, 3);
 MODULE_DEPEND(linuxdrv_rpi_fw, linuxdrv_core, 1, 1, 1);
 MODULE_DEPEND(linuxdrv_rpi_fw, linuxdrv_platform_of, 1, 1, 1);
 MODULE_DEPEND(linuxdrv_rpi_fw, linuxdrv_drm, 1, 1, 1);

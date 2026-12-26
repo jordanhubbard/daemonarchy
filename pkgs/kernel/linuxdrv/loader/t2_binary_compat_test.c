@@ -80,8 +80,8 @@ int main(int argc,char **argv)
         if(s.shndx || !s.name) continue;
         name=cstring(bytes+names->offset,names->size,s.name);
         total++;
-        k=lookup(pci,name); if(!k) k=lookup(alsa,name);
-        if(k) {
+        k=lookup(pci,name); if(!k) k=lookup(alsa,name); if(!k) k=lookup(core,name);
+        if(k && k->crc) {
             unsigned found=0;
             for(j=0;j<versions->size;j+=64) {
                 uint64_t crc;
@@ -97,8 +97,7 @@ int main(int argc,char **argv)
         }
         k=lookup(core,name);
         if(!k) { missing++; printf("MISSING %s\n",name); }
-        else if(k->addr==lookup(core,"mutex_lock")->addr ||
-            !strcmp(name,"_raw_spin_lock_irqsave") || !strcmp(name,"_raw_spin_unlock_irqrestore")) {
+        else if(linuxdrv_core_symbol_is_placeholder(k)) {
             placeholder++; printf("PLACEHOLDER %s\n",name);
         } else {
             /* A name resolving against the older core provider does not prove
@@ -106,7 +105,7 @@ int main(int argc,char **argv)
             unqualified++;
         }
     }
-    printf("T2 imports: %u total, %u PCI/ALSA CRC matches, %u CRC errors, "
+    printf("T2 imports: %u total, %u qualified ABI CRC matches, %u CRC errors, "
         "%u missing, %u placeholders, %u core imports requiring qualification\n",
         total,matched,bad_crc,missing,placeholder,unqualified);
     assert(total>100 && matched>=20 && !bad_crc && missing && placeholder);

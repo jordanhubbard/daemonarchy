@@ -15,6 +15,7 @@
  */
 
 #include "../include/linuxdrv_core.h"
+#include "linuxdrv_abi_6_12_6_x86_64.h"
 
 #ifdef _KERNEL
 #include <sys/param.h>
@@ -436,20 +437,6 @@ tramp_request_threaded_irq(unsigned int irq, void *handler, void *thread_fn,
                                            irqflags, devname, dev_id);
 }
 
-static unsigned long
-tramp_spin_lock_irqsave(void *lock)
-{
-    (void)lock;
-    return 0UL;
-}
-
-static void
-tramp_spin_unlock_irqrestore(void *lock, unsigned long flags)
-{
-    (void)lock;
-    (void)flags;
-}
-
 static int
 tramp_dev_err_probe(const void *dev, int err, const char *fmt, ...)
 {
@@ -571,9 +558,11 @@ tramp_release_fw_wrap(const void *fw)
     linuxdrv_release_firmware((const struct linuxdrv_firmware *)fw);
 }
 
-#define CORE_FN(sym, fn)    { #sym, (uintptr_t)(const void *)&(fn), 0U, 1U, 0U, 0U }
-#define CORE_STUB(sym)      { #sym, (uintptr_t)(const void *)&core_noop_zero, 0U, 1U, 0U, 0U }
-#define CORE_DATA(sym, obj) { #sym, (uintptr_t)(const void *)&(obj), 0U, 0U, 0U, (uint16_t)(sizeof(obj) > 512U ? 512U : sizeof(obj)) }
+#define CORE_FN(sym, fn)    { #sym, (uintptr_t)(const void *)&(fn), 0U, 1U, 0U, 0U, 0U }
+#define CORE_STUB(sym)      { #sym, (uintptr_t)(const void *)&core_noop_zero, 0U, 1U, 0U, 0U, 0U }
+#define CORE_DATA(sym, obj) { #sym, (uintptr_t)(const void *)&(obj), 0U, 0U, 0U, (uint16_t)(sizeof(obj) > 512U ? 512U : sizeof(obj)), 0U }
+
+#define SYNC_FN(sym, fn) { #sym, (uintptr_t)(const void *)&(fn), LDRV_ABI_CRC_##sym, 1U, 0U, 0U, LINUXDRV_EM_X86_64 }
 
 static const struct linuxdrv_symbol g_core_syms[] = {
     CORE_DATA(__cpu_online_mask, g_lnx_cpu_online_mask),
@@ -587,6 +576,9 @@ static const struct linuxdrv_symbol g_core_syms[] = {
     CORE_DATA(system_unbound_wq, g_lnx_system_unbound_wq),
     CORE_DATA(system_wq, g_lnx_system_wq),
 
+    SYNC_FN(complete_all, linuxdrv_sync_complete_all),
+    SYNC_FN(wait_for_completion, linuxdrv_sync_wait),
+    SYNC_FN(mutex_trylock, linuxdrv_sync_mutex_trylock),
     CORE_FN(__arch_copy_from_user, tramp_copy_from_user_wrap),
     CORE_FN(__arch_copy_to_user, tramp_copy_to_user_wrap),
     CORE_FN(__kmalloc_cache_noprof, tramp_kmalloc_cache_noprof),
@@ -597,8 +589,8 @@ static const struct linuxdrv_symbol g_core_syms[] = {
     CORE_FN(__rcu_read_unlock, linuxdrv_rcu_read_unlock),
     CORE_FN(__stack_chk_fail, tramp_stack_chk_fail_wrap),
     CORE_FN(__sw_hweight32, tramp_sw_hweight32),
-    CORE_FN(_raw_spin_lock_irqsave, tramp_spin_lock_irqsave),
-    CORE_FN(_raw_spin_unlock_irqrestore, tramp_spin_unlock_irqrestore),
+    SYNC_FN(_raw_spin_lock_irqsave, linuxdrv_sync_spin_lock_irqsave),
+    SYNC_FN(_raw_spin_unlock_irqrestore, linuxdrv_sync_spin_unlock_irqrestore),
     CORE_FN(dev_err_probe, tramp_dev_err_probe),
     CORE_FN(devm_kmalloc, tramp_devm_kmalloc),
     CORE_FN(devm_request_threaded_irq, tramp_devm_request_threaded_irq),
@@ -632,9 +624,9 @@ static const struct linuxdrv_symbol g_core_syms[] = {
     CORE_STUB(__const_udelay),
     CORE_STUB(__devm_add_action),
     CORE_STUB(__dma_sync_single_for_device),
-    CORE_STUB(__init_swait_queue_head),
+    SYNC_FN(__init_swait_queue_head, linuxdrv_sync_swait_init),
     CORE_STUB(__init_waitqueue_head),
-    CORE_STUB(__mutex_init),
+    SYNC_FN(__mutex_init, linuxdrv_sync_mutex_init),
     CORE_STUB(__trace_trigger_soft_disabled),
     CORE_STUB(__wake_up),
     CORE_STUB(__warn_printk),
@@ -642,8 +634,8 @@ static const struct linuxdrv_symbol g_core_syms[] = {
     CORE_STUB(_dev_notice),
     CORE_STUB(_dev_warn),
     CORE_STUB(_printk),
-    CORE_STUB(_raw_spin_lock),
-    CORE_STUB(_raw_spin_unlock),
+    SYNC_FN(_raw_spin_lock, linuxdrv_sync_spin_lock),
+    SYNC_FN(_raw_spin_unlock, linuxdrv_sync_spin_unlock),
     CORE_STUB(alt_cb_patch_nops),
     CORE_STUB(autoremove_wake_function),
     CORE_STUB(bpf_trace_run1),
@@ -653,7 +645,7 @@ static const struct linuxdrv_symbol g_core_syms[] = {
     CORE_STUB(bpf_trace_run5),
     CORE_STUB(cancel_delayed_work_sync),
     CORE_STUB(cancel_work_sync),
-    CORE_STUB(complete),
+    SYNC_FN(complete, linuxdrv_sync_complete),
     CORE_STUB(debugfs_create_bool),
     CORE_STUB(delayed_work_timer_fn),
     CORE_STUB(dev_driver_string),
@@ -688,8 +680,8 @@ static const struct linuxdrv_symbol g_core_syms[] = {
     CORE_STUB(module_put),
     CORE_STUB(msleep),
     CORE_STUB(mutex_is_locked),
-    CORE_STUB(mutex_lock),
-    CORE_STUB(mutex_unlock),
+    SYNC_FN(mutex_lock, linuxdrv_sync_mutex_lock),
+    SYNC_FN(mutex_unlock, linuxdrv_sync_mutex_unlock),
     CORE_STUB(noop_llseek),
     CORE_STUB(nsecs_to_jiffies),
     CORE_STUB(nsecs_to_jiffies64),
@@ -727,24 +719,38 @@ static const struct linuxdrv_symbol g_core_syms[] = {
     CORE_STUB(trace_handle_return),
     CORE_STUB(trace_raw_output_prep),
     CORE_STUB(try_module_get),
-    CORE_STUB(try_wait_for_completion),
+    SYNC_FN(try_wait_for_completion, linuxdrv_sync_try_wait),
     CORE_STUB(unmap_mapping_range),
     CORE_STUB(up_write),
     CORE_STUB(vm_get_page_prot),
     CORE_STUB(vmap),
     CORE_STUB(vmf_insert_pfn),
     CORE_STUB(vunmap),
-    CORE_STUB(wait_for_completion_timeout),
+    SYNC_FN(wait_for_completion_timeout, linuxdrv_sync_wait_timeout),
     CORE_STUB(ww_mutex_lock),
     CORE_STUB(ww_mutex_lock_interruptible),
     CORE_STUB(ww_mutex_unlock),
 };
+
+int
+linuxdrv_core_symbol_is_placeholder(const struct linuxdrv_symbol *sym)
+{
+    return sym != NULL && sym->addr == (uintptr_t)(const void *)&core_noop_zero;
+}
+
+static int
+core_prepare_unload(const struct linuxdrv_loaded_module *module)
+{
+    (void)module;
+    return linuxdrv_sync_quiescent() ? 0 : LINUXDRV_ERR_BUSY;
+}
 
 static struct linuxdrv_kbi_provider g_core_provider = {
     .name = "linuxdrv_core",
     .syms = g_core_syms,
     .sym_count = sizeof(g_core_syms) / sizeof(g_core_syms[0]),
     .active_modules = 0,
+    .prepare_unload = core_prepare_unload,
 };
 
 struct linuxdrv_kbi_provider *

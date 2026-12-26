@@ -5,6 +5,7 @@ package(default_visibility = ["//visibility:public"])
 exports_files([
     "include/linuxdrv_kbi.h",
     "include/linuxdrv_core.h",
+    "include/linuxdrv_sync.h",
     "include/linuxdrv_pci.h",
     "include/linuxdrv_alsa.h",
     "include/linuxdrv_platform_of.h",
@@ -20,6 +21,7 @@ kernel_kbi(
     headers = [
         "include/linuxdrv_kbi.h",
         "include/linuxdrv_core.h",
+        "include/linuxdrv_sync.h",
         "include/linuxdrv_pci.h",
         "include/linuxdrv_alsa.h",
         "include/linuxdrv_platform_of.h",
@@ -45,6 +47,7 @@ kernel_kbi(
     headers = [
         "include/linuxdrv_loader.h",
         "include/linuxdrv_core.h",
+        "include/linuxdrv_sync.h",
     ],
     kind = "linuxdrv",
     symbols = "kbi_core.symbols",

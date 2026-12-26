@@ -1,0 +1,131 @@
+/*- SPDX-License-Identifier: BSD-2-Clause
+ * Manual test KLD: foreign ELF calls and actual kernel sleep/IRQ semantics.
+ */
+#include <sys/param.h>
+#include <sys/systm.h>
+#include <sys/errno.h>
+#include <sys/kernel.h>
+#include <sys/malloc.h>
+#include <sys/module.h>
+#include <sys/priority.h>
+#include <sys/taskqueue.h>
+#include <machine/cpufunc.h>
+#include <machine/psl.h>
+#include <compat/linuxkpi/include/linuxdrv_core.h>
+
+struct foreign_object { uint64_t words[4]; };
+struct worker {
+    struct task task;
+    struct taskqueue *queue;
+    struct foreign_object *mutex, *start, *done;
+    unsigned *counter;
+    uint32_t *spin;
+    int spin_mode;
+};
+static void init_completion(struct foreign_object *object)
+{
+    memset(object, 0, sizeof(*object));
+    linuxdrv_sync_swait_init((char *)object + 8, "native test", NULL);
+}
+static void counter_worker(void *argument, int pending __unused)
+{
+    struct worker *w = argument;
+    unsigned i;
+    linuxdrv_sync_wait(w->start);
+    for (i = 0; i < 2000; i++) {
+        if (w->spin_mode) linuxdrv_sync_spin_lock(w->spin);
+        else linuxdrv_sync_mutex_lock(w->mutex);
+        (*w->counter)++;
+        /* Force real contention while holding a sleepable foreign mutex. */
+        if (!w->spin_mode && i % 500 == 0) pause("ldrvtest", 1);
+        if (w->spin_mode) linuxdrv_sync_spin_unlock(w->spin);
+        else linuxdrv_sync_mutex_unlock(w->mutex);
+    }
+    linuxdrv_sync_complete(w->done);
+}
+static int concurrency_test(int spin_mode)
+{
+    struct foreign_object mutex, start, done;
+    struct worker workers[2];
+    unsigned i, counter = 0;
+    uint32_t spin = 0;
+    int error = 0;
+    linuxdrv_sync_mutex_init(&mutex, "native test", NULL);
+    init_completion(&start); init_completion(&done);
+    memset(workers, 0, sizeof(workers));
+    for (i = 0; i < 2; i++) {
+        workers[i].mutex = &mutex; workers[i].start = &start;
+        workers[i].done = &done; workers[i].counter = &counter;
+        workers[i].spin = &spin; workers[i].spin_mode = spin_mode;
+        workers[i].queue = taskqueue_create("linuxdrv test", M_WAITOK,
+            taskqueue_thread_enqueue, &workers[i].queue);
+        if (workers[i].queue == NULL) { error = ENOMEM; break; }
+        error = taskqueue_start_threads(&workers[i].queue, 1, PI_SOFT, "linuxdrv test");
+        if (error != 0) break;
+        TASK_INIT(&workers[i].task, 0, counter_worker, &workers[i]);
+    }
+    if (error == 0) {
+        for (i = 0; i < 2; i++) taskqueue_enqueue(workers[i].queue, &workers[i].task);
+        linuxdrv_sync_complete_all(&start);
+        for (i = 0; i < 2; i++)
+            if (!linuxdrv_sync_wait_timeout(&done, 1250)) error = ETIMEDOUT;
+        /* Drain before any stack data or KLD code can disappear, even on a
+         * timeout. A broken test waits in the isolated guest, not a UAF. */
+        for (i = 0; i < 2; i++) taskqueue_drain(workers[i].queue, &workers[i].task);
+        if (counter != 4000 || spin != 0) error = EIO;
+    }
+    for (i = 0; i < 2; i++) if (workers[i].queue != NULL) taskqueue_free(workers[i].queue);
+    return error;
+}
+static int foreign_test(void)
+{
+    struct linuxdrv_loader_ctx *ctx = linuxdrv_loader_ctx_create(PAGE_SHIFT);
+    struct linuxdrv_loaded_module *module = NULL;
+    char digest[LINUXDRV_SHA256_HEX_LEN];
+    int error, cleanup_error;
+    if (ctx == NULL) return ENOMEM;
+    linuxdrv_sha256_hex(native_fixture, sizeof(native_fixture), digest);
+    error = linuxdrv_core_register_kbi(ctx);
+    if (!error) error = linuxdrv_loader_allow_sha256(ctx, digest);
+    if (!error) error = linuxdrv_elf_load_buffer(ctx, native_fixture,
+        sizeof(native_fixture), "", 0, &module);
+    if (!error) error = linuxdrv_module_init_run(module);
+    if (module != NULL) {
+        cleanup_error = linuxdrv_module_unload(module);
+        if (!error) error = cleanup_error;
+    }
+    cleanup_error = linuxdrv_loader_ctx_destroy(ctx);
+    if (!error) error = cleanup_error;
+    if (error) printf("linuxdrv_sync_test: foreign fixture failed %d\n", error);
+    return error ? EIO : 0;
+}
+static int test_modevent(module_t mod __unused, int event, void *arg __unused)
+{
+    struct foreign_object completion;
+    uint32_t spin = 0;
+    unsigned long before, saved;
+    int error;
+    if (event == MOD_UNLOAD) return 0;
+    if (event != MOD_LOAD) return EOPNOTSUPP;
+    error = foreign_test();
+    if (error) return error;
+    init_completion(&completion);
+    before = read_rflags();
+    saved = linuxdrv_sync_spin_lock_irqsave(&spin);
+    error = (read_rflags() & PSL_I) ? EIO : 0;
+    linuxdrv_sync_complete(&completion);
+    linuxdrv_sync_spin_unlock_irqrestore(&spin, saved);
+    if ((read_rflags() & PSL_I) != (before & PSL_I)) error = EIO;
+    if (!linuxdrv_sync_try_wait(&completion)) error = EIO;
+    if (!error) error = concurrency_test(0);
+    if (!error) error = concurrency_test(1);
+    if (!error && !linuxdrv_sync_quiescent()) error = EBUSY;
+    if (!error) printf("linuxdrv_sync_test: PASS: foreign CRC-bound calls, "
+        "contended kernel mutex/spin locks, completions and IRQ restore\n");
+    return error;
+}
+static moduledata_t test_module = { "linuxdrv_sync_test", test_modevent, NULL };
+DECLARE_MODULE(linuxdrv_sync_test, test_module, SI_SUB_DRIVERS, SI_ORDER_MIDDLE);
+MODULE_VERSION(linuxdrv_sync_test, 1);
+MODULE_DEPEND(linuxdrv_sync_test, linuxdrv_loader, 3, 3, 3);
+MODULE_DEPEND(linuxdrv_sync_test, linuxdrv_core, 1, 1, 1);

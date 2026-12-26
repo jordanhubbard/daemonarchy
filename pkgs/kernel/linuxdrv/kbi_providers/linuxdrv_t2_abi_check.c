@@ -5,6 +5,7 @@
 #include <linux/pci.h>
 #include <sound/core.h>
 #include <sound/pcm.h>
+#include <linux/completion.h>
 #include "linuxdrv_abi_6_12_6_x86_64.h"
 #define SIZE(n,t) _Static_assert(sizeof(struct t) == LDRV_ABI_##n, #n)
 #define OFF(n,t,f) _Static_assert(__builtin_offsetof(struct t,f) == LDRV_ABI_##n, #n)
@@ -67,3 +68,13 @@ OFF(SND_PCM_RUNTIME_DMA_BYTES,snd_pcm_runtime,dma_bytes);
 OFF(SND_PCM_RUNTIME_FRAME_BITS,snd_pcm_runtime,frame_bits);
 OFF(SND_PCM_RUNTIME_SAMPLE_BITS,snd_pcm_runtime,sample_bits);
 SIZE(SND_PCM_HARDWARE_SIZE,snd_pcm_hardware);
+SIZE(MUTEX_SIZE,mutex);
+OFF(MUTEX_OWNER,mutex,owner);
+OFF(MUTEX_WAIT_LIST,mutex,wait_list);
+SIZE(COMPLETION_SIZE,completion);
+OFF(COMPLETION_DONE,completion,done);
+OFF(COMPLETION_WAIT,completion,wait);
+SIZE(SWAIT_SIZE,swait_queue_head);
+OFF(SWAIT_LIST,swait_queue_head,task_list);
+SIZE(RAW_SPINLOCK_SIZE,raw_spinlock);
+_Static_assert(HZ == LDRV_ABI_HZ, "HZ");

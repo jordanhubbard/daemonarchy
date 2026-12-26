@@ -634,9 +634,9 @@ tramp_devm_ioremap(void *dev, uint64_t offset, size_t size)
     return linuxdrv_kmalloc(size ? size : 4096U, 0x100U);
 }
 
-#define POF_FN(sym, fn)    { #sym, (uintptr_t)(const void *)&(fn), 0U, 1U, 0U, 0U }
-#define POF_STUB(sym)      { #sym, (uintptr_t)(const void *)&pof_noop_zero, 0U, 1U, 0U, 0U }
-#define POF_DATA(sym, obj) { #sym, (uintptr_t)(const void *)&(obj), 0U, 0U, 0U, (uint16_t)(sizeof(obj) > 512U ? 512U : sizeof(obj)) }
+#define POF_FN(sym, fn)    { #sym, (uintptr_t)(const void *)&(fn), 0U, 1U, 0U, 0U, 0U }
+#define POF_STUB(sym)      { #sym, (uintptr_t)(const void *)&pof_noop_zero, 0U, 1U, 0U, 0U, 0U }
+#define POF_DATA(sym, obj) { #sym, (uintptr_t)(const void *)&(obj), 0U, 0U, 0U, (uint16_t)(sizeof(obj) > 512U ? 512U : sizeof(obj)), 0U }
 
 static const struct linuxdrv_symbol g_pof_syms[] = {
     POF_DATA(clk_fixed_factor_ops, g_lnx_clk_fixed_factor_ops),

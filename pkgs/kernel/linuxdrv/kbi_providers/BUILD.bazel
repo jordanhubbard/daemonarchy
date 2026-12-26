@@ -2,6 +2,8 @@ load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
 
 package(default_visibility = ["//visibility:public"])
 
+exports_files(["linuxdrv_abi_6_12_6_x86_64.h"])
+
 cc_library(
     name = "linuxdrv_pci_alsa_host",
     srcs = ["linuxdrv_pci_kbi.c", "linuxdrv_alsa_kbi.c"],
@@ -9,6 +11,7 @@ cc_library(
         "linuxdrv_binary_access.h",
         "linuxdrv_abi_6_12_6_x86_64.h",
         "//pkgs/kernel/linuxdrv:include/linuxdrv_core.h",
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_sync.h",
         "//pkgs/kernel/linuxdrv:include/linuxdrv_loader.h",
         "//pkgs/kernel/linuxdrv:include/linuxdrv_pci.h",
         "//pkgs/kernel/linuxdrv:include/linuxdrv_alsa.h",
@@ -27,17 +30,29 @@ cc_test(
 
 cc_library(
     name = "linuxdrv_core_host",
-    srcs = ["linuxdrv_core_kbi.c"],
+    srcs = ["linuxdrv_core_kbi.c", "linuxdrv_sync.c"],
     hdrs = [
         "//pkgs/kernel/linuxdrv:include/linuxdrv_core.h",
         "//pkgs/kernel/linuxdrv:include/linuxdrv_loader.h",
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_sync.h",
+        "linuxdrv_abi_6_12_6_x86_64.h",
     ],
     copts = [
         "-Wall",
         "-Wextra",
         "-Werror",
+        "-pthread",
     ],
+    linkopts = ["-pthread"],
     deps = ["//pkgs/kernel/linuxdrv/loader:linuxdrv_loader_host"],
+)
+
+cc_test(
+    name = "linuxdrv_sync_test",
+    size = "small",
+    srcs = ["linuxdrv_sync_test.c"],
+    copts = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-pthread"],
+    deps = [":linuxdrv_core_host"],
 )
 
 cc_library(

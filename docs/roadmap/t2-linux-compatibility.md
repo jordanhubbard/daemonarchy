@@ -30,7 +30,7 @@ The amd64 profile uses numeric layouts measured from published
 `6.12.6-1-t2-bookworm` headers. The loader rejects a provider's wrong machine
 architecture, absent/mismatched genksyms CRC, or an attempt to bypass its CRC
 check with IGNORE_MODVERSIONS. All providers must be rebuilt against loader
-provider ABI version 2. FreeBSD MODULE_DEPEND also requires loader version 2,
+provider ABI version 3. FreeBSD MODULE_DEPEND also requires loader version 3,
 so old provider binaries cannot register with the new loader. No Linux structure is cast to a FreeBSD LinuxKPI
 structure. `linuxdrv_t2_abi_check.c` independently checks the measured constants
 when compiled against those upstream headers; it is not linked into the kernel.
@@ -77,6 +77,7 @@ bazel build --config=freebsd --jobs=2 \
 bazel test --config=freebsd --jobs=2 \
   //pkgs/kernel/linuxdrv/loader:linuxdrv_elf_loader_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_pci_alsa_test \
+  //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_sync_test \
   //pkgs/kernel/linuxdrv/loader:t2_binary_compat_test \
   //build/tools:debkmods_test
 ```
@@ -178,6 +179,7 @@ the same native kernel headers:
 ```sh
 bazel build --config=freebsd --jobs=2 \
   //pkgs/linux-compat/linuxdrv_loader:linuxdrv_native_test \
+  //pkgs/linux-compat/linuxdrv_loader:linuxdrv_sync_test \
   //pkgs/linux-compat/linuxdrv_loader:linuxdrv_t2_audit
 ```
 
@@ -197,18 +199,69 @@ first physical fixture used an earlier build of the same loader source):
 | Native fixture KLD | `b44ec5f73ca0fd6e6ab8328c76922e7999c12c164c96eb43c71a58126a215f2c` |
 | Native T2 rejection-audit KLD | `25b1f5c547f1206246fc2c6a47cf5dfa03a31a6929a22a02c9aee73acf99c621` |
 
-The known 58 missing imports, 25 core placeholders and 21 unqualified core
-imports still need implementation/qualification; those counts have not been
-replaced with a symbol-name success claim. The native rejection audit must
+At that checkpoint, 58 missing imports, 25 core placeholders and 21 unqualified
+core imports still needed implementation/qualification. The synchronization
+follow-up below supersedes those counts. The native rejection audit must
 evolve into hardware acceptance once that runtime is complete. Speaker,
 headphone and camera acceptance remain open. The
 [Literate AI 1.6.0 update](literate-ai-1.6-upgrade.md) is complete independently
 of those hardware requirements.
 
+## Foreign-object synchronization follow-up, 2026-12-26
+
+`linuxdrv_sync.c` now implements mutex lock/trylock/unlock, raw spin locks with
+IRQ save/restore, and counted/broadcast completions with real timed waits.
+Foreign objects retain the measured Linux 6.12.6 numeric layout; native hashed
+mutex/spin gates provide sleeping and wakeups without casting these objects to
+LinuxKPI lock structures. Completion gates are usable with interrupts disabled.
+Timeout conversion uses the pinned Linux HZ of 250 and a monotonic clock.
+
+Fourteen synchronization exports carry upstream genksyms CRCs and an individual
+amd64 machine requirement. Provider ABI 3 adds that per-symbol architecture
+field, so an architecture-neutral core provider cannot accidentally offer an
+amd64 object layout to an AArch64 module. Exported inter-module symbols also
+retain their exporting module's architecture. All provider KLDs now depend on
+loader version 3. Registering a shared provider in an inspection context no
+longer resets its live-module reference count.
+
+Host tests passed with address/undefined-behavior sanitizers for contended
+mutex/plain-spin/IRQ-spin counters, completion token counting, broadcast and
+reinitialization, timeout, hash collisions and refusal to destroy a busy
+runtime. Loader and PCI/ALSA regression tests also passed with sanitizers on
+the controller. Native FreeBSD sanitizer runs also passed the synchronization,
+loader and real-binary audit tests, and all ABI-3 provider KLDs built natively.
+The independently compiled upstream-header ABI assertions
+include the new synchronization layouts and HZ.
+
+The manual `//pkgs/linux-compat/linuxdrv_loader:linuxdrv_sync_test` KLD embeds
+a self-authored BSD Linux-ELF fixture with all fourteen CRC-bound imports. It
+also runs two private native kernel taskqueues through contended mutex and
+spin-lock counters, timed completion waits and an IRQ-disabled completion.
+Those tests passed first in a disposable x86 UEFI guest and then in three
+load/unload cycles on the physical MacBook's matching kernel. The physical
+loader rejected the old ABI-2 core provider and retained zero registered
+providers after that refusal. All test modules subsequently unloaded normally;
+the existing native Apple BCE driver retained the hardware.
+
+| Unsigned artifact tested on physical hardware | SHA-256 |
+| --- | --- |
+| ABI-3 loader | `fdc4cef1745f03f1b4038a49f33369f45766dd550b147c06f371dfb16cd07424` |
+| Core provider with synchronization | `dc1e8f24d9c0571a50bd38ead0ea3d9b6583c6b3e2edaa9ede9a24616800f23e` |
+| Native synchronization test KLD | `d4156e371f8d3f9606f4726b5cde3c1cc56155797988566fc0a538fd61c64d70` |
+| ABI-3 real T2 rejection-audit KLD | `e7122d8d12c18a93f745cc2d7f191f55086ce00fa067139cfa23282b719ebc2f` |
+
+The real T2 binary audit now counts **35 CRC matches, zero CRC errors, 56 missing
+imports, 14 placeholders and 21 unqualified core imports**, out of 126 imports.
+These are import qualifications, not a driver acceptance score. Host userspace
+dry loading still returns the expected signed-address range rejection (-34);
+the matching native kernel audit reaches missing-import rejection (-2).
+Neither invokes the T2 initializer. Workqueue/timer callback ownership,
+streaming DMA and USB HCD integration remain required before takeover.
+
 ## Remaining implementation and acceptance
 
-1. Replace core placeholders with real LinuxKPI-backed synchronization,
-   completions, workqueues, timers and lifetime handling. Qualify x86 call
+1. Complete core workqueues, timers and asynchronous lifetime handling on top
+   of the tested foreign-object synchronization. Qualify x86 call
    thunks and per-CPU/current state. The amd64 arena placement now has native
    fixture and real-binary rejection evidence above. No symbol-name
    fallback to a zero-return stub can qualify the T2 initializer.

@@ -17,6 +17,7 @@
 #endif
 
 #include "linuxdrv_loader.h"
+#include "linuxdrv_sync.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -34,6 +35,7 @@ int linuxdrv_core_register_kbi(struct linuxdrv_loader_ctx *ctx);
 void linuxdrv_core_reset_runtime(void);
 void linuxdrv_core_set_sleep_poll_hook(linuxdrv_sleep_poll_hook_fn fn);
 uint32_t linuxdrv_core_irq_registered_count(void);
+int linuxdrv_core_symbol_is_placeholder(const struct linuxdrv_symbol *);
 
 void *linuxdrv_kmalloc(size_t size, unsigned int gfp_flags);
 void linuxdrv_kfree(const void *ptr);

@@ -301,7 +301,7 @@ static int prepare_unload(const struct linuxdrv_loaded_module *m)
     }
     return 0;
 }
-#define PCI_FN(n,f) {#n,(uintptr_t)(const void *)&f,LDRV_ABI_CRC_##n,1,0,0}
+#define PCI_FN(n,f) {#n,(uintptr_t)(const void *)&f,LDRV_ABI_CRC_##n,1,0,0, 0U }
 static const struct linuxdrv_symbol symbols[] = {
     PCI_FN(__pci_register_driver,register_driver),
     PCI_FN(pci_unregister_driver,linuxdrv_pci_unregister_driver),
