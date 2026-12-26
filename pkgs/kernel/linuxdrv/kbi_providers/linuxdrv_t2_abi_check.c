@@ -6,6 +6,7 @@
 #include <sound/core.h>
 #include <sound/pcm.h>
 #include <linux/completion.h>
+#include <linux/timer.h>
 #include "linuxdrv_abi_6_12_6_x86_64.h"
 #define SIZE(n,t) _Static_assert(sizeof(struct t) == LDRV_ABI_##n, #n)
 #define OFF(n,t,f) _Static_assert(__builtin_offsetof(struct t,f) == LDRV_ABI_##n, #n)
@@ -78,3 +79,9 @@ SIZE(SWAIT_SIZE,swait_queue_head);
 OFF(SWAIT_LIST,swait_queue_head,task_list);
 SIZE(RAW_SPINLOCK_SIZE,raw_spinlock);
 _Static_assert(HZ == LDRV_ABI_HZ, "HZ");
+SIZE(TIMER_SIZE,timer_list);
+OFF(TIMER_ENTRY,timer_list,entry);
+OFF(TIMER_EXPIRES,timer_list,expires);
+OFF(TIMER_FN,timer_list,function);
+OFF(TIMER_FLAGS,timer_list,flags);
+_Static_assert(sizeof(jiffies) == sizeof(unsigned long), "jiffies");

@@ -66,7 +66,6 @@ static linuxdrv_sleep_poll_hook_fn g_sleep_poll_hook;
 
 /* Linux 6.12 global kernel data symbols referenced via ADRP / LDST / ABS64. */
 static uint64_t g_lnx_kmalloc_caches[64];
-static uint64_t g_lnx_jiffies = 1000ULL;
 static uint64_t g_lnx_system_wq = 0x57510001ULL;
 static uint64_t g_lnx_system_unbound_wq = 0x57510002ULL;
 static uint64_t g_lnx_cpu_online_mask[4] = { 1ULL, 0ULL, 0ULL, 0ULL };
@@ -567,7 +566,8 @@ tramp_release_fw_wrap(const void *fw)
 static const struct linuxdrv_symbol g_core_syms[] = {
     CORE_DATA(__cpu_online_mask, g_lnx_cpu_online_mask),
     CORE_DATA(arm64_use_ng_mappings, g_lnx_arm64_use_ng_mappings),
-    CORE_DATA(jiffies, g_lnx_jiffies),
+    { "jiffies", (uintptr_t)&linuxdrv_timer_jiffies, LDRV_ABI_CRC_jiffies,
+      0U, 0U, sizeof(linuxdrv_timer_jiffies), LINUXDRV_EM_X86_64 },
     CORE_DATA(kmalloc_caches, g_lnx_kmalloc_caches),
     CORE_DATA(memstart_addr, g_lnx_memstart_addr),
     CORE_DATA(param_ops_bool, g_lnx_param_ops_bool),
@@ -671,12 +671,12 @@ static const struct linuxdrv_symbol g_core_syms[] = {
     CORE_STUB(idr_find),
     CORE_STUB(idr_for_each),
     CORE_STUB(idr_remove),
-    CORE_STUB(init_timer_key),
+    SYNC_FN(init_timer_key, linuxdrv_timer_init),
     CORE_STUB(invalidate_mapping_pages),
     CORE_STUB(is_vmalloc_addr),
     CORE_STUB(jiffies_to_usecs),
     CORE_STUB(kern_unmount),
-    CORE_STUB(mod_timer),
+    SYNC_FN(mod_timer, linuxdrv_timer_mod),
     CORE_STUB(module_put),
     CORE_STUB(msleep),
     CORE_STUB(mutex_is_locked),
@@ -710,7 +710,10 @@ static const struct linuxdrv_symbol g_core_syms[] = {
     CORE_STUB(sysfs_emit),
     CORE_STUB(sysfs_emit_at),
     CORE_STUB(sysfs_remove_group),
-    CORE_STUB(timer_delete),
+    SYNC_FN(timer_delete, linuxdrv_timer_delete),
+    SYNC_FN(timer_delete_sync, linuxdrv_timer_delete_sync),
+    { "timer_shutdown_sync", (uintptr_t)(const void *)&linuxdrv_timer_shutdown_sync,
+      LDRV_ABI_CRC_timer_shutdown_sync, 1U, 1U, 0U, LINUXDRV_EM_X86_64 },
     CORE_STUB(trace_event_buffer_commit),
     CORE_STUB(trace_event_buffer_reserve),
     CORE_STUB(trace_event_printf),

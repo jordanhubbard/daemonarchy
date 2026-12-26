@@ -1,0 +1,66 @@
+/*- SPDX-License-Identifier: BSD-2-Clause
+ * Manual test KLD for the real native timer/IRQ/foreign-callback path.
+ */
+#include <sys/param.h>
+#include <sys/systm.h>
+#include <sys/errno.h>
+#include <sys/kernel.h>
+#include <sys/module.h>
+#include <compat/linuxkpi/include/linuxdrv_core.h>
+
+static int timer_test(int leave_pending)
+{
+    struct linuxdrv_loader_ctx *ctx = linuxdrv_loader_ctx_create(PAGE_SHIFT);
+    struct linuxdrv_loaded_module *module = NULL;
+    char digest[LINUXDRV_SHA256_HEX_LEN];
+    int error, cleanup_error;
+    void (*exit_fn)(void);
+    if (ctx == NULL) return ENOMEM;
+    linuxdrv_sha256_hex(native_fixture, sizeof(native_fixture), digest);
+    error = linuxdrv_core_register_kbi(ctx);
+    if (!error) error = linuxdrv_loader_allow_sha256(ctx, digest);
+    if (!error) error = linuxdrv_elf_load_buffer(ctx, native_fixture,
+        sizeof(native_fixture), "", 0, &module);
+    if (!error) error = linuxdrv_module_init_run(module);
+    if (!error && linuxdrv_timer_quiescent()) error = LINUXDRV_ERR_IO;
+    if (!error && leave_pending) {
+        exit_fn = module->exit_fn;
+        module->exit_fn = NULL;
+        cleanup_error = linuxdrv_module_unload(module);
+        if (cleanup_error != LINUXDRV_ERR_BUSY) {
+            error = LINUXDRV_ERR_IO;
+            if (cleanup_error == 0) module = NULL;
+        }
+        if (module != NULL) {
+            /* Private context, still retained by the pending timer. Clean up
+             * explicitly after proving refusal without invoking exit twice. */
+            (void)linuxdrv_call0((const void *)(uintptr_t)exit_fn);
+            module->exit_fn = NULL;
+        }
+    }
+    if (module != NULL) {
+        cleanup_error = linuxdrv_module_unload(module);
+        if (!error) error = cleanup_error;
+    }
+    cleanup_error = linuxdrv_loader_ctx_destroy(ctx);
+    if (!error) error = cleanup_error;
+    if (!error && !linuxdrv_timer_quiescent()) error = LINUXDRV_ERR_BUSY;
+    if (error) printf("linuxdrv_timer_test: cycle failed %d\n", error);
+    return error ? EIO : 0;
+}
+static int timer_modevent(module_t mod __unused, int event, void *arg __unused)
+{
+    int error;
+    if (event == MOD_UNLOAD) return 0;
+    if (event != MOD_LOAD) return EOPNOTSUPP;
+    error = timer_test(0);
+    if (!error) error = timer_test(1);
+    if (!error) printf("linuxdrv_timer_test: PASS: CRC-bound Linux timers, real jiffies, "
+        "rearm/delete/shutdown and pending-callback unload refusal/drain\n");
+    return error;
+}
+static moduledata_t timer_module = { "linuxdrv_timer_test", timer_modevent, NULL };
+DECLARE_MODULE(linuxdrv_timer_test, timer_module, SI_SUB_DRIVERS, SI_ORDER_MIDDLE);
+MODULE_VERSION(linuxdrv_timer_test, 1);
+MODULE_DEPEND(linuxdrv_timer_test, linuxdrv_loader, 3, 3, 3);
+MODULE_DEPEND(linuxdrv_timer_test, linuxdrv_core, 1, 1, 1);

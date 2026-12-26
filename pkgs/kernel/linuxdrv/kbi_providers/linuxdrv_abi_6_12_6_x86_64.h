@@ -75,6 +75,17 @@
 #define LDRV_ABI_SWAIT_LIST 8U
 #define LDRV_ABI_RAW_SPINLOCK_SIZE 4U
 #define LDRV_ABI_HZ 250U
+#define LDRV_ABI_TIMER_SIZE 40U
+#define LDRV_ABI_TIMER_ENTRY 0U
+#define LDRV_ABI_TIMER_EXPIRES 16U
+#define LDRV_ABI_TIMER_FN 24U
+#define LDRV_ABI_TIMER_FLAGS 32U
+#define LDRV_ABI_CRC_init_timer_key 0xc6f46339U
+#define LDRV_ABI_CRC_mod_timer 0xc38c83b8U
+#define LDRV_ABI_CRC_timer_delete 0xdc0e4855U
+#define LDRV_ABI_CRC_timer_delete_sync 0x82ee90dcU
+#define LDRV_ABI_CRC_timer_shutdown_sync 0xdf237453U
+#define LDRV_ABI_CRC_jiffies 0x15ba50a6U
 #define LDRV_ABI_CRC_complete 0xa6257a2fU
 #define LDRV_ABI_CRC_complete_all 0x93d6dd8cU
 #define LDRV_ABI_CRC_wait_for_completion 0x25974000U

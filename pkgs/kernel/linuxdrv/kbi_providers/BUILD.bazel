@@ -12,6 +12,7 @@ cc_library(
         "linuxdrv_abi_6_12_6_x86_64.h",
         "//pkgs/kernel/linuxdrv:include/linuxdrv_core.h",
         "//pkgs/kernel/linuxdrv:include/linuxdrv_sync.h",
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_timer.h",
         "//pkgs/kernel/linuxdrv:include/linuxdrv_loader.h",
         "//pkgs/kernel/linuxdrv:include/linuxdrv_pci.h",
         "//pkgs/kernel/linuxdrv:include/linuxdrv_alsa.h",
@@ -30,11 +31,12 @@ cc_test(
 
 cc_library(
     name = "linuxdrv_core_host",
-    srcs = ["linuxdrv_core_kbi.c", "linuxdrv_sync.c"],
+    srcs = ["linuxdrv_core_kbi.c", "linuxdrv_sync.c", "linuxdrv_timer.c"],
     hdrs = [
         "//pkgs/kernel/linuxdrv:include/linuxdrv_core.h",
         "//pkgs/kernel/linuxdrv:include/linuxdrv_loader.h",
         "//pkgs/kernel/linuxdrv:include/linuxdrv_sync.h",
+        "//pkgs/kernel/linuxdrv:include/linuxdrv_timer.h",
         "linuxdrv_abi_6_12_6_x86_64.h",
     ],
     copts = [
@@ -107,4 +109,12 @@ cc_library(
         ":linuxdrv_drm_host",
         ":linuxdrv_platform_of_host",
     ],
+)
+
+cc_test(
+    name = "linuxdrv_timer_test",
+    size = "small",
+    srcs = ["linuxdrv_timer_test.c"],
+    copts = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-pthread"],
+    deps = [":linuxdrv_core_host", "//pkgs/kernel/linuxdrv/loader:linuxdrv_test_fixture"],
 )

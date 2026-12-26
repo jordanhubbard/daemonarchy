@@ -23,20 +23,29 @@ linuxdrv_core_modevent(module_t mod __unused, int type, void *data __unused)
         error = linuxdrv_sync_runtime_init();
         if (error != 0)
             return (ENOMEM);
-        error = linuxdrv_kmod_register_provider(linuxdrv_core_provider_get());
-        if (error != 0)
+        error = linuxdrv_timer_runtime_init();
+        if (error != 0) {
             (void)linuxdrv_sync_runtime_fini();
+            return (ENOMEM);
+        }
+        error = linuxdrv_kmod_register_provider(linuxdrv_core_provider_get());
+        if (error != 0) {
+            (void)linuxdrv_timer_runtime_fini();
+            (void)linuxdrv_sync_runtime_fini();
+        }
         if (error == 0)
             printf("linuxdrv_core: registered core Linux 6.12 KBI provider (backed by linuxkpi)\n");
         return (error);
 
     case MOD_UNLOAD:
-        if (!linuxdrv_sync_quiescent())
+        if (!linuxdrv_sync_quiescent() || !linuxdrv_timer_quiescent())
             return (EBUSY);
         error = linuxdrv_kmod_unregister_provider(linuxdrv_core_provider_get());
         if (error == 0) {
-            error = linuxdrv_sync_runtime_fini();
+            error = linuxdrv_timer_runtime_fini();
+            if (error == 0) error = linuxdrv_sync_runtime_fini();
             if (error != 0) {
+                (void)linuxdrv_timer_runtime_init();
                 (void)linuxdrv_kmod_register_provider(linuxdrv_core_provider_get());
                 return (EBUSY);
             }

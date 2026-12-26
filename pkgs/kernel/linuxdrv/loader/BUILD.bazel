@@ -28,7 +28,7 @@ cc_test(
         "-Wextra",
         "-Werror",
     ],
-    deps = [":linuxdrv_loader_host"],
+    deps = [":linuxdrv_loader_host", ":linuxdrv_test_fixture"],
 )
 
 cc_test(
@@ -75,4 +75,11 @@ cc_test(
         "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_core_host",
         "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_pci_alsa_host",
     ],
+)
+
+cc_library(
+    name = "linuxdrv_test_fixture",
+    testonly = True,
+    hdrs = ["linuxdrv_test_fixture.h"],
+    deps = [":linuxdrv_loader_host"],
 )

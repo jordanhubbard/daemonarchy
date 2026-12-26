@@ -18,6 +18,7 @@
 
 #include "linuxdrv_loader.h"
 #include "linuxdrv_sync.h"
+#include "linuxdrv_timer.h"
 
 #ifdef __cplusplus
 extern "C" {

@@ -78,6 +78,7 @@ bazel test --config=freebsd --jobs=2 \
   //pkgs/kernel/linuxdrv/loader:linuxdrv_elf_loader_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_pci_alsa_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_sync_test \
+  //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_timer_test \
   //pkgs/kernel/linuxdrv/loader:t2_binary_compat_test \
   //build/tools:debkmods_test
 ```
@@ -180,6 +181,7 @@ the same native kernel headers:
 bazel build --config=freebsd --jobs=2 \
   //pkgs/linux-compat/linuxdrv_loader:linuxdrv_native_test \
   //pkgs/linux-compat/linuxdrv_loader:linuxdrv_sync_test \
+  //pkgs/linux-compat/linuxdrv_loader:linuxdrv_timer_test \
   //pkgs/linux-compat/linuxdrv_loader:linuxdrv_t2_audit
 ```
 
@@ -250,7 +252,7 @@ the existing native Apple BCE driver retained the hardware.
 | Native synchronization test KLD | `d4156e371f8d3f9606f4726b5cde3c1cc56155797988566fc0a538fd61c64d70` |
 | ABI-3 real T2 rejection-audit KLD | `e7122d8d12c18a93f745cc2d7f191f55086ce00fa067139cfa23282b719ebc2f` |
 
-The real T2 binary audit now counts **35 CRC matches, zero CRC errors, 56 missing
+At the synchronization checkpoint, the real T2 binary audit counted **35 CRC matches, zero CRC errors, 56 missing
 imports, 14 placeholders and 21 unqualified core imports**, out of 126 imports.
 These are import qualifications, not a driver acceptance score. Host userspace
 dry loading still returns the expected signed-address range rejection (-34);
@@ -308,10 +310,79 @@ Existing IRQ, PCM and USB callback paths do not gain leases automatically;
 each must integrate the API and prove cancellation/drain before hardware
 acceptance. The pinned T2 initializer has still not run.
 
+## Timer and clock follow-up, 2026-12-26
+
+`linuxdrv_timer.c` implements the measured amd64 `init_timer_key`, `mod_timer`,
+`timer_delete`, `timer_delete_sync` and `timer_shutdown_sync` exports, plus a real
+HZ-250 `jiffies` symbol. All six carry their published genksyms CRCs and machine
+requirements; shutdown retains its upstream GPL-only export classification.
+
+The pending list uses the foreign timer's core-private link words, holds a
+callback lease for every pending or running timer, and allocates nothing while
+arming from interrupt context. The requested `expires` value is preserved;
+past-deadline arms run on a subsequent tick. Synchronous cancellation drains a
+running callback and fences rearming while it waits. Shutdown disables future
+arming until initialization. Runtime teardown refuses pending/running timers
+and drains its native callouts before releasing locks and code.
+
+A native direct-execution callout advances jiffies independently of the soft
+callout that invokes foreign callbacks. Host tests use separate clock and
+callback threads. This matters when a callback waits for a tick: advancing the
+clock only on the callback worker would deadlock it. Native fixture callbacks
+explicitly wait for jiffies to advance while executing, and then rearm twice.
+
+Qualification is for the pinned T2 caller's flags=0 timer profile. CPU-pinned,
+deferrable and other flag variants are not implemented; nonzero initialization
+flags violate the adapter's asserted precondition. The independently compiled
+upstream-header check now includes all timer offsets, size and the jiffies type.
+This is not general timer qualification for every Linux kernel configuration.
+
+Validation:
+
+- Host expiry, reschedule, past-deadline rearm, cancellation while a callback
+  runs, shutdown/reinitialize, self-freeing objects and retained module code
+  pass address/undefined-behavior sanitizers on the controller and native
+  FreeBSD. Controller ThreadSanitizer also passes.
+- The shared self-authored ELF test helper preserves the existing loader
+  execution and lifetime tests; those pass with sanitizers on both hosts.
+- All affected provider KLDs build natively. The two changed host test targets
+  pass native Bazel dependency analysis with `build --nobuild`. Functional test
+  execution used direct native compilers. The initial `test --nobuild` command
+  reported successful analysis but exit 1 because it could not run tests; it is
+  not counted as a test pass.
+- A new manual `//pkgs/linux-compat/linuxdrv_loader:linuxdrv_timer_test` KLD
+  embeds only a self-authored BSD Linux-ELF fixture with CRC-bound imports. It
+  passes in the disposable x86 UEFI guest, then three physical load/unload
+  cycles. Both normal exit-time cancellation and unload refusal for a surviving
+  timer are exercised; a later drain releases the arena without repeating exit.
+- Native synchronization, 32-cycle placement/callback tests and the old-provider
+  ABI refusal continue to pass. The real T2 audit passes missing-path,
+  wrong-digest and missing-import rejection (-2), with no initializer call.
+
+The source comparison matches **49 changed compatibility source, build and
+manifest files** between controller and worker. Latest unsigned artifacts:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Loader | `64905cdc03d9b4bcb14eed55f98d9b6030496b1ecee04b7ff974a53766a382a8` |
+| Core provider with native clocks and timers | `de713af9810d8d18d8da72f48f66deb4ddf2dcff61a84158f5d5a023aa3df6a6` |
+| Timer fixture KLD | `b7f6c05cf2623d53015f8f76a715eaa7256250e5f520ed70dcfa222223085d18` |
+| Synchronization fixture KLD | `d08dcf45d6de30bf1c63153c04dd1b97a463e6067061ca1ceee51951f668b6bc` |
+| Placement/callback fixture KLD | `c1df90ec60fd653f3aa8cc67c2a70c9f123071b8d4cff65d83263a5cfa8853d7` |
+| Real T2 rejection-audit KLD | `f146412ba98a239a207b985cc0f9a8838ade6ee70c0b1e83d569fc190f4213c4` |
+
+The pinned T2 binary now has **39 matching CRCs, zero CRC errors, 55 missing
+imports, 12 placeholders and 20 unqualified core imports**. The driver has not
+been initialized. Native Apple BCE still owns the hardware, and all temporary
+test modules unload normally. Speaker, headphone and camera acceptance remain
+open. The existing BOOT-001 authority/prerequisite, release-lock and receipt
+verification failures remain unchanged and explicit.
+
 ## Remaining implementation and acceptance
 
-1. Complete core workqueues, timers and asynchronous lifetime handling on top
-   of the tested foreign-object synchronization. Qualify x86 call
+1. Complete core workqueues and integrate asynchronous lifetime handling into
+   every device callback path. The measured flags=0 timers and foreign-object
+   synchronization now have native fixture evidence. Qualify x86 call
    thunks and per-CPU/current state. The amd64 arena placement now has native
    fixture and real-binary rejection evidence above. No symbol-name
    fallback to a zero-return stub can qualify the T2 initializer.
