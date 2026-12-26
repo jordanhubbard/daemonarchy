@@ -47,17 +47,25 @@ build took about 175 seconds. Its initial unsigned output SHA-256 was
 `cd32350240326e649f2615d6123be771c4b48f44f21c782c0c2f05d5afa2d310`.
 This is compile/link evidence, not a loaded-module or filesystem-runtime result.
 
-At this checkpoint the full kernel/tool build and the 34-module profile build
-are running under farmd with bounded concurrency. The profile has reached the
-AMD GPU build. No smoke guest or physical candidate boot has run yet. Native
-jobs and raw logs are retained privately; re-poll the existing job handles
-before deciding that a build stopped or starting a replacement.
+The full native kernel and GENERIC plan check passed with Bazel 9.3.3 in
+2,387.8 seconds (17,575 actions), using two build jobs. The unsigned kernel
+SHA-256 is
+`45d4d50dd34b8c1b508297b50d05de5c88fce146a120511d9ccd1b92b4639c53`.
+Its generated version is `FreeBSD 16.0-CURRENT GENERIC`, distinct from the
+installed revision-bearing kernel. The final matching module profile remains
+in progress. Native jobs and raw logs are retained privately; re-poll existing
+job handles before deciding that a build stopped or starting a replacement.
 
 The [boot-test tools](../../tools/kernel-boot/README.md) include a read-only
 loaded-module inventory and an image builder which creates its own temporary
 md-backed ZFS disk. The inventory compiled and ran on the physical worker and
-recorded the loaded paths/hashes. The image builder has passed shell syntax
-checking; its first runtime qualification is pending the candidate artifacts.
+recorded the loaded paths/hashes. The first image creation attempt exposed the
+host formatter's cluster default being too large for the 64 MiB FAT32 ESP.
+The helper now explicitly selects one sector per cluster. With that correction,
+a two-vCPU, 1.5 GiB bhyve guest booted the identified kernel and initial ZFS
+artifact, mounted its private ZFS root, printed `KERNEL_ZFS_VM_BOOT_PASS` from
+userspace and powered off. The final rebuilt ZFS artifact still requires its
+own smoke boot. No physical candidate boot has run yet.
 
 `litai work record HW-KERNEL-001` was attempted and failed on the existing
 BOOT-001 completion-prerequisite syntax. No passing lifecycle receipt is claimed.
@@ -79,3 +87,13 @@ follow-up module-set build waits for the original job to terminate before
 changing its inputs. The ZFS target also follows the installed module's private
 export convention. The final rebuilt ZFS digest and module set must replace the
 initial compile-only identities before boot qualification.
+
+The follow-up build has regenerated its headers; all 210 shared option headers
+now have matching macro definitions against the full kernel's generated set.
+A separate physical trial boot environment has been cloned and mounted, with
+the identified kernel and 13 hash-checked retained AMD firmware modules staged.
+It is not activated. Its old module directories are retained outside the normal
+module search paths, and a trial-only userspace timer requests a reboot after
+ten minutes unless validation acknowledges success. The original default boot
+environment and EFI inputs remain the recovery path. This timer cannot recover
+a kernel hang before userspace.

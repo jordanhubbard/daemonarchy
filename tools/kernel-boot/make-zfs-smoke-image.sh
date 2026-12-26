@@ -43,7 +43,7 @@ unit=$(mdconfig -a -t vnode -f "$image")
 gpart create -s gpt "$unit"
 gpart add -a 1m -s 64m -t efi "$unit"
 gpart add -a 1m -t freebsd-zfs "$unit"
-newfs_msdos -F 32 "/dev/${unit}p1"
+newfs_msdos -F 32 -c 1 "/dev/${unit}p1"
 mount -t msdosfs "/dev/${unit}p1" "$esp"
 esp_mounted=1
 mkdir -p "$esp/EFI/BOOT"

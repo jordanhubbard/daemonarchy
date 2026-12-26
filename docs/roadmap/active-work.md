@@ -1870,7 +1870,7 @@ remains open; report files do not establish a passing gate.
 - **Priority:** P1
 - **Owner:** compatibility
 - **Direction:** Build the kernel and matching boot, storage, graphics, network and input modules, then boot the physical machine into its desktop with recovery.
-- **Conclusion:** The missing ZFS module now builds natively. Full kernel and MacBook module-set builds are running. See the [implementation and evidence requirements](kernel-desktop-boot.md).
+- **Conclusion:** The full native kernel and GENERIC plan check pass, and the kernel boots a private ZFS-root guest with the first rebuilt ZFS module. Final matching module builds and physical desktop acceptance remain open. See the [implementation and evidence requirements](kernel-desktop-boot.md).
 - **Depends on:** MONO-001
 - **Completion prerequisites:** none
 - **Implementation:**
