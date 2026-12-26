@@ -24,3 +24,5 @@ linuxdrv_call3
 linuxdrv_kmod_register_provider
 linuxdrv_kmod_unregister_provider
 linuxdrv_kmod_allow_sha256
+
+linuxdrv_loader_set_x86_profile

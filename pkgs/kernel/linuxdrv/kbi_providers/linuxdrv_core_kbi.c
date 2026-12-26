@@ -516,7 +516,7 @@ static const struct linuxdrv_symbol g_core_syms[] = {
     SYNC_FN(memcpy_toio, linuxdrv_memcpy_toio),
     CORE_FN(__rcu_read_lock, linuxdrv_rcu_read_lock),
     CORE_FN(__rcu_read_unlock, linuxdrv_rcu_read_unlock),
-    CORE_FN(__stack_chk_fail, tramp_stack_chk_fail_wrap),
+    SYNC_FN(__stack_chk_fail, tramp_stack_chk_fail_wrap),
     CORE_FN(__sw_hweight32, tramp_sw_hweight32),
     SYNC_FN(_raw_spin_lock_irqsave, linuxdrv_sync_spin_lock_irqsave),
     SYNC_FN(_raw_spin_unlock_irqrestore, linuxdrv_sync_spin_unlock_irqrestore),

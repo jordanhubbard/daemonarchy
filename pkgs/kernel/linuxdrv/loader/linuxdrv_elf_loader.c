@@ -428,6 +428,14 @@ struct ldrv_kernel_symbol_prel32 {
 #define LDRV_MAX_CTX_SYMBOLS  1024
 #define LDRV_MAX_ALLOW_HASHES   64
 
+#define LDRV_MAX_X86_PROFILE_BYTES (1024U*1024U)
+struct ldrv_x86_profile {
+    char sha256[LINUXDRV_SHA256_HEX_LEN];
+    size_t section_count;
+    struct linuxdrv_x86_section_profile sections[LINUXDRV_MAX_SECTIONS];
+    struct ldrv_x86_profile *next;
+    uint8_t lengths[];
+};
 struct linuxdrv_loader_ctx {
     uint32_t target_page_shift;
     int allow_unsigned;
@@ -438,6 +446,8 @@ struct linuxdrv_loader_ctx {
     char allowed_sha256[LDRV_MAX_ALLOW_HASHES][LINUXDRV_SHA256_HEX_LEN];
     size_t allowed_sha256_count;
     struct linuxdrv_loaded_module *modules;
+    struct ldrv_x86_profile *x86_profiles;
+    size_t x86_profile_bytes;
 };
 
 static size_t
@@ -799,8 +809,47 @@ linuxdrv_loader_ctx_destroy(struct linuxdrv_loader_ctx *ctx)
         int error = linuxdrv_module_unload(ctx->modules);
         if (error != LINUXDRV_OK) return error;
     }
+    while(ctx->x86_profiles) {
+        struct ldrv_x86_profile *p=ctx->x86_profiles;
+        ctx->x86_profiles=p->next;LDRV_FREE(p);
+    }
     LDRV_FREE(ctx);
     return LINUXDRV_OK;
+}
+
+int linuxdrv_loader_set_x86_profile(struct linuxdrv_loader_ctx *ctx,const char *sha,
+    const struct linuxdrv_x86_section_profile *sections,size_t count)
+{
+    struct ldrv_x86_profile *p;
+    size_t i,j,total=0,offset=0;
+    char canonical[LINUXDRV_SHA256_HEX_LEN];
+    if(!ctx || !sha || !sections || !count || count>LINUXDRV_MAX_SECTIONS)return LINUXDRV_ERR_INVAL;
+    if(!linuxdrv_loader_is_sha256_allowed(ctx,sha))return LINUXDRV_ERR_PERM;
+    for(i=0;i<64;i++)canonical[i]=(sha[i]>='A' && sha[i]<='F') ? sha[i]+('a'-'A') : sha[i];
+    canonical[64]=0;
+    for(p=ctx->x86_profiles;p;p=p->next)
+        if(!strcmp(p->sha256,canonical))return LINUXDRV_ERR_EXIST;
+    for(i=0;i<count;i++) {
+        const struct linuxdrv_x86_section_profile *s=&sections[i];
+        if(s->section>=LINUXDRV_MAX_SECTIONS || s->reserved || !s->lengths || !s->instruction_count ||
+            s->instruction_count>LDRV_MAX_X86_PROFILE_BYTES-total)return LINUXDRV_ERR_INVAL;
+        for(j=0;j<i;j++)if(sections[j].section==s->section)return LINUXDRV_ERR_INVAL;
+        for(j=0;j<s->instruction_count;j++)if(!s->lengths[j] || s->lengths[j]>15)return LINUXDRV_ERR_INVAL;
+        total+=s->instruction_count;
+    }
+    if(total>LDRV_MAX_X86_PROFILE_BYTES-sizeof(*p) ||
+        ctx->x86_profile_bytes>LDRV_MAX_X86_PROFILE_BYTES-total-sizeof(*p))return LINUXDRV_ERR_NOMEM;
+    p=LDRV_ZALLOC(sizeof(*p)+total);
+    if(!p)return LINUXDRV_ERR_NOMEM;
+    for(i=0;i<64;i++)p->sha256[i]=(sha[i]>='A' && sha[i]<='F') ? sha[i]+('a'-'A') : sha[i];
+    p->section_count=count;
+    for(i=0;i<count;i++) {
+        p->sections[i]=sections[i];p->sections[i].lengths=p->lengths+offset;
+        memcpy(p->lengths+offset,sections[i].lengths,sections[i].instruction_count);
+        offset+=sections[i].instruction_count;
+    }
+    p->next=ctx->x86_profiles;ctx->x86_profiles=p;ctx->x86_profile_bytes+=sizeof(*p)+total;
+    return 0;
 }
 
 void
@@ -1205,6 +1254,90 @@ ldrv_patch_aarch64_sysregs(struct linuxdrv_loaded_module *mod,
         }
     }
     return LINUXDRV_OK;
+}
+
+/* Profiles are produced off-kernel by a disassembler and admitted against the
+ * immutable input digest. Only instruction boundaries in this metadata may
+ * carry a GS canary translation; immediate/displacement bytes are not scanned
+ * as instructions. Every executable section must be covered exactly once.
+ */
+static int ldrv_x86_prefix(uint8_t b)
+{
+    return (b>=0x40 && b<=0x4f) || b==0xf0 || b==0xf2 || b==0xf3 ||
+        b==0x26 || b==0x2e || b==0x36 || b==0x3e || b==0x64 || b==0x65 || b==0x66 || b==0x67;
+}
+static int ldrv_patch_x86_guard(struct linuxdrv_loader_ctx *ctx,
+    struct linuxdrv_loaded_module *mod,const struct ldrv_elf64_shdr *shdrs,
+    uint8_t **addresses,const uint8_t *raw,unsigned section_count,
+    const struct ldrv_elf64_sym *symbols,size_t symbol_count,const char *strings,size_t string_size,int verify)
+{
+    struct ldrv_x86_profile *p;
+    uintptr_t guard;
+    unsigned i,j,covered=0;
+    int protected=0;
+    for(p=ctx->x86_profiles;p;p=p->next)if(!strcmp(p->sha256,mod->sha256_hex))break;
+    if(mod->e_machine!=LINUXDRV_EM_X86_64)return p ? LINUXDRV_ERR_NOEXEC : 0;
+    if(!p) {
+        if(!verify)return 0;
+        for(i=0;i<symbol_count;i++)if(symbols[i].st_shndx==0) {
+            if(symbols[i].st_name>=string_size)return LINUXDRV_ERR_NOEXEC;
+            if(!strcmp(strings+symbols[i].st_name,"__stack_chk_fail"))protected=1;
+        }
+        return protected ? LINUXDRV_ERR_NOEXEC : 0;
+    }
+#ifdef _KERNEL
+    extern long __stack_chk_guard[];
+    guard=(uintptr_t)&__stack_chk_guard[0];
+    if(!__stack_chk_guard[0])return LINUXDRV_ERR_PERM;
+#else
+    /* Host tests verify projection only and never execute this kernel address. */
+    guard=(uintptr_t)0xffffffff81234560ULL;
+#endif
+    if((uintptr_t)(int64_t)(int32_t)guard!=guard)return LINUXDRV_ERR_RANGE;
+    for(i=0;i<section_count;i++) {
+        const struct linuxdrv_x86_section_profile *profile=NULL;
+        size_t offset=0;
+        if(!(shdrs[i].sh_flags&LDRV_SHF_EXECINSTR) || !shdrs[i].sh_size)continue;
+        if(!addresses[i] || shdrs[i].sh_type==LDRV_SHT_NOBITS)return LINUXDRV_ERR_NOEXEC;
+        for(j=0;j<p->section_count;j++)if(p->sections[j].section==i)profile=&p->sections[j];
+        if(!profile)return LINUXDRV_ERR_NOEXEC;
+        covered++;
+        for(j=0;j<profile->instruction_count;j++) {
+            size_t n=profile->lengths[j],k=0;
+            const uint8_t *original;
+            uint8_t *mapped;
+            int gs=0,fs=0;
+            uint32_t displacement;
+            if(offset>shdrs[i].sh_size || n>shdrs[i].sh_size-offset)return LINUXDRV_ERR_NOEXEC;
+            original=raw+shdrs[i].sh_offset+offset;mapped=addresses[i]+offset;
+            while(k<n && ldrv_x86_prefix(original[k])) {
+                if(original[k]==0x65)gs=1;
+                if(original[k]==0x64)fs=1;
+                k++;
+            }
+            if(k==n || fs)return LINUXDRV_ERR_NOEXEC;
+            if(gs) {
+                /* mov/sub/xor r64, GS:[absolute 0x28], including R8-R15. */
+                if(n!=9 || original[0]!=0x65 || (original[1]!=0x48 && original[1]!=0x4c) ||
+                    (original[2]!=0x8b && original[2]!=0x2b && original[2]!=0x33) ||
+                    (original[3]&0xc7)!=0x04 || original[4]!=0x25 ||
+                    original[5]!=0x28 || original[6] || original[7] || original[8])return LINUXDRV_ERR_NOEXEC;
+                if(verify) {
+                    memcpy(&displacement,mapped+5,4);
+                    if(mapped[0]!=0x2e || memcmp(mapped+1,original+1,4) ||
+                        (uintptr_t)(int64_t)(int32_t)displacement!=guard)return LINUXDRV_ERR_NOEXEC;
+                }else {
+                    /* In long mode CS does not alter this data address.
+                     * Preserve instruction length, register and operation. */
+                    mapped[0]=0x2e;displacement=(uint32_t)guard;memcpy(mapped+5,&displacement,4);
+                    mod->sysreg_patch_count++;
+                }
+            }
+            offset+=n;
+        }
+        if(offset!=shdrs[i].sh_size)return LINUXDRV_ERR_NOEXEC;
+    }
+    return covered==p->section_count ? 0 : LINUXDRV_ERR_NOEXEC;
 }
 
 /* ---------------- ELF64 Relocation Application ---------------- */
@@ -1729,6 +1862,10 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
         return LINUXDRV_ERR_NOMEM;
     }
 
+    rc=ldrv_patch_x86_guard(ctx,mod,shdrs,sec_addrs,raw,eh.e_shnum,
+        syms,sym_count,strtab,strtab_len,0);
+    if(rc)goto fail;
+
     /* Apply all SHT_RELA relocation sections targeting allocated sections. */
     for (i = 0; i < eh.e_shnum; i++) {
         const struct ldrv_elf64_rela *relas;
@@ -1988,6 +2125,11 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
             dst->data_size = 64U;
         }
     }
+
+    /* Relocations must not overwrite a guard binding after it was checked. */
+    rc=ldrv_patch_x86_guard(ctx,mod,shdrs,sec_addrs,raw,eh.e_shnum,
+        syms,sym_count,strtab,strtab_len,1);
+    if(rc)goto fail;
 
     /* Enforce strict W^X page permissions and synchronize I-cache before execution. */
     rc = ldrv_arena_protect_wx(mod);

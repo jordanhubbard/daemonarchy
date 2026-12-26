@@ -7,11 +7,69 @@
 #include <sys/errno.h>
 #include <sys/kernel.h>
 #include <sys/module.h>
+#include <sys/proc.h>
+#include <sys/lock.h>
+#include <sys/mutex.h>
+#include <sys/cpuset.h>
+#include <sys/sched.h>
+#include <sys/smp.h>
+#include <sys/sysctl.h>
 #include <machine/cpufunc.h>
 #include <vm/vm.h>
 #include <vm/vm_param.h>
 #include <vm/pmap.h>
-#include <compat/linuxkpi/include/linuxdrv_loader.h>
+#include <compat/linuxkpi/include/linuxdrv_core.h>
+
+static unsigned migrations;
+static int passed;
+SYSCTL_DECL(_compat_linuxdrv);
+SYSCTL_INT(_compat_linuxdrv,OID_AUTO,x86_guard_test_passed,CTLFLAG_RD,&passed,0,"SHA-bound x86 guard probe passed");
+static int fixture_x86_step(volatile unsigned char *bytes,unsigned count)
+{
+    unsigned i;int before,target=-1,corrupt=0;
+    if(count!=64)panic("linuxdrv x86 fixture length");
+    for(i=0;i<count;i++)if(bytes[i]!=(unsigned char)(i^0xa5))panic("linuxdrv x86 fixture data");
+    /* Move an actual protected Linux frame between CPUs, then restore normal
+     * scheduling. Do not replace an existing kernel binding. */
+    thread_lock(curthread);
+    before=curcpu;
+    if(!sched_is_bound(curthread))CPU_FOREACH(i) {
+        if(i!=(unsigned)before && CPU_ISSET(i,&curthread->td_cpuset->cs_mask)) { target=(int)i;break; }
+    }
+    if(target>=0) {
+        sched_bind(curthread,target);
+        if(curcpu!=before)migrations++;
+        sched_unbind(curthread);
+    }
+    thread_unlock(curthread);
+    pause("x86guard",1);
+    TUNABLE_INT_FETCH("debug.linuxdrv.x86_guard_corrupt",&corrupt);
+    if(corrupt)printf("X86_GUARD_EXPECTED_FAILURE_BEGIN\n");
+    return corrupt;
+}
+static int x86_guard_test(void)
+{
+    struct linuxdrv_loader_ctx *ctx=linuxdrv_loader_ctx_create(PAGE_SHIFT);
+    struct linuxdrv_loaded_module *module=NULL;
+    struct linuxdrv_symbol symbols[]={
+        {"fixture_x86_step",(uintptr_t)(const void *)&fixture_x86_step,0x6b790004,1,0,0,LINUXDRV_EM_X86_64}
+    };
+    char digest[65];int error,cleanup;
+    if(!ctx)return ENOMEM;
+    linuxdrv_sha256_hex(x86_fixture,sizeof(x86_fixture),digest);
+    error=strcmp(digest,x86_profile_sha256) ? EIO : linuxdrv_loader_allow_sha256(ctx,digest);
+    if(!error)error=linuxdrv_core_register_kbi(ctx);
+    if(!error)error=linuxdrv_loader_register_symbols(ctx,symbols,1);
+    if(!error && linuxdrv_elf_load_buffer(ctx,x86_fixture,sizeof(x86_fixture),"",0,&module)!=LINUXDRV_ERR_NOEXEC)error=EIO;
+    if(!error)error=linuxdrv_loader_set_x86_profile(ctx,digest,x86_profile,nitems(x86_profile));
+    if(!error)error=linuxdrv_elf_load_buffer(ctx,x86_fixture,sizeof(x86_fixture),"",0,&module);
+    if(!error && !module->sysreg_patch_count)error=EIO;
+    if(!error)error=linuxdrv_module_init_run(module);
+    if(!error && mp_ncpus>1 && !migrations)error=EIO;
+    if(module) { cleanup=linuxdrv_module_unload(module);if(!error)error=cleanup; }
+    cleanup=linuxdrv_loader_ctx_destroy(ctx);if(!error)error=cleanup;
+    return error ? EIO : 0;
+}
 
 static int
 probe_cycle(void)
@@ -86,9 +144,12 @@ probe_modevent(module_t mod __unused, int event, void *arg __unused)
         if (error != 0)
             return error;
     }
+    error=x86_guard_test();
+    if(error)return error;
+    passed=1;
     printf("linuxdrv_native_test: PASS: 32 Linux ELF signed-address "
         "relocation/init/unload cycles and callback lease refusal/drain; "
-        "hardware not exercised\n");
+        "SHA-bound GS canaries/native random guard, protected-frame CPU migration and missing-profile refusal; hardware not exercised\n");
     return 0;
 }
 
@@ -98,3 +159,4 @@ static moduledata_t probe_module = {
 DECLARE_MODULE(linuxdrv_native_test, probe_module, SI_SUB_DRIVERS, SI_ORDER_MIDDLE);
 MODULE_VERSION(linuxdrv_native_test, 1);
 MODULE_DEPEND(linuxdrv_native_test, linuxdrv_loader, 3, 3, 3);
+MODULE_DEPEND(linuxdrv_native_test, linuxdrv_core, 1, 1, 1);

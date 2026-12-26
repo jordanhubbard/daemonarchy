@@ -148,6 +148,20 @@ struct linuxdrv_loaded_module {
     struct linuxdrv_loaded_module *next;
 };
 
+/* Authenticated execution metadata for an independently retained x86 ELF.
+ * Each length describes one instruction in a complete executable section.
+ * The caller admits the original SHA separately. Registration copies metadata;
+ * it does not authorize the module or bypass import/CRC/W^X checks.
+ */
+struct linuxdrv_x86_section_profile {
+    uint16_t section;
+    uint16_t reserved;
+    uint32_t instruction_count;
+    const uint8_t *lengths;
+};
+int linuxdrv_loader_set_x86_profile(struct linuxdrv_loader_ctx *,const char *,
+    const struct linuxdrv_x86_section_profile *,size_t);
+
 struct linuxdrv_loader_ctx *linuxdrv_loader_ctx_create(uint32_t target_page_shift);
 int linuxdrv_loader_ctx_destroy(struct linuxdrv_loader_ctx *ctx);
 

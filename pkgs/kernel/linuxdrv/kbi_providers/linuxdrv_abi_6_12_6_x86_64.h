@@ -6,6 +6,7 @@
  */
 #ifndef LINUXDRV_ABI_6_12_6_X86_64_H
 #define LINUXDRV_ABI_6_12_6_X86_64_H
+#define LDRV_ABI_CRC___stack_chk_fail 0xf0fdf6cbU
 #define LDRV_ABI_HRTIMER_SIZE 64U
 #define LDRV_ABI_HRTIMER_EXPIRES 24U
 #define LDRV_ABI_HRTIMER_SOFT 32U

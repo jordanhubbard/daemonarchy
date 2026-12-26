@@ -77,6 +77,7 @@ bazel build --config=freebsd --jobs=2 \
   //pkgs/linux-compat/linuxdrv_rpi_fw:linuxdrv_rpi_fw
 bazel test --config=freebsd --jobs=2 \
   //pkgs/kernel/linuxdrv/loader:linuxdrv_elf_loader_test \
+  //pkgs/kernel/linuxdrv/loader:linuxdrv_x86_profile_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_pci_alsa_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_sync_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_wait_test \
@@ -1640,6 +1641,122 @@ Final native artifact identities:
 | Timer/high-resolution fixture | `fe3e766100a08233df7420f2d7ab86e2c3aa858268d0349a6d3993642adb7693` |
 | Sync/SRCU fixture | `3032086c9760056a79968cf5cde31730f940e64054a39334669c2bcec25f24cf` |
 | Old T2 kernel refusal audit | `3f13dfaa01ecceee562d70a094ab8c837ea70e77cc74fcc94fc81da7b1e1e662` |
+
+## SHA-bound x86 stack-canary translation (2026-12-26)
+
+The selected split binaries contain 118 GS canary accesses: DMA 12, Core 10,
+VHCI 51 and Audio 45. Linux's GS offset `0x28` cannot be read as a FreeBSD
+canary: that native offset belongs to scheduler state. The loader now supports
+separately admitted instruction-boundary metadata tied to the original ELF's
+SHA-256. It binds the supported canary reads to the native kernel's randomized
+`__stack_chk_guard`, preserving register, operation, instruction length,
+comparison and failure path. The native GS base is never switched, and no
+predictable foreign guard replaces the native randomized guard.
+
+`pkgs/kernel/linuxdrv/loader/x86_profile.py` uses LLVM disassembly to cover every
+executable byte. It joins separately printed instruction prefixes and refuses
+undecoded bytes, incomplete sections, FS accesses and unsupported GS forms.
+For the measured absolute GS `0x28` MOV/SUB/XOR forms, the loader replaces the
+segment override with long-mode CS and changes the sign-extended absolute
+32-bit displacement to the native guard address. A guard outside that address
+range or an uninitialized native guard causes refusal. Guard values are never
+exported in metadata or logs.
+
+The native registration API copies metadata into a bounded context-owned
+registry and requires the input hash to have been explicitly admitted already.
+The privileged caller remains responsible for trustworthy disassembly metadata;
+this is not a signed metadata attestation or a general in-kernel x86 decoder.
+Registration does not authorize a module or bypass import/CRC/W^X checks.
+All nonempty executable sections must be covered exactly once. The loader
+checks original encodings and boundaries before translation and rechecks the
+binding after relocations, before publishing executable pages. A protected x86
+binary importing `__stack_chk_fail` requires a matching profile even when
+unsigned loading or modversion overrides were requested. Literal `0x65` bytes
+inside instruction operands are preserved. Other CPU/TLS accesses remain
+unsupported by this profile. Context metadata is limited to 1 MiB.
+
+The self-authored native fixture is compiled with `-fstack-protector-all` and
+the Linux GS guard convention. Its live protected frame crosses CPUs and
+sleeps before returning through the compiler's check. A separate negative
+fixture corrupts its saved guard and must reach the CRC-bound Core failure
+handler in a disposable guest. The original driver files are never modified:
+translation occurs only in the loader's unpublished writable arena.
+
+Reproduce metadata generation without executing or changing the input:
+
+```sh
+python3 pkgs/kernel/linuxdrv/loader/x86_profile.py candidate.ko \
+  --objdump /usr/bin/llvm-objdump --output candidate.x86-profile.json
+```
+
+Qualification:
+
+- Controller Address/UndefinedBehaviorSanitizer and ThreadSanitizer tests pass
+  for missing-profile refusal, deep metadata copies, duplicate/invalid records,
+  incomplete/wrong sections, literal operand bytes, unsupported segment forms
+  and relocations overwriting a binding. Metadata generated for the four exact
+  retained split binaries is identical on the controller and native worker,
+  including all 118 supported accesses. This inspects their instruction stream;
+  it neither executes nor automatically registers them for real loading.
+- Final native task `1798327316-1015e80c` passes the profile and existing
+  sanitizer regressions, provider builds, package/test analysis, eleven targeted
+  Bazel tests and all five non-initializing binary audits. Ten unchanged tests
+  use cached Bazel results. The disclosed host-header/link overrides remain.
+- Build task `1798327316-1554f2c3` builds all 12 native targets and separate
+  positive/negative guest images. All 84 changed compatibility files match
+  their worker copies; all ten staged KLDs and the DSP tool match their outputs.
+  The two-CPU positive guest requires `x86_guard_test_passed=1`, proves refusal
+  without metadata and execution through the compiler's check after a protected
+  frame crosses CPUs and sleeps. It exits zero with the existing timer/wait/
+  SRCU/PCI/DMA/pool/workqueue, exact DSP and ZFS markers.
+- The separate two-CPU negative guest emits its controlled corruption marker,
+  then panics in `tramp_stack_chk_fail_wrap` with the expected stack-protector
+  failure. It never reaches the positive pass/boot markers and exits on the
+  configured panic reboot. This is expected failure evidence, not a successful
+  application boot. No corruption knob is applied to the physical machine.
+- Physical sequential task `1798327693-dc242a2a` passes 32 placement cycles,
+  the protected-frame migration/profile refusal check, three existing strict
+  runtime fixture cycles, three native DSP cycles and the guarded old-driver
+  kernel audit. Each DSP cycle again compares 65,536 exact bytes over 80 periods.
+  Native NVMe state is unchanged. Test KLDs are unloaded, both temporary audit/
+  corruption knobs are absent, native BCE remains and no jobs/guests remain.
+
+The CRC-bound x86 `__stack_chk_fail` binding now has positive and negative
+native execution evidence. Latest split audit counts:
+
+| Candidate | Imports | Provider CRC matches | Missing | Placeholders | Unqualified |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| DMA | 33 | 27 | 4 | 1 | 1 |
+| Core | 108 | 48 | 51 | 7 | 2 |
+| VHCI | 76 | 26 | 48 | 1 | 1 |
+| Audio | 119 | 52 | 54 | 5 | 8 |
+
+The old combined binary has 80 provider matches, 32 missing, five placeholders
+and nine unqualified imports. Every audit has zero CRC errors and calls no
+initializer. **52 distinct kernel imports remain missing** after separating
+sibling dependencies. Exact profile registration in the real driver load path,
+compiler thunks, tracing/static-call semantics, other CPU state, raw clock and
+full T2 audio/camera initialization remain open. The three pre-existing
+validation gates still fail with two skips; no lifecycle receipt is synthesized.
+
+Guest image SHA-256 before boot:
+
+| Image | SHA-256 |
+| --- | --- |
+| Positive | `146b076519feec0745d1335082a0e4c64c98c9efdac02bda8fc8ba4ae9a2890d` |
+| Controlled failure | `6c1faa24f0ca065d3dd45d6a6d448728a5f40cf7fb1fefedabb02df1d37d980e` |
+
+Final native artifact identities:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Loader | `92615bc8a8d9566c1d9c7db7a2bf3614fb7899b4d300b6f6edfcdb0e962f0451` |
+| Core | `d23b3a9d288da37e8157b7a27491b8569ca3f1cde36f81fe2533a3bc131d978b` |
+| Placement/guard fixture | `d507841580127d4e3a68010675f1e2a2c4dae61408060beab5857b4452ead132` |
+| PCI | `4d424a790abf30962843d50ba3e3a679962bb06e77577fa1916a8281688954f6` |
+| ALSA | `c2d6a6284042619c0d6d3bbb5ccd626be1f11fb84ee57bfddcfd4219ed5e682d` |
+| Timer fixture | `d1f08da377c32562b723a1f7438b997410abc1d7b83f17ecf01442bcbde62c0d` |
+| Old T2 kernel refusal audit | `dbc6e83daf9291552d2fd4fbafafe7fdfb97c118436237ecdbba8de7b9498a23` |
 
 ## Remaining implementation and acceptance
 

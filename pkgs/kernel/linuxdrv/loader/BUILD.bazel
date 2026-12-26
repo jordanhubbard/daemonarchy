@@ -98,3 +98,13 @@ cc_library(
     hdrs = ["linuxdrv_test_fixture.h"],
     deps = [":linuxdrv_loader_host"],
 )
+
+exports_files(["x86_profile.py"])
+
+cc_test(
+    name = "linuxdrv_x86_profile_test",
+    size = "small",
+    srcs = ["linuxdrv_x86_profile_test.c"],
+    copts = ["-std=c11", "-Wall", "-Wextra", "-Werror"],
+    deps = [":linuxdrv_loader_host", ":linuxdrv_test_fixture"],
+)
