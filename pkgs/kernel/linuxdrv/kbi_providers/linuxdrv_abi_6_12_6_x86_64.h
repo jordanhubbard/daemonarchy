@@ -6,6 +6,12 @@
  */
 #ifndef LINUXDRV_ABI_6_12_6_X86_64_H
 #define LINUXDRV_ABI_6_12_6_X86_64_H
+#define LDRV_ABI_SRCU_SIZE 24U
+#define LDRV_ABI_CRC_init_srcu_struct 0xe325f6fdU
+#define LDRV_ABI_CRC_cleanup_srcu_struct 0x04297ac9U
+#define LDRV_ABI_CRC___srcu_read_lock 0x11f1cff1U
+#define LDRV_ABI_CRC___srcu_read_unlock 0xaa4b457eU
+#define LDRV_ABI_CRC_synchronize_srcu 0xaa2f79b8U
 #define LDRV_ABI_IDA_SIZE 16U
 #define LDRV_ABI_IDA_FLAGS 4U
 #define LDRV_ABI_IDA_HEAD 8U

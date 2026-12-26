@@ -111,6 +111,63 @@ static int concurrency_test(int spin_mode)
     for (i = 0; i < 2; i++) if (workers[i].queue != NULL) taskqueue_free(workers[i].queue);
     return error;
 }
+struct srcu_worker {
+    struct task task;
+    struct taskqueue *queue;
+    void *object;
+    struct foreign_object *entered,*release,*done;
+    int reader;
+};
+static void srcu_worker_run(void *argument,int pending __unused)
+{
+    struct srcu_worker *w=argument;
+    if(w->reader) {
+        int idx=linuxdrv_srcu_read_lock(w->object);
+        linuxdrv_sync_complete(w->entered);
+        linuxdrv_sync_wait(w->release);
+        linuxdrv_srcu_read_unlock(w->object,idx);
+    }else linuxdrv_srcu_synchronize(w->object);
+    linuxdrv_sync_complete(w->done);
+}
+static int srcu_concurrency_test(void)
+{
+    struct foreign_object object,entered,release,done[2];
+    struct srcu_worker workers[2];
+    unsigned i,attempts;
+    int error=0,idx=-1;
+    memset(workers,0,sizeof(workers));memset(&object,0,sizeof(object));
+    init_completion(&entered);init_completion(&release);
+    init_completion(&done[0]);init_completion(&done[1]);
+    if(linuxdrv_srcu_init(&object))return EIO;
+    for(i=0;i<2;i++) {
+        struct srcu_worker *w=&workers[i];
+        w->object=&object;w->entered=&entered;w->release=&release;w->done=&done[i];w->reader=i;
+        w->queue=taskqueue_create("linuxdrv SRCU",M_WAITOK,taskqueue_thread_enqueue,&w->queue);
+        if(!w->queue) { error=ENOMEM;break; }
+        error=taskqueue_start_threads(&w->queue,1,PI_SOFT,"linuxdrv SRCU");
+        if(error)break;
+        TASK_INIT(&w->task,0,srcu_worker_run,w);
+    }
+    if(!error) {
+        idx=linuxdrv_srcu_read_lock(&object);
+        taskqueue_enqueue(workers[0].queue,&workers[0].task);
+        for(attempts=0;attempts<250 && linuxdrv_srcu_epoch(&object)!=1;attempts++)pause("srcuGP",1);
+        if(linuxdrv_srcu_epoch(&object)!=1 || linuxdrv_sync_try_wait(&done[0]))error=EIO;
+        if(!error) {
+            taskqueue_enqueue(workers[1].queue,&workers[1].task);
+            if(!linuxdrv_sync_wait_timeout(&entered,1250))error=ETIMEDOUT;
+        }
+        linuxdrv_srcu_read_unlock(&object,idx);
+        if(!linuxdrv_sync_wait_timeout(&done[0],1250))error=ETIMEDOUT;
+        /* The grace period must finish while the later reader remains live. */
+        if(!error && (linuxdrv_srcu_readers()!=1 || linuxdrv_sync_try_wait(&done[1])))error=EIO;
+        linuxdrv_sync_complete(&release);
+        for(i=0;i<2;i++)taskqueue_drain(workers[i].queue,&workers[i].task);
+    }
+    for(i=0;i<2;i++)if(workers[i].queue)taskqueue_free(workers[i].queue);
+    if(linuxdrv_srcu_cleanup_checked(&object))error=EIO;
+    return error;
+}
 static int foreign_test(void)
 {
     struct linuxdrv_loader_ctx *ctx = linuxdrv_loader_ctx_create(PAGE_SHIFT);
@@ -162,10 +219,11 @@ static int test_modevent(module_t mod __unused, int event, void *arg __unused)
     if (!linuxdrv_sync_try_wait(&completion)) error = EIO;
     if (!error) error = concurrency_test(0);
     if (!error) error = concurrency_test(1);
-    if (!error && (!linuxdrv_sync_quiescent() || !linuxdrv_wait_quiescent() || !linuxdrv_ida_quiescent())) error = EBUSY;
+    if (!error) error = srcu_concurrency_test();
+    if (!error && (!linuxdrv_sync_quiescent() || !linuxdrv_wait_quiescent() || !linuxdrv_ida_quiescent() || !linuxdrv_srcu_quiescent())) error = EBUSY;
     passed=error==0;
     if (!error) printf("linuxdrv_sync_test: PASS: foreign CRC-bound calls, "
-        "IDA inclusive bounds/reuse/IRQ/exit cleanup, contended kernel mutex/spin locks, completions, prepared waits, timeouts, direct IRQ wake and IRQ restore\n");
+        "SRCU sleeping readers/epoch grace periods/IRQ/exit cleanup, IDA inclusive bounds/reuse/IRQ/exit cleanup, contended kernel mutex/spin locks, completions, prepared waits, timeouts, direct IRQ wake and IRQ restore\n");
     return error;
 }
 static moduledata_t test_module = { "linuxdrv_sync_test", test_modevent, NULL };

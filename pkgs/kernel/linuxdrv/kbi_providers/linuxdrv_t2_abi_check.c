@@ -2,6 +2,7 @@
  * Compile with the pinned upstream Linux headers, never as kernel source.
  * This checks measured numeric ABI facts without importing Linux definitions.
  */
+#include <linux/srcu.h>
 #include <linux/slab.h>
 #include <linux/idr.h>
 #include <linux/gfp.h>
@@ -200,3 +201,10 @@ _Static_assert(WORK_CPU_UNBOUND == LDRV_ABI_WORK_CPU_UNBOUND, "work cpu");
 _Static_assert(WORK_STRUCT_STATIC == 0, "work static profile");
 _Static_assert(WQ_UNBOUND == LDRV_ABI_WQ_UNBOUND && __WQ_ORDERED == LDRV_ABI_WQ_ORDERED, "work flags");
 _Static_assert(WQ_HIGHPRI == LDRV_ABI_WQ_HIGHPRI && WQ_MEM_RECLAIM == LDRV_ABI_WQ_MEM_RECLAIM, "work flags");
+
+SIZE(SRCU_SIZE,srcu_struct);
+_Static_assert(__builtin_types_compatible_p(typeof(&init_srcu_struct),int (*)(struct srcu_struct *)), "SRCU init ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&__srcu_read_lock),int (*)(struct srcu_struct *)), "SRCU read ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&__srcu_read_unlock),void (*)(struct srcu_struct *,int)), "SRCU unlock ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&synchronize_srcu),void (*)(struct srcu_struct *)), "SRCU synchronize ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&cleanup_srcu_struct),void (*)(struct srcu_struct *)), "SRCU cleanup ABI");

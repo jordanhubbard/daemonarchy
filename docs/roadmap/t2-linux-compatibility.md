@@ -81,6 +81,7 @@ bazel test --config=freebsd --jobs=2 \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_sync_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_wait_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_ida_test \
+  //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_srcu_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_timer_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_workqueue_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_irq_mmio_test \
@@ -1473,6 +1474,86 @@ Final native artifact identities for this checkpoint:
 | Old T2 kernel refusal audit | `60a8eac6c18daa36d05750c3ce205001f2ec811daabb6dc7f5d723fccf19165a` |
 
 Real T2 audio, transport and camera acceptance remain open.
+
+## Sleepable reader grace periods (2026-12-26)
+
+Core now implements the five measured SRCU imports used by the split transport:
+`init_srcu_struct`, `cleanup_srcu_struct`, `__srcu_read_lock`,
+`__srcu_read_unlock` and `synchronize_srcu`. Header checks establish the
+24-byte object and call signatures; bindings use the retained header CRCs.
+The foreign object remains opaque. Native spin-protected epoch counters and
+sleep channels replace Linux per-CPU counters without changing the native GS
+base or casting foreign memory to a native lock.
+
+A grace period flips the current epoch and waits for its previous readers.
+Later readers continue in the new epoch. Concurrent grace periods serialize;
+readers can sleep, nest across epochs and migrate with their native thread.
+Code leases from every participating module stay held until that thread's
+whole nested group finishes. Equal epoch indices can be unlocked out of order
+without releasing another module's code early. Owner-exit cleanup closes
+admission and drains native metadata without accessing the foreign object.
+Explicit cleanup rejects outstanding readers or synchronizers. Synchronizing
+inside one's own read section, sleeping under masked interrupts and unknown
+or cross-thread unlocks are rejected by checked native entrypoints. Binary
+void/index-only entrypoints stop on such errors rather than reporting an
+unprotected successful section.
+
+The bounded profile reserves 128 domains, 1,024 thread/domain groups and 4,096
+module-lease records. Read entry/exit allocates no memory, including first use
+under masked interrupts. Exhausted read metadata cannot be represented as a
+Linux index and stops the binary caller. Static SRCU domains, NMI readers,
+cross-thread semaphore-style release, callback/polled/expedited SRCU and other
+Linux per-CPU inline interfaces remain unsupported. This profile covers the
+selected transport's dynamic same-thread read/unlock usage.
+
+Qualification:
+
+- Controller Address/UndefinedBehaviorSanitizer and ThreadSanitizer tests pass
+  for sleeping/nested readers, concurrent epoch grace periods, later-reader
+  progress, invalid operations and namespace capacity. Two independent foreign
+  modules prove conservative lease retention across equal-index unlocks;
+  owner GC waits for another module's reader and never touches freed foreign
+  storage. Failed-initializer cleanup and repeated runtime initialization pass.
+- Native task `1798325417-e9cf2861` passes SRCU and existing native sanitizer
+  regressions, provider builds, test/package analysis, nine targeted Bazel
+  tests and all five binary audits. Seven unchanged Bazel tests use cached
+  results. The disclosed native host-header/link overrides remain in use.
+- Build/image task `1798325417-f18632bc` builds all 12 native targets. All 78
+  changed compatibility files match their worker copies; the ten staged KLDs
+  and DSP application match their outputs. The two-CPU/6 GiB guest exits zero
+  with the explicit sync pass flag, foreign CRC-bound IRQ-masked read entry,
+  nested release, idle-domain exit cleanup and actual kernel grace-period
+  blocking/progress checks. Existing wait/DMA/pool/PCI/workqueue, exact DSP
+  payload and ZFS boot markers pass.
+- Physical task `1798325568-309015e7` passes three matching SRCU/sync/IDA/wait/
+  timer/workqueue/PCI fixture cycles, three native DSP cycles and guarded
+  missing-path/wrong-digest/old-driver refusal checks. Each DSP cycle compares
+  65,536 exact bytes over 80 periods. The native NVMe command is unchanged.
+  The test KLDs are unloaded, the audit path is absent and native BCE remains.
+
+The split Core candidate now has 44 provider CRC matches, 54 missing imports,
+seven placeholders and three unqualified imports. After separating the 76
+sibling dependencies, **55 distinct kernel imports remain missing**. Other
+split and old combined counts are unchanged from the IDA checkpoint above;
+all audits have zero CRC errors and call no initializer. The native old-driver
+kernel audit reaches -2 missing-import refusal; userspace audits retain their
+-34 placement refusal. Real SRCU clients, T2 initialization, sound routing and
+camera acceptance remain unqualified. Authority/lock/receipt gates remain
+failed independently.
+
+The guest image SHA-256 before boot is
+`4cd35a2b173c2af6284910a6b1729765ad451b3d54e289c2c2017b1e9dd023d8`.
+Final native artifact identities:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Loader | `39cd1afdfc21ae880219a259ef7094efbbe8fea0ab6c927b671fed70a1a76d03` |
+| Core | `1b85a1f9daa9ddbc3e5942cee5e43b50df4613c7e02e597811ceb409ad3c3bf4` |
+| PCI | `1a93ae82824530643c806b5447021ce330fa8ebdeef6422c007108213043a394` |
+| ALSA | `037aca559cb294dfff1565066e5b8808f28a1f336b830e6c71aecc2651d64266` |
+| Sync/SRCU/IDA/wait fixture | `7c51ff3e56e029ffcedcaebddfc196365f9e75839ef031d887a278cf67839f7e` |
+| PCI/DMA/pool fixture | `d06b5947da9cdd2d6bdfb0ff6e0de3d8bdda8b6cf3fc432f3fc70e7c1ce43d2d` |
+| Old T2 kernel refusal audit | `e160ac5794735a1b47366f946eb829d67ca2317db1a948a24e203501450edc3a` |
 
 ## Remaining implementation and acceptance
 

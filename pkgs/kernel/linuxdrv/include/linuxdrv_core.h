@@ -138,6 +138,25 @@ void *linuxdrv_dma_alloc_coherent(struct linuxdrv_device *dev, size_t size,
 void linuxdrv_dma_free_coherent(struct linuxdrv_device *dev, size_t size,
                                 void *cpu_addr, uint64_t dma_handle);
 
+
+int linuxdrv_srcu_runtime_init(void);
+int linuxdrv_srcu_runtime_fini(void);
+int linuxdrv_srcu_quiescent(void);
+unsigned linuxdrv_srcu_count(void);
+unsigned linuxdrv_srcu_readers(void);
+unsigned linuxdrv_srcu_epoch(void *);
+unsigned linuxdrv_srcu_closing(void *);
+int linuxdrv_srcu_init_for(const void *,void *);
+int linuxdrv_srcu_init(void *);
+int linuxdrv_srcu_read_for(const void *,void *);
+int linuxdrv_srcu_read_lock(void *);
+int linuxdrv_srcu_unlock_checked(void *,int);
+void linuxdrv_srcu_read_unlock(void *,int);
+int linuxdrv_srcu_sync_checked(void *);
+void linuxdrv_srcu_synchronize(void *);
+int linuxdrv_srcu_cleanup_checked(void *);
+void linuxdrv_srcu_cleanup(void *);
+
 #ifdef __cplusplus
 }
 #endif

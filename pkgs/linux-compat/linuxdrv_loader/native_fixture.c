@@ -38,6 +38,8 @@ extern int __wake_up(void *,unsigned,int,void *);
 extern long schedule_timeout(long);
 extern void schedule(void);
 extern int fixture_wait_arm(void *,void *);
+extern int init_srcu_struct(void *),__srcu_read_lock(void *);
+extern void __srcu_read_unlock(void *,int),synchronize_srcu(void *),cleanup_srcu_struct(void *);
 extern int ida_alloc_range(void *,unsigned,unsigned,unsigned);
 extern void ida_free(void *,unsigned),ida_destroy(void *);
 struct version { unsigned long crc; char name[56]; };
@@ -51,12 +53,28 @@ static const struct version versions[] __attribute__((used, section("__versions"
     VERSION(__init_waitqueue_head),VERSION(init_wait_entry),VERSION(prepare_to_wait_event),
     VERSION(finish_wait),VERSION(__wake_up),VERSION(schedule),VERSION(schedule_timeout),
     {0x6b790001,"fixture_wait_arm"},
-    VERSION(ida_alloc_range),VERSION(ida_free),VERSION(ida_destroy)
+    VERSION(ida_alloc_range),VERSION(ida_free),VERSION(ida_destroy),
+    VERSION(init_srcu_struct),VERSION(__srcu_read_lock),VERSION(__srcu_read_unlock),
+    VERSION(synchronize_srcu),VERSION(cleanup_srcu_struct)
 };
 static _Alignas(8) unsigned char mutex_object[LDRV_ABI_MUTEX_SIZE];
 static _Alignas(8) unsigned char completion_object[LDRV_ABI_COMPLETION_SIZE];
 static unsigned spin_word;
 static _Alignas(8) unsigned char ida_object[LDRV_ABI_IDA_SIZE],ida_orphan[LDRV_ABI_IDA_SIZE];
+static _Alignas(8) unsigned char srcu_object[LDRV_ABI_SRCU_SIZE],srcu_orphan[LDRV_ABI_SRCU_SIZE];
+static int test_srcu(void)
+{
+    unsigned long flags;int a,b;
+    if(init_srcu_struct(srcu_object))return -22;
+    flags=_raw_spin_lock_irqsave(&spin_word);
+    a=__srcu_read_lock(srcu_object);b=__srcu_read_lock(srcu_object);
+    __srcu_read_unlock(srcu_object,a);__srcu_read_unlock(srcu_object,b);
+    _raw_spin_unlock_irqrestore(&spin_word,flags);
+    if(a!=0 || b!=0)return -22;
+    synchronize_srcu(srcu_object);cleanup_srcu_struct(srcu_object);
+    /* Leave idle native metadata for the foreign owner's post-exit GC. */
+    return init_srcu_struct(srcu_orphan);
+}
 static int test_ida(void)
 {
     unsigned long flags;int a,b,error=0;
@@ -120,7 +138,7 @@ static int test_wait(void)
 static int test_sync(void)
 {
     unsigned long flags;
-    if(test_ida())return -22;
+    if(test_ida() || test_srcu())return -22;
     __mutex_init(mutex_object, "foreign fixture", (void *)0);
     mutex_lock(mutex_object);
     if (mutex_trylock(mutex_object)) return -22;
