@@ -112,6 +112,8 @@ The trial's ten-minute userspace rollback timer was acknowledged after the
 checks and disabled for future starts. The candidate remains running; the
 original environment remains the persistent default for the next reboot. The
 trial can be selected again without overwriting that original environment.
+After the trial, a read-only mount of the original environment confirmed that
+all 48 baseline kernel/module files still matched their pre-trial hashes.
 No firmware boot entry or trust setting was changed. The timer cannot recover
 a hang before userspace, and this successful boot is not a rollback-fault test.
 
