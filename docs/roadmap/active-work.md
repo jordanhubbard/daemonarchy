@@ -1864,3 +1864,22 @@ remains open; report files do not establish a passing gate.
   - [x] Native targeted module build and sanitizer tests; actual driver dry load fails closed.
   - [ ] Speaker/headphone listening, input, camera frames, suspend/resume and performance acceptance.
 - **Lifecycle:** `litai work record` was attempted but rejected the existing BOOT-001 completion-prerequisite syntax; this queue entry preserves the work without inventing a receipt.
+
+### [ ] HW-KERNEL-001 — Boot the source-built kernel into the MacBook desktop
+
+- **Priority:** P1
+- **Owner:** compatibility
+- **Direction:** Build the kernel and matching boot, storage, graphics, network and input modules, then boot the physical machine into its desktop with recovery.
+- **Conclusion:** The missing ZFS module now builds natively. Full kernel and MacBook module-set builds are running. See the [implementation and evidence requirements](kernel-desktop-boot.md).
+- **Depends on:** MONO-001
+- **Completion prerequisites:** none
+- **Implementation:**
+  - [x] Add the missing ZFS kernel module build and an explicit 34-module MacBook boot profile.
+  - [x] Add native loaded-module inventory and an isolated ZFS-root smoke-image harness.
+  - [ ] Complete and inspect the native kernel and module-set builds.
+  - [ ] Boot the exact candidate in the ZFS-root smoke guest.
+  - [ ] Stage a recoverable boot environment and verify the physical desktop after reboot.
+- **Evidence:**
+  - [x] Native ZFS compile/link and read-only inventory execution; shell syntax check of the image harness.
+  - [ ] Matching artifact identities, guest boot, physical kernel/root identity, native graphics and rendered desktop client.
+- **Lifecycle:** The work-record command failed on existing BOOT-001 prerequisite syntax; no lifecycle receipt was synthesized.

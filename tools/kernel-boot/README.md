@@ -1,0 +1,54 @@
+# Kernel boot qualification helpers
+
+These are developer test tools, not installed product commands. The boot image
+uses the host's existing EFI loader and static rescue userland to test a selected
+kernel and ZFS module. This does not qualify the planned BOOT-001 loader or a new
+1.7 userland. The physical desktop boot is a separate required result.
+
+Build on a native FreeBSD amd64 worker, with the pinned Bazel and bounded jobs:
+
+```sh
+bazel build --config=freebsd --jobs=2 \
+  //pkgs/kernel/core:kernel_amd64 //pkgs/kernel/core:kplan_check_amd64
+bazel build --config=freebsd --jobs=1 //profiles:macbookpro16_1_module_manifest
+```
+
+`//profiles:macbookpro16_1_kernel` is the combined target. The manifest maps every
+rebuilt native module to its boot path; the current MacBook profile has 34
+modules. Existing firmware-only modules are separate binary inputs whose exact
+identities must be retained. This profile is a hardware qualification set, not a
+replacement for the complete base/desktop release manifests.
+
+On that worker, create a new private work directory and pass the actual kernel
+file and `zfs.ko` output to the image helper:
+
+```sh
+workdir=$(mktemp -d /tmp/daemonarchy-kernel-boot.XXXXXXXX)
+sudo sh tools/kernel-boot/make-zfs-smoke-image.sh \
+  /absolute/build/output/kernel_amd64/kernel \
+  /absolute/build/output/zfs.ko "$workdir"
+```
+
+The helper allocates its own vnode-backed md device, creates GPT/EFI/ZFS only
+inside the new image, and exports the pool and detaches the device on exit. It
+refuses an existing image or staging root. It does not write an installed disk,
+change a boot environment, or activate a boot entry. The guest serial console
+must print `KERNEL_ZFS_VM_BOOT_PASS` after mounting the guest ZFS root and running
+init/rc. Capture the guest's kernel identity and artifact hashes with that result.
+The pool uses baseline ZFS features; the later physical boot tests the actual
+installed pool and its enabled features.
+
+Compile the read-only inventory on FreeBSD to record actual loaded paths and
+on-disk artifact hashes before and after the physical boot:
+
+```sh
+cc -std=c11 -Wall -Wextra -Werror tools/kernel-boot/inventory.c -lmd -o /tmp/kernel-inventory
+/tmp/kernel-inventory > /private/test/directory/modules.tsv
+```
+
+The inventory contains local paths and stays private. A file's digest alone does
+not identify the bytes already loaded in RAM. Bind the after-boot inventory to
+the candidate boot environment, changed kernel version, boot time and staged
+artifact identities. Check graphics, a real desktop session and a rendered test
+client before accepting the physical boot. Keep the old environment available
+and use a one-boot candidate selection for the trial.
