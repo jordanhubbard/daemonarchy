@@ -27,8 +27,12 @@ private slots:
         QVERIFY(camera->captureSession());
         auto *sink = camera->captureSession()->videoSink();
         QVERIFY(sink);
+        for (const auto &format : camera->cameraDevice().videoFormats())
+            qInfo() << "Camera format:" << format.resolution() << format.pixelFormat()
+                    << format.minFrameRate() << format.maxFrameRate();
         QSignalSpy frames(sink, &QVideoSink::videoFrameChanged);
-        QTRY_VERIFY_WITH_TIMEOUT(frames.size() >= 5, 30000);
+        QTRY_VERIFY_WITH_TIMEOUT(frames.size() >= 5 || camera->error() != QCamera::NoError, 15000);
+        QVERIFY2(frames.size() >= 5, qPrintable(camera->errorString()));
         const QImage live = qvariant_cast<QVideoFrame>(frames.last().first()).toImage();
         QVERIFY2(!live.isNull(), qPrintable(camera->errorString()));
         qInfo() << "Real camera frames:" << frames.size() << "resolution:" << live.size();

@@ -12,11 +12,18 @@ Checkboxes below are execution status, not substitutes for test receipts.
 The T2 camera branch adds Omabooth, a product package rule and repeatable
 [application checks](../../pkgs/multimedia/omabooth/README.md). The
 [controller smoke record](../../verification/omabooth-controller-smoke-20261225.json)
-records macOS Qt application execution only. FreeBSD package builds, the changed
-PipeWire/libudev and kernel modules, a graphical session and real camera capture
-remain unverified pending an operator-selected test host. These results do not
-qualify the T2 camera or a release. The existing BOOT-001 roadmap dependency
-error still blocks the LitAI authority and receipt gates.
+records macOS Qt application execution only. The
+[FreeBSD verification record](../../verification/omabooth-freebsd-20261225.json)
+adds successful standalone Qt builds, demo tests, actual Hyprland rendering and
+BCE/uvideo module builds. Real camera capture fails: Qt cannot start its stream,
+and direct V4L2 streaming receives no frames after successful negotiation. The
+branch must remain unmerged until that hardware failure is resolved; the demo
+generator is not camera acceptance. Full product-package and PipeWire/libudev
+runtime qualification remain open. The existing BOOT-001 roadmap dependency
+error still blocks the LitAI authority and receipt gates. The accompanying
+[T2 speaker/jack investigation](apple-t2-audio.md) confirms an unbound Apple audio
+function and missing Linux ALSA/PCI provider implementations; no built-in audio
+success is claimed.
 
 ## 1.3.1 release execution, 2026-10-24
 

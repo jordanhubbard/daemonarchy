@@ -60,3 +60,8 @@ kernel drivers, starting the application in a graphical session, selecting a
 real camera, observing live frames and saving both photo modes. For an Apple
 T2 camera, run on that hardware with the matching Apple BCE and uvideo modules.
 The desktop account must belong to `video` and have access to the camera node.
+
+The [2026-12-25 FreeBSD verification](../../../verification/omabooth-freebsd-20261225.json)
+passes the standalone build, demo application tests and Hyprland rendering, but
+the opt-in real-camera test fails. Direct V4L2 negotiation succeeds while the
+stream produces no frames. Demo output is not evidence of working T2 capture.
