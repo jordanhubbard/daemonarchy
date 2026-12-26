@@ -888,6 +888,113 @@ sound I/O. Select and qualify the current upstream T2 stack before recoverable
 hardware takeover. Listening, frames, input, suspend/resume and performance
 acceptance remain open. Authority, release-lock and receipt gates remain failed.
 
+## Allocation, cache and page checkpoint — 2026-12-26
+
+`linuxdrv_memory.c` replaces raw Linux GFP forwarding to native LinuxKPI and
+unchecked cache tokens. The measured cache table is 448 bytes: four rows of
+14 pointers. Only the normal, unaccounted, non-DMA row is supported; opaque
+handles and requested size must select the same measured bucket, including
+96/192-byte buckets. No Linux `kmem_cache` fields are supplied. The pinned
+headers also prove this build's `__kvmalloc_node_noprof` takes **four arguments**
+(size, bucket-table pointer, flags, node). Its old three-argument wrapper is
+replaced; custom bucket tables and explicit NUMA nodes are rejected.
+
+The selected amd64 profile provides checked heap/cache allocation, duplication,
+reallocation, vmalloc/vzalloc, kvmalloc, page allocation and exact frees:
+
+- Linux GFP bits are checked and translated, never passed to a native allocator.
+  Reclaim/IO/FS/priority hints permit best-effort allocation; native requests use
+  NOWAIT and may fail early. Allocations are zeroed, including requests without
+  ZERO. NOFAIL, zone/accounted/movable/compound-page requests and unsupported
+  flags fail rather than silently gaining different semantics.
+- Heap allocations are bounded to 4 MiB, virtual allocations to 64 MiB and page
+  orders to 0–10. Heap/page memory is wired and physically contiguous; virtual
+  memory is wired but need not be contiguous. The amd64 direct-map alias of
+  larger contiguous allocations preserves CPU and physical order alignment;
+  the original native mapping is retained for free. Small heap windows have
+  sufficient alignment to stay within one physical page.
+- Non-reclaim and atomic-context requests use a preallocated reserve of
+  **256 page-sized buffers with metadata**. Exhaustion returns NULL and released
+  slots can be reused. Larger requests without reclaim permission fail when
+  this reserve cannot serve them. Critical nesting, interrupt nesting and the
+  amd64 interrupt-enable flag are checked, including inline IRQ masking which
+  has no FreeBSD critical counter. Native malloc/free are never called there.
+- Native frees requiring allocator/VM work are deferred from atomic context to
+  a private fast taskqueue. Drain and in-flight/retired guards precede Core
+  teardown. Module-owner records use a 128-entry pool, and kernel loader cleanup
+  registration uses a separate 1,024-handle pool so the first atomic allocation
+  can register cleanup without native allocation. Admission fails on exhaustion.
+- Zero-size heap requests return Linux's ZERO_SIZE_PTR. Reallocation copies the
+  valid old prefix and releases the old buffer only after success; failure
+  preserves it. Unknown, interior, wrong-kind and wrong-order frees are rejected. A repeat
+  free after removal cannot find that allocation. Reallocation across different module owners
+  is rejected. Per-owner post-exit cleanup handles ordinary exit and failed
+  initialization; driver-private data stays valid through foreign exit.
+
+Native C clients retain responsibility for their own allocations, and runtime
+reset does not invalidate their live buffers. DMA callers must still retain
+wired CPU buffers through unmap/completion. This does not provide dereferenceable
+Linux page structures, arbitrary cache creation, Linux reclaim policy/reserves,
+NUMA policy or general physical-PFN operations. Core/Loader/PCI/ALSA KLD versions
+remain 1/3/2/2; all affected modules are rebuilt together.
+
+Validation:
+
+- Independent compilation against the pinned headers checks cache geometry,
+  GFP values, limits and all newly qualified allocation signatures. Controller
+  ASan/UBSan and TSan pass allocation/free, realloc growth/shrink/failure, cache
+  rejection, concurrent native callers and concurrent first module-owner
+  admission. Native FreeBSD sanitizer regressions and all provider builds pass.
+  Four native Bazel tests pass with host headers/libraries: memory, coherent DMA,
+  streaming DMA and PCI/ALSA. This does not claim a full hermetic project pass.
+- An earlier guest caught a malloc-in-critical-section panic even with NOWAIT;
+  another attempt failed allocation validation. The implementation now uses
+  reserves/deferred frees and aligned direct aliases. A premature image copy
+  also failed checksum validation and was discarded. None is counted as a pass.
+- The final checksum-matched 6 GiB UEFI/ZFS guest runs actual CRC-bound Linux ELF
+  imports. It verifies first owner/cleanup admission under an IRQ-saving lock,
+  two complete atomic reserve exhaustion/reuse cycles, inline CLI allocation,
+  deferred heap/vmalloc frees, physical heap/page contiguity, zeroing, data
+  preservation, unsupported requests, wrong-order refusal, and private data
+  remaining live through exit followed by automatic cleanup. Normal and failed
+  initialization leave zero memory owners/allocations after draining.
+- Existing ALSA lock/reentry/lifetime, BAR, coherent and high-memory streaming
+  DMA tests still pass. Explicit PCI/workqueue flags are one, foreign module
+  count is zero, unsigned admission is disabled, writable ZFS markers pass and
+  QEMU exits zero.
+- Three subsequent physical fixture cycles pass the same memory/ALSA assertions.
+  Actual PCI access remains read-only native NVMe identity/reference and denied
+  ownership capture with its command register unchanged; resource writes use
+  the synthetic backend. This is not physical T2 DMA or sound playback.
+- The actual pinned module again refuses missing path, wrong digest and missing
+  imports (-2) without initialization. Temporary KLDs unload normally, the audit
+  setting is removed and native Apple BCE retains input.
+
+All **65 changed compatibility source/build/manifest files** match the native
+worker; the nine guest-staged KLDs match native outputs byte for byte. Unsigned
+identities superseding the ALSA checkpoint:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Loader with IRQ-safe cleanup reserve | `4be0c047ac17684cc6cd05ca726fe547749efdab40e840030d0fe67542176db2` |
+| Core with checked memory runtime | `c706fb583c8dd10be776ccec9e618e41d7fa51a7bc0905c92060ce314a56c6bd` |
+| PCI | `017a4f386e54b8c831019a0d5b6bc23de94b6f4c57a76aa61c16b22e48f2fd7b` |
+| ALSA | `f5baea87bf8192099ea0d459b6db99424b86284869b6db3046c217f17da3e62a` |
+| Placement/callback fixture | `a4369ebc6efa55e7cb8c4eef34dc00b6114c06a8c32aca0d8de539ce04d97de6` |
+| Synchronization fixture | `1fdeeaadfac67728696eb198495012020a269f333c9c99ba49344b46ad2b5f32` |
+| Timer fixture | `8e6b02d0084dc24da746bf8a88a9b1f0a645306c2ec078ad7957de2197b37994` |
+| Workqueue/IRQ/MMIO fixture | `c16b27cd0eeabd0ce15ada3b008ce2bacef0515000a494458e34f503be8f169c` |
+| PCI/DMA/ALSA/memory fixture | `54218aba99790f46458755af7b32b5b7d08f071204880c29c4cbfb68e5386e60` |
+| Actual T2 rejection audit | `d5701f58e3f8a0b750798f7e8cd1927cc46eaf36974dd2cf1afb6d6f8e8d67b8` |
+
+The actual binary audit now reports **77 matching CRCs, zero CRC errors,
+32 missing imports, 7 placeholders and 10 unqualified core imports**. Remaining
+core qualification includes strings/formatting, clocks, module parameter objects
+and x86 execution state. Native sound I/O, ALSA jacks/routing, USB HCD/URB lifetime,
+current upstream T2 driver selection and recoverable hardware takeover remain
+open. No speaker/headphone listening or camera frames are claimed. Existing
+authority, release-lock and receipt gates remain failed.
+
 ## Remaining implementation and acceptance
 
 1. Finish native PCM I/O and USB asynchronous buffer/callback lifetime handling.
@@ -896,9 +1003,9 @@ acceptance remain open. Authority, release-lock and receipt gates remain failed.
    thunks and per-CPU/current state. The amd64 arena placement now has native
    fixture and real-binary rejection evidence above. No symbol-name
    fallback to a zero-return stub can qualify the T2 initializer.
-2. Implement ALSA jack state and routing, qualify allocator/GFP/cache and
-   page-allocation semantics, and retain native USB/PCM buffers through DMA
-   completion. The selected streaming/SG profile has guest evidence above;
+2. Implement ALSA jack state and routing and retain native USB/PCM buffers
+   through DMA completion. Extend allocation semantics beyond the measured
+   profile when the selected driver requires it. The selected streaming/SG profile has guest evidence above;
    physical T2 and IOMMU qualification remain open.
 3. Add a Linux USB HCD to native USB bridge for T2 VHCI, including URB lifetime,
    cancellation, endpoint state, interrupt ordering and disconnect. This is

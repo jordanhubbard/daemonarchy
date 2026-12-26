@@ -44,6 +44,22 @@ void linuxdrv_memcpy_fromio(void *, const volatile void *, size_t);
 void linuxdrv_memcpy_toio(volatile void *, const void *, size_t);
 int linuxdrv_core_symbol_is_placeholder(const struct linuxdrv_symbol *);
 
+#define LINUXDRV_MEMORY_HEAP 0U
+#define LINUXDRV_MEMORY_VIRTUAL 1U
+#define LINUXDRV_MEMORY_PAGES 2U
+#define LINUXDRV_MEMORY_ANY 3U
+extern const void *const linuxdrv_memory_caches[56];
+void *linuxdrv_memory_alloc(size_t, unsigned, unsigned, unsigned, const void *);
+void *linuxdrv_memory_cache_alloc(void *, unsigned, size_t, const void *);
+void *linuxdrv_memory_realloc(const void *, size_t, unsigned, const void *);
+void linuxdrv_memory_free(const void *, unsigned, unsigned);
+unsigned linuxdrv_memory_allocation_count(void);
+unsigned linuxdrv_memory_rejection_count(void);
+int linuxdrv_memory_quiescent(void);
+int linuxdrv_memory_runtime_init(void);
+int linuxdrv_memory_runtime_fini(void);
+void linuxdrv_memory_drain(void);
+
 void *linuxdrv_kmalloc(size_t size, unsigned int gfp_flags);
 void linuxdrv_kfree(const void *ptr);
 void *linuxdrv_devm_kmalloc(struct linuxdrv_device *dev, size_t size, unsigned int gfp_flags);

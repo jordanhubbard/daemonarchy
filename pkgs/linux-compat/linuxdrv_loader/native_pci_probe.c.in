@@ -166,7 +166,20 @@ static const struct linuxdrv_pci_backend model_backend={
     .release=model_release,.lookup=model_lookup,.put=model_put,
 };
 #define HELPER(n,f,c) {n,(uintptr_t)(const void *)&f,c,1,0,0,0}
+static int fixture_memory_check(void *address,unsigned long size,int contiguous)
+{
+    vm_paddr_t first=pmap_kextract((vm_offset_t)address),physical;
+    unsigned long offset;
+    if(!first || !size)return -5;
+    for(offset=0;offset<size;offset+=PAGE_SIZE) {
+        physical=pmap_kextract((vm_offset_t)address+offset);
+        if(!physical || (contiguous && physical!=first+offset))return -5;
+    }
+    physical=pmap_kextract((vm_offset_t)address+size-1);
+    return !physical || (contiguous && physical!=first+size-1) ? -5 : 0;
+}
 static const struct linuxdrv_symbol helpers[]={
+    HELPER("fixture_pci_memory_check",fixture_memory_check,0x6b78000a),
     HELPER("fixture_pci_mode",fixture_mode,0x6b780001),
     HELPER("fixture_pci_init_fail",fixture_init_fail,0x6b780002),
     HELPER("fixture_pci_event",fixture_event,0x6b780003),
@@ -201,6 +214,7 @@ static int run_cycle(int failed)
         error=linuxdrv_module_init_run(module);
         if(failed==1) error=error==LINUXDRV_ERR_IO ? 0 : LINUXDRV_ERR_IO;
     }
+    if(!error && linuxdrv_memory_allocation_count()!=2)error=LINUXDRV_ERR_IO;
     if(!error && (events[1]!=1 || events[4]!=(failed>=2 ? 0U : 1U) || events[5]!=0 || linuxdrv_pci_driver_count()!=1 ||
         linuxdrv_pci_device_count()!=(mode==0 ? 2U : 1U))) error=LINUXDRV_ERR_IO;
     if(!error && failed>=2) {
@@ -217,11 +231,12 @@ static int run_cycle(int failed)
     }
     if(drop_reference) { (void)linuxdrv_call0(drop_reference); drop_reference=NULL; }
     if(module) { cleanup=linuxdrv_module_unload(module); if(!error) error=cleanup; }
+    linuxdrv_memory_drain();
     cleanup=linuxdrv_loader_ctx_destroy(ctx);
     if(cleanup) retained_ctx=ctx;
     if(!error) error=cleanup;
     if(!error && (events[2]!=(failed>=2 ? 0U : 1U) || events[3]!=(failed==1 ? 0U : 1U) || events[5]!=0 ||
-        linuxdrv_alsa_card_count() || pcm_publications || pcm_periods!=1 ||
+        !linuxdrv_memory_quiescent() || linuxdrv_alsa_card_count() || pcm_publications || pcm_periods!=1 ||
         linuxdrv_pci_driver_count() || linuxdrv_pci_device_count() || linuxdrv_dma_allocation_count() || !linuxdrv_dma_quiescent() ||
         (mode==0 && (mapped || reserved || native_holds || command[0] || command[1]!=0x406)))) error=LINUXDRV_ERR_IO;
     if(!error && mode==2 && stream_checks<5) error=LINUXDRV_ERR_IO;
@@ -290,7 +305,7 @@ static int modevent(module_t mod __unused,int event,void *arg __unused)
         return restore_backend() ? EBUSY : 0;
     }
     if(event!=MOD_LOAD) return EOPNOTSUPP;
-    if(linuxdrv_pci_device_count() || linuxdrv_pci_driver_count() || linuxdrv_alsa_card_count()) return EBUSY;
+    if(!linuxdrv_memory_quiescent() || linuxdrv_pci_device_count() || linuxdrv_pci_driver_count() || linuxdrv_alsa_card_count()) return EBUSY;
     error=linuxdrv_alsa_set_backend(&mock_alsa_backend);if(error)return -error;alsa_override=1;
     bus_topo_lock();
     mode=pci_find_device(0x1b36,0x0005)!=NULL;
@@ -325,6 +340,7 @@ static int modevent(module_t mod __unused,int event,void *arg __unused)
     cleanup=restore_backend(); if(!error) error=cleanup;
     if(!error) error=reference_native_device();
     passed=error==0;
+    if(passed) printf("linuxdrv_pci_test: allocation/cache/GFP, physical heap/pages, atomic allocation, realloc and exit cleanup PASS\n");
     if(passed) printf("linuxdrv_pci_test: ALSA atomic/nonatomic locks, sleeping trigger, PCM reentry, leases and exit-time card/private lifetime PASS\n");
     if(passed) printf("linuxdrv_pci_test: PASS: CRC-bound regions/sibling refs, registration leases, normal/failed-init cleanup; native ownership preserved\n");
     /* Keep helper callbacks and any overridden backend mapped after failure. */

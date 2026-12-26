@@ -6,8 +6,8 @@
  *
  * Augments FreeBSD sys/compat/linuxkpi (linuxkpi.ko) for zero-compilation
  * binary Linux .ko drivers:
- *   - In _KERNEL, memory (lkpi_kmalloc / lkpi_kvmalloc / lkpi_kfree), RCU
- *     (linux_rcu_read_lock / unlock / synchronize_rcu), firmware
+ *   - Memory uses the checked native runtime in linuxdrv_memory.c.
+ *   - In _KERNEL, RCU (linux_rcu_read_lock / unlock / synchronize_rcu), firmware
  *     (firmware_get / firmware_put) delegate to native kernel primitives.
  *   - Coherent DMA delegates to the owning bus backend in linuxdrv_dma.c.
  *   - Carries zero driver-specific or board-specific logic.
@@ -33,9 +33,6 @@
 #endif
 
 /* Exported directly by FreeBSD's BSD-2-Clause linuxkpi.ko (linux_slab.c, linux_rcu.c). */
-extern void *lkpi_kmalloc(size_t size, unsigned int flags);
-extern void *lkpi_kvmalloc(size_t size, unsigned int flags);
-extern void  lkpi_kfree(const void *ptr);
 extern void  linux_rcu_read_lock(unsigned int type);
 extern void  linux_rcu_read_unlock(unsigned int type);
 extern void  linux_synchronize_rcu(unsigned int type);
@@ -56,16 +53,12 @@ struct linuxdrv_firmware_wrap {
 };
 
 #ifndef _KERNEL
-#define CORE_MAX_ALLOCS 4096
-static void *g_core_allocs[CORE_MAX_ALLOCS];
-static uint32_t g_core_alloc_count;
 static uint64_t g_monotonic_ns = 1000000ULL;
 #endif
 
 static linuxdrv_sleep_poll_hook_fn g_sleep_poll_hook;
 
 /* Linux 6.12 global kernel data symbols referenced via ADRP / LDST / ABS64. */
-static uint64_t g_lnx_kmalloc_caches[64];
 static uint64_t g_lnx_system_wq;
 static uint64_t g_lnx_system_unbound_wq;
 static uint64_t g_lnx_cpu_online_mask[4] = { 1ULL, 0ULL, 0ULL, 0ULL };
@@ -75,57 +68,16 @@ static uint64_t g_lnx_param_ops_bool[8];
 static uint64_t g_lnx_param_ops_int[8];
 static uint64_t g_lnx_param_ops_charp[8];
 
-static void *
-core_alloc_zero(size_t sz, unsigned int gfp)
-{
-    size_t real_sz = (sz > 0) ? sz : 8U;
-#ifdef _KERNEL
-    /* __GFP_ZERO (0x100) | M_ZERO (0x100): always zero-fill for safety at ABI boundary. */
-    void *p = lkpi_kmalloc(real_sz, gfp | 0x100U);
-    if (p != NULL)
-        memset(p, 0, real_sz);
-    return p;
-#else
-    void *p = calloc(1, real_sz);
-    (void)gfp;
-    if (p != NULL && g_core_alloc_count < CORE_MAX_ALLOCS)
-        g_core_allocs[g_core_alloc_count++] = p;
-    return p;
-#endif
-}
-
-static void
-core_free_ptr(const void *ptr)
-{
-    if (ptr == NULL || (uintptr_t)ptr <= 16U)
-        return;
-#ifdef _KERNEL
-    lkpi_kfree(ptr);
-#else
-    {
-        uint32_t i;
-        for (i = 0; i < g_core_alloc_count; i++) {
-            if (g_core_allocs[i] == ptr) {
-                g_core_allocs[i] = g_core_allocs[--g_core_alloc_count];
-                free((void *)(uintptr_t)ptr);
-                return;
-            }
-        }
-    }
-#endif
-}
-
-void
-linuxdrv_core_reset_runtime(void)
+static void *core_alloc_zero(size_t size, unsigned gfp)
+{ return linuxdrv_memory_alloc(size,gfp,LINUXDRV_MEMORY_HEAP,0,NULL); }
+static void core_free_ptr(const void *p)
+{ linuxdrv_memory_free(p,LINUXDRV_MEMORY_ANY,0); }
+void linuxdrv_core_reset_runtime(void)
 {
 #ifndef _KERNEL
-    uint32_t i;
-    for (i = 0; i < g_core_alloc_count; i++)
-        free(g_core_allocs[i]);
-    g_core_alloc_count = 0;
-    g_monotonic_ns = 1000000ULL;
+    g_monotonic_ns=1000000ULL;
 #endif
-    g_sleep_poll_hook = NULL;
+    g_sleep_poll_hook=NULL;
 }
 
 void
@@ -193,13 +145,13 @@ void linuxdrv_memcpy_toio(volatile void *destination, const void *source, size_t
 void *
 linuxdrv_kmalloc(size_t size, unsigned int gfp_flags)
 {
-    return core_alloc_zero(size, gfp_flags);
+    return linuxdrv_memory_alloc(size,gfp_flags,LINUXDRV_MEMORY_HEAP,0,__builtin_return_address(0));
 }
 
 void
 linuxdrv_kfree(const void *ptr)
 {
-    core_free_ptr(ptr);
+    linuxdrv_memory_free(ptr,LINUXDRV_MEMORY_HEAP,0);
 }
 
 void *
@@ -286,41 +238,28 @@ core_noop_zero(void)
     return 0;
 }
 
-static void *
-tramp_kmalloc_noprof(size_t size, unsigned int gfp)
+static void *tramp_kmalloc_noprof(size_t size,unsigned gfp)
+{ return linuxdrv_memory_alloc(size,gfp,LINUXDRV_MEMORY_HEAP,0,__builtin_return_address(0)); }
+static void *tramp_kmalloc_cache_noprof(void *cache,unsigned gfp,size_t size)
+{ return linuxdrv_memory_cache_alloc(cache,gfp,size,__builtin_return_address(0)); }
+static void *tramp_kvmalloc_node_noprof(size_t size,void *buckets,unsigned gfp,int node)
 {
-    return core_alloc_zero(size, gfp);
+    if(node!=-1 || buckets)return NULL;
+    return linuxdrv_memory_alloc(size,gfp,size<=4194304 ? LINUXDRV_MEMORY_HEAP : LINUXDRV_MEMORY_VIRTUAL,0,__builtin_return_address(0));
 }
-
-static void *
-tramp_kmalloc_cache_noprof(void *cache, unsigned int gfp, size_t size)
+static void *tramp_vmalloc_noprof(unsigned long size)
+{ return linuxdrv_memory_alloc(size,0xcc0,LINUXDRV_MEMORY_VIRTUAL,0,__builtin_return_address(0)); }
+static void *tramp_vzalloc_noprof(unsigned long size)
+{ return linuxdrv_memory_alloc(size,0xdc0,LINUXDRV_MEMORY_VIRTUAL,0,__builtin_return_address(0)); }
+static unsigned long tramp_get_free_pages_noprof(unsigned gfp,unsigned order)
 {
-    (void)cache;
-    return core_alloc_zero(size ? size : 256U, gfp);
+    if(order>10)return 0;
+    return (unsigned long)linuxdrv_memory_alloc((size_t)4096<<order,gfp,LINUXDRV_MEMORY_PAGES,order,__builtin_return_address(0));
 }
-
-static void *
-tramp_kvmalloc_node_noprof(size_t size, unsigned int gfp, int node)
-{
-    (void)node;
-#ifdef _KERNEL
-    {
-        size_t real_sz = size ? size : 8U;
-        void *p = lkpi_kvmalloc(real_sz, gfp | 0x100U);
-        if (p != NULL)
-            memset(p, 0, real_sz);
-        return p;
-    }
-#else
-    return core_alloc_zero(size, gfp);
-#endif
-}
-
-static void *
-tramp_vzalloc_noprof(unsigned long size)
-{
-    return tramp_kvmalloc_node_noprof(size, 0x100U, -1);
-}
+static void tramp_free_pages(unsigned long address,unsigned order)
+{ linuxdrv_memory_free((void *)address,LINUXDRV_MEMORY_PAGES,order); }
+static void tramp_vfree(const void *p) { linuxdrv_memory_free(p,LINUXDRV_MEMORY_VIRTUAL,0); }
+static void tramp_kvfree(const void *p) { linuxdrv_memory_free(p,LINUXDRV_MEMORY_ANY,0); }
 
 static void *
 tramp_devm_kmalloc(void *dev, size_t size, unsigned int gfp)
@@ -328,28 +267,17 @@ tramp_devm_kmalloc(void *dev, size_t size, unsigned int gfp)
     return linuxdrv_devm_kmalloc((struct linuxdrv_device *)dev, size, gfp);
 }
 
-static void *
-tramp_kmemdup_noprof(const void *src, size_t len, unsigned int gfp)
+static void *tramp_kmemdup_noprof(const void *src,size_t len,unsigned gfp)
 {
-    void *p = core_alloc_zero(len, gfp);
-    if (p != NULL && src != NULL && len > 0)
-        memcpy(p, src, len);
+    void *p;
+    if(len && !src)return NULL;
+    p=linuxdrv_memory_alloc(len,gfp,LINUXDRV_MEMORY_HEAP,0,__builtin_return_address(0));
+    if(p && len)memcpy(p,src,len);
     return p;
 }
-
-static void *
-tramp_krealloc_noprof(const void *p, size_t new_size, unsigned int gfp)
-{
-    void *np = core_alloc_zero(new_size, gfp);
-    (void)p;
-    return np;
-}
-
-static void
-tramp_kfree(const void *p)
-{
-    core_free_ptr(p);
-}
+static void *tramp_krealloc_noprof(const void *p,size_t size,unsigned gfp)
+{ return linuxdrv_memory_realloc(p,size,gfp,__builtin_return_address(0)); }
+static void tramp_kfree(const void *p) { linuxdrv_memory_free(p,LINUXDRV_MEMORY_HEAP,0); }
 
 static int tramp_dma_set_mask(void *dev, uint64_t mask)
 { return linuxdrv_dma_set_mask(dev, mask, 0); }
@@ -536,7 +464,7 @@ static const struct linuxdrv_symbol g_core_syms[] = {
     CORE_DATA(arm64_use_ng_mappings, g_lnx_arm64_use_ng_mappings),
     { "jiffies", (uintptr_t)&linuxdrv_timer_jiffies, LDRV_ABI_CRC_jiffies,
       0U, 0U, sizeof(linuxdrv_timer_jiffies), LINUXDRV_EM_X86_64 },
-    CORE_DATA(kmalloc_caches, g_lnx_kmalloc_caches),
+    { "kmalloc_caches", (uintptr_t)linuxdrv_memory_caches, LDRV_ABI_CRC_kmalloc_caches, 0U, 0U, sizeof(linuxdrv_memory_caches), LINUXDRV_EM_X86_64 },
     CORE_DATA(memstart_addr, g_lnx_memstart_addr),
     CORE_DATA(param_ops_bool, g_lnx_param_ops_bool),
     CORE_DATA(param_ops_charp, g_lnx_param_ops_charp),
@@ -564,9 +492,13 @@ static const struct linuxdrv_symbol g_core_syms[] = {
     SYNC_FN(mutex_trylock, linuxdrv_sync_mutex_trylock),
     CORE_FN(__arch_copy_from_user, tramp_copy_from_user_wrap),
     CORE_FN(__arch_copy_to_user, tramp_copy_to_user_wrap),
-    CORE_FN(__kmalloc_cache_noprof, tramp_kmalloc_cache_noprof),
-    CORE_FN(__kmalloc_noprof, tramp_kmalloc_noprof),
-    CORE_FN(__kvmalloc_node_noprof, tramp_kvmalloc_node_noprof),
+    SYNC_FN(__kmalloc_cache_noprof, tramp_kmalloc_cache_noprof),
+    SYNC_FN(__kmalloc_noprof, tramp_kmalloc_noprof),
+    SYNC_FN(__kmalloc_large_noprof, tramp_kmalloc_noprof),
+    SYNC_FN(vmalloc_noprof, tramp_vmalloc_noprof),
+    SYNC_FN(get_free_pages_noprof, tramp_get_free_pages_noprof),
+    SYNC_FN(free_pages, tramp_free_pages),
+    SYNC_FN(__kvmalloc_node_noprof, tramp_kvmalloc_node_noprof),
     CORE_FN(__memcpy_toio, tramp_memcpy_wrap),
     SYNC_FN(ioread32, linuxdrv_ioread32),
     SYNC_FN(iowrite32, linuxdrv_iowrite32),
@@ -600,13 +532,13 @@ static const struct linuxdrv_symbol g_core_syms[] = {
     SYNC_FN(dma_free_attrs, linuxdrv_dma_free_attrs),
     SYNC_FN(dma_set_coherent_mask, tramp_dma_set_coherent_mask),
     SYNC_FN(dma_set_mask, tramp_dma_set_mask),
-    CORE_FN(kfree, tramp_kfree),
-    CORE_FN(kmemdup_noprof, tramp_kmemdup_noprof),
-    CORE_FN(krealloc_noprof, tramp_krealloc_noprof),
+    SYNC_FN(kfree, tramp_kfree),
+    SYNC_FN(kmemdup_noprof, tramp_kmemdup_noprof),
+    SYNC_FN(krealloc_noprof, tramp_krealloc_noprof),
     CORE_FN(ktime_get, tramp_ktime_get_raw),
     CORE_FN(ktime_get_mono_fast_ns, tramp_ktime_get_raw),
     CORE_FN(ktime_get_raw, tramp_ktime_get_raw),
-    CORE_FN(kvfree, tramp_kfree),
+    SYNC_FN(kvfree, tramp_kvfree),
     CORE_FN(memcpy, tramp_memcpy_wrap),
     CORE_FN(memset, tramp_memset_wrap),
     CORE_FN(release_firmware, tramp_release_fw_wrap),
@@ -620,8 +552,8 @@ static const struct linuxdrv_symbol g_core_syms[] = {
     CORE_FN(strncpy, tramp_strncpy_wrap),
     CORE_FN(synchronize_rcu, linuxdrv_synchronize_rcu),
     CORE_FN(usleep_range_state, tramp_usleep_range_state),
-    CORE_FN(vfree, tramp_kfree),
-    CORE_FN(vzalloc_noprof, tramp_vzalloc_noprof),
+    SYNC_FN(vfree, tramp_vfree),
+    SYNC_FN(vzalloc_noprof, tramp_vzalloc_noprof),
 
     CORE_STUB(__const_udelay),
     CORE_STUB(__devm_add_action),
@@ -752,11 +684,8 @@ static struct linuxdrv_kbi_provider g_core_provider = {
 struct linuxdrv_kbi_provider *
 linuxdrv_core_provider_get(void)
 {
-    size_t i;
     g_lnx_system_wq = (uintptr_t)linuxdrv_workqueue_system(0);
     g_lnx_system_unbound_wq = (uintptr_t)linuxdrv_workqueue_system(1);
-    for (i = 0; i < 64U; i++)
-        g_lnx_kmalloc_caches[i] = 0x4b4d434143484500ULL + i;
     return &g_core_provider;
 }
 

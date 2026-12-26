@@ -9,6 +9,11 @@ static const char license[] __attribute__((used,section(".modinfo")))="license=D
 struct version { unsigned long crc; char name[56]; };
 #define VERSION(n) {LDRV_ABI_CRC_##n,#n}
 static const struct version versions[] __attribute__((used,section("__versions")))={
+    VERSION(__kmalloc_noprof),VERSION(__kmalloc_cache_noprof),VERSION(__kmalloc_large_noprof),VERSION(kmalloc_caches),
+    VERSION(kfree),VERSION(kvfree),VERSION(krealloc_noprof),VERSION(kmemdup_noprof),VERSION(vmalloc_noprof),VERSION(vfree),
+    VERSION(vzalloc_noprof),VERSION(__kvmalloc_node_noprof),VERSION(get_free_pages_noprof),VERSION(free_pages),
+    VERSION(_raw_spin_lock_irqsave),VERSION(_raw_spin_unlock_irqrestore),
+    {0x6b78000a,"fixture_pci_memory_check"},
     VERSION(__pci_register_driver),VERSION(pci_enable_device),VERSION(pci_enable_device_mem),
     VERSION(pci_disable_device),VERSION(pci_request_regions),VERSION(pci_release_regions),
     VERSION(pci_iomap),VERSION(pci_iounmap),VERSION(pci_dev_get),VERSION(pci_dev_put),VERSION(pci_get_slot),
@@ -25,6 +30,79 @@ static const struct version versions[] __attribute__((used,section("__versions")
     VERSION(dma_alloc_attrs),VERSION(dma_free_attrs),VERSION(dma_set_mask),VERSION(dma_set_coherent_mask),
     {0x6b780004,"fixture_pci_retained_ref"},{0x6b780005,"fixture_pci_pause"}
 };
+extern void *__kmalloc_noprof(unsigned long,unsigned),*__kmalloc_large_noprof(unsigned long,unsigned);
+extern void *__kmalloc_cache_noprof(void *,unsigned,unsigned long);
+extern void *kmalloc_caches[56];
+extern void kfree(const void *),kvfree(const void *),vfree(const void *),free_pages(unsigned long,unsigned);
+extern void *vmalloc_noprof(unsigned long),*vzalloc_noprof(unsigned long),*__kvmalloc_node_noprof(unsigned long,void *,unsigned,int);
+extern void *krealloc_noprof(const void *,unsigned long,unsigned),*kmemdup_noprof(const void *,unsigned long,unsigned);
+extern unsigned long get_free_pages_noprof(unsigned,unsigned),_raw_spin_lock_irqsave(void *);
+extern void _raw_spin_unlock_irqrestore(void *,unsigned long);
+extern int fixture_pci_memory_check(void *,unsigned long,int),fixture_pci_irqs_enabled(void);
+static unsigned memory_spin;
+static unsigned char *exit_memory,*leaked_memory;
+static unsigned char *atomic_allocations[256];
+static int test_memory(void)
+{
+    unsigned char *p,*q;unsigned n,cycle;unsigned long flags,page;int atomic_error=0;
+    /* First allocation is in atomic context: owner and cleanup registration
+     * must also avoid native malloc/free. Exhaustion fails without corruption. */
+    for(cycle=0;cycle<2;cycle++) {
+        flags=_raw_spin_lock_irqsave(&memory_spin);
+        for(n=0;n<256;n++) {
+            atomic_allocations[n]=__kmalloc_noprof(64,0x920);
+            if(!atomic_allocations[n])atomic_error=1;
+            else if(atomic_allocations[n][0])atomic_error=1;
+            else atomic_allocations[n][0]=71;
+        }
+        if(__kmalloc_noprof(64,0x920))atomic_error=1;
+        for(n=0;n<256;n++)kfree(atomic_allocations[n]);
+        _raw_spin_unlock_irqrestore(&memory_spin,flags);
+        if(atomic_error)return -101;
+    }
+    /* Inline IRQ masking has no FreeBSD critical nesting counter. */
+    __asm__ volatile("pushfq; popq %0; cli":"=r"(flags)::"memory");
+    p=__kmalloc_noprof(64,0x920);
+    atomic_error=!p || fixture_pci_irqs_enabled();
+    kfree(p);
+    __asm__ volatile("pushq %0; popfq"::"r"(flags):"memory","cc");
+    if(atomic_error)return -123;
+    p=__kmalloc_noprof(64,0xdc0);q=vmalloc_noprof(8192);if(!p || !q)return -102;
+    flags=_raw_spin_lock_irqsave(&memory_spin);
+    kfree(p);vfree(q); /* Native frees must be deferred to thread context. */
+    _raw_spin_unlock_irqrestore(&memory_spin,flags);
+    p=__kmalloc_cache_noprof(kmalloc_caches[5],0xdc0,24);
+    if(!p || fixture_pci_memory_check(p,24,1))return -103;
+    for(n=0;n<24;n++)if(p[n])return -104;
+    for(n=0;n<24;n++)p[n]=(unsigned char)(n+31);
+    q=krealloc_noprof(p,32768,0xdc0);if(!q || fixture_pci_memory_check(q,32768,1))return -105;
+    for(n=0;n<24;n++)if(q[n]!=(unsigned char)(n+31))return -106;
+    for(n=24;n<32768;n++)if(q[n])return -107;
+    if(krealloc_noprof(q,~0UL,0xcc0))return -108;
+    p=kmemdup_noprof(q,32768,0xcc0);if(!p)return -109;
+    for(n=0;n<32768;n++)if(p[n]!=q[n])return -110;kfree(p);kfree(q);
+    p=__kmalloc_large_noprof(65536,0xdc0);if(!p || fixture_pci_memory_check(p,65536,1))return -111;kfree(p);
+    if(__kmalloc_noprof(64,0x8000) || __kmalloc_cache_noprof((void *)1,0xcc0,24) ||
+        __kmalloc_cache_noprof(kmalloc_caches[5],0xcc0,64))return -112;
+    flags=_raw_spin_lock_irqsave(&memory_spin);
+    p=__kmalloc_noprof(64,0x920);
+    if(!p || fixture_pci_irqs_enabled())atomic_error=1;
+    if(p)for(n=0;n<64;n++)if(p[n])atomic_error=1;
+    kfree(p);_raw_spin_unlock_irqrestore(&memory_spin,flags);
+    if(atomic_error)return -113;
+    p=vmalloc_noprof(12289);if(!p || fixture_pci_memory_check(p,12289,0))return -114;vfree(p);
+    p=vzalloc_noprof(8192);if(!p)return -115;for(n=0;n<8192;n++)if(p[n])return -116;kvfree(p);
+    p=__kvmalloc_node_noprof(65536,0,0xdc0,-1);if(!p)return -117;kvfree(p);
+    if(__kvmalloc_node_noprof(64,(void *)1,0xcc0,-1))return -118;
+    page=get_free_pages_noprof(0xdc0,2);if(!page || (page&16383) || fixture_pci_memory_check((void *)page,16384,1))return -119;
+    for(n=0;n<16384;n++)if(((unsigned char *)page)[n])return -120;
+    /* Mismatched order must retain the allocation and its contents. */
+    ((unsigned char *)page)[0]=71;free_pages(page,1);if(((unsigned char *)page)[0]!=71)return -121;free_pages(page,2);
+    exit_memory=__kmalloc_noprof(64,0xdc0);leaked_memory=__kmalloc_noprof(64,0xdc0);
+    if(!exit_memory || !leaked_memory)return -122;
+    exit_memory[0]=0xad;leaked_memory[0]=0x71;
+    return 0;
+}
 extern int __pci_register_driver(void *,void *,const char *);
 extern int pci_enable_device(void *),pci_enable_device_mem(void *);
 extern void pci_disable_device(void *),pci_set_master(void *);
@@ -313,6 +391,7 @@ int init_module(void)
 {
     void *object;
     int error;
+    error=test_memory();if(error)return error;
     __asm__ volatile("movq $driver,%0":"=r"(object));
     /* Synthetic vendor ffff must never match a real present PCI function. */
     ids[0].vendor=fixture_pci_mode()==0 ? 0xffff : fixture_pci_mode()==2 ? 0x1234 : 0x1b36;
@@ -331,6 +410,8 @@ int init_module(void)
 }
 void cleanup_module(void)
 {
+    if(!exit_memory || !leaked_memory || exit_memory[0]!=0xad || leaked_memory[0]!=0x71)fixture_pci_event(5);
+    kfree(exit_memory);exit_memory=0; /* leaked_memory tests post-exit fallback. */
     /* The provider has already retired devices and registrations before exit. */
     if(fixture_pci_alsa_cards()!=1 || !exit_card)fixture_pci_event(5);
     else if(**(unsigned long **)((char *)exit_card+LDRV_ABI_SND_CARD_PRIVATE_DATA)!=0xadcafe1234UL)

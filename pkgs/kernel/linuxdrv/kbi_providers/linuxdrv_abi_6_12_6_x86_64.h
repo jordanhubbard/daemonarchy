@@ -6,6 +6,21 @@
  */
 #ifndef LINUXDRV_ABI_6_12_6_X86_64_H
 #define LINUXDRV_ABI_6_12_6_X86_64_H
+#define LDRV_ABI_CRC_kmalloc_caches 0x39520690U
+#define LDRV_ABI_CRC___kmalloc_cache_noprof 0x545408a0U
+#define LDRV_ABI_CRC___kmalloc_noprof 0x52c5c991U
+#define LDRV_ABI_CRC___kmalloc_large_noprof 0x441d0de9U
+#define LDRV_ABI_CRC___kvmalloc_node_noprof 0x31f2a14cU
+#define LDRV_ABI_CRC_kmemdup_noprof 0xa8ade12bU
+#define LDRV_ABI_CRC_krealloc_noprof 0x847188e8U
+#define LDRV_ABI_CRC_kfree 0x037a0cbaU
+#define LDRV_ABI_CRC_kvfree 0x7aa1756eU
+#define LDRV_ABI_CRC_vfree 0x999e8297U
+#define LDRV_ABI_CRC_vzalloc_noprof 0xbee3ddd5U
+#define LDRV_ABI_CRC_vmalloc_noprof 0x1b2fa1a9U
+#define LDRV_ABI_CRC_get_free_pages_noprof 0xccf69887U
+#define LDRV_ABI_CRC_free_pages 0x4302d0ebU
+
 #define LDRV_ABI_SG_SIZE 32U
 #define LDRV_ABI_SG_PAGE 0U
 #define LDRV_ABI_SG_OFFSET 8U

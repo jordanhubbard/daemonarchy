@@ -144,6 +144,37 @@ struct linuxdrv_cleanup {
     uintptr_t runner;
     unsigned references, state; /* registered=0, running=1, done=2 */
 };
+#ifdef _KERNEL
+/* Cleanup admission can originate under a foreign IRQ-saving spin lock.
+ * Native malloc/free are forbidden there, including with M_NOWAIT. */
+#define LDRV_CLEANUP_SLOTS 1024U
+static struct linuxdrv_cleanup cleanup_pool[LDRV_CLEANUP_SLOTS];
+static unsigned char cleanup_pool_used[LDRV_CLEANUP_SLOTS];
+#endif
+static struct linuxdrv_cleanup *cleanup_allocate(void)
+{
+#ifdef _KERNEL
+    unsigned i;struct linuxdrv_cleanup *p=NULL;
+    callback_lock();
+    for(i=0;i<LDRV_CLEANUP_SLOTS;i++)if(!cleanup_pool_used[i]) {
+        cleanup_pool_used[i]=1;p=&cleanup_pool[i];memset(p,0,sizeof(*p));break;
+    }
+    callback_unlock();return p;
+#else
+    return LDRV_ZALLOC(sizeof(struct linuxdrv_cleanup));
+#endif
+}
+static void cleanup_deallocate(struct linuxdrv_cleanup *p)
+{
+#ifdef _KERNEL
+    size_t i=(size_t)(p-cleanup_pool);
+    KASSERT(i<LDRV_CLEANUP_SLOTS,("linuxdrv invalid cleanup pool pointer"));
+    callback_lock();KASSERT(cleanup_pool_used[i],("linuxdrv duplicate cleanup free"));
+    cleanup_pool_used[i]=0;callback_unlock();
+#else
+    LDRV_FREE(p);
+#endif
+}
 static uintptr_t cleanup_thread(void)
 {
 #ifdef _KERNEL
@@ -168,14 +199,14 @@ int linuxdrv_callback_add_cleanup(struct linuxdrv_callback_ref *owner,
     if (out == NULL) return LINUXDRV_ERR_INVAL;
     *out = NULL;
     if (owner == NULL || function == NULL) return LINUXDRV_ERR_INVAL;
-    cleanup = LDRV_ZALLOC(sizeof(*cleanup));
+    cleanup = cleanup_allocate();
     if (cleanup == NULL) return LINUXDRV_ERR_NOMEM;
     cleanup->function = function; cleanup->argument = argument;
     cleanup->owner = owner; cleanup->references = 2; /* caller and owner list */
     callback_lock();
     cleanup_require(owner->references != 0);
     if (owner->closing) {
-        callback_unlock(); LDRV_FREE(cleanup); return LINUXDRV_ERR_BUSY;
+        callback_unlock(); cleanup_deallocate(cleanup); return LINUXDRV_ERR_BUSY;
     }
     cleanup->next = owner->cleanups;
     owner->cleanups = cleanup;
@@ -198,7 +229,7 @@ void linuxdrv_cleanup_put(struct linuxdrv_cleanup *cleanup)
     cleanup_require(cleanup->references != 0);
     remaining = --cleanup->references;
     callback_unlock();
-    if (remaining == 0) LDRV_FREE(cleanup);
+    if (remaining == 0) cleanup_deallocate(cleanup);
 }
 void linuxdrv_cleanup_run(struct linuxdrv_cleanup *cleanup)
 {

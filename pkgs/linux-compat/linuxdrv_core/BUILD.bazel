@@ -9,6 +9,7 @@ kmod(
     srcs = [
         "l:linuxdrv_core_kmod.c",
         "s:compat/linuxkpi/kbi_providers/linuxdrv_core_kbi.c",
+        "s:compat/linuxkpi/kbi_providers/linuxdrv_memory.c",
         "s:compat/linuxkpi/kbi_providers/linuxdrv_sync.c",
         "s:compat/linuxkpi/kbi_providers/linuxdrv_timer.c",
         "s:compat/linuxkpi/kbi_providers/linuxdrv_workqueue.c",

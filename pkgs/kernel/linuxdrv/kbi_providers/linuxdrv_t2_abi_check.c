@@ -2,6 +2,8 @@
  * Compile with the pinned upstream Linux headers, never as kernel source.
  * This checks measured numeric ABI facts without importing Linux definitions.
  */
+#include <linux/slab.h>
+#include <linux/gfp.h>
 #include <linux/pci.h>
 #include <linux/dma-mapping.h>
 #include <linux/scatterlist.h>
@@ -13,6 +15,23 @@
 #include <linux/workqueue.h>
 #include <linux/io.h>
 #include "linuxdrv_abi_6_12_6_x86_64.h"
+_Static_assert(sizeof(kmalloc_caches)==448 && NR_KMALLOC_TYPES==4 && KMALLOC_SHIFT_HIGH==13 && KMALLOC_SHIFT_LOW==3, "kmalloc cache table");
+_Static_assert(KMALLOC_NORMAL==0 && KMALLOC_RECLAIM==1 && KMALLOC_DMA==2 && KMALLOC_CGROUP==3, "kmalloc types");
+_Static_assert(KMALLOC_MAX_SIZE==4194304 && KMALLOC_MAX_CACHE_SIZE==8192 && MAX_PAGE_ORDER==10, "allocation limits");
+_Static_assert(__GFP_ZERO==0x100 && __GFP_DIRECT_RECLAIM==0x400 && __GFP_NOWARN==0x2000 && __GFP_NORETRY==0x10000 && __GFP_RETRY_MAYFAIL==0x4000 && ARCH_KMALLOC_MINALIGN==8, "allocation flags/alignment");
+_Static_assert(__builtin_types_compatible_p(typeof(&__kmalloc_cache_noprof), void *(*)(struct kmem_cache *, gfp_t, size_t)), "cache allocation ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&__kmalloc_large_noprof), void *(*)(size_t,gfp_t)), "large allocation ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&__kmalloc_noprof), void *(*)(size_t,gfp_t)), "allocation ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&__kvmalloc_node_noprof), void *(*)(size_t,kmem_buckets *,gfp_t,int)), "kvmalloc ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&krealloc_noprof), void *(*)(const void *,size_t,gfp_t)), "reallocation ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&get_free_pages_noprof), unsigned long (*)(gfp_t,unsigned int)), "page allocation ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&free_pages), void (*)(unsigned long,unsigned int)), "page free ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&vmalloc_noprof), void *(*)(unsigned long)), "vmalloc ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&vzalloc_noprof), void *(*)(unsigned long)), "vzalloc ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&kfree), void (*)(const void *)), "kfree ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&kvfree), void (*)(const void *)), "kvfree ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&vfree), void (*)(const void *)), "vfree ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&kmemdup_noprof), void *(*)(const void *,size_t,gfp_t)), "kmemdup ABI");
 #define SIZE(n,t) _Static_assert(sizeof(struct t) == LDRV_ABI_##n, #n)
 #define OFF(n,t,f) _Static_assert(__builtin_offsetof(struct t,f) == LDRV_ABI_##n, #n)
 _Static_assert(__builtin_types_compatible_p(typeof(&ioread32), unsigned int (*)(const void *)), "ioread32 ABI");
