@@ -3,15 +3,49 @@
  */
 #include <sys/param.h>
 #include <sys/systm.h>
+#include <sys/callout.h>
 #include <sys/errno.h>
 #include <sys/kernel.h>
 #include <sys/malloc.h>
 #include <sys/module.h>
 #include <sys/priority.h>
 #include <sys/taskqueue.h>
+#include <sys/sysctl.h>
 #include <machine/cpufunc.h>
 #include <machine/psl.h>
 #include <compat/linuxkpi/include/linuxdrv_core.h>
+
+static struct callout wait_clock;
+static void *wait_head;
+static unsigned *wait_condition;
+static unsigned wait_attempts,wait_irq_seen,wait_sleep_seen;
+static struct linuxdrv_loader_ctx *retained_ctx;
+static int passed;
+SYSCTL_DECL(_compat_linuxdrv);
+SYSCTL_INT(_compat_linuxdrv,OID_AUTO,sync_test_passed,CTLFLAG_RD,&passed,0,"Synchronization/wait fixture passed");
+static void wait_clock_fire(void *argument __unused)
+{
+    register_t flags;
+    if(!linuxdrv_wait_sleepers() && ++wait_attempts<100) {
+        callout_reset_sbt(&wait_clock,SBT_1MS,0,wait_clock_fire,NULL,C_DIRECT_EXEC);return;
+    }
+    /* Model the primary IRQ contract explicitly; a direct callout does not
+     * itself promise that x86 IF is clear on every native clock path. */
+    flags=intr_disable();
+    wait_irq_seen=(read_rflags()&PSL_I)==0;
+    wait_sleep_seen=linuxdrv_wait_sleepers()!=0;
+    __atomic_store_n(wait_condition,1,__ATOMIC_RELEASE);
+    (void)linuxdrv_wait_wake(wait_head,3,0,NULL);
+    intr_restore(flags);
+}
+static int fixture_wait_arm(void *head,void *condition)
+{
+    wait_head=head;wait_condition=condition;wait_attempts=wait_irq_seen=wait_sleep_seen=0;
+    callout_reset_sbt(&wait_clock,SBT_1MS*10,0,wait_clock_fire,NULL,C_DIRECT_EXEC);return 0;
+}
+static const struct linuxdrv_symbol wait_helper={
+    "fixture_wait_arm",(uintptr_t)(const void *)&fixture_wait_arm,0x6b790001,1,0,0,LINUXDRV_EM_X86_64
+};
 
 struct foreign_object { uint64_t words[4]; };
 struct worker {
@@ -83,18 +117,24 @@ static int foreign_test(void)
     struct linuxdrv_loaded_module *module = NULL;
     char digest[LINUXDRV_SHA256_HEX_LEN];
     int error, cleanup_error;
+    unsigned rejected=linuxdrv_wait_rejections();
     if (ctx == NULL) return ENOMEM;
+    callout_init(&wait_clock,1);
     linuxdrv_sha256_hex(native_fixture, sizeof(native_fixture), digest);
     error = linuxdrv_core_register_kbi(ctx);
+    if (!error) error = linuxdrv_loader_register_symbols(ctx,&wait_helper,1);
     if (!error) error = linuxdrv_loader_allow_sha256(ctx, digest);
     if (!error) error = linuxdrv_elf_load_buffer(ctx, native_fixture,
         sizeof(native_fixture), "", 0, &module);
     if (!error) error = linuxdrv_module_init_run(module);
+    callout_drain(&wait_clock);
+    if(!error && (!wait_irq_seen || !wait_sleep_seen || linuxdrv_wait_rejections()!=rejected+1))error=EIO;
     if (module != NULL) {
         cleanup_error = linuxdrv_module_unload(module);
         if (!error) error = cleanup_error;
     }
     cleanup_error = linuxdrv_loader_ctx_destroy(ctx);
+    if(cleanup_error)retained_ctx=ctx;
     if (!error) error = cleanup_error;
     if (error) printf("linuxdrv_sync_test: foreign fixture failed %d\n", error);
     return error ? EIO : 0;
@@ -105,10 +145,13 @@ static int test_modevent(module_t mod __unused, int event, void *arg __unused)
     uint32_t spin = 0;
     unsigned long before, saved;
     int error;
-    if (event == MOD_UNLOAD) return 0;
+    if (event == MOD_UNLOAD) {
+        if(retained_ctx && linuxdrv_loader_ctx_destroy(retained_ctx))return EBUSY;
+        retained_ctx=NULL;return 0;
+    }
     if (event != MOD_LOAD) return EOPNOTSUPP;
     error = foreign_test();
-    if (error) return error;
+    if (error) return retained_ctx ? 0 : error;
     init_completion(&completion);
     before = read_rflags();
     saved = linuxdrv_sync_spin_lock_irqsave(&spin);
@@ -119,9 +162,10 @@ static int test_modevent(module_t mod __unused, int event, void *arg __unused)
     if (!linuxdrv_sync_try_wait(&completion)) error = EIO;
     if (!error) error = concurrency_test(0);
     if (!error) error = concurrency_test(1);
-    if (!error && !linuxdrv_sync_quiescent()) error = EBUSY;
+    if (!error && (!linuxdrv_sync_quiescent() || !linuxdrv_wait_quiescent())) error = EBUSY;
+    passed=error==0;
     if (!error) printf("linuxdrv_sync_test: PASS: foreign CRC-bound calls, "
-        "contended kernel mutex/spin locks, completions and IRQ restore\n");
+        "contended kernel mutex/spin locks, completions, prepared waits, timeouts, direct IRQ wake and IRQ restore\n");
     return error;
 }
 static moduledata_t test_module = { "linuxdrv_sync_test", test_modevent, NULL };

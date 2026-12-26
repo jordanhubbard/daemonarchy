@@ -30,6 +30,14 @@ extern void _raw_spin_lock(void *);
 extern void _raw_spin_unlock(void *);
 extern unsigned long _raw_spin_lock_irqsave(void *);
 extern void _raw_spin_unlock_irqrestore(void *, unsigned long);
+extern void __init_waitqueue_head(void *,const char *,void *);
+extern void init_wait_entry(void *,int);
+extern long prepare_to_wait_event(void *,void *,int);
+extern void finish_wait(void *,void *);
+extern int __wake_up(void *,unsigned,int,void *);
+extern long schedule_timeout(long);
+extern void schedule(void);
+extern int fixture_wait_arm(void *,void *);
 struct version { unsigned long crc; char name[56]; };
 #define VERSION(n) { LDRV_ABI_CRC_##n, #n }
 static const struct version versions[] __attribute__((used, section("__versions"))) = {
@@ -37,11 +45,52 @@ static const struct version versions[] __attribute__((used, section("__versions"
     VERSION(__init_swait_queue_head), VERSION(complete), VERSION(complete_all),
     VERSION(wait_for_completion), VERSION(wait_for_completion_timeout), VERSION(try_wait_for_completion),
     VERSION(_raw_spin_lock), VERSION(_raw_spin_unlock), VERSION(_raw_spin_lock_irqsave),
-    VERSION(_raw_spin_unlock_irqrestore)
+    VERSION(_raw_spin_unlock_irqrestore),
+    VERSION(__init_waitqueue_head),VERSION(init_wait_entry),VERSION(prepare_to_wait_event),
+    VERSION(finish_wait),VERSION(__wake_up),VERSION(schedule),VERSION(schedule_timeout),
+    {0x6b790001,"fixture_wait_arm"}
 };
 static _Alignas(8) unsigned char mutex_object[LDRV_ABI_MUTEX_SIZE];
 static _Alignas(8) unsigned char completion_object[LDRV_ABI_COMPLETION_SIZE];
 static unsigned spin_word;
+static _Alignas(8) unsigned char wait_head[LDRV_ABI_WAIT_HEAD_SIZE];
+static unsigned wait_condition;
+static int test_wait(void)
+{
+    _Alignas(8) unsigned char entry[LDRV_ABI_WAIT_ENTRY_SIZE];
+    unsigned long flags;long timeout=250;int error=0;
+    __init_waitqueue_head(wait_head,"foreign wait",(void *)0);init_wait_entry(entry,0);
+    if(prepare_to_wait_event(wait_head,entry,2))return -22;
+    if(*(void **)(wait_head+LDRV_ABI_WAIT_HEAD_LIST)==wait_head+LDRV_ABI_WAIT_HEAD_LIST)error=-22;
+    flags=_raw_spin_lock_irqsave(&spin_word);
+    if(__wake_up(wait_head,3,1,(void *)0))error=-22;
+    if(schedule_timeout(1)!=0)error=-22; /* Must reject sleep with IF masked. */
+    _raw_spin_unlock_irqrestore(&spin_word,flags);
+    schedule(); /* Wake-before-sleep must not be lost. */
+    finish_wait(wait_head,entry);
+    if(error)return error;
+    if(*(void **)(wait_head+LDRV_ABI_WAIT_HEAD_LIST)!=wait_head+LDRV_ABI_WAIT_HEAD_LIST)return -22;
+    if(prepare_to_wait_event(wait_head,entry,2))return -22;
+    if(schedule_timeout(1)!=0)error=-22;
+    finish_wait(wait_head,entry);if(error)return error;
+    if(prepare_to_wait_event(wait_head,entry,2))return -22;
+    if(fixture_wait_arm(wait_head,&wait_condition))error=-22;
+    while(!error) {
+        if(prepare_to_wait_event(wait_head,entry,2)) { error=-22;break; }
+        if(__atomic_load_n(&wait_condition,__ATOMIC_ACQUIRE))break;
+        timeout=schedule_timeout(timeout);if(!timeout)error=-110;
+    }
+    finish_wait(wait_head,entry);if(error)return error;
+    __atomic_store_n(&wait_condition,0,__ATOMIC_RELEASE);
+    if(prepare_to_wait_event(wait_head,entry,2))return -22;
+    if(fixture_wait_arm(wait_head,&wait_condition))error=-22;
+    while(!error) {
+        if(prepare_to_wait_event(wait_head,entry,2)) { error=-22;break; }
+        if(__atomic_load_n(&wait_condition,__ATOMIC_ACQUIRE))break;
+        schedule();
+    }
+    finish_wait(wait_head,entry);return error;
+}
 static int test_sync(void)
 {
     unsigned long flags;
@@ -64,7 +113,7 @@ static int test_sync(void)
     _raw_spin_lock(&spin_word); _raw_spin_unlock(&spin_word);
     flags = _raw_spin_lock_irqsave(&spin_word);
     _raw_spin_unlock_irqrestore(&spin_word, flags);
-    return spin_word ? -22 : 0;
+    return spin_word ? -22 : test_wait();
 }
 #endif
 

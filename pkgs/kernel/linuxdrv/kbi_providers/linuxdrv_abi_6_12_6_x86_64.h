@@ -6,6 +6,20 @@
  */
 #ifndef LINUXDRV_ABI_6_12_6_X86_64_H
 #define LINUXDRV_ABI_6_12_6_X86_64_H
+#define LDRV_ABI_WAIT_HEAD_SIZE 24U
+#define LDRV_ABI_WAIT_HEAD_LIST 8U
+#define LDRV_ABI_WAIT_ENTRY_SIZE 40U
+#define LDRV_ABI_WAIT_ENTRY_PRIVATE 8U
+#define LDRV_ABI_WAIT_ENTRY_FUNC 16U
+#define LDRV_ABI_WAIT_ENTRY_LIST 24U
+#define LDRV_ABI_CRC___init_waitqueue_head 0xd9a5ea54U
+#define LDRV_ABI_CRC_init_wait_entry 0xfe487975U
+#define LDRV_ABI_CRC_prepare_to_wait_event 0x8c26d495U
+#define LDRV_ABI_CRC_finish_wait 0x92540fbfU
+#define LDRV_ABI_CRC___wake_up 0xe2964344U
+#define LDRV_ABI_CRC_autoremove_wake_function 0xad73041fU
+#define LDRV_ABI_CRC_schedule 0x01000e51U
+#define LDRV_ABI_CRC_schedule_timeout 0x8ddd8aadU
 #define LDRV_ABI_PCM_TRIGGER_START 1U
 #define LDRV_ABI_PCM_TRIGGER_STOP 0U
 #define LDRV_ABI_CRC_kmalloc_caches 0x39520690U

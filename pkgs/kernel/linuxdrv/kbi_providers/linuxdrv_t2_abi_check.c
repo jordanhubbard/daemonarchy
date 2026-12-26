@@ -14,6 +14,8 @@
 #include <linux/completion.h>
 #include <linux/timer.h>
 #include <linux/workqueue.h>
+#include <linux/wait.h>
+#include <linux/sched.h>
 #include <linux/io.h>
 #include "linuxdrv_abi_6_12_6_x86_64.h"
 _Static_assert(sizeof(kmalloc_caches)==448 && NR_KMALLOC_TYPES==4 && KMALLOC_SHIFT_HIGH==13 && KMALLOC_SHIFT_LOW==3, "kmalloc cache table");
@@ -36,6 +38,22 @@ _Static_assert(__builtin_types_compatible_p(typeof(&kmemdup_noprof), void *(*)(c
 _Static_assert(SNDRV_PCM_TRIGGER_START==LDRV_ABI_PCM_TRIGGER_START && SNDRV_PCM_TRIGGER_STOP==LDRV_ABI_PCM_TRIGGER_STOP, "PCM trigger commands");
 #define SIZE(n,t) _Static_assert(sizeof(struct t) == LDRV_ABI_##n, #n)
 #define OFF(n,t,f) _Static_assert(__builtin_offsetof(struct t,f) == LDRV_ABI_##n, #n)
+SIZE(WAIT_HEAD_SIZE,wait_queue_head);
+OFF(WAIT_HEAD_LIST,wait_queue_head,head);
+SIZE(WAIT_ENTRY_SIZE,wait_queue_entry);
+OFF(WAIT_ENTRY_PRIVATE,wait_queue_entry,private);
+OFF(WAIT_ENTRY_FUNC,wait_queue_entry,func);
+OFF(WAIT_ENTRY_LIST,wait_queue_entry,entry);
+_Static_assert(__builtin_offsetof(struct wait_queue_entry,flags)==0 && WQ_FLAG_EXCLUSIVE==1, "wait flags ABI");
+_Static_assert(TASK_RUNNING==0 && TASK_INTERRUPTIBLE==1 && TASK_UNINTERRUPTIBLE==2 && MAX_SCHEDULE_TIMEOUT==0x7fffffffffffffffL, "wait task-state profile");
+_Static_assert(__builtin_types_compatible_p(typeof(&__init_waitqueue_head),void (*)(struct wait_queue_head *,const char *,struct lock_class_key *)), "wait-head init ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&init_wait_entry),void (*)(struct wait_queue_entry *,int)), "wait-entry init ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&prepare_to_wait_event),long (*)(struct wait_queue_head *,struct wait_queue_entry *,int)), "wait prepare ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&finish_wait),void (*)(struct wait_queue_head *,struct wait_queue_entry *)), "wait finish ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&__wake_up),int (*)(struct wait_queue_head *,unsigned,int,void *)), "wait wake ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&autoremove_wake_function),int (*)(struct wait_queue_entry *,unsigned,int,void *)), "wait autoremove ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&schedule),void (*)(void)), "schedule ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&schedule_timeout),long (*)(long)), "schedule timeout ABI");
 _Static_assert(__builtin_types_compatible_p(typeof(&ioread32), unsigned int (*)(const void *)), "ioread32 ABI");
 _Static_assert(__builtin_types_compatible_p(typeof(&iowrite32), void (*)(u32, void *)), "iowrite32 ABI");
 _Static_assert(__builtin_types_compatible_p(typeof(&memcpy_fromio), void (*)(void *, const volatile void *, size_t)), "memcpy_fromio ABI");

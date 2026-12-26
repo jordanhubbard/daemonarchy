@@ -18,6 +18,7 @@
 
 #include "linuxdrv_loader.h"
 #include "linuxdrv_sync.h"
+#include "linuxdrv_wait.h"
 #include "linuxdrv_timer.h"
 #include "linuxdrv_workqueue.h"
 #include "linuxdrv_irq.h"

@@ -79,10 +79,12 @@ bazel test --config=freebsd --jobs=2 \
   //pkgs/kernel/linuxdrv/loader:linuxdrv_elf_loader_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_pci_alsa_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_sync_test \
+  //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_wait_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_timer_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_workqueue_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_irq_mmio_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_dma_test \
+  //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_dma_pool_test \
   //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_stream_test \
   //pkgs/kernel/linuxdrv/loader:t2_binary_compat_test \
   //build/tools:debkmods_test
@@ -1288,6 +1290,105 @@ performance remains unqualified. Wait queues, SRCU, high-resolution timers,
 bound/reclaim workqueues, ALSA extensions, architecture execution state and the
 native USB HCD bridge still block the split stack. Speaker/headphone listening
 and camera frames remain open, as do the existing authority/lock/receipt gates.
+
+## Prepared wait queues and scheduling, 2026-12-26
+
+`linuxdrv_wait.c` supplies CRC-bound amd64 `__init_waitqueue_head`,
+`init_wait_entry`, `prepare_to_wait_event`, `finish_wait`, `__wake_up`,
+`autoremove_wake_function`, `schedule` and `schedule_timeout`. This replaces
+five Core placeholders and adds three exports. The independent header check
+verifies all eight signatures, including the integer return from `__wake_up`,
+and measured 24-byte heads/40-byte entries. The native Core KBI manifest now
+includes the wait API and the previous pool API.
+
+Foreign list links remain visible to inline `waitqueue_active()` checks.
+Native records carry prepared state and an opaque native thread token; no
+Linux `task_struct` is cast to a FreeBSD thread. A native spin gate and sleep
+channel handshake preserve wakeups between preparation and sleep. Nonexclusive
+waiters precede FIFO exclusive waiters, and wake mode/count select the matching
+prepared records. Wakeups autoremove entries but retain their records and code
+leases until `finish_wait`. Timeout leaves the entry linked for finish or
+reprepare, while its task state becomes running. Running, unprepared scheduling
+yields rather than inventing a blocking task state.
+
+The measured profile uses HZ 250. Finite timeout arithmetic preserves the
+remaining ticks without overflowing large inputs; `LONG_MAX` denotes an
+infinite prepared wait. Pending code leases make module unload refuse even
+after wake until finish. An already prepared waiter can reprepare using its
+existing lease after new module admission closes. No unload cancellation or
+fabricated wake releases live code.
+
+The selected driver uses `TASK_UNINTERRUPTIBLE` for command-idle, audio drain
+and endpoint pause waits. That is the supported state here. Other task states,
+foreign signal delivery, custom wake functions, inline queue mutation and
+nested/multiple prepared entries on one thread require separate work. Unsupported
+states/flags and sleep with native critical nesting or x86 IF masked are rejected.
+There are 1,024 static records, at most one per native thread; prepare/wake/finish
+perform no dynamic allocation. This is not a general Linux scheduler or current/
+per-CPU task implementation. The x86 execution-state gate remains open.
+
+Qualification:
+
+- Controller ASan/UBSan and TSan pass early wake, actual infinite and timed
+  sleep, timeout/rearm, exclusive FIFO selection, 2,000 prepare/wake races,
+  large/negative/zero timeouts, unsupported-state rejection and lifetime checks.
+  Relocated and failed-initializer modules refuse unload while a record holds
+  code; wake alone does not release it, finish does, and closed admission rejects
+  a new record. The pinned-header layout/type check passes independently.
+- Native sanitizer/provider qualification `1798322638-01d4f437` passes the wait,
+  pool, IRQ, PCI/ALSA, allocation, DMA/SG, timer, workqueue and loader regressions
+  and provider/package analysis. Final native wait sanitizers and six targeted
+  Bazel tests pass in `1798323127-2164e48a`; unchanged tests may use the cache.
+  The previously disclosed native host-header/link overrides remain in use.
+- Final build/image task `1798323127-483ab59c` builds all 12 module/application
+  targets and stages the matching kernel/module image. All 74 changed
+  compatibility files match their native copies; the ten staged KLDs and DSP
+  application match the outputs. The two-CPU/6 GiB UEFI/ZFS guest exits zero,
+  verifies `sync_test_passed=1`, exercises finite and infinite foreign sleeps
+  woken from a direct callout with IF explicitly masked, and rejects attempted
+  sleep under masked IF. It also passes existing DMA/pool/PCI/workqueue tests,
+  exact 65,536-byte/80-period native DSP playback and writable-root markers.
+- Physical sequential task `1798323300-62996e7a` passes placement qualification,
+  three sync/timer/workqueue/PCI fixture cycles and three native DSP cycles.
+  Each sync cycle requires `sync_test_passed=1`, including actual finite and
+  infinite foreign waits and the masked-callout wake. Native NVMe command state
+  remains unchanged. Each DSP cycle again compares 65,536 bytes over 80 periods.
+  The old T2 kernel missing-path/wrong-digest and missing-import refusal passes
+  afterward, without initialization. Test KLDs are unloaded and the temporary
+  audit path is absent; native BCE remains loaded.
+- Native split-candidate audit `1798322958-13c08a59` finds zero provider CRC
+  errors. After separating sibling dependencies, **60 distinct kernel imports
+  remain missing**. No candidate initializer is called by these userspace
+  audits, whose dry loads still return the disclosed -34 placement refusal.
+
+| Split candidate | Imports | Provider CRC matches | Missing | Placeholders | Unqualified |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| DMA | 33 | 24 | 4 | 3 | 2 |
+| Core | 108 | 39 | 59 | 7 | 3 |
+| VHCI | 76 | 25 | 48 | 1 | 2 |
+| Audio | 119 | 51 | 54 | 5 | 9 |
+
+The final guest image SHA-256 before boot is
+`3283cb59b4a6129ec295fe335df97a9dfc8bb31771f648b32c8a9cdbeda9d0b7`.
+Current native artifact identities:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Loader | `5fa9072f9fc36afce4c7a43de69d9f2a2ef642c02c275b612554069ee02653d6` |
+| Core | `91af9bf8c04cfcc94ec43be4e76edbab240ff0e746b3a9f20309665e0b75e20b` |
+| PCI | `55ccffd9f644b1b29c28b925cfeb16bf81df106cc65e005273f90858f2b0cc6e` |
+| ALSA | `a1a9bc73793cb8a47a5c6d2e38958b13fa1a82bd44b83c2e5ac1dc33851f2935` |
+| Sync/wait fixture | `99aadaf4818ff5fb6f5614ffe0c79114768916a862d265cd10254e2223363693` |
+| PCI/DMA/pool fixture | `7ef299c5477256cc3db85591ee007429d353fca2dc44f507b312a194a384d253` |
+| Old T2 kernel refusal audit | `22d92573d3135c1ba7019edaecd4fd58dfb02043c9b357bb759b3526fd20a175` |
+
+The old combined binary's import counts are unchanged. Real T2 waits,
+interrupts, DMA/IOMMU, ALSA routing and USB buffers remain unqualified. No
+speaker/headphone listening, camera frames, native T2 detach or Linux T2
+initialization is claimed. SRCU, high-resolution timers, bound/reclaim workqueues,
+device/architecture interfaces, ALSA extensions and the native USB HCD bridge
+still block the selected stack. Authority, release-lock and receipt gates remain
+failed independently of these native tests.
 
 ## Remaining implementation and acceptance
 

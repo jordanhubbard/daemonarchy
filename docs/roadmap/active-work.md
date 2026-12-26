@@ -1871,6 +1871,7 @@ remains open; report files do not establish a passing gate.
   - [x] Fix Linux START/STOP mapping and native getptr locking; qualify real sound(4) DSP writes with a synthetic Linux PCM sink, exact 65,536-byte comparison, sleeping trigger, open-client unload refusal/resume and cleanup in a guest and three physical cycles.
   - [x] Pin the current split t2bce source and complete 6.12 headers separately; build all four modules twice with identical hashes, retain the explicit workqueue backport, and audit exact candidates on native FreeBSD without initialization. The new candidate has additional Core/DMA/USB/ALSA gaps and is not hardware-qualified.
   - [x] Implement checked, CRC-bound DMA pools with coherent device holds, cached IRQ-safe allocation/free, alignment/boundaries/zeroing, cleanup and retry. Pass controller/native sanitizers, native Bazel, guest EDU transfers and three physical fixture cycles; the split candidate now has 62 distinct missing kernel imports.
+  - [x] Implement measured prepared wait queues and scheduling for the selected T2 uninterruptible waits, with exclusive ordering, wake-before-sleep retention, timeout arithmetic and code leases. Pass host sanitizers, native Bazel and guest/physical fixtures; 60 distinct kernel imports remain missing.
   - [ ] Qualify real T2 PCM buffering/routing, USB buffer/callback retention, ALSA jacks and USB HCD bridge; extend selected profiles as needed.
   - [ ] Qualify full T2 transport replacement in a matching boot environment with rollback and measured performance.
 - **Evidence:**

@@ -42,8 +42,10 @@ linuxdrv_core_modevent(module_t mod __unused, int type, void *data __unused)
             return (ENOMEM);
         }
         error = linuxdrv_memory_runtime_init();
+        if (error == 0) error = linuxdrv_wait_runtime_init();
         if (error == 0) error = linuxdrv_kmod_register_provider(linuxdrv_core_provider_get());
         if (error != 0) {
+            (void)linuxdrv_wait_runtime_fini();
             (void)linuxdrv_memory_runtime_fini();
             (void)linuxdrv_workqueue_runtime_fini();
             (void)linuxdrv_timer_runtime_fini();
@@ -57,7 +59,7 @@ linuxdrv_core_modevent(module_t mod __unused, int type, void *data __unused)
     case MOD_UNLOAD:
         linuxdrv_dma_pool_drain();
         linuxdrv_memory_drain();
-        if (!linuxdrv_sync_quiescent() || !linuxdrv_timer_quiescent() ||
+        if (!linuxdrv_wait_quiescent() || !linuxdrv_sync_quiescent() || !linuxdrv_timer_quiescent() ||
             !linuxdrv_workqueue_quiescent() || linuxdrv_irq_callback_count() != 0 || !linuxdrv_dma_quiescent() || !linuxdrv_memory_quiescent() || !linuxdrv_dma_pool_quiescent())
             return (EBUSY);
         error = linuxdrv_kmod_unregister_provider(linuxdrv_core_provider_get());
@@ -67,12 +69,14 @@ linuxdrv_core_modevent(module_t mod __unused, int type, void *data __unused)
             if (error == 0) error = linuxdrv_irq_runtime_fini();
             if (error == 0) error = linuxdrv_sync_runtime_fini();
             if (error == 0) error = linuxdrv_memory_runtime_fini();
+            if (error == 0) error = linuxdrv_wait_runtime_fini();
             if (error != 0) {
                 (void)linuxdrv_memory_runtime_init();
                 (void)linuxdrv_sync_runtime_init();
                 (void)linuxdrv_irq_runtime_init();
                 (void)linuxdrv_timer_runtime_init();
                 (void)linuxdrv_workqueue_runtime_init();
+                (void)linuxdrv_wait_runtime_init();
                 (void)linuxdrv_kmod_register_provider(linuxdrv_core_provider_get());
                 return (EBUSY);
             }
