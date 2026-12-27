@@ -2,7 +2,7 @@
  * Self-authored Linux-target ELF: integer/list/string/MMIO and scalar parameter ABI.
  */
 static const char name[] __attribute__((used,section(".modinfo")))="name=linuxdrv_utility_probe";
-static const char license[] __attribute__((used,section(".modinfo")))="license=BSD";
+static const char license[] __attribute__((used,section(".modinfo")))="license=Dual BSD/GPL";
 struct version { unsigned long crc;char name[56]; };
 #define VERSION(s) { LDRV_ABI_CRC_##s, #s }
 static const struct version versions[] __attribute__((used,section("__versions")))={
@@ -12,9 +12,40 @@ static const struct version versions[] __attribute__((used,section("__versions")
     VERSION(BUG_func),VERSION(__fortify_panic),VERSION(dump_stack),VERSION(__warn_printk),
     VERSION(_dev_err),VERSION(_dev_warn),VERSION(_dev_notice),VERSION(_dev_info),
     VERSION(___ratelimit),VERSION(jiffies),VERSION(dev_driver_string),
+    VERSION(memcpy),VERSION(memset),VERSION(strcmp),VERSION(strncpy),VERSION(snprintf),VERSION(ktime_get),
     VERSION(__dynamic_pr_debug),VERSION(__dynamic_dev_dbg),
     {0x6b790007,"fixture_utility_mode"}
 };
+extern void *memcpy(void *,const void *,unsigned long),*memset(void *,int,unsigned long);
+extern int strcmp(const char *,const char *),snprintf(char *,unsigned long,const char *,...);
+extern char *strncpy(char *,const char *,unsigned long);
+extern long long ktime_get(void);
+static int scalar_helpers(void)
+{
+    char bytes[20],text[32],high[]={(char)0x80,0},low[]={0x7f,0};unsigned i;
+    long long before=ktime_get();
+    if(before<0 || ktime_get()<before)return -22;
+    if(memset(bytes,0x1a5,sizeof(bytes))!=bytes)return -22;
+    for(i=0;i<sizeof(bytes);i++)if((unsigned char)bytes[i]!=0xa5)return -22;
+    if(memcpy(bytes+1,"abcdefghijklmnopq",17)!=bytes+1)return -22;
+    if((unsigned char)bytes[0]!=0xa5 || (unsigned char)bytes[18]!=0xa5)return -22;
+    for(i=0;i<17;i++)if(bytes[i+1]!=(char)('a'+i))return -22;
+    if(strncpy(bytes+1,"xy",17)!=bytes+1 || bytes[1]!='x' || bytes[2]!='y')return -22;
+    for(i=3;i<18;i++)if(bytes[i])return -22;
+    if(strncpy(bytes+1,"abcdefghijklmnopqr",17)!=bytes+1 || bytes[17]!='q')return -22;
+    bytes[17]=0;
+    if(strcmp(bytes+1,"abcdefghijklmnop") || strcmp(high,low)<=0 || strcmp(low,high)>=0)return -22;
+    if(memcpy(bytes+20,bytes+20,0)!=bytes+20 || memset(bytes+20,0,0)!=bytes+20 ||
+        strncpy(bytes+20,bytes+20,0)!=bytes+20)return -22;
+    if(snprintf((void *)0,0,"VHC1-%i-%02x",-1,0x81)!=10)return -22;
+    if(snprintf(text,5,"123456789")!=9 || strcmp(text,"1234"))return -22;
+    if(snprintf(text,sizeof(text),"AppleT2x%d",2)!=9 || strcmp(text,"AppleT2x2"))return -22;
+    if(snprintf(text,sizeof(text),"a%cb",0)!=3 || text[0]!='a' || text[1] || text[2]!='b' || text[3])return -22;
+    { int target=1234;
+      if(snprintf(text,sizeof(text),"%n",&target)!=-22 || target!=1234 || text[0])return -22;
+    }
+    return 0;
+}
 struct link { struct link *next,*previous; };
 extern unsigned long __msecs_to_jiffies(unsigned);
 extern void BUG_func(void) __attribute__((noreturn));
@@ -130,7 +161,7 @@ int init_module(void)
     volatile unsigned char bytes[9];int value=19,mode=fixture_utility_mode();unsigned i;
     if(mode==3)BUG_func();
     if(mode==4)__fortify_panic(255,0x100000001UL,0x200000003UL);
-    if(diagnostics())return -22;
+    if(scalar_helpers() || diagnostics())return -22;
     __warn_printk("foreign warning %u\n",7U);
     _dev_err((void *)0,"foreign error %d\n",-5);
     _dev_warn((void *)0,"foreign warning\n");

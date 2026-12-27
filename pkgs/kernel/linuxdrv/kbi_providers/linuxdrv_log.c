@@ -60,6 +60,24 @@ static int format_supported(const char *f)
     return 1;
 }
 
+int linuxdrv_snprintf(char *dst,size_t capacity,const char *format,...)
+{
+    size_t limit;int n;va_list ap;
+    if(capacity && dst)dst[0]=0;
+    if((!dst && capacity) || capacity>0x7fffffffU || !format)return -22;
+    for(limit=0;limit<4097 && format[limit];limit++) {}
+    if(limit>4096 || !format_supported(format)) {
+#ifdef _KERNEL
+        printf("linuxdrv: unsupported snprintf format (numeric/string profile required)\n");
+#else
+        fputs("linuxdrv: unsupported snprintf format (numeric/string profile required)\n",stderr);
+#endif
+        return -22;
+    }
+    va_start(ap,format);n=vsnprintf(dst,capacity,format,ap);va_end(ap);
+    return n;
+}
+
 int linuxdrv_log_format(char *dst,size_t capacity,const char *format,va_list ap)
 {
     int n;size_t limit;

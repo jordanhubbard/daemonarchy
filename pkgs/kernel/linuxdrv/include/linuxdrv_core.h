@@ -61,6 +61,9 @@ unsigned linuxdrv_param_allocation_count(void);
 /* Numeric/string logging; unsupported formats return -EINVAL with a diagnostic. */
 #define LINUXDRV_LOG_MAX 1024U
 int linuxdrv_log_format(char *, size_t, const char *, va_list);
+/* Shared numeric/string printf profile; returns would-write length, including
+ * for a zero-size buffer. Unsupported formats fail without consuming args. */
+int linuxdrv_snprintf(char *, size_t, const char *, ...);
 int linuxdrv_printk(const char *, ...);
 void linuxdrv_warn_printk(const char *, ...);
 void linuxdrv_dev_err(const void *, const char *, ...);

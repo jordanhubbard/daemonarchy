@@ -324,3 +324,10 @@ _Static_assert(_DPRINTK_FLAGS_PRINT==1 && _DPRINTK_FLAGS_INCL_MODNAME==2 && _DPR
 
 _Static_assert(__builtin_types_compatible_p(typeof(&__check_object_size),void (*)(const void *,unsigned long,bool)),"object size ABI");
 _Static_assert(__builtin_types_compatible_p(typeof(&_copy_to_user),unsigned long (*)(void *,const void *,unsigned long)),"copy to user ABI");
+
+_Static_assert(__builtin_types_compatible_p(typeof(&memcpy),void *(*)(void *,const void *,size_t)),"memcpy ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&memset),void *(*)(void *,int,size_t)),"memset ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&strcmp),int (*)(const char *,const char *)),"strcmp ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&strncpy),char *(*)(char *,const char *,size_t)),"strncpy ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&snprintf),int (*)(char *,size_t,const char *,...)),"snprintf ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&ktime_get),ktime_t (*)(void)),"ktime_get ABI");

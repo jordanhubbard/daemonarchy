@@ -10,6 +10,7 @@
 #include <sys/resource.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include "linuxdrv_abi_6_12_6_x86_64.h"
 struct link { struct link *next,*previous; };
 static void parse(const char *s,unsigned base,int error,int expected)
 {
@@ -35,6 +36,37 @@ static void bad_list(unsigned which)
     }
     _exit(4);
 }
+static uintptr_t scalar_symbol(struct linuxdrv_loader_ctx *ctx,const char *name,uint32_t crc,int gpl)
+{
+    const struct linuxdrv_symbol *s=linuxdrv_loader_lookup_symbol(ctx,name);
+    assert(s && s->addr && s->crc==crc && s->is_func && s->is_gpl==gpl && s->required_machine==LINUXDRV_EM_X86_64);
+    return s->addr;
+}
+static void scalar_memory(char *tail,char *guard)
+{
+    struct linuxdrv_loader_ctx *ctx=linuxdrv_loader_ctx_create(12);
+    void *(*copy)(void *,const void *,size_t);void *(*fill)(void *,int,size_t);
+    char *(*pad)(char *,const char *,size_t);int (*compare)(const char *,const char *);
+    uint64_t (*clock)(void);char high[]={ (char)0x80,0 },low[]={ 0x7f,0 };size_t i;
+    assert(ctx && !linuxdrv_core_register_kbi(ctx));
+    copy=(void *(*)(void *,const void *,size_t))scalar_symbol(ctx,"memcpy",LDRV_ABI_CRC_memcpy,0);
+    fill=(void *(*)(void *,int,size_t))scalar_symbol(ctx,"memset",LDRV_ABI_CRC_memset,0);
+    pad=(char *(*)(char *,const char *,size_t))scalar_symbol(ctx,"strncpy",LDRV_ABI_CRC_strncpy,0);
+    compare=(int (*)(const char *,const char *))scalar_symbol(ctx,"strcmp",LDRV_ABI_CRC_strcmp,0);
+    clock=(uint64_t (*)(void))scalar_symbol(ctx,"ktime_get",LDRV_ABI_CRC_ktime_get,1);
+    (void)scalar_symbol(ctx,"snprintf",LDRV_ABI_CRC_snprintf,0);
+    assert(copy(guard,guard,0)==guard && fill(guard,0,0)==guard && pad(guard,guard,0)==guard);
+    assert(fill(tail,0x1a5,17)==tail);
+    for(i=0;i<17;i++)assert((unsigned char)tail[i]==0xa5);
+    assert(copy(tail,"abcdefghijklmnopq",17)==tail && !memcmp(tail,"abcdefghijklmnopq",17));
+    assert(pad(tail,"xy",17)==tail && tail[0]=='x' && tail[1]=='y');
+    for(i=2;i<17;i++)assert(!tail[i]);
+    assert(pad(tail,"abcdefghijklmnopqr",17)==tail && tail[16]=='q');
+    tail[16]=0;assert(!compare(tail,"abcdefghijklmnop"));
+    assert(compare(high,low)>0 && compare(low,high)<0 && compare("","x")<0);
+    { uint64_t first=clock();assert(clock()>=first); }
+    assert(!linuxdrv_loader_ctx_destroy(ctx));
+}
 int main(void)
 {
     struct rlimit core={0,0};
@@ -49,6 +81,7 @@ int main(void)
     linuxdrv_memset_io(map+page-17,0x1a5,17);
     for(i=0;i<17;i++)assert((unsigned char)map[page-17+i]==0xa5);
     linuxdrv_memset_io(map+page,0,0);
+    scalar_memory(map+page-17,map+page);
     assert(munmap(map,(size_t)page*2)==0);
     parse("2147483647",10,0,INT_MAX);parse("-2147483648",10,0,INT_MIN);
     parse("+0X7fffffff\n",0,0,INT_MAX);parse("-020000000000",0,0,INT_MIN);

@@ -390,17 +390,6 @@ tramp_strncpy_wrap(char *dst, const char *src, size_t n)
     return strncpy(dst, src, n);
 }
 
-static int
-tramp_snprintf_wrap(char *buf, size_t sz, const char *fmt, ...)
-{
-    va_list ap;
-    int r;
-    va_start(ap, fmt);
-    r = vsnprintf(buf, sz, fmt, ap);
-    va_end(ap);
-    return r;
-}
-
 static unsigned long
 tramp_copy_from_user_wrap(void *to, const void *from, unsigned long n)
 {
@@ -565,19 +554,19 @@ static const struct linuxdrv_symbol g_core_syms[] = {
     SYNC_FN(kfree, tramp_kfree),
     SYNC_FN(kmemdup_noprof, tramp_kmemdup_noprof),
     SYNC_FN(krealloc_noprof, tramp_krealloc_noprof),
-    CORE_FN(ktime_get, tramp_ktime_get_adjusted),
+    { "ktime_get", (uintptr_t)(const void *)&tramp_ktime_get_adjusted, LDRV_ABI_CRC_ktime_get, 1U, 1U, 0U, LINUXDRV_EM_X86_64 },
     CORE_FN(ktime_get_mono_fast_ns, tramp_ktime_get_adjusted),
     SYNC_FN(ktime_get_raw, linuxdrv_rawclock_read),
     SYNC_FN(kvfree, tramp_kvfree),
-    CORE_FN(memcpy, tramp_memcpy_wrap),
-    CORE_FN(memset, tramp_memset_wrap),
+    SYNC_FN(memcpy, tramp_memcpy_wrap),
+    SYNC_FN(memset, tramp_memset_wrap),
     CORE_FN(release_firmware, tramp_release_fw_wrap),
     CORE_FN(request_firmware, tramp_request_fw_wrap),
     CORE_FN(request_threaded_irq, tramp_request_threaded_irq),
     CORE_FN(sched_clock, tramp_ktime_get_adjusted),
     CORE_FN(sized_strscpy, tramp_sized_strscpy),
-    CORE_FN(snprintf, tramp_snprintf_wrap),
-    CORE_FN(strcmp, tramp_strcmp_wrap),
+    SYNC_FN(snprintf, linuxdrv_snprintf),
+    SYNC_FN(strcmp, tramp_strcmp_wrap),
     SYNC_FN(strlen, tramp_strlen_wrap),
     SYNC_FN(__msecs_to_jiffies, linuxdrv_msecs_to_jiffies),
     SYNC_FN(kstrtoint, linuxdrv_kstrtoint),
@@ -585,7 +574,7 @@ static const struct linuxdrv_symbol g_core_syms[] = {
     SYNC_FN(memset_io, linuxdrv_memset_io),
     SYNC_FN(__list_add_valid_or_report, linuxdrv_list_add_valid),
     SYNC_FN(__list_del_entry_valid_or_report, linuxdrv_list_del_valid),
-    CORE_FN(strncpy, tramp_strncpy_wrap),
+    SYNC_FN(strncpy, tramp_strncpy_wrap),
     CORE_FN(synchronize_rcu, linuxdrv_synchronize_rcu),
     CORE_FN(usleep_range_state, tramp_usleep_range_state),
     SYNC_FN(vfree, tramp_vfree),

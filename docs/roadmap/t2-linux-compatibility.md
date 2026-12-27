@@ -4104,6 +4104,73 @@ This is 1.7 monorepo work; archived siblings, 1.6.x branches and the upstream
 Omarchy mirror have no applicable change. Manual targets remain manual;
 feature and camera PRs remain unmerged pending a working hardware application.
 
+## Common memory, formatting and monotonic-time helpers (2026-12-27)
+
+Core now CRC-binds `memcpy`, `memset`, `strcmp`, `strncpy`, `snprintf` and
+`ktime_get` to the pinned Linux 6.12.6 ABI. Header assertions verify signatures;
+the symbol versions come from the retained header package's `Module.symvers`.
+The memory/string helpers use native implementations with the matching scalar
+calling convention. `ktime_get` uses native adjusted monotonic `nanouptime`
+and now enforces its GPL-only export. The self-authored utility ELF advertises
+Dual BSD/GPL compatibility for this import. The host clock remains a test model,
+not evidence of native timekeeping.
+
+`snprintf` now shares the explicitly bounded numeric/string format profile
+rather than forwarding arbitrary Linux extensions to the native formatter.
+It preserves the would-write return length when truncated, permits NULL with
+zero capacity, terminates a nonempty destination and permits embedded NUL
+characters. Unsupported pointer/dynamic-width/other formats return `-EINVAL`
+before consuming arguments and emit a diagnostic. The selected real T2
+formats (`VHC1-%i-%02x` and `AppleT2x%d`) are exercised. This does not broaden
+Linux pointer-format or dynamic-debug activation support.
+
+Controller and native FreeBSD ASAN/UBSAN pass guarded zero-length/boundary
+accesses, return pointers, `strncpy` padding/truncation, unsigned-byte comparison
+and the formatting cases. Four concurrent formatting producers pass native
+TSAN. Kernel cross compilation and all pinned-header assertions pass. The
+native build emits 30 module/user/auditor outputs, including the retained-only
+compile USB object. All 25 compatibility tests pass (eleven executed, fourteen
+valid cached results); the source index is unchanged.
+
+The fresh full regression guest executes all six helpers through the relocated
+Linux ELF while IRQs are masked, checks unchanged IRQ state and passes the
+exact helper witness. It also passes all prior PCI/IRQ/ACPI/USB/PCM/jack/clock,
+real-process user-copy and ZFS regressions, including final Core/Loader cleanup,
+and exits zero without unexpected panic or lock/sleep warnings. The second
+fresh guest passes four actual T2 kernel ELF audits with zero Linux initializers
+and complete provider unload.
+
+| Selected artifact | SHA-256 |
+| --- | --- |
+| `linuxdrv_loader.ko` | `09387bef0aac31bd8ee7e774416e6ab38098412d09a6d58b59e1006103655ab0` |
+| `linuxdrv_core.ko` | `539e678c0791f361ca162b5248a4887a302617cd61b762299c4d5637ab0b26fe` |
+| `linuxdrv_native_test.ko` | `e2c1626ac958a5d462382608ac283a2402e246aa21c358df25c7dfc94671e177` |
+
+The matching kernel remains
+`601b290dbb9e7ec3e259b5a28d9e5b19cc7149d2c3cd8962818bbdeb70716552`.
+The full pristine image is
+`151950c2a6bb23f2bbf1b67818ef3c2a4d17543dda33f2e94a543a46ca660f11`;
+the four-real-binary audit image is
+`f9ed1e6b929274b6fed276786649eb0b07380d112d6ab105286bb947e5cd6175`.
+
+Five new controller and native userspace audits have zero CRC errors. Before
+subtracting the same 64 sibling exports, matched/missing/placeholder/unqualified
+counts are original 124/2/0/0, audio 89/29/1/0, core 75/32/0/1, DMA 33/0/0/0
+and VHCI 51/25/0/0. The split stack still has ten missing kernel imports;
+including the older combined driver gives eleven. `usleep_range_state` is the
+remaining unqualified common helper in the split core, and `dma_mmap_attrs`
+remains the audio placeholder. Native read-only debugfs publication, file and
+user mappings, CPU/PV/execution profiles, full initialization and all physical
+acceptance stay open. In particular, the current audio source treats debugfs
+creation failure as fatal; an unavailable-debugfs return alone cannot qualify
+a working audio initializer.
+
+Fresh lifecycle validation retains the BOOT-001 prerequisite syntax,
+stale lock and receipt failures; documentation checks retain the same five
+existing failures. This is 1.7 monorepo work; archived siblings, 1.6.x branches
+and the upstream Omarchy mirror have no applicable change. Manual targets stay
+manual, and feature/camera PRs remain unmerged pending a working hardware app.
+
 ## Native build artifact identities
 
 SHA-256 of the initial 2026-12-25 unsigned native module outputs (build evidence only;

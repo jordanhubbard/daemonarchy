@@ -277,3 +277,4 @@ linuxdrv_dma_pool_span_valid
 linuxdrv_usercopy_span_valid
 linuxdrv_check_object_size
 linuxdrv_copy_to_user
+linuxdrv_snprintf

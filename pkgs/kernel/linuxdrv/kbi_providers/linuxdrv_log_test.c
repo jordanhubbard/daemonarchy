@@ -127,8 +127,24 @@ static void *parallel(void *arg)
         int r=snprintf(a,sizeof(a),"%u:%08x:%lld:%.3s",n,i,-(long long)i,"abcdef");
         assert(format(b,sizeof(b),"\0017%u:%08x:%lld:%.3s",n,i,-(long long)i,"abcdef")==r);
         assert(!strcmp(a,b));
+        assert(linuxdrv_snprintf(b,sizeof(b),"%u:%08x:%lld:%.3s",n,i,-(long long)i,"abcdef")==r);
+        assert(!strcmp(a,b));
     }
     return NULL;
+}
+static void snprintf_test(void)
+{
+    char b[32],one=0x55;int marker=1234;
+    assert(linuxdrv_snprintf(NULL,0,"VHC1-%i-%02x",-1,0x81)==10);
+    assert(linuxdrv_snprintf(&one,0,"abc")==3 && one==0x55);
+    assert(linuxdrv_snprintf(&one,1,"abc")==3 && !one);
+    assert(linuxdrv_snprintf(b,5,"123456789")==9 && !strcmp(b,"1234"));
+    assert(linuxdrv_snprintf(b,sizeof(b),"AppleT2x%d",2)==9 && !strcmp(b,"AppleT2x2"));
+    assert(linuxdrv_snprintf(b,sizeof(b),"a%cb",0)==3 && b[0]=='a' && !b[1] && b[2]=='b' && !b[3]);
+    assert(linuxdrv_snprintf(b,sizeof(b),"%n",&marker)==-22 && !b[0] && marker==1234);
+    assert(linuxdrv_snprintf(b,sizeof(b),"%p",b)==-22 && !b[0]);
+    assert(linuxdrv_snprintf(NULL,1,"a")==-22 && linuxdrv_snprintf(b,sizeof(b),NULL)==-22);
+    assert(linuxdrv_snprintf(b,sizeof(b),"")==0 && !b[0]);
 }
 int main(void)
 {
@@ -182,6 +198,7 @@ int main(void)
             "linuxdrv: unsupported printk format (numeric/string profile required)\n"));
     }
     fatal_test(0);fatal_test(1);
+    snprintf_test();
     dynamic_test();
     rate_test();
     puts("PASS: bounded Linux severity/numeric/string logging, literal output, truncation, unsupported-format refusal and parallel formatting");

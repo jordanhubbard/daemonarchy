@@ -20,6 +20,12 @@
 #define LDRV_ABI_PARAM_LEVEL 26U
 #define LDRV_ABI_PARAM_FLAGS 27U
 #define LDRV_ABI_PARAM_ARG 32U
+#define LDRV_ABI_CRC_memcpy 0x69acdf38U
+#define LDRV_ABI_CRC_memset 0xfb578fc5U
+#define LDRV_ABI_CRC_strcmp 0xe2d5255aU
+#define LDRV_ABI_CRC_strncpy 0x9166fadaU
+#define LDRV_ABI_CRC_snprintf 0x656e4a6eU
+#define LDRV_ABI_CRC_ktime_get 0xb43f9365U
 #define LDRV_ABI_CRC_param_ops_ushort 0x93c90ab6U
 #define LDRV_ABI_CRC_param_ops_int 0xca0659f7U
 #define LDRV_ABI_CRC_param_ops_bool 0x49acb44fU
