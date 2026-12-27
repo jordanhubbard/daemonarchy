@@ -164,6 +164,15 @@ int linuxdrv_callback_is_owner(const struct linuxdrv_callback_ref *ref,
 {
     return ref && module && ref->module==module;
 }
+int linuxdrv_callback_uses_provider(const struct linuxdrv_callback_ref *ref,
+    const struct linuxdrv_kbi_provider *provider)
+{
+    uint32_t i;
+    if(!ref || !provider)return 0;
+    for(i=0;i<ref->module->dep_provider_count;i++)
+        if(ref->module->dep_providers[i]==provider)return 1;
+    return 0;
+}
 int linuxdrv_callback_acquire(const void *fn, struct linuxdrv_callback_ref **out)
 {
     struct linuxdrv_callback_ref *ref;

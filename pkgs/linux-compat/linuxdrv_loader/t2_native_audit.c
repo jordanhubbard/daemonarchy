@@ -18,8 +18,9 @@
 #include <compat/linuxkpi/include/linuxdrv_pci.h>
 #include <compat/linuxkpi/include/linuxdrv_alsa.h>
 #include <compat/linuxkpi/include/linuxdrv_usb.h>
+#include <compat/linuxkpi/include/linuxdrv_vm.h>
 
-/* Exact retained inputs with unresolved imports. The split DMA module is
+/* Exact retained noninitializing audit inputs. The split DMA module is
  * separately audited in userspace: its fully bound dry run needs a distinct
  * placement/instruction-profile gate, rather than this missing-import test.
  * Inputs remain external files; no initializer is executed. */
@@ -106,6 +107,8 @@ audit_input(void)
         error = linuxdrv_alsa_register_kbi(ctx);
     if (error == 0)
         error = linuxdrv_usb_register_kbi(ctx);
+    if (!error)
+        error = linuxdrv_vm_register_kbi(ctx);
     if (error == 0)
         error = linuxdrv_debugfs_register_kbi(ctx);
     if (error == 0)
@@ -113,13 +116,14 @@ audit_input(void)
     if (error == 0) {
         result = linuxdrv_elf_load_buffer(ctx, bytes, length, "",
             LINUXDRV_LOAD_DRY_RUN, &module);
-        /* This checkpoint must get past placement and fail on missing imports.
-         * A future fully qualified runtime must replace this rejection audit
-         * with explicit hardware acceptance; success here is not execution. */
-        if (result != LINUXDRV_ERR_NOENT || module != NULL ||
+        /* Both paths return no module: a dry-run success frees its arena.
+         * Neither permits a foreign initializer or substitutes for hardware. */
+        if ((result != LINUXDRV_ERR_NOENT && result != LINUXDRV_OK) || module != NULL ||
             linuxdrv_loader_module_count(ctx) != 0) {
             printf("linuxdrv_t2_audit: unexpected dry-load result %d\n", result);
             error = EIO;
+        } else if (result == LINUXDRV_OK) {
+            printf("linuxdrv_t2_audit: PASS: pinned T2 binary completes resolved dry run; initializer not called\n");
         } else {
             printf("linuxdrv_t2_audit: PASS: pinned T2 binary reaches missing-import "
                 "rejection (-2), not placement range failure; initializer not called\n");
@@ -151,3 +155,5 @@ MODULE_DEPEND(linuxdrv_t2_audit, linuxdrv_alsa, 4, 4, 4);
 MODULE_DEPEND(linuxdrv_t2_audit, linuxdrv_usb, 1, 1, 1);
 
 MODULE_DEPEND(linuxdrv_t2_audit, ldrvdebugfs, 1, 1, 1);
+
+MODULE_DEPEND(linuxdrv_t2_audit, linuxdrv_vm, 1, 1, 1);

@@ -92,6 +92,19 @@ genrule(
     target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
 )
 
+# Owned user-mapping facet remains an explicit manual target.
+kmod(
+    name = "linuxdrv_vm",
+    testonly = True,
+    srcs = [
+        "s:compat/linuxkpi/kbi_providers/linuxdrv_vm.c",
+        "s:compat/linuxkpi/kbi_providers/linuxdrv_vm_freebsd.c",
+    ],
+    archs = ["amd64"],
+    export_syms_kind = "yes",
+    tags = ["manual"],
+)
+
 # In-development read-only filesystem facet: explicit tests, no package/autoload.
 kmod(
     name = "linuxdrv_debugfs",
@@ -689,6 +702,59 @@ kmod(
     archs = ["amd64"],
     srcs = ["l:native_parameter_probe.c"],
     local = [":native_parameter_test_source"],
+    export_syms_kind = "no",
+    tags = ["manual"],
+)
+
+# Actual process pager tests against QEMU native resources; never packaged.
+genrule(
+    name = "native_vm_test_source",
+    testonly = True,
+    srcs = [
+        "native_vm_fixture.c", "native_vm_probe.c.in", "vm_test_protocol.h",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_vm_abi_6_12_6_x86_64.h",
+    ],
+    outs = ["native_vm_probe.c"],
+    cmd = """set -eu
+work=$$(mktemp -d "$${TMPDIR:-/tmp}/linuxdrv-vm.XXXXXX")
+trap 'rm -rf "$$work"' EXIT
+cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
+  -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fno-stack-protector -fno-asynchronous-unwind-tables \\
+  -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_vm_abi_6_12_6_x86_64.h) -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h) \\
+  -c $(location native_vm_fixture.c) -o "$$work/fixture.ko"
+python3 -c 'import pathlib,sys; b=pathlib.Path(sys.argv[1]).read_bytes(); t=pathlib.Path(sys.argv[2]).read_text().replace(chr(35)+"include "+chr(34)+"vm_test_protocol.h"+chr(34),pathlib.Path(sys.argv[3]).read_text()); pathlib.Path(sys.argv[4]).write_text("static const unsigned char native_fixture[]={"+",".join(str(x) for x in b)+"};\\n"+t)' "$$work/fixture.ko" $(location native_vm_probe.c.in) $(location vm_test_protocol.h) $@
+""",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+
+kmod(
+    name = "linuxdrv_vm_test",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:native_vm_probe.c"],
+    local = [":native_vm_test_source"],
+    export_syms_kind = "no",
+    tags = ["manual"],
+)
+
+genrule(
+    name = "native_vm_user",
+    testonly = True,
+    srcs = ["native_vm_user.c", "vm_test_protocol.h"],
+    outs = ["linuxdrv_vm_user"],
+    executable = True,
+    cmd = "cc -O2 -Wall -Wextra -Werror -pthread -static -I$$(dirname $(location vm_test_protocol.h)) $(location native_vm_user.c) -o $@",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+# Core callback-return lifetime check; run before registering the VM facet.
+kmod(
+    name = "linuxdrv_vm_pager_test",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:native_vm_pager_probe.c"],
     export_syms_kind = "no",
     tags = ["manual"],
 )

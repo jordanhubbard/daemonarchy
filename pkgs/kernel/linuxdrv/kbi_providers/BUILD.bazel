@@ -2,7 +2,7 @@ load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
 
 package(default_visibility = ["//visibility:public"])
 
-exports_files(["linuxdrv_pv_probe.h", "linuxdrv_abi_6_12_6_x86_64.h", "linuxdrv_usb_abi_6_12_6_x86_64.h", "linuxdrv_debugfs_abi_6_12_6_x86_64.h"])
+exports_files(["linuxdrv_vm_abi_6_12_6_x86_64.h", "linuxdrv_pv_probe.h", "linuxdrv_abi_6_12_6_x86_64.h", "linuxdrv_usb_abi_6_12_6_x86_64.h", "linuxdrv_debugfs_abi_6_12_6_x86_64.h"])
 
 cc_library(
     name = "linuxdrv_debugfs_host",
@@ -361,4 +361,19 @@ cc_test(
     srcs = ["linuxdrv_mapping_lifetime_test.c"],
     copts = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-pthread"],
     deps = [":linuxdrv_core_host"],
+)
+
+cc_library(
+    name = "linuxdrv_vm_host",
+    srcs = ["linuxdrv_vm.c"],
+    hdrs = ["linuxdrv_vm_abi_6_12_6_x86_64.h", "//pkgs/kernel/linuxdrv:include/linuxdrv_vm.h"],
+    copts = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-pthread"],
+    deps = [":linuxdrv_pci_alsa_host"],
+)
+
+cc_test(
+    name = "linuxdrv_vm_test",
+    srcs = ["linuxdrv_vm_test.c"],
+    copts = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-pthread"],
+    deps = [":linuxdrv_vm_host", "//pkgs/kernel/linuxdrv/loader:linuxdrv_test_fixture"],
 )

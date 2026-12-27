@@ -12,6 +12,7 @@
 #include <sys/module.h>
 
 #include <compat/linuxkpi/include/linuxdrv_core.h>
+#include <compat/linuxkpi/include/linuxdrv_vm_pager.h>
 
 static int
 linuxdrv_core_modevent(module_t mod __unused, int type, void *data __unused)
@@ -76,6 +77,7 @@ linuxdrv_core_modevent(module_t mod __unused, int type, void *data __unused)
         return (error);
 
     case MOD_UNLOAD:
+        if(linuxdrv_vm_pager_busy())return (EBUSY);
         (void)linuxdrv_dma_drain_retired();
         linuxdrv_dma_pool_drain();
         linuxdrv_memory_drain();

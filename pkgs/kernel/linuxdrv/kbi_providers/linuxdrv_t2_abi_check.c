@@ -348,3 +348,10 @@ _Static_assert(__builtin_offsetof(struct paravirt_patch_template,irq.save_fl)==2
 _Static_assert(sizeof(struct paravirt_callee_save)==8 && __builtin_offsetof(struct paravirt_callee_save,func)==0, "callee-save pointer wrapper");
 
 _Static_assert(sizeof(struct cpuinfo_x86)==328 && _Alignof(struct cpuinfo_x86)==8 && __builtin_offsetof(struct cpuinfo_x86,x86)==1 && sizeof(((struct cpuinfo_x86 *)0)->x86)==1, "restricted boot CPU family field view");
+
+/* The VMA is a private byte image, not a native vm_map_entry. */
+_Static_assert(sizeof(struct vm_area_struct)==176 && _Alignof(struct vm_area_struct)==8, "VMA image size/alignment");
+_Static_assert(__builtin_offsetof(struct vm_area_struct,vm_start)==0 && __builtin_offsetof(struct vm_area_struct,vm_end)==8 && __builtin_offsetof(struct vm_area_struct,vm_mm)==16 && __builtin_offsetof(struct vm_area_struct,vm_page_prot)==24 && __builtin_offsetof(struct vm_area_struct,vm_flags)==32 && __builtin_offsetof(struct vm_area_struct,vm_pgoff)==120, "VMA view offsets");
+_Static_assert(__builtin_types_compatible_p(typeof(&vm_iomap_memory),int (*)(struct vm_area_struct *,phys_addr_t,unsigned long)), "I/O mapping ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&dma_mmap_attrs),int (*)(struct device *,struct vm_area_struct *,void *,dma_addr_t,size_t,unsigned long)), "six argument coherent mapping ABI");
+_Static_assert(VM_READ==1 && VM_WRITE==2 && VM_EXEC==4 && VM_SHARED==8 && VM_MAYREAD==16 && VM_MAYWRITE==32 && VM_MAYEXEC==64 && VM_MAYSHARE==128 && (VM_IO|VM_PFNMAP|VM_DONTEXPAND|VM_DONTDUMP)==0x04044400, "VMA permission and mapping flags");

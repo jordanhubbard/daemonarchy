@@ -215,6 +215,10 @@ void linuxdrv_callback_release(struct linuxdrv_callback_ref *ref);
 uint64_t linuxdrv_callback_owner_id(const struct linuxdrv_callback_ref *ref);
 int linuxdrv_callback_is_owner(const struct linuxdrv_callback_ref *,
     const struct linuxdrv_loaded_module *);
+/* Read-only dependency query; caller holds ref. Dependency arrays are fixed
+ * at relocation, and providers remain retained until the arena is destroyed. */
+int linuxdrv_callback_uses_provider(const struct linuxdrv_callback_ref *,
+    const struct linuxdrv_kbi_provider *);
 /* Read-only snapshot of an admitted module's data span. Executable bytes and
  * cross-region spans are refused. The caller retains its owner while using it. */
 int linuxdrv_module_data_span_valid(const void *, size_t, int);

@@ -650,7 +650,6 @@ static const struct linuxdrv_symbol g_core_syms[] = {
     CORE_STUB(dma_free_pages),
     CORE_STUB(dma_get_sgtable_attrs),
     CORE_STUB(dma_map_sgtable),
-    CORE_STUB(dma_mmap_attrs),
     CORE_STUB(dma_mmap_pages),
     CORE_STUB(dma_release_channel),
     CORE_STUB(dma_request_chan_by_mask),

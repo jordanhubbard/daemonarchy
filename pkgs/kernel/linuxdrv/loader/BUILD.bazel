@@ -78,6 +78,7 @@ cc_test(
         "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_pci_alsa_host",
         "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_usb_host",
         "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_debugfs_host",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_vm_host",
     ],
 )
 
@@ -95,6 +96,7 @@ cc_binary(
         "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_pci_alsa_host",
         "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_usb_host",
         "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_debugfs_host",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_vm_host",
     ],
 )
 

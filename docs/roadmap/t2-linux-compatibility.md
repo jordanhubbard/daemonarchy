@@ -29,7 +29,8 @@ channels. It exposes one supported interleaved S16, S32 or float format per
 channel and fixed hardware geometry. It is an initial adapter, not a complete
 ALSA implementation: jack reporting and additional formats/constraints remain
 open. Stream locks, callback lifetime and native playback have the synthetic-sink
-qualification below. Real T2 sound I/O remains unqualified. The ioctl and mmap exports return ENOSYS.
+qualification below. Real T2 sound I/O remains unqualified. The adapter still lacks complete ALSA ioctl/default-mmap frontends. The separate
+VM facet below implements owned PCI/DMA mapping helpers.
 
 The amd64 profile uses numeric layouts measured from published
 `6.12.6-1-t2-bookworm` headers. The loader rejects a provider's wrong machine
@@ -4681,6 +4682,113 @@ receipt and five documentation failures. This is 1.7 monorepo work; archived
 siblings, 1.6.x branches and the upstream Omarchy mirror have no applicable
 change. No packaging/autoload or physical deployment is added. The feature
 and camera PRs remain unmerged pending a working hardware application.
+
+## Owned VMA facade and native process mappings, 2026-12-27
+
+The manual amd64 VM facet now implements CRC-qualified `vm_iomap_memory`
+(`acef1927`) and `dma_mmap_attrs` (`14a06e2d`). The Core mmap placeholder is
+removed. A private 176-byte VMA image admits one mapping on its invoking thread,
+with page-aligned ranges up to 64 MiB and checked initial permissions. The
+[component contract](linux-driver-loader-spec.md#owned-pci-and-coherent-dma-user-mappings-2026-12-27)
+records the supported boundary.
+
+Coherent mappings retain the exact foreign-owned live allocation and managed
+PCI device. Logical free retires the allocation and prevents new mappings;
+existing mappings keep its pages until the final release. BAR mappings require
+the probe owner's identity, a reserved mapped memory BAR, valid bounds and
+matching UC/WC attributes. Native pmap translation uses CPU addresses, never
+DMA handles as physical addresses. Arbitrary physical spans, I/O ports,
+unsupported attributes, invalid/cross-thread VMA images and duplicate helpers
+are refused. Cross-module BAR owners still require a separately qualified
+profile; this is not an ALSA mmap frontend or a full Linux MM implementation.
+
+A priority-127 prepare hook refuses owner unload **before foreign exit** while
+requests or mappings remain. The owner must directly import the VM provider.
+Tombstones cover admission racing the first request and remain through exit
+cleanup. A code lease by itself cannot prevent the Loader from calling exit.
+Core's resident device-pager dispatcher counts through the facet's final
+release callback. Its destructor tail-transfers the final locked count release
+into resident kernel unlock code, leaving no Core continuation after zero
+becomes visible. Clang enforces the tail call; disassembly of the actual
+retained native Core KLD confirms the entry adapter and final unlock jump.
+
+Pinned-header layout/signature/flag assertions, strict kernel cross-compiles,
+controller ASAN/UBSAN and native ASAN/UBSAN/TSAN models pass. The native build
+produces 36 initial outputs; 31 compatibility tests pass (29 execute, two reuse
+valid cached results). Three follow-up outputs add the dispatcher-order test
+and revised audits, one rebuild qualifies the final Core tail transfer, and
+one rebuild corrects the native fixture. No kernel rebuild is needed; these
+modules use the retained matching `601b290d...` kernel.
+
+The corrected full guest passes two actual process mapping cycles against a
+self-authored Linux ELF using QEMU pci-testdev's real native coherent DMA and
+memory-backed WC BAR. User/kernel aliases agree; initial executable, out-of-
+range, malformed and unsupported-attribute requests fail. Mappings survive
+close and fork. Coherent pages remain writable after logical free while new
+maps are refused. Driver unload remains busy before foreign exit until the
+last child unmaps. Owner/session/mapping/pager counts return to zero, the VM
+provider reloads, and final Core/Loader unload succeeds. A separate native
+pager test drops the facet's last resource inside its release callback and
+verifies quiesce/unregister remain refused until that callback returns.
+All preceding PCI/IRQ/ACPI, USB/PCM/jack/clock, CPU/PV, process-copy, debugfs and
+ZFS regressions pass without unexpected panic or lock/sleep warnings. Separate
+guests pass the old-Loader guard and four actual noninitializing T2 audits.
+
+Two failures are retained separately. The first Core tail-transfer build fails
+Native `-Wcast-qual`; the corrected pointer conversion passes the native build.
+The first full guest fails because the test ELF's global functions lack Linux
+`__ksymtab` exports. Its failed-load cleanup also destroys a mutex before
+FreeBSD invokes the unload handler, causing a test panic. The corrected fixture
+publishes both exports and tracks mutex initialization through failed load.
+Extraction of the Linux ELFs from both actual native KLDs confirms zero versus
+two export entries. Production VM/PCI/DMA implementation inputs did not change
+for that fixture correction. The first guest and image are not passing evidence.
+
+| Selected artifact | SHA-256 |
+| --- | --- |
+| `linuxdrv_loader.ko` | `3cf0361e1015cabcd91e570de3891b0006e36d2a855aa5381511f812b6de211b` |
+| `linuxdrv_core.ko` | `2783e968d621ceadc807225213855043eb344f3d55535e2465f107643d5c25eb` |
+| `linuxdrv_pci.ko` | `28c4fd4e46168805631c6390235c11bea0ce46eb77df9c4cafb8de427c023f3e` |
+| `linuxdrv_vm.ko` | `c83b29e3e45271fa1dc6b76b4e831d61fa957e6a8d5a6817d934d35f830258ac` |
+| `linuxdrv_vm_pager_test.ko` | `89bffcf5484e3c23e5cdc3daf2d0f3e7765e00f91e08062d0ebad9790add0db9` |
+| `linuxdrv_vm_test.ko` | `85c6f8a6117f5bf036bd419f809bc66754bf493081e5c427a0a3e8619f714518` |
+| `linuxdrv_vm_user` | `657f81b3f94132cddb87488714d504a44932dab3cd9fdacb7f67b43384c79bad` |
+
+Pristine image identities are:
+
+| Guest | SHA-256 |
+| --- | --- |
+| Corrected full regression | `523c0d6493422550905e0f533a9157f94c857252ae7025f8f01c57e12cc3b5e9` |
+| Retained failed fixture run | `f18677af0d0ef7244a830598cf9e4814c0bc213b045683aa668a0f2b0b497991` |
+| Old Loader refusal | `1aba87565c325987688cd0325406074394321fb5cd2fa00f1eed90b1b75d46b1` |
+| Four actual T2 audits | `37439973c059bcee1ad75e55a47ad581e490ee1cfe639a5ff0a96e4216500852` |
+
+The five native/controller userspace audits agree with zero CRC errors,
+placeholders or unqualified common Core imports. Matched/missing counts are
+original 125/1, audio 99/20, core 77/31, DMA 33/0 and VHCI 51/25. Subtracting
+the unchanged 64 sibling exports leaves **zero missing kernel imports in the
+split stack**. The older combined driver still requires
+`ktime_get_with_offset`. Import closure does not qualify actual instruction,
+CPU/PV, callback or firmware profiles, full T2 initialization, ALSA mmap
+integration or cross-module BAR ownership. Initial executable requests are
+refused; subsequent native `mprotect` and private/shared mapping policy remain
+native. No permanent NX guarantee is claimed.
+
+Private evidence retains the final 40,898-input source manifest, 41 new cohort
+files and all 472 preceding files: 36 selected artifacts and 513 total files.
+Four new pristine images include the failed fixture run; 46 prior image
+identities and the frozen 55,078-input kernel manifest are inherited from
+pinned evidence. Current source, all cohort files, staged artifacts, new images
+and three frozen kernel outputs are checked anew.
+
+The Literate AI 1.6.0 developer-wheel installation remains scoped as previously
+recorded; stable publication is not verified. Existing lifecycle/lock/receipt
+and documentation failures remain open. This is 1.7 monorepo work; archived
+siblings, 1.6.x and the upstream Omarchy mirror have no applicable change.
+No packaging/autoload or physical deployment is added. Full Linux T2
+initialization, real speaker/headphone/jack and camera/application/input,
+power/recovery and performance acceptance remain open. Both feature PRs stay
+unmerged pending a working hardware application.
 
 ## Native build artifact identities
 

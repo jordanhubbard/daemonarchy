@@ -6,6 +6,7 @@
 #include "../include/linuxdrv_alsa.h"
 #include "../include/linuxdrv_pci.h"
 #include "../include/linuxdrv_usb.h"
+#include "../include/linuxdrv_vm.h"
 #include "../include/linuxdrv_debugfs.h"
 #ifdef NDEBUG
 #undef NDEBUG /* Identity and rejection checks must also run in optimized builds. */
@@ -49,6 +50,7 @@ int main(int argc,char **argv)
     struct linuxdrv_kbi_provider *pci=linuxdrv_pci_provider_get();
     struct linuxdrv_kbi_provider *alsa=linuxdrv_alsa_provider_get();
     struct linuxdrv_kbi_provider *usb=linuxdrv_usb_provider_get();
+    struct linuxdrv_kbi_provider *vm=linuxdrv_vm_provider_get();
     struct linuxdrv_kbi_provider *debugfs=linuxdrv_debugfs_provider_get();
     struct linuxdrv_loader_ctx *ctx;
     struct linuxdrv_loaded_module *module=NULL;
@@ -98,7 +100,7 @@ int main(int argc,char **argv)
         if(s.shndx || !s.name) continue;
         name=cstring(bytes+names->offset,names->size,s.name);
         total++;
-        k=lookup(pci,name); if(!k) k=lookup(alsa,name); if(!k) k=lookup(usb,name); if(!k) k=lookup(debugfs,name); if(!k) k=lookup(core,name);
+        k=lookup(vm,name); if(!k) k=lookup(pci,name); if(!k) k=lookup(alsa,name); if(!k) k=lookup(usb,name); if(!k) k=lookup(debugfs,name); if(!k) k=lookup(core,name);
         if(k && k->crc) {
             unsigned found=0;
             for(j=0;j<versions->size;j+=64) {
@@ -129,19 +131,21 @@ int main(int argc,char **argv)
         "%u missing, %u placeholders, %u core imports requiring qualification\n",
         total,matched,bad_crc,missing,placeholder,unqualified);
     assert(!bad_crc);
-    if (!candidate) assert(total>100 && matched>=20 && missing && placeholder);
+    if (!candidate) assert(total>100 && matched>=20 && !placeholder && !unqualified);
     ctx=linuxdrv_loader_ctx_create(12); assert(ctx);
     assert(!linuxdrv_core_register_kbi(ctx));
     assert(!linuxdrv_pci_register_kbi(ctx));
     assert(!linuxdrv_alsa_register_kbi(ctx));
     assert(!linuxdrv_usb_register_kbi(ctx));
+    assert(!linuxdrv_vm_register_kbi(ctx));
     assert(!linuxdrv_debugfs_register_kbi(ctx));
     assert(!linuxdrv_loader_allow_sha256(ctx,sha));
     rc=linuxdrv_elf_load_buffer(ctx,bytes,(size_t)length,"",LINUXDRV_LOAD_DRY_RUN,&module);
     printf("T2 dry load: %d; initializer was not called\n",rc);
-    assert(rc!=LINUXDRV_OK && !module && !linuxdrv_loader_module_count(ctx));
+    assert(!module && !linuxdrv_loader_module_count(ctx));
+    /* A fully resolved dry run frees its arena and still returns no module. */
     assert(!linuxdrv_loader_ctx_destroy(ctx));
     free(bytes);
-    puts("PASS: module ABI audit and rejection; initializer never called; hardware acceptance remains blocked");
+    puts("PASS: noninitializing module ABI audit; initializer never called; hardware acceptance remains blocked");
     return 0;
 }

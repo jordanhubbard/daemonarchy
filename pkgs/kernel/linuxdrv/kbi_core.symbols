@@ -297,3 +297,11 @@ linuxdrv_dma_user_pin
 linuxdrv_dma_user_unpin
 linuxdrv_dma_user_mapping_count
 linuxdrv_dma_drain_retired
+
+linuxdrv_vm_pager_register
+linuxdrv_vm_pager_quiesce
+linuxdrv_vm_pager_resume
+linuxdrv_vm_pager_unregister
+linuxdrv_vm_pager_busy
+linuxdrv_vm_pager_references
+linuxdrv_vm_pager_create

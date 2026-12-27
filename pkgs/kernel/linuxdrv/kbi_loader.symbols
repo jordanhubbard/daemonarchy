@@ -41,3 +41,5 @@ linuxdrv_loader_cpu_family_abi
 linuxdrv_callback_owner_id
 
 linuxdrv_callback_is_owner
+
+linuxdrv_callback_uses_provider

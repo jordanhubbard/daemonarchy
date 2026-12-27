@@ -15,6 +15,8 @@ exports_files([
     "include/linuxdrv_pci.h",
     "include/linuxdrv_usb.h",
     "include/linuxdrv_debugfs.h",
+    "include/linuxdrv_vm.h",
+    "include/linuxdrv_vm_pager.h",
     "include/linuxdrv_alsa.h",
     "include/linuxdrv_platform_of.h",
     "include/linuxdrv_drm.h",
@@ -39,6 +41,8 @@ kernel_kbi(
         "include/linuxdrv_pci.h",
         "include/linuxdrv_usb.h",
         "include/linuxdrv_debugfs.h",
+        "include/linuxdrv_vm.h",
+        "include/linuxdrv_vm_pager.h",
         "include/linuxdrv_alsa.h",
         "include/linuxdrv_platform_of.h",
         "include/linuxdrv_drm.h",
@@ -51,6 +55,13 @@ kernel_kbi(
 )
 
 # Composable KBI facets (see docs/roadmap/linux-driver-loader-spec.md).
+kernel_kbi(
+    name = "kbi_vm",
+    headers = ["include/linuxdrv_loader.h", "include/linuxdrv_core.h", "include/linuxdrv_pci.h", "include/linuxdrv_vm.h", "include/linuxdrv_vm_pager.h"],
+    kind = "linuxdrv",
+    symbols = "kbi_vm.symbols",
+)
+
 kernel_kbi(
     name = "kbi_debugfs",
     headers = ["include/linuxdrv_loader.h", "include/linuxdrv_core.h", "include/linuxdrv_debugfs.h"],
@@ -77,6 +88,7 @@ kernel_kbi(
     headers = [
         "include/linuxdrv_loader.h",
         "include/linuxdrv_core.h",
+        "include/linuxdrv_vm_pager.h",
         "include/linuxdrv_sync.h",
         "include/linuxdrv_wait.h",
         "include/linuxdrv_timer.h",
