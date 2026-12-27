@@ -768,3 +768,13 @@ kmod(
     export_syms_kind = "no",
     tags = ["manual"],
 )
+
+# Explicit physical trial only: native owner must already be released.
+kmod(
+    name = "linuxdrv_t2_hardware",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:native_t2_hardware.c"],
+    export_syms_kind = "no",
+    tags = ["manual"],
+)

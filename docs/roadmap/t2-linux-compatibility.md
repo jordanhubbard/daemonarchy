@@ -4838,6 +4838,47 @@ uptime is not an accepted substitute. This is 1.7 monorepo work; no equivalent
 change applies to archived siblings, 1.6.x or the upstream Omarchy mirror.
 Both feature PRs remain unmerged pending working hardware applications.
 
+## Manual physical bootstrap candidate, 2026-12-27
+
+The separate `linuxdrv_t2_hardware` target builds natively and passes strict
+kernel cross-compilation. It is manual, has no package/autoload path and
+requires `linuxdrv.t2_hardware_test=1`. Before linking or executing Linux code,
+it requires a physical machine with unowned Apple `106b:1801`, `1802` and
+`1803` functions on the same PCI slot, empty compatibility resource counts and
+the pinned staged kernel file. It never detaches a native driver. Establishing
+the running kernel identity and a working recovery boot remains an operator
+trial prerequisite; hashing the staged file alone does not prove execution.
+
+The candidate reads the same separately pinned four Linux modules and
+instruction capsules. It checks all link/export/canary/IBRS counts, calls the
+real initializers and requires a valid core device after core initialization.
+All four initializers must succeed and PCI, PCM and HCD instances must exist
+before its ready flag is set. That flag leaves the cohort loaded for actual
+application testing and does not claim camera frames or audible output.
+Unload runs in reverse dependency order; busy cleanup retains the context and
+KLD for retry, and resource-count discrepancies retain the harness until a
+recovery reboot. No-device VHCI deferral is not accepted in this physical path.
+
+A dedicated physical-KVM guest proves that both default-disabled and explicitly
+enabled hardware harness loads are refused, with zero foreign modules or IBRS
+leases. The real no-device cohort regression and final provider unload also
+pass in that guest. The pristine image remains
+`0cfd16ca6fba3d1869014a3acaf7b2480c8415c85a25b8d5e59983057d8f7aff`;
+the native candidate KLD is
+`d8fab792a3e671e11db68e1b15def86045c3a3887a72d6d844a5aad2ad42a362`.
+This validates the build and guest admission refusal, not physical probe,
+physical admission or the active hardware cleanup paths.
+
+The Mac's new one-boot environment was staged from the previously qualified
+kernel/graphics environment. The candidate kernel passes symbol closure for
+all 47 retained modules with no unresolved symbols; all module and 13 firmware
+hashes match before staging. The original boot environment remains the
+persistent default, and the trial has a 600-second startup watchdog. Reboot
+was requested after an idle check, but SSH has not returned and no screen
+observation is available yet. The trial is unverified; no candidate compatibility module or physical T2
+takeover has run in this trial. Recovery and a working
+desktop must be established before any physical probe trial.
+
 ## Native build artifact identities
 
 SHA-256 of the initial 2026-12-25 unsigned native module outputs (build evidence only;
