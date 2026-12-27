@@ -1,0 +1,15 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libev-4.33.tar.gz",
+ "version": "4.33",
+ "license": "BSD2CLAUSE",
+ "origin": "devel/libev",
+ "package": "//pkgs/devel/libev",
+ "tarball_sha256": "507eb7b8d1015fbec5b935f34ebed15bf346bed04a11ab82b8eee848c4205aea",
+ "imported_patches": [
+  "patches/patch-Makefile.in",
+  "patches/patch-configure",
+  "patches/patch-ev.c"
+ ],
+ "result_digest": "b47a783fe9c1ee386522c4efc72b67acd5ae8bb6187e4df9fbe633576c0f8b18",
+ "dropped_build_files": []
+}
