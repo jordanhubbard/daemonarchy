@@ -1,0 +1,17 @@
+{
+  "kind": "tarball",
+  "url": "https://codeload.github.com/tsenart/vegeta/tar.gz/v12.12.0",
+  "sha256": "d756cbe93ccedab4519e27234640a7bcfb90efa24c63b21676b025faa62ba66e",
+  "strip_prefix": "vegeta-12.12.0",
+  "version": "12.12.0",
+  "license": "MIT",
+  "origin": "benchmarks/vegeta",
+  "patch_strip": 0,
+  "patches": [
+    "patches/go.mod-go.sum.patch"
+  ],
+  "result_digest": "d6d3f62437d6e3017341b00919f27012300f544537a87fbc1dc381f0fcd744b0",
+  "bazel_archive": true,
+  "go_modcache": true,
+  "note": "reference component; go.mod and go.sum are completed by patches/go.mod-go.sum.patch (go mod tidy: upstream go.sum lacks entries), the modules of go.sum are then fetched and verified against go.sum h1 hashes"
+}
