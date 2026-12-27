@@ -12,11 +12,12 @@
 extern "C" {
 #endif
 
-#define DAEMONARCHY_LINUXDRV_ALSA_KBI_VERSION 3
+#define DAEMONARCHY_LINUXDRV_ALSA_KBI_VERSION 4
 #define LINUXDRV_PCM_PLAYBACK 0
 #define LINUXDRV_PCM_CAPTURE 1
 
 struct linuxdrv_alsa_stream;
+struct linuxdrv_alsa_jack;
 
 struct linuxdrv_pcm_params {
     uint32_t format;          /* Linux SNDRV_PCM_FORMAT_* */
@@ -36,7 +37,7 @@ struct linuxdrv_pcm_caps {
 };
 
 /* The backend must publish actual OS channels or return an error. */
-#define LINUXDRV_ALSA_BACKEND_ABI_VERSION 3U
+#define LINUXDRV_ALSA_BACKEND_ABI_VERSION 4U
 #define LINUXDRV_ALSA_FAULT_XRUN 1U
 #define LINUXDRV_ALSA_FAULT_SUSPEND 2U
 /* No-progress busy: unpublish changed no native object or admission state.
@@ -50,6 +51,8 @@ struct linuxdrv_alsa_backend {
     /* Invoked with both Linux PCM locks released and a live stream/card hold.
      * IRQ callers are possible; a backend must defer any sleeping work. */
     void (*stream_fault)(struct linuxdrv_alsa_stream *, void *cookie, unsigned);
+    /* State changes may arrive in IRQ context. Hold the jack before deferring. */
+    void (*jack_changed)(struct linuxdrv_alsa_jack *, void *cookie);
 };
 
 struct linuxdrv_kbi_provider *linuxdrv_alsa_provider_get(void);
@@ -76,6 +79,21 @@ void linuxdrv_snd_pcm_period_elapsed(void *substream);
 void linuxdrv_snd_pcm_period_elapsed_locked(void *substream);
 int linuxdrv_snd_pcm_suspend_all(void *pcm);
 uint32_t linuxdrv_snd_pcm_rate_to_rate_bit(uint32_t rate);
+
+/* Selected headphone-jack profile: initial native control, non-phantom.
+ * Native state is observable; selecting speaker/headphone PCM routes is a
+ * separate policy and is never implied by a successful state report. */
+int linuxdrv_snd_jack_new(void *card,const char *id,int type,void **out,
+    int initial_control,int phantom);
+void linuxdrv_snd_jack_report(void *jack,int status);
+size_t linuxdrv_alsa_card_jack_count(void *card);
+struct linuxdrv_alsa_jack *linuxdrv_alsa_card_jack(void *card,size_t index);
+const char *linuxdrv_alsa_jack_name(struct linuxdrv_alsa_jack *);
+int linuxdrv_alsa_jack_state(struct linuxdrv_alsa_jack *,unsigned *state,
+    unsigned *type,uint64_t *generation);
+void linuxdrv_alsa_jack_set_cookie(struct linuxdrv_alsa_jack *,void *);
+int linuxdrv_alsa_jack_retain(struct linuxdrv_alsa_jack *);
+void linuxdrv_alsa_jack_release(struct linuxdrv_alsa_jack *);
 
 /* Accessors for native sound(4) backends; no Linux layout assumptions there. */
 size_t linuxdrv_alsa_card_stream_count(void *card);

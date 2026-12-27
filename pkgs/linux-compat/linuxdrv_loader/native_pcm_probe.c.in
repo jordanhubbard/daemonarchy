@@ -36,7 +36,7 @@ static void *tick_function,*pcm_buffer;
 static unsigned char capture[PCM_TEST_CAPTURE_MAX];
 static unsigned position,stopping=1,backend_override,inject_mode,force_xrun;
 static struct linuxdrv_alsa_stream *pcm_stream;
-static struct pcm_test_result result={.version=2,.unit=-1};
+static struct pcm_test_result result={.version=3,.unit=-1,.jack_unit=-1};
 SYSCTL_DECL(_compat_linuxdrv);
 static int retire_foreign(void);
 static int cleanup(void);
@@ -112,19 +112,33 @@ SYSCTL_PROC(_compat_linuxdrv,OID_AUTO,pcm_test_result,CTLTYPE_OPAQUE|CTLFLAG_RD|
 SYSCTL_PROC(_compat_linuxdrv,OID_AUTO,pcm_test_capture,CTLTYPE_OPAQUE|CTLFLAG_RD|CTLFLAG_MPSAFE,0,0,capture_sysctl,"S","Captured software PCM bytes");
 SYSCTL_PROC(_compat_linuxdrv,OID_AUTO,pcm_test_reset,CTLTYPE_INT|CTLFLAG_RW|CTLFLAG_MPSAFE,0,0,reset_sysctl,"I","Reset stopped fixture capture");
 SYSCTL_PROC(_compat_linuxdrv,OID_AUTO,pcm_test_try_unload,CTLTYPE_INT|CTLFLAG_RW|CTLFLAG_MPSAFE,0,0,busy_sysctl,"I","Require foreign unload to refuse an open DSP");
+static int jack_inject_sysctl(SYSCTL_HANDLER_ARGS)
+{
+    int value=0,error;
+    (void)arg1;(void)arg2;
+    error=sysctl_handle_int(oidp,&value,0,req);if(error || !req->newptr)return error;
+    if(value<0 || value>2)return EINVAL;
+    sx_xlock(&control_lock);mtx_lock(&data_lock);
+    if(!result.ready || inject_mode)error=EBUSY;else inject_mode=value==2 ? 5 : value ? 3 : 4;
+    mtx_unlock(&data_lock);sx_xunlock(&control_lock);return error;
+}
+SYSCTL_PROC(_compat_linuxdrv,OID_AUTO,pcm_test_jack_inject,CTLTYPE_INT|CTLFLAG_RW|CTLFLAG_MPSAFE,0,0,jack_inject_sysctl,"I","Synthetic jack report only; 0=removed, 1=inserted, 2=burst");
 static int fixture_bind(void *card,void *buffer,void *function)
 {
-    device_t *children=NULL;int count=0,error,i,unit=-1;
+    device_t *children=NULL;int count=0,error,i,unit=-1,jack_unit=-1;
     pcm_stream=linuxdrv_alsa_card_stream(card,0);
     if(!pcm_stream)return -22;
     if(tick_lease || !buffer || !function)return -22;
     error=linuxdrv_callback_acquire(function,&tick_lease);if(error)return error;
     tick_function=function;pcm_buffer=buffer;
     bus_topo_lock();error=device_get_children(parent,&children,&count);
-    if(!error)for(i=0;i<count;i++)if(!strcmp(device_get_name(children[i]),"pcm"))unit=device_get_unit(children[i]);
+    if(!error)for(i=0;i<count;i++) {
+        if(!strcmp(device_get_name(children[i]),"pcm"))unit=device_get_unit(children[i]);
+        if(!strcmp(device_get_name(children[i]),"linuxdrv_jack"))jack_unit=device_get_unit(children[i]);
+    }
     bus_topo_unlock();free(children,M_TEMP);
-    if(error || unit<0)return -5;
-    mtx_lock(&data_lock);result.unit=unit;result.ready=1;mtx_unlock(&data_lock);return 0;
+    if(error || unit<0 || jack_unit<0)return -5;
+    mtx_lock(&data_lock);result.unit=unit;result.jack_unit=jack_unit;result.ready=1;mtx_unlock(&data_lock);return 0;
 }
 static int fixture_trigger(int start)
 {
@@ -289,4 +303,4 @@ MODULE_VERSION(linuxdrv_pcm_test,1);
 MODULE_DEPEND(linuxdrv_pcm_test,linuxdrv_loader,3,3,3);
 MODULE_DEPEND(linuxdrv_pcm_test,linuxdrv_core,1,1,1);
 MODULE_DEPEND(linuxdrv_pcm_test,linuxdrv_pci,2,2,2);
-MODULE_DEPEND(linuxdrv_pcm_test,linuxdrv_alsa,3,3,3);
+MODULE_DEPEND(linuxdrv_pcm_test,linuxdrv_alsa,4,4,4);

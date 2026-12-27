@@ -11,5 +11,6 @@ struct pcm_test_result {
     int32_t unit,error;
     uint32_t running,starts,stops,periods,opens,closes,exits,errors,bytes,busy_checks;
     uint32_t fault,xrun_requests,suspend_requests;
+    int32_t jack_unit;
 };
 #endif

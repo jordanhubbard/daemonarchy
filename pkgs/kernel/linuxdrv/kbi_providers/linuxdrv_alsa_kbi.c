@@ -59,6 +59,14 @@ struct alsa_pcm {
     struct linuxdrv_alsa_stream *streams;
     struct alsa_pcm *next;
 };
+struct linuxdrv_alsa_jack {
+    struct alsa_card *card;
+    void *object,*cookie;
+    char id[128];
+    unsigned state,type;
+    uint64_t generation;
+    struct linuxdrv_alsa_jack *next;
+};
 struct alsa_card {
     void *object,*parent,*owner_site,*pci_reference;
     unsigned references;
@@ -66,6 +74,7 @@ struct alsa_card {
     const struct linuxdrv_alsa_backend *backend;
     struct linuxdrv_cleanup *cleanup;
     struct alsa_pcm *pcms;
+    struct linuxdrv_alsa_jack *jacks;
     struct alsa_card *next;
 };
 struct closing_range {
@@ -100,6 +109,85 @@ static struct alsa_pcm *find_pcm(void *object)
     struct alsa_card *c;struct alsa_pcm *p;
     for(c=cards;c;c=c->next) for(p=c->pcms;p;p=p->next) if(p->object==object) return p;
     return NULL;
+}
+static struct linuxdrv_alsa_jack *find_jack(void *object,int native)
+{
+    struct alsa_card *c;struct linuxdrv_alsa_jack *j;
+    for(c=cards;c;c=c->next)for(j=c->jacks;j;j=j->next)
+        if(native ? (void *)j==object : j->object==object)return j;
+    return NULL;
+}
+size_t linuxdrv_alsa_card_jack_count(void *object)
+{
+    struct alsa_card *c;struct linuxdrv_alsa_jack *j;size_t n=0;
+    lock();c=find_card(object);if(c)for(j=c->jacks;j;j=j->next)n++;unlock();return n;
+}
+struct linuxdrv_alsa_jack *linuxdrv_alsa_card_jack(void *object,size_t index)
+{
+    struct alsa_card *c;struct linuxdrv_alsa_jack *j=NULL;
+    lock();c=find_card(object);if(c)for(j=c->jacks;j && index;j=j->next)index--;unlock();return j;
+}
+const char *linuxdrv_alsa_jack_name(struct linuxdrv_alsa_jack *j)
+{ const char *id=NULL;lock();j=find_jack(j,1);if(j)id=j->id;unlock();return id; }
+int linuxdrv_alsa_jack_state(struct linuxdrv_alsa_jack *j,unsigned *state,
+    unsigned *type,uint64_t *generation)
+{
+    int error=0;if(!state || !type || !generation)return -22;
+    lock();j=find_jack(j,1);
+    if(!j || j->card->retired)error=-19;
+    else { *state=j->state;*type=j->type;*generation=j->generation; }
+    unlock();return error;
+}
+void linuxdrv_alsa_jack_set_cookie(struct linuxdrv_alsa_jack *j,void *cookie)
+{ lock();j=find_jack(j,1);REQUIRE(j);j->cookie=cookie;unlock(); }
+int linuxdrv_alsa_jack_retain(struct linuxdrv_alsa_jack *j)
+{
+    int error=0;lock();j=find_jack(j,1);
+    if(!j || j->card->retired)error=-19;else j->card->references++;
+    unlock();return error;
+}
+void linuxdrv_alsa_jack_release(struct linuxdrv_alsa_jack *j)
+{ lock();j=find_jack(j,1);REQUIRE(j && j->card->references);j->card->references--;unlock(); }
+int linuxdrv_snd_jack_new(void *object,const char *id,int type,void **out,
+    int initial_control,int phantom)
+{
+    struct alsa_card *c;struct linuxdrv_alsa_jack *j;
+    size_t length=0;
+    if(!out)return -22;*out=NULL;
+    if(!id || type!=1 || initial_control!=1 || phantom)return -95;
+    while(length<128 && id[length])length++;
+    if(!length || length==128)return -22;
+    lock();c=find_card(object);
+    if(!c || c->retired || c->published || c->publishing || c->closing || c->references) { unlock();return -16; }
+    c->references++;unlock();
+    j=ldrv_zalloc(sizeof(*j));
+    if(j)j->object=ldrv_zalloc(A(SND_JACK_SIZE));
+    if(!j || !j->object) { if(j)ldrv_free(j);lock();c->references--;unlock();return -12; }
+    j->card=c;j->type=1;memcpy(j->id,id,length);
+    ldrv_wp(j->object,0,j->object);ldrv_wp(j->object,8,j->object);
+    ldrv_wp(j->object,A(SND_JACK_CARD),object);ldrv_wp(j->object,A(SND_JACK_ID),j->id);
+    ldrv_w32(j->object,A(SND_JACK_TYPE),1);
+    lock();j->next=c->jacks;c->jacks=j;c->references--;unlock();*out=j->object;return 0;
+}
+void linuxdrv_snd_jack_report(void *object,int status)
+{
+    struct linuxdrv_alsa_jack *j;struct alsa_card *c;
+    const struct linuxdrv_alsa_backend *b=NULL;void *cookie=NULL;
+    if(!object)return;
+    lock();j=find_jack(object,0);c=j ? j->card : NULL;
+    if(!c || c->closing || c->retired || (unsigned)status&~j->type) { rejections++;unlock();return; }
+    if(j->state==(unsigned)status) { unlock();return; }
+    j->state=(unsigned)status;j->generation++;
+    ldrv_w32(j->object,A(SND_JACK_STATUS),(unsigned)status);
+    if(c->published || c->publishing) { b=c->backend;cookie=j->cookie;if(b)c->references++; }
+    unlock();
+    if(b) { b->jack_changed(j,cookie);linuxdrv_alsa_jack_release(j); }
+}
+static int unsupported_jack_cleanup(struct alsa_card *c)
+{
+    struct linuxdrv_alsa_jack *j;
+    for(j=c->jacks;j;j=j->next)if(ldrv_ptr(j->object,A(SND_JACK_PRIVATE_FREE)))return 1;
+    return 0;
 }
 static struct linuxdrv_alsa_stream *find_stream(void *object,int native)
 {
@@ -209,6 +297,10 @@ static void destroy_card(void *arg)
     for(link=&cards;*link!=c;link=&(*link)->next) {} *link=c->next;unlock();
     while((p=c->pcms)!=NULL) { c->pcms=p->next;release_ops(&p->ops[0]);release_ops(&p->ops[1]);
         free_streams(p->streams);ldrv_free(p->object);ldrv_free(p); }
+    while(c->jacks) {
+        struct linuxdrv_alsa_jack *j=c->jacks;c->jacks=j->next;
+        ldrv_free(j->object);ldrv_free(j);
+    }
     if(c->pci_reference)linuxdrv_pci_dev_put(c->pci_reference);
     if(c->cleanup) linuxdrv_cleanup_put(c->cleanup);
     ldrv_free(c->object);ldrv_free(c);
@@ -219,7 +311,7 @@ int linuxdrv_alsa_set_backend(const struct linuxdrv_alsa_backend *b)
 {
     int error=0,registered;
     if(b && (b->abi_version!=LINUXDRV_ALSA_BACKEND_ABI_VERSION || b->struct_size!=sizeof(*b) ||
-        !b->publish || !b->unpublish || !b->period_elapsed || !b->stream_fault)) return -22;
+        !b->publish || !b->unpublish || !b->period_elapsed || !b->stream_fault || !b->jack_changed)) return -22;
     lock();
     if(cards || transactions || closing_ranges || backend_changing) { unlock();return -16; }
     backend_changing=1;registered=client_registered;unlock();
@@ -351,7 +443,7 @@ int linuxdrv_snd_card_register(void *object)
     lock();c=find_card(object);
     if(!c || c->published || c->publishing || c->closing || c->references || !c->pcms) { unlock();return -22; }
     if(!backend) { unlock();return -38; }
-    if(ldrv_ptr(c->object,A(SND_CARD_PRIVATE_FREE))) { unlock();return -38; }
+    if(ldrv_ptr(c->object,A(SND_CARD_PRIVATE_FREE)) || unsupported_jack_cleanup(c)) { unlock();return -38; }
     for(p=c->pcms;p && !error;p=p->next) for(s=p->streams;s && !error;s=s->next) {
         struct op_set *ops=&p->ops[s->direction];
         if(ops->error)error=ops->error;
@@ -366,7 +458,19 @@ int linuxdrv_snd_card_register(void *object)
     lock();c->publishing=0;c->references--;
     c->published=!error || rollback!=0;
     if(error)c->closing=1;
-    unlock();return error;
+    if(!error) {
+        for(struct linuxdrv_alsa_jack *j=c->jacks;j;j=j->next)
+            *((uint8_t *)j->object+A(SND_JACK_REGISTERED))=1;
+        c->references++;
+    }
+    unlock();
+    /* Publish a final snapshot after every native cookie is installed: a
+     * hardware report during attach must not be lost between snapshot/cookie. */
+    if(!error) {
+        for(struct linuxdrv_alsa_jack *j=c->jacks;j;j=j->next)b->jack_changed(j,j->cookie);
+        lock();c->references--;unlock();
+    }
+    return error;
 }
 /* Quiesce native users before releasing code leases, but preserve card/private
  * bytes until foreign exit has had its normal opportunity to free them. */
@@ -377,7 +481,7 @@ static int quiesce_card(void *object,struct alsa_card **result)
     lock();c=find_card(object);
     if(!c) { unlock();return -22; }
     if(c->references || c->free_busy || c->publishing) { unlock();return -16; }
-    if(ldrv_ptr(c->object,A(SND_CARD_PRIVATE_FREE))) { unlock();return -38; }
+    if(ldrv_ptr(c->object,A(SND_CARD_PRIVATE_FREE)) || unsupported_jack_cleanup(c)) { unlock();return -38; }
     for(p=c->pcms;p;p=p->next) for(s=p->streams;s;s=s->next)
         if(s->running || (s->opened && !c->published && !c->closing))error=-16;
     if(error) { unlock();return error; }
@@ -818,6 +922,7 @@ static int alsa_unsupported(void *a,void *b) { (void)a;(void)b;return -38; }
 #define ALSA_FN(n,f) {#n,(uintptr_t)(const void *)&f,LDRV_ABI_CRC_##n,1,0,0,LINUXDRV_EM_X86_64}
 static const struct linuxdrv_symbol symbols[]={
     ALSA_FN(snd_card_new,linuxdrv_snd_card_new),ALSA_FN(snd_card_register,linuxdrv_snd_card_register),
+    ALSA_FN(snd_jack_new,linuxdrv_snd_jack_new),ALSA_FN(snd_jack_report,linuxdrv_snd_jack_report),
     ALSA_FN(snd_card_free,linuxdrv_snd_card_free),ALSA_FN(snd_pcm_new,linuxdrv_snd_pcm_new),
     ALSA_FN(snd_pcm_set_ops,linuxdrv_snd_pcm_set_ops),ALSA_FN(snd_pcm_period_elapsed,linuxdrv_snd_pcm_period_elapsed),
     ALSA_FN(snd_pcm_period_elapsed_under_stream_lock,linuxdrv_snd_pcm_period_elapsed_locked),

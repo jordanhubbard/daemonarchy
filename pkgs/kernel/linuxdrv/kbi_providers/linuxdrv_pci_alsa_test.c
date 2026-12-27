@@ -113,13 +113,29 @@ static void stream_fault(struct linuxdrv_alsa_stream *s,void *cookie,unsigned ev
     }
 }
 
+static unsigned jack_changes,jack_block,jack_entered,jack_release;
+static void jack_changed(struct linuxdrv_alsa_jack *j,void *cookie)
+{
+    unsigned state,type;uint64_t generation;
+    assert(cookie==(void *)(uintptr_t)11);
+    assert(!linuxdrv_alsa_jack_state(j,&state,&type,&generation));
+    assert(type==1 && state<=1 && generation);jack_changes++;
+    assert(!linuxdrv_alsa_jack_retain(j));linuxdrv_alsa_jack_release(j);
+    if(__atomic_load_n(&jack_block,__ATOMIC_ACQUIRE)) {
+        __atomic_store_n(&jack_entered,1,__ATOMIC_RELEASE);
+        while(!__atomic_load_n(&jack_release,__ATOMIC_ACQUIRE)) { struct timespec delay={0,1000000};nanosleep(&delay,NULL); }
+    }
+}
+static void *jack_report_worker(void *jack)
+{ linuxdrv_snd_jack_report(jack,0);return NULL; }
 static void test_pcm(void)
 {
-    struct linuxdrv_alsa_backend b={LINUXDRV_ALSA_BACKEND_ABI_VERSION,sizeof(struct linuxdrv_alsa_backend),publish,unpublish,period,stream_fault};
+    struct linuxdrv_alsa_backend b={LINUXDRV_ALSA_BACKEND_ABI_VERSION,sizeof(struct linuxdrv_alsa_backend),publish,unpublish,period,stream_fault,jack_changed};
     struct linuxdrv_pcm_params p={2,48000,2,16,256,2048};
     struct linuxdrv_pcm_caps caps;
     struct linuxdrv_alsa_stream *s;
-    void *card,*pcm,*address;
+    void *card,*pcm,*address,*jack;
+    struct linuxdrv_alsa_jack *native_jack;
     uint64_t physical,position;
     size_t bytes;
     struct callback_owner owners[5];
@@ -146,7 +162,44 @@ static void test_pcm(void)
     assert(linuxdrv_snd_pcm_new(card,"playback",0,1,1,&pcm)==0);
     ldrv_wp(pcm,LDRV_ABI_SND_PCM_PRIVATE_DATA,(void *)(uintptr_t)0x1234);
     linuxdrv_snd_pcm_set_ops(pcm,0,ops);linuxdrv_snd_pcm_set_ops(pcm,1,ops);
+    assert(linuxdrv_snd_jack_new(card,"Codec Output",2,&jack,1,0)==-95 && !jack);
+    assert(linuxdrv_snd_jack_new(card,"Codec Output",1,&jack,0,0)==-95 && !jack);
+    assert(linuxdrv_snd_jack_new(card,"Codec Output",1,&jack,1,1)==-95 && !jack);
+    assert(!linuxdrv_snd_jack_new(card,"Codec Output",1,&jack,1,0));
+    assert(linuxdrv_alsa_card_jack_count(card)==1);
+    native_jack=linuxdrv_alsa_card_jack(card,0);assert(native_jack);
+    assert(!strcmp(linuxdrv_alsa_jack_name(native_jack),"Codec Output"));
+    assert(ldrv_u32(jack,LDRV_ABI_SND_JACK_TYPE)==1);
+    assert(ldrv_ptr(jack,LDRV_ABI_SND_JACK_CARD)==card);
+    linuxdrv_alsa_jack_set_cookie(native_jack,(void *)(uintptr_t)11);
+    linuxdrv_snd_jack_report(jack,1);assert(jack_changes==0);
+    ldrv_wp(jack,LDRV_ABI_SND_JACK_PRIVATE_FREE,(void *)(uintptr_t)1);
+    assert(linuxdrv_snd_card_register(card)==-38);
+    ldrv_wp(jack,LDRV_ABI_SND_JACK_PRIVATE_FREE,NULL);
     assert(linuxdrv_snd_card_register(card)==0 && publications==1);
+    assert(*((unsigned char *)jack+LDRV_ABI_SND_JACK_REGISTERED)==1);
+    linuxdrv_snd_jack_report(jack,0);assert(jack_changes==2);
+    linuxdrv_snd_jack_report(jack,0);assert(jack_changes==2);
+    linuxdrv_snd_jack_report(jack,2);assert(jack_changes==2);
+    assert(ldrv_u32(jack,LDRV_ABI_SND_JACK_STATUS)==0);
+    linuxdrv_snd_jack_report(jack,1);assert(jack_changes==3);
+    {
+        pthread_t thread;
+        __atomic_store_n(&jack_block,1,__ATOMIC_RELEASE);
+        assert(!pthread_create(&thread,NULL,jack_report_worker,jack));
+        while(!__atomic_load_n(&jack_entered,__ATOMIC_ACQUIRE)) { struct timespec delay={0,1000000};nanosleep(&delay,NULL); }
+        assert(linuxdrv_snd_card_free(card)==-16);
+        assert(linuxdrv_module_unload(owners[0].module)==-16);
+        __atomic_store_n(&jack_release,1,__ATOMIC_RELEASE);
+        assert(!pthread_join(thread,NULL));
+        __atomic_store_n(&jack_block,0,__ATOMIC_RELEASE);
+    }
+    assert(!linuxdrv_alsa_jack_retain(native_jack));
+    assert(linuxdrv_snd_card_free(card)==-16);
+    linuxdrv_alsa_jack_release(native_jack);
+    ldrv_wp(jack,LDRV_ABI_SND_JACK_PRIVATE_FREE,(void *)(uintptr_t)1);
+    assert(linuxdrv_snd_card_free(card)==-38);
+    ldrv_wp(jack,LDRV_ABI_SND_JACK_PRIVATE_FREE,NULL);
     s=linuxdrv_alsa_card_stream(card,0);
     assert(s);
     assert(linuxdrv_alsa_stream_open(s,&caps)==0);
@@ -204,7 +257,7 @@ static void test_alsa_lifetime(void)
     int mode;
     for(mode=0;mode<2;mode++) {
         struct callback_owner owners[7];
-        struct linuxdrv_alsa_backend b={LINUXDRV_ALSA_BACKEND_ABI_VERSION,sizeof(b),publish,unpublish,period,stream_fault},bad=b;
+        struct linuxdrv_alsa_backend b={LINUXDRV_ALSA_BACKEND_ABI_VERSION,sizeof(b),publish,unpublish,period,stream_fault,jack_changed},bad=b;
         struct linuxdrv_alsa_stream *stream;
         struct linuxdrv_pcm_caps caps;
         struct linuxdrv_pcm_params params={2,48000,2,16,256,2048};

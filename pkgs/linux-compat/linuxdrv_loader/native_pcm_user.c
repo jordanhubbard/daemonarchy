@@ -20,7 +20,7 @@
 static struct pcm_test_result snapshot(void)
 {
     struct pcm_test_result s;size_t n=sizeof(s);
-    if(sysctlbyname("compat.linuxdrv.pcm_test_result",&s,&n,NULL,0) || n!=sizeof(s) || s.version!=2)err(1,"fixture result");
+    if(sysctlbyname("compat.linuxdrv.pcm_test_result",&s,&n,NULL,0) || n!=sizeof(s) || s.version!=3)err(1,"fixture result");
     return s;
 }
 static void set(const char *name,int value)
@@ -30,6 +30,55 @@ static void exact_ioctl(int fd,unsigned long command,int value)
     int actual=value;
     if(ioctl(fd,command,&actual)<0)err(1,"PCM ioctl %#lx",command);
     if(actual!=value)errx(1,"PCM ioctl %#lx: got %d expected %d",command,actual,value);
+}
+static void jack_cycle(int unit)
+{
+    char name[96],id[128];size_t length;unsigned tries;int value,type,wanted;
+    uint64_t generation=0,previous=0;
+    int events=open("/dev/devctl",O_RDONLY|O_NONBLOCK);
+    if(events<0 && errno!=EBUSY)err(1,"open native device events");
+    if(events>=0) { int nonblock=1;if(ioctl(events,FIONBIO,&nonblock)<0)err(1,"nonblocking device events"); }
+    snprintf(name,sizeof(name),"dev.linuxdrv_jack.%d.id",unit);length=sizeof(id);
+    if(sysctlbyname(name,id,&length,NULL,0) || strcmp(id,"Codec Output"))errx(1,"native jack identifier");
+    snprintf(name,sizeof(name),"dev.linuxdrv_jack.%d.type",unit);length=sizeof(type);
+    if(sysctlbyname(name,&type,&length,NULL,0) || type!=1)errx(1,"native jack type");
+    for(wanted=1;wanted>=0;wanted--) {
+        set("compat.linuxdrv.pcm_test_jack_inject",wanted);
+        for(tries=0;tries<3000;tries++) {
+            snprintf(name,sizeof(name),"dev.linuxdrv_jack.%d.state",unit);length=sizeof(value);
+            if(sysctlbyname(name,&value,&length,NULL,0))err(1,"native jack state");
+            snprintf(name,sizeof(name),"dev.linuxdrv_jack.%d.generation",unit);length=sizeof(generation);
+            if(sysctlbyname(name,&generation,&length,NULL,0))err(1,"native jack sequence");
+            if(value==wanted && generation>previous)break;usleep(1000);
+        }
+        if(tries==3000)errx(1,"jack transition %d not published",wanted);
+        if(events>=0) {
+            char event[2048],expected[192];ssize_t count;
+            snprintf(expected,sizeof(expected),"type=linuxdrv_jack%d state=%d type=1 generation=%ju",unit,wanted,(uintmax_t)generation);
+            for(tries=0;tries<3000;tries++) {
+                count=read(events,event,sizeof(event)-1);
+                if(count>0) { event[count]=0;if(strstr(event,"system=SOUND subsystem=JACK ") && strstr(event,expected))break; }
+                else if(count<0 && errno!=EAGAIN)err(1,"native jack event");
+                usleep(1000);
+            }
+            if(tries==3000)errx(1,"native jack event missing: %s",expected);
+        }
+        previous=generation;
+    }
+    snprintf(name,sizeof(name),"dev.linuxdrv_jack.%d.state",unit);value=1;
+    if(!sysctlbyname(name,NULL,NULL,&value,sizeof(value)))errx(1,"jack state accepted a write");
+    if(events>=0) { close(events);puts("NATIVE_ALSA_JACK_DEVD_EVENTS_PASS"); }
+    else puts("NATIVE_ALSA_JACK_DEVD_READER_BUSY_SKIP");
+    puts("NATIVE_ALSA_JACK_IRQ_INSERT_REMOVE_SYSCTL_PASS");
+    set("compat.linuxdrv.pcm_test_jack_inject",2);
+    for(tries=0;tries<3000;tries++) {
+        snprintf(name,sizeof(name),"dev.linuxdrv_jack.%d.generation",unit);length=sizeof(generation);
+        if(sysctlbyname(name,&generation,&length,NULL,0))err(1,"native jack burst sequence");
+        if(generation==previous+2000)break;usleep(1000);
+    }
+    snprintf(name,sizeof(name),"dev.linuxdrv_jack.%d.state",unit);length=sizeof(value);
+    if(tries==3000 || sysctlbyname(name,&value,&length,NULL,0) || value)errx(1,"native jack burst did not settle");
+    puts("NATIVE_ALSA_JACK_IRQ_BURST_COALESCING_PASS");
 }
 static void fault_cycle(const char *path,int fault)
 {
@@ -70,6 +119,7 @@ int main(void)
     if(!s.ready || s.unit<0 || s.error || s.errors)errx(1,"fixture not ready: ready=%u unit=%d error=%d errors=%u",s.ready,s.unit,s.error,s.errors);
     snprintf(control,sizeof(control),"dev.pcm.%d.bitperfect",s.unit);set(control,1);
     snprintf(path,sizeof(path),"/dev/dsp%d",s.unit);
+    jack_cycle(s.jack_unit);
     fault_cycle(path,1);fault_cycle(path,2);
     puts("NATIVE_SOUND_XRUN_SUSPEND_REOPEN_PASS");
     set("compat.linuxdrv.pcm_test_reset",1);
@@ -119,6 +169,9 @@ int main(void)
         struct stat st;
         if(!stat(path,&st) || errno!=ENOENT)errx(1,"synthetic DSP still published");
     }
+    snprintf(control,sizeof(control),"dev.linuxdrv_jack.%d.state",s.jack_unit);
+    { int value;size_t size=sizeof(value);
+      if(!sysctlbyname(control,&value,&size,NULL,0) || errno!=ENOENT)errx(1,"native jack control still published"); }
     printf("NATIVE_SOUND_PCM_BYTES_PASS: %u exact bytes, %u periods, sleeping trigger, open-DSP BUSY/resume and close/exit cleanup\n",PCM_TEST_BYTES,s.periods);
     return 0;
 }

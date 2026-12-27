@@ -2302,6 +2302,84 @@ Final SHA-256 identities (guest image measured before boot):
 | Native PCM fixture | `c46e0298b7fa4faeaeb5331e063f529f0553f51efeb0d746e9d5db418168effe` |
 | DSP application | `b3a49c78751e8b432e1d440152bc7a2a603ba1c1cabcfcb9bb1d44ffd6984e7f` |
 
+## Native headphone-jack state checkpoint (2026-12-26)
+
+The ALSA facet/backend now require ABI 4 and add CRC-bound `snd_jack_new`
+(`75ff35c5`) and `snd_jack_report` (`73a20499`). The selected profile supports a
+headphone jack with an initial native control and `phantom_jack=false`.
+Other types/options fail explicitly. The 224-byte Linux object, type at byte
+76, registered flag at 72 and cached status at 204 are measured against the
+retained 6.12.6 headers. The exact upstream Linux v6.12 `sound/core/jack.c`
+reference is retained as Git blob `e4bcecdf89b7ec0bccb0d113784c32ecf2620a68`,
+SHA-256 `391e520301122efb4e25f299b1e8b2d14ef0c37b4e623b5e6f776b49d190a07b`.
+A nonzero private-free hook refuses registration/teardown; it is not silently
+ignored or invoked without qualification.
+
+Each jack belongs to its card. Reports cache state before publication, suppress
+duplicates and increment a monotonic change sequence. A final publication
+snapshot closes the attach-time snapshot/cookie race. Live report callbacks and
+deferred notifications retain the card through completion, preventing unload or
+native-device removal while a report can still refer to them.
+
+The native backend publishes a `linuxdrv_jack` child with read-only
+`dev.linuxdrv_jack.N.{id,type,state,generation}` controls. Its own fast taskqueue
+coalesces reports and emits `SOUND`/`JACK` devd notifications with the latest
+state and sequence. This exposes detection to native clients; automatic route
+selection between separate speaker/headphone PCM endpoints remains open.
+Neither these controls nor synthetic reports establish an actual plugged jack.
+
+- Controller address/undefined and thread sanitizer tests pass creation option
+  refusal, prepublication caching, direct Linux type/status fields, duplicate
+  suppression, private-free refusal, callback reentry, retained-jack teardown
+  refusal and blocked-report/module-unload lifetime checks.
+- Native task `1798340325-20f910a9` builds fourteen targets and the guest image
+  successfully. All 40,673 source/build inputs, pinned kernel inputs and staged
+  artifacts match the controller manifest.
+- Native task `1798340435-4db5a52c` passes the full sanitizer suite and all five
+  noninitializing driver audits. Audio now has 66 provider CRC matches, 42
+  missing, four placeholders and seven unqualified imports out of 119. The old
+  combined input has 91 matches, 23 missing, four placeholders and eight
+  unqualified imports out of 126. DMA/Core/VHCI counts remain unchanged. All
+  CRC error counts are zero; **38 distinct kernel imports remain missing**
+  after sibling dependencies are separated.
+- Native task `1798340477-377cfaf1` passes all fifteen Bazel tests: the changed
+  PCI/ALSA test executes and fourteen other tests are cached. The earlier ALSA
+  checkpoint executes all fifteen. Host-header/link overrides remain disclosed.
+- The exact two-CPU guest exits zero without lock warnings. The foreign Linux
+  ELF reports insertion/removal with interrupts masked. The native application
+  verifies the identifier/type, read-only state, increasing sequence and both
+  actual devd events. A further 2,000 IRQ-masked transitions settle at the exact
+  expected sequence and final state, then card teardown succeeds without a
+  leaked notification reference.
+- The same guest repeats both native DSP fault/error and reopen checks, exact
+  65,536-byte/80-period playback, open-client unload refusal and cleanup,
+  strict runtime/compiler/raw-clock flags, positive/negative guest NTP witness
+  and ZFS write/read checks. Jack controls and the synthetic DSP disappear on
+  removal. On a physical desktop with devd already reading `/dev/devctl`, the
+  application explicitly skips its exclusive event-reader check; the guest
+  requires the event check to pass.
+- The initial native index check (`1798340609-dc7a58e0`) fails because the
+  isolated source selection omits eight component directory entries. Restoring
+  the exact controller directory list (2,151 entries, with unchanged compiled
+  input bytes and retained taxonomy/build metadata) makes native task
+  `1798340721-74358411` pass `genindex.lua --check`. The committed index is
+  unchanged.
+- No ABI 4 module has been loaded on the physical MacBook, which remains
+  unreachable. Its prior accepted kernel/native BCE ownership is not replaced.
+  Physical routing, speaker/headphone listening and camera frames remain open.
+  Existing Literate AI and unrelated documentation failures remain as above.
+
+Final SHA-256 identities (image measured before boot):
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Jack-enabled guest image | `d87267e21d15ad6827aec28785789e27eded4ffb2979def3d62b98f7e8534de1` |
+| ALSA provider | `ca5842b21100d0b54f503fe3e4f7249b4798730981c1485d050f3deef65a2f4c` |
+| Core provider | `63b24f5c5ffc7c95f383885b721bf124fd8934c0607af451c4a953496c0285ad` |
+| Loader | `4480e840d57d375d26e1c2ac8df5db399362816c19dc853dc79d18c61ec9ed61` |
+| Native PCM/jack fixture | `a0d712ad6a6295e85879998534fd02654ea22c9b23e66950d2e795873ae5fdbd` |
+| DSP/jack application | `39f9e8dcf0b5cf197142a27aabe87abddbf8fdc7101d3b9ea3b18ec192fd2d25` |
+
 ## Remaining implementation and acceptance
 
 1. Qualify real T2 PCM buffering/routing and USB asynchronous buffer/callback

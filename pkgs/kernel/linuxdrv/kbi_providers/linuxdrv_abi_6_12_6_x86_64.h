@@ -283,4 +283,14 @@
 #define LDRV_ABI_CRC_pci_free_irq 0xdb56d62aU
 #define LDRV_ABI_CRC_pci_read_config_dword 0x91ce10e8U
 #define LDRV_ABI_CRC_pci_write_config_dword 0x55d14dfaU
+/* CONFIG_SND_JACK_INPUT_DEV, measured from retained 6.12.6 headers. */
+#define LDRV_ABI_SND_JACK_SIZE 224
+#define LDRV_ABI_SND_JACK_CARD 16
+#define LDRV_ABI_SND_JACK_ID 24
+#define LDRV_ABI_SND_JACK_REGISTERED 72
+#define LDRV_ABI_SND_JACK_TYPE 76
+#define LDRV_ABI_SND_JACK_STATUS 204
+#define LDRV_ABI_SND_JACK_PRIVATE_FREE 216
+#define LDRV_ABI_CRC_snd_jack_new 0x75ff35c5U
+#define LDRV_ABI_CRC_snd_jack_report 0x73a20499U
 #endif

@@ -102,9 +102,11 @@ static void mock_pcm_period(struct linuxdrv_alsa_stream *s,void *cookie)
 }
 static void mock_pcm_fault(struct linuxdrv_alsa_stream *s,void *cookie,unsigned event)
 { (void)s;(void)cookie;(void)event;fixture_event(5); }
+static void mock_jack_changed(struct linuxdrv_alsa_jack *j,void *cookie)
+{ (void)j;(void)cookie;KASSERT(0,("unexpected mock jack report")); }
 static const struct linuxdrv_alsa_backend mock_alsa_backend={
     .abi_version=LINUXDRV_ALSA_BACKEND_ABI_VERSION,.struct_size=sizeof(struct linuxdrv_alsa_backend),
-    .publish=mock_pcm_publish,.unpublish=mock_pcm_unpublish,.period_elapsed=mock_pcm_period,.stream_fault=mock_pcm_fault,
+    .publish=mock_pcm_publish,.unpublish=mock_pcm_unpublish,.period_elapsed=mock_pcm_period,.stream_fault=mock_pcm_fault,.jack_changed=mock_jack_changed,
 };
 static int model_index(void *p)
 { return p==(void *)(uintptr_t)3 ? 0 : p==(void *)(uintptr_t)4 ? 1 : -1; }
@@ -384,4 +386,4 @@ MODULE_DEPEND(linuxdrv_pci_test,linuxdrv_loader,3,3,3);
 MODULE_DEPEND(linuxdrv_pci_test,linuxdrv_core,1,1,1);
 MODULE_DEPEND(linuxdrv_pci_test,linuxdrv_pci,2,2,2);
 
-MODULE_DEPEND(linuxdrv_pci_test, linuxdrv_alsa, 3, 3, 3);
+MODULE_DEPEND(linuxdrv_pci_test, linuxdrv_alsa, 4, 4, 4);

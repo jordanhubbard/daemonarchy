@@ -15,6 +15,8 @@
 #include <sys/taskqueue.h>
 #include <sys/proc.h>
 #include <sys/priority.h>
+#include <sys/sysctl.h>
+#include <sys/devctl.h>
 #include <machine/cpufunc.h>
 #include <machine/atomic.h>
 #include <dev/sound/pcm/sound.h>
@@ -43,10 +45,91 @@ struct native_pcm {
     unsigned notification_mask,notification_queued;
     struct native_pcm *next;
 };
+struct native_jack {
+    device_t dev;
+    void *card;
+    struct linuxdrv_alsa_jack *jack;
+    struct task notification;
+    struct mtx lock;
+    unsigned queued,dirty,detaching;
+    int state,type;
+    uint64_t generation;
+    char id[128];
+    struct native_jack *next;
+};
+static struct native_jack *native_jacks;
 static struct native_pcm *native_channels;
 static struct taskqueue *notification_queue;
 #define NATIVE_PERIOD 4U
 static void native_notification(void *,int);
+/* Native controls expose the latest state; devd receives change events. The
+ * sequence counter makes coalescing observable without allocating in IRQs. */
+static int jack_state_sysctl(SYSCTL_HANDLER_ARGS)
+{
+    struct native_jack *n=arg1;int value;
+    (void)arg2;mtx_lock_spin(&n->lock);value=n->state;mtx_unlock_spin(&n->lock);
+    return sysctl_handle_int(oidp,&value,0,req);
+}
+static int jack_generation_sysctl(SYSCTL_HANDLER_ARGS)
+{
+    struct native_jack *n=arg1;uint64_t value;
+    (void)arg2;mtx_lock_spin(&n->lock);value=n->generation;mtx_unlock_spin(&n->lock);
+    return sysctl_handle_64(oidp,&value,0,req);
+}
+static void jack_notification(void *arg,int pending)
+{
+    struct native_jack *n=arg;unsigned state,type;uint64_t generation;
+    char data[96];int again,error=0;
+    (void)pending;
+    mtx_lock_spin(&n->lock);n->dirty=0;mtx_unlock_spin(&n->lock);
+    KASSERT(!linuxdrv_alsa_jack_state(n->jack,&state,&type,&generation),("lost live ALSA jack"));
+    mtx_lock_spin(&n->lock);n->state=state;n->generation=generation;mtx_unlock_spin(&n->lock);
+    snprintf(data,sizeof(data),"state=%u type=%u generation=%ju",state,type,(uintmax_t)generation);
+    devctl_notify("SOUND","JACK",device_get_nameunit(n->dev),data);
+    mtx_lock_spin(&n->lock);again=n->dirty;
+    if(again)error=taskqueue_enqueue(notification_queue,&n->notification);
+    if(!again || error)n->queued=0;
+    mtx_unlock_spin(&n->lock);
+    KASSERT(!error,("linuxdrv jack requeue failed: %d",error));
+    if(!again || error)linuxdrv_alsa_jack_release(n->jack);
+}
+static void native_jack_changed(struct linuxdrv_alsa_jack *jack,void *cookie)
+{
+    struct native_jack *n=cookie;int error;
+    if(!n || linuxdrv_alsa_jack_retain(jack))return;
+    KASSERT(n->jack==jack,("linuxdrv jack cookie mismatch"));
+    mtx_lock_spin(&n->lock);n->dirty=1;
+    if(n->queued) { mtx_unlock_spin(&n->lock);linuxdrv_alsa_jack_release(jack);return; }
+    n->queued=1;error=taskqueue_enqueue(notification_queue,&n->notification);
+    if(error)n->queued=0;
+    mtx_unlock_spin(&n->lock);
+    KASSERT(!error,("linuxdrv jack notification failed: %d",error));
+    if(error)linuxdrv_alsa_jack_release(jack);
+}
+static int jack_native_probe(device_t dev)
+{
+    struct native_jack *n=device_get_ivars(dev);
+    if(!n || !n->jack)return ENXIO;
+    device_set_desc_copy(dev,n->id);return BUS_PROBE_DEFAULT;
+}
+static int jack_native_attach(device_t dev)
+{
+    struct native_jack *n=device_get_ivars(dev);
+    struct sysctl_ctx_list *ctx=device_get_sysctl_ctx(dev);
+    struct sysctl_oid_list *tree=SYSCTL_CHILDREN(device_get_sysctl_tree(dev));
+    unsigned state,type;uint64_t generation;
+    int error=linuxdrv_alsa_jack_state(n->jack,&state,&type,&generation);
+    if(error)return -error;
+    n->state=state;n->type=type;n->generation=generation;
+    if(!SYSCTL_ADD_PROC(ctx,tree,OID_AUTO,"state",CTLTYPE_INT|CTLFLAG_RD|CTLFLAG_MPSAFE,n,0,jack_state_sysctl,"I","Detected jack state") ||
+        !SYSCTL_ADD_PROC(ctx,tree,OID_AUTO,"generation",CTLTYPE_U64|CTLFLAG_RD|CTLFLAG_MPSAFE,n,0,jack_generation_sysctl,"QU","Jack change sequence") ||
+        !SYSCTL_ADD_INT(ctx,tree,OID_AUTO,"type",CTLFLAG_RD,&n->type,0,"Supported jack type") ||
+        !SYSCTL_ADD_STRING(ctx,tree,OID_AUTO,"id",CTLFLAG_RD,n->id,0,"Linux jack identifier"))return ENOMEM;
+    linuxdrv_alsa_jack_set_cookie(n->jack,n);
+    return 0;
+}
+static int jack_native_detach(device_t dev)
+{ struct native_jack *n=device_get_ivars(dev);return n && n->detaching ? 0 : EBUSY; }
 static int dead_clients(struct pcm_channel *c)
 {
     struct pcm_channel *child;int dead;
@@ -231,6 +314,19 @@ static int native_unpublish(void *card)
         sx_destroy(&n->control_lock);
         free(n,M_LINUXDRV_PCM);
     }
+    if(!result) {
+        struct native_jack **link=&native_jacks;
+        while(*link) {
+            struct native_jack *n=*link;int error;
+            if(n->card!=card) { link=&n->next;continue; }
+            n->detaching=1;
+            error=device_delete_child(device_get_parent(n->dev),n->dev);
+            if(error) { n->detaching=0;result=-error;break; }
+            linuxdrv_alsa_jack_set_cookie(n->jack,NULL);*link=n->next;
+            taskqueue_drain(notification_queue,&n->notification);
+            mtx_destroy(&n->lock);free(n,M_LINUXDRV_PCM);
+        }
+    }
     bus_topo_unlock();return result;
 }
 static int native_publish(void *card,void *parent)
@@ -253,6 +349,19 @@ static int native_publish(void *card,void *parent)
         /* Track before attach: a failed attach/delete must retain its ivars
          * and stream. The common layer always attempts rollback/unpublish. */
         n->next=native_channels;native_channels=n;
+        error=device_probe_and_attach(n->dev);
+        if(error) { result=-error;break; }
+    }
+    if(!result)for(i=0;i<linuxdrv_alsa_card_jack_count(card);i++) {
+        struct native_jack *n=malloc(sizeof(*n),M_LINUXDRV_PCM,M_WAITOK|M_ZERO);
+        int error;
+        n->card=card;n->jack=linuxdrv_alsa_card_jack(card,i);
+        strlcpy(n->id,linuxdrv_alsa_jack_name(n->jack),sizeof(n->id));
+        mtx_init(&n->lock,"linuxdrv jack notification",NULL,MTX_SPIN);
+        TASK_INIT(&n->notification,0,jack_notification,n);
+        n->dev=device_add_child(dev,"linuxdrv_jack",DEVICE_UNIT_ANY);
+        if(!n->dev) { mtx_destroy(&n->lock);free(n,M_LINUXDRV_PCM);result=-12;break; }
+        device_set_ivars(n->dev,n);n->next=native_jacks;native_jacks=n;
         error=device_probe_and_attach(n->dev);
         if(error) { result=-error;break; }
     }
@@ -345,7 +454,7 @@ static void native_fault(struct linuxdrv_alsa_stream *stream,void *cookie,unsign
 { native_enqueue(stream,cookie,event); }
 static const struct linuxdrv_alsa_backend native_backend={
     .abi_version=LINUXDRV_ALSA_BACKEND_ABI_VERSION,.struct_size=sizeof(struct linuxdrv_alsa_backend),
-    .publish=native_publish,.unpublish=native_unpublish,.period_elapsed=native_period,.stream_fault=native_fault,
+    .publish=native_publish,.unpublish=native_unpublish,.period_elapsed=native_period,.stream_fault=native_fault,.jack_changed=native_jack_changed,
 };
 int linuxdrv_alsa_freebsd_init(void)
 {
@@ -371,3 +480,10 @@ static device_method_t pcm_methods[]={
 };
 static driver_t pcm_driver={"pcm",pcm_methods,sizeof(struct snddev_info)};
 DRIVER_MODULE(linuxdrv_alsa,linuxdrv_pci,pcm_driver,0,0);
+
+static device_method_t jack_methods[]={
+    DEVMETHOD(device_probe,jack_native_probe),DEVMETHOD(device_attach,jack_native_attach),
+    DEVMETHOD(device_detach,jack_native_detach),DEVMETHOD_END
+};
+static driver_t jack_driver={"linuxdrv_jack",jack_methods,1};
+DRIVER_MODULE(linuxdrv_jack,linuxdrv_pci,jack_driver,0,0);
