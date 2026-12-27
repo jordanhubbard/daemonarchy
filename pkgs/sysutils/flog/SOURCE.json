@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/flog-1.8.tar.gz",
+ "sha256": "d7f8a579d6cc9741061446460c26d68c1e88edcc18d5ab3c21ba0f2641666acf",
+ "strip_prefix": "flog-1.8",
+ "version": "1.8",
+ "license": "GPLv2",
+ "origin": "sysutils/flog",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "9e7eb68ba7f4bbfed93febd12b4e3717b144be5ab30161e5b7681b42ec3d76c8"
+}

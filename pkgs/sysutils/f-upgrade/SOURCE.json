@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/fraenki/f-upgrade/tar.gz/v1.0.4",
+ "sha256": "c1a8205e0c9d5f4fa4522d4ae5434fdf5a104a65f782bcacff18dbbd6bbf9f1c",
+ "strip_prefix": "f-upgrade-1.0.4",
+ "version": "v1.0.4",
+ "license": "BSD2CLAUSE",
+ "origin": "sysutils/f-upgrade",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "20cc2d2de1edad9a577d82778fd77d6fe70c770311e5d9487c0336c5d39750fe"
+}

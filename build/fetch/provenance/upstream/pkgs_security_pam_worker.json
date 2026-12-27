@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/pam_worker-0.1.tar.gz",
+ "version": "0.1",
+ "license": "BSD2CLAUSE",
+ "origin": "security/pam_worker",
+ "package": "//pkgs/security/pam_worker",
+ "tarball_sha256": "0eee1a24d59d1d6d4d917a5b28b680dfe6049d4b0458b813e37935927c085c25",
+ "imported_patches": [],
+ "result_digest": "a078457df0a9544707dcd7ae78173a2db4e37a1103cbdfb662f8f9570f658b32",
+ "dropped_build_files": []
+}
