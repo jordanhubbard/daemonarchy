@@ -1,0 +1,11 @@
+{
+  "url": "http://distcache.freebsd.org/ports-distfiles/lsblk/lsblk-4.1.tar.gz",
+  "version": "4.1",
+  "license": "BSD-2-Clause",
+  "origin": "sysutils/lsblk",
+  "package": "//pkgs/sysutils/lsblk",
+  "tarball_sha256": "c79bb88dde8bfa9a3b2ac5f933d686de18531f7f4daac1403e256a0cb5aad5be",
+  "imported_patches": [],
+  "result_digest": "9d2b127ba5597969ca8cc9f9029d1afc476c750f26a6d3f6edf637540215f15e",
+  "dropped_build_files": []
+}

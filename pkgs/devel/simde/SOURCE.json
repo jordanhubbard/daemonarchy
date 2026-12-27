@@ -1,0 +1,21 @@
+{
+  "kind": "tarball",
+  "url": "https://codeload.github.com/simd-everywhere/simde/tar.gz/v0.8.2",
+  "sha256": "ed2a3268658f2f2a9b5367628a85ccd4cf9516460ed8604eed369653d49b25fb",
+  "strip_prefix": "simde-0.8.2",
+  "version": "0.8.2",
+  "license": "MIT",
+  "origin": "devel/simde",
+  "patch_strip": 0,
+  "patches": [],
+  "result_digest": "bd9d4a81de24a1445638f336534ab83f0a955e5d4ea77fee636e528cdcade6f7",
+  "bazel_archive": true,
+  "extra_archives": [
+    {
+      "url": "http://distcache.freebsd.org/ports-distfiles/nemequ-munit-da8f73412998e4f1adf1100dc187533a51af77fd_GH0.tar.gz",
+      "sha256": "835a9ee03e3b9560af5a2e4465394e00337398f5baba9d686083b8e1d93f0c30",
+      "dir": "nemequ_munit_da8f73412998e4f1adf1100dc187533a51af77fd"
+    }
+  ],
+  "note": "reference component"
+}

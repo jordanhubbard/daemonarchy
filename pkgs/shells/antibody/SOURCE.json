@@ -1,0 +1,15 @@
+{
+  "kind": "tarball",
+  "url": "https://codeload.github.com/getantibody/antibody/tar.gz/v6.1.1",
+  "sha256": "87bced5fba8cf5d587ea803d33dda72e8bcbd4e4c9991a9b40b2de4babbfc24f",
+  "strip_prefix": "antibody-6.1.1",
+  "version": "6.1.1",
+  "license": "MIT",
+  "origin": "shells/antibody",
+  "patch_strip": 0,
+  "patches": [],
+  "result_digest": "7b2c2be46e716af2be564f26dffe8214cfe7e820c1afef2daa3bbe589b446400",
+  "bazel_archive": true,
+  "go_modcache": true,
+  "note": "reference component; the modules of go.sum are fetched and verified against go.sum h1 hashes (build/fetch/source_ref.bzl, go_modcache)"
+}

@@ -1,0 +1,15 @@
+{
+  "kind": "tarball",
+  "url": "https://codeload.github.com/openrdap/rdap/tar.gz/e2ea151",
+  "sha256": "087f5ec154db813948e9e546ef85f15bd0d49350c708af3bbde2d9911dbc22bd",
+  "strip_prefix": "rdap-e2ea151",
+  "version": "0.10.2",
+  "license": "MIT",
+  "origin": "dns/rdap",
+  "patch_strip": 0,
+  "patches": [],
+  "result_digest": "e81bc6c7a75f166191067abf5cc942ad471c73e1f1e42fffae114f315da442fa",
+  "bazel_archive": true,
+  "go_modcache": true,
+  "note": "reference component; the modules of go.sum are fetched and verified against go.sum h1 hashes (build/fetch/source_ref.bzl, go_modcache)"
+}
