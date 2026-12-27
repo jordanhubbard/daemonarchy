@@ -49,7 +49,7 @@ if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe mu
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "1.0.0",
-    deps = ["//pkgs/devel/popt:pkg"],
+    deps = ["//pkgs/devel/popt"],
 )
 
 nix_pkg(
