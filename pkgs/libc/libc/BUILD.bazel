@@ -111,32 +111,28 @@ genrule(
     name = "gen_net_parser",
     srcs = ["net/nsparser.y"],
     outs = ["gen_net/nsparser.c", "gen_net/nsparser.h"],
-    cmd = "$(location //pkgs/devel/yacc:yacc) -d -p_nsyy -o $(@D)/gen_net/nsparser.c $(location net/nsparser.y)",
-    tools = ["//pkgs/devel/yacc:yacc"],
+    cmd = "/usr/bin/yacc -d -p_nsyy -o $(@D)/gen_net/nsparser.c $(location net/nsparser.y)",
 )
 
 genrule(
     name = "gen_net_lexer",
     srcs = ["net/nslexer.l", ":gen_net/nsparser.h"],
     outs = ["gen_net/nslexer.c"],
-    cmd = "$(location //pkgs/devel/lex:lex) -P_nsyy -o $@ $(location net/nslexer.l)",
-    tools = ["//pkgs/devel/lex:lex"],
+    cmd = "/usr/bin/lex -P_nsyy -o $@ $(location net/nslexer.l)",
 )
 
 genrule(
     name = "gen_rpc_crypt",
     srcs = ["//pkgs/sysutils/include/rpcsvc:crypt.x"],
     outs = ["gen_rpc/crypt.h", "gen_rpc/crypt_clnt.c", "gen_rpc/crypt_xdr.c"],
-    cmd = "export RPCGEN_CPP=/usr/bin/cpp; $(location //pkgs/toolchain/rpcgen:rpcgen) -C -h -o $(@D)/gen_rpc/crypt.h $< && $(location //pkgs/toolchain/rpcgen:rpcgen) -C -l -o $(@D)/gen_rpc/crypt_clnt.c $< && $(location //pkgs/toolchain/rpcgen:rpcgen) -C -c -o $(@D)/gen_rpc/crypt_xdr.c $<",
-    tools = ["//pkgs/toolchain/rpcgen:rpcgen"],
+    cmd = "export RPCGEN_CPP=/usr/bin/cpp; /usr/bin/rpcgen -C -h -o $(@D)/gen_rpc/crypt.h $< && /usr/bin/rpcgen -C -l -o $(@D)/gen_rpc/crypt_clnt.c $< && /usr/bin/rpcgen -C -c -o $(@D)/gen_rpc/crypt_xdr.c $<",
 )
 
 genrule(
     name = "gen_yp",
     srcs = ["//pkgs/sysutils/include/rpcsvc:yp.x"],
     outs = ["gen_yp/yp.h", "gen_yp/yp_xdr.c"],
-    cmd = "export RPCGEN_CPP=/usr/bin/cpp; $(location //pkgs/toolchain/rpcgen:rpcgen) -C -h -o $(@D)/gen_yp/yp.h $< && $(location //pkgs/toolchain/rpcgen:rpcgen) -C -c -o $(@D)/gen_yp/yp_xdr.c $<",
-    tools = ["//pkgs/toolchain/rpcgen:rpcgen"],
+    cmd = "export RPCGEN_CPP=/usr/bin/cpp; /usr/bin/rpcgen -C -h -o $(@D)/gen_yp/yp.h $< && /usr/bin/rpcgen -C -c -o $(@D)/gen_yp/yp_xdr.c $<",
 )
 
 grp("c_main", not_special(flatten([COMMON[k] for k in _MAIN_COMMON])) + [

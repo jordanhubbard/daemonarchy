@@ -21,8 +21,8 @@ def symver_map(name, maps, version_def = "//pkgs/libc/libc:Versions.def", cppopt
         name = name,
         srcs = [":" + name + "_maps", version_def, "//pkgs/core/share/mk:version_gen.awk"],
         outs = [name + "_Version.map"],
-        cmd = "cat $(locations :%s_maps) | %s -P %s - - | $(location //pkgs/textproc/awk:awk) -v vfile=$(location %s) -f $(location //pkgs/core/share/mk:version_gen.awk) > $@" % (name, "/usr/bin/cpp" if stage0 else "$(location //build/toolchain:native_cpp)", " ".join(cppopts), version_def),
-        tools = ["//pkgs/textproc/awk:awk"] + ([] if stage0 else ["//build/toolchain:native_cpp", "//build/toolchain:native_tools"]),
+        cmd = "cat $(locations :%s_maps) | %s -P %s - - | %s -v vfile=$(location %s) -f $(location //pkgs/core/share/mk:version_gen.awk) > $@" % (name, "/usr/bin/cpp" if stage0 else "$(location //build/toolchain:native_cpp)", " ".join(cppopts), "/usr/bin/awk" if stage0 else "$(location //pkgs/textproc/awk:awk)", version_def),
+        tools = [] if stage0 else ["//pkgs/textproc/awk:awk", "//build/toolchain:native_cpp", "//build/toolchain:native_tools"],
     )
 
 # -nodefaultlibs leaves out the compiler-rt builtins (libgcc.a) the driver would link. clang on FreeBSD/aarch64 emits the

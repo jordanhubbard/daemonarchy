@@ -37,8 +37,8 @@ def freebsd_lib_ex(name, shlib_major, srcs, hdrs = [], textual_hdrs = [], copts 
             name = name + "_version_map",
             srcs = [symbol_map, version_def, "//pkgs/core/share/mk:version_gen.awk"],
             outs = [name + "_Version.map"],
-            cmd = "cat $(location %s) | %s -P - - | $(location //pkgs/textproc/awk:awk) -v vfile=$(location %s) -f $(location //pkgs/core/share/mk:version_gen.awk) > $@" % (symbol_map, "/usr/bin/cpp" if stage0 else "$(location //build/toolchain:native_cpp)", version_def),
-            tools = ["//pkgs/textproc/awk:awk"] + ([] if stage0 else ["//build/toolchain:native_cpp", "//build/toolchain:native_tools"]),
+            cmd = "cat $(location %s) | %s -P - - | %s -v vfile=$(location %s) -f $(location //pkgs/core/share/mk:version_gen.awk) > $@" % (symbol_map, "/usr/bin/cpp" if stage0 else "$(location //build/toolchain:native_cpp)", "/usr/bin/awk" if stage0 else "$(location //pkgs/textproc/awk:awk)", version_def),
+            tools = [] if stage0 else ["//pkgs/textproc/awk:awk", "//build/toolchain:native_cpp", "//build/toolchain:native_tools"],
         )
         linkopts.append("-Wl,--version-script=$(location :%s_version_map)" % name)
         extra.append(":" + name + "_version_map")

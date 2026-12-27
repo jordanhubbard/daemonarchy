@@ -13,7 +13,7 @@ genrule(
         "config.c",
         "y.tab.h",
     ],
-    cmd = "cd $(@D) && $(location //pkgs/devel/yacc:yacc) -d $$OLDPWD/$(location config.y) && sed -e \"s|$$OLDPWD/||g\" y.tab.c > config.c.tmp && mv config.c.tmp config.c",
+    cmd = "cd $(@D) && $$OLDPWD/$(location //pkgs/devel/yacc:yacc) -d $$OLDPWD/$(location config.y) && sed -e \"s|$$OLDPWD/||g\" y.tab.c > config.c.tmp && mv config.c.tmp config.c",
     tools = ["//pkgs/devel/yacc:yacc"],
 )
 

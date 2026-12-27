@@ -31,8 +31,9 @@ _ALL_LINK = ["c++-link-executable", "c++-link-dynamic-library", "c++-link-nodeps
 def _impl(ctx):
     cc, ar, nm, objdump, strip = ctx.attr.cc, ctx.attr.ar, ctx.attr.nm, ctx.attr.objdump, ctx.attr.strip
     if ctx.attr.native_cc:
-        # toolchain/native_cc.sh (and its links native_ar ...), which run the tools staged by native_cc_tools.
-        cc, ar, nm, objdump, strip = "native_cc.sh", "native_ar", "native_nm", "native_objdump", "native_strip"
+        # The driver of wrapper.bzl and its links (native_cc.cc), files of this toolchain's own package, which run the tools staged
+        # by native_cc_tools.
+        cc, ar, nm, objdump, strip = "native_cc", "native_ar", "native_nm", "native_objdump", "native_strip"
     tool_paths = [
         tool_path(name = "gcc", path = cc),
         tool_path(name = "ld", path = cc),
