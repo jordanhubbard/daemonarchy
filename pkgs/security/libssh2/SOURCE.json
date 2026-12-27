@@ -1,0 +1,18 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libssh2-1.11.1.tar.xz",
+ "sha256": "9954cb54c4f548198a7cbebad248bdc87dd64bd26185708a294b2b50771e3769",
+ "strip_prefix": "libssh2-1.11.1",
+ "version": "1.11.1",
+ "license": "BSD3CLAUSE",
+ "origin": "security/libssh2",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/5d03b4f94ac6740e0085a6acda6fc417ca6ecc83.patch",
+  "patches/d4e43c7b69d10b6cfaaa53787addfd4beac7a3ce.patch",
+  "patches/256d04b60d80bf1190e96b0ad1e91b2174d744b1.patch"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "04d0cd1002fef355aa4e78c8f1186ad70429edd5cbdfa21aab6f0d605264a38c"
+}

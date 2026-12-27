@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/VLGothic-20230918.tar.xz",
+ "sha256": "c064b19e72da23a26ef18f336bcfed2cb2f5243cc055f1cfa0b35afc7e850e18",
+ "strip_prefix": "VLGothic",
+ "version": "20230918",
+ "license": "BSD3CLAUSE",
+ "origin": "japanese/font-vlgothic",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "c197bedde1421bc873c96713cb3bba58f59a9b8f45ea10fb9da78413a47e61b3"
+}

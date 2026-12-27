@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/c-ares-1.34.8.tar.gz",
+ "version": "1.34.8",
+ "license": "MIT",
+ "origin": "dns/c-ares",
+ "package": "//pkgs/dns/c-ares",
+ "tarball_sha256": "c222b6d681096f9444d2c4863d2c1174019e27cacca0a4a5c114d36dd7d7bf78",
+ "imported_patches": [],
+ "result_digest": "35ecab0ced4e922030f3d8e88697c2e47a2e9e36366893085985e7ca784e9489",
+ "dropped_build_files": []
+}
