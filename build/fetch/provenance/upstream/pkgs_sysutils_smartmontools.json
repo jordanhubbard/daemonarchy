@@ -1,0 +1,14 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/smartmontools-7.5.tar.gz",
+ "version": "7.5",
+ "license": "GPLv2+",
+ "origin": "sysutils/smartmontools",
+ "package": "//pkgs/sysutils/smartmontools",
+ "tarball_sha256": "690b83ca331378da9ea0d9d61008c4b22dde391387b9bbad7f29387f2595f76e",
+ "imported_patches": [
+  "patches/patch-os__freebsd.cpp",
+  "patches/patch-smartd.cpp"
+ ],
+ "result_digest": "f9c9953d97aa5818680655f0142cf7c02cb61895a8bc2a60adb9d753ac283934",
+ "dropped_build_files": []
+}

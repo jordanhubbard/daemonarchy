@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/rnnoise-0.2.tar.gz",
+ "sha256": "90fce4b00b9ff24c08dbfe31b82ffd43bae383d85c5535676d28b0a2b11c0d37",
+ "strip_prefix": "rnnoise-0.2",
+ "version": "0.2",
+ "license": "BSD2CLAUSE",
+ "origin": "audio/rnnoise",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/372f7b4b76cde4ca1ec4605353dd17898a99de38.patch"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "143799e1df6f68d908c00b75ccd14e772b6634d97b6ef99447555e04da79d6a1"
+}

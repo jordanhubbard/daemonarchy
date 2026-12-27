@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libopenmpt-0.8.9+release.autotools.tar.gz",
+ "sha256": "d7ce84fd05d686c4bcf66af40eae857afa371442db60eeda3f874bd6cf6fc318",
+ "strip_prefix": "libopenmpt-0.8.9+release.autotools",
+ "version": "0.8.9+release.autotools",
+ "license": "BSD3CLAUSE",
+ "origin": "audio/libopenmpt",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "06c2dd5fd4ea759a1e11a5f378a00d3822dfbeb96c360499d72a9ccf25fb8cb4"
+}
