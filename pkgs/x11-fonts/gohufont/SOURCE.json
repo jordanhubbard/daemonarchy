@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/gohufont-2.1.tar.gz",
+ "sha256": "758d62c9350d51ae3738aff4bbcefa9ea6d173baf5b169232c895b6de3a1ba81",
+ "strip_prefix": "gohufont-2.1",
+ "version": "2.1",
+ "license": "WTFPL",
+ "origin": "x11-fonts/gohufont",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "ce91e35f5268ffd25b10e8088bed4c71ce3a25113f09378ef4a36e85e57e01eb"
+}

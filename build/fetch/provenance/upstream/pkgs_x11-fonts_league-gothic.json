@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/LeagueGothic-1.601.tar.xz",
+ "version": "1.601",
+ "license": "OFL11",
+ "origin": "x11-fonts/league-gothic",
+ "package": "//pkgs/x11-fonts/league-gothic",
+ "tarball_sha256": "a1d9d3aaba2abda2791eaad03d51dbfd97aa6f6f2ea23c3b2b2b31f90d8cbeb5",
+ "imported_patches": [],
+ "result_digest": "ddccc24261711e39467b861c733bc0ed71ff0089add6f44cf7336d07f26362cf",
+ "dropped_build_files": []
+}

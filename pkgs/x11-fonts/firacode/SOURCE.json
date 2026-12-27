@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/Fira_Code_v6.2.zip",
+ "sha256": "0949915ba8eb24d89fd93d10a7ff623f42830d7c5ffc3ecbf960e4ecad3e3e79",
+ "strip_prefix": "",
+ "version": "v6.2",
+ "license": "OFL11",
+ "origin": "x11-fonts/firacode",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "48c9f6913d533fe57dcea9957af0503cf535ab292c146f1c0d27640aedc05a36"
+}

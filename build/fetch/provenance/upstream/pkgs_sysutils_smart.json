@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/ctuffli/smart/tar.gz/1.0.3",
+ "version": "1.0.3",
+ "license": "ISCL",
+ "origin": "sysutils/smart",
+ "package": "//pkgs/sysutils/smart",
+ "tarball_sha256": "908e73effb9ed5367c70185599c0dcb0518b012181853d30e048bca1266b0534",
+ "imported_patches": [],
+ "result_digest": "00c57bd3509fa94754c01e0c52ad975e0f157eef4e7c07f4e99a42119b09f348",
+ "dropped_build_files": []
+}

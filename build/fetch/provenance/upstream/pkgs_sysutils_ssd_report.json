@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/FrauBSD/ssd_report/tar.gz/0.4",
+ "version": "0.4",
+ "license": "BSD2CLAUSE",
+ "origin": "sysutils/ssd_report",
+ "package": "//pkgs/sysutils/ssd_report",
+ "tarball_sha256": "71861f8b7a60c5974fe9e64237c923885bc763c2cdf87aaf6d8e1e492f4991ae",
+ "imported_patches": [],
+ "result_digest": "c4921e61c4b797bbdea546a94bfffc2c97e0e01cd853dfa728268153b3cb5715",
+ "dropped_build_files": []
+}

@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/ArtifexSoftware/urw-base35-fonts/tar.gz/20200910",
+ "sha256": "e0d9b7f11885fdfdc4987f06b2aa0565ad2a4af52b22e5ebf79e1a98abd0ae2f",
+ "strip_prefix": "urw-base35-fonts-20200910",
+ "version": "20200910",
+ "license": "AGPLv3",
+ "origin": "x11-fonts/urw-base35-fonts",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "d873d1f3f9659f2333bda50431088d9ffc5d660a0de5b7cc602d00a1fb165a34"
+}

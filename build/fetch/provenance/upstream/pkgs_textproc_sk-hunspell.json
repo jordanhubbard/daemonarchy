@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/hunspell/hunspell-sk-20110228.zip",
+ "version": "20110228",
+ "license": "GPLv2 LGPL21 MPL11",
+ "origin": "textproc/sk-hunspell",
+ "package": "//pkgs/textproc/sk-hunspell",
+ "tarball_sha256": "216ad718fc761bd3a95c9271d8e1cfdf0e0d5967093da9e0ba4a7cfabbfd90c6",
+ "imported_patches": [],
+ "result_digest": "b01ba414c4bb59f0005978073755889c675116c7e126f91844dc6f9977fc1f4f",
+ "dropped_build_files": []
+}

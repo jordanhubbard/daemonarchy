@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/hunspell/hunspell-sk-20110228.zip",
+ "sha256": "216ad718fc761bd3a95c9271d8e1cfdf0e0d5967093da9e0ba4a7cfabbfd90c6",
+ "strip_prefix": "hunspell-sk-20110228",
+ "version": "20110228",
+ "license": "GPLv2 LGPL21 MPL11",
+ "origin": "textproc/sk-hunspell",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "b01ba414c4bb59f0005978073755889c675116c7e126f91844dc6f9977fc1f4f"
+}
