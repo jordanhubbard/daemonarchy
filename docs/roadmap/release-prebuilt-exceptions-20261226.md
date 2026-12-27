@@ -13,7 +13,7 @@
 | 2 | Raspberry Pi `vc4.ko`, `v3d.ko` from a Raspberry Pi OS `.deb` | not replaced; the source is identified and hash-pinned here, the build is a kbuild port (below) |
 | 3 | 1.6.2 base ISO (`daemonarchy_1_6_2_base_amd64_iso`) | still needed; one consumer, `//release:boot16`; removable only after the installer stand-in work lands (below) |
 | 4 | `daemonarchy-desktop` and `omarchy-freebsd` tarballs | not an exception: both are already in the tree (below) |
-| 5 | Go, Rust and Zig seeds | kept as hash-pinned seeds; cost of removal below |
+| 5 | Go, Rust and Zig seeds | Go: amd64 now bootstraps from source (`//pkgs/lang/go-bootstrap`), aarch64 keeps the seed; Rust and Zig stay as hash-pinned seeds; cost of removal below |
 | 6 | Five desktop manifest refs with no target | fixed: four point at the real targets, chromium is removed with a reason (below) |
 | 7 | Vendor blobs | listed below as the only legitimate named exceptions |
 
@@ -59,11 +59,11 @@ These are the three hash-pinned binary seeds in `MODULE.bazel`. They are not in 
 
 | Seed | What it is | Source bootstrap | Cost |
 | --- | --- | --- | --- |
-| Go 1.26.12 binary (`go_bootstrap_*`) | seed for building Go 1.27.5 from source with `make.bash` (`//pkgs/lang/go`) | Go 1.4 builds with a C compiler; then 1.4 to 1.17.13 to 1.20.14 to 1.22.x to 1.24.x to 1.27.5, each step needs the previous (the minimum bootstrap version rises) | feasible on amd64: six `make.bash` runs, minutes each, plus patching Go 1.4 for the current clang. **Not feasible natively on aarch64**: Go 1.4 has no arm64 port; the supported route is cross-compiling a bootstrap tree on amd64 (`GOARCH=arm64`), which needs an amd64-built artifact as an input of an arm64 action, and the farm builds each ABI on its own workers |
+| Go 1.26.12 binary (`go_bootstrap_*`) | seed for building Go 1.27.5 from source with `make.bash` (`//pkgs/lang/go`) | **implemented for amd64**: `//pkgs/lang/go-bootstrap` builds Go 1.4 (C, host cc) and then 1.17.13, 1.20.14, 1.22.12 and 1.24.13 in turn (hash-pinned official source tarballs in `MODULE.bazel`); `//pkgs/lang/go` uses it as a tool on amd64. The amd64 seed is deleted. **aarch64 keeps the seed**: Go 1.4 has no arm64 port, and the supported route is a cross-built bootstrap tree, which needs an amd64-built artifact as an input of an arm64 action; the farm builds each ABI on its own workers |
 | Rust 1.100.1 (`rust_*`) | `rustc`, `cargo`, `rust-std` for the build of every Rust package | `mrustc` can build Rust 1.74 from C++; rustc 1.100 then needs each intermediate stable (about 25 releases, each a full LLVM plus rustc build) | not practical: tens of CPU-hours per release step per ABI. The stage0 of the official 1.100.1 is itself a downloaded binary of 1.99 |
 | Zig 0.16.0 (`zig_*`) | the compiler for herdr | `zig-bootstrap` builds LLVM and the compiler from C sources, but its stage 1 is `zig1.wasm`, a checked-in binary interpreted through `wasm2c`; a full removal does not exist | one LLVM build per ABI and still a `zig1.wasm` blob |
 
-Decision recorded here: Go is the only seed with a realistic source chain (amd64 only); Rust and Zig stay as the minimal hash-pinned seeds, named exceptions in the 1.7.0 notes. Each seed is a recorded `http_file` with a SHA-256 and a URL under the project's own domain (go.dev, static.rust-lang.org, ziglang.org).
+Decision recorded here: Go has a source chain (amd64 only, implemented); Rust and Zig stay as the minimal hash-pinned seeds and named exceptions in the 1.7.0 notes unless the operator wants the multi-day Rust chain. The `make.bash` steps use the worker's bash and cc (host tools, owned by the host build tools work). Each remaining seed is an `http_file` with a SHA-256 and a URL under the project's own domain (go.dev, static.rust-lang.org, ziglang.org).
 
 ## 6. Desktop manifest refs
 
@@ -99,6 +99,6 @@ These cannot be built from source and are the only prebuilt content 1.7.0 may na
 
 1. **Raspberry Pi modules from source (item 2).** Pin the two files above as a `files` `SOURCE.json`, apply the Debian series, layer the `rpi-v8` config, and build `drm_shmem_helper`, `drm_dma_helper`, `v3d` and `vc4` with kbuild (`LLVM=1`, `ARCH=arm64`) on the worker; supply `Module.symvers` or accept `KBUILD_MODPOST_WARN`; compile the kbuild host programs for FreeBSD (a `byteswap.h` shim, `elf.h` is present); then run the existing loader tests against the result and replace `debkmods` and the `.deb` pin. Estimate: one to two days with farm iterations, because the kernel's host tools were never built on FreeBSD here.
 2. **node from source.** The aether frontend build uses the worker's node.
-3. **Go seed chain (amd64).** As in the table above.
+3. **Go on aarch64.** Needs a cross-ABI artifact (see the table).
 4. **Delete the 1.6.2 ISO** when the installer stand-ins land (item 3).
 5. **Re-add chromium to the manifest** with the merge of #1177.
