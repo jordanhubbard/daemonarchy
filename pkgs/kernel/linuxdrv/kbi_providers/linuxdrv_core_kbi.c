@@ -64,8 +64,6 @@ static uint64_t g_lnx_system_unbound_wq;
 static uint64_t g_lnx_cpu_online_mask[4] = { 1ULL, 0ULL, 0ULL, 0ULL };
 static int64_t  g_lnx_memstart_addr = 0LL;
 static uint8_t  g_lnx_arm64_use_ng_mappings = 0U;
-static uint64_t g_lnx_param_ops_bool[8];
-static uint64_t g_lnx_param_ops_int[8];
 static uint64_t g_lnx_param_ops_charp[8];
 
 static void *core_alloc_zero(size_t size, unsigned gfp)
@@ -476,9 +474,13 @@ static const struct linuxdrv_symbol g_core_syms[] = {
       0U, 0U, sizeof(linuxdrv_timer_jiffies), LINUXDRV_EM_X86_64 },
     { "kmalloc_caches", (uintptr_t)linuxdrv_memory_caches, LDRV_ABI_CRC_kmalloc_caches, 0U, 0U, sizeof(linuxdrv_memory_caches), LINUXDRV_EM_X86_64 },
     CORE_DATA(memstart_addr, g_lnx_memstart_addr),
-    CORE_DATA(param_ops_bool, g_lnx_param_ops_bool),
+    { "param_ops_bool", (uintptr_t)&linuxdrv_param_ops_bool, LDRV_ABI_CRC_param_ops_bool,
+      0U, 0U, sizeof(linuxdrv_param_ops_bool), LINUXDRV_EM_X86_64 },
     CORE_DATA(param_ops_charp, g_lnx_param_ops_charp),
-    CORE_DATA(param_ops_int, g_lnx_param_ops_int),
+    { "param_ops_int", (uintptr_t)&linuxdrv_param_ops_int, LDRV_ABI_CRC_param_ops_int,
+      0U, 0U, sizeof(linuxdrv_param_ops_int), LINUXDRV_EM_X86_64 },
+    { "param_ops_ushort", (uintptr_t)&linuxdrv_param_ops_ushort, LDRV_ABI_CRC_param_ops_ushort,
+      0U, 0U, sizeof(linuxdrv_param_ops_ushort), LINUXDRV_EM_X86_64 },
     { "system_unbound_wq", (uintptr_t)&g_lnx_system_unbound_wq, LDRV_ABI_CRC_system_unbound_wq,
       0U, 1U, sizeof(g_lnx_system_unbound_wq), LINUXDRV_EM_X86_64 },
     { "system_wq", (uintptr_t)&g_lnx_system_wq, LDRV_ABI_CRC_system_wq,

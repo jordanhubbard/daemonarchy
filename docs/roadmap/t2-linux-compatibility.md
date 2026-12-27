@@ -3311,6 +3311,65 @@ This is 1.7 monorepo development. The archived sibling repositories and their
 applicable change. The earlier Omabooth/T2 camera branch remains separate and
 unmerged because its physical camera test did not produce frames.
 
+## Scalar module-parameter operations candidate, 2026-12-27
+
+Status: native build and unit tests pass; Linux-ELF guest execution is pending.
+This follows the frozen IRQ candidate at `2ba734ea48`; its selected kernel
+inputs and twenty-three `artifacts-mask2` outputs remain unchanged. The new
+parameter module is retained separately, rather than rebound to the earlier
+IRQ artifact identities.
+
+The split VHCI module imports `param_ops_ushort` for its read-only
+`vhci_port_mask`. Core now provides an actual 32-byte operation table with
+set/get callbacks and the pinned non-GPL CRC `0x93c90ab6`. The zero-filled
+Boolean and signed-integer tables are replaced by measured operation tables,
+with non-GPL CRCs `0x49acb44f` and `0xca0659f7`. These exports are admitted only
+for the measured x86-64 profile. Scalar setters write one, two or four bytes
+and preserve the destination on parse/range failure. Boolean no-argument
+handling, accepted prefixes and rendered values follow the selected
+[Linux 6.12 conversion behavior](https://raw.githubusercontent.com/torvalds/linux/v6.12/lib/kstrtox.c)
+and [parameter operations](https://raw.githubusercontent.com/torvalds/linux/v6.12/kernel/params.c).
+
+Independent pinned-header assertions check all descriptor/table offsets,
+sizes, flags and function signatures; the same eleven configuration/Clang
+warnings remain. Controller ASan/UBSan exercises all 65,536 unsigned-short
+values in decimal/hex/octal, signed limits, Boolean/error conventions and
+unaligned destinations surrounded by guards. The native FreeBSD build and
+unchanged source index pass; all twenty-one Bazel tests pass, with three
+executed and eighteen cached. The first controller test compilation rejected
+two string-plus-integer expressions under `-Werror`; the corrected test passes.
+Five fresh non-initializing binary audits report no CRC errors. Parsing the
+four split modules' 64 sibling exports and excluding them from their missing
+imports gives **26 distinct missing kernel imports**. This is coverage
+metadata, not full-stack execution.
+
+The first native Core build is retained at SHA-256
+`b28ced906ec0f886dad41730b64217029ac855214412a2495b5e74347e7da5c7`.
+A separate Linux-target ELF fixture now builds natively to call all three
+tables with interrupts masked, check return values and guarded widths, and
+require an explicit guest pass marker. Its actual guest test remains pending.
+
+The first fixture packaging wrapper failed when copying over read-only
+artifacts. The corrected copy selected a new directory; its wrapper then
+failed an exact Core comparison. Inspection finds 24 changed bytes confined
+to `.note.gnu.build-id` and `.gnu_debuglink`; every other byte is identical.
+Both failed wrappers and original outputs are retained. This diagnostic
+comparison does not rebind any qualification receipt: the selected new
+artifacts require their own exact-byte guest test.
+
+| Selected follow-up artifact | SHA-256 |
+| --- | --- |
+| Core with scalar operations | `48ae18110b04c107de473ff4c303c77d0fdf888a3996d415307e72e31ac35cb8` |
+| Native Linux-ELF probe with scalar fixture | `0ef324be5f1c71ed7a5070ab0765978abbe44a89fd53af7d5d1c229e6a18f377` |
+
+The `param_ops_charp` zero table, ignored loader argument string, parameter
+application/cleanup and sysfs publication remain unfinished. These scalar
+operations do not claim to fix those paths. Full T2 initialization, USB HCD/URB
+integration and physical speakers/headphones, camera, sleep and performance
+remain open. The original IRQ candidate must still pass its own matching-kernel
+and guest tests. Archived siblings, 1.6.x branches and the upstream Omarchy
+mirror have no applicable changes for this 1.7 monorepo implementation.
+
 ## Native build artifact identities
 
 SHA-256 of the initial 2026-12-25 unsigned native module outputs (build evidence only;

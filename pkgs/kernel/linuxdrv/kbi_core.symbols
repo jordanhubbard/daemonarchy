@@ -10,6 +10,9 @@ linuxdrv_synchronize_rcu
 linuxdrv_dma_alloc_coherent
 linuxdrv_dma_free_coherent
 linuxdrv_core_symbol_is_placeholder
+linuxdrv_param_ops_bool
+linuxdrv_param_ops_int
+linuxdrv_param_ops_ushort
 linuxdrv_sync_runtime_init
 linuxdrv_sync_runtime_fini
 linuxdrv_sync_quiescent

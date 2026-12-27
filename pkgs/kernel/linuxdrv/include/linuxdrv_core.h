@@ -44,6 +44,18 @@ int linuxdrv_core_register_kbi(struct linuxdrv_loader_ctx *ctx);
 void linuxdrv_core_reset_runtime(void);
 void linuxdrv_core_set_sleep_poll_hook(linuxdrv_sleep_poll_hook_fn fn);
 uint32_t linuxdrv_core_irq_registered_count(void);
+/* Native operation tables for the measured Linux module-parameter ABI.
+ * Descriptors remain foreign bytes; setters read their argument pointer at the
+ * pinned offset. Invocation must be serialized by the parameter owner. */
+struct linuxdrv_param_ops {
+    unsigned flags;
+    int (*set)(const char *, const void *);
+    int (*get)(char *, const void *);
+    void (*release)(void *);
+};
+extern const struct linuxdrv_param_ops linuxdrv_param_ops_bool;
+extern const struct linuxdrv_param_ops linuxdrv_param_ops_int;
+extern const struct linuxdrv_param_ops linuxdrv_param_ops_ushort;
 /* Numeric/string logging; unsupported formats return -EINVAL with a diagnostic. */
 #define LINUXDRV_LOG_MAX 1024U
 int linuxdrv_log_format(char *, size_t, const char *, va_list);

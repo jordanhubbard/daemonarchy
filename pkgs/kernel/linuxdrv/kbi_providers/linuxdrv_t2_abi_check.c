@@ -23,6 +23,7 @@
 #include <linux/wait.h>
 #include <linux/sched.h>
 #include <linux/io.h>
+#include <linux/moduleparam.h>
 #include "linuxdrv_abi_6_12_6_x86_64.h"
 _Static_assert(sizeof(kmalloc_caches)==448 && NR_KMALLOC_TYPES==4 && KMALLOC_SHIFT_HIGH==13 && KMALLOC_SHIFT_LOW==3, "kmalloc cache table");
 _Static_assert(KMALLOC_NORMAL==0 && KMALLOC_RECLAIM==1 && KMALLOC_DMA==2 && KMALLOC_CGROUP==3, "kmalloc types");
@@ -44,6 +45,26 @@ _Static_assert(__builtin_types_compatible_p(typeof(&kmemdup_noprof), void *(*)(c
 _Static_assert(SNDRV_PCM_TRIGGER_START==LDRV_ABI_PCM_TRIGGER_START && SNDRV_PCM_TRIGGER_STOP==LDRV_ABI_PCM_TRIGGER_STOP, "PCM trigger commands");
 #define SIZE(n,t) _Static_assert(sizeof(struct t) == LDRV_ABI_##n, #n)
 #define OFF(n,t,f) _Static_assert(__builtin_offsetof(struct t,f) == LDRV_ABI_##n, #n)
+SIZE(PARAM_OPS_SIZE,kernel_param_ops);
+OFF(PARAM_OPS_FLAGS,kernel_param_ops,flags);
+OFF(PARAM_OPS_SET,kernel_param_ops,set);
+OFF(PARAM_OPS_GET,kernel_param_ops,get);
+OFF(PARAM_OPS_FREE,kernel_param_ops,free);
+SIZE(PARAM_SIZE,kernel_param);
+OFF(PARAM_NAME,kernel_param,name);
+OFF(PARAM_MODULE,kernel_param,mod);
+OFF(PARAM_OPS,kernel_param,ops);
+OFF(PARAM_PERM,kernel_param,perm);
+OFF(PARAM_LEVEL,kernel_param,level);
+OFF(PARAM_FLAGS,kernel_param,flags);
+OFF(PARAM_ARG,kernel_param,arg);
+_Static_assert(KERNEL_PARAM_OPS_FL_NOARG==LDRV_ABI_PARAM_OPS_NOARG,"parameter no-argument flag");
+_Static_assert(__builtin_types_compatible_p(typeof(&param_set_ushort),int (*)(const char *,const struct kernel_param *)),"ushort parameter setter ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&param_get_ushort),int (*)(char *,const struct kernel_param *)),"ushort parameter getter ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&param_set_int),int (*)(const char *,const struct kernel_param *)),"int parameter setter ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&param_get_int),int (*)(char *,const struct kernel_param *)),"int parameter getter ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&param_set_bool),int (*)(const char *,const struct kernel_param *)),"bool parameter setter ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&param_get_bool),int (*)(char *,const struct kernel_param *)),"bool parameter getter ABI");
 SIZE(IDA_SIZE,ida);
 _Static_assert(__builtin_offsetof(struct ida,xa)==0 && __builtin_offsetof(struct xarray,xa_lock)==0 &&
     __builtin_offsetof(struct xarray,xa_flags)==LDRV_ABI_IDA_FLAGS && __builtin_offsetof(struct xarray,xa_head)==LDRV_ABI_IDA_HEAD, "IDA inline layout");

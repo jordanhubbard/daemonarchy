@@ -234,7 +234,10 @@ static int utility_test(void)
     if(module) { cleanup=linuxdrv_module_unload(module);if(!error)error=cleanup; }
     cleanup=linuxdrv_loader_ctx_destroy(ctx);if(cleanup)retained_ctx=ctx;if(!error)error=cleanup;
     utility_passed=error==0;
-    if(!error)printf("linuxdrv_native_test: foreign HZ250, integer parse, bounded string/MMIO and nonmutating list checks with IRQs masked PASS\n");
+    if(!error) {
+        printf("linuxdrv_native_test: foreign HZ250, integer parse, bounded string/MMIO and nonmutating list checks with IRQs masked PASS\n");
+        printf("NATIVE_SCALAR_PARAMETER_TABLES_CRC_WIDTH_RANGE_BOOL_AND_IRQ_MASKED_PASS\n");
+    }
     return error ? EIO : 0;
 }
 
