@@ -15,14 +15,16 @@ genrule(
         "parse.c",
         "y.tab.h",
     ],
-    cmd = "cd $(@D) && /usr/bin/yacc -d $$OLDPWD/$(location parse.y) && sed -e \"s|$$OLDPWD/||g\" y.tab.c > parse.c.tmp && mv parse.c.tmp parse.c",
+    cmd = "cd $(@D) && $$OLDPWD/$(location //pkgs/devel/yacc:yacc) -d $$OLDPWD/$(location parse.y) && sed -e \"s|$$OLDPWD/||g\" y.tab.c > parse.c.tmp && mv parse.c.tmp parse.c",
+    tools = ["//pkgs/devel/yacc:yacc"],
 )
 
 genrule(
     name = "token_c",
     srcs = ["token.l"],
     outs = ["token.c"],
-    cmd = "/usr/bin/lex -t $(location token.l) > $@",
+    cmd = "$(location //pkgs/devel/lex:lex) -t $(location token.l) > $@",
+    tools = ["//pkgs/devel/lex:lex"],
 )
 
 _LIBS = [

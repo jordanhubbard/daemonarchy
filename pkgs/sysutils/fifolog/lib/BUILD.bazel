@@ -7,7 +7,8 @@ genrule(
     name = "getdate_c",
     srcs = ["getdate.y"],
     outs = ["getdate.c"],
-    cmd = "/usr/bin/yacc -o $@ $(location getdate.y)",
+    cmd = "$(location //pkgs/devel/yacc:yacc) -o $@ $(location getdate.y)",
+    tools = ["//pkgs/devel/yacc:yacc"],
 )
 
 cc_library(

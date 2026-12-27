@@ -15,21 +15,24 @@ genrule(
     name = "rpctlscd_h",
     srcs = ["//pkgs/kernel/core/rpc/rpcsec_tls:rpctlscd.x"],
     outs = ["rpctlscd.h"],
-    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -L -C -M -h -o $@ $(location //pkgs/kernel/core/rpc/rpcsec_tls:rpctlscd.x)",
+    cmd = "RPCGEN_CPP=$(location //build/toolchain:native_cpp) $(location //pkgs/toolchain/rpcgen:rpcgen) -L -C -M -h -o $@ $(location //pkgs/kernel/core/rpc/rpcsec_tls:rpctlscd.x)",
+    tools = ["//build/toolchain:native_cpp", "//build/toolchain:native_tools", "//pkgs/toolchain/rpcgen:rpcgen"],
 )
 
 genrule(
     name = "rpctlscd_svc_c",
     srcs = ["//pkgs/kernel/core/rpc/rpcsec_tls:rpctlscd.x"],
     outs = ["rpctlscd_svc.c"],
-    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -L -C -M -m -o $@ $(location //pkgs/kernel/core/rpc/rpcsec_tls:rpctlscd.x)",
+    cmd = "RPCGEN_CPP=$(location //build/toolchain:native_cpp) $(location //pkgs/toolchain/rpcgen:rpcgen) -L -C -M -m -o $@ $(location //pkgs/kernel/core/rpc/rpcsec_tls:rpctlscd.x)",
+    tools = ["//build/toolchain:native_cpp", "//build/toolchain:native_tools", "//pkgs/toolchain/rpcgen:rpcgen"],
 )
 
 genrule(
     name = "rpctlscd_xdr_c",
     srcs = ["//pkgs/kernel/core/rpc/rpcsec_tls:rpctlscd.x"],
     outs = ["rpctlscd_xdr.c"],
-    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -L -C -M -c -o $@ $(location //pkgs/kernel/core/rpc/rpcsec_tls:rpctlscd.x)",
+    cmd = "RPCGEN_CPP=$(location //build/toolchain:native_cpp) $(location //pkgs/toolchain/rpcgen:rpcgen) -L -C -M -c -o $@ $(location //pkgs/kernel/core/rpc/rpcsec_tls:rpctlscd.x)",
+    tools = ["//build/toolchain:native_cpp", "//build/toolchain:native_tools", "//pkgs/toolchain/rpcgen:rpcgen"],
 )
 
 cc_binary(

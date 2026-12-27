@@ -2,4 +2,4 @@
 exports_files(["newvers.sh"], visibility = ["//visibility:public"])
 
 # Native kernel build (Daemonarchy 1.7 BAZEL-001): see README.bazel.md.
-exports_files(["kgen.sh", "kvers.sh", "kplan.py", "kplan_check.sh", "kplan_amd64.bzl", "kplan_arm64.bzl", "kernel.bzl", "ldscript.amd64", "ldscript.arm64"])
+exports_files(["kgen.sh", "kvers.sh", "kplan.lua", "kplan_check.sh", "kplan_amd64.bzl", "kplan_arm64.bzl", "kernel.bzl", "ldscript.amd64", "ldscript.arm64"])

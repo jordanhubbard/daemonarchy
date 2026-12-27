@@ -6,7 +6,8 @@ genrule(
     name = "expr_c",
     srcs = ["expr.y"],
     outs = ["expr.c"],
-    cmd = "/usr/bin/yacc -o $@ $(location expr.y)",
+    cmd = "$(location //pkgs/devel/yacc:yacc) -o $@ $(location expr.y)",
+    tools = ["//pkgs/devel/yacc:yacc"],
 )
 
 cc_binary(

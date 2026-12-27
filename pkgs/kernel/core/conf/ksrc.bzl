@@ -6,17 +6,8 @@ ksys        the kernel sources, @ksys//:all and @ksys//:hdrs.  sys/ holds dozens
             no BUILD file are linked whole, directories that do are linked file by file.  sys/modules is left
             out (it belongs to the modules work and the kernel does not read it).  watch_tree() makes Bazel
             look at the tree again when anything under sys/ changes; per-file digests then decide what reruns.
-ksys_tools  the identity of the host tools the kernel actions run (cc, ld, awk, nm, objcopy, size, uudecode,
-            ...): a file with their SHA-256 sums and versions.  The actions declare it as an input, so a
-            changed compiler or linker changes every action key (and the cache key) even though the tools are
-            run from /usr/bin.
-"""
 
-_TOOLS = [
-    "/usr/bin/cc", "/usr/bin/cpp", "/usr/bin/ld", "/usr/bin/awk", "/usr/bin/nm", "/usr/bin/objcopy",
-    "/usr/bin/size", "/usr/bin/uudecode", "/usr/bin/elfdump", "/usr/bin/sed", "/usr/bin/grep",
-    "/usr/bin/sort", "/usr/bin/comm", "/usr/bin/tr", "/usr/bin/cmp", "/bin/sh", "/usr/local/bin/python3.12",
-]
+"""
 
 # Source files that other kernel files #include as text.
 
@@ -99,18 +90,3 @@ filegroup(
 """ % repr(["**/" + n for n in sorted(text_includes)]))
 
 ksys = repository_rule(implementation = _ksys_impl, local = True)
-
-def _tools_impl(rctx):
-    lines = []
-    for t in _TOOLS:
-        rctx.watch(t)
-        r = rctx.execute(["/bin/sh", "-c", "/sbin/sha256 -q '%s'" % t])
-        lines.append("%s %s" % (t, r.stdout.strip() if r.return_code == 0 else "missing"))
-    for cmd in ("/usr/bin/cc --version", "/usr/bin/ld --version", "/usr/bin/awk --version", "/usr/bin/uname -srm"):
-        r = rctx.execute(["/bin/sh", "-c", cmd + " 2>&1 | head -2"])
-        lines.append("# %s: %s" % (cmd, r.stdout.strip().replace("\n", " | ")))
-    rctx.file("fingerprint", "\n".join(lines) + "\n")
-    rctx.file("REPO.bazel", "")
-    rctx.file("BUILD.bazel", 'exports_files(["fingerprint"], visibility = ["//visibility:public"])\n')
-
-ksys_tools = repository_rule(implementation = _tools_impl, local = True)

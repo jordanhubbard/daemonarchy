@@ -26,7 +26,8 @@ _TABSETS = [
     name = "tabset_" + f,
     srcs = [f + ".uu"],
     outs = [f],
-    cmd = "/usr/bin/uudecode -o $@ < $<",
+    cmd = "$(location //pkgs/sysutils/bintrans:bintrans) uudecode -o $@ < $<",
+    tools = ["//pkgs/sysutils/bintrans:bintrans"],
 ) for f in _TABSETS]
 
 filegroup(

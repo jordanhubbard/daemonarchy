@@ -11,7 +11,8 @@ genrule(
         "aicasm_gram.c",
         "aicasm_gram.h",
     ],
-    cmd = "/usr/bin/yacc -d -o $(location aicasm_gram.c) $<",
+    cmd = "$(location //pkgs/devel/yacc:yacc) -d -o $(location aicasm_gram.c) $<",
+    tools = ["//pkgs/devel/yacc:yacc"],
 )
 
 genrule(
@@ -21,21 +22,24 @@ genrule(
         "aicasm_macro_gram.c",
         "aicasm_macro_gram.h",
     ],
-    cmd = "/usr/bin/yacc -p mm -d -o $(location aicasm_macro_gram.c) $<",
+    cmd = "$(location //pkgs/devel/yacc:yacc) -p mm -d -o $(location aicasm_macro_gram.c) $<",
+    tools = ["//pkgs/devel/yacc:yacc"],
 )
 
 genrule(
     name = "aicasm_scan",
     srcs = ["aicasm_scan.l"],
     outs = ["aicasm_scan.c"],
-    cmd = "/usr/bin/lex -o$@ $<",
+    cmd = "$(location //pkgs/devel/lex:lex) -o$@ $<",
+    tools = ["//pkgs/devel/lex:lex"],
 )
 
 genrule(
     name = "aicasm_macro_scan",
     srcs = ["aicasm_macro_scan.l"],
     outs = ["aicasm_macro_scan.c"],
-    cmd = "/usr/bin/lex -Pmm -o$@ $<",
+    cmd = "$(location //pkgs/devel/lex:lex) -Pmm -o$@ $<",
+    tools = ["//pkgs/devel/lex:lex"],
 )
 
 cc_binary(

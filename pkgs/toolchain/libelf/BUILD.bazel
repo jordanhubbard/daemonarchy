@@ -9,7 +9,8 @@ load("//build:lib.bzl", "freebsd_lib")
         name = "gen_" + n,
         srcs = ["//pkgs/toolchain/elftoolchain:libelf_inputs"],
         outs = [n + ".c"],
-        cmd = "m4 -D SRCDIR=pkgs/toolchain/elftoolchain/libelf pkgs/toolchain/elftoolchain/libelf/" + n + ".m4 > $@",
+        cmd = "$(location //pkgs/devel/m4:m4) -D SRCDIR=pkgs/toolchain/elftoolchain/libelf pkgs/toolchain/elftoolchain/libelf/" + n + ".m4 > $@",
+        tools = ["//pkgs/devel/m4:m4"],
     )
     for n in ["libelf_convert", "libelf_fsize", "libelf_msize"]
 ]

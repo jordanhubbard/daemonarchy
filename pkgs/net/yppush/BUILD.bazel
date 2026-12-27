@@ -9,21 +9,24 @@ genrule(
     name = "yppush_svc_c",
     srcs = ["//pkgs/sysutils/include/rpcsvc:yp.x"],
     outs = ["yppush_svc.c"],
-    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -C -DYPPUSH_ONLY -m $(location //pkgs/sysutils/include/rpcsvc:yp.x) -o $@",
+    cmd = "RPCGEN_CPP=$(location //build/toolchain:native_cpp) $(location //pkgs/toolchain/rpcgen:rpcgen) -C -DYPPUSH_ONLY -m $(location //pkgs/sysutils/include/rpcsvc:yp.x) -o $@",
+    tools = ["//build/toolchain:native_cpp", "//build/toolchain:native_tools", "//pkgs/toolchain/rpcgen:rpcgen"],
 )
 
 genrule(
     name = "yp_clnt_c",
     srcs = ["//pkgs/sysutils/include/rpcsvc:yp.x"],
     outs = ["yp_clnt.c"],
-    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -C -DYPSERV_ONLY -l $(location //pkgs/sysutils/include/rpcsvc:yp.x) -o $@",
+    cmd = "RPCGEN_CPP=$(location //build/toolchain:native_cpp) $(location //pkgs/toolchain/rpcgen:rpcgen) -C -DYPSERV_ONLY -l $(location //pkgs/sysutils/include/rpcsvc:yp.x) -o $@",
+    tools = ["//build/toolchain:native_cpp", "//build/toolchain:native_tools", "//pkgs/toolchain/rpcgen:rpcgen"],
 )
 
 genrule(
     name = "yp_h",
     srcs = ["//pkgs/sysutils/include/rpcsvc:yp.x"],
     outs = ["yp.h"],
-    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -C -h $(location //pkgs/sysutils/include/rpcsvc:yp.x) -o $@",
+    cmd = "RPCGEN_CPP=$(location //build/toolchain:native_cpp) $(location //pkgs/toolchain/rpcgen:rpcgen) -C -h $(location //pkgs/sysutils/include/rpcsvc:yp.x) -o $@",
+    tools = ["//build/toolchain:native_cpp", "//build/toolchain:native_tools", "//pkgs/toolchain/rpcgen:rpcgen"],
 )
 
 cc_binary(

@@ -16,7 +16,7 @@ load("//pkgs/filesystems:zfs.bzl", "CTF_HDRS")
         outs = [cpu + "/drti.o"],
         cmd = " && ".join([
             "R=$$(dirname $(location @freebsd_sysroot//:%s/ROOT)); C=$$(dirname $(location //build/sysroot:compiler_root))" % ("amd64" if cpu == "amd64" else "arm64"),
-            "CC=\"/usr/bin/cc -nostdinc -isystem $$C/include -isystem $$R/include\"",
+            "CC=\"$$PWD/$(location //build/toolchain:native_cc.sh) -nostdinc -isystem $$C/include -isystem $$R/include\"",
             "$$CC -O2 -pipe -fno-strict-aliasing -fstack-protector-strong -fpic -DPIC -DIN_BASE -DSKIP_SPL_SYS_CONDVAR_H -DHAVE_ISSETUGID " +
             "-Ipkgs/kernel/core/contrib/openzfs/include -Ipkgs/kernel/core/contrib/openzfs/lib/libspl/include/ -Ipkgs/kernel/core/contrib/openzfs/lib/libspl/include/os/freebsd -Isys " +
             "-include pkgs/kernel/core/contrib/openzfs/include/os/freebsd/spl/sys/ccompile.h " +
@@ -24,6 +24,7 @@ load("//pkgs/filesystems:zfs.bzl", "CTF_HDRS")
             "-Ipkgs/misc/opensolaris/opensolaris/lib/libctf/common -Ipkgs/misc/opensolaris/opensolaris/lib/libdtrace/common -Ipkgs/kernel/core/cddl/contrib/opensolaris/uts/common " +
             "-c pkgs/misc/opensolaris/opensolaris/lib/libdtrace/common/drti.c -o $(location " + cpu + "/drti.o)",
         ]),
+        tools = ["//build/toolchain:native_cc.sh", "//build/toolchain:native_tools"],
     )
     for cpu in ["amd64", "aarch64"]
 ]

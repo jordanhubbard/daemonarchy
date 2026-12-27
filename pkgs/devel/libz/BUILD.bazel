@@ -6,6 +6,7 @@ load("//build:lib.bzl", "freebsd_lib")
 # amd64; Symbol.map with the library's Versions.def. No LIBADD. The zlib.pc file is not built here.
 freebsd_lib(
     name = "z",
+    stage0 = True,  # bootstrap seed: its version map is made by the worker's cpp (build/toolchain/native.bzl)
     shlib_major = 6,
     srcs = [
         "//pkgs/kernel/core/contrib/zlib:adler32.c",

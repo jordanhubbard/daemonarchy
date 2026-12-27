@@ -8,24 +8,24 @@ genrule(
     name = "bootparam_prot_svc",
     srcs = ["//pkgs/sysutils/include/rpcsvc:bootparam_prot.x"],
     outs = ["bootparam_prot_svc.c"],
-    cmd = "RPCGEN_CPP=/usr/bin/cpp $(location //pkgs/toolchain/rpcgen:rpcgen) -C -m -o $@ $(location //pkgs/sysutils/include/rpcsvc:bootparam_prot.x)",
-    tools = ["//pkgs/toolchain/rpcgen:rpcgen"],
+    cmd = "RPCGEN_CPP=$(location //build/toolchain:native_cpp) $(location //pkgs/toolchain/rpcgen:rpcgen) -C -m -o $@ $(location //pkgs/sysutils/include/rpcsvc:bootparam_prot.x)",
+    tools = ["//pkgs/toolchain/rpcgen:rpcgen", "//build/toolchain:native_cpp", "//build/toolchain:native_tools"],
 )
 
 genrule(
     name = "bootparam_prot_xdr",
     srcs = ["//pkgs/sysutils/include/rpcsvc:bootparam_prot.x"],
     outs = ["bootparam_prot_xdr.c"],
-    cmd = "RPCGEN_CPP=/usr/bin/cpp $(location //pkgs/toolchain/rpcgen:rpcgen) -C -c -o $@ $(location //pkgs/sysutils/include/rpcsvc:bootparam_prot.x)",
-    tools = ["//pkgs/toolchain/rpcgen:rpcgen"],
+    cmd = "RPCGEN_CPP=$(location //build/toolchain:native_cpp) $(location //pkgs/toolchain/rpcgen:rpcgen) -C -c -o $@ $(location //pkgs/sysutils/include/rpcsvc:bootparam_prot.x)",
+    tools = ["//pkgs/toolchain/rpcgen:rpcgen", "//build/toolchain:native_cpp", "//build/toolchain:native_tools"],
 )
 
 genrule(
     name = "bootparam_prot_h",
     srcs = ["//pkgs/sysutils/include/rpcsvc:bootparam_prot.x"],
     outs = ["bootparam_prot.h"],
-    cmd = "RPCGEN_CPP=/usr/bin/cpp $(location //pkgs/toolchain/rpcgen:rpcgen) -C -h -o $@ $(location //pkgs/sysutils/include/rpcsvc:bootparam_prot.x)",
-    tools = ["//pkgs/toolchain/rpcgen:rpcgen"],
+    cmd = "RPCGEN_CPP=$(location //build/toolchain:native_cpp) $(location //pkgs/toolchain/rpcgen:rpcgen) -C -h -o $@ $(location //pkgs/sysutils/include/rpcsvc:bootparam_prot.x)",
+    tools = ["//pkgs/toolchain/rpcgen:rpcgen", "//build/toolchain:native_cpp", "//build/toolchain:native_tools"],
 )
 
 cc_binary(
