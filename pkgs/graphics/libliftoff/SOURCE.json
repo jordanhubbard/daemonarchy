@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libliftoff-v0.5.0.tar.bz2",
+ "sha256": "2ed21be3c563b129bd8f188195a23256017e15908c195f3edcd3697584caf1c8",
+ "strip_prefix": "libliftoff-v0.5.0",
+ "version": "v0.5.0",
+ "license": "MIT",
+ "origin": "graphics/libliftoff",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-layer.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "1dbab3972748cf74ad78f277b01c67a555eb1a2c5f51358be8ff94663464f6a2",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

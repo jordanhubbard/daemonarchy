@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libusbmuxd-2.1.1.tar.bz2",
+ "version": "2.1.1",
+ "license": "LGPL21+",
+ "origin": "comms/libusbmuxd",
+ "package": "//pkgs/comms/libusbmuxd",
+ "tarball_sha256": "5546f1aba1c3d1812c2b47d976312d00547d1044b84b6a461323c621f396efce",
+ "imported_patches": [],
+ "result_digest": "ad74eb7619d8d128eb7ccf64c3c29b2be22351b7de5fd0f96f4bf5d6893a4ab6",
+ "dropped_build_files": []
+}
