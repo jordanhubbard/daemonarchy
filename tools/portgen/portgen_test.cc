@@ -148,7 +148,8 @@ int main() {
     Port q = make_port("PORTNAME=a\nDISTVERSION=1\nUSES=gmake\nHAS_CONFIGURE=yes\nCONFIGURE_ARGS=--with-y\n", {{"distinfo", ""}});
     CHECK(q.recipe("make", "pkgs/cat/name").find("./configure --prefix=/usr --with-y") != std::string::npos);
     CHECK(r.find("export DESTDIR=\"$OUT/usr\"") != std::string::npos && r.find("export LIBDIR=\"/usr/lib\"") != std::string::npos);
-    CHECK(r.find("install PREFIX=/usr  ") != std::string::npos && r.find(" PREFIX=/usr CC=cc CXX=c++ ") != std::string::npos);  // the compiler is named as the ports framework does
+    CHECK(r.find("install PREFIX=/usr ") != std::string::npos && r.find(" PREFIX=/usr CXX=c++ ") != std::string::npos);
+    CHECK(r.find("CC=\"cc -std=gnu17 ") != std::string::npos && r.find("unset SRCS") != std::string::npos);  // the compiler is named as the ports framework does, with the language standard in CC
   }
   {  // post-stage runs after post-install; files/ is copied before the cd into the tree
     Port p = make_port("PORTNAME=a\nDISTVERSION=1\nUSES=gmake\npost-stage:\n\t${ECHO_CMD} x >> ${STAGEDIR}${PREFIX}/include/t.h\n"

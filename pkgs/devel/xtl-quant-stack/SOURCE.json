@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/xtensor-stack/xtl/tar.gz/0.8.2",
+ "sha256": "8fb38d6a5856aab5740d2ccb3d791d289f648d4cc506b94a1338fe5fce100c11",
+ "strip_prefix": "xtl-0.8.2",
+ "version": "0.8.2",
+ "license": "BSD3CLAUSE",
+ "origin": "devel/xtl-quant-stack",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "6e09e4ed36acc694c02cf83c3687d919837ac892ce366c6ca6272d8f6ec96746",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

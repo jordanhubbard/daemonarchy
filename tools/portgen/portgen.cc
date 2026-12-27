@@ -1070,10 +1070,13 @@ std::string Port::recipe(const std::string& system, const std::string& dest, con
   std::map<std::string, std::string> hooks(hk.out.begin(), hk.out.end());
   Strs W = {"set -eu", "PATH=\"$PATH:/usr/local/bin\"; export PATH", "OUT=\"$(cd \"$STAGE_OUT\" && pwd)\"",
             "W=\"$(mktemp -d \"${TMPDIR:-/tmp}/" + name + "-build.XXXXXX\")\"", "trap 'rm -rf \"$W\"' EXIT", "export TMPDIR=\"$W\"",
-            ". build/rules/dep_env.sh", "cp -RL " + dest + "/src \"$W/src\"", "chmod -R u+w \"$W/src\"",
+            ". build/rules/dep_env.sh", "unset SRCS",  // the rule exports its source list as SRCS, which a BSD makefile reads as its own
+            "cp -RL " + dest + "/src \"$W/src\"", "chmod -R u+w \"$W/src\"",
             "cd \"$W/src\"",
             "GM=gmake", "command -v \"$GM\" >/dev/null 2>&1 || GM=/usr/local/bin/gmake"};
-  if (files_used) W.insert(W.begin() + 9, "cp -RL " + dest + "/files \"$W/files\"");  // before the cd into the tree
+  // a plain-make port whose USES lack gmake has a BSD makefile (.include <bsd.prog.mk>): the base make, not GNU make
+  if (system == "make" && !contains(uses, "gmake")) { W.pop_back(); W.back() = "GM=make"; }
+  if (files_used) W.insert(W.begin() + 10, "cp -RL " + dest + "/files \"$W/files\"");  // before the cd into the tree
   W.push_back("mkdir -p \"$W/pc\"");  // base libraries have no .pc in the private pkg-config directory; describe them
   W.push_back("printf 'Name: zlib\\nDescription: zlib in base\\nVersion: 1.3.1\\nLibs: -lz\\n' > \"$W/pc/zlib.pc\"");
   for (auto& nl : std::vector<std::pair<std::string, std::string>>{{"libzstd", "zstd"}, {"liblzma", "lzma"}, {"libusb-1.0", "usb"}})
@@ -1217,7 +1220,7 @@ std::string Port::recipe(const std::string& system, const std::string& dest, con
                    ? Strs{(gnu_files.empty() ? std::string() : "touch " + gnu_files + "; ") + "autoreconf -fi >autoreconf.log 2>&1 || { tail -40 autoreconf.log; exit 1; }"}
                    : Strs{"find . -name aclocal.m4 -exec touch {} +; sleep 1; find . -name configure -exec touch {} +; sleep 1; find . \\( -name Makefile.in -o -name config.h.in -o -name stamp-h.in \\) -exec touch {} +; sleep 1; find . -type f \\( -name \"*.[1-8]\" -o -name \"*.info\" \\) -exec touch {} +"};
     W.push_back("export MAKEINFO=true TEXI2DVI=true TEXI2PDF=true");  // documentation tools are not part of the build environment
-    W.push_back("export CFLAGS=\"${CFLAGS:-} -std=gnu17\"");  // old C (K&R declarations, hidden BSD functions) breaks under the default C23 of a current clang
+    W.push_back("export CFLAGS=\"${CFLAGS:-} -std=gnu17 -Wno-error=incompatible-pointer-types -Wno-error=int-conversion\"");  // old C (K&R declarations, hidden BSD functions) breaks under the default C23 of a current clang
     Strs cfg = pre;
     cfg.push_back((env.empty() ? std::string() : join(env, " ") + " ") + "./configure --prefix=/usr --mandir=/usr/share/man --infodir=/usr/share/info --disable-static --enable-shared " + quote_all(extra) + " >configure.log 2>&1 || { tail -40 configure.log; exit 1; }");
     add(step("do-configure", cfg));
@@ -1227,7 +1230,10 @@ std::string Port::recipe(const std::string& system, const std::string& dest, con
     add(step("do-install", {"\"$GM\" " + install_target + " DESTDIR=\"$OUT\" MAKEINFO=true TEXI2DVI=true TEXI2PDF=true A2X=true " + margs + " >install.log 2>&1 || { tail -40 install.log; exit 1; }"}));
     W.push_back("find \"$OUT\" -name '*.la' -delete");
   } else {  // plain make
-    W.push_back("export CFLAGS=\"${CFLAGS:-} -std=gnu17\"");
+    // -std goes in CC, not CFLAGS: a makefile that compiles C++ with CFLAGS rejects it
+    if (!contains(uses, "gmake")) W.push_back("export LOCALBASE=/usr");
+    // a plain makefile installs with install(1) into directories that the port's mtree would have made
+    W.push_back("mkdir -p \"$OUT/usr/etc/rc.d\" \"$OUT/usr/etc/devd\" \"$OUT/usr/local/bin\" \"$OUT/usr/local/sbin\" \"$OUT/usr/local/etc/rc.d\" \"$OUT/usr/local/share\" \"$OUT/usr/local/man/man8\"");
     // MAKE_ENV: variables the port's Makefile reads from the environment, with the stage directory spelled the way this recipe does
     for (auto& w : args("MAKE_ENV")) {
       size_t e = w.find('=');
@@ -1245,7 +1251,13 @@ std::string Port::recipe(const std::string& system, const std::string& dest, con
     }
     add(step("do-configure", cfg));
     hooked({"post-configure", "pre-build"});
-    add(step("do-build", no_build ? Strs{} : Strs{"\"$GM\" -j\"${JOBS:-4}\" " + mk.get("ALL_TARGET") + " PREFIX=/usr CC=cc CXX=c++ " + margs + " >make.log 2>&1 || { tail -40 make.log; exit 1; }"}));
+    // the base make installs with -o root -g wheel (BINOWN...): the build user owns the staged files instead
+    if (!contains(uses, "gmake")) {
+      for (const char* x : {"BINOWN", "LIBOWN", "SHAREOWN", "MANOWN", "DOCOWN"}) margs += std::string(" ") + x + "=\"$(id -un)\"";
+      for (const char* x : {"BINGRP", "LIBGRP", "SHAREGRP", "MANGRP", "DOCGRP"}) margs += std::string(" ") + x + "=\"$(id -gn)\"";
+    }
+    margs += " CC=\"cc -std=gnu17 -Wno-error=incompatible-pointer-types -Wno-error=int-conversion\"";
+    add(step("do-build", no_build ? Strs{} : Strs{"\"$GM\" -j\"${JOBS:-4}\" " + mk.get("ALL_TARGET") + " PREFIX=/usr CXX=c++ " + margs + " >make.log 2>&1 || { tail -40 make.log; exit 1; }"}));
     hooked({"post-build", "pre-install"});
     add(step("do-install", {"\"$GM\" " + install_target + " PREFIX=/usr" + (env_destdir ? "" : " DESTDIR=\"$OUT\"") + " " + margs + " >install.log 2>&1 || { tail -40 install.log; exit 1; }"}));
   }
@@ -1260,6 +1272,8 @@ std::string Port::recipe(const std::string& system, const std::string& dest, con
        "fi"});
   add({"find \"$OUT\" -type d -empty -delete 2>/dev/null || true",
        "if [ -d \"$OUT/usr/lib/pkgconfig\" ]; then mkdir -p \"$OUT/usr/libdata\"; mv \"$OUT/usr/lib/pkgconfig\" \"$OUT/usr/libdata/pkgconfig\"; fi",
+       // a makefile that hard-codes /usr/local (BINDIR?=/usr/local/sbin) installed there although PREFIX=/usr was asked for: it moves to /usr
+       "if [ -d \"$OUT/usr/local\" ] && [ \"" + system + "\" = make ]; then (cd \"$OUT/usr/local\" && tar cf - .) | (cd \"$OUT/usr\" && tar xf -); rm -rf \"$OUT/usr/local\"; fi",
        "if [ -d \"$OUT/usr/local\" ]; then echo \"installed under /usr/local; the recipe must use /usr\" >&2; exit 1; fi"});
   return join(W, "\n");
 }
@@ -1589,8 +1603,8 @@ J convert(const std::string& origin, Args& args, const Manifest& manifest) {
     std::string f = w.substr(0, w.find(':'));
     if (!is_patchfile(f) && !ends(f, ".asc") && !ends(f, ".sig") && !ends(f, ".sign")) dfs.push_back(f);
   }
-  if (unres || dfs.size() > 1 || (dfs.size() == 1 && (main_files != 1)))
-    return res_obj(origin, "manual", "WRKSRC/DISTFILES customised");
+  if (unres || !port.mk.get("EXTRACT_CMD").empty() || dfs.size() > 1 || (dfs.size() == 1 && (main_files != 1)))
+    return res_obj(origin, "manual", "WRKSRC/DISTFILES/EXTRACT_CMD customised");
   if (main_files > 1) return res_obj(origin, "manual", std::to_string(main_files) + " distfiles");
   auto mr = manifest.find(origin);
   std::string dest = mr != manifest.end() ? mr->second.at("monorepo_pkg") : "pkgs/" + origin;

@@ -1,0 +1,23 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/aous72/OpenJPH/tar.gz/0.32.0",
+ "sha256": "5cb1ebe18e5ee1322d23ff2130b37562d447d1ad5586c3d16cf84be3ae30f719",
+ "strip_prefix": "OpenJPH-0.32.0",
+ "version": "0.32.0",
+ "license": "BSD2CLAUSE",
+ "origin": "graphics/openjph",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "6a1ce7262f6dc8cab5d1c1c9d27726a49994147355b84242ed26674176e11224",
+ "dropped_files": [
+  ".gitignore",
+  "build/.gitignore",
+  "docs/.gitignore",
+  "subprojects/.gitignore",
+  "subprojects/js/.gitignore",
+  "subprojects/js/build/.gitignore",
+  "subprojects/js/html/.gitignore"
+ ]
+}
