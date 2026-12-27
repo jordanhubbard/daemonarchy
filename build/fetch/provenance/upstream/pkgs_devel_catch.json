@@ -1,0 +1,17 @@
+{
+ "url": "https://codeload.github.com/catchorg/Catch2/tar.gz/v2.13.10",
+ "version": "v2.13.10",
+ "license": "BSL",
+ "origin": "devel/catch",
+ "package": "//pkgs/devel/catch",
+ "tarball_sha256": "d54a712b7b1d7708bc7a819a8e6e47b2fde9536f487b89ccbca295072a7d9943",
+ "imported_patches": [
+  "patches/patch-clang19",
+  "patches/patch-clang21"
+ ],
+ "result_digest": "c55a47e370438b35140ad38cbbf53f0f26de62ca2a9c8775581093c47bb9b121",
+ "dropped_build_files": [
+  "BUILD.bazel",
+  "WORKSPACE"
+ ]
+}

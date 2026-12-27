@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/shtool-2.0.8.tar.gz",
+ "version": "2.0.8",
+ "license": "GPLv2+",
+ "origin": "devel/shtool",
+ "package": "//pkgs/devel/shtool",
+ "tarball_sha256": "1298a549416d12af239e9f4e787e6e6509210afb49d5cf28eb6ec4015046ae19",
+ "imported_patches": [],
+ "result_digest": "a33a416a49175ba0de0abe6b3be420e8ccf270f2e85e568bc84e06ccae1d55c0",
+ "dropped_build_files": []
+}

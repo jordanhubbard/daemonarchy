@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/spice-protocol-0.14.5.tar.xz",
+ "sha256": "baf58449f6e89d19f475899ad5fb9196fdc46c03cc53233f4e39cf2978f9cff7",
+ "strip_prefix": "spice-protocol-0.14.5",
+ "version": "0.14.5",
+ "license": "BSD3CLAUSE",
+ "origin": "devel/spice-protocol",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "f8acc9893d8b0c074c927ebb1db5d4ec92dc9bd58498f70226ea20cd00c46c41"
+}

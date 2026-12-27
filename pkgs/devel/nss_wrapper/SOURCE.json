@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/nss_wrapper-1.1.16.tar.gz",
+ "sha256": "dc79ab072779be4403b45b60cd044dd13780d4bb9675d27abf1932ada7c8a88d",
+ "strip_prefix": "nss_wrapper-1.1.16",
+ "version": "1.1.16",
+ "license": "BSD3CLAUSE",
+ "origin": "devel/nss_wrapper",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "2e9d02f12e45b5d3710a8f90ea2da8d2cd6bd7a4fbe65ef147050a67c9ce5a96"
+}

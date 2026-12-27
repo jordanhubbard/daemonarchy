@@ -1,0 +1,23 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/2.18.1.tar.gz",
+ "version": "2.18.1",
+ "license": "BSD3CLAUSE",
+ "origin": "devel/google-perftools",
+ "package": "//pkgs/devel/google-perftools",
+ "tarball_sha256": "d18d919175f9e4d740ace6b52f0f4f91284160c454e91b36ffd6456282a02206",
+ "imported_patches": [
+  "patches/patch-Makefile.am"
+ ],
+ "result_digest": "20e315c7ebc15fa3749bfe8583b5ba72dbf4f5823ee19b5e14f450245480011a",
+ "dropped_build_files": [
+  ".bazelrc",
+  "BUILD.bazel",
+  "MODULE.bazel",
+  "vendor/googletest/BUILD.bazel",
+  "vendor/googletest/MODULE.bazel",
+  "vendor/googletest/WORKSPACE",
+  "vendor/googletest/WORKSPACE.bzlmod",
+  "vendor/googletest/googlemock/test/BUILD.bazel",
+  "vendor/googletest/googletest/test/BUILD.bazel"
+ ]
+}

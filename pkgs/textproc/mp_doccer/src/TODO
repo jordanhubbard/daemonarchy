@@ -1,0 +1,39 @@
+mp_doccer TODO / Bug List
+=========================
+
+Release Critical Bugs
+---------------------
+
+None!
+
+Open Bugs
+---------
+
+None!
+
+Pending Enhancements
+--------------------
+
+ * 1005: Rebuild it using object-oriented Perl.
+ * 1007: Add support for MPSL source files.
+
+Closed
+------
+
+ * 1003: Add a third listing, 'Alphabetical', having an entry per line
+   followed by the description (Wed, 16 Nov 2005 21:11:35 +0100).
+ * 1002: All listings should be alphabetically sorted
+   (Wed, 16 Nov 2005 21:22:50 +0100).
+ * 1001: The 'By Source' listing should be horizontal, like the 'By
+   Category' (Wed, 16 Nov 2005 21:22:58 +0100).
+ * 1000: The optional alternative synopsis line doesn't allow a
+   semicolon (if one is included, the start of comment is left there)
+   (Tue, 22 Nov 2005 17:53:52 +0100).
+ * 1004: The multiple and single html output code must be unified
+   (Sat, 26 Nov 2005 11:00:45 +0100).
+ * 1006: Categories should be clickable
+   (Fri, 28 Nov 2008 12:29:55 +0100).
+ * 1008: Add a grutatxt output format
+   (Fri, 28 Nov 2008 12:29:39 +0100).
+
+Email bugs to angel@triptico.com

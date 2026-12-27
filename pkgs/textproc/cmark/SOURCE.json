@@ -1,0 +1,18 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/commonmark/cmark/tar.gz/0.31.1",
+ "sha256": "3da93db5469c30588cfeb283d9d62edfc6ded9eb0edc10a4f5bbfb7d722ea802",
+ "strip_prefix": "cmark-0.31.1",
+ "version": "0.31.1",
+ "license": "BSD2CLAUSE",
+ "origin": "textproc/cmark",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "f4e2d2eb52a655f0ec34d837671a26b5099f2ef7115f1af65d903a5399bc128a",
+ "dropped_files": [
+  ".gitattributes",
+  ".gitignore"
+ ]
+}

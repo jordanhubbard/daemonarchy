@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/sourceperl/mbtget/tar.gz/v1.5.0",
+ "version": "v1.5.0",
+ "license": "MIT",
+ "origin": "net/mbtget",
+ "package": "//pkgs/net/mbtget",
+ "tarball_sha256": "4df5be663c4bf21a8abb18fedd0a4269f6b1101c93a341d23901add23ba5321d",
+ "imported_patches": [],
+ "result_digest": "cf38789bf4b0db933c8bc5199c7a4af0cdc9368fe0aec5beb0c9ac6874c5bafc",
+ "dropped_build_files": []
+}

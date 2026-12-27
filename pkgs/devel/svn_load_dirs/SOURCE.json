@@ -1,0 +1,15 @@
+{
+ "kind": "files",
+ "files": [
+  {"name": "LICENSE_AFL3.txt", "urls": ["http://svn.apache.org/repos/asf/subversion/tags/1.8.4/contrib/client-side/svn_load_dirs/LICENSE_AFL3.txt"], "sha256": "0fa1d422652bbc26f14482b970b07f147e786ea8fd08fa5ca56eb6a845f46cd2"},
+  {"name": "svn_load_dirs.README", "urls": ["http://svn.apache.org/repos/asf/subversion/tags/1.8.4/contrib/client-side/svn_load_dirs/svn_load_dirs.README"], "sha256": "3371751ac3f0f8162db86cd3731d50084ebd59a71fdbda0070e822b0ddff14a8"},
+  {"name": "svn_load_dirs.pl.in", "urls": ["http://svn.apache.org/repos/asf/subversion/tags/1.8.4/contrib/client-side/svn_load_dirs/svn_load_dirs.pl.in"], "sha256": "181a7a119625960921de057b858c151ca73dcb7e578df177358e8afa176e1d1d"},
+  {"name": "svn_load_dirs_property_table.example", "urls": ["http://svn.apache.org/repos/asf/subversion/tags/1.8.4/contrib/client-side/svn_load_dirs/svn_load_dirs_property_table.example"], "sha256": "d6152a270cf64a9338b79ec931450ca6f26cf479844ab1f7fffe7b0f0fe60922"}
+ ],
+ "version": "1.8.4",
+ "license": "AFL-3.0",
+ "origin": "devel/svn_load_dirs",
+ "vendored": "src",
+ "patches": [],
+ "result_digest": "5ed7ab39b103074347676b9b27e4fec567677f2ba7346c0926cd38985e588945"
+}

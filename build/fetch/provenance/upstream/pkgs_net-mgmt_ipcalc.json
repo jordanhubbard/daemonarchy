@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/kjokjo/ipcalc/tar.gz/0.51",
+ "version": "0.51",
+ "license": "GPLv2",
+ "origin": "net-mgmt/ipcalc",
+ "package": "//pkgs/net-mgmt/ipcalc",
+ "tarball_sha256": "a4dbfaeb7511b81830793ab9936bae9d7b1b561ad33e29106faaaf97ba1c117e",
+ "imported_patches": [],
+ "result_digest": "6fd1f9c6cc61cb4cebcdfe93d764098549a67747ae18e67423a095773e2da1c6",
+ "dropped_build_files": []
+}

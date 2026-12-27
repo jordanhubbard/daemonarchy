@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/1.135.tar.gz",
+ "sha256": "66ab903f6c17f59871667dfed78dc722911bfc1b9ffe14d071c943bbc831d1ee",
+ "strip_prefix": "imap_tools",
+ "version": "1.135",
+ "license": "ISCL",
+ "origin": "mail/imaptools",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "02f05e6f0fb3332cf398d901cca36cc41b534bf3bb165cb4d4e57dd664f56d0c"
+}

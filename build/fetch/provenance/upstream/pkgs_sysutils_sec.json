@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/sec-2.9.4.tar.gz",
+ "version": "2.9.4",
+ "license": "GPLv2",
+ "origin": "sysutils/sec",
+ "package": "//pkgs/sysutils/sec",
+ "tarball_sha256": "77fd945980d15ca07f94a9cad6484677f5d3fe8ded5da12ec2c0c444ae7b0994",
+ "imported_patches": [],
+ "result_digest": "fd3e8685fec3868a979b60ae211626510e651c40c47aa8c1bf2612a2d968f494",
+ "dropped_build_files": []
+}
