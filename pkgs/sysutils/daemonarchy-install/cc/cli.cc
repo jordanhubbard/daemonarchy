@@ -139,6 +139,7 @@ static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *e
   std::string config_path, catalog, manifest, disks_path, arch = machine_arch(), altroot, events = "-", medium = "/", state = "/tmp/daemonarchy-install-state.json";
   int64_t ram_mib = 0;
   bool dry_run = false, resume = false, keep = false, rollback = false;
+  bool allow_unsigned_dev = false;   // interactive: install an unsigned development set (a development medium; the plan says so)
   std::string job_key = "install", job_endpoint = default_job_endpoint(), job_token_file = default_job_token_file();
   std::vector<std::string> forward;   // what the job's install verb is given besides --config
   Args p{args};
@@ -149,6 +150,7 @@ static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *e
       else if (interactive && f == "--source") sources.push_back(p.value(f));
       else if (interactive && f == "--trusted-key") trusted_keys.push_back(p.value(f));
       else if (interactive && f == "--bsddialog") bsddialog = true;
+      else if (interactive && f == "--allow-unsigned-dev") allow_unsigned_dev = true;
       else if (interactive && f == "--save-config") save_config = p.value(f);
       else if (f == "--dry-run") dry_run = true;
       else if (f == "--resume") resume = true;
@@ -221,6 +223,10 @@ static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *e
       }
       if (chosen && !chosen->manifest.empty()) prompter->say(fetch_manifest(chosen->manifest, media, sources, trusted_keys).summary());
       Json answers = interview(*prompter, disks, profiles, arch, sources, trusted_keys, chosen);
+      if (allow_unsigned_dev) {   // the operator chose a development medium: the unsigned set and its unsigned manifest are accepted, and the install job is told so
+        answers.set("allow_unsigned_dev", jbool(true));
+        answers.set("confirm_unverified_manifest", jbool(true));
+      }
       cfg = parse_config(answers);
       answers_text = answers.pretty() + "\n";
       if (!save_config.empty()) {
