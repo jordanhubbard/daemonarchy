@@ -149,9 +149,12 @@ COMPONENTS = [
             "//pkgs/core/expr:expr.1",
         ],
     },
-    # review: script freebsd-version not found
     {
         "dir": "bin/freebsd-version",
+        "files": {
+            "//pkgs/sysutils/freebsd-version:freebsd-version": "bin:555",
+        },
+        "renames": {"freebsd-version.sh": "freebsd-version"},
         "man": [
             "//pkgs/sysutils/freebsd-version:freebsd-version.1",
         ],

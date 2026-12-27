@@ -823,3 +823,6 @@ exports_files(
     ],
     visibility = ["//visibility:public"],
 )
+
+# installed into /etc by //pkgs/core/etc:etc_system_install (installer media, docs/roadmap/installer-media.md)
+exports_files(["net/nsswitch.conf", "net/protocols", "net/networks"], visibility = ["//visibility:public"])

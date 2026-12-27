@@ -96,3 +96,6 @@ exports_files([
     "ulpt.conf",
     "zfs.conf",
 ])
+
+# installed into /etc by //pkgs/core/etc:etc_system_install (installer media, docs/roadmap/installer-media.md)
+exports_files(["apple.conf"], visibility = ["//visibility:public"])

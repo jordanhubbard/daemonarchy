@@ -43,3 +43,6 @@ exports_files([
     "gettytab.5",
     "ttys.5",
 ])
+
+# installed into /etc by //pkgs/core/etc:etc_system_install (installer media, docs/roadmap/installer-media.md)
+exports_files(["gettytab"], visibility = ["//visibility:public"])

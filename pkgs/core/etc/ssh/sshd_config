@@ -1,0 +1,7 @@
+# sshd configuration of the Daemonarchy base system. The OpenSSH import carries no sshd_config, so this is the minimum rc.d/sshd needs to start.
+# Password logins are on (a development image: the installer's account has a password); root may log in by key only.
+PermitRootLogin prohibit-password
+PasswordAuthentication yes
+KbdInteractiveAuthentication no
+UsePAM yes
+Subsystem	sftp	/usr/libexec/sftp-server
