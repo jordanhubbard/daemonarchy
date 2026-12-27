@@ -17,11 +17,11 @@
  "go_modcache": true,
  "extra_archives": [
   {
-   "url": "https://github.com/jordanhubbard/freebsd-ports/releases/download/aether-4.30.0-npm-cache/aether-4.30.0-npm-cache.tar.gz",
-   "sha256": "1ea2dc52902aaa095d3df9d4d553890a1b5a7ee455aa80b8e6f8fe099b719d44",
-   "dir": "npm",
-   "note": "npm cache carrying the FreeBSD x64 rolldown, lightningcss and tailwind oxide bindings; pinned by sha256, regenerated per release; no FreeBSD arm64 build of those bindings exists"
+   "url": "https://github.com/jordanhubbard/freebsd-ports/releases/download/aether-4.30.0-frontend-dist/aether-4.30.0-frontend-dist.tar.gz",
+   "sha256": "5a051ea1119e1cc8616144f73aa7c8485f08a103831da2e92f10c84f3bfdf8ee",
+   "dir": "frontend-dist",
+   "note": "prebuilt frontend/dist (Vite build, architecture-independent JS/CSS), built on FreeBSD amd64 from the upstream lockfile; two builds were byte-identical; pinned by sha256; rolldown, lightningcss and tailwind oxide ship no freebsd-arm64 binding, so the frontend cannot be built on aarch64"
   }
  ],
- "note": "reference component; go.sum modules via go_modcache, the frontend npm cache is a sha256-pinned release asset (extra_archives). The vendor/ patches are applied by the build after go mod vendor (vendor-patches/)."
+ "note": "reference component; go.sum modules via go_modcache, the prebuilt frontend/dist is a sha256-pinned release asset (extra_archives). The vendor/ patches are applied by the build after go mod vendor (vendor-patches/)."
 }
