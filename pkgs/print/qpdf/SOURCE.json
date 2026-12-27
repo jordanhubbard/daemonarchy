@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/qpdf-11.10.1.tar.gz",
+ "sha256": "defca435cf57d26f8a0619864841aa21f5469fddc6eb5662f62d8443021c069d",
+ "strip_prefix": "qpdf-11.10.1",
+ "version": "11.10.1",
+ "license": "ART20 APACHE20",
+ "origin": "print/qpdf",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "b313bcbbe8523ce72b6f601b0806a3fb6ec35d2aa826000f0923a8a84e4fc1d0",
+ "dropped_files": [
+  ".gitignore",
+  ".idea/.gitignore",
+  "manual/.gitignore"
+ ]
+}

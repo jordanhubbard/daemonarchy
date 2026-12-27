@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/ocochard/graphpath/tar.gz/v1.2",
+ "sha256": "fc13f0fdfec7660e6b5d18aec446035f89b64102088f019c30684d312f3485c3",
+ "strip_prefix": "graphpath-1.2",
+ "version": "v1.2",
+ "license": "BSD2CLAUSE",
+ "origin": "net/graphpath",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "20b44d4e6217e599f6c22bbe97d38db308c3018abc9d45a6caea0b5938d3afbb"
+}

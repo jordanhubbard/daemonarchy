@@ -1,0 +1,160 @@
+'\" Copyright 1987,1989 Piercarlo Grandi. All rights reserved.
+.TH TEAM 1 (pg)
+.SH NAME
+team \- parallel "pipe", allows asynchronous io
+.SH SYNOPSIS
+.B team
+.RB [ -r ]
+.RB [ -v ]
+.RB [ -i
+.I volsize
+.RB [ b | k | m ]]
+.RB [ -o
+.I volsize
+.RB [ b | k | m ]]
+.RI [ blocksize
+.R [
+.RB [ b | k | m ]
+.RB [ processes ]]
+.SH DESCRIPTION
+.I Team
+just copies its standard input to its standard output. It does so
+however forking a team of independent
+.I processes
+(default is 4), arranged in a ring, with reads overlapped
+with writes.
+.LP
+Each process will wait for the end of the read phase of
+previous process, will then read
+.I blocksize
+bytes (or 512 byte blocks if suffixed with
+.B b
+or kilobytes if suffixed with
+.BR k ,
+or megabytes if suffixed with
+.BR m ;
+the default is
+.BR 20k )
+from its standard input, activate the next process read
+phase, wait for the previous process write phase end, then
+write to its standard output, and activate the next process
+write phase.
+.LP
+If the input or output volume ends or an IO error is detected,
+.I team
+will ask wehtether the user wants to continue (but only if the
+concerned volume is a block or character device and the program's
+standard error channel is a tty device). Possible answers are
+.TP
+.B c
+This means that the user wishes to continue, but the file pointer shall be
+reset to the beginning of the volume, as a new volume has been started
+anew. This is the the answer to give on end of volume when writing to
+multiple floppies, etc...
+.TP
+.B y
+The user simply wishes to continue, without any change.
+.TP
+.B n
+The user wishes to stop; the program will be terminated or aborted.
+.LP
+There are just three options, as follows:
+.TP
+.B -i
+The value that follows the option is the assumed volume size of the input,
+and it is expressed in the same units as the buffer size.
+.TP
+.B -o
+The value that follows the option is the assumed volume size of the output,
+and it is expressed in the same units as the buffer size.
+.TP
+.B -v
+If specified as each buffer is read or written the total number of kilobytes
+read or written that far is printed.
+.TP
+.B -r
+If specified the number of kilobytes processed and the number of seconds
+taken is
+.B not
+printed at the end of the run.
+.LP
+.I Team
+consumes system time to synchronize and task switch among
+its processes; also, in order to avoid slowing it, it is
+best run on a quiescent system.
+.LP
+This program is most useful for output to a device, especially
+where a streaming tape is involved. It may be used to advantage with
+disc to disc and disc to tape copies.
+.SH EXAMPLES
+find dir -print | cpio -oBc | team 20k 8 >/dev/rmt0
+.br
+team 20k 4 </dev/rmt0 | cpio -iBcdmu
+.br
+pax -w -b 4k * | team -o 1200k 15k 2 >/dev/rdsk/f0t
+.SH ADVICE
+You are advised to experiment with different combinations of block size and
+number of processes; each program used with
+.I team
+works best with certain parameters, and performance depends even more
+strongly on the output device, so experiment with parameters also for
+this (it seems that the blocking factor of the process that feeds
+.I team
+ought to be inferior to that given to it, and possibly inferior to the
+limit on the size of a pipe for your version of the system).
+.I Team
+ought to be adaptive, and adjust dynamically both parameters, in order to
+reach a state where there is no pause between each stage of the ring. This is
+too difficult to achieve under UNIX.
+.LP
+Notice also that this program will read and write blocks all of the
+same size as prescribed, except the last, even when reading from
+pipes; if a read from its input supplies less bytes than the prescribed
+block size, this program will read again until its buffer is filled
+to norm or the input finishes.
+.LP
+A final note: it is usually advantageous to give to
+.I team
+a block size that is a multiple of the block size produced by the
+program before it in a pipeline. Notice that in many cases, such
+as the tape archival programs, the output will not be directly
+recognizable to the tape archiver in input, but will have to be reblocked
+back to the blocksize expected by the tape archiver either by way
+of
+.I dd
+or reapplication of
+.IR team ,
+that is much faster of course.
+.SH BUGS
+.I Team
+will emit a number of messages comprehensible only to the author in case
+of errors. Plase note them and report them to the author.
+.LP
+This is not strictly a bug in this program, but rather a limitation; some
+device drivers will have problems when you change volume when this program
+asks you whether to continue operation. They require that the device be
+closed and opened again whenever a volume is changed. Unfortunately this
+cannot be done, given the structure of
+.IR team ;
+with such device drivers you effectively cannot use team to write multiple
+volumes.
+.LP
+Some device drivers, on physical end of file or volume while writing do
+not do the decent thing, and write a legible truncated block and return
+its length; some drivers, e.g. some tape drivers, handle physical eof
+on write quite badly. With these drivers you had better use the
+.B -o
+option to set a logical EOF if you want to use multiple volumes. As an hint,
+give the volume size as about five percent less than the nominal. Whatever
+value you use for output, take not of it, as you will have to use exactly the
+same value for input!
+.SH SEE ALSO
+.IR volcopy (8)
+.br
+.IR cpio (1)
+.br
+.IR tar (1)
+.br
+.IR dump (8)
+.SH AUTHOR
+Piercarlo Grandi, Milano.

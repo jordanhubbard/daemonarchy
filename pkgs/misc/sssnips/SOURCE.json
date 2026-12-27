@@ -1,0 +1,18 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/sssnips-0.05.tar.xz",
+ "sha256": "9ab6872decaa64f87d1a584ccd3ea25de75471dbf7a5e0e5908e1720d1719bfd",
+ "strip_prefix": "sssnips-0.05",
+ "version": "0.05",
+ "license": "BSD2CLAUSE",
+ "origin": "misc/sssnips",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile",
+  "patches/patch-vcr.1",
+  "patches/patch-vcr.sh"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "8915b13309e669612528daac5cbcbaac5bc8c1cfc01260226a35ce26eeecf1c9"
+}

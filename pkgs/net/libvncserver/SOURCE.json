@@ -1,0 +1,20 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/LibVNC/libvncserver/tar.gz/LibVNCServer-0.9.15",
+ "sha256": "62352c7795e231dfce044beb96156065a05a05c974e5de9e023d688d8ff675d7",
+ "strip_prefix": "libvncserver-LibVNCServer-0.9.15",
+ "version": "LibVNCServer-0.9.15",
+ "license": "GPLv2",
+ "origin": "net/libvncserver",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "ff2be650e115aa77ef867887520a52c36a15c36b77ad5aebfce0ed05841bc21a",
+ "dropped_files": [
+  ".gitignore",
+  ".gitmodules"
+ ]
+}

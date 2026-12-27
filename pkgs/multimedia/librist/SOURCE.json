@@ -1,0 +1,24 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/librist-v0.2.20.tar.bz2",
+ "sha256": "20a5cdce88ccaeab11cd8860c82c565472f21572705d9a476265c5148bf4aeb1",
+ "strip_prefix": "librist-v0.2.20",
+ "version": "v0.2.20",
+ "license": "BSD2CLAUSE",
+ "origin": "multimedia/librist",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-meson.build",
+  "patches/patch-src_tun__cidr.c",
+  "patches/patch-src_tun__freebsd.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "ba44086cd1490fcfb62faa12992b71ad47cdfe97b5d655f0124f1ab6dfbb27a8",
+ "dropped_files": [
+  ".gitattributes",
+  ".gitignore",
+  "contrib/mbedtls/include/.gitignore",
+  "contrib/mbedtls/library/.gitignore"
+ ]
+}

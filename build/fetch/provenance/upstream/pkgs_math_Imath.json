@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/Imath-3.2.3.tar.gz",
+ "version": "3.2.3",
+ "license": "BSD3CLAUSE",
+ "origin": "math/Imath",
+ "package": "//pkgs/math/Imath",
+ "tarball_sha256": "72f498e7073890a2a1b870e453908a07c9725f9d1384527043a38578bfb4ef31",
+ "imported_patches": [],
+ "result_digest": "34bf7706dc98de907c2389aaef4b12ec6625358d47b7f3a8a5c6b3b23cb274df",
+ "dropped_build_files": []
+}
