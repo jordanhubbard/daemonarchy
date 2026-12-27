@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libcaes-alpha-20251121.tar.gz",
+ "version": "alpha-20251121",
+ "license": "LGPL3+",
+ "origin": "security/libcaes",
+ "package": "//pkgs/security/libcaes",
+ "tarball_sha256": "4e597ebc143f2c1063785ccc1e491f1fc51c27413802f0d32644d260bf3c835c",
+ "imported_patches": [],
+ "result_digest": "56c27d28730651fe2b1f82ecbc96b5c28a2db7ad076c1b31440532a633e77910",
+ "dropped_build_files": []
+}

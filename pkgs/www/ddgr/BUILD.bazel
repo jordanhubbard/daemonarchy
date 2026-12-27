@@ -1,0 +1,34 @@
+load("//build/nix:defs.bzl", "nix_pkg")
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+# ddgr v2.2, unpacked in src/ (SOURCE.json), installed as is (no build step): DuckDuckGo search from the terminal.
+# A python script; the interpreter is the in-tree package, named by a dependency, and the #! line is /usr/bin/python3.
+upstream_build(
+    name = "ddgr",
+    aliases = ["ddgr"],
+    build_system = "custom",
+    cmd = """
+set -eu
+OUT="$(cd "$STAGE_OUT" && pwd)"
+SRC="$(pwd)/pkgs/www/ddgr/src"
+mkdir -p "$OUT/usr/bin" "$OUT/usr/share/man/man1"
+fixbang() { sed -e '1s|^#!.*python.*|#!/usr/bin/python3|' "$1" > "$1.n" && cat "$1.n" > "$1" && rm -f "$1.n"; }
+install -m 755 "$SRC/ddgr" "$OUT/usr/bin/ddgr"; fixbang "$OUT/usr/bin/ddgr"; install -m 644 "$SRC/ddgr.1" "$OUT/usr/share/man/man1/ddgr.1"; mkdir -p "$OUT/usr/share/doc/ddgr" "$OUT/usr/share/bash-completion/completions" "$OUT/usr/share/zsh/site-functions" "$OUT/usr/share/fish/completions"; for f in README.md CHANGELOG; do install -m 644 "$SRC/$f" "$OUT/usr/share/doc/ddgr/$f"; done; install -m 644 "$SRC/auto-completion/bash/ddgr-completion.bash" "$OUT/usr/share/bash-completion/completions/ddgr"; install -m 644 "$SRC/auto-completion/zsh/_ddgr" "$OUT/usr/share/zsh/site-functions/_ddgr"; install -m 644 "$SRC/auto-completion/fish/ddgr.fish" "$OUT/usr/share/fish/completions/ddgr.fish"
+find "$OUT" -type d -empty -delete 2>/dev/null || true
+if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe must use /usr" >&2; exit 1; fi
+""",
+    deps = ["//pkgs/lang/python312:python312"],
+    origin = "www/ddgr",
+    owner = "ddgr",
+    pname = "ddgr",
+    srcs = glob(["src/**"]),
+    stratum = "app",
+    version = "v2.2",
+)
+
+nix_pkg(
+    name = "ddgr_nix",
+    pkg = ":ddgr",
+)

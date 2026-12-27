@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/mbedtls-3.6.7.tar.bz2",
+ "version": "3.6.7",
+ "license": "APACHE20 GPLv2+",
+ "origin": "security/mbedtls3",
+ "package": "//pkgs/security/mbedtls3",
+ "tarball_sha256": "a7e8bcbec0e6f761b4af24f25677626b35f762f68eef79c08677a363212d11f6",
+ "imported_patches": [],
+ "result_digest": "f02b99abefe689c58605d77aa98d05081aeba496b58fb16c4838e579d47d8c5d",
+ "dropped_build_files": []
+}

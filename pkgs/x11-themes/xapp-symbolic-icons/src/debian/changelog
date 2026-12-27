@@ -1,0 +1,105 @@
+xapp-symbolic-icons (1.0.9) zena; urgency=medium
+
+  * Add xsi-applications-electronics
+  * Add licensing info (#21)
+  * Update licensing info
+  * Redesign git related icons and attribute license to GitLab
+  * Update licensing info for Internet
+  * Redesign boot-menu
+  * Redesign group
+  * Redesign applications-wine
+  * Licensing: Remove confusion between LGPL-3 and LGPL-3+
+  * Licensing: Clarify GitLab license
+  * Licensing: Add missing CC0 license to debian/copyright
+  * Redesign applications-education
+  * Redesign cpu/ram
+  * Redesign temperature
+  * Licensing: Update info
+
+ -- Clement Lefebvre <root@linuxmint.com>  Fri, 16 Jan 2026 10:37:06 +0000
+
+xapp-symbolic-icons (1.0.8) zena; urgency=medium
+
+  [ JosephMcc ]
+  * Use nicer style for power profile icons (#15)
+
+  [ Clement Lefebvre ]
+  * Add xsi-network-wireless-signal-*-secure icons
+  * Fix filename in list-missing-icons.py
+  * battery: Add 100-charging in addition to 100-charged
+
+ -- Clement Lefebvre <root@linuxmint.com>  Mon, 05 Jan 2026 17:22:42 +0000
+
+xapp-symbolic-icons (1.0.7) zena; urgency=medium
+
+  * Add xsi-applications-wine
+
+ -- Clement Lefebvre <root@linuxmint.com>  Tue, 23 Dec 2025 12:28:04 +0000
+
+xapp-symbolic-icons (1.0.6) zena; urgency=medium
+
+  [ Fabio Fantoni ]
+  * Small fixes (#10)
+  * meson: remove unused import (#11)
+
+ -- Clement Lefebvre <root@linuxmint.com>  Wed, 10 Dec 2025 14:58:14 +0000
+
+xapp-symbolic-icons (1.0.5) zena; urgency=medium
+
+  * Add git-pr and github
+
+ -- Clement Lefebvre <root@linuxmint.com>  Wed, 26 Nov 2025 10:01:09 +0000
+
+xapp-symbolic-icons (1.0.4) zena; urgency=medium
+
+  [ Michael Webster ]
+  * Add xsi-folder-warning-symbolic.svg. (#7)
+
+  [ Clement Lefebvre ]
+  * Add folder-recent-symbolic
+
+ -- Clement Lefebvre <root@linuxmint.com>  Mon, 24 Nov 2025 16:02:17 +0000
+
+xapp-symbolic-icons (1.0.3) zena; urgency=medium
+
+  [ Michael Webster ]
+  * Add missing xsi-user-favorites-symbolic. (#6)
+
+  [ Clement Lefebvre ]
+  * packaging: Switch to architecture "all"
+  * packaging: Update description
+  * packaging: Add dependencies
+
+ -- Clement Lefebvre <root@linuxmint.com>  Mon, 24 Nov 2025 14:53:56 +0000
+
+xapp-symbolic-icons (1.0.2) zena; urgency=medium
+
+  * Update applications-office
+  * Add git and group icons
+
+ -- Clement Lefebvre <root@linuxmint.com>  Wed, 19 Nov 2025 14:55:24 +0000
+
+xapp-symbolic-icons (1.0.1) zena; urgency=medium
+
+  [ Clement Lefebvre ]
+  * Make XSI prefix more obvious
+  * Adapt debian packaging
+  * Update README
+  * meson: Fix icon path
+  * Add pci-card
+
+  [ Leigh Scott ]
+  * Merge pull request #1 from leigh123linux/patch-1
+
+  [ Clement Lefebvre ]
+  * Add category icons
+  * Add boot-menu
+  * Add applications-education
+
+ -- Clement Lefebvre <root@linuxmint.com>  Wed, 12 Nov 2025 14:24:38 +0000
+
+xapp-symbolic-icons (1.0.0) zara; urgency=medium
+
+  * 1.0.0
+
+ -- Clement Lefebvre <root@linuxmint.com>  Mon, 13 Oct 2025 18:24:59 +0100

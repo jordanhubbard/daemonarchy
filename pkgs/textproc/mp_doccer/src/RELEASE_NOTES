@@ -1,0 +1,23 @@
+mp_doccer Release Notes
+=======================
+
+1.2.2
+-----
+
+ * New Grutatxt output format.
+ * New command line option, `--abstract', to set the abstract
+   for the generated document.
+
+1.2.1
+-----
+
+ * HTML improvements.
+
+1.2.0
+-----
+
+ * All function listings are alphabetically sorted.
+ * A bug that made impossible to have semicolons in alternative
+   synopsis has been fixed.
+ * The HTML output mode has been improved and generates more
+   standard-compliant code.

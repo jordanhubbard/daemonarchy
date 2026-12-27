@@ -1,0 +1,12 @@
+{
+ "kind": "file",
+ "url": "http://www.red-bean.com/cvs2cl/cvs2cl.pl",
+ "sha256": "c14a9678225d289afc161f471d9cfd8bfe2b3a51971f8f2c6ad9db096d362ad8",
+ "name": "cvs2cl.pl",
+ "version": "2.73",
+ "license": "GPLv2+",
+ "origin": "devel/cvs2cl",
+ "vendored": "src",
+ "patches": [],
+ "result_digest": "3bae3ea0ba1187f081bbe5fe971468e4660234375739ca3f76d9a2736ba19e07"
+}

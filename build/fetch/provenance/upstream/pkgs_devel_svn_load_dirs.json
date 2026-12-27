@@ -1,0 +1,11 @@
+{
+ "url": "http://svn.apache.org/repos/asf/subversion/tags/1.8.4/contrib/client-side/svn_load_dirs/svn_load_dirs.pl.in",
+ "version": "1.8.4",
+ "license": "AFL-3.0",
+ "origin": "devel/svn_load_dirs",
+ "package": "//pkgs/devel/svn_load_dirs",
+ "tarball_sha256": "181a7a119625960921de057b858c151ca73dcb7e578df177358e8afa176e1d1d",
+ "imported_patches": [],
+ "result_digest": "5ed7ab39b103074347676b9b27e4fec567677f2ba7346c0926cd38985e588945",
+ "dropped_build_files": []
+}

@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/mmatuska/zfs-stats/tar.gz/1.3.2",
+ "version": "1.3.2",
+ "license": "BSD2CLAUSE",
+ "origin": "filesystems/zfs-stats",
+ "package": "//pkgs/filesystems/zfs-stats",
+ "tarball_sha256": "2c94742fcb0caeb508110031b05783557ba5b4938bacec052a1294fac3fc2afe",
+ "imported_patches": [],
+ "result_digest": "523623aeef3b5463221dba21dae34901d0483bab8c553d13d78afe6a95617313",
+ "dropped_build_files": []
+}

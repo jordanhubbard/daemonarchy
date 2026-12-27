@@ -1,0 +1,34 @@
+load("//build/nix:defs.bzl", "nix_pkg")
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+# latexdiff 1.4.0, unpacked in src/ (SOURCE.json), installed as is (no build step): LaTeX diff tools.
+# A perl script; the interpreter is the in-tree package, named by a dependency, and the #! line is /usr/bin/perl.
+upstream_build(
+    name = "latexdiff",
+    aliases = ["latexdiff"],
+    build_system = "custom",
+    cmd = """
+set -eu
+OUT="$(cd "$STAGE_OUT" && pwd)"
+SRC="$(pwd)/pkgs/print/latexdiff/src"
+mkdir -p "$OUT/usr/bin" "$OUT/usr/share/man/man1"
+fixbang() { sed -e '1s|^#!.*perl.*|#!/usr/bin/perl|' "$1" > "$1.n" && cat "$1.n" > "$1" && rm -f "$1.n"; }
+for f in latexdiff-fast latexdiff-so latexdiff-vc latexrevise; do install -m 755 "$SRC/$f" "$OUT/usr/bin/$f"; fixbang "$OUT/usr/bin/$f"; done; for m in latexdiff.1 latexdiff-vc.1 latexrevise.1; do install -m 644 "$SRC/$m" "$OUT/usr/share/man/man1/$m"; done; ln -s latexdiff-so "$OUT/usr/bin/latexdiff"
+find "$OUT" -type d -empty -delete 2>/dev/null || true
+if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe must use /usr" >&2; exit 1; fi
+""",
+    deps = ["//pkgs/lang/perl542:perl542"],
+    origin = "print/latexdiff",
+    owner = "latexdiff",
+    pname = "latexdiff",
+    srcs = glob(["src/**"]),
+    stratum = "app",
+    version = "1.4.0",
+)
+
+nix_pkg(
+    name = "latexdiff_nix",
+    pkg = ":latexdiff",
+)

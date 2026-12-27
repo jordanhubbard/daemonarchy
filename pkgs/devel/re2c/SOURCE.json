@@ -1,0 +1,18 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/re2c-4.6.tar.xz",
+ "sha256": "75bf2696445e831d0d44e0d9f2909eeffc18c09757f222b2fb025f7e59fe130b",
+ "strip_prefix": "re2c-4.6",
+ "version": "4.6",
+ "license": "PD",
+ "origin": "devel/re2c",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [
+  "BUILD.bazel",
+  "WORKSPACE",
+  "bazel/BUILD.bazel"
+ ],
+ "result_digest": "d5f7cf20f51f93cc22b0eb94aed05e97431586899d40f36691f2678fdf311cf1"
+}

@@ -45,3 +45,7 @@ Of the 671 ports in scope: 64 were native when the tool was written, the generat
 - aarch64 builds of the generated packages: reported by #1140 (130/130 Nix packages), not re-verified for this page (x86 first).
 - Option states other than the defaults, hooks with conditionals, and ports with several distfiles.
 - The generated packages are not yet wired into the base and desktop closures; `//build/closure:check_targets` states which default entries still lack a target.
+
+### Python and Perl slice (2026-12-27)
+
+Of the 57 manual ports whose USES name python or perl5, 46 were converted by hand or with `portgen gen --system` (all building on amd64): `pkgs/lang/perl542` (Perl 5.42.3, relocatable `@INC`) is the interpreter for the Perl script packages, the in-tree `python312` for the Python ones. Left as wrappers: automake (ten wrappers use it as a tool), intltool (needs XML::Parser, a Perl module with no package), hyperscan (boost 1.75 and ragel), mujs (downloads Unicode data at build time), openpgm (WRKSRC subdirectory, patches relative to it), ninja, subversion, shared-mime-info, blueprint-compiler, gettext-tools, signond, dune-common and dune-geometry (depend on the vc wrapper), libwpg03 (depends on wrappers).

@@ -1,0 +1,16 @@
+{
+ "url": "https://codeload.github.com/catchorg/Catch2/tar.gz/v3.16.1",
+ "version": "v3.16.1",
+ "license": "BSL",
+ "origin": "devel/catch2",
+ "package": "//pkgs/devel/catch2",
+ "tarball_sha256": "d16bd1b8b2364918bd472cb216394acb93bde6784890df0d91bccfb3f28d777d",
+ "imported_patches": [],
+ "result_digest": "e4f86e012edf95aa8446196ed6d2269a52fa1ac21444a045361ae6601a98980a",
+ "dropped_build_files": [
+  ".bazelrc",
+  "BUILD.bazel",
+  "MODULE.bazel",
+  "tests/BUILD.bazel"
+ ]
+}

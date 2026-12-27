@@ -1,0 +1,24 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/catchorg/Catch2/tar.gz/v2.13.10",
+ "sha256": "d54a712b7b1d7708bc7a819a8e6e47b2fde9536f487b89ccbca295072a7d9943",
+ "strip_prefix": "Catch2-2.13.10",
+ "version": "v2.13.10",
+ "license": "BSL",
+ "origin": "devel/catch",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-clang19",
+  "patches/patch-clang21"
+ ],
+ "dropped_build_files": [
+  "BUILD.bazel",
+  "WORKSPACE"
+ ],
+ "result_digest": "c55a47e370438b35140ad38cbbf53f0f26de62ca2a9c8775581093c47bb9b121",
+ "dropped_files": [
+  ".gitattributes",
+  ".gitignore"
+ ]
+}

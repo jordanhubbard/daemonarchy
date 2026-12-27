@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/xapp-project/xapp-symbolic-icons/tar.gz/1.0.9",
+ "sha256": "0ebb603eaa34f34d44bc419119595c91785caf0e29a2ad2adaa7fea9cc2e6ebb",
+ "strip_prefix": "xapp-symbolic-icons-1.0.9",
+ "version": "1.0.9",
+ "license": "LGPL3",
+ "origin": "x11-themes/xapp-symbolic-icons",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "a200ce5c4bf6ad03b6eaef6f36873d28f2f8cad51a86edf486b2eb9970134517",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

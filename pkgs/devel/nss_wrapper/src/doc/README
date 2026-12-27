@@ -1,0 +1,7 @@
+The manpage is written with asciidoc. To generate the manpage use:
+
+    asciidoctor -b manpage doc/nss_wrapper.1.adoc
+
+or
+
+    a2x --doctype manpage --format manpage doc/nss_wrapper.1.adoc

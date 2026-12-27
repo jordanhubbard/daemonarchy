@@ -1,0 +1,11 @@
+{
+ "url": "https://downloads.sourceforge.net/project/cvs-syncmail/syncmail",
+ "version": "2.1",
+ "license": "BSD3CLAUSE",
+ "origin": "devel/cvs-syncmail",
+ "package": "//pkgs/devel/cvs-syncmail",
+ "tarball_sha256": "f86a6cc92420a3dcdfbdea05874974fd2af6c178afac96ad84e3a91844811f3a",
+ "imported_patches": [],
+ "result_digest": "1cda6e0362b10c242f34782e8029d79cb04bc92cf6990b5ac218477c5c154519",
+ "dropped_build_files": []
+}

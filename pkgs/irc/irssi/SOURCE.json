@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/irssi-1.4.5.tar.xz",
+ "sha256": "72a951cb0ad622785a8962801f005a3a412736c7e7e3ce152f176287c52fe062",
+ "strip_prefix": "irssi-1.4.5",
+ "version": "1.4.5",
+ "license": "GPLv2+",
+ "origin": "irc/irssi",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "97ec9da175c297713cbb8c770a02014870004a8066d0edd36efb4a66fa2212bd"
+}

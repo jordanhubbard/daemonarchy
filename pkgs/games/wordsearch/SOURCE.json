@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/wordsearch-2.1.tar.gz",
+ "sha256": "481a342f3d37accbff09200e0d060d56147e210648a7721fe7c66b06b1931077",
+ "strip_prefix": "wordsearch-2.1",
+ "version": "2.1",
+ "license": "BSD2CLAUSE",
+ "origin": "games/wordsearch",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "1ca70bd6ca5d26cf7877e22064abf9ddecc88f2a0b895ddb48e386fac69d8a7b"
+}
