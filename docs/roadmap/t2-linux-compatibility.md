@@ -4234,6 +4234,100 @@ monorepo work; archived siblings, 1.6.x branches and the upstream Omarchy mirror
 have no applicable change. Manual targets stay manual; feature and camera PRs
 remain unmerged pending a working hardware application.
 
+## Native read-only debugfs and file helpers (2026-12-27)
+
+A new manual `linuxdrv_debugfs.ko` facet registers the native `ldrvdebugfs`
+pseudofs filesystem and CRC-binds `debugfs_create_dir`, `debugfs_create_file`,
+`debugfs_remove`, `simple_open` and `default_llseek`. The retained Linux 6.12.6
+headers independently verify the 184-byte file, 624-byte inode, 264-byte
+operations table, accessed offsets, flags and five signatures; `Module.symvers`
+verifies the five CRCs and GPL-only debugfs exports. Native filesystem objects
+remain separate from measured Linux byte images. No LinuxKPI structure cast
+or invented successful publication is used.
+
+The selected profile admits read-only files using immutable stateless
+`simple_open`/`default_llseek` operations and an owned foreign read callback.
+Other callbacks, write permissions, cross-owner parents, invalid names and
+excessive depth are refused. File helpers admit only provider-owned images
+and use the corresponding native inode lock, rather than guessing a Linux
+rwsem layout. Models cover relative/end/data/hole seeks, signed overflow,
+unsigned-offset flags, unchanged position on error and private-data handling.
+General Linux VFS, stateful opens and writable debug files remain outside
+this profile.
+
+Native publication creates real pseudofs nodes; the filesystem can be mounted
+for access but need not already be mounted when a driver creates entries.
+Native user reads retain the foreign callback through transient file-view
+cleanup and call the real hardened process-copy implementation. Removal stops
+admission, drains readers, withdraws children before parents and revokes idle
+open native descriptors. Closed handles survive as owner-held tombstones
+through foreign exit. Failed initialization is cleaned without calling exit.
+The provider quiesces at priority 120, before USB's 100 and transport teardown;
+the loader's supported priority range is respected.
+
+Filesystem teardown refuses mounted or active users before destroying the
+pseudofs root. New nonblocking native Loader provider-register/unregister APIs
+return EBUSY without mutation when its registry lock is held, avoiding a wait
+while holding the VFS registry lock. Strong native imports reject older Loader
+3 binaries before filesystem registration. Existing blocking APIs are unchanged.
+The first focused native filesystem guest passed before this lock-order
+improvement; the final matching cohort is separately qualified below.
+
+Controller ASAN/UBSAN and TSAN pass publication rollback, helper boundaries,
+concurrent blocked reads/removal, overlapping parent/child withdrawal and
+relocated normal/failed-init owner cleanup. The initial model used an
+out-of-range priority and was corrected to 120 before native execution.
+Native FreeBSD sanitizer runs pass; kernel cross compilation and pinned-header
+assertions pass. The initial native filesystem model executed successfully;
+the final full run reports all 26 compatibility tests as valid cached passes.
+The native build retains 33 module/user/auditor outputs; the compile-only USB
+object remains excluded from staging and packaging. The source index is unchanged.
+
+The fresh full regression guest passes two native filesystem read cycles with
+four concurrent producers, unaligned reads, readv, seek, destination fault
+refusal without partial writes, open-file revocation, failed initializer cleanup,
+filesystem reload and mounted-provider unload refusal. All prior PCI/IRQ/ACPI,
+USB/PCM/jack/clock, real process user-copy and ZFS regressions and final
+Core/Loader cleanup also pass without unexpected panic or lock/sleep warnings.
+Separate guests pass the exact old-Loader missing-feature refusal with zero
+initializers and four actual T2 kernel ELF audits with complete provider unload.
+
+| Selected artifact | SHA-256 |
+| --- | --- |
+| `linuxdrv_loader.ko` | `a6f1f906571be7f89fd6dc1f65f7371423daff3566695ffcf48f44cb263b3846` |
+| `linuxdrv_debugfs.ko` | `31643751d75fe715b7cea043b29e8d6971e1d0c4247495f9719ec61bd0a106c1` |
+| `linuxdrv_debugfs_test.ko` | `691116ab6a7adc3c51fb72571e567e73f9caf0dc61a74b65c6a0de26bc444926` |
+| `linuxdrv_debugfs_user` | `12a17d860d6e969c47832cbd9ef0402f408089c7a31725f8d9dae425621a12a6` |
+
+The matching kernel remains
+`601b290dbb9e7ec3e259b5a28d9e5b19cc7149d2c3cd8962818bbdeb70716552`.
+The current pristine full, old-Loader-refusal and four-real-binary-audit images
+are respectively:
+
+| Guest | SHA-256 |
+| --- | --- |
+| Full regression | `c12f4336f5ff4e034e6a226a4bb01594c8058e4ba46239326669733a9380b083` |
+| Old Loader refusal | `e41b7ef7a0a03e0982b612f1e7c87a5a2518ab2e7585fa66f14ab2545c741b25` |
+| Four real T2 audits | `124575ac2d5a167c9c2b2cb89161ecd31b9e79b9457a2a69e864c8ee71029233` |
+
+Five new controller/native userspace audits have zero CRC errors and zero
+unqualified common Core imports. Before subtracting the same 64 sibling
+exports, matched/missing/placeholder counts are original 124/2/0, audio
+94/24/1, core 76/32/0, DMA 33/0/0 and VHCI 51/25/0. **Five kernel imports
+remain in the split stack, six including the older combined driver**:
+`boot_cpu_data`, `cachemode2protval`, `pgprot_writecombine`, `pv_ops` and
+`vm_iomap_memory`, plus combined-only `ktime_get_with_offset`.
+`dma_mmap_attrs` remains the audio placeholder. CPU/PV/execution profiles,
+user mappings, full T2 initialization and physical speaker/headphone/jack,
+camera/input, power and performance acceptance remain open. This qualifies
+interfaces used by the audio initializer, not an actual T2 initializer run.
+
+Fresh lifecycle checks retain the BOOT-001 prerequisite syntax, stale lock,
+receipt and five documentation failures. This is 1.7 monorepo work; archived
+siblings, 1.6.x branches and the upstream Omarchy mirror have no applicable
+change. New targets remain manual without a package/autoload rule; feature
+and camera PRs remain unmerged pending a working hardware application.
+
 ## Native build artifact identities
 
 SHA-256 of the initial 2026-12-25 unsigned native module outputs (build evidence only;

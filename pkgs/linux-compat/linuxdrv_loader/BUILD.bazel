@@ -47,8 +47,65 @@ genrule(
     target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
 )
 
-# Native USB integration candidate. Explicit manual builds/VMs only until its
-# bus, transfer and teardown tests pass; no package or autoload rule.
+# Manual native filesystem qualification fixtures.
+genrule(
+    name = "native_debugfs_test_source",
+    testonly = True,
+    srcs = [
+        "native_debugfs_fixture.c", "native_debugfs_probe.c.in",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_debugfs_abi_6_12_6_x86_64.h",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h",
+    ],
+    outs = ["native_debugfs_probe.c"],
+    cmd = """set -eu
+work=$$(mktemp -d "$${TMPDIR:-/tmp}/linuxdrv-debugfs.XXXXXX")
+trap 'rm -rf "$$work"' EXIT
+cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
+  -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fno-stack-protector -fno-asynchronous-unwind-tables \\
+  -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h) \\
+  -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_debugfs_abi_6_12_6_x86_64.h) \\
+  -c $(location native_debugfs_fixture.c) -o "$$work/fixture.ko"
+python3 -c 'import pathlib,sys; b=pathlib.Path(sys.argv[1]).read_bytes(); pathlib.Path(sys.argv[3]).write_text("static const unsigned char native_fixture[]={"+",".join(str(x) for x in b)+"};\\n"+pathlib.Path(sys.argv[2]).read_text())' "$$work/fixture.ko" $(location native_debugfs_probe.c.in) $@
+""",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+
+kmod(
+    name = "linuxdrv_debugfs_test",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:native_debugfs_probe.c"],
+    local = [":native_debugfs_test_source"],
+    export_syms_kind = "no",
+    tags = ["manual"],
+)
+
+genrule(
+    name = "native_debugfs_user",
+    testonly = True,
+    srcs = ["native_debugfs_user.c"],
+    outs = ["linuxdrv_debugfs_user"],
+    executable = True,
+    cmd = "cc -O2 -Wall -Wextra -Werror -pthread -static $(location native_debugfs_user.c) -o $@",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+
+# In-development read-only filesystem facet: explicit tests, no package/autoload.
+kmod(
+    name = "linuxdrv_debugfs",
+    testonly = True,
+    srcs = [
+        "s:compat/linuxkpi/kbi_providers/linuxdrv_debugfs.c",
+        "s:compat/linuxkpi/kbi_providers/linuxdrv_debugfs_freebsd.c",
+    ],
+    archs = ["amd64"],
+    export_syms_kind = "yes",
+    tags = ["manual"],
+)
+
+# Native USB bus bridge remains an explicit manual target.
 kmod(
     name = "linuxdrv_usb",
     testonly = True,

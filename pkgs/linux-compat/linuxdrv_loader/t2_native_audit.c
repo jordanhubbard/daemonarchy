@@ -2,6 +2,7 @@
  * Manual, read-only audit of the separately retained T2 Linux binary.
  * No GPL driver bytes are embedded. This never calls its initializer.
  */
+#include <compat/linuxkpi/include/linuxdrv_debugfs.h>
 #include <sys/param.h>
 #include <sys/systm.h>
 #include <sys/errno.h>
@@ -106,6 +107,8 @@ audit_input(void)
     if (error == 0)
         error = linuxdrv_usb_register_kbi(ctx);
     if (error == 0)
+        error = linuxdrv_debugfs_register_kbi(ctx);
+    if (error == 0)
         error = linuxdrv_loader_allow_sha256(ctx, digest);
     if (error == 0) {
         result = linuxdrv_elf_load_buffer(ctx, bytes, length, "",
@@ -146,3 +149,5 @@ MODULE_DEPEND(linuxdrv_t2_audit, linuxdrv_core, 4, 4, 4);
 MODULE_DEPEND(linuxdrv_t2_audit, linuxdrv_pci, 8, 8, 8);
 MODULE_DEPEND(linuxdrv_t2_audit, linuxdrv_alsa, 4, 4, 4);
 MODULE_DEPEND(linuxdrv_t2_audit, linuxdrv_usb, 1, 1, 1);
+
+MODULE_DEPEND(linuxdrv_t2_audit, ldrvdebugfs, 1, 1, 1);

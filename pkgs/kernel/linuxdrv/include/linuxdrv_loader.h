@@ -256,6 +256,10 @@ void linuxdrv_sha256_hex(const void *data, size_t len, char out_hex[LINUXDRV_SHA
  */
 int linuxdrv_kmod_register_provider(struct linuxdrv_kbi_provider *prov);
 int linuxdrv_kmod_unregister_provider(struct linuxdrv_kbi_provider *prov);
+/* Nonblocking variants for callers holding another native registry lock.
+ * Return EBUSY without changing registration when the loader lock is busy. */
+int linuxdrv_kmod_try_register_provider(struct linuxdrv_kbi_provider *prov);
+int linuxdrv_kmod_try_unregister_provider(struct linuxdrv_kbi_provider *prov);
 int linuxdrv_kmod_allow_sha256(const char *sha256_hex);
 #endif
 

@@ -113,6 +113,36 @@ linuxdrv_kmod_unregister_provider(struct linuxdrv_kbi_provider *prov)
     return (linuxdrv_err_to_bsd(rc));
 }
 
+static int
+linuxdrv_kmod_try_provider(struct linuxdrv_kbi_provider *prov, int removing)
+{
+    int rc;
+
+    if (!sx_try_xlock(&linuxdrv_kmod_sx))
+        return (EBUSY);
+    if (linuxdrv_kmod_ctx == NULL) {
+        sx_xunlock(&linuxdrv_kmod_sx);
+        return (ENXIO);
+    }
+    rc = removing ? linuxdrv_loader_unregister_provider(linuxdrv_kmod_ctx, prov) :
+        linuxdrv_loader_register_provider(linuxdrv_kmod_ctx, prov);
+    linuxdrv_provider_count = linuxdrv_loader_provider_count(linuxdrv_kmod_ctx);
+    sx_xunlock(&linuxdrv_kmod_sx);
+    return (linuxdrv_err_to_bsd(rc));
+}
+
+int
+linuxdrv_kmod_try_register_provider(struct linuxdrv_kbi_provider *prov)
+{
+    return (linuxdrv_kmod_try_provider(prov, 0));
+}
+
+int
+linuxdrv_kmod_try_unregister_provider(struct linuxdrv_kbi_provider *prov)
+{
+    return (linuxdrv_kmod_try_provider(prov, 1));
+}
+
 int
 linuxdrv_kmod_allow_sha256(const char *sha256_hex)
 {
