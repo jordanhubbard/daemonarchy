@@ -1,0 +1,25 @@
+#!/bin/sh
+# The installer medium's early setup (UX/compat shell, like the rest of rc): the world's rc.d has no `root` and `netif` scripts yet, so the root
+# file system is still read-only and lo0 is down when farmd starts. farmd must listen on 127.0.0.1: the installer runs its install as a farmd job.
+
+# PROVIDE: liveroot
+# BEFORE: farmd
+# KEYWORD: nojail
+
+. /etc/rc.subr
+
+name="liveroot"
+rcvar="liveroot_enable"
+start_cmd="liveroot_start"
+stop_cmd=":"
+
+liveroot_start()
+{
+	mount -u -o rw /
+	ifconfig lo0 inet 127.0.0.1 netmask 255.0.0.0 up
+	mkdir -p /var/run/farmd /var/db /var/log /var/tmp
+	chmod 1777 /tmp /var/tmp
+}
+
+load_rc_config $name
+run_rc_command "$1"
