@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/yamdi-1.9.tar.gz",
+ "version": "1.9",
+ "license": "BSD3CLAUSE",
+ "origin": "multimedia/yamdi",
+ "package": "//pkgs/multimedia/yamdi",
+ "tarball_sha256": "4a6630f27f6c22bcd95982bf3357747d19f40bd98297a569e9c77468b756f715",
+ "imported_patches": [],
+ "result_digest": "9ebe609ad79fa1550f8495e6df9e6b39f7a5760b0d0e38ec62868a0f7aff6ffb",
+ "dropped_build_files": []
+}

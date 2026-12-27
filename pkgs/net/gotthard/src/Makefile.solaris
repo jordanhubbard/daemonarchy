@@ -1,0 +1,5 @@
+gotthard:	gotthard.c
+		gcc -Wall -pedantic -lxnet -o gotthard gotthard.c
+
+clean:
+		rm -f gotthard

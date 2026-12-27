@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/mbox2mdir-1.4.tar.bz2",
+ "sha256": "e8e07fe327154d3bd033609701e708ec0057535f5bf5f0a45d5688b805f79962",
+ "strip_prefix": "mbox2mdir-1.4",
+ "version": "1.4",
+ "license": "GPLv2",
+ "origin": "mail/mbox2mdir",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-mbox2mdir.cpp"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "b266c227ce0ccb0e151d854c44726320f3798232d6aea6cdfed5f63fa12c142f"
+}

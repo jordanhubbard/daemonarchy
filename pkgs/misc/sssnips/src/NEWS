@@ -1,0 +1,84 @@
+Change log for sssnips, Peter Pentchev's Shell Script Snippets
+
+0.05	2013/10/12
+	- Makefile
+	  - connect the csort, git-ss, git-ssnoq, git-ssq and resock
+	    tools to the build
+	  - bump the year of my copyright notice
+	- csort.1
+	- csort.sh
+	  - add a tool for sorting text lines using the C locale
+	- git-ss.1
+	- git-ss.sh
+	- git-ssnoq.1
+	- git-ssnoq.sh
+	- git-ssq.1
+	- git-ssq.sh
+	  - add a couple of tools for summarizing the status of a Git
+	    repository
+	- resock.1
+	- resock.sh
+	  - add a tool for connecting to the active SSH agent
+
+0.04	2011/03/02
+	- Makefile
+	  - connect the qidiff and vcrtty tools to the build
+	  - bump the year on my copyright notice
+	- README
+	  - add the bigfile, switch-link and syspower tools to the list
+	  - add the new qidiff and vcrtty tools to the list
+	- hostsearch.sh
+	  - oops, slap a two-clause BSD license on this file
+	- qidiff.1
+	- qidiff.sh
+	  - add a tool for showing the differences since the last
+	    "quilt refresh"
+	- vcr.1
+	  - document the new -X option and the use of vcrtty(1)
+	  - bump the year on my copyright notice
+	- vcr.sh
+	  - if vcrtty(1) is available, prefer it to tty(1)
+	  - if the -X option is specified and DISPLAY is set, do not ask
+	    for confirmation, just run the commands
+	  - fix a typo in the usage message
+	  - if a command contains a single or double quote character,
+	    use the shell to run it to preserve the word expansion
+	  - bump the year on my copyright notice
+	- vcrtty.1
+	- vcrtty.sh
+	  - add a tool for digging deep to find out a terminal-like name
+	    for the current session
+
+0.03	2010/12/26
+	- Makefile
+	  - connect the bigfile, switch-link and syspower tools to the build
+	- bigfile.1
+	- bigfile.sh
+	  - add a tool for signalling a process when a file grows too big
+	- switch-link.1
+	- switch-link.sh
+	  - add a tool for retargetting links to files with a different
+	    extension, as in the ShadowDance forum
+	- syspower.1
+	- syspower.sh
+	  - add a tool for parsing the Linux /sys power supply information
+	    and displaying the remaining battery charge as a percentage
+
+0.02	2010/10/24
+	- mkv.sh
+	  - remove the temp directory even if the shell exits with an error
+	- vcr.1
+	  - read a configuration file instead of hardcoding the commands
+	  - add the -f (definition file), -h (help), -k (keep going),
+	    -t (terminal) and -V (version) command-line options
+	- vcr.sh
+	  - read a configuration file instead of hardcoding the commands
+	  - set the shell's "exit on error" flag earlier
+	  - add the -f (definition file), -h (help), -k (keep going),
+	    -t (terminal) and -V (version) command-line options
+
+0.01	2010/08/19
+	- started this project with the declean, getkey, hostsearch, mkv,
+	  noagent, qpr, signfiles, stun, vcr, and ws tools
+
+Contact: Peter Pentchev <roam@ringlet.net>

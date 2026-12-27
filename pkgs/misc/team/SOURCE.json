@@ -1,0 +1,18 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/team-3.1.tar.gz",
+ "sha256": "1d8e5f7d32a8c0a2f66f499c7d58d792f977dfb44a43945664b89c22e0d94bbf",
+ "strip_prefix": "team-3.1",
+ "version": "3.1",
+ "license": "",
+ "origin": "misc/team",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-a",
+  "patches/patch-b",
+  "patches/patch-c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "56d214653db6cf65724d61855d474f59ebece9a2b8df2fa7dac84e04eba904e5"
+}

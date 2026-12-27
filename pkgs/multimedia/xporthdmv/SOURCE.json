@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/xport.zip",
+ "sha256": "7b5f2bc5d729773f6c21f459c6fad63b3c844df5eb52863204521f83d50ae4ba",
+ "strip_prefix": "",
+ "version": "1.01",
+ "license": "",
+ "origin": "multimedia/xporthdmv",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "6f97297b8fa8f745845a208e826b4cf8ded712f98bb609673a9709ad976eed2f"
+}

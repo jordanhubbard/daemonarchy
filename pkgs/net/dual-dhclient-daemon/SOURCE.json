@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/cperciva/dual-dhclient/tar.gz/0.1",
+ "sha256": "48a6a70086f2a3610ec1d2d7dee2b725fbc4e96ae0961fac1499b3c7953be581",
+ "strip_prefix": "dual-dhclient-0.1",
+ "version": "0.1",
+ "license": "PD",
+ "origin": "net/dual-dhclient-daemon",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "5c650a7154ea500ce232f363886c888617d371abef920f79e250eec9aad94fb3"
+}

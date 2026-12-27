@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/vxl/vxl/tar.gz/v3.3.2",
+ "sha256": "95ecde4b02bbe00aec0d656fd2c43373de2a5d41487a68135f0b565254919411",
+ "strip_prefix": "vxl-3.3.2",
+ "version": "v3.3.2",
+ "license": "BSD3CLAUSE",
+ "origin": "misc/vxl",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "912bd164d7038aa51339aed64bf1dc72524237d12900bc777f034461a16082a7"
+}

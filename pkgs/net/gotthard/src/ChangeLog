@@ -1,0 +1,18 @@
+1.3
+===
+- fixed wrong ordering of network header includes
+- applied man page correction, diff received from mk
+
+1.2
+===
+- pid file and log file will be created by default now in the executers
+  home directory instead read by the configuration file
+1.1
+===
+- simplified BSD Makefile
+- added ChangeLog
+
+1.0
+===
+- added basic authentication option, style modifications, BSD Makefile, and
+  manpage
