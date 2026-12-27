@@ -1,0 +1,129 @@
+/*- SPDX-License-Identifier: BSD-2-Clause
+ * Disposable guest only. Parameter values must reach real relocated Linux ELF
+ * globals before init; failed arguments must not enter init. Native ownership
+ * survives exit poisoning, callback lease drain and a failed initializer.
+ */
+#include <sys/param.h>
+#include <sys/systm.h>
+#include <sys/kernel.h>
+#include <sys/module.h>
+#include <sys/proc.h>
+#include <sys/sysctl.h>
+#include <machine/cpufunc.h>
+#include <compat/linuxkpi/include/linuxdrv_core.h>
+static unsigned mode,initializers,exits,bad_event;
+static const char *published;
+static int passed;
+static struct linuxdrv_loader_ctx *retained_ctx;
+SYSCTL_DECL(_compat_linuxdrv);
+SYSCTL_INT(_compat_linuxdrv,OID_AUTO,parameter_test_passed,CTLFLAG_RD,&passed,0,"Real ELF argument application and owned parameter cleanup passed");
+static int fixture_parameter_mode(void) { return (int)mode; }
+static void fixture_parameter_event(unsigned event,const char *value)
+{
+    if(event==1) { initializers++;published=value; }
+    else if(event==2)exits++;
+    else bad_event=1;
+}
+static const struct linuxdrv_symbol helpers[]={
+    {"fixture_parameter_mode",(uintptr_t)(const void *)&fixture_parameter_mode,0x6b7d0011,1,0,0,LINUXDRV_EM_X86_64},
+    {"fixture_parameter_event",(uintptr_t)(const void *)&fixture_parameter_event,0x6b7d0012,1,0,0,LINUXDRV_EM_X86_64}
+};
+static int parameter_case(const char *arguments,unsigned selected,int expected,
+    unsigned init_count,unsigned allocations,int lease_test,int atomic,int dry_run,int zero_crc)
+{
+    struct linuxdrv_loader_ctx *ctx=linuxdrv_loader_ctx_create(PAGE_SHIFT);
+    struct linuxdrv_loaded_module *module=NULL;
+    struct linuxdrv_callback_ref *lease=NULL,*refused=NULL;
+    struct linuxdrv_symbol data[4];
+    struct linuxdrv_kbi_provider fake={.name="parameter-crc-refusal",.syms=data,.sym_count=4};
+    static const char *const names[]={"param_ops_bool","param_ops_int","param_ops_ushort","param_ops_charp"};
+    char digest[65],copy[256];
+    int error=0,cleanup,actual=0;
+    register_t flags;
+    unsigned i;
+    if(!ctx)return ENOMEM;
+    if(strlen(arguments)>=sizeof(copy)) { linuxdrv_loader_ctx_destroy(ctx);return EINVAL; }
+    strcpy(copy,arguments);mode=selected;initializers=exits=bad_event=0;published=NULL;
+    if(linuxdrv_param_allocation_count())error=EIO;
+    if(!error && zero_crc) {
+        struct linuxdrv_loader_ctx *lookup=linuxdrv_loader_ctx_create(PAGE_SHIFT);
+        if(!lookup)error=ENOMEM;
+        if(!error)error=linuxdrv_core_register_kbi(lookup);
+        for(i=0;!error && i<4;i++) {
+            const struct linuxdrv_symbol *s=linuxdrv_loader_lookup_symbol(lookup,names[i]);
+            if(!s)error=EIO;else data[i]=*s;
+        }
+        if(lookup) { cleanup=linuxdrv_loader_ctx_destroy(lookup);if(!error)error=cleanup; }
+        if(!error) { data[3].crc=0;error=linuxdrv_loader_register_provider(ctx,&fake); }
+    } else if(!error)error=linuxdrv_core_register_kbi(ctx);
+    if(!error)error=linuxdrv_loader_register_symbols(ctx,helpers,nitems(helpers));
+    linuxdrv_sha256_hex(native_fixture,sizeof(native_fixture),digest);
+    if(!error)error=linuxdrv_loader_allow_sha256(ctx,digest);
+    if(!error)actual=linuxdrv_elf_load_buffer(ctx,native_fixture,sizeof(native_fixture),copy,
+        dry_run ? LINUXDRV_LOAD_DRY_RUN : 0,&module);
+    /* Source argument storage is deliberately destroyed before initialization. */
+    memset(copy,0xa5,sizeof(copy));
+    if(!error && !actual && module) {
+        if(atomic) { critical_enter();flags=intr_disable(); }
+        actual=linuxdrv_module_init_run(module);
+        if(atomic) { if(read_rflags()&0x200)bad_event=1;intr_restore(flags);critical_exit(); }
+    }
+    if(!error && (actual!=expected || initializers!=init_count || bad_event ||
+        linuxdrv_param_allocation_count()!=allocations || exits))error=EIO;
+    if(!error && lease_test) {
+        if(!module || module->state!=LINUXDRV_MOD_LIVE)error=EIO;
+        if(!error)error=linuxdrv_callback_acquire(module->init_fn,&lease);
+        if(!error) {
+            cleanup=linuxdrv_module_unload(module);
+            if(cleanup==0)module=NULL;
+            if(cleanup!=LINUXDRV_ERR_BUSY)error=EIO;
+        }
+        if(!error && (exits!=1 || linuxdrv_param_allocation_count()!=1 ||
+            !published || strcmp(published,"Apple T2") ||
+            linuxdrv_callback_acquire(module->init_fn,&refused)!=LINUXDRV_ERR_BUSY || refused))error=EIO;
+    }
+    linuxdrv_callback_release(refused);linuxdrv_callback_release(lease);
+    if(module) { cleanup=linuxdrv_module_unload(module);if(!error)error=cleanup; }
+    published=NULL;
+    cleanup=linuxdrv_loader_ctx_destroy(ctx);
+    if(cleanup)retained_ctx=ctx;
+    if(!error)error=cleanup;
+    if(!error && (linuxdrv_param_allocation_count() ||
+        exits!=(init_count && expected==0 ? 1U : 0U)))error=EIO;
+    return error;
+}
+static int parameter_modevent(module_t mod __unused,int event,void *arg __unused)
+{
+    unsigned cycle;int error=0;
+    const char *valid="index=-17 vhci-port-mask=255 enabled id=\"Apple T2\"";
+    if(event==MOD_UNLOAD) {
+        if(retained_ctx && linuxdrv_loader_ctx_destroy(retained_ctx))return EBUSY;
+        retained_ctx=NULL;return 0;
+    }
+    if(event!=MOD_LOAD)return EOPNOTSUPP;
+    if(vm_guest==VM_GUEST_NO)return ENODEV;
+    if(linuxdrv_loader_parameter_abi()!=LINUXDRV_PARAMETER_PROFILE_ABI)return EOPNOTSUPP;
+    for(cycle=0;cycle<4 && !error;cycle++) {
+        error=parameter_case("",0,0,1,0,0,0,0,0);
+        if(!error)error=parameter_case(valid,1,0,1,1,1,0,0,0);
+        if(!error)error=parameter_case("id=old index=-17 enabled vhci_port_mask=0xff id=\"Apple T2\"",1,0,1,1,0,0,0,0);
+        if(!error)error=parameter_case(valid,3,-5,1,1,0,0,0,0);
+        if(!error)error=parameter_case("id=temporary index=2147483648",1,-34,0,1,0,0,0,0);
+        if(!error)error=parameter_case("id=temporary vhci_port_mask=65536",1,-34,0,1,0,0,0,0);
+        if(!error)error=parameter_case("index",1,-22,0,0,0,0,0,0);
+        if(!error)error=parameter_case("index=-17 vhci-port-mask=255 enabled",4,0,1,0,0,1,0,0);
+        if(!error)error=parameter_case("id=atomic-refused",1,-11,0,0,0,1,0,0);
+        if(!error)error=parameter_case(valid,1,0,0,0,0,0,1,0);
+        if(!error)error=parameter_case(valid,1,-8,0,0,0,0,0,1);
+    }
+    if(!error) {
+        passed=1;
+        printf("NATIVE_PARAMETER_ELF_COPIED_ARGS_PRE_INIT_VALUES_ERRORS_CRC_DRYRUN_ATOMIC_REFUSAL_AND_POISONED_EXIT_LEASE_CLEANUP_PASS\n");
+    } else printf("linuxdrv_parameter_test: FAIL error=%d cycle=%u initializers=%u exits=%u strings=%u\n",error,cycle,initializers,exits,linuxdrv_param_allocation_count());
+    return retained_ctx ? 0 : (error ? EIO : 0);
+}
+static moduledata_t test_module={"linuxdrv_parameter_test",parameter_modevent,NULL};
+DECLARE_MODULE(linuxdrv_parameter_test,test_module,SI_SUB_DRIVERS,SI_ORDER_MIDDLE);
+MODULE_VERSION(linuxdrv_parameter_test,1);
+MODULE_DEPEND(linuxdrv_parameter_test,linuxdrv_loader,3,3,3);
+MODULE_DEPEND(linuxdrv_parameter_test,linuxdrv_core,4,4,4);

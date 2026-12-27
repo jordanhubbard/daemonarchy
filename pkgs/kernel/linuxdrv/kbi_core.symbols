@@ -13,6 +13,8 @@ linuxdrv_core_symbol_is_placeholder
 linuxdrv_param_ops_bool
 linuxdrv_param_ops_int
 linuxdrv_param_ops_ushort
+linuxdrv_param_ops_charp
+linuxdrv_param_allocation_count
 linuxdrv_sync_runtime_init
 linuxdrv_sync_runtime_fini
 linuxdrv_sync_quiescent

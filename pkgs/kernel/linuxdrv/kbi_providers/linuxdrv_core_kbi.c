@@ -64,7 +64,6 @@ static uint64_t g_lnx_system_unbound_wq;
 static uint64_t g_lnx_cpu_online_mask[4] = { 1ULL, 0ULL, 0ULL, 0ULL };
 static int64_t  g_lnx_memstart_addr = 0LL;
 static uint8_t  g_lnx_arm64_use_ng_mappings = 0U;
-static uint64_t g_lnx_param_ops_charp[8];
 
 static void *core_alloc_zero(size_t size, unsigned gfp)
 { return linuxdrv_memory_alloc(size,gfp,LINUXDRV_MEMORY_HEAP,0,NULL); }
@@ -476,7 +475,8 @@ static const struct linuxdrv_symbol g_core_syms[] = {
     CORE_DATA(memstart_addr, g_lnx_memstart_addr),
     { "param_ops_bool", (uintptr_t)&linuxdrv_param_ops_bool, LDRV_ABI_CRC_param_ops_bool,
       0U, 0U, sizeof(linuxdrv_param_ops_bool), LINUXDRV_EM_X86_64 },
-    CORE_DATA(param_ops_charp, g_lnx_param_ops_charp),
+    { "param_ops_charp", (uintptr_t)&linuxdrv_param_ops_charp, LDRV_ABI_CRC_param_ops_charp,
+      0U, 0U, sizeof(linuxdrv_param_ops_charp), LINUXDRV_EM_X86_64 },
     { "param_ops_int", (uintptr_t)&linuxdrv_param_ops_int, LDRV_ABI_CRC_param_ops_int,
       0U, 0U, sizeof(linuxdrv_param_ops_int), LINUXDRV_EM_X86_64 },
     { "param_ops_ushort", (uintptr_t)&linuxdrv_param_ops_ushort, LDRV_ABI_CRC_param_ops_ushort,

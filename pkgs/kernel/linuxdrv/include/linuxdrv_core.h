@@ -56,6 +56,8 @@ struct linuxdrv_param_ops {
 extern const struct linuxdrv_param_ops linuxdrv_param_ops_bool;
 extern const struct linuxdrv_param_ops linuxdrv_param_ops_int;
 extern const struct linuxdrv_param_ops linuxdrv_param_ops_ushort;
+extern const struct linuxdrv_param_ops linuxdrv_param_ops_charp;
+unsigned linuxdrv_param_allocation_count(void);
 /* Numeric/string logging; unsupported formats return -EINVAL with a diagnostic. */
 #define LINUXDRV_LOG_MAX 1024U
 int linuxdrv_log_format(char *, size_t, const char *, va_list);

@@ -22,6 +22,9 @@ extern "C" {
 #endif
 
 #define DAEMONARCHY_LINUXDRV_LOADER_KBI_VERSION 3
+#define LINUXDRV_PARAMETER_PROFILE_ABI 1U
+/* Native feature admission: argument application and post-drain destruction. */
+unsigned linuxdrv_loader_parameter_abi(void);
 
 /* ELF64 machine constants supported by the loader. */
 #define LINUXDRV_EM_X86_64  62
@@ -38,6 +41,7 @@ extern "C" {
 #define LINUXDRV_ERR_PERM   (-1)
 #define LINUXDRV_ERR_NOENT  (-2)
 #define LINUXDRV_ERR_IO     (-5)
+#define LINUXDRV_ERR_TOOBIG (-7)
 #define LINUXDRV_ERR_NOEXEC (-8)
 #define LINUXDRV_ERR_NOMEM  (-12)
 #define LINUXDRV_ERR_BUSY   (-16)
@@ -49,6 +53,8 @@ extern "C" {
 
 #define LINUXDRV_MAX_ALIASES        32
 #define LINUXDRV_MAX_SECTIONS       96
+#define LINUXDRV_MAX_PARAMETERS    128
+#define LINUXDRV_MAX_MODULE_ARGS 65536
 #define LINUXDRV_MAX_EXPORTS       256
 #define LINUXDRV_MAX_PROVIDERS      32
 #define LINUXDRV_MAX_MOD_DEPS       16

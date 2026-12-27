@@ -65,6 +65,10 @@ _Static_assert(__builtin_types_compatible_p(typeof(&param_set_int),int (*)(const
 _Static_assert(__builtin_types_compatible_p(typeof(&param_get_int),int (*)(char *,const struct kernel_param *)),"int parameter getter ABI");
 _Static_assert(__builtin_types_compatible_p(typeof(&param_set_bool),int (*)(const char *,const struct kernel_param *)),"bool parameter setter ABI");
 _Static_assert(__builtin_types_compatible_p(typeof(&param_get_bool),int (*)(char *,const struct kernel_param *)),"bool parameter getter ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&param_set_charp),int (*)(const char *,const struct kernel_param *)),"charp parameter setter ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&param_get_charp),int (*)(char *,const struct kernel_param *)),"charp parameter getter ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&param_free_charp),void (*)(void *)),"charp parameter destructor ABI");
+_Static_assert(KERNEL_PARAM_FL_UNSAFE==1 && KERNEL_PARAM_FL_HWPARAM==2,"parameter policy flags");
 SIZE(IDA_SIZE,ida);
 _Static_assert(__builtin_offsetof(struct ida,xa)==0 && __builtin_offsetof(struct xarray,xa_lock)==0 &&
     __builtin_offsetof(struct xarray,xa_flags)==LDRV_ABI_IDA_FLAGS && __builtin_offsetof(struct xarray,xa_head)==LDRV_ABI_IDA_HEAD, "IDA inline layout");

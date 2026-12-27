@@ -26,3 +26,4 @@ linuxdrv_kmod_unregister_provider
 linuxdrv_kmod_allow_sha256
 
 linuxdrv_loader_set_x86_profile
+linuxdrv_loader_parameter_abi

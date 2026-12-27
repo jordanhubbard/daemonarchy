@@ -8,6 +8,8 @@ cc_library(
         "linuxdrv_elf_loader.c",
     ],
     hdrs = [
+        "linuxdrv_parameters.h",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h",
         "//pkgs/kernel/linuxdrv:include/linuxdrv_kbi.h",
         "//pkgs/kernel/linuxdrv:include/linuxdrv_loader.h",
     ],
@@ -107,4 +109,12 @@ cc_test(
     srcs = ["linuxdrv_x86_profile_test.c"],
     copts = ["-std=c11", "-Wall", "-Wextra", "-Werror"],
     deps = [":linuxdrv_loader_host", ":linuxdrv_test_fixture"],
+)
+
+cc_test(
+    name = "linuxdrv_parameters_test",
+    size = "small",
+    srcs = ["linuxdrv_parameters_test.c"],
+    copts = ["-std=c11", "-Wall", "-Wextra", "-Werror"],
+    deps = [":linuxdrv_loader_host", "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_core_host"],
 )

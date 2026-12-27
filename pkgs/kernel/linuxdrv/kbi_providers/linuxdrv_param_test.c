@@ -4,6 +4,7 @@
 #include <limits.h>
 #include <stdio.h>
 #include <string.h>
+#include <pthread.h>
 
 /* Independent native fixture for the header-measured foreign descriptor. */
 struct descriptor {
@@ -35,6 +36,55 @@ static void check_rejected(const struct linuxdrv_param_ops *ops,
     unsigned char before[16];
     assert(length<=sizeof(before));memcpy(before,storage,length);
     assert(ops->set(text,d)==error && !memcmp(before,storage,length));
+}
+static void *string_worker(void *unused)
+{
+    char *value="literal";char buffer[4096];unsigned n;
+    struct descriptor d={.name="id",.argument=&value};
+    (void)unused;
+    for(n=0;n<500;n++) {
+        assert(!linuxdrv_param_ops_charp.set("thread-owned",&d));
+        assert(linuxdrv_param_ops_charp.get(buffer,&d)==13 && !strcmp(buffer,"thread-owned\n"));
+        linuxdrv_param_ops_charp.release(&value);value="literal";
+    }
+    return NULL;
+}
+static void strings_test(void)
+{
+    const struct linuxdrv_param_ops *ops=binding("param_ops_charp",0x3ae69458U);
+    char *value="literal-default",*slots[256];
+    char buffer[4096],long_value[1026];
+    struct descriptor d={.name="id",.argument=&value};
+    unsigned n,count=0,baseline=linuxdrv_memory_allocation_count();
+    pthread_t threads[4];
+    assert(!linuxdrv_memory_runtime_init() && !linuxdrv_param_allocation_count());
+    assert(!ops->flags && ops->release);
+    ops->release(&value);assert(!strcmp(value,"literal-default"));
+    assert(!ops->set("owned string",&d) && linuxdrv_param_allocation_count()==1);
+    assert(ops->get(buffer,&d)==13 && !strcmp(buffer,"owned string\n"));
+    assert(!ops->set("",&d) && linuxdrv_param_allocation_count()==1);
+    assert(ops->get(buffer,&d)==1 && !strcmp(buffer,"\n"));
+    memset(long_value,'a',sizeof(long_value));long_value[1024]=0;
+    assert(!ops->set(long_value,&d) && strlen(value)==1024);
+    long_value[1024]='a';long_value[1025]=0;
+    assert(ops->set(long_value,&d)==-28 && strlen(value)==1024);
+    assert(ops->set(NULL,&d)==-22 && strlen(value)==1024);
+    value=(void *)(uintptr_t)0xdeaddead;ops->release(&value);
+    assert(!linuxdrv_param_allocation_count());
+    value=NULL;assert(ops->get(buffer,&d)==7 && !strcmp(buffer,"(null)\n"));
+    /* Metadata exhaustion returns an allocation error without leaking. */
+    for(n=0;n<256;n++) {
+        int error;slots[n]="default";d.argument=&slots[n];error=ops->set("budget",&d);
+        if(error) { assert(error==-12 && !slots[n]);break; }
+        count++;
+    }
+    assert(count>0 && count<256 && linuxdrv_param_allocation_count()==count);
+    for(n=0;n<count;n++)ops->release(&slots[n]);
+    assert(!linuxdrv_param_allocation_count());
+    for(n=0;n<4;n++)assert(!pthread_create(&threads[n],NULL,string_worker,NULL));
+    for(n=0;n<4;n++)assert(!pthread_join(threads[n],NULL));
+    assert(!linuxdrv_param_allocation_count() && linuxdrv_memory_allocation_count()==baseline);
+    assert(!linuxdrv_memory_runtime_fini());
 }
 int main(void)
 {
@@ -94,6 +144,7 @@ int main(void)
         assert(ops->get(NULL,&d)==-22);
         d.argument=NULL;assert(ops->set("1",&d)==-22 && ops->get(result,&d)==-22);d.argument=storage+3;
     }
-    puts("PASS: CRC-bound scalar parameter tables, all 65536 ushort values, signed limits, Boolean conventions, parse errors and exact-width guarded writes");
+    strings_test();
+    puts("PASS: owned charp limits/replacement/budget/concurrency/poisoned cleanup and CRC-bound scalar parameter tables, all 65536 ushort values, signed limits, Boolean conventions, parse errors and exact-width guarded writes");
     return 0;
 }

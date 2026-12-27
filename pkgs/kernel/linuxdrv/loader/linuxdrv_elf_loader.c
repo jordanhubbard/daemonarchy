@@ -70,6 +70,11 @@ MALLOC_DEFINE(M_LINUXDRV, "linuxdrv", "Daemonarchy Linux binary .ko loader");
 #define LDRV_FREE(p)    free((p))
 #endif
 
+#include "linuxdrv_parameters.h"
+
+unsigned linuxdrv_loader_parameter_abi(void)
+{ return LINUXDRV_PARAMETER_PROFILE_ABI; }
+
 /* The callback registry has a separate IRQ-safe lock: queued work must never
  * acquire the sleeping KLD/context lock held by the thread draining that work.
  * Nodes remain allocated until the module arena can be freed. */
@@ -79,6 +84,7 @@ struct linuxdrv_callback_ref {
     const struct x86_ibrs_lease_ops *ibrs_ops;
     unsigned references, closing;
     struct linuxdrv_cleanup *cleanups;
+    struct ldrv_parameters *parameters;
     struct linuxdrv_callback_ref *next;
 };
 static struct linuxdrv_callback_ref *callback_registry;
@@ -96,12 +102,14 @@ static void callback_lock(void)
 static void callback_unlock(void) { __atomic_clear(&callback_gate, __ATOMIC_RELEASE); }
 #endif
 static int callback_register(struct linuxdrv_loaded_module *module,
-    const struct x86_ibrs_lease_ops *ibrs_ops)
+    const struct x86_ibrs_lease_ops *ibrs_ops,struct ldrv_parameters *parameters)
 {
     struct linuxdrv_callback_ref *ref = LDRV_ZALLOC(sizeof(*ref));
     if (ref == NULL) return LINUXDRV_ERR_NOMEM;
     ref->module = module;
     ref->ibrs_ops = ibrs_ops;
+    ref->parameters = parameters;
+    ldrv_params_admit(parameters);
     callback_lock();
     ref->next = callback_registry;
     callback_registry = ref;
@@ -317,6 +325,7 @@ static void callback_forget(struct linuxdrv_loaded_module *module)
         linuxdrv_cleanup_run(cleanup);
         linuxdrv_cleanup_put(cleanup); /* detached owner-list reference */
     }
+    ldrv_params_destroy(ref->parameters);
 #if defined(_KERNEL) && defined(__amd64__)
     if (ref->ibrs_ops != NULL) ref->ibrs_ops->release();
 #endif
@@ -1760,16 +1769,18 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
     size_t sec_offs[LINUXDRV_MAX_SECTIONS];
     uint8_t sec_seg[LINUXDRV_MAX_SECTIONS]; /* 0=none, 1=exec, 2=ro, 3=rw */
     struct ldrv_ext_slot *ext_slots = NULL;
+    struct ldrv_param_binding param_bindings[4] = {{0}};
+    struct ldrv_parameters *parameters = NULL;
     const struct x86_ibrs_lease_ops *ibrs_ops = NULL;
     size_t page_sz, exec_raw = 0, ro_raw = 0, rw_raw = 0;
     size_t undef_max = 0, plt_area_off = 0, mirror_area_off = 0;
     size_t task_shim_off = 0, fallback_mod_off = 0;
     int this_mod_sec = -1, ksym_sec = -1, ksym_gpl_sec = -1;
     int kcrc_sec = -1, kcrc_gpl_sec = -1, versions_sec = -1;
+    int parameter_sec = -1;
     uint16_t i;
     int rc = LINUXDRV_OK;
 
-    (void)uargs;
     if (out_mod != NULL)
         *out_mod = NULL;
     if (ctx == NULL || elf_bytes == NULL || elf_len < sizeof(eh))
@@ -1854,6 +1865,12 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
             kcrc_gpl_sec = (int)i;
         } else if (strcmp(sname, "__versions") == 0) {
             versions_sec = (int)i;
+        } else if (strcmp(sname, "__param") == 0) {
+            if(parameter_sec>=0 || shdrs[i].sh_type!=LDRV_SHT_PROGBITS ||
+                !(shdrs[i].sh_flags&LDRV_SHF_ALLOC)) {
+                LDRV_FREE(mod);return LINUXDRV_ERR_NOEXEC;
+            }
+            parameter_sec=(int)i;
         }
     }
 
@@ -2161,6 +2178,8 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
                                 ext_slots[sym_idx].resolved_addr = ksym->addr;
                             }
                         }
+                        rc=ldrv_param_bind(param_bindings,ksym,ext_slots[sym_idx].resolved_addr);
+                        if(rc)goto fail;
                         ext_slots[sym_idx].ready = 1;
                     }
                 }
@@ -2268,6 +2287,11 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
     rc=ldrv_ibrs_acquire(ctx,mod,syms,sym_count,strtab,strtab_len,&ibrs_ops);
     if(rc)goto fail;
 
+    rc=ldrv_params_prepare(mod,parameter_sec<0 ? NULL : sec_addrs[parameter_sec],
+        parameter_sec<0 ? 0 : (size_t)shdrs[parameter_sec].sh_size,
+        uargs,param_bindings,&parameters);
+    if(rc)goto fail;
+
     /* Enforce strict W^X page permissions and synchronize I-cache before execution. */
     rc = ldrv_arena_protect_wx(mod);
     if (rc != LINUXDRV_OK)
@@ -2277,14 +2301,16 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
     ext_slots = NULL;
 
     if ((flags & LINUXDRV_LOAD_DRY_RUN) != 0) {
+        ldrv_params_destroy(parameters);
         ldrv_ibrs_release(ibrs_ops);
         ldrv_arena_free(mod->arena_base, mod->arena_size);
         LDRV_FREE(mod);
         return LINUXDRV_OK;
     }
 
-    rc = callback_register(mod,ibrs_ops);
+    rc = callback_register(mod,ibrs_ops,parameters);
     if (rc != 0) goto fail;
+    parameters=NULL;
     ibrs_ops=NULL; /* callback registry owns the lease through final cleanup */
 
     /* Acquire refcounts on provider modules and exported .ko dependencies now that load succeeded. */
@@ -2304,6 +2330,7 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
     return LINUXDRV_OK;
 
 fail:
+    ldrv_params_destroy(parameters);
     ldrv_ibrs_release(ibrs_ops);
     if (ext_slots != NULL)
         LDRV_FREE(ext_slots);
@@ -2344,6 +2371,17 @@ linuxdrv_module_init_run(struct linuxdrv_loaded_module *mod)
         return LINUXDRV_ERR_NOEXEC;
 
     callback_reopen(mod);
+    {
+        struct linuxdrv_callback_ref *ref;
+        struct ldrv_parameters *parameters=NULL;
+        callback_lock();
+        for(ref=callback_registry;ref;ref=ref->next)if(ref->module==mod) {
+            parameters=ref->parameters;break;
+        }
+        callback_unlock();
+        rc=ldrv_params_apply(parameters,mod->modinfo.name);
+        if(rc)return rc;
+    }
     if (mod->init_fn == NULL) {
         /* Pure helper modules (e.g. drm_shmem_helper.ko, drm_dma_helper.ko) have no init_module. */
         mod->state = LINUXDRV_MOD_LIVE;

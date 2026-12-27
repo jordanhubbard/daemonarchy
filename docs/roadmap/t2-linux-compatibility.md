@@ -3441,13 +3441,103 @@ from the preceding section. It exits zero without panic or lock/sleep warnings.
 The earlier combined images using the superseded console harness were built
 and retained but never booted; no execution result is attributed to them.
 
-The `param_ops_charp` zero table, ignored loader argument string, parameter
-application/cleanup and sysfs publication remain unfinished. These scalar
-operations do not claim to fix those paths. Full T2 initialization, USB HCD/URB
-integration and physical speakers/headphones, camera, sleep and performance
-remain open. The scoped IRQ qualification above does not execute the full T2
-stack. Archived siblings, 1.6.x branches and the upstream Omarchy
-mirror have no applicable changes for this 1.7 monorepo implementation.
+At this scalar checkpoint, `param_ops_charp`, loader argument application and
+cleanup remained unfinished; the following section supplies their scoped
+implementation and evidence. Parameter sysfs publication and the full T2,
+USB HCD/URB and physical acceptance gates remain open. Archived siblings,
+1.6.x branches and the upstream Omarchy mirror have no applicable changes for
+this 1.7 monorepo implementation.
+
+## Owned string parameters and argument application, 2026-12-27
+
+Status: the selected bool/int/ushort/charp load-time profile passes controller,
+native and actual Linux-target ELF guest checks. It does not publish sysfs
+parameters or qualify full T2 initialization.
+
+The former zero `param_ops_charp` table is replaced by a measured 32-byte table
+with pinned non-GPL CRC `0x3ae69458`. String values have the Linux 1,024-byte
+limit and tracked allocation/replacement/destruction. Literal defaults are
+preserved. Native ownership retains the canonical argument address so exit
+poisoning does not lose the allocation. The global string budget is 128; quota
+failure returns an allocation error, and live strings keep Core unload busy.
+String setting refuses non-sleepable context; scalar setting is also exercised
+with IRQs masked. Callers serialize operations on the same parameter; native
+registry locking supports independent owners concurrently.
+
+The loader now copies supplied argument strings and discovers relocated
+`__param` descriptors. It admits only already-resolved, CRC-checked native
+operation-table imports, validates readable names, writable argument extents,
+permissions, duplicate names and unchanged data mirrors, and snapshots
+metadata before execution. The selected resource limits are 128 descriptors
+per module and 65,536 argument bytes. Values are applied before the foreign
+initializer; invalid known arguments prevent entry. Argument storage survives
+caller changes, and initialization retries do not reapply a partially parsed
+argument list. Load failure and dry-run discard metadata without invoking
+parameter destructors. Admitted modules retain values through exit and busy
+callback leases, then destroy them before arena/provider release.
+
+Double-quote, hyphen/underscore, repeated-value, unknown-option warning and
+`--` handling follow the selected Linux module-option behavior. Unknown normal
+options are warned about and ignored. Requests for `async_probe`, `dyndbg`, or
+unsafe/hardware-policy parameter writes return an explicit unsupported error;
+those host policy mechanisms, additional operation-table types and sysfs
+publication remain open. The independent implementation is checked against the
+pinned headers and the upstream
+[parameter operations](https://raw.githubusercontent.com/torvalds/linux/v6.12/kernel/params.c),
+[option syntax](https://raw.githubusercontent.com/torvalds/linux/v6.12/lib/cmdline.c)
+and [module argument lifecycle](https://raw.githubusercontent.com/torvalds/linux/v6.12/kernel/module/main.c).
+
+Core 4 and Loader 3 retain their public structure ABI. A new strong native
+`linuxdrv_loader_parameter_abi()` feature import requires profile ABI 1 before
+Core initialization, so new string ownership cannot run with the older
+Loader 3 implementation that omitted parameter destruction.
+
+| Selected artifact | SHA-256 |
+| --- | --- |
+| Loader with argument profile 1 | `d8b2fe4debc98cff1706471953245110e9fdfce412e4fe37975c629b2605b0e7` |
+| Core with owned strings | `2cbb61ca8b558502bed88d6ca6c85f3e157c6e3303a7910be4b2a825b384a790` |
+| Parameter ELF probe | `526ac58a2f3f3f1a7251071050a7c7adc718d7999150045e6552d2aaf64470d8` |
+
+Controller and native ASan/UBSan checks pass for string limits, replacement,
+quota failure, default/poisoned cleanup, the actual private parameter runtime
+and loader regressions. Controller and native TSan pass concurrent independent
+string-owner tests. Pinned charp function/flag assertions compile with the same
+eleven configuration/Clang warnings; public headers parse as C++17. The native
+build produces 24 selected outputs; all 22 Bazel tests pass (sixteen executed,
+six cached), and the unchanged component index passes. An initial controller
+compile placed an import-binding call in the wrong symbol branch; it was
+corrected before the selected native source snapshot.
+
+Two complete regression guests pass on kernel
+`601b290dbb9e7ec3e259b5a28d9e5b19cc7149d2c3cd8962818bbdeb70716552`.
+The first runs two parameter-probe cycles; the second runs three, including
+complete Core/Loader/common-module unload, fresh reload, another parameter
+probe and final complete unload. Each probe runs four repetitions of eleven
+actual ELF cases: defaults, copied/repeated values, pre-init parse failures,
+intentional initializer failure, dry-run/CRC-zero refusal, IRQ-masked scalar
+application, atomic string refusal and exit poisoning with a held callback
+lease. Explicit flags and prior IRQ/ACPI/PCM/jack/clock/ZFS regressions pass,
+and both guests exit zero without panic or lock/sleep warnings. Pre-boot images:
+
+- First complete guest:
+  `e487fb2f858df91029b487e5f36f9e671776de112e6d3e446093135135643f44`.
+- Complete provider unload/reload guest:
+  `f5039273b1067787ae9bb86ab82b1e11cbab6ab43e3bf60b9889e7053b36905f`.
+- New Core with the retained older Loader 3:
+  `6b69b62f7376024f6c84fd90106646f7796d36cb171c847815a900a9f64cd35d`.
+  It rejects the exact missing `linuxdrv_loader_parameter_abi` import, verifies
+  zero initialized Linux modules, unloads remaining providers and exits zero.
+
+Five fresh non-initializing audits pass without CRC errors. Charp qualification
+adds an ABI match to audio and the retained combined driver; it does not remove
+a missing name because that name previously resolved to a zero table. The
+fresh four-module union, excluding 64 sibling exports, remains **26 missing
+kernel imports**, plus placeholders and other unqualified profiles. Sysfs and
+policy completion, USB HCD/URB ownership, remaining kernel interfaces, full T2
+initialization and physical audio/camera/sleep/performance are still open. The
+Mac remains unreachable by name and last known address; no physical device is
+changed. This is 1.7 monorepo work with no applicable archived sibling, 1.6.x
+release-branch or upstream Omarchy mirror change.
 
 ## Native build artifact identities
 

@@ -23,6 +23,7 @@
 #define LDRV_ABI_CRC_param_ops_ushort 0x93c90ab6U
 #define LDRV_ABI_CRC_param_ops_int 0xca0659f7U
 #define LDRV_ABI_CRC_param_ops_bool 0x49acb44fU
+#define LDRV_ABI_CRC_param_ops_charp 0x3ae69458U
 #define LDRV_ABI_LIST_SIZE 16U
 #define LDRV_ABI_LIST_NEXT 0U
 #define LDRV_ABI_LIST_PREV 8U
