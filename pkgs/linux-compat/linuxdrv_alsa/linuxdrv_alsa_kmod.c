@@ -27,7 +27,7 @@ static int modevent(module_t mod __unused,int type,void *arg __unused)
 static moduledata_t data={"linuxdrv_alsa",modevent,NULL};
 DECLARE_MODULE(linuxdrv_alsa,data,SI_SUB_KLD,SI_ORDER_ANY);
 MODULE_VERSION(linuxdrv_alsa,4);
-MODULE_DEPEND(linuxdrv_alsa, linuxdrv_core, 3, 3, 3);
+MODULE_DEPEND(linuxdrv_alsa, linuxdrv_core, 4, 4, 4);
 MODULE_DEPEND(linuxdrv_alsa, linuxdrv_loader, 3, 3, 3);
-MODULE_DEPEND(linuxdrv_alsa, linuxdrv_pci, 6, 6, 6);
+MODULE_DEPEND(linuxdrv_alsa, linuxdrv_pci, 7, 7, 7);
 MODULE_DEPEND(linuxdrv_alsa, sound, 1, 1, 1);

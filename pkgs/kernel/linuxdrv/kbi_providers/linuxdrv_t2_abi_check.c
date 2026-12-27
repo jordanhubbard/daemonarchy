@@ -8,6 +8,7 @@
 #include <linux/idr.h>
 #include <linux/gfp.h>
 #include <linux/pci.h>
+#include <linux/interrupt.h>
 #include <linux/fs.h>
 #include <linux/device/class.h>
 #include <linux/dma-mapping.h>
@@ -245,3 +246,6 @@ _Static_assert(__builtin_types_compatible_p(typeof(((struct dev_pm_ops *)0)->pre
 _Static_assert(DL_FLAG_STATELESS==1 && DL_FLAG_AUTOREMOVE_CONSUMER==2 && DL_FLAG_PM_RUNTIME==4,"device link flags ABI");
 _Static_assert(__builtin_types_compatible_p(typeof(&device_link_add),struct device_link *(*)(struct device *,struct device *,u32)),"device link add ABI");
 _Static_assert(__builtin_types_compatible_p(typeof(&device_link_del),void (*)(struct device_link *)),"device link del ABI");
+
+_Static_assert(__builtin_types_compatible_p(typeof(&disable_irq),void (*)(unsigned int)),"disable IRQ ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&enable_irq),void (*)(unsigned int)),"enable IRQ ABI");

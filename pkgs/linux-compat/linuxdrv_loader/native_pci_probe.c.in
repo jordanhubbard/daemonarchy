@@ -13,6 +13,7 @@
 #include <vm/vm.h>
 #include <vm/pmap.h>
 #include <sys/sysctl.h>
+#include <sys/proc.h>
 #include <dev/pci/pcivar.h>
 #include <dev/pci/pcireg.h>
 #include <compat/linuxkpi/include/linuxdrv_pci.h>
@@ -213,7 +214,12 @@ static int fixture_memory_check(void *address,unsigned long size,int contiguous)
     physical=pmap_kextract((vm_offset_t)address+size-1);
     return !physical || (contiguous && physical!=first+size-1) ? -5 : 0;
 }
+static int fixture_ithread(void)
+{ return (curthread->td_pflags&TDP_ITHREAD)!=0 && curthread->td_intr_nesting_level==0 && THREAD_CAN_SLEEP(); }
 static const struct linuxdrv_symbol helpers[]={
+    HELPER("fixture_pci_mask_snapshot",linuxdrv_irq_mask_snapshot,0x6b78000d),
+    HELPER("fixture_pci_control",linuxdrv_irq_control,0x6b78000c),
+    HELPER("fixture_pci_ithread",fixture_ithread,0x6b78000b),
     HELPER("fixture_pci_memory_check",fixture_memory_check,0x6b78000a),
     HELPER("fixture_pci_mode",fixture_mode,0x6b780001),
     HELPER("fixture_pci_init_fail",fixture_init_fail,0x6b780002),
@@ -360,6 +366,7 @@ static int modevent(module_t mod __unused,int event,void *arg __unused)
             if(!error) error=run_cycle(2);
             if(!error) error=run_cycle(3);
             if(!error) printf("linuxdrv_pci_test: QEMU streaming page/SG bounce DMA above 4GiB through 32-bit mask, explicit sync and streaming-only unload/retry PASS\n");
+            if(!error) printf("linuxdrv_pci_test: MSI nested mask, pending witness, original sleepable ithread replay, drain and self-control refusal PASS\n");
             if(!error) printf("linuxdrv_pci_test: QEMU EDU 16 INTx and 16 MSI interrupts, sleeping foreign thread, synchronize_irq and teardown PASS\n");
             if(!error) printf("linuxdrv_pci_test: QEMU EDU coherent DMA roundtrip, mask/zeroing, invalid free and retained DMA unload/retry PASS\n");
         }
@@ -393,7 +400,7 @@ static moduledata_t data={"linuxdrv_pci_test",modevent,NULL};
 DECLARE_MODULE(linuxdrv_pci_test,data,SI_SUB_DRIVERS,SI_ORDER_MIDDLE);
 MODULE_VERSION(linuxdrv_pci_test,1);
 MODULE_DEPEND(linuxdrv_pci_test,linuxdrv_loader,3,3,3);
-MODULE_DEPEND(linuxdrv_pci_test,linuxdrv_core,3, 3, 3);
-MODULE_DEPEND(linuxdrv_pci_test,linuxdrv_pci,6, 6, 6);
+MODULE_DEPEND(linuxdrv_pci_test,linuxdrv_core,4, 4, 4);
+MODULE_DEPEND(linuxdrv_pci_test,linuxdrv_pci,7, 7, 7);
 
 MODULE_DEPEND(linuxdrv_pci_test, linuxdrv_alsa, 4, 4, 4);

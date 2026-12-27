@@ -903,6 +903,41 @@ const struct intr_barrier_ops intr_barrier_ops = {
 	.synchronize = intr_synchronize_handler,
 };
 
+static int
+intr_replay_threaded_handler(void *cookie)
+{
+	struct intr_handler *handler;
+	struct intr_event *ie;
+	int error;
+
+	if (cookie == NULL)
+		return (EINVAL);
+	handler = cookie;
+	ie = handler->ih_event;
+	mtx_lock(&ie->ie_lock);
+	/* The caller retains the registration and serializes teardown. Filter
+	 * replay needs hard-interrupt context and is deliberately not invented
+	 * here. An exclusive source has exactly the retained target handler. */
+	if ((ie->ie_flags & IE_SOFT) != 0 ||
+	    (handler->ih_flags & IH_EXCLUSIVE) == 0 ||
+	    handler->ih_filter != NULL || handler->ih_handler == NULL)
+		error = EOPNOTSUPP;
+	else if ((handler->ih_flags & (IH_DEAD | IH_SUSP)) != 0)
+		error = EBUSY;
+	else
+		error = intr_event_schedule_thread(ie, NULL);
+	mtx_unlock(&ie->ie_lock);
+	return (error);
+}
+
+const struct intr_replay_ops intr_replay_ops = {
+	.magic = INTR_REPLAY_MAGIC,
+	.version = INTR_REPLAY_VERSION,
+	.size = sizeof(struct intr_replay_ops),
+	.flags = INTR_REPLAY_EXCLUSIVE_THREADED,
+	.schedule = intr_replay_threaded_handler,
+};
+
 int
 intr_event_remove_handler(void *cookie)
 {

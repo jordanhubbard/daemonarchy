@@ -18,7 +18,8 @@ static const struct version versions[] __attribute__((used,section("__versions")
     VERSION(pci_disable_device),VERSION(pci_request_regions),VERSION(pci_release_regions),
     VERSION(pci_iomap),VERSION(pci_iounmap),VERSION(pci_dev_get),VERSION(pci_dev_put),VERSION(pci_get_slot),
     VERSION(pci_alloc_irq_vectors),VERSION(pci_free_irq_vectors),VERSION(pci_irq_vector),
-    VERSION(pci_request_irq),VERSION(pci_free_irq),VERSION(synchronize_irq),
+    VERSION(pci_request_irq),VERSION(pci_free_irq),VERSION(synchronize_irq),VERSION(disable_irq),VERSION(enable_irq),
+    {0x6b78000d,"fixture_pci_mask_snapshot"},{0x6b78000b,"fixture_pci_ithread"},{0x6b78000c,"fixture_pci_control"},
     VERSION(pci_set_master),VERSION(ioread32),VERSION(iowrite32),VERSION(memcpy_fromio),VERSION(memcpy_toio),VERSION(memset_io),
     {0x6b780001,"fixture_pci_mode"},{0x6b780002,"fixture_pci_init_fail"},{0x6b780003,"fixture_pci_event"},
     VERSION(snd_card_new),VERSION(snd_card_register),VERSION(snd_card_free),VERSION(snd_pcm_new),VERSION(snd_pcm_set_ops),
@@ -233,7 +234,8 @@ static _Alignas(8) unsigned char driver[LDRV_ABI_PCI_DRIVER_SIZE] __attribute__(
 /* EDU register meanings checked against retained QEMU source. INTx uses a
  * primary only; MSI also exercises FreeBSD's exclusive sleepable ithread. */
 extern int pci_request_irq(void *,unsigned,void *,void *,void *,const char *,...);
-extern void pci_free_irq(void *,unsigned,void *),synchronize_irq(unsigned);
+extern void pci_free_irq(void *,unsigned,void *),synchronize_irq(unsigned),disable_irq(unsigned),enable_irq(unsigned);
+extern int fixture_pci_ithread(void),fixture_pci_control(unsigned,int),fixture_pci_mask_snapshot(unsigned);
 static void *irq_base,*irq_device;
 static unsigned irq_number,irq_kind,irq_failed,irq_primary_calls,irq_thread_calls;
 static unsigned edu_primary(unsigned irq,void *cookie)
@@ -253,6 +255,57 @@ static unsigned edu_thread(unsigned irq,void *cookie)
     fixture_pci_pause();
     __atomic_add_fetch(&irq_thread_calls,1,__ATOMIC_RELEASE);return 1;
 }
+static unsigned edu_mask_thread(unsigned irq,void *cookie)
+{
+    unsigned status=ioread32((char *)irq_base+0x24);
+    if(irq!=irq_number || cookie!=irq_device || !fixture_pci_irqs_enabled() || !fixture_pci_ithread() ||
+        fixture_pci_control(irq,1)!=-35 || fixture_pci_control(irq,2)!=-35)
+        __atomic_store_n(&irq_failed,1,__ATOMIC_RELAXED);
+    if(status) {
+        iowrite32(status,(char *)irq_base+0x64);
+        fixture_pci_pause();
+        __atomic_add_fetch(&irq_thread_calls,1,__ATOMIC_RELEASE);
+    }
+    return 1;
+}
+static int test_msi_mask(void *device,void *base,unsigned number)
+{
+    unsigned cycle,attempt,before;int error;
+    irq_thread_calls=irq_failed=0;
+    error=pci_request_irq(device,0,(void *)0,edu_mask_thread,device,"EDU nested MSI mask");
+    if(error)return -2300+error;
+    for(cycle=0;cycle<4;cycle++) {
+        before=__atomic_load_n(&irq_thread_calls,__ATOMIC_ACQUIRE);
+        disable_irq(number);disable_irq(number);
+        iowrite32(1,(char *)base+0x60);
+        /* EDU has no MSI per-vector mask bits: require a witnessed software
+         * pending delivery before testing final-enable replay. */
+        for(attempt=0;attempt<200 && fixture_pci_mask_snapshot(number)!=3;attempt++)fixture_pci_pause();
+        synchronize_irq(number);
+        if(attempt==200 || fixture_pci_mask_snapshot(number)!=3 ||
+            __atomic_load_n(&irq_thread_calls,__ATOMIC_ACQUIRE)!=before || !ioread32((char *)base+0x24)) {
+            error=-2400;enable_irq(number);enable_irq(number);break;
+        }
+        enable_irq(number);fixture_pci_pause();synchronize_irq(number);
+        if(__atomic_load_n(&irq_thread_calls,__ATOMIC_ACQUIRE)!=before) {
+            error=-2401;enable_irq(number);break;
+        }
+        enable_irq(number);
+        for(attempt=0;attempt<200 && __atomic_load_n(&irq_thread_calls,__ATOMIC_ACQUIRE)==before;attempt++)
+            fixture_pci_pause();
+        synchronize_irq(number);
+        if(attempt==200 || __atomic_load_n(&irq_thread_calls,__ATOMIC_ACQUIRE)!=before+1 ||
+            __atomic_load_n(&irq_failed,__ATOMIC_RELAXED) || ioread32((char *)base+0x24)) { error=-2402;break; }
+        /* A live callback must finish before disable returns. */
+        iowrite32(1,(char *)base+0x60);
+        for(attempt=0;attempt<200 && ioread32((char *)base+0x24);attempt++)fixture_pci_pause();
+        disable_irq(number);
+        if(attempt==200 || __atomic_load_n(&irq_thread_calls,__ATOMIC_ACQUIRE)!=before+2)error=-2403;
+        enable_irq(number);if(error)break;
+    }
+    iowrite32(~0U,(char *)base+0x64);pci_free_irq(device,0,device);
+    synchronize_irq(number);return error;
+}
 static int test_irq_delivery(void *device,void *base,unsigned number,unsigned kind)
 {
     unsigned i,attempt;int error;
@@ -266,7 +319,8 @@ static int test_irq_delivery(void *device,void *base,unsigned number,unsigned ki
     }
     error=pci_request_irq(device,0,edu_primary,kind==2 ? edu_thread : (void *)0,device,"EDU IRQ fixture");
     if(error)return -2000+error;
-    for(i=0;i<16;i++) {
+    if(fixture_pci_control(number,1)!=-95)error=-2299;
+    for(i=0;!error && i<16;i++) {
         iowrite32(1,(char *)base+0x60);
         for(attempt=0;attempt<200 && __atomic_load_n(&irq_primary_calls,__ATOMIC_ACQUIRE)<i+1;attempt++)
             fixture_pci_pause();
@@ -277,7 +331,9 @@ static int test_irq_delivery(void *device,void *base,unsigned number,unsigned ki
             ioread32((char *)base+0x24)) { error=-2100-(int)i;break; }
     }
     iowrite32(~0U,(char *)base+0x64);pci_free_irq(device,0,device);
-    synchronize_irq(number);irq_base=irq_device=0;return error;
+    synchronize_irq(number);
+    if(!error && kind==2)error=test_msi_mask(device,base,number);
+    irq_base=irq_device=0;return error;
 }
 static void *mapped,*sibling,*self,*dma_device,*dma_buffer;
 static unsigned long dma_address;

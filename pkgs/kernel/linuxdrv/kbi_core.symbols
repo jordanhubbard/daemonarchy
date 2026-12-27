@@ -244,3 +244,10 @@ linuxdrv_device_link_count
 linuxdrv_device_power_begin
 linuxdrv_device_power_end
 linuxdrv_device_prepare_unload
+
+linuxdrv_irq_callback_bind_control
+linuxdrv_irq_callback_set_mask
+linuxdrv_irq_native_replay_available
+linuxdrv_irq_native_replay
+linuxdrv_irq_control
+linuxdrv_irq_mask_snapshot

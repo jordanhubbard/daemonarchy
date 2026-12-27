@@ -186,5 +186,5 @@ static moduledata_t data={"linuxdrv_pm_test",modevent,NULL};
 DECLARE_MODULE(linuxdrv_pm_test,data,SI_SUB_KLD,SI_ORDER_ANY);
 MODULE_VERSION(linuxdrv_pm_test,1);
 MODULE_DEPEND(linuxdrv_pm_test,linuxdrv_loader,3,3,3);
-MODULE_DEPEND(linuxdrv_pm_test,linuxdrv_core,3, 3, 3);
-MODULE_DEPEND(linuxdrv_pm_test,linuxdrv_pci,6, 6, 6);
+MODULE_DEPEND(linuxdrv_pm_test,linuxdrv_core,4, 4, 4);
+MODULE_DEPEND(linuxdrv_pm_test,linuxdrv_pci,7, 7, 7);

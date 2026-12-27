@@ -297,6 +297,8 @@
 #define LDRV_ABI_SND_JACK_PRIVATE_FREE 216
 #define LDRV_ABI_CRC_snd_jack_new 0x75ff35c5U
 #define LDRV_ABI_CRC_snd_jack_report 0x73a20499U
+#define LDRV_ABI_CRC_enable_irq 0xfcec0987U
+#define LDRV_ABI_CRC_disable_irq 0x3ce4ca6fU
 #define LDRV_ABI_CRC_synchronize_irq 0xe523ad75U
 #define LDRV_ABI_CLASS_SIZE 96U
 #define LDRV_ABI_CLASS_NAME 0U

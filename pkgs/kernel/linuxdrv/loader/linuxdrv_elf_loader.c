@@ -1432,7 +1432,7 @@ static int ldrv_rawclock_require(const struct ldrv_elf64_sym *symbols,size_t cou
     return LINUXDRV_ERR_NOSYS;
 }
 
-/* synchronize_irq must cover queued native ithreads as well as filters. */
+/* IRQ control requires both the drain and original-ithread replay APIs. */
 static int ldrv_irq_barrier_require(struct linuxdrv_loader_ctx *ctx,
     const struct ldrv_elf64_sym *symbols,size_t count,
     const char *strings,size_t length)
@@ -1440,21 +1440,33 @@ static int ldrv_irq_barrier_require(struct linuxdrv_loader_ctx *ctx,
     size_t i;int needed=0;
     for(i=0;i<count;i++)if(!symbols[i].st_shndx) {
         size_t offset=symbols[i].st_name;
+        const char *name;
         if(offset>=length || !memchr(strings+offset,0,length-offset))return LINUXDRV_ERR_NOEXEC;
-        if(!strcmp(strings+offset,"synchronize_irq"))needed=1;
+        name=strings+offset;
+        if(!strcmp(name,"synchronize_irq") || !strcmp(name,"disable_irq") || !strcmp(name,"enable_irq")) {
+            const struct linuxdrv_symbol *binding=linuxdrv_loader_lookup_symbol(ctx,name);
+            if(!binding || !binding->addr || !binding->is_func || !binding->crc)return LINUXDRV_ERR_NOSYS;
+            needed|=!strcmp(name,"synchronize_irq") ? 1 : 3;
+        }
     }
     if(!needed)return 0;
-    /* An older Core prototype resolves the name to a CRC-zero no-op. Native
-     * kernel support cannot make that binding safe to initialize. */
-    const struct linuxdrv_symbol *binding=linuxdrv_loader_lookup_symbol(ctx,"synchronize_irq");
-    if(!binding || !binding->addr || !binding->is_func || !binding->crc)return LINUXDRV_ERR_NOSYS;
 #ifdef _KERNEL
     const struct intr_barrier_ops *ops=(const void *)linker_file_lookup_symbol(
         linker_kernel_file,"intr_barrier_ops",0);
-    if(ops && ops->magic==INTR_BARRIER_MAGIC && ops->version==INTR_BARRIER_VERSION &&
-        ops->size==sizeof(*ops) && ops->flags==INTR_BARRIER_FILTER_ITHREAD && ops->synchronize)return 0;
-#endif
+    if(!ops || ops->magic!=INTR_BARRIER_MAGIC || ops->version!=INTR_BARRIER_VERSION ||
+        ops->size!=sizeof(*ops) || ops->flags!=INTR_BARRIER_FILTER_ITHREAD || !ops->synchronize)
+        return LINUXDRV_ERR_NOSYS;
+    if(needed&2) {
+        const struct intr_replay_ops *replay=(const void *)linker_file_lookup_symbol(
+            linker_kernel_file,"intr_replay_ops",0);
+        if(!replay || replay->magic!=INTR_REPLAY_MAGIC || replay->version!=INTR_REPLAY_VERSION ||
+            replay->size!=sizeof(*replay) || replay->flags!=INTR_REPLAY_EXCLUSIVE_THREADED || !replay->schedule)
+            return LINUXDRV_ERR_NOSYS;
+    }
+    return 0;
+#else
     return LINUXDRV_ERR_NOSYS;
+#endif
 }
 
 /* ---------------- ELF64 Relocation Application ---------------- */

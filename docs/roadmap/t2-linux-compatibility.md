@@ -3224,6 +3224,88 @@ work; the previously recorded sibling/release-repository scope remains in force.
    Measure camera frame latency/rate, transport throughput, CPU usage and audio
    underruns against the existing native stack under equivalent conditions.
 
+## IRQ masking and native-thread replay candidate, 2026-12-27
+
+Status: implemented candidate; the native module build and twenty native tests
+pass. Matching-kernel and guest execution qualification remain pending. The last qualified cohort remains Core 3 / PCI 6 and
+the dependency-aware kernel recorded above. No physical device was changed.
+
+The retained split T2 source disables MSI vector 4 during transport suspend and
+reenables it on resume. That vector has a thread handler and no primary filter.
+The candidate binds `disable_irq` (`0x3ce4ca6f`) and `enable_irq` (`0xfcec0987`)
+to checked implementations, both non-GPL exports as in the pinned headers.
+It targets an exclusive, thread-only MSI registration in sleepable context.
+Shared INTx, filter handlers, MSI-X control and control from the source's own
+callback are refused. These restrictions apply to masking, separately from the
+previously qualified IRQ registration and delivery profiles.
+
+The PCI backend serializes nested disable depth, native callback drain and
+teardown. Core suppresses foreign callbacks while masked and records a
+coalesced pending event. The final enable consumes that event and schedules the
+original native interrupt thread through a new versioned kernel replay API;
+it does not execute a foreign IRQ handler on the control thread. Optional MSI
+per-vector mask bits are programmed with a serialized configuration RMW. A
+source without those bits uses suppression plus replay. Teardown retains the
+native control cookie until borrowed operations return. A diagnostic snapshot
+returns masked/pending state without exposing a retained callback pointer.
+
+This changes the native provider cohort to Core 4 / PCI 7; PCI backend 5,
+ALSA 4 and Loader 3 retain their structure ABI. All native consumers require
+the new Core/PCI versions. PCI requires the new kernel replay interface, and
+ELF import admission checks both native drain and replay support before
+accepting either Linux IRQ-control binding. A CRC-zero prototype binding is
+not sufficient.
+
+Evidence available for this candidate (source and artifact identities retained separately):
+
+- Controller ASan/UBSan and TSan suites pass, including IRQ nesting, pending
+  coalescing, unsupported/shared registration refusal, recursive control,
+  control/unbind lifetime, namespace/device links and PCI PM regressions.
+- The pinned Linux headers compile the added IRQ function-type assertions;
+  both export CRCs and their non-GPL flags match `Module.symvers`. The existing
+  eleven GCC-configuration/Clang warnings remain; this is not warning-free.
+  Public IRQ headers also parse as C++17.
+- Twenty-three native module/user targets build on a FreeBSD 16-CURRENT amd64
+  worker with Clang 21.1.8. Full native host sanitizer suites, five binary audits
+  and all twenty executed Bazel tests pass for the IRQ gate/lifetime code.
+  A final native-only change normalizes FreeBSD replay errors to Linux errno
+  values; its module rebuild and all twenty native Bazel tests pass. Its new
+  kernel fixture assertion still awaits guest execution.
+- Five controller binary audits complete without calling an initializer.
+  Split Core metadata now reports 108 imports: 70 CRC matches, 34 missing,
+  three placeholders and one other import requiring qualification, with no
+  CRC errors. The missing-kernel union is provisionally 27; this metadata
+  change does not qualify IRQ execution or full T2 initialization.
+- A new native Linux-ELF EDU fixture is prepared to require a witnessed pending
+  MSI while masked, nested-enable suppression, replay on a sleepable hardware
+  ithread, subsequent drain/teardown and self-control refusal. It has not yet
+  run. Its EDU configuration has no per-vector mask capability, so hardware
+  mask-bit behavior needs separate device evidence even after that test passes.
+
+The original native worker rejected four submissions at its CPU admission
+limit; these rejections created no tasks. Work moved to an established idle
+FreeBSD worker through farmd, using the same jobs=2, memory=1024 and 512 MiB JVM
+limits. Exact input checks cover 40,843 compatibility inputs and the independent
+55,078-file frozen kernel snapshot. The first native build failed because the
+new fixture functions preceded their declarations; that log is retained and
+the corrected build passes. One qualification wrapper failed only at the index:
+the initial transfer omitted eight source component directories. Restoring all
+145 retained vendor files from those components makes the unchanged index pass;
+the failed wrapper is not relabeled successful. The matching kernel build is
+still in progress. All canceled cold/cache build attempts and their logs remain
+recorded; no partial kernel has been selected.
+
+Prior source/artifact bytes are retained and no host-load shortcut is used.
+The selected candidate sources, native scripts, and disposable
+positive/old-Core/old-kernel test plan are retained separately.
+The Mac remains unreachable by name and its last known address. Full Linux T2
+initialization, speakers/headphones, camera frames/application, physical sleep
+and performance remain open; neither T2 PR is ready to merge.
+
+The separate [installation hardware inventory](linux-driver-installation-inventory.md)
+records additional reader, Thunderbolt, wireless and arm64 platform priorities;
+it does not expand the T2 acceptance claim.
+
 This is 1.7 monorepo development. The archived sibling repositories and their
 1.6.x release branches are not changed; the upstream Omarchy mirror has no
 applicable change. The earlier Omabooth/T2 camera branch remains separate and

@@ -54,6 +54,8 @@ struct linuxdrv_irq_callback {
     unsigned active, waiters,control_users,unbinders,irq,bound;
     uint64_t binding_sequence;
     int (*barrier)(void *);
+    int (*control)(void *,int);
+    unsigned masked,pending;
     void *barrier_cookie;
     struct linuxdrv_irq_callback *next;
     int closing;
@@ -63,6 +65,7 @@ static struct linuxdrv_irq_callback *callbacks;
 static uint64_t binding_sequence;
 #ifdef _KERNEL
 static const struct intr_barrier_ops *native_barrier;
+static const struct intr_replay_ops *native_replay;
 #endif
 int linuxdrv_irq_native_barrier_available(void)
 {
@@ -83,6 +86,28 @@ int linuxdrv_irq_native_barrier(void *cookie)
     return -error;
 #else
     (void)cookie;return -38;
+#endif
+}
+int linuxdrv_irq_native_replay_available(void)
+{
+#ifdef _KERNEL
+    return native_replay!=NULL;
+#else
+    return 0;
+#endif
+}
+int linuxdrv_irq_native_replay(void *cookie)
+{
+#ifdef _KERNEL
+    int error;
+    if(!native_replay)return -95;
+    error=native_replay->schedule(cookie);
+    if(error==EOPNOTSUPP)return -95;
+    if(error==EWOULDBLOCK)return -11;
+    if(error==EDEADLK)return -35;
+    return -error;
+#else
+    (void)cookie;return -95;
 #endif
 }
 static int sleepable(void)
@@ -113,6 +138,12 @@ int linuxdrv_irq_runtime_init(void)
     if(ops && ops->magic==INTR_BARRIER_MAGIC && ops->version==INTR_BARRIER_VERSION &&
         ops->size==sizeof(*ops) && ops->flags==INTR_BARRIER_FILTER_ITHREAD && ops->synchronize)
         native_barrier=ops;
+    const struct intr_replay_ops *replay=(const void *)linker_file_lookup_symbol(
+        linker_kernel_file,"intr_replay_ops",0);
+    native_replay=NULL;
+    if(replay && replay->magic==INTR_REPLAY_MAGIC && replay->version==INTR_REPLAY_VERSION &&
+        replay->size==sizeof(*replay) && replay->flags==INTR_REPLAY_EXCLUSIVE_THREADED && replay->schedule)
+        native_replay=replay;
 #endif
     running=controlling=NULL;callbacks=NULL;binding_sequence=0;
     registrations=0;ready=1;
@@ -131,7 +162,7 @@ int linuxdrv_irq_runtime_fini(void)
     REQUIRE(pthread_mutex_destroy(&gate) == 0);
 #endif
 #ifdef _KERNEL
-    native_barrier=NULL;
+    native_barrier=NULL;native_replay=NULL;
 #endif
     ready = 0; return 0;
 }
@@ -173,6 +204,7 @@ static unsigned invoke(struct linuxdrv_irq_callback *q, unsigned irq, int thread
     REQUIRE(ready && q != NULL);
     lock();
     if (q->closing) { unlock(); return 0; }
+    if(q->masked) { q->pending=1;unlock();return threaded ? 0 : 1; }
     function = threaded ? q->thread : q->handler;
     if (function == NULL) {
         unlock(); return threaded ? 0 : 2; /* Default primary wakes the thread. */
@@ -191,8 +223,8 @@ unsigned linuxdrv_irq_callback_primary(struct linuxdrv_irq_callback *q, unsigned
 { return invoke(q, irq, 0); }
 unsigned linuxdrv_irq_callback_thread(struct linuxdrv_irq_callback *q, unsigned irq)
 { return invoke(q, irq, 1); }
-int linuxdrv_irq_callback_bind(struct linuxdrv_irq_callback *q,unsigned irq,
-    int (*barrier)(void *),void *cookie)
+int linuxdrv_irq_callback_bind_control(struct linuxdrv_irq_callback *q,unsigned irq,
+    int (*barrier)(void *),int (*control)(void *,int),void *cookie)
 {
     int error=0;
     if(!ready || !q || !barrier || !cookie)return -22;
@@ -200,18 +232,73 @@ int linuxdrv_irq_callback_bind(struct linuxdrv_irq_callback *q,unsigned irq,
     if(q->closing || q->bound || q->control_users || q->unbinders)error=-16;
     else if(binding_sequence==UINT64_MAX)error=-28;
     else {
-        q->irq=irq;q->barrier=barrier;q->barrier_cookie=cookie;
+        q->irq=irq;q->barrier=barrier;q->control=control;q->barrier_cookie=cookie;
         q->binding_sequence=++binding_sequence;q->bound=1;
     }
     unlock();return error;
 }
+int linuxdrv_irq_callback_bind(struct linuxdrv_irq_callback *q,unsigned irq,
+    int (*barrier)(void *),void *cookie)
+{ return linuxdrv_irq_callback_bind_control(q,irq,barrier,NULL,cookie); }
+int linuxdrv_irq_callback_set_mask(struct linuxdrv_irq_callback *q,int masked)
+{
+    unsigned pending;
+    REQUIRE(ready && q);lock();pending=q->pending;
+    q->masked=masked!=0;if(!masked)q->pending=0;unlock();return pending!=0;
+}
+int linuxdrv_irq_control(unsigned irq,int command)
+{
+    struct linuxdrv_irq_callback *q,*selected=NULL;
+    struct irq_running *r,control,**link;
+    int error;
+    if(!ready)return -19;
+    if(command!=LINUXDRV_IRQ_DISABLE && command!=LINUXDRV_IRQ_ENABLE)return -22;
+    if(!sleepable())return -11;
+    lock();
+    for(r=running;r;r=r->next)if(r->thread==token() && r->irq==irq) { unlock();return -35; }
+    for(r=controlling;r;r=r->next)if(r->thread==token() && r->irq==irq) { unlock();return -35; }
+    /* Only an exclusive native source has the required single-registration
+     * scope. Do not partially disable a shared or unsupported interrupt. */
+    for(q=callbacks;q;q=q->next)if(q->bound && !q->closing && q->irq==irq) {
+        if(selected || !q->control) { unlock();return -95; }selected=q;
+    }
+    if(!selected) { unlock();return -19; }
+    q=selected;q->control_users++;control.callback=q;control.thread=token();control.irq=irq;
+    control.next=controlling;controlling=&control;unlock();
+    error=q->control(q->barrier_cookie,command);
+    lock();for(link=&controlling;*link!=&control;link=&(*link)->next) {}
+    *link=control.next;REQUIRE(q->control_users);q->control_users--;wake(q);unlock();return error;
+}
+/* Diagnostic snapshot: single native registration, no borrowed pointer. */
+int linuxdrv_irq_mask_snapshot(unsigned irq)
+{
+    struct linuxdrv_irq_callback *q;int result=-19;
+    if(!ready)return -19;
+    lock();
+    for(q=callbacks;q;q=q->next)if(q->bound && !q->closing && q->irq==irq) {
+        if(result!=-19 || !q->control) { result=-95;break; }
+        result=(q->masked ? 1 : 0)|(q->pending ? 2 : 0);
+    }
+    unlock();return result;
+}
+static void control_require(unsigned irq,int command)
+{
+    int error=linuxdrv_irq_control(irq,command);
+#ifdef _KERNEL
+    if(error)panic("linuxdrv: IRQ %u control %d failed: %d",irq,command,error);
+#else
+    REQUIRE(!error);
+#endif
+}
+void linuxdrv_disable_irq(unsigned irq) { control_require(irq,LINUXDRV_IRQ_DISABLE); }
+void linuxdrv_enable_irq(unsigned irq) { control_require(irq,LINUXDRV_IRQ_ENABLE); }
 static void unbind_locked(struct linuxdrv_irq_callback *q)
 {
     struct irq_running *r;
     q->unbinders++;q->bound=0;
     for(r=controlling;r;r=r->next)REQUIRE(r->callback!=q || r->thread!=token());
     while(q->control_users)wait_idle(q);
-    q->barrier=NULL;q->barrier_cookie=NULL;
+    q->barrier=NULL;q->control=NULL;q->barrier_cookie=NULL;q->masked=q->pending=0;
     REQUIRE(q->unbinders);q->unbinders--;wake(q);
 }
 void linuxdrv_irq_callback_unbind(struct linuxdrv_irq_callback *q)

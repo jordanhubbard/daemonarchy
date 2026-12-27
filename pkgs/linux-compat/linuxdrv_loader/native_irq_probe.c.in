@@ -137,6 +137,9 @@ static int exercise(void)
     error=linuxdrv_irq_callback_bind(callbacks,917,synchronize_native,irq_event);
     if(error)goto out;
     if(linuxdrv_irq_native_barrier(NULL)!=-EINVAL) { error=EIO;goto out; }
+    if(!linuxdrv_irq_native_replay_available() || linuxdrv_irq_native_replay(NULL)!=-22 ||
+        linuxdrv_irq_native_replay(irq_cookie)!=-95) { error=EIO;goto out; }
+    printf("NATIVE_IRQ_REPLAY_NULL_AND_FILTER_PROFILE_REFUSAL_PASS\n");
     flags=intr_disable();
     if(linuxdrv_irq_synchronize(917)!=-11 || linuxdrv_irq_native_barrier(irq_cookie)!=-11)error=EIO;
     intr_restore(flags);if(error)goto out;
@@ -221,4 +224,4 @@ static moduledata_t test_module={"linuxdrv_irq_test",test_modevent,NULL};
 DECLARE_MODULE(linuxdrv_irq_test,test_module,SI_SUB_DRIVERS,SI_ORDER_MIDDLE);
 MODULE_VERSION(linuxdrv_irq_test,1);
 MODULE_DEPEND(linuxdrv_irq_test,linuxdrv_loader,3,3,3);
-MODULE_DEPEND(linuxdrv_irq_test,linuxdrv_core,3, 3, 3);
+MODULE_DEPEND(linuxdrv_irq_test,linuxdrv_core,4, 4, 4);

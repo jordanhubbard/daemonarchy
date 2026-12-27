@@ -10,6 +10,8 @@
 #include <sys/eventhandler.h>
 #include <sys/power.h>
 #include <sys/device_dependency.h>
+#include <sys/irq_barrier.h>
+#include <sys/mutex.h>
 #include <sys/rman.h>
 #include <sys/lock.h>
 #include <sys/sx.h>
@@ -33,6 +35,9 @@ struct binary_irq {
     struct linuxdrv_irq_callback *callbacks;
     int rid, threaded,control_ready;
     struct sx control_lock;
+    device_t device;
+    unsigned vector,disable_depth;
+    int mask_register;
 };
 struct binary_pci_softc {
     device_t dev;
@@ -300,6 +305,45 @@ static int native_irq_barrier(void *arg)
     if(q->interrupt_cookie)error=linuxdrv_irq_native_barrier(q->interrupt_cookie);
     sx_xunlock(&q->control_lock);return error;
 }
+/* Giant serializes the MSI capability RMW across vectors. The native MSI
+ * source hook only acknowledges messages; devices without per-vector mask
+ * bits use the Core gate and replay on the original hardware ithread. */
+static void native_irq_mask(struct binary_irq *q,int masked)
+{
+    uint32_t bits,bit;
+    mtx_assert(&Giant,MA_OWNED);
+    if(!q->mask_register)return;
+    bit=1U<<q->vector;
+    bits=pci_read_config(q->device,q->mask_register,4);
+    pci_write_config(q->device,q->mask_register,masked ? bits|bit : bits&~bit,4);
+    (void)pci_read_config(q->device,q->mask_register,4);
+}
+static int native_irq_control(void *arg,int command)
+{
+    struct binary_irq *q=arg;
+    int error=0,pending;
+    mtx_lock(&Giant);sx_xlock(&q->control_lock);
+    /* Teardown has already drained the source; the Core cookie borrow keeps
+     * q and its lock alive until this operation returns. */
+    if(!q->interrupt_cookie)goto out;
+    if(command==LINUXDRV_IRQ_DISABLE) {
+        if(q->disable_depth==UINT_MAX) { error=-75;goto out; }
+        if(q->disable_depth++==0) {
+            (void)linuxdrv_irq_callback_set_mask(q->callbacks,1);
+            native_irq_mask(q,1);
+        }
+        error=linuxdrv_irq_native_barrier(q->interrupt_cookie);
+    } else if(command==LINUXDRV_IRQ_ENABLE) {
+        if(!q->disable_depth) { error=-22;goto out; }
+        if(--q->disable_depth==0) {
+            pending=linuxdrv_irq_callback_set_mask(q->callbacks,0);
+            native_irq_mask(q,0);
+            if(pending)error=linuxdrv_irq_native_replay(q->interrupt_cookie);
+        }
+    } else error=-22;
+out:
+    sx_xunlock(&q->control_lock);mtx_unlock(&Giant);return error;
+}
 static int native_irq_setup(void *p,unsigned vector,void *handler,void *thread,void *cookie)
 {
     struct binary_pci_softc *sc=device_get_softc(p);
@@ -316,12 +360,22 @@ static int native_irq_setup(void *p,unsigned vector,void *handler,void *thread,v
         linuxdrv_irq_callback_destroy(q->callbacks); memset(q,0,sizeof(*q)); return -12;
     }
     q->driver_cookie=cookie; q->threaded=thread!=NULL;
+    q->device=p;q->vector=vector;
+    if(sc->msi==1 && !handler && thread) {
+        int cap;
+        if(pci_find_cap(p,PCIY_MSI,&cap)==0) {
+            unsigned control=pci_read_config(p,cap+PCIR_MSI_CTRL,2);
+            if(control&PCIM_MSICTRL_VECTOR)
+                q->mask_register=cap+PCIR_MSI_MASK-((control&PCIM_MSICTRL_64BIT)?0:4);
+        }
+    }
     sx_init(&q->control_lock,"linuxdrv irq control");q->control_ready=1;
     error=bus_setup_intr(p,q->resource,INTR_TYPE_MISC|INTR_MPSAFE|
         (sc->msi ? INTR_EXCL : 0)|(thread ? INTR_SLEEPABLE : 0),
         handler ? irq_filter : NULL,thread ? irq_thread : NULL,q,&q->interrupt_cookie);
     if(!error) {
-        int bound=linuxdrv_irq_callback_bind(q->callbacks,rman_get_start(q->resource),native_irq_barrier,q);
+        int bound=linuxdrv_irq_callback_bind_control(q->callbacks,rman_get_start(q->resource),native_irq_barrier,
+            sc->msi==1 && !handler && thread ? native_irq_control : NULL,q);
         if(bound) {
             int teardown=bus_teardown_intr(p,q->resource,q->interrupt_cookie);
             if(teardown)panic("linuxdrv: failed IRQ setup rollback: %d",teardown);
@@ -340,13 +394,16 @@ static int native_irq_teardown(void *p,unsigned vector,void *cookie)
     struct binary_irq *q=&sc->irqs[vector];
     int error;
     if(q->resource && q->driver_cookie==cookie) {
+        mtx_lock(&Giant);
         if(q->control_ready)sx_xlock(&q->control_lock);
         if(q->interrupt_cookie) {
+            if(q->disable_depth)native_irq_mask(q,0);
             error=bus_teardown_intr(p,q->resource,q->interrupt_cookie);
-            if(error) { sx_xunlock(&q->control_lock);return -error; }
+            if(error) { sx_xunlock(&q->control_lock);mtx_unlock(&Giant);return -error; }
             q->interrupt_cookie=NULL;
         }
         if(q->control_ready)sx_xunlock(&q->control_lock);
+        mtx_unlock(&Giant);
         if(q->callbacks)linuxdrv_irq_callback_unbind(q->callbacks);
         error=bus_release_resource(p,SYS_RES_IRQ,q->rid,q->resource);
         if(error) return -error;
@@ -564,7 +621,11 @@ static const struct linuxdrv_pci_backend native_backend={
 int linuxdrv_pci_freebsd_init(void)
 {
     int error;
-    if(power_device_resume_phase_version!=1 || device_dependency_version!=1)return -95;
+    if(power_device_resume_phase_version!=1 || device_dependency_version!=1 ||
+        intr_replay_ops.magic!=INTR_REPLAY_MAGIC || intr_replay_ops.version!=INTR_REPLAY_VERSION ||
+        intr_replay_ops.size!=sizeof(intr_replay_ops) ||
+        intr_replay_ops.flags!=INTR_REPLAY_EXCLUSIVE_THREADED || !intr_replay_ops.schedule ||
+        !linuxdrv_irq_native_replay_available())return -95;
     error=linuxdrv_pci_set_backend(&native_backend);
     if(!error) {
         error=linuxdrv_dma_set_backend(&native_dma_backend);

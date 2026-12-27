@@ -16,6 +16,18 @@ struct intr_barrier_ops {
     uint32_t magic,version,size,flags;
     int (*synchronize)(void *cookie);
 };
+/* Schedule a retained exclusive hardware ithread without fabricating a
+ * hardware interrupt/EOI or executing its callback on the control thread. */
+#define INTR_REPLAY_MAGIC 0x49525031U
+#define INTR_REPLAY_VERSION 1U
+#define INTR_REPLAY_EXCLUSIVE_THREADED 1U
+struct intr_replay_ops {
+    uint32_t magic,version,size,flags;
+    int (*schedule)(void *cookie);
+};
+#ifdef _KERNEL
+extern const struct intr_replay_ops intr_replay_ops;
+#endif
 #ifdef _KERNEL
 extern const struct intr_barrier_ops intr_barrier_ops;
 #endif
