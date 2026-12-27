@@ -119,7 +119,7 @@ _SYS_STUBS = [
 ]
 
 # The interposed ones are PSEUDO stubs, named _<name>: _close _fcntl _open _openat _read _sigprocmask _write ___realpathat.
-_SYS_PSEUDO = ["close", "fcntl", "open", "openat", "read", "sigprocmask", "write", "_realpathat"]
+_SYS_PSEUDO = ["close", "fcntl", "open", "openat", "read", "sigprocmask", "write", "__realpathat"]
 
 cc_library(
     name = "rtld_sys_objs",

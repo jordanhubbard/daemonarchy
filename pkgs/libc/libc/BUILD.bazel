@@ -72,6 +72,7 @@ config_setting(name = "aarch64", constraint_values = ["@platforms//cpu:aarch64"]
 
 filegroup(
     name = "hdrs",
+    visibility = ["//pkgs/libc:__subpackages__"],
     srcs = glob(["**/*.h"], exclude = ["tests/**"]) + glob(["string/*.c", "stdlib/*.c", "gen/*.c", "regex/*.c", "csu/*/*.c", "**/*.S"], exclude = ["tests/**"]) + [
         "//pkgs/libc/msun:libc_includes",
         "//pkgs/toolchain/arm-optimized-routines:string",

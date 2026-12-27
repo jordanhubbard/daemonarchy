@@ -37,7 +37,6 @@ cc_binary(
         "zfs/dsl.c", "zfs/fs.c", "zfs/objset.c", "zfs/vdev.c", "zfs/zap.c",
         "//pkgs/boot/stand:libsa/zfs/nvlist.c",
         "//pkgs/devel/mtree:getid.c", "//pkgs/devel/mtree:misc.c", "//pkgs/devel/mtree:spec.c",
-        "//pkgs/devel/mknod:pack_dev.c",
     ] + glob(["*.h", "cd9660/*.h", "ffs/*.h", "msdos/*.h", "zfs/*.h", "sys/*.h"]) + [
         "//pkgs/devel/mtree:mtree_hdrs",
         "//pkgs/devel/mknod:mknod_srcs",
