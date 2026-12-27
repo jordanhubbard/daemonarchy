@@ -131,7 +131,7 @@ exports_files(glob(["live/*"]))
             "var/db/daemonarchy-install": "700",
         },
         profile = m,
-        root_size = "4g",
+        root_size = "3g",
         set = "//build/nix/world:%s_set" % m,
         tags = ["manual"],
     )
