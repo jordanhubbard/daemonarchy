@@ -269,7 +269,19 @@ static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *e
       js.args = {"--config", save_config};
       js.args.insert(js.args.end(), forward.begin(), forward.end());
       auto backend = open_backend(job_endpoint, job_token_file);
-      return run_job(*backend, js, out, err);
+      int rc = run_job(*backend, js, out, err);
+      // The outcome is always shown as a screen of its own: the success text only when the job finished and exited 0, the failure text with the
+      // reason otherwise (the job's own lines above name the step; nothing here says "installed" for a job that did not finish).
+      std::string done;
+      if (rc == 0) done = "Daemonarchy was installed on " + plan.disk + ".\n\nA UEFI boot entry named Daemonarchy was created and put first in the boot order. Remove the installation medium, then restart.";
+      else if (rc == 7) done = "";
+      else if (rc == 3) done = "The installation was cancelled. " + plan.disk + " is in an unknown state and holds no usable system.";
+      else done = "The installation FAILED (status " + std::to_string(rc) + "). " + plan.disk + " is in an unknown state and holds no usable system.\n\nThe lines above say which step failed; run `daemonarchy-install attach --job " + job_key + "` to read the job again.";
+      if (!done.empty()) {
+        try { prompter->say(done); } catch (const std::exception &) {}
+        fprintf(err, "%s\n", rc == 0 ? "INSTALL SUCCEEDED" : "INSTALL FAILED");
+      }
+      return rc;
     }
     FILE *ev = events == "-" ? out : fopen(events.c_str(), "a");
     if (!ev) throw std::runtime_error("cannot open " + events);

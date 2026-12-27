@@ -289,10 +289,10 @@ void h_interim_loader(Context &ctx, const Json &p) {
   std::string rel = src.substr(7);
   while (!rel.empty() && rel[0] == '/') rel.erase(0, 1);
   std::string path = join(ctx.medium_root, rel);
-  if (!is_file(path)) throw StepError("the installer medium has no " + src.substr(7) + " to use as the interim loader");
+  if (!is_file(path)) throw StepError("the installer medium has no " + src.substr(7) + " to install as the loader");
   make_dirs(dirname_of(S(p, "dest")));
   copy_file(path, S(p, "dest"));
-  ctx.say("INTERIM: the 1.6 loader is on the ESP until the BOOT-001 loader exists");
+  ctx.say("loader installed on the ESP: " + S(p, "dest"));
 }
 
 void h_config(Context &ctx, const Json &p) {
