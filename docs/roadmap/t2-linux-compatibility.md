@@ -3226,9 +3226,11 @@ work; the previously recorded sibling/release-repository scope remains in force.
 
 ## IRQ masking and native-thread replay candidate, 2026-12-27
 
-Status: implemented candidate; the native module build and twenty native tests
-pass. Matching-kernel and guest execution qualification remain pending. The last qualified cohort remains Core 3 / PCI 6 and
-the dependency-aware kernel recorded above. No physical device was changed.
+Status: matching-kernel and disposable-guest qualification pass for exclusive,
+thread-only MSI using software masking and replay. The EDU device has no
+per-vector mask capability; hardware mask-bit programming remains unqualified.
+The selected cohort is Core 4 / PCI 7 with the exact kernel below. The prior
+Core 3 / PCI 6 artifacts are retained. No physical device was changed.
 
 The retained split T2 source disables MSI vector 4 during transport suspend and
 reenables it on resume. That vector has a thread handler and no primary filter.
@@ -3270,17 +3272,18 @@ Evidence available for this candidate (source and artifact identities retained s
   and all twenty executed Bazel tests pass for the IRQ gate/lifetime code.
   A final native-only change normalizes FreeBSD replay errors to Linux errno
   values; its module rebuild and all twenty native Bazel tests pass. Its new
-  kernel fixture assertion still awaits guest execution.
+  kernel fixture assertion passes in the matching-kernel guest.
 - Five controller binary audits complete without calling an initializer.
   Split Core metadata now reports 108 imports: 70 CRC matches, 34 missing,
   three placeholders and one other import requiring qualification, with no
-  CRC errors. The missing-kernel union is provisionally 27; this metadata
-  change does not qualify IRQ execution or full T2 initialization.
-- A new native Linux-ELF EDU fixture is prepared to require a witnessed pending
-  MSI while masked, nested-enable suppression, replay on a sleepable hardware
-  ithread, subsequent drain/teardown and self-control refusal. It has not yet
-  run. Its EDU configuration has no per-vector mask capability, so hardware
-  mask-bit behavior needs separate device evidence even after that test passes.
+  CRC errors. The missing-kernel union at this IRQ snapshot is 27; the scalar
+  follow-up below reduces it to 26. Import metadata does not qualify full T2
+  initialization.
+- The native Linux-ELF EDU fixture passes a witnessed pending MSI while
+  masked, nested-enable suppression, replay on the original sleepable hardware
+  ithread, subsequent drain/teardown and self-control refusal. The new native
+  replay API also passes null-cookie and filter-profile refusal checks.
+  Hardware mask-bit behavior needs separate device evidence.
 
 The original native worker rejected four submissions at its CPU admission
 limit; these rejections created no tasks. Work moved to an established idle
@@ -3291,16 +3294,61 @@ new fixture functions preceded their declarations; that log is retained and
 the corrected build passes. One qualification wrapper failed only at the index:
 the initial transfer omitted eight source component directories. Restoring all
 145 retained vendor files from those components makes the unchanged index pass;
-the failed wrapper is not relabeled successful. The matching kernel build is
-still in progress. All canceled cold/cache build attempts and their logs remain
-recorded; no partial kernel has been selected.
+the failed wrapper is not relabeled successful. The matching native kernel and
+plan check pass. All canceled cold/cache build attempts and their logs remain
+recorded; the completed kernel is selected. A slow final integrity wrapper
+is canceled after a same-file comparison identifies large-buffer overhead;
+the corrected small-file hash path returns identical digests and retains all
+source/artifact/image comparisons.
 
 Prior source/artifact bytes are retained and no host-load shortcut is used.
 The selected candidate sources, native scripts, and disposable
-positive/old-Core/old-kernel test plan are retained separately.
+positive/old-Core/old-kernel test scripts and results are retained separately.
 The Mac remains unreachable by name and its last known address. Full Linux T2
 initialization, speakers/headphones, camera frames/application, physical sleep
 and performance remain open; neither T2 PR is ready to merge.
+
+The matching kernel build completes in 3,939.80 seconds on the alternate
+FreeBSD worker under the recorded resource caps. Its symbol table contains
+both `intr_barrier_ops` and `intr_replay_ops`.
+
+| Selected native artifact | SHA-256 |
+| --- | --- |
+| Kernel | `601b290dbb9e7ec3e259b5a28d9e5b19cc7149d2c3cd8962818bbdeb70716552` |
+| Full kernel | `086add9cd0a3b8a3bc09978217a9e06e12bda396d5c49f6226bfbe648792c7c3` |
+| Kernel debug data | `887d70935fdfd01bdae589fa85dc775e42e6d25df77bf5a9199a01d2eb008bf7` |
+| Frozen IRQ Core 4 | `507b50f029c044cf95fb8b58cc0ea5f133909a0829563b8775daab3bd25426b1` |
+| PCI 7 | `3f8b09182ee5f3cbc8c98ec245fa2dffe68b4bae8df390ba91cf5d6e990d7f4f` |
+
+Two positive full regression guests pass with that kernel and the frozen
+IRQ module set. They require the pending-event/original-ithread and native
+replay refusal markers, plus actual INTx/MSI delivery, DMA, device/class
+lifetimes, managed links and ACPI device-only ordering with stopped-user
+witnesses, PCM byte comparison/fault/reopen, jack events, raw-clock positive
+and negative NTP slew, provider reload/cleanup and ZFS shutdown. The final
+repeat uses pre-boot image SHA-256
+`a1dee67db9777edd281f4c5f979d6d694f4235bdeb057d0ea91d0d1360c66b0e`;
+its previous passing run uses
+`6b2b5e29a7a1c832c173dc6a1565edf0b164e181aded72722314856ddcd23cca`.
+Both exit zero without panic or lock/sleep warnings.
+
+The first full guest executes the IRQ test successfully and reaches shutdown,
+but its runner fails a literal ACPI marker check: concurrent `sysctl` value
+output splits a kernel pass line. This failed log is retained. The subsequent
+`-q` harness attempt still prints values on FreeBSD; it passes the full runner,
+and the final repeat explicitly redirects both asynchronous trigger writes'
+stdout. No serial output is normalized into a passing receipt.
+
+The matching new kernel with the exact retained Core 3 rejects PCI 7 with the
+Core version-mismatch message, verifies cleanup and exits zero (pre-boot image
+`263a7ebadbcbcadefd4520929928df0a21bb98c7c8077946c768cf59ec647c5f`).
+The older dependency-aware kernel separately rejects the new PCI module's
+missing `intr_replay_ops` import before any Linux initializer, then unloads
+cleanly (pre-boot image
+`a2e6d80ed944b818d61b21cf4dd785c76d56911abe7193185fa1f8643c576bab`).
+These are version/admission and synthetic device proofs; full T2 initialization
+and physical speaker, headphone, camera, suspend and performance gates remain
+open.
 
 The separate [installation hardware inventory](linux-driver-installation-inventory.md)
 records additional reader, Thunderbolt, wireless and arm64 platform priorities;
@@ -3313,8 +3361,8 @@ unmerged because its physical camera test did not produce frames.
 
 ## Scalar module-parameter operations candidate, 2026-12-27
 
-Status: scalar Linux-ELF execution passes on the previous qualified kernel;
-combined execution on the new IRQ kernel remains pending.
+Status: scalar Linux-ELF execution passes on the previous qualified kernel and
+in the combined new-kernel IRQ regression guest.
 This follows the frozen IRQ candidate at `2ba734ea48`; its selected kernel
 inputs and twenty-three `artifacts-mask2` outputs remain unchanged. The new
 parameter module is retained separately, rather than rebound to the earlier
@@ -3356,8 +3404,8 @@ failed an exact Core comparison. Inspection finds 24 changed bytes confined
 to `.note.gnu.build-id` and `.gnu_debuglink`; every other byte is identical.
 Both failed wrappers and original outputs are retained. This diagnostic
 comparison does not rebind any qualification receipt: the selected new
-artifacts are the exact bytes used by the scalar guest below; combined
-new-kernel execution remains a separate gate.
+artifacts are the exact bytes used by the scalar and combined new-kernel
+guests below.
 
 | Selected follow-up artifact | SHA-256 |
 | --- | --- |
@@ -3383,12 +3431,22 @@ policy. The corrected fresh image requires the refusal and its explicit flag
 in both cycles. The first image/log remain retained as a failed harness run;
 no compiler-helper execution or new IRQ replay qualification is inferred.
 
+The combined regression guest also passes with the new kernel
+`601b290dbb9e7ec3e259b5a28d9e5b19cc7149d2c3cd8962818bbdeb70716552`
+and those same exact scalar Core/probe artifacts. Its pre-boot image SHA-256 is
+`bbea05c1bc8d99771544cecbec0299c90756684cff64fb7b314dc100fd996d50`.
+It requires both the scalar IRQ-masked marker and all IRQ replay, ACPI ordering,
+PCM/jack/fault/reopen, clock-slew, PCI/ALSA reload and ZFS regression markers
+from the preceding section. It exits zero without panic or lock/sleep warnings.
+The earlier combined images using the superseded console harness were built
+and retained but never booted; no execution result is attributed to them.
+
 The `param_ops_charp` zero table, ignored loader argument string, parameter
 application/cleanup and sysfs publication remain unfinished. These scalar
 operations do not claim to fix those paths. Full T2 initialization, USB HCD/URB
 integration and physical speakers/headphones, camera, sleep and performance
-remain open. The original IRQ candidate must still pass its own matching-kernel
-and guest tests. Archived siblings, 1.6.x branches and the upstream Omarchy
+remain open. The scoped IRQ qualification above does not execute the full T2
+stack. Archived siblings, 1.6.x branches and the upstream Omarchy
 mirror have no applicable changes for this 1.7 monorepo implementation.
 
 ## Native build artifact identities
