@@ -1,0 +1,11 @@
+{
+  "url": "http://distcache.freebsd.org/ports-distfiles/unlzx.c.gz",
+  "version": "1.1",
+  "license": "LicenseRef-unlzx",
+  "origin": "archivers/unlzx",
+  "package": "//pkgs/archivers/unlzx",
+  "tarball_sha256": "3cfd5dfe34482f91b6fbfc6a5fdd44c7454ce4867061e99cda8aaba628208f7d",
+  "imported_patches": [],
+  "result_digest": "fd1c81568844a1a4e44f2c387e356952958302628a486230fc554785e0ceb0fa",
+  "dropped_build_files": []
+}

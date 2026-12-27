@@ -1,0 +1,38 @@
+load("//build/nix:defs.bzl", "nix_pkg")
+load("//build/rules:pkg.bzl", "upstream_build")
+
+# adobe-cmaps 20051217 from the port print/adobe-cmaps: upstream files pinned by SOURCE.json (a reference component), installed under /usr/share/fonts/adobe-cmaps.
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"])
+
+upstream_build(
+    name = "adobe-cmaps",
+    build_system = "custom",
+    cmd = """
+set -eu
+OUT="$(cd "$STAGE_OUT" && pwd)"
+here="$(pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/adobe-cmaps-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+T=
+for f in $SRCS; do case $f in */archive.tar.gz) T="$here/$f" ;; esac; done
+[ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
+LC_ALL=C.UTF-8 tar -xzf "$T" -C "$W"
+install -d "$OUT/usr/share/fonts/adobe-cmaps"
+for n in ac15 ag15 ai0 aj16 aj20 ak12 rksj-cmaps; do tar -xzf "$W/tree/$n.tar.gz" -C "$OUT/usr/share/fonts/adobe-cmaps"; done
+find "$OUT/usr/share/fonts/adobe-cmaps" -name '.nfs*' -delete
+chmod -R u+w,go-w "$OUT/usr/share/fonts/adobe-cmaps"
+""",
+    origin = "print/adobe-cmaps",
+    owner = "adobe-cmaps",
+    pname = "adobe-cmaps",
+    srcs = ["@source_refs//:pkgs_print_adobe_cmaps_archive"],
+    stratum = "app",
+    version = "20051217",
+)
+
+nix_pkg(
+    name = "adobe-cmaps_nix",
+    pkg = ":adobe-cmaps",
+)
