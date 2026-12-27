@@ -41,6 +41,8 @@ struct pci_registration {
     void *object, *probe, *remove;
     const struct linuxdrv_pci_id *ids;
     struct linuxdrv_callback_ref *probe_lease, *remove_lease;
+    void *pm[4];
+    struct linuxdrv_callback_ref *pm_leases[4];
     uintptr_t unregistering;
     uint64_t sequence;
     unsigned probes;
@@ -67,6 +69,8 @@ struct linuxdrv_pci_dev {
     uint64_t dma_mask;
     uintptr_t probe_owner, remove_owner;
     int probed, native_hold, regions_busy, irq_busy, failed, probe_failed;
+    unsigned pm_prepared,pm_suspended,pm_resume_attempted;
+    int pm_error;
     struct linuxdrv_pci_dev *next;
 };
 struct closing_range {
@@ -83,6 +87,12 @@ static struct pci_bus *buses;
 static struct closing_range *closing_ranges;
 static unsigned transactions;
 static uint64_t registration_sequence;
+static struct pci_pm_session {
+    struct linuxdrv_pci_dev **devices;
+    unsigned count,prepared;
+    uintptr_t owner;
+    int callback,finishing;
+} power_session;
 static struct linuxdrv_pci_dev *find_device(const void *object)
 {
     struct linuxdrv_pci_dev *d;
@@ -374,13 +384,116 @@ static void operation_put(struct linuxdrv_pci_dev *d)
     lock(); REQUIRE(d->operations); d->operations--; wake(d); retired = retire_lookup(d); unlock();
     dispose_device(retired);
 }
+static int pm_sleepable(void)
+{
+#ifdef _KERNEL
+    return !curthread->td_critnest && !curthread->td_intr_nesting_level &&
+        THREAD_CAN_SLEEP() && (read_rflags()&0x200);
+#else
+    return 1;
+#endif
+}
+int linuxdrv_pci_pm_active(void)
+{ int active;lock();active=power_session.owner!=0;unlock();return active; }
+static int pm_owned(void)
+{ return power_session.owner==thread_token() && !power_session.callback && !power_session.finishing; }
+static int bdf_after(struct linuxdrv_pci_dev *a,struct linuxdrv_pci_dev *b)
+{
+    if(a->spec.domain!=b->spec.domain)return a->spec.domain>b->spec.domain;
+    if(a->spec.bus!=b->spec.bus)return a->spec.bus>b->spec.bus;
+    if(a->spec.slot!=b->spec.slot)return a->spec.slot>b->spec.slot;
+    return a->spec.function>b->spec.function;
+}
+int linuxdrv_pci_pm_prepare_all(void)
+{
+    struct linuxdrv_pci_dev *d,**items,*value;unsigned i,j,count=0;int error=0;
+    if(!pm_sleepable())return -11;
+    lock();
+    if(!backend || power_session.owner || transactions)error=-16;
+    for(i=0;!error && i<MAX_DRIVERS;i++)if(drivers[i].object &&
+        (drivers[i].closing || drivers[i].registering || drivers[i].unregistering || drivers[i].probes))error=-16;
+    for(d=devices;!error && d;d=d->next)if(d->driver) {
+        if(d->failed || !d->probed || d->probe_owner || d->remove_owner || d->operations==UINT32_MAX || count==UINT32_MAX)error=-16;
+        else count++;
+    }
+    if(error) { unlock();return error; }
+    power_session.owner=thread_token();transactions++;unlock();
+    items=count ? ldrv_zalloc((size_t)count*sizeof(*items)) : NULL;
+    if(count && !items) {
+        lock();memset(&power_session,0,sizeof(power_session));transactions--;unlock();return -12;
+    }
+    lock();i=0;
+    for(d=devices;d;d=d->next)if(d->driver) {
+        REQUIRE(i<count && d->probed && !d->remove_owner);
+        d->operations++;d->pm_prepared=d->pm_suspended=d->pm_resume_attempted=0;d->pm_error=0;items[i++]=d;
+    }
+    REQUIRE(i==count);power_session.devices=items;power_session.count=count;power_session.callback=1;unlock();
+    /* Stable parent-bus/BDF order for the all-device prepare/complete phases.
+     * Actual suspend/resume order remains native newbus's responsibility. */
+    for(i=1;i<count;i++) {
+        value=items[i];j=i;while(j && bdf_after(items[j-1],value)) { items[j]=items[j-1];j--; }items[j]=value;
+    }
+    for(i=0;i<count;i++) {
+        d=items[i];
+        error=d->driver->pm[0] ? (int)linuxdrv_call1(d->driver->pm[0],(uintptr_t)d->object+A(PCI_DEV_DEVICE)) : 0;
+        if(error<0)break;
+        /* Positive prepare permits direct-complete only for a runtime-suspended
+         * device. This profile has no runtime PM, so it still suspends. */
+        lock();d->pm_prepared=1;power_session.prepared++;unlock();
+    }
+    lock();power_session.callback=0;unlock();
+    if(error<0) { (void)linuxdrv_pci_pm_complete_all();return error; }
+    return 0;
+}
+static int pm_device(struct linuxdrv_pci_dev *object,int resume)
+{
+    struct linuxdrv_pci_dev *d;void *function;int error;
+    if(!pm_sleepable())return -11;
+    lock();d=find_device(object);
+    if(!pm_owned() || !d || !d->pm_prepared || power_session.prepared!=power_session.count) { unlock();return -16; }
+    if(resume && !d->pm_suspended) { error=d->pm_error;unlock();return error; }
+    if((!resume && d->pm_suspended) || (resume && d->pm_resume_attempted)) { unlock();return -16; }
+    function=d->driver->pm[resume ? 3 : 2];power_session.callback=1;
+    if(resume)d->pm_resume_attempted=1;
+    unlock();error=function ? (int)linuxdrv_call1(function,(uintptr_t)d->object+A(PCI_DEV_DEVICE)) : 0;
+    if(error>0)error=-5;
+    lock();power_session.callback=0;d->pm_error=error;
+    if(resume) {
+        d->pm_suspended=0;
+        if(error)d->failed=1;
+    } else if(!error) { d->pm_suspended=1;d->pm_resume_attempted=0; }
+    unlock();return error;
+}
+int linuxdrv_pci_pm_suspend(struct linuxdrv_pci_dev *d) { return pm_device(d,0); }
+int linuxdrv_pci_pm_resume(struct linuxdrv_pci_dev *d) { return pm_device(d,1); }
+int linuxdrv_pci_pm_complete_all(void)
+{
+    struct linuxdrv_pci_dev **items,*d;unsigned i,count,prepared;int error=0;
+    if(!pm_sleepable())return -11;
+    lock();if(!power_session.owner) { unlock();return 0; }
+    if(!pm_owned()) { unlock();return -16; }
+    items=power_session.devices;count=power_session.count;prepared=power_session.prepared;
+    for(i=0;i<count;i++)if(items[i]->pm_suspended) { unlock();return -16; }
+    power_session.finishing=1;power_session.callback=1;unlock();
+    for(i=prepared;i>0;i--) {
+        d=items[i-1];
+        if(d->driver->pm[1])(void)linuxdrv_call1(d->driver->pm[1],(uintptr_t)d->object+A(PCI_DEV_DEVICE));
+    }
+    lock();
+    for(i=0;i<count;i++) {
+        d=items[i];REQUIRE(d->operations);d->operations--;d->pm_prepared=0;
+        if(!error)error=d->pm_error;wake(d);
+    }
+    memset(&power_session,0,sizeof(power_session));REQUIRE(transactions);transactions--;unlock();
+    ldrv_free(items);return error;
+}
 static int unregister_driver(void *object)
 {
     struct pci_registration *r = NULL;
-    struct linuxdrv_callback_ref *probe_lease, *remove_lease;
+    struct linuxdrv_callback_ref *probe_lease, *remove_lease,*pm_leases[4];
     uint64_t sequence;
     unsigned i;
-    lock();
+    lock();if(power_session.owner) { unlock();return -16; }
     for (i = 0; i < MAX_DRIVERS; i++) if (drivers[i].object == object) { r = &drivers[i]; break; }
     if (!r) { unlock(); return 0; }
     sequence = r->sequence;
@@ -411,10 +524,12 @@ static int unregister_driver(void *object)
         }
     }
     probe_lease = r->probe_lease; remove_lease = r->remove_lease;
+    memcpy(pm_leases,r->pm_leases,sizeof(pm_leases));
     memset(r, 0, sizeof(*r)); wake(r);
     transactions++;
     unlock();
     linuxdrv_callback_release(remove_lease); linuxdrv_callback_release(probe_lease);
+    for(i=0;i<4;i++)linuxdrv_callback_release(pm_leases[i]);
     lock(); transactions--; unlock();
     return 0;
 }
@@ -422,7 +537,7 @@ int linuxdrv_pci_register_driver(struct linuxdrv_pci_driver *object)
 {
     struct pci_registration registration, *r = NULL;
     const struct linuxdrv_pci_backend *b;
-    unsigned i; int error;
+    unsigned i; int error;void *pm;
     if (!object) return -22;
     memset(&registration, 0, sizeof(registration));
     registration.object = object;
@@ -430,13 +545,25 @@ int linuxdrv_pci_register_driver(struct linuxdrv_pci_driver *object)
     registration.probe = ldrv_ptr(object, A(PCI_DRIVER_PROBE));
     registration.remove = ldrv_ptr(object, A(PCI_DRIVER_REMOVE));
     if (!registration.ids || !registration.probe) return -22;
+    if(ldrv_ptr(object,A(PCI_DRIVER_LEGACY_SUSPEND)) || ldrv_ptr(object,A(PCI_DRIVER_LEGACY_RESUME)))return -95;
+    pm=ldrv_ptr(object,A(PCI_DRIVER_PM));
+    if(pm) {
+        /* Runtime, hibernation, late and noirq callbacks require their own
+         * native phases. Never silently ignore a nonempty unsupported slot. */
+        for(i=4;i<A(DEV_PM_OPS_SIZE)/sizeof(void *);i++)if(ldrv_ptr(pm,i*sizeof(void *)))return -95;
+        for(i=0;i<4;i++)registration.pm[i]=ldrv_ptr(pm,i*sizeof(void *));
+    }
     error = linuxdrv_callback_acquire(registration.probe, &registration.probe_lease);
     if (error) return error;
     if (registration.remove && (error = linuxdrv_callback_acquire(registration.remove, &registration.remove_lease))) {
         linuxdrv_callback_release(registration.probe_lease); return error;
     }
+    for(i=0;i<4;i++)if(registration.pm[i] &&
+        (error=linuxdrv_callback_acquire(registration.pm[i],&registration.pm_leases[i])))goto release;
     lock();
     if (closing(registration.probe) || closing(registration.remove) || closing_descriptor(object)) error = -16;
+    if(power_session.owner)error=-16;
+    for(i=0;i<4;i++)if(closing(registration.pm[i]))error=-16;
     if (registration_sequence == UINT64_MAX) error = -16;
     for (i = 0; i < MAX_DRIVERS; i++) if (drivers[i].object == object) error = -17;
     if (!error) for (i = 0; i < MAX_DRIVERS; i++) if (!drivers[i].object) { r = &drivers[i]; break; }
@@ -447,6 +574,8 @@ int linuxdrv_pci_register_driver(struct linuxdrv_pci_driver *object)
     } else b = NULL;
     unlock();
     if (error) {
+release:
+        for(i=0;i<4;i++)linuxdrv_callback_release(registration.pm_leases[i]);
         linuxdrv_callback_release(registration.remove_lease); linuxdrv_callback_release(registration.probe_lease);
         return error;
     }
@@ -471,6 +600,7 @@ int linuxdrv_pci_probe_device(const struct linuxdrv_pci_dev_spec *s, struct linu
     if (!candidate) return -12;
     lock();
     b = backend;
+    if(power_session.owner) { unlock();discard_device(candidate);return -16; }
     if (!b) { unlock(); discard_device(candidate); return -38; }
     for (i = 0; i < MAX_DRIVERS; i++) if ((id = match(&drivers[i], s))) { r = &drivers[i]; break; }
     if (!r) { unlock(); discard_device(candidate); return -19; }
@@ -863,7 +993,7 @@ static void pci_free_irq(void *object, unsigned vector, void *cookie)
 int linuxdrv_pci_remove_device(struct linuxdrv_pci_dev *object)
 {
     struct linuxdrv_pci_dev *d; unsigned i; int error = 0;
-    lock(); d = find_device(object);
+    lock();if(power_session.owner) { unlock();return -16; } d = find_device(object);
     if (!managed(d) || (d->probe_owner && d->probe_owner != thread_token())) { unlock(); return -19; }
     if (d->remove_owner && d->remove_owner != thread_token()) { unlock(); return -16; }
     d->remove_owner = thread_token();
@@ -902,6 +1032,15 @@ unsigned linuxdrv_pci_failed_probe_count(void)
 { struct linuxdrv_pci_dev *d; unsigned n = 0; lock(); for (d = devices; d; d = d->next) if (d->probe_failed) n++; unlock(); return n; }
 static int register_driver(void *drv, void *owner, const char *name)
 { (void)owner; (void)name; return linuxdrv_pci_register_driver(drv); }
+static int registration_owned(struct pci_registration *r,const struct linuxdrv_loaded_module *m)
+{
+    unsigned i;
+    if(in_range((uintptr_t)r->object,(uintptr_t)m->arena_base,m->arena_size) ||
+        in_range((uintptr_t)r->probe,(uintptr_t)m->exec_base,m->exec_size) ||
+        in_range((uintptr_t)r->remove,(uintptr_t)m->exec_base,m->exec_size))return 1;
+    for(i=0;i<4;i++)if(in_range((uintptr_t)r->pm[i],(uintptr_t)m->exec_base,m->exec_size))return 1;
+    return 0;
+}
 static int prepare_unload(const struct linuxdrv_loaded_module *m)
 {
     unsigned i; int error;
@@ -911,10 +1050,7 @@ static int prepare_unload(const struct linuxdrv_loaded_module *m)
         void *object = NULL;
         uint64_t sequence = 0;
         lock();
-        for (i = 0; i < MAX_DRIVERS; i++) if (drivers[i].object &&
-            (in_range((uintptr_t)drivers[i].object, (uintptr_t)m->arena_base, m->arena_size) ||
-             in_range((uintptr_t)drivers[i].probe, (uintptr_t)m->exec_base, m->exec_size) ||
-             in_range((uintptr_t)drivers[i].remove, (uintptr_t)m->exec_base, m->exec_size)) &&
+        for (i = 0; i < MAX_DRIVERS; i++) if (drivers[i].object && registration_owned(&drivers[i],m) &&
              drivers[i].sequence > sequence) { object = drivers[i].object; sequence = drivers[i].sequence; }
         unlock();
         if (!object) return 0;

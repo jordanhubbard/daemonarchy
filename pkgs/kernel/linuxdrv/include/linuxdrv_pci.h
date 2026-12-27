@@ -10,7 +10,7 @@
 extern "C" {
 #endif
 
-#define DAEMONARCHY_LINUXDRV_PCI_KBI_VERSION 4
+#define DAEMONARCHY_LINUXDRV_PCI_KBI_VERSION 5
 #define LINUXDRV_PCI_BACKEND_ABI_VERSION 4U
 
 struct linuxdrv_pci_dev;
@@ -108,6 +108,15 @@ struct linuxdrv_pci_dev *linuxdrv_pci_dev_get(struct linuxdrv_pci_dev *);
 void linuxdrv_pci_dev_put(struct linuxdrv_pci_dev *);
 const struct linuxdrv_device_external_ops *linuxdrv_pci_device_ops(void);
 void linuxdrv_pci_drain_disposals(void);
+/* Selected prepare/complete/suspend/resume profile. A session freezes PCI
+ * binding/removal, prepares every live device before native suspension, and
+ * keeps registrations/code alive until every resume and complete finishes.
+ * Calls are sleepable and belong to one native power-transition thread. */
+int linuxdrv_pci_pm_prepare_all(void);
+int linuxdrv_pci_pm_suspend(struct linuxdrv_pci_dev *);
+int linuxdrv_pci_pm_resume(struct linuxdrv_pci_dev *);
+int linuxdrv_pci_pm_complete_all(void);
+int linuxdrv_pci_pm_active(void);
 
 #ifdef __cplusplus
 }

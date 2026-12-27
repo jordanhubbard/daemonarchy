@@ -2860,6 +2860,120 @@ performance acceptance remain open. The three existing Literate AI gate
 failures/two skips and five unrelated documentation failures remain disclosed;
 no lifecycle receipt or hardware acceptance is invented.
 
+## PCI power phases needed by device links (2026-12-26)
+
+The selected T2 transport and audio use prepare, suspend, resume and complete
+callbacks. Audio prepare must disable remote access before any USB/controller
+suspend, and transport complete must run after device resume while users remain
+stopped. PCI native/facet version 5 now copies and leases these four callbacks
+rather than ignoring the PM descriptor. The backend vtable remains ABI 4.
+Device links themselves, IRQ masking and USB integration remain open.
+
+The retained Core module's DWARF and independently compiled pinned 6.12.6 headers
+agree on a 184-byte `dev_pm_ops`, its first four pointer offsets 0/8/16/24,
+and the nested PCI driver PM pointer at byte 224. Legacy PCI suspend/resume
+pointers are at 32/40. Unsupported nonempty runtime, late/noirq and hibernation
+slots and legacy PCI PM callbacks are refused. Positive prepare does not bypass
+suspend because this selected profile does not implement runtime suspension.
+
+The original Linux v6.12.6 power dispatcher remains retained separately:
+`gregkh/linux` `drivers/base/power/main.c`, git blob
+`4a67e83300e164cfcaf216004df3786de3597369`, SHA-256
+`2283612fd5342b39439b39870f64e014e073c030a3ea1cdbd9d2c003f2d1069f`.
+The v6.12 reference has identical bytes. No Linux implementation is linked into
+the native bridge or its test KLDs.
+
+A single sleepable power session freezes PCI binding/removal and retains every
+live managed device. It prepares all devices before accepting native suspend
+calls, lets newbus execute the real per-device suspend/resume order, and calls
+complete in reverse prepare order only after all successful suspends have received their
+resume phase. Reentry and other transition threads are refused. Failed prepare
+unwinds the prepared prefix; failed suspend retains the native rollback path.
+Resume errors remain observable and fault the device so a new power cycle
+cannot silently reuse it before removal. Callback identity is copied and all
+four function owners retain code leases. Unloading an ELF that owns only a PM
+callback still finds and detaches its registration before foreign exit.
+
+FreeBSD's general power-resume event occurs after processes resume. A new
+version-1 kernel phase, `power_device_resume`, is emitted by ACPI after device
+resume or failed-suspend rollback, while topology remains locked and before
+filesystems/users resume. The read-only version symbol is a strong import of
+PCI 5, so older kernels refuse it during linking. All native PCI consumers now
+require module version 5, preventing PCI 4 from bypassing these semantics.
+
+Validation:
+
+- Pinned header/type assertions and public C++ headers pass. The Linux header
+  compilation retains its eleven known GCC-configuration/Clang warnings.
+- Controller and native ASan/UBSan and TSan cover normal/positive prepare,
+  callback copy/lease ownership, unsupported profiles, preparation unwind,
+  suspended-session retention, suspend/resume errors, reentry and concurrent
+  removal/unload. Twenty-one native build targets and nineteen Bazel tests
+  (three executed, sixteen cached) pass, with five zero-CRC-error binary audits.
+  These power changes do not reduce the thirty distinct missing kernel imports.
+  Build task `1798352355-9d73c2ee` and qualification
+  `1798352489-9aa8f093` pass against the selected compatibility snapshot.
+- The older-kernel guest refuses PCI 5 at its missing phase symbol and then
+  unloads Core/loader/common cleanly. A separate guest refuses the new ALSA
+  consumer with PCI 4 at its version dependency and also unloads cleanly.
+- The first native module build failed for a missing event-handler include;
+  explicit includes fix it. The first negative guest observed the correct
+  refusal but its harness failed because rescue lacks grep; the corrected guest
+  exits zero. The initial mixed image stopped before creation when replacing a
+  read-only staged file; the corrected stage selects the old PCI copy directly.
+- The first kernel build exhausted its 512 MiB Java heap after 12,590 actions.
+  Its inputs and cached outputs are retained. The same 55,077-input snapshot is
+  resumed with installed-Bazel options to discard analysis/incremental state,
+  retaining jobs=2, memory=1024 and JVM=512 limits. Task
+  `1798353150-c08830ba` passes kernel and plan in 1,152.89 seconds with 12,753
+  action-cache hits and 4,822 executed/internal actions. The original Java-heap
+  failure (`1798351448-c47f0ae4`) remains a failed result, not a timeout.
+
+The first positive guest exits zero with all power and prior regression markers.
+The native fixture calls real Linux-target functions through newbus
+`BUS_SUSPEND_CHILD`/`BUS_RESUME_CHILD`, with sleeping callbacks, mutated descriptor
+storage, positive prepare, preparation/suspension/resume failures, failed init,
+and a refused attempt to unload the active callback's ELF. It repeats the manual
+suite after test-KLD reload. During a real ACPI `suspend_to_idle` cycle with
+`debug.acpi.suspend_bounce=1`, it checks that complete runs with topology locked
+and a selected user process still marked `P_TOTAL_STOP`. The general resume
+notification sees the exact prepare/suspend/resume/complete sequence and a closed
+session. This proves the native kernel completion boundary in device-test mode;
+it is not a physical sleep/wake result.
+
+A further guest revealed that PCI was automatically unloaded after its final
+consumer was removed; its harness then failed by requesting a second unload.
+Those logs and bytes are retained. The corrected final guest verifies that PCI
+is absent, reloads PCI 5 and ALSA, and passes another full PM manual suite. It
+also repeats the namespace/device/IRQ checks, actual EDU INTx/MSI delivery,
+DMA/SG lifetime, exact 65,536-byte native PCM playback and fault/reopen recovery,
+jack events/burst, strict runtime/compiler/clock flags, positive/negative NTP
+slew and writable ZFS. No panic or sleep/lock-order warning is accepted.
+
+Selected SHA-256 identities (image measured before boot):
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Guest image | `18fa90243492fcc2069c0556f0200dc544ef7f69ba8d529ccf2f5880f01bfcd1` |
+| Selected kernel | `30b8f1eda3a5a3e85354effd130020dc958e755af2809504812d4a0a78e0dccf` |
+| Matching full kernel | `731a082ae73cbf75469a287310e90b8888ebb860cda362a406106ca093701d58` |
+| Matching kernel debug | `dc644cfd745a57c585f2885760f1e7bac50965205cb84d8f6ab052d28643208d` |
+| Core provider | `0ad427f8ce331bfe14b187d1c703e4a6312d5faf0821c6d81fa9cbd598d65b21` |
+| PCI 5 provider | `f7301f5d1a92b66a69ed8338d82350e66f1f371276b3d7718ec856230085fd54` |
+| ALSA provider | `cc1e3cde1e079acfa78a3929a69dfbe10f3e86b6b31990e859f4d000e472ad42` |
+| Loader | `bd266ad7ef621a9c7df2099adfb18fb168ce4b77851c7e787391ba503b536122` |
+| Native PM fixture | `187daf60b04276f311db6b06989fd5e02f8a47522baf7d775e1cd457651df909` |
+
+The separately frozen kernel snapshot retains 55,077 inputs; compatibility build
+and test inputs retain 40,691. Final documentation synchronization rechecks both
+snapshots and compares all twenty-one selected module/helper outputs exactly.
+The physical Mac remains unreachable and native BCE keeps ownership. Managed
+device-link power/removal ordering, IRQ masking, USB HCD/URB integration,
+full-stack initialization, physical speaker/headphone routing/listening, camera
+frames, sleep/wake and performance acceptance remain open. Existing Literate AI
+and documentation gate failures remain disclosed; no passing lifecycle receipt
+or complete-platform acceptance is fabricated.
+
 ## Remaining implementation and acceptance
 
 1. Qualify real T2 PCM buffering/routing and USB asynchronous buffer/callback

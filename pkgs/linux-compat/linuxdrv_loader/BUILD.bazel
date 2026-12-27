@@ -415,3 +415,38 @@ kmod(
     export_syms_kind = "no",
     tags = ["manual"],
 )
+
+genrule(
+    name = "native_pm_test_source",
+    testonly = True,
+    srcs = [
+        "native_pm_fixture.c",
+        "native_pm_probe.c.in",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h",
+    ],
+    outs = ["native_pm_probe.c"],
+    cmd = """set -eu
+work=$$(mktemp -d "$${TMPDIR:-/tmp}/linuxdrv-pm.XXXXXX")
+trap 'rm -rf "$$work"' EXIT
+cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
+  -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fno-stack-protector -fno-asynchronous-unwind-tables \\
+  -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h) \\
+  -c $(location native_pm_fixture.c) -o "$$work/fixture.ko"
+readelf -r "$$work/fixture.ko" > "$$work/relocations"
+grep -q R_X86_64_32S "$$work/relocations"
+python3 -c 'import pathlib,sys; b=pathlib.Path(sys.argv[1]).read_bytes(); pathlib.Path(sys.argv[3]).write_text("static const unsigned char native_fixture[] = {" + ",".join(str(x) for x in b) + "};\\n" + pathlib.Path(sys.argv[2]).read_text())' "$$work/fixture.ko" $(location native_pm_probe.c.in) $@
+""",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+
+kmod(
+    name = "linuxdrv_pm_test",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:native_pm_probe.c", "g:bus_if.h"],
+    m_files = {"bus_if": "kern/bus_if.m"},
+    local = [":native_pm_test_source"],
+    export_syms_kind = "no",
+    tags = ["manual"],
+)

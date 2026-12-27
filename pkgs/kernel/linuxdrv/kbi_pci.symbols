@@ -29,3 +29,9 @@ pci_irq_vector
 
 linuxdrv_pci_device_ops
 linuxdrv_pci_drain_disposals
+
+linuxdrv_pci_pm_prepare_all
+linuxdrv_pci_pm_suspend
+linuxdrv_pci_pm_resume
+linuxdrv_pci_pm_complete_all
+linuxdrv_pci_pm_active

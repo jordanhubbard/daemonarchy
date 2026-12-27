@@ -7,6 +7,8 @@
 #include <sys/kernel.h>
 #include <sys/malloc.h>
 #include <sys/module.h>
+#include <sys/eventhandler.h>
+#include <sys/power.h>
 #include <sys/rman.h>
 #include <sys/lock.h>
 #include <sys/sx.h>
@@ -98,6 +100,41 @@ static int binary_detach(device_t dev)
     error=linuxdrv_pci_remove_device(sc->linux_dev);
     if(!error) sc->linux_dev=NULL;
     return error<0 ? -error : error;
+}
+static int native_pm_error;
+static eventhandler_tag suspend_tag,complete_tag;
+static void native_pm_prepare(void *argument,enum power_stype stype)
+{
+    (void)argument;
+    if(stype!=POWER_STYPE_STANDBY && stype!=POWER_STYPE_FW_SUSPEND && stype!=POWER_STYPE_SUSPEND_TO_IDLE)
+        __atomic_store_n(&native_pm_error,-95,__ATOMIC_RELEASE);
+    else __atomic_store_n(&native_pm_error,linuxdrv_pci_pm_prepare_all(),__ATOMIC_RELEASE);
+    if(__atomic_load_n(&native_pm_error,__ATOMIC_ACQUIRE))printf("linuxdrv_pci: prepare failed: %d\n",__atomic_load_n(&native_pm_error,__ATOMIC_ACQUIRE));
+}
+static void native_pm_complete(void *argument,enum power_stype stype)
+{
+    int error;(void)argument;(void)stype;
+    error=linuxdrv_pci_pm_complete_all();
+    if(error)printf("linuxdrv_pci: power completion failed: %d\n",error);
+    __atomic_store_n(&native_pm_error,0,__ATOMIC_RELEASE);
+}
+static int binary_suspend(device_t dev)
+{
+    struct binary_pci_softc *sc=device_get_softc(dev);int error;
+    error=__atomic_load_n(&native_pm_error,__ATOMIC_ACQUIRE);if(error)return -error;
+    /* Require the earlier all-device prepare event, including aborted cycles. */
+    if(!linuxdrv_pci_pm_active())return EOPNOTSUPP;
+    error=bus_generic_suspend(dev);if(error)return error;
+    error=linuxdrv_pci_pm_suspend(sc->linux_dev);
+    if(error)(void)bus_generic_resume(dev);
+    return error<0 ? -error : error;
+}
+static int binary_resume(device_t dev)
+{
+    struct binary_pci_softc *sc=device_get_softc(dev);int error;
+    error=linuxdrv_pci_pm_resume(sc->linux_dev);
+    if(error) { device_printf(dev,"Linux resume failed: %d\n",error);return error<0 ? -error : error; }
+    return bus_generic_resume(dev);
 }
 static int native_rescan(void)
 {
@@ -514,10 +551,22 @@ static const struct linuxdrv_pci_backend native_backend={
 };
 int linuxdrv_pci_freebsd_init(void)
 {
-    int error=linuxdrv_pci_set_backend(&native_backend);
+    int error;
+    if(power_device_resume_phase_version!=1)return -95;
+    error=linuxdrv_pci_set_backend(&native_backend);
     if(!error) {
         error=linuxdrv_dma_set_backend(&native_dma_backend);
         if(error) (void)linuxdrv_pci_set_backend(NULL);
+    }
+    if(!error && !suspend_tag) {
+        suspend_tag=EVENTHANDLER_REGISTER(power_suspend,native_pm_prepare,NULL,EVENTHANDLER_PRI_ANY);
+        complete_tag=EVENTHANDLER_REGISTER(power_device_resume,native_pm_complete,NULL,EVENTHANDLER_PRI_ANY);
+        if(!suspend_tag || !complete_tag) {
+            if(suspend_tag)EVENTHANDLER_DEREGISTER(power_suspend,suspend_tag);
+            if(complete_tag)EVENTHANDLER_DEREGISTER(power_device_resume,complete_tag);
+            suspend_tag=complete_tag=NULL;
+            (void)linuxdrv_dma_set_backend(NULL);(void)linuxdrv_pci_set_backend(NULL);error=-12;
+        }
     }
     return error;
 }
@@ -527,11 +576,17 @@ int linuxdrv_pci_freebsd_fini(void)
     if(error) return error;
     error=linuxdrv_pci_set_backend(NULL);
     if(error) (void)linuxdrv_dma_set_backend(&native_dma_backend);
+    else {
+        if(suspend_tag)EVENTHANDLER_DEREGISTER(power_suspend,suspend_tag);
+        if(complete_tag)EVENTHANDLER_DEREGISTER(power_device_resume,complete_tag);
+        suspend_tag=complete_tag=NULL;__atomic_store_n(&native_pm_error,0,__ATOMIC_RELEASE);
+    }
     return error;
 }
 static device_method_t binary_methods[]={
     DEVMETHOD(device_probe,binary_probe), DEVMETHOD(device_attach,binary_attach),
-    DEVMETHOD(device_detach,binary_detach), DEVMETHOD_END
+    DEVMETHOD(device_detach,binary_detach),
+    DEVMETHOD(device_suspend,binary_suspend), DEVMETHOD(device_resume,binary_resume), DEVMETHOD_END
 };
 static driver_t binary_driver={"linuxdrv_pci",binary_methods,sizeof(struct binary_pci_softc)};
 DRIVER_MODULE(linuxdrv_pci,pci,binary_driver,0,0);
