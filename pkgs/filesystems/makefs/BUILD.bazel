@@ -15,11 +15,11 @@ exports_files([
     "makefs.8",
 ])
 
-# --- usr.sbin/makefs/Makefile (MK_ZFS yes, MK_TESTS no), with cd9660/ ffs/ msdos/ zfs/ Makefile.inc ---
+# --- usr.sbin/makefs/Makefile (MK_ZFS no: the ZFS image writer needs stand/libsa headers and is not used by the installer media; MK_TESTS no) ---
 # SRCS cd9660.c ffs.c makefs.c msdos.c mtree.c walk.c zfs.c; contrib/mtree getid.c misc.c spec.c; contrib/mknod pack_dev.c; CFLAGS -I . -I contrib/mtree
 # -I contrib/mknod -I lib/libnetbsd -DHAVE_STRUCT_STAT_ST_FLAGS=1; LIBADD=netbsd util sbuf (netbsd is internal: linked in from source; util and sbuf shared by path).
 # cd9660: -I sys/fs/cd9660. ffs: ffs_tables.c from sys/ufs/ffs. msdos: mkfs_msdos.c from sbin/newfs_msdos, -DMAKEFS -D_WANT_MSDOSFS_INTERNALS -I sys/fs/msdosfs
-# -I sbin/newfs_msdos. zfs: -I zfs -I stand/libsa -I sys/cddl/boot -DHAVE_ZFS, nvlist.c from stand/libsa/zfs (-I stand/libsa).
+# -I sbin/newfs_msdos.
 _MAKEFS_LIBS = [
     "//pkgs/libc/libutil:libutil.so.10",
     "//pkgs/libc/libsbuf:libsbuf.so.6",
@@ -28,20 +28,17 @@ _MAKEFS_LIBS = [
 cc_binary(
     name = "makefs",
     srcs = [
-        "cd9660.c", "ffs.c", "makefs.c", "msdos.c", "mtree.c", "walk.c", "zfs.c",
+        "cd9660.c", "ffs.c", "makefs.c", "msdos.c", "mtree.c", "walk.c",
         "cd9660/cd9660_strings.c", "cd9660/cd9660_debug.c", "cd9660/cd9660_eltorito.c", "cd9660/cd9660_write.c", "cd9660/cd9660_conversion.c", "cd9660/iso9660_rrip.c",
         "ffs/ffs_alloc.c", "ffs/ffs_balloc.c", "ffs/ffs_bswap.c", "ffs/ffs_subr.c", "ffs/ufs_bmap.c", "ffs/buf.c", "ffs/mkfs.c",
         "//pkgs/kernel/core/ufs/ffs:ffs_tables.c",
         "msdos/msdosfs_conv.c", "msdos/msdosfs_denode.c", "msdos/msdosfs_fat.c", "msdos/msdosfs_lookup.c", "msdos/msdosfs_vnops.c", "msdos/msdosfs_vfsops.c",
         "//pkgs/filesystems/newfs_msdos:mkfs_msdos.c",
-        "zfs/dsl.c", "zfs/fs.c", "zfs/objset.c", "zfs/vdev.c", "zfs/zap.c",
-        "//pkgs/boot/stand:libsa/zfs/nvlist.c",
         "//pkgs/devel/mtree:getid.c", "//pkgs/devel/mtree:misc.c", "//pkgs/devel/mtree:spec.c",
-    ] + glob(["*.h", "cd9660/*.h", "ffs/*.h", "msdos/*.h", "zfs/*.h", "sys/*.h"]) + [
+    ] + glob(["*.h", "cd9660/*.h", "ffs/*.h", "msdos/*.h", "sys/*.h"]) + [
         "//pkgs/devel/mtree:mtree_hdrs",
         "//pkgs/devel/mknod:mknod_srcs",
-        "//pkgs/boot/stand:stand_hdrs",
-        "//pkgs/kernel/core:makefs_msdosfs_hdrs",
+        "//pkgs/kernel/core:makefs_kernel_hdrs",
         "//pkgs/filesystems/newfs_msdos:newfs_msdos_hdrs",
     ],
     copts = [
@@ -55,10 +52,6 @@ cc_binary(
         "-D_WANT_MSDOSFS_INTERNALS",
         "-Ipkgs/kernel/core/fs/msdosfs",
         "-Ipkgs/filesystems/newfs_msdos",
-        "-Ipkgs/filesystems/makefs/zfs",
-        "-Ipkgs/boot/stand/libsa",
-        "-Ipkgs/kernel/core/cddl/boot",
-        "-DHAVE_ZFS",
     ],
     deps = [
         "//pkgs/libc/libnetbsd:netbsd",

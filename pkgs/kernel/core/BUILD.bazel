@@ -118,10 +118,10 @@ filegroup(
 )
 # --- end test programs ---
 
-# usr.sbin/makefs compiles with -I sys/fs/msdosfs (bpb.h, fat.h, msdosfsmount.h, bootsect.h).
+# usr.sbin/makefs compiles with -I sys/fs/msdosfs (bpb.h, fat.h, msdosfsmount.h, bootsect.h) and -I sys/fs/cd9660 (iso.h, cd9660_rrip.h).
 filegroup(
-    name = "makefs_msdosfs_hdrs",
-    srcs = glob(["fs/msdosfs/*.h"]),
+    name = "makefs_kernel_hdrs",
+    srcs = glob(["fs/msdosfs/*.h", "fs/cd9660/*.h"]),
     visibility = ["//visibility:public"],
 )
 
