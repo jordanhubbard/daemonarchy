@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libgphoto2-2.5.33.tar.xz",
+ "sha256": "28825f767a85544cb58f6e15028f8e53a5bb37a62148b3f1708b524781c3bef2",
+ "strip_prefix": "libgphoto2-2.5.33",
+ "version": "2.5.33",
+ "license": "LGPL21+",
+ "origin": "graphics/libgphoto2",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "1adfdf8841b745f96b0ddef9a62fc6775ccf7bf6b9d8b563ff4f679c6063726b"
+}

@@ -1,0 +1,24 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/htacg/tidy-html5/tar.gz/5.8.0",
+ "sha256": "59c86d5b2e452f63c5cdb29c866a12a4c55b1741d7025cf2f3ce0cde99b0660e",
+ "strip_prefix": "tidy-html5-5.8.0",
+ "version": "5.8.0",
+ "license": "MIT",
+ "origin": "www/tidy-html5",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt",
+  "patches/patch-tidy.pc.cmake.in"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "e7aacbfe1effc6ddf4b86c13c61f2a2a4bae4c0932737c9210d316a148a586c1",
+ "dropped_files": [
+  ".gitignore",
+  "build/cmake/.gitignore",
+  "build/win64/.gitignore",
+  "localize/.gitignore",
+  "man/.gitignore"
+ ]
+}

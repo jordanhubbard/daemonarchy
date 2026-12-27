@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/xorg/util/bdftopcf-1.1.2.tar.xz",
+ "version": "1.1.2",
+ "license": "MIT",
+ "origin": "x11-fonts/bdftopcf",
+ "package": "//pkgs/x11-fonts/bdftopcf",
+ "tarball_sha256": "bc60be5904330faaa3ddd2aed7874bee2f29e4387c245d6787552f067eb0523a",
+ "imported_patches": [],
+ "result_digest": "f6b8c58cddafab0c186b3250b7fb38ca8ed9bf2014ba211bf079fd51fbaf46d9",
+ "dropped_build_files": []
+}

@@ -1,0 +1,45 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libslirp-v4.9.5.tar.bz2",
+ "sha256": "4f59df896cb345ea76d7f68b1e820872feaa9d8255a6761f6bf8a0f2d5144bcd",
+ "strip_prefix": "libslirp-v4.9.5",
+ "version": "v4.9.5",
+ "license": "BSD3CLAUSE",
+ "origin": "net/libslirp",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-src_libslirp.h"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "f09fe2a797fae991bca9e88e4ba52b4f8b3a40b71bcf82114737d42674e35926",
+ "dropped_files": [
+  ".gitignore"
+ ],
+ "dropped_symlinks": [
+  [
+   "fuzzing/IN_tcp-d",
+   "IN_tcp"
+  ],
+  [
+   "fuzzing/IN_tcp-h",
+   "IN_tcp"
+  ],
+  [
+   "fuzzing/IN_tcp6-d",
+   "IN_tcp6"
+  ],
+  [
+   "fuzzing/IN_tcp6-h",
+   "IN_tcp6"
+  ],
+  [
+   "fuzzing/IN_udp-h",
+   "IN_udp"
+  ],
+  [
+   "fuzzing/IN_udp6-h",
+   "IN_udp6"
+  ]
+ ]
+}

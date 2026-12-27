@@ -1,0 +1,151 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<title>Using Chafa in your application: Chafa Reference Manual</title>
+<meta name="generator" content="DocBook XSL Stylesheets Vsnapshot">
+<link rel="home" href="index.html" title="Chafa Reference Manual">
+<link rel="up" href="ch01.html" title="Overview">
+<link rel="prev" href="chafa-building.html" title="Compiling the Chafa package">
+<link rel="next" href="ch02.html" title="Chafa C API">
+<meta name="generator" content="GTK-Doc V1.34.0 (XML mode)">
+<link rel="stylesheet" href="style.css" type="text/css">
+</head>
+<body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF">
+<table class="navigation" id="top" width="100%" summary="Navigation header" cellpadding="2" cellspacing="5"><tr valign="middle">
+<td width="100%" align="left" class="shortcuts"></td>
+<td><a accesskey="h" href="index.html"><img src="home.png" width="16" height="16" border="0" alt="Home"></a></td>
+<td><a accesskey="u" href="ch01.html"><img src="up.png" width="16" height="16" border="0" alt="Up"></a></td>
+<td><a accesskey="p" href="chafa-building.html"><img src="left.png" width="16" height="16" border="0" alt="Prev"></a></td>
+<td><a accesskey="n" href="ch02.html"><img src="right.png" width="16" height="16" border="0" alt="Next"></a></td>
+</tr></table>
+<div class="refentry">
+<a name="chafa-using"></a><div class="titlepage"></div>
+<div class="refnamediv"><table width="100%"><tr>
+<td valign="top">
+<h2><span class="refentrytitle">Using Chafa in your application</span></h2>
+<p>Using Chafa in your application — How to use Chafa</p>
+</td>
+<td class="gallery_image" valign="top" align="right"></td>
+</tr></table></div>
+<div class="refsect1">
+<a name="id-1.2.3.3"></a><h2>Compiling your application</h2>
+<p>
+To compile an application using Chafa, you need to tell the compiler
+where to find the Chafa header files and libraries. This is done with the
+<span class="application">pkg-config</span> utility.
+</p>
+<p>
+The following interactive shell session demonstrates how
+<span class="application">pkg-config</span> is used (the actual output on
+your system may be different):
+</p>
+<pre class="programlisting">
+$ pkg-config --cflags chafa
+-I/usr/include/chafa -I/usr/include/glib-2.0 -I/usr/lib64/glib-2.0/include
+$ pkg-config --libs chafa
+-lm -lchafa -lglib-2.0
+</pre>
+<p>
+</p>
+<p>
+See the <a class="ulink" href="http://www.freedesktop.org/wiki/Software/pkg-config" target="_top">pkg-config website</a>
+for more information about <span class="application">pkg-config</span>.
+</p>
+<p>
+The simplest way to compile a program is to use the command
+substitution feature of the shell. If you enclose a command in
+backticks (<span class="emphasis"><em>not single quotes</em></span>), then its
+output will be substituted into the command line before execution.
+So to compile Hello, World program using Chafa you would type the
+following:
+</p>
+<pre class="programlisting">
+$ cc hello.c `pkg-config --cflags --libs chafa` -o hello
+</pre>
+<p>
+</p>
+<div class="note"><p>
+Note that the name of the file must come before the other options
+(such as <span class="emphasis"><em>pkg-config</em></span>), or else you may get an
+error from the linker.
+</p></div>
+<p>
+When using Chafa in your program, you only need to include the toplevel
+header <code class="filename">chafa.h</code>. 
+</p>
+</div>
+<div class="refsect1">
+<a name="id-1.2.3.4"></a><h2>An example</h2>
+<p>
+The following program turns a 3x3 red X stored in a const array into an
+ANSI string and prints it to stdout. It can be compiled as described in the
+previous section and run without arguments.
+</p>
+<p>
+Note that it will output UTF-8 regardless of the current locale.
+</p>
+<pre class="programlisting">
+#include &lt;chafa.h&gt;
+#include &lt;stdio.h&gt;
+
+#define PIX_WIDTH 3
+#define PIX_HEIGHT 3
+#define N_CHANNELS 4
+
+int
+main (int argc, char *argv [])
+{
+    const guint8 pixels [PIX_WIDTH * PIX_HEIGHT * N_CHANNELS] =
+    {
+        0xff, 0x00, 0x00, 0xff, 0x00, 0x00, 0x00, 0xff, 0xff, 0x00, 0x00, 0xff,
+        0x00, 0x00, 0x00, 0xff, 0xff, 0x00, 0x00, 0xff, 0x00, 0x00, 0x00, 0xff,
+        0xff, 0x00, 0x00, 0xff, 0x00, 0x00, 0x00, 0xff, 0xff, 0x00, 0x00, 0xff
+    };
+    ChafaSymbolMap *symbol_map;
+    ChafaCanvasConfig *config;
+    ChafaCanvas *canvas;
+    GString *gs;
+
+    /* Specify the symbols we want */
+    symbol_map = chafa_symbol_map_new ();
+    chafa_symbol_map_add_by_tags (symbol_map, CHAFA_SYMBOL_TAG_ALL);
+
+    /* Set up a configuration with the symbols and the canvas size in characters */
+    config = chafa_canvas_config_new ();
+    chafa_canvas_config_set_geometry (config, 40, 20);
+    chafa_canvas_config_set_symbol_map (config, symbol_map);
+
+    /* Create canvas */
+    canvas = chafa_canvas_new (config);
+
+    /* Draw pixels to canvas */
+    chafa_canvas_draw_all_pixels (canvas,
+                                  CHAFA_PIXEL_RGBA8_UNASSOCIATED,
+                                  pixels,
+                                  PIX_WIDTH,
+                                  PIX_HEIGHT,
+                                  PIX_WIDTH * N_CHANNELS);
+
+    /* Generate a string that will show the canvas contents on a terminal */
+    gs = chafa_canvas_print (canvas, NULL);
+
+    /* Print the string */
+    fwrite (gs-&gt;str, sizeof (char), gs-&gt;len, stdout);
+    fputc ('\n', stdout);
+
+    /* Free resources */
+    g_string_free (gs, TRUE);
+    chafa_canvas_unref (canvas);
+    chafa_canvas_config_unref (config);
+    chafa_symbol_map_unref (symbol_map);
+
+    return 0;
+}
+</pre>
+</div>
+</div>
+<div class="footer">
+<hr>Generated by GTK-Doc V1.34.0</div>
+</body>
+</html>

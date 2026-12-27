@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/xorg/util/makedepend-1.0.10.tar.xz",
+ "sha256": "f278c4686285d70292c03f7339cc3c0a811fc6c4bf9c053906d0a5732eac9138",
+ "strip_prefix": "makedepend-1.0.10",
+ "version": "1.0.10",
+ "license": "MIT",
+ "origin": "devel/makedepend",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "fd7a2c7f37e7ad1dc3b313d3112977994e099296ec7cfe64440bd81a838f8233"
+}

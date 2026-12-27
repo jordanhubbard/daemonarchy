@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/xorg/util/bdftopcf-1.1.2.tar.xz",
+ "sha256": "bc60be5904330faaa3ddd2aed7874bee2f29e4387c245d6787552f067eb0523a",
+ "strip_prefix": "bdftopcf-1.1.2",
+ "version": "1.1.2",
+ "license": "MIT",
+ "origin": "x11-fonts/bdftopcf",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "f6b8c58cddafab0c186b3250b7fb38ca8ed9bf2014ba211bf079fd51fbaf46d9"
+}

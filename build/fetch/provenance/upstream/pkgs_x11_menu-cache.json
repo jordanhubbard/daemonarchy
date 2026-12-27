@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/menu-cache-1.1.0.tar.xz",
+ "version": "1.1.0",
+ "license": "LGPL21+",
+ "origin": "x11/menu-cache",
+ "package": "//pkgs/x11/menu-cache",
+ "tarball_sha256": "ed02eb459dcb398f69b9fa5bf4dd813020405afc84331115469cdf7be9273ec7",
+ "imported_patches": [
+  "patches/patch-menu-cache-gen_menu-tags.h"
+ ],
+ "result_digest": "64a8875a199b17454ad32784b48d47417ecb06bde6910f218259819cc376f1ef",
+ "dropped_build_files": []
+}

@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/dirkvdb/ffmpegthumbnailer/tar.gz/v2.3.1",
+ "sha256": "0691647dc054179c358794c643a0968f796d23c015d02283e6ce2cf4173d2e0a",
+ "strip_prefix": "ffmpegthumbnailer-2.3.1",
+ "version": "v2.3.1",
+ "license": "GPLv2+",
+ "origin": "multimedia/ffmpegthumbnailer",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "1c29e1b831ea5c1680d0642bf9d316c15dc6f1f90ea9ea5b71e6cbaaa36b6b1b",
+ "dropped_files": [
+  ".gitignore",
+  "kffmpegthumbnailer/.gitignore",
+  "test/test_\u041a\u0440\u0443\u0433\u043e\u043c_\u0448\u0443\u043c\u0435\u043b.flv"
+ ]
+}

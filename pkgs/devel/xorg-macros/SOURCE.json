@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/xorg/util/util-macros-1.20.2.tar.xz",
+ "sha256": "9ac269eba24f672d7d7b3574e4be5f333d13f04a7712303b1821b2a51ac82e8e",
+ "strip_prefix": "util-macros-1.20.2",
+ "version": "1.20.2",
+ "license": "MIT",
+ "origin": "devel/xorg-macros",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "a039c8d929853a1e22c55e14ff4cee1b84ab79092f874a2f97c79d0a6694b108"
+}

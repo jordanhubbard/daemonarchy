@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/grim-v1.5.0.tar.bz2",
+ "version": "v1.5.0",
+ "license": "MIT",
+ "origin": "x11/grim",
+ "package": "//pkgs/x11/grim",
+ "tarball_sha256": "f27cbbc87c191a10b4643cb1f600a3b6cce1613cfb46e4b199b098fb3b83a5a9",
+ "imported_patches": [],
+ "result_digest": "1f3ff9f2973d14ecaec377aba623bee6f523c4198b773728dcf044215b109ebb",
+ "dropped_build_files": []
+}
