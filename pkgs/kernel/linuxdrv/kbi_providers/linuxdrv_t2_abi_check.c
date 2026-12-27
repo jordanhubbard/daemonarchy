@@ -24,6 +24,10 @@
 #include <linux/sched.h>
 #include <linux/io.h>
 #include <linux/moduleparam.h>
+#include <linux/bug.h>
+#include <linux/fortify-string.h>
+#include <linux/dev_printk.h>
+#include <asm/alternative.h>
 #include "linuxdrv_abi_6_12_6_x86_64.h"
 _Static_assert(sizeof(kmalloc_caches)==448 && NR_KMALLOC_TYPES==4 && KMALLOC_SHIFT_HIGH==13 && KMALLOC_SHIFT_LOW==3, "kmalloc cache table");
 _Static_assert(KMALLOC_NORMAL==0 && KMALLOC_RECLAIM==1 && KMALLOC_DMA==2 && KMALLOC_CGROUP==3, "kmalloc types");
@@ -278,3 +282,13 @@ _Static_assert(__builtin_types_compatible_p(typeof(&enable_irq),void (*)(unsigne
 _Static_assert(__builtin_types_compatible_p(typeof(&pci_iomap_wc),void *(*)(struct pci_dev *,int,unsigned long)),"PCI WC iomap ABI");
 
 _Static_assert(IORESOURCE_MEM==0x200 && IORESOURCE_PREFETCH==0x2000 && IORESOURCE_MEM_64==0x100000,"PCI native resource flags ABI");
+
+/* Failure/diagnostic entry points are functions, not success-return stubs. */
+_Static_assert(__builtin_types_compatible_p(typeof(&BUG_func), void (*)(void)), "BUG_func ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&__fortify_panic), void (*)(u8,size_t,size_t)), "__fortify_panic ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&dump_stack), void (*)(void)), "dump_stack ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&__warn_printk), void (*)(const char *,...)), "__warn_printk ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&_dev_err), void (*)(const struct device *,const char *,...)), "_dev_err ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&_dev_warn), void (*)(const struct device *,const char *,...)), "_dev_warn ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&_dev_notice), void (*)(const struct device *,const char *,...)), "_dev_notice ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&_dev_info), void (*)(const struct device *,const char *,...)), "_dev_info ABI");

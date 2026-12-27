@@ -34,6 +34,14 @@
 #define LDRV_ABI_CRC___list_add_valid_or_report 0x7696f8c7U
 #define LDRV_ABI_CRC___list_del_entry_valid_or_report 0x950eb34eU
 #define LDRV_ABI_CRC_ktime_get_raw 0x9714e0bbU
+#define LDRV_ABI_CRC_BUG_func 0xd4ec10e6U
+#define LDRV_ABI_CRC___warn_printk 0x56470118U
+#define LDRV_ABI_CRC___fortify_panic 0x75ca79b5U
+#define LDRV_ABI_CRC__dev_err 0xbda1ef87U
+#define LDRV_ABI_CRC__dev_warn 0xb9d15151U
+#define LDRV_ABI_CRC__dev_notice 0x52b9870eU
+#define LDRV_ABI_CRC__dev_info 0x6c1cf38eU
+#define LDRV_ABI_CRC_dump_stack 0x6b2dc060U
 #define LDRV_ABI_CRC__printk 0x122c3a7eU
 #define LDRV_ABI_CRC_strlen 0x754d539cU
 #define LDRV_ABI_CRC___fentry__ 0xbdfb6dbbU

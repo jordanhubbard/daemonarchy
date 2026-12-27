@@ -3835,6 +3835,92 @@ This is 1.7 monorepo work. Archived siblings, 1.6.x release branches and the
 upstream Omarchy mirror have no applicable change. The feature and camera PRs
 remain unmerged pending a working application.
 
+## Linux failure and device diagnostics (2026-12-27)
+
+Core now binds the measured `BUG_func`, `__fortify_panic`, `dump_stack`,
+`__warn_printk` and `_dev_err` / `_dev_warn` / `_dev_notice` / `_dev_info`
+entry points. All eight signatures are checked against the retained Linux
+6.12.6 T2 headers and their published CRCs. These are independent native
+implementations; no Linux implementation is embedded in the provider.
+
+BUG and fortify failures terminate through native `panic`. Fortify takes the
+measured numeric reason and two `size_t` arguments, rather than an older
+function-name-pointer prototype. Stack dumps use native KDB. Device records
+use the caller-held device's measured initial or kobject name, a bounded
+severity prefix and the existing numeric/string formatter. Names are string
+arguments and cannot become format strings. Null and unnamed devices are
+explicit; unsupported message formats remain diagnosed and refused. Dynamic
+debug control, arbitrary Linux printf extensions and inline BUG instruction
+metadata are not qualified by these helpers.
+
+Controller ASAN/UBSAN checks pass, including parallel formatting, literal `%`
+in device names, name precedence, unsupported `%n` refusal, and forked BUG /
+fortify calls that must die by SIGABRT. The fortify test checks values above
+32 bits. The native FreeBSD ASAN/UBSAN run passes the same tests. The native
+Bazel build produces 27 module/user outputs, plus the userspace auditor;
+24 compatibility tests pass, with ten executed and fourteen valid cached
+results. The generated source index is unchanged. The compile-only USB object
+is retained for build evidence and excluded from every guest stage.
+
+A self-authored Linux-target ELF imports all eight entry points with the
+pinned CRCs. In the full matching-kernel guest it calls the harmless
+functions with IRQs masked, emits native device diagnostics and a KDB
+backtrace, then completes the existing utility checks. The full guest passes
+all four native USB suites, two USB provider reload cycles, native audio and
+all previous regression checks, including final Core/Loader unload/reload;
+it exits zero without unexpected panic or lock/sleep warnings. Separate
+fresh guests select BUG and fortify paths in the same ELF. Both reach their
+exact expected native panic and exit zero through reboot with QEMU's
+`-no-reboot`. Fortify reports reason 255, available 4294967297 and requested
+8589934595. The existing negative-mode guard refuses these test modes on a
+physical machine.
+
+| Selected artifact | SHA-256 |
+| --- | --- |
+| `linuxdrv_core.ko` | `69e587d0f6ca01b65bce6fab89d34f250298778a4b7a86f6d3955914fd66cfd2` |
+| `linuxdrv_native_test.ko` | `dab57147ecd2b74cde2df28fdd2675c430afa250cce44e504d24f528da297698` |
+
+The matching kernel remains
+`601b290dbb9e7ec3e259b5a28d9e5b19cc7149d2c3cd8962818bbdeb70716552`.
+Pristine guest images are:
+
+| Guest | SHA-256 |
+| --- | --- |
+| Full regression | `79074512fe09c4e06733dc1a8d2ed6184945f52d2967414b2b5a8d14ea3e5e48` |
+| Expected BUG panic | `4f21ce80b0eaed0f069c4b187c7945c429d956d36e0e76e86cc1fc180ee81bd1` |
+| Expected fortify panic | `28806773abea7d8739728bb0bdccb74a936c7e6e39dc0c4ce3fb1727cb943aa5` |
+| Four real T2 kernel audits | `1d5199d9413afc0de3e99116cae895e40fafde7288e5ea4b7ade8ecaf1b016a9` |
+
+Five fresh controller and native userspace audits have zero CRC errors.
+The split stack now has **14 missing kernel imports**, after subtracting
+its 64 measured actual sibling exports. The union including the older
+combined driver is **16**: that binary additionally imports
+`__dynamic_dev_dbg` and `ktime_get_with_offset`. Earlier counts of eighteen
+referred to the split stack. The older combined binary now has 115 matched
+CRCs, four missing imports, one placeholder and six unqualified core imports;
+split audio has 80/33/1/5, core 73/33/1/1, DMA 33/0/0/0 and VHCI 48/27/0/1
+(matches/missing/placeholders/unqualified, before sibling subtraction).
+A fresh native kernel guest audits the four retained original/audio/core/VHCI
+files, verifies their digests, reaches missing-import rejection with zero
+initializers and unloads the complete provider cohort. The fully bound DMA
+module still needs its instruction/placement profile qualified separately.
+
+The initial build command omitted the worker's established native sysroot
+settings for the newly selected host auditor target. Analysis failed on the
+unavailable `file/src/magic.h.in` input before compilation. The failed run is
+retained; the corrected command, subsequent native build and all four fresh
+guests pass. Fresh lifecycle validation still reports the existing BOOT-001
+prerequisite syntax issue, stale release lock and missing receipt gates;
+documentation lifecycle checks retain the same five existing failures.
+No passing lifecycle receipt is synthesized.
+
+Remaining interfaces, CPU/PV and execution profiles, user mappings, the
+`dev_driver_string` / `dma_mmap_attrs` placeholders, full T2 initialization,
+physical playback/routing/jack, camera frames/application, input, power and
+performance acceptance remain open. This is 1.7 monorepo work; archived
+siblings, 1.6.x branches and the upstream Omarchy mirror have no applicable
+change. Feature and camera PRs remain unmerged pending a working application.
+
 ## Native build artifact identities
 
 SHA-256 of the initial 2026-12-25 unsigned native module outputs (build evidence only;

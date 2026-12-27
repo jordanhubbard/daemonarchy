@@ -5,11 +5,14 @@
  * printf, where they could expose pointers or consume different arguments.
  */
 #include "../include/linuxdrv_core.h"
+#include "linuxdrv_abi_6_12_6_x86_64.h"
 #ifdef _KERNEL
 #include <sys/param.h>
 #include <sys/systm.h>
+#include <sys/kdb.h>
 #else
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #endif
 
@@ -76,16 +79,83 @@ int linuxdrv_log_format(char *dst,size_t capacity,const char *format,va_list ap)
     return n;
 }
 
-int linuxdrv_printk(const char *format,...)
+static int emit(const char *prefix,const char *format,va_list ap)
 {
-    char text[LINUXDRV_LOG_MAX];va_list ap;int n;
-    va_start(ap,format);n=linuxdrv_log_format(text,sizeof(text),format,ap);va_end(ap);
+    char text[LINUXDRV_LOG_MAX];int n;
+    n=linuxdrv_log_format(text,sizeof(text),format,ap);
 #ifdef _KERNEL
     if(n<0)printf("linuxdrv: unsupported printk format (numeric/string profile required)\n");
-    else printf("%s",text);
+    else printf("%s%s",prefix,text);
 #else
     if(n<0)fputs("linuxdrv: unsupported printk format (numeric/string profile required)\n",stderr);
-    else (void)fwrite(text,1,(size_t)n,stderr);
+    else { fputs(prefix,stderr);(void)fwrite(text,1,(size_t)n,stderr); }
 #endif
     return n;
+}
+
+int linuxdrv_printk(const char *format,...)
+{
+    va_list ap;int n;
+    va_start(ap,format);n=emit("",format,ap);va_end(ap);return n;
+}
+
+void linuxdrv_warn_printk(const char *format,...)
+{
+    va_list ap;
+    va_start(ap,format);(void)emit("linuxdrv: warning: ",format,ap);va_end(ap);
+}
+
+/* Linux callers hold their device while printing. Read only the two measured
+ * name pointers; no newbus lookup, device reference or allocation in IRQ paths.
+ * The logger owns its prefix buffer, never the borrowed device/name storage. */
+static void dev_emit(const void *device,const char *level,const char *format,va_list ap)
+{
+    const char *name="(NULL device)";char prefix[320];
+    if(device) {
+        memcpy(&name,(const uint8_t *)device+LDRV_ABI_DEVICE_INIT_NAME,sizeof(name));
+        if(!name)memcpy(&name,(const uint8_t *)device+LDRV_ABI_DEVICE_KOBJECT_NAME,sizeof(name));
+        if(!name)name="(unnamed)";
+    }
+    (void)snprintf(prefix,sizeof(prefix),"linuxdrv: %s %.255s: ",level,name);
+    (void)emit(prefix,format,ap);
+}
+#define DEVICE_LOG(fn,level) \
+void fn(const void *device,const char *format,...) \
+{ va_list ap;va_start(ap,format);dev_emit(device,level,format,ap);va_end(ap); }
+DEVICE_LOG(linuxdrv_dev_err,"error")
+DEVICE_LOG(linuxdrv_dev_warn,"warning")
+DEVICE_LOG(linuxdrv_dev_notice,"notice")
+DEVICE_LOG(linuxdrv_dev_info,"info")
+#undef DEVICE_LOG
+
+void linuxdrv_dump_stack(void)
+{
+#ifdef _KERNEL
+    kdb_backtrace();
+#else
+    /* The host model supplies one frame; actual kernel stacks use KDB. */
+    fprintf(stderr,"linuxdrv: stack caller=%p\n",__builtin_return_address(0));
+#endif
+}
+
+void linuxdrv_bug(void)
+{
+#ifdef _KERNEL
+    panic("linuxdrv: Linux BUG_func reached");
+#else
+    fputs("linuxdrv: Linux BUG_func reached\n",stderr);abort();
+#endif
+}
+
+void linuxdrv_fortify_panic(uint8_t reason,size_t available,size_t requested)
+{
+    /* Linux 6.12 passes a numeric reason plus two sizes, not a function-name
+     * pointer. Always terminate: returning would continue an unsafe access. */
+#ifdef _KERNEL
+    panic("linuxdrv: Linux fortify failure reason=%u available=%zu requested=%zu",
+        (unsigned)reason,available,requested);
+#else
+    fprintf(stderr,"linuxdrv: Linux fortify failure reason=%u available=%zu requested=%zu\n",
+        (unsigned)reason,available,requested);abort();
+#endif
 }

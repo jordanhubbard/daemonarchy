@@ -62,6 +62,14 @@ unsigned linuxdrv_param_allocation_count(void);
 #define LINUXDRV_LOG_MAX 1024U
 int linuxdrv_log_format(char *, size_t, const char *, va_list);
 int linuxdrv_printk(const char *, ...);
+void linuxdrv_warn_printk(const char *, ...);
+void linuxdrv_dev_err(const void *, const char *, ...);
+void linuxdrv_dev_warn(const void *, const char *, ...);
+void linuxdrv_dev_notice(const void *, const char *, ...);
+void linuxdrv_dev_info(const void *, const char *, ...);
+void linuxdrv_dump_stack(void);
+void linuxdrv_bug(void) __attribute__((noreturn));
+void linuxdrv_fortify_panic(uint8_t, size_t, size_t) __attribute__((noreturn));
 unsigned long linuxdrv_msecs_to_jiffies(unsigned int);
 int linuxdrv_kstrtoint(const char *, unsigned int, int *);
 size_t linuxdrv_strnlen(const char *, size_t);

@@ -9,10 +9,17 @@ static const struct version versions[] __attribute__((used,section("__versions")
     VERSION(__msecs_to_jiffies),VERSION(kstrtoint),VERSION(strnlen),VERSION(memset_io),
     VERSION(__list_add_valid_or_report),VERSION(__list_del_entry_valid_or_report),
     VERSION(param_ops_bool),VERSION(param_ops_int),VERSION(param_ops_ushort),
+    VERSION(BUG_func),VERSION(__fortify_panic),VERSION(dump_stack),VERSION(__warn_printk),
+    VERSION(_dev_err),VERSION(_dev_warn),VERSION(_dev_notice),VERSION(_dev_info),
     {0x6b790007,"fixture_utility_mode"}
 };
 struct link { struct link *next,*previous; };
 extern unsigned long __msecs_to_jiffies(unsigned);
+extern void BUG_func(void) __attribute__((noreturn));
+extern void __fortify_panic(unsigned char,unsigned long,unsigned long) __attribute__((noreturn));
+extern void dump_stack(void),__warn_printk(const char *,...);
+extern void _dev_err(const void *,const char *,...),_dev_warn(const void *,const char *,...);
+extern void _dev_notice(const void *,const char *,...),_dev_info(const void *,const char *,...);
 extern int kstrtoint(const char *,unsigned,int *),fixture_utility_mode(void);
 extern unsigned long strnlen(const char *,unsigned long);
 extern void memset_io(volatile void *,int,unsigned long);
@@ -75,6 +82,14 @@ int init_module(void)
 {
     struct link head={&head,&head},node={&head,&head};
     volatile unsigned char bytes[9];int value=19,mode=fixture_utility_mode();unsigned i;
+    if(mode==3)BUG_func();
+    if(mode==4)__fortify_panic(255,0x100000001UL,0x200000003UL);
+    __warn_printk("foreign warning %u\n",7U);
+    _dev_err((void *)0,"foreign error %d\n",-5);
+    _dev_warn((void *)0,"foreign warning\n");
+    _dev_notice((void *)0,"foreign notice\n");
+    _dev_info((void *)0,"foreign info %lld\n",-19LL);
+    dump_stack();
     if(cold2(cold1(cold0(7)))!=10)return -22;
     if(scalar_parameters())return -22;
     if(mode==1)head.previous=0;

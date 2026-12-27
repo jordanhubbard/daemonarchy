@@ -6,6 +6,29 @@
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
+#include <signal.h>
+#include <sys/resource.h>
+#include <sys/wait.h>
+#include "linuxdrv_abi_6_12_6_x86_64.h"
+static void fatal_test(int fortify)
+{
+    FILE *capture=tmpfile();char text[256];int status;size_t n;pid_t child;
+    assert(capture);fflush(stderr);child=fork();assert(child>=0);
+    if(!child) {
+        struct rlimit limit={0,0};
+        (void)setrlimit(RLIMIT_CORE,&limit);
+        if(dup2(fileno(capture),STDERR_FILENO)<0)_exit(99);
+        if(fortify)linuxdrv_fortify_panic(255,(size_t)0x100000001ULL,(size_t)0x200000003ULL);
+        else linuxdrv_bug();
+        _exit(98);
+    }
+    assert(waitpid(child,&status,0)==child);
+    assert(WIFSIGNALED(status) && WTERMSIG(status)==SIGABRT);
+    rewind(capture);n=fread(text,1,sizeof(text)-1,capture);text[n]=0;fclose(capture);
+    assert(!strcmp(text,fortify ?
+        "linuxdrv: Linux fortify failure reason=255 available=4294967297 requested=8589934595\n" :
+        "linuxdrv: Linux BUG_func reached\n"));
+}
 static int format(char *b,size_t n,const char *f,...)
 {
     va_list ap;int r;va_start(ap,f);r=linuxdrv_log_format(b,n,f,ap);va_end(ap);return r;
@@ -48,6 +71,30 @@ int main(void)
     fflush(stderr);assert(dup2(save,STDERR_FILENO)>=0);close(save);rewind(capture);
     n=(int)fread(b,1,sizeof(b)-1,capture);b[n]=0;fclose(capture);
     assert(!strcmp(b,"message 42\nlinuxdrv: unsupported printk format (numeric/string profile required)\n"));
+    {
+        unsigned char device[LDRV_ABI_DEVICE_SIZE]={0};
+        const char *initial="initial%name",*registered="registered%name";
+        capture=tmpfile();assert(capture);fflush(stderr);save=dup(STDERR_FILENO);assert(save>=0);
+        assert(dup2(fileno(capture),STDERR_FILENO)>=0);
+        linuxdrv_warn_printk("warning %u\n",7U);
+        linuxdrv_dev_err(NULL,"failure %d\n",-5);
+        linuxdrv_dev_warn(device,"unnamed\n");
+        memcpy(device+LDRV_ABI_DEVICE_KOBJECT_NAME,&registered,sizeof(registered));
+        linuxdrv_dev_notice(device,"registered\n");
+        memcpy(device+LDRV_ABI_DEVICE_INIT_NAME,&initial,sizeof(initial));
+        linuxdrv_dev_info(device,"initial %lld\n",-19LL);
+        linuxdrv_dev_warn(device,"%n",&marker);
+        fflush(stderr);assert(dup2(save,STDERR_FILENO)>=0);close(save);rewind(capture);
+        n=(int)fread(b,1,sizeof(b)-1,capture);b[n]=0;fclose(capture);
+        assert(marker==1234);
+        assert(!strcmp(b,"linuxdrv: warning: warning 7\n"
+            "linuxdrv: error (NULL device): failure -5\n"
+            "linuxdrv: warning (unnamed): unnamed\n"
+            "linuxdrv: notice registered%name: registered\n"
+            "linuxdrv: info initial%name: initial -19\n"
+            "linuxdrv: unsupported printk format (numeric/string profile required)\n"));
+    }
+    fatal_test(0);fatal_test(1);
     puts("PASS: bounded Linux severity/numeric/string logging, literal output, truncation, unsupported-format refusal and parallel formatting");
     return 0;
 }
