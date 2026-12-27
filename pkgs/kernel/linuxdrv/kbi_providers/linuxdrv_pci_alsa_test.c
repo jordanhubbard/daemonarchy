@@ -54,6 +54,9 @@ static unsigned char dma[8192];
 static uint64_t hw_position;
 static unsigned pointer_calls;
 static int hw_free_error,close_error,reenter_period;
+static unsigned faults,last_fault,suspend_triggers,sync_stops;
+static int pcm_syncstop(void *s) { (void)s;sync_stops++;return 0; }
+static unsigned fault_block,fault_entered,fault_release;
 static unsigned pointer_block,pointer_entered,pointer_release;
 static int pcm_hwfree(void *s) { (void)s;return hw_free_error; }
 static int pcm_open(void *s)
@@ -78,7 +81,7 @@ static int pcm_params(void *s, const void *p)
     return 0;
 }
 static int pcm_trigger(void *s, int command)
-{ (void)s; if(command==1) starts++; else if(command==0) stops++; else return -22; return 0; }
+{ (void)s; if(command==1) starts++; else if(command==0) stops++; else { if(command==5)suspend_triggers++;return -22; } return 0; }
 static uint64_t pcm_pointer(void *s)
 {
     (void)s;__atomic_add_fetch(&pointer_calls,1,__ATOMIC_RELAXED);
@@ -96,9 +99,23 @@ static void period(struct linuxdrv_alsa_stream *s,void *cookie)
 { assert(s); assert(cookie==(void *)(uintptr_t)9); periods++;
     if(reenter_period) { uint64_t pos;unsigned calls=__atomic_load_n(&pointer_calls,__ATOMIC_RELAXED);assert(!linuxdrv_alsa_stream_period_position(s,&pos) && pos==hw_position);assert(calls==__atomic_load_n(&pointer_calls,__ATOMIC_RELAXED));assert(!linuxdrv_alsa_stream_position(s,&pos)); } }
 
+static void stream_fault(struct linuxdrv_alsa_stream *s,void *cookie,unsigned event)
+{
+    assert(cookie==(void *)(uintptr_t)9);
+    assert(event==LINUXDRV_ALSA_FAULT_XRUN || event==LINUXDRV_ALSA_FAULT_SUSPEND);
+    assert(linuxdrv_alsa_stream_fault(s)==event);
+    /* Reentry requires data/operation locks and foreign lock admission gone. */
+    assert(linuxdrv_alsa_stream_trigger(s,1)==(event==LINUXDRV_ALSA_FAULT_XRUN ? -32 : -86));
+    faults++;last_fault=event;
+    if(__atomic_load_n(&fault_block,__ATOMIC_ACQUIRE)) {
+        __atomic_store_n(&fault_entered,1,__ATOMIC_RELEASE);
+        while(!__atomic_load_n(&fault_release,__ATOMIC_ACQUIRE)) { struct timespec delay={0,1000000};nanosleep(&delay,NULL); }
+    }
+}
+
 static void test_pcm(void)
 {
-    struct linuxdrv_alsa_backend b={LINUXDRV_ALSA_BACKEND_ABI_VERSION,sizeof(struct linuxdrv_alsa_backend),publish,unpublish,period};
+    struct linuxdrv_alsa_backend b={LINUXDRV_ALSA_BACKEND_ABI_VERSION,sizeof(struct linuxdrv_alsa_backend),publish,unpublish,period,stream_fault};
     struct linuxdrv_pcm_params p={2,48000,2,16,256,2048};
     struct linuxdrv_pcm_caps caps;
     struct linuxdrv_alsa_stream *s;
@@ -176,24 +193,30 @@ static void *alsa_lock_worker(void *arg)
         linuxdrv_snd_pcm_stream_unlock_irqrestore(object,flags); }
     return NULL;
 }
+static void *locked_fault_worker(void *object)
+{
+    unsigned long flags=linuxdrv_snd_pcm_stream_lock_irqsave(object);
+    linuxdrv_snd_pcm_period_elapsed_locked(object);
+    linuxdrv_snd_pcm_stream_unlock_irqrestore(object,flags);return NULL;
+}
 static void test_alsa_lifetime(void)
 {
     int mode;
     for(mode=0;mode<2;mode++) {
-        struct callback_owner owners[6];
-        struct linuxdrv_alsa_backend b={LINUXDRV_ALSA_BACKEND_ABI_VERSION,sizeof(b),publish,unpublish,period},bad=b;
+        struct callback_owner owners[7];
+        struct linuxdrv_alsa_backend b={LINUXDRV_ALSA_BACKEND_ABI_VERSION,sizeof(b),publish,unpublish,period,stream_fault},bad=b;
         struct linuxdrv_alsa_stream *stream;
         struct linuxdrv_pcm_caps caps;
         struct linuxdrv_pcm_params params={2,48000,2,16,256,2048};
         void *card,*pcm,*runtime,*status,*foreign;
-        void *functions[]={ (void *)pcm_open,(void *)pcm_close,(void *)pcm_params,(void *)pcm_trigger,(void *)pcm_pointer,(void *)pcm_hwfree };
+        void *functions[]={ (void *)pcm_open,(void *)pcm_close,(void *)pcm_params,(void *)pcm_trigger,(void *)pcm_pointer,(void *)pcm_hwfree,(void *)pcm_syncstop };
         pthread_t threads[2];unsigned i;
         publications=periods=starts=stops=0;hw_position=0;
         bad.abi_version--;assert(linuxdrv_alsa_set_backend(&bad)==-22);
         assert(!linuxdrv_alsa_set_backend(&b));
-        for(i=0;i<6;i++) { callback_open(&owners[i],functions[i]);owners[i].provider.prepare_unload=linuxdrv_alsa_provider_get()->prepare_unload; }
+        for(i=0;i<7;i++) { callback_open(&owners[i],functions[i]);owners[i].provider.prepare_unload=linuxdrv_alsa_provider_get()->prepare_unload; }
         ops[0]=owners[0].module->exec_base;ops[1]=owners[1].module->exec_base;ops[3]=owners[2].module->exec_base;
-        ops[4]=owners[5].module->exec_base;ops[5]=ops[1];ops[6]=owners[3].module->exec_base;ops[8]=owners[4].module->exec_base;
+        ops[4]=owners[5].module->exec_base;ops[5]=ops[1];ops[7]=owners[6].module->exec_base;ops[6]=owners[3].module->exec_base;ops[8]=owners[4].module->exec_base;
         assert(!linuxdrv_snd_card_new((void *)(uintptr_t)7,-1,"lifetime",NULL,16,&card));
         assert(!linuxdrv_snd_pcm_new(card,"lifetime",0,1,1,&pcm));
         *((uint8_t *)pcm+LDRV_ABI_SND_PCM_NONATOMIC)=(uint8_t)mode;
@@ -223,6 +246,57 @@ static void test_alsa_lifetime(void)
         assert(periods==1 && ldrv_u64(status,LDRV_ABI_SND_PCM_STATUS_HW_PTR)==512);
         hw_position=256;linuxdrv_snd_pcm_period_elapsed(foreign);reenter_period=0;
         assert(periods==2 && ldrv_u64(status,LDRV_ABI_SND_PCM_STATUS_HW_PTR)==2304);
+        {
+            unsigned before=(unsigned)periods,rejected=linuxdrv_alsa_rejection_count();
+            unsigned long flags;
+            linuxdrv_snd_pcm_period_elapsed_locked(foreign);
+            assert(linuxdrv_alsa_rejection_count()==rejected+1);
+            flags=linuxdrv_snd_pcm_stream_lock_irqsave(foreign);
+            hw_position=768;reenter_period=1;
+            linuxdrv_snd_pcm_period_elapsed_locked(foreign);
+            assert((unsigned)periods==before && ldrv_u64(status,LDRV_ABI_SND_PCM_STATUS_HW_PTR)==2816);
+            hw_position=1024;linuxdrv_snd_pcm_period_elapsed_locked(foreign);
+            assert((unsigned)periods==before && ldrv_u64(status,LDRV_ABI_SND_PCM_STATUS_HW_PTR)==3072);
+            assert(linuxdrv_snd_pcm_suspend_all(pcm)==-16);
+            linuxdrv_snd_pcm_period_elapsed(foreign); /* reject recursive normal entry */
+            linuxdrv_snd_pcm_stream_unlock_irqrestore(foreign,flags);
+            assert((unsigned)periods==before+1);reenter_period=0;
+            faults=last_fault=0;hw_position=UINT64_MAX;
+            flags=linuxdrv_snd_pcm_stream_lock_irqsave(foreign);
+            linuxdrv_snd_pcm_period_elapsed_locked(foreign);
+            assert(!faults && ldrv_u32(status,LDRV_ABI_SND_PCM_STATUS_STATE)==4);
+            linuxdrv_snd_pcm_stream_unlock_irqrestore(foreign,flags);
+            assert(faults==1 && last_fault==LINUXDRV_ALSA_FAULT_XRUN);
+            assert(linuxdrv_alsa_stream_trigger(stream,1)==-32);
+            hw_position=0;assert(!linuxdrv_alsa_stream_prepare(stream));
+            assert(!linuxdrv_alsa_stream_fault(stream));
+            assert(!linuxdrv_alsa_stream_trigger(stream,1));
+            assert(!linuxdrv_snd_pcm_suspend_all(NULL));
+            assert(!linuxdrv_snd_pcm_suspend_all(pcm));
+            assert(faults==2 && last_fault==LINUXDRV_ALSA_FAULT_SUSPEND);
+            assert(ldrv_u32(runtime,LDRV_ABI_SND_PCM_RUNTIME_STATE)==7);
+            assert(ldrv_u32(runtime,LDRV_ABI_SND_PCM_RUNTIME_SUSPENDED_STATE)==3);
+            assert(ldrv_u32(status,LDRV_ABI_SND_PCM_STATUS_SUSPENDED_STATE)==3);
+            assert(!linuxdrv_snd_pcm_suspend_all(pcm) && faults==2);
+            assert(linuxdrv_alsa_stream_trigger(stream,1)==-86);
+            assert(!linuxdrv_alsa_stream_prepare(stream));
+            assert(!linuxdrv_alsa_stream_trigger(stream,1));
+            assert(sync_stops>0);
+        }
+        {
+            struct timespec delay={0,1000000};
+            hw_position=UINT64_MAX;fault_entered=fault_release=0;
+            __atomic_store_n(&fault_block,1,__ATOMIC_RELEASE);
+            assert(!pthread_create(&threads[0],NULL,locked_fault_worker,foreign));
+            while(!__atomic_load_n(&fault_entered,__ATOMIC_ACQUIRE))nanosleep(&delay,NULL);
+            assert(linuxdrv_snd_card_free(card)==-16);
+            assert(linuxdrv_module_unload(owners[0].module)==-16);
+            hw_position=0;assert(!linuxdrv_alsa_stream_prepare(stream));
+            assert(!linuxdrv_alsa_stream_trigger(stream,1));
+            __atomic_store_n(&fault_release,1,__ATOMIC_RELEASE);
+            assert(!pthread_join(threads[0],NULL));
+            __atomic_store_n(&fault_block,0,__ATOMIC_RELEASE);
+        }
         if(mode) {
             struct alsa_operation position={0},stop={0};struct timespec delay={0,10000000};
             __atomic_store_n(&pointer_block,1,__ATOMIC_RELEASE);pointer_entered=pointer_release=0;
@@ -243,7 +317,7 @@ static void test_alsa_lifetime(void)
         unpublish_error=-16;assert(linuxdrv_module_unload(owners[0].module)==-16);
         unpublish_error=0;
         assert(!linuxdrv_module_unload(owners[0].module));assert(!linuxdrv_alsa_card_count() && !publications);
-        for(i=0;i<6;i++)assert(!linuxdrv_loader_ctx_destroy(owners[i].ctx));
+        for(i=0;i<7;i++)assert(!linuxdrv_loader_ctx_destroy(owners[i].ctx));
         assert(!linuxdrv_alsa_reset_runtime() && linuxdrv_sync_quiescent());
     }
 }

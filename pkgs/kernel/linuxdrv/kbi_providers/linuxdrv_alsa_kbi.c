@@ -11,11 +11,14 @@
 #ifdef _KERNEL
 #include <sys/lock.h>
 #include <sys/mutex.h>
+#include <sys/proc.h>
+#include <machine/cpufunc.h>
 MALLOC_DEFINE(M_LINUXDRV_ALSA,"linuxdrv_alsa","Linux binary ALSA objects");
 static struct mtx gate;
 MTX_SYSINIT(linuxdrv_alsa_gate,&gate,"linuxdrv alsa",MTX_SPIN);
 static void lock(void) { mtx_lock_spin(&gate); }
 static void unlock(void) { mtx_unlock_spin(&gate); }
+static uintptr_t thread_token(void) { return (uintptr_t)curthread; }
 #define REQUIRE(c) KASSERT((c),("linuxdrv ALSA invariant: " #c))
 #else
 #include <assert.h>
@@ -23,6 +26,8 @@ static void unlock(void) { mtx_unlock_spin(&gate); }
 static pthread_mutex_t gate=PTHREAD_MUTEX_INITIALIZER;
 static void lock(void) { assert(!pthread_mutex_lock(&gate)); }
 static void unlock(void) { assert(!pthread_mutex_unlock(&gate)); }
+static _Thread_local char thread_identity;
+static uintptr_t thread_token(void) { return (uintptr_t)&thread_identity; }
 #define REQUIRE(c) assert(c)
 #endif
 #define A(n) LDRV_ABI_##n
@@ -37,8 +42,10 @@ struct op_set {
 struct linuxdrv_alsa_stream {
     struct alsa_pcm *pcm;
     void *object,*runtime,*control,*status,*cookie;
-    int direction,opened,configured,running,nonatomic,control_busy,hw_active;
+    int direction,opened,configured,running,nonatomic,control_busy,hw_active,stop_operating;
     unsigned references,operations,lock_users;
+    uintptr_t foreign_lock_owner;
+    unsigned pending_period,pending_fault,fault;
     _Alignas(8) unsigned char mutex[A(MUTEX_SIZE)],operation_mutex[A(MUTEX_SIZE)];
     uint32_t spin;
     uint64_t last_position,hw_total,period_position;
@@ -71,6 +78,10 @@ static struct closing_range *closing_ranges;
 static const struct linuxdrv_alsa_backend *backend;
 static unsigned transactions,rejections;
 static int client_registered,backend_changing;
+static unsigned get_fault(struct linuxdrv_alsa_stream *s)
+{ return __atomic_load_n(&s->fault,__ATOMIC_ACQUIRE); }
+static void set_fault(struct linuxdrv_alsa_stream *s,unsigned value)
+{ __atomic_store_n(&s->fault,value,__ATOMIC_RELEASE); }
 static int prepare_pci_client(void *);
 static const unsigned required_ops[]={0,1,3,4,5,6,8};
 static int in_range(const void *p,const void *base,size_t size)
@@ -96,6 +107,11 @@ static struct linuxdrv_alsa_stream *find_stream(void *object,int native)
     for(c=cards;c;c=c->next) for(p=c->pcms;p;p=p->next) for(s=p->streams;s;s=s->next)
         if(native ? (void *)s==object : s->object==object) return s;
     return NULL;
+}
+unsigned linuxdrv_alsa_stream_fault(struct linuxdrv_alsa_stream *s)
+{
+    unsigned value=0;
+    lock();s=find_stream(s,1);if(s)value=get_fault(s);unlock();return value;
 }
 static void release_ops(struct op_set *ops)
 { unsigned i;for(i=0;i<9;i++) { linuxdrv_callback_release(ops->lease[i]);ops->lease[i]=NULL; } }
@@ -159,14 +175,27 @@ unsigned long linuxdrv_snd_pcm_stream_lock_irqsave(void *object)
     if(!s->pcm->card->published && !s->pcm->card->publishing && !s->lock_users)
         s->nonatomic=*((uint8_t *)s->pcm->object+A(SND_PCM_NONATOMIC))!=0;
     s->references++;s->lock_users++;s->pcm->card->references++;unlock();
-    return data_lock(s);
+    unsigned long flags=data_lock(s);
+    lock();REQUIRE(!s->foreign_lock_owner);s->foreign_lock_owner=thread_token();unlock();
+    return flags;
 }
 void linuxdrv_snd_pcm_stream_unlock_irqrestore(void *object,unsigned long flags)
 {
     struct linuxdrv_alsa_stream *s;
-    lock();s=find_stream(object,0);REQUIRE(s && s->lock_users);unlock();
+    const struct linuxdrv_alsa_backend *b;
+    void *cookie;unsigned period,fault;
+    lock();s=find_stream(object,0);
+    REQUIRE(s && s->lock_users && s->foreign_lock_owner==thread_token());
+    b=s->pcm->card->backend;cookie=s->cookie;
+    period=s->pending_period;fault=s->pending_fault;
+    s->pending_period=s->pending_fault=0;s->foreign_lock_owner=0;unlock();
     data_unlock(s,flags);
-    lock();s->lock_users--;s->references--;s->pcm->card->references--;unlock();
+    /* Drop lock admission before native reentry, retaining the lock's object
+     * references through callbacks and any backend asynchronous handoff. */
+    lock();s->lock_users--;unlock();
+    if(fault && b)b->stream_fault(s,cookie,fault);
+    else if(period && b)b->period_elapsed(s,cookie);
+    linuxdrv_alsa_stream_release(s);
 }
 static void free_streams(struct linuxdrv_alsa_stream *s)
 {
@@ -190,7 +219,7 @@ int linuxdrv_alsa_set_backend(const struct linuxdrv_alsa_backend *b)
 {
     int error=0,registered;
     if(b && (b->abi_version!=LINUXDRV_ALSA_BACKEND_ABI_VERSION || b->struct_size!=sizeof(*b) ||
-        !b->publish || !b->unpublish || !b->period_elapsed)) return -22;
+        !b->publish || !b->unpublish || !b->period_elapsed || !b->stream_fault)) return -22;
     lock();
     if(cards || transactions || closing_ranges || backend_changing) { unlock();return -16; }
     backend_changing=1;registered=client_registered;unlock();
@@ -303,6 +332,8 @@ void linuxdrv_snd_pcm_set_ops(void *object,int direction,const void *table)
             if(!next.error)next.error=-38;break;
         }
     }
+    if(!next.error && (next.fn[7]=ldrv_ptr(table,7*sizeof(uint64_t)))!=NULL)
+        next.error=linuxdrv_callback_acquire(next.fn[7],&next.lease[7]);
     if(!next.error && !c->cleanup) {
         next.error=attach_cleanup(c,next.lease[0]);
         if(!next.error)new_owner=next.fn[0];
@@ -414,10 +445,19 @@ void linuxdrv_alsa_stream_set_cookie(struct linuxdrv_alsa_stream *s,void *cookie
     if(operation_get(s,0,1))return;
     flags=data_lock(s);s->cookie=cookie;data_unlock(s,flags);operation_put(s,0);
 }
+static int sync_stop_stream(struct linuxdrv_alsa_stream *s)
+{
+    const void *fn=operation(s,7);int error=0;
+    if(s->stop_operating && fn)error=(int)linuxdrv_call1(fn,(uintptr_t)s->object);
+    if(!error)s->stop_operating=0;
+    return error;
+}
 static int release_hw(struct linuxdrv_alsa_stream *s)
 {
-    int error=invoke1(s,4);
-    if(!error) { s->hw_active=0;s->configured=0;set_state(s,0); }
+    int error=sync_stop_stream(s);
+    if(error)return error;
+    error=invoke1(s,4);
+    if(!error) { s->hw_active=0;s->configured=0;set_fault(s,0);set_state(s,0); }
     return error;
 }
 static int stream_trigger_impl(struct linuxdrv_alsa_stream *,int);
@@ -519,9 +559,10 @@ static int stream_trigger_impl(struct linuxdrv_alsa_stream *s, int start)
     int error;
     const void *fn;
     if (!s || !s->configured || !!start == !!s->running) return -22;
+    if(start && get_fault(s))return get_fault(s)==LINUXDRV_ALSA_FAULT_SUSPEND ? -86 : -32;
     fn = operation(s, 6);
     error = fn ? (int)linuxdrv_call2(fn, (uintptr_t)s->object, start ? A(PCM_TRIGGER_START) : A(PCM_TRIGGER_STOP)) : -38;
-    if (!error) { s->running = !!start; set_state(s,start ? 3 : 2); }
+    if (!error) { s->running = !!start;if(!start)s->stop_operating=1;set_state(s,start ? 3 : 2); }
     return error;
 }
 static int stream_close_impl(struct linuxdrv_alsa_stream *s)
@@ -569,6 +610,27 @@ int linuxdrv_alsa_stream_trigger(struct linuxdrv_alsa_stream *s,int start)
     if(e)return e;
     flags=data_lock(s);e=stream_trigger_impl(s,start);data_unlock(s,flags);operation_put(s,1);return e;
 }
+int linuxdrv_alsa_stream_prepare(struct linuxdrv_alsa_stream *s)
+{
+    unsigned long flags;int need,e=operation_get(s,1,0);
+    if(e)return e;
+    flags=data_lock(s);need=get_fault(s)!=0 || s->stop_operating;
+    if(!s->configured || s->running)e=-22;
+    data_unlock(s,flags);
+    /* Linux prepares outside the stream spin lock: sync_stop/prepare may
+     * sleep, and T2 prepare flushes its asynchronous I/O work. */
+    if(!e && need) {
+        e=sync_stop_stream(s);if(!e)e=invoke1(s,5);
+        if(!e) {
+            flags=data_lock(s);set_fault(s,0);s->last_position=s->hw_total=0;
+            lock();s->period_position=0;unlock();
+            ldrv_w64(s->status,A(SND_PCM_STATUS_HW_PTR),0);
+            ldrv_w64(s->control,A(SND_PCM_CONTROL_APPL_PTR),0);set_state(s,2);
+            data_unlock(s,flags);
+        }
+    }
+    operation_put(s,1);return e;
+}
 int linuxdrv_alsa_stream_close(struct linuxdrv_alsa_stream *s)
 { int e=operation_get(s,1,1);if(e)return e;e=stream_close_impl(s);operation_put(s,1);return e; }
 int linuxdrv_alsa_stream_buffer(struct linuxdrv_alsa_stream *s,void **address,uint64_t *dma,size_t *bytes)
@@ -591,28 +653,110 @@ int linuxdrv_alsa_stream_period_position(struct linuxdrv_alsa_stream *s,uint64_t
     if(!s || s->pcm->card->retired)error=-19;else *frames=s->period_position;
     unlock();return error;
 }
+/* Caller owns data_lock, with either an operation or foreign-lock reference.
+ * Like Linux's stop action, XRUN stops and changes state unconditionally even
+ * when a driver's trigger reports an error; record that failure explicitly. */
+static unsigned period_update(struct linuxdrv_alsa_stream *s)
+{
+    uint64_t position,delta,boundary;
+    const void *fn;
+    if(!s->running || !s->configured || !s->pcm->card->backend)return 0;
+    fn=operation(s,8);if(!fn)return 0;
+    position=linuxdrv_call1(fn,(uintptr_t)s->object);
+    if(position==UINT64_MAX) {
+        fn=operation(s,6);
+        if(fn && (int)linuxdrv_call2(fn,(uintptr_t)s->object,A(PCM_TRIGGER_STOP))) {
+            lock();rejections++;unlock();
+        }
+        s->running=0;s->stop_operating=1;set_fault(s,LINUXDRV_ALSA_FAULT_XRUN);set_state(s,4);
+        return LINUXDRV_ALSA_FAULT_XRUN;
+    }
+    if(position>=s->params.buffer_frames) { lock();rejections++;unlock();return 0; }
+    delta=(position+s->params.buffer_frames-s->last_position)%s->params.buffer_frames;
+    boundary=ldrv_u64(s->runtime,A(SND_PCM_RUNTIME_BOUNDARY));
+    lock();s->period_position=position;unlock();
+    s->last_position=position;s->hw_total=(s->hw_total+delta)%boundary;
+    ldrv_w64(s->status,A(SND_PCM_STATUS_HW_PTR),s->hw_total);
+    return 4; /* Progress is separate from the backend fault bitmask. */
+}
+void linuxdrv_snd_pcm_period_elapsed_locked(void *object)
+{
+    struct linuxdrv_alsa_stream *s;unsigned event;
+    lock();s=find_stream(object,0);
+    if(!s || s->foreign_lock_owner!=thread_token() || !s->lock_users) {
+        rejections++;unlock();return;
+    }
+    if(s->pcm->card->closing || s->pcm->card->retired || s->control_busy) { unlock();return; }
+    unlock();event=period_update(s);
+    /* Coalesce notifications inside one lock span. Each sample still updates
+     * the Linux hw_ptr; native consumers receive the final coherent position. */
+    if(event==4)s->pending_period=1;else s->pending_fault|=event;
+}
 void linuxdrv_snd_pcm_period_elapsed(void *object)
 {
     struct linuxdrv_alsa_stream *s;
     const struct linuxdrv_alsa_backend *b;
-    void *cookie;unsigned long flags;uint64_t position;int notify=0;
+    void *cookie;unsigned long flags;unsigned notify=0;
     lock();s=find_stream(object,0);
     if(!s || s->pcm->card->closing || s->pcm->card->retired || s->control_busy) { unlock();return; }
+    if(s->foreign_lock_owner==thread_token()) { rejections++;unlock();return; }
     s->references++;s->pcm->card->references++;unlock();
     if(operation_get(s,0,0)) { linuxdrv_alsa_stream_release(s);return; }
     flags=data_lock(s);b=s->pcm->card->backend;
-    if(s->running && b && !stream_position_impl(s,&position)) {
-        uint64_t delta=(position+s->params.buffer_frames-s->last_position)%s->params.buffer_frames;
-        uint64_t boundary=ldrv_u64(s->runtime,A(SND_PCM_RUNTIME_BOUNDARY));
-        lock();s->period_position=position;unlock();
-        s->last_position=position;s->hw_total=(s->hw_total+delta)%boundary;
-        ldrv_w64(s->status,A(SND_PCM_STATUS_HW_PTR),s->hw_total);notify=1;
-    }
+    notify=period_update(s);
     cookie=s->cookie;data_unlock(s,flags);operation_put(s,0);
     /* Retain the cookie across native callbacks, which can reenter pointer or
      * stop. Both PCM locks have been released before invoking sound(4). */
-    if(notify)b->period_elapsed(s,cookie);
+    if(notify==4)b->period_elapsed(s,cookie);
+    else if(notify)b->stream_fault(s,cookie,notify);
     linuxdrv_alsa_stream_release(s);
+}
+int linuxdrv_snd_pcm_suspend_all(void *object)
+{
+    struct alsa_pcm *p;struct alsa_card *c;struct linuxdrv_alsa_stream *s;
+    struct linuxdrv_alsa_stream *list[PCM_MAX_SUBSTREAMS*2];size_t n=0,i;
+    int error=0;
+    if(!object)return 0;
+#ifdef _KERNEL
+    if(curthread->td_critnest || curthread->td_intr_nesting_level)return -11;
+#if defined(__amd64__)
+    if(!(read_rflags()&0x200))return -11;
+#endif
+#endif
+    lock();p=find_pcm(object);c=p ? p->card : NULL;
+    if(!c || c->closing || c->retired) { unlock();return -19; }
+    for(s=p->streams;s;s=s->next) {
+        if(s->foreign_lock_owner==thread_token()) { unlock();return -16; }
+        REQUIRE(n<PCM_MAX_SUBSTREAMS*2);list[n++]=s;
+    }
+    c->references++;unlock();
+    for(i=0;i<n;i++) {
+        const struct linuxdrv_alsa_backend *b;void *cookie;
+        unsigned long flags;unsigned state;int notify=0;
+        s=list[i];error=operation_get(s,1,0);if(error)break;
+        flags=data_lock(s);state=ldrv_u32(s->runtime,A(SND_PCM_RUNTIME_STATE));
+        b=c->backend;cookie=s->cookie;
+        if(s->opened && s->configured && state!=7) {
+            if(s->running) {
+                const void *fn=operation(s,6);
+                /* Linux suspends unconditionally; T2 quiesces I/O before
+                 * this call and its trigger may reject SUSPEND itself. */
+                if(fn)(void)linuxdrv_call2(fn,(uintptr_t)s->object,A(PCM_TRIGGER_SUSPEND));
+                s->stop_operating=1;
+            }
+            ldrv_w32(s->runtime,A(SND_PCM_RUNTIME_SUSPENDED_STATE),state);
+            ldrv_w32(s->status,A(SND_PCM_STATUS_SUSPENDED_STATE),state);
+            s->running=0;set_fault(s,LINUXDRV_ALSA_FAULT_SUSPEND);set_state(s,7);notify=1;
+        }
+        data_unlock(s,flags);operation_end_keep_reference(s,1);
+        if(notify && b)b->stream_fault(s,cookie,LINUXDRV_ALSA_FAULT_SUSPEND);
+        linuxdrv_alsa_stream_release(s);
+    }
+    if(!error)for(i=0;i<n;i++) {
+        s=list[i];error=operation_get(s,1,0);if(error)break;
+        error=sync_stop_stream(s);operation_put(s,1);if(error)break;
+    }
+    lock();c->references--;unlock();return error;
 }
 uint32_t linuxdrv_snd_pcm_rate_to_rate_bit(uint32_t rate)
 {
@@ -676,6 +820,8 @@ static const struct linuxdrv_symbol symbols[]={
     ALSA_FN(snd_card_new,linuxdrv_snd_card_new),ALSA_FN(snd_card_register,linuxdrv_snd_card_register),
     ALSA_FN(snd_card_free,linuxdrv_snd_card_free),ALSA_FN(snd_pcm_new,linuxdrv_snd_pcm_new),
     ALSA_FN(snd_pcm_set_ops,linuxdrv_snd_pcm_set_ops),ALSA_FN(snd_pcm_period_elapsed,linuxdrv_snd_pcm_period_elapsed),
+    ALSA_FN(snd_pcm_period_elapsed_under_stream_lock,linuxdrv_snd_pcm_period_elapsed_locked),
+    ALSA_FN(snd_pcm_suspend_all,linuxdrv_snd_pcm_suspend_all),
     ALSA_FN(_snd_pcm_stream_lock_irqsave,linuxdrv_snd_pcm_stream_lock_irqsave),
     ALSA_FN(snd_pcm_stream_unlock_irqrestore,linuxdrv_snd_pcm_stream_unlock_irqrestore),
     ALSA_FN(snd_pcm_rate_to_rate_bit,linuxdrv_snd_pcm_rate_to_rate_bit),

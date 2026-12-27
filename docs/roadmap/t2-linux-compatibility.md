@@ -2218,6 +2218,90 @@ zero CRC errors and calls no initializer. Full Core/VHCI/Audio initialization,
 hardware timestamp exchange, USB transport and actual audio/camera acceptance
 remain open.
 
+## ALSA locked periods, XRUN and suspend checkpoint (2026-12-26)
+
+The ALSA facet and native backend now require ABI 3. The two added Linux
+imports are CRC-bound to the retained 6.12.6 headers:
+`snd_pcm_period_elapsed_under_stream_lock` (`805f200b`) and
+`snd_pcm_suspend_all` (`8e413b2b`). The measured runtime/status suspended-state
+fields and optional `sync_stop` callback slot are explicit ABI inputs.
+
+Locked period updates advance the foreign hardware pointer while deferring
+native notification until the caller releases the stream lock. Stream/card
+references span that notification; wrong-owner and recursive lock entry are
+rejected. The Linux XRUN pointer sentinel stops playback and records XRUN state.
+Suspend preserves the preceding state, stops active streams and publishes the
+suspended state. Recovery calls the foreign prepare and optional sync-stop
+callbacks outside the data spin lock, retaining their executable code leases.
+
+The native sound backend reports these faults through its own IRQ-safe fast
+taskqueue, with one retained stream/card reference across queued and running
+work. A sleepable SX control lock serializes recovery against delayed faults.
+Only opened leaf clients are marked dead and awakened; a virtual-channel parent
+remains available for subsequent clients. Existing clients observe an error and
+recover by closing and reopening the DSP device. Unsupported cases continue to
+fail explicitly.
+
+Qualification uses a second native amd64 worker while the physical MacBook is
+unavailable. The isolated build has 40,673 source/build/header inputs, checked
+against controller hashes. It uses the accepted MacBook kernel
+`b7d96be52d2029c83c3d866e6251725f3a08cbdb5276be701b7bc84b72bee3ff`,
+matching retained ZFS/Linux-common modules and pinned Bazel 9.3.3. These KLDs
+were exercised in the disposable guest, not loaded into the build worker's
+running kernel.
+
+- Native task `1798337948-b8d3e3d3` passes the complete host sanitizer suite.
+  Controller address/undefined and thread sanitizers also pass the expanded
+  atomic/nonatomic ALSA cases, including coalescing, callback reentry, fault
+  delivery, optional sync-stop and destruction while callbacks remain live.
+- Native task `1798338403-ebc1f826` executes all fifteen Bazel tests successfully.
+  As in preceding checkpoints, this uses explicit host-header/link overrides;
+  it does not qualify a hermetic native toolchain.
+- Native task `1798338447-33eb3ac2` passes all five noninitializing driver audits.
+  DMA remains 33/33 qualified imports. Audio improves to 64 provider CRC matches,
+  44 missing imports, four placeholders and seven unqualified imports out of
+  119. Core/VHCI counts remain as above. There are zero CRC errors and **40
+  distinct missing kernel imports** after accounting for sibling dependencies.
+- The initial native build fails before compilation because the isolated input
+  selection omits 28 module-catalogue sources; the selection is corrected.
+  Task `1798338585-66230dca` then builds fourteen targets and the first image.
+  That guest exposes a sleep-under-mutex warning and failed reopen after XRUN;
+  it remains failed evidence. The SX control lock and leaf-client handling
+  above correct both problems.
+- Task `1798339040-6627854a` rebuilds all fourteen targets successfully, then
+  fails artifact collection because the preceding outputs are read-only.
+  Task `1798339154-499ab751` collects into a fresh directory and builds the
+  corrected image. Source hashes and all staged outputs match afterward.
+- The corrected two-CPU guest exits zero with no sleep-under-lock or lock-order
+  warning. The Linux ELF fixture calls the actual locked-period and suspend
+  imports. Both injected XRUN and suspend must reach DSP ioctl/write errors,
+  expose the expected common fault and stopped state, and permit close/reopen.
+  The guest then passes the exact 65,536-byte/80-period baseline, open-client
+  unload refusal, strict runtime/compiler/raw-clock checks, guest-only positive
+  and negative 400 ppm NTP witnesses, and ZFS write/read checks.
+- Physical rerun is **pending**: admission was first rejected for load, then
+  the MacBook stopped resolving and its last observed address timed out.
+  No new ALSA ABI 3 KLD has been loaded there. Its preceding physical results
+  remain scoped to their earlier artifact hashes. Speaker/headphone listening,
+  full T2 initialization, camera frames and physical suspend remain open.
+
+The follow-up Literate AI validation still rejects the pre-existing BOOT-001
+completion-prerequisite syntax. Verification reports three failed gates
+(authority, stale release lock and receipt) and two skips. The documentation
+lifecycle suite retains five unrelated failures. No current receipt is
+synthesized and this checkpoint does not qualify a release or merge.
+
+Final SHA-256 identities (guest image measured before boot):
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Corrected guest image | `0d8da47af5a636720a8af6393d99cb780b5f773e9e85da1684961cf1aef12354` |
+| ALSA provider | `220f6c3dd6e4d90f142b42347651fbfcaf4ece543ebde76f79c1cc6177549071` |
+| Core provider | `b1265bf40019edf3df747b0440ee32ce3c238983810cd47488a525e60a40822c` |
+| Loader | `8531d17052493b5a93560499be2d3d59024e1e6cc8d197dca31c8a23f38d9f3b` |
+| Native PCM fixture | `c46e0298b7fa4faeaeb5331e063f529f0553f51efeb0d746e9d5db418168effe` |
+| DSP application | `b3a49c78751e8b432e1d440152bc7a2a603ba1c1cabcfcb9bb1d44ffd6984e7f` |
+
 ## Remaining implementation and acceptance
 
 1. Qualify real T2 PCM buffering/routing and USB asynchronous buffer/callback

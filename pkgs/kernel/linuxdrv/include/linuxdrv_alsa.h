@@ -12,7 +12,7 @@
 extern "C" {
 #endif
 
-#define DAEMONARCHY_LINUXDRV_ALSA_KBI_VERSION 2
+#define DAEMONARCHY_LINUXDRV_ALSA_KBI_VERSION 3
 #define LINUXDRV_PCM_PLAYBACK 0
 #define LINUXDRV_PCM_CAPTURE 1
 
@@ -36,7 +36,9 @@ struct linuxdrv_pcm_caps {
 };
 
 /* The backend must publish actual OS channels or return an error. */
-#define LINUXDRV_ALSA_BACKEND_ABI_VERSION 2U
+#define LINUXDRV_ALSA_BACKEND_ABI_VERSION 3U
+#define LINUXDRV_ALSA_FAULT_XRUN 1U
+#define LINUXDRV_ALSA_FAULT_SUSPEND 2U
 /* No-progress busy: unpublish changed no native object or admission state.
  * The common layer restores card admission and reports EBUSY to its caller. */
 #define LINUXDRV_ALSA_UNPUBLISH_BUSY (-4096)
@@ -45,6 +47,9 @@ struct linuxdrv_alsa_backend {
     int (*publish)(void *card, void *parent);
     int (*unpublish)(void *card);
     void (*period_elapsed)(struct linuxdrv_alsa_stream *stream, void *cookie);
+    /* Invoked with both Linux PCM locks released and a live stream/card hold.
+     * IRQ callers are possible; a backend must defer any sleeping work. */
+    void (*stream_fault)(struct linuxdrv_alsa_stream *, void *cookie, unsigned);
 };
 
 struct linuxdrv_kbi_provider *linuxdrv_alsa_provider_get(void);
@@ -68,6 +73,8 @@ int linuxdrv_snd_pcm_new(void *card, const char *id, int device,
     int playback_count, int capture_count, void **out);
 void linuxdrv_snd_pcm_set_ops(void *pcm, int direction, const void *ops);
 void linuxdrv_snd_pcm_period_elapsed(void *substream);
+void linuxdrv_snd_pcm_period_elapsed_locked(void *substream);
+int linuxdrv_snd_pcm_suspend_all(void *pcm);
 uint32_t linuxdrv_snd_pcm_rate_to_rate_bit(uint32_t rate);
 
 /* Accessors for native sound(4) backends; no Linux layout assumptions there. */
@@ -81,6 +88,10 @@ int linuxdrv_alsa_stream_open(struct linuxdrv_alsa_stream *stream,
 int linuxdrv_alsa_stream_configure(struct linuxdrv_alsa_stream *stream,
     const struct linuxdrv_pcm_params *params);
 int linuxdrv_alsa_stream_trigger(struct linuxdrv_alsa_stream *stream, int start);
+/* Recovery after an XRUN/suspend. The backend must reset before committing
+ * new application frames and starting; this never resumes playback itself. */
+int linuxdrv_alsa_stream_prepare(struct linuxdrv_alsa_stream *stream);
+unsigned linuxdrv_alsa_stream_fault(struct linuxdrv_alsa_stream *);
 int linuxdrv_alsa_stream_close(struct linuxdrv_alsa_stream *stream);
 int linuxdrv_alsa_stream_buffer(struct linuxdrv_alsa_stream *stream,
     void **address, uint64_t *physical, size_t *bytes);

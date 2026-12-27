@@ -10,5 +10,6 @@ struct pcm_test_result {
     uint32_t version,ready;
     int32_t unit,error;
     uint32_t running,starts,stops,periods,opens,closes,exits,errors,bytes,busy_checks;
+    uint32_t fault,xrun_requests,suspend_requests;
 };
 #endif

@@ -9,6 +9,14 @@
 #include <sys/module.h>
 #include <sys/malloc.h>
 #include <sys/refcount.h>
+#include <sys/lock.h>
+#include <sys/mutex.h>
+#include <sys/sx.h>
+#include <sys/taskqueue.h>
+#include <sys/proc.h>
+#include <sys/priority.h>
+#include <machine/cpufunc.h>
+#include <machine/atomic.h>
 #include <dev/sound/pcm/sound.h>
 #include "../include/linuxdrv_alsa.h"
 #include "../include/linuxdrv_pci.h"
@@ -29,9 +37,27 @@ struct native_pcm {
     uint32_t formats[2];
     uint32_t period_bytes, buffer_bytes, last_pointer;
     int detaching;
+    struct sx control_lock;
+    struct task notification;
+    struct mtx notification_lock;
+    unsigned notification_mask,notification_queued;
     struct native_pcm *next;
 };
 static struct native_pcm *native_channels;
+static struct taskqueue *notification_queue;
+#define NATIVE_PERIOD 4U
+static void native_notification(void *,int);
+static int dead_clients(struct pcm_channel *c)
+{
+    struct pcm_channel *child;int dead;
+    CHN_LOCKASSERT(c);
+    if((c->flags&(CHN_F_BUSY|CHN_F_DEAD))==(CHN_F_BUSY|CHN_F_DEAD))return 1;
+    CHN_FOREACH(child,c,children.busy) {
+        CHN_LOCK(child);dead=dead_clients(child);CHN_UNLOCK(child);
+        if(dead)return 1;
+    }
+    return 0;
+}
 
 static int pcm_native_probe(device_t dev)
 {
@@ -106,19 +132,24 @@ static uint32_t channel_setblocksize(kobj_t obj,void *arg,uint32_t bytes)
 static int channel_trigger(kobj_t obj,void *arg,int command)
 {
     struct native_pcm *n=arg;
-    int error;
+    int error,owned;
     (void)obj;
     error=linuxdrv_alsa_stream_retain(n->stream);
     if(error) return -error;
     if(command==PCMTRIG_START)n->last_pointer=0;
     CHN_UNLOCK(n->channel);
+    owned=sx_xlocked(&n->control_lock);
+    if(!owned)sx_xlock(&n->control_lock);
     if(command==PCMTRIG_START) {
-        error=linuxdrv_alsa_stream_commit(n->stream,n->params.buffer_frames);
+        CHN_LOCK(n->channel);error=dead_clients(n->channel) ? -EIO : 0;CHN_UNLOCK(n->channel);
+        if(!error)error=linuxdrv_alsa_stream_prepare(n->stream);
+        if(!error)error=linuxdrv_alsa_stream_commit(n->stream,n->params.buffer_frames);
         if(!error) error=linuxdrv_alsa_stream_trigger(n->stream,1);
     } else if(command==PCMTRIG_STOP || command==PCMTRIG_ABORT) {
         error=linuxdrv_alsa_stream_trigger(n->stream,0);
         if(error==-22) error=0; /* sound(4) can stop an already stopped channel */
     } else error=0;
+    if(!owned)sx_xunlock(&n->control_lock);
     CHN_LOCK(n->channel);
     linuxdrv_alsa_stream_release(n->stream);
     return error<0 ? -error : error;
@@ -195,6 +226,9 @@ static int native_unpublish(void *card)
         error=device_delete_child(device_get_parent(n->dev),n->dev);
         if(error) { n->detaching=0;result=-error;break; }
         *link=n->next;
+        taskqueue_drain(notification_queue,&n->notification);
+        mtx_destroy(&n->notification_lock);
+        sx_destroy(&n->control_lock);
         free(n,M_LINUXDRV_PCM);
     }
     bus_topo_unlock();return result;
@@ -209,9 +243,12 @@ static int native_publish(void *card,void *parent)
     for(i=0;i<count;i++) {
         struct native_pcm *n=malloc(sizeof(*n),M_LINUXDRV_PCM,M_WAITOK|M_ZERO);
         int error;
+        sx_init(&n->control_lock,"linuxdrv pcm control");
+        mtx_init(&n->notification_lock,"linuxdrv pcm notification",NULL,MTX_SPIN);
+        TASK_INIT(&n->notification,0,native_notification,n);
         n->card=card;n->stream=linuxdrv_alsa_card_stream(card,i);
         n->dev=device_add_child(dev,"pcm",DEVICE_UNIT_ANY);
-        if(!n->dev) { free(n,M_LINUXDRV_PCM);result=-12;break; }
+        if(!n->dev) { mtx_destroy(&n->notification_lock);sx_destroy(&n->control_lock);free(n,M_LINUXDRV_PCM);result=-12;break; }
         device_set_ivars(n->dev,n);
         /* Track before attach: a failed attach/delete must retain its ivars
          * and stream. The common layer always attempts rollback/unpublish. */
@@ -221,7 +258,7 @@ static int native_publish(void *card,void *parent)
     }
     bus_topo_unlock();return result;
 }
-static void native_period(struct linuxdrv_alsa_stream *stream,void *cookie)
+static void native_period_now(struct linuxdrv_alsa_stream *stream,void *cookie)
 {
     struct native_pcm *n=cookie;
     if(n && n->channel) {
@@ -233,12 +270,101 @@ static void native_period(struct linuxdrv_alsa_stream *stream,void *cookie)
         chn_intr(n->channel);
     }
 }
+/* Use sound(4)'s existing dead-client/error wakeup semantics. A faulted open
+ * client must close/reopen; idle hardware stays available for the next client.
+ * Parent/child lock ordering matches the sound core's notification traversal. */
+static void fail_clients(struct pcm_channel *c)
+{
+    struct pcm_channel *child;struct snd_dbuf *buffer=c->bufsoft;
+    CHN_LOCKASSERT(c);
+    if(CHN_EMPTY(c,children) && (c->flags&CHN_F_BUSY))c->flags|=CHN_F_DEAD;
+    CHN_FOREACH(child,c,children.busy) {
+        CHN_LOCK(child);fail_clients(child);CHN_UNLOCK(child);
+    }
+    if(buffer) {
+        KNOTE_LOCKED(&buffer->sel.si_note,0);
+        selwakeuppri(&buffer->sel,PRIBIO);
+    }
+    CHN_BROADCAST(&c->intr_cv);CHN_BROADCAST(&c->cv);
+}
+static void native_notification(void *arg,int pending)
+{
+    struct native_pcm *n=arg;
+    unsigned mask;int again,error=0;
+    (void)pending;
+    mtx_lock_spin(&n->notification_lock);mask=n->notification_mask;n->notification_mask=0;mtx_unlock_spin(&n->notification_lock);
+    if(mask&(LINUXDRV_ALSA_FAULT_XRUN|LINUXDRV_ALSA_FAULT_SUSPEND)) {
+        sx_xlock(&n->control_lock);
+        /* A prepare may have recovered before this task ran. Never deliver
+         * that old fault to a newly prepared stream. Serialize with START. */
+        if(linuxdrv_alsa_stream_fault(n->stream) && n->channel) {
+            CHN_LOCK(n->channel);(void)chn_abort(n->channel);
+            n->channel->xruns++;fail_clients(n->channel);CHN_UNLOCK(n->channel);
+        }
+        sx_xunlock(&n->control_lock);
+    }
+    if((mask&NATIVE_PERIOD) && !linuxdrv_alsa_stream_fault(n->stream))
+        native_period_now(n->stream,n);
+    mtx_lock_spin(&n->notification_lock);again=n->notification_mask!=0;
+    if(again)error=taskqueue_enqueue(notification_queue,&n->notification);
+    if(!again || error)n->notification_queued=0;
+    mtx_unlock_spin(&n->notification_lock);
+    KASSERT(!error,("linuxdrv PCM notification requeue failed: %d",error));
+    if(!again || error)linuxdrv_alsa_stream_release(n->stream);
+}
+static void native_enqueue(struct linuxdrv_alsa_stream *stream,void *cookie,unsigned event)
+{
+    struct native_pcm *n=cookie;
+    if(!n)return;
+    KASSERT(n->stream==stream,("linuxdrv PCM cookie mismatch"));
+    if(linuxdrv_alsa_stream_retain(stream))return;
+    mtx_lock_spin(&n->notification_lock);n->notification_mask|=event;
+    if(n->notification_queued) {
+        mtx_unlock_spin(&n->notification_lock);linuxdrv_alsa_stream_release(stream);return;
+    }
+    /* One reference spans the queued/running task, with coalesced producers.
+     * Requeue at most once per dispatch; taskqueue's saturating pending count
+     * therefore cannot leak references during an interrupt burst. */
+    n->notification_queued=1;
+    int error=taskqueue_enqueue(notification_queue,&n->notification);
+    if(error)n->notification_queued=0;
+    mtx_unlock_spin(&n->notification_lock);
+    KASSERT(error==0,("linuxdrv PCM taskqueue refused notification: %d",error));
+    if(error)linuxdrv_alsa_stream_release(stream);
+}
+static void native_period(struct linuxdrv_alsa_stream *stream,void *cookie)
+{
+    if(curthread->td_critnest || curthread->td_intr_nesting_level
+#if defined(__amd64__)
+        || !(read_rflags()&0x200)
+#endif
+        )native_enqueue(stream,cookie,NATIVE_PERIOD);
+    else native_period_now(stream,cookie);
+}
+static void native_fault(struct linuxdrv_alsa_stream *stream,void *cookie,unsigned event)
+{ native_enqueue(stream,cookie,event); }
 static const struct linuxdrv_alsa_backend native_backend={
     .abi_version=LINUXDRV_ALSA_BACKEND_ABI_VERSION,.struct_size=sizeof(struct linuxdrv_alsa_backend),
-    .publish=native_publish,.unpublish=native_unpublish,.period_elapsed=native_period,
+    .publish=native_publish,.unpublish=native_unpublish,.period_elapsed=native_period,.stream_fault=native_fault,
 };
-int linuxdrv_alsa_freebsd_init(void) { return linuxdrv_alsa_set_backend(&native_backend); }
-int linuxdrv_alsa_freebsd_fini(void) { return linuxdrv_alsa_set_backend(NULL); }
+int linuxdrv_alsa_freebsd_init(void)
+{
+    int error;
+    if(notification_queue)return linuxdrv_alsa_set_backend(&native_backend);
+    notification_queue=taskqueue_create_fast("linuxdrv PCM notification",M_WAITOK,
+        taskqueue_thread_enqueue,&notification_queue);
+    if(!notification_queue)return -ENOMEM;
+    error=taskqueue_start_threads(&notification_queue,1,PI_SOFT,"linuxdrv PCM notification");
+    if(!error)error=linuxdrv_alsa_set_backend(&native_backend);
+    if(error) { taskqueue_free(notification_queue);notification_queue=NULL; }
+    return error>0 ? -error : error;
+}
+int linuxdrv_alsa_freebsd_fini(void)
+{
+    int error=linuxdrv_alsa_set_backend(NULL);
+    if(!error && notification_queue) { taskqueue_free(notification_queue);notification_queue=NULL; }
+    return error;
+}
 static device_method_t pcm_methods[]={
     DEVMETHOD(device_probe,pcm_native_probe), DEVMETHOD(device_attach,pcm_native_attach),
     DEVMETHOD(device_detach,pcm_native_detach), DEVMETHOD_END

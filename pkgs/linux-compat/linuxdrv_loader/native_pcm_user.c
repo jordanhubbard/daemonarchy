@@ -20,7 +20,7 @@
 static struct pcm_test_result snapshot(void)
 {
     struct pcm_test_result s;size_t n=sizeof(s);
-    if(sysctlbyname("compat.linuxdrv.pcm_test_result",&s,&n,NULL,0) || n!=sizeof(s) || s.version!=1)err(1,"fixture result");
+    if(sysctlbyname("compat.linuxdrv.pcm_test_result",&s,&n,NULL,0) || n!=sizeof(s) || s.version!=2)err(1,"fixture result");
     return s;
 }
 static void set(const char *name,int value)
@@ -30,6 +30,34 @@ static void exact_ioctl(int fd,unsigned long command,int value)
     int actual=value;
     if(ioctl(fd,command,&actual)<0)err(1,"PCM ioctl %#lx",command);
     if(actual!=value)errx(1,"PCM ioctl %#lx: got %d expected %d",command,actual,value);
+}
+static void fault_cycle(const char *path,int fault)
+{
+    struct pcm_test_result state;audio_buf_info space;
+    unsigned char bytes[8192]={0};unsigned tries;int fd,trigger=0,fragment=(32<<16)|12;
+    fd=open(path,O_WRONLY);if(fd<0)err(1,"open fault-test DSP");
+    exact_ioctl(fd,SNDCTL_DSP_SETFMT,AFMT_S16_LE);
+    exact_ioctl(fd,SNDCTL_DSP_CHANNELS,2);exact_ioctl(fd,SNDCTL_DSP_SPEED,48000);
+    if(ioctl(fd,SNDCTL_DSP_SETFRAGMENT,&fragment)<0 || ioctl(fd,SNDCTL_DSP_SETTRIGGER,&trigger)<0)err(1,"fault test setup");
+    if(write(fd,bytes,sizeof(bytes))!=(ssize_t)sizeof(bytes))err(1,"fault test prefill");
+    trigger=PCM_ENABLE_OUTPUT;if(ioctl(fd,SNDCTL_DSP_SETTRIGGER,&trigger)<0)err(1,"fault test start");
+    for(tries=0;tries<3000;tries++) { state=snapshot();if(state.running)break;usleep(1000); }
+    if(tries==3000)errx(1,"fault %d DSP did not start: starts=%u stops=%u fault=%u",fault,state.starts,state.stops,state.fault);
+    if(sysctlbyname("compat.linuxdrv.pcm_test_inject",NULL,NULL,&fault,sizeof(fault))) {
+        int saved=errno;state=snapshot();
+        errx(1,"inject %d failed %s: ready=%u running=%u starts=%u stops=%u fault=%u",fault,strerror(saved),state.ready,state.running,state.starts,state.stops,state.fault);
+    }
+    for(tries=0;tries<3000;tries++) {
+        if(ioctl(fd,SNDCTL_DSP_GETOSPACE,&space)<0)break;
+        usleep(1000);
+    }
+    if(tries==3000)errx(1,"fault %d never reached native DSP",fault);
+    if(errno!=EINVAL && errno!=ENXIO && errno!=EIO)err(1,"unexpected DSP fault");
+    state=snapshot();
+    if(state.running || state.fault!=(unsigned)fault || state.errors)errx(1,"fault %d state running=%u fault=%u errors=%u",fault,state.running,state.fault,state.errors);
+    if(write(fd,bytes,sizeof(bytes))>=0)errx(1,"faulted DSP still accepts data");
+    if(close(fd))err(1,"close faulted DSP");
+    printf("NATIVE_SOUND_FAULT_%s_REACHED_DSP_PASS\n",fault==1 ? "XRUN" : "SUSPEND");
 }
 int main(void)
 {
@@ -41,8 +69,10 @@ int main(void)
     alarm(25);
     if(!s.ready || s.unit<0 || s.error || s.errors)errx(1,"fixture not ready: ready=%u unit=%d error=%d errors=%u",s.ready,s.unit,s.error,s.errors);
     snprintf(control,sizeof(control),"dev.pcm.%d.bitperfect",s.unit);set(control,1);
-    set("compat.linuxdrv.pcm_test_reset",1);
     snprintf(path,sizeof(path),"/dev/dsp%d",s.unit);
+    fault_cycle(path,1);fault_cycle(path,2);
+    puts("NATIVE_SOUND_XRUN_SUSPEND_REOPEN_PASS");
+    set("compat.linuxdrv.pcm_test_reset",1);
     fd=open(path,O_WRONLY);if(fd<0)err(1,"open synthetic %s",path);
     /* An open stopped DSP must refuse unload, then remain usable. */
     set("compat.linuxdrv.pcm_test_try_unload",1);

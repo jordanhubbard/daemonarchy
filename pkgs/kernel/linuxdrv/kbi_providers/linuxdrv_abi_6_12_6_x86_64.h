@@ -59,6 +59,11 @@
 #define LDRV_ABI_CRC_autoremove_wake_function 0xad73041fU
 #define LDRV_ABI_CRC_schedule 0x01000e51U
 #define LDRV_ABI_CRC_schedule_timeout 0x8ddd8aadU
+#define LDRV_ABI_PCM_TRIGGER_SUSPEND 5U
+#define LDRV_ABI_SND_PCM_RUNTIME_SUSPENDED_STATE 4U
+#define LDRV_ABI_SND_PCM_STATUS_SUSPENDED_STATE 32U
+#define LDRV_ABI_CRC_snd_pcm_period_elapsed_under_stream_lock 0x805f200bU
+#define LDRV_ABI_CRC_snd_pcm_suspend_all 0x8e413b2bU
 #define LDRV_ABI_PCM_TRIGGER_START 1U
 #define LDRV_ABI_PCM_TRIGGER_STOP 0U
 #define LDRV_ABI_CRC_kmalloc_caches 0x39520690U
