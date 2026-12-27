@@ -2,7 +2,7 @@
 
 # omarchy:summary=Bluetooth state and actions for the shell's Bluetooth panel, through FreeBSD's Bluetooth stack
 # omarchy:group=bluetooth
-# omarchy:args=status | devices | discover | power <on|off|is-on> | <pair|connect|disconnect|forget> <address>
+# omarchy:args=status | devices | discover | [power] <on|off|toggle|is-on> | <pair|connect|disconnect|forget> <address>
 # omarchy:hidden=true
 
 # FreeBSD has no BlueZ. Its own stack (ng_ubt and ng_hci, hccontrol(8),
@@ -52,7 +52,7 @@ audio_start() {
   audio_stop || return
   mkdir -p "$RUN_DIR" "$STATE_DIR"
   chmod 0755 "$RUN_DIR" "$STATE_DIR"
-  touch "$RUN_DIR/audio.log"
+  : >"$RUN_DIR/audio.log"
   chmod 0600 "$RUN_DIR/audio.log"
   # Keep diagnostics private; no microphone capture or shared /dev/dsp alias.
   (umask 077; daemon -f -p "$RUN_DIR/audio.pid" -o "$RUN_DIR/audio.log" \
@@ -119,13 +119,13 @@ audio_route() {
 # The first HCI node, ubt0hci on a machine with one controller.
 hci_node() {
   local node
-  node=$(ngctl list 2>/dev/null | awk '$2 ~ /hci$/ { sub(/:$/, "", $2); print $2; exit }')
+  node=$(ngctl list 2>/dev/null | awk '$2 ~ /hci:?$/ { sub(/:$/, "", $2); print $2; exit }')
   [[ -n $node ]] || node=$(cat "$RUN_DIR/node" 2>/dev/null)
   [[ -n $node ]] && echo "$node"
 }
 
 hcc() {
-  hccontrol -n "$node" "$@"
+  hccontrol -N -n "$node" "$@"
 }
 
 as_root() {
@@ -167,6 +167,7 @@ json_devices() {
     [[ -r $STATE_DIR/known ]] && awk -F '\t' '{ printf "known\t%s\t%s\n", $1, $2 }' "$STATE_DIR/known"
     [[ -r $RUN_DIR/discovered ]] && awk -F '\t' '{ printf "found\t%s\t%s\n", $1, $2 }' "$RUN_DIR/discovered"
     [[ -r $RUN_DIR/connected ]] && awk '{ printf "conn\t%s\t\n", $1 }' "$RUN_DIR/connected"
+    true
   } | jq -R -s -c '
     split("\n") | map(select(length > 0) | split("\t")) as $rows
     | ($rows | map(select(.[0] == "conn") | .[1] | ascii_downcase)) as $connected
@@ -174,7 +175,8 @@ json_devices() {
     | $rows | map(select(.[0] != "conn")) | group_by(.[1] | ascii_downcase)
     | map((.[0][1] | ascii_downcase) as $a | {
         address: ($a | ascii_upcase),
-        name: (map(.[2]) | map(select(. != null and . != "")) | first // ""),
+        name: (map(.[2]) | map(select(. != null and . != "")) | first
+          // ("Bluetooth " + ($a | ascii_upcase))),
         paired: ($known | index($a) != null),
         connected: ($connected | index($a) != null)
       })'
@@ -193,17 +195,72 @@ enable_services() {
 }
 
 discover() {
-  local addr name
+  local addr name raw names names_file known_file cache_new
   node=$(hci_node) || exit 1
-  mkdir -p "$RUN_DIR"
+  mkdir -p "$RUN_DIR" "$STATE_DIR"
+  chmod 0755 "$RUN_DIR" "$STATE_DIR"
   touch "$RUN_DIR/discovering"
-  : >"$RUN_DIR/discovered.new"
+  raw=$RUN_DIR/discovered.raw.$$
+  names=$STATE_DIR/names
+  cache_new=$names.new
+  names_file=$names
+  [[ -r $names_file ]] || names_file=/dev/null
+  known_file=$STATE_DIR/known
+  [[ -r $known_file ]] || known_file=/dev/null
+  : >"$raw"
+  # hccontrol takes <LAP> <inquiry_length> <num_responses>; GIAC is 9e:8b:33.
   # An inquiry of about 10 seconds (8 x 1.28 s), up to 20 devices.
-  hcc inquiry 8 20 2>/dev/null | awk '/BD_ADDR:/ { print $2 }' | sort -u |
+  hcc inquiry 9e:8b:33 8 20 2>/dev/null | awk '/BD_ADDR:/ { print $2 }' | sort -u |
   while read -r addr; do
+    [[ -n $addr ]] || continue
     name=$(hcc remote_name_request "$addr" 2>/dev/null | awk -F': ' '/Name:/ { print $2; exit }')
-    printf '%s\t%s\n' "$addr" "$name" >>"$RUN_DIR/discovered.new"
+    printf '%s\t%s\n' "$addr" "$name" >>"$raw"
   done
+  # Many phones and earbuds only advertise over BLE. The helper runs a bounded
+  # active scan with duplicate filtering off so scan responses carrying local
+  # names are not dropped, and disables scanning before returning.
+  if [[ -x %%PREFIX%%/libexec/omarchy/omarchy-bluetooth-le ]]; then
+    hcc write_le_host_support 1 1 >/dev/null 2>&1 || true
+    hcc le_enable enable >/dev/null 2>&1 || true
+    %%PREFIX%%/libexec/omarchy/omarchy-bluetooth-le "$node" 8 >>"$raw" 2>/dev/null || true
+    hcc le_set_scan_enable disable >/dev/null 2>&1 || true
+    hcc le_enable disable >/dev/null 2>&1 || true
+  fi
+  # Merge per address, preferring a name seen in this scan, then a name cached
+  # from an earlier scan or a paired device. Only currently detected devices
+  # are listed; the cache keeps a name if a later scan response is missed.
+  : >"$cache_new"
+  awk -F '\t' -v names="$names_file" -v known="$known_file" \
+      -v cache="$cache_new" '
+    function load(file,   line, parts, a) {
+      while ((getline line < file) > 0) {
+        split(line, parts, "\t")
+        a = toupper(parts[1])
+        if (a != "" && parts[2] != "" && cached[a] == "") cached[a] = parts[2]
+      }
+      close(file)
+    }
+    BEGIN { load(names); load(known) }
+    {
+      a = toupper($1)
+      if (a == "") next
+      if (!(a in seen)) { seen[a] = 1; order[++count] = a }
+      if (found[a] == "" && $2 != "") found[a] = $2
+    }
+    END {
+      for (a in cached) nextname[a] = cached[a]
+      for (i = 1; i <= count; i++) {
+        a = order[i]
+        if (found[a] != "") nextname[a] = found[a]
+        printf "%s\t%s\n", a, (a in nextname ? nextname[a] : "")
+      }
+      for (a in nextname) printf "%s\t%s\n", a, nextname[a] > cache
+      close(cache)
+    }
+  ' "$raw" >"$RUN_DIR/discovered.new"
+  mv "$cache_new" "$names"
+  chmod 0644 "$names"
+  rm -f "$raw"
   mv "$RUN_DIR/discovered.new" "$RUN_DIR/discovered"
   chmod 0644 "$RUN_DIR/discovered"
   rm -f "$RUN_DIR/discovering"
@@ -297,13 +354,13 @@ power() {
   case $1 in
     is-on) [[ -e $RUN_DIR/on ]]; return ;;
     on)
-      for dev in $(ngctl list 2>/dev/null | awk '$2 ~ /^ubt[0-9]+:$/ { sub(/:$/, "", $2); print $2 }'); do
+      for dev in $(ngctl list 2>/dev/null | awk '$2 ~ /^ubt[0-9]+:?$/ { sub(/:$/, "", $2); print $2 }'); do
         service bluetooth start "$dev" >/dev/null 2>&1
       done
       ;;
     off)
       audio_stop || return
-      for dev in $(ngctl list 2>/dev/null | awk '$2 ~ /^ubt[0-9]+:$/ { sub(/:$/, "", $2); print $2 }'); do
+      for dev in $(ngctl list 2>/dev/null | awk '$2 ~ /^ubt[0-9]+:?$/ { sub(/:$/, "", $2); print $2 }'); do
         service bluetooth stop "$dev" >/dev/null 2>&1
       done
       ;;
@@ -318,21 +375,38 @@ valid_address() {
   }
 }
 
+# Accept both "action <address>" and "action -- <address>".
+set_address() {
+  local candidate=${2:-}
+  [[ $candidate == -- ]] && candidate=${3:-}
+  valid_address "$candidate"
+  address=${candidate^^}
+}
+
+power_command() {
+  local action=${1:-}
+  if [[ $action == toggle ]]; then
+    if power is-on; then action=off; else action=on; fi
+  fi
+  [[ $action == is-on ]] && { power is-on; exit; }
+  [[ $action == on || $action == off ]] || {
+    echo "Usage: omarchy-bluetooth [power] <on|off|toggle|is-on>" >&2
+    exit 1
+  }
+  if [[ $action == off ]] && ((EUID != 0)); then audio_unroute || exit; fi
+  require_root power "$action"
+  power "$action"
+}
+
 case ${1:-} in
   status) json_status ;;
   devices) json_devices ;;
   refresh) require_root refresh; record_state ;;
   discover) require_root discover; discover ;;
-  power)
-    [[ ${2:-} == is-on ]] && { power is-on; exit; }
-    [[ ${2:-} == on || ${2:-} == off ]] || { echo "Usage: omarchy-bluetooth power <on|off|is-on>" >&2; exit 1; }
-    if [[ $2 == off ]] && ((EUID != 0)); then audio_unroute || exit; fi
-    require_root power "$2"
-    power "$2"
-    ;;
+  power) power_command "${2:-}" ;;
+  on | off | toggle) power_command "$1" ;;
   connect)
-    valid_address "${2:-}"
-    address=${2^^}
+    set_address "$@"
     if ((EUID == 0)); then
       connect "$address"
     else
@@ -345,14 +419,13 @@ case ${1:-} in
     if ((EUID == 0)); then connect "$address"; else as_root connect "$address" && audio_route "$address" false; fi
     ;;
   pair | disconnect | forget)
-    valid_address "${2:-}"
-    address=${2^^}
+    set_address "$@"
     if [[ $1 != pair ]] && ((EUID != 0)); then audio_unroute "$address" || exit; fi
     require_root "$1" "$address"
     "$1" "$address"
     ;;
   *)
-    echo "Usage: omarchy-bluetooth status | devices | discover | power <on|off|is-on> | <pair|connect|disconnect|forget> <address>" >&2
+    echo "Usage: omarchy-bluetooth status | devices | discover | [power] <on|off|toggle|is-on> | <pair|connect|disconnect|forget> <address>" >&2
     exit 1
     ;;
 esac
