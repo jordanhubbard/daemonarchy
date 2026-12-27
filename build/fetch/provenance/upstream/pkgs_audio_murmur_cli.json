@@ -1,0 +1,13 @@
+{
+  "url": "http://distcache.freebsd.org/ports-distfiles/layeh-murmur-cli-0.0.0.20200528-8f83169_GH0.tar.gz",
+  "version": "0.0.0.20200528",
+  "license": "MPL-2.0",
+  "origin": "audio/murmur-cli",
+  "package": "//pkgs/audio/murmur-cli",
+  "tarball_sha256": "f32985c512fef2522a3017b7f06fa7d34bd2b9cac6d74d82448b6825c60c31eb",
+  "imported_patches": [
+    "patches/go.sum.patch"
+  ],
+  "result_digest": "f3b1981bbd34ec4bfa03537350ec4de64bd5076d0087dd61db7076e85c739010",
+  "dropped_build_files": []
+}
