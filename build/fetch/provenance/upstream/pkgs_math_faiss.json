@@ -1,0 +1,15 @@
+{
+ "url": "https://codeload.github.com/facebookresearch/faiss/tar.gz/v1.15.1",
+ "version": "v1.15.1",
+ "license": "MIT",
+ "origin": "math/faiss",
+ "package": "//pkgs/math/faiss",
+ "tarball_sha256": "7b583010cc3c0a778b909a1beecbc5a4bd42f415d82af734b2c05d5eaaca0ffa",
+ "imported_patches": [
+  "patches/ffc5c9a500b7a854c5ad6a3e77fabd31ec0a9300.patch",
+  "patches/patch-perf__tests_CMakeLists.txt",
+  "patches/patch-tests_CMakeLists.txt"
+ ],
+ "result_digest": "8d69c66e0df36be20d05d1cbbae3a525539ebe65824f4ca7f7313bec154502e6",
+ "dropped_build_files": []
+}

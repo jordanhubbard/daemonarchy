@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libdatrie-0.2.14.tar.xz",
+ "sha256": "f04095010518635b51c2313efa4f290b7db828d6273e39b2b8858f859dfe81d5",
+ "strip_prefix": "libdatrie-0.2.14",
+ "version": "0.2.14",
+ "license": "LGPL21+",
+ "origin": "devel/libdatrie",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-configure"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "aed7258a4d2a1b2bd696c9f6b91decc1076c21bed198f3598d9770e5dba8b870"
+}
