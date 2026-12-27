@@ -47,16 +47,15 @@ base/desktop selection screen: one manifest is baked into the medium and the cat
 | farmd refuses the install job when the kind's `mem_bytes` (4 GiB) exceeds the machine's RAM, or the default disk limit exceeds the live root | the medium ships an `etc/farmd/farmd.json` with the disk limits sized to the medium; the machine needs more than 4 GiB of RAM (the target has 7 GiB) |
 | A root without `/dev` cannot mount devfs | `//release:skeleton_install` (a `.keep` under `dev/`); nix_install makes no empty directories |
 
-## Receipts (2026-12-26, QEMU 10.2, OVMF, TCG: the host's `/dev/kvm` was not accessible)
+## Receipts
 
-All **run**, from one build of `//release:installer_image_amd64_base` on `amd64-ubumeh-1` (FreeBSD 16.0-CURRENT), the image on an NVMe device, a blank 24 GiB NVMe disk as target.
+Run on 2026-12-27 from one farm build of `//release:installer_image_amd64_base` on `amd64-msibsd` (commit `d576fa61371f`; QEMU 10.2, OVMF, TCG with `-cpu Nehalem` and 6 GiB, because `/dev/kvm` was not accessible and the kernel faults early in `zfs_sha256_transform_avx2` under `-cpu max`; the image on an NVMe device, a blank 24 GiB NVMe target). The image has no 1.6.2 input: `bazel query 'deps(//release:installer_image_amd64_base)'` (120,729 labels) names no `daemonarchy_1_6_2_*`, `boot16`, `bootstrap16` or `loader16` target, and the provenance list (22,830 files, `installer_image_amd64_base.provenance.tsv`) names the package of every file (loader `stand-efi-loader`, `ld-elf.so.1` `libexec-rtld-elf`, `gpart` `sbin-geom`, `geom_*.so` `lib-geom-*`, kernel `pkgs-kernel-core-kernel`, `zfs.ko` `zfs-kmod`, `opensolaris.ko` `pkgs-filesystems-opensolaris`). The kernel and modules are the ones built by the toolchain of that commit; the cold rebuild with the monorepo toolchain (#1204) is still to be taken.
 
-1. OVMF starts `EFI/BOOT/BOOTX64.EFI`; the loader reads `/boot/lua`, loads `kernel`, `opensolaris.ko` and `zfs.ko`; the 1.7 kernel (`FreeBSD 16.0-CURRENT GENERIC`, WITNESS on) boots, finds the NVMe disks and mounts `ufs:/dev/gpt/DAROOT`.
-2. `init` and `/etc/rc` run; getty starts the session; `daemonarchy-install interactive` lists the disks, shows "Daemonarchy Base 1.7.0" and asks its questions on the serial console.
-3. With the answers fed by a script, the installer submitted its install as a farmd job and completed all 38 steps: GPT, ZFS pool `zroot`, unpack of 2030 store paths (996 MB), layout, generation 1, boot entry, loader, accounts, verify, export. `daemonarchy-install` exited 0: "installed base-amd64 on nda1".
-4. The installed disk boots in OVMF: the 1.6.2 loader finds `zfs:zroot/ROOT/default`, loads the 1.7 kernel and `zfs.ko`, mounts the ZFS root and runs the full `/etc/rc`: swap and the ESP by `/dev/gpt` label, DHCP on `em0` (10.0.2.15 from QEMU user-net), devd, syslogd, cron, sshd, farmd. **Login works** on the console as the installer-created user (`tester`, with a password) and as root (`login: root`, password), and over ssh (`ssh -p 2222 tester@127.0.0.1` through a QEMU port forward): `uname -a` prints `FreeBSD daemonarchy 16.0-CURRENT ... amd64`, `id` and `sh -c 'echo ok'` work, `ping 10.0.2.2` answers. The transcript is in the PR.
+1. OVMF starts `EFI/BOOT/BOOTX64.EFI`, the monorepo-built loader; it reads `/boot/lua`, loads the kernel, `opensolaris.ko` and `zfs.ko`, mounts `ufs:/dev/gpt/DAROOT`.
+2. The scripted install (`daemonarchy-install interactive`: disk, user `tester`, passwords) submits the install as a farmd job and completes: 2037 store paths unpacked, `installed base-amd64 on nda1`, exit 0.
+3. The installed disk boots alone: the same loader finds the ZFS root, `/etc/rc` runs (DHCP on `em0`, sshd). Login works on the console as `tester` and as root, `uname -a` prints `FreeBSD daemonarchy 16.0-CURRENT ... amd64`, `id`, `sh -c 'echo ok'`, `ping 10.0.2.2` and `ssh -p 2222 tester@127.0.0.1` (QEMU port forward) work; `/etc/termcap` is a link, `/boot/loader.efi` is the installed file.
 
-Image from the receipts: `installer_image_amd64_base.img`, 4,399,859,200 bytes, SHA-256 `f6955ef16c28c59b00371a6c3813c41d3f3d24d8f360c2497687bfec57f9ecb9` (`makefs -T 0` and `mkimg -y` are used; not rebuilt independently).
+Image: `daemonarchy-1.7-installer-base-amd64-unsigned-monorepo.img`, 3,326,117,376 bytes, SHA-256 `c8b5bfdd6eaa8423050629318051fcfea10802a6a2f1cedbc5144ed2595debca`. The root is 3 GiB because a farmd task cannot write a file over 4 GiB (RLIMIT_FSIZE).
 
 ## Known not to work, or not verified
 
