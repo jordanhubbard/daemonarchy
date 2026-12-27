@@ -22,6 +22,7 @@
 #include <linux/workqueue.h>
 #include <linux/wait.h>
 #include <linux/sched.h>
+#include <linux/delay.h>
 #include <linux/io.h>
 #include <linux/moduleparam.h>
 #include <linux/bug.h>
@@ -331,3 +332,6 @@ _Static_assert(__builtin_types_compatible_p(typeof(&strcmp),int (*)(const char *
 _Static_assert(__builtin_types_compatible_p(typeof(&strncpy),char *(*)(char *,const char *,size_t)),"strncpy ABI");
 _Static_assert(__builtin_types_compatible_p(typeof(&snprintf),int (*)(char *,size_t,const char *,...)),"snprintf ABI");
 _Static_assert(__builtin_types_compatible_p(typeof(&ktime_get),ktime_t (*)(void)),"ktime_get ABI");
+
+_Static_assert(__builtin_types_compatible_p(typeof(&usleep_range_state),void (*)(unsigned long,unsigned long,unsigned int)),"usleep_range_state ABI");
+_Static_assert(TASK_UNINTERRUPTIBLE==2,"uninterruptible task state");

@@ -26,6 +26,7 @@
 #define LDRV_ABI_CRC_strncpy 0x9166fadaU
 #define LDRV_ABI_CRC_snprintf 0x656e4a6eU
 #define LDRV_ABI_CRC_ktime_get 0xb43f9365U
+#define LDRV_ABI_CRC_usleep_range_state 0xc3055d20U
 #define LDRV_ABI_CRC_param_ops_ushort 0x93c90ab6U
 #define LDRV_ABI_CRC_param_ops_int 0xca0659f7U
 #define LDRV_ABI_CRC_param_ops_bool 0x49acb44fU

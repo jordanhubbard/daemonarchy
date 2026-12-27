@@ -12,7 +12,7 @@ static const struct version versions[] __attribute__((used,section("__versions")
     VERSION(BUG_func),VERSION(__fortify_panic),VERSION(dump_stack),VERSION(__warn_printk),
     VERSION(_dev_err),VERSION(_dev_warn),VERSION(_dev_notice),VERSION(_dev_info),
     VERSION(___ratelimit),VERSION(jiffies),VERSION(dev_driver_string),
-    VERSION(memcpy),VERSION(memset),VERSION(strcmp),VERSION(strncpy),VERSION(snprintf),VERSION(ktime_get),
+    VERSION(memcpy),VERSION(memset),VERSION(strcmp),VERSION(strncpy),VERSION(snprintf),VERSION(ktime_get),VERSION(usleep_range_state),
     VERSION(__dynamic_pr_debug),VERSION(__dynamic_dev_dbg),
     {0x6b790007,"fixture_utility_mode"}
 };
@@ -20,6 +20,19 @@ extern void *memcpy(void *,const void *,unsigned long),*memset(void *,int,unsign
 extern int strcmp(const char *,const char *),snprintf(char *,unsigned long,const char *,...);
 extern char *strncpy(char *,const char *,unsigned long);
 extern long long ktime_get(void);
+extern void usleep_range_state(unsigned long,unsigned long,unsigned int);
+int fixture_sleep(void)
+{
+    long long before=ktime_get();
+    usleep_range_state(5000,10000,2);
+    if(ktime_get()-before<5000000)return -22;
+    usleep_range_state(0,0,2);
+    return 0;
+}
+static const char sleep_name[] __attribute__((used,section("__ksymtab_strings")))="fixture_sleep";
+static const char sleep_namespace[] __attribute__((used,section("__ksymtab_strings")))="";
+__asm__(".pushsection __ksymtab,\"a\"\n.balign 4\n"
+    ".long fixture_sleep - .\n.long sleep_name - .\n.long sleep_namespace - .\n.popsection\n");
 static int scalar_helpers(void)
 {
     char bytes[20],text[32],high[]={(char)0x80,0},low[]={0x7f,0};unsigned i;
@@ -159,6 +172,7 @@ int init_module(void)
 {
     struct link head={&head,&head},node={&head,&head};
     volatile unsigned char bytes[9];int value=19,mode=fixture_utility_mode();unsigned i;
+    if(mode==5)usleep_range_state(5000,10000,2);
     if(mode==3)BUG_func();
     if(mode==4)__fortify_panic(255,0x100000001UL,0x200000003UL);
     if(scalar_helpers() || diagnostics())return -22;

@@ -64,6 +64,9 @@ int linuxdrv_log_format(char *, size_t, const char *, va_list);
 /* Shared numeric/string printf profile; returns would-write length, including
  * for a zero-size buffer. Unsupported formats fail without consuming args. */
 int linuxdrv_snprintf(char *, size_t, const char *, ...);
+/* TASK_UNINTERRUPTIBLE=2, 0 <= min <= max <= 60 seconds, sleepable context.
+ * Unsupported requests fail-stop; timer slack never permits an early return. */
+void linuxdrv_usleep_range_state(unsigned long, unsigned long, unsigned int);
 int linuxdrv_printk(const char *, ...);
 void linuxdrv_warn_printk(const char *, ...);
 void linuxdrv_dev_err(const void *, const char *, ...);

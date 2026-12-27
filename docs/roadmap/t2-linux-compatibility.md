@@ -4171,6 +4171,69 @@ existing failures. This is 1.7 monorepo work; archived siblings, 1.6.x branches
 and the upstream Omarchy mirror have no applicable change. Manual targets stay
 manual, and feature/camera PRs remain unmerged pending a working hardware app.
 
+## Uninterruptible T2 sleep windows (2026-12-27)
+
+Core now CRC-binds `usleep_range_state` to the pinned Linux 6.12.6 signature
+and `TASK_UNINTERRUPTIBLE=2` request used by T2 core's `usleep_range(5000,10000)`.
+The selected profile requires state 2, an ordered minimum/maximum and at most
+60 seconds. Other task states need their own signal and load-accounting
+contract. Unsupported requests fail-stop; native cold, critical, interrupt and
+IRQ-disabled contexts panic rather than silently skipping a required sleep.
+
+Native code rounds the minimum up to an absolute adjusted-monotonic SBT
+deadline, rounds the maximum-minus-minimum timer slack down and retries if
+woken before that deadline. The maximum controls timer coalescing; it does not
+guarantee an upper bound on scheduler latency. A zero minimum is admitted.
+The host clock remains simulated and is not evidence of an actual sleep.
+
+Pinned-header assertions, kernel/ELF cross checks and controller/native
+ASAN/UBSAN pass. Four new forked tests require SIGABRT for an unsupported task
+state, inverted range, excessive maximum and `ULONG_MAX` request. Native TSAN
+formatting and five fresh real-binary audits pass. The native build produces
+30 module/user/auditor outputs, with the compile-only USB object retained but
+not staged. All 25 compatibility tests pass (five executed, twenty valid
+cached results); the source index is unchanged.
+
+The self-authored utility ELF exports a separately leased callback after its
+IRQ-masked initializer. The fresh full guest invokes it in sleepable context,
+checks at least 5 ms of actual adjusted monotonic elapsed time and checks the
+zero-range request. All prior PCI/IRQ/ACPI/USB/PCM/jack/clock/process-user-copy
+and ZFS regressions and final Core/Loader cleanup also pass, with no unexpected
+panic or lock/sleep warning. A separate VM-only IRQ-masked request reaches the
+exact expected sleep-profile panic and never returns to its success marker.
+The third fresh guest passes four actual T2 kernel ELF audits without running
+Linux initializers, followed by complete provider unload.
+
+| Selected artifact | SHA-256 |
+| --- | --- |
+| `linuxdrv_loader.ko` | `80298af7ca7507ee8c380e76ea1792809bba68e5eeeb098fb2a4db15f2b903c3` |
+| `linuxdrv_core.ko` | `2be7e7a2e2630a98e8f18c05eb951019f5f0ffb87d1db32b9927ab21398bf78a` |
+| `linuxdrv_native_test.ko` | `9c0a42c49cfba9e12f08dafbc1e08ce4b5cf8894006347b5abc4c92549037e5e` |
+
+The matching kernel remains
+`601b290dbb9e7ec3e259b5a28d9e5b19cc7149d2c3cd8962818bbdeb70716552`.
+Pristine guest images are full regression
+`2e9b5d956311e35be72fb669e17c018c6c7d4d33e4ac7a11dbd2c5a9caaadb93`,
+expected atomic panic
+`69006cf1cea6d2ada89ccf0def2fe8c668dc2bd0a1da128d66be4f90874c8845`
+and four real T2 kernel audits
+`50acce9de0417bb082379b0a29b789092ac3b5ba16cb18b2ab83b5ed3bdcddef`.
+
+All five new controller/native userspace audits now have zero CRC errors and
+zero unqualified common Core imports. Before subtracting the same 64 sibling
+exports, matched/missing/placeholder counts are original 124/2/0, audio
+89/29/1, core 76/32/0, DMA 33/0/0 and VHCI 51/25/0. Ten missing kernel imports
+remain for the split stack, eleven including the older combined driver;
+`dma_mmap_attrs` remains the audio placeholder. Real debugfs/file publication,
+user mappings, CPU/PV/execution profiles, full initialization and all physical
+acceptance remain open.
+
+Fresh lifecycle checks retain the BOOT-001 prerequisite syntax, stale lock
+and receipt failures and the same five documentation failures. This is 1.7
+monorepo work; archived siblings, 1.6.x branches and the upstream Omarchy mirror
+have no applicable change. Manual targets stay manual; feature and camera PRs
+remain unmerged pending a working hardware application.
+
 ## Native build artifact identities
 
 SHA-256 of the initial 2026-12-25 unsigned native module outputs (build evidence only;

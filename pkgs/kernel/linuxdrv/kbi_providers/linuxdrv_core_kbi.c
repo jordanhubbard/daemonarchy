@@ -30,6 +30,7 @@
 #include <vm/pmap.h>
 #if defined(__amd64__)
 #include <machine/bus.h>
+#include <machine/cpufunc.h>
 #endif
 
 /* Exported directly by FreeBSD's BSD-2-Clause linuxkpi.ko (linux_slab.c, linux_rcu.c). */
@@ -294,19 +295,42 @@ tramp_ktime_get_adjusted(void)
 #endif
 }
 
-static void
-tramp_usleep_range_state(unsigned long min_us, unsigned long max_us, unsigned int state)
+void
+linuxdrv_usleep_range_state(unsigned long min_us, unsigned long max_us, unsigned int state)
 {
-    (void)max_us;
-    (void)state;
+    /* Selected T2 callers request TASK_UNINTERRUPTIBLE. Other task states
+     * require their own native signal/load-accounting contract. */
+    int invalid=state!=2U || min_us>max_us || max_us>60000000UL;
+#ifdef _KERNEL
+    invalid|=cold || curthread->td_critnest || curthread->td_intr_nesting_level;
+#if defined(__amd64__)
+    invalid|=!(read_rflags()&0x200);
+#endif
+    if(invalid)panic("linuxdrv: usleep_range_state outside supported sleepable profile");
+#else
+    if(invalid) {
+        fputs("linuxdrv: usleep_range_state outside supported sleepable profile\n",stderr);
+        abort();
+    }
+#endif
 #ifndef _KERNEL
     g_monotonic_ns += (uint64_t)min_us * 1000ULL;
 #endif
     if (g_sleep_poll_hook != NULL)
         g_sleep_poll_hook(min_us);
 #ifdef _KERNEL
-    if (min_us > 0 && !cold)
-        (void)pause_sbt("lnxslp", ustosbt((sbintime_t)min_us), 0, C_PREL(1));
+    if(min_us) {
+        sbintime_t now=sbinuptime(),duration,deadline,slack;
+        /* Round the minimum up and the timer slack down. The maximum is a
+         * coalescing window, not a bound on eventual scheduler latency. */
+        duration=((sbintime_t)min_us*SBT_1S+999999)/1000000;
+        slack=(sbintime_t)(max_us-min_us)*SBT_1S/1000000;
+        if(now>INT64_MAX-duration)panic("linuxdrv: usleep_range_state deadline overflow");
+        deadline=now+duration;
+        do {
+            (void)pause_sbt("lnxslp",deadline,slack,C_ABSOLUTE);
+        } while(sbinuptime()<deadline);
+    }
 #endif
 }
 
@@ -576,7 +600,7 @@ static const struct linuxdrv_symbol g_core_syms[] = {
     SYNC_FN(__list_del_entry_valid_or_report, linuxdrv_list_del_valid),
     SYNC_FN(strncpy, tramp_strncpy_wrap),
     CORE_FN(synchronize_rcu, linuxdrv_synchronize_rcu),
-    CORE_FN(usleep_range_state, tramp_usleep_range_state),
+    SYNC_FN(usleep_range_state, linuxdrv_usleep_range_state),
     SYNC_FN(vfree, tramp_vfree),
     SYNC_FN(vzalloc_noprof, tramp_vzalloc_noprof),
 

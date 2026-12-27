@@ -36,6 +36,16 @@ static void bad_list(unsigned which)
     }
     _exit(4);
 }
+static void bad_sleep(unsigned which)
+{
+    switch(which) {
+    case 0:linuxdrv_usleep_range_state(5000,10000,1);break;
+    case 1:linuxdrv_usleep_range_state(10001,10000,2);break;
+    case 2:linuxdrv_usleep_range_state(0,60000001,2);break;
+    case 3:linuxdrv_usleep_range_state(ULONG_MAX,ULONG_MAX,2);break;
+    }
+    _exit(99);
+}
 static uintptr_t scalar_symbol(struct linuxdrv_loader_ctx *ctx,const char *name,uint32_t crc,int gpl)
 {
     const struct linuxdrv_symbol *s=linuxdrv_loader_lookup_symbol(ctx,name);
@@ -55,6 +65,7 @@ static void scalar_memory(char *tail,char *guard)
     compare=(int (*)(const char *,const char *))scalar_symbol(ctx,"strcmp",LDRV_ABI_CRC_strcmp,0);
     clock=(uint64_t (*)(void))scalar_symbol(ctx,"ktime_get",LDRV_ABI_CRC_ktime_get,1);
     (void)scalar_symbol(ctx,"snprintf",LDRV_ABI_CRC_snprintf,0);
+    (void)scalar_symbol(ctx,"usleep_range_state",LDRV_ABI_CRC_usleep_range_state,0);
     assert(copy(guard,guard,0)==guard && fill(guard,0,0)==guard && pad(guard,guard,0)==guard);
     assert(fill(tail,0x1a5,17)==tail);
     for(i=0;i<17;i++)assert((unsigned char)tail[i]==0xa5);
@@ -64,7 +75,10 @@ static void scalar_memory(char *tail,char *guard)
     assert(pad(tail,"abcdefghijklmnopqr",17)==tail && tail[16]=='q');
     tail[16]=0;assert(!compare(tail,"abcdefghijklmnop"));
     assert(compare(high,low)>0 && compare(low,high)<0 && compare("","x")<0);
-    { uint64_t first=clock();assert(clock()>=first); }
+    { uint64_t first=clock();
+      linuxdrv_usleep_range_state(5000,10000,2);assert(clock()-first>=5000000);
+      linuxdrv_usleep_range_state(0,0,2);
+    }
     assert(!linuxdrv_loader_ctx_destroy(ctx));
 }
 int main(void)
@@ -108,6 +122,11 @@ int main(void)
     head.next=head.previous=&node;node.next=node.previous=&head;
     before=node;assert(linuxdrv_list_del_valid(&node));assert(!memcmp(&node,&before,sizeof(node)));
     assert(setrlimit(RLIMIT_CORE,&core)==0);
+    for(i=0;i<4;i++) {
+        child=fork();assert(child>=0);if(!child)bad_sleep(i);
+        assert(waitpid(child,&status,0)==child);
+        assert(WIFSIGNALED(status) && WTERMSIG(status)==SIGABRT);
+    }
     for(i=0;i<11;i++) {
         child=fork();assert(child>=0);
         if(!child)bad_list(i);

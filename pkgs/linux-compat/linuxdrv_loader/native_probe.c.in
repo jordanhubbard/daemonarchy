@@ -217,7 +217,7 @@ static int utility_test(void)
     char digest[65];int error,cleanup;register_t flags;
     if(!ctx)return ENOMEM;
     TUNABLE_INT_FETCH("debug.linuxdrv.utility_list_corrupt",&utility_mode);
-    if(utility_mode && vm_guest==VM_GUEST_NO) { linuxdrv_loader_ctx_destroy(ctx);return EINVAL; }
+    if(utility_mode<0 || utility_mode>5 || (utility_mode && vm_guest==VM_GUEST_NO)) { linuxdrv_loader_ctx_destroy(ctx);return EINVAL; }
     linuxdrv_sha256_hex(utility_fixture,sizeof(utility_fixture),digest);
     error=linuxdrv_loader_allow_sha256(ctx,digest);
     if(!error)error=linuxdrv_core_register_kbi(ctx);
@@ -231,6 +231,13 @@ static int utility_test(void)
         if(read_rflags()&0x200)error=EIO;
         intr_restore(flags);critical_exit();
     }
+    if(!error) {
+        struct linuxdrv_callback_ref *lease=NULL;
+        const void *sleep=(const void *)linuxdrv_module_find_symbol(module,"fixture_sleep");
+        error=sleep ? linuxdrv_callback_acquire(sleep,&lease) : EIO;
+        if(!error)error=(int)linuxdrv_call0(sleep);
+        linuxdrv_callback_release(lease);
+    }
     if(module) { cleanup=linuxdrv_module_unload(module);if(!error)error=cleanup; }
     cleanup=linuxdrv_loader_ctx_destroy(ctx);if(cleanup)retained_ctx=ctx;if(!error)error=cleanup;
     utility_passed=error==0;
@@ -240,6 +247,7 @@ static int utility_test(void)
         printf("NATIVE_FOREIGN_DIAGNOSTICS_AND_FAILURE_SYMBOLS_CRC_IRQ_MASKED_PASS\n");
         printf("NATIVE_FOREIGN_RATELIMIT_DYNAMIC_DEBUG_AND_DRIVER_NAMES_IRQ_MASKED_PASS\n");
         printf("NATIVE_FOREIGN_MEMORY_STRING_SNPRINTF_WOULDWRITE_AND_MONOTONIC_TIME_CRC_IRQ_MASKED_PASS\n");
+        printf("NATIVE_FOREIGN_USLEEP_UNINTERRUPTIBLE_MINIMUM_DEADLINE_AND_ZERO_RANGE_PASS\n");
     }
     return error ? EIO : 0;
 }
