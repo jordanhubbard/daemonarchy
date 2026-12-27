@@ -1,5 +1,24 @@
 """Install layouts of the lib/ components, drafted by nix/gen-components.py from their Makefiles and settled by hand."""
 COMPONENTS = [
+    # lib/geom: the class libraries geom(8) loads from /lib/geom (SHLIB_NAME geom_<class>.so, SHLIBDIR /lib/geom); the classes the installer needs
+    {
+        "dir": "lib/geom/part",
+        "files": {
+            "//pkgs/filesystems/geom/part:geom_part.so": "lib/geom:555",
+        },
+        "man": [
+            "//pkgs/filesystems/geom/part:gpart.8",
+        ],
+    },
+    {
+        "dir": "lib/geom/label",
+        "files": {
+            "//pkgs/filesystems/geom/label:geom_label.so": "lib/geom:555",
+        },
+        "man": [
+            "//pkgs/filesystems/geom/label:glabel.8",
+        ],
+    },
     {
         "dir": "lib/atf/libatf-c",
         "files": {

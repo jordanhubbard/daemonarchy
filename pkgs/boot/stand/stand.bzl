@@ -67,6 +67,8 @@ def common_copts(early = [], inc = "pkgs/boot/stand/inc"):
         "-Ipkgs/boot/stand/libsa",
         "-D_STANDALONE",
         "-Ipkgs/kernel/core",
+        # the linuxkpi headers openzfs/include/os/freebsd/linux/compiler.h names (compat/linuxkpi is not imported as a tree; see compat/)
+        "-Ipkgs/boot/stand",
         "-Ddouble=jagged-little-pill",
         "-Dfloat=floaty-mcfloatface",
         "-DLOADER_GELI_SUPPORT",

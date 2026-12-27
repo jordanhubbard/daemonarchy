@@ -93,6 +93,8 @@ nix_install(
         "//pkgs/devel/libpam:pam.d/" + n: "etc/pam.d:644"
         for n in ["atrun", "cron", "ftp", "ftpd", "imap", "login", "other", "passwd", "pop3", "sshd", "su", "system", "xdm"]
     },
+    # etc/Makefile (distribution): /etc/termcap is a link to the termcap of share/termcap, which termcap(5) consumers (vi, less, ncurses) read
+    symlinks = ["etc/termcap:../usr/share/misc/termcap"],
     pname = "etc-system",
     system = select({
         "@platforms//cpu:aarch64": "aarch64-freebsd",

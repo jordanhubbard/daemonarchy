@@ -117,3 +117,13 @@ filegroup(
     visibility = ["//visibility:public"],
 )
 # --- end test programs ---
+
+# usr.sbin/makefs compiles with -I sys/fs/msdosfs (bpb.h, fat.h, msdosfsmount.h, bootsect.h).
+filegroup(
+    name = "makefs_msdosfs_hdrs",
+    srcs = glob(["fs/msdosfs/*.h"]),
+    visibility = ["//visibility:public"],
+)
+
+# The device hints the loader reads (/boot/device.hints), installed with the kernel (release/BUILD.bazel).
+exports_files(["amd64/conf/GENERIC.hints"], visibility = ["//visibility:public"])

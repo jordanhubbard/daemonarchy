@@ -1,2 +1,2 @@
 
-#include "../../sys/libkern/gsb_crc32.c"
+#include <libkern/gsb_crc32.c>

@@ -145,9 +145,10 @@ genrule(
     name = "loader_efi",
     srcs = [":loader_lua.sym"],
     outs = ["loader.efi"],
-    cmd = "if /usr/bin/nm $< | /usr/bin/grep -q ' U '; then echo 'Undefined symbols in $<'; exit 1; fi; " +
-          "SOURCE_DATE_EPOCH=1704067200 /usr/bin/elfcopy -j .peheader -j .text -j .sdata -j .data -j .dynamic -j .dynsym " +
+    cmd = "if $(location //pkgs/toolchain/nm:nm) $< | /usr/bin/grep -q ' U '; then echo 'Undefined symbols in $<'; exit 1; fi; " +
+          "SOURCE_DATE_EPOCH=1704067200 $(location //pkgs/toolchain/elfcopy:elfcopy) -j .peheader -j .text -j .sdata -j .data -j .dynamic -j .dynsym " +
           "-j .rel.dyn -j .rela.dyn -j .reloc -j .eh_frame -j set_Xcommand_set -j set_Xlua_compile_set " +
           "--output-target=efi-app-x86_64 $< $@",
+    tools = ["//pkgs/toolchain/nm:nm", "//pkgs/toolchain/elfcopy:elfcopy"],
     target_compatible_with = ["@platforms//cpu:x86_64"],
 )

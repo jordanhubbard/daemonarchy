@@ -826,3 +826,24 @@ exports_files(
 
 # installed into /etc by //pkgs/core/etc:etc_system_install (installer media, docs/roadmap/installer-media.md)
 exports_files(["net/nsswitch.conf", "net/protocols", "net/networks"], visibility = ["//visibility:public"])
+
+# libexec/rtld-elf/rtld-libc/Makefile.inc builds these again for the runtime linker (with its own libc_private.h and namespace.h).
+exports_files(
+    [
+        "gen/" + f + ".c"
+        for f in ["fdopendir", "opendir", "opendir2", "closedir", "readdir", "telldir", "errlst", "getcwd", "getprogname", "raise", "sigsetops", "sysctlnametomib", "__xuname", "setjmperr"]
+    ] + [
+        "stdlib/" + f + ".c"
+        for f in ["reallocf", "realpath", "merge", "reallocarray"]
+    ] + [
+        "string/" + f + ".c"
+        for f in ["bzero", "memchr", "memcmp", "memmove", "strcat", "strchr", "strchrnul", "strcmp", "strcpy", "strcspn", "strdup", "strlcat", "strncmp", "strncpy", "strrchr", "strsep", "strspn", "strstr", "strtok", "strlen"]
+    ] + [
+        "sys/stat.c",
+        "sys/lstat.c",
+        "amd64/gen/_setjmp.S",
+        "amd64/gen/setjmp.S",
+        "amd64/gen/sigsetjmp.S",
+    ],
+    visibility = ["//visibility:public"],
+)
