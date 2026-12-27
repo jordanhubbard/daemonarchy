@@ -53,7 +53,7 @@ if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe mu
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "0.2.12",
-    deps = ["//pkgs/graphics/cairo"],
+    deps = ["//pkgs/graphics/cairo:cairo", "//pkgs/devel/glib20:glib20", "//pkgs/devel/pcre2:pcre2", "//pkgs/devel/gettext-runtime:gettext-runtime", "//pkgs/devel/libffi:libffi", "//pkgs/x11-fonts/fontconfig:fontconfig", "//pkgs/print/freetype2:freetype2", "//pkgs/graphics/png:png", "//pkgs/textproc/expat2:expat2", "//pkgs/x11/pixman:pixman"],
 )
 
 nix_pkg(

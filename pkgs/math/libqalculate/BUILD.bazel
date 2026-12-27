@@ -58,7 +58,7 @@ if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe mu
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "5.12.0",
-    deps = ["//pkgs/textproc/libxml2", "//pkgs/devel/icu", "//pkgs/ftp/curl", "//pkgs/math/gmp", "//pkgs/math/mpfr", "//pkgs/devel/libz:root", "//pkgs/devel/libzstd:root", "//pkgs/security/openssl:root", "//pkgs/www/libnghttp2"],
+    deps = ["//pkgs/textproc/libxml2:libxml2", "//pkgs/devel/icu:icu", "//pkgs/ftp/curl:curl", "//pkgs/devel/libz:root", "//pkgs/devel/libzstd:root", "//pkgs/security/openssl:root", "//pkgs/www/libnghttp2:libnghttp2", "//pkgs/math/gmp:gmp", "//pkgs/math/mpfr:mpfr"],
 )
 
 nix_pkg(

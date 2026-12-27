@@ -50,7 +50,7 @@ if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe mu
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "v0.13.0",
-    deps = ["//pkgs/devel/qt6-base:qt6-base", "//pkgs/x11-toolkits/qt6-declarative:qt6-declarative"],
+    deps = ["//pkgs/devel/qt6-base:qt6-base", "//pkgs/devel/libz:root", "//pkgs/devel/libzstd:root", "//pkgs/security/openssl:root", "//pkgs/print/freetype2:freetype2", "//pkgs/graphics/png:png", "//pkgs/print/harfbuzz:harfbuzz", "//pkgs/devel/icu:icu", "//pkgs/devel/glib20:glib20", "//pkgs/devel/pcre2:pcre2", "//pkgs/devel/gettext-runtime:gettext-runtime", "//pkgs/devel/libffi:libffi", "//pkgs/x11-fonts/fontconfig:fontconfig", "//pkgs/textproc/expat2:expat2", "//pkgs/graphics/jpeg-turbo:jpeg-turbo", "//pkgs/x11/libxkbcommon:libxkbcommon", "//pkgs/graphics/wayland:wayland", "//pkgs/devel/libepoll-shim:libepoll-shim", "//pkgs/graphics/wayland-protocols:wayland-protocols", "//pkgs/devel/evdev-proto:evdev-proto", "//pkgs/devel/dbus:dbus", "//pkgs/graphics/libglvnd:libglvnd", "//pkgs/x11-toolkits/qt6-declarative:qt6-declarative", "//pkgs/x11-toolkits/qt6-shadertools:qt6-shadertools", "//pkgs/devel/qt6-tools:qt6-tools"],
 )
 
 nix_pkg(

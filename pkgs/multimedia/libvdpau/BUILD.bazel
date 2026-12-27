@@ -49,7 +49,7 @@ if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe mu
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "1.5",
-    deps = ["//pkgs/x11/libX11", "//pkgs/x11/libXext", "//pkgs/x11/xorgproto"],
+    deps = ["//pkgs/x11/libX11:libX11", "//pkgs/x11/libxcb:libxcb", "//pkgs/x11/xcb-proto:xcb-proto", "//pkgs/x11/libXau:libXau", "//pkgs/x11/xorgproto:xorgproto", "//pkgs/x11/libXdmcp:libXdmcp", "//pkgs/x11/xtrans:xtrans", "//pkgs/x11/libXext:libXext"],
 )
 
 nix_pkg(

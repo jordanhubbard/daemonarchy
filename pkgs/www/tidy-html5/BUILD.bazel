@@ -35,8 +35,6 @@ mkdir "$W/b"
 cmake -S . -B "$W/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_SHARED_LIB:BOOL=ON -DTIDY_CONSOLE_SHARED:BOOL=ON -DMAN_INSTALL_DIR=/usr/share/man/man1 >cmake.log 2>&1 || { tail -40 cmake.log; exit 1; }
 cmake --build "$W/b" -j"${JOBS:-4}" >build.log 2>&1 || { tail -40 build.log; exit 1; }
 DESTDIR="$OUT" cmake --install "$W/b" >install.log 2>&1 || { tail -40 install.log; exit 1; }
-( # To avoid conflict ATM - to be removed later
-)
 ( mv $OUT/usr/bin/tidy $OUT/usr/bin/tidy5
 )
 ( mv $OUT/usr/lib/libtidy.a $OUT/usr/lib/libtidys.a
@@ -61,6 +59,7 @@ if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe mu
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "5.8.0",
+    deps = [],
 )
 
 nix_pkg(

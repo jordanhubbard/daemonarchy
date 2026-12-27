@@ -53,7 +53,7 @@ if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe mu
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "1.2.4",
-    deps = ["//pkgs/x11/xorgproto", "//pkgs/x11-fonts/libfontenc", "//pkgs/print/freetype2", "//pkgs/graphics/png"],
+    deps = ["//pkgs/x11/xorgproto:xorgproto", "//pkgs/x11-fonts/libfontenc:libfontenc", "//pkgs/print/freetype2:freetype2", "//pkgs/graphics/png:png"],
 )
 
 nix_pkg(

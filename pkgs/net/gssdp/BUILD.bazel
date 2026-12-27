@@ -49,7 +49,7 @@ if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe mu
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "1.6.6",
-    deps = ["//pkgs/devel/libsoup3", "//pkgs/devel/glib20:glib20_bootstrap", "//pkgs/devel/gobject-introspection", "//pkgs/devel/glib20", "//pkgs/devel/pcre2", "//pkgs/devel/gettext-runtime", "//pkgs/devel/libffi", "//pkgs/dns/libpsl", "//pkgs/devel/icu", "//pkgs/www/nghttp2", "//pkgs/devel/libsqlite3:root", "//pkgs/textproc/libxml2", "//pkgs/archivers/brotli", "//pkgs/devel/readline:pkg", "//pkgs/devel/libffi:pkg"],
+    deps = ["//pkgs/devel/libsoup3:libsoup3", "//pkgs/devel/glib20:glib20", "//pkgs/devel/pcre2:pcre2", "//pkgs/devel/gettext-runtime:gettext-runtime", "//pkgs/devel/libffi:libffi", "//pkgs/dns/libpsl:libpsl", "//pkgs/devel/icu:icu", "//pkgs/www/nghttp2:nghttp2", "//pkgs/devel/libsqlite3:root", "//pkgs/textproc/libxml2:libxml2", "//pkgs/archivers/brotli:brotli", "//pkgs/devel/glib20:glib20_bootstrap", "//pkgs/devel/gobject-introspection:gobject-introspection", "//pkgs/lang/python312:python312", "//pkgs/devel/libz:root", "//pkgs/security/openssl:root", "//pkgs/lang/py312-setuptools:py312-setuptools", "//pkgs/devel/readline:pkg", "//pkgs/devel/libffi:pkg"],
 )
 
 nix_pkg(
