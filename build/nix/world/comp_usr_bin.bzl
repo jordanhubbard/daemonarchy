@@ -2921,10 +2921,11 @@ COMPONENTS = [
             "//pkgs/devel/xargs:xargs.1",
         ],
     },
-    # review: member install is not a PROG of the Makefile (build tool or test): not installed
-    # review: PROG ['xinstall'] has no member
     {
         "dir": "usr.bin/xinstall",
+        "files": {
+            "//pkgs/sysutils/xinstall:install": "usr/bin:555",
+        },
         "man": [
             "//pkgs/sysutils/xinstall:install.1",
         ],

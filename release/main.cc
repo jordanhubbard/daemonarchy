@@ -1,4 +1,4 @@
-// mkroot --out SPEC [--stage DIR] { --store DIR | --tree DEST=DIR | --file DEST=SRC:MODE | --link DEST=TARGET | --dir DEST:MODE }...
+// mkroot --out SPEC [--stage DIR] [--provenance FILE] { --store DIR | --tree DEST=DIR | --file DEST=SRC:MODE | --link DEST=TARGET | --dir DEST:MODE }...
 // Later arguments replace what earlier ones put at the same path. See mkroot.h.
 #include <cstdlib>
 #include <fstream>
@@ -25,7 +25,7 @@ std::pair<std::string, std::string> split_eq(const std::string &a) {
 
 int main(int argc, char **argv) {
   std::vector<std::string> args(argv + 1, argv + argc);
-  std::string out, stage;
+  std::string out, stage, provenance;
   mkroot::Root root;
   try {
     for (size_t i = 0; i < args.size(); ++i) {
@@ -36,6 +36,7 @@ int main(int argc, char **argv) {
       };
       if (a == "--out") out = val();
       else if (a == "--stage") stage = val();
+      else if (a == "--provenance") provenance = val();
       else if (a == "--store") root.add_store(val());
       else if (a == "--tree") { auto kv = split_eq(val()); root.add_tree(kv.first, kv.second); }
       else if (a == "--file") {
@@ -51,10 +52,16 @@ int main(int argc, char **argv) {
         root.add_dir(v.substr(0, c), parse_mode(v.substr(c + 1)));
       } else throw std::runtime_error("unknown argument " + a);
     }
-    if (out.empty()) throw std::runtime_error("usage: mkroot --out SPEC [--stage DIR] {--store DIR|--tree DEST=DIR|--file DEST=SRC:MODE|--link DEST=TARGET|--dir DEST:MODE}...");
+    if (out.empty()) throw std::runtime_error("usage: mkroot --out SPEC [--stage DIR] [--provenance FILE] {--store DIR|--tree DEST=DIR|--file DEST=SRC:MODE|--link DEST=TARGET|--dir DEST:MODE}...");
     std::string spec = root.spec();
     if (!stage.empty()) root.stage(stage);
     std::ofstream(out, std::ios::binary) << spec;
+    if (!provenance.empty()) {
+      // one line per regular file of the medium: its path, a tab, and the file it was made from (a package of the set's store, or a file named on the command line)
+      std::ofstream p(provenance, std::ios::binary);
+      for (const auto &n : root.nodes())
+        if (n.second.kind == mkroot::Node::File) p << n.first << '\t' << n.second.source << '\n';
+    }
     std::cerr << "mkroot: " << root.nodes().size() << " entries\n";
   } catch (const std::exception &e) {
     std::cerr << "mkroot: " << e.what() << "\n";

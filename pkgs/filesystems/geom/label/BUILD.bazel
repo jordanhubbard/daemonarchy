@@ -1,0 +1,25 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# lib/geom/label/Makefile (with ../Makefile.inc): GEOM_CLASS=label, SHLIB_NAME=geom_label.so (no version, installed in /lib/geom, which geom(8) searches),
+# SRCS=geom_label.c subr.c (subr.c from sbin/geom/misc), CFLAGS -I sbin/geom, LIBADD=util; the libraries are linked shared by path.
+_LIBS = [
+    "//pkgs/libc/libutil:libutil.so.10",
+]
+
+cc_binary(
+    name = "geom_label.so",
+    srcs = ["geom_label.c", "//pkgs/sysutils/geom:misc/subr.c", "//pkgs/sysutils/geom:class_hdrs"],
+    copts = ["-Ipkgs/sysutils/geom"],
+    deps = [
+        "//pkgs/filesystems/libgeom:geom_headers",
+        "//pkgs/libc/libutil:util_headers",
+        "//pkgs/devel/libxo/libxo:xo_headers",
+    ],
+    linkshared = True,
+    linkopts = ["-Wl,-soname,geom_label.so"] + shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+exports_files(["glabel.8"])

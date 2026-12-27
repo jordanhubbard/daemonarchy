@@ -1,0 +1,111 @@
+# Native Bazel rules for stand/ (Daemonarchy 1.7): the amd64 UEFI boot loader (loader.efi, Lua interpreter, ZFS, GELI, UFS, FAT, NFS, TFTP)
+# and the freestanding libraries it links. Imported from the pre-monorepo daemonarchy-src stand/ tree (main at afc0a3f8e5, rules written by
+# hand from stand/Makefile, defs.mk, loader.mk and the Makefiles below it; no make, no `make -V`). Only what the amd64 UEFI loader uses is
+# here: the BIOS loaders, the 32 bit loader, the Forth interpreter, boot1, uboot, kboot, userboot, powerpc and arm64 are not part of 1.7.
+# stand.bzl carries the flags of stand/defs.mk; this file lists sources the way each Makefile does, with the .PATH search already applied.
+#
+# Default options (src.opts.mk): MK_LOADER_ZFS yes, MK_LOADER_GELI yes, MK_LOADER_LUA yes, MK_LOADER_VERIEXEC no,
+# MK_LOADER_EFI_SECUREBOOT no, MK_LOADER_VERBOSE no, MK_LOADER_USB no.
+
+load("@rules_cc//cc:defs.bzl", "cc_library")
+load("//pkgs/boot/stand:liblua.bzl", "liblua")
+load("//pkgs/boot/stand:libsa.bzl", "libsa")
+load("//pkgs/boot/stand:stand.bzl", "stage_include")
+
+package(default_visibility = ["//visibility:public"])
+
+config_setting(name = "amd64", constraint_values = ["@platforms//cpu:x86_64"])
+
+# Everything under stand/ that is a header or is included as text. Subpackages (stand/efi/include, stand/efi/libefi) have their own targets.
+filegroup(
+    name = "stand_hdrs",
+    srcs = glob(
+        [
+            "**/*.h",
+            "**/*.inc",
+            # .c files that other .c files include as text.
+            "libsa/zfs/zfsimpl.c",
+            "libsa/ufsread.c",
+            "libsa/cd9660read.c",
+            "libsa/gpt.c",
+            "common/load_elf.c",
+            "common/load_elf_obj.c",
+            "common/reloc_elf.c",
+        ],
+        allow_empty = True,
+    ),
+)
+
+# stand/libsa/Makefile (beforedepend) and stand/defs.mk (_ILINKS): the private include directory, made of links.
+# machine -> sys/amd64/include, x86 -> sys/x86/include, the libc headers libsa can use unchanged, stand.h under the
+# names of the libc headers it replaces, errno.h, stdarg.h and stdint.h from sys/sys, and empty xlocale headers.
+_INC_COMMON = {
+    "//pkgs/sysutils/include:a.out.h": "a.out.h",
+    "//pkgs/sysutils/include:assert.h": "assert.h",
+    "//pkgs/sysutils/include:elf.h": "elf.h",
+    "//pkgs/sysutils/include:limits.h": "limits.h",
+    "//pkgs/sysutils/include:nlist.h": "nlist.h",
+    "//pkgs/sysutils/include:setjmp.h": "setjmp.h",
+    "//pkgs/sysutils/include:stddef.h": "stddef.h",
+    "//pkgs/sysutils/include:stdbool.h": "stdbool.h",
+    "//pkgs/sysutils/include:string.h": "string.h",
+    "//pkgs/sysutils/include:strings.h": "strings.h",
+    "//pkgs/sysutils/include:time.h": "time.h",
+    "//pkgs/sysutils/include:uuid.h": "uuid.h",
+    "//pkgs/sysutils/include:arpa/inet.h": "arpa/inet.h",
+    "//pkgs/sysutils/include:arpa/tftp.h": "arpa/tftp.h",
+    "//pkgs/sysutils/include:ssp/ssp.h": "ssp/ssp.h",
+    "//pkgs/kernel/core/sys:errno.h": "errno.h",
+    "//pkgs/kernel/core/sys:stdarg.h": "stdarg.h",
+    "//pkgs/kernel/core/sys:stdint.h": "stdint.h",
+    ":libsa/stand.h": "ctype.h,fcntl.h,signal.h,stdio.h,stdlib.h,unistd.h",
+}
+
+stage_include(
+    name = "inc_amd64",
+    root = "inc",
+    dirs = {
+        "//pkgs/kernel/core/amd64/include:stand_hdrs": "machine",
+        "//pkgs/kernel/core/x86/include:stand_hdrs": "x86",
+    },
+    empty = ["xlocale/_time.h", "xlocale/_strings.h", "xlocale/_string.h"],
+    files = _INC_COMMON,
+    target_compatible_with = ["@platforms//cpu:x86_64"],
+)
+
+filegroup(
+    name = "hdrs",
+    srcs = [
+        ":stand_hdrs",
+        ":inc_amd64",
+        "//pkgs/boot/stand/efi/loader:stand_hdrs",
+        "//pkgs/kernel/core/contrib/dev/acpica/include:stand_hdrs",
+        "//pkgs/kernel/core/contrib/zlib:stand_hdrs",
+        "//pkgs/kernel/core/contrib/openzfs:stand_hdrs",
+        "//pkgs/kernel/core/contrib/xz-embedded:stand_hdrs",
+        "//pkgs/kernel/core/crypto:stand_hdrs",
+        "//pkgs/kernel/core/crypto/sha2:stand_hdrs",
+        "//pkgs/kernel/core/crypto/skein:stand_hdrs",
+        "//pkgs/kernel/core/geom:stand_hdrs",
+        "//pkgs/kernel/core/ufs/ffs:stand_hdrs",
+        "//pkgs/kernel/core/libkern:stand_hdrs",
+        "//pkgs/kernel/core/kern:stand_hdrs",
+        "//pkgs/kernel/core/sys:stand_hdrs",
+        "//pkgs/kernel/core:stand_hdrs",
+        "//pkgs/kernel/core/cddl/contrib/opensolaris/common/lz4:stand_hdrs",
+        "//pkgs/libc/libc:stand_hdrs",
+        "//pkgs/archivers/bzip2-src:stand_hdrs",
+        "//pkgs/toolchain/llvm-project/compiler-rt/lib/builtins:stand_hdrs",
+        "//pkgs/boot/pnglite:stand_hdrs",
+    ],
+)
+
+# ---- libsa (stand/libsa/Makefile, LIB=sa) ----------------------------------------------------------------------------------
+
+libsa()
+
+# ---- liblua (stand/liblua/Makefile, LIB=lua; MK_LOADER_LUA yes) ---------------------------------------------------------------
+
+liblua()
+
+exports_files(glob(["**/*.c", "**/*.S", "**/*.ldscript", "**/*.h", "**/help.*", "**/merge_help.awk"], allow_empty = True))

@@ -1655,10 +1655,11 @@ COMPONENTS = [
     # review: includes ${SRCDIR}/cd9660/Makefile.inc
     # review: includes ${SRCDIR}/ffs/Makefile.inc
     # review: includes ${SRCDIR}/msdos/Makefile.inc
-    # review: includes ${SRCDIR}/zfs/Makefile.inc
-    # review: PROG ['makefs'] has no member
     {
         "dir": "usr.sbin/makefs",
+        "files": {
+            "//pkgs/filesystems/makefs:makefs": "usr/sbin:555",
+        },
         "man": [
             "//pkgs/filesystems/makefs:makefs.8",
         ],

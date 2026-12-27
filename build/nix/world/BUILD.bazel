@@ -222,7 +222,7 @@ dist_set(
         ] + select({
             # the kernel and ZFS are not world components yet; a set without boot/kernel/kernel is refused by the installer
             "@platforms//cpu:aarch64": [],
-            "//conditions:default": ["//release:kernel_install", "//release:zfs_kmod_install", "//release:bootstrap16_install", "//release:loader16_install", "//release:skeleton_install"],
+            "//conditions:default": ["//release:kernel_install", "//release:zfs_kmod_install", "//release:loader_conf_install", "//release:skeleton_install"],
         }),
     )
     for name in ["base", "desktop"]

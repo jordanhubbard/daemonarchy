@@ -45,7 +45,11 @@ genrule(
 
 nix_install(
     name = "kernel_install",
-    files = {":kernel_file": "boot/kernel:555"},
+    files = {
+        ":kernel_file": "boot/kernel:555",
+        "//pkgs/kernel/core:amd64/conf/GENERIC.hints": "boot:444",
+    },
+    renames = {"GENERIC.hints": "device.hints"},
     pname = "kernel",
     system = "x86_64-freebsd",
     version = "1.7.0-dev",
@@ -62,78 +66,17 @@ nix_install(
     tags = ["manual"],
 )
 
-# --- The 1.6.2 image's boot inputs, as a tar: /boot (loader.efi, lua/, defaults/, device.hints, ...) and /libexec/ld-elf.so.1.
-# Two of them ("PROG has no member" in build/nix/world/comp_*.bzl: ld-elf.so.1, install(1); also elfcopy, host, makefs, mtree) are not built in the 1.7 tree, and the others: `stand/` is not imported, and //pkgs/libc/rtld-elf builds only headers (no ld-elf.so.1), so no dynamically linked
-# program can start without the 1.6 runtime linker. ---
-genrule(
-    name = "boot16",
-    srcs = ["@daemonarchy_1_6_2_base_amd64_iso//file"],
-    outs = ["boot16.tar"],
-    cmd = """set -e
-T=$$(mktemp -d)
-trap 'rm -rf "$$T"' EXIT
-xz -dc $(location @daemonarchy_1_6_2_base_amd64_iso//file) > "$$T/iso"
-mkdir "$$T/x"
-tar -xf "$$T/iso" -C "$$T/x" boot/loader.efi boot/defaults boot/lua boot/device.hints boot/fonts boot/images boot/loader.4th libexec/ld-elf.so.1 usr/bin/install lib/geom/geom_part.so lib/geom/geom_label.so
-tar -cf $@ -C "$$T/x" --uid 0 --gid 0 boot libexec usr lib
-""",
-    tags = ["manual"],
-)
-
-# The 1.6.2 runtime linker, install(1) and the geom part and label class libraries (see below) as packages of the sets: no dynamically linked program starts without ld-elf.so.1, and rc scripts call install(1).
-# Replace them with the native builds (//pkgs/libc/rtld-elf, //pkgs/sysutils/xinstall) when those exist.
-genrule(name = "rtld16", srcs = [":boot16"], outs = ["ld-elf.so.1"], cmd = "tar -xOf $< libexec/ld-elf.so.1 > $@", tags = ["manual"])
-
-# geom(8) loads its classes from /lib/geom: the 1.7 tree installs geom and its gpart link but no class library, so `gpart create` is "Unknown command"
-genrule(name = "geom_part16", srcs = [":boot16"], outs = ["geom_part.so"], cmd = "tar -xOf $< lib/geom/geom_part.so > $@", tags = ["manual"])
-
-genrule(name = "geom_label16", srcs = [":boot16"], outs = ["geom_label.so"], cmd = "tar -xOf $< lib/geom/geom_label.so > $@", tags = ["manual"])
-
-genrule(name = "install16", srcs = [":boot16"], outs = ["install"], cmd = "tar -xOf $< usr/bin/install > $@", tags = ["manual"])
-
+# --- /boot of the installed system: the loader, its Lua files and defaults are world components (//build/nix/world: stand_efi_loader, stand_lua,
+# stand_defaults, from //pkgs/boot/stand); the runtime linker, install(1), the geom class libraries and gpart are world components too
+# (libexec_rtld-elf, usr.bin_xinstall, lib_geom_part, lib_geom_label, sbin_geom). What is left for the release is the kernel's device hints and the
+# loader.conf of the installed system (the live medium has its own, release/live/loader.conf). ---
 nix_install(
-    name = "bootstrap16_install",
-    files = {
-        ":rtld16": "libexec:555",
-        ":install16": "usr/bin:555",
-        ":geom_part16": "lib/geom:555",
-        ":geom_label16": "lib/geom:555",
-    },
-    # gpart(8) is geom(8) under another name (the part class is in /lib/geom/geom_part.so); the 1.7 tree installs no gpart
-    symlinks = ["sbin/gpart:geom"],
-    pname = "bootstrap-1.6.2",
-    system = "x86_64-freebsd",
-    version = "1.6.2",
-    tags = ["manual"],
-)
-
-# --- The 1.6.2 loader's /boot files as a package of the sets: without /boot/lua/loader.lua the installed system stops at the loader prompt ---
-_BOOT16_FILES = {
-    "boot/defaults/loader.conf": "boot/defaults",
-    "boot/device.hints": "boot",
-} | {"boot/lua/%s.lua" % n: "boot/lua" for n in [
-    "boottrace", "brand-daemonarchy", "cli", "color", "config", "core", "drawer", "gfx-beastie", "gfx-beastiebw", "gfx-fbsdbw", "gfx-install",
-    "gfx-orb", "gfx-orbbw", "hook", "loader", "local", "menu", "netdebug", "password", "screen", "splash",
-]}
-
-[
-    genrule(
-        name = "boot16_" + path.replace("/", "_"),
-        srcs = [":boot16"],
-        outs = ["boot16_files/" + path],
-        cmd = "tar -xOf $< %s > $@" % path,
-        tags = ["manual"],
-    )
-    for path in _BOOT16_FILES
-]
-
-nix_install(
-    name = "loader16_install",
-    files = {":boot16_" + path.replace("/", "_"): _BOOT16_FILES[path] + ":444" for path in _BOOT16_FILES} | {"//release:live/installed-loader.conf": "boot:444"},
+    name = "loader_conf_install",
+    files = {"//release:live/installed-loader.conf": "boot:444"},
     renames = {"installed-loader.conf": "loader.conf"},
-    pname = "loader-1.6.2",
+    pname = "loader-conf",
     system = "x86_64-freebsd",
-    version = "1.6.2",
+    version = "1.7.0-dev",
     tags = ["manual"],
 )
 
@@ -157,7 +100,7 @@ exports_files(glob(["live/*"]))
     installer_image(
         name = "installer_image_amd64_" + m,
         arch = "amd64",
-        boot = ":boot16",
+        loader = "//pkgs/boot/stand/efi/loader:loader.efi",
         files = {
             "//release:live/loader.conf": "boot/loader.conf:644",
             "//release:live/fstab": "etc/fstab:644",
@@ -188,7 +131,7 @@ exports_files(glob(["live/*"]))
             "var/db/daemonarchy-install": "700",
         },
         profile = m,
-        root_size = "4g",
+        root_size = "3g",
         set = "//build/nix/world:%s_set" % m,
         tags = ["manual"],
     )

@@ -24,3 +24,12 @@ cc_library(
 exports_files([
     "mtree.8",
 ])
+
+# usr.sbin/makefs (.PATH contrib/mtree): misc.c and spec.c, and the headers its sources name.
+exports_files(["misc.c", "spec.c"], visibility = ["//visibility:public"])
+
+filegroup(
+    name = "mtree_hdrs",
+    srcs = glob(["*.h"]),
+    visibility = ["//visibility:public"],
+)
