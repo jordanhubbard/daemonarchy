@@ -30,6 +30,9 @@ int main(int argc, char **argv) {
   std::string root = ".";
   size_t e = self.find("/external/");
   if (self[0] == '/' && e != std::string::npos) root = self.substr(0, e);
+  // Scripts that change directory and reach this driver through a link of their own (kmod.bzl: cc, ld, objcopy ...) say where the
+  // execution root is.
+  if (const char *nr = getenv("NATIVE_ROOT")) root = nr;
 
   std::string pat = root + "/bazel-out/*/bin/build/toolchain/native_tools/bin/clang";
   glob_t g;
@@ -55,6 +58,7 @@ int main(int argc, char **argv) {
   setenv("LD_LIBRARY_PATH", lib.c_str(), 1);
 
   std::string name = base(argv[0]);
+  if (name.compare(0, 7, "native_") != 0 && name != "native_cc") name = "native_" + (name == "cc" || name == "gcc" || name == "clang" ? std::string("cc") : name);
   std::string tool;
   std::vector<std::string> pre;
   if (name == "native_ar") tool = "llvm-ar";
