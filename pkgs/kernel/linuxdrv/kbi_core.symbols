@@ -292,3 +292,8 @@ linuxdrv_pv_active
 linuxdrv_boot_cpu_info
 linuxdrv_cpu_family_decode
 linuxdrv_cpu_family_init
+
+linuxdrv_dma_user_pin
+linuxdrv_dma_user_unpin
+linuxdrv_dma_user_mapping_count
+linuxdrv_dma_drain_retired

@@ -604,6 +604,33 @@ static void test_pci(void)
         assert(linuxdrv_pci_iomap(dev,0,0)==dma && mappings==1);
     }
 
+    {
+        struct linuxdrv_pci_user_ref *hold,*extra;struct linuxdrv_callback_ref *owner,*wrong;
+        void *mapped=NULL;unsigned before=(unsigned)removes;
+        assert(!linuxdrv_callback_acquire((void *)(uintptr_t)p.module->init_fn,&owner));
+        assert(!linuxdrv_callback_acquire((void *)(uintptr_t)r.module->init_fn,&wrong));
+        assert(!linuxdrv_pci_user_hold(dev,&hold) && linuxdrv_pci_user_mapping_count()==1);
+        assert(linuxdrv_pci_remove_device(dev)==-16 && (unsigned)removes==before);
+        assert(linuxdrv_pci_pm_prepare_all()==-16 && !linuxdrv_pci_pm_active());
+        assert(linuxdrv_pci_user_bar_pin(hold,wrong,spec.bars[0].address,4096,2,&mapped)==-16);
+        assert(linuxdrv_pci_user_bar_pin(hold,owner,spec.bars[0].address,4096,1,&mapped)==-22);
+        assert(linuxdrv_pci_user_bar_pin(hold,owner,spec.bars[0].address+4096,8192,2,&mapped)==-22);
+        assert(linuxdrv_pci_user_bar_pin(hold,owner,spec.bars[2].address,4096,2,&mapped)==-22);
+        assert(!linuxdrv_pci_user_bar_pin(hold,owner,spec.bars[0].address,4096,2,&mapped) && mapped==dma);
+        linuxdrv_pci_iounmap(dev,dma);assert(mappings==1);
+        assert(!linuxdrv_pci_user_hold(dev,&extra));
+        assert(linuxdrv_pci_user_bar_pin(extra,owner,spec.bars[0].address,4096,2,&mapped)==-22);
+        assert(!linuxdrv_pci_user_release(extra) && mappings==1);
+        assert(!linuxdrv_pci_user_release(hold) && !mappings && !linuxdrv_pci_user_mapping_count());
+        assert(linuxdrv_pci_iomap(dev,0,0)==dma && mappings==1);
+        assert(!linuxdrv_pci_user_hold(dev,&hold));
+        assert(!linuxdrv_pci_user_bar_pin(hold,owner,spec.bars[0].address,4096,3,&mapped));
+        linuxdrv_pci_iounmap(dev,dma);assert(mappings==1);
+        assert(linuxdrv_pci_iomap(dev,0,0)==dma && mappings==1);
+        assert(!linuxdrv_pci_user_release(hold) && mappings==1);
+        linuxdrv_callback_release(wrong);linuxdrv_callback_release(owner);
+    }
+
     assert(linuxdrv_pci_request_regions(dev,"duplicate")==-16);
     linuxdrv_pci_release_regions(dev); assert(!reserved && mappings==1);
     assert(linuxdrv_pci_request_regions(dev,"again")==0 && reserved==5);

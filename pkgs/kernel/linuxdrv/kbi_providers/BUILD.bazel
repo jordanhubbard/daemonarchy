@@ -355,3 +355,10 @@ cc_test(
     copts = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-pthread"],
     deps = [":linuxdrv_core_host", "//pkgs/kernel/linuxdrv/loader:linuxdrv_test_fixture"],
 )
+
+cc_test(
+    name = "linuxdrv_mapping_lifetime_test",
+    srcs = ["linuxdrv_mapping_lifetime_test.c"],
+    copts = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-pthread"],
+    deps = [":linuxdrv_core_host"],
+)

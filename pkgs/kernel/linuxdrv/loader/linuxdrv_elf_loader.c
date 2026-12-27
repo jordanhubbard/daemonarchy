@@ -81,6 +81,7 @@ unsigned linuxdrv_loader_parameter_abi(void)
 struct x86_ibrs_lease_ops;
 struct linuxdrv_callback_ref {
     struct linuxdrv_loaded_module *module;
+    uint64_t owner_id;
     const struct x86_ibrs_lease_ops *ibrs_ops;
     unsigned references, closing;
     struct linuxdrv_cleanup *cleanups;
@@ -88,6 +89,7 @@ struct linuxdrv_callback_ref {
     struct linuxdrv_callback_ref *next;
 };
 static struct linuxdrv_callback_ref *callback_registry;
+static uint64_t callback_owner_sequence;
 #ifdef _KERNEL
 static struct mtx callback_mtx;
 MTX_SYSINIT(linuxdrv_callback_mtx, &callback_mtx, "linuxdrv callbacks", MTX_SPIN);
@@ -137,6 +139,12 @@ static int callback_register(struct linuxdrv_loaded_module *module,
 {
     struct linuxdrv_callback_ref *ref = LDRV_ZALLOC(sizeof(*ref));
     if (ref == NULL) return LINUXDRV_ERR_NOMEM;
+    callback_lock();
+    if(callback_owner_sequence==UINT64_MAX) {
+        callback_unlock();LDRV_FREE(ref);return LINUXDRV_ERR_RANGE;
+    }
+    ref->owner_id=++callback_owner_sequence;
+    callback_unlock();
     ref->module = module;
     ref->ibrs_ops = ibrs_ops;
     ref->parameters = parameters;
@@ -146,6 +154,15 @@ static int callback_register(struct linuxdrv_loaded_module *module,
     callback_registry = ref;
     callback_unlock();
     return 0;
+}
+uint64_t linuxdrv_callback_owner_id(const struct linuxdrv_callback_ref *ref)
+{
+    return ref ? ref->owner_id : 0;
+}
+int linuxdrv_callback_is_owner(const struct linuxdrv_callback_ref *ref,
+    const struct linuxdrv_loaded_module *module)
+{
+    return ref && module && ref->module==module;
 }
 int linuxdrv_callback_acquire(const void *fn, struct linuxdrv_callback_ref **out)
 {

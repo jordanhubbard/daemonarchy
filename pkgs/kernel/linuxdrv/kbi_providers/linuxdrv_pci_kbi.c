@@ -64,6 +64,8 @@ struct linuxdrv_pci_dev {
     const struct linuxdrv_pci_backend *backend;
     struct pci_registration *driver;
     void *maps[6];
+    uint64_t map_sizes[6];
+    unsigned bar_users[6],user_maps,deferred_unmap;
     unsigned vector_count, references, operations, region_mask, bar_busy, mapped_mask, wc_mask;
     unsigned enabled, dma_users, irq_type;
     int *irq_numbers;
@@ -75,6 +77,12 @@ struct linuxdrv_pci_dev {
     int pm_error;
     struct linuxdrv_pci_dev *next;
 };
+struct linuxdrv_pci_user_ref {
+    struct linuxdrv_pci_dev *device;
+    unsigned bar;
+};
+static unsigned user_mapping_holds;
+static int unmap_index(struct linuxdrv_pci_dev *,unsigned,void *,int);
 struct closing_range {
     const struct linuxdrv_loaded_module *module;
     uintptr_t base;
@@ -416,6 +424,64 @@ static int bdf_after(struct linuxdrv_pci_dev *a,struct linuxdrv_pci_dev *b)
     if(a->spec.slot!=b->spec.slot)return a->spec.slot>b->spec.slot;
     return a->spec.function>b->spec.function;
 }
+unsigned linuxdrv_pci_user_mapping_count(void)
+{ unsigned n;lock();n=user_mapping_holds;unlock();return n; }
+int linuxdrv_pci_user_hold(void *device,struct linuxdrv_pci_user_ref **out)
+{
+    struct linuxdrv_pci_user_ref *ref;struct linuxdrv_pci_dev *d;int error=0;
+    if(!out)return -22;
+    *out=NULL;if(!pm_sleepable())return -11;
+    ref=ldrv_zalloc(sizeof(*ref));if(!ref)return -12;
+    lock();d=find_device(device);
+    if(!managed(d) || d->failed || !d->probed || !d->enabled || d->probe_owner ||
+        d->remove_owner || d->driver->closing || d->pm_prepared || power_session.owner)error=-16;
+    else if(d->references==UINT32_MAX || d->user_maps==UINT32_MAX || user_mapping_holds==UINT32_MAX)error=-75;
+    else { d->references++;d->user_maps++;user_mapping_holds++;ref->device=d;ref->bar=UINT32_MAX;*out=ref; }
+    unlock();if(error)ldrv_free(ref);return error;
+}
+int linuxdrv_pci_user_bar_pin(struct linuxdrv_pci_user_ref *ref,
+    struct linuxdrv_callback_ref *owner,uint64_t start,size_t length,unsigned mode,void **mapped)
+{
+    struct linuxdrv_pci_dev *d;uint64_t offset;unsigned bar;int error=-22;
+    uint64_t identity=linuxdrv_callback_owner_id(owner);
+    if(!ref || !mapped || !length || ((start|length)&4095U))return -22;
+    *mapped=NULL;if(!pm_sleepable())return -11;
+#ifdef _KERNEL
+    if(!identity)return -22;
+#endif
+    if(mode!=1 && mode!=2 && mode!=3)return -95;
+    d=ref->device;lock();
+    if(ref->bar!=UINT32_MAX || d->remove_owner || d->failed || d->driver->closing ||
+        linuxdrv_callback_owner_id(d->driver->probe_lease)!=identity) { unlock();return -16; }
+    for(bar=0;bar<6;bar++) {
+        if(!(d->spec.bars[bar].flags&0x200) || start<d->spec.bars[bar].address)continue;
+        offset=start-d->spec.bars[bar].address;
+        if(offset>=d->spec.bars[bar].size || length>d->spec.bars[bar].size-offset)continue;
+        while(d->bar_busy&(1U<<bar))wait_change(d);
+        if(d->failed || d->driver->closing || d->remove_owner ||
+            !(d->mapped_mask&(1U<<bar)) || (d->deferred_unmap&(1U<<bar)) ||
+            !!(d->wc_mask&(1U<<bar))!=(mode==1) || offset>=d->map_sizes[bar] || length>d->map_sizes[bar]-offset ||
+            offset>UINTPTR_MAX-(uintptr_t)d->maps[bar] || length>UINTPTR_MAX-(uintptr_t)d->maps[bar]-offset)break;
+        if(d->bar_users[bar]==UINT32_MAX) { error=-75;break; }
+        d->bar_users[bar]++;ref->bar=bar;*mapped=(char *)d->maps[bar]+offset;error=0;break;
+    }
+    unlock();return error;
+}
+int linuxdrv_pci_user_release(struct linuxdrv_pci_user_ref *ref)
+{
+    struct linuxdrv_pci_dev *d;unsigned bar;int deferred=0,error=0;
+    if(!ref)return -22;
+    d=ref->device;bar=ref->bar;lock();REQUIRE(d->user_maps && d->references && user_mapping_holds);
+    if(bar!=UINT32_MAX) {
+        REQUIRE(d->bar_users[bar]);d->bar_users[bar]--;
+        deferred=!d->bar_users[bar] && (d->deferred_unmap&(1U<<bar));
+    }
+    unlock();
+    /* Keep the device mapping hold until native unmap finishes. */
+    if(deferred)error=unmap_index(d->object,bar,NULL,2);
+    lock();d->user_maps--;d->references--;user_mapping_holds--;wake(d);unlock();ldrv_free(ref);return error;
+}
+
 int linuxdrv_pci_pm_prepare_all(void)
 {
     struct linuxdrv_pci_dev *d,**items,*value;unsigned i,j,count=0;int error=0;
@@ -426,7 +492,7 @@ int linuxdrv_pci_pm_prepare_all(void)
     for(i=0;!error && i<MAX_DRIVERS;i++)if(drivers[i].object &&
         (drivers[i].closing || drivers[i].registering || drivers[i].unregistering || drivers[i].probes))error=-16;
     for(d=devices;!error && d;d=d->next)if(d->driver) {
-        if(d->failed || !d->probed || d->probe_owner || d->remove_owner || d->operations==UINT32_MAX || count==UINT32_MAX)error=-16;
+        if(d->failed || !d->probed || d->probe_owner || d->remove_owner || d->user_maps || d->operations==UINT32_MAX || count==UINT32_MAX)error=-16;
         else count++;
     }
     if(error) { unlock();linuxdrv_device_power_end();return error; }
@@ -713,6 +779,7 @@ static void *iomap(struct linuxdrv_pci_dev *object, int bar, unsigned long maxle
         /* A canonical live BAR mapping cannot change cache mode or publish a
          * conflicting alias. Unmap it before selecting the other mode. */
         address = !!(d->wc_mask&(1U<<bar))==wc ? d->maps[bar] : NULL;
+        if(address)d->deferred_unmap&=~(1U<<bar);
         d->bar_busy &= ~(1U << bar); wake(d); unlock(); operation_put(d); return address;
     }
     minimum = maxlen && maxlen < d->spec.bars[bar].size ? maxlen : d->spec.bars[bar].size;
@@ -724,7 +791,7 @@ static void *iomap(struct linuxdrv_pci_dev *object, int bar, unsigned long maxle
         error = -5;
     }
     lock();
-    if (mapped) { d->maps[bar] = address; d->mapped_mask |= 1U << bar;if(wc)d->wc_mask|=1U<<bar; }
+    if (mapped) { d->maps[bar] = address;d->map_sizes[bar]=size; d->mapped_mask |= 1U << bar;if(wc)d->wc_mask|=1U<<bar; }
     if (error && mapped) d->failed = 1;
     d->bar_busy &= ~(1U << bar); wake(d); unlock();
     operation_put(d); return error ? NULL : address;
@@ -739,13 +806,18 @@ static int unmap_index(struct linuxdrv_pci_dev *object, unsigned i, void *addres
     lock(); d = find_device(object);
     if (!managed(d)) { unlock(); return -19; }
     (void)begin_bar(d, 1U << i);
-    if (!(d->mapped_mask & (1U << i)) || (match_address && d->maps[i] != address)) {
+    if (!(d->mapped_mask & (1U << i)) || (match_address==1 && d->maps[i] != address) ||
+        (match_address==2 && !(d->deferred_unmap&(1U<<i)))) {
         d->bar_busy &= ~(1U << i); wake(d); unlock(); operation_put(d); return 0;
+    }
+    if(d->bar_users[i]) {
+        d->deferred_unmap|=1U<<i;d->bar_busy&=~(1U<<i);wake(d);
+        unlock();operation_put(d);return 0;
     }
     address = d->maps[i];
     unlock();
     error = d->backend->unmap ? d->backend->unmap(d->spec.native_device, i, address) : -38;
-    lock(); if (!error) { d->maps[i] = NULL; d->mapped_mask &= ~(1U << i);d->wc_mask&=~(1U<<i); }
+    lock(); if (!error) { d->maps[i] = NULL;d->map_sizes[i]=0;d->deferred_unmap&=~(1U<<i); d->mapped_mask &= ~(1U << i);d->wc_mask&=~(1U<<i); }
     else d->failed=1; /* Native cleanup may already have removed its mapping. */
     d->bar_busy &= ~(1U << i); wake(d); unlock();
     operation_put(d); return error;
@@ -1051,6 +1123,7 @@ int linuxdrv_pci_remove_device(struct linuxdrv_pci_dev *object)
     lock();if(power_session.owner) { unlock();return -16; } d = find_device(object);
     if (!managed(d) || (d->probe_owner && d->probe_owner != thread_token())) { unlock(); return -19; }
     if (d->remove_owner && d->remove_owner != thread_token()) { unlock(); return -16; }
+    if(d->user_maps) { unlock();return -16; }
     d->remove_owner = thread_token();
     while (d->operations) wait_change(d);
     unlock();

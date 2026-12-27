@@ -21,6 +21,7 @@ static int modevent(module_t mod __unused,int type,void *arg __unused)
         }
         return error;
     case MOD_UNLOAD:
+        error=linuxdrv_dma_drain_retired();if(error)return -error;
         if(linuxdrv_pci_pm_active())return EBUSY;
         error=linuxdrv_kmod_unregister_provider(linuxdrv_pci_provider_get());
         if(error) return error;

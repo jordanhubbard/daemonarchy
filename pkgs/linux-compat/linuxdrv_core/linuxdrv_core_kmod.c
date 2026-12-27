@@ -76,6 +76,7 @@ linuxdrv_core_modevent(module_t mod __unused, int type, void *data __unused)
         return (error);
 
     case MOD_UNLOAD:
+        (void)linuxdrv_dma_drain_retired();
         linuxdrv_dma_pool_drain();
         linuxdrv_memory_drain();
         linuxdrv_device_drain();

@@ -23,14 +23,16 @@ static void unlock(void) { assert(!pthread_mutex_unlock(&gate)); }
 struct coherent_allocation {
     void *device,*address,*cookie,*pool_owner;
     size_t size;
-    uint64_t dma;
+    uint64_t dma,owner_id;
+    unsigned user_refs;
     const struct linuxdrv_dma_backend *backend;
     int freeing;
     struct coherent_allocation *next;
 };
 static const struct linuxdrv_dma_backend *backend;
 static struct coherent_allocation *allocations;
-static unsigned operations,allocation_count,rejections;
+static unsigned operations,allocation_count,rejections,user_mappings;
+struct linuxdrv_dma_user_ref { struct coherent_allocation *allocation; };
 static int stream_quiescent(void);
 static int streams_live(void);
 static void reject(void) { lock(); rejections++; unlock(); }
@@ -75,9 +77,11 @@ int linuxdrv_dma_set_mask(void *device,uint64_t mask,int coherent)
     error=b->set_mask(device,mask,coherent);
     lock(); operations--; if(error) rejections++; unlock(); return error;
 }
-static void *alloc_owned(void *device,size_t size,uint64_t *dma,unsigned gfp,unsigned long attrs,void *pool_owner)
+static void *alloc_owned(void *device,size_t size,uint64_t *dma,unsigned gfp,unsigned long attrs,void *pool_owner,const void *site)
 {
     struct coherent_allocation *a;
+    struct linuxdrv_callback_ref *owner=NULL;
+    uint64_t owner_id=0;
     const struct linuxdrv_dma_backend *b;
     int error;
     /* GFP_KERNEL=0xcc0, GFP_ATOMIC=0x820 and their subsets. Metadata and
@@ -92,9 +96,14 @@ static void *alloc_owned(void *device,size_t size,uint64_t *dma,unsigned gfp,uns
     a=ldrv_zalloc(sizeof(*a));
 #endif
     if(!a) return NULL;
+    if(site && !pool_owner) {
+        error=linuxdrv_callback_acquire(site,&owner);
+        if(error && error!=LINUXDRV_ERR_NOENT) { ldrv_free(a);reject();return NULL; }
+        owner_id=linuxdrv_callback_owner_id(owner);
+    }
     lock(); b=backend; if(b) operations++; unlock();
-    if(!b) { ldrv_free(a); reject(); return NULL; }
-    a->device=device; a->size=size; a->backend=b; a->pool_owner=pool_owner;
+    if(!b) { linuxdrv_callback_release(owner);ldrv_free(a); reject(); return NULL; }
+    a->device=device; a->size=size; a->backend=b; a->pool_owner=pool_owner; a->owner_id=owner_id;
     error=b->alloc(device,size,gfp,&a->address,&a->dma,&a->cookie);
     lock();
     if(!error) {
@@ -102,43 +111,91 @@ static void *alloc_owned(void *device,size_t size,uint64_t *dma,unsigned gfp,uns
         *dma=a->dma;
     } else rejections++;
     operations--; unlock();
+    linuxdrv_callback_release(owner);
     if(error) { ldrv_free(a); return NULL; }
     return a->address;
 }
-static int free_owned(void *device,size_t size,void *address,uint64_t dma,unsigned long attrs,void *pool_owner)
+/* Called without gate, with freeing=2 and one operation reference. */
+static int finish_free(struct coherent_allocation *a,int retired)
 {
-    struct coherent_allocation *a,**link;
-    int error;
-    if(!address) return 0;
-    lock();
-    for(a=allocations;a && a->address!=address;a=a->next) {}
-    if(!a || a->device!=device || a->size!=size || a->dma!=dma || attrs || a->freeing || a->pool_owner!=pool_owner) {
-        rejections++; unlock(); return -22;
-    }
-    a->freeing=1; operations++; unlock();
-    error=a->backend->free(a->cookie);
+    struct coherent_allocation **link;int error=a->backend->free(a->cookie);
     lock();
     if(!error) {
         for(link=&allocations;*link!=a;link=&(*link)->next) {}
-        *link=a->next; allocation_count--;
-    } else { a->freeing=0; rejections++; }
-    operations--; unlock();
-    if(!error) ldrv_free(a);
-    return error;
+        *link=a->next;allocation_count--;
+    } else { a->freeing=retired ? 1 : 0;rejections++; }
+    operations--;unlock();if(!error)ldrv_free(a);return error;
+}
+static int free_owned(void *device,size_t size,void *address,uint64_t dma,unsigned long attrs,void *pool_owner)
+{
+    struct coherent_allocation *a;
+    if(!address)return 0;
+    lock();for(a=allocations;a && a->address!=address;a=a->next) {}
+    if(!a || a->device!=device || a->size!=size || a->dma!=dma || attrs || a->freeing || a->pool_owner!=pool_owner) {
+        rejections++;unlock();return -22;
+    }
+    if(a->user_refs) { a->freeing=1;unlock();return 0; }
+    a->freeing=2;operations++;unlock();return finish_free(a,0);
+}
+unsigned linuxdrv_dma_user_mapping_count(void)
+{ unsigned n;lock();n=user_mappings;unlock();return n; }
+int linuxdrv_dma_user_pin(struct linuxdrv_callback_ref *owner,void *device,size_t size,
+    void *address,uint64_t dma,size_t offset,size_t length,struct linuxdrv_dma_user_ref **out,void **mapped)
+{
+    struct coherent_allocation *a;struct linuxdrv_dma_user_ref *ref;int error=0;
+    uint64_t identity=linuxdrv_callback_owner_id(owner);
+    if(!out || !mapped)return -22;
+    *out=NULL;*mapped=NULL;
+    if(!device || !address || !size || !length || offset>size || length>size-offset ||
+        size>UINTPTR_MAX-(uintptr_t)address ||
+        (((uintptr_t)address|dma|size|offset|length)&4095U))return -22;
+#ifdef _KERNEL
+    if(!identity)return -22;
+    ref=malloc(sizeof(*ref),M_LINUXDRV_DMA,M_NOWAIT|M_ZERO);
+#else
+    ref=ldrv_zalloc(sizeof(*ref));
+#endif
+    if(!ref)return -12;
+    lock();for(a=allocations;a && a->address!=address;a=a->next) {}
+    if(!a || a->freeing || a->pool_owner || a->device!=device || a->size!=size || a->dma!=dma || a->owner_id!=identity)error=-22;
+    else if(a->user_refs==UINT32_MAX || user_mappings==UINT32_MAX)error=-75;
+    else { a->user_refs++;user_mappings++;ref->allocation=a;*out=ref;*mapped=(char *)address+offset; }
+    if(error)rejections++;
+    unlock();if(error)ldrv_free(ref);return error;
+}
+int linuxdrv_dma_user_unpin(struct linuxdrv_dma_user_ref *ref)
+{
+    struct coherent_allocation *a;int finish=0;
+    if(!ref)return -22;
+    a=ref->allocation;lock();
+    /* A mapping cookie is private and is consumed exactly once. */
+    a->user_refs--;user_mappings--;
+    if(!a->user_refs && a->freeing==1) { a->freeing=2;operations++;finish=1; }
+    unlock();ldrv_free(ref);return finish ? finish_free(a,1) : 0;
+}
+int linuxdrv_dma_drain_retired(void)
+{
+    struct coherent_allocation *a;int error;
+    for(;;) {
+        lock();for(a=allocations;a && (a->freeing!=1 || a->user_refs);a=a->next) {}
+        if(a) { a->freeing=2;operations++; }
+        unlock();if(!a)return 0;
+        error=finish_free(a,1);if(error)return error;
+    }
 }
 void *linuxdrv_dma_alloc_attrs(void *device,size_t size,uint64_t *dma,unsigned gfp,unsigned long attrs)
-{ return alloc_owned(device,size,dma,gfp,attrs,NULL); }
+{ return alloc_owned(device,size,dma,gfp,attrs,NULL,__builtin_return_address(0)); }
 void linuxdrv_dma_free_attrs(void *device,size_t size,void *address,uint64_t dma,unsigned long attrs)
 { (void)free_owned(device,size,address,dma,attrs,NULL); }
 int linuxdrv_dma_free_attrs_checked(void *device,size_t size,void *address,uint64_t dma,unsigned long attrs)
 { return free_owned(device,size,address,dma,attrs,NULL); }
 /* Pool pages cannot be released through the ordinary coherent-free ABI. */
 void *linuxdrv_dma_alloc_pool_page(void *device,void *owner,uint64_t *dma)
-{ return owner ? alloc_owned(device,4096,dma,0xcc0,0,owner) : NULL; }
+{ return owner ? alloc_owned(device,4096,dma,0xcc0,0,owner,NULL) : NULL; }
 int linuxdrv_dma_free_pool_page(void *device,void *owner,void *address,uint64_t dma)
 { return owner ? free_owned(device,4096,address,dma,0,owner) : -22; }
 void *linuxdrv_dma_alloc_coherent(struct linuxdrv_device *device,size_t size,uint64_t *dma,unsigned gfp)
-{ return linuxdrv_dma_alloc_attrs(device,size,dma,gfp,0); }
+{ return alloc_owned(device,size,dma,gfp,0,NULL,__builtin_return_address(0)); }
 void linuxdrv_dma_free_coherent(struct linuxdrv_device *device,size_t size,void *address,uint64_t dma)
 { linuxdrv_dma_free_attrs(device,size,address,dma,0); }
 

@@ -18,7 +18,7 @@ static const struct version versions[] __attribute__((used,section("__versions")
     VERSION(dev_driver_string),
     VERSION(pci_disable_device),VERSION(pci_request_regions),VERSION(pci_release_regions),
     VERSION(pci_iomap),VERSION(pci_iomap_wc),VERSION(pci_iounmap),VERSION(pci_dev_get),VERSION(pci_dev_put),VERSION(pci_get_slot),
-    {0x6b78000e,"fixture_pci_mapping_cache"},
+    {0x6b78000e,"fixture_pci_mapping_cache"},{0x6b78000f,"fixture_pci_mapping_lifetimes"},
     VERSION(pci_alloc_irq_vectors),VERSION(pci_free_irq_vectors),VERSION(pci_irq_vector),
     VERSION(pci_request_irq),VERSION(pci_free_irq),VERSION(synchronize_irq),VERSION(disable_irq),VERSION(enable_irq),
     {0x6b78000d,"fixture_pci_mask_snapshot"},{0x6b78000b,"fixture_pci_ithread"},{0x6b78000c,"fixture_pci_control"},
@@ -605,6 +605,18 @@ static void remove_device(void *device)
     pci_release_regions(device);
     pci_disable_device(device);
 }
+extern int fixture_pci_mapping_lifetimes(void *,void **,void *,void **,unsigned long,unsigned long);
+int fixture_mapping_lifetimes(void)
+{
+    if(!self || !mapped)return -22;
+    volatile int error=fixture_pci_mapping_lifetimes(self,&mapped,dma_device,&dma_buffer,dma_address,
+        *(unsigned long *)((char *)self+LDRV_ABI_PCI_DEV_RESOURCES+LDRV_ABI_RESOURCE_START));
+    return error; /* Retain the foreign caller frame for the owner observer. */
+}
+static const char mapping_name[] __attribute__((used,section("__ksymtab_strings")))="fixture_mapping_lifetimes";
+static const char mapping_namespace[] __attribute__((used,section("__ksymtab_strings")))="";
+__asm__(".pushsection __ksymtab,\"a\"\n.balign 4\n"
+    ".long fixture_mapping_lifetimes - .\n.long mapping_name - .\n.long mapping_namespace - .\n.popsection\n");
 int init_module(void)
 {
     void *object;

@@ -210,6 +210,11 @@ int linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
 struct linuxdrv_callback_ref;
 int linuxdrv_callback_acquire(const void *fn, struct linuxdrv_callback_ref **out);
 void linuxdrv_callback_release(struct linuxdrv_callback_ref *ref);
+/* Immutable nonzero owner identity. The caller holds ref while reading it;
+ * identities are never reused during this Loader instance's lifetime. */
+uint64_t linuxdrv_callback_owner_id(const struct linuxdrv_callback_ref *ref);
+int linuxdrv_callback_is_owner(const struct linuxdrv_callback_ref *,
+    const struct linuxdrv_loaded_module *);
 /* Read-only snapshot of an admitted module's data span. Executable bytes and
  * cross-region spans are refused. The caller retains its owner while using it. */
 int linuxdrv_module_data_span_valid(const void *, size_t, int);

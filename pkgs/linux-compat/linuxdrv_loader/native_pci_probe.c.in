@@ -238,7 +238,59 @@ static int fixture_memory_check(void *address,unsigned long size,int contiguous)
 }
 static int fixture_ithread(void)
 { return (curthread->td_pflags&TDP_ITHREAD)!=0 && curthread->td_intr_nesting_level==0 && THREAD_CAN_SLEEP(); }
+static int fixture_mapping_lifetimes(void *device,void **mapping,void *dma_device,
+    void **buffer,uint64_t dma,uint64_t start)
+{
+    struct linuxdrv_callback_ref *owner=NULL;
+    struct linuxdrv_pci_user_ref *hold=NULL;
+    struct linuxdrv_dma_user_ref *dma_hold=NULL;
+    void *mapped=NULL;unsigned before=events[2],allocations,stage=1;int error,cleanup;
+    error=linuxdrv_callback_acquire(__builtin_return_address(0),&owner);
+    if(error || !linuxdrv_callback_owner_id(owner) ||
+        !linuxdrv_module_data_span_valid(mapping,sizeof(*mapping),1) ||
+        !linuxdrv_module_data_span_valid(buffer,sizeof(*buffer),1)) { error=EIO;goto done; }
+    stage=2;error=linuxdrv_pci_user_hold(device,&hold);if(error)goto done;
+    stage=3;if(linuxdrv_pci_remove_device(device)!=-16 || events[2]!=before ||
+        linuxdrv_pci_pm_prepare_all()!=-16 || linuxdrv_pci_pm_active()) { error=EIO;goto done; }
+    stage=4;error=linuxdrv_pci_user_bar_pin(hold,owner,start,PAGE_SIZE,2,&mapped);
+    if(error || mapped!=*mapping) { error=EIO;goto done; }
+    stage=5;linuxdrv_pci_iounmap(device,*mapping);
+    /* Deferred native unmap must preserve the live VA/cache attributes. */
+    if(fixture_mapping_cache(*mapping,0)) { error=EIO;goto done; }
+    error=linuxdrv_pci_user_release(hold);hold=NULL;if(error)goto done;
+    stage=6;*mapping=linuxdrv_pci_iomap(device,0,0);
+    if(!*mapping || fixture_mapping_cache(*mapping,0)) { error=EIO;goto done; }
+    error=linuxdrv_pci_user_hold(device,&hold);if(error)goto done;
+    stage=7;error=linuxdrv_pci_user_bar_pin(hold,owner,start,PAGE_SIZE,3,&mapped);if(error)goto done;
+    linuxdrv_pci_iounmap(device,*mapping);
+    if(linuxdrv_pci_iomap(device,0,0)!=*mapping) { error=EIO;goto done; }
+    error=linuxdrv_pci_user_release(hold);hold=NULL;if(error)goto done;
+    if(fixture_mapping_cache(*mapping,0)) { error=EIO;goto done; }
+    stage=8;if(mode==2) {
+        error=linuxdrv_pci_user_hold(device,&hold);if(error)goto done;
+        allocations=linuxdrv_dma_allocation_count();
+        stage=9;error=linuxdrv_dma_user_pin(owner,dma_device,8192,*buffer,dma,0,PAGE_SIZE,&dma_hold,&mapped);
+        if(error || mapped!=*buffer || !linuxdrv_dma_user_mapping_count()) { error=EIO;goto done; }
+        stage=10;error=linuxdrv_dma_free_attrs_checked(dma_device,8192,*buffer,dma,0);if(error)goto done;
+        *buffer=NULL;
+        if(linuxdrv_dma_span_valid(mapped,1) || linuxdrv_dma_allocation_count()!=allocations ||
+            ((unsigned char *)mapped)[0]!=31 || ((unsigned char *)mapped)[PAGE_SIZE]!=31) { error=EIO;goto done; }
+        memset(mapped,0x5a,PAGE_SIZE);
+        if(linuxdrv_pci_remove_device(device)!=-16 || events[2]!=before) { error=EIO;goto done; }
+        stage=11;error=linuxdrv_dma_user_unpin(dma_hold);dma_hold=NULL;if(error)goto done;
+        if(linuxdrv_dma_allocation_count()+1!=allocations || linuxdrv_dma_user_mapping_count()) { error=EIO;goto done; }
+        error=linuxdrv_pci_user_release(hold);hold=NULL;if(error)goto done;
+        printf("NATIVE_COHERENT_DMA_OWNER_PIN_RETIRED_FREE_LIVE_PAGES_AND_FINAL_RELEASE_PASS\n");
+    }
+    printf("NATIVE_PCI_USER_HOLDS_PRE_REMOVE_POWER_REFUSAL_BAR_PIN_DEFERRED_UNMAP_AND_REACQUIRE_PASS mode=%d\n",mode);
+done:
+    if(error)printf("linuxdrv_pci_test: mapping retention stage=%u mode=%d error=%d\n",stage,mode,error);
+    if(dma_hold) { cleanup=linuxdrv_dma_user_unpin(dma_hold);if(!error)error=cleanup; }
+    if(hold) { cleanup=linuxdrv_pci_user_release(hold);if(!error)error=cleanup; }
+    linuxdrv_callback_release(owner);return error ? -5 : 0;
+}
 static const struct linuxdrv_symbol helpers[]={
+    HELPER("fixture_pci_mapping_lifetimes",fixture_mapping_lifetimes,0x6b78000f),
     HELPER("fixture_pci_mapping_cache",fixture_mapping_cache,0x6b78000e),
     HELPER("fixture_pci_mask_snapshot",linuxdrv_irq_mask_snapshot,0x6b78000d),
     HELPER("fixture_pci_control",linuxdrv_irq_control,0x6b78000c),
@@ -277,6 +329,13 @@ static int run_cycle(int failed)
     if(!error) {
         error=linuxdrv_module_init_run(module);
         if(failed==1) error=error==LINUXDRV_ERR_IO ? 0 : LINUXDRV_ERR_IO;
+    }
+    if(!error && !failed) {
+        struct linuxdrv_callback_ref *lease=NULL;
+        const void *fn=(const void *)linuxdrv_module_find_symbol(module,"fixture_mapping_lifetimes");
+        error=fn ? linuxdrv_callback_acquire(fn,&lease) : EIO;
+        if(!error)error=(int)linuxdrv_call0(fn);
+        linuxdrv_callback_release(lease);
     }
     if(!error && linuxdrv_memory_allocation_count()!=2)error=LINUXDRV_ERR_IO;
     if(!error && events[7]!=(mode==1 ? 1U : 0U))error=LINUXDRV_ERR_IO;

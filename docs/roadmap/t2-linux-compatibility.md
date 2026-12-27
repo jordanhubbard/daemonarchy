@@ -4582,6 +4582,106 @@ change. Testing remains manual without a packaging/autoload change. The
 feature and camera PRs remain unmerged pending a working hardware
 application; no physical deployment is claimed.
 
+## Mapping resource retention prerequisites (2026-12-27)
+
+The Loader now assigns immutable, nonzero, monotonically increasing callback
+owner IDs. A held lease can query its identity and compare its owner with a
+module; IDs are not reused during the Loader instance's lifetime. This avoids
+confusing a retired resource's owner with a later module at a reused address.
+
+Coherent allocations record their foreign caller's owner ID. New native APIs
+pin complete page-aligned allocations after checking owner, device, CPU/DMA
+address pair, exact size and requested subrange. Pool pages and retired
+allocations cannot be newly mapped. A free while pins remain logically retires
+the allocation; ordinary span checks stop accepting it, while the backing
+allocation and native DMA/device references remain alive until the last pin.
+Failed final frees remain recorded for retry, including before backend unload.
+These primitives do not create user mappings. Native callers must retain the
+foreign code lease and native device mapping hold through the pin's lifetime.
+
+PCI mapping holds prevent detach and power preparation before the foreign
+remove callback. Owned memory BAR pins check the registered probe owner,
+actual mapped length and existing UC/WC cache mode. I/O ports, cache conflicts
+and mismatched ownership/ranges are refused. Kernel unmap is deferred while
+BAR pins remain; a same-mode kernel reacquisition cancels that pending unmap.
+The final release rechecks the pending state under the BAR transaction gate.
+No PCI backend layout or module version changes are required; strong imports
+reject older Loader/Core/PCI binaries missing the new APIs.
+
+Controller ASAN/UBSAN models, strict FreeBSD DMA/PCI kernel cross-compiles and
+the native build pass. Thirty native compatibility tests pass (28 execute,
+two reuse valid cached results). Tests cover owner-ID reuse prevention,
+retired allocation spans, pool refusal, eight parallel pins, deferred-free
+failure/retry, pre-remove/power refusal, BAR cache conflicts, delayed unmap
+and reacquisition. Native ASAN/UBSAN/TSAN models also pass.
+
+The corrected full matching-kernel guest calls the retention observer from a
+separately compiled Linux ELF. Both real QEMU PCI test devices and the mock
+bus pass owned BAR pin/deferred-unmap/reacquisition and pre-remove/power
+refusal. EDU coherent DMA pages remain readable/writable after logical free
+until the last pin, then the native allocation is released. All prior
+PCI/IRQ/ACPI, USB/PCM/jack/clock, process-copy, debugfs, CPU/PV and ZFS
+regressions and final Core/Loader cleanup pass without unexpected panic or
+lock/sleep warnings. Separate guests pass the old-Loader missing-owner-API
+refusal with zero initializers and four actual noninitializing T2 kernel audits.
+
+The first full guest failed in the new fixture observer: a compiler tail jump
+removed the foreign return address used to identify the caller. Disassembly of
+the Linux ELFs extracted from both actual native KLDs confirms the original
+jump and corrected call with a volatile post-call store. The fixture was
+corrected and rebuilt; production runtime and model inputs did not change.
+The failed guest, original KLD and pristine image remain retained, and are
+not counted as passing evidence. Foreign allocation ownership requires an
+identifiable foreign callsite; no synthetic owner fallback is introduced.
+
+| Selected artifact | SHA-256 |
+| --- | --- |
+| `linuxdrv_loader.ko` | `7f9e0c434fbcdb62a9a5f244c7b3ef6299a3c58b37a8c5ea095399a81ed63b7a` |
+| `linuxdrv_core.ko` | `929327238d9f703292a279c93264dcf6d57f92af39ef40030d0a4507b596240b` |
+| `linuxdrv_pci.ko` | `0adf1dbc0e4e871659504fe1b7538744c95a8ef844a4f4a9a25db8f2885c54c7` |
+| `linuxdrv_pci_test.ko` | `1c74a3805cb4574cdb225b859c3e2e9b756d3ab211d1db882864d7e38ffc42c8` |
+
+The matching kernel remains
+`601b290dbb9e7ec3e259b5a28d9e5b19cc7149d2c3cd8962818bbdeb70716552`.
+Pristine guest image identities are:
+
+| Guest | SHA-256 |
+| --- | --- |
+| Corrected full regression | `c3602ce9d754be9b64c5afab9e232aae9fe438c6f9e0cf361b60d4f2ff35212a` |
+| Retained failed fixture run | `425d25ef8b3d2aae35f682a274a860af401826afb42e6dae8717f7a80d4dc57f` |
+| Old Loader refusal | `ccb820bd9ba8020347c2ed0d4f20632947059eef640057981ff30abad226c0e7` |
+| Four actual T2 audits | `3145e3121ca460dfc8ba3b9417a52696e724be41ac9e925a251b0ee07d1e01ab` |
+
+The five native and controller userspace audits still agree with zero CRC
+errors and zero unqualified common Core imports. Their matched/missing/
+placeholder counts remain original 125/1/0, audio 97/21/1, core 77/31/0,
+DMA 33/0/0 and VHCI 51/25/0 before subtracting the unchanged 64 sibling
+exports. **`vm_iomap_memory` and the audio `dma_mmap_attrs` placeholder remain
+unimplemented.** The older combined driver additionally needs
+`ktime_get_with_offset`. The owned VMA facade, real user pager/mappings,
+additional CPU/PV/execution profiles, full T2 initialization and physical
+speaker/headphone/jack, camera/application/input, power/recovery and
+performance acceptance remain open.
+
+A callback lease pins an arena but the Loader may run exit before waiting for
+leases. The future VM facet must therefore refuse owner unload in its prepare
+hook before exit and before lower-priority device teardown; a lease alone is
+not sufficient. No user-mapping or completed mmap qualification is claimed.
+
+Private evidence retains the 40,884-input final source manifest, 34 new outputs
+and all 438 preceding cohort files, 32 selected outputs and all 472 cohort
+files, four new pristine images and 42 inherited image identities. Selection
+uses current provider outputs plus the corrected PCI test. Frozen 55,078-input
+kernel and historical image manifests inherit pinned prior evidence; current
+source, cohorts, new images and three kernel outputs are checked anew.
+
+Literate AI remains at the reviewed 1.6.0 developer-wheel installation.
+Fresh lifecycle checks retain the BOOT-001 prerequisite syntax, stale lock,
+receipt and five documentation failures. This is 1.7 monorepo work; archived
+siblings, 1.6.x branches and the upstream Omarchy mirror have no applicable
+change. No packaging/autoload or physical deployment is added. The feature
+and camera PRs remain unmerged pending a working hardware application.
+
 ## Native build artifact identities
 
 SHA-256 of the initial 2026-12-25 unsigned native module outputs (build evidence only;

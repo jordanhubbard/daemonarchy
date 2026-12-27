@@ -69,6 +69,14 @@ struct linuxdrv_pci_backend {
     int (*map_wc)(void *, unsigned, void **, uint64_t *);
 };
 
+/* Sleepable user-mapping holds exclude detach/power transitions before a
+ * foreign remove callback. The caller retains its foreign code owner. */
+struct linuxdrv_pci_user_ref;
+int linuxdrv_pci_user_hold(void *, struct linuxdrv_pci_user_ref **);
+int linuxdrv_pci_user_bar_pin(struct linuxdrv_pci_user_ref *,
+    struct linuxdrv_callback_ref *, uint64_t, size_t, unsigned, void **);
+int linuxdrv_pci_user_release(struct linuxdrv_pci_user_ref *);
+unsigned linuxdrv_pci_user_mapping_count(void);
 struct linuxdrv_kbi_provider *linuxdrv_pci_provider_get(void);
 int linuxdrv_pci_register_kbi(struct linuxdrv_loader_ctx *ctx);
 int linuxdrv_pci_set_backend(const struct linuxdrv_pci_backend *backend);

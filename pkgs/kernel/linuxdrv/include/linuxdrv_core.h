@@ -205,6 +205,16 @@ void *linuxdrv_sg_next(void *);
 int linuxdrv_sg_alloc_table(void *, unsigned, unsigned);
 int linuxdrv_sg_alloc_table_from_pages_segment(void *, void **, unsigned, unsigned, unsigned long, unsigned, unsigned);
 void linuxdrv_sg_free_table(void *);
+/* User mappings retain a complete page-aligned coherent allocation. The
+ * caller retains owner and the native device's mapping hold through unpin.
+ * Native kernel mappings require a foreign owner; host C tests may use NULL.
+ * Freeing a pinned allocation retires it until the last mapping releases it. */
+struct linuxdrv_dma_user_ref;
+int linuxdrv_dma_user_pin(struct linuxdrv_callback_ref *, void *, size_t,
+    void *, uint64_t, size_t, size_t, struct linuxdrv_dma_user_ref **, void **);
+int linuxdrv_dma_user_unpin(struct linuxdrv_dma_user_ref *);
+unsigned linuxdrv_dma_user_mapping_count(void);
+int linuxdrv_dma_drain_retired(void);
 int linuxdrv_dma_set_mask(void *, uint64_t, int);
 void *linuxdrv_dma_alloc_attrs(void *, size_t, uint64_t *, unsigned, unsigned long);
 void linuxdrv_dma_free_attrs(void *, size_t, void *, uint64_t, unsigned long);

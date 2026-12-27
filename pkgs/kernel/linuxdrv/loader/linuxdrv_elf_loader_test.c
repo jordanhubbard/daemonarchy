@@ -205,8 +205,8 @@ static void test_callback_lifetimes(void)
     const void *fn;
     struct lease_race race;
     pthread_t threads[4];
-    unsigned i;
-    assert(ctx);
+    unsigned i;uint64_t first_owner;
+    assert(ctx && !linuxdrv_callback_owner_id(NULL) && !linuxdrv_callback_is_owner(NULL,NULL));
     linuxdrv_loader_set_allow_unsigned(ctx, 1);
     assert(linuxdrv_loader_register_provider(ctx, &provider) == 0);
     assert(linuxdrv_callback_acquire((const void *)1, NULL) == LINUXDRV_ERR_INVAL);
@@ -217,6 +217,7 @@ static void test_callback_lifetimes(void)
     fn = (const void *)(uintptr_t)m->init_fn;
     assert(linuxdrv_callback_acquire(m->rw_base, &ref) == LINUXDRV_ERR_NOENT);
     assert(linuxdrv_callback_acquire(fn, &ref) == 0);
+    first_owner=linuxdrv_callback_owner_id(ref);assert(first_owner && linuxdrv_callback_is_owner(ref,m));
     m->init_fn = failed_callback_init;
     m->exit_fn = callback_exit_hook;
     assert(linuxdrv_module_init_run(m) == LINUXDRV_ERR_IO);
@@ -240,6 +241,7 @@ static void test_callback_lifetimes(void)
     m->exit_fn = callback_exit_hook;
     fn = (const void *)(uintptr_t)m->init_fn;
     assert(linuxdrv_callback_acquire(fn, &ref) == 0);
+    assert(linuxdrv_callback_owner_id(ref)>first_owner && linuxdrv_callback_is_owner(ref,m));
     callback_exit_count = 0;
     assert(linuxdrv_module_unload(m) == LINUXDRV_ERR_BUSY);
     assert(callback_exit_count == 1 && m->state == LINUXDRV_MOD_UNLOADING);

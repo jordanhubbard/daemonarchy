@@ -36,3 +36,8 @@ linuxdrv_pci_pm_suspend
 linuxdrv_pci_pm_resume
 linuxdrv_pci_pm_complete_all
 linuxdrv_pci_pm_active
+
+linuxdrv_pci_user_hold
+linuxdrv_pci_user_bar_pin
+linuxdrv_pci_user_release
+linuxdrv_pci_user_mapping_count

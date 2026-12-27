@@ -37,3 +37,7 @@ linuxdrv_kmod_try_unregister_provider
 linuxdrv_loader_data_mirror_limit
 
 linuxdrv_loader_cpu_family_abi
+
+linuxdrv_callback_owner_id
+
+linuxdrv_callback_is_owner
