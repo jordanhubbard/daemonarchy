@@ -617,6 +617,7 @@ static const struct linuxdrv_symbol g_core_syms[] = {
     SYNC_FN(_dev_warn, linuxdrv_dev_warn),
     SYNC_FN(_printk, linuxdrv_printk),
     SYNC_FN(___ratelimit, linuxdrv_ratelimit),
+    { "boot_cpu_data", (uintptr_t)linuxdrv_boot_cpu_info, LDRV_ABI_CRC_boot_cpu_data, 0U, 0U, sizeof(linuxdrv_boot_cpu_info), LINUXDRV_EM_X86_64 },
     { "pv_ops", (uintptr_t)(const void *)&linuxdrv_pv_ops, LDRV_ABI_CRC_pv_ops, 0U, 0U, sizeof(linuxdrv_pv_ops), LINUXDRV_EM_X86_64 },
     SYNC_FN(cachemode2protval, linuxdrv_cachemode2protval),
     { "pgprot_writecombine", (uintptr_t)(const void *)&linuxdrv_pgprot_writecombine, LDRV_ABI_CRC_pgprot_writecombine, 1U, 1U, 0U, LINUXDRV_EM_X86_64 },
@@ -747,6 +748,7 @@ static struct linuxdrv_kbi_provider g_core_provider = {
 struct linuxdrv_kbi_provider *
 linuxdrv_core_provider_get(void)
 {
+    (void)linuxdrv_cpu_family_init();
     g_lnx_system_wq = (uintptr_t)linuxdrv_workqueue_system(0);
     g_lnx_system_unbound_wq = (uintptr_t)linuxdrv_workqueue_system(1);
     return &g_core_provider;
@@ -755,5 +757,6 @@ linuxdrv_core_provider_get(void)
 int
 linuxdrv_core_register_kbi(struct linuxdrv_loader_ctx *ctx)
 {
-    return linuxdrv_loader_register_provider(ctx, linuxdrv_core_provider_get());
+    int error=linuxdrv_cpu_family_init();
+    return error ? error : linuxdrv_loader_register_provider(ctx, linuxdrv_core_provider_get());
 }

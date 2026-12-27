@@ -22,9 +22,11 @@ linuxdrv_core_modevent(module_t mod __unused, int type, void *data __unused)
     case MOD_LOAD:
         /* Owned string parameters require loader application/destruction.
          * The strong feature import also rejects an older Loader 3 binary. */
-        if(linuxdrv_loader_data_mirror_limit()!=512U ||
+        if(linuxdrv_loader_cpu_family_abi()!=1U ||
+            linuxdrv_loader_data_mirror_limit()!=512U ||
             linuxdrv_loader_parameter_abi()!=LINUXDRV_PARAMETER_PROFILE_ABI)
             return (EOPNOTSUPP);
+        if(linuxdrv_cpu_family_init()!=0)return (EOPNOTSUPP);
         error = linuxdrv_sync_runtime_init();
         if (error != 0)
             return (ENOMEM);

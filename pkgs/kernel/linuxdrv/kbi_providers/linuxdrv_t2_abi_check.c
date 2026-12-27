@@ -346,3 +346,5 @@ _Static_assert(_PAGE_PWT==8 && _PAGE_PCD==16 && _PAGE_PAT==128 && _PAGE_PAT_LARG
 _Static_assert(sizeof(struct paravirt_patch_template)==664 && _Alignof(struct paravirt_patch_template)==8, "paravirt template size/alignment");
 _Static_assert(__builtin_offsetof(struct paravirt_patch_template,irq.save_fl)==240 && __builtin_offsetof(struct paravirt_patch_template,irq.irq_disable)==248 && __builtin_offsetof(struct paravirt_patch_template,irq.irq_enable)==256, "callee-save IRQ PV slots");
 _Static_assert(sizeof(struct paravirt_callee_save)==8 && __builtin_offsetof(struct paravirt_callee_save,func)==0, "callee-save pointer wrapper");
+
+_Static_assert(sizeof(struct cpuinfo_x86)==328 && _Alignof(struct cpuinfo_x86)==8 && __builtin_offsetof(struct cpuinfo_x86,x86)==1 && sizeof(((struct cpuinfo_x86 *)0)->x86)==1, "restricted boot CPU family field view");

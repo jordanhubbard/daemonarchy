@@ -4497,6 +4497,91 @@ change. Testing remains manual without new packaging or autoload behavior.
 The feature and camera PRs remain unmerged pending a working hardware
 application; this checkpoint has not been deployed on the physical Mac.
 
+## Restricted native BSP CPU-family view (2026-12-27)
+
+The current audio binary's only `boot_cpu_data` reference compares the CPU
+family with 3. The retained headers place family at byte 1 in a 328-byte,
+8-byte-aligned Linux `cpuinfo_x86`. The Core supplies a **restricted two-byte
+native BSP model/family prefix**, with the pinned CRC and data-symbol type;
+it does not construct or advertise a complete Linux CPU-info structure.
+Native values come from FreeBSD's boot-processor CPUID signature, rather
+than the CPU running the first caller. Initialization is published once with
+atomic ordering. Non-x86 host models do not qualify native CPU facts.
+
+The Loader admits only the measured read comparison for this short view:
+`cmpb $3,boot_cpu_data.x86(%rip)` in read-only executable text. Its trailing
+immediate makes RIP equal to relocation place plus 5, so the pinned PC32
+addend -4 addresses byte 1. Each use is checked, including already-resolved
+imports. Address-forming instructions, raw loads, writes, other offsets,
+immediates, relocation types and incompatible metadata are refused. Final
+code and effective addresses are checked again after relocation to catch
+overlapping writes. Other compiler patterns require a newly qualified
+profile. This is ABI admission for trusted drivers, not a code sandbox.
+A strong feature import rejects older Loaders before Core initialization.
+
+Controller ASAN/UBSAN, strict FreeBSD kernel cross-compilation and pinned
+header assertions pass. The native build produces 33 artifacts and passes
+29 compatibility tests (25 execute, four reuse valid cached results).
+Native ASAN/UBSAN/TSAN models pass. Tests cover CPUID-family decoding,
+eight concurrent initialization loops, the accepted comparison, repeated
+references, bounds, opcode/type/metadata errors and overlapping relocations.
+
+The matching-kernel full guest independently compares the native prefix
+and a separately compiled Linux ELF's classification against the native BSP
+CPUID values while IRQs are masked. A second Linux ELF containing an
+unsupported raw family load is rejected before initialization. All prior
+PCI/IRQ/ACPI, USB/PCM/jack/clock, process-copy, debugfs and ZFS regressions,
+PV tests on both CPUs, and final Core/Loader cleanup pass without unexpected
+panic or lock/sleep warnings. Separate guests pass exact old-Loader feature
+refusal with zero initializers and four actual T2 kernel ELF audits without
+initializing those drivers.
+
+| Selected artifact | SHA-256 |
+| --- | --- |
+| `linuxdrv_loader.ko` | `4493b196a99eb31823955278dac58bf1e705b5df37cb0881d57a8306284ef79b` |
+| `linuxdrv_core.ko` | `14ea83372267c415fed71b9af08b1913be3b7e4222e20b3da15c23526b2af829` |
+| `linuxdrv_native_test.ko` | `3f8aa5643ca7301b50645460d51295e93ec29a630fb3e756d5d166d6e7bb7158` |
+| `linuxdrv_module_audit` | `3dab5dc4d30cd1f3a4ffc7e77904565930ac0455681d502506c1411595b6d198` |
+
+The matching kernel remains
+`601b290dbb9e7ec3e259b5a28d9e5b19cc7149d2c3cd8962818bbdeb70716552`.
+Pristine guest image identities are:
+
+| Guest | SHA-256 |
+| --- | --- |
+| full | `7f75c17043c1a1145e05ba45e0f88eb2165c90e3f6d8ba12189d02c9db20063c` |
+| oldloader | `3356aff91a9b262575a468503516c722dc61756bc315a52d5a3547b0b60a360d` |
+| audit | `5ca0d675ccd5379af21140854a7745483724a34730b782aeda085af35cb8edf5` |
+
+The five native and controller userspace audits agree with zero CRC errors
+and zero unqualified common Core imports. Matched/missing/placeholder counts
+before subtracting the unchanged 64 sibling exports are original 125/1/0,
+audio 97/21/1, core 77/31/0, DMA 33/0/0 and VHCI 51/25/0.
+**`vm_iomap_memory` is the split stack's one remaining missing kernel import.**
+The older combined driver additionally needs `ktime_get_with_offset`.
+The audio `dma_mmap_attrs` placeholder, native user mappings, other CPU/PV/
+execution profiles, full T2 initialization and physical speaker/headphone/
+jack, camera/application/input, power/recovery and performance acceptance
+remain open. These results qualify the observed family comparison, not
+arbitrary Linux CPU-info consumers or a real T2 initializer.
+
+Private evidence retains the final 40,883-input native source manifest,
+33 new outputs and all 405 preceding cohort files, 32 selected outputs,
+three new pristine images and 39 inherited image identities. The frozen
+55,078-input kernel manifest and older image identities inherit pinned prior
+evidence; current source, artifact cohorts, new images and three kernel
+outputs are checked anew. The old-Loader negative deliberately uses the
+preceding Loader and retained unused helper programs with the new Core.
+Image/sanitizer submissions used stable keys and farm admission control.
+
+Literate AI remains at the reviewed 1.6.0 developer-wheel installation.
+Fresh lifecycle checks retain the BOOT-001 prerequisite syntax, stale lock,
+receipt and five documentation failures. This is 1.7 monorepo work; archived
+siblings, 1.6.x branches and the upstream Omarchy mirror have no applicable
+change. Testing remains manual without a packaging/autoload change. The
+feature and camera PRs remain unmerged pending a working hardware
+application; no physical deployment is claimed.
+
 ## Native build artifact identities
 
 SHA-256 of the initial 2026-12-25 unsigned native module outputs (build evidence only;

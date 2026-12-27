@@ -60,6 +60,10 @@ extern const struct linuxdrv_param_ops linuxdrv_param_ops_charp;
 unsigned linuxdrv_param_allocation_count(void);
 /* Numeric/string logging; unsupported formats return -EINVAL with a diagnostic. */
 #define LINUXDRV_LOG_MAX 1024U
+/* Restricted native BSP family view, not a full Linux CPU-info object. */
+extern unsigned char linuxdrv_boot_cpu_info[2];
+unsigned linuxdrv_cpu_family_decode(uint32_t);
+int linuxdrv_cpu_family_init(void);
 /* IRQ-only x86 PV profile; Native callbacks preserve the special Linux GPR
  * convention. Other table slots fail-stop. Host execution is a TLS model. */
 extern const void *const linuxdrv_pv_ops[83];

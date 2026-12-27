@@ -916,6 +916,7 @@ linuxdrv_loader_ctx_destroy(struct linuxdrv_loader_ctx *ctx)
 /* Feature import for providers with data images larger than the mirror slot.
  * Current far-data imports above this size are rejected, never truncated. */
 unsigned linuxdrv_loader_data_mirror_limit(void) { return 512U; }
+unsigned linuxdrv_loader_cpu_family_abi(void) { return 1U; }
 
 int linuxdrv_loader_set_x86_profile(struct linuxdrv_loader_ctx *ctx,const char *sha,
     const struct linuxdrv_x86_section_profile *sections,size_t count)
@@ -1809,7 +1810,22 @@ struct ldrv_ext_slot {
     uintptr_t plt_addr;
     uint8_t ready;
     uint8_t is_func;
+    uint8_t cpu_family_view;
 };
+
+/* The short native CPU prefix is not an emulated Linux cpuinfo object.
+ * Its only admitted consumer is cmpb $3,boot_cpu_data.x86(%rip). The trailing
+ * immediate means RIP=P+5, so addend -4 accesses byte 1. No address-forming,
+ * stores, or other field reads belong to this profile. Not a code sandbox. */
+static int ldrv_cpu_family_relocation(uint16_t machine,uint32_t type,int64_t addend,
+    const struct ldrv_elf64_shdr *section,uint64_t offset,const uint8_t *place)
+{
+    return machine==LINUXDRV_EM_X86_64 && type==2 && addend==-4 &&
+        section->sh_type==LDRV_SHT_PROGBITS && (section->sh_flags&LDRV_SHF_EXECINSTR) &&
+        !(section->sh_flags&LDRV_SHF_WRITE) && offset>=2 &&
+        offset<section->sh_size && section->sh_size-offset>4 &&
+        place[-2]==0x80 && place[-1]==0x3d && place[4]==3;
+}
 
 int
 linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
@@ -2209,6 +2225,13 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
                             if (!seen && mod->dep_provider_count < LINUXDRV_MAX_PROVIDERS)
                                 mod->dep_providers[mod->dep_provider_count++] = prov_owner;
                         }
+                        if (!strcmp(sname,"boot_cpu_data") && ksym->data_size==2) {
+                            if(ksym->is_func || ksym->crc!=LDRV_ABI_CRC_boot_cpu_data ||
+                                ksym->required_machine!=LINUXDRV_EM_X86_64) {
+                                rc=LINUXDRV_ERR_NOEXEC;goto fail;
+                            }
+                            ext_slots[sym_idx].cpu_family_view=1;
+                        }
                         ext_slots[sym_idx].is_func = ksym->is_func;
                         if (ksym->is_func) {
                             uint8_t *plt_slot = mod->exec_base + plt_area_off +
@@ -2254,6 +2277,11 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
                         ext_slots[sym_idx].ready = 1;
                     }
                 }
+                if(ext_slots[sym_idx].cpu_family_view &&
+                    !ldrv_cpu_family_relocation(eh.e_machine,rtype,addend,
+                        &shdrs[target_sec],relas[r].r_offset,place)) {
+                    rc=LINUXDRV_ERR_NOEXEC;goto fail;
+                }
                 S = (uint64_t)ext_slots[sym_idx].resolved_addr;
                 plt_addr = ext_slots[sym_idx].plt_addr;
             } else if (sym->st_shndx == LDRV_SHN_ABS) {
@@ -2278,6 +2306,30 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
     if (mod->unresolved_count > 0) {
         rc = LINUXDRV_ERR_NOENT;
         goto fail;
+    }
+
+    /* Recheck final code and the actual address, catching overlapping
+     * relocations that alter the admitted comparison or its displacement. */
+    for(i=0;i<eh.e_shnum;i++) {
+        const struct ldrv_elf64_rela *entries;size_t count,j;uint32_t target;
+        if(shdrs[i].sh_type!=LDRV_SHT_RELA)continue;
+        target=shdrs[i].sh_info;
+        if(target>=eh.e_shnum || !sec_addrs[target])continue;
+        entries=(const struct ldrv_elf64_rela *)(raw+shdrs[i].sh_offset);
+        count=(size_t)shdrs[i].sh_size/sizeof(*entries);
+        for(j=0;j<count;j++) {
+            uint32_t index=(uint32_t)(entries[j].r_info>>32);uint8_t *p;int32_t displacement;
+            if(!ext_slots[index].cpu_family_view)continue;
+            p=sec_addrs[target]+entries[j].r_offset;
+            if(!ldrv_cpu_family_relocation(eh.e_machine,(uint32_t)entries[j].r_info,
+                entries[j].r_addend,&shdrs[target],entries[j].r_offset,p)) {
+                rc=LINUXDRV_ERR_NOEXEC;goto fail;
+            }
+            memcpy(&displacement,p,sizeof(displacement));
+            if((uintptr_t)p+5+(uintptr_t)(intptr_t)displacement!=ext_slots[index].resolved_addr+1) {
+                rc=LINUXDRV_ERR_NOEXEC;goto fail;
+            }
+        }
     }
 
     /* Patch AArch64 privileged system-register reads in executable sections. */

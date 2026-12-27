@@ -20,6 +20,7 @@
 #define LDRV_ABI_PARAM_LEVEL 26U
 #define LDRV_ABI_PARAM_FLAGS 27U
 #define LDRV_ABI_PARAM_ARG 32U
+#define LDRV_ABI_CRC_boot_cpu_data 0x3426ac54U
 #define LDRV_ABI_CRC_pv_ops 0x60c82d47U
 #define LDRV_ABI_CRC_cachemode2protval 0x46cf10ebU
 #define LDRV_ABI_CRC_pgprot_writecombine 0x50d1f870U

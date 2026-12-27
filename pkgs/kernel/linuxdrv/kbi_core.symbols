@@ -288,3 +288,7 @@ linuxdrv_pv_save
 linuxdrv_pv_disable
 linuxdrv_pv_enable
 linuxdrv_pv_active
+
+linuxdrv_boot_cpu_info
+linuxdrv_cpu_family_decode
+linuxdrv_cpu_family_init

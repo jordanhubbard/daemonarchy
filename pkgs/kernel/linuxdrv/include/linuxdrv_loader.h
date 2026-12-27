@@ -167,6 +167,8 @@ struct linuxdrv_x86_section_profile {
 };
 /* Oversized far data imports fail before any source copy. */
 unsigned linuxdrv_loader_data_mirror_limit(void);
+/* ABI 1: admit only the measured boot_cpu_data family comparison view. */
+unsigned linuxdrv_loader_cpu_family_abi(void);
 int linuxdrv_loader_set_x86_profile(struct linuxdrv_loader_ctx *,const char *,
     const struct linuxdrv_x86_section_profile *,size_t);
 

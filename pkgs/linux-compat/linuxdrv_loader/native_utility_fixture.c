@@ -13,6 +13,7 @@ static const struct version versions[] __attribute__((used,section("__versions")
     VERSION(_dev_err),VERSION(_dev_warn),VERSION(_dev_notice),VERSION(_dev_info),
     VERSION(___ratelimit),VERSION(jiffies),VERSION(dev_driver_string),
     VERSION(memcpy),VERSION(memset),VERSION(strcmp),VERSION(strncpy),VERSION(snprintf),VERSION(ktime_get),VERSION(usleep_range_state),
+    VERSION(boot_cpu_data),{0x6b790009,"fixture_cpu_family_witness"},
     VERSION(pv_ops),{0x6b790008,"fixture_pv_witness"},
     VERSION(cachemode2protval),VERSION(pgprot_writecombine),
     VERSION(__dynamic_pr_debug),VERSION(__dynamic_dev_dbg),
@@ -63,6 +64,11 @@ static const char pv_name[] __attribute__((used,section("__ksymtab_strings")))="
 static const char pv_namespace[] __attribute__((used,section("__ksymtab_strings")))="";
 __asm__(".pushsection __ksymtab,\"a\"\n.balign 4\n"
     ".long fixture_pv_irq - .\n.long pv_name - .\n.long pv_namespace - .\n.popsection\n");
+extern int fixture_cpu_family_witness(unsigned);
+extern unsigned fixture_cpu_family_class(void);
+__asm__(".text\n.globl fixture_cpu_family_class\n.type fixture_cpu_family_class,@function\n"
+    "fixture_cpu_family_class:\n endbr64\n cmpb $3,boot_cpu_data+1(%rip)\n seta %al\n movzbl %al,%eax\n ret\n int3\n"
+    ".size fixture_cpu_family_class,.-fixture_cpu_family_class\n");
 int fixture_sleep(void)
 {
     long long before=ktime_get();
@@ -220,6 +226,7 @@ int init_module(void)
     if(mode==5)usleep_range_state(5000,10000,2);
     if(mode==3)BUG_func();
     if(mode==4)__fortify_panic(255,0x100000001UL,0x200000003UL);
+    if(fixture_cpu_family_witness(fixture_cpu_family_class()))return -22;
     if((pv_saved_flags()&0x200) || linuxdrv_pv_check_registers(30) || linuxdrv_pv_check_registers(31) || fixture_pv_witness(4))return -22;
     if(cache_protections() || scalar_helpers() || diagnostics())return -22;
     __warn_printk("foreign warning %u\n",7U);

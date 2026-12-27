@@ -19,6 +19,7 @@
 #include <sys/sysctl.h>
 #include <machine/cpufunc.h>
 #include <machine/specialreg.h>
+#include <machine/md_var.h>
 #include <vm/vm.h>
 #include <vm/vm_param.h>
 #include <vm/pmap.h>
@@ -205,6 +206,12 @@ static int rawclock_test(void)
 /* Corruption is an explicit disposable-guest negative, never a physical test. */
 static int utility_passed,utility_mode;
 static unsigned pv_base_crit,pv_atomic_crit,pv_mask_cpu;
+static int fixture_cpu_family_witness(unsigned classification)
+{
+    unsigned family=CPUID_TO_FAMILY(cpu_id),model=CPUID_TO_MODEL(cpu_id);
+    return family==linuxdrv_boot_cpu_info[1] && model==linuxdrv_boot_cpu_info[0] &&
+        classification==(family>3) && !(read_rflags()&0x200) && curthread->td_critnest ? 0 : -22;
+}
 static int fixture_pv_witness(unsigned phase)
 {
     int enabled=!!(read_rflags()&0x200);
@@ -226,7 +233,8 @@ static int utility_test(void)
     struct linuxdrv_loaded_module *module=NULL;
     struct linuxdrv_symbol helpers[]={
         {"fixture_utility_mode",(uintptr_t)(const void *)&fixture_utility_mode,0x6b790007,1,0,0,LINUXDRV_EM_X86_64},
-        {"fixture_pv_witness",(uintptr_t)(const void *)&fixture_pv_witness,0x6b790008,1,0,0,LINUXDRV_EM_X86_64}
+        {"fixture_pv_witness",(uintptr_t)(const void *)&fixture_pv_witness,0x6b790008,1,0,0,LINUXDRV_EM_X86_64},
+        {"fixture_cpu_family_witness",(uintptr_t)(const void *)&fixture_cpu_family_witness,0x6b790009,1,0,0,LINUXDRV_EM_X86_64}
     };
     char digest[65];int error,cleanup;register_t flags;
     if(!ctx)return ENOMEM;
@@ -236,6 +244,17 @@ static int utility_test(void)
     error=linuxdrv_loader_allow_sha256(ctx,digest);
     if(!error)error=linuxdrv_core_register_kbi(ctx);
     if(!error)error=linuxdrv_loader_register_symbols(ctx,helpers,nitems(helpers));
+    if(!error) {
+        struct linuxdrv_loaded_module *bad=NULL;char bad_digest[65];int refusal;
+        linuxdrv_sha256_hex(cpu_bad_fixture,sizeof(cpu_bad_fixture),bad_digest);
+        error=linuxdrv_loader_allow_sha256(ctx,bad_digest);
+        if(!error) {
+            refusal=linuxdrv_elf_load_buffer(ctx,cpu_bad_fixture,sizeof(cpu_bad_fixture),"",0,&bad);
+            if(refusal!=LINUXDRV_ERR_NOEXEC || bad)error=EIO;
+            if(bad) { (void)linuxdrv_module_unload(bad); }
+            if(!error)printf("NATIVE_CPU_FAMILY_UNSUPPORTED_FIELD_VIEW_REFUSED_BEFORE_INIT_PASS\n");
+        }
+    }
     if(!error)error=linuxdrv_elf_load_buffer(ctx,utility_fixture,sizeof(utility_fixture),"",0,&module);
     if(!error && (!module || !module->init_fn))error=EIO;
     if(!error) {
@@ -282,6 +301,7 @@ static int utility_test(void)
         printf("NATIVE_FOREIGN_RATELIMIT_DYNAMIC_DEBUG_AND_DRIVER_NAMES_IRQ_MASKED_PASS\n");
         printf("NATIVE_FOREIGN_MEMORY_STRING_SNPRINTF_WOULDWRITE_AND_MONOTONIC_TIME_CRC_IRQ_MASKED_PASS\n");
         printf("NATIVE_FOREIGN_USLEEP_UNINTERRUPTIBLE_MINIMUM_DEADLINE_AND_ZERO_RANGE_PASS\n");
+        printf("NATIVE_FOREIGN_BSP_CPU_FAMILY_FIELD_COMPARE_NATIVE_CPUID_AND_IRQ_MASKED_PASS\n");
         printf("NATIVE_FOREIGN_PGPROT_STRUCT_ABI_SIX_CACHE_MODES_AND_BIT_PRESERVING_WRITECOMBINE_IRQ_MASKED_PASS\n");
     }
     return error ? EIO : 0;

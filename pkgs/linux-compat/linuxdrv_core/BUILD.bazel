@@ -18,6 +18,7 @@ kmod(
         "s:compat/linuxkpi/kbi_providers/linuxdrv_usercopy.c",
         "s:compat/linuxkpi/kbi_providers/linuxdrv_pgprot.c",
         "s:compat/linuxkpi/kbi_providers/linuxdrv_pv.c",
+        "s:compat/linuxkpi/kbi_providers/linuxdrv_cpu.c",
         "s:compat/linuxkpi/kbi_providers/linuxdrv_ida.c",
         "s:compat/linuxkpi/kbi_providers/linuxdrv_srcu.c",
         "s:compat/linuxkpi/kbi_providers/linuxdrv_sync.c",
