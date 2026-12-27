@@ -86,6 +86,7 @@
 #include <machine/elan_mmcr.h>
 #endif
 #include <x86/acpica_machdep.h>
+#include <x86/ibrs_lease.h>
 
 #include <vm/vm.h>
 #include <vm/vm_extern.h>
@@ -1200,6 +1201,79 @@ hw_ibrs_recalculate(bool for_all_cpus)
 	}
 }
 
+/* Preserve the operator's mitigation policy while admitted code depends on it.
+ * Kernel entry normally sets legacy IBRS. A first lease also handles CPUs
+ * already executing kernel threads when the operator enabled the policy.
+ */
+static struct mtx ibrs_lease_mtx;
+MTX_SYSINIT(ibrs_lease_lock, &ibrs_lease_mtx, "IBRS leases", MTX_DEF);
+static unsigned int ibrs_leases;
+extern void handle_ibrs_entry(void);
+
+static void
+ibrs_lease_enter_cpu(void *unused __unused)
+{
+    handle_ibrs_entry();
+}
+
+static int
+ibrs_lease_acquire(void)
+{
+    int error;
+
+    error = 0;
+    mtx_lock(&ibrs_lease_mtx);
+    /* This version qualifies Intel IBRS, not AMD return-thunk mitigations. */
+    if (cpu_vendor_id != CPU_VENDOR_INTEL || hw_ibrs_disable ||
+        !hw_ibrs_active)
+        error = EOPNOTSUPP;
+    else if (ibrs_leases == INT_MAX)
+        error = EOVERFLOW;
+    else {
+        if (ibrs_leases == 0) {
+            if (hw_ibrs_ibpb_active)
+                smp_rendezvous(NULL, ibrs_lease_enter_cpu, NULL, NULL);
+            else
+                hw_ibrs_recalculate(true);
+        }
+        ibrs_leases++;
+    }
+    mtx_unlock(&ibrs_lease_mtx);
+    return (error);
+}
+
+static void
+ibrs_lease_release(void)
+{
+    mtx_lock(&ibrs_lease_mtx);
+    if (ibrs_leases == 0)
+        panic("IBRS lease underflow");
+    ibrs_leases--;
+    mtx_unlock(&ibrs_lease_mtx);
+}
+
+const struct x86_ibrs_lease_ops x86_ibrs_lease_ops = {
+    .magic = X86_IBRS_LEASE_MAGIC,
+    .version = X86_IBRS_LEASE_VERSION,
+    .size = sizeof(struct x86_ibrs_lease_ops),
+    .acquire = ibrs_lease_acquire,
+    .release = ibrs_lease_release,
+};
+
+static int
+ibrs_lease_count_handler(SYSCTL_HANDLER_ARGS)
+{
+    int count;
+
+    mtx_lock(&ibrs_lease_mtx);
+    count = (int)ibrs_leases;
+    mtx_unlock(&ibrs_lease_mtx);
+    return (sysctl_handle_int(oidp, &count, 0, req));
+}
+SYSCTL_PROC(_machdep_mitigations_ibrs, OID_AUTO, leases,
+    CTLTYPE_INT | CTLFLAG_RD | CTLFLAG_MPSAFE, NULL, 0,
+    ibrs_lease_count_handler, "I", "Active kernel IBRS policy leases");
+
 static int
 hw_ibrs_disable_handler(SYSCTL_HANDLER_ARGS)
 {
@@ -1209,8 +1283,14 @@ hw_ibrs_disable_handler(SYSCTL_HANDLER_ARGS)
 	error = sysctl_handle_int(oidp, &val, 0, req);
 	if (error != 0 || req->newptr == NULL)
 		return (error);
+	mtx_lock(&ibrs_lease_mtx);
+	if (val != 0 && ibrs_leases != 0) {
+		mtx_unlock(&ibrs_lease_mtx);
+		return (EBUSY);
+	}
 	hw_ibrs_disable = val != 0;
 	hw_ibrs_recalculate(true);
+	mtx_unlock(&ibrs_lease_mtx);
 	return (0);
 }
 SYSCTL_PROC(_hw, OID_AUTO, ibrs_disable, CTLTYPE_INT | CTLFLAG_RWTUN |

@@ -27,6 +27,11 @@
 #include <sys/param.h>
 #include <sys/systm.h>
 #include <sys/kernel.h>
+#include <sys/linker.h>
+#if defined(__amd64__)
+#include <x86/ibrs_lease.h>
+#include <machine/specialreg.h>
+#endif
 #include <sys/lock.h>
 #include <sys/malloc.h>
 #include <sys/mutex.h>
@@ -66,8 +71,10 @@ MALLOC_DEFINE(M_LINUXDRV, "linuxdrv", "Daemonarchy Linux binary .ko loader");
 /* The callback registry has a separate IRQ-safe lock: queued work must never
  * acquire the sleeping KLD/context lock held by the thread draining that work.
  * Nodes remain allocated until the module arena can be freed. */
+struct x86_ibrs_lease_ops;
 struct linuxdrv_callback_ref {
     struct linuxdrv_loaded_module *module;
+    const struct x86_ibrs_lease_ops *ibrs_ops;
     unsigned references, closing;
     struct linuxdrv_cleanup *cleanups;
     struct linuxdrv_callback_ref *next;
@@ -86,11 +93,13 @@ static void callback_lock(void)
 }
 static void callback_unlock(void) { __atomic_clear(&callback_gate, __ATOMIC_RELEASE); }
 #endif
-static int callback_register(struct linuxdrv_loaded_module *module)
+static int callback_register(struct linuxdrv_loaded_module *module,
+    const struct x86_ibrs_lease_ops *ibrs_ops)
 {
     struct linuxdrv_callback_ref *ref = LDRV_ZALLOC(sizeof(*ref));
     if (ref == NULL) return LINUXDRV_ERR_NOMEM;
     ref->module = module;
+    ref->ibrs_ops = ibrs_ops;
     callback_lock();
     ref->next = callback_registry;
     callback_registry = ref;
@@ -306,6 +315,9 @@ static void callback_forget(struct linuxdrv_loaded_module *module)
         linuxdrv_cleanup_run(cleanup);
         linuxdrv_cleanup_put(cleanup); /* detached owner-list reference */
     }
+#if defined(_KERNEL) && defined(__amd64__)
+    if (ref->ibrs_ops != NULL) ref->ibrs_ops->release();
+#endif
     LDRV_FREE(ref);
 }
 
@@ -1340,6 +1352,52 @@ static int ldrv_patch_x86_guard(struct linuxdrv_loader_ctx *ctx,
     return covered==p->section_count ? 0 : LINUXDRV_ERR_NOEXEC;
 }
 
+/* Compiler branch/entry bindings require a real kernel mitigation lease.
+ * An older kernel or a disabled/unsupported hardware policy is a refusal, not
+ * an emulated mitigation. Profile registration remains independently required.
+ */
+static void ldrv_ibrs_release(const struct x86_ibrs_lease_ops *ops)
+{
+#if defined(_KERNEL) && defined(__amd64__)
+    if(ops)ops->release();
+#else
+    (void)ops;
+#endif
+}
+static int ldrv_ibrs_acquire(struct linuxdrv_loader_ctx *ctx,
+    const struct linuxdrv_loaded_module *mod,const struct ldrv_elf64_sym *symbols,
+    size_t count,const char *strings,size_t string_size,
+    const struct x86_ibrs_lease_ops **result)
+{
+    struct ldrv_x86_profile *profile;
+    size_t i;int needed=0;
+    *result=NULL;
+    if(mod->e_machine!=LINUXDRV_EM_X86_64)return 0;
+    for(i=0;i<count;i++)if(!symbols[i].st_shndx) {
+        const char *name;
+        if(symbols[i].st_name>=string_size)return LINUXDRV_ERR_NOEXEC;
+        name=strings+symbols[i].st_name;
+        if(!strcmp(name,"__fentry__") || !strcmp(name,"__x86_return_thunk") ||
+            !strncmp(name,"__x86_indirect_thunk_",21))needed=1;
+    }
+    if(!needed)return 0;
+    for(profile=ctx->x86_profiles;profile;profile=profile->next)
+        if(!strcmp(profile->sha256,mod->sha256_hex))break;
+    if(!profile)return LINUXDRV_ERR_NOEXEC;
+#if defined(_KERNEL) && defined(__amd64__)
+    if(rcr4()&CR4_CET)return LINUXDRV_ERR_NOSYS; /* Kernel CET is a separate profile. */
+    const struct x86_ibrs_lease_ops *ops=(const void *)linker_file_lookup_symbol(
+        linker_kernel_file,"x86_ibrs_lease_ops",0);
+    if(!ops || ops->magic!=X86_IBRS_LEASE_MAGIC || ops->version!=X86_IBRS_LEASE_VERSION ||
+        ops->size!=sizeof(*ops) || ops->reserved || !ops->acquire || !ops->release)
+        return LINUXDRV_ERR_NOSYS;
+    if(ops->acquire())return LINUXDRV_ERR_PERM;
+    *result=ops;return 0;
+#else
+    return LINUXDRV_ERR_NOSYS;
+#endif
+}
+
 /* ---------------- ELF64 Relocation Application ---------------- */
 
 static int
@@ -1631,6 +1689,7 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
     size_t sec_offs[LINUXDRV_MAX_SECTIONS];
     uint8_t sec_seg[LINUXDRV_MAX_SECTIONS]; /* 0=none, 1=exec, 2=ro, 3=rw */
     struct ldrv_ext_slot *ext_slots = NULL;
+    const struct x86_ibrs_lease_ops *ibrs_ops = NULL;
     size_t page_sz, exec_raw = 0, ro_raw = 0, rw_raw = 0;
     size_t undef_max = 0, plt_area_off = 0, mirror_area_off = 0;
     size_t task_shim_off = 0, fallback_mod_off = 0;
@@ -2131,6 +2190,9 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
         syms,sym_count,strtab,strtab_len,1);
     if(rc)goto fail;
 
+    rc=ldrv_ibrs_acquire(ctx,mod,syms,sym_count,strtab,strtab_len,&ibrs_ops);
+    if(rc)goto fail;
+
     /* Enforce strict W^X page permissions and synchronize I-cache before execution. */
     rc = ldrv_arena_protect_wx(mod);
     if (rc != LINUXDRV_OK)
@@ -2140,13 +2202,15 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
     ext_slots = NULL;
 
     if ((flags & LINUXDRV_LOAD_DRY_RUN) != 0) {
+        ldrv_ibrs_release(ibrs_ops);
         ldrv_arena_free(mod->arena_base, mod->arena_size);
         LDRV_FREE(mod);
         return LINUXDRV_OK;
     }
 
-    rc = callback_register(mod);
+    rc = callback_register(mod,ibrs_ops);
     if (rc != 0) goto fail;
+    ibrs_ops=NULL; /* callback registry owns the lease through final cleanup */
 
     /* Acquire refcounts on provider modules and exported .ko dependencies now that load succeeded. */
     {
@@ -2165,6 +2229,7 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
     return LINUXDRV_OK;
 
 fail:
+    ldrv_ibrs_release(ibrs_ops);
     if (ext_slots != NULL)
         LDRV_FREE(ext_slots);
     if (mod != NULL) {

@@ -15,6 +15,7 @@
 #include <sys/smp.h>
 #include <sys/sysctl.h>
 #include <machine/cpufunc.h>
+#include <machine/specialreg.h>
 #include <vm/vm.h>
 #include <vm/vm_param.h>
 #include <vm/pmap.h>
@@ -68,6 +69,77 @@ static int x86_guard_test(void)
     if(!error && mp_ncpus>1 && !migrations)error=EIO;
     if(module) { cleanup=linuxdrv_module_unload(module);if(!error)error=cleanup; }
     cleanup=linuxdrv_loader_ctx_destroy(ctx);if(!error)error=cleanup;
+    return error ? EIO : 0;
+}
+
+static int compiler_passed,compiler_executed,compiler_event,compiler_baseline;
+static struct linuxdrv_loader_ctx *retained_ctx;
+SYSCTL_INT(_compat_linuxdrv,OID_AUTO,compiler_policy_test_passed,CTLFLAG_RD,&compiler_passed,0,"Compiler mitigation policy probe passed");
+SYSCTL_INT(_compat_linuxdrv,OID_AUTO,compiler_executed,CTLFLAG_RD,&compiler_executed,0,"Compiler helpers executed with a kernel mitigation lease");
+static int read_leases(void)
+{
+    int n=-1;size_t size=sizeof(n);
+    (void)kernel_sysctlbyname(curthread,"machdep.mitigations.ibrs.leases",&n,&size,NULL,0,NULL,0);
+    return n;
+}
+static int refuse_disable(char *name)
+{
+    int value=1;
+    return kernel_sysctlbyname(curthread,name,NULL,NULL,&value,sizeof(value),NULL,0)==EBUSY ? 0 : EIO;
+}
+static int fixture_compiler_event(unsigned event)
+{
+    if(event!=(unsigned)compiler_event+1 || read_leases()!=compiler_baseline+1)return -22;
+    if(!(rdmsr(MSR_IA32_SPEC_CTRL)&IA32_SPEC_CTRL_IBRS))return -22;
+    if(refuse_disable("hw.ibrs_disable") || refuse_disable("machdep.mitigations.ibrs.disable"))return -22;
+    compiler_event=(int)event;return 0;
+}
+static int compiler_policy_test(void)
+{
+    struct linuxdrv_loader_ctx *ctx=linuxdrv_loader_ctx_create(PAGE_SHIFT);
+    struct linuxdrv_loaded_module *module=NULL;
+    struct linuxdrv_callback_ref *callback=NULL;
+    struct linuxdrv_symbol helper={"fixture_compiler_event",(uintptr_t)(const void *)&fixture_compiler_event,0x6b790005,1,0,0,LINUXDRV_EM_X86_64};
+    char digest[65];int error,cleanup,require=0;
+    if(!ctx)return ENOMEM;
+    compiler_baseline=read_leases();compiler_event=0;
+    TUNABLE_INT_FETCH("debug.linuxdrv.require_compiler_test",&require);
+    linuxdrv_sha256_hex(compiler_fixture,sizeof(compiler_fixture),digest);
+    error=strcmp(digest,compiler_profile_sha256) ? EIO : linuxdrv_loader_allow_sha256(ctx,digest);
+    if(!error)error=linuxdrv_core_register_kbi(ctx);
+    if(!error)error=linuxdrv_loader_register_symbols(ctx,&helper,1);
+    if(!error && linuxdrv_elf_load_buffer(ctx,compiler_fixture,sizeof(compiler_fixture),"",0,&module)!=LINUXDRV_ERR_NOEXEC)error=EIO;
+    if(!error)error=linuxdrv_loader_set_x86_profile(ctx,digest,compiler_profile,nitems(compiler_profile));
+    if(!error) {
+        error=linuxdrv_elf_load_buffer(ctx,compiler_fixture,sizeof(compiler_fixture),"",0,&module);
+        if(error==LINUXDRV_ERR_NOSYS || error==LINUXDRV_ERR_PERM) {
+            if(require || module || compiler_event || read_leases()!=compiler_baseline)error=EIO;
+            else { error=0;printf("linuxdrv_native_test: compiler bindings refused by missing/disabled/unsupported native IBRS policy before initialization\n"); }
+        }else if(!error) {
+            if(read_leases()!=compiler_baseline+1)error=EIO;
+            if(!error)error=linuxdrv_module_init_run(module);
+            if(!error && compiler_event!=2)error=EIO;
+            if(!error)error=linuxdrv_callback_acquire((const void *)(uintptr_t)module->init_fn,&callback);
+            if(!error) {
+                cleanup=linuxdrv_module_unload(module);
+                if(cleanup!=LINUXDRV_ERR_BUSY) {
+                    error=EIO;
+                    if(!cleanup) { module=NULL;callback=NULL; }
+                }
+            }
+            if(!error && (compiler_event!=3 || read_leases()!=compiler_baseline+1 ||
+                refuse_disable("hw.ibrs_disable") || refuse_disable("machdep.mitigations.ibrs.disable")))error=EIO;
+            linuxdrv_callback_release(callback);callback=NULL;
+            if(!error)compiler_executed=1;
+        }
+    }
+    linuxdrv_callback_release(callback);
+    if(module) { cleanup=linuxdrv_module_unload(module);if(!error)error=cleanup; }
+    cleanup=linuxdrv_loader_ctx_destroy(ctx);if(cleanup)retained_ctx=ctx;if(!error)error=cleanup;
+    if(!error && read_leases()!=compiler_baseline)error=EIO;
+    compiler_passed=error==0;
+    if(!error && compiler_executed)printf("linuxdrv_native_test: fentry/return/RAX ABI, flags/arguments, atomic reschedule, both IBRS-disable guards and busy-unload lease retention PASS\n");
+    if(error)printf("linuxdrv_native_test: compiler policy probe failed %d stage=%d\n",error,compiler_event);
     return error ? EIO : 0;
 }
 
@@ -135,8 +207,10 @@ probe_modevent(module_t mod __unused, int event, void *arg __unused)
     unsigned i;
     int error;
 
-    if (event == MOD_UNLOAD)
-        return 0;
+    if (event == MOD_UNLOAD) {
+        if(retained_ctx && linuxdrv_loader_ctx_destroy(retained_ctx))return EBUSY;
+        retained_ctx=NULL;return 0;
+    }
     if (event != MOD_LOAD)
         return EOPNOTSUPP;
     for (i = 0; i < 32; i++) {
@@ -146,6 +220,8 @@ probe_modevent(module_t mod __unused, int event, void *arg __unused)
     }
     error=x86_guard_test();
     if(error)return error;
+    error=compiler_policy_test();
+    if(error)return retained_ctx ? 0 : error;
     passed=1;
     printf("linuxdrv_native_test: PASS: 32 Linux ELF signed-address "
         "relocation/init/unload cycles and callback lease refusal/drain; "

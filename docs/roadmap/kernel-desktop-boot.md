@@ -1,5 +1,9 @@
 # Source-built kernel to MacBook desktop
 
+- **Status:** completed
+- **Owning queue item:** [HW-KERNEL-001](active-work.md#x-hw-kernel-001-boot-the-source-built-kernel-into-the-macbook-desktop)
+- **Completion / archival evidence:** [Physical trial, desktop and recovery evidence](kernel-desktop-boot.md#physical-result-and-recovery); later kernel changes require their own qualification.
+
 Status: physical kernel trial passed, 2026-12-25. Work ID HW-KERNEL-001,
 under MONO-001. The candidate booted the physical MacBookPro16,1 from its
 installed ZFS pool and rendered a native Wayland client with AMD acceleration.

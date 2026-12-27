@@ -1,5 +1,9 @@
 # Literate AI 1.6.0 controller upgrade
 
+- **Status:** completed
+- **Owning queue item:** [LITAI-160-001](active-work.md#x-litai-160-001-select-literate-ai-160-for-17-development)
+- **Completion / archival evidence:** [Exact wheel installation and reviewed lifecycle rebind](literate-ai-1.6-upgrade.md); the three independent project gates remain failed as recorded there.
+
 Status: runtime installation and Standard lifecycle rebind complete,
 2026-12-26. Work ID LITAI-160-001. This does not qualify a native release or
 close the separate [T2 audio/camera work](t2-linux-compatibility.md).

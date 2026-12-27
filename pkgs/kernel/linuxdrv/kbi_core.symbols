@@ -175,3 +175,8 @@ linuxdrv_hrtimer_start
 linuxdrv_hrtimer_cancel_checked
 linuxdrv_hrtimer_cancel
 linuxdrv_hrtimer_cancellers
+
+linuxdrv_x86_fentry
+linuxdrv_x86_return
+linuxdrv_x86_indirect_rax
+linuxdrv_x86_might_resched

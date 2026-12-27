@@ -1,5 +1,9 @@
 # Linux T2 compatibility and native audio
 
+- **Status:** active
+- **Owning queue item:** [HW-T2-001](active-work.md#hw-t2-001-qualify-linux-t2-transport-usb-and-native-audio-support)
+- **Completion / archival evidence:** Native fixture evidence is recorded below; physical T2 audio/camera acceptance remains open.
+
 Status: implementation in progress, 2026-12-26. Work ID HW-T2-001, under
 MONO-001. Physical speaker, headphone, camera and transport acceptance is open.
 
@@ -1722,7 +1726,7 @@ Qualification:
   corruption knobs are absent, native BCE remains and no jobs/guests remain.
 
 The CRC-bound x86 `__stack_chk_fail` binding now has positive and negative
-native execution evidence. Latest split audit counts:
+native execution evidence. Split audit counts at this checkpoint:
 
 | Candidate | Imports | Provider CRC matches | Missing | Placeholders | Unqualified |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -1758,13 +1762,130 @@ Final native artifact identities:
 | Timer fixture | `d1f08da377c32562b723a1f7438b997410abc1d7b83f17ecf01442bcbde62c0d` |
 | Old T2 kernel refusal audit | `dbc6e83daf9291552d2fd4fbafafe7fdfb97c118436237ecdbba8de7b9498a23` |
 
+## Intel compiler helpers with native mitigation leases (2026-12-26)
+
+The measured x86 profile now binds `__fentry__`, `__x86_return_thunk`,
+`__x86_indirect_thunk_rax` and `__SCT__might_resched` with the exact selected
+6.12 module CRCs. Inactive function tracing preserves the caller's registers
+and flags without a C prologue. The RAX indirect thunk preserves arguments and
+uses the native retpoline sequence with RAX as its target register. The return
+binding preserves flags. Rescheduling uses the native yield predicate in
+sleepable context and returns zero with interrupts masked or in a critical/
+interrupt context. Linux tracing activation is not implemented.
+
+These branch/entry bindings require an actual native Intel IBRS policy lease;
+they are not unconditional substitutes for Linux's CPU mitigations. Intel's
+[RSB underflow advisory](https://www.intel.com/content/www/us/en/security-center/advisory/intel-sa-00702.html)
+recommends IBRS on affected processors. The native kernel exports an immutable,
+versioned lease interface, establishes entry state on every CPU for its first
+lease, counts holders and rejects disabling IBRS through either sysctl alias
+while any lease remains. Acquisition requires the operator's existing enabled
+policy; loading a module never silently enables it. AMD and kernel CET require
+separate profiles. Missing kernel support or disabled/unsupported policy
+refuses loading before foreign initialization.
+
+The loader independently requires SHA-bound instruction metadata for these
+imports and retains the kernel policy through foreign exit, outstanding
+callback leases and resource cleanup. A BUSY unload keeps that policy pinned.
+The private registry owns the lease; the public loaded-module layout and loader
+ABI 3 are unchanged. Dry-run and load-failure paths release acquired leases.
+The native policy interface is additive; kernel defaults are unchanged.
+
+The self-authored Linux-target fixture is compiled with fentry, external return
+thunks and GS stack protection enabled. It exercises RAX indirect calls with
+six arguments, return values, carry preservation, normal and IRQ-masked
+rescheduling, both policy-disable guards during initialization/exit and a BUSY
+unload before final lease release. Positive execution is an explicit test flag,
+separate from a successful refusal test on unsupported hardware.
+
+Qualification binds 87 compatibility source files plus the two kernel files to
+the native worker and all ten guest-staged KLDs plus the DSP tool to build
+outputs:
+
+- Kernel task `1798328728-1158d53c` passes the native kernel build and plan
+  check. Build/image task `1798329761-2f7f13c1` passes all 12 compatibility
+  targets and stages that exact new kernel. Builds retain jobs=2, 1024 MiB
+  Bazel memory and a 512 MiB controller JVM limit.
+- Qualification task `1798329762-bc78bfcd` passes native compiler-helper
+  Address/UndefinedBehaviorSanitizer and ThreadSanitizer execution, the
+  existing profile/runtime sanitizer regressions, provider/package analysis,
+  twelve targeted Bazel tests and all five non-initializing binary audits.
+  Ten tests execute and two use cached results; the previously disclosed
+  native host-header/link overrides remain. User-space helper tests establish
+  calling behavior, not CPU mitigation effectiveness.
+- A two-CPU disposable guest boots the exact new kernel, requires
+  `compiler_policy_test_passed=1` and emits its explicit compiler refusal
+  marker before foreign initialization. It also passes the strict existing
+  guard/timer/wait/SRCU/PCI/DMA/pool/workqueue flags, exact 65,536-byte/80-period
+  synthetic DSP check and ZFS write/read marker, then exits zero. Unsupported
+  guest CPU mitigation is not reported as positive compiler execution.
+- The 47 retained native modules pass symbol closure against the new kernel
+  with zero unresolved symbols. A separate one-boot physical environment
+  carries that kernel, the unchanged 47 module artifacts and 13 firmware files,
+  preserving the original persistent default and a ten-minute userspace
+  recovery watchdog. This is reuse of the qualified module set, not a new
+  module-set build.
+- Physical task `1798330283-7c65c306` passes the default-disabled policy
+  refusal, original 32 placement cycles, existing runtime fixtures over three
+  cycles, then three **positive** compiler execution cycles after temporarily
+  enabling native IBRS. Each requires `compiler_executed=1`, validates both
+  disable guards and BUSY-unload retention, and finishes with zero leases.
+  The task restores the original disabled setting and passes three exact DSP
+  cycles plus the old-driver kernel refusal audit without calling its init.
+- The physical new kernel reaches the installed ZFS desktop; all 47 staged
+  and 45 loaded module identities match. Native AMD `radeonsi/navi14` renders
+  a visible native Wayland client showing the new kernel/root identity; a
+  fresh screenshot is inspected. The existing SSH/ConsoleKit/seatd session
+  procedure is used, without changing login policy. The old private capture
+  helper's workspace dispatcher uses obsolete Hyprland syntax; capture uses
+  the already visible client instead. The existing Bluetooth authorization
+  prompt appears during startup; no credentials are entered. Pools
+  are healthy and native BCE still owns T2 input.
+  The recovery timer is acknowledged and disabled after acceptance; the
+  original environment remains the persistent default. No test KLD, temporary
+  audit/require-execution knob or policy lease is left behind.
+
+Current non-initializing import audit:
+
+| Candidate | Imports | Provider CRC matches | Missing | Placeholders | Unqualified |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| DMA | 33 | 31 | 0 | 1 | 1 |
+| Core | 108 | 51 | 48 | 7 | 2 |
+| VHCI | 76 | 30 | 44 | 1 | 1 |
+| Audio | 119 | 55 | 51 | 5 | 8 |
+
+The old combined binary has 83 provider matches, 29 missing, five placeholders
+and nine unqualified imports. Every audit has zero CRC errors and initializes
+nothing. **48 distinct kernel imports remain missing** after separating sibling
+dependencies. Zero missing imports in DMA does not qualify its remaining
+placeholder/unqualified imports or authorize its initializer. Actual T2
+profile registration, logging/string/raw-clock and device/USB/ALSA behavior
+remain open. The framework retains its three existing failed gates and two
+skips; no lifecycle receipt or physical speaker/camera result is inferred.
+The documentation test now accepts the three lifecycle headers owned by this
+work. Five unrelated failures remain: three missing peer-cache script links
+and two other roadmap headers.
+
+Exact native identities and guest image SHA-256 before boot:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Kernel | `b6a361cbd966a8a9b5e1ce4fa46f5262c73bc8e1667a7bfd4776246186d5487b` |
+| Guest image | `8361c86db72f86dfb56735b48c7d0942e70397c1b97e136c7a9b50c4482d8162` |
+| Loader | `950b12339ed4d078a70ebfaf4ffa97e14a5b42bbb97287af4e6a1f255abfc846` |
+| Core | `66653c93719a1fa7ffec22893ad23a4dc9773aed2372e4174b8df310d506b437` |
+| Placement/guard/compiler fixture | `3510b1d9184de48e8021db70e3e1475113fd34a47da82c7263e43c8f2d352ab8` |
+| PCI | `b027139c25da13bd374abb4b44b2335504b5108a270e41a87861319cf788a80d` |
+| ALSA | `158330c7b6808a03189b49c2a7fe4769a45ec68c5aad198e7d8ab5c4a26b8653` |
+| Old T2 kernel refusal audit | `c95bc163b4f64951ee4a6409168f7bba159b9a8aea6d51c2d2ad928f5fefe363` |
+
 ## Remaining implementation and acceptance
 
 1. Qualify real T2 PCM buffering/routing and USB asynchronous buffer/callback
    lifetime handling. The synthetic native sound playback path now passes above.
    The measured ordered/unbound workqueues, flags=0 timers and foreign-object
    synchronization now have native fixture evidence. Qualify x86 call
-   thunks and per-CPU/current state. The amd64 arena placement now has native
+   behavior beyond the measured Intel compiler profile and per-CPU/current state. The amd64 arena placement now has native
    fixture and real-binary rejection evidence above. No symbol-name
    fallback to a zero-return stub can qualify the T2 initializer.
 2. Implement ALSA jack state and routing and retain native USB/PCM buffers

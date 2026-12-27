@@ -172,6 +172,12 @@ void linuxdrv_hrtimer_start(void *,int64_t,uint64_t,int);
 int linuxdrv_hrtimer_cancel_checked(void *);
 int linuxdrv_hrtimer_cancel(void *);
 
+
+void linuxdrv_x86_fentry(void);
+void linuxdrv_x86_return(void);
+void linuxdrv_x86_indirect_rax(void);
+int linuxdrv_x86_might_resched(void);
+
 #ifdef __cplusplus
 }
 #endif
