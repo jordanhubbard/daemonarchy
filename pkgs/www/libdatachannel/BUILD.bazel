@@ -38,7 +38,7 @@ PKG_CONFIG_PATH="$W/pc${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"; export PKG_CONFIG_
 mkdir -p "$OUT/usr/bin" "$OUT/usr/lib" "$OUT/usr/include" "$OUT/usr/libdata/pkgconfig"
 
 mkdir "$W/b"
-cmake -S . -B "$W/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DUSE_SYSTEM_SRTP:BOOL=ON -DNO_EXAMPLES:BOOL=ON -DNO_TESTS:BOOL=ON -DCMAKE_C_FLAGS=-Wno-error=unused-but-set-variable\ -Wno-error=strict-prototypes >cmake.log 2>&1 || { tail -40 cmake.log; exit 1; }
+cmake -S . -B "$W/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DUSE_SYSTEM_SRTP:BOOL=ON -DNO_EXAMPLES:BOOL=ON -DNO_TESTS:BOOL=ON "-DCMAKE_C_FLAGS=-Wno-error=unused-but-set-variable -Wno-error=strict-prototypes" >cmake.log 2>&1 || { tail -40 cmake.log; exit 1; }
 cmake --build "$W/b" -j"${JOBS:-4}" >build.log 2>&1 || { tail -40 build.log; exit 1; }
 DESTDIR="$OUT" cmake --install "$W/b" >install.log 2>&1 || { tail -40 install.log; exit 1; }
 

@@ -20,7 +20,7 @@ for f in $SRCS; do case $f in */archive.tar.gz) T="$here/$f" ;; esac; done
 [ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
 LC_ALL=C.UTF-8 tar -xzf "$T" -C "$W"
 install -d "$OUT/usr/share/visualvm" && cp -R "$W/tree/./." "$OUT/usr/share/visualvm/" && chmod -R u+w,go-w "$OUT/usr/share/visualvm"
-find "$OUT/usr/share/visualvm" \( -name "*.exe" -o -name "*.dll" -o -name "*.bak" \) -delete
+find "$OUT/usr/share/visualvm" \\( -name "*.exe" -o -name "*.dll" -o -name "*.bak" \\) -delete
 install -d "$OUT/usr/bin"
 ln -sf ../share/visualvm/bin/visualvm "$OUT/usr/bin/visualvm"
 """,
