@@ -913,6 +913,10 @@ linuxdrv_loader_ctx_destroy(struct linuxdrv_loader_ctx *ctx)
     return LINUXDRV_OK;
 }
 
+/* Feature import for providers with data images larger than the mirror slot.
+ * Current far-data imports above this size are rejected, never truncated. */
+unsigned linuxdrv_loader_data_mirror_limit(void) { return 512U; }
+
 int linuxdrv_loader_set_x86_profile(struct linuxdrv_loader_ctx *ctx,const char *sha,
     const struct linuxdrv_x86_section_profile *sections,size_t count)
 {
@@ -2225,6 +2229,12 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
                         } else {
                             int64_t dist = (int64_t)ksym->addr - (int64_t)(uintptr_t)mod->arena_base;
                             if (dist < -0x70000000LL || dist > 0x70000000LL) {
+                                /* A truncated data object changes its ABI. Refuse
+                                 * large far imports before reading their source. */
+                                if (ksym->data_size > 512U) {
+                                    rc = LINUXDRV_ERR_NOEXEC;
+                                    goto fail;
+                                }
                                 uint8_t *mslot = mod->rw_base + mirror_area_off +
                                                  ((size_t)mod->data_mirror_count * 528U) +
                                                  (size_t)(ksym->addr & 0xfULL);

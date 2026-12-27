@@ -22,7 +22,8 @@ linuxdrv_core_modevent(module_t mod __unused, int type, void *data __unused)
     case MOD_LOAD:
         /* Owned string parameters require loader application/destruction.
          * The strong feature import also rejects an older Loader 3 binary. */
-        if(linuxdrv_loader_parameter_abi()!=LINUXDRV_PARAMETER_PROFILE_ABI)
+        if(linuxdrv_loader_data_mirror_limit()!=512U ||
+            linuxdrv_loader_parameter_abi()!=LINUXDRV_PARAMETER_PROFILE_ABI)
             return (EOPNOTSUPP);
         error = linuxdrv_sync_runtime_init();
         if (error != 0)
@@ -76,7 +77,7 @@ linuxdrv_core_modevent(module_t mod __unused, int type, void *data __unused)
         linuxdrv_dma_pool_drain();
         linuxdrv_memory_drain();
         linuxdrv_device_drain();
-        if (linuxdrv_param_allocation_count() || !linuxdrv_device_quiescent() || !linuxdrv_namespace_quiescent() || !linuxdrv_hrtimer_quiescent() || !linuxdrv_srcu_quiescent() || !linuxdrv_ida_quiescent() || !linuxdrv_wait_quiescent() || !linuxdrv_sync_quiescent() || !linuxdrv_timer_quiescent() ||
+        if (linuxdrv_pv_active() || linuxdrv_param_allocation_count() || !linuxdrv_device_quiescent() || !linuxdrv_namespace_quiescent() || !linuxdrv_hrtimer_quiescent() || !linuxdrv_srcu_quiescent() || !linuxdrv_ida_quiescent() || !linuxdrv_wait_quiescent() || !linuxdrv_sync_quiescent() || !linuxdrv_timer_quiescent() ||
             !linuxdrv_workqueue_quiescent() || linuxdrv_irq_callback_count() != 0 || !linuxdrv_dma_quiescent() || !linuxdrv_memory_quiescent() || !linuxdrv_dma_pool_quiescent())
             return (EBUSY);
         error = linuxdrv_kmod_unregister_provider(linuxdrv_core_provider_get());

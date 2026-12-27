@@ -204,6 +204,17 @@ static int rawclock_test(void)
 
 /* Corruption is an explicit disposable-guest negative, never a physical test. */
 static int utility_passed,utility_mode;
+static unsigned pv_base_crit,pv_atomic_crit,pv_mask_cpu;
+static int fixture_pv_witness(unsigned phase)
+{
+    int enabled=!!(read_rflags()&0x200);
+    if(phase==0 || phase==3)
+        return enabled && curthread->td_critnest==pv_base_crit && !linuxdrv_pv_active() ? 0 : -22;
+    if(phase==4)
+        return !enabled && curthread->td_critnest==pv_atomic_crit && !linuxdrv_pv_active() ? 0 : -22;
+    if(phase==1)pv_mask_cpu=curcpu;
+    return !enabled && curthread->td_critnest==pv_base_crit+1 && linuxdrv_pv_active()==1 && curcpu==pv_mask_cpu ? 0 : -22;
+}
 SYSCTL_INT(_compat_linuxdrv,OID_AUTO,utility_test_passed,CTLFLAG_RD,&utility_passed,0,"Foreign utility ABI fixture passed");
 static int fixture_utility_mode(void)
 {
@@ -213,19 +224,22 @@ static int utility_test(void)
 {
     struct linuxdrv_loader_ctx *ctx=linuxdrv_loader_ctx_create(PAGE_SHIFT);
     struct linuxdrv_loaded_module *module=NULL;
-    struct linuxdrv_symbol helper={"fixture_utility_mode",(uintptr_t)(const void *)&fixture_utility_mode,0x6b790007,1,0,0,LINUXDRV_EM_X86_64};
+    struct linuxdrv_symbol helpers[]={
+        {"fixture_utility_mode",(uintptr_t)(const void *)&fixture_utility_mode,0x6b790007,1,0,0,LINUXDRV_EM_X86_64},
+        {"fixture_pv_witness",(uintptr_t)(const void *)&fixture_pv_witness,0x6b790008,1,0,0,LINUXDRV_EM_X86_64}
+    };
     char digest[65];int error,cleanup;register_t flags;
     if(!ctx)return ENOMEM;
     TUNABLE_INT_FETCH("debug.linuxdrv.utility_list_corrupt",&utility_mode);
-    if(utility_mode<0 || utility_mode>6 || (utility_mode && vm_guest==VM_GUEST_NO)) { linuxdrv_loader_ctx_destroy(ctx);return EINVAL; }
+    if(utility_mode<0 || utility_mode>8 || (utility_mode && vm_guest==VM_GUEST_NO)) { linuxdrv_loader_ctx_destroy(ctx);return EINVAL; }
     linuxdrv_sha256_hex(utility_fixture,sizeof(utility_fixture),digest);
     error=linuxdrv_loader_allow_sha256(ctx,digest);
     if(!error)error=linuxdrv_core_register_kbi(ctx);
-    if(!error)error=linuxdrv_loader_register_symbols(ctx,&helper,1);
+    if(!error)error=linuxdrv_loader_register_symbols(ctx,helpers,nitems(helpers));
     if(!error)error=linuxdrv_elf_load_buffer(ctx,utility_fixture,sizeof(utility_fixture),"",0,&module);
     if(!error && (!module || !module->init_fn))error=EIO;
     if(!error) {
-        critical_enter();flags=intr_disable();
+        critical_enter();flags=intr_disable();pv_atomic_crit=curthread->td_critnest;
         error=linuxdrv_module_init_run(module);
         if(!error && module->state!=LINUXDRV_MOD_LIVE)error=EIO;
         if(read_rflags()&0x200)error=EIO;
@@ -237,6 +251,26 @@ static int utility_test(void)
         error=sleep ? linuxdrv_callback_acquire(sleep,&lease) : EIO;
         if(!error)error=(int)linuxdrv_call0(sleep);
         linuxdrv_callback_release(lease);
+    }
+    if(!error) {
+        struct linuxdrv_callback_ref *lease=NULL;
+        const void *pv=(const void *)linuxdrv_module_find_symbol(module,"fixture_pv_irq");
+        int bound,cpu;unsigned count=0;
+        error=pv ? linuxdrv_callback_acquire(pv,&lease) : EIO;
+        pv_base_crit=curthread->td_critnest;
+        thread_lock(curthread);bound=sched_is_bound(curthread);thread_unlock(curthread);
+        if(bound) { if(!error)error=(int)linuxdrv_call0(pv);count=1; }
+        else {
+            CPU_FOREACH(cpu) {
+                thread_lock(curthread);sched_bind(curthread,cpu);thread_unlock(curthread);
+                for(unsigned n=0;!error && n<64;n++)error=(int)linuxdrv_call0(pv);
+                count++;
+            }
+            thread_lock(curthread);sched_unbind(curthread);thread_unlock(curthread);
+        }
+        linuxdrv_callback_release(lease);
+        if(!error && linuxdrv_pv_active())error=EIO;
+        if(!error)printf("NATIVE_FOREIGN_PV_IRQ_REGISTERS_NESTING_CRITICAL_OWNER_AND_RESTORE_PASS cpus=%u\n",count);
     }
     if(module) { cleanup=linuxdrv_module_unload(module);if(!error)error=cleanup; }
     cleanup=linuxdrv_loader_ctx_destroy(ctx);if(cleanup)retained_ctx=ctx;if(!error)error=cleanup;

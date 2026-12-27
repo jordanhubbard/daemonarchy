@@ -72,6 +72,22 @@ add_version(uint8_t *buf, size_t used, const char *name, uint64_t crc)
     return table + sizeof(sh);
 }
 static int refuse_unload;
+/* A deliberately invalid far address proves rejection precedes source reads.
+ * The module is never initialized. Native PV execution covers the near case. */
+static void test_large_far_data_refusal(void)
+{
+    uint8_t bytes[8192];size_t used;char digest[65];
+    struct linuxdrv_loader_ctx *ctx=linuxdrv_loader_ctx_create(12);
+    struct linuxdrv_loaded_module *mod=NULL;
+    struct linuxdrv_symbol sym={"host_kbi_add_hook",1,0,0,0,664,0};
+    assert(ctx && linuxdrv_loader_data_mirror_limit()==512);
+    assert(!linuxdrv_loader_register_symbols(ctx,&sym,1));
+    used=build_synthetic_ko(bytes,sizeof(bytes),LINUXDRV_EM_X86_64,"large_far_data","GPL","6.12.6", "host_kbi_add_hook","far_probe");
+    linuxdrv_sha256_hex(bytes,used,digest);assert(!linuxdrv_loader_allow_sha256(ctx,digest));
+    assert(linuxdrv_elf_load_buffer(ctx,bytes,used,"",0,&mod)==LINUXDRV_ERR_NOEXEC && !mod);
+    assert(!linuxdrv_loader_ctx_destroy(ctx));
+}
+
 static int prepare_test_unload(const struct linuxdrv_loaded_module *mod)
 {
     assert(mod->state == LINUXDRV_MOD_LIVE);
@@ -317,6 +333,7 @@ static void test_provider_prepare_order(void)
 int
 main(void)
 {
+    test_large_far_data_refusal();
     test_provider_prepare_order();
     test_version_and_unload_guards();
     test_callback_lifetimes();

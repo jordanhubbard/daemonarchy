@@ -33,3 +33,5 @@ linuxdrv_loader_parameter_abi
 linuxdrv_module_data_span_valid
 linuxdrv_kmod_try_register_provider
 linuxdrv_kmod_try_unregister_provider
+
+linuxdrv_loader_data_mirror_limit

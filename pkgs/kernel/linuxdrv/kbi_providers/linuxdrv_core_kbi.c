@@ -617,6 +617,7 @@ static const struct linuxdrv_symbol g_core_syms[] = {
     SYNC_FN(_dev_warn, linuxdrv_dev_warn),
     SYNC_FN(_printk, linuxdrv_printk),
     SYNC_FN(___ratelimit, linuxdrv_ratelimit),
+    { "pv_ops", (uintptr_t)(const void *)&linuxdrv_pv_ops, LDRV_ABI_CRC_pv_ops, 0U, 0U, sizeof(linuxdrv_pv_ops), LINUXDRV_EM_X86_64 },
     SYNC_FN(cachemode2protval, linuxdrv_cachemode2protval),
     { "pgprot_writecombine", (uintptr_t)(const void *)&linuxdrv_pgprot_writecombine, LDRV_ABI_CRC_pgprot_writecombine, 1U, 1U, 0U, LINUXDRV_EM_X86_64 },
     SYNC_FN(__check_object_size, linuxdrv_check_object_size),

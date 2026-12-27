@@ -342,3 +342,7 @@ _Static_assert(__builtin_types_compatible_p(typeof(&cachemode2protval), unsigned
 _Static_assert(__builtin_types_compatible_p(typeof(&pgprot_writecombine), pgprot_t (*)(pgprot_t)), "writecombine function ABI");
 _Static_assert(_PAGE_CACHE_MODE_WB==0 && _PAGE_CACHE_MODE_WC==1 && _PAGE_CACHE_MODE_UC_MINUS==2 && _PAGE_CACHE_MODE_UC==3 && _PAGE_CACHE_MODE_WT==4 && _PAGE_CACHE_MODE_WP==5 && _PAGE_CACHE_MODE_NUM==8, "x86 cache mode enum");
 _Static_assert(_PAGE_PWT==8 && _PAGE_PCD==16 && _PAGE_PAT==128 && _PAGE_PAT_LARGE==4096, "x86 cache protection bits");
+
+_Static_assert(sizeof(struct paravirt_patch_template)==664 && _Alignof(struct paravirt_patch_template)==8, "paravirt template size/alignment");
+_Static_assert(__builtin_offsetof(struct paravirt_patch_template,irq.save_fl)==240 && __builtin_offsetof(struct paravirt_patch_template,irq.irq_disable)==248 && __builtin_offsetof(struct paravirt_patch_template,irq.irq_enable)==256, "callee-save IRQ PV slots");
+_Static_assert(sizeof(struct paravirt_callee_save)==8 && __builtin_offsetof(struct paravirt_callee_save,func)==0, "callee-save pointer wrapper");

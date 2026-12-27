@@ -282,3 +282,9 @@ linuxdrv_usleep_range_state
 linuxdrv_cachemode2protval
 linuxdrv_pgprot_writecombine
 linuxdrv_pgprot_cachemode
+
+linuxdrv_pv_ops
+linuxdrv_pv_save
+linuxdrv_pv_disable
+linuxdrv_pv_enable
+linuxdrv_pv_active

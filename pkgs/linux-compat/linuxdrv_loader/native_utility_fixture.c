@@ -13,6 +13,7 @@ static const struct version versions[] __attribute__((used,section("__versions")
     VERSION(_dev_err),VERSION(_dev_warn),VERSION(_dev_notice),VERSION(_dev_info),
     VERSION(___ratelimit),VERSION(jiffies),VERSION(dev_driver_string),
     VERSION(memcpy),VERSION(memset),VERSION(strcmp),VERSION(strncpy),VERSION(snprintf),VERSION(ktime_get),VERSION(usleep_range_state),
+    VERSION(pv_ops),{0x6b790008,"fixture_pv_witness"},
     VERSION(cachemode2protval),VERSION(pgprot_writecombine),
     VERSION(__dynamic_pr_debug),VERSION(__dynamic_dev_dbg),
     {0x6b790007,"fixture_utility_mode"}
@@ -37,6 +38,31 @@ static int cache_protections(void)
     }
     return 0;
 }
+extern int fixture_pv_witness(unsigned);
+static unsigned long pv_saved_flags(void)
+{
+    return ((unsigned long (*)(void))pv_ops[30])();
+}
+int fixture_pv_irq(void)
+{
+    unsigned long outer,inner;int error;
+    if(fixture_pv_witness(0))return -22;
+    outer=pv_saved_flags();
+    if(!(outer&0x200) || linuxdrv_pv_check_registers(30))return -22;
+    if(linuxdrv_pv_check_registers(31))return -22;
+    error=fixture_pv_witness(1);
+    inner=pv_saved_flags();
+    if(inner&0x200 || linuxdrv_pv_check_registers(30) || linuxdrv_pv_check_registers(31) || fixture_pv_witness(2))error=-22;
+    /* Restore only the flag that save_fl defines, as Linux does. */
+    if(inner&0x200)((void (*)(void))pv_ops[32])();
+    if(linuxdrv_pv_check_registers(32))error=-22;
+    if(fixture_pv_witness(3) || linuxdrv_pv_check_registers(32))error=-22;
+    return error;
+}
+static const char pv_name[] __attribute__((used,section("__ksymtab_strings")))="fixture_pv_irq";
+static const char pv_namespace[] __attribute__((used,section("__ksymtab_strings")))="";
+__asm__(".pushsection __ksymtab,\"a\"\n.balign 4\n"
+    ".long fixture_pv_irq - .\n.long pv_name - .\n.long pv_namespace - .\n.popsection\n");
 int fixture_sleep(void)
 {
     long long before=ktime_get();
@@ -188,10 +214,13 @@ int init_module(void)
 {
     struct link head={&head,&head},node={&head,&head};
     volatile unsigned char bytes[9];int value=19,mode=fixture_utility_mode();unsigned i;
+    if(mode==7)((void (*)(void))pv_ops[32])();
+    if(mode==8)((void (*)(void))pv_ops[0])();
     if(mode==6)(void)cachemode2protval(6);
     if(mode==5)usleep_range_state(5000,10000,2);
     if(mode==3)BUG_func();
     if(mode==4)__fortify_panic(255,0x100000001UL,0x200000003UL);
+    if((pv_saved_flags()&0x200) || linuxdrv_pv_check_registers(30) || linuxdrv_pv_check_registers(31) || fixture_pv_witness(4))return -22;
     if(cache_protections() || scalar_helpers() || diagnostics())return -22;
     __warn_printk("foreign warning %u\n",7U);
     _dev_err((void *)0,"foreign error %d\n",-5);

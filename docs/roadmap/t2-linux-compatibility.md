@@ -4401,6 +4401,102 @@ siblings, 1.6.x branches and the upstream Omarchy mirror have no applicable
 change. New testing remains manual without an autoload or packaging change;
 the feature and camera PRs remain unmerged pending a working application.
 
+## Native paravirtual IRQ callbacks (2026-12-27)
+
+The Core supplies the pinned `pv_ops` data symbol, with its exact CRC,
+664-byte image and measured IRQ function-pointer offsets 240/248/256.
+This is an IRQ save/disable/conditional-restore profile: the other 80 CPU,
+MMU, halt and lock operations fail-stop. It does not virtualize a Linux CPU
+or MMU. All references in the five retained T2 binaries were inspected;
+only the current transport core and older combined driver use these three
+IRQ slots. The pinned-header assertions independently check the template,
+callee-save pointer wrapper and offsets.
+
+Assembly thunks preserve the nonstandard Linux integer-register convention;
+`save_fl` returns the IRQ flag in RAX. Native disable enters a FreeBSD
+critical section to pin the CPU, masks real interrupts and records the
+owning thread in CPU-local storage. Repeated disable and nested save/restore
+leave the outer owner intact. Enabling a mask owned by this thread clears
+ownership and balances the critical section; an already-enabled request is
+idempotent. Enabling an unowned native mask, or an unsupported context,
+fails-stop. In particular, a foreign callback entered with native IRQs already
+masked cannot enable those interrupts. Active masks prevent Core unload.
+The portable TLS model does not claim hardware IRQ behavior.
+
+`pv_ops` is registered as data with its full size, never as a callable
+symbol. The Loader now rejects explicitly oversized distant data imports
+before reading their source rather than truncating them to its 512-byte
+mirror slot. Near data retains the full object. A strong native feature
+import prevents the new Core from loading with an older Loader that lacks
+this guard; all module version numbers remain unchanged.
+
+Controller ASAN/UBSAN models, strict FreeBSD kernel cross-compilation and
+pinned-header checks pass. The final native build produces 33 artifacts
+and passes 28 compatibility tests (24 execute, four reuse valid cached
+results). Native ASAN/UBSAN/TSAN models pass, including eight concurrent
+nested/idempotent state sequences and register sentinels on the ELF worker.
+The loader test uses an invalid distant address to prove oversized-data
+rejection happens before source access; its controller sanitizer run passes.
+
+The full matching-kernel guest calls a separately compiled Linux ELF on
+both CPUs. It verifies all integer-register sentinels, real IRQ flags,
+CPU-local ownership, critical-section depth, nested and repeated calls,
+balanced restoration and the already-masked native outer context. All prior
+PCI/IRQ/ACPI, USB/PCM/jack/clock, process-copy, debugfs and ZFS regressions
+pass, including final Core/Loader cleanup without unexpected panic or
+lock/sleep warnings. Separate guests pass the exact ownership and unknown
+operation panics, old-Loader refusal with zero initializers, and four real
+T2 kernel ELF audits without running their initializers.
+
+| Selected artifact | SHA-256 |
+| --- | --- |
+| `linuxdrv_loader.ko` | `cac8198387b50a69e7a29d9afb603f7a6afd37830b51159cbce27e443fd8736d` |
+| `linuxdrv_core.ko` | `00caf6b9d1066377c6c406cbe9a230eccbd27d4af181ce414177c079b2bf4fbc` |
+| `linuxdrv_native_test.ko` | `110ba853612cbc8bcb1c744d31fb51fabd6827b3bbb131b85698b2a66c232034` |
+| `linuxdrv_module_audit` | `a3841c9777f42a4c5a255d2d52a8e6c8a733a6395351f9b19cf56dcaff31026b` |
+
+The matching kernel remains
+`601b290dbb9e7ec3e259b5a28d9e5b19cc7149d2c3cd8962818bbdeb70716552`.
+Pristine guest image identities are:
+
+| Guest | SHA-256 |
+| --- | --- |
+| full | `49ddc8e172680bee5e9b23d4bc8e38647c49c64dc30652be2082d2b7c28c32b6` |
+| ownership | `1145dd9cfc652aa7f33c9da38aa84d4eb11f3bb68deff639f9dde978941dd18e` |
+| unsupported | `4f5921f1dffbe75ce0a73913bf8055d2e9aa91cf52f49538f51753f315897ac7` |
+| oldloader | `2d6cf98c94563d8baf00c2115615955df1ec1a5877302485394e887d79ec1244` |
+| audit | `ac199f430c493d4d80adcbad9534d5318e78b068fe0a93913798ad89000583f7` |
+
+The five current native and controller userspace audits agree with zero CRC
+errors and zero unqualified common Core imports. Matched/missing/placeholder
+counts before subtracting the unchanged 64 sibling exports are original
+125/1/0, audio 96/22/1, core 77/31/0, DMA 33/0/0 and VHCI 51/25/0.
+**Two split-stack kernel imports remain:** `boot_cpu_data` and
+`vm_iomap_memory`; the older combined driver additionally needs
+`ktime_get_with_offset`. The audio `dma_mmap_attrs` placeholder, additional
+CPU/PV/execution profiles, native user mappings and full T2 initialization
+remain open. Physical speakers/headphones/jack, camera frames/application,
+input, power/recovery and performance are unqualified.
+
+Private evidence retains the 40,880-input final native source manifest,
+33 new artifacts and all 372 preceding cohort files, 32 selected outputs,
+five new pristine images and 34 inherited image identities. The first native
+build failed its prototype checks before producing a selected artifact
+cohort; its input and failure evidence remain retained. The corrected source
+is qualified by the later build and guests. The frozen 55,078-input kernel
+manifest and historical image identities inherit their pinned prior evidence;
+current source, artifact cohorts, new images and three kernel outputs are
+checked anew. The old-Loader negative deliberately uses the preceding Loader
+and retained unused helper programs alongside the new Core.
+
+Literate AI remains at the reviewed 1.6.0 developer-wheel installation.
+Fresh lifecycle checks retain the BOOT-001 prerequisite syntax, stale lock,
+receipt and five documentation failures. This is 1.7 monorepo work; archived
+siblings, 1.6.x branches and the upstream Omarchy mirror have no applicable
+change. Testing remains manual without new packaging or autoload behavior.
+The feature and camera PRs remain unmerged pending a working hardware
+application; this checkpoint has not been deployed on the physical Mac.
+
 ## Native build artifact identities
 
 SHA-256 of the initial 2026-12-25 unsigned native module outputs (build evidence only;

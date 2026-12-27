@@ -60,6 +60,13 @@ extern const struct linuxdrv_param_ops linuxdrv_param_ops_charp;
 unsigned linuxdrv_param_allocation_count(void);
 /* Numeric/string logging; unsupported formats return -EINVAL with a diagnostic. */
 #define LINUXDRV_LOG_MAX 1024U
+/* IRQ-only x86 PV profile; Native callbacks preserve the special Linux GPR
+ * convention. Other table slots fail-stop. Host execution is a TLS model. */
+extern const void *const linuxdrv_pv_ops[83];
+unsigned long linuxdrv_pv_save(void);
+void linuxdrv_pv_disable(void);
+void linuxdrv_pv_enable(void);
+unsigned linuxdrv_pv_active(void);
 /* Canonical Linux 4K PAT representation. Decode and translate through native VM
  * APIs; these helpers neither modify the native PAT nor authorize a mapping. */
 unsigned long linuxdrv_cachemode2protval(unsigned);

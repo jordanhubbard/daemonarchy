@@ -165,6 +165,8 @@ struct linuxdrv_x86_section_profile {
     uint32_t instruction_count;
     const uint8_t *lengths;
 };
+/* Oversized far data imports fail before any source copy. */
+unsigned linuxdrv_loader_data_mirror_limit(void);
 int linuxdrv_loader_set_x86_profile(struct linuxdrv_loader_ctx *,const char *,
     const struct linuxdrv_x86_section_profile *,size_t);
 
