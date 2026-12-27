@@ -22,7 +22,7 @@ def _impl(ctx):
     merge = [_own_archive(d) for d in ctx.attr.merge]
     out = ctx.actions.declare_file(ctx.attr.out)
     ctx.actions.run_shell(
-        inputs = [objs] + merge + ctx.files._native,
+        inputs = [objs] + merge + ctx.files._native + [ctx.file._cc, ctx.file._ar, ctx.file._ranlib],
         outputs = [out],
         command = "\n".join([
             "set -e",

@@ -13,7 +13,8 @@ genrule(
         "//pkgs/kernel/core/contrib/dev/acpica/compiler:lex_yacc_inputs",
     ],
     outs = ["aslcompiler.y"],
-    cmd = "m4 -P -I$$(dirname $(location //pkgs/kernel/core/contrib/dev/acpica/compiler:aslparser.y)) $(location //pkgs/kernel/core/contrib/dev/acpica/compiler:aslparser.y) > $@",
+    cmd = "$(location //pkgs/devel/m4:m4) -P -I$$(dirname $(location //pkgs/kernel/core/contrib/dev/acpica/compiler:aslparser.y)) $(location //pkgs/kernel/core/contrib/dev/acpica/compiler:aslparser.y) > $@",
+    tools = ["//pkgs/devel/m4:m4"],
 )
 
 genrule(

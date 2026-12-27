@@ -47,6 +47,7 @@ def freebsd_c_toolchains():
             name = "freebsd_c_cc_toolchain_" + cpu,
             all_files = _l("//build/toolchain:all_files_" + cpu),
             ar_files = _l("//build/toolchain:all_files_" + cpu),
+            as_files = _l("//build/toolchain:all_files_" + cpu),
             compiler_files = _l("//build/toolchain:compile_files_" + cpu),
             dwp_files = _l("//build/toolchain:empty"),
             linker_files = _l("//build/toolchain:link_files"),

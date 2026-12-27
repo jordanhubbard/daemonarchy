@@ -313,7 +313,7 @@ GEN = [
     name = "gen_" + out.replace(".", "_"),
     srcs = ["//pkgs/toolchain/llvm-project/clang:td_files", "//pkgs/toolchain/llvm-project/llvm:td_files"],
     outs = [out],
-    cmd = "$(location //pkgs/toolchain/clang-dev/clang-tblgen:clang-tblgen) %s -I pkgs/toolchain/llvm-project/clang/include/clang/Basic -o $@ contrib/llvm-project/clang/include/clang/Basic/%s" % (flag, td),
+    cmd = "$(location //pkgs/toolchain/clang-dev/clang-tblgen:clang-tblgen) %s -I pkgs/toolchain/llvm-project/clang/include/clang/Basic -o $@ pkgs/toolchain/llvm-project/clang/include/clang/Basic/%s" % (flag, td),
     tools = ["//pkgs/toolchain/clang-dev/clang-tblgen:clang-tblgen"],
 ) for out, td, flag in GEN]
 
