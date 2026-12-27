@@ -285,7 +285,7 @@ static int tramp_dma_set_coherent_mask(void *dev, uint64_t mask)
 { return linuxdrv_dma_set_mask(dev, mask, 1); }
 
 static uint64_t
-tramp_ktime_get_raw(void)
+tramp_ktime_get_adjusted(void)
 {
 #ifdef _KERNEL
     struct timespec ts;
@@ -553,16 +553,16 @@ static const struct linuxdrv_symbol g_core_syms[] = {
     SYNC_FN(kfree, tramp_kfree),
     SYNC_FN(kmemdup_noprof, tramp_kmemdup_noprof),
     SYNC_FN(krealloc_noprof, tramp_krealloc_noprof),
-    CORE_FN(ktime_get, tramp_ktime_get_raw),
-    CORE_FN(ktime_get_mono_fast_ns, tramp_ktime_get_raw),
-    CORE_FN(ktime_get_raw, tramp_ktime_get_raw),
+    CORE_FN(ktime_get, tramp_ktime_get_adjusted),
+    CORE_FN(ktime_get_mono_fast_ns, tramp_ktime_get_adjusted),
+    SYNC_FN(ktime_get_raw, linuxdrv_rawclock_read),
     SYNC_FN(kvfree, tramp_kvfree),
     CORE_FN(memcpy, tramp_memcpy_wrap),
     CORE_FN(memset, tramp_memset_wrap),
     CORE_FN(release_firmware, tramp_release_fw_wrap),
     CORE_FN(request_firmware, tramp_request_fw_wrap),
     CORE_FN(request_threaded_irq, tramp_request_threaded_irq),
-    CORE_FN(sched_clock, tramp_ktime_get_raw),
+    CORE_FN(sched_clock, tramp_ktime_get_adjusted),
     CORE_FN(sized_strscpy, tramp_sized_strscpy),
     CORE_FN(snprintf, tramp_snprintf_wrap),
     CORE_FN(strcmp, tramp_strcmp_wrap),

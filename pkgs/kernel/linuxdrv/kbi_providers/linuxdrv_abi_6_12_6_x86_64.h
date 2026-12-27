@@ -6,6 +6,7 @@
  */
 #ifndef LINUXDRV_ABI_6_12_6_X86_64_H
 #define LINUXDRV_ABI_6_12_6_X86_64_H
+#define LDRV_ABI_CRC_ktime_get_raw 0x9714e0bbU
 #define LDRV_ABI_CRC__printk 0x122c3a7eU
 #define LDRV_ABI_CRC_strlen 0x754d539cU
 #define LDRV_ABI_CRC___fentry__ 0xbdfb6dbbU

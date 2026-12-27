@@ -120,8 +120,31 @@ static void compiler_policy(void)
     assert(linuxdrv_elf_load_buffer(ctx,elf,n,"",0,&module)==LINUXDRV_ERR_NOSYS && !module);
     assert(!linuxdrv_loader_ctx_destroy(ctx));
 }
+static void rawclock_policy(void)
+{
+    uint8_t elf[4096],lengths[64],*text;char sha[65];unsigned count;
+    size_t n=fixture(elf,&text,lengths,&count);
+    struct t_ehdr *eh=(struct t_ehdr *)elf;
+    struct t_shdr *sections=(struct t_shdr *)(elf+eh->e_shoff);
+    struct t_sym *symbols=NULL;unsigned i;
+    struct linuxdrv_loaded_module *module=NULL;
+    struct linuxdrv_loader_ctx *ctx;
+    struct linuxdrv_x86_section_profile p={1,0,count,lengths};
+    struct linuxdrv_symbol symbol={"ktime_get_raw",(uintptr_t)dummy,0,1,0,0,0};
+    for(i=0;i<eh->e_shnum;i++)if(sections[i].sh_type==2) {
+        symbols=(struct t_sym *)(elf+sections[i].sh_offset);
+        char *name=(char *)elf+sections[sections[i].sh_link].sh_offset+symbols[4].st_name;
+        assert(!strcmp(name,"__stack_chk_fail"));memset(name,0,strlen(name));memcpy(name,"ktime_get_raw",13);break;
+    }
+    assert(symbols);ctx=context(elf,n,sha);assert(!linuxdrv_loader_register_symbols(ctx,&symbol,1));
+    linuxdrv_loader_set_allow_unsigned(ctx,1);
+    assert(!linuxdrv_loader_set_x86_profile(ctx,sha,&p,1));
+    /* User-space projection tests cannot manufacture native unslewed time. */
+    assert(linuxdrv_elf_load_buffer(ctx,elf,n,"",0,&module)==LINUXDRV_ERR_NOSYS && !module);
+    assert(!linuxdrv_loader_ctx_destroy(ctx));
+}
 int main(void)
 {
-    positive();rejects();registration();compiler_policy();
+    positive();rejects();registration();compiler_policy();rawclock_policy();
     puts("PASS: SHA-bound x86 instruction coverage, canary projection, literal bytes, relocation refusal and metadata custody");return 0;
 }

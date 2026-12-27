@@ -46,8 +46,10 @@ linuxdrv_core_modevent(module_t mod __unused, int type, void *data __unused)
         if (error == 0) error = linuxdrv_ida_runtime_init();
         if (error == 0) error = linuxdrv_srcu_runtime_init();
         if (error == 0) error = linuxdrv_hrtimer_runtime_init();
+        if (error == 0) error = linuxdrv_rawclock_init();
         if (error == 0) error = linuxdrv_kmod_register_provider(linuxdrv_core_provider_get());
         if (error != 0) {
+            linuxdrv_rawclock_fini();
             (void)linuxdrv_hrtimer_runtime_fini();
             (void)linuxdrv_srcu_runtime_fini();
             (void)linuxdrv_ida_runtime_fini();
@@ -92,6 +94,7 @@ linuxdrv_core_modevent(module_t mod __unused, int type, void *data __unused)
                 (void)linuxdrv_kmod_register_provider(linuxdrv_core_provider_get());
                 return (EBUSY);
             }
+            linuxdrv_rawclock_fini();
             linuxdrv_core_reset_runtime();
         }
         return (error);

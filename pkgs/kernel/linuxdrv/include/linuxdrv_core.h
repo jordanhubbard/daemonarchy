@@ -45,6 +45,10 @@ uint32_t linuxdrv_core_irq_registered_count(void);
 #define LINUXDRV_LOG_MAX 1024U
 int linuxdrv_log_format(char *, size_t, const char *, va_list);
 int linuxdrv_printk(const char *, ...);
+int linuxdrv_rawclock_init(void);
+void linuxdrv_rawclock_fini(void);
+int linuxdrv_rawclock_available(void);
+uint64_t linuxdrv_rawclock_read(void);
 uint32_t linuxdrv_ioread32(const volatile void *);
 void linuxdrv_iowrite32(uint32_t, volatile void *);
 void linuxdrv_memcpy_fromio(void *, const volatile void *, size_t);

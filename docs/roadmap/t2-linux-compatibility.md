@@ -1996,6 +1996,111 @@ Final native identities and guest image SHA-256 before boot:
 | ALSA | `5882ac5a565d244b6bab9d206f40fb1eced2e3debca9a49a183725601698f9ab` |
 | Old T2 refusal audit | `44a6fc3948c2c3ce8cecf158a9ad039f9009e0f5319359919d00730084856c59` |
 
+## Unslewed T2 timestamp clock (2026-12-26)
+
+The retained T2 mailbox source requires a host timestamp matching
+`mach_absolute_time`: no NTP frequency correction and no advancement during
+suspend. The former adjusted `nanouptime` projection cannot qualify
+`ktime_get_raw`. A separate raw accumulator now follows native timecounter
+windups, counter wrap and counter selection. Its fixed-point scale depends only
+on counter frequency; it preserves its own epoch across counter changes.
+Suspend freezes it and resume discards suspended ticks before rebasing. Ordinary
+native uptime and timer behavior retain their existing implementation.
+
+The raw state follows the existing timehands prefix, preserving the native
+fast-path generation offset. Readers validate both the timehands generation and
+an independent power-transition epoch, so an older readable timehands cannot
+cross a freeze/resume transition. The immutable `tc_rawclock_ops` version 1
+interface admits thread and IRQ readers; NMI reads remain outside its contract.
+A read-only paired-sample sysctl reads raw and adjusted time from the same
+counter observation. Core caches the optional native interface at load time.
+The loader refuses a foreign `ktime_get_raw` import before initialization when
+that interface is missing or incompatible, even with unsigned policy and an
+instruction profile. There is no adjusted-clock fallback. The binding now uses
+the retained Linux 6.12 CRC `9714e0bb`.
+
+Qualification:
+
+- Exact accumulator tests compare 100,000 cases with an independent 128-bit
+  reference, including wrap, frequency changes, paused rebasing, zero-frequency
+  refusal and signed-nanosecond saturation. Controller/native sanitizers pass.
+- Native kernel task `1798333957-17caaf12` builds the kernel and passes the plan
+  check. Its installed-module preflight resolves all 47 retained modules against
+  the exact new kernel. This reuses that measured module set; it does not claim
+  a fresh rebuild of every module.
+- Native task `1798334989-74f0daf1` builds twelve KLDs and two user tools and
+  stages the guest. All 101 selected source files match controller/worker
+  hashes; the ten staged KLDs and both tools match their final build outputs.
+- Native task `1798334990-0cbb2f4a` passes sanitizer regressions, provider builds,
+  fourteen Bazel tests (ten executed, four cached), and five non-initializing
+  binary audits. The disclosed native host-header/link overrides remain.
+- On the preceding physical kernel, task `1798335099-1c928b89` proves missing
+  native raw-clock support refuses the fixture before initialization, with
+  `rawclock_test_passed=1` and `rawclock_executed=0`, then cleans up.
+- The two-CPU guest boots the new kernel and requires both raw flags equal one.
+  A real foreign fixture reads across CPU migration and sleep and with IRQs
+  masked. A concurrent IRQ reader checks monotonicity while eight controlled
+  MI freeze/resume cycles prove raw time stops as ordinary uptime progresses.
+  These hook tests do not establish physical S3 suspend/resume acceptance.
+- The guest-only user witness applies +400 and -400 ppm NTP frequency changes,
+  measures paired clock deltas and restores the original frequency. Observed
+  adjusted-versus-raw rates are +399 and -399 ppm. It emits
+  `RAW_CLOCK_UNSLEWED_POSITIVE_NEGATIVE_NTP_PASS`; all strict runtime flags,
+  65,536 exact PCM bytes over 80 periods and the ZFS write/read check also pass.
+  The guest shuts down with exit zero. No hardware NTP adjustment is requested.
+
+- Physical task `1798335435-53dbc050` passes on the exact new kernel:
+  raw IRQ/migration and controlled hook tests, 32 placement cycles, three
+  synchronization/timer/workqueue/PCI cycles, three positive compiler cycles,
+  three exact native DSP cycles, the old binary refusal audit and three real
+  unchanged DMA-helper init/exit cycles. Native BCE ownership remains exact.
+  All test KLDs and temporary knobs are removed; IBRS returns to its original
+  disabled policy with zero leases. Pools report healthy. The read-only user
+  witness passes on hardware; hardware NTP frequency is not changed.
+- Physical boot environment `dk-t2-raw-20261226` runs the new kernel while
+  `default` remains the persistent recovery default. SDDM greeter startup is
+  observed, followed by an authenticated SSH user session through ConsoleKit/
+  seatd. Fresh EGL output identifies the AMD radeonsi/navi14 renderer and a
+  visible native Wayland client displays the current kernel/root and successful
+  raw-clock witness. All 47 staged and 45 loaded module identities match;
+  native BCE, GPU and network modules remain present. The screenshot is private
+  evidence. A Bluetooth refresh authorization prompt overlays part of the
+  desktop; no credentials are entered and Bluetooth is not qualified.
+- A read-only mount of the original recovery environment verifies all 48
+  baseline kernel/module hashes. Only after the desktop, regression and recovery
+  checks pass is the ten-minute trial watchdog acknowledged and disabled.
+- Framework checks retain three existing failures and two skips. Documentation
+  lifecycle checks retain five unrelated failures; the release-document suite
+  retains its existing unreleased-version wording failure and one skip. No
+  lifecycle receipt or passing gate is synthesized.
+
+Current non-initializing split audit:
+
+| Candidate | Imports | Provider CRC matches | Missing | Placeholders | Unqualified |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| DMA | 33 | 33 | 0 | 0 | 0 |
+| Core | 108 | 53 | 48 | 6 | 1 |
+| VHCI | 76 | 31 | 44 | 0 | 1 |
+| Audio | 119 | 57 | 51 | 4 | 7 |
+
+The old combined binary remains at 85 matches, 29 missing, four placeholders and
+eight unqualified imports. All audits have zero CRC errors; 48 distinct kernel
+imports remain missing after sibling dependencies are separated. Clock binding
+qualification does not establish T2 firmware timestamp exchange, full driver
+initialization, speakers, headphones or camera frames.
+
+Final native identities and guest image SHA-256 before boot:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Kernel | `b7d96be52d2029c83c3d866e6251725f3a08cbdb5276be701b7bc84b72bee3ff` |
+| Guest image | `ca62681ba4f3c82d1c26071a8761e9d6359452f7128185bdd7c6cdb932c67731` |
+| Loader | `f0df7abf4fcc35c38b07317fa81b3293adec7f13ad76e99d7b198259bd7e9e64` |
+| Core | `39890fc764a98221bf97c24518ec3ff15bbe151f226b78c541f5d394b5d55254` |
+| Native raw/guard/compiler fixture | `fe77a62c32bae4367e44bead2fe7d3c01de206c9268267730500a7e6524ece9c` |
+| External DMA lifecycle probe | `695e3d9b5fa35d9d5e1b095f6df4624d0ed789d259d07781539bf473ede67501` |
+| Paired clock user witness | `89130eb27337bf7d056abaa99da5ea1b1d5bb25923d5dab66c64c673f9b35f68` |
+
 ## Remaining implementation and acceptance
 
 1. Qualify real T2 PCM buffering/routing and USB asynchronous buffer/callback

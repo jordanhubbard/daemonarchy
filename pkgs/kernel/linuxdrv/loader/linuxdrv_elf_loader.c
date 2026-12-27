@@ -28,6 +28,7 @@
 #include <sys/systm.h>
 #include <sys/kernel.h>
 #include <sys/linker.h>
+#include <sys/rawclock.h>
 #if defined(__amd64__)
 #include <x86/ibrs_lease.h>
 #include <machine/specialreg.h>
@@ -1398,6 +1399,26 @@ static int ldrv_ibrs_acquire(struct linuxdrv_loader_ctx *ctx,
 #endif
 }
 
+/* ktime_get_raw must never fall back to an NTP-adjusted uptime. */
+static int ldrv_rawclock_require(const struct ldrv_elf64_sym *symbols,size_t count,
+    const char *strings,size_t length)
+{
+    size_t i;int needed=0;
+    for(i=0;i<count;i++)if(!symbols[i].st_shndx) {
+        size_t offset=symbols[i].st_name;
+        if(offset>=length || !memchr(strings+offset,0,length-offset))return LINUXDRV_ERR_NOEXEC;
+        if(!strcmp(strings+offset,"ktime_get_raw"))needed=1;
+    }
+    if(!needed)return 0;
+#ifdef _KERNEL
+    const struct tc_rawclock_ops *ops=(const void *)linker_file_lookup_symbol(
+        linker_kernel_file,"tc_rawclock_ops",0);
+    if(ops && ops->magic==TC_RAWCLOCK_MAGIC && ops->version==TC_RAWCLOCK_VERSION &&
+        ops->size==sizeof(*ops) && ops->flags==TC_RAWCLOCK_THREAD_IRQ && ops->read_ns && ops->sample)return 0;
+#endif
+    return LINUXDRV_ERR_NOSYS;
+}
+
 /* ---------------- ELF64 Relocation Application ---------------- */
 
 static int
@@ -2190,6 +2211,8 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
         syms,sym_count,strtab,strtab_len,1);
     if(rc)goto fail;
 
+    rc=ldrv_rawclock_require(syms,sym_count,strtab,strtab_len);
+    if(rc)goto fail;
     rc=ldrv_ibrs_acquire(ctx,mod,syms,sym_count,strtab,strtab_len,&ibrs_ops);
     if(rc)goto fail;
 

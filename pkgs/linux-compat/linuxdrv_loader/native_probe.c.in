@@ -7,10 +7,13 @@
 #include <sys/errno.h>
 #include <sys/kernel.h>
 #include <sys/module.h>
+#include <sys/linker.h>
+#include <sys/rawclock.h>
 #include <sys/proc.h>
 #include <sys/lock.h>
 #include <sys/mutex.h>
 #include <sys/cpuset.h>
+#include <sys/callout.h>
 #include <sys/sched.h>
 #include <sys/smp.h>
 #include <sys/sysctl.h>
@@ -100,8 +103,106 @@ static int log_test(void)
     log_passed=1;return 0;
 }
 
-static int compiler_passed,compiler_executed,compiler_event,compiler_baseline;
+static int raw_passed,raw_executed;
 static struct linuxdrv_loader_ctx *retained_ctx;
+SYSCTL_INT(_compat_linuxdrv,OID_AUTO,rawclock_test_passed,CTLFLAG_RD,&raw_passed,0,"Raw clock contract/refusal probe passed");
+SYSCTL_INT(_compat_linuxdrv,OID_AUTO,rawclock_executed,CTLFLAG_RD,&raw_executed,0,"Native raw clock actually executed");
+static int fixture_raw_step(uint64_t first)
+{
+    uint64_t now=linuxdrv_rawclock_read();register_t flags;
+    unsigned i;int target=-1,before;
+    if(!first || first>now)return -22;
+    thread_lock(curthread);before=curcpu;
+    if(!sched_is_bound(curthread))CPU_FOREACH(i) {
+        if(i!=(unsigned)before && CPU_ISSET(i,&curthread->td_cpuset->cs_mask)) { target=(int)i;break; }
+    }
+    if(target>=0) { sched_bind(curthread,target);sched_unbind(curthread); }
+    thread_unlock(curthread);
+    critical_enter();flags=intr_disable();now=linuxdrv_rawclock_read();
+    if(read_rflags()&0x200)now=0;
+    intr_restore(flags);critical_exit();
+    if(now<first)return -22;
+    pause_sbt("rawstep",SBT_1MS*3,0,C_HARDCLOCK);
+    return 0;
+}
+struct raw_reader_state {
+    struct callout event;
+    struct mtx lock;
+    u_int stop;
+    uint64_t last;
+    unsigned calls,error;
+};
+static void raw_parallel_reader(void *arg)
+{
+    struct raw_reader_state *s=arg;uint64_t now=linuxdrv_rawclock_read();
+    if(now<s->last)s->error=1;
+    s->last=now;s->calls++;
+    if(!s->stop)
+        callout_reset_sbt(&s->event,SBT_1MS,0,raw_parallel_reader,s,C_DIRECT_EXEC);
+}
+static int rawclock_test(void)
+{
+    struct linuxdrv_loader_ctx *ctx=linuxdrv_loader_ctx_create(PAGE_SHIFT);
+    struct linuxdrv_loaded_module *module=NULL;
+    struct linuxdrv_symbol helper={"fixture_raw_step",(uintptr_t)(const void *)&fixture_raw_step,0x6b790006,1,0,0,LINUXDRV_EM_X86_64};
+    const struct tc_rawclock_ops *ops;
+    struct tc_rawclock_sample a,b;
+    struct raw_reader_state reader={0};unsigned cycle;
+    void (*freeze)(void),(*resume)(void);
+    uint64_t first,second;char digest[65];int error,cleanup,require=0;
+    if(!ctx)return ENOMEM;
+    TUNABLE_INT_FETCH("debug.linuxdrv.require_rawclock_test",&require);
+    linuxdrv_sha256_hex(raw_fixture,sizeof(raw_fixture),digest);
+    error=linuxdrv_loader_allow_sha256(ctx,digest);
+    if(!error)error=linuxdrv_core_register_kbi(ctx);
+    if(!error)error=linuxdrv_loader_register_symbols(ctx,&helper,1);
+    if(!error && linuxdrv_rawclock_available()) {
+        ops=(const void *)linker_file_lookup_symbol(linker_kernel_file,"tc_rawclock_ops",0);
+        freeze=(void *)linker_file_lookup_symbol(linker_kernel_file,"tc_rawclock_suspend",0);
+        resume=(void *)linker_file_lookup_symbol(linker_kernel_file,"tc_rawclock_resume",0);
+        if(!ops || !freeze || !resume || linuxdrv_core_provider_get()->active_modules)error=EIO;
+        if(!error) {
+            ops->sample(&a);first=linuxdrv_rawclock_read();ops->sample(&b);
+            if(a.paused || b.paused || a.reserved || b.reserved || first<a.raw_ns || first>b.raw_ns)error=EIO;
+        }
+        if(!error) {
+            /* Only this test uses the new raw interface; normal uptime and
+             * timers remain running. This tests the MI hooks, not physical S3. */
+            mtx_init(&reader.lock,"raw clock reader",NULL,MTX_SPIN);
+            callout_init_mtx(&reader.event,&reader.lock,0);
+            callout_reset_sbt_on(&reader.event,SBT_1MS,0,raw_parallel_reader,&reader,
+                mp_ncpus>1 ? (curcpu+1)%mp_ncpus : curcpu,C_DIRECT_EXEC);
+            for(cycle=0;cycle<8;cycle++) {
+                freeze();first=linuxdrv_rawclock_read();ops->sample(&a);
+                pause_sbt("rawfreeze",SBT_1MS*12,0,C_HARDCLOCK);
+                second=linuxdrv_rawclock_read();ops->sample(&b);resume();
+                if(first!=second || !a.paused || !b.paused || b.uptime_ns<=a.uptime_ns || linuxdrv_rawclock_read()<second)error=EIO;
+                pause_sbt("rawresume",SBT_1MS*3,0,C_HARDCLOCK);
+            }
+            mtx_lock_spin(&reader.lock);reader.stop=1;mtx_unlock_spin(&reader.lock);
+            callout_drain(&reader.event);
+            mtx_destroy(&reader.lock);
+            if(!reader.calls || reader.error)error=EIO;
+        }
+    }
+    if(!error) {
+        error=linuxdrv_elf_load_buffer(ctx,raw_fixture,sizeof(raw_fixture),"",0,&module);
+        if(!linuxdrv_rawclock_available()) {
+            if(require || error!=LINUXDRV_ERR_NOSYS || module)error=EIO;
+            else { error=0;printf("linuxdrv_native_test: missing native unslewed clock refused before foreign initialization\n"); }
+        }else if(!error) {
+            error=linuxdrv_module_init_run(module);
+            if(!error)raw_executed=1;
+        }
+    }
+    if(module) { cleanup=linuxdrv_module_unload(module);if(!error)error=cleanup; }
+    cleanup=linuxdrv_loader_ctx_destroy(ctx);if(cleanup)retained_ctx=ctx;if(!error)error=cleanup;
+    raw_passed=error==0;
+    if(!error && raw_executed)printf("linuxdrv_native_test: real raw clock IRQ/CPU migration, frozen/rebased MI hooks and foreign return ABI PASS\n");
+    return error ? EIO : 0;
+}
+
+static int compiler_passed,compiler_executed,compiler_event,compiler_baseline;
 SYSCTL_INT(_compat_linuxdrv,OID_AUTO,compiler_policy_test_passed,CTLFLAG_RD,&compiler_passed,0,"Compiler mitigation policy probe passed");
 SYSCTL_INT(_compat_linuxdrv,OID_AUTO,compiler_executed,CTLFLAG_RD,&compiler_executed,0,"Compiler helpers executed with a kernel mitigation lease");
 static int read_leases(void)
@@ -250,6 +351,8 @@ probe_modevent(module_t mod __unused, int event, void *arg __unused)
     if(error)return error;
     error=log_test();
     if(error)return error;
+    error=rawclock_test();
+    if(error)return retained_ctx ? 0 : error;
     error=compiler_policy_test();
     if(error)return retained_ctx ? 0 : error;
     passed=1;

@@ -49,6 +49,7 @@
 #include <sys/sysctl.h>
 #include <sys/timeet.h>
 #include <sys/timetc.h>
+#include <sys/rawclock.h>
 
 #include <machine/atomic.h>
 #include <machine/clock.h>
@@ -696,6 +697,7 @@ cpu_initclocks_ap(void)
 void
 suspendclock(void)
 {
+	tc_rawclock_suspend();
 	ET_LOCK();
 	configtimer(0);
 	ET_UNLOCK();
@@ -704,6 +706,7 @@ suspendclock(void)
 void
 resumeclock(void)
 {
+	tc_rawclock_resume();
 	ET_LOCK();
 	configtimer(1);
 	ET_UNLOCK();

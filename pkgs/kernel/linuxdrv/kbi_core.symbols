@@ -183,3 +183,8 @@ linuxdrv_x86_might_resched
 
 linuxdrv_log_format
 linuxdrv_printk
+
+linuxdrv_rawclock_init
+linuxdrv_rawclock_fini
+linuxdrv_rawclock_available
+linuxdrv_rawclock_read
