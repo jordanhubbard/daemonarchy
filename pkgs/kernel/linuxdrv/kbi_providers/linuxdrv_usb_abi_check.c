@@ -4,6 +4,7 @@
 #include <linux/usb.h>
 #include <linux/usb/hcd.h>
 #include "linuxdrv_usb_abi_6_12_6_x86_64.h"
+_Static_assert(LDRV_USB_HUB_DESCRIPTOR_SIZE==sizeof(struct usb_hub_descriptor),"USB hub descriptor ABI");
 _Static_assert(LDRV_USB_HC_DRIVER_SIZE==sizeof(struct hc_driver),"HC_DRIVER_SIZE ABI");
 _Static_assert(LDRV_USB_HC_DRIVER_DESCRIPTION==__builtin_offsetof(struct hc_driver,description),"HC_DRIVER_DESCRIPTION ABI");
 _Static_assert(LDRV_USB_HC_DRIVER_PRODUCT_DESC==__builtin_offsetof(struct hc_driver,product_desc),"HC_DRIVER_PRODUCT_DESC ABI");

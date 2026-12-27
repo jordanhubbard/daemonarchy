@@ -264,11 +264,13 @@ int linuxdrv_usb_add_hcd(void *image,unsigned irq,unsigned long flags)
     if(irq || flags)return -95; /* Virtual HCDs use their transport's IRQs. */
     lock();h=find_hcd(image);
     if(!h)error=-19;
-    else if(h->state!=NEW || h->closing)error=-16;
+    else if((h->state!=NEW && h->state!=STOPPED) || h->operations ||
+        (h->owner && h->owner->closing) ||
+        (h->state==NEW && h->closing))error=-16;
     else if(!h->backend)error=-38;
     else if(ldrv_u32(h->image,U(HCD_SPEED))!=U(HCD_USB2))error=-95;
     if(error) { unlock();return error; }
-    h->state=STARTING;h->operations++;unlock();
+    h->closing=0;h->state=STARTING;h->operations++;unlock();
     if(op(h,U(HC_DRIVER_RESET)))error=signed_result(linuxdrv_call1(op(h,U(HC_DRIVER_RESET)),(uintptr_t)image));
     if(!error)error=signed_result(linuxdrv_call1(op(h,U(HC_DRIVER_START)),(uintptr_t)image));
     if(!error) {
@@ -310,7 +312,9 @@ int linuxdrv_usb_remove_hcd_checked(void *image)
     }
     if(!error) {
         ldrv_w32(image,U(HCD_STATE),U(HC_STATE_HALT));ldrv_w64(image,U(HCD_FLAGS),0);
-        leases_release(h);
+        /* Ordinary remove may be followed by add on this same HCD (the T2
+         * no-state resume path). Keep its snapshotted callback code until put
+         * or provider unload preparation permanently closes this owner. */
     }
     lock();REQUIRE(h->operations);h->operations--;if(!error)h->state=STOPPED;unlock();return error;
 }
@@ -330,6 +334,7 @@ int linuxdrv_usb_put_hcd_checked(void *image)
     if(h->state!=STOPPED || h->operations || h->requests || h->devices) { unlock();return -16; }
     for(link=&controllers;*link && *link!=h;link=&(*link)->next){}
     REQUIRE(*link==h && count);*link=h->next;count--;operations++;unlock();
+    leases_release(h);
     if(h->controller_pinned)linuxdrv_put_device(h->controller);
     ldrv_free(h->root);ldrv_free(h->image);ldrv_free(h);
     lock();operations--;unlock();return 0;
@@ -740,11 +745,14 @@ static int prepare_unload(const struct linuxdrv_loaded_module *module)
     for(;;) {
         lock();image=NULL;
         for(h=controllers;h;h=h->next)if(h->owner && h->owner->closing &&
-            h->owner->site>=base && h->owner->site-base<module->exec_size && h->state!=STOPPED) {
+            h->owner->site>=base && h->owner->site-base<module->exec_size &&
+            (h->state!=STOPPED || h->identity_lease)) {
             image=h->image;break;
         }
         unlock();if(!image)return 0;
         error=linuxdrv_usb_remove_hcd_checked(image);if(error)return error;
+        lock();h=find_hcd(image);REQUIRE(h && h->state==STOPPED);h->operations++;unlock();
+        leases_release(h);drop(h);
     }
 }
 #define USB_FN(n,f) {#n,(uintptr_t)(const void *)&f,U(CRC_##n),1,1,0,LINUXDRV_EM_X86_64}

@@ -5,6 +5,7 @@
  */
 #include "../include/linuxdrv_alsa.h"
 #include "../include/linuxdrv_pci.h"
+#include "../include/linuxdrv_usb.h"
 #ifdef NDEBUG
 #undef NDEBUG /* Identity and rejection checks must also run in optimized builds. */
 #endif
@@ -46,6 +47,7 @@ int main(int argc,char **argv)
     struct linuxdrv_kbi_provider *core=linuxdrv_core_provider_get();
     struct linuxdrv_kbi_provider *pci=linuxdrv_pci_provider_get();
     struct linuxdrv_kbi_provider *alsa=linuxdrv_alsa_provider_get();
+    struct linuxdrv_kbi_provider *usb=linuxdrv_usb_provider_get();
     struct linuxdrv_loader_ctx *ctx;
     struct linuxdrv_loaded_module *module=NULL;
     char sha[65];
@@ -94,7 +96,7 @@ int main(int argc,char **argv)
         if(s.shndx || !s.name) continue;
         name=cstring(bytes+names->offset,names->size,s.name);
         total++;
-        k=lookup(pci,name); if(!k) k=lookup(alsa,name); if(!k) k=lookup(core,name);
+        k=lookup(pci,name); if(!k) k=lookup(alsa,name); if(!k) k=lookup(usb,name); if(!k) k=lookup(core,name);
         if(k && k->crc) {
             unsigned found=0;
             for(j=0;j<versions->size;j+=64) {
@@ -130,6 +132,7 @@ int main(int argc,char **argv)
     assert(!linuxdrv_core_register_kbi(ctx));
     assert(!linuxdrv_pci_register_kbi(ctx));
     assert(!linuxdrv_alsa_register_kbi(ctx));
+    assert(!linuxdrv_usb_register_kbi(ctx));
     assert(!linuxdrv_loader_allow_sha256(ctx,sha));
     rc=linuxdrv_elf_load_buffer(ctx,bytes,(size_t)length,"",LINUXDRV_LOAD_DRY_RUN,&module);
     printf("T2 dry load: %d; initializer was not called\n",rc);

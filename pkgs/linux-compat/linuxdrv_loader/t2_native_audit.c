@@ -16,6 +16,18 @@
 #include <compat/linuxkpi/include/linuxdrv_core.h>
 #include <compat/linuxkpi/include/linuxdrv_pci.h>
 #include <compat/linuxkpi/include/linuxdrv_alsa.h>
+#include <compat/linuxkpi/include/linuxdrv_usb.h>
+
+/* Exact retained inputs with unresolved imports. The split DMA module is
+ * separately audited in userspace: its fully bound dry run needs a distinct
+ * placement/instruction-profile gate, rather than this missing-import test.
+ * Inputs remain external files; no initializer is executed. */
+static const char *const accepted_inputs[]={
+    "295a2aaf415db3359387a2919b0efee79dac90677163d854a6f7793048bb1834",
+    "dc8ff9f2983c081b91ad53a53ddd990e9b28efbff08516c69212efb076c5ca12",
+    "f367d7144c8e5c9ca97db1056d4f9c1b2c61feea2902127e0ed6b7cee264075f",
+    "33e403e226c186ca2bd0762513dd4459e1fe9308959894767fcb02cbdee5203a",
+};
 
 static int
 read_input(const char *path, void **bytes, size_t *length)
@@ -35,7 +47,7 @@ read_input(const char *path, void **bytes, size_t *length)
     NDFREE_PNBUF(&nd);
     error = VOP_GETATTR(nd.ni_vp, &attributes, curthread->td_ucred);
     if (error == 0 && (nd.ni_vp->v_type != VREG ||
-        attributes.va_size <= 0 || attributes.va_size > 1024 * 1024))
+        attributes.va_size <= 0 || attributes.va_size > 32 * 1024 * 1024))
         error = EFTYPE;
     if (error == 0) {
         buffer = malloc(attributes.va_size, M_TEMP, M_WAITOK);
@@ -65,6 +77,7 @@ audit_input(void)
     void *bytes = NULL;
     size_t length;
     int error, result, cleanup_error;
+    unsigned i;
 
     path = kern_getenv("debug.linuxdrv.t2_audit_path");
     if (path == NULL)
@@ -74,11 +87,12 @@ audit_input(void)
     if (error != 0)
         return error;
     linuxdrv_sha256_hex(bytes, length, digest);
-    if (strcmp(digest,
-        "295a2aaf415db3359387a2919b0efee79dac90677163d854a6f7793048bb1834")) {
+    for(i=0;i<nitems(accepted_inputs);i++)if(!strcmp(digest,accepted_inputs[i]))break;
+    if (i==nitems(accepted_inputs)) {
         error = EAUTH;
         goto out;
     }
+    printf("linuxdrv_t2_audit: input sha256=%s bytes=%zu\n",digest,length);
     ctx = linuxdrv_loader_ctx_create(PAGE_SHIFT);
     if (ctx == NULL) {
         error = ENOMEM;
@@ -89,6 +103,8 @@ audit_input(void)
         error = linuxdrv_pci_register_kbi(ctx);
     if (error == 0)
         error = linuxdrv_alsa_register_kbi(ctx);
+    if (error == 0)
+        error = linuxdrv_usb_register_kbi(ctx);
     if (error == 0)
         error = linuxdrv_loader_allow_sha256(ctx, digest);
     if (error == 0) {
@@ -124,8 +140,9 @@ audit_modevent(module_t mod __unused, int event, void *arg __unused)
 
 static moduledata_t audit_module = { "linuxdrv_t2_audit", audit_modevent, NULL };
 DECLARE_MODULE(linuxdrv_t2_audit, audit_module, SI_SUB_DRIVERS, SI_ORDER_MIDDLE);
-MODULE_VERSION(linuxdrv_t2_audit, 1);
+MODULE_VERSION(linuxdrv_t2_audit, 2);
 MODULE_DEPEND(linuxdrv_t2_audit, linuxdrv_loader, 3, 3, 3);
 MODULE_DEPEND(linuxdrv_t2_audit, linuxdrv_core, 4, 4, 4);
 MODULE_DEPEND(linuxdrv_t2_audit, linuxdrv_pci, 8, 8, 8);
 MODULE_DEPEND(linuxdrv_t2_audit, linuxdrv_alsa, 4, 4, 4);
+MODULE_DEPEND(linuxdrv_t2_audit, linuxdrv_usb, 1, 1, 1);

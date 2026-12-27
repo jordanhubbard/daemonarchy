@@ -3712,6 +3712,129 @@ imports, full T2 initialization and physical speaker/headphone, camera,
 suspend/resume and performance acceptance. The feature and camera PRs remain
 unmerged.
 
+## Native USB bus and Linux ELF transfers (2026-12-27)
+
+Status: the selected virtual USB2 HCD profile passes actual native bus and
+Linux-target ELF transfer tests in the matching kernel. Full Linux T2
+initialization and physical audio/camera acceptance remain open.
+
+`linuxdrv_usb_freebsd.c` now publishes a real native `usbus` beneath an owned
+binary PCI controller. It reuses the native USB bus driver through public
+newbus registration APIs, with a dependency keeping USB code resident. The
+adapter supplies standard root descriptors, delegates class/port operations
+to the Linux HCD, polls its change bitmap and translates native devices,
+addresses and endpoints into the separately measured Linux images. The ABI
+check now covers 118 numeric facts and seven callback prototypes.
+
+FreeBSD first requests a short hub-descriptor prefix; the adapter gives the
+HCD its complete measured 15-byte buffer and returns the requested prefix.
+Initial endpoint-zero sizing follows
+[Linux 6.12 hub initialization](https://github.com/torvalds/linux/blob/v6.12/drivers/usb/core/hub.c):
+64 bytes for full/high speed and eight for low speed. The native descriptor is
+seeded before the foreign `enable_device` callback, then subsequent learned
+packet sizes update the Linux endpoint image. The selected guest verifies a
+full-speed 64-to-eight-byte transition and a high-speed 64-byte endpoint.
+Interrupt intervals translate native milliseconds to Linux full-speed frames
+or high-speed microframes.
+
+Foreign enqueue, dequeue, endpoint reset and hub operations run sleepably
+outside the native USB bus mutex. Giveback only schedules native work. Native
+completion copies the actual input bytes, releases the request after callback
+and notification drain, and then completes the native transfer under its bus
+mutex. Each transfer's private metadata lives in its native allocation; it
+does not rely on the unused native `xfer_unsetup` hook. Cached coherent buffers
+remain owned by the HCD and preserve failed-free state for retry.
+
+Ordinary HCD removal now retains the canonical callback leases until put or
+permanent provider unload preparation, so the same HCD can be re-added during
+recovery. Unload preparation closes owner admission and releases the stopped
+HCD's leases before the Core/PCI cleanup phases. Controller model tests cover
+three re-add cycles and cleanup from both live and already stopped states.
+The native USB provider sets preparation priority 100 and clears it on unload.
+
+The manual targets are
+`//pkgs/linux-compat/linuxdrv_loader:linuxdrv_usb` and
+`//pkgs/linux-compat/linuxdrv_loader:linuxdrv_usb_test`. They have no installation
+package or hardware autoload rule. The earlier `linuxdrv_usb_compile_test.ko`
+remains compile-only and is excluded from every guest stage.
+
+The native fixture is a self-authored, relocated Linux ELF PCI/HCD driver for
+QEMU's dedicated PCI test device. It exposes a vendor loopback USB device to
+an actual native USB client. Two complete USB provider load/unload rounds each
+exercise high- and full-speed devices, coherent bulk/interrupt data, descriptor
+and interval arguments, short transfers, overflow/stall errors, stall reset,
+timeout cancellation, an in-flight URB during HCD removal/re-add, callback
+priority and complete module/device/buffer cleanup. Foreign callbacks sleep
+as a lock-context witness. This synthetic device validates the native USB
+integration; physical firmware/DMA behavior still needs hardware acceptance.
+
+Controller/native ASan/UBSan and TSan checks pass. The selected native builds
+produce the USB provider/test modules and the updated native/kernel audit
+outputs. All 24 native Bazel tests pass from valid action-cache results; the
+new runtime test executed in the preceding build. The component index is
+unchanged. Selected identities are:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `linuxdrv_usb.ko` | `33f81212eddac5231d519a42b6951faab697b0ad8f8d5c6c8e584bcd60662c86` |
+| `linuxdrv_usb_test.ko` | `333da0277e64abab6f8558e59d2f54c60246135e89aa38ce65e526f7eb0ed6f4` |
+| `linuxdrv_t2_audit.ko` | `4f2d0262b86fb20d91eaa271075ada4ea183a0755ff4866dff1302f63dbe839a` |
+| `linuxdrv_module_audit` | `6219f1f9b519c4eb59ff5d01204fce279e24dfffd467d967053564d9496e6a3d` |
+
+The full regression guest passes the four native USB client suites and two
+provider reloads, plus all prior PCI WC/PTE/backed-BAR, DMA, INTx/MSI/mask replay,
+device/link/class, ordered ACPI, PCM/jack, raw-clock, parameter/complete-provider
+reload and ZFS checks. It exits zero without panic, lock/sleep warnings or the
+initial fixture's empty-port errors. Matching kernel SHA-256 remains
+`601b290dbb9e7ec3e259b5a28d9e5b19cc7149d2c3cd8962818bbdeb70716552`;
+the pristine image is
+`5f51924dcb473daaf5cf21454f899743fb7e057f2be48d76e923a0a39cc6d095`.
+
+A separate guest pairs the new USB provider with retained older Core 4. The
+exact missing `linuxdrv_dma_free_attrs_checked` import refuses the module
+before registration, with zero Linux initializers and complete cleanup. It
+exits zero; pristine image SHA-256 is
+`fffc409e76926b999d86dd81f23ebbd94136992e5f33c8732412c19f00442022`.
+The initial integration guest passed with empty-port fixture warnings; those
+logs and intermediate builds are retained separately. The selected fixture
+fixes idempotent port-feature clearing and adds the endpoint-size witnesses.
+Controller compile errors and farm admission rejections are retained too.
+
+Five fresh controller and native userspace audits bind the new USB provider,
+match all relevant CRCs and refuse initialization. After subtracting the
+split stack's 64 actual sibling exports, the missing-kernel union is now
+**18**, plus existing placeholders and unqualified profiles. The original
+combined binary has 108 qualified CRC matches and eight missing imports; the
+split VHCI has 47 matches and 28 missing names before sibling subtraction.
+The split DMA binary still has all 33 imports matched. These counts do not
+qualify its instruction/placement profile or execute it.
+
+The matching-kernel rejection guest also loads the new USB provider and
+native audit module, reads the original combined binary and the retained
+split audio/core/VHCI files separately, verifies each exact digest and reaches
+missing-import rejection rather than a placement failure. All four checks
+pass with zero initializers and complete provider unload. Its pristine image
+SHA-256 is
+`cdc7dd8e09ad5875cf60291bfea49c6a1d60f38454d96120ff9541d50f3e73d2`.
+The first audit guest stopped after its original-binary check: the old 1 MiB
+reader limit rejected the larger split audio file with EFTYPE. The bounded
+limit is now 32 MiB, matching the userspace auditor; the failed guest and the
+successful fresh rerun are retained. The fully bound DMA input remains a
+separate userspace audit rather than a missing-import kernel test.
+
+The selected native profile covers virtual USB2 control, bulk and interrupt
+transfers. USB3, isochronous transfers, segmented/manual-status control and
+hardware-HCD interrupts remain unsupported. Native controller suspend returns
+EOPNOTSUPP pending power integration; arbitrary newbus detach cannot bypass
+owned HCD withdrawal. Physical port behavior, real T2 routing and playback,
+camera frames/application, input, sleep/recovery and performance remain open.
+The remaining CPU/PV, user mappings, diagnostics and other imports, parameter
+sysfs/types/policy and full stack initialization are still required.
+
+This is 1.7 monorepo work. Archived siblings, 1.6.x release branches and the
+upstream Omarchy mirror have no applicable change. The feature and camera PRs
+remain unmerged pending a working application.
+
 ## Native build artifact identities
 
 SHA-256 of the initial 2026-12-25 unsigned native module outputs (build evidence only;

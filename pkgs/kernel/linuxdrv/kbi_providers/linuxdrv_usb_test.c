@@ -229,7 +229,7 @@ static size_t owner_fixture(unsigned char *elf,size_t capacity,const void *const
         return table+sizeof(sections);
     }
 }
-static void test_owner_cleanup(void)
+static void test_owner_cleanup(unsigned already_removed)
 {
     const void *const callbacks[]={hc_start,hc_stop,hc_enqueue,hc_dequeue,hc_status,hc_control};
     const unsigned offsets[]={U(HC_DRIVER_START),U(HC_DRIVER_STOP),U(HC_DRIVER_URB_ENQUEUE),U(HC_DRIVER_URB_DEQUEUE),U(HC_DRIVER_HUB_STATUS_DATA),U(HC_DRIVER_HUB_CONTROL)};
@@ -250,6 +250,17 @@ static void test_owner_cleanup(void)
     driver(ops,0);for(unsigned i=0;i<6;i++)ldrv_wp(ops,offsets[i],module->exec_base+16*i);
     h=linuxdrv_usb_create_hcd_for(module->exec_base,ops,controller,"foreign callback owner");assert(h);
     assert(!linuxdrv_usb_add_hcd(h,0,0));attach_device(h);
+    /* T2's no-state wake removes and re-adds the same HCD. The controller,
+     * canonical callbacks and their code leases must survive the gap. */
+    for(unsigned i=0;i<3;i++) {
+        unsigned before_starts=starts,before_stops=stops;
+        assert(!linuxdrv_usb_remove_hcd_checked(h));
+        assert(stops==before_stops+1 && !device);
+        assert(!linuxdrv_usb_remove_hcd_checked(h) && stops==before_stops+1);
+        assert(!linuxdrv_usb_add_hcd(h,0,0) && starts==before_starts+1);
+        attach_device(h);
+    }
+    if(already_removed)assert(!linuxdrv_usb_remove_hcd_checked(h));
     /* Original descriptor and published fields may be overwritten by exit;
      * canonical ops and the canonical parent reference still own cleanup. */
     memset(ops,0,sizeof(ops));ldrv_wp(h,U(HCD_DRIVER),(void *)(uintptr_t)1);ldrv_wp(h,U(USB_BUS_CONTROLLER),(void *)(uintptr_t)1);
@@ -268,7 +279,7 @@ int main(void)
     const struct linuxdrv_device_backend devices={1,sizeof(devices),device_publish,metadata_withdraw};
     assert(!linuxdrv_sync_runtime_init());assert(!linuxdrv_namespace_init());assert(!linuxdrv_device_init());
     assert(!linuxdrv_namespace_set_backend(&classes));assert(!linuxdrv_device_set_backend(&devices));
-    test_admission();test_requests();test_dma_retention();test_owner_cleanup();
+    test_admission();test_requests();test_dma_retention();test_owner_cleanup(0);test_owner_cleanup(1);
     assert(!linuxdrv_usb_set_backend(NULL));assert(linuxdrv_usb_quiescent());
     assert(!linuxdrv_device_fini());assert(!linuxdrv_namespace_fini());
     puts("USB_HCD_OWNERSHIP_SIX_ARGUMENT_ROOT_URB_CANCEL_NOTIFICATION_CACHE_DMA_RETRY_AND_FAILED_INIT_CLEANUP_MODEL_PASS");
