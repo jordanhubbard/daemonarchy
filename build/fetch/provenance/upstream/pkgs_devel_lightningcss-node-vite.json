@@ -1,0 +1,11 @@
+{
+ "url": "https://github.com/parcel-bundler/lightningcss/archive/refs/tags/v1.33.0.tar.gz",
+ "version": "1.33.0",
+ "license": "MPL-2.0",
+ "origin": "devel/lightningcss-node-vite",
+ "package": "//pkgs/devel/lightningcss-node-vite",
+ "tarball_sha256": "3197aa5188b66d0d1e5026cbc8b65c4c0c53fdc949f9ed497fe75df2d13f722a",
+ "imported_patches": [],
+ "result_digest": "27c5296b9d807748579040c56c8a6b0bafe375719d9723a315466761bb448882",
+ "dropped_build_files": []
+}

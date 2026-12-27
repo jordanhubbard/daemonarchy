@@ -1,0 +1,11 @@
+{
+ "url": "https://github.com/rolldown/rolldown/archive/refs/tags/v1.2.7.tar.gz",
+ "version": "1.2.7",
+ "license": "MIT",
+ "origin": "devel/rolldown-binding",
+ "package": "//pkgs/devel/rolldown-binding",
+ "tarball_sha256": "19ce95560df3d53b109fc6bba38e354061d009afb7177bd7cba1d7dd0f09eee4",
+ "imported_patches": [],
+ "result_digest": "250aefebf9a4f6bdb0e7ad3f4216b58ce6252a0f44b4eb3f9791c766d0d58b3b",
+ "dropped_build_files": []
+}

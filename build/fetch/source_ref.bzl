@@ -145,6 +145,28 @@ def _ref_impl(rctx):
         # build runs with GOPROXY=file://.../modcache GOFLAGS=-mod=mod GONOSUMDB=* and no network.
         _go_modcache(rctx, tool)
         members.append("modcache")
+    if meta.get("npm_lock"):
+        # "npm_lock": path in the tree of a package-lock.json.  Every non-optional package of it is fetched from its "resolved" URL by the lock
+        # file's own "integrity" (sha512) and unpacked where npm ci would put it, npm/node_modules/...; the build needs no registry and no npm.
+        # Optional packages are the platform-specific prebuilt binaries (os/cpu), which are never fetched: the native code is built from source
+        # (build/rules/node_native.bzl) and supplied by the component that needs it.
+        lockfile = json.decode(rctx.read("tree/" + meta["npm_lock"]))
+        todo = []
+        for key, pkg in lockfile["packages"].items():
+            if key == "" or pkg.get("link") or pkg.get("optional"):
+                continue
+            if not pkg.get("resolved") or not pkg.get("integrity"):
+                fail("source_ref %s: package-lock entry %s has no resolved URL or integrity" % (rctx.name, key))
+            todo.append((key, pkg))
+        pending = []
+        for i, kp in enumerate(todo):
+            pending.append(rctx.download(url = kp[1]["resolved"], output = "npmdl/%d.tgz" % i, integrity = kp[1]["integrity"], block = False))
+        for p in pending:
+            p.wait()
+        for i, kp in enumerate(todo):
+            rctx.extract("npmdl/%d.tgz" % i, output = "npm/" + kp[0], stripPrefix = "package", type = "tgz")
+        rctx.delete("npmdl")
+        members.append("npm")
     if meta.get("extra_archives"):
         # "extra_archives": [{url, sha256, dir}]: release assets pinned by sha256 and unpacked into assets/<dir> (for example a frontend npm cache
         # that cannot be derived from the tree).
