@@ -23,12 +23,15 @@
 #include <compat/linuxkpi/include/linuxdrv_usb.h>
 #include <compat/linuxkpi/include/linuxdrv_debugfs.h>
 #include <compat/linuxkpi/include/linuxdrv_vm.h>
+#include <compat/linuxkpi/include/linuxdrv_device.h>
+#include <compat/linuxkpi/include/linuxdrv_namespace.h>
 #include "native_t2_stack_inputs.h"
 static struct linuxdrv_loader_ctx *retained;
-static unsigned passed,initialized,linked;
+static unsigned passed,initialized,linked,deferred;
 SYSCTL_DECL(_compat_linuxdrv);
 SYSCTL_UINT(_compat_linuxdrv,OID_AUTO,t2_stack_test_passed,CTLFLAG_RD,&passed,0,"Pinned no-device Linux cohort test passed");
 SYSCTL_UINT(_compat_linuxdrv,OID_AUTO,t2_stack_test_initialized,CTLFLAG_RD,&initialized,0,"Actual Linux initializers returned success");
+SYSCTL_UINT(_compat_linuxdrv,OID_AUTO,t2_stack_test_deferred,CTLFLAG_RD,&deferred,0,"Expected VHCI init deferral after real no-device getter check");
 SYSCTL_UINT(_compat_linuxdrv,OID_AUTO,t2_stack_test_linked,CTLFLAG_RD,&linked,0,"Pinned Linux modules relocated");
 static int
 read_input(const char *path, void **bytes, size_t *length)
@@ -105,6 +108,20 @@ static int register_profile(struct linuxdrv_loader_ctx *ctx,unsigned index)
 out:
     free(bytes,M_TEMP);return error;
 }
+/* This exact core binary returns ERR_PTR(-EPROBE_DEFER) when global_bce is
+ * NULL. Verify the real getter before accepting VHCI's matching no-device
+ * deferral; other init failures remain failures. This never qualifies probing. */
+static int apple_present(void);
+static int verify_no_device(struct linuxdrv_loaded_module *core)
+{
+    struct linuxdrv_callback_ref *lease=NULL;uintptr_t fn;intptr_t value;int error;
+    fn=linuxdrv_module_find_symbol(core,"t2bce_core_device_get");if(!fn)return EIO;
+    error=linuxdrv_callback_acquire((const void *)fn,&lease);if(error)return error;
+    value=(intptr_t)linuxdrv_call0((const void *)fn);linuxdrv_callback_release(lease);
+    if(value==-517 && !apple_present())return 0;
+    if(value && (uintptr_t)value<(uintptr_t)-4095)linuxdrv_put_device((const void *)value);
+    return EIO;
+}
 static int read_leases(void)
 {
     unsigned value=UINT_MAX;size_t length=sizeof(value);
@@ -120,7 +137,10 @@ static int cohort(int run_init)
     struct linuxdrv_loaded_module *modules[nitems(inputs)]={0};
     struct linuxdrv_loader_ctx *ctx;void *bytes=NULL;char path[MAXPATHLEN],digest[65];
     size_t length;unsigned i,exports=0;int error=0,cleanup,baseline=read_leases();
-    passed=initialized=linked=0;
+    unsigned memory_before=linuxdrv_memory_allocation_count(),dma_before=linuxdrv_dma_allocation_count();
+    unsigned classes_before=linuxdrv_namespace_classes(),regions_before=linuxdrv_namespace_regions();
+    unsigned owners_before=linuxdrv_namespace_owners(),devices_before=linuxdrv_device_count();
+    passed=initialized=linked=deferred=0;
     if(vm_guest==VM_GUEST_NO || apple_present() || linuxdrv_pci_device_count() || linuxdrv_pci_driver_count() || baseline<0)return EPERM;
     ctx=linuxdrv_loader_ctx_create(PAGE_SHIFT);if(!ctx)return ENOMEM;
     error=linuxdrv_core_register_kbi(ctx);
@@ -148,11 +168,17 @@ static int cohort(int run_init)
         linuxdrv_module_unload(modules[1])!=LINUXDRV_ERR_BUSY))error=EIO;
     if(!error)printf("NATIVE_T2_REAL_FOUR_MODULE_CRC_LINK_64_EXPORTS_118_CANARIES_DEPENDENCIES_AND_IBRS_LEASES_PASS\n");
     if(!error && run_init)for(i=0;!error && i<nitems(inputs);i++) {
+        if(i==3) { error=verify_no_device(modules[1]);if(error)break; }
         printf("linuxdrv_t2_stack_test: actual initializer BEGIN %s\n",inputs[i].name);
         error=linuxdrv_module_init_run(modules[i]);
         printf("linuxdrv_t2_stack_test: actual initializer END %s result=%d\n",inputs[i].name,error);
-        if(!error)initialized++;
+        if(i==3 && error==-517 && modules[i]->state==LINUXDRV_MOD_RELOCATED &&
+            !apple_present() && !linuxdrv_pci_device_count()) {
+            deferred++;error=0;
+            printf("NATIVE_T2_REAL_VHCI_INIT_MATCHES_CORE_NO_DEVICE_EPROBE_DEFER_PASS\n");
+        } else if(!error)initialized++;
     }
+    if(!error && run_init && (initialized!=3 || deferred!=1))error=EIO;
     if(!error && (apple_present() || linuxdrv_pci_device_count() || linuxdrv_alsa_card_count() || linuxdrv_vm_mapping_count()))error=EIO;
     for(i=nitems(inputs);i;i--)if(modules[i-1]) {
         cleanup=linuxdrv_module_unload(modules[i-1]);
@@ -161,10 +187,13 @@ static int cohort(int run_init)
     }
     cleanup=linuxdrv_loader_ctx_destroy(ctx);if(cleanup)retained=ctx;if(!error)error=cleanup;
     if(!error && (read_leases()!=baseline || linuxdrv_pci_device_count() || linuxdrv_pci_driver_count() ||
-        linuxdrv_vm_owner_count() || linuxdrv_vm_mapping_count() || linuxdrv_debugfs_owner_count()))error=EIO;
+        linuxdrv_vm_owner_count() || linuxdrv_vm_mapping_count() || linuxdrv_debugfs_owner_count() ||
+        linuxdrv_memory_allocation_count()!=memory_before || linuxdrv_dma_allocation_count()!=dma_before ||
+        linuxdrv_namespace_classes()!=classes_before || linuxdrv_namespace_regions()!=regions_before ||
+        linuxdrv_namespace_owners()!=owners_before || linuxdrv_device_count()!=devices_before))error=EIO;
     if(!error) {
         passed=1;
-        printf("NATIVE_T2_REAL_COHORT_NO_DEVICE_%s_REVERSE_UNLOAD_AND_ZERO_OWNERS_PASS\n",run_init ? "FOUR_INITIALIZERS" : "ZERO_INITIALIZERS");
+        printf("NATIVE_T2_REAL_COHORT_NO_DEVICE_%s_REVERSE_UNLOAD_AND_ZERO_OWNERS_PASS\n",run_init ? "THREE_INITIALIZERS_ONE_EXPECTED_VHCI_DEFER" : "ZERO_INITIALIZERS");
     }
     return error;
 }

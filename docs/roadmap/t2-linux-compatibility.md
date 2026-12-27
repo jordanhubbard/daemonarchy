@@ -4790,39 +4790,53 @@ initialization, real speaker/headphone/jack and camera/application/input,
 power/recovery and performance acceptance remain open. Both feature PRs stay
 unmerged pending a working hardware application.
 
-## Real split-cohort execution harness, pending qualification
+## Real split-cohort execution harness, no-device qualification
 
-The manual `linuxdrv_t2_stack_test` target now reads the four retained split
+The manual `linuxdrv_t2_stack_test` target reads the four retained split
 Linux modules and separately hash-pinned instruction profiles from external
-files. No Linux driver bytes are embedded. The profiles cover every executable
-instruction: DMA/core/audio/VHCI have 12/10/45/51 canary accesses, respectively.
-The existing profile generator also covers the older combined driver's 104
-accesses. The new `native_t2_stack_profile.py` tool independently regenerates
-the four exact retained capsules using that decoder; all four hashes match.
+files. No Linux driver bytes are embedded. DMA/core/audio/VHCI have
+12/10/45/51 canary accesses. `native_t2_stack_profile.py` regenerates all four
+retained capsules independently using the existing instruction decoder;
+all four hashes match.
 
-The native harness builds against the matching kernel headers. Its first mode
-is intended to relocate all four modules without init and check their 64
-exports, dependency busy refusals, 118 canary translations and four native
-IBRS leases. Its second mode is intended to call all four real initializers,
-then reverse unload and check owner/lease cleanup. Both modes require a guest
-without the Apple `106b:1801` device. **Neither positive mode is qualified.**
+A dedicated transient guest on an established physical Intel KVM host passes
+both modes with the matching kernel. All four modules relocate with 64 exports,
+118 canary translations, dependency busy refusals and four native IBRS leases.
+The first mode calls no initializer. The second executes the actual DMA, core
+and audio initializers successfully. Before executing VHCI, the harness calls
+the real core device getter and verifies `ERR_PTR(-EPROBE_DEFER)`: there is no
+Apple T2 device in this guest. VHCI then returns the matching `-517` deferral.
+Both modes reverse unload and restore memory, DMA, device, namespace and lease
+counts; the guest then unloads every compatibility provider and powers off.
+This qualifies no-device execution and cleanup, not hardware probing or four
+successful physical initializers.
 
-A separate actual TCG guest passes the rejection case: the real DMA module is
-refused by the native mitigation policy before any initializer, with zero
-retained modules, leases or owners and complete provider unload. TCG does not
-provide the required Intel IBRS capability. This refusal does not qualify
-relocation or execution of the full stack.
+The first physical-KVM run required four successful initializers and therefore
+failed on that expected VHCI deferral. It is retained separately. The corrected
+harness accepts only this exact deferral, after checking the actual core getter,
+module state and absence of an Apple or managed PCI device. Other errors fail.
+The corrected pristine image is
+`b4e37cea82941934dacf04d7d6d932b39bd92c79cb159f893cf4e22cdddcb14f`;
+its untouched backing image has the same hash after the guest exits.
 
-An admitted nested bhyve attempt used the virtualized build worker's standard
-VMM module. The worker stopped responding during startup; no job result or
-console log was retrieved. The cause and worker recovery remain open. Further
-execution must use a dedicated virtualization host with an established VMM;
-do not repeat nested-VMM startup on the shared build worker. The separately
-qualified VMA checkpoint above remains the last completed runtime checkpoint.
-Actual split-stack initializers, device probing and physical audio/camera
-acceptance are still open. The older combined driver's final missing time
-helper requests boot time including suspend; ordinary uptime is not an
-accepted substitute.
+A separate actual TCG guest passes the mitigation rejection case: DMA is
+refused before any initializer, with zero retained modules, leases or owners
+and complete provider unload. The Intel mitigation requirement stays enabled.
+
+The earlier nested-bhyve attempt on the shared virtualized build worker has no
+qualifying guest result. Hypervisor inspection found that worker paused with a
+QEMU internal error requiring reset; only that VM was reset, restoring access.
+Its old job is failed with exit status unknown, and its preboot hash log is
+empty with no guest serial or VMM initialization logs. The cause is unproven.
+The old runner is disabled; no nested VMM startup is repeated on that worker.
+Native builds continue there, with guest execution on the physical KVM host.
+
+Actual T2 probing, speakers/headphones/jack, camera/application/input,
+power/recovery and performance acceptance remain open. The older combined
+driver's missing time helper requests boot time including suspend; ordinary
+uptime is not an accepted substitute. This is 1.7 monorepo work; no equivalent
+change applies to archived siblings, 1.6.x or the upstream Omarchy mirror.
+Both feature PRs remain unmerged pending working hardware applications.
 
 ## Native build artifact identities
 
