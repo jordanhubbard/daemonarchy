@@ -279,3 +279,6 @@ linuxdrv_check_object_size
 linuxdrv_copy_to_user
 linuxdrv_snprintf
 linuxdrv_usleep_range_state
+linuxdrv_cachemode2protval
+linuxdrv_pgprot_writecombine
+linuxdrv_pgprot_cachemode

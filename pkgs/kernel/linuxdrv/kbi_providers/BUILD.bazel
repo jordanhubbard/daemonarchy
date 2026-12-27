@@ -76,7 +76,7 @@ cc_test(
 
 cc_library(
     name = "linuxdrv_core_host",
-    srcs = ["linuxdrv_core_kbi.c", "linuxdrv_utility.c", "linuxdrv_param.c", "linuxdrv_clock.c", "linuxdrv_log.c", "linuxdrv_x86.c", "linuxdrv_hrtimer.c", "linuxdrv_srcu.c", "linuxdrv_ida.c", "linuxdrv_memory.c", "linuxdrv_usercopy.c", "linuxdrv_sync.c", "linuxdrv_wait.c", "linuxdrv_timer.c", "linuxdrv_workqueue.c", "linuxdrv_irq.c", "linuxdrv_namespace.c", "linuxdrv_device.c", "linuxdrv_dma.c", "linuxdrv_dma_pool.c"],
+    srcs = ["linuxdrv_core_kbi.c", "linuxdrv_utility.c", "linuxdrv_param.c", "linuxdrv_clock.c", "linuxdrv_log.c", "linuxdrv_x86.c", "linuxdrv_hrtimer.c", "linuxdrv_srcu.c", "linuxdrv_ida.c", "linuxdrv_memory.c", "linuxdrv_usercopy.c", "linuxdrv_pgprot.c", "linuxdrv_sync.c", "linuxdrv_wait.c", "linuxdrv_timer.c", "linuxdrv_workqueue.c", "linuxdrv_irq.c", "linuxdrv_namespace.c", "linuxdrv_device.c", "linuxdrv_dma.c", "linuxdrv_dma_pool.c"],
     hdrs = [
         "linuxdrv_binary_access.h",
         "//pkgs/kernel/linuxdrv:include/linuxdrv_core.h",
@@ -333,4 +333,11 @@ cc_test(
     srcs = ["linuxdrv_usercopy_test.c"],
     copts = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-pthread"],
     deps = [":linuxdrv_core_host", "//pkgs/kernel/linuxdrv/loader:linuxdrv_test_fixture"],
+)
+
+cc_test(
+    name = "linuxdrv_pgprot_test",
+    srcs = ["linuxdrv_pgprot_test.c"],
+    copts = ["-std=c11", "-Wall", "-Wextra", "-Werror"],
+    deps = [":linuxdrv_core_host"],
 )

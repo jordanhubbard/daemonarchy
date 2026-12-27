@@ -4328,6 +4328,79 @@ siblings, 1.6.x branches and the upstream Omarchy mirror have no applicable
 change. New targets remain manual without a package/autoload rule; feature
 and camera PRs remain unmerged pending a working hardware application.
 
+## Canonical x86 page-cache protection helpers (2026-12-27)
+
+The Core now supplies `cachemode2protval` and GPL-only
+`pgprot_writecombine` with the retained 6.12.6 CRCs. The pinned-header check
+measures the single-register `pgprot_t` structure ABI, both function signatures,
+cache-mode enumeration and protection bits. The second helper preserves all
+input bits and ORs in the WC encoding, as specified by the
+[Linux v6.12 implementation](https://raw.githubusercontent.com/torvalds/linux/v6.12/arch/x86/mm/pat/memtype.c).
+
+This compatibility profile uses a canonical **virtual Linux 4K PAT encoding**,
+independent of the native CPU's PAT slots: WB/WC/UC-/UC/WT/WP map to
+0/8/16/24/152/136. The native decoder also handles the two alias slots.
+Unnamed cache modes 6 and 7, and out-of-range requests, fail-stop. This does
+not program a PAT MSR or authorize a user mapping. A mapping consumer must
+translate the decoded mode through native VM interfaces and validate the
+resource owner, bounds, permissions and cache aliases. Huge-page protection
+interpretation and other PAT profiles are outside this helper profile.
+
+Controller ASAN/UBSAN and the FreeBSD kernel cross-compile pass. The native
+build produces 33 artifacts, including the retained compile-only USB object;
+27 compatibility tests pass (six execute, 21 reuse valid cached results).
+Native ASAN/UBSAN/TSAN models and all five actual T2 userspace audits pass.
+The full regression guest calls both helpers from an actual Linux-target ELF
+with IRQs masked, tests all six encodings and all eight cache-bit combinations,
+preserves high/low permission bits, and verifies the foreign structure
+argument/return convention. The rest of the PCI/IRQ/ACPI, USB/PCM/jack/clock,
+real-process user-copy and debugfs regressions pass with final provider and
+Loader cleanup and no unexpected panic or lock/sleep warnings. A separate
+VM-only negative stops at the exact invalid-mode panic. Four real T2 kernel
+ELF audits also pass without running their initializers.
+
+| Selected artifact | SHA-256 |
+| --- | --- |
+| `linuxdrv_core.ko` | `e68754ceed33c221abff89a302dadc1d7bd34fc2b97669902afaa952d9bbdcd2` |
+| `linuxdrv_native_test.ko` | `4e72bc1d19ea5708479abba2a599da0fb95175b8857bb854ed90a8b13b354437` |
+| `linuxdrv_module_audit` | `6f78df2115bf5c83d727ddcc71f95763dccdd4ddf52f3eeaded927b5df981e49` |
+
+The matching kernel remains
+`601b290dbb9e7ec3e259b5a28d9e5b19cc7149d2c3cd8962818bbdeb70716552`.
+Pristine guest image identities are:
+
+| Guest | SHA-256 |
+| --- | --- |
+| full | `cec6e5ab8885669eb7231e9a3bb77e8e6b24903d3649698d15d94e6de1811413` |
+| invalid | `5fb8fc9c3b75047291a63a666ef71d4c87eb060170be9f53f3fddd07a5bb4a6f` |
+| audit | `540c0b2b114091c079570e038df8e82051d9288baa2a68112c814ae647196794` |
+
+All five current audits have zero CRC errors and zero unqualified common
+Core imports. Matched/missing/placeholder counts before subtracting the
+unchanged 64 sibling exports are original 124/2/0, audio 96/22/1, core
+76/32/0, DMA 33/0/0 and VHCI 51/25/0. **Three split-stack kernel imports
+remain**: `boot_cpu_data`, `pv_ops` and `vm_iomap_memory`; the older combined
+driver additionally needs `ktime_get_with_offset`. The audio
+`dma_mmap_attrs` placeholder, CPU/PV/execution profiles, native user mappings,
+full T2 initialization, physical speaker/headphone/jack and camera/input,
+power and performance acceptance remain open. These arithmetic helpers do
+not qualify the mmap path or a real T2 initializer.
+
+The private evidence retains the full 40,877-input native build manifest,
+33 new outputs and all 339 preceding cohort files, 32 selected outputs,
+three new pristine images and 31 inherited image identities. The frozen
+55,078-input kernel manifest and historical image identities inherit their
+pinned prior evidence; the current source, artifact cohorts, new images and
+three kernel outputs are checked anew. No current hardware deployment or
+main merge is claimed.
+
+Literate AI remains at the reviewed 1.6.0 developer-wheel installation.
+Fresh lifecycle checks retain the BOOT-001 prerequisite syntax, stale lock,
+receipt and five documentation failures. This is 1.7 monorepo work; archived
+siblings, 1.6.x branches and the upstream Omarchy mirror have no applicable
+change. New testing remains manual without an autoload or packaging change;
+the feature and camera PRs remain unmerged pending a working application.
+
 ## Native build artifact identities
 
 SHA-256 of the initial 2026-12-25 unsigned native module outputs (build evidence only;

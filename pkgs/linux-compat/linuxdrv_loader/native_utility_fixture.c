@@ -13,6 +13,7 @@ static const struct version versions[] __attribute__((used,section("__versions")
     VERSION(_dev_err),VERSION(_dev_warn),VERSION(_dev_notice),VERSION(_dev_info),
     VERSION(___ratelimit),VERSION(jiffies),VERSION(dev_driver_string),
     VERSION(memcpy),VERSION(memset),VERSION(strcmp),VERSION(strncpy),VERSION(snprintf),VERSION(ktime_get),VERSION(usleep_range_state),
+    VERSION(cachemode2protval),VERSION(pgprot_writecombine),
     VERSION(__dynamic_pr_debug),VERSION(__dynamic_dev_dbg),
     {0x6b790007,"fixture_utility_mode"}
 };
@@ -21,6 +22,21 @@ extern int strcmp(const char *,const char *),snprintf(char *,unsigned long,const
 extern char *strncpy(char *,const char *,unsigned long);
 extern long long ktime_get(void);
 extern void usleep_range_state(unsigned long,unsigned long,unsigned int);
+/* Deliberately use the foreign one-member struct return/argument ABI. */
+struct protection { unsigned long pgprot; };
+extern unsigned long cachemode2protval(unsigned);
+extern struct protection pgprot_writecombine(struct protection);
+static int cache_protections(void)
+{
+    const unsigned long modes[6]={0,8,16,24,152,136};
+    for(unsigned i=0;i<6;i++)if(cachemode2protval(i)!=modes[i])return -22;
+    for(unsigned i=0;i<8;i++) {
+        struct protection p={0x8000123400000007UL|((unsigned long)(i&3)<<3)|((unsigned long)(i&4)<<5)};
+        struct protection wc=pgprot_writecombine(p);
+        if(wc.pgprot!=(p.pgprot|8UL) || pgprot_writecombine(wc).pgprot!=wc.pgprot)return -22;
+    }
+    return 0;
+}
 int fixture_sleep(void)
 {
     long long before=ktime_get();
@@ -172,10 +188,11 @@ int init_module(void)
 {
     struct link head={&head,&head},node={&head,&head};
     volatile unsigned char bytes[9];int value=19,mode=fixture_utility_mode();unsigned i;
+    if(mode==6)(void)cachemode2protval(6);
     if(mode==5)usleep_range_state(5000,10000,2);
     if(mode==3)BUG_func();
     if(mode==4)__fortify_panic(255,0x100000001UL,0x200000003UL);
-    if(scalar_helpers() || diagnostics())return -22;
+    if(cache_protections() || scalar_helpers() || diagnostics())return -22;
     __warn_printk("foreign warning %u\n",7U);
     _dev_err((void *)0,"foreign error %d\n",-5);
     _dev_warn((void *)0,"foreign warning\n");

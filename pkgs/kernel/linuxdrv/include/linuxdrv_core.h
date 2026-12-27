@@ -60,6 +60,11 @@ extern const struct linuxdrv_param_ops linuxdrv_param_ops_charp;
 unsigned linuxdrv_param_allocation_count(void);
 /* Numeric/string logging; unsupported formats return -EINVAL with a diagnostic. */
 #define LINUXDRV_LOG_MAX 1024U
+/* Canonical Linux 4K PAT representation. Decode and translate through native VM
+ * APIs; these helpers neither modify the native PAT nor authorize a mapping. */
+unsigned long linuxdrv_cachemode2protval(unsigned);
+uint64_t linuxdrv_pgprot_writecombine(uint64_t);
+unsigned linuxdrv_pgprot_cachemode(uint64_t);
 int linuxdrv_log_format(char *, size_t, const char *, va_list);
 /* Shared numeric/string printf profile; returns would-write length, including
  * for a zero-size buffer. Unsupported formats fail without consuming args. */

@@ -335,3 +335,10 @@ _Static_assert(__builtin_types_compatible_p(typeof(&ktime_get),ktime_t (*)(void)
 
 _Static_assert(__builtin_types_compatible_p(typeof(&usleep_range_state),void (*)(unsigned long,unsigned long,unsigned int)),"usleep_range_state ABI");
 _Static_assert(TASK_UNINTERRUPTIBLE==2,"uninterruptible task state");
+
+/* Canonical virtual Linux PAT representation; native VM attributes differ. */
+_Static_assert(sizeof(pgprot_t)==8 && _Alignof(pgprot_t)==8 && __builtin_offsetof(pgprot_t,pgprot)==0, "x86 single INTEGER-register pgprot ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&cachemode2protval), unsigned long (*)(enum page_cache_mode)), "cachemode function ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&pgprot_writecombine), pgprot_t (*)(pgprot_t)), "writecombine function ABI");
+_Static_assert(_PAGE_CACHE_MODE_WB==0 && _PAGE_CACHE_MODE_WC==1 && _PAGE_CACHE_MODE_UC_MINUS==2 && _PAGE_CACHE_MODE_UC==3 && _PAGE_CACHE_MODE_WT==4 && _PAGE_CACHE_MODE_WP==5 && _PAGE_CACHE_MODE_NUM==8, "x86 cache mode enum");
+_Static_assert(_PAGE_PWT==8 && _PAGE_PCD==16 && _PAGE_PAT==128 && _PAGE_PAT_LARGE==4096, "x86 cache protection bits");
