@@ -21,6 +21,8 @@ linuxdrv_call0
 linuxdrv_call1
 linuxdrv_call2
 linuxdrv_call3
+linuxdrv_call6
+linuxdrv_loader_set_unload_priority
 linuxdrv_kmod_register_provider
 linuxdrv_kmod_unregister_provider
 linuxdrv_kmod_allow_sha256

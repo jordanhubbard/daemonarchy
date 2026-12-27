@@ -79,6 +79,7 @@ linuxdrv_dma_rejection_count
 linuxdrv_dma_set_mask
 linuxdrv_dma_alloc_attrs
 linuxdrv_dma_free_attrs
+linuxdrv_dma_free_attrs_checked
 linuxdrv_dma_stream_count
 linuxdrv_sg_allocation_count
 linuxdrv_page_offset_base

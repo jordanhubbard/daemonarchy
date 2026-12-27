@@ -13,6 +13,7 @@ exports_files([
     "include/linuxdrv_device.h",
     "include/linuxdrv_namespace.h",
     "include/linuxdrv_pci.h",
+    "include/linuxdrv_usb.h",
     "include/linuxdrv_alsa.h",
     "include/linuxdrv_platform_of.h",
     "include/linuxdrv_drm.h",
@@ -35,6 +36,7 @@ kernel_kbi(
         "include/linuxdrv_device.h",
         "include/linuxdrv_namespace.h",
         "include/linuxdrv_pci.h",
+        "include/linuxdrv_usb.h",
         "include/linuxdrv_alsa.h",
         "include/linuxdrv_platform_of.h",
         "include/linuxdrv_drm.h",
@@ -47,6 +49,13 @@ kernel_kbi(
 )
 
 # Composable KBI facets (see docs/roadmap/linux-driver-loader-spec.md).
+kernel_kbi(
+    name = "kbi_usb",
+    headers = ["include/linuxdrv_loader.h", "include/linuxdrv_core.h", "include/linuxdrv_usb.h"],
+    kind = "linuxdrv",
+    symbols = "kbi_usb.symbols",
+)
+
 kernel_kbi(
     name = "kbi_alsa",
     headers = ["include/linuxdrv_loader.h", "include/linuxdrv_alsa.h"],

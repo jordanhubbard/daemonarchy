@@ -101,6 +101,37 @@ static void callback_lock(void)
 }
 static void callback_unlock(void) { __atomic_clear(&callback_gate, __ATOMIC_RELEASE); }
 #endif
+static struct {
+    struct linuxdrv_kbi_provider *provider;
+    int priority;
+} unload_priorities[LINUXDRV_MAX_PROVIDERS];
+int linuxdrv_loader_set_unload_priority(struct linuxdrv_kbi_provider *provider,int priority)
+{
+    unsigned i,empty=LINUXDRV_MAX_PROVIDERS;
+    if(!provider || priority < -128 || priority > 127)return LINUXDRV_ERR_INVAL;
+    if(provider->active_modules)return LINUXDRV_ERR_BUSY;
+    callback_lock();
+    for(i=0;i<LINUXDRV_MAX_PROVIDERS;i++) {
+        if(unload_priorities[i].provider==provider)break;
+        if(!unload_priorities[i].provider)empty=i;
+    }
+    if(i==LINUXDRV_MAX_PROVIDERS) {
+        if(!priority) { callback_unlock();return 0; }
+        if(empty==LINUXDRV_MAX_PROVIDERS) { callback_unlock();return LINUXDRV_ERR_NOMEM; }
+        i=empty;
+    }
+    unload_priorities[i].provider=priority ? provider : NULL;
+    unload_priorities[i].priority=priority;callback_unlock();return 0;
+}
+static int unload_priority(struct linuxdrv_kbi_provider *provider)
+{
+    unsigned i;int priority=0;
+    callback_lock();
+    for(i=0;i<LINUXDRV_MAX_PROVIDERS;i++)if(unload_priorities[i].provider==provider) {
+        priority=unload_priorities[i].priority;break;
+    }
+    callback_unlock();return priority;
+}
 static int callback_register(struct linuxdrv_loaded_module *module,
     const struct x86_ibrs_lease_ops *ibrs_ops,struct ldrv_parameters *parameters)
 {
@@ -775,7 +806,8 @@ linuxdrv_host_elf_machine(void)
 __attribute__((no_sanitize("function")))
 #endif
 uintptr_t
-linuxdrv_call3(const void *fn, uintptr_t a0, uintptr_t a1, uintptr_t a2)
+linuxdrv_call6(const void *fn, uintptr_t a0, uintptr_t a1, uintptr_t a2,
+    uintptr_t a3, uintptr_t a4, uintptr_t a5)
 {
 #if defined(__aarch64__) || defined(__arm64__)
     /*
@@ -787,21 +819,31 @@ linuxdrv_call3(const void *fn, uintptr_t a0, uintptr_t a1, uintptr_t a2)
     register uintptr_t x0 __asm__("x0") = a0;
     register uintptr_t x1 __asm__("x1") = a1;
     register uintptr_t x2 __asm__("x2") = a2;
+    register uintptr_t x3 __asm__("x3") = a3;
+    register uintptr_t x4 __asm__("x4") = a4;
+    register uintptr_t x5 __asm__("x5") = a5;
     register const void *target __asm__("x16") = fn;
     __asm__ volatile(
         "stp x18, x29, [sp, #-16]!\n\t"
         "blr %[target]\n\t"
         "ldp x18, x29, [sp], #16\n\t"
-        : "+r"(x0), "+r"(x1), "+r"(x2), [target] "+r"(target)
+        : "+r"(x0), "+r"(x1), "+r"(x2), "+r"(x3), "+r"(x4), "+r"(x5),
+          [target] "+r"(target)
         :
-        : "x3", "x4", "x5", "x6", "x7", "x8", "x9", "x10", "x11",
+        : "x6", "x7", "x8", "x9", "x10", "x11",
           "x12", "x13", "x14", "x15", "x17", "x30", "cc", "memory");
     return x0;
 #else
-    uintptr_t (*f)(uintptr_t, uintptr_t, uintptr_t) =
-        (uintptr_t (*)(uintptr_t, uintptr_t, uintptr_t))(uintptr_t)fn;
-    return f(a0, a1, a2);
+    uintptr_t (*f)(uintptr_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t) =
+        (uintptr_t (*)(uintptr_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t))(uintptr_t)fn;
+    return f(a0, a1, a2, a3, a4, a5);
 #endif
+}
+
+uintptr_t
+linuxdrv_call3(const void *fn, uintptr_t a0, uintptr_t a1, uintptr_t a2)
+{
+    return linuxdrv_call6(fn, a0, a1, a2, 0, 0, 0);
 }
 
 uintptr_t
@@ -2396,9 +2438,22 @@ linuxdrv_module_init_run(struct linuxdrv_loaded_module *mod)
 
 static int module_prepare_unload(struct linuxdrv_loaded_module *mod)
 {
-    uint32_t i;
+    struct linuxdrv_kbi_provider *ordered[LINUXDRV_MAX_PROVIDERS];
+    int priorities[LINUXDRV_MAX_PROVIDERS];
+    uint32_t i,j;
+    /* Stable ordering keeps existing equal-priority behavior. Native child
+     * buses can quiesce before a Core provider retires their parent images. */
+    if(mod->dep_provider_count>LINUXDRV_MAX_PROVIDERS)return LINUXDRV_ERR_INVAL;
+    for(i=0;i<mod->dep_provider_count;i++) {
+        struct linuxdrv_kbi_provider *p=mod->dep_providers[i];
+        int priority=unload_priority(p);
+        for(j=i;j && priorities[j-1]<priority;j--) {
+            priorities[j]=priorities[j-1];ordered[j]=ordered[j-1];
+        }
+        priorities[j]=priority;ordered[j]=p;
+    }
     for (i = 0; i < mod->dep_provider_count; i++) {
-        struct linuxdrv_kbi_provider *p = mod->dep_providers[i];
+        struct linuxdrv_kbi_provider *p = ordered[i];
         if (p->prepare_unload) {
             int error = p->prepare_unload(mod);
             if (error) return error;

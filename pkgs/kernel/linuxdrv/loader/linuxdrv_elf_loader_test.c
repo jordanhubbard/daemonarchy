@@ -261,9 +261,63 @@ static void test_callback_lifetimes(void)
     assert(linuxdrv_loader_ctx_destroy(ctx) == 0);
 }
 
+static unsigned prepare_order[8],prepare_count;
+static int child_active,refuse_child;
+static int parent_prepare(const struct linuxdrv_loaded_module *module)
+{ assert(module);prepare_order[prepare_count++]=1;return child_active ? -16 : 0; }
+static int child_prepare(const struct linuxdrv_loaded_module *module)
+{ assert(module);prepare_order[prepare_count++]=2;if(refuse_child)return -16;child_active=0;return 0; }
+static size_t add_second_import(uint8_t *buf,size_t used,uint16_t machine)
+{
+    struct t_ehdr header;struct t_shdr sh[10];struct t_sym symbols[6];struct t_rela relocations[2];
+    const char *name="native_child_hook";size_t strings,relocs,symbols_at,table;
+    memcpy(&header,buf,sizeof(header));memcpy(sh,buf+header.e_shoff,sizeof(sh));
+    memcpy(symbols,buf+sh[7].sh_offset,sizeof(symbols));memcpy(relocations,buf+sh[2].sh_offset,sizeof(*relocations));
+    symbols[5].st_name=(uint32_t)sh[8].sh_size;symbols[5].st_info=0x10;symbols[5].st_shndx=0;
+    strings=(used+7)&~(size_t)7;memcpy(buf+strings,buf+sh[8].sh_offset,sh[8].sh_size);
+    memcpy(buf+strings+sh[8].sh_size,name,strlen(name)+1);sh[8].sh_offset=strings;sh[8].sh_size+=strlen(name)+1;
+    relocs=(strings+sh[8].sh_size+7)&~(size_t)7;
+    relocations[1]=(struct t_rela){48,(5ULL<<32)|(machine==LINUXDRV_EM_X86_64 ? 1ULL : 257ULL),0};
+    memcpy(buf+relocs,relocations,sizeof(relocations));sh[2].sh_offset=relocs;sh[2].sh_size=sizeof(relocations);
+    symbols_at=relocs+sizeof(relocations);memcpy(buf+symbols_at,symbols,sizeof(symbols));sh[7].sh_offset=symbols_at;
+    table=symbols_at+sizeof(symbols);memcpy(buf+table,sh,sizeof(sh));header.e_shoff=table;memcpy(buf,&header,sizeof(header));
+    return table+sizeof(sh);
+}
+static void test_provider_prepare_order(void)
+{
+    uint8_t elf[4096];char digest[65];size_t used;uint16_t machine=linuxdrv_host_elf_machine();
+    struct linuxdrv_symbol a={"host_kbi_add_hook",(uintptr_t)(const void *)host_kbi_add_hook,0,1,0,0,0};
+    struct linuxdrv_symbol b={"native_child_hook",(uintptr_t)(const void *)host_kbi_add_hook,0,1,0,0,0};
+    struct linuxdrv_kbi_provider parent={.name="parent",.syms=&a,.sym_count=1,.prepare_unload=parent_prepare};
+    struct linuxdrv_kbi_provider child={.name="child",.syms=&b,.sym_count=1,.prepare_unload=child_prepare};
+    struct linuxdrv_loaded_module *module=NULL;struct linuxdrv_loader_ctx *ctx=linuxdrv_loader_ctx_create(12);
+    assert(ctx);assert(linuxdrv_loader_set_unload_priority(NULL,1)==-22);
+    assert(linuxdrv_loader_set_unload_priority(&child,128)==-22);
+    assert(!linuxdrv_loader_set_unload_priority(&child,100));
+    assert(!linuxdrv_loader_register_provider(ctx,&parent));assert(!linuxdrv_loader_register_provider(ctx,&child));
+    used=build_synthetic_ko(elf,sizeof(elf),machine,"provider-order","BSD","6.12.6 SMP","host_kbi_add_hook",NULL);
+    used=add_second_import(elf,used,machine);assert(used<sizeof(elf));
+    linuxdrv_sha256_hex(elf,used,digest);assert(!linuxdrv_loader_allow_sha256(ctx,digest));
+    for(unsigned pass=0;pass<2;pass++) {
+        assert(!linuxdrv_elf_load_buffer(ctx,elf,used,"",0,&module));assert(module->dep_provider_count==2);
+        assert(parent.active_modules==1 && child.active_modules==1);
+        assert(linuxdrv_loader_set_unload_priority(&child,0)==-16);
+        assert(!linuxdrv_module_init_run(module));prepare_count=0;child_active=1;refuse_child=pass==0;
+        assert(linuxdrv_module_unload(module)==-16);
+        assert(prepare_count==1 && prepare_order[0]==(pass==0 ? 2U : 1U));
+        prepare_count=0;refuse_child=0;if(pass==1)child_active=0;
+        assert(!linuxdrv_module_unload(module));assert(prepare_count==2);
+        assert(prepare_order[0]==(pass==0 ? 2U : 1U) && prepare_order[1]==(pass==0 ? 1U : 2U));
+        assert(!parent.active_modules && !child.active_modules);
+        assert(!linuxdrv_loader_set_unload_priority(&child,0));
+    }
+    assert(!linuxdrv_loader_ctx_destroy(ctx));
+}
+
 int
 main(void)
 {
+    test_provider_prepare_order();
     test_version_and_unload_guards();
     test_callback_lifetimes();
     uint8_t ko_arm64[4096], ko_x64[4096], ko_16k[4096], ko_prop[4096], ko_consumer[4096];

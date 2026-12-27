@@ -64,6 +64,14 @@ static int parameter_case(const char *arguments,unsigned selected,int expected,
     /* Source argument storage is deliberately destroyed before initialization. */
     memset(copy,0xa5,sizeof(copy));
     if(!error && !actual && module) {
+        const void *six=NULL;
+        uint64_t a=0x1020304050607080UL,b=0x100000002UL,c=0x400000003UL;
+        uint64_t d=0x800000004UL,e=0x1000000005UL,f=0xfedcba9876543210UL;
+        for(i=0;i<module->export_count;i++)if(!strcmp(module->exports[i].name,"parameter_six"))
+            six=(const void *)module->exports[i].addr;
+        if(!six || linuxdrv_call6(six,a,b,c,d,e,f)!=(a^(b*3)^(c*5)^(d*7)^(e*11)^(f*13)))error=EIO;
+    }
+    if(!error && !actual && module) {
         if(atomic) { critical_enter();flags=intr_disable(); }
         actual=linuxdrv_module_init_run(module);
         if(atomic) { if(read_rflags()&0x200)bad_event=1;intr_restore(flags);critical_exit(); }
@@ -118,6 +126,7 @@ static int parameter_modevent(module_t mod __unused,int event,void *arg __unused
     }
     if(!error) {
         passed=1;
+        printf("NATIVE_PARAMETER_SIX_ARGUMENT_CALLBACK_GATE_PASS\n");
         printf("NATIVE_PARAMETER_ELF_COPIED_ARGS_PRE_INIT_VALUES_ERRORS_CRC_DRYRUN_ATOMIC_REFUSAL_AND_POISONED_EXIT_LEASE_CLEANUP_PASS\n");
     } else printf("linuxdrv_parameter_test: FAIL error=%d cycle=%u initializers=%u exits=%u strings=%u\n",error,cycle,initializers,exits,linuxdrv_param_allocation_count());
     return retained_ctx ? 0 : (error ? EIO : 0);

@@ -3626,6 +3626,92 @@ archived siblings, 1.6.x release branches and the upstream Omarchy mirror have
 no applicable change.
 
 
+## USB HCD runtime foundation and six-argument calls (2026-12-27)
+
+Status: runtime model and native compilation pass; the native FreeBSD USB bus
+adapter is still unimplemented. These results do not qualify Linux T2
+initialization, native USB enumeration, camera frames or physical audio.
+
+The separate BSD-licensed `linuxdrv_usb.c` uses Linux byte images measured
+against the retained 6.12.6 T2 headers. Its independent check covers 117 numeric
+facts and seven callback prototypes. It snapshots and leases HCD callbacks,
+pins the canonical controller device, tracks module-owned cleanup and stops
+controllers before releasing foreign callback code. Missing backend publication
+returns ENOSYS before the HCD is started. No Linux structure aliases a native
+USB or LinuxKPI structure.
+
+The selected model supports virtual USB 2 controllers and control, bulk and
+interrupt endpoints. Hardware HCD interrupts, USB 3, isochronous transfers and
+unsupported callback profiles are refused. It maintains device/endpoint
+images, real foreign URB lists, enqueue/dequeue/giveback state, short/overflow
+and cancellation status, duplicate-completion rejection and notification pins.
+Each HCD caches at most 32 request buffers, each limited to 1 MiB. DMA buffers
+use the existing checked native coherent allocator and its bus addresses;
+a failed checked free retains metadata and requires retry before reuse.
+Native setup/cancel operations require worker serialization. IRQ completion
+notifications only schedule native work.
+
+The loader adds a six-argument foreign callback gate for Linux hub control.
+The existing smaller gates delegate through it. A private native provider
+priority registry orders unload preparation, with stable ties and an active
+module guard; the public provider structure ABI is unchanged. The future USB
+module must configure and clear its priority while provider registration is
+serialized. The new checked coherent-free entry point preserves the existing
+void free interface while exposing retained cleanup failures to this runtime.
+
+Controller and native ASan/UBSan and TSan runtime tests pass, including actual
+loader-owned native-ISA ELF callback thunks, controller class/device references,
+poisoned public metadata, failed-init cleanup, completion/release races,
+request quota/reuse, six-argument root control and DMA free failure/retry.
+These are runtime model tests. Initial fixture failures from missing CRC,
+wrong host/provider ISA and missing mock namespace/device publication were
+corrected without weakening the real loader's CRC or machine checks; their
+failed logs are retained. Loader sanitizer tests also use two real imported
+symbols to verify dependency preparation priority and refusal behavior.
+
+The native FreeBSD build produces 25 outputs and passes all 24 Bazel tests
+(twenty executed, four cached), plus the unchanged component index. One output,
+`linuxdrv_usb_compile_test.ko`, only compiles the kernel branches: it has no
+native backend or module registration and must never be loaded, staged or
+packaged. The other 24 selected module/user outputs are retained separately.
+The new runtime is not registered in the native provider cohort; the actual
+T2 audit still has **25 missing kernel imports**, plus placeholders and
+unqualified profiles. Adding source implementations alone does not reduce it.
+
+The selected callback-regression artifacts are:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `linuxdrv_loader.ko` | `bfc2d167078f158b578ae705bf82001ab496fd093999265d670c0a25caf27eee` |
+| `linuxdrv_core.ko` | `bc806ae738fa7994bf59b4f388a9af9dad49b1b5615ba84758d9c5d4e093f9a8` |
+| `linuxdrv_parameter_test.ko` | `e19e791c5d953178bd0ac2963110c26efa824f9e4423cc50f1c13f500c76882b` |
+| `linuxdrv_usb_compile_test.ko` | `033ab6a560555b6126467ff32e176434b650c9ac1b3f59d920a1934e7433f778` |
+
+The matching-kernel guest executes the new six-argument function from the
+relocated Linux-target parameter fixture using six distinct wide arguments.
+It passes three parameter/cleanup cycles, complete Core/Loader unload/reload,
+and the full PCI WC/PTE/backed-BAR, DMA, INTx/MSI/mask replay, device/link/class,
+ordered ACPI, PCM/jack, clock and ZFS regression suite. It exits zero without
+panic or lock/sleep warnings. Kernel SHA-256 remains
+`601b290dbb9e7ec3e259b5a28d9e5b19cc7149d2c3cd8962818bbdeb70716552`;
+the pristine guest image is
+`32da440463e2f5b1a892334435b34d86d3340b525321ccf1f0d5b1b2aa0fd643`.
+
+A separate guest uses the retained older Loader 3 with the new parameter
+probe. It rejects the exact missing `linuxdrv_call6` import, checks zero Linux
+initializers and provider cleanup, and exits zero without panic. Its pristine
+image SHA-256 is
+`1274600eb02da7201d9026f81825bba282a8a7fba8f2b1c6018126bf09e811b0`.
+The USB compile-only object is excluded from both guest stages.
+
+This is 1.7 monorepo work. Archived sibling repositories, 1.6.x release
+branches and the upstream Omarchy mirror have no applicable change. Native USB
+bus publication, root-hub enumeration, transfer/cancel/disconnect draining and
+power ordering remain the next integration work, followed by the remaining
+imports, full T2 initialization and physical speaker/headphone, camera,
+suspend/resume and performance acceptance. The feature and camera PRs remain
+unmerged.
+
 ## Native build artifact identities
 
 SHA-256 of the initial 2026-12-25 unsigned native module outputs (build evidence only;

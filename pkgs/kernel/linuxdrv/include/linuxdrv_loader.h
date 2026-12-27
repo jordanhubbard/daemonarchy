@@ -235,6 +235,12 @@ uintptr_t linuxdrv_call0(const void *fn);
 uintptr_t linuxdrv_call1(const void *fn, uintptr_t a0);
 uintptr_t linuxdrv_call2(const void *fn, uintptr_t a0, uintptr_t a1);
 uintptr_t linuxdrv_call3(const void *fn, uintptr_t a0, uintptr_t a1, uintptr_t a2);
+uintptr_t linuxdrv_call6(const void *, uintptr_t, uintptr_t, uintptr_t,
+                       uintptr_t, uintptr_t, uintptr_t);
+/* Native provider registration is serialized by the caller. Configure before
+ * loading dependent modules; higher priorities quiesce first. Reset to zero
+ * after the last dependent unloads and before provider storage/code is freed. */
+int linuxdrv_loader_set_unload_priority(struct linuxdrv_kbi_provider *,int);
 
 uint16_t linuxdrv_host_elf_machine(void);
 void linuxdrv_sha256_hex(const void *data, size_t len, char out_hex[LINUXDRV_SHA256_HEX_LEN]);

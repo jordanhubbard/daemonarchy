@@ -3,6 +3,13 @@
  */
 static const char name[] __attribute__((used,section(".modinfo")))="name=linuxdrv_parameter_probe";
 static const char license[] __attribute__((used,section(".modinfo")))="license=BSD";
+static const char six_name[] __attribute__((used,section("__ksymtab_strings")))="parameter_six";
+static const char six_namespace[] __attribute__((used,section("__ksymtab_strings")))="";
+unsigned long parameter_six(unsigned long a,unsigned long b,unsigned long c,
+    unsigned long d,unsigned long e,unsigned long f)
+{ return a^(b*3)^(c*5)^(d*7)^(e*11)^(f*13); }
+__asm__(".pushsection __ksymtab,\"a\"\n.balign 4\n"
+    ".long parameter_six - .\n.long six_name - .\n.long six_namespace - .\n.popsection\n");
 struct version { unsigned long crc;char name[56]; };
 #define VERSION(s) {LDRV_ABI_CRC_##s,#s}
 static const struct version versions[] __attribute__((used,section("__versions")))={

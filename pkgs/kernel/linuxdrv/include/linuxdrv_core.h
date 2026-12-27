@@ -166,6 +166,7 @@ void linuxdrv_sg_free_table(void *);
 int linuxdrv_dma_set_mask(void *, uint64_t, int);
 void *linuxdrv_dma_alloc_attrs(void *, size_t, uint64_t *, unsigned, unsigned long);
 void linuxdrv_dma_free_attrs(void *, size_t, void *, uint64_t, unsigned long);
+int linuxdrv_dma_free_attrs_checked(void *, size_t, void *, uint64_t, unsigned long);
 void *linuxdrv_dma_alloc_coherent(struct linuxdrv_device *dev, size_t size,
                                   uint64_t *dma_handle, unsigned int gfp_flags);
 void linuxdrv_dma_free_coherent(struct linuxdrv_device *dev, size_t size,

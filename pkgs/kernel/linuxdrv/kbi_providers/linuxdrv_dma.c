@@ -118,6 +118,8 @@ void *linuxdrv_dma_alloc_attrs(void *device,size_t size,uint64_t *dma,unsigned g
 { return alloc_owned(device,size,dma,gfp,attrs,NULL); }
 void linuxdrv_dma_free_attrs(void *device,size_t size,void *address,uint64_t dma,unsigned long attrs)
 { (void)free_owned(device,size,address,dma,attrs,NULL); }
+int linuxdrv_dma_free_attrs_checked(void *device,size_t size,void *address,uint64_t dma,unsigned long attrs)
+{ return free_owned(device,size,address,dma,attrs,NULL); }
 /* Pool pages cannot be released through the ordinary coherent-free ABI. */
 void *linuxdrv_dma_alloc_pool_page(void *device,void *owner,uint64_t *dma)
 { return owner ? alloc_owned(device,4096,dma,0xcc0,0,owner) : NULL; }

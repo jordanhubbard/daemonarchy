@@ -4,6 +4,17 @@ load("//pkgs/drivers:kmod.bzl", "kmod")
 
 package(default_visibility = ["//visibility:public"])
 
+# Compile the kernel branches of the in-development USB runtime. This object
+# has no native USB publication backend and must never be loaded or packaged.
+kmod(
+    name = "linuxdrv_usb_compile_test",
+    testonly = True,
+    srcs = ["s:compat/linuxkpi/kbi_providers/linuxdrv_usb.c"],
+    archs = ["amd64"],
+    export_syms_kind = "yes",
+    tags = ["manual"],
+)
+
 kmod(
     name = "linuxdrv_loader",
     srcs = [
