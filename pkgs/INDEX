@@ -96,6 +96,9 @@ boot/libbearssl	//pkgs/boot/libbearssl	daemonarchy:pkgs/boot/libbearssl			boot, 
 boot/libefivar	//pkgs/boot/libefivar	freebsd-src:lib/libefivar	src:lib/libefivar		EFI variables
 boot/libpe	//pkgs/boot/libpe	daemonarchy:pkgs/boot/libpe			boot, EFI and secure boot tooling (new category: ports has none)
 boot/libsecureboot	//pkgs/boot/libsecureboot	daemonarchy:pkgs/boot/libsecureboot			boot, EFI and secure boot tooling (new category: ports has none)
+boot/pnglite	//pkgs/boot/pnglite	daemonarchy:pkgs/boot/pnglite			contrib/pnglite: the PNG reader of the boot loader (stand/liblua, stand/efi/loader), imported from the pre-monorepo tree.
+boot/stand	//pkgs/boot/stand	daemonarchy:pkgs/boot/stand			Native Bazel rules for stand/ (Daemonarchy 1.7): the amd64 UEFI boot loader (loader.efi, Lua interpreter, ZFS, GELI, UFS, FAT, NFS, TFTP)
+boot/terminus	//pkgs/boot/terminus	daemonarchy:pkgs/boot/terminus			contrib/terminus: the console font of the boot loader (stand/efi/loader converts ter-u16b.bdf with vtfontcvt).
 cad/iverilog	//pkgs/cad/iverilog	freebsd-ports:cad/iverilog	cad/iverilog		not yet imported; lands in its ports category
 cad/kicad-library-templates-devel	//pkgs/cad/kicad-library-templates-devel	freebsd-ports:cad/kicad-library-templates-devel	cad/kicad-library-templates-devel		not yet imported; lands in its ports category
 chinese/auto-tw-l10n	//pkgs/chinese/auto-tw-l10n	freebsd-ports:chinese/auto-tw-l10n	chinese/auto-tw-l10n		not yet imported; lands in its ports category
