@@ -2974,6 +2974,116 @@ frames, sleep/wake and performance acceptance remain open. Existing Literate AI
 and documentation gate failures remain disclosed; no passing lifecycle receipt
 or complete-platform acceptance is fabricated.
 
+## Native dependency ordering prerequisite, 2026-12-26
+
+The retained split T2 source creates a stateless dependency from Core to NVMe
+function 0, which must remain bus master until transport state has been saved
+and be restored before transport wake. Its audio/VHCI clients create managed
+`PM_RUNTIME | AUTOREMOVE_CONSUMER` links. Client release deliberately does not
+call `device_link_del` on those managed links. These require both real native
+power ordering and consumer-first driver removal; retaining two pointers alone
+would not implement them.
+
+The original patch archive and driver patch still match the hashes in the
+selected source manifest. The archive is retained whole; independently
+inspected additions do not replace it. No Linux implementation is linked into
+the following BSD native dependency machinery.
+
+The version-1 `device_dependency` kernel interface supplies explicit sibling
+supplier/consumer dependencies under the newbus topology lock. It rejects
+self-links, unsupported flags, cross-bus dependencies and cycles. Its stable
+ordering retains the native preference wherever dependencies allow it. PCI
+applies its critical-class preference before this dependency ordering, so that
+preference cannot put a consumer ahead of a required supplier. Generic suspend
+uses consumer-first order and rolls back only its successful suffix; generic
+resume uses supplier-first order. Buses without dependencies retain their
+allocation-free generic suspend/resume path.
+
+Managed native dependencies detach bound consumers before a supplier, propagate
+consumer refusal, and refuse supplier removal while a consumer is still
+attaching. Reentrant detach and new edges to detaching endpoints are refused
+throughout the native detach callback. Child deletion invalidates endpoint
+pointers while retaining the owner's opaque handle until it is deleted, so a
+late handle release does not inspect a freed native device. Graph allocations
+use `M_NOWAIT` with full error unwind: waiting could release Giant and invalidate
+the endpoint/topology snapshot. This is a native prerequisite. The Linux
+`device_link_add`/`device_link_del` imports are still not exported; canonical
+Linux endpoint lifetimes, managed link cleanup and the PCI/Core adapter remain
+required. The distinct missing kernel-import count therefore remains thirty.
+
+Validation of the selected snapshot:
+
+- Controller and native ASan/UBSan exercise the exact extracted native graph
+  implementation with a host shim, one hundred randomized DAG rounds and five
+  thousand edge attempts, cycle rejection, order, managed detach/refusal and
+  endpoint invalidation. Allocation-failure injection checks all four add
+  allocation sites and both sort sites, preserving the prior graph/input order.
+  This algorithm check does not replace native kernel execution.
+- Twenty-two native module/helper targets build. The existing nineteen Bazel
+  tests pass from cache; no execution of those unchanged tests is claimed.
+- The new manual `linuxdrv_dependency_test` creates and attaches real synthetic
+  newbus devices. It tests baseline order, a dependency chain, duplicate
+  independent handles, invalid/cyclic/cross-bus requests, reverse suspension,
+  supplier-first resume, a failed suspension's precise rollback, consumer-first
+  managed detach, refusal/retry, recursive detach, link insertion during
+  teardown, supplier removal during an actual consumer attach callback, and
+  handle release after endpoint deletion. KLD reload repeats the suite.
+- A real ACPI device-only cycle creates an explicit dependency opposite to the
+  QEMU PCI devices' default order. Its Linux-target callbacks must observe
+  `P0P1S0S1R1R0C1C0`, while completion still witnesses topology locking and a
+  stopped user process. This exercises the native PCI path. It is not a
+  physical sleep/wake or T2 driver acceptance result.
+
+The initial module analysis rejected a missing `l:` source prefix; the corrected
+native build passes. The first guest then rejected the new fixture at its
+loader-owned sysctl symbol because the fixture lacked a direct loader dependency.
+The final fixture declares Loader 3 explicitly. That failed guest, its initial
+image (`33ea553e2121eb3e43a34de56759a13b0f2a26c2dcb69dcec8b5c3307c024a3b`),
+serial log and nonpassing runner receipt are retained; the owned guest was stopped. Its failed result and original source snapshot are
+retained. The first native kernel snapshot is also retained separately from
+the final detach/probe/allocation guards. Selected artifact identities and
+final native/guest results are recorded below.
+
+Physical T2 takeover, speaker/headphone routing and listening, camera frames,
+USB HCD/URB ownership, IRQ masking, managed Linux links, full initialization and
+performance remain open. Native BCE retains physical ownership; the Mac still
+does not resolve. Existing Literate AI and documentation gate failures remain
+disclosed. This checkpoint does not change the installed Literate AI 1.6.0
+runtime or fabricate passing lifecycle receipts.
+
+The final native build `1798356494-333dbfdb` passes twenty-two targets in
+32.48 seconds. Native algorithm/snapshot task `1798355887-9ce353a1` passes;
+the production graph is unchanged by the subsequent fixture dependency/sentinel
+corrections. Regression task `1798355648-81cda5b3` passes nineteen cached tests
+and the index. Kernel task `1798355375-535824f8` passes the first snapshot;
+`1798356175-633630ce` passes the final 55,078-input snapshot in 99.24 seconds,
+with 17,570 cached actions and five executed/internal actions, under the existing
+jobs=2/memory=1024/JVM=512 limits. Image task `1798356535-e8791c06` passes.
+The final two-CPU PCIe QEMU guest exits zero with both new dependency suites,
+the ACPI ordering witness, PCI/ALSA unload/reload and all prior namespace,
+IRQ/EDU INTx/MSI, DMA/SG, exact 65,536-byte PCM, fault/reopen, jack, clock/NTP
+and writable-ZFS regressions. No panic or sleep/lock-order warning is accepted.
+
+Selected SHA-256 identities (image measured before boot):
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Guest image | `eebec54f3b2cb44303860ea5f1db8a56f1a3a2e355a8496958ea4ce0317ab306` |
+| Selected kernel | `dfc95de9f1f8144b393a422b7c5bb07f6df50b4b5690f28fff8d7b72d42a0c52` |
+| Matching full kernel | `8861a6d89fa6e737e3091250961b2d012e63f8fe2fec2f07f0e233668bfae0c0` |
+| Matching kernel debug | `96e5ccc77aa2ce4232946bef0ac82d1a90df36514b15ed444098ef55b619b6e0` |
+| Core provider | `90a7e3eb7016fca2e8434e30bf0dc16577acbf2c336635357e09320428fd379b` |
+| PCI 5 provider | `fd3babc26138db80c7d1f6774e2ee42abfe09e180c7c946e0ce601540db0dde5` |
+| ALSA provider | `0572d94a25e4f474b0644ba0ba699be2ca778e8cdba9a47b5bb2321e3135f17c` |
+| Loader | `c6ec8ec643537baee3cb8f63b695fbc810628a7edac044f6bc501e040c108162` |
+| Native dependency fixture | `91bfabb2644750d19dd0290f4c40ce2a298a46a73d8f5e3cb56aaf8e2c7e92ec` |
+| Native PM fixture | `0d45d81923181fd159e94e6041d08b9da88bc1e84fcc97cf1b092ed745400f89` |
+
+The final compatibility snapshot retains 40,693 inputs. Documentation
+synchronization verifies that snapshot and the separately frozen 55,078 kernel
+inputs, then compares all twenty-two selected module/helper outputs and the
+staged kernel exactly. Raw worker logs and private addresses remain uncommitted.
+
 ## Remaining implementation and acceptance
 
 1. Qualify real T2 PCM buffering/routing and USB asynchronous buffer/callback

@@ -7,6 +7,7 @@
 #include <sys/module.h>
 #include <sys/proc.h>
 #include <sys/bus.h>
+#include <sys/device_dependency.h>
 #include <sys/lock.h>
 #include <sys/mutex.h>
 #include <sys/eventhandler.h>
@@ -24,6 +25,7 @@ static device_t native[2];
 static struct linuxdrv_loader_ctx *ctx;
 static struct linuxdrv_loaded_module *module;
 static eventhandler_tag resume_tag;
+static struct device_dependency *acpi_dependency;
 SYSCTL_DECL(_compat_linuxdrv);
 SYSCTL_INT(_compat_linuxdrv,OID_AUTO,pm_test_passed,CTLFLAG_RD,&passed,0,"Native PCI PM fixture passed");
 SYSCTL_INT(_compat_linuxdrv,OID_AUTO,pm_acpi_test_passed,CTLFLAG_RD,&acpi_passed,0,"ACPI device-only completion before users passed");
@@ -86,6 +88,7 @@ static int open_fixture(void)
 static int close_fixture(void)
 {
     int error=0;
+    bus_topo_lock();device_dependency_del(acpi_dependency);acpi_dependency=NULL;bus_topo_unlock();
     if(module) { error=linuxdrv_module_unload(module);if(!error)module=NULL; }
     if(!error && (removes!=2 || exits!=(mode==5 ? 0U : 1U) || linuxdrv_pci_device_count() || linuxdrv_pci_driver_count()))error=EIO;
     if(ctx && !module) { int e=linuxdrv_loader_ctx_destroy(ctx);if(!e)ctx=NULL;if(!error)error=e; }
@@ -122,9 +125,10 @@ static void actual_resume(void *argument,enum power_stype stype)
 {
     int success=0;(void)argument;(void)stype;
     if(!__atomic_load_n(&acpi_running,__ATOMIC_ACQUIRE))return;
-    if(complete_witness==2 && !linuxdrv_pci_pm_active() && !strcmp(events,"P0P1S1S0R0R1C1C0")) {
+    if(complete_witness==2 && !linuxdrv_pci_pm_active() && !strcmp(events,"P0P1S0S1R1R0C1C0")) {
         success=1;
         printf("NATIVE_ACPI_ALL_PREPARE_DEVICE_RESUME_COMPLETE_BEFORE_USERS_PASS\n");
+        printf("NATIVE_ACPI_EXPLICIT_DEPENDENCY_REVERSES_DEFAULT_PCI_POWER_ORDER_PASS\n");
     } else printf("NATIVE_ACPI_POWER_PHASE_FAIL witness=%d active=%d events=%s\n",complete_witness,linuxdrv_pci_pm_active(),events);
     __atomic_store_n(&acpi_running,0,__ATOMIC_RELEASE);
     if(success)__atomic_store_n(&acpi_passed,1,__ATOMIC_RELEASE);
@@ -166,6 +170,9 @@ static int modevent(module_t mod __unused,int type,void *argument __unused)
         if(error) { printf("linuxdrv_pm_test: failed mode=%d error=%d\n",mode,error);return ctx || module ? 0 : (error<0 ? -error : error); }
     }
     mode=6;error=open_fixture();
+    if(!error) {
+        bus_topo_lock();error=device_dependency_add(native[0],native[1],0,&acpi_dependency);bus_topo_unlock();
+    }
     if(!error) {
         resume_tag=EVENTHANDLER_REGISTER(power_resume,actual_resume,NULL,EVENTHANDLER_PRI_LAST);
         if(!resume_tag)error=ENOMEM;

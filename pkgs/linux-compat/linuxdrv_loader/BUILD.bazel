@@ -450,3 +450,13 @@ kmod(
     export_syms_kind = "no",
     tags = ["manual"],
 )
+
+kmod(
+    name = "linuxdrv_dependency_test",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:native_dependency_probe.c", "g:bus_if.h", "g:device_if.h"],
+    m_files = {"bus_if": "kern/bus_if.m", "device_if": "kern/device_if.m"},
+    export_syms_kind = "no",
+    tags = ["manual"],
+)
