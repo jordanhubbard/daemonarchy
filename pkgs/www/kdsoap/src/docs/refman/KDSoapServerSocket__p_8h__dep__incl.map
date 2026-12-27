@@ -1,0 +1,13 @@
+<map id="KDSoapServerSocket_p.h" name="KDSoapServerSocket_p.h">
+<area shape="rect" id="Node000001" title=" " alt="" coords="520,5,695,31"/>
+<area shape="rect" id="Node000002" href="$KDSoapDelayedResponseHandle_8cpp.html" title=" " alt="" coords="5,79,249,104"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="511,36,209,81,208,75,511,31"/>
+<area shape="rect" id="Node000003" href="$KDSoapServerObjectInterface_8cpp.html" title=" " alt="" coords="273,79,496,104"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="556,38,423,81,421,76,554,33"/>
+<area shape="rect" id="Node000004" href="$KDSoapServerSocket_8cpp.html" title=" " alt="" coords="520,79,695,104"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="610,46,610,78,605,78,605,46"/>
+<area shape="rect" id="Node000005" href="$KDSoapServerThread_8cpp.html" title=" " alt="" coords="719,79,893,104"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="656,34,774,76,772,81,654,39"/>
+<area shape="rect" id="Node000006" href="$KDSoapSocketList_8cpp.html" title=" " alt="" coords="917,79,1076,104"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="689,31,931,75,930,81,688,37"/>
+</map>

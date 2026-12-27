@@ -1,0 +1,7 @@
+<map id="KDSoapServerThread" name="KDSoapServerThread">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,152,155,177"/>
+<area shape="rect" id="Node000002" href="/usr/share/doc/qt5/qtcore/qtcore.tags$qthread.html" title=" " alt="" coords="44,79,116,104"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="83,120,83,151,77,151,77,120"/>
+<area shape="rect" id="Node000003" href="/usr/share/doc/qt5/qtcore/qtcore.tags$qobject.html" title=" " alt="" coords="45,5,115,31"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="83,46,83,78,77,78,77,46"/>
+</map>

@@ -1,0 +1,32 @@
+<map id="KDSoapEndpointReference.h" name="KDSoapEndpointReference.h">
+<area shape="rect" id="Node000001" title=" " alt="" coords="593,5,787,31"/>
+<area shape="rect" id="Node000002" href="$KDSoapGlobal_8h.html" title=" " alt="" coords="5,159,124,185"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="639,34,137,155,125,158,124,152,136,149,638,29"/>
+<area shape="rect" id="Node000004" href="$KDSoapValue_8h.html" title=" " alt="" coords="557,79,671,104"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="679,33,640,70,636,66,675,29"/>
+<area shape="rect" id="Node000014" title=" " alt="" coords="696,79,839,104"/>
+<area shape="poly" id="edge14_Node000001_Node000014" title=" " alt="" coords="705,29,745,66,741,70,701,33"/>
+<area shape="rect" id="Node000015" title=" " alt="" coords="863,79,930,104"/>
+<area shape="poly" id="edge15_Node000001_Node000015" title=" " alt="" coords="726,29,849,71,848,76,724,34"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,240,124,265"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="67,185,67,225,62,225,62,185"/>
+<area shape="poly" id="edge4_Node000004_Node000002" title=" " alt="" coords="557,100,369,120,253,135,137,155,122,158,121,153,136,149,252,130,369,114,556,95"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="149,159,247,185"/>
+<area shape="poly" id="edge5_Node000004_Node000005" title=" " alt="" coords="557,103,421,123,260,155,249,157,248,152,259,149,420,118,556,97"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="271,159,373,185"/>
+<area shape="poly" id="edge6_Node000004_Node000006" title=" " alt="" coords="566,107,385,155,377,157,375,152,384,149,565,102"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="397,159,495,185"/>
+<area shape="poly" id="edge7_Node000004_Node000007" title=" " alt="" coords="590,107,487,155,484,150,587,102"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="520,159,708,185"/>
+<area shape="poly" id="edge8_Node000004_Node000008" title=" " alt="" coords="617,104,617,144,611,144,611,104"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="733,159,845,185"/>
+<area shape="poly" id="edge9_Node000004_Node000009" title=" " alt="" coords="642,102,749,150,747,155,639,107"/>
+<area shape="rect" id="Node000010" title=" " alt="" coords="869,159,988,185"/>
+<area shape="poly" id="edge10_Node000004_Node000010" title=" " alt="" coords="664,102,857,149,869,152,868,158,856,155,663,107"/>
+<area shape="rect" id="Node000011" title=" " alt="" coords="1012,159,1128,185"/>
+<area shape="poly" id="edge11_Node000004_Node000011" title=" " alt="" coords="672,100,684,101,843,123,912,133,1001,149,1015,152,1014,158,1000,155,912,138,842,128,683,107,671,105"/>
+<area shape="rect" id="Node000012" title=" " alt="" coords="1153,152,1366,192"/>
+<area shape="poly" id="edge12_Node000004_Node000012" title=" " alt="" coords="672,100,684,101,810,116,909,125,1138,149,1138,154,909,131,809,122,683,107,671,105"/>
+<area shape="rect" id="Node000013" title=" " alt="" coords="1390,159,1465,185"/>
+<area shape="poly" id="edge13_Node000004_Node000013" title=" " alt="" coords="672,100,684,101,789,111,879,115,1033,114,1106,114,1185,119,1274,130,1379,149,1386,151,1385,157,1377,155,1274,135,1185,124,1106,120,1033,119,879,120,789,116,683,107,671,105"/>
+</map>

@@ -1,0 +1,14 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/qca-2.3.12.tar.xz",
+ "version": "2.3.12",
+ "license": "LGPL21",
+ "origin": "devel/qca",
+ "package": "//pkgs/devel/qca",
+ "tarball_sha256": "d4a2b3aa0272d73ea0c4cd2140960177fa34ddc2030e59a48ecfb80c757572c3",
+ "imported_patches": [
+  "patches/patch-plugins_qca-botan_CMakeLists.txt",
+  "patches/patch-plugins_qca-ossl_qca-ossl.cpp"
+ ],
+ "result_digest": "a2f3eb606eb090abfd9287d9028390b8ed1cffd1516f1d36e0593b6c1b8a7c6b",
+ "dropped_build_files": []
+}

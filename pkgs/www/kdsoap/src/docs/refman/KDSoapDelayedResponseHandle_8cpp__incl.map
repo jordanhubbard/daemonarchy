@@ -1,0 +1,25 @@
+<map id="KDSoapDelayedResponseHandle.cpp" name="KDSoapDelayedResponseHandle.cpp">
+<area shape="rect" id="Node000001" title=" " alt="" coords="495,5,739,31"/>
+<area shape="rect" id="Node000002" href="$KDSoapDelayedResponseHandle_8h.html" title=" " alt="" coords="166,79,397,104"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="561,34,353,78,352,72,560,29"/>
+<area shape="rect" id="Node000006" href="$KDSoapServerSocket__p_8h.html" title=" " alt="" coords="457,79,631,104"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="607,33,569,70,565,66,603,29"/>
+<area shape="rect" id="Node000011" title=" " alt="" coords="655,79,729,104"/>
+<area shape="poly" id="edge10_Node000001_Node000011" title=" " alt="" coords="632,29,671,66,667,70,628,33"/>
+<area shape="rect" id="Node000012" title=" " alt="" coords="753,79,855,104"/>
+<area shape="poly" id="edge11_Node000001_Node000012" title=" " alt="" coords="650,29,760,70,758,75,648,34"/>
+<area shape="rect" id="Node000003" href="$KDSoapServerGlobal_8h.html" title=" " alt="" coords="5,152,163,177"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="249,107,132,149,130,144,247,102"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="187,152,375,177"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="284,104,284,136,279,136,279,104"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="25,225,143,251"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="87,178,87,209,81,209,81,178"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="399,152,473,177"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="527,107,468,145,465,141,524,102"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="497,152,591,177"/>
+<area shape="poly" id="edge7_Node000006_Node000008" title=" " alt="" coords="547,104,547,136,541,136,541,104"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="615,152,707,177"/>
+<area shape="poly" id="edge8_Node000006_Node000009" title=" " alt="" coords="565,102,630,142,628,146,563,107"/>
+<area shape="rect" id="Node000010" title=" " alt="" coords="731,152,789,177"/>
+<area shape="poly" id="edge9_Node000006_Node000010" title=" " alt="" coords="581,102,717,147,716,152,580,107"/>
+</map>

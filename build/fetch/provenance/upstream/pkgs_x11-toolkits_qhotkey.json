@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/Skycoder42/QHotkey/tar.gz/1.5.0-7-gcd72a01",
+ "version": "1.5.0-7-gcd72a01",
+ "license": "BSD3CLAUSE",
+ "origin": "x11-toolkits/qhotkey",
+ "package": "//pkgs/x11-toolkits/qhotkey",
+ "tarball_sha256": "04d1632a8f8878f1bb19ca4aec1c9f0e0868b5cac9743682dcc7c767f45bf26c",
+ "imported_patches": [],
+ "result_digest": "19dfe3e659e34f7a2207902ec58dfe5f3a59e98ed4169ffb9c4196d21f35f561",
+ "dropped_build_files": []
+}

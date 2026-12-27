@@ -1,0 +1,13 @@
+<map id="KDSoapServerSocket" name="KDSoapServerSocket">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,372,156,397"/>
+<area shape="rect" id="Node000002" href="/usr/share/doc/qt5/qtnetwork/qtnetwork.tags$qsslsocket.html" title=" " alt="" coords="35,299,127,324"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="83,340,83,371,78,371,78,340"/>
+<area shape="rect" id="Node000003" href="/usr/share/doc/qt5/qtnetwork/qtnetwork.tags$qtcpsocket.html" title=" " alt="" coords="34,225,127,251"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="83,266,83,298,78,298,78,266"/>
+<area shape="rect" id="Node000004" href="/usr/share/doc/qt5/qtnetwork/qtnetwork.tags$qabstractsocket.html" title=" " alt="" coords="19,152,142,177"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="83,193,83,225,78,225,78,193"/>
+<area shape="rect" id="Node000005" href="/usr/share/doc/qt5/qtcore/qtcore.tags$qiodevice.html" title=" " alt="" coords="37,79,124,104"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="83,120,83,151,78,151,78,120"/>
+<area shape="rect" id="Node000006" href="/usr/share/doc/qt5/qtcore/qtcore.tags$qobject.html" title=" " alt="" coords="45,5,116,31"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="83,46,83,78,78,78,78,46"/>
+</map>
