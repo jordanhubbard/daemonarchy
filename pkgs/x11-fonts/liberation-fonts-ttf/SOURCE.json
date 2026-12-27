@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/liberation-fonts-ttf-2.1.5.tar.gz",
+ "sha256": "7191c669bf38899f73a2094ed00f7b800553364f90e2637010a69c0e268f25d0",
+ "strip_prefix": "liberation-fonts-ttf-2.1.5",
+ "version": "2.1.5",
+ "license": "OFL11",
+ "origin": "x11-fonts/liberation-fonts-ttf",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "ef294d75098cfbedde5a74721c66df545c481501515733e7be8627801f8c2fba"
+}

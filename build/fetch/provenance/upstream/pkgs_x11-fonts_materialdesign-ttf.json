@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/Templarian/MaterialDesign-Webfont/tar.gz/v7.4.47",
+ "version": "v7.4.47",
+ "license": "APACHE20",
+ "origin": "x11-fonts/materialdesign-ttf",
+ "package": "//pkgs/x11-fonts/materialdesign-ttf",
+ "tarball_sha256": "c93bc0ab667df1e4ac57aca977e72f894e4ed6f57430090bd887f0ced40676ae",
+ "imported_patches": [],
+ "result_digest": "44007571def607f876beeed0450340d0d4252c66b2934d9fed9523f44afd7b19",
+ "dropped_build_files": []
+}

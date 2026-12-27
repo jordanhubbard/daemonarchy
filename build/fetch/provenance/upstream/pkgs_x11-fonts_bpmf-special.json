@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/bpmf-special-1.500/BpmfSpecial.zip",
+ "version": "1.500",
+ "license": "APACHE20 OFL11",
+ "origin": "x11-fonts/bpmf-special",
+ "package": "//pkgs/x11-fonts/bpmf-special",
+ "tarball_sha256": "a54839ee922b7edafdd8cd5fd3d8b40810adac8110704b220e0770addf0d9dff",
+ "imported_patches": [],
+ "result_digest": "1de3af738722de5765eebd099dc5d917ef6e25e62fc6986a25f83deb35e2e33f",
+ "dropped_build_files": []
+}

@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/texgyrebonum-math-1005.zip",
+ "sha256": "8f8dc6f52ff838201f581f20b4ab634508e6d4b1e2745fe5d6b7732e1df73290",
+ "strip_prefix": "texgyrebonum-math-1005",
+ "version": "1.005",
+ "license": "GFL",
+ "origin": "x11-fonts/font-tex-gyre-bonum-math",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "c041c66f3cf8645f8f33c9d49c72505d2535361853caebaeb380f70a31d810e0"
+}

@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/hunspell/ti_ER-20090911.zip",
+ "version": "20090911",
+ "license": "",
+ "origin": "textproc/ti-hunspell",
+ "package": "//pkgs/textproc/ti-hunspell",
+ "tarball_sha256": "81880aa7ab2ae91603ab5cfd5b02f1afa1cbac97f17154f9e8a5bf13f0491733",
+ "imported_patches": [],
+ "result_digest": "38cef7e2bf1b1006640865785e378c33a38f81a22a4f1ef17ffdc58f59c1eda1",
+ "dropped_build_files": []
+}

@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/grep-3.12.tar.xz",
+ "version": "3.12",
+ "license": "GPLv3+",
+ "origin": "textproc/gnugrep",
+ "package": "//pkgs/textproc/gnugrep",
+ "tarball_sha256": "2649b27c0e90e632eadcd757be06c6e9a4f48d941de51e7c0f83ff76408a07b9",
+ "imported_patches": [
+  "patches/patch-configure"
+ ],
+ "result_digest": "2ba9c33b7c9f373c86109bb00320ec29a8f6ea44c389a004d5481cbcf301583e",
+ "dropped_build_files": []
+}

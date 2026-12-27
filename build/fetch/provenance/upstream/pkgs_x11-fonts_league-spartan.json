@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/LeagueSpartan-2.220.tar.xz",
+ "version": "2.220",
+ "license": "OFL11",
+ "origin": "x11-fonts/league-spartan",
+ "package": "//pkgs/x11-fonts/league-spartan",
+ "tarball_sha256": "141a96e215554871504dca16be159901bbb0d56f3a84224f39fe472c7ab4ef47",
+ "imported_patches": [],
+ "result_digest": "e10f2b5269ce9833ae826c1c3ce0a658013d28725e0515b556af369e9fd7103b",
+ "dropped_build_files": []
+}
