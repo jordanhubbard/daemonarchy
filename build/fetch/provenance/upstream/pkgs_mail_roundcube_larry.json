@@ -1,0 +1,11 @@
+{
+  "url": "http://distcache.freebsd.org/ports-distfiles/roundcube-larry-1.6.1-3-g03ccd35_GH0.tar.gz",
+  "version": "1.6.1-3",
+  "license": "GPL-3.0-or-later",
+  "origin": "mail/roundcube-larry",
+  "package": "//pkgs/mail/roundcube-larry",
+  "tarball_sha256": "457f49e530d460e115f78464949dbf075573e92318d6de0a2e7cfd45d3bfa528",
+  "imported_patches": [],
+  "result_digest": "e5ad11c684a1088e0c299313f1fc02e3615e5f8660dee23a9adfad99a72d2d23",
+  "dropped_build_files": []
+}

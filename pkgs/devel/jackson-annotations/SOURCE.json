@@ -1,0 +1,13 @@
+{
+ "kind": "file",
+ "name": "jackson-annotations-2.22.jar",
+ "url": "https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-annotations/2.22/jackson-annotations-2.22.jar",
+ "sha256": "21ddb598807d3a51a876704eb979d9296e1c6a6f47ab1826ff88c6d6a127a2d0",
+ "version": "2.22",
+ "license": "Apache-2.0",
+ "origin": "devel/jackson-annotations",
+ "patches": [],
+ "result_digest": "97c998ef4470c640c189275994d773c9d548b5ad8ea5e5e042d19450317388cb",
+ "bazel_archive": true,
+ "note": "reference component: the upstream jar, pinned by sha256 and installed as it is (the port is NO_BUILD)"
+}

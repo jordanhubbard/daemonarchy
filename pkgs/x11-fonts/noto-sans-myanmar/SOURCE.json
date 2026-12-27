@@ -1,0 +1,308 @@
+{
+  "kind": "files",
+  "files": [
+    {
+      "name": "LICENSE",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/LICENSE",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/LICENSE"
+      ],
+      "sha256": "f2095b08bed08b23a6fe26112fcd679a2bee3f002eef077eb05d215ed1051bd8"
+    },
+    {
+      "name": "NotoSansMyanmar-Black.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-Black.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-Black.ttf"
+      ],
+      "sha256": "42e8ce9e30184cc2241f25aeccbde93fdfb522ea749c3534907472a9308ab3f3"
+    },
+    {
+      "name": "NotoSansMyanmar-Bold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-Bold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-Bold.ttf"
+      ],
+      "sha256": "99a8c6768416747653232ded39292e789ca579f4272adfb2886f6aa219d20302"
+    },
+    {
+      "name": "NotoSansMyanmar-Condensed.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-Condensed.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-Condensed.ttf"
+      ],
+      "sha256": "5857cffb0c127d13ded4c02cb603522147908d14e7b4c42329e153921f38049a"
+    },
+    {
+      "name": "NotoSansMyanmar-CondensedBlack.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-CondensedBlack.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-CondensedBlack.ttf"
+      ],
+      "sha256": "a72159915607be24360d0a553c767e86c41f5ee34cd42032d53c93e25799947d"
+    },
+    {
+      "name": "NotoSansMyanmar-CondensedBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-CondensedBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-CondensedBold.ttf"
+      ],
+      "sha256": "e6c78d8c792b5516051d3d40cd88596e15230d6dc03cfa7b0c8fe7c920beffdf"
+    },
+    {
+      "name": "NotoSansMyanmar-CondensedExtraBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-CondensedExtraBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-CondensedExtraBold.ttf"
+      ],
+      "sha256": "cd706df037685164462b5a0895e1dccdc223900cec504a4872b4923715241098"
+    },
+    {
+      "name": "NotoSansMyanmar-CondensedExtraLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-CondensedExtraLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-CondensedExtraLight.ttf"
+      ],
+      "sha256": "e5c2d72335af02f071ec468bce855e12e48144d3bc1cb3b251521b5b62ce8cc3"
+    },
+    {
+      "name": "NotoSansMyanmar-CondensedLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-CondensedLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-CondensedLight.ttf"
+      ],
+      "sha256": "cf79b22755b155f879134eb5eb320fb256844049f97e2fa9721f0377b7297dbc"
+    },
+    {
+      "name": "NotoSansMyanmar-CondensedMedium.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-CondensedMedium.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-CondensedMedium.ttf"
+      ],
+      "sha256": "2240339137e047e589f6bd3009230f0874d2af04f99733d6012b882dbf405d80"
+    },
+    {
+      "name": "NotoSansMyanmar-CondensedSemiBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-CondensedSemiBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-CondensedSemiBold.ttf"
+      ],
+      "sha256": "a6cd6e886114cd4fd75439d3af6fa9496d07c602491711288f930c016d94923b"
+    },
+    {
+      "name": "NotoSansMyanmar-CondensedThin.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-CondensedThin.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-CondensedThin.ttf"
+      ],
+      "sha256": "a741046aad2b72afa2c16888d916ba4533322c1b913ebe55149d1e2a5ce8a643"
+    },
+    {
+      "name": "NotoSansMyanmar-ExtraBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-ExtraBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-ExtraBold.ttf"
+      ],
+      "sha256": "7f89f3d0fcb08e88b62bc0b49cd36c3d1d41036317e2c23d1ea8f3deaf58d1ec"
+    },
+    {
+      "name": "NotoSansMyanmar-ExtraCondensed.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-ExtraCondensed.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-ExtraCondensed.ttf"
+      ],
+      "sha256": "efd66ee2145b7c3d7f5e11d9b42a5d9d7908a59c86744c5f630b98a905c4d927"
+    },
+    {
+      "name": "NotoSansMyanmar-ExtraCondensedBlack.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-ExtraCondensedBlack.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-ExtraCondensedBlack.ttf"
+      ],
+      "sha256": "3116227982a5d3a98e425c1d78306dd08e3725b6f6f68e69fb2dce64d5d46469"
+    },
+    {
+      "name": "NotoSansMyanmar-ExtraCondensedBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-ExtraCondensedBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-ExtraCondensedBold.ttf"
+      ],
+      "sha256": "04982777f2483a192efcd7c68eed238cbd5c6b0390898e27e90cb4f960193bf0"
+    },
+    {
+      "name": "NotoSansMyanmar-ExtraCondensedExtraBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-ExtraCondensedExtraBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-ExtraCondensedExtraBold.ttf"
+      ],
+      "sha256": "b9306c675f394d3ac4d10f3d4dbdb0c41027e97bed2e3dade449d8ff4219cf73"
+    },
+    {
+      "name": "NotoSansMyanmar-ExtraCondensedExtraLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-ExtraCondensedExtraLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-ExtraCondensedExtraLight.ttf"
+      ],
+      "sha256": "040a0e9b2271b04852326c00f91b2c0911a6d2f9e1a702e9b1c881563ff62665"
+    },
+    {
+      "name": "NotoSansMyanmar-ExtraCondensedLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-ExtraCondensedLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-ExtraCondensedLight.ttf"
+      ],
+      "sha256": "acd10ab9572d29d6afc16f4c75575a8bb1ba358d47667671b8a44131dd7741a0"
+    },
+    {
+      "name": "NotoSansMyanmar-ExtraCondensedMedium.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-ExtraCondensedMedium.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-ExtraCondensedMedium.ttf"
+      ],
+      "sha256": "653fb83deaf982c3deac4d24df0e8702d42dd966ce26a7501cab0b41f27f0611"
+    },
+    {
+      "name": "NotoSansMyanmar-ExtraCondensedSemiBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-ExtraCondensedSemiBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-ExtraCondensedSemiBold.ttf"
+      ],
+      "sha256": "059a5fb61bb3c31efed24bd7d6b532a18378121e92273badf353beb19d418b72"
+    },
+    {
+      "name": "NotoSansMyanmar-ExtraCondensedThin.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-ExtraCondensedThin.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-ExtraCondensedThin.ttf"
+      ],
+      "sha256": "279cf36c10f4959ee9043b0435fae493aa7cf0ba3cfe55449328ca57f8262575"
+    },
+    {
+      "name": "NotoSansMyanmar-ExtraLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-ExtraLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-ExtraLight.ttf"
+      ],
+      "sha256": "2de37c17523b1714790352057697e32b6b025a826143efa9f61ccbd39010a4df"
+    },
+    {
+      "name": "NotoSansMyanmar-Light.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-Light.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-Light.ttf"
+      ],
+      "sha256": "c02c315a4993c7a31c4531a8e4ba4e44da1bf21ac2a3ea74ed5e418f7a0b8196"
+    },
+    {
+      "name": "NotoSansMyanmar-Medium.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-Medium.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-Medium.ttf"
+      ],
+      "sha256": "7d6828dcd79091e31abc4e10750db707f1a19562b57b5f1188163a9872225b68"
+    },
+    {
+      "name": "NotoSansMyanmar-Regular.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-Regular.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-Regular.ttf"
+      ],
+      "sha256": "fafce4db400bc0b214907ccdbfb0ad2f18a57bfefd08c8a571830b84088cf2fc"
+    },
+    {
+      "name": "NotoSansMyanmar-SemiBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-SemiBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-SemiBold.ttf"
+      ],
+      "sha256": "295f7853785f969547869202f634d8935cd857ad4c55f427a4ac3abda0adce87"
+    },
+    {
+      "name": "NotoSansMyanmar-SemiCondensed.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-SemiCondensed.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-SemiCondensed.ttf"
+      ],
+      "sha256": "2f39125cbb5f3afada4396d8d9c19227d157535eb0df3afc1954fa707f809922"
+    },
+    {
+      "name": "NotoSansMyanmar-SemiCondensedBlack.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-SemiCondensedBlack.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-SemiCondensedBlack.ttf"
+      ],
+      "sha256": "f678213275c09a17846b8fd1554be1043cdf9a2f1e5950f37ee27db1ec359435"
+    },
+    {
+      "name": "NotoSansMyanmar-SemiCondensedBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-SemiCondensedBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-SemiCondensedBold.ttf"
+      ],
+      "sha256": "990f245d06a574c5cd47d5e2556f7594b3d60ef1137a8021773230c05bc88137"
+    },
+    {
+      "name": "NotoSansMyanmar-SemiCondensedExtraBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-SemiCondensedExtraBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-SemiCondensedExtraBold.ttf"
+      ],
+      "sha256": "05c6e12c1f787a553c6c19bb66021b71c5d1f0d62d480f13f551e1d84a628e6d"
+    },
+    {
+      "name": "NotoSansMyanmar-SemiCondensedExtraLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-SemiCondensedExtraLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-SemiCondensedExtraLight.ttf"
+      ],
+      "sha256": "df4af64208522e5af7227e23c4dbc49b213f7bdca20bcd21713f1cc9281c047a"
+    },
+    {
+      "name": "NotoSansMyanmar-SemiCondensedLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-SemiCondensedLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-SemiCondensedLight.ttf"
+      ],
+      "sha256": "1162c405a0075a9582fad9af179f8cc10143b13832e313d917b82e6dc41284b9"
+    },
+    {
+      "name": "NotoSansMyanmar-SemiCondensedMedium.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-SemiCondensedMedium.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-SemiCondensedMedium.ttf"
+      ],
+      "sha256": "5af87604ced7d8118aa7d685ebdf98805dcb70fbb3638521a0119ffa7d259cbf"
+    },
+    {
+      "name": "NotoSansMyanmar-SemiCondensedSemiBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-SemiCondensedSemiBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-SemiCondensedSemiBold.ttf"
+      ],
+      "sha256": "53fff05ee2b810cc519db0ba8507d8fa6a1b3380ffd2b10a99468d359ac67b48"
+    },
+    {
+      "name": "NotoSansMyanmar-SemiCondensedThin.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-SemiCondensedThin.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-SemiCondensedThin.ttf"
+      ],
+      "sha256": "510d26ec798eac7347db6ef73531b498713ed036d3dcc31bf9428f86dc8174da"
+    },
+    {
+      "name": "NotoSansMyanmar-Thin.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/NotoSansMyanmar-Thin.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.2.1/fonts/NotoSansMyanmar/hinted/ttf/NotoSansMyanmar-Thin.ttf"
+      ],
+      "sha256": "607e54a22387d94f12b7ee2a33470d003d808c7a5f2dba689552d3b67ce721e2"
+    }
+  ],
+  "version": "2.107",
+  "license": "OFL-1.1",
+  "origin": "x11-fonts/noto-sans-myanmar",
+  "patches": [],
+  "result_digest": "9166ff9ae31bb3f8afdadf9a792bf3e1c08463180dca9a8678e45c12aa4d95e1",
+  "bazel_archive": true,
+  "note": "reference component: the upstream font files, pinned by sha256 and installed as they are (the port is NO_BUILD)"
+}

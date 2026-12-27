@@ -1,0 +1,11 @@
+{
+  "url": "http://distcache.freebsd.org/ports-distfiles/Noto/SansSymbols/2.008/LICENSE",
+  "version": "2.008",
+  "license": "OFL-1.1",
+  "origin": "x11-fonts/noto-sans-symbols",
+  "package": "//pkgs/x11-fonts/noto-sans-symbols",
+  "tarball_sha256": "",
+  "imported_patches": [],
+  "result_digest": "bf114ee8a778434e9ee572b73f47934af7c6dcb6eb732287340bca3a8c8a0b5f",
+  "dropped_build_files": []
+}

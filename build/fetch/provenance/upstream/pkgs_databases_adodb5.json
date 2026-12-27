@@ -1,0 +1,11 @@
+{
+  "url": "http://distcache.freebsd.org/ports-distfiles/adodb-ADOdb-v5.22.12_GH0.tar.gz",
+  "version": "5.22.12",
+  "license": "BSD-3-Clause OR LGPL-2.1-or-later",
+  "origin": "databases/adodb5",
+  "package": "//pkgs/databases/adodb5",
+  "tarball_sha256": "fa4bf4156439dd26e69c02b68be5fe0850aae3091959a540bb0ace8f8a23340a",
+  "imported_patches": [],
+  "result_digest": "f14e273ca16c547d18a313e1babc79f89345555f7afc8652a2e99c415959b3b2",
+  "dropped_build_files": []
+}

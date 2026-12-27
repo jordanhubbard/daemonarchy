@@ -1,0 +1,31 @@
+{
+  "kind": "tarball",
+  "url": "https://codeload.github.com/biojppm/c4core/tar.gz/v0.2.7",
+  "sha256": "aa681af83bd2e02224cd05f89b815f5c090b8257420527a002b550ba45291f3e",
+  "strip_prefix": "c4core-0.2.7",
+  "version": "0.2.7",
+  "license": "MIT",
+  "origin": "devel/c4core",
+  "patch_strip": 0,
+  "patches": [],
+  "result_digest": "269363ef492e41ee8832414ffb7b854cdbebb2c0144a8e06826469517e70b544",
+  "bazel_archive": true,
+  "extra_archives": [
+    {
+      "url": "http://distcache.freebsd.org/ports-distfiles/biojppm-cmake-469017f_GH0.tar.gz",
+      "sha256": "c661f446525b4e61100fada2e1fa12c6dfe7e1cb33201a5a8f01667de40806c2",
+      "dir": "biojppm_cmake_469017f"
+    },
+    {
+      "url": "http://distcache.freebsd.org/ports-distfiles/biojppm-debugbreak-328e4ab_GH0.tar.gz",
+      "sha256": "7b0cc87a9bc52242755a26df3bea471b29adf9ace075b065cd2b7d8d7f06abe7",
+      "dir": "biojppm_debugbreak_328e4ab"
+    },
+    {
+      "url": "http://distcache.freebsd.org/ports-distfiles/biojppm-fast_float-d28a332_GH0.tar.gz",
+      "sha256": "edd36543fe3dcdf91132c33ce9f91500d9bcaf9ede8bc499cb8ef8a4b2755a0f",
+      "dir": "biojppm_fast_float_d28a332"
+    }
+  ],
+  "note": "reference component"
+}

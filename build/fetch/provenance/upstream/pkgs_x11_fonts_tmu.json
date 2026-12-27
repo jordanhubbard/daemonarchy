@@ -1,0 +1,11 @@
+{
+  "url": "https://downloads.sourceforge.net/project/thdltools/TibetanMachineFont/TMU_1.901b/TibMachUni-1.901b.ttf",
+  "version": "1.901b",
+  "license": "GPL-3.0-only",
+  "origin": "x11-fonts/tmu",
+  "package": "//pkgs/x11-fonts/tmu",
+  "tarball_sha256": "",
+  "imported_patches": [],
+  "result_digest": "69b89135b285aed8a69bd300aface0adde1708dce8d72b375084c289c57fa15a",
+  "dropped_build_files": []
+}

@@ -1,0 +1,11 @@
+{
+  "url": "https://repo1.maven.org/maven2/junit/junit/4.13.2/junit-4.13.2.jar",
+  "version": "4.13.2",
+  "license": "EPL-1.0",
+  "origin": "java/junit",
+  "package": "//pkgs/java/junit",
+  "tarball_sha256": "",
+  "imported_patches": [],
+  "result_digest": "1a7813944d7518e7e6a93f26af9a58c3f6663f1610adac1cb509a70256436ae9",
+  "dropped_build_files": []
+}

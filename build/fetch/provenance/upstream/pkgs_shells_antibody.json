@@ -1,0 +1,11 @@
+{
+  "url": "https://codeload.github.com/getantibody/antibody/tar.gz/v6.1.1",
+  "version": "6.1.1",
+  "license": "MIT",
+  "origin": "shells/antibody",
+  "package": "//pkgs/shells/antibody",
+  "tarball_sha256": "87bced5fba8cf5d587ea803d33dda72e8bcbd4e4c9991a9b40b2de4babbfc24f",
+  "imported_patches": [],
+  "result_digest": "7b2c2be46e716af2be564f26dffe8214cfe7e820c1afef2daa3bbe589b446400",
+  "dropped_build_files": []
+}

@@ -1,0 +1,11 @@
+{
+  "url": "http://distcache.freebsd.org/ports-distfiles/adobe/ac15.tar.gz",
+  "version": "20051217",
+  "license": "LicenseRef-Adobe-CMap",
+  "origin": "print/adobe-cmaps",
+  "package": "//pkgs/print/adobe-cmaps",
+  "tarball_sha256": "",
+  "imported_patches": [],
+  "result_digest": "cdf1ce792dfe947c558916cd0b1452a7fc197557c4865d7af0b6f23d942e5c8d",
+  "dropped_build_files": []
+}

@@ -1,0 +1,11 @@
+{
+  "url": "https://archive.apache.org/dist/xerces/xml-commons/binaries/xml-commons-external-1.4.01-bin.tar.gz",
+  "version": "1.4.01",
+  "license": "Apache-2.0",
+  "origin": "textproc/xml-commons",
+  "package": "//pkgs/textproc/xml-commons",
+  "tarball_sha256": "a22c64d0a95d09c74ba322196b3eac5eab38e2896ecb95056dab7eeaff2daaaf",
+  "imported_patches": [],
+  "result_digest": "073cd60d8404cdf2e9fe3e271da5e0f0de556bd3c47110afcfcddf57877f6930",
+  "dropped_build_files": []
+}

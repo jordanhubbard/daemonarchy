@@ -1,0 +1,11 @@
+{
+  "url": "http://distcache.freebsd.org/ports-distfiles/phplot-6.2.0.zip",
+  "version": "6.2.0",
+  "license": "LGPL-2.1-only",
+  "origin": "graphics/phplot",
+  "package": "//pkgs/graphics/phplot",
+  "tarball_sha256": "7b2a8bc08ce3261bfd89215ba5f596232ce382eeedeee5e097e38c19c476e62d",
+  "imported_patches": [],
+  "result_digest": "e053336593f1da1aaf4da93b82d94eea2bbd5f76ca5e8986358ad012a5f148de",
+  "dropped_build_files": []
+}

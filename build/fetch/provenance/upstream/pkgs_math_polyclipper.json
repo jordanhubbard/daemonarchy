@@ -1,0 +1,11 @@
+{
+  "url": "https://codeload.github.com/LLNL/PolyClipper/tar.gz/v1.2.6",
+  "version": "1.2.6",
+  "license": "BSD-3-Clause",
+  "origin": "math/polyclipper",
+  "package": "//pkgs/math/polyclipper",
+  "tarball_sha256": "ffce2fe36fb888b7aaf93d4b3591b0875909573537ca39c0730b7d85bbc5558c",
+  "imported_patches": [],
+  "result_digest": "2faab25fa3e21e93fdf2e13f44740b7af5e03f33f8e16cb902806f4a522dd150",
+  "dropped_build_files": []
+}

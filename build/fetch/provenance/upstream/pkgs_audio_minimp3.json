@@ -1,0 +1,11 @@
+{
+  "url": "http://distcache.freebsd.org/ports-distfiles/minimp3-g20211130/LICENSE",
+  "version": "g20211130",
+  "license": "CC0-1.0",
+  "origin": "audio/minimp3",
+  "package": "//pkgs/audio/minimp3",
+  "tarball_sha256": "",
+  "imported_patches": [],
+  "result_digest": "722419d8959e3c8cd50a28d77b05e8026e87233edafc8b65fdf8b995c1f869b1",
+  "dropped_build_files": []
+}
