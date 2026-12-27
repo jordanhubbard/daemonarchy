@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/cmospwd-5.1.tar.bz2",
+ "version": "5.1",
+ "license": "GPLv2+",
+ "origin": "sysutils/cmospwd",
+ "package": "//pkgs/sysutils/cmospwd",
+ "tarball_sha256": "f296d2979794b0a6b726b80afc92e4d059c65dc2612a4b09377c168833d862f4",
+ "imported_patches": [],
+ "result_digest": "35532afac3a578da5cbd9431928e087c7409083582e6d2083c6c180ff458c6fc",
+ "dropped_build_files": []
+}

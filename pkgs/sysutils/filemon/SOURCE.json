@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/filemon-0.0.1.tar.gz",
+ "sha256": "f7b33c359ce78d3f70d19ae35fe6f1535d81a4fa3dd08143bdd0be62fc3466d7",
+ "strip_prefix": "filemon-0.0.1",
+ "version": "0.0.1",
+ "license": "BSD2CLAUSE",
+ "origin": "sysutils/filemon",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "5b344e8643d00348e9b240d20b2912db0f7ad709ce1fbcd925e9b1d0153dc926"
+}

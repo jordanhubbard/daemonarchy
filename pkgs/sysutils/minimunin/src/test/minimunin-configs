@@ -1,0 +1,4 @@
+[test]
+env.hallo jenau
+command /usr/local/etc/minimunin-plugins/test
+user nobody

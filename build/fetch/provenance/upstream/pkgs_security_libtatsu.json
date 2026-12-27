@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libtatsu-1.0.5.tar.bz2",
+ "version": "1.0.5",
+ "license": "LGPL21+",
+ "origin": "security/libtatsu",
+ "package": "//pkgs/security/libtatsu",
+ "tarball_sha256": "536fa228b14f156258e801a7f4d25a3a9dd91bb936bf6344e23171403c57e440",
+ "imported_patches": [],
+ "result_digest": "27cbbc0ab428fcee5f0ec1f62b1dd768757454b67b7a6e389b8737e2ed5efd94",
+ "dropped_build_files": []
+}

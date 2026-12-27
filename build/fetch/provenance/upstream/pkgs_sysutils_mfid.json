@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/mfid-0.03.tar.gz",
+ "version": "0.03",
+ "license": "",
+ "origin": "sysutils/mfid",
+ "package": "//pkgs/sysutils/mfid",
+ "tarball_sha256": "9ca8d9f37465a145b011f4e97db2c6878b78fd0453e63fbd42ab6d555f83dd7a",
+ "imported_patches": [
+  "patches/patch-Makefile"
+ ],
+ "result_digest": "698db1071cf9dd2f9bdb71ec4a8189d122cdde3bba7744feb4b1fc8417f104e8",
+ "dropped_build_files": []
+}

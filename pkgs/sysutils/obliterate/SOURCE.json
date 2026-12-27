@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/obliterate-0.5.tar.gz",
+ "sha256": "b035a84d3de3ef740ff25b34c19d16d34cc02ef22521f08ea71dd735b9134574",
+ "strip_prefix": "obliterate-0.5",
+ "version": "0.5",
+ "license": "",
+ "origin": "sysutils/obliterate",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "451f24214378ecfde8d197967d25a363e8a0cc6ae2c5df76a30adf2cbd8e0791"
+}

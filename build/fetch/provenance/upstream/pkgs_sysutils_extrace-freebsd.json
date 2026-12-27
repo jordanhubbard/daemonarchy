@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/leahneukirchen/extrace-freebsd/tar.gz/v0.1.1",
+ "version": "v0.1.1",
+ "license": "MIT",
+ "origin": "sysutils/extrace-freebsd",
+ "package": "//pkgs/sysutils/extrace-freebsd",
+ "tarball_sha256": "c47ea98e6e2245fa6cdb08f1a628f4b64e373a7b27c450aa2c1b3f0247f1ddae",
+ "imported_patches": [],
+ "result_digest": "008b92e61d7d44e10b9df1f0eb3b29a00c8f306a406347a207de95b104ca33fc",
+ "dropped_build_files": []
+}
