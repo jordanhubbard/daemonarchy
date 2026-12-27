@@ -3313,7 +3313,8 @@ unmerged because its physical camera test did not produce frames.
 
 ## Scalar module-parameter operations candidate, 2026-12-27
 
-Status: native build and unit tests pass; Linux-ELF guest execution is pending.
+Status: scalar Linux-ELF execution passes on the previous qualified kernel;
+combined execution on the new IRQ kernel remains pending.
 This follows the frozen IRQ candidate at `2ba734ea48`; its selected kernel
 inputs and twenty-three `artifacts-mask2` outputs remain unchanged. The new
 parameter module is retained separately, rather than rebound to the earlier
@@ -3345,9 +3346,9 @@ metadata, not full-stack execution.
 
 The first native Core build is retained at SHA-256
 `b28ced906ec0f886dad41730b64217029ac855214412a2495b5e74347e7da5c7`.
-A separate Linux-target ELF fixture now builds natively to call all three
-tables with interrupts masked, check return values and guarded widths, and
-require an explicit guest pass marker. Its actual guest test remains pending.
+A separate Linux-target ELF fixture calls all three tables with interrupts
+masked, checks return values and guarded widths, and requires an explicit guest
+pass marker. Two guest executions now pass on the previous qualified kernel.
 
 The first fixture packaging wrapper failed when copying over read-only
 artifacts. The corrected copy selected a new directory; its wrapper then
@@ -3355,12 +3356,32 @@ failed an exact Core comparison. Inspection finds 24 changed bytes confined
 to `.note.gnu.build-id` and `.gnu_debuglink`; every other byte is identical.
 Both failed wrappers and original outputs are retained. This diagnostic
 comparison does not rebind any qualification receipt: the selected new
-artifacts require their own exact-byte guest test.
+artifacts are the exact bytes used by the scalar guest below; combined
+new-kernel execution remains a separate gate.
 
 | Selected follow-up artifact | SHA-256 |
 | --- | --- |
 | Core with scalar operations | `48ae18110b04c107de473ff4c303c77d0fdf888a3996d415307e72e31ac35cb8` |
 | Native Linux-ELF probe with scalar fixture | `0ef324be5f1c71ed7a5070ab0765978abbe44a89fd53af7d5d1c229e6a18f377` |
+
+The scalar-only guest selects source `f49b014355`, the two exact artifacts
+above, and the previous dependency-aware kernel
+`dfc95de9f1f8144b393a422b7c5bb07f6df50b4b5690f28fff8d7b72d42a0c52`.
+Its pre-boot disk SHA-256 is
+`cb7a60db20f2362927d535044dcac64f7aa25c4aae4174cb87a2a338eac52209`.
+The retained original firmware/variables and staged kernel, common module and
+probe hashes match. Both IRQ-masked scalar calls and both sets of 32 ordinary
+ELF load/init/unload cycles pass. Explicit utility, guard, logging, raw-clock
+and compiler-policy flags pass; all staged compatibility modules unload,
+ZFS read/write and shutdown complete, and the guest exits zero without panic
+or lock/sleep warnings.
+
+The first scalar guest reached a correct scalar pass but stopped in its
+harness: the script wrongly required `compiler_executed=1` when the existing
+compiler-policy fixture explicitly refused execution under this old-kernel/TCG
+policy. The corrected fresh image requires the refusal and its explicit flag
+in both cycles. The first image/log remain retained as a failed harness run;
+no compiler-helper execution or new IRQ replay qualification is inferred.
 
 The `param_ops_charp` zero table, ignored loader argument string, parameter
 application/cleanup and sysfs publication remain unfinished. These scalar
