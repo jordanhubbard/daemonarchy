@@ -360,6 +360,7 @@ static int modevent(module_t mod __unused,int event,void *arg __unused)
             if(!error) error=run_cycle(2);
             if(!error) error=run_cycle(3);
             if(!error) printf("linuxdrv_pci_test: QEMU streaming page/SG bounce DMA above 4GiB through 32-bit mask, explicit sync and streaming-only unload/retry PASS\n");
+            if(!error) printf("linuxdrv_pci_test: QEMU EDU 16 INTx and 16 MSI interrupts, sleeping foreign thread, synchronize_irq and teardown PASS\n");
             if(!error) printf("linuxdrv_pci_test: QEMU EDU coherent DMA roundtrip, mask/zeroing, invalid free and retained DMA unload/retry PASS\n");
         }
     }
@@ -392,7 +393,7 @@ static moduledata_t data={"linuxdrv_pci_test",modevent,NULL};
 DECLARE_MODULE(linuxdrv_pci_test,data,SI_SUB_DRIVERS,SI_ORDER_MIDDLE);
 MODULE_VERSION(linuxdrv_pci_test,1);
 MODULE_DEPEND(linuxdrv_pci_test,linuxdrv_loader,3,3,3);
-MODULE_DEPEND(linuxdrv_pci_test,linuxdrv_core,1,1,1);
+MODULE_DEPEND(linuxdrv_pci_test,linuxdrv_core,2,2,2);
 MODULE_DEPEND(linuxdrv_pci_test,linuxdrv_pci,4,4,4);
 
 MODULE_DEPEND(linuxdrv_pci_test, linuxdrv_alsa, 4, 4, 4);

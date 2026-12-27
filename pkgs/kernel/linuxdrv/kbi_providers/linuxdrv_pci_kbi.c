@@ -787,14 +787,23 @@ static int pci_request_irq(void *object, unsigned vector, void *handler, void *t
 }
 static void pci_free_irq(void *object, unsigned vector, void *cookie)
 {
-    struct linuxdrv_pci_dev *d;
+    struct linuxdrv_pci_dev *d;int error;
     lock(); d = find_device(object);
     if (!managed(d) || vector >= d->vector_count) { unlock(); return; }
     d->operations++;
     while (d->irq_busy) wait_change(d);
     if (vector >= d->vector_count) { unlock(); operation_put(d); return; }
     d->irq_busy = 1; unlock();
-    if (d->backend->irq_teardown) (void)d->backend->irq_teardown(d->spec.native_device, vector, cookie);
+    error=d->backend->irq_teardown ? d->backend->irq_teardown(d->spec.native_device,vector,cookie) : -38;
+    /* Linux free_irq cannot return failure. Returning with a live handler
+     * would let foreign remove free its callback cookie underneath it. */
+    if(error) {
+#ifdef _KERNEL
+        panic("linuxdrv: pci_free_irq teardown failed: %d",error);
+#else
+        abort();
+#endif
+    }
     lock(); d->irq_busy = 0; wake(d); unlock(); operation_put(d);
 }
 int linuxdrv_pci_remove_device(struct linuxdrv_pci_dev *object)

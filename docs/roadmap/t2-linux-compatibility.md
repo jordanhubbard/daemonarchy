@@ -2474,6 +2474,144 @@ this test's identity):
 | Loader | `e7353135a7361cacab0e3d761ee35e838ac1821782920dba358c3557f4f81bb2` |
 | Native PCI fixture | `fc1f33ba2e7f5ae4b8e024e72c43b54aeae10383622b01935de4ed9b478f82c3` |
 
+## Pending-filter and queued-thread IRQ barrier (2026-12-26)
+
+The Core binding for `synchronize_irq(unsigned int)` now uses measured CRC
+`e523ad75`. It requires the kernel's version-1 `intr_barrier_ops` interface with
+both filter and ithread coverage. An older kernel refuses an ELF importing this
+symbol before initialization. Other Core users can still load on that kernel.
+The previous callback-active drain remains a native helper and does not qualify
+as Linux interrupt synchronization.
+
+The loader also requires a nonzero-CRC function binding, so a legacy Core
+prototype cannot resolve the name to its zero-return placeholder even when the
+kernel supplies the barrier. Native Core is now module version 2. Every native
+consumer requires exactly version 2, excluding older PCI providers that never
+bound their IRQ registrations to a barrier. All eighteen affected native build
+targets pass; the other facets receive the same dependency change.
+
+The native phase count now stays active through `ie_pre_ithread` and actual
+ithread scheduling. The new cookie barrier waits for that phase, then drains
+queued/running native ithreads through the existing `IT_WAIT` handshake. Its
+owner retains the handler registration and serializes teardown. Calls from
+non-sleepable/IRQ-masked context or the same interrupt thread are rejected.
+The Linux void binding treats unexpected failure as fatal instead of returning
+while handlers remain live.
+
+Core records actual IRQ identities separately from foreign callback arguments.
+A synchronization operation borrows each matching native barrier/cookie, calls
+it outside the IRQ-safe registry lock, and releases its borrow before unbind or
+destroy can finish. Unbind remains closed to rebinding through its final wake;
+destroy also waits for concurrent unbind calls. Binding sequence numbers bound
+the traversal. Native PCI serializes each barrier with bus teardown and unbinds after native admission and
+queued invocations stop. Failed `pci_free_irq` teardown is fatal because its
+Linux void interface cannot safely authorize freeing a live callback cookie.
+
+FreeBSD requires exclusive sources for sleepable ithreads. The PCI backend now
+requests exclusive MSI/MSI-X registrations and `INTR_SLEEPABLE` for threaded
+handlers. Threaded INTx explicitly returns `EOPNOTSUPP`; primary-only INTx remains
+supported. This checkpoint adds no IRQ masking or disable/enable implementation.
+
+Original reference bytes remain separately retained on controller and native
+worker; the BSD adapter and test fixtures contain no linked Linux/QEMU source.
+
+| Reference | Git blob | SHA-256 |
+| --- | --- | --- |
+| Linux v6.12 `kernel/irq/manage.c` | `f0803d6bd2969820443f25b5b508ec553f4cb9a2` | `764415dc7e1732033e3b6dce8227190287546055a75c4fd5122293e0c710e96a` |
+| QEMU v9.2.0 `hw/misc/edu.c` | `504178b4a220eb76bd307ebcd8e52e432568f5dd` | `f26b634af472c944e058716b1c20745ce0066883ce1012353764192c86bed710` |
+
+Controller ASan/UBSan and TSan checks pass, including twenty repeated borrow/
+unbind/destroy race runs and recursive-control/error propagation checks. Native
+build and qualification `1798345488-c3c8da51` passes eighteen build targets and
+the full sanitizer suite including both IRQ sanitizer modes, five noninitializing binary audits, sixteen Bazel tests (ten executed, six
+cached), and package-index validation. The existing explicit host-header/link
+overrides apply to host tests. The Core candidate has 58 CRC matches, 44 missing,
+five placeholders and one unqualified import out of 108; DMA/VHCI/Audio and old
+combined counts are unchanged. There remain **37 distinct missing kernel
+imports** after sibling dependencies. These audits do not execute driver init.
+
+The final Core-2 older-B7-kernel guest exits zero after proving that an unchanged
+Core-1 PCI provider is refused with a version mismatch, the legacy CRC-zero IRQ
+binding is refused, and the measured import is refused before initialization
+without the kernel barrier. It leaves zero loaded foreign modules and unloads
+the test/Core/loader cleanly. Its preboot image SHA-256 is
+`aa2ed7cf343aed6c8776eada818ff7c780d503c0d3370e1ca5da716371365dc0`.
+The preceding Core-1 experimental refusal guest is retained separately
+(`0dc7f2c6928d2cd11e53973b272f155e85df202dedb941c5ba754bc1c01cbc70`).
+Native kernel/plan build `1798345605-6eed9aa9` passes. Its frozen 55,077-input
+snapshot uses the preceding committed baseline plus the three kernel IRQ
+changes and retained build-tool sources needed by the worker. The earlier
+build stopped on an omitted version-map generator after 14,251 actions; the
+retry retains those outputs and first verifies that the configured source
+closure has no missing local inputs. This does not substitute host headers for
+the kernel build's default hermetic inputs.
+
+The final QEMU 11.2.0 guest uses two CPUs, Q35, an emulated PCIe root port,
+pci-testdev and EDU. It exits zero without the checked lock warnings. The
+self-authored native event test blocks after foreign primary return but before
+native scheduling, then again before the ithread enters foreign code. Both
+windows have no active foreign callback. Synchronization remains blocked
+through both releases; the foreign thread verifies sleeping context and
+same-IRQ/self-thread refusal. IRQ-masked and null-cookie refusal checks pass.
+The fixture unloads/reloads and passes again, with no retained callback/cookie.
+Both executions reject the legacy CRC-zero binding on the capable kernel.
+
+The separate PCI ELF fixture proves threaded-INTx refusal, then requests,
+raises, acknowledges, synchronizes and frees 16 primary-only INTx and 16 MSI
+interrupts per EDU probe. Its MSI foreign thread sleeps through the native
+exclusive/sleepable ithread. Four successful/failed-probe cleanup cycles execute
+these checks. The same guest passes the prior vector-state, BAR, high-memory
+DMA/SG, jack event/burst, exact 65,536-byte/80-period PCM, XRUN/suspend/reopen,
+strict runtime/compiler/raw-clock, positive/negative NTP-slew and ZFS checks.
+MSI-X delivery, IRQ disable/enable and physical interrupt behavior remain open.
+
+The separate disposable counterexample guest uses a kernel that deliberately
+restores early phase-count release. The identical IRQ test detects synchronization
+returning during the queue gap (`observed=0`, `sync=1`, `failed=1`, `EIO`), refuses
+the KLD, and then cleanly unloads Core/loader with no foreign module retained.
+Its image is `aa43917c15efec8b368235329a285b14c29f77c4c8ef07b1ec97801f6730f975`
+and its intentionally regressed kernel is
+`a3b1ef800681395e585e8be9bead0d11e6412565daae688d7dfd08cbf2eace91`.
+These diagnostic bytes are excluded from the normal bundle.
+
+Counterexample/restoration task `1798346198-3a0116de` compiles both kernels but
+fails its strict restoration-byte comparison. Section comparison identifies
+20 differing build-ID bytes and four debug-link checksum bytes; code, data,
+symbol and CTF sections match. The first good kernel and image remain retained
+separately (`a8a5ed4048a596edd7aa64bcf91c8803506296df540bb7bc436cc4d0e2eef1e4`
+and `47ab87b2911bf45e112d096ab82bea1fa095694196dca6c529a47d9ee1a75c52`).
+Final kernel/plan/image task `1798346453-0c8cae1b` succeeds with the rebuilt
+artifact, preserving its matching full/debug files. A fresh final guest using
+that exact artifact again exits zero with every positive IRQ/audio/clock/ZFS
+marker. This is the selected bundle; the earlier comparison is not reported as
+byte-identical or as a successful task.
+
+Identity verification `1798346547-6a8857d1` checks all frozen kernel and
+compatibility inputs, the three kernel IRQ files shared with the controller,
+retained source references and final staged binary hashes. The compatibility
+snapshot has 40,678 selected inputs; the kernel snapshot has 55,077. Current
+compatibility code/build inputs match the controller. The separately frozen
+kernel tree retains its preceding-baseline metadata rather than pretending
+that unrelated Core-2 module declarations were compiled into the kernel.
+
+Final SHA-256 identities (the image is measured before boot):
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Selected kernel | `4929863ec8c4fe66f82c4895dc2530eb600e799139fbdb43b52462d72a629361` |
+| Selected positive guest image | `3e4cf98ed80d288d32c7100f4b9fb5190f904d9030c114e365473f6425c6971b` |
+| Core-2 provider | `db77cadf5812995a64f8a8c9765c85f60f6806841ceb718144373f231c246331` |
+| PCI provider | `e6cb4e09cfe77277bebfed6b0107dea9a6d05caae6b9df5cc88f32582df85358` |
+| ALSA provider | `101a0ac272d0313b628943b6872ad6abcca2fd028fe48b2fd4b8a4082c8cc314` |
+| Loader | `0e49a7a7bb32466776c4c95cea3ebf108646e1e942acdfda3bc7af49efd1ec66` |
+| Native IRQ fixture | `a1f01c6354cbb28b9644c14a837e0cb9e1a074f3626c6fd33c839ca82a55edc6` |
+| Native PCI fixture | `e83cb6347feab9a01442c70ab58e330b4fbb38702992a7e48e6ad639a167fb06` |
+
+No new kernel or KLD from this checkpoint has been installed on the physical
+MacBook. Native BCE retains ownership. Real speakers/headphones, camera frames,
+full-stack initialization, physical suspend and performance acceptance remain
+open; existing Literate AI and documentation failures remain disclosed.
+
 ## Remaining implementation and acceptance
 
 1. Qualify real T2 PCM buffering/routing and USB asynchronous buffer/callback

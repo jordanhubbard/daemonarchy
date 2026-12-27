@@ -21,3 +21,5 @@ exports_files(["errno.h", "stdarg.h", "stdint.h"], visibility = ["//visibility:p
 exports_files(["buf_ring.h"], visibility = ["//visibility:public"])
 
 exports_files(["rawclock.h"], visibility = ["//visibility:public"])
+
+exports_files(["irq_barrier.h"], visibility = ["//visibility:public"])

@@ -1,0 +1,224 @@
+/*- SPDX-License-Identifier: BSD-2-Clause
+ * Manual disposable-guest test. A native event exercises both queue gaps while
+ * no foreign callback is active. No physical interrupt controller is captured.
+ */
+#include <sys/param.h>
+#include <sys/systm.h>
+#include <sys/bus.h>
+#include <sys/callout.h>
+#include <sys/interrupt.h>
+#include <sys/irq_barrier.h>
+#include <sys/kernel.h>
+#include <sys/lock.h>
+#include <sys/module.h>
+#include <sys/malloc.h>
+#include <sys/mutex.h>
+#include <sys/proc.h>
+#include <sys/priority.h>
+#include <sys/sched.h>
+#include <sys/smp.h>
+#include <sys/sx.h>
+#include <sys/sysctl.h>
+#include <sys/taskqueue.h>
+#include <machine/cpufunc.h>
+#include <compat/linuxkpi/include/linuxdrv_core.h>
+
+#define LOAD(p) __atomic_load_n(&(p),__ATOMIC_ACQUIRE)
+#define STORE(p,v) __atomic_store_n(&(p),(v),__ATOMIC_RELEASE)
+static struct intr_event *irq_event;
+static void *irq_cookie,*foreign_primary,*foreign_thread;
+static void (*foreign_sync)(unsigned);
+static struct linuxdrv_callback_ref *sync_lease;
+static struct linuxdrv_irq_callback *callbacks;
+static struct sx control;
+static struct callout release_clock;
+static struct task dispatch_task,sync_task;
+static struct taskqueue *dispatch_queue,*sync_queue;
+static unsigned phase,released,observed,sync_started,sync_done,failed,primary_calls,thread_calls;
+static int dispatch_cpu,control_cpu,passed;
+static struct linuxdrv_loader_ctx *retained_ctx;
+SYSCTL_DECL(_compat_linuxdrv);
+SYSCTL_INT(_compat_linuxdrv,OID_AUTO,irq_barrier_test_passed,CTLFLAG_RD,&passed,0,"Native IRQ barrier fixture: 1 positive, 2 unsupported kernel refusal");
+static void bind_cpu(int cpu)
+{
+    thread_lock(curthread);sched_bind(curthread,cpu);thread_unlock(curthread);
+}
+static void unbind_cpu(void)
+{
+    thread_lock(curthread);sched_unbind(curthread);thread_unlock(curthread);
+}
+static int fixture_irq_publish(void *primary,void *thread,void *sync)
+{
+    foreign_primary=primary;foreign_thread=thread;foreign_sync=sync;return 0;
+}
+static void fixture_irq_observe(unsigned which)
+{
+    if(which==1) {
+        if(read_rflags()&0x200)STORE(failed,1);
+        __atomic_add_fetch(&primary_calls,1,__ATOMIC_RELAXED);
+    } else if(which==2) {
+        if(!(read_rflags()&0x200) || !THREAD_CAN_SLEEP() ||
+            linuxdrv_irq_synchronize(917)!=-35 ||
+            linuxdrv_irq_native_barrier(irq_cookie)!=-35)STORE(failed,1);
+        __atomic_add_fetch(&thread_calls,1,__ATOMIC_RELAXED);
+    } else STORE(failed,1);
+}
+static const struct linuxdrv_symbol helpers[]={
+    {"fixture_irq_publish",(uintptr_t)(const void *)&fixture_irq_publish,0x6b7b0001,1,0,0,LINUXDRV_EM_X86_64},
+    {"fixture_irq_observe",(uintptr_t)(const void *)&fixture_irq_observe,0x6b7b0002,1,0,0,LINUXDRV_EM_X86_64},
+};
+static void release_phase(void *arg __unused)
+{
+    unsigned current=LOAD(phase);
+    if(!LOAD(sync_started) || LOAD(sync_done) || LOAD(primary_calls)!=1 ||
+        LOAD(thread_calls)!=0 || (current!=1 && current!=2))STORE(failed,1);
+    else __atomic_fetch_or(&observed,1U<<(current-1),__ATOMIC_RELAXED);
+    STORE(released,current);
+}
+static void hold_phase(unsigned current,int hard)
+{
+    sbintime_t deadline=sbinuptime()+SBT_1S*2;
+    STORE(phase,current);
+    callout_reset_sbt_on(&release_clock,SBT_1MS*50,0,release_phase,NULL,control_cpu,C_DIRECT_EXEC);
+    while(LOAD(released)<current && sbinuptime()<deadline) {
+        if(hard)cpu_spinwait();else pause("irqhold",1);
+    }
+    if(LOAD(released)<current) { STORE(failed,1);STORE(released,current); }
+}
+static void pre_ithread(void *arg __unused) { hold_phase(1,1); }
+static int primary(void *arg __unused)
+{
+    return linuxdrv_irq_callback_primary(callbacks,917)==2 ? FILTER_SCHEDULE_THREAD : FILTER_STRAY;
+}
+static void thread(void *arg __unused)
+{
+    hold_phase(2,0);
+    if(linuxdrv_irq_callback_thread(callbacks,917)!=1)STORE(failed,1);
+}
+static int synchronize_native(void *arg __unused)
+{
+    int error;
+    sx_xlock(&control);error=linuxdrv_irq_native_barrier(irq_cookie);sx_xunlock(&control);
+    return error;
+}
+static void dispatch(void *arg __unused,int pending __unused)
+{
+    register_t flags;
+    bind_cpu(dispatch_cpu);flags=intr_disable();
+    if(intr_event_handle(irq_event,NULL))STORE(failed,1);
+    intr_restore(flags);unbind_cpu();
+}
+static void synchronize(void *arg __unused,int pending __unused)
+{
+    sbintime_t deadline=sbinuptime()+SBT_1S*3;
+    bind_cpu(control_cpu);
+    while(!LOAD(phase) && sbinuptime()<deadline)pause("irqphase",1);
+    if(!LOAD(phase))STORE(failed,1);
+    else { STORE(sync_started,1);foreign_sync(917);STORE(sync_done,1); }
+    unbind_cpu();
+}
+static int exercise(void)
+{
+    int error,cpu;
+    register_t flags;
+    dispatch_cpu=CPU_FIRST();control_cpu=-1;
+    CPU_FOREACH(cpu)if(cpu!=dispatch_cpu) { control_cpu=cpu;break; }
+    if(control_cpu<0)return ENXIO;
+    sx_init(&control,"irq barrier test");callout_init(&release_clock,1);
+    error=linuxdrv_irq_callback_create(foreign_primary,foreign_thread,(void *)0x917,&callbacks);
+    if(error)goto out;
+    error=linuxdrv_callback_acquire((void *)foreign_sync,&sync_lease);
+    if(error)goto out;
+    error=intr_event_create(&irq_event,NULL,0,917,pre_ithread,NULL,NULL,NULL,"ldrv test:");
+    if(error)goto out;
+    error=intr_event_add_handler(irq_event,"ldrv test",primary,thread,NULL,PI_SOFT,
+        INTR_TYPE_MISC|INTR_MPSAFE|INTR_EXCL|INTR_SLEEPABLE,&irq_cookie);
+    if(error)goto out;
+    error=linuxdrv_irq_callback_bind(callbacks,917,synchronize_native,irq_event);
+    if(error)goto out;
+    if(linuxdrv_irq_native_barrier(NULL)!=-EINVAL) { error=EIO;goto out; }
+    flags=intr_disable();
+    if(linuxdrv_irq_synchronize(917)!=-11 || linuxdrv_irq_native_barrier(irq_cookie)!=-11)error=EIO;
+    intr_restore(flags);if(error)goto out;
+    dispatch_queue=taskqueue_create("irq dispatch",M_WAITOK,taskqueue_thread_enqueue,&dispatch_queue);
+    sync_queue=taskqueue_create("irq sync",M_WAITOK,taskqueue_thread_enqueue,&sync_queue);
+    if(!dispatch_queue || !sync_queue) { error=ENOMEM;goto out; }
+    if((error=taskqueue_start_threads(&dispatch_queue,1,PI_SOFT,"irq dispatch")) ||
+        (error=taskqueue_start_threads(&sync_queue,1,PI_SOFT,"irq sync")))goto out;
+    TASK_INIT(&dispatch_task,0,dispatch,NULL);TASK_INIT(&sync_task,0,synchronize,NULL);
+    taskqueue_enqueue(sync_queue,&sync_task);taskqueue_enqueue(dispatch_queue,&dispatch_task);
+    taskqueue_drain(dispatch_queue,&dispatch_task);taskqueue_drain(sync_queue,&sync_task);
+    if(LOAD(failed) || LOAD(observed)!=3 || !LOAD(sync_done) || LOAD(thread_calls)!=1)error=EIO;
+out:
+    if(dispatch_queue)taskqueue_free(dispatch_queue);
+    if(sync_queue)taskqueue_free(sync_queue);
+    if(irq_cookie) {
+        sx_xlock(&control);
+        if(intr_event_remove_handler(irq_cookie))panic("IRQ fixture handler teardown");
+        irq_cookie=NULL;sx_xunlock(&control);
+    }
+    if(callbacks) { linuxdrv_irq_callback_unbind(callbacks);linuxdrv_irq_callback_destroy(callbacks);callbacks=NULL; }
+    if(irq_event && intr_event_destroy(irq_event))panic("IRQ fixture event teardown");
+    irq_event=NULL;linuxdrv_callback_release(sync_lease);sync_lease=NULL;
+    callout_drain(&release_clock);sx_destroy(&control);
+    printf("linuxdrv_irq_test: phases=%u observed=%u primary=%u thread=%u sync=%u failed=%u error=%d\n",
+        phase,observed,primary_calls,thread_calls,sync_done,failed,error);
+    return error;
+}
+static void legacy_stub(unsigned irq __unused) {}
+static int legacy_stub_refusal(void)
+{
+    const struct linuxdrv_symbol legacy={"synchronize_irq",(uintptr_t)(const void *)&legacy_stub,0,1,0,0,0};
+    struct linuxdrv_loader_ctx *ctx=linuxdrv_loader_ctx_create(PAGE_SHIFT);
+    struct linuxdrv_loaded_module *module=NULL;
+    char digest[LINUXDRV_SHA256_HEX_LEN];int error,cleanup;
+    if(!ctx)return ENOMEM;
+    linuxdrv_sha256_hex(native_fixture,sizeof(native_fixture),digest);
+    error=linuxdrv_loader_register_symbols(ctx,helpers,nitems(helpers));
+    if(!error)error=linuxdrv_loader_register_symbols(ctx,&legacy,1);
+    if(!error)error=linuxdrv_loader_allow_sha256(ctx,digest);
+    if(!error)error=linuxdrv_elf_load_buffer(ctx,native_fixture,sizeof(native_fixture),"",0,&module);
+    if(error==LINUXDRV_ERR_NOSYS && !module && !foreign_primary) {
+        error=0;printf("linuxdrv_irq_test: LEGACY_CRC_ZERO_IRQ_BINDING_REFUSED_PASS\n");
+    } else error=EIO;
+    if(module) { cleanup=linuxdrv_module_unload(module);if(!error)error=cleanup; }
+    cleanup=linuxdrv_loader_ctx_destroy(ctx);if(cleanup)retained_ctx=ctx;
+    return error ? error : cleanup;
+}
+static int test_modevent(module_t mod __unused,int event,void *arg __unused)
+{
+    struct linuxdrv_loader_ctx *ctx;
+    struct linuxdrv_loaded_module *module=NULL;
+    char digest[LINUXDRV_SHA256_HEX_LEN];int error,cleanup;
+    if(event==MOD_UNLOAD) {
+        if(retained_ctx && linuxdrv_loader_ctx_destroy(retained_ctx))return EBUSY;
+        retained_ctx=NULL;return 0;
+    }
+    if(event!=MOD_LOAD)return EOPNOTSUPP;
+    error=legacy_stub_refusal();if(error)return retained_ctx ? 0 : EIO;
+    ctx=linuxdrv_loader_ctx_create(PAGE_SHIFT);if(!ctx)return ENOMEM;
+    linuxdrv_sha256_hex(native_fixture,sizeof(native_fixture),digest);
+    error=linuxdrv_core_register_kbi(ctx);
+    if(!error)error=linuxdrv_loader_register_symbols(ctx,helpers,nitems(helpers));
+    if(!error)error=linuxdrv_loader_allow_sha256(ctx,digest);
+    if(!error)error=linuxdrv_elf_load_buffer(ctx,native_fixture,sizeof(native_fixture),"",0,&module);
+    if(!linuxdrv_irq_native_barrier_available()) {
+        if(error==LINUXDRV_ERR_NOSYS && !module && !foreign_primary) {
+            passed=2;error=0;
+            printf("linuxdrv_irq_test: UNSUPPORTED_KERNEL_IMPORT_REFUSED_BEFORE_INIT_PASS\n");
+        } else error=EIO;
+    } else {
+        if(!error)error=linuxdrv_module_init_run(module);
+        if(!error && (!foreign_primary || !foreign_thread || !foreign_sync))error=EIO;
+        if(!error)error=exercise();
+        if(!error) { passed=1;printf("linuxdrv_irq_test: FILTER_TO_QUEUE_AND_PRE_CALLBACK_ITHREAD_DRAIN_PASS\n"); }
+    }
+    if(module) { cleanup=linuxdrv_module_unload(module);if(!error)error=cleanup; }
+    cleanup=linuxdrv_loader_ctx_destroy(ctx);if(cleanup)retained_ctx=ctx;if(!error)error=cleanup;
+    return retained_ctx ? 0 : (error ? EIO : 0);
+}
+static moduledata_t test_module={"linuxdrv_irq_test",test_modevent,NULL};
+DECLARE_MODULE(linuxdrv_irq_test,test_module,SI_SUB_DRIVERS,SI_ORDER_MIDDLE);
+MODULE_VERSION(linuxdrv_irq_test,1);
+MODULE_DEPEND(linuxdrv_irq_test,linuxdrv_loader,3,3,3);
+MODULE_DEPEND(linuxdrv_irq_test,linuxdrv_core,2,2,2);

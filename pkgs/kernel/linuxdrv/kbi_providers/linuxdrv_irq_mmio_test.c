@@ -62,6 +62,88 @@ static void *operate(void *argument)
     else linuxdrv_irq_callback_destroy(o->callback);
     store(&o->done, 1); return NULL;
 }
+struct native_barrier_model { unsigned calls,block,entered,release,irq;int error; };
+struct synchronize_operation { unsigned irq,started,done;int error; };
+static int model_barrier(void *arg)
+{
+    struct native_barrier_model *b=arg;
+    assert(linuxdrv_irq_callback_count()>0); /* Core gate released on reentry. */
+    assert(linuxdrv_irq_synchronize(b->irq)==-35); /* Recursive control refuses. */
+    __atomic_add_fetch(&b->calls,1,__ATOMIC_RELAXED);
+    if(load(&b->block)) { store(&b->entered,1);await(&b->release); }
+    return b->error;
+}
+static void *synchronize_worker(void *arg)
+{
+    struct synchronize_operation *o=arg;store(&o->started,1);
+    o->error=linuxdrv_irq_synchronize(o->irq);store(&o->done,1);return NULL;
+}
+static void *unbind_worker(void *arg)
+{
+    struct operation *o=arg;store(&o->started,1);
+    linuxdrv_irq_callback_unbind(o->callback);store(&o->done,1);return NULL;
+}
+static void test_native_barrier_lifetime(struct linuxdrv_irq_callback *q,
+    struct linuxdrv_irq_callback *a,struct linuxdrv_irq_callback **b)
+{
+    struct native_barrier_model first={.irq=91},second={.irq=91},other={.irq=92};
+    struct synchronize_operation sync={.irq=91};struct operation unbind={.callback=q};
+    pthread_t control,teardown,detach;
+    struct operation detached={0};
+    assert(!linuxdrv_irq_native_barrier_available());
+    assert(linuxdrv_irq_native_barrier(NULL)==-38);
+    assert(linuxdrv_irq_callback_bind(q,91,NULL,&first)==-22);
+    assert(linuxdrv_irq_callback_bind(q,91,model_barrier,NULL)==-22);
+    assert(!linuxdrv_irq_callback_bind(q,91,model_barrier,&first));
+    assert(linuxdrv_irq_callback_bind(q,91,model_barrier,&first)==-16);
+    assert(!linuxdrv_irq_callback_bind(a,91,model_barrier,&second));
+    assert(!linuxdrv_irq_callback_bind(*b,92,model_barrier,&other));
+    assert(!linuxdrv_irq_synchronize(999));
+    linuxdrv_synchronize_irq(91);
+    assert(load(&first.calls)==1 && load(&second.calls)==1 && !load(&other.calls));
+    other.error=-5;assert(linuxdrv_irq_synchronize(92)==-5);other.error=0;
+    assert(load(&other.calls)==1);
+    store(&first.block,1);
+    assert(!pthread_create(&control,NULL,synchronize_worker,&sync));await(&first.entered);
+    assert(!pthread_create(&teardown,NULL,unbind_worker,&unbind));await(&unbind.started);
+    pause_ms(10);assert(!load(&sync.done) && !load(&unbind.done));
+    assert(linuxdrv_irq_callback_bind(q,91,model_barrier,&first)==-16);
+    assert(linuxdrv_irq_runtime_fini()==LINUXDRV_ERR_BUSY);
+    store(&first.release,1);
+    assert(!pthread_join(control,NULL) && !sync.error);
+    assert(!pthread_join(teardown,NULL) && load(&unbind.done));
+    assert(load(&first.calls)==2 && load(&second.calls)==2);
+    /* No foreign callback is active: only the borrowed native cookie keeps
+     * destroy blocked. Releasing that cookie permits exactly-once teardown. */
+    sync=(struct synchronize_operation){.irq=92};
+    unbind=(struct operation){.callback=*b,.kind=2};store(&other.block,1);
+    assert(!pthread_create(&control,NULL,synchronize_worker,&sync));await(&other.entered);
+    detached.callback=*b;
+    assert(!pthread_create(&detach,NULL,unbind_worker,&detached));await(&detached.started);
+    pause_ms(10);assert(!load(&detached.done));
+    assert(!pthread_create(&teardown,NULL,operate,&unbind));await(&unbind.started);
+    pause_ms(10);assert(!load(&sync.done) && !load(&unbind.done));
+    assert(linuxdrv_irq_callback_count()==3);
+    store(&other.release,1);
+    assert(!pthread_join(control,NULL) && !sync.error);
+    assert(!pthread_join(teardown,NULL));
+    assert(!pthread_join(detach,NULL) && load(&detached.done));*b=NULL;
+    assert(linuxdrv_irq_callback_count()==2 && !linuxdrv_irq_synchronize(92));
+    linuxdrv_irq_callback_unbind(a);
+}
+static void test_kernel_barrier_refusal(void)
+{
+    unsigned char elf[4096];char digest[65];struct linuxdrv_loaded_module *module=NULL;
+    struct linuxdrv_loader_ctx *ctx=linuxdrv_loader_ctx_create(12);
+    struct linuxdrv_symbol symbol={.name="synchronize_irq",.addr=(uintptr_t)(void *)primary,.is_func=1};
+    struct linuxdrv_kbi_provider provider={.name="barrier refusal",.syms=&symbol,.sym_count=1};
+    size_t size=build_synthetic_ko(elf,sizeof(elf),linuxdrv_host_elf_machine(),
+        "irq_barrier_missing","BSD","6.12.6 SMP","synchronize_irq",NULL);
+    assert(ctx && !linuxdrv_loader_register_provider(ctx,&provider));
+    linuxdrv_sha256_hex(elf,size,digest);assert(!linuxdrv_loader_allow_sha256(ctx,digest));
+    assert(linuxdrv_elf_load_buffer(ctx,elf,size,"",0,&module)==LINUXDRV_ERR_NOSYS && !module);
+    assert(!provider.active_modules && !linuxdrv_loader_ctx_destroy(ctx));
+}
 static void mmio_test(void)
 {
     unsigned char registers[40], data[40];
@@ -97,7 +179,7 @@ int main(void)
     pthread_t callback_thread, control_thread;
     void *a_fn, *b_fn;
     unsigned i;
-    mmio_test();
+    mmio_test();test_kernel_barrier_refusal();
     assert(linuxdrv_irq_runtime_init() == 0);
     module_create(&a_ctx, &a, &ap); module_create(&b_ctx, &b, &bp);
     a_fn = (void *)(uintptr_t)a->init_fn; b_fn = (void *)(uintptr_t)b->init_fn;
@@ -116,6 +198,7 @@ int main(void)
     assert(linuxdrv_irq_callback_primary(only_primary, 91) == 2);
     assert(linuxdrv_irq_callback_thread(only_primary, 91) == 0);
     assert(load(&primary_calls) == 2 && load(&thread_calls) == 2);
+    test_native_barrier_lifetime(q,only_primary,&only_thread);
     assert(linuxdrv_module_unload(a) == LINUXDRV_ERR_BUSY);
     assert(linuxdrv_module_unload(b) == LINUXDRV_ERR_BUSY);
     assert(linuxdrv_irq_callback_create(a_fn, NULL, NULL, &bad) == LINUXDRV_ERR_BUSY && !bad);
@@ -128,7 +211,7 @@ int main(void)
         memset(&control, 0, sizeof(control)); control.callback = q; control.kind = i + 1;
         assert(pthread_create(&control_thread, NULL, operate, &control) == 0);
         await(&control.started); pause_ms(10);
-        assert(!load(&control.done) && linuxdrv_irq_callback_count() == 3);
+        assert(!load(&control.done) && linuxdrv_irq_callback_count() == 2);
         store(&released, 1);
         assert(pthread_join(callback_thread, NULL) == 0);
         assert(pthread_join(control_thread, NULL) == 0 && load(&control.done));
@@ -140,6 +223,6 @@ int main(void)
     assert(linuxdrv_loader_ctx_destroy(b_ctx) == 0);
     assert(ap.active_modules == 0 && bp.active_modules == 0);
     assert(linuxdrv_irq_runtime_fini() == 0);
-    puts("PASS: foreign IRQ registration leases, primary/thread dispatch, synchronous teardown and MMIO byte bounds");
+    puts("PASS: foreign IRQ leases, native barrier/cookie borrowing, shared dispatch, unbind/destroy races, missing-kernel refusal and MMIO bounds");
     return 0;
 }

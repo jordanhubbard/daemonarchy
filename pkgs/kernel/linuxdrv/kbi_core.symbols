@@ -194,3 +194,9 @@ linuxdrv_strnlen
 linuxdrv_memset_io
 linuxdrv_list_add_valid
 linuxdrv_list_del_valid
+linuxdrv_irq_callback_bind
+linuxdrv_irq_callback_unbind
+linuxdrv_irq_synchronize
+linuxdrv_synchronize_irq
+linuxdrv_irq_native_barrier_available
+linuxdrv_irq_native_barrier

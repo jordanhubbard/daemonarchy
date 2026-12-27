@@ -38,6 +38,7 @@
 #include <sys/rtprio.h>
 #include <sys/systm.h>
 #include <sys/interrupt.h>
+#include <sys/irq_barrier.h>
 #include <sys/kernel.h>
 #include <sys/kthread.h>
 #include <sys/ktr.h>
@@ -59,6 +60,9 @@
 #include <sys/vmmeter.h>
 #include <machine/atomic.h>
 #include <machine/cpu.h>
+#ifdef __amd64__
+#include <machine/cpufunc.h>
+#endif
 #include <machine/md_var.h>
 #include <machine/smp.h>
 #ifdef DDB
@@ -817,23 +821,14 @@ intr_handler_barrier(struct intr_handler *handler)
 		msleep(handler, &ie->ie_lock, 0, "ih_barr", 0);
 }
 
-/*
- * Sleep until an ithread finishes executing an interrupt handler.
- *
- * XXX Doesn't currently handle interrupt filters or fast interrupt
- * handlers. This is intended for LinuxKPI drivers only.
- * Do not use in BSD code.
- */
-void
-_intr_drain(int irq)
+/* A retained event keeps its ithread alive. Wait until queued and running
+ * handler invocations finish; callers separately synchronize hard filters. */
+static void
+intr_thread_drain(struct intr_event *ie)
 {
-	struct intr_event *ie;
 	struct intr_thread *ithd;
 	struct thread *td;
 
-	ie = intr_lookup(irq);
-	if (ie == NULL)
-		return;
 	if (ie->ie_thread == NULL)
 		return;
 	ithd = ie->ie_thread;
@@ -855,6 +850,58 @@ _intr_drain(int irq)
 	thread_unlock(td);
 	return;
 }
+
+/* Historical LinuxKPI thread-only interface; excludes fast filters. */
+void
+_intr_drain(int irq)
+{
+	struct intr_event *ie;
+
+	ie = intr_lookup(irq);
+	if (ie != NULL)
+		intr_thread_drain(ie);
+}
+
+/* The owner serializes cookie teardown. Hardware event threads remain alive
+ * while this registered handler keeps the event nonempty. The phase barrier
+ * includes filter-to-thread scheduling, then IT_WAIT drains the queued/running
+ * ithread. It changes neither handler admission nor hardware masking. */
+static int
+intr_synchronize_handler(void *cookie)
+{
+	struct intr_handler *handler;
+	struct intr_event *ie;
+
+	if (cookie == NULL)
+		return (EINVAL);
+	if (curthread->td_critnest != 0 ||
+	    curthread->td_intr_nesting_level != 0 || !THREAD_CAN_SLEEP())
+		return (EWOULDBLOCK);
+#ifdef __amd64__
+	if ((read_rflags() & 0x200) == 0)
+		return (EWOULDBLOCK);
+#endif
+	handler = cookie;
+	ie = handler->ih_event;
+	mtx_lock(&ie->ie_lock);
+	if (ie->ie_thread != NULL &&
+	    ie->ie_thread->it_thread == curthread) {
+		mtx_unlock(&ie->ie_lock);
+		return (EDEADLK);
+	}
+	intr_event_barrier(ie);
+	mtx_unlock(&ie->ie_lock);
+	intr_thread_drain(ie);
+	return (0);
+}
+
+const struct intr_barrier_ops intr_barrier_ops = {
+	.magic = INTR_BARRIER_MAGIC,
+	.version = INTR_BARRIER_VERSION,
+	.size = sizeof(struct intr_barrier_ops),
+	.flags = INTR_BARRIER_FILTER_ITHREAD,
+	.synchronize = intr_synchronize_handler,
+};
 
 int
 intr_event_remove_handler(void *cookie)
@@ -1423,7 +1470,6 @@ intr_event_handle(struct intr_event *ie, struct trapframe *frame)
 				thread = true;
 		}
 	}
-	atomic_add_rel_int(&ie->ie_active[phase], -1);
 
 	td->td_intr_frame = oldframe;
 
@@ -1442,6 +1488,8 @@ intr_event_handle(struct intr_event *ie, struct trapframe *frame)
 		error =  intr_event_schedule_thread(ie, frame);
 		KASSERT(error == 0, ("bad stray interrupt"));
 	}
+	/* Complete this phase only after native ithread scheduling commits. */
+	atomic_add_rel_int(&ie->ie_active[phase], -1);
 	critical_exit();
 	td->td_intr_nesting_level--;
 #ifdef notyet

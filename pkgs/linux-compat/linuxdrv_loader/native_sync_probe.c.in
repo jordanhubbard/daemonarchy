@@ -230,4 +230,4 @@ static moduledata_t test_module = { "linuxdrv_sync_test", test_modevent, NULL };
 DECLARE_MODULE(linuxdrv_sync_test, test_module, SI_SUB_DRIVERS, SI_ORDER_MIDDLE);
 MODULE_VERSION(linuxdrv_sync_test, 1);
 MODULE_DEPEND(linuxdrv_sync_test, linuxdrv_loader, 3, 3, 3);
-MODULE_DEPEND(linuxdrv_sync_test, linuxdrv_core, 1, 1, 1);
+MODULE_DEPEND(linuxdrv_sync_test, linuxdrv_core, 2, 2, 2);

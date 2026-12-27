@@ -660,7 +660,7 @@ static const struct linuxdrv_symbol g_core_syms[] = {
     CORE_STUB(shmem_truncate_range),
     CORE_STUB(sort),
     CORE_STUB(strndup_user),
-    CORE_STUB(synchronize_irq),
+    SYNC_FN(synchronize_irq, linuxdrv_synchronize_irq),
     CORE_STUB(sysfs_create_group),
     CORE_STUB(sysfs_emit),
     CORE_STUB(sysfs_emit_at),

@@ -18,6 +18,7 @@ static const struct version versions[] __attribute__((used,section("__versions")
     VERSION(pci_disable_device),VERSION(pci_request_regions),VERSION(pci_release_regions),
     VERSION(pci_iomap),VERSION(pci_iounmap),VERSION(pci_dev_get),VERSION(pci_dev_put),VERSION(pci_get_slot),
     VERSION(pci_alloc_irq_vectors),VERSION(pci_free_irq_vectors),VERSION(pci_irq_vector),
+    VERSION(pci_request_irq),VERSION(pci_free_irq),VERSION(synchronize_irq),
     VERSION(pci_set_master),VERSION(ioread32),VERSION(iowrite32),VERSION(memcpy_fromio),VERSION(memcpy_toio),VERSION(memset_io),
     {0x6b780001,"fixture_pci_mode"},{0x6b780002,"fixture_pci_init_fail"},{0x6b780003,"fixture_pci_event"},
     VERSION(snd_card_new),VERSION(snd_card_register),VERSION(snd_card_free),VERSION(snd_pcm_new),VERSION(snd_pcm_set_ops),
@@ -113,7 +114,8 @@ extern int pci_alloc_irq_vectors(void *,unsigned,unsigned,unsigned),pci_irq_vect
 extern void pci_free_irq_vectors(void *);
 extern int fixture_pci_mode(void);
 static unsigned word(void *,unsigned);
-static int test_irq_vector(void *device)
+static int test_irq_delivery(void *,void *,unsigned,unsigned);
+static int test_irq_vector(void *device,void *base)
 {
     unsigned long flags;int number,error=0,allocated;unsigned legacy=word(device,LDRV_ABI_PCI_DEV_IRQ);unsigned i,kind;
     /* pci-testdev has no interrupt pin. EDU exercises actual native legacy
@@ -133,6 +135,7 @@ static int test_irq_vector(void *device)
             (LDRV_ABI_PCI_DEV_MSI_ENABLED|LDRV_ABI_PCI_DEV_MSIX_ENABLED))!=
             (kind==2 ? LDRV_ABI_PCI_DEV_MSI_ENABLED : 0))error=-7;
         if(kind==1)legacy=(unsigned)number;
+        if(!error && fixture_pci_mode()==2)error=test_irq_delivery(device,base,(unsigned)number,kind);
         pci_free_irq_vectors(device);
         if(pci_irq_vector(device,1)!=-22 || word(device,LDRV_ABI_PCI_DEV_IRQ)!=legacy)error=-6;
         if(*((unsigned char *)device+LDRV_ABI_PCI_DEV_MSI_FLAGS)&
@@ -227,6 +230,55 @@ static int test_alsa(void *device)
 struct id { unsigned vendor,device,subvendor,subdevice,class_code,class_mask; unsigned long data; };
 static struct id ids[2];
 static _Alignas(8) unsigned char driver[LDRV_ABI_PCI_DRIVER_SIZE] __attribute__((used));
+/* EDU register meanings checked against retained QEMU source. INTx uses a
+ * primary only; MSI also exercises FreeBSD's exclusive sleepable ithread. */
+extern int pci_request_irq(void *,unsigned,void *,void *,void *,const char *,...);
+extern void pci_free_irq(void *,unsigned,void *),synchronize_irq(unsigned);
+static void *irq_base,*irq_device;
+static unsigned irq_number,irq_kind,irq_failed,irq_primary_calls,irq_thread_calls;
+static unsigned edu_primary(unsigned irq,void *cookie)
+{
+    unsigned status=ioread32((char *)irq_base+0x24);
+    if(!status)return 0;
+    if(irq!=irq_number || cookie!=irq_device || fixture_pci_irqs_enabled())
+        __atomic_store_n(&irq_failed,1,__ATOMIC_RELAXED);
+    iowrite32(status,(char *)irq_base+0x64);
+    __atomic_add_fetch(&irq_primary_calls,1,__ATOMIC_RELEASE);
+    return irq_kind==2 ? 2 : 1;
+}
+static unsigned edu_thread(unsigned irq,void *cookie)
+{
+    if(irq!=irq_number || cookie!=irq_device || !fixture_pci_irqs_enabled())
+        __atomic_store_n(&irq_failed,1,__ATOMIC_RELAXED);
+    fixture_pci_pause();
+    __atomic_add_fetch(&irq_thread_calls,1,__ATOMIC_RELEASE);return 1;
+}
+static int test_irq_delivery(void *device,void *base,unsigned number,unsigned kind)
+{
+    unsigned i,attempt;int error;
+    irq_base=base;irq_device=device;irq_number=number;irq_kind=kind;
+    irq_failed=irq_primary_calls=irq_thread_calls=0;
+    iowrite32(~0U,(char *)base+0x64);
+    if(kind==1) {
+        error=pci_request_irq(device,0,edu_primary,edu_thread,device,"unsupported threaded INTx");
+        if(!error)pci_free_irq(device,0,device);
+        if(error!=-95)return -2200+error;
+    }
+    error=pci_request_irq(device,0,edu_primary,kind==2 ? edu_thread : (void *)0,device,"EDU IRQ fixture");
+    if(error)return -2000+error;
+    for(i=0;i<16;i++) {
+        iowrite32(1,(char *)base+0x60);
+        for(attempt=0;attempt<200 && __atomic_load_n(&irq_primary_calls,__ATOMIC_ACQUIRE)<i+1;attempt++)
+            fixture_pci_pause();
+        synchronize_irq(number);
+        if(attempt==200 || __atomic_load_n(&irq_failed,__ATOMIC_RELAXED) ||
+            __atomic_load_n(&irq_primary_calls,__ATOMIC_ACQUIRE)!=i+1 ||
+            __atomic_load_n(&irq_thread_calls,__ATOMIC_ACQUIRE)!=(kind==2 ? i+1 : 0) ||
+            ioread32((char *)base+0x24)) { error=-2100-(int)i;break; }
+    }
+    iowrite32(~0U,(char *)base+0x64);pci_free_irq(device,0,device);
+    synchronize_irq(number);irq_base=irq_device=0;return error;
+}
 static void *mapped,*sibling,*self,*dma_device,*dma_buffer;
 static unsigned long dma_address;
 static void write64(unsigned offset,unsigned long value)
@@ -430,7 +482,7 @@ static int probe(void *device,const struct id *id)
     /* Releasing the reservation must leave the independent mapping valid. */
     pci_release_regions(device);
     if(pci_request_regions(device,"foreign pci fixture again")) goto fail;
-    { int error=test_irq_vector(device);if(error) { fixture_pci_event(error);goto fail; } }
+    { int error=test_irq_vector(device,mapped);if(error) { fixture_pci_event(error);goto fail; } }
     if(test_pool(device) || test_alsa(device))goto fail;
     /* The synthetic bus has no physical DMA consumer. Leave one empty pool
      * to verify actual foreign-callsite ownership and post-exit/failed-init

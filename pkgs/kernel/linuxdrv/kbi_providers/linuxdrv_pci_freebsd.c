@@ -8,6 +8,8 @@
 #include <sys/malloc.h>
 #include <sys/module.h>
 #include <sys/rman.h>
+#include <sys/lock.h>
+#include <sys/sx.h>
 #include <dev/pci/pcivar.h>
 #include <dev/pci/pcireg.h>
 #include <machine/resource.h>
@@ -26,7 +28,8 @@ struct binary_irq {
     struct resource *resource;
     void *interrupt_cookie, *driver_cookie;
     struct linuxdrv_irq_callback *callbacks;
-    int rid, threaded;
+    int rid, threaded,control_ready;
+    struct sx control_lock;
 };
 struct binary_pci_softc {
     device_t dev;
@@ -252,12 +255,21 @@ static void irq_thread(void *arg)
     struct binary_irq *q=arg;
     (void)linuxdrv_irq_callback_thread(q->callbacks,rman_get_start(q->resource));
 }
+static int native_irq_barrier(void *arg)
+{
+    struct binary_irq *q=arg;int error=0;
+    sx_xlock(&q->control_lock);
+    if(q->interrupt_cookie)error=linuxdrv_irq_native_barrier(q->interrupt_cookie);
+    sx_xunlock(&q->control_lock);return error;
+}
 static int native_irq_setup(void *p,unsigned vector,void *handler,void *thread,void *cookie)
 {
     struct binary_pci_softc *sc=device_get_softc(p);
     struct binary_irq *q=&sc->irqs[vector];
     int error;
     if(q->interrupt_cookie || q->callbacks) return -16;
+    /* FreeBSD permits sleeping ithreads only on exclusive sources. */
+    if(thread && !sc->msi)return -95;
     error=linuxdrv_irq_callback_create(handler,thread,cookie,&q->callbacks);
     if(error) return error;
     q->rid=sc->msi ? vector+1 : 0;
@@ -266,11 +278,21 @@ static int native_irq_setup(void *p,unsigned vector,void *handler,void *thread,v
         linuxdrv_irq_callback_destroy(q->callbacks); memset(q,0,sizeof(*q)); return -12;
     }
     q->driver_cookie=cookie; q->threaded=thread!=NULL;
-    error=bus_setup_intr(p,q->resource,INTR_TYPE_MISC|INTR_MPSAFE,
+    sx_init(&q->control_lock,"linuxdrv irq control");q->control_ready=1;
+    error=bus_setup_intr(p,q->resource,INTR_TYPE_MISC|INTR_MPSAFE|
+        (sc->msi ? INTR_EXCL : 0)|(thread ? INTR_SLEEPABLE : 0),
         handler ? irq_filter : NULL,thread ? irq_thread : NULL,q,&q->interrupt_cookie);
+    if(!error) {
+        int bound=linuxdrv_irq_callback_bind(q->callbacks,rman_get_start(q->resource),native_irq_barrier,q);
+        if(bound) {
+            int teardown=bus_teardown_intr(p,q->resource,q->interrupt_cookie);
+            if(teardown)panic("linuxdrv: failed IRQ setup rollback: %d",teardown);
+            q->interrupt_cookie=NULL;error=-bound;
+        }
+    }
     if(error) {
         bus_release_resource(p,SYS_RES_IRQ,q->rid,q->resource);
-        linuxdrv_irq_callback_destroy(q->callbacks); memset(q,0,sizeof(*q));
+        linuxdrv_irq_callback_destroy(q->callbacks);sx_destroy(&q->control_lock);memset(q,0,sizeof(*q));
     }
     return -error;
 }
@@ -280,14 +302,18 @@ static int native_irq_teardown(void *p,unsigned vector,void *cookie)
     struct binary_irq *q=&sc->irqs[vector];
     int error;
     if(q->resource && q->driver_cookie==cookie) {
+        if(q->control_ready)sx_xlock(&q->control_lock);
         if(q->interrupt_cookie) {
             error=bus_teardown_intr(p,q->resource,q->interrupt_cookie);
-            if(error) return -error;
+            if(error) { sx_xunlock(&q->control_lock);return -error; }
             q->interrupt_cookie=NULL;
         }
+        if(q->control_ready)sx_xunlock(&q->control_lock);
+        if(q->callbacks)linuxdrv_irq_callback_unbind(q->callbacks);
         error=bus_release_resource(p,SYS_RES_IRQ,q->rid,q->resource);
         if(error) return -error;
         linuxdrv_irq_callback_destroy(q->callbacks);
+        if(q->control_ready)sx_destroy(&q->control_lock);
         memset(q,0,sizeof(*q));
     }
     return 0;
