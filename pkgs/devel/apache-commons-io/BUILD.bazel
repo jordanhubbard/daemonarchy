@@ -7,13 +7,13 @@ package(default_visibility = ["//visibility:public"])
 exports_files(["SOURCE.json"])
 
 upstream_build(
-    name = "commons-io",
+    name = "apache-commons-io",
     build_system = "custom",
     cmd = """
 set -eu
 OUT="$(cd "$STAGE_OUT" && pwd)"
 here="$(pwd)"
-W="$(mktemp -d "${TMPDIR:-/tmp}/commons-io-build.XXXXXX")"
+W="$(mktemp -d "${TMPDIR:-/tmp}/apache-commons-io-build.XXXXXX")"
 trap 'rm -rf "$W"' EXIT
 T=
 for f in $SRCS; do case $f in */archive.tar.gz) T="$here/$f" ;; esac; done
@@ -26,14 +26,14 @@ install -d "$OUT/$(dirname usr/share/doc/commons-io/RELEASE-NOTES.txt)" && insta
 ln -sf commons-io-2.22.0.jar "$OUT/usr/share/java/classes/commons-io.jar"
 """,
     origin = "devel/apache-commons-io",
-    owner = "commons-io",
-    pname = "commons-io",
+    owner = "apache-commons-io",
+    pname = "apache-commons-io",
     srcs = ["@source_refs//:pkgs_devel_apache_commons_io_archive"],
     stratum = "app",
     version = "2.22.0",
 )
 
 nix_pkg(
-    name = "commons-io_nix",
-    pkg = ":commons-io",
+    name = "apache-commons-io_nix",
+    pkg = ":apache-commons-io",
 )

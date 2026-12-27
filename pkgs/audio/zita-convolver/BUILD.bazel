@@ -53,7 +53,7 @@ if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe mu
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "4.0.3",
-    deps = ["//pkgs/math/fftw3-float:pkg", "//pkgs/math/fftw3:pkg"],
+    deps = ["//pkgs/math/fftw3-float:pkg", "//pkgs/math/fftw3:fftw3"],
 )
 
 nix_pkg(
