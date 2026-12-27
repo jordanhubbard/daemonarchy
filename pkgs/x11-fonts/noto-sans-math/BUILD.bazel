@@ -1,0 +1,37 @@
+load("//build/nix:defs.bzl", "nix_pkg")
+load("//build/rules:pkg.bzl", "upstream_build")
+
+# noto-sans-math 3.000 from the port x11-fonts/noto-sans-math: the upstream font files (pinned by SOURCE.json, a reference component), installed under /usr/share/fonts/noto.
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"])
+
+upstream_build(
+    name = "noto-sans-math",
+    build_system = "custom",
+    cmd = """
+set -eu
+OUT="$(cd "$STAGE_OUT" && pwd)"
+here="$(pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/noto-sans-math-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+T=
+for f in $SRCS; do case $f in */archive.tar.gz) T="$here/$f" ;; esac; done
+[ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
+LC_ALL=C.UTF-8 tar -xzf "$T" -C "$W"
+install -d "$OUT/usr/share/fonts/noto" "$OUT/usr/share/doc/noto-sans-math"
+for f in "$W"/tree/*.ttf; do install -m 0444 "$f" "$OUT/usr/share/fonts/noto/"; done
+install -m 0444 "$W/tree/LICENSE" "$OUT/usr/share/doc/noto-sans-math/LICENSE"
+""",
+    origin = "x11-fonts/noto-sans-math",
+    owner = "noto-sans-math",
+    pname = "noto-sans-math",
+    srcs = ["@source_refs//:pkgs_x11_fonts_noto_sans_math_archive"],
+    stratum = "app",
+    version = "3.000",
+)
+
+nix_pkg(
+    name = "noto-sans-math_nix",
+    pkg = ":noto-sans-math",
+)

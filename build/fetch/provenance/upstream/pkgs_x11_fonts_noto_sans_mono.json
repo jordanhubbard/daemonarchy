@@ -1,0 +1,11 @@
+{
+  "url": "http://distcache.freebsd.org/ports-distfiles/Noto/SansMono/2.014/LICENSE",
+  "version": "2.014",
+  "license": "OFL-1.1",
+  "origin": "x11-fonts/noto-sans-mono",
+  "package": "//pkgs/x11-fonts/noto-sans-mono",
+  "tarball_sha256": "",
+  "imported_patches": [],
+  "result_digest": "c008e0d099edf151e43b8b6208eb3cf2321094b7dab0efeda0c5d7170f94586f",
+  "dropped_build_files": []
+}

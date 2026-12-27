@@ -1,0 +1,11 @@
+{
+  "url": "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/LICENSE",
+  "version": "2.007",
+  "license": "OFL-1.1",
+  "origin": "x11-fonts/noto-sans-devanagari",
+  "package": "//pkgs/x11-fonts/noto-sans-devanagari",
+  "tarball_sha256": "",
+  "imported_patches": [],
+  "result_digest": "a52e0a7f86814be52a20ef8613448e2971567a1a4cd3ec00c67b63a5ad531915",
+  "dropped_build_files": []
+}

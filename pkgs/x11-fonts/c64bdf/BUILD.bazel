@@ -1,0 +1,36 @@
+load("//build/nix:defs.bzl", "nix_pkg")
+load("//build/rules:pkg.bzl", "upstream_build")
+
+# c64bdf 1.0 from the port x11-fonts/c64bdf: the upstream archive pinned by SOURCE.json (a reference component), files installed as they are (the port is NO_BUILD).
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"])
+
+upstream_build(
+    name = "c64bdf",
+    build_system = "custom",
+    cmd = """
+set -eu
+OUT="$(cd "$STAGE_OUT" && pwd)"
+here="$(pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/c64bdf-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+T=
+for f in $SRCS; do case $f in */archive.tar.gz) T="$here/$f" ;; esac; done
+[ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
+LC_ALL=C.UTF-8 tar -xzf "$T" -C "$W"
+install -d "$OUT/$(dirname usr/share/fonts/c64bdf/c64.bdf)" && install -m 0444 "$W/tree/c64.bdf" "$OUT/usr/share/fonts/c64bdf/c64.bdf"
+install -d "$OUT/$(dirname usr/share/fonts/c64bdf/c64d.bdf)" && install -m 0444 "$W/tree/c64d.bdf" "$OUT/usr/share/fonts/c64bdf/c64d.bdf"
+""",
+    origin = "x11-fonts/c64bdf",
+    owner = "c64bdf",
+    pname = "c64bdf",
+    srcs = ["@source_refs//:pkgs_x11_fonts_c64bdf_archive"],
+    stratum = "app",
+    version = "1.0",
+)
+
+nix_pkg(
+    name = "c64bdf_nix",
+    pkg = ":c64bdf",
+)

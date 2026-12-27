@@ -1,0 +1,11 @@
+{
+  "url": "https://archive.apache.org/dist/xerces/j/binaries/Xerces-J-bin.2.12.2.tar.gz",
+  "version": "2.12.2",
+  "license": "Apache-2.0",
+  "origin": "textproc/xerces-j",
+  "package": "//pkgs/textproc/xerces-j",
+  "tarball_sha256": "1ad48949b2c7f0df91668f058d6ec773871adb5527b0b5c73dc2160ab5d162e2",
+  "imported_patches": [],
+  "result_digest": "c8780cdd54293abeb7892cb20c71df1c8d46a03f10ee6b02efb132e1e3b3a51f",
+  "dropped_build_files": []
+}

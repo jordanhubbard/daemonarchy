@@ -1,0 +1,11 @@
+{
+  "url": "https://repo1.maven.org/maven2/org/scilab/forge/jlatexmath/1.0.7/jlatexmath-1.0.7.jar",
+  "version": "1.0.7",
+  "license": "GPL-2.0",
+  "origin": "math/jlatexmath",
+  "package": "//pkgs/math/jlatexmath",
+  "tarball_sha256": "",
+  "imported_patches": [],
+  "result_digest": "09cbb71b752521bc307acd8b25215ca546727ef9548aeed07b8315e541d753fc",
+  "dropped_build_files": []
+}

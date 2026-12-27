@@ -1,0 +1,13 @@
+{
+  "kind": "tarball",
+  "url": "https://downloads.sourceforge.net/project/flexjson/flexjson/flexjson%202.1/flexjson-2.1.tar.gz",
+  "sha256": "9c841fbde84c6950b3ca46c0ecbb5089e294fa9d81cc1b3fb68ceba6e8f79775",
+  "strip_prefix": "flexjson-2.1",
+  "version": "2.1",
+  "license": "Apache-2.0",
+  "origin": "devel/flexjson",
+  "patch_strip": 0,
+  "patches": [],
+  "result_digest": "e400dac0d9c8173ee7c56f61dca4f656fffe0aa1c660cb11c861402e3c233ccf",
+  "bazel_archive": true
+}

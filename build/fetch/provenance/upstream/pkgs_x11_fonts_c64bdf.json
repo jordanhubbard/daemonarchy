@@ -1,0 +1,11 @@
+{
+  "url": "http://beej.us/c64bdf/c64bdf.tgz",
+  "version": "1.0",
+  "license": "LicenseRef-c64bdf",
+  "origin": "x11-fonts/c64bdf",
+  "package": "//pkgs/x11-fonts/c64bdf",
+  "tarball_sha256": "3205f52fc4fe6e16f3606cb82ae228c7cf8da0ac5820096fd24ef42093da13e6",
+  "imported_patches": [],
+  "result_digest": "87b4d6696fada2121f5bec1eb8a686de183ade3549688236c73fbddb3dc9f357",
+  "dropped_build_files": []
+}

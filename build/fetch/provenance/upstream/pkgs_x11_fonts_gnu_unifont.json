@@ -1,0 +1,11 @@
+{
+  "url": "https://ftpmirror.gnu.org/unifont/unifont-18.0.01/unifont-18.0.01.pcf.gz",
+  "version": "18.0.01",
+  "license": "GPL-2.0-or-later WITH Font-exception-2.0",
+  "origin": "x11-fonts/gnu-unifont",
+  "package": "//pkgs/x11-fonts/gnu-unifont",
+  "tarball_sha256": "3f7702429c948f05b979800b65c7e1383614d924591627aeae5d38d20101c69f",
+  "imported_patches": [],
+  "result_digest": "4ce69de9daabe74bb4948a3d1cd615a7c0c85e9ebb74a3afc26685720bf3cdc6",
+  "dropped_build_files": []
+}

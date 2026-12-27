@@ -1,0 +1,11 @@
+{
+  "url": "http://distcache.freebsd.org/ports-distfiles/Noto/SansArabicUI/2.011/LICENSE",
+  "version": "2.011",
+  "license": "OFL-1.1",
+  "origin": "x11-fonts/noto-sans-arabic-ui",
+  "package": "//pkgs/x11-fonts/noto-sans-arabic-ui",
+  "tarball_sha256": "",
+  "imported_patches": [],
+  "result_digest": "a156642aa604be3bdd483023cd46d1e52bf7960caf6659ed2019a0f61939def2",
+  "dropped_build_files": []
+}

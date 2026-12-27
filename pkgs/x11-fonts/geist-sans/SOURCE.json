@@ -1,0 +1,13 @@
+{
+  "kind": "tarball",
+  "url": "https://github.com/vercel/geist-font/releases/download/1.3.0/Geist-1.3.0.zip",
+  "sha256": "6a656e5efc991a0b465bc288b5455eebd7219e0668a936f8705a2e9d3a2a62c9",
+  "strip_prefix": "Geist-1.3.0",
+  "version": "1.3.0",
+  "license": "OFL-1.1",
+  "origin": "x11-fonts/geist-sans",
+  "patch_strip": 0,
+  "patches": [],
+  "result_digest": "589cf11b2d41417ee1b5e6a524f6374459010c47c7184b16fcdba5e1f813f717",
+  "bazel_archive": true
+}
