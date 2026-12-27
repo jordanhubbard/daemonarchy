@@ -758,3 +758,13 @@ kmod(
     export_syms_kind = "no",
     tags = ["manual"],
 )
+
+# Externally retained, SHA-bound real T2 cohort. Guest-only, no Apple device.
+kmod(
+    name = "linuxdrv_t2_stack_test",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:native_t2_stack.c"],
+    export_syms_kind = "no",
+    tags = ["manual"],
+)
