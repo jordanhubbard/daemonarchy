@@ -14,6 +14,7 @@
 #include <sys/stdarg.h>
 #else
 #include <stddef.h>
+#include <stdbool.h>
 #include <stdarg.h>
 #include <stdint.h>
 #endif
@@ -45,6 +46,12 @@ uint32_t linuxdrv_core_irq_registered_count(void);
 #define LINUXDRV_LOG_MAX 1024U
 int linuxdrv_log_format(char *, size_t, const char *, va_list);
 int linuxdrv_printk(const char *, ...);
+unsigned long linuxdrv_msecs_to_jiffies(unsigned int);
+int linuxdrv_kstrtoint(const char *, unsigned int, int *);
+size_t linuxdrv_strnlen(const char *, size_t);
+void linuxdrv_memset_io(volatile void *, int, size_t);
+bool linuxdrv_list_add_valid(void *, void *, void *);
+bool linuxdrv_list_del_valid(void *);
 int linuxdrv_rawclock_init(void);
 void linuxdrv_rawclock_fini(void);
 int linuxdrv_rawclock_available(void);

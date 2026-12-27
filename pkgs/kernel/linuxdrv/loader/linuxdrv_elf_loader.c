@@ -713,6 +713,18 @@ ldrv_arena_protect_wx(struct linuxdrv_loaded_module *mod)
         if (rc != 0)
             return LINUXDRV_ERR_NOMEM;
     }
+#ifdef __amd64__
+    /* vm_map_protect can leave an existing NX PTE to be upgraded lazily by
+     * the first instruction fault. Foreign entry/callbacks may run with IRQs
+     * masked, where the trap handler cannot service that fault. Resolve every
+     * wired RX page now, in the normal load context, after sealing W^X. */
+    for (size_t offset = 0; offset < mod->exec_size; offset += PAGE_SIZE) {
+        int rc = vm_fault(kernel_map, (vm_offset_t)mod->exec_base + offset,
+            VM_PROT_READ | VM_PROT_EXECUTE, VM_FAULT_NORMAL, NULL);
+        if (rc != KERN_SUCCESS)
+            return LINUXDRV_ERR_NOMEM;
+    }
+#endif
     return LINUXDRV_OK;
 #else
     if (mod->exec_size > 0) {

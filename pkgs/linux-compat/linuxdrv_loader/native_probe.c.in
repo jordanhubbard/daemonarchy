@@ -202,6 +202,42 @@ static int rawclock_test(void)
     return error ? EIO : 0;
 }
 
+/* Corruption is an explicit disposable-guest negative, never a physical test. */
+static int utility_passed,utility_mode;
+SYSCTL_INT(_compat_linuxdrv,OID_AUTO,utility_test_passed,CTLFLAG_RD,&utility_passed,0,"Foreign utility ABI fixture passed");
+static int fixture_utility_mode(void)
+{
+    return utility_mode;
+}
+static int utility_test(void)
+{
+    struct linuxdrv_loader_ctx *ctx=linuxdrv_loader_ctx_create(PAGE_SHIFT);
+    struct linuxdrv_loaded_module *module=NULL;
+    struct linuxdrv_symbol helper={"fixture_utility_mode",(uintptr_t)(const void *)&fixture_utility_mode,0x6b790007,1,0,0,LINUXDRV_EM_X86_64};
+    char digest[65];int error,cleanup;register_t flags;
+    if(!ctx)return ENOMEM;
+    TUNABLE_INT_FETCH("debug.linuxdrv.utility_list_corrupt",&utility_mode);
+    if(utility_mode && vm_guest==VM_GUEST_NO) { linuxdrv_loader_ctx_destroy(ctx);return EINVAL; }
+    linuxdrv_sha256_hex(utility_fixture,sizeof(utility_fixture),digest);
+    error=linuxdrv_loader_allow_sha256(ctx,digest);
+    if(!error)error=linuxdrv_core_register_kbi(ctx);
+    if(!error)error=linuxdrv_loader_register_symbols(ctx,&helper,1);
+    if(!error)error=linuxdrv_elf_load_buffer(ctx,utility_fixture,sizeof(utility_fixture),"",0,&module);
+    if(!error && (!module || !module->init_fn))error=EIO;
+    if(!error) {
+        critical_enter();flags=intr_disable();
+        error=linuxdrv_module_init_run(module);
+        if(!error && module->state!=LINUXDRV_MOD_LIVE)error=EIO;
+        if(read_rflags()&0x200)error=EIO;
+        intr_restore(flags);critical_exit();
+    }
+    if(module) { cleanup=linuxdrv_module_unload(module);if(!error)error=cleanup; }
+    cleanup=linuxdrv_loader_ctx_destroy(ctx);if(cleanup)retained_ctx=ctx;if(!error)error=cleanup;
+    utility_passed=error==0;
+    if(!error)printf("linuxdrv_native_test: foreign HZ250, integer parse, bounded string/MMIO and nonmutating list checks with IRQs masked PASS\n");
+    return error ? EIO : 0;
+}
+
 static int compiler_passed,compiler_executed,compiler_event,compiler_baseline;
 SYSCTL_INT(_compat_linuxdrv,OID_AUTO,compiler_policy_test_passed,CTLFLAG_RD,&compiler_passed,0,"Compiler mitigation policy probe passed");
 SYSCTL_INT(_compat_linuxdrv,OID_AUTO,compiler_executed,CTLFLAG_RD,&compiler_executed,0,"Compiler helpers executed with a kernel mitigation lease");
@@ -351,6 +387,8 @@ probe_modevent(module_t mod __unused, int event, void *arg __unused)
     if(error)return error;
     error=log_test();
     if(error)return error;
+    error=utility_test();
+    if(error)return retained_ctx ? 0 : error;
     error=rawclock_test();
     if(error)return retained_ctx ? 0 : error;
     error=compiler_policy_test();

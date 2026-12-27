@@ -188,3 +188,9 @@ linuxdrv_rawclock_init
 linuxdrv_rawclock_fini
 linuxdrv_rawclock_available
 linuxdrv_rawclock_read
+linuxdrv_msecs_to_jiffies
+linuxdrv_kstrtoint
+linuxdrv_strnlen
+linuxdrv_memset_io
+linuxdrv_list_add_valid
+linuxdrv_list_del_valid

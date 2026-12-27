@@ -17,7 +17,7 @@ static const struct version versions[] __attribute__((used,section("__versions")
     VERSION(__pci_register_driver),VERSION(pci_enable_device),VERSION(pci_enable_device_mem),
     VERSION(pci_disable_device),VERSION(pci_request_regions),VERSION(pci_release_regions),
     VERSION(pci_iomap),VERSION(pci_iounmap),VERSION(pci_dev_get),VERSION(pci_dev_put),VERSION(pci_get_slot),
-    VERSION(pci_set_master),VERSION(ioread32),VERSION(iowrite32),VERSION(memcpy_fromio),VERSION(memcpy_toio),
+    VERSION(pci_set_master),VERSION(ioread32),VERSION(iowrite32),VERSION(memcpy_fromio),VERSION(memcpy_toio),VERSION(memset_io),
     {0x6b780001,"fixture_pci_mode"},{0x6b780002,"fixture_pci_init_fail"},{0x6b780003,"fixture_pci_event"},
     VERSION(snd_card_new),VERSION(snd_card_register),VERSION(snd_card_free),VERSION(snd_pcm_new),VERSION(snd_pcm_set_ops),
     VERSION(_snd_pcm_stream_lock_irqsave),VERSION(snd_pcm_stream_unlock_irqrestore),
@@ -112,6 +112,7 @@ extern void pci_release_regions(void *),pci_iounmap(void *,void *),pci_dev_put(v
 extern void *pci_iomap(void *,int,unsigned long),*pci_dev_get(void *),*pci_get_slot(void *,unsigned);
 extern unsigned ioread32(const volatile void *);
 extern void iowrite32(unsigned,volatile void *);
+extern void memset_io(volatile void *,int,unsigned long);
 extern void memcpy_fromio(void *,const volatile void *,unsigned long),memcpy_toio(volatile void *,const void *,unsigned long);
 extern int fixture_pci_mode(void),fixture_pci_init_fail(void);
 extern void fixture_pci_event(int);
@@ -386,11 +387,13 @@ static int probe(void *device,const struct id *id)
         if(header[1]!=1 || offset<16 || offset>=size || ioread32((char *)mapped+12)!=0) goto fail;
         memcpy_toio((char *)mapped+offset,header+8,1);
         if(ioread32((char *)mapped+12)!=1) goto fail;
+        memset_io((char *)mapped+offset,header[8],1);
+        if(ioread32((char *)mapped+12)!=2) goto fail;
     }
     /* Unmapping must retain the reservation; mapping again must reactivate it. */
     pci_iounmap(device,mapped); mapped=0;
     mapped=pci_iomap(device,0,0); if(!mapped) goto fail;
-    if(fixture_pci_mode()==1 && ioread32((char *)mapped+12)!=1) goto fail;
+    if(fixture_pci_mode()==1 && ioread32((char *)mapped+12)!=2) goto fail;
     /* Releasing the reservation must leave the independent mapping valid. */
     pci_release_regions(device);
     if(pci_request_regions(device,"foreign pci fixture again")) goto fail;

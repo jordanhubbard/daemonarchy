@@ -18,7 +18,7 @@ genrule(
     name = "native_test_source",
     testonly = True,
     srcs = [
-        "native_fixture.c", "native_probe.c.in", "native_x86_fixture.c", "native_compiler_fixture.c", "native_rawclock_fixture.c",
+        "native_fixture.c", "native_probe.c.in", "native_x86_fixture.c", "native_compiler_fixture.c", "native_rawclock_fixture.c", "native_utility_fixture.c",
         "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h",
         "//pkgs/kernel/linuxdrv/loader:x86_profile.py",
     ],
@@ -49,7 +49,11 @@ cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
   -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fno-stack-protector -fno-asynchronous-unwind-tables \\
   -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h) \\
   -c $(location native_rawclock_fixture.c) -o "$$work/raw.ko"
-python3 -c 'import pathlib,sys; a=lambda p,n:"static const unsigned char "+n+"[]={"+",".join(str(x) for x in pathlib.Path(p).read_bytes())+"};\\n"; pathlib.Path(sys.argv[8]).write_text("#include <compat/linuxkpi/include/linuxdrv_loader.h>\\n"+a(sys.argv[1],"native_fixture")+a(sys.argv[2],"x86_fixture")+a(sys.argv[4],"compiler_fixture")+a(sys.argv[7],"raw_fixture")+pathlib.Path(sys.argv[3]).read_text()+pathlib.Path(sys.argv[5]).read_text()+pathlib.Path(sys.argv[6]).read_text())' "$$work/fixture.ko" "$$work/x86.ko" "$$work/x86-profile.c" "$$work/compiler.ko" "$$work/compiler-profile.c" $(location native_probe.c.in) "$$work/raw.ko" $@
+cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
+  -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fno-stack-protector -fno-asynchronous-unwind-tables \\
+  -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h) \\
+  -c $(location native_utility_fixture.c) -o "$$work/utility.ko"
+python3 -c 'import pathlib,sys; a=lambda p,n:"static const unsigned char "+n+"[]={"+",".join(str(x) for x in pathlib.Path(p).read_bytes())+"};\\n"; pathlib.Path(sys.argv[9]).write_text("#include <compat/linuxkpi/include/linuxdrv_loader.h>\\n"+a(sys.argv[1],"native_fixture")+a(sys.argv[2],"x86_fixture")+a(sys.argv[4],"compiler_fixture")+a(sys.argv[7],"raw_fixture")+a(sys.argv[8],"utility_fixture")+pathlib.Path(sys.argv[3]).read_text()+pathlib.Path(sys.argv[5]).read_text()+pathlib.Path(sys.argv[6]).read_text())' "$$work/fixture.ko" "$$work/x86.ko" "$$work/x86-profile.c" "$$work/compiler.ko" "$$work/compiler-profile.c" $(location native_probe.c.in) "$$work/raw.ko" "$$work/utility.ko" $@
 """,
     tags = ["manual"],
     target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],

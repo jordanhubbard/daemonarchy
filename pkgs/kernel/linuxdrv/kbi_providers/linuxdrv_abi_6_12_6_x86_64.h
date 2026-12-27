@@ -6,6 +6,15 @@
  */
 #ifndef LINUXDRV_ABI_6_12_6_X86_64_H
 #define LINUXDRV_ABI_6_12_6_X86_64_H
+#define LDRV_ABI_LIST_SIZE 16U
+#define LDRV_ABI_LIST_NEXT 0U
+#define LDRV_ABI_LIST_PREV 8U
+#define LDRV_ABI_CRC___msecs_to_jiffies 0x7f02188fU
+#define LDRV_ABI_CRC_kstrtoint 0x8c8569cbU
+#define LDRV_ABI_CRC_strnlen 0xa916b694U
+#define LDRV_ABI_CRC_memset_io 0xa4191c0bU
+#define LDRV_ABI_CRC___list_add_valid_or_report 0x7696f8c7U
+#define LDRV_ABI_CRC___list_del_entry_valid_or_report 0x950eb34eU
 #define LDRV_ABI_CRC_ktime_get_raw 0x9714e0bbU
 #define LDRV_ABI_CRC__printk 0x122c3a7eU
 #define LDRV_ABI_CRC_strlen 0x754d539cU

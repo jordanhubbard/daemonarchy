@@ -2101,6 +2101,123 @@ Final native identities and guest image SHA-256 before boot:
 | External DMA lifecycle probe | `695e3d9b5fa35d9d5e1b095f6df4624d0ed789d259d07781539bf473ede67501` |
 | Paired clock user witness | `89130eb27337bf7d056abaa99da5ea1b1d5bb25923d5dab66c64c673f9b35f68` |
 
+## Selected integer, list, string and MMIO utilities (2026-12-26)
+
+Six more Linux 6.12 amd64 imports now have independent native implementations:
+`__msecs_to_jiffies`, `kstrtoint`, `strnlen`, `memset_io`,
+`__list_add_valid_or_report` and `__list_del_entry_valid_or_report`. Their numeric
+CRCs come from the retained header package. Header compilation checks the
+16-byte list layout and offsets 0/8, all call signatures, HZ=250, the GCC call
+convention and selected DEBUG_LIST/LIST_HARDENED/BUG_ON_DATA_CORRUPTION settings.
+The list validators inspect links without mutating them and halt on corruption,
+including poison sentinels. Caller synchronization and readable live nodes are
+required. This does not implement the separate x86 `BUG_func`/alternatives ABI.
+
+Millisecond conversion rounds up to the selected tick frequency and maps signed
+negative inputs to the measured infinite-timeout bound. Integer parsing supports
+bases 2–16 and base-zero detection, signs, one trailing newline and Linux error
+precedence: 64-bit parse overflow precedes trailing syntax errors; signed int
+range checks follow valid syntax. Failed conversions preserve the output.
+Bounded string reads stop at the limit. MMIO fill uses volatile byte stores and
+compiler barriers for mapped byte-addressable memory, matching the admitted
+MMIO profile rather than encoded port cookies.
+
+Behavioral references are Linux v6.12
+[`list_debug.c`](https://github.com/torvalds/linux/blob/v6.12/lib/list_debug.c),
+[`kstrtox.c`](https://github.com/torvalds/linux/blob/v6.12/lib/kstrtox.c) and
+[`kernel/time/time.c`](https://github.com/torvalds/linux/blob/v6.12/kernel/time/time.c).
+Their exact inputs are retained privately and checked against Git blob identities
+`db602417febf01480e9cbe985fcdc05a1f7e3cf3`,
+`d586e6af5e5a69fc5c6bc8d3005dfc85a403304f` and
+`642647f5046be01834633bc3f5568bed9217e14f`, respectively. Original sources are
+preserved; no Linux implementation is embedded in these BSD utility bindings.
+
+The dedicated utility test covers 10,000 conversions/tick values, signed
+boundaries and parse-error precedence, protected-page string/fill boundaries,
+zero-length access, unchanged valid lists and eleven separate corruption
+processes that must terminate with SIGABRT. Controller ASan/UBSan and TSan pass.
+A standalone C++ public-header compile check also passes. Native task
+`1798335756-b4721a4c` passes the same utility sanitizer checks, existing runtime
+regressions/provider builds, fifteen Bazel tests (two executed, thirteen cached)
+and all five binary audits. Final task `1798336024-4b7af766` repeats the fifteen
+tests (all cached) and five audits after the public declaration and diagnostic
+probe checks are tightened.
+
+Preceding native build/image task `1798336021-e89abf39` passes fourteen targets and
+constructs a positive guest and two separate negative guests. All 104 selected
+source files match controller/worker hashes; ten staged KLDs and both tools match
+the final outputs. The self-authored foreign utility initializer invokes all six
+real CRC-bound functions with IRQs masked. The PCI fixture additionally uses
+MMIO fill against the QEMU pci-testdev byte-write counter. The corruption modes
+are refused on a physical host and are intended only for disposable guests.
+
+The first positive utility guest fails with an instruction-protection page fault
+on its first foreign entry with IRQs disabled. It is stopped in the debugger;
+no physical utility test is attempted with those artifacts. This exposes a
+loader issue: wiring an arena and changing its map permissions to RX can leave
+NX page-table entries for a later instruction fault. The loader now explicitly
+resolves every executable page through `vm_fault` in normal load context after
+sealing W^X. It never grants writable/executable access. The fixture additionally
+calls three separately page-aligned cold functions before the utility checks,
+all on the first IRQ-masked entry, so it also checks pages outside the first
+entry page. The preceding guest remains failed evidence, not a passing test.
+
+Final qualification after the RX fix:
+
+- Native task `1798336327-d9ab71e2` rebuilds fourteen targets and all three new
+  images. All 104 source hashes and the ten staged KLD/two user-tool hashes
+  match again after the build and qualification tasks finish.
+- Native task `1798336327-2d844034` repeats utility and full runtime sanitizers,
+  provider/package analysis, fifteen Bazel tests (all cached) and five audits.
+  All pass, retaining the disclosed host-header/link overrides.
+- The revised positive two-CPU guest exits zero. It executes all four code
+  pages and the six utility functions with IRQs masked, requires
+  `utility_test_passed=1`, proves a second QEMU pci-testdev write through
+  `memset_io`, and passes all prior strict runtime/clock/compiler-policy flags,
+  exact PCM bytes, positive/negative NTP witness and ZFS write/read markers.
+- Two separate negative guests pass their expected failure checks: broken add
+  links and poisoned delete links each reach the exact native list-corruption
+  panic, with no utility or final boot acceptance marker. Neither negative is
+  run on physical hardware. The preceding failed NX guest remains retained.
+- Physical task `1798336626-387ff77c` passes on the already accepted raw-clock
+  kernel: first-entry/cold-page IRQ utility checks, 32 placement cycles, three
+  runtime cycles, three positive compiler cycles, three exact native DSP
+  cycles, old-driver refusal and three unchanged Linux DMA-helper init/exit
+  cycles. Native BCE ownership remains exact; all test modules/knobs are
+  removed, the original mitigation policy is restored with zero leases, and
+  pools are healthy. The native package-index check passes.
+- Existing authority/lock/receipt and documentation failures remain as recorded
+  above. No physical T2 takeover, audible output or camera frame is claimed.
+
+Final identities (SHA-256; images measured before boot):
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Positive guest | `5cd4e803462d606955dd810c289da55a002aca82af38ee334008c79c531b11a5` |
+| Broken-add negative guest | `d2f7798e7a1815e93dc1835c07f7055c10b0c0e4336a6962ae4c9610d445bc82` |
+| Poisoned-delete negative guest | `351057a4bfee30ead50b28379d1cf6f0d5722e2178445aa9c232e1182db88a78` |
+| Loader | `17c6e1ef48de9e19b869bd367254f6d5a4e99c4599bbc30be1cb41b22e0bb4a6` |
+| Core | `60453b1e4b71e171ebd544757a96510dadc36d7aa274c756baf624fadfff081a` |
+| Native utility/clock/compiler fixture | `115b1298cf6ff7a4dd2df014934126b2ac02806517862710e4434212fcc620cd` |
+| PCI fixture | `b472e584c8f800002c8bd750bb1d506e4a156f22cf7c38f422279be9ca136831` |
+| External DMA lifecycle probe | `2b026ab7cfa69be06ea7e48e4a84eae22f7f5ea1483268c018b2a0366614a8e9` |
+
+Current split audit:
+
+| Candidate | Imports | Provider CRC matches | Missing | Placeholders | Unqualified |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| DMA | 33 | 33 | 0 | 0 | 0 |
+| Core | 108 | 56 | 45 | 6 | 1 |
+| VHCI | 76 | 33 | 42 | 0 | 1 |
+| Audio | 119 | 62 | 46 | 4 | 7 |
+
+After sibling dependencies are separated, **42 distinct kernel imports remain
+missing**, down from 48. The old combined binary has 89 provider matches,
+25 missing, four placeholders and eight unqualified imports. Every audit has
+zero CRC errors and calls no initializer. Full Core/VHCI/Audio initialization,
+hardware timestamp exchange, USB transport and actual audio/camera acceptance
+remain open.
+
 ## Remaining implementation and acceptance
 
 1. Qualify real T2 PCM buffering/routing and USB asynchronous buffer/callback
