@@ -33,15 +33,24 @@ here="$(pwd)"
 W="$(mktemp -d "${TMPDIR:-/tmp}/go-build.XXXXXX")"
 trap 'rm -rf "$W"' EXIT
 export TMPDIR="$W"
-# the bootstrap tarball (unpacked without the test tree, whose file names are not UTF-8) and the source tree, by the paths Bazel gives
+# the bootstrap: amd64 uses the Go built from source by //pkgs/lang/go-bootstrap (a tool root); aarch64 unpacks the official release binary
+# (a tarball, without the test tree whose file names are not UTF-8), because Go 1.4 has no arm64 port
 BOOTTGZ=
 for f in $SRCS; do
     case $f in */go.tar.gz) BOOTTGZ="$here/$f" ;; esac
 done
-[ -n "$BOOTTGZ" ] || { echo "go bootstrap tarball not found" >&2; exit 1; }
-mkdir -p "$W/boot"
-LC_ALL=C.UTF-8 tar -xzf "$BOOTTGZ" -C "$W/boot" --exclude 'go/test'
-BOOT_ROOT="$W/boot/go"
+if [ -n "$BOOTTGZ" ]; then
+    mkdir -p "$W/boot"
+    LC_ALL=C.UTF-8 tar -xzf "$BOOTTGZ" -C "$W/boot" --exclude 'go/test'
+    BOOT_ROOT="$W/boot/go"
+else
+    . build/rules/dep_env.sh
+    BOOT_ROOT=
+    for d in $(echo "$TOOL_ROOTS" | tr ':' ' '); do
+        [ -x "$d/usr/lib/go-bootstrap/bin/go" ] && BOOT_ROOT="$(cd "$d/usr/lib/go-bootstrap" && pwd)"
+    done
+fi
+[ -n "$BOOT_ROOT" ] || { echo "no Go bootstrap" >&2; exit 1; }
 SRCTGZ=
 for f in $SRCS; do
     case $f in */archive.tar.gz) SRCTGZ="$here/$f" ;; esac
@@ -63,9 +72,13 @@ ln -s ../lib/go/bin/gofmt "$OUT/usr/bin/gofmt"
     origin = "lang/go",
     owner = "go",
     pname = "go",
-    srcs = [":archive"] + select({
+    srcs = [":archive", "//build/rules:dep_env.sh"] + select({
         "@platforms//cpu:aarch64": ["@go_bootstrap_arm64//file"],
-        "//conditions:default": ["@go_bootstrap_amd64//file"],
+        "//conditions:default": [],
+    }),
+    tools = select({
+        "@platforms//cpu:aarch64": [],
+        "//conditions:default": ["//pkgs/lang/go-bootstrap"],
     }),
     stratum = "app",
     version = "1.27.5",
