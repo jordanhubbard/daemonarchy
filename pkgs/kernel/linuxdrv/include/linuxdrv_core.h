@@ -115,6 +115,14 @@ int linuxdrv_memory_quiescent(void);
 int linuxdrv_memory_runtime_init(void);
 int linuxdrv_memory_runtime_fini(void);
 void linuxdrv_memory_drain(void);
+/* Bounds snapshots: the caller continues to own the allocation/device while
+ * copying. Pool pages qualify through their live slot, not the whole page. */
+int linuxdrv_memory_span_valid(const void *, size_t);
+int linuxdrv_dma_span_valid(const void *, size_t);
+int linuxdrv_dma_pool_span_valid(const void *, size_t);
+int linuxdrv_usercopy_span_valid(const void *, size_t, int);
+void linuxdrv_check_object_size(const void *, unsigned long, bool);
+unsigned long linuxdrv_copy_to_user(void *, const void *, unsigned long);
 
 void *linuxdrv_kmalloc(size_t size, unsigned int gfp_flags);
 void linuxdrv_kfree(const void *ptr);

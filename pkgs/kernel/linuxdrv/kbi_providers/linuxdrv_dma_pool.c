@@ -66,6 +66,24 @@ unsigned linuxdrv_dma_pool_count(void)
 { unsigned n;lock();n=pool_count;unlock();return n; }
 unsigned linuxdrv_dma_pool_rejection_count(void)
 { unsigned n;lock();n=rejections;unlock();return n; }
+int linuxdrv_dma_pool_span_valid(const void *address,size_t length)
+{
+    struct pool *p;struct pool_page *a;uintptr_t value=(uintptr_t)address,base;
+    size_t offset,slot,within;int valid=0;
+    if(!length)return 1;
+    if(!address || length>UINTPTR_MAX-value)return 0;
+    lock();
+    for(p=pools;p && !valid;p=p->next)if(!p->constructing && !p->destroying) {
+        for(a=p->pages;a && !valid;a=a->next) {
+            base=(uintptr_t)a->address;
+            if(value<base || value-base>=PAGE_BYTES)continue;
+            offset=value-base;slot=offset/p->stride;within=offset%p->stride;
+            valid=slot<512 && (a->used[slot/64]&(1ULL<<(slot%64))) &&
+                within<p->size && length<=p->size-within && length<=PAGE_BYTES-offset;
+        }
+    }
+    unlock();return valid;
+}
 int linuxdrv_dma_pool_quiescent(void)
 { int q;lock();q=!pools && !operations;unlock();return q; }
 static int power_two(size_t n) { return n && !(n&(n-1)); }

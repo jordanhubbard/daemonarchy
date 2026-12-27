@@ -63,6 +63,10 @@ static void geometry(void)
         assert(!((uintptr_t)p[n]&31) && !(dma[n]&31));
         assert((dma[n]&~255ULL)==((dma[n]+96)&~255ULL));
         assert((uintptr_t)p[n]!=dma[n]);
+        assert(linuxdrv_dma_pool_span_valid(p[n],128));
+        assert(linuxdrv_dma_pool_span_valid((char *)p[n]+127,1));
+        assert(!linuxdrv_dma_pool_span_valid((char *)p[n]+127,2));
+        assert(!linuxdrv_dma_span_valid(p[n],1));
         for(i=0;i<97;i++)assert(!((unsigned char *)p[n])[i]);
         memset(p[n],0x8b,97);
     }
@@ -77,6 +81,7 @@ static void geometry(void)
     linuxdrv_dma_pool_free(other,p[0],dma[0]);
     assert(linuxdrv_dma_pool_rejection_count()==rejected+3);
     for(i=0;i<n;i++)linuxdrv_dma_pool_free(pool,p[i],dma[i]);
+    assert(!linuxdrv_dma_pool_span_valid(p[0],1));
     rejected=linuxdrv_dma_pool_rejection_count();linuxdrv_dma_pool_free(pool,p[0],dma[0]);
     assert(linuxdrv_dma_pool_rejection_count()==rejected+1);
     q=linuxdrv_dma_pool_alloc(pool,0x920,&bus);assert(q);

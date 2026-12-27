@@ -66,6 +66,8 @@
 #define LDRV_ABI_CRC_dev_driver_string 0xd570e5d0U
 #define LDRV_ABI_CRC___dynamic_pr_debug 0x2cf56265U
 #define LDRV_ABI_CRC___dynamic_dev_dbg 0x549e8637U
+#define LDRV_ABI_CRC___check_object_size 0x88db9f48U
+#define LDRV_ABI_CRC__copy_to_user 0x6b10bee1U
 #define LDRV_ABI_CRC__printk 0x122c3a7eU
 #define LDRV_ABI_CRC_strlen 0x754d539cU
 #define LDRV_ABI_CRC___fentry__ 0xbdfb6dbbU

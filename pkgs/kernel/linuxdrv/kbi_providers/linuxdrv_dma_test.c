@@ -80,6 +80,10 @@ int main(void)
     assert(!linuxdrv_dma_alloc_attrs(&device,4096,&dma,0x1000,0));
     fail_alloc=1; assert(!linuxdrv_dma_alloc_attrs(&device,4096,&dma,0xcc0,0)); fail_alloc=0;
     p=linuxdrv_dma_alloc_attrs(&device,8193,&dma,0xcc0,0); assert(p);
+    assert(linuxdrv_dma_span_valid(p,8193));
+    assert(linuxdrv_dma_span_valid((char *)p+8192,1));
+    assert(!linuxdrv_dma_span_valid((char *)p+8192,2));
+    assert(!linuxdrv_dma_span_valid(p,8194));
     assert(!linuxdrv_dma_quiescent() && linuxdrv_dma_allocation_count()==1);
     assert(linuxdrv_dma_set_backend(NULL)==-16);
     count=linuxdrv_dma_rejection_count();

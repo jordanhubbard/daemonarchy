@@ -604,6 +604,8 @@ static const struct linuxdrv_symbol g_core_syms[] = {
     SYNC_FN(_dev_warn, linuxdrv_dev_warn),
     SYNC_FN(_printk, linuxdrv_printk),
     SYNC_FN(___ratelimit, linuxdrv_ratelimit),
+    SYNC_FN(__check_object_size, linuxdrv_check_object_size),
+    SYNC_FN(_copy_to_user, linuxdrv_copy_to_user),
     SYNC_FN(__dynamic_pr_debug, linuxdrv_dynamic_pr_debug),
     SYNC_FN(__dynamic_dev_dbg, linuxdrv_dynamic_dev_debug),
     SYNC_FN(_dev_info, linuxdrv_dev_info),

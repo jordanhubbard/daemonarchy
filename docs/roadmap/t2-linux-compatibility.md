@@ -4014,6 +4014,96 @@ siblings, 1.6.x branches and the upstream Omarchy mirror have no applicable
 change. Manual targets stay manual, and the feature/camera PRs remain unmerged
 pending a working hardware application.
 
+## Hardened user copies to native processes (2026-12-27)
+
+Core now binds `__check_object_size` and `_copy_to_user` using the pinned
+Linux 6.12.6 signatures and CRCs. Admission covers retained heap/virtual/page
+allocations, coherent DMA, live DMA-pool slots, module RO/RW regions and the
+current kernel stack. It rejects executable text, freed objects, wrapped or
+crossing spans and writes to read-only module data. The caller must retain
+object ownership throughout the operation. A failed object-size check panics;
+it never silently authorizes an arbitrary kernel address.
+
+On native amd64, process copying pins every writable destination page before
+writing any bytes, including native fault and copy-on-write handling. A fault,
+read-only page or invalid target returns the entire residual and changes no
+user bytes. This avoids inventing partial progress from an errno-only native
+copy interface. The bounded profile allows at most 64 MiB and refuses IRQ,
+critical, no-fault and kernel-process contexts. Host models and other native
+architectures do not authorize process copying. A strong Core import of the
+new Loader data-span query rejects older Loader 3 binaries before Core init.
+
+Controller ASAN/UBSAN checks pass for object admission and DMA/pool boundaries;
+the pinned-header assertions and kernel cross builds pass. Native FreeBSD
+ASAN/UBSAN and TSAN pass. The native build produces 29 module/user outputs
+plus the userspace auditor, with the compile-only USB object retained but
+excluded from all stages. Twenty-five native compatibility tests pass
+(22 executed and three valid cached results in the initial build). The small
+architecture-guard follow-up rebuilds Core and the auditor; all 25 tests remain
+valid cached passes. The source index is unchanged.
+
+A manual test KLD loads a self-authored Linux ELF and exposes a root-only test
+cdev; it requires an explicit test flag and is not packaged or autoloaded.
+Its native process client checks four concurrent producers, unaligned
+cross-page copies from ELF heap/RO/RW/stack, untouched guard bytes, invalid
+and wrapped pointers, zero length, read-only/missing-page all-or-none refusal,
+a child copy-on-write fault without a preceding user write, IRQ-masked refusal
+and open-file unload refusal. Callback leases, cdev drain and foreign-owner
+cleanup are verified before unloading Core and Loader.
+
+All six current-cohort matching-kernel guests pass: the full regression and
+process client; three isolated exact-panic cases for heap overread, RO write
+and executable-text read; old-Loader import refusal with zero initializers;
+and four actual T2 kernel ELF audits without initialization. The full guest
+also passes the prior PCI/IRQ/ACPI/USB/PCM/jack/clock/ZFS regressions and final
+Core/Loader unload/reload, without unexpected panic or lock/sleep warnings.
+An earlier recovery-shell run independently passed the Source 1 process test;
+it is retained as limited evidence, not a full-regression result.
+
+Two initial image factories failed while replacing a read-only staged Core
+binary. Fresh stages select the current Core directly and pass. The first
+old-Loader harness stopped at its expected load error; a fresh pristine guest
+with the corrected expected-error handling completes cleanup and passes.
+An interim harness also mistook the `debugger_on_panic` setting for a panic;
+line-anchored checks retain the actual successful process result. Failed
+stages, logs and runs remain in private evidence.
+
+| Selected artifact | SHA-256 |
+| --- | --- |
+| `linuxdrv_loader.ko` | `461249372ab7b3f9ade531dae843dc26544c51809169931cf3bef34c9f287d9f` |
+| `linuxdrv_core.ko` | `42d4ccd96d73426dbf31ca98f655142184f965c9347503b078207ba04648db58` |
+| `linuxdrv_usercopy_test.ko` | `2330b561805be86639ecd46c0b841349fb0b88f96c92399b8411de94cf1c3ae4` |
+| `linuxdrv_usercopy_user` | `21c5aa9ee84aeff9f976798dbe97d4c9b68767ea54808178a88d26a2af5ec6b6` |
+
+The matching kernel remains
+`601b290dbb9e7ec3e259b5a28d9e5b19cc7149d2c3cd8962818bbdeb70716552`.
+Pristine guest image identities are:
+
+| Guest | SHA-256 |
+| --- | --- |
+| Full regression/process copies | `5dc879780573ff3641e0097373b099ba8cd956c2fa6e999c99e0152bd20ae00b` |
+| Expected heap-overread panic | `537c5620f7033cc6b8d3c6591eb1d8c7be48e5f20bc43d9022ddc4a0724db3cb` |
+| Expected RO-write panic | `984e8d119932ab05e85d29f7c1ab886bcfe535229979d9e7a8675b94039a5059` |
+| Expected text-read panic | `6d3fa56629525545fe84d7542aafbd4d967b8d50f1fa909ded55ed9ee17ef987` |
+| Old Loader refusal | `f6c90f8d6d3a5d03ed3d3ff41f1b4b5bf52a82999106acf935f01e567e9a7626` |
+| Four real T2 kernel audits | `f6a956d938c04ac1a8b250802ff0b4aea69a707eb8bb7b8f7640481a9ec1ddbc` |
+
+Five new controller/native userspace audits have zero CRC errors. After
+subtracting the same 64 measured sibling exports, **ten kernel imports remain
+in the split stack**, or **eleven including the older combined driver**.
+Before sibling subtraction, matched/missing/placeholder/unqualified counts
+are original 118/2/0/6, audio 84/29/1/5, core 75/32/0/1, DMA 33/0/0/0 and
+VHCI 50/25/0/1. The audio `dma_mmap_attrs` placeholder, Linux file/mapping and
+CPU/PV interfaces, remaining execution profiles and full initialization stay
+open. No physical takeover, speaker/headphone listening, camera application,
+input, suspend/resume or performance acceptance is claimed.
+
+Fresh lifecycle checks retain the existing BOOT-001 prerequisite syntax,
+stale release lock and receipt failures; no passing receipt is synthesized.
+This is 1.7 monorepo work; archived siblings, 1.6.x branches and the upstream
+Omarchy mirror have no applicable change. Manual targets remain manual;
+feature and camera PRs remain unmerged pending a working hardware application.
+
 ## Native build artifact identities
 
 SHA-256 of the initial 2026-12-25 unsigned native module outputs (build evidence only;

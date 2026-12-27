@@ -26,6 +26,7 @@
 #include <linux/moduleparam.h>
 #include <linux/bug.h>
 #include <linux/ratelimit_types.h>
+#include <linux/uaccess.h>
 #include <linux/dynamic_debug.h>
 #include <linux/fortify-string.h>
 #include <linux/dev_printk.h>
@@ -320,3 +321,6 @@ _Static_assert(__builtin_types_compatible_p(typeof(&dev_driver_string),const cha
 _Static_assert(__builtin_types_compatible_p(typeof(&__dynamic_pr_debug),void (*)(struct _ddebug *,const char *,...)),"__dynamic_pr_debug ABI");
 _Static_assert(__builtin_types_compatible_p(typeof(&__dynamic_dev_dbg),void (*)(struct _ddebug *,const struct device *,const char *,...)),"__dynamic_dev_dbg ABI");
 _Static_assert(_DPRINTK_FLAGS_PRINT==1 && _DPRINTK_FLAGS_INCL_MODNAME==2 && _DPRINTK_FLAGS_INCL_FUNCNAME==4 && _DPRINTK_FLAGS_INCL_LINENO==8 && _DPRINTK_FLAGS_INCL_TID==16 && _DPRINTK_FLAGS_INCL_SOURCENAME==32,"dynamic debug flags");
+
+_Static_assert(__builtin_types_compatible_p(typeof(&__check_object_size),void (*)(const void *,unsigned long,bool)),"object size ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&_copy_to_user),unsigned long (*)(void *,const void *,unsigned long)),"copy to user ABI");

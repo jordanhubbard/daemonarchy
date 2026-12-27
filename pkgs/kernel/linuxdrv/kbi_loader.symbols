@@ -29,3 +29,5 @@ linuxdrv_kmod_allow_sha256
 
 linuxdrv_loader_set_x86_profile
 linuxdrv_loader_parameter_abi
+
+linuxdrv_module_data_span_valid

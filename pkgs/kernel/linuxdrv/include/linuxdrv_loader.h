@@ -206,6 +206,9 @@ int linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
 struct linuxdrv_callback_ref;
 int linuxdrv_callback_acquire(const void *fn, struct linuxdrv_callback_ref **out);
 void linuxdrv_callback_release(struct linuxdrv_callback_ref *ref);
+/* Read-only snapshot of an admitted module's data span. Executable bytes and
+ * cross-region spans are refused. The caller retains its owner while using it. */
+int linuxdrv_module_data_span_valid(const void *, size_t, int);
 
 /* Sleepable resources owned by the module containing a leased callback.
  * Registration returns one caller reference. Cleanup runs exactly once, either

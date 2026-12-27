@@ -111,6 +111,18 @@ static void reject(void) { lock();rejections++;unlock(); }
 unsigned linuxdrv_memory_rejection_count(void) { unsigned n;lock();n=rejections;unlock();return n; }
 unsigned linuxdrv_memory_allocation_count(void)
 { unsigned n=0;struct allocation *a;lock();for(a=allocations;a;a=a->next)n++;unlock();return n; }
+int linuxdrv_memory_span_valid(const void *address,size_t length)
+{
+    struct allocation *a;uintptr_t p=(uintptr_t)address,base;int valid=0;
+    if(!length)return 1;
+    if(!address || length>UINTPTR_MAX-p)return 0;
+    lock();
+    for(a=allocations;a && !valid;a=a->next) {
+        base=(uintptr_t)a->address;
+        valid=!a->busy && p>=base && p-base<a->size && length<=a->size-(p-base);
+    }
+    unlock();return valid;
+}
 int linuxdrv_memory_quiescent(void) { int q;lock();q=!allocations && !owners && !transactions;
 #ifdef _KERNEL
     q=q && !retired;

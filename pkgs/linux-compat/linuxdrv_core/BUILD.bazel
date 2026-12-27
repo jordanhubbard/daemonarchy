@@ -15,6 +15,7 @@ kmod(
         "s:compat/linuxkpi/kbi_providers/linuxdrv_utility.c",
         "s:compat/linuxkpi/kbi_providers/linuxdrv_param.c",
         "s:compat/linuxkpi/kbi_providers/linuxdrv_memory.c",
+        "s:compat/linuxkpi/kbi_providers/linuxdrv_usercopy.c",
         "s:compat/linuxkpi/kbi_providers/linuxdrv_ida.c",
         "s:compat/linuxkpi/kbi_providers/linuxdrv_srcu.c",
         "s:compat/linuxkpi/kbi_providers/linuxdrv_sync.c",

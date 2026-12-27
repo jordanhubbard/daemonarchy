@@ -172,6 +172,25 @@ int linuxdrv_callback_acquire(const void *fn, struct linuxdrv_callback_ref **out
     callback_unlock();
     return error;
 }
+int linuxdrv_module_data_span_valid(const void *address,size_t length,int writing)
+{
+    struct linuxdrv_callback_ref *ref;uintptr_t p=(uintptr_t)address,base;size_t size;
+    int valid=0;
+    if(writing!=0 && writing!=1)return 0;
+    if(!length)return 1;
+    if(!address || length>UINTPTR_MAX-p)return 0;
+    callback_lock();
+    for(ref=callback_registry;ref && !valid;ref=ref->next) {
+        const struct linuxdrv_loaded_module *m=ref->module;
+        base=(uintptr_t)m->rw_base;size=m->rw_size;
+        valid=p>=base && p-base<size && length<=size-(p-base);
+        if(!valid && !writing) {
+            base=(uintptr_t)m->ro_base;size=m->ro_size;
+            valid=p>=base && p-base<size && length<=size-(p-base);
+        }
+    }
+    callback_unlock();return valid;
+}
 void linuxdrv_callback_release(struct linuxdrv_callback_ref *ref)
 {
     if (ref == NULL) return;

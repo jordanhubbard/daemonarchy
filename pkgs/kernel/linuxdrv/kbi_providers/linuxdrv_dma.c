@@ -36,6 +36,18 @@ static int streams_live(void);
 static void reject(void) { lock(); rejections++; unlock(); }
 unsigned linuxdrv_dma_allocation_count(void)
 { unsigned n; lock(); n=allocation_count; unlock(); return n; }
+int linuxdrv_dma_span_valid(const void *address,size_t length)
+{
+    struct coherent_allocation *a;uintptr_t p=(uintptr_t)address,base;int valid=0;
+    if(!length)return 1;
+    if(!address || length>UINTPTR_MAX-p)return 0;
+    lock();
+    for(a=allocations;a && !valid;a=a->next) {
+        base=(uintptr_t)a->address;
+        valid=!a->freeing && !a->pool_owner && p>=base && p-base<a->size && length<=a->size-(p-base);
+    }
+    unlock();return valid;
+}
 unsigned linuxdrv_dma_rejection_count(void)
 { unsigned n; lock(); n=rejections; unlock(); return n; }
 int linuxdrv_dma_quiescent(void)

@@ -1,0 +1,126 @@
+/*- SPDX-License-Identifier: BSD-2-Clause
+ * Manual native cdev client of a relocated Linux ELF. No hardware capture.
+ */
+#include <sys/param.h>
+#include <sys/systm.h>
+#include <sys/conf.h>
+#include <sys/errno.h>
+#include <sys/kernel.h>
+#include <sys/module.h>
+#include <sys/lock.h>
+#include <sys/mutex.h>
+#include <sys/proc.h>
+#include <machine/cpufunc.h>
+#include <compat/linuxkpi/include/linuxdrv_core.h>
+#include "usercopy_test_protocol.h"
+
+static struct mtx gate;
+static struct cdev *node;
+static struct linuxdrv_loader_ctx *ctx;
+static struct linuxdrv_loaded_module *module;
+static const void *copy_fn;
+static unsigned open_count,operations,closing,baseline;
+static void closed(void *unused)
+{
+    (void)unused;mtx_lock(&gate);
+    KASSERT(open_count,("linuxdrv user-copy open count"));open_count--;mtx_unlock(&gate);
+}
+static int opened(struct cdev *dev __unused,int flags __unused,int type __unused,struct thread *td __unused)
+{
+    int error;
+    mtx_lock(&gate);
+    if(closing) { mtx_unlock(&gate);return ENXIO; }
+    open_count++;mtx_unlock(&gate);
+    error=devfs_set_cdevpriv((void *)(uintptr_t)1,closed);
+    if(error)closed(NULL);
+    return error;
+}
+static int request(struct cdev *dev __unused,u_long command,caddr_t data,int flags __unused,struct thread *td __unused)
+{
+    struct linuxdrv_usercopy_request *r=(void *)data;
+    struct linuxdrv_callback_ref *lease=NULL;register_t saved=0;int error,enabled=0;
+    void *private;
+    if(command!=LINUXDRV_USERCOPY_REQUEST)return ENOTTY;
+    if(devfs_get_cdevpriv(&private) || private!=(void *)(uintptr_t)1)return EBADF;
+    if(r->kind>3 || r->flags&~LINUXDRV_USERCOPY_ATOMIC ||
+        r->length>(r->kind==3 ? 128U : 8193U))return EINVAL;
+    mtx_lock(&gate);
+    if(closing) { mtx_unlock(&gate);return ENXIO; }
+    operations++;mtx_unlock(&gate);
+    error=linuxdrv_callback_acquire(copy_fn,&lease);
+    if(!error) {
+        if(r->flags&LINUXDRV_USERCOPY_ATOMIC) { critical_enter();saved=intr_disable(); }
+        r->residual=linuxdrv_call3((void *)(uintptr_t)copy_fn,(uintptr_t)r->address,
+            (uintptr_t)r->length,r->kind);
+        if(r->flags&LINUXDRV_USERCOPY_ATOMIC) {
+            enabled=(read_rflags()&0x200)!=0;intr_restore(saved);critical_exit();
+            if(enabled)error=EIO;
+        }
+    }
+    linuxdrv_callback_release(lease);
+    mtx_lock(&gate);KASSERT(operations,("linuxdrv user-copy operation count"));operations--;mtx_unlock(&gate);
+    return error ? EIO : 0;
+}
+static struct cdevsw cdevsw={.d_version=D_VERSION,.d_open=opened,.d_ioctl=request,.d_name="linuxdrv_usercopy_test"};
+static int release_fixture(void)
+{
+    int error;
+    if(module) { error=linuxdrv_module_unload(module);if(error)return EBUSY;module=NULL; }
+    if(ctx) { error=linuxdrv_loader_ctx_destroy(ctx);if(error)return EBUSY;ctx=NULL; }
+    return 0;
+}
+static int usercopy_event(module_t mod __unused,int event,void *arg __unused)
+{
+    struct make_dev_args args;char digest[65];const void *bad;
+    struct linuxdrv_callback_ref *lease=NULL;int error,permitted=0,negative=0;
+    if(event==MOD_UNLOAD) {
+        mtx_lock(&gate);
+        if(open_count || operations) { mtx_unlock(&gate);return EBUSY; }
+        closing=1;mtx_unlock(&gate);
+        if(node) { destroy_dev(node);node=NULL; }
+        if(release_fixture())return EBUSY;
+        if(linuxdrv_memory_allocation_count()!=baseline)return EBUSY;
+        mtx_destroy(&gate);
+        printf("NATIVE_USERCOPY_CDEV_ELF_DRAIN_AND_OWNER_CLEANUP_PASS\n");return 0;
+    }
+    if(event!=MOD_LOAD)return EOPNOTSUPP;
+    TUNABLE_INT_FETCH("linuxdrv.usercopy_test",&permitted);
+    TUNABLE_INT_FETCH("debug.linuxdrv.usercopy_bad",&negative);
+    if(permitted!=1 || negative<0 || negative>3 || (negative && vm_guest==VM_GUEST_NO))return EPERM;
+    mtx_init(&gate,"linuxdrv user-copy probe",NULL,MTX_DEF);
+    baseline=linuxdrv_memory_allocation_count();
+    ctx=linuxdrv_loader_ctx_create(PAGE_SHIFT);if(!ctx) { mtx_destroy(&gate);return ENOMEM; }
+    linuxdrv_sha256_hex(native_fixture,sizeof(native_fixture),digest);
+    error=linuxdrv_loader_allow_sha256(ctx,digest);
+    if(!error)error=linuxdrv_core_register_kbi(ctx);
+    if(!error)error=linuxdrv_elf_load_buffer(ctx,native_fixture,sizeof(native_fixture),"",0,&module);
+    if(!error)error=linuxdrv_module_init_run(module);
+    copy_fn=module ? (const void *)linuxdrv_module_find_symbol(module,"fixture_copy_user") : NULL;
+    if(!error && !copy_fn)error=EIO;
+    if(!error && negative) {
+        bad=(const void *)linuxdrv_module_find_symbol(module,"fixture_bad_span");
+        if(!bad)error=EIO;
+        else error=linuxdrv_callback_acquire(bad,&lease);
+        if(!error) {
+            printf("NATIVE_USERCOPY_EXPECTED_BOUNDS_FAILURE_BEGIN mode=%d\n",negative);
+            (void)linuxdrv_call1((void *)(uintptr_t)bad,(uintptr_t)negative);
+            error=EIO;
+        }
+        linuxdrv_callback_release(lease);
+    }
+    if(!error) {
+        make_dev_args_init(&args);args.mda_devsw=&cdevsw;
+        args.mda_flags=MAKEDEV_CHECKNAME|MAKEDEV_WAITOK;args.mda_uid=0;args.mda_gid=0;args.mda_mode=0600;
+        error=make_dev_s(&args,&node,"linuxdrv_usercopy_test");
+    }
+    if(error) {
+        if(release_fixture()) { closing=1;printf("linuxdrv_usercopy_test: FAIL retained ELF cleanup\n");return 0; }
+        mtx_destroy(&gate);return EIO;
+    }
+    printf("linuxdrv_usercopy_test: Linux ELF and native process-memory cdev ready\n");return 0;
+}
+static moduledata_t moduledata={"linuxdrv_usercopy_test",usercopy_event,NULL};
+DECLARE_MODULE(linuxdrv_usercopy_test,moduledata,SI_SUB_DRIVERS,SI_ORDER_MIDDLE);
+MODULE_VERSION(linuxdrv_usercopy_test,1);
+MODULE_DEPEND(linuxdrv_usercopy_test,linuxdrv_loader,3,3,3);
+MODULE_DEPEND(linuxdrv_usercopy_test,linuxdrv_core,4,4,4);

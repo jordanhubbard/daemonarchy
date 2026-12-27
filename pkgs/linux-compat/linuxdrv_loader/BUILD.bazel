@@ -4,6 +4,49 @@ load("//pkgs/drivers:kmod.bzl", "kmod")
 
 package(default_visibility = ["//visibility:public"])
 
+# Process-memory qualification fixtures remain explicit manual targets.
+genrule(
+    name = "native_usercopy_test_source",
+    testonly = True,
+    srcs = [
+        "native_usercopy_fixture.c", "native_usercopy_probe.c.in", "usercopy_test_protocol.h",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h",
+    ],
+    outs = ["native_usercopy_probe.c"],
+    cmd = """set -eu
+work=$$(mktemp -d "$${TMPDIR:-/tmp}/linuxdrv-usercopy.XXXXXX")
+trap 'rm -rf "$$work"' EXIT
+cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
+  -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fno-stack-protector -fno-asynchronous-unwind-tables \\
+  -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h) \\
+  -c $(location native_usercopy_fixture.c) -o "$$work/fixture.ko"
+python3 -c 'import pathlib,sys; b=pathlib.Path(sys.argv[1]).read_bytes(); t=pathlib.Path(sys.argv[2]).read_text().replace(chr(35)+"include "+chr(34)+"usercopy_test_protocol.h"+chr(34),pathlib.Path(sys.argv[3]).read_text()); pathlib.Path(sys.argv[4]).write_text("static const unsigned char native_fixture[]={"+",".join(str(x) for x in b)+"};\\n"+t)' "$$work/fixture.ko" $(location native_usercopy_probe.c.in) $(location usercopy_test_protocol.h) $@
+""",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+
+kmod(
+    name = "linuxdrv_usercopy_test",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:native_usercopy_probe.c"],
+    local = [":native_usercopy_test_source"],
+    export_syms_kind = "no",
+    tags = ["manual"],
+)
+
+genrule(
+    name = "native_usercopy_user",
+    testonly = True,
+    srcs = ["native_usercopy_user.c", "usercopy_test_protocol.h"],
+    outs = ["linuxdrv_usercopy_user"],
+    executable = True,
+    cmd = "cc -O2 -Wall -Wextra -Werror -pthread -static -I$$(dirname $(location usercopy_test_protocol.h)) $(location native_usercopy_user.c) -o $@",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+
 # Native USB integration candidate. Explicit manual builds/VMs only until its
 # bus, transfer and teardown tests pass; no package or autoload rule.
 kmod(
