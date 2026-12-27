@@ -2380,6 +2380,100 @@ Final SHA-256 identities (image measured before boot):
 | Native PCM/jack fixture | `a0d712ad6a6295e85879998534fd02654ea22c9b23e66950d2e795873ae5fdbd` |
 | DSP/jack application | `39f9e8dcf0b5cf197142a27aabe87abddbf8fdc7101d3b9ea3b18ec192fd2d25` |
 
+## PCI IRQ vector identity checkpoint (2026-12-26)
+
+The PCI facet/backend now require ABI 4 and add CRC-bound `pci_irq_vector`
+(`46652d7f`). The retained Linux 6.12.6 headers independently confirm its
+signature, `pci_dev.irq` at byte 948 and INTx/MSI/MSI-X flags 1/2/4. The
+MSI/MSI-X enabled bits are measured at byte 2106, masks 16/32. The exact Linux
+v6.12 references are retained separately from the BSD implementation:
+
+| Reference | Git blob | SHA-256 |
+| --- | --- | --- |
+| `drivers/pci/msi/api.c` | `b956ce591f964b41a7cac5e563dc7a2747026907` | `2fdbd75c8dc744431f732e35858cff0b06221caff72dce7023c333ac5babc98c` |
+| `drivers/pci/msi/msi.c` | `3a45879d85db9613d112b6d888d3e9211cbcb705` | `7b220283aa71d2b27740d37c249deb8d4e261298cee85ed600d86cb84405d7d6` |
+
+The common layer caches every allocated native IRQ identity and its actual
+allocation type before admitting lookup. It validates that the backend chose a
+requested type consistently. Lookup takes only the IRQ-safe registry gate and
+calls no sleeping native method. Read-only lookup remains available while
+another thread removes the device or retries busy teardown, until native
+callback draining and registry removal finish. Failed allocation state is not
+exposed as a valid IRQ.
+
+Before allocation, vector zero returns the legacy identity; invalid indices fail
+explicitly. INTx routing updates the legacy identity. MSI overrides the Linux
+object's IRQ field, whereas MSI-X preserves its legacy value. Both update the
+measured enabled flags without changing adjacent bitfields. Successful release
+clears those flags and restores the legacy IRQ. Native INTx reserves/routes its
+resource before lookup; MSI/MSI-X identities come from the assigned resource
+list. ABI 4 refuses the earlier ABI 3 test modules because the backend callback
+now also reports the actual allocation type.
+
+Cache allocation, count validation and native lookup failures roll back as one
+transaction. Failed rollback retains a failed device's IRQ metadata for removal
+retry. Undersized allocations return `ENOSPC`; the native backend keeps their
+state until common rollback finishes. Native MSI release errors are checked
+before clearing ownership. A busy release preserves the cache and device/driver
+lifetime rather than discarding live native state.
+
+- Controller address/undefined and thread sanitizers pass legacy/invalid-index
+  lookup, repeated cached lookup, lookup from another thread during remove and
+  after busy teardown, MSI-X legacy-IRQ preservation, measured MSI/MSI-X flags,
+  adjacent-bit preservation, inconsistent/invalid backend types, native lookup
+  failure, undersized allocation and failed-rollback retention/retry. Existing
+  PCI/ALSA lifetime/race tests continue to pass; public C++ headers parse.
+- Initial native build/sanitizer/Bazel/audit checks pass. The first minimal-Q35
+  guest (`20bac5ab9a701933bfe382014f767030a2518160e406637ff144f0cd856ab984`)
+  fails its EDU probe. A diagnostic rebuild identifies MSI allocation returning
+  `ENXIO` in the second guest
+  (`cc70d88c575b5d48c78ce939d13eb528a9cbb546aa1399bde7b09bc7aa52d018`).
+  Native AHCI also reports MSI allocation failure during boot. Both failed
+  results remain retained; neither candidate is tested physically.
+- That minimal topology has no PCIe device, so FreeBSD's chipset detection
+  leaves MSI blacklisted. Adding an emulated PCIe root port makes the guest
+  advertise PCIe through ordinary enumeration. The same second image then
+  passes the unchanged INTx/MSI test with no kernel-policy or blacklist-tunable
+  change. Subsequent mode-state/lifetime fixes above use the final ABI 4 image.
+- Final build `1798342434-fecdf14a` builds fourteen targets and the final image.
+  Qualification `1798342493-43374d20` passes the complete native sanitizer
+  suite, five noninitializing audits, fifteen Bazel tests (one changed PCI/ALSA
+  test executes, fourteen are cached), and the native package-index check.
+  All 40,673 selected source/build inputs, pinned kernel inputs and staged
+  artifacts match controller hashes. Host-header/link overrides remain explicit.
+- The final two-CPU PCIe-equipped guest exits zero without lock warnings. The
+  foreign ELF allocates actual native INTx and MSI resources on QEMU EDU, checks
+  the assigned IRQ and enabled flags without installing a handler, repeats
+  lookup 100 times with interrupts masked, frees both types and verifies that
+  flags clear and the legacy IRQ returns. The synthetic model also checks a
+  non-index IRQ identity. QEMU pci-testdev has no interrupt pin and retains its
+  separate BAR-only checks.
+- The same guest passes retained failed-probe cleanup, high-memory/32-bit DMA
+  and SG checks, jack insert/remove devd events and the 2,000-transition burst,
+  DSP XRUN/suspend errors and reopen recovery, exact 65,536-byte/80-period PCM,
+  strict runtime/compiler/raw-clock flags, guest NTP witness and ZFS checks.
+  This proves vector identity/allocation; interrupt delivery and Linux IRQ
+  disable/enable/synchronization still require implementation/testing.
+- The Core candidate improves to 57 provider CRC matches, 44 missing, six
+  placeholders and one unqualified import out of 108. DMA/VHCI/Audio and old
+  combined counts remain as in the preceding checkpoint. There are zero CRC
+  errors and **37 distinct missing kernel imports** after sibling dependencies.
+- No PCI ABI 4 module has been loaded on the physical MacBook. Native BCE
+  ownership, physical audio/camera acceptance and full-stack initialization
+  remain open. Existing Literate AI/documentation failures remain unchanged.
+
+Final SHA-256 identities (image measured before boot; QEMU topology is part of
+this test's identity):
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Final guest image | `181e9f36727bbf18c2ae0d2c795e25bfda9639162d8709eaae47fba609d1e705` |
+| PCI provider | `ab5acb55e83f283dd9bd3b640c6153ba79fe5c91a0cd4a4364b200648c46bb8c` |
+| ALSA provider | `c76faa61f309c4d140043e9996c9b1615a4490c29c778b36eac775f4914f1cef` |
+| Core provider | `a137f3881cd9e2be4f073344705e95a9fcc0fe6968016e58794d12734a4c8e64` |
+| Loader | `e7353135a7361cacab0e3d761ee35e838ac1821782920dba358c3557f4f81bb2` |
+| Native PCI fixture | `fc1f33ba2e7f5ae4b8e024e72c43b54aeae10383622b01935de4ed9b478f82c3` |
+
 ## Remaining implementation and acceptance
 
 1. Qualify real T2 PCM buffering/routing and USB asynchronous buffer/callback

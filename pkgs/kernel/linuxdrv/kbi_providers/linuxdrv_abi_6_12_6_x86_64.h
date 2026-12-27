@@ -143,6 +143,9 @@
 #define LDRV_ABI_PCI_DEV_REVISION 72U
 #define LDRV_ABI_PCI_DEV_ENABLE_COUNT 2112U
 #define LDRV_ABI_PCI_DEV_IRQ 948U
+#define LDRV_ABI_PCI_DEV_MSI_FLAGS 2106U
+#define LDRV_ABI_PCI_DEV_MSI_ENABLED 16U
+#define LDRV_ABI_PCI_DEV_MSIX_ENABLED 32U
 #define LDRV_ABI_PCI_DEV_RESOURCES 952U
 #define LDRV_ABI_DEVICE_DRIVER_DATA 120U
 #define LDRV_ABI_DEVICE_DMA_MASK 576U
@@ -278,6 +281,7 @@
 #define LDRV_ABI_CRC_pci_iomap 0x42a7e6d6U
 #define LDRV_ABI_CRC_pci_iounmap 0x408b5184U
 #define LDRV_ABI_CRC_pci_alloc_irq_vectors 0xc45dd9b4U
+#define LDRV_ABI_CRC_pci_irq_vector 0x46652d7fU
 #define LDRV_ABI_CRC_pci_free_irq_vectors 0x4726c1b9U
 #define LDRV_ABI_CRC_pci_request_irq 0xfbc965e6U
 #define LDRV_ABI_CRC_pci_free_irq 0xdb56d62aU

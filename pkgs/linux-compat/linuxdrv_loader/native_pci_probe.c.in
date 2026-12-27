@@ -64,7 +64,7 @@ static void fixture_pause(void) { pause("ldrv_dma",1); }
 static void fixture_event(int event)
 {
     if(event>0 && event<7) __atomic_add_fetch(&events[event],1,__ATOMIC_RELAXED);
-    else __atomic_add_fetch(&events[5],1,__ATOMIC_RELAXED);
+    else { __atomic_add_fetch(&events[5],1,__ATOMIC_RELAXED);printf("linuxdrv_pci_test: foreign diagnostic event=%d mode=%d\n",event,mode); }
 }
 static void fixture_retained_ref(void *function) { drop_reference=function; }
 static int fixture_irqs_enabled(void) { return (read_rflags() & 0x200)!=0; }
@@ -186,11 +186,19 @@ static void model_put(void *p)
     if(p!=(void *)(uintptr_t)4 || !native_holds) fixture_event(5);
     else native_holds--;
 }
+static int model_irqs;
+static int model_irq_alloc(void *p,unsigned lo,unsigned hi,unsigned flags)
+{ if(p!=(void *)(uintptr_t)3 || lo!=1 || hi!=1 || flags!=1 || model_irqs)return -22;model_irqs=1;return 1; }
+static int model_irq_free(void *p)
+{ if(p!=(void *)(uintptr_t)3)return -22;model_irqs=0;return 0; }
+static int model_irq_vector(void *p,unsigned vector,unsigned *type)
+{ *type=1;return p==(void *)(uintptr_t)3 && model_irqs && !vector ? 73 : -22; }
 static const struct linuxdrv_pci_backend model_backend={
     .abi_version=LINUXDRV_PCI_BACKEND_ABI_VERSION,.struct_size=sizeof(struct linuxdrv_pci_backend),
     .rescan=model_rescan,.enable=model_enable,.master=model_master,.config_read=model_read,
     .map=model_map,.unmap=model_unmap,.detach=model_detach,.reserve=model_reserve,
     .release=model_release,.lookup=model_lookup,.put=model_put,
+    .irq_alloc=model_irq_alloc,.irq_free=model_irq_free,.irq_vector=model_irq_vector,
 };
 #define HELPER(n,f,c) {n,(uintptr_t)(const void *)&f,c,1,0,0,0}
 static int fixture_memory_check(void *address,unsigned long size,int contiguous)
@@ -372,6 +380,7 @@ static int modevent(module_t mod __unused,int event,void *arg __unused)
     if(passed) printf("linuxdrv_pci_test: allocation/cache/GFP, physical heap/pages, atomic allocation, realloc and exit cleanup PASS\n");
     if(passed) printf("linuxdrv_pci_test: DMA pool page alignment/zeroing, cached inline-CLI allocation/free and busy destroy/retry PASS\n");
     if(passed) printf("linuxdrv_pci_test: ALSA atomic/nonatomic locks, sleeping trigger, PCM reentry, leases and exit-time card/private lifetime PASS\n");
+    if(passed) printf("linuxdrv_pci_test: IRQ vector legacy/MSI cache and IRQ-masked lookup PASS\n");
     if(passed) printf("linuxdrv_pci_test: PASS: CRC-bound regions/sibling refs, registration leases, normal/failed-init cleanup; native ownership preserved\n");
     /* Keep helper callbacks and any overridden backend mapped after failure. */
     if(error && (retained_ctx || backend_override || stream_buffer || alsa_override)) {
@@ -384,6 +393,6 @@ DECLARE_MODULE(linuxdrv_pci_test,data,SI_SUB_DRIVERS,SI_ORDER_MIDDLE);
 MODULE_VERSION(linuxdrv_pci_test,1);
 MODULE_DEPEND(linuxdrv_pci_test,linuxdrv_loader,3,3,3);
 MODULE_DEPEND(linuxdrv_pci_test,linuxdrv_core,1,1,1);
-MODULE_DEPEND(linuxdrv_pci_test,linuxdrv_pci,2,2,2);
+MODULE_DEPEND(linuxdrv_pci_test,linuxdrv_pci,4,4,4);
 
 MODULE_DEPEND(linuxdrv_pci_test, linuxdrv_alsa, 4, 4, 4);

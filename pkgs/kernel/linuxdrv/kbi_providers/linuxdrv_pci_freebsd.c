@@ -48,6 +48,7 @@ static void fill_spec(device_t dev, struct linuxdrv_pci_dev_spec *s)
     s->subvendor=pci_get_subvendor(dev); s->subdevice=pci_get_subdevice(dev);
     s->class_code=(pci_get_class(dev)<<16)|(pci_get_subclass(dev)<<8)|pci_get_progif(dev);
     s->revision=pci_get_revid(dev);
+    s->irq=pci_get_irq(dev)==PCI_INVALID_IRQ ? 0 : pci_get_irq(dev);
     s->already_owned=device_is_attached(dev);
     s->native_device=dev;
     for(i=0;i<6;i++) {
@@ -211,13 +212,30 @@ static int native_irq_alloc(void *p,unsigned min,unsigned max,unsigned flags)
     struct binary_pci_softc *sc=device_get_softc(p);
     int count=(max>NATIVE_MAX_IRQS)?NATIVE_MAX_IRQS:(int)max,error=ENXIO;
     if(min>NATIVE_MAX_IRQS) return -28;
-    if(flags&4) { error=pci_alloc_msix(p,&count); if(!error) sc->msi=1; }
+    if(flags&4) { error=pci_alloc_msix(p,&count); if(!error) sc->msi=2; }
     if(error && flags&2) { count=(int)max; if(count>NATIVE_MAX_IRQS) count=NATIVE_MAX_IRQS; error=pci_alloc_msi(p,&count); if(!error) sc->msi=1; }
-    if(error && (flags&1) && min==1) { count=1; error=0; sc->msi=0; }
+    if(error && (flags&1) && min==1) {
+        struct binary_irq *q=&sc->irqs[0];
+        q->rid=0;
+        q->resource=bus_alloc_resource_any(p,SYS_RES_IRQ,&q->rid,RF_ACTIVE|RF_SHAREABLE);
+        if(q->resource) { count=1;error=0;sc->msi=0; }
+    }
     if(error) return -error;
-    if(count<(int)min) { if(sc->msi) pci_release_msi(p); sc->msi=0; return -28; }
+    /* Publish even an undersized native allocation to the common transaction.
+     * Its rollback retains ownership if release fails, for a safe retry. */
     sc->vector_count=count;
     return count;
+}
+static int native_irq_vector(void *p,unsigned vector,unsigned *type)
+{
+    struct binary_pci_softc *sc=device_get_softc(p);
+    rman_res_t number,count;int error;
+    if(!type || vector>=(unsigned)sc->vector_count)return -22;
+    *type=sc->msi==2 ? 4 : sc->msi ? 2 : 1;
+    error=bus_get_resource(p,SYS_RES_IRQ,sc->msi ? vector+1 : 0,&number,&count);
+    if(error)return -error;
+    if(count!=1 || number>INT_MAX)return -34;
+    return (int)number;
 }
 static int irq_filter(void *arg)
 {
@@ -239,11 +257,11 @@ static int native_irq_setup(void *p,unsigned vector,void *handler,void *thread,v
     struct binary_pci_softc *sc=device_get_softc(p);
     struct binary_irq *q=&sc->irqs[vector];
     int error;
-    if(q->resource) return -16;
+    if(q->interrupt_cookie || q->callbacks) return -16;
     error=linuxdrv_irq_callback_create(handler,thread,cookie,&q->callbacks);
     if(error) return error;
     q->rid=sc->msi ? vector+1 : 0;
-    q->resource=bus_alloc_resource_any(p,SYS_RES_IRQ,&q->rid,RF_ACTIVE | (sc->msi?0:RF_SHAREABLE));
+    if(!q->resource)q->resource=bus_alloc_resource_any(p,SYS_RES_IRQ,&q->rid,RF_ACTIVE | (sc->msi?0:RF_SHAREABLE));
     if(!q->resource) {
         linuxdrv_irq_callback_destroy(q->callbacks); memset(q,0,sizeof(*q)); return -12;
     }
@@ -282,7 +300,7 @@ static int native_irq_free(void *p)
         error=native_irq_teardown(p,i,sc->irqs[i].driver_cookie);
         if(error) return error;
     }
-    if(sc->msi) pci_release_msi(p);
+    if(sc->msi) { error=pci_release_msi(p);if(error)return -error; }
     sc->vector_count=0; sc->msi=0;
     return 0;
 }
@@ -464,7 +482,7 @@ static const struct linuxdrv_pci_backend native_backend={
     .abi_version=LINUXDRV_PCI_BACKEND_ABI_VERSION,.struct_size=sizeof(struct linuxdrv_pci_backend),
     .rescan=native_rescan,.enable=native_enable,.master=native_master,
     .config_read=native_read,.config_write=native_write,.map=native_map,.unmap=native_unmap,
-    .irq_alloc=native_irq_alloc,.irq_free=native_irq_free,.irq_setup=native_irq_setup,
+    .irq_alloc=native_irq_alloc,.irq_free=native_irq_free,.irq_vector=native_irq_vector,.irq_setup=native_irq_setup,
     .irq_teardown=native_irq_teardown,.detach=native_detach,.reserve=native_reserve,
     .release=native_release,.lookup=native_lookup,.put=native_put,
 };

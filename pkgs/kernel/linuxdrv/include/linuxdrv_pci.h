@@ -10,8 +10,8 @@
 extern "C" {
 #endif
 
-#define DAEMONARCHY_LINUXDRV_PCI_KBI_VERSION 2
-#define LINUXDRV_PCI_BACKEND_ABI_VERSION 2U
+#define DAEMONARCHY_LINUXDRV_PCI_KBI_VERSION 4
+#define LINUXDRV_PCI_BACKEND_ABI_VERSION 4U
 
 struct linuxdrv_pci_dev;
 struct linuxdrv_pci_driver;
@@ -30,6 +30,7 @@ struct linuxdrv_pci_dev_spec {
     uint16_t vendor, device, subvendor, subdevice;
     uint32_t class_code;
     uint8_t revision;
+    uint32_t irq; /* Native legacy IRQ identity; zero means unassigned. */
     int already_owned;
     void *native_device;
     struct linuxdrv_pci_bar bars[6];
@@ -46,6 +47,10 @@ struct linuxdrv_pci_backend {
     int (*unmap)(void *, unsigned, void *);
     int (*irq_alloc)(void *, unsigned, unsigned, unsigned);
     int (*irq_free)(void *);
+    /* Assigned IRQ identity, valid before handler setup. Called sleepably
+     * once per allocated vector, returning INTx/MSI/MSI-X type 1/2/4;
+     * common lookup uses an IRQ-safe cache. */
+    int (*irq_vector)(void *, unsigned, unsigned *actual_type);
     int (*irq_setup)(void *, unsigned, void *, void *, void *);
     int (*irq_teardown)(void *, unsigned, void *);
     int (*detach)(void *);
@@ -92,6 +97,7 @@ void linuxdrv_pci_set_master(struct linuxdrv_pci_dev *pdev);
 int linuxdrv_pci_alloc_irq_vectors(struct linuxdrv_pci_dev *pdev, unsigned int min_vecs,
                                    unsigned int max_vecs, unsigned int flags);
 void linuxdrv_pci_free_irq_vectors(struct linuxdrv_pci_dev *pdev);
+int linuxdrv_pci_irq_vector(struct linuxdrv_pci_dev *, unsigned);
 void *linuxdrv_pci_iomap(struct linuxdrv_pci_dev *pdev, int bar, unsigned long maxlen);
 void linuxdrv_pci_iounmap(struct linuxdrv_pci_dev *pdev, void *addr);
 int linuxdrv_pci_request_regions(struct linuxdrv_pci_dev *, const char *);

@@ -59,7 +59,8 @@ struct linuxdrv_pci_dev {
     struct pci_registration *driver;
     void *maps[6];
     unsigned vector_count, references, operations, region_mask, bar_busy, mapped_mask;
-    unsigned enabled, dma_users;
+    unsigned enabled, dma_users, irq_type;
+    int *irq_numbers;
     uint16_t original_decode;
     uint64_t dma_mask;
     uintptr_t probe_owner, remove_owner;
@@ -272,6 +273,7 @@ static struct linuxdrv_pci_dev *allocate_device(const struct linuxdrv_pci_dev_sp
         ldrv_free(d->object); ldrv_free(d); return NULL;
     }
     d->spec = *s; d->dma_mask = UINT32_MAX;
+    ldrv_w32(d->object,A(PCI_DEV_IRQ),s->irq);
     d->bus->domain = s->domain; d->bus->number = s->bus;
     *((uint8_t *)d->bus->object + A(PCI_BUS_NUMBER)) = s->bus;
     ldrv_w32(d->object, A(PCI_DEV_DEVFN), (s->slot << 3) | s->function);
@@ -671,32 +673,84 @@ void linuxdrv_pci_dev_put(struct linuxdrv_pci_dev *object)
     if (d && d->references) { d->references--; wake(d); retired = retire_lookup(d); }
     unlock(); dispose_device(retired);
 }
+static void set_irq_type(struct linuxdrv_pci_dev *d,unsigned type)
+{
+    uint8_t *b=(uint8_t *)d->object+A(PCI_DEV_MSI_FLAGS);
+    *b=(*b&~(A(PCI_DEV_MSI_ENABLED)|A(PCI_DEV_MSIX_ENABLED)))|
+        (type==2 ? A(PCI_DEV_MSI_ENABLED) : type==4 ? A(PCI_DEV_MSIX_ENABLED) : 0);
+    d->irq_type=type;
+}
+int linuxdrv_pci_irq_vector(struct linuxdrv_pci_dev *object,unsigned vector)
+{
+    struct linuxdrv_pci_dev *d;int number;
+    lock();d=find_device(object);
+    /* Native teardown drains callbacks before removing this registry entry.
+     * IRQ readers remain valid while another thread executes remove. */
+    number=!d || (d->failed && !d->irq_type) ? -19 :
+        !d->vector_count ? (vector ? -22 : d->spec.irq>INT32_MAX ? -34 : (int)d->spec.irq) :
+        vector>=d->vector_count ? -22 : d->irq_numbers[vector];
+    unlock();return number;
+}
 int linuxdrv_pci_alloc_irq_vectors(struct linuxdrv_pci_dev *object, unsigned min, unsigned max, unsigned flags)
 {
-    struct linuxdrv_pci_dev *d; int result;
+    struct linuxdrv_pci_dev *d;int result,rollback=0,*numbers;unsigned count=0,i,type,selected_type=0;
     if (!min || max < min || max > 2048 || !(flags & 7U) || (flags & ~15U)) return -22;
     lock(); d = find_device(object);
     if (!managed(d) || d->failed) { unlock(); return -19; }
     if (d->vector_count || d->irq_busy) { unlock(); return -22; }
-    if (!d->backend->irq_alloc || !d->backend->irq_free) { unlock(); return -38; }
+    if (!d->backend->irq_alloc || !d->backend->irq_free || !d->backend->irq_vector) { unlock(); return -38; }
     d->irq_busy = 1; d->operations++; unlock();
-    result = d->backend->irq_alloc(d->spec.native_device, min, max, flags);
-    if (result >= 0 && ((unsigned)result < min || (unsigned)result > max)) {
-        (void)d->backend->irq_free(d->spec.native_device); result = -5;
+    numbers=ldrv_zalloc(max*sizeof(*numbers));
+    if(!numbers)result=-12;
+    else {
+        for(i=0;i<max;i++)numbers[i]=-19;
+        result=d->backend->irq_alloc(d->spec.native_device,min,max,flags);
+        if(result>=0) {
+            if((unsigned)result<min)result=-28;
+            else if((unsigned)result>max)result=-5;
+            else {
+                count=(unsigned)result;
+                for(i=0;i<count;i++) {
+                    type=0;numbers[i]=d->backend->irq_vector(d->spec.native_device,i,&type);
+                    if(numbers[i]<0) { result=numbers[i];break; }
+                    if((type!=1 && type!=2 && type!=4) || !(flags&type) ||
+                        (type==1 && count!=1) || (i && type!=selected_type)) { result=-5;break; }
+                    selected_type=type;
+                }
+            }
+            if(result<0) {
+                rollback=d->backend->irq_free(d->spec.native_device);
+                /* Retain failed rollback as a device-owned resource, so
+                 * remove/unload must retry rather than discard live state. */
+                if(rollback && !count)count=1;
+            }
+        }
     }
-    lock(); if (result >= 0) d->vector_count = (unsigned)result; d->irq_busy = 0; wake(d); unlock();
-    operation_put(d); return result;
+    lock();
+    if(result>=0 || rollback) {
+        d->vector_count=count;d->irq_numbers=numbers;numbers=NULL;
+        if(result>=0) {
+            if(selected_type==1)d->spec.irq=(unsigned)d->irq_numbers[0];
+            /* Linux MSI overrides dev->irq; MSI-X keeps the legacy identity. */
+            if(selected_type!=4)ldrv_w32(d->object,A(PCI_DEV_IRQ),(unsigned)d->irq_numbers[0]);
+            set_irq_type(d,selected_type);
+        }
+        if(rollback)d->failed=1;
+    }
+    d->irq_busy=0;wake(d);unlock();ldrv_free(numbers);
+    operation_put(d);return result;
 }
 static int free_irq_vectors(struct linuxdrv_pci_dev *object)
 {
-    struct linuxdrv_pci_dev *d; int error = 0;
+    struct linuxdrv_pci_dev *d; int error = 0,*numbers=NULL;
     lock(); d = find_device(object);
     if (!managed(d)) { unlock(); return -19; }
     d->operations++;
     while (d->irq_busy) wait_change(d);
     d->irq_busy = 1; unlock();
     if (d->vector_count) error = d->backend->irq_free ? d->backend->irq_free(d->spec.native_device) : -38;
-    lock(); if (!error) d->vector_count = 0; d->irq_busy = 0; wake(d); unlock();
+    lock(); if (!error) { d->vector_count=0;numbers=d->irq_numbers;d->irq_numbers=NULL;set_irq_type(d,0);ldrv_w32(d->object,A(PCI_DEV_IRQ),d->spec.irq); }
+    d->irq_busy=0;wake(d);unlock();ldrv_free(numbers);
     operation_put(d); return error;
 }
 void linuxdrv_pci_free_irq_vectors(struct linuxdrv_pci_dev *d) { (void)free_irq_vectors(d); }
@@ -823,6 +877,7 @@ static const struct linuxdrv_symbol symbols[] = {
     PCI_FN(pci_dev_put,linuxdrv_pci_dev_put),
     PCI_FN(pci_alloc_irq_vectors,linuxdrv_pci_alloc_irq_vectors),
     PCI_FN(pci_free_irq_vectors,linuxdrv_pci_free_irq_vectors),
+    PCI_FN(pci_irq_vector,linuxdrv_pci_irq_vector),
     PCI_FN(pci_request_irq,pci_request_irq),
     PCI_FN(pci_free_irq,pci_free_irq),
     PCI_FN(pci_read_config_dword,pci_config_read),

@@ -17,6 +17,7 @@ static const struct version versions[] __attribute__((used,section("__versions")
     VERSION(__pci_register_driver),VERSION(pci_enable_device),VERSION(pci_enable_device_mem),
     VERSION(pci_disable_device),VERSION(pci_request_regions),VERSION(pci_release_regions),
     VERSION(pci_iomap),VERSION(pci_iounmap),VERSION(pci_dev_get),VERSION(pci_dev_put),VERSION(pci_get_slot),
+    VERSION(pci_alloc_irq_vectors),VERSION(pci_free_irq_vectors),VERSION(pci_irq_vector),
     VERSION(pci_set_master),VERSION(ioread32),VERSION(iowrite32),VERSION(memcpy_fromio),VERSION(memcpy_toio),VERSION(memset_io),
     {0x6b780001,"fixture_pci_mode"},{0x6b780002,"fixture_pci_init_fail"},{0x6b780003,"fixture_pci_event"},
     VERSION(snd_card_new),VERSION(snd_card_register),VERSION(snd_card_free),VERSION(snd_pcm_new),VERSION(snd_pcm_set_ops),
@@ -108,6 +109,38 @@ extern int __pci_register_driver(void *,void *,const char *);
 extern int pci_enable_device(void *),pci_enable_device_mem(void *);
 extern void pci_disable_device(void *),pci_set_master(void *);
 extern int pci_request_regions(void *,const char *);
+extern int pci_alloc_irq_vectors(void *,unsigned,unsigned,unsigned),pci_irq_vector(void *,unsigned);
+extern void pci_free_irq_vectors(void *);
+extern int fixture_pci_mode(void);
+static unsigned word(void *,unsigned);
+static int test_irq_vector(void *device)
+{
+    unsigned long flags;int number,error=0,allocated;unsigned legacy=word(device,LDRV_ABI_PCI_DEV_IRQ);unsigned i,kind;
+    /* pci-testdev has no interrupt pin. EDU exercises actual native legacy
+     * routing followed by MSI; the mock verifies a non-index IRQ identity. */
+    if(fixture_pci_mode()==1)return 0;
+    for(kind=1;kind<=(fixture_pci_mode()==2 ? 2U : 1U);kind++) {
+        if(pci_irq_vector(device,1)!=-22)return -1;
+        allocated=pci_alloc_irq_vectors(device,1,1,kind);
+        if(allocated!=1)return -1000*(int)kind+allocated;
+        number=pci_irq_vector(device,0);
+        if(number<=0 || pci_irq_vector(device,1)!=-22)error=-3;
+        __asm__ volatile("pushfq; popq %0; cli":"=r"(flags)::"memory");
+        for(i=0;i<100;i++)if(pci_irq_vector(device,0)!=number)error=-4;
+        __asm__ volatile("pushq %0; popfq"::"r"(flags):"memory","cc");
+        if(word(device,LDRV_ABI_PCI_DEV_IRQ)!=(unsigned)number)error=-5;
+        if((*((unsigned char *)device+LDRV_ABI_PCI_DEV_MSI_FLAGS)&
+            (LDRV_ABI_PCI_DEV_MSI_ENABLED|LDRV_ABI_PCI_DEV_MSIX_ENABLED))!=
+            (kind==2 ? LDRV_ABI_PCI_DEV_MSI_ENABLED : 0))error=-7;
+        if(kind==1)legacy=(unsigned)number;
+        pci_free_irq_vectors(device);
+        if(pci_irq_vector(device,1)!=-22 || word(device,LDRV_ABI_PCI_DEV_IRQ)!=legacy)error=-6;
+        if(*((unsigned char *)device+LDRV_ABI_PCI_DEV_MSI_FLAGS)&
+            (LDRV_ABI_PCI_DEV_MSI_ENABLED|LDRV_ABI_PCI_DEV_MSIX_ENABLED))error=-8;
+        if(error)return -100*(int)kind+error;
+    }
+    return 0;
+}
 extern void pci_release_regions(void *),pci_iounmap(void *,void *),pci_dev_put(void *);
 extern void *pci_iomap(void *,int,unsigned long),*pci_dev_get(void *),*pci_get_slot(void *,unsigned);
 extern unsigned ioread32(const volatile void *);
@@ -397,6 +430,7 @@ static int probe(void *device,const struct id *id)
     /* Releasing the reservation must leave the independent mapping valid. */
     pci_release_regions(device);
     if(pci_request_regions(device,"foreign pci fixture again")) goto fail;
+    { int error=test_irq_vector(device);if(error) { fixture_pci_event(error);goto fail; } }
     if(test_pool(device) || test_alsa(device))goto fail;
     /* The synthetic bus has no physical DMA consumer. Leave one empty pool
      * to verify actual foreign-callsite ownership and post-exit/failed-init
