@@ -323,4 +323,7 @@
 #define LDRV_ABI_DEV_PM_COMPLETE 8U
 #define LDRV_ABI_DEV_PM_SUSPEND 16U
 #define LDRV_ABI_DEV_PM_RESUME 24U
+
+#define LDRV_ABI_CRC_device_link_add 0x230ccdc7U
+#define LDRV_ABI_CRC_device_link_del 0x648f68f6U
 #endif

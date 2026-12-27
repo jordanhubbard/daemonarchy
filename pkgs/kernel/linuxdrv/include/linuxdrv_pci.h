@@ -10,8 +10,8 @@
 extern "C" {
 #endif
 
-#define DAEMONARCHY_LINUXDRV_PCI_KBI_VERSION 5
-#define LINUXDRV_PCI_BACKEND_ABI_VERSION 4U
+#define DAEMONARCHY_LINUXDRV_PCI_KBI_VERSION 6
+#define LINUXDRV_PCI_BACKEND_ABI_VERSION 5U
 
 struct linuxdrv_pci_dev;
 struct linuxdrv_pci_driver;
@@ -59,6 +59,11 @@ struct linuxdrv_pci_backend {
     /* Successful lookup holds one native device reference, released by put. */
     int (*lookup)(uint32_t, uint8_t, uint8_t, uint8_t, struct linuxdrv_pci_dev_spec *);
     void (*put)(void *);
+    /* Explicit native PM order and managed consumer-first detach. These
+     * sleepable operations are called outside the PCI spin gate. */
+    int (*dependency_add)(void *,void *,unsigned,void **);
+    void (*dependency_del)(void *);
+    int (*dependency_unbind)(void *);
 };
 
 struct linuxdrv_kbi_provider *linuxdrv_pci_provider_get(void);

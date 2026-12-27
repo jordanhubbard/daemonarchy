@@ -1,0 +1,148 @@
+/*- SPDX-License-Identifier: BSD-2-Clause
+ * Real Linux link imports through PCI and an actual ACPI device-only cycle.
+ */
+#include <sys/param.h>
+#include <sys/systm.h>
+#include <sys/kernel.h>
+#include <sys/module.h>
+#include <sys/proc.h>
+#include <sys/bus.h>
+#include <sys/lock.h>
+#include <sys/mutex.h>
+#include <sys/eventhandler.h>
+#include <sys/power.h>
+#include <sys/sysctl.h>
+#include <dev/pci/pcivar.h>
+#include <compat/linuxkpi/include/linuxdrv_pci.h>
+static int mode,passed,acpi_passed,acpi_running,watch_pid,witness;
+static unsigned probes,removes,exits,used;
+static char events[256];
+static struct linuxdrv_pci_dev *objects[2];
+static void *handle,*device_images[2];
+static struct linuxdrv_loader_ctx *ctx;
+static struct linuxdrv_loaded_module *module;
+static eventhandler_tag resume_tag;
+SYSCTL_DECL(_compat_linuxdrv);
+SYSCTL_INT(_compat_linuxdrv,OID_AUTO,links_test_passed,CTLFLAG_RD,&passed,0,"Linux device-link fixture passed");
+SYSCTL_INT(_compat_linuxdrv,OID_AUTO,links_acpi_test_passed,CTLFLAG_RD,&acpi_passed,0,"Linux managed link actual ACPI order passed");
+SYSCTL_INT(_compat_linuxdrv,OID_AUTO,links_test_watch_pid,CTLFLAG_RW,&watch_pid,0,"Disposable guest stopped-user witness");
+static int fixture_link_mode(void) { return mode; }
+static int record(unsigned phase,unsigned n)
+{ if(used+2>=sizeof(events))return -5;events[used++]=(char)phase;events[used++]=(char)('0'+n);events[used]=0;return 0; }
+static int fixture_link_event(unsigned phase,void *image)
+{
+    device_t dev=linuxdrv_pci_native_device(image);unsigned n;struct proc *p;
+    if(!dev)return -5;n=pci_get_vendor(dev)==0x1b36 ? 0 : 1;
+    if(phase=='B') { objects[n]=image;probes++;return (int)n; }
+    if(record(phase,n))return -5;
+    if(phase=='D') { removes++;return 0; }
+    if(!linuxdrv_pci_pm_active() || linuxdrv_device_link_count()!=1)return -5;
+    if(phase=='P' && n==0) {
+        if(linuxdrv_device_link_del_checked(handle)!=-16 ||
+            linuxdrv_device_link_add(device_images[0],device_images[1],6) ||
+            linuxdrv_device_prepare_unload(module)!=-16 || linuxdrv_module_unload(module)!=-16 || module->state!=LINUXDRV_MOD_LIVE)return -5;
+    }
+    if(phase=='C' && mode==6) {
+        if(!mtx_owned(bus_topo_mtx()))witness=-100;
+        p=pfind(watch_pid);if(!p)witness=-200;
+        else { if(!(p->p_flag&P_TOTAL_STOP))witness=-300;PROC_UNLOCK(p); }
+        if(witness>=0)witness++;
+    }
+    return 0;
+}
+static void *fixture_link_supplier(void)
+{
+    device_t dev;void *result=NULL;
+    bus_topo_lock();dev=pci_find_device(0x1234,0x11e8);
+    if(dev)result=linuxdrv_pci_get_domain_bus_and_slot(pci_get_domain(dev),pci_get_bus(dev),(pci_get_slot(dev)<<3)|pci_get_function(dev));
+    bus_topo_unlock();objects[1]=result;return result;
+}
+static int fixture_link_ready(void *driver,void *link,void *consumer,void *supplier)
+{ struct linuxdrv_device_info info;(void)driver;handle=link;device_images[0]=consumer;device_images[1]=supplier;
+  if(mode==7 && (linuxdrv_device_info(consumer,&info) || !info.parent_external || linuxdrv_device_count()!=1))return -5;
+  return probes==((mode==0 || mode==5) ? 1U : 2U) && (mode==4 ? !link : link!=NULL) ? 0 : -5; }
+static void fixture_link_exit(void) { exits++; }
+static const struct linuxdrv_symbol helpers[]={
+    {"fixture_link_event",(uintptr_t)(const void *)&fixture_link_event,0x8b8c0001,1,0,0,LINUXDRV_EM_X86_64},
+    {"fixture_link_ready",(uintptr_t)(const void *)&fixture_link_ready,0x8b8c0002,1,0,0,LINUXDRV_EM_X86_64},
+    {"fixture_link_exit",(uintptr_t)(const void *)&fixture_link_exit,0x8b8c0003,1,0,0,LINUXDRV_EM_X86_64},
+    {"fixture_link_mode",(uintptr_t)(const void *)&fixture_link_mode,0x8b8c0004,1,0,0,LINUXDRV_EM_X86_64},
+    {"fixture_link_supplier",(uintptr_t)(const void *)&fixture_link_supplier,0x8b8c0005,1,0,0,LINUXDRV_EM_X86_64},
+};
+static int close_fixture(void)
+{
+    int error=0;
+    if(module) { error=linuxdrv_module_unload(module);if(!error)module=NULL; }
+    if(!error && (removes!=((mode==0 || mode==4 || mode==5) ? 1U : 2U) || exits!=((mode==3 || mode==5) ? 0U : 1U) ||
+        linuxdrv_device_link_count() || linuxdrv_device_count() || linuxdrv_device_owner_count() || linuxdrv_pci_device_count() || linuxdrv_pci_driver_count()))error=EIO;
+    if(!error && mode!=4 && strcmp(events,(mode==0 || mode==5) ? "D0" : (mode==7 ? "D1D0" : "D0D1")))error=EIO;
+    if(ctx && !module) { int e=linuxdrv_loader_ctx_destroy(ctx);if(!e)ctx=NULL;if(!error)error=e; }
+    return error;
+}
+static int open_fixture(void)
+{
+    char digest[LINUXDRV_SHA256_HEX_LEN];int error;
+    probes=removes=exits=used=0;events[0]=0;objects[0]=objects[1]=NULL;handle=NULL;
+    ctx=linuxdrv_loader_ctx_create(PAGE_SHIFT);if(!ctx)return ENOMEM;
+    linuxdrv_sha256_hex(native_fixture,sizeof(native_fixture),digest);
+    error=linuxdrv_core_register_kbi(ctx);
+    if(!error)error=linuxdrv_pci_register_kbi(ctx);
+    if(!error)error=linuxdrv_loader_register_symbols(ctx,helpers,nitems(helpers));
+    if(!error)error=linuxdrv_loader_allow_sha256(ctx,digest);
+    if(!error)error=linuxdrv_elf_load_buffer(ctx,native_fixture,sizeof(native_fixture),"",0,&module);
+    if(!error)error=linuxdrv_module_init_run(module);
+    if(mode==3 && error==-5 && probes==2)error=0;
+    if(!error && (probes!=((mode==0 || mode==5) ? 1U : 2U) || linuxdrv_device_link_count()!=(mode==4 ? 0U : 1U) ||
+        linuxdrv_pci_device_count()!=(mode==4 ? 0U : 2U)))error=EIO;
+    if(!error && mode==5)module->exit_fn=NULL;
+    return error;
+}
+static void actual_resume(void *argument,enum power_stype stype)
+{
+    int success=0;(void)argument;(void)stype;
+    if(!__atomic_load_n(&acpi_running,__ATOMIC_ACQUIRE))return;
+    if(witness==2 && !linuxdrv_pci_pm_active() && !strcmp(events,"P0P1S0S1R1R0C1C0") &&
+        linuxdrv_device_link_add(device_images[0],device_images[1],6)==handle) {
+        success=1;printf("LINUX_MANAGED_DEVICE_LINK_REAL_ACPI_PCI_ORDER_AND_BEFORE_USER_COMPLETE_PASS\n");
+    } else printf("LINUX_DEVICE_LINK_ACPI_FAIL witness=%d active=%d events=%s\n",witness,linuxdrv_pci_pm_active(),events);
+    __atomic_store_n(&acpi_running,0,__ATOMIC_RELEASE);
+    if(success)__atomic_store_n(&acpi_passed,1,__ATOMIC_RELEASE);
+}
+static int trigger(SYSCTL_HANDLER_ARGS)
+{
+    int value=0,bounce=0,error;char selected[32];size_t size;(void)arg1;(void)arg2;
+    error=sysctl_handle_int(oidp,&value,0,req);if(error || !req->newptr)return error;
+    if(value!=1 || !passed || mode!=6 || !module || !watch_pid)return EINVAL;
+    size=sizeof(bounce);if(kernel_sysctlbyname(curthread,"debug.acpi.suspend_bounce",&bounce,&size,NULL,0,NULL,0) || bounce!=1)return EPERM;
+    size=sizeof(selected);if(kernel_sysctlbyname(curthread,"kern.power.suspend",selected,&size,NULL,0,NULL,0) || strcmp(selected,"suspend_to_idle"))return EPERM;
+    if(__atomic_exchange_n(&acpi_running,1,__ATOMIC_ACQ_REL))return EBUSY;
+    witness=0;used=0;events[0]=0;error=power_pm_suspend(POWER_TRANSITION_SUSPEND);
+    if(error)__atomic_store_n(&acpi_running,0,__ATOMIC_RELEASE);return error;
+}
+SYSCTL_PROC(_compat_linuxdrv,OID_AUTO,links_test_trigger,CTLTYPE_INT|CTLFLAG_RW|CTLFLAG_MPSAFE,0,0,trigger,"I","Trigger only a disposable guest Linux-link ACPI test");
+static int modevent(module_t mod __unused,int type,void *arg __unused)
+{
+    int error=0,cleanup;
+    if(type==MOD_UNLOAD) {
+        if(linuxdrv_pci_pm_active() || __atomic_load_n(&acpi_running,__ATOMIC_ACQUIRE))return EBUSY;
+        used=0;events[0]=0;error=close_fixture();if(error)return error<0 ? -error : error;
+        if(resume_tag)EVENTHANDLER_DEREGISTER(power_resume,resume_tag);resume_tag=NULL;return 0;
+    }
+    if(type!=MOD_LOAD)return EOPNOTSUPP;
+    if(linuxdrv_pci_device_count() || linuxdrv_pci_driver_count() || linuxdrv_device_link_count())return EBUSY;
+    bus_topo_lock();if(!pci_find_device(0x1b36,5) || !pci_find_device(0x1234,0x11e8))error=ENODEV;bus_topo_unlock();if(error)return error;
+    for(mode=0;mode<8;mode++) {
+        error=open_fixture();used=0;events[0]=0;cleanup=close_fixture();if(!error)error=cleanup;
+        if(error) { printf("linuxdrv_link_test: FAIL mode=%d error=%d events=%s probes=%u removes=%u exits=%u\n",mode,error,events,probes,removes,exits);return ctx || module ? 0 : (error<0 ? -error : error); }
+    }
+    mode=6;error=open_fixture();
+    if(!error) { resume_tag=EVENTHANDLER_REGISTER(power_resume,actual_resume,NULL,EVENTHANDLER_PRI_LAST);if(!resume_tag)error=ENOMEM; }
+    if(error) { printf("linuxdrv_link_test: FAIL final=%d\n",error);return ctx || module ? 0 : (error<0 ? -error : error); }
+    passed=1;printf("LINUX_DEVICE_LINK_ELF_STATELESS_MANAGED_MIXED_UNBIND_FAILED_PROBE_INIT_AND_POISONED_EXIT_PASS\n");return 0;
+}
+static moduledata_t data={"linuxdrv_link_test",modevent,NULL};
+DECLARE_MODULE(linuxdrv_link_test,data,SI_SUB_KLD,SI_ORDER_ANY);
+MODULE_VERSION(linuxdrv_link_test,1);
+MODULE_DEPEND(linuxdrv_link_test,linuxdrv_loader,3,3,3);
+MODULE_DEPEND(linuxdrv_link_test,linuxdrv_core,3,3,3);
+MODULE_DEPEND(linuxdrv_link_test,linuxdrv_pci,6,6,6);

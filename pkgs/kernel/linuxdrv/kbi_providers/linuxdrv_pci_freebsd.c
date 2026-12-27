@@ -9,6 +9,7 @@
 #include <sys/module.h>
 #include <sys/eventhandler.h>
 #include <sys/power.h>
+#include <sys/device_dependency.h>
 #include <sys/rman.h>
 #include <sys/lock.h>
 #include <sys/sx.h>
@@ -541,6 +542,16 @@ static const struct linuxdrv_dma_backend native_dma_backend={
     .set_mask=linuxdrv_pci_dma_set_mask,.alloc=native_coherent_alloc,.free=native_coherent_free,
     .map=native_stream_map,.unmap=native_stream_unmap,.sync=native_stream_sync,.classify=native_classify,
 };
+static int native_dependency_add(void *consumer,void *supplier,unsigned flags,void **result)
+{
+    struct device_dependency *edge=NULL;int error;
+    bus_topo_lock();error=device_dependency_add(consumer,supplier,flags,&edge);bus_topo_unlock();
+    *result=edge;return -error;
+}
+static void native_dependency_del(void *edge)
+{ bus_topo_lock();device_dependency_del(edge);bus_topo_unlock(); }
+static int native_dependency_unbind(void *supplier)
+{ int error;bus_topo_lock();error=device_dependency_unbind(supplier);bus_topo_unlock();return -error; }
 static const struct linuxdrv_pci_backend native_backend={
     .abi_version=LINUXDRV_PCI_BACKEND_ABI_VERSION,.struct_size=sizeof(struct linuxdrv_pci_backend),
     .rescan=native_rescan,.enable=native_enable,.master=native_master,
@@ -548,11 +559,12 @@ static const struct linuxdrv_pci_backend native_backend={
     .irq_alloc=native_irq_alloc,.irq_free=native_irq_free,.irq_vector=native_irq_vector,.irq_setup=native_irq_setup,
     .irq_teardown=native_irq_teardown,.detach=native_detach,.reserve=native_reserve,
     .release=native_release,.lookup=native_lookup,.put=native_put,
+    .dependency_add=native_dependency_add,.dependency_del=native_dependency_del,.dependency_unbind=native_dependency_unbind,
 };
 int linuxdrv_pci_freebsd_init(void)
 {
     int error;
-    if(power_device_resume_phase_version!=1)return -95;
+    if(power_device_resume_phase_version!=1 || device_dependency_version!=1)return -95;
     error=linuxdrv_pci_set_backend(&native_backend);
     if(!error) {
         error=linuxdrv_dma_set_backend(&native_dma_backend);

@@ -121,7 +121,7 @@ static void *blocked_get(const void *image)
     return &external_anchor;
 }
 static int blocked_put(const void *image) { return image==&external_anchor ? 0 : -2; }
-static const struct linuxdrv_device_external_ops blocked_ops={1,sizeof(blocked_ops),blocked_get,blocked_put};
+static const struct linuxdrv_device_external_ops blocked_ops={2,sizeof(blocked_ops),blocked_get,blocked_put,NULL,NULL};
 static void *external_lookup(void *argument) { return linuxdrv_get_device(argument); }
 static void external_withdrawal(void)
 {

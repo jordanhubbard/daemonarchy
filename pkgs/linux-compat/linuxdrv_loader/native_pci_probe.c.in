@@ -393,7 +393,7 @@ static moduledata_t data={"linuxdrv_pci_test",modevent,NULL};
 DECLARE_MODULE(linuxdrv_pci_test,data,SI_SUB_DRIVERS,SI_ORDER_MIDDLE);
 MODULE_VERSION(linuxdrv_pci_test,1);
 MODULE_DEPEND(linuxdrv_pci_test,linuxdrv_loader,3,3,3);
-MODULE_DEPEND(linuxdrv_pci_test,linuxdrv_core,2,2,2);
-MODULE_DEPEND(linuxdrv_pci_test,linuxdrv_pci,5,5,5);
+MODULE_DEPEND(linuxdrv_pci_test,linuxdrv_core,3, 3, 3);
+MODULE_DEPEND(linuxdrv_pci_test,linuxdrv_pci,6, 6, 6);
 
 MODULE_DEPEND(linuxdrv_pci_test, linuxdrv_alsa, 4, 4, 4);

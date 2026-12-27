@@ -25,6 +25,10 @@ struct linuxdrv_device_external_ops {
     unsigned version,size;
     void *(*get)(const void *);
     int (*put)(const void *);
+    /* Sleepable canonical external endpoints; flags are STATELESS=1 or
+     * managed=0, with PM_RUNTIME=4 recorded by the always-active profile. */
+    int (*link_add)(const void *,const void *,unsigned,void **);
+    int (*link_del)(void *);
 };
 int linuxdrv_device_init(void);
 int linuxdrv_device_fini(void);
@@ -42,6 +46,17 @@ void linuxdrv_device_destroy(const void *,uint32_t);
 int linuxdrv_device_destroy_checked(const void *,uint32_t);
 void *linuxdrv_get_device(const void *);
 void linuxdrv_put_device(const void *);
+/* The selected modules treat the returned link as opaque. Managed return
+ * values are borrowed; STATELESS additions each require a matching deletion. */
+void *linuxdrv_device_link_add_for(const void *,const void *,const void *,unsigned);
+void *linuxdrv_device_link_add(const void *,const void *,unsigned);
+void linuxdrv_device_link_del(void *);
+int linuxdrv_device_link_del_checked(void *);
+int linuxdrv_device_links_purge(const void *);
+unsigned linuxdrv_device_link_count(void);
+int linuxdrv_device_power_begin(void);
+void linuxdrv_device_power_end(void);
+int linuxdrv_device_prepare_unload(const struct linuxdrv_loaded_module *);
 #ifdef __cplusplus
 }
 #endif

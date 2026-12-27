@@ -132,4 +132,4 @@ static moduledata_t test_module={"linuxdrv_namespace_test",test_modevent,NULL};
 DECLARE_MODULE(linuxdrv_namespace_test,test_module,SI_SUB_DRIVERS,SI_ORDER_MIDDLE);
 MODULE_VERSION(linuxdrv_namespace_test,1);
 MODULE_DEPEND(linuxdrv_namespace_test,linuxdrv_loader,3,3,3);
-MODULE_DEPEND(linuxdrv_namespace_test,linuxdrv_core,2,2,2);
+MODULE_DEPEND(linuxdrv_namespace_test,linuxdrv_core,3, 3, 3);

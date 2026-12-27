@@ -95,4 +95,4 @@ static moduledata_t timer_module = { "linuxdrv_timer_test", timer_modevent, NULL
 DECLARE_MODULE(linuxdrv_timer_test, timer_module, SI_SUB_DRIVERS, SI_ORDER_MIDDLE);
 MODULE_VERSION(linuxdrv_timer_test, 1);
 MODULE_DEPEND(linuxdrv_timer_test, linuxdrv_loader, 3, 3, 3);
-MODULE_DEPEND(linuxdrv_timer_test, linuxdrv_core, 2, 2, 2);
+MODULE_DEPEND(linuxdrv_timer_test, linuxdrv_core, 3, 3, 3);

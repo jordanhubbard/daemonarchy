@@ -408,6 +408,7 @@ int linuxdrv_pci_pm_prepare_all(void)
 {
     struct linuxdrv_pci_dev *d,**items,*value;unsigned i,j,count=0;int error=0;
     if(!pm_sleepable())return -11;
+    error=linuxdrv_device_power_begin();if(error)return error;
     lock();
     if(!backend || power_session.owner || transactions)error=-16;
     for(i=0;!error && i<MAX_DRIVERS;i++)if(drivers[i].object &&
@@ -416,11 +417,11 @@ int linuxdrv_pci_pm_prepare_all(void)
         if(d->failed || !d->probed || d->probe_owner || d->remove_owner || d->operations==UINT32_MAX || count==UINT32_MAX)error=-16;
         else count++;
     }
-    if(error) { unlock();return error; }
+    if(error) { unlock();linuxdrv_device_power_end();return error; }
     power_session.owner=thread_token();transactions++;unlock();
     items=count ? ldrv_zalloc((size_t)count*sizeof(*items)) : NULL;
     if(count && !items) {
-        lock();memset(&power_session,0,sizeof(power_session));transactions--;unlock();return -12;
+        lock();memset(&power_session,0,sizeof(power_session));transactions--;unlock();linuxdrv_device_power_end();return -12;
     }
     lock();i=0;
     for(d=devices;d;d=d->next)if(d->driver) {
@@ -485,7 +486,7 @@ int linuxdrv_pci_pm_complete_all(void)
         if(!error)error=d->pm_error;wake(d);
     }
     memset(&power_session,0,sizeof(power_session));REQUIRE(transactions);transactions--;unlock();
-    ldrv_free(items);return error;
+    ldrv_free(items);linuxdrv_device_power_end();return error;
 }
 static int unregister_driver(void *object)
 {
@@ -854,7 +855,35 @@ static int device_put(const void *image)
     }
     unlock();dispose_reference(retired);return error;
 }
-static const struct linuxdrv_device_external_ops device_ops={1,sizeof(device_ops),device_get,device_put};
+struct pci_dependency { const struct linuxdrv_pci_backend *backend;void *handle; };
+static int device_link_add(const void *consumer,const void *supplier,unsigned flags,void **out)
+{
+    struct linuxdrv_pci_dev *c,*s;struct pci_dependency *link;int error=0;
+    if(!out)return -22;*out=NULL;
+    link=ldrv_zalloc(sizeof(*link));if(!link)return -12;
+    lock();c=find_device(consumer);s=find_device(supplier);
+    if(!c || !s || c==s || (const uint8_t *)c->object+A(PCI_DEV_DEVICE)!=consumer ||
+        (const uint8_t *)s->object+A(PCI_DEV_DEVICE)!=supplier || !c->driver ||
+        c->failed || s->failed || c->remove_owner || s->remove_owner || c->driver->closing ||
+        (s->driver && s->driver->closing) || power_session.owner)error=-16;
+    else if(!c->backend->dependency_add || !c->backend->dependency_del || c->backend!=s->backend)error=-95;
+    else if(c->operations==UINT32_MAX || s->operations==UINT32_MAX)error=-16;
+    if(error) { unlock();ldrv_free(link);return error; }
+    link->backend=c->backend;c->operations++;s->operations++;transactions++;unlock();
+    error=link->backend->dependency_add(c->spec.native_device,s->spec.native_device,(flags&1U) ? 0U : 1U,&link->handle);
+    lock();c->operations--;s->operations--;transactions--;wake(c);wake(s);unlock();
+    if(error) { REQUIRE(!link->handle);ldrv_free(link);return error; }
+    REQUIRE(link->handle);*out=link;return 0;
+}
+static int device_link_del(void *cookie)
+{
+    struct pci_dependency *link=cookie;
+    if(!link)return -22;
+    lock();if(power_session.owner) { unlock();return -16; }transactions++;unlock();
+    link->backend->dependency_del(link->handle);
+    lock();transactions--;unlock();ldrv_free(link);return 0;
+}
+static const struct linuxdrv_device_external_ops device_ops={2,sizeof(device_ops),device_get,device_put,device_link_add,device_link_del};
 const struct linuxdrv_device_external_ops *linuxdrv_pci_device_ops(void)
 { return &device_ops; }
 static void set_irq_type(struct linuxdrv_pci_dev *d,unsigned type)
@@ -998,14 +1027,18 @@ int linuxdrv_pci_remove_device(struct linuxdrv_pci_dev *object)
     if (d->remove_owner && d->remove_owner != thread_token()) { unlock(); return -16; }
     d->remove_owner = thread_token();
     while (d->operations) wait_change(d);
-    unlock();error=prepare_clients(d);lock();
+    unlock();
+    if(d->backend->dependency_unbind)error=d->backend->dependency_unbind(d->spec.native_device);
+    if(!error)error=prepare_clients(d);
+    lock();
     if(error) { d->remove_owner=0;wake(d);unlock();return error; }
     if (d->probed) {
         void *remove = d->driver->remove;
         d->probed = 0;
         unlock(); if (remove) (void)linuxdrv_call1(remove, (uintptr_t)d->object); lock();
     }
-    if (d->references) error = -16;
+    unlock();error=linuxdrv_device_links_purge((uint8_t *)d->object+A(PCI_DEV_DEVICE));lock();
+    if (!error && d->references) error = -16;
     unlock();
     if (!error) error = free_irq_vectors(object);
     for (i = 0; !error && i < 6; i++) error = unmap_index(object, i, NULL, 0);

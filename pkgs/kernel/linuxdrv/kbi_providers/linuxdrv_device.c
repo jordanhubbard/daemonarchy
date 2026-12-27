@@ -11,6 +11,7 @@
 #include <sys/systm.h>
 #include <sys/kernel.h>
 #include <sys/conf.h>
+#include <sys/bus.h>
 #include <sys/lock.h>
 #include <sys/malloc.h>
 #include <sys/mutex.h>
@@ -26,8 +27,8 @@ MALLOC_DEFINE(M_LDRV_DEV,"linuxdrv device","Foreign device anchors");
 static struct sx operations;
 static struct mtx gate;
 static struct task retire_task;
-static void enter(void) { sx_xlock(&operations); }
-static void leave(void) { sx_xunlock(&operations); }
+static void enter(void) { bus_topo_lock();sx_xlock(&operations); }
+static void leave(void) { sx_xunlock(&operations);bus_topo_unlock(); }
 static void lock(void) { mtx_lock_spin(&gate); }
 static void unlock(void) { mtx_unlock_spin(&gate); }
 static int sleepable(void)
@@ -52,6 +53,8 @@ struct device_owner {
     struct linuxdrv_callback_ref *identity;
     struct linuxdrv_cleanup *cleanup;
     struct device_owner *next;
+    uintptr_t site;
+    int closing;
 };
 struct device_entry {
     _Alignas(8) unsigned char image[LDRV_ABI_DEVICE_SIZE];
@@ -67,6 +70,22 @@ struct device_entry {
 static struct device_entry *devices;
 static struct device_owner *owners;
 static unsigned count,owner_count,sequence,external_refs,external_calls;
+struct link_reference {
+    struct device_owner *owner;
+    unsigned count;
+    struct link_reference *next;
+};
+struct device_link_entry {
+    void *consumer,*supplier,*native[2];
+    struct link_reference *references;
+    unsigned managed,flags;
+    struct device_link_entry *next;
+};
+static struct device_link_entry *links;
+static unsigned link_count;
+static int power_frozen;
+static int purge_links(const void *);
+static void cleanup_links(struct device_owner *);
 static int ready;
 static const struct linuxdrv_device_backend *backend;
 static const struct linuxdrv_device_external_ops *external_ops;
@@ -207,7 +226,12 @@ static int unregister_device(struct device_entry *d)
 {
     struct device_entry *parent;void *image;int error,dead;
     if(!d->published)return 0;
+    if(power_frozen) {
+        struct device_link_entry *l;
+        for(l=links;l;l=l->next)if(l->consumer==d->image || l->supplier==d->image)return -16;
+    }
     error=backend->withdraw(d->publication);if(error)return error;
+    fatal(purge_links(d->image));
     lock();d->published=0;image=d->parent;d->parent=NULL;
     parent=find(image);if(parent) { (void)drop(parent); }
     dead=drop(d);unlock();
@@ -224,6 +248,7 @@ static void cleanup_owner(void *argument)
         /* Private driver data is not a device lifetime guarantee. */
         memset(d->image+LDRV_ABI_DEVICE_DRIVER_DATA,0,sizeof(void *));
     }
+    cleanup_links(o);
     lock();for(p=&owners;*p!=o;p=&(*p)->next) {}*p=o->next;
     __atomic_sub_fetch(&owner_count,1,__ATOMIC_RELEASE);unlock();leave();
     linuxdrv_cleanup_put(o->cleanup);FREE(o);linuxdrv_device_drain();
@@ -235,12 +260,210 @@ static int owner_get(const void *site,struct linuxdrv_callback_ref **lease,struc
     if(error==LINUXDRV_ERR_NOENT)return 0;
     if(error)return error;
     for(o=owners;o && o->identity!=*lease;o=o->next) {}
-    if(o) { *out=o;return 0; }
-    o=ALLOC(sizeof(*o));if(!o)return -12;o->identity=*lease;
+    if(o) { if(o->closing)return -16;*out=o;return 0; }
+    o=ALLOC(sizeof(*o));if(!o)return -12;o->identity=*lease;o->site=(uintptr_t)site;
     error=linuxdrv_callback_add_cleanup(*lease,cleanup_owner,o,&o->cleanup);
     if(error) { FREE(o);return error; }
     lock();o->next=owners;owners=o;__atomic_add_fetch(&owner_count,1,__ATOMIC_RELEASE);unlock();*out=o;return 0;
 }
+/* Links are opaque in the selected T2 binary profile. Core owns their endpoint
+ * references; PCI supplies actual native ordering and managed unbind edges. */
+static void link_put(const void *image)
+{
+    struct device_entry *d;int dead=0;
+    lock();d=find(image);if(d)dead=drop(d);unlock();
+    if(!d)fatal(external_put(image));
+    if(dead)schedule_retirement();
+}
+static int drop_native(struct device_link_entry *l,unsigned index)
+{
+    int error;
+    if(!l->native[index])return 0;
+    REQUIRE(external_ops && external_ops->link_del);
+    error=external_ops->link_del(l->native[index]);
+    if(!error)l->native[index]=NULL;
+    return error;
+}
+static int destroy_link(struct device_link_entry *l)
+{
+    struct device_link_entry **p;struct link_reference *r;int error;
+    error=drop_native(l,0);if(!error)error=drop_native(l,1);if(error)return error;
+    for(p=&links;*p!=l;p=&(*p)->next) {}*p=l->next;
+    __atomic_sub_fetch(&link_count,1,__ATOMIC_RELEASE);
+    while((r=l->references)!=NULL) { l->references=r->next;FREE(r); }
+    link_put(l->consumer);link_put(l->supplier);FREE(l);return 0;
+}
+static int purge_links(const void *image)
+{
+    struct device_link_entry *l;int error;
+    for(;;) {
+        for(l=links;l && l->consumer!=image && l->supplier!=image;l=l->next) {}
+        if(!l)return 0;
+        if(power_frozen)return -16;
+        error=destroy_link(l);if(error)return error;
+    }
+}
+int linuxdrv_device_links_purge(const void *image)
+{
+    int error;
+    if(!ready)return 0;if(!sleepable())return -11;
+    enter();error=purge_links(image);leave();
+#ifndef _KERNEL
+    linuxdrv_device_drain();
+#endif
+    return error;
+}
+static void cleanup_links(struct device_owner *owner)
+{
+    struct device_link_entry *l,*next;struct link_reference **p,*r;
+    for(l=links;l;l=next) {
+        next=l->next;
+        for(p=&l->references;*p && (*p)->owner!=owner;p=&(*p)->next) {}
+        if((r=*p)==NULL)continue;
+        REQUIRE(!power_frozen);*p=r->next;FREE(r);
+        if(!l->references) {
+            if(!l->managed)fatal(destroy_link(l));
+            else fatal(drop_native(l,0));
+        }
+    }
+}
+/* Follow explicit supplier edges and implicit class parents. The queue holds
+ * borrowed canonical pointers under operations; the owning links/parents keep
+ * their storage alive even if an allocation temporarily drops Giant. */
+static int link_cycle(const void *consumer,const void *supplier)
+{
+    const void **queue,*image,*target;struct device_link_entry *l;struct device_entry *d;
+    unsigned capacity,head=0,used=0,i;int cycle=0;
+    if(count>UINT32_MAX-2 || link_count>(UINT32_MAX-count-2)/2)return -12;
+    capacity=2*link_count+count+2;queue=ALLOC((size_t)capacity*sizeof(*queue));if(!queue)return -12;
+    queue[used++]=supplier;
+    while(head<used) {
+        image=queue[head++];if(image==consumer) { cycle=1;break; }
+        d=find(image);target=d ? d->parent : NULL;
+        if(target) {
+            for(i=0;i<used && queue[i]!=target;i++) {}
+            if(i==used) { REQUIRE(used<capacity);queue[used++]=target; }
+        }
+        for(l=links;l;l=l->next)if(l->consumer==image) {
+            target=l->supplier;for(i=0;i<used && queue[i]!=target;i++) {}
+            if(i==used) { REQUIRE(used<capacity);queue[used++]=target; }
+        }
+    }
+    FREE(queue);return cycle;
+}
+static struct device_link_entry *find_link(const void *handle)
+{ struct device_link_entry *l;for(l=links;l && l!=handle;l=l->next) {}return l; }
+void *linuxdrv_device_link_add_for(const void *site,const void *consumer,const void *supplier,unsigned flags)
+{
+    struct device_link_entry *l,*candidate=NULL;struct link_reference *r,*ref=NULL;
+    struct linuxdrv_callback_ref *lease=NULL;struct device_owner *owner;
+    struct device_entry *local;void *c=NULL,*s=NULL;unsigned index;int error;
+    if(!ready || !sleepable() || !consumer || !supplier || consumer==supplier ||
+        flags&~7U || ((flags&1U) && (flags&2U)))return NULL;
+    enter();if(power_frozen)goto fail;
+    /* The measured supplier is PCI; class consumers have no driver and their
+     * managed link stays dormant until the class device is destroyed. */
+    if(find(supplier))goto fail;
+    local=find(consumer);if(local && (!local->published || (flags&1U)))goto fail;
+    error=owner_get(site,&lease,&owner);if(error)goto fail;
+    c=linuxdrv_get_device(consumer);if(!c)goto fail;
+    s=linuxdrv_get_device(supplier);if(!s)goto fail;
+    if(link_cycle(c,s))goto fail;
+    for(l=links;l && (l->consumer!=c || l->supplier!=s);l=l->next) {}
+    if(!l) {
+        if(link_count==UINT32_MAX)goto fail;
+        candidate=ALLOC(sizeof(*candidate));if(!candidate)goto fail;
+        l=candidate;l->consumer=c;l->supplier=s;
+    }
+    index=(flags&1U) ? 0 : 1;
+    if(index==0) {
+        for(r=l->references;r && r->owner!=owner;r=r->next) {}
+        if(r && r->count==UINT32_MAX)goto fail;
+        if(!r) { ref=ALLOC(sizeof(*ref));if(!ref)goto fail;ref->owner=owner; }
+    } else r=NULL;
+    if(!local && !l->native[index]) {
+        if(!external_ops || !external_ops->link_add || !external_ops->link_del)goto fail;
+        error=external_ops->link_add(c,s,flags,&l->native[index]);if(error)goto fail;
+        REQUIRE(l->native[index]);
+    }
+    if(index==0) {
+        if(ref) { r=ref;ref=NULL;r->next=l->references;l->references=r; }
+        r->count++;
+    } else l->managed=1;
+    l->flags|=flags;
+    if(candidate) {
+        candidate=NULL;l->next=links;links=l;__atomic_add_fetch(&link_count,1,__ATOMIC_RELEASE);c=s=NULL;
+    }
+    if(c)link_put(c);if(s)link_put(s);
+    leave();linuxdrv_callback_release(lease);return l;
+fail:
+    FREE(ref);FREE(candidate);if(c)link_put(c);if(s)link_put(s);
+    leave();linuxdrv_callback_release(lease);return NULL;
+}
+__attribute__((noinline)) void *linuxdrv_device_link_add(const void *c,const void *s,unsigned flags)
+{ return linuxdrv_device_link_add_for(__builtin_return_address(0),c,s,flags); }
+static int delete_link(const void *site,void *handle)
+{
+    struct device_link_entry *l;struct link_reference **p,*r;
+    struct device_owner *owner=NULL;struct linuxdrv_callback_ref *lease=NULL;int error=0;
+    if(!ready)return -19;if(!sleepable())return -11;
+    enter();l=find_link(handle);
+    if(!l) { error=-2;goto out; }
+    if(power_frozen) { error=-16;goto out; }
+    if(!l->references) { error=-22;goto out; }
+    if(site) {
+        error=linuxdrv_callback_acquire(site,&lease);
+        if(error && error!=LINUXDRV_ERR_NOENT)goto out;
+        error=0;for(owner=owners;owner && owner->identity!=lease;owner=owner->next) {}
+    }
+    for(p=&l->references;*p && (*p)->owner!=owner;p=&(*p)->next) {}
+    if(!*p)p=&l->references;
+    r=*p;
+    if(r->count==1 && !r->next && p==&l->references && !l->managed) {
+        error=destroy_link(l);goto out;
+    }
+    /* Preserve the reference if native removal cannot yet complete. */
+    if(r->count==1 && p==&l->references && !r->next) {
+        error=drop_native(l,0);if(error)goto out;
+    }
+    REQUIRE(r->count);if(!--r->count) { *p=r->next;FREE(r); }
+out:
+    leave();linuxdrv_callback_release(lease);
+#ifndef _KERNEL
+    linuxdrv_device_drain();
+#endif
+    return error;
+}
+int linuxdrv_device_link_del_checked(void *handle) { return delete_link(NULL,handle); }
+__attribute__((noinline)) void linuxdrv_device_link_del(void *handle)
+{ fatal(delete_link(__builtin_return_address(0),handle)); }
+unsigned linuxdrv_device_link_count(void)
+{ return ready ? __atomic_load_n(&link_count,__ATOMIC_ACQUIRE) : 0; }
+int linuxdrv_device_power_begin(void)
+{
+    struct device_owner *o;int error=0;
+    if(!ready)return 0;if(!sleepable())return -11;
+    enter();if(power_frozen)error=-16;
+    for(o=owners;!error && o;o=o->next)if(o->closing)error=-16;
+    if(!error)__atomic_store_n(&power_frozen,1,__ATOMIC_RELEASE);leave();return error;
+}
+void linuxdrv_device_power_end(void)
+{
+    if(!ready)return;
+    enter();REQUIRE(power_frozen);__atomic_store_n(&power_frozen,0,__ATOMIC_RELEASE);leave();
+}
+int linuxdrv_device_prepare_unload(const struct linuxdrv_loaded_module *module)
+{
+    struct device_owner *o;uintptr_t base;int error=0;
+    if(!ready)return 0;if(!module)return -22;if(!sleepable())return -11;
+    base=(uintptr_t)module->exec_base;enter();
+    for(o=owners;o;o=o->next)if(o->site>=base && o->site-base<module->exec_size) {
+        if(power_frozen) { error=-16;break; }
+    }
+    if(!error)for(o=owners;o;o=o->next)if(o->site>=base && o->site-base<module->exec_size)o->closing=1;
+    leave();return error;
+}
+
 static void *create(const void *site,const void *class_image,void *parent_image,uint32_t number,void *data,const char *format,va_list ap)
 {
     struct device_entry *d,*p,*parent;struct linuxdrv_class_info ci;
@@ -329,7 +552,7 @@ unsigned linuxdrv_device_count(void)
 unsigned linuxdrv_device_owner_count(void)
 { unsigned n;if(!ready)return 0;lock();n=owner_count;unlock();return n; }
 int linuxdrv_device_quiescent(void)
-{ int idle;if(!ready)return 1;lock();idle=!count && !owner_count && !external_refs && !external_calls;unlock();return idle; }
+{ int idle;if(!ready)return 1;lock();idle=!count && !owner_count && !external_refs && !external_calls && !__atomic_load_n(&link_count,__ATOMIC_ACQUIRE) && !__atomic_load_n(&power_frozen,__ATOMIC_ACQUIRE);unlock();return idle; }
 int linuxdrv_device_set_backend(const struct linuxdrv_device_backend *value)
 {
     if(!ready)return -19;if(!sleepable())return -11;
@@ -346,8 +569,8 @@ int linuxdrv_device_set_external_ops(const struct linuxdrv_device_external_ops *
 {
     int error=0;
     if(!ready)return -19;if(!sleepable())return -11;
-    if(value && (value->version!=1 || value->size!=sizeof(*value) || !value->get || !value->put))return -22;
-    lock();if(external_refs || external_calls)error=-16;
+    if(value && (value->version!=2 || value->size!=sizeof(*value) || !value->get || !value->put))return -22;
+    lock();if(external_refs || external_calls || __atomic_load_n(&link_count,__ATOMIC_ACQUIRE) || __atomic_load_n(&power_frozen,__ATOMIC_ACQUIRE))error=-16;
     else if(value && external_ops && value!=external_ops)error=-17;
     else external_ops=value;
     unlock();return error;
@@ -361,7 +584,7 @@ int linuxdrv_device_init(void)
 #else
     REQUIRE(!pthread_mutex_init(&operations,NULL));REQUIRE(!pthread_mutex_init(&gate,NULL));backend=NULL;
 #endif
-    devices=NULL;owners=NULL;sequence=0;external_ops=NULL;external_refs=external_calls=0;
+    devices=NULL;owners=NULL;links=NULL;link_count=0;power_frozen=0;sequence=0;external_ops=NULL;external_refs=external_calls=0;
     __atomic_store_n(&count,0,__ATOMIC_RELEASE);__atomic_store_n(&owner_count,0,__ATOMIC_RELEASE);ready=1;return 0;
 }
 int linuxdrv_device_fini(void)

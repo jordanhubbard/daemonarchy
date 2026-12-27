@@ -234,3 +234,13 @@ linuxdrv_device_destroy
 linuxdrv_device_destroy_checked
 linuxdrv_get_device
 linuxdrv_put_device
+
+linuxdrv_device_link_add_for
+linuxdrv_device_link_add
+linuxdrv_device_link_del
+linuxdrv_device_link_del_checked
+linuxdrv_device_links_purge
+linuxdrv_device_link_count
+linuxdrv_device_power_begin
+linuxdrv_device_power_end
+linuxdrv_device_prepare_unload

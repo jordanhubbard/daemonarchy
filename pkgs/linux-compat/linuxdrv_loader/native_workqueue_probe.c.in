@@ -164,4 +164,4 @@ static moduledata_t work_module = { "linuxdrv_workqueue_test", work_modevent, NU
 DECLARE_MODULE(linuxdrv_workqueue_test, work_module, SI_SUB_DRIVERS, SI_ORDER_MIDDLE);
 MODULE_VERSION(linuxdrv_workqueue_test, 1);
 MODULE_DEPEND(linuxdrv_workqueue_test, linuxdrv_loader, 3, 3, 3);
-MODULE_DEPEND(linuxdrv_workqueue_test, linuxdrv_core, 2, 2, 2);
+MODULE_DEPEND(linuxdrv_workqueue_test, linuxdrv_core, 3, 3, 3);

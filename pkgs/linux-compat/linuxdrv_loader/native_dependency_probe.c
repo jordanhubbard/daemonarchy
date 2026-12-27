@@ -144,5 +144,5 @@ static int modevent(module_t mod __unused,int type,void *arg __unused)
 static moduledata_t data={"linuxdrv_dependency_test",modevent,NULL};
 DECLARE_MODULE(linuxdrv_dependency_test,data,SI_SUB_KLD,SI_ORDER_ANY);
 MODULE_VERSION(linuxdrv_dependency_test,1);
-MODULE_DEPEND(linuxdrv_dependency_test,linuxdrv_core,2,2,2);
+MODULE_DEPEND(linuxdrv_dependency_test,linuxdrv_core,3, 3, 3);
 MODULE_DEPEND(linuxdrv_dependency_test,linuxdrv_loader,3,3,3);

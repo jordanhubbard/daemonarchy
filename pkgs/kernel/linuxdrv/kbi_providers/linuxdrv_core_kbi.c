@@ -462,6 +462,8 @@ tramp_release_fw_wrap(const void *fw)
 static const struct linuxdrv_symbol g_core_syms[] = {
     {"device_create",(uintptr_t)(const void *)&linuxdrv_device_create,LDRV_ABI_CRC_device_create,1,1,0,LINUXDRV_EM_X86_64},
     {"device_destroy",(uintptr_t)(const void *)&linuxdrv_device_destroy,LDRV_ABI_CRC_device_destroy,1,1,0,LINUXDRV_EM_X86_64},
+    {"device_link_add",(uintptr_t)(const void *)&linuxdrv_device_link_add,LDRV_ABI_CRC_device_link_add,1,1,0,LINUXDRV_EM_X86_64},
+    {"device_link_del",(uintptr_t)(const void *)&linuxdrv_device_link_del,LDRV_ABI_CRC_device_link_del,1,1,0,LINUXDRV_EM_X86_64},
     {"get_device",(uintptr_t)(const void *)&linuxdrv_get_device,LDRV_ABI_CRC_get_device,1,1,0,LINUXDRV_EM_X86_64},
     {"put_device",(uintptr_t)(const void *)&linuxdrv_put_device,LDRV_ABI_CRC_put_device,1,1,0,LINUXDRV_EM_X86_64},
     SYNC_FN(alloc_chrdev_region,linuxdrv_alloc_chrdev_region),
@@ -711,6 +713,7 @@ static struct linuxdrv_kbi_provider g_core_provider = {
     .syms = g_core_syms,
     .sym_count = sizeof(g_core_syms) / sizeof(g_core_syms[0]),
     .active_modules = 0,
+    .prepare_unload = linuxdrv_device_prepare_unload,
 };
 
 struct linuxdrv_kbi_provider *

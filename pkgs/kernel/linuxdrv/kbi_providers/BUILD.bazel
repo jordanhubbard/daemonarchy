@@ -271,3 +271,11 @@ cc_test(
     copts = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-pthread"],
     deps = [":linuxdrv_pci_alsa_host", "//pkgs/kernel/linuxdrv/loader:linuxdrv_test_fixture"],
 )
+
+cc_test(
+    name = "linuxdrv_device_link_test",
+    size = "small",
+    srcs = ["linuxdrv_device_link_test.c"],
+    copts = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-pthread"],
+    deps = [":linuxdrv_core_host", "//pkgs/kernel/linuxdrv/loader:linuxdrv_test_fixture"],
+)

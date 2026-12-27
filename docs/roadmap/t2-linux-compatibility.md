@@ -3084,6 +3084,121 @@ synchronization verifies that snapshot and the separately frozen 55,078 kernel
 inputs, then compares all twenty-two selected module/helper outputs and the
 staged kernel exactly. Raw worker logs and private addresses remain uncommitted.
 
+## Linux device links and native adapter, 2026-12-27
+
+Core now implements the two CRC/GPL-qualified Linux imports `device_link_add`
+and `device_link_del` for the selected T2 binaries' opaque-pointer profile.
+Stateless additions coalesce each endpoint pair and retain separate references;
+managed additions return a borrowed pointer. Mixed stateless/managed ownership
+shares one opaque object while retaining both native edge lifetimes. Endpoint
+holds use canonical PCI device images and retained class-device storage.
+Owner cleanup reclaims leaked stateless references after skipped exit or failed
+initialization. PCI endpoint withdrawal purges its remaining links after foreign
+remove and before the final reference check; foreign remove can therefore
+release its own link and parent resources first.
+
+The actual native adapter calls the previously qualified sibling dependency
+API. Managed PCI edges perform consumer-first detach and both kinds order native
+power transitions. Unsupported cross-bus profiles and class suppliers are
+refused. A driverless class consumer's managed link remains dormant, as in the
+selected VHCI source: supplier foreign remove destroys that anchor after stopping
+its clients. It is not replaced with an invented native driver detach. Runtime
+PM flags use the selected always-active profile; RPM_ACTIVE and unsupported
+flags are refused, and runtime/hibernate/late/noirq PM callbacks remain outside
+the qualified four-callback profile. The selected Linux source only stores the
+link pointer and passes stateless pointers to deletion; this does not establish
+an ABI for dereferencing an arbitrary Linux `struct device_link`.
+
+Native Core advances to **3**, PCI to **6**, the PCI backend structure to **5**
+and external-device reference operations to **2**. All native consumers require
+Core 3, and PCI consumers require PCI 6. ALSA remains 4 and Loader remains 3.
+PCI strongly requires kernel `device_dependency_version` 1. The selected kernel
+is unchanged from the native dependency checkpoint; no new kernel build is
+claimed here.
+
+Sleepable device/link operations acquire Giant before the Core operation lock.
+The native sx implementation drops Giant while waiting, preserving the normal
+newbus teardown lock order. IRQ get/put retain their non-sleeping/deferred path.
+PCI power preparation freezes link mutation before taking the device snapshot;
+completion thaws it after foreign complete callbacks. Provider unload checks
+owned resources before foreign exit and refuses active power transitions.
+Once owner teardown starts, new power sessions and resource creation are refused
+until cleanup completes, so module exit cannot race a new power session.
+
+Validation:
+
+- Independent pinned 6.12.6 headers verify both function signatures, GPL CRCs
+  `230ccdc7`/`648f68f6` and flag values 1/2/4. Compilation exits zero with the
+  eleven known GCC-configuration/Clang warnings; warning-free compilation is not
+  claimed. Public native declarations remain separate from Linux implementation.
+- Controller ASan/UBSan and TSan pass opaque pair coalescing, stateless/managed
+  ownership, native adapter calls, canonical references, dormant class consumers,
+  cycle/flag refusal, power freeze, 12,000 concurrent reference pairs,
+  blocked adapter/withdrawal serialization, owner admission, skipped exit and
+  failed-init cleanup. Existing device and PCI power regressions also pass.
+- Native build `1798358628-a98ec435` passes twenty-three module/helper targets.
+  Qualification `1798358254-0705f45c` passes the complete native sanitizer suite,
+  five noninitializing binary audits, twenty Bazel tests (six executed, fourteen
+  cached) and the index. Later fixture-only revisions do not change that
+  production runtime or the host regression sources.
+- The final positive guest exits zero. A real Linux-target ELF imports both
+  link functions and PCI interfaces. It exercises duplicate stateless links to
+  a referenced native supplier, managed/mixed consumer-first teardown, failed
+  supplier probe, failed initialization, skipped exit and a driverless class
+  anchor destroyed by supplier remove. KLD reload repeats all cases. During an
+  actual ACPI device-only cycle, a managed Linux link reverses default PCI order
+  to `P0P1S0S1R1R0C1C0`; complete witnesses topology locking and a stopped user
+  process. Link mutation and module unload are refused during that cycle and
+  managed coalescing works again afterward. This is not physical S3 evidence.
+- The guest also repeats native dependency, namespace/device, IRQ queue-gap,
+  actual EDU INTx/MSI, DMA/SG, exact 65,536-byte PCM, fault/reopen, jack,
+  clock/compiler/flags, positive/negative NTP slew and writable-ZFS checks.
+
+The current split audits have zero CRC errors. DMA remains 33/33 qualified;
+Core is 108 imports, 68 qualified, 35 missing, four placeholders and one awaiting
+qualification; VHCI remains 76/39/36/0/1 and Audio 119/72/36/4/7 in the same
+order. After removing sibling exports from the selected split missing-symbol
+union, **28 distinct kernel imports remain**, down from 30. The old combined
+regression is 126 imports, 98 qualified, 16 missing, four placeholders and eight
+awaiting qualification. These counts do not call any T2 initializer or imply
+complete semantics for remaining placeholders/unqualified interfaces.
+
+IRQ masking, user mappings/debugfs, CPU/PV state and the USB HCD/URB bridge,
+additional ALSA semantics and full-stack initialization remain open. The Mac
+still does not resolve. Native BCE retains physical ownership; no new cohort is
+deployed there. Speaker/headphone listening/routing, camera application frames,
+recording where exposed, physical sleep/wake and performance acceptance remain
+required before merging the T2 work. Existing Literate AI and documentation gate
+failures remain disclosed; no lifecycle receipt is fabricated.
+
+Image task `1798358936-98f052e7` passes after farmd CPU backpressure is
+respected. A separate new-kernel/Core-2 guest refuses PCI 6 at its Core-3 version
+dependency, then unloads cleanly. The older kernel that supplies power phase 1
+but lacks native dependency version 1 also refuses PCI 6 at the missing strong
+symbol, then unloads the new Core/loader/common successfully. Refusal image
+tasks `1798359125-c0913fe7` and `1798359131-0c55db61` pass. No mixed provider or
+missing native ordering facility is allowed to reach foreign initialization.
+
+Selected SHA-256 identities (images measured before boot):
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Positive image | `2a4e3457344243e6a4288faf5d735ac8f9d364bafc73a586c7ffc12dcb6fa626` |
+| Older Core refusal image | `53663e5235d59dc988a402a12867bdf95db37f3e9ec83dd77198d4fb9ee27f22` |
+| Older kernel refusal image | `027d6b772302c1ca0d775bdf062ad63525015b39970896a3ea95174f9dc63b7a` |
+| Unchanged selected kernel | `dfc95de9f1f8144b393a422b7c5bb07f6df50b4b5690f28fff8d7b72d42a0c52` |
+| Core 3 | `02c18a14bd9d09ba2c5cb1dcbac4c0b8ad7b2dfc644a0f5949bd7dd8d6b7e1b7` |
+| PCI 6 | `1e7c8d15b08bc0341db908e5c2f5122921992795c9f4c6e4a99d4c03f4d4405f` |
+| ALSA 4 | `3c105442280839b1cc1cb1d51bbfcf423d279044e9d7a771d83067a2ea3ffdab` |
+| Loader 3 | `f0b91baef663d0bbbd83b9f47b1960d18f368b1150e75c9806960eeda7c10544` |
+| Linux link fixture | `972358e4baf07dfe603e3765ef56dcafc2acc9bc9bb609844ed89f965b25dcd7` |
+
+The compatibility snapshot retains 40,696 inputs; the separately frozen kernel
+snapshot retains 55,078. Final documentation synchronization verifies both and
+compares all twenty-three selected outputs and the staged kernel exactly. Raw
+worker evidence and private addresses remain uncommitted. This is 1.7 monorepo
+work; the previously recorded sibling/release-repository scope remains in force.
+
 ## Remaining implementation and acceptance
 
 1. Qualify real T2 PCM buffering/routing and USB asynchronous buffer/callback
