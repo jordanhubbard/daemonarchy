@@ -2612,6 +2612,131 @@ MacBook. Native BCE retains ownership. Real speakers/headphones, camera frames,
 full-stack initialization, physical suspend and performance acceptance remain
 open; existing Literate AI and documentation failures remain disclosed.
 
+## Class and character-number namespace (2026-12-26)
+
+The selected T2 Core, VHCI and Audio modules allocate a character-number range
+and create a class before registering their drivers. The adapter now provides
+those resources with measured x86-64 signatures and CRCs. It does not publish a
+character device or implement file operations: the selected modules do not call
+`cdev_add`, and device creation/parent lifetime remain separate missing imports.
+A class is an opaque compatibility image with the measured name field, backed
+by an actual native read-only control publication. This does not implement Linux
+class attribute groups, arbitrary class callbacks or a sysfs filesystem.
+
+| Binding | Linux 6.12.6 CRC |
+| --- | --- |
+| `alloc_chrdev_region` | `e3ec2f2b` |
+| `unregister_chrdev_region` | `6091b333` |
+| `class_create` | `d15f27be` |
+| `class_destroy` | `b023d8ca` |
+
+The pinned header assertions and retained GCC-built driver debug information
+independently agree on a 96-byte class image, its name pointer at offset zero,
+32-bit `dev_t`, 20 minor bits and the four signatures. The header-only Clang
+check exits zero with eleven warnings from the pinned GCC configuration/header
+attributes. Class creation/destruction retain the Linux GPL-only export guard;
+character-number allocation/unregistration are ordinary exports.
+
+Original reference bytes are retained separately on controller and native
+worker; no Linux implementation is linked into the adapter or fixtures:
+
+| Linux v6.12 reference | Git blob | SHA-256 |
+| --- | --- | --- |
+| `fs/char_dev.c` | `57cc096c498a29fc3bc2278a142a494ffbe5f3fd` | `5e079cf1b203f40e09d6975751cbdfd19e2ff704790ddc7bd623b9a439c70a15` |
+| `drivers/base/class.c` | `cb5359235c7020cd6b79c4d64c2f894f92352fca` | `7754603a79fd14ace2650bad3eedb55afc96ffe6970be65a2ff55da8dfeda738` |
+
+Character numbers live in a separate Linux namespace, independent of native
+FreeBSD device numbers. The positive-count profile reserves one major's bounded
+minor range without modifying the result token on failure. Dynamic allocation
+uses majors 254–234 followed by 511–384 and matches the Linux hash-bucket rule.
+In particular, occupied extended major 499 can prevent reuse of freed major 244.
+An initial host assertion assuming immediate low-major reuse failed; checking
+the reference corrected that assertion, and the retained exhaustion/reuse test
+now exercises the alias. Exact-range unregistration and module cleanup release
+the reservations without touching the caller's token storage.
+
+Class names are copied into native-owned storage with a 255-byte limit. Empty
+and overlong names fail; slash-to-exclamation namespace normalization preserves
+the duplicate-name rule. The name exposed through the measured field remains
+the copied original string. A native publication backend is required; absent or
+failed publication cannot return a successful class. Native views appear under
+`compat.linuxdrv.classes.classN.name` and are read-only. Counts are atomic native
+controls. Publication/withdrawal run outside the registry gate, while a
+sleepable operation lock serializes mutation. Failed checked withdrawal keeps
+the class for retry; the Linux void interface fails fatally on an unexpected
+failure instead of freeing a still-published object.
+
+Class/region mutation rejects non-sleepable and inline-IRQ-masked contexts.
+Transient callback leases protect construction and publication. Per-module
+cleanup records own private resource metadata; explicit exit cleanup, leaked
+resources after poisoned exit globals, and failed initialization all release
+native publications and number ranges without writes into retired foreign data.
+Core unload also requires the namespace and its cleanup-owner list to be empty.
+Runtime initialization/finalization follow the provider's closed-admission
+lifecycle; backend implementations must remain loaded until replacement or
+finalization and must not reenter namespace mutation from publication callbacks.
+
+- Controller address/undefined and thread sanitizer tests pass invalid input,
+  all 149 dynamic major reservations, exhaustion, alias/reuse, 32 concurrent
+  allocations, concurrent duplicate class creation, name ownership, publication
+  rollback, checked withdrawal retry, absent-backend refusal, and normal/failed
+  module cleanup. Public C++ headers parse.
+- Native build `1798348892-c6d3e485` passes nineteen targets. Qualification
+  `1798349101-4a7425db` passes the full sanitizer suite including both new
+  namespace modes, five noninitializing audits, seventeen Bazel tests (three
+  executed, fourteen cached), and the index check. Existing host-header/link
+  overrides remain explicit for host tests.
+- Image task `1798349101-1c5d347e` uses the retained, unchanged selected IRQ
+  kernel. The two-CPU PCIe-equipped guest exits zero. The actual Linux-target
+  namespace fixture validates a native class name through the OS interface,
+  read-only enforcement, duplicate rejection, adjacent-word preservation and
+  inline-CLI refusal. A modified copy of this self-authored fixture with a
+  non-GPL license is refused before initialization. Three ownership cycles
+  exercise explicit exit cleanup, private cleanup after poisoned globals, and
+  failed-init cleanup without calling exit. The test KLD unloads/reloads and
+  repeats all cycles; classes, number ranges and cleanup-owner counts return
+  to zero and the native name nodes disappear.
+- The same guest passes both IRQ queue-gap windows, actual EDU INTx/MSI delivery,
+  vector/BAR/DMA/SG lifetime, jack events/burst, exact PCM and fault/reopen
+  recovery, strict runtime/compiler/clock flags, NTP-slew witness and ZFS checks.
+  All 40,683 selected source inputs and staged binary hashes match the native
+  build snapshot. Documentation metadata is synchronized separately at the end.
+- Final source synchronization task `1798349476-09d4e2c6` passed its input
+  verification and nineteen-target build, but failed strict comparison with the
+  earlier selected artifacts. Fourteen KLDs changed only in `.note.gnu.build-id`
+  and `.gnu_debuglink`; code, data, relocations, symbols and CTF remained equal.
+  The original bytes are retained. Task `1798349575-3f6e51d9` selected the new
+  exact artifact set and built a fresh guest image; both namespace repetitions
+  and all listed IRQ/audio/clock/ZFS checks passed again with clean shutdown.
+  The table below identifies this newly selected set.
+- Core now has 62 CRC matches, 40 missing, five placeholders and one unqualified
+  import out of 108. VHCI has 37 matches, 38 missing and one unqualified import
+  out of 76. Audio has 70 matches, 38 missing, four placeholders and seven
+  unqualified imports out of 119. DMA remains fully qualified at 33/33; the
+  legacy combined binary has 95 matches, 19 missing, four placeholders and eight
+  unqualified imports out of 126. There are zero CRC errors and **33 distinct
+  missing kernel imports** after independently removing sibling exports.
+
+Selected SHA-256 identities (the image is measured before boot):
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Guest image | `498a9cf4ac78e60e827ee46f2cdf89b82760a2e56351a90ea377bf9c7371edaf` |
+| Unchanged selected kernel | `4929863ec8c4fe66f82c4895dc2530eb600e799139fbdb43b52462d72a629361` |
+| Core provider | `356d82df8c66be916f8b701f636db6f2e86e2cb66366c1746df89d7350fc330e` |
+| Native namespace fixture | `07773a2bf5a8f22a63372a62f2dec12449776db9319bd1c305c0d53f6e5317ba` |
+| PCI provider | `bacfe1bdb42eeef4ae5942532ddc109bd90322ec46afa386a77a53de289044ac` |
+| ALSA provider | `61e7f2a0f129cdd1df24b517506a8c53a181e67757f6ea854c9d213ec8a03ea5` |
+| Loader | `08dbe11957b235e47e7a31791ccecd7e74b18b8767103064a3eef11fbb72c8a3` |
+
+No new modules have been loaded on the physical MacBook. Class publication is
+not device creation, speaker/headphone routing or camera acceptance. Device
+references/creation, managed device-link power/removal ordering, IRQ masking,
+USB HCD/URB integration, full-stack initialization and physical performance/
+suspend/listening/frame tests remain open. Native BCE retains physical ownership.
+Existing Literate AI and documentation failures remain disclosed; no passing
+lifecycle receipt is fabricated.
+
 ## Remaining implementation and acceptance
 
 1. Qualify real T2 PCM buffering/routing and USB asynchronous buffer/callback

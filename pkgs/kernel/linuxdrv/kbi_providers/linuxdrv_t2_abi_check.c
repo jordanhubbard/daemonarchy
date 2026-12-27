@@ -8,6 +8,8 @@
 #include <linux/idr.h>
 #include <linux/gfp.h>
 #include <linux/pci.h>
+#include <linux/fs.h>
+#include <linux/device/class.h>
 #include <linux/dma-mapping.h>
 #include <linux/dmapool.h>
 #include <linux/scatterlist.h>
@@ -221,3 +223,10 @@ _Static_assert(HRTIMER_NORESTART==0 && HRTIMER_RESTART==1, "hrtimer restart ABI"
 _Static_assert(__builtin_types_compatible_p(typeof(&hrtimer_init),void (*)(struct hrtimer *,clockid_t,enum hrtimer_mode)), "hrtimer init ABI");
 _Static_assert(__builtin_types_compatible_p(typeof(&hrtimer_start_range_ns),void (*)(struct hrtimer *,ktime_t,u64,const enum hrtimer_mode)), "hrtimer start ABI");
 _Static_assert(__builtin_types_compatible_p(typeof(&hrtimer_cancel),int (*)(struct hrtimer *)), "hrtimer cancel ABI");
+
+_Static_assert(sizeof(dev_t)==4 && MINORBITS==20 && CHRDEV_MAJOR_DYN_END==234 && CHRDEV_MAJOR_DYN_EXT_START==511 && CHRDEV_MAJOR_DYN_EXT_END==384, "character number profile");
+_Static_assert(sizeof(struct class)==LDRV_ABI_CLASS_SIZE && __builtin_offsetof(struct class,name)==LDRV_ABI_CLASS_NAME,"class image profile");
+_Static_assert(__builtin_types_compatible_p(typeof(&class_create),struct class *(*)(const char *)),"class create ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&class_destroy),void (*)(const struct class *)),"class destroy ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&alloc_chrdev_region),int (*)(dev_t *,unsigned,unsigned,const char *)),"character region allocation ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&unregister_chrdev_region),void (*)(dev_t,unsigned)),"character region unregister ABI");

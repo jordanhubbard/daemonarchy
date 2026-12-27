@@ -298,4 +298,10 @@
 #define LDRV_ABI_CRC_snd_jack_new 0x75ff35c5U
 #define LDRV_ABI_CRC_snd_jack_report 0x73a20499U
 #define LDRV_ABI_CRC_synchronize_irq 0xe523ad75U
+#define LDRV_ABI_CLASS_SIZE 96U
+#define LDRV_ABI_CLASS_NAME 0U
+#define LDRV_ABI_CRC_alloc_chrdev_region 0xe3ec2f2bU
+#define LDRV_ABI_CRC_unregister_chrdev_region 0x6091b333U
+#define LDRV_ABI_CRC_class_create 0xd15f27beU
+#define LDRV_ABI_CRC_class_destroy 0xb023d8caU
 #endif

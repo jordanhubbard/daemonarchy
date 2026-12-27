@@ -460,6 +460,10 @@ tramp_release_fw_wrap(const void *fw)
 #define SYNC_FN(sym, fn) { #sym, (uintptr_t)(const void *)&(fn), LDRV_ABI_CRC_##sym, 1U, 0U, 0U, LINUXDRV_EM_X86_64 }
 
 static const struct linuxdrv_symbol g_core_syms[] = {
+    SYNC_FN(alloc_chrdev_region,linuxdrv_alloc_chrdev_region),
+    SYNC_FN(unregister_chrdev_region,linuxdrv_unregister_chrdev_region),
+    {"class_create",(uintptr_t)(const void *)&linuxdrv_class_create,LDRV_ABI_CRC_class_create,1,1,0,LINUXDRV_EM_X86_64},
+    {"class_destroy",(uintptr_t)(const void *)&linuxdrv_class_destroy,LDRV_ABI_CRC_class_destroy,1,1,0,LINUXDRV_EM_X86_64},
     CORE_DATA(__cpu_online_mask, g_lnx_cpu_online_mask),
     CORE_DATA(arm64_use_ng_mappings, g_lnx_arm64_use_ng_mappings),
     { "jiffies", (uintptr_t)&linuxdrv_timer_jiffies, LDRV_ABI_CRC_jiffies,
