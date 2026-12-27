@@ -129,7 +129,8 @@ _BOOT16_FILES = {
 
 nix_install(
     name = "loader16_install",
-    files = {":boot16_" + path.replace("/", "_"): _BOOT16_FILES[path] + ":444" for path in _BOOT16_FILES},
+    files = {":boot16_" + path.replace("/", "_"): _BOOT16_FILES[path] + ":444" for path in _BOOT16_FILES} | {"//release:live/installed-loader.conf": "boot:444"},
+    renames = {"installed-loader.conf": "loader.conf"},
     pname = "loader-1.6.2",
     system = "x86_64-freebsd",
     version = "1.6.2",
@@ -163,6 +164,7 @@ exports_files(glob(["live/*"]))
             "//release:live/ttys": "etc/ttys:644",
             "//release:live/gettytab": "etc/gettytab:644",
             "//release:live/rc.conf": "etc/rc.conf:644",
+            "//release:live/fsck": "etc/rc.d/fsck:555",
             "//release:live/liveroot": "etc/rc.d/liveroot:755",
             "//release:live/farmd.json": "etc/farmd/farmd.json:644",
             "//release:live/live-session": "usr/local/libexec/daemonarchy-installer/live-session:755",

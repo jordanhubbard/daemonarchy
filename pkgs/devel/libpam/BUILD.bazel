@@ -1,0 +1,5 @@
+# lib/libpam/pam.d: the PAM service configurations (login, su, sshd, ...), installed into /etc/pam.d by //pkgs/core/etc:etc_system_install.
+exports_files(
+    glob(["pam.d/*"], exclude = ["pam.d/convert.pl", "pam.d/README"]),
+    visibility = ["//visibility:public"],
+)

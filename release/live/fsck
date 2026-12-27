@@ -1,0 +1,17 @@
+#!/bin/sh
+# The installer medium's root file system is made by makefs, not marked clean, and is mounted read-only until rc.d/root remounts it: the stock fsck
+# step would abort the boot. The medium is rebuilt, never repaired, so this replaces it with nothing.
+
+# PROVIDE: fsck
+# REQUIRE: swap
+# KEYWORD: nojail
+
+. /etc/rc.subr
+
+name="fsck"
+desc="No file system check on the installer medium"
+start_cmd=":"
+stop_cmd=":"
+
+load_rc_config $name
+run_rc_command "$1"

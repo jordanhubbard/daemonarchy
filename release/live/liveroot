@@ -1,6 +1,5 @@
 #!/bin/sh
-# The installer medium's early setup (UX/compat shell, like the rest of rc): the world's rc.d has no `root` and `netif` scripts yet, so the root
-# file system is still read-only and lo0 is down when farmd starts. farmd must listen on 127.0.0.1: the installer runs its install as a farmd job.
+# The installer medium's early setup (rc.d shell, like the rest of rc): lo0 comes up before farmd starts and the directories its state needs exist (farmd must listen on 127.0.0.1: the installer runs its install as a farmd job). (The stock fsck step does not run on the medium: live/fsck.)
 
 # PROVIDE: liveroot
 # BEFORE: farmd
