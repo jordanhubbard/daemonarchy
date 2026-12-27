@@ -1,0 +1,15 @@
+{
+ "url": "https://codeload.github.com/Duncaen/OpenDoas/tar.gz/v6.8.2",
+ "version": "v6.8.2",
+ "license": "OPENDOAS",
+ "origin": "security/opendoas",
+ "package": "//pkgs/security/opendoas",
+ "tarball_sha256": "6da058a0e70b7543bc60624389b0b00b686189ec933828c522bf8b2600495a67",
+ "imported_patches": [
+  "patches/b96106b7e34ac591ae78b1684e9be3a265122463.patch",
+  "patches/97218322213274eb24ab633e09478075b2282ab3.patch",
+  "patches/patch-GNUmakefile"
+ ],
+ "result_digest": "94339f6e63452e1d5bbf85f381547a0135d4da420f342b97bc29f4f70f16e1aa",
+ "dropped_build_files": []
+}
