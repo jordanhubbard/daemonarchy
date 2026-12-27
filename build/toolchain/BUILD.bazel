@@ -1,16 +1,27 @@
 load("@rules_cc//cc:defs.bzl", "cc_toolchain")
 load(":cc_toolchain_config.bzl", "freebsd_cc_toolchain_config")
 load(":native.bzl", "native_cc_tools")
+load(":toolbox.bzl", "toolbox")
 
 package(default_visibility = ["//visibility:public"])
 
 filegroup(name = "empty")
 
-# The stage-1 compiler and linker (--//sysroot:native_cc): clang and lld from this tree and the libraries they load.
+# The stage-1 toolchain (--//build/sysroot:native_cc, the default): clang, lld and the llvm binutils from this tree and the
+# libraries they load. llvm-objcopy is also llvm-strip, llvm-ar is also llvm-ranlib: one binary, the mode picked from argv[0].
 native_cc_tools(
     name = "native_tools",
     clang = "//pkgs/toolchain/clang-dev/clang:clang",
     lld = "//pkgs/toolchain/clang-dev/lld:ld.lld",
+    tools = {
+        "llvm-ar": "//pkgs/toolchain/clang-dev/llvm-ar:llvm-ar",
+        "llvm-ranlib": "//pkgs/toolchain/clang-dev/llvm-ar:llvm-ar",
+        "llvm-nm": "//pkgs/toolchain/clang-dev/llvm-nm:llvm-nm",
+        "llvm-objdump": "//pkgs/toolchain/clang-dev/llvm-objdump:llvm-objdump",
+        "llvm-objcopy": "//pkgs/toolchain/clang-dev/llvm-objcopy:llvm-objcopy",
+        "llvm-strip": "//pkgs/toolchain/clang-dev/llvm-objcopy:llvm-objcopy",
+        "llvm-size": "//pkgs/toolchain/clang-dev/llvm-size:llvm-size",
+    },
     libs = [
         "//pkgs/toolchain/clang-dev/libclang:libprivateclang.so.21",
         "//pkgs/toolchain/clang-dev/libllvm:libprivatellvm.so.21",
@@ -25,7 +36,7 @@ native_cc_tools(
 filegroup(
     name = "native_files",
     srcs = select({
-        "//build/sysroot:native_on": [":native_tools", "native_cc.sh"],
+        "//build/sysroot:native_on": [":native_tools", "native_cc.sh", "native_ar", "native_ranlib", "native_nm", "native_objdump", "native_strip"],
         "//conditions:default": [],
     }),
 )
@@ -36,7 +47,7 @@ filegroup(
         name = "compile_files_" + cpu,
         srcs = select({
             "//build/sysroot:hermetic_on": [
-                "//build/sysroot:compiler_include",
+                "//build/sysroot:compiler_include_" + ("amd64" if cpu == "x86_64" else "arm64"),
                 "//build/sysroot:include_" + ("amd64" if cpu == "x86_64" else "arm64"),
             ],
             "//conditions:default": [],
@@ -91,7 +102,7 @@ filegroup(
                 "//conditions:default": False,
             }),
             sysroot_root = "@freebsd_sysroot//:%s/ROOT" % ("amd64" if cpu == "x86_64" else "arm64"),
-            compiler_root = "@freebsd_sysroot//:compiler/ROOT",
+            compiler_root = "//build/sysroot:compiler_root_" + ("amd64" if cpu == "x86_64" else "arm64"),
             lib_sysroot = select({
                 "//build/sysroot:libs_on": "//build/sysroot:libs",
                 "//conditions:default": None,
@@ -107,8 +118,8 @@ filegroup(
             compiler_files = ":compile_files_" + cpu,
             dwp_files = ":empty",
             linker_files = ":link_files",
-            objcopy_files = ":empty",
-            strip_files = ":empty",
+            objcopy_files = ":native_files",
+            strip_files = ":native_files",
             toolchain_config = ":freebsd_c_config_" + cpu,
             toolchain_identifier = "freebsd-c-" + cpu,
         ),
@@ -122,3 +133,50 @@ filegroup(
     ]
     for cpu in ["x86_64", "aarch64"]
 ]
+
+# The commands an action runs, built from this tree (toolbox.bzl). Rules that run shell (the kernel's) take it as their PATH.
+toolbox(
+    name = "toolbox",
+    tools = {
+        "sh": "//pkgs/shells/sh:sh",
+        "awk": "//pkgs/textproc/awk:awk",
+        "sed": "//pkgs/core/sed:sed",
+        "grep": "//pkgs/textproc/grep:grep",
+        "sort": "//pkgs/core/sort:sort",
+        "comm": "//pkgs/core/comm:comm",
+        "tr": "//pkgs/core/tr:tr",
+        "cmp": "//pkgs/core/cmp:cmp",
+        "cat": "//pkgs/core/cat:cat",
+        "cp": "//pkgs/core/cp:cp",
+        "mv": "//pkgs/core/mv:mv",
+        "rm": "//pkgs/core/rm:rm",
+        "mkdir": "//pkgs/core/mkdir:mkdir",
+        "chmod": "//pkgs/core/chmod:chmod",
+        "ln": "//pkgs/core/ln:ln",
+        "env": "//pkgs/core/env:env",
+        "wc": "//pkgs/core/wc:wc",
+        "head": "//pkgs/core/head:head",
+        "dirname": "//pkgs/core/dirname:dirname",
+        "basename": "//pkgs/core/basename:basename",
+        "mktemp": "//pkgs/sysutils/mktemp:mktemp",
+        "elfdump": "//pkgs/toolchain/elfdump:elfdump",
+        "uudecode": "//pkgs/sysutils/bintrans:bintrans",
+        "uuencode": "//pkgs/sysutils/bintrans:bintrans",
+        "xargs": "//pkgs/devel/xargs:xargs",
+        "tar": "//pkgs/archivers/tar:bsdtar",
+    },
+)
+
+# The kernel's compiler-side commands: nm, ld, objcopy, size and cpp are the llvm tools of native_tools (native_cc.sh).
+filegroup(
+    name = "native_cmds",
+    srcs = [
+        ":native_tools",
+        "native_cc.sh",
+        "native_cpp",
+        "native_ld",
+        "native_nm",
+        "native_objcopy",
+        "native_size",
+    ],
+)

@@ -3,7 +3,11 @@ load("//build:lib.bzl", "shared_link")
 
 # usr.bin/m4/Makefile: SRCS=eval.c expr.c look.c main.c misc.c gnum4.c trace.c parser.y tokenizer.l (bootstrap_m4_tokenizer is not a
 # target here, so tokenizer.l is used), CFLAGS -DEXTENDED -I${.CURDIR} -I lib/libopenbsd, LIBADD=m (shared by path) and openbsd (static).
-# parser.y becomes parser.c and parser.h with `yacc -d -o` (YFLAGS=-d) and tokenizer.l becomes tokenizer.c with `lex -o` (bsd.dep.mk).
+# parser.y becomes parser.c and parser.h with `yacc -d -o` (YFLAGS=-d) and tokenizer.l becomes tokenizer.c with `lex -o` (bsd.dep.mk), both
+# built here (pkgs/devel/yacc, pkgs/devel/lex). lex needs m4 to make its skeleton and m4 needs lex for its tokenizer; the Makefile's
+# bootstrap_m4_tokenizer breaks the cycle with a pre-generated tokenizer, and so does m4_stage0 here: it is built from seed/tokenizer.c,
+# `lex -L -o tokenizer.c tokenizer.l` (flex 2.6.4 of this tree, run once on amd64-ubumeh-1, sha256 8bfd6328...55106; no #line, no
+# path in it), and is used only to make lex's skeleton. The m4 that ships is built from the tokenizer that this tree's lex makes.
 _LIBS = ["//pkgs/libc/msun:libm.so.5"]
 
 genrule(
@@ -13,14 +17,16 @@ genrule(
         "parser.c",
         "parser.h",
     ],
-    cmd = "/usr/bin/yacc -d -o $(location parser.c) $<",
+    cmd = "$(location //pkgs/devel/yacc:yacc) -d -o $(location parser.c) $<",
+    tools = ["//pkgs/devel/yacc:yacc"],
 )
 
 genrule(
     name = "tokenizer_c",
     srcs = ["tokenizer.l"],
     outs = ["tokenizer.c"],
-    cmd = "/usr/bin/lex -o$@ $<",
+    cmd = "$(location //pkgs/devel/lex:lex) -o$@ $<",
+    tools = ["//pkgs/devel/lex:lex"],
 )
 
 cc_binary(
@@ -41,6 +47,31 @@ cc_binary(
         ":tokenizer_c",
     ],
     copts = ["-DEXTENDED"],
+    deps = ["//pkgs/libc/libopenbsd:openbsd"],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# m4 with the seed tokenizer, to make lex's skeleton (see above).
+cc_binary(
+    name = "m4_stage0",
+    srcs = [
+        "eval.c",
+        "expr.c",
+        "extern.h",
+        "gnum4.c",
+        "look.c",
+        "main.c",
+        "mdef.h",
+        "misc.c",
+        "pathnames.h",
+        "stdd.h",
+        "trace.c",
+        ":parser_c",
+        "seed/tokenizer.c",
+    ],
+    copts = ["-DEXTENDED", "-Ipkgs/devel/m4", "-I$(BINDIR)/pkgs/devel/m4"],
     deps = ["//pkgs/libc/libopenbsd:openbsd"],
     linkopts = shared_link(_LIBS)[0],
     additional_linker_inputs = shared_link(_LIBS)[1],

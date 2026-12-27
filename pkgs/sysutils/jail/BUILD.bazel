@@ -19,14 +19,16 @@ genrule(
         "jailparse.c",
         "y.tab.h",
     ],
-    cmd = "/usr/bin/yacc -d -o $(location jailparse.c) $(location jailparse.y) && mv $(@D)/jailparse.h $(location y.tab.h)",
+    cmd = "$(location //pkgs/devel/yacc:yacc) -d -o $(location jailparse.c) $(location jailparse.y) && mv $(@D)/jailparse.h $(location y.tab.h)",
+    tools = ["//pkgs/devel/yacc:yacc"],
 )
 
 genrule(
     name = "jaillex_c",
     srcs = ["jaillex.l"],
     outs = ["jaillex.c"],
-    cmd = "/usr/bin/lex -o $@ $(location jaillex.l)",
+    cmd = "$(location //pkgs/devel/lex:lex) -o $@ $(location jaillex.l)",
+    tools = ["//pkgs/devel/lex:lex"],
 )
 
 cc_binary(

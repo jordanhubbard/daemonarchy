@@ -11,7 +11,8 @@ genrule(
     name = "token_c",
     srcs = ["token.l"],
     outs = ["token.c"],
-    cmd = "/usr/bin/lex -o $@ $(location token.l)",
+    cmd = "$(location //pkgs/devel/lex:lex) -o $@ $(location token.l)",
+    tools = ["//pkgs/devel/lex:lex"],
 )
 
 cc_binary(

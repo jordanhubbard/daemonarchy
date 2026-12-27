@@ -17,13 +17,14 @@ _LIBS = [
     "//pkgs/libc/libutil:libutil.so.10",
 ]
 
-_RPCGEN = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -I -C "
+_RPCGEN = "RPCGEN_CPP=$(location //build/toolchain:native_cpp) $(location //pkgs/toolchain/rpcgen:rpcgen) -I -C "
 
 genrule(
     name = "yp_h",
     srcs = ["//pkgs/sysutils/include/rpcsvc:yp.x"],
     outs = ["yp.h"],
     cmd = _RPCGEN + "-h -o $@ $(location //pkgs/sysutils/include/rpcsvc:yp.x)",
+    tools = ["//build/toolchain:native_cpp", "//build/toolchain:native_tools", "//pkgs/toolchain/rpcgen:rpcgen"],
 )
 
 genrule(
@@ -31,6 +32,7 @@ genrule(
     srcs = ["//pkgs/sysutils/include/rpcsvc:yp.x"],
     outs = ["yp_clnt.c"],
     cmd = _RPCGEN + "-DYPSERV_ONLY -l -o $@ $(location //pkgs/sysutils/include/rpcsvc:yp.x)",
+    tools = ["//build/toolchain:native_cpp", "//build/toolchain:native_tools", "//pkgs/toolchain/rpcgen:rpcgen"],
 )
 
 genrule(
@@ -38,6 +40,7 @@ genrule(
     srcs = ["//pkgs/sysutils/include/rpcsvc:yppasswd.x"],
     outs = ["yppasswd.h"],
     cmd = _RPCGEN + "-h -o $@ $(location //pkgs/sysutils/include/rpcsvc:yppasswd.x)",
+    tools = ["//build/toolchain:native_cpp", "//build/toolchain:native_tools", "//pkgs/toolchain/rpcgen:rpcgen"],
 )
 
 genrule(
@@ -45,6 +48,7 @@ genrule(
     srcs = ["//pkgs/sysutils/include/rpcsvc:yppasswd.x"],
     outs = ["yppasswd_svc.c"],
     cmd = _RPCGEN + "-m $(location //pkgs/sysutils/include/rpcsvc:yppasswd.x) | sed 's/static int _rpcsvcstate/int _rpcsvcstate/g' > $@",
+    tools = ["//build/toolchain:native_cpp", "//build/toolchain:native_tools", "//pkgs/toolchain/rpcgen:rpcgen"],
 )
 
 genrule(
@@ -52,6 +56,7 @@ genrule(
     srcs = ["yppasswd_private.x"],
     outs = ["yppasswd_private.h"],
     cmd = _RPCGEN + "-h -o $@ $(location yppasswd_private.x)",
+    tools = ["//build/toolchain:native_cpp", "//build/toolchain:native_tools", "//pkgs/toolchain/rpcgen:rpcgen"],
 )
 
 genrule(
@@ -59,6 +64,7 @@ genrule(
     srcs = ["yppasswd_private.x"],
     outs = ["yppasswd_private_xdr.c"],
     cmd = _RPCGEN + "-c -o $@ $(location yppasswd_private.x)",
+    tools = ["//build/toolchain:native_cpp", "//build/toolchain:native_tools", "//pkgs/toolchain/rpcgen:rpcgen"],
 )
 
 genrule(
@@ -66,6 +72,7 @@ genrule(
     srcs = ["yppasswd_private.x"],
     outs = ["yppasswd_private_svc.c"],
     cmd = _RPCGEN + "-m $(location yppasswd_private.x) | sed 's/static int _rpcsvcstate = _IDLE/extern int _rpcsvcstate/g' > $@",
+    tools = ["//build/toolchain:native_cpp", "//build/toolchain:native_tools", "//pkgs/toolchain/rpcgen:rpcgen"],
 )
 
 cc_binary(

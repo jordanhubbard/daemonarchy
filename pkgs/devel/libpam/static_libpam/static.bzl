@@ -22,18 +22,19 @@ def _impl(ctx):
     merge = [_own_archive(d) for d in ctx.attr.merge]
     out = ctx.actions.declare_file(ctx.attr.out)
     ctx.actions.run_shell(
-        inputs = [objs] + merge,
+        inputs = [objs] + merge + ctx.files._native,
         outputs = [out],
         command = "\n".join([
             "set -e",
+            "R=$PWD",
             "T=$(mktemp -d)",
             "trap 'rm -rf $T' EXIT",
-            "/usr/bin/cc -nostdlib -o $T/openpam_static_modules.o -r -Wl,--whole-archive " + " ".join([m.path for m in merge]),
+            "$R/" + ctx.file._cc.path + " -nostdlib -o $T/openpam_static_modules.o -r -Wl,--whole-archive " + " ".join([m.path for m in merge]),
             "O=$PWD/" + objs.path,
-            "(cd $T && /usr/bin/ar x $O && for f in *.pic.o; do [ -e \"$f\" ] && mv $f ${f%.pic.o}.o; done; ls *.o | grep -v '^openpam_static_modules.o$' | sort > members.txt)",
+            "(cd $T && $R/" + ctx.file._ar.path + " x $O && for f in *.pic.o; do [ -e \"$f\" ] && mv $f ${f%.pic.o}.o; done; ls *.o | grep -v '^openpam_static_modules.o$' | sort > members.txt)",
             "rm -f " + out.path,
-            "(cd $T && /usr/bin/ar cr $OLDPWD/" + out.path + " $(cat members.txt) openpam_static_modules.o)",
-            "/usr/bin/ranlib " + out.path,
+            "(cd $T && $R/" + ctx.file._ar.path + " cr $OLDPWD/" + out.path + " $(cat members.txt) openpam_static_modules.o)",
+            "$R/" + ctx.file._ranlib.path + " " + out.path,
         ]),
         mnemonic = "StaticLibpam",
         progress_message = "Archiving " + ctx.attr.out,
@@ -46,5 +47,10 @@ static_libpam = rule(
         "libpam_objs": attr.label(providers = [CcInfo], mandatory = True),
         "merge": attr.label_list(providers = [CcInfo], mandatory = True),
         "out": attr.string(default = "libpam.a"),
+        # The tree's clang, llvm-ar and llvm-ranlib (build/toolchain/native_cc.sh and its links) and the tool directory they run from.
+        "_cc": attr.label(default = "//build/toolchain:native_cc.sh", allow_single_file = True),
+        "_ar": attr.label(default = "//build/toolchain:native_ar", allow_single_file = True),
+        "_ranlib": attr.label(default = "//build/toolchain:native_ranlib", allow_single_file = True),
+        "_native": attr.label(default = "//build/toolchain:native_tools"),
     },
 )

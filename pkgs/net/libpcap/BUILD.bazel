@@ -26,7 +26,8 @@ genrule(
         "grammar.h",
         "tokdefs.h",
     ],
-    cmd = "/usr/bin/yacc -d -p pcap_ -o $(location grammar.c) $(location :grammar_y) && cp $(location grammar.h) $(location tokdefs.h)",
+    cmd = "$(location //pkgs/devel/yacc:yacc) -d -p pcap_ -o $(location grammar.c) $(location :grammar_y) && cp $(location grammar.h) $(location tokdefs.h)",
+    tools = ["//pkgs/devel/yacc:yacc"],
 )
 
 genrule(
@@ -36,7 +37,8 @@ genrule(
         "scanner.c",
         "scanner.h",
     ],
-    cmd = "/usr/bin/lex -Ppcap_ --header-file=$(location scanner.h) --nounput -o $(location scanner.c) $(location //pkgs/net/libpcap-src:scanner.l)",
+    cmd = "$(location //pkgs/devel/lex:lex) -Ppcap_ --header-file=$(location scanner.h) --nounput -o $(location scanner.c) $(location //pkgs/net/libpcap-src:scanner.l)",
+    tools = ["//pkgs/devel/lex:lex"],
 )
 
 freebsd_lib(

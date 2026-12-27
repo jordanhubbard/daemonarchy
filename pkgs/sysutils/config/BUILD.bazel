@@ -13,14 +13,16 @@ genrule(
         "config.c",
         "y.tab.h",
     ],
-    cmd = "cd $(@D) && /usr/bin/yacc -d $$OLDPWD/$(location config.y) && sed -e \"s|$$OLDPWD/||g\" y.tab.c > config.c.tmp && mv config.c.tmp config.c",
+    cmd = "cd $(@D) && $(location //pkgs/devel/yacc:yacc) -d $$OLDPWD/$(location config.y) && sed -e \"s|$$OLDPWD/||g\" y.tab.c > config.c.tmp && mv config.c.tmp config.c",
+    tools = ["//pkgs/devel/yacc:yacc"],
 )
 
 genrule(
     name = "lang_c",
     srcs = ["lang.l"],
     outs = ["lang.c"],
-    cmd = "/usr/bin/lex -t $(location lang.l) > $@",
+    cmd = "$(location //pkgs/devel/lex:lex) -t $(location lang.l) > $@",
+    tools = ["//pkgs/devel/lex:lex"],
 )
 
 genrule(

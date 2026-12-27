@@ -22,16 +22,16 @@ directory with the `opt_*.h` headers, `config.c`, `env.c`, `hints.c` and a `Make
 data (the variables `OBJS`, `CFILES`, `SFILES`, `MFILES`, `BEFORE_DEPEND` and one rule per object).  Nothing here
 runs make; the Makefile is only read as text.
 
-1. **`sys/conf/kplan.py`** reads config's Makefile and the hand-evaluated flag definitions of `kern.pre.mk`,
+1. **`sys/conf/kplan.lua`** reads config's Makefile and the hand-evaluated flag definitions of `kern.pre.mk`,
    `kern.mk`, `kern.post.mk`, `Makefile.<arch>` (clang 21, default `src.conf`: no `CPUTYPE`, `SSP` on,
    `KERNEL_RETPOLINE` off, `FORMAT_EXTENSIONS` on, `REPRODUCIBLE_PATHS` behaviour: `-ffile-prefix-map` to
    `/usr/src/sys`), and writes `sys/conf/kplan_<arch>.bzl`: the base `CFLAGS`, the distinct compiler argument
    lists (`NORMAL_C`, `NORMAL_S`, `NORMAL_M`, `OFED_C`, `ZSTD_C`, ... expanded), and the object list in link order
    with each object's source and argument list.  The plan is checked in.  `//sys:kplan_check_amd64` and
-   `//sys:kplan_check_arm64` re-run config and kplan.py and fail when a plan is stale, so a change to `files`,
+   `//sys:kplan_check_arm64` re-run config and kplan.lua and fail when a plan is stale, so a change to `files`,
    `options`, a kernel configuration file or a `.mk` shows up as a failing check, not as a wrong kernel.
    To regenerate: `config -d DIR -I sys/<arch>/conf sys/<arch>/conf/GENERIC` then
-   `python3 sys/conf/kplan.py DIR sys sys/conf/kplan_<arch>.bzl` (arch is `amd64` or `arm64`; config's `-d`
+   `lua sys/conf/kplan.lua DIR sys sys/conf/kplan_<arch>.bzl` (arch is `amd64` or `arm64`; config's `-d`
    directory may be anywhere).
 2. **`kernel_gen`** (`sys/conf/kernel.bzl`, script `sys/conf/kgen.sh`) is one action that makes the generated
    half of the build directory in the order make does: config, the `machine`/`x86`/`i386` include views (copies
@@ -67,10 +67,10 @@ All kernel actions run in the sandbox, declare their inputs and are cacheable (d
   change re-runs that driver's objects only.
 * **Generated files are reproducible.**  `kernel_gen` produces a tree with no sandbox path in it (config's `S=`
   line is rewritten, scratch objects and logs are removed), so its digest is stable and the objects stay cached.
-* **Host tools.**  awk, cc, ld, nm, objcopy, size, uudecode, elfdump and the shell utilities are not Bazel targets.
-  `@ksys_tools//:fingerprint` (`ksys_tools` in `ksrc.bzl`) records their sha256 and `--version` output plus
-  `uname`; every kernel action declares it, so a different toolchain is a different action key.  It is the
-  place to wire in the ABI id (`build/cache/abi-id`) and the hermetic sysroot fingerprint when they land.
+* **No host tools.**  The compiler, ld, objcopy, size, nm and cpp are the clang and llvm tools of this tree
+  (`build/toolchain/native_cc.sh` and its links); sh, awk, sed, grep, sort, comm, tr, mktemp, uudecode, elfdump and the
+  other commands are `//build/toolchain:toolbox`, the whole PATH of an action.  They are action inputs, so a different tool
+  is a different action key.  The only host programs left are the wrapper's `#!/bin/sh` and the repository rules.
 * ctfconvert, ctfmerge, config, rpcgen and file2c are built from this tree and are declared tools.
 
 ## What is not built

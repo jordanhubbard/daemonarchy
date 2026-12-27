@@ -15,7 +15,8 @@ genrule(
         "awkgram.c",
         "awkgram.h",
     ],
-    cmd = "/usr/bin/yacc -d -o $(location awkgram.c) $<",
+    cmd = "$(location //pkgs/devel/yacc:yacc) -d -o $(location awkgram.c) $<",
+    tools = ["//pkgs/devel/yacc:yacc"],
 )
 
 genrule(

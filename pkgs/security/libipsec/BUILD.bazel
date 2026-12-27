@@ -12,14 +12,16 @@ genrule(
         "policy_parse.c",
         "y.tab.h",
     ],
-    cmd = "cd $(@D) && /usr/bin/yacc -d -p __libipsecyy $$OLDPWD/$(location policy_parse.y) && sed -e \"s|$$OLDPWD/||g\" y.tab.c > policy_parse.c.tmp && mv policy_parse.c.tmp policy_parse.c",
+    cmd = "cd $(@D) && $(location //pkgs/devel/yacc:yacc) -d -p __libipsecyy $$OLDPWD/$(location policy_parse.y) && sed -e \"s|$$OLDPWD/||g\" y.tab.c > policy_parse.c.tmp && mv policy_parse.c.tmp policy_parse.c",
+    tools = ["//pkgs/devel/yacc:yacc"],
 )
 
 genrule(
     name = "policy_token_c",
     srcs = ["policy_token.l"],
     outs = ["policy_token.c"],
-    cmd = "/usr/bin/lex -P__libipsecyy -o$@ $(location policy_token.l)",
+    cmd = "$(location //pkgs/devel/lex:lex) -P__libipsecyy -o$@ $(location policy_token.l)",
+    tools = ["//pkgs/devel/lex:lex"],
 )
 
 freebsd_lib(

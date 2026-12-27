@@ -19,14 +19,16 @@ genrule(
         "parser.c",
         "parser.h",
     ],
-    cmd = "/usr/bin/yacc -d -o $(location parser.c) $(location parser.y)",
+    cmd = "$(location //pkgs/devel/yacc:yacc) -d -o $(location parser.c) $(location parser.y)",
+    tools = ["//pkgs/devel/yacc:yacc"],
 )
 
 genrule(
     name = "lexer_c",
     srcs = ["lexer.l"],
     outs = ["lexer.c"],
-    cmd = "/usr/bin/lex -o$@ $(location lexer.l)",
+    cmd = "$(location //pkgs/devel/lex:lex) -o$@ $(location lexer.l)",
+    tools = ["//pkgs/devel/lex:lex"],
 )
 
 _LIBS = [
