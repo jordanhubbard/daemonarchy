@@ -1,0 +1,18 @@
+#!/bin/sh
+# The installer medium's console session (UX only: the work is done by daemonarchy-install).
+PATH=/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/sbin:/usr/local/bin
+export PATH
+[ -n "$TERM" ] || TERM=vt100
+export TERM
+mount -u -o rw / 2>/dev/null
+ifconfig lo0 inet 127.0.0.1 netmask 255.0.0.0 up 2>/dev/null
+echo
+echo "Daemonarchy 1.7 installer (unsigned development medium)"
+echo "This erases the disk you choose. Press Ctrl-C to get a shell instead."
+echo
+trap 'echo; exec /bin/sh' INT
+daemonarchy-install interactive --medium / \
+    --source /usr/local/share/daemonarchy-installer/dist --allow-unsigned-dev
+rc=$?
+echo "daemonarchy-install exited with status $rc; this is a shell (reboot to restart)"
+exec /bin/sh
