@@ -6,6 +6,7 @@ static const char name[] __attribute__((used,section(".modinfo")))="name=linuxdr
 static const char license[] __attribute__((used,section(".modinfo")))="license=BSD";
 struct version { unsigned long crc;char name[56]; };
 static const struct version versions[] __attribute__((used,section("__versions")))={
+    {LDRV_ABI_CRC__printk,"_printk"},{LDRV_ABI_CRC_strlen,"strlen"},
     {0xbdfb6dbb,"__fentry__"},{0x5b8239ca,"__x86_return_thunk"},
     {0x65487097,"__x86_indirect_thunk_rax"},{0xe2c17b5d,"__SCT__might_resched"},
     {0xf0fdf6cb,"__stack_chk_fail"},{0x6b790005,"fixture_compiler_event"},
@@ -13,6 +14,8 @@ static const struct version versions[] __attribute__((used,section("__versions")
     {LDRV_ABI_CRC__raw_spin_unlock_irqrestore,"_raw_spin_unlock_irqrestore"}
 };
 extern int fixture_compiler_event(unsigned);
+extern int _printk(const char *,...);
+extern unsigned long strlen(const char *);
 extern int __SCT__might_resched(void);
 extern unsigned long _raw_spin_lock_irqsave(void *);
 extern void _raw_spin_unlock_irqrestore(void *,unsigned long);
@@ -25,6 +28,9 @@ int init_module(void)
 {
     unsigned long flags;
     if(fixture_compiler_event(1))return -22;
+    if(strlen("linux\0driver")!=5 || strlen(&"test"[2])!=2)return -22;
+    if(_printk("\0016linuxdrv compiler logging: %u %lld %.3s\n",17U,-23LL,"abcdef")!=
+        sizeof("linuxdrv compiler logging: 17 -23 abc\n")-1)return -22;
     if(fixture_indirect(0x12345678,0x89abcdef,0x11223344,0x55667788,0x10203040,0x50607080)!=
         ((0x12345678UL^0x89abcdefUL)+(0x11223344UL^0x55667788UL)+(0x10203040UL^0x50607080UL)))return -22;
     if(fixture_fentry_flags()!=1 || fixture_return_flags()!=1)return -22;

@@ -72,6 +72,34 @@ static int x86_guard_test(void)
     return error ? EIO : 0;
 }
 
+static int log_passed;
+SYSCTL_INT(_compat_linuxdrv,OID_AUTO,log_test_passed,CTLFLAG_RD,&log_passed,0,"Native bounded logging profile passed");
+static int native_format(char *b,size_t size,const char *fmt,...)
+{
+    va_list ap;int n;va_start(ap,fmt);n=linuxdrv_log_format(b,size,fmt,ap);va_end(ap);return n;
+}
+static int log_test(void)
+{
+    char b[128];int marker=1234,n;register_t flags;
+    const char expected[]="-7/9/0x1f/-19/42/-3/127/65535/%/Q/text";
+    n=native_format(b,sizeof(b),"\0016%d/%u/%#x/%lld/%zu/%td/%hhd/%hu/%%/%c/%s",-7,9U,31U,-19LL,(size_t)42,(long)-3,127,65535,'Q',"text");
+    if(n!=(int)sizeof(expected)-1 || strcmp(b,expected))return EIO;
+    if(native_format(b,sizeof(b),"%n",&marker)!=-22 || marker!=1234 || b[0])return EIO;
+    if(native_format(b,sizeof(b),"%p",&marker)!=-22 || b[0])return EIO;
+    if(native_format(b,5,"123456789")!=4 || strcmp(b,"1234"))return EIO;
+    if(native_format(b,sizeof(b),"% d",2)!=-22 ||
+        native_format(b,sizeof(b),"%#X",31U)!=-22 ||
+        native_format(b,sizeof(b),"%.0u",0U)!=-22 ||
+        native_format(b,sizeof(b),"%03s","a")!=-22 ||
+        native_format(b,sizeof(b),"a%cb",0)!=-22)return EIO;
+    critical_enter();flags=intr_disable();
+    n=linuxdrv_printk("\0016linuxdrv_native_test: IRQ log %u %lld %.3s\n",17U,-23LL,"abcdef");
+    if(read_rflags()&0x200)n=-1;
+    intr_restore(flags);critical_exit();
+    if(n!=(int)sizeof("linuxdrv_native_test: IRQ log 17 -23 abc\n")-1)return EIO;
+    log_passed=1;return 0;
+}
+
 static int compiler_passed,compiler_executed,compiler_event,compiler_baseline;
 static struct linuxdrv_loader_ctx *retained_ctx;
 SYSCTL_INT(_compat_linuxdrv,OID_AUTO,compiler_policy_test_passed,CTLFLAG_RD,&compiler_passed,0,"Compiler mitigation policy probe passed");
@@ -219,6 +247,8 @@ probe_modevent(module_t mod __unused, int event, void *arg __unused)
             return error;
     }
     error=x86_guard_test();
+    if(error)return error;
+    error=log_test();
     if(error)return error;
     error=compiler_policy_test();
     if(error)return retained_ctx ? 0 : error;

@@ -11,8 +11,10 @@
 
 #ifdef _KERNEL
 #include <sys/types.h>
+#include <sys/stdarg.h>
 #else
 #include <stddef.h>
+#include <stdarg.h>
 #include <stdint.h>
 #endif
 
@@ -39,6 +41,10 @@ int linuxdrv_core_register_kbi(struct linuxdrv_loader_ctx *ctx);
 void linuxdrv_core_reset_runtime(void);
 void linuxdrv_core_set_sleep_poll_hook(linuxdrv_sleep_poll_hook_fn fn);
 uint32_t linuxdrv_core_irq_registered_count(void);
+/* Numeric/string logging; unsupported formats return -EINVAL with a diagnostic. */
+#define LINUXDRV_LOG_MAX 1024U
+int linuxdrv_log_format(char *, size_t, const char *, va_list);
+int linuxdrv_printk(const char *, ...);
 uint32_t linuxdrv_ioread32(const volatile void *);
 void linuxdrv_iowrite32(uint32_t, volatile void *);
 void linuxdrv_memcpy_fromio(void *, const volatile void *, size_t);

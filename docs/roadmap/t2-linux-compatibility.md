@@ -1845,7 +1845,7 @@ outputs:
   original environment remains the persistent default. No test KLD, temporary
   audit/require-execution knob or policy lease is left behind.
 
-Current non-initializing import audit:
+Non-initializing import audit at this checkpoint:
 
 | Candidate | Imports | Provider CRC matches | Missing | Placeholders | Unqualified |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -1878,6 +1878,123 @@ Exact native identities and guest image SHA-256 before boot:
 | PCI | `b027139c25da13bd374abb4b44b2335504b5108a270e41a87861319cf788a80d` |
 | ALSA | `158330c7b6808a03189b49c2a7fe4769a45ec68c5aad198e7d8ab5c4a26b8653` |
 | Old T2 kernel refusal audit | `c95bc163b4f64951ee4a6409168f7bba159b9a8aea6d51c2d2ad928f5fefe363` |
+
+## Real Linux DMA-helper lifecycle and bounded logging (2026-12-26)
+
+The numeric/string `_printk` binding and `strlen` now carry their measured
+6.12 CRCs. Logging uses a per-call 1024-byte stack buffer, accepts Linux severity/
+continuation prefix bytes and emits text through the native kernel console
+without allocation or a shared formatting buffer. It returns the number of
+stored text bytes, including bounded truncation. The current formatting profile
+supports literal text, integer widths/modifiers, characters and strings, with
+constant field widths and string precisions up to 512. Admitted flags are left
+alignment, integer zero padding and lowercase octal/hex alternate form. Other
+sign flags, BSD-incompatible combinations,
+integer precision, embedded-NUL output, pointer extensions, dynamic widths,
+floating point, positional arguments and `%n` return `-EINVAL` with a fixed
+diagnostic; they are never interpreted by BSD printf. Linux console filtering,
+record-ring and general pointer-format semantics are not implemented by this
+profile. Valid string arguments are required.
+
+The self-authored compiler fixture imports both bindings and checks embedded-NUL
+and offset string lengths plus a real foreign variadic log call and return
+count. A separate native check validates integer/string output, truncation and
+unsupported-format refusal, then logs with interrupts masked inside a critical
+section and verifies IF remains masked. Its explicit `log_test_passed` flag is
+required by the final guest and physical scripts.
+
+The retained, unchanged **`t2bce_dma.ko`** now has all **33 imports qualified**,
+with zero missing imports, placeholders, unqualified imports or CRC errors.
+Its exact initializer and exit routine only log; they do not attach hardware or
+create DMA queues. The new manual `linuxdrv_t2_dma_test` KLD reads that external
+file from an explicit operator path, requires its exact hash, proves refusal
+without instruction metadata, then registers the separately retained metadata
+and loads the module through the normal loader. The input is never embedded,
+statically linked, rewritten on disk, packaged or autoloaded by this test.
+`t2_dma_execution_profile.h` contains instruction lengths and the original hash,
+not Linux instruction bytes. Regenerating it on the native worker matches the
+controller disassembler's output exactly.
+
+On successful initialization, the probe requires the real module's LIVE state,
+init/exit entries, expected name, all 12 guard translations, a one-module private
+context and an additional native mitigation lease. It retains that context and
+code until native KLD unload invokes the real Linux exit and final cleanup.
+An initialization failure with busy cleanup retains the diagnostic KLD for
+retry with an explicit non-passing flag. This is a manual lifecycle test of a real module, not the production
+profile-registration/control interface for the complete T2 stack.
+
+Qualification:
+
+- Controller and native Address/UndefinedBehaviorSanitizer and ThreadSanitizer
+  logging tests pass, including exact emitted text, prefix removal, truncation,
+  unsupported formats, no `%n` writes and parallel formatting. Native task
+  `1798330900-b8a673d4` also passes the existing runtime sanitizer regressions,
+  provider builds/package analysis, thirteen targeted Bazel tests and all five
+  non-initializing binary audits. Two Bazel tests execute and eleven use cached
+  results; the disclosed native host-header/link overrides remain.
+- Final build/image task `1798331839-7afe318b` passes all 13 native targets, including
+  the external-helper diagnostic. All 91 compatibility files and the preceding
+  two kernel files match their worker copies. The ten guest-staged KLDs and DSP
+  tool match the final outputs; the separate audit/helper probe hashes are
+  retained as well. The image stages those exact final artifacts after a rebuild
+  changed the earlier KLD identities. Task `1798331839-872dac8a` repeats the
+  logging sanitizers, thirteen Bazel tests (two executed, eleven cached) and
+  five audits after tightening incompatible flag/integer-precision/NUL refusal.
+- The final two-CPU guest requires `log_test_passed=1` and its explicit logging
+  marker, prints the expected IRQ log, passes all existing strict runtime/guard/
+  compiler-policy refusal flags, compares 65,536 exact PCM bytes over 80 periods,
+  completes the ZFS write/read test and shuts down with exit zero. It uses the
+  preceding qualified kernel; unsupported guest IBRS still refuses foreign
+  compiler execution.
+- Physical sequential task `1798332140-c1e8b902` passes the native logging flag,
+  32 placement cycles, three existing runtime cycles, three positive compiler
+  cycles including the actual `strlen`/variadic logging imports, three exact DSP
+  cycles and the old combined-driver refusal audit. The compiled fixture's
+  undefined-symbol table confirms both logging and string calls remain imports.
+- The same task proves that the external-helper probe refuses a missing path,
+  wrong hash and disabled mitigation policy. It then temporarily enables native
+  IBRS and **executes the unchanged Linux DMA initializer and exit three times**.
+  The real module emits its initialization/exit messages. Every live cycle holds
+  a lease, rejects disabling protection through both aliases, and releases the
+  lease on unload. Native BCE's loaded identity and PCI ownership remain exact.
+  The task restores the original policy; all test KLDs, temporary knobs and
+  policy leases are absent afterward, and pools remain healthy.
+- Regenerating `pkgs/INDEX` adds only the previously missing retained
+  `drivers/t2bce-linux` diagnostic-recipe entry. The native index check passes
+  with those exact controller bytes. The three existing framework failures and
+  two skips remain; five unrelated documentation failures remain recorded.
+
+Current non-initializing import audit:
+
+| Candidate | Imports | Provider CRC matches | Missing | Placeholders | Unqualified |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| DMA | 33 | 33 | 0 | 0 | 0 |
+| Core | 108 | 52 | 48 | 6 | 2 |
+| VHCI | 76 | 31 | 44 | 0 | 1 |
+| Audio | 119 | 56 | 51 | 4 | 8 |
+
+The old combined binary has 85 provider matches, 29 missing imports, four
+placeholders and eight unqualified imports. All five audits have zero CRC
+errors. **48 distinct kernel imports still remain missing** after separating
+sibling dependencies. The DMA helper's queue and buffer operations have not
+been exercised by its lifecycle test. The Core/VHCI/Audio initializers, hardware
+takeover, transport/DMA/IOMMU behavior, speaker/headphone output, camera frames,
+suspend/resume and performance remain unqualified. The real helper's successful
+lifecycle does not establish any of those results.
+
+Final native identities and guest image SHA-256 before boot:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Unchanged external DMA input | `69804076ad5e80e044365bc1788b283248f4c1cd6f39ecea18f1fee8625d21ea` |
+| Final guest image | `5f94ebe07545e41f56ba094bef16b229d1ffe5c4312ca6cf6c43d277cb1f6d3b` |
+| Loader | `1ce1100224429879408ef22f0d23cb99ee4ee2aa69c8a411ba2609303577c187` |
+| Core | `096b8510f8016d01a46d4d550258ad49dbc3d53399dda25b1c66ff6cab34bad8` |
+| Placement/guard/compiler/log fixture | `f7dcab1047ef6bf3764c389467c752c84efdf340ba6ce4213ea167c4ff88857d` |
+| External DMA lifecycle probe | `296729a3b244c67360633df2b8d86fdb84c0a2de8a37300900ceb8b56051bc88` |
+| PCI | `757c8b10f9a68594b003085129d1e2500fd4a0dde89e1299c1cfb90136167acf` |
+| ALSA | `5882ac5a565d244b6bab9d206f40fb1eced2e3debca9a49a183725601698f9ab` |
+| Old T2 refusal audit | `44a6fc3948c2c3ce8cecf158a9ad039f9009e0f5319359919d00730084856c59` |
 
 ## Remaining implementation and acceptance
 

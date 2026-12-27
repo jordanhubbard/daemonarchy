@@ -273,3 +273,24 @@ nix_pkg(
     name = "linuxdrv_loader_nix",
     pkg = ":linuxdrv_loader_pkg",
 )
+
+# Explicit helper-only lifecycle probe; external Linux bytes stay outside the tree.
+genrule(
+    name = "native_t2_dma_source",
+    testonly = True,
+    srcs = ["t2_dma_native_probe.c.in", "t2_dma_execution_profile.h"],
+    outs = ["t2_dma_native_probe.c"],
+    cmd = """python3 -c 'import pathlib,sys; pathlib.Path(sys.argv[3]).write_text(pathlib.Path(sys.argv[1]).read_text().replace(chr(35)+"include "+chr(34)+"t2_dma_execution_profile.h"+chr(34),pathlib.Path(sys.argv[2]).read_text()))' $(location t2_dma_native_probe.c.in) $(location t2_dma_execution_profile.h) $@""",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+
+kmod(
+    name = "linuxdrv_t2_dma_test",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:t2_dma_native_probe.c"],
+    local = [":native_t2_dma_source"],
+    export_syms_kind = "no",
+    tags = ["manual"],
+)
