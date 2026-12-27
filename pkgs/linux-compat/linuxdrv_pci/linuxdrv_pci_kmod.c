@@ -40,6 +40,6 @@ static int modevent(module_t mod __unused,int type,void *arg __unused)
 }
 static moduledata_t data={"linuxdrv_pci",modevent,NULL};
 DECLARE_MODULE(linuxdrv_pci,data,SI_SUB_KLD,SI_ORDER_ANY);
-MODULE_VERSION(linuxdrv_pci,7);
+MODULE_VERSION(linuxdrv_pci,8);
 MODULE_DEPEND(linuxdrv_pci, linuxdrv_loader, 3, 3, 3);
 MODULE_DEPEND(linuxdrv_pci, linuxdrv_core, 4, 4, 4);

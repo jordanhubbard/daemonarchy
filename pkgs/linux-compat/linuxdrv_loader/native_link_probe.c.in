@@ -145,4 +145,4 @@ DECLARE_MODULE(linuxdrv_link_test,data,SI_SUB_KLD,SI_ORDER_ANY);
 MODULE_VERSION(linuxdrv_link_test,1);
 MODULE_DEPEND(linuxdrv_link_test,linuxdrv_loader,3,3,3);
 MODULE_DEPEND(linuxdrv_link_test,linuxdrv_core,4, 4, 4);
-MODULE_DEPEND(linuxdrv_link_test,linuxdrv_pci,7, 7, 7);
+MODULE_DEPEND(linuxdrv_link_test,linuxdrv_pci,8, 8, 8);

@@ -29,5 +29,5 @@ DECLARE_MODULE(linuxdrv_alsa,data,SI_SUB_KLD,SI_ORDER_ANY);
 MODULE_VERSION(linuxdrv_alsa,4);
 MODULE_DEPEND(linuxdrv_alsa, linuxdrv_core, 4, 4, 4);
 MODULE_DEPEND(linuxdrv_alsa, linuxdrv_loader, 3, 3, 3);
-MODULE_DEPEND(linuxdrv_alsa, linuxdrv_pci, 7, 7, 7);
+MODULE_DEPEND(linuxdrv_alsa, linuxdrv_pci, 8, 8, 8);
 MODULE_DEPEND(linuxdrv_alsa, sound, 1, 1, 1);

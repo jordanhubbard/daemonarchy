@@ -274,3 +274,7 @@ _Static_assert(__builtin_types_compatible_p(typeof(&device_link_del),void (*)(st
 
 _Static_assert(__builtin_types_compatible_p(typeof(&disable_irq),void (*)(unsigned int)),"disable IRQ ABI");
 _Static_assert(__builtin_types_compatible_p(typeof(&enable_irq),void (*)(unsigned int)),"enable IRQ ABI");
+
+_Static_assert(__builtin_types_compatible_p(typeof(&pci_iomap_wc),void *(*)(struct pci_dev *,int,unsigned long)),"PCI WC iomap ABI");
+
+_Static_assert(IORESOURCE_MEM==0x200 && IORESOURCE_PREFETCH==0x2000 && IORESOURCE_MEM_64==0x100000,"PCI native resource flags ABI");

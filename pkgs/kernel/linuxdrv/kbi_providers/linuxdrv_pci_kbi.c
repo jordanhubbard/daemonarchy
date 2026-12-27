@@ -62,7 +62,7 @@ struct linuxdrv_pci_dev {
     const struct linuxdrv_pci_backend *backend;
     struct pci_registration *driver;
     void *maps[6];
-    unsigned vector_count, references, operations, region_mask, bar_busy, mapped_mask;
+    unsigned vector_count, references, operations, region_mask, bar_busy, mapped_mask, wc_mask;
     unsigned enabled, dma_users, irq_type;
     int *irq_numbers;
     uint16_t original_decode;
@@ -685,29 +685,39 @@ static int begin_bar(struct linuxdrv_pci_dev *d, unsigned mask)
     d->bar_busy |= mask;
     return 0;
 }
-void *linuxdrv_pci_iomap(struct linuxdrv_pci_dev *object, int bar, unsigned long maxlen)
+static void *iomap(struct linuxdrv_pci_dev *object, int bar, unsigned long maxlen,int wc)
 {
     struct linuxdrv_pci_dev *d; void *address = NULL; uint64_t size = 0, minimum; int error, mapped = 0;
     if (bar < 0 || bar >= 6) return NULL;
     lock(); d = find_device(object);
-    if (!managed(d) || !d->spec.bars[bar].size || !d->backend->map || !d->backend->unmap ||
+    if (!managed(d) || !d->spec.bars[bar].size || !d->backend->unmap ||
+        (wc ? (!(d->spec.bars[bar].flags&0x200) || !d->backend->map_wc) : !d->backend->map) ||
         (d->failed && !d->remove_owner)) { unlock(); return NULL; }
     (void)begin_bar(d, 1U << bar);
-    if (d->maps[bar]) { address = d->maps[bar]; d->bar_busy &= ~(1U << bar); wake(d); unlock(); operation_put(d); return address; }
+    if (d->mapped_mask&(1U<<bar)) {
+        /* A canonical live BAR mapping cannot change cache mode or publish a
+         * conflicting alias. Unmap it before selecting the other mode. */
+        address = !!(d->wc_mask&(1U<<bar))==wc ? d->maps[bar] : NULL;
+        d->bar_busy &= ~(1U << bar); wake(d); unlock(); operation_put(d); return address;
+    }
     minimum = maxlen && maxlen < d->spec.bars[bar].size ? maxlen : d->spec.bars[bar].size;
     unlock();
-    error = d->backend->map(d->spec.native_device, (unsigned)bar, &address, &size);
+    error = (wc ? d->backend->map_wc : d->backend->map)(d->spec.native_device, (unsigned)bar, &address, &size);
     if (!error) mapped = 1;
     if (!error && (!address || size < minimum)) {
         if (!d->backend->unmap(d->spec.native_device, (unsigned)bar, address)) mapped = 0;
         error = -5;
     }
     lock();
-    if (mapped) { d->maps[bar] = address; d->mapped_mask |= 1U << bar; }
+    if (mapped) { d->maps[bar] = address; d->mapped_mask |= 1U << bar;if(wc)d->wc_mask|=1U<<bar; }
     if (error && mapped) d->failed = 1;
     d->bar_busy &= ~(1U << bar); wake(d); unlock();
     operation_put(d); return error ? NULL : address;
 }
+void *linuxdrv_pci_iomap(struct linuxdrv_pci_dev *object,int bar,unsigned long maxlen)
+{ return iomap(object,bar,maxlen,0); }
+void *linuxdrv_pci_iomap_wc(struct linuxdrv_pci_dev *object,int bar,unsigned long maxlen)
+{ return iomap(object,bar,maxlen,1); }
 static int unmap_index(struct linuxdrv_pci_dev *object, unsigned i, void *address, int match_address)
 {
     struct linuxdrv_pci_dev *d; int error;
@@ -720,7 +730,8 @@ static int unmap_index(struct linuxdrv_pci_dev *object, unsigned i, void *addres
     address = d->maps[i];
     unlock();
     error = d->backend->unmap ? d->backend->unmap(d->spec.native_device, i, address) : -38;
-    lock(); if (!error) { d->maps[i] = NULL; d->mapped_mask &= ~(1U << i); }
+    lock(); if (!error) { d->maps[i] = NULL; d->mapped_mask &= ~(1U << i);d->wc_mask&=~(1U<<i); }
+    else d->failed=1; /* Native cleanup may already have removed its mapping. */
     d->bar_busy &= ~(1U << i); wake(d); unlock();
     operation_put(d); return error;
 }
@@ -1092,6 +1103,7 @@ static int prepare_unload(const struct linuxdrv_loaded_module *m)
     }
 }
 #define PCI_FN(n,f) {#n,(uintptr_t)(const void *)&f,LDRV_ABI_CRC_##n,1,0,0, LINUXDRV_EM_X86_64 }
+#define PCI_GPL_FN(n,f) {#n,(uintptr_t)(const void *)&f,LDRV_ABI_CRC_##n,1,1,0, LINUXDRV_EM_X86_64 }
 static const struct linuxdrv_symbol symbols[] = {
     PCI_FN(__pci_register_driver,register_driver),
     PCI_FN(pci_unregister_driver,linuxdrv_pci_unregister_driver),
@@ -1100,6 +1112,7 @@ static const struct linuxdrv_symbol symbols[] = {
     PCI_FN(pci_disable_device,linuxdrv_pci_disable_device),
     PCI_FN(pci_set_master,linuxdrv_pci_set_master),
     PCI_FN(pci_iomap,linuxdrv_pci_iomap),
+    PCI_GPL_FN(pci_iomap_wc,linuxdrv_pci_iomap_wc),
     PCI_FN(pci_iounmap,linuxdrv_pci_iounmap),
     PCI_FN(pci_request_regions,linuxdrv_pci_request_regions),
     PCI_FN(pci_release_regions,linuxdrv_pci_release_regions),

@@ -16,7 +16,8 @@ static const struct version versions[] __attribute__((used,section("__versions")
     {0x6b78000a,"fixture_pci_memory_check"},
     VERSION(__pci_register_driver),VERSION(pci_enable_device),VERSION(pci_enable_device_mem),
     VERSION(pci_disable_device),VERSION(pci_request_regions),VERSION(pci_release_regions),
-    VERSION(pci_iomap),VERSION(pci_iounmap),VERSION(pci_dev_get),VERSION(pci_dev_put),VERSION(pci_get_slot),
+    VERSION(pci_iomap),VERSION(pci_iomap_wc),VERSION(pci_iounmap),VERSION(pci_dev_get),VERSION(pci_dev_put),VERSION(pci_get_slot),
+    {0x6b78000e,"fixture_pci_mapping_cache"},
     VERSION(pci_alloc_irq_vectors),VERSION(pci_free_irq_vectors),VERSION(pci_irq_vector),
     VERSION(pci_request_irq),VERSION(pci_free_irq),VERSION(synchronize_irq),VERSION(disable_irq),VERSION(enable_irq),
     {0x6b78000d,"fixture_pci_mask_snapshot"},{0x6b78000b,"fixture_pci_ithread"},{0x6b78000c,"fixture_pci_control"},
@@ -146,7 +147,8 @@ static int test_irq_vector(void *device,void *base)
     return 0;
 }
 extern void pci_release_regions(void *),pci_iounmap(void *,void *),pci_dev_put(void *);
-extern void *pci_iomap(void *,int,unsigned long),*pci_dev_get(void *),*pci_get_slot(void *,unsigned);
+extern void *pci_iomap(void *,int,unsigned long),*pci_iomap_wc(void *,int,unsigned long),*pci_dev_get(void *),*pci_get_slot(void *,unsigned);
+extern int fixture_pci_mapping_cache(void *,int);
 extern unsigned ioread32(const volatile void *);
 extern void iowrite32(unsigned,volatile void *);
 extern void memset_io(volatile void *,int,unsigned long);
@@ -508,6 +510,7 @@ static int probe(void *device,const struct id *id)
     pci_disable_device(device);
     mapped=pci_iomap(device,0,0);
     if(!mapped || word(device,LDRV_ABI_PCI_DEV_ENABLE_COUNT)!=1) goto fail;
+    if(fixture_pci_mapping_cache(mapped,0) || pci_iomap_wc(device,0,0))goto fail;
     if(fixture_pci_mode()==0) {
         iowrite32(0x12345678,(char *)mapped+32);
         if(ioread32((char *)mapped+32)!=0x12345678) goto fail;
@@ -533,8 +536,32 @@ static int probe(void *device,const struct id *id)
     }
     /* Unmapping must retain the reservation; mapping again must reactivate it. */
     pci_iounmap(device,mapped); mapped=0;
+    mapped=pci_iomap_wc(device,0,0);
+    if(!mapped || fixture_pci_mapping_cache(mapped,1) || pci_iomap(device,0,0) ||
+        pci_iomap_wc(device,0,1)!=mapped)goto fail;
+    if(fixture_pci_mode()==1) {
+        memcpy_fromio(header,mapped,sizeof(header));
+        offset=(unsigned)header[4]|((unsigned)header[5]<<8)|((unsigned)header[6]<<16)|((unsigned)header[7]<<24);
+        memcpy_toio((char *)mapped+offset,header+8,1);
+        __asm__ volatile("mfence":::"memory");
+        if(ioread32((char *)mapped+12)!=3)goto fail;
+    } else if(fixture_pci_mode()==2 && ioread32(mapped)!=0x010000ed)goto fail;
+    pci_iounmap(device,mapped);mapped=0;
+    if(fixture_pci_mode()==1) {
+        void *prefetch;
+        unsigned long flags=*(unsigned long *)((char *)device+LDRV_ABI_PCI_DEV_RESOURCES+
+            2*LDRV_ABI_RESOURCE_STRUCT_SIZE+LDRV_ABI_RESOURCE_FLAGS);
+        if((flags&0x102200UL)!=0x102200UL)goto fail;
+        prefetch=pci_iomap_wc(device,2,4096);
+        if(!prefetch || fixture_pci_mapping_cache(prefetch,1))goto fail;
+        iowrite32(0xdec0ad01,prefetch);__asm__ volatile("mfence":::"memory");
+        if(ioread32(prefetch)!=0xdec0ad01)goto fail;
+        pci_iounmap(device,prefetch);
+        fixture_pci_event(7);
+    }
     mapped=pci_iomap(device,0,0); if(!mapped) goto fail;
-    if(fixture_pci_mode()==1 && ioread32((char *)mapped+12)!=2) goto fail;
+    if(fixture_pci_mapping_cache(mapped,0))goto fail;
+    if(fixture_pci_mode()==1 && ioread32((char *)mapped+12)!=3) goto fail;
     /* Releasing the reservation must leave the independent mapping valid. */
     pci_release_regions(device);
     if(pci_request_regions(device,"foreign pci fixture again")) goto fail;

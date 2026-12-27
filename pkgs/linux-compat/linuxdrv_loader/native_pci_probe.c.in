@@ -10,6 +10,8 @@
 #include <sys/kernel.h>
 #include <sys/module.h>
 #include <sys/malloc.h>
+#include <sys/lock.h>
+#include <sys/mutex.h>
 #include <vm/vm.h>
 #include <vm/pmap.h>
 #include <sys/sysctl.h>
@@ -20,8 +22,28 @@
 #include <compat/linuxkpi/include/linuxdrv_alsa.h>
 #include <machine/cpufunc.h>
 static int mode,fail_init,passed,backend_override,alsa_override;
+static int fixture_mapping_cache(void *address,int wc)
+{
+    pt_entry_t *pte,*pde,*pdpe,value,mask;
+    int expected,error=0,large=0;
+    if(mode==0)return 0; /* Synthetic RAM model has no device mapping. */
+    PMAP_LOCK(kernel_pmap);
+    pte=vtopte((vm_offset_t)address);
+    pde=vtopte((vm_offset_t)pte);pdpe=vtopte((vm_offset_t)pde);
+    value=*pdpe;
+    if(value&X86_PG_PS)large=1;
+    else {
+        value=*pde;
+        if(value&X86_PG_PS)large=1;else value=*pte;
+    }
+    mask=large ? X86_PG_PDE_CACHE : X86_PG_PTE_CACHE;
+    expected=pmap_cache_bits(kernel_pmap,wc ? VM_MEMATTR_WRITE_COMBINING : VM_MEMATTR_UNCACHEABLE,large);
+    if(!(value&X86_PG_V) || (value&mask)!=(unsigned)expected)error=-5;
+    PMAP_UNLOCK(kernel_pmap);
+    return error;
+}
 static unsigned pcm_publications,pcm_periods;
-static unsigned events[7],reserved,mapped,native_holds;
+static unsigned events[8],reserved,mapped,native_holds;
 static void *drop_reference,*stream_buffer;
 static unsigned stream_checks;
 static unsigned pool_model_live,pool_model_sequence;
@@ -64,7 +86,7 @@ static int fixture_init_fail(void) { return fail_init; }
 static void fixture_pause(void) { pause("ldrv_dma",1); }
 static void fixture_event(int event)
 {
-    if(event>0 && event<7) __atomic_add_fetch(&events[event],1,__ATOMIC_RELAXED);
+    if(event>0 && event<8) __atomic_add_fetch(&events[event],1,__ATOMIC_RELAXED);
     else { __atomic_add_fetch(&events[5],1,__ATOMIC_RELAXED);printf("linuxdrv_pci_test: foreign diagnostic event=%d mode=%d\n",event,mode); }
 }
 static void fixture_retained_ref(void *function) { drop_reference=function; }
@@ -197,7 +219,7 @@ static int model_irq_vector(void *p,unsigned vector,unsigned *type)
 static const struct linuxdrv_pci_backend model_backend={
     .abi_version=LINUXDRV_PCI_BACKEND_ABI_VERSION,.struct_size=sizeof(struct linuxdrv_pci_backend),
     .rescan=model_rescan,.enable=model_enable,.master=model_master,.config_read=model_read,
-    .map=model_map,.unmap=model_unmap,.detach=model_detach,.reserve=model_reserve,
+    .map=model_map,.map_wc=model_map,.unmap=model_unmap,.detach=model_detach,.reserve=model_reserve,
     .release=model_release,.lookup=model_lookup,.put=model_put,
     .irq_alloc=model_irq_alloc,.irq_free=model_irq_free,.irq_vector=model_irq_vector,
 };
@@ -217,6 +239,7 @@ static int fixture_memory_check(void *address,unsigned long size,int contiguous)
 static int fixture_ithread(void)
 { return (curthread->td_pflags&TDP_ITHREAD)!=0 && curthread->td_intr_nesting_level==0 && THREAD_CAN_SLEEP(); }
 static const struct linuxdrv_symbol helpers[]={
+    HELPER("fixture_pci_mapping_cache",fixture_mapping_cache,0x6b78000e),
     HELPER("fixture_pci_mask_snapshot",linuxdrv_irq_mask_snapshot,0x6b78000d),
     HELPER("fixture_pci_control",linuxdrv_irq_control,0x6b78000c),
     HELPER("fixture_pci_ithread",fixture_ithread,0x6b78000b),
@@ -256,6 +279,7 @@ static int run_cycle(int failed)
         if(failed==1) error=error==LINUXDRV_ERR_IO ? 0 : LINUXDRV_ERR_IO;
     }
     if(!error && linuxdrv_memory_allocation_count()!=2)error=LINUXDRV_ERR_IO;
+    if(!error && events[7]!=(mode==1 ? 1U : 0U))error=LINUXDRV_ERR_IO;
     if(!error && (events[1]!=1 || events[4]!=(failed>=2 ? 0U : 1U) || events[5]!=0 || linuxdrv_pci_driver_count()!=1 ||
         linuxdrv_pci_device_count()!=(mode==0 ? 2U : 1U))) error=LINUXDRV_ERR_IO;
     if(!error && failed>=2) {
@@ -356,6 +380,7 @@ static int modevent(module_t mod __unused,int event,void *arg __unused)
         error=run_cycle(0);
         if(!error) error=run_cycle(1);
         if(!error) error=run_cycle(2);
+        if(!error) printf("linuxdrv_pci_test: native PCI WC page-table cache bits, device write, prefetch/64-bit BAR flags, mode-conflict refusal and UC remap PASS\n");
         if(!error) printf("linuxdrv_pci_test: QEMU BAR reservation/map/reactivation/MMIO, retained failed probe and native detach PASS\n");
     }
     if(!error) {
@@ -401,6 +426,6 @@ DECLARE_MODULE(linuxdrv_pci_test,data,SI_SUB_DRIVERS,SI_ORDER_MIDDLE);
 MODULE_VERSION(linuxdrv_pci_test,1);
 MODULE_DEPEND(linuxdrv_pci_test,linuxdrv_loader,3,3,3);
 MODULE_DEPEND(linuxdrv_pci_test,linuxdrv_core,4, 4, 4);
-MODULE_DEPEND(linuxdrv_pci_test,linuxdrv_pci,7, 7, 7);
+MODULE_DEPEND(linuxdrv_pci_test,linuxdrv_pci,8, 8, 8);
 
 MODULE_DEPEND(linuxdrv_pci_test, linuxdrv_alsa, 4, 4, 4);

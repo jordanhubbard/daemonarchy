@@ -3539,6 +3539,93 @@ Mac remains unreachable by name and last known address; no physical device is
 changed. This is 1.7 monorepo work with no applicable archived sibling, 1.6.x
 release-branch or upstream Omarchy mirror change.
 
+## PCI write-combining mappings and BAR attributes, 2026-12-27
+
+Status: the selected native WC profile passes controller, native and actual Linux-target ELF guest checks. This extends the selected binary
+PCI profile; full T2 initialization and physical audio/camera remain open.
+
+The real split T2 audio binary checks `IORESOURCE_PREFETCH` on memory BAR 0
+before selecting `pci_iomap_wc`; it maps BAR 4 with ordinary `pci_iomap`.
+The native adapter now preserves prefetchable and 64-bit memory BAR flags from
+PCI configuration space. This lets that selection reach the intended cache
+mode instead of silently losing the prefetchable property.
+
+`pci_iomap_wc` has pinned CRC `0x91d21db1` and GPL-only export metadata.
+Native PCI KLD 8 uses backend ABI 6; clients require that version so an older
+backend structure cannot be mistaken for the new mapping contract. Loader 3,
+Core 4 and ALSA 4 retain their structure ABIs; ALSA's native dependency is PCI 8.
+The already qualified matching kernel remains unchanged.
+
+Both ordinary and WC mappings now use explicit native resource-map requests
+with uncacheable or write-combining attributes. Reservation, activation, mapping
+and release remain separately tracked. A failed unmap retains cleanup state
+and closes mapping admission. An allocation/map rollback that itself refuses
+is retained through the existing invalid-map cleanup path for removal/retry.
+WC has its own backend callback and never falls back to an ordinary map.
+
+The canonical per-BAR mapping preserves its cache mode: a same-mode request
+reuses it, and a conflicting mode is refused until unmap. I/O BARs, native-owned
+devices and missing callbacks refuse WC. The selected native WC profile
+requires complete, page-aligned memory BARs so another resource's partial
+physical page cannot acquire a conflicting cache attribute. `maxlen` remains
+the existing canonical full-BAR mapping profile; independent range mappings
+and aliases are not implemented.
+
+Controller and native ASan/UBSan/TSan checks cover mode conflicts, invalid and
+I/O BARs, short/null mapping rollback, busy cleanup and existing PCI/ALSA races.
+The pinned-header checks include the exact function type and Linux resource
+flag values. One initial controller test incorrectly treated its memory BAR 2
+as I/O; the fixture now explicitly describes an I/O BAR and passes the actual
+refusal check. An initial coverage-summary parser assumed unmerged export
+sections; it was corrected to read the retained modules' actual `__ksymtab_*`
+symbols. The prefetch follow-up native build also caught a misspelled resource-size constant in its new fixture. It was corrected and cross-compiled before the selected rebuild. Failed attempts are retained; no T2 initializer ran. The first WC guest was stopped by a harness error that put the new success marker in its early-failure list. Its partial success is retained as a failed attempt; the corrected runner uses a fresh pristine image.
+
+The final native build selects 24 outputs and passes all 22 Bazel tests (one
+executed, twenty-one cached), plus the unchanged component index. The selected
+module identities are:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `linuxdrv_pci.ko` | `053427348740df0ef99862ba55643af676dd4205b000e1b4e1a284e5df22027d` |
+| `linuxdrv_alsa.ko` | `f71a0e54db31d197bafc5763aa4beeb6d03462dd2930c698e6a32a8b738034a9` |
+| `linuxdrv_core.ko` | `b1fd0089ea5b1b20581280963672ccaa709d7bbf6b9047fe7be60c0f04c3ef31` |
+| `linuxdrv_loader.ko` | `6f8f78ac6fd0eede75cdac5211d07a195650c8fe76a384495be73e397b8af9d6` |
+| `linuxdrv_pci_test.ko` | `f27bd6f25d478de6cd7d8a4a5cbfc997f37bc83ed1980b40acacb5011c17b8b6` |
+
+The corrected full guest passes on the unchanged matching source-built kernel
+`601b290dbb9e7ec3e259b5a28d9e5b19cc7149d2c3cd8962818bbdeb70716552`.
+The self-authored Linux-target fixture inspects actual native page-table cache
+bits, verifies uncacheable/WC/uncacheable transitions and mode-conflict refusal,
+and exercises a device write counter. A 16 MiB backed prefetchable 64-bit
+[QEMU PCI test BAR](https://github.com/qemu/qemu/blob/v10.2.0/hw/misc/pci-testdev.c)
+also verifies exported Linux resource flags, WC cache bits and write/readback.
+Each native test-device probe requires the corresponding explicit event count;
+synthetic RAM checks do not count as native mapping evidence.
+
+The full IRQ delivery, nested MSI mask/replay, DMA, device/link/namespace,
+ordered ACPI, PCM/jack, clock and ZFS regressions pass. Three parameter ELF
+cycles include complete Core/Loader unload, fresh reload and final complete
+unload. The guest exits zero without panic or lock/sleep warnings. Its pristine
+image SHA-256 is
+`cc0df02c054033ceb6cff5087ee3c65b873bd414b9f50f1d1308cce234424425`.
+
+A separate guest pairs the new ALSA client requiring PCI 8 with retained PCI 7.
+It rejects the exact native dependency/version mismatch, verifies zero Linux
+initializers, unloads the remaining providers and exits zero. Its pristine
+image SHA-256 is
+`012d2a3b4ced1ebe5d4dd87dd7ff0fb761754d727b023344a929a9a6aa848b18`.
+
+
+Five fresh noninitializing binary audits pass without CRC errors. The split
+audio module gains the WC match; the actual four-module union, excluding its
+64 measured sibling exports, now has **25 missing kernel imports**, plus
+placeholders and unqualified profiles. USB HCD/URB integration, CPU/PV and user
+mappings, the remaining interfaces, full initialization and physical audio,
+camera, suspend/resume and performance remain open. This is 1.7 monorepo work;
+archived siblings, 1.6.x release branches and the upstream Omarchy mirror have
+no applicable change.
+
+
 ## Native build artifact identities
 
 SHA-256 of the initial 2026-12-25 unsigned native module outputs (build evidence only;

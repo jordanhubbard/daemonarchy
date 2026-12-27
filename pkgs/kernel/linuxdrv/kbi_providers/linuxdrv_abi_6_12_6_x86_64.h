@@ -297,6 +297,7 @@
 #define LDRV_ABI_CRC_pci_disable_device 0x10fb0d1eU
 #define LDRV_ABI_CRC_pci_set_master 0xf59d90a8U
 #define LDRV_ABI_CRC_pci_iomap 0x42a7e6d6U
+#define LDRV_ABI_CRC_pci_iomap_wc 0x91d21db1U
 #define LDRV_ABI_CRC_pci_iounmap 0x408b5184U
 #define LDRV_ABI_CRC_pci_alloc_irq_vectors 0xc45dd9b4U
 #define LDRV_ABI_CRC_pci_irq_vector 0x46652d7fU

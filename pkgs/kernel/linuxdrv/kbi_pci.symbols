@@ -7,6 +7,7 @@ linuxdrv_pci_set_master
 linuxdrv_pci_alloc_irq_vectors
 linuxdrv_pci_free_irq_vectors
 linuxdrv_pci_iomap
+linuxdrv_pci_iomap_wc
 linuxdrv_pci_iounmap
 linuxdrv_pci_enable_device_mem
 linuxdrv_pci_request_regions

@@ -383,8 +383,9 @@ static unsigned lookup_delay, lookup_entered, lookup_release, lookup_mismatch;
 static void await_word(unsigned *);
 static struct linuxdrv_pci_dev_spec spec;
 static void *self_reference;
-static int take_self_reference, allocate_probe_irq;
+static int take_self_reference, allocate_probe_irq,probe_wc;
 static int short_mapping, null_mapping, unmap_error;
+static unsigned wc_maps;
 static int rescan(void) { return 0; }
 static int enable(void *d,int mode,uint16_t original)
 {
@@ -404,6 +405,8 @@ static int map(void *d,unsigned bar,void **p,uint64_t *n)
 { (void)d; assert(bar==0); *p=null_mapping ? NULL : dma; *n=short_mapping ? 8 : sizeof(dma); mappings++; return 0; }
 static int unmap(void *d,unsigned b,void *p)
 { (void)d; assert(b==0 && p==(null_mapping ? NULL : dma)); if(unmap_error) return unmap_error; mappings--; return 0; }
+static int map_wc(void *d,unsigned bar,void **p,uint64_t *n)
+{ wc_maps++;return map(d,bar,p,n); }
 static int reserve_bar(void *d,unsigned bar)
 {
     (void)d; assert(bar == 0 || bar == 2);
@@ -460,7 +463,7 @@ static int probe(void *d,const struct linuxdrv_pci_id *id)
     error = linuxdrv_pci_request_regions(d, "test regions");
     if (error) return error;
     linuxdrv_pci_set_master(d);
-    if (!linuxdrv_pci_iomap(d,0,0)) return -5;
+    if (!(probe_wc ? linuxdrv_pci_iomap_wc(d,0,0) : linuxdrv_pci_iomap(d,0,0))) return -5;
     if (allocate_probe_irq) { int n=linuxdrv_pci_alloc_irq_vectors(d,1,1,2);if(n<0)return n;assert(n==1); }
     if (!probe_error && take_self_reference) self_reference = linuxdrv_pci_dev_get(d);
     return probe_error;
@@ -480,7 +483,7 @@ static void remove_driver(void *d)
 static struct linuxdrv_pci_backend test_backend = {
     .abi_version=LINUXDRV_PCI_BACKEND_ABI_VERSION,.struct_size=sizeof(struct linuxdrv_pci_backend),
     .rescan=rescan,.enable=enable,.master=master,.config_read=config_read,.config_write=config_write,
-    .map=map,.unmap=unmap,.irq_alloc=alloc_irq,.irq_free=free_irq,.irq_vector=irq_vector,
+    .map=map,.unmap=unmap,.map_wc=map_wc,.irq_alloc=alloc_irq,.irq_free=free_irq,.irq_vector=irq_vector,
     .reserve=reserve_bar,.release=release_bar,.lookup=lookup_device,.put=put_device,
 };
 static void *lookup_worker(void *argument)
@@ -525,8 +528,8 @@ static void test_pci(void)
     assert(linuxdrv_pci_register_driver((void *)driver)==-17);
     memset(&spec,0,sizeof(spec)); spec.domain=17; spec.bus=4; spec.slot=2; spec.function=1;
     spec.vendor=0x106b; spec.device=0x1803; spec.native_device=(void *)(uintptr_t)3;
-    spec.bars[0].address=0x123000; spec.bars[0].size=8192; spec.bars[0].flags=0x200;
-    spec.bars[2].address=0x456000; spec.bars[2].size=4096; spec.bars[2].flags=0x200;
+    spec.bars[0].address=0x123000; spec.bars[0].size=8192; spec.bars[0].flags=0x102200;
+    spec.bars[2].address=0x456000; spec.bars[2].size=4096; spec.bars[2].flags=0x100;
     spec.already_owned=1; assert(linuxdrv_pci_probe_device(&spec,&dev)==-16);
     spec.already_owned=0; spec.device=1; assert(linuxdrv_pci_probe_device(&spec,&dev)==-19);
     spec.device=0x1803; reserve_fail=1U<<2;
@@ -546,6 +549,14 @@ static void test_pci(void)
     assert(linuxdrv_pci_probe_device(&spec,&dev)==-5 && dev && mappings==1);
     unmap_error=0; assert(linuxdrv_pci_remove_device(dev)==0 && !mappings && !reserved);
     null_mapping=0;
+    probe_wc=1;
+    for(unsigned failure=0;failure<2;failure++) {
+        short_mapping=!failure;null_mapping=failure;unmap_error=-16;
+        assert(linuxdrv_pci_probe_device(&spec,&dev)==-5 && dev && mappings==1);
+        assert(linuxdrv_pci_iomap_wc(dev,0,0)==NULL && linuxdrv_pci_iomap(dev,0,0)==NULL);
+        unmap_error=0;assert(!linuxdrv_pci_remove_device(dev) && !mappings && !reserved);
+    }
+    probe_wc=short_mapping=null_mapping=0;
     /* A failed probe with busy native cleanup keeps its object and binding. */
     allocate_probe_irq=1;irq_free_error=-16;vector_error=-5;
     assert(linuxdrv_pci_probe_device(&spec,&dev)==-5 && dev);
@@ -576,6 +587,23 @@ static void test_pci(void)
         assert(linuxdrv_pci_dma_set_mask(foreign,UINT64_MAX,1)==0);
     }
     assert(linuxdrv_pci_native_device(dev)==spec.native_device && mappings==1 && reserved==5);
+    assert(ldrv_u64((char *)dev+LDRV_ABI_PCI_DEV_RESOURCES,LDRV_ABI_RESOURCE_FLAGS)==0x102200);
+    {
+        unsigned calls=wc_maps;
+        assert(linuxdrv_pci_iomap_wc(dev,0,0)==NULL && wc_maps==calls);
+        linuxdrv_pci_iounmap(dev,dma);assert(!mappings && reserved==5);
+        assert(linuxdrv_pci_iomap_wc(dev,-1,0)==NULL);
+        assert(linuxdrv_pci_iomap_wc(dev,6,0)==NULL);
+        assert(linuxdrv_pci_iomap_wc(dev,1,0)==NULL);
+        assert(linuxdrv_pci_iomap_wc(dev,2,0)==NULL); /* I/O BAR */
+        assert(wc_maps==calls);
+        assert(linuxdrv_pci_iomap_wc(dev,0,8)==dma && wc_maps==calls+1);
+        assert(linuxdrv_pci_iomap_wc(dev,0,0)==dma && wc_maps==calls+1);
+        assert(linuxdrv_pci_iomap(dev,0,0)==NULL && mappings==1);
+        linuxdrv_pci_iounmap(dev,dma);assert(!mappings && reserved==5);
+        assert(linuxdrv_pci_iomap(dev,0,0)==dma && mappings==1);
+    }
+
     assert(linuxdrv_pci_request_regions(dev,"duplicate")==-16);
     linuxdrv_pci_release_regions(dev); assert(!reserved && mappings==1);
     assert(linuxdrv_pci_request_regions(dev,"again")==0 && reserved==5);
@@ -586,6 +614,7 @@ static void test_pci(void)
     assert(linuxdrv_pci_native_device(sibling)==(void *)(uintptr_t)4 && lookup_holds==1);
     assert(linuxdrv_pci_request_regions(sibling,"native owner")==-19);
     assert(linuxdrv_pci_iomap(sibling,0,0)==NULL);
+    assert(linuxdrv_pci_iomap_wc(sibling,0,0)==NULL);
     {
         void *owner,*native; uint64_t mask;
         assert(linuxdrv_pci_dma_set_mask(sibling,UINT32_MAX,1)==-19);
@@ -663,7 +692,7 @@ static void test_pci(void)
     assert(mappings==1 && removes==1 && linuxdrv_pci_driver_count()==1);
     linuxdrv_pci_dev_put(dev);
     linuxdrv_pci_unregister_driver((void *)driver);
-    assert(!reserved && !mappings && !irq_count && !enabled && !mastered && removes==1 && probes==8);
+    assert(!reserved && !mappings && !irq_count && !enabled && !mastered && removes==1 && probes==10);
     assert(linuxdrv_pci_device_count()==0 && linuxdrv_pci_driver_count()==0);
     assert(linuxdrv_loader_ctx_destroy(p.ctx)==0);
     assert(linuxdrv_loader_ctx_destroy(r.ctx)==0);

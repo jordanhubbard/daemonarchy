@@ -10,8 +10,8 @@
 extern "C" {
 #endif
 
-#define DAEMONARCHY_LINUXDRV_PCI_KBI_VERSION 6
-#define LINUXDRV_PCI_BACKEND_ABI_VERSION 5U
+#define DAEMONARCHY_LINUXDRV_PCI_KBI_VERSION 7
+#define LINUXDRV_PCI_BACKEND_ABI_VERSION 6U
 
 struct linuxdrv_pci_dev;
 struct linuxdrv_pci_driver;
@@ -64,6 +64,9 @@ struct linuxdrv_pci_backend {
     int (*dependency_add)(void *,void *,unsigned,void **);
     void (*dependency_del)(void *);
     int (*dependency_unbind)(void *);
+    /* Sleepable memory BAR mapping with native write-combining attributes.
+     * A missing callback refuses WC; it must never fall back to map(). */
+    int (*map_wc)(void *, unsigned, void **, uint64_t *);
 };
 
 struct linuxdrv_kbi_provider *linuxdrv_pci_provider_get(void);
@@ -104,6 +107,7 @@ int linuxdrv_pci_alloc_irq_vectors(struct linuxdrv_pci_dev *pdev, unsigned int m
 void linuxdrv_pci_free_irq_vectors(struct linuxdrv_pci_dev *pdev);
 int linuxdrv_pci_irq_vector(struct linuxdrv_pci_dev *, unsigned);
 void *linuxdrv_pci_iomap(struct linuxdrv_pci_dev *pdev, int bar, unsigned long maxlen);
+void *linuxdrv_pci_iomap_wc(struct linuxdrv_pci_dev *, int, unsigned long);
 void linuxdrv_pci_iounmap(struct linuxdrv_pci_dev *pdev, void *addr);
 int linuxdrv_pci_request_regions(struct linuxdrv_pci_dev *, const char *);
 void linuxdrv_pci_release_regions(struct linuxdrv_pci_dev *);

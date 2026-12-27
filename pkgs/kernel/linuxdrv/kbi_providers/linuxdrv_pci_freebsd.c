@@ -44,7 +44,8 @@ struct binary_pci_softc {
     struct linuxdrv_pci_dev *linux_dev;
     struct {
         struct resource *resource;
-        int type, reserved, mapped;
+        struct resource_map mapping;
+        int type, reserved, mapped, map_live;
     } bars[6];
     struct binary_irq irqs[NATIVE_MAX_IRQS];
     int vector_count, msi;
@@ -66,7 +67,10 @@ static void fill_spec(device_t dev, struct linuxdrv_pci_dev_spec *s)
         rman_res_t base,size;
         int rid=PCIR_BAR(i);
         if(bus_get_resource(dev,SYS_RES_MEMORY,rid,&base,&size)==0) {
+            uint32_t descriptor=pci_read_config(dev,rid,4);
             s->bars[i].address=base; s->bars[i].size=size; s->bars[i].flags=0x200;
+            if(descriptor&PCIM_BAR_MEM_PREFETCH)s->bars[i].flags|=0x2000;
+            if((descriptor&PCIM_BAR_MEM_TYPE)==PCIM_BAR_MEM_64)s->bars[i].flags|=0x100000;
         } else if(bus_get_resource(dev,SYS_RES_IOPORT,rid,&base,&size)==0) {
             s->bars[i].address=base; s->bars[i].size=size; s->bars[i].flags=0x100;
         }
@@ -186,33 +190,66 @@ static int native_read(void *p,unsigned offset,unsigned width,uint32_t *out)
 { *out=pci_read_config(p,offset,width); return 0; }
 static int native_write(void *p,unsigned offset,unsigned width,uint32_t value)
 { pci_write_config(p,offset,value,width); return 0; }
-static int native_map(void *p,unsigned bar,void **address,uint64_t *size)
+static int native_map_mode(void *p,unsigned bar,void **address,uint64_t *size,int wc)
 {
     struct binary_pci_softc *sc=device_get_softc(p);
-    int rid=PCIR_BAR(bar);
+    struct resource_map_request request;
+    rman_res_t base,length;
+    int error,rollback,rid=PCIR_BAR(bar);
     if(sc->bars[bar].mapped) return -16;
+    /* WC must not change another resource's partial physical page. The
+     * selected profile maps exclusively owned, complete memory BAR pages. */
+    if(wc && (bus_get_resource(p,SYS_RES_MEMORY,rid,&base,&length) ||
+        (base&PAGE_MASK) || !length || (length&PAGE_MASK) ||
+        !pmap_is_valid_memattr(kernel_pmap,VM_MEMATTR_WRITE_COMBINING)))return -95;
     if(sc->bars[bar].resource) {
-        int error;
         if(sc->bars[bar].type!=SYS_RES_MEMORY) return -38;
         error=(rman_get_flags(sc->bars[bar].resource)&RF_ACTIVE) ? 0 :
             bus_activate_resource(p,SYS_RES_MEMORY,rid,sc->bars[bar].resource);
         if(error) return -error;
     } else {
-        sc->bars[bar].resource=bus_alloc_resource_any(p,SYS_RES_MEMORY,&rid,RF_ACTIVE);
+        sc->bars[bar].resource=bus_alloc_resource_any(p,SYS_RES_MEMORY,&rid,RF_ACTIVE|RF_UNMAPPED);
         if(!sc->bars[bar].resource) return -12;
         sc->bars[bar].type=SYS_RES_MEMORY;
     }
-    sc->bars[bar].mapped=1;
-    *address=rman_get_virtual(sc->bars[bar].resource);
-    *size=rman_get_size(sc->bars[bar].resource);
+    resource_init_map_request(&request);
+    request.memattr=wc ? VM_MEMATTR_WRITE_COMBINING : VM_MEMATTR_UNCACHEABLE;
+    error=bus_map_resource(p,sc->bars[bar].resource,&request,&sc->bars[bar].mapping);
+    if(error) {
+        /* Leave ownership recorded if rollback itself refuses. Removal can
+         * retry release; never forget an active native resource. */
+        if(sc->bars[bar].reserved)rollback=bus_deactivate_resource(p,sc->bars[bar].resource);
+        else {
+            rollback=bus_release_resource(p,sc->bars[bar].resource);
+            if(!rollback)memset(&sc->bars[bar],0,sizeof(sc->bars[bar]));
+        }
+        if(rollback) {
+            /* Adopt an invalid mapping so the common layer's existing
+             * short/null-map rollback path retains and retries this resource. */
+            sc->bars[bar].mapped=1;*address=NULL;*size=0;return 0;
+        }
+        return -error;
+    }
+    sc->bars[bar].mapped=sc->bars[bar].map_live=1;
+    *address=sc->bars[bar].mapping.r_vaddr;
+    *size=sc->bars[bar].mapping.r_size;
     return 0;
 }
+static int native_map(void *p,unsigned bar,void **address,uint64_t *size)
+{ return native_map_mode(p,bar,address,size,0); }
+static int native_map_wc(void *p,unsigned bar,void **address,uint64_t *size)
+{ return native_map_mode(p,bar,address,size,1); }
 static int native_unmap(void *p,unsigned bar,void *address)
 {
     struct binary_pci_softc *sc=device_get_softc(p);
     int error;
     (void)address;
     if(sc->bars[bar].resource && sc->bars[bar].mapped) {
+        if(sc->bars[bar].map_live) {
+            error=bus_unmap_resource(p,sc->bars[bar].resource,&sc->bars[bar].mapping);
+            if(error)return -error;
+            sc->bars[bar].map_live=0;
+        }
         if(sc->bars[bar].reserved) {
             error=bus_deactivate_resource(p,sc->bars[bar].type,PCIR_BAR(bar),sc->bars[bar].resource);
             if(error) return -error;
@@ -235,7 +272,7 @@ static int native_reserve(void *p,unsigned bar)
         if(!bus_get_resource(p,SYS_RES_MEMORY,rid,&base,&size)) type=SYS_RES_MEMORY;
         else if(!bus_get_resource(p,SYS_RES_IOPORT,rid,&base,&size)) type=SYS_RES_IOPORT;
         else return -19;
-        sc->bars[bar].resource=bus_alloc_resource_any(p,type,&rid,0);
+        sc->bars[bar].resource=bus_alloc_resource_any(p,type,&rid,RF_UNMAPPED);
         if(!sc->bars[bar].resource) return -16;
         sc->bars[bar].type=type;
     }
@@ -612,7 +649,7 @@ static int native_dependency_unbind(void *supplier)
 static const struct linuxdrv_pci_backend native_backend={
     .abi_version=LINUXDRV_PCI_BACKEND_ABI_VERSION,.struct_size=sizeof(struct linuxdrv_pci_backend),
     .rescan=native_rescan,.enable=native_enable,.master=native_master,
-    .config_read=native_read,.config_write=native_write,.map=native_map,.unmap=native_unmap,
+    .config_read=native_read,.config_write=native_write,.map=native_map,.unmap=native_unmap,.map_wc=native_map_wc,
     .irq_alloc=native_irq_alloc,.irq_free=native_irq_free,.irq_vector=native_irq_vector,.irq_setup=native_irq_setup,
     .irq_teardown=native_irq_teardown,.detach=native_detach,.reserve=native_reserve,
     .release=native_release,.lookup=native_lookup,.put=native_put,
