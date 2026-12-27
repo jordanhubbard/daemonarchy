@@ -23,6 +23,9 @@ int linuxdrv_namespace_fini(void);
 int linuxdrv_namespace_quiescent(void);
 int linuxdrv_namespace_set_backend(const struct linuxdrv_namespace_backend *);
 int linuxdrv_namespace_class_info(const void *,struct linuxdrv_class_info *);
+/* Device images retain class storage across class unregister/module cleanup. */
+int linuxdrv_namespace_class_hold(const void *,struct linuxdrv_class_info *);
+void linuxdrv_namespace_class_put(const void *);
 unsigned linuxdrv_namespace_classes(void);
 unsigned linuxdrv_namespace_regions(void);
 unsigned linuxdrv_namespace_owners(void);

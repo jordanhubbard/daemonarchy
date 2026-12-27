@@ -304,4 +304,15 @@
 #define LDRV_ABI_CRC_unregister_chrdev_region 0x6091b333U
 #define LDRV_ABI_CRC_class_create 0xd15f27beU
 #define LDRV_ABI_CRC_class_destroy 0xb023d8caU
+#define LDRV_ABI_DEVICE_SIZE 744U
+#define LDRV_ABI_DEVICE_KOBJECT_NAME 0U
+#define LDRV_ABI_DEVICE_PARENT 64U
+#define LDRV_ABI_DEVICE_INIT_NAME 80U
+#define LDRV_ABI_DEVICE_DEVT 660U
+#define LDRV_ABI_DEVICE_CLASS 688U
+#define LDRV_ABI_CRC_device_create 0x7ab4c3deU
+#define LDRV_ABI_CRC_device_destroy 0x57aa4137U
+#define LDRV_ABI_CRC_get_device 0x35eb69acU
+#define LDRV_ABI_CRC_put_device 0x9e3f825fU
+
 #endif

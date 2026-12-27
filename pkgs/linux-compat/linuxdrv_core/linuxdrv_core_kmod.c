@@ -47,10 +47,12 @@ linuxdrv_core_modevent(module_t mod __unused, int type, void *data __unused)
         if (error == 0) error = linuxdrv_srcu_runtime_init();
         if (error == 0) error = linuxdrv_hrtimer_runtime_init();
         if (error == 0) error = linuxdrv_namespace_init();
+        if (error == 0) error = linuxdrv_device_init();
         if (error == 0) error = linuxdrv_rawclock_init();
         if (error == 0) error = linuxdrv_kmod_register_provider(linuxdrv_core_provider_get());
         if (error != 0) {
             linuxdrv_rawclock_fini();
+            (void)linuxdrv_device_fini();
             (void)linuxdrv_namespace_fini();
             (void)linuxdrv_hrtimer_runtime_fini();
             (void)linuxdrv_srcu_runtime_fini();
@@ -69,7 +71,8 @@ linuxdrv_core_modevent(module_t mod __unused, int type, void *data __unused)
     case MOD_UNLOAD:
         linuxdrv_dma_pool_drain();
         linuxdrv_memory_drain();
-        if (!linuxdrv_namespace_quiescent() || !linuxdrv_hrtimer_quiescent() || !linuxdrv_srcu_quiescent() || !linuxdrv_ida_quiescent() || !linuxdrv_wait_quiescent() || !linuxdrv_sync_quiescent() || !linuxdrv_timer_quiescent() ||
+        linuxdrv_device_drain();
+        if (!linuxdrv_device_quiescent() || !linuxdrv_namespace_quiescent() || !linuxdrv_hrtimer_quiescent() || !linuxdrv_srcu_quiescent() || !linuxdrv_ida_quiescent() || !linuxdrv_wait_quiescent() || !linuxdrv_sync_quiescent() || !linuxdrv_timer_quiescent() ||
             !linuxdrv_workqueue_quiescent() || linuxdrv_irq_callback_count() != 0 || !linuxdrv_dma_quiescent() || !linuxdrv_memory_quiescent() || !linuxdrv_dma_pool_quiescent())
             return (EBUSY);
         error = linuxdrv_kmod_unregister_provider(linuxdrv_core_provider_get());
@@ -83,6 +86,7 @@ linuxdrv_core_modevent(module_t mod __unused, int type, void *data __unused)
             if (error == 0) error = linuxdrv_ida_runtime_fini();
             if (error == 0) error = linuxdrv_srcu_runtime_fini();
             if (error == 0) error = linuxdrv_hrtimer_runtime_fini();
+            if (error == 0) error = linuxdrv_device_fini();
             if (error == 0) error = linuxdrv_namespace_fini();
             if (error != 0) {
                 (void)linuxdrv_memory_runtime_init();
@@ -95,6 +99,7 @@ linuxdrv_core_modevent(module_t mod __unused, int type, void *data __unused)
                 (void)linuxdrv_srcu_runtime_init();
                 (void)linuxdrv_hrtimer_runtime_init();
                 (void)linuxdrv_namespace_init();
+                (void)linuxdrv_device_init();
                 (void)linuxdrv_kmod_register_provider(linuxdrv_core_provider_get());
                 return (EBUSY);
             }

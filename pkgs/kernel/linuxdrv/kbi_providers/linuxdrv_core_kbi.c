@@ -460,6 +460,10 @@ tramp_release_fw_wrap(const void *fw)
 #define SYNC_FN(sym, fn) { #sym, (uintptr_t)(const void *)&(fn), LDRV_ABI_CRC_##sym, 1U, 0U, 0U, LINUXDRV_EM_X86_64 }
 
 static const struct linuxdrv_symbol g_core_syms[] = {
+    {"device_create",(uintptr_t)(const void *)&linuxdrv_device_create,LDRV_ABI_CRC_device_create,1,1,0,LINUXDRV_EM_X86_64},
+    {"device_destroy",(uintptr_t)(const void *)&linuxdrv_device_destroy,LDRV_ABI_CRC_device_destroy,1,1,0,LINUXDRV_EM_X86_64},
+    {"get_device",(uintptr_t)(const void *)&linuxdrv_get_device,LDRV_ABI_CRC_get_device,1,1,0,LINUXDRV_EM_X86_64},
+    {"put_device",(uintptr_t)(const void *)&linuxdrv_put_device,LDRV_ABI_CRC_put_device,1,1,0,LINUXDRV_EM_X86_64},
     SYNC_FN(alloc_chrdev_region,linuxdrv_alloc_chrdev_region),
     SYNC_FN(unregister_chrdev_region,linuxdrv_unregister_chrdev_region),
     {"class_create",(uintptr_t)(const void *)&linuxdrv_class_create,LDRV_ABI_CRC_class_create,1,1,0,LINUXDRV_EM_X86_64},
@@ -651,7 +655,6 @@ static const struct linuxdrv_symbol g_core_syms[] = {
     CORE_STUB(preempt_schedule),
     CORE_STUB(preempt_schedule_notrace),
     CORE_STUB(prepare_to_wait),
-    CORE_STUB(put_device),
     CORE_STUB(queue_delayed_work_on),
     SYNC_FN(queue_work_on, linuxdrv_queue_work),
     CORE_STUB(rational_best_approximation),

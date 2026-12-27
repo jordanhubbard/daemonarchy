@@ -2737,6 +2737,129 @@ suspend/listening/frame tests remain open. Native BCE retains physical ownership
 Existing Literate AI and documentation failures remain disclosed; no passing
 lifecycle receipt is fabricated.
 
+## Device creation, references and native anchors (2026-12-26)
+
+The selected T2 initializers need devices as well as classes. Core now binds
+`device_create`, `device_destroy`, `get_device` and `put_device` to measured
+implementations. All four are GPL-only exports, matching the retained Linux
+source. `put_device` replaces a placeholder; three previously missing imports
+are supplied. Managed device links and their power/removal ordering remain open.
+
+The retained split Core binary's `__versions` gives these CRCs:
+
+| Import | CRC |
+| --- | --- |
+| `device_create` | `7ab4c3de` |
+| `device_destroy` | `57aa4137` |
+| `get_device` | `35eb69ac` |
+| `put_device` | `9e3f825f` |
+
+Its DWARF and the independently compiled pinned Linux headers agree on a
+744-byte device image: kobject name at byte 0, parent at 64, initial name at 80,
+driver data at 120, device number at 660 and class at 688. Static assertions
+also check the four complete function types. Header compilation exits zero
+with the same eleven pinned GCC-configuration/Clang warnings; this is not a
+warning-free header compilation. The original Linux v6.12
+`drivers/base/core.c` reference, git blob
+`048ff98dbdfd846ae67729e46d7acc9cde546a70`, remains retained separately.
+No Linux implementation is linked into the adapter or its test modules.
+
+Device images have private copied names, checked numeric/string formatting,
+Linux slash-to-exclamation normalization, duplicate rejection, a class hold,
+and a local-device or canonical PCI-parent reference. Publication failures
+roll back parent/class references and the device image. Native metadata under
+`compat.linuxdrv.devices.deviceN` exposes the name, Linux major/minor and
+class/parent identities through read-only nodes. A nonzero major also creates
+`/dev/linuxdrv/<name>` with mode 0600. The selected T2 source does not call
+`cdev_add` or supply character file operations: these anchor nodes return
+`ENXIO`, as Linux character devices without installed operations do. They are
+not audio playback or camera streaming nodes; those need the sound/USB bridges.
+
+Creation, unregistration and native publication are sleepable and refuse
+inline-CLI contexts before mutation. Reference operations use an IRQ-safe
+registry gate. The last interrupt-context reference defers native retirement
+to a taskqueue; explicit draining precedes Core unload. Unregistration removes
+native publication and drops the parent's reference while retained callers may
+still hold the device image. Class storage survives class unregistration until
+its device images drain. A newly created class can reuse an unregistered name
+without changing the retained old image.
+
+An independent versioned external-device hook connects Core to PCI without a
+reverse Core-to-PCI dependency. It accepts the embedded canonical Linux device,
+not the enclosing PCI object. Active callbacks and outstanding external holds
+refuse hook withdrawal, so the supplying KLD remains mapped. The PCI adapter
+also defers lookup-only native disposal after an IRQ last put: releasing the
+native newbus reference requires the sleepable topology lock. PCI unload first
+withdraws the hook, drains these disposals, and retains/restores registration
+if teardown is busy. Loader ABI 3, Core native version 2 and PCI/ALSA ABI 4 are
+unchanged; the new native entry points are additive. Deploy the selected cohort,
+not an inferred mix of older provider hashes.
+
+Device ownership records copy resource identity independently of foreign
+mutable globals. Normal exit and failed initialization unpublish leaked
+anchors, clear private driver-data pointers, release parent holds, and detach
+owner records. Retained device/class images can outlive the foreign ELF without
+retaining its pointers to names or executing its code. A device reference alone
+is not a guarantee that private driver state or driver code remains usable
+after removal; transport module dependencies and removal ordering still matter.
+
+Validation:
+
+- Controller ASan/UBSan and TSan pass device layout/name/duplicate checks,
+  publication and withdrawal failures, class retention/name reuse, real canonical
+  PCI-parent holds, hook withdrawal during an active callback and an outstanding
+  reference, normal/failed-init ownership cleanup, and 80,000 reference pairs
+  racing device/class unregistration. Public C++ headers parse.
+- Native task `1798350444-415a19c1` passes twenty build targets, and
+  `1798350498-fc36d6bd` passes the full sanitizer suite, five noninitializing
+  binary audits, eighteen Bazel tests and the index check. Its first guest image
+  from `1798350498-1a22bc43` exits zero with the new device markers and all
+  existing namespace/IRQ/PCM/jack/clock/ZFS regressions.
+- Final code task `1798350653-0c72d019` verifies all 40,688 selected source
+  inputs, rebuilds twenty targets, repeats the complete native sanitizer/audit
+  suites, passes eighteen Bazel tests (four executed, fourteen cached), and
+  builds the selected final image. The final two-CPU PCIe-equipped guest also
+  passes both device repetitions and all listed regressions with clean shutdown.
+- The self-authored Linux-target ELF imports and actually executes all four
+  device bindings. Native checks read the published device name, reject writes,
+  open its real devfs node and get `ENXIO`, verify parent/data fields, and
+  exercise reference acquisition plus mutation refusal under inline CLI. Three
+  ownership cycles cover explicit exit cleanup, leaked resources after poisoned
+  foreign globals, and failed initialization without exit. An extra device
+  reference survives ELF unload with copied name/class storage and cleared
+  private data; its last put occurs under CLI and drains cleanly. A lookup-only
+  PCI parent's last put under CLI also drains without taking the topology lock
+  there. Both native metadata and devfs paths disappear. The fixture KLD unloads
+  and reloads to repeat all three cycles; device/class/range/owner counts return
+  to zero.
+- Core has 66 matches, 37 missing, four placeholders and one unqualified import
+  out of 108. VHCI has 39 matches, 36 missing and one unqualified import out of
+  76. Audio has 72 matches, 36 missing, four placeholders and seven unqualified
+  imports out of 119. DMA remains 33/33 qualified; the legacy combined binary
+  has 97 matches, 17 missing, four placeholders and eight unqualified imports.
+  All have zero CRC errors. Independently removing sibling exports leaves
+  **30 distinct missing kernel imports**. No full T2 initializer is qualified.
+
+Selected SHA-256 identities (image measured before boot):
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Guest image | `4bde3427f1e5e01f275aaaa473617c844dab8303a1a292464336cd2d46fb84d9` |
+| Unchanged selected kernel | `4929863ec8c4fe66f82c4895dc2530eb600e799139fbdb43b52462d72a629361` |
+| Core provider | `c2d7001f79d6374722e6582e32c63c8e14f40104a3c49b1b6c0f845f751917b5` |
+| Native device fixture | `6839e5d4c76c70ae6e60806e9a49cef5dae320bf1068f18f997f23db080979ab` |
+| PCI provider | `72a5b11cc7d1e539deef19795e27ec6e422547fd776af27d2b2a63f7202d26be` |
+| ALSA provider | `085839765d7130a7ae831fcb21a4efecc7551ebaa6fc0a5c0251b3eeeb6dd125` |
+| Loader | `f12eba12977824e1e1d88209805d7f0e08e597c7be1177d3a0c82c3ff358230c` |
+
+The physical MacBook remains unreachable and native BCE retains ownership. No
+new device modules have been loaded there. Managed device-link power/removal
+ordering, real IRQ masking, USB HCD/URB integration, full-stack initialization,
+physical speaker/headphone routing/listening, camera frames, suspend and
+performance acceptance remain open. The three existing Literate AI gate
+failures/two skips and five unrelated documentation failures remain disclosed;
+no lifecycle receipt or hardware acceptance is invented.
+
 ## Remaining implementation and acceptance
 
 1. Qualify real T2 PCM buffering/routing and USB asynchronous buffer/callback

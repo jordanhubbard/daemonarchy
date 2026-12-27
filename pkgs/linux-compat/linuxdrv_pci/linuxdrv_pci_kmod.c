@@ -12,14 +12,27 @@ static int modevent(module_t mod __unused,int type,void *arg __unused)
     case MOD_LOAD:
         error=linuxdrv_pci_freebsd_init();
         if(error) return -error;
+        error=linuxdrv_device_set_external_ops(linuxdrv_pci_device_ops());
+        if(error) { (void)linuxdrv_pci_freebsd_fini();return -error; }
         error=linuxdrv_kmod_register_provider(linuxdrv_pci_provider_get());
-        if(error) (void)linuxdrv_pci_freebsd_fini();
+        if(error) {
+            (void)linuxdrv_device_set_external_ops(NULL);
+            (void)linuxdrv_pci_freebsd_fini();
+        }
         return error;
     case MOD_UNLOAD:
         error=linuxdrv_kmod_unregister_provider(linuxdrv_pci_provider_get());
         if(error) return error;
+        error=linuxdrv_device_set_external_ops(NULL);
+        if(error) {
+            (void)linuxdrv_kmod_register_provider(linuxdrv_pci_provider_get());return -error;
+        }
+        linuxdrv_pci_drain_disposals();
         error=linuxdrv_pci_freebsd_fini();
-        if(error) (void)linuxdrv_kmod_register_provider(linuxdrv_pci_provider_get());
+        if(error) {
+            (void)linuxdrv_device_set_external_ops(linuxdrv_pci_device_ops());
+            (void)linuxdrv_kmod_register_provider(linuxdrv_pci_provider_get());
+        }
         return error<0 ? -error : error;
     default: return EOPNOTSUPP;
     }

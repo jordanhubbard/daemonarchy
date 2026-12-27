@@ -1,0 +1,119 @@
+/*- SPDX-License-Identifier: BSD-2-Clause
+ * Native ELF/devfs/parent lifetime fixture. The PCI parent is read-only.
+ */
+#include <sys/param.h>
+#include <sys/systm.h>
+#include <sys/kernel.h>
+#include <sys/module.h>
+#include <sys/proc.h>
+#include <sys/sysctl.h>
+#include <sys/fcntl.h>
+#include <sys/uio.h>
+#include <sys/syscallsubr.h>
+#include <machine/cpufunc.h>
+#include <compat/linuxkpi/include/linuxdrv_pci.h>
+static int mode,passed;
+static unsigned views,exits;
+static void *held,*parent_image;
+static struct linuxdrv_pci_dev *parent;
+static struct linuxdrv_loader_ctx *retained_ctx;
+static char current_path[128];
+SYSCTL_DECL(_compat_linuxdrv);
+SYSCTL_INT(_compat_linuxdrv,OID_AUTO,device_test_passed,CTLFLAG_RD,&passed,0,"Device publication/reference fixture passed");
+struct foreign_state { void *class_image,*root,*child;uint32_t number,guard; };
+static void *pointer(const void *image,unsigned offset)
+{ void *value;memcpy(&value,(const char *)image+offset,sizeof(value));return value; }
+static int fixture_device_mode(void) { return mode; }
+static void fixture_device_exit(void) { exits++; }
+static void *fixture_device_parent(void) { return parent_image; }
+static int fixture_device_view(void *argument)
+{
+    struct foreign_state *s=argument;struct linuxdrv_device_info root,child;
+    char name[256],bad[]="forbidden";size_t length=sizeof(name);register_t flags;int error=0;
+    if(s->guard!=0x55667788 || s->number!=(254U<<20) || linuxdrv_device_count()!=2 ||
+        linuxdrv_device_owner_count()!=1 || linuxdrv_device_info(s->root,&root) || linuxdrv_device_info(s->child,&child))return -5;
+    if(!root.parent_external || root.parent_id || child.parent_external || child.parent_id!=root.id ||
+        pointer(s->root,64)!=parent_image || pointer(s->child,64)!=s->root || pointer(s->root,120)!=s ||
+        strcmp(pointer(s->root,0),"linuxdrv_fixture_root"))return -5;
+    snprintf(current_path,sizeof(current_path),"compat.linuxdrv.devices.device%u.name",root.id);
+    if(kernel_sysctlbyname(curthread,current_path,name,&length,NULL,0,NULL,0) || strcmp(name,"linuxdrv_fixture_root"))return -5;
+    if(kernel_sysctlbyname(curthread,current_path,NULL,NULL,bad,sizeof(bad),NULL,0)!=EPERM)return -5;
+    if(kern_openat(curthread,AT_FDCWD,"/dev/linuxdrv/linuxdrv_fixture_root",UIO_SYSSPACE,O_RDONLY,0)!=ENXIO)return -5;
+    flags=intr_disable();
+    held=linuxdrv_get_device(s->root);
+    if(held!=s->root || linuxdrv_get_device(parent_image)!=parent_image)error=-5;
+    else linuxdrv_put_device(parent_image);
+    if((intptr_t)linuxdrv_device_create(s->class_image,NULL,0,NULL,"irq refused")!=-11 ||
+        linuxdrv_device_destroy_checked(s->class_image,s->number)!=-11)error=-5;
+    intr_restore(flags);
+    if(!error)views++;
+    return error;
+}
+static const struct linuxdrv_symbol helpers[]={
+    {"fixture_device_mode",(uintptr_t)(const void *)&fixture_device_mode,0x7b7c0001,1,0,0,LINUXDRV_EM_X86_64},
+    {"fixture_device_view",(uintptr_t)(const void *)&fixture_device_view,0x7b7c0002,1,0,0,LINUXDRV_EM_X86_64},
+    {"fixture_device_exit",(uintptr_t)(const void *)&fixture_device_exit,0x7b7c0003,1,0,0,LINUXDRV_EM_X86_64},
+    {"fixture_device_parent",(uintptr_t)(const void *)&fixture_device_parent,0x7b7c0004,1,0,0,LINUXDRV_EM_X86_64},
+};
+static int cycle(void)
+{
+    struct linuxdrv_loader_ctx *ctx=linuxdrv_loader_ctx_create(PAGE_SHIFT);
+    struct linuxdrv_loaded_module *m=NULL;char hash[LINUXDRV_SHA256_HEX_LEN],name[256];size_t length;
+    register_t flags;int error=0,cleanup;
+    if(!ctx)return ENOMEM;
+    views=exits=0;held=NULL;current_path[0]=0;
+    parent=linuxdrv_pci_get_domain_bus_and_slot(0,0,0);
+    if(!parent) { error=ENODEV;goto finish; }
+    parent_image=(char *)parent+200;
+    linuxdrv_sha256_hex(native_fixture,sizeof(native_fixture),hash);
+    error=linuxdrv_core_register_kbi(ctx);
+    if(!error)error=linuxdrv_loader_register_symbols(ctx,helpers,nitems(helpers));
+    if(!error)error=linuxdrv_loader_allow_sha256(ctx,hash);
+    if(!error)error=linuxdrv_elf_load_buffer(ctx,native_fixture,sizeof(native_fixture),"",0,&m);
+    if(!error) {
+        error=linuxdrv_module_init_run(m);
+        if(mode==2 && error==-5 && views==1 && !exits)error=0;else if(mode==2)error=EIO;
+    }
+    if(m) { cleanup=linuxdrv_module_unload(m);if(!error)error=cleanup; }
+    linuxdrv_device_drain();
+    if(!error && (views!=1 || exits!=(mode==2 ? 0U : 1U) || !held || linuxdrv_device_count()!=1 ||
+        linuxdrv_device_owner_count() || linuxdrv_namespace_owners() || linuxdrv_namespace_regions() ||
+        linuxdrv_namespace_classes()!=1 || pointer(held,120)))error=EIO;
+    length=sizeof(name);
+    if(!error && kernel_sysctlbyname(curthread,current_path,name,&length,NULL,0,NULL,0)!=ENOENT)error=EIO;
+    if(!error && kern_openat(curthread,AT_FDCWD,"/dev/linuxdrv/linuxdrv_fixture_root",UIO_SYSSPACE,O_RDONLY,0)!=ENOENT)error=EIO;
+    /* IRQ last put of a lookup-only PCI object must defer the topology lock. */
+    flags=intr_disable();linuxdrv_pci_dev_put(parent);intr_restore(flags);parent=NULL;
+    linuxdrv_pci_drain_disposals();
+    if(!error && linuxdrv_pci_device_count())error=EIO;
+    if(held) { flags=intr_disable();linuxdrv_put_device(held);intr_restore(flags);held=NULL; }
+    linuxdrv_device_drain();
+    if(!error && (!linuxdrv_device_quiescent() || !linuxdrv_namespace_quiescent()))error=EIO;
+finish:
+    if(parent) { linuxdrv_pci_dev_put(parent);parent=NULL; }
+    cleanup=linuxdrv_loader_ctx_destroy(ctx);if(cleanup)retained_ctx=ctx;if(!error)error=cleanup;
+    if(error)printf("linuxdrv_device_test: cycle=%d failed=%d views=%u exits=%u devices=%u classes=%u\n",
+        mode,error,views,exits,linuxdrv_device_count(),linuxdrv_namespace_classes());
+    return error;
+}
+static int modevent(module_t mod __unused,int type,void *argument __unused)
+{
+    int error;
+    if(type==MOD_UNLOAD)return retained_ctx || !linuxdrv_device_quiescent() ? EBUSY : 0;
+    if(type!=MOD_LOAD)return EOPNOTSUPP;
+    if(!linuxdrv_device_quiescent() || !linuxdrv_namespace_quiescent() || linuxdrv_pci_device_count())return EBUSY;
+    for(mode=0;mode<3;mode++) {
+        error=cycle();
+        /* Keep helper addresses mapped if a failed cleanup retained an ELF. */
+        if(error)return retained_ctx ? 0 : (error<0 ? -error : error);
+    }
+    passed=1;
+    printf("NATIVE_DEVICE_DEVFS_PCI_PARENT_REFS_IRQ_LAST_PUT_AND_EXIT_FAILED_INIT_CLEANUP_PASS\n");
+    return 0;
+}
+static moduledata_t data={"linuxdrv_device_test",modevent,NULL};
+DECLARE_MODULE(linuxdrv_device_test,data,SI_SUB_KLD,SI_ORDER_ANY);
+MODULE_VERSION(linuxdrv_device_test,1);
+MODULE_DEPEND(linuxdrv_device_test,linuxdrv_loader,3,3,3);
+MODULE_DEPEND(linuxdrv_device_test,linuxdrv_core,2,2,2);
+MODULE_DEPEND(linuxdrv_device_test,linuxdrv_pci,4,4,4);

@@ -26,6 +26,7 @@
 #include "linuxdrv_workqueue.h"
 #include "linuxdrv_irq.h"
 #include "linuxdrv_namespace.h"
+#include "linuxdrv_device.h"
 
 #ifdef __cplusplus
 extern "C" {

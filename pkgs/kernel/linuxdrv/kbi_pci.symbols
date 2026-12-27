@@ -26,3 +26,6 @@ linuxdrv_pci_register_client
 linuxdrv_pci_unregister_client
 linuxdrv_pci_irq_vector
 pci_irq_vector
+
+linuxdrv_pci_device_ops
+linuxdrv_pci_drain_disposals

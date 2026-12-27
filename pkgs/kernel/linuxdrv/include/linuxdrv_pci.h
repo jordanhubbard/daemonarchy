@@ -106,6 +106,8 @@ struct linuxdrv_pci_dev *linuxdrv_pci_get_slot(void *, unsigned);
 struct linuxdrv_pci_dev *linuxdrv_pci_get_domain_bus_and_slot(int, unsigned, unsigned);
 struct linuxdrv_pci_dev *linuxdrv_pci_dev_get(struct linuxdrv_pci_dev *);
 void linuxdrv_pci_dev_put(struct linuxdrv_pci_dev *);
+const struct linuxdrv_device_external_ops *linuxdrv_pci_device_ops(void);
+void linuxdrv_pci_drain_disposals(void);
 
 #ifdef __cplusplus
 }

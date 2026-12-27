@@ -11,6 +11,8 @@
 #include <sys/lock.h>
 #include <sys/mutex.h>
 #include <sys/proc.h>
+#include <sys/taskqueue.h>
+#include <machine/cpufunc.h>
 MALLOC_DEFINE(M_LINUXDRV_PCI, "linuxdrv_pci", "Linux binary PCI objects");
 static struct mtx gate;
 MTX_SYSINIT(linuxdrv_pci_gate, &gate, "linuxdrv pci", MTX_SPIN);
@@ -327,6 +329,37 @@ static void dispose_device(struct linuxdrv_pci_dev *d)
     if (d->native_hold) d->backend->put(d->spec.native_device);
     free_bus(d->retired_bus); ldrv_free(d->object); ldrv_free(d);
     lock(); REQUIRE(transactions); transactions--; unlock();
+}
+#ifdef _KERNEL
+static struct linuxdrv_pci_dev *retired_devices;
+static void dispose_worker(void *argument,int pending)
+{
+    struct linuxdrv_pci_dev *d;(void)argument;(void)pending;
+    for(;;) {
+        lock();d=retired_devices;if(d)retired_devices=d->next;unlock();
+        if(!d)break;dispose_device(d);
+    }
+}
+static struct task dispose_task=TASK_INITIALIZER(0,dispose_worker,NULL);
+#endif
+/* Lookup-only objects release a native newbus reference under the topology
+ * lock. Never take that sleep lock from a foreign IRQ's last put_device. */
+static void dispose_reference(struct linuxdrv_pci_dev *d)
+{
+#ifdef _KERNEL
+    if(d && (curthread->td_critnest || curthread->td_intr_nesting_level ||
+        !THREAD_CAN_SLEEP() || !(read_rflags()&0x200))) {
+        lock();d->next=retired_devices;retired_devices=d;unlock();
+        taskqueue_enqueue(taskqueue_thread,&dispose_task);return;
+    }
+#endif
+    dispose_device(d);
+}
+void linuxdrv_pci_drain_disposals(void)
+{
+#ifdef _KERNEL
+    taskqueue_drain(taskqueue_thread,&dispose_task);
+#endif
 }
 static struct linuxdrv_pci_dev *retire_lookup(struct linuxdrv_pci_dev *d)
 {
@@ -671,8 +704,29 @@ void linuxdrv_pci_dev_put(struct linuxdrv_pci_dev *object)
     if (!object) return;
     lock(); d = find_device(object);
     if (d && d->references) { d->references--; wake(d); retired = retire_lookup(d); }
-    unlock(); dispose_device(retired);
+    unlock(); dispose_reference(retired);
 }
+static void *device_get(const void *image)
+{
+    struct linuxdrv_pci_dev *d;void *result=NULL;
+    lock();d=find_device(image);
+    if(admitted(d) && !d->failed && (const uint8_t *)d->object+A(PCI_DEV_DEVICE)==image && d->references!=UINT32_MAX) {
+        d->references++;result=(uint8_t *)d->object+A(PCI_DEV_DEVICE);
+    }
+    unlock();return result;
+}
+static int device_put(const void *image)
+{
+    struct linuxdrv_pci_dev *d,*retired=NULL;int error=-2;
+    lock();d=find_device(image);
+    if(d && (const uint8_t *)d->object+A(PCI_DEV_DEVICE)==image && d->references) {
+        d->references--;wake(d);retired=retire_lookup(d);error=0;
+    }
+    unlock();dispose_reference(retired);return error;
+}
+static const struct linuxdrv_device_external_ops device_ops={1,sizeof(device_ops),device_get,device_put};
+const struct linuxdrv_device_external_ops *linuxdrv_pci_device_ops(void)
+{ return &device_ops; }
 static void set_irq_type(struct linuxdrv_pci_dev *d,unsigned type)
 {
     uint8_t *b=(uint8_t *)d->object+A(PCI_DEV_MSI_FLAGS);

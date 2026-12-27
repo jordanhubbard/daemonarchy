@@ -23,6 +23,7 @@ kmod(
         "s:compat/linuxkpi/kbi_providers/linuxdrv_workqueue.c",
         "s:compat/linuxkpi/kbi_providers/linuxdrv_irq.c",
         "s:compat/linuxkpi/kbi_providers/linuxdrv_namespace.c",
+        "s:compat/linuxkpi/kbi_providers/linuxdrv_device.c",
         "s:compat/linuxkpi/kbi_providers/linuxdrv_dma.c",
         "s:compat/linuxkpi/kbi_providers/linuxdrv_dma_pool.c",
     ],

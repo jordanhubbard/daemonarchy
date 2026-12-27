@@ -230,3 +230,11 @@ _Static_assert(__builtin_types_compatible_p(typeof(&class_create),struct class *
 _Static_assert(__builtin_types_compatible_p(typeof(&class_destroy),void (*)(const struct class *)),"class destroy ABI");
 _Static_assert(__builtin_types_compatible_p(typeof(&alloc_chrdev_region),int (*)(dev_t *,unsigned,unsigned,const char *)),"character region allocation ABI");
 _Static_assert(__builtin_types_compatible_p(typeof(&unregister_chrdev_region),void (*)(dev_t,unsigned)),"character region unregister ABI");
+
+_Static_assert(sizeof(struct device)==LDRV_ABI_DEVICE_SIZE,"device image size");
+_Static_assert(__builtin_offsetof(struct device,kobj.name)==LDRV_ABI_DEVICE_KOBJECT_NAME && __builtin_offsetof(struct device,parent)==LDRV_ABI_DEVICE_PARENT && __builtin_offsetof(struct device,init_name)==LDRV_ABI_DEVICE_INIT_NAME,"device names and parent");
+_Static_assert(__builtin_offsetof(struct device,devt)==LDRV_ABI_DEVICE_DEVT && __builtin_offsetof(struct device,class)==LDRV_ABI_DEVICE_CLASS && __builtin_offsetof(struct device,driver_data)==LDRV_ABI_DEVICE_DRIVER_DATA,"device class/number/data");
+_Static_assert(__builtin_types_compatible_p(typeof(&device_create),struct device *(*)(const struct class *,struct device *,dev_t,void *,const char *,...)),"device create ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&device_destroy),void (*)(const struct class *,dev_t)),"device destroy ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&get_device),struct device *(*)(struct device *)),"get device ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&put_device),void (*)(struct device *)),"put device ABI");

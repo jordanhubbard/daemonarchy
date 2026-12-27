@@ -57,6 +57,8 @@ struct class_entry {
     char name[NAME_MAXIMUM+1],key[NAME_MAXIMUM+1];
     void *publication;
     struct namespace_owner *owner;
+    unsigned devices;
+    int registered;
     struct class_entry *next;
 };
 struct region_entry {
@@ -136,6 +138,17 @@ int linuxdrv_namespace_class_info(const void *image,struct linuxdrv_class_info *
     lock();for(c=classes;c && c->image!=image;c=c->next) {}
     if(c) { *out=c->info;error=0; }unlock();return error;
 }
+int linuxdrv_namespace_class_hold(const void *image,struct linuxdrv_class_info *out)
+{
+    struct class_entry *c;int error=-19;
+    if(!image || !out)return -22;
+    if(!ready)return -19;if(!sleepable())return -11;
+    enter();lock();for(c=classes;c && c->image!=image;c=c->next) {}
+    if(c && c->registered && c->devices!=UINT32_MAX) {
+        c->devices++;*out=c->info;error=0;
+    }
+    unlock();leave();return error;
+}
 unsigned linuxdrv_namespace_classes(void)
 { unsigned n;if(!ready)return 0;lock();n=class_count;unlock();return n; }
 unsigned linuxdrv_namespace_regions(void)
@@ -185,17 +198,29 @@ static void unlink_class(struct class_entry *c)
     struct class_entry **p;
     lock();for(p=&classes;*p!=c;p=&(*p)->next) {}*p=c->next;REQUIRE(class_count);__atomic_sub_fetch(&class_count,1,__ATOMIC_RELEASE);unlock();
 }
+void linuxdrv_namespace_class_put(const void *image)
+{
+    struct class_entry *c;int retire;
+    REQUIRE(ready && sleepable());enter();lock();
+    for(c=classes;c && c->image!=image;c=c->next) {}
+    REQUIRE(c && c->devices);c->devices--;retire=!c->devices && !c->registered;
+    unlock();if(retire) { unlink_class(c);FREE(c); }leave();
+}
 static int destroy_class(struct class_entry *c)
 {
-    int error=backend->withdraw(c->publication);
+    int error=c->registered ? backend->withdraw(c->publication) : 0;
     if(error)return error;
-    unlink_class(c);FREE(c);return 0;
+    lock();c->registered=0;unlock();
+    if(!c->devices) { unlink_class(c);FREE(c); }return 0;
 }
 static void cleanup_owner(void *argument)
 {
     struct namespace_owner *o=argument,**ol;struct class_entry *c;struct region_entry **p,*r,*retired=NULL;
     enter();
-    for(;;) { for(c=classes;c && c->owner!=o;c=c->next) {}if(!c)break;fatal(destroy_class(c)); }
+    for(;;) {
+        for(c=classes;c && c->owner!=o;c=c->next) {}if(!c)break;
+        c->owner=NULL;fatal(destroy_class(c));
+    }
     lock();
     for(p=&regions;*p;) { r=*p;if(r->owner!=o) { p=&r->next;continue; }*p=r->next;__atomic_sub_fetch(&region_count,1,__ATOMIC_RELEASE);r->next=retired;retired=r; }
     for(ol=&owners;*ol!=o;ol=&(*ol)->next) {}*ol=o->next;REQUIRE(owner_count);__atomic_sub_fetch(&owner_count,1,__ATOMIC_RELEASE);unlock();
@@ -269,10 +294,10 @@ void *linuxdrv_namespace_class_for(const void *site,const char *name)
     image_name=c->name;memcpy(c->image+LDRV_ABI_CLASS_NAME,&image_name,sizeof(image_name));
     enter();if(!backend) { error=-38;goto out; }
     error=owner_get(site,&lease,&o);if(error)goto out;
-    for(p=classes;p && strcmp(p->key,c->key);p=p->next) {}
+    for(p=classes;p && (!p->registered || strcmp(p->key,c->key));p=p->next) {}
     if(p) { error=-17;goto out; }
     if(sequence==UINT32_MAX) { error=-28;goto out; }
-    c->owner=o;c->info=(struct linuxdrv_class_info){++sequence,c->name,c->image};
+    c->owner=o;c->registered=1;c->info=(struct linuxdrv_class_info){++sequence,c->name,c->image};
     lock();c->next=classes;classes=c;__atomic_add_fetch(&class_count,1,__ATOMIC_RELEASE);unlock();
     error=backend->publish(&c->info,&c->publication);
     if(error) { unlink_class(c);goto out; }
