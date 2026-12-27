@@ -11,6 +11,8 @@ static const struct version versions[] __attribute__((used,section("__versions")
     VERSION(param_ops_bool),VERSION(param_ops_int),VERSION(param_ops_ushort),
     VERSION(BUG_func),VERSION(__fortify_panic),VERSION(dump_stack),VERSION(__warn_printk),
     VERSION(_dev_err),VERSION(_dev_warn),VERSION(_dev_notice),VERSION(_dev_info),
+    VERSION(___ratelimit),VERSION(jiffies),VERSION(dev_driver_string),
+    VERSION(__dynamic_pr_debug),VERSION(__dynamic_dev_dbg),
     {0x6b790007,"fixture_utility_mode"}
 };
 struct link { struct link *next,*previous; };
@@ -20,6 +22,10 @@ extern void __fortify_panic(unsigned char,unsigned long,unsigned long) __attribu
 extern void dump_stack(void),__warn_printk(const char *,...);
 extern void _dev_err(const void *,const char *,...),_dev_warn(const void *,const char *,...);
 extern void _dev_notice(const void *,const char *,...),_dev_info(const void *,const char *,...);
+extern int ___ratelimit(void *,const char *);
+extern unsigned long jiffies;
+extern const char *dev_driver_string(const void *);
+extern void __dynamic_pr_debug(void *,const char *,...),__dynamic_dev_dbg(void *,const void *,const char *,...);
 extern int kstrtoint(const char *,unsigned,int *),fixture_utility_mode(void);
 extern unsigned long strnlen(const char *,unsigned long);
 extern void memset_io(volatile void *,int,unsigned long);
@@ -78,12 +84,53 @@ static __attribute__((noinline,aligned(4096))) int cold1(int x)
 { __asm__ __volatile__("" : "+r"(x) :: "memory");return x+1; }
 static __attribute__((noinline,aligned(4096))) int cold2(int x)
 { __asm__ __volatile__("" : "+r"(x) :: "memory");return x+1; }
+static _Alignas(8) unsigned char rate_state[LDRV_ABI_RATELIMIT_SIZE];
+static _Alignas(8) unsigned char debug_descriptor[LDRV_ABI_DDEBUG_SIZE],debug_device[LDRV_ABI_DEVICE_SIZE];
+static void put_pointer(void *image,unsigned offset,const void *value)
+{ *(const void **)((char *)image+offset)=value; }
+static int *rate_field(unsigned offset) { return (int *)(rate_state+offset); }
+static void age_rate_window(void)
+{
+    unsigned long start=jiffies-15001UL;
+    if(!start)--start;
+    *(unsigned long *)(rate_state+LDRV_ABI_RATELIMIT_BEGIN)=start;
+}
+static int diagnostics(void)
+{
+    *rate_field(0)=1;
+    if(!___ratelimit(rate_state,"disabled"))return -22;
+    *rate_field(LDRV_ABI_RATELIMIT_INTERVAL)=15000;
+    *rate_field(LDRV_ABI_RATELIMIT_BURST)=2;
+    if(___ratelimit(rate_state,"busy") || *rate_field(0)!=1)return -22;
+    *rate_field(0)=0;
+    if(!___ratelimit(rate_state,"burst") || !___ratelimit(rate_state,"burst") || ___ratelimit(rate_state,"burst"))return -22;
+    if(*rate_field(LDRV_ABI_RATELIMIT_PRINTED)!=2 || *rate_field(LDRV_ABI_RATELIMIT_MISSED)!=1)return -22;
+    age_rate_window();*rate_field(LDRV_ABI_RATELIMIT_FLAGS)=1;
+    if(!___ratelimit(rate_state,"release") || *rate_field(LDRV_ABI_RATELIMIT_PRINTED)!=1 || *rate_field(LDRV_ABI_RATELIMIT_MISSED)!=1)return -22;
+    age_rate_window();*rate_field(LDRV_ABI_RATELIMIT_FLAGS)=0;
+    if(!___ratelimit(rate_state,"foreign window") || *rate_field(LDRV_ABI_RATELIMIT_MISSED))return -22;
+    *rate_field(LDRV_ABI_RATELIMIT_BURST)=0;
+    if(___ratelimit(rate_state,"zero") || *rate_field(LDRV_ABI_RATELIMIT_MISSED)!=1)return -22;
+    *rate_field(LDRV_ABI_RATELIMIT_MISSED)=2147483647;
+    if(___ratelimit(rate_state,"saturated") || *rate_field(LDRV_ABI_RATELIMIT_MISSED)!=2147483647)return -22;
+    if(dev_driver_string(debug_device)[0])return -22;
+    put_pointer(debug_descriptor,LDRV_ABI_DDEBUG_MODNAME,"foreign module");
+    put_pointer(debug_descriptor,LDRV_ABI_DDEBUG_FUNCTION,"foreign function");
+    put_pointer(debug_descriptor,LDRV_ABI_DDEBUG_FILENAME,"foreign%n.c");
+    *(unsigned *)(debug_descriptor+LDRV_ABI_DDEBUG_LINE_WORD)=0xffffffU;
+    debug_descriptor[LDRV_ABI_DDEBUG_FLAGS]=47;
+    put_pointer(debug_device,LDRV_ABI_DEVICE_KOBJECT_NAME,"foreign debug device");
+    __dynamic_pr_debug(debug_descriptor,"value %u\n",17U);
+    __dynamic_dev_dbg(debug_descriptor,debug_device,"value %d\n",-19);
+    return 0;
+}
 int init_module(void)
 {
     struct link head={&head,&head},node={&head,&head};
     volatile unsigned char bytes[9];int value=19,mode=fixture_utility_mode();unsigned i;
     if(mode==3)BUG_func();
     if(mode==4)__fortify_panic(255,0x100000001UL,0x200000003UL);
+    if(diagnostics())return -22;
     __warn_printk("foreign warning %u\n",7U);
     _dev_err((void *)0,"foreign error %d\n",-5);
     _dev_warn((void *)0,"foreign warning\n");

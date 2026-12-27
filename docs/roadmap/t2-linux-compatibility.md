@@ -3921,6 +3921,99 @@ performance acceptance remain open. This is 1.7 monorepo work; archived
 siblings, 1.6.x branches and the upstream Omarchy mirror have no applicable
 change. Feature and camera PRs remain unmerged pending a working application.
 
+## Rate limiting, dynamic diagnostics and PCI names (2026-12-27)
+
+Core now binds `___ratelimit`, `__dynamic_pr_debug`, `__dynamic_dev_dbg` and
+`dev_driver_string` with the pinned Linux 6.12.6 CRCs. The retained headers
+verify their signatures and the state/device offsets. Compiler-emitted
+initializers independently measure the 56-byte dynamic-debug descriptor,
+flags at byte 35 and the low eighteen line-number bits starting at byte 32.
+Native code accesses measured byte images and does not cast them to LinuxKPI
+structures.
+
+The 32-byte rate-limit state retains its own raw lock and counters. A new
+IRQ-save try-lock drops on contention and restores the original IRQ/critical
+state. The helper enforces burst/window limits, preserves missed counts with
+MSG_ON_RELEASE and reports and resets counts on window renewal otherwise, following
+the [Linux 6.12 interface behavior](https://github.com/torvalds/linux/blob/v6.12/lib/ratelimit.c).
+Native reporting occurs after releasing the state lock. Missed counts saturate
+at the signed maximum rather than overflowing. Disabled intervals bypass the
+lock; zero burst suppresses calls. The implementation is independent native
+code over the measured ABI, not an imported Linux implementation.
+
+Dynamic diagnostics format bounded module, function, source, line and thread
+metadata according to descriptor flags. The message still uses the existing
+numeric/string profile and refuses unsupported formats. Metadata and names
+containing `%` remain literal. PRINT controls the foreign call site; an
+already-entered helper does not suppress the call merely because PRINT is
+clear. Native prefixes are explicit diagnostic records; Linux dynamic-debug
+control files, static-key activation and arbitrary format extensions remain
+outside the selected profile.
+
+`dev_driver_string` reads the held device's driver, bus or class name in that
+order. PCI byte images now carry stable BDF device names, a name-only PCI bus
+type image and the real embedded driver-name binding before probe. The bus
+image does not provide Linux bus callbacks. Names remain borrowed from the
+caller-held device/driver lifetime. The relocated PCI fixture checks that an
+actual native PCI probe sees its own foreign driver-name pointer.
+
+Controller ASAN/UBSAN logging and PCI/ALSA models pass. Tests cover concurrent
+rate limiting, disabled/contended paths, window renewal and release accounting,
+zero burst, counter saturation, device-name precedence, metadata bitfields,
+literal names and unsupported `%n` refusal. Native FreeBSD ASAN/UBSAN and TSAN
+pass, including four concurrent producers. Kernel cross compilation of the
+logging, sync and PCI sources passes. An initial host PCI compile exposed a
+missing stdio declaration, which was fixed; strict cross checks also retained
+existing `libkern.h` sign warnings, then passed with that header warning
+suppressed after the warning-enabling flags. Native compilation passes.
+
+The native build emits 27 module/user outputs plus the userspace auditor;
+24 compatibility tests pass (ten executed, fourteen valid cached results).
+The source index is unchanged. The Linux ELF utility fixture executes the
+rate-limit, descriptor and name interfaces with IRQs masked and verifies
+preservation. The full matching-kernel guest passes its exact metadata/warning
+witnesses, native PCI binding check, all four USB suites, native audio and the
+previous full regression, including final Core/Loader unload/reload. It exits
+zero without unexpected panic or lock/sleep warnings. Separate current-cohort
+BUG and fortify guests reach their exact expected panic and exit zero. The
+current four-real-T2-binary kernel audit guest also passes with zero Linux
+initializers and complete provider unload.
+
+| Selected artifact | SHA-256 |
+| --- | --- |
+| `linuxdrv_core.ko` | `01e3ad8027ba09dbd4f666a1c3ae7491055576f2a08ce64d0ee36049ba47db3b` |
+| `linuxdrv_pci.ko` | `fd147895a08d3273d0ca575a59c88ec8d63d4842014ce3138ecb4553a7f149f6` |
+| `linuxdrv_native_test.ko` | `1283007e783b005a43b0b85a8ccaad4831b64bb723679d7c5708270ec43fd09a` |
+| `linuxdrv_pci_test.ko` | `7123c76bbe47547c73cfd7cbea690e60d23f9a5b74b9ef749f6a19230cf5494a` |
+
+The matching kernel remains
+`601b290dbb9e7ec3e259b5a28d9e5b19cc7149d2c3cd8962818bbdeb70716552`.
+Pristine guest images are:
+
+| Guest | SHA-256 |
+| --- | --- |
+| Full regression | `3c7e3923a61dd71bcd7549532b1d677734ff82db0e4b847d0df274b6ff3c6bc7` |
+| Expected BUG panic | `5dd0d2ab998148ea6fc4dabe059cc64759d62fe6514bf5b481e7e7efce6395d7` |
+| Expected fortify panic | `d5933545bb5ae0548bb6a4e397c0ea727b77a185ef12b4a5d07ac308abe87eef` |
+| Four real T2 kernel audits | `9291b7241791696cc450bde14b2373ebdfb42d3b9b6ac0cfcbb25d1713a60d23` |
+
+Five fresh controller and native userspace audits have zero CRC errors. The
+split stack has **12 missing kernel imports**, excluding its 64 unchanged,
+measured sibling exports. Including the older combined driver gives **13**;
+its additional import is `ktime_get_with_offset`. Counts before sibling
+subtraction are original 118/2/0/6, split audio 82/31/1/5, core 75/32/0/1,
+DMA 33/0/0/0 and VHCI 50/25/0/1 (matched/missing/placeholders/unqualified).
+`dma_mmap_attrs` remains the audio placeholder. Linux boot time includes
+suspend duration; the remaining clock import has not been approximated with
+native uptime. CPU/PV, user-copy/mapping and file interfaces, execution and
+placement profiles, full initialization and physical acceptance remain open.
+
+The existing lifecycle prerequisite/lock/receipt and five documentation
+failures remain recorded separately. This is 1.7 monorepo work; archived
+siblings, 1.6.x branches and the upstream Omarchy mirror have no applicable
+change. Manual targets stay manual, and the feature/camera PRs remain unmerged
+pending a working hardware application.
+
 ## Native build artifact identities
 
 SHA-256 of the initial 2026-12-25 unsigned native module outputs (build evidence only;

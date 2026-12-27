@@ -15,6 +15,7 @@ static const struct version versions[] __attribute__((used,section("__versions")
     VERSION(_raw_spin_lock_irqsave),VERSION(_raw_spin_unlock_irqrestore),
     {0x6b78000a,"fixture_pci_memory_check"},
     VERSION(__pci_register_driver),VERSION(pci_enable_device),VERSION(pci_enable_device_mem),
+    VERSION(dev_driver_string),
     VERSION(pci_disable_device),VERSION(pci_request_regions),VERSION(pci_release_regions),
     VERSION(pci_iomap),VERSION(pci_iomap_wc),VERSION(pci_iounmap),VERSION(pci_dev_get),VERSION(pci_dev_put),VERSION(pci_get_slot),
     {0x6b78000e,"fixture_pci_mapping_cache"},
@@ -38,6 +39,7 @@ static const struct version versions[] __attribute__((used,section("__versions")
 extern void *__kmalloc_noprof(unsigned long,unsigned),*__kmalloc_large_noprof(unsigned long,unsigned);
 extern void *__kmalloc_cache_noprof(void *,unsigned,unsigned long);
 extern void *kmalloc_caches[56];
+extern const char *dev_driver_string(const void *);
 extern void kfree(const void *),kvfree(const void *),vfree(const void *),free_pages(unsigned long,unsigned);
 extern void *vmalloc_noprof(unsigned long),*vzalloc_noprof(unsigned long),*__kvmalloc_node_noprof(unsigned long,void *,unsigned,int);
 extern void *krealloc_noprof(const void *,unsigned long,unsigned),*kmemdup_noprof(const void *,unsigned long,unsigned);
@@ -505,6 +507,7 @@ static int probe(void *device,const struct id *id)
     unsigned long size;
     (void)id;
     fixture_pci_event(1);
+    if(dev_driver_string((char *)device+LDRV_ABI_PCI_DEV_DEVICE)!=pointer(driver,LDRV_ABI_PCI_DRIVER_NAME))goto fail;
     if(pci_enable_device_mem(device) || pci_request_regions(device,"foreign pci fixture")) goto fail;
     if(pci_enable_device(device) || word(device,LDRV_ABI_PCI_DEV_ENABLE_COUNT)!=2) goto fail;
     pci_disable_device(device);

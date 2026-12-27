@@ -25,6 +25,7 @@ static uintptr_t thread_token(void) { return (uintptr_t)curthread; }
 #else
 #include <assert.h>
 #include <pthread.h>
+#include <stdio.h>
 static pthread_mutex_t gate = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t changed = PTHREAD_COND_INITIALIZER;
 static void lock(void) { assert(pthread_mutex_lock(&gate) == 0); }
@@ -57,6 +58,7 @@ struct pci_bus {
 };
 struct linuxdrv_pci_dev {
     void *object;
+    char name[32];
     struct pci_bus *bus, *retired_bus;
     struct linuxdrv_pci_dev_spec spec;
     const struct linuxdrv_pci_backend *backend;
@@ -83,6 +85,13 @@ struct closing_range {
 static const struct linuxdrv_pci_backend *backend;
 static struct pci_registration drivers[MAX_DRIVERS];
 static struct linuxdrv_pci_dev *devices;
+/* Only name is exposed by the admitted bus-type profile. Its remaining image
+ * bytes are zero; it is not a native bus object or a Linux callback table. */
+static const struct {
+    const char *name;
+    uint8_t remaining[LDRV_ABI_BUS_SIZE-sizeof(void *)];
+} pci_type={"pci",{0}};
+_Static_assert(sizeof(pci_type)==LDRV_ABI_BUS_SIZE,"PCI bus type image");
 static struct pci_bus *buses;
 static struct closing_range *closing_ranges;
 static unsigned transactions;
@@ -285,6 +294,9 @@ static struct linuxdrv_pci_dev *allocate_device(const struct linuxdrv_pci_dev_sp
         ldrv_free(d->object); ldrv_free(d); return NULL;
     }
     d->spec = *s; d->dma_mask = UINT32_MAX;
+    (void)snprintf(d->name,sizeof(d->name),"%04x:%02x:%02x.%u",s->domain,s->bus,s->slot,s->function);
+    ldrv_wp(d->object,A(PCI_DEV_DEVICE)+A(DEVICE_KOBJECT_NAME),d->name);
+    ldrv_wp(d->object,A(PCI_DEV_DEVICE)+A(DEVICE_BUS),&pci_type);
     ldrv_w32(d->object,A(PCI_DEV_IRQ),s->irq);
     d->bus->domain = s->domain; d->bus->number = s->bus;
     *((uint8_t *)d->bus->object + A(PCI_BUS_NUMBER)) = s->bus;
@@ -570,6 +582,7 @@ int linuxdrv_pci_register_driver(struct linuxdrv_pci_driver *object)
     if (!error) for (i = 0; i < MAX_DRIVERS; i++) if (!drivers[i].object) { r = &drivers[i]; break; }
     if (!error && !r) error = -12;
     if (!error) {
+        ldrv_wp((uint8_t *)object+A(PCI_DRIVER_DRIVER),A(DRIVER_NAME),ldrv_ptr(object,A(PCI_DRIVER_NAME)));
         *r = registration; r->sequence = ++registration_sequence;
         r->registering = 1; b = backend; transactions++;
     } else b = NULL;
@@ -614,6 +627,8 @@ int linuxdrv_pci_probe_device(const struct linuxdrv_pci_dev_spec *s, struct linu
     while (d->operations) wait_change(d);
     held = d->native_hold; d->native_hold = 0;
     d->spec = *s; d->backend = b; d->driver = r; d->failed = d->probe_failed = 0;
+    __atomic_store_n((uintptr_t *)((uint8_t *)d->object+A(PCI_DEV_DEVICE)+A(DEVICE_DRIVER)),
+        (uintptr_t)r->object+A(PCI_DRIVER_DRIVER),__ATOMIC_RELEASE);
     r->probes++; object = d->object;
     unlock();
     discard_device(candidate); free_bus(unused);

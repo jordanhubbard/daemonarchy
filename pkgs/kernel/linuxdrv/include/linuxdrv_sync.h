@@ -22,6 +22,7 @@ int linuxdrv_sync_try_wait(void *);
 void linuxdrv_sync_spin_lock(void *);
 void linuxdrv_sync_spin_unlock(void *);
 unsigned long linuxdrv_sync_spin_lock_irqsave(void *);
+int linuxdrv_sync_spin_trylock_irqsave(void *, unsigned long *);
 void linuxdrv_sync_spin_unlock_irqrestore(void *, unsigned long);
 #ifdef __cplusplus
 }

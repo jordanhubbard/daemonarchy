@@ -350,6 +350,21 @@ unsigned long linuxdrv_sync_spin_lock_irqsave(void *object)
 #endif
     spin_acquire(object); end(); return flags;
 }
+int linuxdrv_sync_spin_trylock_irqsave(void *object,unsigned long *flags)
+{
+    uint32_t empty=0;int acquired;
+    begin();*flags=0;
+#ifdef _KERNEL
+    *flags=intr_disable();critical_enter();
+#endif
+    acquired=__atomic_compare_exchange_n((uint32_t *)object,&empty,1,0,
+        __ATOMIC_ACQUIRE,__ATOMIC_RELAXED);
+    if(acquired)increment(&held_spins);
+#ifdef _KERNEL
+    else { intr_restore(*flags);critical_exit(); }
+#endif
+    end();return acquired;
+}
 void linuxdrv_sync_spin_unlock_irqrestore(void *object, unsigned long flags)
 {
     begin(); __atomic_store_n((uint32_t *)object, 0, __ATOMIC_RELEASE);

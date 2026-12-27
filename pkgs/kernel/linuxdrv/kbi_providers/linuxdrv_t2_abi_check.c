@@ -25,6 +25,8 @@
 #include <linux/io.h>
 #include <linux/moduleparam.h>
 #include <linux/bug.h>
+#include <linux/ratelimit_types.h>
+#include <linux/dynamic_debug.h>
 #include <linux/fortify-string.h>
 #include <linux/dev_printk.h>
 #include <asm/alternative.h>
@@ -292,3 +294,29 @@ _Static_assert(__builtin_types_compatible_p(typeof(&_dev_err), void (*)(const st
 _Static_assert(__builtin_types_compatible_p(typeof(&_dev_warn), void (*)(const struct device *,const char *,...)), "_dev_warn ABI");
 _Static_assert(__builtin_types_compatible_p(typeof(&_dev_notice), void (*)(const struct device *,const char *,...)), "_dev_notice ABI");
 _Static_assert(__builtin_types_compatible_p(typeof(&_dev_info), void (*)(const struct device *,const char *,...)), "_dev_info ABI");
+
+SIZE(RATELIMIT_SIZE,ratelimit_state);
+_Static_assert(__builtin_offsetof(struct ratelimit_state,lock)==0,"ratelimit raw lock ABI");
+OFF(RATELIMIT_INTERVAL,ratelimit_state,interval);
+OFF(RATELIMIT_BURST,ratelimit_state,burst);
+OFF(RATELIMIT_PRINTED,ratelimit_state,printed);
+OFF(RATELIMIT_MISSED,ratelimit_state,missed);
+OFF(RATELIMIT_FLAGS,ratelimit_state,flags);
+OFF(RATELIMIT_BEGIN,ratelimit_state,begin);
+_Static_assert(__builtin_types_compatible_p(typeof(&___ratelimit), int (*)(struct ratelimit_state *,const char *)), "ratelimit ABI");
+
+SIZE(DRIVER_SIZE,device_driver);
+SIZE(BUS_SIZE,bus_type);
+SIZE(DDEBUG_SIZE,_ddebug);
+OFF(DEVICE_DRIVER,device,driver);
+OFF(DEVICE_BUS,device,bus);
+OFF(DRIVER_NAME,device_driver,name);
+OFF(PCI_DRIVER_DRIVER,pci_driver,driver);
+OFF(BUS_NAME,bus_type,name);
+OFF(DDEBUG_MODNAME,_ddebug,modname);
+OFF(DDEBUG_FUNCTION,_ddebug,function);
+OFF(DDEBUG_FILENAME,_ddebug,filename);
+_Static_assert(__builtin_types_compatible_p(typeof(&dev_driver_string),const char *(*)(const struct device *)),"dev_driver_string ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&__dynamic_pr_debug),void (*)(struct _ddebug *,const char *,...)),"__dynamic_pr_debug ABI");
+_Static_assert(__builtin_types_compatible_p(typeof(&__dynamic_dev_dbg),void (*)(struct _ddebug *,const struct device *,const char *,...)),"__dynamic_dev_dbg ABI");
+_Static_assert(_DPRINTK_FLAGS_PRINT==1 && _DPRINTK_FLAGS_INCL_MODNAME==2 && _DPRINTK_FLAGS_INCL_FUNCNAME==4 && _DPRINTK_FLAGS_INCL_LINENO==8 && _DPRINTK_FLAGS_INCL_TID==16 && _DPRINTK_FLAGS_INCL_SOURCENAME==32,"dynamic debug flags");
