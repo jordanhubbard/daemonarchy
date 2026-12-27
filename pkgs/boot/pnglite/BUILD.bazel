@@ -1,0 +1,8 @@
+# contrib/pnglite: the PNG reader of the boot loader (stand/liblua, stand/efi/loader), imported from the pre-monorepo tree.
+exports_files(["pnglite.c", "pnglite.h"], visibility = ["//visibility:public"])
+
+filegroup(
+    name = "stand_hdrs",
+    srcs = glob(["*.h"], allow_empty = True),
+    visibility = ["//visibility:public"],
+)
