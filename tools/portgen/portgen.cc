@@ -508,7 +508,7 @@ std::string Makefile::expand(const std::string& s, int depth) {
             auto pn = vars.find("PORTNAME"), dv = vars.find("DISTVERSION");
             static const std::map<std::string, std::string> fixed = {
                 {"LOCALBASE", "/usr"}, {"PREFIX", "/usr"}, {"WRKSRC", "."}, {"FILESDIR", "files"}, {"MAKE_CMD", "make"}, {"CC", "cc"}, {"CXX", "c++"}, {"ARCH", "amd64"},
-                {"OPSYS", "FreeBSD"}, {"STAGEDIR", "$STAGE_OUT"}, {"SH", "sh"}, {"TRUE", "true"}, {"ECHO_CMD", "echo"}, {"RM", "rm"}, {"MKDIR", "mkdir -p"},
+                {"OPSYS", "FreeBSD"}, {"OPENSSLBASE", "/usr"}, {"OPENSSLINC", "/usr/include"}, {"OPENSSLLIB", "/usr/lib"}, {"STAGEDIR", "$STAGE_OUT"}, {"SH", "sh"}, {"TRUE", "true"}, {"ECHO_CMD", "echo"}, {"RM", "rm"}, {"MKDIR", "mkdir -p"},
                 {"CP", "cp"}, {"MV", "mv"}, {"LN", "ln"}};
             auto f = fixed.find(name);
             if (f != fixed.end()) v = f->second;
@@ -824,6 +824,8 @@ Translated translate_hook(Port& port, const Strs& lines_cond, const std::string&
         if (line[p] == '$' && p + 1 < line.size() && line[p + 1] == '{') {
           size_t j = p + 2;
           while (j < line.size() && name_ch(line[j])) j++;
+          if (j > p + 2 && j < line.size() && line[j] == ':' && !names.count(line.substr(p + 2, j - p - 2)) && !tools().count(line.substr(p + 2, j - p - 2)) && !mk.vars.count(line.substr(p + 2, j - p - 2)))
+            return {false, "", "unknown ${" + line.substr(p + 2, j - p - 2) + ":...} in a hook"};  // a modifier on a variable we do not know would reach the shell as is
           if (j > p + 2 && j < line.size() && line[j] == '}') {
             std::string n = line.substr(p + 2, j - p - 2);
             auto a = names.find(n);

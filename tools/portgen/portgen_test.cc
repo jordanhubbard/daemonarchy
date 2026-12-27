@@ -92,6 +92,10 @@ int main() {
     CHECK(r.find("/usr/local/y") == std::string::npos);
     CHECK(r.find("*bazel-out/*|*-build.*)") != std::string::npos);  // RUNPATH entries into the build tree (bazel-out, or the recipe's temporary directory) are removed
   }
+  {  // the base OpenSSL has fixed places (USES=ssl)
+    Makefile m("A=\t-I${OPENSSLINC} -L${OPENSSLLIB}\n");
+    CHECK_EQ(m.get("A"), "-I/usr/include -L/usr/lib");
+  }
   {  // a modifier may hold ${VAR}, applies to every word of a list, and has two slashes after its colon
     Makefile m("PORTDOCS=A B\nX=a-b\n");
     CHECK_EQ(m.expand("${PORTDOCS:S|^|${WRKSRC}/|}"), "${WRKSRC}/A ${WRKSRC}/B");
@@ -133,6 +137,8 @@ int main() {
     // a condition that differs between the ABIs, or that we cannot evaluate, keeps the port manual
     Port q = make_port("PORTNAME=a\nDISTVERSION=1\nUSES=gmake\npost-patch:\n.if ${ARCH} == amd64\n\t${ECHO_CMD} x\n.endif\n", {{"distinfo", ""}});
     CHECK_EQ(q.hook_shell("make").problems, (Strs{"post-patch: control flow in a hook"}));
+    Port r2 = make_port("PORTNAME=a\nDISTVERSION=1\nUSES=gmake\npost-install:\n\t${INSTALL_DATA} ${PORTDOCS:S|^|${WRKSRC}/|} ${STAGEDIR}${DOCSDIR}\n", {{"distinfo", ""}});
+    CHECK_EQ(r2.hook_shell("make").problems.size(), (size_t)1);  // PORTDOCS is not known: not left for the shell
   }
   {  // a hand-written ./configure (HAS_CONFIGURE) is run, and MAKE_ENV reaches the make; a DESTDIR in it replaces ours
     Port p = make_port("PORTNAME=a\nDISTVERSION=1\nUSES=gmake\nHAS_CONFIGURE=yes\nCONFIGURE_ARGS=--prefix=${PREFIX} --x\n"

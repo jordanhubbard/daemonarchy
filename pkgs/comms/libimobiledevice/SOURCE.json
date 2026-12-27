@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libimobiledevice-1.4.0.tar.bz2",
+ "sha256": "23cc0077e221c7d991bd0eb02150a0d49199bcca1ddf059edccee9ffd914939d",
+ "strip_prefix": "libimobiledevice-1.4.0",
+ "version": "1.4.0",
+ "license": "LGPL21+",
+ "origin": "comms/libimobiledevice",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-configure"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "ca168d89f1b04f6e91fbb6ddef39a0641dc61706ec55c4ea76ba1e69f0654519"
+}

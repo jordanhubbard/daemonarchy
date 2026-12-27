@@ -40,6 +40,8 @@ As of 2026-12-21 (the generator was extended by #1139 and #1140, and the generat
 
 Of the 671 ports in scope: 64 were native when the tool was written, the generator has converted 131 (all building on amd64), and 477 are left; of those the generator can take 213 as it is and 247 are manual (mostly Python, Perl, GNOME, Java, Qt and X11 ports, ports with several distfiles, and ports whose hooks or dependencies need hand work: lame, rtmidi, samurai, chromaprint, tradcpp, libthai and ykpers failed their first build and were put back as wrappers).
 
+As of 2026-12-27 the hook/conditional slice added 43 native packages (#1211, #1212, #1215 and the libimobiledevice follow-up; each with its Nix package on amd64, aarch64 trails): lame, rtmidi, samurai, chromaprint, tradcpp, libthai (with libdatrie) and the other ports whose hooks, patch files or `WRKSRC_SUBDIR` the generator now reads. Hand edits after the first farm run are noted at the top of each `BUILD.bazel` (lame keeps static libraries, rtmidi has no JACK, libopenmpt no openmpt123, sz3 uses its bundled zstd, rdate and tradcpp are compiled directly because their Makefiles need the BSD make). Still manual in this slice: ports whose hooks need the distfile directory (`${DISTDIR}`: the Noto and other font ports, tnt, m17n-db, nuttcp), `do-extract` hooks (unlzx, tcpshow), zip sources (openmsx, font-ipa), top-level conditionals around whole hooks (fftw3 flavors, libinotify, skk-jisyo), ports that need several source archives, and libplist (its dependents, such as the cargo port dorst, name `//pkgs/devel/libplist:pkg`, which a native package does not have).
+
 ## Open
 
 - aarch64 builds of the generated packages: reported by #1140 (130/130 Nix packages), not re-verified for this page (x86 first).
