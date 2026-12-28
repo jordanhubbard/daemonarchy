@@ -24,7 +24,7 @@ done
 [ -n "$PYR" ] || { echo "python312 root missing" >&2; exit 1; }
 PIPWHL="$(ls "$PYR"/lib/python3.12/ensurepip/_bundled/pip-*.whl | head -1)"
 export LD_LIBRARY_PATH="${LL#:}" PYTHONPATH="$PIPWHL$PP" PYTHONDONTWRITEBYTECODE=1 PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1 
-cp -R pkgs/lang/py312-pyyaml/src "$W/src"
+cp -RL pkgs/lang/py312-pyyaml/src "$W/src"; chmod -R u+w "$W/src"  # copies, not symlinks: the build must not modify its inputs (that blocked the cache upload)
 chmod -R u+w "$W/src"
 cd "$W/src"
 

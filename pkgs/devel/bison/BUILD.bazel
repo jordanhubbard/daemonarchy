@@ -27,6 +27,6 @@ cp "$(command -v m4)" "$OUT/usr/bin/m4"
     pname = "bison",
     srcs = glob(["src/**"]),
     stratum = "app",
-    tools = ["//pkgs/devel/gm4:gm4"],
+    tools = ["//pkgs/devel/gm4:gm4", "//pkgs/devel/gperf:gperf"],  # gnulib regenerates lib/iconv_open-*.h with gperf
     version = "3.8.2",
 )
