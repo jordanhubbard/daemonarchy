@@ -80,7 +80,7 @@ static void tick(void)
  char *control=*(void **)(runtime+LDRV_ABI_SND_PCM_RUNTIME_CONTROL);
  unsigned long appl=__atomic_load_n((unsigned long *)(control+LDRV_ABI_SND_PCM_CONTROL_APPL_PTR),__ATOMIC_ACQUIRE);
  unsigned long boundary=*(unsigned long *)(runtime+LDRV_ABI_SND_PCM_RUNTIME_BOUNDARY);
- if(fixture_pcm_step(buffer,appl,boundary)) {
+ if(fixture_pcm_step(buffer,appl,boundary) && mode!=6) {
   unsigned long flags=_snd_pcm_stream_lock_irqsave(substream);
   snd_pcm_period_elapsed_under_stream_lock(substream);
   snd_pcm_stream_unlock_irqrestore(substream,flags);

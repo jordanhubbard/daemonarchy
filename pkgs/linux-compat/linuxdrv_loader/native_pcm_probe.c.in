@@ -38,6 +38,7 @@ static unsigned position,stopping=1,backend_override,inject_mode,force_xrun;
 static unsigned sample_bits=16;
 static unsigned channel_count=2;
 static unsigned native_pci;
+static unsigned no_periods;
 static uint64_t consumed_frames;
 static struct linuxdrv_alsa_stream *pcm_stream;
 static struct pcm_test_result result={.version=3,.unit=-1,.jack_unit=-1};
@@ -45,6 +46,7 @@ SYSCTL_DECL(_compat_linuxdrv);
 SYSCTL_UINT(_compat_linuxdrv,OID_AUTO,pcm_test_sample_bits,CTLFLAG_RD,&sample_bits,0,"Synthetic PCM container width");
 SYSCTL_UINT(_compat_linuxdrv,OID_AUTO,pcm_test_channels,CTLFLAG_RD,&channel_count,0,"Synthetic PCM channels");
 SYSCTL_UINT(_compat_linuxdrv,OID_AUTO,pcm_test_native_pci,CTLFLAG_RD,&native_pci,0,"PCM fixture uses the emulated PCI newbus parent");
+SYSCTL_UINT(_compat_linuxdrv,OID_AUTO,pcm_test_no_periods,CTLFLAG_RD,&no_periods,0,"Suppress ordinary synthetic Linux period notifications");
 static int retire_foreign(void);
 static int cleanup(void);
 static int result_sysctl(SYSCTL_HANDLER_ARGS)
@@ -177,7 +179,7 @@ static int fixture_step(void *buffer,unsigned long appl,unsigned long boundary)
 static unsigned long fixture_position(void)
 { unsigned long p;mtx_lock(&data_lock);p=force_xrun ? ~0UL : position;mtx_unlock(&data_lock);return p; }
 static int fixture_mode(void)
-{ int mode;mtx_lock(&data_lock);mode=inject_mode;inject_mode=0;mtx_unlock(&data_lock);return mode; }
+{ int mode;mtx_lock(&data_lock);mode=inject_mode;inject_mode=0;mtx_unlock(&data_lock);return mode ? mode : no_periods ? 6 : 0; }
 static unsigned fixture_sample_bits(void) { return sample_bits; }
 static unsigned fixture_channels(void) { return channel_count; }
 static int fixture_parent(void *device)
@@ -277,7 +279,7 @@ static int cleanup(void)
 }
 static int load(void)
 {
-    char sha[65];int error,s24=0,channels=2,use_native=0;
+    char sha[65];int error,s24=0,channels=2,use_native=0,suppress=0;
     TUNABLE_INT_FETCH("debug.linuxdrv.pcm_test_s24",&s24);
     if(s24!=0 && s24!=1)return EINVAL;
     sample_bits=s24 ? 32 : 16;
@@ -287,6 +289,9 @@ static int load(void)
     TUNABLE_INT_FETCH("debug.linuxdrv.pcm_test_native_pci",&use_native);
     if(use_native!=0 && use_native!=1)return EINVAL;
     native_pci=(unsigned)use_native;
+    TUNABLE_INT_FETCH("debug.linuxdrv.pcm_test_no_periods",&suppress);
+    if(suppress!=0 && suppress!=1)return EINVAL;
+    no_periods=(unsigned)suppress;
     if(linuxdrv_alsa_card_count() || linuxdrv_pci_device_count() || linuxdrv_pci_driver_count())return EBUSY;
     tick_queue=taskqueue_create_fast("linuxdrv PCM",M_WAITOK,taskqueue_thread_enqueue,&tick_queue);
     if(!tick_queue || taskqueue_start_threads(&tick_queue,1,PI_SOFT+4,"linuxdrv PCM"))return ENOMEM;

@@ -124,6 +124,10 @@ int linuxdrv_alsa_stream_buffer(struct linuxdrv_alsa_stream *stream,
 int linuxdrv_alsa_stream_period_position(struct linuxdrv_alsa_stream *, uint64_t *);
 int linuxdrv_alsa_stream_position(struct linuxdrv_alsa_stream *stream,
     uint64_t *frames);
+/* Sample the driver's real cursor and publish actual progress/faults. Used by
+ * sleepable native polling when firmware notifications span an entire ring.
+ * Repeated positions produce no notification; no position is extrapolated. */
+int linuxdrv_alsa_stream_refresh(struct linuxdrv_alsa_stream *stream);
 int linuxdrv_alsa_stream_commit(struct linuxdrv_alsa_stream *stream,
     uint64_t application_frames);
 void *linuxdrv_alsa_stream_linux_object(struct linuxdrv_alsa_stream *stream);

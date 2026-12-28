@@ -336,6 +336,27 @@ static void test_alsa_lifetime(void)
             assert(!linuxdrv_alsa_stream_prepare(stream));
             assert(!linuxdrv_alsa_stream_trigger(stream,1));
             assert(sync_stops>0);
+            {
+                unsigned before=(unsigned)periods;uint64_t pos;
+                /* A firmware notification need not occur between real cursor
+                 * samples. Polling must update hw_ptr, coalesce unchanged
+                 * positions and retain normal wrapping/reentrant callbacks. */
+                hw_position=0;assert(!linuxdrv_alsa_stream_refresh(stream));
+                assert((unsigned)periods==before);
+                hw_position=512;reenter_period=1;
+                assert(!linuxdrv_alsa_stream_refresh(stream));
+                assert((unsigned)periods==before+1 && ldrv_u64(status,LDRV_ABI_SND_PCM_STATUS_HW_PTR)==512);
+                assert(!linuxdrv_alsa_stream_period_position(stream,&pos) && pos==512);
+                assert(!linuxdrv_alsa_stream_refresh(stream) && (unsigned)periods==before+1);
+                hw_position=256;assert(!linuxdrv_alsa_stream_refresh(stream));
+                assert((unsigned)periods==before+2 && ldrv_u64(status,LDRV_ABI_SND_PCM_STATUS_HW_PTR)==2304);
+                reenter_period=0;
+                assert(!linuxdrv_alsa_stream_trigger(stream,0));
+                hw_position=768;assert(!linuxdrv_alsa_stream_refresh(stream));
+                assert((unsigned)periods==before+2 && ldrv_u64(status,LDRV_ABI_SND_PCM_STATUS_HW_PTR)==2304);
+                assert(!linuxdrv_alsa_stream_prepare(stream));hw_position=0;
+                assert(!linuxdrv_alsa_stream_trigger(stream,1));
+            }
         }
         {
             struct timespec delay={0,1000000};

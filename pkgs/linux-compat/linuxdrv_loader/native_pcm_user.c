@@ -219,6 +219,9 @@ int main(int argc,char **argv)
     if(mixed)puts("NATIVE_SOUND_VIRTUAL_MIXER_FAULT_REOPEN_DATA_AND_CLEANUP_PASS");
     puts("NATIVE_SOUND_APPLICATION_POINTER_ADVANCES_WITH_NATIVE_PRODUCER_PASS");
     puts("NATIVE_SOUND_OPEN_DSP_SLEEPABLE_CURSOR_AND_UNPUBLISH_LIFETIME_PASS");
+    { unsigned suppressed=0;size_t size=sizeof(suppressed);
+      if(sysctlbyname("compat.linuxdrv.pcm_test_no_periods",&suppressed,&size,NULL,0))err(1,"period notification mode");
+      if(suppressed)puts("NATIVE_SOUND_NO_PERIOD_NOTIFICATIONS_REAL_CURSOR_DATA_FAULT_REOPEN_AND_CLEANUP_PASS"); }
     { unsigned native_pci=0;size_t size=sizeof(native_pci);
       if(sysctlbyname("compat.linuxdrv.pcm_test_native_pci",&native_pci,&size,NULL,0))err(1,"native PCI mode");
       if(native_pci)puts("NATIVE_PCI_PCM_CLIENT_QUIESCE_BEFORE_NEWBUS_BUSY_CHECK_AND_DETACH_PASS"); }
