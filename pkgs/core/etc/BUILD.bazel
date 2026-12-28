@@ -68,6 +68,7 @@ nix_install(
         for g in _RC_D
     } | {
         "//pkgs/sysutils/rc:libexec_scripts": "libexec:555",
+        "//pkgs/sysutils/daemonarchy-debug:rc.d/daemonarchy_debug": "etc/rc.d:555",
         "//pkgs/sysutils/getty:gettytab": "etc:644",
         "//pkgs/sysutils/init:ttys": "etc:644",
         "//pkgs/security/login:login.conf": "etc:644",

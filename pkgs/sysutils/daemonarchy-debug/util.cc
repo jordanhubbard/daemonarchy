@@ -53,7 +53,11 @@ int64_t mtime(const std::string &p) { struct stat st; return stat(p.c_str(), &st
 int64_t file_size(const std::string &p) { struct stat st; return stat(p.c_str(), &st) == 0 ? (int64_t)st.st_size : 0; }
 std::string slurp(const std::string &p) { std::ifstream f(p, std::ios::binary); std::stringstream b; b << f.rdbuf(); return b.str(); }
 bool spit(const std::string &p, const std::string &t, mode_t m) {
-  std::string tmp = p + ".tmp";
+  // the temporary file is a dot file beside the target: list_dir() never lists it, so a reader of pending/ cannot take the half-written file for a
+  // record (it did, in the first version: the console asked about "<name>.tmp", the approval went to that name and the agent's key waited for the
+  // real one until the 60 second timeout)
+  size_t slash = p.rfind('/');
+  std::string tmp = slash == std::string::npos ? "." + p + ".tmp" : p.substr(0, slash + 1) + "." + p.substr(slash + 1) + ".tmp";
   int fd = open(tmp.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, m);
   if (fd < 0) return false;
   bool ok = write(fd, t.data(), t.size()) == (ssize_t)t.size();
