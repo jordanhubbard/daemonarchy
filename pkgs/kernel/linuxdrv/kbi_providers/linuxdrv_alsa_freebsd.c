@@ -158,9 +158,10 @@ static void *channel_init(kobj_t obj,void *arg,struct snd_dbuf *buffer,
     void *address;
     uint32_t afmt;
     int error;
+    const char *stage="hardware geometry";
     (void)obj; (void)direction;
     error=linuxdrv_alsa_stream_open(n->stream,&n->linux_caps);
-    if(error) return NULL;
+    if(error) { device_printf(n->dev,"foreign stream open failed (%d)\n",error);return NULL; }
     /* Expose one actual native format. sound(4)'s feeders do application
      * conversion; never advertise a format the Linux hardware did not offer. */
     if(n->linux_caps.formats & (1ULL<<2)) { n->params.format=2; afmt=AFMT_S16_LE; n->params.sample_bits=16; }
@@ -178,20 +179,29 @@ static void *channel_init(kobj_t obj,void *arg,struct snd_dbuf *buffer,
     if(!period_frames || period_frames>=buffer_frames || buffer_frames%period_frames ||
         period_frames*frame_bytes<16 || period_frames*frame_bytes>n->linux_caps.period_bytes_max) goto fail;
     n->params.buffer_frames=buffer_frames; n->params.period_frames=period_frames;
+    stage="hardware parameters";
     error=linuxdrv_alsa_stream_configure(n->stream,&n->params);
     if(error) goto fail;
-    if(linuxdrv_alsa_stream_buffer(n->stream,&address,&physical,&size)) goto fail;
+    stage="DMA buffer";
+    error=linuxdrv_alsa_stream_buffer(n->stream,&address,&physical,&size);
+    if(error) goto fail;
     (void)physical;
     n->buffer=buffer; n->channel=channel;
     n->period_bytes=period_frames*frame_bytes; n->buffer_bytes=size;
     n->formats[0]=SND_FORMAT(afmt,n->params.channels,0); n->formats[1]=0;
     n->caps.minspeed=n->params.rate; n->caps.maxspeed=n->params.rate;
     n->caps.fmtlist=n->formats; n->caps.caps=0;
-    if(sndbuf_setup(buffer,address,n->buffer_bytes)) goto fail;
-    if(sndbuf_resize(buffer,buffer_frames/period_frames,n->period_bytes)) goto fail;
+    stage="native buffer setup";
+    error=sndbuf_setup(buffer,address,n->buffer_bytes);if(error) goto fail;
+    stage="native buffer resize";
+    error=sndbuf_resize(buffer,buffer_frames/period_frames,n->period_bytes);if(error) goto fail;
     linuxdrv_alsa_stream_set_cookie(n->stream,n);
     return n;
 fail:
+    device_printf(n->dev,"channel initialization failed at %s (%d); formats=%#jx rate=%u channels=%u period=%ju..%ju buffer=%ju\n",
+        stage,error,(uintmax_t)n->linux_caps.formats,n->linux_caps.rate_min,
+        n->linux_caps.channels_min,(uintmax_t)n->linux_caps.period_bytes_min,
+        (uintmax_t)n->linux_caps.period_bytes_max,(uintmax_t)n->linux_caps.buffer_bytes_max);
     (void)linuxdrv_alsa_stream_close(n->stream);
     n->channel=NULL; n->buffer=NULL;
     return NULL;
@@ -334,7 +344,8 @@ static int native_publish(void *card,void *parent)
     device_t dev=linuxdrv_pci_native_device(parent);
     size_t i,count=linuxdrv_alsa_card_stream_count(card);
     int result=0;
-    if(!dev) return -19;
+    if(!dev) { printf("linuxdrv_alsa: card has no admitted native PCI ancestor\n");return -19; }
+    device_printf(dev,"publishing %zu foreign PCM streams\n",count);
     bus_topo_lock();
     for(i=0;i<count;i++) {
         struct native_pcm *n=malloc(sizeof(*n),M_LINUXDRV_PCM,M_WAITOK|M_ZERO);
@@ -350,7 +361,7 @@ static int native_publish(void *card,void *parent)
          * and stream. The common layer always attempts rollback/unpublish. */
         n->next=native_channels;native_channels=n;
         error=device_probe_and_attach(n->dev);
-        if(error) { result=-error;break; }
+        if(error) { device_printf(n->dev,"foreign PCM attach failed (%d)\n",error);result=-error;break; }
     }
     if(!result)for(i=0;i<linuxdrv_alsa_card_jack_count(card);i++) {
         struct native_jack *n=malloc(sizeof(*n),M_LINUXDRV_PCM,M_WAITOK|M_ZERO);

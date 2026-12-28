@@ -138,7 +138,7 @@ int main(void)
     assert(system && system != linuxdrv_workqueue_system(1));
     module_create(&ctx, &module);
     callback = (const void *)(uintptr_t)module->init_fn;
-    q = linuxdrv_workqueue_create(callback, "ordered", LDRV_ABI_WQ_UNBOUND | LDRV_ABI_WQ_ORDERED, 1);
+    q = linuxdrv_workqueue_create(callback, "ordered", LDRV_ABI_WQ_UNBOUND | LDRV_ABI_WQ_ORDERED | LDRV_ABI_WQ_MEM_RECLAIM, 1);
     assert(q && linuxdrv_workqueue_count() == 3);
     assert(linuxdrv_workqueue_runtime_fini() == -16);
 
@@ -242,7 +242,7 @@ int main(void)
     assert(linuxdrv_workqueue_runtime_fini() == 0);
     assert(linuxdrv_workqueue_runtime_init() == 0);
     /* Unsupported profiles must fail before creating resources or reading work. */
-    assert(linuxdrv_workqueue_create(NULL, "no rescuer", LDRV_ABI_WQ_MEM_RECLAIM, 1) == NULL);
+    assert(linuxdrv_workqueue_create(NULL, "no owner", LDRV_ABI_WQ_MEM_RECLAIM, 1) == NULL);
     assert(linuxdrv_workqueue_create(NULL, "bound ordered", LDRV_ABI_WQ_ORDERED, 1) == NULL);
     assert(linuxdrv_queue_work(0, linuxdrv_workqueue_system(0), &block) == 0);
     assert(linuxdrv_workqueue_rejections() == 3);

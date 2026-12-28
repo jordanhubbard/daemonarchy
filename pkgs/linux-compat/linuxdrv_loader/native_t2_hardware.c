@@ -9,6 +9,8 @@
 #include <sys/kernel.h>
 #include <sys/malloc.h>
 #include <sys/module.h>
+#include <sys/lock.h>
+#include <sys/sx.h>
 #include <sys/namei.h>
 #include <sys/proc.h>
 #include <sys/sysctl.h>
@@ -110,10 +112,14 @@ static int read_leases(void)
  * BE and watchdog before explicit activation. Never detach native drivers here. */
 static struct linuxdrv_loader_ctx *hardware_ctx;
 static struct linuxdrv_loaded_module *hardware_modules[nitems(inputs)];
-static unsigned ready, linked, initialized;
-static int last_error, cleanup_failed;
+static unsigned linked, initialized;
+static int last_error, cleanup_failed, stepped_mode, closing;
+static struct sx hardware_state_lock;
+SX_SYSINIT(hardware_state, &hardware_state_lock, "T2 hardware trial");
 SYSCTL_DECL(_compat_linuxdrv);
-SYSCTL_UINT(_compat_linuxdrv,OID_AUTO,t2_hardware_ready,CTLFLAG_RD,&ready,0,"Four initializers, live PCI/PCM/HCD; application acceptance still required");
+static int hardware_ready_handler(SYSCTL_HANDLER_ARGS);
+SYSCTL_PROC(_compat_linuxdrv,OID_AUTO,t2_hardware_ready,CTLTYPE_INT|CTLFLAG_RD|CTLFLAG_MPSAFE,
+    NULL,0,hardware_ready_handler,"I","Current PCI/PCM/HCD readiness after four initializers; application acceptance still required");
 SYSCTL_UINT(_compat_linuxdrv,OID_AUTO,t2_hardware_linked,CTLFLAG_RD,&linked,0,"Pinned Linux T2 modules linked");
 SYSCTL_UINT(_compat_linuxdrv,OID_AUTO,t2_hardware_initialized,CTLFLAG_RD,&initialized,0,"Actual successful Linux T2 initializers");
 SYSCTL_INT(_compat_linuxdrv,OID_AUTO,t2_hardware_error,CTLFLAG_RD,&last_error,0,"Bootstrap or cleanup error, zero on success");
@@ -162,7 +168,6 @@ static int resources_empty(void)
 static int stop_hardware(void)
 {
     unsigned i;int error;
-    ready=0;
     if(cleanup_failed)return EBUSY;
     if(!hardware_ctx)return 0;
     for(i=nitems(inputs);i;i--)if(hardware_modules[i-1]) {
@@ -181,10 +186,10 @@ static int stop_hardware(void)
     printf("NATIVE_T2_HARDWARE_REVERSE_UNLOAD_AND_ZERO_OWNERS_PASS\n");
     return 0;
 }
-static int start_hardware(void)
+static int prepare_hardware(void)
 {
-    char path[MAXPATHLEN],digest[65];void *bytes=NULL;
-    size_t length;unsigned i,exports=0;int error;
+    char digest[65];void *bytes=NULL;
+    size_t length;int error;
     error=physical_unowned();if(error)return error;
     if(!resources_empty())return EBUSY;
     /* Pin the staged kernel file as well as all external driver inputs. The
@@ -199,54 +204,133 @@ static int start_hardware(void)
     if(!error)error=linuxdrv_usb_register_kbi(hardware_ctx);
     if(!error)error=linuxdrv_debugfs_register_kbi(hardware_ctx);
     if(!error)error=linuxdrv_vm_register_kbi(hardware_ctx);
-    for(i=0;!error && i<nitems(inputs);i++) {
-        snprintf(path,sizeof(path),"/t2-stack/%s.ko",inputs[i].name);
-        error=read_input(path,&bytes,&length);if(error)break;
-        linuxdrv_sha256_hex(bytes,length,digest);
-        if(strcmp(digest,inputs[i].sha256))error=EAUTH;
-        if(!error)error=linuxdrv_loader_allow_sha256(hardware_ctx,digest);
-        if(!error)error=register_profile(hardware_ctx,i);
-        if(!error)error=linuxdrv_elf_load_buffer(hardware_ctx,bytes,length,"",0,&hardware_modules[i]);
-        free(bytes,M_TEMP);bytes=NULL;
-        printf("linuxdrv_t2_hardware: link %s result=%d\n",inputs[i].name,error);
-        if(!error && (hardware_modules[i]->sysreg_patch_count!=inputs[i].canaries ||
-            hardware_modules[i]->export_count!=inputs[i].exports ||
-            hardware_modules[i]->state!=LINUXDRV_MOD_RELOCATED ||
-            !hardware_modules[i]->init_fn || read_leases()!=(int)i+1))error=EIO;
-        if(!error) { linked++;exports+=hardware_modules[i]->export_count; }
-    }
-    if(!error && (linked!=4 || exports!=64 || linuxdrv_loader_module_count(hardware_ctx)!=4 ||
-        !hardware_modules[0]->refcount || !hardware_modules[1]->refcount ||
-        linuxdrv_module_unload(hardware_modules[0])!=LINUXDRV_ERR_BUSY ||
-        linuxdrv_module_unload(hardware_modules[1])!=LINUXDRV_ERR_BUSY))error=EIO;
-    if(!error)error=physical_unowned();
-    for(i=0;!error && i<nitems(inputs);i++) {
-        printf("linuxdrv_t2_hardware: initializer BEGIN %s\n",inputs[i].name);
-        error=linuxdrv_module_init_run(hardware_modules[i]);
-        printf("linuxdrv_t2_hardware: initializer END %s result=%d\n",inputs[i].name,error);
-        if(!error)initialized++;
-        if(!error && i==1)error=verify_core_device();
-    }
-    if(!error && (initialized!=4 || !linuxdrv_pci_device_count() ||
-        !linuxdrv_alsa_card_count() || !linuxdrv_usb_controller_count()))error=ENXIO;
+    return error;
+}
+static int link_one(unsigned i)
+{
+    char path[MAXPATHLEN],digest[65];void *bytes=NULL;size_t length;int error;
+    if(!hardware_ctx || i!=linked || i>=nitems(inputs))return EINVAL;
+    printf("linuxdrv_t2_hardware: link BEGIN %s\n",inputs[i].name);
+    snprintf(path,sizeof(path),"/t2-stack/%s.ko",inputs[i].name);
+    error=read_input(path,&bytes,&length);if(error)return error;
+    linuxdrv_sha256_hex(bytes,length,digest);
+    if(strcmp(digest,inputs[i].sha256))error=EAUTH;
+    if(!error)error=linuxdrv_loader_allow_sha256(hardware_ctx,digest);
+    if(!error)error=register_profile(hardware_ctx,i);
+    if(!error)error=linuxdrv_elf_load_buffer(hardware_ctx,bytes,length,"",0,&hardware_modules[i]);
+    free(bytes,M_TEMP);
+    if(!error && (hardware_modules[i]->sysreg_patch_count!=inputs[i].canaries ||
+        hardware_modules[i]->export_count!=inputs[i].exports ||
+        hardware_modules[i]->state!=LINUXDRV_MOD_RELOCATED ||
+        !hardware_modules[i]->init_fn || read_leases()!=(int)i+1))error=EIO;
     if(!error) {
-        ready=1;
-        printf("NATIVE_T2_HARDWARE_FOUR_INITIALIZERS_PCI_PCM_HCD_READY_APPLICATION_TESTS_PENDING\n");
+        linked++;
+        printf("linuxdrv_t2_hardware: map %s arena=%p size=%zu exec=%p size=%zu init=%p\n",
+            inputs[i].name,hardware_modules[i]->arena_base,hardware_modules[i]->arena_size,
+            hardware_modules[i]->exec_base,hardware_modules[i]->exec_size,
+            (void *)(uintptr_t)hardware_modules[i]->init_fn);
+    }
+    printf("linuxdrv_t2_hardware: link END %s result=%d\n",inputs[i].name,error);
+    return error;
+}
+static int finish_links(void)
+{
+    unsigned i,exports=0;
+    if(linked!=nitems(inputs) || linuxdrv_loader_module_count(hardware_ctx)!=4)return EIO;
+    for(i=0;i<nitems(inputs);i++)exports+=hardware_modules[i]->export_count;
+    if(exports!=64 || !hardware_modules[0]->refcount || !hardware_modules[1]->refcount ||
+        linuxdrv_module_unload(hardware_modules[0])!=LINUXDRV_ERR_BUSY ||
+        linuxdrv_module_unload(hardware_modules[1])!=LINUXDRV_ERR_BUSY)return EIO;
+    return physical_unowned();
+}
+static int initialize_one(unsigned i)
+{
+    int error;
+    if(!hardware_ctx || linked!=4 || i!=initialized || i>=nitems(inputs))return EINVAL;
+    printf("linuxdrv_t2_hardware: initializer BEGIN %s\n",inputs[i].name);
+    error=linuxdrv_module_init_run(hardware_modules[i]);
+    printf("linuxdrv_t2_hardware: initializer END %s result=%d\n",inputs[i].name,error);
+    if(!error)initialized++;
+    if(!error && i==1)error=verify_core_device();
+    if(!error && i==3) {
+        /* Device/card publication may finish on native or foreign workers.
+         * Missing asynchronous instances are pending, not an initializer
+         * failure that permits tearing down live callback owners. */
+        if(linuxdrv_pci_device_count() && linuxdrv_alsa_card_count() && linuxdrv_usb_controller_count())
+            printf("NATIVE_T2_HARDWARE_FOUR_INITIALIZERS_PCI_PCM_HCD_READY_APPLICATION_TESTS_PENDING\n");
+        else printf("NATIVE_T2_HARDWARE_FOUR_INITIALIZERS_RETURNED_SUCCESS_DEVICE_READINESS_PENDING\n");
     }
     return error;
 }
+static int hardware_ready_handler(SYSCTL_HANDLER_ARGS)
+{
+    int value;
+    if(!sx_try_slock(&hardware_state_lock))return EBUSY;
+    value=!closing && !last_error && hardware_ctx && initialized==4 &&
+        linuxdrv_pci_device_count() && linuxdrv_alsa_card_count() && linuxdrv_usb_controller_count();
+    sx_sunlock(&hardware_state_lock);
+    return sysctl_handle_int(oidp,&value,0,req);
+}
+static int start_hardware(void)
+{
+    unsigned i;int error=prepare_hardware();
+    for(i=0;!error && i<nitems(inputs);i++)error=link_one(i);
+    if(!error)error=finish_links();
+    for(i=0;!error && i<nitems(inputs);i++)error=initialize_one(i);
+    return error;
+}
+/* One synchronous operation per root write lets the controller persist its
+ * next-step record before entering potentially failing native/foreign code.
+ * Reads and unload never wait behind an in-progress step. */
+static int hardware_step_handler(SYSCTL_HANDLER_ARGS)
+{
+    int step,error;
+    if(!sx_try_slock(&hardware_state_lock))return EBUSY;
+    step=(int)(linked+initialized);
+    sx_sunlock(&hardware_state_lock);
+    error=sysctl_handle_int(oidp,&step,0,req);
+    if(error || !req->newptr)return error;
+    if(!sx_try_xlock(&hardware_state_lock))return EBUSY;
+    if(closing || !stepped_mode || !hardware_ctx || last_error ||
+        step!=(int)(linked+initialized)+1 || step<1 || step>8) {
+        sx_xunlock(&hardware_state_lock);return EINVAL;
+    }
+    if(step<=4) {
+        error=link_one(linked);
+        if(!error && step==4)error=finish_links();
+    } else error=initialize_one(initialized);
+    if(error) {
+        last_error=error;
+        printf("linuxdrv_t2_hardware: step=%d FAIL error=%d linked=%u initialized=%u; context retained for inspection\n",
+            step,error,linked,initialized);
+        /* Keep all code and resource owners live after a diagnostic failure.
+         * Explicit MOD_UNLOAD performs reverse cleanup after state capture. */
+    }
+    sx_xunlock(&hardware_state_lock);
+    return error ? EIO : 0;
+}
+SYSCTL_INT(_compat_linuxdrv,OID_AUTO,t2_hardware_stepped,CTLFLAG_RD,&stepped_mode,0,"Explicit diagnostic stepping mode");
+SYSCTL_PROC(_compat_linuxdrv,OID_AUTO,t2_hardware_step,CTLTYPE_INT|CTLFLAG_RW|CTLFLAG_MPSAFE,
+    NULL,0,hardware_step_handler,"I","Root writes exact next step: four links then four actual initializers");
 static int hardware_modevent(module_t mod __unused,int event,void *arg __unused)
 {
     int allowed=0,error;
-    if(event==MOD_UNLOAD)return stop_hardware();
+    if(event==MOD_UNLOAD) {
+        if(!sx_try_xlock(&hardware_state_lock))return EBUSY;
+        closing=1;error=stop_hardware();if(error)closing=0;
+        sx_xunlock(&hardware_state_lock);return error;
+    }
     if(event!=MOD_LOAD)return EOPNOTSUPP;
     TUNABLE_INT_FETCH("linuxdrv.t2_hardware_test",&allowed);
-    if(allowed!=1 || vm_guest!=VM_GUEST_NO)return EPERM;
-    error=start_hardware();last_error=error;
+    TUNABLE_INT_FETCH("debug.linuxdrv.t2_hardware_steps",&stepped_mode);
+    if(allowed!=1 || vm_guest!=VM_GUEST_NO || stepped_mode<0 || stepped_mode>1)return EPERM;
+    sx_xlock(&hardware_state_lock);
+    error=stepped_mode ? prepare_hardware() : start_hardware();last_error=error;
     if(error) {
         printf("linuxdrv_t2_hardware: FAIL error=%d linked=%u initialized=%u\n",error,linked,initialized);
         (void)stop_hardware();
     }
+    sx_xunlock(&hardware_state_lock);
     /* Keep the KLD and its context available when resource draining is busy. */
     return hardware_ctx || cleanup_failed ? 0 : error ? EIO : 0;
 }

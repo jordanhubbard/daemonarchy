@@ -254,8 +254,11 @@ static void *create_queue(const void *owner, const char *name, unsigned flags, i
 {
     struct queue *q;
     struct linuxdrv_callback_ref *lease = NULL;
-    /* No reclaim rescuer is implemented; do not accept WQ_MEM_RECLAIM. */
-    unsigned valid = A(WQ_UNBOUND) | A(WQ_HIGHPRI) | A(WQ_ORDERED);
+    /* Each queue reserves its own resident workers and task objects before
+     * publication. Queueing, execution and callback leases allocate nothing.
+     * Unlike a shared worker pool, this backend needs no on-demand rescuer:
+     * an admitted MEM_RECLAIM queue already owns an execution context. */
+    unsigned valid = A(WQ_UNBOUND) | A(WQ_HIGHPRI) | A(WQ_ORDERED) | A(WQ_MEM_RECLAIM);
     if (name == NULL || max_active < 0 || (flags & ~valid) ||
         ((flags & A(WQ_ORDERED)) && !(flags & A(WQ_UNBOUND)))) { reject(); return NULL; }
     if (!system && linuxdrv_callback_acquire(owner, &lease) != 0) { reject(); return NULL; }

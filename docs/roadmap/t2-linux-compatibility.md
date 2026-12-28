@@ -4869,15 +4869,178 @@ the native candidate KLD is
 This validates the build and guest admission refusal, not physical probe,
 physical admission or the active hardware cleanup paths.
 
-The Mac's new one-boot environment was staged from the previously qualified
-kernel/graphics environment. The candidate kernel passes symbol closure for
-all 47 retained modules with no unresolved symbols; all module and 13 firmware
-hashes match before staging. The original boot environment remains the
-persistent default, and the trial has a 600-second startup watchdog. Reboot
-was requested after an idle check, but SSH has not returned and no screen
-observation is available yet. The trial is unverified; no candidate compatibility module or physical T2
-takeover has run in this trial. Recovery and a working
-desktop must be established before any physical probe trial.
+## Physical kernel and admission checkpoint, 2026-12-27
+
+The first Mac trial reached the candidate root filesystem and enumerated native
+T2 USB devices, then returned to the original default through its unacknowledged
+600-second watchdog. The operator confirms that return was automatic. Its
+initial lack of hostname-based SSH is not proof of a kernel boot failure.
+
+A second trial with private startup observations, farm work disabled and direct
+external-Ethernet SSH reaches the matching kernel
+`601b290dbb9e7ec3e259b5a28d9e5b19cc7149d2c3cd8962818bbdeb70716552`.
+All 47 staged modules and all 45 loaded modules match retained hashes. A fresh,
+mapped native Wayland client and screenshot render through AMD `radeonsi navi14`,
+without llvmpipe. The authenticated SSH user starts that session with ConsoleKit
+and seatd after stopping the separately observed SDDM greeter. This is kernel,
+module, networking and renderer evidence, not a completed desktop/login or
+camera/audio application acceptance. The trial is acknowledged at 201.9 seconds
+of uptime; the original `default` remains the persistent recovery environment.
+The startup observer finds the normal SSH service already running, so its early
+SSH fallback is not credited as the established cause of restored access.
+
+The 47 base modules plus eight manual compatibility modules pass combined
+symbol closure (55 entries, zero unresolved symbols). All seven provider KLDs
+load and unload on the physical kernel. The hardware harness refuses both its
+default-disabled load and explicit activation while native BCE owns the T2:
+`EBUSY`, zero linked modules and zero initializers. Native ownership is unchanged;
+final provider unload and zero IBRS leases pass.
+
+A separate cold trial blacklists native BCE, preserves external Ethernet and
+stages only the eight pinned Linux/profile inputs. Its first actual admission
+attempt correctly refuses DMA with IBRS administratively disabled, before any
+initializer, then restores zero retained resources. After enabling and checking
+native IBRS, another load attempt loses SSH and restarts into the original
+kernel. No post-load marker or crash dump is recovered. Neither the failing
+operation nor any successful physical Linux initializer is established.
+No speaker or camera success is inferred from that attempt.
+
+## Stepped physical diagnostic candidate, 2026-12-27
+
+The manual harness now has an explicit diagnostic mode that prepares its pinned
+context without linking or initializing the Linux cohort. Root must write each
+exact next step: four module links, then four actual initializers. Operations
+are serialized; reads and unload refuse busy operations instead of waiting.
+Failures retain the existing cleanup protections. The controller can commit a
+private journal before each synchronous write, and private kernel logs report
+module mapping addresses for later symbolization. No addresses enter committed
+evidence. The ordinary full-load mode and all physical ownership/admission
+checks remain enabled; stepping is not a guest or mitigation bypass.
+
+The candidate passes strict kernel cross-compilation and native compilation.
+Its KLD is
+`ca3dd16974336552e81b85c66c6c93d6e6ec1df63f2951a6d682db15be8e2ee3`.
+A physical KVM host runs the real no-device cohort successfully with two virtual
+CPUs, including all links, three successful initializers, the expected VHCI
+deferral and final provider unload. A second two-CPU guest proves that the new
+harness refuses disabled, full and stepped guest activation, then completes the
+same real cohort regression and final provider unload. Its pristine image is
+`dea9569d52ff5d5ba6e9253db2db90d15c818efc8eda7a67a3cd82ecb3a33499`.
+These guest results establish admission refusal and the no-device regression.
+The following physical checkpoint extends that evidence; it does not establish
+speaker, camera or application acceptance.
+
+## Physical initialization and reclaim workqueues, 2026-12-27
+
+A later stepped trial with context retained for inspection executes all four
+real Linux module initializers successfully. Core PCI binding and the native
+USB host controller/root hub appear. Audio PCI probing fails, no Apple PCM
+appears, and USB device descriptor requests time out. The earlier post-step
+`ENXIO` was the harness's immediate readiness check, not a failing VHCI
+initializer. An explicit reverse unload of the real cohort and all seven
+providers succeeds, with zero resource owners and IBRS leases; a requested
+reboot restores the original default environment.
+
+Readiness now reports current PCI/card/HCD instances after successful
+initialization. Missing asynchronous instances remain pending rather than
+triggering automatic teardown of active callback owners. Root-only sequential
+stepping retains failed contexts for inspection and explicit reverse cleanup.
+The full-load path preserves its existing admission and mitigation checks.
+
+Disassembly of the pinned audio probe identifies its ordered, unbound
+`WQ_MEM_RECLAIM` queue request, which the compatibility layer rejected. The
+backend now admits that flag because each queue reserves resident workers and
+task objects before publication; queueing, callback lease acquisition and
+execution allocate nothing. This does not rely on a shared worker pool or
+create a rescue worker after memory is exhausted. A native FreeBSD test
+saturates eight workers on another queue, denies all bridge allocations after
+construction, and executes 128 real Linux ELF callbacks on the ordered reclaim
+queue with zero allocation attempts. Native ASan/UBSan and TSan runs pass.
+The native suite passes all 33 tests (10 executed, 23 cached).
+
+A fresh two-CPU KVM guest executes the native kernel's real Linux ELF ordered
+reclaim workqueue/IRQ fixture, the four-module link and no-device initializer
+regressions, all three physical-harness guest refusals and final provider
+unload. Its immutable pristine image is
+`36c1170ae29d80cbeadd7e076a87ef1635ceef0cbab7fffdd7bafa56fbda3368`.
+The new core provider is
+`3a9b262a9e9575490f1ad187b836e151132df03fb7c333102bd6d7013cde50b2`;
+the readiness/stepping harness is
+`4bd703b14c36c9e5e9c3fb1c06954c30c056cf01358308f62ca71efb67300514`.
+A 57-module physical bundle passes symbol closure with zero unresolved symbols.
+The Mac boots this bundle's matching kernel and passes both the native compiler/
+raw-clock guard fixture and ordered reclaim workqueue/IRQ fixture. All four
+links and initializers return zero; readiness remains pending with error zero.
+Audio now reads real microphone, codec and speaker latency data, then reports
+failed ALSA registration; its PCI probe returns `-EINVAL`. This does not
+establish the registration function's own return value. No Apple PCM is published. USB device
+descriptors still time out. Explicit reverse unload completes in 5.3 seconds,
+all seven providers unload, and IBRS leases return to zero. These observations
+qualify the reclaim queue progress and active cleanup on this target, not
+audible speakers or camera frames. Speaker/headphone/jack,
+camera/application/input, power/recovery and performance gates remain open.
+
+## ALSA class-device parent resolution, 2026-12-27
+
+Registration entry tracing and the pinned audio disassembly identify another
+bridge mismatch. The real driver supplies its `device_create` class anchor to
+`snd_card_new`; the native PCM publisher previously required a PCI endpoint.
+The publisher's initial PCI lookup returns no device before any PCM child is
+created. The driver's reported probe error does not identify the registration
+function's own return value.
+
+Core now exposes a sleepable parent lookup that acquires a separate canonical
+parent reference while serializing anchor withdrawal. It consults the native
+registry rather than dereferencing parent words writable by foreign code.
+ALSA retains the original parent and follows bounded, retained parent edges to
+its PCI ancestor. Publication and PCI pre-remove quiescing use that canonical
+PCI endpoint. Card destruction/quiescing release the independent anchor and
+PCI holds.
+
+A regression publishes a real Linux ELF callback-backed PCM through two class
+anchors, verifies the canonical PCI parent delivered to the backend, withdraws
+both anchors, and proves PCI storage remains retained until card cleanup.
+Other checks cover unknown and withdrawn anchors and a forged foreign parent
+word. Controller ASan/UBSan and native ASan/UBSan/TSan pass; all 33 native tests
+pass after the fixture initializes the synchronization runtime. The initial
+missing fixture initializer and a subsequent runner working-directory error
+are retained separately. Neither required a production implementation change.
+
+The native core provider is
+`a716582da58ff26283ca54010f7b441136d2851fd9fd237f7b7bc4ce3c476786`
+and ALSA is
+`a30e28928fa8241635151f75e3a9089969f011c66f38a6aac97dde19ace2a9d6`.
+Their 57-module physical bundle passes symbol closure. A fresh two-CPU KVM
+guest passes the full prior PCI/IRQ/ACPI/device-link, native PCM/jack/fault,
+USB, process-copy, debugfs and coherent-DMA/WC process-mapping regression,
+including final provider unload. It uses the original fixture's emulated PCI
+BAR backing and EDU DMA-mask settings and six GiB of admitted, locked guest
+memory. Its pristine image is
+`7e1862c0c4a6825b71ac1563595315d4992a6de858f37c2f06e2a3c8a77e3b0c`,
+unchanged after execution. Earlier incomplete emulated-hardware configurations
+and their failed runs remain retained separately. Physical qualification of
+the new class-parent path now passes on the Mac: the native publisher reaches
+five real T2 PCM streams. The first stream's channel initialization refuses
+implausible hardware geometry (a rate mask parsed as a rate, and 48,000 parsed
+as a channel count). The pinned headers contain a `subformats` field that the
+adapter's numeric field accesses omitted; checking only the structure size did
+not detect that layout error. The target also advertises Linux S24_LE samples,
+which require explicit native format handling. Correcting the measured fields
+and qualifying sample packing remain open; no PCM is retained or audible output
+claimed. USB descriptor timeouts also remain open. Explicit reverse cleanup
+completes in 9.1 seconds, every provider unloads, and IBRS leases return to zero.
+A requested reboot restores the persistent default environment.
+
+The 485-file private checkpoint archive retains the physical kernel trials,
+failed and passing guest configurations, native builds/tests/sanitizers, source
+manifests, artifact identities and cleanup observations. Native artifacts
+remain retained alongside the archive. Its SHA-256 is
+`c78ccfcb9ac7d6ba2fa431f994d7056112520770520181bae9290697f2c858be`,
+verified again on the native worker. Final documentation/source verification is
+retained separately to avoid a self-referential archive digest. Fresh Literate
+AI checks still report the existing BOOT-001 prerequisite, stale lock and
+receipt gates (three failures, two skips). These checks are not passing release
+or application acceptance.
 
 ## Native build artifact identities
 

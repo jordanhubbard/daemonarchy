@@ -377,3 +377,14 @@ cc_test(
     copts = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-pthread"],
     deps = [":linuxdrv_vm_host", "//pkgs/kernel/linuxdrv/loader:linuxdrv_test_fixture"],
 )
+
+# Linker allocation interception is qualified by the native FreeBSD worker.
+cc_test(
+    name = "linuxdrv_workqueue_reclaim_test",
+    size = "small",
+    srcs = ["linuxdrv_workqueue_reclaim_test.c"],
+    copts = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-pthread"],
+    linkopts = ["-Wl,--wrap=malloc", "-Wl,--wrap=calloc", "-Wl,--wrap=realloc"],
+    deps = [":linuxdrv_core_host", "//pkgs/kernel/linuxdrv/loader:linuxdrv_test_fixture"],
+    target_compatible_with = ["@platforms//os:freebsd"],
+)

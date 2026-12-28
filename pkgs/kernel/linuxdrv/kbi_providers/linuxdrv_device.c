@@ -547,6 +547,16 @@ int linuxdrv_device_info(const void *image,struct linuxdrv_device_info *out)
     if(!ready)return -19;if(!out)return -22;
     lock();d=find(image);if(d && d->references) { *out=d->info;error=0; }unlock();return error;
 }
+void *linuxdrv_device_parent_get(const void *image)
+{
+    struct device_entry *d;void *parent,*result;
+    if(!ready || !image || !sleepable())return NULL;
+    /* Withdrawal drops the anchor's parent hold under operations. Serialize
+     * that transition until our independent parent reference is acquired. */
+    enter();lock();d=find(image);parent=d && d->published ? d->parent : NULL;unlock();
+    result=parent ? linuxdrv_get_device(parent) : NULL;
+    leave();return result;
+}
 unsigned linuxdrv_device_count(void)
 { unsigned n;if(!ready)return 0;lock();n=count;unlock();return n; }
 unsigned linuxdrv_device_owner_count(void)

@@ -1,5 +1,6 @@
 /*- SPDX-License-Identifier: BSD-2-Clause */
 #include "../include/linuxdrv_pci.h"
+#include "../include/linuxdrv_alsa.h"
 #include "../loader/linuxdrv_test_fixture.h"
 #include "linuxdrv_abi_6_12_6_x86_64.h"
 #include <pthread.h>
@@ -51,10 +52,18 @@ static void basic(void)
     child=linuxdrv_device_create(c,d,0,NULL,"child");assert((intptr_t)child>0);
     assert(!linuxdrv_device_info(child,&info) && info.parent_id && !info.parent_external);
     assert(ptr(child,LDRV_ABI_DEVICE_PARENT)==d);
+    assert(linuxdrv_device_parent_get(child)==d);linuxdrv_put_device(d);
+    assert(!linuxdrv_device_parent_get(d) && !linuxdrv_device_parent_get((void *)0xdead));
+    { /* Foreign writes cannot redirect the authoritative parent chain. */
+        void *bad=(void *)0xdead;
+        memcpy((char *)child+LDRV_ABI_DEVICE_PARENT,&bad,sizeof(bad));
+        assert(linuxdrv_device_parent_get(child)==d);linuxdrv_put_device(d);
+    }
     assert(linuxdrv_get_device(d)==d);
     withdraw_error=-16;assert(linuxdrv_device_destroy_checked(c,254U<<20)==-16);
     assert(linuxdrv_device_count()==2);withdraw_error=0;
     linuxdrv_device_destroy(c,254U<<20);assert(linuxdrv_device_count()==2);
+    assert(!linuxdrv_device_parent_get(d));
     assert((intptr_t)linuxdrv_device_create(c,d,0,NULL,"removed parent")==-19);
     linuxdrv_put_device(d);assert(linuxdrv_device_count()==2);
     linuxdrv_device_destroy(c,0);assert(!linuxdrv_device_count());
@@ -78,9 +87,25 @@ static int lookup(uint32_t domain,uint8_t bus,uint8_t slot,uint8_t function,stru
 }
 static void pci_put(void *native) { assert(native==(void *)0x1234);pciputs++; }
 static const struct linuxdrv_pci_backend pci={.abi_version=LINUXDRV_PCI_BACKEND_ABI_VERSION,.struct_size=sizeof(pci),.lookup=lookup,.put=pci_put};
+static void *expected_pcm_parent;
+static unsigned pcm_published;
+static int pcm_publish(void *card,void *parent)
+{ assert(parent==expected_pcm_parent && linuxdrv_alsa_card_stream_count(card)==1);pcm_published++;return 0; }
+static int pcm_unpublish(void *card) { assert(card && pcm_published);pcm_published--;return 0; }
+static void pcm_period(struct linuxdrv_alsa_stream *s,void *cookie) { (void)s;(void)cookie; }
+static void pcm_fault(struct linuxdrv_alsa_stream *s,void *cookie,unsigned event) { (void)s;(void)cookie;(void)event; }
+static void pcm_jack(struct linuxdrv_alsa_jack *j,void *cookie) { (void)j;(void)cookie; }
+static int pcm_hook(int value) { assert(value==42);return 0; }
 static void pci_parent(void)
 {
-    void *c,*d,*image;struct linuxdrv_pci_dev *p;struct linuxdrv_device_info info;
+    void *c,*d,*image,*child,*card,*pcm,*ops[9]={0};unsigned i;
+    struct linuxdrv_pci_dev *p;struct linuxdrv_device_info info;
+    uint8_t elf[4096];char digest[65];struct linuxdrv_loader_ctx *ctx;
+    struct linuxdrv_loaded_module *module;
+    struct linuxdrv_symbol symbol={.name="pcm_parent_hook",.addr=(uintptr_t)(void *)&pcm_hook,.is_func=1};
+    struct linuxdrv_kbi_provider provider={.name="PCM parent test",.syms=&symbol,.sym_count=1};
+    struct linuxdrv_alsa_backend audio={LINUXDRV_ALSA_BACKEND_ABI_VERSION,sizeof(audio),pcm_publish,pcm_unpublish,pcm_period,pcm_fault,pcm_jack};
+    size_t length=build_synthetic_ko(elf,sizeof(elf),linuxdrv_host_elf_machine(),"pcm_parent","BSD","6.12.6 SMP","pcm_parent_hook",NULL);
     assert(!linuxdrv_pci_set_backend(&pci));
     assert(!linuxdrv_device_set_external_ops(linuxdrv_pci_device_ops()));
     p=linuxdrv_pci_get_domain_bus_and_slot(0,3,(4U<<3)|1U);assert(p);
@@ -91,10 +116,27 @@ static void pci_parent(void)
     linuxdrv_put_device(image);
     c=linuxdrv_class_create("pci child");assert((intptr_t)c>0);
     d=linuxdrv_device_create(c,image,0,NULL,"pci child");assert((intptr_t)d>0);
+    assert(linuxdrv_device_parent_get(d)==image);linuxdrv_put_device(image);
     assert(!linuxdrv_device_info(d,&info) && info.parent_external && !info.parent_id);
+    /* The real T2 driver passes a class anchor to snd_card_new, not pci_dev.
+     * Follow two authoritative parent edges and publish under canonical PCI. */
+    child=linuxdrv_device_create(c,d,1,NULL,"audio child");assert((intptr_t)child>0);
+    assert(!linuxdrv_alsa_set_backend(&audio));expected_pcm_parent=p;
+    ctx=linuxdrv_loader_ctx_create(12);assert(ctx);
+    assert(!linuxdrv_loader_register_provider(ctx,&provider));linuxdrv_sha256_hex(elf,length,digest);
+    assert(!linuxdrv_loader_allow_sha256(ctx,digest));assert(!linuxdrv_elf_load_buffer(ctx,elf,length,"",0,&module));
+    for(i=0;i<9;i++)if(i!=2 && i!=7)ops[i]=module->exec_base;
+    assert(!linuxdrv_snd_card_new(child,-1,"nested parent",NULL,0,&card));
+    assert(!linuxdrv_snd_pcm_new(card,"nested PCM",0,1,0,&pcm));
+    linuxdrv_snd_pcm_set_ops(pcm,0,ops);
+    assert(!linuxdrv_snd_card_register(card) && pcm_published==1);
     linuxdrv_pci_dev_put(p);assert(!pciputs && linuxdrv_pci_set_backend(NULL)==-16);
     assert(linuxdrv_device_set_external_ops(NULL)==-16);
-    linuxdrv_device_destroy(c,0);linuxdrv_class_destroy(c);
+    linuxdrv_device_destroy(c,1);linuxdrv_device_destroy(c,0);linuxdrv_class_destroy(c);
+    assert(!pciputs && linuxdrv_pci_set_backend(NULL)==-16);
+    assert(!linuxdrv_snd_card_free(card) && !pcm_published);
+    assert(!linuxdrv_alsa_reset_runtime());
+    assert(!linuxdrv_module_unload(module) && !linuxdrv_loader_ctx_destroy(ctx));
     assert(pcilookups==1 && pciputs==1 && !linuxdrv_pci_device_count());
     assert(!linuxdrv_device_set_external_ops(NULL));assert(!linuxdrv_pci_set_backend(NULL));
 }
@@ -164,6 +206,7 @@ static void module_owner(void)
 }
 int main(void)
 {
+    assert(!linuxdrv_sync_runtime_init());
     assert(!linuxdrv_namespace_init() && !linuxdrv_namespace_set_backend(&classes));
     assert(!linuxdrv_device_init() && !linuxdrv_device_set_backend(&model));
     basic();pci_parent();concurrent();external_withdrawal();module_owner();
@@ -172,6 +215,7 @@ int main(void)
     { void *c=linuxdrv_class_create("absent");assert((intptr_t)c>0);
       assert((intptr_t)linuxdrv_device_create(c,NULL,0,NULL,"absent")==-38);linuxdrv_class_destroy(c); }
     assert(!linuxdrv_device_fini() && !linuxdrv_namespace_fini());
+    assert(linuxdrv_sync_quiescent());
     puts("PASS: real device images/publication, retained class/parent lifetime, PCI canonical parent holds, rollback, concurrency and module-exit/failed-init cleanup");
     return 0;
 }

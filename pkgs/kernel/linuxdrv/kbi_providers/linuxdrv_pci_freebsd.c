@@ -99,6 +99,7 @@ static int binary_attach(device_t dev)
         device_printf(dev,"foreign probe failed (%d); retaining binding for cleanup\n",error);
         return 0;
     }
+    if(error)device_printf(dev,"foreign probe failed (%d)\n",error);
     return error<0 ? -error : error;
 }
 static int binary_detach(device_t dev)

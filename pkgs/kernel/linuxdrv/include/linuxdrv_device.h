@@ -46,6 +46,10 @@ void linuxdrv_device_destroy(const void *,uint32_t);
 int linuxdrv_device_destroy_checked(const void *,uint32_t);
 void *linuxdrv_get_device(const void *);
 void linuxdrv_put_device(const void *);
+/* Sleepable: return one retained canonical parent of a published anchor.
+ * Uses the native registry, never a parent pointer read from foreign memory.
+ * NULL means unknown/withdrawn anchor or no parent; release with put_device. */
+void *linuxdrv_device_parent_get(const void *);
 /* The selected modules treat the returned link as opaque. Managed return
  * values are borrowed; STATELESS additions each require a matching deletion. */
 void *linuxdrv_device_link_add_for(const void *,const void *,const void *,unsigned);

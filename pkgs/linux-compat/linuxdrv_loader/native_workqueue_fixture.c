@@ -105,7 +105,7 @@ int init_module(void)
 {
     struct work *heap;
     unsigned i;
-    queue = alloc_workqueue("foreign-%u", LDRV_ABI_WQ_UNBOUND | LDRV_ABI_WQ_ORDERED, 1, 42);
+    queue = alloc_workqueue("foreign-%u", LDRV_ABI_WQ_UNBOUND | LDRV_ABI_WQ_ORDERED | LDRV_ABI_WQ_MEM_RECLAIM, 1, 42);
     if (!queue) return -12;
     /* Leave the allocated queue to the loader after failed initialization. */
     if (fixture_init_fail()) return -5;

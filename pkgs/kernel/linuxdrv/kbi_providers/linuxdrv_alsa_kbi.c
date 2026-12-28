@@ -68,7 +68,7 @@ struct linuxdrv_alsa_jack {
     struct linuxdrv_alsa_jack *next;
 };
 struct alsa_card {
-    void *object,*parent,*owner_site,*pci_reference;
+    void *object,*parent,*owner_site,*pci_reference,*parent_reference;
     unsigned references;
     int published,publishing,closing,retired,free_busy;
     const struct linuxdrv_alsa_backend *backend;
@@ -302,11 +302,26 @@ static void destroy_card(void *arg)
         ldrv_free(j->object);ldrv_free(j);
     }
     if(c->pci_reference)linuxdrv_pci_dev_put(c->pci_reference);
+    if(c->parent_reference)linuxdrv_put_device(c->parent_reference);
     if(c->cleanup) linuxdrv_cleanup_put(c->cleanup);
     ldrv_free(c->object);ldrv_free(c);
 }
 static int attach_cleanup(struct alsa_card *c,struct linuxdrv_callback_ref *lease)
 { return c->cleanup ? 0 : linuxdrv_callback_add_cleanup(lease,destroy_card,c,&c->cleanup); }
+static void *pci_parent_get(void *parent)
+{
+    void *pci=linuxdrv_pci_dev_get(parent),*image,*next;unsigned depth=0;
+    if(pci)return pci;
+    image=linuxdrv_device_parent_get(parent);
+    while(image && depth++<64) {
+        pci=linuxdrv_pci_dev_get(image);
+        next=pci ? NULL : linuxdrv_device_parent_get(image);
+        linuxdrv_put_device(image);image=next;
+        if(pci)return pci;
+    }
+    if(image)linuxdrv_put_device(image);
+    return NULL;
+}
 int linuxdrv_alsa_set_backend(const struct linuxdrv_alsa_backend *b)
 {
     int error=0,registered;
@@ -337,7 +352,8 @@ int linuxdrv_snd_card_new(void *parent,int index,const char *id,void *owner,int 
     lock();if(closing(site)||closing(owner)||backend_changing) error=-16;
     if(!error) { c->next=cards;cards=c;c->references=1;transactions++; }unlock();
     if(error) { ldrv_free(c->object);ldrv_free(c);return error; }
-    c->pci_reference=linuxdrv_pci_dev_get(parent);
+    c->parent_reference=linuxdrv_get_device(parent);
+    c->pci_reference=pci_parent_get(parent);
     if(!linuxdrv_callback_acquire(site,&lease))error=attach_cleanup(c,lease);
     lock();c->references--;transactions--;unlock();
     linuxdrv_callback_release(lease);
@@ -440,10 +456,39 @@ int linuxdrv_snd_card_register(void *object)
     struct alsa_card *c;struct alsa_pcm *p;struct linuxdrv_alsa_stream *s;
     const struct linuxdrv_alsa_backend *b;
     unsigned i;int error=0,rollback=0;
+#ifdef _KERNEL
+    printf("linuxdrv_alsa: card registration BEGIN\n");
+#endif
     lock();c=find_card(object);
-    if(!c || c->published || c->publishing || c->closing || c->references || !c->pcms) { unlock();return -22; }
-    if(!backend) { unlock();return -38; }
-    if(ldrv_ptr(c->object,A(SND_CARD_PRIVATE_FREE)) || unsupported_jack_cleanup(c)) { unlock();return -38; }
+    if(!c || c->published || c->publishing || c->closing || c->references || !c->pcms) {
+#ifdef _KERNEL
+        const char *reason=!c ? "unknown card" : c->published ? "already published" :
+            c->publishing ? "publication in progress" : c->closing ? "closing" :
+            c->references ? "active references" : "no PCM devices";
+#endif
+        unlock();
+#ifdef _KERNEL
+        printf("linuxdrv_alsa: card registration refused: %s\n",reason);
+#endif
+        return -22;
+    }
+    if(!backend) {
+        unlock();
+#ifdef _KERNEL
+        printf("linuxdrv_alsa: card registration has no native backend\n");
+#endif
+        return -38;
+    }
+    if(ldrv_ptr(c->object,A(SND_CARD_PRIVATE_FREE)) || unsupported_jack_cleanup(c)) {
+        unsigned card_cleanup=ldrv_ptr(c->object,A(SND_CARD_PRIVATE_FREE))!=NULL;
+        unlock();
+#ifdef _KERNEL
+        printf("linuxdrv_alsa: unsupported %s private cleanup\n",card_cleanup ? "card" : "jack");
+#else
+        (void)card_cleanup;
+#endif
+        return -38;
+    }
     for(p=c->pcms;p && !error;p=p->next) for(s=p->streams;s && !error;s=s->next) {
         struct op_set *ops=&p->ops[s->direction];
         if(ops->error)error=ops->error;
@@ -451,9 +496,15 @@ int linuxdrv_snd_card_register(void *object)
             if(!ops->fn[required_ops[i]] || !ops->lease[required_ops[i]])error=-38;
         s->nonatomic=*((uint8_t *)p->object+A(SND_PCM_NONATOMIC))!=0;
     }
-    if(error) { unlock();return error; }
+    if(error) {
+        unlock();
+#ifdef _KERNEL
+        printf("linuxdrv_alsa: card callback validation failed (%d)\n",error);
+#endif
+        return error;
+    }
     b=backend;c->backend=b;c->publishing=1;c->references++;unlock();
-    error=b->publish(object,c->parent);
+    error=b->publish(object,c->pci_reference ? c->pci_reference : c->parent);
     if(error)rollback=b->unpublish(object);
     lock();c->publishing=0;c->references--;
     c->published=!error || rollback!=0;
@@ -499,6 +550,7 @@ static int quiesce_card(void *object,struct alsa_card **result)
     c->retired=1;unlock();
     for(p=c->pcms;p;p=p->next) { release_ops(&p->ops[0]);release_ops(&p->ops[1]); }
     if(c->pci_reference) { linuxdrv_pci_dev_put(c->pci_reference);c->pci_reference=NULL; }
+    if(c->parent_reference) { linuxdrv_put_device(c->parent_reference);c->parent_reference=NULL; }
     *result=c;return 0;
 }
 static int prepare_pci_client(void *device)
