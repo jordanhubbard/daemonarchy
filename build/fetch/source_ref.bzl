@@ -31,7 +31,15 @@ def _acquire(rctx, tool, meta):
             _run(rctx, [tool, "unlz", archive, "dl/archive.tar"], "lzip decode")
             archive = "dl/archive.tar"
             typ = "tar"
-        rctx.extract(archive, output = "tree", stripPrefix = meta.get("strip_prefix", ""), type = typ)
+        if meta.get("tar_extract"):
+            # tar(1) keeps file names as bytes; Bazel's extractor (Java) cannot create a name that is not valid UTF-8 (the Go tree's
+            # test/fixedbugs/issue27836.dir), whatever the worker's locale.
+            prefix = meta.get("strip_prefix", "")
+            strip = len([p for p in prefix.split("/") if p]) if prefix else 0
+            rctx.execute(["mkdir", "-p", "tree"])
+            _run(rctx, [rctx.which("tar"), "-xf", archive, "-C", "tree", "--strip-components=%d" % strip], "tar extract", 3600)
+        else:
+            rctx.extract(archive, output = "tree", stripPrefix = meta.get("strip_prefix", ""), type = typ)
         rctx.delete("dl")
     elif kind == "file":
         # a single file pinned by sha256 and kept as it is (a vendor's self-extracting archive), as tree/<name>
