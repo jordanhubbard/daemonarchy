@@ -1193,10 +1193,8 @@ def main():
             for k, v in sorted(mfiles_by_arch[a].items()):
                 b.append("        %s: %s," % (q(k), q(v)))
             b.append("    },")
-            b.append("    headers = {")
-            for h, ls in sorted(kheaders[a].items()):
-                b.append("        %s: %s," % (q(h), q("\n".join(ls))))
-            b.append("    },")
+            # The opt_*.h files come from the kernel's own kernel_gen: the modules and the kernel cannot differ in options.
+            b.append('    gen = "//pkgs/kernel/core:kernel_%s_gen",' % a)
             b.append('    visibility = ["//visibility:public"],')
             b.append(")")
             b.append("")

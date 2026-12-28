@@ -1,0 +1,45 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+
+package(default_visibility = ["//visibility:public"])
+
+# daemonarchy-first-boot: what the installed system does once on its first boot, and the clock floor on every boot (replaces the 1.6.x
+# daemonarchy_clock and the answers' half of daemonarchy_greeting). etc/rc.d/daemonarchy_first_boot is its ten lines of rc(8) glue.
+exports_files(["rc.d/daemonarchy_first_boot"])
+
+_LINKOPTS = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []})
+_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []})
+
+# play_cue(name): the one call the configurator and the first boot share with the sound slice (the body is that slice's).
+cc_library(
+    name = "chime",
+    srcs = ["chime.cc"],
+    hdrs = ["chime.h"],
+    copts = ["-std=c++17", "-Wall", "-Wextra"],
+)
+
+cc_library(
+    name = "first_boot_lib",
+    srcs = ["first_boot.cc"],
+    hdrs = ["first_boot.h"],
+    copts = ["-std=c++17", "-Wall", "-Wextra"],
+    deps = [":chime"],
+)
+
+cc_binary(
+    name = "daemonarchy-first-boot",
+    srcs = ["main.cc"],
+    copts = ["-std=c++17", "-Wall", "-Wextra"],
+    deps = [":first_boot_lib"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)
+
+cc_test(
+    name = "first_boot_test",
+    srcs = ["first_boot_test.cc"],
+    copts = ["-std=c++17", "-Wall", "-Wextra"],
+    deps = [":first_boot_lib"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)

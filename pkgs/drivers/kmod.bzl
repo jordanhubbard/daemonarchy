@@ -437,6 +437,13 @@ def _kdir_impl(ctx):
     sysroot = ctx.file.sysroot.dirname
     out = ctx.actions.declare_directory(ctx.label.name)
     cmds = _tool_prelude(ctx) + ['S="$X/%s"' % sysroot, 'D="$X/%s"' % out.path, "export LC_ALL=C", 'mkdir -p "$D"', 'cd "$D"']
+    gen_in = []
+    if ctx.attr.gen:
+        # The opt_*.h files are the ones config(8) wrote for the kernel that these modules are loaded into (kernel_gen), not a
+        # copy: a module's structure layouts (locks, bufs, usb, wlan) follow the kernel's options, so the two cannot differ.
+        gen = ctx.attr.gen[DefaultInfo].files.to_list()[0]
+        gen_in = [gen]
+        cmds.append('for f in "$X/%s"/opt_*.h; do cp "$f" .; done' % gen.path)
     for h, c in sorted(ctx.attr.headers.items()):
         if c:
             cmds.append("printf '%%s\\n' %s > %s" % (_q(c), _q(h)))
@@ -451,7 +458,7 @@ def _kdir_impl(ctx):
     ctx.actions.write(sf, "\n".join(cmds) + "\n")
     ctx.actions.run(
         outputs = [out],
-        inputs = depset(ctx.files.sys + [ctx.file.sysroot, sf], transitive = [_tool_inputs(ctx)]),
+        inputs = depset(ctx.files.sys + [ctx.file.sysroot, sf] + gen_in, transitive = [_tool_inputs(ctx)]),
         executable = tb.sh,
         arguments = [sf.path],
         mnemonic = "KernelBuildDir",
@@ -462,6 +469,7 @@ def _kdir_impl(ctx):
 kernel_build_dir = rule(
     implementation = _kdir_impl,
     attrs = dict(_tool_attrs(), **{
+        "gen": attr.label(doc = "The kernel_gen target of the kernel the modules are built for: its opt_*.h files are this directory's."),
         "headers": attr.string_dict(),
         "m_files": attr.string_dict(),
         "sys": attr.label(default = "@systree//:all", allow_files = True),

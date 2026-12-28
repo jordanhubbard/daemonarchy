@@ -21,13 +21,14 @@ _LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link(_TLS_LIBS)[1], "//cond
 
 cc_library(
     name = "engine",
-    srcs = ["cc/config.cc", "cc/plan.cc", "cc/cli.cc", "cc/apply.cc", "cc/inventory.cc", "cc/manifests.cc", "cc/frontend.cc", "cc/interview.cc", "cc/migrate.cc", "cc/job.cc"],
-    hdrs = ["cc/model.h", "cc/config.h", "cc/plan.h", "cc/cli.h", "cc/apply.h", "cc/inventory.h", "cc/manifests.h", "cc/frontend.h", "cc/interview.h", "cc/migrate.h", "cc/job.h"],
+    srcs = ["cc/config.cc", "cc/plan.cc", "cc/cli.cc", "cc/apply.cc", "cc/inventory.cc", "cc/manifests.cc", "cc/frontend.cc", "cc/interview.cc", "cc/migrate.cc", "cc/job.cc", "cc/screens.cc", "cc/first_boot_step.cc", "cc/answers.cc"],
+    hdrs = ["cc/model.h", "cc/config.h", "cc/plan.h", "cc/cli.h", "cc/apply.h", "cc/inventory.h", "cc/manifests.h", "cc/frontend.h", "cc/interview.h", "cc/migrate.h", "cc/job.h", "cc/screens.h", "cc/first_boot_step.h", "cc/answers.h"],
     includes = ["cc"],
     copts = ["-std=c++20", "-Wall"],
     deps = [
         "//pkgs/sysutils/daemonarchy-pkg/dnix:dnix",
         "//system/farmd-cpp:farmd_core",   # FarmClient and attach_task: installs run as farmd jobs
+        "//pkgs/sysutils/daemonarchy-first-boot:first_boot_lib",   # the first-boot answers file format and play_cue
     ],
 )
 
@@ -73,6 +74,33 @@ cc_test(
 cc_test(
     name = "interview_test",
     srcs = ["cc/interview_test.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = [":engine"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)
+
+cc_test(
+    name = "answers_test",
+    srcs = ["cc/answers_test.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = [":engine"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)
+
+cc_test(
+    name = "screens_test",
+    srcs = ["cc/screens_test.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = [":engine"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)
+
+cc_test(
+    name = "first_boot_step_test",
+    srcs = ["cc/first_boot_step_test.cc"],
     copts = ["-std=c++20", "-Wall"],
     deps = [":engine"],
     linkopts = _LINKOPTS,

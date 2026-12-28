@@ -2927,6 +2927,7 @@ WORLD_MEMBERS = [
     "//pkgs/sysutils/cxgbetool:cxgbetool",
     "//pkgs/sysutils/daemon:daemon",
     "//pkgs/sysutils/daemonarchy-debug:daemonarchy-debug",
+    "//pkgs/sysutils/daemonarchy-first-boot:daemonarchy-first-boot",
     "//pkgs/sysutils/daemonarchy-install:daemonarchy-install",
     "//pkgs/sysutils/daemonarchy-pkg/dnix:daemonarchy-pkg",
     "//pkgs/sysutils/daemonarchy-pkg/dnix:daemonarchy-pkg-helper",
