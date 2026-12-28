@@ -110,8 +110,8 @@ exports_files(glob(["live/*"]))
             "//release:live/fsck": "etc/rc.d/fsck:555",
             "//release:live/liveroot": "etc/rc.d/liveroot:755",
             "//release:live/farmd.json": "etc/farmd/farmd.json:644",
-            "//release:live/live-session": "usr/local/libexec/daemonarchy-installer/live-session:755",
-            "//release:live/live-shell": "usr/local/libexec/daemonarchy-installer/live-shell:755",
+            "//pkgs/sysutils/daemonarchy-live:daemonarchy-live": "usr/local/libexec/daemonarchy-installer:755",
+            "//pkgs/sysutils/daemonarchy-live:daemonarchy-live-shell": "usr/local/libexec/daemonarchy-installer:755",
         },
         dirs = {
             # the mount points and run-time directories the base system has before the first boot (no package installs them)

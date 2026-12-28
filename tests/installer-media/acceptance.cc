@@ -14,8 +14,8 @@
 // The fake Windows disk: GPT with an ESP (FAT32, EFI/Microsoft/Boot/bootmgfw.efi), an MSR and an NTFS partition. bootmgfw.efi is fakeos.c, a UEFI
 // program that prints FAKE-WINDOWS-BOOT-MANAGER. "Windows Boot Manager" is Boot0005, first in BootOrder; the medium's own entry (the one the firmware
 // makes for it) follows, so the firmware reaches the medium once Windows' boot manager fails, as a one-time boot choice would.
-// External tools: qemu-system-x86_64, OVMF (OVMF_CODE_4M.fd, OVMF_VARS_4M.fd), sgdisk, mkfs.vfat, mkntfs, mtools, clang and lld-link, ssh, and
-// virt-fw-vars (virt-firmware) to write and read the NVRAM. A test tool: it is not part of the product.
+// External tools: qemu-system-x86_64, OVMF (OVMF_CODE_4M.fd, OVMF_VARS_4M.fd), sgdisk, mkfs.vfat, mkntfs, mtools, clang and lld-link, ssh. The NVRAM is
+// written and read by varstore.cc (this directory), so no Python is involved. A test tool: it is not part of the product.
 #include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
@@ -40,6 +40,8 @@
 #include <thread>
 #include <vector>
 
+#include "tests/installer-media/varstore.h"
+
 namespace {
 
 using Clock = std::chrono::steady_clock;
@@ -47,7 +49,6 @@ using Argv = std::vector<std::string>;
 
 const char *CODE = "/usr/share/OVMF/OVMF_CODE_4M.fd";
 const char *VARS = "/usr/share/OVMF/OVMF_VARS_4M.fd";
-const char *GLOBAL_GUID = "8be4df61-93ca-11d2-aa0d-00e098032b8c";
 
 std::ofstream g_log;
 void say(const std::string &m) {
@@ -86,12 +87,6 @@ void must(const Argv &argv) {
   if (run(argv) != 0) { std::string s; for (auto &a : argv) s += a + " "; die("failed: " + s); }
 }
 
-std::string hex(const std::string &b) {
-  static const char *d = "0123456789abcdef";
-  std::string o;
-  for (unsigned char c : b) { o += d[c >> 4]; o += d[c & 15]; }
-  return o;
-}
 std::string unhex(const std::string &h) {
   std::string o;
   for (size_t i = 0; i + 1 < h.size(); i += 2) o += (char)std::stoi(h.substr(i, 2), nullptr, 16);
@@ -136,24 +131,12 @@ std::string windows_option(const std::string &puid, uint64_t start, uint64_t siz
   return load_option("Windows Boot Manager", hd + fp + path + DP_END);
 }
 
-std::string json_vars(const std::vector<std::tuple<std::string, std::string>> &v) {
-  std::string j = "{\"version\": 2, \"variables\": [";
-  for (size_t i = 0; i < v.size(); i++)
-    j += std::string(i ? ", " : "") + "{\"name\": \"" + std::get<0>(v[i]) + "\", \"guid\": \"" + GLOBAL_GUID + "\", \"attr\": 7, \"data\": \"" + hex(std::get<1>(v[i])) + "\"}";
-  return j + "]}";
-}
-
-// The firmware variables of an NVRAM file: name -> raw bytes (through virt-fw-vars --output-json).
+// The firmware variables of an NVRAM file: name -> raw bytes.
 std::map<std::string, std::string> nvram_vars(const std::string &file) {
-  std::string out;
-  if (run({"virt-fw-vars", "-i", file, "--output-json", "/dev/stdout"}, &out) != 0) die("virt-fw-vars could not read " + file);
   std::map<std::string, std::string> m;
-  std::regex obj("\\{[^{}]*\\}"), name("\"name\":\\s*\"([^\"]+)\""), data("\"data\":\\s*\"([0-9a-fA-F]*)\"");
-  for (std::sregex_iterator it(out.begin(), out.end(), obj), end; it != end; ++it) {
-    std::string o = it->str();
-    std::smatch a, b;
-    if (std::regex_search(o, a, name) && std::regex_search(o, b, data)) m[a[1]] = unhex(b[1]);
-  }
+  try {
+    for (auto &kv : varstore::read(file)) m[kv.first] = kv.second.data;
+  } catch (const std::exception &e) { die(std::string("cannot read the NVRAM ") + file + ": " + e.what()); }
   return m;
 }
 // BootOrder as (Boot####, description).
@@ -313,11 +296,13 @@ std::string learn_stick_entry(Fixture &f, const std::string &image) {
   die("the firmware made no boot entry for the medium");
 }
 void make_nvram(Fixture &f, const std::string &stick) {
-  std::string j = f.work + "/nvram.json";
   std::string bo;
   put(bo, 5, 2); put(bo, 1, 2);   // BootOrder: Boot0005 (Windows), Boot0001 (the medium)
-  std::ofstream(j) << json_vars({{"Boot0005", windows_option(f.puid, f.esp_start, f.esp_end - f.esp_start + 1)}, {"Boot0001", stick}, {"BootOrder", bo}});
-  must({"virt-fw-vars", "-i", VARS, "-o", f.nvram, "--set-json", j});
+  varstore::Variable w{varstore::global_guid(), varstore::ATTR_NV_BS_RT, windows_option(f.puid, f.esp_start, f.esp_end - f.esp_start + 1)};
+  varstore::Variable m{varstore::global_guid(), varstore::ATTR_NV_BS_RT, stick};
+  varstore::Variable o{varstore::global_guid(), varstore::ATTR_NV_BS_RT, bo};
+  try { varstore::write(VARS, f.nvram, {{"Boot0005", w}, {"Boot0001", m}, {"BootOrder", o}}); }
+  catch (const std::exception &e) { die(std::string("cannot write the NVRAM: ") + e.what()); }
 }
 
 // ---- the installer's dialogs ----

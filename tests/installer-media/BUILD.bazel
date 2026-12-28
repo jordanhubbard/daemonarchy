@@ -1,13 +1,31 @@
-load("@rules_cc//cc:defs.bzl", "cc_test")
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
 
 # The installer medium's acceptance test (docs/roadmap/installer-media.md): the real interactive installer under QEMU/OVMF with a fake Windows disk.
-# It needs QEMU, OVMF, sgdisk, mtools, mkntfs, clang with lld-link and virt-fw-vars on the host and takes about an hour, so it is manual and never
-# part of //...: bazel test --config=freebsd-amd64 //tests/installer-media:acceptance --test_arg=--image=/abs/path/image.img --test_arg=--work=/abs/scratch --test_arg=all
+# It needs QEMU, OVMF, sgdisk, mtools, mkntfs and clang with lld-link on the host and takes about an hour, so it is manual and never part of //...:
+# bazel test --config=freebsd-amd64 //tests/installer-media:acceptance --test_arg=--image=/abs/path/image.img --test_arg=--work=/abs/scratch --test_arg=all
+# The firmware's variable store is written and read by :varstore: no Python is involved.
+
+cc_library(
+    name = "varstore",
+    srcs = ["varstore.cc"],
+    hdrs = ["varstore.h"],
+    copts = ["-std=c++17", "-Wall", "-Wextra"],
+    includes = ["../.."],
+)
+
+cc_test(
+    name = "varstore_test",
+    srcs = ["varstore_test.cc"],
+    copts = ["-std=c++17", "-Wall", "-Wextra"],
+    deps = [":varstore"],
+)
+
 cc_test(
     name = "acceptance",
     srcs = ["acceptance.cc"],
     copts = ["-std=c++17", "-Wall", "-Wextra"],
     data = ["fakeos.c"],
+    deps = [":varstore"],
     tags = ["manual", "exclusive", "external", "no-sandbox"],
     timeout = "eternal",
     args = ["--fakeos", "tests/installer-media/fakeos.c"],

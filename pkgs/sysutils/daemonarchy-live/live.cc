@@ -1,0 +1,129 @@
+// daemonarchy-live: the installer medium's console session. getty starts it as the login program of the console (gettytab "live", autologin as root).
+//
+// It runs the installer (`daemonarchy-install interactive --bsddialog`, the work and the dialogs are the installer's) and owns what happens around it:
+//  - on a vt console it moves the user to its own terminal (ttyv1) so that the messages other writers send to the console terminal (ttyv0, where
+//    /dev/console is) cannot be drawn over the screens; the serial console has one terminal only (the kernel messages are muted at boot, see loader.conf);
+//  - the installer's exit status decides what is said: 0 is INSTALL SUCCEEDED and a restart (only after Enter, so that the medium can be removed first),
+//    anything else is INSTALL FAILED with its status and a menu: try again, a shell, remote debugging (`daemonarchy-debug listen`), restart;
+//  - Ctrl-C while the installer runs leaves it for a shell, as it always did.
+// Nothing here says "installed" for anything but an installer that exited 0.
+#include <fcntl.h>
+#include <signal.h>
+#include <sys/ioctl.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+#ifdef __FreeBSD__
+#include <sys/consio.h>
+#endif
+
+#include <cctype>
+#include <cerrno>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <vector>
+
+namespace {
+
+volatile sig_atomic_t g_int = 0;
+void on_int(int) { g_int = 1; }
+
+int run(const std::vector<std::string> &argv, std::string *out = nullptr, bool dialog = false) {
+  int p[2] = {-1, -1};
+  if (out && pipe(p) != 0) return -1;
+  fflush(nullptr);
+  pid_t pid = fork();
+  if (pid < 0) return -1;
+  if (pid == 0) {
+    signal(SIGINT, SIG_DFL);
+    if (out) {
+      if (dialog) { close(p[0]); if (p[1] != 3) { dup2(p[1], 3); close(p[1]); } }   // bsddialog draws on stdout; the answer comes back on fd 3
+      else { dup2(p[1], 1); close(p[0]); close(p[1]); }
+    }
+    std::vector<char *> a;
+    for (auto &s : argv) a.push_back(const_cast<char *>(s.c_str()));
+    a.push_back(nullptr);
+    execvp(a[0], a.data());
+    _exit(127);
+  }
+  if (out) {
+    close(p[1]);
+    char b[1024];
+    ssize_t n;
+    out->clear();
+    while ((n = read(p[0], b, sizeof b)) > 0 || (n < 0 && errno == EINTR)) if (n > 0) out->append(b, (size_t)n);
+    close(p[0]);
+  }
+  int st = 0;
+  while (waitpid(pid, &st, 0) < 0 && errno == EINTR) {
+    if (g_int) kill(pid, SIGINT);
+  }
+  return WIFEXITED(st) ? WEXITSTATUS(st) : 128 + (WIFSIGNALED(st) ? WTERMSIG(st) : 0);
+}
+
+[[noreturn]] void shell() {
+  puts("\nA shell. `reboot` restarts; `daemonarchy-debug listen` opens remote debugging; `daemonarchy-live` starts the installer session again.");
+  execl("/bin/sh", "sh", (char *)nullptr);
+  _exit(127);
+}
+
+void own_terminal() {
+#ifdef __FreeBSD__
+  const char *t = ttyname(0);
+  if (t && strncmp(t, "/dev/ttyv", 9) == 0 && t[9] >= '0' && t[9] <= '9') {
+    int vt = atoi(t + 9) + 1;
+    ioctl(0, VT_ACTIVATE, vt);
+  }
+#endif
+}
+
+std::string menu(const std::string &text, const std::vector<std::pair<std::string, std::string>> &items) {
+  std::vector<std::string> a = {"bsddialog", "--output-fd", "3", "--menu", text, "0", "0", std::to_string(items.size())};
+  for (auto &i : items) { a.push_back(i.first); a.push_back(i.second); }
+  std::string out;
+  if (run(a, &out, true) != 0) return "";
+  while (!out.empty() && isspace((unsigned char)out.back())) out.pop_back();
+  return out;
+}
+
+}  // namespace
+
+int main(int, char **) {
+#ifdef LIVE_SHELL_ONLY
+  // the second console terminal of the medium: a root shell, nothing else (gettytab "liveshell")
+  setenv("PATH", "/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/sbin:/usr/local/bin", 1);
+  shell();
+#endif
+  setenv("PATH", "/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/sbin:/usr/local/bin", 1);
+  if (!getenv("TERM") || !*getenv("TERM")) setenv("TERM", "vt100", 1);
+  run({"mount", "-u", "-o", "rw", "/"});
+  run({"ifconfig", "lo0", "inet", "127.0.0.1", "netmask", "255.0.0.0", "up"});
+  own_terminal();
+  struct sigaction sa;
+  memset(&sa, 0, sizeof sa);
+  sa.sa_handler = on_int;   // no SA_RESTART: a wait is interrupted and the child told
+  sigaction(SIGINT, &sa, nullptr);
+  for (;;) {
+    g_int = 0;
+    int rc = run({"daemonarchy-install", "interactive", "--bsddialog", "--medium", "/", "--source", "/usr/local/share/daemonarchy-installer/dist", "--allow-unsigned-dev"});
+    if (g_int) shell();
+    if (rc == 0) {
+      printf("\nINSTALL SUCCEEDED. Remove the installation medium, then press Enter to restart.\n");
+      fflush(stdout);
+      char b[64];
+      if (!fgets(b, sizeof b, stdin)) {}
+      execlp("reboot", "reboot", (char *)nullptr);
+      shell();
+    }
+    printf("\nINSTALL FAILED: daemonarchy-install exited with status %d. The log is /var/log/daemonarchy-install.log.\n", rc);
+    fflush(stdout);
+    std::string c = menu("The installation did not finish (status " + std::to_string(rc) + "). Nothing on the disk is a usable system. What now?",
+                         {{"retry", "Try the installation again"}, {"shell", "Open a shell"}, {"debug", "Remote debugging: let an agent in (daemonarchy-debug listen)"}, {"restart", "Restart the machine"}});
+    if (c == "retry") continue;
+    if (c == "debug") { run({"daemonarchy-debug", "listen"}); continue; }
+    if (c == "restart") { execlp("reboot", "reboot", (char *)nullptr); }
+    shell();
+  }
+}
