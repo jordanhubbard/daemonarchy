@@ -28,8 +28,8 @@ mv "$W/go" "$W/go1.4"
 # instruction like every later Go release.  Its runtime also assumes mmap honours its address hints, which ASLR breaks ("address space
 # conflict"), so every step runs with ASLR off (proccontrol(1), inherited by the children); Go 1.5 and later do not need it.
 for f in runtime/sys_freebsd_amd64.s syscall/asm_freebsd_amd64.s; do
-  sed 's/^#define SYSCALL MOVQ R10, CX; INT \$0x80$/#define SYSCALL BYTE $0x0F; BYTE $0x05/' "$W/go1.4/src/$f" > "$W/sys.s"
-  cmp -s "$W/sys.s" "$W/go1.4/src/$f" && { echo "go1.4: $f has no INT \$0x80 SYSCALL macro" >&2; exit 1; }
+  sed 's/^#define SYSCALL MOVQ R10, CX; INT \\$0x80$/#define SYSCALL BYTE $0x0F; BYTE $0x05/' "$W/go1.4/src/$f" > "$W/sys.s"
+  cmp -s "$W/sys.s" "$W/go1.4/src/$f" && { echo "go1.4: $f has no INT \\$0x80 SYSCALL macro" >&2; exit 1; }
   cp "$W/sys.s" "$W/go1.4/src/$f"
 done
 ( cd "$W/go1.4/src" && CC="cc -Wno-error -Wno-implicit-function-declaration -Wno-int-conversion -Wno-deprecated-non-prototype -fcommon" GOROOT_FINAL="$W/go1.4" GOOS=freebsd GOARCH=amd64 proccontrol -m aslr -s disable bash ./make.bash >"$W/make-1.4.log" 2>&1 ) || { tail -60 "$W/make-1.4.log"; exit 1; }
