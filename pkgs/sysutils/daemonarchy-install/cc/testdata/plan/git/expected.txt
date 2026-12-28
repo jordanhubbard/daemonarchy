@@ -93,17 +93,19 @@ WARNING: the monorepo is cloned from https://example.org/daemonarchy.git: git co
 [config]
     39. Configure the system
          write-config esp=daemonarchy-efi, hostname=box, interface=, locale=en_US.UTF-8, network=dhcp, pool=zroot, swap=daemonarchy-swap, target=/mnt, timezone=Europe/Berlin
-    40. Record the crash-report choices (CRASH-001; nothing is filed)
+    40. Leave the first-boot answers (keyboard, locale, ssh) for the running system
+         write-first-boot hostname=box, keyboard=us, locale=en_US.UTF-8, ssh_enable=False, target=/mnt, user=alice
+    41. Record the crash-report choices (CRASH-001; nothing is filed)
          write-crash-settings install_failures=False, platform_success=False, target=/mnt
 [user]
-    41. Create the accounts
+    42. Create the accounts
          create-accounts root_password=True, target=/mnt
 [finish]
-    42. Verify the installed system
+    43. Verify the installed system
          verify-install set=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, target=/mnt
-    43. Unmount the EFI system partition
+    44. Unmount the EFI system partition
          umount /mnt/boot/efi
-    44. Export the pool
+    45. Export the pool
          zpool export zroot
 
 ! marks a step that erases or changes something that exists now.
