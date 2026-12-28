@@ -1852,7 +1852,7 @@ remains open; report files do not establish a passing gate.
 - **Priority:** P1
 - **Owner:** compatibility
 - **Direction:** Use Linux T2 drivers where native FreeBSD support is incomplete or slow, preserving recovery and native desktop interfaces.
-- **Conclusion:** Initial PCI/ALSA adapters build natively. The real Linux binary audit identifies remaining core and USB gaps; physical transport/audio acceptance is open. See the [implementation and evidence](t2-linux-compatibility.md).
+- **Conclusion:** Native PCI/ALSA adapters execute the Linux T2 stack, and the operator confirms built-in speaker output from a native application. Sustained playback, headphone output, USB/input and camera acceptance remain open. See the [implementation and evidence](t2-linux-compatibility.md).
 - **Depends on:** MONO-001
 - **Completion prerequisites:** none
 - **Implementation:**
@@ -1909,13 +1909,15 @@ remains open; report files do not establish a passing gate.
   - [x] Qualify actual split-module relocation and no-device initializer execution with SHA-bound instruction profiles and native mitigation leases on a dedicated physical virtualization host. [Four modules relocate; DMA/core/audio initialize, VHCI returns the independently checked no-device deferral, both modes reverse unload, and the TCG mitigation refusal passes](t2-linux-compatibility.md#real-split-cohort-execution-harness-no-device-qualification). The failed earlier harness expectation and nested-VMM attempt remain retained; do not repeat nested-VMM startup on the shared build worker.
   - [x] Correct measured ALSA hardware-field offsets, qualify S24-in-32 conversion and preserve the native six-channel matrix. [34 native tests, sanitizer checks and a fresh full KVM regression with three exact-byte DSP modes pass; all five physical T2 PCMs now publish and Speaker opens at S32 stereo/48 kHz](t2-linux-compatibility.md#measured-pcm-geometry-s24-containers-and-six-channel-layout-2026-12-27). Physical playback remains stalled; coordinated native detach is qualified separately below.
   - [x] Qualify native PCI client quiesce before parent busy checks. [34 native tests, sanitizers, an old-provider negative guest and five DSP cycles in the full corrected guest pass; first physical full-cohort/provider cleanup returns all owners and leases to zero](t2-linux-compatibility.md#coordinated-native-pci-and-pcm-detach-2026-12-27). Audio-only playback still stalls, and SSH recovery after the repeated trial remains open.
-  - [x] Expose a retained sleepable Linux/native cursor comparison and qualify default virtual-channel mixing. [Eight DSP cases in the full KVM regression pass, including three mixer cases and five real PCI parents, cursor-node lifetime and final provider unload](t2-linux-compatibility.md#native-cursor-diagnostics-and-virtual-mixing-2026-12-27). The six-channel upmix case checks front L/R only; physical deployment of the diagnostic awaits MacBook access.
+  - [x] Expose a retained sleepable Linux/native cursor comparison and qualify default virtual-channel mixing. [Eight DSP cases in the full KVM regression pass, including three mixer cases and five real PCI parents, cursor-node lifetime and final provider unload](t2-linux-compatibility.md#native-cursor-diagnostics-and-virtual-mixing-2026-12-27). The six-channel upmix case checks front L/R only; the subsequent physical diagnostic is recorded below.
+  - [x] Confirm audible built-in speaker output from a native application through the real Linux T2 stack. [The operator hears the calibration tones; cursor traces and complete cleanup/default-kernel recovery are retained](t2-linux-compatibility.md#physical-speaker-output-and-cursor-comparison-2026-12-27). The helper still times out; audio-only initialization leaves the keyboard unavailable until the original native driver is restored.
   - [ ] Qualify real T2 PCM buffering/routing, physical jack detection, camera/input through the native USB bridge, and firmware-specific buffer/callback behavior; extend selected profiles as needed.
   - [ ] Qualify full T2 transport replacement in a matching boot environment with rollback and measured performance.
 - **Evidence:**
   - [x] Native targeted module build and sanitizer tests; actual driver dry load fails closed.
   - [x] Matching physical provider load/unload, 32 native ELF placement/init/unload cycles, and real T2 native dry load reaching missing-import rejection without initialization.
-  - [ ] Speaker/headphone listening, input, camera frames, suspend/resume and performance acceptance.
+  - [x] Operator-confirmed built-in speaker listening through the Linux T2 driver.
+  - [ ] Sustained playback/drain, headphone listening, input, camera frames, suspend/resume and performance acceptance.
 - **Lifecycle:** `litai work record` was attempted but rejected the existing BOOT-001 completion-prerequisite syntax; this queue entry preserves the work without inventing a receipt.
 
 ### [x] HW-KERNEL-001 — Boot the source-built kernel into the MacBook desktop
