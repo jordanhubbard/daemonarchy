@@ -87,7 +87,7 @@ in `AGENTS.md`; do not enable new indexing or treat an index as
 build evidence. Human review of the documentation authority marker is separate
 from editing the guides; agents must not self-attest it.
 
-<!-- literate-ai:authority-reviewed sha256:b14949086cd3fac2642e7650199cb736c167047d06636c64c3e99fa173b306e2 -->
+<!-- literate-ai:authority-reviewed sha256:6f1746ce37d239d56a27a6e45eb0c3063b8355129206b40a2fbc172662b4ee37 -->
 
 The retained original-source and adoption inventories under `verification/`
 remain historical evidence. They are not a current catalogue of every monorepo
