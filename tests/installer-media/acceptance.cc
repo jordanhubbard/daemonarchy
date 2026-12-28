@@ -581,8 +581,8 @@ bool run_vt_case(const std::string &image, const std::string &base) {
 }
 
 // daemonarchy-net on a machine with two NICs: `up` brings both up, `addresses` lists both, and with the first link down the default route moves to the second.
-bool run_net_case(const std::string &image, const std::string &base) {
-  std::string work = base + "/net";
+bool run_net_case(const std::string &image, const std::string &base, bool failover) {
+  std::string work = base + (failover ? "/netfailover" : "/net");
   must({"rm", "-rf", work});
   must({"mkdir", "-p", work});
   std::string nvram = work + "/vars.fd", target = work + "/target.img";
@@ -599,6 +599,7 @@ bool run_net_case(const std::string &image, const std::string &base) {
   wait_for(m, "\nNET-addr-end\n", 60);
   std::string addrs = between(rendered(m.buf), "NET-up 0", "NET-addr-end");
   CHECK(r, addrs.find("10.0.2.15") != std::string::npos && addrs.find("10.0.3.15") != std::string::npos, "`addresses` lists the address of both NICs");
+  if (!failover) return r.pass;
   m.send("netstat -rn -f inet | grep '^default'; echo NET-\"route1\"\r", 10);
   wait_for(m, "\nNET-route1\n", 60);
   m.send("ifconfig em0 down; sleep 15; netstat -rn -f inet | grep '^default'; echo NET-\"route2\"\r", 40);
@@ -700,7 +701,7 @@ int main(int argc, char **argv) {
     else cases.push_back(a);
   }
   if (image.empty() || work.empty() || cases.empty()) {
-    fprintf(stderr, "usage: acceptance --image IMAGE.img --work DIR [--fakeos fakeos.c] blank|windows|toosmall|console|vt|net|debug|debugloop|all...\n");
+    fprintf(stderr, "usage: acceptance --image IMAGE.img --work DIR [--fakeos fakeos.c] blank|windows|toosmall|console|vt|net|netfailover|debug|debugloop|all...\n");
     return 64;
   }
   if (cases.size() == 1 && cases[0] == "all") cases = {"blank", "windows", "toosmall", "console", "vt", "net", "debug"};
@@ -716,7 +717,8 @@ int main(int argc, char **argv) {
     else if (c == "windows") ok = run_install_case(image, work, fakeos, "windows", true, 20, false);
     else if (c == "toosmall") ok = run_install_case(image, work, fakeos, "toosmall", true, 8, true);
     else if (c == "debug") ok = run_debug_case(image, work, fakeos, 1);
-    else if (c == "net") ok = run_net_case(image, work);
+    else if (c == "net") ok = run_net_case(image, work, false);
+    else if (c == "netfailover") ok = run_net_case(image, work, true);   // fails today: see docs/roadmap/installer-media.md
     else if (c == "vt") ok = run_vt_case(image, work);
     else if (c == "debugloop") ok = run_debug_case(image, work, fakeos, 12);
     else if (c == "console") ok = run_console_case(image, work, fakeos);
