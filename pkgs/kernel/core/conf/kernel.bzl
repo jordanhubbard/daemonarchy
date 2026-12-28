@@ -15,7 +15,7 @@ and reports the headers it did not include as unused inputs, so a changed header
 include it.  The actions run in the sandbox and are cacheable.
 
 No action runs a program from the worker's /bin or /usr/bin.  The compiler is the cc toolchain's (the clang of this tree,
-build/toolchain/native_cc.cc); ld, objcopy, size, nm and cpp are the llvm tools of the same tree (native_ld, native_objcopy,
+build/toolchain/native_cc.c); ld, objcopy, size, nm and cpp are the llvm tools of the same tree (native_ld, native_objcopy,
 native_size, native_nm, native_cpp, which are links to the same wrapper); sh, awk, sed, grep, sort, comm, tr, mktemp, uudecode,
 elfdump and the other commands the generator scripts call are //build/toolchain:toolbox, built from this tree, and are the
 whole PATH of an action.

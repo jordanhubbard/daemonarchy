@@ -79,7 +79,7 @@ filegroup(
 ]
 
 # The C toolchains (one per CPU) are not here: a tool path of a C toolchain is relative to the package of its cc_toolchain and may
-# not leave it, and the driver that runs the tools of this tree (native_cc.cc) is a file of the repository that wrapper.bzl makes.
+# not leave it, and the driver that runs the tools of this tree (native_cc.c) is a file of the repository that wrapper.bzl makes.
 # That repository's BUILD file calls freebsd_c_toolchains (toolchains.bzl), so the toolchains are @native_wrapper//:freebsd_c_toolchain_<cpu>
 # (registered in MODULE.bazel). The file groups they read are above.
 
@@ -116,15 +116,15 @@ toolbox(
     },
 )
 
-# The driver and its links (wrapper.bzl, native_cc.cc), under the labels the rules use.
+# The driver and its links (wrapper.bzl, native_cc.c), under the labels the rules use.
 [
     alias(name = n, actual = "@native_wrapper//:native_" + n.replace("native_", "").replace("cc.sh", "cc"))
     for n in ["native_cc.sh", "native_ar", "native_ranlib", "native_nm", "native_objdump", "native_strip", "native_ld", "native_objcopy", "native_size", "native_cpp"]
 ]
 
-exports_files(["native_cc.cc"])
+exports_files(["native_cc.c"])
 
-# The kernel's compiler-side commands: nm, ld, objcopy, size and cpp are the llvm tools of native_tools (native_cc.cc).
+# The kernel's compiler-side commands: nm, ld, objcopy, size and cpp are the llvm tools of native_tools (native_cc.c).
 filegroup(
     name = "native_cmds",
     srcs = [
