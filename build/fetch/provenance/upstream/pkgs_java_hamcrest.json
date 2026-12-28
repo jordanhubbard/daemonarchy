@@ -1,0 +1,11 @@
+{
+  "url": "https://repo1.maven.org/maven2/org/hamcrest/hamcrest-all/1.3/hamcrest-all-1.3.jar",
+  "version": "1.3",
+  "license": "BSD-3-Clause",
+  "origin": "java/hamcrest",
+  "package": "//pkgs/java/hamcrest",
+  "tarball_sha256": "",
+  "imported_patches": [],
+  "result_digest": "d27d79461cf66dcaa43ee8bb6880d5f0cfd5063239d54f9748f77ca8c8834f13",
+  "dropped_build_files": []
+}

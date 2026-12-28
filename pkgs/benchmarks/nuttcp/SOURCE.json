@@ -1,0 +1,47 @@
+{
+  "kind": "files",
+  "files": [
+    {
+      "name": "nuttcp-8.2.2.c",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/nuttcp-8.2.2/nuttcp-8.2.2.c"
+      ],
+      "sha256": "8c5595bcd27c2fd66831be74c390df078cfb1870aa427f2511ac2586d236c8a1"
+    },
+    {
+      "name": "nuttcp.8",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/nuttcp-8.2.2/nuttcp.8"
+      ],
+      "sha256": "7d133bcc293b24e9610a66e6fed933131a72865905c58585190f3756497a56f9"
+    },
+    {
+      "name": "examples.txt",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/nuttcp-8.2.2/examples.txt"
+      ],
+      "sha256": "eb94d5424880164cae4b4b5d8f4ab25299cb3396a32c4dcb136e9718c0844938"
+    },
+    {
+      "name": "LICENSE",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/nuttcp-8.2.2/LICENSE"
+      ],
+      "sha256": "ab15fd526bd8dd18a9e77ebc139656bf4d33e97fc7238cd11bf60e2b9b8666c6"
+    },
+    {
+      "name": "README",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/nuttcp-8.2.2/README"
+      ],
+      "sha256": "f819fceb91b3380fb638c89c96d7190be02f531f07fbd7e5c0020330a0f4d74a"
+    }
+  ],
+  "version": "8.2.2",
+  "license": "GPL-2.0-only",
+  "origin": "benchmarks/nuttcp",
+  "patches": [],
+  "result_digest": "59a0c32363bf0f0421ccf991ec20e0c98f40976fdfadd871c006d4f309d4fec9",
+  "bazel_archive": true,
+  "note": "reference component: the upstream files, pinned by sha256 and installed as they are (the port is NO_BUILD)"
+}

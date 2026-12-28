@@ -1,0 +1,11 @@
+{
+  "url": "https://downloads.sourceforge.net/project/treeform/TreeForm%20Unified/TreeForm%201.0.3/TreeForm_1_0_3.zip",
+  "version": "1.0.3",
+  "license": "LicenseRef-TreeForm",
+  "origin": "editors/treeform",
+  "package": "//pkgs/editors/treeform",
+  "tarball_sha256": "24682e595eb426c7ddafe5e18212a738566ffb9907f9e87141b87e0c6fa4292e",
+  "imported_patches": [],
+  "result_digest": "a2b21063a0e6f354b7ffa773edafbe532d258ccc4aac9d879c0681fbda2ba254",
+  "dropped_build_files": []
+}

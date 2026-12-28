@@ -90,6 +90,11 @@ int main() {
     CHECK(r.find("-DCMAKE_INSTALL_PREFIX=/usr") != std::string::npos);
     CHECK(r.find("-DX=/usr/y") != std::string::npos);
     CHECK(r.find("/usr/local/y") == std::string::npos);
+    CHECK(r.find("*bazel-out/*|*-build.*)") != std::string::npos);  // RUNPATH entries into the build tree (bazel-out, or the recipe's temporary directory) are removed
+  }
+  {  // the base OpenSSL has fixed places (USES=ssl)
+    Makefile m("A=\t-I${OPENSSLINC} -L${OPENSSLLIB}\n");
+    CHECK_EQ(m.get("A"), "-I/usr/include -L/usr/lib");
   }
   {  // a modifier may hold ${VAR}, applies to every word of a list, and has two slashes after its colon
     Makefile m("PORTDOCS=A B\nX=a-b\n");
@@ -111,6 +116,51 @@ int main() {
     q.src_dir = d;
     std::string r = q.recipe("gnu_configure", "pkgs/cat/name");
     CHECK(r.find("touch ChangeLog README AUTHORS; autoreconf") != std::string::npos);
+  }
+  {  // hooks: conditionals on options and platform, $$, ${RLN}, ${PORTVERSION}, ${PATCH_WRKSRC}, post-extract and ${FILESDIR}
+    Port p = make_port("PORTNAME=a\nDISTVERSION=1.2\nUSES=gmake\nOPTIONS_DEFINE=DOCS X\nOPTIONS_DEFAULT=X\n"
+                       "post-extract:\n\t${CHMOD} +x ${WRKSRC}/configure\n"
+                       "post-patch:\n\t${REINPLACE_CMD} -e 's|x$$|y|' ${PATCH_WRKSRC}/f\n"
+                       ".if ${OPSYS} == FreeBSD\n\t${ECHO_CMD} freebsd\n.else\n\t${ECHO_CMD} other\n.endif\n"
+                       ".if ${PORT_OPTIONS:MDOCS}\n\t${ECHO_CMD} docs\n.elif ${PORT_OPTIONS:MX} && !defined(NOPE)\n\t${ECHO_CMD} x\n.endif\n"
+                       "post-install:\n\t${RLN} ${STAGEDIR}${PREFIX}/lib/liba.so.${PORTVERSION} ${STAGEDIR}${PREFIX}/lib/liba.so\n"
+                       "\t${CP} ${FILESDIR}/a.pc ${STAGEDIR}${PREFIX}/libdata/pkgconfig\n", {{"distinfo", ""}});
+    const auto& h = p.hook_shell("make");
+    CHECK(h.problems.empty());
+    std::string r = p.recipe("make", "pkgs/cat/name");
+    CHECK(r.find("sed -i '' -e 's|x$|y|' ./f") != std::string::npos);
+    CHECK(r.find("echo freebsd") != std::string::npos && r.find("echo other") == std::string::npos);
+    CHECK(r.find("echo docs") == std::string::npos && r.find("echo x") != std::string::npos);
+    CHECK(r.find("rln() {") != std::string::npos && r.find("rln $OUT/usr/lib/liba.so.1.2 $OUT/usr/lib/liba.so") != std::string::npos);
+    CHECK(r.find("cp \"$W/files\"/a.pc") != std::string::npos && p.files_used);
+    CHECK(r.find("chmod +x ./configure") != std::string::npos);
+    // a condition that differs between the ABIs, or that we cannot evaluate, keeps the port manual
+    Port q = make_port("PORTNAME=a\nDISTVERSION=1\nUSES=gmake\npost-patch:\n.if ${ARCH} == amd64\n\t${ECHO_CMD} x\n.endif\n", {{"distinfo", ""}});
+    CHECK_EQ(q.hook_shell("make").problems, (Strs{"post-patch: control flow in a hook"}));
+    Port r2 = make_port("PORTNAME=a\nDISTVERSION=1\nUSES=gmake\npost-install:\n\t${INSTALL_DATA} ${PORTDOCS:S|^|${WRKSRC}/|} ${STAGEDIR}${DOCSDIR}\n", {{"distinfo", ""}});
+    CHECK_EQ(r2.hook_shell("make").problems.size(), (size_t)1);  // PORTDOCS is not known: not left for the shell
+  }
+  {  // a hand-written ./configure (HAS_CONFIGURE) is run, and MAKE_ENV reaches the make; a DESTDIR in it replaces ours
+    Port p = make_port("PORTNAME=a\nDISTVERSION=1\nUSES=gmake\nHAS_CONFIGURE=yes\nCONFIGURE_ARGS=--prefix=${PREFIX} --x\n"
+                       "MAKE_ENV=DESTDIR=${STAGEDIR}${PREFIX} LIBDIR=${LOCALBASE}/lib\n", {{"distinfo", ""}});
+    std::string r = p.recipe("make", "pkgs/cat/name");
+    CHECK(r.find("./configure --prefix=/usr --x") != std::string::npos);
+    Port q = make_port("PORTNAME=a\nDISTVERSION=1\nUSES=gmake\nHAS_CONFIGURE=yes\nCONFIGURE_ARGS=--with-y\n", {{"distinfo", ""}});
+    CHECK(q.recipe("make", "pkgs/cat/name").find("./configure --prefix=/usr --with-y") != std::string::npos);
+    CHECK(r.find("export DESTDIR=\"$OUT/usr\"") != std::string::npos && r.find("export LIBDIR=\"/usr/lib\"") != std::string::npos);
+    CHECK(r.find("install PREFIX=/usr ") != std::string::npos && r.find(" PREFIX=/usr CXX=c++ ") != std::string::npos);
+    CHECK(r.find("CC=\"cc -std=gnu17 ") != std::string::npos && r.find("unset SRCS") != std::string::npos);  // the compiler is named as the ports framework does, with the language standard in CC
+  }
+  {  // post-stage runs after post-install; files/ is copied before the cd into the tree
+    Port p = make_port("PORTNAME=a\nDISTVERSION=1\nUSES=gmake\npost-stage:\n\t${ECHO_CMD} x >> ${STAGEDIR}${PREFIX}/include/t.h\n"
+                       "post-patch:\n\t${CP} ${FILESDIR}/f ${WRKSRC}\n", {{"distinfo", ""}});
+    std::string r = p.recipe("make", "pkgs/cat/name");
+    CHECK(r.find("echo x >> $OUT/usr/include/t.h") != std::string::npos);
+    CHECK(r.find("cp -RL pkgs/cat/name/files \"$W/files\"\ncd \"$W/src\"") != std::string::npos);
+  }
+  {  // WRKSRC_SUBDIR is a directory to enter, a signature is not a second distfile
+    Port p = make_port("PORTNAME=a\nDISTVERSION=1\nUSES=gmake\nWRKSRC_SUBDIR=src\n", {{"distinfo", ""}});
+    CHECK(p.recipe("make", "pkgs/cat/name").find("cd src\n") != std::string::npos);
   }
   {  // tree cleaning keeps Bazel and git from choking
     std::string d = tmpdir();

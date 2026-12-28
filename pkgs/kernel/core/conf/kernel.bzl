@@ -4,23 +4,29 @@ See sys/conf/README.bazel.md.  Three rules, chained:
 
   kernel_gen   config(8) plus the generators of kern.post.mk: the kernel build directory without objects
                (opt_*.h, vnode_if.[ch], *_if.[ch], assym.inc, ...), one tree artifact.
-  kernel_objs  one compile action per object of the plan that sys/conf/kplan.py wrote from config(8)'s
+  kernel_objs  one compile action per object of the plan that sys/conf/kplan.lua wrote from config(8)'s
                own Makefile (kplan_<arch>.bzl).
   kernel_link  the final ld(1) of kernel.full, kernel.debug and kernel, as make's ${FULLKERNEL} rules do.
 
 The sources come from @ksys (sys/conf/ksrc.bzl), a repository that presents sys/ as one package.  Every action
-declares what it reads: the object's source file, the headers (@ksys//:hdrs), the build directory, the flag
-files and the identity of the host tools (@ksys_tools//:fingerprint).  A compile also writes a dependency file
+declares what it reads: the object's source file, the headers (@ksys//:hdrs), the build directory and the flag
+files.  A compile also writes a dependency file
 and reports the headers it did not include as unused inputs, so a changed header reruns only the objects that
 include it.  The actions run in the sandbox and are cacheable.
+
+No action runs a program from the worker's /bin or /usr/bin.  The compiler is the cc toolchain's (the clang of this tree,
+build/toolchain/native_cc.cc); ld, objcopy, size, nm and cpp are the llvm tools of the same tree (native_ld, native_objcopy,
+native_size, native_nm, native_cpp, which are links to the same wrapper); sh, awk, sed, grep, sort, comm, tr, mktemp, uudecode,
+elfdump and the other commands the generator scripts call are //build/toolchain:toolbox, built from this tree, and are the
+whole PATH of an action.
 """
 
 load("@rules_cc//cc:find_cc_toolchain.bzl", "find_cpp_toolchain", "use_cc_toolchain")
+load("//build/toolchain:toolbox.bzl", "ToolboxInfo")
 load(":kplan_amd64.bzl", "KPLAN_AMD64")
 load(":kplan_arm64.bzl", "KPLAN_ARM64")
 
 _PLANS = {"amd64": KPLAN_AMD64, "arm64": KPLAN_ARM64}
-_PATH = "/usr/bin:/bin:/usr/sbin:/sbin"
 _LD_EMULATION = {"amd64": "elf_x86_64_fbsd", "arm64": "aarch64elf"}
 
 def _sub(s, gen, root):
@@ -41,10 +47,17 @@ _COMMON = {
     "_anchor": attr.label(default = "@ksys//:anchor", allow_single_file = True),
     "_all": attr.label(default = "@ksys//:all"),
     "_hdrs": attr.label(default = "@ksys//:hdrs"),
-    "_tools": attr.label(default = "@ksys_tools//:fingerprint", allow_single_file = True),
     # The sysroot and compiler identity (//sysroot:fingerprint) is an input of every kernel action, so a changed toolchain
     # changes every action key and the cache key.
     "_sysroot": attr.label(default = "//build/sysroot:fingerprint"),
+    # The commands (sh, awk, ...) and the llvm tools of this tree that an action runs; see the header.
+    "_toolbox": attr.label(default = "//build/toolchain:toolbox", providers = [ToolboxInfo]),
+    "_cmds": attr.label(default = "//build/toolchain:native_cmds"),
+    "_ncpp": attr.label(default = "//build/toolchain:native_cpp", allow_single_file = True),
+    "_nld": attr.label(default = "//build/toolchain:native_ld", allow_single_file = True),
+    "_nnm": attr.label(default = "//build/toolchain:native_nm", allow_single_file = True),
+    "_nobjcopy": attr.label(default = "//build/toolchain:native_objcopy", allow_single_file = True),
+    "_nsize": attr.label(default = "//build/toolchain:native_size", allow_single_file = True),
 }
 
 def _kernel_gen_impl(ctx):
@@ -55,13 +68,21 @@ def _kernel_gen_impl(ctx):
     ctx.actions.write(rsp, "\n".join([_sub(x, gen, root) for x in plan["base_cflags"]]) + "\n")
     mfiles = ctx.actions.declare_file(ctx.label.name + ".mfiles")
     ctx.actions.write(mfiles, "\n".join(plan["mfiles"]) + "\n")
-    ctx.actions.run_shell(
+    tb = ctx.attr._toolbox[ToolboxInfo]
+    cc_toolchain = find_cpp_toolchain(ctx)
+    ctx.actions.run(
         outputs = [gen],
-        inputs = depset([rsp, mfiles, ctx.file._tools, ctx.file._kgen] + ctx.files._sysroot, transitive = [ctx.attr._all[DefaultInfo].files]),
+        inputs = depset([rsp, mfiles, ctx.file._kgen] + ctx.files._sysroot + ctx.files._cmds, transitive = [ctx.attr._all[DefaultInfo].files, tb.files, cc_toolchain.all_files]),
         tools = [ctx.executable._config, ctx.executable._rpcgen, ctx.executable._file2c],
-        command = "mkdir -p %s && sh %s" % (gen.path, ctx.file._kgen.path),
+        executable = tb.sh,
+        arguments = ["-c", "mkdir -p %s && sh %s" % (gen.path, ctx.file._kgen.path)],
         env = {
-            "PATH": _PATH,
+            "TOOLBIN": tb.bin,
+            "CC": cc_toolchain.compiler_executable,
+            "CPP": ctx.file._ncpp.path,
+            "LD": ctx.file._nld.path,
+            "NM": ctx.file._nnm.path,
+            "OBJCOPY": ctx.file._nobjcopy.path,
             "S": root,
             "G": gen.path,
             "CONFIG": ctx.executable._config.path,
@@ -80,7 +101,10 @@ def _kernel_gen_impl(ctx):
 
 kernel_gen = rule(
     implementation = _kernel_gen_impl,
+    toolchains = use_cc_toolchain(),
+    fragments = ["cpp"],
     attrs = dict(_COMMON, **{
+        "_cc_toolchain": attr.label(default = Label("@bazel_tools//tools/cpp:current_cc_toolchain")),
         "arch": attr.string(mandatory = True, values = ["amd64", "arm64"]),
         "_kgen": attr.label(default = "//pkgs/kernel/core/conf:kgen.sh", allow_single_file = True),
         "_config": attr.label(default = "//pkgs/sysutils/config:config", executable = True, cfg = "exec"),
@@ -117,11 +141,13 @@ def _kernel_objs_impl(ctx):
     args.add_all(hdrs)
     ctx.actions.write(hraw, args)
     hlist = ctx.actions.declare_file(ctx.label.name + ".hdrs.txt")
-    ctx.actions.run_shell(
+    tb = ctx.attr._toolbox[ToolboxInfo]
+    ctx.actions.run(
         outputs = [hlist],
-        inputs = [hraw],
-        command = "LC_ALL=C sort -u %s > %s" % (hraw.path, hlist.path),
-        env = {"PATH": _PATH},
+        inputs = depset([hraw], transitive = [tb.files]),
+        executable = tb.bin + "/sort",
+        arguments = ["-u", "-o", hlist.path, hraw.path],
+        env = {"LC_ALL": "C"},
         mnemonic = "KernelHdrList",
     )
     outs = []
@@ -129,7 +155,7 @@ def _kernel_objs_impl(ctx):
     entries = list(plan["pre_objs"]) + list(plan["objs"]) + list(plan["post_objs"]) + [plan["vers_obj"]]
     cc_toolchain = find_cpp_toolchain(ctx)
     cc = cc_toolchain.compiler_executable
-    common_in = depset([ctx.file._tools, hlist, gen] + ctx.files._sysroot, transitive = [hdrs, cc_toolchain.all_files])
+    common_in = depset([hlist, gen] + ctx.files._sysroot, transitive = [hdrs, cc_toolchain.all_files, tb.files])
     for (obj, src, kind, fs) in entries:
         if kind == "special":
             continue  # made by kernel_gen (the vdso and firmware wrappers)
@@ -146,13 +172,13 @@ def _kernel_objs_impl(ctx):
         unused = ctx.actions.declare_file("%s.unused/%s" % (ctx.label.name, obj))
         ctf = "" if obj in noctf else ' && VERSION=$(cat "$GEN/ctf.version") "$CTFCONVERT" -L VERSION -g "$OBJ"'
         ctx.actions.run(
-            executable = "/bin/sh",
-            arguments = ["-c", 'DEP=$(mktemp) && "$CC" "$@" -MD -MF "$DEP" -MT "$OBJ"' + ctf + " && " + _UNUSED, "sh", "@" + rsps[fs].path, "-o", o.path, s],
+            executable = tb.sh,
+            arguments = ["-c", 'R=$(pwd -P); PATH="$R/$TOOLBIN"; export PATH; DEP=$(mktemp) && "$CC" "$@" -MD -MF "$DEP" -MT "$OBJ"' + ctf + " && " + _UNUSED, "sh", "@" + rsps[fs].path, "-o", o.path, s],
             inputs = depset([rsps[fs]] + extra, transitive = [common_in]),
             outputs = [o, unused],
             tools = [ctx.executable._ctfconvert],
             env = {
-                "PATH": _PATH,
+                "TOOLBIN": tb.bin,
                 "CTFCONVERT": ctx.executable._ctfconvert.path,
                 "CC": cc,
                 "OBJ": o.path,
@@ -170,9 +196,8 @@ def _kernel_objs_impl(ctx):
     ctx.actions.run(
         executable = cc,
         arguments = ["-shared", "-Wl,-soname,force-dynamic-hack.pico", "@" + base_rsp.path, "-nostdlib", force_c.path, "-o", hack.path],
-        inputs = depset([base_rsp, force_c, gen, ctx.file._tools] + ctx.files._sysroot, transitive = [hdrs, cc_toolchain.all_files]),
+        inputs = depset([base_rsp, force_c, gen] + ctx.files._sysroot, transitive = [hdrs, cc_toolchain.all_files]),
         outputs = [hack],
-        env = {"PATH": _PATH},
         mnemonic = "KernelCc",
         progress_message = "Linking force-dynamic-hack.pico",
     )
@@ -207,7 +232,7 @@ def _kernel_link_impl(ctx):
     rsp = ctx.actions.declare_file(ctx.label.name + ".link.rsp")
     ctx.actions.write(rsp, "\n".join(order) + "\n")
     machine = plan["machine"]
-    ld = ["/usr/bin/ld", "-m", _LD_EMULATION[machine], "-Bdynamic", "-L", root + "/conf",
+    ld = [ctx.file._nld.path, "-m", _LD_EMULATION[machine], "-Bdynamic", "-L", root + "/conf",
           "-T", ldscript.path, "--build-id=sha1"]
     if machine == "amd64":
         ld += ["-z", "max-page-size=2097152", "-z", "notext", "-z", "ifunc-noplt"]
@@ -219,19 +244,21 @@ def _kernel_link_impl(ctx):
     script = " ".join(["'%s'" % a for a in ld])
     if machine == "arm64":
         # Strip the ARM mapping symbols ($a.0, $d.2 ...), as Makefile.arm64's SYSTEM_LD does.
-        script += " && /usr/bin/objcopy --wildcard --strip-symbol='$[adtx]*' %s/kernel.full" % out.path
+        script += " && %s --wildcard --strip-symbol='$[adtx]*' %s/kernel.full" % (ctx.file._nobjcopy.path, out.path)
     # kern.post.mk, MK_CTF: ${CTFMERGE} ${CTFFLAGS} -o ${.TARGET} ${SYSTEM_OBJS} vers.o (CTFFLAGS=-L VERSION -g).
     script += " && VERSION=$(cat %s/ctf.version) '%s' -L VERSION -g -o %s/kernel.full $(cat %s)" % (gen.path, ctx.executable._ctfmerge.path, out.path, rsp.path)
-    script += " && /usr/bin/size %s/kernel.full && chmod 755 %s/kernel.full" % (out.path, out.path)
+    script += " && %s %s/kernel.full && chmod 755 %s/kernel.full" % (ctx.file._nsize.path, out.path, out.path)
     # kern.post.mk, DEBUG defined: kernel.debug holds the debug info, kernel is stripped with a debuglink.
-    script += " && /usr/bin/objcopy --only-keep-debug {d}/kernel.full {d}/kernel.debug".format(d = out.path)
-    script += " && /usr/bin/objcopy --strip-debug --add-gnu-debuglink={d}/kernel.debug {d}/kernel.full {d}/kernel".format(d = out.path)
-    ctx.actions.run_shell(
+    script += " && {oc} --only-keep-debug {d}/kernel.full {d}/kernel.debug".format(oc = ctx.file._nobjcopy.path, d = out.path)
+    script += " && {oc} --strip-debug --add-gnu-debuglink={d}/kernel.debug {d}/kernel.full {d}/kernel".format(oc = ctx.file._nobjcopy.path, d = out.path)
+    tb = ctx.attr._toolbox[ToolboxInfo]
+    ctx.actions.run(
         outputs = [out],
-        inputs = [rsp, gen, ctx.file._tools, ldscript, dbgscript] + ctx.files._sysroot + objs.values(),
+        inputs = depset([rsp, gen, ldscript, dbgscript] + ctx.files._sysroot + ctx.files._cmds + objs.values(), transitive = [tb.files]),
         tools = [ctx.executable._ctfmerge],
-        command = "mkdir -p %s && %s" % (out.path, script),
-        env = {"PATH": _PATH},
+        executable = tb.sh,
+        arguments = ["-c", 'R=$(pwd -P); PATH="$R/$TOOLBIN"; export PATH; mkdir -p %s && %s' % (out.path, script)],
+        env = {"TOOLBIN": tb.bin},
         mnemonic = "KernelLink",
         progress_message = "Linking the %s kernel" % machine,
     )
@@ -255,12 +282,12 @@ def kernel_build(name, arch, tags = []):
     kernel_link(name = name, arch = arch, gen = ":" + name + "_gen", objs = ":" + name + "_objs", visibility = vis, tags = tags)
 
 def kplan_check(name, arch, ident = "GENERIC"):
-    """Fails when kplan_<arch>.bzl is not what kplan.py makes from config(8)'s output ."""
+    """Fails when kplan_<arch>.bzl is not what kplan.lua makes from config(8)'s output ."""
     native.genrule(
         name = name,
-        srcs = ["//pkgs/kernel/core/conf:kplan_%s.bzl" % arch, "//pkgs/kernel/core/conf:kplan.py", "@ksys//:all", "@ksys//:anchor", "@ksys_tools//:fingerprint"],
+        srcs = ["//pkgs/kernel/core/conf:kplan_%s.bzl" % arch, "//pkgs/kernel/core/conf:kplan.lua", "@ksys//:all", "@ksys//:anchor"],
         outs = [name + ".ok"],
-        tools = ["//pkgs/sysutils/config:config", "//pkgs/kernel/core/conf:kplan_check.sh"],
-        cmd = "sh $(location //pkgs/kernel/core/conf:kplan_check.sh) $(location //pkgs/sysutils/config:config) %s %s $(location //pkgs/kernel/core/conf:kplan_%s.bzl) $@ $$(dirname $(location @ksys//:anchor))" % (arch, ident, arch),
+        tools = ["//pkgs/sysutils/config:config", "//pkgs/kernel/core/conf:kplan_check.sh", "//pkgs/lang/lua:lua54_interp", "//build/toolchain:toolbox"],
+        cmd = "SH=$$(for f in $(locations //build/toolchain:toolbox); do case $$f in */bin/sh) echo $$f;; esac; done); TOOLBIN=$$(dirname $$SH) LUA=$(location //pkgs/lang/lua:lua54_interp) $$SH $(location //pkgs/kernel/core/conf:kplan_check.sh) $(location //pkgs/sysutils/config:config) %s %s $(location //pkgs/kernel/core/conf:kplan_%s.bzl) $@ $$(dirname $(location @ksys//:anchor))" % (arch, ident, arch),
         visibility = ["//visibility:public"],
     )

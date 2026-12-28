@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/shuffle-20010603.tar.gz",
+ "sha256": "30f7502eb4f88601b8a4ee4147a5e5e87ac57ad954a69d4bef06e2c6dea201c5",
+ "strip_prefix": "shuffle-20010603",
+ "version": "20010603",
+ "license": "",
+ "origin": "misc/shuffle",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-shuffle.c_1",
+  "patches/patch-shuffle.c_2"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "2aede1f0efedc3acd428b7d0065470e93e6c2a65bde39599d783d79199477172"
+}

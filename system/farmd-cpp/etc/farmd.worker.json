@@ -1,6 +1,6 @@
 {
   "node": "@NODE@",
-  "listen": "127.0.0.1:7391",
+  "listen": "0.0.0.0:7391",
   "state_dir": "@HOME@/farmd/state",
   "max_running": @MAXRUN@,
   "max_backlog": 32,

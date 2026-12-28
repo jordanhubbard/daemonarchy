@@ -15,7 +15,7 @@ _LIBS = [
     "//pkgs/libc/libcrypt:libcrypt.so.5",
 ]
 
-_CC = "/usr/bin/cc"
+_CC = "$(location //build/toolchain:native_cc.sh)"
 
 _PATH_TCSHELL = "-D_PATH_TCSHELL=\\\"/bin/csh\\\""
 
@@ -52,6 +52,7 @@ genrule(
           _CC + " -E $$HF -Ipkgs/shells/csh -Ipkgs/shells/tcsh -I$(@D) " + _PATH_TCSHELL + " $(location //pkgs/shells/tcsh:tc.const.c) " +
           "pkgs/shells/tcsh/sh.char.h pkgs/shells/csh/config.h pkgs/shells/tcsh/config_f.h pkgs/shells/tcsh/sh.types.h $(location :sh_err_h) -D_h_tc_const | " +
           "grep 'Char STR' | sed -e 's/Char \\([a-zA-Z0-9_]*\\)\\(.*\\)/extern Char \\1[];/' | sort; echo '#endif /* _h_tc_const */') > $@",
+    tools = ["//build/toolchain:native_cc.sh", "//build/toolchain:native_tools"],
 )
 
 cc_binary(

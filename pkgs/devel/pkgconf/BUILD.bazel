@@ -1,3 +1,4 @@
+load("//build/rules:pkg_root.bzl", "pkg_root")
 load("@rules_cc//cc:defs.bzl", "cc_binary")
 load("//build:lib.bzl", "shared_link")
 
@@ -27,5 +28,18 @@ cc_binary(
     deps = ["//pkgs/devel/libpkgconf:pkgconf_headers"],
     linkopts = shared_link(_LIBS)[0],
     additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# The staged tree of the pkgconf above, for upstream_build recipes: a build tool (build/rules/pkg.bzl BUILDTOOLS), with the pkg-config name.
+pkg_root(
+    name = "root",
+    bins = {":pkgconf": "pkgconf"},
+    owner = "pkgconf",
+    pname = "pkgconf-root",
+    shared = {"//pkgs/devel/libpkgconf:libprivatepkgconf.so.5": "libprivatepkgconf.so.5"},
+    stratum = "app",
+    symlinks = ["bin/pkg-config:pkgconf"],
+    version = "3.0.9",
     visibility = ["//visibility:public"],
 )

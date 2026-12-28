@@ -1,0 +1,46 @@
+From db887c00d35b1504abe72a30fe386111e9a25ed2 Mon Sep 17 00:00:00 2001
+From: Andreas Schneider <asn@samba.org>
+Date: Wed, 25 Jan 2023 12:43:23 +0100
+Subject: [PATCH 1/2] Bump version to 1.1.15
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Signed-off-by: Andreas Schneider <asn@samba.org>
+Reviewed-by: Pavel Filipenský <pfilipensky@samba.org>
+---
+ CHANGELOG      | 4 ++++
+ CMakeLists.txt | 2 +-
+ 2 files changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/CHANGELOG b/CHANGELOG
+index aed76b3..2cd0423 100644
+--- a/CHANGELOG
++++ b/CHANGELOG
+@@ -1,6 +1,10 @@
+ ChangeLog
+ ==========
+ 
++version 1.1.15 (released 2023-01-25)
++  * Fixed linking issue in tests
++  * Fixed a memory leak in tests
++
+ version 1.1.14 (released 2023-01-25)
+   * Fixed implementation of initgroups()
+   * Fixed implementation of getgrouplist()
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index bd3b663..2f7c91a 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -11,7 +11,7 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake/Modules")
+ include(DefineCMakeDefaults)
+ include(DefineCompilerFlags)
+ 
+-project(nss_wrapper VERSION 1.1.14 LANGUAGES C)
++project(nss_wrapper VERSION 1.1.15 LANGUAGES C)
+ 
+ # global needed variables
+ set(APPLICATION_NAME ${PROJECT_NAME})
+-- 
+2.39.2
+

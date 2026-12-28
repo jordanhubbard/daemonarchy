@@ -1,0 +1,14 @@
+{
+  "url": "http://distcache.freebsd.org/ports-distfiles/tcpshow.c",
+  "version": "1.74",
+  "license": "LicenseRef-tcpshow",
+  "origin": "net/tcpshow",
+  "package": "//pkgs/net/tcpshow",
+  "tarball_sha256": "",
+  "imported_patches": [
+    "patches/patch-tcpshow.c",
+    "patches/patch-minHdrDecode"
+  ],
+  "result_digest": "5dbcd97c282826e0116cbca5f4ec4eec7735db6017da2c9a242dc3f3eedd2461",
+  "dropped_build_files": []
+}

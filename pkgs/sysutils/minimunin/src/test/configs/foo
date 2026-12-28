@@ -1,0 +1,15 @@
+# Hallohallo
+
+[foo]
+    x y
+    a.v z
+
+[bar]
+    env.blub blab
+    user
+
+[blub*]
+    undso
+    env.das muss ${so}
+    env.so bleiben
+

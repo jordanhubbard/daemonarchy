@@ -1,0 +1,30 @@
+{
+  "kind": "files",
+  "files": [
+    {
+      "name": "tcpshow.c",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/tcpshow.c"
+      ],
+      "sha256": "b20b277f0cc89377e8894d6bcbaeceed93de3290e1bde8f912f2c27a7788db07"
+    },
+    {
+      "name": "tcpshow.1",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/tcpshow.1"
+      ],
+      "sha256": "8ef2f3c2079f6c2b8d0ba621cb2ccb81ba94a61212646adbeef950ee2d086d81"
+    }
+  ],
+  "version": "1.74",
+  "license": "LicenseRef-tcpshow",
+  "origin": "net/tcpshow",
+  "patches": [
+    "patches/patch-tcpshow.c",
+    "patches/patch-minHdrDecode"
+  ],
+  "result_digest": "5dbcd97c282826e0116cbca5f4ec4eec7735db6017da2c9a242dc3f3eedd2461",
+  "bazel_archive": true,
+  "note": "reference component: the upstream files, pinned by sha256 and installed as they are (the port is NO_BUILD)",
+  "patch_strip": 0
+}

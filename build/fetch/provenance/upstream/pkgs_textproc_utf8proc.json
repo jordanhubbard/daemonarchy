@@ -1,0 +1,11 @@
+{
+  "url": "https://github.com/JuliaStrings/utf8proc/releases/download/v2.12.0/utf8proc-2.12.0.tar.gz",
+  "version": "2.12.0",
+  "license": "MIT",
+  "origin": "textproc/utf8proc",
+  "package": "//pkgs/textproc/utf8proc",
+  "tarball_sha256": "a393fbef160835fb315bc3e91ba8d86f7a73a7cec9e6198b6c60b848b498bfeb",
+  "imported_patches": [],
+  "result_digest": "75ab9321aeb713c6283303e0c1fd8975951150323d1b9b99968d972203549dc0",
+  "dropped_build_files": []
+}

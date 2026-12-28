@@ -1,0 +1,67 @@
+load("//build/nix:defs.bzl", "nix_pkg")
+load("//build/rules:pkg.bzl", "upstream_build")
+
+# sqlcipher 4.19.0 from the port databases/sqlcipher as a reference component: SOURCE.json here (pinned by sha256),
+# built with gnu_configure against the dependency roots, staged under /usr.
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"] + glob(["patches/*"]))
+
+upstream_build(
+    name = "sqlcipher",
+    aliases = ["sqlcipher"],
+    build_system = "gnu_configure",
+    cmd = """
+set -eu
+OUT="$(cd "$STAGE_OUT" && pwd)"
+here="$(pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/sqlcipher-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+export TMPDIR="$W"
+. build/rules/dep_env.sh
+T=
+for f in $SRCS; do case $f in */archive.tar.gz) T="$here/$f" ;; esac; done
+[ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
+LC_ALL=C.UTF-8 tar -xzf "$T" -C "$W"
+mv "$W/tree" "$W/src"
+chmod -R u+w "$W/src"
+cd "$W/src"
+patch -s -p0 < "$here/pkgs/databases/sqlcipher/patches/patch-autosetup_sqlite-config.tcl"
+mkdir -p "$W/pc"
+printf 'Name: zlib\\nDescription: zlib in base\\nVersion: 1.3.1\\nLibs: -lz\\n' > "$W/pc/zlib.pc"
+PKG_CONFIG_PATH="$W/pc${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"; export PKG_CONFIG_PATH
+mkdir -p "$OUT/usr/bin" "$OUT/usr/lib" "$OUT/usr/include" "$OUT/usr/libdata/pkgconfig"
+export CFLAGS="${CFLAGS:-} -O2" CPPFLAGS="${CPPFLAGS:-} -DOMIT_MEMLOCK -DSQLITE_ENABLE_COLUMN_METADATA=1 -DSQLITE_ENABLE_UNLOCK_NOTIFY -DSQLITE_EXTRA_INIT=sqlcipher_extra_init -DSQLITE_EXTRA_SHUTDOWN=sqlcipher_extra_shutdown -DSQLITE_HAS_CODEC" LDFLAGS="${LDFLAGS:-} -lcrypto"
+GM=gmake
+./configure --prefix=/usr --mandir=/usr/share/man --disable-readline --disable-tcl --dll-basename=libsqlcipher --includedir=/usr/include/sqlcipher --soname=libsqlcipher.so.0 --with-tempstore=yes >configure.log 2>&1 || { tail -40 configure.log; exit 1; }
+"$GM" -j"${JOBS:-4}" >make.log 2>&1 || { tail -40 make.log; exit 1; }
+"$GM" install DESTDIR="$OUT" >install.log 2>&1 || { tail -40 install.log; exit 1; }
+find "$OUT" -name '*.la' -delete
+mv "$OUT/usr/bin/sqlite3" "$OUT/usr/bin/sqlcipher"
+mv "$OUT/usr/lib/libsqlite3.a" "$OUT/usr/lib/libsqlcipher.a" 2>/dev/null || true
+for d in libdata lib; do if [ -f "$OUT/usr/$d/pkgconfig/sqlite3.pc" ]; then mv "$OUT/usr/$d/pkgconfig/sqlite3.pc" "$OUT/usr/$d/pkgconfig/sqlcipher.pc"; sed "s|sqlite3|sqlcipher|g" "$OUT/usr/$d/pkgconfig/sqlcipher.pc" > "$OUT/usr/$d/pkgconfig/sqlcipher.pc.new" && mv "$OUT/usr/$d/pkgconfig/sqlcipher.pc.new" "$OUT/usr/$d/pkgconfig/sqlcipher.pc"; fi; done
+mv "$OUT/usr/share/man/man1/sqlite3.1" "$OUT/usr/share/man/man1/sqlcipher.1"
+if command -v patchelf >/dev/null 2>&1; then
+  find "$OUT" -type f \\( -perm -u+x -o -name "*.so*" \\) | while read -r f; do
+    rp="$(patchelf --print-rpath "$f" 2>/dev/null || true)"
+    case "$rp" in *bazel-out/*) new="$(printf "%s" "$rp" | tr ":" "\\n" | grep -v "bazel-out/" | paste -sd: - || true)"; chmod u+w "$f"; if [ -n "$new" ]; then patchelf --set-rpath "$new" "$f"; else patchelf --remove-rpath "$f"; fi ;; esac
+  done
+fi
+find "$OUT" -type d -empty -delete 2>/dev/null || true
+if [ -d "$OUT/usr/lib/pkgconfig" ]; then mkdir -p "$OUT/usr/libdata"; mv "$OUT/usr/lib/pkgconfig" "$OUT/usr/libdata/pkgconfig"; fi
+if [ -d "$OUT/usr/share/pkgconfig" ]; then mkdir -p "$OUT/usr/libdata"; cp -R "$OUT/usr/share/pkgconfig/." "$OUT/usr/libdata/pkgconfig/"; rm -rf "$OUT/usr/share/pkgconfig"; fi
+if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe must use /usr" >&2; exit 1; fi
+""",
+    origin = "databases/sqlcipher",
+    owner = "sqlcipher",
+    pname = "sqlcipher",
+    srcs = ["@source_refs//:pkgs_databases_sqlcipher_archive", "//build/rules:dep_env.sh"] + glob(["patches/*"]),
+    stratum = "app",
+    version = "4.19.0",
+    deps = [],
+)
+
+nix_pkg(
+    name = "sqlcipher_nix",
+    pkg = ":sqlcipher",
+)

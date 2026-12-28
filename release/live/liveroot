@@ -1,0 +1,24 @@
+#!/bin/sh
+# The installer medium's early setup (rc.d shell, like the rest of rc): lo0 comes up before farmd starts and the directories its state needs exist (farmd must listen on 127.0.0.1: the installer runs its install as a farmd job). (The stock fsck step does not run on the medium: live/fsck.)
+
+# PROVIDE: liveroot
+# BEFORE: farmd
+# KEYWORD: nojail
+
+. /etc/rc.subr
+
+name="liveroot"
+rcvar="liveroot_enable"
+start_cmd="liveroot_start"
+stop_cmd=":"
+
+liveroot_start()
+{
+	mount -u -o rw /
+	ifconfig lo0 inet 127.0.0.1 netmask 255.0.0.0 up
+	mkdir -p /var/run/farmd /var/db /var/log /var/tmp
+	chmod 1777 /tmp /var/tmp
+}
+
+load_rc_config $name
+run_rc_command "$1"

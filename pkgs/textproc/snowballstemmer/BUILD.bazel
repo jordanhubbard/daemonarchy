@@ -67,9 +67,6 @@ install -m 0755 libstemmer.so.3.1.1 "$STAGE_OUT/usr/lib/libstemmer.so.3.1.1"
 ln -s libstemmer.so.3.1.1 "$STAGE_OUT/usr/lib/libstemmer.so.3"
 ln -s libstemmer.so.3.1.1 "$STAGE_OUT/usr/lib/libstemmer.so"
 """,
-    env = {
-        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-    },
     visibility = ["//visibility:public"],
     origin = "textproc/snowballstemmer",
     owner = "desktop",

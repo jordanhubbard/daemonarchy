@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/techiaith/hunspell-cy/tar.gz/25.03",
+ "sha256": "8ad2b70a4bd71be2bbf2f4b376298e58622850c2246be4e49ed938f44a6b5d25",
+ "strip_prefix": "hunspell-cy-25.03",
+ "version": "25.03",
+ "license": "LGPL3+",
+ "origin": "textproc/cy-hunspell",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "e2ffc781a517be35bcbfe57d247dfa6d6d6e3dab0cff0ebf38337f5f6af5c353"
+}

@@ -1,0 +1,11 @@
+{
+  "url": "https://codeload.github.com/steinwurf/recycle/tar.gz/8.0.0",
+  "version": "8.0.0",
+  "license": "BSD-3-Clause",
+  "origin": "devel/recycle",
+  "package": "//pkgs/devel/recycle",
+  "tarball_sha256": "d27ae7c263d9e3a2102ac857d17b6b42d8f4200e4a177e6d571dc8343c30464c",
+  "imported_patches": [],
+  "result_digest": "3595bbffff8d350d17551d4625bfd2aeee602ff600d2d099a3899010c2389776",
+  "dropped_build_files": []
+}

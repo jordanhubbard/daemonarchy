@@ -1,0 +1,18 @@
+{
+ "url": "https://codeload.github.com/FreeRADIUS/freeradius-client/tar.gz/release_1_1_8",
+ "version": "1.1.8",
+ "license": "",
+ "origin": "net/freeradius-client",
+ "package": "//pkgs/net/freeradius-client",
+ "tarball_sha256": "6ac0ad2dfbba01ebfe829472b0709afc22f810b86c005f5abc9db7b609eb6beb",
+ "imported_patches": [
+  "patches/patch-configure",
+  "patches/patch-configure.in",
+  "patches/patch-include_freeradius-client.h",
+  "patches/patch-lib__config.c",
+  "patches/patch-lib__options.h",
+  "patches/patch-lib_avpair.c"
+ ],
+ "result_digest": "5dec897cd3609babaa41efbcf09a00bf02b6c2bde2052897f4a02ac8617fbf7a",
+ "dropped_build_files": []
+}

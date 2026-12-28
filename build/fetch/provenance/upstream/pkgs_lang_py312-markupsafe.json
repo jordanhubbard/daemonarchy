@@ -1,0 +1,11 @@
+{
+ "url": "https://files.pythonhosted.org/packages/38/9b/e422a865e1d5d57d0e509b4e0bf1c1a70a7f6382c29a5aa428df994c8bc8/markupsafe-3.0.4.tar.gz",
+ "version": "3.0.4",
+ "license": "BSD-3-Clause",
+ "origin": "devel/py-markupsafe",
+ "package": "//pkgs/lang/py312-markupsafe",
+ "tarball_sha256": "2e9ad7dd851bf45fab9f75cbff4cb493fee9979e8d8c7c9c3ee119022518edd6",
+ "imported_patches": [],
+ "result_digest": "081e27e35be19e94139836fa7cec3fe821cb34dc99c7b1e14cbab27784630a9b",
+ "dropped_build_files": []
+}

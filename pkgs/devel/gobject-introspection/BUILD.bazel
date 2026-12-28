@@ -59,6 +59,7 @@ port(
 # `#!/usr/bin/env python3`.  `pkg` above is the legacy make-based port rule kept for its dependents.  Replaces the port devel/gobject-introspection.
 upstream_build(
     name = "gobject-introspection",
+    tools = ["//pkgs/devel/bison:bison"],
     build_system = "meson",
     cmd = """
 
@@ -89,9 +90,6 @@ rm -f "$STAGE_OUT"/usr/lib/gobject-introspection/giscanner/doctemplates/*/meson.
 find "$STAGE_OUT" -name '__pycache__' -prune -exec rm -rf {} + 2>/dev/null || true
 rm -rf "$TMPDIR"
 """,
-    env = {
-        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
-    },
     origin = "devel/gobject-introspection",
     owner = "desktop",
     pname = "gobject-introspection",

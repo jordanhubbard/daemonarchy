@@ -1,0 +1,21 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/pybind/pybind11/tar.gz/v3.1.0",
+ "sha256": "ef712655692a2e9bf7bb7874c022564a45f91d847ddee987e720cd9e28849665",
+ "strip_prefix": "pybind11-3.1.0",
+ "version": "v3.1.0",
+ "license": "BSD3CLAUSE",
+ "origin": "devel/pybind11",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt",
+  "patches/patch-pybind11_commands.py"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "c0afed32c8ab5928f60c50eaf6e49bde2d7c44146db10b74c25ab599433cf606",
+ "dropped_files": [
+  ".gitattributes",
+  ".gitignore"
+ ]
+}

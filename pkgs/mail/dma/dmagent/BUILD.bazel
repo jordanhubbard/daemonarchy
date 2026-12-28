@@ -17,7 +17,8 @@ _LIBS = [
     name = "aliases_parse_" + e,
     srcs = ["//pkgs/net/dma:aliases_parse.y"],
     outs = ["aliases_parse." + e],
-    cmd = "T=$$(mktemp -d) && cp $(location //pkgs/net/dma:aliases_parse.y) $$T/aliases_parse.y && (cd $$T && /usr/bin/yacc -i -d -o aliases_parse.c aliases_parse.y) && cp $$T/aliases_parse.%s $@" % e,
+    cmd = "W=$$PWD && T=$$(mktemp -d) && cp $(location //pkgs/net/dma:aliases_parse.y) $$T/aliases_parse.y && (cd $$T && $$W/$(location //pkgs/devel/yacc:yacc) -i -d -o aliases_parse.c aliases_parse.y) && cp $$T/aliases_parse.%s $@" % e,
+    tools = ["//pkgs/devel/yacc:yacc"],
 ) for e in ["c", "h", "i"]]
 
 cc_library(
@@ -33,7 +34,8 @@ genrule(
     name = "aliases_scan_c",
     srcs = ["//pkgs/net/dma:aliases_scan.l"],
     outs = ["aliases_scan.c"],
-    cmd = "/usr/bin/lex -o $@ $(location //pkgs/net/dma:aliases_scan.l)",
+    cmd = "$(location //pkgs/devel/lex:lex) -o $@ $(location //pkgs/net/dma:aliases_scan.l)",
+    tools = ["//pkgs/devel/lex:lex"],
 )
 
 cc_binary(

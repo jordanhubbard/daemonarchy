@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/gabime/spdlog/tar.gz/v1.17.0",
+ "version": "v1.17.0",
+ "license": "MIT",
+ "origin": "devel/spdlog",
+ "package": "//pkgs/devel/spdlog",
+ "tarball_sha256": "d8862955c6d74e5846b3f580b1605d2428b11d97a410d86e2fb13e857cd3a744",
+ "imported_patches": [],
+ "result_digest": "556d85982a37c7cd32d1c85cc5b36df2b5ce250d49e25cb50324d0a465b9f1b6",
+ "dropped_build_files": []
+}

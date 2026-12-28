@@ -1,0 +1,7 @@
+# The installer medium's console sessions (the world set carries no /etc/gettytab): autologin as root into the session program, no login(1)/PAM.
+default:\
+	:cb:ce:ck:lc:fd#1000:im=\r\n:sp#1200:
+live|Daemonarchy installer console:\
+	:al=root:lo=/usr/local/libexec/daemonarchy-installer/live-session:np:sp#115200:
+liveshell|Daemonarchy installer shell:\
+	:al=root:lo=/usr/local/libexec/daemonarchy-installer/live-shell:np:sp#115200:

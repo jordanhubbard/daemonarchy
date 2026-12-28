@@ -173,7 +173,7 @@ int main() {
       fclose(o3); fclose(e3);
       set_backend_override(nullptr);
       if (rc3) fprintf(stderr, "interactive job rc=%d err=%s\n", rc3, err3.c_str());
-      CHECK(rc3 == 0 && key == "t-inst/dinst-install" && has(out3, "Install plan"));
+      CHECK(rc3 == 0 && key == "t-inst/dinst-install" && has(out3, "Installing") && has(out3, "whole disk is erased"));
       CHECK(sub.size() >= 3 && sub[0] == "install" && sub[1] == "--config" && sub[2] == d + "/saved.json");
       CHECK(std::find(sub.begin(), sub.end(), "--altroot") != sub.end() && std::find(sub.begin(), sub.end(), "--dry-run") == sub.end());
       CHECK(!fs::exists(d + "/target/etc"));

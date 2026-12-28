@@ -1,0 +1,3 @@
+# ssh client configuration of the Daemonarchy base system (the defaults of ssh(1) apply).
+Host *
+	ServerAliveInterval 30

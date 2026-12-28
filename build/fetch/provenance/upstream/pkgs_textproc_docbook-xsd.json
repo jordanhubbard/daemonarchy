@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/docbook-xsd-1.0b1.zip",
+ "version": "1.0b1",
+ "license": "",
+ "origin": "textproc/docbook-xsd",
+ "package": "//pkgs/textproc/docbook-xsd",
+ "tarball_sha256": "89a1d43b4530cc85f3e55baf40135983c6de4253f7c72ae5f7cf83c3cb2f8f0b",
+ "imported_patches": [],
+ "result_digest": "ad6788ef529f16abc6d99309d28ec66ed1f11c584acc63409e14f9a7bb292a8a",
+ "dropped_build_files": []
+}

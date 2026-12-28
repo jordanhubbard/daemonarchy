@@ -1,0 +1,11 @@
+{
+  "url": "http://distcache.freebsd.org/ports-distfiles/icinga-icinga-php-library-v1.0.1_GH0.tar.gz",
+  "version": "1.0.1",
+  "license": "MIT",
+  "origin": "net-mgmt/icinga-php-library",
+  "package": "//pkgs/net-mgmt/icinga-php-library",
+  "tarball_sha256": "598d3b0365c4c427ea9e9fe6acac380f674ba4388aebee39c696081e14298546",
+  "imported_patches": [],
+  "result_digest": "560696374d287c744cbb0ec4296e1b1fb1ccbf4232bb39b44255c226a0c4bd03",
+  "dropped_build_files": []
+}

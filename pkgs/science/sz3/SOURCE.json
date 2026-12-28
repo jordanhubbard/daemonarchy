@@ -1,0 +1,20 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/szcompressor/SZ3/tar.gz/v3.3.2",
+ "sha256": "5ab31e5d3fa2993bfdc13ac7f102ec31f893eeab716777f41e92eafe98abf878",
+ "strip_prefix": "SZ3-3.3.2",
+ "version": "v3.3.2",
+ "license": "BSD4CLAUSE",
+ "origin": "science/sz3",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/1bc1cc16e6ecbc6080abbc9a8fb5640876071089.patch"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "6d14c549287d77d0357021bdb296d67aeb5a39d443451c3b8a9feb825343fed5",
+ "dropped_files": [
+  ".gitignore",
+  "tools/pysz/.gitignore"
+ ]
+}

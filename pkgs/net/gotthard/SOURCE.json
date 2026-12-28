@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/gotthard-1.3.tar.gz",
+ "sha256": "a37b64b5278049fd9520cf3448c7e07d35c6ed15492d38889c3b4f3fe3f2eb0d",
+ "strip_prefix": "gotthard-1.3",
+ "version": "1.3",
+ "license": "",
+ "origin": "net/gotthard",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "71449411b91d6886f441c4f7f93d244c7f4f58cc01729fd9c3633107b86f7f41"
+}

@@ -1,0 +1,277 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML><HEAD><TITLE>Man page of TTHSUM</TITLE>
+</HEAD><BODY>
+<H1>TTHSUM</H1>
+Section: User Commands (1)<BR>Updated: Dec 2009<BR><A HREF="#index">Index</A>
+<A HREF="../index.html">Return to Main Contents</A><HR>
+
+<A NAME="lbAB">&nbsp;</A>
+<H2>NAME</H2>
+
+tthsum - generates or checks TTH message digests
+<P>
+<A NAME="lbAC">&nbsp;</A>
+<H2>SYNOPSIS</H2>
+
+<B>tthsum</B>
+
+[-bhmpvVw] [-c [file]] | [file...]
+<P>
+<A NAME="lbAD">&nbsp;</A>
+<H2>DESCRIPTION</H2>
+
+<B>tthsum</B>
+
+generates or checks TTH checksums (roots of the Tiger/THEX hash tree).
+The Merkle Hash Tree, invented by Ralph Merkle, is a hash construct
+that exhibits desirable properties for verifying the integrity of
+files and file subranges in an incremental or out-of-order fashion.
+<B>tthsum</B>
+
+uses the Tiger hash algorithm, by Ross Anderson and Eli Biham,
+for both the internal and the leaf nodes.
+<P>
+The specification of the THEX algorithm is at:
+<BR>&nbsp;.&nbsp;
+<I><A HREF="http://www.open-content.net/specs/draft-jchapweske-thex-02.html">http://www.open-content.net/specs/draft-jchapweske-thex-02.html</A></I>
+
+<P>
+The specification of the Tiger hash algorithm is at:
+<BR>&nbsp;.&nbsp;
+<I><A HREF="http://www.cs.technion.ac.il/~biham/Reports/Tiger/">http://www.cs.technion.ac.il/~biham/Reports/Tiger/</A></I>
+
+<P>
+Normally
+<B>tthsum</B>
+
+generates checksums of all files given to it as parameters and prints
+the checksums followed by the filenames. If, however,
+<B>-c</B>
+
+is specified, only one filename parameter is allowed. This file should
+contain checksums and filenames to which these checksums refer, and
+the files listed in that file are checked against the checksums listed
+there. See option
+<B>-c</B>
+
+for more information.
+<P>
+If no file is specified data will be read from standard input.
+<P>
+<A NAME="lbAE">&nbsp;</A>
+<H3>OPTIONS</H3>
+
+<DL COMPACT>
+<DT><B>-b</B>
+
+<DD>
+An md5sum compatibility option. It does absolutely nothing.
+(md5sum uses -b to treat binary files differently from texts files.)
+<P>
+<DT><B>-c</B>
+
+<DD>
+Check tthsum of all files listed in
+<I>file</I>
+
+against the checksum listed in the same file. The actual format of that
+file is the same as output of
+<B>tthsum</B>.
+
+That is, each line in the file describes a file. A line looks like:
+<P>
+<B>&lt;TTH CHECKSUM&gt;&nbsp; &lt;FILENAME&gt;</B>
+
+<P>
+So, for example, if a file were created and its message digest
+calculated like so:
+<P>
+<B>echo foo &gt; tth-test-file; tthsum tth-test-file</B>
+
+<P>
+<B>tthsum</B>
+
+would report:
+<P>
+<B>A2MPPCGS5CPJV6AOAP37ICDCFV3WYU7PBREC6FY&nbsp; tth-test-file</B>
+
+<P>
+See
+<B>NOTES</B>
+
+for more information on the digest file format.
+<P>
+<DT><B>-m</B>
+
+<DD>
+Use
+<B><A HREF="../man2/mmap.2.html">mmap</A></B>(2)
+
+instead of
+<B><A HREF="../man2/read.2.html">read</A></B>(2)
+
+to read the contents of the files to hash. Normally, using read is
+cheaper. This all depends on system load, I/O speed, CPU speed,
+L1 and/or L2 cache size and whatnot.
+<P>
+<DT><B>-p</B>
+
+<DD>
+Show the progress. Print the percentage of completeness while hashing
+on standard error. Prints file position instead of percentage when the
+file size is unknown.
+<P>
+<DT><B>-v</B>
+
+<DD>
+Be verbose. Print filenames when checking (with -c).
+<P>
+<DT><B>-w</B>
+
+<DD>
+Warn on improperly formatted lines when checking (with -c).
+<P>
+<DT><B>-h, -V</B>
+
+<DD>
+Print a small help text or the version, respectively, on standard out.
+If an unknown combination of options is encountered, the small help
+is printed on standard error and
+<B>tthsum</B>
+
+will return non-zero. 
+<P>
+</DL>
+<A NAME="lbAF">&nbsp;</A>
+<H2>RETURN VALUE</H2>
+
+<B>tthsum</B>
+
+returns 0 if no error occurred or, when checking a digest,
+if at least one line is formatted properly and the TTHs of all properly
+formatted lines match.
+<B>tthsum</B>
+
+returns 2 if an unknown combination of options is encountered.
+In all other cases will
+<B>tthsum</B>
+
+return 1.
+<P>
+<A NAME="lbAG">&nbsp;</A>
+<H2>NOTES</H2>
+
+<B>tthsum</B>
+
+intentionally uses an interface identical to md5sum.
+<P>
+<B>tthsum</B>
+
+uses BASE32 encoding consisting of the following characters:
+<B>ABCDEFGHIJKLMNOPQRSTUVWXYZ234567</B>.
+
+It will accept lower case letters in the digest input as well.
+<P>
+<B>tthsum</B>
+
+does not accept long options such as
+<B>--help</B>.
+
+<P>
+A digest file format line looks like:
+<B>&lt;BASE32&gt;&lt;SPACES&gt;&lt;FILENAME&gt;&lt;EOL&gt;</B>.
+
+<B>BASE32</B>
+
+is a 39 character long BASE32 encoded string.
+<B>SPACES</B>
+
+is a set of two spaces (0x20).
+<B>FILENAME</B>
+
+is the name of the file, encoded in UTF8 and with all control
+characters (those below 0x20) encoded as \xNN or \C C-style
+escapes. (The backslash is escaped as \\ as well. On Windows,
+backslashes in paths will be translated to slashes for compatibility
+with real operating systems.)
+<B>EOL</B>
+
+may be CRLF (\r\n), just plain LF (\n) or even nothing at
+end-of-file.
+<P>
+If you see warnings about an improper locale setup,
+check your LANG and/or LC_CTYPE environment variables.
+If these are not set properly,
+<B>tthsum</B>
+
+cannot represent
+non-ASCII characters (those above 0x7F) in UTF8. See
+<B><A HREF="../man1/locale.1.html">locale</A></B>(1)
+
+for more information or try to set LC_CTYPE to e.g. &quot;en_US&quot;.
+<P>
+<A NAME="lbAH">&nbsp;</A>
+<H2>REPORTING BUGS</H2>
+
+Report bugs to &lt;<A HREF="mailto:walter+tthsum@wjd.nu">walter+tthsum@wjd.nu</A>&gt;.
+<P>
+<A NAME="lbAI">&nbsp;</A>
+<H2>COPYRIGHT</H2>
+
+Copyright &#169; 2009 Walter Doekes.
+License GPLv3+: GNU GPL version 3 or later &lt;<A HREF="http://gnu.org/licenses/gpl.html">http://gnu.org/licenses/gpl.html</A>&gt;
+<BR>
+
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+<P>
+<A NAME="lbAJ">&nbsp;</A>
+<H2>AUTHOR</H2>
+
+<B>tthsum</B>
+
+and this manpage were written by Walter Doekes (<A HREF="mailto:walter+tthsum@wjd.nu">walter+tthsum@wjd.nu</A>).
+The hashing code was copied directly from DC++, an open source
+peer-to-peer file sharing program by Jacek Sieka (<A HREF="mailto:jacek@creatio.se">jacek@creatio.se</A>)
+who had based the hashing code on the one used in
+BCDC++ (a modified DC++) by Dustin Brody (<A HREF="mailto:blackclaw@parsoma.net">blackclaw@parsoma.net</A>).
+After version 1.1.0, the hashing code from the Tiger hash authors
+is used instead, to support big endian architectures and to remove
+the need for C++ compilers and libraries.
+The md5sum manpage, written by Juho Vuori (<A HREF="mailto:javuori@cc.helsinki.fi">javuori@cc.helsinki.fi</A>),
+was used as a template. This manpage was proofread by Dustin Brody.
+<P>
+<A NAME="lbAK">&nbsp;</A>
+<H2>SEE ALSO</H2>
+
+<B><A HREF="../man1/cksfv.1.html">cksfv</A></B>(1),
+
+<B><A HREF="../man1/md5sum.1.html">md5sum</A></B>(1),
+
+<B><A HREF="../man1/sha1sum.1.html">sha1sum</A></B>(1)
+
+<P>
+
+<HR>
+<A NAME="index">&nbsp;</A><H2>Index</H2>
+<DL>
+<DT><A HREF="#lbAB">NAME</A><DD>
+<DT><A HREF="#lbAC">SYNOPSIS</A><DD>
+<DT><A HREF="#lbAD">DESCRIPTION</A><DD>
+<DL>
+<DT><A HREF="#lbAE">OPTIONS</A><DD>
+</DL>
+<DT><A HREF="#lbAF">RETURN VALUE</A><DD>
+<DT><A HREF="#lbAG">NOTES</A><DD>
+<DT><A HREF="#lbAH">REPORTING BUGS</A><DD>
+<DT><A HREF="#lbAI">COPYRIGHT</A><DD>
+<DT><A HREF="#lbAJ">AUTHOR</A><DD>
+<DT><A HREF="#lbAK">SEE ALSO</A><DD>
+</DL>
+<HR>
+This document was created by
+<A HREF="/cgi-bin/man/man2html">man2html</A>,
+using the manual pages.<BR>
+Time: 23:24:26 GMT, May 28, 2009
+</BODY>
+</HTML>

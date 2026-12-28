@@ -1,0 +1,79 @@
+.\" Copyright (c) 2010  Peter Pentchev
+.\" All rights reserved.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY THE AUTHOR AND CONTRIBUTORS ``AS IS'' AND
+.\" ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\" IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\" ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHOR OR CONTRIBUTORS BE LIABLE
+.\" FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\" DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\" OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\" HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\" LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\" OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\" SUCH DAMAGE.
+.\"
+.Dd August 17, 2010
+.Dt WS 1
+.Os
+.Sh NAME
+.Nm ws
+.Nd sort the output of "w" by terminal name
+.Sh SYNOPSIS
+.Nm
+.Op Fl husfVo
+.Op Ar user
+.Sh DESCRIPTION
+The
+.Nm
+utility invokes
+.Xr w 1
+with the specified options and then sorts the output by the name of
+the controlling terminal, as BSD-style
+.Xr w 1
+would do.
+.Sh RETURN VALUES
+.Ex -std
+.Sh ENVIRONMENT
+The
+.Nm
+utility's operation is currently not directly affected by its environment.
+However, it uses
+.Xr mktemp 1
+to create a temporary file, so on various systems the
+.Ev TMPDIR ,
+.Ev TMP ,
+or
+.Ev TEMP
+environment variables may be honored.
+.Sh FILES
+The
+.Nm
+utility's operation is currently not directly affected by any files.
+.Sh EXAMPLES
+See who is logged on:
+.Pp
+.Dl ws
+.Pp
+Use the short format:
+.Pp
+.Dl ws -s
+.Pp
+.Sh HISTORY
+The
+.Nm
+utility was written by
+.An Peter Pentchev
+in 2010.
+.Sh AUTHORS
+.An Peter Penchev
+.Aq roam@ringlet.net

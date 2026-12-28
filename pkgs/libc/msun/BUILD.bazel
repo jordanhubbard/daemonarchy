@@ -21,6 +21,7 @@ genrule(
 
 freebsd_lib(
     name = "m",
+    stage0 = True,  # bootstrap seed: its version map is made by the worker's cpp (build/toolchain/native.bzl)
     shlib_major = 5,
     srcs = select({
         ":amd64": [

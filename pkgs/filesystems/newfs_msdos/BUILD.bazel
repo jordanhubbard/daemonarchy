@@ -11,3 +11,12 @@ cc_binary(
 exports_files([
     "newfs_msdos.8",
 ])
+
+# usr.sbin/makefs (msdos/Makefile.inc) builds mkfs_msdos.c from here with -I sbin/newfs_msdos.
+exports_files(["mkfs_msdos.c"], visibility = ["//visibility:public"])
+
+filegroup(
+    name = "newfs_msdos_hdrs",
+    srcs = glob(["*.h"]),
+    visibility = ["//visibility:public"],
+)

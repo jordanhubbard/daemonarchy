@@ -1,0 +1,25 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/perl/perl-5.42.3.tar.xz",
+ "version": "5.42.3",
+ "license": "ART10 GPLv1+",
+ "origin": "lang/perl5.42",
+ "package": "//pkgs/lang/perl542",
+ "tarball_sha256": "c9387e1473a1866935cb047ece7c2e0a80767a3acdecb79d4a375f8a95970ddc",
+ "imported_patches": [
+  "patches/patch-Configure",
+  "patches/patch-Makefile.SH",
+  "patches/patch-cpan_ExtUtils-Install_lib_ExtUtils_Install.pm",
+  "patches/patch-cpan_ExtUtils-Install_t_Install.t",
+  "patches/patch-cpan_ExtUtils-MakeMaker_lib_ExtUtils_MM__Any.pm",
+  "patches/patch-cpan_ExtUtils-MakeMaker_t_INST__PREFIX.t",
+  "patches/patch-cpan_JSON-PP_bin_json__pp",
+  "patches/patch-cpan_Pod-Perldoc_lib_Pod_Perldoc.pm",
+  "patches/patch-cpan_Pod-Perldoc_lib_Pod_Perldoc_ToMan.pm",
+  "patches/patch-cpan_Pod-Perldoc_lib_Pod_Perldoc_ToTerm.pm",
+  "patches/patch-hints_freebsd.sh",
+  "patches/patch-perl.c",
+  "patches/patch-t_porting_customized.dat"
+ ],
+ "result_digest": "389133ac52092bd9daa7db6968f4ac09ce9f1f6287d678be940bc621ca4cd9ca",
+ "dropped_build_files": []
+}

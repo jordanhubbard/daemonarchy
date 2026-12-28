@@ -276,9 +276,7 @@ COMPONENTS = [
             "//pkgs/filesystems/fsirand:fsirand.8",
         ],
     },
-    # review: conditional LINKS
-    # review: conditional MAN
-    # review: includes ${SRCTOP}/lib/geom/Makefile.classes
+    # LINKS of sbin/geom/Makefile: one g<class> name per class of lib/geom/Makefile.classes, for the classes whose library is built (part, label)
     {
         "dir": "sbin/geom",
         "files": {
@@ -286,6 +284,10 @@ COMPONENTS = [
         },
         "man": [
             "//pkgs/sysutils/geom:core/geom.8",
+        ],
+        "links": [
+            "sbin/gpart:sbin/geom",
+            "sbin/glabel:sbin/geom",
         ],
     },
     {

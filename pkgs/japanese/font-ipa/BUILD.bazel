@@ -1,0 +1,40 @@
+load("//build/nix:defs.bzl", "nix_pkg")
+load("//build/rules:pkg.bzl", "upstream_build")
+
+# ja-font-ipa 00303 from the port japanese/font-ipa: the upstream archive pinned by SOURCE.json (a reference component), files installed as they are (the port is NO_BUILD).
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"])
+
+upstream_build(
+    name = "font-ipa",
+    build_system = "custom",
+    cmd = """
+set -eu
+OUT="$(cd "$STAGE_OUT" && pwd)"
+here="$(pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/ja-font-ipa-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+T=
+for f in $SRCS; do case $f in */archive.tar.gz) T="$here/$f" ;; esac; done
+[ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
+LC_ALL=C.UTF-8 tar -xzf "$T" -C "$W"
+install -d "$OUT/$(dirname usr/share/fonts/ja-font-ipa/ipag.otf)" && install -m 0444 "$W/tree/ipag.ttf" "$OUT/usr/share/fonts/ja-font-ipa/ipag.otf"
+install -d "$OUT/$(dirname usr/share/fonts/ja-font-ipa/ipagp.otf)" && install -m 0444 "$W/tree/ipagp.ttf" "$OUT/usr/share/fonts/ja-font-ipa/ipagp.otf"
+install -d "$OUT/$(dirname usr/share/fonts/ja-font-ipa/ipam.otf)" && install -m 0444 "$W/tree/ipam.ttf" "$OUT/usr/share/fonts/ja-font-ipa/ipam.otf"
+install -d "$OUT/$(dirname usr/share/fonts/ja-font-ipa/ipamp.otf)" && install -m 0444 "$W/tree/ipamp.ttf" "$OUT/usr/share/fonts/ja-font-ipa/ipamp.otf"
+install -d "$OUT/$(dirname usr/share/doc/ja-font-ipa/IPA_Font_License_Agreement_v1.0.txt)" && install -m 0444 "$W/tree/IPA_Font_License_Agreement_v1.0.txt" "$OUT/usr/share/doc/ja-font-ipa/IPA_Font_License_Agreement_v1.0.txt"
+install -d "$OUT/$(dirname usr/share/doc/ja-font-ipa/Readme_IPAfont00303.txt)" && install -m 0444 "$W/tree/Readme_IPAfont00303.txt" "$OUT/usr/share/doc/ja-font-ipa/Readme_IPAfont00303.txt"
+""",
+    origin = "japanese/font-ipa",
+    owner = "font-ipa",
+    pname = "font-ipa",
+    srcs = ["@source_refs//:pkgs_japanese_font_ipa_archive"],
+    stratum = "app",
+    version = "00303",
+)
+
+nix_pkg(
+    name = "font-ipa_nix",
+    pkg = ":font-ipa",
+)

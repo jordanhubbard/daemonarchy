@@ -1,0 +1,26 @@
+{
+  "kind": "files",
+  "files": [
+    {
+      "name": "tnt_126.zip",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/tnt/tnt_126.zip"
+      ],
+      "sha256": "93c7cdd116a6faeb679890a52d5b513055388c7faaac74beea570f8f2edbd7e4"
+    },
+    {
+      "name": "tnt120doc.zip",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/tnt/tnt120doc.zip"
+      ],
+      "sha256": "a3ca1327815c79cf9c12d432120d2cb2100748c18aac55e58338b8b8e56116c8"
+    }
+  ],
+  "version": "1.2.6",
+  "license": "LicenseRef-NIST-public-domain",
+  "origin": "devel/tnt",
+  "patches": [],
+  "result_digest": "5ef3c413519eded71f3b9d4107a6fcd1930099fde648861d467c796f1bf91783",
+  "bazel_archive": true,
+  "note": "reference component: the upstream files, pinned by sha256 and installed as they are (the port is NO_BUILD)"
+}

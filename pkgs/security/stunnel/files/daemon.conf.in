@@ -1,3 +1,0 @@
-pid = %%STUNNEL_PIDFILE%%
-setuid = %%STUNNEL_USER%%
-setgid = %%STUNNEL_GROUP%%

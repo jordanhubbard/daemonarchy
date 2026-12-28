@@ -53,3 +53,53 @@ nix_install(
     version = "1.7.0-dev",
     visibility = ["//visibility:public"],
 )
+
+# What a system needs to boot to a login on the console, which no //:world component installs (the libexec/rc component installs rc, rc.subr and
+# defaults/rc.conf but none of the rc.d scripts; login, getty and PAM have programs but no configuration). The installer creates the account
+# databases (pwd_mkdb) and the per-system files (fstab, rc.conf.local, hostname). docs/roadmap/installer-media.md.
+_RC_D = [
+    "base", "devd", "devmatch", "dhclient", "cron", "newsyslog", "ssh", "syslogd", "resolvconf", "zfs", "syscons", "ntp",
+]
+
+nix_install(
+    name = "etc_system_install",
+    files = {
+        "//pkgs/sysutils/rc:rc_d_" + g: "etc/rc.d:555"
+        for g in _RC_D
+    } | {
+        "//pkgs/sysutils/rc:libexec_scripts": "libexec:555",
+        "//pkgs/sysutils/getty:gettytab": "etc:644",
+        "//pkgs/sysutils/init:ttys": "etc:644",
+        "//pkgs/security/login:login.conf": "etc:644",
+        "//pkgs/security/login:login.access": "etc:644",
+        "//pkgs/libc/libc:net/nsswitch.conf": "etc:644",
+        "//pkgs/libc/libc:net/protocols": "etc:644",
+        "//pkgs/libc/libc:net/networks": "etc:644",
+        "//pkgs/sysutils/services_mkdb:services": "etc:644",
+        "//pkgs/net/syslogd:syslog.conf": "etc:644",
+        "//pkgs/sysutils/newsyslog:newsyslog.conf": "etc:644",
+        "//pkgs/sysutils/sysctl:sysctl.conf": "etc:644",
+        "//pkgs/sysutils/devd:devd.conf": "etc:644",
+        "//pkgs/filesystems/devfs:devfs.rules": "etc/defaults:644",
+        "//pkgs/net/dhclient:dhclient.conf": "etc:644",
+        "//pkgs/net/dhclient:dhclient-script": "sbin:555",
+        "//pkgs/shells/csh:csh.cshrc": "etc:644",
+        ":hosts": "etc:644",
+        ":ssh/sshd_config": "etc/ssh:644",
+        ":ssh/ssh_config": "etc/ssh:644",
+        ":rc.conf.d/sshd": "etc/rc.conf.d:644",
+        ":host.conf": "etc:644",
+    } | {
+        "//pkgs/devel/libpam:pam.d/" + n: "etc/pam.d:644"
+        for n in ["atrun", "cron", "ftp", "ftpd", "imap", "login", "other", "passwd", "pop3", "sshd", "su", "system", "xdm"]
+    },
+    # etc/Makefile (distribution): /etc/termcap is a link to the termcap of share/termcap, which termcap(5) consumers (vi, less, ncurses) read
+    symlinks = ["etc/termcap:../usr/share/misc/termcap"],
+    pname = "etc-system",
+    system = select({
+        "@platforms//cpu:aarch64": "aarch64-freebsd",
+        "//conditions:default": "x86_64-freebsd",
+    }),
+    version = "1.7.0-dev",
+    visibility = ["//visibility:public"],
+)

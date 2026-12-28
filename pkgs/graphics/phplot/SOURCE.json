@@ -1,0 +1,13 @@
+{
+  "kind": "tarball",
+  "url": "http://distcache.freebsd.org/ports-distfiles/phplot-6.2.0.zip",
+  "sha256": "7b2a8bc08ce3261bfd89215ba5f596232ce382eeedeee5e097e38c19c476e62d",
+  "strip_prefix": "phplot-6.2.0",
+  "version": "6.2.0",
+  "license": "LGPL-2.1-only",
+  "origin": "graphics/phplot",
+  "patch_strip": 0,
+  "patches": [],
+  "result_digest": "e053336593f1da1aaf4da93b82d94eea2bbd5f76ca5e8986358ad012a5f148de",
+  "bazel_archive": true
+}

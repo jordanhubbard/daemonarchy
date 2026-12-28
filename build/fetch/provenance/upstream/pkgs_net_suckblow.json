@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/suckblow-1.1.tar.gz",
+ "version": "1.1",
+ "license": "",
+ "origin": "net/suckblow",
+ "package": "//pkgs/net/suckblow",
+ "tarball_sha256": "df0db6e2702b5618adefecaa165f694eaa815c9e42f5ad0d210b1dd530f4c5d1",
+ "imported_patches": [],
+ "result_digest": "0e25762eaef577e40875fc43714fa276a1b73d07af65a537e9fdc5c1bfde3053",
+ "dropped_build_files": []
+}

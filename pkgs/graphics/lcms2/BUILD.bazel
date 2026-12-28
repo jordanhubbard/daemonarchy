@@ -22,9 +22,6 @@ fi
 find "$STAGE_OUT" -name "*.la" -delete
 rm -rf "$TMPDIR"
 """,
-    env = {
-        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-    },
     origin = "graphics/lcms2",
     owner = "desktop",
     pname = "lcms2",

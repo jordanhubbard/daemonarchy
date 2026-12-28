@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/mp_doccer-1.2.2.tar.gz",
+ "sha256": "359c699830fa3b9545500dbe1f8d40967bd06b8e8054eff3c67a3c41ecb6f55e",
+ "strip_prefix": "mp_doccer-1.2.2",
+ "version": "1.2.2",
+ "license": "GPLv2+",
+ "origin": "textproc/mp_doccer",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "4323b0f46ceb64d57560e8bef2b5ce1e7cccd1ebc50b4b2d2dc07a0500e4acef"
+}

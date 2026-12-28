@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/Pulse-Eight/platform/tar.gz/p8-platform-2.1.0.1",
+ "sha256": "064f8d2c358895c7e0bea9ae956f8d46f3f057772cb97f2743a11d478a0f68a0",
+ "strip_prefix": "platform-p8-platform-2.1.0.1",
+ "version": "p8-platform-2.1.0.1",
+ "license": "GPLv2+",
+ "origin": "devel/p8-platform",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/a7cd0d5780ed80a4e70480d1650749f29e8a1fb2.patch"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "90f5a28f837f3456df553da940a3131c61e1fb2b15675e3be1410f34113725ea",
+ "dropped_files": [
+  ".gitmodules"
+ ]
+}

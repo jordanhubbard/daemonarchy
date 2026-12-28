@@ -1,0 +1,14 @@
+{
+  "kind": "tarball",
+  "url": "https://codeload.github.com/google/draco/tar.gz/1.5.9",
+  "sha256": "5b84e0e212ccc7b03ace681760a65a66fe2481a5f54df65154cfc8f0cbb87148",
+  "strip_prefix": "draco-1.5.9",
+  "version": "1.5.9",
+  "license": "Apache-2.0",
+  "origin": "archivers/draco",
+  "patch_strip": 0,
+  "patches": [],
+  "result_digest": "43884988bfcf2dce10ffcd88d232390f7e21f03a83eb06434e507c18b80e16e6",
+  "bazel_archive": true,
+  "note": "reference component"
+}

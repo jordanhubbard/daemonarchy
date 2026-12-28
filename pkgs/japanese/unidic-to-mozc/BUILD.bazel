@@ -1,0 +1,38 @@
+load("//build/nix:defs.bzl", "nix_pkg")
+load("//build/rules:pkg.bzl", "upstream_build")
+
+# unidic-to-mozc 1.1.0 from the port japanese/unidic-to-mozc: upstream files pinned by SOURCE.json (a reference component), installed under /usr/share/unidic-to-mozc.
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"])
+
+upstream_build(
+    name = "unidic-to-mozc",
+    build_system = "custom",
+    cmd = """
+set -eu
+OUT="$(cd "$STAGE_OUT" && pwd)"
+here="$(pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/unidic-to-mozc-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+T=
+for f in $SRCS; do case $f in */archive.tar.gz) T="$here/$f" ;; esac; done
+[ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
+LC_ALL=C.UTF-8 tar -xzf "$T" -C "$W"
+install -d "$OUT/usr/share/unidic-to-mozc" "$OUT/usr/share/doc/unidic-to-mozc" "$W/z"
+for z in merged names; do tar -xf "$W/tree/mozc_unidic_${z}_v1.1.0.zip" -C "$W/z"; done
+for z in merged names; do install -m 0444 "$W/z/mozc_unidic_${z}_1.tsv" "$OUT/usr/share/unidic-to-mozc/mozc_unidic_${z}_1.txt"; done
+install -m 0444 "$W/z/UNIDIC_LICENSE.txt" "$OUT/usr/share/doc/unidic-to-mozc/"
+""",
+    origin = "japanese/unidic-to-mozc",
+    owner = "unidic-to-mozc",
+    pname = "unidic-to-mozc",
+    srcs = ["@source_refs//:pkgs_japanese_unidic_to_mozc_archive"],
+    stratum = "app",
+    version = "1.1.0",
+)
+
+nix_pkg(
+    name = "unidic-to-mozc_nix",
+    pkg = ":unidic-to-mozc",
+)

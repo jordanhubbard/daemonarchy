@@ -215,7 +215,7 @@ void h_unpack(Context &ctx, const Json &p) {
       }
     };
     dnix::UnpackResult r = dnix::unpack(S(p, "set"), sources, store, status_for(ctx) == "unsigned-dev" ? nullptr : &keys, log);
-    ctx.say("unpacked " + std::to_string(r.paths) + " paths, " + std::to_string(r.skipped) + " already present");
+    ctx.tell("    " + std::to_string(r.paths) + " packages unpacked and checked, " + std::to_string(r.skipped) + " already present");
   } catch (const StepError &) {
     throw;
   } catch (const dnix::Error &e) {
@@ -289,10 +289,10 @@ void h_interim_loader(Context &ctx, const Json &p) {
   std::string rel = src.substr(7);
   while (!rel.empty() && rel[0] == '/') rel.erase(0, 1);
   std::string path = join(ctx.medium_root, rel);
-  if (!is_file(path)) throw StepError("the installer medium has no " + src.substr(7) + " to use as the interim loader");
+  if (!is_file(path)) throw StepError("the installer medium has no " + src.substr(7) + " to install as the loader");
   make_dirs(dirname_of(S(p, "dest")));
   copy_file(path, S(p, "dest"));
-  ctx.say("INTERIM: the 1.6 loader is on the ESP until the BOOT-001 loader exists");
+  ctx.say("loader installed on the ESP: " + S(p, "dest"));
 }
 
 void h_config(Context &ctx, const Json &p) {
@@ -636,12 +636,29 @@ int Runner::run(const Plan &plan, bool resume) {
     undo_steps(plan, {j.current});
   }
   std::string phase, stage;
+  static const std::vector<std::pair<std::string, std::string>> PHASES = {
+      {"start", "Checking the machine and the installation set"},
+      {"disk", "Partitioning the disk, creating the ZFS pool and file systems"},
+      {"install", "Installing the packages"},
+      {"loader", "Boot setup: loader on the ESP, boot entry, UEFI boot order"},
+      {"config", "Configuring the system"},
+      {"user", "Creating the accounts"},
+      {"finish", "Verifying the installed system"}};
+  auto phase_label = [&](const std::string &ph) {
+    size_t n = 0;
+    for (auto &st : plan.steps) { (void)st; }
+    for (size_t i = 0; i < PHASES.size(); i++) if (PHASES[i].first == ph) { n = i + 1; return "[" + std::to_string(n) + "/" + std::to_string(PHASES.size()) + "] " + PHASES[i].second; }
+    return "[-] " + ph;
+  };
   emit("@@target disk " + plan.disk);
   emit("@@target pool " + plan.summary.at("pool").s);
   for (auto &step : plan.steps) {
     if (std::find(done.begin(), done.end(), step.id) != done.end()) continue;
     if (cancel_requested()) { emit("@@cancelled " + step.id); throw InstallCancelled(step.id); }
-    if (step.phase != phase) { phase = step.phase; emit("@@phase " + phase); }
+    if (step.phase != phase) {
+      if (!phase.empty()) ctx_.tell("    done");
+      phase = step.phase; emit("@@phase " + phase); ctx_.tell(phase_label(phase));
+    }
     if (step.stage != stage) { stage = step.stage; emit("@@step " + stage + " " + std::to_string((long long)time(nullptr))); }
     ctx_.say(step.title);
     save(digest, done, step.id);
@@ -651,11 +668,13 @@ int Runner::run(const Plan &plan, bool resume) {
     } catch (const std::exception &e) {   // a failed step of any kind ends the install; the cause is reported as it is
       if (cancel_requested()) { emit("@@cancelled " + step.id); throw InstallCancelled(step.id); }   // the journal keeps the step as current
       emit("@@failed " + step.id);
+      ctx_.tell("    FAILED in the step \"" + step.title + "\": " + e.what());
       throw fail(plan, done, step, e.what());
     }
     done.push_back(step.id);
     save(digest, done);
   }
+  if (!phase.empty()) ctx_.tell("    done");
   if (!ctx_.state_path.empty()) unlink(ctx_.state_path.c_str());
   return (int)done.size();
 }

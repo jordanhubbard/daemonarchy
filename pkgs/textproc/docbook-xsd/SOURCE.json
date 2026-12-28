@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/docbook-xsd-1.0b1.zip",
+ "sha256": "89a1d43b4530cc85f3e55baf40135983c6de4253f7c72ae5f7cf83c3cb2f8f0b",
+ "strip_prefix": "docbook-xsd-1.0b1",
+ "version": "1.0b1",
+ "license": "",
+ "origin": "textproc/docbook-xsd",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "ad6788ef529f16abc6d99309d28ec66ed1f11c584acc63409e14f9a7bb292a8a"
+}

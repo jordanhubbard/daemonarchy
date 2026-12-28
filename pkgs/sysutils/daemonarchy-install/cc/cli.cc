@@ -136,9 +136,10 @@ static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *e
   std::vector<std::string> sources, trusted_keys;
   std::string save_config;
   bool bsddialog = false;
-  std::string config_path, catalog, manifest, disks_path, arch = machine_arch(), altroot, events = "-", medium = "/", state = "/tmp/daemonarchy-install-state.json";
+  std::string log_file = "/var/log/daemonarchy-install.log", config_path, catalog, manifest, disks_path, arch = machine_arch(), altroot, events = "-", medium = "/", state = "/tmp/daemonarchy-install-state.json";
   int64_t ram_mib = 0;
   bool dry_run = false, resume = false, keep = false, rollback = false;
+  bool allow_unsigned_dev = false;   // interactive: install an unsigned development set (a development medium; the plan says so)
   std::string job_key = "install", job_endpoint = default_job_endpoint(), job_token_file = default_job_token_file();
   std::vector<std::string> forward;   // what the job's install verb is given besides --config
   Args p{args};
@@ -149,6 +150,7 @@ static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *e
       else if (interactive && f == "--source") sources.push_back(p.value(f));
       else if (interactive && f == "--trusted-key") trusted_keys.push_back(p.value(f));
       else if (interactive && f == "--bsddialog") bsddialog = true;
+      else if (interactive && f == "--allow-unsigned-dev") allow_unsigned_dev = true;
       else if (interactive && f == "--save-config") save_config = p.value(f);
       else if (f == "--dry-run") dry_run = true;
       else if (f == "--resume") resume = true;
@@ -163,6 +165,7 @@ static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *e
       else if (f == "--ram-mib") { std::string v = p.value(f); ram_mib = std::stoll(v); forward.insert(forward.end(), {f, v}); }
       else if (f == "--altroot") { altroot = p.value(f); forward.insert(forward.end(), {f, altroot}); }
       else if (f == "--events") events = p.value(f);
+      else if (f == "--log") { log_file = p.value(f); forward.insert(forward.end(), {f, log_file}); }
       else if (f == "--medium") { medium = p.value(f); forward.insert(forward.end(), {f, medium}); }
       else if (f == "--state") { state = p.value(f); forward.insert(forward.end(), {f, state}); }
       else if (f == "--keep-on-failure") { keep = true; forward.push_back(f); }
@@ -221,6 +224,10 @@ static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *e
       }
       if (chosen && !chosen->manifest.empty()) prompter->say(fetch_manifest(chosen->manifest, media, sources, trusted_keys).summary());
       Json answers = interview(*prompter, disks, profiles, arch, sources, trusted_keys, chosen);
+      if (allow_unsigned_dev) {   // the operator chose a development medium: the unsigned set and its unsigned manifest are accepted, and the install job is told so
+        answers.set("allow_unsigned_dev", jbool(true));
+        answers.set("confirm_unverified_manifest", jbool(true));
+      }
       cfg = parse_config(answers);
       answers_text = answers.pretty() + "\n";
       if (!save_config.empty()) {
@@ -254,16 +261,31 @@ static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *e
         if (!ok) throw std::runtime_error("cannot write " + save_config);
       }
       if (!valid_job_key(job_key)) throw std::runtime_error("--job wants [A-Za-z0-9._-], 64 characters at most");
-      std::string t = plan_text(plan);
-      fwrite(t.data(), 1, t.size(), out);
+      {   // the whole plan goes to the log; the console gets one line, then the stage-by-stage summary
+        std::string t = plan_text(plan);
+        if (FILE *lf = fopen(log_file.c_str(), "a")) { fwrite(t.data(), 1, t.size(), lf); fclose(lf); }
+      }
+      fprintf(out, "Installing %s on %s (the whole disk is erased). The verbose log is %s.\n", plan.profile.id.c_str(), plan.disk.c_str(), log_file.c_str());
       JobSpec js;
       js.verb = "install";
       js.job = job_key;
       js.rollback = rollback;
-      js.args = {"--config", save_config};
+      js.args = {"--config", save_config, "--events", log_file + ".events"};   // the stage events go to a file beside the log; the console gets the summary
       js.args.insert(js.args.end(), forward.begin(), forward.end());
       auto backend = open_backend(job_endpoint, job_token_file);
-      return run_job(*backend, js, out, err);
+      int rc = run_job(*backend, js, out, err);
+      // The outcome is always shown as a screen of its own: the success text only when the job finished and exited 0, the failure text with the
+      // reason otherwise (the job's own lines above name the step; nothing here says "installed" for a job that did not finish).
+      std::string done;
+      if (rc == 0) done = "Daemonarchy was installed on " + plan.disk + ".\n\nA UEFI boot entry named Daemonarchy was created and put first in the boot order. Remove the installation medium, then restart.";
+      else if (rc == 7) done = "";
+      else if (rc == 3) done = "The installation was cancelled. " + plan.disk + " is in an unknown state and holds no usable system.";
+      else done = "The installation FAILED (status " + std::to_string(rc) + "). " + plan.disk + " is in an unknown state and holds no usable system.\n\nThe lines above say which step failed; run `daemonarchy-install attach --job " + job_key + "` to read the job again.";
+      if (!done.empty()) {
+        try { prompter->say(done); } catch (const std::exception &) {}
+        fprintf(err, "%s\n", rc == 0 ? "INSTALL SUCCEEDED" : "INSTALL FAILED");
+      }
+      return rc;
     }
     FILE *ev = events == "-" ? out : fopen(events.c_str(), "a");
     if (!ev) throw std::runtime_error("cannot open " + events);
@@ -273,7 +295,10 @@ static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *e
     ctx.medium_root = medium;
     ctx.state_path = state;
     ctx.keep_on_failure = keep;
-    ctx.log = [err](const std::string &m) { fprintf(err, "%s\n", m.c_str()); };
+    // The verbose log (every step and every line a step says) goes to a file; the console gets the short stage-by-stage account and the failure.
+    FILE *vlog = fopen(log_file.c_str(), "a");
+    ctx.log = [vlog, err](const std::string &m) { if (vlog) { fprintf(vlog, "%s\n", m.c_str()); fflush(vlog); } else fprintf(err, "%s\n", m.c_str()); };
+    ctx.summary = [err](const std::string &m) { fprintf(err, "%s\n", m.c_str()); };
     int rc = 0;
     install_cancel_handlers();   // SIGTERM (farmd's cancel) and SIGINT end the running step and leave a journal that --resume or --rollback reads
     try {

@@ -1,0 +1,55 @@
+load("//build/nix:defs.bzl", "nix_pkg")
+load("//build/rules:pkg.bzl", "upstream_build")
+
+# murmur-cli 0.0.0.20200528 from the port audio/murmur-cli as a reference component: SOURCE.json here, the tree and the Go modules of its go.sum (fetched and verified
+# against go.sum's h1 hashes) from build/fetch/source_ref.bzl; built offline with the in-tree Go toolchain (//pkgs/lang/go), no cgo.
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"] + glob(["patches/*"]))
+
+upstream_build(
+    name = "murmur-cli",
+    build_system = "custom",
+    cmd = """
+set -eu
+PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"; export PATH
+OUT="$(cd "$STAGE_OUT" && pwd)"
+here="$(pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/murmur-cli-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+export TMPDIR="$W"
+GOROOT=""
+for d in $(echo "$TOOL_ROOTS" | tr ':' ' '); do
+  [ -x "$d/usr/lib/go/bin/go" ] && GOROOT="$(cd "$d/usr/lib/go" && pwd)"
+done
+[ -n "$GOROOT" ] || { echo "no Go tool root" >&2; exit 1; }
+T=
+for f in $SRCS; do case $f in */archive.tar.gz) T="$here/$f" ;; esac; done
+[ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
+LC_ALL=C.UTF-8 tar -xzf "$T" -C "$W"
+cd "$W/tree"
+export GOROOT GOCACHE="$W/gocache" GOPATH="$W/gopath" GOMODCACHE="$W/gomod" GOTOOLCHAIN=local GOTELEMETRY=off CGO_ENABLED=0 \\
+  GOPROXY="file://$W/modcache" GOSUMDB=off GOFLAGS="-mod=mod -modcacherw"
+"$GOROOT/bin/go" build -trimpath -ldflags "-s -w" -o "$W/murmur-cli" . >"$W/build.log" 2>&1 || { tail -40 "$W/build.log"; exit 1; }
+install -d "$OUT/usr/bin" "$OUT/usr/share/doc/murmur-cli"
+install -m 0555 "$W/murmur-cli" "$OUT/usr/bin/murmur-cli"
+install -m 0444 LICENSE "$OUT/usr/share/doc/murmur-cli/"
+""",
+    origin = "audio/murmur-cli",
+    owner = "murmur-cli",
+    pname = "murmur-cli",
+    srcs = [":archive"],
+    stratum = "app",
+    tools = ["//pkgs/lang/go:go"],
+    version = "0.0.0.20200528",
+)
+
+alias(
+    name = "archive",
+    actual = "@source_refs//:pkgs_audio_murmur_cli_archive",
+)
+
+nix_pkg(
+    name = "murmur-cli_nix",
+    pkg = ":murmur-cli",
+)

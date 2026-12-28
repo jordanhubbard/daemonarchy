@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/osokin/eppctl/tar.gz/bb7e871",
+ "sha256": "8c174a02b8ae1d3d216e67cff31f76550a135bf3e7321f8fbd8566a858c3e042",
+ "strip_prefix": "eppctl-bb7e871",
+ "version": "0.0.20261002",
+ "license": "BSD2CLAUSE",
+ "origin": "sysutils/eppctl",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "154e930be715ce4fba9a22ff6a2e4ea8306e75e8c83ecdc914007c3597517520"
+}

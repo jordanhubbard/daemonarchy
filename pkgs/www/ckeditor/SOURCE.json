@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/ckeditor_4.21.0_full.zip",
+ "sha256": "3698f9cda76df09008789a8fd3136bc8c8e3dedd8fc75851b6ae8ccb8daea3b0",
+ "strip_prefix": "ckeditor",
+ "version": "4.21.0",
+ "license": "GPLv2+ LGPL21+ MPL11 MPL20",
+ "origin": "www/ckeditor",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "6f36472cdfac9b5d2d476e73b2c824e4af09b4637fb0c658da24eabbfaee13c0"
+}

@@ -23,7 +23,6 @@ fi
 rm -rf "$TMPDIR"
 """,
     env = {
-        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
         "M4": "/usr/bin/m4 -g"
     },
     origin = "security/nettle",

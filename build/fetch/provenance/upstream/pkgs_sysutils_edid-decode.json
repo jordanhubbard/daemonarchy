@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/edid-decode-0.1.20231124.tar.xz",
+ "version": "0.1.20231124",
+ "license": "MIT",
+ "origin": "sysutils/edid-decode",
+ "package": "//pkgs/sysutils/edid-decode",
+ "tarball_sha256": "b4f69721eab44dccd9ddce6f0a5bcc56f841baed121da12ae7287a19d4ab260e",
+ "imported_patches": [],
+ "result_digest": "b1f10c6718d1bf3f6563b559ec956bd6d5c40b988a7fa1405260e7fc89158f76",
+ "dropped_build_files": []
+}

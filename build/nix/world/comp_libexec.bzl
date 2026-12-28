@@ -324,10 +324,11 @@ COMPONENTS = [
             "//pkgs/net/rpc.sprayd:rpc.sprayd.8",
         ],
     },
-    # review: includes ${RTLD_ELF_DIR}/${RTLD_ARCH}/Makefile.inc
-    # review: PROG ['ld-elf.so.1'] has no member
     {
         "dir": "libexec/rtld-elf",
+        "files": {
+            "//pkgs/libc/rtld-elf:ld-elf.so.1": "libexec:555",
+        },
         "man": [
             "//pkgs/libc/rtld-elf:rtld.1",
         ],

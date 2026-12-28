@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/hmconv1.0pl3.tar.gz",
+ "sha256": "459d51242d6e17db8e832c77c7b653a6e0c1419b8e23f6ab1d5e39831fec9d29",
+ "strip_prefix": "hmconv",
+ "version": "1.0.3",
+ "license": "",
+ "origin": "korean/hmconv",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-hmconv1.0pl3.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "7ebffcba086d28a710b50de1810fbee28a3803409bacb7338a41aef97054726b"
+}

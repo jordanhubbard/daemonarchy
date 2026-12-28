@@ -1,0 +1,20 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/HowardHinnant/date/tar.gz/v3.0.5",
+ "sha256": "ef786edc203daec76475825640b3af247bd08e31fc52217e5ce8f76107b4bb05",
+ "strip_prefix": "date-3.0.5",
+ "version": "v3.0.5",
+ "license": "MIT",
+ "origin": "devel/date",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/c05cd34119d62f96deed28c803d2fd0b59548d8f.patch"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "144fa51787c6d08b5871d3aeb664eb1b1b07195b739f4ddd7f2e068b890640ec",
+ "dropped_files": [
+  ".gitattributes",
+  ".gitignore"
+ ]
+}

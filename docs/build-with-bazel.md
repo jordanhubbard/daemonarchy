@@ -35,4 +35,4 @@ If you prefer the old verbs, `make buildworld` runs `bazel build //:world`, and 
 - **A test cannot find `python3` or `lua5.4`**: put them in the directory named in the `.bazelrc` header and pass `--test_env=PATH=DIR:...` after `--config=freebsd`.
 - **Out of memory or swap on a small host**: use the farm, or `--jobs` and `--local_resources=memory=...`.
 - **Stale Bazel server after an edit to the sysroot**: `bazel shutdown`.
-- Procedures for releases, signing and images are in [HACKING.md](../HACKING.md) and [docs/roadmap/](roadmap/active-work.md).
+- Manifest builds and their limits are in [release-builds.md](release-builds.md); [HACKING.md](../HACKING.md) and [the release plan](roadmap/release-1.7.0.md) separate builds from signing, publication and image acceptance.

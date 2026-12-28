@@ -1,0 +1,24 @@
+# mako 1.4.3 for Python 3.12, unpacked in src/ (SOURCE.json). Template library; mesa generates code with it.
+# Pure Python: the module directory is staged into /usr/lib/python3.12/site-packages as it is, with no build step (and no pip, setuptools or wheel).
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "py312-mako",
+    build_system = "custom",
+    cmd = """
+OUT="$(cd "$STAGE_OUT" && pwd)"
+SP="$OUT/usr/lib/python3.12/site-packages"
+mkdir -p "$SP"
+cp -R pkgs/lang/py312-mako/src/mako "$SP/mako"
+find "$SP" -name '__pycache__' -prune -exec rm -rf {} + 2>/dev/null || true
+""",
+    origin = "devel/py-mako",
+    owner = "py312-mako",
+    pname = "py312-mako",
+    rdeps = ["python312"],
+    srcs = glob(["src/mako/**"]),
+    stratum = "app",
+    version = "1.4.3",
+)

@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/doas-6.4.tar.gz",
+ "version": "6.4",
+ "license": "BSD2CLAUSE ISCL",
+ "origin": "security/doas",
+ "package": "//pkgs/security/doas",
+ "tarball_sha256": "e88ed42abac267526e1acf0c53881d4d3591c3b7c482eb5064fc88501936ec4d",
+ "imported_patches": [
+  "patches/patch-doasedit"
+ ],
+ "result_digest": "de30a06ad8086642fa6c75f327869b516318a22f4332f956ce9f36b4ea4fea1e",
+ "dropped_build_files": []
+}

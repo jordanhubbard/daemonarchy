@@ -1,0 +1,5 @@
+# $Id: TODO,v 1.2 2006/04/28 19:32:05 marck Exp $
+
+-	select loop on bpf fd's
+-	internal pcap compile???
+-	-f to senect IP address to ask from

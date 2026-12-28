@@ -1194,7 +1194,12 @@ static int do_import(const std::vector<std::string> &args) {
   std::string unp = tmp + "/unpacked";
   make_dirs(unp);
   std::string out;
-  if (run_command({"tar", "-xf", tar_in, "-C", unp}, "", &out) != 0) throw Error("tar failed:\n" + out);
+  if (run_command({"tar", "-xf", tar_in, "-C", unp}, "", &out) != 0) {
+    // FreeBSD tar reads zip; GNU tar does not
+    std::string zout;
+    if (sniff_archive(read_head(archive, 8)) != "zip" || run_command({"unzip", "-q", "-o", archive, "-d", unp}, "", &zout) > 1)  // 1: warnings only
+      throw Error("tar failed:\n" + out);
+  }
   unlink(archive.c_str());
   unlink((archive + ".tar").c_str());
   std::string top = strip;

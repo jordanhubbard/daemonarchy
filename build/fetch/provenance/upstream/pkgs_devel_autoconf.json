@@ -1,0 +1,11 @@
+{
+ "url": "https://ftp.gnu.org/gnu/autoconf/autoconf-2.73.tar.gz",
+ "version": "2.73",
+ "license": "GPL-3.0-or-later",
+ "origin": "devel/autoconf",
+ "package": "//pkgs/devel/autoconf",
+ "tarball_sha256": "259ddfa3bddc799cfb81489cc0f17dfdf1bd6d1505dda53c0f45ff60d6a4f9a7",
+ "imported_patches": [],
+ "result_digest": "f4a85aff73fff5effbee011198135813b619d98c3000932f1a21e0d79f5d36b2",
+ "dropped_build_files": []
+}

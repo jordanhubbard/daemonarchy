@@ -33,9 +33,6 @@ for pc in "$OUT/usr/lib/pkgconfig" "$OUT/usr/share/pkgconfig"; do
     if [ -d "$pc" ]; then mkdir -p "$OUT/usr/libdata/pkgconfig"; mv "$pc"/* "$OUT/usr/libdata/pkgconfig/"; rmdir "$pc"; fi
 done
 """,
-    env = {
-        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
-    },
     origin = "devel/libclc",
     owner = "desktop",
     pname = "libclc",

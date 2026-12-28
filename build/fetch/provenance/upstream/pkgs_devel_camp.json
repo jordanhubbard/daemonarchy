@@ -1,0 +1,11 @@
+{
+  "url": "https://codeload.github.com/LLNL/camp/tar.gz/v2026.07.2",
+  "version": "2026.07.2",
+  "license": "BSD-3-Clause",
+  "origin": "devel/camp",
+  "package": "//pkgs/devel/camp",
+  "tarball_sha256": "f4aa572cdd3c3040143089c3797a8e92ffbe2f4fe95d3f131b66c26fbf879327",
+  "imported_patches": [],
+  "result_digest": "7735745998b158f824c453a244bbd4591d954d8660d756a0ac67e20d2d911d5e",
+  "dropped_build_files": []
+}

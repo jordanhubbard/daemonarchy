@@ -13,14 +13,16 @@ genrule(
         "y.tab.c",
         "y.tab.h",
     ],
-    cmd = "/usr/bin/yacc -d -o $(location y.tab.c) $(location //pkgs/sysutils/hastd:parse.y)",
+    cmd = "$(location //pkgs/devel/yacc:yacc) -d -o $(location y.tab.c) $(location //pkgs/sysutils/hastd:parse.y)",
+    tools = ["//pkgs/devel/yacc:yacc"],
 )
 
 genrule(
     name = "token",
     srcs = ["//pkgs/sysutils/hastd:token.l"],
     outs = ["token.c"],
-    cmd = "/usr/bin/lex -t $(location //pkgs/sysutils/hastd:token.l) > $@",
+    cmd = "$(location //pkgs/devel/lex:lex) -t $(location //pkgs/sysutils/hastd:token.l) > $@",
+    tools = ["//pkgs/devel/lex:lex"],
 )
 
 snmp_module(

@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/ninja-build/ninja/tar.gz/v1.13.2",
+ "version": "1.13.2",
+ "license": "Apache-2.0",
+ "origin": "devel/ninja",
+ "package": "//pkgs/devel/ninja",
+ "tarball_sha256": "974d6b2f4eeefa25625d34da3cb36bdcebe7fbce40f4c16ac0835fd1c0cbae17",
+ "imported_patches": [],
+ "result_digest": "ff6dbebc6d5fe91ddb57bb87b0e2a32f2d2989e1503cfb642aed0c1f1e470e1e",
+ "dropped_build_files": []
+}

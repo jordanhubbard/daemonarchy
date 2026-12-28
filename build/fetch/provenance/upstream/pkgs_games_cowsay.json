@@ -1,0 +1,14 @@
+{
+ "url": "https://codeload.github.com/tnalpgge/rank-amateur-cowsay/tar.gz/cowsay-3.04",
+ "version": "cowsay-3.04",
+ "license": "GPLv3+",
+ "origin": "games/cowsay",
+ "package": "//pkgs/games/cowsay",
+ "tarball_sha256": "d8b871332cfc1f0b6c16832ecca413ca0ac14d58626491a6733829e3d655878b",
+ "imported_patches": [
+  "patches/patch-cowsay",
+  "patches/patch-install.sh"
+ ],
+ "result_digest": "9ff816937d2f292555b75be9acc029a3133f152c063bf96a14a34ce2d292aa84",
+ "dropped_build_files": []
+}

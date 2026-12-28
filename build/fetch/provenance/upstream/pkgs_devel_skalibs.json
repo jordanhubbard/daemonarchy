@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/skalibs-2.14.5.1.tar.gz",
+ "version": "2.14.5.1",
+ "license": "ISCL",
+ "origin": "devel/skalibs",
+ "package": "//pkgs/devel/skalibs",
+ "tarball_sha256": "fa359c70439b480400a0a2ef68026a2736b315025a9d95df69d34601fb938f0f",
+ "imported_patches": [],
+ "result_digest": "1f5b10b06a6d59854d66b2b832151e0c753ad791bdcc3ab045ca58359426f49f",
+ "dropped_build_files": []
+}

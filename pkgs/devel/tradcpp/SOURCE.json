@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/tradcpp-0.5.3.tar.gz",
+ "sha256": "e17b9f42cf74b360d5691bc59fb53f37e41581c45b75fcd64bb965e5e2fe4c5e",
+ "strip_prefix": "tradcpp-0.5.3",
+ "version": "0.5.3",
+ "license": "BSD2CLAUSE",
+ "origin": "devel/tradcpp",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "619b13969cf7b73b512d1b8dc552a4d33e4339cb7221c9c4aba2eef1928c33e3"
+}

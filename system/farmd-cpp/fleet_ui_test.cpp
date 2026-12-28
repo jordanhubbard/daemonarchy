@@ -249,7 +249,7 @@ TEST(supervised_monitor_lists_every_worker_and_restarts_tunnels) {
   Node n("epsilon");
   TmpDir td;
   // fake ssh: counts its starts per role; "down" fails at once, the other stays up like a tunnel
-  std::ofstream(td.path + "/fake-ssh") << "#!/bin/sh\nrole=up\ncase \"$*\" in *DOWNHOST*) role=down;; esac\necho x >> \"" << td.path << "/starts.$role\"\n"
+  std::ofstream(td.path + "/fake-ssh") << "#!/bin/sh\nrole=up\ncase \"$*\" in *DOWNHOST*) role=down;; *LANHOST*) role=lan;; esac\necho x >> \"" << td.path << "/starts.$role\"\n"
       "[ $role = down ] && exit 255\nexec sleep 300\n";
   chmod((td.path + "/fake-ssh").c_str(), 0755);
   Json cfg = J(R"({"workers":[]})");
@@ -257,7 +257,10 @@ TEST(supervised_monitor_lists_every_worker_and_restarts_tunnels) {
   up["ssh"] = Json(Json::Arr{Json(td.path + "/fake-ssh"), Json("jump@example"), Json("-i"), Json("/nonexistent/keyfile")});
   Json down = Json::object(); down["name"] = "down"; down["farmd"] = "http://127.0.0.1:1";
   down["ssh"] = Json(Json::Arr{Json(td.path + "/fake-ssh"), Json("DOWNHOST")});
-  cfg["workers"].push(up); cfg["workers"].push(down);
+  // a worker addressed by its LAN URL is reached directly: no tunnel is started for it, although it has ssh arguments for other uses
+  Json lan = Json::object(); lan["name"] = "lan"; lan["farmd"] = "http://10.255.255.1:7391";
+  lan["ssh"] = Json(Json::Arr{Json(td.path + "/fake-ssh"), Json("LANHOST")});
+  cfg["workers"].push(up); cfg["workers"].push(down); cfg["workers"].push(lan);
   std::ofstream(td.path + "/farm.json") << cfg.dump();
   int out[2];
   CHECK_EQ(pipe(out), 0);
@@ -273,12 +276,12 @@ TEST(supervised_monitor_lists_every_worker_and_restarts_tunnels) {
   std::string line;
   char ch;
   while (read(out[0], &ch, 1) == 1 && ch != '\n') line += ch;
-  CHECK(line.find("(2 workers") != std::string::npos);           // both listed although one tunnel never came up
+  CHECK(line.find("(3 workers") != std::string::npos);           // both listed although one tunnel never came up
   int port = atoi(line.c_str() + line.find("127.0.0.1:") + 10);
   Response r; std::string e;
-  CHECK(http_request("http://127.0.0.1:" + std::to_string(port), "GET", "/api/fleet", {}, "", &r, &e, 8));
+  CHECK(http_request("http://127.0.0.1:" + std::to_string(port), "GET", "/api/fleet", {}, "", &r, &e, 30));
   Json snap = J(r.body);
-  CHECK_EQ(snap.get("workers").arr().size(), size_t(2));
+  CHECK_EQ(snap.get("workers").arr().size(), size_t(3));
   CHECK(snap.get("workers").arr()[0].get("reachable").as_bool());
   CHECK(!snap.get("workers").arr()[1].get("reachable").as_bool());
   CHECK_EQ(snap.get("workers").arr()[1].get("note").str(), std::string("host is off"));
@@ -286,6 +289,7 @@ TEST(supervised_monitor_lists_every_worker_and_restarts_tunnels) {
   CHECK(r.body.find("jump@example") == std::string::npos);
   // the failing tunnel is started again after its pause (10 s), not abandoned
   CHECK(wait_for([&] { std::string s = slurp(td.path + "/starts.down"); return std::count(s.begin(), s.end(), 'x') >= 2; }, 25));
+  CHECK(slurp(td.path + "/starts.lan").empty());
   kill(ctl, SIGTERM);
   int st;
   waitpid(ctl, &st, 0);

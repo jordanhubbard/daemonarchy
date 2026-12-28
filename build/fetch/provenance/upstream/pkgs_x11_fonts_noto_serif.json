@@ -1,0 +1,11 @@
+{
+  "url": "http://distcache.freebsd.org/ports-distfiles/Noto/Serif/2.015/LICENSE",
+  "version": "2.015",
+  "license": "OFL-1.1",
+  "origin": "x11-fonts/noto-serif",
+  "package": "//pkgs/x11-fonts/noto-serif",
+  "tarball_sha256": "",
+  "imported_patches": [],
+  "result_digest": "53014dab7e463ad363f61584d932be99183ca6d4e80c15e694a2b68cbdee6d46",
+  "dropped_build_files": []
+}

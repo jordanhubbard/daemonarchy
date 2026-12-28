@@ -16,7 +16,8 @@ genrule(
     name = "parse",
     srcs = ["parse.y"],
     outs = ["parse.c"],
-    cmd = "/usr/bin/yacc -o $@ $(location parse.y)",
+    cmd = "$(location //pkgs/devel/yacc:yacc) -o $@ $(location parse.y)",
+    tools = ["//pkgs/devel/yacc:yacc"],
 )
 
 cc_binary(

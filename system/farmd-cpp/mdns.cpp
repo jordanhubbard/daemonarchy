@@ -5,6 +5,7 @@
 #include <sys/socket.h>
 #include <arpa/inet.h>
 #include <ifaddrs.h>
+#include <netdb.h>
 #include <net/if.h>
 #include <netinet/in.h>
 #include <poll.h>
@@ -229,6 +230,27 @@ std::vector<std::string> mdns_local_addresses() {
     if (inet_ntop(AF_INET, &reinterpret_cast<struct sockaddr_in*>(p->ifa_addr)->sin_addr, b, sizeof b)) out.push_back(b);
   }
   freeifaddrs(ifa);
+  return out;
+}
+
+std::string local_address_toward(const std::string& host) {
+  struct addrinfo hints;
+  memset(&hints, 0, sizeof hints);
+  hints.ai_family = AF_INET; hints.ai_socktype = SOCK_DGRAM;
+  struct addrinfo* res = nullptr;
+  if (getaddrinfo(host.c_str(), "9", &hints, &res) != 0 || !res) return "";
+  std::string out;
+  int fd = socket(AF_INET, SOCK_DGRAM, 0);   // connect() on UDP only selects the route; nothing is sent
+  if (fd >= 0) {
+    struct sockaddr_in me;
+    socklen_t len = sizeof me;
+    char b[INET_ADDRSTRLEN];
+    if (connect(fd, res->ai_addr, res->ai_addrlen) == 0 && getsockname(fd, reinterpret_cast<struct sockaddr*>(&me), &len) == 0 &&
+        inet_ntop(AF_INET, &me.sin_addr, b, sizeof b))
+      out = b;
+    close(fd);
+  }
+  freeaddrinfo(res);
   return out;
 }
 

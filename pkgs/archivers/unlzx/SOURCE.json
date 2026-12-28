@@ -1,0 +1,13 @@
+{
+  "kind": "file",
+  "name": "unlzx.c.gz",
+  "url": "http://distcache.freebsd.org/ports-distfiles/unlzx.c.gz",
+  "sha256": "3cfd5dfe34482f91b6fbfc6a5fdd44c7454ce4867061e99cda8aaba628208f7d",
+  "version": "1.1",
+  "license": "LicenseRef-unlzx",
+  "origin": "archivers/unlzx",
+  "patches": [],
+  "result_digest": "fd1c81568844a1a4e44f2c387e356952958302628a486230fc554785e0ceb0fa",
+  "bazel_archive": true,
+  "note": "reference component: the upstream file, pinned by sha256 and installed as it is (the port is NO_BUILD)"
+}

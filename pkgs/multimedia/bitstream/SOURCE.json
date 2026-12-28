@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/bitstream-1.6.tar.bz2",
+ "sha256": "dea67a9dca7eda0d72017359c8d649bd5a9d249f9f9a691b8daf739d16798029",
+ "strip_prefix": "bitstream-1.6",
+ "version": "1.6",
+ "license": "MIT",
+ "origin": "multimedia/bitstream",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "e22b9cd85825bf956c0c09f8367319a2f71032bde51cd7a27a7271af13beabe5"
+}

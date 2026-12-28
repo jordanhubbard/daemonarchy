@@ -1,0 +1,79 @@
+#! /bin/sh
+# Copyright (C) 2011-2026 Free Software Foundation, Inc.
+#
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 3, or (at your option)
+# any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+# Ensure subdirs for subdir scanners are generated when subdir-objects
+# are used, even when dependency tracking is disabled.
+# Cover C and C++ output, including an explicit rule for a nodist_ source.
+# https://bugs.gnu.org/27188; https://bugs.debian.org/807050
+
+required='cc c++ lex'
+. test-init.sh
+
+cat >>configure.ac <<\END
+AC_PROG_CC
+AC_PROG_CXX
+AC_PROG_LEX
+AC_OUTPUT
+END
+
+cat >Makefile.am <<\END
+AUTOMAKE_OPTIONS = subdir-objects
+AM_LFLAGS = --never-interactive
+
+bin_PROGRAMS = p1 p2 p3
+p1_SOURCES = sub1/s1.l
+p2_SOURCES = sub2/s2.l
+p2_CPPFLAGS = -DWHATEVER
+p3_SOURCES =
+nodist_p3_SOURCES = sub3/s3.ll
+END
+
+mkdir sub1 sub2 sub3
+
+cat >sub1/s1.l <<\END
+%%
+"END"   return EOF;
+.
+%%
+int main (void)
+{
+  while (yylex () != EOF)
+    ;
+  return 0;
+}
+
+int yywrap(void)
+{
+  return 1;
+}
+END
+
+cp sub1/s1.l sub2/s2.l
+cp sub1/s1.l sub3/s3.ll
+
+$ACLOCAL
+$AUTOCONF
+$AUTOMAKE -a
+mkdir build
+cd build
+../configure --disable-dependency-tracking
+$MAKE sub1/s1.c
+$MAKE sub2/s2.c
+$MAKE sub3/s3.cc
+rm -rf sub1 sub2 sub3
+$MAKE
+
+:

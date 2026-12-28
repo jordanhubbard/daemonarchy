@@ -1,0 +1,39 @@
+load("//build/nix:defs.bzl", "nix_pkg")
+load("//build/rules:pkg.bzl", "upstream_build")
+
+# bwidget 1.10.1 from the port x11-toolkits/bwidget: the upstream archive pinned by SOURCE.json (a reference component), files installed as they are (the port is NO_BUILD).
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"])
+
+upstream_build(
+    name = "bwidget",
+    build_system = "custom",
+    cmd = """
+set -eu
+OUT="$(cd "$STAGE_OUT" && pwd)"
+here="$(pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/bwidget-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+T=
+for f in $SRCS; do case $f in */archive.tar.gz) T="$here/$f" ;; esac; done
+[ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
+LC_ALL=C.UTF-8 tar -xzf "$T" -C "$W"
+install -d "$OUT/usr/lib/bwidget/images" && cp -R "$W/tree/images/." "$OUT/usr/lib/bwidget/images/" && chmod -R u+w,go-w "$OUT/usr/lib/bwidget/images"
+install -d "$OUT/usr/lib/bwidget/lang" && cp -R "$W/tree/lang/." "$OUT/usr/lib/bwidget/lang/" && chmod -R u+w,go-w "$OUT/usr/lib/bwidget/lang"
+install -d "$OUT/$(dirname usr/share/doc/bwidget/LICENSE.txt)" && install -m 0444 "$W/tree/LICENSE.txt" "$OUT/usr/share/doc/bwidget/LICENSE.txt"
+install -d "$OUT/$(dirname usr/share/doc/bwidget/README.txt)" && install -m 0444 "$W/tree/README.txt" "$OUT/usr/share/doc/bwidget/README.txt"
+for f in "$W"/tree/*.tcl; do install -m 0444 "$f" "$OUT/usr/lib/bwidget/"; done
+""",
+    origin = "x11-toolkits/bwidget",
+    owner = "bwidget",
+    pname = "bwidget",
+    srcs = ["@source_refs//:pkgs_x11_toolkits_bwidget_archive"],
+    stratum = "app",
+    version = "1.10.1",
+)
+
+nix_pkg(
+    name = "bwidget_nix",
+    pkg = ":bwidget",
+)

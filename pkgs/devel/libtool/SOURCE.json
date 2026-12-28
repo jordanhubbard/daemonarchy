@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://ftp.gnu.org/gnu/libtool/libtool-2.6.2.tar.gz",
+ "sha256": "24adb3aa9ae035c70faba344af57d73215eb89281045af6c7ccd307751f8b0bf",
+ "strip_prefix": "libtool-2.6.2",
+ "version": "2.6.2",
+ "license": "GPL-2.0-or-later",
+ "origin": "devel/libtool",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "edd5ec87c6282cf18338143954b816c38e4b6c7ed1ef97b14b520f8f64f43a21"
+}

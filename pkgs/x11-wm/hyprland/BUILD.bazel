@@ -28,7 +28,6 @@ fi
 rm -rf "$TMPDIR"
 """,
     env = {
-        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
         "LDFLAGS": "-Wl,--as-needed -pthread"
     },
     origin = "x11-wm/hyprland",

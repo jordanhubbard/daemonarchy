@@ -1,0 +1,596 @@
+{
+  "kind": "files",
+  "files": [
+    {
+      "name": "LICENSE",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/LICENSE",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/LICENSE"
+      ],
+      "sha256": "f2095b08bed08b23a6fe26112fcd679a2bee3f002eef077eb05d215ed1051bd8"
+    },
+    {
+      "name": "NotoSansDevanagari-Black.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-Black.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-Black.ttf"
+      ],
+      "sha256": "87c9bca2725d469878a724e74bb03cf61e8613358cb515b0236d52fa9d0ab284"
+    },
+    {
+      "name": "NotoSansDevanagari-Bold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-Bold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-Bold.ttf"
+      ],
+      "sha256": "6a09c8d797cfc803d32cdc731e809424d74cbaff59f503de34ade421a08e5bc2"
+    },
+    {
+      "name": "NotoSansDevanagari-Condensed.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-Condensed.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-Condensed.ttf"
+      ],
+      "sha256": "536cc2ea0fb2c8cb69b3b481bc5c176fc8c9f1e473cbd0b00ef671cadb00d282"
+    },
+    {
+      "name": "NotoSansDevanagari-CondensedBlack.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-CondensedBlack.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-CondensedBlack.ttf"
+      ],
+      "sha256": "d2e0de34bb3685bb7e681a4196d04c96b8223d5db98c568bfc8ffd932bff613c"
+    },
+    {
+      "name": "NotoSansDevanagari-CondensedBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-CondensedBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-CondensedBold.ttf"
+      ],
+      "sha256": "850a949fedb9ed2e62667287653d5c58fbb20ab68576d96a93eeebdc1d8c622f"
+    },
+    {
+      "name": "NotoSansDevanagari-CondensedExtraBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-CondensedExtraBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-CondensedExtraBold.ttf"
+      ],
+      "sha256": "7f948889895752033a6f20ac24c6c938d4d94e37915b3fc12a6ca2ac93eb2e7a"
+    },
+    {
+      "name": "NotoSansDevanagari-CondensedExtraLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-CondensedExtraLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-CondensedExtraLight.ttf"
+      ],
+      "sha256": "b49bb4a2886ccef76e846d684d36edcc6ad8fca713089c723c727996c38c90cb"
+    },
+    {
+      "name": "NotoSansDevanagari-CondensedLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-CondensedLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-CondensedLight.ttf"
+      ],
+      "sha256": "d19cf893d878685ae13afc9a59a7565a6d639d9242e1901ac8596eb1b666c999"
+    },
+    {
+      "name": "NotoSansDevanagari-CondensedMedium.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-CondensedMedium.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-CondensedMedium.ttf"
+      ],
+      "sha256": "1e86272c87037b0d5a9a1add8ac19b83ba2d44b36e5c047d78f692028448848e"
+    },
+    {
+      "name": "NotoSansDevanagari-CondensedSemiBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-CondensedSemiBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-CondensedSemiBold.ttf"
+      ],
+      "sha256": "4ac76bba07d0e7050a285c521386bebd03035b6e19d668c9c48cf7c27047b54e"
+    },
+    {
+      "name": "NotoSansDevanagari-CondensedThin.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-CondensedThin.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-CondensedThin.ttf"
+      ],
+      "sha256": "5f6f8afb95431949f6c2095affe7c98c588799e43f6f4b2f50180df2643371df"
+    },
+    {
+      "name": "NotoSansDevanagari-ExtraBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-ExtraBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-ExtraBold.ttf"
+      ],
+      "sha256": "0aa547b9f5daed8995e491de2adc222c7a3359288fe4d1928a11080e114b0526"
+    },
+    {
+      "name": "NotoSansDevanagari-ExtraCondensed.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-ExtraCondensed.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-ExtraCondensed.ttf"
+      ],
+      "sha256": "9e6216cdc865ac8b3bd7d24568d02a4537deac6f384416e1abec633a01e7460d"
+    },
+    {
+      "name": "NotoSansDevanagari-ExtraCondensedBlack.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-ExtraCondensedBlack.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-ExtraCondensedBlack.ttf"
+      ],
+      "sha256": "ec261ff7ba08ca9fe07f5cfc9cebda52bea72bb57f2b53d1ea880bd940f98687"
+    },
+    {
+      "name": "NotoSansDevanagari-ExtraCondensedBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-ExtraCondensedBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-ExtraCondensedBold.ttf"
+      ],
+      "sha256": "d1b046355927f5879f2b4b2f95cc302ea6667b2dbb786b08d0c0db2a2024b572"
+    },
+    {
+      "name": "NotoSansDevanagari-ExtraCondensedExtraBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-ExtraCondensedExtraBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-ExtraCondensedExtraBold.ttf"
+      ],
+      "sha256": "55988801498b1135f378a505154ac4c89be116d64f15e2c2e41f030ff89659f7"
+    },
+    {
+      "name": "NotoSansDevanagari-ExtraCondensedExtraLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-ExtraCondensedExtraLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-ExtraCondensedExtraLight.ttf"
+      ],
+      "sha256": "59c6ccc81758192e623519f6491b3550b30b4ab708615aa9fc7e6e71997b2b44"
+    },
+    {
+      "name": "NotoSansDevanagari-ExtraCondensedLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-ExtraCondensedLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-ExtraCondensedLight.ttf"
+      ],
+      "sha256": "457047613caf61d75d789f25583d196fb1a65131748b842fcafd8f016938e13c"
+    },
+    {
+      "name": "NotoSansDevanagari-ExtraCondensedMedium.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-ExtraCondensedMedium.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-ExtraCondensedMedium.ttf"
+      ],
+      "sha256": "5810635788bcc26db4f203d4270e4ae0f732cc42aa6cc3e1de409a04aef1924c"
+    },
+    {
+      "name": "NotoSansDevanagari-ExtraCondensedSemiBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-ExtraCondensedSemiBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-ExtraCondensedSemiBold.ttf"
+      ],
+      "sha256": "a7d6f9c419e62c1ccfdd286cfa1cccc88c4528ab4cfc83727aaa760e53b12006"
+    },
+    {
+      "name": "NotoSansDevanagari-ExtraCondensedThin.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-ExtraCondensedThin.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-ExtraCondensedThin.ttf"
+      ],
+      "sha256": "a3917338716d99d086631fa88ce29cf1f6ca7fa7a2cb5723941b4e20410b71d0"
+    },
+    {
+      "name": "NotoSansDevanagari-ExtraLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-ExtraLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-ExtraLight.ttf"
+      ],
+      "sha256": "fc1d4d9ef7a8ac4e1d8001f02f6a4341d424ce69ae6c470e1ca126dcd79dab32"
+    },
+    {
+      "name": "NotoSansDevanagari-Light.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-Light.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-Light.ttf"
+      ],
+      "sha256": "e16723a23934846ceda0b6fd207adbcad5faa0c62aa49e3c7f0dc68d671ad1cb"
+    },
+    {
+      "name": "NotoSansDevanagari-Medium.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-Medium.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-Medium.ttf"
+      ],
+      "sha256": "9e5a7818700cac18ae596543362c59c36dbcd28f0c1efc40dd0690ec638ffb35"
+    },
+    {
+      "name": "NotoSansDevanagari-Regular.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-Regular.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-Regular.ttf"
+      ],
+      "sha256": "4e3c66638958c3e2ab5d37f47a8deb89fffeb7be9985c665a519bbc7ba762313"
+    },
+    {
+      "name": "NotoSansDevanagari-SemiBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-SemiBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-SemiBold.ttf"
+      ],
+      "sha256": "943a11e02d0d282bed619951ab4dc9a4912e9fceb00441bf4aacd54fa57b6e63"
+    },
+    {
+      "name": "NotoSansDevanagari-SemiCondensed.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-SemiCondensed.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-SemiCondensed.ttf"
+      ],
+      "sha256": "554b2ff0395042bbbea366c3e02b1784db76280ad434e5489d8e8d8586a568fc"
+    },
+    {
+      "name": "NotoSansDevanagari-SemiCondensedBlack.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-SemiCondensedBlack.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-SemiCondensedBlack.ttf"
+      ],
+      "sha256": "b0b4583db01bac76963dfb300c945ae472bf58c3f85aba22d0ce07abc5da819a"
+    },
+    {
+      "name": "NotoSansDevanagari-SemiCondensedBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-SemiCondensedBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-SemiCondensedBold.ttf"
+      ],
+      "sha256": "9666ba40435858c95c5fb0d8a2812d07b9fc79ec7c09b40b400883421003b7ae"
+    },
+    {
+      "name": "NotoSansDevanagari-SemiCondensedExtraBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-SemiCondensedExtraBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-SemiCondensedExtraBold.ttf"
+      ],
+      "sha256": "2323bf75d393b66a5249f174df6684ba67f06c0ff0891a7a0a24a972cb1b5ca7"
+    },
+    {
+      "name": "NotoSansDevanagari-SemiCondensedExtraLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-SemiCondensedExtraLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-SemiCondensedExtraLight.ttf"
+      ],
+      "sha256": "7dc320b04eeee971a16032918fa7ad191bcb3821435553a1377a592b4e2efa0d"
+    },
+    {
+      "name": "NotoSansDevanagari-SemiCondensedLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-SemiCondensedLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-SemiCondensedLight.ttf"
+      ],
+      "sha256": "ae6a0ac0b8c2b3d189fcef764c2c11d5dc58d14fe247868b0699609fb2441198"
+    },
+    {
+      "name": "NotoSansDevanagari-SemiCondensedMedium.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-SemiCondensedMedium.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-SemiCondensedMedium.ttf"
+      ],
+      "sha256": "66871aeb50f063e76e10ec5f573888867f5452e1f9e83f67590d2d8aff42af4a"
+    },
+    {
+      "name": "NotoSansDevanagari-SemiCondensedSemiBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-SemiCondensedSemiBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-SemiCondensedSemiBold.ttf"
+      ],
+      "sha256": "495e126e9a753ab0f0541f067fc43657a8e9a9d22492e338c4c37cf5f4352c74"
+    },
+    {
+      "name": "NotoSansDevanagari-SemiCondensedThin.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-SemiCondensedThin.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-SemiCondensedThin.ttf"
+      ],
+      "sha256": "841aa31f69ae091fe44f9919aaf77f47643251aeaff3823b012e965649efab79"
+    },
+    {
+      "name": "NotoSansDevanagari-Thin.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagari-Thin.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagari-Thin.ttf"
+      ],
+      "sha256": "dc80e6b9ebfa03e7cbf2abf9e517a1d30d01e052b9901ba6f52057d2eb6971b5"
+    },
+    {
+      "name": "NotoSansDevanagariUI-Black.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-Black.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-Black.ttf"
+      ],
+      "sha256": "6524ade3cc492b4b5aad040a6a84164ac72f4de7cdb360358c7b680f2a62fd68"
+    },
+    {
+      "name": "NotoSansDevanagariUI-Bold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-Bold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-Bold.ttf"
+      ],
+      "sha256": "4c0e2fd89ba7af5ee31844dc1bd652aa6dc389819bc52f31a635164090c7568b"
+    },
+    {
+      "name": "NotoSansDevanagariUI-Condensed.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-Condensed.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-Condensed.ttf"
+      ],
+      "sha256": "e31b0f9aeee64521e3d3c731ca11a132509f633c6b8a8bbdb14397d93723b592"
+    },
+    {
+      "name": "NotoSansDevanagariUI-CondensedBlack.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-CondensedBlack.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-CondensedBlack.ttf"
+      ],
+      "sha256": "7aa6b84312c2bc7a43ff1222297d5c793a7a1e49a22bf4c87ba08a53db39ff17"
+    },
+    {
+      "name": "NotoSansDevanagariUI-CondensedBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-CondensedBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-CondensedBold.ttf"
+      ],
+      "sha256": "246c832fa06c708a799339f01f2ac2cb014fee53f147b03e58621f09b2ecdc77"
+    },
+    {
+      "name": "NotoSansDevanagariUI-CondensedExtraBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-CondensedExtraBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-CondensedExtraBold.ttf"
+      ],
+      "sha256": "c27b4ea3b38d4d3f8289d1c0592072e33de0f12bef2594ec2e7fe9c086360e4f"
+    },
+    {
+      "name": "NotoSansDevanagariUI-CondensedExtraLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-CondensedExtraLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-CondensedExtraLight.ttf"
+      ],
+      "sha256": "8565d9da0a84ecefb5d7186f8c2200313fbb723372d5efcfe75c54e373d9d9fa"
+    },
+    {
+      "name": "NotoSansDevanagariUI-CondensedLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-CondensedLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-CondensedLight.ttf"
+      ],
+      "sha256": "e52ba2f6bad90459fc40c6dbf5c8cec5c3daf63ac3c3e1bf623e99c6c0375498"
+    },
+    {
+      "name": "NotoSansDevanagariUI-CondensedMedium.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-CondensedMedium.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-CondensedMedium.ttf"
+      ],
+      "sha256": "866a6df37c54fa8504894b6c412122a49587c0fc81e2df59135bfbd315fc5d8a"
+    },
+    {
+      "name": "NotoSansDevanagariUI-CondensedSemiBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-CondensedSemiBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-CondensedSemiBold.ttf"
+      ],
+      "sha256": "d52cf751f2dd2c61b84bd5f238c2838d6614f51023a6c1a2b8d57cf87c184998"
+    },
+    {
+      "name": "NotoSansDevanagariUI-CondensedThin.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-CondensedThin.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-CondensedThin.ttf"
+      ],
+      "sha256": "2ceab13ceb86b3cd9c4ee9f64a795c5ca452564759a8f4730c0bc18e8821face"
+    },
+    {
+      "name": "NotoSansDevanagariUI-ExtraBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-ExtraBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-ExtraBold.ttf"
+      ],
+      "sha256": "814e8beb468303a5b3effd3b5b75906e4963db0bdfbbcec2f489229e08508cd9"
+    },
+    {
+      "name": "NotoSansDevanagariUI-ExtraCondensed.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-ExtraCondensed.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-ExtraCondensed.ttf"
+      ],
+      "sha256": "b1ea1c8c5917b2ac801b92483293f996da0d965268af7c1e7ddfb90c13081171"
+    },
+    {
+      "name": "NotoSansDevanagariUI-ExtraCondensedBlack.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-ExtraCondensedBlack.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-ExtraCondensedBlack.ttf"
+      ],
+      "sha256": "da028b80a15622acc2a8cbc08b0c47ec3785b3fd92ba81fcc7640bd887527938"
+    },
+    {
+      "name": "NotoSansDevanagariUI-ExtraCondensedBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-ExtraCondensedBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-ExtraCondensedBold.ttf"
+      ],
+      "sha256": "71aa3c235e8ec28d989135b2f8b2eba2d0899a6e58cd391db7bb6a5b86526733"
+    },
+    {
+      "name": "NotoSansDevanagariUI-ExtraCondensedExtraBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-ExtraCondensedExtraBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-ExtraCondensedExtraBold.ttf"
+      ],
+      "sha256": "f1bb432c4b177d45bd3cbed138540e5743c35a2f931a90686769db120ec8f189"
+    },
+    {
+      "name": "NotoSansDevanagariUI-ExtraCondensedExtraLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-ExtraCondensedExtraLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-ExtraCondensedExtraLight.ttf"
+      ],
+      "sha256": "15072f37d08c0a83606575851887ed7cea47e8def367dc8f37b9b19981001b24"
+    },
+    {
+      "name": "NotoSansDevanagariUI-ExtraCondensedLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-ExtraCondensedLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-ExtraCondensedLight.ttf"
+      ],
+      "sha256": "b699886b5dd6dcfd6fdf67e12c8d11f620be92d402c53468b15eaf58c33cce4c"
+    },
+    {
+      "name": "NotoSansDevanagariUI-ExtraCondensedMedium.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-ExtraCondensedMedium.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-ExtraCondensedMedium.ttf"
+      ],
+      "sha256": "7ab22c1ae89b29eebdb6982eeff2d16cc4048df5509c831d8a39e3bfc2414b6f"
+    },
+    {
+      "name": "NotoSansDevanagariUI-ExtraCondensedSemiBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-ExtraCondensedSemiBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-ExtraCondensedSemiBold.ttf"
+      ],
+      "sha256": "9596e8311ad98511b2d878031eb80062a519094cdedce76b69c16bb3b67122a6"
+    },
+    {
+      "name": "NotoSansDevanagariUI-ExtraCondensedThin.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-ExtraCondensedThin.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-ExtraCondensedThin.ttf"
+      ],
+      "sha256": "6258d51c9e115d1b9106d63238b97c07f462e368d682c0411c42e589d583b54e"
+    },
+    {
+      "name": "NotoSansDevanagariUI-ExtraLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-ExtraLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-ExtraLight.ttf"
+      ],
+      "sha256": "6cb8af57ba0353d7ae4fbd98df4a6d6aff757e6be5c787b3ab3d1e2a754ce49b"
+    },
+    {
+      "name": "NotoSansDevanagariUI-Light.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-Light.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-Light.ttf"
+      ],
+      "sha256": "a74d7314ed89f3210ea4aca73b7530c0c59c049a244fd89abe6d442a67045f19"
+    },
+    {
+      "name": "NotoSansDevanagariUI-Medium.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-Medium.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-Medium.ttf"
+      ],
+      "sha256": "5fc1e5a38a8b938404f373335dedf034037f3519f5e99d3fa81ec3bf89b9f765"
+    },
+    {
+      "name": "NotoSansDevanagariUI-Regular.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-Regular.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-Regular.ttf"
+      ],
+      "sha256": "43c9218d3b4fc2c19a40ed83b374dab9b212115e8daadd3a75bd3bec965bab6b"
+    },
+    {
+      "name": "NotoSansDevanagariUI-SemiBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-SemiBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-SemiBold.ttf"
+      ],
+      "sha256": "be1cca07c862ee7cbdf1081f34480cd42b0a4028d9f456eeca50a4783a4b414f"
+    },
+    {
+      "name": "NotoSansDevanagariUI-SemiCondensed.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-SemiCondensed.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-SemiCondensed.ttf"
+      ],
+      "sha256": "7b11db68594c4f203614174851268a73eefe7c859411b08aed0c7f0919ce7a45"
+    },
+    {
+      "name": "NotoSansDevanagariUI-SemiCondensedBlack.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-SemiCondensedBlack.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-SemiCondensedBlack.ttf"
+      ],
+      "sha256": "ab4d9a0577a569468fee69f6990ab007918bceadda51931beb4174e18d172a57"
+    },
+    {
+      "name": "NotoSansDevanagariUI-SemiCondensedBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-SemiCondensedBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-SemiCondensedBold.ttf"
+      ],
+      "sha256": "3126b102fb17af09ecddcbb3ec7c225f48d43a23bb7b3857d227863f1e3bb292"
+    },
+    {
+      "name": "NotoSansDevanagariUI-SemiCondensedExtraBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-SemiCondensedExtraBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-SemiCondensedExtraBold.ttf"
+      ],
+      "sha256": "0f640e51487d3418c14d7a4e69f5a1e90931c0f23409349cd6f0a73fe6eb880c"
+    },
+    {
+      "name": "NotoSansDevanagariUI-SemiCondensedExtraLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-SemiCondensedExtraLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-SemiCondensedExtraLight.ttf"
+      ],
+      "sha256": "bdbd559002537e21fa114c47b098b8788a04b58bdcce8968422759d43c5d8ff7"
+    },
+    {
+      "name": "NotoSansDevanagariUI-SemiCondensedLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-SemiCondensedLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-SemiCondensedLight.ttf"
+      ],
+      "sha256": "83cb42a2304d35577f4c39a63c89d76b97030d1f13687de6b404f2e0d76c342c"
+    },
+    {
+      "name": "NotoSansDevanagariUI-SemiCondensedMedium.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-SemiCondensedMedium.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-SemiCondensedMedium.ttf"
+      ],
+      "sha256": "2ecded344e6109e8405636ee991042fe9173a858fe3cf5cf93625b9289f7c1c1"
+    },
+    {
+      "name": "NotoSansDevanagariUI-SemiCondensedSemiBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-SemiCondensedSemiBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-SemiCondensedSemiBold.ttf"
+      ],
+      "sha256": "7c028924bdf0c0d93e87392b7a48e430a2d644f0a1c41865e61a2ce1a67de164"
+    },
+    {
+      "name": "NotoSansDevanagariUI-SemiCondensedThin.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-SemiCondensedThin.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-SemiCondensedThin.ttf"
+      ],
+      "sha256": "fc448139dded44c59adbbdeb1dd16965e42b896919c4ff369cb710de8dab34d8"
+    },
+    {
+      "name": "NotoSansDevanagariUI-Thin.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansDevanagari/2.007/NotoSansDevanagariUI-Thin.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/92d2ea744479d3379927f1fb5f8b0945dd0349b7/fonts/NotoSansDevanagari/hinted/ttf/NotoSansDevanagariUI-Thin.ttf"
+      ],
+      "sha256": "71a20af9026a6df29f29ca043ad309cc6f7c5b6fd72f0d9ee1ffde45add1e93e"
+    }
+  ],
+  "version": "2.007",
+  "license": "OFL-1.1",
+  "origin": "x11-fonts/noto-sans-devanagari",
+  "patches": [],
+  "result_digest": "a52e0a7f86814be52a20ef8613448e2971567a1a4cd3ec00c67b63a5ad531915",
+  "bazel_archive": true,
+  "note": "reference component: the upstream font files, pinned by sha256 and installed as they are (the port is NO_BUILD)"
+}
