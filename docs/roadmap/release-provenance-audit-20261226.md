@@ -28,6 +28,10 @@ The audit below was made at `origin/main` 618f666e51 with farm data of 2026-12-2
 7. **aarch64:** no image, kernel in no set, no loader or rtld.
 8. Not changed: `//build/sysroot:native_cc` default and the worker's `/usr/bin` still used by any rule not covered by #1204 and #1225 (the 17 cargo, go and python recipes that set their own PATH, the legacy `port()` machinery).
 
+## Policy update, 2026-12-28 (the findings and the verdict below are unchanged)
+
+The operator relaxed the rule that produced finding 1 (the toolchain is the worker's) and part of open exception 8: base utilities and other ubiquitous or very large host tools, and the stage-0 compiler, may be the worker's. The claim "built from monorepo sources" is read as: sources from the tree or pinned upstream, build tools that decide the result and the libraries that ship from monorepo packages, and guards against accidental worker pollution; it is not "no host tool at all". Open exception 2 changed: #1209's hermetic-cc is the guard against `/usr/local` and stale libc++ headers. See [build-environment-policy-20261228](build-environment-policy-20261228.md). Findings 2 to 4 are not affected.
+
 ## Verdict
 
 **1.7.0 cannot truthfully claim "built from monorepo sources on the farm" today.** Sources are mostly right (monorepo tree or sha256-pinned upstream), and the ledger shows the base closure built by farm tasks on workers. Four things fail the claim as worded:
