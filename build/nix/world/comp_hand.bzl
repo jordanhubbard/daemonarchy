@@ -4,6 +4,12 @@ subdirectory, or by the directory shared by several programs), read by hand. Not
 _EFI = "boot"
 
 COMPONENTS = [
+    {
+        "dir": "usr.sbin/daemonarchy-debug",
+        "files": {
+            "//pkgs/sysutils/daemonarchy-debug:daemonarchy-debug": "usr/sbin:555",
+        },
+    },
     # share/man/Makefile target makedb: usr/share/man/mandoc.db, the index makewhatis writes over the installed man tree. The
     # man_db rule's output is a DESTDIR tree, so it is staged the way the data_install trees are.
     {

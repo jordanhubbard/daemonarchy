@@ -6,13 +6,18 @@ export PATH
 export TERM
 mount -u -o rw / 2>/dev/null
 ifconfig lo0 inet 127.0.0.1 netmask 255.0.0.0 up 2>/dev/null
-echo
-echo "Daemonarchy 1.7 installer (unsigned development medium)"
-echo "This erases the disk you choose. Press Ctrl-C to get a shell instead."
-echo
+# The installer is daemonarchy-install: its dialog interview (bsddialog), then the install as a farmd job whose lines (and failures) are shown here.
+# Ctrl-C gets a shell instead. Nothing here reports success or failure: the installer's exit status does, and only a status of 0 restarts the machine.
 trap 'echo; exec /bin/sh' INT
-daemonarchy-install interactive --medium / \
+daemonarchy-install interactive --bsddialog --medium / \
     --source /usr/local/share/daemonarchy-installer/dist --allow-unsigned-dev
 rc=$?
-echo "daemonarchy-install exited with status $rc; this is a shell (reboot to restart)"
+if [ $rc -eq 0 ]; then
+	echo
+	echo "INSTALL SUCCEEDED. Remove the installation medium, then press Enter to restart."
+	read _ignore
+	exec reboot
+fi
+echo
+echo "INSTALL FAILED: daemonarchy-install exited with status $rc. This is a shell; 'reboot' restarts."
 exec /bin/sh

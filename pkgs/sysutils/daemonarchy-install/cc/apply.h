@@ -41,11 +41,13 @@ struct Context {
   FILE *events = nullptr;
   std::string dev_root = "/dev", medium_root = "/", machine, state_path;
   bool keep_on_failure = false;
-  std::function<void(const std::string &)> log;
+  std::function<void(const std::string &)> log;       // the verbose log: every step title and every line a step says (a file, on the medium)
+  std::function<void(const std::string &)> summary;   // the short stage-by-stage account a person reads (the console); empty: the log only
   std::map<std::string, std::string> facts;
   Context();
   void run(const std::vector<std::string> &argv, const std::string *input = nullptr) const;
   void say(const std::string &m) const { if (log) log(m); }
+  void tell(const std::string &m) const { if (log) log(m); if (summary) summary(m); }   // into the log and the summary
   void event(const std::string &line) const;
 };
 

@@ -1,0 +1,12 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+
+# daemonarchy-debug: the 1.6.x remote-debug (console-approved SSH pairing) rebuilt for 1.7 as one C++ program.
+cc_binary(
+    name = "daemonarchy-debug",
+    srcs = ["debug.cc"],
+    copts = ["-std=c++17", "-Wall", "-Wextra"],
+    linkopts = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []}),
+    additional_linker_inputs = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []}),
+    visibility = ["//visibility:public"],
+)

@@ -26,6 +26,8 @@ static int status_of(const Attached &a, const std::string &job, FILE *out, FILE 
         fprintf(err, "job %s cancelled; run the same command again to continue it, or add --rollback to undo it\n", job.c_str());
         return 3;
       }
+      // a task farmd stopped (memory, disk or output limit, a lost worker) has no exit status of the engine's: say why, never just "failed"
+      fprintf(err, "job %s FAILED: %s\n", job.c_str(), a.message.empty() ? ("the install exited with status " + std::to_string(a.exit_code)).c_str() : a.message.c_str());
       return a.exit_code > 0 ? a.exit_code : 1;
     case Attached::Cancelled:
       fprintf(err, "job %s cancelled; run the same command again to continue it, or add --rollback to undo it\n", job.c_str());
@@ -132,6 +134,11 @@ class FarmdBackend : public JobBackend {
       case farmd::AttachResult::Finished:
         out.outcome = Attached::Finished;
         out.exit_code = r.task.get("exit_code").is_int() ? (int)r.task.get("exit_code").as_int() : (r.task.get("state").str() == "succeeded" ? 0 : 1);
+        if (out.exit_code != 0) {
+          std::string why = r.task.get("error").is_string() ? r.task.get("error").str() : "";
+          std::string state = r.task.get("state").str();
+          out.message = (why.empty() ? "the task ended " + state : "farmd: " + why) + " (state " + state + ", exit status " + std::to_string(out.exit_code) + ")";
+        }
         break;
       case farmd::AttachResult::Cancelled: out.outcome = Attached::Cancelled; break;
       case farmd::AttachResult::Detached: out.outcome = Attached::Detached; break;
