@@ -83,6 +83,12 @@ nix_install(
         "//pkgs/filesystems/devfs:devfs.rules": "etc/defaults:644",
         "//pkgs/net/dhclient:dhclient.conf": "etc:644",
         "//pkgs/net/dhclient:dhclient-script": "sbin:555",
+        # NET-002: daemonarchy-net netselect owns the default route and resolv.conf; the Apple T2 link stays IPv6 link-local (//pkgs/net/daemonarchy-net)
+        "//pkgs/net/dhclient:dhclient-enter-hooks": "etc:644",
+        "//pkgs/net/dhclient:dhclient-exit-hooks": "etc:644",
+        "//pkgs/net/dhclient:daemonarchy-netselect.conf": "etc/devd:644",
+        "//pkgs/net/daemonarchy-net:etc/devd/daemonarchy-t2link.conf": "etc/devd:644",
+        "//pkgs/net/daemonarchy-net:etc/rc.conf.d/network/daemonarchy-t2link": "etc/rc.conf.d/network:644",
         "//pkgs/shells/csh:csh.cshrc": "etc:644",
         ":hosts": "etc:644",
         ":ssh/sshd_config": "etc/ssh:644",
