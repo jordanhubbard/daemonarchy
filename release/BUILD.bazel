@@ -1,6 +1,7 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
 load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
 load("//build/nix/world:install.bzl", "nix_install")
+load(":desktop.bzl", "desktop_nix")
 load(":firmware.bzl", "wifi_firmware_nix")
 load(":media.bzl", "installer_image")
 
@@ -98,6 +99,9 @@ exports_files(glob(["live/*"]))
 
 # --- Wifi firmware (rtw88 and the rest of the release flavors) for the base and desktop sets: /boot/firmware/<driver>/..., read by firmware(9) ---
 wifi_firmware_nix()
+
+# --- The desktop closure (hyprland, omarchy, quickshell and what they need) as nix packages ---
+desktop_nix()
 
 # --- The AMD graphics stack of the desktop set (amd64): the Linux 6.12 DRM drivers on linuxkpi, and the firmware modules of the AMD APUs
 # with Vega graphics (Raven, Picasso, Renoir and Barcelo, Green Sardine). Barcelo (1002:15e7) takes the renoir_* images. The other families'

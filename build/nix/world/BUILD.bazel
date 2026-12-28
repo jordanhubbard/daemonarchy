@@ -16,6 +16,7 @@ load("//build/nix/world:comp_generated.bzl", COMP_GENERATED = "COMPONENTS")
 load("//build/nix/world:components.bzl", "nix_components")
 load("//build/nix/world:install.bzl", "nix_world_index")
 load("//build/dist:defs.bzl", "dist_set")
+load("//release:desktop.bzl", "DESKTOP_PKGS")
 load("//release:firmware.bzl", "WIFI_FIRMWARE")
 load("//build/nix/world:incompat.bzl", "INCOMPATIBLE")
 
@@ -228,7 +229,7 @@ dist_set(
             # the AMD graphics stack (amd64 only; drm-612-kmod has no aarch64 build yet)
             "@platforms//cpu:aarch64": [],
             "//conditions:default": ["//release:amdgpu_kmod_install", "//release:amdgpu_firmware_install"],
-        }) if name == "desktop" else []),
+        }) + DESKTOP_PKGS if name == "desktop" else []),
     )
     for name in ["base", "desktop"]
 ]
