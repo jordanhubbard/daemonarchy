@@ -464,7 +464,16 @@ static int native_irq_free(void *p)
     return 0;
 }
 static int native_detach(void *dev)
-{ int error; bus_topo_lock(); error=device_detach(dev); bus_topo_unlock(); return -error; }
+{
+    struct binary_pci_softc *sc;int error;
+    bus_topo_lock();sc=device_get_softc(dev);
+    /* Registered children can keep their PCI parent busy, so device_detach
+     * cannot reach binary_detach until those clients have quiesced. Preserve
+     * ordinary open-DSP/mapping refusals through the common admission path. */
+    error=linuxdrv_pci_prepare_remove_device(sc->linux_dev);
+    if(!error)error=-device_detach(dev);
+    bus_topo_unlock();return error;
+}
 static int native_lookup(uint32_t domain,uint8_t bus,uint8_t slot,uint8_t function,
     struct linuxdrv_pci_dev_spec *spec)
 {

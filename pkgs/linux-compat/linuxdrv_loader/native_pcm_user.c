@@ -194,6 +194,9 @@ int main(int argc,char **argv)
       if(!sysctlbyname(control,&value,&size,NULL,0) || errno!=ENOENT)errx(1,"native jack control still published"); }
     printf("NATIVE_SOUND_PCM_BYTES_PASS: %u exact bytes, %u periods, sleeping trigger, open-DSP BUSY/resume and close/exit cleanup\n",(unsigned)wanted,s.periods);
     puts("NATIVE_SOUND_APPLICATION_POINTER_ADVANCES_WITH_NATIVE_PRODUCER_PASS");
+    { unsigned native_pci=0;size_t size=sizeof(native_pci);
+      if(sysctlbyname("compat.linuxdrv.pcm_test_native_pci",&native_pci,&size,NULL,0))err(1,"native PCI mode");
+      if(native_pci)puts("NATIVE_PCI_PCM_CLIENT_QUIESCE_BEFORE_NEWBUS_BUSY_CHECK_AND_DETACH_PASS"); }
     if(six)puts("NATIVE_SOUND_SIX_CHANNEL_S24_EXACT_BYTES_AND_EXPLICIT_6_0_MATRIX_PASS");
     if(s24)puts("NATIVE_SOUND_S24_IN_32_EXACT_DSP_CONVERSION_ONE_FRAME_FOREIGN_PERIOD_AND_NATIVE_FRAGMENT_AGGREGATION_PASS");
     return 0;

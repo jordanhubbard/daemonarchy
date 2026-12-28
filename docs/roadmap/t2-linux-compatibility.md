@@ -5162,6 +5162,68 @@ identities. Its SHA-256 is
 `93a04b8ea3380a9f9c3d903695e8188d70bc7285e27cc0f0a55c89abce113631`.
 Final documentation/source verification is retained separately.
 
+## Coordinated native PCI and PCM detach, 2026-12-27
+
+The physical busy refusal exposed a difference between the synthetic PCM parent
+and a real newbus PCI parent. Native detach reached newbus parent-busy and
+generic child-detach checks before the common ALSA client could unpublish its
+PCM children. The common PCI remove admission and client-quiesce phase is now
+also called before native `device_detach`. It preserves user-mapping, active
+operation and open-DSP refusals and retains removal ownership for the calling
+thread. The final remove path repeats the idempotent preparation before foreign
+remove and resource release.
+
+The manual PCM fixture can now bind the emulated PCI test device through the
+real native backend. The default synthetic-parent mode remains available.
+Its new helper resolves the canonical native parent; cleanup leaves the real
+PCI device node available for another attach. The native test covers open-DSP
+unload refusal, subsequent usable audio, final client quiesce and repeated
+native PCI detach/rebind, with both S16 stereo and six-channel S24-in-32.
+
+All 34 native tests pass, with five executing and 29 cached. Native PCI/ALSA
+ASan/UBSan and TSan also pass. The PCI provider is
+`e9aa4bedb4ec620cd3ff94f6e39df3d88d23cc7aebc150ec94254bd7d174f6fa`.
+A fresh guest with the previous PCI provider reproduces the final busy refusal
+only after the real-parent DSP run; its expected-failure marker and three
+preceding synthetic-parent PCM passes are checked explicitly. The corrected
+full guest passes five exact-byte DSP cycles, including two real-parent
+cycles, then the complete existing regression and final provider unload.
+Both pristine images remain unchanged. Their SHA-256 values are respectively
+`564a299041162f9c0f75f03f9982af860c499df733e9766b074ed74373ab8ba6`
+and
+`5a2cc8035bfb9e96852dd43786baaaa678f9cef53d35b1c84cd33daef38b36c2`.
+Raw serial digests are
+`b80f9ee863d192108b14b68c610b8a3e941078c786e546aeb5abf367bbf27439`
+and
+`e977a9f307c5b31279a74082ffbd86ade25963c1af2e79212e8fef1e27f8ff75`;
+validation requires no stream normalization.
+
+The 57-module physical bundle passes symbol closure. In the first cold MacBook
+trial all four real initializers succeed; explicit reverse cleanup removes all
+five PCMs, all four foreign modules and every provider, returning resource
+owners and IBRS leases to zero. A subsequent bounded reload holds back the
+VHCI initializer while testing Speaker. The audio-only calibration still
+stalls, records nine native hardware notifications, and terminates on signal
+14. Thus starting the USB/camera module is not required to trigger this stall.
+Read-only paired clock samples show the raw clock advancing at the expected
+rate. No successful audible or camera acceptance is claimed.
+
+After that audio-only test the fourth initializer succeeds. Immediate cleanup
+refuses while the native USB hub is still attaching; an explicit retry after
+that state settles completes foreign cohort removal with zero owners. The
+control host then loses SSH access before it can finish the separate provider
+unload. Recovery watchdogs remain armed; screen status and post-trial recovery
+are pending. Preserve this loss of access as an unresolved hardware result,
+not as a successful second complete cleanup.
+
+The 71-file private detach checkpoint retains available controller logs,
+native tests and sanitizers, both full guest results, source snapshots,
+artifact identities and physical observations received before SSH was lost.
+Its SHA-256 is
+`81ec0482f508c425294849ec0cabfc3f43d5ca779e3752fcc3d42a9695269da5`.
+The Mac's durable per-step journals remain on its shared data set pending
+reconnection. Final source/documentation verification is retained separately.
+
 ## Native build artifact identities
 
 SHA-256 of the initial 2026-12-25 unsigned native module outputs (build evidence only;

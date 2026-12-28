@@ -37,12 +37,14 @@ static unsigned char capture[PCM_TEST_CAPTURE_MAX];
 static unsigned position,stopping=1,backend_override,inject_mode,force_xrun;
 static unsigned sample_bits=16;
 static unsigned channel_count=2;
+static unsigned native_pci;
 static uint64_t consumed_frames;
 static struct linuxdrv_alsa_stream *pcm_stream;
 static struct pcm_test_result result={.version=3,.unit=-1,.jack_unit=-1};
 SYSCTL_DECL(_compat_linuxdrv);
 SYSCTL_UINT(_compat_linuxdrv,OID_AUTO,pcm_test_sample_bits,CTLFLAG_RD,&sample_bits,0,"Synthetic PCM container width");
 SYSCTL_UINT(_compat_linuxdrv,OID_AUTO,pcm_test_channels,CTLFLAG_RD,&channel_count,0,"Synthetic PCM channels");
+SYSCTL_UINT(_compat_linuxdrv,OID_AUTO,pcm_test_native_pci,CTLFLAG_RD,&native_pci,0,"PCM fixture uses the emulated PCI newbus parent");
 static int retire_foreign(void);
 static int cleanup(void);
 static int result_sysctl(SYSCTL_HANDLER_ARGS)
@@ -178,6 +180,13 @@ static int fixture_mode(void)
 { int mode;mtx_lock(&data_lock);mode=inject_mode;inject_mode=0;mtx_unlock(&data_lock);return mode; }
 static unsigned fixture_sample_bits(void) { return sample_bits; }
 static unsigned fixture_channels(void) { return channel_count; }
+static int fixture_parent(void *device)
+{
+    device_t dev=linuxdrv_pci_native_device(device);
+    if(!dev || (!native_pci && dev!=parent))return -19;
+    if(native_pci)parent=dev;
+    return 0;
+}
 static void fixture_event(int event)
 {
     mtx_lock(&data_lock);
@@ -196,6 +205,7 @@ static const struct linuxdrv_symbol helpers[]={
     H("fixture_pcm_event",fixture_event,0x74a90005),H("fixture_pcm_mode",fixture_mode,0x74a90006),
     H("fixture_pcm_sample_bits",fixture_sample_bits,0x74a90007),
     H("fixture_pcm_channels",fixture_channels,0x74a90008),
+    H("fixture_pcm_parent",fixture_parent,0x74a90009),
 };
 static int parent_attach(device_t dev) { (void)dev;return 0; }
 static device_method_t parent_methods[]={
@@ -257,30 +267,36 @@ static int cleanup(void)
     linuxdrv_memory_drain();
     if(linuxdrv_alsa_card_count() || linuxdrv_pci_device_count() || linuxdrv_pci_driver_count() || !linuxdrv_memory_quiescent())return EBUSY;
     if(backend_override) { error=linuxdrv_pci_freebsd_init();if(error)return -error;backend_override=0; }
-    if(parent) {
+    if(parent && !native_pci) {
         bus_topo_lock();error=device_delete_child(root_bus,parent);bus_topo_unlock();
         if(error)return error;parent=NULL;
     }
+    if(native_pci)parent=NULL;
     if(tick_queue) { taskqueue_free(tick_queue);tick_queue=NULL; }
     return 0;
 }
 static int load(void)
 {
-    char sha[65];int error,s24=0,channels=2;
+    char sha[65];int error,s24=0,channels=2,use_native=0;
     TUNABLE_INT_FETCH("debug.linuxdrv.pcm_test_s24",&s24);
     if(s24!=0 && s24!=1)return EINVAL;
     sample_bits=s24 ? 32 : 16;
     TUNABLE_INT_FETCH("debug.linuxdrv.pcm_test_channels",&channels);
     if(channels!=2 && channels!=6)return EINVAL;
     channel_count=(unsigned)channels;
+    TUNABLE_INT_FETCH("debug.linuxdrv.pcm_test_native_pci",&use_native);
+    if(use_native!=0 && use_native!=1)return EINVAL;
+    native_pci=(unsigned)use_native;
     if(linuxdrv_alsa_card_count() || linuxdrv_pci_device_count() || linuxdrv_pci_driver_count())return EBUSY;
     tick_queue=taskqueue_create_fast("linuxdrv PCM",M_WAITOK,taskqueue_thread_enqueue,&tick_queue);
     if(!tick_queue || taskqueue_start_threads(&tick_queue,1,PI_SOFT+4,"linuxdrv PCM"))return ENOMEM;
-    bus_topo_lock();parent=device_add_child(root_bus,"linuxdrv_pci",DEVICE_UNIT_ANY);
-    error=parent ? device_set_driver(parent,&parent_driver) : ENOMEM;
-    if(!error) { device_set_desc(parent,"Synthetic Linux PCM test parent");error=device_attach(parent); }
-    bus_topo_unlock();if(error)return error;
-    error=linuxdrv_pci_set_backend(&model_backend);if(error)return -error;backend_override=1;
+    if(!native_pci) {
+        bus_topo_lock();parent=device_add_child(root_bus,"linuxdrv_pci",DEVICE_UNIT_ANY);
+        error=parent ? device_set_driver(parent,&parent_driver) : ENOMEM;
+        if(!error) { device_set_desc(parent,"Synthetic Linux PCM test parent");error=device_attach(parent); }
+        bus_topo_unlock();if(error)return error;
+        error=linuxdrv_pci_set_backend(&model_backend);if(error)return -error;backend_override=1;
+    }
     ctx=linuxdrv_loader_ctx_create(12);if(!ctx)return ENOMEM;
     error=linuxdrv_loader_register_symbols(ctx,helpers,nitems(helpers));
     if(!error)error=linuxdrv_core_register_kbi(ctx);

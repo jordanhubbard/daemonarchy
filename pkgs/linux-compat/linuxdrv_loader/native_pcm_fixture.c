@@ -10,7 +10,8 @@ static const struct version versions[] __attribute__((used,section("__versions")
  V(__pci_register_driver),V(snd_card_new),V(snd_card_register),V(snd_jack_new),V(snd_jack_report),V(snd_card_free),V(snd_pcm_new),V(snd_pcm_set_ops),V(snd_pcm_period_elapsed),V(snd_pcm_period_elapsed_under_stream_lock),V(snd_pcm_suspend_all),V(_snd_pcm_stream_lock_irqsave),V(snd_pcm_stream_unlock_irqrestore),
  {0x74a90001,"fixture_pcm_bind"},{0x74a90002,"fixture_pcm_trigger"},{0x74a90013,"fixture_pcm_step"},
  {0x74a90004,"fixture_pcm_position"},{0x74a90005,"fixture_pcm_event"},{0x74a90006,"fixture_pcm_mode"},
- {0x74a90007,"fixture_pcm_sample_bits"},{0x74a90008,"fixture_pcm_channels"}
+ {0x74a90007,"fixture_pcm_sample_bits"},{0x74a90008,"fixture_pcm_channels"},
+ {0x74a90009,"fixture_pcm_parent"}
 };
 extern int __pci_register_driver(void *,void *,const char *),snd_card_new(void *,int,const char *,void *,int,void **);
 extern int snd_card_register(void *),snd_card_free(void *),snd_pcm_new(void *,const char *,int,int,int,void **);
@@ -19,12 +20,14 @@ extern int fixture_pcm_bind(void *,void *,void *),fixture_pcm_trigger(int);
 extern int fixture_pcm_step(void *,unsigned long,unsigned long),fixture_pcm_mode(void),snd_pcm_suspend_all(void *);
 extern unsigned fixture_pcm_sample_bits(void);
 extern unsigned fixture_pcm_channels(void);
+extern int fixture_pcm_parent(void *);
 extern unsigned long _snd_pcm_stream_lock_irqsave(void *);
 extern void snd_pcm_stream_unlock_irqrestore(void *,unsigned long),snd_pcm_period_elapsed_under_stream_lock(void *);
 extern unsigned long fixture_pcm_position(void);
 extern void fixture_pcm_event(int);
 struct id { unsigned vendor,device,subvendor,subdevice,class_code,class_mask;unsigned long data; };
-static struct id ids[]={{0xffff,0xff02,~0U,~0U,0,0,0},{0}};
+static struct id ids[]={{0xffff,0xff02,~0U,~0U,0,0,0},
+ {0x1b36,0x0005,~0U,~0U,0,0,0},{0}};
 static _Alignas(8) unsigned char driver[LDRV_ABI_PCI_DRIVER_SIZE] __attribute__((used));
 static _Alignas(4096) unsigned char buffer[24576];
 static void *card,*pcm,*substream,*jack;
@@ -87,6 +90,7 @@ static void *ops[9]={open_stream,close_stream,0,hw_params,hw_free,prepare,trigge
 static int probe(void *device,const void *id)
 {
  int error;(void)id;
+ error=fixture_pcm_parent(device);if(error)return error;
  error=snd_card_new((char *)device+LDRV_ABI_PCI_DEV_DEVICE,-1,"capture",0,0,&card);
  if(error)return error;
  error=snd_pcm_new(card,"Linux PCM capture fixture",0,1,0,&pcm);if(error)return error;

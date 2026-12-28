@@ -1117,9 +1117,9 @@ static void pci_free_irq(void *object, unsigned vector, void *cookie)
     }
     lock(); d->irq_busy = 0; wake(d); unlock(); operation_put(d);
 }
-int linuxdrv_pci_remove_device(struct linuxdrv_pci_dev *object)
+int linuxdrv_pci_prepare_remove_device(struct linuxdrv_pci_dev *object)
 {
-    struct linuxdrv_pci_dev *d; unsigned i; int error = 0;
+    struct linuxdrv_pci_dev *d;int error=0;
     lock();if(power_session.owner) { unlock();return -16; } d = find_device(object);
     if (!managed(d) || (d->probe_owner && d->probe_owner != thread_token())) { unlock(); return -19; }
     if (d->remove_owner && d->remove_owner != thread_token()) { unlock(); return -16; }
@@ -1131,6 +1131,13 @@ int linuxdrv_pci_remove_device(struct linuxdrv_pci_dev *object)
     if(!error)error=prepare_clients(d);
     lock();
     if(error) { d->remove_owner=0;wake(d);unlock();return error; }
+    unlock();return 0;
+}
+int linuxdrv_pci_remove_device(struct linuxdrv_pci_dev *object)
+{
+    struct linuxdrv_pci_dev *d;unsigned i;int error;
+    error=linuxdrv_pci_prepare_remove_device(object);if(error)return error;
+    lock();d=find_device(object);REQUIRE(managed(d) && d->remove_owner==thread_token());
     if (d->probed) {
         void *remove = d->driver->remove;
         d->probed = 0;

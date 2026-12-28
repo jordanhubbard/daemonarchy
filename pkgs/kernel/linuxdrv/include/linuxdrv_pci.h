@@ -83,6 +83,10 @@ int linuxdrv_pci_set_backend(const struct linuxdrv_pci_backend *backend);
 int linuxdrv_pci_probe_device(const struct linuxdrv_pci_dev_spec *spec,
     struct linuxdrv_pci_dev **out);
 int linuxdrv_pci_remove_device(struct linuxdrv_pci_dev *dev);
+/* Coordinated native detach must quiesce registered clients before newbus
+ * checks parent busy counts. On success removal ownership stays with this
+ * thread until the detach/remove path finishes or its registration retries. */
+int linuxdrv_pci_prepare_remove_device(struct linuxdrv_pci_dev *dev);
 void *linuxdrv_pci_native_device(const void *linux_device);
 int linuxdrv_pci_driver_matches(const struct linuxdrv_pci_dev_spec *spec);
 int linuxdrv_pci_reset_runtime(void);
