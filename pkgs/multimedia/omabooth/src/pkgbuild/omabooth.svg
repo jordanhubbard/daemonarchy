@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#221224"/>
+      <stop offset="100%" stop-color="#0c0910"/>
+    </linearGradient>
+    <linearGradient id="curtain" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8b0914"/>
+      <stop offset="50%" stop-color="#d4101c"/>
+      <stop offset="100%" stop-color="#6e0710"/>
+    </linearGradient>
+    <radialGradient id="lens" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#3c2a52"/>
+      <stop offset="65%" stop-color="#130d1c"/>
+      <stop offset="100%" stop-color="#07050a"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Rounded obsidian booth cabinet -->
+  <rect x="8" y="8" width="112" height="112" rx="26" fill="url(#bg)" stroke="#3b2645" stroke-width="3"/>
+
+  <!-- Left & right crimson velvet booth curtains -->
+  <path d="M18 22 H40 C36 48 34 78 28 106 H18 Z" fill="url(#curtain)" opacity="0.92"/>
+  <path d="M110 22 H88 C92 48 94 78 100 106 H110 Z" fill="url(#curtain)" opacity="0.92"/>
+
+  <!-- Daemonarchy horns crowning the camera lens -->
+  <path d="M44 38 C34 25 40 16 50 18 C47 24 49 30 53 34 Z" fill="#d4101c"/>
+  <path d="M84 38 C94 25 88 16 78 18 C81 24 79 30 75 34 Z" fill="#d4101c"/>
+
+  <!-- Center camera lens ring -->
+  <circle cx="64" cy="66" r="30" fill="url(#lens)" stroke="#f3edf7" stroke-width="3.5"/>
+  <circle cx="64" cy="66" r="20" fill="none" stroke="#d4101c" stroke-width="2.5"/>
+  <circle cx="64" cy="66" r="9" fill="#d4101c"/>
+  <circle cx="57" cy="58" r="4.5" fill="#ffffff" opacity="0.75"/>
+
+  <!-- Mini 4-pose photo strip peeking at bottom right -->
+  <g transform="translate(82, 76) rotate(10)">
+    <rect x="0" y="0" width="22" height="34" rx="3" fill="#f5f1f8" stroke="#1a1221" stroke-width="1.5"/>
+    <rect x="3" y="3" width="16" height="6" fill="#d4101c"/>
+    <rect x="3" y="11" width="16" height="6" fill="#2cc7e8"/>
+    <rect x="3" y="19" width="16" height="6" fill="#f2b830"/>
+    <rect x="3" y="27" width="16" height="4" fill="#1a1221"/>
+  </g>
+</svg>

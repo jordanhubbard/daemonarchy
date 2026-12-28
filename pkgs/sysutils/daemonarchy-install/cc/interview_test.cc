@@ -165,7 +165,7 @@ static int run_all() {
     CHECK(j.at("keyboard").s == "us" && j.at("locale").s == "en_US.UTF-8" && j.at("timezone").s == "America/New_York");
     CHECK(j.at("hostname").s == "alice-daemonarchy" && j.at("swap_mib").i == 4096 && !j.at("ssh_enable").b);
     CHECK(j.at("root_password_hash").s == HASH && j.at("accounts").a.size() == 1 && j.at("accounts").a[0].at("name").s == "alice");
-    CHECK(j.at("accounts").a[0].at("groups").a[0].s == "wheel" && !j.at("accounts").a[0].find("ssh_keys"));
+    CHECK(j.at("accounts").a[0].at("groups").a.size() == 1 && j.at("accounts").a[0].at("groups").a[0].s == "wheel" && !j.at("accounts").a[0].find("ssh_keys"));
     CHECK(!j.find("network") && !j.find("source"));
     CHECK(j.at("crash_reporting").at("install_failures").b == false && j.at("sources").a.size() == 1 && j.at("trusted_keys").a[0].s == "k:abc");
     CHECK(cues.size() == 1 && cues[0] == "commit");                      // the install was confirmed: one cue
