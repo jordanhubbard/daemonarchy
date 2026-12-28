@@ -1,4 +1,5 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+load("//build:data.bzl", "data_install")
 load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
 
 package(default_visibility = ["//visibility:public"])
@@ -30,6 +31,12 @@ cc_binary(
 filegroup(
     name = "gpu_ids",
     srcs = ["data/gpu-ids"],
+)
+
+# Installed as /usr/share/daemonarchy/gpu-ids, where daemonarchy-hwprobe looks for it (a world member, so the live medium and the installed base have it).
+data_install(
+    name = "gpu_ids_data",
+    files = {":gpu_ids": "usr/share/daemonarchy:444"},
 )
 
 cc_test(

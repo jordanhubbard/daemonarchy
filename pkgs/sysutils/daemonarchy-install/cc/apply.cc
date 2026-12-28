@@ -1,4 +1,5 @@
 #include "apply.h"
+#include "preflight.h"
 
 #include <csignal>
 #include <fcntl.h>
@@ -124,6 +125,13 @@ std::string status_for(Context &ctx) { auto it = ctx.facts.find("signature"); re
 void h_preflight(Context &ctx, const Json &p) {
   if (ctx.machine != S(p, "arch")) throw StepError("this machine is " + ctx.machine + " but the plan is for " + S(p, "arch"));
   if (!exists(join(ctx.dev_root, S(p, "disk")))) throw StepError("the disk " + S(p, "disk") + " is not present");
+  if (ctx.dev_root != "/dev") return;   // a test root or an image: the firmware of this host says nothing about it
+  // Firmware rules before any partition is written: Secure Boot state, and the Apple radio firmware a MacBookPro16,1 needs.
+  // TODO(verified-boot): no component verifies a signed Secure Boot payload on the 1.7 medium yet (the 1.6.x one was maintenance.py), so there is no
+  // payload directory and the callback reports "not verified"; with Secure Boot enforcing, the install is refused until that component exists.
+  PreflightResult r = hardware_preflight("", "", [](const std::string &) { return false; });
+  for (auto &n : r.notes) ctx.say(n);
+  if (!r.errors.empty()) throw StepError(r.errors[0]);
 }
 
 void h_capacity(Context &ctx, const Json &p) { capacity_check(join(ctx.dev_root, S(p, "disk")), p.at("size").i); }
