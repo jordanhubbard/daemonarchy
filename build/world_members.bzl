@@ -2928,6 +2928,8 @@ WORLD_MEMBERS = [
     "//pkgs/sysutils/daemon:daemon",
     "//pkgs/sysutils/daemonarchy-debug:daemonarchy-debug",
     "//pkgs/sysutils/daemonarchy-install:daemonarchy-install",
+    "//pkgs/sysutils/daemonarchy-live:daemonarchy-live",
+    "//pkgs/sysutils/daemonarchy-live:daemonarchy-live-shell",
     "//pkgs/sysutils/daemonarchy-pkg/dnix:daemonarchy-pkg",
     "//pkgs/sysutils/daemonarchy-pkg/dnix:daemonarchy-pkg-helper",
     "//pkgs/sysutils/daemonarchy-pkg/dnix:dnix_cli",
