@@ -5,6 +5,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <ctime>
 #include <string>
 #include <vector>
 
@@ -16,19 +17,41 @@ namespace farmd {
 struct WorkerEntry {
   std::string name, endpoint, token_file;  // token_file is optional; the token itself is never in the registry
   std::string note;                        // shown for an unreachable worker ("not on farmd yet"); never an endpoint or credential
+  bool pin = false;                        // reach it only at this endpoint: the mesh never moves it
+};
+
+// How a Fleet keeps its membership current. The registry file is only a list of seeds and overrides: the members are the union of every
+// reachable seed's mesh view (GET /v1/mesh/members), each one reached at whichever endpoint answers, so a worker that rebooted, changed address or
+// joined is found without anyone editing a file (docs/roadmap/farm-registry-rcca-20261228.md).
+struct Discovery {
+  bool enabled = true;          // false: the registry is used exactly as written (registry key "discover": false, or FARMD_FLEET_STATIC=1)
+  double ttl = 15;              // seconds between refreshes (the registry file is re-read, the seeds' mesh views merged, endpoints re-probed)
+  int probe_timeout = 2;        // seconds one probe may take
+  double forget_after = 3600;   // a worker known only from the mesh is dropped once it has not answered for this long
+  double min_retry = 2;         // a failed query forces a refresh, at most this often
+  std::string token_file;       // token for workers found through the mesh (registry key "token_file" at the top level)
 };
 
 class Fleet {
  public:
-  // Registry: JSON or Lua file returning {workers = { {name=, endpoint=, token_file=}, ... }}.
+  // Registry: JSON or Lua file returning {workers = { {name=, endpoint=, token_file=, pin=}, ... }, discover=, token_file=}. The file is
+  // watched: a changed file is re-read at the next refresh. A worker with "pin": true is only ever reached at its registry endpoint.
   bool load(const std::string& path, std::string* err);
-  void add(const WorkerEntry& w) { workers_.push_back(w); }
-  void set_workers(std::vector<WorkerEntry> w) { workers_ = std::move(w); }
-  const std::vector<WorkerEntry>& workers() const { return workers_; }
+  void add(const WorkerEntry& w);
+  void set_workers(std::vector<WorkerEntry> w);
+  void set_note(const std::string& name, const std::string& note);
+  // The current membership (a copy: it changes under a long-running controller). Refreshes first when the last refresh is older than
+  // discovery.ttl. Registry entries come first, then the workers found through the mesh.
+  std::vector<WorkerEntry> workers() const;
+  bool find(const std::string& name, WorkerEntry* out) const;
+  Discovery discovery;
+  // Re-read the registry, merge the seeds' mesh views and re-resolve every worker's endpoint now (or when the ttl has passed). True when the
+  // membership or an endpoint changed. Single flight: a refresh already running makes this return false at once.
+  bool refresh(bool force = false) const;
 
   // Queries every worker in parallel (short timeouts). An unreachable or refusing worker appears with
   // "reachable": false and an "error"; it never fails the snapshot.
-  Json snapshot(int timeout_s = 3) const;
+  Json snapshot(int timeout_s = 5) const;
 
   // The snapshot the fleet page and `farmctl fleet monitor` serve: tolerant of delays.  Each worker is polled with poll_timeout and retried once at
   // once; a failed poll keeps the LAST GOOD data (the row is never blanked), marked "stale": seconds since it was good, and the worker is shown
@@ -60,9 +83,22 @@ class Fleet {
 
  private:
   struct WState { Json last_good; double last_ok = 0, first_fail = 0; int fails = 0; double refusing_since = -1; };
-  struct State { std::mutex mu; std::map<std::string, WState> w; };
+  struct Seen { double first = 0, last_ok = 0; std::string mesh_state; bool in_mesh = false; };
+  struct State {
+    std::mutex mu;
+    std::map<std::string, WState> w;
+    std::vector<WorkerEntry> base;        // the registry file's workers, then whatever add() put there
+    std::vector<WorkerEntry> view;        // base, resolved, plus the workers found through the mesh
+    std::map<std::string, Seen> seen;     // per worker
+    std::string path;
+    long long mtime = 0;
+    size_t file_n = 0;                    // how many entries of base came from the file
+    double refreshed = -1e18, forced = -1e18;
+    bool busy = false;
+  };
   std::shared_ptr<State> st_ = std::make_shared<State>();
-  std::vector<WorkerEntry> workers_;
+  double now() const { return clock ? clock() : static_cast<double>(time(nullptr)); }
+  bool reresolve_failed(const std::vector<std::string>& names) const;
 };
 
 }  // namespace farmd

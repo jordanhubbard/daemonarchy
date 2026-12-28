@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: BSD-2-Clause
 #include "fleet.hpp"
 
+#include <sys/stat.h>
 #include <sys/utsname.h>
 
 #include <algorithm>
 #include <cstring>
 #include <ctime>
 #include <fstream>
+#include <set>
 #include <thread>
 
 #include "client.hpp"
@@ -215,18 +217,227 @@ std::vector<Candidate> rank_workers(const Json& snapshot, const PlaceOptions& op
   return out;
 }
 
-bool Fleet::load(const std::string& path, std::string* err) {
-  Json j;
-  if (!load_config_file(path, &j, err)) return false;
-  workers_.clear();
+namespace {
+long long file_stamp(const std::string& p) {
+  struct stat st;
+  return ::stat(p.c_str(), &st) == 0 ? static_cast<long long>(st.st_mtime) * 1000000000LL + static_cast<long long>(st.st_mtim.tv_nsec) : -1;
+}
+bool parse_registry(const Json& j, std::vector<WorkerEntry>* out, std::string* err) {
+  out->clear();
   for (const auto& w : j.get("workers").arr()) {
     WorkerEntry e;
     e.name = w.get("name").str(); e.endpoint = w.get("endpoint").str(); e.token_file = w.get("token_file").str(); e.note = w.get("note").str();
+    e.pin = w.get("pin").as_bool();
     if (e.name.empty() || e.endpoint.empty()) { *err = "every worker needs a name and an endpoint"; return false; }
-    workers_.push_back(e);
+    out->push_back(e);
   }
-  if (workers_.empty()) { *err = "the registry lists no workers"; return false; }
+  if (out->empty()) { *err = "the registry lists no workers"; return false; }
   return true;
+}
+bool static_env() { const char* e = getenv("FARMD_FLEET_STATIC"); return e && *e && std::string(e) != "0"; }
+}  // namespace
+
+bool Fleet::load(const std::string& path, std::string* err) {
+  Json j;
+  if (!load_config_file(path, &j, err)) return false;
+  std::vector<WorkerEntry> ws;
+  if (!parse_registry(j, &ws, err)) return false;
+  if (j.has("discover")) discovery.enabled = j.get("discover").as_bool(true);
+  if (j.get("token_file").is_string()) discovery.token_file = j.get("token_file").str();
+  if (j.has("discover_ttl")) discovery.ttl = j.get("discover_ttl").as_double(discovery.ttl);
+  if (j.has("forget_after")) discovery.forget_after = j.get("forget_after").as_double(discovery.forget_after);
+  std::lock_guard<std::mutex> g(st_->mu);
+  st_->base = ws; st_->view = ws; st_->file_n = ws.size();
+  st_->path = path; st_->mtime = file_stamp(path); st_->refreshed = -1e18;
+  return true;
+}
+
+void Fleet::add(const WorkerEntry& w) {
+  std::lock_guard<std::mutex> g(st_->mu);
+  st_->base.push_back(w); st_->view.push_back(w);
+}
+
+void Fleet::set_workers(std::vector<WorkerEntry> w) {
+  std::lock_guard<std::mutex> g(st_->mu);
+  st_->base = w; st_->view = std::move(w); st_->file_n = 0; st_->path.clear();
+}
+
+void Fleet::set_note(const std::string& name, const std::string& note) {
+  std::lock_guard<std::mutex> g(st_->mu);
+  for (auto& w : st_->base) if (w.name == name) w.note = note;
+  for (auto& w : st_->view) if (w.name == name) w.note = note;
+}
+
+std::vector<WorkerEntry> Fleet::workers() const {
+  refresh(false);
+  std::lock_guard<std::mutex> g(st_->mu);
+  return st_->view;
+}
+
+bool Fleet::find(const std::string& name, WorkerEntry* out) const {
+  std::lock_guard<std::mutex> g(st_->mu);
+  for (const auto& w : st_->view) if (w.name == name) { *out = w; return true; }
+  return false;
+}
+
+namespace {
+struct MeshView { std::string endpoint, state; long long inc = -1, hb = -1; };
+int rank_state(const std::string& s) { return s == "alive" ? 2 : s == "suspect" ? 1 : 0; }
+
+// One seed's view of the mesh: {name -> member}. An empty result when the seed does not answer or runs no mesh.
+std::map<std::string, MeshView> mesh_of(const WorkerEntry& seed, const std::string& default_token, int timeout) {
+  std::map<std::string, MeshView> out;
+  FarmClient c(seed.endpoint, read_first_line(seed.token_file.empty() ? default_token : seed.token_file), timeout);
+  Reply r = c.call("GET", "/v1/mesh/members");
+  if (!r.ok()) return out;
+  for (const auto& m : r.body.get("members").arr()) {
+    MeshView v;
+    v.endpoint = m.get("endpoint").str(); v.state = m.get("state").str(); v.inc = m.get("inc").as_int(); v.hb = m.get("hb").as_int();
+    if (!m.get("name").str().empty()) out[m.get("name").str()] = v;
+  }
+  return out;
+}
+}  // namespace
+
+bool Fleet::refresh(bool force) const {
+  std::vector<WorkerEntry> base, prior;
+  std::map<std::string, Seen> seen;
+  std::string path;
+  long long stamp = 0;
+  size_t file_n = 0;
+  double t = now();
+  {
+    std::lock_guard<std::mutex> g(st_->mu);
+    if (st_->busy) return false;
+    if (force ? t - st_->forced < discovery.min_retry : t - st_->refreshed < discovery.ttl) return false;
+    st_->busy = true; st_->refreshed = t;
+    if (force) st_->forced = t;
+    base = st_->base; prior = st_->view; seen = st_->seen; path = st_->path; stamp = st_->mtime; file_n = st_->file_n;
+  }
+  // hot add and remove: the registry file changed (farmctl fleet join/leave, an editor)
+  if (!path.empty()) {
+    long long now_stamp = file_stamp(path);
+    if (now_stamp != stamp && now_stamp >= 0) {
+      Json j;
+      std::string err;
+      std::vector<WorkerEntry> ws;
+      if (load_config_file(path, &j, &err) && parse_registry(j, &ws, &err)) {
+        std::vector<WorkerEntry> nb = ws;
+        for (size_t i = file_n; i < base.size(); i++) nb.push_back(base[i]);
+        base = nb; file_n = ws.size(); stamp = now_stamp;
+      }
+    }
+  }
+  const bool off = !discovery.enabled || static_env();
+  std::vector<WorkerEntry> view;
+  if (off) {
+    view = base;
+  } else {
+    // 1. every reachable seed's mesh view, merged: the newest incarnation of a member gives its endpoint, the best state anyone reports stands
+    std::vector<WorkerEntry> seeds = prior;
+    for (const auto& b : base) { bool have = false; for (const auto& s : seeds) have = have || s.endpoint == b.endpoint; if (!have) seeds.push_back(b); }
+    std::vector<std::map<std::string, MeshView>> got(seeds.size());
+    {
+      std::vector<std::thread> th;
+      for (size_t i = 0; i < seeds.size(); i++) th.emplace_back([&, i] { got[i] = mesh_of(seeds[i], discovery.token_file, discovery.probe_timeout); });
+      for (auto& x : th) x.join();
+    }
+    std::map<std::string, MeshView> mesh;
+    for (const auto& g : got)
+      for (const auto& kv : g) {
+        auto it = mesh.find(kv.first);
+        if (it == mesh.end()) { mesh[kv.first] = kv.second; continue; }
+        MeshView& m = it->second;
+        if (kv.second.inc > m.inc || (kv.second.inc == m.inc && kv.second.hb > m.hb)) { m.inc = kv.second.inc; m.hb = kv.second.hb; if (!kv.second.endpoint.empty()) m.endpoint = kv.second.endpoint; }
+        if (rank_state(kv.second.state) > rank_state(m.state)) m.state = kv.second.state;
+      }
+    // 2. the candidates of every worker: its registry endpoint (the override), where it was last reached, where the mesh says it is
+    struct Job { WorkerEntry w; bool in_registry = false; std::vector<std::string> cands; std::string found; };
+    std::vector<Job> jobs;
+    auto prior_of = [&](const std::string& n) -> const WorkerEntry* { for (const auto& p : prior) if (p.name == n) return &p; return nullptr; };
+    auto push = [](Job& j, const std::string& ep) { if (!ep.empty() && std::find(j.cands.begin(), j.cands.end(), ep) == j.cands.end()) j.cands.push_back(ep); };
+    std::set<std::string> names;
+    for (const auto& b : base) {
+      if (!names.insert(b.name).second) continue;
+      Job j; j.w = b; j.in_registry = true;
+      push(j, b.endpoint);
+      if (!b.pin) {
+        if (const WorkerEntry* p = prior_of(b.name)) push(j, p->endpoint);
+        auto m = mesh.find(b.name);
+        if (m != mesh.end()) push(j, m->second.endpoint);
+      }
+      jobs.push_back(j);
+    }
+    for (const auto& kv : mesh) {
+      if (!names.insert(kv.first).second) continue;
+      Job j; j.w.name = kv.first; j.w.token_file = discovery.token_file;
+      if (const WorkerEntry* p = prior_of(kv.first)) push(j, p->endpoint);
+      push(j, kv.second.endpoint);
+      jobs.push_back(j);
+    }
+    for (const auto& p : prior) {   // found through the mesh earlier, not in any view now (the seeds that knew it are down): keep trying it
+      auto sn = seen.find(p.name);
+      if (sn == seen.end() || !sn->second.in_mesh) continue;   // a registry entry that was removed from the file is gone
+      if (!names.insert(p.name).second) continue;
+      Job j; j.w = p; push(j, p.endpoint);
+      jobs.push_back(j);
+    }
+    // 3. the first candidate that answers HTTP wins, whatever gossip says about the worker
+    {
+      std::vector<std::thread> th;
+      for (auto& j : jobs)
+        th.emplace_back([&, pj = &j] {
+          for (const auto& ep : pj->cands) {
+            FarmClient c(ep, read_first_line(pj->w.token_file.empty() ? discovery.token_file : pj->w.token_file), discovery.probe_timeout);
+            if (!c.status().unreachable()) { pj->found = ep; return; }
+          }
+        });
+      for (auto& x : th) x.join();
+    }
+    std::set<std::string> taken;
+    for (const auto& j : jobs) if (j.in_registry) taken.insert(j.found.empty() ? j.w.endpoint : j.found);
+    for (auto& j : jobs) {
+      Seen& s = seen[j.w.name];
+      auto m = mesh.find(j.w.name);
+      s.mesh_state = m == mesh.end() ? "" : m->second.state;
+      if (m != mesh.end()) s.in_mesh = true;
+      if (s.first == 0) s.first = t;
+      if (!j.found.empty()) s.last_ok = t;
+      if (!j.in_registry) {
+        // only known from the mesh: an alias of a registry worker, a ghost that never answered, or one gone for good, is not listed
+        if (!j.found.empty() && taken.count(j.found)) continue;
+        bool listed = prior_of(j.w.name) != nullptr;
+        if (j.found.empty() && !listed && (s.mesh_state == "dead" || s.mesh_state.empty())) continue;
+        double last = s.last_ok > 0 ? s.last_ok : s.first;
+        if (j.found.empty() && t - last > discovery.forget_after) { seen.erase(j.w.name); continue; }
+        if (!j.found.empty()) taken.insert(j.found);
+      }
+      WorkerEntry e = j.w;
+      if (!j.found.empty()) e.endpoint = j.found;
+      else if (const WorkerEntry* p = prior_of(j.w.name)) e.endpoint = p->endpoint;   // none answered: keep where it was last reached
+      if (e.endpoint.empty() && !j.cands.empty()) e.endpoint = j.cands.front();
+      if (e.endpoint.empty()) continue;
+      view.push_back(e);
+    }
+  }
+  bool changed = view.size() != prior.size();
+  for (size_t i = 0; !changed && i < view.size(); i++) changed = view[i].name != prior[i].name || view[i].endpoint != prior[i].endpoint;
+  std::lock_guard<std::mutex> g(st_->mu);
+  st_->base = base; st_->file_n = file_n; st_->mtime = stamp;
+  // a note set meanwhile (set_note) stays
+  for (auto& e : view) for (const auto& b : st_->base) if (b.name == e.name) e.note = b.note;
+  st_->view = view; st_->seen = seen; st_->busy = false;
+  return changed;
+}
+
+// A worker did not answer: look where else it may be (new address after a reboot, new name resolution, a different seed's view), at most
+// every discovery.min_retry seconds. True when one of the named workers now has another endpoint.
+bool Fleet::reresolve_failed(const std::vector<std::string>& names) const {
+  std::vector<std::string> before;
+  for (const auto& n : names) { WorkerEntry w; before.push_back(find(n, &w) ? w.endpoint : ""); }
+  refresh(true);
+  for (size_t i = 0; i < names.size(); i++) { WorkerEntry w; if (find(names[i], &w) && w.endpoint != before[i]) return true; }
+  return false;
 }
 
 // bazel-remote's /status (disk tier) and, when it has /metrics, its S3-tier counters. Never fails the snapshot.
@@ -256,10 +467,31 @@ static Json query_cache(const std::string& url, int timeout_s) {
 }
 
 Json Fleet::snapshot(int timeout_s) const {
-  std::vector<Json> res(workers_.size());
-  std::vector<std::thread> th;
-  for (size_t i = 0; i < workers_.size(); i++) th.emplace_back([&, i] { res[i] = query_worker(workers_[i], timeout_s); });
-  for (auto& t : th) t.join();
+  std::vector<WorkerEntry> ws = workers();
+  std::vector<Json> res(ws.size());
+  {
+    std::vector<std::thread> th;
+    for (size_t i = 0; i < ws.size(); i++) th.emplace_back([&, i] { res[i] = query_worker(ws[i], timeout_s); });
+    for (auto& t : th) t.join();
+  }
+  // refresh on connect failure: a worker that does not answer may have moved (reboot, new address); ask the mesh and probe again once
+  std::vector<std::string> failed;
+  for (size_t i = 0; i < ws.size(); i++) if (!res[i].get("reachable").as_bool()) failed.push_back(ws[i].name);
+  if (!failed.empty()) {
+    refresh(true);
+    std::vector<WorkerEntry> w2 = workers();
+    std::vector<Json> r2(w2.size());
+    std::vector<std::thread> th;
+    for (size_t i = 0; i < w2.size(); i++) {
+      size_t old = ws.size();
+      for (size_t k = 0; k < ws.size(); k++) if (ws[k].name == w2[i].name) old = k;
+      if (old < ws.size() && res[old].get("reachable").as_bool()) { r2[i] = res[old]; continue; }
+      if (old < ws.size() && ws[old].endpoint == w2[i].endpoint) { r2[i] = res[old]; continue; }
+      th.emplace_back([&, i] { r2[i] = query_worker(w2[i], timeout_s); });
+    }
+    for (auto& t : th) t.join();
+    res = r2;
+  }
   Json arr = Json::array();
   for (auto& r : res) arr.push(r);
   Json o = Json::object();
@@ -274,13 +506,21 @@ Json Fleet::snapshot(int timeout_s) const {
 
 Json Fleet::monitor_snapshot() const {
   auto now = [this] { return clock ? clock() : static_cast<double>(time(nullptr)); };
-  std::vector<Json> res(workers_.size());
+  std::vector<WorkerEntry> ws = workers();
+  std::vector<Json> res(ws.size());
   std::vector<std::thread> th;
-  for (size_t i = 0; i < workers_.size(); i++)
+  for (size_t i = 0; i < ws.size(); i++)
     th.emplace_back([&, i] {
-      const WorkerEntry& w = workers_[i];
+      WorkerEntry w = ws[i];
       Json r = query_worker(w, poll_timeout);
       if (!r.get("reachable").as_bool()) r = query_worker(w, poll_timeout);   // one immediate retry: a single dropped poll must not show
+      if (!r.get("reachable").as_bool()) {
+        // still nothing: the worker may have moved (reboot, new address). Ask the mesh and, if it is somewhere else now, poll it there at once.
+        std::string was = w.endpoint;
+        refresh(true);
+        WorkerEntry w2;
+        if (find(w.name, &w2) && w2.endpoint != was) r = query_worker(w2, poll_timeout);
+      }
       double t = now();
       std::lock_guard<std::mutex> g(st_->mu);
       WState& s = st_->w[w.name];
@@ -345,13 +585,14 @@ Json Fleet::monitor_snapshot() const {
 }
 
 Json Fleet::worker_detail(const std::string& name, int timeout_s) const {
-  for (const auto& w : workers_) if (w.name == name) { Json o = query_worker(w, timeout_s, true); o["controls"] = controls; return o; }
+  WorkerEntry w;
+  if (find(name, &w)) { Json o = query_worker(w, timeout_s, true); o["controls"] = controls; return o; }
   return Json(Json::Obj{{"error", Json("no such worker")}});
 }
 
 Json Fleet::action(const std::string& worker, const std::string& op, const std::string& id) const {
   Json o = Json::object();
-  for (const auto& w : workers_) {
+  for (const auto& w : workers()) {
     if (w.name != worker) continue;
     FarmClient c(w.endpoint, read_first_line(w.token_file), 5);
     Reply r;
@@ -388,7 +629,7 @@ Response Fleet::handle(const Request& rq) const {
   if (rq.method == "GET" && rq.path == "/.well-known/farmd-fleet") {
     Json o = Json::object();
     std::string host = rq.header("host");
-    o["service"] = "farmd-fleet"; o["title"] = title; o["version"] = kVersion; o["read_only"] = !controls; o["workers"] = static_cast<long long>(workers_.size());
+    o["service"] = "farmd-fleet"; o["title"] = title; o["version"] = kVersion; o["read_only"] = !controls; o["workers"] = static_cast<long long>(workers().size());
     if (!host.empty()) o["url"] = "http://" + host + "/";
     o["api"] = "/api/fleet";
     return json_resp(200, o);

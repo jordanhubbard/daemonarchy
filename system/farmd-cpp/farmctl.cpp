@@ -110,7 +110,9 @@ const char* kUsageText =
     "  fleet job JOB          the attempts of a supervised job across the registry: worker, task, state, and why it moved\n"
     "  fleet status|serve     all workers of a registry: table, or a web page (serve --listen HOST:PORT [--controls])\n"
     "                         --discover adds the nodes found over mDNS (--seconds S, default 2) to, or stands in for, the registry\n"
-    "                         registry: --registry FILE (JSON or Lua) or FARMD_REGISTRY or ~/.config/farmctl/fleet.json\n"
+    "                         registry: --registry FILE (JSON or Lua) or FARMD_REGISTRY or the newer of ~/.config/farmctl/fleet.json and fleet.lua; it lists seeds and\n"
+    "                         overrides only: the workers are the union of the seeds' mesh views, each reached at the endpoint that answers, refreshed every 15 s\n"
+    "                         and when a worker does not answer (discover: false in the file or FARMD_FLEET_STATIC=1 uses the file as written)\n"
     "\n"
     "endpoint: http://HOST:PORT or unix:/PATH (env FARMD_ENDPOINT; default: this host's socket /var/run/farmd/farmd.sock or $FARMD_SOCKET when present, else http://127.0.0.1:7391)\n"
     "tls:      https:// endpoints verify the server against --ca-file (FARMD_CA_FILE) or the system store; --client-cert and\n"
@@ -342,6 +344,7 @@ int fleet_monitor(const std::string& cfgpath, const ServeOpts& o) {
   std::string err;
   if (!load_config_file(cfgpath, &cfg, &err)) { fprintf(stderr, "farmctl: %s\n", err.c_str()); return kUsage; }
   Fleet fleet;
+  fleet.discovery.enabled = false;   // this registry is the explicit list of tunnelled workers
   if (!check_controls(o, &fleet, &err)) { fprintf(stderr, "farmctl: %s\n", err.c_str()); return kUsage; }
   if (fleet.caches.empty() && !cfg.get("cache_url").str().empty()) fleet.caches.push_back(cfg.get("cache_url").str());
   fleet.progress_dirs = o.progress_dirs; fleet.progress_files = o.progress_files;
@@ -712,10 +715,18 @@ int main(int argc, char** argv) {
   if (pos[0] == "fleet") {
     if (registry.empty() && !discover) {
       const char* home = getenv("HOME");
+      // Both files may exist (fleet.json is what `fleet runner` and `fleet join` write; fleet.lua is edited by hand): the newer one is used and the
+      // other is named, so that a stale file can never silently shadow the one that is kept current.
+      time_t newest = 0;
+      std::string ignored;
       for (const char* f : {"/.config/farmctl/fleet.lua", "/.config/farmctl/fleet.json"}) {
         std::string p = std::string(home ? home : "") + f;
-        if (access(p.c_str(), R_OK) == 0) { registry = p; break; }
+        struct stat sb;
+        if (access(p.c_str(), R_OK) != 0 || stat(p.c_str(), &sb) != 0) continue;
+        if (registry.empty() || sb.st_mtime > newest) { if (!registry.empty()) ignored = registry; registry = p; newest = sb.st_mtime; }
+        else ignored = p;
       }
+      if (!ignored.empty()) fprintf(stderr, "farmctl: using registry %s (newer); %s is ignored\n", registry.c_str(), ignored.c_str());
     }
     Fleet fleet;
     std::string ferr;
@@ -850,7 +861,7 @@ int main(int argc, char** argv) {
       return kOk;
     }
     so.listen = listen; so.controls = controls; so.mdns_opt = mdns_opt;
-    for (auto& w : const_cast<std::vector<WorkerEntry>&>(fleet.workers())) if (so.notes.count(w.name)) w.note = so.notes[w.name];
+    for (const auto& n : so.notes) fleet.set_note(n.first, n.second);
     struct sigaction sa;
     sa.sa_handler = on_term; sigemptyset(&sa.sa_mask); sa.sa_flags = 0;
     sigaction(SIGINT, &sa, nullptr); sigaction(SIGTERM, &sa, nullptr);

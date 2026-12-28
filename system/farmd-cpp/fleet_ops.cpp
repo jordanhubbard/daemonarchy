@@ -196,8 +196,8 @@ const char* const kStopOld =
     "for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 $p 2>/dev/null || break; sleep 1; done; fi\n";
 // The streams are detached: a daemon that inherits the ssh session's output keeps the session open for ever.
 const char* const kDaemonStart =
-    "cd $HOME/farmd && daemon -r -R 5 -P $f -o $HOME/farmd/farmd.log $HOME/farmd/bin/farmd-run $HOME/farmd "
-    "$HOME/farmd/etc/farmd.json </dev/null >/dev/null 2>&1\nsleep 2; $HOME/farmd/bin/farmctl status";
+    "cd $HOME/farmd && daemon -r -R 5 -P $f -o $HOME/farmd/farmd.log $HOME/farmd/bin/farmd supervise --config $HOME/farmd/etc/farmd.json -- "
+    "$HOME/farmd/bin/farmd-run $HOME/farmd $HOME/farmd/etc/farmd.json </dev/null >/dev/null 2>&1\nsleep 2; $HOME/farmd/bin/farmctl status";
 
 namespace {
 

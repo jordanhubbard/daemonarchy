@@ -48,8 +48,10 @@ struct MeshOptions {
   MdnsOptions mdns_opt;
   double mdns_interval = 10;      // seconds between browses
   double interval = 1.0, suspect_after = 5.0, dead_after = 15.0;
+  double forget_after = 21600;    // a peer dead this long (and not a seed) is dropped from the table; 0 keeps it forever. Gossip about its old incarnation is then ignored.
+  double dead_probe = 5;          // seconds between direct probes of a peer that looks dead (it is never given up on: a reply makes it alive at once)
   int replicas = 2;               // peers that hold each job record besides its owner
-  int probe_timeout = 1;          // seconds a gossip or replication call may take
+  int probe_timeout = 3;          // seconds a gossip or replication call may take (a loaded host answers in seconds: 1 made busy workers look dead)
 };
 
 class Mesh {
@@ -60,7 +62,7 @@ class Mesh {
   void stop();                    // stops gossip and hands supervision threads their exit; does not cancel any job
   // Waits until every record handed to the sink has been stored (or the time runs out). For tests and orderly shutdown.
   bool flush_checkpoints(double seconds);
-  void tick();                    // one gossip round and one takeover check (start() calls it every interval; tests call it directly)
+  void tick();                    // one gossip round (calls run in the background, one in flight per peer, waited for at most probe_timeout) and one takeover check; the heartbeat is a thread of its own
 
   // API v1 (/v1/mesh/...)
   Json members();
@@ -88,18 +90,21 @@ class Mesh {
   void set_paused(bool p) { paused_ = p; }
 
  private:
-  struct Member { std::string name, endpoint; long long inc = 0, hb = 0; double last_change = 0; long long src_gen = 0, src_n = 0; };
+  struct Member { std::string name, endpoint; long long inc = 0, hb = 0; double last_change = 0, next_probe = 0; long long src_gen = 0, src_n = 0; };
   struct Holding { long long gen = -1; std::string inst; std::set<std::string> shards; double tried = 0; };
   struct SrcChange { long long gen = 0; std::vector<std::string> add, del; };
   using Lock = std::lock_guard<std::recursive_mutex>;
 
   std::string token() const;
   Json member_json(const Member& m) const;
+  Json gossip_json(const Member& m) const;
   Json digest_locked();
   void merge_members_locked(const Json& list, const std::string& from);
   std::string state_locked(const Member& m, double t) const;
   std::string state_of_locked(const std::string& name);
   void gossip_one(const std::string& name, const std::string& endpoint);
+  void launch_gossip(const std::string& name, const std::string& endpoint);
+  long long next_incarnation();
   void pull_job(const std::string& endpoint, const std::string& key);
   std::vector<std::string> pick_replicas_locked(const std::string& key, const std::string& exclude);
   void persist_locked(const Json& rec);
@@ -130,9 +135,15 @@ class Mesh {
   std::atomic<long long> gossip_rounds_{0}, gossip_failures_{0}, repl_acks_{0}, repl_failures_{0}, takeovers_{0}, claims_refused_{0},
       ckpt_ok_{0}, ckpt_fail_{0}, ckpt_bytes_{0};
   std::atomic<double> ckpt_last_ok_{0};
+  std::atomic<long long> refuted_{0}, forgotten_{0};
+  std::mutex imu_;                                // gossip calls in flight: a slow or unreachable peer delays only its own call, never the heartbeat
+  std::condition_variable icv_;
+  std::set<std::string> inflight_;
+  int inflight_n_ = 0;
+  std::map<std::string, std::pair<long long, long long>> tomb_;   // forgotten peer -> its last (inc, hb) (under mu_)
   std::atomic<bool> stopping_{false};
   std::atomic<bool> paused_{false};
-  std::thread loop_;
+  std::thread loop_, hbloop_;
   std::mutex wmu_;                                // checkpoint writer: newest record per job, written in the background
   std::condition_variable wcv_;
   std::map<std::string, std::pair<long long, std::string>> wq_;
