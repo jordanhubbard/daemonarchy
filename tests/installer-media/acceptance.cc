@@ -1,0 +1,556 @@
+// Installer-medium acceptance under QEMU/OVMF: the real interactive installer, a pre-existing 'Windows' disk, and the proof of where the reboot lands.
+//
+//   acceptance --image IMAGE.img --work DIR [--fakeos fakeos.c] CASE...
+//
+// Cases (each starts from fresh disks and a fresh firmware NVRAM; nothing touches a real disk or a USB device, every disk is a file):
+//   blank     the installer is told to use the blank disk; Windows is on another disk. PASS: the install succeeds, Daemonarchy is first in BootOrder, the
+//             machine restarts into Daemonarchy's login prompt (not the fake Windows) and the Windows disk is unchanged.
+//   windows   the installer is told to use the Windows disk (20 GiB). PASS: it is erased, the machine still boots Daemonarchy.
+//   toosmall  the Windows disk is 8 GiB and is chosen: the installer must refuse (a profile needs 16 GiB) and say INSTALL FAILED, never "installed".
+//   debug     the medium is booted, the installer left with Ctrl-C, `daemonarchy-debug listen` run, an agent key approved at the console and `id` run over ssh.
+//
+// The fake Windows disk: GPT with an ESP (FAT32, EFI/Microsoft/Boot/bootmgfw.efi), an MSR and an NTFS partition. bootmgfw.efi is fakeos.c, a UEFI
+// program that prints FAKE-WINDOWS-BOOT-MANAGER. "Windows Boot Manager" is Boot0005, first in BootOrder; the medium's own entry (the one the firmware
+// makes for it) follows, so the firmware reaches the medium once Windows' boot manager fails, as a one-time boot choice would.
+// External tools: qemu-system-x86_64, OVMF (OVMF_CODE_4M.fd, OVMF_VARS_4M.fd), sgdisk, mkfs.vfat, mkntfs, mtools, clang and lld-link, ssh, and
+// virt-fw-vars (virt-firmware) to write and read the NVRAM. A test tool: it is not part of the product.
+#include <fcntl.h>
+#include <poll.h>
+#include <signal.h>
+#include <sys/socket.h>
+#include <sys/stat.h>
+#include <sys/un.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+#include <chrono>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <fstream>
+#include <iostream>
+#include <map>
+#include <regex>
+#include <set>
+#include <sstream>
+#include <string>
+#include <thread>
+#include <vector>
+
+namespace {
+
+using Clock = std::chrono::steady_clock;
+using Argv = std::vector<std::string>;
+
+const char *CODE = "/usr/share/OVMF/OVMF_CODE_4M.fd";
+const char *VARS = "/usr/share/OVMF/OVMF_VARS_4M.fd";
+const char *GLOBAL_GUID = "8be4df61-93ca-11d2-aa0d-00e098032b8c";
+
+std::ofstream g_log;
+void say(const std::string &m) {
+  time_t t = time(nullptr);
+  char b[16];
+  strftime(b, sizeof b, "%H:%M:%S ", localtime(&t));
+  std::string line = std::string(b) + m;
+  std::cout << line << std::endl;
+  if (g_log) g_log << line << std::endl;
+}
+[[noreturn]] void die(const std::string &m) { say("ERROR: " + m); exit(2); }
+
+
+// Run a program; capture its stdout when out is given; return the exit status (-1: could not run).
+int run(const Argv &argv, std::string *out = nullptr, bool quiet = true) {
+  int p[2] = {-1, -1};
+  if (out && pipe(p) != 0) return -1;
+  fflush(nullptr);
+  pid_t pid = fork();
+  if (pid < 0) return -1;
+  if (pid == 0) {
+    if (out) { dup2(p[1], 1); close(p[0]); close(p[1]); }
+    if (quiet) { int n = open("/dev/null", O_WRONLY); if (n >= 0) { if (!out) dup2(n, 1); dup2(n, 2); } }
+    std::vector<char *> a;
+    for (auto &s : argv) a.push_back(const_cast<char *>(s.c_str()));
+    a.push_back(nullptr);
+    execvp(a[0], a.data());
+    _exit(127);
+  }
+  if (out) { close(p[1]); char b[4096]; ssize_t n; out->clear(); while ((n = read(p[0], b, sizeof b)) > 0) out->append(b, (size_t)n); close(p[0]); }
+  int st = 0;
+  waitpid(pid, &st, 0);
+  return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
+}
+void must(const Argv &argv) {
+  if (run(argv) != 0) { std::string s; for (auto &a : argv) s += a + " "; die("failed: " + s); }
+}
+
+std::string hex(const std::string &b) {
+  static const char *d = "0123456789abcdef";
+  std::string o;
+  for (unsigned char c : b) { o += d[c >> 4]; o += d[c & 15]; }
+  return o;
+}
+std::string unhex(const std::string &h) {
+  std::string o;
+  for (size_t i = 0; i + 1 < h.size(); i += 2) o += (char)std::stoi(h.substr(i, 2), nullptr, 16);
+  return o;
+}
+void put(std::string &s, uint64_t v, int bytes) { for (int i = 0; i < bytes; i++) s += (char)((v >> (8 * i)) & 0xff); }
+std::string utf16(const std::string &a, bool nul = true) {
+  std::string o;
+  for (unsigned char c : a) { o += (char)c; o += '\0'; }
+  if (nul) o += std::string(2, '\0');
+  return o;
+}
+std::string guid_le(const std::string &g) {   // 8-4-4-4-12 text to the mixed-endian bytes of an EFI GUID
+  std::string h;
+  for (char c : g) if (c != '-') h += c;
+  std::string b = unhex(h), o;
+  o = std::string{b[3], b[2], b[1], b[0], b[5], b[4], b[7], b[6]} + b.substr(8, 8);
+  return o;
+}
+std::string random_guid() {
+  std::ifstream f("/proc/sys/kernel/random/uuid");
+  std::string g;
+  std::getline(f, g);
+  return g;
+}
+
+// ---- the EFI load options: device path nodes and the boot variables ----
+std::string load_option(const std::string &desc, const std::string &dp) {
+  std::string o;
+  put(o, 1, 4); put(o, dp.size(), 2);
+  return o + utf16(desc) + dp;
+}
+const std::string DP_END = std::string("\x7f\xff\x04\x00", 4);
+
+std::string windows_option(const std::string &puid, uint64_t start, uint64_t size) {
+  std::string hd;
+  put(hd, 4, 1); put(hd, 1, 1); put(hd, 42, 2); put(hd, 1, 4); put(hd, start, 8); put(hd, size, 8);
+  hd += guid_le(puid); put(hd, 2, 1); put(hd, 2, 1);
+  std::string path = utf16("\\EFI\\Microsoft\\Boot\\bootmgfw.efi");
+  std::string fp;
+  put(fp, 4, 1); put(fp, 4, 1); put(fp, 4 + path.size(), 2);
+  return load_option("Windows Boot Manager", hd + fp + path + DP_END);
+}
+
+std::string json_vars(const std::vector<std::tuple<std::string, std::string>> &v) {
+  std::string j = "{\"version\": 2, \"variables\": [";
+  for (size_t i = 0; i < v.size(); i++)
+    j += std::string(i ? ", " : "") + "{\"name\": \"" + std::get<0>(v[i]) + "\", \"guid\": \"" + GLOBAL_GUID + "\", \"attr\": 7, \"data\": \"" + hex(std::get<1>(v[i])) + "\"}";
+  return j + "]}";
+}
+
+// The firmware variables of an NVRAM file: name -> raw bytes (through virt-fw-vars --output-json).
+std::map<std::string, std::string> nvram_vars(const std::string &file) {
+  std::string out;
+  if (run({"virt-fw-vars", "-i", file, "--output-json", "/dev/stdout"}, &out) != 0) die("virt-fw-vars could not read " + file);
+  std::map<std::string, std::string> m;
+  std::regex obj("\\{[^{}]*\\}"), name("\"name\":\\s*\"([^\"]+)\""), data("\"data\":\\s*\"([0-9a-fA-F]*)\"");
+  for (std::sregex_iterator it(out.begin(), out.end(), obj), end; it != end; ++it) {
+    std::string o = it->str();
+    std::smatch a, b;
+    if (std::regex_search(o, a, name) && std::regex_search(o, b, data)) m[a[1]] = unhex(b[1]);
+  }
+  return m;
+}
+// BootOrder as (Boot####, description).
+std::vector<std::pair<std::string, std::string>> boot_order(const std::string &nvram) {
+  auto v = nvram_vars(nvram);
+  std::vector<std::pair<std::string, std::string>> r;
+  const std::string &bo = v["BootOrder"];
+  for (size_t i = 0; i + 1 < bo.size(); i += 2) {
+    unsigned n = (unsigned char)bo[i] | ((unsigned char)bo[i + 1] << 8);
+    char name[16];
+    snprintf(name, sizeof name, "Boot%04X", n);
+    std::string raw = v.count(name) ? v[name] : "", d;
+    for (size_t k = 6; k + 1 < raw.size(); k += 2) { if (!raw[k] && !raw[k + 1]) break; d += raw[k]; }
+    r.push_back({name, d});
+  }
+  return r;
+}
+std::string order_text(const std::vector<std::pair<std::string, std::string>> &o) {
+  std::string s;
+  for (size_t i = 0; i < o.size(); i++) s += (i ? ", " : "") + o[i].first + " " + o[i].second;
+  return s;
+}
+
+// ---- QEMU and its serial console ----
+struct Disk { std::string path; bool snapshot = false; };
+
+struct Machine {
+  pid_t pid = -1;
+  int fd = -1;
+  std::string buf;
+  Machine(const std::string &nvram, const std::vector<Disk> &disks, const std::string &log, const std::string &sock, int hostfwd = 0) {
+    unlink(sock.c_str());
+    Argv a = {"qemu-system-x86_64", "-machine", "q35", "-accel", "tcg", "-cpu", "Nehalem", "-m", "6144", "-smp", "4",
+              "-drive", std::string("if=pflash,format=raw,readonly=on,file=") + CODE, "-drive", "if=pflash,format=raw,file=" + nvram};
+    for (size_t i = 0; i < disks.size(); i++) {
+      a.insert(a.end(), {"-drive", "file=" + disks[i].path + ",format=raw,if=none,id=d" + std::to_string(i) + (disks[i].snapshot ? ",snapshot=on" : ""),
+                         "-device", "nvme,drive=d" + std::to_string(i) + ",serial=disk" + std::to_string(i)});
+    }
+    a.insert(a.end(), {"-netdev", std::string("user,id=n0") + (hostfwd ? ",hostfwd=tcp:127.0.0.1:" + std::to_string(hostfwd) + "-:2222" : ""), "-device", "e1000,netdev=n0",
+                       "-display", "none", "-chardev", "socket,id=s0,path=" + sock + ",server=on,wait=off,logfile=" + log, "-serial", "chardev:s0", "-monitor", "none", "-no-reboot"});
+    pid = fork();
+    if (pid == 0) {
+      int n = open("/dev/null", O_RDWR);
+      dup2(n, 0); dup2(n, 1); dup2(n, 2);
+      std::vector<char *> v;
+      for (auto &s : a) v.push_back(const_cast<char *>(s.c_str()));
+      v.push_back(nullptr);
+      execvp(v[0], v.data());
+      _exit(127);
+    }
+    for (int i = 0; i < 100 && fd < 0; i++) {
+      int s = socket(AF_UNIX, SOCK_STREAM, 0);
+      sockaddr_un u{};
+      u.sun_family = AF_UNIX;
+      strncpy(u.sun_path, sock.c_str(), sizeof u.sun_path - 1);
+      if (connect(s, (sockaddr *)&u, sizeof u) == 0) { fd = s; break; }
+      close(s);
+      usleep(200000);
+    }
+    if (fd < 0) die("cannot connect to the serial console " + sock);
+    fcntl(fd, F_SETFL, O_NONBLOCK);
+  }
+  bool alive() { int st; return pid > 0 && waitpid(pid, &st, WNOHANG) == 0; }
+  void pump(double secs) {
+    auto end = Clock::now() + std::chrono::milliseconds((int)(secs * 1000));
+    while (Clock::now() < end) {
+      pollfd p{fd, POLLIN, 0};
+      if (poll(&p, 1, 100) > 0) { char b[65536]; ssize_t n = read(fd, b, sizeof b); if (n > 0) buf.append(b, (size_t)n); else if (n == 0) return; }
+    }
+  }
+  void send(const std::string &s, double delay = 1.5) { if (write(fd, s.data(), s.size()) < 0) {} pump(delay); }
+  void stop() { if (pid > 0) { kill(pid, SIGTERM); int st; waitpid(pid, &st, 0); pid = -1; } if (fd >= 0) { close(fd); fd = -1; } }
+  ~Machine() { stop(); }
+};
+
+// The console text without terminal escapes (cursor movement, attributes, the box-drawing charset switches).
+std::string rendered(const std::string &raw) {
+  static const std::regex esc("\x1b(\\[[0-9;?=]*[A-Za-z]|\\([0B])");
+  std::string t;
+  for (char c : raw) if (c != '\r') t += c;
+  return std::regex_replace(t, esc, "");
+}
+bool found(const std::string &text, const std::string &re, size_t from = 0) {
+  return from <= text.size() && std::regex_search(text.begin() + from, text.end(), std::regex(re));
+}
+bool wait_for(Machine &m, const std::string &re, double timeout) {
+  auto end = Clock::now() + std::chrono::milliseconds((int)(timeout * 1000));
+  while (Clock::now() < end) { m.pump(0.5); if (found(rendered(m.buf), re)) return true; if (!m.alive()) break; }
+  return found(rendered(m.buf), re);
+}
+
+// ---- fixtures ----
+struct Fixture {
+  std::string work, fakeos_src, windows, target, nvram, puid;
+  uint64_t esp_start = 0, esp_end = 0;
+  int windows_gib = 20;
+};
+
+std::string build_fakeos(Fixture &f, long loops) {
+  std::string obj = f.work + "/fakeos" + std::to_string(loops) + ".o", out = f.work + "/fakeos" + std::to_string(loops) + ".efi";
+  must({"clang", "--target=x86_64-unknown-windows", "-DLOOPS=" + std::to_string(loops), "-ffreestanding", "-fno-stack-protector", "-fshort-wchar", "-mno-red-zone", "-c", f.fakeos_src, "-o", obj});
+  must({"lld-link", "-subsystem:efi_application", "-entry:efi_main", "-nodefaultlib", obj, "-out:" + out});
+  return out;
+}
+void write_at(const std::string &dst, const std::string &src, uint64_t sector) {
+  int in = open(src.c_str(), O_RDONLY), out = open(dst.c_str(), O_WRONLY);
+  if (in < 0 || out < 0) die("cannot copy " + src);
+  lseek(out, (off_t)(sector * 512), SEEK_SET);
+  char b[1 << 20];
+  ssize_t n;
+  while ((n = read(in, b, sizeof b)) > 0) if (write(out, b, (size_t)n) != n) die("write failed");
+  close(in); close(out);
+}
+void make_windows_disk(Fixture &f) {
+  must({"truncate", "-s", std::to_string(f.windows_gib) + "G", f.windows});
+  must({"sgdisk", "-Z", f.windows});
+  f.puid = random_guid();
+  must({"sgdisk", "-n", "1:2048:+100M", "-t", "1:EF00", "-c", "1:EFI system partition", "-u", "1:" + f.puid, "-n", "2:0:+16M", "-t", "2:0C01", "-c", "2:Microsoft reserved partition",
+        "-n", "3:0:+2G", "-t", "3:0700", "-c", "3:Basic data partition", f.windows});
+  std::string pt;
+  run({"sgdisk", "-p", f.windows}, &pt);
+  std::map<int, std::pair<uint64_t, uint64_t>> parts;
+  std::istringstream in(pt);
+  std::string l;
+  while (std::getline(in, l)) {
+    std::istringstream w(l);
+    int n; uint64_t a, b;
+    if (w >> n >> a >> b) parts[n] = {a, b};
+  }
+  if (parts.size() < 3) die("sgdisk -p gave no partitions");
+  f.esp_start = parts[1].first; f.esp_end = parts[1].second;
+  std::string esp = f.work + "/esp.img", ntfs = f.work + "/ntfs.img";
+  must({"truncate", "-s", std::to_string((parts[1].second - parts[1].first + 1) * 512), esp});
+  must({"mkfs.vfat", "-F", "32", "-n", "SYSTEM", esp});
+  must({"mmd", "-i", esp, "::/EFI", "::/EFI/Microsoft", "::/EFI/Microsoft/Boot"});
+  must({"mcopy", "-i", esp, build_fakeos(f, 1), "::/EFI/Microsoft/Boot/bootmgfw.efi"});
+  write_at(f.windows, esp, parts[1].first);
+  must({"truncate", "-s", std::to_string((parts[3].second - parts[3].first + 1) * 512), ntfs});
+  must({"mkntfs", "-F", "-Q", "-L", "Windows", ntfs});
+  write_at(f.windows, ntfs, parts[3].first);
+  unlink(esp.c_str()); unlink(ntfs.c_str());
+}
+void swap_fakeos(Fixture &f, const std::string &efi) {
+  must({"mcopy", "-D", "o", "-i", f.windows + "@@" + std::to_string(f.esp_start * 512), efi, "::/EFI/Microsoft/Boot/bootmgfw.efi"});
+}
+// Boot the medium once with a fresh NVRAM: the firmware makes a boot entry for it; return that entry (the one with an NVMe device path).
+std::string learn_stick_entry(Fixture &f, const std::string &image) {
+  std::string nv = f.work + "/learn-vars.fd", blank = f.work + "/learn-blank.img";
+  must({"cp", VARS, nv});
+  must({"truncate", "-s", "1G", blank});
+  {
+    Machine m(nv, {{image, true}, {blank, false}}, f.work + "/learn.log", f.work + "/learn.sock");
+    m.pump(45);
+  }
+  for (auto &kv : nvram_vars(nv))
+    if (kv.first.size() == 8 && kv.first.compare(0, 4, "Boot") == 0 && isxdigit((unsigned char)kv.first[4]) && kv.second.find(utf16("NVMe", false)) != std::string::npos) return kv.second;
+  die("the firmware made no boot entry for the medium");
+}
+void make_nvram(Fixture &f, const std::string &stick) {
+  std::string j = f.work + "/nvram.json";
+  std::string bo;
+  put(bo, 5, 2); put(bo, 1, 2);   // BootOrder: Boot0005 (Windows), Boot0001 (the medium)
+  std::ofstream(j) << json_vars({{"Boot0005", windows_option(f.puid, f.esp_start, f.esp_end - f.esp_start + 1)}, {"Boot0001", stick}, {"BootOrder", bo}});
+  must({"virt-fw-vars", "-i", VARS, "-o", f.nvram, "--set-json", j});
+}
+
+// ---- the installer's dialogs ----
+struct Dialog { const char *pattern; const char *action; };
+const Dialog DIALOGS[] = {
+    {"Using Daemonarchy Base", "\r"},
+    {"NOT SIGNED", "\r"},
+    {"WHOLE DISK", "MENU"},
+    {"Type the disk name \\((\\w+)\\)", "TYPE-DISK"},
+    {"Host name", "\r"},
+    {"Your account name", "tester\r"},
+    {"Time zone", "\r"},
+    {"Password for root", "PASSWORD"}, {"Again", "PASSWORD"}, {"Password for tester", "PASSWORD"},
+    {"passwords were\\s+empty", "\r"},
+    {"Daemonarchy was installed on", "\r"},       // the installer's own success screen
+    {"installation FAILED|was cancelled", "\r"},
+};
+const char *PW = "devpass1\r";
+
+// Answer the dialogs until the installer reports. Returns 1 for INSTALL SUCCEEDED, 0 for INSTALL FAILED, -1 on timeout. `failure` receives the text before INSTALL FAILED.
+int drive_installer(Machine &m, int target_gib, std::string *failure, double timeout) {
+  size_t mark = 0;
+  std::set<std::string> answered;
+  auto end = Clock::now() + std::chrono::milliseconds((int)(timeout * 1000));
+  while (Clock::now() < end && m.alive()) {
+    m.pump(1.0);
+    std::string text = rendered(m.buf);
+    if (found(text, "INSTALL SUCCEEDED", mark)) return 1;
+    if (found(text, "INSTALL FAILED", mark)) { if (failure) *failure = text.substr(mark); return 0; }
+    std::string tail = text.substr(std::min(mark, text.size()));
+    bool did = false;
+    for (auto &d : DIALOGS) {
+      std::regex re(d.pattern);
+      std::sregex_iterator it(tail.begin(), tail.end(), re), e;
+      if (it == e) continue;
+      std::smatch lastm;
+      size_t pos = 0;
+      for (; it != e; ++it) { lastm = *it; pos = (size_t)it->position(); }
+      std::string key = std::string(d.pattern) + "@" + std::to_string(mark + pos);
+      if (answered.count(key)) continue;
+      answered.insert(key);
+      say(std::string("dialog: ") + d.pattern + " -> " + (strcmp(d.action, "MENU") == 0 || strcmp(d.action, "TYPE-DISK") == 0 || strcmp(d.action, "PASSWORD") == 0 ? d.action : "Enter/text"));
+      std::string action = d.action;
+      mark = text.size();
+      if (action == "MENU") {
+        std::vector<std::string> names;
+        int want = -1;
+        std::regex item("(nda\\d+|ada\\d+|da\\d+|cd\\d+)\\s+\\S+\\s+(\\d+) GiB");
+        std::string from = tail.substr(pos);
+        for (std::sregex_iterator i(from.begin(), from.end(), item), ie; i != ie; ++i) {
+          std::string n = (*i)[1];
+          bool seen = false;
+          for (auto &x : names) if (x == n) seen = true;
+          if (seen) continue;
+          if (std::stoi((*i)[2]) == target_gib && want < 0) want = (int)names.size();
+          names.push_back(n);
+        }
+        if (want < 0) die("no disk of " + std::to_string(target_gib) + " GiB in the installer's menu");
+        std::string down;
+        for (int i = 0; i < want; i++) down += "\x1bOB";   // the arrow key of a vt100 terminal in application mode
+        m.send(down, 1.5);
+        m.send("\r", 3);
+      } else if (action == "TYPE-DISK") {
+        m.send(std::string(lastm[1]) + "\r", 3);
+      } else if (action == "PASSWORD") {
+        m.send(PW, 3);
+      } else {
+        m.send(action, 3);
+      }
+      did = true;
+      break;
+    }
+    if (did) continue;
+    // a dialog the list does not know (the yes/no questions about sources and crash reports): Enter takes the default answer
+    std::string t600 = tail.size() > 600 ? tail.substr(tail.size() - 600) : tail, t300 = tail.size() > 300 ? tail.substr(tail.size() - 300) : tail;
+    if (found(t600, "\\[  OK  \\]|\\[ OK \\]|Yes") && !found(t300, "INSTALL|installed")) {
+      std::string sig = "u" + std::to_string(std::hash<std::string>()(tail.size() > 400 ? tail.substr(tail.size() - 400) : tail));
+      if (answered.insert(sig).second) {
+        std::string one;
+        for (char c : t300) one += (c >= 32 && c < 127) ? c : ' ';
+        say("unlisted dialog, Enter: " + one.substr(one.size() > 160 ? one.size() - 160 : 0));
+        mark = text.size();
+        m.send("\r", 3);
+      }
+    }
+  }
+  return -1;
+}
+
+// ---- cases ----
+struct Result { bool pass = true; };
+#define CHECK(res, cond, msg) do { bool ok_ = (cond); say(std::string(ok_ ? "ok:   " : "FAIL: ") + (msg)); if (!ok_) (res).pass = false; } while (0)
+
+std::string sgdisk_p(const std::string &d) { std::string o; run({"sgdisk", "-p", d}, &o); return o; }
+
+bool run_install_case(const std::string &image, const std::string &base, const std::string &fakeos, const std::string &name, bool onto_windows, int windows_gib, bool expect_refusal) {
+  std::string work = base + "/" + name;
+  must({"rm", "-rf", work});
+  must({"mkdir", "-p", work});
+  Fixture f;
+  f.work = work; f.fakeos_src = fakeos; f.windows = work + "/windows.img"; f.target = work + "/target.img"; f.nvram = work + "/vars.fd"; f.windows_gib = windows_gib;
+  make_windows_disk(f);
+  must({"truncate", "-s", "24G", f.target});
+  make_nvram(f, learn_stick_entry(f, image));
+  auto order0 = boot_order(f.nvram);
+  say("case " + name + ": fixtures built; the firmware's boot order: " + order_text(order0));
+  Result r;
+  CHECK(r, !order0.empty() && order0[0].second == "Windows Boot Manager", "Windows Boot Manager is first in BootOrder before the install");
+  std::string before = sgdisk_p(f.windows);
+  std::vector<Disk> disks = {{image, true}, {f.windows, false}, {f.target, false}};
+  int rc;
+  {
+    Machine m(f.nvram, disks, work + "/stage1.log", work + "/s1.sock");
+    std::string failure;
+    rc = drive_installer(m, onto_windows ? windows_gib : 24, &failure, 3600);
+    if (expect_refusal) {
+      CHECK(r, rc == 0, "the installer reported INSTALL FAILED for a disk that is too small");
+      CHECK(r, failure.find("at least 16 GiB") != std::string::npos, "it said why: the profile needs at least 16 GiB");
+      CHECK(r, failure.find("installed base") == std::string::npos, "it never claimed the system was installed");
+      CHECK(r, sgdisk_p(f.windows) == before, "the too-small disk was not touched");
+      return r.pass;
+    }
+    CHECK(r, rc == 1, "the installer reported INSTALL SUCCEEDED");
+    if (rc != 1) return false;
+    m.send("\r", 5);   // "press Enter to restart"
+    for (int i = 0; i < 300 && m.alive(); i++) m.pump(1);
+    CHECK(r, !m.alive(), "the machine restarted by itself after the installer");
+  }
+  auto order = boot_order(f.nvram);
+  say("boot order after the install: " + order_text(order));
+  CHECK(r, !order.empty() && order[0].second.compare(0, 11, "Daemonarchy") == 0, "Daemonarchy is the first entry of BootOrder");
+  bool windows_entry_kept = false;
+  for (auto &o : order) if (o.second == "Windows Boot Manager") windows_entry_kept = true;
+  CHECK(r, windows_entry_kept, "the Windows Boot Manager entry was left alone");
+  if (!onto_windows) swap_fakeos(f, build_fakeos(f, 100000000));   // from now on Windows' boot manager never gives the machine back
+  std::string landed;
+  {
+    Machine m(f.nvram, {{f.windows, false}, {f.target, false}}, work + "/stage2.log", work + "/s2.sock");
+    auto end = Clock::now() + std::chrono::seconds(1500);
+    while (Clock::now() < end && landed.empty() && m.alive()) {
+      m.pump(2);
+      std::string t = rendered(m.buf);
+      if (t.find("FAKE-WINDOWS-BOOT-MANAGER") != std::string::npos) landed = "WINDOWS";
+      else if (found(t, "login:")) landed = "DAEMONARCHY";
+    }
+  }
+  say("THE REBOOT LANDS IN: " + (landed.empty() ? std::string("neither") : landed));
+  CHECK(r, landed == "DAEMONARCHY", "the reboot reaches the installed Daemonarchy, not the other operating system");
+  if (onto_windows) CHECK(r, sgdisk_p(f.windows) != before, "the Windows disk was erased and re-used, as the prompt said");
+  else CHECK(r, sgdisk_p(f.windows) == before, "the Windows disk's partition table is unchanged");
+  return r.pass;
+}
+
+bool run_debug_case(const std::string &image, const std::string &base, const std::string &fakeos) {
+  std::string work = base + "/debug";
+  must({"rm", "-rf", work});
+  must({"mkdir", "-p", work});
+  Fixture f;
+  f.work = work; f.fakeos_src = fakeos; f.nvram = work + "/vars.fd";
+  must({"cp", VARS, f.nvram});
+  std::string target = work + "/target.img", key = work + "/agent_key";
+  must({"truncate", "-s", "24G", target});
+  must({"ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", key});
+  Result r;
+  Machine m(f.nvram, {{image, true}, {target, false}}, work + "/debug.log", work + "/d.sock", 2223);
+  CHECK(r, wait_for(m, "Using Daemonarchy Base", 1500), "the medium boots to the installer's first dialog");
+  m.pump(5);
+  m.send("\x03", 5);   // Ctrl-C leaves the installer for a shell
+  m.send("daemonarchy-debug listen 2222\r", 20);
+  CHECK(r, wait_for(m, "Server key: ", 180), "daemonarchy-debug listen shows the server key");
+  int pfd[2];
+  if (pipe(pfd) != 0) die("pipe");
+  int pid = fork();
+  if (pid == 0) {
+    dup2(pfd[1], 1); dup2(pfd[1], 2); close(pfd[0]); close(pfd[1]);
+    execlp("ssh", "ssh", "-p", "2223", "-i", key.c_str(), "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null", "-o", "ConnectTimeout=120",
+           "root@127.0.0.1", "echo AGENT-IN; id; uname -a", (char *)nullptr);
+    _exit(127);
+  }
+  close(pfd[1]);
+  CHECK(r, wait_for(m, "An agent presents the key", 300), "the console asks for approval and shows the agent's key");
+  m.send("y\r", 5);
+  std::string out;
+  fcntl(pfd[0], F_SETFL, O_NONBLOCK);
+  auto end = Clock::now() + std::chrono::seconds(300);
+  while (Clock::now() < end) {
+    char b[4096];
+    ssize_t n = read(pfd[0], b, sizeof b);
+    if (n > 0) out.append(b, (size_t)n);
+    int st;
+    if (waitpid(pid, &st, WNOHANG) == pid) { while ((n = read(pfd[0], b, sizeof b)) > 0) out.append(b, (size_t)n); break; }
+    m.pump(1);
+  }
+  close(pfd[0]);
+  std::string one;
+  for (char c : out) one += c == '\n' ? '|' : c;
+  say("agent command output: " + one);
+  CHECK(r, out.find("AGENT-IN") != std::string::npos && out.find("uid=0(root)") != std::string::npos, "the approved agent runs `id` as root over ssh");
+  m.send("\r", 5);   // Enter stops the listener
+  return r.pass;
+}
+
+}  // namespace
+
+int main(int argc, char **argv) {
+  std::string image, work, fakeos = "tests/installer-media/fakeos.c";
+  std::vector<std::string> cases;
+  for (int i = 1; i < argc; i++) {
+    std::string a = argv[i];
+    if (a == "--image" && i + 1 < argc) image = argv[++i];
+    else if (a == "--work" && i + 1 < argc) work = argv[++i];
+    else if (a == "--fakeos" && i + 1 < argc) fakeos = argv[++i];
+    else cases.push_back(a);
+  }
+  if (image.empty() || work.empty() || cases.empty()) {
+    fprintf(stderr, "usage: acceptance --image IMAGE.img --work DIR [--fakeos fakeos.c] blank|windows|toosmall|debug|all...\n");
+    return 64;
+  }
+  if (cases.size() == 1 && cases[0] == "all") cases = {"blank", "windows", "toosmall", "debug"};
+  if (image[0] != '/') image = std::string(getcwd(nullptr, 0)) + "/" + image;
+  if (work[0] != '/') work = std::string(getcwd(nullptr, 0)) + "/" + work;
+  if (fakeos[0] != '/') fakeos = std::string(getcwd(nullptr, 0)) + "/" + fakeos;
+  must({"mkdir", "-p", work});
+  g_log.open(work + "/acceptance.log", std::ios::app);
+  bool all = true;
+  for (auto &c : cases) {
+    bool ok;
+    if (c == "blank") ok = run_install_case(image, work, fakeos, "blank", false, 20, false);
+    else if (c == "windows") ok = run_install_case(image, work, fakeos, "windows", true, 20, false);
+    else if (c == "toosmall") ok = run_install_case(image, work, fakeos, "toosmall", true, 8, true);
+    else if (c == "debug") ok = run_debug_case(image, work, fakeos);
+    else { fprintf(stderr, "unknown case %s\n", c.c_str()); return 64; }
+    say("CASE " + c + ": " + (ok ? "PASS" : "FAIL"));
+    all = all && ok;
+  }
+  say(std::string("RESULT: ") + (all ? "PASS" : "FAIL"));
+  return all ? 0 : 1;
+}
