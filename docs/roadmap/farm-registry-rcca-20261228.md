@@ -67,19 +67,21 @@ a request that is made up of five to six calls: a worker that is busy but fine i
 **Clocks.** yowza's wall clock was **29,829 s (8 h 17 min) behind** real time (`date +%s` 1798450414 against 1798480243 read back to back) with `ntpd`
 running and `ntpd_sync_on_start=YES`; why it does not step is not determined. cxw is in step. The mesh incarnation is the wall clock in ms.
 
-**A farmd that is up and blocked, observed live (10:40).** On both msibsd and macdaemon, `GET /v1/health` answers in 1 ms and `GET /v1/mesh/members`
-in 1-2 ms, while `GET /v1/status` and `GET /v1/capabilities` return nothing in 20 s (curl `-m 20`; the TCP connect is instant). So the HTTP server and
-the mesh are alive and farmd's core (`Farm::status` reads the utilization sampler, the scheduler and the disk) is blocked: `farmctl fleet status` shows both
-`UNREACHABLE` and no task can be submitted. `/v1/health` is therefore not a liveness probe (it only proves that the accept loop runs), and the mesh
-heartbeat keeps advancing in this state, so neither the mesh nor `daemon -r` can see it. The supervisor's probe reads `/v1/status` for that reason. What the
-core is blocked on I cannot see from here (no shell on either host); a stalled disk (both were rebooted for instability, ubumeh-1 flaps under I/O
-starvation) is the candidate that fits all three hosts, and a process in an uninterruptible disk wait cannot be restarted out of it: the supervisor
-will restart it and the new one will block the same way until the disk recovers. That is a host problem the supervisor makes visible, not one it can cure.
+**A farmd that is up and blocked: cause found (11:10, read-only ssh to msibsd and macdaemon).** On both, `GET /v1/health` answers in 0.25 ms and
+`/v1/status`, `/v1/capabilities` hung for more than 20 s (msibsd: still 6 s timeouts at 11:10). `procstat -kk` of msibsd's farmd shows threads inside
+`sys_fstatat` / `vfs_lookup` (a stat walk) and others in `kern_connectat` (gossip to a blackholed address); no disk stall (`gstat` 2 % busy, pool healthy).
+The walk is `Farm::state_size()` -> `tree_size(tasks_dir_)`, which ran **synchronously inside the status handler under `state_mu_`** every 60 s;
+msibsd's task store has 1,049,641 files (12 GB: task `work/` trees), and with a cold build and Chromium on the disk the walk takes longer than any client
+timeout, so every status and capabilities request queues behind it. macdaemon, freshly rebooted (up 3 min) with a small store, answered `/v1/status` in
+0.7 s: the same defect, not yet bitten. `/v1/health` and the mesh never touch it, so neither the mesh heartbeat nor `daemon -r` sees it. Fixed in this
+change: the walk runs in a background thread and the handler returns the last figure (only the first call waits, at most 2 s). The supervisor probe reads
+`/v1/status` for the same reason `/v1/health` is no liveness probe. Not tested by a unit test (a slow walk cannot be simulated cheaply); `farm_test`
+passes (35 of 35, local).
 
-**SIGTERM wedge.** Not reproduced and not explained. I checked the one candidate I could find in the code, the checkpoint writer retrying a failed
+**SIGTERM wedge.** Not reproduced. I checked the one candidate I could find in the code, the checkpoint writer retrying a failed
 put forever when the object store is down, and it is not a cause: the original code already drops the queue when stopping (a regression test,
 `stopping_the_mesh_returns_while_the_object_store_is_down`, now guards it). The remaining unbounded waits at shutdown are in `Farm::shutdown`
-(`loop_.join()`, `active_waiters_`: a farm loop blocked as above never returns, and shutdown then waits for it) and `Mesh::stop` (supervisor-thread joins); a thread blocked in a disk call on a host that was rebooted for
+(`loop_.join()`, `active_waiters_`: `Farm`'s destructor joins the new store-walk thread, bounded by `shutdown_deadline`) and `Mesh::stop` (supervisor-thread joins); a thread blocked in a disk call on a host that was rebooted for
 instability would do it. Without a stack from the wedged process this stays a hypothesis. The corrective actions do not depend on it.
 
 **Mesh state at 09:49:45** (msibsd's own view): msibsd alive, `ubumeh-1` alive, freebsd suspect, lyf suspect, macdaemon, cxw, yowza dead. Every
