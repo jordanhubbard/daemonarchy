@@ -28,8 +28,9 @@ struct CrashReporting {
 };
 
 struct InstallConfig {
-  std::string disk, profile, confirm_erase, hostname = "daemonarchy", timezone = "UTC", locale = "en_US.UTF-8", pool = "zroot",
+  std::string disk, profile, confirm_erase, hostname = "daemonarchy", timezone = "UTC", locale = "en_US.UTF-8", keyboard = "us", pool = "zroot",
               boot_environment = "default";
+  bool ssh_enable = false;   // sshd on at the first boot (the accounts' ssh_keys are installed either way)
   int64_t esp_mib = 1024, swap_mib = 4096;
   std::string compression = "lz4";
   std::vector<Account> accounts;
