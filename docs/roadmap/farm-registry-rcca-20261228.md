@@ -67,10 +67,19 @@ a request that is made up of five to six calls: a worker that is busy but fine i
 **Clocks.** yowza's wall clock was **29,829 s (8 h 17 min) behind** real time (`date +%s` 1798450414 against 1798480243 read back to back) with `ntpd`
 running and `ntpd_sync_on_start=YES`; why it does not step is not determined. cxw is in step. The mesh incarnation is the wall clock in ms.
 
+**A farmd that is up and blocked, observed live (10:40).** On both msibsd and macdaemon, `GET /v1/health` answers in 1 ms and `GET /v1/mesh/members`
+in 1-2 ms, while `GET /v1/status` and `GET /v1/capabilities` return nothing in 20 s (curl `-m 20`; the TCP connect is instant). So the HTTP server and
+the mesh are alive and farmd's core (`Farm::status` reads the utilization sampler, the scheduler and the disk) is blocked: `farmctl fleet status` shows both
+`UNREACHABLE` and no task can be submitted. `/v1/health` is therefore not a liveness probe (it only proves that the accept loop runs), and the mesh
+heartbeat keeps advancing in this state, so neither the mesh nor `daemon -r` can see it. The supervisor's probe reads `/v1/status` for that reason. What the
+core is blocked on I cannot see from here (no shell on either host); a stalled disk (both were rebooted for instability, ubumeh-1 flaps under I/O
+starvation) is the candidate that fits all three hosts, and a process in an uninterruptible disk wait cannot be restarted out of it: the supervisor
+will restart it and the new one will block the same way until the disk recovers. That is a host problem the supervisor makes visible, not one it can cure.
+
 **SIGTERM wedge.** Not reproduced and not explained. I checked the one candidate I could find in the code, the checkpoint writer retrying a failed
 put forever when the object store is down, and it is not a cause: the original code already drops the queue when stopping (a regression test,
 `stopping_the_mesh_returns_while_the_object_store_is_down`, now guards it). The remaining unbounded waits at shutdown are in `Farm::shutdown`
-(`loop_.join()`, `active_waiters_`) and `Mesh::stop` (supervisor-thread joins); a thread blocked in a disk call on a host that was rebooted for
+(`loop_.join()`, `active_waiters_`: a farm loop blocked as above never returns, and shutdown then waits for it) and `Mesh::stop` (supervisor-thread joins); a thread blocked in a disk call on a host that was rebooted for
 instability would do it. Without a stack from the wedged process this stays a hypothesis. The corrective actions do not depend on it.
 
 **Mesh state at 09:49:45** (msibsd's own view): msibsd alive, `ubumeh-1` alive, freebsd suspect, lyf suspect, macdaemon, cxw, yowza dead. Every
@@ -123,6 +132,7 @@ Contributing causes:
 ## 5. What detection was missing
 
 - A comparison of the registry with the mesh (a worker the mesh has and the registry lacks; an endpoint the registry has that does not answer).
+- A liveness probe that exercises farmd's core (`/v1/status`), not just its accept loop (`/v1/health`).
 - A heartbeat-period metric with an alert: `farmd_mesh_*` had no number that would have shown 94 s against 1 s.
 - Any signal that a merged fix is running: `farmd_version` is the only thing a worker reports and it is a release number, not a commit.
 - Any record of why farmd restarted or that it was hung: the supervisor now logs every decision, and the worker's own `farmd_mesh_refuted_total`
