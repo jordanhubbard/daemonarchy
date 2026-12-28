@@ -184,7 +184,7 @@ int cmd_listen(const std::vector<std::string> &a) {
     int lg = open((st + "/sshd.log").c_str(), O_WRONLY | O_CREAT | O_APPEND, 0600);
     int nul = open("/dev/null", O_RDONLY);
     dup2(nul, 0); dup2(lg, 1); dup2(lg, 2);
-    execl("/usr/sbin/sshd", "sshd", "-D", "-E", (st + "/sshd.log").c_str(), "-f", (st + "/sshd_config").c_str(), (char *)nullptr);
+    execl("/usr/sbin/sshd", "/usr/sbin/sshd", "-D", "-E", (st + "/sshd.log").c_str(), "-f", (st + "/sshd_config").c_str(), (char *)nullptr);
     _exit(127);
   }
   spit(st + "/port", std::to_string(port) + "\n");
