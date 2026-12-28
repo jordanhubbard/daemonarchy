@@ -1,5 +1,7 @@
 #include "plan.h"
 
+#include "first_boot_step.h"
+
 #include <algorithm>
 #include <cctype>
 #include <cstdarg>
@@ -476,6 +478,8 @@ Plan build_plan(const InstallConfig &config, const Disk &disk, const std::vector
     p.set("swap", jstr(config.swap_mib ? SWAP_LABEL : "")); p.set("esp", jstr(ESP_LABEL)); p.set("pool", jstr(pool)); p.set("record", rec);
     action(add("configure", "Configure the system", "config", "config"), "write-config", p);
   }
+  action(add("first-boot", "Leave the first-boot answers (keyboard, locale, ssh) for the running system", "config", "config"), "write-first-boot",
+         first_boot_params(config, ALTROOT));
   {
     Json p = jobj();
     p.set("target", jstr(ALTROOT)); p.set("install_failures", jbool(config.crash_reporting.install_failures));

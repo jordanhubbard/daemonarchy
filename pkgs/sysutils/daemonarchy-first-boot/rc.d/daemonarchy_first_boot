@@ -1,0 +1,22 @@
+#!/bin/sh
+#
+# PROVIDE: daemonarchy_first_boot
+# REQUIRE: FILESYSTEMS
+# BEFORE: ntpdate ntpd LOGIN
+# KEYWORD: nojail shutdown
+#
+# The clock floor on every boot, and the installer's answers once (daemonarchy-first-boot(8)).
+
+. /etc/rc.subr
+
+name=daemonarchy_first_boot
+rcvar=daemonarchy_first_boot_enable
+desc="Clock floor and the installer's first-boot answers"
+start_cmd="/usr/sbin/daemonarchy-first-boot start"
+stop_cmd="/usr/sbin/daemonarchy-first-boot stop"
+extra_commands="save"
+save_cmd="/usr/sbin/daemonarchy-first-boot clock save"
+
+load_rc_config $name
+: ${daemonarchy_first_boot_enable:="YES"}
+run_rc_command "$1"
