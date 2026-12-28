@@ -14,8 +14,8 @@
 // The fake Windows disk: GPT with an ESP (FAT32, EFI/Microsoft/Boot/bootmgfw.efi), an MSR and an NTFS partition. bootmgfw.efi is fakeos.c, a UEFI
 // program that prints FAKE-WINDOWS-BOOT-MANAGER. "Windows Boot Manager" is Boot0005, first in BootOrder; the medium's own entry (the one the firmware
 // makes for it) follows, so the firmware reaches the medium once Windows' boot manager fails, as a one-time boot choice would.
-// External tools: qemu-system-x86_64, OVMF (OVMF_CODE_4M.fd, OVMF_VARS_4M.fd), sgdisk, mkfs.vfat, mkntfs, mtools, clang and lld-link, ssh, and
-// virt-fw-vars (virt-firmware) to write and read the NVRAM. A test tool: it is not part of the product.
+// External tools: qemu-system-x86_64, OVMF (OVMF_CODE_4M.fd, OVMF_VARS_4M.fd), sgdisk, mkfs.vfat, mkntfs, mtools, clang and lld-link, ssh. The NVRAM is
+// written and read by varstore.cc (this directory), so no Python is involved. A test tool: it is not part of the product.
 #include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
@@ -40,6 +40,8 @@
 #include <thread>
 #include <vector>
 
+#include "tests/installer-media/varstore.h"
+
 namespace {
 
 using Clock = std::chrono::steady_clock;
@@ -47,7 +49,6 @@ using Argv = std::vector<std::string>;
 
 const char *CODE = "/usr/share/OVMF/OVMF_CODE_4M.fd";
 const char *VARS = "/usr/share/OVMF/OVMF_VARS_4M.fd";
-const char *GLOBAL_GUID = "8be4df61-93ca-11d2-aa0d-00e098032b8c";
 
 std::ofstream g_log;
 void say(const std::string &m) {
@@ -86,12 +87,6 @@ void must(const Argv &argv) {
   if (run(argv) != 0) { std::string s; for (auto &a : argv) s += a + " "; die("failed: " + s); }
 }
 
-std::string hex(const std::string &b) {
-  static const char *d = "0123456789abcdef";
-  std::string o;
-  for (unsigned char c : b) { o += d[c >> 4]; o += d[c & 15]; }
-  return o;
-}
 std::string unhex(const std::string &h) {
   std::string o;
   for (size_t i = 0; i + 1 < h.size(); i += 2) o += (char)std::stoi(h.substr(i, 2), nullptr, 16);
@@ -136,24 +131,12 @@ std::string windows_option(const std::string &puid, uint64_t start, uint64_t siz
   return load_option("Windows Boot Manager", hd + fp + path + DP_END);
 }
 
-std::string json_vars(const std::vector<std::tuple<std::string, std::string>> &v) {
-  std::string j = "{\"version\": 2, \"variables\": [";
-  for (size_t i = 0; i < v.size(); i++)
-    j += std::string(i ? ", " : "") + "{\"name\": \"" + std::get<0>(v[i]) + "\", \"guid\": \"" + GLOBAL_GUID + "\", \"attr\": 7, \"data\": \"" + hex(std::get<1>(v[i])) + "\"}";
-  return j + "]}";
-}
-
-// The firmware variables of an NVRAM file: name -> raw bytes (through virt-fw-vars --output-json).
+// The firmware variables of an NVRAM file: name -> raw bytes.
 std::map<std::string, std::string> nvram_vars(const std::string &file) {
-  std::string out;
-  if (run({"virt-fw-vars", "-i", file, "--output-json", "/dev/stdout"}, &out) != 0) die("virt-fw-vars could not read " + file);
   std::map<std::string, std::string> m;
-  std::regex obj("\\{[^{}]*\\}"), name("\"name\":\\s*\"([^\"]+)\""), data("\"data\":\\s*\"([0-9a-fA-F]*)\"");
-  for (std::sregex_iterator it(out.begin(), out.end(), obj), end; it != end; ++it) {
-    std::string o = it->str();
-    std::smatch a, b;
-    if (std::regex_search(o, a, name) && std::regex_search(o, b, data)) m[a[1]] = unhex(b[1]);
-  }
+  try {
+    for (auto &kv : varstore::read(file)) m[kv.first] = kv.second.data;
+  } catch (const std::exception &e) { die(std::string("cannot read the NVRAM ") + file + ": " + e.what()); }
   return m;
 }
 // BootOrder as (Boot####, description).
@@ -313,11 +296,13 @@ std::string learn_stick_entry(Fixture &f, const std::string &image) {
   die("the firmware made no boot entry for the medium");
 }
 void make_nvram(Fixture &f, const std::string &stick) {
-  std::string j = f.work + "/nvram.json";
   std::string bo;
   put(bo, 5, 2); put(bo, 1, 2);   // BootOrder: Boot0005 (Windows), Boot0001 (the medium)
-  std::ofstream(j) << json_vars({{"Boot0005", windows_option(f.puid, f.esp_start, f.esp_end - f.esp_start + 1)}, {"Boot0001", stick}, {"BootOrder", bo}});
-  must({"virt-fw-vars", "-i", VARS, "-o", f.nvram, "--set-json", j});
+  varstore::Variable w{varstore::global_guid(), varstore::ATTR_NV_BS_RT, windows_option(f.puid, f.esp_start, f.esp_end - f.esp_start + 1)};
+  varstore::Variable m{varstore::global_guid(), varstore::ATTR_NV_BS_RT, stick};
+  varstore::Variable o{varstore::global_guid(), varstore::ATTR_NV_BS_RT, bo};
+  try { varstore::write(VARS, f.nvram, {{"Boot0005", w}, {"Boot0001", m}, {"BootOrder", o}}); }
+  catch (const std::exception &e) { die(std::string("cannot write the NVRAM: ") + e.what()); }
 }
 
 // ---- the installer's dialogs ----
@@ -437,6 +422,7 @@ bool run_install_case(const std::string &image, const std::string &base, const s
       CHECK(r, rc == 0, "the installer reported INSTALL FAILED for a disk that is too small");
       CHECK(r, failure.find("at least 16 GiB") != std::string::npos, "it said why: the profile needs at least 16 GiB");
       CHECK(r, failure.find("installed base") == std::string::npos, "it never claimed the system was installed");
+      CHECK(r, wait_for(m, "Try the installation again", 120) && found(rendered(m.buf), "Open a shell"), "the session offered what to do next: try again, a shell, remote debugging, restart");
       CHECK(r, sgdisk_p(f.windows) == before, "the too-small disk was not touched");
       return r.pass;
     }
@@ -527,35 +513,49 @@ bool run_debug_case(const std::string &image, const std::string &base, const std
   m.send("\x03", 5);   // Ctrl-C leaves the installer for a shell
   m.send("daemonarchy-debug listen 2222\r", 20);
   CHECK(r, wait_for(m, "Server key: ", 180), "daemonarchy-debug listen shows the server key");
-  int pfd[2];
-  if (pipe(pfd) != 0) die("pipe");
-  int pid = fork();
-  if (pid == 0) {
-    dup2(pfd[1], 1); dup2(pfd[1], 2); close(pfd[0]); close(pfd[1]);
-    execlp("ssh", "ssh", "-p", "2223", "-i", key.c_str(), "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null", "-o", "ConnectTimeout=120",
-           "root@127.0.0.1", "echo AGENT-IN; id; uname -a", (char *)nullptr);
-    _exit(127);
+  auto ssh_once = [&](double timeout) {
+    int pfd[2];
+    if (pipe(pfd) != 0) die("pipe");
+    int pid = fork();
+    if (pid == 0) {
+      dup2(pfd[1], 1); dup2(pfd[1], 2); close(pfd[0]); close(pfd[1]);
+      execlp("ssh", "ssh", "-p", "2223", "-i", key.c_str(), "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null", "-o", "ConnectTimeout=120",
+             "root@127.0.0.1", "echo AGENT-IN; id; uname -a", (char *)nullptr);
+      _exit(127);
+    }
+    close(pfd[1]);
+    fcntl(pfd[0], F_SETFL, O_NONBLOCK);
+    std::string out;
+    auto end = Clock::now() + std::chrono::milliseconds((int)(timeout * 1000));
+    bool approved = false;
+    while (Clock::now() < end) {
+      if (!approved && found(rendered(m.buf), "An agent presents the key")) { approved = true; m.send("y\r", 5); }
+      char b[4096];
+      ssize_t n = read(pfd[0], b, sizeof b);
+      if (n > 0) out.append(b, (size_t)n);
+      int st;
+      if (waitpid(pid, &st, WNOHANG) == pid) { while ((n = read(pfd[0], b, sizeof b)) > 0) out.append(b, (size_t)n); break; }
+      m.pump(1);
+    }
+    close(pfd[0]);
+    return out;
+  };
+  std::string out = ssh_once(300);
+  if (out.find("AGENT-IN") == std::string::npos) {   // the first attempt can race the approval (sshd asks twice); the key is approved now: once more
+    say("first attempt: " + out + " (trying once more)");
+    out = ssh_once(120);
   }
-  close(pfd[1]);
-  CHECK(r, wait_for(m, "An agent presents the key", 300), "the console asks for approval and shows the agent's key");
-  m.send("y\r", 5);
-  std::string out;
-  fcntl(pfd[0], F_SETFL, O_NONBLOCK);
-  auto end = Clock::now() + std::chrono::seconds(300);
-  while (Clock::now() < end) {
-    char b[4096];
-    ssize_t n = read(pfd[0], b, sizeof b);
-    if (n > 0) out.append(b, (size_t)n);
-    int st;
-    if (waitpid(pid, &st, WNOHANG) == pid) { while ((n = read(pfd[0], b, sizeof b)) > 0) out.append(b, (size_t)n); break; }
-    m.pump(1);
-  }
-  close(pfd[0]);
+  CHECK(r, found(rendered(m.buf), "An agent presents the key"), "the console asked for approval and showed the agent's key");
   std::string one;
   for (char c : out) one += c == '\n' ? '|' : c;
   say("agent command output: " + one);
   CHECK(r, out.find("AGENT-IN") != std::string::npos && out.find("uid=0(root)") != std::string::npos, "the approved agent runs `id` as root over ssh");
   m.send("\r", 5);   // Enter stops the listener
+  if (!r.pass) {   // what sshd says about the refused session, for whoever reads this log
+    m.send("echo SSHD-\"LOG\"; tail -n 12 /var/db/daemonarchy/remote-debug/sshd.log; echo SSHD-\"END\"\r", 8);
+    wait_for(m, "\nSSHD-END\n", 60);
+    say("sshd.log: " + between(rendered(m.buf), "SSHD-LOG", "SSHD-END"));
+  }
   return r.pass;
 }
 
