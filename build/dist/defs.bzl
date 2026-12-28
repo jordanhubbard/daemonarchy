@@ -5,6 +5,7 @@ directory, writes the package index and packs the manifest's closure into a chun
 outside the build, and no key reaches Bazel. The set is named ``<manifest>-partial`` while roots of the manifest (Nix, ports) are not among the packages; the report says which.
 """
 
+load("//build/nix:defs.bzl", UnifiedNixPkgInfo = "NixPkgInfo")
 load("//build/nix/world:install.bzl", "NixPkgInfo")
 
 def _dist_set_impl(ctx):
@@ -15,7 +16,7 @@ def _dist_set_impl(ctx):
     log = ctx.actions.declare_file(ctx.label.name + ".log")            # what mkindex and mkdist said: conflicts, missing refs, withheld packages
     rows, inputs = [], []
     for p in ctx.attr.pkgs:
-        i = p[NixPkgInfo]
+        i = p[NixPkgInfo] if NixPkgInfo in p else p[UnifiedNixPkgInfo]   # a nix_install package or a nix_pkg of a package (both lay out files/ and install.list alike)
         ref = "bazel://%s:%s" % (p.label.package, p.label.name)
         rows.append("\t".join([ref, i.pname, i.version, i.tree.path, i.manifest.path, i.needs.path, i.provides.path, ",".join(i.license_perms or [])]))
         inputs += [i.tree, i.manifest, i.needs, i.provides]
@@ -46,7 +47,7 @@ def _dist_set_impl(ctx):
 dist_set = rule(
     implementation = _dist_set_impl,
     attrs = {
-        "pkgs": attr.label_list(mandatory = True, providers = [NixPkgInfo], doc = "nix_install targets; every one is a member of world:members."),
+        "pkgs": attr.label_list(mandatory = True, providers = [[NixPkgInfo], [UnifiedNixPkgInfo]], doc = "nix_install targets (members of world:members) or nix_pkg targets (the manifest roots that are upstream_build packages and their runtime closure)."),
         "manifest": attr.string(default = "base", doc = "Name of the distribution manifest (profiles/<name>.manifest.json)."),
         "arch": attr.string(mandatory = True, values = ["amd64", "aarch64"]),
         "abi": attr.string(mandatory = True, doc = "The set's ABI string, e.g. freebsd16.0-amd64."),
