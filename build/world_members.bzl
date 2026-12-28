@@ -2510,6 +2510,7 @@ WORLD_MEMBERS = [
     "//pkgs/net/cc/cc_newreno:cc_newreno",
     "//pkgs/net/cc/cc_vegas:cc_vegas",
     "//pkgs/net/ctld:ctld",
+    "//pkgs/net/daemonarchy-net:daemonarchy-net",
     "//pkgs/net/dhclient:dhclient",
     "//pkgs/net/dpdk_lpm4:dpdk_lpm4",
     "//pkgs/net/dpdk_lpm6:dpdk_lpm6",
