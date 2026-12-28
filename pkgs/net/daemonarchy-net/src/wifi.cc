@@ -204,7 +204,7 @@ std::string Wifi::save() {
     // Without a debug grant there is nothing to ride with: the directory is created private to root so a later grant adopts it.
     if (!mkdirs(d, 0700)) return "The debug state directory could not be created.";
   }
-  if (!write_atomic(d + "/wifi.conf", conf, 0600) || !write_atomic(d + "/wifi-parent", parent + "\n", 0600)) return "Could not retain the Wi-Fi profile.";
+  if (!write_atomic(d + "/wifi.conf", conf, 0600, true) || !write_atomic(d + "/wifi-parent", parent + "\n", 0600, true)) return "Could not retain the Wi-Fi profile.";
   log_.line("saved the Wi-Fi profile (" + parent + ") with the debug grant");
   return "";
 }

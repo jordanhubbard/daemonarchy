@@ -26,8 +26,8 @@ bool valid_country(const std::string &s);  // two capital letters
 std::string hex_encode(const std::string &s);
 
 bool read_file(const std::string &path, std::string *out);
-// Write via a temporary file in the same directory and rename; mode applies to the new file.
-bool write_atomic(const std::string &path, const std::string &content, unsigned mode = 0644);
+// Write via a temporary file in the same directory and rename; mode applies to the new file. State under /var/run and /tmp need not be durable.
+bool write_atomic(const std::string &path, const std::string &content, unsigned mode = 0644, bool durable = false);  // durable: fsync file and directory
 bool file_exists(const std::string &path);
 bool is_dir(const std::string &path);
 bool mkdirs(const std::string &path, unsigned mode = 0755);

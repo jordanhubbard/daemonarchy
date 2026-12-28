@@ -6,6 +6,7 @@
 #include <unistd.h>
 
 #include <atomic>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <iostream>
@@ -799,27 +800,34 @@ static void test_cli() {
   CHECK(e2.str().find("Network setup failed: No wired interface received a DHCP lease and no Wi-Fi radio is available.") != std::string::npos);
 }
 
+static void run_test(const char *name, void (*fn)()) {
+  auto t0 = std::chrono::steady_clock::now();
+  fn();
+  auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
+  if (ms > 500) fprintf(stderr, "note: %s took %lld ms\n", name, (long long)ms);
+}
+
 int main() {
-  test_util();
-  test_ifinfo_parsers();
-  test_lease();
-  test_dns();
-  test_dhcp_primary_and_dns();
-  test_dns_fallback_and_user_dns();
-  test_no_dhcp_no_wifi();
-  test_static_and_clock();
-  test_netselect_election();
-  test_netselect_classes();
-  test_netselect_pin_and_foreign_route();
-  test_netselect_t2_never_candidate();
-  test_t2link();
-  test_wifi_pure();
-  test_wifi_join_and_profile();
-  test_firmware();
-  test_wifi_prepare_without_radio_names_the_chip();
-  test_screens_wifi();
-  test_screens_wired_and_static();
-  test_cli();
+  run_test("test_util", test_util);
+  run_test("test_ifinfo_parsers", test_ifinfo_parsers);
+  run_test("test_lease", test_lease);
+  run_test("test_dns", test_dns);
+  run_test("test_dhcp_primary_and_dns", test_dhcp_primary_and_dns);
+  run_test("test_dns_fallback_and_user_dns", test_dns_fallback_and_user_dns);
+  run_test("test_no_dhcp_no_wifi", test_no_dhcp_no_wifi);
+  run_test("test_static_and_clock", test_static_and_clock);
+  run_test("test_netselect_election", test_netselect_election);
+  run_test("test_netselect_classes", test_netselect_classes);
+  run_test("test_netselect_pin_and_foreign_route", test_netselect_pin_and_foreign_route);
+  run_test("test_netselect_t2_never_candidate", test_netselect_t2_never_candidate);
+  run_test("test_t2link", test_t2link);
+  run_test("test_wifi_pure", test_wifi_pure);
+  run_test("test_wifi_join_and_profile", test_wifi_join_and_profile);
+  run_test("test_firmware", test_firmware);
+  run_test("test_wifi_prepare_without_radio_names_the_chip", test_wifi_prepare_without_radio_names_the_chip);
+  run_test("test_screens_wifi", test_screens_wifi);
+  run_test("test_screens_wired_and_static", test_screens_wired_and_static);
+  run_test("test_cli", test_cli);
   printf("%d checks, %d failed\n", g_checks, g_fail);
   return g_fail ? 1 : 0;
 }

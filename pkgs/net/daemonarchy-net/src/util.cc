@@ -108,7 +108,7 @@ bool mkdirs(const std::string &path, unsigned mode) {
   if (slash != std::string::npos && slash > 0 && !mkdirs(path.substr(0, slash), mode)) return false;
   return mkdir(path.c_str(), mode) == 0 || is_dir(path);
 }
-bool write_atomic(const std::string &path, const std::string &content, unsigned mode) {
+bool write_atomic(const std::string &path, const std::string &content, unsigned mode, bool durable) {
   std::string tmp = path + ".new." + std::to_string((long)getpid());
   int fd = open(tmp.c_str(), O_WRONLY | O_CREAT | O_TRUNC, mode);
   if (fd < 0) return false;
@@ -119,9 +119,10 @@ bool write_atomic(const std::string &path, const std::string &content, unsigned 
     off += (size_t)n;
   }
   fchmod(fd, mode);
-  fsync(fd);
+  if (durable) fsync(fd);
   close(fd);
   if (rename(tmp.c_str(), path.c_str()) != 0) { unlink(tmp.c_str()); return false; }
+  if (!durable) return true;
   size_t slash = path.find_last_of('/');
   int dfd = open(slash == std::string::npos ? "." : (slash == 0 ? "/" : path.substr(0, slash)).c_str(), O_RDONLY);
   if (dfd >= 0) { fsync(dfd); close(dfd); }

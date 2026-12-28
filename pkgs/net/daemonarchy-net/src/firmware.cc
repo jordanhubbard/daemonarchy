@@ -107,7 +107,7 @@ std::vector<std::string> Firmware::load(bool *all_ok) {
     if (f.state == FirmwareFinding::FoundElsewhere) {
       std::string blob, dest = p_.firmware_dirs + "/" + f.request.image;
       size_t slash = dest.find_last_of('/');
-      if (!read_file(f.where, &blob) || !mkdirs(dest.substr(0, slash)) || !write_atomic(dest, blob, 0444)) {
+      if (!read_file(f.where, &blob) || !mkdirs(dest.substr(0, slash)) || !write_atomic(dest, blob, 0444, true)) {
         msgs.push_back("The firmware " + f.request.image + " is on the installer media (" + f.where + ") but could not be copied to " + dest + " (is the root file system read-only?).");
         ok = false;
         continue;
