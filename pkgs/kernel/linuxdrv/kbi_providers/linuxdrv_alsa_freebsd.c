@@ -40,7 +40,7 @@ struct native_pcm {
     struct pcmchan_caps caps;
     uint32_t formats[2];
     uint32_t period_bytes, buffer_bytes, last_pointer;
-    uint64_t producer_origin,producer_initial_frames;
+    uint64_t producer_origin,producer_initial_frames,committed_frames;
     int detaching;
     struct sx control_lock;
     struct task notification;
@@ -287,6 +287,7 @@ static int channel_trigger(kobj_t obj,void *arg,int command)
             n->producer_initial_frames=frames;
             CHN_UNLOCK(n->channel);
             error=linuxdrv_alsa_stream_commit(n->stream,frames);
+            if(!error)n->committed_frames=frames;
         }
         if(!error) error=linuxdrv_alsa_stream_trigger(n->stream,1);
     } else if(command==PCMTRIG_STOP || command==PCMTRIG_ABORT) {
@@ -324,6 +325,33 @@ static kobj_method_t binary_pcm_methods[]={
     KOBJMETHOD(channel_getmatrix,channel_getmatrix),KOBJMETHOD_END
 };
 CHANNEL_DECLARE(binary_pcm);
+static int cursor_sysctl(SYSCTL_HANDLER_ARGS)
+{
+    struct native_pcm *n=arg1;uint64_t foreign,cached,produced,ready;
+    unsigned frame;int error;char text[320];
+    (void)oidp;(void)arg2;
+    sx_xlock(&n->control_lock);
+    error=linuxdrv_alsa_stream_retain(n->stream);
+    if(error) { sx_xunlock(&n->control_lock);return -error; }
+    /* Invoke the normal sleepable driver cursor, without replacing the
+     * native period cache or committing frames. A retained live card keeps
+     * channel storage published throughout the snapshot. */
+    error=linuxdrv_alsa_stream_position(n->stream,&foreign);
+    if(!error) {
+        frame=n->params.channels*(n->params.sample_bits/8);
+        CHN_LOCK(n->channel);
+        cached=n->last_pointer/frame;ready=sndbuf_getready(n->buffer)/frame;
+        produced=n->producer_initial_frames+(n->buffer->total-n->producer_origin)/frame;
+        CHN_UNLOCK(n->channel);
+        snprintf(text,sizeof(text),"linux_frame=%ju cached_frame=%ju committed_frames=%ju producer_frames=%ju ready_frames=%ju buffer_frames=%ju period_frames=%ju rate=%u",
+            (uintmax_t)foreign,(uintmax_t)cached,(uintmax_t)n->committed_frames,
+            (uintmax_t)produced,(uintmax_t)ready,(uintmax_t)n->params.buffer_frames,
+            (uintmax_t)n->params.period_frames,n->params.rate);
+    }
+    linuxdrv_alsa_stream_release(n->stream);
+    sx_xunlock(&n->control_lock);
+    return error ? -error : SYSCTL_OUT(req,text,strlen(text)+1);
+}
 static int pcm_native_attach(device_t dev)
 {
     struct native_pcm *n=device_get_ivars(dev);
@@ -337,6 +365,9 @@ static int pcm_native_attach(device_t dev)
     snprintf(status,sizeof(status),"Linux binary PCM on %s",device_get_nameunit(device_get_parent(dev)));
     error=pcm_register(dev,status);
     if(error) (void)pcm_unregister(dev);
+    else SYSCTL_ADD_PROC(device_get_sysctl_ctx(dev),SYSCTL_CHILDREN(device_get_sysctl_tree(dev)),
+        OID_AUTO,"linuxdrv_cursor",CTLTYPE_STRING|CTLFLAG_RD|CTLFLAG_MPSAFE,
+        n,0,cursor_sysctl,"A","Sleepable Linux cursor and native playback progress snapshot");
     return error;
 }
 static int pcm_native_detach(device_t dev)
@@ -474,7 +505,7 @@ static void native_commit(void *arg,int pending)
     produced=n->producer_initial_frames+(n->buffer->total-n->producer_origin)/
         (n->params.channels*(n->params.sample_bits/8));
     CHN_UNLOCK(n->channel);
-    (void)linuxdrv_alsa_stream_commit(n->stream,produced);
+    if(!linuxdrv_alsa_stream_commit(n->stream,produced))n->committed_frames=produced;
     sx_xunlock(&n->control_lock);
 }
 /* Use sound(4)'s existing dead-client/error wakeup semantics. A faulted open

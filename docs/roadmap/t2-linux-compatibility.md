@@ -5224,6 +5224,67 @@ Its SHA-256 is
 The Mac's durable per-step journals remain on its shared data set pending
 reconnection. Final source/documentation verification is retained separately.
 
+## Native cursor diagnostics and virtual mixing, 2026-12-27
+
+Each published PCM now exposes a read-only `linuxdrv_cursor` sysctl. It calls
+the registered Linux driver's normal sleepable cursor outside the channel
+lock, retains the live card, and reports that position beside the native cached
+position, last successful application-pointer commit, cumulative producer,
+ready frames and ring/period/rate parameters. It does not advance the native
+cache or commit frames during the read and exposes no kernel addresses.
+This prepares a direct comparison on the physical target without guessing a
+cursor or reconstructing firmware timestamps.
+
+The native DSP test reads that node while its DSP is open and running, then
+requires `ENOENT` after foreign-card unpublication. The existing five direct
+PCM cases pass with this diagnostic. Additional cases explicitly enable one
+native virtual channel with bitperfect mode disabled, matching the software
+mixing path used by the physical probe. They cover native S16 stereo,
+S32 stereo through the default S16 mixer to Linux S24-in-32 stereo, and stereo
+to six-channel S24-in-32 hardware. The S32 mixed vectors use samples exactly
+representable in S16; this does not claim preservation of arbitrary 32-bit
+precision through a 16-bit mixer. The stereo-to-six case verifies all 65,536
+front-left/right bytes across six-channel frames and forward progress; the
+other four output lanes and physical speaker calibration are outside its
+claim. The other seven cases compare their complete expected output spans.
+
+A fresh native build and full KVM regression pass all eight cases, including
+five real-PCI-parent cases, fault propagation/reopen, open-DSP unload refusal,
+cursor reads/removal and final provider unload. The three virtual-mixer cases
+therefore do not reproduce the physical stall in this synthetic sink. The
+qualified ALSA provider is
+`7654df03fbf7bd1460b4a6fd4ff71e03ae94382b1bbb7fc972947f7c8d239a4f`;
+the native user probe is
+`cba4f8359285f585f4a519c5e2cb0278259ada473ecf76c1714a4b48223b710b`.
+The unchanged pristine image is
+`02029490ec9cac7c94a7baf5e02f1e93ab7fbece19daca7e6a4d04d6c0a0e4a9`.
+Its raw serial SHA-256 is
+`7ad2e7389c6c7bf69668dca2b6bc5cffa4805b310f2ebb7f83054608baef0b42`.
+
+The strict serial validator initially fails because one complete kernel
+user-copy cleanup PASS line interrupts a user marker. Raw bytes remain
+unchanged. The retained derived validation view removes only that exact
+observed complete kernel line once and appends it as its own marker; all
+original regression assertions and the eight-case counts then pass. The
+preceding five-case diagnostic run separately retains a similar interleaved
+PCM cleanup line and its disclosed derived validation. Console-output pacing
+in the later harness separates PCM program output from subsequent KLD notices;
+audio assertions and application deadlines are unchanged.
+
+The cursor diagnostic has not been deployed to the MacBook because SSH, mDNS
+and link-layer neighbor resolution remain unavailable after the repeated
+physical cleanup trial. Its armed recovery deadline has passed without a
+confirmed return. The original default remains the persistent recovery choice,
+but the current console/kernel state is unverified. Physical playback, camera
+frames and recovery acceptance remain open, and the feature PRs remain unmerged.
+
+The 41-file private cursor/mixer checkpoint retains both native builds, the
+five- and eight-case guest results, unchanged raw serial streams, disclosed
+derived validation and exact source/artifact identities. Its SHA-256 is
+`76257657c38fb6945fb2df78977dfdc2b725c392a6882c1b53c46b31b601c0a2`.
+Native artifacts remain retained alongside the archive; final source and
+Literate AI checks are retained separately.
+
 ## Native build artifact identities
 
 SHA-256 of the initial 2026-12-25 unsigned native module outputs (build evidence only;

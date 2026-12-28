@@ -119,20 +119,25 @@ int main(int argc,char **argv)
     size_t i,n,best=0,best_at=0,length=PCM_TEST_CAPTURE_MAX;
     uint32_t random=0x9e3779b9;
     char path[64],control[96];int fd;
+    int upmix=argc==2 && !strcmp(argv[1],"mixup");
+    int mixed=argc==2 && (!strcmp(argv[1],"mix16") || !strcmp(argv[1],"mix24") || upmix);
     int six=argc==2 && !strcmp(argv[1],"s24six");
-    int s24=argc==2 && (!strcmp(argv[1],"s24") || six);
+    int s24=argc==2 && (!strcmp(argv[1],"s24") || !strcmp(argv[1],"mix24") || six || upmix);
+    unsigned hardware_channels;
     size_t wanted;
-    if(argc!=1 && !s24)errx(1,"usage: %s [s24|s24six]",argv[0]);
+    if(argc!=1 && !s24 && !mixed)errx(1,"usage: %s [s24|s24six|mix16|mix24|mixup]",argv[0]);
     if(s24)native_format=AFMT_S32_LE;
     if(six)native_channels=6;
+    hardware_channels=upmix ? 6U : native_channels;
     wanted=PCM_TEST_BYTES-PCM_TEST_BYTES%(native_channels*(s24 ? 4U : 2U));
     { unsigned channels=0;size_t size=sizeof(channels);
-      if(sysctlbyname("compat.linuxdrv.pcm_test_channels",&channels,&size,NULL,0) || channels!=native_channels)errx(1,"unexpected fixture channels"); }
+      if(sysctlbyname("compat.linuxdrv.pcm_test_channels",&channels,&size,NULL,0) || channels!=hardware_channels)errx(1,"unexpected fixture channels"); }
     { unsigned bits=0;size_t size=sizeof(bits);
       if(sysctlbyname("compat.linuxdrv.pcm_test_sample_bits",&bits,&size,NULL,0) || bits!=(s24 ? 32U : 16U))errx(1,"unexpected fixture sample width"); }
     alarm(25);
     if(!s.ready || s.unit<0 || s.error || s.errors)errx(1,"fixture not ready: ready=%u unit=%d error=%d errors=%u",s.ready,s.unit,s.error,s.errors);
-    snprintf(control,sizeof(control),"dev.pcm.%d.bitperfect",s.unit);set(control,1);
+    snprintf(control,sizeof(control),"dev.pcm.%d.bitperfect",s.unit);set(control,!mixed);
+    if(mixed) { snprintf(control,sizeof(control),"dev.pcm.%d.play.vchans",s.unit);set(control,1); }
     snprintf(path,sizeof(path),"/dev/dsp%d",s.unit);
     jack_cycle(s.jack_unit);
     fault_cycle(path,1);fault_cycle(path,2);
@@ -154,6 +159,9 @@ int main(int argc,char **argv)
         if(space.bytes<(int)wanted)errx(1,"PCM queue too small for prefill: %d",space.bytes);
     }
     for(i=0;i<wanted;i++) { random=random*1664525U+1013904223U;supplied[i]=(unsigned char)(random>>24); }
+    /* Exactly representable in the default S16 virtual mixer, even when the
+     * user and Linux hardware containers are S32/S24-in-32. */
+    if(mixed && s24)for(i=0;i<wanted;i+=4)supplied[i]=supplied[i+1]=0;
     memcpy(expected,supplied,wanted);
     if(s24)for(i=0;i<wanted;i+=4) {
         expected[i]=supplied[i+1];expected[i+1]=supplied[i+2];expected[i+2]=supplied[i+3];
@@ -167,13 +175,25 @@ int main(int argc,char **argv)
         int enabled=PCM_ENABLE_OUTPUT;
         if(ioctl(fd,SNDCTL_DSP_SETTRIGGER,&enabled)<0)err(1,"start prefilled output");
     }
+    snprintf(control,sizeof(control),"dev.pcm.%d.linuxdrv_cursor",s.unit);
+    { char text[320];size_t size=sizeof(text);
+      if(sysctlbyname(control,text,&size,NULL,0) || !size || !memchr(text,0,size))err(1,"live cursor snapshot");
+      printf("NATIVE_SOUND_LIVE_CURSOR_SNAPSHOT: %s\n",text); }
     if(ioctl(fd,SNDCTL_DSP_SYNC,NULL)<0)err(1,"PCM drain");
     if(close(fd))err(1,"close PCM");
     s=snapshot();
     if(s.running || !s.starts || !s.stops || s.periods<8 || s.errors)errx(1,"PCM state running=%u starts=%u stops=%u periods=%u errors=%u",s.running,s.starts,s.stops,s.periods,s.errors);
     capture=malloc(length);if(!capture)err(1,"capture allocation");
     if(sysctlbyname("compat.linuxdrv.pcm_test_capture",capture,&length,NULL,0))err(1,"capture");
-    for(i=0;i<length;i++) {
+    if(upmix) {
+        /* The front L/R lanes keep their exact samples. Other upmixed lanes
+         * are deliberately outside this test's routing/calibration claim. */
+        for(i=0;i<length;i+=24) {
+            for(n=0;n<wanted/8 && i+n*24+8<=length && !memcmp(capture+i+n*24,expected+n*8,8);n++) {}
+            if(n*8>best) { best=n*8;best_at=i; }
+            if(n*8==wanted)break;
+        }
+    } else for(i=0;i<length;i++) {
         for(n=0;n<wanted && i+n<length && capture[i+n]==expected[n];n++) {}
         if(n>best) { best=n;best_at=i; }
         if(n==wanted)break;
@@ -185,6 +205,8 @@ int main(int argc,char **argv)
     free(capture);
     set("compat.linuxdrv.pcm_test_finish",1);s=snapshot();
     if(s.ready || s.closes!=1 || s.exits!=1 || s.errors || s.error)errx(1,"PCM cleanup ready=%u closes=%u exits=%u errors=%u error=%d",s.ready,s.closes,s.exits,s.errors,s.error);
+    { char text[320];size_t size=sizeof(text);
+      if(!sysctlbyname(control,text,&size,NULL,0) || errno!=ENOENT)errx(1,"native cursor still published"); }
     {
         struct stat st;
         if(!stat(path,&st) || errno!=ENOENT)errx(1,"synthetic DSP still published");
@@ -192,8 +214,11 @@ int main(int argc,char **argv)
     snprintf(control,sizeof(control),"dev.linuxdrv_jack.%d.state",s.jack_unit);
     { int value;size_t size=sizeof(value);
       if(!sysctlbyname(control,&value,&size,NULL,0) || errno!=ENOENT)errx(1,"native jack control still published"); }
-    printf("NATIVE_SOUND_PCM_BYTES_PASS: %u exact bytes, %u periods, sleeping trigger, open-DSP BUSY/resume and close/exit cleanup\n",(unsigned)wanted,s.periods);
+    printf("%s: %u exact bytes, %u periods, sleeping trigger, open-DSP BUSY/resume and close/exit cleanup\n",
+        upmix ? "NATIVE_SOUND_STEREO_TO_SIX_FRONT_BYTES_PASS" : "NATIVE_SOUND_PCM_BYTES_PASS",(unsigned)wanted,s.periods);
+    if(mixed)puts("NATIVE_SOUND_VIRTUAL_MIXER_FAULT_REOPEN_DATA_AND_CLEANUP_PASS");
     puts("NATIVE_SOUND_APPLICATION_POINTER_ADVANCES_WITH_NATIVE_PRODUCER_PASS");
+    puts("NATIVE_SOUND_OPEN_DSP_SLEEPABLE_CURSOR_AND_UNPUBLISH_LIFETIME_PASS");
     { unsigned native_pci=0;size_t size=sizeof(native_pci);
       if(sysctlbyname("compat.linuxdrv.pcm_test_native_pci",&native_pci,&size,NULL,0))err(1,"native PCI mode");
       if(native_pci)puts("NATIVE_PCI_PCM_CLIENT_QUIESCE_BEFORE_NEWBUS_BUSY_CHECK_AND_DETACH_PASS"); }
