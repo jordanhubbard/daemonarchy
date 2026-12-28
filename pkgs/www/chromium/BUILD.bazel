@@ -25,8 +25,8 @@ here="$PWD"
 . build/rules/dep_env.sh
 case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
 T=
-# $SRCS also holds the rollup archive (*_chromium_rollup/archive.tar.gz): that one is not the Chromium tree
-for f in $SRCS; do case $f in *_chromium_rollup/archive.tar.gz) ;; */archive.tar.gz) T="$here/$f" ;; esac; done
+# $SRCS also holds the rollup and esbuild archives (*_chromium_rollup/ and *_devel_esbuild/archive.tar.gz): those are not the Chromium tree
+for f in $SRCS; do case $f in *_chromium_rollup/archive.tar.gz|*_devel_esbuild/archive.tar.gz) ;; */archive.tar.gz) T="$here/$f" ;; esac; done
 [ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
 mkdir -p "$TMPDIR/s" && tar -xzf "$T" -C "$TMPDIR/s"
 W="$TMPDIR/s/tree"
