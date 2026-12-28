@@ -527,7 +527,7 @@ static int publish(void *hcd,void **cookie)
 {
     struct native_usbus *n;
     device_t parent=linuxdrv_pci_native_device(linuxdrv_usb_system_device(hcd));
-    int error;
+    int error,drain_error,detach_error;
     *cookie=NULL;
     if(!parent)return -19;
     n=malloc(sizeof(*n),M_LINUXDRV_USBUS,M_WAITOK|M_ZERO);
@@ -546,8 +546,13 @@ static int publish(void *hcd,void **cookie)
         n->detaching=1;
         /* Failed newbus attach does not call detach. Drain its partial state
          * explicitly before deleting its unbound device and publication. */
-        KASSERT(!controller_detach(n->dev),("linuxdrv USB failed attach could not drain"));
-        KASSERT(!device_delete_child(parent,n->dev),("linuxdrv USB failed attach child retained"));
+        /* Both calls are made outside KASSERT: it is empty without INVARIANTS, and then nothing would drain or delete. */
+        drain_error=controller_detach(n->dev);
+        KASSERT(!drain_error,("linuxdrv USB failed attach could not drain"));
+        (void)drain_error;
+        detach_error=device_delete_child(parent,n->dev);
+        KASSERT(!detach_error,("linuxdrv USB failed attach child retained"));
+        (void)detach_error;
         *cookie=NULL;bus_topo_unlock();dispose(n);return -error;
     }
     n->next=controllers;controllers=n;bus_topo_unlock();return 0;

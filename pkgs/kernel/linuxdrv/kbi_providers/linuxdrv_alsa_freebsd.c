@@ -88,11 +88,14 @@ static int jack_generation_sysctl(SYSCTL_HANDLER_ARGS)
 }
 static void jack_notification(void *arg,int pending)
 {
-    struct native_jack *n=arg;unsigned state,type;uint64_t generation;
-    char data[96];int again,error=0;
+    struct native_jack *n=arg;unsigned state=0,type=0;uint64_t generation=0;
+    char data[96];int again,error=0,rc;
     (void)pending;
     mtx_lock_spin(&n->lock);n->dirty=0;mtx_unlock_spin(&n->lock);
-    KASSERT(!linuxdrv_alsa_jack_state(n->jack,&state,&type,&generation),("lost live ALSA jack"));
+    /* The call is made outside KASSERT: it fills state, type and generation, and KASSERT is empty without INVARIANTS. */
+    rc=linuxdrv_alsa_jack_state(n->jack,&state,&type,&generation);
+    KASSERT(!rc,("lost live ALSA jack"));
+    (void)rc;
     mtx_lock_spin(&n->lock);n->state=state;n->generation=generation;mtx_unlock_spin(&n->lock);
     snprintf(data,sizeof(data),"state=%u type=%u generation=%ju",state,type,(uintmax_t)generation);
     devctl_notify("SOUND","JACK",device_get_nameunit(n->dev),data);

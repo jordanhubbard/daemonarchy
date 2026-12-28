@@ -349,7 +349,7 @@ static void owner_cleanup(void *argument)
         struct usb_hcd_entry *h;void *image;
         lock();for(h=controllers;h && h->owner!=o;h=h->next){}image=h ? h->image : NULL;unlock();
         if(!image)break;
-        REQUIRE(!linuxdrv_usb_put_hcd_checked(image));
+        { int rc=linuxdrv_usb_put_hcd_checked(image);REQUIRE(!rc);(void)rc; }
     }
     lock();for(link=&owners;*link && *link!=o;link=&(*link)->next){}
     if(*link)*link=o->next;unlock();linuxdrv_cleanup_put(cleanup);ldrv_free(o);
@@ -570,7 +570,7 @@ struct linuxdrv_usb_request *linuxdrv_usb_request_get(void *image,unsigned addre
         }
     }
     lock();if(h->closing || d->closing)error=-19;unlock();
-    if(error) { REQUIRE(!linuxdrv_usb_request_release(r));r=NULL; }
+    if(error) { int rc=linuxdrv_usb_request_release(r);REQUIRE(!rc);(void)rc;r=NULL; }
     device_drop(d);return r;
 }
 static void urb_complete(void *image)

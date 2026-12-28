@@ -376,7 +376,7 @@ int64_t linuxdrv_debugfs_read(void *token,void *user,size_t length,int64_t *posi
         if(result>0 && ((uint64_t)result>length || after<before))result=-75;
         else if(result>=0)*position=after;
     }
-    if(file)REQUIRE(!linuxdrv_debugfs_file_close(file));linuxdrv_callback_release(lease);
+    if(file) { int rc=linuxdrv_debugfs_file_close(file);REQUIRE(!rc);(void)rc; }linuxdrv_callback_release(lease);
     lock();REQUIRE(e->active);e->active--;wake_changed();unlock();return result;
 }
 static int prepare_unload(const struct linuxdrv_loaded_module *module)
