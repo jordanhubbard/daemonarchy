@@ -513,35 +513,49 @@ bool run_debug_case(const std::string &image, const std::string &base, const std
   m.send("\x03", 5);   // Ctrl-C leaves the installer for a shell
   m.send("daemonarchy-debug listen 2222\r", 20);
   CHECK(r, wait_for(m, "Server key: ", 180), "daemonarchy-debug listen shows the server key");
-  int pfd[2];
-  if (pipe(pfd) != 0) die("pipe");
-  int pid = fork();
-  if (pid == 0) {
-    dup2(pfd[1], 1); dup2(pfd[1], 2); close(pfd[0]); close(pfd[1]);
-    execlp("ssh", "ssh", "-p", "2223", "-i", key.c_str(), "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null", "-o", "ConnectTimeout=120",
-           "root@127.0.0.1", "echo AGENT-IN; id; uname -a", (char *)nullptr);
-    _exit(127);
+  auto ssh_once = [&](double timeout) {
+    int pfd[2];
+    if (pipe(pfd) != 0) die("pipe");
+    int pid = fork();
+    if (pid == 0) {
+      dup2(pfd[1], 1); dup2(pfd[1], 2); close(pfd[0]); close(pfd[1]);
+      execlp("ssh", "ssh", "-p", "2223", "-i", key.c_str(), "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null", "-o", "ConnectTimeout=120",
+             "root@127.0.0.1", "echo AGENT-IN; id; uname -a", (char *)nullptr);
+      _exit(127);
+    }
+    close(pfd[1]);
+    fcntl(pfd[0], F_SETFL, O_NONBLOCK);
+    std::string out;
+    auto end = Clock::now() + std::chrono::milliseconds((int)(timeout * 1000));
+    bool approved = false;
+    while (Clock::now() < end) {
+      if (!approved && found(rendered(m.buf), "An agent presents the key")) { approved = true; m.send("y\r", 5); }
+      char b[4096];
+      ssize_t n = read(pfd[0], b, sizeof b);
+      if (n > 0) out.append(b, (size_t)n);
+      int st;
+      if (waitpid(pid, &st, WNOHANG) == pid) { while ((n = read(pfd[0], b, sizeof b)) > 0) out.append(b, (size_t)n); break; }
+      m.pump(1);
+    }
+    close(pfd[0]);
+    return out;
+  };
+  std::string out = ssh_once(300);
+  if (out.find("AGENT-IN") == std::string::npos) {   // the first attempt can race the approval (sshd asks twice); the key is approved now: once more
+    say("first attempt: " + out + " (trying once more)");
+    out = ssh_once(120);
   }
-  close(pfd[1]);
-  CHECK(r, wait_for(m, "An agent presents the key", 300), "the console asks for approval and shows the agent's key");
-  m.send("y\r", 5);
-  std::string out;
-  fcntl(pfd[0], F_SETFL, O_NONBLOCK);
-  auto end = Clock::now() + std::chrono::seconds(300);
-  while (Clock::now() < end) {
-    char b[4096];
-    ssize_t n = read(pfd[0], b, sizeof b);
-    if (n > 0) out.append(b, (size_t)n);
-    int st;
-    if (waitpid(pid, &st, WNOHANG) == pid) { while ((n = read(pfd[0], b, sizeof b)) > 0) out.append(b, (size_t)n); break; }
-    m.pump(1);
-  }
-  close(pfd[0]);
+  CHECK(r, found(rendered(m.buf), "An agent presents the key"), "the console asked for approval and showed the agent's key");
   std::string one;
   for (char c : out) one += c == '\n' ? '|' : c;
   say("agent command output: " + one);
   CHECK(r, out.find("AGENT-IN") != std::string::npos && out.find("uid=0(root)") != std::string::npos, "the approved agent runs `id` as root over ssh");
   m.send("\r", 5);   // Enter stops the listener
+  if (!r.pass) {   // what sshd says about the refused session, for whoever reads this log
+    m.send("echo SSHD-\"LOG\"; tail -n 12 /var/db/daemonarchy/remote-debug/sshd.log; echo SSHD-\"END\"\r", 8);
+    wait_for(m, "\nSSHD-END\n", 60);
+    say("sshd.log: " + between(rendered(m.buf), "SSHD-LOG", "SSHD-END"));
+  }
   return r.pass;
 }
 
