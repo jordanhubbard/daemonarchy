@@ -24,7 +24,7 @@ std::string firmware_package(const std::string &image);
 struct FirmwareFinding {
   FirmwareRequest request;
   std::string description;   // the chip as the kernel names it
-  enum State { Present, Missing, FoundElsewhere, Installed } state = Missing;
+  enum State { Present, Missing, FoundElsewhere } state = Missing;
   std::string where;         // the file, or the media copy
   std::string message;       // plain words for the person
 };
