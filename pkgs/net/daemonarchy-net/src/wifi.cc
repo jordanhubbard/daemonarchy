@@ -109,8 +109,17 @@ std::string Wifi::create(const std::string &radio, const std::string &country) {
     RunResult r;
     if (!country.empty()) r = h_.run({"ifconfig", "wlan0", "create", "wlandev", radio, "country", country}, 20);
     if (country.empty() || !r.ok()) {
-      if (!country.empty()) log_.line("create wlan0 with country " + country + " failed (" + trim(r.out) + "); trying without");
-      r = h_.run({"ifconfig", "wlan0", "create", "wlandev", radio}, 20);
+      if (!country.empty()) {
+        log_.line("create wlan0 with country " + country + " failed (" + trim(r.out) + "); trying without");
+        // the interface may exist although ifconfig complained (a missing /etc/regdomain.xml makes it exit non-zero after creating it)
+        if (net.wlan_parent("wlan0") == radio) r.status = 0;
+        else { h_.run({"ifconfig", "wlan0", "destroy"}, 10); r = RunResult(); }
+      }
+      if (!r.ok()) r = h_.run({"ifconfig", "wlan0", "create", "wlandev", radio}, 20);
+    }
+    if (!r.ok() && net.wlan_parent("wlan0") == radio) {
+      log_.line("ifconfig wlan0 create reported \"" + trim(r.out) + "\" but wlan0 exists on " + radio + "; continuing");
+      r.status = 0;
     }
     if (!r.ok()) { log_.line("create wlan0 on " + radio + ": " + trim(r.out)); return "Could not create the Wi-Fi interface on " + radio + "."; }
   } else if (!country.empty()) {

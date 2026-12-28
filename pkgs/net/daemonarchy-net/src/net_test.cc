@@ -532,6 +532,30 @@ static void wifi_env(FakeHost &h, const Paths &p) {
   };
 }
 
+static void test_wifi_create_tolerates_regdomain_complaint() {
+  // ifconfig creates wlan0 but exits non-zero when /etc/regdomain.xml is missing ("missing or corrupted regdomain database"): the radio is usable.
+  Paths p = paths_in(tmpdir());
+  FakeHost h;
+  wifi_env(h, p);
+  h.hooks["ifconfig wlan0 create"] = [&h](const std::vector<std::string> &a) {
+    FakeIf f; f.name = "wlan0"; f.parent = a[4]; f.link = "no carrier";
+    h.ifs["wlan0"] = f;
+    h.sysctls["net.wlan.0.%parent"] = a[4];
+    RunResult r; r.status = 1; r.out = "wlan0: Ethernet address: 00:98:9a:98:96:97\nifconfig: missing or corrupted regdomain database\n";
+    return r;
+  };
+  Log log(p.log);
+  Wifi w(h, p, log);
+  CHECK_EQ(w.create("rtw880", "US"), "");
+  CHECK_EQ(w.create("rtw880", ""), "");
+  // a real failure (no interface appears) is still reported
+  FakeHost h2;
+  wifi_env(h2, p);
+  h2.hooks["ifconfig wlan0 create"] = [](const std::vector<std::string> &) { RunResult r; r.status = 1; r.out = "ifconfig: SIOCIFCREATE2 (wlan0): Device not configured\n"; return r; };
+  Wifi w2(h2, p, log);
+  CHECK_EQ(w2.create("rtw880", ""), "Could not create the Wi-Fi interface on rtw880.");
+}
+
 static void test_wifi_join_and_profile() {
   std::string root = tmpdir();
   Paths p = paths_in(root);
@@ -830,6 +854,7 @@ int main() {
   run_test("test_netselect_t2_never_candidate", test_netselect_t2_never_candidate);
   run_test("test_t2link", test_t2link);
   run_test("test_wifi_pure", test_wifi_pure);
+  run_test("test_wifi_create_tolerates_regdomain_complaint", test_wifi_create_tolerates_regdomain_complaint);
   run_test("test_wifi_join_and_profile", test_wifi_join_and_profile);
   run_test("test_firmware", test_firmware);
   run_test("test_wifi_prepare_without_radio_names_the_chip", test_wifi_prepare_without_radio_names_the_chip);
