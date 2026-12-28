@@ -51,9 +51,9 @@ int main() {
   }
   // login.conf: only the lang line changes
   {
-    put(root + "/etc/login.conf", "default:\\\n\t:charset=UTF-8:\\\n\t:lang=C.UTF-8:\\\n\t:umask=022:\n");
+    put(root + "/etc/login.conf", "default:\\\n\t:charset=UTF-8:\\\n\t:lang=C.UTF-8:\\\n\t:umask=022:\nrussian:\\\n\t:lang=ru_RU.UTF-8:\\\n\t:tc=default:\n");
     CHECK(set_login_lang(root, "de_DE.UTF-8"));
-    CHECK(slurp(root + "/etc/login.conf") == "default:\\\n\t:charset=UTF-8:\\\n\t:lang=de_DE.UTF-8:\\\n\t:umask=022:\n");
+    CHECK(slurp(root + "/etc/login.conf") == "default:\\\n\t:charset=UTF-8:\\\n\t:lang=de_DE.UTF-8:\\\n\t:umask=022:\nrussian:\\\n\t:lang=ru_RU.UTF-8:\\\n\t:tc=default:\n");   // only the default class
     put(root + "/etc/nolang", "default:\\\n\t:umask=022:\n");
     CHECK(!set_login_lang(root + "/nowhere", "de_DE.UTF-8"));
   }

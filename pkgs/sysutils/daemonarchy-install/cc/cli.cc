@@ -211,9 +211,10 @@ static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *e
       // Unattended: the answers file, not the screens, says everything; nothing is asked and a question that would have been ends the install.
       bool unattended = false;
       Json file_answers;
+      std::string answers_disk;      // the drive the answers came from: never the install target
       if (!answers_spec.empty()) {
         std::string text;
-        if (load_answers_text(answers_spec, &text)) {
+        if (load_answers_text(answers_spec, &text, CidataEnv(), http_get, &answers_disk)) {
           std::vector<std::string> notes;
           file_answers = parse_answers(text, &notes);
           for (auto &n : notes) fprintf(err, "answers: %s is read and ignored\n", n.c_str());
@@ -242,7 +243,7 @@ static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *e
         }
         if (!sources.empty() && !file_answers.find("sources")) file_answers.set("sources", jarr(sources));
         if (!trusted_keys.empty() && !file_answers.find("trusted_keys")) file_answers.set("trusted_keys", jarr(trusted_keys));
-        Resolved r = resolve_answers(file_answers, disks, profiles, arch);
+        Resolved r = resolve_answers(file_answers, disks, profiles, arch, answers_disk.empty() ? std::vector<std::string>{} : std::vector<std::string>{answers_disk});
         file_answers = r.config;
         if (!r.profile.id.empty()) { chosen_copy = r.profile; chosen = &chosen_copy; }
       } else if (!catalog.empty() || !manifest.empty()) {          // an explicit catalog file, or a named manifest, replaces the menu

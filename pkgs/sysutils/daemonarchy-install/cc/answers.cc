@@ -172,12 +172,17 @@ Json parse_answers(const std::string &text, std::vector<std::string> *notes, con
   return c;
 }
 
-Resolved resolve_answers(Json a, const std::vector<Disk> &disks, const std::vector<Profile> &profiles, const std::string &arch) {
+Resolved resolve_answers(Json a, const std::vector<Disk> &disks, const std::vector<Profile> &profiles, const std::string &arch,
+                         const std::vector<std::string> &exclude) {
   Resolved r;
   const Json *d = a.find("disk");
   std::string disk = d && d->is(Json::String) ? d->s : "";
   std::vector<std::string> freed;
-  for (auto &x : disks) if (!x.in_use() && !x.is_install_medium) freed.push_back(x.name);
+  for (auto &x : disks) {
+    bool never = x.name.rfind("cd", 0) == 0 || x.name.rfind("md", 0) == 0;
+    for (auto &e : exclude) if (e == x.name) never = true;
+    if (!x.in_use() && !x.is_install_medium && !never) freed.push_back(x.name);
+  }
   if (disk.empty() || disk == "auto") {
     if (freed.size() != 1) {
       std::string l;
@@ -234,13 +239,31 @@ CidataEnv::CidataEnv()
     : exists(real_exists),
       run([](const std::vector<std::string> &argv) { std::string out; return run_capture(argv, nullptr, &out); }),
       read(real_read),
+      output([](const std::vector<std::string> &argv) { std::string out; return run_capture(argv, nullptr, &out) == 0 ? out : std::string(); }),
       make_dir([]() -> std::string {
         char tmpl[] = "/tmp/cidata.XXXXXX";
         return mkdtemp(tmpl) ? tmpl : "";
       }),
       remove_dir([](const std::string &d) { rmdir(d.c_str()); }) {}
 
-bool read_cidata(const CidataEnv &env, std::string *text) {
+namespace {
+// "msdosfs/CIDATA  N/A  nda2p1" in geom label status: the disk under the label
+std::string disk_of_label(const CidataEnv &env, const std::string &label) {
+  std::istringstream in(env.output ? env.output({"geom", "label", "status"}) : std::string());
+  std::string line;
+  while (std::getline(in, line)) {
+    std::istringstream w(line);
+    std::string name, status, comp;
+    if (!(w >> name >> status >> comp) || name != label) continue;
+    size_t p = comp.rfind('p');
+    if (p != std::string::npos && p > 0 && comp.find_first_not_of("0123456789", p + 1) == std::string::npos && p + 1 < comp.size()) comp.erase(p);
+    return comp;
+  }
+  return "";
+}
+}  // namespace
+
+bool read_cidata(const CidataEnv &env, std::string *text, std::string *disk) {
   // the volume's label is its device node under /dev/<filesystem>/ (geom label), whichever of the three formats it was made as
   static const struct { const char *node, *type; } kinds[] = {{"/dev/msdosfs/CIDATA", "msdosfs"}, {"/dev/iso9660/CIDATA", "cd9660"}, {"/dev/ufs/CIDATA", "ufs"}};
   for (auto &k : kinds) {
@@ -255,14 +278,15 @@ bool read_cidata(const CidataEnv &env, std::string *text) {
     env.run({"umount", dir});
     env.remove_dir(dir);
     if (!ok) throw ConfigError(std::string("CIDATA: the drive has no ") + ANSWERS_NAME);
+    if (disk) *disk = disk_of_label(env, std::string(k.type == std::string("cd9660") ? "iso9660" : k.type) + "/CIDATA");
     return true;
   }
   return false;
 }
 
-bool load_answers_text(const std::string &spec, std::string *text, const CidataEnv &env, const HttpGet &get) {
+bool load_answers_text(const std::string &spec, std::string *text, const CidataEnv &env, const HttpGet &get, std::string *cidata_disk) {
   if (spec == "cidata" || spec == "auto") {
-    if (read_cidata(env, text)) return true;
+    if (read_cidata(env, text, cidata_disk)) return true;
     if (spec == "auto") return false;
     throw ConfigError("CIDATA: no drive with that label is attached");
   }

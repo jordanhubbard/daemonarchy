@@ -142,7 +142,7 @@ bool set_login_lang(const std::string &root, const std::string &locale) {
   if (!read_file(path, &text)) return false;
   std::regex re("(^|\n)([ \t]*:lang=)[^:\n]*(:)");
   if (!std::regex_search(text, re)) return false;
-  return write_atomic(path, std::regex_replace(text, re, "$1$2" + locale + "$3"));
+  return write_atomic(path, std::regex_replace(text, re, "$1$2" + locale + "$3", std::regex_constants::format_first_only));   // the default class is the first; the language classes after it keep theirs
 }
 
 std::string welcome_text(const Answers &a) {
