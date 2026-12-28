@@ -145,6 +145,11 @@ PATH="${_tp#:}:/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:/usr/local/sbin"; LD
 done
 export PATH LD_LIBRARY_PATH
 """
+    if not [t for t in ctx.attr.tools if t.label.name == "autoconf"]:
+        # Maintainer mode off: a source tree whose file times make `make` think configure.ac or aclocal.m4 is newer than its outputs (shards,
+        # extraction, patches) must not re-run aclocal-1.16 and friends. Variables in MAKEFLAGS override the Makefile's own. A recipe that
+        # regenerates the build system (tools = AUTOTOOLS) runs the real tools.
+        p += 'MAKEFLAGS="${MAKEFLAGS:+$MAKEFLAGS }-- ACLOCAL=: AUTOMAKE=: AUTOCONF=: AUTOHEADER=: AUTORECONF=:"; export MAKEFLAGS\n'
     if hasattr(ctx.attr, "_buildtools"):
         # The one guard kept: each packaged build tool resolves into a declared root, never to the worker's copy.
         p += """for _t in cmake meson ninja gmake pkgconf pkg-config python3 patchelf; do
