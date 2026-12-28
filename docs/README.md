@@ -6,13 +6,13 @@ reference); the newcomer's overview is root `README.md`. This index makes the re
 reachable without changing its historical scope.
 
 The current release is **1.6.2**: start with its
-[release notes](release-1.6.1.md) and the [getting-started guide](getting-started.md).
+[release notes](release-1.6.2.md) and the [getting-started guide](getting-started.md).
 Its published identity is recorded in
 [`release/current.json`](../release/current.json); documents dated or named for
 another version are historical records.
 
+- [Daemonarchy 1.6.2 release notes](release-1.6.2.md) and its [plan](roadmap/release-1.6.2.md)
 - [Daemonarchy 1.6.1 release notes](release-1.6.1.md) and its [plan](roadmap/release-1.6.1.md)
-- [1.6.2 plan: the daemonarchy-base image and the post-1.6.1 fixes](roadmap/release-1.6.2.md) (planned, not released)
 - [1.7 plan: Bazel, Nix and Docker, and a departure from FreeBSD](roadmap/release-1.7.0.md)
 - [Daemonarchy 1.5.1 release notes](release-1.5.1.md)
 - [Daemonarchy 1.5.0 release notes](release-1.5.0.md)
