@@ -12,8 +12,8 @@ compiles the few srcref sources once with the host C++ compiler (`c++`, which th
 The only host tools a fetch uses are that compiler, patch(1) and, for git kinds, git; tar(1) for bazel_archive and zig_deps as before.
 """
 
-def _run(rctx, argv, what, timeout = 7200):
-    res = rctx.execute([str(a) for a in argv], timeout = timeout)
+def _run(rctx, argv, what, timeout = 7200, env = {}):
+    res = rctx.execute([str(a) for a in argv], timeout = timeout, environment = env)
     if res.return_code != 0:
         fail("source_ref %s: %s failed:\n%s%s" % (rctx.name, what, res.stdout, res.stderr))
     return res.stdout.strip()
@@ -33,11 +33,11 @@ def _acquire(rctx, tool, meta):
             typ = "tar"
         if meta.get("tar_extract"):
             # tar(1) keeps file names as bytes; Bazel's extractor (Java) cannot create a name that is not valid UTF-8 (the Go tree's
-            # test/fixedbugs/issue27836.dir), whatever the worker's locale.
+            # test/fixedbugs/issue27836.dir), bsdtar needs the C locale to write such a name.
             prefix = meta.get("strip_prefix", "")
             strip = len([p for p in prefix.split("/") if p]) if prefix else 0
             rctx.execute(["mkdir", "-p", "tree"])
-            _run(rctx, [rctx.which("tar"), "-xf", archive, "-C", "tree", "--strip-components=%d" % strip], "tar extract", 3600)
+            _run(rctx, [rctx.which("tar"), "-xf", archive, "-C", "tree", "--strip-components=%d" % strip], "tar extract", 3600, {"LC_ALL": "C"})
         else:
             rctx.extract(archive, output = "tree", stripPrefix = meta.get("strip_prefix", ""), type = typ)
         rctx.delete("dl")
