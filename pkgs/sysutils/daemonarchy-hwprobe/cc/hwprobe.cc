@@ -571,7 +571,7 @@ DiskScan scan_disk(const std::string &path, uint32_t sector) {
     uint64_t backup = le64(h + 32), entries_lba = le64(h + 72);
     uint32_t n = le32(h + 80), esz = le32(h + 84);
     std::string tail;
-    if (!(backup && backup * S + S <= dev.size && dev.read(backup * S, 8, tail) && at(tail, 0, "EFI PART", 8))) sc.corrupt_backup = true;
+    if (!(backup == dev.size / S - 1 && dev.read(backup * S, 8, tail) && at(tail, 0, "EFI PART", 8))) sc.corrupt_backup = true;   // the backup header belongs in the last sector (a grown disk leaves it behind)
     if (n > 0 && n <= 4096 && esz >= 128 && esz <= 1024) {
       std::string ents;
       if (dev.read(entries_lba * S, (size_t)n * esz, ents)) {
