@@ -77,7 +77,9 @@ int main() {
   {
     CHECK(throws<ConfigError>([] { parse_answers("encrypt_installation=true\n"); }, "encryption is not available"));
     CHECK(throws<ConfigError>([] { parse_answers("install_mode=partition\n"); }, "whole_disk"));
-    CHECK(throws<ConfigError>([] { parse_answers("net_mode=wifi\n"); }, "wired"));
+    CHECK(throws<ConfigError>([] { parse_config(parse_answers("disk=nda0\nprofile=base\nnet_mode=wifi\n")); }, "radio"));
+    CHECK(throws<ConfigError>([] { parse_config(parse_answers("disk=nda0\nprofile=base\nnet_mode=wifi\nnet_if=iwlwifi0\nwifi_ssid=-x\n")); }, "wifi_ssid"));
+    CHECK(throws<ConfigError>([] { parse_config(parse_answers("disk=nda0\nprofile=base\nnet_mode=wifi\nnet_if=iwlwifi0\nwifi_ssid=Home\nwifi_psk=short\n")); }, "wifi_psk"));
     CHECK(throws<ConfigError>([] { parse_answers("flavour=vanilla\n"); }, "unknown key flavour"));
     CHECK(throws<ConfigError>([] { parse_answers("disk=nda0\ndisk=nda1\n"); }, "given twice"));
     CHECK(throws<ConfigError>([] { parse_answers("just some words\n"); }, "line 1"));

@@ -19,8 +19,10 @@ struct Account {
 };
 
 struct Network {
-  std::string mode = "dhcp", interface, address, gateway;
+  std::string mode = "dhcp", interface, address, gateway;   // mode wifi: interface is the radio (iwlwifi0, ...)
   std::vector<std::string> dns;
+  std::string wifi_ssid, wifi_psk, wifi_country;              // wifi: the network the installed system joins; the psk is empty for an open one
+  bool wifi_hidden = false;
 };
 
 struct CrashReporting {
