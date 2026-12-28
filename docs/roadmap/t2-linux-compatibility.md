@@ -5042,6 +5042,73 @@ AI checks still report the existing BOOT-001 prerequisite, stale lock and
 receipt gates (three failures, two skips). These checks are not passing release
 or application acceptance.
 
+## Measured PCM geometry, S24 containers and six-channel layout, 2026-12-27
+
+The physical channel failure exposed an ABI mismatch hidden by an unchanged
+80-byte `snd_pcm_hardware` size. The pinned Linux headers include `subformats`
+at byte 16; the following rate and channel fields start four bytes later than
+the adapter assumed. All fourteen hardware fields now have named offsets and
+header assertions. Synthetic hardware advertises a nonzero subformat and rate
+mask so those fields cannot accidentally substitute for rates or channels.
+
+Linux `S24_LE` stores signed 24-bit samples in four-byte containers, while the
+native sound format of that name uses packed three-byte samples. The bridge
+advertises native S32 and uses a wired shadow ring with explicit signed scaling
+for this Linux format. Playback conversion runs under the channel lock after
+native feeding and again after foreign prepare; capture conversion runs before
+native period notification. Conversion performs no allocation or sleeping
+foreign call. Foreign DMA ownership remains separate from the native shadow.
+The native ring uses the logical foreign buffer size and aggregates whole Linux
+periods into legal native fragments; the Linux one-frame period remains intact.
+
+Cold physical trials with that geometry correction successfully created the
+Bridge Loopback and Codec Input channels, then failed the six-channel Speaker
+channel in native format negotiation. Native sound's default matrix normalizes
+six channels to 5.1, whereas the bridge advertised six channels without an LFE.
+An explicit channel matrix now preserves that advertised 6.0 layout. This fixes
+native layout negotiation; it does not establish Apple's physical speaker
+routing, calibration or equalization.
+
+The first geometry build passed all 34 native tests and native ASan/UBSan and
+TSan checks for packing/fragment arithmetic and PCI/ALSA integration. Packing
+vectors cover signs, extrema, padding, unaligned access and in-place conversion.
+The updated matrix/fixture build passed on the native FreeBSD worker. Its ALSA
+provider is
+`6f527df8171782831cd56cf595846e6d94d48a0b9407e07bafa7bf458679fca7`.
+A fresh KVM guest passes native DSP exact-byte tests for stereo S16 (65,536
+bytes), stereo S24-in-32 (65,536 bytes), and six-channel S24-in-32 (65,520
+frame-aligned bytes), including XRUN/suspend propagation, reopen, open-DSP
+unload refusal and close/exit cleanup. The fixture observes the foreign
+playback sink; it is not an end-to-end capture-direction test.
+
+The complete guest regression also passes PCI/IRQ/ACPI/device links, USB,
+process memory copies, native DMA/WC mappings and debugfs, through final provider
+unload. The pristine guest image remains
+`0da1d1aa4c6b85b0a1a25c2f9cddf397f6894004f94c5323fba8b89b98d8b7e7`
+after execution; raw serial evidence is
+`9d6cfbfca03167245f2cf77bc74685de74cd8104e39c665ce36a516f7eaa8a2a`,
+validated without stream normalization.
+
+On the physical Mac, all four real initializers return zero, all five T2 PCM
+streams register, and the hardware harness reports ready. The new Speaker DSP
+opens successfully and negotiates native S32 stereo at 48 kHz through the
+six-channel hardware matrix. A bounded, quiet calibration playback does not
+complete; native sound reports stalled draining. Unload subsequently refuses
+with busy status, including after the virtual USB controller detaches. Both
+failed cleanup attempts are retained, and a reboot into the persistent default
+environment completed; the original kernel hash and default environment were
+verified. Successful publication/open is qualified; audible
+speakers, sustained playback, cleanup after playback, headphone output and
+camera capture remain open. No successful physical calibration is claimed.
+
+The 106-file private geometry checkpoint retains both native builds, the
+passing guest and its raw serial stream, physical phases, failed playback and
+cleanup, source snapshots and artifact identities. Its SHA-256 is
+`9b0f0f891012b28f9600979b564761da4966695d67a773152bd88b941bd09f8d`.
+The archive and native artifacts are retained on the native worker; final
+source/documentation verification is separate. This is 1.7 monorepo work;
+no sibling repository, 1.6.x release branch or upstream mirror change applies.
+
 ## Native build artifact identities
 
 SHA-256 of the initial 2026-12-25 unsigned native module outputs (build evidence only;

@@ -33,6 +33,8 @@ struct native_pcm {
     struct linuxdrv_alsa_stream *stream;
     struct pcm_channel *channel;
     struct snd_dbuf *buffer;
+    void *foreign_buffer,*shadow;
+    int capture;
     struct linuxdrv_pcm_caps linux_caps;
     struct linuxdrv_pcm_params params;
     struct pcmchan_caps caps;
@@ -154,6 +156,7 @@ static void *channel_init(kobj_t obj,void *arg,struct snd_dbuf *buffer,
 {
     struct native_pcm *n=arg;
     uint64_t frame_bytes,period_frames,buffer_frames,physical;
+    uint32_t native_blocks;
     size_t size;
     void *address;
     uint32_t afmt;
@@ -167,6 +170,7 @@ static void *channel_init(kobj_t obj,void *arg,struct snd_dbuf *buffer,
     if(n->linux_caps.formats & (1ULL<<2)) { n->params.format=2; afmt=AFMT_S16_LE; n->params.sample_bits=16; }
     else if(n->linux_caps.formats & (1ULL<<10)) { n->params.format=10; afmt=AFMT_S32_LE; n->params.sample_bits=32; }
     else if(n->linux_caps.formats & (1ULL<<14)) { n->params.format=14; afmt=AFMT_F32_LE; n->params.sample_bits=32; }
+    else if(n->linux_caps.formats & (1ULL<<6)) { n->params.format=6; afmt=AFMT_S32_LE; n->params.sample_bits=32; }
     else goto fail;
     n->params.channels=n->linux_caps.channels_min;
     n->params.rate=n->linux_caps.rate_min;
@@ -177,8 +181,11 @@ static void *channel_init(kobj_t obj,void *arg,struct snd_dbuf *buffer,
     buffer_frames=n->linux_caps.buffer_bytes_max/frame_bytes;
     period_frames=(n->linux_caps.period_bytes_min+frame_bytes-1)/frame_bytes;
     if(!period_frames || period_frames>=buffer_frames || buffer_frames%period_frames ||
-        period_frames*frame_bytes<16 || period_frames*frame_bytes>n->linux_caps.period_bytes_max) goto fail;
+        period_frames*frame_bytes>n->linux_caps.period_bytes_max) goto fail;
     n->params.buffer_frames=buffer_frames; n->params.period_frames=period_frames;
+    stage="native fragment geometry";
+    error=linuxdrv_alsa_native_fragment(&n->params,&n->period_bytes,&native_blocks);
+    if(error)goto fail;
     stage="hardware parameters";
     error=linuxdrv_alsa_stream_configure(n->stream,&n->params);
     if(error) goto fail;
@@ -186,15 +193,21 @@ static void *channel_init(kobj_t obj,void *arg,struct snd_dbuf *buffer,
     error=linuxdrv_alsa_stream_buffer(n->stream,&address,&physical,&size);
     if(error) goto fail;
     (void)physical;
-    n->buffer=buffer; n->channel=channel;
-    n->period_bytes=period_frames*frame_bytes; n->buffer_bytes=size;
+    if(size<buffer_frames*frame_bytes) { error=-22;goto fail; }
+    n->buffer=buffer; n->channel=channel;n->foreign_buffer=address;
+    n->buffer_bytes=(uint32_t)(buffer_frames*frame_bytes);
+    n->capture=linuxdrv_alsa_stream_direction(n->stream)==LINUXDRV_PCM_CAPTURE;
+    /* Linux S24_LE uses four bytes with the signed sample in the low 24 bits.
+     * sound(4)'s S24_LE is packed into three bytes. Use an explicit wired S32
+     * shadow and scale samples, preserving the common four-byte frame stride. */
+    if(n->params.format==6)n->shadow=malloc(n->buffer_bytes,M_LINUXDRV_PCM,M_WAITOK|M_ZERO);
     n->formats[0]=SND_FORMAT(afmt,n->params.channels,0); n->formats[1]=0;
     n->caps.minspeed=n->params.rate; n->caps.maxspeed=n->params.rate;
     n->caps.fmtlist=n->formats; n->caps.caps=0;
     stage="native buffer setup";
-    error=sndbuf_setup(buffer,address,n->buffer_bytes);if(error) goto fail;
+    error=sndbuf_setup(buffer,n->shadow ? n->shadow : address,n->buffer_bytes);if(error) goto fail;
     stage="native buffer resize";
-    error=sndbuf_resize(buffer,buffer_frames/period_frames,n->period_bytes);if(error) goto fail;
+    error=sndbuf_resize(buffer,native_blocks,n->period_bytes);if(error) goto fail;
     linuxdrv_alsa_stream_set_cookie(n->stream,n);
     return n;
 fail:
@@ -203,6 +216,8 @@ fail:
         n->linux_caps.channels_min,(uintmax_t)n->linux_caps.period_bytes_min,
         (uintmax_t)n->linux_caps.period_bytes_max,(uintmax_t)n->linux_caps.buffer_bytes_max);
     (void)linuxdrv_alsa_stream_close(n->stream);
+    if(n->shadow) { free(n->shadow,M_LINUXDRV_PCM);n->shadow=NULL; }
+    n->foreign_buffer=NULL;
     n->channel=NULL; n->buffer=NULL;
     return NULL;
 }
@@ -213,11 +228,21 @@ static int channel_free(kobj_t obj,void *arg)
     (void)obj;
     linuxdrv_alsa_stream_set_cookie(n->stream,NULL);
     error=linuxdrv_alsa_stream_close(n->stream);
+    /* The native shadow is never given to Linux. sound(4) destroys this
+     * channel even if close fails; common card cleanup retains any foreign
+     * DMA/code ownership needed to retry that close. */
+    if(n->shadow) { free(n->shadow,M_LINUXDRV_PCM);n->shadow=NULL; }
+    n->foreign_buffer=NULL;
     n->channel=NULL;
     return error<0 ? -error : error;
 }
 static int channel_setformat(kobj_t obj,void *arg,uint32_t format)
-{ struct native_pcm *n=arg; (void)obj; return format==n->formats[0] ? 0 : EINVAL; }
+{
+    struct native_pcm *n=arg;(void)obj;
+    if(format==n->formats[0])return 0;
+    device_printf(n->dev,"native format mismatch requested=%#x supported=%#x\n",format,n->formats[0]);
+    return EINVAL;
+}
 static uint32_t channel_setspeed(kobj_t obj,void *arg,uint32_t rate)
 { struct native_pcm *n=arg; (void)obj; (void)rate; return n->params.rate; }
 static uint32_t channel_setblocksize(kobj_t obj,void *arg,uint32_t bytes)
@@ -227,6 +252,14 @@ static int channel_trigger(kobj_t obj,void *arg,int command)
     struct native_pcm *n=arg;
     int error,owned;
     (void)obj;
+    /* The sound engine has just filled the native hard ring. Convert while
+     * preserving its channel lock; this path neither calls Linux nor sleeps. */
+    if(n->shadow && !n->capture && command==PCMTRIG_EMLDMAWR) {
+        error=linuxdrv_alsa_s24_copy(n->foreign_buffer,n->shadow,n->buffer_bytes,0);
+        KASSERT(!error,("linuxdrv invalid playback conversion span"));
+        if(error)return -error;
+    }
+    if(command==PCMTRIG_EMLDMAWR || command==PCMTRIG_EMLDMARD)return 0;
     error=linuxdrv_alsa_stream_retain(n->stream);
     if(error) return -error;
     if(command==PCMTRIG_START)n->last_pointer=0;
@@ -236,6 +269,11 @@ static int channel_trigger(kobj_t obj,void *arg,int command)
     if(command==PCMTRIG_START) {
         CHN_LOCK(n->channel);error=dead_clients(n->channel) ? -EIO : 0;CHN_UNLOCK(n->channel);
         if(!error)error=linuxdrv_alsa_stream_prepare(n->stream);
+        if(!error && n->shadow && !n->capture) {
+            CHN_LOCK(n->channel);
+            error=linuxdrv_alsa_s24_copy(n->foreign_buffer,n->shadow,n->buffer_bytes,0);
+            CHN_UNLOCK(n->channel);
+        }
         if(!error)error=linuxdrv_alsa_stream_commit(n->stream,n->params.buffer_frames);
         if(!error) error=linuxdrv_alsa_stream_trigger(n->stream,1);
     } else if(command==PCMTRIG_STOP || command==PCMTRIG_ABORT) {
@@ -258,11 +296,19 @@ static uint32_t channel_getptr(kobj_t obj,void *arg)
 }
 static struct pcmchan_caps *channel_getcaps(kobj_t obj,void *arg)
 { struct native_pcm *n=arg; (void)obj; return &n->caps; }
+static struct pcmchan_matrix *channel_getmatrix(kobj_t obj,void *arg,uint32_t format)
+{
+    struct native_pcm *n=arg;(void)obj;
+    /* The default channel method normalizes six channels to 5.1. Preserve
+     * the explicitly advertised layout, including a six-channel 6.0 ring. */
+    return format==n->formats[0] ? feeder_matrix_format_map(format) : NULL;
+}
 static kobj_method_t binary_pcm_methods[]={
     KOBJMETHOD(channel_init,channel_init), KOBJMETHOD(channel_free,channel_free),
     KOBJMETHOD(channel_setformat,channel_setformat), KOBJMETHOD(channel_setspeed,channel_setspeed),
     KOBJMETHOD(channel_setblocksize,channel_setblocksize), KOBJMETHOD(channel_trigger,channel_trigger),
-    KOBJMETHOD(channel_getptr,channel_getptr), KOBJMETHOD(channel_getcaps,channel_getcaps), KOBJMETHOD_END
+    KOBJMETHOD(channel_getptr,channel_getptr), KOBJMETHOD(channel_getcaps,channel_getcaps),
+    KOBJMETHOD(channel_getmatrix,channel_getmatrix),KOBJMETHOD_END
 };
 CHANNEL_DECLARE(binary_pcm);
 static int pcm_native_attach(device_t dev)
@@ -384,8 +430,14 @@ static void native_period_now(struct linuxdrv_alsa_stream *stream,void *cookie)
     if(n && n->channel) {
         uint64_t frames;
         CHN_LOCK(n->channel);
-        if(!linuxdrv_alsa_stream_period_position(stream,&frames))
+        if(!linuxdrv_alsa_stream_period_position(stream,&frames)) {
             n->last_pointer=(uint32_t)(frames*n->params.channels*(n->params.sample_bits/8));
+            if(n->shadow && n->capture) {
+                int error=linuxdrv_alsa_s24_copy(n->shadow,n->foreign_buffer,n->buffer_bytes,1);
+                KASSERT(!error,("linuxdrv invalid capture conversion span"));
+                (void)error;
+            }
+        }
         CHN_UNLOCK(n->channel);
         chn_intr(n->channel);
     }

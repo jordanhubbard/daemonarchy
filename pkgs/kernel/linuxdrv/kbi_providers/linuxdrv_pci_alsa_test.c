@@ -64,9 +64,10 @@ static int pcm_open(void *s)
     void *r = ldrv_ptr(s,LDRV_ABI_SND_PCM_SUBSTREAM_RUNTIME);
     void *hw = (uint8_t *)r + LDRV_ABI_SND_PCM_RUNTIME_HW;
     assert(ldrv_ptr(s,LDRV_ABI_SND_PCM_SUBSTREAM_PRIVATE_DATA) == (void *)(uintptr_t)0x1234);
-    ldrv_w64(hw,8,1ULL<<2); ldrv_w32(hw,20,48000); ldrv_w32(hw,24,48000);
-    ldrv_w32(hw,28,2); ldrv_w32(hw,32,2); ldrv_w64(hw,40,sizeof(dma));
-    ldrv_w64(hw,48,256); ldrv_w64(hw,56,4096);
+    ldrv_w32(hw,LDRV_ABI_SND_PCM_HARDWARE_SUBFORMATS,1); ldrv_w32(hw,LDRV_ABI_SND_PCM_HARDWARE_RATES,128);
+    ldrv_w64(hw,LDRV_ABI_SND_PCM_HARDWARE_FORMATS,1ULL<<2); ldrv_w32(hw,LDRV_ABI_SND_PCM_HARDWARE_RATE_MIN,48000); ldrv_w32(hw,LDRV_ABI_SND_PCM_HARDWARE_RATE_MAX,48000);
+    ldrv_w32(hw,LDRV_ABI_SND_PCM_HARDWARE_CHANNELS_MIN,2); ldrv_w32(hw,LDRV_ABI_SND_PCM_HARDWARE_CHANNELS_MAX,2); ldrv_w64(hw,LDRV_ABI_SND_PCM_HARDWARE_BUFFER_BYTES_MAX,sizeof(dma));
+    ldrv_w64(hw,LDRV_ABI_SND_PCM_HARDWARE_PERIOD_BYTES_MIN,256); ldrv_w64(hw,LDRV_ABI_SND_PCM_HARDWARE_PERIOD_BYTES_MAX,4096);
     return 0;
 }
 static int pcm_close(void *s) { (void)s; return close_error; }

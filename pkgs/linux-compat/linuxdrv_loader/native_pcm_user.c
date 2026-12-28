@@ -17,6 +17,8 @@
 #include <string.h>
 #include <unistd.h>
 #include "native_pcm_test.h"
+static int native_format=AFMT_S16_LE;
+static unsigned native_channels=2;
 static struct pcm_test_result snapshot(void)
 {
     struct pcm_test_result s;size_t n=sizeof(s);
@@ -84,11 +86,13 @@ static void fault_cycle(const char *path,int fault)
 {
     struct pcm_test_result state;audio_buf_info space;
     unsigned char bytes[8192]={0};unsigned tries;int fd,trigger=0,fragment=(32<<16)|12;
+    size_t frame_bytes=native_channels*(native_format==AFMT_S32_LE ? 4U : 2U);
+    size_t length=sizeof(bytes)-sizeof(bytes)%frame_bytes;
     fd=open(path,O_WRONLY);if(fd<0)err(1,"open fault-test DSP");
-    exact_ioctl(fd,SNDCTL_DSP_SETFMT,AFMT_S16_LE);
-    exact_ioctl(fd,SNDCTL_DSP_CHANNELS,2);exact_ioctl(fd,SNDCTL_DSP_SPEED,48000);
+    exact_ioctl(fd,SNDCTL_DSP_SETFMT,native_format);
+    exact_ioctl(fd,SNDCTL_DSP_CHANNELS,(int)native_channels);exact_ioctl(fd,SNDCTL_DSP_SPEED,48000);
     if(ioctl(fd,SNDCTL_DSP_SETFRAGMENT,&fragment)<0 || ioctl(fd,SNDCTL_DSP_SETTRIGGER,&trigger)<0)err(1,"fault test setup");
-    if(write(fd,bytes,sizeof(bytes))!=(ssize_t)sizeof(bytes))err(1,"fault test prefill");
+    if(write(fd,bytes,length)!=(ssize_t)length)err(1,"fault test prefill");
     trigger=PCM_ENABLE_OUTPUT;if(ioctl(fd,SNDCTL_DSP_SETTRIGGER,&trigger)<0)err(1,"fault test start");
     for(tries=0;tries<3000;tries++) { state=snapshot();if(state.running)break;usleep(1000); }
     if(tries==3000)errx(1,"fault %d DSP did not start: starts=%u stops=%u fault=%u",fault,state.starts,state.stops,state.fault);
@@ -104,17 +108,28 @@ static void fault_cycle(const char *path,int fault)
     if(errno!=EINVAL && errno!=ENXIO && errno!=EIO)err(1,"unexpected DSP fault");
     state=snapshot();
     if(state.running || state.fault!=(unsigned)fault || state.errors)errx(1,"fault %d state running=%u fault=%u errors=%u",fault,state.running,state.fault,state.errors);
-    if(write(fd,bytes,sizeof(bytes))>=0)errx(1,"faulted DSP still accepts data");
+    if(write(fd,bytes,length)>=0)errx(1,"faulted DSP still accepts data");
     if(close(fd))err(1,"close faulted DSP");
     printf("NATIVE_SOUND_FAULT_%s_REACHED_DSP_PASS\n",fault==1 ? "XRUN" : "SUSPEND");
 }
-int main(void)
+int main(int argc,char **argv)
 {
     struct pcm_test_result s=snapshot();
-    unsigned char expected[PCM_TEST_BYTES],*capture;
+    unsigned char supplied[PCM_TEST_BYTES],expected[PCM_TEST_BYTES],*capture;
     size_t i,n,best=0,best_at=0,length=PCM_TEST_CAPTURE_MAX;
     uint32_t random=0x9e3779b9;
     char path[64],control[96];int fd;
+    int six=argc==2 && !strcmp(argv[1],"s24six");
+    int s24=argc==2 && (!strcmp(argv[1],"s24") || six);
+    size_t wanted;
+    if(argc!=1 && !s24)errx(1,"usage: %s [s24|s24six]",argv[0]);
+    if(s24)native_format=AFMT_S32_LE;
+    if(six)native_channels=6;
+    wanted=PCM_TEST_BYTES-PCM_TEST_BYTES%(native_channels*(s24 ? 4U : 2U));
+    { unsigned channels=0;size_t size=sizeof(channels);
+      if(sysctlbyname("compat.linuxdrv.pcm_test_channels",&channels,&size,NULL,0) || channels!=native_channels)errx(1,"unexpected fixture channels"); }
+    { unsigned bits=0;size_t size=sizeof(bits);
+      if(sysctlbyname("compat.linuxdrv.pcm_test_sample_bits",&bits,&size,NULL,0) || bits!=(s24 ? 32U : 16U))errx(1,"unexpected fixture sample width"); }
     alarm(25);
     if(!s.ready || s.unit<0 || s.error || s.errors)errx(1,"fixture not ready: ready=%u unit=%d error=%d errors=%u",s.ready,s.unit,s.error,s.errors);
     snprintf(control,sizeof(control),"dev.pcm.%d.bitperfect",s.unit);set(control,1);
@@ -127,8 +142,8 @@ int main(void)
     /* An open stopped DSP must refuse unload, then remain usable. */
     set("compat.linuxdrv.pcm_test_try_unload",1);
     s=snapshot();if(s.busy_checks!=1 || !s.ready)errx(1,"open-DSP unload refusal failed");
-    exact_ioctl(fd,SNDCTL_DSP_SETFMT,AFMT_S16_LE);
-    exact_ioctl(fd,SNDCTL_DSP_CHANNELS,2);
+    exact_ioctl(fd,SNDCTL_DSP_SETFMT,native_format);
+    exact_ioctl(fd,SNDCTL_DSP_CHANNELS,(int)native_channels);
     exact_ioctl(fd,SNDCTL_DSP_SPEED,48000);
     {
         int fragment=(32<<16)|12,disabled=0;
@@ -136,11 +151,16 @@ int main(void)
         if(ioctl(fd,SNDCTL_DSP_SETFRAGMENT,&fragment)<0)err(1,"PCM fragment setup");
         if(ioctl(fd,SNDCTL_DSP_SETTRIGGER,&disabled)<0)err(1,"disable output trigger");
         if(ioctl(fd,SNDCTL_DSP_GETOSPACE,&space)<0)err(1,"PCM queue capacity");
-        if(space.bytes<(int)sizeof(expected))errx(1,"PCM queue too small for prefill: %d",space.bytes);
+        if(space.bytes<(int)wanted)errx(1,"PCM queue too small for prefill: %d",space.bytes);
     }
-    for(i=0;i<sizeof(expected);i++) { random=random*1664525U+1013904223U;expected[i]=(unsigned char)(random>>24); }
-    for(i=0;i<sizeof(expected);i+=n) {
-        ssize_t count=write(fd,expected+i,sizeof(expected)-i);
+    for(i=0;i<wanted;i++) { random=random*1664525U+1013904223U;supplied[i]=(unsigned char)(random>>24); }
+    memcpy(expected,supplied,wanted);
+    if(s24)for(i=0;i<wanted;i+=4) {
+        expected[i]=supplied[i+1];expected[i+1]=supplied[i+2];expected[i+2]=supplied[i+3];
+        expected[i+3]=(supplied[i+3]&0x80) ? 0xff : 0;
+    }
+    for(i=0;i<wanted;i+=n) {
+        ssize_t count=write(fd,supplied+i,wanted-i);
         if(count<0)err(1,"write synthetic PCM");if(!count)errx(1,"zero PCM write");n=(size_t)count;
     }
     {
@@ -154,11 +174,11 @@ int main(void)
     capture=malloc(length);if(!capture)err(1,"capture allocation");
     if(sysctlbyname("compat.linuxdrv.pcm_test_capture",capture,&length,NULL,0))err(1,"capture");
     for(i=0;i<length;i++) {
-        for(n=0;n<sizeof(expected) && i+n<length && capture[i+n]==expected[n];n++) {}
+        for(n=0;n<wanted && i+n<length && capture[i+n]==expected[n];n++) {}
         if(n>best) { best=n;best_at=i; }
-        if(n==sizeof(expected))break;
+        if(n==wanted)break;
     }
-    if(best!=sizeof(expected)) {
+    if(best!=wanted) {
         FILE *f=fopen("/tmp/linuxdrv-pcm-capture.bin","wb");if(f) { (void)fwrite(capture,1,length,f);fclose(f); }
         errx(1,"PCM data mismatch: captured=%zu longest prefix=%zu at=%zu starts=%u stops=%u periods=%u",length,best,best_at,s.starts,s.stops,s.periods);
     }
@@ -172,6 +192,8 @@ int main(void)
     snprintf(control,sizeof(control),"dev.linuxdrv_jack.%d.state",s.jack_unit);
     { int value;size_t size=sizeof(value);
       if(!sysctlbyname(control,&value,&size,NULL,0) || errno!=ENOENT)errx(1,"native jack control still published"); }
-    printf("NATIVE_SOUND_PCM_BYTES_PASS: %u exact bytes, %u periods, sleeping trigger, open-DSP BUSY/resume and close/exit cleanup\n",PCM_TEST_BYTES,s.periods);
+    printf("NATIVE_SOUND_PCM_BYTES_PASS: %u exact bytes, %u periods, sleeping trigger, open-DSP BUSY/resume and close/exit cleanup\n",(unsigned)wanted,s.periods);
+    if(six)puts("NATIVE_SOUND_SIX_CHANNEL_S24_EXACT_BYTES_AND_EXPLICIT_6_0_MATRIX_PASS");
+    if(s24)puts("NATIVE_SOUND_S24_IN_32_EXACT_DSP_CONVERSION_ONE_FRAME_FOREIGN_PERIOD_AND_NATIVE_FRAGMENT_AGGREGATION_PASS");
     return 0;
 }

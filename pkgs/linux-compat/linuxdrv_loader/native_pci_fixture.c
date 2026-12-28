@@ -191,9 +191,9 @@ static int alsa_open(void *substream)
 {
     unsigned char *runtime=*(void **)((char *)substream+LDRV_ABI_SND_PCM_SUBSTREAM_RUNTIME);
     unsigned char *hw=runtime+LDRV_ABI_SND_PCM_RUNTIME_HW;
-    *(unsigned long *)(hw+8)=1UL<<2;*(unsigned *)(hw+20)=*(unsigned *)(hw+24)=48000;
-    *(unsigned *)(hw+28)=*(unsigned *)(hw+32)=2;*(unsigned long *)(hw+40)=8192;
-    *(unsigned long *)(hw+48)=1024;*(unsigned long *)(hw+56)=4096;
+    *(unsigned long *)(hw+LDRV_ABI_SND_PCM_HARDWARE_FORMATS)=1UL<<2;*(unsigned *)(hw+LDRV_ABI_SND_PCM_HARDWARE_RATE_MIN)=*(unsigned *)(hw+LDRV_ABI_SND_PCM_HARDWARE_RATE_MAX)=48000;
+    *(unsigned *)(hw+LDRV_ABI_SND_PCM_HARDWARE_CHANNELS_MIN)=*(unsigned *)(hw+LDRV_ABI_SND_PCM_HARDWARE_CHANNELS_MAX)=2;*(unsigned long *)(hw+LDRV_ABI_SND_PCM_HARDWARE_BUFFER_BYTES_MAX)=8192;
+    *(unsigned long *)(hw+LDRV_ABI_SND_PCM_HARDWARE_PERIOD_BYTES_MIN)=1024;*(unsigned long *)(hw+LDRV_ABI_SND_PCM_HARDWARE_PERIOD_BYTES_MAX)=4096;
     return 0;
 }
 static int alsa_close(void *substream) { (void)substream;return 0; }

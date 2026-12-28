@@ -35,9 +35,13 @@ static device_t parent;
 static void *tick_function,*pcm_buffer;
 static unsigned char capture[PCM_TEST_CAPTURE_MAX];
 static unsigned position,stopping=1,backend_override,inject_mode,force_xrun;
+static unsigned sample_bits=16;
+static unsigned channel_count=2;
 static struct linuxdrv_alsa_stream *pcm_stream;
 static struct pcm_test_result result={.version=3,.unit=-1,.jack_unit=-1};
 SYSCTL_DECL(_compat_linuxdrv);
+SYSCTL_UINT(_compat_linuxdrv,OID_AUTO,pcm_test_sample_bits,CTLFLAG_RD,&sample_bits,0,"Synthetic PCM container width");
+SYSCTL_UINT(_compat_linuxdrv,OID_AUTO,pcm_test_channels,CTLFLAG_RD,&channel_count,0,"Synthetic PCM channels");
 static int retire_foreign(void);
 static int cleanup(void);
 static int result_sysctl(SYSCTL_HANDLER_ARGS)
@@ -151,15 +155,16 @@ static int fixture_trigger(int start)
 }
 static int fixture_step(void *buffer)
 {
-    unsigned offset;int running;
+    unsigned offset,frame_bytes=channel_count*(sample_bits/8);
+    unsigned chunk=1024*(channel_count/2),ring_bytes=8192*(channel_count/2);int running;
     mtx_lock(&data_lock);running=result.running;
     if(running) {
         if(buffer!=pcm_buffer) { result.errors++;running=0; }
         else {
-            offset=position*4;
-            if(result.bytes+1024<=sizeof(capture)) { memcpy(capture+result.bytes,(char *)buffer+offset,1024);result.bytes+=1024; }
+            offset=position*frame_bytes;
+            if(result.bytes+chunk<=sizeof(capture)) { memcpy(capture+result.bytes,(char *)buffer+offset,chunk);result.bytes+=chunk; }
             else result.errors++;
-            position=(position+256)%2048;result.periods++;
+            position=(position+chunk/frame_bytes)%(ring_bytes/frame_bytes);result.periods++;
         }
     }
     mtx_unlock(&data_lock);return running;
@@ -168,6 +173,8 @@ static unsigned long fixture_position(void)
 { unsigned long p;mtx_lock(&data_lock);p=force_xrun ? ~0UL : position;mtx_unlock(&data_lock);return p; }
 static int fixture_mode(void)
 { int mode;mtx_lock(&data_lock);mode=inject_mode;inject_mode=0;mtx_unlock(&data_lock);return mode; }
+static unsigned fixture_sample_bits(void) { return sample_bits; }
+static unsigned fixture_channels(void) { return channel_count; }
 static void fixture_event(int event)
 {
     mtx_lock(&data_lock);
@@ -184,6 +191,8 @@ static const struct linuxdrv_symbol helpers[]={
     H("fixture_pcm_bind",fixture_bind,0x74a90001),H("fixture_pcm_trigger",fixture_trigger,0x74a90002),
     H("fixture_pcm_step",fixture_step,0x74a90003),H("fixture_pcm_position",fixture_position,0x74a90004),
     H("fixture_pcm_event",fixture_event,0x74a90005),H("fixture_pcm_mode",fixture_mode,0x74a90006),
+    H("fixture_pcm_sample_bits",fixture_sample_bits,0x74a90007),
+    H("fixture_pcm_channels",fixture_channels,0x74a90008),
 };
 static int parent_attach(device_t dev) { (void)dev;return 0; }
 static device_method_t parent_methods[]={
@@ -254,7 +263,13 @@ static int cleanup(void)
 }
 static int load(void)
 {
-    char sha[65];int error;
+    char sha[65];int error,s24=0,channels=2;
+    TUNABLE_INT_FETCH("debug.linuxdrv.pcm_test_s24",&s24);
+    if(s24!=0 && s24!=1)return EINVAL;
+    sample_bits=s24 ? 32 : 16;
+    TUNABLE_INT_FETCH("debug.linuxdrv.pcm_test_channels",&channels);
+    if(channels!=2 && channels!=6)return EINVAL;
+    channel_count=(unsigned)channels;
     if(linuxdrv_alsa_card_count() || linuxdrv_pci_device_count() || linuxdrv_pci_driver_count())return EBUSY;
     tick_queue=taskqueue_create_fast("linuxdrv PCM",M_WAITOK,taskqueue_thread_enqueue,&tick_queue);
     if(!tick_queue || taskqueue_start_threads(&tick_queue,1,PI_SOFT+4,"linuxdrv PCM"))return ENOMEM;

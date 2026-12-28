@@ -9,13 +9,16 @@ struct version { unsigned long crc;char name[56]; };
 static const struct version versions[] __attribute__((used,section("__versions")))={
  V(__pci_register_driver),V(snd_card_new),V(snd_card_register),V(snd_jack_new),V(snd_jack_report),V(snd_card_free),V(snd_pcm_new),V(snd_pcm_set_ops),V(snd_pcm_period_elapsed),V(snd_pcm_period_elapsed_under_stream_lock),V(snd_pcm_suspend_all),V(_snd_pcm_stream_lock_irqsave),V(snd_pcm_stream_unlock_irqrestore),
  {0x74a90001,"fixture_pcm_bind"},{0x74a90002,"fixture_pcm_trigger"},{0x74a90003,"fixture_pcm_step"},
- {0x74a90004,"fixture_pcm_position"},{0x74a90005,"fixture_pcm_event"},{0x74a90006,"fixture_pcm_mode"}
+ {0x74a90004,"fixture_pcm_position"},{0x74a90005,"fixture_pcm_event"},{0x74a90006,"fixture_pcm_mode"},
+ {0x74a90007,"fixture_pcm_sample_bits"},{0x74a90008,"fixture_pcm_channels"}
 };
 extern int __pci_register_driver(void *,void *,const char *),snd_card_new(void *,int,const char *,void *,int,void **);
 extern int snd_card_register(void *),snd_card_free(void *),snd_pcm_new(void *,const char *,int,int,int,void **);
 extern void snd_pcm_set_ops(void *,int,const void *),snd_pcm_period_elapsed(void *);
 extern int fixture_pcm_bind(void *,void *,void *),fixture_pcm_trigger(int);
 extern int fixture_pcm_step(void *),fixture_pcm_mode(void),snd_pcm_suspend_all(void *);
+extern unsigned fixture_pcm_sample_bits(void);
+extern unsigned fixture_pcm_channels(void);
 extern unsigned long _snd_pcm_stream_lock_irqsave(void *);
 extern void snd_pcm_stream_unlock_irqrestore(void *,unsigned long),snd_pcm_period_elapsed_under_stream_lock(void *);
 extern unsigned long fixture_pcm_position(void);
@@ -23,7 +26,7 @@ extern void fixture_pcm_event(int);
 struct id { unsigned vendor,device,subvendor,subdevice,class_code,class_mask;unsigned long data; };
 static struct id ids[]={{0xffff,0xff02,~0U,~0U,0,0,0},{0}};
 static _Alignas(8) unsigned char driver[LDRV_ABI_PCI_DRIVER_SIZE] __attribute__((used));
-static _Alignas(4096) unsigned char buffer[8192];
+static _Alignas(4096) unsigned char buffer[24576];
 static void *card,*pcm,*substream,*jack;
 extern int snd_jack_new(void *,const char *,int,void **,_Bool,_Bool);
 extern void snd_jack_report(void *,int);
@@ -31,9 +34,12 @@ static int open_stream(void *s)
 {
  char *r=*(void **)((char *)s+LDRV_ABI_SND_PCM_SUBSTREAM_RUNTIME);
  char *h=r+LDRV_ABI_SND_PCM_RUNTIME_HW;
- *(unsigned long *)(h+8)=1UL<<2;*(unsigned *)(h+20)=*(unsigned *)(h+24)=48000;
- *(unsigned *)(h+28)=*(unsigned *)(h+32)=2;
- *(unsigned long *)(h+40)=8192;*(unsigned long *)(h+48)=1024;*(unsigned long *)(h+56)=4096;
+ unsigned bits=fixture_pcm_sample_bits(),channels=fixture_pcm_channels();
+ *(unsigned long *)(h+LDRV_ABI_SND_PCM_HARDWARE_FORMATS)=1UL<<(bits==32 ? 6 : 2);*(unsigned *)(h+LDRV_ABI_SND_PCM_HARDWARE_RATE_MIN)=*(unsigned *)(h+LDRV_ABI_SND_PCM_HARDWARE_RATE_MAX)=48000;
+ *(unsigned *)(h+LDRV_ABI_SND_PCM_HARDWARE_CHANNELS_MIN)=*(unsigned *)(h+LDRV_ABI_SND_PCM_HARDWARE_CHANNELS_MAX)=channels;
+ *(unsigned long *)(h+LDRV_ABI_SND_PCM_HARDWARE_BUFFER_BYTES_MAX)=8192*(channels/2);
+ *(unsigned long *)(h+LDRV_ABI_SND_PCM_HARDWARE_PERIOD_BYTES_MIN)=bits==32 ? channels*4 : 1024;
+ *(unsigned long *)(h+LDRV_ABI_SND_PCM_HARDWARE_PERIOD_BYTES_MAX)=bits==32 ? channels*4 : 4096;
  fixture_pcm_event(1);return 0;
 }
 static int close_stream(void *s) { (void)s;fixture_pcm_event(2);return 0; }
@@ -44,7 +50,7 @@ static int hw_params(void *s,void *p)
  char *r=*(void **)((char *)s+LDRV_ABI_SND_PCM_SUBSTREAM_RUNTIME);(void)p;
  *(void **)(r+LDRV_ABI_SND_PCM_RUNTIME_DMA_AREA)=buffer;
  *(unsigned long *)(r+LDRV_ABI_SND_PCM_RUNTIME_DMA_ADDR)=0;
- *(unsigned long *)(r+LDRV_ABI_SND_PCM_RUNTIME_DMA_BYTES)=sizeof(buffer);return 0;
+ *(unsigned long *)(r+LDRV_ABI_SND_PCM_RUNTIME_DMA_BYTES)=8192*(fixture_pcm_channels()/2);return 0;
 }
 static int trigger(void *s,int command)
 {

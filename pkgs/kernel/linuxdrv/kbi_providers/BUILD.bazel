@@ -74,6 +74,14 @@ cc_test(
     deps = [":linuxdrv_pci_alsa_host", "//pkgs/kernel/linuxdrv/loader:linuxdrv_test_fixture"],
 )
 
+cc_test(
+    name = "linuxdrv_alsa_native_format_test",
+    size = "small",
+    srcs = ["linuxdrv_alsa_native_format_test.c"],
+    copts = ["-std=c11", "-Wall", "-Wextra", "-Werror"],
+    deps = [":linuxdrv_pci_alsa_host"],
+)
+
 cc_library(
     name = "linuxdrv_core_host",
     srcs = ["linuxdrv_core_kbi.c", "linuxdrv_utility.c", "linuxdrv_param.c", "linuxdrv_clock.c", "linuxdrv_log.c", "linuxdrv_x86.c", "linuxdrv_hrtimer.c", "linuxdrv_srcu.c", "linuxdrv_ida.c", "linuxdrv_memory.c", "linuxdrv_usercopy.c", "linuxdrv_pgprot.c", "linuxdrv_pv.c", "linuxdrv_cpu.c", "linuxdrv_sync.c", "linuxdrv_wait.c", "linuxdrv_timer.c", "linuxdrv_workqueue.c", "linuxdrv_irq.c", "linuxdrv_namespace.c", "linuxdrv_device.c", "linuxdrv_dma.c", "linuxdrv_dma_pool.c"],

@@ -630,11 +630,47 @@ static int stream_open_impl(struct linuxdrv_alsa_stream *s, struct linuxdrv_pcm_
     s->opened = 1; set_state(s,0);
     hw = (const uint8_t *)s->runtime + A(SND_PCM_RUNTIME_HW);
     memset(caps, 0, sizeof(*caps));
-    caps->formats = ldrv_u64(hw, 8);
-    caps->rate_min = ldrv_u32(hw, 20); caps->rate_max = ldrv_u32(hw, 24);
-    caps->channels_min = ldrv_u32(hw, 28); caps->channels_max = ldrv_u32(hw, 32);
-    caps->buffer_bytes_max = ldrv_u64(hw, 40);
-    caps->period_bytes_min = ldrv_u64(hw, 48); caps->period_bytes_max = ldrv_u64(hw, 56);
+    caps->formats = ldrv_u64(hw, A(SND_PCM_HARDWARE_FORMATS));
+    caps->rate_min = ldrv_u32(hw, A(SND_PCM_HARDWARE_RATE_MIN)); caps->rate_max = ldrv_u32(hw, A(SND_PCM_HARDWARE_RATE_MAX));
+    caps->channels_min = ldrv_u32(hw, A(SND_PCM_HARDWARE_CHANNELS_MIN)); caps->channels_max = ldrv_u32(hw, A(SND_PCM_HARDWARE_CHANNELS_MAX));
+    caps->buffer_bytes_max = ldrv_u64(hw, A(SND_PCM_HARDWARE_BUFFER_BYTES_MAX));
+    caps->period_bytes_min = ldrv_u64(hw, A(SND_PCM_HARDWARE_PERIOD_BYTES_MIN)); caps->period_bytes_max = ldrv_u64(hw, A(SND_PCM_HARDWARE_PERIOD_BYTES_MAX));
+    return 0;
+}
+
+int linuxdrv_alsa_native_fragment(const struct linuxdrv_pcm_params *p,uint32_t *bytes,uint32_t *blocks)
+{
+    uint64_t frame,target,multiple,frames,total;
+    if(!p || !bytes || !blocks || !p->rate || !p->channels || p->channels>64 ||
+        !p->sample_bits || p->sample_bits>64 || p->sample_bits%8 ||
+        !p->period_frames || !p->buffer_frames || p->buffer_frames%p->period_frames)return -22;
+    frame=p->channels*(p->sample_bits/8);
+    if(p->buffer_frames>UINT32_MAX/frame)return -22;
+    total=p->buffer_frames*frame;
+    /* Aim for ten milliseconds, with a bounded construction-time search. */
+    target=p->rate/100;if(target>4096)target=4096;
+    if(target<p->period_frames)target=p->period_frames;
+    if(target>p->buffer_frames/2)target=p->buffer_frames/2;
+    for(multiple=target/p->period_frames;multiple;multiple--) {
+        frames=multiple*p->period_frames;
+        if(frames*frame>=16 && !(p->buffer_frames%frames)) {
+            *bytes=(uint32_t)(frames*frame);*blocks=(uint32_t)(total/(*bytes));return 0;
+        }
+    }
+    return -22;
+}
+
+int linuxdrv_alsa_s24_copy(void *destination,const void *source,size_t bytes,int to_native)
+{
+    uint8_t *d=destination;const uint8_t *s=source;size_t i;uint32_t value;
+    if(bytes%4 || (bytes && (!d || !s)) || (to_native!=0 && to_native!=1))return -22;
+    for(i=0;i<bytes;i+=4) {
+        value=(uint32_t)s[i]|((uint32_t)s[i+1]<<8)|((uint32_t)s[i+2]<<16)|((uint32_t)s[i+3]<<24);
+        if(to_native)value<<=8;
+        else value=(value>>8)|((value&0x80000000U) ? 0xff000000U : 0);
+        d[i]=(uint8_t)value;d[i+1]=(uint8_t)(value>>8);
+        d[i+2]=(uint8_t)(value>>16);d[i+3]=(uint8_t)(value>>24);
+    }
     return 0;
 }
 
@@ -661,11 +697,11 @@ static int stream_configure_impl(struct linuxdrv_alsa_stream *s, const struct li
     limits = (const uint8_t *)s->runtime + A(SND_PCM_RUNTIME_HW);
     bytes = p->buffer_frames * p->channels * (p->sample_bits / 8);
     period_bytes = p->period_frames * p->channels * (p->sample_bits / 8);
-    if (!(ldrv_u64(limits, 8) & (1ULL << p->format)) ||
-        p->rate < ldrv_u32(limits, 20) || p->rate > ldrv_u32(limits, 24) ||
-        p->channels < ldrv_u32(limits, 28) || p->channels > ldrv_u32(limits, 32) ||
-        bytes > ldrv_u64(limits, 40) || period_bytes < ldrv_u64(limits, 48) ||
-        period_bytes > ldrv_u64(limits, 56)) return -22;
+    if (!(ldrv_u64(limits, A(SND_PCM_HARDWARE_FORMATS)) & (1ULL << p->format)) ||
+        p->rate < ldrv_u32(limits, A(SND_PCM_HARDWARE_RATE_MIN)) || p->rate > ldrv_u32(limits, A(SND_PCM_HARDWARE_RATE_MAX)) ||
+        p->channels < ldrv_u32(limits, A(SND_PCM_HARDWARE_CHANNELS_MIN)) || p->channels > ldrv_u32(limits, A(SND_PCM_HARDWARE_CHANNELS_MAX)) ||
+        bytes > ldrv_u64(limits, A(SND_PCM_HARDWARE_BUFFER_BYTES_MAX)) || period_bytes < ldrv_u64(limits, A(SND_PCM_HARDWARE_PERIOD_BYTES_MIN)) ||
+        period_bytes > ldrv_u64(limits, A(SND_PCM_HARDWARE_PERIOD_BYTES_MAX))) return -22;
     memset(hw, 0, sizeof(hw));
     ldrv_w32(hw, 4, 1U << 3); /* RW_INTERLEAVED */
     ldrv_w32(hw, 36 + (p->format / 32) * 4, 1U << (p->format % 32));

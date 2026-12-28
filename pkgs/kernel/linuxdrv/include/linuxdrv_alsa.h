@@ -36,6 +36,13 @@ struct linuxdrv_pcm_caps {
     uint64_t period_bytes_min, period_bytes_max;
 };
 
+/* Native fragments may aggregate foreign periods. Both divide the same ring;
+ * selecting a sound(4) fragment never changes the driver's period parameter. */
+int linuxdrv_alsa_native_fragment(const struct linuxdrv_pcm_params *,uint32_t *,uint32_t *);
+/* Convert signed S24_LE low-three-byte samples in 32-bit containers to/from
+ * native S32_LE. Buffers must be disjoint or identical; no allocation/sleep. */
+int linuxdrv_alsa_s24_copy(void *,const void *,size_t,int);
+
 /* The backend must publish actual OS channels or return an error. */
 #define LINUXDRV_ALSA_BACKEND_ABI_VERSION 4U
 #define LINUXDRV_ALSA_FAULT_XRUN 1U
