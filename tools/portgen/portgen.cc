@@ -508,7 +508,7 @@ std::string Makefile::expand(const std::string& s, int depth) {
             auto pn = vars.find("PORTNAME"), dv = vars.find("DISTVERSION");
             static const std::map<std::string, std::string> fixed = {
                 {"LOCALBASE", "/usr"}, {"PREFIX", "/usr"}, {"WRKSRC", "."}, {"FILESDIR", "files"}, {"MAKE_CMD", "make"}, {"CC", "cc"}, {"CXX", "c++"}, {"ARCH", "amd64"},
-                {"OPSYS", "FreeBSD"}, {"STAGEDIR", "$STAGE_OUT"}, {"SH", "sh"}, {"TRUE", "true"}, {"ECHO_CMD", "echo"}, {"RM", "rm"}, {"MKDIR", "mkdir -p"},
+                {"OPSYS", "FreeBSD"}, {"OPENSSLBASE", "/usr"}, {"OPENSSLINC", "/usr/include"}, {"OPENSSLLIB", "/usr/lib"}, {"STAGEDIR", "$STAGE_OUT"}, {"SH", "sh"}, {"TRUE", "true"}, {"ECHO_CMD", "echo"}, {"RM", "rm"}, {"MKDIR", "mkdir -p"},
                 {"CP", "cp"}, {"MV", "mv"}, {"LN", "ln"}};
             auto f = fixed.find(name);
             if (f != fixed.end()) v = f->second;
@@ -583,12 +583,160 @@ static const std::map<std::string, std::string>& tools() {
   return t;
 }
 
-Translated translate_hook(Port& port, const Strs& lines_in, const std::string& system) {
+// ---- conditionals in a hook -------------------------------------------------------------------------------------------------------
+// A condition made of defined(X), empty(X), ${PORT_OPTIONS:MX}, ${X} == y and ${X} != y atoms joined by && and ||.  Anything else (a platform
+// that differs between the two ABIs, a flavor, a function we do not know) is not guessed: *ok is false and the port stays manual.
+static std::string cond_operand(Port& port, std::string v, bool* ok) {
+  v = strip(v);
+  if (v.size() >= 2 && (v[0] == '"' || v[0] == '\'') && v.back() == v[0]) v = v.substr(1, v.size() - 2);
+  if (v.find("${") != std::string::npos) {
+    size_t before = port.mk.unresolved.size();
+    std::string e = port.mk.expand(v);
+    if (port.mk.unresolved.size() != before || e.find("${") != std::string::npos) *ok = false;
+    for (const char* nope : {"ARCH", "OSVERSION", "OSREL", "OPSYS_VERSION"})
+      if (v.find(std::string("${") + nope) != std::string::npos) *ok = false;
+    return e;
+  }
+  return v;
+}
+static bool cond_atom(Port& port, const std::string& atom_in, bool* ok) {
+  std::string a = strip(atom_in);
+  bool neg = false;
+  while (!a.empty() && a[0] == '!') { neg = !neg; a = strip(a.substr(1)); }
+  auto fin = [&](bool r) { return neg ? !r : r; };
+  std::set<std::string> onset(port.on.begin(), port.on.end());
+  auto opt_member = [&](const std::string& expr) -> int {  // PORT_OPTIONS:MX -> 1/0, -1 unknown
+    if (!starts(expr, "PORT_OPTIONS:M")) return -1;
+    std::string o = expr.substr(14);
+    if (o.find_first_of("*?[]:") != std::string::npos) return -1;
+    return onset.count(o) ? 1 : 0;
+  };
+  auto func = [&](const char* fn, std::string* arg) {
+    size_t n = strlen(fn);
+    if (!starts(a, fn)) return false;
+    std::string r = strip(a.substr(n));
+    if (r.empty() || r[0] != '(' || r.back() != ')') return false;
+    *arg = strip(r.substr(1, r.size() - 2));
+    return true;
+  };
+  std::string arg;
+  if (func("defined", &arg)) {
+    if (arg == "PORT_OPTIONS") return fin(true);
+    return fin(port.mk.vars.count(arg) != 0);
+  }
+  if (func("empty", &arg)) {
+    int m = opt_member(arg);
+    if (m >= 0) return fin(m == 0);
+    if (arg == "PORT_OPTIONS") return fin(onset.empty());
+    if (arg.find(':') == std::string::npos && arg.find('$') == std::string::npos) {
+      if (!port.mk.vars.count(arg)) { *ok = false; return false; }
+      return fin(strip(port.mk.get(arg)).empty());
+    }
+    *ok = false; return false;
+  }
+  if (starts(a, "${") && ends(a, "}") && a.find("}") == a.size() - 1) {
+    int m = opt_member(a.substr(2, a.size() - 3));
+    if (m >= 0) return fin(m == 1);
+  }
+  for (const char* op : {"==", "!="}) {
+    size_t p = a.find(op);
+    if (p == std::string::npos) continue;
+    std::string l = cond_operand(port, a.substr(0, p), ok), r = cond_operand(port, a.substr(p + 2), ok);
+    if (!*ok) return false;
+    return fin((l == r) == (op[0] == '='));
+  }
+  *ok = false;
+  return false;
+}
+static bool cond_eval(Port& port, const std::string& expr, bool* ok) {
+  if (expr.find_first_of("()") != std::string::npos) {  // only the argument parentheses of defined() and empty()
+    int depth = 0;
+    for (size_t i = 0; i < expr.size(); i++) {
+      if (expr[i] == '(') { depth++; if (depth > 1) { *ok = false; return false; } size_t b = i; while (b > 0 && isalpha((unsigned char)expr[b - 1])) b--; if (i == b) { *ok = false; return false; } }
+      else if (expr[i] == ')') depth--;
+    }
+  }
+  // || binds weaker than &&
+  Strs ors;
+  size_t st = 0;
+  for (size_t i = 0; i + 1 < expr.size(); i++)
+    if (expr[i] == '|' && expr[i + 1] == '|') { ors.push_back(expr.substr(st, i - st)); st = i + 2; i++; }
+  ors.push_back(expr.substr(st));
+  for (auto& o : ors) {
+    bool all = true;
+    size_t s2 = 0;
+    Strs ands;
+    for (size_t i = 0; i + 1 < o.size(); i++)
+      if (o[i] == '&' && o[i + 1] == '&') { ands.push_back(o.substr(s2, i - s2)); s2 = i + 2; i++; }
+    ands.push_back(o.substr(s2));
+    for (auto& x : ands) if (!cond_atom(port, x, ok)) { all = false; break; }  // short-circuit, as make does
+    if (!*ok) return false;
+    if (all) return true;
+  }
+  return false;
+}
+// the lines of a hook that survive its .if/.elif/.else/.endif blocks; false when a condition cannot be decided
+static bool filter_conditionals(Port& port, const Strs& in, Strs* out) {
+  struct Frame { bool parent_live, taken, live; };
+  std::vector<Frame> st;
+  bool live = true;
+  for (const std::string& l : in) {
+    if (kw_line(l, {"if", "ifdef", "ifndef"})) {
+      size_t i = 1;
+      while (i < l.size() && isws(l[i])) i++;
+      size_t j = i;
+      while (j < l.size() && word_ch(l[j])) j++;
+      std::string kw = l.substr(i, j - i), rest = strip(l.substr(j));
+      if (kw == "ifdef") rest = "defined(" + rest + ")";
+      if (kw == "ifndef") rest = "!defined(" + rest + ")";
+      bool ok = true, v = false;
+      if (live) v = cond_eval(port, rest, &ok);
+      if (!ok) return false;
+      st.push_back({live, v, live && v});
+      live = live && v;
+      continue;
+    }
+    if (kw_line(l, {"elif", "else"})) {
+      if (st.empty()) return false;
+      Frame& f = st.back();
+      size_t i = 1;
+      while (i < l.size() && isws(l[i])) i++;
+      size_t j = i;
+      while (j < l.size() && word_ch(l[j])) j++;
+      std::string kw = l.substr(i, j - i), rest = strip(l.substr(j));
+      bool v;
+      if (kw == "else") v = !f.taken;
+      else {
+        bool ok = true;
+        v = f.parent_live && !f.taken && cond_eval(port, rest, &ok);
+        if (!ok) return false;
+      }
+      f.live = f.parent_live && v;
+      if (v) f.taken = true;
+      live = f.live;
+      continue;
+    }
+    if (kw_line(l, {"endif"})) {
+      if (st.empty()) return false;
+      st.pop_back();
+      live = st.empty() ? true : st.back().live;
+      continue;
+    }
+    if (live) out->push_back(l);
+  }
+  return st.empty();
+}
+
+Translated translate_hook(Port& port, const Strs& lines_cond, const std::string& system) {
   Strs out;
   Makefile& mk = port.mk;
+  Strs lines_in;
+  if (!filter_conditionals(port, lines_cond, &lines_in)) return {false, "", "control flow in a hook"};
   bool bz = system == "cmake" || system == "meson";
   std::string fontname = mk.get("FONTNAME");
   if (fontname.empty()) fontname = port.name;
+  std::string pv = mk.get("PORTVERSION");
+  if (pv.empty()) pv = mk.get("DISTVERSION");
   std::string fontname2 = mk.get("FONTNAME");
   if (fontname2.empty()) fontname2 = port.name;
   std::map<std::string, std::string> names = {
@@ -596,7 +744,9 @@ Translated translate_hook(Port& port, const Strs& lines_in, const std::string& s
       {"ETCDIR", "/usr/etc/" + port.name}, {"WWWDIR", "/usr/share/" + port.name}, {"MAKE_ARGS", join(port.args("MAKE_ARGS"), " ")},
       {"BUILD_WRKSRC", bz ? "\"$W/b\"" : "."}, {"CONFIGURE_WRKSRC", bz ? "\"$W/b\"" : "."}, {"INSTALL_WRKSRC", bz ? "\"$W/b\"" : "."}, {"BUILD_WRKDIR", "\"$W/b\""},
       {"FONTSDIR", "/usr/share/fonts/" + fontname}, {"FONTNAME", fontname2}, {"CFLAGS", "${CFLAGS:-}"}, {"CXXFLAGS", "${CXXFLAGS:-}"}, {"LDFLAGS", "${LDFLAGS:-}"},
-      {"CPPFLAGS", "${CPPFLAGS:-}"}};
+      {"CPPFLAGS", "${CPPFLAGS:-}"}, {"PATCH_WRKSRC", "."}, {"PKGCONFIGDIR", "/usr/libdata/pkgconfig"}, {"RLN", "rln"}, {"XARGS", "xargs"}, {"GZIP_CMD", "gzip"},
+      {"GZCAT", "gzcat"}, {"UNZIP_CMD", "unzip"}, {"DATADIR_REL", "share/" + port.name}, {"DOCSDIR_REL", "share/doc/" + port.name},
+      {"PORTVERSION", pv}, {"CMAKE_INSTALL_LIBDIR_NOARCH", "lib"}};
   // a simple (not nested) ".for x in LIST ... .endfor" is unrolled over the words of LIST
   Strs flat;
   size_t i = 0;
@@ -670,13 +820,17 @@ Translated translate_hook(Port& port, const Strs& lines_in, const std::string& s
     {
       std::string o; size_t p = 0;
       while (p < line.size()) {
+        if (line[p] == '$' && p + 1 < line.size() && line[p + 1] == '$') { o += '$'; p += 2; continue; }  // make turns $$ into $
         if (line[p] == '$' && p + 1 < line.size() && line[p + 1] == '{') {
           size_t j = p + 2;
           while (j < line.size() && name_ch(line[j])) j++;
+          if (j > p + 2 && j < line.size() && line[j] == ':' && !names.count(line.substr(p + 2, j - p - 2)) && !tools().count(line.substr(p + 2, j - p - 2)) && !mk.vars.count(line.substr(p + 2, j - p - 2)))
+            return {false, "", "unknown ${" + line.substr(p + 2, j - p - 2) + ":...} in a hook"};  // a modifier on a variable we do not know would reach the shell as is
           if (j > p + 2 && j < line.size() && line[j] == '}') {
             std::string n = line.substr(p + 2, j - p - 2);
             auto a = names.find(n);
-            if (a != names.end()) o += a->second;
+            if (n == "FILESDIR") { port.files_used = true; o += "\"$W/files\""; }  // the port's files/ directory, kept next to the package
+            else if (a != names.end()) o += a->second;
             else if (tools().count(n)) o += tools().at(n);
             else {
               auto v = mk.vars.find(n);
@@ -770,9 +924,29 @@ std::pair<std::string, std::string> Port::build_system() {
   return {"make", ""};
 }
 
+std::vector<Port::Patchfile> Port::patchfiles() {
+  std::vector<Patchfile> r;
+  Strs sites = mk.words("PATCH_SITES");
+  if (sites.empty()) sites = mk.words("MASTER_SITES");
+  for (auto& w : mk.words("PATCHFILES")) {
+    Patchfile pf;
+    size_t c = w.find(':');
+    pf.name = w.substr(0, c);
+    if (c != std::string::npos && starts(w.substr(c + 1), "-p")) pf.strip = atoi(w.substr(c + 3).c_str());
+    for (auto& d : distinfo) if (d.first == pf.name) pf.sha = d.second;
+    for (auto& site : sites) if (starts(site, "http")) { pf.url = site + (ends(site, "/") ? "" : "/") + pf.name; break; }
+    r.push_back(pf);
+  }
+  return r;
+}
+
 std::optional<Port::Distfile> Port::distfile() {
   if (distinfo.empty()) return std::nullopt;
-  const std::string& nm = distinfo[0].first;
+  size_t di = 0;
+  auto pfs = patchfiles();
+  auto is_pf = [&](const std::string& n) { for (auto& f : pfs) if (f.name == n) return true; return false; };
+  while (di + 1 < distinfo.size() && (is_pf(distinfo[di].first) || ends(distinfo[di].first, ".asc") || ends(distinfo[di].first, ".sig") || ends(distinfo[di].first, ".sign"))) di++;
+  const std::string& nm = distinfo[di].first;
   std::string url;
   if (!mk.get("USE_GITHUB").empty() && nm.find("_GH") != std::string::npos) {
     std::string acct = mk.get("GH_ACCOUNT"); if (acct.empty()) acct = name;
@@ -784,7 +958,7 @@ std::optional<Port::Distfile> Port::distfile() {
     }
     url = "https://codeload.github.com/" + acct + "/" + proj + "/tar.gz/" + tag;
   }
-  return Distfile{nm, distinfo[0].second, url};
+  return Distfile{nm, distinfo[di].second, url};
 }
 
 std::string Port::clean(const std::string& a) {
@@ -823,11 +997,11 @@ const Port::Hooks& Port::hook_shell(const std::string& system_in) {
     if (!opt.empty() && (onset.count(opt) != 0) != (state == "on")) continue;
     if (ends(phase, "-test")) continue;  // the ports' own test suites are not run here
     static const char* const known[] = {"pre-patch", "post-patch", "pre-configure", "do-configure", "post-configure", "pre-build", "do-build", "post-build",
-                                        "pre-install", "do-install", "post-install", "do-extract", "post-extract", "pre-extract"};
+                                        "pre-install", "do-install", "post-install", "post-stage", "do-extract", "post-extract", "pre-extract"};
     bool k = false;
     for (const char* x : known) if (phase == x) k = true;
     if (!k) { h.problems.push_back("unknown hook " + name); continue; }
-    if (phase == "do-extract" || phase == "pre-extract" || phase == "post-extract" || phase == "pre-patch") {
+    if (phase == "do-extract" || phase == "pre-extract") {
       h.problems.push_back("hook " + name + " changes the source before the tree is unpacked");
       continue;
     }
@@ -896,8 +1070,13 @@ std::string Port::recipe(const std::string& system, const std::string& dest, con
   std::map<std::string, std::string> hooks(hk.out.begin(), hk.out.end());
   Strs W = {"set -eu", "PATH=\"$PATH:/usr/local/bin\"; export PATH", "OUT=\"$(cd \"$STAGE_OUT\" && pwd)\"",
             "W=\"$(mktemp -d \"${TMPDIR:-/tmp}/" + name + "-build.XXXXXX\")\"", "trap 'rm -rf \"$W\"' EXIT", "export TMPDIR=\"$W\"",
-            ". build/rules/dep_env.sh", "cp -RL " + dest + "/src \"$W/src\"", "chmod -R u+w \"$W/src\"", "cd \"$W/src\"",
+            ". build/rules/dep_env.sh", "unset SRCS",  // the rule exports its source list as SRCS, which a BSD makefile reads as its own
+            "cp -RL " + dest + "/src \"$W/src\"", "chmod -R u+w \"$W/src\"",
+            "cd \"$W/src\"",
             "GM=gmake", "command -v \"$GM\" >/dev/null 2>&1 || GM=/usr/local/bin/gmake"};
+  // a plain-make port whose USES lack gmake has a BSD makefile (.include <bsd.prog.mk>): the base make, not GNU make
+  if (system == "make" && !contains(uses, "gmake")) { W.pop_back(); W.back() = "GM=make"; }
+  if (files_used) W.insert(W.begin() + 10, "cp -RL " + dest + "/files \"$W/files\"");  // before the cd into the tree
   W.push_back("mkdir -p \"$W/pc\"");  // base libraries have no .pc in the private pkg-config directory; describe them
   W.push_back("printf 'Name: zlib\\nDescription: zlib in base\\nVersion: 1.3.1\\nLibs: -lz\\n' > \"$W/pc/zlib.pc\"");
   for (auto& nl : std::vector<std::pair<std::string, std::string>>{{"libzstd", "zstd"}, {"liblzma", "lzma"}, {"libusb-1.0", "usb"}})
@@ -922,6 +1101,29 @@ std::string Port::recipe(const std::string& system, const std::string& dest, con
   for (auto& l : links) {  // symlinks that loop or point at directories were dropped from the tree (Bazel's glob cannot follow them)
     std::string d = dirname_(l.first);
     W.push_back("mkdir -p " + shq(d.empty() ? "." : d) + " && ln -s " + shq(l.second) + " " + shq(l.first));
+  }
+  {
+    bool rln = false;
+    for (auto& o : hk.out) if (o.second.find("rln ") != std::string::npos) rln = true;
+    // ${RLN} links inside the stage directory: the link target is the path the file will have once installed
+    if (rln) {  // ln -s with the link written relative to the directory it is in; several sources and a directory as the last argument work as in ln
+      W.push_back("rln1() {");
+      W.push_back("  case \"$1\" in /*) ;; *) ln -sf \"$1\" \"$2\"; return ;; esac");
+      W.push_back("  sd=\"${1%/*}\"; dd=\"${2%/*}\"; rel=");
+      W.push_back("  while [ \"${sd#\"$dd\"/}\" = \"$sd\" ] && [ \"$sd\" != \"$dd\" ]; do dd=\"${dd%/*}\"; rel=\"../$rel\"; done");
+      W.push_back("  rest=\"${sd#\"$dd\"}\"; rest=\"${rest#/}\"");
+      W.push_back("  ln -sf \"$rel${rest:+$rest/}${1##*/}\" \"$2\"");
+      W.push_back("}");
+      W.push_back("rln() {");
+      W.push_back("  for last; do :; done");
+      W.push_back("  if [ -d \"$last\" ]; then for s; do [ \"$s\" = \"$last\" ] || rln1 \"$s\" \"$last/${s##*/}\"; done; else rln1 \"$1\" \"$last\"; fi");
+      W.push_back("}");
+    }
+
+  }
+  {
+    std::string sub = mk.get("WRKSRC_SUBDIR");
+    if (!sub.empty()) W.push_back("cd " + shq(sub));
   }
   for (auto& sf : mk.words("SUB_FILES")) {
     if (starts(sf, "pkg-")) continue;
@@ -978,11 +1180,12 @@ std::string Port::recipe(const std::string& system, const std::string& dest, con
   if (install_target.empty()) install_target = "install";
   bool no_build = !mk.get("NO_BUILD").empty();
 
+  bool env_destdir = false;
   auto quote_all = [](const Strs& v) { Strs o; for (auto& x : v) o.push_back(shq(x)); return join(o, " "); };
   auto step = [&](const char* n, const Strs& def) -> Strs { auto it = hooks.find(n); return it != hooks.end() ? Strs{it->second} : def; };
   auto add = [&](const Strs& v) { W.insert(W.end(), v.begin(), v.end()); };
   auto hooked = [&](std::initializer_list<const char*> ns) { for (auto n : ns) { auto it = hooks.find(n); if (it != hooks.end()) W.push_back(it->second); } };
-  hooked({"post-patch", "pre-configure"});
+  hooked({"post-extract", "pre-patch", "post-patch", "pre-configure"});
   if (system == "cmake") {
     Strs extra;
     if (contains(uses, "ssl")) extra.push_back("-DOPENSSL_ROOT_DIR=/usr");
@@ -1017,7 +1220,7 @@ std::string Port::recipe(const std::string& system, const std::string& dest, con
                    ? Strs{(gnu_files.empty() ? std::string() : "touch " + gnu_files + "; ") + "autoreconf -fi >autoreconf.log 2>&1 || { tail -40 autoreconf.log; exit 1; }"}
                    : Strs{"find . -name aclocal.m4 -exec touch {} +; sleep 1; find . -name configure -exec touch {} +; sleep 1; find . \\( -name Makefile.in -o -name config.h.in -o -name stamp-h.in \\) -exec touch {} +; sleep 1; find . -type f \\( -name \"*.[1-8]\" -o -name \"*.info\" \\) -exec touch {} +"};
     W.push_back("export MAKEINFO=true TEXI2DVI=true TEXI2PDF=true");  // documentation tools are not part of the build environment
-    W.push_back("export CFLAGS=\"${CFLAGS:-} -std=gnu17\"");  // old C (K&R declarations, hidden BSD functions) breaks under the default C23 of a current clang
+    W.push_back("export CFLAGS=\"${CFLAGS:-} -std=gnu17 -Wno-error=incompatible-pointer-types -Wno-error=int-conversion\"");  // old C (K&R declarations, hidden BSD functions) breaks under the default C23 of a current clang
     Strs cfg = pre;
     cfg.push_back((env.empty() ? std::string() : join(env, " ") + " ") + "./configure --prefix=/usr --mandir=/usr/share/man --infodir=/usr/share/info --disable-static --enable-shared " + quote_all(extra) + " >configure.log 2>&1 || { tail -40 configure.log; exit 1; }");
     add(step("do-configure", cfg));
@@ -1027,24 +1230,50 @@ std::string Port::recipe(const std::string& system, const std::string& dest, con
     add(step("do-install", {"\"$GM\" " + install_target + " DESTDIR=\"$OUT\" MAKEINFO=true TEXI2DVI=true TEXI2PDF=true A2X=true " + margs + " >install.log 2>&1 || { tail -40 install.log; exit 1; }"}));
     W.push_back("find \"$OUT\" -name '*.la' -delete");
   } else {  // plain make
-    W.push_back("export CFLAGS=\"${CFLAGS:-} -std=gnu17\"");
-    add(step("do-configure", {}));
+    // -std goes in CC, not CFLAGS: a makefile that compiles C++ with CFLAGS rejects it
+    if (!contains(uses, "gmake")) W.push_back("export LOCALBASE=/usr");
+    // a plain makefile installs with install(1) into directories that the port's mtree would have made
+    W.push_back("mkdir -p \"$OUT/usr/etc/rc.d\" \"$OUT/usr/etc/devd\" \"$OUT/usr/local/bin\" \"$OUT/usr/local/sbin\" \"$OUT/usr/local/etc/rc.d\" \"$OUT/usr/local/share\" \"$OUT/usr/local/man/man8\"");
+    // MAKE_ENV: variables the port's Makefile reads from the environment, with the stage directory spelled the way this recipe does
+    for (auto& w : args("MAKE_ENV")) {
+      size_t e = w.find('=');
+      if (e == std::string::npos || w.find("${") != std::string::npos) continue;
+      if (w.substr(0, e) == "DESTDIR") env_destdir = true;
+      W.push_back("export " + w.substr(0, e) + "=\"" + replace_all(w.substr(e + 1), "$STAGE_OUT", "$OUT") + "\"");
+    }
+    Strs cfg;
+    if (!mk.get("HAS_CONFIGURE").empty()) {  // a hand-written ./configure script (not autoconf's conventions): run it with the port's own arguments
+      Strs ca = args("CONFIGURE_ARGS");
+      bool has_prefix = false;
+      for (auto& a : ca) if (starts(a, "--prefix")) has_prefix = true;
+      if (!has_prefix) ca.insert(ca.begin(), "--prefix=/usr");  // the port's framework would have it install under its own prefix; ours is /usr
+      cfg.push_back((env.empty() ? std::string() : join(env, " ") + " ") + "./configure " + quote_all(ca) + " >configure.log 2>&1 || { tail -40 configure.log; exit 1; }");
+    }
+    add(step("do-configure", cfg));
     hooked({"post-configure", "pre-build"});
-    add(step("do-build", no_build ? Strs{} : Strs{"\"$GM\" -j\"${JOBS:-4}\" " + mk.get("ALL_TARGET") + " PREFIX=/usr " + margs + " >make.log 2>&1 || { tail -40 make.log; exit 1; }"}));
+    // the base make installs with -o root -g wheel (BINOWN...): the build user owns the staged files instead
+    if (!contains(uses, "gmake")) {
+      for (const char* x : {"BINOWN", "LIBOWN", "SHAREOWN", "MANOWN", "DOCOWN"}) margs += std::string(" ") + x + "=\"$(id -un)\"";
+      for (const char* x : {"BINGRP", "LIBGRP", "SHAREGRP", "MANGRP", "DOCGRP"}) margs += std::string(" ") + x + "=\"$(id -gn)\"";
+    }
+    margs += " CC=\"cc -std=gnu17 -Wno-error=incompatible-pointer-types -Wno-error=int-conversion\"";
+    add(step("do-build", no_build ? Strs{} : Strs{"\"$GM\" -j\"${JOBS:-4}\" " + mk.get("ALL_TARGET") + " PREFIX=/usr CXX=c++ " + margs + " >make.log 2>&1 || { tail -40 make.log; exit 1; }"}));
     hooked({"post-build", "pre-install"});
-    add(step("do-install", {"\"$GM\" " + install_target + " PREFIX=/usr DESTDIR=\"$OUT\" " + margs + " >install.log 2>&1 || { tail -40 install.log; exit 1; }"}));
+    add(step("do-install", {"\"$GM\" " + install_target + " PREFIX=/usr" + (env_destdir ? "" : " DESTDIR=\"$OUT\"") + " " + margs + " >install.log 2>&1 || { tail -40 install.log; exit 1; }"}));
   }
-  hooked({"post-install"});
+  hooked({"post-install", "post-stage"});
   // a library or program linked against a dependency's stage directory carries that build-tree path in its RUNPATH, which the Nix packager rejects
   // (build/nix/stage.py check_runpaths): remove those entries, keep the others
   add({"if command -v patchelf >/dev/null 2>&1; then",
        "  find \"$OUT\" -type f \\( -perm -u+x -o -name \"*.so*\" \\) | while read -r f; do",
        "    rp=\"$(patchelf --print-rpath \"$f\" 2>/dev/null || true)\"",
-       "    case \"$rp\" in *bazel-out/*) new=\"$(printf \"%s\" \"$rp\" | tr \":\" \"\\n\" | grep -v \"bazel-out/\" | paste -sd: - || true)\"; chmod u+w \"$f\"; if [ -n \"$new\" ]; then patchelf --set-rpath \"$new\" \"$f\"; else patchelf --remove-rpath \"$f\"; fi ;; esac",
+       "    case \"$rp\" in *bazel-out/*|*-build.*) new=\"$(printf \"%s\" \"$rp\" | tr \":\" \"\\n\" | grep -v -e \"bazel-out/\" -e \"-build\\.\" | paste -sd: - || true)\"; chmod u+w \"$f\"; if [ -n \"$new\" ]; then patchelf --set-rpath \"$new\" \"$f\"; else patchelf --remove-rpath \"$f\"; fi ;; esac",
        "  done",
        "fi"});
   add({"find \"$OUT\" -type d -empty -delete 2>/dev/null || true",
        "if [ -d \"$OUT/usr/lib/pkgconfig\" ]; then mkdir -p \"$OUT/usr/libdata\"; mv \"$OUT/usr/lib/pkgconfig\" \"$OUT/usr/libdata/pkgconfig\"; fi",
+       // a makefile that hard-codes /usr/local (BINDIR?=/usr/local/sbin) installed there although PREFIX=/usr was asked for: it moves to /usr
+       "if [ -d \"$OUT/usr/local\" ] && [ \"" + system + "\" = make ]; then (cd \"$OUT/usr/local\" && tar cf - .) | (cd \"$OUT/usr\" && tar xf -); rm -rf \"$OUT/usr/local\"; fi",
        "if [ -d \"$OUT/usr/local\" ]; then echo \"installed under /usr/local; the recipe must use /usr\" >&2; exit 1; fi"});
   return join(W, "\n");
 }
@@ -1192,6 +1421,11 @@ static std::string build_text(Port& port, const std::string& system, const std::
     std::sort(names.begin(), names.end());
     head += "# Port hooks carried into the recipe: " + join(names, " ") + "\n";
   }
+  if (!hs.problems.empty()) {  // gen --ignore-hooks: the hooks that could not be translated are not carried; the farm build shows whether they mattered
+    head += "# Port hooks left out (not translatable, reviewed by hand):";
+    for (auto& pr : hs.problems) head += " [" + pr + "]";
+    head += "\n";
+  }
   if (!missing.empty()) head += "# Dependencies not in the monorepo yet (the host provides them for now): " + join(missing, " ") + "\n";
   std::string pn = basename_(dest);  // the label is //pkgs/<category>/<dir>, so the target is named after the directory
   std::string out = head + "load(\"//build/nix:defs.bzl\", \"nix_pkg\")\nload(\"//build/rules:pkg.bzl\", \"upstream_build\")\n\npackage(default_visibility = [\"//visibility:public\"])\n\nupstream_build(\n";
@@ -1199,7 +1433,7 @@ static std::string build_text(Port& port, const std::string& system, const std::
   port.src_dir = pjoin(tree, dest) + "/src";
   out += "    cmd = \"\"\"\n" + replace_all(port.recipe(system, dest, links), "\\", "\\\\") + "\n\"\"\",\n";
   out += "    origin = " + jstr(port.origin) + ",\n    owner = " + jstr(pn) + ",\n    pname = " + jstr(pn) + ",\n";
-  out += "    srcs = glob([\"src/**\"]) + [\"//build/rules:dep_env.sh\"],\n    stratum = \"app\",\n    version = " + jstr(port.version) + ",\n";
+  out += std::string("    srcs = glob([\"src/**\"") + (port.files_used ? ", \"files/**\"" : "") + "]) + [\"//build/rules:dep_env.sh\"],\n    stratum = \"app\",\n    version = " + jstr(port.version) + ",\n";
   if (!deps.empty()) { Strs q; for (auto& d : deps) q.push_back(jstr(d)); out += "    deps = [" + join(q, ", ") + "],\n"; }
   out += ")\n";
   // The Nix package of this component: Bazel emits it from the staged tree (build/nix/defs.bzl).
@@ -1320,6 +1554,28 @@ static J res_obj(const std::string& origin, const std::string& status, const std
   return r;
 }
 
+// A patch with its file names re-based: `strip` leading components removed, then `prefix` put in front.  The importer applies all patches at the root
+// of the tree with one strip: a fetched patch (-p1) is made -p0, and a port with WRKSRC_SUBDIR has its patches moved down into that directory.
+static std::string rewrite_patch(const std::string& raw, int strip, const std::string& prefix) {
+  std::string out;
+  for (size_t at = 0; at < raw.size();) {
+    size_t nl = raw.find('\n', at);
+    std::string l = raw.substr(at, nl == std::string::npos ? std::string::npos : nl - at);
+    at = nl == std::string::npos ? raw.size() : nl + 1;
+    if (starts(l, "--- ") || starts(l, "+++ ")) {
+      size_t tab = l.find('\t');
+      std::string path = l.substr(4, tab == std::string::npos ? std::string::npos : tab - 4), rest = tab == std::string::npos ? "" : l.substr(tab);
+      if (path != "/dev/null") {
+        for (int i = 0; i < strip; i++) { size_t sl = path.find('/'); path = sl == std::string::npos ? path : path.substr(sl + 1); }
+        path = prefix + path;
+      }
+      l = l.substr(0, 4) + path + rest;
+    }
+    out += l + "\n";
+  }
+  return out;
+}
+
 J convert(const std::string& origin, Args& args, const Manifest& manifest) {
   static const std::map<std::string, std::string> not_native = {
       {"devel/gmake", "build/ports/toolchain.bzl names //pkgs/devel/gmake:pkg as the build tool of every make-based port wrapper"}};  // legacy port machinery depends on their :pkg target
@@ -1331,13 +1587,25 @@ J convert(const std::string& origin, Args& args, const Manifest& manifest) {
   if (!args.system.empty()) system = args.system;
   if (system == "manual") return res_obj(origin, "manual", why);
   const auto& problems = port.hook_shell().problems;
-  if (!problems.empty()) return res_obj(origin, "manual", cp_prefix(problems[0], 120));
+  if (!problems.empty() && !args.ignore_hooks) return res_obj(origin, "manual", cp_prefix(problems[0], 120));
   auto df = port.distfile();
   if (!df) return res_obj(origin, "skip", "no distinfo");
   bool unres = false;
   for (const char* n : {"DISTNAME", "WRKSRC", "DISTFILES"}) if (port.mk.unresolved.count(n)) unres = true;
-  if (unres || !port.mk.get("WRKSRC_SUBDIR").empty() || !port.mk.get("DISTFILES").empty()) return res_obj(origin, "manual", "WRKSRC/DISTFILES customised");
-  if (port.distinfo.size() > 1) return res_obj(origin, "manual", std::to_string(port.distinfo.size()) + " distfiles");
+  // a signature next to the archive (.asc) and a group tag (file:source) do not make a second distfile
+  // PATCHFILES are fetched patches applied before the port's own: portgen fetches them too (patchfiles())
+  auto pfs = port.patchfiles();
+  auto is_patchfile = [&](const std::string& n) { for (auto& f : pfs) if (f.name == n) return true; return false; };
+  size_t main_files = 0;
+  for (auto& d : port.distinfo) if (!ends(d.first, ".asc") && !ends(d.first, ".sig") && !ends(d.first, ".sign") && !is_patchfile(d.first)) main_files++;
+  Strs dfs;
+  for (auto& w : port.mk.words("DISTFILES")) {
+    std::string f = w.substr(0, w.find(':'));
+    if (!is_patchfile(f) && !ends(f, ".asc") && !ends(f, ".sig") && !ends(f, ".sign")) dfs.push_back(f);
+  }
+  if (unres || !port.mk.get("EXTRACT_CMD").empty() || dfs.size() > 1 || (dfs.size() == 1 && (main_files != 1)))
+    return res_obj(origin, "manual", "WRKSRC/DISTFILES/EXTRACT_CMD customised");
+  if (main_files > 1) return res_obj(origin, "manual", std::to_string(main_files) + " distfiles");
   auto mr = manifest.find(origin);
   std::string dest = mr != manifest.end() ? mr->second.at("monorepo_pkg") : "pkgs/" + origin;
   Strs deps, missing;
@@ -1373,7 +1641,24 @@ J convert(const std::string& origin, Args& args, const Manifest& manifest) {
   for (const char* a : {"import", "--dest"}) cmd.push_back(a);
   for (const std::string& a : Strs{dest, "--url", url, "--sha256", df->sha, "--from-file", path,
               "--version", port.version, "--license", port.mk.get("LICENSE"), "--origin", origin}) cmd.push_back(a);
-  for (auto& p : port.patches) { cmd.push_back("--patch"); cmd.push_back(p); }
+  std::string pftmp = pjoin(args.distdir, "patchfiles");
+  std::string subdir = port.mk.get("WRKSRC_SUBDIR");
+  for (auto& pf : pfs) {  // a fetched patch is rewritten to strip 0 (the importer has one strip for all patches) and goes first
+    if (pf.url.empty() || pf.sha.empty()) return res_obj(origin, "manual", "PATCHFILES " + pf.name + " has no fetchable site");
+    auto [ppath, purl] = fetch(pf.name, pf.sha, pf.url, args.distdir);
+    (void)purl;
+    std::string out = rewrite_patch(read_bytes(ppath), pf.strip, subdir.empty() ? "" : subdir + "/");
+    fs::create_directories(pftmp);
+    write_file(pjoin(pftmp, pf.name), out);
+    cmd.push_back("--patch"); cmd.push_back(pjoin(pftmp, pf.name));
+  }
+  for (auto& p : port.patches) {
+    if (subdir.empty()) { cmd.push_back("--patch"); cmd.push_back(p); continue; }
+    fs::create_directories(pftmp + "/local/" + port.name);
+    std::string q = pftmp + "/local/" + port.name + "/" + basename_(p);
+    write_file(q, rewrite_patch(read_bytes(p), 0, subdir + "/"));
+    cmd.push_back("--patch"); cmd.push_back(q);
+  }
   fs::create_directories(full);
   Proc p = run_proc(cmd, args.tree);
   if (p.rc != 0) return res_obj(origin, "failed", cp_suffix(strip(!p.err.empty() ? p.err : p.out), 300));
@@ -1382,6 +1667,14 @@ J convert(const std::string& origin, Args& args, const Manifest& manifest) {
     for (const char* lo : {"distinfo", "pkg-descr", "pkg-plist", "pkg-message", "pkg-install", "pkg-deinstall"})
       if (fs::exists(pjoin(full, lo))) fs::remove(pjoin(full, lo));
     fs::remove_all(pjoin(full, "files"), ec);
+  }
+  if (port.files_used) {  // the files a hook reads through ${FILESDIR}; the patches are already applied to src/
+    fs::create_directories(pjoin(full, "files"));
+    for (auto& e : fs::directory_iterator(pjoin(port.dir, "files"))) {
+      std::string f = e.path().filename().string();
+      if (starts(f, "patch-") || starts(f, "extrapatch-")) continue;
+      fs::copy(e.path(), pjoin(pjoin(full, "files"), f), fs::copy_options::recursive | fs::copy_options::overwrite_existing, ec);
+    }
   }
   Strs gitmeta = drop_git_metadata(pjoin(full, "src"));
   Strs odd = drop_odd_names(pjoin(full, "src"));
@@ -1422,7 +1715,7 @@ J convert(const std::string& origin, Args& args, const Manifest& manifest) {
 // ---- command line -----------------------------------------------------------------------------------------------------------------
 static const char* kUsage =
     "usage: portgen [-h] [--ports PORTS] [--tree TREE] [--manifest MANIFEST] [--distdir DISTDIR] [--dry-run]\n"
-    "               [--system {cmake,meson,gnu_configure,make}] [--deps] [--force]\n"
+    "               [--system {cmake,meson,gnu_configure,make}] [--deps] [--force] [--ignore-hooks]\n"
     "               {plan,gen,show} [origins ...]\n";
 static const char* kHelp =
     "Convert a FreeBSD port into a native super-source package of the monorepo (MONO-001, monorepo-supersource-architecture.md).\n\n"
@@ -1444,7 +1737,8 @@ static const char* kHelp =
     "  --dry-run         gen: report, write nothing\n"
     "  --system S        for gen of one origin: use this build system whatever USES says (cmake, meson, gnu_configure, make)\n"
     "  --deps            convert the dependencies that are not in the monorepo yet first (those the generator can convert)\n"
-    "  --force           regenerate a package this tool generated before (its src, patches and SOURCE.json are removed first)\n";
+    "  --force           regenerate a package this tool generated before (its src, patches and SOURCE.json are removed first)\n"
+    "  --ignore-hooks    carry the hooks that translate and leave out the rest (conditionals on flavors, unknown variables), noting them in BUILD.bazel\n";
 
 static std::string default_tree() {
   const char* b = getenv("BUILD_WORKSPACE_DIRECTORY");
@@ -1476,7 +1770,7 @@ int run_main(int argc, char** argv) {
   a.distdir = expanduser("~/.cache/portgen/distfiles");
   Strs positional;
   const char* valopts[] = {"--ports", "--tree", "--manifest", "--distdir", "--system"};
-  const char* flagopts[] = {"--dry-run", "--deps", "--force", "--help"};
+  const char* flagopts[] = {"--dry-run", "--deps", "--force", "--ignore-hooks", "--help"};
   auto die = [&](const std::string& m) { std::cerr << kUsage << "portgen: error: " << m << "\n"; return 2; };
   for (int i = 1; i < argc; i++) {
     std::string s = argv[i];
@@ -1492,7 +1786,7 @@ int run_main(int argc, char** argv) {
     if (cand.size() != 1) return die(cand.empty() ? "unrecognized arguments: " + s : "ambiguous option: " + key);
     const std::string& o = cand[0];
     if (o == "--help") { std::cout << kUsage << "\n" << kHelp; return 0; }
-    if (o == "--dry-run") a.dry_run = true; else if (o == "--deps") a.deps = true; else if (o == "--force") a.force = true;
+    if (o == "--dry-run") a.dry_run = true; else if (o == "--deps") a.deps = true; else if (o == "--force") a.force = true; else if (o == "--ignore-hooks") a.ignore_hooks = true;
     else {
       if (!has) { if (i + 1 >= argc) return die("argument " + o + ": expected one argument"); val = argv[++i]; }
       if (o == "--ports") a.ports = val; else if (o == "--tree") a.tree = val; else if (o == "--manifest") a.manifest = val;

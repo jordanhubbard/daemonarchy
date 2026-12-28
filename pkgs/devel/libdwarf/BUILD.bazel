@@ -23,7 +23,8 @@ _GEN = [
         name = "gen_" + n,
         srcs = ["//pkgs/toolchain/elftoolchain:libdwarf_inputs"],
         outs = [n + ".c"],
-        cmd = "m4 -D SRCDIR=pkgs/toolchain/elftoolchain/libdwarf pkgs/toolchain/elftoolchain/libdwarf/" + n + ".m4 > $@",
+        cmd = "$(location //pkgs/devel/m4:m4) -D SRCDIR=pkgs/toolchain/elftoolchain/libdwarf pkgs/toolchain/elftoolchain/libdwarf/" + n + ".m4 > $@",
+        tools = ["//pkgs/devel/m4:m4"],
     )
     for n in _GEN
 ]

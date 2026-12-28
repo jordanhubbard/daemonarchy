@@ -692,7 +692,27 @@
       },
       "phase": "loader",
       "stage": "loader",
-      "title": "Install the 1.6 loader on the ESP (INTERIM until the BOOT-001 loader exists)",
+      "title": "Install the loader on the ESP (EFI/BOOT, the removable-media path the firmware falls back to)",
+      "undo": []
+    },
+    {
+      "argv": [
+        "efibootmgr",
+        "-c",
+        "-a",
+        "-L",
+        "Daemonarchy",
+        "-l",
+        "/mnt/boot/efi/EFI/BOOT/BOOTX64.EFI"
+      ],
+      "destructive": false,
+      "id": "uefi-boot-entry",
+      "kind": "exec",
+      "name": "",
+      "params": {},
+      "phase": "loader",
+      "stage": "loader",
+      "title": "Create the UEFI boot entry and put it first in the boot order",
       "undo": []
     },
     {
@@ -808,7 +828,7 @@
   ],
   "summary": {
     "arch": "amd64",
-    "boot": "interim 1.6 loader; entry written for the BOOT-001 loader",
+    "boot": "loader on the ESP (EFI/BOOT) and a UEFI boot entry first in the boot order; boot entry file written for the BOOT-001 loader",
     "boot_environment": "main",
     "destructive": [
       "capacity",
@@ -821,7 +841,7 @@
     "set": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "set_signature": "verified",
     "source": "none",
-    "steps": 38,
+    "steps": 39,
     "unpacked_bytes": 3221225472
   },
   "warnings": []

@@ -10,7 +10,8 @@ genrule(
         "parser.c",
         "parser.h",
     ],
-    cmd = "/usr/bin/yacc -d -o $(location parser.c) $<",
+    cmd = "$(location //pkgs/devel/yacc:yacc) -d -o $(location parser.c) $<",
+    tools = ["//pkgs/devel/yacc:yacc"],
 )
 
 cc_binary(

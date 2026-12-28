@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libvterm-0.3.3.tar.gz",
+ "version": "0.3.3",
+ "license": "MIT",
+ "origin": "devel/libvterm",
+ "package": "//pkgs/devel/libvterm",
+ "tarball_sha256": "09156f43dd2128bd347cbeebe50d9a571d32c64e0cf18d211197946aff7226e0",
+ "imported_patches": [],
+ "result_digest": "6a8749d50d359a1406dac5dd5e4df99abd944f63f2eeec313cf8fc812229550e",
+ "dropped_build_files": []
+}

@@ -1,0 +1,45 @@
+load("//build/nix:defs.bzl", "nix_pkg")
+load("//build/rules:pkg.bzl", "upstream_build")
+
+# adodb5 5.22.12 from the port databases/adodb5: the upstream archive pinned by SOURCE.json (a reference component), files installed as they are (the port is NO_BUILD).
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"])
+
+upstream_build(
+    name = "adodb5",
+    build_system = "custom",
+    cmd = """
+set -eu
+OUT="$(cd "$STAGE_OUT" && pwd)"
+here="$(pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/adodb5-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+T=
+for f in $SRCS; do case $f in */archive.tar.gz) T="$here/$f" ;; esac; done
+[ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
+LC_ALL=C.UTF-8 tar -xzf "$T" -C "$W"
+install -d "$OUT/usr/share/adodb/datadict" && cp -R "$W/tree/datadict/." "$OUT/usr/share/adodb/datadict/" && chmod -R u+w,go-w "$OUT/usr/share/adodb/datadict"
+install -d "$OUT/usr/share/adodb/drivers" && cp -R "$W/tree/drivers/." "$OUT/usr/share/adodb/drivers/" && chmod -R u+w,go-w "$OUT/usr/share/adodb/drivers"
+install -d "$OUT/usr/share/adodb/lang" && cp -R "$W/tree/lang/." "$OUT/usr/share/adodb/lang/" && chmod -R u+w,go-w "$OUT/usr/share/adodb/lang"
+install -d "$OUT/usr/share/adodb/pear" && cp -R "$W/tree/pear/." "$OUT/usr/share/adodb/pear/" && chmod -R u+w,go-w "$OUT/usr/share/adodb/pear"
+install -d "$OUT/usr/share/adodb/perf" && cp -R "$W/tree/perf/." "$OUT/usr/share/adodb/perf/" && chmod -R u+w,go-w "$OUT/usr/share/adodb/perf"
+install -d "$OUT/usr/share/adodb/session" && cp -R "$W/tree/session/." "$OUT/usr/share/adodb/session/" && chmod -R u+w,go-w "$OUT/usr/share/adodb/session"
+install -d "$OUT/usr/share/adodb/xsl" && cp -R "$W/tree/xsl/." "$OUT/usr/share/adodb/xsl/" && chmod -R u+w,go-w "$OUT/usr/share/adodb/xsl"
+for f in "$W"/tree/*.php "$W"/tree/*.dtd "$W"/tree/*.zip; do if [ -f "$f" ]; then install -m 0444 "$f" "$OUT/usr/share/adodb/"; fi; done
+install -d "$OUT/usr/share/doc/adodb"
+for f in "$W"/tree/*.txt; do if [ -f "$f" ]; then install -m 0444 "$f" "$OUT/usr/share/doc/adodb/"; fi; done
+true
+""",
+    origin = "databases/adodb5",
+    owner = "adodb5",
+    pname = "adodb5",
+    srcs = ["@source_refs//:pkgs_databases_adodb5_archive"],
+    stratum = "app",
+    version = "5.22.12",
+)
+
+nix_pkg(
+    name = "adodb5_nix",
+    pkg = ":adodb5",
+)

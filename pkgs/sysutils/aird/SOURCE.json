@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/aird-1.0.tar.gz",
+ "sha256": "e9f7251bf2099d1d299f6e56ac307e8eda9bdeea50704d9f4a8a63d950809f2f",
+ "strip_prefix": "aird-1.0",
+ "version": "1.0",
+ "license": "BSD2CLAUSE",
+ "origin": "sysutils/aird",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "5844c9a585fe12b98242d78080c3436bbf5cae457bb240ad80b368e73a22d4ce"
+}

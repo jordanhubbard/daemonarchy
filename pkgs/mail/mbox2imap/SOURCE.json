@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://BSDforge.com/projects/source/mail/mbox2imap/mbox2imap-1.0.tar.xz",
+ "sha256": "fc139244264a11cfc897acda11fbdb64aa88e16515e4027a7fd568f6aa4f0bd8",
+ "strip_prefix": "",
+ "version": "1.0",
+ "license": "NONE",
+ "origin": "mail/mbox2imap",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "8e0586bcfc1e6c913f8e65327830c7c7a4e3bf84af86f7d8d864165ed67fcab2"
+}

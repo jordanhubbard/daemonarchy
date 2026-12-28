@@ -1,0 +1,11 @@
+{
+  "url": "http://distcache.freebsd.org/ports-distfiles/Noto/SansMyanmar/2.107/LICENSE",
+  "version": "2.107",
+  "license": "OFL-1.1",
+  "origin": "x11-fonts/noto-sans-myanmar",
+  "package": "//pkgs/x11-fonts/noto-sans-myanmar",
+  "tarball_sha256": "",
+  "imported_patches": [],
+  "result_digest": "9166ff9ae31bb3f8afdadf9a792bf3e1c08463180dca9a8678e45c12aa4d95e1",
+  "dropped_build_files": []
+}

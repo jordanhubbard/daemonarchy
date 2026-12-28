@@ -84,7 +84,6 @@ install -m 0444 "$N/LICENSE" "$STAGE_OUT/usr/share/licenses/linux-nvidia-libs/LI
 chmod -R u+w "$TMPDIR"
 rm -rf "$TMPDIR"
 """,
-    env = {"PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"},
     license_perms = ["dist-mirror", "no-dist-sell", "pkg-mirror", "no-pkg-sell", "auto-accept"],
     origin = "x11/linux-nvidia-libs",
     owner = "x11@FreeBSD.org",

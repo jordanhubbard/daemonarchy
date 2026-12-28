@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/aspell-0.60.8.2.tar.gz",
+ "sha256": "57fe4863eae6048f72245a8575b44b718fb85ca14b9f8c0afc41b254dfd76919",
+ "strip_prefix": "aspell-0.60.8.2",
+ "version": "0.60.8.2",
+ "license": "LGPL21",
+ "origin": "textproc/aspell-ispell",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "3a3c25780d8c57a001b5f50559035bcad43517e0cd560b69b3c2dba6fdd816cc"
+}

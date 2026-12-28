@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libotf-0.9.16.tar.gz",
+ "sha256": "68db0ca3cda2d46a663a92ec26e6eb5adc392ea5191bcda74268f0aefa78066b",
+ "strip_prefix": "libotf-0.9.16",
+ "version": "0.9.16",
+ "license": "LGPL21",
+ "origin": "print/libotf",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-configure.ac"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "b605241494e92cb6f515ae72e47ba642fac4d554076f655a68d27b0e6402e183"
+}

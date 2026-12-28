@@ -25,7 +25,8 @@ _XS = [
     name = x + "_xdr_c",
     srcs = ["//pkgs/sysutils/include/rpcsvc:" + x + ".x"],
     outs = [x + "_xdr.c"],
-    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -C -c $(location //pkgs/sysutils/include/rpcsvc:" + x + ".x) -o $@",
+    cmd = "RPCGEN_CPP=$(location //build/toolchain:native_cpp) $(location //pkgs/toolchain/rpcgen:rpcgen) -C -c $(location //pkgs/sysutils/include/rpcsvc:" + x + ".x) -o $@",
+    tools = ["//build/toolchain:native_cpp", "//build/toolchain:native_tools", "//pkgs/toolchain/rpcgen:rpcgen"],
 ) for x in _XS]
 
 freebsd_lib(

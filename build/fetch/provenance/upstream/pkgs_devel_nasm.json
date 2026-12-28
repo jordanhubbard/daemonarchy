@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/nasm-2.16.03.tar.xz",
+ "version": "2.16.03",
+ "license": "BSD2CLAUSE",
+ "origin": "devel/nasm",
+ "package": "//pkgs/devel/nasm",
+ "tarball_sha256": "1412a1c760bbd05db026b6c0d1657affd6631cd0a63cddb6f73cc6d4aa616148",
+ "imported_patches": [
+  "patches/patch-output_outelf.c"
+ ],
+ "result_digest": "c142b6f47fcfd3bf8bde15087863abb21a9b69deae94c4818b78cfa01ef0b949",
+ "dropped_build_files": []
+}

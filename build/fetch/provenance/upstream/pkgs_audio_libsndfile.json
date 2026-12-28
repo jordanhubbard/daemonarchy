@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/libsndfile/libsndfile/tar.gz/68f6c16",
+ "version": "1.2.2.20251216",
+ "license": "LGPL21+",
+ "origin": "audio/libsndfile",
+ "package": "//pkgs/audio/libsndfile",
+ "tarball_sha256": "f5f9de38b23b7c69d31c2fc083ab1e1edfb2026f0785bef4e38bca8b3b7e1c03",
+ "imported_patches": [],
+ "result_digest": "b23aa9ab1503a031fcc3757a9b0a58df6172662cdc0feb176e3b8b8b1395afef",
+ "dropped_build_files": []
+}

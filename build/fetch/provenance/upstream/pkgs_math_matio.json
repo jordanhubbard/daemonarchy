@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/matio-1.6.0.tar.gz",
+ "version": "1.6.0",
+ "license": "BSD2CLAUSE",
+ "origin": "math/matio",
+ "package": "//pkgs/math/matio",
+ "tarball_sha256": "1481dc74e01d249e90f064333f969369fe3dd11d6cc6963e8635c581aa5d7711",
+ "imported_patches": [],
+ "result_digest": "96d14727a01cb752b7f9fbeaa8564bda3b7c7ea50f325bb7f124aae9013c5511",
+ "dropped_build_files": []
+}

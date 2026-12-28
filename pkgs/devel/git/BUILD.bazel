@@ -20,7 +20,6 @@ upstream_build(
     build_system = "make",
     cmd = """
 set -eu
-PATH="$PATH:/usr/local/bin"; export PATH
 OUT="$(cd "$STAGE_OUT" && pwd)"
 W="$(mktemp -d "${TMPDIR:-/tmp}/git-build.XXXXXX")"
 trap 'rm -rf "$W"' EXIT
@@ -29,7 +28,6 @@ export TMPDIR="$W"
 cp -R pkgs/devel/git/src "$W/src"
 cd "$W/src"
 GM=gmake
-command -v "$GM" >/dev/null 2>&1 || GM=/usr/local/bin/gmake
 # dependency roots in DEP_ROOT_DIRS (curl, expat, zlib, OpenSSL): CPPFLAGS and LDFLAGS from dep_env.sh already carry -I and -L
 CURLDIR=/nonexistent; EXPATDIR=/nonexistent; SSLBASE=/nonexistent
 for d in $(echo "$DEP_ROOT_DIRS" | tr ':' ' '); do

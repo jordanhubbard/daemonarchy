@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/Netflix/tcplog_dumper/tar.gz/v0.1.2",
+ "sha256": "7950f51a2e1c21db6fcd72ddac5e84a89c3b1c3428d2c4e200af73453736284b",
+ "strip_prefix": "tcplog_dumper-0.1.2",
+ "version": "v0.1.2",
+ "license": "BSD2CLAUSE",
+ "origin": "net/tcplog_dumper",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-tcplog__dumper.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "cb58ef3724e895f4ea26a1bbc30aad4b87ea91e4916abd7918f89a156eaf3c49"
+}

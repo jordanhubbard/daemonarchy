@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/P-H-C/phc-winner-argon2/tar.gz/20190702",
+ "sha256": "daf972a89577f8772602bf2eb38b6a3dd3d922bf5724d45e7f9589b5e830442c",
+ "strip_prefix": "phc-winner-argon2-20190702",
+ "version": "20190702",
+ "license": "CC0-1.0",
+ "origin": "security/libargon2",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "2c78b758a874a8b8d3fa03aacd0087e3de6eafd3853c8ffd7edc2f5a4d42dfaa"
+}

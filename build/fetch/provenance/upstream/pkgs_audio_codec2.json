@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/drowe67/codec2/tar.gz/1.2.0",
+ "version": "1.2.0",
+ "license": "LGPL21",
+ "origin": "audio/codec2",
+ "package": "//pkgs/audio/codec2",
+ "tarball_sha256": "cbccae52b2c2ecc5d2757e407da567eb681241ff8dadce39d779a7219dbcf449",
+ "imported_patches": [
+  "patches/patch-codec2.pc.in"
+ ],
+ "result_digest": "d27edfe7d831d0df3f08b1993bd40d2ed11122c158b681a605d115f6f33a2129",
+ "dropped_build_files": []
+}

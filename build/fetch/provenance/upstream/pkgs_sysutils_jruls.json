@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/606u/jruls/tar.gz/v0.2",
+ "version": "v0.2",
+ "license": "BSD2CLAUSE",
+ "origin": "sysutils/jruls",
+ "package": "//pkgs/sysutils/jruls",
+ "tarball_sha256": "e6d96d72c55541521274194a29e99f111617b2a8a9024d7de99a232324f1a57e",
+ "imported_patches": [],
+ "result_digest": "c466e1aa0953f33044d7b5b6137f0f1f61f7f96485ab28280f043c7d09560b54",
+ "dropped_build_files": []
+}

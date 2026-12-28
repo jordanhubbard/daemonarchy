@@ -1,0 +1,14 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/wireguard-tools-1.0.20260223.tar.xz",
+ "version": "1.0.20260223",
+ "license": "GPLv2",
+ "origin": "net/wireguard-tools",
+ "package": "//pkgs/net/wireguard-tools",
+ "tarball_sha256": "af459827b80bfd31b83b08077f4b5843acb7d18ad9a33a2ef532d3090f291fbf",
+ "imported_patches": [
+  "patches/025f00454fec8fd0816607a28c1ee6cd9a54b134.patch",
+  "patches/patch-wg-quick_freebsd.bash"
+ ],
+ "result_digest": "a2657e6723a21375c283c5b41b2b7a5e9b15470519fb1403867f308ebb80f2e2",
+ "dropped_build_files": []
+}

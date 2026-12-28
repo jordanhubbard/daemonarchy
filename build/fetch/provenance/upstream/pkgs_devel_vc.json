@@ -1,0 +1,11 @@
+{
+  "url": "https://codeload.github.com/VcDevel/Vc/tar.gz/1.4.5",
+  "version": "1.4.5",
+  "license": "BSD-3-Clause",
+  "origin": "devel/vc",
+  "package": "//pkgs/devel/vc",
+  "tarball_sha256": "eb734ef4827933fcd67d4c74aef54211b841c350a867c681c73003eb6d511a48",
+  "imported_patches": [],
+  "result_digest": "fc11609c20bbcd544f9ee0c00a50cdf4c6f3543bc5817490d65a6a3e9ee7a0eb",
+  "dropped_build_files": []
+}

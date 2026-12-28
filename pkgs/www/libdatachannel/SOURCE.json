@@ -1,0 +1,36 @@
+{
+  "kind": "tarball",
+  "url": "https://codeload.github.com/paullouisageneau/libdatachannel/tar.gz/v0.24.6",
+  "sha256": "22a66aebebd8dae561d8e5181da96f2fcc203e067c5b2186c07b39af913464c0",
+  "strip_prefix": "libdatachannel-0.24.6",
+  "version": "0.24.6",
+  "license": "LGPL-2.1-or-later",
+  "origin": "www/libdatachannel",
+  "patch_strip": 0,
+  "patches": [],
+  "result_digest": "0b3d82aac0d28adc29c5111a7c74ad06583de738dd313c0dc6b7dff748435d71",
+  "bazel_archive": true,
+  "extra_archives": [
+    {
+      "url": "http://distcache.freebsd.org/ports-distfiles/SergiusTheBest-plog-94899e0_GH0.tar.gz",
+      "sha256": "6dc8e7b8c5fccf83aebeec780dbc9f81112b3b33f29b369469ee9728ea737fdf",
+      "dir": "SergiusTheBest_plog_94899e0"
+    },
+    {
+      "url": "http://distcache.freebsd.org/ports-distfiles/sctplab-usrsctp-fec583d_GH0.tar.gz",
+      "sha256": "2ef2533809f4f1609c813c9266735520a7240a2799ba2f0ea6b7f7b99a962b24",
+      "dir": "sctplab_usrsctp_fec583d"
+    },
+    {
+      "url": "http://distcache.freebsd.org/ports-distfiles/paullouisageneau-libjuice-5948a41_GH0.tar.gz",
+      "sha256": "e5d5d2356da02c476ced5efad1e19ca0c9606acfe4a80280c328e30e102bfcd6",
+      "dir": "paullouisageneau_libjuice_5948a41"
+    },
+    {
+      "url": "http://distcache.freebsd.org/ports-distfiles/nlohmann-json-55f9368_GH0.tar.gz",
+      "sha256": "cb103964c3cfb351c39c7e7b2944a0f43eccd51d9a46bb0c12ab64af1720da52",
+      "dir": "nlohmann_json_55f9368"
+    }
+  ],
+  "note": "reference component"
+}

@@ -11,6 +11,7 @@
 #   CMAKE_PREFIX_PATH  the roots' $PREFIX directories
 #   CPPFLAGS, LDFLAGS  -I / -L of every root (appended to what the recipe already set)
 #   LD_LIBRARY_PATH    the roots' lib directories, so programs a build runs (generators) find the dependencies' shared libraries
+#   PYTHONPATH         the roots' lib/python3.12/site-packages directories (pure-Python modules a build imports, e.g. mako for mesa)
 #   DEP_ROOT_DIRS      the absolute $root/$PREFIX directories, for recipes that need them
 # Backward compatible: with empty DEP_ROOTS and TOOL_ROOTS it changes nothing but creating the empty pkg-config directory.
 set -eu
@@ -24,6 +25,7 @@ _dep_cmake=""
 _dep_cpp=""
 _dep_ld=""
 _dep_llp=""
+_dep_py=""
 _old_ifs="$IFS"
 IFS=:
 for _r in ${DEP_ROOTS:-}; do
@@ -34,6 +36,7 @@ for _r in ${DEP_ROOTS:-}; do
     _dep_cpp="$_dep_cpp -I$_a/include"
     _dep_ld="$_dep_ld -L$_a/lib"
     _dep_llp="${_dep_llp:+$_dep_llp:}$_a/lib"
+    [ ! -d "$_a/lib/python3.12/site-packages" ] || _dep_py="${_dep_py:+$_dep_py:}$_a/lib/python3.12/site-packages"
     for _d in lib/pkgconfig libdata/pkgconfig share/pkgconfig; do
         [ -d "$_a/$_d" ] || continue
         for _f in "$_a/$_d"/*.pc; do
@@ -55,6 +58,7 @@ PKG_CONFIG_LIBDIR="$_dep_pc"
 CPPFLAGS="${CPPFLAGS:-}$_dep_cpp"
 LDFLAGS="${LDFLAGS:-}$_dep_ld"
 [ -z "$_dep_llp" ] || LD_LIBRARY_PATH="$_dep_llp${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+[ -z "$_dep_py" ] || { PYTHONPATH="$_dep_py${PYTHONPATH:+:$PYTHONPATH}"; export PYTHONPATH; }
 export PATH PKG_CONFIG_PATH PKG_CONFIG_LIBDIR CPPFLAGS LDFLAGS DEP_ROOT_DIRS
 [ -z "${CMAKE_PREFIX_PATH:-}" ] || export CMAKE_PREFIX_PATH
 [ -z "${LD_LIBRARY_PATH:-}" ] || export LD_LIBRARY_PATH

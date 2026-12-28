@@ -12,24 +12,29 @@
 # Environment (set by sys/conf/kernel.bzl): CONFIG, FILE2C, RPCGEN (tool paths), S (source tree, relative to
 # the execution root), G (output directory, relative), CFRSP (response file with the kernel CFLAGS),
 # MACHINE, MACHINE_ARCH, IDENT, MFILES (file with one kobj interface path per line, relative to S).
+# The commands are build/toolchain:toolbox, and CC, LD, NM, OBJCOPY, CPP the llvm tools of this tree (native_cc.cc and its links),
+# all named by the environment: nothing here reaches for /bin or /usr/bin of the worker.
 set -e
 
 R=$(pwd -P)
 # Paths from Bazel are relative to the execution root; a caller may also pass absolute ones.
 abs() { case "$1" in /*) echo "$1" ;; *) echo "$R/$1" ;; esac; }
+# The toolbox is the whole PATH.
+PATH=$(abs "$TOOLBIN"); export PATH
 # Nothing absolute may end up in the generated files (they are cached and compared by content), so the
 # tools are given paths relative to where they run: $S and $G from the execution root, $SG from $G.
 SA=$(abs "$S")
 GA=$(abs "$G")
 SG=$(echo "$G" | sed -e 's|[^/][^/]*|..|g')/$S
 CONFIG=$(abs "$CONFIG"); FILE2C=$(abs "$FILE2C"); RPCGEN=$(abs "$RPCGEN"); CFRSP=$(abs "$CFRSP"); MFILES=$(abs "$MFILES")
-CC=${CC:-/usr/bin/cc}
-AWK=/usr/bin/awk
-NM=/usr/bin/nm
-OBJCOPY=/usr/bin/objcopy
-LD=${LD:-/usr/bin/ld}
-ELFDUMP=/usr/bin/elfdump
-CPP=/usr/bin/cpp
+# The llvm tools are run by absolute path because the generators change directory.
+CC=$(abs "$CC")
+AWK=awk
+NM=$(abs "$NM")
+OBJCOPY=$(abs "$OBJCOPY")
+LD=$(abs "$LD")
+ELFDUMP=elfdump
+CPP=$(abs "$CPP")
 case "$MACHINE" in
 amd64) CONFSUB=amd64 ;;
 arm64) CONFSUB=arm64 ;;

@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/z0nt/pstack/tar.gz/874a052",
+ "version": "1.3",
+ "license": "BSD2CLAUSE",
+ "origin": "sysutils/pstack",
+ "package": "//pkgs/sysutils/pstack",
+ "tarball_sha256": "1e18acbb557457f3fc62812c49f37ac11211a9d7f4f0a2309328fbb517e99bd4",
+ "imported_patches": [
+  "patches/patch-elf.c"
+ ],
+ "result_digest": "9eb85ed01e8fc0ad294c72317d38dd4765185f6b7c6abb95cb686a0496d61ef2",
+ "dropped_build_files": []
+}

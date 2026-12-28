@@ -1,0 +1,28 @@
+{
+  "kind": "files",
+  "files": [
+    {
+      "name": "LICENSE",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMath/3.000/LICENSE",
+        "https://github.com/notofonts/notofonts.github.io/raw/55773c3eb233b5a0eaa07de6226da189b136b4f0/fonts/LICENSE"
+      ],
+      "sha256": "f2095b08bed08b23a6fe26112fcd679a2bee3f002eef077eb05d215ed1051bd8"
+    },
+    {
+      "name": "NotoSansMath-Regular.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansMath/3.000/NotoSansMath-Regular.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/55773c3eb233b5a0eaa07de6226da189b136b4f0/fonts/NotoSansMath/hinted/ttf/NotoSansMath-Regular.ttf"
+      ],
+      "sha256": "d51afd5739c7ba6c44fcab35a88160e25dfb69a2d4ad0bd99533f8d894af1f96"
+    }
+  ],
+  "version": "3.000",
+  "license": "OFL-1.1",
+  "origin": "x11-fonts/noto-sans-math",
+  "patches": [],
+  "result_digest": "b72f301da3a908efb2e3874fec466d2f0c14537b0b887e8d47873cee1d44f3c3",
+  "bazel_archive": true,
+  "note": "reference component: the upstream font files, pinned by sha256 and installed as they are (the port is NO_BUILD)"
+}

@@ -1,0 +1,15 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/and-1.2.2.tar.gz",
+ "version": "1.2.2",
+ "license": "GPLv2+",
+ "origin": "sysutils/and",
+ "package": "//pkgs/sysutils/and",
+ "tarball_sha256": "d34a09d7a396bcf19beb0002195c5862b62292b04fd1fb5a83ae382955f28118",
+ "imported_patches": [
+  "patches/patch-Makefile",
+  "patches/patch-and-OpenBSD.c",
+  "patches/patch-and.c"
+ ],
+ "result_digest": "6ae2f389c9ff60fa68aa583f509a665b80a1198349a242fc0d749fa59c8f60a0",
+ "dropped_build_files": []
+}

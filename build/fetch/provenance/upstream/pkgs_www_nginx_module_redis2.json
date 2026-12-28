@@ -1,0 +1,11 @@
+{
+  "url": "http://distcache.freebsd.org/ports-distfiles/sysadmin-labs-nginx-redis2-module-v0.16_GH0.tar.gz",
+  "version": "0.16",
+  "license": "BSD-2-Clause",
+  "origin": "www/nginx-module-redis2",
+  "package": "//pkgs/www/nginx-module-redis2",
+  "tarball_sha256": "07bfec419f2091f84ee913b81cbecc3e8020154dfb8a33393801f543fdea5e59",
+  "imported_patches": [],
+  "result_digest": "be2841ee722ac9c0d52ca6706a77c44b5391b8290c20717cba02004483d820b8",
+  "dropped_build_files": []
+}

@@ -1,0 +1,21 @@
+{
+ "url": "https://codeload.github.com/castano/nvidia-texture-tools/tar.gz/2.1.2",
+ "version": "2.1.2",
+ "license": "MIT",
+ "origin": "graphics/nvidia-texture-tools",
+ "package": "//pkgs/graphics/nvidia-texture-tools",
+ "tarball_sha256": "0187336b0285038fab4f4a6b7654f51beaebab040b6aad53c147c917c5ab519b",
+ "imported_patches": [
+  "patches/patch-CMakeLists.txt",
+  "patches/patch-cmake_OptimalOptions.cmake",
+  "patches/patch-extern_CMP__Core_source_cmp__math__vec4.h",
+  "patches/patch-extern_CMakeLists.txt",
+  "patches/patch-src_nvcore_Debug.cpp",
+  "patches/patch-src_nvcore_Debug.h",
+  "patches/patch-src_nvmath_CMakeLists.txt",
+  "patches/patch-src_nvmath_Matrix.cpp",
+  "patches/patch-src_nvtt_icbc.h"
+ ],
+ "result_digest": "e61537eb102792dda38eb8b4448ed04068e9ae2f56b15a5691b4a3335f151214",
+ "dropped_build_files": []
+}

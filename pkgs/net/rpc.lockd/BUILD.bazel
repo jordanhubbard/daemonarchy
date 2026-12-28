@@ -10,14 +10,16 @@ genrule(
     name = "nlm_prot_svc_c",
     srcs = ["//pkgs/sysutils/include/rpcsvc:nlm_prot.x"],
     outs = ["nlm_prot_svc.c"],
-    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -L -C -m $(location //pkgs/sysutils/include/rpcsvc:nlm_prot.x) -o $@",
+    cmd = "RPCGEN_CPP=$(location //build/toolchain:native_cpp) $(location //pkgs/toolchain/rpcgen:rpcgen) -L -C -m $(location //pkgs/sysutils/include/rpcsvc:nlm_prot.x) -o $@",
+    tools = ["//build/toolchain:native_cpp", "//build/toolchain:native_tools", "//pkgs/toolchain/rpcgen:rpcgen"],
 )
 
 genrule(
     name = "nlm_prot_h",
     srcs = ["//pkgs/sysutils/include/rpcsvc:nlm_prot.x"],
     outs = ["nlm_prot.h"],
-    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -L -C -h $(location //pkgs/sysutils/include/rpcsvc:nlm_prot.x) -o $@",
+    cmd = "RPCGEN_CPP=$(location //build/toolchain:native_cpp) $(location //pkgs/toolchain/rpcgen:rpcgen) -L -C -h $(location //pkgs/sysutils/include/rpcsvc:nlm_prot.x) -o $@",
+    tools = ["//build/toolchain:native_cpp", "//build/toolchain:native_tools", "//pkgs/toolchain/rpcgen:rpcgen"],
 )
 
 cc_binary(

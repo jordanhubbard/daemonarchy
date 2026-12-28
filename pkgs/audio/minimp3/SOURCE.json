@@ -1,0 +1,33 @@
+{
+  "kind": "files",
+  "files": [
+    {
+      "name": "LICENSE",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/minimp3-g20211130/LICENSE"
+      ],
+      "sha256": "6a1ee543e5282cd9061881edf462e6fdab181f328da71fc2c9a6950a80e94d01"
+    },
+    {
+      "name": "minimp3.h",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/minimp3-g20211130/minimp3.h"
+      ],
+      "sha256": "5fb296a790734772b65a5514438cc06d14f24e539c13475ff2a7f737681c82c0"
+    },
+    {
+      "name": "minimp3_ex.h",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/minimp3-g20211130/minimp3_ex.h"
+      ],
+      "sha256": "bb001301b8666ea7a45ae057b62b17074483213b0d410555d97cc4d076e110df"
+    }
+  ],
+  "version": "g20211130",
+  "license": "CC0-1.0",
+  "origin": "audio/minimp3",
+  "patches": [],
+  "result_digest": "722419d8959e3c8cd50a28d77b05e8026e87233edafc8b65fdf8b995c1f869b1",
+  "bazel_archive": true,
+  "note": "reference component: the upstream files, pinned by sha256 and installed as they are (the port is NO_BUILD)"
+}

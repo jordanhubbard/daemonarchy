@@ -1,0 +1,11 @@
+{
+  "url": "https://codeload.github.com/biojppm/c4core/tar.gz/v0.2.7",
+  "version": "0.2.7",
+  "license": "MIT",
+  "origin": "devel/c4core",
+  "package": "//pkgs/devel/c4core",
+  "tarball_sha256": "aa681af83bd2e02224cd05f89b815f5c090b8257420527a002b550ba45291f3e",
+  "imported_patches": [],
+  "result_digest": "269363ef492e41ee8832414ffb7b854cdbebb2c0144a8e06826469517e70b544",
+  "dropped_build_files": []
+}

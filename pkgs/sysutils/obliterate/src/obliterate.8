@@ -1,0 +1,81 @@
+.\" Copyright (c) 1999, 2005 Wes Peters.  All rights reserved.
+.\"
+.\" This manual page was written by Wes Peters for the FreeBSD Project.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY Wes Peters ``AS IS'' AND ANY EXPRESS OR
+.\" IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES
+.\" OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. 
+.\" IN NO EVENT SHALL Softweyr LLC BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+.\" SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+.\" PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+.\" OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+.\" WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+.\" OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED
+.\" OF THE POSSIBILITY OF SUCH DAMAGE.
+.\"
+.Dd May 2, 1999
+.Dt obliterate 8
+.Os FreeBSD
+.Sh NAME
+.Nm obliterate
+.Nd scrub bits off magnetic media
+.Sh SYNOPSIS
+.Nm obliterate
+.Op Fl fv
+.Ar file
+.Op Ar file...
+.Sh DESCRIPTION
+.Nm 
+overwrites the named
+.Ar file[s]
+with a pattern designed to securely remove the data from the surface of
+most modern disk drives.
+.Pp
+The
+.Fl f
+(force) option will
+.Nm
+files even if they are marked read-only, as long as they are owned
+by the user, or will allow overwriting of a character-special file,
+such as a raw disk device.  The 
+.Fl v 
+(verbose) option causes
+.Nm
+to report on the progress in scrubbing and removing each file.
+Specifying multiple
+.Fl v
+options will make the program more vebose.  Currently, only two
+are useful.
+.Sh BUGS
+.Nm
+does not control the cache on the disk drive, which may interfere
+with the proper writing of the data to the physical media.  This
+program should disable the cache on the device if possible, but
+that is beyond the scope of the current development effort.
+.Sh SEE ALSO
+.Xr rm 1 ,
+http://www.cs.auckland.ac.nz/~pgut001/pubs/secure_del.html
+.Sh AUTHOR
+.Nm
+and this man page were written by Wes Peters <wes@softweyr.com>
+for the FreeBSD Project.
+.Pp
+The data patterns used to overwrite the file[s] are taken from a
+paper entitled "Secure Deletion of Data from Magnetic and Solid-State
+Memory" by Peter Gutman of the Department of Computer Science,
+University of Auckland <pgut001@cs.auckland.ac.nz>.
+.Sh HISTORY
+The
+.Nm
+command first appeared in FreeBSD 3.3.  It grew the ability to
+overwrite disk devices in FreeBSD 5.3, to scrub a disk clean for
+Rob Weinberg.

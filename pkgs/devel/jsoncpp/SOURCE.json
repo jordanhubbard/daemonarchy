@@ -1,0 +1,27 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/open-source-parsers/jsoncpp/tar.gz/1.9.8",
+ "sha256": "51828cf3574281d2b79ec2a1c56a9e4c20cc1103711321ea96384cffb8d2d904",
+ "strip_prefix": "jsoncpp-1.9.8",
+ "version": "1.9.8",
+ "license": "MIT",
+ "origin": "devel/jsoncpp",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-jsoncpp-namespaced-targets.cmake"
+ ],
+ "dropped_build_files": [
+  "BUILD.bazel",
+  "MODULE.bazel",
+  "example/BUILD.bazel",
+  "src/jsontestrunner/BUILD.bazel",
+  "src/test_lib_json/BUILD.bazel",
+  "test/BUILD.bazel"
+ ],
+ "result_digest": "dce48b8ead5d25a644c3c77a732ddc34b0d973dc913d6919d6828007d8bd0ba4",
+ "dropped_files": [
+  ".gitattributes",
+  ".gitignore"
+ ]
+}

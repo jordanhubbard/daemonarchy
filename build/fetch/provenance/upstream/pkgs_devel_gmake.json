@@ -1,0 +1,11 @@
+{
+ "url": "https://ftpmirror.gnu.org/gnu/make/make-4.4.1.tar.gz",
+ "version": "4.4.1",
+ "license": "GPL-3.0-or-later",
+ "origin": "devel/gmake",
+ "package": "//pkgs/devel/gmake",
+ "tarball_sha256": "dd16fb1d67bfab79a72f5e8390735c49e3e8e70b4945a15ab1f81ddb78658fb3",
+ "imported_patches": [],
+ "result_digest": "6e2d55fd5705f3261a781b9c68f2f8d05617c83e723da92efe092dd155c46cfe",
+ "dropped_build_files": []
+}

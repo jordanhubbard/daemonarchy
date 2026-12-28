@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libotr-4.1.1.tar.gz",
+ "sha256": "8b3b182424251067a952fb4e6c7b95a21e644fbb27fbd5f8af2b2ed87ca419f5",
+ "strip_prefix": "libotr-4.1.1",
+ "version": "4.1.1",
+ "license": "LGPL21",
+ "origin": "security/libotr",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "9de19531cbc0ab7236a9704ad1818ec484fa8f8252ad699c2a716f954d390ebb"
+}

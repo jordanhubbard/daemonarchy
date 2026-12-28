@@ -1,0 +1,36 @@
+load("//build/nix:defs.bzl", "nix_pkg")
+load("//build/rules:pkg.bzl", "upstream_build")
+
+# gnu-unifont 18.0.01 from the port x11-fonts/gnu-unifont: upstream files pinned by SOURCE.json (a reference component), installed under /usr/share/fonts/gnu-unifont.
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"])
+
+upstream_build(
+    name = "gnu-unifont",
+    build_system = "custom",
+    cmd = """
+set -eu
+OUT="$(cd "$STAGE_OUT" && pwd)"
+here="$(pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/gnu-unifont-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+T=
+for f in $SRCS; do case $f in */archive.tar.gz) T="$here/$f" ;; esac; done
+[ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
+LC_ALL=C.UTF-8 tar -xzf "$T" -C "$W"
+install -d "$OUT/usr/share/fonts/gnu-unifont"
+install -m 0444 "$W/tree/unifont-18.0.01.pcf.gz" "$OUT/usr/share/fonts/gnu-unifont/unifont.pcf.gz"
+""",
+    origin = "x11-fonts/gnu-unifont",
+    owner = "gnu-unifont",
+    pname = "gnu-unifont",
+    srcs = ["@source_refs//:pkgs_x11_fonts_gnu_unifont_archive"],
+    stratum = "app",
+    version = "18.0.01",
+)
+
+nix_pkg(
+    name = "gnu-unifont_nix",
+    pkg = ":gnu-unifont",
+)

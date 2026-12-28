@@ -1,0 +1,11 @@
+{
+  "url": "https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-annotations/2.22/jackson-annotations-2.22.jar",
+  "version": "2.22",
+  "license": "Apache-2.0",
+  "origin": "devel/jackson-annotations",
+  "package": "//pkgs/devel/jackson-annotations",
+  "tarball_sha256": "21ddb598807d3a51a876704eb979d9296e1c6a6f47ab1826ff88c6d6a127a2d0",
+  "imported_patches": [],
+  "result_digest": "97c998ef4470c640c189275994d773c9d548b5ad8ea5e5e042d19450317388cb",
+  "dropped_build_files": []
+}

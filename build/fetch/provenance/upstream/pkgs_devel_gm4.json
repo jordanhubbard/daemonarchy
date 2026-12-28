@@ -1,0 +1,11 @@
+{
+ "url": "https://ftp.gnu.org/gnu/m4/m4-1.4.21.tar.gz",
+ "version": "1.4.21",
+ "license": "GPL-3.0-or-later",
+ "origin": "devel/gm4",
+ "package": "//pkgs/devel/gm4",
+ "tarball_sha256": "38ae59f7a30bf9c108193cc5c25fbb06014f21e230c7ede2eff614f7b7c37ed8",
+ "imported_patches": [],
+ "result_digest": "83738fdc66519d2bda1a167a0f690a6735ce5408e4ed45e3002b0f545891bbe2",
+ "dropped_build_files": []
+}

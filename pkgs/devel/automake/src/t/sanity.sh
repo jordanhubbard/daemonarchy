@@ -1,0 +1,60 @@
+#! /bin/sh
+# Copyright (C) 2008-2026 Free Software Foundation, Inc.
+#
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 3, or (at your option)
+# any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+# Unsafe absolute directory names should be diagnosed.
+
+. test-init.sh
+
+mkdir 'unsafe$'
+cd 'unsafe$'
+
+mv ../configure.ac .
+mv ../install-sh ../missing .
+
+echo AC_OUTPUT >>configure.ac
+: > Makefile.am
+
+$ACLOCAL
+$AUTOCONF
+$AUTOMAKE
+./configure 2>stderr && { cat stderr >&2; exit 1; }
+cat stderr >&2
+grep 'unsafe absolute working directory' stderr
+
+cd ..
+mkdir build
+cd build
+../unsafe$/configure 2>stderr && { cat stderr >&2; exit 1; }
+cat stderr >&2
+grep 'unsafe srcdir' stderr
+
+# Shell redirections in unquoted source paths can clobber files during
+# compilation, and parentheses are syntax errors there.  Reject them before generating a Makefile.
+cp -R '../unsafe$' ../safe
+for char in '<' '>' '(' ')'; do
+  dir="../unsafe${char}dir"
+  cp -R ../safe "$dir"
+  "$dir/configure" 2>stderr && { cat stderr >&2; exit 1; }
+  cat stderr >&2
+  grep 'unsafe srcdir' stderr
+  test ! -f Makefile
+
+  # The absolute build directory need not have the same restrictions.
+  mkdir "build${char}dir"
+  (cd "build${char}dir" && ../../safe/configure && $MAKE)
+done
+
+:

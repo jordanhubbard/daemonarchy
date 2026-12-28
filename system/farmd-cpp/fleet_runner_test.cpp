@@ -130,6 +130,9 @@ TEST(static_runner_crud_and_registration) {
   CHECK_EQ(farm.get("workers").arr().size(), 1u);
   CHECK_EQ(farm.get("workers").arr()[0].get("cache_url").str(), std::string("http://cache:9200"));
   CHECK_EQ(farm.get("workers").arr()[0].get("farmd").str(), std::string("http://127.0.0.1:17391"));
+  CHECK_EQ(f.run({"update", "bsd1", "--farmd-url", "http://bsd1.local:7391"}), 0);
+  CHECK_EQ(J(slurp(f.env.farm_config)).get("workers").arr()[0].get("farmd").str(), std::string("http://bsd1.local:7391"));   // direct, no tunnel end
+  CHECK_EQ(f.run({"update", "bsd1", "--farmd-url", "ftp://x"}), 2);
   CHECK_EQ(f.run({"update", "bsd1", "--cpus", "8", "--mem-gib", "16"}), 0);
   CHECK_EQ(J(slurp(f.env.farm_config)).get("workers").arr()[0].get("cpus").as_int(), 8);   // registration refreshed
   CHECK_EQ(f.run({"add", "bsd2", "--host", "h2", "--abi", "aarch64"}), 0);

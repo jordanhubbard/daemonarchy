@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/stunnel-5.82.tar.gz",
+ "version": "5.82",
+ "license": "GPLv2+",
+ "origin": "security/stunnel",
+ "package": "//pkgs/security/stunnel",
+ "tarball_sha256": "8e7438ccd6b3a2ab05182d0846e112a56a7f557ecdee40de07bf67820008bef7",
+ "imported_patches": [],
+ "result_digest": "9a01c7147f24136b0adeb61b3988a28f18ffcb9e721437b62fc8115ae030e0f1",
+ "dropped_build_files": []
+}

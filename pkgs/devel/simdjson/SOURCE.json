@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/simdjson/simdjson/tar.gz/v5.0.5",
+ "sha256": "50bb17769e1054ff1bfcd5dbbfcf33544c77f6ebdb31a318436ea0e47f78f571",
+ "strip_prefix": "simdjson-5.0.5",
+ "version": "v5.0.5",
+ "license": "APACHE20 MIT",
+ "origin": "devel/simdjson",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "52732df3934754e74a242a3fefdbf69e0975425e45db3ac18a60a7b9ef360802"
+}

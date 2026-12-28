@@ -1,0 +1,11 @@
+{
+  "url": "https://repo1.maven.org/maven2/jakarta/annotation/jakarta.annotation-api/3.0.0/jakarta.annotation-api-3.0.0.jar",
+  "version": "3.0.0",
+  "license": "EPL-2.0 OR GPL-2.0-with-classpath-exception",
+  "origin": "devel/jakarta-annotation-api",
+  "package": "//pkgs/devel/jakarta-annotation-api",
+  "tarball_sha256": "b01f55552284cfb149411e64eabca75e942d26d2e1786b32914250e4330afaa2",
+  "imported_patches": [],
+  "result_digest": "1ea8006af45dc815173552b53d688ea85aae015751b00d6e6fef0c7fdae562e2",
+  "dropped_build_files": []
+}

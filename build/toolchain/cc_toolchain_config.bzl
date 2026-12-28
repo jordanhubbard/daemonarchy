@@ -2,8 +2,10 @@
 
 It drives clang as a C compiler and linker, links only libc by default (no libc++, no
 libcxxrt), builds position-independent executables and hardens them the way bsd.prog.mk does.
-C++ components get their own toolchain later. The compiler is the host clang for now; its identity is part of the
-ABI fingerprint (//sysroot:fingerprint).
+C++ components get their own toolchain later. With native_cc (--//build/sysroot:native_cc, the default) the compiler, linker,
+archiver, nm, objdump and strip are the clang, lld and llvm tools built from this tree (native.bzl); the host's /usr/bin tools
+are the stage-0 bootstrap only (they build those tools, with native_cc off). The compiler's identity is part of the ABI
+fingerprint (//sysroot:fingerprint).
 
 With hermetic = True (--//sysroot:hermetic) compile actions use -nostdinc and the headers of @freebsd_sysroot (staged from
 this tree, sysroot/repo.bzl) plus the compiler's own headers, not the host's /usr/include.
@@ -27,18 +29,20 @@ _INSTALLED_SUBDIRS = ["infiniband", "edit", "rpcsvc", "dev/filemon"]
 _ALL_LINK = ["c++-link-executable", "c++-link-dynamic-library", "c++-link-nodeps-dynamic-library"]
 
 def _impl(ctx):
-    cc = ctx.attr.cc
+    cc, ar, nm, objdump, strip = ctx.attr.cc, ctx.attr.ar, ctx.attr.nm, ctx.attr.objdump, ctx.attr.strip
     if ctx.attr.native_cc:
-        cc = "native_cc.sh"  # toolchain/native_cc.sh, which runs the clang staged by native_cc_tools
+        # The driver of wrapper.bzl and its links (native_cc.cc), files of this toolchain's own package, which run the tools staged
+        # by native_cc_tools.
+        cc, ar, nm, objdump, strip = "native_cc", "native_ar", "native_nm", "native_objdump", "native_strip"
     tool_paths = [
         tool_path(name = "gcc", path = cc),
         tool_path(name = "ld", path = cc),
-        tool_path(name = "ar", path = ctx.attr.ar),
+        tool_path(name = "ar", path = ar),
         tool_path(name = "cpp", path = cc),
         tool_path(name = "gcov", path = "/bin/false"),
-        tool_path(name = "nm", path = ctx.attr.nm),
-        tool_path(name = "objdump", path = ctx.attr.objdump),
-        tool_path(name = "strip", path = ctx.attr.strip),
+        tool_path(name = "nm", path = nm),
+        tool_path(name = "objdump", path = objdump),
+        tool_path(name = "strip", path = strip),
     ]
     hermetic_flags = []
     hermetic_cxx_flags = []

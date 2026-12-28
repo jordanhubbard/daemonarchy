@@ -1,0 +1,15 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/icbirc-2.1.tar.gz",
+ "version": "2.1",
+ "license": "BSD2CLAUSE",
+ "origin": "irc/icbirc",
+ "package": "//pkgs/irc/icbirc",
+ "tarball_sha256": "6839344d93c004da97ec6bb5d805a1db7e0a79efc3870445788043627162bbb1",
+ "imported_patches": [
+  "patches/patch-icb.c",
+  "patches/patch-icbirc.c",
+  "patches/patch-irc.c"
+ ],
+ "result_digest": "7a6b4c44659e98e8bfe7301e7ce3cb42231e2e615846001c90bec6b3929ed682",
+ "dropped_build_files": []
+}

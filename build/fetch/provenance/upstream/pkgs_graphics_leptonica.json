@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/leptonica-1.87.0.tar.gz",
+ "version": "1.87.0",
+ "license": "BSD2CLAUSE",
+ "origin": "graphics/leptonica",
+ "package": "//pkgs/graphics/leptonica",
+ "tarball_sha256": "c73363397f96eb1295602bf44d708a994ad42046c791bf03ea0505d829bdb6a7",
+ "imported_patches": [
+  "patches/patch-cmake-findlib"
+ ],
+ "result_digest": "dffaa74f9dbb9038a36540172e478692ba606819cbc54556a957759d2adaf013",
+ "dropped_build_files": []
+}

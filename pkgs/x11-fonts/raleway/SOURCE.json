@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/Raleway-4.101.tar.xz",
+ "sha256": "523070d32418b4223e79f4629bf28b935723906d156d2e6af016e6a34fe6d3eb",
+ "strip_prefix": "Raleway-4.101",
+ "version": "4.101",
+ "license": "OFL11",
+ "origin": "x11-fonts/raleway",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "e637c02a483b0821fc7fd92ee741046df74080bc11e4c83dce88550fb954f6e6"
+}

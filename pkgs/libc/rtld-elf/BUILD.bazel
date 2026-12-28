@@ -1,3 +1,8 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
+load("//pkgs/libc/libc:libc.bzl", "symver_map")
+
+config_setting(name = "amd64", constraint_values = ["@platforms//cpu:x86_64"])
+
 # rtld_paths.h is included by usr.bin/ldd (and rtld itself); exported so those can name it.
 exports_files(["rtld_paths.h"], visibility = ["//visibility:public"])
 
@@ -15,3 +20,151 @@ exports_files(["rtld_malloc.c"])
 exports_files([
     "rtld.1",
 ])
+
+# --- ld-elf.so.1, the runtime linker (libexec/rtld-elf/Makefile, rtld-libc/Makefile.inc, amd64/Makefile.inc). amd64 only for now. ---
+# CFLAGS: -Wall -DIN_RTLD -ffreestanding -fpic -DPIC, -I lib/csu/common -I <arch> -I rtld-elf -I rtld-elf/rtld-libc (the last one makes rtld_libc's
+# libc_private.h and namespace.h win over libc's), amd64: CFLAGS_NO_SIMD -msoft-float -fvisibility=hidden. LDFLAGS: -shared -Bsymbolic -z defs
+# -nostdlib -e .rtld_start with a version script from Symbol.map; LIBADD compiler_rt. The libc and libsys objects Makefile.inc takes from
+# libc_nossp_pic.a and libsys_pic.a are compiled here from their sources with rtld's flags (the libc files are in //pkgs/libc/libc, the
+# system call stubs are the generated ones of //pkgs/libc/libsys).
+
+_RTLD_COPTS = [
+    "-w",
+    "-DIN_RTLD",
+    "-ffreestanding",
+    "-fpic",
+    "-DPIC",
+    "-fno-stack-protector",
+    "-Ipkgs/libc/csu/common",
+    "-Ipkgs/libc/rtld-elf/amd64",
+    "-Ipkgs/libc/rtld-elf",
+    "-Ipkgs/libc/rtld-elf/rtld-libc",
+    "-mno-mmx",
+    "-mno-sse",
+    "-mno-avx",
+    "-mno-avx2",
+    "-msoft-float",
+    "-fvisibility=hidden",
+]
+
+_RTLD_HDRS = [
+    ":rtld_headers",
+    ":rtld-libc/libc_private.h",
+    ":rtld-libc/namespace.h",
+    ":rtld-libc/rtld_libc.h",
+    ":rtld-libc/un-namespace.h",
+    "//pkgs/libc/csu:headers",
+    "//pkgs/libc/libc:hdrs",
+]
+
+# rtld's own sources.
+cc_library(
+    name = "rtld_objs",
+    srcs = [
+        "rtld.c", "rtld_lock.c", "rtld_malloc.c", "rtld_printf.c", "map_object.c", "xmalloc.c", "debug.c", "libmap.c",
+        "amd64/reloc.c", "rtld-libc/rtld_libc.c",
+    ],
+    textual_hdrs = _RTLD_HDRS,
+    copts = _RTLD_COPTS,
+    target_compatible_with = ["@platforms//cpu:x86_64"],
+    alwayslink = True,
+)
+
+# crtbrand.S (lib/csu/common) and rtld_start.S, built with ACFLAGS -DLOCORE.
+cc_library(
+    name = "rtld_asm",
+    srcs = ["//pkgs/libc/csu:common/crtbrand.S", "amd64/rtld_start.S"],
+    textual_hdrs = _RTLD_HDRS,
+    copts = _RTLD_COPTS + ["-DLOCORE"],
+    target_compatible_with = ["@platforms//cpu:x86_64"],
+    alwayslink = True,
+)
+
+# rtld-libc/Makefile.inc: the libc files built again for rtld (interposed symbols and pthreads), the plain ones, the generic string functions, and the
+# libc objects (setjmp, stat) that libc_nossp_pic.a supplies.
+cc_library(
+    name = "rtld_libc_objs",
+    srcs = [
+        "//pkgs/libc/libc:gen/" + f + ".c"
+        for f in ["fdopendir", "opendir", "opendir2", "closedir", "readdir", "telldir", "errlst", "getcwd", "getprogname", "raise", "sigsetops", "sysctlnametomib", "__xuname", "setjmperr"]
+    ] + [
+        "//pkgs/libc/libc:stdlib/" + f + ".c"
+        for f in ["reallocf", "realpath", "merge", "reallocarray"]
+    ] + [
+        "//pkgs/libc/libc:string/" + f + ".c"
+        for f in ["bcopy", "bzero", "memchr", "memcmp", "memcpy", "memmove", "memset", "strcat", "strchr", "strchrnul", "strcmp", "strcpy", "strcspn", "strdup", "strlcat", "strlcpy", "strlen", "strncmp", "strncpy", "strrchr", "strsep", "strspn", "strstr", "strtok"]
+    ] + [
+        "//pkgs/libc/libc:sys/stat.c",
+        "//pkgs/libc/libc:sys/lstat.c",
+        "//pkgs/libc/libc:amd64/gen/_setjmp.S",
+        "//pkgs/libc/libc:amd64/gen/setjmp.S",
+        "//pkgs/libc/libc:amd64/gen/sigsetjmp.S",
+    ],
+    textual_hdrs = _RTLD_HDRS,
+    copts = _RTLD_COPTS + [
+        "-Ipkgs/libc/libc/include",
+        "-Ipkgs/libc/libc/amd64",
+        "-Ipkgs/libc/libsys",
+        "-Ipkgs/libc/libsys/amd64",
+    ],
+    target_compatible_with = ["@platforms//cpu:x86_64"],
+    alwayslink = True,
+)
+
+# libsys_pic.a objects: the generated stubs (real bodies) named in _libsys_other_objects, and cerror (amd64/cerror.S).
+_SYS_STUBS = [
+    "fstat", "fstatat", "fstatfs", "syscall", "geteuid", "getegid", "sigfastblock", "munmap", "mprotect",
+    "sysarch", "__sysctl", "issetugid", "__getcwd", "utrace", "getpid", "thr_self", "thr_kill", "pread", "mmap",
+    "lseek", "_exit", "getdirentries", "readlink",
+]
+
+# The interposed ones are PSEUDO stubs, named _<name>: _close _fcntl _open _openat _read _sigprocmask _write ___realpathat.
+_SYS_PSEUDO = ["close", "fcntl", "open", "openat", "read", "sigprocmask", "write", "__realpathat"]
+
+cc_library(
+    name = "rtld_sys_objs",
+    srcs = [
+        "//pkgs/libc/libsys:stubs_amd64/" + f + ".S"
+        for f in _SYS_STUBS
+    ] + [
+        "//pkgs/libc/libsys:stubs_amd64/_" + f + ".S"
+        for f in _SYS_PSEUDO
+    ] + ["//pkgs/libc/libsys:amd64/cerror.S"],
+    textual_hdrs = ["//pkgs/libc/libsys:headers"],
+    copts = [
+        "-w",
+        "-DLIBSYS",
+        "-DPIC",
+        "-fpic",
+        "-Ipkgs/libc/libc/include",
+        "-fno-stack-protector",
+        "-Ipkgs/libc/libsys/amd64",
+        "-Ipkgs/libc/libc/amd64",
+        "-DWANT_HYPERV",
+    ],
+    target_compatible_with = ["@platforms//cpu:x86_64"],
+    alwayslink = True,
+)
+
+symver_map(
+    name = "rtld_version_map",
+    maps = ["Symbol.map"],
+)
+
+cc_binary(
+    name = "ld-elf.so.1",
+    linkshared = True,
+    features = ["-freebsd_link_flags"],
+    deps = [":rtld_objs", ":rtld_asm", ":rtld_libc_objs", ":rtld_sys_objs"],
+    additional_linker_inputs = [":rtld_version_map", "//pkgs/toolchain/libcompiler_rt:libcompiler_rt_a"],
+    linkopts = [
+        "-Wl,-Bsymbolic",
+        "-Wl,-z,defs",
+        "-nostdlib",
+        "-Wl,-e,.rtld_start",
+        "-Wl,--version-script=$(location :rtld_version_map)",
+        "$(location //pkgs/toolchain/libcompiler_rt:libcompiler_rt_a)",
+    ],
+    target_compatible_with = ["@platforms//cpu:x86_64"],
+    visibility = ["//visibility:public"],
+)

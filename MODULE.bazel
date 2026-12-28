@@ -13,19 +13,20 @@ bazel_dep(name = "bazel_skylib", version = "1.8.2")
 # FreeBSD C toolchains for target builds (x86_64 and aarch64). They constrain both exec and target to
 # @platforms//os:freebsd so Linux/macOS controller builds continue to use their host toolchains.
 register_toolchains(
-    "//build/toolchain:freebsd_c_toolchain_x86_64",
-    "//build/toolchain:freebsd_c_toolchain_aarch64",
+    "@native_wrapper//:freebsd_c_toolchain_x86_64",
+    "@native_wrapper//:freebsd_c_toolchain_aarch64",
 )
 
-# The kernel sources as one package, and the identity of the host tools the kernel actions run (pkgs/kernel/core/conf/ksrc.bzl),
+# The kernel sources as one package,
 # and the sources the kernel modules read (pkgs/drivers/systree.bzl).
 ksys = use_repo_rule("//pkgs/kernel/core/conf:ksrc.bzl", "ksys")
 
 ksys(name = "ksys")
 
-ksys_tools = use_repo_rule("//pkgs/kernel/core/conf:ksrc.bzl", "ksys_tools")
+# The native toolchain driver (build/toolchain/wrapper.bzl), compiled once when the repository is fetched.
+native_wrapper = use_repo_rule("//build/toolchain:wrapper.bzl", "native_wrapper")
 
-ksys_tools(name = "ksys_tools")
+native_wrapper(name = "native_wrapper")
 
 systree = use_repo_rule("//pkgs/drivers:systree.bzl", "systree")
 

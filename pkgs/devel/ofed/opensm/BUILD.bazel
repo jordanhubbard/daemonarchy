@@ -16,14 +16,16 @@ genrule(
     name = "qos_parser_l_c",
     srcs = ["//pkgs/devel/ofed-src/opensm:opensm/osm_qos_parser_l.l"],
     outs = ["osm_qos_parser_l.c"],
-    cmd = "/usr/bin/lex -o$@ $<",
+    cmd = "$(location //pkgs/devel/lex:lex) -o$@ $<",
+    tools = ["//pkgs/devel/lex:lex"],
 )
 
 genrule(
     name = "qos_parser_y_c",
     srcs = ["//pkgs/devel/ofed-src/opensm:opensm/osm_qos_parser_y.y"],
     outs = ["osm_qos_parser_y.c", "osm_qos_parser_y.h"],
-    cmd = "/usr/bin/yacc -d -o $(location osm_qos_parser_y.c) $<",
+    cmd = "$(location //pkgs/devel/yacc:yacc) -d -o $(location osm_qos_parser_y.c) $<",
+    tools = ["//pkgs/devel/yacc:yacc"],
 )
 
 cc_binary(

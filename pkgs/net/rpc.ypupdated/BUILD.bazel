@@ -10,14 +10,16 @@ genrule(
     name = "ypupdate_prot_svc_c",
     srcs = ["//pkgs/sysutils/include/rpcsvc:ypupdate_prot.x"],
     outs = ["ypupdate_prot_svc.c"],
-    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -I -C -m $(location //pkgs/sysutils/include/rpcsvc:ypupdate_prot.x) | sed 's/static int _rpcsvcstate/int _rpcsvcstate/g' > $@",
+    cmd = "RPCGEN_CPP=$(location //build/toolchain:native_cpp) $(location //pkgs/toolchain/rpcgen:rpcgen) -I -C -m $(location //pkgs/sysutils/include/rpcsvc:ypupdate_prot.x) | sed 's/static int _rpcsvcstate/int _rpcsvcstate/g' > $@",
+    tools = ["//build/toolchain:native_cpp", "//build/toolchain:native_tools", "//pkgs/toolchain/rpcgen:rpcgen"],
 )
 
 genrule(
     name = "ypupdate_prot_h",
     srcs = ["//pkgs/sysutils/include/rpcsvc:ypupdate_prot.x"],
     outs = ["ypupdate_prot.h"],
-    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -I -C -h $(location //pkgs/sysutils/include/rpcsvc:ypupdate_prot.x) -o $@",
+    cmd = "RPCGEN_CPP=$(location //build/toolchain:native_cpp) $(location //pkgs/toolchain/rpcgen:rpcgen) -I -C -h $(location //pkgs/sysutils/include/rpcsvc:ypupdate_prot.x) -o $@",
+    tools = ["//build/toolchain:native_cpp", "//build/toolchain:native_tools", "//pkgs/toolchain/rpcgen:rpcgen"],
 )
 
 cc_binary(

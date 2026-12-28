@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/mythes/thes_sv_SE_v2-20080610.zip",
+ "sha256": "f15ed00290404df94a18a6347ac71da9446abb9e7d06df1880387f8b0583c8a4",
+ "strip_prefix": "",
+ "version": "2008.06.10",
+ "license": "MIT",
+ "origin": "textproc/sv-mythes",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "d21db0c15c81e22c4f190bc10fc07783a7869db4cccfe0da55f8dda52bcc750a"
+}

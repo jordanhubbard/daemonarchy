@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/arpdig-0.5.7.tar.gz",
+ "version": "0.5.7",
+ "license": "",
+ "origin": "net/arpdig",
+ "package": "//pkgs/net/arpdig",
+ "tarball_sha256": "e27bc7860492a387f9989ed1b0d76a2417de7e29e84ae9f8c0aa804967b615d9",
+ "imported_patches": [],
+ "result_digest": "3088b8b5aa4660b5116b9c54c887a0de7a3f0965a40fdeba827342825ce78089",
+ "dropped_build_files": []
+}

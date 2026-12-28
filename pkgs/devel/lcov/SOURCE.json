@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/lcov-1.15.tar.gz",
+ "sha256": "c1cda2fa33bec9aa2c2c73c87226cfe97de0831887176b45ee523c5e30f8053a",
+ "strip_prefix": "lcov-1.15",
+ "version": "1.15",
+ "license": "GPLv2",
+ "origin": "devel/lcov",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "b0af13c30a4c9c5e8b96f6f2018f111c4b2ff6a4572635a633832745bb90df8d"
+}

@@ -20,7 +20,7 @@ def shared_link(shared_deps):
     """(linkopts, additional_linker_inputs) that link the given shared objects by path."""
     return (["-Wl,$(location %s)" % d for d in shared_deps], list(shared_deps))
 
-def freebsd_lib(name, shlib_major, srcs, hdrs = [], textual_hdrs = [], copts = [], includes = ["."], deps = [], shared_deps = [], symbol_map = None, version_def = "//pkgs/libc/libc:Versions.def", version_map = None, extra_linkopts = [], so_stem = None, target_compatible_with = [], visibility = ["//visibility:public"]):
+def freebsd_lib(name, shlib_major, srcs, hdrs = [], textual_hdrs = [], copts = [], includes = ["."], deps = [], shared_deps = [], symbol_map = None, version_def = "//pkgs/libc/libc:Versions.def", version_map = None, stage0 = False, extra_linkopts = [], so_stem = None, target_compatible_with = [], visibility = ["//visibility:public"]):
     cc_library(
         name = name,
         srcs = srcs + hdrs,
@@ -55,7 +55,8 @@ def freebsd_lib(name, shlib_major, srcs, hdrs = [], textual_hdrs = [], copts = [
             name = name + "_version_map",
             srcs = [symbol_map, version_def, "//pkgs/core/share/mk:version_gen.awk"],
             outs = [name + "_Version.map"],
-            cmd = "cat $(location %s) | /usr/bin/cpp -P - - | awk -v vfile=$(location %s) -f $(location //pkgs/core/share/mk:version_gen.awk) > $@" % (symbol_map, version_def),
+            cmd = "cat $(location %s) | %s -P - - | %s -v vfile=$(location %s) -f $(location //pkgs/core/share/mk:version_gen.awk) > $@" % (symbol_map, "/usr/bin/cpp" if stage0 else "$(location //build/toolchain:native_cpp)", "/usr/bin/awk" if stage0 else "$(location //pkgs/textproc/awk:awk)", version_def),
+            tools = [] if stage0 else ["//pkgs/textproc/awk:awk", "//build/toolchain:native_cpp", "//build/toolchain:native_tools"],
         )
         linkopts.append("-Wl,--version-script=$(location :%s_version_map)" % name)
         extra.append(":" + name + "_version_map")

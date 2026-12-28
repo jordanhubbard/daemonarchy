@@ -1,0 +1,6 @@
+In src/radexample.c is a small example on how to use the library
+lib/libfreeradius-client.a. 
+
+You only need to include freeradius-client.h into your applications and link
+against the library. For this example to work the config file
+has to be setup right.

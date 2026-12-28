@@ -1,0 +1,308 @@
+{
+  "kind": "files",
+  "files": [
+    {
+      "name": "LICENSE",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/LICENSE",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/LICENSE"
+      ],
+      "sha256": "f2095b08bed08b23a6fe26112fcd679a2bee3f002eef077eb05d215ed1051bd8"
+    },
+    {
+      "name": "NotoSerifKhmer-Black.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-Black.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-Black.ttf"
+      ],
+      "sha256": "5eca8ef6a04abe41feb30736a7023975cd36864bb97f9b207bb3fea2fc008ec2"
+    },
+    {
+      "name": "NotoSerifKhmer-Bold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-Bold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-Bold.ttf"
+      ],
+      "sha256": "946ed867d7a058a6b5010c235c1a857521a5bb6a7eb28cff722fb32d7ac108b0"
+    },
+    {
+      "name": "NotoSerifKhmer-Condensed.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-Condensed.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-Condensed.ttf"
+      ],
+      "sha256": "7ec683209390b6ef35279cba32c0b2b81b4430e6937f76d5a2908c94643f22ad"
+    },
+    {
+      "name": "NotoSerifKhmer-CondensedBlack.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-CondensedBlack.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-CondensedBlack.ttf"
+      ],
+      "sha256": "18be0bcc1bce4c1251b53fb96ab87f54b5ee3970d1cff750832b7a15875f8752"
+    },
+    {
+      "name": "NotoSerifKhmer-CondensedBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-CondensedBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-CondensedBold.ttf"
+      ],
+      "sha256": "35da872476faf345223d1b29648f3620537b74959c1735c0bea130d4e7178a2c"
+    },
+    {
+      "name": "NotoSerifKhmer-CondensedExtraBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-CondensedExtraBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-CondensedExtraBold.ttf"
+      ],
+      "sha256": "ee68784ea0855c17cafb950c6bd3096acb79c57c842d9980c7b8cb5c0b369fd5"
+    },
+    {
+      "name": "NotoSerifKhmer-CondensedExtraLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-CondensedExtraLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-CondensedExtraLight.ttf"
+      ],
+      "sha256": "705e3f6b57a4800bfdc50d5e1cd5acd9ce291b63d5b8c228e7c16d595a2d54ed"
+    },
+    {
+      "name": "NotoSerifKhmer-CondensedLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-CondensedLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-CondensedLight.ttf"
+      ],
+      "sha256": "cde1eb9cde93aac06cb817f82a4922bb75c0b264731a9fe10abf266ae5061c6e"
+    },
+    {
+      "name": "NotoSerifKhmer-CondensedMedium.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-CondensedMedium.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-CondensedMedium.ttf"
+      ],
+      "sha256": "a3f195b5d5bce743be51458918dee533a897f3c8235b22c8ea5b171f9ba5bdd0"
+    },
+    {
+      "name": "NotoSerifKhmer-CondensedSemiBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-CondensedSemiBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-CondensedSemiBold.ttf"
+      ],
+      "sha256": "2b9a7fb870f65ffb6175b80d56ca82d661f30aa58f13e68be4da007214a366fc"
+    },
+    {
+      "name": "NotoSerifKhmer-CondensedThin.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-CondensedThin.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-CondensedThin.ttf"
+      ],
+      "sha256": "93798fd55a365d1fcfd5a41c7b8ae46dc408fe2beb98e274d6037be1b39bdd1a"
+    },
+    {
+      "name": "NotoSerifKhmer-ExtraBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-ExtraBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-ExtraBold.ttf"
+      ],
+      "sha256": "a0aae1647ededca5497a90c2342e131755638e4b2ee6015d39ac28c85db248bd"
+    },
+    {
+      "name": "NotoSerifKhmer-ExtraCondensed.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-ExtraCondensed.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-ExtraCondensed.ttf"
+      ],
+      "sha256": "86a2d5a4124ed80ba6621dd5ef8f877636dcbb6099c108838eee39db12dadb6a"
+    },
+    {
+      "name": "NotoSerifKhmer-ExtraCondensedBlack.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-ExtraCondensedBlack.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-ExtraCondensedBlack.ttf"
+      ],
+      "sha256": "9fefd2b2851616258c4a7176432a507cb85cc59e71dc2687ae98988768e6f98e"
+    },
+    {
+      "name": "NotoSerifKhmer-ExtraCondensedBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-ExtraCondensedBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-ExtraCondensedBold.ttf"
+      ],
+      "sha256": "ad27241061a1a0cc49be41c8b311ad5fd8bdbf0d6dcacdf4fd3060b7494f7925"
+    },
+    {
+      "name": "NotoSerifKhmer-ExtraCondensedExtraBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-ExtraCondensedExtraBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-ExtraCondensedExtraBold.ttf"
+      ],
+      "sha256": "73608d33efda978726e44f71a7d786df30dba4b244c2da08da7878f01f791df7"
+    },
+    {
+      "name": "NotoSerifKhmer-ExtraCondensedExtraLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-ExtraCondensedExtraLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-ExtraCondensedExtraLight.ttf"
+      ],
+      "sha256": "975513176291771718a2139127ba8c65e804e68747966d9e9740a9913ff71003"
+    },
+    {
+      "name": "NotoSerifKhmer-ExtraCondensedLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-ExtraCondensedLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-ExtraCondensedLight.ttf"
+      ],
+      "sha256": "ab2203533cc4e58032db609a274e018aed2039e9aa024b5e1b1a2aac13a344bc"
+    },
+    {
+      "name": "NotoSerifKhmer-ExtraCondensedMedium.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-ExtraCondensedMedium.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-ExtraCondensedMedium.ttf"
+      ],
+      "sha256": "64d4374f606d4dbfa942b793a5b611a946e819e27e1dd1036aadb28d813c7b68"
+    },
+    {
+      "name": "NotoSerifKhmer-ExtraCondensedSemiBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-ExtraCondensedSemiBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-ExtraCondensedSemiBold.ttf"
+      ],
+      "sha256": "f47cef8c061d028fadf60bd650b0c98352aaceafb3b6171b6bc1987398eb1c91"
+    },
+    {
+      "name": "NotoSerifKhmer-ExtraCondensedThin.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-ExtraCondensedThin.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-ExtraCondensedThin.ttf"
+      ],
+      "sha256": "d03f87f3cc7f6a522add463f8ebeaeb898e1c0c1f2d401e870227db7796f6510"
+    },
+    {
+      "name": "NotoSerifKhmer-ExtraLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-ExtraLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-ExtraLight.ttf"
+      ],
+      "sha256": "eb31c9c36add1fd44160452f1fb75a9ff175c6640de7bc6c07a22a3aaea51377"
+    },
+    {
+      "name": "NotoSerifKhmer-Light.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-Light.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-Light.ttf"
+      ],
+      "sha256": "f29941f9cc5d1172d69daffd0be361f83b06361637e0dd894b02c1ebe59908c3"
+    },
+    {
+      "name": "NotoSerifKhmer-Medium.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-Medium.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-Medium.ttf"
+      ],
+      "sha256": "3da5a0f17bf284c2b692d3cf8ad14c2942d55a75eb3180c20f6331754dbbd7e2"
+    },
+    {
+      "name": "NotoSerifKhmer-Regular.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-Regular.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-Regular.ttf"
+      ],
+      "sha256": "ef0612212c7417da732dd43c744abf66f4f62c45d4f8962e42c8553230e0da2a"
+    },
+    {
+      "name": "NotoSerifKhmer-SemiBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-SemiBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-SemiBold.ttf"
+      ],
+      "sha256": "a444b55f0fa32d77535a6d2dd93a8e8701052535681924ce65123dd69f8927ca"
+    },
+    {
+      "name": "NotoSerifKhmer-SemiCondensed.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-SemiCondensed.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-SemiCondensed.ttf"
+      ],
+      "sha256": "ef03f41629872185ae68557a5a05c25058075facdbc4e73c02a8d4141c89b909"
+    },
+    {
+      "name": "NotoSerifKhmer-SemiCondensedBlack.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-SemiCondensedBlack.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-SemiCondensedBlack.ttf"
+      ],
+      "sha256": "3014278aee83eba7c03b94a9fa787d6601605189dec16fbd2f2ef154b5ae7dda"
+    },
+    {
+      "name": "NotoSerifKhmer-SemiCondensedBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-SemiCondensedBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-SemiCondensedBold.ttf"
+      ],
+      "sha256": "0477905b21faa2af35fea63d4618f34889dd234ee9adaee3c90de49e6724ce6e"
+    },
+    {
+      "name": "NotoSerifKhmer-SemiCondensedExtraBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-SemiCondensedExtraBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-SemiCondensedExtraBold.ttf"
+      ],
+      "sha256": "19a6c2cd57b23e5679eaa8d2c3481bec0dc770705d3b7889b21cc8c336aecbb6"
+    },
+    {
+      "name": "NotoSerifKhmer-SemiCondensedExtraLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-SemiCondensedExtraLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-SemiCondensedExtraLight.ttf"
+      ],
+      "sha256": "42e75f1804c8ed0bf30f6067c28501e80d511d8deed03d660468e99b25c70a2c"
+    },
+    {
+      "name": "NotoSerifKhmer-SemiCondensedLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-SemiCondensedLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-SemiCondensedLight.ttf"
+      ],
+      "sha256": "324112060c890a4acc56a2676b6d06376010bac440123ecdac2528fc3ff73f1f"
+    },
+    {
+      "name": "NotoSerifKhmer-SemiCondensedMedium.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-SemiCondensedMedium.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-SemiCondensedMedium.ttf"
+      ],
+      "sha256": "37f9d55647a53a3a9fd176d35b7f1fcffa037e8f56e50f7c3cd6813cf788d07f"
+    },
+    {
+      "name": "NotoSerifKhmer-SemiCondensedSemiBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-SemiCondensedSemiBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-SemiCondensedSemiBold.ttf"
+      ],
+      "sha256": "b5a45b259a763c56c8f652be65de3b99a8cf2a392a628c233587f7a8a333ada9"
+    },
+    {
+      "name": "NotoSerifKhmer-SemiCondensedThin.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-SemiCondensedThin.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-SemiCondensedThin.ttf"
+      ],
+      "sha256": "a72f0799cffd0cd1a07d4d1269bbdc9152c7c50d20a2831f119153b7b3741e0b"
+    },
+    {
+      "name": "NotoSerifKhmer-Thin.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/NotoSerifKhmer-Thin.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/NotoSerifKhmer-v2.004/fonts/NotoSerifKhmer/hinted/ttf/NotoSerifKhmer-Thin.ttf"
+      ],
+      "sha256": "02859cc68813be5aed5b526804f443dcbb6a730d7faedd6ccf6d44b15cd74efa"
+    }
+  ],
+  "version": "2.004",
+  "license": "OFL-1.1",
+  "origin": "x11-fonts/noto-serif-khmer",
+  "patches": [],
+  "result_digest": "a79d910f9371b26b430b068d0a43d73816ed04c494c01fe9f8f6a881696c937b",
+  "bazel_archive": true,
+  "note": "reference component: the upstream font files, pinned by sha256 and installed as they are (the port is NO_BUILD)"
+}

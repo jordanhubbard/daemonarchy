@@ -33,9 +33,6 @@ fi
 find "$STAGE_OUT" -name '__pycache__' -prune -exec rm -rf {} + 2>/dev/null || true
 rm -rf "$TMPDIR"
 """,
-    env = {
-        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
-    },
     origin = "devel/py-pygobject",
     owner = "py312-pygobject",
     pname = "py312-pygobject",

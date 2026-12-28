@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/szcompressor/SZ3/tar.gz/v3.3.2",
+ "version": "v3.3.2",
+ "license": "BSD4CLAUSE",
+ "origin": "science/sz3",
+ "package": "//pkgs/science/sz3",
+ "tarball_sha256": "5ab31e5d3fa2993bfdc13ac7f102ec31f893eeab716777f41e92eafe98abf878",
+ "imported_patches": [
+  "patches/1bc1cc16e6ecbc6080abbc9a8fb5640876071089.patch"
+ ],
+ "result_digest": "6d14c549287d77d0357021bdb296d67aeb5a39d443451c3b8a9feb825343fed5",
+ "dropped_build_files": []
+}

@@ -22,9 +22,6 @@ if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
 fi
 rm -rf "$TMPDIR"
 """,
-    env = {
-        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-    },
     origin = "x11/xcb-util-errors",
     owner = "desktop",
     pname = "xcb-util-errors",

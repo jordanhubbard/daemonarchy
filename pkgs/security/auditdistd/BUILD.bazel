@@ -19,14 +19,16 @@ genrule(
         "parse.c",
         "parse.h",
     ],
-    cmd = "/usr/bin/yacc -v -d -o $(location parse.c) $(location //pkgs/security/openbsm:bin/auditdistd/parse.y)",
+    cmd = "$(location //pkgs/devel/yacc:yacc) -v -d -o $(location parse.c) $(location //pkgs/security/openbsm:bin/auditdistd/parse.y)",
+    tools = ["//pkgs/devel/yacc:yacc"],
 )
 
 genrule(
     name = "token_c",
     srcs = ["//pkgs/security/openbsm:bin/auditdistd/token.l"],
     outs = ["token.c"],
-    cmd = "/usr/bin/lex -o $@ $(location //pkgs/security/openbsm:bin/auditdistd/token.l)",
+    cmd = "$(location //pkgs/devel/lex:lex) -o $@ $(location //pkgs/security/openbsm:bin/auditdistd/token.l)",
+    tools = ["//pkgs/devel/lex:lex"],
 )
 
 cc_binary(

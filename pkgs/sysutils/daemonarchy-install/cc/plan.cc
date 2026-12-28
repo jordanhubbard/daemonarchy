@@ -460,8 +460,12 @@ Plan build_plan(const InstallConfig &config, const Disk &disk, const std::vector
   {
     Json p = jobj();
     p.set("source", jstr(INTERIM_LOADER_SOURCE)); p.set("dest", jstr(ESP_MOUNT + "/" + LOADER_NAMES(arch))); p.set("bootfs", jstr(root_ds));
-    action(add("interim-loader", "Install the 1.6 loader on the ESP (INTERIM until the BOOT-001 loader exists)", "loader", "loader"), "install-interim-loader", p);
+    action(add("interim-loader", "Install the loader on the ESP (EFI/BOOT, the removable-media path the firmware falls back to)", "loader", "loader"), "install-interim-loader", p);
   }
+  // The fallback path alone is not a boot setup: a firmware that already has a boot order (another operating system's boot manager) uses
+  // the fallback only when every entry of that order fails. The NVRAM entry is created now, active and first in BootOrder, from the mounted ESP.
+  add("uefi-boot-entry", "Create the UEFI boot entry and put it first in the boot order", "loader", "loader").argv =
+      {"efibootmgr", "-c", "-a", "-L", "Daemonarchy", "-l", ESP_MOUNT + "/" + LOADER_NAMES(arch)};
   {
     Json rec = jobj();
     rec.set("format", jstr("daemonarchy-distribution/1")); rec.set("profile", jstr(profile.id)); rec.set("set", jstr(set_info.digest));
@@ -498,7 +502,7 @@ Plan build_plan(const InstallConfig &config, const Disk &disk, const std::vector
   sum.set("disk", jstr(d)); sum.set("arch", jstr(arch)); sum.set("profile", jstr(profile.id)); sum.set("set", jstr(set_info.digest));
   sum.set("set_signature", jstr(set_info.signature)); sum.set("packages", jint(set_info.paths)); sum.set("unpacked_bytes", jint(set_info.nar_bytes));
   sum.set("pool", jstr(pool)); sum.set("boot_environment", jstr(be)); sum.set("destructive", jarr(destructive)); sum.set("steps", jint((int64_t)steps.size()));
-  sum.set("boot", jstr("interim 1.6 loader; entry written for the BOOT-001 loader"));
+  sum.set("boot", jstr("loader on the ESP (EFI/BOOT) and a UEFI boot entry first in the boot order; boot entry file written for the BOOT-001 loader"));
   sum.set("source", jstr(config.source == "none" ? "none" : config.source == "set" ? "monorepo from set " + head(source_info ? source_info->digest : "", 12)
                                                                                     : "monorepo cloned from " + config.source_git));
   plan.arch = arch;

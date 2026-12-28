@@ -1,0 +1,596 @@
+{
+  "kind": "files",
+  "files": [
+    {
+      "name": "LICENSE",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/LICENSE",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/LICENSE"
+      ],
+      "sha256": "f2095b08bed08b23a6fe26112fcd679a2bee3f002eef077eb05d215ed1051bd8"
+    },
+    {
+      "name": "NotoSans-Black.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-Black.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-Black.ttf"
+      ],
+      "sha256": "5d4d9e0ded710a4603e10afebfce2c2d56fa0d216890e8915511d2a53a004c1c"
+    },
+    {
+      "name": "NotoSans-BlackItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-BlackItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-BlackItalic.ttf"
+      ],
+      "sha256": "828d361910e9e3f7e323b73cf6de65f9117a4eea5283f5a92a8b214029a593cc"
+    },
+    {
+      "name": "NotoSans-Bold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-Bold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-Bold.ttf"
+      ],
+      "sha256": "1df075a380fc7cb898acf64c1f7b3b4dd780de3caa860178bf929de35817a913"
+    },
+    {
+      "name": "NotoSans-BoldItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-BoldItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-BoldItalic.ttf"
+      ],
+      "sha256": "1b602a9d6353be42c91df097a4857b69fa2696f26703d7a33b54a15d87c2622c"
+    },
+    {
+      "name": "NotoSans-Condensed.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-Condensed.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-Condensed.ttf"
+      ],
+      "sha256": "806816f70ef268abf388acdacf6b2e169f58f70c9f063515eef16a1f256eace6"
+    },
+    {
+      "name": "NotoSans-CondensedBlack.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-CondensedBlack.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-CondensedBlack.ttf"
+      ],
+      "sha256": "279ce2b4aae61db0ad8edd5fcca51786628f41f5f7e0d9f0bbf4ca5315f6a4bf"
+    },
+    {
+      "name": "NotoSans-CondensedBlackItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-CondensedBlackItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-CondensedBlackItalic.ttf"
+      ],
+      "sha256": "064c121007728da7cf7fad229f23dfb06c201238b229137b190ae7707244d0dd"
+    },
+    {
+      "name": "NotoSans-CondensedBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-CondensedBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-CondensedBold.ttf"
+      ],
+      "sha256": "d2b9ba877a743185a4123c6a82bf22e8b5c1d79bf7c6227d8f1df1857f71159e"
+    },
+    {
+      "name": "NotoSans-CondensedBoldItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-CondensedBoldItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-CondensedBoldItalic.ttf"
+      ],
+      "sha256": "4f3bcd3ae0a85a1b7fb744a92bcbf0439965d141dac91e5d7ef67db23c5fddf5"
+    },
+    {
+      "name": "NotoSans-CondensedExtraBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-CondensedExtraBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-CondensedExtraBold.ttf"
+      ],
+      "sha256": "e8411ed0b4635955dcaf8a237930c14f391fb1cd248544131a7dda138e71e197"
+    },
+    {
+      "name": "NotoSans-CondensedExtraBoldItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-CondensedExtraBoldItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-CondensedExtraBoldItalic.ttf"
+      ],
+      "sha256": "1090d3c54b6bb00fe0c8ba20734049dcdbc1fb2f08d669486d4090f600d5ba23"
+    },
+    {
+      "name": "NotoSans-CondensedExtraLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-CondensedExtraLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-CondensedExtraLight.ttf"
+      ],
+      "sha256": "953af378bfb4373a85843577dff1b0467498db266caf8b52315050331185d7cc"
+    },
+    {
+      "name": "NotoSans-CondensedExtraLightItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-CondensedExtraLightItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-CondensedExtraLightItalic.ttf"
+      ],
+      "sha256": "31d43d1e986e1b8e4f1359d5a49a96329824acdae72b7da039fd2c96fcfe434f"
+    },
+    {
+      "name": "NotoSans-CondensedItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-CondensedItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-CondensedItalic.ttf"
+      ],
+      "sha256": "f9345cb19abfadb61f285795a091ffc60a15e9f2653ed866d1e06678fe571bc7"
+    },
+    {
+      "name": "NotoSans-CondensedLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-CondensedLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-CondensedLight.ttf"
+      ],
+      "sha256": "323f1ede6fa0ee98c9e0d735b9b6387a6f930c7236cc4fdddac9b908d8e09619"
+    },
+    {
+      "name": "NotoSans-CondensedLightItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-CondensedLightItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-CondensedLightItalic.ttf"
+      ],
+      "sha256": "601d8d2d4ea8b1fc47fae925021e2754d2cf1273767492fe59270763b39baccd"
+    },
+    {
+      "name": "NotoSans-CondensedMedium.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-CondensedMedium.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-CondensedMedium.ttf"
+      ],
+      "sha256": "e367c9cff3acf134f7f12a6ae7ce876d6dbe3aaa2f70121bb1f9ab66457a7196"
+    },
+    {
+      "name": "NotoSans-CondensedMediumItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-CondensedMediumItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-CondensedMediumItalic.ttf"
+      ],
+      "sha256": "e3f4a5a480a72e9cffdc537edafda08a37e8217be0286b97be9400edcda5c420"
+    },
+    {
+      "name": "NotoSans-CondensedSemiBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-CondensedSemiBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-CondensedSemiBold.ttf"
+      ],
+      "sha256": "55ebf2188d1b9ff6b09affe3783c7704f8bd627586bf0a097ea4f6a8842f8cce"
+    },
+    {
+      "name": "NotoSans-CondensedSemiBoldItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-CondensedSemiBoldItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-CondensedSemiBoldItalic.ttf"
+      ],
+      "sha256": "dbcccab18a767e05c545bf552f66eb1658511e1a20bb8a2f0007d1373f540ef0"
+    },
+    {
+      "name": "NotoSans-CondensedThin.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-CondensedThin.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-CondensedThin.ttf"
+      ],
+      "sha256": "477b22ad2f1ebd98904984fc8794cb7d57eb97f1d9fd988f234dd779842b38da"
+    },
+    {
+      "name": "NotoSans-CondensedThinItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-CondensedThinItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-CondensedThinItalic.ttf"
+      ],
+      "sha256": "e07157ced7c3922e0a16d95609f0605fb8a47afe4256dd7c661c46ba627fc796"
+    },
+    {
+      "name": "NotoSans-ExtraBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-ExtraBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-ExtraBold.ttf"
+      ],
+      "sha256": "9f8776ead0801ab77a3d8b372df8a57a4405ea2caf945f9a66007d6b71448a60"
+    },
+    {
+      "name": "NotoSans-ExtraBoldItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-ExtraBoldItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-ExtraBoldItalic.ttf"
+      ],
+      "sha256": "45d0ca53e9597ec4b2b3fccb674a46ac7368dc34045d664328c4a64c61054abc"
+    },
+    {
+      "name": "NotoSans-ExtraCondensed.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-ExtraCondensed.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-ExtraCondensed.ttf"
+      ],
+      "sha256": "24c594fa365e2f06ebc5872d2e8c3e5af88cfdecb0aa4b86f5bf4c0c270d5223"
+    },
+    {
+      "name": "NotoSans-ExtraCondensedBlack.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-ExtraCondensedBlack.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-ExtraCondensedBlack.ttf"
+      ],
+      "sha256": "6833b9f1ebad7bcb3dd0bcdc7898cd603024a9ce0261c97cc1e0c54ea7d0b6d1"
+    },
+    {
+      "name": "NotoSans-ExtraCondensedBlackItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-ExtraCondensedBlackItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-ExtraCondensedBlackItalic.ttf"
+      ],
+      "sha256": "0665735f55857275967427b4958b31d0dcc1c16db0c3729ec0b54594ea20f877"
+    },
+    {
+      "name": "NotoSans-ExtraCondensedBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-ExtraCondensedBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-ExtraCondensedBold.ttf"
+      ],
+      "sha256": "24c39c3a2c56b1f7fad4701f51c29c9573953acd4178af6ffecb5d49f9c42517"
+    },
+    {
+      "name": "NotoSans-ExtraCondensedBoldItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-ExtraCondensedBoldItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-ExtraCondensedBoldItalic.ttf"
+      ],
+      "sha256": "432557d0b6807bb1f05166d3ea70a7216291f5fe231b8ebeede82b4ebd204565"
+    },
+    {
+      "name": "NotoSans-ExtraCondensedExtraBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-ExtraCondensedExtraBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-ExtraCondensedExtraBold.ttf"
+      ],
+      "sha256": "ad4a7a5254d633536e1c5c7bc4aff3571460491b047e9d05e6445a3894a4048d"
+    },
+    {
+      "name": "NotoSans-ExtraCondensedExtraBoldItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-ExtraCondensedExtraBoldItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-ExtraCondensedExtraBoldItalic.ttf"
+      ],
+      "sha256": "680516ddda1121cbf8bcc9c8e8f60486d1c1f8a6dab7b4e8d3cadd330bc57b84"
+    },
+    {
+      "name": "NotoSans-ExtraCondensedExtraLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-ExtraCondensedExtraLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-ExtraCondensedExtraLight.ttf"
+      ],
+      "sha256": "c60fd1082ca470d3fa1897a43d62966e46bee5cf6569da5915755a7e4ac6431f"
+    },
+    {
+      "name": "NotoSans-ExtraCondensedExtraLightItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-ExtraCondensedExtraLightItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-ExtraCondensedExtraLightItalic.ttf"
+      ],
+      "sha256": "3a4b614b857af42d6a17a5a76b9bbeb2e91665a50ced5f56fb1fd95afb5d0627"
+    },
+    {
+      "name": "NotoSans-ExtraCondensedItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-ExtraCondensedItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-ExtraCondensedItalic.ttf"
+      ],
+      "sha256": "bd6c2aa896b9b7414257e2f63312930a225161e8caae8b99dfd01c124f302366"
+    },
+    {
+      "name": "NotoSans-ExtraCondensedLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-ExtraCondensedLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-ExtraCondensedLight.ttf"
+      ],
+      "sha256": "1f9d72f96082251b833db5969f6f70144172b0085a6056568d8c9890697f8bb0"
+    },
+    {
+      "name": "NotoSans-ExtraCondensedLightItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-ExtraCondensedLightItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-ExtraCondensedLightItalic.ttf"
+      ],
+      "sha256": "59ee1a1225096ba3779cabfdaefaf802bd74a96b870b7306a2e798dddb60c1cf"
+    },
+    {
+      "name": "NotoSans-ExtraCondensedMedium.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-ExtraCondensedMedium.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-ExtraCondensedMedium.ttf"
+      ],
+      "sha256": "bff5706085b9eb32d22af680e73eec19a1db9bb43042040be40347c69d2ba73f"
+    },
+    {
+      "name": "NotoSans-ExtraCondensedMediumItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-ExtraCondensedMediumItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-ExtraCondensedMediumItalic.ttf"
+      ],
+      "sha256": "eee2c290c2414cb455b56198e15d83c2e8575ad84948adbe973a6a450dead7bb"
+    },
+    {
+      "name": "NotoSans-ExtraCondensedSemiBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-ExtraCondensedSemiBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-ExtraCondensedSemiBold.ttf"
+      ],
+      "sha256": "8c73251c9b1fe075c4f0d0cd76864c940b05cfd1042eae5d621eb8d377089253"
+    },
+    {
+      "name": "NotoSans-ExtraCondensedSemiBoldItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-ExtraCondensedSemiBoldItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-ExtraCondensedSemiBoldItalic.ttf"
+      ],
+      "sha256": "5cefbf5f3eac39fff9fdbc0a4fbd8f719cf593d44d2d1beed32137cf6dc0e886"
+    },
+    {
+      "name": "NotoSans-ExtraCondensedThin.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-ExtraCondensedThin.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-ExtraCondensedThin.ttf"
+      ],
+      "sha256": "8932a083d57a8eddd16b35415c591180120dc3ccdc0ff3d07ed18a64872511bc"
+    },
+    {
+      "name": "NotoSans-ExtraCondensedThinItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-ExtraCondensedThinItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-ExtraCondensedThinItalic.ttf"
+      ],
+      "sha256": "51dae70afadd77150c647260037d29359cddef56ca16fbb1e2eecdebbc5864cb"
+    },
+    {
+      "name": "NotoSans-ExtraLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-ExtraLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-ExtraLight.ttf"
+      ],
+      "sha256": "92eec20dd0a8ca60e0b783d4215f66a02ab34852723cb627179c503de2721292"
+    },
+    {
+      "name": "NotoSans-ExtraLightItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-ExtraLightItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-ExtraLightItalic.ttf"
+      ],
+      "sha256": "e7fb364b76d779219c18a57e0b8fc7603fc049d3af5a0f4094b58b9ff547479a"
+    },
+    {
+      "name": "NotoSans-Italic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-Italic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-Italic.ttf"
+      ],
+      "sha256": "467e3f89eeca4108bb8710a2b9e0cf2281ac56d5b0609211a83776d0505eecb5"
+    },
+    {
+      "name": "NotoSans-Light.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-Light.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-Light.ttf"
+      ],
+      "sha256": "8bf10e8d399c5b70554eb76fe2629899a1098f1a8acb599804b76c619845ce0c"
+    },
+    {
+      "name": "NotoSans-LightItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-LightItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-LightItalic.ttf"
+      ],
+      "sha256": "d87516896610c58ad9fcc4c7a75d84e98917941975a74b932b894f0d7126be44"
+    },
+    {
+      "name": "NotoSans-Medium.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-Medium.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-Medium.ttf"
+      ],
+      "sha256": "635d93d1131d791f2576de90b3bb0f7cdf61929906e8420a61b5f7f8e76420bb"
+    },
+    {
+      "name": "NotoSans-MediumItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-MediumItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-MediumItalic.ttf"
+      ],
+      "sha256": "2c103ff3735d1adffe0cc07f5121492a1ccbb271f46e54bb35d753445b5b3693"
+    },
+    {
+      "name": "NotoSans-Regular.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-Regular.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-Regular.ttf"
+      ],
+      "sha256": "478c558ea716033cd60c03438f628dfa75694dcf6b5f6d505a2f05fd2b4f3823"
+    },
+    {
+      "name": "NotoSans-SemiBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-SemiBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-SemiBold.ttf"
+      ],
+      "sha256": "a4e91fd530ac2b4ef5367240144ff37d7d65d66cf76f2e9a2187b93c676f92d0"
+    },
+    {
+      "name": "NotoSans-SemiBoldItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-SemiBoldItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-SemiBoldItalic.ttf"
+      ],
+      "sha256": "62b9a66fb79be097ace62febeb884eeaec0e7440cb9e92f5c31db4eeae263e64"
+    },
+    {
+      "name": "NotoSans-SemiCondensed.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-SemiCondensed.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-SemiCondensed.ttf"
+      ],
+      "sha256": "08197b0404ba2c8cec3c75ed58a94ee80f8101ceb358d976329a5e55499c30a4"
+    },
+    {
+      "name": "NotoSans-SemiCondensedBlack.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-SemiCondensedBlack.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-SemiCondensedBlack.ttf"
+      ],
+      "sha256": "76eff3699a80aa5b0b2e918662d5156426069ed8c5db85db988bb74427bf9dff"
+    },
+    {
+      "name": "NotoSans-SemiCondensedBlackItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-SemiCondensedBlackItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-SemiCondensedBlackItalic.ttf"
+      ],
+      "sha256": "57a77b3fee4a03c5e264e88a1cc96fe07213bd547e736bfe44d79639e4f8fe7f"
+    },
+    {
+      "name": "NotoSans-SemiCondensedBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-SemiCondensedBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-SemiCondensedBold.ttf"
+      ],
+      "sha256": "39356e3bbeb467f7a6994b0c98d2ff0a5cdc3485b1654c14c2ee1b000589f37b"
+    },
+    {
+      "name": "NotoSans-SemiCondensedBoldItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-SemiCondensedBoldItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-SemiCondensedBoldItalic.ttf"
+      ],
+      "sha256": "b991758831c7d2c96b941dee167350f01e01feb20f853e1bdb704b2a0de2d245"
+    },
+    {
+      "name": "NotoSans-SemiCondensedExtraBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-SemiCondensedExtraBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-SemiCondensedExtraBold.ttf"
+      ],
+      "sha256": "c3dacd4f9eff26ab3e22ad3794884a3c91bca336c15e3a3fcc9507025712932c"
+    },
+    {
+      "name": "NotoSans-SemiCondensedExtraBoldItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-SemiCondensedExtraBoldItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-SemiCondensedExtraBoldItalic.ttf"
+      ],
+      "sha256": "8b7146b18f9bfd7ae0e03b0777545312b11922af69dbf3c2fec2efb61beb825a"
+    },
+    {
+      "name": "NotoSans-SemiCondensedExtraLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-SemiCondensedExtraLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-SemiCondensedExtraLight.ttf"
+      ],
+      "sha256": "2da4f44af726c6fce7a977757e6c4905bfc38514f6ff8ac8958f6452beffb9d5"
+    },
+    {
+      "name": "NotoSans-SemiCondensedExtraLightItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-SemiCondensedExtraLightItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-SemiCondensedExtraLightItalic.ttf"
+      ],
+      "sha256": "eeed3eec911733f1f3a4f48f7b111a8e4568e3a05d1233c9898852e4cbcbe3b6"
+    },
+    {
+      "name": "NotoSans-SemiCondensedItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-SemiCondensedItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-SemiCondensedItalic.ttf"
+      ],
+      "sha256": "0453765a6b7ed25319a535f096e962d76b3d2f8991a5157e9b4d90ec8920aae0"
+    },
+    {
+      "name": "NotoSans-SemiCondensedLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-SemiCondensedLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-SemiCondensedLight.ttf"
+      ],
+      "sha256": "d691a8924cba8070a78f227d71ac5d2ac2c79ad085338888eb314e507d7a587c"
+    },
+    {
+      "name": "NotoSans-SemiCondensedLightItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-SemiCondensedLightItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-SemiCondensedLightItalic.ttf"
+      ],
+      "sha256": "f974d3cc68c6811148d696d65eec767018bc4d0c4f75a6b9a8566cf6b4e56aab"
+    },
+    {
+      "name": "NotoSans-SemiCondensedMedium.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-SemiCondensedMedium.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-SemiCondensedMedium.ttf"
+      ],
+      "sha256": "c6c52df92db42f17962a5c4c14d96f46c07855974f56d1599855c956c927b774"
+    },
+    {
+      "name": "NotoSans-SemiCondensedMediumItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-SemiCondensedMediumItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-SemiCondensedMediumItalic.ttf"
+      ],
+      "sha256": "b3468205b3d90e6c17792df26a5caa04594a2a58ec7da36b80d5fb54f7788afb"
+    },
+    {
+      "name": "NotoSans-SemiCondensedSemiBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-SemiCondensedSemiBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-SemiCondensedSemiBold.ttf"
+      ],
+      "sha256": "93b4a7a5fa59470285b4c189366eb7cc3ab5c9ebb738e592292ac5ea86ad6874"
+    },
+    {
+      "name": "NotoSans-SemiCondensedSemiBoldItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-SemiCondensedSemiBoldItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-SemiCondensedSemiBoldItalic.ttf"
+      ],
+      "sha256": "7fcace833a6e46f319bd4c696004c53571526dde0ea5ccc540be5224f3d93fe5"
+    },
+    {
+      "name": "NotoSans-SemiCondensedThin.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-SemiCondensedThin.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-SemiCondensedThin.ttf"
+      ],
+      "sha256": "eed1383473d36f482b67c48bfe81ecbafa51c964d8bbb970708be258e1659377"
+    },
+    {
+      "name": "NotoSans-SemiCondensedThinItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-SemiCondensedThinItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-SemiCondensedThinItalic.ttf"
+      ],
+      "sha256": "454a89fee993df369e1356b6c0b44d7b8014e65f280dda7a43f87f3d18111d05"
+    },
+    {
+      "name": "NotoSans-Thin.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-Thin.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-Thin.ttf"
+      ],
+      "sha256": "ebcc5796482176cca93418db799297554fa9f739489e81fb707990d9300841cb"
+    },
+    {
+      "name": "NotoSans-ThinItalic.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/NotoSans-ThinItalic.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/28b15b4b43b7bed62b5cf6e6b0b5ff5846270535/fonts/NotoSans/hinted/ttf/NotoSans-ThinItalic.ttf"
+      ],
+      "sha256": "7d61c442bb785d16a22f3acd436e953bef5b24021137bc0c2a14c560a074ab02"
+    }
+  ],
+  "version": "2.015",
+  "license": "OFL-1.1",
+  "origin": "x11-fonts/noto-sans",
+  "patches": [],
+  "result_digest": "6eac899d51a6544ad1df243a3fc520b63f4963053ea94ae09742c626067cdab2",
+  "bazel_archive": true,
+  "note": "reference component: the upstream font files, pinned by sha256 and installed as they are (the port is NO_BUILD)"
+}

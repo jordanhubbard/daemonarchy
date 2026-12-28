@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/zita-convolver-4.0.3.tar.bz2",
+ "sha256": "9aa11484fb30b4e6ef00c8a3281eebcfad9221e3937b1beb5fe21b748d89325f",
+ "strip_prefix": "zita-convolver-4.0.3",
+ "version": "4.0.3",
+ "license": "GPLv3",
+ "origin": "audio/zita-convolver",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "af52c082c052cd3e5cfba314140710830a006aed925b04ce5fec48a91688c426"
+}

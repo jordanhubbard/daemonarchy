@@ -30,7 +30,6 @@ for p in zip zipcloak zipnote zipsplit; do
 done
 rm -rf "$TMPDIR"
 """,
-    env = {"PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"},
     origin = "archivers/zip",
     owner = "ports@FreeBSD.org",
     pname = "zip",

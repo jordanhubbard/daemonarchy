@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/claudiozz/bsdfan/tar.gz/d8428a7",
+ "sha256": "d8047d71e6f0dda4239e6926ff4a8b6dd5999082a3d9f6a2eca55f7ae2f0b153",
+ "strip_prefix": "bsdfan-d8428a7",
+ "version": "g20180112",
+ "license": "BSD3CLAUSE",
+ "origin": "sysutils/bsdfan",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-system.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "027c47421feb632ff4e63243d0525a2cc76c800eedc23702d051ba46e3c1e0a3",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

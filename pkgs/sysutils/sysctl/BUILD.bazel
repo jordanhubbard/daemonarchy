@@ -19,3 +19,6 @@ cc_binary(
 exports_files([
     "sysctl.8",
 ])
+
+# installed into /etc by //pkgs/core/etc:etc_system_install (installer media, docs/roadmap/installer-media.md)
+exports_files(["sysctl.conf"], visibility = ["//visibility:public"])

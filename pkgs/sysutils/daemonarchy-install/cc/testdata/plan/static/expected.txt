@@ -5,7 +5,7 @@ Install plan (dry run: nothing has been changed)
   disk         nda0 (will be erased)
   set          aaaaaaaaaaaaaaaa (verified)
   packages     120, 3.0 GiB unpacked
-  boot         interim 1.6 loader; entry written for the BOOT-001 loader
+  boot         loader on the ESP (EFI/BOOT) and a UEFI boot entry first in the boot order; boot entry file written for the BOOT-001 loader
 
 [start]
      1. Check the machine, the disk and the set
@@ -74,22 +74,24 @@ Install plan (dry run: nothing has been changed)
 [loader]
     31. Write the boot entry for generation 1 (format provisional until BOOT-001 P0)
          write-boot-entry default=base-1.conf, default_file=EFI/daemonarchy/default, entry_path=EFI/daemonarchy/entries/base-1.conf, esp=/mnt/boot/efi, kernel_required=True, target=/mnt
-    32. Install the 1.6 loader on the ESP (INTERIM until the BOOT-001 loader exists)
+    32. Install the loader on the ESP (EFI/BOOT, the removable-media path the firmware falls back to)
          install-interim-loader bootfs=tank/ROOT/main, dest=/mnt/boot/efi/EFI/BOOT/BOOTX64.EFI, source=medium:/boot/loader.efi
+    33. Create the UEFI boot entry and put it first in the boot order
+         efibootmgr -c -a -L Daemonarchy -l /mnt/boot/efi/EFI/BOOT/BOOTX64.EFI
 [config]
-    33. Configure the system
+    34. Configure the system
          write-config esp=daemonarchy-efi, hostname=box, interface=em0, locale=en_US.UTF-8, network=static, pool=tank, swap=daemonarchy-swap, target=/mnt, timezone=Europe/Berlin
-    34. Record the crash-report choices (CRASH-001; nothing is filed)
+    35. Record the crash-report choices (CRASH-001; nothing is filed)
          write-crash-settings install_failures=False, platform_success=False, target=/mnt
 [user]
-    35. Create the accounts
+    36. Create the accounts
          create-accounts root_password=True, target=/mnt
 [finish]
-    36. Verify the installed system
+    37. Verify the installed system
          verify-install set=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, target=/mnt
-    37. Unmount the EFI system partition
+    38. Unmount the EFI system partition
          umount /mnt/boot/efi
-    38. Export the pool
+    39. Export the pool
          zpool export tank
 
 ! marks a step that erases or changes something that exists now.

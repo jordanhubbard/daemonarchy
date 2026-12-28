@@ -1,0 +1,28 @@
+{
+  "kind": "files",
+  "files": [
+    {
+      "name": "LICENSE",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansSymbols2/2.008/LICENSE",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.11.1/fonts/LICENSE"
+      ],
+      "sha256": "f2095b08bed08b23a6fe26112fcd679a2bee3f002eef077eb05d215ed1051bd8"
+    },
+    {
+      "name": "NotoSansSymbols2-Regular.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansSymbols2/2.008/NotoSansSymbols2-Regular.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.11.1/fonts/NotoSansSymbols2/hinted/ttf/NotoSansSymbols2-Regular.ttf"
+      ],
+      "sha256": "c4a0a80f0041ce4be81e2478faad22776d23edb98ae3f0d19bd37044820ecf9d"
+    }
+  ],
+  "version": "2.008",
+  "license": "OFL-1.1",
+  "origin": "x11-fonts/noto-sans-symbols2",
+  "patches": [],
+  "result_digest": "8c767db7842b5dc6924a1543f4b0fb99dcd6c58af3210936c148e6515cb6fd61",
+  "bazel_archive": true,
+  "note": "reference component: the upstream font files, pinned by sha256 and installed as they are (the port is NO_BUILD)"
+}

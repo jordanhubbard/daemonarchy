@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/patchelf-0.18.0.tar.bz2",
+ "version": "0.18.0",
+ "license": "GPLv3+",
+ "origin": "sysutils/patchelf",
+ "package": "//pkgs/sysutils/patchelf",
+ "tarball_sha256": "1952b2a782ba576279c211ee942e341748fdb44997f704dd53def46cd055470b",
+ "imported_patches": [],
+ "result_digest": "c0fa0b9abfec04584802843074edb6fa2445a109f20d46f088ffce64cb3f96a3",
+ "dropped_build_files": []
+}

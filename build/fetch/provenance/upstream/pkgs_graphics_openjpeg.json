@@ -1,0 +1,14 @@
+{
+ "url": "https://codeload.github.com/uclouvain/openjpeg/tar.gz/v2.5.4",
+ "version": "v2.5.4",
+ "license": "BSD2CLAUSE",
+ "origin": "graphics/openjpeg",
+ "package": "//pkgs/graphics/openjpeg",
+ "tarball_sha256": "a695fbe19c0165f295a8531b1e4e855cd94d0875d2f88ec4b61080677e27188a",
+ "imported_patches": [
+  "patches/5e258319332800f7a9937dc0b8b16b19a07dea8f.patch",
+  "patches/7b508bb00f7fc5e7b61a6035fc4e2622d4ddff0d.patch"
+ ],
+ "result_digest": "10b87d9fb1843df83413072991ec2c17077d68ccaa27ac825836fe89c22b83b6",
+ "dropped_build_files": []
+}

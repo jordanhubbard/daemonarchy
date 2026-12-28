@@ -30,8 +30,8 @@ _SCRMAPS = [
     name = "scrnmap_" + m,
     srcs = [],
     outs = ["scrnmaps/%s.scm" % m],
-    cmd = "$(location :mkscrfil_%s) m.tmp && /usr/bin/uuencode m.tmp %s > $@" % (m, m),
-    tools = [":mkscrfil_" + m],
+    cmd = "$(location :mkscrfil_%s) m.tmp && $(location //pkgs/sysutils/bintrans:bintrans) uuencode m.tmp %s > $@" % (m, m),
+    tools = [":mkscrfil_" + m, "//pkgs/sysutils/bintrans:bintrans"],
 ) for m in _SCRMAPS]
 
 filegroup(

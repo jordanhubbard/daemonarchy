@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/Freaky/checkrestart/tar.gz/v0.5.0",
+ "sha256": "c37f40ad618d978fe413c71c367af5aefaeb1d600d72725294df8b3523e20e9c",
+ "strip_prefix": "checkrestart-0.5.0",
+ "version": "v0.5.0",
+ "license": "MIT",
+ "origin": "sysutils/checkrestart",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "a622ef51213a92694125dbe8a96a777aa8e2819485cafa20a849f6bc1fe31dda"
+}

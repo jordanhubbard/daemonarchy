@@ -34,7 +34,7 @@ What works today:
   not read for this plan.
 - **Same-snapshot boot maintenance (development tool).** `daemonarchy-secureboot stage` and `activate`
   validate a signed bundle, stage it in a new boot environment and activate it for the next boot
-  (`secureboot/maintenance.py`; [HACKING.md](https://github.com/jordanhubbard/daemonarchy/blob/main/HACKING.md#secure-boot-development)). The 1.1 record
+  (`secureboot/maintenance.py`; [HACKING.md](https://github.com/jordanhubbard/daemonarchy/blob/release/1.6.2/HACKING.md#secure-boot-development)). The 1.1 record
   has QEMU evidence, including a refused bad bundle and a rollback, with development authority
   ([testing-1.1-upgrade.md](../testing-1.1-upgrade.md#enforced-same-snapshot-boot-maintenance-checks-2026-10-16)).
   The file's own header says installer integration and native transaction qualification are required
@@ -105,7 +105,7 @@ repository name: the installer refuses its own feed URL, the image points at our
 NETUP-001 (base, kernel, modules and boot-file upgrade with boot-environment rollback), NETUP-002 (key and
 certificate rotation over the network), NETUP-003 (upgrade QA on exact artifacts) and FORK-001
 (one configuration, a fork guide and an example fork CI), plus the goals deferred from 1.5.0 below. Their acceptance texts are in the queue. Until they
-have evidence, [the upgrade model](https://github.com/jordanhubbard/daemonarchy/blob/main/HACKING.md#the-upgrade-model-today) is the statement of what works.
+have evidence, [the upgrade model](https://github.com/jordanhubbard/daemonarchy/blob/release/1.6.2/HACKING.md#the-upgrade-model-today) is the statement of what works.
 
 ## GitHub milestone
 

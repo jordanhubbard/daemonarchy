@@ -4,3 +4,6 @@ filegroup(
     srcs = ["pack_dev.c", "pack_dev.h"],
     visibility = ["//visibility:public"],
 )
+
+# usr.sbin/makefs takes pack_dev.c through .PATH contrib/mknod.
+exports_files(["pack_dev.c"], visibility = ["//visibility:public"])

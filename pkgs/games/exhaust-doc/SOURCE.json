@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/exhaust-1.9.2.tar.gz",
+ "sha256": "ae1edd0eebbd5cf9d10a62b4e4e7bef0f140a33d01e85935fb88a9e6f00ac61b",
+ "strip_prefix": "exhaust-1.9.2",
+ "version": "1.9.2",
+ "license": "",
+ "origin": "games/exhaust-doc",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "9fec46fae59608968f1ff4b75195033d3dacfca8c52f00c5f6f0396c02572401"
+}

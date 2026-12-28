@@ -1,0 +1,2 @@
+# contrib/terminus: the console font of the boot loader (stand/efi/loader converts ter-u16b.bdf with vtfontcvt).
+exports_files(["ter-u16b.bdf"], visibility = ["//visibility:public"])

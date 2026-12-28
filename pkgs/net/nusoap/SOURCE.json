@@ -1,0 +1,12 @@
+{
+  "kind": "tarball",
+  "url": "http://distcache.freebsd.org/ports-distfiles/nusoap-0.9.5.zip",
+  "sha256": "96ec61e2b1703ff008156e4fa13d9b6f65593cd0ee5cc7b87e6833daef5112ab",
+  "version": "0.9.5",
+  "license": "LGPL-2.1-or-later",
+  "origin": "net/nusoap",
+  "patch_strip": 0,
+  "patches": [],
+  "result_digest": "b5a09a55ecf9d4bc4b20c06cd791673185e21dc3bc2dc305d3e57fd7e057c2e0",
+  "bazel_archive": true
+}

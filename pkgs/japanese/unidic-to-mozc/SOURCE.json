@@ -1,0 +1,26 @@
+{
+  "kind": "files",
+  "files": [
+    {
+      "name": "mozc_unidic_merged_v1.1.0.zip",
+      "urls": [
+        "https://github.com/jassdack/UniDic-to-Mozc/releases/download/v1.1.0/mozc_unidic_merged_v1.1.0.zip"
+      ],
+      "sha256": "5fd71b66080c2729dc19cc339104bb8b99ebdff29f3eaa7de57da021c85a4faf"
+    },
+    {
+      "name": "mozc_unidic_names_v1.1.0.zip",
+      "urls": [
+        "https://github.com/jassdack/UniDic-to-Mozc/releases/download/v1.1.0/mozc_unidic_names_v1.1.0.zip"
+      ],
+      "sha256": "6ede4bc908bd1e1214298b4070aa8f438bbf3ddacf2f5b5b6f2cd2ef62b1de6f"
+    }
+  ],
+  "version": "1.1.0",
+  "license": "BSD-3-Clause",
+  "origin": "japanese/unidic-to-mozc",
+  "patches": [],
+  "result_digest": "b940c73dcbf3798d7b35ca0cfb9b127a5550295eb1ec6c7aec904803bf602c2b",
+  "bazel_archive": true,
+  "note": "reference component: the upstream files, pinned by sha256 and installed as they are (the port is NO_BUILD)"
+}

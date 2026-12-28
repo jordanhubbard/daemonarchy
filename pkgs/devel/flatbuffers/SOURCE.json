@@ -1,0 +1,82 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/google/flatbuffers/tar.gz/v25.12.19-2026-02-06-03fffb2",
+ "sha256": "ccbce58684691de1e7d51f5e87786266b37d06ab66e9dfe2d0ec106fe50aace0",
+ "strip_prefix": "flatbuffers-25.12.19-2026-02-06-03fffb2",
+ "version": "v25.12.19-2026-02-06-03fffb2",
+ "license": "APACHE20",
+ "origin": "devel/flatbuffers",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [
+  ".bazelignore",
+  ".bazelrc",
+  "BUILD.bazel",
+  "MODULE.bazel",
+  "bazel/BUILD.bazel",
+  "go/BUILD.bazel",
+  "grpc/BUILD.bazel",
+  "grpc/src/compiler/BUILD.bazel",
+  "grpc/tests/BUILD",
+  "include/codegen/BUILD.bazel",
+  "reflection/BUILD.bazel",
+  "reflection/ts/BUILD.bazel",
+  "src/BUILD.bazel",
+  "swift/BUILD.bazel",
+  "tests/BUILD.bazel",
+  "tests/bazel_repository_test_dir/.bazelrc",
+  "tests/bazel_repository_test_dir/BUILD",
+  "tests/bazel_repository_test_dir/MODULE.bazel",
+  "tests/ts/BUILD.bazel",
+  "tests/ts/bazel_repository_test_dir/.bazelignore",
+  "tests/ts/bazel_repository_test_dir/.bazelrc",
+  "tests/ts/bazel_repository_test_dir/BUILD.bazel",
+  "tests/ts/bazel_repository_test_dir/MODULE.bazel",
+  "tests/ts/test_dir/BUILD.bazel",
+  "ts/BUILD.bazel"
+ ],
+ "result_digest": "4b1a324e81de28c4e8928ca48e916fc7539a1d539d1333fb068cd41af08a302e",
+ "dropped_files": [
+  ".gitattributes",
+  ".gitignore",
+  "android/app/.gitignore",
+  "grpc/examples/go/greeter/.gitignore",
+  "python/.gitignore",
+  "rust/flexbuffers/.gitignore",
+  "rust/reflection/.gitignore",
+  "tests/.gitignore",
+  "tests/FlatBuffers.Test/.gitignore",
+  "tests/bazel_repository_test_dir/.gitignore",
+  "tests/fuzzer/.gitignore",
+  "tests/rust_reflection_test/.gitignore",
+  "tests/rust_usage_test/outdir/.gitignore",
+  "tests/ts/bazel_repository_test_dir/.gitignore"
+ ],
+ "dropped_symlinks": [
+  [
+   "java/src/test/java/DictionaryLookup",
+   "../../../../tests/DictionaryLookup"
+  ],
+  [
+   "java/src/test/java/MyGame",
+   "../../../../tests/MyGame"
+  ],
+  [
+   "java/src/test/java/NamespaceA",
+   "../../../../tests/namespace_test/NamespaceA"
+  ],
+  [
+   "java/src/test/java/NamespaceC",
+   "../../../../tests/namespace_test/NamespaceC"
+  ],
+  [
+   "java/src/test/java/optional_scalars",
+   "../../../../tests/optional_scalars"
+  ],
+  [
+   "java/src/test/java/union_vector",
+   "../../../../tests/union_vector"
+  ]
+ ]
+}

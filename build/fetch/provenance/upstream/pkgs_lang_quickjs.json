@@ -1,0 +1,14 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/quickjs-2026-06-04.tar.xz",
+ "version": "2026.06.04",
+ "license": "MIT",
+ "origin": "lang/quickjs",
+ "package": "//pkgs/lang/quickjs",
+ "tarball_sha256": "b376e839b322978313d929fd20663b11ba58b75df5a46c126dd19ea2fa70ad2a",
+ "imported_patches": [
+  "patches/patch-Makefile",
+  "patches/patch-qjsc.c"
+ ],
+ "result_digest": "7c7b518d70e19c51fc85e2513af3f3fb90c0007a2253ab2e10f42884c578b7d1",
+ "dropped_build_files": []
+}

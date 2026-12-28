@@ -21,7 +21,6 @@ upstream_build(
     build_system = "gnu_configure",
     cmd = """
 set -eu
-PATH="$PATH:/usr/local/bin"; export PATH
 OUT="$(cd "$STAGE_OUT" && pwd)"
 W="$(mktemp -d "${TMPDIR:-/tmp}/sudo-build.XXXXXX")"
 trap 'rm -rf "$W"' EXIT
@@ -33,7 +32,6 @@ cd "$W/src"
 chmod +x configure install-sh scripts/install-sh 2>/dev/null || true
 sleep 1; touch aclocal.m4 2>/dev/null || true; sleep 1; touch configure; sleep 1; find . \\( -name Makefile.in -o -name config.h.in -o -name stamp-h.in \\) -exec touch {} +
 GM=gmake
-command -v "$GM" >/dev/null 2>&1 || GM=/usr/local/bin/gmake
 LDFLAGS="$LDFLAGS -lgcc" ./configure --prefix=/usr --mandir=/usr/share/man --sysconfdir=/etc \\
     --with-env-editor --with-ignore-dot --with-logfac=authpriv --with-logincap --with-long-otp-prompt \\
     --with-rundir=/var/run/sudo --with-secure-path-value=/sbin:/bin:/usr/sbin:/usr/bin --with-tty-tickets \\

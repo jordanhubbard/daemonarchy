@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/bitstream-1.6.tar.bz2",
+ "version": "1.6",
+ "license": "MIT",
+ "origin": "multimedia/bitstream",
+ "package": "//pkgs/multimedia/bitstream",
+ "tarball_sha256": "dea67a9dca7eda0d72017359c8d649bd5a9d249f9f9a691b8daf739d16798029",
+ "imported_patches": [
+  "patches/patch-Makefile"
+ ],
+ "result_digest": "e22b9cd85825bf956c0c09f8367319a2f71032bde51cd7a27a7271af13beabe5",
+ "dropped_build_files": []
+}

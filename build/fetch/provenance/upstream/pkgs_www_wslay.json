@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/tatsuhiro-t/wslay/tar.gz/release-1.1.1-22-g45d2258",
+ "version": "release-1.1.1-22-g45d2258",
+ "license": "MIT",
+ "origin": "www/wslay",
+ "package": "//pkgs/www/wslay",
+ "tarball_sha256": "69382bf5644d15627bfd1514eac686cdb40302410d603037c4176bee97fa8aac",
+ "imported_patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "result_digest": "45f5fdfd555e9609b6d51eb9bfde6240fda898f5935248800628d4c0a31c1a55",
+ "dropped_build_files": []
+}

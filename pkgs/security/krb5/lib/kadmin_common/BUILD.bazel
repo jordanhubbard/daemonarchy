@@ -16,7 +16,8 @@ genrule(
     name = "gen_getdate",
     srcs = ["//pkgs/security/krb5-src:src/kadmin/cli/getdate.y"],
     outs = ["getdate.c", "getdate.h"],
-    cmd = "/usr/bin/yacc -d -o $(location getdate.c) $<",
+    cmd = "$(location //pkgs/devel/yacc:yacc) -d -o $(location getdate.c) $<",
+    tools = ["//pkgs/devel/yacc:yacc"],
 )
 
 mit_archive(

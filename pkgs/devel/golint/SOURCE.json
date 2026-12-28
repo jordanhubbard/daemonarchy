@@ -1,0 +1,15 @@
+{
+  "kind": "tarball",
+  "url": "http://distcache.freebsd.org/ports-distfiles/golang-lint-g20190409-959b441_GH0.tar.gz",
+  "sha256": "df0c8369150fcf23d5a79851293c232e3f79c931bfcff59460b0298b774c0a12",
+  "strip_prefix": "lint-959b441",
+  "version": "g20190409",
+  "license": "BSD-3-Clause",
+  "origin": "devel/golint",
+  "patch_strip": 0,
+  "patches": [],
+  "result_digest": "5550b8c428a11726c1e75f8f52c9a2a8373d019745b3470b8509e111e0df3fad",
+  "bazel_archive": true,
+  "go_modcache": true,
+  "note": "reference component; the modules of go.sum are fetched and verified against go.sum h1 hashes (build/fetch/source_ref.bzl, go_modcache)"
+}

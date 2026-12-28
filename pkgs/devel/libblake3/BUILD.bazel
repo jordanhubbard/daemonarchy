@@ -10,7 +10,6 @@ upstream_build(
     build_system = "cmake",
     cmd = """
 set -eu
-PATH="$PATH:/usr/local/bin"; export PATH
 OUT="$(cd "$STAGE_OUT" && pwd)"
 W="$(mktemp -d "${TMPDIR:-/tmp}/libblake3-build.XXXXXX")"
 trap 'rm -rf "$W"' EXIT
@@ -19,7 +18,6 @@ export TMPDIR="$W"
 cp -R pkgs/devel/libblake3/src "$W/src"
 cd "$W/src"
 GM=gmake
-command -v "$GM" >/dev/null 2>&1 || GM=/usr/local/bin/gmake
 mkdir "$W/b"
 cmake -S c -B "$W/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_SHARED_LIBS=ON >cmake.log 2>&1 || { tail -40 cmake.log; exit 1; }
 cmake --build "$W/b" -j"${JOBS:-4}" >build.log 2>&1 || { tail -40 build.log; exit 1; }

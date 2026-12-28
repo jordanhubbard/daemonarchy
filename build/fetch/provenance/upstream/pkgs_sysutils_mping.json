@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/FrauBSD/mping/tar.gz/0.1.4",
+ "version": "0.1.4",
+ "license": "BSD2CLAUSE",
+ "origin": "sysutils/mping",
+ "package": "//pkgs/sysutils/mping",
+ "tarball_sha256": "ecca1bbcb0adb759e68d39d209705c8b33d2904d050e4b3352643cbda9752d05",
+ "imported_patches": [],
+ "result_digest": "c97671c46aa0b0c1aa6b8ddb2619445b024196dceaede29df62f9e6d22958d3c",
+ "dropped_build_files": []
+}
