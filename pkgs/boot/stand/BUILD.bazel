@@ -73,11 +73,25 @@ stage_include(
     target_compatible_with = ["@platforms//cpu:x86_64"],
 )
 
+# aarch64: machine -> sys/arm64/include (stand/defs.mk: no x86 link, and none for MACHINE_CPUARCH on arm64).
+stage_include(
+    name = "inc_aarch64",
+    root = "inc_aarch64",
+    dirs = {
+        "//pkgs/kernel/core/arm64/include:stand_hdrs": "machine",
+    },
+    empty = ["xlocale/_time.h", "xlocale/_strings.h", "xlocale/_string.h"],
+    files = _INC_COMMON,
+    target_compatible_with = ["@platforms//cpu:aarch64"],
+)
+
 filegroup(
     name = "hdrs",
-    srcs = [
+    srcs = select({
+        "@platforms//cpu:aarch64": [":inc_aarch64"],
+        "//conditions:default": [":inc_amd64"],
+    }) + [
         ":stand_hdrs",
-        ":inc_amd64",
         "//pkgs/boot/stand/efi/loader:stand_hdrs",
         "//pkgs/kernel/core/contrib/dev/acpica/include:stand_hdrs",
         "//pkgs/kernel/core/contrib/zlib:stand_hdrs",

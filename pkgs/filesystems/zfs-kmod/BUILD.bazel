@@ -11,8 +11,8 @@ filegroup(
     visibility = ["//visibility:public"],
 )
 
-# zfs.ko of sys/modules/zfs (amd64), written by hand from its Makefile: gen_kmod.py cannot read it (the Makefile has OBJS rules for the
-# x86_64 SHA-2 assembly, which here are plain .S sources). The aarch64 list (blake3/sha2 aarch64 assembly) is not written yet.
+# zfs.ko of sys/modules/zfs (amd64 and arm64), written by hand from its Makefile: gen_kmod.py cannot read it (the Makefile has OBJS rules for the
+# x86_64 SHA-2 assembly, which here are plain .S sources). The aarch64 build has its own assembly list (blake3 and SHA-2) and no SIMD toolchain flags.
 # Needed so that the 1.7 kernel can mount ZFS: GENERIC has no ZFS compiled in, and the installer's pool and the installed root are ZFS.
 kmod(
     name = "zfs",
@@ -24,17 +24,35 @@ kmod(
         "s:contrib/openzfs/module/icp/algs/blake3/blake3.c",
         "s:contrib/openzfs/module/icp/algs/blake3/blake3_generic.c",
         "s:contrib/openzfs/module/icp/algs/blake3/blake3_impl.c",
-        "s:contrib/openzfs/module/icp/asm-x86_64/blake3/blake3_avx2.S",
-        "s:contrib/openzfs/module/icp/asm-x86_64/blake3/blake3_avx512.S",
-        "s:contrib/openzfs/module/icp/asm-x86_64/blake3/blake3_sse2.S",
-        "s:contrib/openzfs/module/icp/asm-x86_64/blake3/blake3_sse41.S",
-        "s:contrib/openzfs/module/icp/asm-x86_64/modes/aesni-gcm-avx2-vaes.S",
+    ] + select({
+        # sys/modules/zfs/Makefile, in its SRCS order: the aarch64 or the x86_64 blake3 assembly ...
+        "@platforms//cpu:aarch64": [
+            "s:contrib/openzfs/module/icp/asm-aarch64/blake3/b3_aarch64_sse2.S",
+            "s:contrib/openzfs/module/icp/asm-aarch64/blake3/b3_aarch64_sse41.S",
+        ],
+        "//conditions:default": [
+            "s:contrib/openzfs/module/icp/asm-x86_64/blake3/blake3_avx2.S",
+            "s:contrib/openzfs/module/icp/asm-x86_64/blake3/blake3_avx512.S",
+            "s:contrib/openzfs/module/icp/asm-x86_64/blake3/blake3_sse2.S",
+            "s:contrib/openzfs/module/icp/asm-x86_64/blake3/blake3_sse41.S",
+            "s:contrib/openzfs/module/icp/asm-x86_64/modes/aesni-gcm-avx2-vaes.S",
+        ],
+    }) + [
         "s:contrib/openzfs/module/icp/algs/edonr/edonr.c",
         "s:contrib/openzfs/module/icp/algs/sha2/sha256_impl.c",
         "s:contrib/openzfs/module/icp/algs/sha2/sha2_generic.c",
         "s:contrib/openzfs/module/icp/algs/sha2/sha512_impl.c",
-        "s:contrib/openzfs/module/icp/asm-x86_64/sha2/sha256-x86_64.S",
-        "s:contrib/openzfs/module/icp/asm-x86_64/sha2/sha512-x86_64.S",
+    ] + select({
+        # ... and the SHA-2 assembly
+        "@platforms//cpu:aarch64": [
+            "s:contrib/openzfs/module/icp/asm-aarch64/sha2/sha256-armv8.S",
+            "s:contrib/openzfs/module/icp/asm-aarch64/sha2/sha512-armv8.S",
+        ],
+        "//conditions:default": [
+            "s:contrib/openzfs/module/icp/asm-x86_64/sha2/sha256-x86_64.S",
+            "s:contrib/openzfs/module/icp/asm-x86_64/sha2/sha512-x86_64.S",
+        ],
+    }) + [
         "s:contrib/openzfs/module/lua/lapi.c",
         "s:contrib/openzfs/module/lua/lauxlib.c",
         "s:contrib/openzfs/module/lua/lbaselib.c",
@@ -283,6 +301,13 @@ kmod(
         "s:contrib/openzfs/module/zstd/lib/decompress/zstd_decompress_block.c",
         "s:contrib/openzfs/module/zstd/lib/decompress/zstd_decompress.c",
     ],
+    # the aarch64 assembly uses NEON and the crypto extensions: kmod.mk's -mgeneral-regs-only is removed for it (the Makefile's ${CFLAGS:N-mgeneral-regs-only})
+    file_drop = {
+        "b3_aarch64_sse2.S": ["-mgeneral-regs-only"],
+        "b3_aarch64_sse41.S": ["-mgeneral-regs-only"],
+        "sha256-armv8.S": ["-mgeneral-regs-only"],
+        "sha512-armv8.S": ["-mgeneral-regs-only"],
+    },
     copts_pre = [
         "-D__KERNEL__",
         "-DFREEBSD_NAMECACHE",
@@ -293,16 +318,21 @@ kmod(
         "-D__KERNEL",
         "-D_SYS_CONDVAR_H_",
         "-D_SYS_VMEM_H_",
-        "-D__x86_64",
-        "-DHAVE_TOOLCHAIN_SSE2",
-        "-DHAVE_TOOLCHAIN_SSSE3",
-        "-DHAVE_TOOLCHAIN_SSE4_1",
-        "-DHAVE_TOOLCHAIN_AVX",
-        "-DHAVE_TOOLCHAIN_AVX2",
-        "-DHAVE_TOOLCHAIN_AVX512F",
-        "-DHAVE_TOOLCHAIN_AVX512VL",
-        "-DHAVE_TOOLCHAIN_AVX512BW",
-        "-DHAVE_TOOLCHAIN_SHA512EXT",
+    ] + select({
+        "@platforms//cpu:aarch64": [],
+        "//conditions:default": [
+            "-D__x86_64",
+            "-DHAVE_TOOLCHAIN_SSE2",
+            "-DHAVE_TOOLCHAIN_SSSE3",
+            "-DHAVE_TOOLCHAIN_SSE4_1",
+            "-DHAVE_TOOLCHAIN_AVX",
+            "-DHAVE_TOOLCHAIN_AVX2",
+            "-DHAVE_TOOLCHAIN_AVX512F",
+            "-DHAVE_TOOLCHAIN_AVX512VL",
+            "-DHAVE_TOOLCHAIN_AVX512BW",
+            "-DHAVE_TOOLCHAIN_SHA512EXT",
+        ],
+    }) + [
         "-DBITS_PER_LONG=64",
     ],
     incs = [
@@ -520,6 +550,6 @@ kmod(
         "bus_if": "kern/bus_if.m",
         "device_if": "kern/device_if.m",
     },
-    archs = ["amd64"],
+    archs = ["amd64", "arm64"],
 )
 

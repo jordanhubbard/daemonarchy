@@ -130,4 +130,4 @@ filegroup(
 )
 
 # The device hints the loader reads (/boot/device.hints), installed with the kernel (release/BUILD.bazel).
-exports_files(["amd64/conf/GENERIC.hints"], visibility = ["//visibility:public"])
+exports_files(["amd64/conf/GENERIC.hints", "arm64/conf/GENERIC.hints"], visibility = ["//visibility:public"])
