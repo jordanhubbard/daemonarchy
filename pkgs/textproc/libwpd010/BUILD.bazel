@@ -53,7 +53,7 @@ if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe mu
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "0.10.3",
-    deps = ["//pkgs/textproc/librevenge:pkg"],
+    deps = ["//pkgs/textproc/librevenge:pkg", "//pkgs/devel/boost:boost"],  # configure wants the boost headers (the worker had them in /usr/local/include)
 )
 
 nix_pkg(

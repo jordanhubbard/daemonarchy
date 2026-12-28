@@ -58,6 +58,7 @@ if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe mu
     stratum = "app",
     version = "5.8.0",
     deps = [],
+    tools = ["//pkgs/textproc/libxslt:libxslt", "//pkgs/textproc/libxml2:libxml2"],  # xsltproc makes the man page (cmake found the worker's in /usr/local)
 )
 
 nix_pkg(
