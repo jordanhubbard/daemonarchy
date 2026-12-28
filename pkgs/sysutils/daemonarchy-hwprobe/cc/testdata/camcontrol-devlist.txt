@@ -1,0 +1,6 @@
+scbus0 on ahcich0 bus 0:
+<WDC WD10EZEX-08WN4A0 02.01A02>    at scbus0 target 0 lun 0 (pass0,ada0)
+<>                                 at scbus0 target -1 lun ffffffff ()
+scbus3 on umass-sim0 bus 0:
+<SanDisk Ultra 1.00>               at scbus3 target 0 lun 0 (da0,pass1)
+<>                                 at scbus3 target -1 lun ffffffff ()

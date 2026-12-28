@@ -1,0 +1,25 @@
+Geom name: nda0
+Providers:
+1. Name: nda0
+   Mediasize: 512110190592 (477G)
+   Sectorsize: 512
+   Mode: r0w0e0
+   descr: KIOXIA KBG40ZNS512G NVMe 512GB
+   lunid: 8ce38e0100000000
+   ident: 11PF7013ABCD
+   rotationrate: 0
+   fwsectors: 0
+   fwheads: 0
+
+Geom name: ada0
+Providers:
+1. Name: ada0
+   Mediasize: 1000204886016 (932G)
+   Sectorsize: 512
+   Mode: r0w0e0
+   descr: WDC WD10EZEX-08WN4A0
+   lunid: 50014ee2b5c3d0e1
+   ident: WD-WCC6Y0ABCD
+   rotationrate: 7200
+   fwsectors: 63
+   fwheads: 16

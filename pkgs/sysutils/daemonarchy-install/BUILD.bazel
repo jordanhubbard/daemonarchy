@@ -26,6 +26,8 @@ cc_library(
     includes = ["cc"],
     copts = ["-std=c++20", "-Wall"],
     deps = [
+        "//pkgs/sysutils/daemonarchy-hwprobe:hwprobe_lib",   # the disk scan behind inventory.cc and the hardware preflight
+        ":preflight",
         "//pkgs/sysutils/daemonarchy-pkg/dnix:dnix",
         "//system/farmd-cpp:farmd_core",   # FarmClient and attach_task: installs run as farmd jobs
     ],
@@ -112,6 +114,25 @@ cc_test(
     srcs = ["cc/job_test.cc"],
     copts = ["-std=c++20", "-Wall"],
     deps = [":engine"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)
+
+# The hardware preflight (Secure Boot state, Apple firmware): pure decisions over daemonarchy-hwprobe's facts.
+cc_library(
+    name = "preflight",
+    srcs = ["cc/preflight.cc"],
+    hdrs = ["cc/preflight.h"],
+    includes = ["cc"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = ["//pkgs/sysutils/daemonarchy-hwprobe:hwprobe_lib"],
+)
+
+cc_test(
+    name = "preflight_test",
+    srcs = ["cc/preflight_test.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = [":engine", ":preflight"],
     linkopts = _LINKOPTS,
     additional_linker_inputs = _LINK_INPUTS,
 )
