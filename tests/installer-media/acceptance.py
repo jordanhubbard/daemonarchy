@@ -205,7 +205,7 @@ def drive_installer(con, target_size_gib, log, timeout=3600):
                     if n not in names:
                         names.append(n)
                 want = [n for n, sz in lines if int(sz) == target_size_gib][0]
-                con.send("\x1b[B" * names.index(want), 1.5)
+                con.send("\x1bOB" * names.index(want), 1.5)
                 con.send("\r", 3)
             elif action == "TYPE-DISK":
                 con.send(m.group(1) + "\r", 3)
@@ -222,8 +222,8 @@ def drive_installer(con, target_size_gib, log, timeout=3600):
                 if sig not in answered:
                     answered[sig] = True
                     log("unlisted dialog, Enter: " + re.sub(r"[^ -~]+", " ", tail[-300:]).strip()[-160:])
+                    mark = len(text)   # before the answer: the next dialog may be drawn before send() returns
                     con.send("\r", 3)
-                    mark = len(rendered(con.buf))
     return None
 
 
