@@ -47,7 +47,7 @@ static_libpam = rule(
         "libpam_objs": attr.label(providers = [CcInfo], mandatory = True),
         "merge": attr.label_list(providers = [CcInfo], mandatory = True),
         "out": attr.string(default = "libpam.a"),
-        # The tree's clang, llvm-ar and llvm-ranlib (build/toolchain/native_cc.cc and its links) and the tool directory they run from.
+        # The tree's clang, llvm-ar and llvm-ranlib (build/toolchain/native_cc.c and its links) and the tool directory they run from.
         "_cc": attr.label(default = "//build/toolchain:native_cc.sh", allow_single_file = True),
         "_ar": attr.label(default = "//build/toolchain:native_ar", allow_single_file = True),
         "_ranlib": attr.label(default = "//build/toolchain:native_ranlib", allow_single_file = True),

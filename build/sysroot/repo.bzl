@@ -76,22 +76,21 @@ def _impl(rctx):
     for e in rctx.attr.extras:
         rctx.symlink(ws.get_child(e), "tree/" + e)
 
+    # The compiler's own headers, for arm64 only (amd64 reads clang's lib/Headers of this tree, build/sysroot/resource.bzl), linked so
+    # that they are declared inputs of every compile action. They come from the worker's compiler.
     cc = rctx.attr.cc
-    ver = rctx.execute([cc, "--version"])
     res = rctx.execute([cc, "-print-resource-dir"])
-    real = rctx.execute(["/bin/realpath", cc])
-    if ver.return_code or res.return_code or real.return_code:
-        fail("cannot identify the compiler %s: %s" % (cc, ver.stderr + res.stderr + real.stderr))
+    if res.return_code:
+        fail("cannot find the resource directory of %s: %s" % (cc, res.stderr))
     resdir = res.stdout.strip()
-    binhash = rctx.execute(["/sbin/sha256", "-q", real.stdout.strip()])
     ls = rctx.execute(["/bin/sh", "-c", "ls '%s/include' | grep '\\.h$'" % resdir])
-    hdrhash = rctx.execute(["/bin/sh", "-c", "cd '%s/include' && ls | grep '\\.h$' | LC_ALL=C sort | xargs /sbin/sha256 -r | /sbin/sha256 -q" % resdir])
-
-    # The compiler's own headers, linked so that they are declared inputs of every compile action.
     for n in ls.stdout.splitlines():
         rctx.symlink(resdir + "/include/" + n, "compiler/include/" + n)
     rctx.file("compiler/ROOT", "")
-    rctx.file("compiler.id", "%s\nbinary-sha256 %s\nresource-headers-sha256 %s\n" % (ver.stdout.strip(), binhash.stdout.strip(), hdrhash.stdout.strip()))
+    # Cache portability: nothing of the worker (compiler version, binary or header hashes) is in the identity, because this file is an
+    # input of the kernel actions and a worker-specific byte in it gives that worker its own remote cache namespace. The compiler is
+    # the clang of this tree, an input of every action by content.
+    rctx.file("compiler.id", "compiler clang of this tree (build/toolchain/native.bzl)\n")
 
     for a in _ARCHES:
         d = rctx.execute(["/bin/sh", "-c", "cd '%s' && find -L include -type f | LC_ALL=C sort | xargs /sbin/sha256 -r | /sbin/sha256 -q" % rctx.path(a)])

@@ -68,9 +68,9 @@ All kernel actions run in the sandbox, declare their inputs and are cacheable (d
 * **Generated files are reproducible.**  `kernel_gen` produces a tree with no sandbox path in it (config's `S=`
   line is rewritten, scratch objects and logs are removed), so its digest is stable and the objects stay cached.
 * **No host tools.**  The compiler, ld, objcopy, size, nm and cpp are the clang and llvm tools of this tree
-  (`build/toolchain/native_cc.cc` and its links); sh, awk, sed, grep, sort, comm, tr, mktemp, uudecode, elfdump and the
+  (`build/toolchain/native_cc.c` and its links); sh, awk, sed, grep, sort, comm, tr, mktemp, uudecode, elfdump and the
   other commands are `//build/toolchain:toolbox`, the whole PATH of an action.  They are action inputs, so a different tool
-  is a different action key.  The only host programs left are the repository rules (one of which compiles the native_cc.cc driver).
+  is a different action key.  The only host programs left are the repository rules (one of which compiles the native_cc.c driver).
 * ctfconvert, ctfmerge, config, rpcgen and file2c are built from this tree and are declared tools.
 
 ## What is not built
