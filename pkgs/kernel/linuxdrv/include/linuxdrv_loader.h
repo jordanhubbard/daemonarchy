@@ -21,7 +21,10 @@
 extern "C" {
 #endif
 
-#define DAEMONARCHY_LINUXDRV_LOADER_KBI_VERSION 1
+#define DAEMONARCHY_LINUXDRV_LOADER_KBI_VERSION 3
+#define LINUXDRV_PARAMETER_PROFILE_ABI 1U
+/* Native feature admission: argument application and post-drain destruction. */
+unsigned linuxdrv_loader_parameter_abi(void);
 
 /* ELF64 machine constants supported by the loader. */
 #define LINUXDRV_EM_X86_64  62
@@ -38,6 +41,7 @@ extern "C" {
 #define LINUXDRV_ERR_PERM   (-1)
 #define LINUXDRV_ERR_NOENT  (-2)
 #define LINUXDRV_ERR_IO     (-5)
+#define LINUXDRV_ERR_TOOBIG (-7)
 #define LINUXDRV_ERR_NOEXEC (-8)
 #define LINUXDRV_ERR_NOMEM  (-12)
 #define LINUXDRV_ERR_BUSY   (-16)
@@ -49,6 +53,8 @@ extern "C" {
 
 #define LINUXDRV_MAX_ALIASES        32
 #define LINUXDRV_MAX_SECTIONS       96
+#define LINUXDRV_MAX_PARAMETERS    128
+#define LINUXDRV_MAX_MODULE_ARGS 65536
 #define LINUXDRV_MAX_EXPORTS       256
 #define LINUXDRV_MAX_PROVIDERS      32
 #define LINUXDRV_MAX_MOD_DEPS       16
@@ -68,6 +74,7 @@ struct linuxdrv_symbol {
     uint8_t is_func;
     uint8_t is_gpl;
     uint16_t data_size;
+    uint16_t required_machine; /* zero for architecture-neutral symbols */
 };
 
 /*
@@ -75,11 +82,14 @@ struct linuxdrv_symbol {
  * (linuxdrv_core, linuxdrv_platform_of, linuxdrv_drm, linuxdrv_pci,
  * linuxdrv_net80211, SoC bus shims) so linuxdrv_loader stays hardware-agnostic.
  */
+struct linuxdrv_loaded_module;
 struct linuxdrv_kbi_provider {
     const char *name;
     const struct linuxdrv_symbol *syms;
     size_t sym_count;
     uint32_t active_modules;
+    uint16_t required_machine; /* zero for architecture-neutral providers */
+    int (*prepare_unload)(const struct linuxdrv_loaded_module *);
 };
 
 struct linuxdrv_modinfo {
@@ -144,8 +154,26 @@ struct linuxdrv_loaded_module {
     struct linuxdrv_loaded_module *next;
 };
 
+/* Authenticated execution metadata for an independently retained x86 ELF.
+ * Each length describes one instruction in a complete executable section.
+ * The caller admits the original SHA separately. Registration copies metadata;
+ * it does not authorize the module or bypass import/CRC/W^X checks.
+ */
+struct linuxdrv_x86_section_profile {
+    uint16_t section;
+    uint16_t reserved;
+    uint32_t instruction_count;
+    const uint8_t *lengths;
+};
+/* Oversized far data imports fail before any source copy. */
+unsigned linuxdrv_loader_data_mirror_limit(void);
+/* ABI 1: admit only the measured boot_cpu_data family comparison view. */
+unsigned linuxdrv_loader_cpu_family_abi(void);
+int linuxdrv_loader_set_x86_profile(struct linuxdrv_loader_ctx *,const char *,
+    const struct linuxdrv_x86_section_profile *,size_t);
+
 struct linuxdrv_loader_ctx *linuxdrv_loader_ctx_create(uint32_t target_page_shift);
-void linuxdrv_loader_ctx_destroy(struct linuxdrv_loader_ctx *ctx);
+int linuxdrv_loader_ctx_destroy(struct linuxdrv_loader_ctx *ctx);
 
 void linuxdrv_loader_set_allow_unsigned(struct linuxdrv_loader_ctx *ctx, int allow);
 int linuxdrv_loader_get_allow_unsigned(const struct linuxdrv_loader_ctx *ctx);
@@ -174,8 +202,41 @@ int linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
                              uint32_t flags,
                              struct linuxdrv_loaded_module **out_mod);
 
+/* Callback leases pin the executable arena across queued/running work or timers.
+ * Acquire before publishing a callback; release only after cancellation/drain or
+ * the final callback return. Context load/init/exit/unload remain serialized by
+ * the caller; lease acquire/release may run concurrently, including in IRQs.
+ */
+struct linuxdrv_callback_ref;
+int linuxdrv_callback_acquire(const void *fn, struct linuxdrv_callback_ref **out);
+void linuxdrv_callback_release(struct linuxdrv_callback_ref *ref);
+/* Immutable nonzero owner identity. The caller holds ref while reading it;
+ * identities are never reused during this Loader instance's lifetime. */
+uint64_t linuxdrv_callback_owner_id(const struct linuxdrv_callback_ref *ref);
+int linuxdrv_callback_is_owner(const struct linuxdrv_callback_ref *,
+    const struct linuxdrv_loaded_module *);
+/* Read-only dependency query; caller holds ref. Dependency arrays are fixed
+ * at relocation, and providers remain retained until the arena is destroyed. */
+int linuxdrv_callback_uses_provider(const struct linuxdrv_callback_ref *,
+    const struct linuxdrv_kbi_provider *);
+/* Read-only snapshot of an admitted module's data span. Executable bytes and
+ * cross-region spans are refused. The caller retains its owner while using it. */
+int linuxdrv_module_data_span_valid(const void *, size_t, int);
+
+/* Sleepable resources owned by the module containing a leased callback.
+ * Registration returns one caller reference. Cleanup runs exactly once, either
+ * explicitly or after exit/drain and before arena/provider release. Concurrent
+ * runners wait for completion; callers must hold a reference while running.
+ */
+struct linuxdrv_cleanup;
+int linuxdrv_callback_add_cleanup(struct linuxdrv_callback_ref *,
+    void (*)(void *), void *, struct linuxdrv_cleanup **);
+void linuxdrv_cleanup_get(struct linuxdrv_cleanup *);
+void linuxdrv_cleanup_put(struct linuxdrv_cleanup *);
+void linuxdrv_cleanup_run(struct linuxdrv_cleanup *);
+
 int linuxdrv_module_init_run(struct linuxdrv_loaded_module *mod);
-void linuxdrv_module_exit_run(struct linuxdrv_loaded_module *mod);
+int linuxdrv_module_exit_run(struct linuxdrv_loaded_module *mod);
 int linuxdrv_module_unload(struct linuxdrv_loaded_module *mod);
 struct linuxdrv_loaded_module *linuxdrv_loader_find_module(
     const struct linuxdrv_loader_ctx *ctx, const char *name);
@@ -190,6 +251,12 @@ uintptr_t linuxdrv_call0(const void *fn);
 uintptr_t linuxdrv_call1(const void *fn, uintptr_t a0);
 uintptr_t linuxdrv_call2(const void *fn, uintptr_t a0, uintptr_t a1);
 uintptr_t linuxdrv_call3(const void *fn, uintptr_t a0, uintptr_t a1, uintptr_t a2);
+uintptr_t linuxdrv_call6(const void *, uintptr_t, uintptr_t, uintptr_t,
+                       uintptr_t, uintptr_t, uintptr_t);
+/* Native provider registration is serialized by the caller. Configure before
+ * loading dependent modules; higher priorities quiesce first. Reset to zero
+ * after the last dependent unloads and before provider storage/code is freed. */
+int linuxdrv_loader_set_unload_priority(struct linuxdrv_kbi_provider *,int);
 
 uint16_t linuxdrv_host_elf_machine(void);
 void linuxdrv_sha256_hex(const void *data, size_t len, char out_hex[LINUXDRV_SHA256_HEX_LEN]);
@@ -202,6 +269,10 @@ void linuxdrv_sha256_hex(const void *data, size_t len, char out_hex[LINUXDRV_SHA
  */
 int linuxdrv_kmod_register_provider(struct linuxdrv_kbi_provider *prov);
 int linuxdrv_kmod_unregister_provider(struct linuxdrv_kbi_provider *prov);
+/* Nonblocking variants for callers holding another native registry lock.
+ * Return EBUSY without changing registration when the loader lock is busy. */
+int linuxdrv_kmod_try_register_provider(struct linuxdrv_kbi_provider *prov);
+int linuxdrv_kmod_try_unregister_provider(struct linuxdrv_kbi_provider *prov);
 int linuxdrv_kmod_allow_sha256(const char *sha256_hex);
 #endif
 

@@ -19,3 +19,7 @@ exports_files(["errno.h", "stdarg.h", "stdint.h"], visibility = ["//visibility:p
 
 # tools/test/buf_ring includes ../../../sys/sys/buf_ring.h by relative path.
 exports_files(["buf_ring.h"], visibility = ["//visibility:public"])
+
+exports_files(["rawclock.h"], visibility = ["//visibility:public"])
+
+exports_files(["irq_barrier.h"], visibility = ["//visibility:public"])

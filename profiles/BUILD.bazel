@@ -1,3 +1,5 @@
+load(":macbookpro16-1-kernel.bzl", "MACBOOKPRO16_1_MODULES")
+
 package(default_visibility = ["//visibility:public"])
 
 # One manifest per distribution (DIST-002). base and desktop are the manifests that define the required 1.7 closure.
@@ -6,4 +8,40 @@ exports_files(glob(["*.manifest.json"]))
 filegroup(
     name = "manifests",
     srcs = glob(["*.manifest.json"]),
+)
+
+# Explicit hardware qualification targets, separate from release manifests.
+filegroup(
+    name = "macbookpro16_1_modules",
+    srcs = sorted(MACBOOKPRO16_1_MODULES.keys()),
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//cpu:x86_64", "@platforms//os:freebsd"],
+)
+
+genrule(
+    name = "macbookpro16_1_module_manifest",
+    srcs = sorted(MACBOOKPRO16_1_MODULES.keys()),
+    outs = ["macbookpro16_1_modules.json"],
+    cmd = "cat > $@ <<'KERNEL_MODULE_MANIFEST'\n" + json.encode({
+        "format": "daemonarchy-kernel-module-set/1",
+        "hardware": "MacBookPro16,1",
+        "arch": "amd64",
+        "modules": [{
+            "label": label,
+            "artifact": "$(location " + label + ")",
+            "install_path": MACBOOKPRO16_1_MODULES[label],
+        } for label in sorted(MACBOOKPRO16_1_MODULES.keys())],
+    }) + "\nKERNEL_MODULE_MANIFEST\n",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//cpu:x86_64", "@platforms//os:freebsd"],
+)
+
+filegroup(
+    name = "macbookpro16_1_kernel",
+    srcs = [
+        "//pkgs/kernel/core:kernel_amd64",
+        ":macbookpro16_1_module_manifest",
+    ],
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//cpu:x86_64", "@platforms//os:freebsd"],
 )

@@ -1,3 +1,4 @@
+load("//build/rules:kbi.bzl", "kmod_pkg")
 load("//pkgs/drivers:kmod.bzl", "kmod")
 
 exports_files(
@@ -553,3 +554,13 @@ kmod(
     archs = ["amd64", "arm64"],
 )
 
+
+kmod_pkg(
+    name = "pkg",
+    module = ":zfs",
+    owner = "compatibility",
+    pname = "zfs-kmod",
+    version = "2.4.99",
+    kbi = "//pkgs/kernel/core:kbi",
+    target_compatible_with = ["@platforms//cpu:x86_64"],
+)

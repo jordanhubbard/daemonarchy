@@ -3913,6 +3913,10 @@ backout:
 	DEVICE_RESUME(root_bus);
 	slp_state &= ~ACPI_SS_DEV_SUSPEND;
     }
+    /* Includes failed DEVICE_SUSPEND(), whose newbus rollback has completed.
+     * Consumers of Linux-style prepare/complete phases must finish before
+     * filesystem and user-process activity is released below. */
+    EVENTHANDLER_INVOKE(power_device_resume, stype);
     if ((slp_state & ACPI_SS_SLP_PREP) != 0) {
 	AcpiLeaveSleepState(acpi_sstate);
 	slp_state &= ~ACPI_SS_SLP_PREP;

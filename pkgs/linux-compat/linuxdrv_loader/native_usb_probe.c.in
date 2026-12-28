@@ -1,0 +1,268 @@
+/*- SPDX-License-Identifier: BSD-2-Clause
+ * Disposable matching-kernel test only: real Linux ELF virtual HCD, native
+ * usbus/uhub enumeration and native USB client transfers. QEMU PCI testdev is
+ * its only capturable parent. No physical T2 initialization is performed.
+ */
+#include <sys/param.h>
+#include <sys/systm.h>
+#include <sys/bus.h>
+#include <sys/kernel.h>
+#include <sys/module.h>
+#include <sys/malloc.h>
+#include <sys/proc.h>
+#include <sys/lock.h>
+#include <sys/mutex.h>
+#include <sys/condvar.h>
+#include <sys/taskqueue.h>
+#include <sys/sysctl.h>
+#include <sys/priority.h>
+#include <dev/usb/usb.h>
+#include <dev/usb/usbdi.h>
+#include <dev/usb/usbdi_util.h>
+#include <dev/usb/usb_core.h>
+#include <dev/usb/usb_busdma.h>
+#include <dev/usb/usb_process.h>
+#include <dev/usb/usb_transfer.h>
+#include <dev/usb/usb_device.h>
+#include <dev/usb/usb_controller.h>
+#include <dev/usb/usb_bus.h>
+#include <compat/linuxkpi/include/linuxdrv_usb.h>
+#include <compat/linuxkpi/include/linuxdrv_pci.h>
+#include "device_if.h"
+static unsigned events[100],passes,failures,attached,detached;
+static struct taskqueue *test_queue;
+static struct linuxdrv_loader_ctx *context;
+static struct linuxdrv_loaded_module *module;
+static const void *readd;
+static struct mtx operation_lock;
+static unsigned operation_busy;
+static void event(unsigned n)
+{ if(n<nitems(events))__atomic_add_fetch(&events[n],1,__ATOMIC_RELAXED);else __atomic_add_fetch(&failures,1,__ATOMIC_RELAXED); }
+static void foreign_pause(unsigned ticks)
+{
+    KASSERT(THREAD_CAN_SLEEP() && !curthread->td_critnest,("linuxdrv USB foreign callback is not sleepable"));
+    pause("usbforeign",ticks);
+}
+static const struct linuxdrv_symbol helpers[]={
+    {"fixture_usb_event",(uintptr_t)(const void *)event,0x6b800001,1,0,0,LINUXDRV_EM_X86_64},
+    {"fixture_usb_pause",(uintptr_t)(const void *)foreign_pause,0x6b800002,1,0,0,LINUXDRV_EM_X86_64},
+};
+struct client {
+    struct usb_device *device;
+    struct usb_xfer *xfers[3];
+    struct mtx lock;
+    struct cv changed;
+    struct task work;
+    unsigned closing,done,actual;
+    usb_error_t error;
+    unsigned char output[64],input[64];
+};
+static void client_callback(struct usb_xfer *x,usb_error_t error)
+{
+    struct client *c=usbd_xfer_softc(x);
+    int actual;
+    switch(USB_GET_STATE(x)) {
+    case USB_ST_SETUP:
+        if(c->closing)return;
+        if(x==c->xfers[0])usbd_copy_in(usbd_xfer_get_frame(x,0),0,c->output,sizeof(c->output));
+        usbd_xfer_set_frame_len(x,0,x==c->xfers[2] ? 8 : 64);usbd_transfer_submit(x);return;
+    case USB_ST_TRANSFERRED:
+        usbd_xfer_status(x,&actual,NULL,NULL,NULL);c->actual=actual;c->error=0;
+        if(x!=c->xfers[0] && actual<=64)usbd_copy_out(usbd_xfer_get_frame(x,0),0,c->input,actual);
+        break;
+    default:c->error=error;c->actual=0;break;
+    }
+    c->done=1;cv_broadcast(&c->changed);
+}
+static const struct usb_config configs[3]={
+    {.type=UE_BULK,.endpoint=2,.direction=UE_DIR_OUT,.bufsize=64,
+        .flags={.pipe_bof=0},.callback=client_callback,.timeout=1000},
+    {.type=UE_BULK,.endpoint=1,.direction=UE_DIR_IN,.bufsize=64,
+        .flags={.short_xfer_ok=1,.pipe_bof=0},.callback=client_callback,.timeout=1000},
+    {.type=UE_INTERRUPT,.endpoint=3,.direction=UE_DIR_IN,.bufsize=8,
+        .flags={.short_xfer_ok=1,.pipe_bof=0},.callback=client_callback,.timeout=1000},
+};
+static int set_mode(struct client *c,unsigned mode)
+{
+    struct usb_device_request request={.bmRequestType=UT_WRITE_VENDOR_DEVICE,.bRequest=0x5a};
+    USETW(request.wValue,mode);
+    return usbd_do_request(c->device,NULL,&request,NULL);
+}
+static int transfer(struct client *c,unsigned index,unsigned timeout)
+{
+    int error=0;
+    mtx_lock(&c->lock);
+    if(c->closing) { mtx_unlock(&c->lock);return USB_ERR_CANCELLED; }
+    c->done=0;c->actual=0;c->error=0;
+    usbd_xfer_set_timeout(c->xfers[index],timeout);usbd_transfer_start(c->xfers[index]);
+    while(!c->done && !c->closing) {
+        error=cv_timedwait(&c->changed,&c->lock,3*hz);
+        if(error)break;
+    }
+    if(c->closing)error=USB_ERR_CANCELLED;
+    else if(!error)error=c->error;
+    mtx_unlock(&c->lock);return error;
+}
+static int closing(struct client *c)
+{ unsigned value;mtx_lock(&c->lock);value=c->closing;mtx_unlock(&c->lock);return value; }
+static void client_work(void *argument,int count)
+{
+    struct client *c=argument;
+    unsigned before;
+    int error=0;
+    (void)count;
+    for(unsigned i=0;i<sizeof(c->output);i++)c->output[i]=(unsigned char)(i^0xb6);
+    if(set_mode(c,0) || transfer(c,0,1000) || c->actual!=64 ||
+        transfer(c,1,1000) || c->actual!=64 || memcmp(c->input,c->output,64))error=1;
+    if(!error && (transfer(c,2,1000) || c->actual!=8 || memcmp(c->input,c->output,8)))error=9;
+    if(!error && (set_mode(c,2) || transfer(c,1,1000) || c->actual!=32 || memcmp(c->input,c->output,32)))error=2;
+    if(!error && (set_mode(c,3) || transfer(c,1,1000)!=USB_ERR_IOERROR))error=3;
+    if(!error && (set_mode(c,4) || transfer(c,1,1000)!=USB_ERR_STALLED))error=4;
+    if(!error) {
+        usbd_clear_data_toggle(c->device,c->xfers[1]->endpoint);
+        if(set_mode(c,1) || transfer(c,1,40)!=USB_ERR_TIMEOUT)error=5;
+    }
+    if(!error && (set_mode(c,0) || transfer(c,1,1000) || c->actual!=64 || memcmp(c->input,c->output,64)))error=6;
+    if(!error) {
+        before=__atomic_load_n(&events[8],__ATOMIC_RELAXED);
+        if(set_mode(c,1))error=7;
+        else {
+            mtx_lock(&c->lock);c->done=0;usbd_xfer_set_timeout(c->xfers[1],0);
+            if(!c->closing)usbd_transfer_start(c->xfers[1]);
+            mtx_unlock(&c->lock);
+            for(unsigned i=0;i<2*hz && !closing(c) && __atomic_load_n(&events[8],__ATOMIC_RELAXED)==before;i++)pause("usbheld",1);
+            if(__atomic_load_n(&events[8],__ATOMIC_RELAXED)==before)error=8;
+        }
+    }
+    if(closing(c))return;
+    if(error) {
+        __atomic_add_fetch(&failures,1,__ATOMIC_RELAXED);
+        printf("linuxdrv_usb_test: FAIL stage=%d actual=%u error=%d\n",error,c->actual,c->error);
+    } else {
+        __atomic_add_fetch(&passes,1,__ATOMIC_RELEASE);
+        printf("linuxdrv_usb_test: native hub/device enumeration, coherent bulk/interrupt URB loopback, short/overflow/stall, timeout and held-unload witness PASS speed=%u\n",c->device->speed);
+    }
+}
+static int client_probe(device_t dev)
+{
+    struct usb_attach_arg *a=device_get_ivars(dev);
+    if(!a || a->usb_mode!=USB_MODE_HOST || a->info.idVendor!=0xffff || a->info.idProduct!=0x4c44 ||
+        a->info.bIfaceNum || strcmp(device_get_name(a->device->bus->parent),"linuxdrv_usb"))return ENXIO;
+    device_set_desc(dev,"Linux ELF USB bridge loopback test");return BUS_PROBE_DEFAULT;
+}
+static int client_detach(device_t dev)
+{
+    struct client *c=device_get_softc(dev);
+    mtx_lock(&c->lock);c->closing=1;
+    for(unsigned i=0;i<3;i++)usbd_transfer_stop(c->xfers[i]);
+    cv_broadcast(&c->changed);mtx_unlock(&c->lock);
+    taskqueue_drain(test_queue,&c->work);usbd_transfer_unsetup(c->xfers,3);
+    cv_destroy(&c->changed);mtx_destroy(&c->lock);
+    __atomic_add_fetch(&detached,1,__ATOMIC_RELAXED);return 0;
+}
+static int client_attach(device_t dev)
+{
+    struct client *c=device_get_softc(dev);
+    struct usb_attach_arg *a=device_get_ivars(dev);
+    uint8_t index=a->info.bIfaceIndex;
+    int error;
+    c->device=a->device;mtx_init(&c->lock,"USB bridge fixture",NULL,MTX_DEF);
+    cv_init(&c->changed,"USB bridge result");TASK_INIT(&c->work,0,client_work,c);
+    error=usbd_transfer_setup(c->device,&index,c->xfers,configs,3,c,&c->lock);
+    if(error) { cv_destroy(&c->changed);mtx_destroy(&c->lock);return ENXIO; }
+    __atomic_add_fetch(&attached,1,__ATOMIC_RELAXED);
+    taskqueue_enqueue(test_queue,&c->work);return 0;
+}
+static device_method_t client_methods[]={
+    DEVMETHOD(device_probe,client_probe),DEVMETHOD(device_attach,client_attach),
+    DEVMETHOD(device_detach,client_detach),DEVMETHOD_END
+};
+static driver_t client_driver={.name="linuxdrv_usb_client",.methods=client_methods,.size=sizeof(struct client)};
+DRIVER_MODULE(linuxdrv_usb_client,uhub,client_driver,0,0);
+SYSCTL_DECL(_compat_linuxdrv);
+SYSCTL_UINT(_compat_linuxdrv,OID_AUTO,usb_test_passes,CTLFLAG_RD,&passes,0,"Completed native USB suites");
+SYSCTL_UINT(_compat_linuxdrv,OID_AUTO,usb_test_failures,CTLFLAG_RD,&failures,0,"Native USB failures");
+static int operation(SYSCTL_HANDLER_ARGS)
+{
+    int action=0,error;
+    (void)arg1;(void)arg2;
+    error=sysctl_handle_int(oidp,&action,0,req);if(error || !req->newptr)return error;
+    if(action!=1 && action!=2)return EINVAL;
+    mtx_lock(&operation_lock);
+    /* Serialize admission without holding a mutex across sleepable callbacks. */
+    if(!module || !readd || operation_busy) { mtx_unlock(&operation_lock);return EBUSY; }
+    operation_busy=1;
+    {
+        const void *fn=readd;readd=NULL;mtx_unlock(&operation_lock);
+        if(action==1)error=(int)(int32_t)linuxdrv_call0(fn);
+        else {
+            error=linuxdrv_module_unload(module);
+            if(!error) {
+                module=NULL;error=linuxdrv_loader_ctx_destroy(context);if(!error)context=NULL;
+                if(!error && (attached<2 || passes!=attached || detached!=attached || events[1]!=events[2] ||
+                    events[6]<4 || events[10]<2 || events[11]<2 || events[99] || failures || !linuxdrv_usb_quiescent() ||
+                    linuxdrv_pci_device_count() || linuxdrv_pci_driver_count() || linuxdrv_dma_allocation_count()))error=EIO;
+                if(!error)printf("NATIVE_USB_ELF_READD_URB_CANCEL_DRAIN_PROVIDER_PRIORITY_AND_OWNER_CLEANUP_PASS\n");
+            }
+        }
+        mtx_lock(&operation_lock);if(module)readd=fn;operation_busy=0;mtx_unlock(&operation_lock);
+    }
+    return error<0 ? -error : error;
+}
+SYSCTL_PROC(_compat_linuxdrv,OID_AUTO,usb_test_operation,CTLTYPE_INT|CTLFLAG_RW|CTLFLAG_MPSAFE,
+    NULL,0,operation,"I","1=HCD remove/re-add; 2=full ELF unload and cleanup");
+static int load_fixture(void)
+{
+    char digest[LINUXDRV_SHA256_HEX_LEN];
+    int error;
+    context=linuxdrv_loader_ctx_create(PAGE_SHIFT);if(!context)return ENOMEM;
+    linuxdrv_sha256_hex(native_fixture,sizeof(native_fixture),digest);
+    error=linuxdrv_core_register_kbi(context);
+    if(!error)error=linuxdrv_pci_register_kbi(context);
+    if(!error)error=linuxdrv_usb_register_kbi(context);
+    if(!error)error=linuxdrv_loader_register_symbols(context,helpers,nitems(helpers));
+    if(!error)error=linuxdrv_loader_allow_sha256(context,digest);
+    if(!error)error=linuxdrv_elf_load_buffer(context,native_fixture,sizeof(native_fixture),"",0,&module);
+    if(!error) {
+        for(unsigned i=0;i<module->export_count;i++)if(!strcmp(module->exports[i].name,"fixture_readd"))
+            readd=(const void *)module->exports[i].addr;
+        if(!readd)error=EIO;
+    }
+    if(!error)error=linuxdrv_module_init_run(module);
+    if(!error && (!linuxdrv_usb_controller_count() || !linuxdrv_pci_device_count()))error=ENXIO;
+    if(error) {
+        if(module && !linuxdrv_module_unload(module))module=NULL;
+        if(!module && !linuxdrv_loader_ctx_destroy(context))context=NULL;
+    }
+    return error<0 ? -error : error;
+}
+static int modevent(module_t mod __unused,int type,void *arg __unused)
+{
+    int error;
+    switch(type) {
+    case MOD_LOAD:
+        error=0;if(!getenv_int("linuxdrv.usb_test",&error) || error!=1)return EPERM;
+        mtx_init(&operation_lock,"USB test operation",NULL,MTX_DEF);
+        test_queue=taskqueue_create("USB bridge test",M_WAITOK,taskqueue_thread_enqueue,&test_queue);
+        error=taskqueue_start_threads(&test_queue,1,PI_DISK,"USB bridge test");
+        if(!error)error=load_fixture();
+        if(error && context) {
+            printf("linuxdrv_usb_test: FAIL load=%d; retaining live module context and callback code\n",error);
+            return 0;
+        }
+        if(error) { taskqueue_free(test_queue);mtx_destroy(&operation_lock); }
+        return error;
+    case MOD_UNLOAD:
+        mtx_lock(&operation_lock);error=operation_busy || context || module;mtx_unlock(&operation_lock);
+        if(error)return EBUSY;
+        taskqueue_free(test_queue);mtx_destroy(&operation_lock);return 0;
+    default:return EOPNOTSUPP;
+    }
+}
+static moduledata_t data={"linuxdrv_usb_test",modevent,NULL};
+DECLARE_MODULE(linuxdrv_usb_test,data,SI_SUB_KLD,SI_ORDER_ANY);
+MODULE_VERSION(linuxdrv_usb_test,1);
+MODULE_DEPEND(linuxdrv_usb_test,linuxdrv_usb,1,1,1);
+MODULE_DEPEND(linuxdrv_usb_test,linuxdrv_pci,8,8,8);
+MODULE_DEPEND(linuxdrv_usb_test,linuxdrv_core,4,4,4);
+MODULE_DEPEND(linuxdrv_usb_test,linuxdrv_loader,3,3,3);

@@ -1,0 +1,18 @@
+# Manual read-only filesystem facet; see scoped native qualification evidence.
+linuxdrv_debugfs_runtime_init
+linuxdrv_debugfs_runtime_fini
+linuxdrv_debugfs_entry_count
+linuxdrv_debugfs_owner_count
+linuxdrv_debugfs_file_count
+linuxdrv_debugfs_provider_get
+linuxdrv_debugfs_register_kbi
+linuxdrv_debugfs_create_dir_for
+linuxdrv_debugfs_create_file_for
+linuxdrv_debugfs_create_dir
+linuxdrv_debugfs_create_file
+linuxdrv_debugfs_remove
+linuxdrv_debugfs_read
+linuxdrv_debugfs_file_open
+linuxdrv_debugfs_file_close
+linuxdrv_simple_open
+linuxdrv_default_llseek
