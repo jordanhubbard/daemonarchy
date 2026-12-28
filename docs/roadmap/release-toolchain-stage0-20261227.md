@@ -5,6 +5,10 @@
 - **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd)
 - **Completion / archival evidence:** farm runs and ktrace results below (**run** = a command was run, **read** = source read).
 
+## Policy update, 2026-12-28
+
+The operator relaxed the hermeticity goal: base utilities and other ubiquitous or very large host tools may come from the worker, and stage 0 may use the worker's compiler. The rules below that say or imply "every tool from the tree" (the toolbox PATH for all genrules, the follow-up to give every genrule a toolbox PATH, and a stage-0 clang built without a host compiler) are **superseded** and kept for history. What stays: the tree's compiler for everything that ships, the kernel exec trace, and the guards against `/usr/local` and stale `/usr/include` pollution. See [build-environment-policy-20261228](build-environment-policy-20261228.md).
+
 ## The rule
 
 The default configuration (`--//build/sysroot:native_cc=true`) compiles, links, archives, strips and preprocesses with the clang, lld and llvm tools of this tree, through the driver `build/toolchain/native_cc.cc` (C++, compiled once when the `@native_wrapper` repository is fetched). The kernel, `kmod_rule` and `kernel_build_dir` run `//build/toolchain:toolbox` (sh, awk, sed, grep, sort, ... built from this tree) as their only PATH. Everything that ships is built in that configuration, so **the shipped clang, lld, libc, libc++ and every other binary are compiled by the tree's compiler (stage 1 compiling stage 0's sources again)**. The stage-0 copies exist only to run the build.
@@ -30,7 +34,7 @@ Not a bootstrap, but still the worker's: the `ksys` and `freebsd_sysroot` reposi
 - **run** ktrace of the rebuild of the kernel, all kmods and sample cc and genrule targets (3,547 actions): no exec of `/usr/bin/cc`, `ld`, `ar`, `ranlib`, `objcopy`, `ctfconvert` or `cpp`; 1,257 execs of the native driver. An earlier trace of a cold build that included stage 0 showed `/usr/bin/cc` 5,064 times, which is stage 0.
 - **run** QEMU TCG: the early boot panic in `zfs_sha256_transform_avx2` is a QEMU 8.2.2 bug (`vinserti128` with a memory operand reads 32 bytes); see the PR.
 
-## Remaining work
+## Remaining work (items 1 and 2 superseded by the policy update of 2026-12-28; not required)
 
 1. Toolbox PATH for the PATH-resolved genrules (a macro or a rule-level env).
 2. A stage-0 clang built without a host compiler (a second bootstrap: the tree's own clang compiling stage 0 again), which would remove the table above except the seeds.
