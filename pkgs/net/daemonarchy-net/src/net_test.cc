@@ -396,6 +396,13 @@ static void test_netselect_pin_and_foreign_route() {
   ns.unpin();
   ns.elect();
   CHECK_EQ(ns.owner(), "em1");  // the owner stays while valid
+  // A pinned interface whose link drops yields to the election: em0 takes over, and its own DNS servers are written, not the pin's.
+  CHECK(ns.pin("em1", {"9.9.9.9"}, "pinned.example"));
+  e.h.ifs["em1"].link = "no carrier";
+  ns.link_down("em1");
+  CHECK_EQ(ns.owner(), "em0");
+  CHECK_EQ(e.h.route_gw, "192.168.1.1");
+  CHECK(slurp(e.p.resolv).find("nameserver 192.168.1.1\n") != std::string::npos && slurp(e.p.resolv).find("9.9.9.9") == std::string::npos);
   // A default route nobody here manages is left alone.
   NsEnv f;
   f.iface("em0", "192.168.1.20", "192.168.1.1");
