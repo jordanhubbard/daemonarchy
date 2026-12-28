@@ -1,6 +1,6 @@
 # arm64 port of 1.7: baseline of a real Raspberry Pi 5 and the gap to the monorepo
 
-- **Status:** active (survey; amd64 1.7.0 stays first, aarch64 trails and never blocks it)
+- **Status:** active (survey and progress; amd64 1.7.0 stays first, aarch64 trails and never blocks it)
 - **Scope / notes:** what a working Raspberry Pi 5 runs today (the 1.6.x-era kernel), what the monorepo builds for aarch64, and what is missing for an arm64 base installer image that boots a Pi 5. Evidence is marked **run** (a command was run, on 2026-12-27) or **read** (source read). Nothing here is a result on 1.7 hardware.
 - **Related:** [installer-media.md](installer-media.md), [installer-port-inventory-20261227.md](installer-port-inventory-20261227.md), [linux-driver-loader-spec.md](linux-driver-loader-spec.md), [aarch64.md](../aarch64.md) (1.6.x)
 
@@ -55,16 +55,29 @@ Ordered by what blocks a booting Pi 5 first.
 
 ## 4. Plan and how it is verified
 
-| Step | Deliverable | Verification |
+| Step | Deliverable | State on 2026-12-28 |
 | --- | --- | --- |
-| A | this document | review |
-| B | arm64 loader (`loader.efi` for `efi-app-aarch64`) and `ld-elf.so.1` from monorepo sources, built on an arm farm worker | `bazel build` on `arm64-*` workers; `file` on the PE; provenance list |
-| C | aarch64 set with kernel, `zfs.ko`, loader.conf, skeleton; `installer_image_arm64_base` | build on the farm; manifest SHA-256 |
-| D | the image booted under QEMU `virt` + AAVMF (sparky, native aarch64 host, `/dev/kvm` is `root:kvm 0660`: the user is not in group `kvm`, so TCG is used unless the operator adds the group) through the scripted install of `//tests/installer-media` | serial log of the install and of the installed system's first boot |
-| E | Pi 5 boot environment: ESP content, loader.conf and kernel set for the operator to write; what the operator must look at | operator's report; the Pi itself is only read over ssh (no root there) |
+| A | this document | PR open |
+| B | arm64 loader (`loader.efi`, PE for ARM64) and `ld-elf.so.1` from monorepo sources, built on an arm farm worker | **done, run** (change `review/arm64-boot`): loader boots under AAVMF; rtld runs real FreeBSD arm64 binaries on the worker |
+| C | aarch64 set with kernel, `zfs.ko`, loader.conf, skeleton; `installer_image_arm64_base` | **done, run**: 3326117376 bytes, built on `arm64-cxw` |
+| D | the image booted under QEMU `virt` + AAVMF on sparky (KVM works: `/dev/kvm` has an ACL for the user) through the scripted install | **done, run**: `acceptance --arch aarch64 arm-blank` PASS (install, restart, login, `aarch64`, `zroot` online, Daemonarchy first in BootOrder) |
+| E | Pi 5 boot environment for the operator | prepared, **not run** (see section 6) |
 
-Hardware is the operator's: a result on the Pi is reported as "not verified on hardware" until the operator boots it.
+Gap list status: items 1 (loader), 2 (rtld), 3 (set), 4 (image target) of section 3 are closed in the change above; items 5 to 10 are open. Item 5/6: the QEMU test boots by ACPI like the Pi; nothing has been run in FDT mode, and VideoCore is untested.
 
-## 5. Not done by this change
+## 5. Not done by the survey
 
-This is a survey and plan; no code changed. No device was written, the Pi was not modified (read-only ssh commands: `uname`, `sysctl`, `kldstat`, `kenv`, `devinfo`, `dmesg`, `gpart show`, `pciconf`, `bectl list`, `ls`).
+This part of the document is the survey: no device was written, the Pi was not modified (read-only ssh commands: `uname`, `sysctl`, `kldstat`, `kenv`, `devinfo`, `dmesg`, `gpart show`, `pciconf`, `bectl list`, `ls`).
+
+## 6. Pi 5 boot test: what the operator has to do (nothing here has been run on the Pi)
+
+The monorepo arm64 kernel and loader booted under QEMU `virt` on a Cortex-X925/A725 host (ACPI, GICv3, virtio and NVMe). The Pi differs in what the QEMU run cannot show: the rpi5-uefi firmware (ACPI, `RPIFDN`), the SD controller (`sdhci_acpi`), the xHCI USB controllers, the EFI framebuffer, the PCIe bridge. The test therefore boots the stick and compares with the baseline of section 1; it does not install.
+
+1. **Stick.** The arm64 image is `installer_image_arm64_base.img` (sha256 in its manifest). Writing it to the stick on sparky (`/dev/sdb`) is the operator's or the coordinator's action after the image is confirmed; nothing in this port writes a USB device.
+2. **Do not touch the Pi's SD card.** Leave the SD card in: its ESP carries the firmware (`RPI_EFI.fd`, `config.txt`, the DTB) that starts UEFI, and the stick needs no Pi firmware of its own for this test. Plug the stick into a USB 3 port.
+3. Power on, press Esc at the firmware logo, choose "Boot Manager" and the USB entry (the stick: an `EFI USB Device` that holds `\EFI\BOOT\BOOTAA64.EFI`). A one-time choice from the menu changes no boot order; the firmware may add a boot variable for the stick, as every UEFI machine does.
+4. **Look at**: the loader banner `FreeBSD/arm64 EFI loader, Revision 3.1` and `Load Path: \EFI\BOOT\BOOTAA64.EFI`; the kernel's `acpi0: <RPIFDN RPI5>`, `gic0`, `generic_timer0`, `psci0`, `xhci0/xhci1`, `sdhci_acpi0` and `mmcsd0` lines; `Trying to mount root from ufs:/dev/gpt/DAROOT` (the stick needs `kern.cam.boot_delay=10000`, which the live `loader.conf` sets: if it times out, that value is the first thing to raise); the live session's first dialog "Using Daemonarchy Base" on HDMI and on the serial console. On the live session press Ctrl-C for a shell and run, to compare with section 1: `uname -a; sysctl hw.model hw.ncpu hw.physmem; kldstat; devinfo | head -80; dmesg | grep -iE 'efifb|vt|drm|pcib|nvme|sdhci|xhci|uart'; gpart show -p; pciconf -lv`.
+5. **Do not answer the installer's disk question with the SD card** (`mmcsd0`): cancel at the disk menu. A test install needs a spare disk on the Pi (USB or NVMe) that the operator names; that has not been prepared.
+6. Record: where it stopped if it did (the last line on screen or on the serial line, 115200 8N1 on the UART header), and the `dmesg` of a successful boot.
+
+Expected differences from 1.6.x: the monorepo kernel is the same arm64 `GENERIC` with the same options (a textual comparison of the `options`, `device` and `makeoptions` lines of the baseline `kern.conftxt` against the configuration files of `pkgs/kernel/core/arm64/conf` found only the debug options, which the baseline carries from `std.debug`, and the `MODULES_EXTRA` spelling), the display is the EFI framebuffer, and there is no VideoCore driver (items 5 and 6 of the gap list).
