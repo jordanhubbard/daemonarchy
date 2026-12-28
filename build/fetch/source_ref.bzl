@@ -172,7 +172,9 @@ def _ref_impl(rctx):
         for p in pending:
             p.wait()
         for i, kp in enumerate(todo):
-            rctx.extract("npmdl/%d.tgz" % i, output = "npm/" + kp[0], stripPrefix = "package", type = "tgz")
+            # the top directory of an npm tarball is usually "package" but not always (chai's is "chai"): strip whichever it is
+            rctx.execute(["mkdir", "-p", "npm/" + kp[0]])
+            _run(rctx, [rctx.which("tar"), "-xzf", "npmdl/%d.tgz" % i, "-C", "npm/" + kp[0], "--strip-components=1"], "npm extract " + kp[0], 600, {"LC_ALL": "C.UTF-8"})
         rctx.delete("npmdl")
         members.append("npm")
     if meta.get("extra_archives"):
