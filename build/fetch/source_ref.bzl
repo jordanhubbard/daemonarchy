@@ -33,11 +33,11 @@ def _acquire(rctx, tool, meta):
             typ = "tar"
         if meta.get("tar_extract"):
             # tar(1) keeps file names as bytes; Bazel's extractor (Java) cannot create a name that is not valid UTF-8 (the Go tree's
-            # test/fixedbugs/issue27836.dir), bsdtar needs the C locale to write such a name.
+            # test/fixedbugs/issue27836.dir), the pax headers carry the name in UTF-8, which bsdtar writes only in a UTF-8 locale.
             prefix = meta.get("strip_prefix", "")
             strip = len([p for p in prefix.split("/") if p]) if prefix else 0
             rctx.execute(["mkdir", "-p", "tree"])
-            _run(rctx, [rctx.which("tar"), "-xf", archive, "-C", "tree", "--strip-components=%d" % strip], "tar extract", 3600, {"LC_ALL": "C"})
+            _run(rctx, [rctx.which("tar"), "-xf", archive, "-C", "tree", "--strip-components=%d" % strip], "tar extract", 3600, {"LC_ALL": "C.UTF-8"})
         else:
             rctx.extract(archive, output = "tree", stripPrefix = meta.get("strip_prefix", ""), type = typ)
         rctx.delete("dl")
