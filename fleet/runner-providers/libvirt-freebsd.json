@@ -2,17 +2,17 @@
   "schema": "daemonarchy-runner-provider@1",
   "name": "libvirt-freebsd",
   "kind": "vm",
-  "description": "FreeBSD VM on a libvirt/KVM host (run with --on HOST); copy-on-write disk over a prepared FreeBSD or base image",
+  "description": "FreeBSD VM on a libvirt/KVM host (run with --on HOST); copy-on-write disk over a prepared FreeBSD or base image; a second NIC on the host's LAN bridge (var lan_bridge, bridge=br0 by default) so farmd is reached directly, the NAT NIC stays for ssh management",
   "needs_host": true,
   "jump_via_host": true,
   "default_user": "builder",
   "ssh_wait": 600,
   "requires": ["base_image"],
-  "vars": {"pool_dir": "/var/lib/libvirt/images", "os_variant": "freebsd14.0", "network": "network=default"},
+  "vars": {"pool_dir": "/var/lib/libvirt/images", "os_variant": "freebsd14.0", "network": "network=default", "lan_bridge": "bridge=br0,model=virtio"},
   "create": [
     ["qemu-img", "create", "-f", "qcow2", "-F", "qcow2", "-b", "{base_image}", "{pool_dir}/{name}.qcow2", "{disk_gb}G"],
     ["virt-install", "--name", "{name}", "--vcpus", "{cpus}", "--memory", "{mem_mib}", "--import", "--disk", "path={pool_dir}/{name}.qcow2,format=qcow2",
-     "--os-variant", "{os_variant}", "--network", "{network}", "--graphics", "none", "--noautoconsole"]
+     "--os-variant", "{os_variant}", "--network", "{network}", "--network", "{lan_bridge}", "--graphics", "none", "--noautoconsole"]
   ],
   "id_from": "none",
   "ssh_info": ["virsh", "domifaddr", "{name}", "--source", "lease"],

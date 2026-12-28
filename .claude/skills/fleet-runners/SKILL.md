@@ -18,10 +18,11 @@ Procedure for an agent. Reference: `docs/fleet-runners.md`. The worker setup and
 
 ## Add a static runner
 
-1. `farmctl fleet runner add NAME --host H --user U --key PATH --abi amd64|aarch64 [--jump J --port P --cache-url URL --store-url URL]`
+1. `farmctl fleet runner add NAME --host H --user U --key PATH --abi amd64|aarch64 --farmd-url http://HOST:7391 [--jump J --port P --cache-url URL --store-url URL]`
+   The control endpoint is the runner's URL, reached directly on the LAN (physical hosts: `NAME.local`). No tunnel: omit `--farmd-url` only for a VM that is not bridged yet.
 2. `farmctl fleet runner verify NAME` (sizes left unset are filled in; fix every PROBLEM line).
 3. `farmctl fleet runner bootstrap NAME --bindir DIR [--rc]` with farmd and farmctl built for that ABI, then `register NAME`, then `verify NAME`.
-   `farmctl fleet monitor --farm-config FILE` opens the tunnels and shows it on the fleet page.
+   `farmctl fleet monitor --farm-config FILE` shows it on the fleet page. Then check `farmctl --endpoint URL mesh members` from two other workers: the new node must be `alive` with its LAN address, not a NAT address.
 
 ## Make an on-demand or cloud runner
 
@@ -29,6 +30,7 @@ Procedure for an agent. Reference: `docs/fleet-runners.md`. The worker setup and
 2. A cloud: write the user's commands as a provider spec (copy `fleet/runner-providers/cloud.example.json`), then `farmctl fleet runner provider check SPEC`.
    An on-demand host: `add` it as a static runner first, then use `libvirt-freebsd`, `qemu-mac-freebsd`, `bhyve-freebsd` or `jail-freebsd` with `--on HOST` and the `--var` values the spec `requires`.
 3. `farmctl fleet runner create NAME --provider SPEC --abi A --cpus N --mem-gib N --disk-gb N [--on HOST] --bindir DIR --dry-run`, read the commands, then run it without `--dry-run`.
+   A VM must be reachable on the LAN: a QEMU guest on a Mac gets a vmnet-bridged second NIC with a fixed MAC (`--var mac=52:54:00:c4:00:NN`, run as root under nohup, never `-daemonize`); a libvirt guest gets a second NIC on the host's LAN bridge (`br0` on ubumeh). After it has a DHCP lease: `farmctl fleet runner update NAME --farmd-url http://ADDR:7391`. Details and the lessons: `docs/roadmap/farm-service.md#adding-a-worker-direct-lan-access`.
 4. If it stops part way, run the same command again: it resumes after the last good step. A failed record is cleaned by `delete`.
 
 ## Repair, update, drain, delete

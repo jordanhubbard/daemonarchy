@@ -336,8 +336,8 @@ std::string unit_render(const std::string& exec_line, const std::string& directo
 
 std::string unit_exec_line(const std::string& farmctl_path, const std::string& config, const std::string& listen,
                            const std::string& base, const std::string& name, const std::vector<std::string>& extra) {
-  std::string line = farmctl_path + " fleet monitor --farm-config " + unit_quote(config) + " --listen " + listen + " --supervise --tunnel-base " + base +
-                     " --mdns --name " + unit_quote(name);
+  std::string line = farmctl_path + " fleet monitor --farm-config " + unit_quote(config) + " --listen " + listen + " --supervise" +
+                     (base.empty() ? "" : " --tunnel-base " + base) + " --mdns --name " + unit_quote(name);
   for (const auto& a : extra) line += " " + unit_quote(a);
   return line;
 }

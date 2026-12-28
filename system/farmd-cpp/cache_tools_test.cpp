@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-2-Clause
 // The throwaway HTTP cache (Bazel's GET/HEAD/PUT over /ac and /cas) and the TCP relay, over loopback.
+#include <chrono>
 #include "cache_tools.hpp"
 #include "sha256.hpp"
 #include "testutil.hpp"
@@ -14,6 +15,15 @@ Response call(int port, const std::string& method, const std::string& path, cons
   return r;
 }
 }  // namespace
+
+TEST(an_unreachable_peer_costs_the_timeout_not_the_syn_retransmits) {
+  // 192.0.2.1 (TEST-NET-1) never answers; FreeBSD's connect() alone would wait about 75 s
+  Response r;
+  std::string err;
+  auto t0 = std::chrono::steady_clock::now();
+  CHECK(!http_request("http://192.0.2.1:7391", "GET", "/v1/health", {}, "", &r, &err, 1));
+  CHECK(std::chrono::steady_clock::now() - t0 < std::chrono::seconds(5));
+}
 
 TEST(cache_put_get_head_and_miss) {
   TmpDir td;

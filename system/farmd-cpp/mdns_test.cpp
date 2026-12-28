@@ -125,6 +125,11 @@ TEST(announcer_answers_a_browser_over_loopback) {
   CHECK_EQ(mdns_browse(o, 0.5, &err).size(), size_t(0));   // nobody answers any more
 }
 
+TEST(local_address_toward_picks_the_routing_interface) {
+  CHECK_EQ(local_address_toward("127.0.0.1"), std::string("127.0.0.1"));
+  CHECK(local_address_toward("no-such-host.invalid").empty());
+}
+
 TEST(multicast_on_a_private_group) {
   std::vector<std::string> ips = mdns_local_addresses();
   if (ips.empty()) { std::cerr << "SKIP multicast: no up, non-loopback IPv4 interface\n"; return; }
