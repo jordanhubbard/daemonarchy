@@ -11,7 +11,7 @@
 | --- | --- | --- |
 | 1 | aether frontend dist (prebuilt release asset in `jordanhubbard/freebsd-ports`) | replaced: the frontend is built from the lock file; rolldown, tailwind oxide and lightningcss are built from hash-pinned source (below) |
 | 2 | Raspberry Pi `vc4.ko`, `v3d.ko` from a Raspberry Pi OS `.deb` | not replaced; the source is identified and hash-pinned here, the build is a kbuild port (below) |
-| 3 | 1.6.2 base ISO (`daemonarchy_1_6_2_base_amd64_iso`) | still needed; one consumer, `//release:boot16`; removable only after the installer stand-in work lands (below) |
+| 3 | 1.6.2 base ISO (`daemonarchy_1_6_2_base_amd64_iso`) | removed on `main` by #1206 (amd64); this change had named it as still needed, which is no longer true (below) |
 | 4 | `daemonarchy-desktop` and `omarchy-freebsd` tarballs | not an exception: both are already in the tree (below) |
 | 5 | Go, Rust and Zig seeds | Go: amd64 now bootstraps from source (`//pkgs/lang/go-bootstrap`), aarch64 keeps the seed; Rust and Zig stay as hash-pinned seeds; cost of removal below |
 | 6 | Five desktop manifest refs with no target | fixed: four point at the real targets, chromium is removed with a reason (below) |
@@ -45,9 +45,7 @@ The source of exactly those binaries is the Raspberry Pi OS source package, whic
 
 ## 3. The 1.6.2 base ISO
 
-`MODULE.bazel` fetches `daemonarchy-base-1.6.2-amd64.iso.xz` (release `daemonarchy-1.6.2-r3`, sha256 `4e9c211d...`) as `@daemonarchy_1_6_2_base_amd64_iso`. The only consumer (**read**, `grep` over every `BUILD.bazel`, `.bzl`, `.cc` and `MODULE.bazel`) is `//release:boot16` (`release/BUILD.bazel`), which feeds `rtld16`, `install16`, `geom_part16`, `geom_label16`, `bootstrap16_install`, `loader16_install` and the `boot` input of the installer image; `//build/nix/world:BUILD.bazel` lists `bootstrap16_install` and `loader16_install` in the amd64 set. The files taken from it are: the EFI loader, `boot/lua`, `boot/defaults`, `device.hints`, `loader.4th`, fonts and images, `libexec/ld-elf.so.1`, `usr/bin/install`, `lib/geom/geom_part.so` and `geom_label.so`.
-
-The installer stand-ins work owns replacing those (a loader built from `stand/`, an `rtld` target, the `xinstall` wiring, geom BUILD targets). Nothing in this change removes the ISO, because removing it now breaks the installer image. Delete `daemonarchy_1_6_2_base_amd64_iso`, `//release:boot16` and the `*16` targets in the change that lands the last replacement; `grep boot16` must then be empty.
+Removed by #1206 (amd64): the loader, `boot/lua`, `ld-elf.so.1`, `install` and the geom modules are monorepo targets, and neither `daemonarchy_1_6_2_base_amd64_iso` nor `//release:boot16` exists any more (**read**, `grep` over `MODULE.bazel` and every BUILD file on `main`). An earlier version of this note named the ISO as an exception with one consumer; that was true before #1206 and is not now. Not covered: aarch64 has no loader, runtime linker or image yet ([arm64-port-status-20261227](arm64-port-status-20261227.md)).
 
 ## 4. Sibling-repo sources
 
@@ -63,7 +61,7 @@ These are the three hash-pinned binary seeds in `MODULE.bazel`. They are not in 
 | Rust 1.100.1 (`rust_*`) | `rustc`, `cargo`, `rust-std` for the build of every Rust package | `mrustc` can build Rust 1.74 from C++; rustc 1.100 then needs each intermediate stable (about 25 releases, each a full LLVM plus rustc build) | not practical: tens of CPU-hours per release step per ABI. The stage0 of the official 1.100.1 is itself a downloaded binary of 1.99 |
 | Zig 0.16.0 (`zig_*`) | the compiler for herdr | `zig-bootstrap` builds LLVM and the compiler from C sources, but its stage 1 is `zig1.wasm`, a checked-in binary interpreted through `wasm2c`; a full removal does not exist | one LLVM build per ABI and still a `zig1.wasm` blob |
 
-Decision recorded here: Go has a source chain (amd64 only, implemented); Rust and Zig stay as the minimal hash-pinned seeds and named exceptions in the 1.7.0 notes unless the operator wants the multi-day Rust chain. The `make.bash` steps use the worker's bash and cc (host tools, owned by the host build tools work). Each remaining seed is an `http_file` with a SHA-256 and a URL under the project's own domain (go.dev, static.rust-lang.org, ziglang.org).
+Decision recorded here: Go has a source chain (amd64 only, implemented); Rust and Zig stay as the minimal hash-pinned seeds and named exceptions in the 1.7.0 notes unless the operator wants the multi-day Rust chain. The `make.bash` steps use the monorepo `//pkgs/shells/bash` (a declared tool) and the worker's `cc` (stage 0, [release-toolchain-stage0-20261227](release-toolchain-stage0-20261227.md)); no `/usr/local/bin` is on `PATH`. Each remaining seed is an `http_file` with a SHA-256 and a URL under the project's own domain (go.dev, static.rust-lang.org, ziglang.org).
 
 ## 6. Desktop manifest refs
 
@@ -100,5 +98,4 @@ These cannot be built from source and are the only prebuilt content 1.7.0 may na
 1. **Raspberry Pi modules from source (item 2).** Pin the two files above as a `files` `SOURCE.json`, apply the Debian series, layer the `rpi-v8` config, and build `drm_shmem_helper`, `drm_dma_helper`, `v3d` and `vc4` with kbuild (`LLVM=1`, `ARCH=arm64`) on the worker; supply `Module.symvers` or accept `KBUILD_MODPOST_WARN`; compile the kbuild host programs for FreeBSD (a `byteswap.h` shim, `elf.h` is present); then run the existing loader tests against the result and replace `debkmods` and the `.deb` pin. Estimate: one to two days with farm iterations, because the kernel's host tools were never built on FreeBSD here.
 2. **node from source.** The aether frontend build uses the worker's node.
 3. **Go on aarch64.** Needs a cross-ABI artifact (see the table).
-4. **Delete the 1.6.2 ISO** when the installer stand-ins land (item 3).
-5. **Re-add chromium to the manifest** with the merge of #1177.
+4. **Re-add chromium to the manifest** with the merge of #1177.
