@@ -29,6 +29,7 @@ cc_library(
         "//pkgs/sysutils/daemonarchy-pkg/dnix:dnix",
         "//system/farmd-cpp:farmd_core",   # FarmClient and attach_task: installs run as farmd jobs
         "//pkgs/sysutils/daemonarchy-first-boot:first_boot_lib",   # the first-boot answers file format and play_cue
+        "//pkgs/sysutils/daemonarchy-trace:trace",   # the installation trace and diagnostics the engine writes
     ],
 )
 

@@ -21,6 +21,7 @@
 #include "pkgs/sysutils/daemonarchy-pkg/dnix/generation.h"
 #include "pkgs/sysutils/daemonarchy-pkg/dnix/hash.h"
 #include "pkgs/sysutils/daemonarchy-pkg/dnix/layout.h"
+#include "pkgs/sysutils/daemonarchy-trace/trace.h"
 
 namespace dinst {
 namespace {
@@ -628,7 +629,33 @@ std::vector<std::string> Runner::undo_steps(const Plan &plan, const std::vector<
   return errors;
 }
 
+namespace {
+// The installation trace (daemonarchy-trace): phases and steps by their fixed ids, with durations; the sampler runs beside the install on the real
+// medium. $DAEMONARCHY_TRACE_FILE names the file, else it is the journal's name with .trace.jsonl; no journal and no variable: no trace.
+// A resumed run appends. Diagnostics: the small status files on the target, once its file systems are mounted (phase install on).
+struct RunTrace {
+  dtrace::Trace tr;
+  dtrace::Diagnostics diag;
+  int sampler = 0, status = 1;   // the exit status the trace records; set to 0 or 3 where the run ends
+  RunTrace(const Context &c, bool resume) {
+    const char *e = getenv("DAEMONARCHY_TRACE_FILE");
+    std::string path = e && *e ? e : c.state_path.empty() ? "" : c.state_path + ".trace.jsonl";
+    if (path.empty() || !tr.open(path, resume)) return;
+    const char *off = getenv("DAEMONARCHY_TRACE_SAMPLER");
+    if (c.dev_root == "/dev" && !(off && std::string(off) == "0")) sampler = dtrace::start_sampler_child(path, tr.start_us());
+  }
+  ~RunTrace() { tr.finish(status); dtrace::stop_child(sampler); }
+  void phase(const Step &s, const std::string &name) {
+    tr.phase(name);
+    if (name == "start" || name == "disk") return;
+    if (diag.ready()) { diag.phase(name); return; }
+    if (const Json *t = s.params.find("target")) if (t->is(Json::String)) diag.begin(t->s);
+  }
+};
+}  // namespace
+
 int Runner::run(const Plan &plan, bool resume) {
+  RunTrace rt(ctx_, resume);
   std::string digest = plan_digest(plan);
   Journal j = resume && !ctx_.state_path.empty() ? load(digest) : Journal{};
   std::vector<std::string> done = j.done;
@@ -656,26 +683,32 @@ int Runner::run(const Plan &plan, bool resume) {
   emit("@@target pool " + plan.summary.at("pool").s);
   for (auto &step : plan.steps) {
     if (std::find(done.begin(), done.end(), step.id) != done.end()) continue;
-    if (cancel_requested()) { emit("@@cancelled " + step.id); throw InstallCancelled(step.id); }
+    if (cancel_requested()) { rt.status = 3; emit("@@cancelled " + step.id); throw InstallCancelled(step.id); }
     if (step.phase != phase) {
       if (!phase.empty()) ctx_.tell("    done");
-      phase = step.phase; emit("@@phase " + phase); ctx_.tell(phase_label(phase));
+      phase = step.phase; emit("@@phase " + phase); ctx_.tell(phase_label(phase)); rt.phase(step, phase);
     }
     if (step.stage != stage) { stage = step.stage; emit("@@step " + stage + " " + std::to_string((long long)time(nullptr))); }
     ctx_.say(step.title);
     save(digest, done, step.id);
+    rt.tr.begin(step.id);
     try {
       if (step.kind == "exec") ctx_.run(step.argv);
       else run_action(ctx_, step.name, step.params);
     } catch (const std::exception &e) {   // a failed step of any kind ends the install; the cause is reported as it is
-      if (cancel_requested()) { emit("@@cancelled " + step.id); throw InstallCancelled(step.id); }   // the journal keeps the step as current
+      rt.tr.end(step.id, 1);
+      if (cancel_requested()) { rt.status = 3; emit("@@cancelled " + step.id); throw InstallCancelled(step.id); }   // the journal keeps the step as current
+      rt.diag.result("failed", 1);
       emit("@@failed " + step.id);
       ctx_.tell("    FAILED in the step \"" + step.title + "\": " + e.what());
       throw fail(plan, done, step, e.what());
     }
+    rt.tr.end(step.id, 0);
+    if (step.id == "verify") rt.diag.result("complete", 0);   // before the pool is exported: the target is still mounted
     done.push_back(step.id);
     save(digest, done);
   }
+  rt.status = 0;
   if (!phase.empty()) ctx_.tell("    done");
   if (!ctx_.state_path.empty()) unlink(ctx_.state_path.c_str());
   return (int)done.size();
