@@ -494,6 +494,13 @@ Plan build_plan(const InstallConfig &config, const Disk &disk, const std::vector
     p.set("target", jstr(ALTROOT)); p.set("accounts", jarr(names)); p.set("root_password", jbool(!config.root_password_hash.empty()));
     action(add("accounts", "Create the accounts", "user", "account"), "create-accounts", p);
   }
+  action(add("wifi", "Write the installed system's Wi-Fi configuration if the live session joined a network", "config", "config"), "write-wifi",
+         wifi_params(config, ALTROOT));      // decided when it runs: no saved profile and no wifi answers, nothing to write
+  {
+    Json p = jobj();
+    p.set("target", jstr(ALTROOT));
+    action(add("debug-grant", "Keep a retained remote-debug grant and host key on the installed system", "config", "config"), "export-debug-grant", p);
+  }
   rescue_steps(config, ALTROOT, add);   // slice H: the recovery console
   {
     Json p = jobj();

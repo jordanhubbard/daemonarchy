@@ -310,6 +310,7 @@ void h_config(Context &ctx, const Json &p) {
   const std::string &t = S(p, "target");
   std::string rc = "hostname=\"" + S(p, "hostname") + "\"\nzfs_enable=\"YES\"\n";
   if (cfg.network.mode == "dhcp") rc += "ifconfig_DEFAULT=\"SYNCDHCP\"\n";
+  else if (cfg.network.mode == "wifi") {}   // the write-wifi step adds the radio's lines
   else rc += "ifconfig_" + cfg.network.interface + "=\"inet " + cfg.network.address + "\"\ndefaultrouter=\"" + cfg.network.gateway + "\"\n";
   atomic_write(join(t, "etc/rc.conf.local"), "# Written by the Daemonarchy installer.\n" + rc);
   atomic_write(join(t, "boot/loader.conf.local"),
@@ -462,6 +463,8 @@ void run_action(Context &ctx, const std::string &name, const Json &p) {
   else if (name == "write-config") h_config(ctx, p);
   else if (name == "write-crash-settings") h_crash(ctx, p);
   else if (name == "write-first-boot") h_first_boot(ctx, p);
+  else if (name == "write-wifi") h_wifi(ctx, p);
+  else if (name == "export-debug-grant") h_debug_export(ctx, p);
   else if (name == "create-accounts") h_accounts(ctx, p);
   else if (name == "verify-install") h_verify(ctx, p);
   else if (name == "write-migration-report") h_migration_report(ctx, p);
