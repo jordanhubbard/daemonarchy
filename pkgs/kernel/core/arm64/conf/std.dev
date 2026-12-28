@@ -92,7 +92,6 @@ device		bpf		# Berkeley packet filter
 device		netmap			# netmap(4) support
 
 # USB support
-options 	USB_DEBUG		# enable debug msgs
 options 	USB_HOST_ALIGN=64	# Align usb buffers to cache line size.
 device		ohci			# OHCI USB interface
 device		uhci			# UHCI USB interface
@@ -112,7 +111,6 @@ device		mmc			# mmc/sd bus
 device		mmcsd			# mmc/sd flash cards
 
 # HID support
-options 	HID_DEBUG		# enable debug msgs
 device		hid			# Generic HID support
 device		hidbus			# Generic HID Bus
 
@@ -120,5 +118,4 @@ device		hidbus			# Generic HID Bus
 device		mmio_sram		# Generic on-chip SRAM
 
 # Wireless options
-options 	IEEE80211_DEBUG		# enable debug msgs
 options 	IEEE80211_SUPPORT_MESH	# enable 802.11s draft support
