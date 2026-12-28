@@ -858,6 +858,25 @@
     {
       "argv": [],
       "destructive": false,
+      "id": "first-boot",
+      "kind": "action",
+      "name": "write-first-boot",
+      "params": {
+        "hostname": "box",
+        "keyboard": "us",
+        "locale": "en_US.UTF-8",
+        "ssh_enable": false,
+        "target": "/mnt",
+        "user": "alice"
+      },
+      "phase": "config",
+      "stage": "config",
+      "title": "Leave the first-boot answers (keyboard, locale, ssh) for the running system",
+      "undo": []
+    },
+    {
+      "argv": [],
+      "destructive": false,
       "id": "crash-settings",
       "kind": "action",
       "name": "write-crash-settings",
@@ -951,7 +970,7 @@
     "set": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "set_signature": "verified",
     "source": "monorepo cloned from https://example.org/daemonarchy.git",
-    "steps": 44,
+    "steps": 45,
     "unpacked_bytes": 3221225472
   },
   "warnings": [

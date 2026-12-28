@@ -16,6 +16,7 @@
 #include <random>
 #include <sstream>
 
+#include "first_boot_step.h"
 #include "pkgs/sysutils/daemonarchy-pkg/dnix/dist.h"
 #include "pkgs/sysutils/daemonarchy-pkg/dnix/generation.h"
 #include "pkgs/sysutils/daemonarchy-pkg/dnix/hash.h"
@@ -451,6 +452,7 @@ void run_action(Context &ctx, const std::string &name, const Json &p) {
   else if (name == "install-interim-loader") h_interim_loader(ctx, p);
   else if (name == "write-config") h_config(ctx, p);
   else if (name == "write-crash-settings") h_crash(ctx, p);
+  else if (name == "write-first-boot") h_first_boot(ctx, p);
   else if (name == "create-accounts") h_accounts(ctx, p);
   else if (name == "verify-install") h_verify(ctx, p);
   else if (name == "write-migration-report") h_migration_report(ctx, p);
