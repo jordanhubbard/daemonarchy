@@ -100,6 +100,14 @@ int main() {
     Resolved r = resolve_answers(parse_answers("disk=auto\nusername=al\npassword_hash=" + HASH + "\n"), disks, profiles, "amd64");
     CHECK(r.config.at("disk").s == "nda0" && r.config.at("confirm_erase").s == "nda0" && r.config.at("profile").s == "base-amd64" && r.profile.id == "base-amd64");
     CHECK(parse_config(r.config).disk == "nda0");
+    // the drive the answers were on, optical and memory disks are never chosen, by auto or by name
+    {
+      std::vector<Disk> d2 = {disk("cd0"), disk("md1"), disk("nda1"), disk("nda2")};
+      Resolved x = resolve_answers(parse_answers("disk=auto\n"), d2, profiles, "amd64", {"nda2"});
+      CHECK(x.config.at("disk").s == "nda1");
+      CHECK(throws<ConfigError>([&] { resolve_answers(parse_answers("disk=nda2\n"), d2, profiles, "amd64", {"nda2"}); }, "not a free disk"));
+      CHECK(throws<ConfigError>([&] { resolve_answers(parse_answers("disk=cd0\n"), d2, profiles, "amd64"); }, "not a free disk"));
+    }
     Resolved n = resolve_answers(parse_answers("disk=nda0\nprofile=desktop-amd64\n"), disks, profiles, "amd64");
     CHECK(n.profile.id == "desktop-amd64");
     CHECK(throws<ConfigError>([&] { resolve_answers(parse_answers("disk=da0\n"), disks, profiles, "amd64"); }, "not a free disk"));         // the install medium
@@ -138,6 +146,13 @@ int main() {
     nodes = {"/dev/ufs/CIDATA"};
     ran.clear();
     CHECK(read_cidata(e, &text) && ran[0][2] == "ufs");
+    nodes = {"/dev/msdosfs/CIDATA"};
+    e.output = [](const std::vector<std::string> &a) { return a.size() == 3 && a[0] == "geom" ? std::string("                     Name  Status  Components\n          msdosfs/CIDATA     N/A  nda2\n  gpt/daemonarchy-efi     N/A  nda1p1\n") : std::string(); };
+    std::string where;
+    CHECK(read_cidata(e, &text, &where) && where == "nda2");                    // the answers' own disk is known, so it is never the target
+    e.output = [](const std::vector<std::string> &) { return std::string("          msdosfs/CIDATA     N/A  nda2p1\n"); };
+    CHECK(read_cidata(e, &text, &where) && where == "nda2");                    // a partition names its disk
+    e.output = nullptr;
     nodes.clear();
     CHECK(!read_cidata(e, &text));                                               // no drive: not an error
     CHECK(!load_answers_text("auto", &text, e));                                  // auto: then the interview runs

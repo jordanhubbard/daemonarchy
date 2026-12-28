@@ -38,4 +38,14 @@ cc_test(
     args = ["--fakeos", "tests/installer-media/fakeos.c"],
 )
 
+# The configurator and first-boot cases (slice B): the interview's screens answered one by one, and an unattended install from a CIDATA drive, each followed by
+# the installed system's first boot. Manual: bazel test --config=freebsd-amd64 //tests/installer-media:configurator --test_arg=--image=/abs/image.img --test_arg=--work=/abs/scratch --test_arg=--mode=interview
+cc_test(
+    name = "configurator",
+    srcs = ["configurator.cc"],
+    copts = ["-std=c++17", "-Wall", "-Wextra"],
+    tags = ["manual", "exclusive", "external", "no-sandbox"],
+    timeout = "eternal",
+)
+
 exports_files(["fakeos.c"])
