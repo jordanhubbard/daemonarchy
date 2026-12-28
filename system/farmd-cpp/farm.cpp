@@ -227,7 +227,7 @@ Farm::Farm(const Config& cfg, UtilFn util, ClockFn clock)
   recover();
 }
 
-Farm::~Farm() { if (pool_gate_) pool_gate_->stop(); shutdown(); srcsync_.reset(); }
+Farm::~Farm() { if (pool_gate_) pool_gate_->stop(); shutdown(); srcsync_.reset(); if (state_th_.joinable()) state_th_.join(); }
 
 SrcService& Farm::srcsync() {
   std::lock_guard<std::mutex> l(srcsync_mu_);
@@ -281,8 +281,20 @@ long long Farm::mem_estimate(const std::string& kind, long long declared) {
 }
 
 long long Farm::state_size() {
-  std::lock_guard<std::mutex> g(state_mu_);
-  if (mono() - state_at_ > 60) { state_bytes_ = tree_size(tasks_dir_); state_at_ = mono(); }
+  // The store is walked in the background and the last figure is returned: a store of a million files on a busy disk takes more than 20 s to walk
+  // (msibsd, 2026-12-28: /v1/status and /v1/capabilities hung on it while /v1/health answered). Only the very first call waits, at most 2 s.
+  std::unique_lock<std::mutex> g(state_mu_);
+  if (mono() - state_at_ > 60 && !state_busy_ && !halt_) {
+    if (state_th_.joinable()) state_th_.join();
+    state_busy_ = true;
+    state_th_ = std::thread([this] {
+      long long n = tree_size(tasks_dir_);
+      std::lock_guard<std::mutex> l(state_mu_);
+      state_bytes_ = n; state_at_ = mono(); state_busy_ = false;
+      state_cv_.notify_all();
+    });
+  }
+  if (state_at_ < 0) state_cv_.wait_for(g, std::chrono::seconds(2), [this] { return state_at_ >= 0; });
   return state_bytes_;
 }
 

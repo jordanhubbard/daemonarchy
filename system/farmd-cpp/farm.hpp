@@ -159,6 +159,9 @@ class Farm {
   std::map<std::string, long long> io_read_bytes_, io_write_bytes_, out_bytes_;   // by kind: block I/O of finished tasks (512-byte blocks), bytes a task left in its dir
   long long state_bytes_ = 0; double state_at_ = -1e9;          // size of the task store, re-measured at most every 60 s
   std::mutex state_mu_;
+  std::condition_variable state_cv_;
+  bool state_busy_ = false;
+  std::thread state_th_;                                       // the walk of the task store runs here, never in a request
   long long state_size();
   std::map<std::string, std::deque<long long>> peak_by_kind_;   // the last peaks (bytes) of finished tasks, per kind: what the next one will probably need
   long long mem_estimate(const std::string& kind, long long declared);
