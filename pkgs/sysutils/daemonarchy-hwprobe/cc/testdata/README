@@ -1,0 +1,2 @@
+Synthetic fixtures in the format the FreeBSD tools print, modelled on the HP All-in-One 24-cb1xxx configuration (Ryzen 3 5425U, KIOXIA NVMe holding
+Windows, WD SATA disk). They are NOT captured from that machine; replace them with the real output of `daemonarchy-hwprobe` runs when it is available.

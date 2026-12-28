@@ -1,0 +1,6 @@
+smbios.system.maker="HP"
+smbios.system.product="HP All-in-One 24-cb1xxx"
+smbios.system.version="Type1ProductConfigId"
+smbios.system.family="103C_5335KV HP All-in-One"
+smbios.bios.vendor="AMI"
+smbios.bios.version="F.12"
