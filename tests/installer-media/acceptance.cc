@@ -54,6 +54,7 @@ using Argv = std::vector<std::string>;
 
 const char *CODE = "/usr/share/OVMF/OVMF_CODE_4M.fd";
 const char *VARS = "/usr/share/OVMF/OVMF_VARS_4M.fd";
+bool g_arm = false;   // --arch aarch64: QEMU virt with AAVMF (the arm64 medium), only the arm-blank case
 
 std::ofstream g_log;
 void say(const std::string &m) {
@@ -178,12 +179,19 @@ struct Machine {
     unlink(monsock.c_str());
     Argv a = {"qemu-system-x86_64", "-machine", "q35", "-accel", "tcg", "-cpu", "Nehalem", "-m", "6144", "-smp", "4",
               "-drive", std::string("if=pflash,format=raw,readonly=on,file=") + CODE, "-drive", "if=pflash,format=raw,file=" + nvram};
+    if (g_arm) {
+      // KVM when this user may open /dev/kvm (an ACL or the kvm group), TCG otherwise; a framebuffer, so that vt(4) has ttyv0 and ttyv1
+      bool kvm = access("/dev/kvm", R_OK | W_OK) == 0;
+      a = {"qemu-system-aarch64", "-machine", kvm ? "virt,gic-version=host" : "virt,gic-version=3", "-accel", kvm ? "kvm" : "tcg", "-cpu", kvm ? "host" : "max",
+           "-m", "6144", "-smp", "4", "-drive", std::string("if=pflash,format=raw,unit=0,readonly=on,file=") + CODE, "-drive", "if=pflash,format=raw,unit=1,file=" + nvram,
+           "-device", "ramfb"};
+    }
     for (size_t i = 0; i < disks.size(); i++) {
       a.insert(a.end(), {"-drive", "file=" + disks[i].path + ",format=raw,if=none,id=d" + std::to_string(i) + (disks[i].snapshot ? ",snapshot=on" : ""),
                          "-device", "nvme,drive=d" + std::to_string(i) + ",serial=disk" + std::to_string(i)});
     }
-    a.insert(a.end(), {"-netdev", std::string("user,id=n0") + (hostfwd ? ",hostfwd=tcp:127.0.0.1:" + std::to_string(hostfwd) + "-:2222" : ""), "-device", "e1000,netdev=n0",
-                       "-display", "none", "-vga", vga ? "std" : "none", "-chardev", "socket,id=s0,path=" + sock + ",server=on,wait=off,logfile=" + log, "-serial", "chardev:s0", "-monitor", "unix:" + sock + ".mon,server,nowait", "-no-reboot"});
+    a.insert(a.end(), {"-netdev", std::string("user,id=n0") + (hostfwd ? ",hostfwd=tcp:127.0.0.1:" + std::to_string(hostfwd) + "-:2222" : ""), "-device", g_arm ? "virtio-net-pci,netdev=n0" : "e1000,netdev=n0",
+                       "-display", "none", "-vga", g_arm ? "none" : vga ? "std" : "none", "-chardev", "socket,id=s0,path=" + sock + ",server=on,wait=off,logfile=" + log, "-serial", "chardev:s0", "-monitor", "unix:" + sock + ".mon,server,nowait", "-no-reboot"});
     if (second_nic) a.insert(a.end(), {"-netdev", "user,id=n1,net=10.0.3.0/24", "-device", "e1000,netdev=n1"});   // a second network, 10.0.3.0/24
     pid = fork();
     if (pid == 0) {
@@ -375,7 +383,8 @@ int drive_installer(Machine &m, int target_gib, std::string *failure, double tim
       answered.insert(key);
       say(std::string("dialog: ") + d.pattern + " -> " + (strcmp(d.action, "MENU") == 0 || strcmp(d.action, "TYPE-DISK") == 0 || strcmp(d.action, "PASSWORD") == 0 ? d.action : "Enter/text"));
       std::string action = d.action;
-      mark = text.size();
+      // continue after this dialog, not after everything received: the next screen may already be in the buffer
+      mark = std::min(text.size(), mark + pos + (size_t)lastm.length());
       if (action == "MENU") {
         std::vector<std::string> names;
         int want = -1;
@@ -638,6 +647,52 @@ bool wait_after(Machine &m, size_t from, const std::string &re, double timeout) 
 }
 
 // CYCLES listen / approve / ssh / stop rounds on one booted medium (the round that failed once on the real run was the first; looping finds races).
+// The arm64 medium on a QEMU `virt` machine: boot it from AAVMF, install onto a blank NVMe disk through the real dialogs, restart without the medium and
+// reach the installed system's login prompt; as root the architecture, the pool and the firmware's boot order are read (efibootmgr: Daemonarchy first).
+bool run_arm_install_case(const std::string &image, const std::string &base) {
+  std::string work = base + "/arm-blank";
+  must({"rm", "-rf", work});
+  must({"mkdir", "-p", work});
+  std::string nvram = work + "/vars.fd", target = work + "/target.img";
+  must({"cp", VARS, nvram});
+  must({"truncate", "-s", "24G", target});
+  Result r;
+  int rc;
+  {
+    Machine m(nvram, {{image, true}, {target, false}}, work + "/stage1.log", work + "/s1.sock");
+    std::string failure;
+    CHECK(r, wait_for(m, "Using Daemonarchy Base|NOT SIGNED", 1500), "the arm64 medium boots (AAVMF, BOOTAA64.EFI, the loader, the kernel, init) to the installer's first dialog");
+    rc = r.pass ? drive_installer(m, 24, &failure, 3600) : -1;
+    CHECK(r, rc == 1, "the installer reported INSTALL SUCCEEDED");
+    if (rc != 1) return false;
+    m.send("\r", 5);   // "press Enter to restart"
+    for (int i = 0; i < 300 && m.alive(); i++) m.pump(1);
+    for (int i = 0; i < 100 && m.alive(); i++) usleep(100000);   // the console closes a moment before QEMU is gone
+    CHECK(r, !m.alive(), "the machine restarted by itself after the installer");
+  }
+  bool landed = false, first = false;
+  {
+    Machine m(nvram, {{target, false}}, work + "/stage2.log", work + "/s2.sock");
+    landed = wait_for(m, "login:", 1500);
+    if (landed) {
+      m.send("root\r", 3);
+      m.send(PW, 5);
+      m.send("efibootmgr | grep -E 'BootOrder|Boot[0-9A-F]{4}'; uname -m; zpool list -H -o name,health\r", 8);
+      std::string t = rendered(m.buf);
+      std::smatch om, em;
+      std::string tail = t.substr(t.rfind("BootOrder") == std::string::npos ? 0 : t.rfind("BootOrder"));
+      if (std::regex_search(tail, om, std::regex("BootOrder\\s*:\\s*([0-9A-F]{4})")) && std::regex_search(tail, em, std::regex("Boot([0-9A-F]{4})\\* Daemonarchy")))
+        first = om[1] == em[1];
+      say("efibootmgr: " + (om.empty() ? std::string("no BootOrder line") : "first entry " + om[1].str()) + (em.empty() ? ", no Daemonarchy entry" : ", Daemonarchy is Boot" + em[1].str()));
+      CHECK(r, found(t, "aarch64|arm64"), "uname -m of the installed system is aarch64");
+      CHECK(r, found(t, "zroot\\s+ONLINE"), "the ZFS pool zroot is online");
+    }
+  }
+  CHECK(r, landed, "the installed arm64 system boots from its own disk to a login prompt");
+  CHECK(r, first, "Daemonarchy is the first entry of BootOrder");
+  return r.pass;
+}
+
 bool run_debug_case(const std::string &image, const std::string &base, const std::string &fakeos, int cycles) {
   std::string work = base + (cycles > 1 ? "/debugloop" : "/debug");
   must({"rm", "-rf", work});
@@ -818,10 +873,15 @@ int main(int argc, char **argv) {
     if (a == "--image" && i + 1 < argc) image = argv[++i];
     else if (a == "--work" && i + 1 < argc) work = argv[++i];
     else if (a == "--fakeos" && i + 1 < argc) fakeos = argv[++i];
+    else if (a == "--arch" && i + 1 < argc) {
+      std::string v = argv[++i];
+      if (v == "aarch64") { g_arm = true; CODE = "/usr/share/AAVMF/AAVMF_CODE.fd"; VARS = "/usr/share/AAVMF/AAVMF_VARS.fd"; }
+      else if (v != "amd64") { fprintf(stderr, "--arch is amd64 or aarch64\n"); return 64; }
+    }
     else cases.push_back(a);
   }
   if (image.empty() || work.empty() || cases.empty()) {
-    fprintf(stderr, "usage: acceptance --image IMAGE.img --work DIR [--fakeos fakeos.c] blank|windows|toosmall|console|vt|net|netfailover|debug|debugloop|rescue|all...\n");
+    fprintf(stderr, "usage: acceptance --image IMAGE.img --work DIR [--fakeos fakeos.c] [--arch amd64|aarch64] arm-blank|blank|windows|toosmall|console|vt|net|netfailover|debug|debugloop|rescue|all...\n");
     return 64;
   }
   if (cases.size() == 1 && cases[0] == "all") cases = {"blank", "windows", "toosmall", "console", "vt", "net", "debug", "rescue"};
@@ -843,6 +903,7 @@ int main(int argc, char **argv) {
     else if (c == "debugloop") ok = run_debug_case(image, work, fakeos, 12);
     else if (c == "rescue") ok = run_rescue_case(image, work);
     else if (c == "console") ok = run_console_case(image, work, fakeos);
+    else if (c == "arm-blank") ok = run_arm_install_case(image, work);
     else { fprintf(stderr, "unknown case %s\n", c.c_str()); return 64; }
     say("CASE " + c + ": " + (ok ? "PASS" : "FAIL"));
     all = all && ok;

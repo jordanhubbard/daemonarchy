@@ -27,8 +27,14 @@ def libefi():
         "-DLOADER_NET_SUPPORT",
         "-DLOADER_MD_SUPPORT",
     ]
-    flags = flags + ["-Ipkgs/boot/stand/efi/include/amd64"]
-    time = ["time.c"]
+    flags = flags + select({
+        "@platforms//cpu:aarch64": ["-mgeneral-regs-only"],
+        "//conditions:default": ["-Ipkgs/boot/stand/efi/include/amd64"],
+    })
+    time = select({
+        "@platforms//cpu:aarch64": ["time_arm64.c"],
+        "//conditions:default": ["time.c"],
+    })
 
     stand_grp(
         name = "efi_main",

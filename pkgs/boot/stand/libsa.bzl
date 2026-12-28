@@ -70,8 +70,11 @@ _SA_BUILTINS = ["//pkgs/toolchain/llvm-project/compiler-rt/lib/builtins:" + f + 
 
 def libsa():
     """libsa (stand/libsa/Makefile, LIB=sa)."""
-    # libsa/Makefile: hypervisor.c for amd64 (MACHINE_CPUARCH), _setjmp.S from libsa/<LIBSA_CPUARCH>.
-    arch = [":libsa/x86/hypervisor.c", ":libsa/amd64/_setjmp.S"]
+    # libsa/Makefile: hypervisor.c for amd64 (MACHINE_CPUARCH), _setjmp.S from libsa/<LIBSA_CPUARCH> (amd64) or libc/aarch64/gen (aarch64).
+    arch = select({
+        "@platforms//cpu:aarch64": ["//pkgs/libc/libc:aarch64/gen/_setjmp.S"],
+        "//conditions:default": [":libsa/x86/hypervisor.c", ":libsa/amd64/_setjmp.S"],
+    })
     libc = _SA_LIBC
 
     stand_grp(

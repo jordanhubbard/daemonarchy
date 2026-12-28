@@ -1,6 +1,7 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
 load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
 load("//build/nix/world:install.bzl", "nix_install")
+load(":arm64.bzl", "arm64_system")
 load(":media.bzl", "installer_image")
 
 package(default_visibility = ["//visibility:public"])
@@ -152,3 +153,6 @@ exports_files(glob(["live/*"]))
 ]
 
 alias(name = "installer_image_amd64", actual = ":installer_image_amd64_base", tags = ["manual"])
+
+# --- The aarch64 side: kernel, ZFS, loader.conf, mount points and installer_image_arm64_{base,desktop} (arm64.bzl) ---
+arm64_system()

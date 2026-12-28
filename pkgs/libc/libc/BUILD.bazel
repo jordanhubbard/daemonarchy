@@ -845,6 +845,8 @@ exports_files(
         "amd64/gen/_setjmp.S",
         "amd64/gen/setjmp.S",
         "amd64/gen/sigsetjmp.S",
+        "aarch64/gen/setjmp.S",
+        "aarch64/gen/sigsetjmp.S",
     ],
     visibility = ["//visibility:public"],
 )

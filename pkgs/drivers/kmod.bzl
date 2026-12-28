@@ -305,7 +305,9 @@ def _kmod_impl(ctx):
             compile.append('mkdir -p "$W/%s"' % o.rsplit("/", 1)[0])
         extra = (ctx.attr.acflags if base.endswith(".S") else []) + [_xt(ctx, c) for c in ctx.attr.file_copts.get(base.rsplit("/", 1)[-1], [])]
         ef = " ".join([qflag(f) for f in extra])
-        compile.append('cc -c %s %s -o "$W/%s" "%s"' % (cf, ef, o, path))
+        drop = ctx.attr.file_drop.get(base.rsplit("/", 1)[-1], [])
+        cfo = " ".join([qflag(f) for f in cflags if f not in drop]) if drop else cf
+        compile.append('cc -c %s %s -o "$W/%s" "%s"' % (cfo, ef, o, path))
         if ctx.attr.ctf:
             compile.append('ctfconvert -L VERSION -g "$W/%s"%s' % (o, "" if base.endswith(".c") else " || :"))
 
@@ -422,6 +424,7 @@ kmod_rule = rule(
         "acflags": attr.string_list(),
         "cwarn": attr.string_list(),
         "file_copts": attr.string_list_dict(),
+        "file_drop": attr.string_list_dict(doc = "Flags of the kernel CFLAGS to leave out for one file (the Makefile's ${CFLAGS:N-flag}): file name -> flags."),
         "export_syms": attr.string_list(),
         "export_syms_kind": attr.string(default = "no", values = ["no", "yes", "list", "file"]),
         "prefix_syms": attr.string(),
