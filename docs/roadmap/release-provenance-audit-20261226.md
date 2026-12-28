@@ -6,6 +6,28 @@
 - **Completion / archival evidence:** the receipts below. **run** = a command was run, **read** = source read.
 - **Audited commit:** `origin/main` 618f666e51 (#1201). The two release runs are at other commits (see Evidence).
 
+## Status update, 2026-12-27 (added after the audit; the findings below are unchanged)
+
+The audit below was made at `origin/main` 618f666e51 with farm data of 2026-12-26. `main` has moved (81369bc8fa today). Status of the four failing findings and of the open exceptions, from the merged PR descriptions and the tree (**read**; nothing here was re-run for this update):
+
+**Fixed on `main` since the audit**
+
+- **Finding 2, the 1.6.2 installer inputs: fixed for amd64** by #1206. loader, Lua, `ld-elf.so.1`, `install`, `geom_part.so`/`geom_label.so`, `makefs` are monorepo targets and the 1.6.2 base ISO fetch is gone from `MODULE.bazel` (`daemonarchy_1_6_2_base_amd64_iso` and `//release:boot16` no longer exist). Check 4 is historical. Still open: no aarch64 loader, runtime linker, kernel or image ([arm64 port status](arm64-port-status-20261227.md)).
+- **Finding 1, toolchain, partly fixed.** #1204: `cc_*`, the kernel, `kmod_rule` and about 60 packages' genrules use tools built from the tree (clang, lld, ar, objcopy, ctfconvert, cpp, yacc, lex, rpcgen, awk, m4) instead of the worker's `/usr/bin`; a ktrace of the kernel and kmod rebuild showed no exec of the host cc, ld, ar, objcopy or cpp (amd64-msibsd). #1225: every `upstream_build` runs cmake, meson, ninja, gmake, pkgconf, patchelf and python from monorepo packages, with a guard that fails the action if a build tool resolves outside the tool roots; `fleet/config.json` no longer installs them on workers ([hermetic-build-tools.md](hermetic-build-tools.md)). aarch64 was not built for either.
+- **Check 3 genrules (203 host `/usr/bin` calls): mostly fixed** by #1204 for the tools listed above. Remaining host execs per #1204: Bazel's genrule shell `/usr/local/bin/bash`, `/bin/sh`, and about 1,000 genrules using PATH `cp`/`sed`/`grep`.
+- Check 1, `desktop` cache and commit exceptions: not changed by anything merged; see below.
+
+**Open exceptions now**
+
+1. **Stage 0 is a named exception** ([release-toolchain-stage0-20261227.md](release-toolchain-stage0-20261227.md)): the worker's cc builds clang, lld, libc and the sysroot libraries once.
+2. **Hermetic compiler for `upstream_build`: not merged.** #1209 (hermetic-cc, strict sysroot, worker audit) is open; until it lands `upstream_build` still sees the worker's `/usr/include`, `/usr/lib` and `/usr/local`, which is the cause of the hyprgraphics failure on `amd64-freebsd`. #1225 notes that its prologue and #1209's prelude conflict in `build/rules/pkg.bzl`.
+3. **Prebuilt aether dist, Go and the other seeds, desktop manifest refs: not merged.** #1203 (aether from source, Go bootstrap, manifest refs, exceptions register) is open and carries no farm proof. Rust and Zig seeds, the NVIDIA and firmware blobs, the Raspberry Pi VideoCore modules, the Rocky RPMs and the two sibling-repo tarballs remain declared exceptions. chromium has no target until #1177 merges.
+4. **Kernel configuration:** the kernel is still GENERIC with WITNESS and INVARIANTS; the debug options are being removed by other work, not on `main`. The kernel link and `kplan` no longer use host `ld`, `objcopy` or `python3.12` per #1204 (`kplan.lua`).
+5. **No farm run at the release commit.** Neither audited run covers `main`; #1204, #1206, #1225 and the `zfs.ko` and image targets have only the single-worker evidence in their PRs. The ledger still does not distinguish a worker execution from a remote cache hit.
+6. **Sets:** not re-checked here whether the port roots (nix, git, bash, curl, sudo, tmux, jq, lua, ca_root_nss) are in the sets and `desktop_set` differs from `base_set`.
+7. **aarch64:** no image, kernel in no set, no loader or rtld.
+8. Not changed: `//build/sysroot:native_cc` default and the worker's `/usr/bin` still used by any rule not covered by #1204 and #1225 (the 17 cargo, go and python recipes that set their own PATH, the legacy `port()` machinery).
+
 ## Verdict
 
 **1.7.0 cannot truthfully claim "built from monorepo sources on the farm" today.** Sources are mostly right (monorepo tree or sha256-pinned upstream), and the ledger shows the base closure built by farm tasks on workers. Four things fail the claim as worded:
