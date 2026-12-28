@@ -6,6 +6,8 @@
 #include <set>
 #include <sstream>
 
+#include "screens.h"
+
 namespace dinst {
 namespace {
 
@@ -102,7 +104,7 @@ InstallConfig parse_config(const Json &data) {
   need(data.is(Json::Object), "config", "must be a JSON object");
   if (const Json *f = data.find("format")) need(f->is(Json::String) && f->s == CONFIG_FORMAT, "format", std::string("unsupported; expected ") + CONFIG_FORMAT);
   static const std::set<std::string> known{"format", "disk", "profile", "confirm_erase", "hostname", "timezone", "locale", "pool",
-                                           "boot_environment", "esp_mib", "swap_mib", "compression", "accounts", "root_password_hash",
+                                           "boot_environment", "keyboard", "ssh_enable", "esp_mib", "swap_mib", "compression", "accounts", "root_password_hash",
                                            "network", "sources", "trusted_keys", "allow_unsigned_dev", "crash_reporting", "manifest",
                                            "confirm_unverified_manifest", "source", "source_set", "source_git"};
   std::vector<std::string> extra;
@@ -170,6 +172,13 @@ InstallConfig parse_config(const Json &data) {
   c.allow_unsigned_dev = get_bool(data, "allow_unsigned_dev");
   c.confirm_erase = get_str(data, "confirm_erase");
   c.locale = get_str(data, "locale", "en_US.UTF-8");
+  need(valid_locale(c.locale), "locale", pyr(c.locale) + " is not a UTF-8 locale name such as en_US.UTF-8");
+  c.keyboard = get_str(data, "keyboard", "us");
+  const Keyboard *kb = find_keyboard(c.keyboard);
+  need(kb != nullptr, "keyboard", pyr(c.keyboard) + " is not a known keyboard layout");
+  c.keyboard = kb->code;
+  c.ssh_enable = get_bool(data, "ssh_enable");
+  need(c.swap_mib <= 64 * 1024, "swap_mib", "at most 65536 MiB");
   c.confirm_unverified_manifest = get_bool(data, "confirm_unverified_manifest");
   return c;
 }
@@ -196,6 +205,8 @@ Json InstallConfig::redacted() const {
   o.set("hostname", jstr(hostname));
   o.set("timezone", jstr(timezone));
   o.set("locale", jstr(locale));
+  o.set("keyboard", jstr(keyboard));
+  o.set("ssh_enable", jbool(ssh_enable));
   o.set("pool", jstr(pool));
   o.set("boot_environment", jstr(boot_environment));
   o.set("esp_mib", jint(esp_mib));

@@ -63,6 +63,14 @@ COMPONENTS = [
             "usr/bin/dnix:dnix_cli",
         ],
     },
+    # pkgs/sysutils/daemonarchy-first-boot: the clock floor and the installer's one-time answers, run by its rc.d glue before ntpd and LOGIN.
+    {
+        "dir": "pkgs/sysutils/daemonarchy-first-boot",
+        "files": {
+            "//pkgs/sysutils/daemonarchy-first-boot:daemonarchy-first-boot": "usr/sbin:555",
+            "//pkgs/sysutils/daemonarchy-first-boot:rc.d/daemonarchy_first_boot": "etc/rc.d:555",
+        },
+    },
     # pkgs/sysutils/daemonarchy-install: the installer engine in C++ (INSTALL-001 stage F): plan, install, interactive, migrate-source and
     # compat-links over dnix. It is run as root from the installer medium (docs/roadmap/nix-installer.md).
     {

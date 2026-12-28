@@ -61,6 +61,12 @@ int main() {
   // ---- configuration
   {
     InstallConfig c = cfg();
+    CHECK(c.keyboard == "us" && c.locale == "en_US.UTF-8" && !c.ssh_enable);
+    CHECK(cfg("{\"keyboard\":\"de\"}").keyboard == "de-latin1" && cfg("{\"keyboard\":\"German\"}").keyboard == "de-latin1");   // legacy code and label become the code
+    CHECK(cfg("{\"locale\":\"de_DE.UTF-8\",\"ssh_enable\":true,\"swap_mib\":0}").ssh_enable);
+    CHECK(throws([] { cfg("{\"keyboard\":\"klingon\"}"); }, "keyboard") && throws([] { cfg("{\"locale\":\"en_US\"}"); }, "locale"));
+    CHECK(throws([] { cfg("{\"swap_mib\":70000}"); }, "swap_mib") && throws([] { cfg("{\"ssh_enable\":\"yes\"}"); }, "ssh_enable"));
+    CHECK(cfg("{\"keyboard\":\"fr\"}").redacted().at("keyboard").s == "fr-latin1");
     CHECK(c.pool == "zroot" && c.boot_environment == "default" && c.esp_mib == 1024 && c.swap_mib == 4096);
     CHECK(!c.crash_reporting.install_failures && !c.crash_reporting.platform_success && c.accounts[0].name == "alice");
     struct { const char *over, *word; } bad[] = {
