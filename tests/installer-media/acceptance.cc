@@ -427,6 +427,9 @@ struct Result { bool pass = true; };
 
 std::string sgdisk_p(const std::string &d) { std::string o; run({"sgdisk", "-p", d}, &o); return o; }
 
+bool wait_after(Machine &m, size_t from, const std::string &re, double timeout);
+std::string between(const std::string &text, const std::string &a, const std::string &b);
+
 bool run_install_case(const std::string &image, const std::string &base, const std::string &fakeos, const std::string &name, bool onto_windows, int windows_gib, bool expect_refusal) {
   std::string work = base + "/" + name;
   must({"rm", "-rf", work});
@@ -477,6 +480,19 @@ bool run_install_case(const std::string &image, const std::string &base, const s
       std::string t = rendered(m.buf);
       if (t.find("FAKE-WINDOWS-BOOT-MANAGER") != std::string::npos) landed = "WINDOWS";
       else if (found(t, "login:")) landed = "DAEMONARCHY";
+    }
+    if (landed == "DAEMONARCHY") {   // the installed system: a root with the directories a FreeBSD root has, where a person mounts something
+      size_t mark = rendered(m.buf).size();
+      m.pump(5);
+      m.send("root\r", 5);
+      wait_after(m, mark, "Password:", 120);
+      m.send(PW, 10);
+      m.send("echo SK-\"begin\"; ls -d /mnt /media /proc /dev; mount -t tmpfs tmpfs /mnt && echo SK-\"mounted\" && umount /mnt && echo SK-\"unmounted\"; echo SK-\"end\"\r", 20);
+      wait_for(m, "\nSK-end\n", 120);
+      std::string sk = between(rendered(m.buf), "SK-begin", "SK-end");
+      say("installed system: " + sk);
+      CHECK(r, sk.find("/mnt") != std::string::npos && sk.find("/media") != std::string::npos && sk.find("No such file") == std::string::npos, "the installed system has /mnt and /media");
+      CHECK(r, sk.find("SK-mounted") != std::string::npos && sk.find("SK-unmounted") != std::string::npos, "something can be mounted on /mnt (and unmounted again)");
     }
   }
   say("THE REBOOT LANDS IN: " + (landed.empty() ? std::string("neither") : landed));
