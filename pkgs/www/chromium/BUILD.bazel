@@ -61,7 +61,7 @@ case "$PATH" in *local*) echo "chromium: a /usr/local directory is on PATH: $PAT
 export GOCACHE="$TMPDIR/gocache" GOPATH="$TMPDIR/gopath" GOTOOLCHAIN=local GOFLAGS=-mod=mod
 unset LD_LIBRARY_PATH_SAVE
 # FreeBSD placeholders (the port's pre-configure)
-sed -i.orig -e "s|\${LOCALBASE}|$LB|;s|\${MODCLANG_VERSION}|22|" build/linux/strip_binary.gni build/rust/rust_bindgen.gni build/rust/rust_bindgen_generator.gni
+sed -i.orig -e "s|\\${LOCALBASE}|$LB|;s|\\${MODCLANG_VERSION}|22|" build/linux/strip_binary.gni build/rust/rust_bindgen.gni build/rust/rust_bindgen_generator.gni
 python3 ./build/linux/unbundle/replace_gn_files.py --system-libraries dav1d flac fontconfig harfbuzz libdrm libpng libusb libwebp libxml libxslt openh264 opus >"$LOG" 2>&1 || fail
 case "$(uname -m)" in amd64) FT=x64 ;; arm64|aarch64) FT=arm64 ;; *) echo "unsupported arch" >&2; exit 1 ;; esac
 BR=Chrome
