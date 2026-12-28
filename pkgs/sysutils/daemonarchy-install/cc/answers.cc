@@ -214,6 +214,12 @@ Resolved resolve_answers(Json a, const std::vector<Disk> &disks, const std::vect
     a.set("source", jstr("set"));
     for (auto it = a.o.begin(); it != a.o.end(); ++it) if (it->first == "source_git") { a.o.erase(it); break; }
   }
+  // the same groups as the interview gives (video for a desktop profile)
+  if (const Json *accts = a.find("accounts")) {
+    Json fixed; fixed.type = Json::Array;
+    for (auto acct : accts->a) { acct.set("groups", jarr(account_groups(pid))); fixed.a.push_back(acct); }
+    a.set("accounts", fixed);
+  }
   r.config = a;
   return r;
 }

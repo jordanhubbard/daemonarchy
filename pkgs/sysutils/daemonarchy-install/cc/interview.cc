@@ -519,7 +519,7 @@ Json interview(Prompter &p, const std::vector<Disk> &disks, const std::vector<Pr
   Json acct = jobj();
   acct.set("name", jstr(a.user));
   acct.set("password_hash", jstr(a.password_hash));
-  acct.set("groups", pid.rfind("desktop", 0) == 0 ? jarr({"wheel", "video"}) : jarr({"wheel"}));   // a desktop user reaches the camera (/dev/video*)
+  acct.set("groups", jarr(account_groups(pid)));   // a desktop user reaches the camera (/dev/video*)
   if (!a.full_name.empty()) acct.set("full_name", jstr(a.full_name));
   if (!a.ssh_key.empty()) acct.set("ssh_keys", jarr({a.ssh_key}));
   Json accts; accts.type = Json::Array;
