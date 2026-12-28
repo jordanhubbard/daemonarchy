@@ -1,7 +1,7 @@
 # Active work
 
-For current monorepo development, start with [the root roadmap](../../ROADMAP.md)
-and [the contributor guide](../../HACKING.md). The queue below retains stable
+For current monorepo development, start with `ROADMAP.md`
+and `HACKING.md`. The queue below retains stable
 work IDs and historical release execution records; an older release heading
 is not the development branch or current build procedure. The unreleased
 monorepo release is tracked by REL170-001, with MONO-001, BOOT-001, INSTALL-001
@@ -18,7 +18,7 @@ Checkboxes below are execution status, not substitutes for test receipts.
 ## Omabooth verification follow-up, 2026-12-25
 
 The T2 camera branch adds Omabooth, a product package rule and repeatable
-[application checks](../../pkgs/multimedia/omabooth/README.md). The
+application checks (`pkgs/multimedia/omabooth/README.md`). The
 [controller smoke record](../../verification/omabooth-controller-smoke-20261225.json)
 records macOS Qt application execution only. The
 [FreeBSD verification record](../../verification/omabooth-freebsd-20261225.json)
@@ -523,6 +523,18 @@ lifecycle authority.
   - [ ] x86 and arm base ISOs mastered from `release/1.6.2`.
 - **Evidence:** none yet. Nothing in this item has been built or released.
 
+### [x] LITAI-160-001 — Adopt Literate AI 1.6.0 across Daemonarchy and 1.6.x repositories
+
+- **Priority:** P1
+- **Release target:** 1.7
+- **Owner:** project authority, lifecycle binding and repository onboarding
+- **Direction:** Install the published `v1.6.0` wheel (`d22d14b692f59e6487819b63ee1454a8b7824db6`), rebind Standard lifecycle drivers, refresh Component locks, complete agent entrypoint shims, and adopt `omarchy-freebsd` across the monorepo and active 1.6.x branches without fabricating native test receipts or operator documentation-review attestations.
+- **Implementation:**
+  - [x] Verified and installed published `literate_ai-1.6.0-py3-none-any.whl` (`2de1caffc003773e303c4f1e21eb440ccf623344e74bb3dbe80a35a288284d5b`).
+  - [x] Rebound `daemonarchy` `main` Standard lifecycle driver to `sha256:f78651ab253831e7c27f2993c35364d6b634ec42cb53125bd5f9c983b12748ba` (plan `sha256:ba677193f792b3785055a8be61d87d7c3c611553168737697bc70b40a0d60b76`), refreshed `components/release` lock, added thin agent entrypoint delegates, and repaired roadmap doc headers/links.
+  - [x] Applied 1.6.0 adoption pass across active 1.6.x branches (`daemonarchy@release/1.6.3`, `daemonarchy-src@release/1.6`, `daemonarchy-ports@release/1.6.3`, `daemonarchy-desktop@release/1.6`, `omarchy-freebsd@release/1.6`).
+- **Evidence:** [literate-ai-1.6-upgrade.md](literate-ai-1.6-upgrade.md). Missing native receipt (`verification/current.json`) and operator `authority-reviewed` attestation remain explicitly reported.
+
 ### [ ] REL170-001 — Plan 1.7: Bazel, Nix and Docker, and a departure from FreeBSD
 
 - **Priority:** P0
@@ -531,7 +543,7 @@ lifecycle authority.
 - **Owner:** whole product, every repository
 - **Direction:** Rebuild Daemonarchy on Bazel and Nix, with Docker installed by default and package caches as a first-class service.
 - **Goals:**
-  - [ ] LITAI-152: every repository upgrades to literate-ai 1.5.2.
+  - [x] LITAI-152 / [LITAI-160-001](#x-litai-160-001-adopt-literate-ai-160-across-daemonarchy-and-16x-repositories): adopt published Literate AI 1.6.0 across the monorepo and active 1.6.x repositories (superseding 1.5.2; see [literate-ai-1.6-upgrade.md](literate-ai-1.6-upgrade.md)).
   - [ ] BAZEL-001: all build scripts and harnesses ported entirely to Bazel, including poudriere for ports and `make` for src, with the Bazel cache and best practices; all `make`-based scripts and build machinery deleted.
   - [ ] NIX-001: all package management on Nix; Nix tools in the src repository in place of `pkg`, which becomes simple shims over Nix packages. An upstream survey is in [the Nix gap analysis](nix-gap-analysis.md). Thin end-user `pkg` and `make` shims over `nix-env` and Bazel (`overlay-1.7/`, tested with recording mocks by `tests/make-pkg-shims.sh`; mapping in [the shim page](../make-pkg-shims.md)) are written; they have not run against a real Nix profile or a Bazel tree, and the installer's `pkg -r` flow, `pkg query` and `pkg repo` have no shim.
   - [ ] NIX-002: Nix fully integrated with jails. A first amd64 jail-sandbox trial is in [the Nix FreeBSD trial](nix-freebsd-trial-20261217.md); it is partial.
@@ -1787,7 +1799,7 @@ remains open; report files do not establish a passing gate.
 - **Evidence:**
   - [ ] Pending: unified Bazel + Nix build/index tests and Phase 1 vertical slice on macOS/Linux/FreeBSD, followed by amd64 and aarch64 native kernel/package/ISO/Docker/driver QEMU and hardware acceptance receipts.
 
-### [ ] BOOT-001 — Replace `stand/` with a minimal EFI loader that boots Nix generations (amd64 and arm64)
+### [ ] BOOT-001 — Replace stand/ with a minimal EFI loader that boots Nix generations (amd64 and arm64)
 
 - **Priority:** P0
 - **Owner:** whole product (boot, kernel, installer, release signing)

@@ -1,7 +1,7 @@
 # Release provenance audit: are `base` and `desktop` built from monorepo sources on the farm? (2026-12-26)
 
-- **Status:** active (read-only audit; nothing was built, no worker or USB stick was touched)
-- **Scope / notes:** every component of `profiles/base.manifest.json` and `profiles/desktop.manifest.json`, for amd64 and aarch64, against the operator order that 1.7.0 ships only what was built from monorepo sources, on the farm, and not by the 1.6.x methods (make, poudriere, pkg) or from stand-in or prebuilt components.
+- **Status:** active
+- **Scope / notes:** read-only audit (nothing was built, no worker or USB stick was touched) of every component of `profiles/base.manifest.json` and `profiles/desktop.manifest.json`, for amd64 and aarch64, against the operator order that 1.7.0 ships only what was built from monorepo sources, on the farm, and not by the 1.6.x methods (make, poudriere, pkg) or from stand-in or prebuilt components.
 - **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd)
 - **Completion / archival evidence:** the receipts below. **run** = a command was run, **read** = source read.
 - **Audited commit:** `origin/main` 618f666e51 (#1201). The two release runs are at other commits (see Evidence).

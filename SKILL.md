@@ -6,10 +6,10 @@ metadata:
 ---
 # Working on Daemonarchy
 
-Start with [the documentation index](docs/README.md), [README.md](README.md),
-[PROJECT.md](PROJECT.md), [ROADMAP.md](ROADMAP.md) and
+Start with [the documentation index](docs/README.md), `README.md`,
+`PROJECT.md`, `ROADMAP.md` and
 [the architecture and acceptance map](docs/architecture/design-traceability.md).
-[HACKING.md](HACKING.md) owns current development and build/test commands.
+`HACKING.md` owns current development and build/test commands.
 [The active queue](docs/roadmap/active-work.md) and the selected Component
 contract own work scope and acceptance.
 
@@ -53,5 +53,5 @@ Preserve source provenance, published tags and artifact bytes. Keep signing
 keys, credentials, private worker addresses and raw debugging evidence out of
 committed authority. Never synthesize a passing receipt, self-attest the human
 documentation-review marker or broaden historical test results. Use CodeGraph
-when its local index exists, as directed by [AGENTS.md](AGENTS.md); do not add
+when its local index exists, as directed by `AGENTS.md`; do not add
 source indexing unless the operator explicitly chooses it.

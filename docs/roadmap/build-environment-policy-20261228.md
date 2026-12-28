@@ -1,9 +1,9 @@
 # Build environment policy: what comes from the monorepo, what from the host (2026-12-28)
 
-- **Status:** active; operator decision of 2026-12-28, relaxing the full-hermeticity direction of the 2026-12-26 provenance audit
-- **Scope / notes:** the tools, libraries and headers a package build may take from the worker, and what we check. Supersedes the "every tool from the monorepo" reading of [release-provenance-audit-20261226](release-provenance-audit-20261226.md) finding 1 and of [hermetic-build-tools](hermetic-build-tools.md); the history in both stays.
+- **Status:** active
+- **Scope / notes:** operator decision of 2026-12-28, relaxing the full-hermeticity direction of the 2026-12-26 provenance audit — the tools, libraries and headers a package build may take from the worker, and what we check. Supersedes the "every tool from the monorepo" reading of [release-provenance-audit-20261226](release-provenance-audit-20261226.md) finding 1 and of [hermetic-build-tools](hermetic-build-tools.md); the history in both stays.
 - **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd)
-- **Completion / archival evidence:** PR #1209 (hermetic-cc, [hermetic-builds](../hermetic-builds.md)), the kernel exec trace in [release-toolchain-stage0-20261227](release-toolchain-stage0-20261227.md).
+- **Completion / archival evidence:** PR #1209 (hermetic-cc, [hermetic-build-tools](hermetic-build-tools.md)), the kernel exec trace in [release-toolchain-stage0-20261227](release-toolchain-stage0-20261227.md).
 
 ## Decision
 

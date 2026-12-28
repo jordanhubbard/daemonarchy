@@ -1,6 +1,8 @@
 # arm64 port of 1.7: baseline of a real Raspberry Pi 5 and the gap to the monorepo
 
-- **Status:** active (survey and progress; amd64 1.7.0 stays first, aarch64 trails and never blocks it)
+- **Status:** active
+- **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd)
+- **Completion / archival evidence:** baseline survey and gap analysis below; amd64 1.7.0 stays first, aarch64 trails and never blocks it.
 - **Scope / notes:** what a working Raspberry Pi 5 runs today (the 1.6.x-era kernel), what the monorepo builds for aarch64, and what is missing for an arm64 base installer image that boots a Pi 5. Evidence is marked **run** (a command was run, on 2026-12-27) or **read** (source read). Nothing here is a result on 1.7 hardware.
 - **Related:** [installer-media.md](installer-media.md), [installer-port-inventory-20261227.md](installer-port-inventory-20261227.md), [linux-driver-loader-spec.md](linux-driver-loader-spec.md), [aarch64.md](../aarch64.md) (1.6.x)
 
