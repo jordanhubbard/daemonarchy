@@ -44,6 +44,7 @@ class NetSelect {
   int lease(const std::string &ifc, std::string reason, const std::string &status, const std::string &addr, std::string gw, const std::string &dns,
             const std::string &search);
   int link_down(const std::string &ifc);
+  int link_up(const std::string &ifc);
   int elect();
   std::string status();
   bool pin(const std::string &primary, const std::vector<std::string> &dns, const std::string &domain);
@@ -59,6 +60,7 @@ class NetSelect {
   int locked_commit(const std::string &ifc, const std::map<std::string, std::string> &pending);
   int locked_drop(const std::string &ifc);
   void do_elect();
+  bool revive(const std::string &ifc);
   bool valid_candidate(const std::string &ifc);
   bool gateway_ok(const std::string &ifc, const std::string &addr, const std::string &gw);
   std::pair<std::string, std::string> default_route();  // gateway, interface
