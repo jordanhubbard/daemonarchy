@@ -8,7 +8,7 @@ exports_files(["SOURCE.json"])
 # the 12 port patches applied there.  The FreeBSD layer (jordanhubbard/omarchy-freebsd 3e8359b, //pkgs/x11-wm/omarchy-freebsd) adapts the
 # tree with its freebsdize script and supplies the compat tools, helpers and session files.  Everything installs under the unified /usr
 # prefix (PREFIX and LOCALBASE are both /usr; the port used /usr/local).  Needs bash, perl, sed, magick (icon thumbnails) on the
-# build host and the C compiler for pdeathsig and session-reaper.  Python is a run-time need of the helper scripts only
+# build host and the C compiler for pdeathsig, session-reaper and omarchy-bluetooth-le.  Python is a run-time need of the helper scripts only
 # (build/closure/python-allowlist.txt, port:x11-wm/omarchy).
 alias(
     name = "archive",
@@ -49,6 +49,7 @@ done
 PYTHON_CMD=/usr/bin/python3; PERL=/usr/bin/perl
 cc -O2 -o "$W/pdeathsig" "$FB/pdeathsig.c"
 cc -O2 -o "$W/session-reaper" "$FB/session-reaper.c"
+cc -O2 -o "$W/omarchy-bluetooth-le" "$FB/omarchy-bluetooth-le.c" -lbluetooth
 mkdir -p "$W/compat" "$W/misc"
 for f in $COMPAT_TOOLS; do
   sed -e "s|%%DATADIR%%|$DATADIR|g; s|%%PREFIX%%|$P|g; s|%%LOCALBASE%%|$LB|g" "$FB/compat/$f" > "$W/compat/$f"
@@ -92,7 +93,7 @@ for p in "$here"/pkgs/x11-wm/omarchy/patches/patch-*; do install -m 0444 "$p" "$
 install -m 0444 "$FB"/freebsd-bin/* "$O$DATADIR/freebsd/bin/"
 sed -i '' -E -e '1s@^#!(/usr/bin/env bash|/bin/bash)$@#!/usr/bin/bash@' -e '1s@^#!/usr/bin/env python3$@#!/usr/bin/python3@' "$O$DATADIR"/freebsd/bin/*
 rm -f "$O$DATADIR"/freebsd/bin/*.bak
-install -m 0555 "$W/pdeathsig" "$W/session-reaper" "$O$P/libexec/omarchy/"
+install -m 0555 "$W/pdeathsig" "$W/session-reaper" "$W/omarchy-bluetooth-le" "$O$P/libexec/omarchy/"
 for f in $GNU_COREUTILS; do mkwrap "$LB/bin/g$f" "$O$P/libexec/omarchy/gnubin/$f"; done
 for e in $GNU_OTHER; do mkwrap "$LB/bin/${e#*:}" "$O$P/libexec/omarchy/gnubin/${e%%:*}"; done
 # Session entry points.

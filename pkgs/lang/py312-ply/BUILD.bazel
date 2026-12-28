@@ -1,0 +1,24 @@
+# ply 3.11 for Python 3.12, unpacked in src/ (SOURCE.json). Lex and yacc for Python.
+# Pure Python: the module directories are staged into /usr/lib/python3.12/site-packages as they are, with no build step.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "py312-ply",
+    build_system = "custom",
+    cmd = """
+OUT="$(cd "$STAGE_OUT" && pwd)"
+SP="$OUT/usr/lib/python3.12/site-packages"
+mkdir -p "$SP"
+cp -R pkgs/lang/py312-ply/src/ply "$SP/ply"
+find "$SP" -name '__pycache__' -prune -exec rm -rf {} + 2>/dev/null || true
+""",
+    origin = "devel/py-ply",
+    owner = "py312-ply",
+    pname = "py312-ply",
+    rdeps = ["python312"],
+    srcs = glob(["src/ply/**"]),
+    stratum = "app",
+    version = "3.11",
+)

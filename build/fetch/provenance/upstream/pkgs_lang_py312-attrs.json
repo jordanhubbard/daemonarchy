@@ -1,0 +1,11 @@
+{
+ "url": "https://files.pythonhosted.org/packages/9a/8e/82a0fe20a541c03148528be8cac2408564a6c9a0cc7e9171802bc1d26985/attrs-26.1.0.tar.gz",
+ "version": "26.1.0",
+ "license": "MIT",
+ "origin": "devel/py-attrs",
+ "package": "//pkgs/lang/py312-attrs",
+ "tarball_sha256": "d03ceb89cb322a8fd706d4fb91940737b6642aa36998fe130a9bc96c985eff32",
+ "imported_patches": [],
+ "result_digest": "7289986dd3f8067e5cc3cdd1cd5729505a81526ce2c69bed195be919eaff4783",
+ "dropped_build_files": []
+}

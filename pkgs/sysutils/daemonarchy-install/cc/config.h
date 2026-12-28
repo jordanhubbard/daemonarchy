@@ -19,8 +19,10 @@ struct Account {
 };
 
 struct Network {
-  std::string mode = "dhcp", interface, address, gateway;
+  std::string mode = "dhcp", interface, address, gateway;   // mode wifi: interface is the radio (iwlwifi0, ...)
   std::vector<std::string> dns;
+  std::string wifi_ssid, wifi_psk, wifi_country;              // wifi: the network the installed system joins; the psk is empty for an open one
+  bool wifi_hidden = false;
 };
 
 struct CrashReporting {
@@ -28,8 +30,9 @@ struct CrashReporting {
 };
 
 struct InstallConfig {
-  std::string disk, profile, confirm_erase, hostname = "daemonarchy", timezone = "UTC", locale = "en_US.UTF-8", pool = "zroot",
+  std::string disk, profile, confirm_erase, hostname = "daemonarchy", timezone = "UTC", locale = "en_US.UTF-8", keyboard = "us", pool = "zroot",
               boot_environment = "default";
+  bool ssh_enable = false;   // sshd on at the first boot (the accounts' ssh_keys are installed either way)
   int64_t esp_mib = 1024, swap_mib = 4096;
   std::string compression = "lz4";
   std::vector<Account> accounts;

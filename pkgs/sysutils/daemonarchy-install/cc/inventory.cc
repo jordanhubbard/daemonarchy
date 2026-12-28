@@ -167,15 +167,48 @@ std::pair<std::vector<Disk>, std::vector<std::string>> build_inventory(const std
     d.model = g.descr;
     d.is_install_medium = root_disks.count(g.name) > 0;
     for (auto &pm : mounted[g.name]) d.partitions.push_back({pm.first, 0, "", pm.second});
-    if (pooled.count(g.name) && d.partitions.empty()) d.partitions.push_back({g.name, 0, "freebsd-zfs", "(imported pool)"});
+    if (pooled.count(g.name) && !d.in_use()) d.partitions.push_back({g.name, 0, "freebsd-zfs", "(imported pool)"});
     disks.push_back(d);
   }
   return {disks, unknown};
 }
 
+std::map<std::string, std::string> &disk_notices() {
+  static std::map<std::string, std::string> notices;
+  return notices;
+}
+
+void apply_scan(Disk &disk, const hwprobe::DiskScan &scan, bool removable) {
+  disk.removable = removable;
+  for (auto &p : scan.partitions) {
+    std::string name = disk.name + (scan.scheme == "mbr" ? "s" : "p") + std::to_string(p.index);
+    std::string kind = p.fs.empty() ? p.type : p.fs;
+    bool found = false;
+    for (auto &q : disk.partitions)
+      if (q.name == name) { q.size = (int64_t)p.size; if (q.kind.empty()) q.kind = kind; found = true; }
+    if (!found) disk.partitions.push_back({name, (int64_t)p.size, kind, ""});
+  }
+  if (!scan.windows) return;
+  std::string notice = hwprobe::describe_windows(disk.name, disk.model, (uint64_t)disk.size, scan);
+  disk_notices()[disk.name] = notice;
+  disk.model += std::string(disk.model.empty() ? "" : "  ") + "[has Windows" + (scan.bitlocker ? ", BitLocker" : "") + "]";
+}
+
+void enrich_from_disks(std::vector<Disk> &disks, const std::string &dev_root) {
+  std::vector<hwprobe::CamDevice> cam = hwprobe::parse_camcontrol_devlist(capture({"camcontrol", "devlist", "-v"}));
+  for (auto &d : disks) {
+    bool usb = false;
+    for (auto &c : cam) if (c.name == d.name) usb = c.usb;
+    bool removable = usb || starts(d.name, "mmcsd");
+    apply_scan(d, hwprobe::scan_disk(dev_root + "/" + d.name), removable);
+  }
+}
+
 std::pair<std::vector<Disk>, std::vector<std::string>> inventory_from_system() {
-  return build_inventory(parse_geom_disks(capture({"geom", "disk", "list"})), parse_label_status(capture({"geom", "label", "status"})),
-                         parse_mounts(capture({"mount"})), parse_zpool_devices(capture({"zpool", "status"})));
+  auto inv = build_inventory(parse_geom_disks(capture({"geom", "disk", "list"})), parse_label_status(capture({"geom", "label", "status"})),
+                             parse_mounts(capture({"mount"})), parse_zpool_devices(capture({"zpool", "status"})));
+  enrich_from_disks(inv.first);
+  return inv;
 }
 
 int64_t machine_ram() {

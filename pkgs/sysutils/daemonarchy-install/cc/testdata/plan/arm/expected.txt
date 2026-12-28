@@ -79,17 +79,25 @@ Install plan (dry run: nothing has been changed)
 [config]
     33. Configure the system
          write-config esp=daemonarchy-efi, hostname=box, interface=, locale=en_US.UTF-8, network=dhcp, pool=zroot, swap=, target=/mnt, timezone=Europe/Berlin
-    34. Record the crash-report choices (CRASH-001; nothing is filed)
+    34. Leave the first-boot answers (keyboard, locale, ssh) for the running system
+         write-first-boot hostname=box, keyboard=us, locale=en_US.UTF-8, ssh_enable=False, target=/mnt, user=alice
+    35. Record the crash-report choices (CRASH-001; nothing is filed)
          write-crash-settings install_failures=False, platform_success=False, target=/mnt
+    36. Write the installed system's Wi-Fi configuration if the live session joined a network
+         write-wifi country=, hidden=False, mode=dhcp, radio=, ssid=, target=/mnt
+    37. Keep a retained remote-debug grant and host key on the installed system
+         export-debug-grant target=/mnt
 [user]
-    35. Create the accounts
+    38. Create the accounts
          create-accounts root_password=True, target=/mnt
+    39. Set up the recovery console
+         daemonarchy-rescue setup --target /mnt --account alice
 [finish]
-    36. Verify the installed system
+    40. Verify the installed system
          verify-install set=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb, target=/mnt
-    37. Unmount the EFI system partition
+    41. Unmount the EFI system partition
          umount /mnt/boot/efi
-    38. Export the pool
+    42. Export the pool
          zpool export zroot
 
 ! marks a step that erases or changes something that exists now.

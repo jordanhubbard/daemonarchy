@@ -1,0 +1,64 @@
+load("//build/nix:defs.bzl", "nix_pkg")
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"])
+
+# rust-bindgen-cli 0.73.2 (the `bindgen` program) as a reference component: SOURCE.json here, the tree and the crates of its Cargo.lock (fetched by
+# checksum) from build/fetch/source_ref.bzl; one tarball (tree/ and vendor/) for the build action. libclang is loaded at run time (clang-sys "runtime"):
+# a user of bindgen points it at an LLVM's lib directory (LIBCLANG_PATH or --libclang-path), as Chromium's rust_bindgen.gni does.
+alias(
+    name = "archive",
+    actual = "@source_refs//:pkgs_devel_rust_bindgen_cli_archive",
+)
+
+# Built with the in-tree Rust toolchain (//pkgs/lang/rust): cargo build --release --offline --locked against the vendored crates. Staged as /usr/bin/bindgen.
+upstream_build(
+    name = "rust-bindgen-cli",
+    build_system = "custom",
+    cmd = """
+set -eu
+OUT="$(cd "$STAGE_OUT" && pwd)"
+here="$(pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/bindgen-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+export TMPDIR="$W"
+R=""
+for d in $(echo "$TOOL_ROOTS" | tr ':' ' '); do
+  [ -x "$d/usr/bin/cargo" ] && R="$(cd "$d/usr" && pwd)"
+done
+[ -n "$R" ] || { echo "no Rust tool root" >&2; exit 1; }
+T=
+for f in $SRCS; do case $f in */archive.tar.gz) T="$here/$f" ;; esac; done
+[ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
+LC_ALL=C.UTF-8 tar -xzf "$T" -C "$W"
+mkdir -p "$W/tree/.cargo"
+cat >"$W/tree/.cargo/config.toml" <<CFG
+[source.crates-io]
+replace-with = "vendored-sources"
+[source.vendored-sources]
+directory = "$W/vendor"
+[net]
+offline = true
+CFG
+export CARGO_HOME="$W/cargo" LD_LIBRARY_PATH="$R/lib" PATH="$R/bin:$PATH"
+cd "$W/tree"
+cargo build --release --offline --locked -j"${JOBS:-4}" >"$W/build.log" 2>&1 || { tail -40 "$W/build.log"; exit 1; }
+install -d "$OUT/usr/bin" "$OUT/usr/share/doc/rust-bindgen-cli"
+install -m 0555 target/release/bindgen "$OUT/usr/bin/bindgen"
+install -m 0444 LICENSE "$OUT/usr/share/doc/rust-bindgen-cli/"
+""",
+    origin = "devel/rust-bindgen-cli",
+    owner = "rust-bindgen-cli",
+    pname = "rust-bindgen-cli",
+    srcs = [":archive"],
+    stratum = "app",
+    tools = ["//pkgs/lang/rust:rust"],
+    version = "0.73.2",
+)
+
+nix_pkg(
+    name = "rust-bindgen-cli_nix",
+    pkg = ":rust-bindgen-cli",
+)

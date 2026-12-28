@@ -2,7 +2,7 @@
 
 native_cc_tools(name, clang, lld, libs, tools) makes the files
   <name>/bin/clang  <name>/bin/ld.lld  <name>/bin/<llvm tool>  <name>/lib/<shared libraries>
-build/toolchain/native_cc.cc (wrapper.bzl) runs bin/clang with LD_LIBRARY_PATH pointing at lib/ and the linker pinned to bin/ld.lld; the same
+build/toolchain/native_cc.c (wrapper.bzl) runs bin/clang with LD_LIBRARY_PATH pointing at lib/ and the linker pinned to bin/ld.lld; the same
 file, under the names native_ar, native_nm, native_objdump and native_strip, runs the matching llvm tool of bin/. With
 --//build/sysroot:native_cc (the default) the toolchain's compiler, linker, archiver, nm, objdump and strip are those
 wrappers, so the binaries (and every library they load from the tree) are inputs of each compile, link and archive

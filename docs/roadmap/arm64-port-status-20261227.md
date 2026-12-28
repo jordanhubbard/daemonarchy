@@ -1,6 +1,6 @@
 # arm64 port of 1.7: baseline of a real Raspberry Pi 5 and the gap to the monorepo
 
-- **Status:** active (survey; amd64 1.7.0 stays first, aarch64 trails and never blocks it)
+- **Status:** active (survey and progress; amd64 1.7.0 stays first, aarch64 trails and never blocks it)
 - **Scope / notes:** what a working Raspberry Pi 5 runs today (the 1.6.x-era kernel), what the monorepo builds for aarch64, and what is missing for an arm64 base installer image that boots a Pi 5. Evidence is marked **run** (a command was run, on 2026-12-27) or **read** (source read). Nothing here is a result on 1.7 hardware.
 - **Related:** [installer-media.md](installer-media.md), [installer-port-inventory-20261227.md](installer-port-inventory-20261227.md), [linux-driver-loader-spec.md](linux-driver-loader-spec.md), [aarch64.md](../aarch64.md) (1.6.x)
 
@@ -55,16 +55,58 @@ Ordered by what blocks a booting Pi 5 first.
 
 ## 4. Plan and how it is verified
 
-| Step | Deliverable | Verification |
+| Step | Deliverable | State on 2026-12-28 |
 | --- | --- | --- |
-| A | this document | review |
-| B | arm64 loader (`loader.efi` for `efi-app-aarch64`) and `ld-elf.so.1` from monorepo sources, built on an arm farm worker | `bazel build` on `arm64-*` workers; `file` on the PE; provenance list |
-| C | aarch64 set with kernel, `zfs.ko`, loader.conf, skeleton; `installer_image_arm64_base` | build on the farm; manifest SHA-256 |
-| D | the image booted under QEMU `virt` + AAVMF (sparky, native aarch64 host, `/dev/kvm` is `root:kvm 0660`: the user is not in group `kvm`, so TCG is used unless the operator adds the group) through the scripted install of `//tests/installer-media` | serial log of the install and of the installed system's first boot |
-| E | Pi 5 boot environment: ESP content, loader.conf and kernel set for the operator to write; what the operator must look at | operator's report; the Pi itself is only read over ssh (no root there) |
+| A | this document | PR open |
+| B | arm64 loader (`loader.efi`, PE for ARM64) and `ld-elf.so.1` from monorepo sources, built on an arm farm worker | **done, run** (change `review/arm64-boot`): loader boots under AAVMF; rtld runs real FreeBSD arm64 binaries on the worker |
+| C | aarch64 set with kernel, `zfs.ko`, loader.conf, skeleton; `installer_image_arm64_base` | **done, run**: 3326117376 bytes, built on `arm64-cxw` |
+| D | the image booted under QEMU `virt` + AAVMF on sparky (KVM works: `/dev/kvm` has an ACL for the user) through the scripted install | **done, run**: `acceptance --arch aarch64 arm-blank` PASS (install, restart, login, `aarch64`, `zroot` online, Daemonarchy first in BootOrder) |
+| E | Pi 5 boot environment for the operator | prepared, **not run** (see section 6) |
 
-Hardware is the operator's: a result on the Pi is reported as "not verified on hardware" until the operator boots it.
+Gap list status: items 1 (loader), 2 (rtld), 3 (set), 4 (image target) of section 3 are closed in the change above; items 5 to 10 are open. Item 5/6: the QEMU test boots by ACPI like the Pi; nothing has been run in FDT mode, and VideoCore is untested.
 
-## 5. Not done by this change
+## 5. Not done by the survey
 
-This is a survey and plan; no code changed. No device was written, the Pi was not modified (read-only ssh commands: `uname`, `sysctl`, `kldstat`, `kenv`, `devinfo`, `dmesg`, `gpart show`, `pciconf`, `bectl list`, `ls`).
+This part of the document is the survey: no device was written, the Pi was not modified (read-only ssh commands: `uname`, `sysctl`, `kldstat`, `kenv`, `devinfo`, `dmesg`, `gpart show`, `pciconf`, `bectl list`, `ls`).
+
+## 6. Pi 5 boot test: what the operator has to do (nothing here has been run on the Pi)
+
+The monorepo arm64 kernel and loader booted under QEMU `virt` on a Cortex-X925/A725 host (ACPI, GICv3, virtio and NVMe). The Pi differs in what the QEMU run cannot show: the rpi5-uefi firmware (ACPI, `RPIFDN`), the SD controller (`sdhci_acpi`), the xHCI USB controllers, the EFI framebuffer, the PCIe bridge. The test therefore boots the stick and compares with the baseline of section 1; it does not install.
+
+1. **Stick.** The arm64 image is `installer_image_arm64_base.img` (sha256 in its manifest). Writing it to the stick on sparky (`/dev/sdb`) is the operator's or the coordinator's action after the image is confirmed; nothing in this port writes a USB device.
+2. **Do not touch the Pi's SD card.** Leave the SD card in: its ESP carries the firmware (`RPI_EFI.fd`, `config.txt`, the DTB) that starts UEFI, and the stick needs no Pi firmware of its own for this test. Plug the stick into a USB 3 port.
+3. Power on, press Esc at the firmware logo, choose "Boot Manager" and the USB entry (the stick: an `EFI USB Device` that holds `\EFI\BOOT\BOOTAA64.EFI`). A one-time choice from the menu changes no boot order; the firmware may add a boot variable for the stick, as every UEFI machine does.
+4. **Look at**: the loader banner `FreeBSD/arm64 EFI loader, Revision 3.1` and `Load Path: \EFI\BOOT\BOOTAA64.EFI`; the kernel's `acpi0: <RPIFDN RPI5>`, `gic0`, `generic_timer0`, `psci0`, `xhci0/xhci1`, `sdhci_acpi0` and `mmcsd0` lines; `Trying to mount root from ufs:/dev/gpt/DAROOT` (the stick needs `kern.cam.boot_delay=10000`, which the live `loader.conf` sets: if it times out, that value is the first thing to raise); the live session's first dialog "Using Daemonarchy Base" on HDMI and on the serial console. On the live session press Ctrl-C for a shell and run, to compare with section 1: `uname -a; sysctl hw.model hw.ncpu hw.physmem; kldstat; devinfo | head -80; dmesg | grep -iE 'efifb|vt|drm|pcib|nvme|sdhci|xhci|uart'; gpart show -p; pciconf -lv`.
+5. **Do not answer the installer's disk question with the SD card** (`mmcsd0`): cancel at the disk menu. A test install needs a spare disk on the Pi (USB or NVMe) that the operator names; that has not been prepared.
+6. Record: where it stopped if it did (the last line on screen or on the serial line, 115200 8N1 on the UART header), and the `dmesg` of a successful boot.
+
+Expected differences from 1.6.x: the monorepo kernel is the same arm64 `GENERIC` with the same options (a textual comparison of the `options`, `device` and `makeoptions` lines of the baseline `kern.conftxt` against the configuration files of `pkgs/kernel/core/arm64/conf` found only the debug options, which the baseline carries from `std.debug`, and the `MODULES_EXTRA` spelling), the display is the EFI framebuffer, and there is no VideoCore driver (items 5 and 6 of the gap list).
+
+## 7. The arm64 desktop image for a Pi 5 and a Pi 4: plan and risks
+
+Status: plan only. The base image installs and boots under QEMU (section 4); nothing of this section has been run. The desktop closure is being fixed on amd64 by others; the parts below that do not need it are marked.
+
+### What the 1.6.x desktop did, and what 1.7 wants
+1.6.2 ran the Omarchy desktop on the Pi 4 and the Pi 5 from the firmware's framebuffer (`efifb_drm`) with Mesa llvmpipe on the CPU, in ACPI mode (`docs/aarch64.md`). 1.7 wants VideoCore KMS and V3D: the `rpi-videocore` hardware component of `profiles/desktop.manifest.json` (`when: hardware:rpi-videocore`, `aarch64` only) with `linuxdrv_{loader,core,platform_of,drm,rpi_fw}` and the Raspberry Pi OS `vc4.ko`/`v3d.ko`/`drm_{shmem,dma}_helper.ko`, and Mesa `vc4,v3d`.
+
+### Needed, in dependency order
+1. **ACPI or device tree (decides the rest).** `linuxdrv_platform_of` and the VideoCore modules take their devices from OpenFirmware nodes (`of_*`, `platform_driver`, `component`). The Pi 5 and Pi 4 UEFI firmwares of 1.6.x boot in ACPI mode, where FreeBSD has no FDT: the baseline Pi 5 has no `simplebus`, no `vc4` node, and the monorepo's BCM2712 drivers (`bcm2712_pcie`, `bcm2712_mip`, `sdhci_fdt_bcm2712`) are `optional fdt`. So VideoCore cannot probe in ACPI mode. Options: (a) boot both boards in DT mode (a firmware setting in rpi5-uefi and pftf RPi4; the loader passes the board DTB, `/boot/dtb/broadcom/bcm2712-rpi-5-b.dtb` and the BCM2711 one; GENERIC already has `FDT` and the BCM2711 drivers `genet`, `bcm2838_xhci`, `sdhci`); (b) stay in ACPI and have the loader build an FDT for linuxdrv only (large, no precedent); (c) keep the framebuffer and llvmpipe for 1.7.0 (works today, no GPU). Recommendation: Pi 4 in DT mode first (the FreeBSD BCM2711 support is mature and in the kernel); Pi 5 stays ACPI + framebuffer for 1.7.0 and moves to DT mode as a separate, hardware-tested step.
+2. **Boot-time DT mode test, no desktop needed (can be done now).** Boot the base image on the Pi 4 and the Pi 5 with the firmware in DT mode: does the loader (`LOADER_FDT_SUPPORT`, built and linked, never run) find and pass the DTB, does the kernel attach `simplebus`, the SD/USB/Ethernet drivers, the framebuffer (`simplefb`)? This is an operator test (firmware setting, stick); a QEMU `virt` boot in DT mode (`-machine virt,acpi=off`, which AAVMF passes a DTB for) can check the loader's FDT path first and is done by the same `acceptance` tool with one more flag.
+3. **Board detection (no desktop needed).** Nothing evaluates `when: hardware:rpi-videocore` (no `when` handling in `pkgs/sysutils/daemonarchy-install/cc/manifests.cc`) and the hardware probe (slice E, `daemonarchy-hwprobe`) lists "Raspberry Pi board" but is not written. Needed: board id from the ACPI `RPIFDN` OEM id / SMBIOS or the DT `compatible` (`raspberrypi,5-model-b`, `raspberrypi,4-model-b`), and the installer's component selection honouring `when`.
+4. **Board firmware on the ESP (no desktop needed).** The Pi 4 needs `start4.elf`, `fixup4.dat`, `config.txt`, `RPI_EFI.fd`, the BCM2711 DTBs and overlays (pftf RPi4 v1.53, 16 files, `docs/aarch64.md`); the Pi 5 needs `RPI_EFI.fd`, `config.txt`, `bcm2712-rpi-5-b.dtb` (rpi5-uefi v0.3). They are fetched, pinned upstream release files (the prebuilt exception register), not built. Needed: a pinned fetch rule per board, extra ESP files in `installer_image` (arch aarch64, board) and the installer's plan copying them to the installed ESP (today `plan.cc` writes only `EFI/BOOT/BOOTAA64.EFI`). Without this a Pi 4 stick stops at "Firmware not found"; a Pi 5 with the SD card's firmware boots the stick as in section 6. Two images, as in 1.6.x (`pi4`/generic and `pi5`), or one image with both sets of files (the firmware picks what it reads).
+5. **VideoCore firmware and the `.deb` exception.** `vc4`/`v3d` come from a fetched Raspberry Pi OS `linux-image` `.deb` pinned by SHA-256, extracted without compiling (`//pkgs/drivers-gpu/rpi-videocore-linux`), a documented exception; the 1-2 day kbuild port that replaces it is deferred. Also needed: the VideoCore firmware blobs the modules load through `request_firmware` (Pi 4 `vc4` needs none for KMS; V3D none; the Pi 5 mailbox firmware interface is `linuxdrv_rpi_fw`, no blob). Check the `.deb` for firmware paths before claiming that.
+6. **linuxdrv on real hardware.** The spec says bare-metal Pi 4 and Pi 5 qualification is open: the tests are user-space relocation and execution tests (`rpi_videocore_binary_test`). First hardware step is loading `drm_shmem_helper.ko`, `drm_dma_helper.ko`, then `vc4.ko` and `v3d.ko` by hand on a DT-mode Pi 4 from the base image plus the `rpi-videocore` packages, looking at `dmesg`, `/dev/dri/card0`, `renderD128` (operator test; needs steps 1 to 5 only, not the desktop).
+7. **The desktop closure and Mesa.** `//pkgs/graphics/mesa` with `vc4,v3d` (`kmsro`), Hyprland, Aquamarine and the rest of the desktop set on aarch64: the desktop manifest drops some packages on aarch64 (`no aarch64 package`), the amd64 closure is being fixed by others; the arm set must be rebuilt after that (the arm world cache is warm: a rebuild after a manifest change is minutes, section 4). Not started here.
+
+### Risks
+- **DT mode on the Pi 5 is untested end to end**: RP1 (Ethernet, USB, GPIO) sits behind the BCM2712 PCIe root complex; `bcm2712_pcie` has never run on hardware. If it does not attach, the Pi 5 in DT mode has no wired network and maybe no USB keyboard. ACPI mode (what the operator's Pi runs) has USB through generic xHCI.
+- **linuxdrv is unproven on a real BCM2711/BCM2712**: the x18/`sp_el0` isolation and the 4K-page rule were tested in user space only; a crash in a loaded Linux module panics the kernel. Load by hand first, never at boot, until it has survived.
+- **The `.deb` pin** ties the driver to Linux 6.12.96 `rpt-rpi-v8`; the loader rejects the 16K-page `rpt-rpi-2712` build. A Pi 5 kernel module set from a different tree is not usable.
+- **Firmware redistribution**: the pftf and rpi5-uefi release files and the Raspberry Pi firmware have their own licences; the exception register has to name them and the image must carry their licence files (1.6.x did).
+- **Pi 4 EEPROM**: needs a current EEPROM and USB-boot enabled; not something the image can fix.
+- **Debug kernel**: the monorepo `GENERIC` carries WITNESS/INVARIANTS (another agent is turning these off in the release configs); a debug kernel on a Pi is slow enough to matter for a desktop.
+- **QEMU cannot show any of the hardware-specific parts**: every item above except the loader's FDT path is an operator test, and is reported as "not verified on hardware" until then.
+
+### What can be done now without the desktop closure
+Steps 2 (QEMU DT-mode check of the loader), 3 (board detection and `when`), and 4 (pinned firmware fetch, ESP files in the image, the plan copying them). Steps 1, 5 and 6 need the operator's boards. Step 7 waits for amd64.
+

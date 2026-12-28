@@ -63,3 +63,11 @@ exports_files([
 
 # installed into /etc by //pkgs/core/etc:etc_system_install (installer media, docs/roadmap/installer-media.md)
 exports_files(["dhclient.conf"], visibility = ["//visibility:public"])
+
+# NET-002 (//pkgs/net/daemonarchy-net): the hooks that hand every lease to `daemonarchy-net netselect`, and its devd rule. Installed by
+# //pkgs/core/etc:etc_system_install as /etc/dhclient-enter-hooks, /etc/dhclient-exit-hooks and /etc/devd/daemonarchy-netselect.conf.
+exports_files([
+    "dhclient-enter-hooks",
+    "dhclient-exit-hooks",
+    "daemonarchy-netselect.conf",
+], visibility = ["//visibility:public"])

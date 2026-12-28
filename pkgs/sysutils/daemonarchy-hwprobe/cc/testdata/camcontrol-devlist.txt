@@ -1,0 +1,10 @@
+scbus0 on ahcich0 bus 0:
+<>                                 at scbus0 target -1 lun ffffffff ()
+scbus1 on ahcich1 bus 0:
+<WDC WD10SPSX-60A6WT0 01.01A01>    at scbus1 target 0 lun 0 (pass0,ada0)
+<>                                 at scbus1 target -1 lun ffffffff ()
+scbus2 on nvme0 bus 0:
+<KBG50ZNV256G KIOXIA HP01AN00>     at scbus2 target 0 lun 1 (pass1,nda0)
+<>                                 at scbus2 target -1 lun ffffffff ()
+scbus-1 on xpt0 bus 0:
+<>                                 at scbus-1 target -1 lun ffffffff (xpt0)

@@ -19,6 +19,7 @@
 #include <sys/taskqueue.h>
 
 #include "apple_bce.h"
+#include "apple_bce_vhci_ring.h"
 
 /* Forward declaration  -- full USB headers included only in .c file */
 struct usb_bus;
@@ -37,17 +38,6 @@ struct usb_xfer;
 #define BCE_VHCI_EVT_QUEUE_EL	256
 #define BCE_VHCI_EVT_PENDING	32
 #define BCE_VHCI_TQ_EL		32	/* Transfer queue elements */
-#define BCE_VHCI_XFER_BUFSZ	4096	/* DMA buffer per transfer queue */
-
-/*
- * VHCI message format (16 bytes, matches firmware protocol).
- */
-struct bce_vhci_message {
-	uint16_t	cmd;
-	uint16_t	status;
-	uint32_t	param1;
-	uint64_t	param2;
-} __packed;
 
 /*
  * VHCI command IDs.
@@ -113,16 +103,6 @@ enum bce_vhci_endpoint_state {
 	BCE_VHCI_ENDP_ACTIVE	= 0,
 	BCE_VHCI_ENDP_PAUSED	= 1,
 	BCE_VHCI_ENDP_STALLED	= 2,
-};
-
-/*
- * Control transfer state machine.
- */
-enum bce_vhci_ctrl_state {
-	BCE_VHCI_CTRL_IDLE	= 0,
-	BCE_VHCI_CTRL_SETUP	= 1,	/* Awaiting setup XFER_REQ */
-	BCE_VHCI_CTRL_DATA	= 2,	/* Awaiting data XFER_REQ */
-	BCE_VHCI_CTRL_STATUS	= 3,	/* Awaiting CTRL_XFER_STATUS */
 };
 
 /*
@@ -203,7 +183,10 @@ struct bce_vhci_transfer_queue {
 	uint32_t		paused_by;
 	int			active;		/* Queues created with FW */
 	int			stalled;
+	int			cancel_pending;	/* Async pause+flush+resume */
 	int			dma_inflight;	/* DMA pending */
+	uint32_t		xfer_offset;	/* Bytes completed in xfer */
+	uint32_t		xfer_chunk_len;	/* Current DMA slice length */
 	int			create_pending;	/* Deferred ep create */
 	struct usb_endpoint_descriptor *create_edesc;
 	struct usb_xfer		*create_xfer;	/* Deferred xfer */
@@ -228,9 +211,8 @@ struct bce_vhci_transfer_queue {
 	/* Queued transfer waiting for active_xfer to finish */
 	struct usb_xfer		*pending_xfer;
 
-	/* Deferred firmware event (TRANSFER_REQUEST arrives before xfer) */
-	int			evt_pending;
-	struct bce_vhci_message	evt_saved;
+	/* Deferred firmware events (TRANSFER_REQUEST arriving early) */
+	struct bce_vhci_evt_fifo evt_fifo;
 };
 
 /*

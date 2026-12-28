@@ -6,6 +6,7 @@
 #include <sstream>
 #include <stdexcept>
 
+#include "pkgs/sysutils/daemonarchy-trace/trace.h"
 #include "system/farmd-cpp/client.hpp"
 
 namespace dinst {
@@ -69,7 +70,11 @@ int run_job(JobBackend &b, const JobSpec &s, FILE *out, FILE *err) {
     int n = last ? last->n + 1 : 1;
     std::string id = b.submit(s.kind, args, s.job, n);
     fprintf(out, "job %s attempt %d submitted as %s\n", s.job.c_str(), n, id.c_str());
-    return status_of(b.attach(id), s.job, out, err);
+    dtrace::Trace tr = dtrace::Trace::from_env();   // the live session's trace, when it keeps one (DAEMONARCHY_TRACE_FILE): the job key and attempt are fixed labels
+    tr.event("job_submit", {dtrace::Field::s("job", s.job), dtrace::Field::i("attempt", n)});
+    int rc = status_of(b.attach(id), s.job, out, err);
+    tr.event("job_end", {dtrace::Field::s("job", s.job), dtrace::Field::i("attempt", n), dtrace::Field::i("status", rc)});
+    return rc;
   } catch (const std::exception &e) {
     fprintf(err, "job %s: %s\n", s.job.c_str(), e.what());
     return 1;

@@ -1,3 +1,4 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
 load("//pkgs/drivers:kmod.bzl", "kmod")
 
 kmod(
@@ -19,4 +20,19 @@ kmod(
         "pci_if": "dev/pci/pci_if.m",
     },
     archs = ["amd64"],
+)
+
+cc_test(
+    name = "apple_bce_vhci_test",
+    size = "small",
+    srcs = [
+        "apple_bce_vhci_test.c",
+        "//pkgs/kernel/core:dev/apple_bce/apple_bce_vhci_ring.h",
+    ],
+    copts = [
+        "-I.",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
 )
