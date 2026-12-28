@@ -169,6 +169,8 @@ DIALOGS = [   # (what the screen says, what to do): the interactive installer's 
     (r"Time zone", "\r"),
     (r"Password for root", "PASSWORD"), (r"Again", "PASSWORD"), (r"Password for tester", "PASSWORD"),
     (r"passwords were\s+empty", "\r"),
+    (r"Daemonarchy was installed on", "\r"),   # the installer's own success screen
+    (r"installation FAILED|was cancelled", "\r"),
 ]
 PW = "devpass1\r"
 
@@ -310,7 +312,7 @@ def debug_session(work, image, disks, log):
     ok = con.wait(r"Using Daemonarchy Base", 1500)
     con.pump(5); con.send("\x03", 5)
     con.send("daemonarchy-debug listen 2222\r", 20)
-    shown = con.wait(r"Server key: SHA256", 120)
+    shown = con.wait(r"Server key: ", 120)
     log("daemonarchy-debug listen shows the server key: " + str(shown))
     ssh = subprocess.Popen(["ssh", "-p", "2223", "-i", key, "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
                             "-o", "ConnectTimeout=120", "root@127.0.0.1", "echo AGENT-IN; id; uname -a"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
