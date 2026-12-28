@@ -219,7 +219,7 @@ struct Machine {
     auto end = Clock::now() + std::chrono::milliseconds((int)(secs * 1000));
     while (Clock::now() < end) {
       pollfd p{fd, POLLIN, 0};
-      if (poll(&p, 1, 100) > 0) { char b[65536]; ssize_t n = read(fd, b, sizeof b); if (n > 0) buf.append(b, (size_t)n); else if (n == 0) return; }
+      if (poll(&p, 1, 100) > 0) { char b[65536]; ssize_t n = read(fd, b, sizeof b); if (n > 0) buf.append(b, (size_t)n); }
     }
   }
   void send(const std::string &s, double delay = 1.5) { if (write(fd, s.data(), s.size()) < 0) {} pump(delay); }
@@ -441,7 +441,7 @@ bool run_install_case(const std::string &image, const std::string &base, const s
     CHECK(r, rc == 1, "the installer reported INSTALL SUCCEEDED");
     if (rc != 1) return false;
     m.send("\r", 5);   // "press Enter to restart"
-    for (int i = 0; i < 300 && m.alive(); i++) m.pump(1);
+    for (auto until = Clock::now() + std::chrono::seconds(300); Clock::now() < until && m.alive();) { m.pump(0.5); std::this_thread::sleep_for(std::chrono::milliseconds(500)); }
     CHECK(r, !m.alive(), "the machine restarted by itself after the installer");
   }
   auto order = boot_order(f.nvram);
