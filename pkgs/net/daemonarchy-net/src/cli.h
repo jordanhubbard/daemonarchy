@@ -4,6 +4,7 @@
 //   daemonarchy-net addresses            one "ADDRESS INTERFACE" line per IPv4 endpoint that is up (what `daemonarchy-debug listen` shows); exit 1 if none
 //   daemonarchy-net wifi save|restore    keep the active personal/open Wi-Fi profile with the debug grant, or bring it back
 //   daemonarchy-net wifi scan|join SSID  scan, or join without screens (password from --psk-file or DAEMONARCHY_WIFI_PSK)
+//   daemonarchy-net wifi config SSID     print the installed system's wpa_supplicant.conf; `wifi rcconf RADIO [--country CC]` prints its rc.conf lines
 //   daemonarchy-net status | report      what bring-up found; the plain-language report
 //   daemonarchy-net firmware             what firmware the kernel asked for and could not get; put media copies in place and retry
 //   daemonarchy-net netselect lease IF REASON STATUS ADDR GATEWAY "DNS..." "SEARCH..." | link-down IF | elect | status | unpin    (dhclient hooks, devd)

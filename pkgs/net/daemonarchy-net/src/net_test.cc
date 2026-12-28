@@ -773,6 +773,19 @@ static void test_cli() {
   CHECK_EQ(cli_main({"up", "--country", "de"}, h, p, out, err), (int)kUsage);
   CHECK_EQ(cli_main({"t2link", "rc-vars"}, h, p, out, err), 0);
   CHECK_EQ(cli_main({"t2link", "is", "em0"}, h, p, out, err), (int)kFailed);
+  {
+    std::ostringstream o3, e3;
+    mkdirs(p.state);
+    write_atomic(p.state + "/psk", "hunter2hunter2\nignored\n");
+    CHECK_EQ(cli_main({"wifi", "config", "Home Net", "--psk-file", p.state + "/psk", "--country", "DE"}, h, p, o3, e3), 0);
+    CHECK_EQ(o3.str(), "ctrl_interface=DIR=/var/run/wpa_supplicant GROUP=wheel\nupdate_config=0\ncountry=DE\nnetwork={\n\tssid=486f6d65204e6574\n\tkey_mgmt=WPA-PSK WPA-PSK-SHA256 SAE\n\tieee80211w=1\n\tpsk=\"hunter2hunter2\"\n}\n");
+    std::ostringstream o4, e4;
+    CHECK_EQ(cli_main({"wifi", "rcconf", "rtw880", "--country", "DE"}, h, p, o4, e4), 0);
+    CHECK_EQ(o4.str(), "wlans_rtw880=\"wlan0\"\nifconfig_wlan0=\"WPA DHCP\"\ncreate_args_wlan0=\"country DE\"\n");
+    std::ostringstream o5, e5;
+    CHECK_EQ(cli_main({"wifi", "config", "Home Net", "--psk-file", p.state + "/missing"}, h, p, o5, e5), 0);  // open network: no password
+    CHECK(o5.str().find("key_mgmt=NONE") != std::string::npos);
+  }
   Answers a;
   CHECK(parse_answers("net_mode=wifi\nnet_if=rtw880\nwifi_ssid=Home\\ Net\nwifi_psk=hunter2hunter2\nwifi_hidden=true\nnet_dns=1.1.1.1,9.9.9.9\nwifi_country=DE\n", &a));
   CHECK(a.mode == "wifi" && a.ifc == "rtw880" && a.wifi.ssid == "Home Net" && a.wifi.psk == "hunter2hunter2" && a.wifi.hidden && a.dns == "1.1.1.1,9.9.9.9" && a.wifi.country == "DE");

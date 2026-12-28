@@ -77,7 +77,7 @@ const char *kUsageText =
     "usage: daemonarchy-net up [--interactive] [--bsddialog|--plain] [--mode dhcp|static|wifi] [--if IF] [--addr A/N] [--gw G] [--dns S,S]\n"
     "                          [--ssid NAME] [--psk-file FILE] [--hidden] [--bssid MAC] [--country CC] [--answers FILE] [--record FILE]\n"
     "       daemonarchy-net addresses | status | report | firmware\n"
-    "       daemonarchy-net wifi save|restore|scan|join SSID\n"
+    "       daemonarchy-net wifi save|restore|scan|join SSID|config SSID|rcconf RADIO\n"
     "       daemonarchy-net netselect lease|link-down|elect|status|unpin ...\n"
     "       daemonarchy-net t2link is|list|rc-vars|attach|configure|status ...\n";
 
@@ -142,6 +142,29 @@ int cmd_wifi(const std::vector<std::string> &args, const Opts &o, Host &h, const
     std::string e = v == "save" ? w.save() : w.restore();
     if (!e.empty()) { err << "daemonarchy-net: " << e << "\n"; return kFailed; }
     out << (v == "save" ? "Wi-Fi profile retained with the debug grant.\n" : "Wi-Fi recovery requested. Check WPA and DHCP status before relying on this address.\n");
+    return kOk;
+  }
+  if (v == "config" && o.pos.size() == 2) {
+    // For the installer: the wpa_supplicant.conf of the installed system (the desktop's Wi-Fi panel joins and forgets through wpa_cli, hence the group).
+    Profile pr;
+    pr.ssid = o.pos[1];
+    pr.psk = read_psk(o);
+    pr.hidden = o.flags.count("--hidden") > 0;
+    if (o.kv.count("--bssid")) pr.bssid = o.kv.at("--bssid");
+    if (o.kv.count("--country")) pr.country = o.kv.at("--country");
+    std::string why = check_profile(pr);
+    if (!why.empty()) { err << "daemonarchy-net: " << why << "\n"; return kFailed; }
+    out << wpa_config(pr, "DIR=/var/run/wpa_supplicant GROUP=wheel");
+    return kOk;
+  }
+  if (v == "rcconf" && o.pos.size() == 2 && valid_ifname(o.pos[1])) {
+    // The rc.conf lines that bring the radio up on the installed system.
+    out << "wlans_" << o.pos[1] << "=\"wlan0\"\nifconfig_wlan0=\"WPA DHCP\"\n";
+    auto c = o.kv.find("--country");
+    if (c != o.kv.end()) {
+      if (!valid_country(c->second)) { err << "daemonarchy-net: the country is two capital letters, like US or DE\n"; return kFailed; }
+      out << "create_args_wlan0=\"country " << c->second << "\"\n";
+    }
     return kOk;
   }
   Bringup b(h, p);
