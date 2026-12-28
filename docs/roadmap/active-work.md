@@ -25,8 +25,10 @@ records macOS Qt application execution only. The
 adds successful standalone Qt builds, demo tests, actual Hyprland rendering and
 BCE/uvideo module builds. Real camera capture fails: Qt cannot start its stream,
 and direct V4L2 streaming receives no frames after successful negotiation. The
-branch must remain unmerged until that hardware failure is resolved; the demo
-generator is not camera acceptance. Full product-package and PipeWire/libudev
+branch was merged on 2026-12-28 (#1196) at the operator's order for the
+desktop install trials, with the camera NOT working and not hardware-verified:
+the real-camera gate still fails until the hardware failure is resolved; the
+demo generator is not camera acceptance. Full product-package and PipeWire/libudev
 runtime qualification remain open. The existing BOOT-001 roadmap dependency
 error still blocks the LitAI authority and receipt gates. The accompanying
 [T2 speaker/jack investigation](apple-t2-audio.md) confirms an unbound Apple audio
