@@ -194,7 +194,7 @@ Json interview(Prompter &p, const std::vector<Disk> &disks, const std::vector<Pr
     free.push_back({d.name, d.name + "  " + sz + " GiB  " + d.model});
   }
   if (free.empty()) throw Cancelled("no disk is free to install on (every disk is mounted, in a pool, or the install medium)");
-  std::string disk = p.choose("Install on which disk? It will be ERASED", free);
+  std::string disk = p.choose("Install on which WHOLE DISK? Every partition on it, including any other operating system, will be ERASED. The installer makes its own EFI system partition on that disk and puts its boot entry first in the firmware's boot order", free);
   std::string typed = p.ask("Type the disk name (" + disk + ") to confirm that everything on it will be erased");
   std::string host = p.ask("Host name", "daemonarchy");
   std::string user = p.ask("Your account name");

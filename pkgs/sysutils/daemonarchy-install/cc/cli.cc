@@ -136,7 +136,7 @@ static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *e
   std::vector<std::string> sources, trusted_keys;
   std::string save_config;
   bool bsddialog = false;
-  std::string config_path, catalog, manifest, disks_path, arch = machine_arch(), altroot, events = "-", medium = "/", state = "/tmp/daemonarchy-install-state.json";
+  std::string log_file = "/var/log/daemonarchy-install.log", config_path, catalog, manifest, disks_path, arch = machine_arch(), altroot, events = "-", medium = "/", state = "/tmp/daemonarchy-install-state.json";
   int64_t ram_mib = 0;
   bool dry_run = false, resume = false, keep = false, rollback = false;
   bool allow_unsigned_dev = false;   // interactive: install an unsigned development set (a development medium; the plan says so)
@@ -165,6 +165,7 @@ static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *e
       else if (f == "--ram-mib") { std::string v = p.value(f); ram_mib = std::stoll(v); forward.insert(forward.end(), {f, v}); }
       else if (f == "--altroot") { altroot = p.value(f); forward.insert(forward.end(), {f, altroot}); }
       else if (f == "--events") events = p.value(f);
+      else if (f == "--log") { log_file = p.value(f); forward.insert(forward.end(), {f, log_file}); }
       else if (f == "--medium") { medium = p.value(f); forward.insert(forward.end(), {f, medium}); }
       else if (f == "--state") { state = p.value(f); forward.insert(forward.end(), {f, state}); }
       else if (f == "--keep-on-failure") { keep = true; forward.push_back(f); }
@@ -260,13 +261,12 @@ static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *e
         if (!ok) throw std::runtime_error("cannot write " + save_config);
       }
       if (!valid_job_key(job_key)) throw std::runtime_error("--job wants [A-Za-z0-9._-], 64 characters at most");
-      std::string t = plan_text(plan);
-      fwrite(t.data(), 1, t.size(), out);
+      fprintf(out, "Installing %s on %s. The verbose log is %s.\n", plan.profile.id.c_str(), plan.disk.c_str(), log_file.c_str());
       JobSpec js;
       js.verb = "install";
       js.job = job_key;
       js.rollback = rollback;
-      js.args = {"--config", save_config};
+      js.args = {"--config", save_config, "--events", log_file + ".events"};   // the stage events go to a file beside the log; the console gets the summary
       js.args.insert(js.args.end(), forward.begin(), forward.end());
       auto backend = open_backend(job_endpoint, job_token_file);
       int rc = run_job(*backend, js, out, err);
@@ -291,7 +291,10 @@ static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *e
     ctx.medium_root = medium;
     ctx.state_path = state;
     ctx.keep_on_failure = keep;
-    ctx.log = [err](const std::string &m) { fprintf(err, "%s\n", m.c_str()); };
+    // The verbose log (every step and every line a step says) goes to a file; the console gets the short stage-by-stage account and the failure.
+    FILE *vlog = fopen(log_file.c_str(), "a");
+    ctx.log = [vlog, err](const std::string &m) { if (vlog) { fprintf(vlog, "%s\n", m.c_str()); fflush(vlog); } else fprintf(err, "%s\n", m.c_str()); };
+    ctx.summary = [err](const std::string &m) { fprintf(err, "%s\n", m.c_str()); };
     int rc = 0;
     install_cancel_handlers();   // SIGTERM (farmd's cancel) and SIGINT end the running step and leave a journal that --resume or --rollback reads
     try {
