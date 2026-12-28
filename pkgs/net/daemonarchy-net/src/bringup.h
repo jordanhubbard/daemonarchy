@@ -105,6 +105,7 @@ class Bringup {
   void begin(const std::string &step);
   void say(const std::string &line);
   int run(const std::string &step, const std::string &label, const std::function<int()> &fn);
+  NetSelect netselect();
   LeaseRec probe(const std::string &ifc);
   LeaseRec record(const std::string &ifc, const std::string &leasefile, const std::string &source, const std::string &link);
   int score(const std::string &ifc) const;

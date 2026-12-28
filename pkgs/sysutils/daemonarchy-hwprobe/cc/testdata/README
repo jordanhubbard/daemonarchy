@@ -1,12 +1,2 @@
-Fixtures captured read-only from the HP All-in-One Desktop 24-cb1xxx (Ryzen 3 5425U, hpbsd) on 2026-12-28 with the stock tools:
-pciconf -lv, geom disk list, camcontrol devlist -v, nvmecontrol devlist, gpart show -p, and the smbios.* kenv lines (serial number and uuid removed).
-On that machine nda0 (KIOXIA KBG50ZNV256G NVMe, 238 GiB) holds Windows (efi, ms-reserved, ms-basic-data, ms-recovery) and ada0 (WDC WD10SPSX, 932 GiB SATA)
-holds Daemonarchy (efi, freebsd-swap, freebsd-zfs). The tests read the text parsers from these files; the disk contents are read from small images built in
-hwprobe_test.cc with the same kind of layout, because the real disks are not part of the repository.
-
-hwprobe-hp-aio-real.json is the output of the first build of daemonarchy-hwprobe run on that machine (read-only, as root, disk serial numbers removed).
-It matched the machine: UEFI, Secure Boot variable present with value 0 (off) and SetupMode 0, TPM 2.0 in CRB mode, RTL8111 Ethernet, RTL8821CE Wi-Fi,
-Barcelo GPU resolved to amdgpu (not in the legacy table), nda0 as NVMe with namespace nvme0ns1 and ada0 as SATA 7200 rpm, both partition tables exactly as
-gpart shows them, nda0 flagged as holding Windows and ada0 as Daemonarchy. Three things it got wrong, fixed afterwards and covered by hwprobe_test.cc: the
-Windows recovery partition was described as an NTFS volume, the HP vendor directory on the EFI partition was reported as "Linux or other (HP)", and
-Daemonarchy was listed twice under two spellings.
+Synthetic fixtures in the format the FreeBSD tools print, modelled on the HP All-in-One 24-cb1xxx configuration (Ryzen 3 5425U, KIOXIA NVMe holding
+Windows, WD SATA disk). They are NOT captured from that machine; replace them with the real output of `daemonarchy-hwprobe` runs when it is available.

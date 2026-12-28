@@ -214,6 +214,8 @@ static void test_dhcp_primary_and_dns() {
   CHECK(b.report({"dhcp"}).find("ue1: address 172.20.10.4, gateway 172.20.10.1") != std::string::npos);
   CHECK_EQ(b.get("clock"), "usable");
   CHECK_EQ(Kv(p.run + "/pin").get("primary"), "em0");
+  // every usable link is a netselect candidate, whether or not the dhclient hooks recorded it
+  CHECK(file_exists(p.run + "/cand.em0") && file_exists(p.run + "/cand.ue1") && !file_exists(p.run + "/cand.em2"));
   auto r = b.ranked();
   CHECK(r.size() == 2 && r[0] == "em0" && r[1] == "ue1");
 }
@@ -372,6 +374,23 @@ static void test_netselect_classes() {
   CHECK_EQ(ns.candidate("em2", "status"), "gone");
   CHECK_EQ(ns.lease("em0;rm", "BOUND", "0", "1.2.3.4", "", "", ""), 1);
   CHECK_EQ(ns.lease("em2", "BOUND", "0", "not-an-address", "", "", ""), 0);
+}
+
+static void test_netselect_admin_down() {
+  // `ifconfig em0 down`: no LINK_DOWN event, the address stays and the status line still says active; the interface must still stop being a candidate.
+  NsEnv e;
+  e.iface("em0", "192.168.1.20", "192.168.1.1");
+  e.iface("em1", "10.0.0.5", "10.0.0.1");
+  auto ns = e.ns();
+  ns.lease("em0", "BOUND", "0", "192.168.1.20", "192.168.1.1", "192.168.1.1", "");
+  ns.lease("em1", "BOUND", "0", "10.0.0.5", "10.0.0.1", "10.0.0.1", "");
+  CHECK(ns.pin("em0", {}, ""));
+  CHECK_EQ(ns.owner(), "em0");
+  e.h.ifs["em0"].up = false;   // flags lose UP, status stays active
+  e.h.route_gw.clear(); e.h.route_if.clear();  // the kernel drops its routes
+  ns.elect();                  // what the routing-socket watcher does
+  CHECK_EQ(ns.owner(), "em1");
+  CHECK_EQ(e.h.route_gw, "10.0.0.1");
 }
 
 static void test_netselect_pin_and_foreign_route() {
@@ -850,6 +869,7 @@ int main() {
   run_test("test_static_and_clock", test_static_and_clock);
   run_test("test_netselect_election", test_netselect_election);
   run_test("test_netselect_classes", test_netselect_classes);
+  run_test("test_netselect_admin_down", test_netselect_admin_down);
   run_test("test_netselect_pin_and_foreign_route", test_netselect_pin_and_foreign_route);
   run_test("test_netselect_t2_never_candidate", test_netselect_t2_never_candidate);
   run_test("test_t2link", test_t2link);
