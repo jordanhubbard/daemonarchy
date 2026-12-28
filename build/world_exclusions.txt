@@ -36,3 +36,13 @@
 //build/closure:check_targets  # repository maintainer check (default manifest entries have a target): a build-time tool, not shipped
 //pkgs/lang/lua:lua54_interp  # optional component: lua54 interpreter (libedit), ships with lua54_root
 //pkgs/boot/stand/efi/loader:loader_lua.sym  # stand/efi/loader: the loader with symbols; loader.efi is the installed file (comp_stand.bzl)
+//pkgs/kernel/linuxdrv/loader:linuxdrv_module_audit  # manual T2 qualification: non-executing audit of an external Linux module (PR 1197); no package or autoload
+//pkgs/linux-compat/linuxdrv_pci:linuxdrv_pci  # T2 stack: native PCI bridge, manual and unpackaged until the T2 packaging change (PR 1197)
+//pkgs/linux-compat/linuxdrv_alsa:linuxdrv_alsa  # T2 stack: native ALSA/PCM bridge, manual and unpackaged until the T2 packaging change (PR 1197)
+//pkgs/linux-compat/linuxdrv_loader:linuxdrv_debugfs  # T2 stack: read-only debugfs provider, manual (PR 1197)
+//pkgs/linux-compat/linuxdrv_loader:linuxdrv_usb  # T2 stack: USB HCD bridge, manual, kept out of any image (PR 1197)
+//pkgs/linux-compat/linuxdrv_loader:linuxdrv_vm  # T2 stack: VMA/pager provider, manual (PR 1197)
+//pkgs/linux-compat/linuxdrv_loader:linuxdrv_t2_hardware  # manual physical T2 harness kmod: never packaged or autoloaded (PR 1197)
+//pkgs/linux-compat/linuxdrv_loader:linuxdrv_t2_audit  # manual T2 audit kmod, test-only (PR 1197)
+//pkgs/linux-compat/linuxdrv_loader:linuxdrv_native_test  # manual in-kernel test module (PR 1197)
+//pkgs/linux-compat/linuxdrv_loader:linuxdrv_*_test  # manual in-kernel fixtures of the linuxdrv native qualification (PR 1197)
