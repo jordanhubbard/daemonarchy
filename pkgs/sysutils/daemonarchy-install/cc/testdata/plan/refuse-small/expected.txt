@@ -15,87 +15,87 @@ Install plan (dry run: nothing has been changed)
          capacity-check disk=ada0, size=21474836480
   !  3. Erase the partition table of ada0
          sh -c 'if gpart show "$1" >/dev/null 2>&1; then gpart destroy -F "$1"; fi' gpart-destroy ada0
-     2. Create a GPT on ada0
+     4. Create a GPT on ada0
          gpart create -s gpt ada0
-     3. Add partition 1 (efi)
+     5. Add partition 1 (efi)
          gpart add -i 1 -t efi -a 1m -l daemonarchy-efi -s 1024m ada0
-     4. Add partition 2 (freebsd-swap)
+     6. Add partition 2 (freebsd-swap)
          gpart add -i 2 -t freebsd-swap -a 1m -l daemonarchy-swap -s 4096m ada0
-     5. Add partition 3 (freebsd-zfs)
+     7. Add partition 3 (freebsd-zfs)
          gpart add -i 3 -t freebsd-zfs -a 1m -l daemonarchy-zfs ada0
-     6. Format the EFI system partition
+     8. Format the EFI system partition
          newfs_msdos -F 32 -c 1 -L DAEMONARCHY /dev/ada0p1
-     7. Create the ZFS pool zroot
+     9. Create the ZFS pool zroot
          zpool create -f -o altroot=/mnt -o autoexpand=on -o ashift=12 -O compression=lz4 -O atime=off -O mountpoint=none -O canmount=off zroot /dev/ada0p3
-    8. Create zroot/ROOT
+    10. Create zroot/ROOT
          zfs create -u -o mountpoint=none -o canmount=off zroot/ROOT
-    9. Create zroot/ROOT/default
+    11. Create zroot/ROOT/default
          zfs create -u -o mountpoint=/ -o canmount=noauto zroot/ROOT/default
-    10. Create zroot/nix
+    12. Create zroot/nix
          zfs create -u -o mountpoint=/nix -o canmount=on zroot/nix
-    11. Create zroot/home
+    13. Create zroot/home
          zfs create -u -o mountpoint=/home -o canmount=on zroot/home
-    12. Create zroot/tmp
+    14. Create zroot/tmp
          zfs create -u -o mountpoint=/tmp -o canmount=on -o setuid=off zroot/tmp
-    13. Create zroot/var
+    15. Create zroot/var
          zfs create -u -o mountpoint=/var -o canmount=off zroot/var
-    14. Create zroot/var/log
+    16. Create zroot/var/log
          zfs create -u -o mountpoint=/var/log -o canmount=on -o exec=off -o setuid=off zroot/var/log
-    15. Create zroot/var/tmp
+    17. Create zroot/var/tmp
          zfs create -u -o mountpoint=/var/tmp -o canmount=on -o setuid=off zroot/var/tmp
-    16. Make zroot/ROOT/default the boot environment
+    18. Make zroot/ROOT/default the boot environment
          zpool set bootfs=zroot/ROOT/default zroot
-    17. Mount the boot environment
+    19. Mount the boot environment
          zfs mount zroot/ROOT/default
-    18. Mount zroot/nix
+    20. Mount zroot/nix
          zfs mount zroot/nix
-    19. Mount zroot/home
+    21. Mount zroot/home
          zfs mount zroot/home
-    20. Mount zroot/tmp
+    22. Mount zroot/tmp
          zfs mount zroot/tmp
-    21. Mount zroot/var/log
+    23. Mount zroot/var/log
          zfs mount zroot/var/log
-    22. Mount zroot/var/tmp
+    24. Mount zroot/var/tmp
          zfs mount zroot/var/tmp
-    23. Make the ESP mount point
+    25. Make the ESP mount point
          mkdir -p /mnt/boot/efi
-    24. Mount the EFI system partition
+    26. Mount the EFI system partition
          mount -t msdosfs /dev/ada0p1 /mnt/boot/efi
 [fetch]
-    25. Fetch the manifests of base 1.7.0 and verify its signatures
+    27. Fetch the manifests of base 1.7.0 and verify its signatures
          fetch-set allow_unsigned_dev=False, set=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, target=/mnt
 [install]
-    26. Download and unpack 120 packages into /nix/store
+    28. Download and unpack 120 packages into /nix/store
          unpack-set paths=120, set=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, target=/mnt
-    27. Lay the packages out in the file system
+    29. Lay the packages out in the file system
          layout-files set=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, target=/mnt
-    28. Create the system profile and generation 1
+    30. Create the system profile and generation 1
          create-generation generation=1, profile=base, set=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, target=/mnt
 [loader]
-    29. Write the boot entry for generation 1 (format provisional until BOOT-001 P0)
+    31. Write the boot entry for generation 1 (format provisional until BOOT-001 P0)
          write-boot-entry default=base-1.conf, default_file=EFI/daemonarchy/default, entry_path=EFI/daemonarchy/entries/base-1.conf, esp=/mnt/boot/efi, kernel_required=True, target=/mnt
-    30. Install the loader on the ESP (EFI/BOOT, the removable-media path the firmware falls back to)
+    32. Install the loader on the ESP (EFI/BOOT, the removable-media path the firmware falls back to)
          install-interim-loader bootfs=zroot/ROOT/default, dest=/mnt/boot/efi/EFI/BOOT/BOOTX64.EFI, source=medium:/boot/loader.efi
-    31. Create the UEFI boot entry and put it first in the boot order
+    33. Create the UEFI boot entry and put it first in the boot order
          efibootmgr -c -a -L Daemonarchy -l /mnt/boot/efi/EFI/BOOT/BOOTX64.EFI
 [config]
-    32. Configure the system
+    34. Configure the system
          write-config esp=daemonarchy-efi, hostname=box, interface=, locale=en_US.UTF-8, network=dhcp, pool=zroot, swap=daemonarchy-swap, target=/mnt, timezone=Europe/Berlin
-    33. Leave the first-boot answers (keyboard, locale, ssh) for the running system
+    35. Leave the first-boot answers (keyboard, locale, ssh) for the running system
          write-first-boot hostname=box, keyboard=us, locale=en_US.UTF-8, ssh_enable=False, target=/mnt, user=alice
-    34. Record the crash-report choices (CRASH-001; nothing is filed)
+    36. Record the crash-report choices (CRASH-001; nothing is filed)
          write-crash-settings install_failures=False, platform_success=False, target=/mnt
 [user]
-    35. Create the accounts
+    37. Create the accounts
          create-accounts root_password=True, target=/mnt
-    36. Set up the recovery console
+    38. Set up the recovery console
          daemonarchy-rescue setup --target /mnt --account alice
 [finish]
-    37. Verify the installed system
+    39. Verify the installed system
          verify-install set=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, target=/mnt
-    38. Unmount the EFI system partition
+    40. Unmount the EFI system partition
          umount /mnt/boot/efi
-    39. Export the pool
+    41. Export the pool
          zpool export zroot
 
 ! marks a step that erases or changes something that exists now.
