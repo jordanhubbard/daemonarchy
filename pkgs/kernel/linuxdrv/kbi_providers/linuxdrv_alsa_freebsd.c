@@ -40,9 +40,11 @@ struct native_pcm {
     struct pcmchan_caps caps;
     uint32_t formats[2];
     uint32_t period_bytes, buffer_bytes, last_pointer;
+    uint64_t producer_origin,producer_initial_frames;
     int detaching;
     struct sx control_lock;
     struct task notification;
+    struct task commit_task;
     struct mtx notification_lock;
     unsigned notification_mask,notification_queued;
     struct native_pcm *next;
@@ -64,6 +66,7 @@ static struct native_pcm *native_channels;
 static struct taskqueue *notification_queue;
 #define NATIVE_PERIOD 4U
 static void native_notification(void *,int);
+static void native_commit(void *,int);
 /* Native controls expose the latest state; devd receives change events. The
  * sequence counter makes coalescing observable without allocating in IRQs. */
 static int jack_state_sysctl(SYSCTL_HANDLER_ARGS)
@@ -274,7 +277,17 @@ static int channel_trigger(kobj_t obj,void *arg,int command)
             error=linuxdrv_alsa_s24_copy(n->foreign_buffer,n->shadow,n->buffer_bytes,0);
             CHN_UNLOCK(n->channel);
         }
-        if(!error)error=linuxdrv_alsa_stream_commit(n->stream,n->params.buffer_frames);
+        if(!error && !n->capture) {
+            uint64_t frames;
+            CHN_LOCK(n->channel);
+            /* Initial silence is ready but sndbuf_fillsilence_rl() does not
+             * increment total. Subsequent feeder acquisitions do. */
+            n->producer_origin=n->buffer->total;
+            frames=sndbuf_getready(n->buffer)/(n->params.channels*(n->params.sample_bits/8));
+            n->producer_initial_frames=frames;
+            CHN_UNLOCK(n->channel);
+            error=linuxdrv_alsa_stream_commit(n->stream,frames);
+        }
         if(!error) error=linuxdrv_alsa_stream_trigger(n->stream,1);
     } else if(command==PCMTRIG_STOP || command==PCMTRIG_ABORT) {
         error=linuxdrv_alsa_stream_trigger(n->stream,0);
@@ -361,6 +374,9 @@ static int native_unpublish(void *card)
         struct native_pcm *n=*link;
         int error;
         if(n->card!=card) { link=&n->next; continue; }
+        /* Card closing has stopped period admission. A queued commit owns no
+         * foreign code and must drain before channel_free destroys its ring. */
+        taskqueue_drain(notification_queue,&n->commit_task);
         n->detaching=1;
         error=device_delete_child(device_get_parent(n->dev),n->dev);
         if(error) { n->detaching=0;result=-error;break; }
@@ -399,6 +415,7 @@ static int native_publish(void *card,void *parent)
         sx_init(&n->control_lock,"linuxdrv pcm control");
         mtx_init(&n->notification_lock,"linuxdrv pcm notification",NULL,MTX_SPIN);
         TASK_INIT(&n->notification,0,native_notification,n);
+        TASK_INIT(&n->commit_task,0,native_commit,n);
         n->card=card;n->stream=linuxdrv_alsa_card_stream(card,i);
         n->dev=device_add_child(dev,"pcm",DEVICE_UNIT_ANY);
         if(!n->dev) { mtx_destroy(&n->notification_lock);sx_destroy(&n->control_lock);free(n,M_LINUXDRV_PCM);result=-12;break; }
@@ -440,7 +457,25 @@ static void native_period_now(struct linuxdrv_alsa_stream *stream,void *cookie)
         }
         CHN_UNLOCK(n->channel);
         chn_intr(n->channel);
+        if(!n->capture)taskqueue_enqueue(notification_queue,&n->commit_task);
     }
+}
+static void native_commit(void *arg,int pending)
+{
+    struct native_pcm *n=arg;uint64_t produced;
+    (void)pending;
+    /* A firmware/transport callback must not wait on the operation mutex of
+     * a native prepare that may itself wait for transport work. Coalesce on
+     * the native queue, sampling the newest producer under the channel lock.
+     * START/STOP serialize this snapshot with resetting its frame origin.
+     * Publication owns n; unpublish closes admission and drains this task. */
+    sx_xlock(&n->control_lock);
+    CHN_LOCK(n->channel);
+    produced=n->producer_initial_frames+(n->buffer->total-n->producer_origin)/
+        (n->params.channels*(n->params.sample_bits/8));
+    CHN_UNLOCK(n->channel);
+    (void)linuxdrv_alsa_stream_commit(n->stream,produced);
+    sx_xunlock(&n->control_lock);
 }
 /* Use sound(4)'s existing dead-client/error wakeup semantics. A faulted open
  * client must close/reopen; idle hardware stays available for the next client.

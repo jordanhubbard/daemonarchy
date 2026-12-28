@@ -531,11 +531,26 @@ static int quiesce_card(void *object,struct alsa_card **result)
     int error=0,published,was_closing;
     lock();c=find_card(object);
     if(!c) { unlock();return -22; }
-    if(c->references || c->free_busy || c->publishing) { unlock();return -16; }
+    if(c->references || c->free_busy || c->publishing) {
+#ifdef _KERNEL
+        unsigned references=c->references;int busy=c->free_busy,publishing=c->publishing;
+#endif
+        unlock();
+#ifdef _KERNEL
+        printf("linuxdrv_alsa: quiesce busy references=%u free_busy=%d publishing=%d\n",references,busy,publishing);
+#endif
+        return -16;
+    }
     if(ldrv_ptr(c->object,A(SND_CARD_PRIVATE_FREE)) || unsupported_jack_cleanup(c)) { unlock();return -38; }
     for(p=c->pcms;p;p=p->next) for(s=p->streams;s;s=s->next)
         if(s->running || (s->opened && !c->published && !c->closing))error=-16;
-    if(error) { unlock();return error; }
+    if(error) {
+        unlock();
+#ifdef _KERNEL
+        printf("linuxdrv_alsa: quiesce busy: running stream or unpublished open stream\n");
+#endif
+        return error;
+    }
     c->free_busy=1;was_closing=c->closing;c->closing=1;published=c->published;unlock();
     if(published)error=c->backend->unpublish(object);
     if(error==LINUXDRV_ALSA_UNPUBLISH_BUSY) {

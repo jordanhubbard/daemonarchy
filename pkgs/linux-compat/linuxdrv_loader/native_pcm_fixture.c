@@ -8,7 +8,7 @@ struct version { unsigned long crc;char name[56]; };
 #define V(n) {LDRV_ABI_CRC_##n,#n}
 static const struct version versions[] __attribute__((used,section("__versions")))={
  V(__pci_register_driver),V(snd_card_new),V(snd_card_register),V(snd_jack_new),V(snd_jack_report),V(snd_card_free),V(snd_pcm_new),V(snd_pcm_set_ops),V(snd_pcm_period_elapsed),V(snd_pcm_period_elapsed_under_stream_lock),V(snd_pcm_suspend_all),V(_snd_pcm_stream_lock_irqsave),V(snd_pcm_stream_unlock_irqrestore),
- {0x74a90001,"fixture_pcm_bind"},{0x74a90002,"fixture_pcm_trigger"},{0x74a90003,"fixture_pcm_step"},
+ {0x74a90001,"fixture_pcm_bind"},{0x74a90002,"fixture_pcm_trigger"},{0x74a90013,"fixture_pcm_step"},
  {0x74a90004,"fixture_pcm_position"},{0x74a90005,"fixture_pcm_event"},{0x74a90006,"fixture_pcm_mode"},
  {0x74a90007,"fixture_pcm_sample_bits"},{0x74a90008,"fixture_pcm_channels"}
 };
@@ -16,7 +16,7 @@ extern int __pci_register_driver(void *,void *,const char *),snd_card_new(void *
 extern int snd_card_register(void *),snd_card_free(void *),snd_pcm_new(void *,const char *,int,int,int,void **);
 extern void snd_pcm_set_ops(void *,int,const void *),snd_pcm_period_elapsed(void *);
 extern int fixture_pcm_bind(void *,void *,void *),fixture_pcm_trigger(int);
-extern int fixture_pcm_step(void *),fixture_pcm_mode(void),snd_pcm_suspend_all(void *);
+extern int fixture_pcm_step(void *,unsigned long,unsigned long),fixture_pcm_mode(void),snd_pcm_suspend_all(void *);
 extern unsigned fixture_pcm_sample_bits(void);
 extern unsigned fixture_pcm_channels(void);
 extern unsigned long _snd_pcm_stream_lock_irqsave(void *);
@@ -73,7 +73,11 @@ static void tick(void)
   return;
  }
  if(mode==2) { if(snd_pcm_suspend_all(pcm))fixture_pcm_event(5);return; }
- if(fixture_pcm_step(buffer)) {
+ char *runtime=*(void **)((char *)substream+LDRV_ABI_SND_PCM_SUBSTREAM_RUNTIME);
+ char *control=*(void **)(runtime+LDRV_ABI_SND_PCM_RUNTIME_CONTROL);
+ unsigned long appl=__atomic_load_n((unsigned long *)(control+LDRV_ABI_SND_PCM_CONTROL_APPL_PTR),__ATOMIC_ACQUIRE);
+ unsigned long boundary=*(unsigned long *)(runtime+LDRV_ABI_SND_PCM_RUNTIME_BOUNDARY);
+ if(fixture_pcm_step(buffer,appl,boundary)) {
   unsigned long flags=_snd_pcm_stream_lock_irqsave(substream);
   snd_pcm_period_elapsed_under_stream_lock(substream);
   snd_pcm_stream_unlock_irqrestore(substream,flags);

@@ -37,6 +37,7 @@ static unsigned char capture[PCM_TEST_CAPTURE_MAX];
 static unsigned position,stopping=1,backend_override,inject_mode,force_xrun;
 static unsigned sample_bits=16;
 static unsigned channel_count=2;
+static uint64_t consumed_frames;
 static struct linuxdrv_alsa_stream *pcm_stream;
 static struct pcm_test_result result={.version=3,.unit=-1,.jack_unit=-1};
 SYSCTL_DECL(_compat_linuxdrv);
@@ -148,23 +149,25 @@ static int fixture_trigger(int start)
 {
     mtx_lock(&data_lock);
     result.running=!!start;
-    if(start) { position=0;result.starts++; }else result.stops++;
+    if(start) { position=0;consumed_frames=0;result.starts++; }else result.stops++;
     mtx_unlock(&data_lock);
     /* The actual Linux T2 PCM is nonatomic and its trigger can sleep. */
     pause("pcmtrig",1);return 0;
 }
-static int fixture_step(void *buffer)
+static int fixture_step(void *buffer,unsigned long appl,unsigned long boundary)
 {
     unsigned offset,frame_bytes=channel_count*(sample_bits/8);
     unsigned chunk=1024*(channel_count/2),ring_bytes=8192*(channel_count/2);int running;
     mtx_lock(&data_lock);running=result.running;
     if(running) {
-        if(buffer!=pcm_buffer) { result.errors++;running=0; }
+        if(buffer!=pcm_buffer || !boundary || appl>=boundary) { result.errors++;running=0; }
+        else if((appl+boundary-consumed_frames)%boundary<chunk/frame_bytes)running=0;
         else {
             offset=position*frame_bytes;
             if(result.bytes+chunk<=sizeof(capture)) { memcpy(capture+result.bytes,(char *)buffer+offset,chunk);result.bytes+=chunk; }
             else result.errors++;
             position=(position+chunk/frame_bytes)%(ring_bytes/frame_bytes);result.periods++;
+            consumed_frames=(consumed_frames+chunk/frame_bytes)%boundary;
         }
     }
     mtx_unlock(&data_lock);return running;
@@ -189,7 +192,7 @@ static void fixture_event(int event)
 #define H(n,f,c) {n,(uintptr_t)(void *)(f),c,1,0,0,LINUXDRV_EM_X86_64}
 static const struct linuxdrv_symbol helpers[]={
     H("fixture_pcm_bind",fixture_bind,0x74a90001),H("fixture_pcm_trigger",fixture_trigger,0x74a90002),
-    H("fixture_pcm_step",fixture_step,0x74a90003),H("fixture_pcm_position",fixture_position,0x74a90004),
+    H("fixture_pcm_step",fixture_step,0x74a90013),H("fixture_pcm_position",fixture_position,0x74a90004),
     H("fixture_pcm_event",fixture_event,0x74a90005),H("fixture_pcm_mode",fixture_mode,0x74a90006),
     H("fixture_pcm_sample_bits",fixture_sample_bits,0x74a90007),
     H("fixture_pcm_channels",fixture_channels,0x74a90008),

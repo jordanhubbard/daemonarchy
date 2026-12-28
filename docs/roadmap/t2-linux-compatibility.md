@@ -5109,6 +5109,59 @@ The archive and native artifacts are retained on the native worker; final
 source/documentation verification is separate. This is 1.7 monorepo work;
 no sibling repository, 1.6.x release branch or upstream mirror change applies.
 
+## Playback application-pointer handoff, 2026-12-27
+
+The native bridge previously committed one full ring only at START. The real
+T2 timestamp handler reads the Linux application pointer, so that fixed value
+cannot describe sustained native feeding. The synthetic foreign driver now
+reads the runtime control pointer and boundary and refuses to consume frames
+that have not been committed. With the previous provider it consumes exactly
+one 8,192-byte ring over eight periods, then the DSP test reports a data
+mismatch. The negative wrapper expected an alarm but received the earlier
+mismatch instead; its wrapper failure and the exact one-ring observation are
+retained separately.
+
+The bridge now accounts for the initial ready silence and subsequent native
+feeder acquisitions. The first implementation omitted initial silence because
+`sndbuf_fillsilence_rl` updates ready length without incrementing the byte
+counter; its failed fault test is retained. START records the counter origin
+and initial ready frames. Period notification updates native hardware progress
+and feeds the ring, then queues publication of the latest cumulative producer.
+The commit worker runs outside the channel lock and serializes against native
+START/STOP. Firmware callbacks do not wait on the audio operation mutex.
+Card closing prevents new periods, and unpublication drains queued commits
+before deleting channels and their buffer storage.
+
+The corrected native provider is
+`515968c1bff86f1a75f07851c7cdcc8bb7f290ad16b9eaf3e15e01d612c6eeae`.
+A fresh full KVM regression passes all three exact-byte DSP modes against the
+commit-aware fixture, including faults, reopen, native/foreign cleanup and
+final provider unload. Its pristine image remains
+`b20eef72549da1f7975d36978a24d3c16379bc8c70da3af8d35c8979933c455c`;
+raw serial evidence is
+`3f21172b49f3e24251188281104e4c9da6f9383c9a0eb27a5de482ee6c4fc901`,
+validated without normalization. The matching 57-module physical bundle passes
+symbol closure. The physical trial again publishes all five PCMs and opens
+Speaker at S32 stereo/48 kHz. A snapshot during playback records nine native
+hardware notifications, but playback stalls and the helper exits on its
+15-second alarm (signal 14), without a drained marker. No audible acceptance
+is claimed. Two cleanup attempts return busy; all observed native work queues
+are idle afterward. Inspection identifies a separate native PCI detach ordering
+problem: the parent reaches generic/busy child checks before ALSA client
+quiesce can remove its PCM children. The physical trace is retained and a
+reboot to the persistent original environment completed, with its original
+kernel hash verified. Quiesce diagnostics
+now distinguish card-reference and stream-state refusals when reached; their
+refusal behavior is unchanged. Physical playback, coordinated native detach,
+USB enumeration and camera frames remain open.
+
+The 82-file private playback checkpoint retains the negative one-ring result,
+the failed first implementation, corrected native builds, passing full guest,
+physical snapshots and kernel stacks, failed cleanup and source/artifact
+identities. Its SHA-256 is
+`93a04b8ea3380a9f9c3d903695e8188d70bc7285e27cc0f0a55c89abce113631`.
+Final documentation/source verification is retained separately.
+
 ## Native build artifact identities
 
 SHA-256 of the initial 2026-12-25 unsigned native module outputs (build evidence only;
