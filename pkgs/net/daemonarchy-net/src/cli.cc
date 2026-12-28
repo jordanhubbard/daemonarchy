@@ -208,7 +208,7 @@ int cmd_netselect(const std::vector<std::string> &args, Host &h, const Paths &p,
     for (size_t i = 2; i < args.size(); i++) { if (args[i] == "--daemon") background = true; else if (args[i] == "--pidfile" && i + 1 < args.size()) pidfile = args[++i]; }
     if (background && daemon(0, 0) != 0) { err << "daemonarchy-net: cannot detach\n"; return kFailed; }
     if (!pidfile.empty()) write_atomic(pidfile, std::to_string((long)getpid()) + "\n");
-    return netselect_watch(h, p, log);
+    return netselect_watch(h, p, log, NetSelectConfig(), pidfile);
   }
   if (v == "status") { out << ns.status(); return kOk; }
   if (v == "unpin") { ns.unpin(); return kOk; }

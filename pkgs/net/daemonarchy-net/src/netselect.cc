@@ -227,7 +227,7 @@ void NetSelect::do_elect() {
       write_resolv(pinned);
       return;
     }
-    log_.line("pinned " + pinned + " is not usable now (" + candidate(pinned, "reason") + "); the election decides");
+    if (!owner.empty() && owner == pinned) log_.line("pinned " + pinned + " is not usable now (" + candidate(pinned, "reason") + "); the election decides");
   }
   int owner_class = 0;
   if (!owner.empty() && valid_candidate(owner)) owner_class = atoi(candidate(owner, "class").c_str());

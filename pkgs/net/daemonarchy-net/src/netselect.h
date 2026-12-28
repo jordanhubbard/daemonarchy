@@ -40,7 +40,7 @@ bool gateway_answers(Host &h, const std::string &ifc, const std::string &addr, c
 
 // Run until killed: elect again whenever the kernel's routing socket reports a change (an interface taken down or up by hand, an address or route
 // removed), because those raise neither a devd event nor, reliably, a dhclient exit hook. FreeBSD only; elsewhere it returns 1 at once.
-int netselect_watch(Host &h, const Paths &p, const Log &log, const NetSelectConfig &c = {});
+int netselect_watch(Host &h, const Paths &p, const Log &log, const NetSelectConfig &c = {}, const std::string &pidfile = "");
 
 class NetSelect {
  public:
