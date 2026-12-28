@@ -8,7 +8,7 @@
 
 ## Status update, 2026-12-27 (added after the audit; the findings below are unchanged)
 
-The audit below was made at `origin/main` 618f666e51 with farm data of 2026-12-26. `main` has moved (81369bc8fa today). Status of the four failing findings and of the open exceptions, from the merged PR descriptions and the tree (**read**; nothing here was re-run for this update):
+The audit below was made at `origin/main` 618f666e51 with farm data of 2026-12-26. `main` has moved (042c3a91b4 on 2026-12-28). Status of the four failing findings and of the open exceptions, from the merged PR descriptions and the tree (**read**; nothing here was re-run for this update):
 
 **Fixed on `main` since the audit**
 
@@ -20,13 +20,17 @@ The audit below was made at `origin/main` 618f666e51 with farm data of 2026-12-2
 **Open exceptions now**
 
 1. **Stage 0 is a named exception** ([release-toolchain-stage0-20261227.md](release-toolchain-stage0-20261227.md)): the worker's cc builds clang, lld, libc and the sysroot libraries once.
-2. **Hermetic compiler for `upstream_build`: not merged.** #1209 (hermetic-cc, strict sysroot, worker audit) is open; until it lands `upstream_build` still sees the worker's `/usr/include`, `/usr/lib` and `/usr/local`, which is the cause of the hyprgraphics failure on `amd64-freebsd`. #1225 notes that its prologue and #1209's prelude conflict in `build/rules/pkg.bzl`.
-3. **Prebuilt aether dist, Go and the other seeds, desktop manifest refs: not merged.** #1203 (aether from source, Go bootstrap, manifest refs, exceptions register) is open and carries no farm proof. Rust and Zig seeds, the NVIDIA and firmware blobs, the Raspberry Pi VideoCore modules, the Rocky RPMs and the two sibling-repo tarballs remain declared exceptions. chromium has no target until #1177 merges.
-4. **Kernel configuration:** the kernel is still GENERIC with WITNESS and INVARIANTS; the debug options are being removed by other work, not on `main`. The kernel link and `kplan` no longer use host `ld`, `objcopy` or `python3.12` per #1204 (`kplan.lua`).
+2. **Hermetic compiler for `upstream_build`: not merged (still open on 2026-12-28).** #1209 (hermetic-cc, strict sysroot, worker audit) is open; until it lands `upstream_build` still sees the worker's `/usr/include`, `/usr/lib` and `/usr/local`, which is the cause of the hyprgraphics failure on `amd64-freebsd`. #1225 notes that its prologue and #1209's prelude conflict in `build/rules/pkg.bzl`.
+3. **Prebuilt aether dist, Go and the other seeds, desktop manifest refs: not merged.** #1203 (aether from source, Go bootstrap, manifest refs, exceptions register) is still open on 2026-12-28 and carries no farm proof. Rust and Zig seeds, the NVIDIA and firmware blobs, the Raspberry Pi VideoCore modules, the Rocky RPMs and the two sibling-repo tarballs remain declared exceptions. chromium has no target until #1177 merges.
+4. **Kernel configuration: fixed on `main`** by #1232 (bbcef3c8c4, 2026-12-28): the release kernel configs no longer carry WITNESS, INVARIANTS and the other debug options, a separate GENERIC-DEBUG exists, and kmod `opt_*.h` come from the kernel's own `kernel_gen`. (An earlier version of this update said the opposite; that was wrong.) The kernel link and `kplan` no longer use host `ld`, `objcopy` or `python3.12` per #1204 (`kplan.lua`).
 5. **No farm run at the release commit.** Neither audited run covers `main`; #1204, #1206, #1225 and the `zfs.ko` and image targets have only the single-worker evidence in their PRs. The ledger still does not distinguish a worker execution from a remote cache hit.
-6. **Sets:** not re-checked here whether the port roots (nix, git, bash, curl, sudo, tmux, jq, lua, ca_root_nss) are in the sets and `desktop_set` differs from `base_set`.
+6. **Sets (read of `build/nix/world/BUILD.bazel` at 042c3a91b4):** `base_set` and `desktop_set` are still produced by one `dist_set` loop over the same package list (they differ only in the manifest used for the report), and the manifest `port:` roots are not selected by it, so findings 3 and the port-root gap of Check 4 stand. Added to the sets' neighbours since the audit: the installer work (#1226 boot entry first and dialog UI, #1233 console muted from boot, #1234 and #1235 configurator screens, first-boot program and answers file) and reference tool packages (#1238 tsc, #1239 bindgen, #1240 esbuild, #1241 rustfmt); none of these changes the sets' composition as read.
 7. **aarch64:** no image, kernel in no set, no loader or rtld.
 8. Not changed: `//build/sysroot:native_cc` default and the worker's `/usr/bin` still used by any rule not covered by #1204 and #1225 (the 17 cargo, go and python recipes that set their own PATH, the legacy `port()` machinery).
+
+## Policy update, 2026-12-28 (the findings and the verdict below are unchanged)
+
+The operator relaxed the rule that produced finding 1 (the toolchain is the worker's) and part of open exception 8: base utilities and other ubiquitous or very large host tools, and the stage-0 compiler, may be the worker's. The claim "built from monorepo sources" is read as: sources from the tree or pinned upstream, build tools that decide the result and the libraries that ship from monorepo packages, and guards against accidental worker pollution; it is not "no host tool at all". Open exception 2 changed: #1209's hermetic-cc is the guard against `/usr/local` and stale libc++ headers. See [build-environment-policy-20261228](build-environment-policy-20261228.md). Findings 2 to 4 are not affected.
 
 ## Verdict
 

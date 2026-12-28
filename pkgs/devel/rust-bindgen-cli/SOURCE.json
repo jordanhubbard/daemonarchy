@@ -1,0 +1,15 @@
+{
+ "kind": "tarball",
+ "url": "https://static.crates.io/crates/bindgen-cli/bindgen-cli-0.73.2.crate",
+ "sha256": "5622e043625b6d1f32c84f53699690a44d1419e657879de26eb252699f5ebb7c",
+ "strip_prefix": "bindgen-cli-0.73.2",
+ "version": "0.73.2",
+ "license": "BSD-3-Clause",
+ "origin": "devel/rust-bindgen-cli",
+ "patch_strip": 0,
+ "patches": [],
+ "result_digest": "9d206445fe3d7a7e97b8ec0b05075d3124f2811ad8f1138f237b3d778b50c450",
+ "bazel_archive": true,
+ "cargo_vendor": true,
+ "note": "reference component; crates fetched by Cargo.lock checksum (build/fetch/source_ref.bzl, cargo_vendor). libclang is loaded at run time (clang-sys, feature runtime), so no LLVM is needed to build it"
+}

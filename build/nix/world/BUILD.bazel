@@ -185,6 +185,7 @@ dist_set(
         "//conditions:default": "amd64",
     }),
     pkgs = [
+        "//build/nix/world:pkgs_sysutils_daemonarchy-first-boot",
         "//build/nix/world:pkgs_sysutils_daemonarchy-install",
         "//build/nix/world:pkgs_sysutils_daemonarchy-pkg_dnix",
         "//build/nix/world:system_extensions",

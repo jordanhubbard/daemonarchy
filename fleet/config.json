@@ -12,6 +12,8 @@
     "flex",
     "gperf",
     "autoconf",
+    "perl5",
+    "m4",
     "automake",
     "libtool",
     "nasm",

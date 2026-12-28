@@ -81,17 +81,21 @@ Install plan (dry run: nothing has been changed)
 [config]
     34. Configure the system
          write-config esp=daemonarchy-efi, hostname=box, interface=, locale=en_US.UTF-8, network=dhcp, pool=zroot, swap=daemonarchy-swap, target=/mnt, timezone=Europe/Berlin
-    35. Record the crash-report choices (CRASH-001; nothing is filed)
+    35. Leave the first-boot answers (keyboard, locale, ssh) for the running system
+         write-first-boot hostname=box, keyboard=us, locale=en_US.UTF-8, ssh_enable=False, target=/mnt, user=alice
+    36. Record the crash-report choices (CRASH-001; nothing is filed)
          write-crash-settings install_failures=False, platform_success=False, target=/mnt
 [user]
-    36. Create the accounts
+    37. Create the accounts
          create-accounts root_password=True, target=/mnt
+    38. Set up the recovery console
+         daemonarchy-rescue setup --target /mnt --account alice
 [finish]
-    37. Verify the installed system
+    39. Verify the installed system
          verify-install set=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, target=/mnt
-    38. Unmount the EFI system partition
+    40. Unmount the EFI system partition
          umount /mnt/boot/efi
-    39. Export the pool
+    41. Export the pool
          zpool export zroot
 
 ! marks a step that erases or changes something that exists now.
