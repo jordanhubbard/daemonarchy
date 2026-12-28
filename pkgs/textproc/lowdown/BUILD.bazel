@@ -10,7 +10,6 @@ upstream_build(
     build_system = "gnu_configure",
     cmd = """
 set -eu
-PATH="$PATH:/usr/local/bin"; export PATH
 OUT="$(cd "$STAGE_OUT" && pwd)"
 W="$(mktemp -d "${TMPDIR:-/tmp}/lowdown-build.XXXXXX")"
 trap 'rm -rf "$W"' EXIT
@@ -19,7 +18,6 @@ export TMPDIR="$W"
 cp -R pkgs/textproc/lowdown/src "$W/src"
 cd "$W/src"
 GM=gmake
-command -v "$GM" >/dev/null 2>&1 || GM=/usr/local/bin/gmake
 PREFIX_ARGS="PREFIX=/usr MANDIR=/usr/share/man"
 ./configure $PREFIX_ARGS >configure.log 2>&1 || { tail -40 config.log; tail -20 configure.log; exit 1; }
 /usr/bin/make ACLOCAL=: AUTOCONF=: AUTOMAKE=: AUTOHEADER=: MAKEINFO=: -j"${JOBS:-4}" >make.log 2>&1 || { tail -40 make.log; exit 1; }

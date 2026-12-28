@@ -35,7 +35,6 @@ ln -sf libjbig.so.2 "$B/lib/libjbig.so"
 ln -sf libjbig85.so.1 "$B/lib/libjbig85.so"
 rm -rf "$TMPDIR"
 """,
-    env = {"PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"},
     origin = "graphics/jbigkit",
     owner = "ports@FreeBSD.org",
     pname = "jbigkit",

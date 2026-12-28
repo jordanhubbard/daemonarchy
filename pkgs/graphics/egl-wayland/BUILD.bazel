@@ -42,7 +42,6 @@ cat > "$STAGE_OUT/usr/share/egl/egl_external_platform.d/10_nvidia_wayland.json" 
 JSON
 rm -rf "$TMPDIR"
 """,
-    env = {"PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"},
     origin = "graphics/egl-wayland",
     owner = "x11@FreeBSD.org",
     pname = "egl-wayland",

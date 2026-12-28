@@ -5,6 +5,7 @@ package(default_visibility = ["//visibility:public"])
 
 upstream_build(
     name = "fontconfig",
+    tools = ["//pkgs/devel/gperf:gperf"],
     build_system = "meson",
     cmd = """
 export TMPDIR="$(mktemp -d)"
@@ -21,9 +22,6 @@ if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
 fi
 rm -rf "$TMPDIR"
 """,
-    env = {
-        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-    },
     origin = "x11-fonts/fontconfig",
     owner = "desktop",
     pname = "fontconfig",

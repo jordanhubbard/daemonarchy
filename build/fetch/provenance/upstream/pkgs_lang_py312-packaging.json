@@ -1,0 +1,11 @@
+{
+ "url": "https://files.pythonhosted.org/packages/c3/75/ffb1dc0ed12352139fb4ca0e3fde4325a23e3d0f3f40efe89717bc4f557b/packaging-26.4.tar.gz",
+ "version": "26.4",
+ "license": "Apache-2.0",
+ "origin": "devel/py-packaging",
+ "package": "//pkgs/lang/py312-packaging",
+ "tarball_sha256": "c4b671c41ddb9bf26e543c37723610d28fb6bf7affc4da17cf048d419d2c062a",
+ "imported_patches": [],
+ "result_digest": "c13e6985b0e2da8a682853958026200d650e048b4ad602d8df145b6362329881",
+ "dropped_build_files": []
+}

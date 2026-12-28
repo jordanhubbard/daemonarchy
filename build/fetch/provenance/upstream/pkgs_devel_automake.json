@@ -1,0 +1,11 @@
+{
+ "url": "https://ftp.gnu.org/gnu/automake/automake-1.20.tar.gz",
+ "version": "1.20",
+ "license": "GPL-2.0-or-later",
+ "origin": "devel/automake",
+ "package": "//pkgs/devel/automake",
+ "tarball_sha256": "00c0e397a3c0096b1b9167eb4a5ecb87a66fe50888d939c4e02111e603936570",
+ "imported_patches": [],
+ "result_digest": "76598c638a213b651982c9809c9db7397012fdde93c790066f579cf5c3c7aada",
+ "dropped_build_files": []
+}

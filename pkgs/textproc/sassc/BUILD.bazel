@@ -36,9 +36,10 @@ port(
 )
 
 # sassc 3.6.2 (autotools): command-line Sass compiler on libsass; build tool of libadwaita.
-load("//build/rules:pkg.bzl", "upstream_build")
+load("//build/rules:pkg.bzl", "AUTOTOOLS", "upstream_build")
 upstream_build(
     name = "sassc",
+    tools = AUTOTOOLS,
     build_system = "autotools",
     cmd = """
 export TMPDIR="$(mktemp -d)"
@@ -58,9 +59,6 @@ if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
 fi
 rm -rf "$TMPDIR"
 """,
-    env = {
-        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-    },
     visibility = ["//visibility:public"],
     origin = "textproc/sassc",
     owner = "desktop",

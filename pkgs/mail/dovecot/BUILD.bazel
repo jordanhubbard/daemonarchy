@@ -12,7 +12,6 @@ upstream_build(
     build_system = "gnu_configure",
     cmd = """
 set -eu
-PATH="$PATH:/usr/local/bin"; export PATH
 OUT="$(cd "$STAGE_OUT" && pwd)"
 W="$(mktemp -d "${TMPDIR:-/tmp}/dovecot-build.XXXXXX")"
 trap 'rm -rf "$W"' EXIT
@@ -23,7 +22,6 @@ cd "$W/src"
 chmod +x configure install-sh 2>/dev/null || true
 sleep 1; touch aclocal.m4; sleep 1; touch configure; sleep 1; find . \\( -name Makefile.in -o -name config.h.in -o -name stamp-h.in \\) -exec touch {} +
 GM=gmake
-command -v "$GM" >/dev/null 2>&1 || GM=/usr/local/bin/gmake
 ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --with-statedir=/var/db/dovecot --with-docs --with-ssl=openssl \\
     --with-shadow=no --with-systemd=no --without-cdb --without-gssapi --without-icu --without-ldap --with-libunwind=no \\
     --without-lua --without-lucene --without-stemmer --without-lz4 --without-mysql --without-pgsql --without-solr \\

@@ -36,9 +36,6 @@ Libs: -L${libdir} -llmdb
 Cflags: -I${includedir}
 PC
 """,
-    env = {
-        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-    },
     origin = "databases/lmdb0",
     owner = "desktop",
     pname = "lmdb",

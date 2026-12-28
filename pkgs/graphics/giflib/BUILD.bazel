@@ -26,7 +26,6 @@ gmake install PREFIX=/usr DESTDIR="$STAGE_OUT"
 strip "$STAGE_OUT"/usr/bin/* || true
 rm -rf "$TMPDIR"
 """,
-    env = {"PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"},
     origin = "graphics/giflib",
     owner = "ports@FreeBSD.org",
     pname = "giflib",

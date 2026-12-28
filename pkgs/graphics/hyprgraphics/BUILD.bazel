@@ -27,7 +27,6 @@ fi
 rm -rf "$TMPDIR"
 """,
     env = {
-        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
         "LDFLAGS": "-pthread"
     },
     origin = "graphics/hyprgraphics",

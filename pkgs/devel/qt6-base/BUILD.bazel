@@ -22,7 +22,6 @@ upstream_build(
     build_system = "cmake",
     cmd = """
 set -eu
-PATH="$PATH:/usr/local/bin"; export PATH
 OUT="$(cd "$STAGE_OUT" && pwd)"
 W="$(mktemp -d "${TMPDIR:-/tmp}/qt6-base-build.XXXXXX")"
 trap 'rm -rf "$W"' EXIT
