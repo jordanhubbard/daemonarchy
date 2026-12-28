@@ -1,0 +1,24 @@
+# jinja2 3.1.6 for Python 3.12, unpacked in src/ (SOURCE.json). Template engine; libei and others generate code with it (needs py312-markupsafe).
+# Pure Python: the module directories are staged into /usr/lib/python3.12/site-packages as they are, with no build step.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "py312-jinja2",
+    build_system = "custom",
+    cmd = """
+OUT="$(cd "$STAGE_OUT" && pwd)"
+SP="$OUT/usr/lib/python3.12/site-packages"
+mkdir -p "$SP"
+cp -R pkgs/lang/py312-jinja2/src/src/jinja2 "$SP/jinja2"
+find "$SP" -name '__pycache__' -prune -exec rm -rf {} + 2>/dev/null || true
+""",
+    origin = "devel/py-jinja2",
+    owner = "py312-jinja2",
+    pname = "py312-jinja2",
+    rdeps = ["python312"],
+    srcs = glob(["src/src/jinja2/**"]),
+    stratum = "app",
+    version = "3.1.6",
+)

@@ -27,5 +27,5 @@ rm -rf "$TMPDIR"
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "1.6.0",
-    deps = ["//pkgs/devel/libevdev", "//pkgs/devel/libepoll-shim", "//pkgs/devel/evdev-proto", "//pkgs/devel/basu"],
+    deps = ["//pkgs/lang/py312-jinja2:py312-jinja2", "//pkgs/lang/py312-markupsafe:py312-markupsafe", "//pkgs/devel/libevdev", "//pkgs/devel/libepoll-shim", "//pkgs/devel/evdev-proto", "//pkgs/devel/basu"],
 )
