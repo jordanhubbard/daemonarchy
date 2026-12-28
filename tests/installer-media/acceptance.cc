@@ -422,6 +422,7 @@ bool run_install_case(const std::string &image, const std::string &base, const s
       CHECK(r, rc == 0, "the installer reported INSTALL FAILED for a disk that is too small");
       CHECK(r, failure.find("at least 16 GiB") != std::string::npos, "it said why: the profile needs at least 16 GiB");
       CHECK(r, failure.find("installed base") == std::string::npos, "it never claimed the system was installed");
+      CHECK(r, wait_for(m, "Try the installation again", 120) && found(rendered(m.buf), "Open a shell"), "the session offered what to do next: try again, a shell, remote debugging, restart");
       CHECK(r, sgdisk_p(f.windows) == before, "the too-small disk was not touched");
       return r.pass;
     }
