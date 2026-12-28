@@ -37,7 +37,7 @@ def build_fakeos(work, loops):
 
 
 def make_windows_disk(work, disk):
-    run("truncate", "-s", "8G", disk)
+    run("truncate", "-s", "20G", disk)
     run("sgdisk", "-Z", disk, stdout=subprocess.DEVNULL)
     puid = str(uuid.uuid4())
     run("sgdisk", "-n", "1:2048:+100M", "-t", "1:EF00", "-c", "1:EFI system partition", "-u", "1:" + puid, "-n", "2:0:+16M", "-t", "2:0C01", "-c", "2:Microsoft reserved partition",
@@ -266,7 +266,7 @@ def main(argv):
     # stage 1: the installer
     swap_fakeos(win, build_fakeos(work, 1), esp[0])
     sock = os.path.join(work, "s1.sock"); p = qemu(work, nvram, disks, os.path.join(work, "stage1.log"), sock); con = Console(sock)
-    ok = drive_installer(con, 8 if opt_win else 24, log)
+    ok = drive_installer(con, 20 if opt_win else 24, log)
     log("installer result: " + str(ok))
     if ok:
         con.send("\r", 5)   # "press Enter to restart"
