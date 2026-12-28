@@ -1,0 +1,11 @@
+{
+  "url": "https://static.crates.io/crates/bindgen-cli/bindgen-cli-0.73.2.crate",
+  "version": "0.73.2",
+  "license": "BSD-3-Clause",
+  "origin": "devel/rust-bindgen-cli",
+  "package": "//pkgs/devel/rust-bindgen-cli",
+  "tarball_sha256": "5622e043625b6d1f32c84f53699690a44d1419e657879de26eb252699f5ebb7c",
+  "imported_patches": [],
+  "result_digest": "9d206445fe3d7a7e97b8ec0b05075d3124f2811ad8f1138f237b3d778b50c450",
+  "dropped_build_files": []
+}
