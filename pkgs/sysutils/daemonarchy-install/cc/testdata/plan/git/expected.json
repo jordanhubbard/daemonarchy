@@ -989,7 +989,7 @@
     "set": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "set_signature": "verified",
     "source": "monorepo cloned from https://example.org/daemonarchy.git",
-    "steps": 45,
+    "steps": 46,
     "unpacked_bytes": 3221225472
   },
   "warnings": [
