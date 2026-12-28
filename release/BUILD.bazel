@@ -1,6 +1,7 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
 load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
 load("//build/nix/world:install.bzl", "nix_install")
+load(":firmware.bzl", "wifi_firmware_nix")
 load(":media.bzl", "installer_image")
 
 package(default_visibility = ["//visibility:public"])
@@ -94,6 +95,45 @@ nix_install(
 )
 
 exports_files(glob(["live/*"]))
+
+# --- Wifi firmware (rtw88 and the rest of the release flavors) for the base and desktop sets: /boot/firmware/<driver>/..., read by firmware(9) ---
+wifi_firmware_nix()
+
+# --- The AMD graphics stack of the desktop set (amd64): the Linux 6.12 DRM drivers on linuxkpi, and the firmware modules of the AMD APUs
+# with Vega graphics (Raven, Picasso, Renoir and Barcelo, Green Sardine). Barcelo (1002:15e7) takes the renoir_* images. The other families'
+# 900 firmware modules are //:world members that no set carries yet (they are hardware-selected components, docs/roadmap/desktop-bringup-hp-20261227.md). ---
+nix_install(
+    name = "amdgpu_kmod_install",
+    files = {
+        "//pkgs/drivers-gpu/drm-612-kmod:dmabuf": "boot/modules:555",
+        "//pkgs/drivers-gpu/drm-612-kmod:ttm": "boot/modules:555",
+        "//pkgs/drivers-gpu/drm-612-kmod:drm": "boot/modules:555",
+        "//pkgs/drivers-gpu/drm-612-kmod:amdgpu": "boot/modules:555",
+    },
+    pname = "amdgpu-kmod",
+    system = "x86_64-freebsd",
+    version = "1.7.0-dev",
+    tags = ["manual"],
+)
+
+nix_install(
+    name = "amdgpu_firmware_install",
+    files = dict([
+        ("//pkgs/graphics/gpu-firmware-kmod:amdgpu_%s_%s_bin" % (fam, part), "boot/modules:555")
+        for fam, parts in {
+            "renoir": ["asd", "ce", "dmcub", "gpu_info", "me", "mec2", "mec", "pfp", "rlc", "sdma", "ta", "vcn"],
+            "green_sardine": ["asd", "ce", "dmcub", "me", "mec2", "mec", "pfp", "rlc", "sdma", "ta", "vcn"],
+            "raven": ["asd", "ce", "dmcu", "gpu_info", "ip_discovery", "kicker_rlc", "me", "mec2", "mec", "pfp", "rlc", "sdma", "ta", "vcn"],
+            "raven2": ["asd", "ce", "gpu_info", "ip_discovery", "me", "mec2", "mec", "pfp", "rlc", "sdma", "ta", "vcn"],
+            "picasso": ["asd", "ce", "gpu_info", "ip_discovery", "me", "mec2", "mec", "pfp", "rlc_am4", "rlc", "sdma", "ta", "vcn"],
+        }.items()
+        for part in parts
+    ] + [("//pkgs/graphics/gpu-firmware-kmod:lic_LICENSE.amdgpu", "usr/share/licenses/gpu-firmware-kmod:444")]),
+    pname = "amdgpu-firmware-apu",
+    system = "x86_64-freebsd",
+    version = "20260519",
+    tags = ["manual"],
+)
 
 # --- The installer image (amd64, UEFI): the live system is the `desktop` or `base` set itself ---
 [
