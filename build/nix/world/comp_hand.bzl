@@ -11,6 +11,12 @@ COMPONENTS = [
         },
     },
     {
+        "dir": "usr.sbin/daemonarchy-rescue",
+        "files": {
+            "//pkgs/sysutils/daemonarchy-rescue:daemonarchy-rescue": "usr/sbin:555",
+        },
+    },
+    {
         "dir": "usr.sbin/daemonarchy-debug",
         "files": {
             "//pkgs/sysutils/daemonarchy-debug:daemonarchy-debug": "usr/sbin:555",

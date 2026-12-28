@@ -88,6 +88,8 @@ Install plan (dry run: nothing has been changed)
 [user]
     37. Create the accounts
          create-accounts root_password=True, target=/mnt
+    37. Set up the recovery console
+         daemonarchy-rescue setup --target /mnt --account alice
 [finish]
     38. Verify the installed system
          verify-install set=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, target=/mnt

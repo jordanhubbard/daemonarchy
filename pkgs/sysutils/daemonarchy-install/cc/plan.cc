@@ -1,4 +1,5 @@
 #include "plan.h"
+#include "rescue_plan.h"
 
 #include "first_boot_step.h"
 
@@ -493,6 +494,7 @@ Plan build_plan(const InstallConfig &config, const Disk &disk, const std::vector
     p.set("target", jstr(ALTROOT)); p.set("accounts", jarr(names)); p.set("root_password", jbool(!config.root_password_hash.empty()));
     action(add("accounts", "Create the accounts", "user", "account"), "create-accounts", p);
   }
+  rescue_steps(config, ALTROOT, add);   // slice H: the recovery console
   {
     Json p = jobj();
     p.set("target", jstr(ALTROOT)); p.set("set", jstr(set_info.digest));

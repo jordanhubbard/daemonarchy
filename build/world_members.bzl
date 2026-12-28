@@ -2935,6 +2935,7 @@ WORLD_MEMBERS = [
     "//pkgs/sysutils/daemonarchy-pkg/dnix:daemonarchy-pkg",
     "//pkgs/sysutils/daemonarchy-pkg/dnix:daemonarchy-pkg-helper",
     "//pkgs/sysutils/daemonarchy-pkg/dnix:dnix_cli",
+    "//pkgs/sysutils/daemonarchy-rescue:daemonarchy-rescue",
     "//pkgs/sysutils/dconschat:dconschat",
     "//pkgs/sysutils/ddb:ddb",
     "//pkgs/sysutils/devctl:devctl",
