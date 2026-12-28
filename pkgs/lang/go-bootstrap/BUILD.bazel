@@ -12,7 +12,6 @@ upstream_build(
     build_system = "custom",
     cmd = """
 set -eu
-PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"; export PATH
 OUT="$(cd "$STAGE_OUT" && pwd)"
 here="$(pwd)"
 W="$(mktemp -d "${TMPDIR:-/tmp}/gobs.XXXXXX")"
@@ -43,5 +42,6 @@ cp -R "$prev" "$OUT/usr/lib/go-bootstrap"
     pname = "go-bootstrap",
     srcs = ["@go14_src//file", "@go1_17_13_src//file", "@go1_20_14_src//file", "@go1_22_12_src//file", "@go1_24_13_src//file"],
     stratum = "app",
+    tools = ["//pkgs/shells/bash:bash"],  # make.bash is a bash script: the monorepo bash, not the worker's
     version = "1.24.13",
 )

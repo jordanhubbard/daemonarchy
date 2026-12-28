@@ -11,7 +11,6 @@ load("//build/rules:pkg.bzl", "upstream_build")
 
 _CMD = """
 set -eu
-PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"; export PATH
 OUT="$(cd "$STAGE_OUT" && pwd)"
 here="$(pwd)"
 . build/rules/dep_env.sh

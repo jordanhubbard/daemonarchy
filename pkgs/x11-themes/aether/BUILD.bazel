@@ -19,7 +19,6 @@ upstream_build(
     build_system = "custom",
     cmd = """
 set -eu
-PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"; export PATH
 OUT="$(cd "$STAGE_OUT" && pwd)"
 here="$(pwd)"
 W="$(mktemp -d "${TMPDIR:-/tmp}/aether-build.XXXXXX")"
@@ -49,7 +48,7 @@ for f in internal/frontend/desktop/desktop_linux.go pkg/assetserver/webview/requ
 done
 # the frontend (Svelte + Vite 8) is embedded with go:embed and frontend/dist is not committed upstream, so it is built here: the npm packages
 # of the lock file are in $W/npm (fetched by integrity), and the native bindings of rolldown, tailwind oxide and lightningcss are the ones
-# built from source by the monorepo (tools), put where the packages' loaders look.  node is the worker's.
+# built from source by the monorepo (tools), put where the packages' loaders look.  node is the worker's (/usr/local/bin/node, a named exception: docs/roadmap/release-prebuilt-exceptions-20261226.md).
 case "$(uname -m)" in amd64|x86_64) NA=x64 ;; *) NA=arm64 ;; esac
 NM="$W/npm/node_modules"
 native() {  # PKG-DIR NAME VERSION MAIN SOURCE-PKG SOURCE-FILE
@@ -68,7 +67,7 @@ native "lightningcss-freebsd-$NA" "lightningcss-freebsd-$NA" 1.32.0 "lightningcs
 native "vite/node_modules/lightningcss-freebsd-$NA" "lightningcss-freebsd-$NA" 1.33.0 "lightningcss.freebsd-$NA.node" lightningcss-node-vite lightningcss.node
 rm -rf frontend/dist frontend/node_modules
 cp -R "$NM" frontend/node_modules
-( cd frontend && HOME="$W" npm_config_update_notifier=false node node_modules/vite/bin/vite.js build >"$W/vite.log" 2>&1 ) || { tail -40 "$W/vite.log"; exit 1; }
+( cd frontend && HOME="$W" npm_config_update_notifier=false /usr/local/bin/node node_modules/vite/bin/vite.js build >"$W/vite.log" 2>&1 ) || { tail -40 "$W/vite.log"; exit 1; }
 [ -f frontend/dist/index.html ] || { echo "vite produced no frontend/dist/index.html" >&2; exit 1; }
 GOFLAGS="-mod=vendor" "$GOROOT/bin/go" build -trimpath -tags desktop,production,webkit2_41 -ldflags "-s -w -X aether/cli.Version=4.30.0 -extldflags=-fuse-ld=lld" -o "$W/aether" . >"$W/build.log" 2>&1 || { tail -40 "$W/build.log"; exit 1; }
 install -d "$OUT/usr/bin" "$OUT/usr/share/applications" "$OUT/usr/share/pixmaps" "$OUT/usr/share/icons/hicolor/512x512/apps" "$OUT/usr/share/doc/aether"
