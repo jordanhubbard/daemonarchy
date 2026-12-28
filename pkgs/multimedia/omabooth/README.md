@@ -36,7 +36,9 @@ cd /tmp/omabooth-tests
 qmake6 /path/to/daemonarchy/pkgs/multimedia/omabooth/tests/backend.pro
 gmake -j4
 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software ./omabooth_backend_test
-python3 /path/to/daemonarchy/pkgs/multimedia/omabooth/tests/showcase_test.py /path/to/omabooth
+qmake6 /path/to/daemonarchy/pkgs/multimedia/omabooth/tests/showcase.pro
+gmake -j4
+QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software ./omabooth_showcase_test /path/to/omabooth
 ```
 
 On a host with a real camera, test the application's FFmpeg capture path:

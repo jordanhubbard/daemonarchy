@@ -38,9 +38,6 @@ install -m 0555 omabooth "$STAGE_OUT/usr/bin/omabooth"
 install -m 0444 pkgbuild/omabooth.desktop "$STAGE_OUT/usr/share/applications/omabooth.desktop"
 install -m 0444 pkgbuild/omabooth.svg "$STAGE_OUT/usr/share/icons/hicolor/scalable/apps/omabooth.svg"
 """,
-    env = {
-        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-    },
     origin = "multimedia/omabooth",
     owner = "desktop",
     pname = "omabooth",
