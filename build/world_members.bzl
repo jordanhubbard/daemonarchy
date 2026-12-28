@@ -2929,6 +2929,8 @@ WORLD_MEMBERS = [
     "//pkgs/sysutils/daemon:daemon",
     "//pkgs/sysutils/daemonarchy-debug:daemonarchy-debug",
     "//pkgs/sysutils/daemonarchy-first-boot:daemonarchy-first-boot",
+    "//pkgs/sysutils/daemonarchy-hwprobe:daemonarchy-hwprobe",
+    "//pkgs/sysutils/daemonarchy-hwprobe:gpu_ids_data",
     "//pkgs/sysutils/daemonarchy-install:daemonarchy-install",
     "//pkgs/sysutils/daemonarchy-live:daemonarchy-live",
     "//pkgs/sysutils/daemonarchy-live:daemonarchy-live-shell",

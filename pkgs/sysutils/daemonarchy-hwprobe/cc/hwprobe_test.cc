@@ -137,22 +137,31 @@ static const char *ESP = "C12A7328-F81F-11D2-BA4B-00A0C93EC93B", *MSR = "E3C9E31
 static void windows_disk(Image &im, const char *volume_magic) {
   write_gpt(im, {{ESP, 2048, 8192, "EFI system partition"}, {MSR, 10240, 4096, "Microsoft reserved partition"}, {BASIC, 16384, 40000, "Basic data partition"},
                  {REC, 60000, 8192, "Windows RE tools"}});
-  write_esp(im, 2048ULL * im.S, {"Microsoft", "Boot"});
+  write_esp(im, 2048ULL * im.S, {"Microsoft", "Boot", "HP"});   // as on the HP: an OEM recovery directory next to Microsoft
   im.put(16384ULL * im.S + 3, volume_magic, 8);
+  im.put(60000ULL * im.S + 3, "NTFS    ", 8);   // the recovery partition is NTFS too
 }
 
 static void test_parsers() {
+  // fixtures: the output of the real tools on the HP All-in-One 24-cb1xxx (read-only probe, 2026-12-28)
   auto pci = parse_pciconf(fixture("pciconf-hp-aio.txt"));
-  CHECK_EQ(pci.size(), (size_t)6);
-  CHECK_EQ(pci[1].vendor, 0x1002);
-  CHECK_EQ(pci[1].device, 0x15e7);
-  CHECK_EQ(pci[1].role, std::string("gpu"));
-  CHECK_EQ(pci[1].device_name, std::string("Barcelo"));
-  CHECK(pci[1].has_subsystem && pci[1].subvendor == 0x103c);
-  CHECK_EQ(pci[2].role, std::string("ethernet"));
-  CHECK_EQ(pci[3].role, std::string("wifi"));
-  CHECK_EQ(pci[4].role, std::string("nvme"));
-  CHECK_EQ(pci[5].role, std::string("sata"));
+  auto by_name = [&](const std::string &n) -> const PciDevice & {
+    for (auto &d : pci) if (d.name == n) return d;
+    static PciDevice none;
+    failures++;
+    return none;
+  };
+  CHECK(pci.size() > 30);
+  const PciDevice &gpu = by_name("vgapci0");
+  CHECK(gpu.vendor == 0x1002 && gpu.device == 0x15e7 && gpu.role == "gpu" && gpu.device_name == "Barcelo");
+  CHECK(gpu.has_subsystem && gpu.subvendor == 0x103c && gpu.subdevice == 0x89dc);
+  CHECK_EQ(by_name("re0").role, std::string("ethernet"));
+  CHECK_EQ(by_name("none1").role, std::string("wifi"));   // RTL8821CE: class 0x0280, no driver attached
+  CHECK_EQ(by_name("none1").device, 0xc821);
+  CHECK_EQ(by_name("nvme0").role, std::string("nvme"));
+  CHECK_EQ(by_name("ahci0").role, std::string("sata"));
+  CHECK_EQ(by_name("xhci0").role, std::string("usb"));
+  CHECK_EQ(by_name("hdac0").role, std::string("audio"));
   auto old = parse_pciconf("vgapci0@pci0:0:2:0:\tclass=0x030000 card=0x11001af4 chip=0x10501af4 rev=0x01 hdr=0x00\n");
   CHECK(old.size() == 1 && old[0].vendor == 0x1af4 && old[0].device == 0x1050 && old[0].subdevice == 0x1100);
   auto t2 = parse_pciconf("none1@pci0:1:0:1:\tclass=0x028000 rev=0x00 hdr=0x00 vendor=0x106b device=0x1801 subvendor=0x106b subdevice=0x1801\n");
@@ -161,18 +170,22 @@ static void test_parsers() {
   auto g = parse_geom_disks(fixture("geom-disk-hp-aio.txt"));
   CHECK_EQ(g.size(), (size_t)2);
   CHECK_EQ(g[0].name, std::string("nda0"));
-  CHECK_EQ(g[0].size, (uint64_t)512110190592ULL);
-  CHECK_EQ(g[0].descr, std::string("KIOXIA KBG40ZNS512G NVMe 512GB"));
+  CHECK_EQ(g[0].size, (uint64_t)256060514304ULL);
+  CHECK_EQ(g[0].descr, std::string("KBG50ZNV256G KIOXIA"));
+  CHECK_EQ(g[0].ident, std::string("92UC79D3EMNK"));
+  CHECK_EQ(g[1].name, std::string("ada0"));
   CHECK_EQ(g[1].rotation, std::string("7200"));
 
   auto cam = parse_camcontrol_devlist(fixture("camcontrol-devlist.txt"));
   CHECK_EQ(cam.size(), (size_t)2);
-  CHECK(cam[0].name == "ada0" && !cam[0].usb);
-  CHECK(cam[1].name == "da0" && cam[1].usb && cam[1].model == "SanDisk Ultra 1.00");
+  CHECK(cam[0].name == "ada0" && !cam[0].usb && cam[0].model == "WDC WD10SPSX-60A6WT0 01.01A01");
+  CHECK(cam[1].name == "nda0" && !cam[1].usb && cam[1].bus == "nvme0");
+  auto usb = parse_camcontrol_devlist("scbus3 on umass-sim0 bus 0:\n<SanDisk Ultra 1.00>               at scbus3 target 0 lun 0 (da0,pass1)\n");
+  CHECK(usb.size() == 1 && usb[0].name == "da0" && usb[0].usb);
 
   auto nv = parse_nvmecontrol_devlist(fixture("nvmecontrol-devlist.txt"));
-  CHECK(nv.size() == 1 && nv[0].model == "KIOXIA KBG40ZNS512G NVMe 512GB" && nv[0].namespaces.size() == 1);
-  CHECK_EQ(nv[0].namespaces[0].second, (uint64_t)488386 * 1048576ULL);
+  CHECK(nv.size() == 1 && nv[0].model == "KBG50ZNV256G KIOXIA" && nv[0].namespaces.size() == 1);
+  CHECK_EQ(nv[0].namespaces[0].second, (uint64_t)244198 * 1048576ULL);
 }
 
 static void test_firmware() {
@@ -237,7 +250,7 @@ static void test_windows_gpt() {
       CHECK_EQ(sc.partitions.size(), (size_t)4);
       CHECK_EQ(sc.partitions[0].type, std::string("efi"));
       CHECK_EQ(sc.partitions[0].fs, std::string("fat32"));
-      CHECK(sc.partitions[0].boot_dirs == (std::vector<std::string>{"Microsoft", "BOOT"}));
+      CHECK(sc.partitions[0].boot_dirs == (std::vector<std::string>{"Microsoft", "BOOT", "HP"}));
       CHECK_EQ(sc.partitions[2].fs, std::string("ntfs"));
       CHECK_EQ(sc.partitions[2].label, std::string("Basic data partition"));
       CHECK_EQ(sc.partitions[3].type, std::string("ms-recovery"));
@@ -246,6 +259,8 @@ static void test_windows_gpt() {
       CHECK(has(n, "nda0 (KIOXIA KBG40ZNS512G NVMe 512GB, 476.9 GiB) has Windows on it"));
       CHECK(has(n, "nda0p1 EFI system partition with the Windows boot manager"));
       CHECK(has(n, "nda0p3 NTFS volume"));
+      CHECK(has(n, "nda0p4 Windows recovery partition"));
+      CHECK(!has(n, "nda0p4 NTFS"));
       CHECK(has(n, "erases Windows"));
     } else {
       CHECK_EQ(sc.partitions.size(), (size_t)3);
@@ -349,20 +364,27 @@ static void test_inventory() {
   in.secureboot_var = std::string(1, '\0');
   in.secureboot_var_present = true;
   in.smbios["system.maker"] = "HP";
-  in.smbios["system.product"] = "HP All-in-One 24-cb1xxx";
+  in.smbios["system.product"] = "HP All-in-One Desktop 24-cb1xxx";
   in.pciconf = fixture("pciconf-hp-aio.txt");
   in.geom_disks = fixture("geom-disk-hp-aio.txt");
   in.camcontrol = fixture("camcontrol-devlist.txt");
   in.nvmecontrol = fixture("nvmecontrol-devlist.txt");
   in.gpu_ids = gpu_ids();
-  in.image_files = {win.path};
+  // the Windows layout lives in an image that stands in for /dev/nda0
+  char dtmpl[] = "/tmp/hwprobe-dev-XXXXXX";
+  std::string devdir = mkdtemp(dtmpl);
+  CHECK(symlink(win.path.c_str(), (devdir + "/nda0").c_str()) == 0);
+  in.dev_dir = devdir;
+  in.disk_names = {"nda0"};
   std::string j = build_inventory(in).dump();
   CHECK(has(j, "\"schema\":\"daemonarchy/hwprobe@1\""));
   CHECK(has(j, "\"model\":\"AMD Ryzen 3 5425U with Radeon Graphics\""));
   CHECK(has(j, "\"secure_boot\":\"no\""));
   CHECK(has(j, "\"modules\":[\"amdgpu\"]"));
   CHECK(has(j, "\"ethernet\":[{"));
-  CHECK(has(j, "RTL8822CE"));
+  CHECK(has(j, "RTL8821CE"));
+  CHECK(has(j, "\"transport\":\"nvme\""));
+  CHECK(has(j, "\"controller\":\"nvme0\",\"namespace\":\"nvme0ns1\""));
   CHECK(has(j, "\"windows\":true"));
   CHECK(has(j, "has Windows on it"));
   CHECK(has(j, "\"kind\":\"generic\""));

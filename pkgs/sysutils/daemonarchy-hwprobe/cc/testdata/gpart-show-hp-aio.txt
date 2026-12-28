@@ -1,0 +1,15 @@
+=>       34  500118125    nda0  GPT  (238G)
+         34       2014          - free -  (1007K)
+       2048     532480  nda0p1  efi  (260M)
+     534528      32768  nda0p2  ms-reserved  (16M)
+     567296  498354176  nda0p3  ms-basic-data  (238G)
+  498921472    1183744  nda0p4  ms-recovery  (578M)
+  500105216      12943          - free -  (6.3M)
+
+=>        40  1953525088    ada0  GPT  (932G)
+          40        2008          - free -  (1004K)
+        2048     2097152  ada0p1  efi  (1.0G)
+     2099200     8388608  ada0p2  freebsd-swap  (4.0G)
+    10487808  1943035904  ada0p3  freebsd-zfs  (927G)
+  1953523712        1416          - free -  (708K)
+
