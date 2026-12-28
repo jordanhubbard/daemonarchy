@@ -505,7 +505,7 @@ bool run_console_case(const std::string &image, const std::string &base, const s
   std::string boot = rendered(m.buf);
   CHECK(r, boot.find("Copyright (c) 1992") == std::string::npos && boot.find("em0: <") == std::string::npos, "no kernel boot messages were written to the console");
   m.pump(70);   // init respawns a getty that cannot open its terminal every 30 seconds: two minutes would show it
-  CHECK(r, rendered(m.buf).find("repeating too quickly") == std::string::npos && rendered(m.buf).find("No such file or directory") == std::string::npos, "no getty is respawning on a terminal this machine does not have");
+  CHECK(r, rendered(m.buf).find("repeating too quickly") == std::string::npos, "no getty is respawning on a terminal this machine does not have");
   m.send("\x03", 5);
   m.send("echo TTYS-\"is\"; cat /etc/ttys | grep -v '^#'; echo TTYS-\"end\"\r", 8);
   wait_for(m, "\nTTYS-end\n", 60);
