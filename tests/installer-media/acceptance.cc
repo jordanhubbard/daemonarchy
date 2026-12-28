@@ -179,7 +179,7 @@ struct Machine {
                          "-device", "nvme,drive=d" + std::to_string(i) + ",serial=disk" + std::to_string(i)});
     }
     a.insert(a.end(), {"-netdev", std::string("user,id=n0") + (hostfwd ? ",hostfwd=tcp:127.0.0.1:" + std::to_string(hostfwd) + "-:2222" : ""), "-device", "e1000,netdev=n0",
-                       "-display", "none", "-vga", vga ? "std" : "none", "-chardev", "socket,id=s0,path=" + sock + ",server=on,wait=off,logfile=" + log, "-serial", "chardev:s0", "-monitor", "unix:" + sock + ".mon,server=on,wait=off", "-no-reboot"});
+                       "-display", "none", "-vga", vga ? "std" : "none", "-chardev", "socket,id=s0,path=" + sock + ",server=on,wait=off,logfile=" + log, "-serial", "chardev:s0", "-monitor", "unix:" + sock + ".mon,server,nowait", "-no-reboot"});
     if (second_nic) a.insert(a.end(), {"-netdev", "user,id=n1,net=10.0.3.0/24", "-device", "e1000,netdev=n1"});   // a second network, 10.0.3.0/24
     pid = fork();
     if (pid == 0) {
