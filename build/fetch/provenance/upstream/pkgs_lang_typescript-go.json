@@ -1,0 +1,11 @@
+{
+  "url": "https://codeload.github.com/microsoft/typescript-go/tar.gz/typescript/v7.0.2",
+  "version": "7.0.2",
+  "license": "Apache-2.0",
+  "origin": "lang/typescript-go",
+  "package": "//pkgs/lang/typescript-go",
+  "tarball_sha256": "25cca8ec9d89e4ceec5181a677ded2c6d690fa18b81e1277846303973eb71fcf",
+  "imported_patches": [],
+  "result_digest": "e8628e4eec9d90fdda7fd59f5eb36726c791e587d3af720bb06b96b85f1df039",
+  "dropped_build_files": []
+}
