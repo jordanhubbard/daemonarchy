@@ -18,6 +18,7 @@
 namespace fs = std::filesystem;
 using namespace dinst;
 
+static const int64_t TEST_DISK = 64LL * 1024 * 1024;   // the sparse disk file of the tests: the capacity markers need 16 points of 1 MiB
 static int failures = 0, checks = 0;
 #define CHECK(c) do { checks++; if (!(c)) { failures++; fprintf(stderr, "%s:%d: CHECK failed: %s\n", __FILE__, __LINE__, #c); } } while (0)
 
@@ -97,8 +98,8 @@ struct World {
     fs::create_directories(medium + "/boot");
     {
       std::ofstream f(dev + "/nda0", std::ios::binary);
-      f.seekp(17LL * GIB - 1);
-      f.put('\0');                                   // sparse, 17 GiB so that a farmd task (4 GiB file limit by default, 32 GiB disk quota at most) can run it: only the 16 MiB of capacity markers are ever written
+      f.seekp(TEST_DISK - 1);
+      f.put('\0');                                   // a small sparse file: the capacity step is scaled down to it below, so a farmd task (4 GiB file limit by default) can run the test
     }
     spit(medium + "/boot/loader.efi", "MZ-interim-loader");
     Json c = jobj();
@@ -123,7 +124,8 @@ struct World {
     Disk d;
     d.name = "nda0";
     d.size = 17 * GIB;
-    plan = build_plan(config, d, parse_catalog(cat), info, "amd64", 8 * GIB, root);
+    plan = build_plan(config, d, parse_catalog(cat), info, "amd64", 8 * GIB, root);   // planned for the stated 17 GiB disk: production thresholds unchanged
+    for (auto &st : plan.steps) if (st.id == "capacity") st.params.set("size", jint(TEST_DISK));   // only the test's capacity check works on the small file
     ev = tmpfile();
   }
   ~World() { if (ev) fclose(ev); std::error_code ec; fs::remove_all(dir, ec); }   // the sparse disk counts against a farmd task's disk quota: one at a time

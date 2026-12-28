@@ -1,0 +1,51 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+
+package(default_visibility = ["//visibility:public"])
+
+# daemonarchy-trace: the installation trace (microsecond JSON lines with fixed labels and counters) that the installer engine writes, the sampler
+# that adds net, disk and cpu counters and device events to it, and the diagnostics files the installed system keeps (1.6.x install-trace,
+# install-trace-sampler, install-diagnostics). C++17, POSIX only.
+cc_library(
+    name = "trace",
+    srcs = ["trace.cc"],
+    hdrs = ["trace.h"],
+    includes = ["."],
+    copts = ["-std=c++17", "-Wall", "-Wextra"],
+)
+
+cc_binary(
+    name = "daemonarchy-trace",
+    srcs = ["sampler.cc"],
+    copts = ["-std=c++17", "-Wall", "-Wextra"],
+    deps = [":trace"],
+    linkopts = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []}),
+    additional_linker_inputs = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []}),
+)
+
+cc_test(
+    name = "trace_test",
+    srcs = ["trace_test.cc"],
+    copts = ["-std=c++17", "-Wall", "-Wextra"],
+    deps = [":trace"],
+    linkopts = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []}),
+    additional_linker_inputs = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []}),
+)
+
+# The engine's trace hook (apply.cc), over a small plan with stubbed commands.
+cc_test(
+    name = "engine_trace_test",
+    srcs = ["engine_trace_test.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = ["//pkgs/sysutils/daemonarchy-install:engine"],
+    linkopts = select({"@platforms//os:freebsd": cxx_link([
+        "//pkgs/security/libssl:libssl.so.35",
+        "//pkgs/security/libcrypto:libcrypto.so.35",
+        "//pkgs/libc/libthr:libthr.so.3",
+    ])[0], "//conditions:default": ["-lpthread"]}),
+    additional_linker_inputs = select({"@platforms//os:freebsd": cxx_link([
+        "//pkgs/security/libssl:libssl.so.35",
+        "//pkgs/security/libcrypto:libcrypto.so.35",
+        "//pkgs/libc/libthr:libthr.so.3",
+    ])[1], "//conditions:default": []}),
+)
