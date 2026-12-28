@@ -24,16 +24,17 @@ directly, and are not required to land on `main` or to be cherry-picked from
 it. `main` is 1.7 only and does not have to carry 1.6.x changes. Port a 1.6.x
 fix to `main` only when 1.7 needs it too.
 
-## Monorepo transition (planned 1.7 and later vs 1.6.x)
+## Monorepo development (1.7 and later) and 1.6.x maintenance
 
 All ongoing development (Daemonarchy 1.7 and later) takes place in the
-monorepo **`jordanhubbard/daemonarchy`**. After their final pre-monorepo
-synchronization, the sibling Daemonarchy repositories (`daemonarchy-src`,
-`daemonarchy-ports`, `daemonarchy-desktop`, and `omarchy-freebsd`) direct all
-new changes to `jordanhubbard/daemonarchy`; only `1.6.x` releases remain on
-the pre-monorepo multi-repository layout. (`jordanhubbard/omarchy` is an
-upstream Omarchy mirror with customizations and is outside the scope of
-Daemonarchy.)
+monorepo **`jordanhubbard/daemonarchy`**. The source import is complete; kernel,
+base, drivers, desktop and third-party packages now share this Bazel workspace.
+The sibling Daemonarchy repositories (`daemonarchy-src`, `daemonarchy-ports`,
+`daemonarchy-desktop`, and `omarchy-freebsd`) retain historical source and
+`1.6.x` maintenance; all new development for later releases belongs in this
+monorepo. Only `1.6.x` releases use the pre-monorepo multi-repository layout.
+(`jordanhubbard/omarchy` is an upstream Omarchy mirror with customizations and
+is outside the scope of Daemonarchy.)
 
 <!-- CODEGRAPH_START -->
 ## CodeGraph

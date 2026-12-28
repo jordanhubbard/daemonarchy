@@ -1,0 +1,36 @@
+# meson 1.12.1, unpacked in src/ (SOURCE.json, sha256-pinned release tarball).  Meson is a Python program: it is staged as it ships (meson.py and the
+# mesonbuild package under /usr/share/meson, /usr/bin/meson a copy of meson.py) and runs on the monorepo's python (//pkgs/lang/python312), the one
+# place a build tool needs an interpreter.  An upstream_seed because every upstream_build gets it as a tool.  src/"test cases" and the other
+# upstream test trees are vendored for review and not inputs.
+load("//build/rules:pkg.bzl", "upstream_seed")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_seed(
+    name = "meson",
+    build_system = "custom",
+    cmd = """
+OUT="$(cd "$STAGE_OUT" && pwd)"
+D="$OUT/usr/share/meson"
+mkdir -p "$D" "$OUT/usr/bin" "$OUT/usr/share/man/man1"
+cp -R pkgs/devel/meson/src/mesonbuild "$D/mesonbuild"
+cp pkgs/devel/meson/src/meson.py "$D/meson.py"
+# /usr/bin/meson is a copy of meson.py (a symlink would not survive the build cache) that looks for mesonbuild in ../share/meson.
+sed -e 's|^from mesonbuild import mesonmain|sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "share" / "meson"))\\nfrom mesonbuild import mesonmain|' pkgs/devel/meson/src/meson.py >"$OUT/usr/bin/meson"
+chmod 755 "$OUT/usr/bin/meson"
+cp pkgs/devel/meson/src/man/meson.1 "$OUT/usr/share/man/man1/meson.1"
+chmod 755 "$D/meson.py"
+find "$D" -name __pycache__ -type d -prune -exec rm -rf {} +
+""",
+    origin = "devel/meson",
+    owner = "meson",
+    pname = "meson",
+    srcs = glob([
+        "src/mesonbuild/**",
+        "src/meson.py",
+        "src/man/meson.1",
+        "src/COPYING",
+    ]),
+    stratum = "app",
+    version = "1.12.1",
+)

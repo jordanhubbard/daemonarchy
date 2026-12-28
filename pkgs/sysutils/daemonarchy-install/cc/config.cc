@@ -6,6 +6,8 @@
 #include <set>
 #include <sstream>
 
+#include "screens.h"
+
 namespace dinst {
 namespace {
 
@@ -85,11 +87,25 @@ Network parse_network(const Json &d) {
   need(d.is(Json::Object), "network", "must be an object");
   Network n;
   n.mode = get_str(d, "mode", "dhcp");
-  need(n.mode == "dhcp" || n.mode == "static", "network.mode", "must be dhcp or static");
+  need(n.mode == "dhcp" || n.mode == "static" || n.mode == "wifi", "network.mode", "must be dhcp, static or wifi");
   n.interface = get_str(d, "interface");
   n.address = get_str(d, "address");
   n.gateway = get_str(d, "gateway");
   n.dns = get_strs(d, "dns");
+  n.wifi_ssid = get_str(d, "wifi_ssid");
+  n.wifi_psk = get_str(d, "wifi_psk");
+  n.wifi_country = get_str(d, "wifi_country");
+  n.wifi_hidden = get_bool(d, "wifi_hidden");
+  if (n.mode == "wifi") {
+    need(!n.interface.empty() && re(n.interface, "[a-z]+[0-9]+"), "network", "wifi needs the radio as interface (iwlwifi0, ...)");
+    need(!n.wifi_ssid.empty() && n.wifi_ssid.size() <= 32 && n.wifi_ssid[0] != '-' && n.wifi_ssid.find_first_of("\n\r") == std::string::npos, "network.wifi_ssid",
+         "wifi needs a network name of 1 to 32 characters, not starting with -");
+    need(n.wifi_psk.empty() || (n.wifi_psk.size() >= 8 && n.wifi_psk.size() <= 63 && n.wifi_psk.find_first_of("\n\r") == std::string::npos), "network.wifi_psk",
+         "must be 8 to 63 characters, or empty for an open network");
+    need(n.wifi_country.empty() || re(n.wifi_country, "[A-Z]{2}"), "network.wifi_country", "is two capital letters, like US or DE");
+  } else {
+    need(n.wifi_ssid.empty() && n.wifi_psk.empty() && n.wifi_country.empty() && !n.wifi_hidden, "network", "wifi_* fields are only for mode wifi");
+  }
   if (n.mode == "static") need(!n.interface.empty() && !n.address.empty() && !n.gateway.empty(), "network", "static needs interface, address and gateway");
   return n;
 }
@@ -102,7 +118,7 @@ InstallConfig parse_config(const Json &data) {
   need(data.is(Json::Object), "config", "must be a JSON object");
   if (const Json *f = data.find("format")) need(f->is(Json::String) && f->s == CONFIG_FORMAT, "format", std::string("unsupported; expected ") + CONFIG_FORMAT);
   static const std::set<std::string> known{"format", "disk", "profile", "confirm_erase", "hostname", "timezone", "locale", "pool",
-                                           "boot_environment", "esp_mib", "swap_mib", "compression", "accounts", "root_password_hash",
+                                           "boot_environment", "keyboard", "ssh_enable", "esp_mib", "swap_mib", "compression", "accounts", "root_password_hash",
                                            "network", "sources", "trusted_keys", "allow_unsigned_dev", "crash_reporting", "manifest",
                                            "confirm_unverified_manifest", "source", "source_set", "source_git"};
   std::vector<std::string> extra;
@@ -170,6 +186,13 @@ InstallConfig parse_config(const Json &data) {
   c.allow_unsigned_dev = get_bool(data, "allow_unsigned_dev");
   c.confirm_erase = get_str(data, "confirm_erase");
   c.locale = get_str(data, "locale", "en_US.UTF-8");
+  need(valid_locale(c.locale), "locale", pyr(c.locale) + " is not a UTF-8 locale name such as en_US.UTF-8");
+  c.keyboard = get_str(data, "keyboard", "us");
+  const Keyboard *kb = find_keyboard(c.keyboard);
+  need(kb != nullptr, "keyboard", pyr(c.keyboard) + " is not a known keyboard layout");
+  c.keyboard = kb->code;
+  c.ssh_enable = get_bool(data, "ssh_enable");
+  need(c.swap_mib <= 64 * 1024, "swap_mib", "at most 65536 MiB");
   c.confirm_unverified_manifest = get_bool(data, "confirm_unverified_manifest");
   return c;
 }
@@ -196,6 +219,8 @@ Json InstallConfig::redacted() const {
   o.set("hostname", jstr(hostname));
   o.set("timezone", jstr(timezone));
   o.set("locale", jstr(locale));
+  o.set("keyboard", jstr(keyboard));
+  o.set("ssh_enable", jbool(ssh_enable));
   o.set("pool", jstr(pool));
   o.set("boot_environment", jstr(boot_environment));
   o.set("esp_mib", jint(esp_mib));
@@ -221,6 +246,10 @@ Json InstallConfig::redacted() const {
   n.set("address", jstr(network.address));
   n.set("gateway", jstr(network.gateway));
   n.set("dns", jarr(network.dns));
+  if (network.mode == "wifi") {
+    n.set("wifi_ssid", jstr(network.wifi_ssid)); n.set("wifi_psk", jstr(network.wifi_psk.empty() ? "" : "<set>"));
+    n.set("wifi_country", jstr(network.wifi_country)); n.set("wifi_hidden", jbool(network.wifi_hidden));
+  }
   o.set("network", n);
   o.set("sources", jarr(sources));
   o.set("trusted_keys", jarr(trusted_keys));

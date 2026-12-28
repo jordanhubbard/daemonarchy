@@ -38,9 +38,10 @@ port(
 )
 
 # libsass 3.6.6 (autotools, regenerated with the host autoreconf): C/C++ Sass compiler library.
-load("//build/rules:pkg.bzl", "upstream_build")
+load("//build/rules:pkg.bzl", "AUTOTOOLS", "upstream_build")
 upstream_build(
     name = "libsass",
+    tools = AUTOTOOLS,
     build_system = "autotools",
     cmd = """
 export TMPDIR="$(mktemp -d)"
@@ -60,9 +61,6 @@ if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
 fi
 rm -rf "$TMPDIR"
 """,
-    env = {
-        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-    },
     visibility = ["//visibility:public"],
     origin = "textproc/libsass",
     owner = "desktop",

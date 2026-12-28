@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/libharu/libharu/tar.gz/v2.4.6",
+ "version": "v2.4.6",
+ "license": "ZLIB",
+ "origin": "print/libharu",
+ "package": "//pkgs/print/libharu",
+ "tarball_sha256": "ec8f327520d1d354ce58b5d2af75b64f380cddc522437c169463b39760921348",
+ "imported_patches": [
+  "patches/patch-demo_CMakeLists.txt"
+ ],
+ "result_digest": "92a56ff208ea0814c9e527402fa068aefcede8b130a08991724626013925e38c",
+ "dropped_build_files": []
+}

@@ -1,0 +1,20 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/lzfse/lzfse/tar.gz/lzfse-1.0",
+ "sha256": "cf85f373f09e9177c0b21dbfbb427efaedc02d035d2aade65eb58a3cbf9ad267",
+ "strip_prefix": "lzfse-lzfse-1.0",
+ "version": "lzfse-1.0",
+ "license": "BSD3CLAUSE",
+ "origin": "archivers/lzfse",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/570967857b31ff77eb355cdf8eb583fbb4d70177.patch",
+  "patches/patch-CMakeLists.txt"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "6511f026f8e1912a39b92a530f96499d066731fe3e66baa0703b2092059923f3",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

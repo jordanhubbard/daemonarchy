@@ -1,0 +1,13 @@
+{
+  "kind": "tarball",
+  "url": "https://github.com/oracle/visualvm/releases/download/2.2.2/visualvm_222.zip",
+  "sha256": "5c234f3b241b9d6c33ed4223f86fbf53604da19253884d6eaec28f8b50d1e0b1",
+  "strip_prefix": "visualvm_222",
+  "version": "2.2.2",
+  "license": "LicenseRef-VisualVM-GPL-2.0-with-classpath-exception",
+  "origin": "java/visualvm",
+  "patch_strip": 0,
+  "patches": [],
+  "result_digest": "161db09907ef4484ec97b97cd940f4ec8b53faa0dfb72db79af859d7d9c520ff",
+  "bazel_archive": true
+}

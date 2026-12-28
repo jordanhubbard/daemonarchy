@@ -1,0 +1,34 @@
+load("//build/nix:defs.bzl", "nix_pkg")
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+# zfs-stats 1.3.2, unpacked in src/ (SOURCE.json), installed as is (no build step): ZFS statistics scripts.
+# A perl script; the interpreter is the in-tree package, named by a dependency, and the #! line is /usr/bin/perl.
+upstream_build(
+    name = "zfs-stats",
+    aliases = ["zfs-stats"],
+    build_system = "custom",
+    cmd = """
+set -eu
+OUT="$(cd "$STAGE_OUT" && pwd)"
+SRC="$(pwd)/pkgs/filesystems/zfs-stats/src"
+mkdir -p "$OUT/usr/bin" "$OUT/usr/share/man/man1"
+fixbang() { sed -e '1s|^#!.*perl.*|#!/usr/bin/perl|' "$1" > "$1.n" && cat "$1.n" > "$1" && rm -f "$1.n"; }
+for f in zfs-stats zfs-mon; do install -m 755 "$SRC/$f" "$OUT/usr/bin/$f"; fixbang "$OUT/usr/bin/$f"; done
+find "$OUT" -type d -empty -delete 2>/dev/null || true
+if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe must use /usr" >&2; exit 1; fi
+""",
+    deps = ["//pkgs/lang/perl542:perl542"],
+    origin = "filesystems/zfs-stats",
+    owner = "zfs-stats",
+    pname = "zfs-stats",
+    srcs = glob(["src/**"]),
+    stratum = "app",
+    version = "1.3.2",
+)
+
+nix_pkg(
+    name = "zfs-stats_nix",
+    pkg = ":zfs-stats",
+)

@@ -16,7 +16,6 @@ upstream_build(
     build_system = "gnu_configure",
     cmd = """
 set -eu
-PATH="$PATH:/usr/local/bin"; export PATH
 OUT="$(cd "$STAGE_OUT" && pwd)"
 W="$(mktemp -d "${TMPDIR:-/tmp}/curl-build.XXXXXX")"
 trap 'rm -rf "$W"' EXIT
@@ -27,7 +26,6 @@ cd "$W/src"
 chmod +x configure install-sh 2>/dev/null || true
 sleep 1; touch aclocal.m4; sleep 1; touch configure; sleep 1; find . \\( -name Makefile.in -o -name config.h.in -o -name stamp-h.in \\) -exec touch {} +
 GM=gmake
-command -v "$GM" >/dev/null 2>&1 || GM=/usr/local/bin/gmake
 ./configure --prefix=/usr --disable-httpsig --disable-unity --disable-werror --enable-aws --enable-dateparse --enable-dnsshuffle \\
     --enable-headers-api --enable-hsts --enable-http-auth --enable-manual --enable-mime --enable-netrc --enable-openssl-auto-load-config \\
     --enable-progress-meter --enable-ssls-export --enable-typecheck --with-ca-path=/etc/ssl/certs --without-ca-bundle \\

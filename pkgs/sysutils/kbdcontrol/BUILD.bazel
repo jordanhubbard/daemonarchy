@@ -6,7 +6,8 @@ genrule(
     name = "lex_c",
     srcs = ["lex.l"],
     outs = ["lex.c"],
-    cmd = "/usr/bin/lex -o $@ $(location lex.l)",
+    cmd = "$(location //pkgs/devel/lex:lex) -o $@ $(location lex.l)",
+    tools = ["//pkgs/devel/lex:lex"],
 )
 
 cc_binary(

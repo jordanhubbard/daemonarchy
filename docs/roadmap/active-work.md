@@ -1,11 +1,39 @@
 # Active work
 
+For current monorepo development, start with `ROADMAP.md`
+and `HACKING.md`. The queue below retains stable
+work IDs and historical release execution records; an older release heading
+is not the development branch or current build procedure. The unreleased
+monorepo release is tracked by REL170-001, with MONO-001, BOOT-001, INSTALL-001
+and DIST-002 carrying separate implementation and acceptance work.
+
+
 The release-goal ledger for the Literate AI release policy is [release-goals.json](release-goals.json).
 
 [PROJECT.md](https://github.com/jordanhubbard/daemonarchy/blob/main/PROJECT.md) owns product goals and completeness.
 Checkboxes below are execution status, not substitutes for test receipts.
 
 **Status (2026-12-24) lines** were added by an audit of stale items: they record paths that no longer exist on `main` (with the PR that removed them) and subjects retired in 1.7. Items without such a line were not re-audited; the original text of every item is kept. State of 1.7 on main: [release-1.7.0.md](release-1.7.0.md#status-on-main-2026-12-24).
+
+## Omabooth verification follow-up, 2026-12-25
+
+The T2 camera branch adds Omabooth, a product package rule and repeatable
+application checks (`pkgs/multimedia/omabooth/README.md`). The
+[controller smoke record](../../verification/omabooth-controller-smoke-20261225.json)
+records macOS Qt application execution only. The
+[FreeBSD verification record](../../verification/omabooth-freebsd-20261225.json)
+adds successful standalone Qt builds, demo tests, actual Hyprland rendering and
+BCE/uvideo module builds. Real camera capture fails: Qt cannot start its stream,
+and direct V4L2 streaming receives no frames after successful negotiation. The
+branch was merged on 2026-12-28 (#1196) at the operator's order for the
+desktop install trials, with the camera NOT working and not hardware-verified:
+the real-camera gate still fails until the hardware failure is resolved; the
+demo generator is not camera acceptance. Full product-package and PipeWire/libudev
+runtime qualification remain open. The existing BOOT-001 roadmap dependency
+error still blocks the LitAI authority and receipt gates. The accompanying
+[T2 speaker/jack investigation](apple-t2-audio.md) confirms an unbound Apple audio
+function and missing Linux ALSA/PCI provider implementations; no built-in audio
+success is claimed.
 
 ## 1.3.1 release execution, 2026-10-24
 
@@ -495,6 +523,18 @@ lifecycle authority.
   - [ ] x86 and arm base ISOs mastered from `release/1.6.2`.
 - **Evidence:** none yet. Nothing in this item has been built or released.
 
+### [x] LITAI-160-001 — Adopt Literate AI 1.6.0 across Daemonarchy and 1.6.x repositories
+
+- **Priority:** P1
+- **Release target:** 1.7
+- **Owner:** project authority, lifecycle binding and repository onboarding
+- **Direction:** Install the published `v1.6.0` wheel (`d22d14b692f59e6487819b63ee1454a8b7824db6`), rebind Standard lifecycle drivers, refresh Component locks, complete agent entrypoint shims, and adopt `omarchy-freebsd` across the monorepo and active 1.6.x branches without fabricating native test receipts or operator documentation-review attestations.
+- **Implementation:**
+  - [x] Verified and installed published `literate_ai-1.6.0-py3-none-any.whl` (`2de1caffc003773e303c4f1e21eb440ccf623344e74bb3dbe80a35a288284d5b`).
+  - [x] Rebound `daemonarchy` `main` Standard lifecycle driver to `sha256:f78651ab253831e7c27f2993c35364d6b634ec42cb53125bd5f9c983b12748ba` (plan `sha256:ba677193f792b3785055a8be61d87d7c3c611553168737697bc70b40a0d60b76`), refreshed `components/release` lock, added thin agent entrypoint delegates, and repaired roadmap doc headers/links.
+  - [x] Applied 1.6.0 adoption pass across active 1.6.x branches (`daemonarchy@release/1.6.3`, `daemonarchy-src@release/1.6`, `daemonarchy-ports@release/1.6.3`, `daemonarchy-desktop@release/1.6`, `omarchy-freebsd@release/1.6`).
+- **Evidence:** [literate-ai-1.6-upgrade.md](literate-ai-1.6-upgrade.md). Missing native receipt (`verification/current.json`) and operator `authority-reviewed` attestation remain explicitly reported.
+
 ### [ ] REL170-001 — Plan 1.7: Bazel, Nix and Docker, and a departure from FreeBSD
 
 - **Priority:** P0
@@ -503,7 +543,7 @@ lifecycle authority.
 - **Owner:** whole product, every repository
 - **Direction:** Rebuild Daemonarchy on Bazel and Nix, with Docker installed by default and package caches as a first-class service.
 - **Goals:**
-  - [ ] LITAI-152: every repository upgrades to literate-ai 1.5.2.
+  - [x] LITAI-152 / [LITAI-160-001](#x-litai-160-001-adopt-literate-ai-160-across-daemonarchy-and-16x-repositories): adopt published Literate AI 1.6.0 across the monorepo and active 1.6.x repositories (superseding 1.5.2; see [literate-ai-1.6-upgrade.md](literate-ai-1.6-upgrade.md)).
   - [ ] BAZEL-001: all build scripts and harnesses ported entirely to Bazel, including poudriere for ports and `make` for src, with the Bazel cache and best practices; all `make`-based scripts and build machinery deleted.
   - [ ] NIX-001: all package management on Nix; Nix tools in the src repository in place of `pkg`, which becomes simple shims over Nix packages. An upstream survey is in [the Nix gap analysis](nix-gap-analysis.md). Thin end-user `pkg` and `make` shims over `nix-env` and Bazel (`overlay-1.7/`, tested with recording mocks by `tests/make-pkg-shims.sh`; mapping in [the shim page](../make-pkg-shims.md)) are written; they have not run against a real Nix profile or a Bazel tree, and the installer's `pkg -r` flow, `pkg query` and `pkg repo` have no shim.
   - [ ] NIX-002: Nix fully integrated with jails. A first amd64 jail-sandbox trial is in [the Nix FreeBSD trial](nix-freebsd-trial-20261217.md); it is partial.
@@ -1617,7 +1657,7 @@ remains open; report files do not establish a passing gate.
 - **Release:** 1.5.1 (opened 2026-11-01 after the network-upgrade assertion was checked; nothing here is claimed done; see [the 1.5.1 plan](release-1.5.1.md))
 - **Owner:** installer, secure-boot maintenance and release engineering
 - **Direction:** Let an installed system move from release N to N+1 with no ISO, including a change of FreeBSD snapshot or ABI: a signed, versioned base and kernel feed (pkgbase packages or a signed set bundle, published as GitHub release assets like the application feeds), the matching kernel-module packages, the signed Secure Boot boot bundle and module inventory, and the EFI loader and ESP files, applied through one supported command into a new ZFS boot environment with rollback.
-- **Conclusion:** Today only application packages upgrade over the network. `daemonarchy-secureboot stage` and `activate` (`secureboot/maintenance.py`) are a development tool for same-snapshot boot maintenance, with a whitelist of known source commits, and the 1.1-era evidence is development-authority QEMU only. No base, kernel or pkgbase feed is published, a feed built for a newer OSVERSION is refused on an older base (`scripts/adopt-candidate-packages.sh`), and kernel-module packages are locked to the signed snapshot. See [the upgrade model](https://github.com/jordanhubbard/daemonarchy/blob/main/HACKING.md#the-upgrade-model-today).
+- **Conclusion:** Today only application packages upgrade over the network. `daemonarchy-secureboot stage` and `activate` (`secureboot/maintenance.py`) are a development tool for same-snapshot boot maintenance, with a whitelist of known source commits, and the 1.1-era evidence is development-authority QEMU only. No base, kernel or pkgbase feed is published, a feed built for a newer OSVERSION is refused on an older base (`scripts/adopt-candidate-packages.sh`), and kernel-module packages are locked to the signed snapshot. See [the upgrade model](https://github.com/jordanhubbard/daemonarchy/blob/release/1.6.2/HACKING.md#the-upgrade-model-today).
 - **Depends on:** SRC-001 (owned, repeatable base and pkgbase outputs) for any new-snapshot upgrade; not for a same-snapshot one.
 - **Implementation:**
   - [ ] Decide the artifact: pkgbase packages in a signed feed, or a signed base-and-kernel set bundle; record the decision with the ABI and `OSVERSION` rules (what is a same-snapshot update, what needs a new base).
@@ -1669,7 +1709,7 @@ remains open; report files do not establish a passing gate.
 - **Release:** 1.5.1 (opened 2026-11-01; nothing here is claimed done; see [the 1.5.1 plan](release-1.5.1.md))
 - **Owner:** installer, release engineering and documentation
 - **Direction:** Make the installer, package feeds, extension feed and release scripts configurable from one place, so a fork changes a small, documented set of values (owner and repository, feed tags, signing and pinned keys, checkout sources) instead of editing code, and write the fork guide.
-- **Conclusion:** A fork is possible but not easy. The repository, feed URLs and some validation patterns are hard-coded to `jordanhubbard/daemonarchy` in the installer and image scripts, the pinned public key is a committed file, there is no fork guide, and the build needs a FreeBSD builder with poudriere. The checklist is in [Forking Daemonarchy](https://github.com/jordanhubbard/daemonarchy/blob/main/HACKING.md#forking-daemonarchy).
+- **Conclusion:** A fork is possible but not easy. The repository, feed URLs and some validation patterns are hard-coded to `jordanhubbard/daemonarchy` in the installer and image scripts, the pinned public key is a committed file, there is no fork guide, and the build needs a FreeBSD builder with poudriere. The checklist is in [Forking Daemonarchy](https://github.com/jordanhubbard/daemonarchy/blob/release/1.6.2/HACKING.md#forking-daemonarchy).
 - **Depends on:** none for the guide; NETUP-001 for upgrade feeds of a fork.
 - **Implementation:**
   - [ ] One configuration (owner, repository, feed tags, key paths, checkout remotes) read by `build-iso.sh`, the installer, `pkg-repo.sh`, the feed scripts and the release scripts; remove the hard-coded `jordanhubbard` URLs and the validation patterns that pin them.
@@ -1689,7 +1729,7 @@ remains open; report files do not establish a passing gate.
 - **Conclusion:** During 1.5.0 preparation the operator ran six key windows by hand. The cause was process and policy as much as security: three windows were avoidable, one was a genuine QA finding, and the rest were needed once the order was wrong. The record and options are in [the 1.5.0 plan](release-1.5.0.md#sign-001-one-signing-session-per-release). **Operator decision, 2026-11-03: option A**, a process rule (freeze signed inputs, finish QA, sign once). The published 1.5.0 release record lacks the count and timing needed to close this item; apply and measure option A for 1.5.1. Options B, C and D need a separate operator decision.
 - **Depends on:** none (option A is a process, no code).
 - **Implementation:**
-  - [ ] Follow option A for the 1.5.1 signing: freeze every signed input (boot tree files, feeds, extension feeds, release label), finish QA, then sign once. The rule is documented in [HACKING.md](https://github.com/jordanhubbard/daemonarchy/blob/main/HACKING.md#one-signing-session-per-release) and [mastering-1.5.0.md](../mastering-1.5.0.md#one-signing-session-per-release-the-rule).
+  - [ ] Follow option A for the 1.5.1 signing: freeze every signed input (boot tree files, feeds, extension feeds, release label), finish QA, then sign once. The rule is documented in [HACKING.md](https://github.com/jordanhubbard/daemonarchy/blob/release/1.6.2/HACKING.md#one-signing-session-per-release) and [mastering-1.5.0.md](../mastering-1.5.0.md#one-signing-session-per-release-the-rule).
   - [ ] Record the operator signing command count and wall-clock time in the 1.5.1 release record.
   - Not in 1.5.0: options B (one manifest-driven window script), C (a signing service) and D (a simplified policy) remain recorded in the plan for a later release; any of them needs a new operator decision, and any code needs throwaway-key tests only (`tests/key-windows-design.sh`).
 - **Evidence:**
@@ -1759,14 +1799,14 @@ remains open; report files do not establish a passing gate.
 - **Evidence:**
   - [ ] Pending: unified Bazel + Nix build/index tests and Phase 1 vertical slice on macOS/Linux/FreeBSD, followed by amd64 and aarch64 native kernel/package/ISO/Docker/driver QEMU and hardware acceptance receipts.
 
-### [ ] BOOT-001 — Replace `stand/` with a minimal EFI loader that boots Nix generations (amd64 and arm64)
+### [ ] BOOT-001 — Replace stand/ with a minimal EFI loader that boots Nix generations (amd64 and arm64)
 
 - **Priority:** P0
 - **Owner:** whole product (boot, kernel, installer, release signing)
 - **Direction:** `stand/` is not imported into the monorepo. Replace it with a new minimal UEFI loader written in C with the hermetic clang (operator decision 2026-12-20: option B of [the boot path scoping](boot-path-replacement.md), in C), built by Bazel for `amd64` and `arm64`. It reads one boot entry per Nix generation from the EFI system partition, implements only the FreeBSD kernel handoff (ELF load, `modulep` metadata, kernel environment, EFI memory map, ACPI or FDT, framebuffer), and needs no ZFS reader because the generation-switching tool places each generation's kernel and modules on the partition. ZFS boot environments stay supported through `vfs.root.mountfrom`.
 - **Conclusion:** The scoping document (read, counted and reasoned from `stand/` sources; nothing built or booted yet) puts the protocol core at about 10,000 to 12,000 of `stand/`'s 145,000 lines and estimates 4,000 to 7,000 lines of C for the new loader (an estimate). Option A (vendoring a native build of the current loader) is kept only as a time-boxed fallback. Third-party loaders cannot supply the handoff and only chainload `loader.efi`. Rust is not chosen: the plan restricts external ecosystems below `//build` and allows audited `no_std` Rust only under `//pkgs/kernel/linuxdrv` and `//drivers/linux`. Netboot, BIOS, i386, the Forth and Lua interpreters and UFS/ext2/cd9660/NFS/GELI readers are dropped.
 - **Depends on:** MONO-001, SIGN-001
-- **Completion prerequisites:** the operator decisions listed in the scoping document (entry size and garbage collection, ZFS built in or preloaded, GELI, the boot-manifest signature scheme and verifier, firmware Secure Boot on the T2 MacBook, licence policy, which Linux drivers are preloaded).
+- **Acceptance decisions:** completion still requires the operator decisions listed in the scoping document (entry size and garbage collection, ZFS built in or preloaded, GELI, the boot-manifest signature scheme and verifier, firmware Secure Boot on the T2 MacBook, licence policy, which Linux drivers are preloaded). These are acceptance requirements, not work-ID dependency references.
 - **Implementation:**
   - [ ] P0: specification of the entry format and the handoff, and the open decisions closed.
   - [ ] P1: amd64 loader in QEMU with a ZFS root mounted by name, as a `bazel test`.
@@ -1788,7 +1828,7 @@ remains open; report files do not establish a passing gate.
   - **Anonymity:** every report is scrubbed of personally identifiable information and anonymised before filing. The user can see exactly what will be sent before confirming.
 - **Conclusion:** Request recorded; no design or code exists yet. Operator decisions of 2026-12-20: reports are filed with the user's own GitHub account, so each report waits in a local review queue until the user has set up and authenticated that account; de-duplication and the privacy disclosure are part of the feature; the other proposals below are accepted. The channel is therefore decided; no relay and no credential ship with the system.
 - **Depends on:** MONO-001, the Daemonarchy installer (replaces `bsdinstall`)
-- **Completion prerequisites:** none beyond the dependencies.
+- **Completion prerequisites:** none
 - **Decisions:**
   - Scrubbing method: build each report from an allowlist of fields (hardware and platform identifiers such as PCI and USB ids, DMI product and board names, firmware version, kernel and package versions, symbolised stack trace, error and exit codes) instead of removing sensitive text from free-form logs. Never attach core dumps, memory, environment, command lines, home paths, hostnames, user names, network addresses, serial numbers, MAC addresses or disk labels. Log excerpts, if any, pass the same allowlist and a redaction filter, and the redacted text is shown to the user.
   - Filing channel (decided): the user submits each report with their own GitHub account. Authenticating is an extra step, so every confirmed report is stored in a local queue for review, already scrubbed, and nothing is sent. When the user later signs in to GitHub, the queue is shown for a final review and each report is filed only after the user approves it. The user can edit or delete a queued report at any time, and the queue has a size and age limit. No GitHub credential and no relay are shipped.
@@ -1940,19 +1980,3 @@ remains open; report files do not establish a passing gate.
   - [x] Matching artifact identities, symbol closure and guest boot with writable root and all staged modules loaded.
   - [x] Physical kernel/root identity, native graphics and rendered desktop client; the desktop session used authenticated SSH/ConsoleKit after observing the SDDM greeter.
 - **Lifecycle:** The work-record command failed on existing BOOT-001 prerequisite syntax; no lifecycle receipt was synthesized.
-
-### [x] LITAI-160-001 — Select Literate AI 1.6.0 for 1.7 development
-
-- **Priority:** P1
-- **Owner:** release
-- **Direction:** Install the exact 1.6.0 wheel and rebind the Standard lifecycle without weakening receipt policy.
-- **Conclusion:** The published developers-release wheel is installed and its reviewed rebind is applied. See the [runtime and binding record](literate-ai-1.6-upgrade.md); existing authority, lock and receipt failures remain explicit.
-- **Depends on:** MONO-001
-- **Completion prerequisites:** none
-- **Implementation:**
-  - [x] Verify and install the exact published wheel, preserving the prior runtime for recovery.
-  - [x] Review and apply the supported Standard lifecycle rebind; retain the receipt policy.
-- **Evidence:**
-  - [x] CLI reports 1.6.0, dependency check passes, and the follow-up rebind plan requires no change.
-  - [x] Run authority/lifecycle checks and report their existing failures without synthesizing a receipt.
-- **Lifecycle:** `litai work record LITAI-160-001` failed on the existing BOOT-001 prerequisite syntax; this manual queue entry preserves the observed work.

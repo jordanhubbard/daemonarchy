@@ -17,7 +17,8 @@ genrule(
     ],
     outs = ["tables.h"],
     cmd = "R=$$(dirname $(location //build/sysroot:root)); C=$$(dirname $(location //build/sysroot:compiler_root)); " +
-          "env CPP=\"/usr/bin/cpp -nostdinc -isystem $$C/include -isystem $$R/include\" sh $(location mktables) $$R/include > $@",
+          "env CPP=\"$(location //build/toolchain:native_cpp) -nostdinc -isystem $$C/include -isystem $$R/include\" sh $(location mktables) $$R/include > $@",
+    tools = ["//build/toolchain:native_cpp", "//build/toolchain:native_tools"],
 )
 
 genrule(
@@ -30,7 +31,8 @@ genrule(
     ],
     outs = ["ioctl.c"],
     cmd = "R=$$(dirname $(location //build/sysroot:root)); C=$$(dirname $(location //build/sysroot:compiler_root)); " +
-          "env CPP=\"/usr/bin/cpp -nostdinc -isystem $$C/include -isystem $$R/include\" MK_PF=yes /bin/sh $(location mkioctls) $$R/include > $@",
+          "env CPP=\"$(location //build/toolchain:native_cpp) -nostdinc -isystem $$C/include -isystem $$R/include\" MK_PF=yes /bin/sh $(location mkioctls) $$R/include > $@",
+    tools = ["//build/toolchain:native_cpp", "//build/toolchain:native_tools"],
 )
 
 genrule(

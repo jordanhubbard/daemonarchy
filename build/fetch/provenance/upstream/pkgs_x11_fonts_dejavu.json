@@ -1,0 +1,11 @@
+{
+  "url": "http://distcache.freebsd.org/ports-distfiles/dejavu-fonts-ttf-2.37.tar.bz2",
+  "version": "2.37",
+  "license": "LicenseRef-Bitstream-Vera AND LicenseRef-Arev AND LicenseRef-AMSFonts",
+  "origin": "x11-fonts/dejavu",
+  "package": "//pkgs/x11-fonts/dejavu",
+  "tarball_sha256": "fa9ca4d13871dd122f61258a80d01751d603b4d3ee14095d65453b4e846e17d7",
+  "imported_patches": [],
+  "result_digest": "d6d6e5680ddd28c66918d2e76fb643719c2a0a9233cf24d66bad7612d040615d",
+  "dropped_build_files": []
+}

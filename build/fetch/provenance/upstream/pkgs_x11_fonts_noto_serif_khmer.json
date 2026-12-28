@@ -1,0 +1,11 @@
+{
+  "url": "http://distcache.freebsd.org/ports-distfiles/Noto/SerifKhmer/2.004/LICENSE",
+  "version": "2.004",
+  "license": "OFL-1.1",
+  "origin": "x11-fonts/noto-serif-khmer",
+  "package": "//pkgs/x11-fonts/noto-serif-khmer",
+  "tarball_sha256": "",
+  "imported_patches": [],
+  "result_digest": "a79d910f9371b26b430b068d0a43d73816ed04c494c01fe9f8f6a881696c937b",
+  "dropped_build_files": []
+}

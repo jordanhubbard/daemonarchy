@@ -1,0 +1,45 @@
+load("//build/nix:defs.bzl", "nix_pkg")
+load("//build/rules:pkg.bzl", "upstream_build")
+
+# nginx-module-redis2 0.16 from the port www/nginx-module-redis2: the upstream archive pinned by SOURCE.json (a reference component), files installed as they are (the port is NO_BUILD).
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"])
+
+upstream_build(
+    name = "nginx-module-redis2",
+    build_system = "custom",
+    cmd = """
+set -eu
+OUT="$(cd "$STAGE_OUT" && pwd)"
+here="$(pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/nginx-module-redis2-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+T=
+for f in $SRCS; do case $f in */archive.tar.gz) T="$here/$f" ;; esac; done
+[ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
+LC_ALL=C.UTF-8 tar -xzf "$T" -C "$W"
+install -d "$OUT/$(dirname usr/share/nginx/modules/nginx-module-redis2/config)" && install -m 0444 "$W/tree/config" "$OUT/usr/share/nginx/modules/nginx-module-redis2/config"
+install -d "$OUT/$(dirname usr/share/nginx/modules/nginx-module-redis2/src/ddebug.h)" && install -m 0444 "$W/tree/src/ddebug.h" "$OUT/usr/share/nginx/modules/nginx-module-redis2/src/ddebug.h"
+install -d "$OUT/$(dirname usr/share/nginx/modules/nginx-module-redis2/src/ngx_http_redis2_handler.c)" && install -m 0444 "$W/tree/src/ngx_http_redis2_handler.c" "$OUT/usr/share/nginx/modules/nginx-module-redis2/src/ngx_http_redis2_handler.c"
+install -d "$OUT/$(dirname usr/share/nginx/modules/nginx-module-redis2/src/ngx_http_redis2_handler.h)" && install -m 0444 "$W/tree/src/ngx_http_redis2_handler.h" "$OUT/usr/share/nginx/modules/nginx-module-redis2/src/ngx_http_redis2_handler.h"
+install -d "$OUT/$(dirname usr/share/nginx/modules/nginx-module-redis2/src/ngx_http_redis2_module.c)" && install -m 0444 "$W/tree/src/ngx_http_redis2_module.c" "$OUT/usr/share/nginx/modules/nginx-module-redis2/src/ngx_http_redis2_module.c"
+install -d "$OUT/$(dirname usr/share/nginx/modules/nginx-module-redis2/src/ngx_http_redis2_module.h)" && install -m 0444 "$W/tree/src/ngx_http_redis2_module.h" "$OUT/usr/share/nginx/modules/nginx-module-redis2/src/ngx_http_redis2_module.h"
+install -d "$OUT/$(dirname usr/share/nginx/modules/nginx-module-redis2/src/ngx_http_redis2_reply.c)" && install -m 0444 "$W/tree/src/ngx_http_redis2_reply.c" "$OUT/usr/share/nginx/modules/nginx-module-redis2/src/ngx_http_redis2_reply.c"
+install -d "$OUT/$(dirname usr/share/nginx/modules/nginx-module-redis2/src/ngx_http_redis2_reply.h)" && install -m 0444 "$W/tree/src/ngx_http_redis2_reply.h" "$OUT/usr/share/nginx/modules/nginx-module-redis2/src/ngx_http_redis2_reply.h"
+install -d "$OUT/$(dirname usr/share/nginx/modules/nginx-module-redis2/src/ngx_http_redis2_util.c)" && install -m 0444 "$W/tree/src/ngx_http_redis2_util.c" "$OUT/usr/share/nginx/modules/nginx-module-redis2/src/ngx_http_redis2_util.c"
+install -d "$OUT/$(dirname usr/share/nginx/modules/nginx-module-redis2/src/ngx_http_redis2_util.h)" && install -m 0444 "$W/tree/src/ngx_http_redis2_util.h" "$OUT/usr/share/nginx/modules/nginx-module-redis2/src/ngx_http_redis2_util.h"
+install -d "$OUT/$(dirname usr/share/doc/nginx-module-redis2/LICENSE)" && install -m 0444 "$W/tree/LICENSE" "$OUT/usr/share/doc/nginx-module-redis2/LICENSE"
+""",
+    origin = "www/nginx-module-redis2",
+    owner = "nginx-module-redis2",
+    pname = "nginx-module-redis2",
+    srcs = ["@source_refs//:pkgs_www_nginx_module_redis2_archive"],
+    stratum = "app",
+    version = "0.16",
+)
+
+nix_pkg(
+    name = "nginx-module-redis2_nix",
+    pkg = ":nginx-module-redis2",
+)

@@ -5,7 +5,7 @@ Install plan (dry run: nothing has been changed)
   disk         nda0 (will be erased)
   set          bbbbbbbbbbbbbbbb (verified)
   packages     120, 3.0 GiB unpacked
-  boot         interim 1.6 loader; entry written for the BOOT-001 loader
+  boot         loader on the ESP (EFI/BOOT) and a UEFI boot entry first in the boot order; boot entry file written for the BOOT-001 loader
 
 [start]
      1. Check the machine, the disk and the set
@@ -72,22 +72,32 @@ Install plan (dry run: nothing has been changed)
 [loader]
     30. Write the boot entry for generation 1 (format provisional until BOOT-001 P0)
          write-boot-entry default=base-arm-1.conf, default_file=EFI/daemonarchy/default, entry_path=EFI/daemonarchy/entries/base-arm-1.conf, esp=/mnt/boot/efi, kernel_required=True, target=/mnt
-    31. Install the 1.6 loader on the ESP (INTERIM until the BOOT-001 loader exists)
+    31. Install the loader on the ESP (EFI/BOOT, the removable-media path the firmware falls back to)
          install-interim-loader bootfs=zroot/ROOT/default, dest=/mnt/boot/efi/EFI/BOOT/BOOTAA64.EFI, source=medium:/boot/loader.efi
+    32. Create the UEFI boot entry and put it first in the boot order
+         efibootmgr -c -a -L Daemonarchy -l /mnt/boot/efi/EFI/BOOT/BOOTAA64.EFI
 [config]
-    32. Configure the system
+    33. Configure the system
          write-config esp=daemonarchy-efi, hostname=box, interface=, locale=en_US.UTF-8, network=dhcp, pool=zroot, swap=, target=/mnt, timezone=Europe/Berlin
-    33. Record the crash-report choices (CRASH-001; nothing is filed)
+    34. Leave the first-boot answers (keyboard, locale, ssh) for the running system
+         write-first-boot hostname=box, keyboard=us, locale=en_US.UTF-8, ssh_enable=False, target=/mnt, user=alice
+    35. Record the crash-report choices (CRASH-001; nothing is filed)
          write-crash-settings install_failures=False, platform_success=False, target=/mnt
+    36. Write the installed system's Wi-Fi configuration if the live session joined a network
+         write-wifi country=, hidden=False, mode=dhcp, radio=, ssid=, target=/mnt
+    37. Keep a retained remote-debug grant and host key on the installed system
+         export-debug-grant target=/mnt
 [user]
-    34. Create the accounts
+    38. Create the accounts
          create-accounts root_password=True, target=/mnt
+    39. Set up the recovery console
+         daemonarchy-rescue setup --target /mnt --account alice
 [finish]
-    35. Verify the installed system
+    40. Verify the installed system
          verify-install set=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb, target=/mnt
-    36. Unmount the EFI system partition
+    41. Unmount the EFI system partition
          umount /mnt/boot/efi
-    37. Export the pool
+    42. Export the pool
          zpool export zroot
 
 ! marks a step that erases or changes something that exists now.

@@ -3,7 +3,7 @@
 - **Status:** active
 - **Scope / notes:** the importer, the path map and the first slices (`bin/echo`, `sysroot`, `nix`, `s4-usr`) are implemented; choices below are decided by the operator (2026-12-20), including the super-source + lockfile update in [monorepo-supersource-architecture.md](monorepo-supersource-architecture.md)
 - **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
-- **Completion / archival evidence:** pending; slice 1 evidence is in [Slice 1](#slice-1-bin-echo-and-the-world-staging-rules)
+- **Completion / archival evidence:** pending; slice 1 evidence is in [Slice 1](#slice-1-binecho-and-the-world-staging-rules)
 - **Pinned inputs:** `daemonarchy-src` main at `13cef3b59364324b34bcc7911f1516cf907898df` (after #376), `daemonarchy-ports` main at `314d4f1c0322c011fcac10b1c2966f851f479f37`
 - **Method:** full scans of shallow checkouts of both repositories on an amd64 FreeBSD builder, the member classification of this directory, and a real import of one slice built on amd64 and aarch64. Numbers below were measured, not estimated, unless a line says so.
 
@@ -128,7 +128,7 @@ Every import records, per file, **source repository, source commit, original pat
 
 **`.literate/repository-lineage.json` is not written by the importer.** The plan says provenance goes there, but that file's nodes are Literate AI project identities (`urn:literate-ai:schema:v1:repository-lineage-node`, exact revisions, content identities of whole projects, with a 128-node limit) that `litai reparent` computes and validates; an importer writing them by hand would produce nodes that do not verify. The src and ports repositories enter the lineage as parents of the monorepo through litai, at the cutover (phase 5); the per-file provenance above is what litai does not carry. This is a deviation from the plan, **decided by the operator on 2026-12-20**: provenance lives in `build/fetch/provenance` and the path map only.
 
-## Fetching reference components: `srcref` (no Python)
+## Fetching reference components: srcref (no Python)
 
 A reference component (`pkgs/<category>/<name>/` with `SOURCE.json`, `patches/`, no upstream source) is fetched by the `source_refs` module
 extension (`build/fetch/source_ref.bzl`). The fetch stage is Python-free (operator, 2026-12-24: Python is not a base build-time or runtime
@@ -252,7 +252,7 @@ A full `//:world` comparison is run once per slice that adds members, and once f
 - Each slice is its own PR to `release/1.7.x` with the importer's commit separate from the hand-written commit that wires it in. GitHub shows only the first 3,000 files of a PR diff; reviewers review the importer (tests, the map, the scan numbers) and the hand-written commit, and spot-check the output with `monoimport.py map` and the provenance table, not by reading 38,000 kernel files.
 - Order of slices (each leaves `//:world` building and the equality check green): 1 `bin/echo` and the staging rules (done); 2 the hermetic sysroot, the toolchain and `include/` with the manifest transform; 3 `lib/libc` and its dependencies, then the rest of `lib/` and `bin/`, `sbin/`; 4 `usr.bin/`, `usr.sbin/`, `libexec/`; 5 `third_party/` per upstream; 6 `pkgs/kernel/core`, `drivers/native`; 7 `tests/`; 8 the converted ports by domain.
 
-## Slice 1: `bin/echo` and the `//:world` staging rules
+## Slice 1: bin/echo and the //:world staging rules
 
 The smallest slice that exercises every mechanism: a source package with a root-relative label, a dropped call, a make file exclusion, the member list filter, provenance and a build whose output is compared. It does not bring a toolchain: the monorepo's existing hand-written C toolchain (host headers and libraries) builds it, and the baseline is built the same way (`--//sysroot:hermetic=false --//sysroot:hermetic_link=false`), so what is compared is what the import changed.
 

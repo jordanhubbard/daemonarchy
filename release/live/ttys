@@ -1,0 +1,9 @@
+# This is the default; liveroot (rc) rewrites it at boot with daemonarchy-live --ttys for the terminals the machine really has.
+# The installer medium runs the installer on the console, instead of a login (no account exists on the medium).
+# init does not open the terminal for a program of its own; getty does, and starts the session program (gettytab "live").
+# On a vt console the installer's terminal is ttyv1 (daemonarchy-live switches to it) and ttyv0, the terminal /dev/console is, keeps a shell: whatever
+# other programs write to the console terminal does not land on the installer's screens. The serial console has one terminal, and is the installer's.
+console	none				unknown	off	secure
+ttyv0	"/usr/libexec/getty liveshell"	xterm	on	secure
+ttyv1	"/usr/libexec/getty live"	xterm	on	secure
+ttyu0	"/usr/libexec/getty live"	vt100	on	secure

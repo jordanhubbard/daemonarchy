@@ -1,7 +1,7 @@
 {
   "schema": "urn:literate-ai:schema:v2:project-definition",
   "project_id": "daemonarchy",
-  "version": "1.6.2",
+  "version": "1.7.0",
   "profile": "canonical",
   "agent_skill": "SKILL.md",
   "component_roots": [
@@ -42,7 +42,7 @@
     "framework_distribution_identity": {
       "schema": "urn:literate-ai:schema:v1:content-identity",
       "algorithm": "sha256",
-      "digest": "64e84e524c9b69f806124406f6ca8ddb5e7873e91a95f8b49cff705d087dbce6"
+      "digest": "f78651ab253831e7c27f2993c35364d6b634ec42cb53125bd5f9c983b12748ba"
     },
     "policy_identity": {
       "schema": "urn:literate-ai:schema:v1:content-identity",
@@ -75,7 +75,7 @@
     "schema": "literate-ai/repository-policy@1",
     "default_branch": "main",
     "main_state": "pre-release",
-    "pre_release_version": "1.5",
+    "pre_release_version": "1.7",
     "default_component": null,
     "sample_component_roots": [
       "samples"

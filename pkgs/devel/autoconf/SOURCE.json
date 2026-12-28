@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://ftp.gnu.org/gnu/autoconf/autoconf-2.73.tar.gz",
+ "sha256": "259ddfa3bddc799cfb81489cc0f17dfdf1bd6d1505dda53c0f45ff60d6a4f9a7",
+ "strip_prefix": "autoconf-2.73",
+ "version": "2.73",
+ "license": "GPL-3.0-or-later",
+ "origin": "devel/autoconf",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "f4a85aff73fff5effbee011198135813b619d98c3000932f1a21e0d79f5d36b2"
+}

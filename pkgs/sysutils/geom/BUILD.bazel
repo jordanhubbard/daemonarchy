@@ -37,3 +37,12 @@ cc_binary(
 exports_files([
     "core/geom.8",
 ])
+
+# lib/geom/Makefile.inc: every class library compiles misc/subr.c (.PATH sbin/geom/misc) with -I sbin/geom, and names core/geom.h and misc/subr.h.
+exports_files(["misc/subr.c", "misc/subr.h", "core/geom.h"], visibility = ["//visibility:public"])
+
+filegroup(
+    name = "class_hdrs",
+    srcs = ["core/geom.h", "misc/subr.h"],
+    visibility = ["//visibility:public"],
+)

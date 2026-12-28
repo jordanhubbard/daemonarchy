@@ -1,0 +1,76 @@
+.\" Copyright (c) 2013  Peter Pentchev
+.\" All rights reserved.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY THE AUTHOR AND CONTRIBUTORS ``AS IS'' AND
+.\" ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\" IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\" ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHOR OR CONTRIBUTORS BE LIABLE
+.\" FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\" DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\" OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\" HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\" LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\" OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\" SUCH DAMAGE.
+.\"
+.Dd October 12, 2013
+.Dt CSORT 1
+.Os
+.Sh NAME
+.Nm csort
+.Nd sort lines of text files in the C locale
+.Sh SYNOPSIS
+.Nm
+.Op options...
+.Op files...
+.Sh DESCRIPTION
+The
+.Nm
+utility is merely a shorthand for
+.Dq env LC_COLLATE=C sort
+to sort lines of text from standard input or from a set of files using
+the sort and collation rules specified by the
+.Dq C
+POSIX locale.
+It passes all command-line arguments to
+.Xr sort 1 .
+.Sh RETURN VALUES
+See
+.Xr sort 1 .
+.Sh ENVIRONMENT
+See
+.Xr sort 1 .
+.Sh FILES
+See
+.Xr sort 1 .
+.Sh EXAMPLES
+Sort the output of
+.Xr ls 1
+by size:
+.Pp
+.Dl ls -l | csort -k5,5n
+.Pp
+Sort a set of files in reverse:
+.Pp
+.Dl csort -r *.txt
+.Pp
+.Sh SEE ALSO
+.Xr sort 1
+.Sh HISTORY
+The
+.Nm
+utility was written by
+.An Peter Pentchev
+in 2013.
+.Sh AUTHORS
+.An Peter Penchev
+.Aq roam@ringlet.net

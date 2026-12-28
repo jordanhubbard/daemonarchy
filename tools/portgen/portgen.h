@@ -64,12 +64,15 @@ class Port {
   std::string origin, dir, name, version;
   Makefile mk;
   Strs uses, on, patches;
+  bool files_used = false;  // a hook reads ${FILESDIR}: the non-patch files of the port are kept in files/ of the package
   std::string src_dir;  // the unpacked tree, when known (set by convert before recipe())
   std::vector<std::pair<std::string, std::string>> distinfo;  // file name -> sha256, in file order
 
   std::pair<std::string, std::string> build_system();  // (system, why)
   struct Distfile { std::string name, sha, url; };
   std::optional<Distfile> distfile();
+  struct Patchfile { std::string name, sha, url; int strip = 0; };
+  std::vector<Patchfile> patchfiles();  // PATCHFILES: patches fetched from PATCH_SITES
   Strs args(const std::string& var);
   static std::string clean(const std::string& a);
   // ({phase: shell} in phase order of first insertion, [problems])
@@ -98,7 +101,7 @@ struct Args {
   std::string command;
   Strs origins;
   std::string ports, tree, manifest, distdir, system;
-  bool dry_run = false, deps = false, force = false;
+  bool dry_run = false, deps = false, force = false, ignore_hooks = false;
   std::set<std::string> seen;
 };
 J convert(const std::string& origin, Args& args, const Manifest& manifest);

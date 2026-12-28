@@ -1,4 +1,7 @@
 #include "plan.h"
+#include "rescue_plan.h"
+
+#include "first_boot_step.h"
 
 #include <algorithm>
 #include <cctype>
@@ -460,8 +463,12 @@ Plan build_plan(const InstallConfig &config, const Disk &disk, const std::vector
   {
     Json p = jobj();
     p.set("source", jstr(INTERIM_LOADER_SOURCE)); p.set("dest", jstr(ESP_MOUNT + "/" + LOADER_NAMES(arch))); p.set("bootfs", jstr(root_ds));
-    action(add("interim-loader", "Install the 1.6 loader on the ESP (INTERIM until the BOOT-001 loader exists)", "loader", "loader"), "install-interim-loader", p);
+    action(add("interim-loader", "Install the loader on the ESP (EFI/BOOT, the removable-media path the firmware falls back to)", "loader", "loader"), "install-interim-loader", p);
   }
+  // The fallback path alone is not a boot setup: a firmware that already has a boot order (another operating system's boot manager) uses
+  // the fallback only when every entry of that order fails. The NVRAM entry is created now, active and first in BootOrder, from the mounted ESP.
+  add("uefi-boot-entry", "Create the UEFI boot entry and put it first in the boot order", "loader", "loader").argv =
+      {"efibootmgr", "-c", "-a", "-L", "Daemonarchy", "-l", ESP_MOUNT + "/" + LOADER_NAMES(arch)};
   {
     Json rec = jobj();
     rec.set("format", jstr("daemonarchy-distribution/1")); rec.set("profile", jstr(profile.id)); rec.set("set", jstr(set_info.digest));
@@ -472,11 +479,20 @@ Plan build_plan(const InstallConfig &config, const Disk &disk, const std::vector
     p.set("swap", jstr(config.swap_mib ? SWAP_LABEL : "")); p.set("esp", jstr(ESP_LABEL)); p.set("pool", jstr(pool)); p.set("record", rec);
     action(add("configure", "Configure the system", "config", "config"), "write-config", p);
   }
+  action(add("first-boot", "Leave the first-boot answers (keyboard, locale, ssh) for the running system", "config", "config"), "write-first-boot",
+         first_boot_params(config, ALTROOT));
   {
     Json p = jobj();
     p.set("target", jstr(ALTROOT)); p.set("install_failures", jbool(config.crash_reporting.install_failures));
     p.set("platform_success", jbool(config.crash_reporting.platform_success));
     action(add("crash-settings", "Record the crash-report choices (CRASH-001; nothing is filed)", "config", "config"), "write-crash-settings", p);
+  }
+  action(add("wifi", "Write the installed system's Wi-Fi configuration if the live session joined a network", "config", "config"), "write-wifi",
+         wifi_params(config, ALTROOT));      // decided when it runs: no saved profile and no wifi answers, nothing to write
+  {
+    Json p = jobj();
+    p.set("target", jstr(ALTROOT));
+    action(add("debug-grant", "Keep a retained remote-debug grant and host key on the installed system", "config", "config"), "export-debug-grant", p);
   }
   {
     std::vector<std::string> names;
@@ -485,6 +501,7 @@ Plan build_plan(const InstallConfig &config, const Disk &disk, const std::vector
     p.set("target", jstr(ALTROOT)); p.set("accounts", jarr(names)); p.set("root_password", jbool(!config.root_password_hash.empty()));
     action(add("accounts", "Create the accounts", "user", "account"), "create-accounts", p);
   }
+  rescue_steps(config, ALTROOT, add);   // slice H: the recovery console
   {
     Json p = jobj();
     p.set("target", jstr(ALTROOT)); p.set("set", jstr(set_info.digest));
@@ -498,7 +515,7 @@ Plan build_plan(const InstallConfig &config, const Disk &disk, const std::vector
   sum.set("disk", jstr(d)); sum.set("arch", jstr(arch)); sum.set("profile", jstr(profile.id)); sum.set("set", jstr(set_info.digest));
   sum.set("set_signature", jstr(set_info.signature)); sum.set("packages", jint(set_info.paths)); sum.set("unpacked_bytes", jint(set_info.nar_bytes));
   sum.set("pool", jstr(pool)); sum.set("boot_environment", jstr(be)); sum.set("destructive", jarr(destructive)); sum.set("steps", jint((int64_t)steps.size()));
-  sum.set("boot", jstr("interim 1.6 loader; entry written for the BOOT-001 loader"));
+  sum.set("boot", jstr("loader on the ESP (EFI/BOOT) and a UEFI boot entry first in the boot order; boot entry file written for the BOOT-001 loader"));
   sum.set("source", jstr(config.source == "none" ? "none" : config.source == "set" ? "monorepo from set " + head(source_info ? source_info->digest : "", 12)
                                                                                     : "monorepo cloned from " + config.source_git));
   plan.arch = arch;

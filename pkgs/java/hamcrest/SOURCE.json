@@ -1,0 +1,26 @@
+{
+  "kind": "files",
+  "files": [
+    {
+      "name": "hamcrest-all-1.3.jar",
+      "urls": [
+        "https://repo1.maven.org/maven2/org/hamcrest/hamcrest-all/1.3/hamcrest-all-1.3.jar"
+      ],
+      "sha256": "4877670629ab96f34f5f90ab283125fcd9acb7e683e66319a68be6eb2cca60de"
+    },
+    {
+      "name": "hamcrest-all-1.3-sources.jar",
+      "urls": [
+        "https://repo1.maven.org/maven2/org/hamcrest/hamcrest-all/1.3/hamcrest-all-1.3-sources.jar"
+      ],
+      "sha256": "c53535c3d25b5bf0b00a324a5583c7dd2fed0fa6d1bbc622e2dec460c24faab3"
+    }
+  ],
+  "version": "1.3",
+  "license": "BSD-3-Clause",
+  "origin": "java/hamcrest",
+  "patches": [],
+  "result_digest": "d27d79461cf66dcaa43ee8bb6880d5f0cfd5063239d54f9748f77ca8c8834f13",
+  "bazel_archive": true,
+  "note": "reference component: the upstream files, pinned by sha256 and installed as they are (the port is NO_BUILD)"
+}

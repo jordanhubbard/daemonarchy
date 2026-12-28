@@ -1,0 +1,11 @@
+{
+  "url": "http://distcache.freebsd.org/ports-distfiles/fftw-3.3.11.tar.gz",
+  "version": "3.3.11",
+  "license": "GPL-2.0-or-later",
+  "origin": "math/fftw3",
+  "package": "//pkgs/math/fftw3",
+  "tarball_sha256": "5630c24cdeb33b131612f7eb4b1a9934234754f9f388ff8617458d0be6f239a1",
+  "imported_patches": [],
+  "result_digest": "a9527b39b386c54dc6bb02ee44f6f25d73dddc36336ace58667ed3e4e38bb283",
+  "dropped_build_files": []
+}

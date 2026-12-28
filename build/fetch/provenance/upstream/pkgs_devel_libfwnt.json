@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libfwnt-alpha-20240415.tar.gz",
+ "version": "alpha-20240415",
+ "license": "LGPL3+",
+ "origin": "devel/libfwnt",
+ "package": "//pkgs/devel/libfwnt",
+ "tarball_sha256": "4d02aaa075f06d80a2df3e1fee3e81c1ce3e2a9d4abba9602ce4cec1ce603032",
+ "imported_patches": [],
+ "result_digest": "4209aabb6be6416258cbcc7ea277c5d6508c897f06b72b96d79411919572f2c1",
+ "dropped_build_files": []
+}

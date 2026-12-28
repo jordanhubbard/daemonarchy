@@ -1,0 +1,13 @@
+{
+  "kind": "tarball",
+  "url": "https://archive.apache.org/dist/xerces/j/binaries/Xerces-J-bin.2.12.2.tar.gz",
+  "sha256": "1ad48949b2c7f0df91668f058d6ec773871adb5527b0b5c73dc2160ab5d162e2",
+  "strip_prefix": "xerces-2_12_2",
+  "version": "2.12.2",
+  "license": "Apache-2.0",
+  "origin": "textproc/xerces-j",
+  "patch_strip": 0,
+  "patches": [],
+  "result_digest": "c8780cdd54293abeb7892cb20c71df1c8d46a03f10ee6b02efb132e1e3b3a51f",
+  "bazel_archive": true
+}

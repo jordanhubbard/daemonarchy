@@ -1,0 +1,11 @@
+{
+  "url": "https://github.com/apple/pkl/releases/download/0.26.0/jpkl",
+  "version": "0.26.0",
+  "license": "Apache-2.0",
+  "origin": "lang/pkl",
+  "package": "//pkgs/lang/pkl",
+  "tarball_sha256": "dc00252bf14ec13decf869e5061052e4b7300db20f4797d6434cc26aa8bfe77d",
+  "imported_patches": [],
+  "result_digest": "1330a4abf5c29221529eba590b30643b0b34734935df439dc00aa6205fbff44b",
+  "dropped_build_files": []
+}

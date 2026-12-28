@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/edid-decode-0.1.20231124.tar.xz",
+ "sha256": "b4f69721eab44dccd9ddce6f0a5bcc56f841baed121da12ae7287a19d4ab260e",
+ "strip_prefix": "edid-decode-0.1.20231124",
+ "version": "0.1.20231124",
+ "license": "MIT",
+ "origin": "sysutils/edid-decode",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "b1f10c6718d1bf3f6563b559ec956bd6d5c40b988a7fa1405260e7fc89158f76"
+}

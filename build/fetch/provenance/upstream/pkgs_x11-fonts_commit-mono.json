@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/CommitMono-1.141.zip",
+ "version": "1.141",
+ "license": "OFL11",
+ "origin": "x11-fonts/commit-mono",
+ "package": "//pkgs/x11-fonts/commit-mono",
+ "tarball_sha256": "900842dfce51d3090797d432d7a672ce5ef890a03706cf114da15518c504c553",
+ "imported_patches": [],
+ "result_digest": "5e9267b4563384e57c8700ba6e5718afed64ef07867cb288249c9093aeba7452",
+ "dropped_build_files": []
+}

@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/rdate-20150501.tar.gz",
+ "version": "20150501",
+ "license": "",
+ "origin": "sysutils/rdate",
+ "package": "//pkgs/sysutils/rdate",
+ "tarball_sha256": "ac8b4bf88234c5c17640fcbb6004e73b069dcaf9b09fa4e372d3ee73a9de3111",
+ "imported_patches": [],
+ "result_digest": "0a9e4e3ad47f491bd5ac32521c3d564e4974227103e059a6060a89f4c842e292",
+ "dropped_build_files": []
+}

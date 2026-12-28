@@ -1,0 +1,18 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/publicsuffix/list/tar.gz/728555a",
+ "sha256": "6153c84a29d46d5c638451f046e0f183641d21eb84453d1875f4d45f1dee8281",
+ "strip_prefix": "list-728555a",
+ "version": "20260921",
+ "license": "MPL20",
+ "origin": "dns/public_suffix_list",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "5336bde5f725799ffbeb683e5b2d0184fcd235ed062d8b1353d30f2cb4bdc600",
+ "dropped_files": [
+  ".gitignore",
+  "tools/private_domains_checker/.gitignore"
+ ]
+}

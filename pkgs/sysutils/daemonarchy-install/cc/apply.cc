@@ -1,4 +1,5 @@
 #include "apply.h"
+#include "preflight.h"
 
 #include <csignal>
 #include <fcntl.h>
@@ -16,10 +17,12 @@
 #include <random>
 #include <sstream>
 
+#include "first_boot_step.h"
 #include "pkgs/sysutils/daemonarchy-pkg/dnix/dist.h"
 #include "pkgs/sysutils/daemonarchy-pkg/dnix/generation.h"
 #include "pkgs/sysutils/daemonarchy-pkg/dnix/hash.h"
 #include "pkgs/sysutils/daemonarchy-pkg/dnix/layout.h"
+#include "pkgs/sysutils/daemonarchy-trace/trace.h"
 
 namespace dinst {
 namespace {
@@ -122,6 +125,13 @@ std::string status_for(Context &ctx) { auto it = ctx.facts.find("signature"); re
 void h_preflight(Context &ctx, const Json &p) {
   if (ctx.machine != S(p, "arch")) throw StepError("this machine is " + ctx.machine + " but the plan is for " + S(p, "arch"));
   if (!exists(join(ctx.dev_root, S(p, "disk")))) throw StepError("the disk " + S(p, "disk") + " is not present");
+  if (ctx.dev_root != "/dev") return;   // a test root or an image: the firmware of this host says nothing about it
+  // Firmware rules before any partition is written: Secure Boot state, and the Apple radio firmware a MacBookPro16,1 needs.
+  // TODO(verified-boot): no component verifies a signed Secure Boot payload on the 1.7 medium yet (the 1.6.x one was maintenance.py), so there is no
+  // payload directory and the callback reports "not verified"; with Secure Boot enforcing, the install is refused until that component exists.
+  PreflightResult r = hardware_preflight("", "", [](const std::string &) { return false; });
+  for (auto &n : r.notes) ctx.say(n);
+  if (!r.errors.empty()) throw StepError(r.errors[0]);
 }
 
 void h_capacity(Context &ctx, const Json &p) { capacity_check(join(ctx.dev_root, S(p, "disk")), p.at("size").i); }
@@ -215,7 +225,7 @@ void h_unpack(Context &ctx, const Json &p) {
       }
     };
     dnix::UnpackResult r = dnix::unpack(S(p, "set"), sources, store, status_for(ctx) == "unsigned-dev" ? nullptr : &keys, log);
-    ctx.say("unpacked " + std::to_string(r.paths) + " paths, " + std::to_string(r.skipped) + " already present");
+    ctx.tell("    " + std::to_string(r.paths) + " packages unpacked and checked, " + std::to_string(r.skipped) + " already present");
   } catch (const StepError &) {
     throw;
   } catch (const dnix::Error &e) {
@@ -289,10 +299,10 @@ void h_interim_loader(Context &ctx, const Json &p) {
   std::string rel = src.substr(7);
   while (!rel.empty() && rel[0] == '/') rel.erase(0, 1);
   std::string path = join(ctx.medium_root, rel);
-  if (!is_file(path)) throw StepError("the installer medium has no " + src.substr(7) + " to use as the interim loader");
+  if (!is_file(path)) throw StepError("the installer medium has no " + src.substr(7) + " to install as the loader");
   make_dirs(dirname_of(S(p, "dest")));
   copy_file(path, S(p, "dest"));
-  ctx.say("INTERIM: the 1.6 loader is on the ESP until the BOOT-001 loader exists");
+  ctx.say("loader installed on the ESP: " + S(p, "dest"));
 }
 
 void h_config(Context &ctx, const Json &p) {
@@ -300,6 +310,7 @@ void h_config(Context &ctx, const Json &p) {
   const std::string &t = S(p, "target");
   std::string rc = "hostname=\"" + S(p, "hostname") + "\"\nzfs_enable=\"YES\"\n";
   if (cfg.network.mode == "dhcp") rc += "ifconfig_DEFAULT=\"SYNCDHCP\"\n";
+  else if (cfg.network.mode == "wifi") {}   // the write-wifi step adds the radio's lines
   else rc += "ifconfig_" + cfg.network.interface + "=\"inet " + cfg.network.address + "\"\ndefaultrouter=\"" + cfg.network.gateway + "\"\n";
   atomic_write(join(t, "etc/rc.conf.local"), "# Written by the Daemonarchy installer.\n" + rc);
   atomic_write(join(t, "boot/loader.conf.local"),
@@ -451,6 +462,9 @@ void run_action(Context &ctx, const std::string &name, const Json &p) {
   else if (name == "install-interim-loader") h_interim_loader(ctx, p);
   else if (name == "write-config") h_config(ctx, p);
   else if (name == "write-crash-settings") h_crash(ctx, p);
+  else if (name == "write-first-boot") h_first_boot(ctx, p);
+  else if (name == "write-wifi") h_wifi(ctx, p);
+  else if (name == "export-debug-grant") h_debug_export(ctx, p);
   else if (name == "create-accounts") h_accounts(ctx, p);
   else if (name == "verify-install") h_verify(ctx, p);
   else if (name == "write-migration-report") h_migration_report(ctx, p);
@@ -626,7 +640,33 @@ std::vector<std::string> Runner::undo_steps(const Plan &plan, const std::vector<
   return errors;
 }
 
+namespace {
+// The installation trace (daemonarchy-trace): phases and steps by their fixed ids, with durations; the sampler runs beside the install on the real
+// medium. $DAEMONARCHY_TRACE_FILE names the file, else it is the journal's name with .trace.jsonl; no journal and no variable: no trace.
+// A resumed run appends. Diagnostics: the small status files on the target, once its file systems are mounted (phase install on).
+struct RunTrace {
+  dtrace::Trace tr;
+  dtrace::Diagnostics diag;
+  int sampler = 0, status = 1;   // the exit status the trace records; set to 0 or 3 where the run ends
+  RunTrace(const Context &c, bool resume) {
+    const char *e = getenv("DAEMONARCHY_TRACE_FILE");
+    std::string path = e && *e ? e : c.state_path.empty() ? "" : c.state_path + ".trace.jsonl";
+    if (path.empty() || !tr.open(path, resume)) return;
+    const char *off = getenv("DAEMONARCHY_TRACE_SAMPLER");
+    if (c.dev_root == "/dev" && !(off && std::string(off) == "0")) sampler = dtrace::start_sampler_child(path, tr.start_us());
+  }
+  ~RunTrace() { tr.finish(status); dtrace::stop_child(sampler); }
+  void phase(const Step &s, const std::string &name) {
+    tr.phase(name);
+    if (name == "start" || name == "disk") return;
+    if (diag.ready()) { diag.phase(name); return; }
+    if (const Json *t = s.params.find("target")) if (t->is(Json::String)) diag.begin(t->s);
+  }
+};
+}  // namespace
+
 int Runner::run(const Plan &plan, bool resume) {
+  RunTrace rt(ctx_, resume);
   std::string digest = plan_digest(plan);
   Journal j = resume && !ctx_.state_path.empty() ? load(digest) : Journal{};
   std::vector<std::string> done = j.done;
@@ -636,26 +676,51 @@ int Runner::run(const Plan &plan, bool resume) {
     undo_steps(plan, {j.current});
   }
   std::string phase, stage;
+  static const std::vector<std::pair<std::string, std::string>> PHASES = {
+      {"start", "Checking the machine and the installation set"},
+      {"disk", "Partitioning the disk, creating the ZFS pool and file systems"},
+      {"install", "Installing the packages"},
+      {"loader", "Boot setup: loader on the ESP, boot entry, UEFI boot order"},
+      {"config", "Configuring the system"},
+      {"user", "Creating the accounts"},
+      {"finish", "Verifying the installed system"}};
+  auto phase_label = [&](const std::string &ph) {
+    size_t n = 0;
+    for (auto &st : plan.steps) { (void)st; }
+    for (size_t i = 0; i < PHASES.size(); i++) if (PHASES[i].first == ph) { n = i + 1; return "[" + std::to_string(n) + "/" + std::to_string(PHASES.size()) + "] " + PHASES[i].second; }
+    return "[-] " + ph;
+  };
   emit("@@target disk " + plan.disk);
   emit("@@target pool " + plan.summary.at("pool").s);
   for (auto &step : plan.steps) {
     if (std::find(done.begin(), done.end(), step.id) != done.end()) continue;
-    if (cancel_requested()) { emit("@@cancelled " + step.id); throw InstallCancelled(step.id); }
-    if (step.phase != phase) { phase = step.phase; emit("@@phase " + phase); }
+    if (cancel_requested()) { rt.status = 3; emit("@@cancelled " + step.id); throw InstallCancelled(step.id); }
+    if (step.phase != phase) {
+      if (!phase.empty()) ctx_.tell("    done");
+      phase = step.phase; emit("@@phase " + phase); ctx_.tell(phase_label(phase)); rt.phase(step, phase);
+    }
     if (step.stage != stage) { stage = step.stage; emit("@@step " + stage + " " + std::to_string((long long)time(nullptr))); }
     ctx_.say(step.title);
     save(digest, done, step.id);
+    rt.tr.begin(step.id);
     try {
       if (step.kind == "exec") ctx_.run(step.argv);
       else run_action(ctx_, step.name, step.params);
     } catch (const std::exception &e) {   // a failed step of any kind ends the install; the cause is reported as it is
-      if (cancel_requested()) { emit("@@cancelled " + step.id); throw InstallCancelled(step.id); }   // the journal keeps the step as current
+      rt.tr.end(step.id, 1);
+      if (cancel_requested()) { rt.status = 3; emit("@@cancelled " + step.id); throw InstallCancelled(step.id); }   // the journal keeps the step as current
+      rt.diag.result("failed", 1);
       emit("@@failed " + step.id);
+      ctx_.tell("    FAILED in the step \"" + step.title + "\": " + e.what());
       throw fail(plan, done, step, e.what());
     }
+    rt.tr.end(step.id, 0);
+    if (step.id == "verify") rt.diag.result("complete", 0);   // before the pool is exported: the target is still mounted
     done.push_back(step.id);
     save(digest, done);
   }
+  rt.status = 0;
+  if (!phase.empty()) ctx_.tell("    done");
   if (!ctx_.state_path.empty()) unlink(ctx_.state_path.c_str());
   return (int)done.size();
 }

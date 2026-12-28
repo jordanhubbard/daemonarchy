@@ -41,7 +41,6 @@ for d in lib share; do
 done
 rm -rf "$TMPDIR"
 """,
-    env = {"PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"},
     modes = ["usr/libexec/Xorg.wrap:4555:root:wheel"],
     origin = "x11-servers/xorg-server",
     owner = "x11@FreeBSD.org",

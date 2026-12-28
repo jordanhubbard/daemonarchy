@@ -1,0 +1,11 @@
+{
+  "url": "http://distcache.freebsd.org/ports-distfiles/nuttcp-8.2.2/nuttcp-8.2.2.c",
+  "version": "8.2.2",
+  "license": "GPL-2.0-only",
+  "origin": "benchmarks/nuttcp",
+  "package": "//pkgs/benchmarks/nuttcp",
+  "tarball_sha256": "",
+  "imported_patches": [],
+  "result_digest": "59a0c32363bf0f0421ccf991ec20e0c98f40976fdfadd871c006d4f309d4fec9",
+  "dropped_build_files": []
+}

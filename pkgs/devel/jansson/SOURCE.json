@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/jansson-2.15.1.tar.bz2",
+ "sha256": "f9aa4b3ec8496fee69db94f06f3d76fd4a26b012ee9bf1e917078c2cd2841881",
+ "strip_prefix": "jansson-2.15.1",
+ "version": "2.15.1",
+ "license": "MIT",
+ "origin": "devel/jansson",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/c9e39c0154f7cdb2de6c33b8c4640a669fea0b58.patch",
+  "patches/fb012a005573435af7fef8d37df39c06b3c37c65.patch"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "fa0f7b66f2f8ee494a555ce8e31826909d3421d91d823d8ceb17028c989067a8"
+}

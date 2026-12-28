@@ -1,0 +1,22 @@
+From c9e39c0154f7cdb2de6c33b8c4640a669fea0b58 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Dag-Erling=20Sm=C3=B8rgrav?= <des@des.dev>
+Date: Thu, 9 Jul 2026 09:26:13 +0200
+Subject: [PATCH] CMake: Fix typo in SYMVER_WORKS test
+
+---
+ CMakeLists.txt | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index fb001f58..5a540774 100644
+--- CMakeLists.txt
++++ CMakeLists.txt
+@@ -312,7 +312,7 @@ if(JANSSON_BUILD_SHARED_LIBS)
+       return 0;
+    }
+    "
+-   DSYMVER_WORKS
++   SYMVER_WORKS
+    )
+    list(REMOVE_ITEM CMAKE_REQUIRED_LIBRARIES "-Wl,--default-symver")
+ 

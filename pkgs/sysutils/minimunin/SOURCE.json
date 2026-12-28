@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/minimunin-0.6.tar.bz2",
+ "sha256": "7ba0ef8d176f665738dfc04544a5dd09ccbe20c62048957f9e07a60572ecb7cc",
+ "strip_prefix": "minimunin-0.6",
+ "version": "0.6",
+ "license": "Beerware",
+ "origin": "sysutils/minimunin",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "671b8a200701936dfb7758f6b05d66e032f9e99b2f104ab3536fbc960b53eb9a"
+}

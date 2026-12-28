@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/gbergling/bsd-vacation/tar.gz/v1.0.1",
+ "sha256": "fb9be1bb0de8717ba4aedfe10e05f22faf991a3fcf4d91f04735555238c1a8e7",
+ "strip_prefix": "bsd-vacation-1.0.1",
+ "version": "v1.0.1",
+ "license": "BSD3CLAUSE",
+ "origin": "mail/bsd-vacation",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "2d4fb5801ac4b724254ba8f5c2e066f87e20fc00aff6e69bb528266c2ecfdedc"
+}

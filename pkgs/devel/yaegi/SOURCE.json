@@ -1,0 +1,14 @@
+{
+  "kind": "tarball",
+  "url": "https://codeload.github.com/traefik/yaegi/tar.gz/v0.16.1",
+  "sha256": "872ceac063a8abfa71ecdeb56b1b960ca02abd5e9b6c926ae1bd3eb097cad44b",
+  "strip_prefix": "yaegi-0.16.1",
+  "version": "0.16.1",
+  "license": "Apache-2.0",
+  "origin": "devel/yaegi",
+  "patch_strip": 0,
+  "patches": [],
+  "result_digest": "62f518306c26ae6faa29ff117d1b790ccb2553eb423943393e5e5c7d1f777a08",
+  "bazel_archive": true,
+  "note": "reference component; the module has no dependencies outside the Go standard library"
+}

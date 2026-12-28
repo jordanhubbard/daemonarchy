@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/sunaku/tamzen-font/tar.gz/Tamzen-1.11.5",
+ "version": "Tamzen-1.11.5",
+ "license": "TAMZEN",
+ "origin": "x11-fonts/tamzen",
+ "package": "//pkgs/x11-fonts/tamzen",
+ "tarball_sha256": "78d39f481bcb1011ea6c2f80259c4f2cd08147f9948f4d19e42c418c23b8518d",
+ "imported_patches": [],
+ "result_digest": "8d94b828ab40ea418c6d6094b6d2d602d3f6cc951804927fc58d276066bf42f3",
+ "dropped_build_files": []
+}

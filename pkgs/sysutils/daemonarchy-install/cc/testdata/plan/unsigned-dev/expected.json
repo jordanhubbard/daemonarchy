@@ -692,7 +692,27 @@
       },
       "phase": "loader",
       "stage": "loader",
-      "title": "Install the 1.6 loader on the ESP (INTERIM until the BOOT-001 loader exists)",
+      "title": "Install the loader on the ESP (EFI/BOOT, the removable-media path the firmware falls back to)",
+      "undo": []
+    },
+    {
+      "argv": [
+        "efibootmgr",
+        "-c",
+        "-a",
+        "-L",
+        "Daemonarchy",
+        "-l",
+        "/mnt/boot/efi/EFI/BOOT/BOOTX64.EFI"
+      ],
+      "destructive": false,
+      "id": "uefi-boot-entry",
+      "kind": "exec",
+      "name": "",
+      "params": {},
+      "phase": "loader",
+      "stage": "loader",
+      "title": "Create the UEFI boot entry and put it first in the boot order",
       "undo": []
     },
     {
@@ -728,6 +748,25 @@
     {
       "argv": [],
       "destructive": false,
+      "id": "first-boot",
+      "kind": "action",
+      "name": "write-first-boot",
+      "params": {
+        "hostname": "box",
+        "keyboard": "us",
+        "locale": "en_US.UTF-8",
+        "ssh_enable": false,
+        "target": "/mnt",
+        "user": "alice"
+      },
+      "phase": "config",
+      "stage": "config",
+      "title": "Leave the first-boot answers (keyboard, locale, ssh) for the running system",
+      "undo": []
+    },
+    {
+      "argv": [],
+      "destructive": false,
       "id": "crash-settings",
       "kind": "action",
       "name": "write-crash-settings",
@@ -739,6 +778,39 @@
       "phase": "config",
       "stage": "config",
       "title": "Record the crash-report choices (CRASH-001; nothing is filed)",
+      "undo": []
+    },
+    {
+      "argv": [],
+      "destructive": false,
+      "id": "wifi",
+      "kind": "action",
+      "name": "write-wifi",
+      "params": {
+        "country": "",
+        "hidden": false,
+        "mode": "dhcp",
+        "radio": "",
+        "ssid": "",
+        "target": "/mnt"
+      },
+      "phase": "config",
+      "stage": "config",
+      "title": "Write the installed system's Wi-Fi configuration if the live session joined a network",
+      "undo": []
+    },
+    {
+      "argv": [],
+      "destructive": false,
+      "id": "debug-grant",
+      "kind": "action",
+      "name": "export-debug-grant",
+      "params": {
+        "target": "/mnt"
+      },
+      "phase": "config",
+      "stage": "config",
+      "title": "Keep a retained remote-debug grant and host key on the installed system",
       "undo": []
     },
     {
@@ -757,6 +829,25 @@
       "phase": "user",
       "stage": "account",
       "title": "Create the accounts",
+      "undo": []
+    },
+    {
+      "argv": [
+        "daemonarchy-rescue",
+        "setup",
+        "--target",
+        "/mnt",
+        "--account",
+        "alice"
+      ],
+      "destructive": false,
+      "id": "rescue",
+      "kind": "exec",
+      "name": "",
+      "params": {},
+      "phase": "user",
+      "stage": "account",
+      "title": "Set up the recovery console",
       "undo": []
     },
     {
@@ -808,7 +899,7 @@
   ],
   "summary": {
     "arch": "amd64",
-    "boot": "interim 1.6 loader; entry written for the BOOT-001 loader",
+    "boot": "loader on the ESP (EFI/BOOT) and a UEFI boot entry first in the boot order; boot entry file written for the BOOT-001 loader",
     "boot_environment": "default",
     "destructive": [
       "capacity",
@@ -821,7 +912,7 @@
     "set": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "set_signature": "unsigned-dev",
     "source": "none",
-    "steps": 38,
+    "steps": 43,
     "unpacked_bytes": 3221225472
   },
   "warnings": [

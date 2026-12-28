@@ -8,7 +8,6 @@ upstream_build(
     build_system = "custom",
     cmd = """
 set -eu
-PATH="$PATH:/usr/local/bin"; export PATH
 OUT="$(cd "$STAGE_OUT" && pwd)"
 W="$(mktemp -d "${TMPDIR:-/tmp}/7zip-build.XXXXXX")"
 trap 'rm -rf "$W"' EXIT
@@ -16,7 +15,6 @@ export TMPDIR="$W"
 cp -R pkgs/archivers/7-zip/src "$W/src"
 cd "$W/src/CPP/7zip/Bundles/Alone2"
 GM=gmake
-command -v "$GM" >/dev/null 2>&1 || GM=/usr/local/bin/gmake
 "$GM" -j"${JOBS:-4}" -f makefile.gcc CC=cc CXX=c++ >make.log 2>&1 || { tail -40 make.log; exit 1; }
 install -d "$OUT/usr/bin" "$OUT/usr/share/doc/7-zip"
 install -m 0555 _o/7zz "$OUT/usr/bin/7zz"

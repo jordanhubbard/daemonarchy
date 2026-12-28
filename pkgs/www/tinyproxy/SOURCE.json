@@ -1,0 +1,21 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/tinyproxy-1.11.3.tar.xz",
+ "sha256": "f05644fdf1211ba13754a354bebed909b5b39371b12cce8563c46929a75bedf6",
+ "strip_prefix": "tinyproxy-1.11.3",
+ "version": "1.11.3",
+ "license": "GPLv2",
+ "origin": "www/tinyproxy",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile.in",
+  "patches/patch-configure",
+  "patches/patch-etc-Makefile.in",
+  "patches/patch-src-Makefile.in",
+  "patches/patch-src-conf.c",
+  "patches/patch-src-main.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "3a33472f34810e627ef8cfb02e19815317c5b84cf1fe188c3560e9f55ee9f5a7"
+}

@@ -22,7 +22,6 @@ fi
 rm -rf "$TMPDIR"
 """,
     env = {
-        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
         "CFLAGS": "-Wno-error"
     },
     origin = "devel/libudev-devd",

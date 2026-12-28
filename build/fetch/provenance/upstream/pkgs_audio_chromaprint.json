@@ -1,0 +1,18 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/chromaprint-1.6.0.tar.gz",
+ "version": "1.6.0",
+ "license": "LGPL21 MIT",
+ "origin": "audio/chromaprint",
+ "package": "//pkgs/audio/chromaprint",
+ "tarball_sha256": "9d33482e56a1389a37a0d6742c376139fa43e3b8a63d29003222b93db2cb40da",
+ "imported_patches": [],
+ "result_digest": "e4d947d8dbc821a6fa56555fa0ca60afbe0566b4f7094e1f52e727875d15f450",
+ "dropped_build_files": [
+  "src/3rdparty/googletest/BUILD.bazel",
+  "src/3rdparty/googletest/MODULE.bazel",
+  "src/3rdparty/googletest/WORKSPACE",
+  "src/3rdparty/googletest/WORKSPACE.bzlmod",
+  "src/3rdparty/googletest/googlemock/test/BUILD.bazel",
+  "src/3rdparty/googletest/googletest/test/BUILD.bazel"
+ ]
+}

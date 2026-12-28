@@ -38,9 +38,6 @@ fi
 find "$STAGE_OUT" -name '__pycache__' -prune -exec rm -rf {} + 2>/dev/null || true
 rm -rf "$TMPDIR"
 """,
-    env = {
-        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
-    },
     origin = "graphics/py-pycairo",
     owner = "py312-pycairo",
     pname = "py312-pycairo",

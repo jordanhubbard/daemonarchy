@@ -1,0 +1,21 @@
+{
+  "kind": "tarball",
+  "url": "https://codeload.github.com/LLNL/camp/tar.gz/v2026.07.2",
+  "sha256": "f4aa572cdd3c3040143089c3797a8e92ffbe2f4fe95d3f131b66c26fbf879327",
+  "strip_prefix": "camp-2026.07.2",
+  "version": "2026.07.2",
+  "license": "BSD-3-Clause",
+  "origin": "devel/camp",
+  "patch_strip": 0,
+  "patches": [],
+  "result_digest": "7735745998b158f824c453a244bbd4591d954d8660d756a0ac67e20d2d911d5e",
+  "bazel_archive": true,
+  "extra_archives": [
+    {
+      "url": "http://distcache.freebsd.org/ports-distfiles/LLNL-blt-fb4246b_GH0.tar.gz",
+      "sha256": "a9f910206ee5079b4b7c24b350e1ef74ba7b862ef5bb64c2ee3bbf8e1ec5fdbd",
+      "dir": "LLNL_blt_fb4246b"
+    }
+  ],
+  "note": "reference component"
+}

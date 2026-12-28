@@ -1,0 +1,158 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+load("//build/nix/world:install.bzl", "nix_install")
+load(":arm64.bzl", "arm64_system")
+load(":media.bzl", "installer_image")
+
+package(default_visibility = ["//visibility:public"])
+
+_LINKOPTS = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": ["-lpthread"]})
+_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []})
+
+# The installer medium's file system as an mtree specification (docs/roadmap/installer-media.md).
+cc_library(
+    name = "mkroot_lib",
+    srcs = ["mkroot.cc"],
+    hdrs = ["mkroot.h"],
+    copts = ["-std=c++17", "-Wall", "-Wextra"],
+)
+
+cc_binary(
+    name = "mkroot",
+    srcs = ["main.cc"],
+    copts = ["-std=c++17", "-Wall", "-Wextra"],
+    deps = [":mkroot_lib"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)
+
+cc_test(
+    name = "mkroot_test",
+    srcs = ["mkroot_test.cc"],
+    copts = ["-std=c++17", "-Wall", "-Wextra"],
+    deps = [":mkroot_lib"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)
+
+# --- The 1.7 kernel and its modules as packages of the distribution sets (a set without boot/kernel/kernel cannot be installed) ---
+genrule(
+    name = "kernel_file",
+    srcs = ["//pkgs/kernel/core:kernel_amd64"],
+    outs = ["kernel"],
+    cmd = "cp $(location //pkgs/kernel/core:kernel_amd64)/kernel $@",
+    tags = ["manual"],
+)
+
+nix_install(
+    name = "kernel_install",
+    files = {
+        ":kernel_file": "boot/kernel:555",
+        "//pkgs/kernel/core:amd64/conf/GENERIC.hints": "boot:444",
+    },
+    renames = {"GENERIC.hints": "device.hints"},
+    pname = "kernel",
+    system = "x86_64-freebsd",
+    version = "1.7.0-dev",
+    tags = ["manual"],
+)
+
+# zfs.ko (and opensolaris.ko, a //:world member): GENERIC has no ZFS, and the installer's pool and the installed root are ZFS.
+nix_install(
+    name = "zfs_kmod_install",
+    files = {"//pkgs/filesystems/zfs-kmod:zfs": "boot/modules:555"},
+    pname = "zfs-kmod",
+    system = "x86_64-freebsd",
+    version = "1.7.0-dev",
+    tags = ["manual"],
+)
+
+# --- /boot of the installed system: the loader, its Lua files and defaults are world components (//build/nix/world: stand_efi_loader, stand_lua,
+# stand_defaults, from //pkgs/boot/stand); the runtime linker, install(1), the geom class libraries and gpart are world components too
+# (libexec_rtld-elf, usr.bin_xinstall, lib_geom_part, lib_geom_label, sbin_geom). What is left for the release is the kernel's device hints and the
+# loader.conf of the installed system (the live medium has its own, release/live/loader.conf). ---
+nix_install(
+    name = "loader_conf_install",
+    files = {"//release:live/installed-loader.conf": "boot:444"},
+    renames = {"installed-loader.conf": "loader.conf"},
+    pname = "loader-conf",
+    system = "x86_64-freebsd",
+    version = "1.7.0-dev",
+    tags = ["manual"],
+)
+
+# --- Mount points the installer's datasets do not make and no package installs (a root without /dev cannot mount devfs: "unable to remount devfs") ---
+# The empty directories an installed FreeBSD root has (BSD.root.dist) and no package installs: devfs mounts on dev (a root without it cannot mount devfs),
+# /mnt and /media are where a person mounts something (`mount /dev/cd0 /mnt`), /proc is procfs's. One empty file in each: nix_install makes no empty directories.
+# (The `dirs` of the installer_image rule below are the same for the installer MEDIUM only: the installed system's root comes from the set, so they are here.)
+_SKELETON = {"dev": "444", "mnt": "444", "media": "444", "proc": "444"}
+
+[
+    genrule(
+        name = "keep_" + d,
+        outs = ["keep_" + d],
+        cmd = "printf '' > $@",
+        tags = ["manual"],
+    )
+    for d in _SKELETON
+]
+
+nix_install(
+    name = "skeleton_install",
+    files = {":keep_" + d: d + ":" + m for d, m in _SKELETON.items()},
+    renames = {"keep_" + d: ".keep" for d in _SKELETON},
+    pname = "skeleton",
+    system = "x86_64-freebsd",
+    version = "1.7.0-dev",
+    tags = ["manual"],
+)
+
+exports_files(glob(["live/*"]))
+
+# --- The installer image (amd64, UEFI): the live system is the `desktop` or `base` set itself ---
+[
+    installer_image(
+        name = "installer_image_amd64_" + m,
+        arch = "amd64",
+        loader = "//pkgs/boot/stand/efi/loader:loader.efi",
+        files = {
+            "//release:live/loader.conf": "boot/loader.conf:644",
+            "//release:live/fstab": "etc/fstab:644",
+            "//release:live/ttys": "etc/ttys:644",
+            "//release:live/gettytab": "etc/gettytab:644",
+            "//release:live/rc.conf": "etc/rc.conf:644",
+            "//release:live/fsck": "etc/rc.d/fsck:555",
+            "//release:live/liveroot": "etc/rc.d/liveroot:755",
+            "//release:live/farmd.json": "etc/farmd/farmd.json:644",
+            "//pkgs/sysutils/daemonarchy-live:daemonarchy-live": "usr/local/libexec/daemonarchy-installer/daemonarchy-live:755",
+            "//pkgs/sysutils/daemonarchy-live:daemonarchy-live-shell": "usr/local/libexec/daemonarchy-installer/daemonarchy-live-shell:755",
+        },
+        dirs = {
+            # the mount points and run-time directories the base system has before the first boot (no package installs them)
+            "dev": "755",
+            "tmp": "1777",
+            "mnt": "755",
+            "media": "755",
+            "proc": "555",
+            "home": "755",
+            "var/tmp": "1777",
+            "var/run": "755",
+            "var/log": "755",
+            "var/db": "755",
+            "var/empty": "555",
+            "var/mail": "775",
+            "var/cron/tabs": "700",
+            "var/db/daemonarchy-install": "700",
+        },
+        profile = m,
+        root_size = "3g",
+        set = "//build/nix/world:%s_set" % m,
+        tags = ["manual"],
+    )
+    for m in ["base", "desktop"]
+]
+
+alias(name = "installer_image_amd64", actual = ":installer_image_amd64_base", tags = ["manual"])
+
+# --- The aarch64 side: kernel, ZFS, loader.conf, mount points and installer_image_arm64_{base,desktop} (arm64.bzl) ---
+arm64_system()

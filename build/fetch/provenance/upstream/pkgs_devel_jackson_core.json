@@ -1,0 +1,11 @@
+{
+  "url": "https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-core/2.22.2/jackson-core-2.22.2.jar",
+  "version": "2.22.2",
+  "license": "Apache-2.0",
+  "origin": "devel/jackson-core",
+  "package": "//pkgs/devel/jackson-core",
+  "tarball_sha256": "ff167a6317be15895706c26668f45b898efe40ab8780970658210fe1393d52a6",
+  "imported_patches": [],
+  "result_digest": "5c7db16963f629237f24972a202a376329940d29252f587263f406c5b05aac09",
+  "dropped_build_files": []
+}

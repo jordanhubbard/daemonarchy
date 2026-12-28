@@ -1,0 +1,26 @@
+{
+  "kind": "files",
+  "files": [
+    {
+      "name": "TibMachUni-1.901b.ttf",
+      "urls": [
+        "https://downloads.sourceforge.net/project/thdltools/TibetanMachineFont/TMU_1.901b/TibMachUni-1.901b.ttf"
+      ],
+      "sha256": "16c16ea5ded720946ba0b0921cb3f9bb624af4f6bf867e31faf0773c1b5b8f76"
+    },
+    {
+      "name": "gpl.txt",
+      "urls": [
+        "https://downloads.sourceforge.net/project/thdltools/TibetanMachineFont/TMU_1.901b/gpl.txt"
+      ],
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+    }
+  ],
+  "version": "1.901b",
+  "license": "GPL-3.0-only",
+  "origin": "x11-fonts/tmu",
+  "patches": [],
+  "result_digest": "69b89135b285aed8a69bd300aface0adde1708dce8d72b375084c289c57fa15a",
+  "bazel_archive": true,
+  "note": "reference component: the upstream files, pinned by sha256 and installed as they are (the port is NO_BUILD)"
+}

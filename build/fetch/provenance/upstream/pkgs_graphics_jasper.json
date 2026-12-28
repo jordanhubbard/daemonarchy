@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/jasper-4.2.9.tar.gz",
+ "version": "4.2.9",
+ "license": "JASPER",
+ "origin": "graphics/jasper",
+ "package": "//pkgs/graphics/jasper",
+ "tarball_sha256": "f71cf643937a5fcaedcfeb30a22ba406912948ad4413148214df280afc425454",
+ "imported_patches": [],
+ "result_digest": "d72a294c4ce5869a188b8dc3eac2245ea2f991d35e261401b029ff7f3fadcd8e",
+ "dropped_build_files": []
+}

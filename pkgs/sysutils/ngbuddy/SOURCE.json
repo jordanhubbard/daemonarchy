@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/bellhyve/ngbuddy/tar.gz/v1.1",
+ "sha256": "74d38f95e57b0120c68e4d8da9348fa81df3217b283db44b1fcbeca7ffbf2858",
+ "strip_prefix": "ngbuddy-1.1",
+ "version": "v1.1",
+ "license": "BSD2CLAUSE",
+ "origin": "sysutils/ngbuddy",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "9379b87a1a89077a0fc30360a34ae85149bf9ddab4bb9d27e5bf85b697dc98b6"
+}

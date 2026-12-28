@@ -36,7 +36,11 @@ filegroup(
     visibility = ["//visibility:public"],
 )
 # lib/libc/tests/net builds aton_ether_subr.c from it.
-exports_files(["net/if_ethersubr.c"], visibility = ["//visibility:public"])
+exports_files([
+    "net/if_ethersubr.c",
+    "dev/usb/video/uvideo_bulk.h",
+    "dev/apple_bce/apple_bce_vhci_ring.h",
+], visibility = ["//visibility:public"])
 
 # --- kernel (Daemonarchy 1.7 BAZEL-001): sys/conf/README.bazel.md ---
 # //sys:kernel builds the GENERIC kernel of the machine Bazel runs on (amd64 or aarch64): bazel-bin/sys/kernel/{kernel,
@@ -117,3 +121,13 @@ filegroup(
     visibility = ["//visibility:public"],
 )
 # --- end test programs ---
+
+# usr.sbin/makefs compiles with -I sys/fs/msdosfs (bpb.h, fat.h, msdosfsmount.h, bootsect.h) and -I sys/fs/cd9660 (iso.h, cd9660_rrip.h).
+filegroup(
+    name = "makefs_kernel_hdrs",
+    srcs = glob(["fs/msdosfs/*.h"]) + ["//pkgs/kernel/core/fs/cd9660:" + h for h in ["cd9660_mount.h", "cd9660_node.h", "cd9660_rrip.h", "iso.h", "iso_rrip.h"]],
+    visibility = ["//visibility:public"],
+)
+
+# The device hints the loader reads (/boot/device.hints), installed with the kernel (release/BUILD.bazel).
+exports_files(["amd64/conf/GENERIC.hints", "arm64/conf/GENERIC.hints"], visibility = ["//visibility:public"])

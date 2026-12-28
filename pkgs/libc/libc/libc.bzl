@@ -8,17 +8,21 @@ build/lib.bzl stays as it is.
 
 load("@rules_cc//cc:defs.bzl", "CcInfo", "cc_binary", "cc_library")
 
-def symver_map(name, maps, version_def = "//pkgs/libc/libc:Versions.def", cppopts = []):
+def symver_map(name, maps, version_def = "//pkgs/libc/libc:Versions.def", cppopts = [], stage0 = True):
     """Version script from SYMBOL_MAPS and VERSION_DEF, as share/mk/bsd.symver.mk makes Version.map.
 
     cat ${SYMBOL_MAPS} | ${CPP} ${CFLAGS} - - | awk -v vfile=${VERSION_DEF} -f version_gen.awk
+
+    stage0 (the default: libc, libsys, libthr and libgcc_s are the C library the in-tree clang links against) runs the worker's
+    cpp, the bootstrap seed: the in-tree cpp is a clang that is linked against these libraries, so it cannot make their maps.
     """
     native.filegroup(name = name + "_maps", srcs = maps)
     native.genrule(
         name = name,
         srcs = [":" + name + "_maps", version_def, "//pkgs/core/share/mk:version_gen.awk"],
         outs = [name + "_Version.map"],
-        cmd = "cat $(locations :%s_maps) | /usr/bin/cpp -P %s - - | awk -v vfile=$(location %s) -f $(location //pkgs/core/share/mk:version_gen.awk) > $@" % (name, " ".join(cppopts), version_def),
+        cmd = "cat $(locations :%s_maps) | %s -P %s - - | %s -v vfile=$(location %s) -f $(location //pkgs/core/share/mk:version_gen.awk) > $@" % (name, "/usr/bin/cpp" if stage0 else "$(location //build/toolchain:native_cpp)", " ".join(cppopts), "/usr/bin/awk" if stage0 else "$(location //pkgs/textproc/awk:awk)", version_def),
+        tools = [] if stage0 else ["//pkgs/textproc/awk:awk", "//build/toolchain:native_cpp", "//build/toolchain:native_tools"],
     )
 
 # -nodefaultlibs leaves out the compiler-rt builtins (libgcc.a) the driver would link. clang on FreeBSD/aarch64 emits the

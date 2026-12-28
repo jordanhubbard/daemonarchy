@@ -6,8 +6,10 @@
 
 package(default_visibility = ["//visibility:public"])
 
+# The static resource headers: what the generated ones need is clang-tblgen, which a compile action needs headers to build, so
+# the hermetic sysroot (//build/sysroot:compiler_include_intree) stages these only.
 filegroup(
-    name = "include",
+    name = "static",
     srcs = [
         "//pkgs/toolchain/llvm-project/clang:lib/Headers/__clang_cuda_builtin_vars.h",
         "//pkgs/toolchain/llvm-project/clang:lib/Headers/__clang_cuda_cmath.h",
@@ -219,7 +221,12 @@ filegroup(
         "//pkgs/toolchain/llvm-project/clang:lib/Headers/xsavesintrin.h",
         "//pkgs/toolchain/llvm-project/clang:lib/Headers/xtestintrin.h",
         "//pkgs/toolchain/llvm-project/clang:lib/Headers/yvals_core.h",
-    ] + [":generated"],
+    ],
+)
+
+filegroup(
+    name = "include",
+    srcs = [":static", ":generated"],
 )
 
 filegroup(
@@ -306,7 +313,7 @@ GEN = [
     name = "gen_" + out.replace(".", "_"),
     srcs = ["//pkgs/toolchain/llvm-project/clang:td_files", "//pkgs/toolchain/llvm-project/llvm:td_files"],
     outs = [out],
-    cmd = "$(location //pkgs/toolchain/clang-dev/clang-tblgen:clang-tblgen) %s -I pkgs/toolchain/llvm-project/clang/include/clang/Basic -o $@ contrib/llvm-project/clang/include/clang/Basic/%s" % (flag, td),
+    cmd = "$(location //pkgs/toolchain/clang-dev/clang-tblgen:clang-tblgen) %s -I pkgs/toolchain/llvm-project/clang/include/clang/Basic -o $@ pkgs/toolchain/llvm-project/clang/include/clang/Basic/%s" % (flag, td),
     tools = ["//pkgs/toolchain/clang-dev/clang-tblgen:clang-tblgen"],
 ) for out, td, flag in GEN]
 

@@ -14,8 +14,11 @@ config_setting(name = "aarch64", constraint_values = ["@platforms//cpu:aarch64"]
 
 OBJS = ["crt1.o", "gcrt1.o", "Scrt1.o", "crtbegin.o", "crtbeginS.o", "crtbeginT.o", "crtend.o", "crtendS.o", "crti.o", "crtn.o"]
 
+exports_files(["common/crtbrand.S"], visibility = ["//visibility:public"])
+
 filegroup(
     name = "headers",
+    visibility = ["//visibility:public"],
     srcs = glob(["common/*.h", "amd64/*.h", "aarch64/*.h"]) + ["//pkgs/libc/libc:include_hdrs", "//pkgs/libc/libsys:headers"],
 )
 

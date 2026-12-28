@@ -1,0 +1,204 @@
+# stand/efi/loader/Makefile (PROG=${LOADER}.sym -> ${LOADER}.efi), with stand/loader.mk and arch/{amd64,arm64}/Makefile.inc, read by hand.
+# One target: loader.efi, the Lua interpreter loader for amd64 and aarch64 UEFI, and loader.help.efi (its help text). loader_<interp>.sym is
+# the ELF with symbols. The Forth and simple interpreters and the 32 bit loader are not part of 1.7. aarch64 adds the device tree support
+# (fdt.mk: stand/fdt, stand/efi/fdt) and libarm64, and is converted to a PE image with --output-target=binary as stand/efi/Makefile.inc has it.
+#
+# Options as src.opts.mk defaults them: this Makefile sets LOADER_NET_SUPPORT, LOADER_MSDOS_SUPPORT, LOADER_UFS_SUPPORT,
+# LOADER_MD_SUPPORT, LOADERBZIP2_SUPPORT and LOADERXZ_SUPPORT to yes. It also sets LOADER_GZ_SUPPORT, but loader.mk tests
+# LOADER_GZIP_SUPPORT, so -DLOADER_GZIP_SUPPORT is not defined, as make builds it. MK_LOADER_ZFS yes, MK_LOADER_VERIEXEC no,
+# MK_LOADER_EFI_SECUREBOOT no, MK_LOADER_VERBOSE no.
+
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
+load("//pkgs/boot/stand:stand.bzl", "EFI_COPTS", "TARGET_CPUS", "stand_grp")
+
+package(default_visibility = ["//visibility:public"])
+
+filegroup(
+    name = "stand_hdrs",
+    srcs = glob(["**/*.h"]),
+)
+
+exports_files(glob(["arch/*/*.ldscript", "version"]) + ["bootinfo.c"])
+
+load(":loader.bzl", "BZIP2", "CPU", "FLAGS", "TEKEN", "XZ", "ZLIB", "ZSTD", "loader_objs", "vers_cmd")
+
+# ---- generated sources --------------------------------------------------------------------------------------------------
+
+# stand/loader.mk: newvers.sh -r ${VERSION_FILE} ${NEWVERSWHAT}, NEWVERSWHAT = "EFI loader" amd64: the revision is the first
+# MAJOR.MINOR: line of the version file; with -r (reproducible) no date, user or host goes into the string. Written here
+# without the shell script: the same two lines it writes.
+genrule(
+    name = "vers",
+    srcs = ["version"],
+    outs = ["vers.c"],
+    cmd = select({
+        "@platforms//cpu:aarch64": vers_cmd("arm64"),
+        "//conditions:default": vers_cmd("amd64"),
+    }),
+)
+
+# vtfontcvt -f compressed-source -o 8x16.c contrib/terminus/ter-u16b.bdf
+genrule(
+    name = "font",
+    srcs = ["//pkgs/boot/terminus:ter-u16b.bdf"],
+    outs = ["8x16.c"],
+    cmd = "$(location //pkgs/sysutils/vtfontcvt) -f compressed-source -o $@ $<",
+    tools = ["//pkgs/sysutils/vtfontcvt"],
+)
+
+# stand/loader.mk: ${HELP_FILENAME}: cat ${HELP_FILES} | awk -f merge_help.awk; HELP_FILES is help.common.
+genrule(
+    name = "help",
+    srcs = ["//pkgs/boot/stand:common/help.common", "//pkgs/boot/stand:common/merge_help.awk", "//pkgs/boot/stand:fdt/help.fdt"],
+    outs = ["loader.help.efi"],
+    cmd = select({
+        # fdt.mk: HELP_FILES+= ${FDTSRC}/help.fdt
+        "@platforms//cpu:aarch64": "cat $(execpath //pkgs/boot/stand:common/help.common) $(execpath //pkgs/boot/stand:fdt/help.fdt) | /usr/bin/awk -f $(execpath //pkgs/boot/stand:common/merge_help.awk) > $@",
+        "//conditions:default": "cat $(execpath //pkgs/boot/stand:common/help.common) | /usr/bin/awk -f $(execpath //pkgs/boot/stand:common/merge_help.awk) > $@",
+    }),
+)
+
+# ---- objects ------------------------------------------------------------------------------------------------------------
+
+# One object per source, in the order of SRCS that make links them in (efi/loader/Makefile, then the arch Makefile.inc,
+# then stand/loader.mk), so that the sections of the image come out in the same order. The loader's own objects are
+# linked as objects, not as an archive (see loader.bzl); the interpreter glue goes where loader.mk adds it.
+
+_FB = TEKEN
+_GFX = TEKEN + ["-Ipkgs/kernel/core/cddl/contrib/opensolaris/common/lz4"] + ZLIB
+
+_HEAD = [
+    ("autoload.c", []),
+    ("bootinfo.c", TEKEN),
+    ("conf.c", []),
+    ("copy.c", []),
+    ("decompress.c", ZLIB + BZIP2 + ZSTD + XZ),
+    ("efi_main.c", []),
+    ("framebuffer.c", _FB),
+    ("main.c", _FB),
+    ("memdisk.c", ["-I$(BINDIR)/pkgs/boot/stand/efi/loader"]),
+    ("//pkgs/boot/stand:common/self_reloc.c", []),
+    (":vers.c", []),
+    ("//pkgs/boot/stand:common/gfx_fb.c", _GFX),
+    (":8x16.c", []),
+    ("//pkgs/boot/stand:efi/acpica/acpi_detect.c", []),
+    ("boottrace.c", []),
+    ("boottrace_blk.c", []),
+    ("boottrace_acpi.c", []),
+    ("boottrace_media.c", []),
+    ("boottrace_normal.c", []),
+    ("boottrace_fat.c", []),
+    ("netconsole_report.c", []),
+    ("netconsole_proto.c", []),
+    ("netconsole.c", []),
+    ("netconsole_undi.c", []),
+    ("netconsole_hardware.c", []),
+]
+
+# arch/amd64/Makefile.inc SRCS
+_ARCH_AMD64 = [(f, []) for f in [
+    "arch/amd64/amd64_tramp.S", "arch/amd64/start.S", "arch/amd64/elf64_freebsd.c", "arch/amd64/trap.c",
+    "arch/amd64/multiboot2.c", "arch/amd64/exc.S",
+    "//pkgs/boot/stand:i386/libi386/nullconsole.c", "//pkgs/boot/stand:i386/libi386/comconsole.c", "//pkgs/boot/stand:i386/libi386/spinconsole.c",
+]]
+
+# stand/loader.mk SRCS before the interpreter
+_LOADER_MK = [("//pkgs/boot/stand:common/" + f, TEKEN if f == "module.c" else []) for f in [
+    "boot.c", "commands.c", "console.c", "devopen.c", "interp.c", "interp_backslash.c", "interp_parse.c", "ls.c",
+    "misc.c", "modinfo.c", "module.c", "nvstore.c",
+]] + [
+    ("//pkgs/boot/pnglite:pnglite.c", ["-Ipkgs/boot/pnglite", "-DHAVE_MEMCPY", "-Ipkgs/kernel/core/contrib/zlib"]),
+    ("//pkgs/boot/stand:common/tslog.c", []),
+]
+_ELF = [(("//pkgs/boot/stand:common/" + f), []) for f in [
+    "load_elf32.c", "load_elf32_obj.c", "reloc_elf32.c", "load_elf64.c", "load_elf64_obj.c", "reloc_elf64.c",
+]]
+_DISK = [("//pkgs/boot/stand:common/disk.c", []), ("//pkgs/boot/stand:common/part.c", ZLIB), ("//pkgs/boot/stand:common/vdisk.c", []),
+         ("//pkgs/boot/stand:common/dev_net.c", []), ("//pkgs/boot/stand:common/bcache.c", []), ("//pkgs/boot/stand:common/md.c", [])]
+_ZFS_CMD = [("//pkgs/boot/stand:common/zfs_cmd.c", [])]
+
+# The Lua interpreter glue (loader.mk, MK_LOADER_LUA: interp_lua.c, with the flua lfs header on the path).
+_INTERP = [("//pkgs/boot/stand:common/interp_lua.c", ["-DLUA_PATH=\\\"/boot/lua\\\"", "-Ipkgs/devel/flua/lfs"])]
+_INTERP_HDRS = ["//pkgs/devel/flua:lfs/lfs.h", "//pkgs/lang/lua:headers"]
+
+# arch/arm64/Makefile.inc SRCS: exec.c start.S, and libarm64's cache.c (.PATH ${BOOTSRC}/arm64/libarm64)
+_ARCH_AARCH64 = [(f, []) for f in ["arch/arm64/exec.c", "arch/arm64/start.S", "//pkgs/boot/stand:arm64/libarm64/cache.c"]]
+
+# loader.mk on aarch64: the 64 bit ELF loader only
+_ELF_A64 = [(("//pkgs/boot/stand:common/" + f), []) for f in ["load_elf64.c", "reloc_elf64.c"]]
+
+_OBJS_AMD64 = loader_objs(_HEAD + _ARCH_AMD64 + _LOADER_MK + _ELF + _DISK, "a") + loader_objs(_INTERP, "i", hdrs = _INTERP_HDRS) + loader_objs(_ZFS_CMD, "z")
+_OBJS_AARCH64 = loader_objs(_HEAD + _ARCH_AARCH64 + _LOADER_MK + _ELF_A64 + _DISK, "a") + loader_objs(_INTERP, "i", hdrs = _INTERP_HDRS) + loader_objs(_ZFS_CMD, "z")
+
+# fdt.mk: libfdt (the vendor sources) with the loader's fdt command extension (stand/fdt/Makefile, LIB=fdt), and stand/efi/fdt (LIB=efi_fdt).
+# Linked as archives, as make does (LIBSAFDT, LIBEFI_FDT): fdt_loader_cmd.o is pulled in by main.c's reference to command_fdt_internal.
+stand_grp(
+    name = "libfdt",
+    srcs = ["//pkgs/kernel/core:contrib/libfdt/" + f + ".c" for f in [
+        "fdt", "fdt_ro", "fdt_wip", "fdt_sw", "fdt_rw", "fdt_strerror", "fdt_empty_tree", "fdt_addresses", "fdt_overlay",
+    ]] + ["//pkgs/boot/stand:fdt/fdt_loader_cmd.c"],
+    copts = FLAGS + CPU + ["-Ipkgs/kernel/core/contrib/libfdt", "-Wformat"],
+    target_compatible_with = ["@platforms//cpu:aarch64"],
+)
+
+stand_grp(
+    name = "libefi_fdt",
+    srcs = ["//pkgs/boot/stand:efi/fdt/efi_fdt.c"],
+    copts = FLAGS + CPU,
+    target_compatible_with = ["@platforms//cpu:aarch64"],
+)
+
+_OBJS = select({
+    "@platforms//cpu:aarch64": _OBJS_AARCH64,
+    "//conditions:default": _OBJS_AMD64,
+})
+
+filegroup(
+    name = "ldscript",
+    srcs = select({
+        "@platforms//cpu:aarch64": ["arch/arm64/arm64.ldscript"],
+        "//conditions:default": ["arch/amd64/amd64.ldscript"],
+    }),
+)
+
+# ---- link and objcopy ---------------------------------------------------------------------------------------------------
+
+# make links ${OBJS} ${LDADD}, LDADD = ${LDR_INTERP} ${LIBEFI} ${LIBSAFDT} ${LIBEFI_FDT} ${LIBSA} (the two fdt libraries on aarch64 only);
+# LDFLAGS = -nostdlib -Wl,-T${LDSCRIPT},-Bsymbolic,-znotext -pie, and -Wl,-znocombreloc on amd64. No crt, no libc, no relro or now
+# (the toolchain's defaults are switched off).
+cc_binary(
+    name = "loader_lua.sym",
+    deps = _OBJS + ["//pkgs/boot/stand:liblua", "//pkgs/boot/stand/efi/libefi"] + select({
+        "@platforms//cpu:aarch64": [":libfdt", ":libefi_fdt"],
+        "//conditions:default": [],
+    }) + ["//pkgs/boot/stand:libsa"],
+    additional_linker_inputs = [":ldscript"],
+    features = ["-freebsd_link_flags", "-freebsd_exe_link_flags"],
+    linkopts = [
+        "-nostdlib",
+        "-Wl,-T,$(execpath :ldscript)",
+        "-Wl,-Bsymbolic,-znotext",
+        "-pie",
+    ] + select({
+        "@platforms//cpu:aarch64": [],
+        "//conditions:default": ["-Wl,-znocombreloc"],
+    }),
+    target_compatible_with = TARGET_CPUS,
+)
+
+# ${LOADER}.efi: fail on undefined symbols, then elfcopy with the sections a PE image needs (stand/efi/Makefile.inc: EFI_TARGET is
+# efi-app-x86_64 on amd64 and binary on aarch64, whose start.S carries the PE header). SOURCE_DATE_EPOCH stamps the PE header.
+genrule(
+    name = "loader_efi",
+    srcs = [":loader_lua.sym"],
+    outs = ["loader.efi"],
+    cmd = "if $(location //pkgs/toolchain/nm:nm) $< | /usr/bin/grep -q ' U '; then echo 'Undefined symbols in $<'; exit 1; fi; " +
+          "SOURCE_DATE_EPOCH=1704067200 $(location //pkgs/toolchain/elfcopy:elfcopy) -j .peheader -j .text -j .sdata -j .data -j .dynamic -j .dynsym " +
+          "-j .rel.dyn -j .rela.dyn -j .reloc -j .eh_frame -j set_Xcommand_set -j set_Xlua_compile_set " +
+          select({
+              "@platforms//cpu:aarch64": "--output-target=binary $< $@",
+              "//conditions:default": "--output-target=efi-app-x86_64 $< $@",
+          }),
+    tools = ["//pkgs/toolchain/nm:nm", "//pkgs/toolchain/elfcopy:elfcopy"],
+    target_compatible_with = TARGET_CPUS,
+)

@@ -1,0 +1,5 @@
+# The loader's Daemonarchy brand and verified-boot hook (Lua files the installer media carries in /boot/lua).
+exports_files(
+    ["brand-daemonarchy.lua", "boot/local.lua"],
+    visibility = ["//visibility:public"],
+)

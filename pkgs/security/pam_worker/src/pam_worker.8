@@ -1,0 +1,89 @@
+.\"
+.\" SPDX-License-Identifier: BSD-2-Clause
+.\"
+.\" Copyright (c) 2026 Baptiste Daroussin <bapt@FreeBSD.org>
+.\"
+.Dd January 14, 2026
+.Dt PAM_WORKER 8
+.Os
+.Sh NAME
+.Nm pam_worker
+.Nd PAM authentication helper for use with
+.Xr pam_exec 8
+.Sh SYNOPSIS
+.Nm
+.Ar profile
+.Sh DESCRIPTION
+The
+.Nm
+utility is a helper program designed to perform PAM (Pluggable Authentication
+Modules) authentication for a given profile.
+It is intended to be used in combination with
+.Xr pam_exec 8
+to allow non-setuid programs to perform authentication.
+.Pp
+.Nm
+is installed with the setuid bit set, which allows it to perform privileged
+operations required for PAM authentication.
+This design enables non-privileged programs to authenticate users through PAM
+by invoking
+.Nm
+as a setuid helper.
+.Pp
+The utility reads the user's password from standard input and uses it to
+authenticate against the specified PAM profile.
+.Sh SECURITY CONSIDERATIONS
+Since
+.Nm
+is installed with the setuid bit set, it is critical to ensure proper security
+controls are in place:
+.Bl -bullet
+.It
+.Nm
+must only be invoked by trusted programs (typically via
+.Xr pam_exec 8 )
+.It
+The PAM profile used must be carefully configured to prevent unauthorized access
+.It
+The
+.Nm
+binary itself must be protected from tampering
+.El
+.Pp
+When used with
+.Xr pam_exec 8 ,
+the
+.Nm
+utility should be invoked with appropriate restrictions to prevent privilege
+escalation.
+.Sh OPTIONS
+.Bl -tag -width Ds
+.It Ar profile
+The name of the PAM profile to use for authentication.
+This profile determines which authentication modules will be used.
+.El
+.Sh EXAMPLES
+To configure
+.Nm
+for use with
+.Xr pam_exec 8 :
+.Pp
+In
+.Pa /etc/pam.d/system-auth :
+.Bd -literal
+auth required pam_exec.so return_prog_exit_status expose_authtok /usr/libexec/pam_worker login
+.Ed
+.Pp
+This configuration allows the
+.Xr pam_exec 8
+module to invoke
+.Nm
+with the "login" PAM profile.
+.Sh SEE ALSO
+.Xr pam 3 ,
+.Xr pam.conf 5 ,
+.Xr pam_exec 8
+.Sh STANDARDS
+The
+.Nm
+utility does not conform to any standard.

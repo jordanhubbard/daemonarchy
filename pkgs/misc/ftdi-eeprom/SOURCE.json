@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/ftdi-eeprom-1.1.tar.gz",
+ "sha256": "550298119e998ed20b35d8e8732e510acb2b349074c4b0ec20acf8b0a870d519",
+ "strip_prefix": "ftdi-eeprom-1.1",
+ "version": "1.1",
+ "license": "",
+ "origin": "misc/ftdi-eeprom",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-ftdi-eeprom.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "9918cedcccaf32e8c99be6b3bc1e451fd34bb3dd5ef5ab5d1419edc276800e9e"
+}

@@ -33,3 +33,6 @@ cc_binary(
 exports_files([
     "login.1",
 ])
+
+# installed into /etc by //pkgs/core/etc:etc_system_install (installer media, docs/roadmap/installer-media.md)
+exports_files(["login.conf", "login.access"], visibility = ["//visibility:public"])

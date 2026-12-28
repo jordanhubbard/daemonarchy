@@ -35,3 +35,4 @@
 //system/farmd-cpp:farmctl  # not yet a //:world member: farm client, ships with farmd once the install layout lands
 //build/closure:check_targets  # repository maintainer check (default manifest entries have a target): a build-time tool, not shipped
 //pkgs/lang/lua:lua54_interp  # optional component: lua54 interpreter (libedit), ships with lua54_root
+//pkgs/boot/stand/efi/loader:loader_lua.sym  # stand/efi/loader: the loader with symbols; loader.efi is the installed file (comp_stand.bzl)

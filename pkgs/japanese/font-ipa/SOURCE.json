@@ -1,0 +1,13 @@
+{
+  "kind": "tarball",
+  "url": "https://moji.or.jp/wp-content/ipafont/IPAfont/IPAfont00303.zip",
+  "sha256": "f755ed79a4b8e715bed2f05a189172138aedf93db0f465b4e20c344a02766fe5",
+  "strip_prefix": "IPAfont00303",
+  "version": "00303",
+  "license": "LicenseRef-IPA-Font-License-1.0",
+  "origin": "japanese/font-ipa",
+  "patch_strip": 0,
+  "patches": [],
+  "result_digest": "447f100eb97b2468487e5046f99b197189bbdb9fe4a72ff0480305dc20a49d59",
+  "bazel_archive": true
+}

@@ -12,7 +12,7 @@ One page shows the whole farm: every worker's load and every running or queued j
 
 ```sh
 farmctl fleet serve --registry FILE --listen 127.0.0.1:8099        # from a registry
-farmctl fleet monitor --farm-config fleet/farm.local.json          # open ssh tunnels to each worker, then serve
+farmctl fleet monitor --farm-config fleet/farm.local.json          # poll each worker at its farmd URL, then serve
 farmctl fleet monitor --farm-config FILE --supervise --listen 0.0.0.0:8099 --mdns   # a long-running service
 farmctl fleet monitor                                              # the one-command form (reads fleet/farm.local.json)
 ```
@@ -21,7 +21,7 @@ Then open <http://127.0.0.1:8099/>. `/` lists every worker (version, OS, CPU, me
 
 To run it as a systemd user service with mDNS announcement (`_farmd-fleet._tcp`): `farmctl fleet service install FARMCTL FARM-CONFIG [--listen LAN-ADDRESS:8099]` (and `uninstall`, `status`).
 
-**Exposure.** On a LAN the page is an unauthenticated, read-only view: anyone who can reach the port sees worker names, load and the job list (kinds, redacted arguments, labels). Bind it to one interface or keep it behind an ssh tunnel. `--controls` (drain and cancel buttons) is refused unless the listener is loopback and `--controls-token-file FILE` is given. The page does not terminate TLS.
+**Exposure.** On a LAN the page is an unauthenticated, read-only view: anyone who can reach the port sees worker names, load and the job list (kinds, redacted arguments, labels). Bind it to one interface. `--controls` (drain and cancel buttons) is refused unless the listener is loopback and `--controls-token-file FILE` is given. The page does not terminate TLS.
 
 ## Metrics
 
@@ -55,7 +55,7 @@ The farmd's own refusal uses the same idea: it decides on a rolling mean (`rejec
 
 ## Troubleshooting
 
-- A worker shows `stale Ns` (dimmed): polls are failing or slow but it was fine within the last 30 s; it turns `unreachable` after 3 failed polls and 30 s. If it is unreachable: its tunnel is down or farmd stopped. `farmctl --endpoint URL status` shows which; `--supervise` restarts a dead tunnel after 10 s.
+- A worker shows `stale Ns` (dimmed): polls are failing or slow but it was fine within the last 30 s; it turns `unreachable` after 3 failed polls and 30 s. If it is unreachable: farmd stopped or the host is off (`farmctl --endpoint URL status` shows which); a worker that is a mesh member but shows `dead` to its peers is probably advertising a NAT address (see [Adding a worker](roadmap/farm-service.md#adding-a-worker-direct-lan-access)). The only tunnelled workers are unbridged VMs (loopback `farmd` URL plus `ssh` in the config); `--supervise` restarts such a tunnel after 10 s.
 - `fleet monitor` says it needs `--farm-config`: pass the `farmctl farm` config.
-- Port clash: `--tunnel-base PORT` picks other local tunnel ports.
+- Port clash among fallback tunnels (unbridged VMs only): `--tunnel-base PORT` picks other local tunnel ports.
 - Secrets in job arguments are redacted only heuristically; keep them out of arguments.

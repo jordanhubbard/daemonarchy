@@ -21,3 +21,6 @@ exports_files([
     "newsyslog.8",
     "newsyslog.conf.5",
 ])
+
+# installed into /etc by //pkgs/core/etc:etc_system_install (installer media, docs/roadmap/installer-media.md)
+exports_files(["newsyslog.conf"], visibility = ["//visibility:public"])

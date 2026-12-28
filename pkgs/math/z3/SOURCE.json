@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/z3_solver-5.3.1.0.tar.gz",
+ "sha256": "efa420092193e1e65f90fedb0905e230deb1673634e0c66cccf4aab14d533473",
+ "strip_prefix": "z3_solver-5.3.1.0",
+ "version": "5.3.1.0",
+ "license": "MIT",
+ "origin": "math/z3",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "3757f6f86f8b1e7b7825ab8fec431af0798cb64c9d68395339d1fb0b42bff4f1",
+ "dropped_files": [
+  "core/src/api/python/.gitignore"
+ ]
+}

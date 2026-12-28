@@ -23,9 +23,6 @@ if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
 fi
 rm -rf "$TMPDIR"
 """,
-    env = {
-        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-    },
     origin = "devel/glib20",
     owner = "desktop",
     pname = "glib20_bootstrap",
@@ -69,9 +66,6 @@ if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
 fi
 rm -rf "$TMPDIR"
 """,
-    env = {
-        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-    },
     origin = "devel/glib20",
     owner = "desktop",
     pname = "glib20",

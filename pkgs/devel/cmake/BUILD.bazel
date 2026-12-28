@@ -1,0 +1,39 @@
+# cmake 3.31.12, unpacked in src/ (SOURCE.json, sha256-pinned tarball from the upstream release), bootstrapped with the monorepo's gmake and the
+# worker's compiler and base system, and staged under /usr.  A build tool of every upstream_build recipe (build/rules/pkg.bzl BUILDTOOLS), so it is
+# an upstream_seed: no tool of its own but gmake.  Upstream's bundled libuv, libarchive, zlib, curl (no TLS), expat and jsoncpp are used, so it needs
+# no library of the worker; no Qt GUI, no curses dialog.  src/Tests (87 MB of upstream's own tests) is vendored for review and not an input; the recipe supplies an empty Tests/CMakeLists.txt, which the unconditional add_subdirectory needs.
+load("//build/rules:pkg.bzl", "upstream_seed")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_seed(
+    name = "cmake",
+    build_system = "custom",
+    cmd = """
+OUT="$(cd "$STAGE_OUT" && pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/cmake-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+export TMPDIR="$W"
+cp -R pkgs/devel/cmake/src "$W/src"
+# The top-level CMakeLists adds Tests unconditionally; with BUILD_TESTING=OFF it needs only the directory and one file.
+mkdir "$W/src/Tests"
+: >"$W/src/Tests/.NoDartCoverage"
+: >"$W/src/Tests/CMakeLists.txt"
+mkdir "$W/b"
+cd "$W/b"
+"$W/src/bootstrap" --prefix=/usr --parallel="${JOBS:-4}" --no-qt-gui --no-debugger -- -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DBUILD_CursesDialog=OFF -DCMAKE_USE_OPENSSL=OFF >bootstrap.log 2>&1 || { tail -40 bootstrap.log; exit 1; }
+gmake -j"${JOBS:-4}" >build.log 2>&1 || { tail -40 build.log; exit 1; }
+gmake install DESTDIR="$OUT" >install.log 2>&1 || { tail -40 install.log; exit 1; }
+rm -rf "$OUT/usr/share/doc"
+""",
+    origin = "devel/cmake",
+    owner = "cmake",
+    pname = "cmake",
+    srcs = glob(
+        ["src/**"],
+        exclude = ["src/Tests/**"],
+    ),
+    stratum = "app",
+    tools = ["//pkgs/devel/gmake:gmake"],
+    version = "3.31.12",
+)

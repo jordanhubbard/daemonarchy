@@ -70,9 +70,6 @@ fi
 find "$STAGE_OUT" -name "*.la" -delete
 rm -rf "$TMPDIR"
 """,
-    env = {
-        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-    },
     visibility = ["//visibility:public"],
     origin = "devel/readline",
     owner = "desktop",

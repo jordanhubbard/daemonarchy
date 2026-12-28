@@ -1,0 +1,29 @@
+Peter Pentchev's Shell Script Snippets
+
+This is a collection of simple - and, in a couple of cases, simply trivial -
+shell scripts that I use in my day-to-day work.
+
+bigfile		- kill (or signal) a process if a file grows too big
+csort		- sort text lines using the C locale
+declean		- clean up after building a Debian package
+getkey		- fetch one or more keys from an OpenPGP keyserver
+git-ss		- display a status summary for a Git repository
+git-ssnoq	- display the names of files known to a Git repository
+git-ssq		- display the names of files not added to a Git repository
+hostsearch	- check which hosts a Debian package is installed on
+mkv		- create a temporary directory and remove it once you're done
+noagent		- run commands without access to the ssh-agent cached keys
+qidiff		- show the differences since the last quilt refresh
+qpr		- display the URL of a FreeBSD problem report's web view
+resock		- connect to a usable SSH authentication agent
+signfiles	- sign one or more files separately
+stun		- connect to a server using SSH, possibly through a relay
+switch-link	- retarget symlinks based on the extension of their targets
+syspower	- display the remaining battery charge from the /sys interface
+vcr		- run terminal-specific commands
+vcrtty		- try to find a terminal-like name for the current session
+ws		- sort the output of "w" by controlling terminal
+
+WWW: http://devel.ringlet.net/misc/sssnips/
+
+Comments: Peter Pentchev <roam@ringlet.net>

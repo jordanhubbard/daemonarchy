@@ -6,6 +6,7 @@
 #include <sstream>
 #include <stdexcept>
 
+#include "pkgs/sysutils/daemonarchy-trace/trace.h"
 #include "system/farmd-cpp/client.hpp"
 
 namespace dinst {
@@ -26,6 +27,8 @@ static int status_of(const Attached &a, const std::string &job, FILE *out, FILE 
         fprintf(err, "job %s cancelled; run the same command again to continue it, or add --rollback to undo it\n", job.c_str());
         return 3;
       }
+      // a task farmd stopped (memory, disk or output limit, a lost worker) has no exit status of the engine's: say why, never just "failed"
+      fprintf(err, "job %s FAILED: %s\n", job.c_str(), a.message.empty() ? ("the install exited with status " + std::to_string(a.exit_code)).c_str() : a.message.c_str());
       return a.exit_code > 0 ? a.exit_code : 1;
     case Attached::Cancelled:
       fprintf(err, "job %s cancelled; run the same command again to continue it, or add --rollback to undo it\n", job.c_str());
@@ -67,7 +70,11 @@ int run_job(JobBackend &b, const JobSpec &s, FILE *out, FILE *err) {
     int n = last ? last->n + 1 : 1;
     std::string id = b.submit(s.kind, args, s.job, n);
     fprintf(out, "job %s attempt %d submitted as %s\n", s.job.c_str(), n, id.c_str());
-    return status_of(b.attach(id), s.job, out, err);
+    dtrace::Trace tr = dtrace::Trace::from_env();   // the live session's trace, when it keeps one (DAEMONARCHY_TRACE_FILE): the job key and attempt are fixed labels
+    tr.event("job_submit", {dtrace::Field::s("job", s.job), dtrace::Field::i("attempt", n)});
+    int rc = status_of(b.attach(id), s.job, out, err);
+    tr.event("job_end", {dtrace::Field::s("job", s.job), dtrace::Field::i("attempt", n), dtrace::Field::i("status", rc)});
+    return rc;
   } catch (const std::exception &e) {
     fprintf(err, "job %s: %s\n", s.job.c_str(), e.what());
     return 1;
@@ -132,6 +139,11 @@ class FarmdBackend : public JobBackend {
       case farmd::AttachResult::Finished:
         out.outcome = Attached::Finished;
         out.exit_code = r.task.get("exit_code").is_int() ? (int)r.task.get("exit_code").as_int() : (r.task.get("state").str() == "succeeded" ? 0 : 1);
+        if (out.exit_code != 0) {
+          std::string why = r.task.get("error").is_string() ? r.task.get("error").str() : "";
+          std::string state = r.task.get("state").str();
+          out.message = (why.empty() ? "the task ended " + state : "farmd: " + why) + " (state " + state + ", exit status " + std::to_string(out.exit_code) + ")";
+        }
         break;
       case farmd::AttachResult::Cancelled: out.outcome = Attached::Cancelled; break;
       case farmd::AttachResult::Detached: out.outcome = Attached::Detached; break;

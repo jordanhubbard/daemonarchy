@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/cperciva/ebsnvme-id/tar.gz/1.0.4",
+ "sha256": "2f169cabbe6644bcb785e5c65f220d5df6bf7a8efd6dbdb3b2817abb531e1588",
+ "strip_prefix": "ebsnvme-id-1.0.4",
+ "version": "1.0.4",
+ "license": "BSD2CLAUSE",
+ "origin": "sysutils/ebsnvme-id",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "f182d918ac6235e5a4bda3c82e65ff8de54df3bf2a6508cc47c1f77c2f1388cb"
+}

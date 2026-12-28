@@ -1,0 +1,601 @@
+<!-- saved from url=(0105)http://web.archive.org/web/20080316033726/http://www.open-content.net/specs/draft-jchapweske-thex-02.html -->
+<html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"><title>Tree Hash EXchange format (THEX)</title></head>
+<body bgcolor="#ffffff" text="#000000" alink="#000000" vlink="#666666" link="#990000">
+<table border="0" cellpadding="0" cellspacing="2" width="30" height="15" align="right"><tbody><tr><td bgcolor="#990000" align="center" width="30" height="15"><a href="#toc" class="link2"><font face="monaco, MS Sans Serif" color="#ffffff" size="1"><b>&nbsp;TOC&nbsp;</b></font></a><br></td></tr></tbody></table>
+<table width="66%" border="0" cellpadding="0" cellspacing="0"><tbody><tr><td><table width="100%" border="0" cellpadding="2" cellspacing="1">
+<tbody><tr valign="top"><td width="33%" bgcolor="#666666" class="header"> </td><td width="33%" bgcolor="#666666" class="header">J. Chapweske</td></tr>
+<tr valign="top"><td width="33%" bgcolor="#666666" class="header">&nbsp;</td><td width="33%" bgcolor="#666666" class="header">Onion Networks, Inc.</td></tr>
+<tr valign="top"><td width="33%" bgcolor="#666666" class="header">&nbsp;</td><td width="33%" bgcolor="#666666" class="header">G. Mohr</td></tr>
+<tr valign="top"><td width="33%" bgcolor="#666666" class="header">&nbsp;</td><td width="33%" bgcolor="#666666" class="header">Bitzi, Inc.</td></tr>
+<tr valign="top"><td width="33%" bgcolor="#666666" class="header">&nbsp;</td><td width="33%" bgcolor="#666666" class="header">March 4, 2003</td></tr>
+</tbody></table></td></tr></tbody></table>
+<div align="right"><font face="monaco, MS Sans Serif" color="#990000" size="+3"><b><br><span class="title">Tree Hash EXchange format (THEX)</span></b></font></div>
+<font face="verdana, helvetica, arial, sans-serif" size="2">
+
+<h3>Abstract</h3>
+
+<p>
+This memo presents the Tree Hash Exchange (THEX) format, for 
+exchanging Merkle Hash Trees built up from the subrange hashes of discrete 
+digital files. Such tree hash data structures assist in file integrity 
+verification, allowing arbitrary subranges of bytes to be verified before the 
+entire file has been received. 
+</p>
+<a name="toc"><br><hr size="1" shade="0"></a>
+<table border="0" cellpadding="0" cellspacing="2" width="30" height="15" align="right"><tbody><tr><td bgcolor="#990000" align="center" width="30" height="15"><a href="#toc" class="link2"><font face="monaco, MS Sans Serif" color="#ffffff" size="1"><b>&nbsp;TOC&nbsp;</b></font></a><br></td></tr></tbody></table>
+<h3>Table of Contents</h3>
+<ul compact="" class="toc">
+<b><a href="#anchor1">1.</a>&nbsp;
+Introduction<br></b>
+<b><a href="#anchor2">2.</a>&nbsp;
+Merkle Hash Trees<br></b>
+<b><a href="#anchor3">2.1</a>&nbsp;
+Hash Functions<br></b>
+<b><a href="#anchor4">2.2</a>&nbsp;
+Unbalanced Trees<br></b>
+<b><a href="#choice_of_segment_size">2.3</a>&nbsp;
+Choice Of Segment Size<br></b>
+<b><a href="#anchor5">3.</a>&nbsp;
+Serialization Format<br></b>
+<b><a href="#anchor6">3.1</a>&nbsp;
+DIME Encapsulation<br></b>
+<b><a href="#anchor7">3.2</a>&nbsp;
+XML Tree Description<br></b>
+<b><a href="#anchor8">3.2.1</a>&nbsp;
+File Size<br></b>
+<b><a href="#anchor9">3.2.2</a>&nbsp;
+File Segment Size<br></b>
+<b><a href="#anchor10">3.2.3</a>&nbsp;
+Digest Algorithm<br></b>
+<b><a href="#anchor11">3.2.4</a>&nbsp;
+Digest Output Size<br></b>
+<b><a href="#anchor12">3.2.5</a>&nbsp;
+Serialized Tree Depth<br></b>
+<b><a href="#anchor13">3.2.6</a>&nbsp;
+Serialized Tree Type<br></b>
+<b><a href="#anchor14">3.2.7</a>&nbsp;
+Serialized Tree URI<br></b>
+<b><a href="#anchor15">3.3</a>&nbsp;
+Breadth-First Serialization<br></b>
+<b><a href="#anchor16">3.3.1</a>&nbsp;
+Serialization Type URI<br></b>
+<b><a href="#rfc.authors">§</a>&nbsp;
+Authors' Addresses<br></b>
+<b><a href="#anchor17">A.</a>&nbsp;
+Test Vectors<br></b>
+</ul>
+<br clear="all">
+
+<a name="anchor1"><br><hr size="1" shade="0"></a>
+<table border="0" cellpadding="0" cellspacing="2" width="30" height="15" align="right"><tbody><tr><td bgcolor="#990000" align="center" width="30" height="15"><a href="#toc" class="link2"><font face="monaco, MS Sans Serif" color="#ffffff" size="1"><b>&nbsp;TOC&nbsp;</b></font></a><br></td></tr></tbody></table>
+<a name="rfc.section.1"></a><h3>1.&nbsp;Introduction</h3>
+
+<p>
+The Merkle Hash Tree, invented by Ralph Merkle, is a hash construct that 
+exhibits desirable properties for verifying the integrity of files and file subranges
+in an incremental or out-of-order fashion. This document describes a binary 
+serialization format for hash trees that is compact and optimized for both 
+sequential and random access.
+This memo has two goals:
+
+</p><ol class="text">
+
+<li>
+To describe Merkle Hash Trees and how they are used for file integrity 
+verification.
+</li>
+
+<li>
+To describe a serialization format for storage and transmission of hash
+trees.
+</li>
+
+</ol>
+<p>
+
+</p>
+
+<a name="anchor2"><br><hr size="1" shade="0"></a>
+<table border="0" cellpadding="0" cellspacing="2" width="30" height="15" align="right"><tbody><tr><td bgcolor="#990000" align="center" width="30" height="15"><a href="#toc" class="link2"><font face="monaco, MS Sans Serif" color="#ffffff" size="1"><b>&nbsp;TOC&nbsp;</b></font></a><br></td></tr></tbody></table>
+<a name="rfc.section.2"></a><h3>2.&nbsp;Merkle Hash Trees</h3>
+
+<p>
+
+It is common practice in distributed systems to use secure hash algorithms to
+verify the integrity of content.  The employment of secure hash algorithms 
+enables systems to retreive content from completely untrusted hosts with only 
+a small amount of trusted metadata.
+
+</p>
+
+<p>
+
+Typically, algorithms such as SHA-1 and MD5 have been used to check the content 
+integrity after retrieving the entire file.  These full file hash techniques 
+work fine in an environment where the content is received from a single host 
+and there are no streaming requirements. However, there are an increasing 
+number of systems that retrieve a single piece of content from multiple 
+untrusted hosts, and require content verification well in advance of retrieving 
+the entire file.
+
+</p>
+
+<p>
+
+Many modern peer-to-peer content delivery systems employ fixed size "block 
+hashes" to provide a finer level of granularity in their integrity checking.  
+This approach is still limited in the verification resolution it can attain.  
+Additionally, all of the hash information must be retrieved from a trusted host, 
+which can limit the scalability and reliability of the system.
+
+</p>
+
+<p>
+
+Another way to verify content is to use the hash tree approach.  This approach 
+has the desired characteristics missing from the full file hash approach and 
+works well for very large files.  The idea is to break the file up into a number 
+of small pieces, hash those pieces, and then iteratively combine and rehash the 
+resulting hashes in a tree-like fashion until a single "root hash" is created.
+
+</p>
+
+<p>
+
+The root hash by itself behaves exactly the same way that full file hashes do.  
+If the root hash is retrieved from a trusted source, it can be used to verify 
+the integrity of the entire content.  More importantly, the root hash can be 
+combined with a small number of other hashes to verify the integrity of any of 
+the file segments.
+
+</p><p>
+
+For example, consider a file made up of four segments, 
+S1, S2, S3, and S4. Let H() be the hash function, and '+'
+indicate concatenation. You could take the traditional
+hash value:
+
+</p>
+</font><pre>    VALUE=H(S1+S2+S3+S4)
+</pre><font face="verdana, helvetica, arial, sans-serif" size="2">
+
+<p>
+
+Or, you could employ a tree approach.  The tree hash utilizes two hash algorithms - one for leaf hashes and one for internal hashes.  Let LH() be the leaf hash function and IH() be the internal hash function:
+
+</p>
+</font><pre>
+               ROOT=IH(E+F)
+                /      \
+               /        \
+        E=IH(A+B)       F=IH(C+D)
+        /     \           /    \
+       /       \         /      \
+  A=LH(S1)  B=LH(S2) C=LH(S3)  D=LH(S4)
+
+</pre><font face="verdana, helvetica, arial, sans-serif" size="2">
+
+<p>
+
+Now, assuming that the ROOT is retrieved from a trusted source, the integrity
+of a file segment coming from an untrusted source can be checked with a small
+amount of hash data.  For instance, if S1 is received from an untrusted host,
+the integrity of S1 can be verified with just B and F. 
+
+With these, it can be verified that, yes: S1 can be combined up to 
+equal the ROOT hash, even without seeing the other
+segments. (It is just as impractical to create falsified values 
+of B and F as it is to manipulate any good hash function to 
+give desired results -- so B and F can come from untrusted sources
+as well.)
+
+Similarly, if some other untrusted source provides segments
+S3 and S4, their integrity can be easily checked when combined with hash E.
+From segments S3 and S4, the values of C and D and then F can be calculated.
+
+With these, you can verify that S3 and S4 can combine up
+to create the ROOT -- even if other sources are providing bogus S1 and S2 
+segments. Bad info can be immediately recognized and discarded, and
+good info retained, even in situations where you could not even begin
+to calculate a traditional full-file hash.
+
+</p>
+
+<p></p>
+
+<p>
+
+Another interesting property of the tree approach is that it can be used to
+verify (tree-aligned) subranges whose size is any multiple of the base segment 
+size.
+
+</p>
+
+<p>
+Consider for example an initial segment size of 1,024 bytes, and 
+a file of 32GB. You could verify a single 1,024-byte block, with
+about 25 proof-assist values, or a block of size 16GB, with a single 
+proof-assist value -- or anything in between.
+
+</p>
+
+<a name="rfc.section.2.1"></a><h4><a name="anchor3">2.1</a>&nbsp;Hash Functions</h4>
+
+<p>
+
+The strength of the hash tree construct is only as strong as the underlying hash algorithm.  Thus, it is RECOMMENDED that a secure hash algorithm such as SHA-1 be used as the basis of the hash tree.
+
+</p>
+
+<p>
+
+In order to protect against collisions between leaf hashes and internal hashes, different hash constructs are used to hash the leaf nodes and the internal nodes.  The same hash algorithm is used as the basis of each construct, but a single '1' byte in network byte order, or 0x01 is prepended to the input of the internal node hashes, and a single '0' byte, or 0x00 is prepended to the input of the leaf node hashes.  
+
+</p>
+
+<p>
+
+</p><p>
+
+Let H() be the secure hash algorithm, for example SHA-1.
+
+</p>
+</font><pre>internal hash function = IH(X) = H(0x01, X)
+
+leaf hash function = LH(X) = H(0x00, X)
+</pre><font face="verdana, helvetica, arial, sans-serif" size="2">
+
+<p></p>
+
+<a name="rfc.section.2.2"></a><h4><a name="anchor4">2.2</a>&nbsp;Unbalanced Trees</h4>
+
+<p>
+
+For trees that are unbalanced -- that is, they have a number of leaves which 
+is not a power of 2 -- interim hash values which do not have a sibling value
+to which they may be concatenated are promoted, unchanged, up the tree until 
+a sibling is found.
+
+</p><p>
+
+For example, consider a file made up of 5 segments, S1, S2, S3, S4, and S5.
+
+</p>
+</font><pre>                       ROOT=IH(H+E)
+                        /        \
+                       /          \
+                H=IH(F+G)          E
+                /       \           \
+               /         \           \
+        F=IH(A+B)       G=IH(C+D)     E
+        /     \           /     \      \
+       /       \         /       \      \
+  A=LH(S1)  B=LH(S2) C=LH(S3)  D=LH(S4) E=LH(S5)
+
+</pre><font face="verdana, helvetica, arial, sans-serif" size="2">
+
+<p>
+
+In the above example, E does not have any immediate siblings with which 
+to be combined to calculate the next generation. So, E is promoted up 
+the tree, without being rehashed, until it can be paired with value H. 
+The values H and E are then concatenated, and hashed, to produce the 
+ROOT hash. 
+
+</p>
+
+<p></p>
+
+<a name="rfc.section.2.3"></a><h4><a name="choice_of_segment_size">2.3</a>&nbsp;Choice Of Segment Size</h4>
+
+<p>
+ Any segment size is possible, but the choice of base segment 
+size establishes the smallest possible unit of verification. 
+</p>
+
+<p>
+If the the segment size is equal to or larger than the file to be hashed, the 
+tree hash value is the value of the single segment's value, which is 
+the same as the underlying hash algorithm value for the whole file.
+</p>
+
+<p>
+A segment size equal to the digest algorithm output size would 
+more than double the total amount of data to be hashed, and thus more 
+than double the time required to calculate the tree hash structure, as
+compared to a simple full-file hash. However, once the segment size 
+reaches several multiples of the digest size, calculating the tree 
+adds only a small fractional time overhead beyond what a traditional 
+full-file hash would cost.
+
+</p>
+
+<p>
+Otherwise, smaller segments are better. Smaller segments allow, but 
+do not require, the retention and use of fine-grained verification info, 
+(A stack-based tree calculation procedure need never retain more
+than one pending internal node value per generation before it can be
+combined with a sibling, and all interim values below a certain
+generation size of interest can be discarded.) Further, it is
+beneficial for multiple application domains and even files of wildly 
+different sizes to share the same base segment size, so that tree
+structures can be shared and used to discover correlated subranges.
+
+</p>
+
+<p>
+Thus the authors recommend a segment size of 1,024 bytes for most
+applications, as a sort of "smallest common denominator", even for
+applications involving multi-gigabyte or terabyte files. This segment 
+size is 40-50 times larger than common secure hash digest lengths 
+(20-24 bytes), and thus adds no more than 5-10% in running time as 
+compared to the "infinite segment" size case -- the traditional 
+full-file hash. 
+
+</p>
+
+<p>
+Considering a 1 terabyte file, the maximum dynamic 
+state required during the calculation of the tree root value is
+29 interim node values -- less than 1KB assuming a 20-byte digest
+algorithm like SHA-1.  Only interim values in generations of 
+interest for range verification need to be remembered for tree
+exchange, so if only 8GB ranges ever need to be verified, all 
+but the top 8 generations of internal values (255 hashes) can
+be discarded.
+
+</p>
+
+<a name="anchor5"><br><hr size="1" shade="0"></a>
+<table border="0" cellpadding="0" cellspacing="2" width="30" height="15" align="right"><tbody><tr><td bgcolor="#990000" align="center" width="30" height="15"><a href="#toc" class="link2"><font face="monaco, MS Sans Serif" color="#ffffff" size="1"><b>&nbsp;TOC&nbsp;</b></font></a><br></td></tr></tbody></table>
+<a name="rfc.section.3"></a><h3>3.&nbsp;Serialization Format</h3>
+
+<p>
+
+This section presents a serialization format for Merkle Hash Trees that utilizes the Direct Internet Message Encapsulation (DIME) format.  DIME is a generic message format that allows for multiple payloads, either text or binary.  The Merkle Hash Tree serialization format consists of two different payloads.  The first is XML encoded meta-data about the hash tree, and the second is binary serialization of the tree itself.  The binary serialization is required for two important reasons:
+
+</p><ol class="text">
+
+<li>
+
+Compactness of Representation - A key virtue of the hash tree approach is that it provides considerable integrity checking power with a relatively small amount of data.  A typical hash tree consists of a large number of small hashes.  Thus a text encoding, such as XML, could easily double the storage and transmission requirements of the hash tree, negating one of its key benefits.
+
+</li>
+
+<li>
+
+Random Access - In order to take full advantage of the hash tree construct, it is often necessary to read the elements of the hash tree in a random access fashion.  A common usage of this serialization format will be to access hash data over the HTTP protocol using "Range Requests".  This will allow implementors to retrieve small bits of hash information on-demand, even requesting different parts of the tree from different hosts on the network.
+
+</li>
+
+</ol>
+<p>
+
+</p>
+
+<a name="rfc.section.3.1"></a><h4><a name="anchor6">3.1</a>&nbsp;DIME Encapsulation</h4>
+
+<p>
+
+It is RECOMMENDED that DIME be used to encapsulate the payloads described in this specification.  The current version of DIME is "draft-nielsen-dime-01" at (http://gotdotnet.com/team/xml_wsspecs/dime/default.aspx).
+
+</p>
+
+<p>
+
+It is RECOMMENDED that the first payload in the DIME Message be the XML 
+Tree Description.  The XML Tree description payload MUST be before the the 
+binary serialized tree.
+
+</p>
+
+<p>
+
+It is RECOMMENDED that the binary serialized tree be stored in a single 
+payload rather than using chunked payloads.  This will allow implementations
+to read the tree hash data in a random access fashion within the payload.
+
+</p>
+
+<a name="rfc.section.3.2"></a><h4><a name="anchor7">3.2</a>&nbsp;XML Tree Description</h4>
+
+<p>
+
+The XML Tree Description contains metadata about the hash tree and file that is
+necessary to interpret the binary serialized tree.  An important consideration in the design of THEX is the intention for it to be received from untrusted sources within a distributed network.  The only information that needs to be obtained from a trusted source is the root hash and the segment size.  The root hash by itself can be used to verify the integrity of the serialized tree and of the file itself.
+
+</p>
+
+<p>
+
+It is RECOMMENDED that implementers assume that the serialized file was obtained from an untrusted source, thus the use of this format to store non-verifiable information, such as general file metadata, is highly discouraged. For instance, a malicious party could easily forge metadata, such as the author or file name.
+
+</p>
+
+</font><p><font face="verdana, helvetica, arial, sans-serif" size="2">
+</font></p><pre>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;!DOCTYPE hashtree system "http://open-content.net/spec/thex/thex.dtd"&gt;
+&lt;hashtree&gt;
+    &lt;file size='1146045066' segmentsize='1024'/&gt;
+    &lt;digest algorithm='http://www.w3.org/2000/09/xmldsig#sha1' 
+            outputsize='20'/&gt;
+    &lt;serializedtree depth='22' 
+                    type='http://open-content.net/spec/thex/breadthfirst' 
+                    uri='uuid:09233523-345b-4351-b623-5dsf35sgs5d6'/&gt;
+&lt;/hashtree&gt;
+</pre><font face="verdana, helvetica, arial, sans-serif" size="2">
+
+<p></p>
+
+<a name="rfc.section.3.2.1"></a><h4><a name="anchor8">3.2.1</a>&nbsp;File Size</h4>
+
+<p>
+
+The file size attribute refers to the size, in bytes, of the file that the 
+hash tree was generated from.
+
+</p>
+
+<a name="rfc.section.3.2.2"></a><h4><a name="anchor9">3.2.2</a>&nbsp;File Segment Size</h4>
+
+<p>
+
+The file segment size identifies the size, in bytes, of the file segments that were used to create the hash tree.  As noted in <a href="#choice_of_segment_size">Choice Of Segment Size</a>, it is recommended that applications use a small, common segment size such as 1,024 bytes in order to retain maximum flexibility and interoperability.  
+
+</p>
+
+<a name="rfc.section.3.2.3"></a><h4><a name="anchor10">3.2.3</a>&nbsp;Digest Algorithm</h4>
+
+<p>
+
+This attribute provides the identifier URI for the digest algorithm.  A URI is used here as an identifier instead of a regular string to avoid the overhead of IANA-style registration.  By using URIs, new types can be created without having to consult any other entity.  The URIs are only to be used for type identification purposes, but it is RECOMMENDED that the URIs point to information about the given digest function.  This convention is inspired by RFC 3275, the XML Signature Specification. 
+For instance, the SHA-1 algorithm is identified by "http://www.w3.org/2000/09/xmldsig#sha1".  All digest algorithms defined in RFC 3275 are supported.  The Tiger algorithm is also supported and is identified by "http://open-content.net/spec/digest/tiger".
+
+</p>
+
+<a name="rfc.section.3.2.4"></a><h4><a name="anchor11">3.2.4</a>&nbsp;Digest Output Size</h4>
+
+<p>
+
+This attribute specifies the size of the output of the hash function, in bytes.
+
+</p>
+
+<a name="rfc.section.3.2.5"></a><h4><a name="anchor12">3.2.5</a>&nbsp;Serialized Tree Depth</h4>
+
+<p>
+
+This attribute specifies the number of levels of the tree that have been serialized.  This value allows control over the amount of storage space required by the serialized tree.  In general, each row added to the tree will double the storage requirements while also doubling the verification resolution.
+
+</p>
+
+<a name="rfc.section.3.2.6"></a><h4><a name="anchor13">3.2.6</a>&nbsp;Serialized Tree Type</h4>
+
+<p>
+
+This attribute provides the identifier URI for the serialization type.  Just as with the Digest Algorithm, new serialization types can be added and described without going through a formal IANA-style process.  One serialization type is defined for "Breadth-First Serialization" later in this document.
+
+</p>
+
+<a name="rfc.section.3.2.7"></a><h4><a name="anchor14">3.2.7</a>&nbsp;Serialized Tree URI</h4>
+
+<p>
+
+This attribute provides the URI of the binary serialized tree payload.  If used within a DIME payload, it is recommended that this URI be location independant, such as the "uuid:" URI's used in the SOAP in DIME specification or SHA-1 URNs.
+
+</p>
+
+<a name="rfc.section.3.3"></a><h4><a name="anchor15">3.3</a>&nbsp;Breadth-First Serialization</h4>
+
+<p>
+
+Normal breadth-first serialization is the recommended manner in which to serialize the hash tree.  This format includes the root hash first, and then each "row" of hashes is serialized until the tree has been serialized to the lowest level as specified by the "Serialized Tree Depth" field.
+
+</p><p>
+
+For example, consider a file made up of 5 segments, S1, S2, S3, S4, and S5.
+
+</p>
+</font><pre>                       ROOT=IH(H+E)
+                        /        \
+                       /          \
+                H=IH(F+G)          E
+                /       \           \
+               /         \           \
+        F=IH(A+B)       G=IH(C+D)     E
+        /     \           /     \      \
+       /       \         /       \      \
+  A=LH(S1)  B=LH(S2) C=LH(S3)  D=LH(S4) E=LH(S5)
+</pre><font face="verdana, helvetica, arial, sans-serif" size="2">
+
+<p>
+
+The hashes would be serialized in the following order: ROOT, H, E, F, G, E, A, B, C, D, E.  Notice that E is serialized as a part of the each row. This is due to its promotion as there are no available siblings in the lower rows.  If we choose to serialize the entire tree, the serialized tree depth would be 4, and for a 20 byte digest output, the entire tree payload would occupy 11*20 = 220 bytes.
+
+</p>
+
+<p></p>
+
+<a name="rfc.section.3.3.1"></a><h4><a name="anchor16">3.3.1</a>&nbsp;Serialization Type URI</h4>
+
+<p>
+
+The serialization type URI for a Merkle Hash Tree serialized in normal breadth-first form is "http://open-content.net/spec/thex/breadthfirst".
+
+</p>
+
+<a name="rfc.authors"><br><hr size="1" shade="0"></a>
+<table border="0" cellpadding="0" cellspacing="2" width="30" height="15" align="right"><tbody><tr><td bgcolor="#990000" align="center" width="30" height="15"><a href="#toc" class="link2"><font face="monaco, MS Sans Serif" color="#ffffff" size="1"><b>&nbsp;TOC&nbsp;</b></font></a><br></td></tr></tbody></table>
+<h3>Authors' Addresses</h3>
+<table width="99%" border="0" cellpadding="0" cellspacing="0">
+<tbody><tr><td class="author-text">&nbsp;</td>
+<td class="author-text">Justin Chapweske</td></tr>
+<tr><td class="author-text">&nbsp;</td>
+<td class="author-text">Onion Networks, Inc.</td></tr>
+<tr><td class="author-text">&nbsp;</td>
+<td class="author-text">1668 Rosehill Circle</td></tr>
+<tr><td class="author-text">&nbsp;</td>
+<td class="author-text">Lauderdale, MN  55108</td></tr>
+<tr><td class="author-text">&nbsp;</td>
+<td class="author-text">US</td></tr>
+<tr><td class="author" align="right">EMail:&nbsp;</td>
+<td class="author-text"><a href="mailto:justin@onionnetworks.com">justin@onionnetworks.com</a></td></tr>
+<tr><td class="author" align="right">URI:&nbsp;</td>
+<td class="author-text"><a href="http://onionnetworks.com/">http://onionnetworks.com/</a></td></tr>
+<tr cellpadding="3"><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td class="author-text">&nbsp;</td>
+<td class="author-text">Gordon Mohr</td></tr>
+<tr><td class="author-text">&nbsp;</td>
+<td class="author-text">Bitzi, Inc.</td></tr>
+<tr><td class="author-text">&nbsp;</td>
+<td class="author-text"></td></tr>
+<tr><td class="author-text">&nbsp;</td>
+<td class="author-text"></td></tr>
+<tr><td class="author" align="right">EMail:&nbsp;</td>
+<td class="author-text"><a href="mailto:gojomo@bitzi.com">gojomo@bitzi.com</a></td></tr>
+<tr><td class="author" align="right">URI:&nbsp;</td>
+<td class="author-text"><a href="http://bitzi.com/">http://bitzi.com/</a></td></tr>
+</tbody></table>
+
+<a name="anchor17"><br><hr size="1" shade="0"></a>
+<table border="0" cellpadding="0" cellspacing="2" width="30" height="15" align="right"><tbody><tr><td bgcolor="#990000" align="center" width="30" height="15"><a href="#toc" class="link2"><font face="monaco, MS Sans Serif" color="#ffffff" size="1"><b>&nbsp;TOC&nbsp;</b></font></a><br></td></tr></tbody></table>
+<a name="rfc.section.A"></a><h3>Appendix A.&nbsp;Test Vectors</h3>
+
+</font><p><font face="verdana, helvetica, arial, sans-serif" size="2">
+
+The following are test vectors for producing THEX hash trees using the Tiger hash algorithm.  The 'urn:sha1' entries specify the full file SHA-1 of the data, while the 'urn:tree:tiger' entries specify the root of the THEX hash tree of the data.
+</font></p><pre>The empty (zero-length) file:
+
+  urn:sha1:3I42H3S6NNFQ2MSVX7XZKYAYSCX5QBYJ
+  urn:tree:tiger:LWPNACQDBZRYXW3VHJVCJ64QBZNGHOHHHZWCLNQ
+  
+A file with a single zero byte:
+
+  urn:sha1:LOUTZHNQZ74T6UVVEHLUEDSD63W2E6CP
+  urn:tree:tiger:VK54ZIEEVTWNAUI5D5RDFIL37LX2IQNSTAXFKSA
+
+A file with 1024 'A' characters:
+
+  urn:sha1:ORWD6TJINRJR4BS6RL3W4CWAQ2EDDRVU
+  urn:tree:tiger:L66Q4YVNAFWVS23X2HJIRA5ZJ7WXR3F26RSASFA
+  
+A file with 1025 'A' characters:
+
+  urn:sha1:UUHHSQPHQXN5X6EMYK6CD7IJ7BHZTE77
+  urn:tree:tiger:PZMRYHGY6LTBEH63ZWAHDORHSYTLO4LEFUIKHWY
+</pre><font face="verdana, helvetica, arial, sans-serif" size="2">
+
+<p></p>
+</font>
+
+<!--
+     FILE ARCHIVED ON 3:37:26 mar 16, 2008 AND RETRIEVED FROM THE
+     INTERNET ARCHIVE ON 18:50:43 jan 22, 2012.
+     JAVASCRIPT APPENDED BY WAYBACK MACHINE, COPYRIGHT INTERNET ARCHIVE.
+
+     ALL OTHER CONTENT MAY ALSO BE PROTECTED BY COPYRIGHT (17 U.S.C.
+     SECTION 108(a)(3)).
+
+     WAYBACK STUFF REMOVED BY wdoekes ON 22-jan-2012
+-->
+</body></html>

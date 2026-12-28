@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/rmind/libcdb/tar.gz/a187cec",
+ "sha256": "8385f4d608385fb03191d7219d9d144f2b0d049ade332dff10ff36c46c3c50bf",
+ "strip_prefix": "libcdb-a187cec",
+ "version": "g2020082801",
+ "license": "",
+ "origin": "devel/libcdb",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "8cff581fb28c70a8d45d86f8bc8eeb534e3eda21089b635853fe6a635ab121fa"
+}

@@ -15,6 +15,7 @@
 #include <fcntl.h>
 
 #include <algorithm>
+#include <cerrno>
 #include <cstring>
 #include <sstream>
 #include <vector>
@@ -81,6 +82,27 @@ void timeouts(int fd, int secs) {
   tv.tv_sec = secs; tv.tv_usec = 0;
   setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
   setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof tv);
+}
+
+// connect() bounded by SECS. SO_SNDTIMEO does not bound it everywhere (FreeBSD waits out the SYN retransmits, about 75 s), and one
+// unreachable mesh peer must not stall a whole gossip round.
+bool connect_within(int fd, const struct sockaddr* a, socklen_t len, int secs) {
+  int fl = fcntl(fd, F_GETFL, 0);
+  if (fl < 0 || fcntl(fd, F_SETFL, fl | O_NONBLOCK) != 0) return connect(fd, a, len) == 0;
+  bool ok = connect(fd, a, len) == 0;
+  if (!ok && errno == EINPROGRESS) {
+    struct pollfd p = {fd, POLLOUT, 0};
+    int r = poll(&p, 1, (secs > 0 ? secs : 1) * 1000);
+    if (r == 0) errno = ETIMEDOUT;
+    else if (r > 0) {
+      int e = 0;
+      socklen_t el = sizeof e;
+      if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &e, &el) == 0 && e == 0) ok = true;
+      else errno = e ? e : EIO;
+    }
+  }
+  if (ok) fcntl(fd, F_SETFL, fl);
+  return ok;
 }
 
 TlsClientOptions g_client_tls = TlsClientOptions::from_env();
@@ -323,7 +345,7 @@ bool http_request(const std::string& endpoint, const std::string& method, const 
     if (getaddrinfo(host.c_str(), port.c_str(), &hints, &res) != 0 || !res) { *err = "cannot resolve " + host; return false; }
     fd = socket(res->ai_family, SOCK_STREAM, 0);
     timeouts(fd, timeout_s);
-    if (fd < 0 || connect(fd, res->ai_addr, res->ai_addrlen) != 0) {
+    if (fd < 0 || !connect_within(fd, res->ai_addr, res->ai_addrlen, timeout_s)) {
       *err = std::string("connect: ") + strerror(errno);
       freeaddrinfo(res);
       if (fd >= 0) close(fd);

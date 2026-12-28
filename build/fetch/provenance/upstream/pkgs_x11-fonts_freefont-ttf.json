@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/freefont-ttf-20120503.zip",
+ "version": "20120503",
+ "license": "GPLv3",
+ "origin": "x11-fonts/freefont-ttf",
+ "package": "//pkgs/x11-fonts/freefont-ttf",
+ "tarball_sha256": "7c85baf1bf82a1a1845d1322112bc6ca982221b484e3b3925022e25b5cae89af",
+ "imported_patches": [],
+ "result_digest": "5eb2769bcb0546cf88f2545a710bec40152fa5522b953e8cb43e5a39ad0b9a33",
+ "dropped_build_files": []
+}

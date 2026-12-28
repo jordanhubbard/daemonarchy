@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/rmind/liblpm/tar.gz/dc9a021",
+ "version": "g2022090600",
+ "license": "BSD2CLAUSE",
+ "origin": "devel/liblpm",
+ "package": "//pkgs/devel/liblpm",
+ "tarball_sha256": "f130d64022bc0562aceec5c8dcde1cb7ee0efc84041f5b9cd202849fa1471e65",
+ "imported_patches": [],
+ "result_digest": "daa4ceee556e446d3e42ca27f2320f69f5aadd2b986a0e6b19644ec90c3c7253",
+ "dropped_build_files": []
+}

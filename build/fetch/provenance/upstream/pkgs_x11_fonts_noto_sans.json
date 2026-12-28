@@ -1,0 +1,11 @@
+{
+  "url": "http://distcache.freebsd.org/ports-distfiles/Noto/Sans/2.015/LICENSE",
+  "version": "2.015",
+  "license": "OFL-1.1",
+  "origin": "x11-fonts/noto-sans",
+  "package": "//pkgs/x11-fonts/noto-sans",
+  "tarball_sha256": "",
+  "imported_patches": [],
+  "result_digest": "6eac899d51a6544ad1df243a3fc520b63f4963053ea94ae09742c626067cdab2",
+  "dropped_build_files": []
+}

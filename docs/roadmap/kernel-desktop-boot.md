@@ -67,7 +67,7 @@ are retained privately; none is a synthesized framework receipt.
 
 ## Preflight and guest qualification
 
-The [boot-test tools](../../tools/kernel-boot/README.md) include a native
+The boot-test tools (`tools/kernel-boot/README.md`) include a native
 read-only module inventory, artifact preflight and private md-backed ZFS image
 builder. Native preflight tests accepted the installed module set and rejected
 a deliberately missing strong symbol and an unsafe destination. Candidate

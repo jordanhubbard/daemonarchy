@@ -4,6 +4,30 @@ subdirectory, or by the directory shared by several programs), read by hand. Not
 _EFI = "boot"
 
 COMPONENTS = [
+    {
+        "dir": "usr.sbin/daemonarchy-trace",
+        "files": {
+            "//pkgs/sysutils/daemonarchy-trace:daemonarchy-trace": "usr/sbin:555",
+        },
+    },
+    {
+        "dir": "usr.sbin/daemonarchy-net",
+        "files": {
+            "//pkgs/net/daemonarchy-net:daemonarchy-net": "usr/sbin:555",
+        },
+    },
+    {
+        "dir": "usr.sbin/daemonarchy-rescue",
+        "files": {
+            "//pkgs/sysutils/daemonarchy-rescue:daemonarchy-rescue": "usr/sbin:555",
+        },
+    },
+    {
+        "dir": "usr.sbin/daemonarchy-debug",
+        "files": {
+            "//pkgs/sysutils/daemonarchy-debug:daemonarchy-debug": "usr/sbin:555",
+        },
+    },
     # share/man/Makefile target makedb: usr/share/man/mandoc.db, the index makewhatis writes over the installed man tree. The
     # man_db rule's output is a DESTDIR tree, so it is staged the way the data_install trees are.
     {
@@ -56,6 +80,14 @@ COMPONENTS = [
             "usr/bin/pkg:daemonarchy-pkg",
             "usr/bin/dnix:dnix_cli",
         ],
+    },
+    # pkgs/sysutils/daemonarchy-first-boot: the clock floor and the installer's one-time answers, run by its rc.d glue before ntpd and LOGIN.
+    {
+        "dir": "pkgs/sysutils/daemonarchy-first-boot",
+        "files": {
+            "//pkgs/sysutils/daemonarchy-first-boot:daemonarchy-first-boot": "usr/sbin:555",
+            "//pkgs/sysutils/daemonarchy-first-boot:rc.d/daemonarchy_first_boot": "etc/rc.d:555",
+        },
     },
     # pkgs/sysutils/daemonarchy-install: the installer engine in C++ (INSTALL-001 stage F): plan, install, interactive, migrate-source and
     # compat-links over dnix. It is run as root from the installer medium (docs/roadmap/nix-installer.md).

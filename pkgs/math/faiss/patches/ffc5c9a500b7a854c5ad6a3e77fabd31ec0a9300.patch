@@ -1,0 +1,51 @@
+From ffc5c9a500b7a854c5ad6a3e77fabd31ec0a9300 Mon Sep 17 00:00:00 2001
+From: Yuri Victorovich <yuri@FreeBSD.org>
+Date: Fri, 16 Oct 2026 22:38:55 -0700
+Subject: [PATCH] Fix build for CPUTYPE=znver4
+
+---
+ faiss/impl/fast_scan/decompose_qbs.h   | 4 ++--
+ faiss/impl/fast_scan/kernels_simd512.h | 4 ++--
+ 2 files changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/faiss/impl/fast_scan/decompose_qbs.h b/faiss/impl/fast_scan/decompose_qbs.h
+index 9a06cd3574..da227d3d01 100644
+--- faiss/impl/fast_scan/decompose_qbs.h
++++ faiss/impl/fast_scan/decompose_qbs.h
+@@ -31,7 +31,7 @@ using namespace simd_result_handlers;
+ 
+ /*
+  * Unified kernel: selects 256-bit vs 512-bit path based on
+- * compile-time __AVX512F__ guard.
++ * compile-time COMPILE_SIMD_AVX512 && __AVX512F__ guard.
+  *
+  * KernelSL selects the SIMD type width used for the inner accumulation
+  * loop.  In DD mode the caller passes the dispatch level so the kernel
+@@ -48,7 +48,7 @@ void kernel_accumulate_block(
+         const uint8_t* LUT,
+         ResultHandler& res,
+         const Scaler& scaler) {
+-#ifdef __AVX512F__
++#if defined(COMPILE_SIMD_AVX512) && defined(__AVX512F__)
+     if constexpr (
+             KernelSL == SIMDLevel::AVX512 ||
+             KernelSL == SIMDLevel::AVX512_VPOPCNT ||
+diff --git a/faiss/impl/fast_scan/kernels_simd512.h b/faiss/impl/fast_scan/kernels_simd512.h
+index 22dde70801..e17bb65a17 100644
+--- faiss/impl/fast_scan/kernels_simd512.h
++++ faiss/impl/fast_scan/kernels_simd512.h
+@@ -10,7 +10,7 @@
+ #include <faiss/impl/platform_macros.h>
+ #include <faiss/impl/simdlib/simdlib_dispatch.h>
+ 
+-#ifdef __AVX512F__
++#if defined(COMPILE_SIMD_AVX512) && defined(__AVX512F__)
+ 
+ namespace faiss {
+ 
+@@ -476,4 +476,4 @@ void pq4_kernel_qbs_512(
+ 
+ } // namespace faiss
+ 
+-#endif // __AVX512F__
++#endif // COMPILE_SIMD_AVX512 && __AVX512F__

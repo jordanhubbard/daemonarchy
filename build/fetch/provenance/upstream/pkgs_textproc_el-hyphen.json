@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/hyphen/hyph_el_GR-20051017.zip",
+ "version": "2005.10.17",
+ "license": "LGPL21",
+ "origin": "textproc/el-hyphen",
+ "package": "//pkgs/textproc/el-hyphen",
+ "tarball_sha256": "8609bd1f835839b2b44ebd3587a2c4fc25327fb22f7de02a7528cae39d9d17d5",
+ "imported_patches": [],
+ "result_digest": "a663e96a5f7272f0be7727e7f5f7afe9f856881a333f6149f2cccdc486c1ea97",
+ "dropped_build_files": []
+}

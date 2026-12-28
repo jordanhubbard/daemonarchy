@@ -1,0 +1,13 @@
+{
+  "kind": "tarball",
+  "url": "http://distcache.freebsd.org/ports-distfiles/sysadmin-labs-nginx-slowfs-cache-module-1.12_GH0.tar.gz",
+  "sha256": "5b07bc3afbccabad81de2aa19d6ba8cb8bc70c9668c8af7de5170b0eb01e5cbf",
+  "strip_prefix": "nginx-slowfs-cache-module-1.12",
+  "version": "1.12",
+  "license": "BSD-2-Clause",
+  "origin": "www/nginx-module-slowfs-cache",
+  "patch_strip": 0,
+  "patches": [],
+  "result_digest": "14e18084768db7f217baa22d3f79af089410ddb2f8afe4263608dd1ffde26cf4",
+  "bazel_archive": true
+}

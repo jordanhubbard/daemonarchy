@@ -10,8 +10,9 @@ genrule(
     name = "lex_c",
     srcs = ["lex.l"],
     outs = ["lex.c"],
-    cmd = "/usr/bin/lex -o$@ $<",
+    cmd = "$(location //pkgs/devel/lex:lex) -o$@ $<",
     visibility = ["//visibility:public"],
+    tools = ["//pkgs/devel/lex:lex"],
 )
 
 genrule(
@@ -21,8 +22,9 @@ genrule(
         "yacc.c",
         "yacc.h",
     ],
-    cmd = "/usr/bin/yacc -d -o $(location yacc.c) $<",
+    cmd = "$(location //pkgs/devel/yacc:yacc) -d -o $(location yacc.c) $<",
     visibility = ["//visibility:public"],
+    tools = ["//pkgs/devel/yacc:yacc"],
 )
 
 cc_binary(

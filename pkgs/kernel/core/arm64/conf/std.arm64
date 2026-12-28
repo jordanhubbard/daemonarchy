@@ -74,8 +74,11 @@ options 	PERTHREAD_SSP		# Per-thread SSP canary
 # Debugging support.  Always need this:
 options 	KDB			# Enable kernel debugger support.
 options 	KDB_TRACE		# Print a stack trace for a panic.
-# For full debugger support use (turn off in stable branch):
-include "std.debug"
+# Debugging support for a release kernel: the debugger is there for a backtrace of a panic (KDB_TRACE, DDB), nothing that prints
+# on the console in normal operation. The debug options of -CURRENT (std.debug: WITNESS, INVARIANTS, DEADLKRES, buffer tracking,
+# GDB, ALT_BREAK_TO_DEBUGGER ...) and the *_DEBUG message options (IEEE80211, USB, HID) are in GENERIC-DEBUG, which is not built
+# or shipped by default.
+options 	DDB			# Kernel debugger, entered by a panic
 
 # Kernel Sanitizers
 #options 	COVERAGE		# Generic kernel coverage. Used by KCOV

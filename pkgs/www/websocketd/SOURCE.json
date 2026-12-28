@@ -1,0 +1,15 @@
+{
+  "kind": "tarball",
+  "url": "https://codeload.github.com/joewalnes/websocketd/tar.gz/v0.4.1",
+  "sha256": "6b8fe0fad586d794e002340ee597059b2cfc734ba7579933263aef4743138fe5",
+  "strip_prefix": "websocketd-0.4.1",
+  "version": "0.4.1",
+  "license": "BSD-2-Clause",
+  "origin": "www/websocketd",
+  "patch_strip": 0,
+  "patches": [],
+  "result_digest": "aba3dc608b043834d70fc786ecd70099639ed12b762603e63f74570221c7ef27",
+  "bazel_archive": true,
+  "go_modcache": true,
+  "note": "reference component; the modules of go.sum are fetched and verified against go.sum h1 hashes (build/fetch/source_ref.bzl, go_modcache)"
+}

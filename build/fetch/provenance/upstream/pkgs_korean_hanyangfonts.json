@@ -1,0 +1,11 @@
+{
+  "url": "http://distcache.freebsd.org/ports-distfiles/hanyang-font-pcf.tar.gz",
+  "version": "1.0",
+  "license": "LicenseRef-hanyang",
+  "origin": "korean/hanyangfonts",
+  "package": "//pkgs/korean/hanyangfonts",
+  "tarball_sha256": "c98299d4bdaea9ee024a85cdb015326d12d6a609cf6336a42e847542024d08df",
+  "imported_patches": [],
+  "result_digest": "cbd32cc14ea4296ed83f2beaaf9353e968bdc6afa722835c8dbbc75bc28f71f5",
+  "dropped_build_files": []
+}

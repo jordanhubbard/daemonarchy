@@ -24,6 +24,8 @@ ldscript.kmod.amd64) and, where kmod.mk makes the module shared (every architect
 local); then objcopy --strip-debug. A debug build (DEBUG_FLAGS, .debug split) is not made.
 """
 
+load("//build/toolchain:toolbox.bzl", "ToolboxInfo")
+
 # What sys/conf/config.mk writes into opt_*.h when the module is built outside a kernel build directory.
 _OPT_CONTENT = {
     "opt_bpf.h": "#define DEV_BPF 1",
@@ -186,6 +188,41 @@ def _gen_cmd(name, ctx, m_files):
         return 'sh "$S/dev/bhnd/tools/nvram_map_gen.sh" "$S/dev/bhnd/nvram/nvram_map" -d'
     fail("kmod: do not know how to generate " + name)
 
+
+# The tools an action runs: the toolbox (sh, awk, sed, ...), the clang/lld/llvm tools of this tree under the names the scripts use
+# (cc, cpp, ld, nm, objcopy, size) and ctfconvert and ctfmerge of this tree. $X is the execution root; nothing from the worker's /bin
+# or /usr/bin is on PATH. The links are made in $W/bin, and NATIVE_ROOT tells the driver where the execution root is.
+def _tool_attrs():
+    return {
+        "_toolbox": attr.label(default = "//build/toolchain:toolbox", providers = [ToolboxInfo]),
+        "_cmds": attr.label(default = "//build/toolchain:native_cmds"),
+        "_ncc": attr.label(default = "//build/toolchain:native_cc.sh", allow_single_file = True),
+        "_ncpp": attr.label(default = "//build/toolchain:native_cpp", allow_single_file = True),
+        "_nld": attr.label(default = "//build/toolchain:native_ld", allow_single_file = True),
+        "_nnm": attr.label(default = "//build/toolchain:native_nm", allow_single_file = True),
+        "_nobjcopy": attr.label(default = "//build/toolchain:native_objcopy", allow_single_file = True),
+        "_nsize": attr.label(default = "//build/toolchain:native_size", allow_single_file = True),
+        "_ctfconvert": attr.label(default = "//pkgs/sysutils/ctfconvert:ctfconvert", executable = True, cfg = "exec"),
+        "_ctfmerge": attr.label(default = "//pkgs/sysutils/ctfmerge:ctfmerge", executable = True, cfg = "exec"),
+        "_rpcgen": attr.label(default = "//pkgs/toolchain/rpcgen:rpcgen", executable = True, cfg = "exec"),
+    }
+
+def _tool_inputs(ctx):
+    tb = ctx.attr._toolbox[ToolboxInfo]
+    return depset(ctx.files._cmds + [ctx.file._ncc, ctx.file._ncpp, ctx.file._nld, ctx.file._nnm, ctx.file._nobjcopy, ctx.file._nsize, ctx.executable._ctfconvert, ctx.executable._ctfmerge, ctx.executable._rpcgen], transitive = [tb.files])
+
+def _tool_prelude(ctx):
+    tb = ctx.attr._toolbox[ToolboxInfo]
+    links = [("cc", ctx.file._ncc), ("cpp", ctx.file._ncpp), ("ld", ctx.file._nld), ("nm", ctx.file._nnm), ("objcopy", ctx.file._nobjcopy), ("size", ctx.file._nsize),
+             ("ctfconvert", ctx.executable._ctfconvert), ("ctfmerge", ctx.executable._ctfmerge), ("rpcgen", ctx.executable._rpcgen)]
+    return [
+        "set -e",
+        "X=$(pwd -P)",
+        'export NATIVE_ROOT="$X"',
+        'PATH="$X/%s"; export PATH' % tb.bin,
+        'B="$(mktemp -d "${TMPDIR:-/tmp}/kbin.XXXXXX")"',
+    ] + ['ln -s "$X/%s" "$B/%s"' % (f.path, n) for n, f in links] + ['PATH="$B:$X/%s"; export PATH' % tb.bin, 'RPCGEN_CPP="$B/cpp"; export RPCGEN_CPP']
+
 def _kmod_impl(ctx):
     a = _ARCH[ctx.attr.arch]
     sysroot = ctx.file.sysroot.dirname
@@ -268,7 +305,9 @@ def _kmod_impl(ctx):
             compile.append('mkdir -p "$W/%s"' % o.rsplit("/", 1)[0])
         extra = (ctx.attr.acflags if base.endswith(".S") else []) + [_xt(ctx, c) for c in ctx.attr.file_copts.get(base.rsplit("/", 1)[-1], [])]
         ef = " ".join([qflag(f) for f in extra])
-        compile.append('cc -c %s %s -o "$W/%s" "%s"' % (cf, ef, o, path))
+        drop = ctx.attr.file_drop.get(base.rsplit("/", 1)[-1], [])
+        cfo = " ".join([qflag(f) for f in cflags if f not in drop]) if drop else cf
+        compile.append('cc -c %s %s -o "$W/%s" "%s"' % (cfo, ef, o, path))
         if ctx.attr.ctf:
             compile.append('ctfconvert -L VERSION -g "$W/%s"%s' % (o, "" if base.endswith(".c") else " || :"))
 
@@ -342,30 +381,31 @@ def _kmod_impl(ctx):
     ilinks = ['ln -s "$S/%s" "$W/%s"' % (v, k) for k, v in sorted(a.links.items())]
 
     script = "\n".join(
-        [
-            "set -e",
-            "X=$(pwd -P)",
+        _tool_prelude(ctx) + [
             'S="$X/%s"' % sysroot,
             'K="$X/%s"' % ctx.files.kdir[0].path,
             'W="$(mktemp -d "${TMPDIR:-/tmp}/kmod.XXXXXX")"',
-            'trap \'rm -rf "$W"\' EXIT',
+            'trap \'rm -rf "$W" "$B"\' EXIT',
             "export LC_ALL=C",
         ] + ilinks + optcopy + gen + compile + link + ['cp "$W/%s.ko" "%s"' % (ctx.attr.kmod, ko.path)] + (['cp "$W/%s.ko.debug" "%s"' % (ctx.attr.kmod, dbg.path)] if dbg else []),
     )
-    ctx.actions.run_shell(
+    tb = ctx.attr._toolbox[ToolboxInfo]
+    sf = ctx.actions.declare_file(ctx.label.name + ".build.sh")
+    ctx.actions.write(sf, script + "\n")
+    ctx.actions.run(
         outputs = [ko] + ([dbg] if dbg else []),
-        inputs = inputs,
-        command = script,
+        inputs = depset(inputs + [sf], transitive = [_tool_inputs(ctx)]),
+        executable = tb.sh,
+        arguments = [sf.path],
         mnemonic = "KernelModule",
         progress_message = "Linking kernel module %s.ko" % ctx.attr.kmod,
-        use_default_shell_env = True,
         execution_requirements = {"no-sandbox": "1"},
     )
     return [DefaultInfo(files = depset([ko])), OutputGroupInfo(debug = depset([dbg] if dbg else []))]
 
 kmod_rule = rule(
     implementation = _kmod_impl,
-    attrs = {
+    attrs = dict(_tool_attrs(), **{
         "kmod": attr.string(mandatory = True),
         "arch": attr.string(mandatory = True, values = ["amd64", "arm64"]),
         "srcs": attr.string_list(),
@@ -384,6 +424,7 @@ kmod_rule = rule(
         "acflags": attr.string_list(),
         "cwarn": attr.string_list(),
         "file_copts": attr.string_list_dict(),
+        "file_drop": attr.string_list_dict(doc = "Flags of the kernel CFLAGS to leave out for one file (the Makefile's ${CFLAGS:N-flag}): file name -> flags."),
         "export_syms": attr.string_list(),
         "export_syms_kind": attr.string(default = "no", values = ["no", "yes", "list", "file"]),
         "prefix_syms": attr.string(),
@@ -391,14 +432,21 @@ kmod_rule = rule(
         "ctf": attr.bool(default = True, doc = "WITH_CTF: ctfconvert every object and ctfmerge the module (.SUNW_ctf)."),
         "sys": attr.label(default = "@systree//:all", allow_files = True),
         "sysroot": attr.label(default = "@systree//:SYSROOT", allow_single_file = True),
-    },
+    }),
 )
 
 def _kdir_impl(ctx):
     """KERNBUILDDIR: the opt_*.h files of the kernel configuration and every *_if.h/vnode_if*.h the kernel build makes."""
     sysroot = ctx.file.sysroot.dirname
     out = ctx.actions.declare_directory(ctx.label.name)
-    cmds = ["set -e", "X=$(pwd -P)", 'S="$X/%s"' % sysroot, 'D="$X/%s"' % out.path, "export LC_ALL=C", 'mkdir -p "$D"', 'cd "$D"']
+    cmds = _tool_prelude(ctx) + ['S="$X/%s"' % sysroot, 'D="$X/%s"' % out.path, "export LC_ALL=C", 'mkdir -p "$D"', 'cd "$D"']
+    gen_in = []
+    if ctx.attr.gen:
+        # The opt_*.h files are the ones config(8) wrote for the kernel that these modules are loaded into (kernel_gen), not a
+        # copy: a module's structure layouts (locks, bufs, usb, wlan) follow the kernel's options, so the two cannot differ.
+        gen = ctx.attr.gen[DefaultInfo].files.to_list()[0]
+        gen_in = [gen]
+        cmds.append('for f in "$X/%s"/opt_*.h; do cp "$f" .; done' % gen.path)
     for h, c in sorted(ctx.attr.headers.items()):
         if c:
             cmds.append("printf '%%s\\n' %s > %s" % (_q(c), _q(h)))
@@ -408,24 +456,28 @@ def _kdir_impl(ctx):
         cmds.append('awk -f "$S/tools/makeobjops.awk" "$S/%s" -h' % m)
     for opt in ["-h", "-p", "-q"]:
         cmds.append('awk -f "$S/tools/vnode_if.awk" "$S/kern/vnode_if.src" ' + opt)
-    ctx.actions.run_shell(
+    tb = ctx.attr._toolbox[ToolboxInfo]
+    sf = ctx.actions.declare_file(ctx.label.name + ".build.sh")
+    ctx.actions.write(sf, "\n".join(cmds) + "\n")
+    ctx.actions.run(
         outputs = [out],
-        inputs = ctx.files.sys + [ctx.file.sysroot],
-        command = "\n".join(cmds),
+        inputs = depset(ctx.files.sys + [ctx.file.sysroot, sf] + gen_in, transitive = [_tool_inputs(ctx)]),
+        executable = tb.sh,
+        arguments = [sf.path],
         mnemonic = "KernelBuildDir",
-        use_default_shell_env = True,
         execution_requirements = {"no-sandbox": "1"},
     )
     return [DefaultInfo(files = depset([out]))]
 
 kernel_build_dir = rule(
     implementation = _kdir_impl,
-    attrs = {
+    attrs = dict(_tool_attrs(), **{
+        "gen": attr.label(doc = "The kernel_gen target of the kernel the modules are built for: its opt_*.h files are this directory's."),
         "headers": attr.string_dict(),
         "m_files": attr.string_dict(),
         "sys": attr.label(default = "@systree//:all", allow_files = True),
         "sysroot": attr.label(default = "@systree//:SYSROOT", allow_single_file = True),
-    },
+    }),
     doc = "KERNBUILDDIR of make buildkernel for a kernel configuration (GENERIC): its opt_*.h and generated interface headers.",
 )
 

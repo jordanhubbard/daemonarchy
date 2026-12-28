@@ -1,0 +1,11 @@
+{
+  "url": "https://codeload.github.com/paullouisageneau/libdatachannel/tar.gz/v0.24.6",
+  "version": "0.24.6",
+  "license": "LGPL-2.1-or-later",
+  "origin": "www/libdatachannel",
+  "package": "//pkgs/www/libdatachannel",
+  "tarball_sha256": "22a66aebebd8dae561d8e5181da96f2fcc203e067c5b2186c07b39af913464c0",
+  "imported_patches": [],
+  "result_digest": "0b3d82aac0d28adc29c5111a7c74ad06583de738dd313c0dc6b7dff748435d71",
+  "dropped_build_files": []
+}

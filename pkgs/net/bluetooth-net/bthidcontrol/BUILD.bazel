@@ -12,14 +12,16 @@ genrule(
         "parser.c",
         "parser.h",
     ],
-    cmd = "/usr/bin/yacc -d -o $(location parser.c) $(location //pkgs/net/bluetooth-net/bthidd:parser.y)",
+    cmd = "$(location //pkgs/devel/yacc:yacc) -d -o $(location parser.c) $(location //pkgs/net/bluetooth-net/bthidd:parser.y)",
+    tools = ["//pkgs/devel/yacc:yacc"],
 )
 
 genrule(
     name = "lexer_c",
     srcs = ["//pkgs/net/bluetooth-net/bthidd:lexer.l"],
     outs = ["lexer.c"],
-    cmd = "/usr/bin/lex -o$@ $(location //pkgs/net/bluetooth-net/bthidd:lexer.l)",
+    cmd = "$(location //pkgs/devel/lex:lex) -o$@ $(location //pkgs/net/bluetooth-net/bthidd:lexer.l)",
+    tools = ["//pkgs/devel/lex:lex"],
 )
 
 _LIBS = [

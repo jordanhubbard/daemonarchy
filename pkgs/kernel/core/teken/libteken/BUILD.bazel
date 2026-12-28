@@ -7,7 +7,8 @@ genrule(
     name = "teken_state_h",
     srcs = ["//pkgs/kernel/core:teken/sequences", "//pkgs/kernel/core:teken/gensequences"],
     outs = ["teken_state.h"],
-    cmd = "/usr/bin/awk -f $(location //pkgs/kernel/core:teken/gensequences) $(location //pkgs/kernel/core:teken/sequences) > $@",
+    cmd = "$(location //pkgs/textproc/awk:awk) -f $(location //pkgs/kernel/core:teken/gensequences) $(location //pkgs/kernel/core:teken/sequences) > $@",
+    tools = ["//pkgs/textproc/awk:awk"],
 )
 
 freebsd_lib(

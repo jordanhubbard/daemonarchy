@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/latexdiff-1.4.0.tar.gz",
+ "sha256": "2aaea10ae1a9c1b975c9dc933da6ac6f83f665eea76b358daf86b97b606912ea",
+ "strip_prefix": "latexdiff",
+ "version": "1.4.0",
+ "license": "GPLv3+",
+ "origin": "print/latexdiff",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "e2cd2c38721a396e32b88eb602c0eca032b57bc53a179187cb65443ac3406984"
+}

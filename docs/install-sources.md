@@ -23,7 +23,7 @@ tools/mkviews/mkviews.sh --root /opt/daemonarchy --src /usr/src --ports /usr/por
 tools/mkviews/mkviews.sh --root DIR --as /opt/daemonarchy --src DIR/usr/src --ports DIR/usr/ports   # an installer building in a target root
 ```
 
-`mkviews.sh` is a thin launcher for the C++ `mkviews` tool (`//tools/mkviews:mkviews`, installed at `/usr/libexec/daemonarchy/mkviews`); no Lua or other interpreter is needed. On a bare checkout with neither built, the launcher compiles `tools/mkviews/mkviews.cc` once with `c++` (C++17). At least one of `--src` and `--ports` is required and neither is ever defaulted. A destination must be absent, empty, or a view made earlier (it carries a `.daemonarchy-view` marker); anything else is refused, and the new view is built beside it and swapped in. `--as` is the path the monorepo will have when the views are used. See [tools/mkviews](../tools/mkviews/README.md).
+`mkviews.sh` is a thin launcher for the C++ `mkviews` tool (`//tools/mkviews:mkviews`, installed at `/usr/libexec/daemonarchy/mkviews`); no Lua or other interpreter is needed. On a bare checkout with neither built, the launcher compiles `tools/mkviews/mkviews.cc` once with `c++` (C++17). At least one of `--src` and `--ports` is required and neither is ever defaulted. A destination must be absent, empty, or a view made earlier (it carries a `.daemonarchy-view` marker); anything else is refused, and the new view is built beside it and swapped in. `--as` is the path the monorepo will have when the views are used. See `tools/mkviews/README.md`.
 
 ## Using the views
 
@@ -33,6 +33,6 @@ In a component directory (for example `/usr/src/bin/ls`), `make` is the C++ shim
 
 - **Dangling links after moving the tree**: rebuild the views with `mkviews.sh`.
 - **"refused" from mkviews**: the destination is a real, non-empty directory without the marker. Move it aside.
-- **`install` fails in a component**: the `//nix:<component>` target convention is not defined for every component yet, and kernel targets need `//sys:kernel` (see "Not done" in the views record).
-- **Intermediate directories** (`/usr/src/bin`) have no Makefile that builds their children.
+- **`install` fails in a component**: check that its staged/Nix target exists; the kernel target is `//pkgs/kernel/core:kernel`. The [shim reference](make-pkg-shims.md) lists the supported mappings.
+- **Intermediate directories** such as `/usr/src/bin` use the C++ shim to select mapped children. They do not restore an upstream Makefile build.
 - A signed source set must carry the tree under `opt/daemonarchy`; the installer lays out whatever the set holds. Whether one is built yet: not as of the views record.

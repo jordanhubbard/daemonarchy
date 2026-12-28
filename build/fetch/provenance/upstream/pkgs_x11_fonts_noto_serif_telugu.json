@@ -1,0 +1,11 @@
+{
+  "url": "http://distcache.freebsd.org/ports-distfiles/Noto/SerifTelugu/2.005/LICENSE",
+  "version": "2.005",
+  "license": "OFL-1.1",
+  "origin": "x11-fonts/noto-serif-telugu",
+  "package": "//pkgs/x11-fonts/noto-serif-telugu",
+  "tarball_sha256": "",
+  "imported_patches": [],
+  "result_digest": "fed365b6487c5f1c7d5809fa20e39cc90af4ac95856bc705a3abfb90e8c8a937",
+  "dropped_build_files": []
+}

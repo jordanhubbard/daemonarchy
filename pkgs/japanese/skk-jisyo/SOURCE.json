@@ -1,0 +1,13 @@
+{
+  "kind": "tarball",
+  "url": "http://distcache.freebsd.org/ports-distfiles/skk-dev-dict-g20260411-0a164e6_GH0.tar.gz",
+  "sha256": "c27c1f553f18443c6fe10603c30fc505351ca2d0fcb56d3d3870af0d07c861ec",
+  "strip_prefix": "dict-0a164e6",
+  "version": "20260411",
+  "license": "GPL-2.0-or-later",
+  "origin": "japanese/skk-jisyo",
+  "patch_strip": 0,
+  "patches": [],
+  "result_digest": "c873e2025ecc23e4799ea7e4f2cdbbe1f7cc910166b6f6244c2b8763c1ae0601",
+  "bazel_archive": true
+}

@@ -1,0 +1,37 @@
+load("//build/nix:defs.bzl", "nix_pkg")
+load("//build/rules:pkg.bzl", "upstream_build")
+
+# phplot 6.2.0 from the port graphics/phplot: the upstream archive pinned by SOURCE.json (a reference component), files installed as they are (the port is NO_BUILD).
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"])
+
+upstream_build(
+    name = "phplot",
+    build_system = "custom",
+    cmd = """
+set -eu
+OUT="$(cd "$STAGE_OUT" && pwd)"
+here="$(pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/phplot-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+T=
+for f in $SRCS; do case $f in */archive.tar.gz) T="$here/$f" ;; esac; done
+[ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
+LC_ALL=C.UTF-8 tar -xzf "$T" -C "$W"
+install -d "$OUT/$(dirname usr/share/doc/phplot/COPYING)" && install -m 0444 "$W/tree/COPYING" "$OUT/usr/share/doc/phplot/COPYING"
+install -d "$OUT/usr/include/php/phplot"
+for f in "$W"/tree/*.php; do install -m 0444 "$f" "$OUT/usr/include/php/phplot/"; done
+""",
+    origin = "graphics/phplot",
+    owner = "phplot",
+    pname = "phplot",
+    srcs = ["@source_refs//:pkgs_graphics_phplot_archive"],
+    stratum = "app",
+    version = "6.2.0",
+)
+
+nix_pkg(
+    name = "phplot_nix",
+    pkg = ":phplot",
+)

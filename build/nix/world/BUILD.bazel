@@ -185,6 +185,7 @@ dist_set(
         "//conditions:default": "amd64",
     }),
     pkgs = [
+        "//build/nix/world:pkgs_sysutils_daemonarchy-first-boot",
         "//build/nix/world:pkgs_sysutils_daemonarchy-install",
         "//build/nix/world:pkgs_sysutils_daemonarchy-pkg_dnix",
         "//build/nix/world:system_extensions",
@@ -210,6 +211,7 @@ dist_set(
             "//conditions:default": "amd64",
         }),
         manifest = name,
+        visibility = ["//release:__pkg__"],
         pkgs = select({
             "@platforms//cpu:aarch64": [":" + n for n in _NAMES if n not in INCOMPATIBLE["aarch64"]],
             "//conditions:default": [":" + n for n in _NAMES if n not in INCOMPATIBLE["amd64"]],
@@ -217,7 +219,12 @@ dist_set(
             "//pkgs/core/farmd:farmd_install",
             "//pkgs/core/shims:shims_install",
             "//pkgs/core/etc:etc_install",
-        ],
+            "//pkgs/core/etc:etc_system_install",
+        ] + select({
+            # the kernel and ZFS are not world components yet; a set without boot/kernel/kernel is refused by the installer
+            "@platforms//cpu:aarch64": ["//release:kernel_install_arm64", "//release:zfs_kmod_install_arm64", "//release:loader_conf_install_arm64", "//release:skeleton_install_arm64"],
+            "//conditions:default": ["//release:kernel_install", "//release:zfs_kmod_install", "//release:loader_conf_install", "//release:skeleton_install"],
+        }),
     )
     for name in ["base", "desktop"]
 ]

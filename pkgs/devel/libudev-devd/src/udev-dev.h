@@ -46,6 +46,9 @@ create_node_handler_t	create_drm_handler;
 #ifdef HAVE_DEV_HID_HIDRAW_H
 create_node_handler_t	create_hidraw_handler;
 #endif
+#ifdef HAVE_SYS_VIDEOIO_H
+create_node_handler_t	create_v4l_handler;
+#endif
 
 int udev_dev_enumerate(struct udev_enumerate *ue);
 int udev_dev_monitor(char *msg, char *syspath, size_t syspathlen);

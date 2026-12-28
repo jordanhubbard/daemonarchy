@@ -80,7 +80,7 @@ sudo daemonarchy-checkouts src "$USER"
 
 Existing nonempty directories are preserved. The installer displays each
 option's download size and additional space allowance. See
-[the packaging instructions](https://github.com/jordanhubbard/daemonarchy/blob/main/HACKING.md#building-live-checkout-packages) for
+[the packaging instructions](https://github.com/jordanhubbard/daemonarchy/blob/release/1.6.2/HACKING.md#building-live-checkout-packages) for
 release pinning and validation details.
 
 ### CUDA and cudalab (NVIDIA)

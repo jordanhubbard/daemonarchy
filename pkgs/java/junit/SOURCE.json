@@ -1,0 +1,26 @@
+{
+  "kind": "files",
+  "files": [
+    {
+      "name": "junit-4.13.2.jar",
+      "urls": [
+        "https://repo1.maven.org/maven2/junit/junit/4.13.2/junit-4.13.2.jar"
+      ],
+      "sha256": "8e495b634469d64fb8acfa3495a065cbacc8a0fff55ce1e31007be4c16dc57d3"
+    },
+    {
+      "name": "junit-4.13.2-sources.jar",
+      "urls": [
+        "https://repo1.maven.org/maven2/junit/junit/4.13.2/junit-4.13.2-sources.jar"
+      ],
+      "sha256": "34181df6482d40ea4c046b063cb53c7ffae94bdf1b1d62695bdf3adf9dea7e3a"
+    }
+  ],
+  "version": "4.13.2",
+  "license": "EPL-1.0",
+  "origin": "java/junit",
+  "patches": [],
+  "result_digest": "1a7813944d7518e7e6a93f26af9a58c3f6663f1610adac1cb509a70256436ae9",
+  "bazel_archive": true,
+  "note": "reference component: the upstream files, pinned by sha256 and installed as they are (the port is NO_BUILD)"
+}

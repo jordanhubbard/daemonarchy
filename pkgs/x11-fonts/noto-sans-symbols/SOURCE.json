@@ -1,0 +1,92 @@
+{
+  "kind": "files",
+  "files": [
+    {
+      "name": "LICENSE",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansSymbols/2.008/LICENSE",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.7.1/fonts/LICENSE"
+      ],
+      "sha256": "f2095b08bed08b23a6fe26112fcd679a2bee3f002eef077eb05d215ed1051bd8"
+    },
+    {
+      "name": "NotoSansSymbols-Black.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansSymbols/2.008/NotoSansSymbols-Black.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.7.1/fonts/NotoSansSymbols/hinted/ttf/NotoSansSymbols-Black.ttf"
+      ],
+      "sha256": "637e3857aa729ec67aae4bfc6838cd298cad2b4a54de953916f0b1c5e10b2121"
+    },
+    {
+      "name": "NotoSansSymbols-Bold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansSymbols/2.008/NotoSansSymbols-Bold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.7.1/fonts/NotoSansSymbols/hinted/ttf/NotoSansSymbols-Bold.ttf"
+      ],
+      "sha256": "af83250e7c5bdd37d542187a724ac6b33453a6550e741cebcacf7a771891f75e"
+    },
+    {
+      "name": "NotoSansSymbols-ExtraBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansSymbols/2.008/NotoSansSymbols-ExtraBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.7.1/fonts/NotoSansSymbols/hinted/ttf/NotoSansSymbols-ExtraBold.ttf"
+      ],
+      "sha256": "3b603fecbbd9ad1b45223c6b7871cf9d54b653653fade3c1da0bdec98cef8740"
+    },
+    {
+      "name": "NotoSansSymbols-ExtraLight.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansSymbols/2.008/NotoSansSymbols-ExtraLight.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.7.1/fonts/NotoSansSymbols/hinted/ttf/NotoSansSymbols-ExtraLight.ttf"
+      ],
+      "sha256": "a14c578c4b8ad2142a7830225a5d215ed15c7e2295cebd7e211614336e2288fc"
+    },
+    {
+      "name": "NotoSansSymbols-Light.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansSymbols/2.008/NotoSansSymbols-Light.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.7.1/fonts/NotoSansSymbols/hinted/ttf/NotoSansSymbols-Light.ttf"
+      ],
+      "sha256": "659843a49ef43ff42f9c315285a9e8b828853c46496f8bed426800b68b10b697"
+    },
+    {
+      "name": "NotoSansSymbols-Medium.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansSymbols/2.008/NotoSansSymbols-Medium.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.7.1/fonts/NotoSansSymbols/hinted/ttf/NotoSansSymbols-Medium.ttf"
+      ],
+      "sha256": "f2422696752b46d12ff32c4abfe5201b34c9b83404fc5da6ccab05fceaff6bd3"
+    },
+    {
+      "name": "NotoSansSymbols-Regular.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansSymbols/2.008/NotoSansSymbols-Regular.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.7.1/fonts/NotoSansSymbols/hinted/ttf/NotoSansSymbols-Regular.ttf"
+      ],
+      "sha256": "d0e98e9a2c046594c5021437273943be7e79e0fd980fde125279e22302212595"
+    },
+    {
+      "name": "NotoSansSymbols-SemiBold.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansSymbols/2.008/NotoSansSymbols-SemiBold.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.7.1/fonts/NotoSansSymbols/hinted/ttf/NotoSansSymbols-SemiBold.ttf"
+      ],
+      "sha256": "9ab8ee074de01e611ee9085c4721eeaa02efe815dea7b32f682bba7dd6fb6afe"
+    },
+    {
+      "name": "NotoSansSymbols-Thin.ttf",
+      "urls": [
+        "http://distcache.freebsd.org/ports-distfiles/Noto/SansSymbols/2.008/NotoSansSymbols-Thin.ttf",
+        "https://github.com/notofonts/notofonts.github.io/raw/noto-monthly-release-23.7.1/fonts/NotoSansSymbols/hinted/ttf/NotoSansSymbols-Thin.ttf"
+      ],
+      "sha256": "b3f87bf5316769f72382ac64cbefc08030350028d4dacb5622a1c5cefc6ec6e9"
+    }
+  ],
+  "version": "2.008",
+  "license": "OFL-1.1",
+  "origin": "x11-fonts/noto-sans-symbols",
+  "patches": [],
+  "result_digest": "bf114ee8a778434e9ee572b73f47934af7c6dcb6eb732287340bca3a8c8a0b5f",
+  "bazel_archive": true,
+  "note": "reference component: the upstream font files, pinned by sha256 and installed as they are (the port is NO_BUILD)"
+}

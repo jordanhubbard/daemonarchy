@@ -1,0 +1,11 @@
+{
+  "url": "http://distcache.freebsd.org/ports-distfiles/Noto/SansMath/3.000/LICENSE",
+  "version": "3.000",
+  "license": "OFL-1.1",
+  "origin": "x11-fonts/noto-sans-math",
+  "package": "//pkgs/x11-fonts/noto-sans-math",
+  "tarball_sha256": "",
+  "imported_patches": [],
+  "result_digest": "b72f301da3a908efb2e3874fec466d2f0c14537b0b887e8d47873cee1d44f3c3",
+  "dropped_build_files": []
+}

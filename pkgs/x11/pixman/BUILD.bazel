@@ -23,11 +23,9 @@ rm -rf "$TMPDIR"
 """,
     env = select({
         "@platforms//cpu:x86_64": {
-            "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
             "ARCH_ARGS": "-Da64-neon=disabled -Dmmx=enabled -Dsse2=enabled -Dssse3=enabled"
         },
         "//conditions:default": {
-            "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
             "ARCH_ARGS": "-Da64-neon=enabled -Dmmx=disabled -Dsse2=disabled -Dssse3=disabled"
         },
     }),

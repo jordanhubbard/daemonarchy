@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/icoutils-0.32.3.tar.bz2",
+ "sha256": "17abe02d043a253b68b47e3af69c9fc755b895db68fdc8811786125df564c6e0",
+ "strip_prefix": "icoutils-0.32.3",
+ "version": "0.32.3",
+ "license": "GPLv3+",
+ "origin": "graphics/icoutils",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "c38ecd64131208951d5dc1abbde5539af1bc8ce1fed3caac1ef7430d24621d71"
+}

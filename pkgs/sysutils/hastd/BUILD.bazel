@@ -42,14 +42,16 @@ genrule(
         "y.tab.c",
         "y.tab.h",
     ],
-    cmd = "/usr/bin/yacc -d -o $(location y.tab.c) $(location parse.y)",
+    cmd = "$(location //pkgs/devel/yacc:yacc) -d -o $(location y.tab.c) $(location parse.y)",
+    tools = ["//pkgs/devel/yacc:yacc"],
 )
 
 genrule(
     name = "token",
     srcs = ["token.l"],
     outs = ["token.c"],
-    cmd = "/usr/bin/lex -t $(location token.l) > $@",
+    cmd = "$(location //pkgs/devel/lex:lex) -t $(location token.l) > $@",
+    tools = ["//pkgs/devel/lex:lex"],
 )
 
 cc_binary(

@@ -88,7 +88,6 @@ EOF
 chmod 0444 "$STAGE_OUT/etc/libmap.d/nvidia.conf"
 rm -rf "$TMPDIR"
 """,
-    env = {"PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"},
     license_perms = ["dist-mirror", "no-dist-sell", "pkg-mirror", "no-pkg-sell", "auto-accept"],
     origin = "x11/nvidia-driver",
     owner = "x11@FreeBSD.org",

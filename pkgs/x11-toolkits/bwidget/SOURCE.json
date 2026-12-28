@@ -1,0 +1,13 @@
+{
+  "kind": "tarball",
+  "url": "http://distcache.freebsd.org/ports-distfiles/bwidget-1.10.1.zip",
+  "sha256": "8512a2c7e6f79342177e64e212b2f81add87d69179881e82128972173cfc3b4a",
+  "strip_prefix": "bwidget-1.10.1",
+  "version": "1.10.1",
+  "license": "TCL",
+  "origin": "x11-toolkits/bwidget",
+  "patch_strip": 0,
+  "patches": [],
+  "result_digest": "bd2c84df034974e418a78a990e1708ed731d584c2454fae866e87ce95302ba72",
+  "bazel_archive": true
+}

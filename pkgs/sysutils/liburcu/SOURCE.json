@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/userspace-rcu-0.15.7.tar.bz2",
+ "sha256": "2556b83adc0f9b3ac8024e613e17d014d04c4c49110604ce55fcb14eae32edd3",
+ "strip_prefix": "userspace-rcu-0.15.7",
+ "version": "0.15.7",
+ "license": "LGPL21+",
+ "origin": "sysutils/liburcu",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "2819d1157d54f529bd854eb29fcd67d76af947c9145f1c93d56dabcb373501af"
+}

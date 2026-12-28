@@ -447,7 +447,9 @@ bool register_runner(Ctx& c, Json* r, std::string* err) {
   w["cpus"] = r->get("cpus");
   w["jobs"] = r->get("jobs").as_int() > 0 ? r->get("jobs") : r->get("cpus");
   if (r->get("mem_gib").as_int() > 0) w["mem_gib"] = r->get("mem_gib");
-  w["farmd"] = "http://127.0.0.1:" + std::to_string(r->get("farmd_port").as_int());
+  // The control endpoint is the runner's own URL (physical hosts, bridged VMs). Only an unbridged VM has none: it falls back to a
+  // loopback tunnel end that `fleet monitor` keeps up.
+  w["farmd"] = !r->get("farmd_url").str().empty() ? r->get("farmd_url").str() : "http://127.0.0.1:" + std::to_string(r->get("farmd_port").as_int());
   Json ssh = Json::array();
   for (const auto& a : runner_ssh_argv(*r)) ssh.push(a);
   w["ssh"] = ssh;
@@ -563,6 +565,12 @@ bool apply_fields(const Opts& o, Json* r, std::string* err) {
     if (v.find_first_of(" \t\n'\"`$;&|<>\\") != std::string::npos || v.empty()) { *err = std::string("--") + k + " has characters ssh arguments never need"; return false; }
     s[k] = v;
   }
+  if (o.has("farmd-url")) {
+    std::string v = o.get("farmd-url");
+    if (v.rfind("http://", 0) != 0 && v.rfind("https://", 0) != 0) { *err = "--farmd-url must be an http(s) URL such as http://host.local:7391"; return false; }
+    if (v.find_first_of(" \t\n'\"`$;&|<>\\") != std::string::npos) { *err = "--farmd-url has characters a URL never needs"; return false; }
+    (*r)["farmd_url"] = v;
+  }
   if (o.has("port")) { bool ok; long long v = to_ll(o.get("port"), &ok); if (!ok || v < 1 || v > 65535) { *err = "--port must be 1-65535"; return false; } s["port"] = v; }
   if (!o.all("ssh-arg").empty()) { Json a = Json::array(); for (const auto& x : o.all("ssh-arg")) a.push(x); (*r)["ssh_argv"] = a; }
   for (const char* k : {"cache-url", "store-url"}) if (o.has(k)) {
@@ -620,7 +628,7 @@ int cmd_show(Ctx& c, const Opts& o) {
 
 int cmd_add(Ctx& c, const Opts& o) {
   std::string err;
-  if (o.pos.size() != 1 || !valid_name(o.pos[0])) { c.warn("usage: farmctl fleet runner add NAME (--host H | --ssh-arg ARG...) --abi A [--user U --port P --key PATH --jump J --cpus N --mem-gib N --disk-gb N --cache-url U --store-url U --label K=V]"); return kUsage; }
+  if (o.pos.size() != 1 || !valid_name(o.pos[0])) { c.warn("usage: farmctl fleet runner add NAME (--host H | --ssh-arg ARG...) --abi A [--user U --port P --key PATH --jump J --cpus N --mem-gib N --disk-gb N --farmd-url U --cache-url U --store-url U --label K=V]"); return kUsage; }
   if (find_runner(c, o.pos[0])) { c.warn(o.pos[0] + " is already in the inventory (use update)"); return kError; }
   Json r = Json::object();
   r["name"] = o.pos[0]; r["kind"] = "static"; r["state"] = "declared"; r["created_by_inventory"] = false; r["registered"] = false;
@@ -631,7 +639,7 @@ int cmd_add(Ctx& c, const Opts& o) {
   r["declared_at"] = iso(c.now());
   c.inv["runners"].push(r);
   if (!save_inventory(c, &err)) { c.warn(err); return kError; }
-  c.say("added " + o.pos[0] + " (static, " + r.get("abi").str() + ", tunnel port " + std::to_string(r.get("farmd_port").as_int()) + "); next: farmctl fleet runner verify " + o.pos[0] +
+  c.say("added " + o.pos[0] + " (static, " + r.get("abi").str() + ", " + (r.get("farmd_url").str().empty() ? "tunnel fallback on port " + std::to_string(r.get("farmd_port").as_int()) : "farmd at " + r.get("farmd_url").str()) + "); next: farmctl fleet runner verify " + o.pos[0] +
         ", then bootstrap");
   return kOk;
 }
@@ -702,7 +710,7 @@ int cmd_register(Ctx& c, const Opts& o, bool reg) {
     unmark_steps(r, {"register"});
   }
   if (!save_inventory(c, &err)) { c.warn(err); return kError; }
-  c.say(std::string(reg ? "registered " : "unregistered ") + o.pos[0] + (reg ? " in " + c.farm_path + " (`farmctl fleet monitor` opens the tunnel on port " + std::to_string(r->get("farmd_port").as_int()) + ")" : ""));
+  c.say(std::string(reg ? "registered " : "unregistered ") + o.pos[0] + (reg ? " in " + c.farm_path + (r->get("farmd_url").str().empty() ? " (no farmd URL: `farmctl fleet monitor` keeps a tunnel on port " + std::to_string(r->get("farmd_port").as_int()) + ")" : " (farmd at " + r->get("farmd_url").str() + ", reached directly)") : ""));
   return kOk;
 }
 
@@ -1140,7 +1148,7 @@ int cmd_provider(Ctx& c, const Opts& o) {
 const char* const kHelp =
     "usage: farmctl fleet runner COMMAND [options]   (options: --inventory FILE --farm-config FILE --registry FILE --providers DIR --dry-run --json)\n"
     "  plan --abi amd64|aarch64 [--workload world|chromium|ports|test|general] [--cpus N]   propose cpus, memory, disk and jobs\n"
-    "  add NAME --host H --abi A [--user U --port P --key PATH --jump J | --ssh-arg ARG...] [--cpus N --mem-gib N --disk-gb N --cache-url U --store-url U --label K=V]\n"
+    "  add NAME --host H --abi A [--user U --port P --key PATH --jump J | --ssh-arg ARG...] [--cpus N --mem-gib N --disk-gb N --farmd-url U --cache-url U --store-url U --label K=V]\n"
     "  list | show NAME | update NAME [options of add] | remove NAME\n"
     "  verify [NAME]          ssh, abi, cpus, memory, disk, farmd answering; fills in unset sizes\n"
     "  repair NAME [--bindir DIR]   refresh the address from the provider, redeploy farmd, rewrite the registration, verify\n"

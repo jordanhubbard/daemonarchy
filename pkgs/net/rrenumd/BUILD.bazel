@@ -11,14 +11,16 @@ genrule(
         "parser.c",
         "y.tab.h",
     ],
-    cmd = "cd $(@D) && /usr/bin/yacc -d $$OLDPWD/$(location parser.y) && sed -e \"s|$$OLDPWD/||g\" y.tab.c > parser.c.tmp && mv parser.c.tmp parser.c",
+    cmd = "cd $(@D) && $$OLDPWD/$(location //pkgs/devel/yacc:yacc) -d $$OLDPWD/$(location parser.y) && sed -e \"s|$$OLDPWD/||g\" y.tab.c > parser.c.tmp && mv parser.c.tmp parser.c",
+    tools = ["//pkgs/devel/yacc:yacc"],
 )
 
 genrule(
     name = "lexer_c",
     srcs = ["lexer.l"],
     outs = ["lexer.c"],
-    cmd = "/usr/bin/lex -o$@ $(location lexer.l)",
+    cmd = "$(location //pkgs/devel/lex:lex) -o$@ $(location lexer.l)",
+    tools = ["//pkgs/devel/lex:lex"],
 )
 
 _LIBS = ["//pkgs/security/libipsec:libipsec.so.4"]

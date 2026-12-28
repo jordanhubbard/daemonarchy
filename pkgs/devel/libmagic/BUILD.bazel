@@ -11,8 +11,9 @@ genrule(
         "config.h",
     ],
     outs = ["magic.h"],
-    cmd = "v=$$(awk '$$1 == \"#define\" && $$2 == \"VERSION\" { print $$3; exit }' $(location config.h) | sed -e 's/[^0-9]//g'); " +
+    cmd = "v=$$($(location //pkgs/textproc/awk:awk) '$$1 == \"#define\" && $$2 == \"VERSION\" { print $$3; exit }' $(location config.h) | sed -e 's/[^0-9]//g'); " +
           "sed -e \"s,X.YY,$$v,g\" $(location //pkgs/devel/file:src/magic.h.in) > $@",
+    tools = ["//pkgs/textproc/awk:awk"],
 )
 
 freebsd_lib_ex(
