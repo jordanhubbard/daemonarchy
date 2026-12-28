@@ -79,6 +79,12 @@ void own_terminal() {
 #endif
 }
 
+// A drive labelled CIDATA (MS-DOS, ISO 9660 or UFS: the cloud-init NoCloud label) holds daemonarchy-install.conf: the install then asks nothing.
+bool cidata_present() {
+  for (const char *p : {"/dev/msdosfs/CIDATA", "/dev/iso9660/CIDATA", "/dev/ufs/CIDATA", "/dev/gpt/CIDATA"}) if (access(p, F_OK) == 0) return true;
+  return false;
+}
+
 std::string menu(const std::string &text, const std::vector<std::pair<std::string, std::string>> &items) {
   std::vector<std::string> a = {"bsddialog", "--output-fd", "3", "--menu", text, "0", "0", std::to_string(items.size())};
   for (auto &i : items) { a.push_back(i.first); a.push_back(i.second); }
@@ -141,8 +147,19 @@ int main(int argc, char **argv) {
   network();
   for (;;) {
     g_int = 0;
-    int rc = run({"daemonarchy-install", "interactive", "--bsddialog", "--medium", "/", "--source", "/usr/local/share/daemonarchy-installer/dist", "--allow-unsigned-dev"});
+    bool unattended = cidata_present();
+    if (unattended) puts("\nA drive labelled CIDATA is present: its daemonarchy-install.conf answers every question and the installation starts by itself.\n");
+    fflush(stdout);
+    // --answers auto: the CIDATA drive when there is one (an unreadable one stops the install: it does not fall back to asking), else the screens
+    int rc = run({"daemonarchy-install", "interactive", "--bsddialog", "--answers", "auto", "--medium", "/", "--source", "/usr/local/share/daemonarchy-installer/dist", "--allow-unsigned-dev"});
     if (g_int) shell();
+    if (rc == 0 && unattended) {   // nobody is at the console: the machine restarts into the installed system by itself (the firmware boots it first)
+      printf("\nINSTALL SUCCEEDED (unattended, answers from the CIDATA drive). Restarting in 10 seconds.\n");
+      fflush(stdout);
+      sleep(10);
+      execlp("reboot", "reboot", (char *)nullptr);
+      shell();
+    }
     if (rc == 0) {
       printf("\nINSTALL SUCCEEDED. Remove the installation medium, then press Enter to restart.\n");
       fflush(stdout);
