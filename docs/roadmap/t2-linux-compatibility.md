@@ -5300,3 +5300,19 @@ these modules were not installed or successfully loaded):
 | `linuxdrv_platform_of.ko` | `ccc2fc4f5842d96cb5c57badd77d17379633f7ec8bd9b4781296d4246290da1b` |
 | `linuxdrv_drm.ko` | `ce959c41a6f64cd92a71acbf9415abb5fea2e6fcdc5f3ad45bddb823d1ac2ad5` |
 | `linuxdrv_rpi_fw.ko` | `120792b6f4af6b31883f3f949c1a88bf72f8bc30a77e392178f283484a693188` |
+
+## Operator-observed hardware result, 2026-12-27
+
+On 2026-12-27 the operator booted the MacBook (MacBookPro16,1) on a temporary
+kernel with this driver stack, verified that the Linux T2 driver works, and
+heard audio from the MacBook's own speakers. The machine was then returned to
+its default kernel. This is the operator's observation (their ears); no
+retained journals back it yet. It supersedes the earlier dated statements in
+this document that the feature PRs stay unmerged pending a working hardware
+application and that the target hardware loses SSH during provider unload: those
+describe earlier trials.
+
+Still open unless evidence shows otherwise: headphone output and jack
+detection, the camera (a separate PR), input, performance, volume and quality
+details, and long-run stability. Nothing here adds packaging, autoload or
+physical deployment; the new targets remain manual.

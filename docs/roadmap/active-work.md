@@ -1860,7 +1860,7 @@ remains open; report files do not establish a passing gate.
 - **Priority:** P1
 - **Owner:** compatibility
 - **Direction:** Use Linux T2 drivers where native FreeBSD support is incomplete or slow, preserving recovery and native desktop interfaces.
-- **Conclusion:** Initial PCI/ALSA adapters build natively. The real Linux binary audit identifies remaining core and USB gaps; physical transport/audio acceptance is open. See the [implementation and evidence](t2-linux-compatibility.md).
+- **Conclusion:** Initial PCI/ALSA adapters build natively. The operator observed speaker audio on the MacBook with the T2 driver on 2026-12-27 (no retained logs yet; headphones/jack, input, performance and long-run stability remain open). The real Linux binary audit identifies remaining core and USB gaps; physical transport/audio acceptance is open. See the [implementation and evidence](t2-linux-compatibility.md).
 - **Depends on:** MONO-001
 - **Completion prerequisites:** none
 - **Implementation:**
