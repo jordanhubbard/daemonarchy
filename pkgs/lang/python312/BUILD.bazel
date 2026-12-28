@@ -19,7 +19,7 @@ SSLBASE=
 for d in $(echo "$DEP_ROOT_DIRS" | tr ':' ' '); do
     [ ! -e "$d/include/openssl/ssl.h" ] || SSLBASE="$d"
 done
-cp -RL pkgs/lang/python312/src "$W/src"; chmod -R u+w "$W/src"  # copies, not symlinks: the build must not modify its inputs (that blocked the cache upload)
+cp -RLp pkgs/lang/python312/src "$W/src"; chmod -R u+w "$W/src"  # copies, not symlinks: the build must not modify its inputs (that blocked the cache upload)
 cd "$W/src"
 sleep 1; touch aclocal.m4; sleep 1; touch configure; sleep 1; find . \\( -name Makefile.in -o -name pyconfig.h.in \\) -exec touch {} +
 GM=gmake

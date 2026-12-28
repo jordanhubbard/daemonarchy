@@ -11,7 +11,7 @@ OUT="$(cd "$STAGE_OUT" && pwd)"
 W="$(mktemp -d "${TMPDIR:-/tmp}/bison-build.XXXXXX")"
 trap 'rm -rf "$W"' EXIT
 export TMPDIR="$W"
-cp -RL pkgs/devel/bison/src "$W/src"; chmod -R u+w "$W/src"
+cp -RLp pkgs/devel/bison/src "$W/src"; chmod -R u+w "$W/src"
 cd "$W/src"
 # a git checkout gives the generated files arbitrary order: put them newer than their inputs so make does not run aclocal and automake
 find . -name aclocal.m4 -exec touch {} +; sleep 1; find . -name configure -exec touch {} +; sleep 1; find . \\( -name Makefile.in -o -name config.h.in -o -name stamp-h.in \\) -exec touch {} +
