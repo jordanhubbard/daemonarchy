@@ -699,7 +699,7 @@ std::string shell_out(Machine &m, const std::string &cmd, const std::string &tag
   std::string t = rendered(m.buf);
   size_t j = t.rfind("\nEN-" + tag + "\n");
   size_t i = t.rfind("EN-\"" + tag + "\"", j);
-  return i == std::string::npos ? "<no start>" : t.substr(i, j - i);
+  return i == std::string::npos ? "<no start>" : t.substr(i, j - i + 1);
 }
 
 // Log in on the serial console as root (wait for the prompt first) and wait for a shell.
