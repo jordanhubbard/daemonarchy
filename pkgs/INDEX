@@ -1117,6 +1117,7 @@ lang/python-mode.el	//pkgs/lang/python-mode.el	freebsd-ports:lang/python-mode.el
 lang/python312	//pkgs/lang/python312	daemonarchy:pkgs/lang/python312			
 lang/quickjs	//pkgs/lang/quickjs	freebsd-ports:lang/quickjs	lang/quickjs		quickjs 2026.06.04, unpacked in src/ (SOURCE.json), built with the recipe below against the dependency roots, staged under /usr.
 lang/rust	//pkgs/lang/rust	daemonarchy:pkgs/lang/rust			
+lang/typescript-go	//pkgs/lang/typescript-go	freebsd-ports:lang/typescript-go	lang/typescript-go		typescript-go 7.0.2: tsc, the native TypeScript compiler (reference component, built offline with the in-tree Go).
 lang/zig	//pkgs/lang/zig	daemonarchy:pkgs/lang/zig			
 libc/csu	//pkgs/libc/csu	daemonarchy:pkgs/libc/csu			the C runtime closure: libc, dynamic linker, locale, and the libraries every program links (new category)
 libc/csu-libs	//pkgs/libc/csu-libs	daemonarchy:pkgs/libc/csu-libs			C runtime closure
