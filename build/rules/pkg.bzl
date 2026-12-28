@@ -120,7 +120,7 @@ AUTOTOOLS = [
 ]
 
 def _tool_prologue(ctx):
-    """Shell that starts every recipe: PATH = declared tool roots, the worker's base system, and the environment that points autoconf, automake, libtool and m4 at the tool root they run from."""
+    """Shell that starts every recipe: PATH = declared tool roots, the worker's base system and then its /usr/local (perl, bison, gperf, flex ... that no package provides; build/rules policy 2026-12-28), and the environment that points autoconf, automake, libtool and m4 at the tool root they run from."""
     p = """_tp=""; _tl=""; _roots=""
 _ifs=$IFS; IFS=:
 for _r in $TOOL_ROOTS; do
@@ -129,7 +129,7 @@ for _r in $TOOL_ROOTS; do
   _tp="$_tp:$_r/$PREFIX/bin"; _tl="$_tl:$_r/$PREFIX/lib"; _roots="$_roots $_r"
 done
 IFS=$_ifs
-PATH="${_tp#:}:/usr/bin:/bin:/usr/sbin:/sbin"; LD_LIBRARY_PATH="${_tl#:}"
+PATH="${_tp#:}:/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:/usr/local/sbin"; LD_LIBRARY_PATH="${_tl#:}"
 """
     p += """for _r in $_roots; do
   _u="$_r/$PREFIX"
@@ -146,7 +146,7 @@ done
 export PATH LD_LIBRARY_PATH
 """
     if hasattr(ctx.attr, "_buildtools"):
-        # The proof, in every action log: each build tool resolves into a declared root, never to the worker.
+        # The one guard kept: each packaged build tool resolves into a declared root, never to the worker's copy.
         p += """for _t in cmake meson ninja gmake pkgconf pkg-config python3 patchelf; do
   _p="$(command -v "$_t" 2>/dev/null || true)"
   case "$_p" in "$PWD"/*) ;; *) echo "upstream_build: $_t resolves to '$_p', not to a declared tool root" >&2; exit 1 ;; esac
@@ -244,7 +244,7 @@ _UPSTREAM_ATTRS = {
 }
 
 # upstream_build: the recipe's PATH holds the monorepo build tools (BUILDTOOLS: cmake, meson, ninja, gmake, pkgconf and the python meson
-# runs on) and the base system, never the worker's /usr/local/bin.
+# runs on), the base system, and last the worker's /usr/local/bin (docs/roadmap/build-environment-policy-20261228.md).
 upstream_build = rule(
     implementation = _upstream_build_impl,
     attrs = dict(_UPSTREAM_ATTRS, _buildtools = attr.label_list(default = BUILDTOOLS, cfg = "exec", providers = [PkgOutputInfo])),
