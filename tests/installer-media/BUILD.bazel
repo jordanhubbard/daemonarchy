@@ -10,7 +10,6 @@ cc_library(
     srcs = ["varstore.cc"],
     hdrs = ["varstore.h"],
     copts = ["-std=c++17", "-Wall", "-Wextra"],
-    includes = ["../.."],
 )
 
 cc_test(
