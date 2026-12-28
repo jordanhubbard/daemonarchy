@@ -73,10 +73,11 @@ void Supervisor::start_child() {
   log_("started pid " + std::to_string(pid_));
 }
 
-void Supervisor::begin_stop(const std::string& reason, bool by_us) {
+void Supervisor::begin_stop(const std::string& reason, bool by_us, bool hang) {
   log_("restarting: " + reason);
   st_.last_reason = reason;
   stopped_by_us_ = by_us;
+  stopped_for_hang_ = hang;
   stop_reason_ = reason;
   phase_ = Phase::Stopping;
   term_at_ = env_->now();
@@ -92,8 +93,10 @@ void Supervisor::on_exit(int status) {
   if (shutting_down_) { phase_ = Phase::Down; done_ = true; log_("child ended (" + how + "); supervisor stopping"); return; }
   if (phase_ == Phase::Stopping && stopped_by_us_) {
     fast_failures_ = 0;
-    phase_ = Phase::Down; restart_at_ = t + 1;   // we asked for it: back up a moment later, no crash accounting
-    log_("child ended (" + how + ") after " + std::to_string(static_cast<int>(up)) + " s; restarting in 1 s");
+    double delay = 1;   // we asked for it: back up a moment later, no crash accounting
+    if (stopped_for_hang_ && consecutive_hangs_ > 1) delay = std::min(o_.backoff_max, o_.backoff_initial * std::pow(2.0, std::min(consecutive_hangs_ - 1, 10)));
+    phase_ = Phase::Down; restart_at_ = t + delay;
+    log_("child ended (" + how + ") after " + std::to_string(static_cast<int>(up)) + " s; restarting in " + std::to_string(static_cast<int>(delay)) + " s");
     return;
   }
   phase_ = Phase::Down;
@@ -109,7 +112,7 @@ void Supervisor::on_exit(int status) {
 
 void Supervisor::check_health(double t) {
   SupervisorHealth h = env_->probe();
-  if (h.answers) last_answer_ = t;
+  if (h.answers) { last_answer_ = t; consecutive_hangs_ = 0; }
   if (h.mesh) {
     if (h.hb != last_hb_) { last_hb_ = h.hb; hb_changed_ = t; }
   } else hb_changed_ = t;   // no readable mesh view: nothing to judge by
@@ -119,7 +122,8 @@ void Supervisor::check_health(double t) {
   else if (t - hb_changed_ > o_.hang_after) why = "hung: mesh heartbeat stuck at " + std::to_string(last_hb_) + " for " + std::to_string(static_cast<int>(t - hb_changed_)) + " s";
   if (why.empty()) return;
   ++st_.hangs;
-  begin_stop(why, true);
+  ++consecutive_hangs_;
+  begin_stop(why, true, true);
 }
 
 void Supervisor::fire(const std::string& name, Watch& w, const std::string& reason, double t) {

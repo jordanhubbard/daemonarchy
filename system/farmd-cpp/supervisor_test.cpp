@@ -139,6 +139,29 @@ TEST(a_hung_http_server_gets_sigterm_then_sigkill_and_is_restarted) {
   CHECK_EQ(r.sup->stats().crashes, 0);            // our restart is not a crash
 }
 
+TEST(a_farmd_that_hangs_every_time_is_restarted_with_a_growing_delay) {
+  // a stalled disk: every new farmd blocks the same way. Each hang restart waits longer, so there is no restart loop.
+  Rig r; r.o.backoff_initial = 2; r.o.backoff_max = 64; r.init();
+  r.run(5);
+  r.env.answers = false;
+  std::vector<double> gaps;
+  for (int i = 0; i < 4; ++i) {
+    for (int k = 0; k < 400 && r.sup->phase() != Supervisor::Phase::Down; ++k) r.run(1);
+    gaps.push_back(r.sup->restart_delay());
+    r.run(r.sup->restart_delay() + 1);
+  }
+  // the delay is read one second after the death: the first hang is back in 1 s, then 4, 8, 16 ...
+  CHECK(gaps[0] <= 1.01);
+  CHECK(gaps[1] > 2.5 && gaps[1] <= 4.01);
+  CHECK(gaps[2] > 6.5 && gaps[2] <= 8.01);
+  CHECK(gaps[3] > gaps[2]);
+  r.env.answers = true;
+  r.run(60);
+  r.env.answers = false;
+  for (int k = 0; k < 400 && r.sup->phase() != Supervisor::Phase::Down; ++k) r.run(1);
+  CHECK(r.sup->restart_delay() <= 1.01);          // it answered once: the count starts over
+}
+
 TEST(a_child_that_obeys_sigterm_is_not_killed) {
   Rig r; r.init();
   r.run(5);

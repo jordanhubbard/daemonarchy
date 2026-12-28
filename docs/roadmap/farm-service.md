@@ -581,7 +581,7 @@ farmd-run ROOT CFG` (`supervisor.hpp`), started by rc.d through `daemon -r` (whi
 | When | How | Limits |
 |---|---|---|
 | it exits or crashes | at once; with a delay doubling from 1 s to 60 s while it keeps dying within 30 s of its start; exit 75 (update) restarts at once | the backoff |
-| it hangs: HTTP gives no answer for `hang_after` (120 s), or the mesh heartbeat does not advance for that long | SIGTERM, then SIGKILL after `term_grace` (20 s): a farmd wedged in its own shutdown is killed, not waited for | no verdict in the first `start_grace` (60 s); a probe waits `probe_timeout` (10 s), so a loaded host that answers slowly is not a hang |
+| it hangs: HTTP gives no answer for `hang_after` (120 s), or the mesh heartbeat does not advance for that long | SIGTERM, then SIGKILL after `term_grace` (20 s): a farmd wedged in its own shutdown is killed, not waited for | no verdict in the first `start_grace` (60 s); a probe waits `probe_timeout` (10 s), so a loaded host that answers slowly is not a hang; consecutive hangs with no healthy answer between them wait 4, 8, 16 ... up to 60 s before the restart, so a stalled disk does not make a loop |
 | its config file is replaced, the network addresses change, or free disk space returns after it had fallen below `disk_low_pct` (3 %) and is back above `disk_ok_pct` (8 %) | the same, once the change has held for `debounce` (15 s) | at most `max_triggered` (4) per `restart_window` (1 h); held back while farmd would stop tasks it runs (only with `shutdown_tasks: "stop"`) |
 
 Only the child is signalled, never its process group: tasks have their own groups and, with `shutdown_tasks: "keep"` (the worker default), farmd

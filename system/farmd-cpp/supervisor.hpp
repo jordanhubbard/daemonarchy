@@ -79,7 +79,7 @@ class Supervisor {
 
  private:
   struct Watch { std::string baseline, seen; double since = 0; bool deferred_logged = false; };
-  void begin_stop(const std::string& reason, bool terminated_by_us);
+  void begin_stop(const std::string& reason, bool terminated_by_us, bool hang = false);
   void on_exit(int status);
   void start_child();
   void check_health(double t);
@@ -99,7 +99,8 @@ class Supervisor {
   int fast_failures_ = 0;
   bool was_low_ = false;
   std::string stop_reason_;
-  bool stopped_by_us_ = false;
+  bool stopped_by_us_ = false, stopped_for_hang_ = false;
+  int consecutive_hangs_ = 0;   // hang restarts with no healthy answer in between: each waits twice as long (a stalled disk must not make a restart loop)
   Watch cfg_, net_, disk_;
   std::deque<double> triggered_at_;
   Stats st_;
