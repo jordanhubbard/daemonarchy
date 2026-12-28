@@ -78,7 +78,7 @@ const char *kUsageText =
     "                          [--ssid NAME] [--psk-file FILE] [--hidden] [--bssid MAC] [--country CC] [--answers FILE] [--record FILE]\n"
     "       daemonarchy-net addresses | discover | status | report | firmware\n"
     "       daemonarchy-net wifi save|restore|scan|join SSID|config SSID|rcconf RADIO\n"
-    "       daemonarchy-net netselect lease|link-down|elect|status|unpin ...\n"
+    "       daemonarchy-net netselect lease|link-down|elect|watch|status|unpin ...\n"
     "       daemonarchy-net t2link is|list|rc-vars|attach|configure|status ...\n";
 
 int cmd_up(const Opts &o, Host &h, const Paths &p, std::ostream &out, std::ostream &err, Ui *ui_override) {
@@ -201,6 +201,15 @@ int cmd_netselect(const std::vector<std::string> &args, Host &h, const Paths &p,
   if (v == "lease" && args.size() >= 8) return ns.lease(args[2], args[3], args[4], args[5], args[6], args[7], args.size() > 8 ? args[8] : "");
   if (v == "link-down" && args.size() >= 3) return ns.link_down(args[2]);
   if (v == "elect") return ns.elect();
+  if (v == "watch") {
+    // `watch --daemon --pidfile FILE`: detach by ourselves (rc.d starts it this way; daemon(8) would stay attached to the script's output).
+    bool background = false;
+    std::string pidfile;
+    for (size_t i = 2; i < args.size(); i++) { if (args[i] == "--daemon") background = true; else if (args[i] == "--pidfile" && i + 1 < args.size()) pidfile = args[++i]; }
+    if (background && daemon(0, 0) != 0) { err << "daemonarchy-net: cannot detach\n"; return kFailed; }
+    if (!pidfile.empty()) write_atomic(pidfile, std::to_string((long)getpid()) + "\n");
+    return netselect_watch(h, p, log, NetSelectConfig(), pidfile);
+  }
   if (v == "status") { out << ns.status(); return kOk; }
   if (v == "unpin") { ns.unpin(); return kOk; }
   err << kUsageText;

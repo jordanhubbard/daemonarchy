@@ -458,7 +458,6 @@ Json interview(Prompter &p, const std::vector<Disk> &disks, const std::vector<Pr
       std::string pick = p.choose_from("Swap space on " + a.disk + " (virtual memory the system can use when memory is short)", sw, fits ? cur : sw.back().first);
       a.swap_mib = std::stoll(pick);
       p.say(disk_summary(*d, esp_mib, a.swap_mib, ptitle));
-      if (auto n = disk_notices().find(a.disk); n != disk_notices().end()) p.say("Notice: " + n->second);   // e.g. which operating system the disk holds
       std::string typed = p.ask("Type the disk name (" + a.disk + ") to confirm that everything on it will be erased");
       if (typed == a.disk) return;
       p.say("The name did not match. Nothing was changed.");

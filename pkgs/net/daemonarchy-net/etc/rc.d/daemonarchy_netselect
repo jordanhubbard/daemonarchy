@@ -1,0 +1,22 @@
+#!/bin/sh
+#
+# Daemonarchy (NET-002): keep the default route and resolv.conf on a usable interface when one is taken down or brought up by hand, which neither devd
+# nor dhclient reports. `daemonarchy-net netselect watch` follows the kernel's routing socket and elects again.
+
+# PROVIDE: daemonarchy_netselect
+# REQUIRE: netif devd
+# KEYWORD: shutdown
+
+. /etc/rc.subr
+
+name="daemonarchy_netselect"
+rcvar="daemonarchy_netselect_enable"
+: ${daemonarchy_netselect_enable:="YES"}
+load_rc_config $name
+
+pidfile="/var/run/${name}.pid"
+procname="/usr/sbin/daemonarchy-net"
+command="/usr/sbin/daemonarchy-net"
+command_args="netselect watch --daemon --pidfile ${pidfile}"
+
+run_rc_command "$1"

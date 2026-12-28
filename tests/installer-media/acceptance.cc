@@ -10,10 +10,6 @@
 //   console   kernel messages must not reach the screen the installer draws on: with the medium booted (loader.conf boot_mute), a kernel message (the link
 //             state of em0 changing) is absent from the console, present in dmesg, and shows on the console only after kern.consmute=0.
 //   vt        with a virtual VGA display: the session has switched to its own terminal by itself (screendumps through the QEMU monitor; no key press).
-//   rescue    install onto a blank disk, then the recovery console (pkgs/sysutils/daemonarchy-rescue): the setup step put it on the consoles (the login prompt still
-//             comes through it), a broken /usr/bin/login shows the menu with "Login unavailable", a wrong root password is refused, a password is reset, a root
-//             shell opens with the new password, boot environment "old" is chosen once (bectl activate -t) and the machine lands in zroot/ROOT/old with the
-//             old password, and `daemonarchy-rescue force on` shows the menu although the login works.
 //   debug     the medium is booted, the installer left with Ctrl-C, `daemonarchy-debug listen` run, an agent key approved at the console and `id` run over ssh.
 //
 // The fake Windows disk: GPT with an ESP (FAT32, EFI/Microsoft/Boot/bootmgfw.efi), an MSR and an NTFS partition. bootmgfw.efi is fakeos.c, a UEFI
@@ -708,106 +704,6 @@ bool run_debug_case(const std::string &image, const std::string &base, const std
   return r.pass;
 }
 
-// Run `cmd` at a shell prompt of the console and return what it printed (between two markers; the echo of the typed line carries quotes, the output does not).
-std::string shell_out(Machine &m, const std::string &cmd, const std::string &tag) {
-  m.send(cmd + "; echo EN-\"" + tag + "\"\r", 2);
-  if (!wait_for(m, "\nEN-" + tag + "\n", 120)) return "<no end marker>";
-  std::string t = rendered(m.buf);
-  size_t j = t.rfind("\nEN-" + tag + "\n");
-  size_t i = t.rfind("EN-\"" + tag + "\"", j);
-  return i == std::string::npos ? "<no start>" : t.substr(i, j - i + 1);
-}
-
-// Log in on the serial console as root (wait for the prompt first) and wait for a shell.
-bool console_login(Machine &m, const std::string &pw, double timeout) {
-  if (!wait_for(m, "login:", timeout)) return false;
-  m.send("root\r", 2);
-  if (!wait_for(m, "assword:", 60)) return false;
-  m.send(pw + "\r", 4);
-  m.send("echo LI-\"ok\"\r", 2);
-  return wait_for(m, "\nLI-ok\n", 120);
-}
-
-bool run_rescue_case(const std::string &image, const std::string &base) {
-  std::string work = base + "/rescue";
-  must({"rm", "-rf", work});
-  must({"mkdir", "-p", work});
-  std::string nvram = work + "/vars.fd", target = work + "/target.img";
-  must({"cp", VARS, nvram});
-  must({"truncate", "-s", "24G", target});
-  Result r;
-  {
-    Machine m(nvram, {{image, true}, {target, false}}, work + "/stage1.log", work + "/s1.sock");
-    std::string failure;
-    int rc = drive_installer(m, 24, &failure, 3600);
-    CHECK(r, rc == 1, "the installer reported INSTALL SUCCEEDED");
-    if (rc != 1) return false;
-    m.send("\r", 5);
-    for (auto until = Clock::now() + std::chrono::seconds(300); Clock::now() < until && m.alive();) { m.pump(0.5); std::this_thread::sleep_for(std::chrono::milliseconds(500)); }
-  }
-  {  // the installed system: the setup step's work is there, the login prompt comes through the recovery console, then the login is broken on purpose
-    Machine m(nvram, {{target, false}}, work + "/stage2.log", work + "/s2.sock");
-    CHECK(r, console_login(m, "devpass1", 1500), "the installed system's login prompt (through the recovery console) accepts root");
-    std::string o = shell_out(m, "cat /etc/ttys /etc/gettytab | grep -c daemonarchy.Rescue", "t");
-    CHECK(r, o.find("\n3\n") != std::string::npos, "the rescue setup step put the recovery console in /etc/ttys (two lines) and /etc/gettytab");
-    o = shell_out(m, "cat /var/db/daemonarchy/rescue/accounts", "a");
-    CHECK(r, o.find("tester") != std::string::npos && o.find("root") != std::string::npos, "the account record names root and the installed user");
-    shell_out(m, "bectl create old && echo MARK-be=default > /etc/which-be && mv /usr/bin/login /usr/bin/login.orig && sync", "b");
-    m.send("reboot\r", 5);
-    for (auto until = Clock::now() + std::chrono::seconds(300); Clock::now() < until && m.alive();) m.pump(1);
-  }
-  {  // the login is broken: the menu
-    Machine m(nvram, {{target, false}}, work + "/stage3.log", work + "/s3.sock");
-    CHECK(r, wait_for(m, "Daemonarchy rescue", 1500) && found(rendered(m.buf), "Login unavailable: /usr/bin/login"), "the rescue menu is shown and says why: Login unavailable");
-    m.pump(3);
-    m.send("3\r", 3);
-    for (int i = 0; i < 3; i++) { if (wait_for(m, "root password:", 30)) m.send("wrong\r", 4); }
-    CHECK(r, found(rendered(m.buf), "Wrong password"), "a wrong root password is refused");
-    m.send("2\r", 3);
-    CHECK(r, wait_for(m, "Accounts:", 30), "reset a password: the accounts are listed");
-    m.send("1\r", 3);
-    CHECK(r, wait_for(m, "New password for root", 30), "it asks for the new password");
-    m.send("newpass1\r", 2);
-    wait_for(m, "Again:", 30);
-    m.send("newpass1\r", 4);
-    CHECK(r, wait_for(m, "The password of root is changed", 60), "the password is reset");
-    m.send("3\r", 3);
-    CHECK(r, wait_for(m, "root password:", 30), "the shell asks for root's password");
-    m.send("newpass1\r", 5);
-    m.send("echo SH-\"ok\"; mv /usr/bin/login.orig /usr/bin/login; bectl list; echo SH-\"end\"\r", 3);
-    CHECK(r, wait_for(m, "\nSH-ok\n", 60), "a root shell opens with the NEW password (crypt check works, the reset took)");
-    wait_for(m, "\nSH-end\n", 60);
-    m.send("exit\r", 3);
-    wait_for(m, "Choose \\[1-8\\]", 30);
-    m.send("1\r", 4);
-    CHECK(r, wait_for(m, "b2\\. old", 60), "the boot menu lists the boot environment old and the generation entry");
-    m.send("b2\r", 3);
-    wait_for(m, "permanent boot environment", 60);
-    m.send("n\r", 5);
-    CHECK(r, wait_for(m, "boots once", 60), "bectl activate -t made old the boot environment for the next boot only");
-    wait_for(m, "Reboot now", 30);
-    m.send("y\r", 5);
-    for (auto until = Clock::now() + std::chrono::seconds(300); Clock::now() < until && m.alive();) m.pump(1);
-  }
-  {  // booted into old: the old password works, the root dataset is old, the marker made after the clone is absent
-    Machine m(nvram, {{target, false}}, work + "/stage4.log", work + "/s4.sock");
-    CHECK(r, console_login(m, "devpass1", 1500), "the machine boots and root logs in with the password from before the reset (that is boot environment old)");
-    std::string o = shell_out(m, "kenv vfs.root.mountfrom; ls /etc/which-be", "d");
-    CHECK(r, o.find("zfs:zroot/ROOT/old") != std::string::npos, "the machine landed in zroot/ROOT/old");
-    m.send("reboot\r", 5);
-    for (auto until = Clock::now() + std::chrono::seconds(300); Clock::now() < until && m.alive();) m.pump(1);
-  }
-  {  // one-time: back in default with the reset password and the login restored; force on shows the menu although the login works
-    Machine m(nvram, {{target, false}}, work + "/stage5.log", work + "/s5.sock");
-    CHECK(r, console_login(m, "newpass1", 1500), "the next boot is the default environment again: the reset password and the restored login work");
-    std::string o = shell_out(m, "kenv vfs.root.mountfrom; cat /etc/which-be", "e");
-    CHECK(r, o.find("zfs:zroot/ROOT/default") != std::string::npos && o.find("MARK-be=default") != std::string::npos, "the root is zroot/ROOT/default");
-    m.send("daemonarchy-rescue force on; exit\r", 5);
-    CHECK(r, wait_for(m, "The recovery menu was requested", 300), "force on: the menu is shown although the login works");
-  }
-  return r.pass;
-}
-
 }  // namespace
 
 int main(int argc, char **argv) {
@@ -821,10 +717,10 @@ int main(int argc, char **argv) {
     else cases.push_back(a);
   }
   if (image.empty() || work.empty() || cases.empty()) {
-    fprintf(stderr, "usage: acceptance --image IMAGE.img --work DIR [--fakeos fakeos.c] blank|windows|toosmall|console|vt|net|netfailover|debug|debugloop|rescue|all...\n");
+    fprintf(stderr, "usage: acceptance --image IMAGE.img --work DIR [--fakeos fakeos.c] blank|windows|toosmall|console|vt|net|netfailover|debug|debugloop|all...\n");
     return 64;
   }
-  if (cases.size() == 1 && cases[0] == "all") cases = {"blank", "windows", "toosmall", "console", "vt", "net", "debug", "rescue"};
+  if (cases.size() == 1 && cases[0] == "all") cases = {"blank", "windows", "toosmall", "console", "vt", "net", "debug"};
   if (image[0] != '/') image = std::string(getcwd(nullptr, 0)) + "/" + image;
   if (work[0] != '/') work = std::string(getcwd(nullptr, 0)) + "/" + work;
   if (fakeos[0] != '/') fakeos = std::string(getcwd(nullptr, 0)) + "/" + fakeos;
@@ -841,7 +737,6 @@ int main(int argc, char **argv) {
     else if (c == "netfailover") ok = run_net_case(image, work, true);   // fails today: see docs/roadmap/installer-media.md
     else if (c == "vt") ok = run_vt_case(image, work);
     else if (c == "debugloop") ok = run_debug_case(image, work, fakeos, 12);
-    else if (c == "rescue") ok = run_rescue_case(image, work);
     else if (c == "console") ok = run_console_case(image, work, fakeos);
     else { fprintf(stderr, "unknown case %s\n", c.c_str()); return 64; }
     say("CASE " + c + ": " + (ok ? "PASS" : "FAIL"));

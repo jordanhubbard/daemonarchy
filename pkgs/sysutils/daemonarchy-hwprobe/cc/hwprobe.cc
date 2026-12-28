@@ -657,14 +657,14 @@ DiskScan scan_disk(const std::string &path, uint32_t sector) {
     for (auto &d : p.boot_dirs) {
       std::string l = lower(d);
       if (l == "microsoft") { ms_marker = true; sys.insert("Windows"); }
-      else if (l == "boot" || l == "tools" || l == "hp" || l == "dell" || l == "lenovo" || l == "asus" || l == "acer" || l == "msi" || l == "samsung" || l == "toshiba") continue;   // firmware and OEM recovery directories, not an operating system
+      else if (l == "boot" || l == "tools") continue;
       else if (l == "daemonarchy" || l == "freebsd") sys.insert("Daemonarchy/FreeBSD");
       else if (l == "apple") sys.insert("macOS");
       else sys.insert("Linux or other (" + d + ")");
     }
     if (p.fs == "apfs" || p.fs == "hfs+") sys.insert("macOS");
     if (p.fs == "ext" || p.fs == "btrfs" || p.fs == "xfs" || p.type == "linux-root") sys.insert("Linux");
-    if (p.fs == "ufs2" || p.fs == "ufs1" || p.fs == "zfs") sys.insert("Daemonarchy/FreeBSD");
+    if (p.fs == "ufs2" || p.fs == "ufs1" || p.fs == "zfs") sys.insert("FreeBSD/Daemonarchy");
   }
   if (ms_marker && ntfs) sys.insert("Windows");
   if (ms_marker && !ntfs) {
@@ -685,9 +685,9 @@ std::string describe_windows(const std::string &disk, const std::string &model, 
     std::string n = part_label(disk, scan, p);
     bool ms_dir = std::find(p.boot_dirs.begin(), p.boot_dirs.end(), "Microsoft") != p.boot_dirs.end();
     if (p.type == "efi") bits.push_back(n + " EFI system partition" + (ms_dir ? " with the Windows boot manager" : ""));
-    else if (p.type == "ms-recovery") bits.push_back(n + " Windows recovery partition (" + human_size(p.size) + ")");   // before the filesystem: it is NTFS too
     else if (p.fs == "bitlocker") bits.push_back(n + " BitLocker-encrypted volume (" + human_size(p.size) + ")");
     else if (p.fs == "ntfs") bits.push_back(n + " NTFS volume" + (p.label.empty() ? "" : " \"" + p.label + "\"") + " (" + human_size(p.size) + ")");
+    else if (p.type == "ms-recovery") bits.push_back(n + " Windows recovery");
   }
   for (size_t i = 0; i < bits.size(); i++) t += (i ? "; " : " ") + bits[i];
   t += ". Installing on this disk erases Windows and everything else on it";

@@ -19,7 +19,7 @@ cc_library(
     name = "net",
     srcs = [
         "src/bringup.cc", "src/cli.cc", "src/dns.cc", "src/firmware.cc", "src/host.cc", "src/ifinfo.cc", "src/lease.cc", "src/netselect.cc",
-        "src/screens.cc", "src/t2link.cc", "src/ui.cc", "src/util.cc", "src/wifi.cc",
+        "src/screens.cc", "src/t2link.cc", "src/ui.cc", "src/util.cc", "src/watch.cc", "src/wifi.cc",
     ],
     hdrs = [
         "src/bringup.h", "src/cli.h", "src/dns.h", "src/firmware.h", "src/host.h", "src/ifinfo.h", "src/lease.h", "src/netselect.h", "src/screens.h",
@@ -50,6 +50,7 @@ cc_test(
 
 # etc/: installed by //pkgs/core/etc:etc_system_install
 exports_files([
+    "etc/rc.d/daemonarchy_netselect",
     "etc/devd/daemonarchy-t2link.conf",
     "etc/rc.conf.d/network/daemonarchy-t2link",
 ])

@@ -224,9 +224,16 @@ int Bringup::use_primary(const std::string &ifc) {
   }
   set("primary", ifc);
   set("primary_gateway", r.gateway);
-  NetSelect(h_, p_, log_).pin(ifc, {}, "");
+  netselect().pin(ifc, {}, "");
   log_.line("primary connection: " + ifc + " via " + (r.gateway.empty() ? "no gateway" : r.gateway));
   return 0;
+}
+
+NetSelect Bringup::netselect() {
+  NetSelectConfig nc;
+  nc.dns_name = c_.dns_name;
+  nc.dns_probe = c_.dns_probe;
+  return NetSelect(h_, p_, log_, nc);
 }
 
 int Bringup::dhcp(const std::string &wanted) {
@@ -260,6 +267,19 @@ int Bringup::dhcp(const std::string &wanted) {
     } else if (r.status == "no-cable") label = ifc + ": no cable connected";
     else label = ifc + ": no DHCP answer within " + std::to_string(c_.dhcp_timeout) + " seconds";
     say(label + ".");
+  }
+  // Leases that arrived before the dhclient hooks could record them (the hooks write to /var/run, and an interface may have been configured by an
+  // earlier client or before the hooks existed) are handed to netselect now, so that it knows every usable link and can move the route when one fails.
+  for (auto &ifc : ifs) {
+    LeaseRec r = lease_of(ifc);
+    if (r.status != "lease") continue;
+    std::string search;
+    Lease l;
+    for (auto &f : {p_.state + "/dhcp/" + ifc + ".leases", p_.boot_leases + "/dhclient.leases." + ifc}) if (read_lease(f, &l) && l.address == r.address) { search = l.search.empty() ? l.domain : l.search; break; }
+    std::string dnslist = r.dns;
+    for (auto &c : dnslist) if (c == ',') c = ' ';
+    std::string gw = r.gateway;
+    netselect().lease(ifc, "REBOOT", "0", r.address, gw, dnslist, search);
   }
   std::string primary;
   if (!wanted.empty()) {
@@ -309,7 +329,7 @@ int Bringup::apply_static(const std::string &ifc, const std::string &cidr, const
   write_lease(ifc, r);
   set("primary", ifc);
   set("primary_gateway", gw);
-  NetSelect(h_, p_, log_).pin(ifc, {}, "");
+  netselect().pin(ifc, {}, "");
   return 0;
 }
 
@@ -349,7 +369,7 @@ int Bringup::dns_try(const std::string &label_in, const std::vector<std::string>
   set("dns", join(chosen, ","));
   set("dns_source", label);
   set("dns_domain", domain);
-  if (!primary.empty()) NetSelect(h_, p_, log_).pin(primary, chosen, domain);
+  if (!primary.empty()) netselect().pin(primary, chosen, domain);
   std::string list = join(chosen, " ");
   if (label == "dhcp") say("DNS works through the network's own server: " + list + ".");
   else if (label == "static" || label == "configured") say("DNS works through the configured server: " + list + ".");

@@ -34,6 +34,13 @@ struct NetSelect::Lock {
 std::string NetSelect::link(const std::string &ifc) {
   std::string out = h_.run({"ifconfig", ifc}, 5).out;
   if (out.empty() || starts_with(out, "ifconfig:")) return "absent";
+  // An interface that has been taken down by hand (`ifconfig em0 down`) keeps its address and often its "active" status, but carries no traffic and
+  // loses its routes: it is not usable, and no devd event announces it.
+  size_t fl = out.find('<');
+  size_t fe = out.find('>');
+  if (fl != std::string::npos && fe != std::string::npos && fe > fl) {
+    if (!has_word(join(split(out.substr(fl + 1, fe - fl - 1), ','), " "), "UP")) return "down";
+  }
   std::string st = parse_link_state(out);
   return st == "no-cable" ? "no-carrier" : st == "up" || st == "unknown" ? st : "down";
 }
@@ -220,7 +227,7 @@ void NetSelect::do_elect() {
       write_resolv(pinned);
       return;
     }
-    log_.line("pinned " + pinned + " is not usable now (" + candidate(pinned, "reason") + "); the election decides");
+    if (!owner.empty() && owner == pinned) log_.line("pinned " + pinned + " is not usable now (" + candidate(pinned, "reason") + "); the election decides");
   }
   int owner_class = 0;
   if (!owner.empty() && valid_candidate(owner)) owner_class = atoi(candidate(owner, "class").c_str());

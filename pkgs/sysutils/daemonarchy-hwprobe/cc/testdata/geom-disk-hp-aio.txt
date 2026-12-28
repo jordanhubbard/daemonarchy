@@ -1,12 +1,12 @@
 Geom name: nda0
 Providers:
 1. Name: nda0
-   Mediasize: 256060514304 (238G)
+   Mediasize: 512110190592 (477G)
    Sectorsize: 512
    Mode: r0w0e0
-   descr: KBG50ZNV256G KIOXIA
-   lunid: 00000000000000008ce38e1000e56154
-   ident: 92UC79D3EMNK
+   descr: KIOXIA KBG40ZNS512G NVMe 512GB
+   lunid: 8ce38e0100000000
+   ident: 11PF7013ABCD
    rotationrate: 0
    fwsectors: 0
    fwheads: 0
@@ -16,13 +16,10 @@ Providers:
 1. Name: ada0
    Mediasize: 1000204886016 (932G)
    Sectorsize: 512
-   Stripesize: 4096
-   Stripeoffset: 0
-   Mode: r3w3e7
-   descr: WDC WD10SPSX-60A6WT0
-   lunid: 50014ee2c01f945a
-   ident: WD-WXJ2A923W4TH
+   Mode: r0w0e0
+   descr: WDC WD10EZEX-08WN4A0
+   lunid: 50014ee2b5c3d0e1
+   ident: WD-WCC6Y0ABCD
    rotationrate: 7200
    fwsectors: 63
    fwheads: 16
-
