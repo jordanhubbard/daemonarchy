@@ -7,6 +7,8 @@
 //             machine restarts into Daemonarchy's login prompt (not the fake Windows) and the Windows disk is unchanged.
 //   windows   the installer is told to use the Windows disk (20 GiB). PASS: it is erased, the machine still boots Daemonarchy.
 //   toosmall  the Windows disk is 8 GiB and is chosen: the installer must refuse (a profile needs 16 GiB) and say INSTALL FAILED, never "installed".
+//   console   kernel messages must not reach the screen the installer draws on: with the medium booted (loader.conf boot_mute), a kernel message (the link
+//             state of em0 changing) is absent from the console, present in dmesg, and shows on the console only after kern.consmute=0.
 //   debug     the medium is booted, the installer left with Ctrl-C, `daemonarchy-debug listen` run, an agent key approved at the console and `id` run over ssh.
 //
 // The fake Windows disk: GPT with an ESP (FAT32, EFI/Microsoft/Boot/bootmgfw.efi), an MSR and an NTFS partition. bootmgfw.efi is fakeos.c, a UEFI
@@ -469,6 +471,45 @@ bool run_install_case(const std::string &image, const std::string &base, const s
   return r.pass;
 }
 
+
+// The text of the console between two output markers (the markers are written as T-"x" in the commands so that only the output matches them).
+std::string between(const std::string &text, const std::string &a, const std::string &b) {
+  size_t i = text.rfind("\n" + a + "\n");
+  if (i == std::string::npos) return "<no start marker>";
+  size_t j = text.find("\n" + b + "\n", i);
+  return j == std::string::npos ? "<no end marker>" : text.substr(i, j - i);
+}
+
+bool run_console_case(const std::string &image, const std::string &base, const std::string &fakeos) {
+  std::string work = base + "/console";
+  must({"rm", "-rf", work});
+  must({"mkdir", "-p", work});
+  std::string nvram = work + "/vars.fd", target = work + "/target.img";
+  must({"cp", VARS, nvram});
+  must({"truncate", "-s", "24G", target});
+  (void)fakeos;
+  Result r;
+  Machine m(nvram, {{image, true}, {target, false}}, work + "/console.log", work + "/c.sock");
+  CHECK(r, wait_for(m, "Using Daemonarchy Base", 1500), "the medium boots to the installer's first dialog");
+  std::string boot = rendered(m.buf);
+  CHECK(r, boot.find("Copyright (c) 1992") == std::string::npos && boot.find("em0: <") == std::string::npos, "no kernel boot messages were written to the console");
+  m.pump(5);
+  m.send("\x03", 5);
+  m.send("echo MUTE-\"state\" $(sysctl -n kern.consmute)\r", 5);
+  CHECK(r, wait_for(m, "MUTE-state 1", 60), "kern.consmute is 1 on the medium");
+  m.send("echo T1-\"start\"; ifconfig em0 down; sleep 1; ifconfig em0 up; sleep 3; echo T1-\"end\"\r", 20);
+  CHECK(r, wait_for(m, "\nT1-end\n", 120), "the first command ran");
+  std::string muted = between(rendered(m.buf), "T1-start", "T1-end");
+  CHECK(r, muted.find("link state changed") == std::string::npos && muted.find("<no") == std::string::npos, "a kernel message (em0 link state) did not reach the console while muted");
+  m.send("echo DM-\"$(dmesg | grep -c 'link state changed')\"\r", 8);
+  CHECK(r, wait_for(m, "\nDM-[1-9]", 60), "the message is in the kernel message buffer (dmesg)");
+  m.send("sysctl kern.consmute=0 >/dev/null; echo T2-\"start\"; ifconfig em0 down; sleep 1; ifconfig em0 up; sleep 3; echo T2-\"end\"; sysctl kern.consmute=1 >/dev/null\r", 20);
+  CHECK(r, wait_for(m, "\nT2-end\n", 120), "the second command ran");
+  std::string loud = between(rendered(m.buf), "T2-start", "T2-end");
+  CHECK(r, loud.find("link state changed") != std::string::npos, "the same message does show on the console once it is unmuted (the mute is what hid it)");
+  return r.pass;
+}
+
 bool run_debug_case(const std::string &image, const std::string &base, const std::string &fakeos) {
   std::string work = base + "/debug";
   must({"rm", "-rf", work});
@@ -531,10 +572,10 @@ int main(int argc, char **argv) {
     else cases.push_back(a);
   }
   if (image.empty() || work.empty() || cases.empty()) {
-    fprintf(stderr, "usage: acceptance --image IMAGE.img --work DIR [--fakeos fakeos.c] blank|windows|toosmall|debug|all...\n");
+    fprintf(stderr, "usage: acceptance --image IMAGE.img --work DIR [--fakeos fakeos.c] blank|windows|toosmall|console|debug|all...\n");
     return 64;
   }
-  if (cases.size() == 1 && cases[0] == "all") cases = {"blank", "windows", "toosmall", "debug"};
+  if (cases.size() == 1 && cases[0] == "all") cases = {"blank", "windows", "toosmall", "console", "debug"};
   if (image[0] != '/') image = std::string(getcwd(nullptr, 0)) + "/" + image;
   if (work[0] != '/') work = std::string(getcwd(nullptr, 0)) + "/" + work;
   if (fakeos[0] != '/') fakeos = std::string(getcwd(nullptr, 0)) + "/" + fakeos;
@@ -547,6 +588,7 @@ int main(int argc, char **argv) {
     else if (c == "windows") ok = run_install_case(image, work, fakeos, "windows", true, 20, false);
     else if (c == "toosmall") ok = run_install_case(image, work, fakeos, "toosmall", true, 8, true);
     else if (c == "debug") ok = run_debug_case(image, work, fakeos);
+    else if (c == "console") ok = run_console_case(image, work, fakeos);
     else { fprintf(stderr, "unknown case %s\n", c.c_str()); return 64; }
     say("CASE " + c + ": " + (ok ? "PASS" : "FAIL"));
     all = all && ok;
