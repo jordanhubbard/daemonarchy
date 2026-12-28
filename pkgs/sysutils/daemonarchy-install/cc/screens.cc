@@ -284,6 +284,10 @@ std::string suggest_hostname(const std::string &user, const std::string &maker_i
   return valid_hostname(h) ? h : "daemonarchy";
 }
 
+std::vector<std::string> account_groups(const std::string &profile_id) {
+  return profile_id.rfind("desktop", 0) == 0 ? std::vector<std::string>{"wheel", "video"} : std::vector<std::string>{"wheel"};
+}
+
 bool valid_ssh_public_key(const std::string &line) {
   static const std::set<std::string> kinds{"ssh-ed25519", "ssh-rsa", "ecdsa-sha2-nistp256", "ecdsa-sha2-nistp384", "ecdsa-sha2-nistp521", "sk-ssh-ed25519@openssh.com"};
   if (line.find('\n') != std::string::npos || line.find('\r') != std::string::npos) return false;
