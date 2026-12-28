@@ -68,13 +68,13 @@ const char* kUsageText =
     "  fleet join NAME ENDPOINT [--token-file F] [--registry FILE]   add a node to the JSON registry once it answers a status request\n"
     "  fleet leave NAME [--registry FILE]   remove it (a Lua registry is edited by hand)\n"
     "  fleet discover [--seconds S] [--json]   find farmd nodes that announce themselves over mDNS (--json prints a registry for --registry)\n"
-    "  fleet monitor --farm-config FILE   open an ssh tunnel to each worker of a `farmctl farm` config, then serve the fleet page\n"
-    "                         [--supervise] list every worker and keep its tunnel up (a service); [--tunnel-base PORT] [--note NAME=TEXT]...\n"
+    "  fleet monitor --farm-config FILE   poll each worker of a `farmctl farm` config at its farmd URL, then serve the fleet page\n"
+    "                         [--supervise] list every worker even if it is down (a service); [--tunnel-base PORT: ports of the ssh fallback for unbridged VMs] [--note NAME=TEXT]...\n"
     "                         serve and monitor: [--listen HOST:PORT] (0.0.0.0:8099 for the LAN) [--mdns [--name N]] announce _farmd-fleet._tcp\n"
     "                         [--progress-dir DIR]... [--progress-file FILE|RUNDIR]... where the build progress snapshots (or a release.err) are read\n"
     "                         [--cache-url URL]... show the shared Bazel cache (disk and S3-tier use) on the page; monitor reads the farm config's cache_url\n"
     "                         [--controls --controls-token-file FILE] drain/cancel buttons; only with a loopback --listen\n"
-    "                         (unreachable workers are skipped with a warning; tunnels are closed on exit)\n"
+    "                         (unreachable workers are skipped with a warning; a loopback farmd URL plus ssh arguments is the tunnel fallback, closed on exit)\n"
     "  farm sync|targets|plan|run|stop COMMIT --config FARM.json   static partition of the monorepo targets over the workers of a farm config (farmctl farm --help)\n"
     "  fanout --config FARM.json --commit REF --targets FILE   1:n build of a target list: chunks placed by each worker's own room, retried elsewhere (farmctl fanout --help)\n"
     "  build world|ports|release [--manifest NAME|FILE]... [--commit REF] [--resume REPORT]   release builds of the manifests on the farm (farmctl build --help; aliases: world, ports, release)\n"
@@ -240,10 +240,11 @@ int fleet_update(const Fleet& fleet, const std::string& bundle_file, const std::
   return kOk;
 }
 
-// `fleet monitor`: tunnels for every worker of a farm-config-style file ("ssh" argument array, optional "farmd" endpoint whose
-// port is the local end), a fleet registry built in memory, and the fleet page. Only the tunnels this process started are
-// stopped, by pid, on exit. The ssh arguments (jump host, port, key path) come from the config and are passed through
-// unread; no secret is printed.
+// `fleet monitor`: the fleet page over the workers of a farm-config-style file. A worker is its "farmd" URL and is reached
+// directly (physical hosts, bridged VMs). The one fallback is a VM that is not bridged onto the LAN: its "farmd" is a
+// loopback URL and it has an "ssh" argument array, so the monitor keeps an ssh -L tunnel to its farmd up (the loopback port
+// is the local end). Only the tunnels this process started are stopped, by pid, on exit. The ssh arguments (jump host,
+// port, key path) are passed through unread; no secret is printed.
 volatile sig_atomic_t g_stop = 0;
 void on_term(int) { g_stop = 1; }
 
@@ -255,8 +256,8 @@ struct ServeOpts {
   std::map<std::string, std::string> notes;   // worker name -> note
   std::vector<std::string> progress_dirs, progress_files;   // build progress snapshots shown on the fleet page (default: the well-known directory)
   std::vector<std::string> caches;            // shared Bazel cache URLs shown on the fleet page (monitor: the farm config's cache_url)
-  int tunnel_base = 0;                        // monitor: local ports from here (0: the farm config's)
-  bool supervise = false;                     // monitor: register every worker, keep its tunnel up
+  int tunnel_base = 0;                        // monitor: fallback tunnels use local ports from here by worker position (0: the loopback port of the config)
+  bool supervise = false;                     // monitor: list every worker even when it does not answer yet; keep fallback tunnels up
 };
 
 bool loopback_host(const std::string& listen) {
@@ -350,17 +351,39 @@ int fleet_monitor(const std::string& cfgpath, const ServeOpts& o) {
     std::string name = w.get("name").str();
     std::vector<std::string> ssh;
     for (const auto& a : w.get("ssh").arr()) ssh.push_back(a.str());
-    if (name.empty() || ssh.empty()) continue;
-    int port = (o.tunnel_base ? o.tunnel_base : 17391) + idx++;
     std::string ep = w.get("farmd").str();
+    std::string note = o.notes.count(name) ? o.notes.at(name) : w.get("farmd_note").str();
+    int pos = idx++;
+    if (name.empty()) continue;
+    Tunnel t;
+    t.name = name;
+    if (!ep.empty() && !loopback_host(ep.substr(ep.find("//") == std::string::npos ? 0 : ep.find("//") + 2))) {
+      // direct: the worker's farmd is reachable on the LAN at its URL
+      WorkerEntry we; we.name = name; we.endpoint = ep; we.note = note;
+      if (!o.supervise) {
+        Response r; std::string e;
+        if (!http_request(ep, "GET", "/v1/health", {}, "", &r, &e, 3) || r.status != 200) {
+          fprintf(stderr, "farmctl: warning: skipping %s: no farmd answered at %s\n", name.c_str(), ep.c_str());
+          continue;
+        }
+      }
+      fleet.add(we);
+      continue;
+    }
+    if (ssh.empty()) {
+      if (ep.empty()) continue;   // neither a URL nor a way in
+      WorkerEntry we; we.name = name; we.endpoint = ep; we.note = note;   // a loopback farmd on this host, nothing to tunnel
+      fleet.add(we);
+      continue;
+    }
+    // fallback: a VM that is not bridged, reached through an ssh tunnel
+    int port = (o.tunnel_base ? o.tunnel_base : 17391) + pos;
     size_t colon = ep.rfind(':');
     if (!o.tunnel_base && colon != std::string::npos && atoi(ep.c_str() + colon + 1) > 0) port = atoi(ep.c_str() + colon + 1);
-    Tunnel t;
-    t.name = name; t.port = port;
+    t.port = port;
     t.av = {ssh[0], "-N", "-o", "ExitOnForwardFailure=yes", "-o", "BatchMode=yes", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=3", "-L", std::to_string(port) + ":127.0.0.1:7391"};
     t.av.insert(t.av.end(), ssh.begin() + 1, ssh.end());
     std::string url = "http://127.0.0.1:" + std::to_string(port);
-    std::string note = o.notes.count(name) ? o.notes.at(name) : w.get("farmd_note").str();
     t.pid = spawn_tunnel(t.av);
     if (t.pid < 0) { fprintf(stderr, "farmctl: warning: cannot start a tunnel for %s\n", name.c_str()); if (!o.supervise) continue; t.pid = 0; }
     if (o.supervise) {   // every worker is listed; an unreachable one shows as such and its tunnel is retried

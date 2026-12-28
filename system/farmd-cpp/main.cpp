@@ -82,6 +82,21 @@ static int serve(int argc, char** argv) {
   if (cfg.mesh.enabled) {
     MeshOptions mo;
     mo.self = cfg.node; mo.endpoint = cfg.mesh.endpoint.empty() ? "http://" + cfg.listen : cfg.mesh.endpoint;
+    if (cfg.mesh.endpoint.empty()) {
+      // listening on every interface: advertise the address that routes to the peers (a seed), not a NAT or bridge address
+      size_t colon = cfg.listen.rfind(':');
+      std::string host = cfg.listen.substr(0, colon);
+      if (colon != std::string::npos && (host.empty() || host == "0.0.0.0")) {
+        for (const auto& seed : cfg.mesh.seeds) {
+          size_t b = seed.find("//");
+          std::string rest = seed.substr(b == std::string::npos ? 0 : b + 2);
+          std::string ip = local_address_toward(rest.substr(0, rest.find_first_of(":/")));
+          if (ip.empty() || ip.rfind("127.", 0) == 0) continue;
+          mo.endpoint = "http://" + ip + cfg.listen.substr(colon);
+          break;
+        }
+      }
+    }
     mo.token_file = cfg.mesh.token_file; mo.state_dir = cfg.state_dir; mo.checkpoint_dir = cfg.mesh.checkpoint_dir; mo.src_dir = cfg.mesh.src_dir; mo.seeds = cfg.mesh.seeds; mo.mdns = cfg.mesh.mdns; mo.mdns_interval = cfg.mesh.mdns_interval; mo.mdns_opt.group = cfg.mdns.group; mo.mdns_opt.port = cfg.mdns.port;
     mo.interval = cfg.mesh.interval; mo.suspect_after = cfg.mesh.suspect_after; mo.dead_after = cfg.mesh.dead_after; mo.replicas = cfg.mesh.replicas;
     if (cfg.mesh.checkpoint.enabled) {

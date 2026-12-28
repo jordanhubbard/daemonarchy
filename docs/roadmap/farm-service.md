@@ -15,15 +15,18 @@ configuration line each and off by default, and an update is verified whenever v
 
 ## Using the farm (agent quick start)
 
-Every worker runs `farmd` on `127.0.0.1:7391`, in open mode: **no token is needed** (no token file is configured, so
-every caller is admin; the ssh login that reaches the tunnel is the access control, and tokens exist only on a farm whose
-operator turns on `enforce_auth`). Reach it from your controller through an ssh tunnel that you keep open. The worker
-list, jump hosts and key paths live in your untracked `fleet/farm.local.json` (template: `fleet/farm.example.json`) and
-your untracked `fleet/farmd-fleet.local.lua` (template: `fleet/farmd-fleet.example.lua`, seven workers as placeholders),
-never in the repository:
+Every worker runs `farmd` on port 7391, listening on the LAN (`0.0.0.0:7391`), in open mode: **no token is needed** (no
+token file is configured, so every caller is admin; the farm is a trusted local LAN, and tokens exist only on a farm whose
+operator turns on `enforce_auth`). A worker is addressed by its farmd URL and reached directly from the controller; there is
+no tunnel (operator decision, 2026-12-27). The worker list lives in your untracked `fleet/farm.local.json` (template:
+`fleet/farm.example.json`) and your untracked `fleet/farmd-fleet.local.lua` (template: `fleet/farmd-fleet.example.lua`), never
+in the repository:
 
-    ssh -N -L 17391:127.0.0.1:7391 WORKER-SSH-ARGS &        # one tunnel per worker, any free local port
-    export FARMD_ENDPOINT=http://127.0.0.1:17391             # or pass --endpoint to every farmctl call
+    export FARMD_ENDPOINT=http://WORKER.local:7391           # or pass --endpoint to every farmctl call
+
+The one exception is a VM that is not bridged onto the LAN (libvirt or QEMU user-mode NAT only): its farmd is not reachable, so
+its config entry keeps a loopback `"farmd"` URL plus an `"ssh"` array and `fleet monitor` holds an `ssh -L` tunnel to it. Bridge
+the VM instead ([Adding a worker](#adding-a-worker-direct-lan-access)); the tunnel is a stopgap, not a mechanism to design around.
 
 Put your sources on the worker (the same `git archive ... | ssh ... tar -x` that `farmctl farm sync` does), then
 submit a Bazel job. The `bazel` kind takes the workspace directory first and Bazel's own arguments after it; give your
@@ -47,10 +50,11 @@ refreshing every few seconds. It is read-only; `--controls` adds drain and cance
 own page at `http://127.0.0.1:LOCALPORT/ui` (add `?controls=1` for cancel buttons).
 
 The one-command version for all workers: `farmctl fleet monitor` reads your untracked `fleet/farm.local.json` (the
-file `farmctl farm` uses), opens an ssh tunnel to every worker's farmd (jump hosts and the key path go to ssh as configured and are
-never read or printed), serves the fleet page on <http://127.0.0.1:8099/> and prints the URL. A worker whose tunnel does not
-come up is skipped with a warning; Ctrl-C stops only the tunnels and the server it started. It is `farmctl fleet monitor
---farm-config FILE`; a worker's optional `"farmd"` endpoint in that file picks the local tunnel port.
+file `farmctl farm` uses), polls every worker at its `"farmd"` URL, serves the fleet page on <http://127.0.0.1:8099/> and prints the URL. A worker
+whose farmd does not answer is skipped with a warning (listed as unreachable with `--supervise`). Only a worker with a loopback
+`"farmd"` URL and an `"ssh"` array (an unbridged VM) gets an ssh tunnel (jump hosts and the key path go to ssh as configured and
+are never read or printed); Ctrl-C stops only the tunnels and the server it started. It is `farmctl fleet monitor
+--farm-config FILE`.
 
 Always use `--json` in scripts. Exit codes of `farmctl`: 0 ok, 1 error, 2 usage, **3 back-pressure**, 4 unreachable,
 5 not found, 6 task did not succeed.
@@ -215,7 +219,8 @@ load is tens of requests a second): `curl` can drive it, and status codes carry 
 principle and configuration stays simple:
 
 - **No authentication by default.** With neither `tokens_file` nor `shared_token_file` every caller is admin. The deployed
-  workers bind to `127.0.0.1` and are reached through an ssh tunnel, so the ssh login is the access control.
+  workers listen on the LAN and are reached directly; the LAN is the trust boundary (a farm that is not on a trusted LAN
+  binds to `127.0.0.1` and is reached through an ssh tunnel instead, so the ssh login is the access control).
 - **Optional tokens.** `shared_token_file` holds one shared admin token; `tokens_file` holds per-client tokens (scopes
   `read`, `submit`, `admin`, allowed kinds) stored as SHA-256 only, in a mode 0600 file owned by the service user (a looser file
   is refused and the daemon fails closed). `enforce_auth: true` refuses to start without one of them.
@@ -452,8 +457,9 @@ detail (load, running, queued and recently finished tasks with states, kinds, li
 own (3 to 4 s). `/api/fleet`, `/api/fleet/worker/NAME` and `/.well-known/farmd-fleet` (service, title, URL from the Host header,
 read-only flag) are the JSON behind them. A worker that is down or not on farmd yet stays in the list as unreachable with its
 registry `note` (`--note NAME=TEXT`, or `farmd_note` in the farm config) and never fails the page. `--supervise` registers every
-worker of the `farmctl farm`-style config, keeps its ssh tunnel up (a dead tunnel is restarted after 10 s, with ssh keepalives), and
-`--tunnel-base N` picks local ports that do not collide with other tunnels.
+worker of the `farmctl farm`-style config even when it does not answer yet. Workers addressed by a LAN URL need nothing else; for
+the fallback case (loopback URL plus `ssh`, an unbridged VM) it keeps the ssh tunnel up (a dead tunnel is restarted after 10 s, with
+ssh keepalives), and `--tunnel-base N` picks the local ports of those tunnels by worker position instead of the config's.
 
 `farmctl fleet service install FARMCTL FARM-CONFIG [--listen 0.0.0.0:8099] [--port-base N] [-- FARMCTL-ARGS]` installs it as
 a systemd **user** service (`farmd-fleet.service`, `Restart=always`, lingering enabled so it survives logout) with `--mdns`, which
@@ -496,8 +502,58 @@ It needs a listen address other hosts can reach (a loopback listener is refused 
 `addresses`, `group` and `port` are optional. `farmctl fleet discover [--seconds S] [--json]` browses (queries from every interface,
 unicast replies) and prints the nodes; `--json` prints a registry usable as `--registry`, and `fleet status|serve|update --discover`
 adds the discovered nodes to (or stands in for) the registry. A `group` that is not a multicast address makes the exchange unicast,
-which is how the tests run without multicast routing. mDNS is link-local: it does not cross routers, so the Mac-hosted VMs behind
-port forwards are reached through the registry and ssh tunnels instead.
+which is how the tests run without multicast routing. mDNS is link-local: it does not cross routers; bridged VMs are on the
+LAN and are reached by their URL from the registry.
+
+## Adding a worker (direct LAN access)
+
+Operator decision, 2026-12-27: the farm is a trusted local LAN. farmd's control port (7391) is used directly, with no extra
+authentication and no ssh tunnel, so a runner is described by its farmd URL (`farmctl fleet runner add|update NAME --farmd-url
+http://HOST:7391`; registration writes it as the config's `"farmd"`). What it takes to make that URL reachable depends on the host:
+
+- **Physical machine:** nothing. farmd listens on `0.0.0.0:7391` (the `etc/farmd.worker.json` default) and the URL is `http://NAME.local:7391`
+  (or its address). Never a tunnel.
+- **QEMU guest on a Mac:** give the guest a second NIC bridged onto the Mac's LAN interface with a fixed MAC, and keep the user-mode NIC as
+  the ssh management path (the port forward to the guest's port 22):
+
+      sudo qemu-system-aarch64 ... \
+        -netdev user,id=n0,hostfwd=tcp:127.0.0.1:PORT-:22 -device virtio-net-pci,netdev=n0 \
+        -netdev vmnet-bridged,id=b0,ifname=<wired interface or en0> -device virtio-net-pci,netdev=b0,mac=52:54:00:c4:00:NN
+
+  `vmnet-bridged` needs root, so run it as root under `nohup ... &` (a `sudoers.d` rule limited to the qemu binary, for example
+  `/etc/sudoers.d/qemu-vmnet`, is enough). **Do not use `-daemonize`**: QEMU crashes with an Objective-C fork error under vmnet. The FreeBSD guest
+  has `ifconfig_DEFAULT="DHCP"`, so `vtnet1` takes a lease; reserve that lease on the DHCP server by MAC so the URL is stable. The provider
+  spec `fleet/runner-providers/qemu-mac-freebsd.json` carries this command (`--var mac=... --var bridge_if=...`). Nothing restarts a Mac VM
+  after a Mac reboot: start it again by hand (or give it a launchd job that runs the same `sudo` command).
+- **libvirt/KVM guest on a Linux host:** add a second virtio NIC on the host's LAN bridge (the one the physical NIC is enslaved to, `br0` on
+  ubumeh; check with `ip -br link show type bridge` and `bridge link`), keep the NAT NIC for ssh. A new VM: `virt-install ... --network network=default
+  --network bridge=br0,model=virtio` (the `libvirt-freebsd` spec does this). A running VM, hot-plugged and persistent, no reboot:
+  `virsh attach-interface DOMAIN --type bridge --source br0 --model virtio --live --config`, then `ifconfig_DEFAULT="DHCP"` makes the guest take
+  a lease on the new `vtnet1`. Do not touch the bridge itself or other VMs.
+- **farmd must listen on a LAN address** (`"listen": "0.0.0.0:7391"`) and **advertise the LAN address to the mesh**. A guest with a NAT NIC first
+  has the NAT address (10.0.2.15 under QEMU user networking, 192.168.122.x under libvirt) and peers then see it as dead. With `mesh.endpoint`
+  unset and a wildcard `listen`, farmd now advertises the address of the interface that routes to its first mesh seed; an older farmd, or a
+  worker with no seeds, needs `"mesh": {"endpoint": "http://LAN-ADDRESS:7391"}` in `farmd.json` (then restart only that farmd, when it is idle).
+  Check with `farmctl --endpoint URL mesh members` from two other workers: the new node is `alive` with its LAN address.
+- The monitor's cache and the S3 store are reached at their LAN addresses (`cache_url` http://10.11.100.4:9200, store http://10.11.100.4:9100);
+  a bridged VM needs no relay. A guest whose farmd.json still names the old NAT relay address (`http://10.0.2.2:9100`) keeps working only while
+  the host's relay unit runs; correct that address at the guest's next farmd restart, then retire the relay.
+
+Lessons: Mac VM host names resolve over mDNS, and an unresolvable `.local` name used to drop the tunnels with it; a direct URL does not depend on that
+(use the address if a name is flaky). A gossip round is bounded by one connect timeout per peer, so a dead or NAT-hidden peer no longer marks
+the live ones dead (before, FreeBSD waited out the 75 s SYN retransmits).
+
+Worker table, 2026-12-27 (addresses are DHCP leases reserved by MAC; names from the farm config):
+
+| Worker | Kind | Control URL | MAC | Host | Started by | Restarted by |
+|---|---|---|---|---|---|---|
+| amd64-msibsd | physical | http://msibsd.local:7391 | n/a | n/a | rc.d `farmd` | boot |
+| amd64-freebsd | physical | http://freebsd.local:7391 | n/a | n/a | rc.d `farmd` | boot |
+| amd64-macdaemon | physical (down) | http://macdaemon.local:7391 | n/a | n/a | rc.d `farmd` | boot (host is down; name does not resolve) |
+| arm64-cxw | QEMU guest, vmnet-bridged | http://10.11.100.96:7391 | 52:54:00:c4:00:01 | CXWWHGGJX0.local (Mac) | `sudo qemu-system-aarch64` under nohup, ssh forward 33394 | nothing after a Mac reboot; guest rc.d `farmd` after a guest boot |
+| arm64-lyf | QEMU guest, vmnet-bridged | http://10.11.100.102:7391 | 52:54:00:c4:00:02 | LYF66Q362M.local (Mac), forward 33395 | same | same |
+| arm64-yowza | QEMU guest, vmnet-bridged | http://10.11.100.104:7391 | 52:54:00:c4:00:03 | yowza.local (Mac), forward 33396 | same | same |
+| amd64-ubumeh-1 | libvirt guest (NAT only until bridged) | tunnel 127.0.0.1:28398 (fallback); 192.168.122.101 behind ubumeh.local | 52:54:00:fa:12:01 (NAT NIC) | ubumeh.local, libvirt `default` network, bridge `br0` available | libvirt | libvirt autostart not set up by this recipe |
 
 ## Service files
 

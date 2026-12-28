@@ -18,16 +18,17 @@ named in code. The agent procedure is the skill `.claude/skills/fleet-runners/SK
 - Inventory: `~/.config/farmd-fleet/runners.json` (`--inventory FILE`, `$FARMD_RUNNERS`), schema `daemonarchy-runners@1`, mode 0600. A key is a path; no
   password, token or key content is ever written. A Lua inventory can be read but is not rewritten.
 - Farm config the runners are registered in: `fleet/farm.local.json` when present, else `~/.config/farmd-fleet/farm.json` (`--farm-config FILE`); the
-  same file `farmctl farm`, `fanout` and `fleet monitor` read. A fleet registry (`~/.config/farmctl/fleet.json`, `--registry`) gets the tunnel endpoint too
-  when it exists. Registration writes `name, abi, cpus, jobs, mem_gib, farmd` (tunnel end `127.0.0.1:PORT`, ports from 17391), `ssh` argv,
-  `cache_url` and `store_url`; `farmctl fleet monitor` opens the tunnels and the fleet page shows the runner.
+  same file `farmctl farm`, `fanout` and `fleet monitor` read. A fleet registry (`~/.config/farmctl/fleet.json`, `--registry`) gets the endpoint too
+  when it exists. Registration writes `name, abi, cpus, jobs, mem_gib, farmd` (the runner's `farmd_url`, set with `--farmd-url`; only a runner without one,
+  an unbridged VM, gets a loopback tunnel end `127.0.0.1:PORT` from 17391), `ssh` argv, `cache_url` and `store_url`; the fleet page shows the runner.
+  See [adding a worker](roadmap/farm-service.md#adding-a-worker-direct-lan-access) for making the URL reachable.
 - Provider specs: `~/.config/farmd-fleet/providers/NAME.json|lua`, or `fleet/runner-providers/` in a checkout (`--providers DIR`, or a file path to `--provider`).
 
 ## Commands
 
 ```
 farmctl fleet runner plan --abi amd64|aarch64 [--workload world|chromium|ports|test|general] [--cpus N] [--history DIR] [--json]
-farmctl fleet runner add NAME --host H --abi A [--user U --port P --key PATH --jump J | --ssh-arg ARG...] [--cpus --mem-gib --disk-gb --cache-url --store-url --label K=V]
+farmctl fleet runner add NAME --host H --abi A [--user U --port P --key PATH --jump J | --ssh-arg ARG...] [--farmd-url URL --cpus --mem-gib --disk-gb --cache-url --store-url --label K=V]
 farmctl fleet runner list | show NAME | update NAME [options of add] | remove NAME
 farmctl fleet runner verify [NAME]            ssh, abi, cpus, memory, disk, farmd answering; fills in sizes left unset
 farmctl fleet runner repair NAME [--bindir DIR]

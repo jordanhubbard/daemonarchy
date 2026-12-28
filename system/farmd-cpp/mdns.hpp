@@ -46,6 +46,9 @@ bool mdns_parse(const std::string& packet, MdnsMessage* out, const std::string& 
 
 // Usable addresses of this host's up, non-loopback IPv4 interfaces.
 std::vector<std::string> mdns_local_addresses();
+// The IPv4 address of the local interface that routes to HOST (a name or an address): what a node should advertise to peers
+// there, instead of the first address it finds (a VM's NAT address, a docker bridge). "" when there is no route.
+std::string local_address_toward(const std::string& host);
 
 // Answers queries for the service and announces it (at start, every ttl/2, and with ttl 0 at stop).
 class MdnsAnnouncer {
