@@ -34,6 +34,6 @@ Task kinds are in `etc/kinds.d/` (`bazel`, `cp`, `dinst-install`, `dinst-pkg`).
 | `farmd.example.json`, `farmd.example.lua`, `farmd.base.json`, `farmd.worker.json`, `farmd.system.json`, `farmd.linux.json` | Example and base configurations for the node roles. |
 | `farmd-local-setup.sh` | Make this host a farm of one: install farmd as a service on a local unix socket with the shim kinds (also run by the image build). |
 | `farmd-run` | Fixed launcher: starts the installed version and rolls back a version that never reported healthy. |
-| `rc.d/farmd`, `farmd.service`, `farmd-system.service`, `farmd.sysusers.conf` | FreeBSD rc.d and systemd service files. |
+| `rc.d/farmd`, `farmd.service`, `farmd-system.service`, `farmd.sysusers.conf` | FreeBSD rc.d and systemd service files. Both run `farmd supervise` (`supervisor.hpp`): it starts farmd-run and restarts farmd on exit, on a hang, and when the config, the network addresses or the disk space changed. |
 
 Deploying and tuning workers from a controller is done by the scripts in [scripts/fleet](../../scripts/fleet/README.md).

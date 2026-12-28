@@ -23,7 +23,14 @@ the supervisors with it. The only peer-visible liveness was a task lease renewed
 
 - **Membership by gossip.** Each node sends its member table and a heartbeat counter to every peer each `interval` (push-pull). A peer is
   `alive`, `suspect` (`suspect_after`) or `dead` (`dead_after`) by how long its counter has not advanced in this node's own view. One seed
-  is enough to join; nobody is special afterwards. `GET /v1/mesh/members`.
+  is enough to join; nobody is special afterwards. `GET /v1/mesh/members`. Since 2026-12-28 ([RCCA](farm-registry-rcca-20261228.md)):
+  the heartbeat is a thread of its own (no gossip call, DNS lookup or slow peer can hold it back); gossip calls run in the background, one in
+  flight per peer, each bounded by `probe_timeout` (default 3 s); a peer that looks dead is still probed every `dead_probe` seconds and is
+  alive the moment it answers; a node that finds a peer holding a newer incarnation of it outbids that incarnation, and the incarnation is
+  persisted (`state_dir/mesh/incarnation`) so it never goes back across a restart even when the clock does; gossip carries each member's age
+  so a node does not take hearsay for liveness; a peer dead for `forget_after` (default 6 h; seeds excepted) is dropped and remembered by a
+  tombstone, so its old news is ignored and a new incarnation of it is taken back. Clients (`farmctl fleet ...`) use this view as the
+  membership of the fleet, see [farm-service.md](farm-service.md#the-fleet-registry-is-seeds-not-truth).
 - **A replicated job ledger.** `POST /v1/mesh/jobs` on any node makes it the job's owner. The owner runs the job with the existing supervisor
   (placement, retries, attempt leases), writes the record after every attempt change and replicates it to `replicas` peers chosen by a
   hash of job and node. `GET /v1/mesh/jobs` is the merged view; any node answers it.
