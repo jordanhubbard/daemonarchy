@@ -1,9 +1,16 @@
 // interview_test: the prompters (plain and bsddialog), password hashing, and the two interviews, driven by scripted answers.
+#include <sys/stat.h>
+#include <unistd.h>
+
+#include <algorithm>
 #include <cstdio>
+#include <fstream>
+#include <exception>
 #include <sstream>
 
 #include "config.h"
 #include "interview.h"
+#include "screens.h"
 
 using namespace dinst;
 
@@ -13,6 +20,11 @@ static int failures = 0, checks = 0;
 static bool has(const std::string &h, const std::string &n) { return h.find(n) != std::string::npos; }
 template <class F> static bool throws(F f, const std::string &what = "") {
   try { f(); } catch (const std::exception &e) { return what.empty() || has(e.what(), what); }
+  return false;
+}
+
+template <class F> static bool throws_back(F f) {
+  try { f(); } catch (const GoBack &) { return true; } catch (const std::exception &) { return false; }
   return false;
 }
 
@@ -26,6 +38,7 @@ static HashRun fake_hash(std::vector<std::string> *seen = nullptr) {
 }
 
 // a prompter driven by a list of answers: passwords come from a separate list
+static const char *g_case = "";
 struct Plain {
   std::istringstream in;
   std::ostringstream out;
@@ -34,6 +47,9 @@ struct Plain {
   PlainPrompter p;
   Plain(const std::string &answers, std::vector<std::string> s = {})
       : in(answers), secrets(std::move(s)), p(&in, &out, [this](const std::string &) { return secrets.at(next++); }) {}
+  ~Plain() {
+    if (std::uncaught_exceptions()) fprintf(stderr, "--- case %s: the prompter ran dry; its last output:\n%s\n", g_case, out.str().substr(out.str().size() > 700 ? out.str().size() - 700 : 0).c_str());
+  }
 };
 
 static Disk disk(const std::string &name, int64_t gib, bool medium = false, const std::string &mount = "") {
@@ -54,7 +70,7 @@ static Profile profile(const std::string &id, const std::string &arch, const std
   return p;
 }
 
-int main() {
+static int run_all() {
   // plain prompter
   {
     Plain t("\nhello\n\ny\nn\n\n");
@@ -122,52 +138,195 @@ int main() {
     }
   }
 
-  // the interview
+  // the interview: one screen after another
   {
     std::vector<Disk> disks = {disk("da0", 30, true), disk("nda0", 954), disk("nda1", 477, false, "/data")};
     std::vector<Profile> profiles = {profile("base-amd64", "amd64", "Base system"), profile("desktop-amd64", "amd64"), profile("base-aarch64", "aarch64")};
-    // profile 2, the only free disk, typed confirmation, host, user, tz, DHCP, no source, privacy answers
-    Plain t("2\n1\nnda0\nhost1\nalice\nEurope/Berlin\n\n\ny\nn\n", {"rootpw", "rootpw", "alicepw", "alicepw"});
-    Json j = interview(t.p, disks, profiles, "amd64", {"https://a.example/dist"}, {"k:abc"}, nullptr, fake_hash());
-    CHECK(j.at("profile").s == "desktop-amd64" && j.at("disk").s == "nda0" && j.at("confirm_erase").s == "nda0");
-    CHECK(j.at("hostname").s == "host1" && j.at("timezone").s == "Europe/Berlin" && j.at("root_password_hash").s == HASH);
-    CHECK(j.at("accounts").a.size() == 1 && j.at("accounts").a[0].at("name").s == "alice" && j.at("accounts").a[0].at("groups").a[0].s == "wheel");
-    CHECK(!j.find("network") && !j.find("source"));
-    CHECK(j.at("crash_reporting").at("install_failures").b == true && j.at("crash_reporting").at("platform_success").b == false);
-    CHECK(j.at("sources").a.size() == 1 && j.at("trusted_keys").a[0].s == "k:abc");
-    CHECK(has(t.out.str(), "ERASED") && has(t.out.str(), "Base system") && !has(t.out.str(), "da0  30") && !has(t.out.str(), "nda1  477"));
-    InstallConfig c = parse_config(j);               // what the interview returns is a valid configuration
-    CHECK(c.disk == "nda0" && c.accounts.size() == 1 && c.root_password_hash == HASH);
-    CHECK(!has(j.pretty(), "rootpw") && !has(j.pretty(), "alicepw"));      // never a plain password in the answers
-
-    // chosen profile (the menu is not shown), static network, "Install daemonarchy sources" answered yes (one dialog, nothing asked after it), no extra account
+    InterviewEnv env;
+    env.zoneinfo = "/nonexistent";                      // the built-in zone list
+    env.keymaps = "/nonexistent";                       // no keymap files: the keyboard screen does not preview
+    env.console_is_vt = [] { return true; };
+    env.ram = 4 * GIB;
+    env.user_exists = [](const std::string &n) { return n == "bob"; };
+    env.kenv = [](const std::string &) { return std::string(); };
+    std::vector<std::string> cues, keymaps;
+    env.cue = [&](const std::string &c) { cues.push_back(c); };
+    env.load_keymap = [&](const std::string &m) { keymaps.push_back(m); };
+    const std::string GOOD = "correct horse battery";
     Profile chosen = profile("base-amd64", "amd64");
-    Plain u("1\nnda0\nh\n\nUTC\nn\neth0\n192.0.2.10/24\n192.0.2.1\n1.1.1.1 9.9.9.9\ny\nn\nn\n", {"p", "p"});
-    Json k = interview(u.p, disks, profiles, "amd64", {}, {}, &chosen, fake_hash());
-    CHECK(k.at("profile").s == "base-amd64" && !k.find("accounts"));
-    CHECK(k.at("network").at("mode").s == "static" && k.at("network").at("dns").a.size() == 2 && k.at("network").at("gateway").s == "192.0.2.1");
-    CHECK(k.at("source").s == "git" && k.at("source_git").s == DEFAULT_SOURCE_GIT);   // no signed set in the profile: the public repository
-    CHECK(has(u.out.str(), "Install daemonarchy sources") && !has(u.out.str(), "Digest of the source set") && !has(u.out.str(), "Repository URL"));
+    chosen.title = "Daemonarchy Base";
+    // Enter takes the default everywhere: keyboard us, locale, zone, account alice, root = same password, no ssh key, host name, DHCP, the disk, the
+    // recommended swap, the typed disk name, no sources, no reports, install now
+    const std::string ENTERS = "\n\n\n\nalice\n\n\n\n\n\n\n\n\nnda0\n\n\n\n\n";
+    g_case = "t";
+    Plain t(ENTERS, {GOOD, GOOD});
+    Json j = interview(t.p, disks, profiles, "amd64", {"https://a.example/dist"}, {"k:abc"}, &chosen, fake_hash(), env);
+    CHECK(j.at("profile").s == "base-amd64" && j.at("disk").s == "nda0" && j.at("confirm_erase").s == "nda0");
+    CHECK(j.at("keyboard").s == "us" && j.at("locale").s == "en_US.UTF-8" && j.at("timezone").s == "America/New_York");
+    CHECK(j.at("hostname").s == "alice-daemonarchy" && j.at("swap_mib").i == 4096 && !j.at("ssh_enable").b);
+    CHECK(j.at("root_password_hash").s == HASH && j.at("accounts").a.size() == 1 && j.at("accounts").a[0].at("name").s == "alice");
+    CHECK(j.at("accounts").a[0].at("groups").a[0].s == "wheel" && !j.at("accounts").a[0].find("ssh_keys"));
+    CHECK(!j.find("network") && !j.find("source"));
+    CHECK(j.at("crash_reporting").at("install_failures").b == false && j.at("sources").a.size() == 1 && j.at("trusted_keys").a[0].s == "k:abc");
+    CHECK(cues.size() == 1 && cues[0] == "commit");                      // the install was confirmed: one cue
+    std::string o = t.out.str();
+    CHECK(has(o, "1/10: Keyboard") && has(o, "7/10: Disk") && has(o, "10/10: Review") && has(o, "ERASED") && has(o, "nda0: 954 GiB"));
+    CHECK(has(o, "Disk nda0") && !has(o, "da0  30") && !has(o, "nda1  477") && has(o, "Time zone: where are you?") && has(o, "swap space of 4 GiB"));
+    CHECK(has(o, "Daemonarchy Base on the remaining"));
+    InstallConfig c = parse_config(j);               // what the interview returns is a valid configuration
+    CHECK(c.disk == "nda0" && c.accounts.size() == 1 && c.root_password_hash == HASH && c.keyboard == "us" && c.swap_mib == 4096);
+    CHECK(!has(j.pretty(), GOOD));                   // never a plain password in the answers
 
-    // without a profile that names a signed source set the answer is the public repository: there is nothing more to ask
-    Plain v("1\n1\nnda0\nh\n\nUTC\ny\ny\nn\nn\n", {"p", "p"});
-    Json s1 = interview(v.p, disks, profiles, "amd64", {}, {}, nullptr, fake_hash());
-    CHECK(s1.at("source").s == "git" && s1.at("source_git").s == DEFAULT_SOURCE_GIT && !s1.find("source_set"));
+    // choices: German keyboard, Berlin, own root password, an ssh key, static network, sources, reports, no swap
+    size_t de = 0;
+    for (size_t k = 0; k < keyboards().size(); k++) if (keyboards()[k].code == "de-latin1") de = k + 1;
+    const std::string KEY = "ssh-ed25519 " + std::string(24, 'A') + " alice@laptop";
+    g_case = "u";
+    Plain u(std::to_string(de) + "\n\n6\n3\nalice\nAlice A\nn\nnot a key\n" + KEY + "\n\nbox\nn\neth0\n192.0.2.10/24\n192.0.2.1\n1.1.1.1 9.9.9.9\n1\n1\nnda0\ny\ny\ny\n\n",
+            {GOOD, GOOD, "rootpw is long enough", "rootpw is long enough"});
+    Json k = interview(u.p, disks, profiles, "amd64", {}, {}, &chosen, fake_hash(), env);
+    CHECK(k.at("keyboard").s == "de-latin1" && k.at("locale").s == "de_DE.UTF-8" && k.at("timezone").s == "Europe/Berlin");   // the layout suggests the language
+    CHECK(k.at("accounts").a[0].at("full_name").s == "Alice A" && k.at("accounts").a[0].at("ssh_keys").a[0].s == KEY && k.at("ssh_enable").b);
+    CHECK(has(u.out.str(), "not a public key line"));
+    CHECK(k.at("hostname").s == "box" && k.at("swap_mib").i == 0 && k.at("network").at("mode").s == "static" && k.at("network").at("dns").a.size() == 2);
+    CHECK(k.at("source").s == "git" && k.at("source_git").s == DEFAULT_SOURCE_GIT && k.at("crash_reporting").at("platform_success").b);
+    CHECK(has(u.out.str(), "Install daemonarchy sources") && !has(u.out.str(), "Digest of the source set") && !has(u.out.str(), "Repository URL"));
+    CHECK(parse_config(k).swap_mib == 0 && parse_config(k).accounts[0].ssh_keys.size() == 1);
+
+    // Back: "<" at the account name returns to the zone screen, the answers stay as the defaults
+    g_case = "bk";
+    Plain bk("\n\n\n\n<\n\n\nalice\n\n\n\n\n\n\n\n\nnda0\n\n\n\n\n\n", {GOOD, GOOD});
+    Json l = interview(bk.p, disks, profiles, "amd64", {}, {}, &chosen, fake_hash(), env);
+    CHECK(l.at("accounts").a[0].at("name").s == "alice" && has(bk.out.str(), "4/10: Account") && has(bk.out.str(), "3/10: Time zone"));
+    size_t first = bk.out.str().find("3/10: Time zone");
+    CHECK(bk.out.str().find("3/10: Time zone", first + 1) != std::string::npos);      // the zone screen was shown twice
+
+    // the account screen refuses what the system would: a bad name, a reserved name, a name that exists
+    g_case = "nm";
+    Plain nm("\n\n\n\nBad Name\nroot\nbob\nalice\n\n\n\n\n\n\n\n\nnda0\n\n\n\n\n", {GOOD, GOOD});
+    Json m = interview(nm.p, disks, profiles, "amd64", {}, {}, &chosen, fake_hash(), env);
+    CHECK(m.at("accounts").a[0].at("name").s == "alice" && has(nm.out.str(), "lower case letters") && has(nm.out.str(), "The name root is taken") && has(nm.out.str(), "The name bob is taken"));
+
+    // a weak password needs a second look; the strength is in the question
+    std::vector<std::string> asked;
+    g_case = "wk";
+    Plain wk("\n\n\n\nalice\n\nn\n\n\n\n\n\n\n\nnda0\n\n\n\n\n\n", {"changeme", "changeme", GOOD, GOOD});
+    Json w = interview(wk.p, disks, profiles, "amd64", {}, {}, &chosen, fake_hash(), env);
+    CHECK(has(wk.out.str(), "This password is very weak") && has(wk.out.str(), "common word") && !has(wk.out.str(), "Password for root"));
+    CHECK(w.at("accounts").a[0].at("password_hash").s == HASH);
+    // a weak password the person insists on is accepted
+    g_case = "ok";
+    Plain ok("\n\n\n\nalice\n\ny\n\n\n\n\n\n\n\nnda0\n\n\n\n\n\n", {"changeme", "changeme"});
+    CHECK(interview(ok.p, disks, profiles, "amd64", {}, {}, &chosen, fake_hash(), env).at("accounts").a[0].at("password_hash").s == HASH);
+
+    // the disk name is typed again until it matches
+    g_case = "ty";
+    Plain ty("\n\n\n\nalice\n\n\n\n\n\n\n\n\nnda1\n\n\nnda0\n\n\n\n\n", {GOOD, GOOD});
+    CHECK(interview(ty.p, disks, profiles, "amd64", {}, {}, &chosen, fake_hash(), env).at("disk").s == "nda0" && has(ty.out.str(), "did not match"));
+
+    // the review can send you back to any screen: Change: Host name (item 6), answer again, and the later screens are asked again
+    cues.clear();
+    g_case = "rv";
+    Plain rv(ENTERS.substr(0, ENTERS.size() - 1) + "6\nrenamed\n\n\n\nnda0\n\n\n\n\n", {GOOD, GOOD});
+    Json rj = interview(rv.p, disks, profiles, "amd64", {}, {}, &chosen, fake_hash(), env);
+    CHECK(rj.at("hostname").s == "renamed" && has(rv.out.str(), "6. Change: Host name") && cues.size() == 1);
+
+    // the keyboard preview: a layout with a keymap file is loaded live and kept or chosen again
+    std::string kdir = "/tmp/interview_test_vt." + std::to_string(getpid());
+    mkdir(kdir.c_str(), 0755);
+    std::ofstream(kdir + "/de.kbd") << "x";
+    env.keymaps = kdir;
+    keymaps.clear();
+    g_case = "pv";
+    Plain pv(std::to_string(de) + "\ntest\nn\n" + std::to_string(de) + "\ntest\ny\n\n\n\nalice\n\n\n\n\n\n\n\n\nnda0\n\n\n\n\n\n", {GOOD, GOOD});
+    Json pj = interview(pv.p, disks, profiles, "amd64", {}, {}, &chosen, fake_hash(), env);
+    CHECK(keymaps.size() == 2 && keymaps[0] == "de.kbd" && pj.at("keyboard").s == "de-latin1" && has(pv.out.str(), "Keep the layout German"));
+    unlink((kdir + "/de.kbd").c_str());
+    rmdir(kdir.c_str());
+
+    // a console that is not a vt (serial, ssh) has no keymap to try: the layout is only recorded
+    {
+      std::string vdir = "/tmp/interview_test_vt2." + std::to_string(getpid());
+      mkdir(vdir.c_str(), 0755);
+      std::ofstream(vdir + "/de.kbd") << "x";
+      InterviewEnv e2 = env;
+      e2.keymaps = vdir;
+      e2.console_is_vt = [] { return false; };
+      keymaps.clear();
+      g_case = "serial";
+      Plain sr(std::to_string(de) + "\n" + ENTERS.substr(1), {GOOD, GOOD});
+      CHECK(interview(sr.p, disks, profiles, "amd64", {}, {}, &chosen, fake_hash(), e2).at("keyboard").s == "de-latin1" && keymaps.empty() && !has(sr.out.str(), "Try the layout"));
+      unlink((vdir + "/de.kbd").c_str());
+      rmdir(vdir.c_str());
+    }
+
+    // the profile menu when nothing is chosen, a signed source set, refusals
+    g_case = "pm";
+    Plain pm("2\n" + ENTERS, {GOOD, GOOD});
+    CHECK(interview(pm.p, disks, profiles, "amd64", {}, {}, nullptr, fake_hash(), env).at("profile").s == "desktop-amd64");
     Profile withset = profile("base-amd64", "amd64");
     withset.source_set = "deadbeef";
-    Plain w("1\nnda0\nh\n\nUTC\ny\ny\nn\nn\n", {"p", "p"});
-    Json s2 = interview(w.p, disks, profiles, "amd64", {}, {}, &withset, fake_hash());
-    CHECK(s2.at("source").s == "set" && !s2.find("source_set"));
-
-    // refusals
+    g_case = "w2";
+    Plain w2("\n\n\n\nalice\n\n\n\n\n\n\n\n\nnda0\ny\n\n\n\n", {GOOD, GOOD});
+    CHECK(interview(w2.p, disks, profiles, "amd64", {}, {}, &withset, fake_hash(), env).at("source").s == "set");
     Plain nodisk("1\n");
-    CHECK(throws([&] { interview(nodisk.p, {disk("da0", 30, true)}, profiles, "amd64", {}, {}, nullptr, fake_hash()); }, "no disk is free"));
+    CHECK(throws([&] { interview(nodisk.p, {disk("da0", 30, true)}, profiles, "amd64", {}, {}, nullptr, fake_hash(), env); }, "no disk is free"));
     Plain noprof("");
-    CHECK(throws([&] { interview(noprof.p, disks, {profile("x-aarch64", "aarch64")}, "amd64", {}, {}, nullptr, fake_hash()); }, "no profile for amd64"));
-    Plain badpw("1\n1\nnda0\nh\n\nUTC\n", {"a", "b", "c", "d", "e", "f"});
-    CHECK(throws([&] { interview(badpw.p, disks, profiles, "amd64", {}, {}, nullptr, fake_hash()); }, "no password was set"));
-    Plain empty("1\n1\nnda0\nh\n\nUTC\n", {"", "", "", "", "", ""});
-    CHECK(throws([&] { interview(empty.p, disks, profiles, "amd64", {}, {}, nullptr, fake_hash()); }, "no password was set"));
+    CHECK(throws([&] { interview(noprof.p, disks, {profile("x-aarch64", "aarch64")}, "amd64", {}, {}, nullptr, fake_hash(), env); }, "no profile for amd64"));
+    Plain badpw("\n\n\n\nalice\n\n", {"a", "b", "c", "d", "e", "f"});
+    CHECK(throws([&] { interview(badpw.p, disks, profiles, "amd64", {}, {}, &chosen, fake_hash(), env); }, "no password was set"));
+    Plain empty("\n\n\n\nalice\n\n", {"", "", "", "", "", ""});
+    CHECK(throws([&] { interview(empty.p, disks, profiles, "amd64", {}, {}, &chosen, fake_hash(), env); }, "no password was set"));
+  }
+
+  // bsddialog: the interview's screens (title, Back, the preselected item, long menus)
+  {
+    std::vector<std::vector<std::string>> calls;
+    int rc = 0;
+    std::string reply = "answer\n";
+    DialogPrompter d("bsddialog", [&](const std::vector<std::string> &argv, std::string *out) { calls.push_back(argv); *out = reply; return rc; });
+    d.step(1, 10, "Keyboard");
+    CHECK(d.choose_from("Pick", {{"a", "A"}, {"b", "B"}}, "b") == "answer");
+    CHECK(calls.back() == (std::vector<std::string>{"bsddialog", "--stdout", "--backtitle", "Daemonarchy installer: 1 of 10, Keyboard", "--default-item", "b", "--menu", "Pick", "0", "0", "2", "a", "A", "b", "B"}));
+    rc = 1;
+    CHECK(throws([&] { d.ask("x"); }, "cancelled"));                       // the first screen has no Back: Cancel ends the interview
+    d.step(2, 10, "Language");
+    CHECK(throws_back([&] { d.ask("x"); }));
+    CHECK(calls.back()[2] == "--backtitle" && calls.back()[4] == "--cancel-label" && calls.back()[5] == "Back");
+    rc = 5;
+    CHECK(throws([&] { d.ask("x"); }, "cancelled") && !throws_back([&] { d.ask("x"); }));     // Esc leaves
+    CHECK(throws([&] { d.yesno("sure"); }, "cancelled"));
+    rc = 1;
+    CHECK(!d.yesno("sure"));                                               // No is an answer, not Back
+    rc = 0;
+    std::vector<std::pair<std::string, std::string>> many;
+    for (int n = 0; n < 46; n++) many.push_back({std::to_string(n), "item"});
+    d.choose_from("Pick", many, "");
+    CHECK(std::find(calls.back().begin(), calls.back().end(), "12") != calls.back().end() && calls.back().size() == 2 + 4 + 5 + 46 * 2);   // twelve rows, then it scrolls
+  }
+
+  // the console prompter's header and Back, and the charm skin
+  {
+    Plain t("<\nx\n<\n");
+    t.p.step(1, 3, "One");
+    CHECK(has(t.out.str(), "== 1/3: One ==") && !has(t.out.str(), "goes back"));
+    t.p.step(2, 3, "Two");
+    CHECK(has(t.out.str(), "== 2/3: Two  (< goes back) =="));
+    CHECK(throws_back([&] { t.p.ask("q"); }));
+    CHECK(t.p.ask("q") == "x");
+    Plain dflt("\n");
+    CHECK(dflt.p.choose_from("Pick", {{"a", "A"}, {"b", "B"}}, "b") == "b" && has(dflt.out.str(), "Pick [2]"));       // Enter takes the preselected one
+    std::vector<std::vector<std::string>> ran;
+    int status = 0;
+    std::ostringstream out2;
+    std::istringstream in2("\n");
+    PlainPrompter inner(&in2, &out2);
+    CharmPrompter cp(inner, "charm_cli", [&](const std::vector<std::string> &argv) { ran.push_back(argv); return status; });
+    cp.step(3, 10, "Time zone");
+    CHECK(ran.size() == 1 && ran[0] == (std::vector<std::string>{"charm_cli", "transition", "Time zone"}) && has(out2.str(), "3/10: Time zone"));
+    status = 127;                                                          // no charm on this image: the interview goes on unchanged
+    cp.step(4, 10, "Account");
+    CHECK(has(out2.str(), "4/10: Account") && cp.yesno("ok", true));
   }
 
   // the migration interview
@@ -182,4 +341,13 @@ int main() {
 
   fprintf(stderr, "%d checks, %d failures\n", checks, failures);
   return failures ? 1 : 0;
+}
+
+int main() {
+  try {
+    return run_all();
+  } catch (const std::exception &e) {   // a screen that ran out of scripted answers says which
+    fprintf(stderr, "uncaught: %s (after %d checks)\n", e.what(), checks);
+    return 2;
+  }
 }
