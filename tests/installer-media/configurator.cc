@@ -83,12 +83,13 @@ static bool found(const std::string &t, const std::string &re, size_t from = 0) 
 // wait until `re` shows after `mark` in the console text; returns the new mark (end of text) or npos on timeout
 // Patterns are short: bsddialog wraps long text, and a wrapped line has border characters in the middle of it.
 static size_t wait_after(Machine &m, size_t mark, const std::string &re, double timeout, std::string *snippet = nullptr) {
-  auto end = Clock::now() + std::chrono::milliseconds((int)(timeout * 1000));
+  auto start = Clock::now(), end = start + std::chrono::milliseconds((long long)(timeout * 1000));
   while (Clock::now() < end && m.alive()) {
     m.pump(1.0);
     std::string t = rendered(m.buf);
     if (found(t, re, std::min(mark, t.size()))) { if (snippet) *snippet = t.substr(std::min(mark, t.size())); return t.size(); }
   }
+  say("gave up on '" + re + "' after " + std::to_string(std::chrono::duration_cast<std::chrono::seconds>(Clock::now() - start).count()) + " s, machine " + (m.alive() ? "alive" : "gone"));
   return std::string::npos;
 }
 
@@ -155,6 +156,7 @@ int main(int argc, char **argv) {
       step("reports", "Offer to file", ENTER);
       step("reports2", "Also offer", ENTER);
       step("review", "Review your", ENTER);
+      step("done", "Daemonarchy was installed", ENTER, 2.5, 3600);   // the installer's own success screen
     }
     if (mode == "unattended") {
       // The live session does not pass --answers yet (slice A's file), so leave it with Ctrl-C (it gives a shell) and run the installer as it will be run.
@@ -189,7 +191,9 @@ int main(int argc, char **argv) {
     std::string out = a == std::string::npos ? "" : t.substr(a);
     say(out.empty() ? "(no output)" : out);
     check(found(out, mode == "unattended" ? "cibox" : "tester-vm"), "the host name is the one asked for (unattended) or the suggested one (interview)");
-    check(found(out, "sshd_enable=\"YES\""), "ssh was turned on at the first boot");
+    // the interview leaves ssh at its default (off, no key was given); the answers file asks for it
+    check(found(out, "sshd_enable=\"YES\"") == (mode == "unattended"), mode == "unattended" ? "ssh was turned on at the first boot, as the answers asked" : "ssh stayed off, the screen's default");
+    if (mode == "interview") check(found(out, "keymap=\"be.kbd\""), "the layout picked on the keyboard screen (five down from English (US): Belgian) is the console keymap");
     check(found(out, "daemonarchy_first_boot_enable=\"YES\""), "the first-boot service is enabled");
     check(found(out, "first-boot.done"), "the answers were consumed (first-boot.done exists)");
     if (mode == "unattended") {
