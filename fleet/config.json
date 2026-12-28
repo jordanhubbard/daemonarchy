@@ -15,6 +15,7 @@
     "automake",
     "libtool",
     "nasm",
+    "llvm22",
     "ImageMagick7",
     "librsvg2-rust",
     "ruby",
