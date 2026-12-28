@@ -14,6 +14,6 @@
  "vendored": "src",
  "patch_strip": 0,
  "patches": [],
- "post_fetch": "contrib/freebsd/include/linux/{videodev2,v4l2-common,v4l2-controls}.h of the tarball; types.h is the port's multimedia/libv4l files/types.h",
+ "post_fetch": "contrib/freebsd/include/linux/{videodev2,v4l2-common,v4l2-controls}.h of the tarball; types.h is the port's multimedia/libv4l files/types.h; const.h is include/uapi/linux/const.h of Linux v5.17-rc1 (the kernel the port's BASE_HEADERS come from), sha256 935dd317c1206d3258c5f8cdddc6552f2377811b0c999e82b5f10b8be3c41cd1, which v4l2-controls.h includes",
  "result_digest": "798fd768822b38bc7a9bb19f3f51b2ec5b08e1670c6132df02ee1210bb18735e"
 }

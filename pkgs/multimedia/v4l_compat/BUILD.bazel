@@ -1,5 +1,5 @@
 # v4l_compat: the Video4Linux2 headers adapted for FreeBSD (port multimedia/v4l_compat, v4l-utils 1.23.0 contrib/freebsd), pre-copied in src/.
-# Installed as usr/include/linux/{videodev2,v4l2-common,v4l2-controls,types}.h for Chromium's video capture (media/capture/video/linux).
+# Installed as usr/include/linux/{videodev2,v4l2-common,v4l2-controls,types,const}.h for Chromium's video capture (media/capture/video/linux).
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -10,7 +10,7 @@ upstream_build(
     cmd = """
 d="$STAGE_OUT/$PREFIX/include/linux"
 mkdir -p "$d"
-for f in videodev2.h v4l2-common.h v4l2-controls.h types.h; do install -m 0644 pkgs/multimedia/v4l_compat/src/$f "$d/$f"; done
+for f in videodev2.h v4l2-common.h v4l2-controls.h types.h const.h; do install -m 0644 pkgs/multimedia/v4l_compat/src/$f "$d/$f"; done
 """,
     origin = "multimedia/v4l_compat",
     owner = "desktop",
