@@ -16,6 +16,7 @@
     "libtool",
     "nasm",
     "llvm22",
+    "rust",
     "ImageMagick7",
     "librsvg2-rust",
     "ruby",
