@@ -88,6 +88,16 @@ std::string menu(const std::string &text, const std::vector<std::pair<std::strin
   return out;
 }
 
+// The network comes up before the installer (it fetches nothing today, but the source tree, the debug link and the installer's own sources need it): first the
+// automatic bring-up (DHCP on whatever has a link); when that finds nothing, daemonarchy-net's screens (wired, USB tethering, Wi-Fi with scan and WPA2/WPA3, a static
+// address, the country prompt). The serial console gets the plain prompts, the screen the dialogs.
+void network(bool ask_always = false) {
+  if (!ask_always && run({"daemonarchy-net", "up"}) == 0) return;
+  const char *t = ttyname(0);
+  bool serial = t && strncmp(t, "/dev/ttyu", 9) == 0;
+  run({"daemonarchy-net", "up", "--interactive", serial ? "--plain" : "--bsddialog"});
+}
+
 }  // namespace
 
 int main(int, char **) {
@@ -105,6 +115,7 @@ int main(int, char **) {
   memset(&sa, 0, sizeof sa);
   sa.sa_handler = on_int;   // no SA_RESTART: a wait is interrupted and the child told
   sigaction(SIGINT, &sa, nullptr);
+  network();
   for (;;) {
     g_int = 0;
     int rc = run({"daemonarchy-install", "interactive", "--bsddialog", "--medium", "/", "--source", "/usr/local/share/daemonarchy-installer/dist", "--allow-unsigned-dev"});
@@ -120,9 +131,15 @@ int main(int, char **) {
     printf("\nINSTALL FAILED: daemonarchy-install exited with status %d. The log is /var/log/daemonarchy-install.log.\n", rc);
     fflush(stdout);
     std::string c = menu("The installation did not finish (status " + std::to_string(rc) + "). Nothing on the disk is a usable system. What now?",
-                         {{"retry", "Try the installation again"}, {"shell", "Open a shell"}, {"debug", "Remote debugging: let an agent in (daemonarchy-debug listen)"}, {"restart", "Restart the machine"}});
+                         {{"retry", "Try the installation again"}, {"network", "Set up the network (wired, Wi-Fi, USB tethering, static address)"},
+                          {"shell", "Open a shell"}, {"debug", "Remote debugging: send the failure bundle, then let an agent in"}, {"restart", "Restart the machine"}});
     if (c == "retry") continue;
-    if (c == "debug") { run({"daemonarchy-debug", "listen"}); continue; }
+    if (c == "network") { network(true); continue; }
+    if (c == "debug") {
+      run({"daemonarchy-debug", "bundle", "--send"});   // the log, trace and inventory of the failed install, to the agent's side when one is paired
+      run({"daemonarchy-debug", "listen"});
+      continue;
+    }
     if (c == "restart") { execlp("reboot", "reboot", (char *)nullptr); }
     shell();
   }

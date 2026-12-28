@@ -5,6 +5,12 @@ _EFI = "boot"
 
 COMPONENTS = [
     {
+        "dir": "usr.sbin/daemonarchy-trace",
+        "files": {
+            "//pkgs/sysutils/daemonarchy-trace:daemonarchy-trace": "usr/sbin:555",
+        },
+    },
+    {
         "dir": "usr.sbin/daemonarchy-net",
         "files": {
             "//pkgs/net/daemonarchy-net:daemonarchy-net": "usr/sbin:555",

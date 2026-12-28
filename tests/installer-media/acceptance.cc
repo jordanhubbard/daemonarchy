@@ -168,7 +168,7 @@ struct Machine {
   pid_t pid = -1;
   int fd = -1;
   std::string buf, monsock;
-  Machine(const std::string &nvram, const std::vector<Disk> &disks, const std::string &log, const std::string &sock, int hostfwd = 0, bool vga = false) {
+  Machine(const std::string &nvram, const std::vector<Disk> &disks, const std::string &log, const std::string &sock, int hostfwd = 0, bool vga = false, bool second_nic = false) {
     unlink(sock.c_str());
     monsock = sock + ".mon";
     unlink(monsock.c_str());
@@ -180,6 +180,7 @@ struct Machine {
     }
     a.insert(a.end(), {"-netdev", std::string("user,id=n0") + (hostfwd ? ",hostfwd=tcp:127.0.0.1:" + std::to_string(hostfwd) + "-:2222" : ""), "-device", "e1000,netdev=n0",
                        "-display", "none", "-vga", vga ? "std" : "none", "-chardev", "socket,id=s0,path=" + sock + ",server=on,wait=off,logfile=" + log, "-serial", "chardev:s0", "-monitor", "unix:" + sock + ".mon,server=on,wait=off", "-no-reboot"});
+    if (second_nic) a.insert(a.end(), {"-netdev", "user,id=n1,net=10.0.3.0/24", "-device", "e1000,netdev=n1"});   // a second network, 10.0.3.0/24
     pid = fork();
     if (pid == 0) {
       int n = open("/dev/null", O_RDWR);
@@ -575,6 +576,35 @@ bool run_vt_case(const std::string &image, const std::string &base) {
   return r.pass;
 }
 
+// daemonarchy-net on a machine with two NICs: `up` brings both up, `addresses` lists both, and with the first link down the default route moves to the second.
+bool run_net_case(const std::string &image, const std::string &base) {
+  std::string work = base + "/net";
+  must({"rm", "-rf", work});
+  must({"mkdir", "-p", work});
+  std::string nvram = work + "/vars.fd", target = work + "/target.img";
+  must({"cp", VARS, nvram});
+  must({"truncate", "-s", "24G", target});
+  Result r;
+  Machine m(nvram, {{image, true}, {target, false}}, work + "/net.log", work + "/n.sock", 0, false, true);
+  CHECK(r, wait_for(m, "Using Daemonarchy Base", 1500), "the medium boots to the installer's first dialog");
+  m.pump(5);
+  m.send("\x03", 5);
+  m.send("daemonarchy-net up; echo NET-\"up\" $?\r", 30);
+  CHECK(r, wait_for(m, "\nNET-up 0\n", 180), "daemonarchy-net up finished with status 0");
+  m.send("daemonarchy-net addresses; echo NET-\"addr-end\"\r", 10);
+  wait_for(m, "\nNET-addr-end\n", 60);
+  std::string addrs = between(rendered(m.buf), "NET-up 0", "NET-addr-end");
+  CHECK(r, addrs.find("10.0.2.15") != std::string::npos && addrs.find("10.0.3.15") != std::string::npos, "`addresses` lists the address of both NICs");
+  m.send("netstat -rn -f inet | grep '^default'; echo NET-\"route1\"\r", 10);
+  wait_for(m, "\nNET-route1\n", 60);
+  m.send("ifconfig em0 down; sleep 15; netstat -rn -f inet | grep '^default'; echo NET-\"route2\"\r", 40);
+  wait_for(m, "\nNET-route2\n", 120);
+  std::string after = between(rendered(m.buf), "NET-route1", "NET-route2");
+  say("default route after em0 went down: " + after);
+  CHECK(r, after.find("em1") != std::string::npos, "with the first link down the default route is on the second NIC");
+  return r.pass;
+}
+
 // wait for RE in the console text written after position FROM
 bool wait_after(Machine &m, size_t from, const std::string &re, double timeout) {
   auto end = Clock::now() + std::chrono::milliseconds((int)(timeout * 1000));
@@ -666,10 +696,10 @@ int main(int argc, char **argv) {
     else cases.push_back(a);
   }
   if (image.empty() || work.empty() || cases.empty()) {
-    fprintf(stderr, "usage: acceptance --image IMAGE.img --work DIR [--fakeos fakeos.c] blank|windows|toosmall|console|vt|debug|debugloop|all...\n");
+    fprintf(stderr, "usage: acceptance --image IMAGE.img --work DIR [--fakeos fakeos.c] blank|windows|toosmall|console|vt|net|debug|debugloop|all...\n");
     return 64;
   }
-  if (cases.size() == 1 && cases[0] == "all") cases = {"blank", "windows", "toosmall", "console", "vt", "debug"};
+  if (cases.size() == 1 && cases[0] == "all") cases = {"blank", "windows", "toosmall", "console", "vt", "net", "debug"};
   if (image[0] != '/') image = std::string(getcwd(nullptr, 0)) + "/" + image;
   if (work[0] != '/') work = std::string(getcwd(nullptr, 0)) + "/" + work;
   if (fakeos[0] != '/') fakeos = std::string(getcwd(nullptr, 0)) + "/" + fakeos;
@@ -682,6 +712,7 @@ int main(int argc, char **argv) {
     else if (c == "windows") ok = run_install_case(image, work, fakeos, "windows", true, 20, false);
     else if (c == "toosmall") ok = run_install_case(image, work, fakeos, "toosmall", true, 8, true);
     else if (c == "debug") ok = run_debug_case(image, work, fakeos, 1);
+    else if (c == "net") ok = run_net_case(image, work);
     else if (c == "vt") ok = run_vt_case(image, work);
     else if (c == "debugloop") ok = run_debug_case(image, work, fakeos, 12);
     else if (c == "console") ok = run_console_case(image, work, fakeos);
