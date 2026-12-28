@@ -37,9 +37,6 @@ install -m 0555 omacut "$STAGE_OUT/usr/bin/omacut"
 install -m 0444 pkgbuild/omacut.desktop "$STAGE_OUT/usr/share/applications/omacut.desktop"
 install -m 0444 pkgbuild/omacut.svg "$STAGE_OUT/usr/share/icons/hicolor/scalable/apps/omacut.svg"
 """,
-    env = {
-        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-    },
     origin = "multimedia/omacut",
     owner = "desktop",
     pname = "omacut",

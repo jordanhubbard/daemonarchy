@@ -37,8 +37,10 @@ port(
 )
 
 # libffi 3.8.0 (autotools). Replaces the port devel/libffi. Port steps kept: --disable-multi-os-directory, -Wl,--undefined-version, the -Wno-psabi removal in the test suite (applied to the tree).
-load("//build/rules:pkg.bzl", "upstream_build")
-upstream_build(
+load("//build/rules:pkg.bzl", "upstream_seed")
+
+# An upstream_seed: python312 (a tool of every upstream_build recipe) links it for _ctypes, which mesa's generators import.
+upstream_seed(
     name = "libffi",
     build_system = "autotools",
     cmd = """
@@ -56,14 +58,12 @@ if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
 fi
 rm -rf "$TMPDIR"
 """,
-    env = {
-        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-    },
     visibility = ["//visibility:public"],
     origin = "devel/libffi",
     owner = "desktop",
     pname = "libffi",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
+    tools = ["//pkgs/devel/gmake:gmake"],
     version = "3.8.0",
 )

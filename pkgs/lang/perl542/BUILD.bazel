@@ -13,7 +13,6 @@ upstream_build(
     build_system = "custom",
     cmd = """
 set -eu
-PATH="$PATH:/usr/local/bin"; export PATH
 OUT="$(cd "$STAGE_OUT" && pwd)"
 W="$(mktemp -d "${TMPDIR:-/tmp}/perl542-build.XXXXXX")"
 trap 'rm -rf "$W"' EXIT
@@ -23,7 +22,6 @@ cp -RL pkgs/lang/perl542/src "$W/src"
 chmod -R u+w "$W/src"
 cd "$W/src"
 GM=gmake
-command -v "$GM" >/dev/null 2>&1 || GM=/usr/local/bin/gmake
 ./Configure -des -Dprefix=/usr -Duserelocatableinc -Dcc="${CC:-cc}" -Dcf_by=daemonarchy -Dcf_email=root@localhost \\
     -Dinc_version_list=none -Dusenm=n -Dusethreads=y -Dusemultiplicity=y -Duse64bitint -Dusemymalloc=n -Uusedtrace -Ui_gdbm -Ui_iconv -Ui_malloc \\
     -Uinstallusrbinperl -Dmake=gmake -Dgmake=gmake -Dscriptdir=/usr/bin -Dsiteprefix=/usr -Dman1dir=/usr/share/man/man1 -Dman3dir=/usr/share/man/man3 -Dsiteman1dir=/usr/share/man/man1 -Dsiteman3dir=/usr/share/man/man3 \\

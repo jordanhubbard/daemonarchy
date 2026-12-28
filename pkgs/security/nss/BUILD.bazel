@@ -43,9 +43,6 @@ Cflags: -I\\${includedir} -I\\${includedir}/nss
 PC
 rm -rf "$TMPDIR"
 """,
-    env = {
-        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-    },
     origin = "security/nss",
     owner = "desktop",
     pname = "nss",

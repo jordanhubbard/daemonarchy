@@ -1,0 +1,8 @@
+Contributed extensions, distributed with Automake but outside its core.
+
+check-html.am  HTML reports for the parallel test harness.
+multilib/      Minimal support for multilib builds.
+t/             Regression tests for these extensions.
+
+The experimental Perl TAP driver is archived in attic/testing/.
+The manual's link checker is maintained in maintainer/checklinkx.

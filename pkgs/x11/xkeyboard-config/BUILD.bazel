@@ -34,7 +34,6 @@ for d in lib share; do
 done
 rm -rf "$TMPDIR"
 """,
-    env = {"PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"},
     origin = "x11/xkeyboard-config",
     owner = "x11@FreeBSD.org",
     pname = "xkeyboard-config",

@@ -95,6 +95,65 @@ daemonarchy_pkg = rule(
     provides = [PkgOutputInfo],
 )
 
+# The build tools every upstream_build recipe gets from the monorepo instead of the worker (operator order 2026-12-26).
+BUILDTOOLS = [
+    "//pkgs/devel/cmake:cmake",
+    "//pkgs/devel/gmake:gmake",
+    "//pkgs/devel/ninja:ninja",
+    "//pkgs/devel/meson:meson",
+    "//pkgs/devel/pkgconf:root",
+    "//pkgs/sysutils/patchelf:patchelf",  # the RPATH clean-up that ends most recipes
+    "//pkgs/lang/python312:python312",  # the interpreter of meson (a Python program) and of the scripts of GLib and friends
+    "//pkgs/devel/libz:root",  # python312's run-time libraries, found through LD_LIBRARY_PATH
+    "//pkgs/devel/libffi:libffi",
+    "//pkgs/security/openssl:root",
+]
+
+# The tools of a recipe that regenerates a configure script (autoreconf): `tools = AUTOTOOLS`. Autoconf, automake and libtool are installed
+# under /usr like any package; _tool_prologue points them at the tool root they run from.
+AUTOTOOLS = [
+    "//pkgs/devel/autoconf:autoconf",
+    "//pkgs/devel/automake:automake",
+    "//pkgs/devel/libtool:libtool",
+    "//pkgs/devel/gm4:gm4",
+    "//pkgs/lang/perl542:perl542",
+]
+
+def _tool_prologue(ctx):
+    """Shell that starts every recipe: PATH = declared tool roots, the worker's base system, and the environment that points autoconf, automake, libtool and m4 at the tool root they run from."""
+    p = """_tp=""; _tl=""; _roots=""
+_ifs=$IFS; IFS=:
+for _r in $TOOL_ROOTS; do
+  [ -n "$_r" ] || continue
+  case "$_r" in /*) ;; *) _r="$PWD/$_r" ;; esac
+  _tp="$_tp:$_r/$PREFIX/bin"; _tl="$_tl:$_r/$PREFIX/lib"; _roots="$_roots $_r"
+done
+IFS=$_ifs
+PATH="${_tp#:}:/usr/bin:/bin:/usr/sbin:/sbin"; LD_LIBRARY_PATH="${_tl#:}"
+"""
+    p += """for _r in $_roots; do
+  _u="$_r/$PREFIX"
+  [ -x "$_u/bin/autom4te" ] && { AUTOCONF="$_u/bin/autoconf"; AUTOHEADER="$_u/bin/autoheader"; AUTOM4TE="$_u/bin/autom4te"; AUTORECONF="$_u/bin/autoreconf"
+    AUTOUPDATE="$_u/bin/autoupdate"; AUTOSCAN="$_u/bin/autoscan"; IFNAMES="$_u/bin/ifnames"; trailer_m4="$_u/share/autoconf/autoconf/trailer.m4"; autom4te_perllibdir="$_u/share/autoconf"; AC_MACRODIR="$_u/share/autoconf"
+    AUTOM4TE_CFG="$(mktemp "${TMPDIR:-/tmp}/autom4te.cfg.XXXXXX")"; sed "s|/usr/share/autoconf|$_u/share/autoconf|g" "$_u/share/autoconf/autom4te.cfg" >"$AUTOM4TE_CFG"; export trailer_m4 AUTOCONF AUTOHEADER AUTOM4TE AUTORECONF AUTOUPDATE AUTOSCAN IFNAMES autom4te_perllibdir AC_MACRODIR AUTOM4TE_CFG; }
+  [ -x "$_u/bin/automake" ] && { AUTOMAKE="$_u/bin/automake"; ACLOCAL="$_u/bin/aclocal --system-acdir=$_u/share/aclocal"; for _d in "$_u"/share/automake-*; do AUTOMAKE_LIBDIR="$_d"; perllibdir="$_d"; PERL5LIB="$_d${PERL5LIB:+:$PERL5LIB}"; done
+    for _d in "$_u"/share/aclocal-*; do ACLOCAL_AUTOMAKE_DIR="$_d"; done; export AUTOMAKE ACLOCAL AUTOMAKE_LIBDIR perllibdir PERL5LIB ACLOCAL_AUTOMAKE_DIR; }
+  [ -x "$_u/bin/libtoolize" ] && { LIBTOOLIZE="$_u/bin/libtoolize"; _lt_pkgdatadir="$_u/share/libtool-src"; export LIBTOOLIZE _lt_pkgdatadir; }
+  [ -d "$_u/share/bison/m4sugar" ] && { BISON_PKGDATADIR="$_u/share/bison"; export BISON_PKGDATADIR; }
+  [ -x "$_u/bin/m4" ] && { M4="$_u/bin/m4"; export M4; }
+  [ -d "$_u/share/aclocal" ] && ACLOCAL_PATH="$_u/share/aclocal${ACLOCAL_PATH:+:$ACLOCAL_PATH}" && export ACLOCAL_PATH
+done
+export PATH LD_LIBRARY_PATH
+"""
+    if hasattr(ctx.attr, "_buildtools"):
+        # The proof, in every action log: each build tool resolves into a declared root, never to the worker.
+        p += """for _t in cmake meson ninja gmake pkgconf pkg-config python3 patchelf; do
+  _p="$(command -v "$_t" 2>/dev/null || true)"
+  case "$_p" in "$PWD"/*) ;; *) echo "upstream_build: $_t resolves to '$_p', not to a declared tool root" >&2; exit 1 ;; esac
+done
+"""
+    return p
+
 def _upstream_build_impl(ctx):
     """Build and stage an upstream package into a DESTDIR tree, emitting PkgOutputInfo."""
     stage = ctx.actions.declare_directory(ctx.label.name + ".stage")
@@ -109,9 +168,9 @@ def _upstream_build_impl(ctx):
             inputs.append(info.stage_spec)
             inputs.extend(info.file_inputs.to_list())
     tool_roots = []
-    for t in ctx.attr.tools:
+    for t in ctx.attr.tools + getattr(ctx.attr, "_buildtools", []):
         info = t[PkgOutputInfo]
-        if info.root:
+        if info.root and info.root not in tool_roots:
             tool_roots.append(info.root)
             inputs.append(info.root)
 
@@ -128,7 +187,7 @@ def _upstream_build_impl(ctx):
         outputs = [stage],
         mnemonic = "UpstreamBuild",
         progress_message = "Building upstream package %s (%s)" % (ctx.attr.pname, ctx.attr.build_system),
-        command = "set -eu\nmkdir -p \"$STAGE_OUT\"\n" + ctx.attr.cmd,
+        command = "set -eu\nmkdir -p \"$STAGE_OUT\"\n" + _tool_prologue(ctx) + ctx.attr.cmd,
         env = env,
         execution_requirements = {"requires-network": "0"},
     )
@@ -161,9 +220,7 @@ def _upstream_build_impl(ctx):
         ),
     ]
 
-upstream_build = rule(
-    implementation = _upstream_build_impl,
-    attrs = {
+_UPSTREAM_ATTRS = {
         "pname": attr.string(mandatory = True),
         "version": attr.string(mandatory = True),
         "origin": attr.string(default = ""),
@@ -173,7 +230,7 @@ upstream_build = rule(
         "prefix": attr.string(default = "usr"),
         "srcs": attr.label_list(allow_files = True, mandatory = True),
         "deps": attr.label_list(providers = [PkgOutputInfo]),
-        "tools": attr.label_list(providers = [PkgOutputInfo]),
+        "tools": attr.label_list(providers = [PkgOutputInfo], cfg = "exec", doc = "Packages whose bin directories lead PATH (and lib directories LD_LIBRARY_PATH) in the action: build tools run on the worker, so they are built for the exec platform."),
         "env": attr.string_dict(),
         "cmd": attr.string(mandatory = True, doc = "Shell recipe writing installed files under $STAGE_OUT."),
         "links": attr.string_list(),
@@ -184,6 +241,19 @@ upstream_build = rule(
         "sbom_deps": attr.label_list(providers = [SbomInfo]),
         "aliases": attr.string_list(),
         "license_perms": attr.string_list(doc = "LICENSE_PERMS words of the port; see daemonarchy_pkg."),
-    },
+}
+
+# upstream_build: the recipe's PATH holds the monorepo build tools (BUILDTOOLS: cmake, meson, ninja, gmake, pkgconf and the python meson
+# runs on) and the base system, never the worker's /usr/local/bin.
+upstream_build = rule(
+    implementation = _upstream_build_impl,
+    attrs = dict(_UPSTREAM_ATTRS, _buildtools = attr.label_list(default = BUILDTOOLS, cfg = "exec", providers = [PkgOutputInfo])),
+    provides = [PkgOutputInfo],
+)
+
+# upstream_seed: the same, for the packages BUILDTOOLS is made of (a tool cannot be built with itself); it gets only the tools it names.
+upstream_seed = rule(
+    implementation = _upstream_build_impl,
+    attrs = _UPSTREAM_ATTRS,
     provides = [PkgOutputInfo],
 )

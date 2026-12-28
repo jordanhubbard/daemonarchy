@@ -33,7 +33,6 @@ for d in lib share; do
 done
 rm -rf "$TMPDIR"
 """,
-    env = {"PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"},
     origin = "devel/check",
     owner = "ports@FreeBSD.org",
     pname = "check",

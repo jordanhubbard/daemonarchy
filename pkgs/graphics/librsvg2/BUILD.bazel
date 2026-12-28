@@ -62,9 +62,6 @@ if [ -d "$OUT/usr/lib/pkgconfig" ]; then
 fi
 find "$OUT" -name '*.la' -delete
 """,
-    env = {
-        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
-    },
     origin = "graphics/librsvg2-rust",
     owner = "desktop",
     pname = "librsvg2",

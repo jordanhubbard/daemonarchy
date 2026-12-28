@@ -38,15 +38,12 @@ if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
 fi
 rm -rf "$TMPDIR"
 """,
-    env = {
-        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-    },
     origin = "graphics/mesa-libs",
     owner = "desktop",
     pname = "mesa",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "26.2.2",
-    tools = ["//pkgs/toolchain/llvm-libs", "//pkgs/devel/spirv-llvm-translator"],
-    deps = ["//pkgs/toolchain/llvm-libs", "//pkgs/devel/libclc", "//pkgs/devel/spirv-llvm-translator", "//pkgs/graphics/spirv-tools", "//pkgs/graphics/libdrm", "//pkgs/graphics/wayland", "//pkgs/graphics/wayland-protocols", "//pkgs/devel/libffi:libffi", "//pkgs/textproc/expat2:expat2", "//pkgs/graphics/libglvnd", "//pkgs/devel/libpciaccess", "//pkgs/devel/libepoll-shim"],
+    tools = ["//pkgs/toolchain/llvm-libs", "//pkgs/devel/spirv-llvm-translator", "//pkgs/devel/bison:bison"],
+    deps = ["//pkgs/lang/py312-mako:py312-mako", "//pkgs/lang/py312-markupsafe:py312-markupsafe", "//pkgs/lang/py312-packaging:py312-packaging", "//pkgs/lang/py312-pyyaml:py312-pyyaml", "//pkgs/toolchain/llvm-libs", "//pkgs/devel/libclc", "//pkgs/devel/spirv-llvm-translator", "//pkgs/graphics/spirv-tools", "//pkgs/graphics/libdrm", "//pkgs/graphics/wayland", "//pkgs/graphics/wayland-protocols", "//pkgs/devel/libffi:libffi", "//pkgs/textproc/expat2:expat2", "//pkgs/graphics/libglvnd", "//pkgs/devel/libpciaccess", "//pkgs/devel/libepoll-shim"],
 )

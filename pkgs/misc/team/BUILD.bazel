@@ -11,7 +11,6 @@ upstream_build(
     build_system = "make",
     cmd = """
 set -eu
-PATH="$PATH:/usr/local/bin"; export PATH
 OUT="$(cd "$STAGE_OUT" && pwd)"
 W="$(mktemp -d "${TMPDIR:-/tmp}/team-build.XXXXXX")"
 trap 'rm -rf "$W"' EXIT
