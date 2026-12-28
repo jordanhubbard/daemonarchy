@@ -85,15 +85,13 @@ Install plan (dry run: nothing has been changed)
          write-first-boot hostname=box, keyboard=us, locale=en_US.UTF-8, ssh_enable=False, target=/mnt, user=alice
     36. Record the crash-report choices (CRASH-001; nothing is filed)
          write-crash-settings install_failures=False, platform_success=False, target=/mnt
-[user]
-    37. Create the accounts
-         create-accounts root_password=True, target=/mnt
-[config]
-    38. Write the installed system's Wi-Fi configuration if the live session joined a network
+    37. Write the installed system's Wi-Fi configuration if the live session joined a network
          write-wifi country=, hidden=False, mode=static, radio=em0, ssid=, target=/mnt
-    39. Keep a retained remote-debug grant and host key on the installed system
+    38. Keep a retained remote-debug grant and host key on the installed system
          export-debug-grant target=/mnt
 [user]
+    39. Create the accounts
+         create-accounts root_password=True, target=/mnt
     40. Set up the recovery console
          daemonarchy-rescue setup --target /mnt --account alice
 [finish]

@@ -139,7 +139,7 @@ Json parse_answers(const std::string &text, std::vector<std::string> *notes, con
   if (!root_hash.empty()) c.set("root_password_hash", jstr(root_hash));
   // the network
   if (const std::string *m = take("net_mode")) {
-    if (*m != "dhcp" && *m != "static") throw ConfigError("net_mode: must be dhcp or static");
+    if (*m != "dhcp" && *m != "static" && *m != "wifi") throw ConfigError("net_mode: must be dhcp, static or wifi");
     if (*m == "static") {
       Json net = jobj();
       net.set("mode", jstr("static"));

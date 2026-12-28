@@ -893,24 +893,6 @@
     {
       "argv": [],
       "destructive": false,
-      "id": "accounts",
-      "kind": "action",
-      "name": "create-accounts",
-      "params": {
-        "accounts": [
-          "alice"
-        ],
-        "root_password": true,
-        "target": "/mnt"
-      },
-      "phase": "user",
-      "stage": "account",
-      "title": "Create the accounts",
-      "undo": []
-    },
-    {
-      "argv": [],
-      "destructive": false,
       "id": "wifi",
       "kind": "action",
       "name": "write-wifi",
@@ -939,6 +921,24 @@
       "phase": "config",
       "stage": "config",
       "title": "Keep a retained remote-debug grant and host key on the installed system",
+      "undo": []
+    },
+    {
+      "argv": [],
+      "destructive": false,
+      "id": "accounts",
+      "kind": "action",
+      "name": "create-accounts",
+      "params": {
+        "accounts": [
+          "alice"
+        ],
+        "root_password": true,
+        "target": "/mnt"
+      },
+      "phase": "user",
+      "stage": "account",
+      "title": "Create the accounts",
       "undo": []
     },
     {
