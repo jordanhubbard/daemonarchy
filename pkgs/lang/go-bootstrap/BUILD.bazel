@@ -38,6 +38,8 @@ for v in go1_17_13 go1_20_14 go1_22_12 go1_24_13; do
   unpack $v
   mv "$W/go" "$W/$v"
   ( cd "$W/$v/src" && GOROOT_BOOTSTRAP="$prev" GOROOT_FINAL=/usr/lib/go-bootstrap proccontrol -m aslr -s disable bash ./make.bash >"$W/make-$v.log" 2>&1 ) || { tail -60 "$W/make-$v.log"; exit 1; }
+  # a farm task has a 4 GiB disk quota: the stage that built this one and the build caches are not needed any more
+  rm -rf "$prev" "$W/cache" "$W"/go-build* "$W"/go-tool-dist* 2>/dev/null || true
   prev="$W/$v"
 done
 "$prev/bin/go" version
