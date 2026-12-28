@@ -183,8 +183,8 @@ struct Machine {
     if (second_nic) a.insert(a.end(), {"-netdev", "user,id=n1,net=10.0.3.0/24", "-device", "e1000,netdev=n1"});   // a second network, 10.0.3.0/24
     pid = fork();
     if (pid == 0) {
-      int n = open("/dev/null", O_RDWR);
-      dup2(n, 0); dup2(n, 1); dup2(n, 2);
+      int n = open("/dev/null", O_RDWR), e = open((log + ".err").c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+      dup2(n, 0); dup2(n, 1); dup2(e >= 0 ? e : n, 2);   // QEMU's complaints go beside the serial log
       std::vector<char *> v;
       for (auto &s : a) v.push_back(const_cast<char *>(s.c_str()));
       v.push_back(nullptr);
@@ -504,8 +504,12 @@ bool run_console_case(const std::string &image, const std::string &base, const s
   CHECK(r, wait_for(m, "Using Daemonarchy Base", 1500), "the medium boots to the installer's first dialog");
   std::string boot = rendered(m.buf);
   CHECK(r, boot.find("Copyright (c) 1992") == std::string::npos && boot.find("em0: <") == std::string::npos, "no kernel boot messages were written to the console");
-  m.pump(5);
+  m.pump(70);   // init respawns a getty that cannot open its terminal every 30 seconds: two minutes would show it
+  CHECK(r, rendered(m.buf).find("repeating too quickly") == std::string::npos && rendered(m.buf).find("No such file or directory") == std::string::npos, "no getty is respawning on a terminal this machine does not have");
   m.send("\x03", 5);
+  m.send("echo TTYS-\"is\"; cat /etc/ttys | grep -v '^#'; echo TTYS-\"end\"\r", 8);
+  wait_for(m, "\nTTYS-end\n", 60);
+  say("/etc/ttys: " + between(rendered(m.buf), "TTYS-is", "TTYS-end"));
   m.send("echo MUTE-\"state\" $(sysctl -n kern.consmute)\r", 5);
   CHECK(r, wait_for(m, "MUTE-state 1", 60), "kern.consmute is 1 on the medium");
   m.send("echo T1-\"start\"; ifconfig em0 down; sleep 1; ifconfig em0 up; sleep 3; echo T1-\"end\"\r", 20);

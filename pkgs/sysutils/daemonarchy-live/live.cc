@@ -100,7 +100,30 @@ void network(bool ask_always = false) {
 
 }  // namespace
 
-int main(int, char **) {
+// `daemonarchy-live --ttys`, run by rc before init starts the terminals: /etc/ttys for the terminals this machine has. A machine without a framebuffer (a
+// headless board, QEMU without a display device) has no ttyv*: a getty on each would fail and be respawned every 30 seconds, and init's messages about it
+// would be drawn over the installer's dialogs. The installer then runs on the serial terminal; with neither kind, on the console device itself.
+int write_ttys() {
+  bool vt = access("/dev/ttyv0", F_OK) == 0, serial = access("/dev/ttyu0", F_OK) == 0;
+  std::string t =
+      "# Written at boot by daemonarchy-live --ttys: only the terminals this machine has run a getty.\n"
+      "console\t";
+  t += (vt || serial) ? "none\t\t\t\tunknown\toff\tsecure\n" : "\"/usr/libexec/getty live\"\tvt100\ton\tsecure\n";
+  if (vt) t += "ttyv0\t\"/usr/libexec/getty liveshell\"\txterm\ton\tsecure\nttyv1\t\"/usr/libexec/getty live\"\txterm\ton\tsecure\n";
+  if (serial) t += "ttyu0\t\"/usr/libexec/getty live\"\tvt100\ton\tsecure\n";
+  FILE *f = fopen("/etc/ttys", "w");
+  if (!f) return 1;
+  fputs(t.c_str(), f);
+  fclose(f);
+  return 0;
+}
+
+int main(int argc, char **argv) {
+#ifndef LIVE_SHELL_ONLY
+  if (argc > 1 && strcmp(argv[1], "--ttys") == 0) return write_ttys();
+#else
+  (void)argc; (void)argv;
+#endif
 #ifdef LIVE_SHELL_ONLY
   // the second console terminal of the medium: a root shell, nothing else (gettytab "liveshell")
   setenv("PATH", "/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/sbin:/usr/local/bin", 1);
