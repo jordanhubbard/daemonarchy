@@ -45,6 +45,9 @@ for _r in ${DEP_ROOTS:-}; do
         done
     done
 done
+# zlib is in the base system (/usr/lib/libz) and ships no zlib.pc; pkgconf 3 resolves Requires.private eagerly, so freetype2, libpng and gio-2.0 fail
+# without one. A dependency root's own zlib.pc wins.
+[ -f "$_dep_pc/zlib.pc" ] || printf 'prefix=/usr\nlibdir=${prefix}/lib\nincludedir=${prefix}/include\nName: zlib\nDescription: zlib (base system)\nVersion: 1.3.1\nLibs: -L${libdir} -lz\nCflags: -I${includedir}\n' > "$_dep_pc/zlib.pc"
 _dep_tools=""
 for _t in ${TOOL_ROOTS:-}; do
     [ -n "$_t" ] || continue
