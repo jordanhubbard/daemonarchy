@@ -12,7 +12,7 @@
 # Environment (set by sys/conf/kernel.bzl): CONFIG, FILE2C, RPCGEN (tool paths), S (source tree, relative to
 # the execution root), G (output directory, relative), CFRSP (response file with the kernel CFLAGS),
 # MACHINE, MACHINE_ARCH, IDENT, MFILES (file with one kobj interface path per line, relative to S).
-# The commands are build/toolchain:toolbox, and CC, LD, NM, OBJCOPY, CPP the llvm tools of this tree (native_cc.cc and its links),
+# The commands are build/toolchain:toolbox, and CC, LD, NM, OBJCOPY, CPP the llvm tools of this tree (native_cc.c and its links),
 # all named by the environment: nothing here reaches for /bin or /usr/bin of the worker.
 set -e
 

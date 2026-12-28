@@ -1,6 +1,7 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
 load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
 load("//build/nix/world:install.bzl", "nix_install")
+load(":arm64.bzl", "arm64_system")
 load(":media.bzl", "installer_image")
 
 package(default_visibility = ["//visibility:public"])
@@ -81,12 +82,25 @@ nix_install(
 )
 
 # --- Mount points the installer's datasets do not make and no package installs (a root without /dev cannot mount devfs: "unable to remount devfs") ---
-genrule(name = "keep", outs = ["keep"], cmd = "printf '' > $@", tags = ["manual"])
+# The empty directories an installed FreeBSD root has (BSD.root.dist) and no package installs: devfs mounts on dev (a root without it cannot mount devfs),
+# /mnt and /media are where a person mounts something (`mount /dev/cd0 /mnt`), /proc is procfs's. One empty file in each: nix_install makes no empty directories.
+# (The `dirs` of the installer_image rule below are the same for the installer MEDIUM only: the installed system's root comes from the set, so they are here.)
+_SKELETON = {"dev": "444", "mnt": "444", "media": "444", "proc": "444"}
+
+[
+    genrule(
+        name = "keep_" + d,
+        outs = ["keep_" + d],
+        cmd = "printf '' > $@",
+        tags = ["manual"],
+    )
+    for d in _SKELETON
+]
 
 nix_install(
     name = "skeleton_install",
-    files = {":keep": "dev:444"},
-    renames = {"keep": ".keep"},
+    files = {":keep_" + d: d + ":" + m for d, m in _SKELETON.items()},
+    renames = {"keep_" + d: ".keep" for d in _SKELETON},
     pname = "skeleton",
     system = "x86_64-freebsd",
     version = "1.7.0-dev",
@@ -139,3 +153,6 @@ exports_files(glob(["live/*"]))
 ]
 
 alias(name = "installer_image_amd64", actual = ":installer_image_amd64_base", tags = ["manual"])
+
+# --- The aarch64 side: kernel, ZFS, loader.conf, mount points and installer_image_arm64_{base,desktop} (arm64.bzl) ---
+arm64_system()

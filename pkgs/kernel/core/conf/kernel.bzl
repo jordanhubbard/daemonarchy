@@ -15,7 +15,7 @@ and reports the headers it did not include as unused inputs, so a changed header
 include it.  The actions run in the sandbox and are cacheable.
 
 No action runs a program from the worker's /bin or /usr/bin.  The compiler is the cc toolchain's (the clang of this tree,
-build/toolchain/native_cc.cc); ld, objcopy, size, nm and cpp are the llvm tools of the same tree (native_ld, native_objcopy,
+build/toolchain/native_cc.c); ld, objcopy, size, nm and cpp are the llvm tools of the same tree (native_ld, native_objcopy,
 native_size, native_nm, native_cpp, which are links to the same wrapper); sh, awk, sed, grep, sort, comm, tr, mktemp, uudecode,
 elfdump and the other commands the generator scripts call are //build/toolchain:toolbox, built from this tree, and are the
 whole PATH of an action.
@@ -155,7 +155,11 @@ def _kernel_objs_impl(ctx):
     entries = list(plan["pre_objs"]) + list(plan["objs"]) + list(plan["post_objs"]) + [plan["vers_obj"]]
     cc_toolchain = find_cpp_toolchain(ctx)
     cc = cc_toolchain.compiler_executable
-    common_in = depset([hlist, gen] + ctx.files._sysroot, transitive = [hdrs, cc_toolchain.all_files, tb.files])
+    # arm64: the compiler's generated headers (arm_neon.h for crypto/armv8) are not in the stage-1 toolchain's resource directory
+    # (build/sysroot/BUILD.bazel: clang-tblgen makes them, and it is built by that toolchain), so the kernel adds them for itself.
+    extra_hdrs = ctx.files.extra_includes
+    extra_flags = ["-isystem", [f for f in extra_hdrs if f.basename == "arm_neon.h"][0].dirname] if extra_hdrs else []
+    common_in = depset([hlist, gen] + ctx.files._sysroot + extra_hdrs, transitive = [hdrs, cc_toolchain.all_files, tb.files])
     for (obj, src, kind, fs) in entries:
         if kind == "special":
             continue  # made by kernel_gen (the vdso and firmware wrappers)
@@ -173,7 +177,7 @@ def _kernel_objs_impl(ctx):
         ctf = "" if obj in noctf else ' && VERSION=$(cat "$GEN/ctf.version") "$CTFCONVERT" -L VERSION -g "$OBJ"'
         ctx.actions.run(
             executable = tb.sh,
-            arguments = ["-c", 'R=$(pwd -P); PATH="$R/$TOOLBIN"; export PATH; DEP=$(mktemp) && "$CC" "$@" -MD -MF "$DEP" -MT "$OBJ"' + ctf + " && " + _UNUSED, "sh", "@" + rsps[fs].path, "-o", o.path, s],
+            arguments = ["-c", 'R=$(pwd -P); PATH="$R/$TOOLBIN"; export PATH; DEP=$(mktemp) && "$CC" "$@" -MD -MF "$DEP" -MT "$OBJ"' + ctf + " && " + _UNUSED, "sh", "@" + rsps[fs].path] + extra_flags + ["-o", o.path, s],
             inputs = depset([rsps[fs]] + extra, transitive = [common_in]),
             outputs = [o, unused],
             tools = [ctx.executable._ctfconvert],
@@ -211,6 +215,7 @@ kernel_objs = rule(
         "_cc_toolchain": attr.label(default = Label("@bazel_tools//tools/cpp:current_cc_toolchain")),
         "arch": attr.string(mandatory = True, values = ["amd64", "arm64"]),
         "gen": attr.label(mandatory = True),
+        "extra_includes": attr.label_list(allow_files = True, doc = "Compiler headers the toolchain's resource directory lacks; the directory of arm_neon.h is put on the include path (arm64)."),
         "_ctfconvert": attr.label(default = "//pkgs/sysutils/ctfconvert:ctfconvert", executable = True, cfg = "exec"),
     }),
 )
@@ -278,7 +283,12 @@ def kernel_build(name, arch, tags = []):
     """The three rules chained: <name>_gen, <name>_objs and <name> (bazel-bin/<pkg>/<name>/{kernel,kernel.debug,kernel.full})."""
     vis = ["//visibility:public"]
     kernel_gen(name = name + "_gen", arch = arch, visibility = vis, tags = tags)
-    kernel_objs(name = name + "_objs", arch = arch, gen = ":" + name + "_gen", visibility = vis, tags = tags)
+    hdrs = ["//pkgs/toolchain/clang/headers:generated"]
+    if type(arch) != "string":
+        extra = select({"@platforms//cpu:aarch64": hdrs, "//conditions:default": []})  # //pkgs/kernel/core:kernel: the architecture of the machine
+    else:
+        extra = hdrs if arch == "arm64" else []
+    kernel_objs(name = name + "_objs", arch = arch, gen = ":" + name + "_gen", extra_includes = extra, visibility = vis, tags = tags)
     kernel_link(name = name, arch = arch, gen = ":" + name + "_gen", objs = ":" + name + "_objs", visibility = vis, tags = tags)
 
 def kplan_check(name, arch, ident = "GENERIC"):

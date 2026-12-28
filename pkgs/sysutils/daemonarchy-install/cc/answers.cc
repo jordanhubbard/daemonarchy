@@ -71,7 +71,7 @@ Json parse_answers(const std::string &text, std::vector<std::string> *notes, con
     }
   }
   // the 1.6.x keys this installer reads and ignores: the wireless and CUDA steps, the sound setting and the like are other programs' now
-  static const std::set<std::string> ignored = {"email_address", "wifi_ssid", "wifi_psk", "wifi_hidden", "wifi_enterprise_profile", "net_dns_source", "apple_firmware_stage",
+  static const std::set<std::string> ignored = {"email_address", "wifi_enterprise_profile", "net_dns_source", "apple_firmware_stage",
                                                 "install_cuda", "sound", "disk_snapshot", "efi_index", "free_start", "install_size_mib", "partition_index", "password_confirmation"};
   std::map<std::string, std::string> kv;
   std::vector<std::string> ssh_keys;
@@ -139,13 +139,21 @@ Json parse_answers(const std::string &text, std::vector<std::string> *notes, con
   if (!root_hash.empty()) c.set("root_password_hash", jstr(root_hash));
   // the network
   if (const std::string *m = take("net_mode")) {
-    if (*m == "wifi") throw ConfigError("net_mode: wifi is not available in this installer yet; use a wired network");
-    if (*m != "dhcp" && *m != "static") throw ConfigError("net_mode: must be dhcp or static");
+    if (*m != "dhcp" && *m != "static" && *m != "wifi") throw ConfigError("net_mode: must be dhcp, static or wifi");
     if (*m == "static") {
       Json net = jobj();
       net.set("mode", jstr("static"));
       for (auto pr : {std::make_pair("net_if", "interface"), std::make_pair("net_addr", "address"), std::make_pair("net_gw", "gateway")})
         if (const std::string *v = take(pr.first)) net.set(pr.second, jstr(*v));
+      net.set("dns", jarr(take("net_dns") ? words(*take("net_dns")) : std::vector<std::string>{}));
+      c.set("network", net);
+    } else if (*m == "wifi") {
+      Json net = jobj();
+      net.set("mode", jstr("wifi"));
+      if (const std::string *v = take("net_if")) net.set("interface", jstr(*v));        // the radio
+      for (auto pr : {std::make_pair("wifi_ssid", "wifi_ssid"), std::make_pair("wifi_psk", "wifi_psk"), std::make_pair("wifi_country", "wifi_country")})
+        if (const std::string *v = take(pr.first)) net.set(pr.second, jstr(*v));
+      if (const std::string *v = take("wifi_hidden")) net.set("wifi_hidden", jbool(truth(*v, "wifi_hidden")));
       net.set("dns", jarr(take("net_dns") ? words(*take("net_dns")) : std::vector<std::string>{}));
       c.set("network", net);
     }
@@ -163,9 +171,13 @@ Json parse_answers(const std::string &text, std::vector<std::string> *notes, con
   c.set("crash_reporting", cr);
   static const std::set<std::string> read_keys = {"disk", "profile", "keyboard", "locale", "timezone", "hostname", "manifest", "swap_mib", "ssh_enable", "encrypt_installation",
                                                   "install_mode", "password_hash", "password", "username", "full_name", "root_password_hash", "root_password", "net_mode",
-                                                  "net_if", "net_addr", "net_gw", "net_dns", "install_src", "install_ports", "crash_install_failures", "crash_platform_success"};
+                                                  "net_if", "net_addr", "net_gw", "net_dns", "wifi_ssid", "wifi_psk", "wifi_country", "wifi_hidden", "install_src", "install_ports", "crash_install_failures", "crash_platform_success"};
   for (auto &p : kv) {
-    if (read_keys.count(p.first)) continue;
+    if (read_keys.count(p.first)) {
+      // the Wi-Fi keys mean something only with net_mode=wifi; with a wired answer they are read and left unused, as 1.6.x's fallback was not kept
+      if (p.first.rfind("wifi_", 0) == 0 && !(take("net_mode") && *take("net_mode") == "wifi") && notes) notes->push_back(p.first);
+      continue;
+    }
     if (ignored.count(p.first)) { if (notes) notes->push_back(p.first); continue; }
     throw ConfigError("answers: unknown key " + p.first);
   }
@@ -213,6 +225,12 @@ Resolved resolve_answers(Json a, const std::vector<Disk> &disks, const std::vect
   if (const Json *src = a.find("source")) if (src->is(Json::String) && src->s == "git" && !r.profile.source_set.empty()) {
     a.set("source", jstr("set"));
     for (auto it = a.o.begin(); it != a.o.end(); ++it) if (it->first == "source_git") { a.o.erase(it); break; }
+  }
+  // the same groups as the interview gives (video for a desktop profile)
+  if (const Json *accts = a.find("accounts")) {
+    Json fixed; fixed.type = Json::Array;
+    for (auto acct : accts->a) { acct.set("groups", jarr(account_groups(pid))); fixed.a.push_back(acct); }
+    a.set("accounts", fixed);
   }
   r.config = a;
   return r;

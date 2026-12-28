@@ -85,17 +85,21 @@ Install plan (dry run: nothing has been changed)
          write-first-boot hostname=box, keyboard=us, locale=en_US.UTF-8, ssh_enable=False, target=/mnt, user=alice
     36. Record the crash-report choices (CRASH-001; nothing is filed)
          write-crash-settings install_failures=False, platform_success=False, target=/mnt
+    37. Write the installed system's Wi-Fi configuration if the live session joined a network
+         write-wifi country=, hidden=False, mode=static, radio=em0, ssid=, target=/mnt
+    38. Keep a retained remote-debug grant and host key on the installed system
+         export-debug-grant target=/mnt
 [user]
-    37. Create the accounts
+    39. Create the accounts
          create-accounts root_password=True, target=/mnt
-    38. Set up the recovery console
+    40. Set up the recovery console
          daemonarchy-rescue setup --target /mnt --account alice
 [finish]
-    39. Verify the installed system
+    41. Verify the installed system
          verify-install set=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, target=/mnt
-    40. Unmount the EFI system partition
+    42. Unmount the EFI system partition
          umount /mnt/boot/efi
-    41. Export the pool
+    43. Export the pool
          zpool export tank
 
 ! marks a step that erases or changes something that exists now.

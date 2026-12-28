@@ -757,6 +757,39 @@
     {
       "argv": [],
       "destructive": false,
+      "id": "wifi",
+      "kind": "action",
+      "name": "write-wifi",
+      "params": {
+        "country": "",
+        "hidden": false,
+        "mode": "dhcp",
+        "radio": "",
+        "ssid": "",
+        "target": "/mnt"
+      },
+      "phase": "config",
+      "stage": "config",
+      "title": "Write the installed system's Wi-Fi configuration if the live session joined a network",
+      "undo": []
+    },
+    {
+      "argv": [],
+      "destructive": false,
+      "id": "debug-grant",
+      "kind": "action",
+      "name": "export-debug-grant",
+      "params": {
+        "target": "/mnt"
+      },
+      "phase": "config",
+      "stage": "config",
+      "title": "Keep a retained remote-debug grant and host key on the installed system",
+      "undo": []
+    },
+    {
+      "argv": [],
+      "destructive": false,
       "id": "accounts",
       "kind": "action",
       "name": "create-accounts",
@@ -853,7 +886,7 @@
     "set": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     "set_signature": "verified",
     "source": "none",
-    "steps": 40,
+    "steps": 42,
     "unpacked_bytes": 3221225472
   },
   "warnings": []

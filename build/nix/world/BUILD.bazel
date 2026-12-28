@@ -222,7 +222,7 @@ dist_set(
             "//pkgs/core/etc:etc_system_install",
         ] + select({
             # the kernel and ZFS are not world components yet; a set without boot/kernel/kernel is refused by the installer
-            "@platforms//cpu:aarch64": [],
+            "@platforms//cpu:aarch64": ["//release:kernel_install_arm64", "//release:zfs_kmod_install_arm64", "//release:loader_conf_install_arm64", "//release:skeleton_install_arm64"],
             "//conditions:default": ["//release:kernel_install", "//release:zfs_kmod_install", "//release:loader_conf_install", "//release:skeleton_install"],
         }),
     )

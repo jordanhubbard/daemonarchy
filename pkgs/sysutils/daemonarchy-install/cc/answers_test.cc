@@ -6,6 +6,7 @@
 
 #include "answers.h"
 #include "config.h"
+#include "screens.h"
 
 using namespace dinst;
 
@@ -76,7 +77,9 @@ int main() {
   {
     CHECK(throws<ConfigError>([] { parse_answers("encrypt_installation=true\n"); }, "encryption is not available"));
     CHECK(throws<ConfigError>([] { parse_answers("install_mode=partition\n"); }, "whole_disk"));
-    CHECK(throws<ConfigError>([] { parse_answers("net_mode=wifi\n"); }, "wired"));
+    CHECK(throws<ConfigError>([] { parse_config(parse_answers("disk=nda0\nprofile=base\nnet_mode=wifi\n")); }, "radio"));
+    CHECK(throws<ConfigError>([] { parse_config(parse_answers("disk=nda0\nprofile=base\nnet_mode=wifi\nnet_if=iwlwifi0\nwifi_ssid=-x\n")); }, "wifi_ssid"));
+    CHECK(throws<ConfigError>([] { parse_config(parse_answers("disk=nda0\nprofile=base\nnet_mode=wifi\nnet_if=iwlwifi0\nwifi_ssid=Home\nwifi_psk=short\n")); }, "wifi_psk"));
     CHECK(throws<ConfigError>([] { parse_answers("flavour=vanilla\n"); }, "unknown key flavour"));
     CHECK(throws<ConfigError>([] { parse_answers("disk=nda0\ndisk=nda1\n"); }, "given twice"));
     CHECK(throws<ConfigError>([] { parse_answers("just some words\n"); }, "line 1"));
@@ -107,6 +110,17 @@ int main() {
       CHECK(x.config.at("disk").s == "nda1");
       CHECK(throws<ConfigError>([&] { resolve_answers(parse_answers("disk=nda2\n"), d2, profiles, "amd64", {"nda2"}); }, "not a free disk"));
       CHECK(throws<ConfigError>([&] { resolve_answers(parse_answers("disk=cd0\n"), d2, profiles, "amd64"); }, "not a free disk"));
+    }
+    // the groups follow the profile, as in the interview: video for a desktop profile, base unchanged
+    {
+      std::vector<Profile> pp = {profile("base-amd64", "amd64", true), profile("desktop-amd64", "amd64")};
+      std::string acct = "disk=nda0\nusername=al\npassword_hash=" + HASH + "\n";
+      Resolved b = resolve_answers(parse_answers(acct), disks, pp, "amd64");
+      CHECK(b.config.at("accounts").a[0].at("groups").a.size() == 1 && b.config.at("accounts").a[0].at("groups").a[0].s == "wheel");
+      Resolved d = resolve_answers(parse_answers(acct + "profile=desktop-amd64\n"), disks, pp, "amd64");
+      auto &g = d.config.at("accounts").a[0].at("groups").a;
+      CHECK(g.size() == 2 && g[0].s == "wheel" && g[1].s == "video");
+      CHECK(account_groups("desktop-aarch64") == (std::vector<std::string>{"wheel", "video"}) && account_groups("base-amd64") == (std::vector<std::string>{"wheel"}));
     }
     Resolved n = resolve_answers(parse_answers("disk=nda0\nprofile=desktop-amd64\n"), disks, profiles, "amd64");
     CHECK(n.profile.id == "desktop-amd64");

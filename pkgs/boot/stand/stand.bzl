@@ -50,7 +50,13 @@ stage_include = rule(
 
 # What every stand/ object is compiled with, from stand/defs.mk and nothing else; the Makefiles add their own on top.
 # Order follows make: -nostdinc, then CFLAGS_EARLY, then the include paths, then the CPU flags.
-def common_copts(early = [], inc = "pkgs/boot/stand/inc"):
+# The private include directory (stage_include in BUILD.bazel): machine is sys/<arch>/include.
+INC_COPTS = select({
+    "@platforms//cpu:aarch64": ["-I$(BINDIR)/pkgs/boot/stand/inc_aarch64"],
+    "//conditions:default": ["-I$(BINDIR)/pkgs/boot/stand/inc"],
+})
+
+def common_copts(early = []):
     return [
         "-w",
         "-std=gnu17",
@@ -63,7 +69,7 @@ def common_copts(early = [], inc = "pkgs/boot/stand/inc"):
     ] + early + [
         "-fno-stack-protector",
         "-fno-pie",
-        "-I$(BINDIR)/" + inc,
+    ] + INC_COPTS + [
         "-Ipkgs/boot/stand/libsa",
         "-D_STANDALONE",
         "-Ipkgs/kernel/core",
@@ -90,19 +96,42 @@ AMD64_COPTS = [
     "-mno-red-zone",
 ]
 
+# aarch64 (stand/defs.mk): -mgeneral-regs-only -ffixed-x18 -fPIC; stand/efi/Makefile.inc adds -fshort-wchar and -fPIC.
+AARCH64_COPTS = [
+    "-Oz",
+    "-ffunction-sections",
+    "-fdata-sections",
+    "-mgeneral-regs-only",
+    "-ffixed-x18",
+    "-fPIC",
+]
+
+# The loader is built for amd64 and aarch64 UEFI machines.
+TARGET_CPUS = select({
+    "@platforms//cpu:x86_64": [],
+    "@platforms//cpu:aarch64": [],
+    "//conditions:default": ["@platforms//:incompatible"],
+})
+
+# The flags of the architecture the target is built for.
+CPU_COPTS = select({
+    "@platforms//cpu:aarch64": AARCH64_COPTS,
+    "//conditions:default": AMD64_COPTS,
+})
+
 # stand/efi/Makefile.inc (-fshort-wchar; -mno-red-zone and -fPIC are already in the CPU flags above).
 EFI_COPTS = ["-fshort-wchar"]
 
-def stand_grp(name, srcs, copts = [], early = [], hdrs = [], deps = [], alwayslink = False, **kwargs):
+def stand_grp(name, srcs, copts = [], early = [], hdrs = [], deps = [], alwayslink = False, target_compatible_with = TARGET_CPUS, **kwargs):
     """One group of objects compiled with the flags of stand/defs.mk plus copts (a Makefile's own, or CFLAGS.<file>)."""
     cc_library(
         name = name,
         srcs = srcs,
         textual_hdrs = ["//pkgs/boot/stand:hdrs"] + hdrs,
-        copts = common_copts(early) + AMD64_COPTS + copts,
+        copts = common_copts(early) + CPU_COPTS + copts,
         deps = ["//pkgs/boot/stand/efi/include:efi_include", "//pkgs/kernel/core/contrib/edk2/Include:edk2_include"] + deps,
         alwayslink = alwayslink,
-        target_compatible_with = ["@platforms//cpu:x86_64"],
+        target_compatible_with = target_compatible_with,
         visibility = ["//visibility:public"],
         **kwargs
     )

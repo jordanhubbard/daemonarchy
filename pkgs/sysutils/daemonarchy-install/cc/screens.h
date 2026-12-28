@@ -43,6 +43,9 @@ bool reserved_username(const std::string &name);
 bool valid_hostname(const std::string &name);
 // "dell-xps14" from the user and the SMBIOS maker and product strings; "daemonarchy" when nothing usable is there
 std::string suggest_hostname(const std::string &username, const std::string &maker, const std::string &product, const std::string &version = "");
+// The groups the first account gets: wheel, and video for a desktop profile (a desktop user reaches the camera, /dev/video*). One rule for the
+// interview and for the answers file.
+std::vector<std::string> account_groups(const std::string &profile_id);
 bool valid_ssh_public_key(const std::string &line);
 
 struct SwapChoice { int64_t mib; std::string label; };
