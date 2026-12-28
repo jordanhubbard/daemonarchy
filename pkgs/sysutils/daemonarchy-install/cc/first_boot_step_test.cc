@@ -40,8 +40,9 @@ int main() {
   CHECK(has(slurp(root + "/var/db/daemonarchy/first-boot.conf"), "keymap=\n") && has(said, "fr.kbd is not in the installed system"));
   // the Wi-Fi step: the programs' output lands in the installed tree, the psk only on standard input, the wpa_supplicant.conf at 0600
   {
+    const std::string key(12, 'k');
     InstallConfig w = parse_config(Json::parse("{\"disk\":\"nda0\",\"profile\":\"base\",\"network\":{\"mode\":\"wifi\",\"interface\":\"iwlwifi0\",\"wifi_ssid\":\"Home\","
-                                               "\"wifi_psk\":\"a long enough key\",\"wifi_country\":\"DE\",\"wifi_hidden\":true}}"));
+                                               "\"wifi_psk\":\"" + key + "\",\"wifi_country\":\"DE\",\"wifi_hidden\":true}}"));
     Context wc;
     wc.config = &w;
     wc.log = [&](const std::string &m) { said += m + "\n"; };
@@ -49,7 +50,7 @@ int main() {
     wp.set("net_bin", jstr("echo"));                               // prints its arguments: proves what the step asked for
     h_wifi(wc, wp);
     std::string wpa = slurp(root + "/etc/wpa_supplicant.conf"), rcl = slurp(root + "/etc/rc.conf.local");
-    CHECK(has(wpa, "wifi config Home --psk-stdin --hidden --country DE") && !has(wpa, "a long enough key") && has(rcl, "wifi rcconf iwlwifi0 --country DE"));
+    CHECK(has(wpa, "wifi config Home --psk-stdin --hidden --country DE") && !has(wpa, key) && has(rcl, "wifi rcconf iwlwifi0 --country DE"));
     struct stat sb;
     CHECK(stat((root + "/etc/wpa_supplicant.conf").c_str(), &sb) == 0 && (sb.st_mode & 0777) == 0600);
     wp.set("net_bin", jstr("true"));                               // prints nothing: a refusal, not an empty config

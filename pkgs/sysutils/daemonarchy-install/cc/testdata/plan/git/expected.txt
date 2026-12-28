@@ -100,14 +100,20 @@ WARNING: the monorepo is cloned from https://example.org/daemonarchy.git: git co
 [user]
     42. Create the accounts
          create-accounts root_password=True, target=/mnt
-    43. Set up the recovery console
+[config]
+    43. Write the installed system's Wi-Fi configuration if the live session joined a network
+         write-wifi country=, hidden=False, mode=dhcp, radio=, ssid=, target=/mnt
+    44. Keep a retained remote-debug grant and host key on the installed system
+         export-debug-grant target=/mnt
+[user]
+    45. Set up the recovery console
          daemonarchy-rescue setup --target /mnt --account alice
 [finish]
-    44. Verify the installed system
+    46. Verify the installed system
          verify-install set=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, target=/mnt
-    45. Unmount the EFI system partition
+    47. Unmount the EFI system partition
          umount /mnt/boot/efi
-    46. Export the pool
+    48. Export the pool
          zpool export zroot
 
 ! marks a step that erases or changes something that exists now.

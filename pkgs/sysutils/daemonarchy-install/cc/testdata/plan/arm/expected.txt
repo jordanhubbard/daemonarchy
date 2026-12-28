@@ -86,14 +86,20 @@ Install plan (dry run: nothing has been changed)
 [user]
     36. Create the accounts
          create-accounts root_password=True, target=/mnt
-    37. Set up the recovery console
+[config]
+    37. Write the installed system's Wi-Fi configuration if the live session joined a network
+         write-wifi country=, hidden=False, mode=dhcp, radio=, ssid=, target=/mnt
+    38. Keep a retained remote-debug grant and host key on the installed system
+         export-debug-grant target=/mnt
+[user]
+    39. Set up the recovery console
          daemonarchy-rescue setup --target /mnt --account alice
 [finish]
-    38. Verify the installed system
+    40. Verify the installed system
          verify-install set=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb, target=/mnt
-    39. Unmount the EFI system partition
+    41. Unmount the EFI system partition
          umount /mnt/boot/efi
-    40. Export the pool
+    42. Export the pool
          zpool export zroot
 
 ! marks a step that erases or changes something that exists now.

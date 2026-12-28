@@ -909,6 +909,39 @@
       "undo": []
     },
     {
+      "argv": [],
+      "destructive": false,
+      "id": "wifi",
+      "kind": "action",
+      "name": "write-wifi",
+      "params": {
+        "country": "",
+        "hidden": false,
+        "mode": "dhcp",
+        "radio": "",
+        "ssid": "",
+        "target": "/mnt"
+      },
+      "phase": "config",
+      "stage": "config",
+      "title": "Write the installed system's Wi-Fi configuration if the live session joined a network",
+      "undo": []
+    },
+    {
+      "argv": [],
+      "destructive": false,
+      "id": "debug-grant",
+      "kind": "action",
+      "name": "export-debug-grant",
+      "params": {
+        "target": "/mnt"
+      },
+      "phase": "config",
+      "stage": "config",
+      "title": "Keep a retained remote-debug grant and host key on the installed system",
+      "undo": []
+    },
+    {
       "argv": [
         "daemonarchy-rescue",
         "setup",
@@ -989,7 +1022,7 @@
     "set": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "set_signature": "verified",
     "source": "monorepo cloned from https://example.org/daemonarchy.git",
-    "steps": 46,
+    "steps": 48,
     "unpacked_bytes": 3221225472
   },
   "warnings": [
