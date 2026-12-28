@@ -1,5 +1,8 @@
 # Daemonarchy Bazel configuration.  The default (no --config) is the Linux CI run.
 
+# Archives with file names that are not UTF-8 (the Go tree, test/fixedbugs/issue27836.dir) extract only when the JVM maps names as UTF-8; a worker's locale is not C.UTF-8.
+startup --host_jvm_args=-Dfile.encoding=UTF-8 --host_jvm_args=-Dsun.jnu.encoding=UTF-8
+
 # Native FreeBSD (the test PATH below is a default; a worker whose python3 or lua5.4 are not in
 # /usr/local/bin overrides it with a later --test_env=PATH=<private-dir>:...):
 # Native FreeBSD: Bazel's local JDK rule needs JAVA_HOME, and the tests need a PATH that has the
