@@ -261,7 +261,11 @@ static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *e
         if (!ok) throw std::runtime_error("cannot write " + save_config);
       }
       if (!valid_job_key(job_key)) throw std::runtime_error("--job wants [A-Za-z0-9._-], 64 characters at most");
-      fprintf(out, "Installing %s on %s. The verbose log is %s.\n", plan.profile.id.c_str(), plan.disk.c_str(), log_file.c_str());
+      {   // the whole plan goes to the log; the console gets one line, then the stage-by-stage summary
+        std::string t = plan_text(plan);
+        if (FILE *lf = fopen(log_file.c_str(), "a")) { fwrite(t.data(), 1, t.size(), lf); fclose(lf); }
+      }
+      fprintf(out, "Installing %s on %s (the whole disk is erased). The verbose log is %s.\n", plan.profile.id.c_str(), plan.disk.c_str(), log_file.c_str());
       JobSpec js;
       js.verb = "install";
       js.job = job_key;

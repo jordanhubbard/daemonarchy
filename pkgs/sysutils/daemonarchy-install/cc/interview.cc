@@ -1,6 +1,7 @@
 #include "interview.h"
 
 #include <fcntl.h>
+#include <cerrno>
 #include <sys/wait.h>
 #include <termios.h>
 #include <unistd.h>
@@ -86,6 +87,40 @@ int run_capture(const std::vector<std::string> &argv, const std::string *input, 
   return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
 }
 
+// bsddialog draws its screen with curses on its standard output, so that must be the terminal; the answer comes back on fd 3 (--output-fd 3,
+// in place of the "--stdout" the prompter asks for). Run with the standard output captured, as run_capture does, nothing is ever drawn.
+static int run_dialog(const std::vector<std::string> &argv, std::string *out) {
+  int p[2];
+  if (pipe(p) != 0) return -1;
+  fflush(nullptr);
+  pid_t pid = fork();
+  if (pid < 0) { close(p[0]); close(p[1]); return -1; }
+  if (pid == 0) {
+    close(p[0]);
+    if (p[1] != 3) { dup2(p[1], 3); close(p[1]); }
+    std::vector<std::string> real;
+    for (auto &s : argv) {
+      if (s == "--stdout") { real.push_back("--output-fd"); real.push_back("3"); }
+      else real.push_back(s);
+    }
+    std::vector<char *> a;
+    for (auto &s : real) a.push_back(const_cast<char *>(s.c_str()));
+    a.push_back(nullptr);
+    execvp(a[0], a.data());
+    _exit(127);
+  }
+  close(p[1]);
+  char buf[4096];
+  ssize_t n;
+  std::string got;
+  while ((n = read(p[0], buf, sizeof buf)) > 0 || (n < 0 && errno == EINTR)) if (n > 0) got.append(buf, (size_t)n);
+  close(p[0]);
+  int st = 0;
+  waitpid(pid, &st, 0);
+  if (out) *out = got;
+  return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
+}
+
 std::string hash_password(const std::string &password, const HashRun &run) {
   std::vector<std::string> argv = {"openssl", "passwd", "-6", "-stdin"};
   std::string input = password + "\n", h;
@@ -130,7 +165,7 @@ std::string PlainPrompter::choose(const std::string &prompt, const std::vector<s
 }
 
 DialogPrompter::DialogPrompter(std::string binary, Run run)
-    : binary_(std::move(binary)), run_(run ? run : Run([](const std::vector<std::string> &argv, std::string *out) { return run_capture(argv, nullptr, out); })) {}
+    : binary_(std::move(binary)), run_(run ? run : Run([](const std::vector<std::string> &argv, std::string *out) { return run_dialog(argv, out); })) {}
 
 std::string DialogPrompter::dialog(const std::vector<std::string> &args) {
   std::vector<std::string> argv = {binary_, "--stdout"};
