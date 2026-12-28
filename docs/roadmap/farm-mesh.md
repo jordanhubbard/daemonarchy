@@ -67,7 +67,7 @@ the supervisors with it. The only peer-visible liveness was a task lease renewed
   addressed by digest and the reader verifies it, so a wrong or hostile peer costs a retry, never correctness. Metrics: `farmd_src_shards`, `farmd_src_peer_shards`,
   `farmd_src_served_total`, `farmd_src_served_bytes_total`, `farmd_src_index_pulls_total`. Used by `farmd` itself when it assembles a tree (`/v1/srcsync/assemble` asks this node's own holder table first, then any `mesh` endpoints the request names) and by `farmctl srcsync fetch --mesh` ([source distribution](farm-source-distribution.md)).
 
-## Observability (`/v1/metrics`)
+## Observability (/v1/metrics)
 
 Prometheus text on every node, with or without the mesh. Per task kind: `farmd_task_run_seconds` and `farmd_task_wait_seconds` histograms
 (buckets 1, 10, 60, 300, 900, 3600, 14400 s), `farmd_tasks_finished_total{kind,state}`, `farmd_task_cpu_seconds_total{kind,mode}`,

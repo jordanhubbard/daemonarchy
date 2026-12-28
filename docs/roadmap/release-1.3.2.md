@@ -7,7 +7,7 @@ early startup and panic. The [current 1.4 plan](release-1.4.0.md) and
 own implementation and acceptance. The scope and evidence below are retained
 as historical design work, not a 1.3.2 completion claim.
 
-- **Status:** historical
+- **Status:** deferred
 - **Implementation state:** planned; target acceptance incomplete.
 - **Product tracking:** [#33](https://github.com/jordanhubbard/daemonarchy/issues/33),
   [1.3.2 milestone](https://github.com/jordanhubbard/daemonarchy/milestone/2).

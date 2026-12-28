@@ -1,5 +1,9 @@
 # Apple T2 audio: hardware and Linux driver compatibility, 2026-12-25
 
+- **Status:** partial
+- **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd)
+- **Completion / archival evidence:** hardware investigation recorded below; built-in speaker, microphone and headphone-jack playback remain unqualified.
+
 Status: investigated on a MacBookPro16,1 running FreeBSD 16.0-CURRENT. Built-in
 speaker, microphone and headphone-jack playback are not qualified or working.
 This is a driver gap, not an audio mixer or default-output selection fix.

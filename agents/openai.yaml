@@ -1,0 +1,4 @@
+interface:
+  display_name: "Daemonarchy (Literate AI)"
+  short_description: "Maintain Daemonarchy contracts, evidence, and 1.7 monorepo authority"
+  default_prompt: "Use $literate-ai to follow SKILL.md and AGENTS.md when planning and validating Daemonarchy changes."

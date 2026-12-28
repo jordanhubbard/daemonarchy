@@ -1,7 +1,7 @@
 # Release toolchain: what is built by the worker's compiler (stage 0), and what is not (2026-12-27)
 
-- **Status:** active; PR #1204 (`review/hosttools`)
-- **Scope / notes:** the compiler, linker, binutils and command-line tools that build 1.7.0 for amd64. Answers finding 1-3 of [release-provenance-audit-20261226](https://github.com/jordanhubbard/daemonarchy/pull/1202).
+- **Status:** active
+- **Scope / notes:** PR #1204 (`review/hosttools`); the compiler, linker, binutils and command-line tools that build 1.7.0 for amd64. Answers finding 1-3 of [release-provenance-audit-20261226](https://github.com/jordanhubbard/daemonarchy/pull/1202).
 - **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd)
 - **Completion / archival evidence:** farm runs and ktrace results below (**run** = a command was run, **read** = source read).
 

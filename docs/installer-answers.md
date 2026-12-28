@@ -1,6 +1,6 @@
-# The unattended install: daemonarchy-install.conf (1.7)
+# The unattended install: daemonarchy-install.conf (planned 1.7)
 
-Status: current for the 1.7 installer (`daemonarchy-install interactive --answers ...`). The 1.6.x text in `installer-reference.md` describes the old installer.
+Status: planned 1.7 installer (`daemonarchy-install interactive --answers ...`, unreleased). The 1.6.x text in `installer-reference.md` describes the old installer.
 
 The installer asks nothing when it is given its answers. Put `daemonarchy-install.conf` on a drive labelled `CIDATA` (an MS-DOS, ISO 9660 or UFS volume), or give the installer the path or the URL of the file:
 

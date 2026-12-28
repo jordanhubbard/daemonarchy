@@ -208,12 +208,16 @@ updates both. A development version does not announce a publication.
 [SKILL.md](SKILL.md), [PROJECT.md](PROJECT.md), the
 [active queue](docs/roadmap/active-work.md) and
 [architecture map](docs/architecture/design-traceability.md) describe authority
-and acceptance. Literate AI inspects this metadata:
+and acceptance. The selected controller runtime is published **Literate AI 1.6.0**
+(`v1.6.0`, wheel SHA-256 `2de1caffc003773e303c4f1e21eb440ccf623344e74bb3dbe80a35a288284d5b`,
+recorded in [literate-ai-1.6-upgrade.md](docs/roadmap/literate-ai-1.6-upgrade.md)).
+Literate AI inspects this metadata:
 
 ```sh
 litai project tracker inspect
 litai project guidance --operation develop
 litai project validate
+litai lock --check
 litai verify
 ```
 
