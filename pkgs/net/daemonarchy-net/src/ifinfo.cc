@@ -160,6 +160,15 @@ std::vector<std::pair<std::string, std::string>> split_devname(const std::string
 
 std::string Ifaces::description(const std::string &ifc) {
   std::string d;
+  // A USB Ethernet or tethering interface ueN is made by a USB driver (axe0, cdce1, urndis0...): its parent carries the hardware description.
+  if (starts_with(ifc, "ue") && ifc.size() > 2) {
+    std::string parent = sysctl("net.ue." + ifc.substr(2) + ".%parent");
+    if (!parent.empty() && parent != ifc) {
+      d = description(parent);
+      if (d != "hardware description unavailable") return d;
+      d.clear();
+    }
+  }
   for (auto &du : split_devname(ifc)) {
     d = sysctl("dev." + du.first + "." + du.second + ".%desc");
     if (!d.empty()) break;

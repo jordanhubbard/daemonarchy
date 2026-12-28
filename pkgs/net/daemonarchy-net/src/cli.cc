@@ -76,7 +76,7 @@ std::string read_psk(const Opts &o, std::istream *in = nullptr) {
 const char *kUsageText =
     "usage: daemonarchy-net up [--interactive] [--bsddialog|--plain] [--mode dhcp|static|wifi] [--if IF] [--addr A/N] [--gw G] [--dns S,S]\n"
     "                          [--ssid NAME] [--psk-file FILE] [--hidden] [--bssid MAC] [--country CC] [--answers FILE] [--record FILE]\n"
-    "       daemonarchy-net addresses | status | report | firmware\n"
+    "       daemonarchy-net addresses | discover | status | report | firmware\n"
     "       daemonarchy-net wifi save|restore|scan|join SSID|config SSID|rcconf RADIO\n"
     "       daemonarchy-net netselect lease|link-down|elect|status|unpin ...\n"
     "       daemonarchy-net t2link is|list|rc-vars|attach|configure|status ...\n";
@@ -242,6 +242,13 @@ int cli_main(const std::vector<std::string> &args, Host &host, const Paths &path
     Bringup b(host, paths);
     for (auto &kv : Kv(paths.state + "/result").all()) out << kv.first << "=" << kv.second << "\n";
     out << NetSelect(host, paths, Log(paths.log)).status();
+    return kOk;
+  }
+  if (cmd == "discover") {  // what the adapters are; changes nothing except setting the Apple T2 link to IPv6 link-local only
+    mkdirs(paths.state, 0700);
+    Bringup b(host, paths);
+    b.discover();
+    out << b.report({"discover"});
     return kOk;
   }
   if (cmd == "report") { Bringup b(host, paths); out << b.report_all(); return kOk; }

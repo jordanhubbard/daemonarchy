@@ -115,12 +115,17 @@ int Bringup::discover() {
     std::string label = kind == "usb" ? "USB network or tethering" : "wired";
     if (link == "up") label += ", cable connected";
     else if (link == "no-cable") label += ", no cable";
+    if (desc != "hardware description unavailable") label += "; " + desc;
     summary.push_back(ifc + " (" + label + ")");
   }
   write_atomic(p_.state + "/interfaces", table, 0600);
   auto radios = net_.radios();
   std::string rt;
-  for (auto &r : radios) { rt += r + "\t" + net_.description(r) + "\n"; summary.push_back(r + " (Wi-Fi)"); }
+  for (auto &r : radios) {
+    std::string d = net_.description(r);
+    rt += r + "\t" + d + "\n";
+    summary.push_back(r + " (Wi-Fi" + (d != "hardware description unavailable" ? "; " + d : "") + ")");
+  }
   write_atomic(p_.state + "/radios", rt, 0600);
   std::string ut;
   auto un = net_.unattached();

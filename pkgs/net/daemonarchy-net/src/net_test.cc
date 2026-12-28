@@ -209,6 +209,7 @@ static void test_dhcp_primary_and_dns() {
   CHECK_EQ(h.route_gw, "192.168.1.1");
   std::string rv = slurp(p.resolv);
   CHECK(rv.find("search lan.example\n") != std::string::npos && rv.find("nameserver 192.168.1.1\n") != std::string::npos && rv.find("nameserver 8.8.8.8\n") != std::string::npos);
+  CHECK(b.report({"discover"}).find("Found 3 network adapter(s): em0 (wired, cable connected; Intel I217), ue1 (USB network or tethering, cable connected; Phone tether), em2 (wired, no cable; Test adapter).") != std::string::npos);
   CHECK(b.report({"dhcp"}).find("em2: no cable connected.") != std::string::npos);
   CHECK(b.report({"dhcp"}).find("ue1: address 172.20.10.4, gateway 172.20.10.1") != std::string::npos);
   CHECK_EQ(b.get("clock"), "usable");
