@@ -863,7 +863,7 @@ int linuxdrv_alsa_stream_period_position(struct linuxdrv_alsa_stream *s,uint64_t
 /* Caller owns data_lock, with either an operation or foreign-lock reference.
  * Like Linux's stop action, XRUN stops and changes state unconditionally even
  * when a driver's trigger reports an error; record that failure explicitly. */
-static unsigned period_update(struct linuxdrv_alsa_stream *s)
+static unsigned period_update(struct linuxdrv_alsa_stream *s,int changed_only)
 {
     uint64_t position,delta,boundary;
     const void *fn;
@@ -880,11 +880,26 @@ static unsigned period_update(struct linuxdrv_alsa_stream *s)
     }
     if(position>=s->params.buffer_frames) { lock();rejections++;unlock();return 0; }
     delta=(position+s->params.buffer_frames-s->last_position)%s->params.buffer_frames;
+    if(changed_only && !delta)return 0;
     boundary=ldrv_u64(s->runtime,A(SND_PCM_RUNTIME_BOUNDARY));
     lock();s->period_position=position;unlock();
     s->last_position=position;s->hw_total=(s->hw_total+delta)%boundary;
     ldrv_w64(s->status,A(SND_PCM_STATUS_HW_PTR),s->hw_total);
     return 4; /* Progress is separate from the backend fault bitmask. */
+}
+int linuxdrv_alsa_stream_refresh(struct linuxdrv_alsa_stream *s)
+{
+    const struct linuxdrv_alsa_backend *b;void *cookie;
+    unsigned long flags;unsigned notify;int error;
+    error=operation_get(s,0,0);if(error)return error;
+    flags=data_lock(s);b=s->pcm->card->backend;
+    notify=period_update(s,1);cookie=s->cookie;
+    /* The native callback can reenter PCM operations. Keep the operation's
+     * lifetime reference across dropping both PCM locks. */
+    data_unlock(s,flags);operation_end_keep_reference(s,0);
+    if(notify==4)b->period_elapsed(s,cookie);
+    else if(notify)b->stream_fault(s,cookie,notify);
+    linuxdrv_alsa_stream_release(s);return 0;
 }
 void linuxdrv_snd_pcm_period_elapsed_locked(void *object)
 {
@@ -894,7 +909,7 @@ void linuxdrv_snd_pcm_period_elapsed_locked(void *object)
         rejections++;unlock();return;
     }
     if(s->pcm->card->closing || s->pcm->card->retired || s->control_busy) { unlock();return; }
-    unlock();event=period_update(s);
+    unlock();event=period_update(s,0);
     /* Coalesce notifications inside one lock span. Each sample still updates
      * the Linux hw_ptr; native consumers receive the final coherent position. */
     if(event==4)s->pending_period=1;else s->pending_fault|=event;
@@ -910,7 +925,7 @@ void linuxdrv_snd_pcm_period_elapsed(void *object)
     s->references++;s->pcm->card->references++;unlock();
     if(operation_get(s,0,0)) { linuxdrv_alsa_stream_release(s);return; }
     flags=data_lock(s);b=s->pcm->card->backend;
-    notify=period_update(s);
+    notify=period_update(s,0);
     cookie=s->cookie;data_unlock(s,flags);operation_put(s,0);
     /* Retain the cookie across native callbacks, which can reenter pointer or
      * stop. Both PCM locks have been released before invoking sound(4). */

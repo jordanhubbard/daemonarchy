@@ -5,6 +5,7 @@
 #include <sys/param.h>
 #include <sys/systm.h>
 #include <sys/bus.h>
+#include <sys/callout.h>
 #include <sys/kernel.h>
 #include <sys/module.h>
 #include <sys/malloc.h>
@@ -45,6 +46,9 @@ struct native_pcm {
     struct sx control_lock;
     struct task notification;
     struct task commit_task;
+    struct timeout_task cursor_task;
+    int cursor_running;
+    sbintime_t cursor_interval;
     struct mtx notification_lock;
     unsigned notification_mask,notification_queued;
     struct native_pcm *next;
@@ -67,6 +71,7 @@ static struct taskqueue *notification_queue;
 #define NATIVE_PERIOD 4U
 static void native_notification(void *,int);
 static void native_commit(void *,int);
+static void native_cursor(void *,int);
 /* Native controls expose the latest state; devd receives change events. The
  * sequence counter makes coalescing observable without allocating in IRQs. */
 static int jack_state_sysctl(SYSCTL_HANDLER_ARGS)
@@ -199,6 +204,12 @@ static void *channel_init(kobj_t obj,void *arg,struct snd_dbuf *buffer,
     if(size<buffer_frames*frame_bytes) { error=-22;goto fail; }
     n->buffer=buffer; n->channel=channel;n->foreign_buffer=address;
     n->buffer_bytes=(uint32_t)(buffer_frames*frame_bytes);
+    /* Sample real driver progress between coarse firmware notifications.
+     * Bound the nominal cadence to a quarter native fragment and 10 ms;
+     * never derive a hardware position from elapsed time. */
+    n->cursor_interval=SBT_1S*(n->period_bytes/frame_bytes)/n->params.rate/4;
+    if(n->cursor_interval>SBT_1MS*10)n->cursor_interval=SBT_1MS*10;
+    if(n->cursor_interval<SBT_1MS)n->cursor_interval=SBT_1MS;
     n->capture=linuxdrv_alsa_stream_direction(n->stream)==LINUXDRV_PCM_CAPTURE;
     /* Linux S24_LE uses four bytes with the signed sample in the low 24 bits.
      * sound(4)'s S24_LE is packed into three bytes. Use an explicit wired S32
@@ -290,7 +301,14 @@ static int channel_trigger(kobj_t obj,void *arg,int command)
             if(!error)n->committed_frames=frames;
         }
         if(!error) error=linuxdrv_alsa_stream_trigger(n->stream,1);
+        if(!error) {
+            n->cursor_running=1;
+            taskqueue_enqueue_timeout_sbt(notification_queue,&n->cursor_task,
+                n->cursor_interval,0,0);
+        }
     } else if(command==PCMTRIG_STOP || command==PCMTRIG_ABORT) {
+        n->cursor_running=0;
+        (void)taskqueue_cancel_timeout(notification_queue,&n->cursor_task,NULL);
         error=linuxdrv_alsa_stream_trigger(n->stream,0);
         if(error==-22) error=0; /* sound(4) can stop an already stopped channel */
     } else error=0;
@@ -305,7 +323,8 @@ static uint32_t channel_getptr(kobj_t obj,void *arg)
     (void)obj;
     /* sound(4) expects getptr to preserve its channel lock. A foreign pointer
      * may sleep; dropping this lock permits stale concurrent pointer commits.
-     * Period notification samples Linux first and publishes this cache. */
+     * Period notification and sleepable polling publish actual Linux samples
+     * to this cache before notifying the native sound engine. */
     return n->last_pointer;
 }
 static struct pcmchan_caps *channel_getcaps(kobj_t obj,void *arg)
@@ -405,7 +424,13 @@ static int native_unpublish(void *card)
         struct native_pcm *n=*link;
         int error;
         if(n->card!=card) { link=&n->next; continue; }
-        /* Card closing has stopped period admission. A queued commit owns no
+        /* Card closing has stopped period admission. Stop native polling
+         * before deleting the channel or freeing its published storage. */
+        sx_xlock(&n->control_lock);n->cursor_running=0;
+        (void)taskqueue_cancel_timeout(notification_queue,&n->cursor_task,NULL);
+        sx_xunlock(&n->control_lock);
+        taskqueue_drain_timeout(notification_queue,&n->cursor_task);
+        /* A queued commit owns no
          * foreign code and must drain before channel_free destroys its ring. */
         taskqueue_drain(notification_queue,&n->commit_task);
         n->detaching=1;
@@ -447,6 +472,7 @@ static int native_publish(void *card,void *parent)
         mtx_init(&n->notification_lock,"linuxdrv pcm notification",NULL,MTX_SPIN);
         TASK_INIT(&n->notification,0,native_notification,n);
         TASK_INIT(&n->commit_task,0,native_commit,n);
+        TIMEOUT_TASK_INIT(notification_queue,&n->cursor_task,0,native_cursor,n);
         n->card=card;n->stream=linuxdrv_alsa_card_stream(card,i);
         n->dev=device_add_child(dev,"pcm",DEVICE_UNIT_ANY);
         if(!n->dev) { mtx_destroy(&n->notification_lock);sx_destroy(&n->control_lock);free(n,M_LINUXDRV_PCM);result=-12;break; }
@@ -506,6 +532,19 @@ static void native_commit(void *arg,int pending)
         (n->params.channels*(n->params.sample_bits/8));
     CHN_UNLOCK(n->channel);
     if(!linuxdrv_alsa_stream_commit(n->stream,produced))n->committed_frames=produced;
+    sx_xunlock(&n->control_lock);
+}
+static void native_cursor(void *arg,int pending)
+{
+    struct native_pcm *n=arg;
+    (void)pending;
+    sx_xlock(&n->control_lock);
+    if(n->cursor_running) {
+        (void)linuxdrv_alsa_stream_refresh(n->stream);
+        if(n->cursor_running)
+            taskqueue_enqueue_timeout_sbt(notification_queue,&n->cursor_task,
+                n->cursor_interval,0,0);
+    }
     sx_xunlock(&n->control_lock);
 }
 /* Use sound(4)'s existing dead-client/error wakeup semantics. A faulted open

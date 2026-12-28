@@ -5333,6 +5333,59 @@ application results, operator observation, exact staging/test scripts, recovered
 earlier journals and verified return to the original environment. Its SHA-256 is
 `137960fa77adf725a50c667c7ef76c38a02762d4493bb38714d4084d6acdda28`.
 
+## Native cursor sampling candidate, 2026-12-27
+
+Following the physical comparison, the native adapter adds a sleepable timeout
+task while a PCM is running. It samples the registered driver's actual cursor,
+updates the common hardware-pointer accounting and queues normal sound(4)
+notification only when that position changes. It does not infer frames from
+elapsed time. The nominal sampling interval is a quarter native fragment,
+bounded to 1–10 ms. START/STOP serialize through the existing native control
+lock; STOP cancels the task and unpublication drains it before deleting channel
+storage. The common refresh entry retains stream/card lifetime across dropping
+both PCM locks and invoking reentrant native progress/fault callbacks.
+
+Unit coverage exercises cursor progress without a foreign period notification,
+unchanged-position coalescing, wrapping, no progress for stopped streams and callback
+reentry in both PCM locking modes. All 34 native compatibility tests pass
+(three execute and 31 are cached); native PCI/ALSA ASan/UBSan and TSan also pass.
+The built candidate ALSA provider is
+`baf9c9f9165c86acddbf56ed8d482436602d8942c4350ded54cc5d7d547c1107`.
+The fixture and user probe are respectively
+`89fe53f8491e5f15ad437d09ac27d2e1240c08d5829af14c1ccae5a2729a818c`
+and `ef88b39f8f4e7b832250afe7c478886a96faaa4a6fbf5299f31c9b722edbe79e`.
+
+The synthetic Linux fixture can now suppress ordinary period notifications
+while continuing its actual modeled consumption/cursor and explicit fault
+injections. Three additional staged VM cases use that mode with S16 mixing,
+S24-in-32 mixing and stereo-to-six-channel mixing; their byte, fault/reopen and
+cleanup assertions are unchanged. A separate comparison selects the previous
+provider. The candidate image builds with all retained input identities checked;
+its SHA-256 is
+`b4dd7864712627a2a9c9ee217057aadc85369199af767986630f762fa6520c72`.
+The first comparison-image staging attempt fails on overwriting a read-only
+provider file; a separate corrected attempt preserves that failure and uses
+atomic replacement. That corrected comparison image builds successfully with
+SHA-256 `aee33040fe6250eacfd29a12e0623764764e8ccc890d48b0040cad4f022ae47f`.
+
+VM execution is pending: the physical hypervisor's measured load exceeds the
+existing admission limit, so boot preparation refuses for both images before
+starting a guest. Repeated retries are retained and then stopped; both pristine
+images remain unchanged and the existing user VM is left running.
+No VM or physical acceptance is claimed for this sampling candidate. The
+operator-confirmed speaker output above uses the preceding cursor-diagnostic
+provider, not this candidate. Physical timing/drain, headphone output, Linux
+USB/input and camera acceptance remain open; keep the feature PRs unmerged.
+
+The 67-file private sampling checkpoint retains exact compiled code/artifacts,
+native checks, both image builds and the failed staging attempt, input
+identities, refused VM admissions and the unchanged pristine-image checks.
+Its SHA-256 is
+`c0cdbd24e5bc2bd59b105a97ccbd8dc383fb056f815d567f14c8920c15402504`.
+Fresh documentation lifecycle checks retain five failures in untouched
+documents; Literate AI still reports three failures and two skips. Neither is
+reported as a passing project gate.
+
 ## Native build artifact identities
 
 SHA-256 of the initial 2026-12-25 unsigned native module outputs (build evidence only;
