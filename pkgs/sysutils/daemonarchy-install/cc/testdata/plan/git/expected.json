@@ -909,6 +909,25 @@
       "undo": []
     },
     {
+      "argv": [
+        "daemonarchy-rescue",
+        "setup",
+        "--target",
+        "/mnt",
+        "--account",
+        "alice"
+      ],
+      "destructive": false,
+      "id": "rescue",
+      "kind": "exec",
+      "name": "",
+      "params": {},
+      "phase": "user",
+      "stage": "account",
+      "title": "Set up the recovery console",
+      "undo": []
+    },
+    {
       "argv": [],
       "destructive": false,
       "id": "verify",
@@ -970,7 +989,7 @@
     "set": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "set_signature": "verified",
     "source": "monorepo cloned from https://example.org/daemonarchy.git",
-    "steps": 45,
+    "steps": 46,
     "unpacked_bytes": 3221225472
   },
   "warnings": [

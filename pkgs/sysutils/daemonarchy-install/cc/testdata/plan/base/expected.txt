@@ -88,12 +88,14 @@ Install plan (dry run: nothing has been changed)
 [user]
     37. Create the accounts
          create-accounts root_password=True, target=/mnt
+    38. Set up the recovery console
+         daemonarchy-rescue setup --target /mnt --account alice
 [finish]
-    38. Verify the installed system
+    39. Verify the installed system
          verify-install set=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, target=/mnt
-    39. Unmount the EFI system partition
+    40. Unmount the EFI system partition
          umount /mnt/boot/efi
-    40. Export the pool
+    41. Export the pool
          zpool export zroot
 
 ! marks a step that erases or changes something that exists now.

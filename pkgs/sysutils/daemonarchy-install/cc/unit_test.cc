@@ -172,7 +172,7 @@ int main() {
     Plan p = make_plan();
     const char *pairs[][2] = {{"preflight", "capacity"}, {"capacity", "gpart-destroy"}, {"gpart-create", "pool"}, {"pool", "mount-root"}, {"mount-root", "esp-mount"},
                               {"esp-mount", "fetch-set"}, {"fetch-set", "unpack-set"}, {"unpack-set", "layout-files"}, {"layout-files", "generation"},
-                              {"generation", "boot-entry"}, {"boot-entry", "configure"}, {"accounts", "verify"}, {"verify", "esp-unmount"}, {"esp-unmount", "pool-export"}};
+                              {"generation", "boot-entry"}, {"boot-entry", "configure"}, {"accounts", "rescue"}, {"rescue", "verify"}, {"verify", "esp-unmount"}, {"esp-unmount", "pool-export"}};
     for (auto &pr : pairs) CHECK(idx(p, pr[0]) >= 0 && idx(p, pr[0]) < idx(p, pr[1]));
     std::set<std::string> ids;
     for (auto &s : p.steps) ids.insert(s.id);
