@@ -2913,6 +2913,11 @@ device_detach(device_t dev)
 	if (dev->dependency_detaching)
 		return (EBUSY);
 	dev->dependency_detaching = true;
+	/* Refuse a busy device before tearing down its managed consumers. */
+	if (dev->busy > 0) {
+		error = EBUSY;
+		goto out;
+	}
 	if ((error = device_dependency_unbind(dev)) != 0)
 		goto out;
 	if (dev->busy > 0) {
@@ -3916,12 +3921,13 @@ bus_generic_resume(device_t dev)
 	error = device_get_children(dev, &children, &count);
 	if (error != 0)
 		return (error);
-	error = device_dependency_sort(dev, children, count);
-	if (error == 0)
-		for (i = 0; i < count; i++)
-			BUS_RESUME_CHILD(dev, children[i]);
+	/* A failed sort (ENOMEM, a cycle) must not leave children asleep:
+	 * resume them all in the order they were returned. */
+	(void)device_dependency_sort(dev, children, count);
+	for (i = 0; i < count; i++)
+		BUS_RESUME_CHILD(dev, children[i]);
 	free(children, M_TEMP);
-	return (error);
+	return (0);
 }
 
 /**

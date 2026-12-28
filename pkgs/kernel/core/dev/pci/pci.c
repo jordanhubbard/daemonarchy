@@ -5367,12 +5367,12 @@ pci_resume(device_t dev)
 			break;
 		}
 	}
-	error = device_dependency_sort(dev, devlist, numdevs);
-	if (error == 0)
-		for (i = 0; i < numdevs; i++)
-			BUS_RESUME_CHILD(dev, devlist[i]);
+	/* A failed sort must not leave devices unresumed. */
+	(void)device_dependency_sort(dev, devlist, numdevs);
+	for (i = 0; i < numdevs; i++)
+		BUS_RESUME_CHILD(dev, devlist[i]);
 	free(devlist, M_TEMP);
-	return (error);
+	return (0);
 }
 
 static void
