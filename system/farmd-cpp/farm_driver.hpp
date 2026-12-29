@@ -124,6 +124,10 @@ extern volatile std::sig_atomic_t g_interrupted;
 // The real thing: ssh and git processes, farmd over HTTP, the wall clock, messages on stderr.
 std::unique_ptr<Env> make_real_env(const std::string& repo);
 
+// The disk quota (bytes) a build chunk asks farmd for: 24 GiB, or what the worker advertises as its largest if that is less; 0 (leave the farmd default)
+// when the worker advertises nothing above the 4 GiB default.
+long long chunk_disk_bytes(const Worker& w, long long advertised_max);
+
 // ---- helpers ---------------------------------------------------------------------------------------------------------------------------
 // (tree directory, output root) on the worker for a commit, with ~ spelled $HOME.
 std::pair<std::string, std::string> dirs(const FarmConfig& c, const Worker& w, const std::string& commit);
