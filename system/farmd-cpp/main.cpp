@@ -145,6 +145,7 @@ static int serve(int argc, char** argv) {
   bool restart = updater.restart_requested();
   if (mesh) mesh->stop();
   mdns.stop();
+  farm.bus().shutdown();   // ends the open event streams so the servers can stop
   srv.stop(); usrv.stop();
   farm.shutdown();
   if (restart) { std::cout << "farmd: restarting into the installed update" << std::endl; return kRestartStatus; }

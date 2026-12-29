@@ -42,6 +42,49 @@ Reply FarmClient::call(const std::string& method, const std::string& path, const
   return r;
 }
 
+std::string FarmClient::follow_events(long long after, const std::string& types, const std::function<bool(const std::string&, long long, const Json&)>& on_event) const {
+  std::map<std::string, std::string> h{{"Accept", "text/event-stream"}};
+  if (!token_.empty()) h["Authorization"] = "Bearer " + token_;
+  std::string path = "/v1/events?after=" + std::to_string(after) + (types.empty() ? "" : "&types=" + url_encode(types));
+  std::string buf;
+  bool stopped = false;
+  BodySink sink = [&](const char* p, size_t n) {
+    buf.append(p, n);
+    size_t at;
+    while ((at = buf.find("\n\n")) != std::string::npos) {   // one SSE message
+      std::string msg = buf.substr(0, at);
+      buf.erase(0, at + 2);
+      std::string type, data;
+      long long id = -1;
+      size_t i = 0;
+      while (i < msg.size()) {
+        size_t j = msg.find('\n', i);
+        if (j == std::string::npos) j = msg.size();
+        std::string line = msg.substr(i, j - i);
+        i = j + 1;
+        if (line.empty() || line[0] == ':') continue;   // a comment (the ping)
+        size_t c = line.find(':');
+        std::string k = line.substr(0, c), v = c == std::string::npos ? "" : line.substr(c + 1);
+        if (!v.empty() && v[0] == ' ') v.erase(0, 1);
+        if (k == "event") type = v; else if (k == "id") id = atoll(v.c_str()); else if (k == "data") data += v;
+      }
+      if (type.empty()) continue;
+      Json j;
+      std::string perr;
+      if (!Json::parse(data, &j, &perr)) continue;
+      if (!on_event(type, id, j)) { stopped = true; return false; }
+    }
+    return true;
+  };
+  Response resp;
+  std::string err;
+  bool ok = http_request(ep_, "GET", path, h, "", &resp, &err, timeout_, &sink);
+  if (stopped) return "";
+  if (!ok) return err.empty() ? "connection failed" : err;
+  if (resp.status != 200) return "status " + std::to_string(resp.status);
+  return "";
+}
+
 Reply FarmClient::submit(const Json& spec, const std::string& key) const {
   std::map<std::string, std::string> h;
   if (!key.empty()) h["Idempotency-Key"] = key;

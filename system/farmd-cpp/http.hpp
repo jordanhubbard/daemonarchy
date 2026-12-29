@@ -27,6 +27,9 @@ struct Response {
   // `body` is ignored when it is set. A file that cannot be opened answers 404.
   std::string body_file;
   std::map<std::string, std::string> headers;
+  // Server only: an open-ended body (Server-Sent Events). Headers are sent without Content-Length, then `stream` runs on the connection's thread and calls
+  // the writer it is given for each piece; the writer returns false when the peer is gone or did not read within the send timeout (30 s). `body` is ignored.
+  std::function<void(const std::function<bool(const std::string&)>&)> stream;
 };
 
 using Handler = std::function<Response(const Request&)>;

@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "config.hpp"
+#include "events.hpp"
 #include "pool.hpp"
 #include "pool_gate.hpp"
 #include "resources.hpp"
@@ -63,9 +64,9 @@ class Farm {
   // ---- API operations (throw ApiError) ----
   Json submit(const Client& c, const Json& body);
   Json list(const Client& c, const std::string& state, const std::string& label, int limit);
-  // Completion push (GET /v1/events): the tasks that reached a terminal state after sequence `after`, waiting up to `wait_s` seconds for one. after < 0 answers
-  // at once with the current sequence. {events:[{seq,id,state}], last:N, epoch:E}; a client that sees another epoch (a restart) must sweep its tasks once.
-  Json events(const Client& c, long long after, double wait_s, int limit);
+  // The event stream (events.hpp; docs/roadmap/farm-service.md, "Event stream"): GET /v1/events as JSON or SSE.
+  EventBus& bus() { return bus_; }
+  void set_node_name(const std::string& n) { bus_.set_node(n); }
   Json get(const Client& c, const std::string& id);
   Json update(const Client& c, const std::string& id, const Json& body);
   Json cancel(const Client& c, const std::string& id);
@@ -168,12 +169,12 @@ class Farm {
   std::set<std::string> accounted_;
   long long lease_expired_total_ = 0, adopted_total_ = 0, lost_total_ = 0;
   bool account(const TaskPtr& t);   // false when the task was already counted
-  struct Ev { long long seq; std::string id, state, client; };
-  std::mutex ev_mu_;
-  std::condition_variable ev_cv_;
-  std::deque<Ev> events_;           // the last terminal transitions, oldest first (a bounded ring)
-  long long ev_seq_ = 0;
-  std::string ev_epoch_;
+  EventBus bus_;
+  void publish_task(const char* type, const TaskPtr& t);
+  void publish_tick();               // node.status every 10 s, node.accepting and mesh.member on a change
+  double status_at_ = 0;
+  std::string accepting_seen_;
+  std::map<std::string, std::string> member_seen_;   // mesh member -> last state published
   std::atomic<bool> halt_{false};
   std::thread loop_;
   std::mutex save_mu_;
