@@ -162,6 +162,26 @@ std::vector<std::vector<std::string>> cut(const std::vector<std::string>& target
   return out;
 }
 
+std::vector<std::string> parse_targets_text(const std::string& text, const std::vector<std::string>& abis) {
+  std::vector<std::string> out;
+  size_t first = text.find_first_not_of(" \t\r\n");
+  if (first != std::string::npos && text[first] == '{') {
+    Json j;
+    std::string err;
+    if (Json::parse(text, &j, &err)) {
+      std::set<std::string> seen;
+      for (const auto& abi : abis)
+        for (const auto& t : j.get(abi).arr())
+          if (t.str().rfind("//", 0) == 0 && seen.insert(t.str()).second) out.push_back(t.str());
+    }
+    return out;
+  }
+  std::stringstream ss(text);
+  std::string l;
+  while (std::getline(ss, l)) { l = trim(l); if (!l.empty()) out.push_back(l); }
+  return out;
+}
+
 std::string build_script(const FarmConfig& c, const Profile& p, const Worker& w, const std::string& c12, const std::string& label, int idx, const std::string& abi,
                          const std::vector<std::string>& targets, const std::string& base, long long budget_mib) {
   std::string cache = !w.cache_url.empty() ? w.cache_url : c.cache_url;
@@ -172,6 +192,8 @@ std::string build_script(const FarmConfig& c, const Profile& p, const Worker& w,
   // farm.chunk_flags: extra Bazel flags for every chunk, e.g. --remote_download_minimal (a chunk's own outputs are not downloaded to a worker nobody reads them on:
   // inputs of an action that does run there still are) or --remote_cache_compression. Nothing is added by default.
   for (const auto& f : c.farm.get("chunk_flags").arr()) if (!f.str().empty()) flags.push_back(f.str());
+  // The worker's own bazel_flags (its farm-config entry, as `farm run` already passes them), last so they win: a cloud node's --remote_cache or --disk_cache.
+  for (const auto& f : w.bazel_flags) if (!f.empty()) flags.push_back(f);
   // The server is shut down when the chunk ends: each chunk has its own output root, and a Bazel server left idle keeps a JVM of a few GiB
   // resident for hours. Dozens of finished chunks exhausted the swap of a 31 GiB worker and the kernel began killing the servers that were working.
   auto d = dirs(c, w, c12);
@@ -715,15 +737,16 @@ int command(Env& env, const std::vector<std::string>& args) {
   if (!load_config(a.get("config"), &cfg, &err) || !load_profile(env.repo, &prof, &err)) { fprintf(stderr, "farmctl: %s\n", err.c_str()); return 1; }
   std::string commit;
   try { commit = resolve_commit(env, a.get("commit")); } catch (const std::exception& e) { fprintf(stderr, "farmctl: %s\n", e.what()); return 1; }
+  std::vector<std::string> abis;
+  { std::stringstream ss(a.get("abis", "amd64,aarch64")); std::string x; while (std::getline(ss, x, ',')) abis.push_back(x); }
   std::vector<std::string> targets;
   {
     std::ifstream f(a.get("targets"));
     if (!f) { fprintf(stderr, "farmctl: cannot read %s\n", a.get("targets").c_str()); return 1; }
-    std::string l;
-    while (std::getline(f, l)) { l = trim(l); if (!l.empty()) targets.push_back(l); }
+    std::stringstream buf;
+    buf << f.rdbuf();
+    targets = parse_targets_text(buf.str(), abis);
   }
-  std::vector<std::string> abis;
-  { std::stringstream ss(a.get("abis", "amd64,aarch64")); std::string x; while (std::getline(ss, x, ',')) abis.push_back(x); }
   size_t chunk = static_cast<size_t>(std::max(1, atoi(a.get("chunk", "100").c_str())));
   int retries = atoi(a.get("retries", "2").c_str());
   double poll = atof(a.get("poll", "15").c_str());

@@ -156,3 +156,9 @@ alias(name = "installer_image_amd64", actual = ":installer_image_amd64_base", ta
 
 # --- The aarch64 side: kernel, ZFS, loader.conf, mount points and installer_image_arm64_{base,desktop} (arm64.bzl) ---
 arm64_system()
+
+# Read by the docs tests (tests/inputs.bzl).
+exports_files(
+    ["checkouts.json", "current.json", "parity-1.5.1.json"],
+    visibility = ["//tests:__pkg__"],
+)

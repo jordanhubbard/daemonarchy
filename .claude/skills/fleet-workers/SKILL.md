@@ -39,7 +39,8 @@ The test user's password is the test-VM one: use these workers on a private netw
 
 ## Set up a FreeBSD worker
 
-1. Over ssh, install `packages` from the config with `pkg install` (as root or `sudo -n`).
+0. Root: `sudo -n` or `doas -n` must work for the ssh user. A stock FreeBSD EC2 image has neither: once, `ssh -tt EC2 'su root -c "pkg install -y doas && echo \"permit nopass :wheel\" > /usr/local/etc/doas.conf"'` (ec2-user is in `wheel`, the root password is empty). A small EBS root: resize it in the console, then `doas /etc/rc.d/growfs onestart` after checking `gpart show` (ZFS partition last, no swap on it). Details: `docs/fleet-runners.md`.
+1. Over ssh, install `packages` from the config with `pkg install` (as root, `sudo -n` or `doas -n`; about 85 s on EC2).
 2. Create `private_bin.directory` and the listed links. Tests run with a PATH that starts there.
 3. Find JAVA_HOME as the newest `/usr/local/openjdk*`. Bazel's JDK rule needs it on FreeBSD.
 4. Record host, OS release, CPU count, memory and `bazel --version`.
