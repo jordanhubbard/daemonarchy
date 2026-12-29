@@ -14,6 +14,9 @@ port(
     configure_args = [],
     info = ["automake", "automake-history"],
     make_args = [],
+    post_configure = [
+        "cd ${WRKSRC} && touch aclocal.m4 && sleep 1 && touch configure && sleep 1 && find . \\( -name Makefile.in -o -name config.h.in -o -name stamp-h.in \\) -exec touch {} +",  # automake's own rule runs its pre-inst-env aclocal; keep the shipped generated files
+    ],
     plist = "pkg-plist",
     plist_sub = {
         "BUILD_VERSION": "1.20",
