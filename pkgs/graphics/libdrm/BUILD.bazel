@@ -39,5 +39,5 @@ rm -rf "$TMPDIR"
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "2.4.134",
-    deps = ["//pkgs/devel/libpciaccess"],
+    deps = ["//pkgs/devel/libpciaccess", "//pkgs/devel/libz:root"],
 )

@@ -48,7 +48,7 @@ if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe mu
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "v1.5.7",
-    deps = ["//pkgs/shells/bash"],
+    deps = ["//pkgs/security/openssl:root", "//pkgs/shells/bash"],
 )
 
 nix_pkg(

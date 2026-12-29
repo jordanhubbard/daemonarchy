@@ -10,7 +10,6 @@ upstream_build(
     build_system = "custom",
     cmd = """
 set -eu
-PATH="/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"; export PATH
 OUT="$(cd "$STAGE_OUT" && pwd)"
 here="$(pwd)"
 W="$(mktemp -d "${TMPDIR:-/tmp}/libclc-build.XXXXXX")"

@@ -98,7 +98,7 @@ rm -rf "$TMPDIR"
     stratum = "app",
     visibility = ["//visibility:public"],
     version = "1.86.0",
-    deps = [
+    deps = ["//pkgs/devel/libz:root", 
         "//pkgs/devel/gettext-runtime:gettext-runtime",
         "//pkgs/devel/glib20:glib20_bootstrap",
         "//pkgs/devel/libffi:libffi",

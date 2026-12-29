@@ -110,7 +110,7 @@ A job whose workspace directory exists only on some workers needs `--exclude` fo
   (the kernel-reported uid, never a header) with a uid above 0, the task runs as that user: uid, primary gid and the account's
   supplementary groups (`getgrouplist`; root's group only if the account has it), `USER` and `LOGNAME` set, `HOME` the account's
   real home when it exists and belongs to it (otherwise the task's `work` directory), and the same minimal environment as any
-  task (`PATH`, `LANG`, `TMPDIR`, `FARMD_*`; nothing is inherited from farmd). The task directory is chowned to that user at
+  task (`PATH`, `LANG` and `LC_ALL` (both `C.UTF-8`), `TMPDIR`, `FARMD_*`; nothing is inherited from farmd). The task directory is chowned to that user at
   start and stays mode 0700, so another peer can neither read the output through the API (404, as before) nor open the files on
   disk; the state and `tasks` directories are 0711 (traverse only) whenever a node user or a submitter kind exists. Everyone else
   keeps the node's `run_as`: a TCP or token client, and a root peer (root is never used implicitly). If the node has no `run_as`

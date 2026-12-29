@@ -27,5 +27,5 @@ rm -rf "$TMPDIR"
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "1.23.6",
-    deps = ["//pkgs/multimedia/libde265", "//pkgs/multimedia/dav1d", "//pkgs/graphics/webp", "//pkgs/graphics/png", "//pkgs/devel/gettext-runtime"],
+    deps = ["//pkgs/devel/libz:root", "//pkgs/multimedia/libde265", "//pkgs/multimedia/dav1d", "//pkgs/graphics/webp", "//pkgs/graphics/png", "//pkgs/devel/gettext-runtime"],
 )

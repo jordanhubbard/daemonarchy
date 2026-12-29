@@ -51,6 +51,7 @@ if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe mu
     origin = "security/libretls",
     owner = "libretls",
     pname = "libretls",
+    deps = ["//pkgs/security/openssl:root"],
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "3.8.1",

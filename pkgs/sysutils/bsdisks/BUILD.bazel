@@ -23,7 +23,7 @@ cmake -S "$W/src" -B "$W/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_
 cmake --build "$W/b" -j"${JOBS:-4}" >"$W/build.log" 2>&1 || { tail -40 "$W/build.log"; exit 1; }
 DESTDIR="$OUT" cmake --install "$W/b" >"$W/install.log" 2>&1 || { tail -40 "$W/install.log"; exit 1; }
 """,
-    deps = [
+    deps = ["//pkgs/filesystems/libgeom:root", 
         "//pkgs/devel/qt6-base:qt6-base",
         "//pkgs/sysutils/polkit-qt-1:polkit-qt-1",
         "//pkgs/sysutils/polkit:polkit",

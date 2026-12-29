@@ -1,0 +1,71 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+# hermetic-cc and hermetic-audit: builds use their declared inputs only (docs/hermetic-builds.md). C++17, POSIX only, like farmd.
+COPTS = ["-std=c++17", "-Wall", "-Wextra"]
+
+_LINKOPTS = select({
+    "@platforms//os:freebsd": ["-lc++", "-lm"],
+    "//conditions:default": [],
+})
+
+cc_library(
+    name = "hcc",
+    srcs = ["hcc.cpp"],
+    hdrs = ["hcc.hpp"],
+    copts = COPTS,
+)
+
+cc_library(
+    name = "audit",
+    srcs = ["audit.cpp"],
+    hdrs = ["audit.hpp"],
+    copts = COPTS,
+    deps = [":hcc"],
+)
+
+# The compiler driver of upstream_build actions (cc, c++, ... are links to it); `hermetic-cc env` sets the action up.
+cc_binary(
+    name = "hermetic_cc",
+    srcs = ["hermetic_cc.cpp"],
+    copts = COPTS,
+    linkopts = _LINKOPTS,
+    deps = [":hcc"],
+)
+
+# The leak checker: a probe compile through the same rewrite, and the scan of a worker's libc++ tree.
+cc_binary(
+    name = "hermetic_audit",
+    srcs = ["hermetic_audit.cpp"],
+    copts = COPTS,
+    linkopts = _LINKOPTS,
+    deps = [":audit"],
+)
+
+cc_test(
+    name = "hcc_test",
+    srcs = ["hcc_test.cpp", "//system/farmd-cpp:testing.hpp"],
+    copts = COPTS,
+    linkopts = _LINKOPTS,
+    deps = [":audit", ":hcc"],
+)
+
+# The worker check, for `farmctl fleet submit ... bazel test //system/hermetic-cpp:worker_check` on a worker: the worker's
+# /usr/include/c++/v1 against the monorepo's manifest (stale files of an old installworld). The compile probe needs the action's
+# DA_HCC_* configuration and runs as `hermetic-audit probe` or in //build/tests/hermetic_probe. It tests the machine it runs on,
+# so it is manual and never cached.
+cc_test(
+    name = "worker_check",
+    srcs = ["worker_check.cpp"],
+    copts = COPTS,
+    data = ["//build/sysroot:manifest.txt", ":hermetic_audit"],
+    linkopts = _LINKOPTS,
+    tags = [
+        "exclusive",
+        "manual",
+        "no-cache",
+        "no-remote",
+    ],
+    deps = [":audit"],
+)

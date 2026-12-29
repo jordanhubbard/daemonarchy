@@ -1,3 +1,4 @@
+load("//build/rules:pkg_root.bzl", "pkg_root")
 load("//build:lib.bzl", "freebsd_lib")
 
 # lib/libbluetooth/Makefile, read by hand: LIB=bluetooth, SHLIB_MAJOR=4, SRCS=bluetooth.c dev.c hci.c, INCS=bluetooth.h,
@@ -19,3 +20,13 @@ exports_files([
     "bluetooth.3",
     "bluetooth.h",
 ])
+
+# libbluetooth.so for upstream_build packages that link it (omarchy): not in //build/sysroot:libs_upstream, so that adding it does not rebuild every package.
+pkg_root(
+    name = "root",
+    pname = "libbluetooth-root",
+    version = "4",
+    owner = "libbluetooth",
+    shared = {":libbluetooth.so.4": "libbluetooth.so.4"},
+    visibility = ["//visibility:public"],
+)

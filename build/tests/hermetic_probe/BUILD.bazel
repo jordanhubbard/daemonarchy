@@ -1,0 +1,49 @@
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+# Regression test of the hermetic upstream_build compiler (docs/hermetic-builds.md; //pkgs/graphics/hyprgraphics failed on one worker
+# because /usr/include/c++/v1/setjmp.h was left by an old installworld). The recipe makes its own stale libc++ tree and a stale
+# library directory, declares them the worker's (DA_HCC_DENY_EXTRA), and puts them everywhere a worker's login environment or a
+# build system would: CPLUS_INCLUDE_PATH, CPATH, LIBRARY_PATH, -I, -isystem, -L, -Wl,-rpath and cmake's flags. The configure and
+# the build succeed only if the compiler is hermetic-cc and ignores all of them. Run through a plain /usr/bin/c++ the same recipe
+# fails with the stale header's #error (shown on amd64-ubumeh-1 in the PR).
+#
+#   bazel build //build/tests/hermetic_probe:hermetic_probe      (a FreeBSD worker: cmake and ninja in /usr/local/bin)
+upstream_build(
+    name = "hermetic_probe",
+    build_system = "cmake",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "${CXX:-}" in */hcc.*/c++) ;; *) echo "hermetic_probe: CXX is '${CXX:-}', not the hermetic-cc shim" >&2; exit 1 ;; esac
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+S="$PWD/build/tests/hermetic_probe"
+P="$TMPDIR/stale"
+mkdir -p "$P/include/c++/v1" "$P/lib"
+for h in setjmp.h limits.h stdint.h locale.h; do
+    printf '#error "stale %s from an old installworld was read"\\n' "$h" > "$P/include/c++/v1/$h"
+done
+printf '#error "stale header was read"\\n' > "$P/include/stdint.h"
+export DA_HCC_DENY_EXTRA="$P"
+export CPLUS_INCLUDE_PATH="$P/include/c++/v1" CPATH="$P/include" C_INCLUDE_PATH="$P/include" LIBRARY_PATH="$P/lib"
+export DA_HCC_LOG="$TMPDIR/hcc.log"
+cmake -S "$S" -B "$TMPDIR/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \\
+    -DCMAKE_CXX_FLAGS="-I$P/include/c++/v1 -isystem $P/include -I/usr/local/include ${CPPFLAGS:-}" \\
+    -DCMAKE_EXE_LINKER_FLAGS="-L$P/lib -L/usr/local/lib -Wl,-rpath,$P/lib -Wl,-rpath,/usr/local/lib"
+cmake --build "$TMPDIR/b" -j "${JOBS:-4}"
+DESTDIR="$STAGE_OUT" cmake --install "$TMPDIR/b"
+# The stale options were handed to the compiler and removed: the log is the proof that the test saw them.
+grep -q "$P/include/c++/v1" "$TMPDIR/hcc.log" || { echo "hermetic_probe: no stale option reached hermetic-cc" >&2; exit 1; }
+rm -rf "$TMPDIR"
+""",
+    env = {"PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"},
+    origin = "build/tests/hermetic_probe",
+    owner = "desktop",
+    pname = "hermetic-probe",
+    srcs = glob(["*.txt", "*.cpp"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd"],
+    version = "1",
+)

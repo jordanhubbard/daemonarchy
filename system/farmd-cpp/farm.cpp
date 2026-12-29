@@ -1026,7 +1026,7 @@ void Farm::start_task(const TaskPtr& t) {
   std::vector<std::string> argv{"/bin/sh", "-c", "trap : TERM; \"$@\" & c=$!; wait $c; rc=$?; while kill -0 $c 2>/dev/null; do wait $c; rc=$?; done; echo $rc > \"$FARMD_EXIT_FILE\"; exit $rc", "farmd"};
   for (const auto& a : k.argv) argv.push_back(a);
   for (const auto& a : t->args) argv.push_back(a);
-  std::map<std::string, std::string> env{{"PATH", cfg_.env_path}, {"HOME", userhome.empty() ? d + "/work" : userhome}, {"TMPDIR", d + "/tmp"}, {"LANG", "C"},
+  std::map<std::string, std::string> env{{"PATH", cfg_.env_path}, {"HOME", userhome.empty() ? d + "/work" : userhome}, {"TMPDIR", d + "/tmp"}, {"LANG", "C.UTF-8"}, {"LC_ALL", "C.UTF-8"},
                                          {"FARMD_TASK_ID", t->id}, {"FARMD_OUT", d + "/out"}, {"FARMD_IN", d + "/in"}, {"FARMD_EXIT_FILE", d + "/exit"}};
   if (submitter) { env["USER"] = user; env["LOGNAME"] = user; }
   for (const auto& kv : k.env) env[kv.first] = kv.second;

@@ -47,6 +47,7 @@ if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe mu
     origin = "net/libsrtp2",
     owner = "libsrtp2",
     pname = "libsrtp2",
+    deps = ["//pkgs/security/openssl:root"],
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "v2.8.1",

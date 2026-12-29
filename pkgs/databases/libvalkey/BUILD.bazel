@@ -49,6 +49,7 @@ if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe mu
     origin = "databases/libvalkey",
     owner = "libvalkey",
     pname = "libvalkey",
+    deps = ["//pkgs/security/openssl:root"],
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "0.5.0",

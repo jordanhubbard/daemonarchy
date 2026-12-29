@@ -25,6 +25,7 @@ rm -rf "$TMPDIR"
     origin = "x11/xtrans",
     owner = "desktop",
     pname = "xtrans",
+    deps = ["//pkgs/devel/xorg-macros:pkg"],
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "1.6.0",

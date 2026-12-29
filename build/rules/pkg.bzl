@@ -4,7 +4,54 @@ Both daemonarchy_pkg (for native Bazel targets) and upstream_build (for fetched 
 such as CMake, Meson, Autotools, Cargo, Go, or PEP 517) emit the same PkgOutputInfo provider.
 """
 
-load(":providers.bzl", "KernelKbiInfo", "PkgOutputInfo", "STRATA", "SbomInfo")
+load(":providers.bzl", "BuildDepsInfo", "KernelKbiInfo", "PkgOutputInfo", "STRATA", "SbomInfo")
+
+# What a build must not read from the worker: the prefixes of hermetic-cc's deny list (system/hermetic-cpp/hcc.cpp) that cmake would
+# otherwise search by itself. cmake treats /usr/local as a system prefix on FreeBSD.
+_CMAKE_IGNORE = "/usr/local:/opt:/usr/X11R6:/usr/pkg"
+
+# Runs first in every hermetic recipe: sets up the compiler shims, the DA_HCC_* configuration and PATH/CC/CXX/CPP/CMAKE_TOOLCHAIN_FILE.
+_HERMETIC_PRELUDE = "eval \"$(\"$DA_HCC_TOOL\" env)\"\n"
+
+def _hermetic_env(ctx):
+    """(inputs, env) that confine the compiler of an upstream_build action to declared inputs (docs/hermetic-builds.md).
+
+    The compiler driver is hermetic-cc (system/hermetic-cpp), a program of this tree; the real compiler it runs is the worker's
+    /usr/bin/cc and c++ (pinned by //build/sysroot:fingerprint), or the clang built from this tree with --//build/sysroot:native_cc.
+    There is no opt-out and no fallback to the worker's headers or libraries.
+    It runs it with -nostdinc -nostdinc++ and the headers the C toolchain of cc_* rules uses (//build/toolchain: the sysroot's
+    libc++, compiler and base headers, and the generated overlay), and removes the worker's /usr/local, /usr/include and /usr/lib
+    from every -I, -L, -rpath and library operand.
+    """
+    root = ctx.file._sysroot_root.dirname
+    croot = ctx.file._compiler_root.dirname
+    inputs = list(ctx.files._sysroot_include) + list(ctx.files._compiler_include) + [ctx.file._sysroot_root, ctx.file._compiler_root, ctx.executable._hcc]
+    isystem = [croot + "/include", root + "/include"]
+    ov = ctx.file._overlay
+    inputs.append(ov)
+    isystem.append(ov.path)
+    env = {
+        "DA_HCC_TOOL": ctx.executable._hcc.path,
+        "DA_HCC_CXX_ISYSTEM": root + "/include/c++/v1",
+        "DA_HCC_ISYSTEM": ":".join(isystem),
+        "DA_HCC_IDIRAFTER": ":".join([root + "/include/" + d for d in ["infiniband", "edit", "rpcsvc", "dev/filemon"]] + [ov.path + "/rpcsvc"]),
+        "DA_HCC_CMAKE_IGNORE": _CMAKE_IGNORE,
+        "DA_HCC_REAL": "/usr/bin/cc",
+        "DA_HCC_REAL_CXX": "/usr/bin/c++",
+    }
+    native = [f for f in ctx.files._native if f.basename in ("clang", "ld.lld") or "/lib/" in f.path]
+    clang = [f for f in native if f.basename == "clang"]
+    lld = [f for f in native if f.basename == "ld.lld"]
+    if clang and lld:
+        inputs.extend(ctx.files._native)
+        env["DA_HCC_REAL"] = clang[0].path
+        env["DA_HCC_REAL_CXX"] = ""
+        env["DA_HCC_PREARGS"] = "--ld-path=" + lld[0].path
+        env["DA_HCC_LIBPATH"] = clang[0].dirname + "/../lib"
+    # Strict: libraries come from the staged libc and base libraries of //build/sysroot:libs and from deps, never the worker's /usr/lib.
+    inputs.append(ctx.file._libs)
+    env["DA_HCC_LINK_SYSROOT"] = ctx.file._libs.path
+    return inputs, env
 
 def _daemonarchy_pkg_impl(ctx):
     spec = ctx.actions.declare_file(ctx.label.name + ".stage.spec")
@@ -164,8 +211,11 @@ def _upstream_build_impl(ctx):
     stage = ctx.actions.declare_directory(ctx.label.name + ".stage")
     inputs = list(ctx.files.srcs)
     dep_roots = []
+    closure = []  # BuildDepsInfo of the deps: their dependencies' roots, for the pkg-config files only
     for d in ctx.attr.deps:
         info = d[PkgOutputInfo]
+        if BuildDepsInfo in d:
+            closure.append(d[BuildDepsInfo].roots)
         if info.root:
             dep_roots.append(info.root)
             inputs.append(info.root)
@@ -179,10 +229,17 @@ def _upstream_build_impl(ctx):
             tool_roots.append(info.root)
             inputs.append(info.root)
 
+    hermetic_inputs, hermetic_env = _hermetic_env(ctx)
+    inputs.extend(hermetic_inputs)
     env = dict(ctx.attr.env)
+    env.update(hermetic_env)
     env["STAGE_OUT"] = stage.path
     env["PREFIX"] = ctx.attr.prefix
     env["DEP_ROOTS"] = ":".join([r.path for r in dep_roots])
+    closure_roots = depset(direct = dep_roots, transitive = closure)
+    pc_only = [r for r in closure_roots.to_list() if r not in dep_roots]
+    inputs.extend(pc_only)
+    env["PC_ROOTS"] = ":".join([r.path for r in pc_only])
     env["TOOL_ROOTS"] = ":".join([r.path for r in tool_roots])
     srcs_joined = " ".join([f.path for f in ctx.files.srcs])
     env["SRCS"] = srcs_joined if len(srcs_joined) < 100000 else ""  # a reference component (boost) has too many files for one environment variable
@@ -192,7 +249,8 @@ def _upstream_build_impl(ctx):
         outputs = [stage],
         mnemonic = "UpstreamBuild",
         progress_message = "Building upstream package %s (%s)" % (ctx.attr.pname, ctx.attr.build_system),
-        command = "set -eu\nmkdir -p \"$STAGE_OUT\"\n" + _tool_prologue(ctx) + ctx.attr.cmd,
+        # The tool prologue (PATH of the tool roots and the base system) first, then hermetic-cc, which puts its cc/c++/cpp shims in front.
+        command = "set -eu\nmkdir -p \"$STAGE_OUT\"\n" + _tool_prologue(ctx) + _HERMETIC_PRELUDE + ctx.attr.cmd,
         env = env,
         execution_requirements = {"requires-network": "0"},
     )
@@ -204,6 +262,7 @@ def _upstream_build_impl(ctx):
     origin = ctx.attr.origin or ctx.label.package or ctx.label.name
     return [
         DefaultInfo(files = depset([stage])),
+        BuildDepsInfo(roots = depset(direct = [stage], transitive = [closure_roots])),
         PkgOutputInfo(
             pname = ctx.attr.pname,
             version = ctx.attr.version,
@@ -246,6 +305,14 @@ _UPSTREAM_ATTRS = {
         "sbom_deps": attr.label_list(providers = [SbomInfo]),
         "aliases": attr.string_list(),
         "license_perms": attr.string_list(doc = "LICENSE_PERMS words of the port; see daemonarchy_pkg."),
+        "_hcc": attr.label(default = "//system/hermetic-cpp:hermetic_cc", executable = True, cfg = "exec"),
+        "_sysroot_include": attr.label(default = "//build/sysroot:include"),
+        "_sysroot_root": attr.label(default = "//build/sysroot:root", allow_single_file = True),
+        "_compiler_include": attr.label(default = "//build/sysroot:compiler_include"),
+        "_compiler_root": attr.label(default = "//build/sysroot:compiler_root", allow_single_file = True),
+        "_overlay": attr.label(default = "//build/sysroot:overlay", allow_single_file = True),
+        "_libs": attr.label(default = "//build/sysroot:libs_upstream", allow_single_file = True),
+        "_native": attr.label(default = "//build/toolchain:native_files"),
 }
 
 # upstream_build: the recipe's PATH holds the monorepo build tools (BUILDTOOLS: cmake, meson, ninja, gmake, pkgconf and the python meson

@@ -24,6 +24,7 @@ rm -rf "$TMPDIR"
     origin = "graphics/webp",
     owner = "desktop",
     pname = "webp",
+    deps = ["//pkgs/devel/libz:root"],
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "1.6.0",
