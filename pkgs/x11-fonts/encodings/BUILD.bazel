@@ -54,7 +54,8 @@ if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe mu
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "1.1.0",
-    deps = ["//pkgs/x11-fonts/bdftopcf:bdftopcf", "//pkgs/x11/xorgproto:xorgproto", "//pkgs/x11-fonts/libXfont2:libXfont2", "//pkgs/x11/xtrans:xtrans", "//pkgs/x11-fonts/libfontenc:libfontenc", "//pkgs/print/freetype2:freetype2", "//pkgs/graphics/png:png", "//pkgs/devel/libz:root", "//pkgs/x11-fonts/mkfontscale:mkfontscale"],
+    deps = ["//pkgs/x11-fonts/bdftopcf:bdftopcf", "//pkgs/x11/xorgproto:xorgproto", "//pkgs/x11-fonts/libXfont2:libXfont2", "//pkgs/x11/xtrans:xtrans", "//pkgs/x11-fonts/libfontenc:libfontenc", "//pkgs/print/freetype2:freetype2", "//pkgs/graphics/png:png", "//pkgs/devel/libz:root", "//pkgs/devel/xorg-macros:xorg-macros"],
+    tools = ["//pkgs/x11-fonts/mkfontscale:mkfontscale", "//pkgs/x11-fonts/libfontenc:libfontenc", "//pkgs/print/freetype2:freetype2", "//pkgs/graphics/png:png", "//pkgs/devel/libz:root"],  # mkfontscale runs at build time: a tool, with its libraries
 )
 
 nix_pkg(
