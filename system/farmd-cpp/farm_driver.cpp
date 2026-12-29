@@ -230,17 +230,22 @@ class RealEnv : public Env {
       auto stopped = [&] { std::lock_guard<std::mutex> l(st->mu); return st->stop; };
       auto note = [&](const std::string& what) { std::lock_guard<std::mutex> l(st->mu); st->finished.insert(name + "/" + what); st->cv.notify_all(); };
       while (!stopped()) {
-        Reply e = FarmClient(ep, "", 40).events(last, 25);
+        double t0 = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        // The event stream of the worker's farmd (docs/roadmap/farm-service.md): a finished task names the task, a gap or a changed epoch asks about all of
+        // them, and a change of the admission level or a drain only wakes the driver (its room changed).
+        std::string why = FarmClient(ep, "", 45).follow_events(last, "task.finished,node.accepting,node.drain", [&](const std::string& type, long long id, const Json& d) {
+          if (stopped()) return false;
+          if (type == "hello") { if (d.get("epoch").str() != epoch) { epoch = d.get("epoch").str(); note("*"); } return true; }
+          if (type == "stream.gap") { note("*"); return true; }
+          if (id > last) last = id;
+          if (type == "task.finished") note(d.get("data").get("id").str());
+          else note("~");
+          return true;
+        });
         if (stopped()) break;
-        if (!e.ok() || !e.body.has("last")) {   // unreachable or restarting: ask about all of its tasks, and try again shortly
-          note("*");
-          std::unique_lock<std::mutex> l(st->mu);
-          st->cv.wait_for(l, std::chrono::seconds(3), [&] { return st->stop; });
-          continue;
-        }
-        if (e.body.get("epoch").str() != epoch) { epoch = e.body.get("epoch").str(); last = e.body.get("last").as_int(); note("*"); continue; }   // restarted
-        for (const Json& ev : e.body.get("events").arr()) { last = std::max(last, ev.get("seq").as_int()); note(ev.get("id").str()); }
-        last = std::max(last, e.body.get("last").as_int());
+        if (!why.empty()) note("*");   // unreachable or restarting: ask about all of its tasks
+        double t1 = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        if (!why.empty() || t1 - t0 < 1) { std::unique_lock<std::mutex> l(st->mu); st->cv.wait_for(l, std::chrono::seconds(3), [&] { return st->stop; }); }
       }
     }).detach();
   }

@@ -224,6 +224,12 @@ Farm::Farm(const Config& cfg, UtilFn util, ClockFn clock)
       return o == PoolGate::Out::Start ? 0 : o == PoolGate::Out::Defer ? 1 : 2;
     });
   }
+  {
+    char hn[256] = {0};
+    gethostname(hn, sizeof hn - 1);
+    bus_.set_node(hn);
+    bus_.set_hello(Json(Json::Obj{{"version", Json(std::string(kVersion))}, {"features", Json(Json::Arr{Json("events"), Json("events-sse")})}}));
+  }
   recover();
   maint_ = std::thread([this] { maintenance(); });
   state_size();   // first measurement
@@ -311,12 +317,7 @@ void Farm::maintenance() {
 
 void Farm::save(const TaskPtr& t) {
   if (t->terminal()) {
-    if (account(t)) {   // the first time this task is seen finished: announce it to the clients waiting on GET /v1/events
-      std::lock_guard<std::mutex> eg(ev_mu_);
-      events_.push_back({++ev_seq_, t->id, t->state, t->client});
-      if (events_.size() > 4096) events_.pop_front();
-      ev_cv_.notify_all();
-    }
+    if (account(t)) publish_task("task.finished", t);   // the first time this task is seen finished
     if (pool_gate_) pool_gate_->finished(t);
   }
   std::lock_guard<std::mutex> g(save_mu_);  // saves come from request, scheduler and waiter threads
@@ -599,27 +600,61 @@ Json Farm::submit(const Client& c, const Json& body) {
   tasks_[t->id] = t;
   ++submitted_;
   log_event("task.submitted", Json(Json::Obj{{"task", t->id}, {"client", c.name}, {"kind", kind}, {"priority", t->priority}}));
+  publish_task("task.queued", t);
   pump();
   return public_view(t);
 }
 
-Json Farm::events(const Client& c, long long after, double wait_s, int limit) {
-  std::unique_lock<std::mutex> l(ev_mu_);
-  if (ev_epoch_.empty()) ev_epoch_ = std::to_string(static_cast<long long>(getpid())) + "-" + std::to_string(static_cast<long long>(time(nullptr)));
-  if (after >= 0 && wait_s > 0 && ev_seq_ <= after) ev_cv_.wait_for(l, std::chrono::duration<double>(std::min(wait_s, 60.0)), [&] { return ev_seq_ > after || halt_.load(); });
-  Json arr = Json::array();
-  if (after >= 0) {
-    for (const Ev& e : events_) {
-      if (e.seq <= after || (e.client != c.name && !c.admin())) continue;
-      if (static_cast<int>(arr.arr().size()) >= limit) break;
-      arr.push(Json(Json::Obj{{"seq", Json(e.seq)}, {"id", Json(e.id)}, {"state", Json(e.state)}}));
+void Farm::publish_task(const char* type, const TaskPtr& t) {
+  Json labels = Json::object();
+  for (const auto& kv : t->labels) labels[kv.first] = kv.second;
+  Json d = Json::object();
+  d["id"] = t->id; d["kind"] = t->kind; d["labels"] = labels; d["created"] = t->created;
+  std::string ty = type;
+  if (ty == "task.queued") {
+    d["state"] = "queued"; d["priority"] = static_cast<long long>(t->priority);
+    d["resources"] = Json(Json::Obj{{"cpu_seconds", Json(t->res.cpu_seconds)}, {"mem_bytes", Json(t->res.mem_bytes)}, {"disk_bytes", Json(t->res.disk_bytes)}, {"wall_seconds", Json(t->res.wall_seconds)}});
+  } else if (ty == "task.started") {
+    d["pid"] = static_cast<long long>(t->pid);
+  } else {
+    d["state"] = t->state; d["exit_code"] = static_cast<long long>(t->exit_code); d["error"] = t->error;
+    d["wall_seconds"] = t->started > 0 && t->finished >= t->started ? t->finished - t->started : 0.0;
+  }
+  bus_.publish(ty, t->client, d);
+}
+
+// Once a tick: a status sample every 10 s (and at once when the admission level changes), mesh membership changes.
+void Farm::publish_tick() {
+  double n = clock_();
+  std::string acc = sched_.accepting();
+  bool changed = !accepting_seen_.empty() && acc != accepting_seen_;
+  if (changed) bus_.publish("node.accepting", "", Json(Json::Obj{{"from", Json(accepting_seen_)}, {"to", Json(acc)}, {"utilization", util_().to_json()}}));
+  accepting_seen_ = acc;
+  if (changed || n - status_at_ >= 10) {
+    status_at_ = n;
+    Json st = status();
+    Json d = Json::object();
+    d["accepting"] = st.get("accepting"); d["draining"] = sched_.draining(); d["running"] = st.get("running"); d["max_running"] = st.get("max_running");
+    d["backlog"] = st.get("backlog"); d["utilization"] = st.get("utilization");
+    bus_.publish("node.status", "", d);
+  }
+  if (mesh_) {
+    Json ms = mesh_->members();
+    std::set<std::string> now;
+    for (const Json& m : ms.get("members").arr()) {
+      std::string name = m.get("name").str(), st = m.get("state").str();
+      now.insert(name);
+      auto it = member_seen_.find(name);
+      std::string from = it == member_seen_.end() ? "unknown" : it->second;
+      if (from != st) bus_.publish("mesh.member", "", Json(Json::Obj{{"name", Json(name)}, {"endpoint", Json(m.get("endpoint").str())}, {"from", Json(from)}, {"to", Json(st)}}));
+      member_seen_[name] = st;
+    }
+    for (auto it = member_seen_.begin(); it != member_seen_.end();) {
+      if (now.count(it->first)) { ++it; continue; }
+      bus_.publish("mesh.member", "", Json(Json::Obj{{"name", Json(it->first)}, {"endpoint", Json("")}, {"from", Json(it->second)}, {"to", Json("gone")}}));
+      it = member_seen_.erase(it);
     }
   }
-  Json o = Json::object();
-  o["events"] = arr;
-  o["last"] = ev_seq_;
-  o["epoch"] = ev_epoch_;
-  return o;
 }
 
 Json Farm::list(const Client& c, const std::string& state, const std::string& label, int limit) {
@@ -804,7 +839,7 @@ Json Farm::capabilities(const Client& c) {
   o["api_versions"] = Json(Json::Arr{Json(1)});
   Json feat = Json::array();
   for (const char* f : {"tasks", "priority", "backlog", "cancel", "artifacts", "logs", "idempotency-key", "leases", "drain", "metrics", "openapi",
-                        "readiness", "adopt-on-restart", "events"})
+                        "readiness", "adopt-on-restart", "events", "events-sse"})
     feat.push(f);
   if (mesh_) feat.push("mesh");
   feat.push("srcsync");   // POST /v1/srcsync/assemble, /v1/srcsync/gc, GET /v1/srcsync/jobs/<id>
@@ -825,6 +860,7 @@ Json Farm::capabilities(const Client& c) {
   uname(&u);
   o["os"] = u.sysname; o["os_release"] = u.release;
   o["arch"] = strcmp(u.machine, "arm64") == 0 ? "aarch64" : u.machine;
+  o["abi"] = (strcmp(u.machine, "x86_64") == 0 || strcmp(u.machine, "amd64") == 0) ? "amd64" : (strcmp(u.machine, "arm64") == 0 || strcmp(u.machine, "aarch64") == 0) ? "aarch64" : u.machine;   // the ABI names of the farm (--abis, the platforms)
   o["node"] = cfg_.node;
   auto lim = [](const Limits& L) {
     Json l = Json::object();
@@ -919,6 +955,7 @@ Json Farm::storage() {
 Json Farm::drain(bool on) {
   sched_.set_draining(on);
   log_event("drain", Json(Json::Obj{{"on", on}}));
+  bus_.publish("node.drain", "", Json(Json::Obj{{"draining", Json(on)}}));
   Json o = Json::object();
   o["draining"] = on; o["running"] = static_cast<long long>(sched_.running_count());
   return o;
@@ -1129,6 +1166,7 @@ void Farm::start_task(const TaskPtr& t) {
   rt->pid = pid;
   rt_[t->id] = rt;
   log_event("task.started", Json(Json::Obj{{"task", t->id}, {"pid", pid}}));
+  publish_task("task.started", t);
   spawn_waiter(t, rt);
 }
 
@@ -1254,6 +1292,7 @@ void Farm::tick() {
   res_.sample();
   expire_leases();
   pump();
+  publish_tick();
   double n = clock_();
   if (n - last_gc_ >= static_cast<double>(cfg_.gc_interval)) {   // the walk runs on the maintenance thread: the loop must keep ticking on a slow disk
     last_gc_ = n;
@@ -1311,7 +1350,7 @@ void Farm::start_loop() {
 
 void Farm::shutdown() {
   if (halt_.exchange(true)) return;
-  { std::lock_guard<std::mutex> eg(ev_mu_); ev_cv_.notify_all(); }   // wake the GET /v1/events long-polls
+  bus_.shutdown();   // ends the event streams and long-polls
   if (loop_.joinable()) loop_.join();
   { std::lock_guard<std::mutex> g(maint_mu_); }
   maint_cv_.notify_all();

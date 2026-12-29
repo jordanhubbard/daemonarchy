@@ -18,6 +18,7 @@ cc_library(
         "client.cpp",
         "config.cpp",
         "config_file.cpp",
+        "events.cpp",
         "farm.cpp",
         "farm_driver.cpp",
         "farm_exec.cpp",
@@ -63,6 +64,7 @@ cc_library(
         "client.hpp",
         "config.hpp",
         "config_file.hpp",
+        "events.hpp",
         "farm.hpp",
         "farm_args.hpp",
         "farm_driver.hpp",
@@ -195,6 +197,13 @@ cc_test(
     srcs = ["api_test.cpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
     size = "medium",
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "events_test",
+    srcs = ["events_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
     deps = [":farmd_core"],
 )
 
