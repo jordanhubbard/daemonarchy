@@ -39,5 +39,5 @@ rm -rf "$TMPDIR"
     srcs = ["@source_refs//:pkgs_x11_fonts_libfontenc_archive", "//build/rules:dep_env.sh"],
     stratum = "app",
     version = "1.1.9",
-    deps = ["//pkgs/devel/xorg-macros:pkg", "//pkgs/x11/xorgproto:xorgproto"],
+    deps = ["//pkgs/devel/xorg-macros:xorg-macros", "//pkgs/x11/xorgproto:xorgproto"],
 )
