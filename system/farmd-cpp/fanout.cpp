@@ -410,6 +410,18 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
         ck->state = "failed";
         ck->failed = failed.empty() ? std::vector<std::string>{"(see log)"} : failed;
         ck->failed_labels = failed_labels(text, ck->targets);
+        if (!feed && !pl && !ck->failed_labels.empty() && ck->failed_labels.size() < ck->targets.size()) {
+          // With --keep_going the rest of the chunk built: only the labels the log names failed. The others go back as a new chunk (cache hits, so
+          // cheap) instead of being reported failed with them, and this chunk is left holding just the failed ones.
+          std::set<std::string> bad(ck->failed_labels.begin(), ck->failed_labels.end());
+          Chunk rest;
+          rest.idx = next_idx[ck->abi]++; rest.abi = ck->abi; rest.priority = ck->priority;
+          for (const auto& t : ck->targets) if (!bad.count(t)) rest.targets.push_back(t);
+          ck->targets = ck->failed_labels;
+          store.push_back(rest);
+          register_chunk(&store.back());
+          queue.push_back(&store.back());
+        }
         env.log(fmt("chunk %d/%s FAILED on %s: %s", ck->idx, ck->abi.c_str(), w->name.c_str(), head(join(ck->failed, ", "), 120).c_str()));
         report(false, false, Json(Json::Obj{{"worker", Json(w->name)}, {"task", Json(ck->tid)}, {"failed", Json(static_cast<long long>(ck->failed.size()))}}));
         if (feed) feed->done(*ck);
@@ -646,7 +658,11 @@ std::vector<std::string> failed_labels(const std::string& log, const std::vector
     for (std::sregex_iterator it(line.begin(), line.end(), label), end; it != end; ++it) {
       std::string l = it->str();
       while (!l.empty() && (l.back() == '.' || l.back() == ',' || l.back() == ':')) l.pop_back();
-      if ((among.empty() || mine.count(l)) && seen.insert(l).second) out.push_back(l);
+      if (among.empty() || mine.count(l)) { if (seen.insert(l).second) out.push_back(l); continue; }
+      // A package's build failed (the label in the line is its upstream_build, e.g. //pkgs/audio/lame:lame): the targets of the chunk in that
+      // package (//pkgs/audio/lame:lame_nix) are the ones that failed.
+      std::string pkg = l.substr(0, l.find(':'));
+      for (const auto& t : among) if (t.compare(0, pkg.size() + 1, pkg + ":") == 0 && seen.insert(t).second) out.push_back(t);
     }
   }
   return out;
