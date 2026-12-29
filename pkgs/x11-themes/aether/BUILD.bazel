@@ -5,12 +5,10 @@ package(default_visibility = ["//visibility:public"])
 exports_files(["SOURCE.json"])
 
 # aether 4.30.0 (omacom/aether, Wails v2 + Svelte): desktop theming application.  Reference component: SOURCE.json here, the tree, the
-# go.sum modules (go_modcache) and the frontend npm cache (a sha256-pinned release asset, extra_archives) from build/fetch/source_ref.bzl.
+# go.sum modules (go_modcache) and the frontend's npm packages (npm_lock, by the lock file's integrity) from build/fetch/source_ref.bzl.
 # The build runs `go mod vendor` from the module cache, applies the Wails FreeBSD patches (vendor-patches/) and copies the Linux files
-# of Wails under FreeBSD names, installs the prebuilt frontend/dist, then `go build -tags desktop,production,webkit2_41`
-# with cgo against the in-tree GTK 3 and WebKitGTK 4.1.  The frontend is not built here: rolldown, lightningcss and tailwind oxide have no
-# FreeBSD arm64 native binding, and the Vite output is architecture-independent JS/CSS, so it is built once on amd64 and shipped by hash;
-# the same asset is used on both ABIs.  Staged as /usr/bin/aether with the desktop files and icons.
+# of Wails under FreeBSD names, builds the frontend (Vite 8 on node, with rolldown, tailwind oxide and lightningcss built from source), then `go build -tags desktop,production,webkit2_41`
+# with cgo against the in-tree GTK 3 and WebKitGTK 4.1.  Staged as /usr/bin/aether with the desktop files and icons.
 alias(
     name = "archive",
     actual = "@source_refs//:pkgs_x11_themes_aether_archive",
@@ -21,9 +19,11 @@ upstream_build(
     build_system = "custom",
     cmd = """
 set -eu
-PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"; export PATH
 OUT="$(cd "$STAGE_OUT" && pwd)"
 here="$(pwd)"
+# the tool roots are relative to the execroot and the recipe changes directory: make them absolute
+TOOL_ROOTS="$(echo "$TOOL_ROOTS" | tr ':' ' ' | { r=""; while read -r l; do for d in $l; do case "$d" in /*) ;; *) d="$here/$d" ;; esac; r="$r:$d"; done; done; echo "${r#:}"; })"
+export TOOL_ROOTS
 W="$(mktemp -d "${TMPDIR:-/tmp}/aether-build.XXXXXX")"
 trap 'rm -rf "$W"' EXIT
 export TMPDIR="$W"
@@ -49,9 +49,29 @@ V=vendor/github.com/wailsapp/wails/v2
 for f in internal/frontend/desktop/desktop_linux.go pkg/assetserver/webview/request_linux.go pkg/assetserver/webview/responsewriter_linux.go pkg/runtime/signal_linux.go; do
   cp "$V/$f" "$V/$(echo "$f" | sed 's/_linux/_freebsd/')"
 done
-# the frontend (Svelte + Vite) is embedded with go:embed; frontend/dist is not committed upstream, so the prebuilt, sha256-pinned one is used
-rm -rf frontend/dist
-cp -R "$W/assets/frontend-dist" frontend/dist
+# the frontend (Svelte + Vite 8) is embedded with go:embed and frontend/dist is not committed upstream, so it is built here: the npm packages
+# of the lock file are in $W/npm (fetched by integrity), and the native bindings of rolldown, tailwind oxide and lightningcss are the ones
+# built from source by the monorepo (tools), put where the packages' loaders look.  node is the worker's (/usr/local/bin/node, a named exception: docs/roadmap/release-prebuilt-exceptions-20261226.md).
+case "$(uname -m)" in amd64|x86_64) NA=x64 ;; *) NA=arm64 ;; esac
+NM="$W/npm/node_modules"
+native() {  # PKG-DIR NAME VERSION MAIN SOURCE-PKG SOURCE-FILE
+  src=""
+  for d in $(echo "$TOOL_ROOTS" | tr ':' ' '); do
+    [ -f "$d/usr/share/node-native/$5/$6" ] && src="$d/usr/share/node-native/$5/$6"
+  done
+  [ -n "$src" ] || { echo "no native binding $5" >&2; exit 1; }
+  mkdir -p "$NM/$1"
+  cp "$src" "$NM/$1/$4"
+  printf '{"name":"%s","version":"%s","main":"%s","os":["freebsd"]}\n' "$2" "$3" "$4" > "$NM/$1/package.json"
+}
+native "@rolldown/binding-freebsd-$NA" "@rolldown/binding-freebsd-$NA" 1.2.7 "rolldown-binding.freebsd-$NA.node" rolldown-binding rolldown-binding.node
+native "@tailwindcss/oxide-freebsd-$NA" "@tailwindcss/oxide-freebsd-$NA" 4.2.4 "tailwindcss-oxide.freebsd-$NA.node" tailwindcss-oxide tailwindcss-oxide.node
+native "lightningcss-freebsd-$NA" "lightningcss-freebsd-$NA" 1.32.0 "lightningcss.freebsd-$NA.node" lightningcss-node lightningcss.node
+native "vite/node_modules/lightningcss-freebsd-$NA" "lightningcss-freebsd-$NA" 1.33.0 "lightningcss.freebsd-$NA.node" lightningcss-node-vite lightningcss.node
+rm -rf frontend/dist frontend/node_modules
+cp -R "$NM" frontend/node_modules
+( cd frontend && HOME="$W" npm_config_update_notifier=false /usr/local/bin/node node_modules/vite/bin/vite.js build >"$W/vite.log" 2>&1 ) || { tail -40 "$W/vite.log"; exit 1; }
+[ -f frontend/dist/index.html ] || { echo "vite produced no frontend/dist/index.html" >&2; exit 1; }
 GOFLAGS="-mod=vendor" "$GOROOT/bin/go" build -trimpath -tags desktop,production,webkit2_41 -ldflags "-s -w -X aether/cli.Version=4.30.0 -extldflags=-fuse-ld=lld" -o "$W/aether" . >"$W/build.log" 2>&1 || { tail -40 "$W/build.log"; exit 1; }
 install -d "$OUT/usr/bin" "$OUT/usr/share/applications" "$OUT/usr/share/pixmaps" "$OUT/usr/share/icons/hicolor/512x512/apps" "$OUT/usr/share/doc/aether"
 install -m 0555 "$W/aether" "$OUT/usr/bin/aether"
@@ -66,6 +86,6 @@ install -m 0444 README.md "$OUT/usr/share/doc/aether/"
     pname = "aether",
     srcs = [":archive", "//build/rules:dep_env.sh"] + glob(["vendor-patches/*"]),
     stratum = "app",
-    tools = ["//pkgs/lang/go:go"],
+    tools = ["//pkgs/lang/go:go", "//pkgs/devel/rolldown-binding", "//pkgs/devel/tailwindcss-oxide", "//pkgs/devel/lightningcss-node", "//pkgs/devel/lightningcss-node-vite"],
     version = "4.30.0",
 )

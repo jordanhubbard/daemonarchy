@@ -12,8 +12,8 @@ compiles the few srcref sources once with the host C++ compiler (`c++`, which th
 The only host tools a fetch uses are that compiler, patch(1) and, for git kinds, git; tar(1) for bazel_archive and zig_deps as before.
 """
 
-def _run(rctx, argv, what, timeout = 7200):
-    res = rctx.execute([str(a) for a in argv], timeout = timeout)
+def _run(rctx, argv, what, timeout = 7200, env = {}):
+    res = rctx.execute([str(a) for a in argv], timeout = timeout, environment = env)
     if res.return_code != 0:
         fail("source_ref %s: %s failed:\n%s%s" % (rctx.name, what, res.stdout, res.stderr))
     return res.stdout.strip()
@@ -31,7 +31,15 @@ def _acquire(rctx, tool, meta):
             _run(rctx, [tool, "unlz", archive, "dl/archive.tar"], "lzip decode")
             archive = "dl/archive.tar"
             typ = "tar"
-        rctx.extract(archive, output = "tree", stripPrefix = meta.get("strip_prefix", ""), type = typ)
+        if meta.get("tar_extract"):
+            # tar(1) keeps file names as bytes; Bazel's extractor (Java) cannot create a name that is not valid UTF-8 (the Go tree's
+            # test/fixedbugs/issue27836.dir), the pax headers carry the name in UTF-8, which bsdtar writes only in a UTF-8 locale.
+            prefix = meta.get("strip_prefix", "")
+            strip = len([p for p in prefix.split("/") if p]) if prefix else 0
+            rctx.execute(["mkdir", "-p", "tree"])
+            _run(rctx, [rctx.which("tar"), "-xf", archive, "-C", "tree", "--strip-components=%d" % strip], "tar extract", 3600, {"LC_ALL": "C.UTF-8"})
+        else:
+            rctx.extract(archive, output = "tree", stripPrefix = meta.get("strip_prefix", ""), type = typ)
         rctx.delete("dl")
     elif kind == "file":
         # a single file pinned by sha256 and kept as it is (a vendor's self-extracting archive), as tree/<name>
@@ -145,6 +153,30 @@ def _ref_impl(rctx):
         # build runs with GOPROXY=file://.../modcache GOFLAGS=-mod=mod GONOSUMDB=* and no network.
         _go_modcache(rctx, tool)
         members.append("modcache")
+    if meta.get("npm_lock"):
+        # "npm_lock": path in the tree of a package-lock.json.  Every non-optional package of it is fetched from its "resolved" URL by the lock
+        # file's own "integrity" (sha512) and unpacked where npm ci would put it, npm/node_modules/...; the build needs no registry and no npm.
+        # Optional packages are the platform-specific prebuilt binaries (os/cpu), which are never fetched: the native code is built from source
+        # (build/rules/node_native.bzl) and supplied by the component that needs it.
+        lockfile = json.decode(rctx.read("tree/" + meta["npm_lock"]))
+        todo = []
+        for key, pkg in lockfile["packages"].items():
+            if key == "" or pkg.get("link") or pkg.get("optional"):
+                continue
+            if not pkg.get("resolved") or not pkg.get("integrity"):
+                fail("source_ref %s: package-lock entry %s has no resolved URL or integrity" % (rctx.name, key))
+            todo.append((key, pkg))
+        pending = []
+        for i, kp in enumerate(todo):
+            pending.append(rctx.download(url = kp[1]["resolved"], output = "npmdl/%d.tgz" % i, integrity = kp[1]["integrity"], block = False))
+        for p in pending:
+            p.wait()
+        for i, kp in enumerate(todo):
+            # the top directory of an npm tarball is usually "package" but not always (chai's is "chai"): strip whichever it is
+            rctx.execute(["mkdir", "-p", "npm/" + kp[0]])
+            _run(rctx, [rctx.which("tar"), "-xzf", "npmdl/%d.tgz" % i, "-C", "npm/" + kp[0], "--strip-components=1"], "npm extract " + kp[0], 600, {"LC_ALL": "C.UTF-8"})
+        rctx.delete("npmdl")
+        members.append("npm")
     if meta.get("extra_archives"):
         # "extra_archives": [{url, sha256, dir}]: release assets pinned by sha256 and unpacked into assets/<dir> (for example a frontend npm cache
         # that cannot be derived from the tree).

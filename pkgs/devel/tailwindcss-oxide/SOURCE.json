@@ -1,0 +1,15 @@
+{
+ "kind": "tarball",
+ "url": "https://github.com/tailwindlabs/tailwindcss/archive/refs/tags/v4.2.4.tar.gz",
+ "sha256": "dd801ea1793e3ebf32d0ca76c8ee3df3dbb46e0952225c8ac32a6229aa0c5127",
+ "strip_prefix": "tailwindcss-4.2.4",
+ "version": "4.2.4",
+ "license": "MIT",
+ "origin": "devel/tailwindcss-oxide",
+ "patch_strip": 0,
+ "patches": [],
+ "result_digest": "57a933940dd1f7329e702af7cc375ea6e4dd541a6a18122b40b365a1493fbe26",
+ "bazel_archive": true,
+ "cargo_vendor": true,
+ "note": "native binding of an npm frontend dependency, built from source (build/rules/node_native.bzl); crates by Cargo.lock checksum (build/fetch/source_ref.bzl, cargo_vendor). No prebuilt binding is fetched."
+}

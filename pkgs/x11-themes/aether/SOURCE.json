@@ -15,13 +15,6 @@
  "result_digest": "5ae3cd319f6586489057072f17591cda0631bc55ea8899ded344c3707c6421c2",
  "bazel_archive": true,
  "go_modcache": true,
- "extra_archives": [
-  {
-   "url": "https://github.com/jordanhubbard/freebsd-ports/releases/download/aether-4.30.0-frontend-dist/aether-4.30.0-frontend-dist.tar.gz",
-   "sha256": "5a051ea1119e1cc8616144f73aa7c8485f08a103831da2e92f10c84f3bfdf8ee",
-   "dir": "frontend-dist",
-   "note": "prebuilt frontend/dist (Vite build, architecture-independent JS/CSS), built on FreeBSD amd64 from the upstream lockfile; two builds were byte-identical; pinned by sha256; rolldown, lightningcss and tailwind oxide ship no freebsd-arm64 binding, so the frontend cannot be built on aarch64"
-  }
- ],
- "note": "reference component; go.sum modules via go_modcache, the prebuilt frontend/dist is a sha256-pinned release asset (extra_archives). The vendor/ patches are applied by the build after go mod vendor (vendor-patches/)."
+ "note": "reference component; go.sum modules via go_modcache, the frontend's npm packages by package-lock integrity (npm_lock). The frontend is built from source on both ABIs; its native bindings (rolldown, tailwind oxide, lightningcss) are built from source (pkgs/devel/rolldown-binding, tailwindcss-oxide, lightningcss-node, lightningcss-node-vite). The vendor/ patches are applied by the build after go mod vendor (vendor-patches/).",
+ "npm_lock": "frontend/package-lock.json"
 }

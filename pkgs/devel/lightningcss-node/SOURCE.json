@@ -1,0 +1,15 @@
+{
+ "kind": "tarball",
+ "url": "https://github.com/parcel-bundler/lightningcss/archive/refs/tags/v1.32.0.tar.gz",
+ "sha256": "ca67b9ba532d439f5f91d23debfc2543d6decac130ee88bc4c66202fc7173ad9",
+ "strip_prefix": "lightningcss-1.32.0",
+ "version": "1.32.0",
+ "license": "MPL-2.0",
+ "origin": "devel/lightningcss-node",
+ "patch_strip": 0,
+ "patches": [],
+ "result_digest": "b78547f4b06bd0561ba7f16582034de574d9154b505236d2ee5575f9bff76f53",
+ "bazel_archive": true,
+ "cargo_vendor": true,
+ "note": "native binding of an npm frontend dependency, built from source (build/rules/node_native.bzl); crates by Cargo.lock checksum (build/fetch/source_ref.bzl, cargo_vendor). No prebuilt binding is fetched."
+}

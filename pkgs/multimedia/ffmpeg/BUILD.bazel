@@ -40,5 +40,6 @@ rm -rf "$TMPDIR"
     srcs = [":archive"] + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "9.0.2",
+    tools = ["//pkgs/devel/nasm:nasm"],  # configure needs nasm for the x86 assembly (the worker's before)
     deps = ["//pkgs/multimedia/dav1d"],
 )

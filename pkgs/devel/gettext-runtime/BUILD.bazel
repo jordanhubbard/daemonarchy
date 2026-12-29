@@ -70,5 +70,6 @@ rm -rf "$TMPDIR"
     pname = "gettext-runtime",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
+    tools = ["//pkgs/lang/perl542:perl542"],  # doc generation runs perl scripts
     version = "1.0",
 )
