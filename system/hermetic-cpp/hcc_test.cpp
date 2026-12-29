@@ -231,12 +231,14 @@ TEST(env_script_makes_paths_absolute_and_shims) {
   CHECK(s.find("export CXX='") != std::string::npos);
   CHECK(s.find("CMAKE_TOOLCHAIN_FILE") != std::string::npos);
   {
+    // The toolchain file only ignores the worker's prefixes: a library path into the sysroot would be written into the .pc and cmake files of
+    // the packages built here, with the path of a sandbox that is gone.
     size_t p = s.find("export CMAKE_TOOLCHAIN_FILE='");
     std::string tf = s.substr(p + 29, s.find('\'', p + 29) - p - 29);
     std::ifstream in(tf);
     std::string body((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    CHECK(body.find("CMAKE_LIBRARY_PATH \"/exec/root/bazel-out/libs/usr/lib\"") != std::string::npos);
-    CHECK(body.find("CMAKE_INCLUDE_PATH \"/exec/root/bazel-out/inc;/abs/inc\"") != std::string::npos);
+    CHECK(body.find("CMAKE_SYSTEM_IGNORE_PREFIX_PATH") != std::string::npos);
+    CHECK(body.find("CMAKE_LIBRARY_PATH") == std::string::npos);
   }
   for (const auto& n : hcc::shim_names()) {
     std::string link;
