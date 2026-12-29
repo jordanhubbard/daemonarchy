@@ -208,6 +208,33 @@ TEST(farm_chunk_flags_reach_every_chunks_bazel_command_and_are_absent_by_default
   CHECK(with.find(" --remote_download_minimal ") < with.find("//x:y"));   // a flag, before the targets
 }
 
+TEST(a_workers_own_bazel_flags_reach_its_chunks_after_the_farm_flags) {
+  Worker w;
+  w.name = "a1"; w.abi = "amd64"; w.workdir = "~/bz/farm"; w.out_root = "~/bz/farm-out";
+  w.bazel_flags = {"--remote_cache=http://127.0.0.1:9300", "--disk_cache=/h/dc"};
+  FarmConfig c;
+  Json flags = Json::array();
+  flags.push(Json("--remote_download_minimal"));
+  c.farm = Json::object();
+  c.farm["chunk_flags"] = flags;
+  std::string sc = fanout::build_script(c, make_profile(4), w, std::string(12, 'c'), "fo", 0, "amd64", {"//x:y"});
+  size_t farm_flag = sc.find(" --remote_download_minimal "), mine = sc.find(" --remote_cache=http://127.0.0.1:9300 ");
+  CHECK(farm_flag != std::string::npos && mine != std::string::npos);
+  CHECK(farm_flag < mine);
+  CHECK(sc.find(" --disk_cache=/h/dc ") < sc.find("//x:y"));
+}
+
+TEST(a_targets_file_is_lines_or_the_json_of_farm_targets) {
+  auto lines = fanout::parse_targets_text("//a:a\n\n  //b:b  \n", {"amd64"});
+  CHECK_EQ(lines.size(), 2u);
+  CHECK_EQ(lines[1], std::string("//b:b"));
+  std::string js = "{\n \"amd64\": [\"//a:a\", \"//b:b\"],\n \"aarch64\": [\"//b:b\", \"//c:c\"]\n}\n";
+  CHECK_EQ(fanout::parse_targets_text(js, {"amd64"}).size(), 2u);
+  auto both = fanout::parse_targets_text(js, {"amd64", "aarch64"});
+  CHECK_EQ(both.size(), 3u);   // //b:b once
+  CHECK_EQ(fanout::parse_targets_text(js, {"riscv"}).size(), 0u);
+}
+
 TEST(the_build_command_carries_the_workers_cpu_memory_and_cache_settings) {
   Worker w;
   w.name = "a1"; w.abi = "aarch64"; w.cache_url = "http://10.0.2.2:9200"; w.workdir = "~/bz/farm"; w.out_root = "~/bz/farm-out";

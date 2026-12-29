@@ -64,7 +64,7 @@ workers did not:
    the new size, `gpart recover nda0` first; the fallback is `gpart resize -i 3 nda0 && zpool online -e zroot nda0p3`. Never remove active swap. Verified: `zpool list` 9.5G -> 35.5G on all three.
 3. **Tunnel.** One supervised forward per node: `system/farmd-cpp/etc/farmd-tunnel-direct@.service` (systemd user unit, `systemctl --user enable --now farmd-tunnel-direct@NAME`) with
    `~/.config/farmd-fleet/tunnels/NAME.env` holding `PORT=27501`, `SSHPORT=22`, `KEY=PATH`, `TARGET=ec2-user@ADDR`. Add the runner with `--farmd-url http://127.0.0.1:27501`.
-   (`farmd-tunnel@.service` is the jump-host variant for NAT VMs.) `register` also adds the loopback endpoint to the fleet registry, so `farmctl fleet status` shows the node.
+   (`farmd-tunnel@.service` is the jump-host variant for NAT VMs.) The unit uses `StrictHostKeyChecking=yes` with `BatchMode`: the node's host key must already be in `known_hosts`, so connect once by hand and compare the fingerprint with the instance's console output before enabling it (a new, unknown host makes the unit fail loudly instead of trusting it). `register` also adds the loopback endpoint to the fleet registry, so `farmctl fleet status` shows the node.
 4. **Binaries.** A farmd/farmctl built on 16-CURRENT ran unchanged on 15.2 (libc, libc++, libthr only; `farmd selftest --state-dir DIR` passes). `bootstrap --bindir DIR` needs the FreeBSD amd64 pair, not the controller's Linux `farmctl`.
 5. **Packages.** `fleet/config.json` `packages` (now with `git`) installed by one `doas pkg install -y ...` in about 85 s per node, then `~/bz/bin` links and `doas ln -s /usr/local/bin/bash /bin/bash`
    as `fleet-workers` says. The pkg `bazel9` is 9.2.0 while `.bazelversion` says 9.3.3; it ran the tree without trying to download another.
@@ -81,7 +81,7 @@ workers did not:
    parallel for 7 minutes (load about 2.4 each) before it was cancelled. Fan-out of builds on cloud nodes needs a shared cache (a `bazel-remote` on a cloud host, plan option B in
    `docs/roadmap/cloud-fanout-test-plan-20261228.md`), not a cold run. Measured link: sparky to EC2 about 0.5 MB/s, EC2 to GitHub about 9 MB/s.
 9. **Tests that fail on a fresh tree (found here).** `fleet/config.json` `verify_tests` did not analyse: `tests/inputs.bzl` named files below other packages as `//:release/...`, `//:secureboot/...`,
-   `//:tools/boottrace/...`; fixed by exporting them from their packages. After that `docs_release_sync_py` passes and `docs_lifecycle_py` fails one of five assertions (`'Status' not found`), not investigated.
+   `//:tools/boottrace/...`; fixed by exporting them from their packages. After that `docs_release_sync_py` passes. `docs_lifecycle_py` failed one of five tests on `main` for two other reasons, both fixed here: `cloud-fanout-test-plan-20261228.md` had no lifecycle header, and the generated `ports-nix-validation-status.md` had a free-text `Status` (`active (standing background pipeline)`; the generator `build/nix/ports/validation_status.lua` now writes `active`). `farmctl fanout` used to ignore a worker's `bazel_flags` (only `farm run` passed them): it now adds them, after `farm.chunk_flags`.
 
 ## Provider specs (on-demand and cloud)
 

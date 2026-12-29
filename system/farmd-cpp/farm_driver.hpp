@@ -250,6 +250,10 @@ std::vector<std::vector<std::string>> cut(const std::vector<std::string>& target
 std::string build_script(const FarmConfig& c, const Profile& p, const Worker& w, const std::string& c12, const std::string& label, int idx, const std::string& abi,
                          const std::vector<std::string>& targets, const std::string& base = "", long long budget_mib = 6144);
 
+// The text of a `--targets` file: one label per line, or the JSON `farmctl farm targets` prints ({"amd64": [labels], ...}; the labels of the ABIs asked for,
+// each once). Lines that are not labels are dropped.
+std::vector<std::string> parse_targets_text(const std::string& text, const std::vector<std::string>& abis);
+
 struct Chunk {
   int idx = 0;
   std::string abi;
