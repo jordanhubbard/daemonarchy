@@ -21,6 +21,9 @@ upstream_build(
 set -eu
 OUT="$(cd "$STAGE_OUT" && pwd)"
 here="$(pwd)"
+# the tool roots are relative to the execroot and the recipe changes directory: make them absolute
+TOOL_ROOTS="$(echo "$TOOL_ROOTS" | tr ':' ' ' | { r=""; while read -r l; do for d in $l; do case "$d" in /*) ;; *) d="$here/$d" ;; esac; r="$r:$d"; done; done; echo "${r#:}"; })"
+export TOOL_ROOTS
 W="$(mktemp -d "${TMPDIR:-/tmp}/aether-build.XXXXXX")"
 trap 'rm -rf "$W"' EXIT
 export TMPDIR="$W"
