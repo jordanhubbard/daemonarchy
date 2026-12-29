@@ -530,15 +530,8 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
       for (const Worker* w : pool) {
         long long r = rooms[w];
         if (r < 0) { R.away[w->name] = env.now(); continue; }
-        long long mine = 0;
-        for (const Chunk* x : running) if (x->worker == w) mine++;
-        long long others = hooks && hooks->shared ? hooks->shared->others_running(hooks->tag, w->name) : 0;
-        r = std::min(r, slot_limit(*w, mem_util[w]) - mine - others);   // the chunks of every run of this process on the worker share its memory
-        if (mem_util[w] >= 0 && w->mem_gib > 0)   // and what is free now (other people's builds count), in units of one chunk's Bazel memory budget
-          r = std::min(r, static_cast<long long>(w->mem_gib * (1.0 - mem_util[w]) / chunk_memory_gib(*w)) - added[w]);
-        // an accepting worker with nothing of ours on it always takes one chunk: the free memory farmd reports can be inflated by a file cache
-        // (ZFS ARC counts as used) and an idle worker must never go hungry
-        if (mine + others + added[w] == 0 && rooms[w] > 0) r = std::max(r, 1LL);
+        // No slot cap here: the worker is topped up to its advertised backlog limit (room), refuses with 503 beyond it, and its farmd starts queued
+        // chunks as its own load measurement allows. A chunk is refilled in the round after one ends.
         if (r > 0 && !(ck->worker == w && ck->attempt > 0 && pool.size() > 1)) cands.push_back({r, w});
       }
       if (cands.empty()) continue;

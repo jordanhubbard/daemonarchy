@@ -112,7 +112,11 @@ class RealEnv : public Env {
     Reply r = FarmClient(w.farmd, "", 8).status();   // a busy worker that cannot answer in 8 s is away for this round
     if (!r.ok() || !r.body.is_object()) return -1;
     if (r.body.get("accepting").str() == "reject") return 0;
-    return std::max(0LL, r.body.get("max_running").as_int() - r.body.get("running").as_int() - r.body.get("backlog").get("length").as_int());
+    // What the worker will still take: its own advertised backlog limit less what is queued (farmd refuses with 503 beyond it and "reject" says it is
+    // over its load threshold). A running task does not count: farmd starts queued tasks as its own load measurement allows.
+    const Json& bl = r.body.get("backlog");
+    if (r.body.get("draining").as_bool()) return 0;
+    return std::max(0LL, bl.get("max").as_int(32) - bl.get("length").as_int());
   }
   Submitted submit(const Worker& w, const std::string& key, long long wall, const std::string& lk, const std::string& lv, const std::string& script) override {
     return submit_prio(w, key, wall, lk, lv, script, 0);
