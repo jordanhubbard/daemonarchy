@@ -587,7 +587,7 @@ void Farm::publish_task(const char* type, const TaskPtr& t) {
   Json labels = Json::object();
   for (const auto& kv : t->labels) labels[kv.first] = kv.second;
   Json d = Json::object();
-  d["id"] = t->id; d["kind"] = t->kind; d["labels"] = labels;
+  d["id"] = t->id; d["kind"] = t->kind; d["labels"] = labels; d["created"] = t->created;
   std::string ty = type;
   if (ty == "task.queued") {
     d["state"] = "queued"; d["priority"] = static_cast<long long>(t->priority);

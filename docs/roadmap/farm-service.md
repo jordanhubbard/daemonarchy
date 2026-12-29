@@ -320,8 +320,8 @@ Each event is one SSE message: `id: SEQ`, `event: TYPE`, `data: ENVELOPE` (one l
 | Type | When | `data` |
 |---|---|---|
 | `hello` | first message of every stream (not in the ring, no `id`) | `{epoch, last, oldest, node, version, features}` |
-| `task.queued` | a task was accepted | `{id, kind, state:"queued", priority, labels, resources:{cpu_seconds, mem_bytes, disk_bytes, wall_seconds}}` |
-| `task.started` | its process was started | `{id, kind, labels, pid}` |
+| `task.queued` | a task was accepted | `{id, kind, created, state:"queued", priority, labels, resources:{cpu_seconds, mem_bytes, disk_bytes, wall_seconds}}` |
+| `task.started` | its process was started | `{id, kind, created, labels, pid}` |
 | `task.finished` | terminal state reached (once per task, including a cancel while queued and a lost lease) | `{id, kind, state:"succeeded"\|"failed"\|"cancelled", exit_code, error, labels, wall_seconds}` |
 | `node.status` | a sample every 10 s, and after a change of `node.accepting` | `{accepting, draining, running, max_running, backlog:{length,max}, utilization:{cpu,mem,disk,io,load,max}}` |
 | `node.accepting` | the admission level changed (`run`, `backlog`, `reject`) | `{from, to, utilization}` |
