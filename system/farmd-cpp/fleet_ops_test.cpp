@@ -9,7 +9,7 @@ namespace {
 
 // ssh invocation whose "remote" is this host with HOME set to a temporary directory. $1 is the remote command, as with ssh.
 std::vector<std::string> fake_ssh(const std::string& home) {
-  return {"sh", "-c", "HOME=" + home + "; export HOME; case \"$1\" in 'sudo -n true') exit 1;; esac; exec sh -c \"$1\"", "fakessh"};
+  return {"sh", "-c", "HOME=" + home + "; export HOME; case \"$1\" in *'sudo -n true'*|*'doas -n true'*) exit 1;; esac; exec sh -c \"$1\"", "fakessh"};
 }
 
 void write_file(const std::string& p, const std::string& body) { std::ofstream(p, std::ios::binary) << body; }
@@ -141,7 +141,7 @@ TEST(rc_install_stops_where_sudo_needs_a_password) {
   TmpDir home;
   std::string out, err;
   CHECK_EQ(fleet_rc_install("", fake_ssh(home.path), &out, &err), 1);
-  CHECK(err.find("passwordless sudo is not available") != std::string::npos);
+  CHECK(err.find("passwordless sudo or doas is not available") != std::string::npos);
 }
 
 TEST(service_unit_text) {

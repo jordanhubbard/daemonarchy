@@ -530,6 +530,7 @@ http://HOST:7391`; registration writes it as the config's `"farmd"`). What it ta
   --network bridge=br0,model=virtio` (the `libvirt-freebsd` spec does this). A running VM, hot-plugged and persistent, no reboot:
   `virsh attach-interface DOMAIN --type bridge --source br0 --model virtio --live --config`, then `ifconfig_DEFAULT="DHCP"` makes the guest take
   a lease on the new `vtnet1`. Do not touch the bridge itself or other VMs.
+- **Cloud VM (EC2 and similar):** not on the LAN, so no direct URL: a supervised `ssh -L` (`etc/farmd-tunnel-direct@.service`) to `127.0.0.1:PORT`, farmd with no mesh section, no cache or store URL, tree from `git clone` of the public repository and `fanout --no-sync`; root via `doas` where there is no `sudo`. Recipe and measurements: [fleet-runners](../fleet-runners.md#a-cloud-vm-you-were-handed-stock-freebsd-on-ec2-tested-2026-12-29).
 - **farmd must listen on a LAN address** (`"listen": "0.0.0.0:7391"`) and **advertise the LAN address to the mesh**. A guest with a NAT NIC first
   has the NAT address (10.0.2.15 under QEMU user networking, 192.168.122.x under libvirt) and peers then see it as dead. With `mesh.endpoint`
   unset and a wildcard `listen`, farmd now advertises the address of the interface that routes to its first mesh seed; an older farmd, or a
