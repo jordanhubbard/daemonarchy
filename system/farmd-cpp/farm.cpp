@@ -228,7 +228,7 @@ Farm::Farm(const Config& cfg, UtilFn util, ClockFn clock)
     char hn[256] = {0};
     gethostname(hn, sizeof hn - 1);
     bus_.set_node(hn);
-    bus_.set_hello(Json(Json::Obj{{"version", Json(std::string(kVersion))}, {"features", Json(Json::Arr{Json("events")})}}));
+    bus_.set_hello(Json(Json::Obj{{"version", Json(std::string(kVersion))}, {"features", Json(Json::Arr{Json("events"), Json("events-sse")})}}));
   }
   recover();
 }
@@ -815,7 +815,7 @@ Json Farm::capabilities(const Client& c) {
   o["api_versions"] = Json(Json::Arr{Json(1)});
   Json feat = Json::array();
   for (const char* f : {"tasks", "priority", "backlog", "cancel", "artifacts", "logs", "idempotency-key", "leases", "drain", "metrics", "openapi",
-                        "readiness", "adopt-on-restart", "events"})
+                        "readiness", "adopt-on-restart", "events", "events-sse"})
     feat.push(f);
   if (mesh_) feat.push("mesh");
   feat.push("srcsync");   // POST /v1/srcsync/assemble, /v1/srcsync/gc, GET /v1/srcsync/jobs/<id>
@@ -836,6 +836,7 @@ Json Farm::capabilities(const Client& c) {
   uname(&u);
   o["os"] = u.sysname; o["os_release"] = u.release;
   o["arch"] = strcmp(u.machine, "arm64") == 0 ? "aarch64" : u.machine;
+  o["abi"] = (strcmp(u.machine, "x86_64") == 0 || strcmp(u.machine, "amd64") == 0) ? "amd64" : (strcmp(u.machine, "arm64") == 0 || strcmp(u.machine, "aarch64") == 0) ? "aarch64" : u.machine;   // the ABI names of the farm (--abis, the platforms)
   o["node"] = cfg_.node;
   auto lim = [](const Limits& L) {
     Json l = Json::object();

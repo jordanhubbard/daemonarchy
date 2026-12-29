@@ -352,7 +352,7 @@ Each farmd streams its own events. A subscriber that wants the whole mesh subscr
 
 ### Compatibility
 
-The `events` feature in `GET /v1/capabilities` says that a farmd has the stream. An earlier revision of this endpoint (only task terminal transitions, JSON long-poll) used a flat `{seq, id, state}` event; it was never rolled out to a worker and is replaced by the envelope above.
+`GET /v1/capabilities` lists `events` (the JSON form, which existed first and now returns the envelope above) and `events-sse` (Server-Sent Events, the lifecycle, status and mesh event types, `hello` and `stream.gap`). A consumer that needs the stream detects `events-sse`; `events` alone only says that the endpoint exists. The same document has `abi` (`amd64` or `aarch64`, the farm's ABI names) next to `arch`. `hello` carries `last`, the newest sequence, so a consumer that took a snapshot and has applied no event yet resumes with `after=` that snapshot's sequence and loses nothing in between; after a farmd restart a subscriber's `after` is ahead of the new process, and the stream answers `stream.gap` with `reset: true` and then replays from the oldest retained event. An earlier revision of the JSON form (only task terminal transitions) used a flat `{seq, id, state}` event; it was never rolled out to a worker.
 
 ## Task state machine
 

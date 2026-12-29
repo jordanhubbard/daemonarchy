@@ -166,7 +166,9 @@ TEST(events_long_poll_pushes_a_finished_task_to_the_waiting_client_and_only_to_i
   CHECK(e.as("admin", "GET", "/v1/events?types=task.finished&after=" + std::to_string(last)).body.get("events").arr().size() >= 1);
   Rsp none = e.as("alice", "GET", "/v1/events?types=task.&after=" + std::to_string(seq) + "&wait=1");   // no task event after this: empty after the wait
   CHECK(none.body.get("events").arr().empty());
-  CHECK(e.as("alice", "GET", "/v1/capabilities").body.get("features").dump().find("events") != std::string::npos);
+  Json caps = e.as("alice", "GET", "/v1/capabilities").body;
+  CHECK(caps.get("features").dump().find("events-sse") != std::string::npos);
+  CHECK(caps.get("abi").str() == "amd64" || caps.get("abi").str() == "aarch64");
 }
 
 TEST(events_stream_as_sse_over_http_replays_follows_and_is_refused_beyond_the_limit) {
