@@ -40,7 +40,8 @@ package_repository_prepare() {
 # built against and keeps pkg.FreeBSD.org only as the fallback when NO shard answers.
 # Each shard is tried three times; if some answer and some do not, the install stops
 # (package_repository_write_mirror returns 1) rather than mix in pkg.FreeBSD.org.
-# No list, no mirror, no change.
+# No list, no mirror, no change. The installed system reuses the transaction's
+# validated list with `no-probe`, without probing the network again.
 package_mirror_probe() { # URL: does the shard's catalogue answer? (three tries: one dropped connection is not "down")
     local try
     for try in 1 2 3; do
@@ -50,9 +51,13 @@ package_mirror_probe() { # URL: does the shard's catalogue answer? (three tries:
     return 1
 }
 
-package_repository_write_mirror() { # conf-file public-key mirror-list-file [architecture, default amd64]
+package_repository_write_mirror() { # conf-file public-key mirror-list-file [architecture, default amd64] [probe-mode: probe or no-probe]
     [ -s "$3" ] || return 0
-    local url number=0 arch=${4:-amd64} missing=''
+    local url number=0 arch=${4:-amd64} probe=${5:-probe} missing=''
+    case "$probe" in
+        probe | no-probe) ;;
+        *) echo 'Invalid package mirror probe mode' >&2; return 1 ;;
+    esac
     while IFS= read -r url; do
         [ -n "$url" ] || continue
         case "$url" in
@@ -62,7 +67,7 @@ package_repository_write_mirror() { # conf-file public-key mirror-list-file [arc
         case "${url##*/}" in
             *[!A-Za-z0-9._-]*) echo 'Ignoring an invalid package mirror URL' >&2; continue ;;
         esac
-        if ! package_mirror_probe "$url"; then
+        if [ "$probe" = probe ] && ! package_mirror_probe "$url"; then
             echo "Package mirror ${url##*/} did not answer after 3 tries" >&2
             missing="$missing ${url##*/}"
             continue
@@ -93,10 +98,30 @@ EOF
 # package across repositories (priority breaks ties only), so with it enabled a snapshot shard
 # that answered would lose packages to whatever `latest` carries that day. The mirror file the
 # transaction writes names the shards that answered; none, and the upstream repository stays on.
-# Only the transaction's own repository directory is affected: the installed system keeps its
-# default FreeBSD repository for updates.
+# The installed system also disables the moving official repositories when the transaction
+# configured a snapshot (package_repository_write_freebsd_override).
 package_repository_freebsd_enabled() { # mirror-conf-file
     if grep -q '^Daemonarchy-Mirror-' "$1" 2>/dev/null; then echo no; else echo yes; fi
+}
+
+# Keep an installed system without a closure snapshot unchanged: only when its
+# mirror configuration actually names shards does this write a local FreeBSD.conf
+# that merges over /etc/pkg/FreeBSD.conf and disables the moving official
+# repositories. Without that override a later `pkg upgrade` can replace an
+# ABI-coupled package with a newer build from pkg.FreeBSD.org's `latest` (for
+# example hyprgraphics/hyprland or Qt/quickshell). Deleting the file (or setting
+# these repositories to enabled: yes) opts back into official FreeBSD packages.
+package_repository_write_freebsd_override() { # conf-file installed-mirror-conf-file
+    grep -q '^Daemonarchy-Mirror-' "$2" 2>/dev/null || return 0
+    cat >"$1" <<'EOF'
+# Daemonarchy pins the release's signed closure snapshot (PKG-002), so
+# `pkg upgrade` and `pkg install` stay on the ABI-matched release snapshot and
+# Daemonarchy feed instead of pkg.FreeBSD.org's moving latest. To opt into
+# official FreeBSD packages, remove this file or set these to enabled: yes.
+FreeBSD-ports: { enabled: no }
+FreeBSD-ports-kmods: { enabled: no }
+FreeBSD-base: { enabled: no }
+EOF
 }
 
 package_repository_write_dependencies() {

@@ -458,6 +458,15 @@ Stated plainly, as of 1.5.0 on main; the evidence and the gaps are in [the 1.5.1
 - **`pkg upgrade` (and the desktop's Update) upgrades applications**, from the signed feeds published as GitHub
   release assets. The desktop's Update saves a boot environment first (*unverified here*: implemented in
   omarchy-freebsd); `sudo pkg upgrade` alone does not.
+- **Installed systems stay on the release's signed closure snapshot.** When the image carries one, the installer
+  configures the same validated shards as `Daemonarchy-Mirror-*` in
+  `/usr/local/etc/pkg/repos/Daemonarchy-Mirror.conf`, keeps the list in
+  `/usr/local/share/daemonarchy-installer/package-mirror`, and disables the moving official repositories
+  (`FreeBSD-ports`, `FreeBSD-ports-kmods`, `FreeBSD-base`) in `/usr/local/etc/pkg/repos/FreeBSD.conf`. A later
+  `pkg upgrade` cannot replace an ABI-coupled package with a newer `latest` build (for example
+  `hyprgraphics`/`hyprland` or Qt/`quickshell`). Deleting `FreeBSD.conf` (or setting those repositories to
+  `enabled: yes`) opts back into official FreeBSD packages and their drift risk. Images without a closure snapshot
+  leave the official repositories enabled, as before.
 - **It does not upgrade the FreeBSD base, the kernel, the kernel-module packages on a verified install, the
   loader or EFI files, or trust.** No base, kernel or pkgbase feed is published. A feed built for a newer
   `OSVERSION` is refused on an older base (`scripts/adopt-candidate-packages.sh`). Modules are locked to the
@@ -1640,6 +1649,10 @@ coordinated operation.
       `REQUIRE_PACKAGE_MIRROR=yes`: `build-iso.sh` then refuses a feed that is
       missing, not answering, unsigned, or that does not resolve the installer
       roots with pkg.FreeBSD.org disabled (`scripts/check-closure-feed.sh`).
+      The installer persists the validated shards as `Daemonarchy-Mirror-*` on
+      the installed system and disables the moving official repositories while
+      they are configured; the list is kept at
+      `/usr/local/share/daemonarchy-installer/package-mirror`.
    6. **Closure refresh.** `scripts/package-mirror-plan.py --fail-on-unsatisfied`
       is a release gate and runs daily (`upstream-drift.yml`). When upstream moves
       (a package disappears or changes soname, as `tigervnc-viewer`/`fltk` did),

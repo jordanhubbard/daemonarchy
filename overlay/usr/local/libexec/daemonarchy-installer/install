@@ -16,8 +16,9 @@
 #
 # The base system and kernel come from the release sets on the ISO. The
 # Omarchy ports, the GPU and Wi-Fi kernel modules, and the matching Linux NVIDIA
-# libraries come from the package repository on the ISO,
-# everything else from pkg.FreeBSD.org.
+# libraries come from the package repository on the ISO; everything else comes
+# from the release's signed closure snapshot, with pkg.FreeBSD.org only as the
+# fallback when no snapshot shard answers.
 
 set -euo pipefail
 
@@ -832,11 +833,15 @@ secureboot_lock_modules
 /usr/local/libexec/daemonarchy-installer/rebuild-caches "$TARGET"
 
 # Updates to Daemonarchy's own packages come from its signed online
-# repository (pkg-repo.sh), ahead of the base system's FreeBSD-ports
-# repository (already "latest" on -CURRENT). The ISO's packages stay on the
-# installed system as a fallback below it: the GPU and Wi-Fi modules built
-# for this kernel are only there.
-mkdir -p "$TARGET/var/db/daemonarchy" "$TARGET/usr/local/etc/pkg/repos" "$TARGET/usr/local/etc/pkg/keys"
+# repository (pkg-repo.sh). When the release carries a signed closure snapshot,
+# keep the same validated shards configured for the installed system and disable
+# pkg.FreeBSD.org's moving official repositories so `pkg upgrade` cannot replace
+# an ABI-coupled dependency with a newer `latest` build. Without a snapshot the
+# official repositories stay as they were. The ISO's packages stay on the
+# installed system as a fallback below it: the GPU and Wi-Fi modules built for
+# this kernel are only there.
+mkdir -p "$TARGET/var/db/daemonarchy" "$TARGET/usr/local/etc/pkg/repos" "$TARGET/usr/local/etc/pkg/keys" \
+  "$TARGET/usr/local/share/daemonarchy-installer"
 cp -R "$REPO" "$TARGET/var/db/daemonarchy/repo"
 cp "$ISO_SHARE/daemonarchy.pub" "$TARGET/usr/local/etc/pkg/keys/daemonarchy.pub"
 cat >"$TARGET/usr/local/etc/pkg/repos/Daemonarchy.conf" <<EOF
@@ -854,9 +859,16 @@ Daemonarchy-ISO: {
   enabled: yes
 }
 EOF
+if [[ $freebsd_enabled == no ]]; then
+  package_repository_write_mirror "$TARGET/usr/local/etc/pkg/repos/Daemonarchy-Mirror.conf" \
+    /usr/local/etc/pkg/keys/daemonarchy.pub "$ISO_SHARE/package-mirror" \
+    "${package_repository_arch:-amd64}" no-probe
+  package_repository_write_freebsd_override "$TARGET/usr/local/etc/pkg/repos/FreeBSD.conf" \
+    "$TARGET/usr/local/etc/pkg/repos/Daemonarchy-Mirror.conf"
+  cp "$ISO_SHARE/package-mirror" "$TARGET/usr/local/share/daemonarchy-installer/package-mirror"
+fi
 
 # Keep a release-pinned checkout catalogue and command for optional runtime use.
-mkdir -p "$TARGET/usr/local/share/daemonarchy-installer"
 cp "$ISO_SHARE/checkouts.json" "$TARGET/usr/local/share/daemonarchy-installer/checkouts.json"
 install -m 0755 /usr/local/sbin/daemonarchy-checkouts "$TARGET/usr/local/sbin/daemonarchy-checkouts"
 ln -sf ../sbin/daemonarchy-checkouts "$TARGET/usr/local/bin/daemonarchy-checkouts"
