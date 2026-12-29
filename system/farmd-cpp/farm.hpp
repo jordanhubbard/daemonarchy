@@ -160,9 +160,16 @@ class Farm {
   std::map<std::string, long long> finished_total_;            // "kind|state"
   std::map<std::string, double> cpu_user_, cpu_sys_;           // by kind
   std::map<std::string, long long> io_read_bytes_, io_write_bytes_, out_bytes_;   // by kind: block I/O of finished tasks (512-byte blocks), bytes a task left in its dir
-  long long state_bytes_ = 0; double state_at_ = -1e9;          // size of the task store, re-measured at most every 60 s
-  std::mutex state_mu_;
+  // The size of the task store is measured by the maintenance thread, never by a request: state_size() returns the last published value at once,
+  // however slow the disk, and nudges the thread when the value is older than cfg_.state_scan_interval.
+  std::atomic<long long> state_bytes_{0};
+  std::atomic<double> state_at_{-1e9};                          // mono() of the last published measurement
   long long state_size();
+  void maintenance();                                           // thread: store size scans and task GC; the only place the store is walked off the waiters
+  std::thread maint_;
+  std::mutex maint_mu_, gc_mu_;                                 // gc_mu_ serialises collect(); no request path ever takes it
+  std::condition_variable maint_cv_;
+  bool gc_due_ = false, scan_due_ = false;                      // under maint_mu_
   std::map<std::string, std::deque<long long>> peak_by_kind_;   // the last peaks (bytes) of finished tasks, per kind: what the next one will probably need
   long long mem_estimate(const std::string& kind, long long declared);
   std::set<std::string> accounted_;

@@ -66,6 +66,7 @@ struct Config {
   Limits max, def;
   long long max_inputs_bytes = 1 << 20, lease_max_seconds = 86400;
   long long gc_max_age = 3 * 86400, gc_max_total = 32LL << 30, gc_interval = 300;
+  double state_scan_interval = 60.0;   // seconds between measurements of the task store (done off the request path)
   int unix_socket_mode = 0600;   // 0600, or 0660 with unix_socket_group
   double tick = 0.5, kill_grace = 5.0, limit_check = 1.0;
   std::map<std::string, Kind> kinds;
