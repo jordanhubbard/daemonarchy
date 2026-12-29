@@ -17,12 +17,10 @@ namespace platform_boot {
 
 struct Error : std::runtime_error { using std::runtime_error::runtime_error; };
 
-extern const char *const SCHEMA;  // daemonarchy/platform-boot-payload@2
+extern const char *const SCHEMA;  // daemonarchy/platform-boot-payload@3
 extern const char *const ABI;     // FreeBSD:16:aarch64
 extern const char *const RELATIVE;
-extern const char *const LIBEXEC;
 constexpr size_t MAX_BYTES = 32u * 1024 * 1024;
-constexpr size_t MAX_HELPER = 64u * 1024 * 1024;  // the helper and installer digests bind whole programs
 
 using Files = std::map<std::string, std::string>;  // path -> bytes
 
@@ -48,23 +46,19 @@ struct SourceInfo { std::string name; int64_t bytes = 0; std::string sha256; };
 struct Manifest {
   std::string platform;
   SourceInfo source;
-  std::string helper_sha256, installer_sha256;
   std::map<std::string, std::pair<int64_t, std::string>> files;  // bytes, SHA256
 };
-// The programs the manifest binds: the helper (this program) and the installer script beside it.
-struct Bound { std::string helper, installer; };
 std::string manifest_json(const Manifest &m, bool indent);
 
 // Admit a staged payload. With an SMBIOS product, it must be that board's.
 Manifest load(const std::string &bundle, const std::string &abi, bool shared, const std::optional<std::string> &product,
-              const Bound &bound, Files *files_out = nullptr);
+              Files *files_out = nullptr);
 // Stage the pinned firmware into an owned live root; `firmware` is the ZIP's path, `expected` its SHA-256 pin.
 Manifest stage(const std::string &root, const std::string &firmware, const std::string &expected, const std::string &board);
 // Copy a loaded payload to a fresh target ESP. Returns the install report as JSON.
 std::string install(const std::string &bundle, const std::string &target, const std::string &abi, bool shared,
-                    const std::optional<std::string> &product, const Bound &bound);
+                    const std::optional<std::string> &product);
 
-std::string self_path();  // this program, for the helper digest
 int main_cli(int argc, char **argv);
 
 }  // namespace platform_boot

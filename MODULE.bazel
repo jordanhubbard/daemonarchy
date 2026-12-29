@@ -62,6 +62,21 @@ http_file(
     urls = ["https://go.dev/dl/go1.26.12.freebsd-arm64.tar.gz"],
 )
 
+# Raspberry Pi first-stage firmware for the installer media (release/media.bzl, //system/platform-boot): the unmodified upstream UEFI release ZIPs, fetched by
+# hash. One board per image (docs/aarch64.md): both firmwares keep their UEFI variables in RPI_EFI.fd on the boot volume.
+http_file(
+    name = "rpi4_uefi",
+    downloaded_file_path = "RPi4_UEFI_Firmware_v1.53.zip",
+    sha256 = "ca9973e2a7a546b3df871cfb7382e656829114b6dfa424f40dc67cc90a217d88",
+    urls = ["https://github.com/pftf/RPi4/releases/download/v1.53/RPi4_UEFI_Firmware_v1.53.zip"],
+)
+http_file(
+    name = "rpi5_uefi",
+    downloaded_file_path = "RPi5_UEFI_Release_v0.3.zip",
+    sha256 = "2337df318845448ebcc8a6a587d15dccec44b54c665ece21250d2f6170732724",
+    urls = ["https://github.com/worproject/rpi5-uefi/releases/download/v0.3/RPi5_UEFI_Release_v0.3.zip"],
+)
+
 # Go source bootstrap chain (//pkgs/lang/go-bootstrap): the Go 1.4 C-built bootstrap tree and the source of each release that builds the next
 # (1.17.13, 1.20.14, 1.22.12, 1.24.13), fetched by hash.  amd64 only: Go 1.4 has no arm64 port, so aarch64 keeps the official 1.26.12 seed above.
 http_file(

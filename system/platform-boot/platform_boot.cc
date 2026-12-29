@@ -15,18 +15,13 @@
 #include <set>
 #include <sstream>
 
-#if defined(__FreeBSD__)
-#include <sys/sysctl.h>
-#endif
-
 #include "system/visual/sha256.hpp"
 
 namespace platform_boot {
 
-const char *const SCHEMA = "daemonarchy/platform-boot-payload@2";
+const char *const SCHEMA = "daemonarchy/platform-boot-payload@3";
 const char *const ABI = "FreeBSD:16:aarch64";
 const char *const RELATIVE = "usr/local/share/daemonarchy-installer/platform-boot";
-const char *const LIBEXEC = "usr/local/libexec/daemonarchy-installer";
 
 namespace {
 
@@ -535,20 +530,17 @@ std::string manifest_json(const Manifest &m, bool indent) {
     fs.push_back({name, render_object({{"SHA256", quote(e.second)}, {"bytes", std::to_string(e.first)}}, ind, 2)});
   return render_object({{"ABI", quote(ABI)},
                         {"files", render_object(fs, ind, 1)},
-                        {"helper_SHA256", quote(m.helper_sha256)},
-                        {"installer_SHA256", quote(m.installer_sha256)},
                         {"platform", quote(m.platform)},
                         {"schema", quote(SCHEMA)},
                         {"source", source_json(m.source, ind, 1)}},
                        ind, 0);
 }
 
-Manifest load(const std::string &bundle, const std::string &abi, bool shared, const std::optional<std::string> &product,
-              const Bound &bound, Files *files_out) {
+Manifest load(const std::string &bundle, const std::string &abi, bool shared, const std::optional<std::string> &product, Files *files_out) {
   if (abi != ABI || shared)
     throw Error("Raspberry Pi firmware handoff requires aarch64 and a fresh whole-disk ESP; shared ESP support is unqualified");
   J m = parse_json(read_file(checked(bundle, "manifest.json"), 65536));
-  static const std::set<std::string> keys = {"schema", "platform", "ABI", "source", "helper_SHA256", "installer_SHA256", "files"};
+  static const std::set<std::string> keys = {"schema", "platform", "ABI", "source", "files"};
   std::set<std::string> have;
   for (auto &kv : m.o) have.insert(kv.first);
   auto str = [&](const char *k) -> const std::string & {
@@ -572,11 +564,7 @@ Manifest load(const std::string &bundle, const std::string &abi, bool shared, co
   if (src.t != J::Obj || src_keys != std::set<std::string>{"name", "bytes", "SHA256"} || sname->t != J::Str || sbytes->t != J::Int ||
       sbytes->i <= 0 || static_cast<size_t>(sbytes->i) > MAX_BYTES)
     throw Error("invalid firmware source manifest");
-  for (const std::string *v : {&str("helper_SHA256"), &str("installer_SHA256"), &ssha->s})
-    if (ssha->t != J::Str || !is_hex64(*v)) throw Error("invalid platform firmware digest");
-  if (digest(read_file(bound.helper, MAX_HELPER)) != str("helper_SHA256") ||
-      digest(read_file(bound.installer, 262144)) != str("installer_SHA256"))
-    throw Error("platform firmware installer implementation differs from manifest");
+  if (ssha->t != J::Str || !is_hex64(ssha->s)) throw Error("invalid platform firmware digest");
   const J *entries = m.get("files");
   if (entries->t != J::Obj || entries->o.size() < 1 || entries->o.size() > 128) throw Error("incomplete or excessive platform firmware files");
   for (auto &r : spec.required) if (!entries->get(r)) throw Error("incomplete or excessive platform firmware files");
@@ -586,8 +574,6 @@ Manifest load(const std::string &bundle, const std::string &abi, bool shared, co
   Manifest out;
   out.platform = str("platform");
   out.source = {sname->s, sbytes->i, ssha->s};
-  out.helper_sha256 = str("helper_SHA256");
-  out.installer_sha256 = str("installer_SHA256");
   for (auto &[name, entry] : entries->o) {
     relative(name, board);
     std::string lower = name;
@@ -629,23 +615,15 @@ Manifest load(const std::string &bundle, const std::string &abi, bool shared, co
 
 Manifest stage(const std::string &root, const std::string &firmware, const std::string &expected, const std::string &board) {
   const Board &spec = board_spec(board);
-  std::string abi = read_file(checked(root, "usr/local/share/daemonarchy-installer/ABI"), 128);
-  if (strip(abi) != ABI) throw Error("Raspberry Pi firmware staging requires the aarch64 live root");
   if (!is_hex64(expected)) throw Error("a SHA-256 pin is required for the firmware ZIP");
   std::string raw = read_file(firmware, MAX_BYTES);
   if (digest(raw) != expected) throw Error("firmware ZIP digest differs from its pin");
-  arm_loader(read_file(checked(root, "boot/loader.efi")));
-  // Bind the live root's own installer copies; the overlay put them there.
-  std::string helper = read_file(checked(root, std::string(LIBEXEC) + "/platform-boot"), MAX_HELPER);
-  std::string installer = read_file(checked(root, std::string(LIBEXEC) + "/install"), 262144);
   Files files = firmware_members(raw, board);
   std::string bundle = checked(root, RELATIVE);
   if (exists(bundle)) throw Error("platform firmware staging destination already exists");
   Manifest m;
   m.platform = spec.platform;
   m.source = {basename_of(firmware), static_cast<int64_t>(raw.size()), expected};
-  m.helper_sha256 = digest(helper);
-  m.installer_sha256 = digest(installer);
   for (auto &[n, d] : files) m.files[n] = {static_cast<int64_t>(d.size()), digest(d)};
   // Build the complete bundle beside its destination and move it in only when it is whole.
   std::string parent = dirname_of(bundle);
@@ -685,9 +663,9 @@ Manifest stage(const std::string &root, const std::string &firmware, const std::
 }
 
 std::string install(const std::string &bundle, const std::string &target, const std::string &abi, bool shared,
-                    const std::optional<std::string> &product, const Bound &bound) {
+                    const std::optional<std::string> &product) {
   Files files;
-  Manifest m = load(bundle, abi, shared, product, bound, &files);
+  Manifest m = load(bundle, abi, shared, product, &files);
   char resolved[4096];
   if (realpath(target.c_str(), resolved) && std::string(resolved) == "/") throw Error("offline installation target required");
   std::string esp = checked(target, "boot/efi");
@@ -697,8 +675,6 @@ std::string install(const std::string &bundle, const std::string &target, const 
   std::string loader = read_file(checked(target, "boot/loader.efi"));
   arm_loader(loader);
   if (read_file(checked(esp, "EFI/BOOT/BOOTAA64.EFI")) != loader) throw Error("target fallback EFI loader differs from the installed loader");
-  for (auto &n : list_dir(esp))
-    if (n != "EFI" || is_symlink(esp + "/" + n) || !is_dir(esp + "/" + n)) throw Error("target ESP contains preexisting platform files");
   // Validate the complete source and destination set before the first write.
   for (auto &kv : files)
     if (exists(checked(esp, kv.first))) throw Error("target firmware destination already exists");
@@ -726,22 +702,6 @@ std::string install(const std::string &bundle, const std::string &target, const 
                        -1, 0);
 }
 
-std::string self_path() {
-#if defined(__FreeBSD__)
-  int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PATHNAME, -1};
-  char path[4096];
-  size_t len = sizeof path;
-  if (sysctl(mib, 4, path, &len, nullptr, 0) == 0) return path;
-  return "";
-#else
-  char path[4096];
-  ssize_t n = readlink("/proc/self/exe", path, sizeof path - 1);
-  if (n <= 0) return "";
-  path[n] = 0;
-  return path;
-#endif
-}
-
 int main_cli(int argc, char **argv) {
   try {
     std::vector<std::string> args(argv + 1, argv + argc);
@@ -757,8 +717,6 @@ int main_cli(int argc, char **argv) {
       if (it == opt.end()) throw Error(std::string("missing ") + k);
       return it->second;
     };
-    Bound bound{self_path(), ""};
-    bound.installer = dirname_of(bound.helper) + "/install";
     std::string result;
     if (op == "stage") {
       const std::string &board = need("--board");
@@ -768,7 +726,7 @@ int main_cli(int argc, char **argv) {
       const std::string &sh = need("--shared");
       if (sh != "true" && sh != "false") throw Error("bad --shared");
       std::optional<std::string> product = need("--product");
-      if (op == "check") result = manifest_json(load(need("--bundle"), need("--abi"), sh == "true", product, bound), false);
+      if (op == "check") result = manifest_json(load(need("--bundle"), need("--abi"), sh == "true", product), false);
       else {
 #if defined(__FreeBSD__)
         bool native = geteuid() == 0;
@@ -776,7 +734,7 @@ int main_cli(int argc, char **argv) {
         bool native = false;
 #endif
         if (!native) throw Error("native privileged installer required");
-        result = install(need("--bundle"), need("--target"), need("--abi"), sh == "true", product, bound);
+        result = install(need("--bundle"), need("--target"), need("--abi"), sh == "true", product);
       }
     } else throw Error("usage: platform-boot stage|check|install ...");
     std::cout << result << "\n";

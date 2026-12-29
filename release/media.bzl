@@ -5,7 +5,12 @@ installer_image writes a raw GPT disk image (dd it to a USB stick) with
   2. a UFS partition (GPT label DAROOT) that is the live installer system: the files of a distribution set laid out as the installer
      lays them out (real modes and owners; /boot with the loader, its Lua files and defaults is part of the set), the set itself (the chunk
      store `daemonarchy-install` installs from) and the live-session files.
-and the manifest of the SHA-256 of every part. Nothing is signed and no key is involved: signing is a release step outside the build.
+and the manifest of the SHA-256 of every part.
+
+A Raspberry Pi image (platform_board = "pi4" or "pi5") also carries the board's first-stage firmware, from the pinned upstream release ZIP: the Pi's own boot
+ROM starts nothing from an EFI partition that lacks config.txt, RPI_EFI.fd and the device tree. `platform-boot stage` checks the ZIP against its SHA-256 and
+writes the payload; the ESP carries it so the stick boots on a Pi with no other firmware, and the live root carries it (usr/local/share/daemonarchy-installer/
+platform-boot) so the installer copies it to the installed disk's EFI partition. One board per image: both firmwares keep their UEFI variables in RPI_EFI.fd. Nothing is signed and no key is involved: signing is a release step outside the build.
 
 The tools are all built from the monorepo and run in the exec configuration, so the image is the same on any worker: makefs(8) (//pkgs/filesystems/makefs),
 mkimg(8) (//pkgs/filesystems/mkimg), pwd_mkdb(8) (//pkgs/sysutils/pwd_mkdb), and `mkroot` (//release:mkroot), which makes the file system's mtree
@@ -38,10 +43,18 @@ def _installer_image_impl(ctx):
         args += ["--dir", "%s:%s" % (dest, mode)]
     for dest, target in ctx.attr.links.items():
         args += ["--link", "%s=%s" % (dest, target)]
+    pb = bool(ctx.file.platform_firmware)
+    if pb:
+        if not ctx.attr.platform_board or not ctx.attr.platform_sha256 or ctx.attr.arch != "aarch64":
+            fail("platform_firmware needs arch = aarch64, platform_board and platform_sha256")
+        inputs.append(ctx.file.platform_firmware)
+    elif ctx.attr.platform_board or ctx.attr.platform_sha256:
+        fail("platform_board and platform_sha256 need platform_firmware")
     script = """set -eu
 T=$(mktemp -d "${TMPDIR:-/tmp}/image.XXXXXX")
 trap 'rm -rf "$T"' EXIT
 mkdir "$T/esp"
+@PBSTAGE@
 S=$(head -n 1 @REPORT@)
 M=$(basename "$(ls @DIST@/manifests/*.json | head -n 1)" .json)
 @DISTTOOL@ catalog "@PROFILE@:@ARCH@:$S:$M" --dir @PROFILES@ --out "$T/catalog.json"
@@ -50,10 +63,11 @@ MEDIA=usr/local/share/daemonarchy-installer/manifests
 mkdir "$T/pw"
 cp "$(ls -d @STORE@/*-etc-defaults-*/etc/master.passwd | head -n 1)" "$T/pw/master.passwd"
 @PWDMKDB@ -p -d "$T/pw" "$T/pw/master.passwd"
-@MKROOT@ --out "$T/root.mtree" --stage "$T/stage" --provenance @PROV@ @ARGS@ \\
+@MKROOT@ --out "$T/root.mtree" --stage "$T/stage" --provenance @PROV@ @ARGS@ @PBTREE@ \\
     --file "etc/passwd=$T/pw/passwd:644" --file "etc/pwd.db=$T/pw/pwd.db:644" --file "etc/spwd.db=$T/pw/spwd.db:600" --file "$MEDIA/catalog.json=$T/catalog.json:644" --file "$MEDIA/$M.json=@DIST@/manifests/$M.json:644"
 mkdir -p "$T/esp/EFI/BOOT"
 cp @LOADER@ "$T/esp/EFI/BOOT/@EFINAME@"
+@PBESP@
 @MAKEFS@ -T 0 -t msdos -s @ESP@ -o fat_type=32 -o sectors_per_cluster=1 -o volume_label=EFISYS "$T/esp.img" "$T/esp" >/dev/null
 @MAKEFS@ -T 0 -t ffs -s @ROOT@ -o version=2 -o label=DAROOT -F "$T/root.mtree" "$T/root.ufs" "$T/stage" >/dev/null
 @MKIMG@ -s gpt -f raw -y -p efi/ESP:="$T/esp.img" -p freebsd-ufs/DAROOT:="$T/root.ufs" -o @IMG@
@@ -62,6 +76,7 @@ cp @LOADER@ "$T/esp/EFI/BOOT/@EFINAME@"
   printf ' "image": {"file": "%s", "bytes": %s, "sha256": "%s"},\\n' "$(basename @IMG@)" "$(stat -f %z @IMG@)" "$(/sbin/sha256 -q @IMG@)"
   printf ' "esp": {"bytes": %s, "sha256": "%s"},\\n' "$(stat -f %z "$T/esp.img")" "$(/sbin/sha256 -q "$T/esp.img")"
   printf ' "root": {"bytes": %s, "sha256": "%s"},\\n' "$(stat -f %z "$T/root.ufs")" "$(/sbin/sha256 -q "$T/root.ufs")"
+  @PBMANIFEST@
   printf ' "loader_efi": "%s",\\n' "$(/sbin/sha256 -q "$T/esp/EFI/BOOT/@EFINAME@")"
   printf ' "root_mtree": "%s",\\n' "$(/sbin/sha256 -q "$T/root.mtree")"
   printf ' "provenance": {"file": "%s", "files": %s, "sha256": "%s"},\\n' "$(basename @PROV@)" "$(wc -l < @PROV@ | tr -d ' ')" "$(/sbin/sha256 -q @PROV@)"
@@ -90,13 +105,30 @@ cp @LOADER@ "$T/esp/EFI/BOOT/@EFINAME@"
         "@EFINAME@": {"amd64": "BOOTX64.EFI", "aarch64": "BOOTAA64.EFI"}[ctx.attr.arch],
         "@ARCH@": ctx.attr.arch,
         "@PROFILES@": ctx.files._manifests[0].dirname,
+        "@PBSTAGE@": "",
+        "@PBTREE@": "",
+        "@PBESP@": "",
+        "@PBMANIFEST@": ":",
     }
+    tools = [ctx.executable._mkroot, ctx.executable._disttool, ctx.executable._makefs, ctx.executable._mkimg, ctx.executable._pwd_mkdb]
+    if pb:
+        payload = "usr/local/share/daemonarchy-installer/platform-boot"
+        tools.append(ctx.executable._platform_boot)
+        subs["@PBSTAGE@"] = "mkdir \"$T/pb\"\n%s stage --root \"$T/pb\" --firmware-zip %s --sha256 %s --board %s >/dev/null" % (
+            ctx.executable._platform_boot.path,
+            ctx.file.platform_firmware.path,
+            ctx.attr.platform_sha256,
+            ctx.attr.platform_board,
+        )
+        subs["@PBTREE@"] = "--tree \"%s=$T/pb/%s\"" % (payload, payload)
+        subs["@PBESP@"] = "cp -R \"$T/pb/%s/files/.\" \"$T/esp/\"" % payload
+        subs["@PBMANIFEST@"] = "printf ' \"platform\": {\"board\": \"%s\", \"firmware_sha256\": \"%s\"},\\n'" % (ctx.attr.platform_board, ctx.attr.platform_sha256)
     for k, v in subs.items():
         script = script.replace(k, v)
     ctx.actions.run_shell(
         inputs = inputs,
         outputs = [img, manifest, provenance],
-        tools = [ctx.executable._mkroot, ctx.executable._disttool, ctx.executable._makefs, ctx.executable._mkimg, ctx.executable._pwd_mkdb],
+        tools = tools,
         command = script,
         mnemonic = "InstallerImage",
         progress_message = "Writing the installer image %s" % ctx.label.name,
@@ -115,6 +147,10 @@ installer_image = rule(
         "arch": attr.string(mandatory = True, values = ["amd64", "aarch64"], doc = "The architecture of the medium: names the EFI loader file (BOOTX64.EFI, BOOTAA64.EFI) and the catalog entry."),
         "profile": attr.string(mandatory = True, doc = "Name of the distribution manifest the set was made from (profiles/NAME.manifest.json)."),
         "esp_size": attr.string(default = "100m"),
+        "platform_firmware": attr.label(allow_single_file = True, doc = "A Raspberry Pi board's pinned UEFI release ZIP (pi4: pftf RPi4, pi5: worproject rpi5-uefi); aarch64 only."),
+        "platform_board": attr.string(values = ["", "pi4", "pi5"], doc = "The board platform_firmware is for."),
+        "platform_sha256": attr.string(doc = "The SHA-256 pin of platform_firmware; platform-boot refuses a ZIP that differs."),
+        "_platform_boot": attr.label(default = "//system/platform-boot:platform-boot", executable = True, cfg = "exec"),
         "root_size": attr.string(mandatory = True, doc = "Size of the root file system, as makefs -s takes it."),
         "_mkroot": attr.label(default = "//release:mkroot", executable = True, cfg = "exec"),
         "_makefs": attr.label(default = "//pkgs/filesystems/makefs:makefs", executable = True, cfg = "exec"),

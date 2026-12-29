@@ -23,6 +23,7 @@
 #include "pkgs/sysutils/daemonarchy-pkg/dnix/hash.h"
 #include "pkgs/sysutils/daemonarchy-pkg/dnix/layout.h"
 #include "pkgs/sysutils/daemonarchy-trace/trace.h"
+#include "system/platform-boot/platform_boot.h"
 
 namespace dinst {
 namespace {
@@ -122,6 +123,8 @@ std::string status_for(Context &ctx) { auto it = ctx.facts.find("signature"); re
 
 // ------------------------------------------------------------------ handlers
 
+std::string pi_payload(Context &ctx, std::string &product);
+
 void h_preflight(Context &ctx, const Json &p) {
   if (ctx.machine != S(p, "arch")) throw StepError("this machine is " + ctx.machine + " but the plan is for " + S(p, "arch"));
   if (!exists(join(ctx.dev_root, S(p, "disk")))) throw StepError("the disk " + S(p, "disk") + " is not present");
@@ -132,6 +135,30 @@ void h_preflight(Context &ctx, const Json &p) {
   PreflightResult r = hardware_preflight("", "", [](const std::string &) { return false; });
   for (auto &n : r.notes) ctx.say(n);
   if (!r.errors.empty()) throw StepError(r.errors[0]);
+  std::string product;
+  if (!pi_payload(ctx, product).empty()) ctx.say("Raspberry Pi firmware for " + product + " admitted from the medium");   // refuse a wrong board before any write
+}
+
+// The Raspberry Pi first-stage firmware the medium carries (platform-boot payload). The Pi's own boot ROM starts nothing from an EFI partition that
+// lacks it (config.txt, RPI_EFI.fd, the device tree), so an installed disk without it never boots. Returns "" when this machine is not a Pi or the
+// payload is absent; throws when the payload is for another board.
+std::string pi_payload(Context &ctx, std::string &product) {
+  if (ctx.machine != "aarch64") return "";
+  hwprobe::Inputs in = hwprobe::collect_live();
+  auto it = in.smbios.find("system.product");
+  product = it == in.smbios.end() ? "" : it->second;
+  if (!platform_boot::product_board(product)) return "";
+  std::string bundle = join(ctx.medium_root, platform_boot::RELATIVE);
+  if (!is_dir(bundle)) {
+    ctx.tell("WARNING: this is a " + product + " but the installer medium carries no Raspberry Pi firmware; the installed disk will not boot on its own. Use the Raspberry Pi image of this release.");
+    return "";
+  }
+  try {
+    platform_boot::load(bundle, platform_boot::ABI, false, product);
+  } catch (const platform_boot::Error &e) {
+    throw StepError(e.what());
+  }
+  return bundle;
 }
 
 void h_capacity(Context &ctx, const Json &p) { capacity_check(join(ctx.dev_root, S(p, "disk")), p.at("size").i); }
@@ -303,6 +330,20 @@ void h_interim_loader(Context &ctx, const Json &p) {
   make_dirs(dirname_of(S(p, "dest")));
   copy_file(path, S(p, "dest"));
   ctx.say("loader installed on the ESP: " + S(p, "dest"));
+  // On a Raspberry Pi the same ESP also gets the first-stage firmware (platform-boot), read back after the copy.
+  static const std::string tail = "/boot/efi/EFI/BOOT/BOOTAA64.EFI";
+  const std::string &dest = S(p, "dest");
+  if (ctx.dev_root == "/dev" && dest.size() > tail.size() && dest.compare(dest.size() - tail.size(), tail.size(), tail) == 0) {
+    std::string product, bundle = pi_payload(ctx, product);
+    if (!bundle.empty()) {
+      try {
+        platform_boot::install(bundle, dest.substr(0, dest.size() - tail.size()), platform_boot::ABI, false, product);
+      } catch (const platform_boot::Error &e) {
+        throw StepError(std::string("Raspberry Pi firmware: ") + e.what());
+      }
+      ctx.tell("Raspberry Pi firmware installed on the EFI partition for " + product);
+    }
+  }
 }
 
 void h_config(Context &ctx, const Json &p) {

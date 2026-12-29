@@ -42,10 +42,12 @@ cc_test(
         "//pkgs/security/libssl:libssl.so.35",
         "//pkgs/security/libcrypto:libcrypto.so.35",
         "//pkgs/libc/libthr:libthr.so.3",
-    ])[0], "//conditions:default": ["-lpthread"]}),
+        "//pkgs/devel/libarchive:libarchive.so.7",
+    ])[0], "//conditions:default": ["-lpthread", "-larchive"]}),
     additional_linker_inputs = select({"@platforms//os:freebsd": cxx_link([
         "//pkgs/security/libssl:libssl.so.35",
         "//pkgs/security/libcrypto:libcrypto.so.35",
         "//pkgs/libc/libthr:libthr.so.3",
+        "//pkgs/devel/libarchive:libarchive.so.7",
     ])[1], "//conditions:default": []}),
 )

@@ -88,17 +88,13 @@ static std::vector<Member> members(const Payload &p) {
 struct World {
   fs::path root, target, bundle, zip;
   std::string zip_hash, loader = fixture_loader();
-  Bound bound;
 };
 
 static void make_world(const fs::path &root, const std::string &loader) {
   put(root / "usr/local/share/daemonarchy-installer/ABI", ABI);
   put(root / "boot/loader.efi", loader);
   put(root / "boot/kernel/kernel", "fixture kernel");
-  put(root / LIBEXEC / "platform-boot", "helper program bytes");
-  put(root / LIBEXEC / "install", "#!/bin/sh\ninstaller\n");
 }
-static Bound bound_for(const fs::path &root) { return {(root / LIBEXEC / "platform-boot").string(), (root / LIBEXEC / "install").string()}; }
 
 static void make_target(const fs::path &target, const std::string &loader) {
   put(target / "boot/loader.efi", loader);
@@ -148,12 +144,11 @@ int main() {
     w.zip = zip;
     w.zip_hash = zip_hash;
     w.loader = loader;
-    w.bound = bound_for(w.root);
     return w;
   };
   auto bundle_path = [&](World &w) { return w.bundle.string(); };
   auto do_install = [&](World &w, bool shared = false, std::string abi = ABI) {
-    return install(bundle_path(w), w.target.string(), abi, shared, std::nullopt, w.bound);
+    return install(bundle_path(w), w.target.string(), abi, shared, std::nullopt);
   };
   auto rewrite = [&](World &w, const std::string &from, const std::string &to) {
     std::string text = slurp(w.bundle / "manifest.json");
@@ -163,7 +158,7 @@ int main() {
     put(w.bundle / "manifest.json", text);
   };
 
-  // Staging binds the source files and the live installer.
+  // Staging records the source ZIP and the files.
   {
     World w = fresh();
     CHECK(manifest.source.name == zip.filename().string());
@@ -174,10 +169,8 @@ int main() {
       CHECK(slurp(world0 / RELATIVE / "files" / name) == data);
       CHECK(manifest.files.at(name).second == digest(data));
     }
-    CHECK(manifest.helper_sha256 == digest(slurp(world0 / LIBEXEC / "platform-boot")));
-    CHECK(manifest.installer_sha256 == digest(slurp(world0 / LIBEXEC / "install")));
     for (auto &kv : manifest.files) CHECK(kv.first.rfind("EFI", 0) != 0);
-    Manifest again = load(bundle_path(w), ABI, false, std::nullopt, w.bound);
+    Manifest again = load(bundle_path(w), ABI, false, std::nullopt);
     CHECK(manifest_json(again, false) == manifest_json(manifest, false));
     // The staged tree is read-only.
     struct stat st;
@@ -196,9 +189,6 @@ int main() {
   };
   stage_refuses("wrong pin", zip, std::string(64, '0'), nullptr, "differs from its pin");
   stage_refuses("no pin", zip, "", nullptr, "pin is required");
-  stage_refuses("amd64 root", zip, zip_hash, [](World &w) { put(w.root / "usr/local/share/daemonarchy-installer/ABI", "FreeBSD:16:amd64"); }, "aarch64 live root");
-  stage_refuses("x64 loader", zip, zip_hash, [&](World &w) { put(w.root / "boot/loader.efi", x64(loader)); }, "AArch64 PE");
-  stage_refuses("no helper", zip, zip_hash, [](World &w) { fs::remove(w.root / LIBEXEC / "platform-boot"); });
   {
     World w = fresh();  // an existing bundle is never replaced
     CHECK(refuses_intact(w.root, [&] { stage(w.root.string(), zip.string(), zip_hash, "pi4"); }, "already exists"));
@@ -251,6 +241,15 @@ int main() {
     put(w.target / "boot/efi/EFI/BOOT/BOOTAA64.EFI", other);
     CHECK(do_install(w).find(digest(other)) != std::string::npos);
   }
+  {
+    World w = fresh();  // the installer writes the boot entry and kernel to the ESP before the firmware: they stay
+    put(w.target / "boot/efi/nix/gen-1/kernel", "kernel");
+    put(w.target / "boot/efi/loader/entries/x.conf", "entry");
+    do_install(w);
+    CHECK(slurp(w.target / "boot/efi/nix/gen-1/kernel") == "kernel");
+    CHECK(slurp(w.target / "boot/efi/loader/entries/x.conf") == "entry");
+    for (auto &[name, data] : payload) CHECK(slurp(w.target / "boot/efi" / name) == data);
+  }
   auto refuse_install = [&](const std::string &label, const std::function<void(World &)> &mutate, const std::string &needle = "",
                             const std::function<std::string(World &)> &run = nullptr) {
     World w = fresh();
@@ -267,19 +266,17 @@ int main() {
   refuse_install("corruption", [&](World &w) { put(w.bundle / "files/start4.elf", "corrupt"); }, "digest mismatch");
   refuse_install("wrong abi", [](World &) {}, "aarch64", [&](World &w) { return do_install(w, false, "FreeBSD:16:amd64"); });
   refuse_install("shared", [](World &) {}, "shared ESP", [&](World &w) { return do_install(w, true); });
-  refuse_install("preexisting", [&](World &w) { put(w.target / "boot/efi/config.txt", "preserve"); }, "preexisting");
+  refuse_install("preexisting", [&](World &w) { put(w.target / "boot/efi/config.txt", "preserve"); }, "already exists");
   refuse_install("source symlink", [&](World &w) {
     fs::remove(w.bundle / "files/start4.elf");
     fs::create_symlink(w.target / "boot/loader.efi", w.bundle / "files/start4.elf");
   });
   refuse_install("unmanifested", [&](World &w) { put(w.bundle / "files/overlays/extra.dtbo", "extra"); }, "unmanifested");
-  refuse_install("implementation digest", [&](World &w) { put(w.root / LIBEXEC / "platform-boot", "different helper"); }, "implementation differs");
-  refuse_install("installer digest", [&](World &w) { put(w.root / LIBEXEC / "install", "different installer"); }, "implementation differs");
   refuse_install("duplicate key", [&](World &w) {
     std::string t = slurp(w.bundle / "manifest.json");
     put(w.bundle / "manifest.json", "{\"schema\":\"duplicate\"," + t.substr(1));
   }, "duplicate");
-  refuse_install("old schema", [&](World &w) { rewrite(w, "payload@2", "payload@1"); }, "unsupported platform firmware manifest");
+  refuse_install("old schema", [&](World &w) { rewrite(w, "payload@3", "payload@1"); }, "unsupported platform firmware manifest");
   refuse_install("manifest traversal", [&](World &w) { rewrite(w, "\"start4.elf\"", "\"../outside\""); }, "");
   refuse_install("missing overlay", [&](World &w) { fs::remove(w.bundle / "files/overlays/upstream-pi4.dtbo"); });
   refuse_install("truncated manifest", [&](World &w) { put(w.bundle / "manifest.json", "{"); }, "unsupported");
@@ -295,15 +292,15 @@ int main() {
   }
   {
     World w = fresh();  // the machine product must match the medium's board
-    CHECK(refuses([&] { install(bundle_path(w), w.target.string(), ABI, false, std::string("Raspberry Pi 5 Model B"), w.bound); }, "carries Pi 4 firmware"));
-    CHECK(refuses([&] { load(bundle_path(w), ABI, false, std::string("Unknown Board"), w.bound); }, "carries Pi 4 firmware"));
-    CHECK(!refuses([&] { load(bundle_path(w), ABI, false, std::string("Raspberry Pi 400"), w.bound); }));
+    CHECK(refuses([&] { install(bundle_path(w), w.target.string(), ABI, false, std::string("Raspberry Pi 5 Model B")); }, "carries Pi 4 firmware"));
+    CHECK(refuses([&] { load(bundle_path(w), ABI, false, std::string("Unknown Board")); }, "carries Pi 4 firmware"));
+    CHECK(!refuses([&] { load(bundle_path(w), ABI, false, std::string("Raspberry Pi 400")); }));
     CHECK(product_board("Raspberry Pi 5 Model B") == std::optional<std::string>("pi5"));
     CHECK(!product_board("Nothing"));
   }
   {
     World w = fresh();  // the host root is never an installation target
-    CHECK(refuses([&] { install(bundle_path(w), "/", ABI, false, std::nullopt, w.bound); }));
+    CHECK(refuses([&] { install(bundle_path(w), "/", ABI, false, std::nullopt); }));
   }
   // The Pi 5 payload: three files, and the clock is left to the firmware (force_turbo=0).
   {
