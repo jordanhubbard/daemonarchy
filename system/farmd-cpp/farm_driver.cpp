@@ -118,7 +118,10 @@ class RealEnv : public Env {
     // over its load threshold). A running task does not count: farmd starts queued tasks as its own load measurement allows.
     const Json& bl = r.body.get("backlog");
     if (r.body.get("draining").as_bool()) return 0;
-    return std::max(0LL, bl.get("max").as_int(32) - bl.get("length").as_int());
+    long long len = bl.get("length").as_int();
+    // Up to the advertised limit, but never more than backlog_target queued: farmd starts a queued chunk only when its own load allows, and a deep queue on a
+    // worker that is already saturated (several Bazel servers at once) only made it slow to answer and tied up chunks that another worker could build.
+    return std::max(0LL, std::min(bl.get("max").as_int(32), std::max(1LL, w.backlog_target)) - len);
   }
   Submitted submit(const Worker& w, const std::string& key, long long wall, const std::string& lk, const std::string& lv, const std::string& script) override {
     return submit_prio(w, key, wall, lk, lv, script, 0);
@@ -307,6 +310,7 @@ bool parse_config(const Json& j, FarmConfig* c, std::string* err) {
     w.mem_gib = wj.get("mem_gib").as_double(0);
     w.gib_per_job = wj.get("gib_per_job").as_double(2);
     w.fanout_slots = wj.get("fanout_slots").as_int(0);
+    w.backlog_target = wj.get("backlog_target").as_int(4);
     c->workers.push_back(w);
   }
   return true;
