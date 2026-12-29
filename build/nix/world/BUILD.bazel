@@ -19,6 +19,21 @@ load("//build/dist:defs.bzl", "dist_set")
 load("//release:firmware.bzl", "WIFI_FIRMWARE")
 load("//build/nix/world:incompat.bzl", "INCOMPATIBLE")
 
+# The desktop-only packages (docs/roadmap/desktop-set-contents-20261229.md): the compositor, shell, wallpaper, theme and fonts of the Omarchy desktop, as nix_pkg targets.
+DESKTOP_SHELL = [
+    "//pkgs/x11-wm/hyprland:hyprland_nix",
+    "//pkgs/x11-wm/hyprland-preview-share-picker:hyprland-preview-share-picker_nix",
+    "//pkgs/x11-wm/omarchy:omarchy_nix",
+    "//pkgs/x11-wm/daemonarchy:daemonarchy_nix",
+    "//pkgs/x11-toolkits/aquamarine:aquamarine_nix",
+    "//pkgs/x11/quickshell:quickshell_nix",
+    "//pkgs/x11/owe:owe_nix",
+    "//pkgs/x11/owe-lockfeed:owe-lockfeed_nix",
+    "//pkgs/x11-themes/aether:aether_nix",
+    "//pkgs/x11-fonts/ia-writer-fonts:ia-writer-fonts_nix",
+    "//pkgs/sysutils/udiskie:udiskie_nix",
+]
+
 exports_files([
     "builder.sh",
     "defs.bzl",
@@ -229,7 +244,7 @@ dist_set(
             # the AMD graphics stack (amd64 only; drm-612-kmod has no aarch64 build yet)
             "@platforms//cpu:aarch64": [],
             "//conditions:default": ["//release:amdgpu_kmod_install", "//release:amdgpu_firmware_install"],
-        }) if name == "desktop" else []),
+        }) + DESKTOP_SHELL if name == "desktop" else []),
     )
     for name in ["base", "desktop"]
 ]

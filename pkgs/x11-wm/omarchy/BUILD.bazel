@@ -1,3 +1,4 @@
+load("//build/nix:defs.bzl", "nix_pkg")
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -157,4 +158,9 @@ find "$O$DATADIR" -type f ! -path '*/themes/*' -exec sh -c 'for f; do head -n 1 
     srcs = [":archive", "//pkgs/x11-wm/omarchy-freebsd:files"] + glob(["patches/*"]),
     stratum = "app",
     version = "4.0.4",
+)
+
+nix_pkg(
+    name = "omarchy_nix",
+    pkg = ":omarchy",
 )

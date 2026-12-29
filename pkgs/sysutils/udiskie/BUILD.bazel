@@ -1,3 +1,4 @@
+load("//build/nix:defs.bzl", "nix_pkg")
 load("//build/rules:pkg.bzl", "upstream_build")
 
 # udiskie 2.7.0 for Python 3.12, unpacked in src/ (SOURCE.json), installed with the pip that ships in python312 (ensurepip's bundled wheel, offline,
@@ -41,4 +42,9 @@ find "$OUT" -name '__pycache__' -prune -exec rm -rf {} + 2>/dev/null || true
     stratum = "app",
     visibility = ["//visibility:public"],
     version = "2.7.0",
+)
+
+nix_pkg(
+    name = "udiskie_nix",
+    pkg = ":udiskie",
 )

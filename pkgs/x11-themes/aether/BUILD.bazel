@@ -1,3 +1,4 @@
+load("//build/nix:defs.bzl", "nix_pkg")
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -88,4 +89,9 @@ install -m 0444 README.md "$OUT/usr/share/doc/aether/"
     stratum = "app",
     tools = ["//pkgs/lang/go:go", "//pkgs/devel/rolldown-binding", "//pkgs/devel/tailwindcss-oxide", "//pkgs/devel/lightningcss-node", "//pkgs/devel/lightningcss-node-vite"],
     version = "4.30.0",
+)
+
+nix_pkg(
+    name = "aether_nix",
+    pkg = ":aether",
 )

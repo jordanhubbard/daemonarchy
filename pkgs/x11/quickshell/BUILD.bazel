@@ -1,4 +1,5 @@
 # quickshell 0.3.2: QtQuick based desktop shell toolkit (Wayland, MPRIS, PAM, PipeWire, polkit, status notifier; no X11, no crash handler). Needs Qt 6 declarative, svg, shadertools, wayland, imageformats and 5compat. Screencopy is off: qt6-base is built without Vulkan (no qvulkanfunctions.h).
+load("//build/nix:defs.bzl", "nix_pkg")
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -31,4 +32,9 @@ rm -rf "$TMPDIR"
     version = "0.3.2",
     deps = ["//pkgs/devel/qt6-base:qt6-base", "//pkgs/x11-toolkits/qt6-declarative:qt6-declarative", "//pkgs/graphics/qt6-svg:qt6-svg", "//pkgs/graphics/qt6-imageformats:qt6-imageformats", "//pkgs/graphics/qt6-wayland:qt6-wayland", "//pkgs/devel/qt6-5compat:qt6-5compat", "//pkgs/devel/cli11:cli11", "//pkgs/graphics/spirv-tools:spirv-tools", "//pkgs/graphics/vulkan-headers:vulkan-headers", "//pkgs/graphics/libdrm:libdrm", "//pkgs/x11/libxkbcommon:libxkbcommon", "//pkgs/graphics/wayland:wayland", "//pkgs/devel/libffi:libffi", "//pkgs/textproc/expat2:expat2", "//pkgs/devel/libepoll-shim:libepoll-shim", "//pkgs/graphics/wayland-protocols:wayland-protocols", "//pkgs/graphics/libglvnd:libglvnd", "//pkgs/graphics/mesa:mesa", "//pkgs/multimedia/pipewire:pipewire", "//pkgs/sysutils/polkit:polkit", "//pkgs/devel/glib20:glib20", "//pkgs/devel/pcre2:pcre2", "//pkgs/devel/gettext-runtime:gettext-runtime", "//pkgs/devel/libz:root", "//pkgs/devel/libzstd:root", "//pkgs/security/openssl:root", "//pkgs/print/freetype2:freetype2", "//pkgs/print/harfbuzz:harfbuzz", "//pkgs/x11-fonts/fontconfig:fontconfig", "//pkgs/graphics/png:png", "//pkgs/graphics/jpeg-turbo:jpeg-turbo", "//pkgs/devel/dbus:dbus", "//pkgs/x11-toolkits/qt6-shadertools:qt6-shadertools", "//pkgs/devel/qt6-tools:qt6-tools"],
     tools = ["//pkgs/graphics/wayland", "//pkgs/devel/qt6-tools:qt6-tools", "//pkgs/x11-toolkits/qt6-shadertools:qt6-shadertools"],
+)
+
+nix_pkg(
+    name = "quickshell_nix",
+    pkg = ":quickshell",
 )

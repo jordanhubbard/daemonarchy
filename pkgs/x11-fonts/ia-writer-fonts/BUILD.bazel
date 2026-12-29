@@ -1,5 +1,6 @@
 # iA Writer Mono, Duo, Quattro and Duospace (OFL-1.1).  Native replacement of the port x11-fonts/ia-writer-fonts
 # (do-install of the port Makefile): three families from src/, Duospace from legacy/src/ (second pinned tree), all into share/fonts.
+load("//build/nix:defs.bzl", "nix_pkg")
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -25,4 +26,9 @@ for t in "$P"/legacy/src/"iA Writer Duospace"/"TTF (PC)"/*.ttf; do install -m 06
     ]),
     stratum = "app",
     version = "20230616",
+)
+
+nix_pkg(
+    name = "ia-writer-fonts_nix",
+    pkg = ":ia-writer-fonts",
 )

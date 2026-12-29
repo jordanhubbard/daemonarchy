@@ -1,3 +1,4 @@
+load("//build/nix:defs.bzl", "nix_pkg")
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -56,4 +57,9 @@ echo 1.4.1 > "$OUT$P/share/daemonarchy/version"
     srcs = glob(["src/**"]),
     stratum = "app",
     version = "1.4.1",
+)
+
+nix_pkg(
+    name = "daemonarchy_nix",
+    pkg = ":daemonarchy",
 )

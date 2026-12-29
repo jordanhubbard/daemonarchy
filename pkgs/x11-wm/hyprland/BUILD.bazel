@@ -1,4 +1,5 @@
 # Hyprland 0.56.2 (cmake) with the six FreeBSD port patches and the port's post-patch seds (/run/user to /var/run/user, /proc to the linprocfs path). Replaces the port x11-wm/hyprland. Python is build time only (Lua stub generation); the installed Lua stubs are data.
+load("//build/nix:defs.bzl", "nix_pkg")
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -38,4 +39,9 @@ rm -rf "$TMPDIR"
     version = "0.56.2",
     deps = ["//pkgs/devel/hyprlang", "//pkgs/devel/hyprutils", "//pkgs/devel/hyprwire", "//pkgs/devel/re2", "//pkgs/devel/tomlplusplus", "//pkgs/graphics/hyprgraphics", "//pkgs/x11/hyprcursor", "//pkgs/x11-toolkits/aquamarine", "//pkgs/graphics/lcms2", "//pkgs/graphics/libdrm", "//pkgs/graphics/wayland", "//pkgs/graphics/wayland-protocols", "//pkgs/graphics/hyprland-protocols", "//pkgs/math/muparser", "//pkgs/misc/libuuid", "//pkgs/x11/libei", "//pkgs/x11/libinput", "//pkgs/x11/libxkbcommon", "//pkgs/graphics/mesa", "//pkgs/graphics/libglvnd", "//pkgs/graphics/glslang", "//pkgs/graphics/spirv-tools", "//pkgs/lang/lua55", "//pkgs/devel/glaze", "//pkgs/graphics/cairo", "//pkgs/x11-toolkits/pango", "//pkgs/devel/glib20", "//pkgs/x11/pixman", "//pkgs/x11/libXcursor", "//pkgs/devel/readline:readline", "//pkgs/x11/libX11", "//pkgs/x11/libXrender", "//pkgs/x11/libXfixes", "//pkgs/x11/libXext", "//pkgs/devel/abseil", "//pkgs/x11/xcb-util-wm", "//pkgs/x11/xcb-util-errors", "//pkgs/x11/libxcb", "//pkgs/devel/evdev-proto", "//pkgs/devel/libevdev", "//pkgs/devel/libmtdev", "//pkgs/devel/libudev-devd", "//pkgs/devel/libepoll-shim", "//pkgs/devel/libffi", "//pkgs/textproc/expat2", "//pkgs/devel/pcre2", "//pkgs/devel/gettext-runtime", "//pkgs/print/freetype2", "//pkgs/print/harfbuzz", "//pkgs/x11-fonts/fontconfig", "//pkgs/converters/fribidi", "//pkgs/graphics/png", "//pkgs/graphics/librsvg2", "//pkgs/textproc/libxml2", "//pkgs/archivers/libzip", "//pkgs/sysutils/libdisplay-info", "//pkgs/sysutils/seatd", "//pkgs/misc/hwdata", "//pkgs/devel/basu", "//pkgs/multimedia/dav1d", "//pkgs/multimedia/libde265", "//pkgs/graphics/libjxl", "//pkgs/graphics/libheif", "//pkgs/devel/highway", "//pkgs/archivers/brotli", "//pkgs/graphics/webp", "//pkgs/graphics/jpeg-turbo", "//pkgs/x11/libXau", "//pkgs/x11/libXdmcp", "//pkgs/x11/xorgproto", "//pkgs/textproc/pugixml"],
     tools = ["//pkgs/devel/hyprwayland-scanner", "//pkgs/devel/hyprwire"],
+)
+
+nix_pkg(
+    name = "hyprland_nix",
+    pkg = ":hyprland",
 )

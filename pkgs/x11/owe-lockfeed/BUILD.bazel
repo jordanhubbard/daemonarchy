@@ -1,4 +1,5 @@
 # owe-lockfeed 0.2.12: lock screen video feed QML module (Owe.LockFeed) for the owe wallpaper engine; built from owe's qml-plugin subdirectory against Qt 6 base and declarative.
+load("//build/nix:defs.bzl", "nix_pkg")
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -28,4 +29,9 @@ rm -rf "$TMPDIR"
     stratum = "app",
     version = "0.2.12",
     deps = ["//pkgs/devel/qt6-base:qt6-base", "//pkgs/x11-toolkits/qt6-declarative:qt6-declarative", "//pkgs/graphics/libglvnd:libglvnd", "//pkgs/graphics/mesa:mesa", "//pkgs/devel/libz:root", "//pkgs/devel/libzstd:root", "//pkgs/security/openssl:root", "//pkgs/print/freetype2:freetype2", "//pkgs/print/harfbuzz:harfbuzz", "//pkgs/x11-fonts/fontconfig:fontconfig", "//pkgs/graphics/png:png", "//pkgs/graphics/jpeg-turbo:jpeg-turbo", "//pkgs/x11/libxkbcommon:libxkbcommon", "//pkgs/devel/dbus:dbus", "//pkgs/x11-toolkits/qt6-shadertools:qt6-shadertools", "//pkgs/devel/qt6-tools:qt6-tools"],
+)
+
+nix_pkg(
+    name = "owe-lockfeed_nix",
+    pkg = ":owe-lockfeed",
 )
