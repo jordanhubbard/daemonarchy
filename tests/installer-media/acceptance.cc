@@ -889,7 +889,7 @@ int main(int argc, char **argv) {
     fprintf(stderr, "usage: acceptance --image IMAGE.img --work DIR [--fakeos fakeos.c] [--arch amd64|aarch64] arm-blank|blank|windows|toosmall|console|vt|net|netfailover|debug|debugloop|rescue|all...\n");
     return 64;
   }
-  if (cases.size() == 1 && cases[0] == "all") cases = {"blank", "windows", "toosmall", "console", "vt", "net", "debug", "rescue"};
+  if (cases.size() == 1 && cases[0] == "all") cases = {"blank", "windows", "toosmall", "console", "vt", "net", "netfailover", "debug", "rescue"};
   if (image[0] != '/') image = std::string(getcwd(nullptr, 0)) + "/" + image;
   if (work[0] != '/') work = std::string(getcwd(nullptr, 0)) + "/" + work;
   if (fakeos[0] != '/') fakeos = std::string(getcwd(nullptr, 0)) + "/" + fakeos;
@@ -903,7 +903,7 @@ int main(int argc, char **argv) {
     else if (c == "toosmall") ok = run_install_case(image, work, fakeos, "toosmall", true, 8, true);
     else if (c == "debug") ok = run_debug_case(image, work, fakeos, 1);
     else if (c == "net") ok = run_net_case(image, work, false);
-    else if (c == "netfailover") ok = run_net_case(image, work, true);   // fails today (slice C, netselect: em1 is recorded link-down): see docs/roadmap/installer-media.md
+    else if (c == "netfailover") ok = run_net_case(image, work, true);
     else if (c == "vt") ok = run_vt_case(image, work);
     else if (c == "debugloop") ok = run_debug_case(image, work, fakeos, 12);
     else if (c == "rescue") ok = run_rescue_case(image, work);

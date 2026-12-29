@@ -101,6 +101,38 @@ int NetSelect::link_down(const std::string &ifc) {
   return locked_commit(ifc, m);
 }
 
+// A candidate recorded as link-down when LINK_DOWN arrived is not dead for good: nothing hands a LINK_UP to us, and dhclient renews without a hook when the
+// lease is still valid. So the kernel's word counts: when the link is up again, the interface is UP, it still holds the leased address and its gateway
+// answers, the candidate is a lease again (it keeps its class and its place in line). Called under the lock.
+bool NetSelect::revive(const std::string &ifc) {
+  Kv c(p_.run + "/cand." + ifc);
+  if (c.get("status") != "link-down") return false;
+  std::string lk = link(ifc);
+  if (lk != "up" && lk != "unknown") return false;
+  auto addrs = parse_inet_addresses(h_.run({"ifconfig", ifc, "inet"}, 5).out);
+  if (std::find(addrs.begin(), addrs.end(), c.get("address")) == addrs.end()) return false;
+  std::string gw = c.get("gateway");
+  if (!gw.empty() && !gateway_ok(ifc, c.get("address"), gw)) return false;
+  auto m = c.all();
+  m["status"] = "lease";
+  m["reason"] = "LINK_UP";
+  m["link"] = lk;
+  std::string out;
+  for (auto &kv : m) out += kv.first + "=" + kv.second + "\n";
+  write_atomic(p_.run + "/cand." + ifc, out, 0644);
+  log_.line(ifc + " link up again: lease " + c.get("address") + " usable");
+  return true;
+}
+
+int NetSelect::link_up(const std::string &ifc) {
+  if (!valid_ifname(ifc)) return 1;
+  Lock l(p_.run, c_.lock_timeout);
+  if (!l.held()) { log_.line("lock not acquired within " + std::to_string(c_.lock_timeout) + "s for " + ifc); return 1; }
+  revive(ifc);
+  do_elect();
+  return 0;
+}
+
 int NetSelect::elect() {
   Lock l(p_.run, c_.lock_timeout);
   if (!l.held()) { log_.line("lock not acquired within " + std::to_string(c_.lock_timeout) + "s for elect"); return 1; }
@@ -202,6 +234,12 @@ void NetSelect::write_resolv(const std::string &ifc) {
 }
 
 void NetSelect::do_elect() {
+  if (DIR *d = opendir(p_.run.c_str())) {
+    std::vector<std::string> down;
+    while (dirent *e = readdir(d)) { std::string n = e->d_name; if (starts_with(n, "cand.") && valid_ifname(n.substr(5))) down.push_back(n.substr(5)); }
+    closedir(d);
+    for (auto &ifc : down) revive(ifc);
+  }
   Kv pin(p_.run + "/pin");
   std::string pinned = pin.get("primary");
   std::string owner;

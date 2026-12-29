@@ -200,6 +200,7 @@ int cmd_netselect(const std::vector<std::string> &args, Host &h, const Paths &p,
   const std::string &v = args[1];
   if (v == "lease" && args.size() >= 8) return ns.lease(args[2], args[3], args[4], args[5], args[6], args[7], args.size() > 8 ? args[8] : "");
   if (v == "link-down" && args.size() >= 3) return ns.link_down(args[2]);
+  if (v == "link-up" && args.size() >= 3) return ns.link_up(args[2]);
   if (v == "elect") return ns.elect();
   if (v == "status") { out << ns.status(); return kOk; }
   if (v == "unpin") { ns.unpin(); return kOk; }
