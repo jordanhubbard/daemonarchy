@@ -133,6 +133,31 @@ TEST(cross_client_isolation_over_http) {
   CHECK_EQ(e.as("admin", "GET", "/v1/tasks/" + id).status, 200);
 }
 
+TEST(events_long_poll_pushes_a_finished_task_to_the_waiting_client_and_only_to_its_owner) {
+  Env e;
+  Rsp base = e.as("alice", "GET", "/v1/events?after=-1");   // the current sequence, at once
+  CHECK_EQ(base.status, 200);
+  CHECK(base.body.get("events").arr().empty());
+  long long last = base.body.get("last").as_int();
+  std::string epoch = base.body.get("epoch").str();
+  CHECK(!epoch.empty());
+  std::string id = e.as("alice", "POST", "/v1/tasks", R"({"kind":"echo","args":["x"]})").body.get("id").str();
+  Rsp r = e.as("alice", "GET", "/v1/events?after=" + std::to_string(last) + "&wait=20");   // returns when the task ends, not after 20 s
+  CHECK_EQ(r.status, 200);
+  CHECK_EQ(r.body.get("events").arr().size(), size_t(1));
+  CHECK_EQ(r.body.get("events").arr()[0].get("id").str(), id);
+  CHECK_EQ(r.body.get("events").arr()[0].get("state").str(), std::string("succeeded"));
+  CHECK_EQ(r.body.get("epoch").str(), epoch);
+  long long seq = r.body.get("last").as_int();
+  CHECK(seq > last);
+  CHECK(e.as("bob", "GET", "/v1/events?after=" + std::to_string(last)).body.get("events").arr().empty());   // another client's task is not announced to it
+  CHECK_EQ(e.as("admin", "GET", "/v1/events?after=" + std::to_string(last)).body.get("events").arr().size(), size_t(1));
+  Rsp none = e.as("alice", "GET", "/v1/events?after=" + std::to_string(seq) + "&wait=1");   // nothing new: empty after the wait
+  CHECK(none.body.get("events").arr().empty());
+  CHECK_EQ(none.body.get("last").as_int(), seq);
+  CHECK(e.as("alice", "GET", "/v1/capabilities").body.get("features").dump().find("events") != std::string::npos);
+}
+
 TEST(malformed_requests) {
   Env e;
   CHECK_EQ(e.as("alice", "POST", "/v1/tasks", "not json").status, 400);

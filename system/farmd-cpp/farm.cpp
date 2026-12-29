@@ -240,7 +240,7 @@ std::string Farm::task_dir(const std::string& id) const {
   return tasks_dir_ + "/" + id;
 }
 
-void Farm::account(const TaskPtr& t) {
+bool Farm::account(const TaskPtr& t) {
   static const double kBuckets[8] = {1, 10, 60, 300, 900, 3600, 14400, 1e300};
   auto observe = [&](Hist& h, double v) {
     if (v < 0) v = 0;
@@ -248,7 +248,7 @@ void Farm::account(const TaskPtr& t) {
     h.sum += v; ++h.count;
   };
   std::lock_guard<std::mutex> g(stat_mu_);
-  if (!accounted_.insert(t->id).second) return;
+  if (!accounted_.insert(t->id).second) return false;
   ++finished_total_[t->kind + "|" + t->state];
   if (t->error.rfind("lost", 0) == 0) ++lost_total_;
   if (t->started > 0) {
@@ -270,6 +270,7 @@ void Farm::account(const TaskPtr& t) {
       if (d.size() > 8) d.pop_front();
     }
   }
+  return true;
 }
 
 // What the next task of this kind will probably need at its peak: the largest of the last few finished ones, else the declared limit.
@@ -287,7 +288,15 @@ long long Farm::state_size() {
 }
 
 void Farm::save(const TaskPtr& t) {
-  if (t->terminal()) { account(t); if (pool_gate_) pool_gate_->finished(t); }
+  if (t->terminal()) {
+    if (account(t)) {   // the first time this task is seen finished: announce it to the clients waiting on GET /v1/events
+      std::lock_guard<std::mutex> eg(ev_mu_);
+      events_.push_back({++ev_seq_, t->id, t->state, t->client});
+      if (events_.size() > 4096) events_.pop_front();
+      ev_cv_.notify_all();
+    }
+    if (pool_gate_) pool_gate_->finished(t);
+  }
   std::lock_guard<std::mutex> g(save_mu_);  // saves come from request, scheduler and waiter threads
   mkdirs(task_dir(t->id));
   write_atomic(task_dir(t->id) + "/task.json", t->to_json(true).dump());
@@ -572,6 +581,25 @@ Json Farm::submit(const Client& c, const Json& body) {
   return public_view(t);
 }
 
+Json Farm::events(const Client& c, long long after, double wait_s, int limit) {
+  std::unique_lock<std::mutex> l(ev_mu_);
+  if (ev_epoch_.empty()) ev_epoch_ = std::to_string(static_cast<long long>(getpid())) + "-" + std::to_string(static_cast<long long>(time(nullptr)));
+  if (after >= 0 && wait_s > 0 && ev_seq_ <= after) ev_cv_.wait_for(l, std::chrono::duration<double>(std::min(wait_s, 60.0)), [&] { return ev_seq_ > after || halt_.load(); });
+  Json arr = Json::array();
+  if (after >= 0) {
+    for (const Ev& e : events_) {
+      if (e.seq <= after || (e.client != c.name && !c.admin())) continue;
+      if (static_cast<int>(arr.arr().size()) >= limit) break;
+      arr.push(Json(Json::Obj{{"seq", Json(e.seq)}, {"id", Json(e.id)}, {"state", Json(e.state)}}));
+    }
+  }
+  Json o = Json::object();
+  o["events"] = arr;
+  o["last"] = ev_seq_;
+  o["epoch"] = ev_epoch_;
+  return o;
+}
+
 Json Farm::list(const Client& c, const std::string& state, const std::string& label, int limit) {
   std::vector<TaskPtr> ts;
   {
@@ -752,7 +780,7 @@ Json Farm::capabilities(const Client& c) {
   o["api_versions"] = Json(Json::Arr{Json(1)});
   Json feat = Json::array();
   for (const char* f : {"tasks", "priority", "backlog", "cancel", "artifacts", "logs", "idempotency-key", "leases", "drain", "metrics", "openapi",
-                        "readiness", "adopt-on-restart"})
+                        "readiness", "adopt-on-restart", "events"})
     feat.push(f);
   if (mesh_) feat.push("mesh");
   feat.push("srcsync");   // POST /v1/srcsync/assemble, /v1/srcsync/gc, GET /v1/srcsync/jobs/<id>
@@ -1243,6 +1271,7 @@ void Farm::start_loop() {
 
 void Farm::shutdown() {
   if (halt_.exchange(true)) return;
+  { std::lock_guard<std::mutex> eg(ev_mu_); ev_cv_.notify_all(); }   // wake the GET /v1/events long-polls
   if (loop_.joinable()) loop_.join();
   if (cfg_.shutdown_tasks == "stop") {
     {

@@ -37,6 +37,8 @@ class FarmClient {
   Reply heartbeat(const std::string& id) const { return call("POST", "/v1/tasks/" + id + "/heartbeat"); }   // renew the task's lease
   Reply remove(const std::string& id) const { return call("DELETE", "/v1/tasks/" + id); }
   Reply logs(const std::string& id, long long offset = 0) const;  // body in Reply::raw, total size in X-Farmd-Log-Size
+  // Terminal transitions after sequence `after`, waiting up to wait_s for one (after < 0: just the current sequence). The caller's timeout must exceed wait_s.
+  Reply events(long long after, int wait_s) const { return call("GET", "/v1/events?after=" + std::to_string(after) + "&wait=" + std::to_string(wait_s)); }
   Reply status() const { return call("GET", "/v1/status"); }
   Reply capabilities() const { return call("GET", "/v1/capabilities"); }
 

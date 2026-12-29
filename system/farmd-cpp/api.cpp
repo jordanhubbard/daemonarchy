@@ -47,6 +47,7 @@ Json openapi_spec() {
   add("/v1/metrics", "get", "Prometheus text metrics", "ops");
   add("/v1/capabilities", "get", "Versions, features, kinds, resources, utilization", "discovery");
   add("/v1/status", "get", "Utilization, accepting level, counts", "discovery");
+  add("/v1/events", "get", "Terminal transitions after a sequence (after=N&wait=S long-polls up to S seconds; after=-1 returns the current sequence)", "tasks");
   add("/v1/tasks", "get", "List tasks", "tasks");
   add("/v1/tasks", "post", "Submit a task (idempotency_key or Idempotency-Key makes retries safe); 429/503 with Retry-After on back-pressure", "tasks");
   add("/v1/tasks/{id}", "get", "Get a task", "tasks");
@@ -188,6 +189,10 @@ Response handle_request(Farm& farm, Auth& auth, const Request& rq) {
     if (m == "GET" && path == "/v1/status") return json_response(200, farm.status());
     if (m == "GET" && path == "/v1/metrics") { Response r; r.body = farm.metrics(); r.ctype = "text/plain; version=0.0.4; charset=utf-8"; return r; }
     if (m == "POST" && (path == "/v1/drain" || path == "/v1/undrain")) return json_response(200, farm.drain(path == "/v1/drain"));
+    if (m == "GET" && path == "/v1/events") {   // completion push: a long-poll on the sequence of terminal transitions
+      auto q = [&](const char* k, const char* d) { auto it = rq.query.find(k); return it == rq.query.end() ? std::string(d) : it->second; };
+      return json_response(200, farm.events(c, atoll(q("after", "-1").c_str()), atof(q("wait", "0").c_str()), std::max(1, std::min(1000, atoi(q("limit", "500").c_str())))));
+    }
     if (path == "/v1/tasks") {
       if (m == "POST") {
         Json body;
