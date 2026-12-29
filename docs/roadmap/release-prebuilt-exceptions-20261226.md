@@ -14,7 +14,7 @@
 | 3 | 1.6.2 base ISO (`daemonarchy_1_6_2_base_amd64_iso`) | removed on `main` by #1206 (amd64); this change had named it as still needed, which is no longer true (below) |
 | 4 | `daemonarchy-desktop` and `omarchy-freebsd` tarballs | not an exception: both are already in the tree (below) |
 | 5 | Go, Rust and Zig seeds | Go: amd64 now bootstraps from source (`//pkgs/lang/go-bootstrap`), aarch64 keeps the seed; Rust and Zig stay as hash-pinned seeds; cost of removal below |
-| 6 | Five desktop manifest refs with no target | fixed: four point at the real targets, chromium is removed with a reason (below) |
+| 6 | Five desktop manifest refs with no target | fixed: four point at the real targets, chromium points at its #1177 target |
 | 7 | Vendor blobs | listed below as the only legitimate named exceptions |
 
 ## 1. aether frontend: built from source
