@@ -65,6 +65,14 @@ int main() {
     dtui::Terminal t(p.in_r, p.out_w, opts());
     CHECK(t.menu("pick", DISKS, "nda1") == "nda1");
   }
+  {  // fewer items than the smallest window
+    Pipes p("\x1b[B\r");
+    dtui::Terminal t(p.in_r, p.out_w, opts());
+    CHECK(t.menu("pick", {{"a", "A"}, {"b", "B"}}) == "b");
+    Pipes q("\r");
+    dtui::Terminal t2(q.in_r, q.out_w, opts());
+    CHECK(t2.menu("pick", {{"only", "Only"}}) == "only");
+  }
   {  // a number selects
     Pipes p("3\r");
     dtui::Terminal t(p.in_r, p.out_w, opts());

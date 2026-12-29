@@ -383,8 +383,8 @@ bool Terminal::yesno(const std::string &prompt, bool def) {
 std::string Terminal::menu(const std::string &prompt, const Items &items, const std::string &def) {
   if (items.empty()) throw Cancelled("nothing to choose from");
   Frame f = begin(prompt, 2 + (int)std::min<size_t>(items.size(), 6));
-  int avail = std::max(3, std::min<int>((int)items.size(), rows_ - f.row + 1 - 2));
   int total = (int)items.size(), sel = 0;
+  int avail = std::min(total, std::max(3, rows_ - f.row + 1 - 2));
   for (int i = 0; i < total; i++) if (items[(size_t)i].first == def) sel = i;
   int start = std::max(0, std::min(sel - avail / 2, total - avail));
   std::string pad_l((size_t)(f.left - 1), ' '), rev = opt_.color ? REV : "", off = opt_.color ? RESET : "", dim = opt_.color ? DIM : "";

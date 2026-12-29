@@ -317,7 +317,7 @@ static int run_all() {
     CHECK(has(s.drawn(), "Daemonarchy installer: step 1 of 10, Keyboard"));
     Screens first("\x1b");
     first.p->step(1, 10, "Keyboard");
-    CHECK(throws([&] { first.p->ask("x"); }, "cancelled")));    // the first screen has no Back: Esc ends the interview
+    CHECK(throws([&] { first.p->ask("x"); }, "cancelled"));    // the first screen has no Back: Esc ends the interview
     Screens second("\x1b");
     second.p->step(2, 10, "Language");
     CHECK(throws_back([&] { second.p->ask("x"); }));
