@@ -4823,6 +4823,7 @@ KPLAN_AMD64 = {
         ("x86emu.o", "contrib/x86emu/x86emu.c", "c", 0),
         ("madt.o", "x86/acpica/madt.c", "c", 0),
         ("pci_early_quirks.o", "x86/pci/pci_early_quirks.c", "c", 0),
+        ("gpio_intr.o", "x86/x86/gpio_intr.c", "c", 0),
         ("io_apic.o", "x86/x86/io_apic.c", "c", 0),
         ("local_apic.o", "x86/x86/local_apic.c", "c", 0),
         ("msi.o", "x86/x86/msi.c", "c", 0),
