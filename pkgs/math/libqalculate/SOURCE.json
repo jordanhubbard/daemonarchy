@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libqalculate-5.12.0.tar.gz",
+ "sha256": "f3dfdcf97d5a9e3a5bc0ebe66afd184721b606276eee3ba0ada8c92a5e71d44c",
+ "strip_prefix": "libqalculate-5.12.0",
+ "version": "5.12.0",
+ "license": "GPLv2+",
+ "origin": "math/libqalculate",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "cf8fd52ec06280882131c99b3a1f959c1da7261b9fa0e3eefb9c0558f03b1f42"
+}

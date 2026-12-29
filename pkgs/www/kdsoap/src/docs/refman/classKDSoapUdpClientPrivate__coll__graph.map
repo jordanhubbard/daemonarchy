@@ -1,0 +1,12 @@
+<map id="KDSoapUdpClientPrivate" name="KDSoapUdpClientPrivate">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,317,176,343"/>
+<area shape="rect" id="Node000002" href="/usr/share/doc/qt5/qtcore/qtcore.tags$qobject.html" title=" " alt="" coords="50,5,121,31"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="79,46,72,92,72,243,78,283,88,316,83,318,73,285,67,244,67,91,74,45"/>
+<area shape="rect" id="Node000005" href="/usr/share/doc/qt5/qtcore/qtcore.tags$qiodevice.html" title=" " alt="" coords="115,80,202,105"/>
+<area shape="poly" id="edge5_Node000005_Node000002" title=" " alt="" coords="110,40,149,78,145,82,106,44"/>
+<area shape="rect" id="Node000003" href="/usr/share/doc/qt5/qtnetwork/qtnetwork.tags$qudpsocket.html" title=" " alt="" coords="113,229,210,255"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="144,269,102,319,98,315,140,265"/>
+<area shape="rect" id="Node000004" href="/usr/share/doc/qt5/qtnetwork/qtnetwork.tags$qabstractsocket.html" title=" " alt="" coords="107,155,229,180"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="168,196,165,229,160,229,163,195"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="165,120,169,154,164,155,159,121"/>
+</map>

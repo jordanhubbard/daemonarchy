@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/xorg/app/mkfontscale-1.2.4.tar.xz",
+ "version": "1.2.4",
+ "license": "MIT",
+ "origin": "x11-fonts/mkfontscale",
+ "package": "//pkgs/x11-fonts/mkfontscale",
+ "tarball_sha256": "a01492a17a9b6c0ee3f92ee578850e305315b9f298da5f006a1cd4b51db01a5e",
+ "imported_patches": [],
+ "result_digest": "1b592c8f4681920913e6cadb3818d878d072f22e39fd80b6a131350a6eae6837",
+ "dropped_build_files": []
+}

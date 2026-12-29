@@ -1,0 +1,121 @@
+<map id="KDSoapValue.h" name="KDSoapValue.h">
+<area shape="rect" id="Node000001" title=" " alt="" coords="1979,5,2093,31"/>
+<area shape="rect" id="Node000002" href="$KDQName_8cpp.html" title=" " alt="" coords="450,79,561,104"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="1963,22,1732,25,1390,33,989,51,783,64,580,81,562,83,561,78,580,76,782,59,989,45,1390,28,1731,19,1963,17"/>
+<area shape="rect" id="Node000003" href="$KDSoap_8h.html" title=" " alt="" coords="843,445,925,471"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="1963,23,1688,33,1511,42,1329,56,1159,74,1018,98,963,113,921,128,895,146,889,154,887,164,887,313,887,445,881,445,881,313,881,163,884,152,892,142,919,124,961,108,1017,93,1158,69,1328,51,1510,37,1687,27,1963,18"/>
+<area shape="rect" id="Node000004" href="$KDSoapEndpointReference_8h.html" title=" " alt="" coords="2081,79,2274,104"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="2075,36,2155,76,2153,81,2073,41"/>
+<area shape="rect" id="Node000006" href="$KDSoapMessageAddressingProperties_8h.html" title=" " alt="" coords="2305,152,2564,177"/>
+<area shape="poly" id="edge76_Node000001_Node000006" title=" " alt="" coords="2109,28,2195,47,2286,76,2362,113,2419,149,2416,154,2359,118,2284,81,2194,52,2108,34"/>
+<area shape="rect" id="Node000007" href="$KDSoapMessage_8h.html" title=" " alt="" coords="1365,225,1499,251"/>
+<area shape="poly" id="edge75_Node000001_Node000007" title=" " alt="" coords="1989,39,1466,227,1464,222,1987,34"/>
+<area shape="rect" id="Node000012" href="$KDSoapMessageWriter_8cpp.html" title=" " alt="" coords="1867,519,2050,544"/>
+<area shape="poly" id="edge77_Node000001_Node000012" title=" " alt="" coords="2039,46,2039,163,2039,386,2031,427,2014,465,1992,497,1973,520,1969,516,1988,494,2009,463,2026,426,2033,386,2033,163,2033,46"/>
+<area shape="rect" id="Node000024" href="$KDSoapValue_8cpp.html" title=" " alt="" coords="2988,519,3116,544"/>
+<area shape="poly" id="edge79_Node000001_Node000024" title=" " alt="" coords="2109,21,2329,36,2602,64,2730,83,2835,106,2877,118,2908,132,2929,146,2936,163,2936,386,2939,408,2946,428,2972,465,3004,495,3034,516,3030,520,3001,499,2968,469,2942,431,2934,409,2931,386,2931,164,2924,150,2906,136,2875,123,2834,111,2729,88,2601,70,2328,42,2109,26"/>
+<area shape="rect" id="Node000038" href="$KDSoapServerObjectInterface_8cpp.html" title=" " alt="" coords="573,372,795,397"/>
+<area shape="poly" id="edge78_Node000001_Node000038" title=" " alt="" coords="1963,22,1627,24,1403,30,1171,42,954,59,771,85,700,101,647,120,613,141,604,152,601,164,601,239,606,283,626,323,647,349,670,369,666,373,643,353,622,325,601,285,596,239,596,163,599,150,609,137,644,115,699,96,770,80,953,54,1171,36,1403,25,1626,19,1963,16"/>
+<area shape="rect" id="Node000039" href="$KDSoapFaultException_8h.html" title=" " alt="" coords="2974,79,3143,104"/>
+<area shape="poly" id="edge73_Node000001_Node000039" title=" " alt="" coords="2109,20,2472,41,2952,76,2974,78,2974,83,2952,81,2471,47,2109,26"/>
+<area shape="rect" id="Node000005" href="$KDSoapEndpointReference_8cpp.html" title=" " alt="" coords="2074,152,2281,177"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="2180,120,2180,151,2175,151,2175,120"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="2236,106,2392,149,2391,154,2235,111"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="2290,180,1500,235,1499,230,2290,175"/>
+<area shape="rect" id="Node000020" href="$KDSoapNamespacePrefixes__p_8h.html" title=" " alt="" coords="2074,445,2289,471"/>
+<area shape="poly" id="edge72_Node000006_Node000020" title=" " alt="" coords="2417,191,2194,447,2190,443,2413,187"/>
+<area shape="rect" id="Node000023" href="$KDSoapMessageAddressingProperties_8cpp.html" title=" " alt="" coords="2690,519,2963,544"/>
+<area shape="poly" id="edge71_Node000006_Node000023" title=" " alt="" coords="2551,177,2659,196,2767,224,2814,241,2851,261,2876,284,2883,296,2885,310,2885,386,2880,426,2867,464,2837,520,2832,517,2862,462,2875,425,2880,386,2880,310,2878,298,2872,287,2848,265,2812,246,2766,229,2658,201,2550,183"/>
+<area shape="poly" id="edge7_Node000007_Node000003" title=" " alt="" coords="1350,246,1228,263,1162,279,1099,301,1035,335,977,377,898,447,894,443,974,372,1032,331,1096,296,1161,274,1227,257,1349,241"/>
+<area shape="rect" id="Node000008" href="$KDSoapClientInterface_8h.html" title=" " alt="" coords="1349,372,1515,397"/>
+<area shape="poly" id="edge8_Node000007_Node000008" title=" " alt="" coords="1435,266,1435,371,1429,371,1429,266"/>
+<area shape="rect" id="Node000014" href="$KDSoapMessageReader__p_8h.html" title=" " alt="" coords="577,445,767,471"/>
+<area shape="poly" id="edge49_Node000007_Node000014" title=" " alt="" coords="1349,243,1102,246,773,256,447,273,313,286,211,301,151,310,102,317,81,323,61,334,41,350,22,373,18,385,22,396,48,409,99,420,248,437,422,447,576,452,576,458,422,453,247,442,98,425,47,414,18,399,12,385,18,371,38,346,58,329,79,318,101,312,150,305,210,296,312,280,447,268,772,250,1101,241,1349,237"/>
+<area shape="rect" id="Node000017" href="$KDSoapServerSocket_8cpp.html" title=" " alt="" coords="291,519,466,544"/>
+<area shape="poly" id="edge69_Node000007_Node000017" title=" " alt="" coords="1349,242,1048,243,648,250,451,257,279,268,146,282,100,291,71,301,48,315,33,329,23,348,13,373,9,403,18,428,38,449,67,468,106,484,163,498,291,518,291,523,162,503,104,489,64,473,35,453,14,431,4,404,8,371,18,345,29,326,45,310,68,296,99,286,145,277,278,262,451,252,648,244,1048,237,1349,236"/>
+<area shape="rect" id="Node000018" href="$KDSoapUdpClient_8cpp.html" title=" " alt="" coords="784,592,939,617"/>
+<area shape="poly" id="edge70_Node000007_Node000018" title=" " alt="" coords="1515,238,1957,256,2250,275,2549,303,2689,322,2819,343,2933,367,3028,394,3099,425,3125,443,3143,461,3154,481,3155,501,3147,523,3130,546,3102,554,3039,561,2825,572,2167,590,1442,601,939,605,939,600,1442,595,2167,585,2825,567,3039,555,3101,549,3127,542,3143,521,3150,501,3149,482,3139,464,3122,447,3097,430,3026,399,2932,372,2818,348,2689,327,2548,309,2250,280,1956,261,1515,244"/>
+<area shape="rect" id="Node000019" href="$KDSoapMessageWriter__p_8h.html" title=" " alt="" coords="1166,445,1349,471"/>
+<area shape="poly" id="edge50_Node000007_Node000019" title=" " alt="" coords="1416,264,1269,447,1265,443,1411,261"/>
+<area shape="rect" id="Node000022" href="$KDSoapMessage_8cpp.html" title=" " alt="" coords="2516,519,2665,544"/>
+<area shape="poly" id="edge48_Node000007_Node000022" title=" " alt="" coords="1515,249,1633,270,1763,296,1916,333,2033,365,2301,443,2551,515,2550,521,2299,448,2032,370,1914,338,1762,301,1632,275,1514,255"/>
+<area shape="rect" id="Node000025" href="$KDSoapPendingCall__p_8h.html" title=" " alt="" coords="1373,445,1539,471"/>
+<area shape="poly" id="edge60_Node000007_Node000025" title=" " alt="" coords="1457,260,1497,308,1515,339,1529,371,1533,385,1529,398,1507,427,1481,447,1477,443,1504,423,1524,396,1527,385,1524,373,1511,341,1492,311,1453,264"/>
+<area shape="rect" id="Node000029" href="$KDSoapClientThread__p_8h.html" title=" " alt="" coords="1772,372,1943,397"/>
+<area shape="poly" id="edge44_Node000007_Node000029" title=" " alt="" coords="1515,246,1615,264,1669,278,1721,296,1757,313,1792,333,1844,369,1841,374,1789,338,1755,318,1719,301,1667,283,1614,269,1514,251"/>
+<area shape="rect" id="Node000030" href="$KDSoapJob_8cpp.html" title=" " alt="" coords="1591,299,1708,324"/>
+<area shape="poly" id="edge47_Node000007_Node000030" title=" " alt="" coords="1484,253,1614,296,1612,301,1483,259"/>
+<area shape="rect" id="Node000031" href="$KDSoapPendingCall_8h.html" title=" " alt="" coords="1109,299,1261,324"/>
+<area shape="poly" id="edge51_Node000007_Node000031" title=" " alt="" coords="1376,258,1228,301,1226,296,1375,253"/>
+<area shape="rect" id="Node000033" href="$KDSoapServer_8h.html" title=" " alt="" coords="223,299,342,324"/>
+<area shape="poly" id="edge61_Node000007_Node000033" title=" " alt="" coords="1350,247,343,309,342,304,1349,242"/>
+<area shape="rect" id="Node000037" href="$KDSoapServerObjectInterface_8h.html" title=" " alt="" coords="637,299,846,324"/>
+<area shape="poly" id="edge66_Node000007_Node000037" title=" " alt="" coords="1350,250,847,302,846,297,1349,245"/>
+<area shape="poly" id="edge9_Node000008_Node000003" title=" " alt="" coords="1334,398,1149,418,938,448,926,450,926,445,937,443,1149,413,1333,393"/>
+<area shape="rect" id="Node000009" href="$KDSoapClientInterface_8cpp.html" title=" " alt="" coords="1251,519,1432,544"/>
+<area shape="poly" id="edge10_Node000008_Node000009" title=" " alt="" coords="1491,400,1521,413,1546,429,1559,449,1559,460,1553,472,1532,488,1499,501,1419,521,1418,515,1498,496,1529,483,1549,469,1554,459,1554,450,1542,433,1519,418,1489,405"/>
+<area shape="rect" id="Node000010" href="$KDSoapClientInterface__p_8h.html" title=" " alt="" coords="1767,445,1948,471"/>
+<area shape="poly" id="edge11_Node000008_Node000010" title=" " alt="" coords="1519,398,1786,442,1785,447,1519,403"/>
+<area shape="rect" id="Node000011" href="$KDSoapClientThread_8cpp.html" title=" " alt="" coords="1672,519,1843,544"/>
+<area shape="poly" id="edge16_Node000008_Node000011" title=" " alt="" coords="1516,399,1582,417,1648,443,1706,480,1747,516,1744,520,1702,485,1646,448,1580,422,1515,404"/>
+<area shape="poly" id="edge17_Node000008_Node000014" title=" " alt="" coords="1333,398,768,450,767,445,1333,393"/>
+<area shape="poly" id="edge22_Node000008_Node000019" title=" " alt="" coords="1389,406,1288,447,1286,442,1387,401"/>
+<area shape="poly" id="edge27_Node000008_Node000020" title=" " alt="" coords="1531,393,2074,444,2073,449,1531,398"/>
+<area shape="poly" id="edge35_Node000008_Node000025" title=" " alt="" coords="1444,411,1455,444,1450,446,1438,413"/>
+<area shape="rect" id="Node000027" href="$KDSoapUdpClient_8h.html" title=" " alt="" coords="950,445,1090,471"/>
+<area shape="poly" id="edge40_Node000008_Node000027" title=" " alt="" coords="1348,403,1090,447,1090,442,1347,398"/>
+<area shape="poly" id="edge12_Node000010_Node000009" title=" " alt="" coords="1755,476,1429,521,1429,515,1755,471"/>
+<area shape="poly" id="edge13_Node000010_Node000011" title=" " alt="" coords="1830,482,1776,520,1773,516,1827,478"/>
+<area shape="poly" id="edge14_Node000010_Node000012" title=" " alt="" coords="1888,478,1943,516,1940,520,1885,482"/>
+<area shape="rect" id="Node000013" href="$KDSoapNamespacePrefixes_8cpp.html" title=" " alt="" coords="2074,519,2289,544"/>
+<area shape="poly" id="edge15_Node000010_Node000013" title=" " alt="" coords="1928,472,2127,515,2126,521,1927,477"/>
+<area shape="rect" id="Node000015" href="$KDSoapMessageReader_8cpp.html" title=" " alt="" coords="1457,519,1647,544"/>
+<area shape="poly" id="edge18_Node000014_Node000015" title=" " alt="" coords="783,465,1444,516,1456,517,1456,522,1444,521,783,470"/>
+<area shape="rect" id="Node000016" href="$KDSoapPendingCall_8cpp.html" title=" " alt="" coords="542,519,709,544"/>
+<area shape="poly" id="edge19_Node000014_Node000016" title=" " alt="" coords="658,485,636,520,631,517,654,482"/>
+<area shape="poly" id="edge20_Node000014_Node000017" title=" " alt="" coords="608,477,429,521,428,515,607,472"/>
+<area shape="poly" id="edge21_Node000014_Node000018" title=" " alt="" coords="601,478,566,490,538,505,529,513,525,522,525,532,531,542,547,555,571,566,636,582,712,592,784,598,783,603,711,598,635,587,569,571,545,559,527,546,520,533,520,521,525,510,535,501,564,485,599,473"/>
+<area shape="poly" id="edge23_Node000019_Node000009" title=" " alt="" coords="1285,479,1329,516,1326,520,1281,483"/>
+<area shape="poly" id="edge24_Node000019_Node000012" title=" " alt="" coords="1364,468,1855,516,1867,517,1867,523,1855,521,1364,474"/>
+<area shape="poly" id="edge25_Node000019_Node000017" title=" " alt="" coords="1151,471,467,526,467,520,1150,465"/>
+<area shape="poly" id="edge26_Node000019_Node000018" title=" " alt="" coords="1246,485,1223,517,1189,546,1144,563,1080,578,940,598,939,593,1079,573,1143,558,1187,542,1219,514,1242,482"/>
+<area shape="poly" id="edge32_Node000020_Node000012" title=" " alt="" coords="2130,478,1997,521,1996,516,2129,473"/>
+<area shape="poly" id="edge33_Node000020_Node000013" title=" " alt="" coords="2184,486,2184,518,2179,518,2179,486"/>
+<area shape="poly" id="edge31_Node000020_Node000015" title=" " alt="" coords="2060,476,1648,522,1648,517,2059,470"/>
+<area shape="rect" id="Node000021" href="$KDSoapAuthentication_8cpp.html" title=" " alt="" coords="2313,519,2492,544"/>
+<area shape="poly" id="edge28_Node000020_Node000021" title=" " alt="" coords="2234,473,2366,516,2365,521,2232,478"/>
+<area shape="poly" id="edge29_Node000020_Node000022" title=" " alt="" coords="2266,471,2522,515,2521,521,2266,477"/>
+<area shape="poly" id="edge30_Node000020_Node000023" title=" " alt="" coords="2304,470,2718,515,2717,521,2304,475"/>
+<area shape="poly" id="edge34_Node000020_Node000024" title=" " alt="" coords="2304,463,2610,483,2976,516,2988,517,2987,523,2976,521,2610,488,2304,468"/>
+<area shape="poly" id="edge36_Node000025_Node000009" title=" " alt="" coords="1426,481,1362,520,1359,516,1423,477"/>
+<area shape="poly" id="edge37_Node000025_Node000011" title=" " alt="" coords="1523,472,1707,515,1706,521,1521,477"/>
+<area shape="poly" id="edge38_Node000025_Node000016" title=" " alt="" coords="1358,473,710,526,709,521,1358,468"/>
+<area shape="rect" id="Node000026" href="$KDSoapPendingCallWatcher_8cpp.html" title=" " alt="" coords="963,519,1176,544"/>
+<area shape="poly" id="edge39_Node000025_Node000026" title=" " alt="" coords="1376,477,1135,521,1134,515,1375,471"/>
+<area shape="poly" id="edge41_Node000027_Node000018" title=" " alt="" coords="937,477,833,499,794,510,774,521,769,530,770,539,783,558,807,575,833,589,831,594,804,580,779,562,765,541,764,529,770,517,792,505,832,494,936,471"/>
+<area shape="rect" id="Node000028" href="$KDSoapUdpClient__p_8h.html" title=" " alt="" coords="784,519,939,544"/>
+<area shape="poly" id="edge42_Node000027_Node000028" title=" " alt="" coords="981,480,889,521,887,516,978,475"/>
+<area shape="poly" id="edge43_Node000028_Node000018" title=" " alt="" coords="864,560,864,591,859,591,859,560"/>
+<area shape="poly" id="edge45_Node000029_Node000010" title=" " alt="" coords="1860,413,1860,445,1855,445,1855,413"/>
+<area shape="poly" id="edge46_Node000029_Node000011" title=" " alt="" coords="1908,401,1935,414,1957,431,1968,450,1968,461,1962,472,1942,488,1909,501,1831,521,1830,516,1908,496,1939,483,1958,469,1963,460,1963,451,1953,434,1932,419,1906,406"/>
+<area shape="poly" id="edge52_Node000031_Node000003" title=" " alt="" coords="1148,333,910,447,908,442,1146,328"/>
+<area shape="poly" id="edge53_Node000031_Node000008" title=" " alt="" coords="1243,326,1391,369,1390,374,1241,331"/>
+<area shape="poly" id="edge54_Node000031_Node000011" title=" " alt="" coords="1277,314,1369,325,1477,347,1532,364,1587,385,1639,411,1687,443,1726,481,1752,517,1748,520,1722,485,1684,447,1636,416,1584,390,1530,369,1475,352,1368,330,1276,319"/>
+<area shape="poly" id="edge55_Node000031_Node000016" title=" " alt="" coords="1135,332,1013,375,922,409,832,448,780,473,660,521,658,516,778,468,830,443,920,404,1011,369,1133,327"/>
+<area shape="rect" id="Node000032" href="$KDSoapPendingCallWatcher_8h.html" title=" " alt="" coords="1074,372,1273,397"/>
+<area shape="poly" id="edge56_Node000031_Node000032" title=" " alt="" coords="1184,340,1178,372,1173,371,1178,339"/>
+<area shape="poly" id="edge57_Node000032_Node000003" title=" " alt="" coords="1110,404,927,449,925,444,1109,399"/>
+<area shape="poly" id="edge58_Node000032_Node000011" title=" " alt="" coords="1289,394,1416,413,1552,443,1655,480,1735,516,1733,521,1653,485,1550,448,1415,418,1288,400"/>
+<area shape="poly" id="edge59_Node000032_Node000026" title=" " alt="" coords="1158,412,1080,520,1076,516,1154,408"/>
+<area shape="poly" id="edge63_Node000033_Node000017" title=" " alt="" coords="208,315,132,319,61,332,35,343,18,357,13,374,22,396,48,426,78,450,111,471,147,487,222,510,291,522,290,527,221,515,145,492,109,476,75,455,44,429,18,399,8,374,14,354,32,338,60,327,132,314,208,309"/>
+<area shape="rect" id="Node000034" href="$KDSoapServer_8cpp.html" title=" " alt="" coords="216,372,349,397"/>
+<area shape="poly" id="edge62_Node000033_Node000034" title=" " alt="" coords="285,340,285,371,280,371,280,340"/>
+<area shape="rect" id="Node000035" href="$KDSoapServerThread_8cpp.html" title=" " alt="" coords="374,372,549,397"/>
+<area shape="poly" id="edge64_Node000033_Node000035" title=" " alt="" coords="328,328,433,369,431,374,326,333"/>
+<area shape="rect" id="Node000036" href="$KDSoapSocketList_8cpp.html" title=" " alt="" coords="33,372,191,397"/>
+<area shape="poly" id="edge65_Node000033_Node000036" title=" " alt="" coords="241,333,142,374,140,369,239,328"/>
+<area shape="poly" id="edge68_Node000037_Node000017" title=" " alt="" coords="776,331,794,345,809,362,815,381,809,399,782,425,755,438,727,444,698,443,636,438,602,440,565,448,473,485,402,521,399,516,471,480,563,443,601,434,636,433,699,438,727,438,753,433,779,420,805,396,810,381,804,365,790,349,773,335"/>
+<area shape="poly" id="edge67_Node000037_Node000038" title=" " alt="" coords="725,338,696,373,692,370,720,334"/>
+<area shape="rect" id="Node000040" href="$KDSoapFaultException_8cpp.html" title=" " alt="" coords="2971,152,3154,177"/>
+<area shape="poly" id="edge74_Node000039_Node000040" title=" " alt="" coords="3063,119,3065,151,3059,152,3058,120"/>
+</map>

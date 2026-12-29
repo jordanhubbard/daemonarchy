@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/qcoro/qcoro/tar.gz/v0.13.0",
+ "version": "v0.13.0",
+ "license": "MIT",
+ "origin": "devel/qcoro",
+ "package": "//pkgs/devel/qcoro",
+ "tarball_sha256": "4bff7513c5c8e301b66308df05795043b1792ed16381a484e5c990171b8ff19e",
+ "imported_patches": [],
+ "result_digest": "76a67aa9fc7113237f9c1c3f1d415741a220cabd42771237073f1691e4feb1ca",
+ "dropped_build_files": []
+}

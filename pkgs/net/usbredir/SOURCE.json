@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/usbredir-usbredir-0.13.0.tar.bz2",
+ "sha256": "f8281022a7ede923b532dd1f869e5348898d44ccf1ccb4af22e8bf20810d9737",
+ "strip_prefix": "usbredir-usbredir-0.13.0",
+ "version": "usbredir-0.13.0",
+ "license": "GPLv2 LGPL21",
+ "origin": "net/usbredir",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-tools_usbredirect.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "351906e8db3b23881b2c1360f78930ac0704b39c461bb499262d4976dc127908"
+}

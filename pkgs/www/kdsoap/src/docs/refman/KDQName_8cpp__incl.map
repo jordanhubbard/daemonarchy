@@ -1,0 +1,40 @@
+<map id="KDQName.cpp" name="KDQName.cpp">
+<area shape="rect" id="Node000001" title=" " alt="" coords="565,5,676,31"/>
+<area shape="rect" id="Node000002" href="$KDQName_8h.html" title=" " alt="" coords="219,79,316,104"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="565,33,332,80,331,75,564,28"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="585,79,656,104"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="623,31,623,63,618,63,618,31"/>
+<area shape="rect" id="Node000010" href="$KDSoapValue_8h.html" title=" " alt="" coords="927,79,1042,104"/>
+<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="677,28,913,73,912,79,676,33"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,159,68,185"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="227,107,82,155,78,156,77,151,80,149,225,102"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="93,159,146,185"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="246,107,157,154,154,149,244,102"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="171,159,260,185"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="262,106,234,148,229,145,257,103"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="285,159,351,185"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="277,103,304,145,300,148,273,106"/>
+<area shape="rect" id="Node000007" href="$KDSoapGlobal_8h.html" title=" " alt="" coords="376,159,495,185"/>
+<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="294,102,397,150,395,155,292,107"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="376,240,495,265"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="438,185,438,225,433,225,433,185"/>
+<area shape="poly" id="edge10_Node000010_Node000007" title=" " alt="" coords="927,100,740,120,624,135,508,155,493,158,492,153,507,149,623,130,739,114,927,95"/>
+<area shape="rect" id="Node000011" title=" " alt="" coords="519,159,618,185"/>
+<area shape="poly" id="edge11_Node000010_Node000011" title=" " alt="" coords="927,103,791,123,631,155,620,157,619,152,629,149,790,118,927,97"/>
+<area shape="rect" id="Node000012" title=" " alt="" coords="642,159,743,185"/>
+<area shape="poly" id="edge12_Node000010_Node000012" title=" " alt="" coords="937,107,756,155,747,157,746,152,755,149,936,102"/>
+<area shape="rect" id="Node000013" title=" " alt="" coords="767,159,866,185"/>
+<area shape="poly" id="edge13_Node000010_Node000013" title=" " alt="" coords="960,107,857,155,855,150,958,102"/>
+<area shape="rect" id="Node000014" title=" " alt="" coords="891,159,1079,185"/>
+<area shape="poly" id="edge14_Node000010_Node000014" title=" " alt="" coords="987,104,987,144,982,144,982,104"/>
+<area shape="rect" id="Node000015" title=" " alt="" coords="1103,159,1215,185"/>
+<area shape="poly" id="edge15_Node000010_Node000015" title=" " alt="" coords="1012,102,1120,150,1118,155,1010,107"/>
+<area shape="rect" id="Node000016" title=" " alt="" coords="1240,159,1359,185"/>
+<area shape="poly" id="edge16_Node000010_Node000016" title=" " alt="" coords="1035,102,1228,149,1240,152,1239,158,1227,155,1034,107"/>
+<area shape="rect" id="Node000017" title=" " alt="" coords="1383,159,1499,185"/>
+<area shape="poly" id="edge17_Node000010_Node000017" title=" " alt="" coords="1042,97,1192,117,1372,149,1386,152,1384,158,1371,155,1191,123,1042,102"/>
+<area shape="rect" id="Node000018" title=" " alt="" coords="1523,152,1737,192"/>
+<area shape="poly" id="edge18_Node000010_Node000018" title=" " alt="" coords="1043,96,1244,117,1509,149,1508,154,1244,122,1042,101"/>
+<area shape="rect" id="Node000019" title=" " alt="" coords="1761,159,1835,185"/>
+<area shape="poly" id="edge19_Node000010_Node000019" title=" " alt="" coords="1043,89,1171,90,1347,97,1548,115,1650,130,1749,149,1757,151,1756,157,1748,155,1649,135,1547,121,1347,102,1171,95,1042,94"/>
+</map>

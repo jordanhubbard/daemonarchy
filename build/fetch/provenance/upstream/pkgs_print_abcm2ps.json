@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/lewdlime/abcm2ps/tar.gz/v8.14.15",
+ "version": "v8.14.15",
+ "license": "GPLv3",
+ "origin": "print/abcm2ps",
+ "package": "//pkgs/print/abcm2ps",
+ "tarball_sha256": "5f02ac6203c4226cfbc6206935dca715ed7c45328535ee23e776c9da0219c822",
+ "imported_patches": [],
+ "result_digest": "001de7416c4613d0b1e9e0249d405ab2a6289702a9f7fb19aef27a3308f92e3f",
+ "dropped_build_files": []
+}

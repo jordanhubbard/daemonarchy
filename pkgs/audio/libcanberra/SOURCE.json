@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libcanberra-0.30.tar.xz",
+ "sha256": "c2b671e67e0c288a69fc33dc1b6f1b534d07882c2aceed37004bf48c601afa72",
+ "strip_prefix": "libcanberra-0.30",
+ "version": "0.30",
+ "license": "LGPL21",
+ "origin": "audio/libcanberra",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-dont-assume-x11",
+  "patches/patch-libcanberra-gtk.pc.in",
+  "patches/patch-libcanberra-gtk3.pc.in",
+  "patches/patch-src_oss.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "47dbf10395fa191407932e04746e587d81b9c512e20eb519d5e013361b905d2a"
+}

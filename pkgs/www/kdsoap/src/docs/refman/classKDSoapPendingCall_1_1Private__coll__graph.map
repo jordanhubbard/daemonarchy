@@ -1,0 +1,21 @@
+<map id="KDSoapPendingCall::Private" name="KDSoapPendingCall::Private">
+<area shape="rect" id="Node000001" title=" " alt="" coords="305,243,455,283"/>
+<area shape="rect" id="Node000002" href="/usr/share/doc/qt5/qtcore/qtcore.tags$qshareddata.html" title=" " alt="" coords="5,155,107,180"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="113,182,313,239,312,245,111,187"/>
+<area shape="rect" id="Node000003" href="/usr/share/doc/qt5/qtcore/qtcore.tags$qpointer.html" title=" " alt="" coords="131,155,322,180"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="261,186,350,240,347,245,258,191"/>
+<area shape="rect" id="Node000004" href="/usr/share/doc/qt5/qtcore/qtcore.tags$qbuffer.html" title=" " alt="" coords="347,155,413,180"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="383,195,383,242,377,242,377,195"/>
+<area shape="rect" id="Node000005" href="/usr/share/doc/qt5/qtcore/qtcore.tags$qiodevice.html" title=" " alt="" coords="337,80,423,105"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="383,121,383,154,377,154,377,121"/>
+<area shape="rect" id="Node000006" href="/usr/share/doc/qt5/qtcore/qtcore.tags$qobject.html" title=" " alt="" coords="345,5,415,31"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="383,47,383,80,377,80,377,47"/>
+<area shape="rect" id="Node000007" href="$classKDSoapMessage.html" title=" " alt="" coords="438,155,562,180"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="475,192,406,244,403,240,472,187"/>
+<area shape="rect" id="Node000008" href="$classKDSoapValue.html" title=" " alt="" coords="447,80,550,105"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="502,121,502,154,497,154,497,121"/>
+<area shape="rect" id="Node000009" href="$classKDSoapHeaders.html" title=" " alt="" coords="596,155,716,180"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="620,189,544,221,456,247,455,242,542,216,618,184"/>
+<area shape="rect" id="Node000010" href="/usr/share/doc/qt5/qtcore/qtcore.tags$qlist.html" title=" " alt="" coords="575,80,753,105"/>
+<area shape="poly" id="edge9_Node000009_Node000010" title=" " alt="" coords="664,121,660,155,655,154,658,120"/>
+</map>

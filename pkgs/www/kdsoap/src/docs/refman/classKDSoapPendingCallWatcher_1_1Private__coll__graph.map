@@ -1,0 +1,9 @@
+<map id="KDSoapPendingCallWatcher::Private" name="KDSoapPendingCallWatcher::Private">
+<area shape="rect" id="Node000001" title=" " alt="" coords="11,168,201,208"/>
+<area shape="rect" id="Node000002" href="$classKDSoapPendingCallWatcher.html" title=" " alt="" coords="11,80,201,105"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="109,121,109,168,103,168,103,121"/>
+<area shape="rect" id="Node000003" href="/usr/share/doc/qt5/qtcore/qtcore.tags$qobject.html" title=" " alt="" coords="5,5,76,31"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="64,41,97,78,93,81,60,44"/>
+<area shape="rect" id="Node000004" href="$classKDSoapPendingCall.html" title=" " alt="" coords="101,5,242,31"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="152,44,119,81,115,78,148,41"/>
+</map>

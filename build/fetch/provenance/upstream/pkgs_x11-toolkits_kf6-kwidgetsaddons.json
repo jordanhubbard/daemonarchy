@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/KDE/frameworks/6.31/kwidgetsaddons-6.31.0.tar.xz",
+ "version": "${KDE_FRAMEWORKS_VERSION}",
+ "license": "",
+ "origin": "x11-toolkits/kf6-kwidgetsaddons",
+ "package": "//pkgs/x11-toolkits/kf6-kwidgetsaddons",
+ "tarball_sha256": "94d1a1ba334a383c38b7f4238d93895ddd2b40f3d6511b16937bc951b542b5a5",
+ "imported_patches": [],
+ "result_digest": "4f7e63db2b12fd16eb06828cef9be0e425f314f2643aaf5d6e1c8a55585735f3",
+ "dropped_build_files": []
+}

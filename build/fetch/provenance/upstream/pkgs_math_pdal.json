@@ -1,0 +1,16 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/pdal-2.9.0-src.tar.bz2",
+ "version": "2.9.0",
+ "license": "BSD3CLAUSE",
+ "origin": "math/pdal",
+ "package": "//pkgs/math/pdal",
+ "tarball_sha256": "f0be2f6575021d0c4751d5babd4c1096d4e5934f86f8461914e9f9c6dc63567d",
+ "imported_patches": [
+  "patches/patch-pdal_private_gdal_Raster.cpp",
+  "patches/patch-vendor_eigen_Eigen_Core",
+  "patches/patch-vendor_eigen_Eigen_src_Core_arch_AltiVec_MathFunctions.h",
+  "patches/patch-vendor_eigen_Eigen_src_Core_arch_AltiVec_PacketMath.h"
+ ],
+ "result_digest": "9c1fdd75dd13c74aeeb01898e809fa0c040e202f33e501f2dc49c45c175337e1",
+ "dropped_build_files": []
+}
