@@ -1,6 +1,7 @@
 // daemonarchy-live: the installer medium's console session. getty starts it as the login program of the console (gettytab "live", autologin as root).
 //
-// It runs the installer (`daemonarchy-install interactive --bsddialog`, the work and the dialogs are the installer's) and owns what happens around it:
+// It shows the Daemonarchy welcome screen, then runs the installer (`daemonarchy-install interactive --screens`: the questions are drawn on Daemonarchy's own
+// screens, //pkgs/sysutils/daemonarchy-tui; the work is the installer's) and owns what happens around it:
 //  - on a vt console it moves the user to its own terminal (ttyv1) so that the messages other writers send to the console terminal (ttyv0, where
 //    /dev/console is) cannot be drawn over the screens; the serial console has one terminal only (the kernel messages are muted at boot, see loader.conf);
 //  - the installer's exit status decides what is said: 0 is INSTALL SUCCEEDED and a restart (only after Enter, so that the medium can be removed first),
@@ -17,6 +18,10 @@
 #include <sys/consio.h>
 #endif
 
+#include "pkgs/sysutils/daemonarchy-tui/tui.h"
+
+#include <termios.h>
+
 #include <cctype>
 #include <cerrno>
 #include <cstdio>
@@ -30,7 +35,7 @@ namespace {
 volatile sig_atomic_t g_int = 0;
 void on_int(int) { g_int = 1; }
 
-int run(const std::vector<std::string> &argv, std::string *out = nullptr, bool dialog = false) {
+int run(const std::vector<std::string> &argv, std::string *out = nullptr) {
   int p[2] = {-1, -1};
   if (out && pipe(p) != 0) return -1;
   fflush(nullptr);
@@ -39,8 +44,9 @@ int run(const std::vector<std::string> &argv, std::string *out = nullptr, bool d
   if (pid == 0) {
     signal(SIGINT, SIG_DFL);
     if (out) {
-      if (dialog) { close(p[0]); if (p[1] != 3) { dup2(p[1], 3); close(p[1]); } }   // bsddialog draws on stdout; the answer comes back on fd 3
-      else { dup2(p[1], 1); close(p[0]); close(p[1]); }
+      dup2(p[1], 1);
+      close(p[0]);
+      close(p[1]);
     }
     std::vector<char *> a;
     for (auto &s : argv) a.push_back(const_cast<char *>(s.c_str()));
@@ -85,13 +91,25 @@ bool cidata_present() {
   return false;
 }
 
-std::string menu(const std::string &text, const std::vector<std::pair<std::string, std::string>> &items) {
-  std::vector<std::string> a = {"bsddialog", "--output-fd", "3", "--menu", text, "0", "0", std::to_string(items.size())};
-  for (auto &i : items) { a.push_back(i.first); a.push_back(i.second); }
-  std::string out;
-  if (run(a, &out, true) != 0) return "";
-  while (!out.empty() && isspace((unsigned char)out.back())) out.pop_back();
-  return out;
+// The terminal as the session found it: a program killed by Ctrl-C while its screen was up leaves the cursor hidden and the mode raw.
+struct termios g_tty;
+bool g_have_tty = false;
+void reset_terminal() {
+  if (g_have_tty) tcsetattr(0, TCSANOW, &g_tty);
+  const char *r = "\x1b[0m\x1b[?25h\r\n";
+  if (write(1, r, strlen(r)) < 0) {}
+}
+
+// One screen of Daemonarchy's own (the logo, a title, a menu), here for the session's own questions.
+std::string menu(const std::string &title, const std::string &text, const std::vector<std::pair<std::string, std::string>> &items) {
+  try {
+    dtui::Terminal t(0, 1, dtui::Options::from_environment());
+    t.set_interrupt_flag(&g_int);
+    t.set_title(title);
+    return t.menu(text, items);
+  } catch (const dtui::Cancelled &) {
+    return "";
+  }
 }
 
 // The network comes up before the installer (it fetches nothing today, but the source tree, the debug link and the installer's own sources need it): first the
@@ -101,7 +119,7 @@ void network(bool ask_always = false) {
   if (!ask_always && run({"daemonarchy-net", "up"}) == 0) return;
   const char *t = ttyname(0);
   bool serial = t && strncmp(t, "/dev/ttyu", 9) == 0;
-  run({"daemonarchy-net", "up", "--interactive", serial ? "--plain" : "--bsddialog"});
+  run({"daemonarchy-net", "up", "--interactive", serial ? "--plain" : "--screens"});
 }
 
 }  // namespace
@@ -140,18 +158,31 @@ int main(int argc, char **argv) {
   run({"mount", "-u", "-o", "rw", "/"});
   run({"ifconfig", "lo0", "inet", "127.0.0.1", "netmask", "255.0.0.0", "up"});
   own_terminal();
+  g_have_tty = tcgetattr(0, &g_tty) == 0;
   struct sigaction sa;
   memset(&sa, 0, sizeof sa);
   sa.sa_handler = on_int;   // no SA_RESTART: a wait is interrupted and the child told
   sigaction(SIGINT, &sa, nullptr);
+  bool unattended = cidata_present();
+  if (!unattended) {   // the welcome screen: the logo, one button
+    try {
+      dtui::Terminal t(0, 1, dtui::Options::from_environment());
+      t.set_interrupt_flag(&g_int);
+      t.welcome("The Daemonarchy installer", "Press Enter to begin");
+    } catch (const dtui::Cancelled &) {
+      reset_terminal();
+      if (g_int) shell();
+    }
+  }
   network();
   for (;;) {
     g_int = 0;
-    bool unattended = cidata_present();
+    unattended = cidata_present();
     if (unattended) puts("\nA drive labelled CIDATA is present: its daemonarchy-install.conf answers every question and the installation starts by itself.\n");
     fflush(stdout);
     // --answers auto: the CIDATA drive when there is one (an unreadable one stops the install: it does not fall back to asking), else the screens
-    int rc = run({"daemonarchy-install", "interactive", "--bsddialog", "--answers", "auto", "--medium", "/", "--source", "/usr/local/share/daemonarchy-installer/dist", "--allow-unsigned-dev"});
+    int rc = run({"daemonarchy-install", "interactive", "--screens", "--answers", "auto", "--medium", "/", "--source", "/usr/local/share/daemonarchy-installer/dist", "--allow-unsigned-dev"});
+    reset_terminal();
     if (g_int) shell();
     if (rc == 0 && unattended) {   // nobody is at the console: the machine restarts into the installed system by itself (the firmware boots it first)
       printf("\nINSTALL SUCCEEDED (unattended, answers from the CIDATA drive). Restarting in 10 seconds.\n");
@@ -170,7 +201,7 @@ int main(int argc, char **argv) {
     }
     printf("\nINSTALL FAILED: daemonarchy-install exited with status %d. The log is /var/log/daemonarchy-install.log.\n", rc);
     fflush(stdout);
-    std::string c = menu("The installation did not finish (status " + std::to_string(rc) + "). Nothing on the disk is a usable system. What now?",
+    std::string c = menu("Installation failed", "The installation did not finish (status " + std::to_string(rc) + "). Nothing on the disk is a usable system. What now?",
                          {{"retry", "Try the installation again"}, {"network", "Set up the network (wired, Wi-Fi, USB tethering, static address)"},
                           {"shell", "Open a shell"}, {"debug", "Remote debugging: send the failure bundle, then let an agent in"}, {"restart", "Restart the machine"}});
     if (c == "retry") continue;
