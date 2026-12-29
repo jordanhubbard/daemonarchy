@@ -4,6 +4,7 @@
 -- and what the farm has recorded about each (docs/roadmap/ports-nix-validation-status.md, Scope).
 --
 --     lua5.4 build/nix/ports/validation_status.lua [--root .] [--out docs/roadmap/ports-nix-validation-status.md] [--check]
+--     lua5.4 build/nix/ports/validation_status.lua --targets amd64|aarch64   (the Nix labels still to build on that CPU, one per line)
 --
 -- Reads: docs/roadmap/monorepo-supersource-manifest.tsv (disposition per converted port), build/fetch/taxonomy-map.tsv,
 -- pkgs/INDEX and every pkgs/*/*/BUILD.bazel (native package, kind, Nix target), .bazelignore (pruned packages),
@@ -13,7 +14,7 @@
 -- "-" until the state file has a row whose evidence names a cache hit or a Nix store path.  --check fails when the committed
 -- page differs from the regenerated one.  Build-time maintainer tool; nothing shipped uses it.  Lua 5.4, no libraries.
 
-local root, out, check = ".", "docs/roadmap/ports-nix-validation-status.md", false
+local root, out, check, want_cpu = ".", "docs/roadmap/ports-nix-validation-status.md", false, nil
 do
   local i = 1
   while i <= #arg do
@@ -21,6 +22,7 @@ do
     if a == "--root" then root = arg[i + 1]; i = i + 1
     elseif a == "--out" then out = arg[i + 1]; i = i + 1
     elseif a == "--check" then check = true
+    elseif a == "--targets" then want_cpu = arg[i + 1]; i = i + 1
     else io.stderr:write("validation_status.lua: unknown argument " .. a .. "\n"); os.exit(2) end
     i = i + 1
   end
@@ -180,6 +182,17 @@ for o, disp in pairs(universe) do
   end
 end
 table.sort(rows, function(a, b) return a.origin < b.origin end)
+
+-- --targets CPU: the farm pipeline's work list, the native Nix targets with no built result and no recorded blocker on CPU.
+if want_cpu then
+  for _, r in ipairs(rows) do
+    local s = state[r.origin] and state[r.origin][want_cpu]
+    local done = s and (s.built == "yes" or s.built == "ok") or false
+    local blocked = s and s.blocker and s.blocker ~= "" or false
+    if r.pk and r.pk.kind ~= "wrapper" and r.pk.nix and not done and not blocked then io.write("//", r.pk.dir, ":", r.pk.nix, "\n") end
+  end
+  os.exit(0)
+end
 
 -- 6. Counts per category.
 local cats, catorder = {}, {}
