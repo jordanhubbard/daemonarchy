@@ -155,7 +155,7 @@ TEST(the_slot_limit_follows_measured_memory_and_fanout_slots) {
   CHECK_EQ(fanout::slot_limit(w, 0.2), 3LL);              // the operator's number wins
 }
 
-TEST(a_worker_short_of_free_memory_is_given_fewer_chunks_than_one_with_room) {
+TEST(placement_follows_the_workers_room_not_its_memory_utilization) {
   FarmConfig c = make_config({{"a1", "amd64"}, {"a2", "amd64"}});
   c.workers[0].mem_gib = 16; c.workers[1].mem_gib = 16;
   FakeEnv env;
@@ -170,8 +170,7 @@ TEST(a_worker_short_of_free_memory_is_given_fewer_chunks_than_one_with_room) {
   fanout::run_abis(env, c, make_profile(), kCommit, t, 1, 2, "fo", 0, 0, &h);
   int on1 = 0, on2 = 0;
   for (const auto& s : env.submitted) (s.first == "a1" ? on1 : on2)++;
-  CHECK_EQ(on1, 1);                                        // only the one an idle worker always takes
-  CHECK(on2 >= 2);
+  CHECK(on1 >= 2 && on2 >= 2);                             // both are topped up from their room; the memory of a worker is its farmd's business
 }
 
 TEST_MAIN()
