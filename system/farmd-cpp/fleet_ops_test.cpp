@@ -159,6 +159,20 @@ TEST(service_unit_text) {
   CHECK(r.find("--farm-config") == std::string::npos);
 }
 
+TEST(events_service_unit_follows_the_registry) {
+  std::string line = unit_exec_line_events("/h/bin/farmd-fleet", "/h/.config/farmctl/fleet.json", "10.0.0.5:8099", "sparky", {"--allow-publish"});
+  CHECK_EQ(line, "\"/h/bin/farmd-fleet\" --registry \"/h/.config/farmctl/fleet.json\" --listen 10.0.0.5:8099 --mdns --name \"sparky\" \"--allow-publish\"");
+  std::string u = unit_render(line, "/h");
+  CHECK(u.find("--controls") == std::string::npos);   // read-only unless the operator adds it
+  CHECK(u.find("Restart=always") != std::string::npos);
+  ServiceOptions o;
+  std::string out, err;
+  o.command = "install-events";
+  CHECK_EQ(fleet_service(o, &out, &err), 2);
+  o.farmctl = "/nonexistent/farmd-fleet";
+  CHECK_EQ(fleet_service(o, &out, &err), 1);
+}
+
 TEST(service_install_refuses_bad_input) {
   ServiceOptions o;
   std::string out, err;

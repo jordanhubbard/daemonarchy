@@ -39,6 +39,9 @@ cc_library(
         "srcsync_service.cpp",
         "checkpoint.cpp",
         "fleet.cpp",
+        "fleet_model.cpp",
+        "fleet_service.cpp",
+        "fleet_service_ui.cpp",
         "fleet_job.cpp",
         "fleet_ops.cpp",
         "fleet_runner.cpp",
@@ -84,6 +87,8 @@ cc_library(
         "srcsync.hpp",
         "srcsync_service.hpp",
         "fleet.hpp",
+        "fleet_model.hpp",
+        "fleet_service.hpp",
         "fleet_job.hpp",
         "fleet_ops.hpp",
         "fleet_runner.hpp",
@@ -161,6 +166,14 @@ cc_binary(
 cc_binary(
     name = "farmcache",
     srcs = ["farmcache.cpp"],
+    copts = COPTS,
+    deps = [":farmd_core"],
+)
+
+# The fleet web service (docs/fleet-ui-and-metrics.md): follows the registry and every node's event stream.
+cc_binary(
+    name = "farmd-fleet",
+    srcs = ["fleet_service_main.cpp"],
     copts = COPTS,
     deps = [":farmd_core"],
 )
@@ -568,6 +581,22 @@ cc_test(
     data = [":farmd"],
     size = "medium",
     # A real farmd under the supervisor, on loopback.
+    tags = ["no-sandbox"],
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "fleet_model_test",
+    srcs = ["fleet_model_test.cpp", "testing.hpp"],
+    copts = COPTS,
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "fleet_service_test",
+    srcs = ["fleet_service_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    size = "medium",
     tags = ["no-sandbox"],
     deps = [":farmd_core"],
 )

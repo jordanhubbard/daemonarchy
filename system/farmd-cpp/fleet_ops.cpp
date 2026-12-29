@@ -357,6 +357,12 @@ std::string unit_exec_line(const std::string& farmctl_path, const std::string& r
   return line;
 }
 
+std::string unit_exec_line_events(const std::string& binary, const std::string& registry, const std::string& listen, const std::string& name, const std::vector<std::string>& extra) {
+  std::string line = unit_quote(binary) + " --registry " + unit_quote(registry) + " --listen " + listen + " --mdns --name " + unit_quote(name);
+  for (const auto& a : extra) line += " " + unit_quote(a);
+  return line;
+}
+
 namespace {
 
 Proc systemctl(const std::vector<std::string>& a) {
@@ -392,6 +398,7 @@ int fleet_service(const ServiceOptions& o, std::string* out, std::string* err) {
     unlink((udir + "/" + unit).c_str());
     systemctl({"daemon-reload"});
     unlink((dir + "/bin/farmctl").c_str());
+    unlink((dir + "/bin/farmd-fleet").c_str());
     rmdir((dir + "/bin").c_str());
     *out += "removed " + unit + " (the directory " + dir + " and lingering are left as they were)\n";
     return 0;
@@ -401,14 +408,15 @@ int fleet_service(const ServiceOptions& o, std::string* out, std::string* err) {
     *out += r.out + r.err;
     return 0;
   }
-  if (o.command != "install") { *err += who + "usage: install FARMCTL [FARM-CONFIG] [--registry FILE] [--listen HOST:PORT] [--port-base N] [-- FARMCTL-ARGS...] | uninstall | status\n"; return 2; }
-  if (o.farmctl.empty()) { *err += who + "install needs FARMCTL\n"; return 2; }
-  std::string registry = !o.registry.empty() ? o.registry : home + "/.config/farmctl/fleet.json";   // the dynamic registry; the farm config is optional
+  const bool events = o.command == "install-events";   // the event-subscribing service: farmd-fleet, reading the dynamic registry
+  if (o.command != "install" && !events) { *err += who + "usage: install FARMCTL [FARM-CONFIG] [--registry FILE] [--listen HOST:PORT] [--port-base N] [-- FARMCTL-ARGS...] | install-events FARMD-FLEET [REGISTRY] [--listen HOST:PORT] [-- FARMD-FLEET-ARGS...] | uninstall | status\n"; return 2; }
+  if (o.farmctl.empty()) { *err += who + (events ? "install-events needs FARMD-FLEET\n" : "install needs FARMCTL\n"); return 2; }
+  std::string registry = !o.registry.empty() ? o.registry : (events && !o.config.empty()) ? o.config : home + "/.config/farmctl/fleet.json";   // the dynamic registry; for install the farm config is optional
   if (!is_file(o.farmctl) || access(o.farmctl.c_str(), X_OK) != 0) { *err += who + o.farmctl + " is not an executable\n"; return 1; }
-  if (!o.config.empty() && access(o.config.c_str(), R_OK) != 0) { *err += who + "cannot read " + o.config + "\n"; return 1; }
-  if (o.config.empty() && access(registry.c_str(), R_OK) != 0) { *err += who + "no registry at " + registry + " (farmctl fleet join NAME ENDPOINT) and no FARM-CONFIG\n"; return 1; }
+  if (!events && !o.config.empty() && access(o.config.c_str(), R_OK) != 0) { *err += who + "cannot read " + o.config + "\n"; return 1; }
+  if ((events || o.config.empty()) && access(registry.c_str(), R_OK) != 0) { *err += who + "no registry at " + registry + " (farmctl fleet join NAME ENDPOINT)" + (events ? "" : " and no FARM-CONFIG") + "\n"; return 1; }
   if (registry[0] != '/') { char cwd[4096]; if (getcwd(cwd, sizeof cwd)) registry = std::string(cwd) + "/" + registry; }
-  std::string config = o.config;
+  std::string config = events ? "" : o.config;
   if (!config.empty() && config[0] != '/') { char cwd[4096]; if (getcwd(cwd, sizeof cwd)) config = std::string(cwd) + "/" + config; }
   if (!on_path("systemctl")) { *err += who + "systemd is not available here\n"; return 1; }
   if (systemctl({"show-environment"}).code != 0) { *err += who + "no systemd user manager for this login (XDG_RUNTIME_DIR unset?)\n"; return 1; }
@@ -417,7 +425,7 @@ int fleet_service(const ServiceOptions& o, std::string* out, std::string* err) {
   std::string host = colon == std::string::npos ? "" : o.listen.substr(0, colon);
   mkdirs(dir + "/bin");
   mkdirs(udir);
-  std::string dst = dir + "/bin/farmctl", body;
+  std::string dst = dir + (events ? "/bin/farmd-fleet" : "/bin/farmctl"), body;
   if (!read_file(o.farmctl, &body)) { *err += who + "cannot read " + o.farmctl + "\n"; return 1; }
   { std::ofstream f(dst + ".new", std::ios::binary | std::ios::trunc); f << body; }
   chmod((dst + ".new").c_str(), 0755);
@@ -426,7 +434,7 @@ int fleet_service(const ServiceOptions& o, std::string* out, std::string* err) {
   gethostname(hn, sizeof hn - 1);
   std::string name = hn;
   name = name.substr(0, name.find('.'));
-  { std::ofstream f(udir + "/" + unit, std::ios::trunc); f << unit_render(unit_exec_line(dst, registry, config, o.listen, o.port_base, name, o.extra), dir); }
+  { std::ofstream f(udir + "/" + unit, std::ios::trunc); f << unit_render(events ? unit_exec_line_events(dst, registry, o.listen, name, o.extra) : unit_exec_line(dst, registry, config, o.listen, o.port_base, name, o.extra), dir); }
   systemctl({"daemon-reload"});
   systemctl({"enable", unit});
   systemctl({"restart", unit});

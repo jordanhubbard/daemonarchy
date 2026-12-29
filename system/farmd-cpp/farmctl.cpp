@@ -89,6 +89,7 @@ const char* kUsageText =
     "  fleet rc-install [--etc DIR] -- SSH-COMMAND...   start farmd at boot through its rc.d script (sudo -n on the worker)\n"
     "  fleet service install FARMCTL [FARM-CONFIG] [--registry FILE] [--listen HOST:PORT] [--port-base N] [-- FARMCTL-ARGS...] | uninstall | status\n"
     "                         the fleet page as a persistent systemd user service on this host\n"
+    "  fleet service install-events FARMD-FLEET [REGISTRY] [--listen HOST:PORT] [-- FARMD-FLEET-ARGS...]   the event-subscribing fleet service (registry default ~/.config/farmctl/fleet.json)\n"
     "  cache relay DEST_HOST:PORT [LISTEN_PORT] [LISTEN_HOST]   TCP relay so VMs reach the shared Bazel cache (default 127.0.0.1:9200)\n"
     "  cache serve DIR PORT [HOST] [--upstream URL]   throwaway unauthenticated HTTP Bazel cache (/ac/ and /cas/) for a trial; --upstream reads through to another cache with GET only\n"
     "  cache proxy UPSTREAM_URL PORT [HOST]   read-only (GET/HEAD) proxy of a cache: every write answers 405; /_stats shows counters\n"
