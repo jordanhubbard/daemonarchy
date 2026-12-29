@@ -147,6 +147,8 @@ class RealEnv : public Env {
     spec["args"] = Json(Json::Arr{Json(script)});
     Json res = Json::object();
     res["wall_seconds"] = wall;
+    long long disk = chunk_disk_bytes(w, advertised_disk_limit(w));
+    if (disk > 0) res["disk_bytes"] = disk;   // a task's files are capped by this (RLIMIT_FSIZE too): the 4 GiB default stopped big ports
     spec["resources"] = res;
     Json labels = Json::object();
     labels[lk] = lv;
@@ -183,6 +185,19 @@ class RealEnv : public Env {
     return r.ok() ? r.raw : "";
   }
   double now() override { return std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count(); }
+  // The largest disk quota the worker's farmd advertises for a task (capabilities.limits.disk_bytes), asked once; 0 when it does not say.
+  std::mutex caps_mu_;
+  std::map<std::string, long long> disk_limit_;
+  long long advertised_disk_limit(const Worker& w) {
+    if (w.farmd.empty()) return 0;
+    { std::lock_guard<std::mutex> l(caps_mu_); auto it = disk_limit_.find(w.name); if (it != disk_limit_.end()) return it->second; }
+    Reply r = FarmClient(w.farmd, "", 10).capabilities();
+    if (!r.ok()) return 0;   // asked again at the next submit
+    long long v = r.body.get("limits").get("disk_bytes").as_int(0);
+    std::lock_guard<std::mutex> l(caps_mu_);
+    return disk_limit_[w.name] = v;
+  }
+
   // ---- completion push: one long-poll thread per worker on GET /v1/events ----
   struct Watch {
     std::mutex mu;
@@ -250,6 +265,13 @@ class RealEnv : public Env {
 volatile std::sig_atomic_t g_interrupted = 0;
 
 std::unique_ptr<Env> make_real_env(const std::string& repo) { return std::unique_ptr<Env>(new RealEnv(repo)); }
+
+long long chunk_disk_bytes(const Worker& w, long long advertised_max) {
+  (void)w;
+  const long long kWanted = 24LL << 30, kFarmdDefault = 4LL << 30;
+  if (advertised_max <= kFarmdDefault) return 0;
+  return std::min(kWanted, advertised_max);
+}
 
 // ---- configuration -----------------------------------------------------------------------------------------------------------------------
 bool parse_config(const Json& j, FarmConfig* c, std::string* err) {
