@@ -56,14 +56,14 @@ Three stock FreeBSD 15.2 EC2 instances (m7i-flex.large, 2 vCPU, 8 GiB, us-east-2
 **not** on the LAN and only ssh (22) is open to the controller, so farmd is reached through a supervised ssh port forward, never a public port. What a stock image needs that the other
 workers did not:
 
-1. **Root.** The image has no `sudo` and no `doas`. `ec2-user` is in `wheel` and `su root` accepts an empty password on a pty, so the first time, by hand:
-   `ssh -tt EC2 'su root -c "pkg install -y doas && echo \"permit nopass :wheel\" > /usr/local/etc/doas.conf"'`. `farmctl fleet rc-install`/`bootstrap --rc` and the refresh path
+1. **Root.** The image has no `sudo` and no `doas`. `ec2-user` is in `wheel` and `su root` accepts an empty password on a pty, so the first time, by hand (the empty password is accepted when Enter is sent after the prompt; this form runs unattended from a script or an agent):
+   `(sleep 3; printf '\n') | ssh -tt EC2 'su root -c "pkg install -y doas && echo \"permit nopass :wheel\" > /usr/local/etc/doas.conf"'`, then `ssh EC2 doas -n id -u` prints 0. `farmctl fleet rc-install`/`bootstrap --rc` and the refresh path
    use `sudo -n` if it works, else `doas -n`. (No script does the `su` step: it needs a pty and a password prompt, so it is the one manual step.)
 2. **Disk.** The root volume is 10 GB; resize it in the EC2 console first (40 GiB used here). Then check `gpart show nda0` and `zpool status -P`: when the ZFS partition is the last one
    and there is no swap on `nda0`, `doas /etc/rc.d/growfs onestart` is enough (it also adds a 4 GB swap partition `nda0p4` at the end of the disk; `swapon` it or leave it). If the kernel does not see
    the new size, `gpart recover nda0` first; the fallback is `gpart resize -i 3 nda0 && zpool online -e zroot nda0p3`. Never remove active swap. Verified: `zpool list` 9.5G -> 35.5G on all three.
 3. **Tunnel.** One supervised forward per node: `system/farmd-cpp/etc/farmd-tunnel-direct@.service` (systemd user unit, `systemctl --user enable --now farmd-tunnel-direct@NAME`) with
-   `~/.config/farmd-fleet/tunnels/NAME.env` holding `PORT=27501`, `SSHPORT=22`, `KEY=PATH`, `TARGET=ec2-user@ADDR`. Add the runner with `--farmd-url http://127.0.0.1:27501`.
+   `~/.config/farmd-fleet/tunnels/NAME.env` (copy another node's file and change `PORT` and `TARGET`; mode 600) holding `PORT=27501`, `SSHPORT=22`, `KEY=PATH`, `TARGET=ec2-user@ADDR`. Add the runner with `--farmd-url http://127.0.0.1:27501`.
    (`farmd-tunnel@.service` is the jump-host variant for NAT VMs.) The unit uses `StrictHostKeyChecking=yes` with `BatchMode`: the node's host key must already be in `known_hosts`, so connect once by hand and compare the fingerprint with the instance's console output before enabling it (a new, unknown host makes the unit fail loudly instead of trusting it). `register` also adds the loopback endpoint to the fleet registry, so `farmctl fleet status` shows the node.
 4. **Binaries.** A farmd/farmctl built on 16-CURRENT ran unchanged on 15.2 (libc, libc++, libthr only; `farmd selftest --state-dir DIR` passes). `bootstrap --bindir DIR` needs the FreeBSD amd64 pair, not the controller's Linux `farmctl`.
 5. **Packages.** `fleet/config.json` `packages` (now with `git`) installed by one `doas pkg install -y ...` in about 85 s per node, then `~/bz/bin` links and `doas ln -s /usr/local/bin/bash /bin/bash`
@@ -72,7 +72,7 @@ workers did not:
    no `cache_url` (use a separate untracked farm config, e.g. `~/.config/farmd-fleet/farm-aws.json`, whose workers carry `"farmd": "http://127.0.0.1:2750N"`, no `cache_url`, and `"fanout_slots": 1` for a 2 vCPU node).
 7. **Source tree.** `farmctl fanout`/`farm sync` hand each worker presigned URLs of the LAN object store (`10.11.100.4:9100`); the cloud node cannot reach it, waits out the connect timeouts and the
    fallback is `git archive | ssh`, which ran at about 0.5 MB/s to EC2 (the tree is 6.7 GB: hours). The repository is public, so put the tree on the node from GitHub and skip the sync:
-   `git clone --depth 1 --branch BRANCH https://github.com/jordanhubbard/daemonarchy.git ~/bz/farm/COMMIT12 && touch ~/bz/farm/COMMIT12/.synced` (2.5 minutes, 9.9 GB on disk), then
+   `git clone --depth 1 --branch BRANCH https://github.com/jordanhubbard/daemonarchy.git ~/bz/farm/COMMIT12 && touch ~/bz/farm/COMMIT12/.synced` (2.5 minutes, 9.9 GB on disk; the branch may have moved since you chose the commit, so then `cd` into it and `git fetch --depth 1 origin FULLSHA && git checkout -f FETCH_HEAD`: GitHub serves a commit by its full hash), then
    `farmctl fanout --no-sync ...` with that commit. The commit must be pushed. A hand-picked sparse tree does not work: the Bazel closure of one package reaches `pkgs/core`, `pkgs/devel`, `build/sysroot` and more.
 8. **Result of the first fan-out (honest).** The worker flow above is verified end to end: verify, bootstrap `--rc` (survives `shutdown -r`; the tunnel came back by itself), register, `fleet status`, and
    `fleet submit` placed three jobs on the three nodes at once (`--min-disk-gib 8`: the default 20 GiB refuses a 40 GiB node holding a 10 GB tree). The nine `//tests` shell and Lua tests ran in 16 s on one node
@@ -82,6 +82,15 @@ workers did not:
    `docs/roadmap/cloud-fanout-test-plan-20261228.md`), not a cold run. Measured link: sparky to EC2 about 0.5 MB/s, EC2 to GitHub about 9 MB/s.
 9. **Tests that fail on a fresh tree (found here).** `fleet/config.json` `verify_tests` did not analyse: `tests/inputs.bzl` named files below other packages as `//:release/...`, `//:secureboot/...`,
    `//:tools/boottrace/...`; fixed by exporting them from their packages. After that `docs_release_sync_py` passes. `docs_lifecycle_py` failed one of five tests on `main` for two other reasons, both fixed here: `cloud-fanout-test-plan-20261228.md` had no lifecycle header, and the generated `ports-nix-validation-status.md` had a free-text `Status` (`active (standing background pipeline)`; the generator `build/nix/ports/validation_status.lua` now writes `active`). `farmctl fanout` used to ignore a worker's `bazel_flags` (only `farm run` passed them): it now adds them, after `farm.chunk_flags`.
+
+### Adding a fourth node, and what the docs had missed (2026-12-29)
+
+`amd64-aws-4` was added from this page alone, in about 12 minutes: `doas` by the `su` line above; `pkg install` of `fleet/config.json` `packages` (85 s) plus the `~/bz/bin` links and `/bin/bash`;
+the tunnel env file and `systemctl --user enable --now farmd-tunnel-direct@amd64-aws-4` (the host key was accepted once by hand first); `farmctl fleet runner add NAME --host H --abi amd64 --user ec2-user --key KEY --farmd-url http://127.0.0.1:27504`,
+`verify` (reports `farmd down` before the bootstrap, which is right), `bootstrap NAME --bindir DIR --rc` (the FreeBSD `farmd`, `farmctl` and `farmd-run` copied from another node), `register`, `verify`. Missing or wrong in the earlier text, now fixed above:
+the unattended `su` form, the tunnel env file being a copy to edit, and the branch having moved on before the clone (the tree must be exactly the commit the fan-out names). Also: the node has no `curl` until `git` pulls it in (it did, with the profile packages);
+the instance profile that gives the nodes the cloud-cache bucket is seen from the node as `iam/security-credentials/` on IMDSv2 (token first). Tailscale: `doas pkg install -y tailscale`, `doas sysrc tailscaled_enable=YES`, `doas service tailscaled start`,
+`doas tailscale up --hostname=NAME --accept-dns=false --accept-routes=false` prints a login URL for the tailnet owner (an auth key avoids the step); nothing else needs to be on the node.
 
 ## Provider specs (on-demand and cloud)
 
