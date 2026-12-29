@@ -155,6 +155,14 @@ cc_binary(
     deps = [":farmd_core"],
 )
 
+# The cache tools alone (relay, serve [--upstream], proxy): a cloud runner without a toolchain compiles this with the base c++.
+cc_binary(
+    name = "farmcache",
+    srcs = ["farmcache.cpp"],
+    copts = COPTS,
+    deps = [":farmd_core"],
+)
+
 cc_binary(
     name = "farmctl",
     srcs = ["farmctl.cpp"],
@@ -527,7 +535,7 @@ cc_test(
 
 cc_test(
     name = "cache_tools_test",
-    srcs = ["cache_tools_test.cpp", "testing.hpp", "testutil.hpp"],
+    srcs = ["cache_tools_test.cpp", "fake_s3.hpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
     size = "medium",
     tags = ["no-sandbox"],
