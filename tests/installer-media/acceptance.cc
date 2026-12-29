@@ -9,6 +9,8 @@
 //   toosmall  the Windows disk is 8 GiB and is chosen: the installer must refuse (a profile needs 16 GiB) and say INSTALL FAILED, never "installed".
 //   console   kernel messages must not reach the screen the installer draws on: with the medium booted (loader.conf boot_mute), a kernel message (the link
 //             state of em0 changing) is absent from the console, present in dmesg, and shows on the console only after kern.consmute=0.
+//   brand     the artwork: the loader and its menu say Daemonarchy, the kernel's boot splash (screendumps) is the Daemonarchy logo and not the FreeBSD one,
+//             and the session opens with the Daemonarchy welcome screen.
 //   vt        with a virtual VGA display: the session has switched to its own terminal by itself (screendumps through the QEMU monitor; no key press).
 //   rescue    install onto a blank disk, then the recovery console (pkgs/sysutils/daemonarchy-rescue): the setup step put it on the consoles (the login prompt still
 //             comes through it), a broken /usr/bin/login shows the menu with "Login unavailable", a wrong root password is refused, a password is reset, a root
@@ -30,6 +32,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
@@ -345,6 +348,7 @@ void make_nvram(Fixture &f, const std::string &stick) {
 // ---- the installer's dialogs ----
 struct Dialog { const char *pattern; const char *action; };
 const Dialog DIALOGS[] = {
+    {"Press Enter to begin", "\r"},           // the welcome screen of the session
     {"Using Daemonarchy Base", "\r"},
     {"NOT SIGNED", "\r"},
     {"WHOLE DISK", "MENU"},
@@ -530,7 +534,7 @@ bool run_console_case(const std::string &image, const std::string &base, const s
   (void)fakeos;
   Result r;
   Machine m(nvram, {{image, true}, {target, false}}, work + "/console.log", work + "/c.sock");
-  CHECK(r, wait_for(m, "Using Daemonarchy Base", 1500), "the medium boots to the installer's first dialog");
+  CHECK(r, wait_for(m, "Press Enter to begin|Using Daemonarchy Base", 1500), "the medium boots to the installer's first dialog");
   std::string boot = rendered(m.buf);
   CHECK(r, boot.find("Copyright (c) 1992") == std::string::npos && boot.find("em0: <") == std::string::npos, "no kernel boot messages were written to the console");
   m.pump(70);   // init respawns a getty that cannot open its terminal every 30 seconds: two minutes would show it
@@ -572,6 +576,66 @@ double lit_fraction(const std::string &file, int *w = nullptr, int *h = nullptr)
   return (double)lit / ((double)W * H);
 }
 
+// The bounding box of the lit pixels of a PPM screendump; false when it cannot be read or nothing is lit.
+bool lit_bbox(const std::string &file, int *W_, int *H_, int *x0, int *y0, int *x1, int *y1) {
+  std::ifstream in(file, std::ios::binary);
+  std::string magic;
+  int W, H, maxv;
+  if (!(in >> magic >> W >> H >> maxv) || magic != "P6") return false;
+  in.get();
+  std::string px((size_t)W * H * 3, '\0');
+  in.read(&px[0], (std::streamsize)px.size());
+  if (in.gcount() != (std::streamsize)px.size()) return false;
+  int a = W, b = H, c = -1, d = -1;
+  for (int y = 0; y < H; y++)
+    for (int x = 0; x < W; x++) {
+      const unsigned char *q = (const unsigned char *)&px[((size_t)y * W + x) * 3];
+      if (q[0] > 64 || q[1] > 64 || q[2] > 64) { a = std::min(a, x); b = std::min(b, y); c = std::max(c, x); d = std::max(d, y); }
+    }
+  if (c < 0) return false;
+  *W_ = W; *H_ = H; *x0 = a; *y0 = b; *x1 = c; *y1 = d;
+  return true;
+}
+
+// The artwork: the loader names itself and its menu Daemonarchy (serial console), the kernel's boot splash is the Daemonarchy logo and not the FreeBSD one
+// (screendumps of the framebuffer while the console is muted: the splash is the one lit block of exactly the logo's size, centred), and the session opens with
+// the Daemonarchy welcome screen.
+bool run_brand_case(const std::string &image, const std::string &base) {
+  std::string work = base + "/brand";
+  must({"rm", "-rf", work});
+  must({"mkdir", "-p", work});
+  std::string nvram = work + "/vars.fd", target = work + "/target.img";
+  must({"cp", VARS, nvram});
+  must({"truncate", "-s", "24G", target});
+  Result r;
+  Machine m(nvram, {{image, true}, {target, false}}, work + "/brand.log", work + "/b.sock", 0, true);
+  bool splash = false;
+  int n = 0;
+  auto end = Clock::now() + std::chrono::seconds(1500);
+  while (Clock::now() < end && m.alive() && !found(rendered(m.buf), "Press Enter to begin")) {
+    m.pump(2);
+    std::string f = work + "/shot" + std::to_string(n++) + ".ppm";
+    m.hmp("screendump " + f);
+    int W, H, x0, y0, x1, y1;
+    if (lit_bbox(f, &W, &H, &x0, &y0, &x1, &y1)) {
+      int w = x1 - x0 + 1, h = y1 - y0 + 1;
+      if (w >= 430 && w <= 446 && h >= 196 && h <= 212 && std::abs((x0 + x1) / 2 - W / 2) < 12 && std::abs((y0 + y1) / 2 - H / 2) < 12) {
+        say("screendump " + f + ": a centred block of " + std::to_string(w) + "x" + std::to_string(h) + " (the Daemonarchy logo is 438x204; the FreeBSD one is 257x219)");
+        splash = true;
+      }
+    }
+    if (splash) break;
+    unlink(f.c_str());   // keep only the shot that matters
+  }
+  CHECK(r, splash, "the kernel's boot splash is the Daemonarchy logo");
+  CHECK(r, wait_for(m, "Press Enter to begin", 1500), "the session opens with the Daemonarchy welcome screen");
+  std::string t = rendered(m.buf);
+  CHECK(r, found(t, "Daemonarchy/amd64 EFI loader") && !found(t, "FreeBSD/amd64 EFI loader"), "the loader names itself Daemonarchy");
+  CHECK(r, found(t, "Welcome to Daemonarchy") && !found(t, "Welcome to FreeBSD"), "the loader menu is the Daemonarchy menu");
+  CHECK(r, found(t, "████████▄"), "the block-letter logo is on the welcome screen");
+  return r.pass;
+}
+
 // The session must switch consoles itself (no Alt+Fn: the MacBook has no function keys): with a virtual VGA display, the screen shows the installer's
 // dialog on its own terminal (ttyv1) while ttyv0, the console terminal, holds a shell; switched back and forth from the serial shell, the screendumps tell them apart.
 bool run_vt_case(const std::string &image, const std::string &base) {
@@ -583,7 +647,7 @@ bool run_vt_case(const std::string &image, const std::string &base) {
   must({"truncate", "-s", "24G", target});
   Result r;
   Machine m(nvram, {{image, true}, {target, false}}, work + "/vt.log", work + "/v.sock", 0, true);
-  CHECK(r, wait_for(m, "Using Daemonarchy Base", 1500), "the medium boots to the installer's first dialog (serial)");
+  CHECK(r, wait_for(m, "Press Enter to begin|Using Daemonarchy Base", 1500), "the medium boots to the installer's first dialog (serial)");
   m.pump(40);   // the virtual terminal's session starts at the same time; give it time to draw
   auto dump = [&](const char *name) {
     std::string f = work + "/" + name + ".ppm";
@@ -619,7 +683,7 @@ bool run_net_case(const std::string &image, const std::string &base, bool failov
   must({"truncate", "-s", "24G", target});
   Result r;
   Machine m(nvram, {{image, true}, {target, false}}, work + "/net.log", work + "/n.sock", 0, false, true);
-  CHECK(r, wait_for(m, "Using Daemonarchy Base", 1500), "the medium boots to the installer's first dialog");
+  CHECK(r, wait_for(m, "Press Enter to begin|Using Daemonarchy Base", 1500), "the medium boots to the installer's first dialog");
   m.pump(5);
   m.send("\x03", 5);
   m.send("daemonarchy-net up; echo NET-\"up\" $?\r", 30);
@@ -666,7 +730,7 @@ bool run_arm_install_case(const std::string &image, const std::string &base) {
   {
     Machine m(nvram, {{image, true}, {target, false}}, work + "/stage1.log", work + "/s1.sock");
     std::string failure;
-    CHECK(r, wait_for(m, "Using Daemonarchy Base|NOT SIGNED", 1500), "the arm64 medium boots (AAVMF, BOOTAA64.EFI, the loader, the kernel, init) to the installer's first dialog");
+    CHECK(r, wait_for(m, "Press Enter to begin|Using Daemonarchy Base|NOT SIGNED", 1500), "the arm64 medium boots (AAVMF, BOOTAA64.EFI, the loader, the kernel, init) to the installer's first dialog");
     rc = r.pass ? drive_installer(m, 24, &failure, 3600) : -1;
     CHECK(r, rc == 1, "the installer reported INSTALL SUCCEEDED");
     if (rc != 1) return false;
@@ -710,7 +774,7 @@ bool run_debug_case(const std::string &image, const std::string &base, const std
   must({"ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", key});
   Result r;
   Machine m(f.nvram, {{image, true}, {target, false}}, work + "/debug.log", work + "/d.sock", 2223);
-  CHECK(r, wait_for(m, "Using Daemonarchy Base", 1500), "the medium boots to the installer's first dialog");
+  CHECK(r, wait_for(m, "Press Enter to begin|Using Daemonarchy Base", 1500), "the medium boots to the installer's first dialog");
   m.pump(5);
   m.send("\x03", 5);   // Ctrl-C leaves the installer for a shell
   int failures = 0;
@@ -886,10 +950,10 @@ int main(int argc, char **argv) {
     else cases.push_back(a);
   }
   if (image.empty() || work.empty() || cases.empty()) {
-    fprintf(stderr, "usage: acceptance --image IMAGE.img --work DIR [--fakeos fakeos.c] [--arch amd64|aarch64] arm-blank|blank|windows|toosmall|console|vt|net|netfailover|debug|debugloop|rescue|all...\n");
+    fprintf(stderr, "usage: acceptance --image IMAGE.img --work DIR [--fakeos fakeos.c] [--arch amd64|aarch64] arm-blank|blank|windows|toosmall|console|vt|brand|net|netfailover|debug|debugloop|rescue|all...\n");
     return 64;
   }
-  if (cases.size() == 1 && cases[0] == "all") cases = {"blank", "windows", "toosmall", "console", "vt", "net", "netfailover", "debug", "rescue"};
+  if (cases.size() == 1 && cases[0] == "all") cases = {"blank", "windows", "toosmall", "console", "vt", "brand", "net", "netfailover", "debug", "rescue"};
   if (image[0] != '/') image = std::string(getcwd(nullptr, 0)) + "/" + image;
   if (work[0] != '/') work = std::string(getcwd(nullptr, 0)) + "/" + work;
   if (fakeos[0] != '/') fakeos = std::string(getcwd(nullptr, 0)) + "/" + fakeos;
@@ -905,6 +969,7 @@ int main(int argc, char **argv) {
     else if (c == "net") ok = run_net_case(image, work, false);
     else if (c == "netfailover") ok = run_net_case(image, work, true);
     else if (c == "vt") ok = run_vt_case(image, work);
+    else if (c == "brand") ok = run_brand_case(image, work);
     else if (c == "debugloop") ok = run_debug_case(image, work, fakeos, 12);
     else if (c == "rescue") ok = run_rescue_case(image, work);
     else if (c == "console") ok = run_console_case(image, work, fakeos);
