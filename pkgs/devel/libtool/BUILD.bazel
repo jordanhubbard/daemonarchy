@@ -12,10 +12,13 @@ W="$(mktemp -d "${TMPDIR:-/tmp}/libtool-build.XXXXXX")"
 trap 'rm -rf "$W"' EXIT
 export TMPDIR="$W"
 cp -R pkgs/devel/libtool/src "$W/src"
+chmod -R u+w "$W/src"
 cd "$W/src"
+# Keep the shipped generated files: the copy gives every file the time of the copy, and make would run aclocal/automake/autoconf/help2man to regenerate them.
+sleep 1; touch aclocal.m4; sleep 1; touch configure; sleep 1; find . \\( -name Makefile.in -o -name config.h.in -o -name "*config.h.in" -o -name stamp-h.in \\) -exec touch {} +
 ./configure --prefix=/usr M4=m4 --disable-ltdl-install >configure.log 2>&1 || { tail -40 configure.log; exit 1; }
-gmake -j"${JOBS:-4}" >build.log 2>&1 || { tail -40 build.log; exit 1; }
-gmake install DESTDIR="$OUT" >install.log 2>&1 || { tail -40 install.log; exit 1; }
+gmake ACLOCAL=: AUTOCONF=: AUTOMAKE=: AUTOHEADER=: HELP2MAN=: MAKEINFO=: MANS= man_MANS= dist_man_MANS= -j"${JOBS:-4}" >build.log 2>&1 || { tail -40 build.log; exit 1; }
+gmake install ACLOCAL=: AUTOCONF=: AUTOMAKE=: AUTOHEADER=: HELP2MAN=: MAKEINFO=: MANS= man_MANS= dist_man_MANS= DESTDIR="$OUT" >install.log 2>&1 || { tail -40 install.log; exit 1; }
 # The scripts run on whatever perl is on PATH (the monorepo perl, a tool root): a baked path would name the build action's directory.
 for f in "$OUT"/usr/bin/*; do
   [ -f "$f" ] && [ ! -L "$f" ] && head -n 1 "$f" | grep -q perl && sed -i '' -e '1s|^#!.*perl.*$|#!/usr/bin/env perl|' "$f"
