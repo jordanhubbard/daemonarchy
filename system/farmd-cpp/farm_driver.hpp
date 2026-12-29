@@ -110,6 +110,11 @@ class Env {
   virtual std::string task_log(const Worker& w, const std::string& id) = 0;
   virtual double now() = 0;
   virtual void sleep(double seconds) = 0;
+  // Completion push: true when the worker's farmd tells this Env which of its tasks ended (GET /v1/events), so the driver need not ask about the others.
+  virtual bool watching(const Worker& w) { (void)w; return false; }
+  // Waits up to `seconds`, returning early when a watched worker reports a task ended; *finished then holds "worker/task id" ("worker/*": ask about every
+  // task of that worker). True when it woke for news, false after the full time (the caller then asks about everything). The default only sleeps.
+  virtual bool wait(double seconds, std::set<std::string>* finished) { (void)finished; sleep(seconds); return false; }
   virtual void log(const std::string& line) = 0;
 };
 

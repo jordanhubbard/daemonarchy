@@ -252,6 +252,10 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
   std::deque<Chunk*> queue;
   for (auto& ck : store) queue.push_back(&ck);
   std::vector<Chunk*> running;
+  // Completion push: the workers' farmds tell us when a task ends (Env::wait), so a round asks only about those; after a full poll interval with no
+  // news every running chunk is asked once (a worker with no event stream, a lost event, a restarted farmd).
+  bool full_sweep = true;
+  std::set<std::string> finished;   // "worker/task id" (or "worker/*": ask about every task of that worker) reported finished since the last round
   std::map<const Worker*, double> mem_util;   // the worker's memory utilization at the start of the round (-1: unknown)
   std::set<std::string> low_disk;   // workers refused a chunk for their disk, as of the last round
   auto erase = [](auto& v, Chunk* x) { v.erase(std::remove(v.begin(), v.end(), x), v.end()); };
@@ -331,7 +335,13 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
     }
     // collect
     std::vector<Chunk*> polled(running.begin(), running.end());
-    std::vector<TaskInfo> infos = par(polled, [&](Chunk* c) { return env.task(*c->worker, c->tid); });   // all at once: a slow worker costs one timeout, not one per chunk
+    std::vector<TaskInfo> infos = par(polled, [&](Chunk* c) {
+      const std::string& wn = c->worker->name;
+      if (full_sweep || !env.watching(*c->worker) || finished.count(wn + "/" + c->tid) || finished.count(wn + "/*")) return env.task(*c->worker, c->tid);
+      TaskInfo still; still.answered = true; still.state = "running";   // no news from its farmd: it is still where it was
+      return still;
+    });
+    finished.clear();   // all at once: a slow worker costs one timeout, not one per chunk
     // the logs of the tasks that ended badly, all at once: each can be megabytes through a tunnel, and read one after the other they stalled the whole run
     // (and its progress) for many minutes. A log is read only to explain a failure.
     std::map<Chunk*, std::string> texts;
@@ -610,7 +620,7 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
       for (const auto& kv : by_abi) up += kv.second.size();
       hooks->progress(store, up, R.excluded, low_disk);
     }
-    env.sleep(poll);
+    full_sweep = !env.wait(poll, &finished);   // wakes at once when a worker reports an end, else after the poll interval
   }
   if (lazy)
     env.log(fmt("source on demand: %.1f MiB fetched for chunks, %lld placements (%lld needed nothing new), %lld prefetches", static_cast<double>(lazy->fetched_bytes) / 1048576.0,

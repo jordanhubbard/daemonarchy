@@ -159,6 +159,30 @@ TEST(a_request_farmd_calls_bad_fails_the_chunk_loudly_instead_of_waiting_for_eve
   CHECK(r.chunks[0].failed[0].find("rejected") != std::string::npos);
 }
 
+// Completion push: with news from the farmds a round asks only about the tasks that ended (full sweeps are for a poll interval without news).
+TEST(a_round_asks_only_about_the_tasks_a_worker_reported_finished) {
+  FarmConfig c = make_config({{"a1", "amd64"}});
+  FakeEnv env;
+  std::mutex m;
+  std::set<std::string> ended;
+  std::map<std::string, int> asked;
+  env.state_fn = [&](const Worker&, const std::string& id) {
+    std::lock_guard<std::mutex> l(m);
+    asked[id]++;
+    TaskInfo t; t.answered = true; t.state = ended.count(id) ? "succeeded" : "running";
+    return t;
+  };
+  env.wait_fn = [&](std::set<std::string>* fin) {   // the farmd reports one task ended per wake-up, in order
+    std::lock_guard<std::mutex> l(m);
+    for (const auto& t : env.tasks) if (!ended.count(t.first)) { ended.insert(t.first); fin->insert("a1/" + t.first); return true; }
+    return false;
+  };
+  auto r = go(env, c, {"//a:a", "//b:b", "//c:c", "//d:d"}, {"amd64"}, 1);
+  CHECK(all_state(r, "built"));
+  CHECK_EQ(asked.size(), size_t(4));
+  for (const auto& kv : asked) CHECK_EQ(kv.second, 1);   // never asked about a task that had not been reported
+}
+
 TEST(a_worker_is_topped_up_to_its_room_and_the_memory_only_sizes_one_chunks_jobs) {
   Worker w1, w2, w3;
   w1.mem_gib = 8; w2.mem_gib = 31; w3.mem_gib = 2;

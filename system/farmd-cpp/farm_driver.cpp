@@ -16,6 +16,8 @@
 #include <fstream>
 #include <regex>
 #include <sstream>
+#include <condition_variable>
+#include <set>
 #include <thread>
 
 #include "client.hpp"
@@ -139,6 +141,7 @@ class RealEnv : public Env {
   Submitted submit_labeled(const Worker& w, const std::string& key, long long wall, const std::string& lk, const std::string& lv, const std::string& script, int priority,
                            const std::map<std::string, std::string>& extra) override {
     Submitted s;
+    ensure_watch(w);
     Json spec = Json::object();
     spec["kind"] = "sh";
     spec["args"] = Json(Json::Arr{Json(script)});
@@ -180,6 +183,62 @@ class RealEnv : public Env {
     return r.ok() ? r.raw : "";
   }
   double now() override { return std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count(); }
+  // ---- completion push: one long-poll thread per worker on GET /v1/events ----
+  struct Watch {
+    std::mutex mu;
+    std::condition_variable cv;
+    std::set<std::string> finished;
+    std::set<std::string> live, unsupported;   // workers with a running watcher; workers whose farmd has no /v1/events
+    bool stop = false;
+  };
+  std::shared_ptr<Watch> watch_ = std::make_shared<Watch>();
+  ~RealEnv() override { std::lock_guard<std::mutex> l(watch_->mu); watch_->stop = true; watch_->cv.notify_all(); }
+  // Starts the watcher of a worker (once). The current sequence is read before the caller submits, so no end of a task submitted afterwards is missed.
+  void ensure_watch(const Worker& w) {
+    if (w.farmd.empty()) return;
+    {
+      std::lock_guard<std::mutex> l(watch_->mu);
+      if (watch_->live.count(w.name) || watch_->unsupported.count(w.name)) return;
+    }
+    Reply r = FarmClient(w.farmd, "", 10).events(-1, 0);
+    std::lock_guard<std::mutex> l(watch_->mu);
+    if (r.status == 404) { watch_->unsupported.insert(w.name); return; }
+    if (!r.ok() || !r.body.has("last")) return;   // not now; the next submit tries again
+    watch_->live.insert(w.name);
+    std::shared_ptr<Watch> st = watch_;
+    std::string name = w.name, ep = w.farmd, epoch = r.body.get("epoch").str();
+    long long last = r.body.get("last").as_int();
+    std::thread([st, name, ep, epoch, last]() mutable {
+      auto stopped = [&] { std::lock_guard<std::mutex> l(st->mu); return st->stop; };
+      auto note = [&](const std::string& what) { std::lock_guard<std::mutex> l(st->mu); st->finished.insert(name + "/" + what); st->cv.notify_all(); };
+      while (!stopped()) {
+        Reply e = FarmClient(ep, "", 40).events(last, 25);
+        if (stopped()) break;
+        if (!e.ok() || !e.body.has("last")) {   // unreachable or restarting: ask about all of its tasks, and try again shortly
+          note("*");
+          std::unique_lock<std::mutex> l(st->mu);
+          st->cv.wait_for(l, std::chrono::seconds(3), [&] { return st->stop; });
+          continue;
+        }
+        if (e.body.get("epoch").str() != epoch) { epoch = e.body.get("epoch").str(); last = e.body.get("last").as_int(); note("*"); continue; }   // restarted
+        for (const Json& ev : e.body.get("events").arr()) { last = std::max(last, ev.get("seq").as_int()); note(ev.get("id").str()); }
+        last = std::max(last, e.body.get("last").as_int());
+      }
+    }).detach();
+  }
+  bool watching(const Worker& w) override { std::lock_guard<std::mutex> l(watch_->mu); return watch_->live.count(w.name) != 0; }
+  bool wait(double s, std::set<std::string>* finished) override {
+    std::unique_lock<std::mutex> l(watch_->mu);
+    if (watch_->live.empty()) { l.unlock(); sleep(s); return false; }
+    for (double left = s; left > 0 && !g_interrupted; left -= 0.25) {
+      if (!watch_->finished.empty()) break;
+      watch_->cv.wait_for(l, std::chrono::duration<double>(std::min(left, 0.25)));
+    }
+    if (watch_->finished.empty()) return false;
+    finished->insert(watch_->finished.begin(), watch_->finished.end());
+    watch_->finished.clear();
+    return true;
+  }
   void sleep(double s) override {   // in slices, so that a Ctrl-C is noticed within a quarter of a second
     for (double left = s; left > 0 && !g_interrupted; left -= 0.25) std::this_thread::sleep_for(std::chrono::duration<double>(std::min(left, 0.25)));
   }
