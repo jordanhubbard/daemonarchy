@@ -54,12 +54,14 @@
     GPIO_PIN_PULLDOWN | GPIO_PIN_PULLUP)
 
 /* Register related macros */
-#define	AMDGPIO_PIN_REGISTER(pin)	(pin * 4)
+#define	AMDGPIO_PIN_REGISTER(pin)	((pin) * 4)
 
 #define	WAKE_INT_MASTER_REG		0xfc
 #define	EOI_MASK			(1 << 29)
 #define	WAKE_INT_STATUS_REG0		0x2f8
 #define	WAKE_INT_STATUS_REG1		0x2fc
+#define	WAKE_INT_STATUS_PINS		4
+#define	WAKE_INT_STATUS_BITS		46
 
 /* Bit definition of 32 bits of each pin register */
 #define	DB_TMR_OUT_OFF			0
@@ -68,7 +70,9 @@
 #define	DB_TMR_LARGE_OFF		7
 #define	LEVEL_TRIG_OFF			8
 #define	ACTIVE_LEVEL_OFF		9
+/* INTERRUPT_ENABLE_OFF turns on interrupt status generation for the pin. */
 #define	INTERRUPT_ENABLE_OFF		11
+/* INTERRUPT_MASK_OFF enables delivery to the controller's interrupt. */
 #define	INTERRUPT_MASK_OFF		12
 #define	WAKE_CNTRL_OFF_S0I3		13
 #define	WAKE_CNTRL_OFF_S3		14
