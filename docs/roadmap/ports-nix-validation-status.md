@@ -16,7 +16,6 @@ Operator directive: every port that is not pruned is built as a Nix package (the
 | `pypi` wrappers pruned to lockfiles ([supersource manifest](monorepo-supersource-manifest.tsv), [python removal](python-removal.md)) | 919 |
 | `cpan` wrappers pruned to lockfiles ([supersource manifest](monorepo-supersource-manifest.tsv), [python removal](python-removal.md)) | 850 |
 | `rubygems` wrappers pruned to lockfiles ([supersource manifest](monorepo-supersource-manifest.tsv), [python removal](python-removal.md)) | 486 |
-| of those, all language-ecosystem dispositions `prune_to_lockfile` and `lockfile_with_override` | 2255 |
 | language-ecosystem origins (`py-`, `p5-`, `rubygem-`, `php-`) still named by the taxonomy or the converted packages | 49 |
 | own plan: `www/chromium` ([chromium plan](chromium-plan.md)) | 0 |
 | packages listed in `.bazelignore` (dependencies not in the tree) | 9 |
