@@ -169,7 +169,7 @@ for o, disp in pairs(universe) do
     end
     r.built = col("amd64", "built") .. "/" .. col("aarch64", "built")
     r.validated = col("amd64", "validated")
-    r.cached = col("amd64", "cached")
+    r.cached = col("amd64", "cached") .. "/" .. col("aarch64", "cached")
     for _, cpu in ipairs({ "amd64", "aarch64" }) do
       local s = state[o] and state[o][cpu]
       if s and s.blocker and s.blocker ~= "" then blockers[#blockers + 1] = cpu .. ": " .. s.blocker end
@@ -191,9 +191,9 @@ for _, r in ipairs(rows) do
   if r.pk and r.pk.kind == "wrapper" then c.wrapper = c.wrapper + 1
   elseif r.pk then c.native = c.native + 1 else c.none = c.none + 1 end
   if r.pk and r.pk.kind ~= "wrapper" and r.pk.nix then c.nix = c.nix + 1 end
-  if r.built:match("^[^-/]") then c.built = c.built + 1 end
+  if r.built ~= "-/-" then c.built = c.built + 1 end
   if ok(r.validated) then c.validated = c.validated + 1 end
-  if ok(r.cached) then c.cached = c.cached + 1 end
+  if ok((r.cached:match("^[^/]*"))) then c.cached = c.cached + 1 end
 end
 table.sort(catorder)
 local tot = { n = 0, native = 0, nix = 0, wrapper = 0, none = 0, built = 0, validated = 0, cached = 0 }
@@ -243,7 +243,7 @@ w(string.format("| **all** | %d | %d | %d | %d | %d | %d | %d | %d |", tot.n, to
 w("")
 w("## Per port")
 w("")
-w("`built` is amd64/aarch64; `validated` and `cached` are the amd64 result. `-` means not recorded.")
+w("`built` is amd64/aarch64; `validated` is the amd64 result; `cached` is amd64/aarch64. `-` means not recorded.")
 w("")
 w("| origin | native pkg label | built | validated | cached | blocker | legacy |")
 w("|---|---|---|---|---|---|---|")
