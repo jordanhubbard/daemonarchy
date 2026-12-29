@@ -1,0 +1,14 @@
+[Unit]
+Description=ssh forward: a loopback port on this host reaches the cache listening on loopback of cloud runner %i
+After=network-online.target
+
+[Service]
+# Same tunnels/%i.env as farmd-cache-reverse@, plus tunnels/%i.cachefwd.env:  CACHE_LPORT = port opened here (127.0.0.1),  CACHE_RPORT = the cache's loopback port on the runner.
+EnvironmentFile=%h/.config/farmd-fleet/tunnels/%i.env
+EnvironmentFile=%h/.config/farmd-fleet/tunnels/%i.cachefwd.env
+ExecStart=/usr/bin/ssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -i ${KEY} -p ${SSHPORT} -L 127.0.0.1:${CACHE_LPORT}:127.0.0.1:${CACHE_RPORT} ${TARGET}
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

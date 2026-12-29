@@ -1,0 +1,16 @@
+[Unit]
+Description=read-only (GET/HEAD) proxy of the shared Bazel cache for cloud workers (farmctl cache proxy, loopback only)
+After=network-online.target
+
+[Service]
+# ~/.config/farmd-fleet/cache-proxy.env: UPSTREAM=http://10.11.100.4:9200  PORT=9201 (farmctl copied to ~/.local/share/farmd-cache/farmctl)
+EnvironmentFile=%h/.config/farmd-fleet/cache-proxy.env
+ExecStart=%h/.local/share/farmd-cache/farmctl cache proxy ${UPSTREAM} ${PORT} 127.0.0.1
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+PrivateTmp=yes
+
+[Install]
+WantedBy=default.target

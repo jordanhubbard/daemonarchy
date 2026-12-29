@@ -1,0 +1,37 @@
+#!/bin/sh
+# SPDX-License-Identifier: BSD-2-Clause
+#
+# PROVIDE: farmd_cache
+# REQUIRE: NETWORKING
+# KEYWORD: shutdown
+#
+# A local-disk Bazel cache for a cloud runner: `farmcache serve DIR PORT 127.0.0.1 [--upstream URL]`, supervised by daemon(8).
+# rc.conf:
+#   farmd_cache_enable="YES"  farmd_cache_user="ec2-user"  farmd_cache_dir="/home/ec2-user/farmd-cache"
+#   farmd_cache_bin="/home/ec2-user/farmd/bin/farmcache"  farmd_cache_port="9300"  farmd_cache_upstream="http://100.118.61.29:9200"  farmd_cache_host="127.0.0.1"
+#   farmd_cache_s3bucket="BUCKET"  farmd_cache_s3region="us-east-2"
+# The upstream is read with GET only (the release cache, directly or behind `farmcache proxy`); the node holds no key for it. Unset: local disk only.
+
+. /etc/rc.subr
+
+name=farmd_cache
+rcvar=farmd_cache_enable
+load_rc_config $name
+
+: ${farmd_cache_enable:=NO}
+: ${farmd_cache_user:=farmd}
+: ${farmd_cache_dir:=/var/cache/farmd-cache}   # its parent must be writable by farmd_cache_user
+: ${farmd_cache_bin:=/usr/local/farmd/bin/farmcache}
+: ${farmd_cache_port:=9300}
+: ${farmd_cache_upstream:=}
+: ${farmd_cache_s3bucket:=}   # a durable tier: the bucket behind the directory; credentials are the EC2 instance role's (IMDSv2), never stored
+: ${farmd_cache_s3region:=us-east-2}
+: ${farmd_cache_host:=127.0.0.1}   # a cloud runner on a tailnet: its tailnet address, so the other runners reach it directly
+
+pidfile=${farmd_cache_dir}.pid   # user-owned, like farmd.pid: rc.subr runs the command as farmd_cache_user
+command=/usr/sbin/daemon
+command_args="-f -r -R 2 -P ${pidfile} -o ${farmd_cache_dir}.log ${farmd_cache_bin} serve ${farmd_cache_dir} ${farmd_cache_port} ${farmd_cache_host}"
+[ -n "${farmd_cache_upstream}" ] && command_args="${command_args} --upstream ${farmd_cache_upstream}"
+[ -n "${farmd_cache_s3bucket}" ] && command_args="${command_args} --s3-bucket ${farmd_cache_s3bucket} --s3-region ${farmd_cache_s3region}"
+
+run_rc_command "$1"

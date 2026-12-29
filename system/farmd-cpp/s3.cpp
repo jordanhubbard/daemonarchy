@@ -9,6 +9,7 @@
 #include <sstream>
 
 #include "http.hpp"
+#include "json.hpp"
 #include "sha256.hpp"
 
 namespace farmd {
@@ -88,6 +89,36 @@ bool s3_load_credentials(const std::string& access_file, const std::string& secr
   return true;
 }
 
+bool s3_load_instance_role(S3Options* o, long long* expires, std::string* err, const std::string& imds) {
+  Response r;
+  if (!http_request(imds, "PUT", "/latest/api/token", {{"X-aws-ec2-metadata-token-ttl-seconds", "300"}}, "", &r, err, 5) || r.status != 200) {
+    if (err->empty()) *err = "IMDS token: status " + std::to_string(r.status);
+    return false;
+  }
+  std::map<std::string, std::string> h{{"X-aws-ec2-metadata-token", trim(r.body)}};
+  Response role;
+  if (!http_request(imds, "GET", "/latest/meta-data/iam/security-credentials/", h, "", &role, err, 5) || role.status != 200 || trim(role.body).empty()) {
+    if (err->empty()) *err = "no instance role attached (IMDS status " + std::to_string(role.status) + ")";
+    return false;
+  }
+  std::string name = trim(role.body.substr(0, role.body.find('\n')));
+  Response c;
+  if (!http_request(imds, "GET", "/latest/meta-data/iam/security-credentials/" + name, h, "", &c, err, 5) || c.status != 200) {
+    if (err->empty()) *err = "IMDS credentials: status " + std::to_string(c.status);
+    return false;
+  }
+  Json j;
+  std::string perr;
+  if (!Json::parse(c.body, &j, &perr) || j.get("AccessKeyId").str().empty()) { *err = "IMDS credentials: unreadable answer"; return false; }
+  o->access_key = j.get("AccessKeyId").str();
+  o->secret_key = j.get("SecretAccessKey").str();
+  o->session_token = j.get("Token").str();
+  struct tm g;
+  memset(&g, 0, sizeof g);
+  *expires = strptime(j.get("Expiration").str().c_str(), "%Y-%m-%dT%H:%M:%SZ", &g) ? static_cast<long long>(timegm(&g)) : static_cast<long long>(time(nullptr)) + 600;
+  return true;
+}
+
 std::string sigv4_authorization(const std::string& method, const std::string& canonical_uri, const std::string& canonical_query,
                                 const std::map<std::string, std::string>& headers, const std::string& payload_hash,
                                 const std::string& amz_date, const std::string& region, const std::string& access_key,
@@ -150,6 +181,7 @@ bool S3Store::call(const std::string& method, const std::string& key, const std:
   std::string date = amz_now(), hash = sha256_hex(body);
   std::map<std::string, std::string> hs{{"host", authority}, {"x-amz-content-sha256", hash}, {"x-amz-date", date}};
   std::map<std::string, std::string> send{{"x-amz-content-sha256", hash}, {"x-amz-date", date}};
+  if (!o_.session_token.empty()) { hs["x-amz-security-token"] = o_.session_token; send["x-amz-security-token"] = o_.session_token; }
   send["Authorization"] = sigv4_authorization(method, uri, qs, hs, hash, date, o_.region, o_.access_key, o_.secret_key);
   Response r;
   if (!http_request(ep, method, uri + (qs.empty() ? "" : "?" + qs), send, body, &r, err, o_.timeout)) return false;
