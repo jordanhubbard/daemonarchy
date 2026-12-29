@@ -385,7 +385,7 @@ std::string migrate_plan_text(const Plan &plan, const Survey &sv) {
 int migrate_main(const std::vector<std::string> &args, FILE *out, FILE *err) {
   std::string config_path, root = "/", arch = machine_arch(), events = "-", state = "/tmp/daemonarchy-install-state.json";
   std::vector<std::string> sources, trusted_keys;
-  bool interactive = false, bsddialog = false, dry_run = false, resume = false, keep = false;
+  bool interactive = false, screens = false, dry_run = false, resume = false, keep = false;
   for (size_t i = 0; i < args.size(); i++) {
     const std::string &f = args[i];
     auto value = [&]() -> std::string {
@@ -397,7 +397,7 @@ int migrate_main(const std::vector<std::string> &args, FILE *out, FILE *err) {
       else if (f == "--interactive") interactive = true;
       else if (f == "--source") sources.push_back(value());
       else if (f == "--trusted-key") trusted_keys.push_back(value());
-      else if (f == "--bsddialog") bsddialog = true;
+      else if (f == "--screens") screens = true;
       else if (f == "--root") root = value();
       else if (f == "--arch") arch = value();
       else if (f == "--events") events = value();
@@ -417,7 +417,7 @@ int migrate_main(const std::vector<std::string> &args, FILE *out, FILE *err) {
     if (interactive == !config_path.empty()) throw ConfigError("give either --config or --interactive");
     Json data;
     if (interactive) {
-      if (bsddialog) prompter = std::make_unique<DialogPrompter>();
+      if (screens) prompter = std::make_unique<ScreenPrompter>();
       else prompter = std::make_unique<PlainPrompter>();
       Survey sv0 = survey(root, "");
       prompter->say(report_text(sv0));

@@ -136,7 +136,7 @@ static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *e
   const char *verb = interactive ? "interactive" : "install";
   std::vector<std::string> sources, trusted_keys;
   std::string save_config;
-  bool bsddialog = false, charm = false;
+  bool screens = false, charm = false;
   std::string answers_spec;   // interactive: the unattended answers (cidata, a path or a URL; auto: the drive when there is one)
   std::string log_file = "/var/log/daemonarchy-install.log", config_path, catalog, manifest, disks_path, arch = machine_arch(), altroot, events = "-", medium = "/", state = "/tmp/daemonarchy-install-state.json";
   int64_t ram_mib = 0;
@@ -151,7 +151,7 @@ static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *e
       if (f == "--config" && !interactive) config_path = p.value(f);
       else if (interactive && f == "--source") sources.push_back(p.value(f));
       else if (interactive && f == "--trusted-key") trusted_keys.push_back(p.value(f));
-      else if (interactive && f == "--bsddialog") bsddialog = true;
+      else if (interactive && f == "--screens") screens = true;
       else if (interactive && f == "--charm") charm = true;
       else if (interactive && f == "--answers") answers_spec = p.value(f);
       else if (interactive && f == "--allow-unsigned-dev") allow_unsigned_dev = true;
@@ -223,7 +223,7 @@ static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *e
       }
       std::unique_ptr<Prompter> base;
       if (unattended) base = std::make_unique<UnattendedPrompter>();
-      else if (bsddialog) base = std::make_unique<DialogPrompter>();
+      else if (screens) base = std::make_unique<ScreenPrompter>();
       else base = std::make_unique<PlainPrompter>();
       if (charm && !unattended) {
         prompter = std::make_unique<CharmPrompter>(*base);

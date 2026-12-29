@@ -3608,7 +3608,7 @@ KPLAN_AMD64 = {
         ("vbefb.o", "dev/vt/hw/vbefb/vbefb.c", "c", 0),
         ("vt_fb.o", "dev/vt/hw/fb/vt_fb.c", "c", 0),
         ("vt_vga.o", "dev/vt/hw/vga/vt_vga.c", "c", 0),
-        ("logo_freebsd.o", "dev/vt/logo/logo_freebsd.c", "c", 0),
+        ("logo_daemonarchy.o", "dev/vt/logo/logo_daemonarchy.c", "c", 0),
         ("logo_beastie.o", "dev/vt/logo/logo_beastie.c", "c", 0),
         ("vt_buf.o", "dev/vt/vt_buf.c", "c", 0),
         ("vt_consolectl.o", "dev/vt/vt_consolectl.c", "c", 0),

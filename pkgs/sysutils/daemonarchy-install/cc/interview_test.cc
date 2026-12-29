@@ -1,4 +1,5 @@
-// interview_test: the prompters (plain and bsddialog), password hashing, and the two interviews, driven by scripted answers.
+// interview_test: the prompters (plain and the screens), password hashing, and the two interviews, driven by scripted answers.
+#include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -27,6 +28,33 @@ template <class F> static bool throws_back(F f) {
   try { f(); } catch (const GoBack &) { return true; } catch (const std::exception &) { return false; }
   return false;
 }
+
+// ScreenPrompter on pipes: the keys are written first, the screens are read back.
+struct Screens {
+  int in_r, in_w, out_r, out_w;
+  dtui::Options opt;
+  std::unique_ptr<dtui::Terminal> term;
+  std::unique_ptr<ScreenPrompter> p;
+  explicit Screens(const std::string &keys) {
+    int a[2], b[2];
+    if (pipe(a) || pipe(b)) abort();
+    in_r = a[0]; in_w = a[1]; out_r = b[0]; out_w = b[1];
+    if (write(in_w, keys.data(), keys.size()) < 0) abort();
+    close(in_w);
+    opt.rows = 30; opt.cols = 100; opt.logo_path = "/nonexistent";
+    term.reset(new dtui::Terminal(in_r, out_w, opt));
+    p.reset(new ScreenPrompter(*term));
+  }
+  ~Screens() { close(in_r); close(out_r); close(out_w); }
+  std::string drawn() {
+    std::string s;
+    char b[4096];
+    ssize_t n;
+    fcntl(out_r, F_SETFL, O_NONBLOCK);
+    while ((n = read(out_r, b, sizeof b)) > 0) s.append(b, (size_t)n);
+    return s;
+  }
+};
 
 static const std::string HASH = "$6$abcdefgh$0123456789ABCDEFabcdef./0123456789ABCDEFabcdef./0123456789ABCDEFabcdef./0123456789ABCDEFabcdef./012";
 
@@ -93,31 +121,33 @@ static int run_all() {
     CHECK(s.p.password("Password") == "pw");
   }
 
-  // bsddialog: the arguments and cancellation
+  // the screens: answers, defaults, cancellation
   {
-    std::vector<std::vector<std::string>> calls;
-    int rc = 0;
-    std::string reply = "answer\n";
-    DialogPrompter d("bsddialog", [&](const std::vector<std::string> &argv, std::string *out) { calls.push_back(argv); *out = reply; return rc; });
-    CHECK(d.ask("Host", "dflt") == "answer");
-    CHECK(calls.back() == (std::vector<std::string>{"bsddialog", "--stdout", "--inputbox", "Host", "0", "0", "dflt"}));
-    reply = "";
-    CHECK(d.ask("Host", "dflt") == "dflt");
-    reply = "s3cret\n";
-    CHECK(d.password("Pw") == "s3cret");
-    CHECK(calls.back() == (std::vector<std::string>{"bsddialog", "--stdout", "--insecure", "--passwordbox", "Pw", "0", "0"}));
-    reply = "b\n";
-    CHECK(d.choose("Pick", {{"a", "Apple"}, {"b", "Banana"}}) == "b");
-    CHECK(calls.back() == (std::vector<std::string>{"bsddialog", "--stdout", "--menu", "Pick", "0", "0", "2", "a", "Apple", "b", "Banana"}));
-    d.say("hi");
-    CHECK(calls.back() == (std::vector<std::string>{"bsddialog", "--stdout", "--msgbox", "hi", "0", "0"}));
-    CHECK(d.yesno("Sure", true) && calls.back() == (std::vector<std::string>{"bsddialog", "--yesno", "Sure", "0", "0"}));
-    d.yesno("Sure", false);
-    CHECK(calls.back() == (std::vector<std::string>{"bsddialog", "--default-no", "--yesno", "Sure", "0", "0"}));
-    rc = 1;
-    CHECK(!d.yesno("Sure", true));
-    CHECK(throws([&] { d.ask("Host"); }, "cancelled"));
-    CHECK(throws([&] { d.choose("Pick", {{"a", "A"}}); }, "cancelled"));
+    Screens s("answer\r");
+    CHECK(s.p->ask("Host", "dflt") == "answer");
+    Screens e("\r");
+    CHECK(e.p->ask("Host", "dflt") == "dflt");
+    Screens w("s3cret\r");
+    CHECK(w.p->password("Pw") == "s3cret");
+    CHECK(!has(w.drawn(), "s3cret"));
+    Screens m("\x1b[B\r");
+    CHECK(m.p->choose("Pick", {{"a", "Apple"}, {"b", "Banana"}}) == "b");
+    std::string md = m.drawn();
+    CHECK(has(md, "Apple") && has(md, "Banana"));
+    Screens n("\r");
+    n.p->say("hi");
+    std::string nd = n.drawn();
+    CHECK(has(nd, "hi") && has(nd, "[ OK ]"));
+    Screens y("\r");
+    CHECK(y.p->yesno("Sure", true));
+    Screens yn("\r");
+    CHECK(!yn.p->yesno("Sure", false));
+    Screens no("n");
+    CHECK(!no.p->yesno("Sure", true));
+    Screens esc("\x1b");
+    CHECK(throws([&] { esc.p->ask("Host"); }, "cancelled"));
+    Screens eof("");
+    CHECK(throws([&] { eof.p->choose("Pick", {{"a", "A"}}); }, "end of input"));
   }
 
   // password hashing: the password is on stdin only
@@ -279,30 +309,30 @@ static int run_all() {
     CHECK(throws([&] { interview(empty.p, disks, profiles, "amd64", {}, {}, &chosen, fake_hash(), env); }, "no password was set"));
   }
 
-  // bsddialog: the interview's screens (title, Back, the preselected item, long menus)
+  // the screens of the interview: title, Back, the preselected item, long menus
   {
-    std::vector<std::vector<std::string>> calls;
-    int rc = 0;
-    std::string reply = "answer\n";
-    DialogPrompter d("bsddialog", [&](const std::vector<std::string> &argv, std::string *out) { calls.push_back(argv); *out = reply; return rc; });
-    d.step(1, 10, "Keyboard");
-    CHECK(d.choose_from("Pick", {{"a", "A"}, {"b", "B"}}, "b") == "answer");
-    CHECK(calls.back() == (std::vector<std::string>{"bsddialog", "--stdout", "--backtitle", "Daemonarchy installer: 1 of 10, Keyboard", "--default-item", "b", "--menu", "Pick", "0", "0", "2", "a", "A", "b", "B"}));
-    rc = 1;
-    CHECK(throws([&] { d.ask("x"); }, "cancelled"));                       // the first screen has no Back: Cancel ends the interview
-    d.step(2, 10, "Language");
-    CHECK(throws_back([&] { d.ask("x"); }));
-    CHECK(calls.back()[2] == "--backtitle" && calls.back()[4] == "--cancel-label" && calls.back()[5] == "Back");
-    rc = 5;
-    CHECK(throws([&] { d.ask("x"); }, "cancelled") && !throws_back([&] { d.ask("x"); }));     // Esc leaves
-    CHECK(throws([&] { d.yesno("sure"); }, "cancelled"));
-    rc = 1;
-    CHECK(!d.yesno("sure"));                                               // No is an answer, not Back
-    rc = 0;
+    Screens s("\r");
+    s.p->step(1, 10, "Keyboard");
+    CHECK(s.p->choose_from("Pick", {{"a", "A"}, {"b", "B"}}, "b") == "b");
+    CHECK(has(s.drawn(), "Daemonarchy installer: step 1 of 10, Keyboard"));
+    Screens first("\x1b");
+    first.p->step(1, 10, "Keyboard");
+    CHECK(throws([&] { first.p->ask("x"); }, "cancelled")));    // the first screen has no Back: Esc ends the interview
+    Screens second("\x1b");
+    second.p->step(2, 10, "Language");
+    CHECK(throws_back([&] { second.p->ask("x"); }));
+    Screens left("\x1b[D");
+    left.p->step(2, 10, "Language");
+    CHECK(throws_back([&] { left.p->choose("Pick", {{"a", "A"}}); }));
+    Screens answer_no("n");
+    answer_no.p->step(2, 10, "Language");
+    CHECK(!answer_no.p->yesno("sure"));                                    // No is an answer, not Back
     std::vector<std::pair<std::string, std::string>> many;
     for (int n = 0; n < 46; n++) many.push_back({std::to_string(n), "item"});
-    d.choose_from("Pick", many, "");
-    CHECK(std::find(calls.back().begin(), calls.back().end(), "12") != calls.back().end() && calls.back().size() == 2 + 4 + 5 + 46 * 2);   // twelve rows, then it scrolls
+    std::string keys;
+    for (int n = 0; n < 20; n++) keys += "\x1b[B";
+    Screens big(keys + "\r");
+    CHECK(big.p->choose_from("Pick", many, "") == "20");                    // it scrolls
   }
 
   // the console prompter's header and Back, and the charm skin

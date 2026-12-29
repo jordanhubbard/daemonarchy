@@ -1,13 +1,16 @@
-// daemonarchy-net screens: one small interface, three implementations: plain text lines (serial console, no curses), bsddialog (the installer's
-// dialog UI), and a scripted one for tests. The screens in screens.cc are written against Ui only.
+// daemonarchy-net screens: one small interface, three implementations: plain text lines (a pipe, a log), Daemonarchy's own screens (the installer's
+// look), and a scripted one for tests. The screens in screens.cc are written against Ui only.
 #pragma once
 #include <functional>
 #include <istream>
+#include <memory>
 #include <ostream>
 #include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
+
+#include "pkgs/sysutils/daemonarchy-tui/tui.h"
 
 namespace dnet {
 
@@ -43,11 +46,12 @@ class PlainUi : public Ui {
   Secret secret_;
 };
 
-// bsddialog (or dialog-compatible) with the answer on fd 3. run is replaceable for tests: argv in, the answer out, the exit status returned.
-class DialogUi : public Ui {
+// Daemonarchy's own screens (//pkgs/sysutils/daemonarchy-tui): the logo, the title, a menu, field, Yes/No or message on the console or a serial line.
+// The terminal is replaceable for tests (keys through a pipe).
+class ScreenUi : public Ui {
  public:
-  using Run = std::function<int(const std::vector<std::string> &, std::string *)>;
-  explicit DialogUi(std::string binary = "bsddialog", Run run = nullptr);
+  ScreenUi();                                   // standard input and output
+  explicit ScreenUi(dtui::Terminal &terminal);
   void progress(const std::string &text) override;
   void notice(const std::string &text) override;
   std::string menu(const std::string &title, const std::string &prompt, const Items &items) override;
@@ -55,9 +59,8 @@ class DialogUi : public Ui {
   std::string password(const std::string &prompt) override;
   bool yesno(const std::string &prompt, bool def) override;
  private:
-  std::string binary_;
-  Run run_;
-  std::string ask(const std::vector<std::string> &args);
+  std::unique_ptr<dtui::Terminal> own_;
+  dtui::Terminal &t_;
 };
 
 }  // namespace dnet
