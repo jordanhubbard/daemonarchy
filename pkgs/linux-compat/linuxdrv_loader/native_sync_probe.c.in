@@ -1,0 +1,233 @@
+/*- SPDX-License-Identifier: BSD-2-Clause
+ * Manual test KLD: foreign ELF calls and actual kernel sleep/IRQ semantics.
+ */
+#include <sys/param.h>
+#include <sys/systm.h>
+#include <sys/callout.h>
+#include <sys/errno.h>
+#include <sys/kernel.h>
+#include <sys/malloc.h>
+#include <sys/module.h>
+#include <sys/priority.h>
+#include <sys/taskqueue.h>
+#include <sys/sysctl.h>
+#include <machine/cpufunc.h>
+#include <machine/psl.h>
+#include <compat/linuxkpi/include/linuxdrv_core.h>
+
+static struct callout wait_clock;
+static void *wait_head;
+static unsigned *wait_condition;
+static unsigned wait_attempts,wait_irq_seen,wait_sleep_seen;
+static struct linuxdrv_loader_ctx *retained_ctx;
+static int passed;
+SYSCTL_DECL(_compat_linuxdrv);
+SYSCTL_INT(_compat_linuxdrv,OID_AUTO,sync_test_passed,CTLFLAG_RD,&passed,0,"Synchronization/wait fixture passed");
+static void wait_clock_fire(void *argument __unused)
+{
+    register_t flags;
+    if(!linuxdrv_wait_sleepers() && ++wait_attempts<100) {
+        callout_reset_sbt(&wait_clock,SBT_1MS,0,wait_clock_fire,NULL,C_DIRECT_EXEC);return;
+    }
+    /* Model the primary IRQ contract explicitly; a direct callout does not
+     * itself promise that x86 IF is clear on every native clock path. */
+    flags=intr_disable();
+    wait_irq_seen=(read_rflags()&PSL_I)==0;
+    wait_sleep_seen=linuxdrv_wait_sleepers()!=0;
+    __atomic_store_n(wait_condition,1,__ATOMIC_RELEASE);
+    (void)linuxdrv_wait_wake(wait_head,3,0,NULL);
+    intr_restore(flags);
+}
+static int fixture_wait_arm(void *head,void *condition)
+{
+    wait_head=head;wait_condition=condition;wait_attempts=wait_irq_seen=wait_sleep_seen=0;
+    callout_reset_sbt(&wait_clock,SBT_1MS*10,0,wait_clock_fire,NULL,C_DIRECT_EXEC);return 0;
+}
+static const struct linuxdrv_symbol wait_helper={
+    "fixture_wait_arm",(uintptr_t)(const void *)&fixture_wait_arm,0x6b790001,1,0,0,LINUXDRV_EM_X86_64
+};
+
+struct foreign_object { uint64_t words[4]; };
+struct worker {
+    struct task task;
+    struct taskqueue *queue;
+    struct foreign_object *mutex, *start, *done;
+    unsigned *counter;
+    uint32_t *spin;
+    int spin_mode;
+};
+static void init_completion(struct foreign_object *object)
+{
+    memset(object, 0, sizeof(*object));
+    linuxdrv_sync_swait_init((char *)object + 8, "native test", NULL);
+}
+static void counter_worker(void *argument, int pending __unused)
+{
+    struct worker *w = argument;
+    unsigned i;
+    linuxdrv_sync_wait(w->start);
+    for (i = 0; i < 2000; i++) {
+        if (w->spin_mode) linuxdrv_sync_spin_lock(w->spin);
+        else linuxdrv_sync_mutex_lock(w->mutex);
+        (*w->counter)++;
+        /* Force real contention while holding a sleepable foreign mutex. */
+        if (!w->spin_mode && i % 500 == 0) pause("ldrvtest", 1);
+        if (w->spin_mode) linuxdrv_sync_spin_unlock(w->spin);
+        else linuxdrv_sync_mutex_unlock(w->mutex);
+    }
+    linuxdrv_sync_complete(w->done);
+}
+static int concurrency_test(int spin_mode)
+{
+    struct foreign_object mutex, start, done;
+    struct worker workers[2];
+    unsigned i, counter = 0;
+    uint32_t spin = 0;
+    int error = 0;
+    linuxdrv_sync_mutex_init(&mutex, "native test", NULL);
+    init_completion(&start); init_completion(&done);
+    memset(workers, 0, sizeof(workers));
+    for (i = 0; i < 2; i++) {
+        workers[i].mutex = &mutex; workers[i].start = &start;
+        workers[i].done = &done; workers[i].counter = &counter;
+        workers[i].spin = &spin; workers[i].spin_mode = spin_mode;
+        workers[i].queue = taskqueue_create("linuxdrv test", M_WAITOK,
+            taskqueue_thread_enqueue, &workers[i].queue);
+        if (workers[i].queue == NULL) { error = ENOMEM; break; }
+        error = taskqueue_start_threads(&workers[i].queue, 1, PI_SOFT, "linuxdrv test");
+        if (error != 0) break;
+        TASK_INIT(&workers[i].task, 0, counter_worker, &workers[i]);
+    }
+    if (error == 0) {
+        for (i = 0; i < 2; i++) taskqueue_enqueue(workers[i].queue, &workers[i].task);
+        linuxdrv_sync_complete_all(&start);
+        for (i = 0; i < 2; i++)
+            if (!linuxdrv_sync_wait_timeout(&done, 1250)) error = ETIMEDOUT;
+        /* Drain before any stack data or KLD code can disappear, even on a
+         * timeout. A broken test waits in the isolated guest, not a UAF. */
+        for (i = 0; i < 2; i++) taskqueue_drain(workers[i].queue, &workers[i].task);
+        if (counter != 4000 || spin != 0) error = EIO;
+    }
+    for (i = 0; i < 2; i++) if (workers[i].queue != NULL) taskqueue_free(workers[i].queue);
+    return error;
+}
+struct srcu_worker {
+    struct task task;
+    struct taskqueue *queue;
+    void *object;
+    struct foreign_object *entered,*release,*done;
+    int reader;
+};
+static void srcu_worker_run(void *argument,int pending __unused)
+{
+    struct srcu_worker *w=argument;
+    if(w->reader) {
+        int idx=linuxdrv_srcu_read_lock(w->object);
+        linuxdrv_sync_complete(w->entered);
+        linuxdrv_sync_wait(w->release);
+        linuxdrv_srcu_read_unlock(w->object,idx);
+    }else linuxdrv_srcu_synchronize(w->object);
+    linuxdrv_sync_complete(w->done);
+}
+static int srcu_concurrency_test(void)
+{
+    struct foreign_object object,entered,release,done[2];
+    struct srcu_worker workers[2];
+    unsigned i,attempts;
+    int error=0,idx=-1;
+    memset(workers,0,sizeof(workers));memset(&object,0,sizeof(object));
+    init_completion(&entered);init_completion(&release);
+    init_completion(&done[0]);init_completion(&done[1]);
+    if(linuxdrv_srcu_init(&object))return EIO;
+    for(i=0;i<2;i++) {
+        struct srcu_worker *w=&workers[i];
+        w->object=&object;w->entered=&entered;w->release=&release;w->done=&done[i];w->reader=i;
+        w->queue=taskqueue_create("linuxdrv SRCU",M_WAITOK,taskqueue_thread_enqueue,&w->queue);
+        if(!w->queue) { error=ENOMEM;break; }
+        error=taskqueue_start_threads(&w->queue,1,PI_SOFT,"linuxdrv SRCU");
+        if(error)break;
+        TASK_INIT(&w->task,0,srcu_worker_run,w);
+    }
+    if(!error) {
+        idx=linuxdrv_srcu_read_lock(&object);
+        taskqueue_enqueue(workers[0].queue,&workers[0].task);
+        for(attempts=0;attempts<250 && linuxdrv_srcu_epoch(&object)!=1;attempts++)pause("srcuGP",1);
+        if(linuxdrv_srcu_epoch(&object)!=1 || linuxdrv_sync_try_wait(&done[0]))error=EIO;
+        if(!error) {
+            taskqueue_enqueue(workers[1].queue,&workers[1].task);
+            if(!linuxdrv_sync_wait_timeout(&entered,1250))error=ETIMEDOUT;
+        }
+        linuxdrv_srcu_read_unlock(&object,idx);
+        if(!linuxdrv_sync_wait_timeout(&done[0],1250))error=ETIMEDOUT;
+        /* The grace period must finish while the later reader remains live. */
+        if(!error && (linuxdrv_srcu_readers()!=1 || linuxdrv_sync_try_wait(&done[1])))error=EIO;
+        linuxdrv_sync_complete(&release);
+        for(i=0;i<2;i++)taskqueue_drain(workers[i].queue,&workers[i].task);
+    }
+    for(i=0;i<2;i++)if(workers[i].queue)taskqueue_free(workers[i].queue);
+    if(linuxdrv_srcu_cleanup_checked(&object))error=EIO;
+    return error;
+}
+static int foreign_test(void)
+{
+    struct linuxdrv_loader_ctx *ctx = linuxdrv_loader_ctx_create(PAGE_SHIFT);
+    struct linuxdrv_loaded_module *module = NULL;
+    char digest[LINUXDRV_SHA256_HEX_LEN];
+    int error, cleanup_error;
+    unsigned rejected=linuxdrv_wait_rejections();
+    if (ctx == NULL) return ENOMEM;
+    callout_init(&wait_clock,1);
+    linuxdrv_sha256_hex(native_fixture, sizeof(native_fixture), digest);
+    error = linuxdrv_core_register_kbi(ctx);
+    if (!error) error = linuxdrv_loader_register_symbols(ctx,&wait_helper,1);
+    if (!error) error = linuxdrv_loader_allow_sha256(ctx, digest);
+    if (!error) error = linuxdrv_elf_load_buffer(ctx, native_fixture,
+        sizeof(native_fixture), "", 0, &module);
+    if (!error) error = linuxdrv_module_init_run(module);
+    callout_drain(&wait_clock);
+    if(!error && (!wait_irq_seen || !wait_sleep_seen || linuxdrv_wait_rejections()!=rejected+1))error=EIO;
+    if (module != NULL) {
+        cleanup_error = linuxdrv_module_unload(module);
+        if (!error) error = cleanup_error;
+    }
+    cleanup_error = linuxdrv_loader_ctx_destroy(ctx);
+    if(cleanup_error)retained_ctx=ctx;
+    if (!error) error = cleanup_error;
+    if (error) printf("linuxdrv_sync_test: foreign fixture failed %d\n", error);
+    return error ? EIO : 0;
+}
+static int test_modevent(module_t mod __unused, int event, void *arg __unused)
+{
+    struct foreign_object completion;
+    uint32_t spin = 0;
+    unsigned long before, saved;
+    int error;
+    if (event == MOD_UNLOAD) {
+        if(retained_ctx && linuxdrv_loader_ctx_destroy(retained_ctx))return EBUSY;
+        retained_ctx=NULL;return 0;
+    }
+    if (event != MOD_LOAD) return EOPNOTSUPP;
+    error = foreign_test();
+    if (error) return retained_ctx ? 0 : error;
+    init_completion(&completion);
+    before = read_rflags();
+    saved = linuxdrv_sync_spin_lock_irqsave(&spin);
+    error = (read_rflags() & PSL_I) ? EIO : 0;
+    linuxdrv_sync_complete(&completion);
+    linuxdrv_sync_spin_unlock_irqrestore(&spin, saved);
+    if ((read_rflags() & PSL_I) != (before & PSL_I)) error = EIO;
+    if (!linuxdrv_sync_try_wait(&completion)) error = EIO;
+    if (!error) error = concurrency_test(0);
+    if (!error) error = concurrency_test(1);
+    if (!error) error = srcu_concurrency_test();
+    if (!error && (!linuxdrv_sync_quiescent() || !linuxdrv_wait_quiescent() || !linuxdrv_ida_quiescent() || !linuxdrv_srcu_quiescent())) error = EBUSY;
+    passed=error==0;
+    if (!error) printf("linuxdrv_sync_test: PASS: foreign CRC-bound calls, "
+        "SRCU sleeping readers/epoch grace periods/IRQ/exit cleanup, IDA inclusive bounds/reuse/IRQ/exit cleanup, contended kernel mutex/spin locks, completions, prepared waits, timeouts, direct IRQ wake and IRQ restore\n");
+    return error;
+}
+static moduledata_t test_module = { "linuxdrv_sync_test", test_modevent, NULL };
+DECLARE_MODULE(linuxdrv_sync_test, test_module, SI_SUB_DRIVERS, SI_ORDER_MIDDLE);
+MODULE_VERSION(linuxdrv_sync_test, 1);
+MODULE_DEPEND(linuxdrv_sync_test, linuxdrv_loader, 3, 3, 3);
+MODULE_DEPEND(linuxdrv_sync_test, linuxdrv_core, 4, 4, 4);

@@ -96,8 +96,11 @@ options 	RCTL			# Resource limits
 # Debugging support.  Always need this:
 options 	KDB			# Enable kernel debugger support.
 options 	KDB_TRACE		# Print a stack trace for a panic.
-# For full debugger support use (turn off in stable branch):
-include "std.debug"
+# Debugging support for a release kernel: the debugger is there for a backtrace of a panic (KDB_TRACE, DDB), nothing that prints
+# on the console in normal operation. The debug options of -CURRENT (std.debug: WITNESS, INVARIANTS, DEADLKRES, buffer tracking,
+# GDB, ALT_BREAK_TO_DEBUGGER ...) and the *_DEBUG message options (IEEE80211, USB, HID) are in GENERIC-DEBUG, which is not built
+# or shipped by default.
+options 	DDB			# Kernel debugger, entered by a panic
 
 # Compression support
 options 	GZIO			# gzip (dumps)
@@ -291,7 +294,6 @@ device		xl			# 3Com 3c90x (``Boomerang'', ``Cyclone'')
 
 # Wireless NIC cards
 device		wlan			# 802.11 support
-options 	IEEE80211_DEBUG		# enable debug msgs
 options 	IEEE80211_SUPPORT_MESH	# enable 802.11s draft support
 device		wlan_wep		# 802.11 WEP support
 device		wlan_tkip		# 802.11 TKIP support
@@ -338,7 +340,6 @@ options 	RANDOM_ENABLE_KBD
 options 	RANDOM_ENABLE_MOUSE
 
 # USB support
-options 	USB_DEBUG		# enable debug msgs
 device		uhci			# UHCI PCI->USB interface
 device		ohci			# OHCI PCI->USB interface
 device		ehci			# EHCI PCI->USB interface (USB 2.0)
@@ -398,7 +399,6 @@ device		evdev			# input event device support
 device		uinput			# install /dev/uinput cdev
 
 # HID support
-options 	HID_DEBUG		# enable debug msgs
 device		hid			# Generic HID support
 device		hidbus			# Generic HID Bus
 options 	IICHID_SAMPLING		# Workaround missing GPIO INTR support

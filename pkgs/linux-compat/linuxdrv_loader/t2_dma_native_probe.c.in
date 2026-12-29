@@ -1,0 +1,140 @@
+/*- SPDX-License-Identifier: BSD-2-Clause
+ * Manual lifecycle test for a separately retained, exact Linux helper module.
+ * No driver code is embedded or linked. This helper's initializer only logs;
+ * no PCI device is detached and no queue/bus operation is called by this test.
+ */
+#include <sys/param.h>
+#include <sys/systm.h>
+#include <sys/errno.h>
+#include <sys/fcntl.h>
+#include <sys/kernel.h>
+#include <sys/malloc.h>
+#include <sys/module.h>
+#include <sys/namei.h>
+#include <sys/proc.h>
+#include <sys/sysctl.h>
+#include <sys/uio.h>
+#include <sys/vnode.h>
+#include <compat/linuxkpi/include/linuxdrv_core.h>
+#include "t2_dma_execution_profile.h"
+
+static struct linuxdrv_loader_ctx *ctx;
+static struct linuxdrv_loaded_module *foreign;
+static int initialized,guard_patches,baseline;
+SYSCTL_DECL(_compat_linuxdrv);
+SYSCTL_INT(_compat_linuxdrv,OID_AUTO,t2_dma_initialized,CTLFLAG_RD,&initialized,0,"Exact external Linux DMA helper initialized; no hardware acceptance");
+SYSCTL_INT(_compat_linuxdrv,OID_AUTO,t2_dma_guard_patches,CTLFLAG_RD,&guard_patches,0,"Native guard translations in exact external helper");
+static int leases(void)
+{
+    int n=-1;size_t length=sizeof(n);
+    (void)kernel_sysctlbyname(curthread,"machdep.mitigations.ibrs.leases",&n,&length,NULL,0,NULL,0);
+    return n;
+}
+static int cleanup(void)
+{
+    if(foreign) {
+        if(linuxdrv_module_unload(foreign))return EBUSY;
+        foreign=NULL;
+    }
+    if(ctx) {
+        if(linuxdrv_loader_ctx_destroy(ctx))return EBUSY;
+        ctx=NULL;
+    }
+    initialized=0;
+    return 0;
+}
+static int
+read_input(const char *path, void **bytes, size_t *length)
+{
+    struct nameidata nd;
+    struct vattr attributes;
+    void *buffer = NULL;
+    ssize_t residual;
+    int flags = FREAD, error;
+
+    if (path[0] != '/' || strlen(path) >= MAXPATHLEN)
+        return EINVAL;
+    NDINIT(&nd, LOOKUP, NOFOLLOW, UIO_SYSSPACE, path);
+    error = vn_open(&nd, &flags, 0, NULL);
+    if (error != 0)
+        return error;
+    NDFREE_PNBUF(&nd);
+    error = VOP_GETATTR(nd.ni_vp, &attributes, curthread->td_ucred);
+    if (error == 0 && (nd.ni_vp->v_type != VREG ||
+        attributes.va_size <= 0 || attributes.va_size > 1024 * 1024))
+        error = EFTYPE;
+    if (error == 0) {
+        buffer = malloc(attributes.va_size, M_TEMP, M_WAITOK);
+        error = vn_rdwr(UIO_READ, nd.ni_vp, buffer, attributes.va_size, 0,
+            UIO_SYSSPACE, IO_NODELOCKED, curthread->td_ucred, NOCRED,
+            &residual, curthread);
+        if (error == 0 && residual != 0)
+            error = EIO;
+    }
+    VOP_UNLOCK(nd.ni_vp);
+    (void)vn_close(nd.ni_vp, FREAD, curthread->td_ucred, curthread);
+    if (error != 0) {
+        free(buffer, M_TEMP);
+        return error;
+    }
+    *bytes = buffer;
+    *length = attributes.va_size;
+    return 0;
+}
+
+static int probe_load(void)
+{
+    char *path,digest[LINUXDRV_SHA256_HEX_LEN];
+    void *bytes=NULL;size_t length=0;int error,close_error;
+    path=kern_getenv("debug.linuxdrv.t2_dma_path");
+    if(!path)return ENOENT;
+    error=read_input(path,&bytes,&length);freeenv(path);
+    if(error)return error;
+    linuxdrv_sha256_hex(bytes,length,digest);
+    if(strcmp(digest,t2_dma_profile_sha256)) { error=EAUTH;goto out; }
+    baseline=leases();
+    if(baseline<0) { error=EOPNOTSUPP;goto out; }
+    ctx=linuxdrv_loader_ctx_create(PAGE_SHIFT);
+    if(!ctx) { error=ENOMEM;goto out; }
+    error=linuxdrv_core_register_kbi(ctx);
+    if(!error)error=linuxdrv_loader_allow_sha256(ctx,digest);
+    if(!error && linuxdrv_elf_load_buffer(ctx,bytes,length,"",0,&foreign)!=LINUXDRV_ERR_NOEXEC)error=EIO;
+    if(!error)error=linuxdrv_loader_set_x86_profile(ctx,digest,t2_dma_profile,nitems(t2_dma_profile));
+    if(!error)error=linuxdrv_elf_load_buffer(ctx,bytes,length,"",0,&foreign);
+    if(error)goto out;
+    if(!foreign->init_fn || !foreign->exit_fn || strcmp(foreign->modinfo.name,"t2bce_dma") ||
+        foreign->sysreg_patch_count!=12 || leases()!=baseline+1) { error=EIO;goto out; }
+    error=linuxdrv_module_init_run(foreign);
+    if(!error && (foreign->state!=LINUXDRV_MOD_LIVE || linuxdrv_loader_module_count(ctx)!=1))error=EIO;
+    if(!error) {
+        initialized=1;guard_patches=(int)foreign->sysreg_patch_count;
+        printf("linuxdrv_t2_dma_test: pinned external t2bce_dma initializer PASS; 12 guard translations, native IBRS lease held; no hardware attached\n");
+    }
+out:
+    free(bytes,M_TEMP);
+    if(error) {
+        printf("linuxdrv_t2_dma_test: load refused/failed %d; initialized=%d\n",error,initialized);
+        close_error=cleanup();
+        if(close_error) {
+            printf("linuxdrv_t2_dma_test: retaining busy context/KLD for safe cleanup retry\n");
+            return 0; /* An explicit zero pass flag distinguishes retained failure. */
+        }
+        return error>0 ? error : EIO;
+    }
+    return 0;
+}
+static int probe_modevent(module_t mod __unused,int event,void *arg __unused)
+{
+    int error;
+    if(event==MOD_LOAD)return probe_load();
+    if(event!=MOD_UNLOAD)return EOPNOTSUPP;
+    error=cleanup();
+    if(!error && leases()!=baseline)error=EBUSY;
+    if(!error)printf("linuxdrv_t2_dma_test: external helper exit/unload and mitigation lease release PASS\n");
+    return error;
+}
+static moduledata_t test_module={"linuxdrv_t2_dma_test",probe_modevent,NULL};
+DECLARE_MODULE(linuxdrv_t2_dma_test,test_module,SI_SUB_DRIVERS,SI_ORDER_MIDDLE);
+MODULE_VERSION(linuxdrv_t2_dma_test,1);
+MODULE_DEPEND(linuxdrv_t2_dma_test,linuxdrv_loader,3,3,3);
+MODULE_DEPEND(linuxdrv_t2_dma_test,linuxdrv_core,4, 4, 4);

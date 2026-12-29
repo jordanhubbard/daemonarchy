@@ -55,6 +55,7 @@
 #include <sys/systm.h>
 #include <sys/taskqueue.h>
 #include <sys/bus.h>
+#include <sys/device_dependency.h>
 #include <sys/cpuset.h>
 #ifdef INTRNG
 #include <sys/intr.h>
@@ -156,6 +157,8 @@ struct _device {
 	char*		nameunit;	/**< name+unit e.g. foodev0 */
 	char*		desc;		/**< driver specific description */
 	u_int		busy;		/**< count of calls to device_busy() */
+	bool		dependency_unbinding;
+	bool		dependency_detaching;
 	device_state_t	state;		/**< current device state  */
 	uint32_t	devflags;	/**< api level flags for device_get_flags() */
 	u_int		flags;		/**< internal device flags  */
@@ -1523,6 +1526,199 @@ device_add_child_ordered(device_t dev, u_int order, const char *name, int unit)
 	return (child);
 }
 
+/* Native ordering for binary-driver links, independent of Linux data layouts. */
+struct device_dependency {
+	device_t consumer, supplier;
+	unsigned flags;
+	struct device_dependency *next;
+};
+static struct device_dependency *device_dependencies;
+const unsigned device_dependency_version = 1;
+
+static bool
+device_dependency_bus_has_edges(device_t parent)
+{
+	struct device_dependency *edge;
+
+	for (edge = device_dependencies; edge != NULL; edge = edge->next)
+		if (edge->consumer != NULL && edge->consumer->parent == parent)
+			return (true);
+	return (false);
+}
+
+int
+device_dependency_sort(device_t parent, device_t *items, int count)
+{
+	struct device_dependency *edge;
+	device_t *ordered;
+	unsigned char *done;
+	int i, j, n;
+	bool blocked;
+
+	bus_topo_assert();
+	if (count < 0 || (count != 0 && items == NULL))
+		return (EINVAL);
+	if (!device_dependency_bus_has_edges(parent) || count == 0)
+		return (0);
+	for (i = 0; i < count; i++) {
+		if (items[i] == NULL || items[i]->parent != parent)
+			return (EINVAL);
+		for (j = 0; j < i; j++)
+			if (items[i] == items[j])
+				return (EINVAL);
+	}
+	/* Waiting can drop Giant. Keep the graph and endpoint snapshot locked. */
+	ordered = mallocarray(count, sizeof(*ordered), M_BUS, M_NOWAIT);
+	if (ordered == NULL)
+		return (ENOMEM);
+	done = mallocarray(count, sizeof(*done), M_BUS, M_NOWAIT | M_ZERO);
+	if (done == NULL) {
+		free(ordered, M_BUS);
+		return (ENOMEM);
+	}
+	/* Stable Kahn order: keep the caller's preference whenever dependencies
+	 * allow it. Do not change the input at all on a cycle or missing endpoint. */
+	for (n = 0; n < count; n++) {
+		for (i = 0; i < count; i++) {
+			if (done[i])
+				continue;
+			blocked = false;
+			for (edge = device_dependencies; edge != NULL; edge = edge->next) {
+				if (edge->consumer != items[i])
+					continue;
+				for (j = 0; j < count; j++)
+					if (items[j] == edge->supplier && done[j])
+						break;
+				if (j == count) {
+					blocked = true;
+					break;
+				}
+			}
+			if (!blocked)
+				break;
+		}
+		if (i == count) {
+			free(done, M_BUS);
+			free(ordered, M_BUS);
+			return (EDEADLK);
+		}
+		done[i] = 1;
+		ordered[n] = items[i];
+	}
+	memcpy(items, ordered, count * sizeof(*items));
+	free(done, M_BUS);
+	free(ordered, M_BUS);
+	return (0);
+}
+
+int
+device_dependency_add(device_t consumer, device_t supplier, unsigned flags,
+    struct device_dependency **result)
+{
+	struct device_dependency *edge;
+	device_t *children;
+	int count, error;
+
+	bus_topo_assert();
+	if (result == NULL)
+		return (EINVAL);
+	*result = NULL;
+	if (consumer == NULL || supplier == NULL || consumer == supplier ||
+	    (flags & ~DEVICE_DEPENDENCY_MANAGED) != 0)
+		return (EINVAL);
+	if (consumer->parent == NULL || consumer->parent != supplier->parent)
+		return (EOPNOTSUPP);
+	if (consumer->dependency_unbinding || supplier->dependency_unbinding ||
+	    consumer->dependency_detaching || supplier->dependency_detaching)
+		return (EBUSY);
+	error = device_get_children(consumer->parent, &children, &count);
+	if (error != 0)
+		return (error);
+	edge = malloc(sizeof(*edge), M_BUS, M_NOWAIT | M_ZERO);
+	if (edge == NULL) {
+		free(children, M_TEMP);
+		return (ENOMEM);
+	}
+	edge->consumer = consumer;
+	edge->supplier = supplier;
+	edge->flags = flags;
+	edge->next = device_dependencies;
+	device_dependencies = edge;
+	error = device_dependency_sort(consumer->parent, children, count);
+	free(children, M_TEMP);
+	if (error != 0) {
+		device_dependency_del(edge);
+		return (error);
+	}
+	*result = edge;
+	return (0);
+}
+
+void
+device_dependency_del(struct device_dependency *edge)
+{
+	struct device_dependency **cursor;
+
+	bus_topo_assert();
+	for (cursor = &device_dependencies; *cursor != NULL;
+	    cursor = &(*cursor)->next) {
+		if (*cursor == edge) {
+			*cursor = edge->next;
+			free(edge, M_BUS);
+			return;
+		}
+	}
+	KASSERT(edge == NULL, ("unknown native device dependency"));
+}
+
+int
+device_dependency_unbind(device_t supplier)
+{
+	struct device_dependency *edge;
+	device_t consumer;
+	int error;
+
+	bus_topo_assert();
+	if (supplier->dependency_unbinding)
+		return (EBUSY);
+	supplier->dependency_unbinding = true;
+	error = 0;
+	for (;;) {
+		consumer = NULL;
+		for (edge = device_dependencies; edge != NULL; edge = edge->next) {
+			if (edge->supplier == supplier &&
+			    (edge->flags & DEVICE_DEPENDENCY_MANAGED) != 0 &&
+			    (edge->consumer->state == DS_ATTACHING ||
+			    device_is_attached(edge->consumer))) {
+				consumer = edge->consumer;
+				break;
+			}
+		}
+		if (consumer == NULL)
+			break;
+		error = device_detach(consumer);
+		if (error != 0)
+			break;
+		/* Consumer detach can delete this edge and other edges. Restart. */
+	}
+	supplier->dependency_unbinding = false;
+	return (error);
+}
+
+static void
+device_dependency_forget(device_t dev)
+{
+	struct device_dependency *edge;
+
+	bus_topo_assert();
+	for (edge = device_dependencies; edge != NULL; edge = edge->next) {
+		if (edge->consumer == dev || edge->supplier == dev) {
+			edge->consumer = NULL;
+			edge->supplier = NULL;
+		}
+	}
+}
+
 /**
  * @brief Delete a device
  *
@@ -1558,6 +1754,7 @@ device_delete_child(device_t dev, device_t child)
 			return (error);
 	}
 
+	device_dependency_forget(child);
 	device_destroy_props(child);
 	if (child->devclass)
 		devclass_delete_device(child->devclass, child);
@@ -2713,20 +2910,30 @@ device_detach(device_t dev)
 	bus_topo_assert();
 
 	PDEBUG(("%s", DEVICENAME(dev)));
-	if (dev->busy > 0)
+	if (dev->dependency_detaching)
 		return (EBUSY);
+	dev->dependency_detaching = true;
+	if ((error = device_dependency_unbind(dev)) != 0)
+		goto out;
+	if (dev->busy > 0) {
+		error = EBUSY;
+		goto out;
+	}
 	if (dev->state == DS_ATTACHING) {
 		device_printf(dev, "device in attaching state! Deferring detach.\n");
-		return (EBUSY);
+		error = EBUSY;
+		goto out;
 	}
-	if (dev->state != DS_ATTACHED)
-		return (0);
+	if (dev->state != DS_ATTACHED) {
+		error = 0;
+		goto out;
+	}
 
 	EVENTHANDLER_DIRECT_INVOKE(device_detach, dev, EVHDEV_DETACH_BEGIN);
 	if ((error = DEVICE_DETACH(dev)) != 0) {
 		EVENTHANDLER_DIRECT_INVOKE(device_detach, dev,
 		    EVHDEV_DETACH_FAILED);
-		return (error);
+		goto out;
 	} else {
 		EVENTHANDLER_DIRECT_INVOKE(device_detach, dev,
 		    EVHDEV_DETACH_COMPLETE);
@@ -2744,7 +2951,10 @@ device_detach(device_t dev)
 	(void)device_set_driver(dev, NULL);
 	device_sysctl_fini(dev);
 
-	return (0);
+	error = 0;
+out:
+	dev->dependency_detaching = false;
+	return (error);
 }
 
 /**
@@ -3649,28 +3859,41 @@ bus_generic_resume_child(device_t dev, device_t child)
 int
 bus_generic_suspend(device_t dev)
 {
-	int		error;
-	device_t	child;
+	device_t *children, child;
+	int count, error, i;
 
-	/*
-	 * Suspend children in the reverse order.
-	 * For most buses all children are equal, so the order does not matter.
-	 * Other buses, such as acpi, carefully order their child devices to
-	 * express implicit dependencies between them.  For such buses it is
-	 * safer to bring down devices in the reverse order.
-	 */
-	TAILQ_FOREACH_REVERSE(child, &dev->children, device_list, link) {
-		error = BUS_SUSPEND_CHILD(dev, child);
-		if (error != 0) {
-			child = TAILQ_NEXT(child, link);
-			if (child != NULL) {
-				TAILQ_FOREACH_FROM(child, &dev->children, link)
-					BUS_RESUME_CHILD(dev, child);
+	/* Preserve the allocation-free native path for buses without links. */
+	if (!device_dependency_bus_has_edges(dev)) {
+		TAILQ_FOREACH_REVERSE(child, &dev->children, device_list, link) {
+			error = BUS_SUSPEND_CHILD(dev, child);
+			if (error != 0) {
+				child = TAILQ_NEXT(child, link);
+				if (child != NULL)
+					TAILQ_FOREACH_FROM(child, &dev->children, link)
+						BUS_RESUME_CHILD(dev, child);
+				return (error);
 			}
-			return (error);
+		}
+		return (0);
+	}
+	error = device_get_children(dev, &children, &count);
+	if (error != 0)
+		return (error);
+	error = device_dependency_sort(dev, children, count);
+	if (error == 0) {
+		/* Consumers suspend before their suppliers. Roll back only the
+		 * successful suffix, in supplier-first order. */
+		for (i = count - 1; i >= 0; i--) {
+			error = BUS_SUSPEND_CHILD(dev, children[i]);
+			if (error != 0) {
+				while (++i < count)
+					BUS_RESUME_CHILD(dev, children[i]);
+				break;
+			}
 		}
 	}
-	return (0);
+	free(children, M_TEMP);
+	return (error);
 }
 
 /**
@@ -3682,13 +3905,23 @@ bus_generic_suspend(device_t dev)
 int
 bus_generic_resume(device_t dev)
 {
-	device_t	child;
+	device_t *children, child;
+	int count, error, i;
 
-	TAILQ_FOREACH(child, &dev->children, link) {
-		BUS_RESUME_CHILD(dev, child);
-		/* if resume fails, there's nothing we can usefully do... */
+	if (!device_dependency_bus_has_edges(dev)) {
+		TAILQ_FOREACH(child, &dev->children, link)
+			BUS_RESUME_CHILD(dev, child);
+		return (0);
 	}
-	return (0);
+	error = device_get_children(dev, &children, &count);
+	if (error != 0)
+		return (error);
+	error = device_dependency_sort(dev, children, count);
+	if (error == 0)
+		for (i = 0; i < count; i++)
+			BUS_RESUME_CHILD(dev, children[i]);
+	free(children, M_TEMP);
+	return (error);
 }
 
 /**

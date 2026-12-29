@@ -45,6 +45,10 @@
 enum power_stype	 power_standby_stype	= POWER_STYPE_UNKNOWN;
 enum power_stype	 power_suspend_stype	= POWER_STYPE_UNKNOWN;
 enum power_stype	 power_hibernate_stype	= POWER_STYPE_UNKNOWN;
+const u_int power_device_resume_phase_version = 1;
+SYSCTL_UINT(_kern, OID_AUTO, power_device_resume_phase_version, CTLFLAG_RD,
+    __DECONST(u_int *, &power_device_resume_phase_version), 0,
+    "Native completion phase before filesystems and users resume");
 
 static u_int		 power_pm_type	= POWER_PM_TYPE_NONE;
 static power_pm_fn_t	 power_pm_fn	= NULL;

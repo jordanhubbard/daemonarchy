@@ -121,7 +121,9 @@ int main() {
   {   // interactive: scripted answers on standard input, real password hashing through openssl, the answers saved at 0600
     std::string probe;
     std::string d = files("inter", "good", digest, jobj());
-    std::string answers = "1\n1\nnda0\nbox\nalice\nUTC\nrootpw\nrootpw\nalicepw\nalicepw\n\n\nn\nn\n";
+    // profile, keyboard, language, region, zone, account, full name, the password twice (from standard input), root the same, no ssh key, ssh off, host name,
+    // DHCP, the disk, the swap, the typed disk name, no sources, no reports, install
+    std::string answers = "1\n\n\n\n\nalice\n\ncorrect horse battery\ncorrect horse battery\n\n\n\nbox\n\n\n\nnda0\n\n\n\n\n";
     spit(d + "/answers", answers);
     std::vector<std::string> a{"--disks", d + "/disks.json", "--arch", "amd64", "--ram-mib", "8192", "--altroot", d + "/target", "--catalog", d + "/catalog.json",
                                "--source", d + "/dist", "--trusted-key", KEY, "--save-config", d + "/saved.json", "--dry-run"};
@@ -134,13 +136,47 @@ int main() {
       fprintf(stderr, "SKIP: interactive (no openssl to hash the passwords; rc=%d)\n", rc);
     } else {
       if (rc) fprintf(stderr, "interactive rc=%d err=%s\n", rc, ierr.c_str());
-      CHECK(rc == 0 && has(iout, "Install plan (dry run") && has(iout, "(verified)") && !has(iout, "rootpw") && !has(iout, "alicepw"));
+      CHECK(rc == 0 && has(iout, "Install plan (dry run") && has(iout, "(verified)") && !has(iout, "correct horse"));
       std::string saved = slurp(d + "/saved.json");
-      CHECK(has(saved, "\"root_password_hash\": \"$6$") && !has(saved, "rootpw") && !has(saved, "alicepw"));
+      CHECK(has(saved, "\"root_password_hash\": \"$6$") && !has(saved, "correct horse"));
       struct stat st;
       CHECK(stat((d + "/saved.json").c_str(), &st) == 0 && (st.st_mode & 0777) == 0600);
       InstallConfig c = parse_config(Json::parse(saved));
       CHECK(c.disk == "nda0" && c.accounts.size() == 1 && c.accounts[0].name == "alice");
+    }
+    // unattended: the answers file says everything, nothing is read from standard input, the plan is the same
+    {
+      spit(d + "/daemonarchy-install.conf", std::string("disk=auto\nprofile=base\nusername=alice\npassword_hash=") + HASH + "\nhostname=unattended-box\ntimezone=Europe/Berlin\n"
+                                            "keyboard=de\nlocale=de_DE.UTF-8\nswap_mib=2048\nssh_enable=true\nwifi_ssid=Home\n");
+      std::vector<std::string> ua{"--disks", d + "/disks.json", "--arch", "amd64", "--ram-mib", "8192", "--altroot", d + "/target", "--catalog", d + "/catalog.json",
+                                  "--source", d + "/dist", "--trusted-key", KEY, "--save-config", d + "/saved-unattended.json", "--dry-run", "--answers", d + "/daemonarchy-install.conf"};
+      FILE *uo = tmpfile(), *ue = tmpfile();
+      FILE *uin = freopen("/dev/null", "r", stdin);
+      std::cin.clear();
+      int urc = uin ? interactive_main(ua, uo, ue) : -1;
+      std::string uout = read_all(uo), uerr = read_all(ue);
+      fclose(uo); fclose(ue);
+      if (urc) fprintf(stderr, "unattended rc=%d err=%s\n", urc, uerr.c_str());
+      CHECK(urc == 0 && has(uout, "Install plan (dry run") && has(uout, "write-first-boot") && has(uerr, "wifi_ssid is read and ignored"));
+      InstallConfig uc = parse_config(Json::parse(slurp(d + "/saved-unattended.json")));
+      CHECK(uc.disk == "nda0" && uc.confirm_erase == "nda0" && uc.hostname == "unattended-box" && uc.keyboard == "de-latin1" && uc.swap_mib == 2048 && uc.ssh_enable);
+      CHECK(uc.accounts.size() == 1 && uc.root_password_hash == HASH);
+      // an answers file that is wrong or incomplete ends the install before anything is planned
+      spit(d + "/bad.conf", "disk=nda9\nprofile=base\n");
+      std::vector<std::string> bad(ua);
+      bad.back() = d + "/bad.conf";
+      FILE *bo = tmpfile(), *be = tmpfile();
+      int brc = interactive_main(bad, bo, be);
+      std::string berr = read_all(be);
+      fclose(bo); fclose(be);
+      CHECK(brc == 2 && has(berr, "nda9 is not a free disk"));
+      std::vector<std::string> missing(ua);
+      missing.back() = d + "/no-such-file";
+      FILE *mo = tmpfile(), *me = tmpfile();
+      int mrc = interactive_main(missing, mo, me);
+      std::string merr = read_all(me);
+      fclose(mo); fclose(me);
+      CHECK(mrc == 2 && has(merr, "cannot read"));
     }
     // end of input is a cancellation, nothing planned
     spit(d + "/short", "1\n");

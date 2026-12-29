@@ -41,10 +41,21 @@ FLAGS = EFI_COPTS + [
     "-Ipkgs/boot/stand/liblua",
 ]
 
-CPU = [
-    "-Ipkgs/boot/stand/efi/loader/arch/amd64",
-    "-Ipkgs/boot/stand/efi/include/amd64",
-]
+# Per architecture: the arch directory and, on aarch64, the flags fdt.mk and arch/arm64/Makefile.inc add (the device tree commands, libarm64, no FP or SIMD).
+CPU = select({
+    "@platforms//cpu:aarch64": [
+        "-Ipkgs/boot/stand/efi/loader/arch/arm64",
+        "-Ipkgs/boot/stand/arm64/libarm64",
+        "-Ipkgs/boot/stand/fdt",
+        "-Ipkgs/kernel/core/contrib/libfdt",
+        "-DLOADER_FDT_SUPPORT",
+        "-mgeneral-regs-only",
+    ],
+    "//conditions:default": [
+        "-Ipkgs/boot/stand/efi/loader/arch/amd64",
+        "-Ipkgs/boot/stand/efi/include/amd64",
+    ],
+})
 
 def loader_objs(entries, _unused = "", hdrs = []):
     """One alwayslink library per (source, extra copts), named after the source path; returns the labels in order.
@@ -66,3 +77,8 @@ def loader_objs(entries, _unused = "", hdrs = []):
             )
         out.append(":" + name)
     return out
+
+def vers_cmd(machine):
+    """The command that writes vers.c (stand/loader.mk newvers.sh -r, the string names the machine)."""
+    return "/usr/bin/awk -F: '/^[0-9]\\.[0-9]+:/ { split($$1, v, \".\"); printf \"char bootprog_info[] = \\\"FreeBSD/" + machine + " EFI loader, Revision %s\\\\n\\\";\\nunsigned bootprog_rev = %d * 1000 + %d;\\n\", $$1, v[1], v[2]; exit }' $< > $@"
+

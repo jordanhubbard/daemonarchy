@@ -10,6 +10,7 @@ The FreeBSD compatibility layer for the [Omarchy](https://omarchy.org) desktop, 
 - `systemd-user/`: the session's PipeWire and keyring units, and the default-sound-device oneshot.
 - `seed-user`, `profile-omarchy.sh`, `env-freebsd`, `audio-default`: session setup.
 - `pdeathsig.c`, `session-reaper.c`: small helpers that stand in for systemd's process supervision.
+- `omarchy-bluetooth-le.c`: bounded BLE active-scan helper for `omarchy-bluetooth`, printing addresses and local names.
 - `polkit-omarchy.rules`, `pulse-client.conf`: system configuration.
 - `freebsd/pkgmap`, `freebsd/pkg.sh`: Arch package names mapped to FreeBSD ports, for Omarchy's install commands.
 
@@ -35,7 +36,8 @@ not implemented. Backend diagnostics are root-only at
 `/var/run/omarchy-bluetooth/audio.log`.
 
 `bash tests/bluetooth-audio.sh` checks HID isolation, A2DP detection, startup
-failures and user-session routing. On FreeBSD, run
+failures, user-session routing, discovery name merging and power/address
+parsing. On FreeBSD, run
 `bash tests/bluetooth-audio-native.sh` as the logged-in desktop user with sudo
 available and `virtual_oss_bluetooth` installed. It exercises real virtual OSS,
 PipeWire default-output selection, a PCM write and cleanup, replacing only

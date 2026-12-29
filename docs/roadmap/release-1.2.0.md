@@ -1,6 +1,6 @@
 # 1.2.0 completion obligations
 
-- **Status:** historical
+- **Status:** deferred
 - **Owning queue item:** [RELEASE-001](active-work.md#release-001-deliver-a-qualified-literate-ai-release-workflow-in-14)
 - **Completion / archival evidence:** no 1.2.0 release was published; the interval is covered by the [1.3.1 release notes](../release-1.3.1.md) and the outstanding LitAI orchestration moved to [1.4.0](release-1.4.0.md).
 

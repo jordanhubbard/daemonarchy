@@ -56,6 +56,7 @@
 #include <vm/vm_extern.h>
 
 #include <sys/bus.h>
+#include <sys/device_dependency.h>
 #include <machine/bus.h>
 #include <sys/rman.h>
 #include <machine/resource.h>
@@ -5344,14 +5345,15 @@ int
 pci_resume(device_t dev)
 {
 	device_t child, *devlist;
-	int error, i, numdevs;
+	int error, i, critical;
+	int numdevs;
 
 	if ((error = device_get_children(dev, &devlist, &numdevs)) != 0)
 		return (error);
 
-	/*
-	 * Resume critical devices first, then everything else later.
-	 */
+	/* Critical classes remain the preferred order. Explicit dependencies
+	 * take precedence: a critical consumer must wait for its supplier. */
+	critical = 0;
 	for (i = 0; i < numdevs; i++) {
 		child = devlist[i];
 		switch (pci_get_class(child)) {
@@ -5359,24 +5361,18 @@ pci_resume(device_t dev)
 		case PCIC_MEMORY:
 		case PCIC_BRIDGE:
 		case PCIC_BASEPERIPH:
-			BUS_RESUME_CHILD(dev, child);
+			memmove(&devlist[critical + 1], &devlist[critical],
+			    (i - critical) * sizeof(*devlist));
+			devlist[critical++] = child;
 			break;
 		}
 	}
-	for (i = 0; i < numdevs; i++) {
-		child = devlist[i];
-		switch (pci_get_class(child)) {
-		case PCIC_DISPLAY:
-		case PCIC_MEMORY:
-		case PCIC_BRIDGE:
-		case PCIC_BASEPERIPH:
-			break;
-		default:
-			BUS_RESUME_CHILD(dev, child);
-		}
-	}
+	error = device_dependency_sort(dev, devlist, numdevs);
+	if (error == 0)
+		for (i = 0; i < numdevs; i++)
+			BUS_RESUME_CHILD(dev, devlist[i]);
 	free(devlist, M_TEMP);
-	return (0);
+	return (error);
 }
 
 static void

@@ -1,3 +1,4 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
 load("//pkgs/drivers:kmod.bzl", "kmod")
 
 kmod(
@@ -18,4 +19,19 @@ kmod(
         "usb_if": "dev/usb/usb_if.m",
         "video_if": "dev/video/video_if.m",
     },
+)
+
+cc_test(
+    name = "uvideo_bulk_test",
+    size = "small",
+    srcs = [
+        "uvideo_bulk_test.c",
+        "//pkgs/kernel/core:dev/usb/video/uvideo_bulk.h",
+    ],
+    copts = [
+        "-I.",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
 )

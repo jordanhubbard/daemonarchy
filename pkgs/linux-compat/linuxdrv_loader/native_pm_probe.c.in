@@ -1,0 +1,190 @@
+/*- SPDX-License-Identifier: BSD-2-Clause
+ * Disposable-QEMU PCI/newbus power phases and real ACPI device-only cycle.
+ */
+#include <sys/param.h>
+#include <sys/systm.h>
+#include <sys/kernel.h>
+#include <sys/module.h>
+#include <sys/proc.h>
+#include <sys/bus.h>
+#include <sys/device_dependency.h>
+#include <sys/lock.h>
+#include <sys/mutex.h>
+#include <sys/eventhandler.h>
+#include <sys/power.h>
+#include <sys/sysctl.h>
+#include <dev/pci/pcivar.h>
+#include <machine/cpufunc.h>
+#include <compat/linuxkpi/include/linuxdrv_pci.h>
+#include "bus_if.h"
+static int mode,passed,acpi_passed,acpi_running,watch_pid,complete_witness;
+static unsigned probes,removes,exits,used;
+static char events[256];
+static struct linuxdrv_pci_dev *objects[2];
+static device_t native[2];
+static struct linuxdrv_loader_ctx *ctx;
+static struct linuxdrv_loaded_module *module;
+static eventhandler_tag resume_tag;
+static struct device_dependency *acpi_dependency;
+SYSCTL_DECL(_compat_linuxdrv);
+SYSCTL_INT(_compat_linuxdrv,OID_AUTO,pm_test_passed,CTLFLAG_RD,&passed,0,"Native PCI PM fixture passed");
+SYSCTL_INT(_compat_linuxdrv,OID_AUTO,pm_acpi_test_passed,CTLFLAG_RD,&acpi_passed,0,"ACPI device-only completion before users passed");
+SYSCTL_INT(_compat_linuxdrv,OID_AUTO,pm_test_watch_pid,CTLFLAG_RW,&watch_pid,0,"Disposable guest user-process witness");
+static int record(unsigned phase,unsigned n)
+{
+    if(used+2>=sizeof(events))return -5;
+    events[used++]=(char)phase;events[used++]=(char)('0'+n);events[used]=0;return 0;
+}
+static int fixture_pm_event(unsigned phase,void *image)
+{
+    device_t dev=linuxdrv_pci_native_device(image);unsigned n;struct proc *p;
+    if(!dev)return -5;
+    n=pci_get_vendor(dev)==0x1b36 ? 0 : 1;
+    if(phase=='B') { objects[n]=image;native[n]=dev;probes++;return 0; }
+    if(phase=='D') { removes++;return 0; }
+    if(!linuxdrv_pci_pm_active() || record(phase,n))return -5;
+    if(phase=='P' || phase=='S' || phase=='R')pause("ldrvpm",1);
+    if(phase=='P') {
+        if(mode==0 && n==0 && (!module || linuxdrv_module_unload(module)!=LINUXDRV_ERR_BUSY || module->state!=LINUXDRV_MOD_LIVE))return -5;
+        if(mode==2 && n==1)return -5;
+        return mode==1 ? 1 : 0;
+    }
+    if(phase=='S' && mode==3 && n==0)return -5;
+    if(phase=='R' && mode==4 && n==0)return -5;
+    if(phase=='C' && mode==6) {
+        /* The real ACPI path must complete while topology is still locked
+         * and the selected user process is still stopped. */
+        if(!mtx_owned(bus_topo_mtx()))complete_witness=-100;
+        p=pfind(watch_pid);
+        if(!p)complete_witness=-200;
+        else { if(!(p->p_flag&P_TOTAL_STOP))complete_witness=-300;PROC_UNLOCK(p); }
+        if(complete_witness>=0)complete_witness++;
+    }
+    return 0;
+}
+static int fixture_pm_ready(void *driver)
+{ (void)driver;return probes==2 ? (mode==5 ? -5 : 0) : -5; }
+static void fixture_pm_exit(void) { exits++; }
+static const struct linuxdrv_symbol helpers[]={
+    {"fixture_pm_event",(uintptr_t)(const void *)&fixture_pm_event,0x8b7c0001,1,0,0,LINUXDRV_EM_X86_64},
+    {"fixture_pm_ready",(uintptr_t)(const void *)&fixture_pm_ready,0x8b7c0002,1,0,0,LINUXDRV_EM_X86_64},
+    {"fixture_pm_exit",(uintptr_t)(const void *)&fixture_pm_exit,0x8b7c0003,1,0,0,LINUXDRV_EM_X86_64},
+};
+static int open_fixture(void)
+{
+    char digest[LINUXDRV_SHA256_HEX_LEN];int error;
+    probes=removes=exits=used=0;events[0]=0;objects[0]=objects[1]=NULL;
+    ctx=linuxdrv_loader_ctx_create(PAGE_SHIFT);if(!ctx)return ENOMEM;
+    linuxdrv_sha256_hex(native_fixture,sizeof(native_fixture),digest);
+    error=linuxdrv_pci_register_kbi(ctx);
+    if(!error)error=linuxdrv_loader_register_symbols(ctx,helpers,nitems(helpers));
+    if(!error)error=linuxdrv_loader_allow_sha256(ctx,digest);
+    if(!error)error=linuxdrv_elf_load_buffer(ctx,native_fixture,sizeof(native_fixture),"",0,&module);
+    if(!error)error=linuxdrv_module_init_run(module);
+    if(mode==5 && error==-5 && probes==2)error=0;
+    if(!error && (probes!=2 || !objects[0] || !objects[1] || device_get_parent(native[0])!=device_get_parent(native[1])))error=EIO;
+    return error;
+}
+static int close_fixture(void)
+{
+    int error=0;
+    bus_topo_lock();device_dependency_del(acpi_dependency);acpi_dependency=NULL;bus_topo_unlock();
+    if(module) { error=linuxdrv_module_unload(module);if(!error)module=NULL; }
+    if(!error && (removes!=2 || exits!=(mode==5 ? 0U : 1U) || linuxdrv_pci_device_count() || linuxdrv_pci_driver_count()))error=EIO;
+    if(ctx && !module) { int e=linuxdrv_loader_ctx_destroy(ctx);if(!e)ctx=NULL;if(!error)error=e; }
+    return error;
+}
+static int manual_cycle(void)
+{
+    int error=0,suspended0=0,suspended1=0;register_t flags;
+    flags=intr_disable();
+    if(linuxdrv_pci_pm_prepare_all()!=-11 || linuxdrv_pci_pm_suspend(objects[0])!=-11 ||
+        linuxdrv_pci_pm_resume(objects[0])!=-11 || linuxdrv_pci_pm_complete_all()!=-11)error=EIO;
+    intr_restore(flags);if(error)return error;
+    EVENTHANDLER_INVOKE(power_suspend,POWER_STYPE_FW_SUSPEND);
+    bus_topo_lock();
+    error=BUS_SUSPEND_CHILD(device_get_parent(native[1]),native[1]);suspended1=!error;
+    if(mode==2) { if(error!=EIO)error=EIO;else error=0; }
+    else if(!error) {
+        error=BUS_SUSPEND_CHILD(device_get_parent(native[0]),native[0]);suspended0=!error;
+        if(mode==3 && error==EIO)error=0;
+    }
+    if(suspended0)(void)BUS_RESUME_CHILD(device_get_parent(native[0]),native[0]);
+    if(suspended1)(void)BUS_RESUME_CHILD(device_get_parent(native[1]),native[1]);
+    EVENTHANDLER_INVOKE(power_device_resume,POWER_STYPE_FW_SUSPEND);
+    bus_topo_unlock();
+    if(linuxdrv_pci_pm_active())error=EIO;
+    if(!error) {
+        const char *expected=mode==2 ? "P0P1C0" : mode==3 ? "P0P1S1S0R1C1C0" : "P0P1S1S0R0R1C1C0";
+        if(strcmp(events,expected))error=EIO;
+    }
+    if(error)printf("linuxdrv_pm_test: mode=%d error=%d events=%s\n",mode,error,events);
+    return error;
+}
+static void actual_resume(void *argument,enum power_stype stype)
+{
+    int success=0;(void)argument;(void)stype;
+    if(!__atomic_load_n(&acpi_running,__ATOMIC_ACQUIRE))return;
+    if(complete_witness==2 && !linuxdrv_pci_pm_active() && !strcmp(events,"P0P1S0S1R1R0C1C0")) {
+        success=1;
+        printf("NATIVE_ACPI_ALL_PREPARE_DEVICE_RESUME_COMPLETE_BEFORE_USERS_PASS\n");
+        printf("NATIVE_ACPI_EXPLICIT_DEPENDENCY_REVERSES_DEFAULT_PCI_POWER_ORDER_PASS\n");
+    } else printf("NATIVE_ACPI_POWER_PHASE_FAIL witness=%d active=%d events=%s\n",complete_witness,linuxdrv_pci_pm_active(),events);
+    __atomic_store_n(&acpi_running,0,__ATOMIC_RELEASE);
+    if(success)__atomic_store_n(&acpi_passed,1,__ATOMIC_RELEASE);
+}
+static int trigger(SYSCTL_HANDLER_ARGS)
+{
+    int value=0,bounce=0,error;char selected[32];size_t size; (void)arg1;(void)arg2;
+    error=sysctl_handle_int(oidp,&value,0,req);
+    if(error || !req->newptr)return error;
+    if(value!=1 || !passed || mode!=6 || !module || !watch_pid)return EINVAL;
+    size=sizeof(bounce);if(kernel_sysctlbyname(curthread,"debug.acpi.suspend_bounce",&bounce,&size,NULL,0,NULL,0) || bounce!=1)return EPERM;
+    size=sizeof(selected);if(kernel_sysctlbyname(curthread,"kern.power.suspend",selected,&size,NULL,0,NULL,0) || strcmp(selected,"suspend_to_idle"))return EPERM;
+    if(__atomic_exchange_n(&acpi_running,1,__ATOMIC_ACQ_REL))return EBUSY;
+    complete_witness=0;used=0;events[0]=0;
+    error=power_pm_suspend(POWER_TRANSITION_SUSPEND);
+    if(error)__atomic_store_n(&acpi_running,0,__ATOMIC_RELEASE);
+    return error;
+}
+SYSCTL_PROC(_compat_linuxdrv,OID_AUTO,pm_test_trigger,CTLTYPE_INT|CTLFLAG_RW|CTLFLAG_MPSAFE,0,0,trigger,"I","Trigger only a disposable guest ACPI device-test cycle");
+static int modevent(module_t mod __unused,int type,void *argument __unused)
+{
+    int error=0,cleanup;unsigned repeats;
+    if(type==MOD_UNLOAD) {
+        if(linuxdrv_pci_pm_active() || __atomic_load_n(&acpi_running,__ATOMIC_ACQUIRE))return EBUSY;
+        error=close_fixture();if(error)return error<0 ? -error : error;
+        if(resume_tag)EVENTHANDLER_DEREGISTER(power_resume,resume_tag);resume_tag=NULL;return 0;
+    }
+    if(type!=MOD_LOAD)return EOPNOTSUPP;
+    if(linuxdrv_pci_device_count() || linuxdrv_pci_driver_count() || power_device_resume_phase_version!=1)return EBUSY;
+    bus_topo_lock();
+    if(!pci_find_device(0x1b36,0x0005) || !pci_find_device(0x1234,0x11e8))error=ENODEV;
+    bus_topo_unlock();if(error)return error;
+    for(mode=0;mode<6;mode++) {
+        error=open_fixture();
+        if(!error && mode!=5)for(repeats=0;repeats<(mode==0 ? 2U : 1U);repeats++) {
+            used=0;events[0]=0;error=manual_cycle();if(error)break;
+        }
+        cleanup=close_fixture();if(!error)error=cleanup;
+        if(error) { printf("linuxdrv_pm_test: failed mode=%d error=%d\n",mode,error);return ctx || module ? 0 : (error<0 ? -error : error); }
+    }
+    mode=6;error=open_fixture();
+    if(!error) {
+        bus_topo_lock();error=device_dependency_add(native[0],native[1],0,&acpi_dependency);bus_topo_unlock();
+    }
+    if(!error) {
+        resume_tag=EVENTHANDLER_REGISTER(power_resume,actual_resume,NULL,EVENTHANDLER_PRI_LAST);
+        if(!resume_tag)error=ENOMEM;
+    }
+    if(error)return ctx || module ? 0 : (error<0 ? -error : error);
+    passed=1;
+    printf("NATIVE_PCI_PM_ELF_NEWBUS_PHASES_POSITIVE_PREPARE_ABORT_RESUME_FAILURE_AND_LEASES_PASS\n");
+    return 0;
+}
+static moduledata_t data={"linuxdrv_pm_test",modevent,NULL};
+DECLARE_MODULE(linuxdrv_pm_test,data,SI_SUB_KLD,SI_ORDER_ANY);
+MODULE_VERSION(linuxdrv_pm_test,1);
+MODULE_DEPEND(linuxdrv_pm_test,linuxdrv_loader,3,3,3);
+MODULE_DEPEND(linuxdrv_pm_test,linuxdrv_core,4, 4, 4);
+MODULE_DEPEND(linuxdrv_pm_test,linuxdrv_pci,8, 8, 8);

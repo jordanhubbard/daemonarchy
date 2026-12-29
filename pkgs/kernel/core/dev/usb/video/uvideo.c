@@ -44,7 +44,11 @@
 #include <dev/usb/usb.h>
 #include <dev/usb/usbdi.h>
 #include <dev/usb/usbdi_util.h>
+#include <dev/usb/usb_core.h>
+#include <dev/usb/usb_busdma.h>
+#include <dev/usb/usb_process.h>
 #include <dev/usb/usb_request.h>
+#include <dev/usb/usb_transfer.h>
 #include "usbdevs.h"
 
 #include <dev/usb/video/uvideo.h>
@@ -140,6 +144,8 @@ static usb_error_t	uvideo_vs_open(struct uvideo_softc *);
 static void		uvideo_vs_close(struct uvideo_softc *);
 static void		uvideo_vs_decode_stream_header(struct uvideo_softc *,
 			    uint8_t *, int);
+static void		uvideo_vs_decode_bulk(struct uvideo_softc *,
+			    uint8_t *, int, int);
 static void		uvideo_vs_decode_stream_header_isight(
 			    struct uvideo_softc *, uint8_t *, int);
 static void		uvideo_isoc_decode(struct uvideo_softc *,
@@ -2254,8 +2260,23 @@ uvideo_vs_alloc_frame(struct uvideo_softc *sc)
 	fb->offset = 0;
 	fb->error = 0;
 	fb->mmap_q_full = 0;
-	fb->fmt_flags = sc->sc_fmtgrp_cur->frame_cur->bDescriptorSubtype ==
-	    UDESCSUB_VS_FRAME_UNCOMPRESSED ? 0 : V4L2_FMT_FLAG_COMPRESSED;
+	fb->bulk_max_payload = UGETDW(sc->sc_desc_probe.dwMaxPayloadTransferSize);
+	fb->bulk_payload_size = 0;
+	fb->bulk_header_done = 0;
+	fb->bulk_header_flags = 0;
+	fb->bulk_skip_payload = 0;
+	switch (sc->sc_fmtgrp_cur->frame_cur->bDescriptorSubtype) {
+	case UDESCSUB_VS_FRAME_UNCOMPRESSED:
+		fb->fmt_flags = 0;
+		break;
+	case UDESCSUB_VS_FRAME_FRAME_BASED:
+		fb->fmt_flags = sc->sc_fmtgrp_cur->format->u.fb.bVariableSize ?
+		    V4L2_FMT_FLAG_COMPRESSED : 0;
+		break;
+	default:
+		fb->fmt_flags = V4L2_FMT_FLAG_COMPRESSED;
+		break;
+	}
 
 	return (USB_ERR_NORMAL_COMPLETION);
 }
@@ -2306,7 +2327,8 @@ uvideo_vs_open(struct uvideo_softc *sc)
 	}
 
 	/*
-	 * Setup USB transfers.  FreeBSD uses declarative config + callback.
+	 * Setup USB transfers after VS_COMMIT_CONTROL so bulk UVC cameras
+	 * commit stream parameters before endpoint creation / IN submission.
 	 */
 	iface_index = sc->sc_vs_cur->iface_index;
 	if (sc->sc_vs_cur->bulk_endpoint) {
@@ -2369,6 +2391,32 @@ uvideo_vs_close(struct uvideo_softc *sc)
 		/* Switch back to alt 0 (turns off camera LED) */
 		usbd_set_alt_interface_index(sc->sc_udev,
 		    sc->sc_vs_cur->iface_index, 0);
+	} else {
+		/*
+		 * Inform bulk-based UVC devices that streaming has stopped by
+		 * sending CLEAR_FEATURE(ENDPOINT_HALT) to the streaming pipe.
+		 */
+		struct usb_device_request req;
+		struct usb_endpoint *ep;
+
+		req.bmRequestType = UT_WRITE_ENDPOINT;
+		req.bRequest = UR_CLEAR_FEATURE;
+		USETW(req.wValue, UF_ENDPOINT_HALT);
+		req.wIndex[0] = sc->sc_vs_cur->endpoint;
+		req.wIndex[1] = 0;
+		USETW(req.wLength, 0);
+		(void)usbd_do_request_flags(sc->sc_udev, NULL, &req, NULL, 0,
+		    NULL, 1000);
+		ep = usbd_get_endpoint(sc->sc_udev, sc->sc_vs_cur->iface_index,
+		    uvideo_bulk_config);
+		if (ep != NULL)
+			usbd_clear_data_toggle(sc->sc_udev, ep);
+		/*
+		 * CLEAR_FEATURE(ENDPOINT_HALT) stops bulk UVC streaming on
+		 * the camera, so the next stream start must re-send
+		 * PROBE/COMMIT even if VIDIOC_S_FMT is not called again.
+		 */
+		sc->sc_negotiated_flag = 0;
 	}
 }
 
@@ -2515,11 +2563,20 @@ uvideo_bulk_callback(struct usb_xfer *xfer, usb_error_t error)
 
 	switch (USB_GET_STATE(xfer)) {
 	case USB_ST_TRANSFERRED:
-		if (actlen > 0 && actlen <= sc->sc_tmpbuf_size) {
-			pc = usbd_xfer_get_frame(xfer, 0);
-			usbd_copy_out(pc, 0, sc->sc_tmpbuf, actlen);
-			sc->sc_decode_stream_header(sc, sc->sc_tmpbuf,
-			    actlen);
+		if (actlen >= 0 && actlen <= sc->sc_tmpbuf_size) {
+			if (actlen > 0) {
+				pc = usbd_xfer_get_frame(xfer, 0);
+				usbd_copy_out(pc, 0, sc->sc_tmpbuf, actlen);
+			}
+			if (sc->sc_decode_stream_header !=
+			    uvideo_vs_decode_stream_header) {
+				if (actlen > 0)
+					sc->sc_decode_stream_header(sc,
+					    sc->sc_tmpbuf, actlen);
+			} else {
+				uvideo_vs_decode_bulk(sc, sc->sc_tmpbuf,
+				    actlen, usbd_xfer_max_len(xfer));
+			}
 		}
 		/* FALLTHROUGH */
 	case USB_ST_SETUP:
@@ -2530,6 +2587,11 @@ tr_setup:
 		break;
 	default:
 		if (error != USB_ERR_CANCELLED) {
+			sc->sc_frame_buffer.bulk_payload_size = 0;
+			sc->sc_frame_buffer.bulk_header_done = 0;
+			sc->sc_frame_buffer.bulk_header_flags = 0;
+			sc->sc_frame_buffer.bulk_skip_payload = 0;
+			sc->sc_frame_buffer.error = 1;
 			usbd_xfer_set_stall(xfer);
 			goto tr_setup;
 		}
@@ -2540,6 +2602,38 @@ tr_setup:
 /* ---------------------------------------------------------------- */
 /*  Frame Assembly                                                  */
 /* ---------------------------------------------------------------- */
+
+static void
+uvideo_bulk_frame_cb(void *arg, int is_error)
+{
+	struct uvideo_softc *sc = arg;
+
+	if (!is_error) {
+		uvideo_frame_done(sc);
+	} else {
+		struct video_buf *vb;
+
+		vb = video_buf_acquire(sc->sc_vd);
+		if (vb != NULL)
+			video_buf_error(vb);
+	}
+}
+
+/*
+ * UVC 1.5 section 2.4.3.2 bulk payload reassembly:
+ * Unlike isochronous pipes (which place a header at the start of every
+ * microframe packet), bulk pipes place a single UVC payload header at byte 0
+ * of each dwMaxPayloadTransferSize transfer, followed by raw unheadered image
+ * bytes across all USB bulk packets until a short packet, zero-length packet,
+ * or dwMaxPayloadTransferSize boundary terminates that payload.
+ */
+static void
+uvideo_vs_decode_bulk(struct uvideo_softc *sc, uint8_t *buf, int len,
+    int max_xfer_len)
+{
+	uvideo_bulk_reassemble(&sc->sc_frame_buffer, buf, len,
+	    sc->sc_vs_cur->psize, max_xfer_len, uvideo_bulk_frame_cb, sc);
+}
 
 static void
 uvideo_vs_decode_stream_header(struct uvideo_softc *sc, uint8_t *frame,
@@ -2875,13 +2969,13 @@ uvideo_hw_set_format(device_t dev, const struct video_format *fmt)
 	sc->sc_fmtgrp_cur = &sc->sc_fmtgrp[i];
 	sc->sc_fmtgrp[i].frame_cur = sc->sc_fmtgrp[i].frame[r.fidx];
 
-	error = uvideo_vs_negotiation(sc, 1);
+	error = uvideo_vs_negotiation(sc, sc->sc_vs_cur->bulk_endpoint ? 0 : 1);
 	if (error != USB_ERR_NORMAL_COMPLETION) {
 		sc->sc_fmtgrp_cur = fmtgrp_save;
 		sc->sc_fmtgrp_cur->frame_cur = frame_save;
 		return (EINVAL);
 	}
-	sc->sc_negotiated_flag = 1;
+	sc->sc_negotiated_flag = sc->sc_vs_cur->bulk_endpoint ? 0 : 1;
 
 	return (0);
 }
@@ -2999,11 +3093,9 @@ uvideo_hw_set_parm(device_t dev, struct video_fract *fract)
 		sc->sc_frame_rate = fract->denominator / fract->numerator;
 
 	/* Renegotiate if needed */
-	if (sc->sc_negotiated_flag) {
-		error = uvideo_vs_negotiation(sc, 1);
-		if (error != USB_ERR_NORMAL_COMPLETION)
-			return (EINVAL);
-	}
+	error = uvideo_vs_negotiation(sc, sc->sc_negotiated_flag ? 1 : 0);
+	if (error != USB_ERR_NORMAL_COMPLETION)
+		return (EINVAL);
 
 	fract->numerator = UGETDW(sc->sc_desc_probe.dwFrameInterval);
 	fract->denominator = 10000000;

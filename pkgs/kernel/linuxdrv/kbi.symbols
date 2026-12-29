@@ -17,3 +17,9 @@ linuxdrv_module_unload
 linuxdrv_kmod_register_provider
 linuxdrv_kmod_unregister_provider
 linuxdrv_kmod_allow_sha256
+linuxdrv_callback_acquire
+linuxdrv_callback_release
+linuxdrv_callback_add_cleanup
+linuxdrv_cleanup_get
+linuxdrv_cleanup_put
+linuxdrv_cleanup_run
