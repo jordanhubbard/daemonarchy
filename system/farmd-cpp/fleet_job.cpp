@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <chrono>
 #include <memory>
 #include <thread>
@@ -25,9 +26,9 @@ std::string read_tok(const std::string& path) {
   return s;
 }
 FarmClient client_for(const WorkerEntry& w) { return FarmClient(w.endpoint, read_tok(w.token_file), 5); }
-const WorkerEntry* find(const Fleet& f, const std::string& n) {
-  for (const auto& w : f.workers()) if (w.name == n) return &w;
-  return nullptr;
+std::optional<WorkerEntry> find(const Fleet& f, const std::string& n) {   // a copy: the fleet's list may change under a dynamic registry
+  for (const auto& w : f.workers()) if (w.name == n) return w;
+  return std::nullopt;
 }
 }  // namespace
 
@@ -44,11 +45,11 @@ JobResult run_job_with_retries(const Fleet& fleet, const PlaceOptions& place, co
     // ---- place and submit attempt n
     Attempt at;
     at.n = n;
-    const WorkerEntry* w = nullptr;
+    std::optional<WorkerEntry> w;
     FarmClient* cl = nullptr;
     std::unique_ptr<FarmClient> holder;
     if (n == opt.resume_n && !opt.resume_worker.empty()) {          // a new owner re-attaches to the attempt the old owner placed
-      if (const WorkerEntry* rw = find(fleet, opt.resume_worker)) {
+      if (auto rw = find(fleet, opt.resume_worker)) {
         holder.reset(new FarmClient(client_for(*rw)));
         w = rw; cl = holder.get(); at.worker = rw->name; at.id = opt.resume_id;
       }
@@ -59,7 +60,7 @@ JobResult run_job_with_retries(const Fleet& fleet, const PlaceOptions& place, co
       std::string why;
       for (const auto& s : skipped) why += (why.empty() ? "" : "; ") + s;
       for (const auto& c : ranked) {
-        const WorkerEntry* cand = find(fleet, c.name);
+        auto cand = find(fleet, c.name);
         if (!cand) continue;
         Json s = spec;
         Json labels = spec.get("labels").is_object() ? spec.get("labels") : Json::object();

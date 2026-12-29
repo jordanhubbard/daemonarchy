@@ -22,9 +22,17 @@ class Fleet {
  public:
   // Registry: JSON or Lua file returning {workers = { {name=, endpoint=, token_file=}, ... }}.
   bool load(const std::string& path, std::string* err);
-  void add(const WorkerEntry& w) { workers_.push_back(w); }
-  void set_workers(std::vector<WorkerEntry> w) { workers_ = std::move(w); }
-  const std::vector<WorkerEntry>& workers() const { return workers_; }
+  void add(const WorkerEntry& w);
+  void set_workers(std::vector<WorkerEntry> w);
+  std::vector<WorkerEntry> workers() const;   // a copy: the list can change between polls
+
+  // A dynamic worker list.  When set, every poll round (and every detail or action request) first calls it; a true result replaces the list
+  // (joins, leaves and endpoint changes appear without a restart), a false one keeps the last good list and is reported in the snapshot as
+  // "registry_error".  The state of a worker that left is forgotten.
+  using WorkerSource = std::function<bool(std::vector<WorkerEntry>*, std::string*)>;
+  void set_source(WorkerSource s);
+  void refresh() const;
+  std::string source_error() const { std::lock_guard<std::mutex> g(st_->wmu); return st_->source_error; }
 
   // Queries every worker in parallel (short timeouts). An unreachable or refusing worker appears with
   // "reachable": false and an "error"; it never fails the snapshot.
@@ -60,10 +68,19 @@ class Fleet {
 
  private:
   struct WState { Json last_good; double last_ok = 0, first_fail = 0; int fails = 0; double refusing_since = -1; };
-  struct State { std::mutex mu; std::map<std::string, WState> w; };
+  struct State { std::mutex mu; std::map<std::string, WState> w; std::mutex wmu; std::string source_error; };
   std::shared_ptr<State> st_ = std::make_shared<State>();
-  std::vector<WorkerEntry> workers_;
+  mutable std::vector<WorkerEntry> workers_;   // guarded by st_->wmu
+  WorkerSource source_;
 };
+
+// The workers of a registry file (JSON or Lua), merged with the ones only a farm config knows.  The registry is the authority: a worker in
+// both is reached at the registry's endpoint and token; `base` (the farm config's workers, endpoints already resolved) fills in a note and adds
+// the workers the registry does not list.  `notes` (--note NAME=TEXT) win over both.  Registry order first, then the base-only workers.
+bool read_registry(const std::string& path, std::vector<WorkerEntry>* out, std::string* err);   // an empty list is valid
+std::vector<WorkerEntry> merge_workers(const std::vector<WorkerEntry>& registry, const std::vector<WorkerEntry>& base,
+                                       const std::map<std::string, std::string>& notes);
+Fleet::WorkerSource registry_source(const std::string& registry_path, std::vector<WorkerEntry> base, std::map<std::string, std::string> notes);
 
 }  // namespace farmd
 

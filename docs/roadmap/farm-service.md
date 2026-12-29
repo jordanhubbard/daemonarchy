@@ -49,12 +49,13 @@ and disk bars, running jobs against the limit, backlog length, back-pressure sta
 refreshing every few seconds. It is read-only; `--controls` adds drain and cancel buttons. Each farmd also serves its
 own page at `http://127.0.0.1:LOCALPORT/ui` (add `?controls=1` for cancel buttons).
 
-The one-command version for all workers: `farmctl fleet monitor` reads your untracked `fleet/farm.local.json` (the
-file `farmctl farm` uses), polls every worker at its `"farmd"` URL, serves the fleet page on <http://127.0.0.1:8099/> and prints the URL. A worker
-whose farmd does not answer is skipped with a warning (listed as unreachable with `--supervise`). Only a worker with a loopback
+The one-command version for all workers: `farmctl fleet monitor` polls the workers of the dynamic registry
+(`--registry FILE`, default `~/.config/farmctl/fleet.json`; `fleet join`, `leave` and `discover` maintain it), re-reading it every poll round so joins,
+leaves and endpoint changes show without a restart, serves the fleet page on <http://127.0.0.1:8099/> and prints the URL. `--farm-config FILE` (the
+file `farmctl farm` uses; default `fleet/farm.local.json` when there is no registry) adds its `cache_url`, notes and the workers the registry lacks; the registry wins for an
+endpoint. A farm-config worker whose farmd does not answer is skipped with a warning (listed as unreachable with `--supervise`). Only a farm-config-only worker with a loopback
 `"farmd"` URL and an `"ssh"` array (an unbridged VM) gets an ssh tunnel (jump hosts and the key path go to ssh as configured and
-are never read or printed); Ctrl-C stops only the tunnels and the server it started. It is `farmctl fleet monitor
---farm-config FILE`.
+are never read or printed); Ctrl-C stops only the tunnels and the server it started.
 
 Always use `--json` in scripts. Exit codes of `farmctl`: 0 ok, 1 error, 2 usage, **3 back-pressure**, 4 unreachable,
 5 not found, 6 task did not succeed.
@@ -461,7 +462,7 @@ worker of the `farmctl farm`-style config even when it does not answer yet. Work
 the fallback case (loopback URL plus `ssh`, an unbridged VM) it keeps the ssh tunnel up (a dead tunnel is restarted after 10 s, with
 ssh keepalives), and `--tunnel-base N` picks the local ports of those tunnels by worker position instead of the config's.
 
-`farmctl fleet service install FARMCTL FARM-CONFIG [--listen 0.0.0.0:8099] [--port-base N] [-- FARMCTL-ARGS]` installs it as
+`farmctl fleet service install FARMCTL [FARM-CONFIG] [--registry FILE] [--listen 0.0.0.0:8099] [--port-base N] [-- FARMCTL-ARGS]` installs it as
 a systemd **user** service (`farmd-fleet.service`, `Restart=always`, lingering enabled so it survives logout) with `--mdns`, which
 announces `_farmd-fleet._tcp.local` (TXT `path=/`, `readonly`, `title`); `farmctl` browsers and any DNS-SD client find it, and the
 page itself shows its own URL. Pass `--listen LAN-ADDRESS:8099` and, after `--`, `--mdns-address LAN-ADDRESS` to serve and announce on one interface only; the default 0.0.0.0 also serves the tailscale, docker and libvirt interfaces, and 127.0.0.1 is refused when a specific address is given. Stop it with `systemctl --user stop farmd-fleet`; the script's `uninstall` removes it.
