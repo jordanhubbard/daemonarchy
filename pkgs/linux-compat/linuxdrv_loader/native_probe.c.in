@@ -1,0 +1,478 @@
+/*- SPDX-License-Identifier: BSD-2-Clause
+ * A manual test KLD for the real kernel allocator, relocator and call gates.
+ * The generated prefix embeds native_fixture.c's Linux-target ELF bytes.
+ */
+#include <sys/param.h>
+#include <sys/systm.h>
+#include <sys/errno.h>
+#include <sys/kernel.h>
+#include <sys/module.h>
+#include <sys/linker.h>
+#include <sys/rawclock.h>
+#include <sys/proc.h>
+#include <sys/lock.h>
+#include <sys/mutex.h>
+#include <sys/cpuset.h>
+#include <sys/callout.h>
+#include <sys/sched.h>
+#include <sys/smp.h>
+#include <sys/sysctl.h>
+#include <machine/cpufunc.h>
+#include <machine/specialreg.h>
+#include <machine/md_var.h>
+#include <vm/vm.h>
+#include <vm/vm_param.h>
+#include <vm/pmap.h>
+#include <compat/linuxkpi/include/linuxdrv_core.h>
+
+static unsigned migrations;
+static int passed;
+SYSCTL_DECL(_compat_linuxdrv);
+SYSCTL_INT(_compat_linuxdrv,OID_AUTO,x86_guard_test_passed,CTLFLAG_RD,&passed,0,"SHA-bound x86 guard probe passed");
+static int fixture_x86_step(volatile unsigned char *bytes,unsigned count)
+{
+    unsigned i;int before,target=-1,corrupt=0;
+    if(count!=64)panic("linuxdrv x86 fixture length");
+    for(i=0;i<count;i++)if(bytes[i]!=(unsigned char)(i^0xa5))panic("linuxdrv x86 fixture data");
+    /* Move an actual protected Linux frame between CPUs, then restore normal
+     * scheduling. Do not replace an existing kernel binding. */
+    thread_lock(curthread);
+    before=curcpu;
+    if(!sched_is_bound(curthread))CPU_FOREACH(i) {
+        if(i!=(unsigned)before && CPU_ISSET(i,&curthread->td_cpuset->cs_mask)) { target=(int)i;break; }
+    }
+    if(target>=0) {
+        sched_bind(curthread,target);
+        if(curcpu!=before)migrations++;
+        sched_unbind(curthread);
+    }
+    thread_unlock(curthread);
+    pause("x86guard",1);
+    TUNABLE_INT_FETCH("debug.linuxdrv.x86_guard_corrupt",&corrupt);
+    if(corrupt)printf("X86_GUARD_EXPECTED_FAILURE_BEGIN\n");
+    return corrupt;
+}
+static int x86_guard_test(void)
+{
+    struct linuxdrv_loader_ctx *ctx=linuxdrv_loader_ctx_create(PAGE_SHIFT);
+    struct linuxdrv_loaded_module *module=NULL;
+    struct linuxdrv_symbol symbols[]={
+        {"fixture_x86_step",(uintptr_t)(const void *)&fixture_x86_step,0x6b790004,1,0,0,LINUXDRV_EM_X86_64}
+    };
+    char digest[65];int error,cleanup;
+    if(!ctx)return ENOMEM;
+    linuxdrv_sha256_hex(x86_fixture,sizeof(x86_fixture),digest);
+    error=strcmp(digest,x86_profile_sha256) ? EIO : linuxdrv_loader_allow_sha256(ctx,digest);
+    if(!error)error=linuxdrv_core_register_kbi(ctx);
+    if(!error)error=linuxdrv_loader_register_symbols(ctx,symbols,1);
+    if(!error && linuxdrv_elf_load_buffer(ctx,x86_fixture,sizeof(x86_fixture),"",0,&module)!=LINUXDRV_ERR_NOEXEC)error=EIO;
+    if(!error)error=linuxdrv_loader_set_x86_profile(ctx,digest,x86_profile,nitems(x86_profile));
+    if(!error)error=linuxdrv_elf_load_buffer(ctx,x86_fixture,sizeof(x86_fixture),"",0,&module);
+    if(!error && !module->sysreg_patch_count)error=EIO;
+    if(!error)error=linuxdrv_module_init_run(module);
+    if(!error && mp_ncpus>1 && !migrations)error=EIO;
+    if(module) { cleanup=linuxdrv_module_unload(module);if(!error)error=cleanup; }
+    cleanup=linuxdrv_loader_ctx_destroy(ctx);if(!error)error=cleanup;
+    return error ? EIO : 0;
+}
+
+static int log_passed;
+SYSCTL_INT(_compat_linuxdrv,OID_AUTO,log_test_passed,CTLFLAG_RD,&log_passed,0,"Native bounded logging profile passed");
+static int native_format(char *b,size_t size,const char *fmt,...)
+{
+    va_list ap;int n;va_start(ap,fmt);n=linuxdrv_log_format(b,size,fmt,ap);va_end(ap);return n;
+}
+static int log_test(void)
+{
+    char b[128];int marker=1234,n;register_t flags;
+    const char expected[]="-7/9/0x1f/-19/42/-3/127/65535/%/Q/text";
+    n=native_format(b,sizeof(b),"\0016%d/%u/%#x/%lld/%zu/%td/%hhd/%hu/%%/%c/%s",-7,9U,31U,-19LL,(size_t)42,(long)-3,127,65535,'Q',"text");
+    if(n!=(int)sizeof(expected)-1 || strcmp(b,expected))return EIO;
+    if(native_format(b,sizeof(b),"%n",&marker)!=-22 || marker!=1234 || b[0])return EIO;
+    if(native_format(b,sizeof(b),"%p",&marker)!=-22 || b[0])return EIO;
+    if(native_format(b,5,"123456789")!=4 || strcmp(b,"1234"))return EIO;
+    if(native_format(b,sizeof(b),"% d",2)!=-22 ||
+        native_format(b,sizeof(b),"%#X",31U)!=-22 ||
+        native_format(b,sizeof(b),"%.0u",0U)!=-22 ||
+        native_format(b,sizeof(b),"%03s","a")!=-22 ||
+        native_format(b,sizeof(b),"a%cb",0)!=-22)return EIO;
+    critical_enter();flags=intr_disable();
+    n=linuxdrv_printk("\0016linuxdrv_native_test: IRQ log %u %lld %.3s\n",17U,-23LL,"abcdef");
+    if(read_rflags()&0x200)n=-1;
+    intr_restore(flags);critical_exit();
+    if(n!=(int)sizeof("linuxdrv_native_test: IRQ log 17 -23 abc\n")-1)return EIO;
+    log_passed=1;return 0;
+}
+
+static int raw_passed,raw_executed;
+static struct linuxdrv_loader_ctx *retained_ctx;
+SYSCTL_INT(_compat_linuxdrv,OID_AUTO,rawclock_test_passed,CTLFLAG_RD,&raw_passed,0,"Raw clock contract/refusal probe passed");
+SYSCTL_INT(_compat_linuxdrv,OID_AUTO,rawclock_executed,CTLFLAG_RD,&raw_executed,0,"Native raw clock actually executed");
+static int fixture_raw_step(uint64_t first)
+{
+    uint64_t now=linuxdrv_rawclock_read();register_t flags;
+    unsigned i;int target=-1,before;
+    if(!first || first>now)return -22;
+    thread_lock(curthread);before=curcpu;
+    if(!sched_is_bound(curthread))CPU_FOREACH(i) {
+        if(i!=(unsigned)before && CPU_ISSET(i,&curthread->td_cpuset->cs_mask)) { target=(int)i;break; }
+    }
+    if(target>=0) { sched_bind(curthread,target);sched_unbind(curthread); }
+    thread_unlock(curthread);
+    critical_enter();flags=intr_disable();now=linuxdrv_rawclock_read();
+    if(read_rflags()&0x200)now=0;
+    intr_restore(flags);critical_exit();
+    if(now<first)return -22;
+    pause_sbt("rawstep",SBT_1MS*3,0,C_HARDCLOCK);
+    return 0;
+}
+struct raw_reader_state {
+    struct callout event;
+    struct mtx lock;
+    u_int stop;
+    uint64_t last;
+    unsigned calls,error;
+};
+static void raw_parallel_reader(void *arg)
+{
+    struct raw_reader_state *s=arg;uint64_t now=linuxdrv_rawclock_read();
+    if(now<s->last)s->error=1;
+    s->last=now;s->calls++;
+    if(!s->stop)
+        callout_reset_sbt(&s->event,SBT_1MS,0,raw_parallel_reader,s,C_DIRECT_EXEC);
+}
+static int rawclock_test(void)
+{
+    struct linuxdrv_loader_ctx *ctx=linuxdrv_loader_ctx_create(PAGE_SHIFT);
+    struct linuxdrv_loaded_module *module=NULL;
+    struct linuxdrv_symbol helper={"fixture_raw_step",(uintptr_t)(const void *)&fixture_raw_step,0x6b790006,1,0,0,LINUXDRV_EM_X86_64};
+    const struct tc_rawclock_ops *ops;
+    struct tc_rawclock_sample a,b;
+    struct raw_reader_state reader={0};unsigned cycle;
+    void (*freeze)(void),(*resume)(void);
+    uint64_t first,second;char digest[65];int error,cleanup,require=0;
+    if(!ctx)return ENOMEM;
+    TUNABLE_INT_FETCH("debug.linuxdrv.require_rawclock_test",&require);
+    linuxdrv_sha256_hex(raw_fixture,sizeof(raw_fixture),digest);
+    error=linuxdrv_loader_allow_sha256(ctx,digest);
+    if(!error)error=linuxdrv_core_register_kbi(ctx);
+    if(!error)error=linuxdrv_loader_register_symbols(ctx,&helper,1);
+    if(!error && linuxdrv_rawclock_available()) {
+        ops=(const void *)linker_file_lookup_symbol(linker_kernel_file,"tc_rawclock_ops",0);
+        freeze=(void *)linker_file_lookup_symbol(linker_kernel_file,"tc_rawclock_suspend",0);
+        resume=(void *)linker_file_lookup_symbol(linker_kernel_file,"tc_rawclock_resume",0);
+        if(!ops || !freeze || !resume || linuxdrv_core_provider_get()->active_modules)error=EIO;
+        if(!error) {
+            ops->sample(&a);first=linuxdrv_rawclock_read();ops->sample(&b);
+            if(a.paused || b.paused || a.reserved || b.reserved || first<a.raw_ns || first>b.raw_ns)error=EIO;
+        }
+        if(!error) {
+            /* Only this test uses the new raw interface; normal uptime and
+             * timers remain running. This tests the MI hooks, not physical S3. */
+            mtx_init(&reader.lock,"raw clock reader",NULL,MTX_SPIN);
+            callout_init_mtx(&reader.event,&reader.lock,0);
+            callout_reset_sbt_on(&reader.event,SBT_1MS,0,raw_parallel_reader,&reader,
+                mp_ncpus>1 ? (curcpu+1)%mp_ncpus : curcpu,C_DIRECT_EXEC);
+            for(cycle=0;cycle<8;cycle++) {
+                freeze();first=linuxdrv_rawclock_read();ops->sample(&a);
+                pause_sbt("rawfreeze",SBT_1MS*12,0,C_HARDCLOCK);
+                second=linuxdrv_rawclock_read();ops->sample(&b);resume();
+                if(first!=second || !a.paused || !b.paused || b.uptime_ns<=a.uptime_ns || linuxdrv_rawclock_read()<second)error=EIO;
+                pause_sbt("rawresume",SBT_1MS*3,0,C_HARDCLOCK);
+            }
+            mtx_lock_spin(&reader.lock);reader.stop=1;mtx_unlock_spin(&reader.lock);
+            callout_drain(&reader.event);
+            mtx_destroy(&reader.lock);
+            if(!reader.calls || reader.error)error=EIO;
+        }
+    }
+    if(!error) {
+        error=linuxdrv_elf_load_buffer(ctx,raw_fixture,sizeof(raw_fixture),"",0,&module);
+        if(!linuxdrv_rawclock_available()) {
+            if(require || error!=LINUXDRV_ERR_NOSYS || module)error=EIO;
+            else { error=0;printf("linuxdrv_native_test: missing native unslewed clock refused before foreign initialization\n"); }
+        }else if(!error) {
+            error=linuxdrv_module_init_run(module);
+            if(!error)raw_executed=1;
+        }
+    }
+    if(module) { cleanup=linuxdrv_module_unload(module);if(!error)error=cleanup; }
+    cleanup=linuxdrv_loader_ctx_destroy(ctx);if(cleanup)retained_ctx=ctx;if(!error)error=cleanup;
+    raw_passed=error==0;
+    if(!error && raw_executed)printf("linuxdrv_native_test: real raw clock IRQ/CPU migration, frozen/rebased MI hooks and foreign return ABI PASS\n");
+    return error ? EIO : 0;
+}
+
+/* Corruption is an explicit disposable-guest negative, never a physical test. */
+static int utility_passed,utility_mode;
+static unsigned pv_base_crit,pv_atomic_crit,pv_mask_cpu;
+static int fixture_cpu_family_witness(unsigned classification)
+{
+    unsigned family=CPUID_TO_FAMILY(cpu_id),model=CPUID_TO_MODEL(cpu_id);
+    return family==linuxdrv_boot_cpu_info[1] && model==linuxdrv_boot_cpu_info[0] &&
+        classification==(family>3) && !(read_rflags()&0x200) && curthread->td_critnest ? 0 : -22;
+}
+static int fixture_pv_witness(unsigned phase)
+{
+    int enabled=!!(read_rflags()&0x200);
+    if(phase==0 || phase==3)
+        return enabled && curthread->td_critnest==pv_base_crit && !linuxdrv_pv_active() ? 0 : -22;
+    if(phase==4)
+        return !enabled && curthread->td_critnest==pv_atomic_crit && !linuxdrv_pv_active() ? 0 : -22;
+    if(phase==1)pv_mask_cpu=curcpu;
+    return !enabled && curthread->td_critnest==pv_base_crit+1 && linuxdrv_pv_active()==1 && curcpu==pv_mask_cpu ? 0 : -22;
+}
+SYSCTL_INT(_compat_linuxdrv,OID_AUTO,utility_test_passed,CTLFLAG_RD,&utility_passed,0,"Foreign utility ABI fixture passed");
+static int fixture_utility_mode(void)
+{
+    return utility_mode;
+}
+static int utility_test(void)
+{
+    struct linuxdrv_loader_ctx *ctx=linuxdrv_loader_ctx_create(PAGE_SHIFT);
+    struct linuxdrv_loaded_module *module=NULL;
+    struct linuxdrv_symbol helpers[]={
+        {"fixture_utility_mode",(uintptr_t)(const void *)&fixture_utility_mode,0x6b790007,1,0,0,LINUXDRV_EM_X86_64},
+        {"fixture_pv_witness",(uintptr_t)(const void *)&fixture_pv_witness,0x6b790008,1,0,0,LINUXDRV_EM_X86_64},
+        {"fixture_cpu_family_witness",(uintptr_t)(const void *)&fixture_cpu_family_witness,0x6b790009,1,0,0,LINUXDRV_EM_X86_64}
+    };
+    char digest[65];int error,cleanup;register_t flags;
+    if(!ctx)return ENOMEM;
+    TUNABLE_INT_FETCH("debug.linuxdrv.utility_list_corrupt",&utility_mode);
+    if(utility_mode<0 || utility_mode>8 || (utility_mode && vm_guest==VM_GUEST_NO)) { linuxdrv_loader_ctx_destroy(ctx);return EINVAL; }
+    linuxdrv_sha256_hex(utility_fixture,sizeof(utility_fixture),digest);
+    error=linuxdrv_loader_allow_sha256(ctx,digest);
+    if(!error)error=linuxdrv_core_register_kbi(ctx);
+    if(!error)error=linuxdrv_loader_register_symbols(ctx,helpers,nitems(helpers));
+    if(!error) {
+        struct linuxdrv_loaded_module *bad=NULL;char bad_digest[65];int refusal;
+        linuxdrv_sha256_hex(cpu_bad_fixture,sizeof(cpu_bad_fixture),bad_digest);
+        error=linuxdrv_loader_allow_sha256(ctx,bad_digest);
+        if(!error) {
+            refusal=linuxdrv_elf_load_buffer(ctx,cpu_bad_fixture,sizeof(cpu_bad_fixture),"",0,&bad);
+            if(refusal!=LINUXDRV_ERR_NOEXEC || bad)error=EIO;
+            if(bad) { (void)linuxdrv_module_unload(bad); }
+            if(!error)printf("NATIVE_CPU_FAMILY_UNSUPPORTED_FIELD_VIEW_REFUSED_BEFORE_INIT_PASS\n");
+        }
+    }
+    if(!error)error=linuxdrv_elf_load_buffer(ctx,utility_fixture,sizeof(utility_fixture),"",0,&module);
+    if(!error && (!module || !module->init_fn))error=EIO;
+    if(!error) {
+        critical_enter();flags=intr_disable();pv_atomic_crit=curthread->td_critnest;
+        error=linuxdrv_module_init_run(module);
+        if(!error && module->state!=LINUXDRV_MOD_LIVE)error=EIO;
+        if(read_rflags()&0x200)error=EIO;
+        intr_restore(flags);critical_exit();
+    }
+    if(!error) {
+        struct linuxdrv_callback_ref *lease=NULL;
+        const void *sleep=(const void *)linuxdrv_module_find_symbol(module,"fixture_sleep");
+        error=sleep ? linuxdrv_callback_acquire(sleep,&lease) : EIO;
+        if(!error)error=(int)linuxdrv_call0(sleep);
+        linuxdrv_callback_release(lease);
+    }
+    if(!error) {
+        struct linuxdrv_callback_ref *lease=NULL;
+        const void *pv=(const void *)linuxdrv_module_find_symbol(module,"fixture_pv_irq");
+        int bound,cpu;unsigned count=0;
+        error=pv ? linuxdrv_callback_acquire(pv,&lease) : EIO;
+        pv_base_crit=curthread->td_critnest;
+        thread_lock(curthread);bound=sched_is_bound(curthread);thread_unlock(curthread);
+        if(bound) { if(!error)error=(int)linuxdrv_call0(pv);count=1; }
+        else {
+            CPU_FOREACH(cpu) {
+                thread_lock(curthread);sched_bind(curthread,cpu);thread_unlock(curthread);
+                for(unsigned n=0;!error && n<64;n++)error=(int)linuxdrv_call0(pv);
+                count++;
+            }
+            thread_lock(curthread);sched_unbind(curthread);thread_unlock(curthread);
+        }
+        linuxdrv_callback_release(lease);
+        if(!error && linuxdrv_pv_active())error=EIO;
+        if(!error)printf("NATIVE_FOREIGN_PV_IRQ_REGISTERS_NESTING_CRITICAL_OWNER_AND_RESTORE_PASS cpus=%u\n",count);
+    }
+    if(module) { cleanup=linuxdrv_module_unload(module);if(!error)error=cleanup; }
+    cleanup=linuxdrv_loader_ctx_destroy(ctx);if(cleanup)retained_ctx=ctx;if(!error)error=cleanup;
+    utility_passed=error==0;
+    if(!error) {
+        printf("linuxdrv_native_test: foreign HZ250, integer parse, bounded string/MMIO and nonmutating list checks with IRQs masked PASS\n");
+        printf("NATIVE_SCALAR_PARAMETER_TABLES_CRC_WIDTH_RANGE_BOOL_AND_IRQ_MASKED_PASS\n");
+        printf("NATIVE_FOREIGN_DIAGNOSTICS_AND_FAILURE_SYMBOLS_CRC_IRQ_MASKED_PASS\n");
+        printf("NATIVE_FOREIGN_RATELIMIT_DYNAMIC_DEBUG_AND_DRIVER_NAMES_IRQ_MASKED_PASS\n");
+        printf("NATIVE_FOREIGN_MEMORY_STRING_SNPRINTF_WOULDWRITE_AND_MONOTONIC_TIME_CRC_IRQ_MASKED_PASS\n");
+        printf("NATIVE_FOREIGN_USLEEP_UNINTERRUPTIBLE_MINIMUM_DEADLINE_AND_ZERO_RANGE_PASS\n");
+        printf("NATIVE_FOREIGN_BSP_CPU_FAMILY_FIELD_COMPARE_NATIVE_CPUID_AND_IRQ_MASKED_PASS\n");
+        printf("NATIVE_FOREIGN_PGPROT_STRUCT_ABI_SIX_CACHE_MODES_AND_BIT_PRESERVING_WRITECOMBINE_IRQ_MASKED_PASS\n");
+    }
+    return error ? EIO : 0;
+}
+
+static int compiler_passed,compiler_executed,compiler_event,compiler_baseline;
+SYSCTL_INT(_compat_linuxdrv,OID_AUTO,compiler_policy_test_passed,CTLFLAG_RD,&compiler_passed,0,"Compiler mitigation policy probe passed");
+SYSCTL_INT(_compat_linuxdrv,OID_AUTO,compiler_executed,CTLFLAG_RD,&compiler_executed,0,"Compiler helpers executed with a kernel mitigation lease");
+static int read_leases(void)
+{
+    int n=-1;size_t size=sizeof(n);
+    (void)kernel_sysctlbyname(curthread,"machdep.mitigations.ibrs.leases",&n,&size,NULL,0,NULL,0);
+    return n;
+}
+static int refuse_disable(char *name)
+{
+    int value=1;
+    return kernel_sysctlbyname(curthread,name,NULL,NULL,&value,sizeof(value),NULL,0)==EBUSY ? 0 : EIO;
+}
+static int fixture_compiler_event(unsigned event)
+{
+    if(event!=(unsigned)compiler_event+1 || read_leases()!=compiler_baseline+1)return -22;
+    if(!(rdmsr(MSR_IA32_SPEC_CTRL)&IA32_SPEC_CTRL_IBRS))return -22;
+    if(refuse_disable("hw.ibrs_disable") || refuse_disable("machdep.mitigations.ibrs.disable"))return -22;
+    compiler_event=(int)event;return 0;
+}
+static int compiler_policy_test(void)
+{
+    struct linuxdrv_loader_ctx *ctx=linuxdrv_loader_ctx_create(PAGE_SHIFT);
+    struct linuxdrv_loaded_module *module=NULL;
+    struct linuxdrv_callback_ref *callback=NULL;
+    struct linuxdrv_symbol helper={"fixture_compiler_event",(uintptr_t)(const void *)&fixture_compiler_event,0x6b790005,1,0,0,LINUXDRV_EM_X86_64};
+    char digest[65];int error,cleanup,require=0;
+    if(!ctx)return ENOMEM;
+    compiler_baseline=read_leases();compiler_event=0;
+    TUNABLE_INT_FETCH("debug.linuxdrv.require_compiler_test",&require);
+    linuxdrv_sha256_hex(compiler_fixture,sizeof(compiler_fixture),digest);
+    error=strcmp(digest,compiler_profile_sha256) ? EIO : linuxdrv_loader_allow_sha256(ctx,digest);
+    if(!error)error=linuxdrv_core_register_kbi(ctx);
+    if(!error)error=linuxdrv_loader_register_symbols(ctx,&helper,1);
+    if(!error && linuxdrv_elf_load_buffer(ctx,compiler_fixture,sizeof(compiler_fixture),"",0,&module)!=LINUXDRV_ERR_NOEXEC)error=EIO;
+    if(!error)error=linuxdrv_loader_set_x86_profile(ctx,digest,compiler_profile,nitems(compiler_profile));
+    if(!error) {
+        error=linuxdrv_elf_load_buffer(ctx,compiler_fixture,sizeof(compiler_fixture),"",0,&module);
+        if(error==LINUXDRV_ERR_NOSYS || error==LINUXDRV_ERR_PERM) {
+            if(require || module || compiler_event || read_leases()!=compiler_baseline)error=EIO;
+            else { error=0;printf("linuxdrv_native_test: compiler bindings refused by missing/disabled/unsupported native IBRS policy before initialization\n"); }
+        }else if(!error) {
+            if(read_leases()!=compiler_baseline+1)error=EIO;
+            if(!error)error=linuxdrv_module_init_run(module);
+            if(!error && compiler_event!=2)error=EIO;
+            if(!error)error=linuxdrv_callback_acquire((const void *)(uintptr_t)module->init_fn,&callback);
+            if(!error) {
+                cleanup=linuxdrv_module_unload(module);
+                if(cleanup!=LINUXDRV_ERR_BUSY) {
+                    error=EIO;
+                    if(!cleanup) { module=NULL;callback=NULL; }
+                }
+            }
+            if(!error && (compiler_event!=3 || read_leases()!=compiler_baseline+1 ||
+                refuse_disable("hw.ibrs_disable") || refuse_disable("machdep.mitigations.ibrs.disable")))error=EIO;
+            linuxdrv_callback_release(callback);callback=NULL;
+            if(!error)compiler_executed=1;
+        }
+    }
+    linuxdrv_callback_release(callback);
+    if(module) { cleanup=linuxdrv_module_unload(module);if(!error)error=cleanup; }
+    cleanup=linuxdrv_loader_ctx_destroy(ctx);if(cleanup)retained_ctx=ctx;if(!error)error=cleanup;
+    if(!error && read_leases()!=compiler_baseline)error=EIO;
+    compiler_passed=error==0;
+    if(!error && compiler_executed)printf("linuxdrv_native_test: fentry/return/RAX ABI, flags/arguments, atomic reschedule, both IBRS-disable guards and busy-unload lease retention PASS\n");
+    if(error)printf("linuxdrv_native_test: compiler policy probe failed %d stage=%d\n",error,compiler_event);
+    return error ? EIO : 0;
+}
+
+static int
+probe_cycle(void)
+{
+    struct linuxdrv_loader_ctx *ctx;
+    struct linuxdrv_loaded_module *module = NULL;
+    struct linuxdrv_callback_ref *lease = NULL, *other = NULL;
+    unsigned long irq_flags;
+    const void *callback;
+    char digest[LINUXDRV_SHA256_HEX_LEN];
+    int error, cleanup_error;
+
+    ctx = linuxdrv_loader_ctx_create(PAGE_SHIFT);
+    if (ctx == NULL)
+        return ENOMEM;
+    linuxdrv_sha256_hex(native_fixture, sizeof(native_fixture), digest);
+    error = linuxdrv_loader_allow_sha256(ctx, digest);
+    if (error == 0)
+        error = linuxdrv_elf_load_buffer(ctx, native_fixture,
+            sizeof(native_fixture), "", 0, &module);
+    if (error == 0 && ((uintptr_t)module->arena_base < KERNBASE ||
+        (uintptr_t)module->arena_base + module->arena_size <
+        (uintptr_t)module->arena_base))
+        error = LINUXDRV_ERR_RANGE;
+    if (error == 0)
+        error = linuxdrv_module_init_run(module);
+    if (error == 0) {
+        callback = (const void *)(uintptr_t)module->init_fn;
+        irq_flags = intr_disable();
+        error = linuxdrv_callback_acquire(callback, &lease);
+        intr_restore(irq_flags);
+        if (error == 0) {
+            cleanup_error = linuxdrv_module_unload(module);
+            if (cleanup_error != LINUXDRV_ERR_BUSY) {
+                error = LINUXDRV_ERR_IO;
+                if (cleanup_error == 0) { module = NULL; lease = NULL; }
+            } else if (linuxdrv_callback_acquire(callback, &other) != LINUXDRV_ERR_BUSY)
+                error = LINUXDRV_ERR_IO;
+        }
+    }
+    linuxdrv_callback_release(other);
+    irq_flags = intr_disable();
+    linuxdrv_callback_release(lease);
+    intr_restore(irq_flags);
+    if (module != NULL) {
+        cleanup_error = linuxdrv_module_unload(module);
+        if (error == 0)
+            error = cleanup_error;
+    }
+    cleanup_error = linuxdrv_loader_ctx_destroy(ctx);
+    if (error == 0)
+        error = cleanup_error;
+    if (error != 0) {
+        printf("linuxdrv_native_test: cycle failed (%d)\n", error);
+        return EIO;
+    }
+    return 0;
+}
+
+static int
+probe_modevent(module_t mod __unused, int event, void *arg __unused)
+{
+    unsigned i;
+    int error;
+
+    if (event == MOD_UNLOAD) {
+        if(retained_ctx && linuxdrv_loader_ctx_destroy(retained_ctx))return EBUSY;
+        retained_ctx=NULL;return 0;
+    }
+    if (event != MOD_LOAD)
+        return EOPNOTSUPP;
+    for (i = 0; i < 32; i++) {
+        error = probe_cycle();
+        if (error != 0)
+            return error;
+    }
+    error=x86_guard_test();
+    if(error)return error;
+    error=log_test();
+    if(error)return error;
+    error=utility_test();
+    if(error)return retained_ctx ? 0 : error;
+    error=rawclock_test();
+    if(error)return retained_ctx ? 0 : error;
+    error=compiler_policy_test();
+    if(error)return retained_ctx ? 0 : error;
+    passed=1;
+    printf("linuxdrv_native_test: PASS: 32 Linux ELF signed-address "
+        "relocation/init/unload cycles and callback lease refusal/drain; "
+        "SHA-bound GS canaries/native random guard, protected-frame CPU migration and missing-profile refusal; hardware not exercised\n");
+    return 0;
+}
+
+static moduledata_t probe_module = {
+    "linuxdrv_native_test", probe_modevent, NULL
+};
+DECLARE_MODULE(linuxdrv_native_test, probe_module, SI_SUB_DRIVERS, SI_ORDER_MIDDLE);
+MODULE_VERSION(linuxdrv_native_test, 1);
+MODULE_DEPEND(linuxdrv_native_test, linuxdrv_loader, 3, 3, 3);
+MODULE_DEPEND(linuxdrv_native_test, linuxdrv_core, 4, 4, 4);

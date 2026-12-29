@@ -99,3 +99,13 @@ These cannot be built from source and are the only prebuilt content 1.7.0 may na
 2. **node from source.** The aether frontend build uses the worker's node.
 3. **Go on aarch64.** Needs a cross-ABI artifact (see the table).
 4. **Re-add chromium to the manifest** with the merge of #1177.
+
+## Farm evidence (amd64, 2026-12-29)
+
+Worker `amd64-ubumeh-1`, tree = this branch with #1268, `--config=freebsd-amd64 --config=fleet`, own output root.
+
+- `//pkgs/lang/go` (task 1798456586-531510f8): `go-bootstrap` built Go 1.4, 1.17.13, 1.20.14, 1.22.12 and 1.24.13 in turn (`go version go1.24.13 freebsd/amd64`), then Go 1.27.5 built from it. Go 1.4 needed two changes on FreeBSD 16: the `SYSCALL` instruction instead of `INT $0x80`, and ASLR off for the 1.4 to 1.24 steps.
+- `//pkgs/devel/rolldown-binding`, `tailwindcss-oxide`, `lightningcss-node`, `lightningcss-node-vite` (task 1798463624-48725476): succeeded.
+- `//pkgs/x11-themes/aether` (task 1798541771-7536af16): succeeded; the frontend is built by Vite on the four bindings and the npm lock packages, with no prebuilt asset.
+- Not proved: aarch64 (the Go seed stays), and `node`, which remains the worker's `/usr/local/bin/node`.
+- Fixes found by running it: recipes that found `perl`, `bison`, `nasm` or `gperf` on the worker's PATH, sources that touched their own inputs (python312, bash, setuptools, pyyaml; this blocked cache upload), archives with non-UTF-8 names (Go, boost), npm tarballs whose top directory is not `package/`, and a 4 GiB task disk quota.

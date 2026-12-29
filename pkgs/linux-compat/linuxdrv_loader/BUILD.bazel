@@ -4,6 +4,181 @@ load("//pkgs/drivers:kmod.bzl", "kmod")
 
 package(default_visibility = ["//visibility:public"])
 
+# Process-memory qualification fixtures remain explicit manual targets.
+genrule(
+    name = "native_usercopy_test_source",
+    testonly = True,
+    srcs = [
+        "native_usercopy_fixture.c", "native_usercopy_probe.c.in", "usercopy_test_protocol.h",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h",
+    ],
+    outs = ["native_usercopy_probe.c"],
+    cmd = """set -eu
+work=$$(mktemp -d "$${TMPDIR:-/tmp}/linuxdrv-usercopy.XXXXXX")
+trap 'rm -rf "$$work"' EXIT
+cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
+  -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fno-stack-protector -fno-asynchronous-unwind-tables \\
+  -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h) \\
+  -c $(location native_usercopy_fixture.c) -o "$$work/fixture.ko"
+python3 -c 'import pathlib,sys; b=pathlib.Path(sys.argv[1]).read_bytes(); t=pathlib.Path(sys.argv[2]).read_text().replace(chr(35)+"include "+chr(34)+"usercopy_test_protocol.h"+chr(34),pathlib.Path(sys.argv[3]).read_text()); pathlib.Path(sys.argv[4]).write_text("static const unsigned char native_fixture[]={"+",".join(str(x) for x in b)+"};\\n"+t)' "$$work/fixture.ko" $(location native_usercopy_probe.c.in) $(location usercopy_test_protocol.h) $@
+""",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+
+kmod(
+    name = "linuxdrv_usercopy_test",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:native_usercopy_probe.c"],
+    local = [":native_usercopy_test_source"],
+    export_syms_kind = "no",
+    tags = ["manual"],
+)
+
+genrule(
+    name = "native_usercopy_user",
+    testonly = True,
+    srcs = ["native_usercopy_user.c", "usercopy_test_protocol.h"],
+    outs = ["linuxdrv_usercopy_user"],
+    executable = True,
+    cmd = "cc -O2 -Wall -Wextra -Werror -pthread -static -I$$(dirname $(location usercopy_test_protocol.h)) $(location native_usercopy_user.c) -o $@",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+
+# Manual native filesystem qualification fixtures.
+genrule(
+    name = "native_debugfs_test_source",
+    testonly = True,
+    srcs = [
+        "native_debugfs_fixture.c", "native_debugfs_probe.c.in",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_debugfs_abi_6_12_6_x86_64.h",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h",
+    ],
+    outs = ["native_debugfs_probe.c"],
+    cmd = """set -eu
+work=$$(mktemp -d "$${TMPDIR:-/tmp}/linuxdrv-debugfs.XXXXXX")
+trap 'rm -rf "$$work"' EXIT
+cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
+  -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fno-stack-protector -fno-asynchronous-unwind-tables \\
+  -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h) \\
+  -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_debugfs_abi_6_12_6_x86_64.h) \\
+  -c $(location native_debugfs_fixture.c) -o "$$work/fixture.ko"
+python3 -c 'import pathlib,sys; b=pathlib.Path(sys.argv[1]).read_bytes(); pathlib.Path(sys.argv[3]).write_text("static const unsigned char native_fixture[]={"+",".join(str(x) for x in b)+"};\\n"+pathlib.Path(sys.argv[2]).read_text())' "$$work/fixture.ko" $(location native_debugfs_probe.c.in) $@
+""",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+
+kmod(
+    name = "linuxdrv_debugfs_test",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:native_debugfs_probe.c"],
+    local = [":native_debugfs_test_source"],
+    export_syms_kind = "no",
+    tags = ["manual"],
+)
+
+genrule(
+    name = "native_debugfs_user",
+    testonly = True,
+    srcs = ["native_debugfs_user.c"],
+    outs = ["linuxdrv_debugfs_user"],
+    executable = True,
+    cmd = "cc -O2 -Wall -Wextra -Werror -pthread -static $(location native_debugfs_user.c) -o $@",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+
+# Owned user-mapping facet remains an explicit manual target.
+kmod(
+    name = "linuxdrv_vm",
+    testonly = True,
+    srcs = [
+        "s:compat/linuxkpi/kbi_providers/linuxdrv_vm.c",
+        "s:compat/linuxkpi/kbi_providers/linuxdrv_vm_freebsd.c",
+    ],
+    archs = ["amd64"],
+    export_syms_kind = "yes",
+    tags = ["manual"],
+)
+
+# In-development read-only filesystem facet: explicit tests, no package/autoload.
+kmod(
+    name = "linuxdrv_debugfs",
+    testonly = True,
+    srcs = [
+        "s:compat/linuxkpi/kbi_providers/linuxdrv_debugfs.c",
+        "s:compat/linuxkpi/kbi_providers/linuxdrv_debugfs_freebsd.c",
+    ],
+    archs = ["amd64"],
+    export_syms_kind = "yes",
+    tags = ["manual"],
+)
+
+# Native USB bus bridge remains an explicit manual target.
+kmod(
+    name = "linuxdrv_usb",
+    testonly = True,
+    srcs = [
+        "l:linuxdrv_usb_kmod.c",
+        "s:compat/linuxkpi/kbi_providers/linuxdrv_usb.c",
+        "s:compat/linuxkpi/kbi_providers/linuxdrv_usb_freebsd.c",
+        "g:bus_if.h", "g:device_if.h",
+    ],
+    m_files = {"bus_if": "kern/bus_if.m", "device_if": "kern/device_if.m"},
+    archs = ["amd64"],
+    export_syms_kind = "yes",
+    tags = ["manual"],
+)
+
+# Compile the kernel branches of the in-development USB runtime. This object
+# has no native USB publication backend and must never be loaded or packaged.
+kmod(
+    name = "linuxdrv_usb_compile_test",
+    testonly = True,
+    srcs = ["s:compat/linuxkpi/kbi_providers/linuxdrv_usb.c"],
+    archs = ["amd64"],
+    export_syms_kind = "yes",
+    tags = ["manual"],
+)
+
+genrule(
+    name = "native_usb_test_source",
+    testonly = True,
+    srcs = [
+        "native_usb_fixture.c", "native_usb_probe.c.in",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_usb_abi_6_12_6_x86_64.h",
+    ],
+    outs = ["native_usb_probe.c"],
+    cmd = """set -eu
+work=$$(mktemp -d "$${TMPDIR:-/tmp}/linuxdrv-usb.XXXXXX")
+trap 'rm -rf "$$work"' EXIT
+cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
+  -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fno-stack-protector -fno-asynchronous-unwind-tables \\
+  -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h) \\
+  -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_usb_abi_6_12_6_x86_64.h) \\
+  -c $(location native_usb_fixture.c) -o "$$work/fixture.ko"
+python3 -c 'import pathlib,sys; b=pathlib.Path(sys.argv[1]).read_bytes(); pathlib.Path(sys.argv[3]).write_text("static const unsigned char native_fixture[] = {" + ",".join(str(x) for x in b) + "};\\n" + pathlib.Path(sys.argv[2]).read_text())' "$$work/fixture.ko" $(location native_usb_probe.c.in) $@
+""",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+
+kmod(
+    name = "linuxdrv_usb_test",
+    testonly = True,
+    srcs = ["l:native_usb_probe.c", "g:device_if.h"],
+    m_files = {"device_if": "kern/device_if.m"},
+    local = [":native_usb_test_source"],
+    archs = ["amd64"],
+    export_syms_kind = "no",
+    tags = ["manual"],
+)
+
 kmod(
     name = "linuxdrv_loader",
     srcs = [
@@ -11,6 +186,262 @@ kmod(
         "s:compat/linuxkpi/loader/linuxdrv_elf_loader.c",
     ],
     export_syms_kind = "yes",
+)
+
+# Developer-only native execution test: no package or autoload rule.
+genrule(
+    name = "native_test_source",
+    testonly = True,
+    srcs = [
+        "native_fixture.c", "native_probe.c.in", "native_x86_fixture.c", "native_compiler_fixture.c", "native_rawclock_fixture.c", "native_utility_fixture.c",
+        "native_cpu_bad_fixture.c",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_pv_probe.h",
+        "//pkgs/kernel/linuxdrv/loader:x86_profile.py",
+    ],
+    outs = ["native_loader_probe.c"],
+    cmd = """set -eu
+work=$$(mktemp -d "$${TMPDIR:-/tmp}/linuxdrv-probe.XXXXXX")
+trap 'rm -rf "$$work"' EXIT
+cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
+  -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fno-stack-protector -fno-asynchronous-unwind-tables \\
+  -c $(location native_fixture.c) -o "$$work/fixture.ko"
+readelf -r "$$work/fixture.ko" > "$$work/relocations"
+grep -q R_X86_64_32S "$$work/relocations"
+cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
+  -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fstack-protector-all \\
+  -mstack-protector-guard=tls -mstack-protector-guard-reg=gs -mstack-protector-guard-offset=40 \\
+  -fno-asynchronous-unwind-tables -c $(location native_x86_fixture.c) -o "$$work/x86.ko"
+python3 $(location //pkgs/kernel/linuxdrv/loader:x86_profile.py) "$$work/x86.ko" \\
+  --objdump /usr/bin/llvm-objdump --c-id x86_profile --output "$$work/x86-profile.c"
+cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
+  -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fstack-protector-all \\
+  -mstack-protector-guard=tls -mstack-protector-guard-reg=gs -mstack-protector-guard-offset=40 \\
+  -pg -mfentry -mfunction-return=thunk-extern -fno-asynchronous-unwind-tables \\
+  -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h) \\
+  -c $(location native_compiler_fixture.c) -o "$$work/compiler.ko"
+python3 $(location //pkgs/kernel/linuxdrv/loader:x86_profile.py) "$$work/compiler.ko" \\
+  --objdump /usr/bin/llvm-objdump --c-id compiler_profile --output "$$work/compiler-profile.c"
+cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
+  -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fno-stack-protector -fno-asynchronous-unwind-tables \\
+  -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h) \\
+  -c $(location native_rawclock_fixture.c) -o "$$work/raw.ko"
+cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
+  -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fno-stack-protector -fno-asynchronous-unwind-tables \\
+  -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h) \\
+  -DPV_OPS=pv_ops -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_pv_probe.h) \\
+  -c $(location native_utility_fixture.c) -o "$$work/utility.ko"
+cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
+  -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fno-stack-protector -fno-asynchronous-unwind-tables \\
+  -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h) \\
+  -c $(location native_cpu_bad_fixture.c) -o "$$work/cpu-bad.ko"
+python3 -c 'import pathlib,sys; a=lambda p,n:"static const unsigned char "+n+"[]={"+",".join(str(x) for x in pathlib.Path(p).read_bytes())+"};\\n"; pathlib.Path(sys.argv[10]).write_text("#include <compat/linuxkpi/include/linuxdrv_loader.h>\\n"+a(sys.argv[1],"native_fixture")+a(sys.argv[2],"x86_fixture")+a(sys.argv[4],"compiler_fixture")+a(sys.argv[7],"raw_fixture")+a(sys.argv[8],"utility_fixture")+a(sys.argv[9],"cpu_bad_fixture")+pathlib.Path(sys.argv[3]).read_text()+pathlib.Path(sys.argv[5]).read_text()+pathlib.Path(sys.argv[6]).read_text())' "$$work/fixture.ko" "$$work/x86.ko" "$$work/x86-profile.c" "$$work/compiler.ko" "$$work/compiler-profile.c" $(location native_probe.c.in) "$$work/raw.ko" "$$work/utility.ko" "$$work/cpu-bad.ko" $@
+""",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+
+kmod(
+    name = "linuxdrv_native_test",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:native_loader_probe.c"],
+    local = [":native_test_source"],
+    export_syms_kind = "no",
+    tags = ["manual"],
+)
+
+kmod(
+    name = "linuxdrv_t2_audit",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:t2_native_audit.c"],
+    export_syms_kind = "no",
+    tags = ["manual"],
+)
+
+genrule(
+    name = "native_sync_test_source",
+    testonly = True,
+    srcs = [
+        "native_fixture.c",
+        "native_sync_probe.c.in",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h",
+    ],
+    outs = ["native_sync_probe.c"],
+    cmd = """set -eu
+work=$$(mktemp -d "$${TMPDIR:-/tmp}/linuxdrv-sync.XXXXXX")
+trap 'rm -rf "$$work"' EXIT
+cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
+  -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fno-stack-protector -fno-asynchronous-unwind-tables \\
+  -DLINUXDRV_SYNC_FIXTURE \\
+  -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h) \\
+  -c $(location native_fixture.c) -o "$$work/fixture.ko"
+readelf -r "$$work/fixture.ko" > "$$work/relocations"
+grep -q R_X86_64_32S "$$work/relocations"
+python3 -c 'import pathlib,sys; b=pathlib.Path(sys.argv[1]).read_bytes(); pathlib.Path(sys.argv[3]).write_text("static const unsigned char native_fixture[] = {" + ",".join(str(x) for x in b) + "};\\n" + pathlib.Path(sys.argv[2]).read_text())' "$$work/fixture.ko" $(location native_sync_probe.c.in) $@
+""",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+
+kmod(
+    name = "linuxdrv_sync_test",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:native_sync_probe.c"],
+    local = [":native_sync_test_source"],
+    export_syms_kind = "no",
+    tags = ["manual"],
+)
+
+genrule(
+    name = "native_timer_test_source",
+    testonly = True,
+    srcs = [
+        "native_timer_fixture.c",
+        "native_timer_probe.c.in",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h",
+    ],
+    outs = ["native_timer_probe.c"],
+    cmd = """set -eu
+work=$$(mktemp -d "$${TMPDIR:-/tmp}/linuxdrv-timer.XXXXXX")
+trap 'rm -rf "$$work"' EXIT
+cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
+  -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fno-stack-protector -fno-asynchronous-unwind-tables \\
+  -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h) \\
+  -c $(location native_timer_fixture.c) -o "$$work/fixture.ko"
+readelf -r "$$work/fixture.ko" > "$$work/relocations"
+grep -q R_X86_64_32S "$$work/relocations"
+python3 -c 'import pathlib,sys; b=pathlib.Path(sys.argv[1]).read_bytes(); pathlib.Path(sys.argv[3]).write_text("static const unsigned char native_fixture[] = {" + ",".join(str(x) for x in b) + "};\\n" + pathlib.Path(sys.argv[2]).read_text())' "$$work/fixture.ko" $(location native_timer_probe.c.in) $@
+""",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+
+kmod(
+    name = "linuxdrv_timer_test",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:native_timer_probe.c"],
+    local = [":native_timer_test_source"],
+    export_syms_kind = "no",
+    tags = ["manual"],
+)
+
+genrule(
+    name = "native_workqueue_test_source",
+    testonly = True,
+    srcs = [
+        "native_workqueue_fixture.c",
+        "native_workqueue_probe.c.in",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h",
+    ],
+    outs = ["native_workqueue_probe.c"],
+    cmd = """set -eu
+work=$$(mktemp -d "$${TMPDIR:-/tmp}/linuxdrv-work.XXXXXX")
+trap 'rm -rf "$$work"' EXIT
+cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
+  -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fno-stack-protector -fno-asynchronous-unwind-tables \\
+  -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h) \\
+  -c $(location native_workqueue_fixture.c) -o "$$work/fixture.ko"
+readelf -r "$$work/fixture.ko" > "$$work/relocations"
+grep -q R_X86_64_32S "$$work/relocations"
+python3 -c 'import pathlib,sys; b=pathlib.Path(sys.argv[1]).read_bytes(); pathlib.Path(sys.argv[3]).write_text("static const unsigned char native_fixture[] = {" + ",".join(str(x) for x in b) + "};\\n" + pathlib.Path(sys.argv[2]).read_text())' "$$work/fixture.ko" $(location native_workqueue_probe.c.in) $@
+""",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+
+kmod(
+    name = "linuxdrv_workqueue_test",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:native_workqueue_probe.c"],
+    local = [":native_workqueue_test_source"],
+    export_syms_kind = "no",
+    tags = ["manual"],
+)
+
+genrule(
+    name = "native_pci_test_source",
+    testonly = True,
+    srcs = [
+        "native_pci_fixture.c",
+        "native_pci_probe.c.in",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h",
+    ],
+    outs = ["native_pci_probe.c"],
+    cmd = """set -eu
+work=$$(mktemp -d "$${TMPDIR:-/tmp}/linuxdrv-pci.XXXXXX")
+trap 'rm -rf "$$work"' EXIT
+cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
+  -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fno-stack-protector -fno-asynchronous-unwind-tables \\
+  -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h) \\
+  -c $(location native_pci_fixture.c) -o "$$work/fixture.ko"
+readelf -r "$$work/fixture.ko" > "$$work/relocations"
+grep -q R_X86_64_32S "$$work/relocations"
+python3 -c 'import pathlib,sys; b=pathlib.Path(sys.argv[1]).read_bytes(); pathlib.Path(sys.argv[3]).write_text("static const unsigned char native_fixture[] = {" + ",".join(str(x) for x in b) + "};\\n" + pathlib.Path(sys.argv[2]).read_text())' "$$work/fixture.ko" $(location native_pci_probe.c.in) $@
+""",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+
+kmod(
+    name = "linuxdrv_pci_test",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:native_pci_probe.c"],
+    local = [":native_pci_test_source"],
+    export_syms_kind = "no",
+    tags = ["manual"],
+)
+
+genrule(
+    name = "native_pcm_test_source",
+    testonly = True,
+    srcs = [
+        "native_pcm_fixture.c",
+        "native_pcm_probe.c.in",
+        "native_pcm_test.h",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h",
+    ],
+    outs = ["native_pcm_probe.c"],
+    cmd = """set -eu
+work=$$(mktemp -d "$${TMPDIR:-/tmp}/linuxdrv-pcm.XXXXXX")
+trap 'rm -rf "$$work"' EXIT
+cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
+  -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fno-stack-protector -fno-asynchronous-unwind-tables \\
+  -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h) \\
+  -c $(location native_pcm_fixture.c) -o "$$work/fixture.ko"
+readelf -r "$$work/fixture.ko" > "$$work/relocations"
+grep -q R_X86_64_32S "$$work/relocations"
+python3 -c 'import pathlib,sys; b=pathlib.Path(sys.argv[1]).read_bytes(); pathlib.Path(sys.argv[3]).write_text("static const unsigned char native_fixture[] = {" + ",".join(str(x) for x in b) + "};\\n" + pathlib.Path(sys.argv[2]).read_text())' "$$work/fixture.ko" $(location native_pcm_probe.c.in) $@
+python3 -c 'import pathlib,sys; p=pathlib.Path(sys.argv[1]); p.write_text(p.read_text().replace(chr(35)+"include "+chr(34)+"native_pcm_test.h"+chr(34), pathlib.Path(sys.argv[2]).read_text()))' $@ $(location native_pcm_test.h)
+""",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+
+kmod(
+    name = "linuxdrv_pcm_test",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:native_pcm_probe.c"],
+    local = [":native_pcm_test_source"],
+    export_syms_kind = "no",
+    tags = ["manual"],
+)
+
+genrule(
+    name = "native_pcm_user",
+    testonly = True,
+    srcs = ["native_pcm_user.c", "native_pcm_test.h"],
+    outs = ["linuxdrv_pcm_user"],
+    executable = True,
+    cmd = "cc -O2 -Wall -Wextra -Werror -static -I$$(dirname $(location native_pcm_test.h)) $(location native_pcm_user.c) -o $@",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
 )
 
 daemonarchy_pkg(
@@ -31,4 +462,319 @@ daemonarchy_pkg(
 nix_pkg(
     name = "linuxdrv_loader_nix",
     pkg = ":linuxdrv_loader_pkg",
+)
+
+# Explicit helper-only lifecycle probe; external Linux bytes stay outside the tree.
+genrule(
+    name = "native_t2_dma_source",
+    testonly = True,
+    srcs = ["t2_dma_native_probe.c.in", "t2_dma_execution_profile.h"],
+    outs = ["t2_dma_native_probe.c"],
+    cmd = """python3 -c 'import pathlib,sys; pathlib.Path(sys.argv[3]).write_text(pathlib.Path(sys.argv[1]).read_text().replace(chr(35)+"include "+chr(34)+"t2_dma_execution_profile.h"+chr(34),pathlib.Path(sys.argv[2]).read_text()))' $(location t2_dma_native_probe.c.in) $(location t2_dma_execution_profile.h) $@""",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+
+kmod(
+    name = "linuxdrv_t2_dma_test",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:t2_dma_native_probe.c"],
+    local = [":native_t2_dma_source"],
+    export_syms_kind = "no",
+    tags = ["manual"],
+)
+
+genrule(
+    name = "native_rawclock_user",
+    testonly = True,
+    srcs = ["native_rawclock_user.c", "//pkgs/kernel/core/sys:rawclock.h"],
+    outs = ["linuxdrv_rawclock_user"],
+    executable = True,
+    cmd = "cc -O2 -Wall -Wextra -Werror -static $(location native_rawclock_user.c) -o $@",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+
+genrule(
+    name = "native_irq_test_source",
+    testonly = True,
+    srcs = [
+        "native_irq_fixture.c",
+        "native_irq_probe.c.in",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h",
+    ],
+    outs = ["native_irq_probe.c"],
+    cmd = """set -eu
+work=$$(mktemp -d "$${TMPDIR:-/tmp}/linuxdrv-irq.XXXXXX")
+trap 'rm -rf "$$work"' EXIT
+cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
+  -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fno-stack-protector -fno-asynchronous-unwind-tables \\
+  -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h) \\
+  -c $(location native_irq_fixture.c) -o "$$work/fixture.ko"
+readelf -r "$$work/fixture.ko" > "$$work/relocations"
+grep -q R_X86_64_32S "$$work/relocations"
+python3 -c 'import pathlib,sys; b=pathlib.Path(sys.argv[1]).read_bytes(); pathlib.Path(sys.argv[3]).write_text("static const unsigned char native_fixture[] = {" + ",".join(str(x) for x in b) + "};\\n" + pathlib.Path(sys.argv[2]).read_text())' "$$work/fixture.ko" $(location native_irq_probe.c.in) $@
+""",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+
+kmod(
+    name = "linuxdrv_irq_test",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:native_irq_probe.c"],
+    local = [":native_irq_test_source"],
+    export_syms_kind = "no",
+    tags = ["manual"],
+)
+
+genrule(
+    name = "native_namespace_test_source",
+    testonly = True,
+    srcs = [
+        "native_namespace_fixture.c",
+        "native_namespace_probe.c.in",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h",
+    ],
+    outs = ["native_namespace_probe.c"],
+    cmd = """set -eu
+work=$$(mktemp -d "$${TMPDIR:-/tmp}/linuxdrv-namespace.XXXXXX")
+trap 'rm -rf "$$work"' EXIT
+cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
+  -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fno-stack-protector -fno-asynchronous-unwind-tables \\
+  -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h) \\
+  -c $(location native_namespace_fixture.c) -o "$$work/fixture.ko"
+readelf -r "$$work/fixture.ko" > "$$work/relocations"
+grep -q R_X86_64_32S "$$work/relocations"
+python3 -c 'import pathlib,sys; b=pathlib.Path(sys.argv[1]).read_bytes(); pathlib.Path(sys.argv[3]).write_text("static const unsigned char native_fixture[] = {" + ",".join(str(x) for x in b) + "};\\n" + pathlib.Path(sys.argv[2]).read_text())' "$$work/fixture.ko" $(location native_namespace_probe.c.in) $@
+""",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+
+kmod(
+    name = "linuxdrv_namespace_test",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:native_namespace_probe.c"],
+    local = [":native_namespace_test_source"],
+    export_syms_kind = "no",
+    tags = ["manual"],
+)
+
+genrule(
+    name = "native_device_test_source",
+    testonly = True,
+    srcs = [
+        "native_device_fixture.c",
+        "native_device_probe.c.in",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h",
+    ],
+    outs = ["native_device_probe.c"],
+    cmd = """set -eu
+work=$$(mktemp -d "$${TMPDIR:-/tmp}/linuxdrv-device.XXXXXX")
+trap 'rm -rf "$$work"' EXIT
+cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
+  -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fno-stack-protector -fno-asynchronous-unwind-tables \\
+  -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h) \\
+  -c $(location native_device_fixture.c) -o "$$work/fixture.ko"
+readelf -r "$$work/fixture.ko" > "$$work/relocations"
+grep -q R_X86_64_32S "$$work/relocations"
+python3 -c 'import pathlib,sys; b=pathlib.Path(sys.argv[1]).read_bytes(); pathlib.Path(sys.argv[3]).write_text("static const unsigned char native_fixture[] = {" + ",".join(str(x) for x in b) + "};\\n" + pathlib.Path(sys.argv[2]).read_text())' "$$work/fixture.ko" $(location native_device_probe.c.in) $@
+""",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+
+kmod(
+    name = "linuxdrv_device_test",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:native_device_probe.c"],
+    local = [":native_device_test_source"],
+    export_syms_kind = "no",
+    tags = ["manual"],
+)
+
+genrule(
+    name = "native_pm_test_source",
+    testonly = True,
+    srcs = [
+        "native_pm_fixture.c",
+        "native_pm_probe.c.in",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h",
+    ],
+    outs = ["native_pm_probe.c"],
+    cmd = """set -eu
+work=$$(mktemp -d "$${TMPDIR:-/tmp}/linuxdrv-pm.XXXXXX")
+trap 'rm -rf "$$work"' EXIT
+cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
+  -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fno-stack-protector -fno-asynchronous-unwind-tables \\
+  -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h) \\
+  -c $(location native_pm_fixture.c) -o "$$work/fixture.ko"
+readelf -r "$$work/fixture.ko" > "$$work/relocations"
+grep -q R_X86_64_32S "$$work/relocations"
+python3 -c 'import pathlib,sys; b=pathlib.Path(sys.argv[1]).read_bytes(); pathlib.Path(sys.argv[3]).write_text("static const unsigned char native_fixture[] = {" + ",".join(str(x) for x in b) + "};\\n" + pathlib.Path(sys.argv[2]).read_text())' "$$work/fixture.ko" $(location native_pm_probe.c.in) $@
+""",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+
+kmod(
+    name = "linuxdrv_pm_test",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:native_pm_probe.c", "g:bus_if.h"],
+    m_files = {"bus_if": "kern/bus_if.m"},
+    local = [":native_pm_test_source"],
+    export_syms_kind = "no",
+    tags = ["manual"],
+)
+
+kmod(
+    name = "linuxdrv_dependency_test",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:native_dependency_probe.c", "g:bus_if.h", "g:device_if.h"],
+    m_files = {"bus_if": "kern/bus_if.m", "device_if": "kern/device_if.m"},
+    export_syms_kind = "no",
+    tags = ["manual"],
+)
+
+genrule(
+    name = "native_link_test_source",
+    testonly = True,
+    srcs = [
+        "native_link_fixture.c",
+        "native_link_probe.c.in",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h",
+    ],
+    outs = ["native_link_probe.c"],
+    cmd = """set -eu
+work=$$(mktemp -d "$${TMPDIR:-/tmp}/linuxdrv-links.XXXXXX")
+trap 'rm -rf "$$work"' EXIT
+cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
+  -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fno-stack-protector -fno-asynchronous-unwind-tables \\
+  -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h) \\
+  -c $(location native_link_fixture.c) -o "$$work/fixture.ko"
+readelf -r "$$work/fixture.ko" > "$$work/relocations"
+grep -q R_X86_64_32S "$$work/relocations"
+python3 -c 'import pathlib,sys; b=pathlib.Path(sys.argv[1]).read_bytes(); pathlib.Path(sys.argv[3]).write_text("static const unsigned char native_fixture[] = {" + ",".join(str(x) for x in b) + "};\\n" + pathlib.Path(sys.argv[2]).read_text())' "$$work/fixture.ko" $(location native_link_probe.c.in) $@
+""",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+
+kmod(
+    name = "linuxdrv_link_test",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:native_link_probe.c", "g:bus_if.h"],
+    m_files = {"bus_if": "kern/bus_if.m"},
+    local = [":native_link_test_source"],
+    export_syms_kind = "no",
+    tags = ["manual"],
+)
+
+genrule(
+    name = "native_parameter_test_source",
+    testonly = True,
+    srcs = ["native_parameter_fixture.c", "native_parameter_probe.c.in", "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h"],
+    outs = ["native_parameter_probe.c"],
+    cmd = """set -eu
+work=$$(mktemp -d "$${TMPDIR:-/tmp}/linuxdrv-parameter.XXXXXX")
+trap 'rm -rf "$$work"' EXIT
+cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
+  -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fno-stack-protector -fno-asynchronous-unwind-tables \\
+  -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h) \\
+  -c $(location native_parameter_fixture.c) -o "$$work/fixture.ko"
+python3 -c 'import pathlib,sys; b=pathlib.Path(sys.argv[1]).read_bytes(); pathlib.Path(sys.argv[3]).write_text("static const unsigned char native_fixture[] = {" + ",".join(str(x) for x in b) + "};\\n" + pathlib.Path(sys.argv[2]).read_text())' "$$work/fixture.ko" $(location native_parameter_probe.c.in) $@
+""",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+
+kmod(
+    name = "linuxdrv_parameter_test",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:native_parameter_probe.c"],
+    local = [":native_parameter_test_source"],
+    export_syms_kind = "no",
+    tags = ["manual"],
+)
+
+# Actual process pager tests against QEMU native resources; never packaged.
+genrule(
+    name = "native_vm_test_source",
+    testonly = True,
+    srcs = [
+        "native_vm_fixture.c", "native_vm_probe.c.in", "vm_test_protocol.h",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_vm_abi_6_12_6_x86_64.h",
+    ],
+    outs = ["native_vm_probe.c"],
+    cmd = """set -eu
+work=$$(mktemp -d "$${TMPDIR:-/tmp}/linuxdrv-vm.XXXXXX")
+trap 'rm -rf "$$work"' EXIT
+cc --target=x86_64-linux-gnu -O2 -ffreestanding -fno-pic -fno-pie \\
+  -mcmodel=kernel -mno-red-zone -mno-sse -mno-mmx -fno-stack-protector -fno-asynchronous-unwind-tables \\
+  -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_vm_abi_6_12_6_x86_64.h) -include $(location //pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_abi_6_12_6_x86_64.h) \\
+  -c $(location native_vm_fixture.c) -o "$$work/fixture.ko"
+python3 -c 'import pathlib,sys; b=pathlib.Path(sys.argv[1]).read_bytes(); t=pathlib.Path(sys.argv[2]).read_text().replace(chr(35)+"include "+chr(34)+"vm_test_protocol.h"+chr(34),pathlib.Path(sys.argv[3]).read_text()); pathlib.Path(sys.argv[4]).write_text("static const unsigned char native_fixture[]={"+",".join(str(x) for x in b)+"};\\n"+t)' "$$work/fixture.ko" $(location native_vm_probe.c.in) $(location vm_test_protocol.h) $@
+""",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+
+kmod(
+    name = "linuxdrv_vm_test",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:native_vm_probe.c"],
+    local = [":native_vm_test_source"],
+    export_syms_kind = "no",
+    tags = ["manual"],
+)
+
+genrule(
+    name = "native_vm_user",
+    testonly = True,
+    srcs = ["native_vm_user.c", "vm_test_protocol.h"],
+    outs = ["linuxdrv_vm_user"],
+    executable = True,
+    cmd = "cc -O2 -Wall -Wextra -Werror -pthread -static -I$$(dirname $(location vm_test_protocol.h)) $(location native_vm_user.c) -o $@",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:x86_64"],
+)
+# Core callback-return lifetime check; run before registering the VM facet.
+kmod(
+    name = "linuxdrv_vm_pager_test",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:native_vm_pager_probe.c"],
+    export_syms_kind = "no",
+    tags = ["manual"],
+)
+
+# Externally retained, SHA-bound real T2 cohort. Guest-only, no Apple device.
+kmod(
+    name = "linuxdrv_t2_stack_test",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:native_t2_stack.c"],
+    export_syms_kind = "no",
+    tags = ["manual"],
+)
+
+# Explicit physical trial only: native owner must already be released.
+kmod(
+    name = "linuxdrv_t2_hardware",
+    testonly = True,
+    archs = ["amd64"],
+    srcs = ["l:native_t2_hardware.c"],
+    export_syms_kind = "no",
+    tags = ["manual"],
 )

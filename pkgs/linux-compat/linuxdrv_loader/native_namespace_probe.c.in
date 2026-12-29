@@ -1,0 +1,135 @@
+/*- SPDX-License-Identifier: BSD-2-Clause
+ * Manual native class publication/ELF ownership test. No physical driver binds.
+ */
+#include <sys/param.h>
+#include <sys/systm.h>
+#include <sys/kernel.h>
+#include <sys/malloc.h>
+#include <sys/module.h>
+#include <sys/proc.h>
+#include <sys/sysctl.h>
+#include <machine/cpufunc.h>
+#include <compat/linuxkpi/include/linuxdrv_core.h>
+static int mode,passed;
+static unsigned views,exits;
+static char current_path[128];
+static struct namespace_state { uint32_t before,number,after;void *image; } *foreign_state;
+static struct linuxdrv_loader_ctx *retained_ctx;
+SYSCTL_DECL(_compat_linuxdrv);
+SYSCTL_INT(_compat_linuxdrv,OID_AUTO,namespace_test_passed,CTLFLAG_RD,&passed,0,"Class and character-number namespace fixture passed");
+static int fixture_namespace_mode(void) { return mode; }
+static void fixture_namespace_exit(void) { exits++; }
+static int fixture_namespace_view(void *argument)
+{
+    struct namespace_state *s=argument;struct linuxdrv_class_info info;
+    char name[256],bad[]="forbidden";size_t length=sizeof(name);uint32_t number=0x12345678;
+    register_t flags;int error=0;
+    if(s->before!=0x11223344 || s->after!=0x55667788 || s->number!=(254U<<20) ||
+        linuxdrv_namespace_classes()!=1 || linuxdrv_namespace_regions()!=1 ||
+        linuxdrv_namespace_owners()!=1 || linuxdrv_namespace_class_info(s->image,&info))return -5;
+    if(strcmp(info.name,"linuxdrv_namespace_fixture") ||
+        strcmp(*(const char *const *)s->image,info.name))return -5;
+    snprintf(current_path,sizeof(current_path),"compat.linuxdrv.classes.class%u.name",info.id);
+    if(kernel_sysctlbyname(curthread,current_path,name,&length,NULL,0,NULL,0) ||
+        strcmp(name,info.name))return -5;
+    if(kernel_sysctlbyname(curthread,current_path,NULL,NULL,bad,sizeof(bad),NULL,0)!=EPERM)return -5;
+    /* Inline CLI has no native critical nesting counter. All mutations must
+     * reject this context before allocating, sleeping or touching a token. */
+    flags=intr_disable();
+    if(linuxdrv_alloc_chrdev_region(&number,0,1,"irq refused")!=-11 ||
+        number!=0x12345678 || (intptr_t)linuxdrv_class_create("irq refused")!=-11 ||
+        linuxdrv_namespace_destroy_checked(s->image)!=-11 ||
+        linuxdrv_namespace_unregister_checked(s->number,1)!=-11)error=-5;
+    intr_restore(flags);
+    if(linuxdrv_namespace_classes()!=1 || linuxdrv_namespace_regions()!=1)error=-5;
+    if(!error) { foreign_state=s;views++; }
+    return error;
+}
+static const struct linuxdrv_symbol helpers[]={
+    {"fixture_namespace_mode",(uintptr_t)(const void *)&fixture_namespace_mode,0x6b7c0001,1,0,0,LINUXDRV_EM_X86_64},
+    {"fixture_namespace_view",(uintptr_t)(const void *)&fixture_namespace_view,0x6b7c0002,1,0,0,LINUXDRV_EM_X86_64},
+    {"fixture_namespace_exit",(uintptr_t)(const void *)&fixture_namespace_exit,0x6b7c0003,1,0,0,LINUXDRV_EM_X86_64},
+};
+static int namespace_absent(void)
+{
+    char name[256];size_t length=sizeof(name);
+    return linuxdrv_namespace_quiescent() &&
+        kernel_sysctlbyname(curthread,current_path,name,&length,NULL,0,NULL,0)==ENOENT;
+}
+static int cycle(void)
+{
+    struct linuxdrv_loader_ctx *ctx=linuxdrv_loader_ctx_create(PAGE_SHIFT);
+    struct linuxdrv_loaded_module *module=NULL;
+    char digest[LINUXDRV_SHA256_HEX_LEN];int error,cleanup;
+    if(!ctx)return ENOMEM;
+    views=exits=0;foreign_state=NULL;current_path[0]=0;
+    linuxdrv_sha256_hex(native_fixture,sizeof(native_fixture),digest);
+    error=linuxdrv_core_register_kbi(ctx);
+    if(!error)error=linuxdrv_loader_register_symbols(ctx,helpers,nitems(helpers));
+    if(!error)error=linuxdrv_loader_allow_sha256(ctx,digest);
+    if(!error)error=linuxdrv_elf_load_buffer(ctx,native_fixture,sizeof(native_fixture),"",0,&module);
+    if(!error) {
+        error=linuxdrv_module_init_run(module);
+        if(mode==2 && error==-5 && views==1 && !exits)error=0;
+        else if(mode==2)error=EIO;
+    }
+    if(!error && (views!=1 || !foreign_state))error=EIO;
+    if(!error && mode==1) {
+        error=linuxdrv_module_exit_run(module);
+        if(!error && (exits!=1 || foreign_state->number!=0xdeadbeef ||
+            foreign_state->image!=(void *)0xdead || linuxdrv_namespace_classes()!=1))error=EIO;
+    }
+    if(module) {
+        cleanup=linuxdrv_module_unload(module);if(!error)error=cleanup;
+    }
+    if(!error && (!namespace_absent() || exits!=(mode==2 ? 0U : 1U)))error=EIO;
+    cleanup=linuxdrv_loader_ctx_destroy(ctx);if(cleanup)retained_ctx=ctx;if(!error)error=cleanup;
+    if(error)printf("linuxdrv_namespace_test: cycle=%d failed=%d views=%u exits=%u classes=%u regions=%u owners=%u\n",
+        mode,error,views,exits,linuxdrv_namespace_classes(),linuxdrv_namespace_regions(),linuxdrv_namespace_owners());
+    return error;
+}
+static int non_gpl_refusal(void)
+{
+    struct linuxdrv_loader_ctx *ctx=linuxdrv_loader_ctx_create(PAGE_SHIFT);
+    struct linuxdrv_loaded_module *module=NULL;
+    unsigned char *copy=malloc(sizeof(native_fixture),M_DEVBUF,M_WAITOK);
+    const char old[]="license=Dual BSD/GPL",replacement[]="license=Proprietary";
+    char digest[LINUXDRV_SHA256_HEX_LEN];size_t i;unsigned matches=0;int error,cleanup;
+    if(!ctx || !copy) { if(ctx)(void)linuxdrv_loader_ctx_destroy(ctx);free(copy,M_DEVBUF);return ENOMEM; }
+    memcpy(copy,native_fixture,sizeof(native_fixture));
+    for(i=0;i+sizeof(old)<=sizeof(native_fixture);i++)if(!memcmp(copy+i,old,sizeof(old))) {
+        memset(copy+i,0,sizeof(old));memcpy(copy+i,replacement,sizeof(replacement));matches++;
+    }
+    error=matches==1 ? 0 : EIO;
+    if(!error)error=linuxdrv_core_register_kbi(ctx);
+    if(!error)error=linuxdrv_loader_register_symbols(ctx,helpers,nitems(helpers));
+    linuxdrv_sha256_hex(copy,sizeof(native_fixture),digest);
+    if(!error)error=linuxdrv_loader_allow_sha256(ctx,digest);
+    if(!error) {
+        error=linuxdrv_elf_load_buffer(ctx,copy,sizeof(native_fixture),"",0,&module);
+        error=error==LINUXDRV_ERR_PERM && !module && linuxdrv_namespace_quiescent() ? 0 : EIO;
+    }
+    if(module)(void)linuxdrv_module_unload(module);
+    cleanup=linuxdrv_loader_ctx_destroy(ctx);if(cleanup)retained_ctx=ctx;if(!error)error=cleanup;
+    free(copy,M_DEVBUF);return error;
+}
+static int test_modevent(module_t mod __unused,int event,void *arg __unused)
+{
+    int error;
+    if(event==MOD_UNLOAD) {
+        if(retained_ctx && linuxdrv_loader_ctx_destroy(retained_ctx))return EBUSY;
+        retained_ctx=NULL;return 0;
+    }
+    if(event!=MOD_LOAD)return EOPNOTSUPP;
+    if(!linuxdrv_namespace_quiescent())return EBUSY;
+    error=non_gpl_refusal();
+    for(mode=0;!error && mode<3;mode++)error=cycle();
+    passed=!error;
+    if(!error)printf("linuxdrv_namespace_test: NATIVE_CLASS_PUBLICATION_READONLY_IRQ_REFUSAL_GPL_AND_NORMAL_EXIT_FAILED_INIT_CLEANUP_PASS\n");
+    return retained_ctx ? 0 : (error ? EIO : 0);
+}
+static moduledata_t test_module={"linuxdrv_namespace_test",test_modevent,NULL};
+DECLARE_MODULE(linuxdrv_namespace_test,test_module,SI_SUB_DRIVERS,SI_ORDER_MIDDLE);
+MODULE_VERSION(linuxdrv_namespace_test,1);
+MODULE_DEPEND(linuxdrv_namespace_test,linuxdrv_loader,3,3,3);
+MODULE_DEPEND(linuxdrv_namespace_test,linuxdrv_core,4, 4, 4);

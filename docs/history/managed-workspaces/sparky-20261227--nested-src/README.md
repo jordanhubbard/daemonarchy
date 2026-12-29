@@ -1,8 +1,8 @@
 # Preserved managed workspaces
 
-This archive retains distinct original histories, staged trees and complete working trees found during the user-directed source-workspace cleanup. Existing exact public commit/tree matches are identified in the manifest; other states are retained without declaring them obsolete or implementation-ready. Original file bytes, modes and staged/working separation are preserved. Original indexes and the private source-path map remain in the local migration evidence and retained source data.
+This archive retains distinct original histories, staged trees and complete working trees found during the user-directed source-workspace cleanup. Existing exact public commit/tree matches are identified in [manifest.json](manifest.json); other states are retained without declaring them obsolete or implementation-ready. Original file bytes, modes and staged/working separation are preserved. Original indexes and the private source-path map remain in the local migration evidence and retained source data.
 
-The commit adds archival data only. Recovery commits are inside the bundle, not merge parents, so they do not become integrated implementation ancestry.
+The commit adds archival data only. Recovery commits are inside [recovered.bundle](recovered.bundle), not merge parents, so they do not become integrated implementation ancestry.
 
 ## Restore
 

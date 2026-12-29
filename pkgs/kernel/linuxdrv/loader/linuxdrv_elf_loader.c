@@ -5,24 +5,49 @@
  * (//pkgs/kernel/linuxdrv/loader, MONO-001).
  *
  * Dual-environment implementation:
- *   - _KERNEL: FreeBSD 16 kernel VM (kmem_malloc/kmem_free, pmap_change_prot,
+ *   - _KERNEL: FreeBSD 16 kernel VM (wired module mappings, page protection,
  *     cpu_icache_sync_range, SHA256_Init/Update/Final).
  *   - !_KERNEL: POSIX host userspace (mmap/mprotect/munmap, sys_icache_invalidate
  *     / __builtin___clear_cache, built-in FIPS 180-4 SHA-256) for fast unit and
  *     live native AArch64 / x86_64 binary .ko execution tests.
  */
 
+#ifndef _KERNEL
+#if !defined(_POSIX_C_SOURCE) && !defined(__FreeBSD__)
+#define _POSIX_C_SOURCE 200809L
+#endif
+#define _DEFAULT_SOURCE 1
+#ifdef __APPLE__
+#define _DARWIN_C_SOURCE 1
+#endif
+#endif
 #include "../include/linuxdrv_loader.h"
 
 #ifdef _KERNEL
 #include <sys/param.h>
 #include <sys/systm.h>
 #include <sys/kernel.h>
+#include <sys/linker.h>
+#include <sys/rawclock.h>
+#include <sys/irq_barrier.h>
+#if defined(__amd64__)
+#include <x86/ibrs_lease.h>
+#include <machine/specialreg.h>
+#endif
+#include <sys/lock.h>
 #include <sys/malloc.h>
+#include <sys/mutex.h>
+#include <sys/proc.h>
+#include <sys/rwlock.h>
 #include <vm/vm.h>
+#include <vm/vm_param.h>
 #include <vm/pmap.h>
 #include <vm/vm_extern.h>
 #include <vm/vm_kern.h>
+#include <vm/vm_map.h>
+#include <vm/vm_object.h>
+#include <vm/vm_page.h>
+#include <vm/vm_pager.h>
 #include <machine/cpufunc.h>
 #include <crypto/sha2/sha256.h>
 
@@ -34,6 +59,8 @@ MALLOC_DEFINE(M_LINUXDRV, "linuxdrv", "Daemonarchy Linux binary .ko loader");
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <sched.h>
+#include <time.h>
 #include <sys/mman.h>
 #if defined(__APPLE__)
 #include <libkern/OSCacheControl.h>
@@ -42,6 +69,344 @@ MALLOC_DEFINE(M_LINUXDRV, "linuxdrv", "Daemonarchy Linux binary .ko loader");
 #define LDRV_ZALLOC(sz) calloc(1, (sz))
 #define LDRV_FREE(p)    free((p))
 #endif
+
+#include "linuxdrv_parameters.h"
+
+unsigned linuxdrv_loader_parameter_abi(void)
+{ return LINUXDRV_PARAMETER_PROFILE_ABI; }
+
+/* The callback registry has a separate IRQ-safe lock: queued work must never
+ * acquire the sleeping KLD/context lock held by the thread draining that work.
+ * Nodes remain allocated until the module arena can be freed. */
+struct x86_ibrs_lease_ops;
+struct linuxdrv_callback_ref {
+    struct linuxdrv_loaded_module *module;
+    uint64_t owner_id;
+    const struct x86_ibrs_lease_ops *ibrs_ops;
+    unsigned references, closing;
+    struct linuxdrv_cleanup *cleanups;
+    struct ldrv_parameters *parameters;
+    struct linuxdrv_callback_ref *next;
+};
+static struct linuxdrv_callback_ref *callback_registry;
+static uint64_t callback_owner_sequence;
+#ifdef _KERNEL
+static struct mtx callback_mtx;
+MTX_SYSINIT(linuxdrv_callback_mtx, &callback_mtx, "linuxdrv callbacks", MTX_SPIN);
+static void callback_lock(void) { mtx_lock_spin(&callback_mtx); }
+static void callback_unlock(void) { mtx_unlock_spin(&callback_mtx); }
+#else
+static unsigned char callback_gate;
+static void callback_lock(void)
+{
+    while (__atomic_test_and_set(&callback_gate, __ATOMIC_ACQUIRE)) sched_yield();
+}
+static void callback_unlock(void) { __atomic_clear(&callback_gate, __ATOMIC_RELEASE); }
+#endif
+static struct {
+    struct linuxdrv_kbi_provider *provider;
+    int priority;
+} unload_priorities[LINUXDRV_MAX_PROVIDERS];
+int linuxdrv_loader_set_unload_priority(struct linuxdrv_kbi_provider *provider,int priority)
+{
+    unsigned i,empty=LINUXDRV_MAX_PROVIDERS;
+    if(!provider || priority < -128 || priority > 127)return LINUXDRV_ERR_INVAL;
+    if(provider->active_modules)return LINUXDRV_ERR_BUSY;
+    callback_lock();
+    for(i=0;i<LINUXDRV_MAX_PROVIDERS;i++) {
+        if(unload_priorities[i].provider==provider)break;
+        if(!unload_priorities[i].provider)empty=i;
+    }
+    if(i==LINUXDRV_MAX_PROVIDERS) {
+        if(!priority) { callback_unlock();return 0; }
+        if(empty==LINUXDRV_MAX_PROVIDERS) { callback_unlock();return LINUXDRV_ERR_NOMEM; }
+        i=empty;
+    }
+    unload_priorities[i].provider=priority ? provider : NULL;
+    unload_priorities[i].priority=priority;callback_unlock();return 0;
+}
+static int unload_priority(struct linuxdrv_kbi_provider *provider)
+{
+    unsigned i;int priority=0;
+    callback_lock();
+    for(i=0;i<LINUXDRV_MAX_PROVIDERS;i++)if(unload_priorities[i].provider==provider) {
+        priority=unload_priorities[i].priority;break;
+    }
+    callback_unlock();return priority;
+}
+static int callback_register(struct linuxdrv_loaded_module *module,
+    const struct x86_ibrs_lease_ops *ibrs_ops,struct ldrv_parameters *parameters)
+{
+    struct linuxdrv_callback_ref *ref = LDRV_ZALLOC(sizeof(*ref));
+    if (ref == NULL) return LINUXDRV_ERR_NOMEM;
+    callback_lock();
+    if(callback_owner_sequence==UINT64_MAX) {
+        callback_unlock();LDRV_FREE(ref);return LINUXDRV_ERR_RANGE;
+    }
+    ref->owner_id=++callback_owner_sequence;
+    callback_unlock();
+    ref->module = module;
+    ref->ibrs_ops = ibrs_ops;
+    ref->parameters = parameters;
+    ldrv_params_admit(parameters);
+    callback_lock();
+    ref->next = callback_registry;
+    callback_registry = ref;
+    callback_unlock();
+    return 0;
+}
+uint64_t linuxdrv_callback_owner_id(const struct linuxdrv_callback_ref *ref)
+{
+    return ref ? ref->owner_id : 0;
+}
+int linuxdrv_callback_is_owner(const struct linuxdrv_callback_ref *ref,
+    const struct linuxdrv_loaded_module *module)
+{
+    return ref && module && ref->module==module;
+}
+int linuxdrv_callback_uses_provider(const struct linuxdrv_callback_ref *ref,
+    const struct linuxdrv_kbi_provider *provider)
+{
+    uint32_t i;
+    if(!ref || !provider)return 0;
+    for(i=0;i<ref->module->dep_provider_count;i++)
+        if(ref->module->dep_providers[i]==provider)return 1;
+    return 0;
+}
+int linuxdrv_callback_acquire(const void *fn, struct linuxdrv_callback_ref **out)
+{
+    struct linuxdrv_callback_ref *ref;
+    uintptr_t address = (uintptr_t)fn;
+    int error = LINUXDRV_ERR_NOENT;
+    if (out == NULL) return LINUXDRV_ERR_INVAL;
+    *out = NULL;
+    callback_lock();
+    for (ref = callback_registry; ref != NULL; ref = ref->next) {
+        struct linuxdrv_loaded_module *module = ref->module;
+        uintptr_t base = (uintptr_t)module->exec_base;
+        if (address < base || address - base >= module->exec_size) continue;
+        if (ref->closing) { error = LINUXDRV_ERR_BUSY; break; }
+        if (module->e_machine != linuxdrv_host_elf_machine()) {
+            error = LINUXDRV_ERR_NOEXEC; break;
+        }
+        if (ref->references == UINT32_MAX) { error = LINUXDRV_ERR_BUSY; break; }
+        ref->references++;
+        *out = ref;
+        error = 0;
+        break;
+    }
+    callback_unlock();
+    return error;
+}
+int linuxdrv_module_data_span_valid(const void *address,size_t length,int writing)
+{
+    struct linuxdrv_callback_ref *ref;uintptr_t p=(uintptr_t)address,base;size_t size;
+    int valid=0;
+    if(writing!=0 && writing!=1)return 0;
+    if(!length)return 1;
+    if(!address || length>UINTPTR_MAX-p)return 0;
+    callback_lock();
+    for(ref=callback_registry;ref && !valid;ref=ref->next) {
+        const struct linuxdrv_loaded_module *m=ref->module;
+        base=(uintptr_t)m->rw_base;size=m->rw_size;
+        valid=p>=base && p-base<size && length<=size-(p-base);
+        if(!valid && !writing) {
+            base=(uintptr_t)m->ro_base;size=m->ro_size;
+            valid=p>=base && p-base<size && length<=size-(p-base);
+        }
+    }
+    callback_unlock();return valid;
+}
+void linuxdrv_callback_release(struct linuxdrv_callback_ref *ref)
+{
+    if (ref == NULL) return;
+    callback_lock();
+#ifdef _KERNEL
+    KASSERT(ref->references != 0, ("linuxdrv callback lease underflow"));
+#else
+    if (ref->references == 0) abort();
+#endif
+    ref->references--;
+    callback_unlock();
+}
+/* Resource callbacks execute outside the registry lock. Their handles remain
+ * referenced while an explicit destroy races the owning module's unload. */
+struct linuxdrv_cleanup {
+    void (*function)(void *);
+    void *argument;
+    struct linuxdrv_callback_ref *owner;
+    struct linuxdrv_cleanup *next;
+    uintptr_t runner;
+    unsigned references, state; /* registered=0, running=1, done=2 */
+};
+#ifdef _KERNEL
+/* Cleanup admission can originate under a foreign IRQ-saving spin lock.
+ * Native malloc/free are forbidden there, including with M_NOWAIT. */
+#define LDRV_CLEANUP_SLOTS 1024U
+static struct linuxdrv_cleanup cleanup_pool[LDRV_CLEANUP_SLOTS];
+static unsigned char cleanup_pool_used[LDRV_CLEANUP_SLOTS];
+#endif
+static struct linuxdrv_cleanup *cleanup_allocate(void)
+{
+#ifdef _KERNEL
+    unsigned i;struct linuxdrv_cleanup *p=NULL;
+    callback_lock();
+    for(i=0;i<LDRV_CLEANUP_SLOTS;i++)if(!cleanup_pool_used[i]) {
+        cleanup_pool_used[i]=1;p=&cleanup_pool[i];memset(p,0,sizeof(*p));break;
+    }
+    callback_unlock();return p;
+#else
+    return LDRV_ZALLOC(sizeof(struct linuxdrv_cleanup));
+#endif
+}
+static void cleanup_deallocate(struct linuxdrv_cleanup *p)
+{
+#ifdef _KERNEL
+    size_t i=(size_t)(p-cleanup_pool);
+    KASSERT(i<LDRV_CLEANUP_SLOTS,("linuxdrv invalid cleanup pool pointer"));
+    callback_lock();KASSERT(cleanup_pool_used[i],("linuxdrv duplicate cleanup free"));
+    cleanup_pool_used[i]=0;callback_unlock();
+#else
+    LDRV_FREE(p);
+#endif
+}
+static uintptr_t cleanup_thread(void)
+{
+#ifdef _KERNEL
+    return (uintptr_t)curthread;
+#else
+    static _Thread_local unsigned token;
+    return (uintptr_t)&token;
+#endif
+}
+static void cleanup_require(int condition)
+{
+#ifdef _KERNEL
+    KASSERT(condition, ("linuxdrv cleanup lifetime invariant"));
+#else
+    if (!condition) abort();
+#endif
+}
+int linuxdrv_callback_add_cleanup(struct linuxdrv_callback_ref *owner,
+    void (*function)(void *), void *argument, struct linuxdrv_cleanup **out)
+{
+    struct linuxdrv_cleanup *cleanup;
+    if (out == NULL) return LINUXDRV_ERR_INVAL;
+    *out = NULL;
+    if (owner == NULL || function == NULL) return LINUXDRV_ERR_INVAL;
+    cleanup = cleanup_allocate();
+    if (cleanup == NULL) return LINUXDRV_ERR_NOMEM;
+    cleanup->function = function; cleanup->argument = argument;
+    cleanup->owner = owner; cleanup->references = 2; /* caller and owner list */
+    callback_lock();
+    cleanup_require(owner->references != 0);
+    if (owner->closing) {
+        callback_unlock(); cleanup_deallocate(cleanup); return LINUXDRV_ERR_BUSY;
+    }
+    cleanup->next = owner->cleanups;
+    owner->cleanups = cleanup;
+    callback_unlock();
+    *out = cleanup;
+    return 0;
+}
+void linuxdrv_cleanup_get(struct linuxdrv_cleanup *cleanup)
+{
+    callback_lock();
+    cleanup_require(cleanup->references != 0 && cleanup->references != UINT32_MAX);
+    cleanup->references++;
+    callback_unlock();
+}
+void linuxdrv_cleanup_put(struct linuxdrv_cleanup *cleanup)
+{
+    unsigned remaining;
+    if (cleanup == NULL) return;
+    callback_lock();
+    cleanup_require(cleanup->references != 0);
+    remaining = --cleanup->references;
+    callback_unlock();
+    if (remaining == 0) cleanup_deallocate(cleanup);
+}
+void linuxdrv_cleanup_run(struct linuxdrv_cleanup *cleanup)
+{
+    struct linuxdrv_cleanup **link;
+    linuxdrv_cleanup_get(cleanup); /* includes the entire callback/wait */
+    callback_lock();
+    while (cleanup->state == 1) {
+        cleanup_require(cleanup->runner != cleanup_thread());
+        callback_unlock();
+#ifdef _KERNEL
+        pause("ldrvclean", 1);
+#else
+        const struct timespec delay = { 0, 1000000 };
+        (void)nanosleep(&delay, NULL);
+#endif
+        callback_lock();
+    }
+    if (cleanup->state == 2) {
+        callback_unlock(); linuxdrv_cleanup_put(cleanup); return;
+    }
+    cleanup->state = 1; cleanup->runner = cleanup_thread();
+    callback_unlock();
+    cleanup->function(cleanup->argument);
+    callback_lock();
+    cleanup->state = 2;
+    if (cleanup->owner != NULL) {
+        for (link = &cleanup->owner->cleanups; *link != cleanup; link = &(*link)->next) {}
+        *link = cleanup->next;
+        cleanup->owner = NULL;
+        cleanup->references--; /* unlink owner reference; runner keeps it alive */
+    }
+    callback_unlock();
+    linuxdrv_cleanup_put(cleanup);
+}
+
+/* Closing is irreversible until a deliberate reinitialization. A module's exit
+ * may cancel/drain callbacks first; any survivors retain the arena while the
+ * loader reports BUSY. No new callbacks can enter after this barrier. */
+static int callback_close(struct linuxdrv_loaded_module *module)
+{
+    struct linuxdrv_callback_ref *ref;
+    int error = LINUXDRV_ERR_NOENT;
+    callback_lock();
+    for (ref = callback_registry; ref != NULL; ref = ref->next) if (ref->module == module) {
+        ref->closing = 1;
+        error = ref->references ? LINUXDRV_ERR_BUSY : 0;
+        break;
+    }
+    callback_unlock();
+    return error;
+}
+static void callback_reopen(struct linuxdrv_loaded_module *module)
+{
+    struct linuxdrv_callback_ref *ref;
+    callback_lock();
+    for (ref = callback_registry; ref != NULL; ref = ref->next)
+        if (ref->module == module) { ref->closing = 0; break; }
+    callback_unlock();
+}
+static void callback_forget(struct linuxdrv_loaded_module *module)
+{
+    struct linuxdrv_callback_ref **link, *ref = NULL;
+    struct linuxdrv_cleanup *cleanup, *next;
+    callback_lock();
+    for (link = &callback_registry; *link != NULL; link = &(*link)->next)
+        if ((*link)->module == module) { ref = *link; *link = ref->next; break; }
+    cleanup_require(ref != NULL && ref->closing && ref->references == 0);
+    cleanup = ref->cleanups;
+    for (next = cleanup; next != NULL; next = next->next) next->owner = NULL;
+    ref->cleanups = NULL;
+    callback_unlock();
+    for (; cleanup != NULL; cleanup = next) {
+        next = cleanup->next;
+        linuxdrv_cleanup_run(cleanup);
+        linuxdrv_cleanup_put(cleanup); /* detached owner-list reference */
+    }
+    ldrv_params_destroy(ref->parameters);
+#if defined(_KERNEL) && defined(__amd64__)
+    if (ref->ibrs_ops != NULL) ref->ibrs_ops->release();
+#endif
+    LDRV_FREE(ref);
+}
 
 /* Minimal self-contained ELF64 definitions (avoids host header drift). */
 #define LDRV_EI_NIDENT     16
@@ -162,6 +527,14 @@ struct ldrv_kernel_symbol_prel32 {
 #define LDRV_MAX_CTX_SYMBOLS  1024
 #define LDRV_MAX_ALLOW_HASHES   64
 
+#define LDRV_MAX_X86_PROFILE_BYTES (1024U*1024U)
+struct ldrv_x86_profile {
+    char sha256[LINUXDRV_SHA256_HEX_LEN];
+    size_t section_count;
+    struct linuxdrv_x86_section_profile sections[LINUXDRV_MAX_SECTIONS];
+    struct ldrv_x86_profile *next;
+    uint8_t lengths[];
+};
 struct linuxdrv_loader_ctx {
     uint32_t target_page_shift;
     int allow_unsigned;
@@ -172,6 +545,8 @@ struct linuxdrv_loader_ctx {
     char allowed_sha256[LDRV_MAX_ALLOW_HASHES][LINUXDRV_SHA256_HEX_LEN];
     size_t allowed_sha256_count;
     struct linuxdrv_loaded_module *modules;
+    struct ldrv_x86_profile *x86_profiles;
+    size_t x86_profile_bytes;
 };
 
 static size_t
@@ -327,7 +702,35 @@ static uint8_t *
 ldrv_arena_alloc_rw(size_t total_size)
 {
 #ifdef _KERNEL
+#ifdef __amd64__
+    vm_object_t object;
+    vm_offset_t base = KERNBASE;
+    int error;
+
+    /* Linux -mcmodel=kernel objects contain signed absolute 32-bit addresses.
+     * Use the native ELF linker's placement policy, not malloc's direct map.
+     * Start non-executable and restrict each segment after relocation. */
+    object = vm_pager_allocate(OBJT_PHYS, NULL, total_size,
+        VM_PROT_READ | VM_PROT_WRITE, 0, thread0.td_ucred);
+    if (object == NULL)
+        return NULL;
+    error = vm_map_find(kernel_map, object, 0, &base, total_size, 0,
+        VMFS_OPTIMAL_SPACE, VM_PROT_READ | VM_PROT_WRITE, VM_PROT_ALL, 0);
+    if (error != KERN_SUCCESS) {
+        vm_object_deallocate(object);
+        return NULL;
+    }
+    error = vm_map_wire(kernel_map, base, base + total_size,
+        VM_MAP_WIRE_SYSTEM | VM_MAP_WIRE_NOHOLES);
+    if (error != KERN_SUCCESS) {
+        (void)vm_map_remove(kernel_map, base, base + total_size);
+        return NULL;
+    }
+    memset((void *)base, 0, total_size);
+    return (uint8_t *)base;
+#else
     return (uint8_t *)kmem_malloc(total_size, M_WAITOK | M_ZERO);
+#endif
 #else
     /*
      * Hint an address within +256 MiB of our code so direct ADRP/PC32 offsets
@@ -353,8 +756,13 @@ ldrv_arena_free(uint8_t *base, size_t total_size)
     if (base == NULL || total_size == 0)
         return;
 #ifdef _KERNEL
+#ifdef __amd64__
+    (void)vm_map_remove(kernel_map, (vm_offset_t)base,
+        (vm_offset_t)base + total_size);
+#else
     (void)pmap_change_prot(base, total_size, VM_PROT_READ | VM_PROT_WRITE);
     kmem_free(base, total_size);
+#endif
 #else
     (void)munmap(base, total_size);
 #endif
@@ -365,8 +773,14 @@ ldrv_arena_protect_wx(struct linuxdrv_loaded_module *mod)
 {
 #ifdef _KERNEL
     if (mod->exec_size > 0) {
+#ifdef __amd64__
+        int rc = vm_map_protect(kernel_map, (vm_offset_t)mod->exec_base,
+            (vm_offset_t)mod->exec_base + mod->exec_size,
+            VM_PROT_READ | VM_PROT_EXECUTE, 0, VM_MAP_PROTECT_SET_PROT);
+#else
         int rc = pmap_change_prot(mod->exec_base, mod->exec_size,
                                   VM_PROT_READ | VM_PROT_EXECUTE);
+#endif
         if (rc != 0)
             return LINUXDRV_ERR_NOMEM;
 #if defined(__aarch64__)
@@ -374,11 +788,29 @@ ldrv_arena_protect_wx(struct linuxdrv_loaded_module *mod)
 #endif
     }
     if (mod->ro_size > 0) {
+#ifdef __amd64__
+        int rc = vm_map_protect(kernel_map, (vm_offset_t)mod->ro_base,
+            (vm_offset_t)mod->ro_base + mod->ro_size,
+            VM_PROT_READ, 0, VM_MAP_PROTECT_SET_PROT);
+#else
         int rc = pmap_change_prot(mod->ro_base, mod->ro_size,
                                   VM_PROT_READ);
+#endif
         if (rc != 0)
             return LINUXDRV_ERR_NOMEM;
     }
+#ifdef __amd64__
+    /* vm_map_protect can leave an existing NX PTE to be upgraded lazily by
+     * the first instruction fault. Foreign entry/callbacks may run with IRQs
+     * masked, where the trap handler cannot service that fault. Resolve every
+     * wired RX page now, in the normal load context, after sealing W^X. */
+    for (size_t offset = 0; offset < mod->exec_size; offset += PAGE_SIZE) {
+        int rc = vm_fault(kernel_map, (vm_offset_t)mod->exec_base + offset,
+            VM_PROT_READ | VM_PROT_EXECUTE, VM_FAULT_NORMAL, NULL);
+        if (rc != KERN_SUCCESS)
+            return LINUXDRV_ERR_NOMEM;
+    }
+#endif
     return LINUXDRV_OK;
 #else
     if (mod->exec_size > 0) {
@@ -413,8 +845,14 @@ linuxdrv_host_elf_machine(void)
 #endif
 }
 
+/* Foreign ELF callbacks deliberately have signatures outside the host C type
+ * system. Keep the function-type sanitizer off this ABI boundary only. */
+#if defined(__clang__)
+__attribute__((no_sanitize("function")))
+#endif
 uintptr_t
-linuxdrv_call3(const void *fn, uintptr_t a0, uintptr_t a1, uintptr_t a2)
+linuxdrv_call6(const void *fn, uintptr_t a0, uintptr_t a1, uintptr_t a2,
+    uintptr_t a3, uintptr_t a4, uintptr_t a5)
 {
 #if defined(__aarch64__) || defined(__arm64__)
     /*
@@ -426,21 +864,31 @@ linuxdrv_call3(const void *fn, uintptr_t a0, uintptr_t a1, uintptr_t a2)
     register uintptr_t x0 __asm__("x0") = a0;
     register uintptr_t x1 __asm__("x1") = a1;
     register uintptr_t x2 __asm__("x2") = a2;
+    register uintptr_t x3 __asm__("x3") = a3;
+    register uintptr_t x4 __asm__("x4") = a4;
+    register uintptr_t x5 __asm__("x5") = a5;
     register const void *target __asm__("x16") = fn;
     __asm__ volatile(
         "stp x18, x29, [sp, #-16]!\n\t"
         "blr %[target]\n\t"
         "ldp x18, x29, [sp], #16\n\t"
-        : "+r"(x0), "+r"(x1), "+r"(x2), [target] "+r"(target)
+        : "+r"(x0), "+r"(x1), "+r"(x2), "+r"(x3), "+r"(x4), "+r"(x5),
+          [target] "+r"(target)
         :
-        : "x3", "x4", "x5", "x6", "x7", "x8", "x9", "x10", "x11",
+        : "x6", "x7", "x8", "x9", "x10", "x11",
           "x12", "x13", "x14", "x15", "x17", "x30", "cc", "memory");
     return x0;
 #else
-    uintptr_t (*f)(uintptr_t, uintptr_t, uintptr_t) =
-        (uintptr_t (*)(uintptr_t, uintptr_t, uintptr_t))(uintptr_t)fn;
-    return f(a0, a1, a2);
+    uintptr_t (*f)(uintptr_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t) =
+        (uintptr_t (*)(uintptr_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t))(uintptr_t)fn;
+    return f(a0, a1, a2, a3, a4, a5);
 #endif
+}
+
+uintptr_t
+linuxdrv_call3(const void *fn, uintptr_t a0, uintptr_t a1, uintptr_t a2)
+{
+    return linuxdrv_call6(fn, a0, a1, a2, 0, 0, 0);
 }
 
 uintptr_t
@@ -474,31 +922,61 @@ linuxdrv_loader_ctx_create(uint32_t target_page_shift)
     return ctx;
 }
 
-void
+int
 linuxdrv_loader_ctx_destroy(struct linuxdrv_loader_ctx *ctx)
 {
     if (ctx == NULL)
-        return;
+        return LINUXDRV_OK;
     while (ctx->modules != NULL) {
-        struct linuxdrv_loaded_module *m = ctx->modules;
-        uint32_t d;
-        ctx->modules = m->next;
-        if (m->state == LINUXDRV_MOD_LIVE && m->exit_fn != NULL &&
-            m->e_machine == linuxdrv_host_elf_machine()) {
-            (void)linuxdrv_call0((const void *)(uintptr_t)m->exit_fn);
-        }
-        for (d = 0; d < m->dep_module_count; d++) {
-            if (m->dep_modules[d] != NULL && m->dep_modules[d]->refcount > 0)
-                m->dep_modules[d]->refcount--;
-        }
-        for (d = 0; d < m->dep_provider_count; d++) {
-            if (m->dep_providers[d] != NULL && m->dep_providers[d]->active_modules > 0)
-                m->dep_providers[d]->active_modules--;
-        }
-        ldrv_arena_free(m->arena_base, m->arena_size);
-        LDRV_FREE(m);
+        int error = linuxdrv_module_unload(ctx->modules);
+        if (error != LINUXDRV_OK) return error;
+    }
+    while(ctx->x86_profiles) {
+        struct ldrv_x86_profile *p=ctx->x86_profiles;
+        ctx->x86_profiles=p->next;LDRV_FREE(p);
     }
     LDRV_FREE(ctx);
+    return LINUXDRV_OK;
+}
+
+/* Feature import for providers with data images larger than the mirror slot.
+ * Current far-data imports above this size are rejected, never truncated. */
+unsigned linuxdrv_loader_data_mirror_limit(void) { return 512U; }
+unsigned linuxdrv_loader_cpu_family_abi(void) { return 1U; }
+
+int linuxdrv_loader_set_x86_profile(struct linuxdrv_loader_ctx *ctx,const char *sha,
+    const struct linuxdrv_x86_section_profile *sections,size_t count)
+{
+    struct ldrv_x86_profile *p;
+    size_t i,j,total=0,offset=0;
+    char canonical[LINUXDRV_SHA256_HEX_LEN];
+    if(!ctx || !sha || !sections || !count || count>LINUXDRV_MAX_SECTIONS)return LINUXDRV_ERR_INVAL;
+    if(!linuxdrv_loader_is_sha256_allowed(ctx,sha))return LINUXDRV_ERR_PERM;
+    for(i=0;i<64;i++)canonical[i]=(sha[i]>='A' && sha[i]<='F') ? sha[i]+('a'-'A') : sha[i];
+    canonical[64]=0;
+    for(p=ctx->x86_profiles;p;p=p->next)
+        if(!strcmp(p->sha256,canonical))return LINUXDRV_ERR_EXIST;
+    for(i=0;i<count;i++) {
+        const struct linuxdrv_x86_section_profile *s=&sections[i];
+        if(s->section>=LINUXDRV_MAX_SECTIONS || s->reserved || !s->lengths || !s->instruction_count ||
+            s->instruction_count>LDRV_MAX_X86_PROFILE_BYTES-total)return LINUXDRV_ERR_INVAL;
+        for(j=0;j<i;j++)if(sections[j].section==s->section)return LINUXDRV_ERR_INVAL;
+        for(j=0;j<s->instruction_count;j++)if(!s->lengths[j] || s->lengths[j]>15)return LINUXDRV_ERR_INVAL;
+        total+=s->instruction_count;
+    }
+    if(total>LDRV_MAX_X86_PROFILE_BYTES-sizeof(*p) ||
+        ctx->x86_profile_bytes>LDRV_MAX_X86_PROFILE_BYTES-total-sizeof(*p))return LINUXDRV_ERR_NOMEM;
+    p=LDRV_ZALLOC(sizeof(*p)+total);
+    if(!p)return LINUXDRV_ERR_NOMEM;
+    for(i=0;i<64;i++)p->sha256[i]=(sha[i]>='A' && sha[i]<='F') ? sha[i]+('a'-'A') : sha[i];
+    p->section_count=count;
+    for(i=0;i<count;i++) {
+        p->sections[i]=sections[i];p->sections[i].lengths=p->lengths+offset;
+        memcpy(p->lengths+offset,sections[i].lengths,sections[i].instruction_count);
+        offset+=sections[i].instruction_count;
+    }
+    p->next=ctx->x86_profiles;ctx->x86_profiles=p;ctx->x86_profile_bytes+=sizeof(*p)+total;
+    return 0;
 }
 
 void
@@ -585,7 +1063,8 @@ linuxdrv_loader_register_provider(struct linuxdrv_loader_ctx *ctx,
     if (ctx->provider_count >= LINUXDRV_MAX_PROVIDERS)
         return LINUXDRV_ERR_NOMEM;
 
-    prov->active_modules = 0;
+    /* A provider may be shared by inspection contexts. Registration must not
+     * erase references held by a live module in another context. */
     ctx->providers[ctx->provider_count++] = prov;
     return LINUXDRV_OK;
 }
@@ -904,6 +1383,193 @@ ldrv_patch_aarch64_sysregs(struct linuxdrv_loaded_module *mod,
     return LINUXDRV_OK;
 }
 
+/* Profiles are produced off-kernel by a disassembler and admitted against the
+ * immutable input digest. Only instruction boundaries in this metadata may
+ * carry a GS canary translation; immediate/displacement bytes are not scanned
+ * as instructions. Every executable section must be covered exactly once.
+ */
+static int ldrv_x86_prefix(uint8_t b)
+{
+    return (b>=0x40 && b<=0x4f) || b==0xf0 || b==0xf2 || b==0xf3 ||
+        b==0x26 || b==0x2e || b==0x36 || b==0x3e || b==0x64 || b==0x65 || b==0x66 || b==0x67;
+}
+static int ldrv_patch_x86_guard(struct linuxdrv_loader_ctx *ctx,
+    struct linuxdrv_loaded_module *mod,const struct ldrv_elf64_shdr *shdrs,
+    uint8_t **addresses,const uint8_t *raw,unsigned section_count,
+    const struct ldrv_elf64_sym *symbols,size_t symbol_count,const char *strings,size_t string_size,int verify)
+{
+    struct ldrv_x86_profile *p;
+    uintptr_t guard;
+    unsigned i,j,covered=0;
+    int protected=0;
+    for(p=ctx->x86_profiles;p;p=p->next)if(!strcmp(p->sha256,mod->sha256_hex))break;
+    if(mod->e_machine!=LINUXDRV_EM_X86_64)return p ? LINUXDRV_ERR_NOEXEC : 0;
+    if(!p) {
+        if(!verify)return 0;
+        for(i=0;i<symbol_count;i++)if(symbols[i].st_shndx==0) {
+            if(symbols[i].st_name>=string_size)return LINUXDRV_ERR_NOEXEC;
+            if(!strcmp(strings+symbols[i].st_name,"__stack_chk_fail"))protected=1;
+        }
+        return protected ? LINUXDRV_ERR_NOEXEC : 0;
+    }
+#ifdef _KERNEL
+    extern long __stack_chk_guard[];
+    guard=(uintptr_t)&__stack_chk_guard[0];
+    if(!__stack_chk_guard[0])return LINUXDRV_ERR_PERM;
+#else
+    /* Host tests verify projection only and never execute this kernel address. */
+    guard=(uintptr_t)0xffffffff81234560ULL;
+#endif
+    if((uintptr_t)(int64_t)(int32_t)guard!=guard)return LINUXDRV_ERR_RANGE;
+    for(i=0;i<section_count;i++) {
+        const struct linuxdrv_x86_section_profile *profile=NULL;
+        size_t offset=0;
+        if(!(shdrs[i].sh_flags&LDRV_SHF_EXECINSTR) || !shdrs[i].sh_size)continue;
+        if(!addresses[i] || shdrs[i].sh_type==LDRV_SHT_NOBITS)return LINUXDRV_ERR_NOEXEC;
+        for(j=0;j<p->section_count;j++)if(p->sections[j].section==i)profile=&p->sections[j];
+        if(!profile)return LINUXDRV_ERR_NOEXEC;
+        covered++;
+        for(j=0;j<profile->instruction_count;j++) {
+            size_t n=profile->lengths[j],k=0;
+            const uint8_t *original;
+            uint8_t *mapped;
+            int gs=0,fs=0;
+            uint32_t displacement;
+            if(offset>shdrs[i].sh_size || n>shdrs[i].sh_size-offset)return LINUXDRV_ERR_NOEXEC;
+            original=raw+shdrs[i].sh_offset+offset;mapped=addresses[i]+offset;
+            while(k<n && ldrv_x86_prefix(original[k])) {
+                if(original[k]==0x65)gs=1;
+                if(original[k]==0x64)fs=1;
+                k++;
+            }
+            if(k==n || fs)return LINUXDRV_ERR_NOEXEC;
+            if(gs) {
+                /* mov/sub/xor r64, GS:[absolute 0x28], including R8-R15. */
+                if(n!=9 || original[0]!=0x65 || (original[1]!=0x48 && original[1]!=0x4c) ||
+                    (original[2]!=0x8b && original[2]!=0x2b && original[2]!=0x33) ||
+                    (original[3]&0xc7)!=0x04 || original[4]!=0x25 ||
+                    original[5]!=0x28 || original[6] || original[7] || original[8])return LINUXDRV_ERR_NOEXEC;
+                if(verify) {
+                    memcpy(&displacement,mapped+5,4);
+                    if(mapped[0]!=0x2e || memcmp(mapped+1,original+1,4) ||
+                        (uintptr_t)(int64_t)(int32_t)displacement!=guard)return LINUXDRV_ERR_NOEXEC;
+                }else {
+                    /* In long mode CS does not alter this data address.
+                     * Preserve instruction length, register and operation. */
+                    mapped[0]=0x2e;displacement=(uint32_t)guard;memcpy(mapped+5,&displacement,4);
+                    mod->sysreg_patch_count++;
+                }
+            }
+            offset+=n;
+        }
+        if(offset!=shdrs[i].sh_size)return LINUXDRV_ERR_NOEXEC;
+    }
+    return covered==p->section_count ? 0 : LINUXDRV_ERR_NOEXEC;
+}
+
+/* Compiler branch/entry bindings require a real kernel mitigation lease.
+ * An older kernel or a disabled/unsupported hardware policy is a refusal, not
+ * an emulated mitigation. Profile registration remains independently required.
+ */
+static void ldrv_ibrs_release(const struct x86_ibrs_lease_ops *ops)
+{
+#if defined(_KERNEL) && defined(__amd64__)
+    if(ops)ops->release();
+#else
+    (void)ops;
+#endif
+}
+static int ldrv_ibrs_acquire(struct linuxdrv_loader_ctx *ctx,
+    const struct linuxdrv_loaded_module *mod,const struct ldrv_elf64_sym *symbols,
+    size_t count,const char *strings,size_t string_size,
+    const struct x86_ibrs_lease_ops **result)
+{
+    struct ldrv_x86_profile *profile;
+    size_t i;int needed=0;
+    *result=NULL;
+    if(mod->e_machine!=LINUXDRV_EM_X86_64)return 0;
+    for(i=0;i<count;i++)if(!symbols[i].st_shndx) {
+        const char *name;
+        if(symbols[i].st_name>=string_size)return LINUXDRV_ERR_NOEXEC;
+        name=strings+symbols[i].st_name;
+        if(!strcmp(name,"__fentry__") || !strcmp(name,"__x86_return_thunk") ||
+            !strncmp(name,"__x86_indirect_thunk_",21))needed=1;
+    }
+    if(!needed)return 0;
+    for(profile=ctx->x86_profiles;profile;profile=profile->next)
+        if(!strcmp(profile->sha256,mod->sha256_hex))break;
+    if(!profile)return LINUXDRV_ERR_NOEXEC;
+#if defined(_KERNEL) && defined(__amd64__)
+    if(rcr4()&CR4_CET)return LINUXDRV_ERR_NOSYS; /* Kernel CET is a separate profile. */
+    const struct x86_ibrs_lease_ops *ops=(const void *)linker_file_lookup_symbol(
+        linker_kernel_file,"x86_ibrs_lease_ops",0);
+    if(!ops || ops->magic!=X86_IBRS_LEASE_MAGIC || ops->version!=X86_IBRS_LEASE_VERSION ||
+        ops->size!=sizeof(*ops) || ops->reserved || !ops->acquire || !ops->release)
+        return LINUXDRV_ERR_NOSYS;
+    if(ops->acquire())return LINUXDRV_ERR_PERM;
+    *result=ops;return 0;
+#else
+    return LINUXDRV_ERR_NOSYS;
+#endif
+}
+
+/* ktime_get_raw must never fall back to an NTP-adjusted uptime. */
+static int ldrv_rawclock_require(const struct ldrv_elf64_sym *symbols,size_t count,
+    const char *strings,size_t length)
+{
+    size_t i;int needed=0;
+    for(i=0;i<count;i++)if(!symbols[i].st_shndx) {
+        size_t offset=symbols[i].st_name;
+        if(offset>=length || !memchr(strings+offset,0,length-offset))return LINUXDRV_ERR_NOEXEC;
+        if(!strcmp(strings+offset,"ktime_get_raw"))needed=1;
+    }
+    if(!needed)return 0;
+#ifdef _KERNEL
+    const struct tc_rawclock_ops *ops=(const void *)linker_file_lookup_symbol(
+        linker_kernel_file,"tc_rawclock_ops",0);
+    if(ops && ops->magic==TC_RAWCLOCK_MAGIC && ops->version==TC_RAWCLOCK_VERSION &&
+        ops->size==sizeof(*ops) && ops->flags==TC_RAWCLOCK_THREAD_IRQ && ops->read_ns && ops->sample)return 0;
+#endif
+    return LINUXDRV_ERR_NOSYS;
+}
+
+/* IRQ control requires both the drain and original-ithread replay APIs. */
+static int ldrv_irq_barrier_require(struct linuxdrv_loader_ctx *ctx,
+    const struct ldrv_elf64_sym *symbols,size_t count,
+    const char *strings,size_t length)
+{
+    size_t i;int needed=0;
+    for(i=0;i<count;i++)if(!symbols[i].st_shndx) {
+        size_t offset=symbols[i].st_name;
+        const char *name;
+        if(offset>=length || !memchr(strings+offset,0,length-offset))return LINUXDRV_ERR_NOEXEC;
+        name=strings+offset;
+        if(!strcmp(name,"synchronize_irq") || !strcmp(name,"disable_irq") || !strcmp(name,"enable_irq")) {
+            const struct linuxdrv_symbol *binding=linuxdrv_loader_lookup_symbol(ctx,name);
+            if(!binding || !binding->addr || !binding->is_func || !binding->crc)return LINUXDRV_ERR_NOSYS;
+            needed|=!strcmp(name,"synchronize_irq") ? 1 : 3;
+        }
+    }
+    if(!needed)return 0;
+#ifdef _KERNEL
+    const struct intr_barrier_ops *ops=(const void *)linker_file_lookup_symbol(
+        linker_kernel_file,"intr_barrier_ops",0);
+    if(!ops || ops->magic!=INTR_BARRIER_MAGIC || ops->version!=INTR_BARRIER_VERSION ||
+        ops->size!=sizeof(*ops) || ops->flags!=INTR_BARRIER_FILTER_ITHREAD || !ops->synchronize)
+        return LINUXDRV_ERR_NOSYS;
+    if(needed&2) {
+        const struct intr_replay_ops *replay=(const void *)linker_file_lookup_symbol(
+            linker_kernel_file,"intr_replay_ops",0);
+        if(!replay || replay->magic!=INTR_REPLAY_MAGIC || replay->version!=INTR_REPLAY_VERSION ||
+            replay->size!=sizeof(*replay) || replay->flags!=INTR_REPLAY_EXCLUSIVE_THREADED || !replay->schedule)
+            return LINUXDRV_ERR_NOSYS;
+    }
+    return 0;
+#else
+    return LINUXDRV_ERR_NOSYS;
+#endif
+}
+
 /* ---------------- ELF64 Relocation Application ---------------- */
 
 static int
@@ -1170,7 +1836,22 @@ struct ldrv_ext_slot {
     uintptr_t plt_addr;
     uint8_t ready;
     uint8_t is_func;
+    uint8_t cpu_family_view;
 };
+
+/* The short native CPU prefix is not an emulated Linux cpuinfo object.
+ * Its only admitted consumer is cmpb $3,boot_cpu_data.x86(%rip). The trailing
+ * immediate means RIP=P+5, so addend -4 accesses byte 1. No address-forming,
+ * stores, or other field reads belong to this profile. Not a code sandbox. */
+static int ldrv_cpu_family_relocation(uint16_t machine,uint32_t type,int64_t addend,
+    const struct ldrv_elf64_shdr *section,uint64_t offset,const uint8_t *place)
+{
+    return machine==LINUXDRV_EM_X86_64 && type==2 && addend==-4 &&
+        section->sh_type==LDRV_SHT_PROGBITS && (section->sh_flags&LDRV_SHF_EXECINSTR) &&
+        !(section->sh_flags&LDRV_SHF_WRITE) && offset>=2 &&
+        offset<section->sh_size && section->sh_size-offset>4 &&
+        place[-2]==0x80 && place[-1]==0x3d && place[4]==3;
+}
 
 int
 linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
@@ -1195,15 +1876,18 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
     size_t sec_offs[LINUXDRV_MAX_SECTIONS];
     uint8_t sec_seg[LINUXDRV_MAX_SECTIONS]; /* 0=none, 1=exec, 2=ro, 3=rw */
     struct ldrv_ext_slot *ext_slots = NULL;
+    struct ldrv_param_binding param_bindings[4] = {{0}};
+    struct ldrv_parameters *parameters = NULL;
+    const struct x86_ibrs_lease_ops *ibrs_ops = NULL;
     size_t page_sz, exec_raw = 0, ro_raw = 0, rw_raw = 0;
     size_t undef_max = 0, plt_area_off = 0, mirror_area_off = 0;
     size_t task_shim_off = 0, fallback_mod_off = 0;
     int this_mod_sec = -1, ksym_sec = -1, ksym_gpl_sec = -1;
-    int kcrc_sec = -1, kcrc_gpl_sec = -1;
+    int kcrc_sec = -1, kcrc_gpl_sec = -1, versions_sec = -1;
+    int parameter_sec = -1;
     uint16_t i;
     int rc = LINUXDRV_OK;
 
-    (void)uargs;
     if (out_mod != NULL)
         *out_mod = NULL;
     if (ctx == NULL || elf_bytes == NULL || elf_len < sizeof(eh))
@@ -1286,6 +1970,14 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
             kcrc_sec = (int)i;
         } else if (strcmp(sname, "__kcrctab_gpl") == 0) {
             kcrc_gpl_sec = (int)i;
+        } else if (strcmp(sname, "__versions") == 0) {
+            versions_sec = (int)i;
+        } else if (strcmp(sname, "__param") == 0) {
+            if(parameter_sec>=0 || shdrs[i].sh_type!=LDRV_SHT_PROGBITS ||
+                !(shdrs[i].sh_flags&LDRV_SHF_ALLOC)) {
+                LDRV_FREE(mod);return LINUXDRV_ERR_NOEXEC;
+            }
+            parameter_sec=(int)i;
         }
     }
 
@@ -1424,6 +2116,10 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
         return LINUXDRV_ERR_NOMEM;
     }
 
+    rc=ldrv_patch_x86_guard(ctx,mod,shdrs,sec_addrs,raw,eh.e_shnum,
+        syms,sym_count,strtab,strtab_len,0);
+    if(rc)goto fail;
+
     /* Apply all SHT_RELA relocation sections targeting allocated sections. */
     for (i = 0; i < eh.e_shnum; i++) {
         const struct ldrv_elf64_rela *relas;
@@ -1486,6 +2182,53 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
                             rc = LINUXDRV_ERR_PERM;
                             goto fail;
                         }
+                        if ((prov_owner && prov_owner->required_machine &&
+                            prov_owner->required_machine != eh.e_machine) ||
+                            (ksym->required_machine &&
+                            ksym->required_machine != eh.e_machine)) {
+                            rc = LINUXDRV_ERR_NOEXEC;
+                            goto fail;
+                        }
+                        /* A versioned provider accesses Linux structures by a
+                         * measured ABI. Its genksyms CRC must match, even when
+                         * an unversioned prototype provider would accept the
+                         * symbol name. Never guess a PCI/ALSA object layout. */
+                        if (ksym->crc != 0) {
+                            const uint8_t *versions;
+                            size_t n, length;
+                            int found = 0;
+                            if (versions_sec < 0 ||
+                                (flags & LINUXDRV_INIT_IGNORE_MODVERSIONS) != 0) {
+                                rc = LINUXDRV_ERR_NOEXEC;
+                                goto fail;
+                            }
+                            length = (size_t)shdrs[versions_sec].sh_size;
+                            if (length % 64 != 0 ||
+                                shdrs[versions_sec].sh_type == LDRV_SHT_NOBITS) {
+                                rc = LINUXDRV_ERR_NOEXEC;
+                                goto fail;
+                            }
+                            versions = raw + shdrs[versions_sec].sh_offset;
+                            for (n = 0; n < length; n += 64) {
+                                uint64_t crc;
+                                const char *version_name = (const char *)versions + n + 8;
+                                if (memchr(version_name, 0, 56) == NULL) {
+                                    rc = LINUXDRV_ERR_NOEXEC;
+                                    goto fail;
+                                }
+                                if (strcmp(version_name, sname) != 0) continue;
+                                memcpy(&crc, versions + n, sizeof(crc));
+                                if (found || crc != ksym->crc) {
+                                    rc = LINUXDRV_ERR_NOEXEC;
+                                    goto fail;
+                                }
+                                found = 1;
+                            }
+                            if (!found) {
+                                rc = LINUXDRV_ERR_NOEXEC;
+                                goto fail;
+                            }
+                        }
                         if (m_owner != NULL && m_owner != mod) {
                             uint32_t d, seen = 0;
                             for (d = 0; d < mod->dep_module_count; d++) {
@@ -1508,6 +2251,13 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
                             if (!seen && mod->dep_provider_count < LINUXDRV_MAX_PROVIDERS)
                                 mod->dep_providers[mod->dep_provider_count++] = prov_owner;
                         }
+                        if (!strcmp(sname,"boot_cpu_data") && ksym->data_size==2) {
+                            if(ksym->is_func || ksym->crc!=LDRV_ABI_CRC_boot_cpu_data ||
+                                ksym->required_machine!=LINUXDRV_EM_X86_64) {
+                                rc=LINUXDRV_ERR_NOEXEC;goto fail;
+                            }
+                            ext_slots[sym_idx].cpu_family_view=1;
+                        }
                         ext_slots[sym_idx].is_func = ksym->is_func;
                         if (ksym->is_func) {
                             uint8_t *plt_slot = mod->exec_base + plt_area_off +
@@ -1528,6 +2278,12 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
                         } else {
                             int64_t dist = (int64_t)ksym->addr - (int64_t)(uintptr_t)mod->arena_base;
                             if (dist < -0x70000000LL || dist > 0x70000000LL) {
+                                /* A truncated data object changes its ABI. Refuse
+                                 * large far imports before reading their source. */
+                                if (ksym->data_size > 512U) {
+                                    rc = LINUXDRV_ERR_NOEXEC;
+                                    goto fail;
+                                }
                                 uint8_t *mslot = mod->rw_base + mirror_area_off +
                                                  ((size_t)mod->data_mirror_count * 528U) +
                                                  (size_t)(ksym->addr & 0xfULL);
@@ -1542,8 +2298,15 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
                                 ext_slots[sym_idx].resolved_addr = ksym->addr;
                             }
                         }
+                        rc=ldrv_param_bind(param_bindings,ksym,ext_slots[sym_idx].resolved_addr);
+                        if(rc)goto fail;
                         ext_slots[sym_idx].ready = 1;
                     }
+                }
+                if(ext_slots[sym_idx].cpu_family_view &&
+                    !ldrv_cpu_family_relocation(eh.e_machine,rtype,addend,
+                        &shdrs[target_sec],relas[r].r_offset,place)) {
+                    rc=LINUXDRV_ERR_NOEXEC;goto fail;
                 }
                 S = (uint64_t)ext_slots[sym_idx].resolved_addr;
                 plt_addr = ext_slots[sym_idx].plt_addr;
@@ -1569,6 +2332,30 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
     if (mod->unresolved_count > 0) {
         rc = LINUXDRV_ERR_NOENT;
         goto fail;
+    }
+
+    /* Recheck final code and the actual address, catching overlapping
+     * relocations that alter the admitted comparison or its displacement. */
+    for(i=0;i<eh.e_shnum;i++) {
+        const struct ldrv_elf64_rela *entries;size_t count,j;uint32_t target;
+        if(shdrs[i].sh_type!=LDRV_SHT_RELA)continue;
+        target=shdrs[i].sh_info;
+        if(target>=eh.e_shnum || !sec_addrs[target])continue;
+        entries=(const struct ldrv_elf64_rela *)(raw+shdrs[i].sh_offset);
+        count=(size_t)shdrs[i].sh_size/sizeof(*entries);
+        for(j=0;j<count;j++) {
+            uint32_t index=(uint32_t)(entries[j].r_info>>32);uint8_t *p;int32_t displacement;
+            if(!ext_slots[index].cpu_family_view)continue;
+            p=sec_addrs[target]+entries[j].r_offset;
+            if(!ldrv_cpu_family_relocation(eh.e_machine,(uint32_t)entries[j].r_info,
+                entries[j].r_addend,&shdrs[target],entries[j].r_offset,p)) {
+                rc=LINUXDRV_ERR_NOEXEC;goto fail;
+            }
+            memcpy(&displacement,p,sizeof(displacement));
+            if((uintptr_t)p+5+(uintptr_t)(intptr_t)displacement!=ext_slots[index].resolved_addr+1) {
+                rc=LINUXDRV_ERR_NOEXEC;goto fail;
+            }
+        }
     }
 
     /* Patch AArch64 privileged system-register reads in executable sections. */
@@ -1627,6 +2414,7 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
             uint8_t is_fn = (val_addr >= (uintptr_t)mod->exec_base &&
                              val_addr < (uintptr_t)(mod->exec_base + mod->exec_size)) ? 1U : 0U;
             struct linuxdrv_symbol *dst = &mod->exports[mod->export_count++];
+            dst->required_machine = mod->e_machine;
             dst->name = exp_name;
             dst->addr = val_addr;
             dst->crc = (crcs != NULL) ? crcs[e] : 0U;
@@ -1635,6 +2423,23 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
             dst->data_size = 64U;
         }
     }
+
+    /* Relocations must not overwrite a guard binding after it was checked. */
+    rc=ldrv_patch_x86_guard(ctx,mod,shdrs,sec_addrs,raw,eh.e_shnum,
+        syms,sym_count,strtab,strtab_len,1);
+    if(rc)goto fail;
+
+    rc=ldrv_irq_barrier_require(ctx,syms,sym_count,strtab,strtab_len);
+    if(rc)goto fail;
+    rc=ldrv_rawclock_require(syms,sym_count,strtab,strtab_len);
+    if(rc)goto fail;
+    rc=ldrv_ibrs_acquire(ctx,mod,syms,sym_count,strtab,strtab_len,&ibrs_ops);
+    if(rc)goto fail;
+
+    rc=ldrv_params_prepare(mod,parameter_sec<0 ? NULL : sec_addrs[parameter_sec],
+        parameter_sec<0 ? 0 : (size_t)shdrs[parameter_sec].sh_size,
+        uargs,param_bindings,&parameters);
+    if(rc)goto fail;
 
     /* Enforce strict W^X page permissions and synchronize I-cache before execution. */
     rc = ldrv_arena_protect_wx(mod);
@@ -1645,10 +2450,17 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
     ext_slots = NULL;
 
     if ((flags & LINUXDRV_LOAD_DRY_RUN) != 0) {
+        ldrv_params_destroy(parameters);
+        ldrv_ibrs_release(ibrs_ops);
         ldrv_arena_free(mod->arena_base, mod->arena_size);
         LDRV_FREE(mod);
         return LINUXDRV_OK;
     }
+
+    rc = callback_register(mod,ibrs_ops,parameters);
+    if (rc != 0) goto fail;
+    parameters=NULL;
+    ibrs_ops=NULL; /* callback registry owns the lease through final cleanup */
 
     /* Acquire refcounts on provider modules and exported .ko dependencies now that load succeeded. */
     {
@@ -1667,6 +2479,8 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
     return LINUXDRV_OK;
 
 fail:
+    ldrv_params_destroy(parameters);
+    ldrv_ibrs_release(ibrs_ops);
     if (ext_slots != NULL)
         LDRV_FREE(ext_slots);
     if (mod != NULL) {
@@ -1700,9 +2514,23 @@ linuxdrv_module_init_run(struct linuxdrv_loaded_module *mod)
         return LINUXDRV_ERR_INVAL;
     if (mod->state == LINUXDRV_MOD_LIVE)
         return LINUXDRV_ERR_EXIST;
+    if (mod->state != LINUXDRV_MOD_RELOCATED)
+        return LINUXDRV_ERR_BUSY;
     if (mod->e_machine != linuxdrv_host_elf_machine())
         return LINUXDRV_ERR_NOEXEC;
 
+    callback_reopen(mod);
+    {
+        struct linuxdrv_callback_ref *ref;
+        struct ldrv_parameters *parameters=NULL;
+        callback_lock();
+        for(ref=callback_registry;ref;ref=ref->next)if(ref->module==mod) {
+            parameters=ref->parameters;break;
+        }
+        callback_unlock();
+        rc=ldrv_params_apply(parameters,mod->modinfo.name);
+        if(rc)return rc;
+    }
     if (mod->init_fn == NULL) {
         /* Pure helper modules (e.g. drm_shmem_helper.ko, drm_dma_helper.ko) have no init_module. */
         mod->state = LINUXDRV_MOD_LIVE;
@@ -1715,15 +2543,52 @@ linuxdrv_module_init_run(struct linuxdrv_loaded_module *mod)
     return rc;
 }
 
-void
+static int module_prepare_unload(struct linuxdrv_loaded_module *mod)
+{
+    struct linuxdrv_kbi_provider *ordered[LINUXDRV_MAX_PROVIDERS];
+    int priorities[LINUXDRV_MAX_PROVIDERS];
+    uint32_t i,j;
+    /* Stable ordering keeps existing equal-priority behavior. Native child
+     * buses can quiesce before a Core provider retires their parent images. */
+    if(mod->dep_provider_count>LINUXDRV_MAX_PROVIDERS)return LINUXDRV_ERR_INVAL;
+    for(i=0;i<mod->dep_provider_count;i++) {
+        struct linuxdrv_kbi_provider *p=mod->dep_providers[i];
+        int priority=unload_priority(p);
+        for(j=i;j && priorities[j-1]<priority;j--) {
+            priorities[j]=priorities[j-1];ordered[j]=ordered[j-1];
+        }
+        priorities[j]=priority;ordered[j]=p;
+    }
+    for (i = 0; i < mod->dep_provider_count; i++) {
+        struct linuxdrv_kbi_provider *p = ordered[i];
+        if (p->prepare_unload) {
+            int error = p->prepare_unload(mod);
+            if (error) return error;
+        }
+    }
+    return 0;
+}
+
+int
 linuxdrv_module_exit_run(struct linuxdrv_loaded_module *mod)
 {
-    if (mod == NULL || mod->state != LINUXDRV_MOD_LIVE)
-        return;
+    int error;
+    if (mod == NULL) return LINUXDRV_ERR_INVAL;
+    if (mod->state == LINUXDRV_MOD_UNLOADING) {
+        int error = callback_close(mod);
+        if (error == 0) mod->state = LINUXDRV_MOD_RELOCATED;
+        return error;
+    }
+    if (mod->state != LINUXDRV_MOD_LIVE) return LINUXDRV_ERR_INVAL;
+    error = module_prepare_unload(mod);
+    if (error != 0) return error;
     mod->state = LINUXDRV_MOD_UNLOADING;
     if (mod->exit_fn != NULL && mod->e_machine == linuxdrv_host_elf_machine())
         (void)linuxdrv_call0((const void *)(uintptr_t)mod->exit_fn);
+    if (callback_close(mod) != 0)
+        return LINUXDRV_ERR_BUSY;
     mod->state = LINUXDRV_MOD_RELOCATED;
+    return LINUXDRV_OK;
 }
 
 int
@@ -1731,6 +2596,7 @@ linuxdrv_module_unload(struct linuxdrv_loaded_module *mod)
 {
     struct linuxdrv_loader_ctx *ctx;
     struct linuxdrv_loaded_module **pp;
+    int exited = 0;
 
     if (mod == NULL || mod->ctx == NULL)
         return LINUXDRV_ERR_INVAL;
@@ -1738,8 +2604,28 @@ linuxdrv_module_unload(struct linuxdrv_loaded_module *mod)
         return LINUXDRV_ERR_BUSY;
 
     ctx = mod->ctx;
-    if (mod->state == LINUXDRV_MOD_LIVE)
-        linuxdrv_module_exit_run(mod);
+    if (mod->state == LINUXDRV_MOD_LIVE) {
+        int error = linuxdrv_module_exit_run(mod);
+        if (error) return error;
+        exited = 1;
+    }
+
+    if (!exited && mod->state == LINUXDRV_MOD_RELOCATED) {
+        /* A failed initializer may already have registered native resources.
+         * Providers must be able to refuse or detach them before code is freed.
+         * The foreign exit function is not called after failed initialization. */
+        int error = module_prepare_unload(mod);
+        if (error != 0) return error;
+    }
+
+    /* Also covers failed initialization and a previous exit with callbacks
+     * still draining. Never invoke exit twice and never free their code. */
+    {
+        int error;
+        mod->state = LINUXDRV_MOD_UNLOADING;
+        error = callback_close(mod);
+        if (error != 0) return error;
+    }
 
     for (pp = &ctx->modules; *pp != NULL; pp = &(*pp)->next) {
         if (*pp == mod) {
@@ -1747,6 +2633,7 @@ linuxdrv_module_unload(struct linuxdrv_loaded_module *mod)
             break;
         }
     }
+    callback_forget(mod);
     {
         uint32_t d;
         for (d = 0; d < mod->dep_module_count; d++) {

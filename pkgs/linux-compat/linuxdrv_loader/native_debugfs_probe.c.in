@@ -1,0 +1,63 @@
+/*- SPDX-License-Identifier: BSD-2-Clause
+ * Manual relocated Linux ELF filesystem client. No hardware capture.
+ */
+#include <sys/param.h>
+#include <sys/systm.h>
+#include <sys/kernel.h>
+#include <sys/module.h>
+#include <compat/linuxkpi/include/linuxdrv_debugfs.h>
+static struct linuxdrv_loader_ctx *ctx;
+static struct linuxdrv_loaded_module *module;
+static unsigned baseline,exits;
+static int failure_mode;
+static int fixture_debugfs_mode(void) { return failure_mode; }
+static void fixture_debugfs_exit(void) { exits++; }
+static int finish(void)
+{
+    int error;
+    if(module) { error=linuxdrv_module_unload(module);if(error)return EBUSY;module=NULL; }
+    if(ctx) { error=linuxdrv_loader_ctx_destroy(ctx);if(error)return EBUSY;ctx=NULL; }
+    return linuxdrv_debugfs_entry_count() || linuxdrv_debugfs_owner_count() || linuxdrv_debugfs_file_count() ||
+        linuxdrv_memory_allocation_count()!=baseline ? EIO : 0;
+}
+static int modevent(module_t mod __unused,int event,void *arg __unused)
+{
+    char digest[65];int permitted=0,error,cleanup;
+    struct linuxdrv_symbol helpers[]={
+        {"fixture_debugfs_mode",(uintptr_t)(const void *)&fixture_debugfs_mode,0x6b790009,1,0,0,LINUXDRV_EM_X86_64},
+        {"fixture_debugfs_exit",(uintptr_t)(const void *)&fixture_debugfs_exit,0x6b79000a,1,0,0,LINUXDRV_EM_X86_64}
+    };
+    if(event==MOD_UNLOAD) {
+        error=finish();if(!error && exits!=1)error=EIO;
+        if(!error)printf("NATIVE_DEBUGFS_ELF_PREPARE_BEFORE_EXIT_TOMBSTONE_AND_OWNER_CLEANUP_PASS\n");return error;
+    }
+    if(event!=MOD_LOAD)return EOPNOTSUPP;
+    TUNABLE_INT_FETCH("linuxdrv.debugfs_test",&permitted);
+    TUNABLE_INT_FETCH("debug.linuxdrv.debugfs_fail_init",&failure_mode);
+    if(permitted!=1 || failure_mode<0 || failure_mode>1 || (failure_mode && vm_guest==VM_GUEST_NO))return EPERM;
+    baseline=linuxdrv_memory_allocation_count();exits=0;
+    ctx=linuxdrv_loader_ctx_create(PAGE_SHIFT);if(!ctx)return ENOMEM;
+    linuxdrv_sha256_hex(native_fixture,sizeof(native_fixture),digest);
+    error=linuxdrv_loader_allow_sha256(ctx,digest);
+    if(!error)error=linuxdrv_core_register_kbi(ctx);
+    if(!error)error=linuxdrv_debugfs_register_kbi(ctx);
+    if(!error)error=linuxdrv_loader_register_symbols(ctx,helpers,2);
+    if(!error)error=linuxdrv_elf_load_buffer(ctx,native_fixture,sizeof(native_fixture),"",0,&module);
+    if(!error)error=linuxdrv_module_init_run(module);
+    if(error || failure_mode) {
+        int expected=failure_mode && error==-5;
+        cleanup=finish();if(cleanup)return cleanup;
+        if(expected && !exits)printf("NATIVE_DEBUGFS_FAILED_ELF_INIT_CLEANUP_WITHOUT_FOREIGN_EXIT_PASS\n");
+        return EIO;
+    }
+    if(linuxdrv_debugfs_entry_count()!=2 || linuxdrv_debugfs_owner_count()!=1) {
+        cleanup=finish();return cleanup ? cleanup : EIO;
+    }
+    printf("linuxdrv_debugfs_test: relocated Linux file ready at ldrvdebugfs:/t2fs/buffer_struct\n");return 0;
+}
+static moduledata_t data={"linuxdrv_debugfs_test",modevent,NULL};
+DECLARE_MODULE(linuxdrv_debugfs_test,data,SI_SUB_KLD,SI_ORDER_ANY);
+MODULE_VERSION(linuxdrv_debugfs_test,1);
+MODULE_DEPEND(linuxdrv_debugfs_test,ldrvdebugfs,1,1,1);
+MODULE_DEPEND(linuxdrv_debugfs_test,linuxdrv_loader,3,3,3);
+MODULE_DEPEND(linuxdrv_debugfs_test,linuxdrv_core,4,4,4);

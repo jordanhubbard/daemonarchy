@@ -47,3 +47,60 @@ All composable KBI facet targets live in `pkgs/kernel/linuxdrv/BUILD.bazel` and 
 2. **FreeBSD 16 `_KERNEL` `amd64` + `arm64` `-Werror` compilation:** All five `linuxdrv_*.ko` kernel modules (`linuxdrv_loader`, `linuxdrv_core`, `linuxdrv_platform_of`, `linuxdrv_drm`, `linuxdrv_rpi_fw`) and `linux_common.ko` compile and link cleanly against `//pkgs/kernel/core` + `linuxkpi` + `linuxkpi_video` with `-nostdinc -Werror`.
 3. **Unmodified upstream `.ko` relocation, refcounting & live execution (`//pkgs/kernel/linuxdrv/loader/...`):** `linuxdrv_elf_loader_test` and `rpi_videocore_binary_test` verify fail-closed SHA-256 & `16k_pages` gates, provider/module `EBUSY` refcounting, zero-unresolved-symbol relocation of unmodified `drm_shmem_helper.ko`, `drm_dma_helper.ko`, `v3d.ko` (2,394 relocs), and `vc4.ko` (8,256 relocs), live AArch64 execution of `init_module` / `probe` / Mesa UAPI `DRM_IOCTL_VERSION` + `DRM_IOCTL_GET_CAP` + `DRM_IOCTL_V3D_GET_PARAM` / `remove` / `cleanup_module`, and clean provider teardown.
 4. **Physical Daemonarchy hardware qualification:** Bare-metal acceptance on Raspberry Pi 4 & Pi 5 (`vc4.ko` + `v3d.ko` replacing `efifb` + `llvmpipe`), MacBookPro16,1 (`brcmfmac` / T2), and desktop GPU/Wi-Fi gap hardware before claiming production hardware support.
+
+## T2 PCI and ALSA implementation work, 2026-12-25
+
+The amd64 binary PCI and sound(4) PCM adapters now have a scoped native build
+and sanitizer result. The unmodified Linux T2 binary still fails its dry load;
+core placeholders, missing USB/DMA interfaces and the running host's older
+`linux_common` block hardware initialization. See the [T2 implementation and
+acceptance record](t2-linux-compatibility.md) for exact limits and the broader
+transport/USB/audio replacement authorized by the operator. Earlier Pi results
+above do not qualify this T2 work.
+
+## Owned PCI and coherent-DMA user mappings, 2026-12-27
+
+The manual amd64 `linuxdrv_vm.ko` facet (`//pkgs/kernel/linuxdrv:kbi_vm`)
+provides the measured Linux 6.12.6 `vm_iomap_memory` and `dma_mmap_attrs`
+interfaces. It depends on Loader 3, Core 4 and PCI 8, with strong imports for
+new ownership and pager APIs. The previous Core `dma_mmap_attrs` placeholder
+is removed. This facet and its native process fixtures remain unpackaged.
+
+A native frontend binds the device, foreign callback and argument after
+successful driver initialization. Each request receives a transient, private
+176-byte Linux VMA image with logical start zero, the requested length and
+page offset. Only its invoking thread may use it. A successful callback must
+prepare exactly one mapping without changing the admitted range, ownership
+or initial permissions. These operations do not implement Linux address
+spaces or accept arbitrary native VM structures.
+
+Mappings require a retained managed PCI device. Coherent mappings additionally
+require the exact live allocation, foreign owner, device, CPU/DMA pair, size,
+page bounds, zero attributes and write-back cache mode. BAR mappings require
+the existing reservation and mapped memory span, the probe owner's identity,
+and matching uncached or write-combining attributes. Cross-module BAR owners,
+I/O ports, arbitrary physical ranges and unsupported cache modes are refused.
+CPU addresses are translated through the native pmap; DMA handles are never
+used as physical addresses. Requests are page aligned and limited to 64 MiB.
+
+The mapping retains its foreign arena and PCI/DMA resources through the last
+native pager reference, including after descriptor close, fork and logical
+DMA free. The VM provider's priority-127 prepare hook refuses owner unload
+before foreign exit while requests or mappings remain. Owner tombstones close
+admission through exit and cleanup, including a race with the first request.
+The caller must directly import the VM provider; a callback lease alone pins
+code but cannot prevent the Loader from entering foreign exit.
+
+Core owns the native pager dispatcher and counts references through return
+from the facet's resource-release callback. Its final destructor keeps the
+gate locked until a compiler-enforced tail transfer into resident kernel
+unlock code; no Core continuation executes after the last reference becomes
+visible as zero. Facet unload must quiesce and unregister the dispatcher.
+Initial executable mappings are refused. Later `mprotect` and private/shared
+mapping policy remain native; this interface does not promise permanent NX
+or a complete Linux MM policy.
+
+Native and hardware qualification is recorded separately in the
+[T2 compatibility evidence](t2-linux-compatibility.md). Resolving both imports
+is not full T2 initialization, an ALSA mmap frontend, physical audio/camera
+acceptance or authorization to replace the running hardware driver.

@@ -350,6 +350,50 @@ static void test_netselect_election() {
   CHECK(ns.status().find("owner: em1") != std::string::npos);
 }
 
+static void test_netselect_link_flap_revives() {
+  // The sequence from the medium: em1 is recorded link-down by LINK_DOWN, comes back and renews silently (no hook); then em0 fails.
+  NsEnv e;
+  e.iface("em0", "10.0.2.15", "10.0.2.2");
+  e.iface("em1", "10.0.3.15", "10.0.3.2");
+  auto ns = e.ns();
+  ns.lease("em0", "BOUND", "0", "10.0.2.15", "10.0.2.2", "10.0.2.3", "");
+  ns.lease("em1", "BOUND", "0", "10.0.3.15", "10.0.3.2", "10.0.3.3", "");
+  CHECK_EQ(ns.owner(), "em0");
+  e.h.ifs["em1"].link = "no carrier";
+  ns.link_down("em1");
+  CHECK_EQ(ns.candidate("em1", "status"), "link-down");
+  e.h.ifs["em1"].link = "active";     // the link returns; dhclient renews without calling a hook
+  ns.lease("em0", "FAIL", "1", "", "", "", "");   // em0 taken down: its lease ends
+  e.h.ifs["em0"].up = false;
+  CHECK_EQ(ns.owner(), "em1");        // elect re-read em1's real state
+  CHECK_EQ(ns.candidate("em1", "status"), "lease");
+  CHECK_EQ(e.h.route_gw, "10.0.3.2");
+  // LINK_UP handler: clears the stale state at once, without any election trigger
+  NsEnv f;
+  f.iface("em0", "10.0.2.15", "10.0.2.2");
+  auto n2 = f.ns();
+  n2.lease("em0", "BOUND", "0", "10.0.2.15", "10.0.2.2", "10.0.2.3", "");
+  f.h.ifs["em0"].link = "no carrier";
+  n2.link_down("em0");
+  CHECK_EQ(n2.owner(), "");
+  f.h.ifs["em0"].link = "active";
+  CHECK_EQ(n2.link_up("em0"), 0);
+  CHECK_EQ(n2.candidate("em0", "status"), "lease");
+  CHECK_EQ(n2.owner(), "em0");
+  // a link that is up but whose address or gateway is gone is not revived
+  NsEnv g;
+  g.iface("em0", "10.0.2.15", "10.0.2.2");
+  auto n3 = g.ns();
+  n3.lease("em0", "BOUND", "0", "10.0.2.15", "10.0.2.2", "10.0.2.3", "");
+  g.h.ifs["em0"].link = "no carrier";
+  n3.link_down("em0");
+  g.h.ifs["em0"].link = "active";
+  g.h.arp_ok.clear();
+  n3.link_up("em0");
+  CHECK_EQ(n3.candidate("em0", "status"), "link-down");
+  CHECK_EQ(n3.owner(), "");
+}
+
 static void test_netselect_classes() {
   NsEnv e;
   e.iface("em0", "10.9.0.5", "10.9.0.1", false);   // gateway that does not answer ARP: class 1
@@ -849,6 +893,7 @@ int main() {
   run_test("test_no_dhcp_no_wifi", test_no_dhcp_no_wifi);
   run_test("test_static_and_clock", test_static_and_clock);
   run_test("test_netselect_election", test_netselect_election);
+  run_test("test_netselect_link_flap_revives", test_netselect_link_flap_revives);
   run_test("test_netselect_classes", test_netselect_classes);
   run_test("test_netselect_pin_and_foreign_route", test_netselect_pin_and_foreign_route);
   run_test("test_netselect_t2_never_candidate", test_netselect_t2_never_candidate);

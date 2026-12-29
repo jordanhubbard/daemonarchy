@@ -95,7 +95,7 @@ int main() {
   CHECK(r.find("ttyu0\t\"/usr/libexec/getty daemonarchy.Rescue\"\tvt100\tonifconsole") != std::string::npos);
   CHECK(rewrite_ttys(r) == r);
   std::string gt = add_gettytab_entry("Pc|Pc console:\\\n\t:ht:np:\n");
-  CHECK(gt.find("daemonarchy.Rescue|Daemonarchy console:\\\n\t:al=root:lo=/usr/sbin/daemonarchy-rescue:tc=Pc:\n") != std::string::npos);
+  CHECK(gt.find("daemonarchy.Rescue|Daemonarchy console:\\\n\t:al=root:lo=/usr/sbin/daemonarchy-rescue:nc:tc=Pc:\n") != std::string::npos);
   CHECK(add_gettytab_entry(gt) == gt);
 
   Env t; t.root = e.root + "/target";

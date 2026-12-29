@@ -1,6 +1,8 @@
 # Porting the rest of the 1.6.x installer to 1.7: inventory, dispositions and work slices
 
-- **Status:** proposal (docs only); nothing is ported by this document
+- **Status:** active
+- **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd)
+- **Completion / archival evidence:** proposal (docs only); nothing is ported by this document.
 - **Scope / notes:** the base image and its manifest. The desktop installer comes later; what only the desktop needs is marked slice I and deferred.
 - **Method:** every file of `overlay/` of the 1.6.2 tree (`origin/release/1.6.2`, 104 files) was listed with its size and its header read; the 1.6.2 top level (`build-iso.sh`, `live-post.sh`, `apps/`, `extensions/`, `native/`, `scripts/`, `tools/`, `secureboot/`) was listed; what 1.7 already has was found in `system/`, `pkgs/sysutils/daemonarchy-install`, `pkgs/sysutils/daemonarchy-debug`, `release/live`. Efforts are estimates, not measurements: one "agent-day" is a focused working day of one agent including its farm builds and tests.
 - **Rules applied:** all of it is our own code, so it is rewritten, not wrapped. C++17 in the style of `system/farmd-cpp` or Lua; sh only for rc(8)/UX glue that FreeBSD needs as a script; no new Python; the superseded code is deleted in the change that replaces it (on 1.7 that mostly means "was never imported"; the 1.6.x tree keeps its own copies). poudriere, pkg and make-era pieces stay behind. No USB device is written and omarchy.local is not touched by any of the testing.

@@ -635,6 +635,11 @@ bool run_net_case(const std::string &image, const std::string &base, bool failov
   wait_for(m, "\nNET-route2\n", 120);
   std::string after = between(rendered(m.buf), "NET-route1", "NET-route2");
   say("default route after em0 went down: " + after);
+  if (after.find("em1") == std::string::npos) {   // say why: is devd running, is the rule there, what did netselect log
+    m.send("service devd status; ls /etc/devd | grep -c netselect; daemonarchy-net netselect status; tail -n 20 /var/log/daemonarchy-net.log; echo NET-\"diag\"\r", 20);
+    wait_for(m, "\nNET-diag\n", 60);
+    say("diagnostics after the failed failover: " + between(rendered(m.buf), "NET-route2", "NET-diag"));
+  }
   CHECK(r, after.find("em1") != std::string::npos, "with the first link down the default route is on the second NIC");
   return r.pass;
 }
@@ -884,7 +889,7 @@ int main(int argc, char **argv) {
     fprintf(stderr, "usage: acceptance --image IMAGE.img --work DIR [--fakeos fakeos.c] [--arch amd64|aarch64] arm-blank|blank|windows|toosmall|console|vt|net|netfailover|debug|debugloop|rescue|all...\n");
     return 64;
   }
-  if (cases.size() == 1 && cases[0] == "all") cases = {"blank", "windows", "toosmall", "console", "vt", "net", "debug", "rescue"};
+  if (cases.size() == 1 && cases[0] == "all") cases = {"blank", "windows", "toosmall", "console", "vt", "net", "netfailover", "debug", "rescue"};
   if (image[0] != '/') image = std::string(getcwd(nullptr, 0)) + "/" + image;
   if (work[0] != '/') work = std::string(getcwd(nullptr, 0)) + "/" + work;
   if (fakeos[0] != '/') fakeos = std::string(getcwd(nullptr, 0)) + "/" + fakeos;
@@ -898,7 +903,7 @@ int main(int argc, char **argv) {
     else if (c == "toosmall") ok = run_install_case(image, work, fakeos, "toosmall", true, 8, true);
     else if (c == "debug") ok = run_debug_case(image, work, fakeos, 1);
     else if (c == "net") ok = run_net_case(image, work, false);
-    else if (c == "netfailover") ok = run_net_case(image, work, true);   // fails today: see docs/roadmap/installer-media.md
+    else if (c == "netfailover") ok = run_net_case(image, work, true);
     else if (c == "vt") ok = run_vt_case(image, work);
     else if (c == "debugloop") ok = run_debug_case(image, work, fakeos, 12);
     else if (c == "rescue") ok = run_rescue_case(image, work);

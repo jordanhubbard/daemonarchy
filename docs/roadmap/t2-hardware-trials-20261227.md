@@ -1,7 +1,7 @@
 # Apple T2 Linux driver: hardware trial results, 2026-12-27
 
-- **Status:** recorded evidence; hardware qualification is partial (see "Not confirmed")
-- **Owning queue item:** HW-T2-001 (PR #1197, branch `feat/linuxdrv-pci-alsa`; this document does not edit that branch)
+- **Status:** partial
+- **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd) (HW-T2-001, PR #1197, branch `feat/linuxdrv-pci-alsa`; this document does not edit that branch)
 - **Completion / archival evidence:** the Mac's retained per-step journals under `/home/jkh/bz/linuxdrv-audio.8pZgr5/t2-601-kernel1/` (`step-native15/`, `step-native14/`, `cursor-cleanup-evidence1.tar.gz`, `detach-recovered-evidence1.tar.gz`, `detach-startup-recovered1.tar.gz`) and `/var/log/dk-t2-*-probe1/`. Nothing was removed or changed there.
 - **Machine:** MacBookPro16,1 (Intel i9-9880H, T2), FreeBSD 16.0-CURRENT, `macdaemon` (also the farm worker `amd64-macdaemon`).
 

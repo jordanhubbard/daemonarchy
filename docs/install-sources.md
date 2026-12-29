@@ -23,7 +23,7 @@ tools/mkviews/mkviews.sh --root /opt/daemonarchy --src /usr/src --ports /usr/por
 tools/mkviews/mkviews.sh --root DIR --as /opt/daemonarchy --src DIR/usr/src --ports DIR/usr/ports   # an installer building in a target root
 ```
 
-`mkviews.sh` is a thin launcher for the C++ `mkviews` tool (`//tools/mkviews:mkviews`, installed at `/usr/libexec/daemonarchy/mkviews`); no Lua or other interpreter is needed. On a bare checkout with neither built, the launcher compiles `tools/mkviews/mkviews.cc` once with `c++` (C++17). At least one of `--src` and `--ports` is required and neither is ever defaulted. A destination must be absent, empty, or a view made earlier (it carries a `.daemonarchy-view` marker); anything else is refused, and the new view is built beside it and swapped in. `--as` is the path the monorepo will have when the views are used. See [tools/mkviews](../tools/mkviews/README.md).
+`mkviews.sh` is a thin launcher for the C++ `mkviews` tool (`//tools/mkviews:mkviews`, installed at `/usr/libexec/daemonarchy/mkviews`); no Lua or other interpreter is needed. On a bare checkout with neither built, the launcher compiles `tools/mkviews/mkviews.cc` once with `c++` (C++17). At least one of `--src` and `--ports` is required and neither is ever defaulted. A destination must be absent, empty, or a view made earlier (it carries a `.daemonarchy-view` marker); anything else is refused, and the new view is built beside it and swapped in. `--as` is the path the monorepo will have when the views are used. See `tools/mkviews/README.md`.
 
 ## Using the views
 
