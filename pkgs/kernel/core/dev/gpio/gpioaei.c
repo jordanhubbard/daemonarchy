@@ -37,7 +37,6 @@
 #include <dev/acpica/acpivar.h>
 
 #include <dev/gpio/gpiobusvar.h>
-#include <dev/gpio/acpi_gpiobusvar.h>
 
 enum gpio_aei_type {
 	ACPI_AEI_TYPE_UNKNOWN,
@@ -101,7 +100,7 @@ gpio_aei_enumerate(ACPI_RESOURCE * res, void * context)
 	if (gpio_res->ConnectionType != ACPI_RESOURCE_GPIO_TYPE_INT)
 		return (AE_OK);
 
-	flags = acpi_gpiobus_convflags(gpio_res);
+	flags = acpi_gpio_convflags(gpio_res);
 	if (acpi_quirks & ACPI_Q_AEI_NOPULL)
 		flags &= ~GPIO_PIN_PULLUP;
 

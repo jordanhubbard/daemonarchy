@@ -211,3 +211,56 @@ METHOD int get_pin_list {
 	device_t dev;
 	uint32_t *pin_list;
 } DEFAULT gpio_default_get_pin_list;
+
+#
+# Interrupts on pins for non-INTRNG platforms (amd64 secondary GPIO PIC).
+#
+# LOCKING CONTRACT: pin_intr_enable, pin_intr_disable, pin_intr_mask,
+# pin_intr_unmask, pin_intr_eoi, and (during PIC resume) pin_intr_config
+# may be invoked from interrupt filter / critical-section context while
+# holding gpio_intr_pic_lock (MTX_SPIN).  Implementations MUST use spin
+# locks only (never MTX_DEF, never sleep, no I2C/SPI bus transactions)
+# and must avoid multi-millisecond busy waits.
+#
+METHOD int pin_intr_config {
+	device_t dev;
+	uint32_t pin_num;
+	uint32_t mode;
+} DEFAULT gpio_default_nosupport;
+
+#
+# Enable or disable interrupt generation on the pin.  Enabling also clears
+# any interrupt status left pending from before.
+#
+METHOD int pin_intr_enable {
+	device_t dev;
+	uint32_t pin_num;
+} DEFAULT gpio_default_nosupport;
+
+METHOD int pin_intr_disable {
+	device_t dev;
+	uint32_t pin_num;
+} DEFAULT gpio_default_nosupport;
+
+#
+# Mask or unmask delivery of the pin's interrupt.  A masked pin keeps its
+# pending interrupt status so edge interrupts arriving while masked are not
+# lost; level-triggered pins receive pin_intr_eoi before pin_intr_unmask.
+#
+METHOD int pin_intr_mask {
+	device_t dev;
+	uint32_t pin_num;
+} DEFAULT gpio_default_nosupport;
+
+METHOD int pin_intr_unmask {
+	device_t dev;
+	uint32_t pin_num;
+} DEFAULT gpio_default_nosupport;
+
+#
+# Clear the pin's pending interrupt status.
+#
+METHOD int pin_intr_eoi {
+	device_t dev;
+	uint32_t pin_num;
+} DEFAULT gpio_default_nosupport;
