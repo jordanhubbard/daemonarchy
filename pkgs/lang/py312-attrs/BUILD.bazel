@@ -1,0 +1,25 @@
+# attrs 26.1.0 for Python 3.12, unpacked in src/ (SOURCE.json). Classes without boilerplate.
+# Pure Python: the module directories are staged into /usr/lib/python3.12/site-packages as they are, with no build step.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "py312-attrs",
+    build_system = "custom",
+    cmd = """
+OUT="$(cd "$STAGE_OUT" && pwd)"
+SP="$OUT/usr/lib/python3.12/site-packages"
+mkdir -p "$SP"
+cp -R pkgs/lang/py312-attrs/src/src/attr "$SP/attr"
+cp -R pkgs/lang/py312-attrs/src/src/attrs "$SP/attrs"
+find "$SP" -name '__pycache__' -prune -exec rm -rf {} + 2>/dev/null || true
+""",
+    origin = "devel/py-attrs",
+    owner = "py312-attrs",
+    pname = "py312-attrs",
+    rdeps = ["python312"],
+    srcs = glob(["src/src/attr/**", "src/src/attrs/**"]),
+    stratum = "app",
+    version = "26.1.0",
+)
