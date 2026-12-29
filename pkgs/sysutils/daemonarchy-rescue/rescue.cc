@@ -264,8 +264,9 @@ std::string add_gettytab_entry(const std::string &t) {
   std::string o = t;
   if (!o.empty() && o.back() != '\n') o += "\n";
   o += std::string("\n# The first console and the serial console start the recovery console: it hands over to login(1) when the login works and shows its menu\n") +
-       "# when it does not. Autologin as root is safe because the program authenticates every action itself.\n" + GETTY_NAME + "|Daemonarchy console:\\\n\t:al=root:lo=" +
-       SELF + ":tc=Pc:\n";
+       "# when it does not. Autologin as root is safe because the program authenticates every action itself. nc: a serial line without a carrier signal\n"
+       "# (a PL011 on a Raspberry Pi or in QEMU never raises DCD) is opened as a local line, or the login shell waits for DCD for ever in open(2).\n" + GETTY_NAME + "|Daemonarchy console:\\\n\t:al=root:lo=" +
+       SELF + ":nc:tc=Pc:\n";
   return o;
 }
 
