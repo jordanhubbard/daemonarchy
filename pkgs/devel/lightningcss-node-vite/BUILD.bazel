@@ -1,0 +1,21 @@
+load("//build/rules:node_native.bzl", "node_native_rust")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"])
+
+# lightningcss-node-vite 1.33.0: the lightningcss napi (the copy nested in vite 8) shared object, built from the hash-pinned upstream tree with the monorepo Rust toolchain.
+alias(
+    name = "archive",
+    actual = "@source_refs//:pkgs_devel_lightningcss_node_vite_archive",
+)
+
+node_native_rust(
+    name = "lightningcss-node-vite",
+    archive = ":archive",
+    crate = "lightningcss_node",
+    lib = "lightningcss_node",
+    node_file = "lightningcss.node",
+    origin = "devel/lightningcss-node-vite",
+    version = "1.33.0",
+)

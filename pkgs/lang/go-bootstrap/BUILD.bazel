@@ -1,0 +1,57 @@
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+# The Go toolchain that builds //pkgs/lang/go on amd64, made from source: Go 1.4 (written in C, built with the host cc) builds 1.17.13, which builds
+# 1.20.14, then 1.22.12, then 1.24.13; each is the next one's GOROOT_BOOTSTRAP (the minimum bootstrap rises: 1.17.13 for 1.20, 1.20.6 for 1.22,
+# 1.22.6 for 1.24, 1.24.6 for 1.27).  Only the last tree is installed, as /usr/lib/go-bootstrap.  The sources are the official tarballs by hash
+# (MODULE.bazel go14_src, go1*_src); no Go binary is downloaded.  amd64 only: Go 1.4 has no arm64 port (docs/roadmap/release-prebuilt-exceptions-20261226.md).
+# The recipe uses the worker's bash (make.bash is a bash script) and its cc.
+upstream_build(
+    name = "go-bootstrap",
+    build_system = "custom",
+    cmd = """
+set -eu
+OUT="$(cd "$STAGE_OUT" && pwd)"
+here="$(pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/gobs.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+export TMPDIR="$W" GOCACHE="$W/cache" GOTOOLCHAIN=local GOTELEMETRY=off CGO_ENABLED=0 GO111MODULE=off GOFLAGS=
+unpack() {  # NAME (the file NAME.tar.gz)
+  for f in $SRCS; do case $f in */$1.tar.gz) LC_ALL=C.UTF-8 tar -xzf "$here/$f" -C "$W" --exclude 'go/test' && return ;; esac; done
+  echo "no source $1" >&2; exit 1
+}
+# Go 1.4: its own C bootstrap, built with the host compiler (modern clang needs the old warnings off)
+unpack go14
+mv "$W/go" "$W/go1.4"
+# Go 1.4 enters the kernel with INT $0x80, which FreeBSD 16 no longer accepts from a 64-bit process (SIGBUS in runtime.settls): use the SYSCALL
+# instruction like every later Go release.  Its runtime also assumes mmap honours its address hints, which ASLR breaks ("address space
+# conflict"), so every step runs with ASLR off (proccontrol(1), inherited by the children); Go 1.5 and later do not need it.
+for f in runtime/sys_freebsd_amd64.s syscall/asm_freebsd_amd64.s; do
+  sed 's/^#define SYSCALL MOVQ R10, CX; INT \\$0x80$/#define SYSCALL BYTE $0x0F; BYTE $0x05/' "$W/go1.4/src/$f" > "$W/sys.s"
+  cmp -s "$W/sys.s" "$W/go1.4/src/$f" && { echo "go1.4: $f has no INT \\$0x80 SYSCALL macro" >&2; exit 1; }
+  cp "$W/sys.s" "$W/go1.4/src/$f"
+done
+( cd "$W/go1.4/src" && CC="cc -Wno-error -Wno-implicit-function-declaration -Wno-int-conversion -Wno-deprecated-non-prototype -fcommon" GOROOT_FINAL="$W/go1.4" GOOS=freebsd GOARCH=amd64 proccontrol -m aslr -s disable bash ./make.bash >"$W/make-1.4.log" 2>&1 ) || { tail -60 "$W/make-1.4.log"; exit 1; }
+prev="$W/go1.4"
+for v in go1_17_13 go1_20_14 go1_22_12 go1_24_13; do
+  unpack $v
+  mv "$W/go" "$W/$v"
+  ( cd "$W/$v/src" && GOROOT_BOOTSTRAP="$prev" GOROOT_FINAL=/usr/lib/go-bootstrap proccontrol -m aslr -s disable bash ./make.bash >"$W/make-$v.log" 2>&1 ) || { tail -60 "$W/make-$v.log"; exit 1; }
+  # a farm task has a 4 GiB disk quota: the stage that built this one and the build caches are not needed any more
+  rm -rf "$prev" "$W/cache" "$W"/go-build* "$W"/go-tool-dist* 2>/dev/null || true
+  prev="$W/$v"
+done
+"$prev/bin/go" version
+rm -rf "$prev/pkg/obj" "$prev/pkg/bootstrap" "$prev/test" "$prev/.git"* 2>/dev/null || true
+mkdir -p "$OUT/usr/lib"
+cp -R "$prev" "$OUT/usr/lib/go-bootstrap"
+""",
+    origin = "lang/go-bootstrap",
+    owner = "go",
+    pname = "go-bootstrap",
+    srcs = ["@go14_src//file", "@go1_17_13_src//file", "@go1_20_14_src//file", "@go1_22_12_src//file", "@go1_24_13_src//file"],
+    stratum = "app",
+    tools = ["//pkgs/shells/bash:bash"],  # make.bash is a bash script: the monorepo bash, not the worker's
+    version = "1.24.13",
+)

@@ -20,6 +20,14 @@ std::vector<Worker> workers() {
 size_t count_of(const std::map<std::string, std::vector<std::string>>& m, const std::string& k) { auto it = m.find(k); return it == m.end() ? 0 : it->second.size(); }
 }  // namespace
 
+TEST(a_chunk_asks_for_24_gib_of_disk_or_the_most_the_worker_advertises) {
+  Worker w;
+  CHECK_EQ(chunk_disk_bytes(w, 32LL << 30), 24LL << 30);
+  CHECK_EQ(chunk_disk_bytes(w, 8LL << 30), 8LL << 30);
+  CHECK_EQ(chunk_disk_bytes(w, 4LL << 30), 0LL);   // nothing above the farmd default: leave it
+  CHECK_EQ(chunk_disk_bytes(w, 0), 0LL);           // the worker did not say
+}
+
 TEST(partition_is_complete_disjoint_and_deterministic) {
   std::vector<std::string> targets;
   for (int i = 0; i < 200; i++) { char b[40]; snprintf(b, sizeof b, "//pkgs/t%03d:t", i); targets.push_back(b); }

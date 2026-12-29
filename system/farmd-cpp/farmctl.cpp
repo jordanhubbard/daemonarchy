@@ -68,7 +68,8 @@ const char* kUsageText =
     "  fleet join NAME ENDPOINT [--token-file F] [--registry FILE]   add a node to the JSON registry once it answers a status request\n"
     "  fleet leave NAME [--registry FILE]   remove it (a Lua registry is edited by hand)\n"
     "  fleet discover [--seconds S] [--json]   find farmd nodes that announce themselves over mDNS (--json prints a registry for --registry)\n"
-    "  fleet monitor --farm-config FILE   poll each worker of a `farmctl farm` config at its farmd URL, then serve the fleet page\n"
+    "  fleet monitor [--registry FILE] [--farm-config FILE]   serve the fleet page over the registry (default ~/.config/farmctl/fleet.json), re-read every poll round;\n"
+    "                         the farm config adds its cache_url, notes and the workers the registry lacks (the registry wins for an endpoint)\n"
     "                         [--supervise] list every worker even if it is down (a service); [--tunnel-base PORT: ports of the ssh fallback for unbridged VMs] [--note NAME=TEXT]...\n"
     "                         serve and monitor: [--listen HOST:PORT] (0.0.0.0:8099 for the LAN) [--mdns [--name N]] announce _farmd-fleet._tcp\n"
     "                         [--progress-dir DIR]... [--progress-file FILE|RUNDIR]... where the build progress snapshots (or a release.err) are read\n"
@@ -86,10 +87,11 @@ const char* kUsageText =
     "  fleet tune [--max-running N | --per-cpu K] [--metrics cpu,mem,disk,io] [--start-settle S] [--backlog-ratio R] [--mesh-src-dir DIR]\n"
     "                         [--no-restart] NODE -- SSH-COMMAND...   edit keys of a worker's farmd config in place and restart it\n"
     "  fleet rc-install [--etc DIR] -- SSH-COMMAND...   start farmd at boot through its rc.d script (sudo -n on the worker)\n"
-    "  fleet service install FARMCTL FARM-CONFIG [--listen HOST:PORT] [--port-base N] [-- FARMCTL-ARGS...] | uninstall | status\n"
+    "  fleet service install FARMCTL [FARM-CONFIG] [--registry FILE] [--listen HOST:PORT] [--port-base N] [-- FARMCTL-ARGS...] | uninstall | status\n"
     "                         the fleet page as a persistent systemd user service on this host\n"
     "  cache relay DEST_HOST:PORT [LISTEN_PORT] [LISTEN_HOST]   TCP relay so VMs reach the shared Bazel cache (default 127.0.0.1:9200)\n"
-    "  cache serve DIR PORT [HOST]   throwaway unauthenticated HTTP Bazel cache (/ac/ and /cas/) for a trial\n"
+    "  cache serve DIR PORT [HOST] [--upstream URL]   throwaway unauthenticated HTTP Bazel cache (/ac/ and /cas/) for a trial; --upstream reads through to another cache with GET only\n"
+    "  cache proxy UPSTREAM_URL PORT [HOST]   read-only (GET/HEAD) proxy of a cache: every write answers 405; /_stats shows counters\n"
     "  fleet runner COMMAND   runners as data: plan, add/list/show/update/remove/verify/repair static hosts, create/delete on-demand and cloud runners\n"
     "                         through provider specs, bootstrap, register, drain (farmctl fleet runner help; docs/fleet-runners.md)\n"
     "  drain | undrain        stop or resume accepting work on this node (running tasks finish)\n"
@@ -110,9 +112,7 @@ const char* kUsageText =
     "  fleet job JOB          the attempts of a supervised job across the registry: worker, task, state, and why it moved\n"
     "  fleet status|serve     all workers of a registry: table, or a web page (serve --listen HOST:PORT [--controls])\n"
     "                         --discover adds the nodes found over mDNS (--seconds S, default 2) to, or stands in for, the registry\n"
-    "                         registry: --registry FILE (JSON or Lua) or FARMD_REGISTRY or the newer of ~/.config/farmctl/fleet.json and fleet.lua; it lists seeds and\n"
-    "                         overrides only: the workers are the union of the seeds' mesh views, each reached at the endpoint that answers, refreshed every 15 s\n"
-    "                         and when a worker does not answer (discover: false in the file or FARMD_FLEET_STATIC=1 uses the file as written)\n"
+    "                         registry: --registry FILE (JSON or Lua) or FARMD_REGISTRY or ~/.config/farmctl/fleet.json\n"
     "\n"
     "endpoint: http://HOST:PORT or unix:/PATH (env FARMD_ENDPOINT; default: this host's socket /var/run/farmd/farmd.sock or $FARMD_SOCKET when present, else http://127.0.0.1:7391)\n"
     "tls:      https:// endpoints verify the server against --ca-file (FARMD_CA_FILE) or the system store; --client-cert and\n"
@@ -242,11 +242,21 @@ int fleet_update(const Fleet& fleet, const std::string& bundle_file, const std::
   return kOk;
 }
 
-// `fleet monitor`: the fleet page over the workers of a farm-config-style file. A worker is its "farmd" URL and is reached
-// directly (physical hosts, bridged VMs). The one fallback is a VM that is not bridged onto the LAN: its "farmd" is a
-// loopback URL and it has an "ssh" argument array, so the monitor keeps an ssh -L tunnel to its farmd up (the loopback port
-// is the local end). Only the tunnels this process started are stopped, by pid, on exit. The ssh arguments (jump host,
-// port, key path) are passed through unread; no secret is printed.
+// `fleet monitor`: the fleet page over the farm's dynamic registry (--registry FILE, default ~/.config/farmctl/fleet.json), re-read on every poll
+// round, so workers that join, leave or move appear and disappear without a restart. A farm config (--farm-config) adds what only it holds (cache_url,
+// a note per worker) and the workers the registry does not list; for a worker in both, the registry's endpoint is the one used. The one fallback is a
+// farm-config-only VM that is not bridged onto the LAN (a loopback "farmd" URL and an "ssh" argument array): the monitor keeps an ssh -L tunnel to its
+// farmd up. Only the tunnels this process started are stopped, by pid, on exit. The ssh arguments are passed through unread; no secret is printed.
+// The registry used when --registry is not given: ~/.config/farmctl/fleet.lua or fleet.json, when present.
+std::string default_registry() {
+  const char* home = getenv("HOME");
+  for (const char* f : {"/.config/farmctl/fleet.lua", "/.config/farmctl/fleet.json"}) {
+    std::string p = std::string(home ? home : "") + f;
+    if (access(p.c_str(), R_OK) == 0) return p;
+  }
+  return "";
+}
+
 volatile sig_atomic_t g_stop = 0;
 void on_term(int) { g_stop = 1; }
 
@@ -339,13 +349,14 @@ pid_t spawn_tunnel(const std::vector<std::string>& av) {
 
 double mono_now() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 
-int fleet_monitor(const std::string& cfgpath, const ServeOpts& o) {
-  Json cfg;
+int fleet_monitor(const std::string& cfgpath, const std::string& registry, const ServeOpts& o) {
+  Json cfg = Json::object();
   std::string err;
-  if (!load_config_file(cfgpath, &cfg, &err)) { fprintf(stderr, "farmctl: %s\n", err.c_str()); return kUsage; }
+  if (!cfgpath.empty() && !load_config_file(cfgpath, &cfg, &err)) { fprintf(stderr, "farmctl: %s\n", err.c_str()); return kUsage; }
   Fleet fleet;
-  fleet.discovery.enabled = false;   // this registry is the explicit list of tunnelled workers
   if (!check_controls(o, &fleet, &err)) { fprintf(stderr, "farmctl: %s\n", err.c_str()); return kUsage; }
+  std::vector<WorkerEntry> in_registry, base;   // base: the farm-config-only workers
+  if (!registry.empty() && !read_registry(registry, &in_registry, &err)) { fprintf(stderr, "farmctl: registry: %s\n", err.c_str()); return kUsage; }
   if (fleet.caches.empty() && !cfg.get("cache_url").str().empty()) fleet.caches.push_back(cfg.get("cache_url").str());
   fleet.progress_dirs = o.progress_dirs; fleet.progress_files = o.progress_files;
   std::vector<Tunnel> tunnels;
@@ -358,6 +369,9 @@ int fleet_monitor(const std::string& cfgpath, const ServeOpts& o) {
     std::string note = o.notes.count(name) ? o.notes.at(name) : w.get("farmd_note").str();
     int pos = idx++;
     if (name.empty()) continue;
+    bool registered = false;
+    for (const auto& r : in_registry) registered = registered || r.name == name;
+    if (registered) continue;   // the registry is the authority for its workers: no tunnel, no probe
     Tunnel t;
     t.name = name;
     if (!ep.empty() && !loopback_host(ep.substr(ep.find("//") == std::string::npos ? 0 : ep.find("//") + 2))) {
@@ -370,13 +384,13 @@ int fleet_monitor(const std::string& cfgpath, const ServeOpts& o) {
           continue;
         }
       }
-      fleet.add(we);
+      base.push_back(we);
       continue;
     }
     if (ssh.empty()) {
       if (ep.empty()) continue;   // neither a URL nor a way in
       WorkerEntry we; we.name = name; we.endpoint = ep; we.note = note;   // a loopback farmd on this host, nothing to tunnel
-      fleet.add(we);
+      base.push_back(we);
       continue;
     }
     // fallback: a VM that is not bridged, reached through an ssh tunnel
@@ -391,7 +405,7 @@ int fleet_monitor(const std::string& cfgpath, const ServeOpts& o) {
     if (t.pid < 0) { fprintf(stderr, "farmctl: warning: cannot start a tunnel for %s\n", name.c_str()); if (!o.supervise) continue; t.pid = 0; }
     if (o.supervise) {   // every worker is listed; an unreachable one shows as such and its tunnel is retried
       WorkerEntry we; we.name = name; we.endpoint = url; we.note = note;
-      fleet.add(we);
+      base.push_back(we);
       tunnels.push_back(t);
       continue;
     }
@@ -412,8 +426,10 @@ int fleet_monitor(const std::string& cfgpath, const ServeOpts& o) {
     }
     tunnels.push_back(t);
     WorkerEntry we; we.name = name; we.endpoint = url; we.note = note;
-    fleet.add(we);
+    base.push_back(we);
   }
+  fleet.set_source(registry_source(registry, base, o.notes));
+  if (!fleet.source_error().empty()) { fprintf(stderr, "farmctl: registry: %s\n", fleet.source_error().c_str()); return kUsage; }
   if (fleet.workers().empty()) { fprintf(stderr, "farmctl: no worker is reachable\n"); return kUnreachable; }
   struct sigaction sa;
   sa.sa_handler = on_term; sigemptyset(&sa.sa_mask); sa.sa_flags = 0;
@@ -612,6 +628,7 @@ int main(int argc, char** argv) {
       so2.command = pos[2];
       if (head > 3) so2.farmctl = pos[3];
       if (head > 4) so2.config = pos[4];
+      so2.registry = registry;
       if (listen_given) so2.listen = listen;
       if (!port_base.empty()) so2.port_base = port_base;
       if (dashdash != std::string::npos) so2.extra.assign(pos.begin() + static_cast<long>(dashdash), pos.end());
@@ -649,10 +666,11 @@ int main(int argc, char** argv) {
     return kOk;
   }
   if (pos[0] == "fleet" && pos.size() == 2 && pos[1] == "monitor") {
-    if (farm_config.empty() && access("fleet/farm.local.json", R_OK) == 0) farm_config = "fleet/farm.local.json";   // the untracked per-operator file
-    if (farm_config.empty()) { fprintf(stderr, "farmctl: fleet monitor needs --farm-config FILE (copy fleet/farm.example.json to fleet/farm.local.json and fill it in)\n"); return kUsage; }
+    if (registry.empty()) registry = default_registry();
+    if (farm_config.empty() && registry.empty() && access("fleet/farm.local.json", R_OK) == 0) farm_config = "fleet/farm.local.json";   // the untracked per-operator file
+    if (farm_config.empty() && registry.empty()) { fprintf(stderr, "farmctl: fleet monitor needs --registry FILE or --farm-config FILE (see farmctl fleet join, or copy fleet/farm.example.json to fleet/farm.local.json)\n"); return kUsage; }
     so.listen = listen; so.controls = controls; so.mdns_opt = mdns_opt;
-    return fleet_monitor(farm_config, so);
+    return fleet_monitor(farm_config, registry, so);
   }
   if (pos[0] == "fleet" && pos.size() >= 2 && (pos[1] == "join" || pos[1] == "leave")) {
     // Edit the JSON registry: a worker is one entry {name, endpoint, token_file}; the token itself is never written.
@@ -713,21 +731,7 @@ int main(int argc, char** argv) {
     return detail.arr().empty() ? kUnreachable : kOk;
   }
   if (pos[0] == "fleet") {
-    if (registry.empty() && !discover) {
-      const char* home = getenv("HOME");
-      // Both files may exist (fleet.json is what `fleet runner` and `fleet join` write; fleet.lua is edited by hand): the newer one is used and the
-      // other is named, so that a stale file can never silently shadow the one that is kept current.
-      time_t newest = 0;
-      std::string ignored;
-      for (const char* f : {"/.config/farmctl/fleet.lua", "/.config/farmctl/fleet.json"}) {
-        std::string p = std::string(home ? home : "") + f;
-        struct stat sb;
-        if (access(p.c_str(), R_OK) != 0 || stat(p.c_str(), &sb) != 0) continue;
-        if (registry.empty() || sb.st_mtime > newest) { if (!registry.empty()) ignored = registry; registry = p; newest = sb.st_mtime; }
-        else ignored = p;
-      }
-      if (!ignored.empty()) fprintf(stderr, "farmctl: using registry %s (newer); %s is ignored\n", registry.c_str(), ignored.c_str());
-    }
+    if (registry.empty() && !discover) registry = default_registry();
     Fleet fleet;
     std::string ferr;
     if (pos.size() == 3 && pos[1] == "attach") {
@@ -861,7 +865,11 @@ int main(int argc, char** argv) {
       return kOk;
     }
     so.listen = listen; so.controls = controls; so.mdns_opt = mdns_opt;
-    for (const auto& n : so.notes) fleet.set_note(n.first, n.second);
+    {   // serve re-reads the registry every round; the nodes found over mDNS at start stay as long as the registry does not list them
+      std::vector<WorkerEntry> found;
+      for (const auto& w : fleet.workers()) { bool in_reg = false; std::vector<WorkerEntry> r; std::string e; if (!registry.empty() && read_registry(registry, &r, &e)) for (const auto& x : r) in_reg = in_reg || x.name == w.name; if (!in_reg) found.push_back(w); }
+      fleet.set_source(registry_source(registry, found, so.notes));
+    }
     struct sigaction sa;
     sa.sa_handler = on_term; sigemptyset(&sa.sa_mask); sa.sa_flags = 0;
     sigaction(SIGINT, &sa, nullptr); sigaction(SIGTERM, &sa, nullptr);

@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libwpd-0.10.3.tar.bz2",
+ "sha256": "2369a584d19991145f717cc9dc0e0bed4ca12f678dc671023623674ebd70fc54",
+ "strip_prefix": "libwpd-0.10.3",
+ "version": "0.10.3",
+ "license": "LGPL21 MPL20",
+ "origin": "textproc/libwpd010",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "c43c65ba37389f8f93a2644a5568f1882e20c4aec4c119eff54b92ced7a26cb0"
+}

@@ -125,6 +125,9 @@ struct FakeEnv : Env {
   }
   double now() override { std::lock_guard<std::mutex> l(mu); t += tick; return t; }
   void sleep(double) override {}
+  std::function<bool(std::set<std::string>*)> wait_fn;              // completion push: set, the env reports news from the workers' farmds
+  bool watching(const Worker&) override { return static_cast<bool>(wait_fn); }
+  bool wait(double, std::set<std::string>* finished) override { return wait_fn ? wait_fn(finished) : false; }
   void log(const std::string& line) override { std::lock_guard<std::mutex> l(mu); messages.push_back(line); }
 };
 

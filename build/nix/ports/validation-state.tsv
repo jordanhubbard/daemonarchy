@@ -1,0 +1,21 @@
+origin	cpu	built	validated	cached	blocker	evidence	date
+arabic/kacst_fonts	aarch64	yes		yes		2nd pass on arm64-lyf, fresh output root, no upload: 25012 processes, 24153 remote cache hit, 35 local, build ok (batch 1, 5ab339b7c5)	2026-12-29
+archivers/cabextract	aarch64	yes		yes		2nd pass on arm64-lyf, fresh output root, no upload: 25012 processes, 24153 remote cache hit, 35 local, build ok (batch 1, 5ab339b7c5)	2026-12-29
+archivers/c-blosc	aarch64	yes		yes		2nd pass on arm64-lyf, fresh output root, no upload: 25012 processes, 24153 remote cache hit, 35 local, build ok (batch 1, 5ab339b7c5)	2026-12-29
+archivers/draco	aarch64	yes		yes		2nd pass on arm64-lyf, fresh output root, no upload: 25012 processes, 24153 remote cache hit, 35 local, build ok (batch 1, 5ab339b7c5)	2026-12-29
+archivers/extract-xiso	aarch64	yes		yes		2nd pass on arm64-lyf, fresh output root, no upload: 25012 processes, 24153 remote cache hit, 35 local, build ok (batch 1, 5ab339b7c5)	2026-12-29
+archivers/laszip	aarch64	yes		yes		2nd pass on arm64-lyf, fresh output root, no upload: 25012 processes, 24153 remote cache hit, 35 local, build ok (batch 1, 5ab339b7c5)	2026-12-29
+archivers/lazperf	aarch64	yes		yes		2nd pass on arm64-lyf, fresh output root, no upload: 25012 processes, 24153 remote cache hit, 35 local, build ok (batch 1, 5ab339b7c5)	2026-12-29
+archivers/libdeflate	aarch64	yes		yes		2nd pass on arm64-lyf, fresh output root, no upload: 25012 processes, 24153 remote cache hit, 35 local, build ok (batch 1, 5ab339b7c5)	2026-12-29
+archivers/libmspack	aarch64	yes		yes		2nd pass on arm64-lyf, fresh output root, no upload: 25012 processes, 24153 remote cache hit, 35 local, build ok (batch 1, 5ab339b7c5)	2026-12-29
+archivers/lzfse	aarch64	yes		yes		2nd pass on arm64-lyf, fresh output root, no upload: 25012 processes, 24153 remote cache hit, 35 local, build ok (batch 1, 5ab339b7c5)	2026-12-29
+archivers/lzop	aarch64	yes		yes		2nd pass on arm64-lyf, fresh output root, no upload: 25012 processes, 24153 remote cache hit, 35 local, build ok (batch 1, 5ab339b7c5)	2026-12-29
+archivers/snappy	aarch64	yes		yes		2nd pass on arm64-lyf, fresh output root, no upload: 25012 processes, 24153 remote cache hit, 35 local, build ok (batch 1, 5ab339b7c5)	2026-12-29
+archivers/unlzx	aarch64	yes		yes		2nd pass on arm64-lyf, fresh output root, no upload: 25012 processes, 24153 remote cache hit, 35 local, build ok (batch 1, 5ab339b7c5)	2026-12-29
+archivers/zopfli	aarch64	yes		yes		2nd pass on arm64-lyf, fresh output root, no upload: 25012 processes, 24153 remote cache hit, 35 local, build ok (batch 1, 5ab339b7c5)	2026-12-29
+audio/alac	aarch64	yes		yes		2nd pass on arm64-lyf, fresh output root, no upload: 25012 processes, 24153 remote cache hit, 35 local, build ok (batch 1, 5ab339b7c5)	2026-12-29
+audio/chromaprint	aarch64	yes		yes		2nd pass on arm64-lyf, fresh output root, no upload: 25012 processes, 24153 remote cache hit, 35 local, build ok (batch 1, 5ab339b7c5)	2026-12-29
+audio/codec2	aarch64	yes		yes		2nd pass on arm64-lyf, fresh output root, no upload: 25012 processes, 24153 remote cache hit, 35 local, build ok (batch 1, 5ab339b7c5)	2026-12-29
+audio/faad	aarch64	yes		yes		2nd pass on arm64-lyf, fresh output root, no upload: 25012 processes, 24153 remote cache hit, 35 local, build ok (batch 1, 5ab339b7c5)	2026-12-29
+audio/fdk-aac	aarch64	yes		yes		2nd pass on arm64-lyf, fresh output root, no upload: 25012 processes, 24153 remote cache hit, 35 local, build ok (batch 1, 5ab339b7c5)	2026-12-29
+audio/fluidsynth	aarch64	yes		yes		2nd pass on arm64-lyf, fresh output root, no upload: 25012 processes, 24153 remote cache hit, 35 local, build ok (batch 1, 5ab339b7c5)	2026-12-29

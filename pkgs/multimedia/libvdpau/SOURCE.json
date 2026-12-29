@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/vdpau-libvdpau-79f1506a3307d3275b0fdfb2e110c173f68e6f78_GL0.tar.gz",
+ "sha256": "493d234c335e488c1851bd39772e19c09f8031957029374c5307b0fcd26f6a1a",
+ "strip_prefix": "libvdpau-79f1506a3307d3275b0fdfb2e110c173f68e6f78",
+ "version": "1.5",
+ "license": "MIT",
+ "origin": "multimedia/libvdpau",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "5a0b0b2df4382ae2bcb2d7b5474abd3c68dd7bfc484db25b09c0ce032cb80795"
+}

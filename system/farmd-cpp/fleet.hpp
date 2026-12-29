@@ -5,7 +5,6 @@
 #include <map>
 #include <memory>
 #include <mutex>
-#include <ctime>
 #include <string>
 #include <vector>
 
@@ -17,41 +16,27 @@ namespace farmd {
 struct WorkerEntry {
   std::string name, endpoint, token_file;  // token_file is optional; the token itself is never in the registry
   std::string note;                        // shown for an unreachable worker ("not on farmd yet"); never an endpoint or credential
-  bool pin = false;                        // reach it only at this endpoint: the mesh never moves it
-};
-
-// How a Fleet keeps its membership current. The registry file is only a list of seeds and overrides: the members are the union of every
-// reachable seed's mesh view (GET /v1/mesh/members), each one reached at whichever endpoint answers, so a worker that rebooted, changed address or
-// joined is found without anyone editing a file (docs/roadmap/farm-registry-rcca-20261228.md).
-struct Discovery {
-  bool enabled = true;          // false: the registry is used exactly as written (registry key "discover": false, or FARMD_FLEET_STATIC=1)
-  double ttl = 15;              // seconds between refreshes (the registry file is re-read, the seeds' mesh views merged, endpoints re-probed)
-  int probe_timeout = 2;        // seconds one probe may take
-  double forget_after = 3600;   // a worker known only from the mesh is dropped once it has not answered for this long
-  double min_retry = 2;         // a failed query forces a refresh, at most this often
-  std::string token_file;       // token for workers found through the mesh (registry key "token_file" at the top level)
 };
 
 class Fleet {
  public:
-  // Registry: JSON or Lua file returning {workers = { {name=, endpoint=, token_file=, pin=}, ... }, discover=, token_file=}. The file is
-  // watched: a changed file is re-read at the next refresh. A worker with "pin": true is only ever reached at its registry endpoint.
+  // Registry: JSON or Lua file returning {workers = { {name=, endpoint=, token_file=}, ... }}.
   bool load(const std::string& path, std::string* err);
   void add(const WorkerEntry& w);
   void set_workers(std::vector<WorkerEntry> w);
-  void set_note(const std::string& name, const std::string& note);
-  // The current membership (a copy: it changes under a long-running controller). Refreshes first when the last refresh is older than
-  // discovery.ttl. Registry entries come first, then the workers found through the mesh.
-  std::vector<WorkerEntry> workers() const;
-  bool find(const std::string& name, WorkerEntry* out) const;
-  Discovery discovery;
-  // Re-read the registry, merge the seeds' mesh views and re-resolve every worker's endpoint now (or when the ttl has passed). True when the
-  // membership or an endpoint changed. Single flight: a refresh already running makes this return false at once.
-  bool refresh(bool force = false) const;
+  std::vector<WorkerEntry> workers() const;   // a copy: the list can change between polls
+
+  // A dynamic worker list.  When set, every poll round (and every detail or action request) first calls it; a true result replaces the list
+  // (joins, leaves and endpoint changes appear without a restart), a false one keeps the last good list and is reported in the snapshot as
+  // "registry_error".  The state of a worker that left is forgotten.
+  using WorkerSource = std::function<bool(std::vector<WorkerEntry>*, std::string*)>;
+  void set_source(WorkerSource s);
+  void refresh() const;
+  std::string source_error() const { std::lock_guard<std::mutex> g(st_->wmu); return st_->source_error; }
 
   // Queries every worker in parallel (short timeouts). An unreachable or refusing worker appears with
   // "reachable": false and an "error"; it never fails the snapshot.
-  Json snapshot(int timeout_s = 5) const;
+  Json snapshot(int timeout_s = 3) const;
 
   // The snapshot the fleet page and `farmctl fleet monitor` serve: tolerant of delays.  Each worker is polled with poll_timeout and retried once at
   // once; a failed poll keeps the LAST GOOD data (the row is never blanked), marked "stale": seconds since it was good, and the worker is shown
@@ -83,23 +68,19 @@ class Fleet {
 
  private:
   struct WState { Json last_good; double last_ok = 0, first_fail = 0; int fails = 0; double refusing_since = -1; };
-  struct Seen { double first = 0, last_ok = 0; std::string mesh_state; bool in_mesh = false; };
-  struct State {
-    std::mutex mu;
-    std::map<std::string, WState> w;
-    std::vector<WorkerEntry> base;        // the registry file's workers, then whatever add() put there
-    std::vector<WorkerEntry> view;        // base, resolved, plus the workers found through the mesh
-    std::map<std::string, Seen> seen;     // per worker
-    std::string path;
-    long long mtime = 0;
-    size_t file_n = 0;                    // how many entries of base came from the file
-    double refreshed = -1e18, forced = -1e18;
-    bool busy = false;
-  };
+  struct State { std::mutex mu; std::map<std::string, WState> w; std::mutex wmu; std::string source_error; };
   std::shared_ptr<State> st_ = std::make_shared<State>();
-  double now() const { return clock ? clock() : static_cast<double>(time(nullptr)); }
-  bool reresolve_failed(const std::vector<std::string>& names) const;
+  mutable std::vector<WorkerEntry> workers_;   // guarded by st_->wmu
+  WorkerSource source_;
 };
+
+// The workers of a registry file (JSON or Lua), merged with the ones only a farm config knows.  The registry is the authority: a worker in
+// both is reached at the registry's endpoint and token; `base` (the farm config's workers, endpoints already resolved) fills in a note and adds
+// the workers the registry does not list.  `notes` (--note NAME=TEXT) win over both.  Registry order first, then the base-only workers.
+bool read_registry(const std::string& path, std::vector<WorkerEntry>* out, std::string* err);   // an empty list is valid
+std::vector<WorkerEntry> merge_workers(const std::vector<WorkerEntry>& registry, const std::vector<WorkerEntry>& base,
+                                       const std::map<std::string, std::string>& notes);
+Fleet::WorkerSource registry_source(const std::string& registry_path, std::vector<WorkerEntry> base, std::map<std::string, std::string> notes);
 
 }  // namespace farmd
 

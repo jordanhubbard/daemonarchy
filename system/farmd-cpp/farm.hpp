@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "config.hpp"
+#include "events.hpp"
 #include "pool.hpp"
 #include "pool_gate.hpp"
 #include "resources.hpp"
@@ -63,6 +64,9 @@ class Farm {
   // ---- API operations (throw ApiError) ----
   Json submit(const Client& c, const Json& body);
   Json list(const Client& c, const std::string& state, const std::string& label, int limit);
+  // The event stream (events.hpp; docs/roadmap/farm-service.md, "Event stream"): GET /v1/events as JSON or SSE.
+  EventBus& bus() { return bus_; }
+  void set_node_name(const std::string& n) { bus_.set_node(n); }
   Json get(const Client& c, const std::string& id);
   Json update(const Client& c, const std::string& id, const Json& body);
   Json cancel(const Client& c, const std::string& id);
@@ -157,17 +161,27 @@ class Farm {
   std::map<std::string, long long> finished_total_;            // "kind|state"
   std::map<std::string, double> cpu_user_, cpu_sys_;           // by kind
   std::map<std::string, long long> io_read_bytes_, io_write_bytes_, out_bytes_;   // by kind: block I/O of finished tasks (512-byte blocks), bytes a task left in its dir
-  long long state_bytes_ = 0; double state_at_ = -1e9;          // size of the task store, re-measured at most every 60 s
-  std::mutex state_mu_;
-  std::condition_variable state_cv_;
-  bool state_busy_ = false;
-  std::thread state_th_;                                       // the walk of the task store runs here, never in a request
+  // The size of the task store is measured by the maintenance thread, never by a request: state_size() returns the last published value at once,
+  // however slow the disk, and nudges the thread when the value is older than cfg_.state_scan_interval.
+  std::atomic<long long> state_bytes_{0};
+  std::atomic<double> state_at_{-1e9};                          // mono() of the last published measurement
   long long state_size();
+  void maintenance();                                           // thread: store size scans and task GC; the only place the store is walked off the waiters
+  std::thread maint_;
+  std::mutex maint_mu_, gc_mu_;                                 // gc_mu_ serialises collect(); no request path ever takes it
+  std::condition_variable maint_cv_;
+  bool gc_due_ = false, scan_due_ = false;                      // under maint_mu_
   std::map<std::string, std::deque<long long>> peak_by_kind_;   // the last peaks (bytes) of finished tasks, per kind: what the next one will probably need
   long long mem_estimate(const std::string& kind, long long declared);
   std::set<std::string> accounted_;
   long long lease_expired_total_ = 0, adopted_total_ = 0, lost_total_ = 0;
-  void account(const TaskPtr& t);
+  bool account(const TaskPtr& t);   // false when the task was already counted
+  EventBus bus_;
+  void publish_task(const char* type, const TaskPtr& t);
+  void publish_tick();               // node.status every 10 s, node.accepting and mesh.member on a change
+  double status_at_ = 0;
+  std::string accepting_seen_;
+  std::map<std::string, std::string> member_seen_;   // mesh member -> last state published
   std::atomic<bool> halt_{false};
   std::thread loop_;
   std::mutex save_mu_;

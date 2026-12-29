@@ -67,6 +67,19 @@ TEST(a_directory_holding_one_deb_is_accepted) {
   CHECK_EQ(bt::read_file(f.dir + "/o/a.ko"), f.ko_a);
 }
 
+TEST(uncompressed_modules_are_verified_and_extracted) {
+  Fixture f;
+  std::string tar = tar_entry("./lib/modules/a.ko", f.ko_a) + std::string(1024, '\0');
+  tt::put(f.deb, "!<arch>\n" + ar_member("data.tar.xz", xz(tar)));
+  tt::put(f.table, "a.ko\tlib/modules/a.ko\t" + tt::sha(f.ko_a) + "\n");
+  CHECK_EQ(f.run({f.dir + "/plain/a.ko", "--table", f.table}), 0);
+  CHECK_EQ(bt::read_file(f.dir + "/plain/a.ko"), f.ko_a);
+  tt::put(f.table, "a.ko\tlib/modules/a.ko\t" + std::string(64, '0') + "\n");
+  std::string err;
+  CHECK(f.run({f.dir + "/bad/a.ko", "--table", f.table}, &err) != 0);
+  CHECK(err.find("sha256 mismatch") != std::string::npos);
+}
+
 TEST(a_module_with_the_wrong_digest_is_refused_and_not_written) {
   Fixture f;
   tt::put(f.table, "a.ko\tlib/modules/a.ko.xz\t" + std::string(64, '0') + "\n");

@@ -1,0 +1,21 @@
+load("//build/rules:node_native.bzl", "node_native_rust")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"])
+
+# tailwindcss-oxide 4.2.4: the @tailwindcss/oxide napi shared object, built from the hash-pinned upstream tree with the monorepo Rust toolchain.
+alias(
+    name = "archive",
+    actual = "@source_refs//:pkgs_devel_tailwindcss_oxide_archive",
+)
+
+node_native_rust(
+    name = "tailwindcss-oxide",
+    archive = ":archive",
+    crate = "tailwind-oxide",
+    lib = "tailwind_oxide",
+    node_file = "tailwindcss-oxide.node",
+    origin = "devel/tailwindcss-oxide",
+    version = "4.2.4",
+)

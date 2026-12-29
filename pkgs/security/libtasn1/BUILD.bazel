@@ -28,5 +28,6 @@ rm -rf "$TMPDIR"
     pname = "libtasn1",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
+    tools = ["//pkgs/devel/bison:bison"],  # configure picks "bison -y" for YACC: base byacc has no -W flags
     version = "4.21.0",
 )

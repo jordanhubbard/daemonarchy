@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/girara-2026.07.18.tar.xz",
+ "version": "2026.07.18",
+ "license": "ZLIB",
+ "origin": "x11-toolkits/girara",
+ "package": "//pkgs/x11-toolkits/girara",
+ "tarball_sha256": "d7255635776a45d42d1e555aa425ab96caf23755442474cf240cbac966d8502f",
+ "imported_patches": [],
+ "result_digest": "ec1ca646fe3da1b8da04dd5a8a09956d864b73e98d3789c459815fbd7235e845",
+ "dropped_build_files": []
+}

@@ -112,6 +112,10 @@ extern u_int	 power_pm_get_type(void);
 extern int	 power_pm_suspend(enum power_transition _trans);
 
 typedef void (*power_change_fn)(void *, enum power_stype stype);
+/* Version 1: ACPI emits power_device_resume after device resume/rollback and
+ * before releasing the topology lock or resuming filesystems/user processes. */
+extern const u_int power_device_resume_phase_version;
+EVENTHANDLER_DECLARE(power_device_resume, power_change_fn);
 EVENTHANDLER_DECLARE(power_resume, power_change_fn);
 EVENTHANDLER_DECLARE(power_resume_check, power_change_fn);
 EVENTHANDLER_DECLARE(power_suspend, power_change_fn);

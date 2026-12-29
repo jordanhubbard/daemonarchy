@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/ksnip/kColorPicker/tar.gz/v0.3.1",
+ "version": "v0.3.1",
+ "license": "LGPL3+",
+ "origin": "graphics/kcolorpicker",
+ "package": "//pkgs/graphics/kcolorpicker",
+ "tarball_sha256": "e78c785ec4a8a22a48a91835c97601f5704b5076b154415353b0d2697dc0b4f7",
+ "imported_patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "result_digest": "535feac2737660c79fe769453ee86cb4e620e33aca3106b79eabe2c8700d4a77",
+ "dropped_build_files": []
+}

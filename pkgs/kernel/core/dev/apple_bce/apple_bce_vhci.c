@@ -208,6 +208,27 @@ bce_vhci_ep_index(uint8_t ep_addr)
 	return (num * 2 - ((ep_addr & 0x80) ? 0 : 1));
 }
 
+/* Per-endpoint deferred event ring helpers (caller holds USB_BUS_LOCK). */
+static inline void
+bce_vhci_evt_clear(struct bce_vhci_transfer_queue *tq)
+{
+	bce_vhci_evt_fifo_clear(&tq->evt_fifo);
+}
+
+static inline void
+bce_vhci_evt_push(struct bce_vhci_transfer_queue *tq,
+    const struct bce_vhci_message *msg)
+{
+	bce_vhci_evt_fifo_push(&tq->evt_fifo, msg);
+}
+
+static inline int
+bce_vhci_evt_pop(struct bce_vhci_transfer_queue *tq,
+    struct bce_vhci_message *out)
+{
+	return (bce_vhci_evt_fifo_pop(&tq->evt_fifo, out));
+}
+
 static const struct usb_bus_methods bce_vhci_bus_methods = {
 	.roothub_exec = bce_vhci_roothub_exec,
 	.endpoint_init = bce_vhci_endpoint_init,
@@ -248,7 +269,13 @@ static driver_t bce_vhci_driver = {
 	.size = sizeof(struct bce_vhci_softc),
 };
 
-DRIVER_MODULE(bce_vhci, apple_bce, bce_vhci_driver, 0, 0);
+/*
+ * Register bce_vhci at SI_ORDER_FIRST before pci/apple_bce (SI_ORDER_MIDDLE)
+ * so runtime kldload(8) already has the child driver registered when
+ * apple_bce_attach() calls device_probe_and_attach(vhci_dev).
+ */
+DRIVER_MODULE_ORDERED(bce_vhci, apple_bce, bce_vhci_driver, 0, 0,
+    SI_ORDER_FIRST);
 MODULE_DEPEND(bce_vhci, usb, 1, 1, 1);
 
 /*
@@ -1052,25 +1079,39 @@ bce_vhci_port_chg_task(void *arg, int pending __unused)
 	usb_needs_explore(&vhci->sc_bus, 0);
 }
 
+static void bce_vhci_submit_pending_in(struct bce_vhci_softc *vhci,
+    struct bce_vhci_transfer_queue *tq, struct usb_xfer *nxfer);
+static void bce_vhci_submit_pending_out(struct bce_vhci_softc *vhci,
+    struct bce_vhci_transfer_queue *tq, struct usb_xfer *nxfer);
+
 /*
- * Deferred endpoint reset task.
+ * Deferred endpoint reset / mid-flight cancel recovery task.
  *
- * Called on taskqueue_thread (can sleep) after CTRL_TRANSFER_STATUS(STALL).
- * Flushes residual SQ entries and issues ENDPOINT_RESET (0x0044) to clear
- * firmware's stall state.
- *
- * After reset, clears tq->stalled so the USB stack's next retry succeeds.
+ * Called on taskqueue_thread (can sleep) after STALL, clear_stall, or
+ * pipe_close cancelling an in-flight firmware request:
+ *   1. Pause endpoint with firmware if cancelling an active queue
+ *   2. Flush residual SQ submissions
+ *   3. Issue ENDPOINT_RESET (0x0044) if stalled
+ *   4. Resume endpoint with ENDPOINT_SET_STATE(ACTIVE)
  */
 static void
 bce_vhci_reset_one_tq(struct bce_vhci_softc *vhci,
-    struct bce_vhci_transfer_queue *tq)
+    struct bce_vhci_transfer_queue *tq, int do_reset)
 {
 	struct apple_bce_softc *sc = vhci->sc_bce;
 	struct bce_vhci_message cmd, reply;
+	uint32_t ep_param;
 
-	device_printf(vhci->sc_dev,
-	    "reset_task: flushing + ENDPOINT_RESET dev=%d ep=0x%02x\n",
-	    tq->dev_addr, tq->endp_addr);
+	ep_param = tq->dev_addr | (((uint32_t)(tq->endp_addr & 0x8F)) << 8);
+
+	if (!do_reset) {
+		memset(&cmd, 0, sizeof(cmd));
+		cmd.cmd = BCE_VHCI_CMD_ENDPOINT_SET_STATE;
+		cmd.param1 = ep_param;
+		cmd.param2 = BCE_VHCI_ENDP_PAUSED;
+		bce_vhci_cmd_execute(vhci, &cmd, &reply,
+		    BCE_VHCI_CMD_TIMEOUT_SHORT);
+	}
 
 	/* Flush residual SQ submissions */
 	if (tq->sq_in != NULL)
@@ -1078,17 +1119,37 @@ bce_vhci_reset_one_tq(struct bce_vhci_softc *vhci,
 	if (tq->sq_out != NULL)
 		bce_cmd_flush_queue(sc->sc_cmd_cmdq, sc, tq->sq_out->qid);
 
-	/* Issue ENDPOINT_RESET to clear firmware stall state */
-	memset(&cmd, 0, sizeof(cmd));
-	cmd.cmd = BCE_VHCI_CMD_ENDPOINT_RESET;
-	cmd.param1 = tq->dev_addr | ((tq->endp_addr & 0x8F) << 8);
-	bce_vhci_cmd_execute(vhci, &cmd, &reply, BCE_VHCI_CMD_TIMEOUT_SHORT);
+	if (do_reset) {
+		/* Issue ENDPOINT_RESET to clear firmware stall state */
+		memset(&cmd, 0, sizeof(cmd));
+		cmd.cmd = BCE_VHCI_CMD_ENDPOINT_RESET;
+		cmd.param1 = ep_param;
+		bce_vhci_cmd_execute(vhci, &cmd, &reply,
+		    BCE_VHCI_CMD_TIMEOUT_SHORT);
+	}
 
-	device_printf(vhci->sc_dev,
-	    "reset_task: ENDPOINT_RESET done, clearing stall\n");
+	/* Return endpoint to ACTIVE state with firmware */
+	memset(&cmd, 0, sizeof(cmd));
+	cmd.cmd = BCE_VHCI_CMD_ENDPOINT_SET_STATE;
+	cmd.param1 = ep_param;
+	cmd.param2 = BCE_VHCI_ENDP_ACTIVE;
+	bce_vhci_cmd_execute(vhci, &cmd, &reply, BCE_VHCI_CMD_TIMEOUT_SHORT);
 
 	USB_BUS_LOCK(&vhci->sc_bus);
 	tq->stalled = 0;
+	tq->paused_by = 0;
+	tq->cancel_pending = 0;
+	tq->dma_inflight = 0;
+	if (tq->active && tq->endp_addr != 0x00 &&
+	    tq->active_xfer == NULL && tq->pending_xfer != NULL) {
+		struct usb_xfer *nxfer = tq->pending_xfer;
+
+		tq->pending_xfer = NULL;
+		if (tq->endp_addr & UE_DIR_IN)
+			bce_vhci_submit_pending_in(vhci, tq, nxfer);
+		else
+			bce_vhci_submit_pending_out(vhci, tq, nxfer);
+	}
 	USB_BUS_UNLOCK(&vhci->sc_bus);
 }
 
@@ -1105,10 +1166,18 @@ bce_vhci_reset_task(void *arg, int pending __unused)
 			continue;
 		for (j = 0; j < BCE_VHCI_MAX_ENDPOINTS; j++) {
 			struct bce_vhci_transfer_queue *tq = &dev->tq[j];
+			int do_reset;
 
-			if (tq->active == 0 || tq->stalled == 0)
+			USB_BUS_LOCK(&vhci->sc_bus);
+			if (tq->active == 0 ||
+			    (tq->stalled == 0 && tq->cancel_pending == 0)) {
+				USB_BUS_UNLOCK(&vhci->sc_bus);
 				continue;
-			bce_vhci_reset_one_tq(vhci, tq);
+			}
+			do_reset = (tq->stalled != 0);
+			USB_BUS_UNLOCK(&vhci->sc_bus);
+
+			bce_vhci_reset_one_tq(vhci, tq, do_reset);
 		}
 	}
 }
@@ -1204,6 +1273,8 @@ bce_vhci_create_task(void *arg, int pending __unused)
 				 */
 				tq->create_xfer = NULL;
 				tq->active_xfer = xfer;
+				tq->xfer_offset = 0;
+				tq->xfer_chunk_len = len;
 				tq->dma_inflight = 1;
 				USB_BUS_UNLOCK(&vhci->sc_bus);
 
@@ -1293,6 +1364,8 @@ bce_vhci_create_task(void *arg, int pending __unused)
 
 				tq->create_xfer = NULL;
 				tq->active_xfer = xfer;
+				tq->xfer_offset = 0;
+				tq->xfer_chunk_len = len;
 				tq->dma_inflight = 1;
 
 				if (len > 0) {
@@ -1539,6 +1612,8 @@ bce_vhci_submit_pending_in(struct bce_vhci_softc *vhci,
 	 * discard the result.
 	 */
 	tq->active_xfer = nxfer;
+	tq->xfer_offset = 0;
+	tq->xfer_chunk_len = nlen;
 	tq->dma_inflight = 1;
 
 	mtx_lock_spin(&tq->lock);
@@ -1611,6 +1686,8 @@ bce_vhci_submit_pending_out(struct bce_vhci_softc *vhci,
 	 * Install active_xfer BEFORE ringing the doorbell.
 	 */
 	tq->active_xfer = nxfer;
+	tq->xfer_offset = 0;
+	tq->xfer_chunk_len = nlen;
 	tq->dma_inflight = 1;
 
 	mtx_lock_spin(&tq->lock);
@@ -1778,18 +1855,112 @@ bce_vhci_tq_completion(struct bce_queue_sq *sq)
 				xfer = tq->active_xfer;
 				tq->dma_inflight = 0;
 				if (xfer != NULL) {
+					uint32_t total = xfer->frlengths[0];
+					uint32_t off_before = tq->xfer_offset;
+					uint32_t copied = 0;
+					int more;
+
 					bus_dmamap_sync(tq->dma_tag,
 					    tq->dma_map,
 					    BUS_DMASYNC_POSTREAD);
 
-					if (len > BCE_VHCI_XFER_BUFSZ)
-						len = BCE_VHCI_XFER_BUFSZ;
-					if (len > xfer->frlengths[0])
-						len = xfer->frlengths[0];
+					more = bce_vhci_advance_in_chunk(total,
+					    tq->xfer_chunk_len, len,
+					    &tq->xfer_offset, &copied);
 
-					usbd_copy_in(&xfer->frbuffers[0], 0,
-					    tq->dma_buf, len);
-					xfer->frlengths[0] = len;
+					if (copied > 0)
+						usbd_copy_in(&xfer->frbuffers[0],
+						    off_before,
+						    tq->dma_buf, copied);
+
+					/*
+					 * Continue multi-chunk bulk/interrupt IN
+					 * if this chunk filled our DMA slice and
+					 * more bytes remain in xfer->frlengths[0].
+					 */
+					if (more) {
+						struct bce_vhci_message treq;
+						struct bce_qe_submission *si;
+						uint32_t nlen =
+						    bce_vhci_next_chunk_len(
+						    total, tq->xfer_offset);
+
+						tq->xfer_chunk_len = nlen;
+						tq->dma_inflight = 1;
+
+						bus_dmamap_sync(tq->dma_tag,
+						    tq->dma_map,
+						    BUS_DMASYNC_PREREAD);
+
+						memset(&treq, 0, sizeof(treq));
+						treq.cmd =
+						    BCE_VHCI_CMD_TRANSFER_REQUEST;
+						treq.param1 =
+						    ((uint32_t)tq->endp_addr << 8) |
+						    tq->dev_addr;
+						treq.param2 = nlen;
+
+						mtx_lock_spin(
+						    &vhci->sc_async_lock);
+						if (bce_reserve_submission(
+						    vhci->msg_asynchronous.sq) !=
+						    0) {
+							mtx_unlock_spin(
+							    &vhci->sc_async_lock);
+							tq->active_xfer = NULL;
+							tq->dma_inflight = 0;
+							usbd_transfer_done(xfer,
+							    USB_ERR_IOERROR);
+							USB_BUS_UNLOCK(
+							    &vhci->sc_bus);
+							goto next_compl;
+						}
+						mtx_unlock_spin(
+						    &vhci->sc_async_lock);
+
+						mtx_lock_spin(&tq->lock);
+						if (bce_reserve_submission(
+						    tq->sq_in) == 0) {
+							si = bce_next_submission(
+							    tq->sq_in);
+							si->addr = tq->dma_addr;
+							si->length = nlen;
+							si->segl_addr = 0;
+							si->segl_length = 0;
+							bce_submit_to_device(
+							    vhci->sc_bce,
+							    tq->sq_in);
+							mtx_unlock_spin(
+							    &tq->lock);
+
+							mtx_lock_spin(
+							    &vhci->sc_async_lock);
+							bce_vhci_msg_queue_write(
+							    vhci,
+							    &vhci->msg_asynchronous,
+							    &treq);
+							mtx_unlock_spin(
+							    &vhci->sc_async_lock);
+						} else {
+							mtx_unlock_spin(
+							    &tq->lock);
+							mtx_lock_spin(
+							    &vhci->sc_async_lock);
+							atomic_add_int(&vhci->
+							    msg_asynchronous.sq->
+							    available_commands, 1);
+							mtx_unlock_spin(
+							    &vhci->sc_async_lock);
+							tq->active_xfer = NULL;
+							tq->dma_inflight = 0;
+							usbd_transfer_done(xfer,
+							    USB_ERR_IOERROR);
+						}
+						USB_BUS_UNLOCK(&vhci->sc_bus);
+						goto next_compl;
+					}
+
+					xfer->frlengths[0] = tq->xfer_offset;
 					xfer->aframes = xfer->nframes;
 					tq->active_xfer = NULL;
 
@@ -1805,7 +1976,9 @@ bce_vhci_tq_completion(struct bce_queue_sq *sq)
 
 					usbd_transfer_done(xfer,
 					    USB_ERR_NORMAL_COMPLETION);
-				} else if (tq->pending_xfer != NULL) {
+				} else if (tq->pending_xfer != NULL &&
+				    tq->cancel_pending == 0 &&
+				    tq->stalled == 0) {
 					/*
 					 * Stale completion from cancelled xfer.
 					 * DMA drained; start pending xfer now.
@@ -1837,7 +2010,8 @@ bce_vhci_tq_completion(struct bce_queue_sq *sq)
 				USB_BUS_UNLOCK(&vhci->sc_bus);
 				goto next_compl;
 			}
-			if (tq->ctrl_state == BCE_VHCI_CTRL_SETUP) {
+			if (tq->ctrl_state == BCE_VHCI_CTRL_SETUP ||
+			    tq->ctrl_state == BCE_VHCI_CTRL_SETUP_DMA) {
 				if (tq->ctrl_data_len > 0) {
 					tq->ctrl_state = BCE_VHCI_CTRL_DATA;
 				} else {
@@ -1853,10 +2027,26 @@ bce_vhci_tq_completion(struct bce_queue_sq *sq)
 					bce_vhci_complete_ctrl_locked(
 					    vhci, tq,
 					    &tq->ctrl_status_msg);
+				} else if (tq->ctrl_state ==
+				    BCE_VHCI_CTRL_DATA) {
+					struct bce_vhci_message dmsg;
+
+					if (tq->ctrl_dir == UE_DIR_IN) {
+						bce_vhci_ctrl_start_in_data(
+						    vhci, tq);
+					} else if (bce_vhci_evt_pop(tq,
+					    &dmsg)) {
+						/*
+						 * Firmware's DATA-phase
+						 * TRANSFER_REQUEST arrived on
+						 * ev_asynchronous before setup
+						 * DMA completed on tq->cq.
+						 * Replay it now in CTRL_DATA.
+						 */
+						bce_vhci_handle_transfer_request(
+						    vhci, &dmsg);
+					}
 				}
-				if (tq->ctrl_state == BCE_VHCI_CTRL_DATA &&
-				    tq->ctrl_dir == UE_DIR_IN)
-					bce_vhci_ctrl_start_in_data(vhci, tq);
 			} else if (tq->ctrl_state ==
 			    BCE_VHCI_CTRL_STATUS &&
 			    tq->ctrl_dir == UE_DIR_OUT) {
@@ -1898,6 +2088,86 @@ bce_vhci_tq_completion(struct bce_queue_sq *sq)
 			xfer = tq->active_xfer;
 			tq->dma_inflight = 0;
 			if (xfer != NULL) {
+				uint32_t total = xfer->frlengths[0];
+
+				tq->xfer_offset += tq->xfer_chunk_len;
+				if (tq->xfer_chunk_len > 0 &&
+				    tq->xfer_offset < total) {
+					struct bce_vhci_message treq;
+					struct bce_qe_submission *so;
+					uint32_t nlen =
+					    bce_vhci_next_chunk_len(total,
+					    tq->xfer_offset);
+
+					usbd_copy_out(&xfer->frbuffers[0],
+					    tq->xfer_offset, tq->dma_buf,
+					    nlen);
+					bus_dmamap_sync(tq->dma_tag,
+					    tq->dma_map, BUS_DMASYNC_PREWRITE);
+
+					memset(&treq, 0, sizeof(treq));
+					treq.cmd =
+					    BCE_VHCI_CMD_TRANSFER_REQUEST;
+					treq.param1 =
+					    ((uint32_t)tq->endp_addr << 8) |
+					    tq->dev_addr;
+					treq.param2 = nlen;
+
+					mtx_lock_spin(&vhci->sc_async_lock);
+					if (bce_reserve_submission(
+					    vhci->msg_asynchronous.sq) != 0) {
+						mtx_unlock_spin(
+						    &vhci->sc_async_lock);
+						tq->active_xfer = NULL;
+						tq->dma_inflight = 0;
+						usbd_transfer_done(xfer,
+						    USB_ERR_IOERROR);
+						USB_BUS_UNLOCK(&vhci->sc_bus);
+						goto next_compl;
+					}
+					mtx_unlock_spin(&vhci->sc_async_lock);
+
+					tq->xfer_chunk_len = nlen;
+					tq->dma_inflight = 1;
+
+					mtx_lock_spin(&tq->lock);
+					if (bce_reserve_submission(
+					    tq->sq_out) == 0) {
+						so = bce_next_submission(
+						    tq->sq_out);
+						so->addr = tq->dma_addr;
+						so->length = nlen;
+						so->segl_addr = 0;
+						so->segl_length = 0;
+						bce_submit_to_device(
+						    vhci->sc_bce, tq->sq_out);
+						mtx_unlock_spin(&tq->lock);
+
+						mtx_lock_spin(
+						    &vhci->sc_async_lock);
+						bce_vhci_msg_queue_write(vhci,
+						    &vhci->msg_asynchronous,
+						    &treq);
+						mtx_unlock_spin(
+						    &vhci->sc_async_lock);
+					} else {
+						mtx_unlock_spin(&tq->lock);
+						mtx_lock_spin(
+						    &vhci->sc_async_lock);
+						atomic_add_int(&vhci->
+						    msg_asynchronous.sq->
+						    available_commands, 1);
+						mtx_unlock_spin(
+						    &vhci->sc_async_lock);
+						tq->active_xfer = NULL;
+						tq->dma_inflight = 0;
+						usbd_transfer_done(xfer,
+						    USB_ERR_IOERROR);
+					}
+					USB_BUS_UNLOCK(&vhci->sc_bus);
+					goto next_compl;
+				}
+
 				tq->active_xfer = NULL;
 
 				/* Start next queued OUT xfer if any */
@@ -1913,7 +2183,8 @@ bce_vhci_tq_completion(struct bce_queue_sq *sq)
 				xfer->aframes = xfer->nframes;
 				usbd_transfer_done(xfer,
 				    USB_ERR_NORMAL_COMPLETION);
-			} else if (tq->pending_xfer != NULL) {
+			} else if (tq->pending_xfer != NULL &&
+			    tq->cancel_pending == 0 && tq->stalled == 0) {
 				struct usb_xfer *nxfer;
 
 				nxfer = tq->pending_xfer;
@@ -2010,7 +2281,10 @@ bce_vhci_endpoint_create(struct bce_vhci_softc *vhci,
 	tq->paused_by = 0;
 	tq->active = 0;
 	tq->stalled = 0;
+	tq->cancel_pending = 0;
 	tq->dma_inflight = 0;
+	tq->xfer_offset = 0;
+	tq->xfer_chunk_len = 0;
 
 	/* Free leftover DMA buffer from previous incarnation */
 	if (tq->dma_tag != NULL) {
@@ -2028,12 +2302,12 @@ bce_vhci_endpoint_create(struct bce_vhci_softc *vhci,
 	tq->ctrl_actual = 0;
 	tq->ctrl_data_done = 0;
 	tq->ctrl_status_pending = 0;
-	tq->evt_pending = 0;
+	bce_vhci_evt_clear(tq);
 	/* tq->lock initialized in device_create, valid for device lifetime */
 
-	/* Allocate DMA buffer for data transfers */
+	/* Allocate page-aligned DMA buffer for single-segment BCE transfers */
 	error = bus_dma_tag_create(sc->sc_dma_tag,
-	    4, 0,
+	    PAGE_SIZE, PAGE_SIZE,
 	    BUS_SPACE_MAXADDR, BUS_SPACE_MAXADDR,
 	    NULL, NULL,
 	    BCE_VHCI_XFER_BUFSZ, 1, BCE_VHCI_XFER_BUFSZ,
@@ -2663,11 +2937,10 @@ bce_vhci_handle_transfer_request(struct bce_vhci_softc *vhci,
 	if (xfer == NULL) {
 		/*
 		 * Firmware sends TRANSFER_REQUEST before the USB stack
-		 * submits the xfer via pipe_start. Save the event and
-		 * replay it when pipe_start fires.
+		 * submits the xfer via pipe_start.  Queue the event on
+		 * the per-endpoint ring and replay it in pipe_start.
 		 */
-		tq->evt_pending = 1;
-		tq->evt_saved = *msg;
+		bce_vhci_evt_push(tq, msg);
 		if (bus_locked == 0)
 			USB_BUS_UNLOCK(&vhci->sc_bus);
 		return;
@@ -2678,12 +2951,17 @@ bce_vhci_handle_transfer_request(struct bce_vhci_softc *vhci,
 	 */
 	if (tq->endp_addr != 0x00) {
 		uint32_t len = req_len;
-
-		if (bus_locked == 0)
-			USB_BUS_UNLOCK(&vhci->sc_bus);
+		uint32_t rem = (xfer->frlengths[0] > tq->xfer_offset) ?
+		    (xfer->frlengths[0] - tq->xfer_offset) : 0;
 
 		if (len > BCE_VHCI_XFER_BUFSZ)
 			len = BCE_VHCI_XFER_BUFSZ;
+		if (len > rem)
+			len = rem;
+		tq->xfer_chunk_len = len;
+
+		if (bus_locked == 0)
+			USB_BUS_UNLOCK(&vhci->sc_bus);
 
 		/*
 		 * Re-check tq->active after dropping USB_BUS_LOCK.
@@ -2727,11 +3005,13 @@ bce_vhci_handle_transfer_request(struct bce_vhci_softc *vhci,
 			if (bus_locked == 0)
 				USB_BUS_LOCK(&vhci->sc_bus);
 			if (xfer == tq->active_xfer &&
-			    xfer->frlengths[0] > 0) {
-				if (len > xfer->frlengths[0])
-					len = xfer->frlengths[0];
-				usbd_copy_out(&xfer->frbuffers[0], 0,
-				    tq->dma_buf, len);
+			    xfer->frlengths[0] > tq->xfer_offset) {
+				rem = xfer->frlengths[0] - tq->xfer_offset;
+				if (len > rem)
+					len = rem;
+				tq->xfer_chunk_len = len;
+				usbd_copy_out(&xfer->frbuffers[0],
+				    tq->xfer_offset, tq->dma_buf, len);
 				if (bus_locked == 0)
 					USB_BUS_UNLOCK(&vhci->sc_bus);
 				bus_dmamap_sync(tq->dma_tag, tq->dma_map,
@@ -2812,6 +3092,14 @@ bce_vhci_handle_transfer_request(struct bce_vhci_softc *vhci,
 		 * Firmware wants the 8-byte setup packet.
 		 * Copy from xfer frbuffers[0] into DMA buffer and submit
 		 * on the OUT SQ.
+		 *
+		 * Advance ctrl_state to CTRL_SETUP_DMA BEFORE dropping
+		 * USB_BUS_LOCK and ringing the doorbell: apple_bce_dma_intr
+		 * polls ev_asynchronous (lower CQ index) before tq->cq, so
+		 * firmware's DATA-phase TRANSFER_REQUEST can arrive before
+		 * tq_completion sees the setup DMA completion.  In
+		 * CTRL_SETUP_DMA we defer that DATA request on evt_ring
+		 * instead of mistaking it for another SETUP request.
 		 */
 		uint32_t len;
 
@@ -2821,6 +3109,7 @@ bce_vhci_handle_transfer_request(struct bce_vhci_softc *vhci,
 		if (len > BCE_VHCI_XFER_BUFSZ)
 			len = BCE_VHCI_XFER_BUFSZ;
 
+		tq->ctrl_state = BCE_VHCI_CTRL_SETUP_DMA;
 		usbd_copy_out(&xfer->frbuffers[0], 0, tq->dma_buf, len);
 		if (bus_locked == 0)
 			USB_BUS_UNLOCK(&vhci->sc_bus);
@@ -2856,15 +3145,20 @@ bce_vhci_handle_transfer_request(struct bce_vhci_softc *vhci,
 		s->segl_length = 0;
 		bce_submit_to_device(vhci->sc_bce, tq->sq_out);
 		mtx_unlock_spin(&tq->lock);
-
-		/*
-		 * Wait for OUT SQ completion (setup DMA done) before
-		 * starting the data phase.  tq_completion will see
-		 * CTRL_SETUP state on ep0 OUT completion and call
-		 * data_start.  Stay in CTRL_SETUP until then.
-		 */
 		break;
 	}
+
+	case BCE_VHCI_CTRL_SETUP_DMA:
+		/*
+		 * Setup DMA is in flight on sq_out, and firmware has already
+		 * sent the DATA-phase (or next SETUP) TRANSFER_REQUEST on
+		 * ev_asynchronous before tq->cq was polled.  Defer it until
+		 * tq_completion transitions to CTRL_DATA / completes.
+		 */
+		bce_vhci_evt_push(tq, msg);
+		if (bus_locked == 0)
+			USB_BUS_UNLOCK(&vhci->sc_bus);
+		break;
 
 	case BCE_VHCI_CTRL_DATA:
 	{
@@ -3025,6 +3319,13 @@ bce_vhci_handle_transfer_request(struct bce_vhci_softc *vhci,
 	}
 
 	case BCE_VHCI_CTRL_STATUS:
+		/*
+		 * Firmware pre-posts the next SETUP TRANSFER_REQUEST(8) as
+		 * soon as the status stage completes on the device side,
+		 * which can arrive before CTRL_TRANSFER_STATUS completes
+		 * the current xfer.  Preserve it for the next pipe_start.
+		 */
+		bce_vhci_evt_push(tq, msg);
 		if (bus_locked == 0)
 			USB_BUS_UNLOCK(&vhci->sc_bus);
 		break;
@@ -3163,6 +3464,7 @@ bce_vhci_handle_ctrl_status(struct bce_vhci_softc *vhci,
 	 */
 	if (msg->status == BCE_VHCI_SUCCESS &&
 	    (tq->ctrl_state == BCE_VHCI_CTRL_SETUP ||
+	    tq->ctrl_state == BCE_VHCI_CTRL_SETUP_DMA ||
 	    (tq->ctrl_data_len > 0 && tq->ctrl_data_done == 0))) {
 		tq->ctrl_status_msg = *msg;
 		tq->ctrl_status_pending = 1;
@@ -3363,9 +3665,11 @@ bce_vhci_handle_endpoint_req_state(struct bce_vhci_softc *vhci,
 			struct bce_qe_submission *si;
 			uint32_t len;
 
-			len = tq->active_xfer->frlengths[0];
+			len = (tq->active_xfer->frlengths[0] > tq->xfer_offset) ?
+			    (tq->active_xfer->frlengths[0] - tq->xfer_offset) : 0;
 			if (len > BCE_VHCI_XFER_BUFSZ)
 				len = BCE_VHCI_XFER_BUFSZ;
+			tq->xfer_chunk_len = len;
 
 			memset(&treq, 0, sizeof(treq));
 			treq.cmd = BCE_VHCI_CMD_TRANSFER_REQUEST;
@@ -4340,15 +4644,15 @@ static void
 bce_vhci_pipe_close(struct usb_xfer *xfer)
 {
 	struct bce_vhci_softc *vhci;
-	int i;
+	int i, need_reset = 0;
 
 	vhci = (struct bce_vhci_softc *)xfer->xroot->bus;
 
 	/*
-	 * If this xfer is the active transfer on any endpoint,
-	 * clear it.  We do not flush the firmware SQ here because
-	 * USB_BUS_LOCK is held (cannot sleep).  Stale SQ completions
-	 * are discarded in tq_completion (active_xfer == NULL check).
+	 * If this xfer is the active transfer on any endpoint, clear it.
+	 * We cannot sleep under USB_BUS_LOCK, so if a firmware DMA/request
+	 * was in flight on this endpoint, schedule sc_reset_task to pause,
+	 * flush, and re-activate the firmware queue asynchronously.
 	 */
 	for (i = 0; i < BCE_VHCI_MAX_DEVICES; i++) {
 		struct bce_vhci_device *dev = &vhci->sc_devs[i];
@@ -4360,11 +4664,25 @@ bce_vhci_pipe_close(struct usb_xfer *xfer)
 			struct bce_vhci_transfer_queue *tq = &dev->tq[j];
 
 			if (tq->active_xfer == xfer) {
+				int was_inflight = (tq->dma_inflight != 0) ||
+				    (tq->endp_addr == 0x00 &&
+				    tq->ctrl_state != BCE_VHCI_CTRL_IDLE &&
+				    tq->ctrl_state != BCE_VHCI_CTRL_SETUP);
+
 				tq->active_xfer = NULL;
+				tq->xfer_offset = 0;
+				tq->xfer_chunk_len = 0;
 				tq->ctrl_state = BCE_VHCI_CTRL_IDLE;
 				tq->ctrl_data_done = 0;
 				tq->ctrl_status_pending = 0;
-				tq->evt_pending = 0;
+				if (was_inflight) {
+					if (tq->endp_addr == 0x00)
+						tq->stalled = 1;
+					else
+						tq->cancel_pending = 1;
+					bce_vhci_evt_clear(tq);
+					need_reset = 1;
+				}
 			}
 			if (tq->pending_xfer == xfer)
 				tq->pending_xfer = NULL;
@@ -4374,6 +4692,9 @@ bce_vhci_pipe_close(struct usb_xfer *xfer)
 			}
 		}
 	}
+
+	if (need_reset && vhci->sc_detaching == 0)
+		taskqueue_enqueue(taskqueue_thread, &vhci->sc_reset_task);
 
 	/* Cancel any pending transfer */
 	if (xfer->flags_int.transferring) {
@@ -4462,14 +4783,18 @@ bce_vhci_pipe_start(struct usb_xfer *xfer)
 			return;
 		}
 
-		if (tq->active_xfer != NULL || tq->dma_inflight != 0) {
+		if (tq->active_xfer != NULL || tq->dma_inflight != 0 ||
+		    tq->cancel_pending != 0 || tq->stalled != 0) {
 			/*
-			 * Pipeline: queue xfer for when active_xfer finishes.
-			 * Also queue if old DMA is still inflight (pipe_close
-			 * cleared active_xfer but completion not yet seen).
-			 * Returning STALLED triggers stall recovery
+			 * Pipeline: queue xfer for when active_xfer finishes,
+			 * or while sc_reset_task is flushing/resetting this
+			 * endpoint.  Returning STALLED triggers stall recovery
 			 * (CLEAR_FEATURE loop); hold the xfer instead.
 			 */
+			if ((tq->cancel_pending != 0 || tq->stalled != 0) &&
+			    vhci->sc_detaching == 0)
+				taskqueue_enqueue(taskqueue_thread,
+				    &vhci->sc_reset_task);
 			if (tq->pending_xfer == NULL)
 				tq->pending_xfer = xfer;
 			else
@@ -4478,18 +4803,25 @@ bce_vhci_pipe_start(struct usb_xfer *xfer)
 		}
 
 		tq->active_xfer = xfer;
+		tq->xfer_offset = 0;
+		tq->xfer_chunk_len = 0;
 		tq->dma_inflight = 1;
 
 		/*
-		 * If firmware already sent a TRANSFER_REQUEST before
-		 * the USB stack called pipe_start, replay it now
-		 * instead of sending a duplicate host request.
+		 * For OUT endpoints, if firmware already sent a
+		 * TRANSFER_REQUEST before the USB stack called pipe_start,
+		 * replay it now.  IN endpoints are always host-initiated via
+		 * sq_in + BCE_VHCI_CMD_TRANSFER_REQUEST below.
 		 */
-		if (tq->evt_pending) {
-			tq->evt_pending = 0;
-			bce_vhci_handle_transfer_request(vhci,
-			    &tq->evt_saved);
-			return;
+		if ((ep_addr & UE_DIR_IN) == 0) {
+			struct bce_vhci_message dmsg;
+
+			if (bce_vhci_evt_pop(tq, &dmsg)) {
+				bce_vhci_handle_transfer_request(vhci, &dmsg);
+				return;
+			}
+		} else {
+			bce_vhci_evt_clear(tq);
 		}
 
 		if (ep_addr & UE_DIR_IN) {
@@ -4499,6 +4831,7 @@ bce_vhci_pipe_start(struct usb_xfer *xfer)
 			len = xfer->frlengths[0];
 			if (len > BCE_VHCI_XFER_BUFSZ)
 				len = BCE_VHCI_XFER_BUFSZ;
+			tq->xfer_chunk_len = len;
 
 			bus_dmamap_sync(tq->dma_tag, tq->dma_map,
 			    BUS_DMASYNC_PREREAD);
@@ -4555,6 +4888,7 @@ bce_vhci_pipe_start(struct usb_xfer *xfer)
 			len = xfer->frlengths[0];
 			if (len > BCE_VHCI_XFER_BUFSZ)
 				len = BCE_VHCI_XFER_BUFSZ;
+			tq->xfer_chunk_len = len;
 
 			usbd_copy_out(&xfer->frbuffers[0], 0,
 			    tq->dma_buf, len);
@@ -4669,7 +5003,7 @@ bce_vhci_pipe_start(struct usb_xfer *xfer)
 	 * Return USB_ERR_STALLED to the USB stack so it retries; the
 	 * retry will succeed once sc_reset_task clears tq->stalled.
 	 */
-	if (tq->stalled) {
+	if (tq->stalled || tq->cancel_pending) {
 		device_printf(vhci->sc_dev,
 		    "control xfer: ep0 stalled, scheduling ENDPOINT_RESET "
 		    "(dev=%d)\n", tq->dev_addr);
@@ -4717,9 +5051,11 @@ bce_vhci_pipe_start(struct usb_xfer *xfer)
 	 * Check for a deferred TRANSFER_REQUEST that arrived before
 	 * pipe_start.  If one is pending, replay it now.
 	 */
-	if (tq->evt_pending) {
-		tq->evt_pending = 0;
-		bce_vhci_handle_transfer_request(vhci, &tq->evt_saved);
+	{
+		struct bce_vhci_message dmsg;
+
+		if (bce_vhci_evt_pop(tq, &dmsg))
+			bce_vhci_handle_transfer_request(vhci, &dmsg);
 	}
 }
 

@@ -37,6 +37,12 @@ class FarmClient {
   Reply heartbeat(const std::string& id) const { return call("POST", "/v1/tasks/" + id + "/heartbeat"); }   // renew the task's lease
   Reply remove(const std::string& id) const { return call("DELETE", "/v1/tasks/" + id); }
   Reply logs(const std::string& id, long long offset = 0) const;  // body in Reply::raw, total size in X-Farmd-Log-Size
+  // The JSON form of GET /v1/events: events after `after`, waiting up to wait_s for one (after < 0: just the current sequence). The caller's timeout must exceed wait_s.
+  Reply events(long long after, int wait_s, const std::string& types = "") const { return call("GET", "/v1/events?after=" + std::to_string(after) + "&wait=" + std::to_string(wait_s) + (types.empty() ? "" : "&types=" + url_encode(types))); }
+  // Follows GET /v1/events as Server-Sent Events (after < 0: from now; types: "task.,node.status"). on_event gets each event's type, its `id` (-1 for hello and
+  // gap, which carry none) and its JSON data (the whole envelope; hello: its data); it returns false to stop. Returns "" when the stream ended or was stopped, else why it failed
+  // (including a status other than 200 as "status N"). The timeout of this client is the longest silence tolerated: farmd sends a ping every 15 s.
+  std::string follow_events(long long after, const std::string& types, const std::function<bool(const std::string& type, long long id, const Json& data)>& on_event) const;
   Reply status() const { return call("GET", "/v1/status"); }
   Reply capabilities() const { return call("GET", "/v1/capabilities"); }
 

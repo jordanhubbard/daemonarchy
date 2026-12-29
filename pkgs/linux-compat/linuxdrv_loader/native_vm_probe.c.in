@@ -1,0 +1,123 @@
+/*- SPDX-License-Identifier: BSD-2-Clause
+ * Manual QEMU cdev front end. Never admits a physical host or T2 function.
+ */
+#include <sys/param.h>
+#include <sys/systm.h>
+#include <sys/conf.h>
+#include <sys/errno.h>
+#include <sys/kernel.h>
+#include <sys/module.h>
+#include <sys/lock.h>
+#include <sys/mutex.h>
+#include <sys/proc.h>
+#include <compat/linuxkpi/include/linuxdrv_vm.h>
+#include "vm_test_protocol.h"
+static struct mtx gate;
+static struct cdev *node;
+static struct linuxdrv_loader_ctx *ctx;
+static struct linuxdrv_loaded_module *module;
+static const void *map_fn,*control_fn;
+static unsigned opens,operations,closing,initialized;
+static unsigned long control(unsigned command)
+{
+    struct linuxdrv_callback_ref *lease=NULL;unsigned long result=~0UL;
+    if(!linuxdrv_callback_acquire(control_fn,&lease))result=linuxdrv_call1((void *)(uintptr_t)control_fn,command);
+    linuxdrv_callback_release(lease);return result;
+}
+static void closed(void *unused)
+{ (void)unused;mtx_lock(&gate);KASSERT(opens,("VM probe opens"));opens--;mtx_unlock(&gate); }
+static int opened(struct cdev *d __unused,int f __unused,int t __unused,struct thread *td __unused)
+{
+    int error;mtx_lock(&gate);if(closing) { mtx_unlock(&gate);return ENXIO; }opens++;mtx_unlock(&gate);
+    error=devfs_set_cdevpriv((void *)(uintptr_t)1,closed);if(error)closed(NULL);return error;
+}
+static int enter(void)
+{ int error=0;mtx_lock(&gate);if(closing || operations)error=EBUSY;else operations++;mtx_unlock(&gate);return error; }
+static void leave(void)
+{ mtx_lock(&gate);KASSERT(operations==1,("VM probe operation"));operations--;mtx_unlock(&gate); }
+static int mapped(struct cdev *d __unused,vm_ooffset_t *offset,vm_size_t length,
+    struct vm_object **object,int prot)
+{
+    uint64_t relative=*offset;unsigned kind=0;int error;
+    error=enter();if(error)return error;
+    if(relative>=0x300000) { kind=3;relative-=0x300000; }
+    else if(relative>=0x200000) { kind=2;relative-=0x200000; }
+    else if(relative>=0x100000) { kind=1;relative-=0x100000; }
+    error=linuxdrv_vm_native_map(map_fn,(void *)(uintptr_t)kind,(void *)control(0),&relative,length,(unsigned)prot,object);
+    if(!error)*offset=relative;leave();return error;
+}
+static int request(struct cdev *d __unused,u_long command,caddr_t bytes,int flags __unused,struct thread *td __unused)
+{
+    struct linuxdrv_vm_test_request *r=(void *)bytes;int error;void *pointer;
+    if(command!=LINUXDRV_VM_TEST_REQUEST)return ENOTTY;
+    error=enter();if(error)return error;
+    switch(r->operation) {
+    case 0:
+        if(r->which>1 || !linuxdrv_vm_mapping_count()) { error=EINVAL;break; }
+        pointer=(void *)control(r->which ? 2 : 1);r->value=*(volatile unsigned *)pointer;break;
+    case 1:if(!linuxdrv_vm_mapping_count())error=EINVAL;else (void)control(3);break;
+    case 2:
+        if(!linuxdrv_vm_mapping_count()) { error=EINVAL;break; }
+        if(linuxdrv_module_unload(module)!=LINUXDRV_ERR_BUSY)error=EIO;
+        if(control(4) || control(5))error=EIO;
+        break;
+    case 3:break;
+    default:error=EINVAL;break;
+    }
+    r->mappings=linuxdrv_vm_mapping_count();r->exits=(unsigned)control(4);r->removes=(unsigned)control(5);
+    leave();return error;
+}
+static struct cdevsw cdevsw={.d_version=D_VERSION,.d_name="linuxdrv_vm_test",.d_open=opened,.d_ioctl=request,.d_mmap_single=mapped};
+static int release_fixture(void)
+{
+    if(module) { if(linuxdrv_module_unload(module))return EBUSY;module=NULL; }
+    if(ctx) { if(linuxdrv_loader_ctx_destroy(ctx))return EBUSY;ctx=NULL; }
+    return 0;
+}
+static int modevent(module_t mod __unused,int event,void *arg __unused)
+{
+    struct make_dev_args args;char digest[65];int allowed=0,error;
+    if(event==MOD_UNLOAD) {
+        /* FreeBSD also invokes unload after a failed load handler. */
+        if(!initialized)return 0;
+        mtx_lock(&gate);
+        if(opens || operations || linuxdrv_vm_mapping_count()) { mtx_unlock(&gate);return EBUSY; }
+        closing=1;mtx_unlock(&gate);
+        error=release_fixture();if(error) { mtx_lock(&gate);closing=0;mtx_unlock(&gate);return error; }
+        if(node)destroy_dev(node);node=NULL;mtx_destroy(&gate);initialized=0;
+        printf("NATIVE_VM_CDEV_ELF_OWNER_CLEANUP_PASS\n");return 0;
+    }
+    if(event!=MOD_LOAD)return EOPNOTSUPP;
+    TUNABLE_INT_FETCH("linuxdrv.vm_test",&allowed);
+    if(allowed!=1 || vm_guest==VM_GUEST_NO)return EPERM;
+    if(linuxdrv_pci_device_count() || linuxdrv_pci_driver_count() || linuxdrv_vm_mapping_count())return EBUSY;
+    mtx_init(&gate,"linuxdrv VM probe",NULL,MTX_DEF);initialized=1;
+    ctx=linuxdrv_loader_ctx_create(PAGE_SHIFT);if(!ctx) { mtx_destroy(&gate);initialized=0;return ENOMEM; }
+    linuxdrv_sha256_hex(native_fixture,sizeof(native_fixture),digest);
+    error=linuxdrv_loader_allow_sha256(ctx,digest);
+    if(!error)error=linuxdrv_core_register_kbi(ctx);
+    if(!error)error=linuxdrv_pci_register_kbi(ctx);
+    if(!error)error=linuxdrv_vm_register_kbi(ctx);
+    if(!error)error=linuxdrv_elf_load_buffer(ctx,native_fixture,sizeof(native_fixture),"",0,&module);
+    if(!error)error=linuxdrv_module_init_run(module);
+    map_fn=module ? (const void *)linuxdrv_module_find_symbol(module,"fixture_mmap") : NULL;
+    control_fn=module ? (const void *)linuxdrv_module_find_symbol(module,"fixture_control") : NULL;
+    if(!error && (!map_fn || !control_fn || !control(0)))error=EIO;
+    if(!error) {
+        make_dev_args_init(&args);args.mda_flags=MAKEDEV_CHECKNAME|MAKEDEV_WAITOK;args.mda_devsw=&cdevsw;args.mda_uid=0;args.mda_gid=0;args.mda_mode=0600;
+        error=make_dev_s(&args,&node,"linuxdrv_vm_test");
+    }
+    if(error) {
+        printf("linuxdrv_vm_test: setup failed %d\n",error);
+        if(release_fixture()) { printf("linuxdrv_vm_test: failed setup retained for cleanup\n");return 0; }
+        mtx_destroy(&gate);initialized=0;return error>0 ? error : EIO;
+    }
+    printf("linuxdrv_vm_test: relocated ELF, QEMU native coherent DMA and WC BAR cdev ready\n");return 0;
+}
+static moduledata_t moduledata={"linuxdrv_vm_test",modevent,NULL};
+DECLARE_MODULE(linuxdrv_vm_test,moduledata,SI_SUB_DRIVERS,SI_ORDER_MIDDLE);
+MODULE_VERSION(linuxdrv_vm_test,1);
+MODULE_DEPEND(linuxdrv_vm_test,linuxdrv_loader,3,3,3);
+MODULE_DEPEND(linuxdrv_vm_test,linuxdrv_core,4,4,4);
+MODULE_DEPEND(linuxdrv_vm_test,linuxdrv_pci,8,8,8);
+MODULE_DEPEND(linuxdrv_vm_test,linuxdrv_vm,1,1,1);

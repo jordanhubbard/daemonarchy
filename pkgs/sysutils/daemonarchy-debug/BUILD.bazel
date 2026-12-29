@@ -1,12 +1,38 @@
-load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
 load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
 
-# daemonarchy-debug: the 1.6.x remote-debug (console-approved SSH pairing) rebuilt for 1.7 as one C++ program.
+package(default_visibility = ["//visibility:public"])
+
+# daemonarchy-debug: the 1.6.x remote-debug (console-approved SSH pairing, retained grant, status, diagnostics, failed-install bundle) rebuilt for
+# 1.7 as one C++ program. rc.d/daemonarchy_debug is the rc(8) glue that resumes a retained grant at boot.
+_LINK = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []})
+_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []})
+_COPTS = ["-std=c++17", "-Wall", "-Wextra"]
+
+exports_files(["rc.d/daemonarchy_debug"])
+
+cc_library(
+    name = "core",
+    srcs = ["util.cc", "grant.cc", "observe.cc", "bundle.cc"],
+    hdrs = ["dbg.h"],
+    includes = ["."],
+    copts = _COPTS,
+)
+
 cc_binary(
     name = "daemonarchy-debug",
     srcs = ["debug.cc"],
-    copts = ["-std=c++17", "-Wall", "-Wextra"],
-    linkopts = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []}),
-    additional_linker_inputs = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []}),
-    visibility = ["//visibility:public"],
+    copts = _COPTS,
+    deps = [":core"],
+    linkopts = _LINK,
+    additional_linker_inputs = _LINK_INPUTS,
+)
+
+cc_test(
+    name = "debug_test",
+    srcs = ["debug_test.cc"],
+    copts = _COPTS,
+    deps = [":core"],
+    linkopts = ["-lpthread"] + _LINK,
+    additional_linker_inputs = _LINK_INPUTS,
 )

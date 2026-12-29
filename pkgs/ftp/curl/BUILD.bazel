@@ -55,5 +55,6 @@ fi
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "system",
     version = "8.23.0",
+    tools = ["//pkgs/lang/perl542:perl542"],  # the man pages are made by a perl script
     visibility = ["//visibility:public"],
 )

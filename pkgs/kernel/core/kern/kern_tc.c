@@ -36,6 +36,7 @@
 #include <sys/timepps.h>
 #include <sys/timerfd.h>
 #include <sys/timetc.h>
+#include <sys/rawclock.h>
 #include <sys/timex.h>
 #include <sys/vdso.h>
 
@@ -81,6 +82,8 @@ struct timehands {
 	/* Fields not to be copied in tc_windup start with th_generation. */
 	u_int			th_generation;
 	struct timehands	*th_next;
+	/* Copied separately to preserve the native fast-path generation offset. */
+	struct tc_raw_state	th_raw;
 };
 
 static struct timehands ths[16] = {
@@ -89,11 +92,16 @@ static struct timehands ths[16] = {
 	.th_scale = (uint64_t)-1 / 1000000,
 	.th_large_delta = 1000000,
 	.th_offset = { .sec = 1 },
+	.th_raw = { .scale = (uint64_t)-1 / 1000000,
+	    .frequency = 1000000, .mask = ~0U },
 	.th_generation = 1,
     },
 };
 
 static struct timehands *volatile timehands = &ths[0];
+/* Even epochs are stable; odd epochs exclude a power-transition snapshot. */
+static volatile u_int tc_raw_epoch;
+static u_int tc_raw_paused;
 struct timecounter *timecounter = &dummy_timecounter;
 static struct timecounter *timecounters = &dummy_timecounter;
 
@@ -257,6 +265,60 @@ bintime_off(struct bintime *bt, u_int off)
 
 	bintime_add_tc_delta(bt, scale, large_delta, delta);
 }
+/* Read raw and adjusted uptime from one hardware sample. The second
+ * generation protects suspend/rebase even when an older timehands remains
+ * otherwise readable. Normal updates use the existing timehands protocol.
+ */
+static void
+tc_rawclock_sample_impl(struct tc_rawclock_sample *sample)
+{
+    struct timehands *th;
+    struct tc_raw_state raw;
+    struct bintime adjusted;
+    uint64_t scale;
+    u_int count,delta,large,gen,epoch;
+
+    for (;;) {
+        epoch=atomic_load_acq_int(&tc_raw_epoch);
+        if(epoch&1)continue;
+        th=timehands;gen=atomic_load_acq_int(&th->th_generation);
+        raw=th->th_raw;adjusted=th->th_offset;
+        scale=th->th_scale;large=th->th_large_delta;
+        count=th->th_counter->tc_get_timecount(th->th_counter);
+        delta=(count-th->th_offset_count)&th->th_counter->tc_counter_mask;
+        atomic_thread_fence_acq();
+        if(gen && gen==th->th_generation && epoch==atomic_load_acq_int(&tc_raw_epoch))break;
+    }
+    tc_raw_advance(&raw,count);
+    bintime_add_tc_delta(&adjusted,scale,large,delta);
+    sample->raw_ns=tc_raw_ns(&raw);
+    sample->uptime_ns=(uint64_t)adjusted.sec*1000000000ULL+
+        (((adjusted.frac>>32)*1000000000ULL)>>32);
+    sample->counter_hz=raw.frequency;sample->paused=raw.paused;sample->reserved=0;
+}
+static uint64_t
+tc_rawclock_read_impl(void)
+{
+    struct tc_rawclock_sample sample;
+    tc_rawclock_sample_impl(&sample);
+    return sample.raw_ns;
+}
+const struct tc_rawclock_ops tc_rawclock_ops={
+    .magic=TC_RAWCLOCK_MAGIC,.version=TC_RAWCLOCK_VERSION,
+    .size=sizeof(struct tc_rawclock_ops),.flags=TC_RAWCLOCK_THREAD_IRQ,
+    .read_ns=tc_rawclock_read_impl,.sample=tc_rawclock_sample_impl,
+};
+static int
+sysctl_tc_rawclock_sample(SYSCTL_HANDLER_ARGS)
+{
+    struct tc_rawclock_sample sample;
+    tc_rawclock_sample_impl(&sample);
+    return SYSCTL_OUT(req,&sample,sizeof(sample));
+}
+SYSCTL_PROC(_kern_timecounter,OID_AUTO,rawclock_sample,
+    CTLTYPE_OPAQUE|CTLFLAG_RD|CTLFLAG_MPSAFE,NULL,0,
+    sysctl_tc_rawclock_sample,"S,tc_rawclock_sample","Unslewed/adjusted paired uptime sample");
+
 #define	GETTHBINTIME(dst, member)					\
 do {									\
 	_Static_assert(_Generic(((struct timehands *)NULL)->member,	\
@@ -1356,6 +1418,8 @@ recalculate_scaling_factor_and_large_delta(struct timehands *th)
 	scale += (th->th_adjustment / 1024) * 2199;
 	scale /= th->th_counter->tc_frequency;
 	th->th_scale = scale * 2;
+	th->th_raw.frequency = th->th_counter->tc_frequency;
+	th->th_raw.scale = UINT64_MAX / th->th_counter->tc_frequency;
 	th->th_large_delta = MIN(((uint64_t)1 << 63) / scale, UINT_MAX);
 }
 
@@ -1389,6 +1453,7 @@ tc_windup(struct bintime *new_boottimebin)
 	th->th_generation = 0;
 	atomic_thread_fence_rel();
 	memcpy(th, tho, offsetof(struct timehands, th_generation));
+	th->th_raw=tho->th_raw;
 	if (new_boottimebin != NULL)
 		th->th_boottime = *new_boottimebin;
 
@@ -1408,6 +1473,8 @@ tc_windup(struct bintime *new_boottimebin)
 #endif
 	th->th_offset_count += delta;
 	th->th_offset_count &= th->th_counter->tc_counter_mask;
+	tc_raw_advance(&th->th_raw,th->th_offset_count);
+	th->th_raw.paused=tc_raw_paused;
 	bintime_add_tc_delta(&th->th_offset, th->th_scale,
 	    th->th_large_delta, delta);
 
@@ -1465,6 +1532,7 @@ tc_windup(struct bintime *new_boottimebin)
 #endif
 		th->th_counter = tc;
 		th->th_offset_count = ncount;
+		(void)tc_raw_select(&th->th_raw,ncount,tc->tc_counter_mask,tc->tc_frequency);
 		tc_min_ticktock_freq = max(1, tc->tc_frequency /
 		    (((uint64_t)tc->tc_counter_mask + 1) / 3));
 		recalculate_scaling_factor_and_large_delta(th);
@@ -1500,6 +1568,23 @@ tc_windup(struct bintime *new_boottimebin)
 	timehands = th;
 	timekeep_push_vdso();
 }
+
+/* Close snapshots before freezing, then rebase on resume without adding
+ * suspended ticks. This is called by the MI power/clock path, not NMI code.
+ */
+static void
+tc_rawclock_transition(u_int paused)
+{
+    mtx_lock_spin(&tc_setclock_mtx);
+    atomic_add_int(&tc_raw_epoch,1);
+    atomic_thread_fence_rel();
+    tc_raw_paused=paused;
+    tc_windup(NULL);
+    atomic_add_rel_int(&tc_raw_epoch,1);
+    mtx_unlock_spin(&tc_setclock_mtx);
+}
+void tc_rawclock_suspend(void) { tc_rawclock_transition(1); }
+void tc_rawclock_resume(void) { tc_rawclock_transition(0); }
 
 /* Report or change the active timecounter hardware. */
 static int

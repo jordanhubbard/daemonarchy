@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/stachenov/quazip/tar.gz/v1.7.1",
+ "version": "v1.7.1",
+ "license": "LGPL21+",
+ "origin": "archivers/quazip",
+ "package": "//pkgs/archivers/quazip",
+ "tarball_sha256": "e3c7220e66d9f8024ef4aa98befb2592fea219a01736a400b07b11aa60964d02",
+ "imported_patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "result_digest": "2dc4eb87ad4b851f4e11799472ecab268ad884b545655b8170440bc723a1ae14",
+ "dropped_build_files": []
+}

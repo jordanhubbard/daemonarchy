@@ -1,0 +1,304 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<title>ChafaTermDb: Chafa Reference Manual</title>
+<meta name="generator" content="DocBook XSL Stylesheets Vsnapshot">
+<link rel="home" href="index.html" title="Chafa Reference Manual">
+<link rel="up" href="ch02.html" title="Chafa C API">
+<link rel="prev" href="chafa-ChafaSymbolMap.html" title="ChafaSymbolMap">
+<link rel="next" href="chafa-ChafaTermInfo.html" title="ChafaTermInfo">
+<meta name="generator" content="GTK-Doc V1.34.0 (XML mode)">
+<link rel="stylesheet" href="style.css" type="text/css">
+</head>
+<body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF">
+<table class="navigation" id="top" width="100%" summary="Navigation header" cellpadding="2" cellspacing="5"><tr valign="middle">
+<td width="100%" align="left" class="shortcuts">
+<a href="#" class="shortcut">Top</a><span id="nav_description">  <span class="dim">|</span> 
+                  <a href="#chafa-ChafaTermDb.description" class="shortcut">Description</a></span>
+</td>
+<td><a accesskey="h" href="index.html"><img src="home.png" width="16" height="16" border="0" alt="Home"></a></td>
+<td><a accesskey="u" href="ch02.html"><img src="up.png" width="16" height="16" border="0" alt="Up"></a></td>
+<td><a accesskey="p" href="chafa-ChafaSymbolMap.html"><img src="left.png" width="16" height="16" border="0" alt="Prev"></a></td>
+<td><a accesskey="n" href="chafa-ChafaTermInfo.html"><img src="right.png" width="16" height="16" border="0" alt="Next"></a></td>
+</tr></table>
+<div class="refentry">
+<a name="chafa-ChafaTermDb"></a><div class="titlepage"></div>
+<div class="refnamediv"><table width="100%"><tr>
+<td valign="top">
+<h2><span class="refentrytitle"><a name="chafa-ChafaTermDb.top_of_page"></a>ChafaTermDb</span></h2>
+<p>ChafaTermDb — A database of terminal information</p>
+</td>
+<td class="gallery_image" valign="top" align="right"></td>
+</tr></table></div>
+<div class="refsect1">
+<a name="chafa-ChafaTermDb.functions"></a><h2>Functions</h2>
+<div class="informaltable"><table class="informaltable" width="100%" border="0">
+<colgroup>
+<col width="150px" class="functions_proto_type">
+<col class="functions_proto_name">
+</colgroup>
+<tbody>
+<tr>
+<td class="function_type">
+<a class="link" href="chafa-ChafaTermDb.html#ChafaTermDb" title="ChafaTermDb"><span class="returnvalue">ChafaTermDb</span></a> *
+</td>
+<td class="function_name">
+<a class="link" href="chafa-ChafaTermDb.html#chafa-term-db-new" title="chafa_term_db_new ()">chafa_term_db_new</a> <span class="c_punctuation">()</span>
+</td>
+</tr>
+<tr>
+<td class="function_type">
+<a class="link" href="chafa-ChafaTermDb.html#ChafaTermDb" title="ChafaTermDb"><span class="returnvalue">ChafaTermDb</span></a> *
+</td>
+<td class="function_name">
+<a class="link" href="chafa-ChafaTermDb.html#chafa-term-db-copy" title="chafa_term_db_copy ()">chafa_term_db_copy</a> <span class="c_punctuation">()</span>
+</td>
+</tr>
+<tr>
+<td class="function_type">
+<span class="returnvalue">void</span>
+</td>
+<td class="function_name">
+<a class="link" href="chafa-ChafaTermDb.html#chafa-term-db-ref" title="chafa_term_db_ref ()">chafa_term_db_ref</a> <span class="c_punctuation">()</span>
+</td>
+</tr>
+<tr>
+<td class="function_type">
+<span class="returnvalue">void</span>
+</td>
+<td class="function_name">
+<a class="link" href="chafa-ChafaTermDb.html#chafa-term-db-unref" title="chafa_term_db_unref ()">chafa_term_db_unref</a> <span class="c_punctuation">()</span>
+</td>
+</tr>
+<tr>
+<td class="function_type">
+<a class="link" href="chafa-ChafaTermDb.html#ChafaTermDb" title="ChafaTermDb"><span class="returnvalue">ChafaTermDb</span></a> *
+</td>
+<td class="function_name">
+<a class="link" href="chafa-ChafaTermDb.html#chafa-term-db-get-default" title="chafa_term_db_get_default ()">chafa_term_db_get_default</a> <span class="c_punctuation">()</span>
+</td>
+</tr>
+<tr>
+<td class="function_type">
+<a class="link" href="chafa-ChafaTermInfo.html#ChafaTermInfo" title="ChafaTermInfo"><span class="returnvalue">ChafaTermInfo</span></a> *
+</td>
+<td class="function_name">
+<a class="link" href="chafa-ChafaTermDb.html#chafa-term-db-detect" title="chafa_term_db_detect ()">chafa_term_db_detect</a> <span class="c_punctuation">()</span>
+</td>
+</tr>
+<tr>
+<td class="function_type">
+<a class="link" href="chafa-ChafaTermInfo.html#ChafaTermInfo" title="ChafaTermInfo"><span class="returnvalue">ChafaTermInfo</span></a> *
+</td>
+<td class="function_name">
+<a class="link" href="chafa-ChafaTermDb.html#chafa-term-db-get-fallback-info" title="chafa_term_db_get_fallback_info ()">chafa_term_db_get_fallback_info</a> <span class="c_punctuation">()</span>
+</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<div class="refsect1">
+<a name="chafa-ChafaTermDb.other"></a><h2>Types and Values</h2>
+<div class="informaltable"><table class="informaltable" width="100%" border="0">
+<colgroup>
+<col width="150px" class="other_proto_type">
+<col class="other_proto_name">
+</colgroup>
+<tbody><tr>
+<td class="typedef_keyword">typedef</td>
+<td class="function_name"><a class="link" href="chafa-ChafaTermDb.html#ChafaTermDb" title="ChafaTermDb">ChafaTermDb</a></td>
+</tr></tbody>
+</table></div>
+</div>
+<div class="refsect1">
+<a name="chafa-ChafaTermDb.description"></a><h2>Description</h2>
+<p>A <a class="link" href="chafa-ChafaTermDb.html#ChafaTermDb" title="ChafaTermDb"><span class="type">ChafaTermDb</span></a> contains information on terminals, and can be used to obtain
+a suitable <a class="link" href="chafa-ChafaTermInfo.html#ChafaTermInfo" title="ChafaTermInfo"><span class="type">ChafaTermInfo</span></a> for a terminal environment.</p>
+</div>
+<div class="refsect1">
+<a name="chafa-ChafaTermDb.functions_details"></a><h2>Functions</h2>
+<div class="refsect2">
+<a name="chafa-term-db-new"></a><h3>chafa_term_db_new ()</h3>
+<pre class="programlisting"><a class="link" href="chafa-ChafaTermDb.html#ChafaTermDb" title="ChafaTermDb"><span class="returnvalue">ChafaTermDb</span></a> *
+chafa_term_db_new (<em class="parameter"><code><span class="type">void</span></code></em>);</pre>
+<p>Creates a new, blank <a class="link" href="chafa-ChafaTermDb.html#ChafaTermDb" title="ChafaTermDb"><span class="type">ChafaTermDb</span></a>.</p>
+<div class="refsect3">
+<a name="chafa-term-db-new.returns"></a><h4>Returns</h4>
+<p> The new <a class="link" href="chafa-ChafaTermDb.html#ChafaTermDb" title="ChafaTermDb"><span class="type">ChafaTermDb</span></a></p>
+</div>
+<p class="since">Since: <a class="link" href="new-api-index-1.6.html#api-index-1.6">1.6</a></p>
+</div>
+<hr>
+<div class="refsect2">
+<a name="chafa-term-db-copy"></a><h3>chafa_term_db_copy ()</h3>
+<pre class="programlisting"><a class="link" href="chafa-ChafaTermDb.html#ChafaTermDb" title="ChafaTermDb"><span class="returnvalue">ChafaTermDb</span></a> *
+chafa_term_db_copy (<em class="parameter"><code>const <a class="link" href="chafa-ChafaTermDb.html#ChafaTermDb" title="ChafaTermDb"><span class="type">ChafaTermDb</span></a> *term_db</code></em>);</pre>
+<p>Creates a new <a class="link" href="chafa-ChafaTermDb.html#ChafaTermDb" title="ChafaTermDb"><span class="type">ChafaTermDb</span></a> that's a copy of <em class="parameter"><code>term_db</code></em>
+.</p>
+<div class="refsect3">
+<a name="chafa-term-db-copy.parameters"></a><h4>Parameters</h4>
+<div class="informaltable"><table class="informaltable" width="100%" border="0">
+<colgroup>
+<col width="150px" class="parameters_name">
+<col class="parameters_description">
+<col width="200px" class="parameters_annotations">
+</colgroup>
+<tbody><tr>
+<td class="parameter_name"><p>term_db</p></td>
+<td class="parameter_description"><p>A <a class="link" href="chafa-ChafaTermDb.html#ChafaTermDb" title="ChafaTermDb"><span class="type">ChafaTermDb</span></a> to copy.</p></td>
+<td class="parameter_annotations"> </td>
+</tr></tbody>
+</table></div>
+</div>
+<div class="refsect3">
+<a name="chafa-term-db-copy.returns"></a><h4>Returns</h4>
+<p> The new <a class="link" href="chafa-ChafaTermDb.html#ChafaTermDb" title="ChafaTermDb"><span class="type">ChafaTermDb</span></a></p>
+</div>
+<p class="since">Since: <a class="link" href="new-api-index-1.6.html#api-index-1.6">1.6</a></p>
+</div>
+<hr>
+<div class="refsect2">
+<a name="chafa-term-db-ref"></a><h3>chafa_term_db_ref ()</h3>
+<pre class="programlisting"><span class="returnvalue">void</span>
+chafa_term_db_ref (<em class="parameter"><code><a class="link" href="chafa-ChafaTermDb.html#ChafaTermDb" title="ChafaTermDb"><span class="type">ChafaTermDb</span></a> *term_db</code></em>);</pre>
+<p>Adds a reference to <em class="parameter"><code>term_db</code></em>
+.</p>
+<div class="refsect3">
+<a name="chafa-term-db-ref.parameters"></a><h4>Parameters</h4>
+<div class="informaltable"><table class="informaltable" width="100%" border="0">
+<colgroup>
+<col width="150px" class="parameters_name">
+<col class="parameters_description">
+<col width="200px" class="parameters_annotations">
+</colgroup>
+<tbody><tr>
+<td class="parameter_name"><p>term_db</p></td>
+<td class="parameter_description"><p><a class="link" href="chafa-ChafaTermDb.html#ChafaTermDb" title="ChafaTermDb"><span class="type">ChafaTermDb</span></a> to add a reference to.</p></td>
+<td class="parameter_annotations"> </td>
+</tr></tbody>
+</table></div>
+</div>
+<p class="since">Since: <a class="link" href="new-api-index-1.6.html#api-index-1.6">1.6</a></p>
+</div>
+<hr>
+<div class="refsect2">
+<a name="chafa-term-db-unref"></a><h3>chafa_term_db_unref ()</h3>
+<pre class="programlisting"><span class="returnvalue">void</span>
+chafa_term_db_unref (<em class="parameter"><code><a class="link" href="chafa-ChafaTermDb.html#ChafaTermDb" title="ChafaTermDb"><span class="type">ChafaTermDb</span></a> *term_db</code></em>);</pre>
+<p>Removes a reference from <em class="parameter"><code>term_db</code></em>
+.</p>
+<div class="refsect3">
+<a name="chafa-term-db-unref.parameters"></a><h4>Parameters</h4>
+<div class="informaltable"><table class="informaltable" width="100%" border="0">
+<colgroup>
+<col width="150px" class="parameters_name">
+<col class="parameters_description">
+<col width="200px" class="parameters_annotations">
+</colgroup>
+<tbody><tr>
+<td class="parameter_name"><p>term_db</p></td>
+<td class="parameter_description"><p><a class="link" href="chafa-ChafaTermDb.html#ChafaTermDb" title="ChafaTermDb"><span class="type">ChafaTermDb</span></a> to remove a reference from.</p></td>
+<td class="parameter_annotations"> </td>
+</tr></tbody>
+</table></div>
+</div>
+<p class="since">Since: <a class="link" href="new-api-index-1.6.html#api-index-1.6">1.6</a></p>
+</div>
+<hr>
+<div class="refsect2">
+<a name="chafa-term-db-get-default"></a><h3>chafa_term_db_get_default ()</h3>
+<pre class="programlisting"><a class="link" href="chafa-ChafaTermDb.html#ChafaTermDb" title="ChafaTermDb"><span class="returnvalue">ChafaTermDb</span></a> *
+chafa_term_db_get_default (<em class="parameter"><code><span class="type">void</span></code></em>);</pre>
+<p>Gets the global <a class="link" href="chafa-ChafaTermDb.html#ChafaTermDb" title="ChafaTermDb"><span class="type">ChafaTermDb</span></a>. This can normally be used safely
+in a read-only capacity. The caller should not unref the
+returned object.</p>
+<div class="refsect3">
+<a name="chafa-term-db-get-default.returns"></a><h4>Returns</h4>
+<p> The global <a class="link" href="chafa-ChafaTermDb.html#ChafaTermDb" title="ChafaTermDb"><span class="type">ChafaTermDb</span></a></p>
+</div>
+<p class="since">Since: <a class="link" href="new-api-index-1.6.html#api-index-1.6">1.6</a></p>
+</div>
+<hr>
+<div class="refsect2">
+<a name="chafa-term-db-detect"></a><h3>chafa_term_db_detect ()</h3>
+<pre class="programlisting"><a class="link" href="chafa-ChafaTermInfo.html#ChafaTermInfo" title="ChafaTermInfo"><span class="returnvalue">ChafaTermInfo</span></a> *
+chafa_term_db_detect (<em class="parameter"><code><a class="link" href="chafa-ChafaTermDb.html#ChafaTermDb" title="ChafaTermDb"><span class="type">ChafaTermDb</span></a> *term_db</code></em>,
+                      <em class="parameter"><code><span class="type">gchar</span> **envp</code></em>);</pre>
+<p>Builds a new <a class="link" href="chafa-ChafaTermInfo.html#ChafaTermInfo" title="ChafaTermInfo"><span class="type">ChafaTermInfo</span></a> with capabilities implied by the provided
+environment variables (principally the TERM variable, but also others).</p>
+<p><em class="parameter"><code>envp</code></em>
+ can be gotten from <code class="function">g_get_environ()</code>.</p>
+<div class="refsect3">
+<a name="chafa-term-db-detect.parameters"></a><h4>Parameters</h4>
+<div class="informaltable"><table class="informaltable" width="100%" border="0">
+<colgroup>
+<col width="150px" class="parameters_name">
+<col class="parameters_description">
+<col width="200px" class="parameters_annotations">
+</colgroup>
+<tbody>
+<tr>
+<td class="parameter_name"><p>term_db</p></td>
+<td class="parameter_description"><p>A <a class="link" href="chafa-ChafaTermDb.html#ChafaTermDb" title="ChafaTermDb"><span class="type">ChafaTermDb</span></a>.</p></td>
+<td class="parameter_annotations"> </td>
+</tr>
+<tr>
+<td class="parameter_name"><p>envp</p></td>
+<td class="parameter_description"><p>A strv of environment variables.</p></td>
+<td class="parameter_annotations"> </td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<div class="refsect3">
+<a name="chafa-term-db-detect.returns"></a><h4>Returns</h4>
+<p> A new <a class="link" href="chafa-ChafaTermInfo.html#ChafaTermInfo" title="ChafaTermInfo"><span class="type">ChafaTermInfo</span></a>.</p>
+</div>
+<p class="since">Since: <a class="link" href="new-api-index-1.6.html#api-index-1.6">1.6</a></p>
+</div>
+<hr>
+<div class="refsect2">
+<a name="chafa-term-db-get-fallback-info"></a><h3>chafa_term_db_get_fallback_info ()</h3>
+<pre class="programlisting"><a class="link" href="chafa-ChafaTermInfo.html#ChafaTermInfo" title="ChafaTermInfo"><span class="returnvalue">ChafaTermInfo</span></a> *
+chafa_term_db_get_fallback_info (<em class="parameter"><code><a class="link" href="chafa-ChafaTermDb.html#ChafaTermDb" title="ChafaTermDb"><span class="type">ChafaTermDb</span></a> *term_db</code></em>);</pre>
+<p>Builds a new <a class="link" href="chafa-ChafaTermInfo.html#ChafaTermInfo" title="ChafaTermInfo"><span class="type">ChafaTermInfo</span></a> with fallback control sequences. This
+can be used with unknown but presumably modern terminals, or to
+supplement missing capabilities in a detected terminal.</p>
+<p>Fallback control sequences may cause unpredictable behavior and
+should only be used as a last resort.</p>
+<div class="refsect3">
+<a name="chafa-term-db-get-fallback-info.parameters"></a><h4>Parameters</h4>
+<div class="informaltable"><table class="informaltable" width="100%" border="0">
+<colgroup>
+<col width="150px" class="parameters_name">
+<col class="parameters_description">
+<col width="200px" class="parameters_annotations">
+</colgroup>
+<tbody><tr>
+<td class="parameter_name"><p>term_db</p></td>
+<td class="parameter_description"><p>A <a class="link" href="chafa-ChafaTermDb.html#ChafaTermDb" title="ChafaTermDb"><span class="type">ChafaTermDb</span></a>.</p></td>
+<td class="parameter_annotations"> </td>
+</tr></tbody>
+</table></div>
+</div>
+<div class="refsect3">
+<a name="chafa-term-db-get-fallback-info.returns"></a><h4>Returns</h4>
+<p> A new <a class="link" href="chafa-ChafaTermInfo.html#ChafaTermInfo" title="ChafaTermInfo"><span class="type">ChafaTermInfo</span></a>.</p>
+</div>
+<p class="since">Since: <a class="link" href="new-api-index-1.6.html#api-index-1.6">1.6</a></p>
+</div>
+</div>
+<div class="refsect1">
+<a name="chafa-ChafaTermDb.other_details"></a><h2>Types and Values</h2>
+<div class="refsect2">
+<a name="ChafaTermDb"></a><h3>ChafaTermDb</h3>
+<pre class="programlisting">typedef struct ChafaTermDb ChafaTermDb;
+</pre>
+</div>
+</div>
+</div>
+<div class="footer">
+<hr>Generated by GTK-Doc V1.34.0</div>
+</body>
+</html>

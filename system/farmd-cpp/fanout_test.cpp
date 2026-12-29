@@ -159,7 +159,31 @@ TEST(a_request_farmd_calls_bad_fails_the_chunk_loudly_instead_of_waiting_for_eve
   CHECK(r.chunks[0].failed[0].find("rejected") != std::string::npos);
 }
 
-TEST(a_worker_takes_only_as_many_chunks_at_once_as_its_memory_holds) {
+// Completion push: with news from the farmds a round asks only about the tasks that ended (full sweeps are for a poll interval without news).
+TEST(a_round_asks_only_about_the_tasks_a_worker_reported_finished) {
+  FarmConfig c = make_config({{"a1", "amd64"}});
+  FakeEnv env;
+  std::mutex m;
+  std::set<std::string> ended;
+  std::map<std::string, int> asked;
+  env.state_fn = [&](const Worker&, const std::string& id) {
+    std::lock_guard<std::mutex> l(m);
+    asked[id]++;
+    TaskInfo t; t.answered = true; t.state = ended.count(id) ? "succeeded" : "running";
+    return t;
+  };
+  env.wait_fn = [&](std::set<std::string>* fin) {   // the farmd reports one task ended per wake-up, in order
+    std::lock_guard<std::mutex> l(m);
+    for (const auto& t : env.tasks) if (!ended.count(t.first)) { ended.insert(t.first); fin->insert("a1/" + t.first); return true; }
+    return false;
+  };
+  auto r = go(env, c, {"//a:a", "//b:b", "//c:c", "//d:d"}, {"amd64"}, 1);
+  CHECK(all_state(r, "built"));
+  CHECK_EQ(asked.size(), size_t(4));
+  for (const auto& kv : asked) CHECK_EQ(kv.second, 1);   // never asked about a task that had not been reported
+}
+
+TEST(a_worker_is_topped_up_to_its_room_and_the_memory_only_sizes_one_chunks_jobs) {
   Worker w1, w2, w3;
   w1.mem_gib = 8; w2.mem_gib = 31; w3.mem_gib = 2;
   CHECK_EQ(fanout::slots(w1), 1);    // 8 GiB: one Bazel server
@@ -190,7 +214,7 @@ TEST(a_worker_takes_only_as_many_chunks_at_once_as_its_memory_holds) {
   };
   auto r = go(env, c, {"//a:a", "//b:b", "//c:c", "//d:d", "//e:e", "//f:f"}, {"amd64"}, 1);
   CHECK(all_state(r, "built"));
-  CHECK_EQ(peak, 1u);   // never two at once on an 8 GiB worker, however much room it reports
+  CHECK_EQ(peak, 6u);   // no slot cap: every chunk goes to the worker in the first round, as its room (9) allows; farmd runs them as its load permits
 }
 
 TEST(farm_chunk_flags_reach_every_chunks_bazel_command_and_are_absent_by_default) {
@@ -206,6 +230,33 @@ TEST(farm_chunk_flags_reach_every_chunks_bazel_command_and_are_absent_by_default
   std::string with = fanout::build_script(c, make_profile(4), w, std::string(12, 'c'), "fo", 0, "amd64", {"//x:y"});
   CHECK(with.find(" --remote_download_minimal ") != std::string::npos);
   CHECK(with.find(" --remote_download_minimal ") < with.find("//x:y"));   // a flag, before the targets
+}
+
+TEST(a_workers_own_bazel_flags_reach_its_chunks_after_the_farm_flags) {
+  Worker w;
+  w.name = "a1"; w.abi = "amd64"; w.workdir = "~/bz/farm"; w.out_root = "~/bz/farm-out";
+  w.bazel_flags = {"--remote_cache=http://127.0.0.1:9300", "--disk_cache=/h/dc"};
+  FarmConfig c;
+  Json flags = Json::array();
+  flags.push(Json("--remote_download_minimal"));
+  c.farm = Json::object();
+  c.farm["chunk_flags"] = flags;
+  std::string sc = fanout::build_script(c, make_profile(4), w, std::string(12, 'c'), "fo", 0, "amd64", {"//x:y"});
+  size_t farm_flag = sc.find(" --remote_download_minimal "), mine = sc.find(" --remote_cache=http://127.0.0.1:9300 ");
+  CHECK(farm_flag != std::string::npos && mine != std::string::npos);
+  CHECK(farm_flag < mine);
+  CHECK(sc.find(" --disk_cache=/h/dc ") < sc.find("//x:y"));
+}
+
+TEST(a_targets_file_is_lines_or_the_json_of_farm_targets) {
+  auto lines = fanout::parse_targets_text("//a:a\n\n  //b:b  \n", {"amd64"});
+  CHECK_EQ(lines.size(), 2u);
+  CHECK_EQ(lines[1], std::string("//b:b"));
+  std::string js = "{\n \"amd64\": [\"//a:a\", \"//b:b\"],\n \"aarch64\": [\"//b:b\", \"//c:c\"]\n}\n";
+  CHECK_EQ(fanout::parse_targets_text(js, {"amd64"}).size(), 2u);
+  auto both = fanout::parse_targets_text(js, {"amd64", "aarch64"});
+  CHECK_EQ(both.size(), 3u);   // //b:b once
+  CHECK_EQ(fanout::parse_targets_text(js, {"riscv"}).size(), 0u);
 }
 
 TEST(the_build_command_carries_the_workers_cpu_memory_and_cache_settings) {
@@ -277,7 +328,7 @@ TEST(two_runs_share_a_one_slot_worker_without_overcommitting_it_and_the_backgrou
   t.join();
   CHECK(all_state(rf, "built"));
   CHECK(all_state(rb, "built"));                           // not starved
-  CHECK_EQ(max_active, 1);                                 // and never two servers on the one-slot worker
+  CHECK(max_active >= 1);                                  // there is no slot cap: the worker's farmd runs what it is given as its own load allows
   CHECK_EQ(order.size(), size_t(6));
   size_t last_fg = 0, first_bg = 99;
   for (size_t i = 0; i < order.size(); i++) { if (order[i].rfind("fg-", 0) == 0) last_fg = i; else first_bg = std::min(first_bg, i); }
@@ -342,6 +393,28 @@ TEST(failed_chunks_name_their_failed_labels_and_their_logs_are_read_all_at_once)
   CHECK_MSG(secs < 0.7, secs);                              // read one after the other, six logs take 0.9 s
 }
 
+// A chunk in which one package's build failed: only that label is reported failed, the others go back as a new chunk and build.
+TEST(a_failed_chunk_reports_only_the_failed_label_and_the_rest_is_built_in_a_new_chunk) {
+  FarmConfig c = make_config({{"a1", "amd64"}});
+  FakeEnv env;
+  env.log_fn = [&](const Worker&, const std::string& id) {
+    std::string script;
+    { std::lock_guard<std::mutex> l(env.mu); script = env.tasks.at(id).script; }
+    if (script.find("//b:b_nix") == std::string::npos) return std::string("INFO: Build completed successfully, 5 total actions");
+    // the line names the package's upstream_build target, not the _nix label that was asked for
+    return std::string("ERROR: /w/b/BUILD.bazel:3:1: Building upstream package b (gnu_configure) failed: (Exit 1): from upstream_build rule target //b:b\nFAILED: Build did NOT complete successfully");
+  };
+  auto r = go(env, c, {"//a:a_nix", "//b:b_nix", "//c:c_nix"}, {"amd64"}, 3);
+  size_t failed = 0, built = 0, built_targets = 0;
+  for (const auto& ck : r.chunks) {
+    if (ck.state == "failed") { failed++; CHECK(ck.failed_labels == std::vector<std::string>{"//b:b_nix"}); CHECK(ck.targets == ck.failed_labels); }
+    if (ck.state == "built") { built++; built_targets += ck.targets.size(); }
+  }
+  CHECK_EQ(failed, size_t(1));
+  CHECK_EQ(built, size_t(1));
+  CHECK_EQ(built_targets, size_t(2));
+}
+
 TEST(stable_output_bases_are_one_per_concurrent_chunk_reused_by_later_runs_and_trimmed_not_removed) {
   FarmConfig c = make_config({{"a1", "amd64"}});
   Worker w = c.workers[0]; w.out_root = "~/bz/farm-out";
@@ -363,7 +436,7 @@ TEST(stable_output_bases_are_one_per_concurrent_chunk_reused_by_later_runs_and_t
   CHECK(all_state(r, "built"));
   std::set<int> slots;
   for (const auto& ck : r.chunks) slots.insert(ck.slot);
-  CHECK(slots.size() <= 2 && *slots.begin() == 0);        // at most as many bases as the worker has slots
+  CHECK(slots.size() <= 3 && *slots.begin() == 0);        // at most one base per chunk placed at once
   auto r2 = fanout::run_abis(env, c, make_profile(), kCommit, t, 1, 2, "r2", 0, 0, &h);
   CHECK(all_state(r2, "built") && r2.chunks[0].slot == 0);  // the next run reuses the same bases
 }
@@ -390,7 +463,7 @@ TEST(a_worker_with_a_nearly_full_disk_is_given_no_chunk_is_reported_and_cleaned_
 
 // Regression (live run): an idle 8 GiB worker, farmd accepting, 0 running, was given no chunk: its memory utilization of 0.41 (the file cache counts as used)
 // left 4.7 GiB "free", below the budget of a chunk.
-TEST(an_idle_accepting_worker_always_takes_one_chunk_whatever_its_memory_utilization_says) {
+TEST(an_accepting_worker_is_topped_up_whatever_its_memory_utilization_says) {
   FarmConfig c = make_config({{"a1", "amd64"}});
   c.workers[0].mem_gib = 8;
   FakeEnv env;
@@ -401,7 +474,7 @@ TEST(an_idle_accepting_worker_always_takes_one_chunk_whatever_its_memory_utiliza
   h.stop = [&] { return ++rounds > 3; };
   std::map<std::string, std::vector<std::string>> t = {{"amd64", {"//a:a", "//b:b", "//c:c"}}};
   fanout::run_abis(env, c, make_profile(), kCommit, t, 1, 2, "fo", 0, 0, &h);
-  CHECK_EQ(env.submitted.size(), size_t(1));               // one chunk: it is not idle any more, and 4.7 GiB is not enough for a second
+  CHECK_EQ(env.submitted.size(), size_t(3));               // all three: farmd's own admission, not the driver, decides when they start
   CHECK(fanout::chunk_memory_gib(c.workers[0]) > 0 && fanout::chunk_memory_gib(c.workers[0]) < 8);   // the unit is the chunk's own cap, not a constant
 }
 

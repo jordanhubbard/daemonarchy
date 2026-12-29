@@ -16,8 +16,20 @@ liveroot_start()
 {
 	mount -u -o rw /
 	ifconfig lo0 inet 127.0.0.1 netmask 255.0.0.0 up
+	# the terminals this machine has (no framebuffer: no ttyv*): before init starts its getty processes
+	/usr/local/libexec/daemonarchy-installer/daemonarchy-live --ttys
 	mkdir -p /var/run/farmd /var/db /var/log /var/tmp
 	chmod 1777 /tmp /var/tmp
+	# A machine without a video console (headless, or QEMU virt without a framebuffer) has no ttyv*: getty would fail on each one and init
+	# would respawn it every 30 s, over the installer's screens. Turn those lines of /etc/ttys off and have init read it again.
+	changed=
+	for t in $(sed -n 's/^\(ttyv[0-9a-f]*\)[[:space:]].*/\1/p' /etc/ttys); do
+		if [ ! -c /dev/$t ]; then
+			sed -i '' "/^$t[[:space:]]/s/\([[:space:]]\)on\([[:space:]]\)/\1off\2/" /etc/ttys
+			changed=yes
+		fi
+	done
+	[ -z "$changed" ] || kill -HUP 1
 }
 
 load_rc_config $name

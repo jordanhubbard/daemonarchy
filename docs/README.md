@@ -1,9 +1,9 @@
 # Documentation index
 
-The root [README](../README.md) describes **unreleased Daemonarchy 1.7
-monorepo development**. Start with [HACKING.md](../HACKING.md) for current
-commands, [PROJECT.md](../PROJECT.md) for goals and evidence boundaries, and
-[ROADMAP.md](../ROADMAP.md) for work and release gates.
+The root `README.md` describes **unreleased Daemonarchy 1.7
+monorepo development**. Start with `HACKING.md` for current
+commands, `PROJECT.md` for goals and evidence boundaries, and
+`ROADMAP.md` for work and release gates.
 
 ## Monorepo development
 
@@ -26,6 +26,10 @@ Published release identity is retained separately in
 - [Monorepo unification: import decisions and retained implementation record (MONO-001)](roadmap/monorepo-unification-plan.md)
 - [1.7 plan: super-source tree and NixOS-style lockfiles — retiring the `src` vs. `ports` pipeline split (MONO-001)](roadmap/monorepo-supersource-architecture.md)
 - [1.7 plan: Linux ABI compatibility specification (Linux 6.12 LTS, `amd64` and `aarch64`)](roadmap/linux-abi-spec.md)
+- [Source-built kernel to MacBook desktop: build and physical boot gates](roadmap/kernel-desktop-boot.md)
+- [Linux T2 compatibility: native PCI/ALSA work and remaining hardware gates](roadmap/t2-linux-compatibility.md)
+- [Linux driver installation priorities from the physical hardware inventory](roadmap/linux-driver-installation-inventory.md)
+- [Literate AI 1.6.0 controller runtime and reviewed lifecycle rebind](roadmap/literate-ai-1.6-upgrade.md)
 - [1.7 plan: Linux device driver loader and KBI specification (`//pkgs/kernel/linuxdrv`)](roadmap/linux-driver-loader-spec.md)
 - [1.7 plan: shared build caches (CACHE-001)](roadmap/shared-caches.md)
 - [1.7 plan: Nix, what upstream already has](roadmap/nix-gap-analysis.md)
@@ -38,6 +42,20 @@ Published release identity is retained separately in
 - [1.7 plan: release engineering on Bazel and Nix, and incremental builds](roadmap/releng-bazel-nix-plan.md)
 - [1.7 plan: Docker and the Linuxulator, a gap analysis](roadmap/docker-gap-analysis.md)
 - [5BSD evaluation for 1.7 (draft)](roadmap/5bsd-evaluation.md)
+- [Literate AI 1.6.0 controller adoption](roadmap/literate-ai-1.6-upgrade.md)
+- [1.7 plan: arm64 port baseline of a real Raspberry Pi 5 and the gap to the monorepo](roadmap/arm64-port-status-20261227.md)
+- [Build environment policy: what comes from the monorepo, what from the host (2026-12-28)](roadmap/build-environment-policy-20261228.md)
+- [Chromium for the desktop profile: dependency and build plan](roadmap/chromium-plan.md)
+- [CodeGraph index for developers and agents (tooling)](roadmap/codegraph-index.md)
+- [Build tools of `upstream_build` are monorepo packages (2026-12-26)](roadmap/hermetic-build-tools.md)
+- [1.7 plan: installer medium (amd64 UEFI)](roadmap/installer-media.md)
+- [Porting the rest of the 1.6.x installer to 1.7: inventory, dispositions and work slices](roadmap/installer-port-inventory-20261227.md)
+- [1.7 plan: hardware trial matrix (the 1.6.1 trials and unreleased 1.7 status)](roadmap/release-1.7-hardware-trial-matrix.md)
+- [Release provenance audit: are `base` and `desktop` built from monorepo sources on the farm? (2026-12-26)](roadmap/release-provenance-audit-20261226.md)
+- [Release toolchain: what is built by the worker's compiler (stage 0), and what is not (2026-12-27)](roadmap/release-toolchain-stage0-20261227.md)
+- [Apple T2 Linux driver: hardware trial results, 2026-12-27](roadmap/t2-hardware-trials-20261227.md)
+- [Top-level audit: which trees are 1.6-only (MONO-001)](roadmap/toplevel-audit.md)
+- [Validation tier import: conventions for the test-only components (MONO-001)](roadmap/validation-tier-import.md)
 
 - Licenses of the components in this repository: see `licenses/README.md` at the repository root
 - [Application note: MacBook Pro 16-inch (2019)](application-note-macbookpro16-1.md)
@@ -89,6 +107,7 @@ Task-oriented guides for the user-facing features of the unreleased 1.7 series (
 - [The fleet web page and farm metrics](fleet-ui-and-metrics.md)
 - [Source shards: distributing the tree to workers](source-shards.md)
 - [Installing the sources: the "Install daemonarchy sources" dialog and the views](install-sources.md)
+- [Unattended install answers (`daemonarchy-install.conf`)](installer-answers.md)
 - [The `make` and `pkg` shims](make-pkg-shims.md) and [the remote build worker](remote-worker.md) (historical 1.4 design, retired from main; superseded by farmd)
 
 ## 1.6.x-era tooling records
@@ -163,3 +182,4 @@ Release notes, test records and mastering notes for 1.1 to 1.6. They are kept as
 - [MacBook Apple T2 NVMe fatal status: root cause and driver fix, October 26](testing-macbookpro16-1-nvme-20261026.md)
 - [1.2 loader test ISO and qualification](testing-1.2-test-iso.md)
 - [1.4 development: network-debug native rerun, October 26](testing-1.4-network-debug-20261026.md)
+- [Preserved managed workspaces archive (`sparky-20261227--nested-src`)](history/managed-workspaces/sparky-20261227--nested-src/README.md)

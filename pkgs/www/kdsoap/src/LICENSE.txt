@@ -1,0 +1,14 @@
+License
+=======
+The KD Soap Software is Copyright 2010-2024 Klarälvdalens Datakonsult AB (KDAB),
+and is available under the terms of the MIT license.
+
+Note that this project requires the 3rd party 'libkode' submodule
+that is licensed separately with LGPL-2.0-or-later; however, libkode
+is used for code-generation only and the resulting code can be made
+available under any license.
+
+Various other freely distributable files are contained in the unittests
+and are not used in the library code itself.
+
+See the full license texts in the LICENSES folder.

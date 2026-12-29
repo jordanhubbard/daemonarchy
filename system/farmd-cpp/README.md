@@ -25,7 +25,7 @@ The build farm drivers are part of `farmctl`: `farmctl farm sync|targets|plan|ru
     farmctl fleet status --registry fleet/farmd-fleet.local.lua
 
 `farmctl --help` lists every command and exit code (3 means the node refused: back-pressure; 4 unreachable; 7 detached).
-Task kinds are in `etc/kinds.d/` (`bazel`, `cp`, `dinst-install`, `dinst-pkg`).
+Task kinds are in `etc/kinds.d/` (`bazel`, `bazel-big` (48 GiB disk limit, for large builds: install the file on a worker that has the disk), `cp`, `dinst-install`, `dinst-pkg`).
 
 ## Layout of etc/
 

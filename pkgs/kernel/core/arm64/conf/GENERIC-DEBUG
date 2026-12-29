@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# The debug kernel: GENERIC plus the debug options of -CURRENT (std.debug: WITNESS, INVARIANTS, DEADLKRES, buffer tracking, GDB,
+# ALT_BREAK_TO_DEBUGGER ...) and the message options of IEEE80211, USB and HID. Slower, and it prints on the console (WITNESS says
+# so at boot). Not built, shipped or installed by default; kernel modules for it have to be built against its own opt_*.h.
+include GENERIC
+include "std.debug"
+
+ident		GENERIC-DEBUG
+
+options 	IEEE80211_DEBUG		# enable debug msgs
+options 	USB_DEBUG		# enable debug msgs
+options 	HID_DEBUG		# enable debug msgs

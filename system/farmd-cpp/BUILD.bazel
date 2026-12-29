@@ -18,6 +18,7 @@ cc_library(
         "client.cpp",
         "config.cpp",
         "config_file.cpp",
+        "events.cpp",
         "farm.cpp",
         "farm_driver.cpp",
         "farm_exec.cpp",
@@ -64,6 +65,7 @@ cc_library(
         "client.hpp",
         "config.hpp",
         "config_file.hpp",
+        "events.hpp",
         "farm.hpp",
         "farm_args.hpp",
         "farm_driver.hpp",
@@ -155,6 +157,14 @@ cc_binary(
     deps = [":farmd_core"],
 )
 
+# The cache tools alone (relay, serve [--upstream], proxy): a cloud runner without a toolchain compiles this with the base c++.
+cc_binary(
+    name = "farmcache",
+    srcs = ["farmcache.cpp"],
+    copts = COPTS,
+    deps = [":farmd_core"],
+)
+
 cc_binary(
     name = "farmctl",
     srcs = ["farmctl.cpp"],
@@ -197,6 +207,13 @@ cc_test(
     srcs = ["api_test.cpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
     size = "medium",
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "events_test",
+    srcs = ["events_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
     deps = [":farmd_core"],
 )
 
@@ -520,7 +537,7 @@ cc_test(
 
 cc_test(
     name = "cache_tools_test",
-    srcs = ["cache_tools_test.cpp", "testing.hpp", "testutil.hpp"],
+    srcs = ["cache_tools_test.cpp", "fake_s3.hpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
     size = "medium",
     tags = ["no-sandbox"],
@@ -540,15 +557,6 @@ cc_test(
     copts = COPTS,
     size = "medium",
     # A real child process and the real clock.
-    tags = ["no-sandbox"],
-    deps = [":farmd_core"],
-)
-
-cc_test(
-    name = "fleet_registry_test",
-    srcs = ["fleet_registry_test.cpp", "testing.hpp", "testutil.hpp"],
-    copts = COPTS,
-    size = "medium",
     tags = ["no-sandbox"],
     deps = [":farmd_core"],
 )

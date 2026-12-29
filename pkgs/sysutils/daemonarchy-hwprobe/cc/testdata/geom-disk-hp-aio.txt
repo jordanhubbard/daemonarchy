@@ -1,0 +1,28 @@
+Geom name: nda0
+Providers:
+1. Name: nda0
+   Mediasize: 256060514304 (238G)
+   Sectorsize: 512
+   Mode: r0w0e0
+   descr: KBG50ZNV256G KIOXIA
+   lunid: 00000000000000008ce38e1000e56154
+   ident: 92UC79D3EMNK
+   rotationrate: 0
+   fwsectors: 0
+   fwheads: 0
+
+Geom name: ada0
+Providers:
+1. Name: ada0
+   Mediasize: 1000204886016 (932G)
+   Sectorsize: 512
+   Stripesize: 4096
+   Stripeoffset: 0
+   Mode: r3w3e7
+   descr: WDC WD10SPSX-60A6WT0
+   lunid: 50014ee2c01f945a
+   ident: WD-WXJ2A923W4TH
+   rotationrate: 7200
+   fwsectors: 63
+   fwheads: 16
+

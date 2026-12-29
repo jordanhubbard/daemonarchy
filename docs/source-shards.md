@@ -66,7 +66,7 @@ The shard bytes are the ones `srcsync.py` cut, so shards already in a store stay
 
 If the shard path is not configured or fails, `farmctl farm` falls back to a diff against the closest tree the worker has, then to the full archive. That includes a worker whose `farmd` is older than version `1.7.4` and answers 404 to `/v1/srcsync/assemble`: update its `farmd` first (`farmctl fleet update`, one worker at a time) and the shard path takes over on its own. A worker keeps its two newest trees.
 
-## On-demand trees (the default of `farmctl build`)
+## On-demand trees (the default of farmctl build)
 
 A build does not pull the whole tree (2,579 shards, 1.5 GB compressed, 5.4 GB unpacked) to every worker before any chunk, although a chunk reads a few percent of it (see [the shard I/O audit](roadmap/shard-io-audit-2026-12-25.md)). `farmctl build` works like this unless the farm config's `srcsync` section says `"lazy": false` (the escape hatch: every worker then gets the whole tree first, as before; `farm sync` and `fanout`, which have no dependency graph, always do):
 

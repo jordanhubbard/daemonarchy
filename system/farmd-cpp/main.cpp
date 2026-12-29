@@ -150,6 +150,7 @@ static int serve(int argc, char** argv) {
   if (cfg.shutdown_deadline > 0) arm_deadline(cfg.shutdown_deadline, [] { fprintf(stderr, "farmd: shutdown did not finish in time; exiting\n"); _exit(1); });
   if (mesh) mesh->stop();
   mdns.stop();
+  farm.bus().shutdown();   // ends the open event streams so the servers can stop
   srv.stop(); usrv.stop();
   farm.shutdown();
   if (restart) { std::cout << "farmd: restarting into the installed update" << std::endl; return kRestartStatus; }

@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <chrono>
 #include <memory>
 #include <thread>
@@ -25,7 +26,10 @@ std::string read_tok(const std::string& path) {
   return s;
 }
 FarmClient client_for(const WorkerEntry& w) { return FarmClient(w.endpoint, read_tok(w.token_file), 5); }
-bool find(const Fleet& f, const std::string& n, WorkerEntry* out) { return f.find(n, out); }
+std::optional<WorkerEntry> find(const Fleet& f, const std::string& n) {   // a copy: the fleet's list may change under a dynamic registry
+  for (const auto& w : f.workers()) if (w.name == n) return w;
+  return std::nullopt;
+}
 }  // namespace
 
 JobResult run_job_with_retries(const Fleet& fleet, const PlaceOptions& place, const Json& spec, const std::string& key,
@@ -41,26 +45,23 @@ JobResult run_job_with_retries(const Fleet& fleet, const PlaceOptions& place, co
     // ---- place and submit attempt n
     Attempt at;
     at.n = n;
-    WorkerEntry wstore;
-    const WorkerEntry* w = nullptr;
+    std::optional<WorkerEntry> w;
     FarmClient* cl = nullptr;
     std::unique_ptr<FarmClient> holder;
     if (n == opt.resume_n && !opt.resume_worker.empty()) {          // a new owner re-attaches to the attempt the old owner placed
-      if (find(fleet, opt.resume_worker, &wstore)) {
-        const WorkerEntry* rw = &wstore;
+      if (auto rw = find(fleet, opt.resume_worker)) {
         holder.reset(new FarmClient(client_for(*rw)));
         w = rw; cl = holder.get(); at.worker = rw->name; at.id = opt.resume_id;
       }
     }
     while (!w) {
       std::vector<std::string> skipped;
-      auto ranked = rank_workers(fleet.snapshot(5), place, &skipped);
+      auto ranked = rank_workers(fleet.snapshot(2), place, &skipped);
       std::string why;
       for (const auto& s : skipped) why += (why.empty() ? "" : "; ") + s;
       for (const auto& c : ranked) {
-        WorkerEntry candw;
-        if (!find(fleet, c.name, &candw)) continue;
-        const WorkerEntry* cand = &candw;
+        auto cand = find(fleet, c.name);
+        if (!cand) continue;
         Json s = spec;
         Json labels = spec.get("labels").is_object() ? spec.get("labels") : Json::object();
         labels["job"] = key; labels["attempt"] = std::to_string(n);
@@ -69,7 +70,7 @@ JobResult run_job_with_retries(const Fleet& fleet, const PlaceOptions& place, co
         if (opt.fence && !s.has("lease_seconds")) s["lease_seconds"] = static_cast<long long>(lease);
         holder.reset(new FarmClient(client_for(*cand)));
         Reply r = holder->submit(s, key + "-a" + std::to_string(n));
-        if (r.ok()) { wstore = candw; w = &wstore; cl = holder.get(); at.worker = cand->name; at.id = r.body.get("id").str(); break; }
+        if (r.ok()) { w = cand; cl = holder.get(); at.worker = cand->name; at.id = r.body.get("id").str(); break; }
         if (!(r.unreachable() || r.back_pressure())) { res.state = "refused"; res.reason = r.body.get("error").str("refused") + ": " + r.body.get("message").str(); res.attempts.push_back(at); return res; }
         why += (why.empty() ? "" : "; ") + cand->name + ": " + (r.unreachable() ? "unreachable" : "busy");
       }

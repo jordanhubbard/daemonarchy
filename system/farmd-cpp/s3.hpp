@@ -12,12 +12,17 @@ struct S3Options {
   std::string bucket, prefix;      // objects live under bucket/prefix
   std::string region = "us-east-1";   // self-hosted servers usually accept any; a cloud needs the bucket's
   std::string access_key, secret_key;
+  std::string session_token;       // temporary credentials (an instance role): sent as x-amz-security-token and signed
   int timeout = 10;                // seconds per request
 };
 
 // Reads S3 credentials: the two files when given, else FARMD_S3_ACCESS_KEY / FARMD_S3_SECRET_KEY, else AWS_ACCESS_KEY_ID /
 // AWS_SECRET_ACCESS_KEY. They are never taken from the config file itself.
 bool s3_load_credentials(const std::string& access_file, const std::string& secret_file, S3Options* o, std::string* err);
+
+// Temporary credentials of the EC2 instance role, from IMDSv2 (token, role name, credentials; no key is read from or written to a file). Fills the three
+// credential fields of *o and sets *expires (unix seconds). `imds` is the metadata endpoint, "http://169.254.169.254" on EC2.
+bool s3_load_instance_role(S3Options* o, long long* expires, std::string* err, const std::string& imds = "http://169.254.169.254");
 
 // The Authorization header value for one request. headers are the headers to sign (names any case, values as sent: at least host,
 // x-amz-content-sha256 and x-amz-date). Exposed for the known-answer test.

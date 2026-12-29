@@ -33,6 +33,7 @@ struct Worker {
   double mem_gib = 0;        // 0: unknown
   double gib_per_job = 2;
   long long fanout_slots = 0;
+  long long backlog_target = 4;   // chunks the driver keeps queued (not running) on the worker: enough that it is never idle, few enough to stay cancellable and not overload it
 };
 
 struct FarmConfig {
@@ -110,6 +111,11 @@ class Env {
   virtual std::string task_log(const Worker& w, const std::string& id) = 0;
   virtual double now() = 0;
   virtual void sleep(double seconds) = 0;
+  // Completion push: true when the worker's farmd tells this Env which of its tasks ended (GET /v1/events), so the driver need not ask about the others.
+  virtual bool watching(const Worker& w) { (void)w; return false; }
+  // Waits up to `seconds`, returning early when a watched worker reports a task ended; *finished then holds "worker/task id" ("worker/*": ask about every
+  // task of that worker). True when it woke for news, false after the full time (the caller then asks about everything). The default only sleeps.
+  virtual bool wait(double seconds, std::set<std::string>* finished) { (void)finished; sleep(seconds); return false; }
   virtual void log(const std::string& line) = 0;
 };
 
@@ -118,6 +124,10 @@ extern volatile std::sig_atomic_t g_interrupted;
 
 // The real thing: ssh and git processes, farmd over HTTP, the wall clock, messages on stderr.
 std::unique_ptr<Env> make_real_env(const std::string& repo);
+
+// The disk quota (bytes) a build chunk asks farmd for: 24 GiB, or what the worker advertises as its largest if that is less; 0 (leave the farmd default)
+// when the worker advertises nothing above the 4 GiB default.
+long long chunk_disk_bytes(const Worker& w, long long advertised_max);
 
 // ---- helpers ---------------------------------------------------------------------------------------------------------------------------
 // (tree directory, output root) on the worker for a commit, with ~ spelled $HOME.
@@ -249,6 +259,10 @@ std::vector<std::vector<std::string>> cut(const std::vector<std::string>& target
 // execroot and install trimmed when it is larger than budget_mib).
 std::string build_script(const FarmConfig& c, const Profile& p, const Worker& w, const std::string& c12, const std::string& label, int idx, const std::string& abi,
                          const std::vector<std::string>& targets, const std::string& base = "", long long budget_mib = 6144);
+
+// The text of a `--targets` file: one label per line, or the JSON `farmctl farm targets` prints ({"amd64": [labels], ...}; the labels of the ABIs asked for,
+// each once). Lines that are not labels are dropped.
+std::vector<std::string> parse_targets_text(const std::string& text, const std::vector<std::string>& abis);
 
 struct Chunk {
   int idx = 0;

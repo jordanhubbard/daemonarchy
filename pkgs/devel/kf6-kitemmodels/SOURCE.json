@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/KDE/frameworks/6.31/kitemmodels-6.31.0.tar.xz",
+ "sha256": "bcd5d95bd300c5b8b6400d087bfbf66efec34d3617aef90878e0c90407f6964c",
+ "strip_prefix": "kitemmodels-6.31.0",
+ "version": "6.31.0",
+ "license": "",
+ "origin": "devel/kf6-kitemmodels",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "626f8d83f979fee79ec27dbf2f492f6fdf35191b7b3961b92bc1c8a545535738",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

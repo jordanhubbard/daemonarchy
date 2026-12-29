@@ -20,7 +20,7 @@
 
 #include <sys/stat.h>
 
-#include "distlib.h"
+#include "pkgs/sysutils/daemonarchy-pkg/dnix/hash.h"
 #include "util.h"
 
 namespace {
@@ -185,8 +185,12 @@ int run(int argc, char **argv) {
     const auto &ex = kExpected.at(base);
     auto it = members.find(ex.first);
     if (it == members.end()) die("missing module in .deb archive: " + base);
-    std::string ko = xz_decode(it->second, base);
-    std::string got = bt::sha256_hex_of(ko);
+    // Some upstream kernels ship plain .ko members rather than .ko.xz.
+    // The pinned table names the archive member; always verify extracted bytes.
+    const auto &member = ex.first;
+    std::string ko = member.size() >= 3 && member.compare(member.size() - 3, 3, ".xz") == 0
+        ? xz_decode(it->second, base) : it->second;
+    std::string got = dnix::hex(dnix::sha256(ko.data(), ko.size()));
     if (got != ex.second) die(base + " sha256 mismatch: expected " + ex.second + ", got " + got);
     if (o.find('/') != std::string::npos) mkdir_p(o.substr(0, o.rfind('/')));
     std::ofstream f(o, std::ios::binary);

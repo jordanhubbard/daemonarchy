@@ -21,7 +21,7 @@ OUT="$(cd "$STAGE_OUT" && pwd)"
 W="$(mktemp -d "${TMPDIR:-/tmp}/bash-build.XXXXXX")"
 trap 'rm -rf "$W"' EXIT
 here="$(pwd)"
-cp -R pkgs/shells/bash/src "$W/src"
+cp -RLp pkgs/shells/bash/src "$W/src"; chmod -R u+w "$W/src"  # copies, not symlinks: touch below must not modify the source inputs
 cd "$W/src"
 touch y.tab.c y.tab.h
 touch aclocal.m4 config.h.in; sleep 1; touch configure

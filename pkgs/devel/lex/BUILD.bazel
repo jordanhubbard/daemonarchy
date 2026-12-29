@@ -82,7 +82,7 @@ cc_binary(
         "-Ipkgs/lang/flex/src",
         "-I$(BINDIR)/pkgs/devel/lex",
     ],
-    visibility = ["//visibility:private"],
+    visibility = ["//:__pkg__"],   # //:world lists it (build/world_members.bzl); nothing else may depend on the seed lex
 )
 
 cc_binary(

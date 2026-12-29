@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/gnome/totem-pl-parser-3.26.7.tar.xz",
+ "sha256": "60d517c1acabe54ae337f64451264fc76730696eaae26b5480fb37166689b5f3",
+ "strip_prefix": "totem-pl-parser-3.26.7",
+ "version": "3.26.7",
+ "license": "LGPL20+",
+ "origin": "multimedia/totem-pl-parser",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-plparse_plparser.map"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "329e27cf8842471aaaa2ad9fb484581ba1049093befb6b88162f2a9827ed0173"
+}

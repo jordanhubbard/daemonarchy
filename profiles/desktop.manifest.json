@@ -44,7 +44,7 @@
       "default": true
     },
     {
-      "ref": "port:x11/hyprland-preview-share-picker",
+      "ref": "bazel://pkgs/x11-wm/hyprland-preview-share-picker:hyprland-preview-share-picker",
       "default": true
     },
     {
@@ -68,7 +68,7 @@
       "default": true
     },
     {
-      "ref": "port:www/chromium",
+      "ref": "bazel://pkgs/www/chromium:chromium",
       "arch": [
         "amd64"
       ],
@@ -203,7 +203,7 @@
       ],
       "roots": [
         {
-          "ref": "port:net/if_brcmfmac-kmod"
+          "ref": "bazel://pkgs/drivers-wireless/if_brcmfmac:pkg"
         }
       ]
     },
@@ -221,10 +221,10 @@
           "ref": "port:x11/nvidia-driver"
         },
         {
-          "ref": "port:x11/nvidia-kmod"
+          "ref": "bazel://pkgs/drivers-gpu/nvidia-kmod:nvidia-kmod"
         },
         {
-          "ref": "port:graphics/nvidia-drm-612-kmod"
+          "ref": "bazel://pkgs/drivers-gpu/nvidia-drm-612-kmod:nvidia-drm-612-kmod"
         },
         {
           "ref": "port:x11/linux-nvidia-libs"

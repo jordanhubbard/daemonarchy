@@ -189,8 +189,18 @@ std::string find_etc_dir(const std::string& explicit_dir) {
 // The remote commands. The shell text is run by the worker's sh; farmctl only ever passes it as ONE ssh argument.
 const char* const kInstallFiles = "mkdir -p ~/farmd/bin ~/farmd/etc ~/farmd/state && tar xf - -C ~/farmd/bin && chmod 755 ~/farmd/bin/*";
 const char* const kInstallConfig = "sed \"s|@HOME@|$HOME|g\" > ~/farmd/etc/farmd.json.new && mv ~/farmd/etc/farmd.json.new ~/farmd/etc/farmd.json";
-const char* const kRcActive = "test -x /usr/local/etc/rc.d/farmd && sudo -n true && [ \"$(sysrc -n farmd_enable 2>/dev/null)\" = YES ]";
-const char* const kRcRestart = "sudo -n service farmd restart </dev/null >/dev/null 2>&1; sleep 2; $HOME/farmd/bin/farmctl status";
+// Root on the worker: `sudo -n` where the host has it, else `doas -n` (a stock FreeBSD EC2 image ships neither; see docs/fleet-runners.md).
+// `priv` runs its arguments as root and fails when neither is configured for passwordless use.
+const char* const kPriv =
+    "if sudo -n true >/dev/null 2>&1; then priv() { sudo -n \"$@\"; }; "
+    "elif doas -n true >/dev/null 2>&1; then priv() { doas -n \"$@\"; }; "
+    "else priv() { return 1; }; fi\n";
+const char* const kRcActive =
+    "if sudo -n true >/dev/null 2>&1 || doas -n true >/dev/null 2>&1; then :; else exit 1; fi; "
+    "test -x /usr/local/etc/rc.d/farmd && [ \"$(sysrc -n farmd_enable 2>/dev/null)\" = YES ]";
+const char* const kRcRestart =
+    "if sudo -n true >/dev/null 2>&1; then sudo -n service farmd restart; else doas -n service farmd restart; fi </dev/null >/dev/null 2>&1; "
+    "sleep 2; $HOME/farmd/bin/farmctl status";
 const char* const kStopOld =
     "f=$HOME/farmd/farmd.pid; if [ -f $f ]; then p=$(cat $f); kill $p 2>/dev/null || true; "
     "for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 $p 2>/dev/null || break; sleep 1; done; fi\n";
@@ -300,16 +310,20 @@ int fleet_tune(const TuneOptions& o, const std::vector<std::string>& ssh, std::s
 int fleet_rc_install(const std::string& etc_dir, const std::vector<std::string>& ssh, std::string* out, std::string* err) {
   std::string etc = find_etc_dir(etc_dir), rc;
   if (etc.empty() || !read_file(etc + "/rc.d/farmd", &rc)) { *err += "the rc.d script (system/farmd-cpp/etc/rc.d/farmd) was not found: give --etc DIR\n"; return 1; }
-  if (ssh_run(ssh, "sudo -n true").code != 0) { *err += "fleet rc-install: passwordless sudo is not available there\n"; return 1; }
-  if (!must(ssh_run(ssh, "cat > /tmp/farmd.rc.$$ && sudo -n install -m 555 /tmp/farmd.rc.$$ /usr/local/etc/rc.d/farmd && rm -f /tmp/farmd.rc.$$", rc),
+  if (ssh_run(ssh, std::string(kPriv) + "priv true").code != 0) {
+    *err += "fleet rc-install: passwordless sudo or doas is not available there\n";
+    return 1;
+  }
+  if (!must(ssh_run(ssh, std::string(kPriv) + "cat > /tmp/farmd.rc.$$ && priv install -m 555 /tmp/farmd.rc.$$ /usr/local/etc/rc.d/farmd && rm -f /tmp/farmd.rc.$$", rc),
             "installing the rc script", err)) return 1;
   static const char* kEnableAndStart =
       "set -e; d=$HOME/farmd; u=$(id -un)\n"
-      "sudo -n sysrc farmd_enable=YES farmd_user=$u farmd_dir=$d farmd_config=$d/etc/farmd.json >/dev/null\n"
+      "if sudo -n true >/dev/null 2>&1; then priv() { sudo -n \"$@\"; }; else priv() { doas -n \"$@\"; }; fi\n"
+      "priv sysrc farmd_enable=YES farmd_user=$u farmd_dir=$d farmd_config=$d/etc/farmd.json >/dev/null\n"
       "# stop the hand-started supervisor recorded in its pid file (only that one), then start the service\n"
       "f=$d/farmd.pid; if [ -f $f ]; then p=$(cat $f); kill $p 2>/dev/null || true; for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 $p 2>/dev/null || break; sleep 1; done; rm -f $f; fi\n"
-      "sudo -n service farmd start </dev/null >/dev/null 2>&1\n"
-      "sleep 2; sudo -n service farmd status; $d/bin/farmctl status";
+      "priv service farmd start </dev/null >/dev/null 2>&1\n"
+      "sleep 2; priv service farmd status; $d/bin/farmctl status";
   Proc r = ssh_run(ssh, kEnableAndStart);
   *out += r.out;
   return r.code;
@@ -334,9 +348,10 @@ std::string unit_render(const std::string& exec_line, const std::string& directo
          "\nRestart=always\nRestartSec=5\nKillMode=control-group\n\n[Install]\nWantedBy=default.target\n";
 }
 
-std::string unit_exec_line(const std::string& farmctl_path, const std::string& config, const std::string& listen,
+std::string unit_exec_line(const std::string& farmctl_path, const std::string& registry, const std::string& config, const std::string& listen,
                            const std::string& base, const std::string& name, const std::vector<std::string>& extra) {
-  std::string line = farmctl_path + " fleet monitor --farm-config " + unit_quote(config) + " --listen " + listen + " --supervise" +
+  std::string line = farmctl_path + " fleet monitor --registry " + unit_quote(registry) + (config.empty() ? "" : " --farm-config " + unit_quote(config)) +
+                     " --listen " + listen + " --supervise" +
                      (base.empty() ? "" : " --tunnel-base " + base) + " --mdns --name " + unit_quote(name);
   for (const auto& a : extra) line += " " + unit_quote(a);
   return line;
@@ -386,12 +401,15 @@ int fleet_service(const ServiceOptions& o, std::string* out, std::string* err) {
     *out += r.out + r.err;
     return 0;
   }
-  if (o.command != "install") { *err += who + "usage: install FARMCTL FARM-CONFIG [--listen HOST:PORT] [--port-base N] [-- FARMCTL-ARGS...] | uninstall | status\n"; return 2; }
-  if (o.farmctl.empty() || o.config.empty()) { *err += who + "install needs FARMCTL and FARM-CONFIG\n"; return 2; }
+  if (o.command != "install") { *err += who + "usage: install FARMCTL [FARM-CONFIG] [--registry FILE] [--listen HOST:PORT] [--port-base N] [-- FARMCTL-ARGS...] | uninstall | status\n"; return 2; }
+  if (o.farmctl.empty()) { *err += who + "install needs FARMCTL\n"; return 2; }
+  std::string registry = !o.registry.empty() ? o.registry : home + "/.config/farmctl/fleet.json";   // the dynamic registry; the farm config is optional
   if (!is_file(o.farmctl) || access(o.farmctl.c_str(), X_OK) != 0) { *err += who + o.farmctl + " is not an executable\n"; return 1; }
-  if (access(o.config.c_str(), R_OK) != 0) { *err += who + "cannot read " + o.config + "\n"; return 1; }
+  if (!o.config.empty() && access(o.config.c_str(), R_OK) != 0) { *err += who + "cannot read " + o.config + "\n"; return 1; }
+  if (o.config.empty() && access(registry.c_str(), R_OK) != 0) { *err += who + "no registry at " + registry + " (farmctl fleet join NAME ENDPOINT) and no FARM-CONFIG\n"; return 1; }
+  if (registry[0] != '/') { char cwd[4096]; if (getcwd(cwd, sizeof cwd)) registry = std::string(cwd) + "/" + registry; }
   std::string config = o.config;
-  if (config[0] != '/') { char cwd[4096]; if (getcwd(cwd, sizeof cwd)) config = std::string(cwd) + "/" + config; }
+  if (!config.empty() && config[0] != '/') { char cwd[4096]; if (getcwd(cwd, sizeof cwd)) config = std::string(cwd) + "/" + config; }
   if (!on_path("systemctl")) { *err += who + "systemd is not available here\n"; return 1; }
   if (systemctl({"show-environment"}).code != 0) { *err += who + "no systemd user manager for this login (XDG_RUNTIME_DIR unset?)\n"; return 1; }
   size_t colon = o.listen.rfind(':');
@@ -408,7 +426,7 @@ int fleet_service(const ServiceOptions& o, std::string* out, std::string* err) {
   gethostname(hn, sizeof hn - 1);
   std::string name = hn;
   name = name.substr(0, name.find('.'));
-  { std::ofstream f(udir + "/" + unit, std::ios::trunc); f << unit_render(unit_exec_line(dst, config, o.listen, o.port_base, name, o.extra), dir); }
+  { std::ofstream f(udir + "/" + unit, std::ios::trunc); f << unit_render(unit_exec_line(dst, registry, config, o.listen, o.port_base, name, o.extra), dir); }
   systemctl({"daemon-reload"});
   systemctl({"enable", unit});
   systemctl({"restart", unit});

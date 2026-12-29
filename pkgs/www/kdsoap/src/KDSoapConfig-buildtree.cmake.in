@@ -1,0 +1,12 @@
+# This file is part of the KD Soap project.
+#
+# SPDX-FileCopyrightText: 2013 Klarälvdalens Datakonsult AB, a KDAB Group company <info@kdab.com>
+#
+# SPDX-License-Identifier: MIT
+#
+
+
+set(KDSoap_INCLUDE_DIRS "@INSTALL_INCLUDE_DIR@")
+
+include("${CMAKE_CURRENT_LIST_DIR}/KDSoapTargets.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/KDSoapMacros.cmake")

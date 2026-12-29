@@ -1,0 +1,55 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+
+package(default_visibility = ["//visibility:public"])
+
+# daemonarchy-net (NET-001, NET-002): network bring-up for the installer and the installed system, as one C++17 program and library. Replaces the 1.6.x
+# network-bringup, network-addresses, netselect and t2link scripts (they were never imported into the monorepo; the 1.6.x tree keeps them).
+#   daemonarchy-net up [--interactive]   Ethernet by DHCP, USB tethering, Wi-Fi (scan, WPA2/WPA3 personal, open), DNS, clock, firmware, with screens
+#   daemonarchy-net addresses            what `daemonarchy-debug listen` shows
+#   daemonarchy-net wifi save|restore    the saved profile that rides with the debug grant
+#   daemonarchy-net netselect ...        the one owner of the default route and resolv.conf (dhclient hooks, devd)
+#   daemonarchy-net t2link ...           the Apple T2 internal link: IPv6 link-local only
+# The dhclient hooks and the netselect devd rule are data files in //pkgs/net/dhclient; the T2 devd rule and rc.conf.d fragment are in etc/.
+_LIBS = ["//pkgs/libc/libthr:libthr.so.3"]
+_LINKOPTS = select({"@platforms//os:freebsd": cxx_link(_LIBS)[0], "//conditions:default": ["-lpthread"]})
+_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link(_LIBS)[1], "//conditions:default": []})
+
+cc_library(
+    name = "net",
+    srcs = [
+        "src/bringup.cc", "src/cli.cc", "src/dns.cc", "src/firmware.cc", "src/host.cc", "src/ifinfo.cc", "src/lease.cc", "src/netselect.cc",
+        "src/screens.cc", "src/t2link.cc", "src/ui.cc", "src/util.cc", "src/wifi.cc",
+    ],
+    hdrs = [
+        "src/bringup.h", "src/cli.h", "src/dns.h", "src/firmware.h", "src/host.h", "src/ifinfo.h", "src/lease.h", "src/netselect.h", "src/screens.h",
+        "src/t2link.h", "src/ui.h", "src/util.h", "src/wifi.h",
+    ],
+    includes = ["src"],
+    copts = ["-std=c++17", "-Wall", "-Wextra"],
+)
+
+cc_binary(
+    name = "daemonarchy-net",
+    srcs = ["src/main.cc"],
+    copts = ["-std=c++17", "-Wall", "-Wextra"],
+    deps = [":net"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)
+
+# The simulated FreeBSD network stack (src/fake_host.h) and a temporary directory: no hardware, no root, no real network.
+cc_test(
+    name = "net_test",
+    srcs = ["src/net_test.cc", "src/fake_host.h"],
+    copts = ["-std=c++17", "-Wall", "-Wextra"],
+    deps = [":net"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)
+
+# etc/: installed by //pkgs/core/etc:etc_system_install
+exports_files([
+    "etc/devd/daemonarchy-t2link.conf",
+    "etc/rc.conf.d/network/daemonarchy-t2link",
+])

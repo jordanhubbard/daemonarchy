@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libslirp-v4.9.5.tar.bz2",
+ "version": "v4.9.5",
+ "license": "BSD3CLAUSE",
+ "origin": "net/libslirp",
+ "package": "//pkgs/net/libslirp",
+ "tarball_sha256": "4f59df896cb345ea76d7f68b1e820872feaa9d8255a6761f6bf8a0f2d5144bcd",
+ "imported_patches": [
+  "patches/patch-src_libslirp.h"
+ ],
+ "result_digest": "f09fe2a797fae991bca9e88e4ba52b4f8b3a40b71bcf82114737d42674e35926",
+ "dropped_build_files": []
+}

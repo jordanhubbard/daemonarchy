@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/chafa-1.18.3.tar.xz",
+ "version": "1.18.3",
+ "license": "GPLv3 LGPL3+",
+ "origin": "graphics/chafa",
+ "package": "//pkgs/graphics/chafa",
+ "tarball_sha256": "fb995ef21dce6c73dd0dd454ba3e0f7fac08e053ea16060a2e5ce69a3746ee27",
+ "imported_patches": [],
+ "result_digest": "db3f437ddd580968803dcf71f2dcdd09844a19f91d60284e23350de77665d881",
+ "dropped_build_files": []
+}

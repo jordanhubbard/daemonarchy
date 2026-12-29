@@ -1,6 +1,6 @@
 # Product architecture and acceptance traceability
 
-[PROJECT.md](../../PROJECT.md) defines the goals for **unreleased Daemonarchy
+`PROJECT.md` defines the goals for **unreleased Daemonarchy
 1.7 development** on `main`. The implementation is the monorepo: `pkgs/`,
 `system/`, `boot/`, the Bazel graph and distribution manifests. The Component
 contracts below describe logical product responsibilities, not separate
@@ -8,14 +8,14 @@ repositories, generated replacements or proof of completed release acceptance.
 
 | Goals | Component | Monorepo implementation | Acceptance boundary |
 | --- | --- | --- | --- |
-| G1, G7 | [Installer](../../components/installer/component.md) | `pkgs/sysutils/daemonarchy-install`, the dnix engine and `system/installer-ui` | Explicit storage selection, unrelated-data preservation, verified inputs and actual completion |
-| G2, G7 | [Desktop](../../components/desktop/component.md) | Desktop packages in `pkgs/`, services and visual interfaces in `system/` | Greeter, authenticated session, input, application rendering and native device behavior |
-| G2 | [Compatibility](../../components/compatibility/component.md) | Ported package source and native compatibility interfaces in the monorepo | Version-specific application, service and peripheral results; unsupported paths fail explicitly |
-| G3 | [Updates](../../components/updates/component.md) | `pkgs/sysutils/daemonarchy-pkg/dnix` and signed distribution/generation tools | Compatible closures, preserved user data, atomic generations and actual rollback/return |
-| G4 | [Diagnostics](../../components/diagnostics/component.md) | Native diagnostic tools, observers and boot-trace tooling | Approval, revocation, bounded private evidence and honest abrupt-loss handling |
-| G5 | [Verified boot](../../components/verified-boot/component.md) | `boot/`, signing tools and kernel trust interfaces | Exact signed closure, enforcement/rejection and recoverable maintenance |
-| G6, G8, G9 | [Release](../../components/release/component.md) | `build/`, `profiles/`, `system/farmd-cpp`, package provenance and release reports | Complete selected closures, exact inputs, per-ABI build results and scoped native/runtime acceptance |
-| G3, G7 | [Package engine](../../components/package-engine/component.md) | dnix, `daemonarchy-pkg`, signed `DIST-001` acquisition and Nix generations | Dependency closure, integrity, safe parallel operations, interruption and recovery |
+| G1, G7 | Installer (`components/installer/component.md`) | `pkgs/sysutils/daemonarchy-install`, the dnix engine and `system/installer-ui` | Explicit storage selection, unrelated-data preservation, verified inputs and actual completion |
+| G2, G7 | Desktop (`components/desktop/component.md`) | Desktop packages in `pkgs/`, services and visual interfaces in `system/` | Greeter, authenticated session, input, application rendering and native device behavior |
+| G2 | Compatibility (`components/compatibility/component.md`) | Ported package source and native compatibility interfaces in the monorepo | Version-specific application, service and peripheral results; unsupported paths fail explicitly |
+| G3 | Updates (`components/updates/component.md`) | `pkgs/sysutils/daemonarchy-pkg/dnix` and signed distribution/generation tools | Compatible closures, preserved user data, atomic generations and actual rollback/return |
+| G4 | Diagnostics (`components/diagnostics/component.md`) | Native diagnostic tools, observers and boot-trace tooling | Approval, revocation, bounded private evidence and honest abrupt-loss handling |
+| G5 | Verified boot (`components/verified-boot/component.md`) | `boot/`, signing tools and kernel trust interfaces | Exact signed closure, enforcement/rejection and recoverable maintenance |
+| G6, G8, G9 | Release (`components/release/component.md`) | `build/`, `profiles/`, `system/farmd-cpp`, package provenance and release reports | Complete selected closures, exact inputs, per-ABI build results and scoped native/runtime acceptance |
+| G3, G7 | Package engine (`components/package-engine/component.md`) | dnix, `daemonarchy-pkg`, signed `DIST-001` acquisition and Nix generations | Dependency closure, integrity, safe parallel operations, interruption and recovery |
 
 ## Source custody and build ownership
 
@@ -30,7 +30,7 @@ and import custody. `MODULE.bazel`, package rules and selected toolchains define
 execution inputs; `pkgs/INDEX` and the world-member lists are generated from
 the retained tree. `profiles/` defines distribution roots and architecture
 selection. A missing or excluded root must remain visible in build reports.
-See [the package guide](../../pkgs/README.md) and
+See `pkgs/README.md` and
 [distribution manifests](../roadmap/distribution-manifests.md).
 
 Bazel builds the components and emits Nix packages. The C++ Nix/distribution
@@ -83,11 +83,11 @@ never synthesize `verification/current.json` or a passing receipt.
 
 The project's Literate AI source-intelligence provider remains `none`. This is
 separate from the operator-enabled local CodeGraph developer index described
-in [AGENTS.md](../../AGENTS.md); do not enable new indexing or treat an index as
+in `AGENTS.md`; do not enable new indexing or treat an index as
 build evidence. Human review of the documentation authority marker is separate
 from editing the guides; agents must not self-attest it.
 
-<!-- literate-ai:authority-reviewed sha256:b14949086cd3fac2642e7650199cb736c167047d06636c64c3e99fa173b306e2 -->
+<!-- literate-ai:authority-reviewed sha256:6f1746ce37d239d56a27a6e45eb0c3063b8355129206b40a2fbc172662b4ee37 -->
 
 The retained original-source and adoption inventories under `verification/`
 remain historical evidence. They are not a current catalogue of every monorepo

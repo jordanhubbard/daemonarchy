@@ -29,8 +29,8 @@ the supervisors with it. The only peer-visible liveness was a task lease renewed
   alive the moment it answers; a node that finds a peer holding a newer incarnation of it outbids that incarnation, and the incarnation is
   persisted (`state_dir/mesh/incarnation`) so it never goes back across a restart even when the clock does; gossip carries each member's age
   so a node does not take hearsay for liveness; a peer dead for `forget_after` (default 6 h; seeds excepted) is dropped and remembered by a
-  tombstone, so its old news is ignored and a new incarnation of it is taken back. Clients (`farmctl fleet ...`) use this view as the
-  membership of the fleet, see [farm-service.md](farm-service.md#the-fleet-registry-is-seeds-not-truth).
+  tombstone, so its old news is ignored and a new incarnation of it is taken back. Clients (`farmctl fleet ...`) can use this view as the
+  membership of the fleet, see [farm-service.md](farm-service.md#the-fleet-registry).
 - **A replicated job ledger.** `POST /v1/mesh/jobs` on any node makes it the job's owner. The owner runs the job with the existing supervisor
   (placement, retries, attempt leases), writes the record after every attempt change and replicates it to `replicas` peers chosen by a
   hash of job and node. `GET /v1/mesh/jobs` is the merged view; any node answers it.
@@ -74,7 +74,7 @@ the supervisors with it. The only peer-visible liveness was a task lease renewed
   addressed by digest and the reader verifies it, so a wrong or hostile peer costs a retry, never correctness. Metrics: `farmd_src_shards`, `farmd_src_peer_shards`,
   `farmd_src_served_total`, `farmd_src_served_bytes_total`, `farmd_src_index_pulls_total`. Used by `farmd` itself when it assembles a tree (`/v1/srcsync/assemble` asks this node's own holder table first, then any `mesh` endpoints the request names) and by `farmctl srcsync fetch --mesh` ([source distribution](farm-source-distribution.md)).
 
-## Observability (`/v1/metrics`)
+## Observability (/v1/metrics)
 
 Prometheus text on every node, with or without the mesh. Per task kind: `farmd_task_run_seconds` and `farmd_task_wait_seconds` histograms
 (buckets 1, 10, 60, 300, 900, 3600, 14400 s), `farmd_tasks_finished_total{kind,state}`, `farmd_task_cpu_seconds_total{kind,mode}`,

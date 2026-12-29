@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/plasma-wayland-protocols-1.23.0.tar.xz",
+ "version": "1.23.0",
+ "license": "LGPL21",
+ "origin": "x11/plasma-wayland-protocols",
+ "package": "//pkgs/x11/plasma-wayland-protocols",
+ "tarball_sha256": "16c5ad917bde2ed795942dacba76654819ddc6a1566842325ef34e0b553ef138",
+ "imported_patches": [],
+ "result_digest": "3a366b3b18dc8d0d7b07253bc15eec404efd70c466559192cb4abaf8cecb1f8b",
+ "dropped_build_files": []
+}

@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libnice-0.1.23.tar.gz",
+ "sha256": "618fc4e8de393b719b1641c1d8eec01826d4d39d15ade92679d221c7f5e4e70d",
+ "strip_prefix": "libnice-0.1.23",
+ "version": "0.1.23",
+ "license": "LGPL21 MPL11",
+ "origin": "net-im/libnice",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-docs_reference_libnice_meson.build"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "f6457a3322be37db5f2dc25b67c07836a8e703d5b4078350a77fb4553afe2124",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

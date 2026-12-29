@@ -16,6 +16,8 @@
 #include <fstream>
 #include <regex>
 #include <sstream>
+#include <condition_variable>
+#include <set>
 #include <thread>
 
 #include "client.hpp"
@@ -112,7 +114,14 @@ class RealEnv : public Env {
     Reply r = FarmClient(w.farmd, "", 8).status();   // a busy worker that cannot answer in 8 s is away for this round
     if (!r.ok() || !r.body.is_object()) return -1;
     if (r.body.get("accepting").str() == "reject") return 0;
-    return std::max(0LL, r.body.get("max_running").as_int() - r.body.get("running").as_int() - r.body.get("backlog").get("length").as_int());
+    // What the worker will still take: its own advertised backlog limit less what is queued (farmd refuses with 503 beyond it and "reject" says it is
+    // over its load threshold). A running task does not count: farmd starts queued tasks as its own load measurement allows.
+    const Json& bl = r.body.get("backlog");
+    if (r.body.get("draining").as_bool()) return 0;
+    long long len = bl.get("length").as_int();
+    // Up to the advertised limit, but never more than backlog_target queued: farmd starts a queued chunk only when its own load allows, and a deep queue on a
+    // worker that is already saturated (several Bazel servers at once) only made it slow to answer and tied up chunks that another worker could build.
+    return std::max(0LL, std::min(bl.get("max").as_int(32), std::max(1LL, w.backlog_target)) - len);
   }
   Submitted submit(const Worker& w, const std::string& key, long long wall, const std::string& lk, const std::string& lv, const std::string& script) override {
     return submit_prio(w, key, wall, lk, lv, script, 0);
@@ -135,11 +144,14 @@ class RealEnv : public Env {
   Submitted submit_labeled(const Worker& w, const std::string& key, long long wall, const std::string& lk, const std::string& lv, const std::string& script, int priority,
                            const std::map<std::string, std::string>& extra) override {
     Submitted s;
+    ensure_watch(w);
     Json spec = Json::object();
     spec["kind"] = "sh";
     spec["args"] = Json(Json::Arr{Json(script)});
     Json res = Json::object();
     res["wall_seconds"] = wall;
+    long long disk = chunk_disk_bytes(w, advertised_disk_limit(w));
+    if (disk > 0) res["disk_bytes"] = disk;   // a task's files are capped by this (RLIMIT_FSIZE too): the 4 GiB default stopped big ports
     spec["resources"] = res;
     Json labels = Json::object();
     labels[lk] = lv;
@@ -176,6 +188,80 @@ class RealEnv : public Env {
     return r.ok() ? r.raw : "";
   }
   double now() override { return std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count(); }
+  // The largest disk quota the worker's farmd advertises for a task (capabilities.limits.disk_bytes), asked once; 0 when it does not say.
+  std::mutex caps_mu_;
+  std::map<std::string, long long> disk_limit_;
+  long long advertised_disk_limit(const Worker& w) {
+    if (w.farmd.empty()) return 0;
+    { std::lock_guard<std::mutex> l(caps_mu_); auto it = disk_limit_.find(w.name); if (it != disk_limit_.end()) return it->second; }
+    Reply r = FarmClient(w.farmd, "", 10).capabilities();
+    if (!r.ok()) return 0;   // asked again at the next submit
+    long long v = r.body.get("limits").get("disk_bytes").as_int(0);
+    std::lock_guard<std::mutex> l(caps_mu_);
+    return disk_limit_[w.name] = v;
+  }
+
+  // ---- completion push: one long-poll thread per worker on GET /v1/events ----
+  struct Watch {
+    std::mutex mu;
+    std::condition_variable cv;
+    std::set<std::string> finished;
+    std::set<std::string> live, unsupported;   // workers with a running watcher; workers whose farmd has no /v1/events
+    bool stop = false;
+  };
+  std::shared_ptr<Watch> watch_ = std::make_shared<Watch>();
+  ~RealEnv() override { std::lock_guard<std::mutex> l(watch_->mu); watch_->stop = true; watch_->cv.notify_all(); }
+  // Starts the watcher of a worker (once). The current sequence is read before the caller submits, so no end of a task submitted afterwards is missed.
+  void ensure_watch(const Worker& w) {
+    if (w.farmd.empty()) return;
+    {
+      std::lock_guard<std::mutex> l(watch_->mu);
+      if (watch_->live.count(w.name) || watch_->unsupported.count(w.name)) return;
+    }
+    Reply r = FarmClient(w.farmd, "", 10).events(-1, 0);
+    std::lock_guard<std::mutex> l(watch_->mu);
+    if (r.status == 404) { watch_->unsupported.insert(w.name); return; }
+    if (!r.ok() || !r.body.has("last")) return;   // not now; the next submit tries again
+    watch_->live.insert(w.name);
+    std::shared_ptr<Watch> st = watch_;
+    std::string name = w.name, ep = w.farmd, epoch = r.body.get("epoch").str();
+    long long last = r.body.get("last").as_int();
+    std::thread([st, name, ep, epoch, last]() mutable {
+      auto stopped = [&] { std::lock_guard<std::mutex> l(st->mu); return st->stop; };
+      auto note = [&](const std::string& what) { std::lock_guard<std::mutex> l(st->mu); st->finished.insert(name + "/" + what); st->cv.notify_all(); };
+      while (!stopped()) {
+        double t0 = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        // The event stream of the worker's farmd (docs/roadmap/farm-service.md): a finished task names the task, a gap or a changed epoch asks about all of
+        // them, and a change of the admission level or a drain only wakes the driver (its room changed).
+        std::string why = FarmClient(ep, "", 45).follow_events(last, "task.finished,node.accepting,node.drain", [&](const std::string& type, long long id, const Json& d) {
+          if (stopped()) return false;
+          if (type == "hello") { if (d.get("epoch").str() != epoch) { epoch = d.get("epoch").str(); note("*"); } return true; }
+          if (type == "stream.gap") { note("*"); return true; }
+          if (id > last) last = id;
+          if (type == "task.finished") note(d.get("data").get("id").str());
+          else note("~");
+          return true;
+        });
+        if (stopped()) break;
+        if (!why.empty()) note("*");   // unreachable or restarting: ask about all of its tasks
+        double t1 = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        if (!why.empty() || t1 - t0 < 1) { std::unique_lock<std::mutex> l(st->mu); st->cv.wait_for(l, std::chrono::seconds(3), [&] { return st->stop; }); }
+      }
+    }).detach();
+  }
+  bool watching(const Worker& w) override { std::lock_guard<std::mutex> l(watch_->mu); return watch_->live.count(w.name) != 0; }
+  bool wait(double s, std::set<std::string>* finished) override {
+    std::unique_lock<std::mutex> l(watch_->mu);
+    if (watch_->live.empty()) { l.unlock(); sleep(s); return false; }
+    for (double left = s; left > 0 && !g_interrupted; left -= 0.25) {
+      if (!watch_->finished.empty()) break;
+      watch_->cv.wait_for(l, std::chrono::duration<double>(std::min(left, 0.25)));
+    }
+    if (watch_->finished.empty()) return false;
+    finished->insert(watch_->finished.begin(), watch_->finished.end());
+    watch_->finished.clear();
+    return true;
+  }
   void sleep(double s) override {   // in slices, so that a Ctrl-C is noticed within a quarter of a second
     for (double left = s; left > 0 && !g_interrupted; left -= 0.25) std::this_thread::sleep_for(std::chrono::duration<double>(std::min(left, 0.25)));
   }
@@ -187,6 +273,13 @@ class RealEnv : public Env {
 volatile std::sig_atomic_t g_interrupted = 0;
 
 std::unique_ptr<Env> make_real_env(const std::string& repo) { return std::unique_ptr<Env>(new RealEnv(repo)); }
+
+long long chunk_disk_bytes(const Worker& w, long long advertised_max) {
+  (void)w;
+  const long long kWanted = 24LL << 30, kFarmdDefault = 4LL << 30;
+  if (advertised_max <= kFarmdDefault) return 0;
+  return std::min(kWanted, advertised_max);
+}
 
 // ---- configuration -----------------------------------------------------------------------------------------------------------------------
 bool parse_config(const Json& j, FarmConfig* c, std::string* err) {
@@ -222,6 +315,7 @@ bool parse_config(const Json& j, FarmConfig* c, std::string* err) {
     w.mem_gib = wj.get("mem_gib").as_double(0);
     w.gib_per_job = wj.get("gib_per_job").as_double(2);
     w.fanout_slots = wj.get("fanout_slots").as_int(0);
+    w.backlog_target = wj.get("backlog_target").as_int(4);
     c->workers.push_back(w);
   }
   return true;

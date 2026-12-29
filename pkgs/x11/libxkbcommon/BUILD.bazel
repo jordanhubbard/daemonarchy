@@ -26,6 +26,7 @@ rm -rf "$TMPDIR"
     pname = "libxkbcommon",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
+    tools = ["//pkgs/devel/bison:bison"],  # meson looks for bison (the grammar of the keymap compiler)
     version = "1.13.2",
     deps = ["//pkgs/graphics/wayland", "//pkgs/graphics/wayland-protocols", "//pkgs/devel/libffi:libffi", "//pkgs/textproc/expat2:expat2", "//pkgs/devel/libepoll-shim", "//pkgs/devel/evdev-proto"],
 )

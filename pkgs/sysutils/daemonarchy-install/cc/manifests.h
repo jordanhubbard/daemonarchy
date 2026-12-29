@@ -29,9 +29,18 @@ struct Manifest {
 
 // The questions of the interview, asked through one of these (Plain on the console, or bsddialog).
 struct Cancelled : std::runtime_error { using std::runtime_error::runtime_error; };
+// The person asked to go back one screen (Back in the dialog, "<" on the console). A Cancelled, so a caller that does not navigate ends as before.
+struct GoBack : Cancelled { GoBack() : Cancelled("back") {} };
 class Prompter {
  public:
   virtual ~Prompter() = default;
+  // A new screen of the interview begins: n of total, its title. A prompter may draw a header; from the second screen on it offers Back.
+  virtual void step(int n, int total, const std::string &title) { (void)n; (void)total; (void)title; }
+  // choose() with the item `def` (a key) preselected.
+  virtual std::string choose_from(const std::string &prompt, const std::vector<std::pair<std::string, std::string>> &items, const std::string &def) {
+    (void)def;
+    return choose(prompt, items);
+  }
   virtual void say(const std::string &text) = 0;
   virtual std::string ask(const std::string &prompt, const std::string &def = "") = 0;
   virtual std::string password(const std::string &prompt) = 0;

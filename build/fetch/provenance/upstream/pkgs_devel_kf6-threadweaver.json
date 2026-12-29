@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/KDE/frameworks/6.31/threadweaver-6.31.0.tar.xz",
+ "version": "${KDE_FRAMEWORKS_VERSION}",
+ "license": "",
+ "origin": "devel/kf6-threadweaver",
+ "package": "//pkgs/devel/kf6-threadweaver",
+ "tarball_sha256": "4a65944dcca12672ace6d54a48b3a993d4b46b6095106316c3a95ecae6af9906",
+ "imported_patches": [],
+ "result_digest": "7ee2348b04c7099d63a99942e2e5f3c841216128398486428b20413eabbe4256",
+ "dropped_build_files": []
+}

@@ -1,0 +1,15 @@
+# Owned PCI/coherent-DMA transient VMA and native pager facet; manual targets.
+linuxdrv_vm_provider_get
+linuxdrv_vm_register_kbi
+linuxdrv_vm_runtime_init
+linuxdrv_vm_runtime_fini
+linuxdrv_vm_create
+linuxdrv_vm_mapping_get
+linuxdrv_vm_mapping_put
+linuxdrv_vm_mapping_info
+linuxdrv_vm_mapping_count
+linuxdrv_vm_owner_count
+linuxdrv_vm_session_count
+linuxdrv_vm_iomap_memory
+linuxdrv_vm_dma_mmap_attrs
+linuxdrv_vm_native_map

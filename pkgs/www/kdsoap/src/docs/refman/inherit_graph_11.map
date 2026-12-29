@@ -1,0 +1,47 @@
+<map id="Graphical Class Hierarchy" name="Graphical Class Hierarchy">
+<area shape="rect" id="Node000000" href="$classKDSoapPendingCall.html" title=" " alt="" coords="5,5,147,31"/>
+<area shape="rect" id="Node000001" href="$classKDSoapPendingCallWatcher.html" title=" " alt="" coords="199,5,388,31"/>
+<area shape="poly" id="edge1_Node000000_Node000001" title=" " alt="" coords="162,15,198,15,198,21,162,21"/>
+<area shape="rect" id="Node000002" href="/usr/share/doc/qt5/qtcore/qtcore.tags$qobject.html" title=" " alt="" coords="41,325,111,351"/>
+<area shape="poly" id="edge4_Node000002_Node000001" title=" " alt="" coords="77,310,87,253,107,180,122,142,141,104,164,70,193,40,210,29,213,33,196,44,168,73,145,107,127,144,112,182,92,254,83,310"/>
+<area shape="rect" id="Node000003" href="$classKDSoapClientInterfacePrivate.html" title=" " alt="" coords="195,55,392,80"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="80,309,92,261,114,202,147,141,168,113,193,89,211,78,213,83,196,93,172,117,151,144,119,204,97,263,85,311"/>
+<area shape="rect" id="Node000004" href="$classKDSoapJob.html" title="KDSoapJob provides a job&#45;based interface to handle asynchronous KD Soap calls." alt="" coords="247,104,339,129"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="83,310,98,271,121,225,153,178,193,139,219,125,246,118,248,123,221,130,196,143,157,181,126,227,103,273,88,312"/>
+<area shape="rect" id="Node000005" href="$classKDSoapReplySslHandler.html" title=" " alt="" coords="209,153,378,179"/>
+<area shape="poly" id="edge5_Node000002_Node000005" title=" " alt="" coords="89,310,130,248,159,215,193,188,215,177,218,182,196,192,163,219,134,252,93,313"/>
+<area shape="rect" id="Node000006" href="$classKDSoapServerThreadImpl.html" title=" " alt="" coords="206,203,381,228"/>
+<area shape="poly" id="edge6_Node000002_Node000006" title=" " alt="" coords="97,312,139,273,193,237,220,226,222,231,196,242,143,278,101,316"/>
+<area shape="rect" id="Node000007" href="$classKDSoapSocketList.html" title=" " alt="" coords="227,252,360,277"/>
+<area shape="poly" id="edge7_Node000002_Node000007" title=" " alt="" coords="118,316,194,286,231,275,233,280,196,291,120,321"/>
+<area shape="rect" id="Node000008" href="$classKDSoapSslHandler.html" title="A class for handling SSL errors during SOAP calls." alt="" coords="226,301,361,327"/>
+<area shape="poly" id="edge8_Node000002_Node000008" title=" " alt="" coords="126,330,225,319,226,324,127,335"/>
+<area shape="rect" id="Node000009" href="$classKDSoapThreadPool.html" title=" " alt="" coords="225,351,362,376"/>
+<area shape="poly" id="edge9_Node000002_Node000009" title=" " alt="" coords="127,341,225,353,224,358,127,347"/>
+<area shape="rect" id="Node000010" href="$classKDSoapThreadTask.html" title=" " alt="" coords="224,400,363,425"/>
+<area shape="poly" id="edge10_Node000002_Node000010" title=" " alt="" coords="120,355,196,385,236,397,235,402,194,390,118,360"/>
+<area shape="rect" id="Node000011" href="$classKDSoapUdpClient.html" title="KDSoapUdpClient provides an interface for implementing a SOAP&#45;over&#45;UDP client." alt="" coords="229,449,358,475"/>
+<area shape="poly" id="edge11_Node000002_Node000011" title=" " alt="" coords="101,360,143,398,196,434,229,447,227,452,193,439,139,402,97,364"/>
+<area shape="rect" id="Node000012" href="$classKDSoapUdpClientPrivate.html" title=" " alt="" coords="208,499,379,524"/>
+<area shape="poly" id="edge12_Node000002_Node000012" title=" " alt="" coords="93,363,134,424,163,457,196,484,221,496,218,501,193,488,159,460,130,428,89,366"/>
+<area shape="rect" id="Node000013" href="/usr/share/doc/qt5/qtcore/qtcore.tags$qiodevice.html" title=" " alt="" coords="250,548,337,573"/>
+<area shape="poly" id="edge13_Node000002_Node000013" title=" " alt="" coords="88,364,103,403,126,449,157,494,196,533,222,547,250,554,249,559,220,552,193,537,153,498,122,451,99,405,83,366"/>
+<area shape="rect" id="Node000018" href="/usr/share/doc/qt5/qtnetwork/qtnetwork.tags$qtcpserver.html" title=" " alt="" coords="248,597,339,623"/>
+<area shape="poly" id="edge18_Node000002_Node000018" title=" " alt="" coords="85,365,97,413,119,473,151,533,172,560,196,584,221,598,248,605,247,610,219,603,193,588,168,564,147,536,114,475,92,415,80,367"/>
+<area shape="rect" id="Node000020" href="/usr/share/doc/qt5/qtcore/qtcore.tags$qthread.html" title=" " alt="" coords="257,647,329,672"/>
+<area shape="poly" id="edge20_Node000002_Node000020" title=" " alt="" coords="83,366,92,423,112,495,126,533,145,570,168,604,196,633,225,649,257,656,256,661,224,654,193,637,164,607,141,573,122,535,107,497,87,424,77,367"/>
+<area shape="rect" id="Node000014" href="/usr/share/doc/qt5/qtnetwork/qtnetwork.tags$qabstractsocket.html" title=" " alt="" coords="453,548,576,573"/>
+<area shape="poly" id="edge14_Node000013_Node000014" title=" " alt="" coords="352,558,453,558,453,563,352,563"/>
+<area shape="rect" id="Node000015" href="/usr/share/doc/qt5/qtnetwork/qtnetwork.tags$qtcpsocket.html" title=" " alt="" coords="637,548,731,573"/>
+<area shape="poly" id="edge15_Node000014_Node000015" title=" " alt="" coords="592,558,637,558,637,563,592,563"/>
+<area shape="rect" id="Node000016" href="/usr/share/doc/qt5/qtnetwork/qtnetwork.tags$qsslsocket.html" title=" " alt="" coords="779,548,871,573"/>
+<area shape="poly" id="edge16_Node000015_Node000016" title=" " alt="" coords="747,558,778,558,778,563,747,563"/>
+<area shape="rect" id="Node000017" href="$classKDSoapServerSocket.html" title=" " alt="" coords="919,548,1069,573"/>
+<area shape="poly" id="edge17_Node000016_Node000017" title=" " alt="" coords="886,558,919,558,919,563,886,563"/>
+<area shape="rect" id="Node000019" href="$classKDSoapServer.html" title=" " alt="" coords="460,597,569,623"/>
+<area shape="poly" id="edge19_Node000018_Node000019" title=" " alt="" coords="354,607,459,607,459,613,354,613"/>
+<area shape="rect" id="Node000021" href="$classKDSoapClientThread.html" title=" " alt="" coords="442,647,587,672"/>
+<area shape="poly" id="edge21_Node000020_Node000021" title=" " alt="" coords="345,657,442,657,442,662,345,662"/>
+<area shape="rect" id="Node000022" href="$classKDSoapServerThread.html" title=" " alt="" coords="440,696,589,721"/>
+<area shape="poly" id="edge22_Node000020_Node000022" title=" " alt="" coords="345,668,455,693,454,698,344,673"/>
+</map>
