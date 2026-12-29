@@ -73,7 +73,7 @@ Decision recorded here: Go has a source chain (amd64 only, implemented); Rust an
 | `port:net/if_brcmfmac-kmod` | `bazel://pkgs/drivers-wireless/if_brcmfmac:pkg` |
 | `port:x11/nvidia-kmod` | `bazel://pkgs/drivers-gpu/nvidia-kmod:nvidia-kmod` |
 | `port:graphics/nvidia-drm-612-kmod` | `bazel://pkgs/drivers-gpu/nvidia-drm-612-kmod:nvidia-drm-612-kmod` |
-| `port:www/chromium` (amd64) | removed: `//pkgs/www/chromium` exists only on the open branch of #1177 (chromium 154) and #1177 is not merged until a farm build is green and `chrome --version` prints 154.0.8037.57. The ref goes back with the merge of #1177 as `bazel://pkgs/www/chromium:chromium` |
+| `port:www/chromium` (amd64) | `bazel://pkgs/www/chromium:chromium` (#1177 merged) |
 
 `port:x11-servers/xwayland` (component `cuda`, default off) has no directory either and is left as it is; it is not a default.
 
@@ -98,7 +98,7 @@ These cannot be built from source and are the only prebuilt content 1.7.0 may na
 1. **Raspberry Pi modules from source (item 2).** Pin the two files above as a `files` `SOURCE.json`, apply the Debian series, layer the `rpi-v8` config, and build `drm_shmem_helper`, `drm_dma_helper`, `v3d` and `vc4` with kbuild (`LLVM=1`, `ARCH=arm64`) on the worker; supply `Module.symvers` or accept `KBUILD_MODPOST_WARN`; compile the kbuild host programs for FreeBSD (a `byteswap.h` shim, `elf.h` is present); then run the existing loader tests against the result and replace `debkmods` and the `.deb` pin. Estimate: one to two days with farm iterations, because the kernel's host tools were never built on FreeBSD here.
 2. **node from source.** The aether frontend build uses the worker's node.
 3. **Go on aarch64.** Needs a cross-ABI artifact (see the table).
-4. **Re-add chromium to the manifest** with the merge of #1177.
+4. (done) chromium is back in the manifest as `bazel://pkgs/www/chromium:chromium` now that #1177 is merged.
 
 ## Farm evidence (amd64, 2026-12-29)
 

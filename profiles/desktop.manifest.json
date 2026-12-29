@@ -68,6 +68,14 @@
       "default": true
     },
     {
+      "ref": "bazel://pkgs/www/chromium:chromium",
+      "arch": [
+        "amd64"
+      ],
+      "note": "no aarch64 package",
+      "default": true
+    },
+    {
       "ref": "port:www/epiphany",
       "arch": [
         "aarch64"
