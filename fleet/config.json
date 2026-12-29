@@ -16,6 +16,8 @@
     "libtool",
     "nasm",
     "llvm22",
+    "libpci",
+    "libglvnd",
     "rust",
     "ImageMagick7",
     "librsvg2-rust",

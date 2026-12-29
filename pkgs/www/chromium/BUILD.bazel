@@ -39,7 +39,7 @@ if [ -z "${JOBS:-}" ]; then
   JOBS=$((_mem / 4294967296)); [ "$JOBS" -le "$_cpu" ] || JOBS=$_cpu; [ "$JOBS" -ge 1 ] || JOBS=1
 fi
 echo "chromium: ninja jobs $JOBS" >&2
-fail() { tail -80 "$LOG"; exit 1; }
+fail() { grep -A14 "^FAILED:" "$LOG" | head -300; tail -80 "$LOG"; exit 1; }
 # Tools. Monorepo packages (declared in `tools`, first on PATH): Go, bindgen, esbuild, typescript-go. Host tools (operator policy 2026-12-28: large and
 # ubiquitous tools may come from the worker, named in docs/roadmap/release-toolchain-stage0-20261227.md and fleet/config.json): LLVM 22 (clang22 and the
 # llvm tools of the port), node, rust and cargo, rustfmt, gperf, nasm. The versions are asserted: a worker with another one fails here, not in hour five.
@@ -93,7 +93,7 @@ EXTRA_CXX=""
 _ifs="$IFS"; IFS=:
 for r in $DEP_ROOT_DIRS; do for d in include include/nspr include/nss include/libepoll-shim; do [ ! -d "$r/$d" ] || EXTRA_CXX="$EXTRA_CXX -I$r/$d"; done; done
 IFS="$_ifs"
-EXTRA_LD="$LDFLAGS"
+EXTRA_LD="$LDFLAGS -L/usr/local/lib"
 out/Release/gn gen out/Release --args="clang_use_chrome_plugins=false enable_backup_ref_ptr_support=false enable_remoting=false enable_widevine=true fatal_linker_warnings=false icu_use_data_file=false is_clang=true optimize_webui=false toolkit_views=true treat_warnings_as_errors=false use_allocator_shim=false use_aura=true use_custom_libcxx=true use_custom_libunwind=true use_lld=true use_partition_alloc=true use_partition_alloc_as_malloc=false use_qt5=false use_sysroot=false use_system_freetype=false use_system_harfbuzz=true use_system_libffi=true use_system_libjpeg=true use_udev=false use_typescript_go=false proprietary_codecs=true ffmpeg_branding=\\"$BR\\" use_cups=false use_kerberos=false use_alsa=false use_pulseaudio=false use_sndio=false rtc_use_pipewire=false rtc_link_pipewire=false use_vaapi=false use_speechd=false use_v4l2_codec=false is_debug=false is_official_build=true chrome_pgo_phase=0 symbol_level=0 blink_symbol_level=0 use_thin_lto=false enable_rust=true rust_sysroot_absolute=\\"$RUSTR\\" extra_cxxflags=\\"$EXTRA_CXX\\" extra_ldflags=\\"$EXTRA_LD\\"" >>"$LOG" 2>&1 || fail
 # gn lists the Chromium Rust toolchain's rustc as an input even with a system toolchain (rust_sysroot_absolute)
 mkdir -p third_party/rust-toolchain/bin && ln -sf "$LB/bin/rustc" third_party/rust-toolchain/bin/rustc
