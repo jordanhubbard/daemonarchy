@@ -156,6 +156,7 @@ bool Config::from_json(const Json& in, const std::map<std::string, std::string>&
   const Json& gc = j.get("gc");
   c->gc_max_age = gc.get("max_age_seconds").as_int(c->gc_max_age); c->gc_max_total = gc.get("max_total_bytes").as_int(c->gc_max_total);
   c->gc_interval = gc.get("interval").as_int(c->gc_interval);
+  c->state_scan_interval = gc.get("state_scan_interval").as_double(c->state_scan_interval);
   // kinds_dir: one file (*.json or *.lua) per package, each {"kinds": {NAME: {...}}}. Because a kind may run as root, a fragment
   // must be owned by the user farmd runs as and not writable by group or others, like the directory itself; a name may appear once.
   Json all_kinds = j.get("kinds").is_object() ? j.get("kinds") : Json::object();

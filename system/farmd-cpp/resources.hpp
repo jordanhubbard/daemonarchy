@@ -19,6 +19,8 @@ bool disk_info(const std::string& path, long long* total, long long* avail);
 bool disk_io(long long* read_bytes, long long* write_bytes);
 bool disk_busy(std::vector<double>* busy_seconds);               // per disk, cumulative seconds spent with I/O in flight (same order every call)   // bytes the host disks have read and written since boot
 long long tree_size(const std::string& path);                 // bytes below path; symlinks are never followed
+// Test seam: called with each directory tree_size is about to read, so a test can stall the walk as a slow disk would. Empty in production.
+void set_walk_hook(std::function<void(const std::string&)> hook);
 long long group_rss(int pgid);                                // bytes resident in a process group (0 if none)
 bool proc_alive(int pid);                                     // exists and is not a zombie
 std::string proc_start(int pid);

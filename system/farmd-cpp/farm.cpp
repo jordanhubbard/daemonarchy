@@ -225,6 +225,8 @@ Farm::Farm(const Config& cfg, UtilFn util, ClockFn clock)
     });
   }
   recover();
+  maint_ = std::thread([this] { maintenance(); });
+  state_size();   // first measurement
 }
 
 Farm::~Farm() { if (pool_gate_) pool_gate_->stop(); shutdown(); srcsync_.reset(); }
@@ -282,9 +284,29 @@ long long Farm::mem_estimate(const std::string& kind, long long declared) {
 }
 
 long long Farm::state_size() {
-  std::lock_guard<std::mutex> g(state_mu_);
-  if (mono() - state_at_ > 60) { state_bytes_ = tree_size(tasks_dir_); state_at_ = mono(); }
-  return state_bytes_;
+  if (mono() - state_at_.load() > cfg_.state_scan_interval) {   // stale: ask the maintenance thread, answer with what it last measured
+    { std::lock_guard<std::mutex> g(maint_mu_); scan_due_ = true; }
+    maint_cv_.notify_one();
+  }
+  return state_bytes_.load();
+}
+
+// Walks the store off every request path. Each pass publishes its result atomically; a stalled disk only makes the numbers stale.
+void Farm::maintenance() {
+  for (;;) {
+    bool scan, gc;
+    {
+      std::unique_lock<std::mutex> l(maint_mu_);
+      maint_cv_.wait_for(l, std::chrono::seconds(5), [this] { return halt_.load() || gc_due_ || scan_due_; });
+      if (halt_) return;
+      scan = scan_due_; gc = gc_due_;
+      scan_due_ = gc_due_ = false;
+    }
+    try {
+      if (scan) { long long n = tree_size(tasks_dir_); state_bytes_ = n; state_at_ = mono(); }
+      if (gc) collect();
+    } catch (const std::exception& e) { log_event("maintenance.error", Json(Json::Obj{{"error", std::string(e.what())}})); }
+  }
 }
 
 void Farm::save(const TaskPtr& t) {
@@ -683,11 +705,13 @@ Json Farm::cancel(const Client& c, const std::string& id) {
 }
 
 void Farm::remove(const Client& c, const std::string& id) {
-  std::lock_guard<std::recursive_mutex> g(mu_);
-  auto t = owned(c, id);
-  if (!t->terminal()) throw ApiError{409, "conflict", "task is " + t->state + "; cancel it first"};
+  {
+    std::lock_guard<std::recursive_mutex> g(mu_);
+    auto t = owned(c, id);
+    if (!t->terminal()) throw ApiError{409, "conflict", "task is " + t->state + "; cancel it first"};
+    tasks_.erase(id);   // unreachable from here on; the (possibly slow) tree removal happens without the lock
+  }
   remove_tree(task_dir(id));
-  tasks_.erase(id);
 }
 
 Json Farm::heartbeat(const Client& c, const std::string& id) {
@@ -1156,25 +1180,30 @@ void Farm::waiter_inner(const TaskPtr& t, const std::shared_ptr<Runtime>& rt) {
     }
     if (done) break;
     double now = mono();
+    bool measure = false;
     {
-    std::lock_guard<std::recursive_mutex> g(mu_);
-    if (rt->kill_at > 0 && now >= rt->kill_at) { kill(-pid, SIGKILL); runner_->kill_all(t->id); rt->kill_at = now + 3600; }
-    if (!rt->stopping) {
-      if (now - t0 > static_cast<double>(lim.wall_seconds)) stop_task(t->id, "wall time limit exceeded", "failed");
-      else if (now - last_check >= cfg_.limit_check) {
-        last_check = now;
-        long long rss = group_rss(pid);
+      std::lock_guard<std::recursive_mutex> g(mu_);
+      if (rt->kill_at > 0 && now >= rt->kill_at) { kill(-pid, SIGKILL); runner_->kill_all(t->id); rt->kill_at = now + 3600; }
+      if (!rt->stopping) {
+        if (now - t0 > static_cast<double>(lim.wall_seconds)) stop_task(t->id, "wall time limit exceeded", "failed");
+        else if (now - last_check >= cfg_.limit_check) { last_check = now; measure = true; }
+      }
+    }
+    if (measure) {   // the measurements read the task's directory tree: never under mu_, a slow disk must not stall the API
+      long long rss = group_rss(pid);
+      struct stat st;
+      long long logsz = stat((d + "/log").c_str(), &st) == 0 ? st.st_size : 0;
+      long long disk = rss > lim.mem_bytes ? 0 : task_disk(d);
+      std::lock_guard<std::recursive_mutex> g(mu_);
+      if (!rt->stopping) {
         rt->rss_now = rss;
         rt->peak_rss = std::max(rt->peak_rss, rss);
         rt->usage = Json::object();
         rt->usage["rss_bytes"] = rss; rt->usage["wall_seconds"] = static_cast<long long>(now - t0);
-        struct stat st;
-        long long logsz = stat((d + "/log").c_str(), &st) == 0 ? st.st_size : 0;
         if (rss > lim.mem_bytes) stop_task(t->id, "memory limit exceeded", "failed");
-        else if (task_disk(d) > lim.disk_bytes) stop_task(t->id, "disk quota exceeded", "failed");
+        else if (disk > lim.disk_bytes) stop_task(t->id, "disk quota exceeded", "failed");
         else if (logsz > lim.log_bytes) stop_task(t->id, "output limit exceeded", "failed");
       }
-    }
     }
     usleep(50000);
   }
@@ -1185,6 +1214,7 @@ void Farm::waiter_inner(const TaskPtr& t, const std::shared_ptr<Runtime>& rt) {
   if (!have_status) { code = read_exit(d); if (code == -1000) code = -1000; }
   else if (WIFEXITED(status)) code = WEXITSTATUS(status);
   else code = -WTERMSIG(status);
+  const long long final_disk = have_status ? task_disk(d) : 0;   // before the lock: it walks the task's tree
   std::lock_guard<std::recursive_mutex> g(mu_);
   t->finished = clock_();
   t->exit_code = code >= 0 ? code : -1;
@@ -1193,7 +1223,7 @@ void Farm::waiter_inner(const TaskPtr& t, const std::shared_ptr<Runtime>& rt) {
     Json u = Json::object();
     u["cpu_user"] = ru.ru_utime.tv_sec + ru.ru_utime.tv_usec / 1e6; u["cpu_sys"] = ru.ru_stime.tv_sec + ru.ru_stime.tv_usec / 1e6;
     u["peak_rss_bytes"] = std::max(rt->peak_rss, static_cast<long long>(ru.ru_maxrss) * 1024);
-    u["maxrss_kb"] = static_cast<long long>(ru.ru_maxrss); u["wall_seconds"] = mono() - t0; u["disk_bytes"] = task_disk(d);
+    u["maxrss_kb"] = static_cast<long long>(ru.ru_maxrss); u["wall_seconds"] = mono() - t0; u["disk_bytes"] = final_disk;
     u["io_read_blocks"] = static_cast<long long>(ru.ru_inblock); u["io_write_blocks"] = static_cast<long long>(ru.ru_oublock);
     t->usage = u;
   }
@@ -1225,36 +1255,46 @@ void Farm::tick() {
   expire_leases();
   pump();
   double n = clock_();
-  if (n - last_gc_ >= static_cast<double>(cfg_.gc_interval)) { last_gc_ = n; collect(); }
+  if (n - last_gc_ >= static_cast<double>(cfg_.gc_interval)) {   // the walk runs on the maintenance thread: the loop must keep ticking on a slow disk
+    last_gc_ = n;
+    { std::lock_guard<std::mutex> g(maint_mu_); gc_due_ = true; }
+    maint_cv_.notify_one();
+  }
 }
 
+// Task GC. Never holds mu_ across filesystem work: the candidates are snapshotted under it, sizes and directory checks are read without it, and a
+// victim is first made unreachable (erased from tasks_) under it, then its tree is removed without it.
 std::vector<std::string> Farm::collect() {
-  std::lock_guard<std::recursive_mutex> g(mu_);
-  std::vector<TaskPtr> done;
-  for (const auto& kv : tasks_) if (kv.second->terminal() && kv.second->finished > 0) done.push_back(kv.second);
-  std::sort(done.begin(), done.end(), [](const TaskPtr& a, const TaskPtr& b) { return a->finished < b->finished; });
+  std::lock_guard<std::mutex> gc_guard(gc_mu_);
+  std::vector<std::pair<double, std::string>> done;   // finished, id
+  {
+    std::lock_guard<std::recursive_mutex> g(mu_);
+    for (const auto& kv : tasks_) if (kv.second->terminal() && kv.second->finished > 0) done.emplace_back(kv.second->finished, kv.first);
+  }
+  std::sort(done.begin(), done.end());
   std::vector<std::string> removed;
-  auto rm = [&](const TaskPtr& t) {
-    std::string d = task_dir(t->id);
+  auto rm = [&](const std::string& id) {
+    std::string d = task_dir(id);
     struct stat st;
     char rp[4096];
     // only real directories farmd created: a task.json inside, no symlink on the way
     if (lstat(d.c_str(), &st) != 0 || !S_ISDIR(st.st_mode) || access((d + "/task.json").c_str(), F_OK) != 0 || !realpath(d.c_str(), rp) || d != rp) return false;
+    { std::lock_guard<std::recursive_mutex> g(mu_); tasks_.erase(id); }
     remove_tree(d);
     return true;
   };
   double n = clock_();
-  std::vector<TaskPtr> keep;
+  std::vector<std::pair<double, std::string>> keep;
   for (const auto& t : done) {
-    if (n - t->finished > static_cast<double>(cfg_.gc_max_age) && rm(t)) { removed.push_back(t->id); tasks_.erase(t->id); }
+    if (n - t.first > static_cast<double>(cfg_.gc_max_age) && rm(t.second)) removed.push_back(t.second);
     else keep.push_back(t);
   }
   long long total = 0;
   std::map<std::string, long long> sizes;
-  for (const auto& t : keep) { sizes[t->id] = tree_size(task_dir(t->id)); total += sizes[t->id]; }
+  for (const auto& t : keep) { sizes[t.second] = tree_size(task_dir(t.second)); total += sizes[t.second]; }
   for (const auto& t : keep) {
     if (total <= cfg_.gc_max_total) break;
-    if (rm(t)) { removed.push_back(t->id); total -= sizes[t->id]; tasks_.erase(t->id); }
+    if (rm(t.second)) { removed.push_back(t.second); total -= sizes[t.second]; }
   }
   return removed;
 }
@@ -1273,6 +1313,9 @@ void Farm::shutdown() {
   if (halt_.exchange(true)) return;
   { std::lock_guard<std::mutex> eg(ev_mu_); ev_cv_.notify_all(); }   // wake the GET /v1/events long-polls
   if (loop_.joinable()) loop_.join();
+  { std::lock_guard<std::mutex> g(maint_mu_); }
+  maint_cv_.notify_all();
+  if (maint_.joinable()) maint_.join();
   if (cfg_.shutdown_tasks == "stop") {
     {
       std::lock_guard<std::recursive_mutex> g(mu_);
