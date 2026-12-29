@@ -542,4 +542,128 @@ TEST(monitor_busy_when_the_mean_is_high_and_charts_use_the_mean) {
   CHECK(std::string(page).find("stale ") != std::string::npos);
 }
 
+namespace {
+void write_registry(const std::string& path, const std::vector<std::pair<std::string, std::string>>& ws) {
+  Json j = Json::object();
+  j["workers"] = Json::array();
+  for (const auto& w : ws) { Json e = Json::object(); e["name"] = w.first; e["endpoint"] = w.second; j["workers"].push(e); }
+  std::ofstream(path, std::ios::trunc) << j.dump();
+}
+std::vector<std::string> names(const Json& snap) {
+  std::vector<std::string> n;
+  for (const auto& w : snap.get("workers").arr()) n.push_back(w.get("name").str());
+  return n;
+}
+const Json* worker(const Json& snap, const std::string& name) {
+  for (const auto& w : snap.get("workers").arr()) if (w.get("name").str() == name) return &w;
+  return nullptr;
+}
+}  // namespace
+
+TEST(the_registry_is_re_read_every_round_joins_and_leaves_appear) {
+  Node a("alpha"), b("bravo");
+  TmpDir td;
+  const std::string reg = td.path + "/fleet.json";
+  write_registry(reg, {{"alpha", a.url}});
+  Fleet fl;
+  fl.set_source(registry_source(reg, {}, {}));
+  CHECK((names(fl.monitor_snapshot()) == std::vector<std::string>{"alpha"}));
+  write_registry(reg, {{"alpha", a.url}, {"bravo", b.url}});   // bravo joins
+  Json s = fl.monitor_snapshot();
+  CHECK((names(s) == std::vector<std::string>{"alpha", "bravo"}));
+  CHECK(worker(s, "bravo")->get("reachable").as_bool());
+  CHECK_EQ(worker(s, "bravo")->get("node").str(), std::string("bravo"));   // abi/os/version come from the node itself, not from any config
+  CHECK(!worker(s, "bravo")->get("os").str().empty());
+  write_registry(reg, {{"bravo", b.url}});                       // alpha leaves
+  CHECK((names(fl.monitor_snapshot()) == std::vector<std::string>{"bravo"}));
+  CHECK(!s.has("registry_error"));
+  CHECK_EQ(J(fl.handle(get("/.well-known/farmd-fleet")).body).get("workers").as_int(), 1LL);
+}
+
+TEST(a_registry_endpoint_change_moves_the_worker_and_the_registry_beats_the_farm_config) {
+  Node a("alpha"), b("bravo");
+  TmpDir td;
+  const std::string reg = td.path + "/fleet.json";
+  WorkerEntry cfg; cfg.name = "alpha"; cfg.endpoint = "http://127.0.0.1:1"; cfg.note = "from the farm config";   // a stale endpoint
+  write_registry(reg, {{"alpha", a.url}});
+  Fleet fl;
+  fl.set_source(registry_source(reg, {cfg}, {}));
+  Json s = fl.monitor_snapshot();
+  CHECK(worker(s, "alpha")->get("reachable").as_bool());          // the registry's endpoint, not the stale one
+  CHECK_EQ(worker(s, "alpha")->get("node").str(), std::string("alpha"));
+  CHECK_EQ(worker(s, "alpha")->get("note").str(), std::string("from the farm config"));   // the farm config still holds the note
+  write_registry(reg, {{"alpha", b.url}});                        // alpha moved to another host
+  s = fl.monitor_snapshot();
+  CHECK_EQ(worker(s, "alpha")->get("node").str(), std::string("bravo"));
+  CHECK_EQ(names(s).size(), size_t(1));
+}
+
+TEST(a_farm_config_only_worker_stays_and_a_worker_only_the_registry_knows_appears) {
+  Node a("alpha"), c("cfgonly");
+  TmpDir td;
+  const std::string reg = td.path + "/fleet.json";
+  write_registry(reg, {{"alpha", a.url}});
+  WorkerEntry only; only.name = "cfgonly"; only.endpoint = c.url;
+  Fleet fl;
+  fl.set_source(registry_source(reg, {only}, {{"alpha", "noted"}}));
+  Json s = fl.monitor_snapshot();
+  CHECK((names(s) == std::vector<std::string>{"alpha", "cfgonly"}));
+  CHECK(worker(s, "cfgonly")->get("reachable").as_bool());
+  CHECK_EQ(worker(s, "alpha")->get("note").str(), std::string("noted"));   // --note wins
+  write_registry(reg, {});                                                  // an empty registry is valid: the farm-config worker remains
+  CHECK((names(fl.monitor_snapshot()) == std::vector<std::string>{"cfgonly"}));
+}
+
+TEST(a_malformed_registry_keeps_the_last_good_list_and_says_so) {
+  Node a("alpha");
+  TmpDir td;
+  const std::string reg = td.path + "/fleet.json";
+  write_registry(reg, {{"alpha", a.url}});
+  Fleet fl;
+  fl.set_source(registry_source(reg, {}, {}));
+  CHECK_EQ(names(fl.monitor_snapshot()).size(), size_t(1));
+  std::ofstream(reg, std::ios::trunc) << "{\"workers\": [ {\"name\": ";            // half-written
+  Json s = fl.monitor_snapshot();
+  CHECK((names(s) == std::vector<std::string>{"alpha"}));
+  CHECK(!s.get("registry_error").str().empty());
+  CHECK(worker(s, "alpha")->get("reachable").as_bool());
+  std::ofstream(reg, std::ios::trunc) << R"({"workers":[{"name":"x"}]})";        // valid JSON, but no endpoint
+  CHECK((names(fl.monitor_snapshot()) == std::vector<std::string>{"alpha"}));
+  unlink(reg.c_str());                                                          // gone
+  CHECK((names(fl.monitor_snapshot()) == std::vector<std::string>{"alpha"}));
+  write_registry(reg, {{"alpha", a.url}});
+  CHECK(!fl.monitor_snapshot().has("registry_error"));                          // recovery clears it
+}
+
+TEST(fleet_monitor_with_only_a_registry_follows_it_without_a_restart) {
+  Node a("alpha"), b("bravo");
+  TmpDir td;
+  const std::string reg = td.path + "/fleet.json";
+  write_registry(reg, {{"alpha", a.url}});
+  int out[2];
+  CHECK_EQ(pipe(out), 0);
+  pid_t ctl = fork();
+  if (ctl == 0) {
+    dup2(out[1], 1); close(out[0]);
+    execl(kCtl, kCtl, "fleet", "monitor", "--registry", reg.c_str(), "--listen", "127.0.0.1:0", nullptr);
+    _exit(127);
+  }
+  close(out[1]);
+  std::string line;
+  char ch;
+  while (read(out[0], &ch, 1) == 1 && ch != '\n') line += ch;
+  CHECK(line.find("fleet page at http://127.0.0.1:") == 0);
+  std::string base = "http://127.0.0.1:" + std::to_string(atoi(line.c_str() + line.find("127.0.0.1:") + 10));
+  auto page = [&] { Response r; std::string e; CHECK(http_request(base, "GET", "/api/fleet", {}, "", &r, &e, 10)); return names(J(r.body)); };
+  CHECK((page() == std::vector<std::string>{"alpha"}));
+  write_registry(reg, {{"alpha", a.url}, {"bravo", b.url}});
+  CHECK((page() == std::vector<std::string>{"alpha", "bravo"}));
+  write_registry(reg, {{"bravo", b.url}});
+  CHECK((page() == std::vector<std::string>{"bravo"}));
+  kill(ctl, SIGTERM);
+  int st;
+  waitpid(ctl, &st, 0);
+  close(out[0]);
+}
+
 TEST_MAIN()

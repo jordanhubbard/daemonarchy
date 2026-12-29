@@ -64,12 +64,12 @@ int fleet_rc_install(const std::string& etc_dir, const std::vector<std::string>&
 
 // ---- the fleet page as a systemd user service ----
 std::string unit_quote(const std::string& s);
-std::string unit_exec_line(const std::string& farmctl_path, const std::string& config, const std::string& listen,
+std::string unit_exec_line(const std::string& farmctl_path, const std::string& registry, const std::string& config, const std::string& listen,
                            const std::string& base, const std::string& name, const std::vector<std::string>& extra);
 std::string unit_render(const std::string& exec_line, const std::string& directory);
 struct ServiceOptions {
   std::string command;                 // install, uninstall or status
-  std::string farmctl, config;         // install: the farmctl to run (copied under ~/.local/farmd-fleet/bin) and the farm config
+  std::string farmctl, config, registry;   // install: the farmctl to run (copied under ~/.local/farmd-fleet/bin), the optional farm config, and the registry (default ~/.config/farmctl/fleet.json)
   std::string listen = "0.0.0.0:8099", port_base = "28391";
   std::vector<std::string> extra;      // handed to `farmctl fleet monitor` as they are
   std::string home, xdg_config_home;   // default: $HOME and $XDG_CONFIG_HOME

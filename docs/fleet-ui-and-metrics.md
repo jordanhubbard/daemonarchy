@@ -5,21 +5,24 @@ One page shows the whole farm: every worker's load and every running or queued j
 ## Prerequisites
 
 - `farmctl` and one or more reachable farmd nodes (see [the farm guide](farm-usage.md)).
-- A registry file (`--registry FILE`, JSON or Lua, or `~/.config/farmctl/fleet.json`) or a farm config as used by `farmctl farm`.
+- A registry file (`--registry FILE`, JSON or Lua, or `~/.config/farmctl/fleet.json`); a farm config as used by `farmctl farm` is optional.
 - `farmctl scrape` (part of `farmctl`; no other tool is needed).
 
 ## Open the page
 
 ```sh
-farmctl fleet serve --registry FILE --listen 127.0.0.1:8099        # from a registry
-farmctl fleet monitor --farm-config fleet/farm.local.json          # poll each worker at its farmd URL, then serve
-farmctl fleet monitor --farm-config FILE --supervise --listen 0.0.0.0:8099 --mdns   # a long-running service
-farmctl fleet monitor                                              # the one-command form (reads fleet/farm.local.json)
+farmctl fleet monitor                                              # the workers of ~/.config/farmctl/fleet.json, re-read every poll round
+farmctl fleet monitor --registry FILE --listen 127.0.0.1:8099      # another registry
+farmctl fleet monitor --registry FILE --farm-config fleet/farm.local.json   # plus the farm config's cache_url, notes and extra workers
+farmctl fleet monitor --supervise --listen 0.0.0.0:8099 --mdns     # a long-running service
+farmctl fleet serve --registry FILE --listen 127.0.0.1:8099        # the same page; --discover adds nodes found over mDNS at start
 ```
+
+The worker list is the farm's dynamic registry ([`fleet join`, `leave` and `discover`](farm-usage.md)); it is read again on every poll round, so a worker that joins, leaves or moves to another endpoint appears, disappears or follows without restarting the page. The registry is the authority for the workers it lists and for their endpoints. `--farm-config` is optional and adds only what the registry does not hold: `cache_url`, a note per worker, and workers the registry does not list (a farm-config worker that is also in the registry is reached at the registry's endpoint). A worker's OS, architecture, version, CPU and memory come from the node itself (`/v1/status`, `/v1/capabilities`), not from the config. The farm config is read once at start; a change to it needs a restart, a change to the registry does not.
 
 Then open <http://127.0.0.1:8099/>. `/` lists every worker (version, OS, CPU, memory and disk bars, running jobs against the limit, backlog, accepting or draining) and every job; `/worker/NAME` shows one worker. `/api/fleet` and `/api/fleet/worker/NAME` are the JSON behind it. Each farmd also serves its own page at `/ui`. `--cache-url URL` adds the shared Bazel cache's disk and S3-tier use; `monitor` reads `cache_url` from the farm config. A worker that is down stays in the list as unreachable (with a note, `--note NAME=TEXT`) and does not fail the page.
 
-To run it as a systemd user service with mDNS announcement (`_farmd-fleet._tcp`): `farmctl fleet service install FARMCTL FARM-CONFIG [--listen LAN-ADDRESS:8099]` (and `uninstall`, `status`).
+To run it as a systemd user service with mDNS announcement (`_farmd-fleet._tcp`): `farmctl fleet service install FARMCTL [FARM-CONFIG] [--registry FILE] [--listen LAN-ADDRESS:8099]` (and `uninstall`, `status`). The unit runs `fleet monitor --registry FILE` (default `~/.config/farmctl/fleet.json`), so it follows the registry. An existing install that still passes only `--farm-config` keeps its old fixed list until `fleet service install` is run again.
 
 **Exposure.** On a LAN the page is an unauthenticated, read-only view: anyone who can reach the port sees worker names, load and the job list (kinds, redacted arguments, labels). Bind it to one interface. `--controls` (drain and cancel buttons) is refused unless the listener is loopback and `--controls-token-file FILE` is given. The page does not terminate TLS.
 
@@ -55,7 +58,8 @@ The farmd's own refusal uses the same idea: it decides on a rolling mean (`rejec
 
 ## Troubleshooting
 
-- A worker shows `stale Ns` (dimmed): polls are failing or slow but it was fine within the last 30 s; it turns `unreachable` after 3 failed polls and 30 s. If it is unreachable: farmd stopped or the host is off (`farmctl --endpoint URL status` shows which); a worker that is a mesh member but shows `dead` to its peers is probably advertising a NAT address (see [Adding a worker](roadmap/farm-service.md#adding-a-worker-direct-lan-access)). The only tunnelled workers are unbridged VMs (loopback `farmd` URL plus `ssh` in the config); `--supervise` restarts such a tunnel after 10 s.
-- `fleet monitor` says it needs `--farm-config`: pass the `farmctl farm` config.
-- Port clash among fallback tunnels (unbridged VMs only): `--tunnel-base PORT` picks other local tunnel ports.
+- A worker shows `stale Ns` (dimmed): polls are failing or slow but it was fine within the last 30 s; it turns `unreachable` after 3 failed polls and 30 s. If it is unreachable: farmd stopped or the host is off (`farmctl --endpoint URL status` shows which); a worker that is a mesh member but shows `dead` to its peers is probably advertising a NAT address (see [Adding a worker](roadmap/farm-service.md#adding-a-worker-direct-lan-access)). The only tunnelled workers are unbridged VMs that only the farm config lists (loopback `farmd` URL plus `ssh`); `--supervise` restarts such a tunnel after 10 s. A worker in the registry is never tunnelled.
+- A worker is missing, or listed at an old endpoint: the page follows `~/.config/farmctl/fleet.json` (or `--registry FILE`); check it with `farmctl fleet status`, fix it with `farmctl fleet join NAME ENDPOINT` / `leave NAME` or `fleet discover --json`, and the next poll round picks it up. If the page shows `registry_error` in `/api/fleet`, the file could not be read (half-written, bad JSON, an entry without name or endpoint): the page keeps the last good list until the file is valid again. An unreadable farm config does not stop a running page.
+- `fleet monitor` says it needs `--registry` or `--farm-config`: there is no `~/.config/farmctl/fleet.json`; create one with `farmctl fleet join` or pass a file.
+- Port clash among fallback tunnels (farm-config-only unbridged VMs): `--tunnel-base PORT` picks other local tunnel ports.
 - Secrets in job arguments are redacted only heuristically; keep them out of arguments.

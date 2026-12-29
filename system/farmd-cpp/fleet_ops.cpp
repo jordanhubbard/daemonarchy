@@ -334,9 +334,10 @@ std::string unit_render(const std::string& exec_line, const std::string& directo
          "\nRestart=always\nRestartSec=5\nKillMode=control-group\n\n[Install]\nWantedBy=default.target\n";
 }
 
-std::string unit_exec_line(const std::string& farmctl_path, const std::string& config, const std::string& listen,
+std::string unit_exec_line(const std::string& farmctl_path, const std::string& registry, const std::string& config, const std::string& listen,
                            const std::string& base, const std::string& name, const std::vector<std::string>& extra) {
-  std::string line = farmctl_path + " fleet monitor --farm-config " + unit_quote(config) + " --listen " + listen + " --supervise" +
+  std::string line = farmctl_path + " fleet monitor --registry " + unit_quote(registry) + (config.empty() ? "" : " --farm-config " + unit_quote(config)) +
+                     " --listen " + listen + " --supervise" +
                      (base.empty() ? "" : " --tunnel-base " + base) + " --mdns --name " + unit_quote(name);
   for (const auto& a : extra) line += " " + unit_quote(a);
   return line;
@@ -386,12 +387,15 @@ int fleet_service(const ServiceOptions& o, std::string* out, std::string* err) {
     *out += r.out + r.err;
     return 0;
   }
-  if (o.command != "install") { *err += who + "usage: install FARMCTL FARM-CONFIG [--listen HOST:PORT] [--port-base N] [-- FARMCTL-ARGS...] | uninstall | status\n"; return 2; }
-  if (o.farmctl.empty() || o.config.empty()) { *err += who + "install needs FARMCTL and FARM-CONFIG\n"; return 2; }
+  if (o.command != "install") { *err += who + "usage: install FARMCTL [FARM-CONFIG] [--registry FILE] [--listen HOST:PORT] [--port-base N] [-- FARMCTL-ARGS...] | uninstall | status\n"; return 2; }
+  if (o.farmctl.empty()) { *err += who + "install needs FARMCTL\n"; return 2; }
+  std::string registry = !o.registry.empty() ? o.registry : home + "/.config/farmctl/fleet.json";   // the dynamic registry; the farm config is optional
   if (!is_file(o.farmctl) || access(o.farmctl.c_str(), X_OK) != 0) { *err += who + o.farmctl + " is not an executable\n"; return 1; }
-  if (access(o.config.c_str(), R_OK) != 0) { *err += who + "cannot read " + o.config + "\n"; return 1; }
+  if (!o.config.empty() && access(o.config.c_str(), R_OK) != 0) { *err += who + "cannot read " + o.config + "\n"; return 1; }
+  if (o.config.empty() && access(registry.c_str(), R_OK) != 0) { *err += who + "no registry at " + registry + " (farmctl fleet join NAME ENDPOINT) and no FARM-CONFIG\n"; return 1; }
+  if (registry[0] != '/') { char cwd[4096]; if (getcwd(cwd, sizeof cwd)) registry = std::string(cwd) + "/" + registry; }
   std::string config = o.config;
-  if (config[0] != '/') { char cwd[4096]; if (getcwd(cwd, sizeof cwd)) config = std::string(cwd) + "/" + config; }
+  if (!config.empty() && config[0] != '/') { char cwd[4096]; if (getcwd(cwd, sizeof cwd)) config = std::string(cwd) + "/" + config; }
   if (!on_path("systemctl")) { *err += who + "systemd is not available here\n"; return 1; }
   if (systemctl({"show-environment"}).code != 0) { *err += who + "no systemd user manager for this login (XDG_RUNTIME_DIR unset?)\n"; return 1; }
   size_t colon = o.listen.rfind(':');
@@ -408,7 +412,7 @@ int fleet_service(const ServiceOptions& o, std::string* out, std::string* err) {
   gethostname(hn, sizeof hn - 1);
   std::string name = hn;
   name = name.substr(0, name.find('.'));
-  { std::ofstream f(udir + "/" + unit, std::ios::trunc); f << unit_render(unit_exec_line(dst, config, o.listen, o.port_base, name, o.extra), dir); }
+  { std::ofstream f(udir + "/" + unit, std::ios::trunc); f << unit_render(unit_exec_line(dst, registry, config, o.listen, o.port_base, name, o.extra), dir); }
   systemctl({"daemon-reload"});
   systemctl({"enable", unit});
   systemctl({"restart", unit});

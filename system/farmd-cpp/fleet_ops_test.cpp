@@ -146,13 +146,17 @@ TEST(rc_install_stops_where_sudo_needs_a_password) {
 
 TEST(service_unit_text) {
   CHECK_EQ(unit_quote("a\"b\\c%d"), std::string("\"a\\\"b\\\\c%%d\""));
-  std::string line = unit_exec_line("/h/bin/farmctl", "/h/farm.json", "10.0.0.5:8099", "28391", "sparky", {"--note", "a=b c"});
-  CHECK(unit_exec_line("/h/bin/farmctl", "/h/farm.json", "10.0.0.5:8099", "", "sparky", {}).find("--tunnel-base") == std::string::npos);   // direct addressing is the default
+  std::string line = unit_exec_line("/h/bin/farmctl", "/h/fleet.json", "/h/farm.json", "10.0.0.5:8099", "28391", "sparky", {"--note", "a=b c"});
+  CHECK(unit_exec_line("/h/bin/farmctl", "/h/fleet.json", "/h/farm.json", "10.0.0.5:8099", "", "sparky", {}).find("--tunnel-base") == std::string::npos);   // direct addressing is the default
   std::string u = unit_render(line, "/h");
-  CHECK(u.find("ExecStart=/h/bin/farmctl fleet monitor --farm-config \"/h/farm.json\" --listen 10.0.0.5:8099 --supervise --tunnel-base 28391 --mdns") != std::string::npos);
+  CHECK(u.find("ExecStart=/h/bin/farmctl fleet monitor --registry \"/h/fleet.json\" --farm-config \"/h/farm.json\" --listen 10.0.0.5:8099 --supervise --tunnel-base 28391 --mdns") != std::string::npos);
   CHECK(u.find("--name \"sparky\" \"--note\" \"a=b c\"") != std::string::npos);
   CHECK(u.find("Restart=always") != std::string::npos);
   CHECK(u.find("--controls") == std::string::npos);   // the page is read-only
+  // a new install is registry-only: no farm config needed
+  std::string r = unit_exec_line("/h/bin/farmctl", "/h/fleet.json", "", "10.0.0.5:8099", "", "sparky", {});
+  CHECK(r.find("fleet monitor --registry \"/h/fleet.json\" --listen") != std::string::npos);
+  CHECK(r.find("--farm-config") == std::string::npos);
 }
 
 TEST(service_install_refuses_bad_input) {
@@ -160,7 +164,7 @@ TEST(service_install_refuses_bad_input) {
   std::string out, err;
   o.command = "install";
   CHECK_EQ(fleet_service(o, &out, &err), 2);
-  o.farmctl = "/nonexistent/farmctl"; o.config = "/nonexistent/farm.json";
+  o.farmctl = "/nonexistent/farmctl";
   CHECK_EQ(fleet_service(o, &out, &err), 1);
   CHECK(err.find("is not an executable") != std::string::npos);
   o.command = "bogus";
