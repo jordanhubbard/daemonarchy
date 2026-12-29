@@ -145,18 +145,20 @@ TEST(events_long_poll_pushes_a_finished_task_to_the_waiting_client_and_only_to_i
   std::string epoch = base.body.get("epoch").str();
   CHECK(!epoch.empty());
   std::string id = e.as("alice", "POST", "/v1/tasks", R"({"kind":"echo","args":["x"]})").body.get("id").str();
-  Rsp r = e.as("alice", "GET", "/v1/events?after=" + std::to_string(last) + "&wait=20");   // returns when the task ends, not after 20 s
-  CHECK_EQ(r.status, 200);
   bool finished = false;
-  for (const Json& ev : r.body.get("events").arr()) if (ev.get("type").str() == "task.queued" || ev.get("type").str() == "task.started" || ev.get("type").str() == "task.finished") {
-    CHECK_EQ(ev.get("data").get("id").str(), id);
-    if (ev.get("type").str() == "task.finished") { finished = true; CHECK_EQ(ev.get("data").get("state").str(), std::string("succeeded")); }
+  Rsp r;
+  long long cursor = last;
+  for (int tries = 0; tries < 20 && !finished; ++tries) {   // follow the long-poll until the task has ended: it may return on queued or started first
+    r = e.as("alice", "GET", "/v1/events?after=" + std::to_string(cursor) + "&wait=5");
+    CHECK_EQ(r.status, 200);
+    for (const Json& ev : r.body.get("events").arr()) {
+      cursor = std::max(cursor, ev.get("seq").as_int());
+      if (ev.get("type").str().rfind("task.", 0) != 0) continue;
+      CHECK_EQ(ev.get("data").get("id").str(), id);
+      if (ev.get("type").str() == "task.finished") { finished = true; CHECK_EQ(ev.get("data").get("state").str(), std::string("succeeded")); }
+    }
   }
-  if (!finished) {   // the long-poll returned on the first event of the task; the rest follows
-    r = e.as("alice", "GET", "/v1/events?types=task.finished&after=" + std::to_string(last) + "&wait=20");
-    CHECK_EQ(r.body.get("events").arr().size(), size_t(1));
-    CHECK_EQ(r.body.get("events").arr()[0].get("data").get("id").str(), id);
-  }
+  CHECK(finished);
   CHECK_EQ(r.body.get("epoch").str(), epoch);
   long long seq = r.body.get("last").as_int();
   CHECK(seq > last);
