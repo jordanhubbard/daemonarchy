@@ -8,7 +8,7 @@
 # A local-disk Bazel cache for a cloud runner: `farmcache serve DIR PORT 127.0.0.1 [--upstream URL]`, supervised by daemon(8).
 # rc.conf:
 #   farmd_cache_enable="YES"  farmd_cache_user="ec2-user"  farmd_cache_dir="/home/ec2-user/farmd-cache"
-#   farmd_cache_bin="/home/ec2-user/farmd/bin/farmcache"  farmd_cache_port="9300"  farmd_cache_upstream="http://100.118.61.29:9200"  farmd_cache_host="127.0.0.1"
+#   farmd_cache_bin="/home/ec2-user/farmd/bin/farmcache"  farmd_cache_port="9300"  farmd_cache_upstream="http://UBUMEH:9200"  farmd_cache_host="127.0.0.1"
 #   farmd_cache_s3bucket="BUCKET"  farmd_cache_s3region="us-east-2"
 # The upstream is read with GET only (the release cache, directly or behind `farmcache proxy`); the node holds no key for it. Unset: local disk only.
 
