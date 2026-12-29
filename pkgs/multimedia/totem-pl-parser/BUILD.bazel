@@ -16,6 +16,7 @@ W="$(mktemp -d "${TMPDIR:-/tmp}/totem-pl-parser-build.XXXXXX")"
 trap 'rm -rf "$W"' EXIT
 export TMPDIR="$W"
 . build/rules/dep_env.sh
+for _d in $(echo "$DEP_ROOT_DIRS" | tr ':' ' '); do XDG_DATA_DIRS="${XDG_DATA_DIRS:+$XDG_DATA_DIRS:}$_d/share"; GI_TYPELIB_PATH="${GI_TYPELIB_PATH:+$GI_TYPELIB_PATH:}$_d/lib/girepository-1.0"; done; export XDG_DATA_DIRS GI_TYPELIB_PATH  # introspection finds GObject-2.0.gir and its typelibs in the dependency roots
 cp -RL pkgs/multimedia/totem-pl-parser/src "$W/src"
 chmod -R u+w "$W/src"
 cd "$W/src"
@@ -47,7 +48,7 @@ if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe mu
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "3.26.7",
-    deps = ["//pkgs/devel/glib20:glib20", "//pkgs/devel/pcre2:pcre2", "//pkgs/devel/gettext-runtime:gettext-runtime", "//pkgs/devel/libffi:libffi", "//pkgs/textproc/libxml2:libxml2", "//pkgs/devel/libarchive:root", "//pkgs/security/libgcrypt:libgcrypt", "//pkgs/security/libgpg-error:libgpg-error"],
+    deps = ["//pkgs/devel/glib20:glib20", "//pkgs/devel/pcre2:pcre2", "//pkgs/devel/gettext-runtime:gettext-runtime", "//pkgs/devel/libffi:libffi", "//pkgs/textproc/libxml2:libxml2", "//pkgs/devel/libarchive:root", "//pkgs/security/libgcrypt:libgcrypt", "//pkgs/security/libgpg-error:libgpg-error", "//pkgs/devel/gobject-introspection:gobject-introspection"],
 )
 
 nix_pkg(

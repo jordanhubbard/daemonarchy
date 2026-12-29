@@ -16,6 +16,7 @@ W="$(mktemp -d "${TMPDIR:-/tmp}/gssdp-build.XXXXXX")"
 trap 'rm -rf "$W"' EXIT
 export TMPDIR="$W"
 . build/rules/dep_env.sh
+for _d in $(echo "$DEP_ROOT_DIRS" | tr ':' ' '); do XDG_DATA_DIRS="${XDG_DATA_DIRS:+$XDG_DATA_DIRS:}$_d/share"; GI_TYPELIB_PATH="${GI_TYPELIB_PATH:+$GI_TYPELIB_PATH:}$_d/lib/girepository-1.0"; done; export XDG_DATA_DIRS GI_TYPELIB_PATH  # introspection finds GObject-2.0.gir and its typelibs in the dependency roots
 # giscanner imports distutils, which Python 3.12 no longer ships: use the copy inside setuptools
 mkdir -p "$TMPDIR/shim/distutils"
 printf 'import setuptools._distutils as _d\n__path__ = _d.__path__\n' > "$TMPDIR/shim/distutils/__init__.py"
