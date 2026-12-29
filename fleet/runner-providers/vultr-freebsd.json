@@ -1,0 +1,17 @@
+{
+  "schema": "daemonarchy-runner-provider@1",
+  "name": "vultr-freebsd",
+  "kind": "cloud",
+  "description": "FreeBSD 15 x64 cloud instance on Vultr through vultr-cli (login = the VULTR_API_KEY environment variable of the operator, never in this file). Fan-out test only: DRY RUN until the flags below are checked with `vultr-cli instance create --help`. Needs the public ssh key registered once at the provider (var ssh_key_id) and the numeric FreeBSD 15 OS id from `vultr-cli os list` (var os_id).",
+  "default_user": "root",
+  "ssh_wait": 900,
+  "requires": ["os_id", "ssh_key_id"],
+  "vars": {"region": "ewr", "plan": "vhp-8c-16gb-amd"},
+  "id_from": "json:id",
+  "create": ["vultr-cli", "instance", "create", "--region", "{region}", "--plan", "{plan}", "--os", "{os_id}", "--host", "{name}", "--label", "{name}", "--ssh-keys", "{ssh_key_id}", "--output", "json"],
+  "ssh_info": ["vultr-cli", "instance", "get", "{id}", "--output", "json"],
+  "ssh_info_map": {"host": "main_ip"},
+  "list": ["vultr-cli", "instance", "list", "--output", "json"],
+  "delete": ["vultr-cli", "instance", "delete", "{id}"],
+  "timeout": 1800
+}
