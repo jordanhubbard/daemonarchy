@@ -16,6 +16,10 @@ W="$(mktemp -d "${TMPDIR:-/tmp}/gssdp-build.XXXXXX")"
 trap 'rm -rf "$W"' EXIT
 export TMPDIR="$W"
 . build/rules/dep_env.sh
+# giscanner imports distutils, which Python 3.12 no longer ships: use the copy inside setuptools
+mkdir -p "$TMPDIR/shim/distutils"
+printf 'import setuptools._distutils as _d\n__path__ = _d.__path__\n' > "$TMPDIR/shim/distutils/__init__.py"
+PYTHONPATH="$TMPDIR/shim${PYTHONPATH:+:$PYTHONPATH}"; export PYTHONPATH
 cp -RL pkgs/net/gssdp/src "$W/src"
 chmod -R u+w "$W/src"
 cd "$W/src"
@@ -47,7 +51,7 @@ if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe mu
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "1.6.6",
-    deps = ["//pkgs/devel/libsoup3:libsoup3", "//pkgs/devel/glib20:glib20", "//pkgs/devel/pcre2:pcre2", "//pkgs/devel/gettext-runtime:gettext-runtime", "//pkgs/devel/libffi:libffi", "//pkgs/dns/libpsl:libpsl", "//pkgs/devel/icu:icu", "//pkgs/www/nghttp2:nghttp2", "//pkgs/devel/libsqlite3:root", "//pkgs/textproc/libxml2:libxml2", "//pkgs/archivers/brotli:brotli", "//pkgs/devel/glib20:glib20_bootstrap", "//pkgs/devel/gobject-introspection:gobject-introspection", "//pkgs/lang/python312:python312", "//pkgs/devel/libz:root", "//pkgs/security/openssl:root", "//pkgs/lang/py312-setuptools:py312-setuptools", "//pkgs/devel/readline:pkg", "//pkgs/devel/libffi:pkg", "//pkgs/lang/py312-setuptools:py312-setuptools"],
+    deps = ["//pkgs/devel/libsoup3:libsoup3", "//pkgs/devel/glib20:glib20", "//pkgs/devel/pcre2:pcre2", "//pkgs/devel/gettext-runtime:gettext-runtime", "//pkgs/devel/libffi:libffi", "//pkgs/dns/libpsl:libpsl", "//pkgs/devel/icu:icu", "//pkgs/www/nghttp2:nghttp2", "//pkgs/devel/libsqlite3:root", "//pkgs/textproc/libxml2:libxml2", "//pkgs/archivers/brotli:brotli", "//pkgs/devel/glib20:glib20_bootstrap", "//pkgs/devel/gobject-introspection:gobject-introspection", "//pkgs/lang/python312:python312", "//pkgs/devel/libz:root", "//pkgs/security/openssl:root", "//pkgs/lang/py312-setuptools:py312-setuptools", "//pkgs/devel/readline:pkg", "//pkgs/devel/libffi:pkg"],
 )
 
 nix_pkg(

@@ -16,6 +16,10 @@ W="$(mktemp -d "${TMPDIR:-/tmp}/libnice-build.XXXXXX")"
 trap 'rm -rf "$W"' EXIT
 export TMPDIR="$W"
 . build/rules/dep_env.sh
+# giscanner imports distutils, which Python 3.12 no longer ships: use the copy inside setuptools
+mkdir -p "$TMPDIR/shim/distutils"
+printf 'import setuptools._distutils as _d\n__path__ = _d.__path__\n' > "$TMPDIR/shim/distutils/__init__.py"
+PYTHONPATH="$TMPDIR/shim${PYTHONPATH:+:$PYTHONPATH}"; export PYTHONPATH
 cp -RL pkgs/net-im/libnice/src "$W/src"
 chmod -R u+w "$W/src"
 cd "$W/src"
@@ -51,7 +55,7 @@ if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe mu
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "0.1.23",
-    deps = ["//pkgs/devel/glib20:glib20", "//pkgs/devel/pcre2:pcre2", "//pkgs/devel/gettext-runtime:gettext-runtime", "//pkgs/devel/libffi:libffi", "//pkgs/devel/gobject-introspection:gobject-introspection"],
+    deps = ["//pkgs/devel/glib20:glib20", "//pkgs/devel/pcre2:pcre2", "//pkgs/devel/gettext-runtime:gettext-runtime", "//pkgs/devel/libffi:libffi", "//pkgs/devel/gobject-introspection:gobject-introspection", "//pkgs/lang/py312-setuptools:py312-setuptools"],
 )
 
 nix_pkg(

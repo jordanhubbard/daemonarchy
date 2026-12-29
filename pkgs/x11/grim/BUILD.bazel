@@ -46,6 +46,7 @@ if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe mu
     pname = "grim",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
+    tools = ["//pkgs/textproc/scdoc:scdoc"],  # the man pages are made by scdoc, which runs at build time
     version = "v1.5.0",
     deps = ["//pkgs/graphics/cairo:cairo", "//pkgs/devel/glib20:glib20", "//pkgs/devel/pcre2:pcre2", "//pkgs/devel/gettext-runtime:gettext-runtime", "//pkgs/devel/libffi:libffi", "//pkgs/x11-fonts/fontconfig:fontconfig", "//pkgs/print/freetype2:freetype2", "//pkgs/graphics/png:png", "//pkgs/textproc/expat2:expat2", "//pkgs/x11/pixman:pixman", "//pkgs/graphics/wayland:wayland", "//pkgs/devel/libepoll-shim:libepoll-shim", "//pkgs/graphics/wayland-protocols:wayland-protocols", "//pkgs/textproc/scdoc:scdoc", "//pkgs/graphics/jpeg-turbo:jpeg-turbo"],
 )
