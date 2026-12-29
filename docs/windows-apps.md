@@ -24,7 +24,9 @@ The first launch opens a window (no terminal needed) that:
 1. installs `wine-devel`, `wine-gecko-devel`, `winetricks`, `xwayland` and `vulkan-tools`
    from the system's configured package repositories with `sudo pkg install` (one password
    prompt, in that window, and a network connection), then runs the
-   [graphics checks](#the-graphics-checks);
+   [graphics checks](#the-graphics-checks). These packages are not in the release's closure
+   snapshot, so on an installed image first opt into the official FreeBSD repositories as in
+   [Keep it up to date](getting-started.md#10-keep-it-up-to-date);
 2. creates a **64-bit** Wine prefix in `~/.local/share/daemonarchy-wine/prefix` with no
    display and with Mono and Gecko off for that first boot
    (`WINEDLLOVERRIDES="mscoree,mshtml=" wineboot -i`, then `wineserver -w`), so Wine's

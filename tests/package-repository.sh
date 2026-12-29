@@ -133,12 +133,45 @@ printf '%s\n' "$base/packages-16-amd64-1.4.1-upstream-down" >"$work/down-list"
 package_repository_write_mirror "$work/mirror.conf" /public/key "$work/down-list" 2>"$work/none.err"
 [ "$(package_repository_freebsd_enabled "$work/mirror.conf")" = yes ]
 grep -q 'No package mirror answered; using pkg.FreeBSD.org' "$work/none.err"
+# The installed system reuses the validated shard list without probing the
+# network again, with the target's public key path and the transaction's repo names.
+package_mirror_probe() { echo 'package_mirror_probe called in no-probe mode' >&2; return 1; }
+rm -f "$work/installed-mirror.conf"
+package_repository_write_mirror "$work/installed-mirror.conf" /target/key "$work/all-answer-list" amd64 no-probe 2>"$work/noprobe.err"
+[ ! -s "$work/noprobe.err" ]
+[ "$(grep -c '^Daemonarchy-Mirror-' "$work/installed-mirror.conf")" = 2 ]
+grep -qx 'Daemonarchy-Mirror-1: {' "$work/installed-mirror.conf"
+grep -qx 'Daemonarchy-Mirror-2: {' "$work/installed-mirror.conf"
+grep -q 'upstream-1"' "$work/installed-mirror.conf" && grep -q 'upstream-2"' "$work/installed-mirror.conf"
+grep -q 'pubkey: "/target/key"' "$work/installed-mirror.conf"
+! grep -q '/public/key' "$work/installed-mirror.conf"
+if package_repository_write_mirror "$work/bad-probe.conf" /public/key "$work/all-answer-list" amd64 bogus 2>/dev/null; then
+    echo 'Accepted an invalid mirror probe mode' >&2; exit 1
+fi
+[ ! -e "$work/bad-probe.conf" ]
+# The installed FreeBSD override disables all three moving official repositories,
+# and is not written when no snapshot shard is configured.
+rm -f "$work/FreeBSD.conf"
+package_repository_write_freebsd_override "$work/FreeBSD.conf" "$work/installed-mirror.conf"
+grep -qx 'FreeBSD-ports: { enabled: no }' "$work/FreeBSD.conf"
+grep -qx 'FreeBSD-ports-kmods: { enabled: no }' "$work/FreeBSD.conf"
+grep -qx 'FreeBSD-base: { enabled: no }' "$work/FreeBSD.conf"
+rm -f "$work/FreeBSD.conf"
+package_repository_write_freebsd_override "$work/FreeBSD.conf" "$work/no-mirror.conf"
+[ ! -e "$work/FreeBSD.conf" ]
 installer=$here/overlay/usr/local/libexec/daemonarchy-installer/install
 grep -q 'freebsd_enabled=\$(package_repository_freebsd_enabled "\$repos/mirror.conf")' "$installer"
 grep -q '^  enabled: \$freebsd_enabled$' "$installer"
-# Only the transaction's repository directory changes: the installed system's repository files
-# are written elsewhere and never name the FreeBSD repository as disabled.
-! grep -n 'enabled: no' "$installer"
+# The installed system keeps the validated snapshot shards with its own key path, copies
+# the mirror list, and disables the moving official repositories only when the transaction
+# configured a snapshot; without one it keeps the fallback FreeBSD repositories.
+grep -Fq 'if [[ $freebsd_enabled == no ]]; then' "$installer"
+grep -Fq 'package_repository_write_mirror "$TARGET/usr/local/etc/pkg/repos/Daemonarchy-Mirror.conf"' "$installer"
+grep -Fq '/usr/local/etc/pkg/keys/daemonarchy.pub "$ISO_SHARE/package-mirror"' "$installer"
+grep -Fq '"${package_repository_arch:-amd64}" no-probe' "$installer"
+grep -Fq 'package_repository_write_freebsd_override "$TARGET/usr/local/etc/pkg/repos/FreeBSD.conf"' "$installer"
+grep -Fq '"$TARGET/usr/local/etc/pkg/repos/Daemonarchy-Mirror.conf"' "$installer"
+grep -Fq 'cp "$ISO_SHARE/package-mirror" "$TARGET/usr/local/share/daemonarchy-installer/package-mirror"' "$installer"
 # The install stops on the dead shard before pkg first touches the target: the stop sits on the
 # write_mirror call, and that call comes before the first pkg command line of the transaction.
 stop=$(grep -n '^package_repository_write_mirror .* || exit 1$' "$installer" | head -1 | cut -d: -f1)
@@ -148,3 +181,4 @@ echo 'PASS: the install transaction uses the upstream repository only when no mi
 echo 'PASS: a dead shard stops the installer before any package is touched'
 echo 'PASS: stable fallback, candidate feed selection and invalid metadata rejection'
 echo 'PASS: per-architecture feed families never cross'
+echo 'PASS: the installed system reuses the validated closure shards without probing and disables moving FreeBSD repositories'

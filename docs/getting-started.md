@@ -151,7 +151,15 @@ Open the menu (**Super + Space**) and choose **Update**. Daemonarchy updates Fre
 
 In a terminal, `daemonarchy update` uses the desktop update flow.
 `sudo pkg upgrade` updates packages directly and does not create a boot
-environment for you. A new release that changes the FreeBSD snapshot, the kernel or the boot bundle is installed from its image; there is no network upgrade of those yet (see [the upgrade model](https://github.com/jordanhubbard/daemonarchy/blob/main/HACKING.md#the-upgrade-model-today)). Application-package upgrades do not migrate the FreeBSD
+environment for you. Installed images pin the release's signed closure snapshot:
+`pkg` is configured with the release's `Daemonarchy-Mirror-*` shards and the moving
+official repositories (`FreeBSD-ports`, `FreeBSD-ports-kmods`, `FreeBSD-base`) are
+disabled in `/usr/local/etc/pkg/repos/FreeBSD.conf`, so `pkg upgrade` cannot take a
+newer ABI-incompatible package from `latest`. To opt into official FreeBSD packages
+(for example for packages outside the release snapshot), delete
+`/usr/local/etc/pkg/repos/FreeBSD.conf` or set those repositories to `enabled: yes`;
+compatibility with the release's kernel-bound packages is then your responsibility.
+A new release that changes the FreeBSD snapshot, the kernel or the boot bundle is installed from its image; there is no network upgrade of those yet (see [the upgrade model](https://github.com/jordanhubbard/daemonarchy/blob/main/HACKING.md#the-upgrade-model-today)). Application-package upgrades do not migrate the FreeBSD
 base/kernel or convert an old installation to Secure Boot. Verified installations
 keep kernel-module packages locked to their signed snapshot. The 1.3.1 feed requires OSVERSION `1600029` in both the base system and kernel, with matching drivers; changing the feed URL alone does not perform that upgrade. 1.3.1 also signs its feeds with a new key, and no in-place upgrade from 1.1.1 is qualified: install 1.3.1 from the new image (see the [key rotation record](package-repository-key-rotation-1.3.1.md)). Use the documented
 [signed maintenance workflow](secure-boot.md#update-and-recovery-contract) for protected boot updates.

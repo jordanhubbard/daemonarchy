@@ -4,6 +4,10 @@
 
 ### Fixed
 
+- Installed systems persist the release's signed closure snapshot as `Daemonarchy-Mirror-*` and disable the
+  moving official FreeBSD repositories while it is configured, so `pkg upgrade` cannot replace ABI-coupled
+  packages (Hyprland/`hyprgraphics`, Quickshell/Qt) with newer `latest` builds; removing
+  `/usr/local/etc/pkg/repos/FreeBSD.conf` opts back into official packages (#660).
 - Remote debugging resumes an approved grant at boot from the new `daemonarchy_debug` rc service, so
   boards without a `ttyv0` console (Raspberry Pi 5) no longer lose the listener after a reboot.
 - Stopping or unpairing remote debugging keeps the server's host key; only agent approvals are revoked,
