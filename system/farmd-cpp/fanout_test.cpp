@@ -366,6 +366,28 @@ TEST(failed_chunks_name_their_failed_labels_and_their_logs_are_read_all_at_once)
   CHECK_MSG(secs < 0.7, secs);                              // read one after the other, six logs take 0.9 s
 }
 
+// A chunk in which one package's build failed: only that label is reported failed, the others go back as a new chunk and build.
+TEST(a_failed_chunk_reports_only_the_failed_label_and_the_rest_is_built_in_a_new_chunk) {
+  FarmConfig c = make_config({{"a1", "amd64"}});
+  FakeEnv env;
+  env.log_fn = [&](const Worker&, const std::string& id) {
+    std::string script;
+    { std::lock_guard<std::mutex> l(env.mu); script = env.tasks.at(id).script; }
+    if (script.find("//b:b_nix") == std::string::npos) return std::string("INFO: Build completed successfully, 5 total actions");
+    // the line names the package's upstream_build target, not the _nix label that was asked for
+    return std::string("ERROR: /w/b/BUILD.bazel:3:1: Building upstream package b (gnu_configure) failed: (Exit 1): from upstream_build rule target //b:b\nFAILED: Build did NOT complete successfully");
+  };
+  auto r = go(env, c, {"//a:a_nix", "//b:b_nix", "//c:c_nix"}, {"amd64"}, 3);
+  size_t failed = 0, built = 0, built_targets = 0;
+  for (const auto& ck : r.chunks) {
+    if (ck.state == "failed") { failed++; CHECK(ck.failed_labels == std::vector<std::string>{"//b:b_nix"}); CHECK(ck.targets == ck.failed_labels); }
+    if (ck.state == "built") { built++; built_targets += ck.targets.size(); }
+  }
+  CHECK_EQ(failed, size_t(1));
+  CHECK_EQ(built, size_t(1));
+  CHECK_EQ(built_targets, size_t(2));
+}
+
 TEST(stable_output_bases_are_one_per_concurrent_chunk_reused_by_later_runs_and_trimmed_not_removed) {
   FarmConfig c = make_config({{"a1", "amd64"}});
   Worker w = c.workers[0]; w.out_root = "~/bz/farm-out";
