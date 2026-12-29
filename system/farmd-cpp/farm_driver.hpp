@@ -33,6 +33,7 @@ struct Worker {
   double mem_gib = 0;        // 0: unknown
   double gib_per_job = 2;
   long long fanout_slots = 0;
+  long long backlog_target = 4;   // chunks the driver keeps queued (not running) on the worker: enough that it is never idle, few enough to stay cancellable and not overload it
 };
 
 struct FarmConfig {
