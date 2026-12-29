@@ -2,7 +2,7 @@
 
 - **Status:** active
 - **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
-- **Completion / archival evidence:** pending; the first green build and `chrome --version` from the staged tree
+- **Completion / archival evidence:** green amd64 build on msibsd 2026-12-29 (farm task 1798519718-f7221055, 23,215 s), `chrome --version` printed `Chromium 154.0.8037.57` from the staged tree (see Build status, 2026-12-29)
 
 Status: imported and building (2026-12-24). `//pkgs/www/chromium:chromium` is a reference component (`pkgs/www/chromium/`: `SOURCE.json`, the port's 1657 patches in `patches/`, one `upstream_build` recipe); the build runs on msibsd as a `bazel-big` task and is not yet green (see Build status). Roots: `port:www/chromium` in `profiles/desktop.manifest.json`
 (amd64 only, "no aarch64 package", default true).
@@ -102,3 +102,16 @@ Problems found and fixed by farm runs on msibsd (24 CPUs, 31 GiB), each a `bazel
 Ninja parallelism is derived from the host (the lesser of the CPU count and physical memory / 3 GiB, 10 on msibsd) unless `JOBS` is set; install steps no longer
 ignore failures. About 55,000 ninja actions: the first 20,000 took under two hours at `JOBS=10` while the machine was shared; the rest is slower (V8, Blink).
 The result of the full build is recorded in the pull request that merges this change.
+
+## Build status (2026-12-29): green on amd64
+
+`//pkgs/www/chromium:chromium` built on msibsd as a `bazel-big` task (farm task 1798519718-f7221055, 23,215 s, 7 ninja jobs, memory limit 20 GiB). The recipe's own check ran
+the staged `usr/share/chromium/chrome --version` and printed `Chromium 154.0.8037.57`; the same command run from the stage afterwards printed the same line. The stage is 259 MB
+(`usr/bin/chrome` wrapper, `usr/share/chromium/chrome` 455 MB, paks, locales). aarch64 is not built (the manifest entry is amd64 only).
+
+Fixes found by the later farm runs: `//pkgs/devel/bison` (make regenerated aclocal.m4 and doc/bison.info because the source copy gives every file one timestamp: #1264); the esbuild
+package archive matched the Chromium archive selector; `linux/const.h` for `v4l_compat` (v4l2-controls.h includes it; Linux v5.17-rc1 uapi, as the port); `-lGL` and `-lpci` on the link line.
+
+Tools. Monorepo packages: Go, bindgen (`//pkgs/devel/rust-bindgen-cli`), typescript-go, esbuild (#1238, #1239, #1240; rustfmt #1241). Named host-tool dependencies of the worker
+(policy 2026-12-28, [build environment policy](build-environment-policy-20261228.md); the recipe asserts the versions at the start and fails with a clear message): LLVM 22.1.8
+(`llvm22`, clang22, lld22, libclang), node 24 or 26, rust and cargo and rustfmt 1.9x, gperf, nasm, and the libraries `libGL` (libglvnd) and `libpci`. They are in `fleet/config.json`.
