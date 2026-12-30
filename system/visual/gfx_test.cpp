@@ -67,6 +67,12 @@ TEST(drawing_tests) {
   Surface big = sp.scaled(8, 4, false);
   CHECK(big.get(7, 0).r == 4 && big.get(0, 3).a == 0);
   Surface sm = sp.scaled(8, 4, true);
+  Surface half(4, 2, Px{255, 255, 255, 255});
+  half.rect(0, 0, 2, 2, Px{0, 0, 0, 255});
+  Surface red = half.reduced(2, 1);   // a black half and a white half
+  CHECK(red.get(0, 0).r == 0 && red.get(1, 0).r == 255);
+  Surface mixed = half.reduced(1, 1);  // half the light of white: 188 in sRGB
+  CHECK(near(mixed.get(0, 0).r, 188, 2));
   CHECK(sm.w == 8);
 }
 
@@ -231,6 +237,17 @@ TEST(cell_tests) {
   CHECK(!rows.empty() && rows[0].find("\033[") != std::string::npos);
 }
 
+TEST(replay_tests) {
+  std::string out = "\033[2J\033[3;5H\033[1;31mHi\033[0m\033[1;1H\033[48;5;21m \033[48;2;1;2;3m \033[0m\r\nx\033[K";
+  Canvas c = ansi_replay(out, 20, 5);
+  CHECK(c.chars[2][4] == U'H' && c.chars[2][5] == U'i');
+  CHECK(c.styles[2][4].fg && c.styles[2][4].fg->r == 128 && c.styles[2][4].bold);
+  CHECK(c.styles[0][0].bg && c.styles[0][0].bg->b == 255 && c.styles[0][1].bg && c.styles[0][1].bg->b == 3);
+  CHECK(c.chars[1][0] == U'x');
+  Canvas moved = ansi_replay("ab\033[1Dc\033[2;1Hz", 5, 3);
+  CHECK(moved.chars[0][1] == U'c' && moved.chars[1][0] == U'z');
+}
+
 TEST(sparks_tests) {
   Sparks sp(7);
   sp.emit(20, 20, 30, 50, 0.5);
@@ -254,7 +271,7 @@ TEST(framebuffer_tests) {
 
 int main() {
   RUN(colour_tests); RUN(drawing_tests); RUN(text_tests); RUN(quantize_tests); RUN(transition_tests);
-  RUN(png_tests); RUN(cell_tests); RUN(sparks_tests); RUN(framebuffer_tests);
+  RUN(png_tests); RUN(replay_tests); RUN(cell_tests); RUN(sparks_tests); RUN(framebuffer_tests);
   std::cout << (failures ? "FAILED\n" : "gfx_test: all passed\n");
   return failures ? 1 : 0;
 }

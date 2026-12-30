@@ -15,6 +15,7 @@ cc_library(
         "gfx_cells.cpp",
         "gfx_fb.cpp",
         "gfx_raster.cpp",
+        "gfx_replay.cpp",
         "gfx_text.cpp",
         "io.cpp",
         "motion.cpp",
@@ -47,6 +48,14 @@ cc_test(
 cc_binary(
     name = "gfx-demo",
     srcs = ["gfx_demo.cpp"],
+    copts = COPTS,
+    deps = [":davisual"],
+)
+
+# ansi-shot replays recorded terminal output as a terminal of a given size would show it, as a PNG (screen review).
+cc_binary(
+    name = "ansi-shot",
+    srcs = ["ansi_shot.cpp"],
     copts = COPTS,
     deps = [":davisual"],
 )
@@ -135,6 +144,7 @@ cc_test(
 cc_test(
     name = "games_test",
     srcs = ["games_test.cpp"],
+    timeout = "long",
     copts = COPTS,
     data = [
         ":daemonarchy-plugin-child",

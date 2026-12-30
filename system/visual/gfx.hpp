@@ -99,6 +99,8 @@ class Surface {
   // Stretch `src` to a rectangle here: nearest or bilinear (linear light).
   void blit_scaled(const Surface& src, int dx, int dy, int dw, int dh, bool bilinear = false, double opacity = 1.0);
   Surface scaled(int nw, int nh, bool bilinear) const;
+  // Shrink by averaging every source pixel that falls in a destination pixel (in linear light): text and thin lines survive a large reduction.
+  Surface reduced(int nw, int nh) const;
   Surface crop(int x, int y, int cw, int ch) const;
   void fade_to(Px colour, double t);  // every pixel toward `colour` (alpha kept)
   void brightness(double f);
@@ -185,7 +187,11 @@ std::string cell_depth(const Capabilities& caps);
 // For previews, screendump-style snapshots and tests; not a terminal emulator.
 Surface rasterize(const Canvas& canvas, const std::string& depth = "16");
 
-// ---- framebuffer (FreeBSD vt(4))  -------------------------------------------------------------------------------
+// Replay terminal output (cursor moves, erases, SGR colours of 8/16/256/24-bit, UTF-8 text) onto a canvas of `cols` x `rows`: what a
+// terminal of that size would show after the bytes. For screendump-style checks of the installer screens (see `ansi-shot`).
+Canvas ansi_replay(const std::string& bytes, int cols, int rows);
+
+// ---- framebuffer (FreeBSD vt(4))   -------------------------------------------------------------------------------
 // True pixels on the console. Opens the console tty, switches it to graphics mode (vt stops drawing text), maps the frame buffer
 // and restores text mode when destroyed. Available only on FreeBSD with a 32 bits per pixel frame buffer; open() says why not.
 class Framebuffer {

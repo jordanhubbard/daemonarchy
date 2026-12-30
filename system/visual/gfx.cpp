@@ -404,6 +404,28 @@ Surface Surface::scaled(int nw, int nh, bool bilinear) const {
   o.blit_scaled(*this, 0, 0, nw, nh, bilinear);
   return o;
 }
+Surface Surface::reduced(int nw, int nh) const {
+  Surface o(nw, nh, Px{0, 0, 0, 0});
+  if (nw <= 0 || nh <= 0 || w <= 0 || h <= 0) return o;
+  for (int y = 0; y < nh; ++y) {
+    int y0 = static_cast<int>(static_cast<long long>(y) * h / nh), y1 = std::max(y0 + 1, static_cast<int>(static_cast<long long>(y + 1) * h / nh));
+    for (int x = 0; x < nw; ++x) {
+      int x0 = static_cast<int>(static_cast<long long>(x) * w / nw), x1 = std::max(x0 + 1, static_cast<int>(static_cast<long long>(x + 1) * w / nw));
+      double r = 0, g = 0, b = 0, a = 0;
+      int n = 0;
+      for (int yy = y0; yy < y1 && yy < h; ++yy)
+        for (int xx = x0; xx < x1 && xx < w; ++xx) {
+          const Px& p = px[static_cast<size_t>(yy) * w + xx];
+          double al = p.a / 255.0;
+          r += lin(p.r) * al; g += lin(p.g) * al; b += lin(p.b) * al; a += al;
+          ++n;
+        }
+      if (n == 0 || a <= 0) continue;
+      o.px[static_cast<size_t>(y) * nw + x] = Px{srgb(static_cast<float>(r / a)), srgb(static_cast<float>(g / a)), srgb(static_cast<float>(b / a)), byte(a / n * 255)};
+    }
+  }
+  return o;
+}
 Surface Surface::crop(int x, int y, int cw, int ch) const {
   Surface o(cw, ch, Px{0, 0, 0, 0});
   for (int j = 0; j < ch; ++j)
