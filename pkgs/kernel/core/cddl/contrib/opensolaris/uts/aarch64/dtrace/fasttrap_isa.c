@@ -356,6 +356,7 @@ fasttrap_usdt_args(fasttrap_probe_t *probe, struct trapframe *tf, int argc,
 {
 	int i, x, cap = MIN(argc, probe->ftp_nargs);
 	uintptr_t *stack = (uintptr_t *)tf->tf_sp;
+	dtrace_icookie_t cookie;
 
 	for (i = 0; i < cap; i++) {
 		x = probe->ftp_argmap[i];
@@ -363,11 +364,18 @@ fasttrap_usdt_args(fasttrap_probe_t *probe, struct trapframe *tf, int argc,
 		if (x < 8) {
 			argv[i] = tf->tf_x[x];
 		} else {
-			uint64_t v;
-
-			if (copyin(&stack[x - 8], &v, sizeof (v)) != 0)
-				v = 0;
-			argv[i] = v;
+			/*
+			 * This runs under fasttrap_tp_lock, which is not
+			 * sleepable, so a stack page that is not resident must
+			 * not be faulted in: fetch it as a probe does, with
+			 * faults turned into a zero.
+			 */
+			cookie = dtrace_interrupt_disable();
+			DTRACE_CPUFLAG_SET(CPU_DTRACE_NOFAULT);
+			argv[i] = dtrace_fuword64(&stack[x - 8]);
+			DTRACE_CPUFLAG_CLEAR(CPU_DTRACE_NOFAULT |
+			    CPU_DTRACE_BADADDR);
+			dtrace_interrupt_enable(cookie);
 		}
 	}
 
@@ -647,9 +655,14 @@ fasttrap_pid_probe(struct trapframe *tf)
 			    v32;
 		}
 		if (error != 0) {
+			/*
+			 * The load faults: the process gets SIGSEGV and the
+			 * instruction did not complete, so there is no return
+			 * to report.
+			 */
 			fasttrap_sigsegv(p, curthread, tp->ftt_dest);
-			new_pc = pc;
-			break;
+			tf->tf_elr = pc;
+			return (0);
 		}
 		fasttrap_setreg(tf, tp->ftt_reg, val);
 		new_pc = pc + tp->ftt_size;
