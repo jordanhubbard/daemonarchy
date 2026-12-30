@@ -16,6 +16,8 @@
 //             comes through it), a broken /usr/bin/login shows the menu with "Login unavailable", a wrong root password is refused, a password is reset, a root
 //             shell opens with the new password, boot environment "old" is chosen once (bectl activate -t) and the machine lands in zroot/ROOT/old with the
 //             old password, and `daemonarchy-rescue force on` shows the menu although the login works.
+//   arm-dtrace  (--arch aarch64 --kit DIR) the arm64 medium boots a kernel and fasttrap.ko under test, loaded by the loader from a second disk, and a USDT program is
+//             built and traced in the guest (USDT, is-enabled and pid entry/return probes). DIR holds kernel, fasttrap.ko, libdtrace.so.2, crt1.o, crti.o, crtn.o.
 //   debug     the medium is booted, the installer left with Ctrl-C, `daemonarchy-debug listen` run, an agent key approved at the console and `id` run over ssh.
 //
 // The fake Windows disk: GPT with an ESP (FAT32, EFI/Microsoft/Boot/bootmgfw.efi), an MSR and an NTFS partition. bootmgfw.efi is fakeos.c, a UEFI
@@ -176,7 +178,7 @@ struct Machine {
   pid_t pid = -1;
   int fd = -1;
   std::string buf, monsock;
-  Machine(const std::string &nvram, const std::vector<Disk> &disks, const std::string &log, const std::string &sock, int hostfwd = 0, bool vga = false, bool second_nic = false) {
+  Machine(const std::string &nvram, const std::vector<Disk> &disks, const std::string &log, const std::string &sock, int hostfwd = 0, bool vga = false, bool second_nic = false, bool usb_kbd = false) {
     unlink(sock.c_str());
     monsock = sock + ".mon";
     unlink(monsock.c_str());
@@ -188,6 +190,8 @@ struct Machine {
       a = {"qemu-system-aarch64", "-machine", kvm ? "virt,gic-version=host" : "virt,gic-version=3", "-accel", kvm ? "kvm" : "tcg", "-cpu", kvm ? "host" : "max",
            "-m", "6144", "-smp", "4", "-drive", std::string("if=pflash,format=raw,unit=0,readonly=on,file=") + CODE, "-drive", "if=pflash,format=raw,unit=1,file=" + nvram,
            "-device", "ramfb"};
+      // A USB keyboard, for the cases that type at the framebuffer console through the monitor (sendkey): the PL011 console has no carrier signal.
+      if (usb_kbd) a.insert(a.end(), {"-device", "qemu-xhci", "-device", "usb-kbd"});
     }
     for (size_t i = 0; i < disks.size(); i++) {
       a.insert(a.end(), {"-drive", "file=" + disks[i].path + ",format=raw,if=none,id=d" + std::to_string(i) + (disks[i].snapshot ? ",snapshot=on" : ""),
@@ -762,6 +766,104 @@ bool run_arm_install_case(const std::string &image, const std::string &base) {
   return r.pass;
 }
 
+
+// Type text at the framebuffer console (ttyv0) through the QEMU monitor. The serial line of a QEMU `virt` machine has no carrier signal, so a shell on it exits at once
+// (older media); the framebuffer's terminal does not care. Only the characters in the table are typed.
+void type_text(Machine &m, const std::string &text) {
+  static const std::map<char, std::string> keys = {
+      {' ', "spc"}, {'/', "slash"}, {'.', "dot"}, {'-', "minus"}, {';', "semicolon"}, {'=', "equal"}, {',', "comma"}, {'\\', "backslash"}, {'\'', "apostrophe"},
+      {'\n', "ret"}, {'>', "shift-dot"}, {'<', "shift-comma"}, {'&', "shift-7"}, {'|', "shift-backslash"}, {'"', "shift-apostrophe"}, {'$', "shift-4"},
+      {':', "shift-semicolon"}, {'_', "shift-minus"}, {'*', "shift-8"}, {'(', "shift-9"}, {')', "shift-0"}};
+  for (char c : text) {
+    std::string k;
+    auto it = keys.find(c);
+    if (it != keys.end()) k = it->second;
+    else if (c >= 'A' && c <= 'Z') k = std::string("shift-") + (char)(c - 'A' + 'a');
+    else if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) k = std::string(1, c);
+    else die(std::string("type_text: no key for '") + c + "'");
+    m.hmp("sendkey " + k + " 20", 5);
+  }
+}
+
+// What the guest runs, written to the payload disk as r.sh. Its output goes to /mnt/out.txt (the payload disk), which the host reads after the guest has powered off.
+const char *kDtraceGuestScript = R"GUEST(exec > /mnt/out.txt 2>&1
+echo "== uname"; uname -a
+sysctl kern.module_path=/boot/modules
+kldload dtrace && kldload /mnt/fasttrap.ko && kldload sdt && kldload fbt
+echo "== kldstat"; kldstat
+mkdir /tmp/t && cd /tmp/t
+cp /mnt/usdt_test.c /mnt/testprov.d .
+echo "== build"
+clang -nostdinc -O1 -c usdt_test.c -o usdt_test.o
+LD_LIBRARY_PATH=/mnt dtrace -G -s testprov.d -o testprov.o usdt_test.o
+ld.lld -o usdt_test -dynamic-linker /libexec/ld-elf.so.1 /mnt/crt1.o /mnt/crti.o usdt_test.o testprov.o /usr/lib/dtrace/drti.o /lib/libc.so.7 /mnt/crtn.o
+echo "== run without dtrace"; ./usdt_test | head -n 3
+echo "== D: testprov probes (USDT, is-enabled)"
+dtrace -n 'testprov$target:::probe1 { printf("probe1 arg0=%d arg1=%s", arg0, copyinstr(arg1)); } testprov$target:::probe2 { printf("probe2 arg0=%d", arg0); }' -c ./usdt_test
+echo "== D: pid entry"
+dtrace -n 'pid$target::work:entry { printf("work(%d)", arg0); }' -c ./usdt_test
+echo "== D: pid return"
+dtrace -n 'pid$target::work:return { printf("work returned %d at +%x", arg1, arg0); }' -c ./usdt_test
+echo "== end"
+cd /; umount /mnt
+)GUEST";
+
+// The aarch64 fasttrap provider, user-land tracing (docs/roadmap/arm64-dtrace-userspace.md): the arm64 medium is booted with the kernel and fasttrap.ko under test (loaded
+// by the loader from a second disk, so no installed system and no real hardware is involved), a USDT program is built and traced inside the guest.
+// KIT holds: kernel, fasttrap.ko, libdtrace.so.2 (the build with the dt_link.c fix), crt1.o, crti.o, crtn.o. The sources are in tests/dtrace-aarch64.
+bool run_arm_dtrace_case(const std::string &image, const std::string &base, const std::string &kit, const std::string &srcdir) {
+  std::string work = base + "/arm-dtrace";
+  must({"rm", "-rf", work});
+  must({"mkdir", "-p", work});
+  Result r;
+  std::string payload = work + "/payload.img", fat = work + "/fat.img", script = work + "/r.sh", nvram = work + "/vars.fd";
+  {
+    std::ofstream o(script);
+    o << kDtraceGuestScript;
+  }
+  must({"truncate", "-s", "190M", fat});
+  must({"mkfs.vfat", "-F", "32", "-n", "DTRKIT", fat});
+  for (const char *f : {"kernel", "fasttrap.ko", "libdtrace.so.2", "crt1.o", "crti.o", "crtn.o"}) must({"mcopy", "-i", fat, kit + "/" + f, "::/"});
+  for (const char *f : {"usdt_test.c", "testprov.d"}) must({"mcopy", "-i", fat, srcdir + "/" + f, "::/"});
+  must({"mcopy", "-i", fat, script, "::/r.sh"});
+  must({"truncate", "-s", "200M", payload});
+  must({"sgdisk", "-Z", payload});
+  must({"sgdisk", "-n", "1:2048:+190M", "-t", "1:0700", "-c", "1:DTRKIT", payload});
+  must({"dd", "if=" + fat, "of=" + payload, "bs=1M", "seek=1", "conv=notrunc", "status=none"});
+  must({"cp", VARS, nvram});
+  {
+    Machine m(nvram, {{image, true}, {payload, false}}, work + "/guest.log", work + "/g.sock", 0, true, false, true);
+    // The loader menu counts down three seconds: leave it for the prompt, boot the kernel under test from the payload disk (partition 1 of the second disk).
+    bool menu = wait_for(m, "Autoboot in", 600);
+    CHECK(r, menu, "the loader menu is shown (AAVMF, BOOTAA64.EFI)");
+    if (!menu) return false;
+    m.send("3", 3);
+    m.send("boot disk1p1:/kernel\r", 3);
+    bool up = wait_for(m, "Network ready|Using Daemonarchy Base", 900);
+    CHECK(r, up, "the kernel under test boots the medium to the installer's session");
+    if (!up) return false;
+    m.pump(10);
+    m.hmp("sendkey alt-f1", 5);   // ttyv0 holds a shell
+    m.pump(3);
+    type_text(m, "sysctl kern.module_path=/boot/modules;mount -t msdosfs /dev/nda1p1 /mnt;sh /mnt/r.sh;poweroff\n");
+    for (int i = 0; i < 600 && m.alive(); i++) m.pump(1);
+    CHECK(r, !m.alive(), "the guest ran the script and powered off");
+  }
+  std::string out;
+  run({"mcopy", "-i", payload + "@@1048576", "::/out.txt", "-"}, &out);
+  { std::ofstream o(work + "/out.txt"); o << out; }
+  say("guest output:\n" + out);
+  CHECK(r, found(out, "aarch64|arm64") && found(out, "fasttrap"), "fasttrap.ko loaded into the kernel under test");
+  CHECK(r, found(out, "testprov[0-9]+:usdt_test:main:probe1|testprov[0-9]+.*probe1") || found(out, "probe1 arg0=0 arg1=hello"), "the USDT probe fired through dtrace(1)");
+  CHECK(r, found(out, "probe1 arg0=0 arg1=hello") && found(out, "probe1 arg0=9 arg1=hello"), "probe1 fired for the first and the last iteration with its integer and string arguments");
+  CHECK(r, found(out, "probe2 arg0=1\\b") && found(out, "probe2 arg0=28\\b"), "probe2 fired with the value of work()");
+  CHECK(r, found(out, "usdt_test: probe1 is enabled"), "the is-enabled probe read as enabled while a consumer was attached");
+  CHECK(r, found(out, "usdt_test: probe1 is not enabled"), "the is-enabled probe read as not enabled without a consumer");
+  CHECK(r, found(out, "work\\(0\\)") && found(out, "work\\(9\\)"), "pid$target::work:entry fired with x0 as arg0");
+  CHECK(r, found(out, "work returned 1 at") && found(out, "work returned 28 at"), "pid$target::work:return fired with the return value");
+  return r.pass;
+}
+
 bool run_debug_case(const std::string &image, const std::string &base, const std::string &fakeos, int cycles) {
   std::string work = base + (cycles > 1 ? "/debugloop" : "/debug");
   must({"rm", "-rf", work});
@@ -936,13 +1038,15 @@ bool run_rescue_case(const std::string &image, const std::string &base) {
 }  // namespace
 
 int main(int argc, char **argv) {
-  std::string image, work, fakeos = "tests/installer-media/fakeos.c";
+  std::string image, work, fakeos = "tests/installer-media/fakeos.c", kit, dtrace_src = "tests/dtrace-aarch64";
   std::vector<std::string> cases;
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];
     if (a == "--image" && i + 1 < argc) image = argv[++i];
     else if (a == "--work" && i + 1 < argc) work = argv[++i];
     else if (a == "--fakeos" && i + 1 < argc) fakeos = argv[++i];
+    else if (a == "--kit" && i + 1 < argc) kit = argv[++i];
+    else if (a == "--dtrace-src" && i + 1 < argc) dtrace_src = argv[++i];
     else if (a == "--arch" && i + 1 < argc) {
       std::string v = argv[++i];
       if (v == "aarch64") { g_arm = true; CODE = "/usr/share/AAVMF/AAVMF_CODE.fd"; VARS = "/usr/share/AAVMF/AAVMF_VARS.fd"; }
@@ -951,13 +1055,15 @@ int main(int argc, char **argv) {
     else cases.push_back(a);
   }
   if (image.empty() || work.empty() || cases.empty()) {
-    fprintf(stderr, "usage: acceptance --image IMAGE.img --work DIR [--fakeos fakeos.c] [--arch amd64|aarch64] arm-blank|blank|windows|toosmall|console|vt|brand|net|netfailover|debug|debugloop|rescue|all...\n");
+    fprintf(stderr, "usage: acceptance --image IMAGE.img --work DIR [--fakeos fakeos.c] [--arch amd64|aarch64] arm-blank|arm-dtrace|blank|windows|toosmall|console|vt|brand|net|netfailover|debug|debugloop|rescue|all...\n");
     return 64;
   }
   if (cases.size() == 1 && cases[0] == "all") cases = {"blank", "windows", "toosmall", "console", "vt", "brand", "net", "netfailover", "debug", "rescue"};
   if (image[0] != '/') image = std::string(getcwd(nullptr, 0)) + "/" + image;
   if (work[0] != '/') work = std::string(getcwd(nullptr, 0)) + "/" + work;
   if (fakeos[0] != '/') fakeos = std::string(getcwd(nullptr, 0)) + "/" + fakeos;
+  if (!kit.empty() && kit[0] != '/') kit = std::string(getcwd(nullptr, 0)) + "/" + kit;
+  if (dtrace_src[0] != '/') dtrace_src = std::string(getcwd(nullptr, 0)) + "/" + dtrace_src;
   must({"mkdir", "-p", work});
   g_log.open(work + "/acceptance.log", std::ios::app);
   bool all = true;
@@ -975,6 +1081,7 @@ int main(int argc, char **argv) {
     else if (c == "rescue") ok = run_rescue_case(image, work);
     else if (c == "console") ok = run_console_case(image, work, fakeos);
     else if (c == "arm-blank") ok = run_arm_install_case(image, work);
+    else if (c == "arm-dtrace") ok = run_arm_dtrace_case(image, work, kit, dtrace_src);
     else { fprintf(stderr, "unknown case %s\n", c.c_str()); return 64; }
     say("CASE " + c + ": " + (ok ? "PASS" : "FAIL"));
     all = all && ok;
