@@ -271,7 +271,7 @@ static void installed_games() {
   CHECK(rows.size() >= 6);   // the animations (type tool or animation) are not games
   std::set<std::string> ids;
   for (auto& r : rows) { ids.insert(r.id); CHECK(r.cached && r.category == "games" && !r.name.empty()); }
-  for (const char* g : {"shatter", "hordeshot", "rockdrift", "wyrm", "stackfall", "volley"}) CHECK(ids.count(g) == 1);
+  for (const char* g : {"shatter", "hordeshot", "rockdrift", "wyrm", "stackfall", "volley", "chompers"}) CHECK(ids.count(g) == 1);
   // not a terminal here: the command lists the games and succeeds
   CHECK(run_main({"daemonarchy-extensions", "games"}, env, "/nonexistent/daemonarchy-extensions") == 0);
   CHECK(run_main({"daemonarchy-extensions", "games"}, {{"DAEMONARCHY_GAMES_ROOT", "/nonexistent"}}, "/x") == 1);

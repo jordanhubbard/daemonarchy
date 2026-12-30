@@ -51,7 +51,7 @@ static void rules_file(const std::string& game) {
 
 static void scenes() {
   std::cout << "scenes\n";
-  for (const char* game : {"hordeshot", "rockdrift", "wyrm", "shatter", "stackfall", "volley"}) {
+  for (const char* game : {"hordeshot", "rockdrift", "wyrm", "shatter", "stackfall", "volley", "chompers"}) {
     LuaScene scene(std::string(ROOT) + "/" + game + "/game.lua");
     CHECK(scene.loaded());
     CHECK(scene.title.size() > 0);
@@ -81,7 +81,7 @@ static void trust_and_processes() {
   Registry registry(root);
   for (auto& r : registry.refused) std::cerr << "refused " << r.first << ": " << r.second << "\n";
   CHECK(registry.refused.empty());
-  CHECK(registry.plugins.size() == 7);
+  CHECK(registry.plugins.size() == 8);
   for (auto& kv : registry.plugins) {
     CHECK(kv.second.entry.size() > 4 && kv.second.entry.substr(kv.second.entry.size() - 4) == ".lua");
     Capabilities caps; caps.depth = "16"; caps.width = 100; caps.height = 40;
@@ -104,6 +104,7 @@ int main() {
   rules_file("shatter");
   rules_file("stackfall");
   rules_file("volley");
+  rules_file("chompers");
   scenes();
   trust_and_processes();
   std::cout << (failures ? "FAILED\n" : "games_test: all passed\n");

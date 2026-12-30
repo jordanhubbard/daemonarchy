@@ -1,0 +1,26 @@
+{
+  "api": "2.0",
+  "capabilities": [
+    "draw",
+    "input",
+    "audio"
+  ],
+  "description": "A maze chase after the 1980 original: four ghosts with their own targets, power pellets, a tunnel, fruit and levels.",
+  "entry": "game.lua",
+  "entry_sha256": "b9b9ae54798e8241add03b04b722a062a60007cfd48aa773efe5acc15ec8f93a",
+  "id": "chompers",
+  "limits": {
+    "cpu_seconds": 1800,
+    "fps": 30,
+    "frame_ms": 250,
+    "memory_mb": 192
+  },
+  "min_size": [
+    60,
+    24
+  ],
+  "name": "Chompers",
+  "schema": "daemonarchy/extension@1",
+  "type": "game",
+  "version": "2.0.0"
+}

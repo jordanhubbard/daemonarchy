@@ -127,6 +127,7 @@ and shade glyphs on the 16-colour vt(4) console.
 | Wyrm | Snake | queued turns, grow by one, level every ten pellets with a faster step, bonus pellet every fifth with decaying value |
 | Stackfall | Tetris (1984) | 10 x 20, 7-bag, gravity table by level, 40/100/300/1200 x (level+1), lock delay, ghost, hold, preview |
 | Volley | Pong (1972) | angle by hit position, every return faster, first to 11, a beatable machine, alternating serve |
+| Chompers | Pac-Man (1980) | a 19 x 21 maze of our own, four ghosts with their own targets (chase, ahead, mirrored, shy), scatter and chase schedule with turn-arounds, power pellets and the 200-1600 chain, eyes return to the house, tunnel, fruit at 70 and 170 dots, speeds up each level |
 
 Installer (second pull request): `daemonarchy-tui` (the interview's screens) gains `fx.h`: the logo arrives with a sweep of light
 (frames drawn on the pixel layer, a gradient from the 1.6.1 logo colours) and each new screen is reached by a transition (dissolve,
@@ -142,7 +143,7 @@ log; the result file is written when the job ends, a failure waits for a key. Pr
 `build/nix/world/comp_hand.bzl`). The acceptance tool has a `ui` case (screendump series kept for review) and `blank` checks
 that the install ran under the dashboard.
 
-Not yet done: a Pac-Man-style maze chase; the dashboard's disk and partition pane and hardware summary (the engine's events
+Not yet done: the dashboard's disk and partition pane and hardware summary (the engine's events
 do not carry them yet); transitions between the dashboard's own views; persisted high scores; the framebuffer backend has been
 compiled and unit-tested on FreeBSD but not run on a console. Limits: everything under "Done" was seen through `scene-preview` and `gfx-demo` (a rasteriser of
 the vt(4) cell grid, not a real console) and in unit tests; no game has been played on real hardware or on a QEMU console.

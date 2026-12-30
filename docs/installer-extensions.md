@@ -45,7 +45,7 @@ and title, mediated by the host and bounded; the installer's own windows can nev
 ## Games installed with the system
 
 `daemonarchy-games [ID]` (the same as `daemonarchy-extensions games [ID]`) lists and runs the games that come with the system under
-`/usr/local/share/daemonarchy-games` (`DAEMONARCHY_GAMES_ROOT` overrides the directory): Shatter, Hordeshot, Rockdrift, Wyrm, Stackfall and Volley,
+`/usr/local/share/daemonarchy-games` (`DAEMONARCHY_GAMES_ROOT` overrides the directory): Shatter, Hordeshot, Rockdrift, Wyrm, Stackfall, Volley and Chompers,
 sealed like any plugin (the registry still refuses an unlisted or altered file). There is no feed, no network and no preemption by the installer;
 `DAEMONARCHY_GAMES=off` turns it off. The games draw with the pixel layer ([visual-sdk.md](visual-sdk.md)), so they use the screen's full resolution and
 the console's 16 colours with shade glyphs for in-between colours.

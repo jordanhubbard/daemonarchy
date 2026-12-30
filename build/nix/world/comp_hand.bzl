@@ -5,6 +5,7 @@ _EFI = "boot"
 
 # The games of extensions/games and the entry file each one names in its manifest.
 _GAMES = {
+    "chompers": "game.lua",
     "fishtank": "fishtank.lua",
     "hordeshot": "game.lua",
     "rockdrift": "game.lua",
