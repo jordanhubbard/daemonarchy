@@ -189,7 +189,7 @@ typedef struct fasttrap_hash {
 #define	fasttrap_suword32	suword32
 #define	fasttrap_suword64	suword64
 
-#ifdef __amd64__
+#if defined(__amd64__) || defined(__aarch64__)
 #define	fasttrap_fulword	fuword64
 #define	fasttrap_sulword	suword64
 #else
