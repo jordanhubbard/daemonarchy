@@ -191,3 +191,5 @@ operator says so (they run the release tasks). Risks: (a) the supervisor's hang 
 farmd at most 4 times an hour; (c) a worker started by hand, not by rc.d, must be moved to the service first (`fleet rc-install`); (d) until the
 new farmd is on every worker, the registry client already copes (it probes endpoints directly), but the mesh heartbeat stays at ~94 s on workers
 that still run the old code, so their `dead` flags in each other's views will persist until they are updated.
+
+Rollout of the merged fix (farmd 1.7.25): [farmd-1-7-25-rollout-20261229.md](farmd-1-7-25-rollout-20261229.md).
