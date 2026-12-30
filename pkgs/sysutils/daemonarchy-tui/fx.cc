@@ -26,6 +26,11 @@ Caps detect(int out_fd, int cols, int rows, bool color) {
   const char *t = getenv("TERM");
   bool forced = mode && !strcmp(mode, "on");
   if (!forced && (!isatty(out_fd) || !t || !*t || !strcmp(t, "dumb"))) return c;
+  // A serial line is too slow for whole-screen frames (a transition is about 100 KB): its screens are drawn as they are.
+  if (!forced) {
+    const char *name = ttyname(out_fd);
+    if (name && (strstr(name, "/ttyu") || strstr(name, "/cuau") || strstr(name, "/ttyS") || strstr(name, "/ttyUSB") || strstr(name, "/ttyACM"))) return c;
+  }
   Capabilities caps = detect_for(environment(), true, "", cols, rows);   // the same negotiation as every SDK program
   if (!forced && (caps.plain || caps.depth == "none" || !caps.unicode || caps.reduced)) return c;
   c.depth = gfx::cell_depth(caps);
