@@ -5,22 +5,22 @@
     "input",
     "audio"
   ],
-  "description": "Brick breaking: a paddle, a ball and a wall to take apart.",
+  "description": "Brick breaking after the 1976 original: eight rows, speed-ups, a paddle that shrinks, shaded bricks and a glowing ball.",
   "entry": "game.lua",
-  "entry_sha256": "69efb61ac7f959ffd04e3c417295e983173cd14aab49654e2b47f3ae77759f18",
+  "entry_sha256": "48fa7941b9dac1916e49be8bf714cbe1d5f7a1abc685e7ecb3d5087eff90d597",
   "id": "shatter",
   "limits": {
     "cpu_seconds": 1800,
-    "fps": 20,
+    "fps": 30,
     "frame_ms": 250,
     "memory_mb": 192
   },
   "min_size": [
-    42,
+    60,
     24
   ],
   "name": "Shatter",
   "schema": "daemonarchy/extension@1",
   "type": "game",
-  "version": "1.0.0"
+  "version": "2.0.0"
 }

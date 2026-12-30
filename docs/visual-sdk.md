@@ -117,6 +117,32 @@ disks, packages or the network. `tests/visual-sdk.py` fails if a file under the
 package names installer internals. Scenes see only a `Context`: capabilities,
 colors, glyphs, audio and clock.
 
+## Pixel layer (API 2.1)
+
+`system/visual/gfx.hpp` (`davisual::gfx`) adds what the cell canvas could not do; design and evidence in
+[the roadmap](roadmap/ansi-ui-sdk.md). Games and animations draw on a `Surface` of RGBA pixels and a backend presents it.
+
+| Piece | What it is |
+| --- | --- |
+| `Surface` | clear, rect, frame, anti-aliased `line`/`disc`/`ring`/`polygon`/`polyline`/`round_rect`, linear/radial gradients, `blit` (opacity, flip), nearest/bilinear scaling, crop, fade, brightness, sprites from character rows, `TileMap` |
+| Colour | blending, lerp, additive light and brightness in linear light (half the light of white is sRGB 188, not 128); `hsv`; the vt16 and xterm256 palettes |
+| Text | Terminus 8x16 (the vt(4) font), whole-number scale, `smooth` (bilinear plus smoothstep, anti-aliased at any size), shadow and gradient text |
+| Quantise | `quantize(surface, palette, Dither::{None, Bayer4, Bayer8, FloydSteinberg})` |
+| Transitions | `transition(a, b, kind, t, seed)`: fade, wipes in four directions, dissolve, slides, iris, blinds, zoom; `apply_ease` names: out, in_out, smooth, cubic_*, back, bounce, elastic |
+| `Sparks` | sub-cell particles with gravity, additive glow and cooling colour |
+| Cells | `render_cells(surface, canvas, col, row, CellOptions)`: per cell the best (glyph, foreground, background) for a block of pixels. `Half` 1x2 px, `Quad` 2x4 px (square pixels; quadrants plus quarter-height blocks), `Braille` 2x4. At depth 16 or 8 the 25/50/75 percent shade glyphs are candidates, so a cell can show a blend of two palette colours. Output is ordinary `Canvas` cells, so `Screen` diffing, overlays and scenes work unchanged |
+| `rasterize` | what the vt(4) console would draw for a `Canvas` (8x16 cells, Terminus glyphs and block elements) as a `Surface`; for previews and screendump-style tests |
+| `Framebuffer` | FreeBSD vt(4) only: console tty, `FBIOGTYPE`, `KDSETMODE` graphics mode, mmap, 32 bits per pixel; restores text mode on destruction |
+| `write_png`, `hash` | frame snapshots |
+
+Lua scenes get `sdk.gfx` (`luagfx.cpp`): `sdk.gfx.new(w, h)` surfaces with the drawing methods above, `canvas:pixels(mode)`
+(the surface size that fills the canvas), `canvas:surface(s, col, row, mode)`, `sdk.gfx.transition`, `quantize`, `sparks`,
+`sprite`, `hsv`, `lerp`, `ease`. A surface is at most 1024x1024 and a scene may hold 8 Mpixel at once. `gfx-demo DIR` writes the
+showcase scene through every cell mode as PNG files.
+
+Measured evidence (`gfx-demo`, 80x25 console, 16 colours): without shade glyphs a gradient sky is four flat bands; with them it
+is a dithered ramp of about 20 steps, and the sun stays round. `//system/visual:gfx_test` and `luagfx_test` cover it.
+
 ## Environment
 
 `DAEMONARCHY_COLOR`, `NO_COLOR`, `DAEMONARCHY_GLYPHS`, `DAEMONARCHY_REDUCED_MOTION`,

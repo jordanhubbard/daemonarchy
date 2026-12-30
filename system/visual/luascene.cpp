@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-2-Clause
 #include "luascene.hpp"
+#include "luagfx.hpp"
 
 #include <sys/stat.h>
 
@@ -244,6 +245,35 @@ static int l_bar(lua_State* L) {
   Glyphs g(im->ctx ? im->ctx->glyphs.unicode : true);
   c->bar(static_cast<int>(x), static_cast<int>(y), static_cast<int>(std::min(w, 1000L)), frac, g, st, es);
   return 0;
+}
+static gfx::CellMode mode_arg(lua_State* L, int idx) {
+  std::string m = lua_isstring(L, idx) ? lua_tostring(L, idx) : "quad";
+  return m == "half" ? gfx::CellMode::Half : m == "braille" ? gfx::CellMode::Braille : gfx::CellMode::Quad;
+}
+// canvas:surface(s, col, row, mode, {shades = bool}): draw a pixel surface with its top-left at a cell, best fit per cell for the terminal.
+static int l_surface(lua_State* L) {
+  Canvas* c = check_canvas(L, 1);
+  gfx::Surface* s = luagfx::check_surface(L, 2);
+  long x = num(L, 3, "x"), y = num(L, 4, "y");
+  gfx::CellOptions o;
+  LuaScene::Impl* im = impl_of(L);
+  if (im->ctx) { o.depth = gfx::cell_depth(*im->ctx->caps); o.unicode = im->ctx->glyphs.unicode; }
+  o.mode = mode_arg(L, 5);
+  if (lua_istable(L, 6)) {
+    lua_getfield(L, 6, "shades");
+    if (!lua_isnil(L, -1)) o.shades = lua_toboolean(L, -1) != 0;
+    lua_pop(L, 1);
+  }
+  gfx::render_cells(*s, *c, static_cast<int>(x), static_cast<int>(y), o);
+  return 0;
+}
+// canvas:pixels(mode) -> width, height of the surface that exactly fills this canvas in that mode.
+static int l_pixels(lua_State* L) {
+  Canvas* c = check_canvas(L, 1);
+  gfx::CellMode m = mode_arg(L, 2);
+  lua_pushinteger(L, c->width * gfx::cell_pixels_w(m));
+  lua_pushinteger(L, c->height * gfx::cell_pixels_h(m));
+  return 2;
 }
 static int l_canvas_index(lua_State* L) {
   Canvas* c = check_canvas(L, 1);
@@ -503,6 +533,7 @@ LuaScene::LuaScene(const std::string& entry_path, LuaSceneConfig config, LuaLimi
   lua_newtable(L);
   set_fn(L, -1, "put", l_put); set_fn(L, -1, "fill", l_fill); set_fn(L, -1, "hline", l_hline); set_fn(L, -1, "vline", l_vline);
   set_fn(L, -1, "box", l_box); set_fn(L, -1, "bar", l_bar);
+  set_fn(L, -1, "surface", l_surface); set_fn(L, -1, "pixels", l_pixels);
   lua_setfield(L, -2, "methods");
   lua_pushcfunction(L, l_canvas_index);
   lua_setfield(L, -2, "__index");
@@ -543,6 +574,7 @@ LuaScene::LuaScene(const std::string& entry_path, LuaSceneConfig config, LuaLimi
   set_fn(L, -1, "hud", a_hud); set_fn(L, -1, "playfield", a_playfield); set_fn(L, -1, "frame", a_frame);
   set_fn(L, -1, "banner", a_banner); set_fn(L, -1, "footer", a_footer);
   lua_setfield(L, -2, "arcade");
+  luagfx::open(L, -1);
   lua_setfield(L, env, "sdk");
   impl_->env_ref = luaL_ref(L, LUA_REGISTRYINDEX);
 
@@ -594,6 +626,8 @@ LuaScene::LuaScene(const std::string& entry_path, LuaSceneConfig config, LuaLimi
     { fail("plugin rejected"); return; }
   }
 }
+
+std::string LuaScene::error_detail() const { return impl_ ? impl_->last_error : std::string(); }
 
 LuaScene::~LuaScene() {
   if (L_) lua_close(L_);

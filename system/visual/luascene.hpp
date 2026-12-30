@@ -37,6 +37,8 @@ class LuaScene : public Scene {
   LuaScene& operator=(const LuaScene&) = delete;
 
   bool loaded() const { return failure.empty(); }
+  // The Lua error behind `failure` (for diagnostics and tests; never shown to a plugin).
+  std::string error_detail() const;
   bool pixel() const { return pixel_; }
   void start(Context& ctx) override;
   void update(double dt, Context& ctx, const std::vector<std::string>& actions) override;
