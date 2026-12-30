@@ -127,7 +127,7 @@ function render(){var p=route(),m,root=$("view");root.textContent="";var f=S.fle
  var sum=(f||{}).summary||{},hs=sum.health||{};$("chips").textContent="";
  [[(sum.workers||0)+" nodes"],[(hs.live||0)+" live"],[(hs.polling||0)+" polling"],[(hs.stale||0)+" stale"],[(hs.unreachable||0)+" unreachable"],[(sum.running||0)+" running"],[(sum.queued||0)+" queued"]].forEach(function(c){$("chips").appendChild(h("span",{class:"chip",text:c[0]}));});
  $("conn").className="dot "+(S.conn==="live"?"live":S.conn==="down"?"bad":"");$("connt").textContent=S.conn==="live"?"live":S.conn==="down"?"reconnecting":"connecting";
- if(f&&f.title)document.title=f.title;
+ if(f&&f.title){document.title=f.title;$("ttl").textContent=f.title;}
  if(p==="/"||p==="")renderWorkers(root);else if(p==="/tasks")renderTasks(root);else if(p==="/builds")renderBuilds(root);
  else if((m=p.match(/^\/worker\/(.+)$/)))renderWorker(root,decodeURIComponent(m[1]));else if((m=p.match(/^\/build\/(.+)$/)))renderBuild(root,decodeURIComponent(m[1]));else renderWorkers(root);}
 function pollWorker(){var m=route().match(/^\/worker\/(.+)$/);if(!m)return;var name=decodeURIComponent(m[1]);
@@ -144,7 +144,7 @@ const char* ui_fleet_service_page() {
   static const std::string page = std::string(
       "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
       "<title>farm fleet</title><style>") + kCss +
-      "</style></head><body><header><h1>farm fleet</h1><nav><a id=\"nav-workers\" href=\"#/\">Workers</a><a id=\"nav-tasks\" href=\"#/tasks\">Tasks</a>"
+      "</style></head><body><header><h1 id=\"ttl\">farm fleet</h1><nav><a id=\"nav-workers\" href=\"#/\">Workers</a><a id=\"nav-tasks\" href=\"#/tasks\">Tasks</a>"
       "<a id=\"nav-builds\" href=\"#/builds\">Builds</a></nav><span id=\"chips\"></span><span class=\"sp\"></span>"
       "<span class=\"mut\"><span id=\"conn\" class=\"dot\"></span><span id=\"connt\">connecting</span></span><button id=\"themebtn\" title=\"light or dark\">theme</button></header>"
       "<main id=\"view\"></main><script>" + kJs + "</script></body></html>";

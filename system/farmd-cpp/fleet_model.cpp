@@ -243,7 +243,6 @@ bool FleetModel::on_hello(const std::string& node, const Json& data) {
   // Everything up to `last` is covered by the snapshot the caller takes next: replay on a reconnect starts there, not at "now" (which would lose what happens in between).
   if (w.seq < 0 && data.get("last").is_int()) w.seq = data.get("last").as_int();
   w.epoch = epoch;
-  if (data.get("version").is_string()) w.version = data.get("version").str();
   touch();
   return changed;
 }
