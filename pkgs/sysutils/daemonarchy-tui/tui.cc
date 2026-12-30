@@ -124,11 +124,28 @@ Terminal::Terminal(int in_fd, int out_fd, Options options) : in_(in_fd), out_(ou
   }
   if (rows_ <= 0) rows_ = getenv("LINES") ? std::max(10, atoi(getenv("LINES"))) : 24;
   if (cols_ <= 0) cols_ = getenv("COLUMNS") ? std::max(40, atoi(getenv("COLUMNS"))) : 80;
+  if (opt_.effects) fx_ = fx::detect(out_, cols_, rows_, opt_.color);
 }
 
 Terminal::~Terminal() { raw_off(); }
 
 void Terminal::put(const std::string &s) {
+  // A new screen (the clear that begin() starts with) is reached by a transition from the one shown, when the terminal can show one.
+  static const char NEW_SCREEN[] = "\x1b[?25l\x1b[H\x1b[2J";
+  bool fresh = s.compare(0, sizeof NEW_SCREEN - 1, NEW_SCREEN) == 0;
+  if (fresh && fx_.enabled && !screen_.empty()) {
+    try {
+      auto frames = fx::transition_frames(screen_, s, cols_, rows_, fx_);
+      frames.pop_back();   // the last is the screen itself, written below
+      fx::play(frames, [&](const std::string &f) { write_all(f); }, 1.0 / 30, opt_.sleep);
+    } catch (...) {}
+  }
+  if (fresh) screen_.clear();
+  if (fx_.enabled) { screen_ += s; if (screen_.size() > (1u << 20)) screen_.erase(0, screen_.size() - (1u << 19)); }
+  write_all(s);
+}
+
+void Terminal::write_all(const std::string &s) {
   size_t off = 0;
   while (off < s.size()) {
     ssize_t n = write(out_, s.data() + off, s.size() - off);
@@ -240,6 +257,20 @@ Terminal::Frame Terminal::begin(const std::string &prompt, int reserve, bool big
 }
 
 void Terminal::welcome(const std::string &tagline, const std::string &hint) {
+  if (fx_.enabled) {   // the logo arrives with a sweep of light, then the welcome screen dissolves in
+    try {
+      auto logo = read_logo(opt_.logo_path);
+      size_t w = 0;
+      for (auto &l : logo) w = std::max(w, (size_t)width_of(l));
+      if (!logo.empty() && (int)w <= cols_ - 2 && (int)logo.size() + 8 <= rows_) {
+        auto frames = fx::intro_frames(logo, cols_, rows_, fx_);
+        std::string all = "\x1b[?25l\x1b[H\x1b[2J";
+        for (auto &f : frames) all += f;
+        fx::play(frames, [&](const std::string &f) { write_all(f); }, 1.0 / 30, opt_.sleep);
+        screen_ = all;   // the "before" of the transition into the welcome screen
+      }
+    } catch (...) {}
+  }
   std::string saved = title_;
   title_.clear();
   Frame f = begin("", 4, true);

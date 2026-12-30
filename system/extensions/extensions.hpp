@@ -4,6 +4,7 @@
 //   daemonarchy-extensions menu [category]   list what is available and run what you choose (q leaves)
 //   daemonarchy-extensions run ID            run one extension that is already downloaded and verified
 //   daemonarchy-extensions list              what the feed offers and what is already downloaded
+//   daemonarchy-extensions games [ID]        play the games installed with the system (no feed, no network; also `daemonarchy-games`)
 //
 // Nothing is on the install media: the menu fetches the feed's signed, compressed index, checks its signature against the
 // public key the image pins for its package repository, and shows each extension's name, description, size, source and
@@ -52,6 +53,7 @@ class Feed {
 
 std::map<std::string, davisual::plugin::Plugin> cached_plugins(const Settings& s);
 
+
 struct Row {
   std::string id, name, description, category, type;
   Json entry;
@@ -62,6 +64,9 @@ struct Row {
 };
 // The rows the menu shows and a notice saying why the list may be short.
 std::vector<Row> catalog(const Feed& feed, Trace& trace, std::string* notice);
+// The games installed with the system (sealed plugins under DAEMONARCHY_GAMES_ROOT, default /usr/local/share/daemonarchy-games), as menu rows.
+std::string games_root(const std::map<std::string, std::string>& env);
+std::vector<Row> game_rows(const davisual::plugin::Registry& registry);
 
 class Menu : public davisual::Scene {
  public:

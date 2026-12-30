@@ -160,6 +160,25 @@ Plugin Feed::obtain(const Json& entry, Trace& trace) const {
   return it->second;
 }
 
+std::string games_root(const std::map<std::string, std::string>& env) {
+  auto it = env.find("DAEMONARCHY_GAMES_ROOT");
+  return it != env.end() && !it->second.empty() ? it->second : "/usr/local/share/daemonarchy-games";
+}
+
+std::vector<Row> game_rows(const davisual::plugin::Registry& registry) {
+  std::vector<Row> rows;
+  for (const auto& p : registry.list("game")) {
+    Row r;
+    r.id = p.id; r.name = p.name; r.description = p.description; r.category = "games"; r.type = p.type;
+    r.cached = true;
+    r.size = ""; r.unpacked = ""; r.source = "installed with the system"; r.network = "no network needed";
+    r.min_size = p.min_size;
+    r.capabilities = p.capabilities;
+    rows.push_back(r);
+  }
+  return rows;
+}
+
 std::map<std::string, Plugin> cached_plugins(const Settings& s) {
   std::string root = s.cache + "/installed";
   struct stat st;
@@ -483,15 +502,55 @@ int stop_message(const RunResult& r) {
   if (r.reason == "preempted") say("The installation needs your attention; extensions have stopped.");
   return 0;
 }
+
+// The games installed with the system: a menu of them (or one by id), each run in this terminal. No feed, no network, no installer.
+int play_games(const std::map<std::string, std::string>& env, const std::string& self, const std::string& which) {
+  using davisual::plugin::Registry;
+  std::string root = games_root(env);
+  Registry registry(root);
+  if (registry.plugins.empty()) { say("No games are installed in " + root + "."); return 1; }
+  Capabilities caps = detect(env, 1);
+  if (caps.plain || !isatty(0)) {   // nothing to draw on: say what there is
+    for (auto& kv : registry.plugins) say(kv.first + "\t" + kv.second.name + "\t" + kv.second.description);
+    return 0;
+  }
+  Settings settings = Settings::from_env(env);
+  Session session(env, settings, self);
+  Raw raw(0);
+  if (!which.empty()) {
+    auto it = registry.plugins.find(which);
+    if (it == registry.plugins.end()) { say("There is no game called " + which + "."); return 2; }
+    session.options.preempt = nullptr;
+    return stop_message(session.run_here(it->second));
+  }
+  session.options.preempt = nullptr;
+  auto rows = game_rows(registry);
+  std::string notice;
+  for (;;) {
+    Menu menu(rows, notice, "games");
+    RunOptions o = session.options;
+    o.fps = 15;
+    RunResult result = run_scene(menu, session.caps, std::cout, session.source, o);
+    if (result.reason != "done" || menu.chosen < 0) return 0;
+    const Row& row = rows[static_cast<size_t>(menu.chosen)];
+    RunResult played = session.run_here(registry.plugins.at(row.id));
+    notice = played.failure.empty() ? "" : row.name + " stopped: " + played.failure + ".";
+  }
+}
+
 }  // namespace
 
 int run_main(const std::vector<std::string>& args, const std::map<std::string, std::string>& env, const std::string& self) {
   std::string command = args.size() > 1 ? args[1] : "menu";
-  if (command != "menu" && command != "run" && command != "list") {
-    std::cerr << "usage: daemonarchy-extensions menu [category] | run ID | list\n";
+  if (command != "menu" && command != "run" && command != "list" && command != "games") {
+    std::cerr << "usage: daemonarchy-extensions menu [category] | run ID | list | games [ID]\n";
     return 2;
   }
   std::string argument = args.size() > 2 ? args[2] : "";
+  if (command == "games") {
+    if (getenv_or(env, "DAEMONARCHY_GAMES") == "off") { say("Games are turned off (DAEMONARCHY_GAMES=off)."); return 0; }
+    return play_games(env, self, argument);
+  }
   Settings settings = Settings::from_env(env);
   Feed feed(settings, env);
   Trace trace;

@@ -12,6 +12,7 @@
 #include <cstring>
 #include <cstdlib>
 #include <iostream>
+#include <set>
 #include <thread>
 
 #include "extensions.hpp"
@@ -257,8 +258,28 @@ static void sound() {
   close(rx);
 }
 
+// The games installed with the system: the sealed plugins of extensions/games, as menu rows and by id.
+static void installed_games() {
+  std::string root = tmpdir() + "/games";
+  CHECK(std::system(("cp -RL extensions/games " + root).c_str()) == 0);
+  std::map<std::string, std::string> env = {{"DAEMONARCHY_GAMES_ROOT", root}};
+  CHECK(games_root(env) == root);
+  CHECK(games_root({}) == "/usr/local/share/daemonarchy-games");
+  davisual::plugin::Registry registry(root);
+  CHECK(registry.refused.empty());
+  auto rows = game_rows(registry);
+  CHECK(rows.size() >= 6);   // the animations (type tool or animation) are not games
+  std::set<std::string> ids;
+  for (auto& r : rows) { ids.insert(r.id); CHECK(r.cached && r.category == "games" && !r.name.empty()); }
+  for (const char* g : {"shatter", "hordeshot", "rockdrift", "wyrm", "stackfall", "volley"}) CHECK(ids.count(g) == 1);
+  // not a terminal here: the command lists the games and succeeds
+  CHECK(run_main({"daemonarchy-extensions", "games"}, env, "/nonexistent/daemonarchy-extensions") == 0);
+  CHECK(run_main({"daemonarchy-extensions", "games"}, {{"DAEMONARCHY_GAMES_ROOT", "/nonexistent"}}, "/x") == 1);
+  CHECK(run_main({"daemonarchy-extensions", "games"}, {{"DAEMONARCHY_GAMES", "off"}}, "/x") == 0);
+}
+
 int main() {
-  RUN(tags); RUN(menu_flow); RUN(refusals); RUN(command_line); RUN(sound);
+  RUN(tags); RUN(installed_games); RUN(menu_flow); RUN(refusals); RUN(command_line); RUN(sound);
   std::cout << (failures ? "FAILED\n" : "extensions_test: all passed\n");
   return failures ? 1 : 0;
 }

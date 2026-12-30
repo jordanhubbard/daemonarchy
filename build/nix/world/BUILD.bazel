@@ -189,6 +189,7 @@ dist_set(
         "//build/nix/world:pkgs_sysutils_daemonarchy-install",
         "//build/nix/world:pkgs_sysutils_daemonarchy-pkg_dnix",
         "//build/nix/world:system_extensions",
+        "//build/nix/world:extensions_games",
         "//build/nix/world:system_gpu-report",
         "//build/nix/world:system_installer-ui",
         "//build/nix/world:system_visual",
