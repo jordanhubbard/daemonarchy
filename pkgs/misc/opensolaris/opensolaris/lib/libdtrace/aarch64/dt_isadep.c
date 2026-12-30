@@ -63,14 +63,110 @@ dt_pid_create_entry_probe(struct ps_prochandle *P, dtrace_hdl_t *dtp,
 	return (1);
 }
 
+/*
+ * Return probes. Every A64 instruction is four bytes and aligned, so the
+ * function's text is read as an array of instructions. A return site is
+ *	ret			any register, not the authenticated forms
+ *	b <label>		a tail call, label outside the function
+ *	b.cond, cbz, cbnz, tbz, tbnz <label>
+ *				a conditional tail call, label outside
+ * The kernel (fasttrap_return_common()) fires the probe for a branch only if
+ * the program counter after it is outside the function, so a branch that the
+ * scan takes for a tail call but that stays inside is harmless. Indirect
+ * branches (br) are not instrumented: they are mostly switch tables.
+ *
+ * Compilers keep jump tables and literal pools in .rodata, so the text of a
+ * function is instructions only; a function that has data in its text can show
+ * a word that looks like a ret, and the probe would then overwrite data.
+ */
+#define	DT_OP_RET_MASK		0xfffffc1fU
+#define	DT_OP_RET_REG		0xd65f0000U
+#define	DT_OP_B_MASK		0xfc000000U
+#define	DT_OP_B			0x14000000U
+#define	DT_OP_BCOND_MASK	0xff000000U
+#define	DT_OP_BCOND		0x54000000U
+#define	DT_OP_CBZ_MASK		0x7e000000U
+#define	DT_OP_CBZ		0x34000000U
+#define	DT_OP_TBZ_MASK		0x7e000000U
+#define	DT_OP_TBZ		0x36000000U
+
+static int64_t
+dt_sext(uint32_t val, int bits)
+{
+
+	return ((int64_t)((uint64_t)val << (64 - bits)) >> (64 - bits));
+}
+
+/*ARGSUSED*/
 int
 dt_pid_create_return_probe(struct ps_prochandle *P, dtrace_hdl_t *dtp,
     fasttrap_probe_spec_t *ftp, const GElf_Sym *symp, uint64_t *stret)
 {
+	uint32_t *text;
+	size_t i, ninstr;
+	int64_t target;
+	uint32_t insn;
+	int isbranch;
 
-	dt_dprintf("%s: unimplemented\n", __func__);
+	if ((symp->st_size & 3) != 0 || (symp->st_value & 3) != 0)
+		return (0);
 
-	return (DT_PROC_ERR);
+	if ((text = calloc(1, symp->st_size + sizeof (uint32_t))) == NULL) {
+		dt_dprintf("mr sparkle: malloc() failed\n");
+		return (DT_PROC_ERR);
+	}
+
+	if (Pread(P, text, symp->st_size, symp->st_value) != symp->st_size) {
+		dt_dprintf("mr sparkle: Pread() failed\n");
+		free(text);
+		return (DT_PROC_ERR);
+	}
+
+	ftp->ftps_type = DTFTP_RETURN;
+	ftp->ftps_pc = (uintptr_t)symp->st_value;
+	ftp->ftps_size = (size_t)symp->st_size;
+	ftp->ftps_noffs = 0;
+
+	ninstr = symp->st_size / sizeof (uint32_t);
+	for (i = 0; i < ninstr; i++) {
+		insn = text[i];
+		isbranch = 1;
+		target = 0;
+
+		if ((insn & DT_OP_RET_MASK) == DT_OP_RET_REG) {
+			dt_dprintf("return at offset %zx\n", i * 4);
+			ftp->ftps_offs[ftp->ftps_noffs++] = i * 4;
+			continue;
+		}
+
+		if ((insn & DT_OP_B_MASK) == DT_OP_B)
+			target = (int64_t)i + dt_sext(insn & 0x3ffffff, 26);
+		else if ((insn & DT_OP_BCOND_MASK) == DT_OP_BCOND)
+			target = (int64_t)i + dt_sext((insn >> 5) & 0x7ffff, 19);
+		else if ((insn & DT_OP_CBZ_MASK) == DT_OP_CBZ)
+			target = (int64_t)i + dt_sext((insn >> 5) & 0x7ffff, 19);
+		else if ((insn & DT_OP_TBZ_MASK) == DT_OP_TBZ)
+			target = (int64_t)i + dt_sext((insn >> 5) & 0x3fff, 14);
+		else
+			isbranch = 0;
+
+		/* A branch whose destination is outside the function. */
+		if (isbranch && (target < 0 || target >= (int64_t)ninstr)) {
+			dt_dprintf("tail branch at offset %zx\n", i * 4);
+			ftp->ftps_offs[ftp->ftps_noffs++] = i * 4;
+		}
+	}
+
+	free(text);
+	if (ftp->ftps_noffs > 0) {
+		if (ioctl(dtp->dt_ftfd, FASTTRAPIOC_MAKEPROBE, ftp) != 0) {
+			dt_dprintf("fasttrap probe creation ioctl failed: %s\n",
+			    strerror(errno));
+			return (dt_set_errno(dtp, errno));
+		}
+	}
+
+	return (ftp->ftps_noffs);
 }
 
 /*ARGSUSED*/

@@ -796,6 +796,7 @@ dt_symtab_lookup(Elf_Data *data_sym, int start, int end, uintptr_t addr,
 #if defined(__aarch64__)
 #define	DT_OP_NOP		0xd503201f
 #define	DT_OP_RET		0xd65f03c0
+#define	DT_OP_MOV_X0_0		0xd2800000	/* mov x0, #0 */
 #define	DT_OP_CALL26		0x94000000
 #define	DT_OP_JUMP26		0x14000000
 #define	DT_REL_NONE		R_AARCH64_NONE
@@ -829,7 +830,8 @@ dt_modtext(dtrace_hdl_t *dtp, char *p, int isenabled, GElf_Rela *rela,
 	 * invocation. Check to see if the present instruction sequence matches
 	 * the one we would install below.
 	 */
-	if (ip[0] == DT_OP_NOP || ip[0] == DT_OP_RET)
+	if (ip[0] == DT_OP_NOP || ip[0] == DT_OP_RET ||
+	    ip[0] == DT_OP_MOV_X0_0)
 		return (0);
 
 	/*
@@ -843,14 +845,14 @@ dt_modtext(dtrace_hdl_t *dtp, char *p, int isenabled, GElf_Rela *rela,
 	}
 
 	/*
-	 * On arm64, we do not have to differentiate between regular probes and
-	 * is-enabled probes.  Both cases are encoded as a regular branch for
-	 * non-tail call locations, and a jump for tail call locations.  Calls
-	 * are to be converted into a no-op whereas jumps should become a
-	 * return.
+	 * A probe site is a call (or, for a tail call, a jump). A call becomes
+	 * a no-op and a jump becomes a return. An is-enabled site is also a
+	 * call, but its caller tests the result in x0, so it has to clear x0
+	 * instead: the fasttrap provider sets x0 to 1 when a consumer has
+	 * enabled the probe.
 	 */
 	if (ip[0] == DT_OP_CALL26)
-		ip[0] = DT_OP_NOP;
+		ip[0] = isenabled ? DT_OP_MOV_X0_0 : DT_OP_NOP;
 	else
 		ip[0] = DT_OP_RET;
 
