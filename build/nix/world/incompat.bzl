@@ -264,6 +264,7 @@ INCOMPATIBLE = {
         "pkgs_security_mac_veriexec_sha384",
         "pkgs_security_mac_veriexec_sha512",
         "pkgs_security_rndtest",
+        "pkgs_sysutils_dtrace-kmod_fasttrap",
         "pkgs_sysutils_dtrace-kmod_systrace_linux",
         "pkgs_sysutils_dtrace-kmod_systrace_linux32",
         "usr.sbin_apm",
