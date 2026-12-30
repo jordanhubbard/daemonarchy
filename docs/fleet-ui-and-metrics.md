@@ -1,16 +1,16 @@
 # The fleet web page and farm metrics
 
-One page shows the whole farm: every worker's load and every running or queued job. Every farmd also exports Prometheus metrics, and a small scraper records them over time. This is the observability (o13y) side of [the farm](farm-usage.md); details are in [farm-service](roadmap/farm-service.md#fleet-web-ui-as-a-lan-service) and [farm-mesh](roadmap/farm-mesh.md#observability-v1metrics).
+The fleet page is a small service, `farmd-fleet`, that **subscribes** to the farm. Workers push their state as events ([the event stream](roadmap/farm-service.md#event-stream-get-v1events)); the service follows the dynamic registry, keeps a live model and serves it read-only. It does not poll workers (except a farmd that has no stream yet), read files or tunnel. Every farmd also exports Prometheus metrics, and a small scraper records them over time. This is the observability (o13y) side of [the farm](farm-usage.md); the principles are in [farm-service](roadmap/farm-service.md#design-principles).
 
 ## Prerequisites
 
 - `farmd-fleet` (built from `//system/farmd-cpp:farmd-fleet`) or `farmctl`, and one or more reachable farmd nodes (see [the farm guide](farm-usage.md)).
-- A registry file (`--registry FILE`, JSON or Lua, or `~/.config/farmctl/fleet.json`) or a farm config as used by `farmctl farm`.
+- A registry file (`--registry FILE`, JSON or Lua; default `~/.config/farmctl/fleet.json`, which `farmctl fleet join`, `leave` and `discover` maintain). No farm config is read.
 - `farmctl scrape` (part of `farmctl`; no other tool is needed).
 
 ## The fleet service (`farmd-fleet`)
 
-`farmd-fleet` is a small service that **subscribes** to the farm instead of polling files. It follows the dynamic fleet registry (`~/.config/farmctl/fleet.json` or `--registry FILE`, JSON or Lua, re-read when it changes) and the mesh membership (alive members the registry does not list are added, dead ones leave), opens `GET /v1/events` (Server-Sent Events, [the contract](roadmap/farm-service.md), section "Event stream") on every node and keeps an in-memory model of workers, tasks and builds. A node that disconnects is reconnected with backoff and replayed from the last sequence it applied (`after=SEQ`); a `stream.gap`, a restarted farmd (new `epoch`) or a reconnect takes a fresh snapshot (`/v1/status`, `/v1/tasks`). A farmd that predates the stream (its `/v1/events` answers plain JSON) is polled every `--poll` seconds and is marked `polling` on the page. There are no ssh tunnels and no file reads.
+`farmd-fleet` is a small service that **subscribes** to the farm instead of polling files. It follows the dynamic fleet registry (`~/.config/farmctl/fleet.json` or `--registry FILE`, JSON or Lua, re-read within seconds of a change: a worker that joins, leaves or moves to another endpoint appears, disappears or follows without a restart; the registry is the authority for the endpoints it lists) and the mesh membership (alive members the registry does not list are added, dead ones leave), opens `GET /v1/events` (Server-Sent Events, [the contract](roadmap/farm-service.md), section "Event stream") on every node and keeps an in-memory model of workers, tasks and builds. A node that disconnects is reconnected with backoff and replayed from the last sequence it applied (`after=SEQ`); a `stream.gap`, a restarted farmd (new `epoch`) or a reconnect takes a fresh snapshot (`/v1/status`, `/v1/tasks`). Whether a node has the stream is decided by its answer: a farmd that serves `events-sse` (see `GET /v1/capabilities`) answers `Accept: text/event-stream` with SSE; one that predates it answers plain JSON, is polled every `--poll` seconds and is marked `polling` on the page. There are no ssh tunnels and no file reads.
 
 ```sh
 farmd-fleet --listen 127.0.0.1:8099                                  # registry ~/.config/farmctl/fleet.json
@@ -41,9 +41,9 @@ Body keys, all optional and merged into what was sent before: `state` (`running`
 
 The service's own Prometheus text is at `/metrics`: `farmd_fleet_workers{health=}`, `farmd_fleet_tasks{state=}`, `farmd_fleet_builds`, counters for events, duplicate and malformed events, stream reconnects, resyncs, gaps and snapshots, `farmd_fleet_sse_clients`.
 
-### The previous page
+### The earlier page
 
-`farmctl fleet serve` and `farmctl fleet monitor` (polling every worker and reading a farm config and progress snapshot files) are still present and unchanged until `farmd-fleet` has replaced them on the hosts that run them; they are then removed. The per-farmd page `/ui` is unaffected.
+`farmctl fleet monitor` and `fleet serve` (a page that polled every worker over ssh tunnels and read a farm config and progress snapshot files) are superseded by this service and are being removed; the per-farmd page `/ui` is unaffected. Its `--cache-url` panel (the shared Bazel cache's disk and S3-tier use) is not part of the service: the cache serves its own `/metrics` and `/status`.
 
 ## Metrics
 
