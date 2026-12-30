@@ -80,5 +80,5 @@ def loader_objs(entries, _unused = "", hdrs = []):
 
 def vers_cmd(machine):
     """The command that writes vers.c (stand/loader.mk newvers.sh -r, the string names the machine)."""
-    return "/usr/bin/awk -F: '/^[0-9]\\.[0-9]+:/ { split($$1, v, \".\"); printf \"char bootprog_info[] = \\\"FreeBSD/" + machine + " EFI loader, Revision %s\\\\n\\\";\\nunsigned bootprog_rev = %d * 1000 + %d;\\n\", $$1, v[1], v[2]; exit }' $< > $@"
+    return "/usr/bin/awk -F: '/^[0-9]\\.[0-9]+:/ { split($$1, v, \".\"); printf \"char bootprog_info[] = \\\"Daemonarchy/" + machine + " EFI loader, Revision %s\\\\n\\\";\\nunsigned bootprog_rev = %d * 1000 + %d;\\n\", $$1, v[1], v[2]; exit }' $< > $@"
 
