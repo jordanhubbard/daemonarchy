@@ -51,6 +51,7 @@ Published release identity is retained separately in
 - [1.7 plan: installer medium (amd64 UEFI)](roadmap/installer-media.md)
 - [Porting the rest of the 1.6.x installer to 1.7: inventory, dispositions and work slices](roadmap/installer-port-inventory-20261227.md)
 - [1.7 plan: hardware trial matrix (the 1.6.1 trials and unreleased 1.7 status)](roadmap/release-1.7-hardware-trial-matrix.md)
+- [1.7 plan: x86 GPIO pin interrupts (`gpio_intr`, ACPI `GpioInt`, `amdgpio`, and Intel follow-on)](roadmap/x86-gpio-interrupts.md)
 - [Release provenance audit: are `base` and `desktop` built from monorepo sources on the farm? (2026-12-26)](roadmap/release-provenance-audit-20261226.md)
 - [Release toolchain: what is built by the worker's compiler (stage 0), and what is not (2026-12-27)](roadmap/release-toolchain-stage0-20261227.md)
 - [Apple T2 Linux driver: hardware trial results, 2026-12-27](roadmap/t2-hardware-trials-20261227.md)

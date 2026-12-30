@@ -33,6 +33,7 @@
 #include <sys/limits.h>
 #include <sys/malloc.h>
 #include <sys/module.h>
+#include <sys/gpio.h>
 
 #if defined(__i386__) || defined(__amd64__)
 #include <machine/pci_cfgreg.h>
@@ -45,6 +46,9 @@
 #include <contrib/dev/acpica/include/accommon.h>
 
 #include <dev/acpica/acpivar.h>
+#if defined(__amd64__)
+#include <x86/gpio_intr.h>
+#endif
 
 #ifdef INTRNG
 #include "acpi_bus_if.h"
@@ -188,6 +192,87 @@ acpi_config_intr(device_t dev, ACPI_RESOURCE *res)
 	INTR_TRIGGER_EDGE : INTR_TRIGGER_LEVEL, (pol == ACPI_ACTIVE_HIGH) ?
 	INTR_POLARITY_HIGH : INTR_POLARITY_LOW);
 }
+
+/*
+ * Convert a GpioInt or GpioIo resource to GPIO_PIN_* and GPIO_INTR_* flags.
+ */
+uint32_t
+acpi_gpio_convflags(ACPI_RESOURCE_GPIO *gpio_res)
+{
+	uint32_t flags = 0;
+
+	/* Figure out pin flags */
+	if (gpio_res->ConnectionType == ACPI_RESOURCE_GPIO_TYPE_INT) {
+		switch (gpio_res->Polarity) {
+		case ACPI_ACTIVE_HIGH:
+			flags = gpio_res->Triggering == ACPI_LEVEL_SENSITIVE ?
+			    GPIO_INTR_LEVEL_HIGH : GPIO_INTR_EDGE_RISING;
+			break;
+		case ACPI_ACTIVE_LOW:
+			flags = gpio_res->Triggering == ACPI_LEVEL_SENSITIVE ?
+			    GPIO_INTR_LEVEL_LOW : GPIO_INTR_EDGE_FALLING;
+			break;
+		case ACPI_ACTIVE_BOTH:
+			flags = GPIO_INTR_EDGE_BOTH;
+			break;
+		}
+
+		flags |= GPIO_PIN_INPUT;
+#ifdef NOT_YET
+		/* This is not currently implemented. */
+		if (gpio_res->Shareable == ACPI_SHARED)
+			flags |= GPIO_INTR_SHAREABLE;
+#endif
+	}
+	if (gpio_res->ConnectionType == ACPI_RESOURCE_GPIO_TYPE_IO) {
+		switch (gpio_res->IoRestriction) {
+		case ACPI_IO_RESTRICT_INPUT:
+			flags |= GPIO_PIN_INPUT;
+			break;
+		case ACPI_IO_RESTRICT_OUTPUT:
+			flags |= GPIO_PIN_OUTPUT;
+			break;
+		}
+	}
+
+	switch (gpio_res->PinConfig) {
+	case ACPI_PIN_CONFIG_PULLUP:
+		flags |= GPIO_PIN_PULLUP;
+		break;
+	case ACPI_PIN_CONFIG_PULLDOWN:
+		flags |= GPIO_PIN_PULLDOWN;
+		break;
+	}
+
+	return (flags);
+}
+
+#if defined(__amd64__)
+/*
+ * Map the first pin of a GpioInt resource, for a device whose interrupt
+ * line is wired to a GPIO pin, to an IRQ.  The pin's trigger mode is set
+ * from the resource.  The GPIO controller must be attached.
+ */
+int
+acpi_map_gpioint(ACPI_RESOURCE_GPIO *gpio, u_int *irq)
+{
+	ACPI_HANDLE handle;
+	device_t ctlr;
+
+	if (gpio->ConnectionType != ACPI_RESOURCE_GPIO_TYPE_INT ||
+	    gpio->PinTableLength == 0 || gpio->ResourceSource.StringPtr == NULL)
+		return (EINVAL);
+	if (ACPI_FAILURE(AcpiGetHandle(ACPI_ROOT_OBJECT,
+	    gpio->ResourceSource.StringPtr, &handle)))
+		return (ENOENT);
+	ctlr = acpi_get_device(handle);
+	if (ctlr == NULL || !device_is_attached(ctlr))
+		return (ENXIO);
+
+	return (gpio_intr_map(ctlr, gpio->PinTable[0],
+	    acpi_gpio_convflags(gpio), irq));
+}
+#endif
 
 #ifdef INTRNG
 int

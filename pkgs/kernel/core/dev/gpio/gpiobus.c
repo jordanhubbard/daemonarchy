@@ -41,6 +41,10 @@
 
 #include <dev/gpio/gpiobusvar.h>
 #include <dev/gpio/gpiobus_internal.h>
+#ifdef __amd64__
+#include <machine/atomic.h>
+#include <x86/gpio_intr.h>
+#endif
 
 #include "gpiobus_if.h"
 
@@ -117,6 +121,81 @@ gpio_alloc_intr_resource(device_t consumer_dev, int rid, u_int alloc_flags,
 		return (NULL);
 	}
 	return (res);
+}
+#elif defined(__amd64__)
+struct resource *
+gpio_alloc_intr_resource(device_t consumer_dev, int rid, u_int alloc_flags,
+    gpio_pin_t pin, uint32_t intr_mode)
+{
+	u_int irq;
+
+	if (pin == NULL || pin->dev == NULL ||
+	    !gpiobus_ready(GPIO_GET_BUS(pin->dev)))
+		return (NULL);
+	if (intr_mode == GPIO_INTR_CONFORM)
+		intr_mode = pin->flags;
+	if (gpio_intr_map(pin->dev, pin->pin, intr_mode, &irq) != 0)
+		return (NULL);
+	return (bus_alloc_resource(consumer_dev, SYS_RES_IRQ, rid, irq, irq, 1,
+	    alloc_flags));
+}
+
+static void
+gpiobus_intr_enable(device_t dev, u_int pin)
+{
+	(void)GPIO_PIN_INTR_ENABLE(dev, pin);
+}
+
+static void
+gpiobus_intr_disable(device_t dev, u_int pin)
+{
+	(void)GPIO_PIN_INTR_DISABLE(dev, pin);
+}
+
+static void
+gpiobus_intr_mask(device_t dev, u_int pin)
+{
+	(void)GPIO_PIN_INTR_MASK(dev, pin);
+}
+
+static void
+gpiobus_intr_unmask(device_t dev, u_int pin)
+{
+	(void)GPIO_PIN_INTR_UNMASK(dev, pin);
+}
+
+static void
+gpiobus_intr_eoi(device_t dev, u_int pin)
+{
+	(void)GPIO_PIN_INTR_EOI(dev, pin);
+}
+
+static int
+gpiobus_intr_config(device_t dev, u_int pin, uint32_t mode)
+{
+	return (GPIO_PIN_INTR_CONFIG(dev, pin, mode));
+}
+
+static const struct gpio_intr_ops gpiobus_intr_ops = {
+	.gio_enable = gpiobus_intr_enable,
+	.gio_disable = gpiobus_intr_disable,
+	.gio_mask = gpiobus_intr_mask,
+	.gio_unmask = gpiobus_intr_unmask,
+	.gio_eoi = gpiobus_intr_eoi,
+	.gio_config = gpiobus_intr_config,
+};
+
+bool
+gpiobus_intr_dispatch(device_t bus, uint32_t pin)
+{
+	struct gpiobus_softc *sc;
+	struct gpio_intr_ctlr *gc;
+
+	if (bus == NULL || !gpiobus_ready(bus) ||
+	    (sc = device_get_softc(bus)) == NULL)
+		return (false);
+	gc = atomic_load_ptr(&sc->sc_intr_ctlr);
+	return (gc != NULL && gpio_intr_dispatch(gc, pin));
 }
 #else
 struct resource *
@@ -686,6 +765,14 @@ gpiobus_attach(device_t dev)
 	if (err != 0)
 		return (gpiobus_attach_failed(dev, err));
 	sc = GPIOBUS_SOFTC(dev);
+#ifdef __amd64__
+	/*
+	 * Mapping a pin fails if the controller does not implement the
+	 * pin_intr_* methods.
+	 */
+	atomic_store_ptr(&sc->sc_intr_ctlr, gpio_intr_register(sc->sc_dev,
+	    sc->sc_npins, &gpiobus_intr_ops));
+#endif
 	if (!sc->sc_deferred_provider) {
 		bus_identify_children(dev);
 		bus_enumerate_hinted_children(dev);
@@ -712,8 +799,22 @@ gpiobus_detach(device_t dev)
 		goto retained;
 	}
 	/* Child callbacks and devfs still need the lock, pins and rman here. */
-	if ((err = bus_generic_detach(dev)) != 0)
+	if ((err = bus_detach_children(dev)) != 0)
 		goto retained;
+#ifdef __amd64__
+	/*
+	 * Devices outside the bus (e.g. I2C HID devices) may still hold
+	 * handlers on our pin IRQs; they must release them before detach.
+	 */
+	if (sc->sc_intr_ctlr != NULL) {
+		err = gpio_intr_deregister(sc->sc_intr_ctlr);
+		if (err != 0) {
+			bus_attach_children(dev);
+			goto retained;
+		}
+		atomic_store_ptr(&sc->sc_intr_ctlr, NULL);
+	}
+#endif
 	if ((err = device_delete_children(dev)) != 0)
 		goto retained;
 	if (sc->sc_deferred_provider && sc->sc_pins != NULL) {
@@ -760,9 +861,17 @@ gpiobus_suspend(device_t dev)
 static int
 gpiobus_resume(device_t dev)
 {
+#ifdef __amd64__
+	struct gpiobus_softc *sc;
+#endif
 
 	if (!gpiobus_ready(dev))
 		return (ENXIO);
+#ifdef __amd64__
+	sc = GPIOBUS_SOFTC(dev);
+	if (sc->sc_intr_ctlr != NULL)
+		gpio_intr_restore(sc->sc_intr_ctlr);
+#endif
 	return (bus_generic_resume(dev));
 }
 

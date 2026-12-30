@@ -1980,3 +1980,19 @@ remains open; report files do not establish a passing gate.
   - [x] Matching artifact identities, symbol closure and guest boot with writable root and all staged modules loaded.
   - [x] Physical kernel/root identity, native graphics and rendered desktop client; the desktop session used authenticated SSH/ConsoleKit after observing the SDDM greeter.
 - **Lifecycle:** The work-record command failed on existing BOOT-001 prerequisite syntax; no lifecycle receipt was synthesized.
+
+### [ ] GPIO-INTR-001 — Adopt and harden x86 GPIO pin interrupts for Daemonarchy 1.7
+
+- **Priority:** P2
+- **Owner:** kernel
+- **Direction:** Adopt ShengYi Hung's (`@aokblast`) x86 secondary-PIC GPIO interrupt architecture (FreeBSD D63444–D63447) into the 1.7 monorepo with concurrency, level-triggered EOI, PIC resume-ordering, `amdgpio` attach/spin-lock, and ACPI `GpioInt` fixes; feed the fixes back upstream; and deploy across AMD (`AMDI0030`/`AMD0030`) and Intel (`intelgpio`, including Arrow Lake-S PCH for the MSI Raider 18 HX polling touchpad) x86 laptops. See [x86-gpio-interrupts.md](x86-gpio-interrupts.md).
+- **Depends on:** MONO-001
+- **Completion prerequisites:** none
+- **Implementation:**
+  - [x] Import and harden x86 `gpio_intr` secondary PIC, ACPI `acpi_map_gpioint()` / `acpi_iicbus` wiring, `gpiobus` `pin_intr_*` methods (preserving `gpiobus_quarantine()`), and `amdgpio` interrupt demux + early attach pass.
+  - [ ] Build and verify native FreeBSD `amd64` and `arm64` kernel and kmod targets (`kernel_amd64`, `kplan_check_amd64`, `kplan_check_arm64`, `amdgpio`, `gpiobus`, `gpioaei`, `iicbus`) on a FreeBSD farm worker, plus KVM `WITNESS`/`INVARIANTS` boot check.
+  - [ ] Enable early preloading of `gpiobus` / `amdgpio` in 1.7 `amd64` installer and installed `loader.conf` after AMD hardware trial (`AMDI0030`, `iichid` interrupt mode, suspend/resume, and `kldunload` `EBUSY` check).
+  - [ ] Phase 2: implement `gpio_pin_intr_*` and `EARLY_DRIVER_MODULE` on `intelgpio` (`adlngpio`, `tglhgpio`) and add Arrow Lake-S PCH support to move the MSI Raider 18 HX `ELAN 04F3:31FD` touchpad off polling mode.
+- **Evidence:**
+  - [ ] Native FreeBSD `amd64` + `arm64` Bazel kernel/kmod builds and KVM `WITNESS` boot pass.
+  - [ ] Physical AMD (`AMDI0030`) and Intel (MSI Raider 18 HX) interrupt-driven `iichid` hardware trial receipts.
