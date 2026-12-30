@@ -156,6 +156,7 @@ class RealEnv : public Env {
     Json labels = Json::object();
     labels[lk] = lv;
     for (const auto& kv : extra) labels[kv.first] = kv.second;
+    if (!build_label.empty()) labels["build"] = build_label;
     spec["labels"] = labels;
     if (priority != 0) spec["priority"] = static_cast<long long>(priority);
     Reply r = FarmClient(w.farmd, "", 30).submit(spec, key);
