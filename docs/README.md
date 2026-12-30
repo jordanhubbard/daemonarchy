@@ -42,6 +42,7 @@ Published release identity is retained separately in
 - [1.7 plan: release engineering on Bazel and Nix, and incremental builds](roadmap/releng-bazel-nix-plan.md)
 - [1.7 plan: Docker and the Linuxulator, a gap analysis](roadmap/docker-gap-analysis.md)
 - [5BSD evaluation for 1.7 (draft)](roadmap/5bsd-evaluation.md)
+- [Linux emulation: 5BSD compared with Daemonarchy](roadmap/linux-emulation-5bsd-comparison.md)
 - [Literate AI 1.6.0 controller adoption](roadmap/literate-ai-1.6-upgrade.md)
 - [1.7 plan: arm64 port baseline of a real Raspberry Pi 5 and the gap to the monorepo](roadmap/arm64-port-status-20261227.md)
 - [Build environment policy: what comes from the monorepo, what from the host (2026-12-28)](roadmap/build-environment-policy-20261228.md)

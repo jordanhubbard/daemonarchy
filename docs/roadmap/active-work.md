@@ -553,6 +553,7 @@ lifecycle authority.
   - [ ] BUILD-002: incremental builds are first class. See the same plan; nothing is implemented.
   - [ ] CACHE-001: first-class package cache services with mDNS discovery for peer-to-peer package content caching on local networks. A design is in [the package cache design](package-cache-design.md); phase 1 (a verified peer-fetch library with tests) is implemented; discovery, serving and installer wiring are not.
   - [x] 5BSD-001: thorough investigation of [5BSD](https://github.com/5BSD) security and SDK, with a recommendation on integrating them into 1.7. The recommendation in [the 5BSD evaluation](5bsd-evaluation.md) was accepted by the operator on 2026-12-17 (no module was built or run).
+  - [ ] 5BSD-002: source comparison of 5BSD's Linux emulation with ours, [recorded here](linux-emulation-5bsd-comparison.md). Open: a `linux64` Bazel module (P0), then importing the 5BSD capabilities listed there, each built on an amd64 farm worker and booted in QEMU.
 - **Evidence:** none yet.
 
 - **Status (2026-12-24):** Paths named above that are no longer on main: `tests/make-pkg-shims.sh` removed in #1157. The `overlay-1.7/usr/sbin/pkg` prototype and `scripts/gen-pkg-names.py` were removed in #1157 in favour of the C++ dnix `pkg` shim, and `tools/mkviews/mkviews.lua` was replaced by C++ `//tools/mkviews:mkviews` in the same PR. poudriere, `pkg(8)` and `make` are not build tools in 1.7. State of the goals: [release-1.7.0.md](release-1.7.0.md#status-on-main-2026-12-24).
