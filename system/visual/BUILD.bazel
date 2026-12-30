@@ -11,11 +11,16 @@ cc_library(
     srcs = [
         "base.cpp",
         "canvas.cpp",
+        "gfx.cpp",
+        "gfx_cells.cpp",
+        "gfx_fb.cpp",
+        "gfx_raster.cpp",
+        "gfx_text.cpp",
         "io.cpp",
         "motion.cpp",
         "scene.cpp",
     ],
-    hdrs = ["davisual.hpp"],
+    hdrs = ["davisual.hpp", "gfx.hpp"],
     copts = COPTS,
     linkopts = ["-lpthread"] + select({
         "@platforms//os:freebsd": ["-lc++", "-lm"],
@@ -30,11 +35,28 @@ cc_test(
     deps = [":davisual", "//sdk/visual:sample_hello"],
 )
 
+# The pixel layer (gfx.hpp): surface, text, dithering, transitions, terminal-cell and framebuffer backends.
+cc_test(
+    name = "gfx_test",
+    srcs = ["gfx_test.cpp"],
+    copts = COPTS,
+    deps = [":davisual"],
+)
+
+# gfx-demo DIR renders the showcase scene through every cell mode to PNG files (what the vt(4) console would show).
+cc_binary(
+    name = "gfx-demo",
+    srcs = ["gfx_demo.cpp"],
+    copts = COPTS,
+    deps = [":davisual"],
+)
+
 # JSON, SHA-256, the Lua sandbox and the plugin runtime.
 cc_library(
     name = "plugin_runtime",
     srcs = [
         "json.cpp",
+        "luagfx.cpp",
         "luascene.cpp",
         "plugin.cpp",
         "windows.cpp",
@@ -42,6 +64,7 @@ cc_library(
     ],
     hdrs = [
         "json.hpp",
+        "luagfx.hpp",
         "luascene.hpp",
         "plugin.hpp",
         "sha256.hpp",
@@ -73,6 +96,14 @@ cc_test(
     srcs = ["plugin_test.cpp"],
     copts = COPTS,
     data = [":daemonarchy-plugin-child"],
+    deps = [":plugin_runtime"],
+)
+
+# sdk.gfx in sandboxed scenes.
+cc_test(
+    name = "luagfx_test",
+    srcs = ["luagfx_test.cpp"],
+    copts = COPTS,
     deps = [":plugin_runtime"],
 )
 
