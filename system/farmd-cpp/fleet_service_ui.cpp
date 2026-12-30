@@ -86,14 +86,16 @@ function taskTable(list,showNode){var th=["state"].concat(showNode?["worker"]:[]
  var t=h("table",{},[h("thead",{},[h("tr",{},th.map(function(x){return h("th",{text:x});}))]),h("tbody")]);var b=t.lastChild;
  list.forEach(function(x){b.appendChild(taskRow(x,showNode));});if(!list.length)b.appendChild(h("tr",{},[h("td",{colspan:6,class:"mut",text:"no tasks"})]));
  return h("div",{class:"scroll"},[t]);}
-function renderTasks(root){var T=((S.tasks||{}).tasks)||[],F=S.filters;
+function renderTasks(root){var keep=$("tl")&&$("tf");var T=((S.tasks||{}).tasks)||[],F=S.filters;
  var ws=((S.fleet||{}).workers||[]).map(function(w){return w.name;}),kinds={};T.forEach(function(t){kinds[t.kind]=1;});
  function sel(key,opts,lab){var s=h("select",{onchange:function(){F[key]=this.value;render();}},[h("option",{value:"",text:lab})].concat(opts.map(function(o){return h("option",{value:o,text:o});})));s.value=F[key];return s;}
  var q=h("input",{type:"search",placeholder:"search id, args, labels",value:F.q,oninput:function(){F.q=this.value;clearTimeout(S.qt);S.qt=setTimeout(render,250);}});
- root.appendChild(h("div",{class:"filters"},[sel("state",["active","queued","running","succeeded","failed","cancelled","ended"],"any state"),sel("worker",ws,"any worker"),sel("kind",Object.keys(kinds).sort(),"any kind"),q]));
+ var bar_=h("div",{class:"filters",id:"tf"},[sel("state",["active","queued","running","succeeded","failed","cancelled","ended"],"any state"),sel("worker",ws,"any worker"),sel("kind",Object.keys(kinds).sort(),"any kind"),q]);
+ var lst=keep?$("tl"):h("div",{id:"tl"});
+ if(!keep){root.appendChild(bar_);root.appendChild(lst);}lst.textContent="";
  var L=T.filter(function(t){if(F.state==="active"&&(t.state!=="queued"&&t.state!=="running"))return false;if(F.state&&F.state!=="active"&&t.state!==F.state)return false;if(F.worker&&t.node!==F.worker)return false;if(F.kind&&t.kind!==F.kind)return false;
   if(F.q){var hay=(t.id+" "+t.kind+" "+(t.args||[]).join(" ")+" "+Object.keys(t.labels||{}).map(function(k){return k+"="+t.labels[k];}).join(" ")+" "+(t.error||"")).toLowerCase();if(hay.indexOf(F.q.toLowerCase())<0)return false;}return true;});
- root.appendChild(h("div",{class:"mut",text:L.length+" of "+(((S.tasks||{}).total)||T.length)+" tasks (newest "+T.length+" shown)"}));root.appendChild(taskTable(L,true));}
+ lst.appendChild(h("div",{class:"mut",text:L.length+" of "+(((S.tasks||{}).total)||T.length)+" tasks (newest "+T.length+" shown)"}));lst.appendChild(taskTable(L,true));}
 function buildCard(b){var c=h("div",{class:"card"});var tk=b.tasks||{};
  c.appendChild(h("div",{class:"row"},[h("h3",{},[h("a",{href:"#/build/"+encodeURIComponent(b.name),text:b.title||b.name})]),badge(b.state,b.state==="running"?"live":b.state==="failed"?"failed":"accepting")]));
  c.appendChild(h("div",{class:"mut",text:b.name+(b.started?" · started "+ago(Date.now()/1000-b.started)+" ago":"")+(tk.tasks?" · tasks: "+(tk.running||0)+" running, "+(tk.queued||0)+" queued, "+(tk.succeeded||0)+" done, "+(tk.failed||0)+" failed":"")}));
@@ -115,14 +117,14 @@ function lineChart(samples){var w=800,hh=140,ns="http://www.w3.org/2000/svg",svg
 function renderWorker(root,name){root.appendChild(h("p",{},[h("a",{href:"#/",text:"< fleet"})]));var w=S.worker&&S.worker.name===name?S.worker:null;
  if(!w){root.appendChild(h("div",{class:"note",text:"loading "+name+"..."}));return;}
  root.appendChild(workerCard(w));
- root.appendChild(h("h2",{text:"Load, last "+span(w.samples||[])+" (cpu blue, mem amber, i/o green; 1-minute means)"}));root.appendChild(h("div",{class:"card"},[lineChart(w.samples||[])]));
+ root.appendChild(h("h2",{text:"Load, last "+span(w.samples||[])+" (cpu blue, mem amber, i/o green)"}));root.appendChild(h("div",{class:"card"},[lineChart(w.samples||[])]));
  var st=w.stream||{};root.appendChild(h("div",{class:"mut",text:"stream: "+st.events+" events, "+st.reconnects+" reconnects, "+st.resyncs+" restarts seen, "+st.gaps+" gaps, "+st.snapshots+" snapshots; seq "+st.seq}));
  if(S.fleet&&S.fleet.controls){root.appendChild(h("p",{},[h("button",{text:"drain",onclick:function(){act({worker:name,op:"drain"});}})," ",h("button",{text:"undrain",onclick:function(){act({worker:name,op:"undrain"});}})]));}
  root.appendChild(h("h2",{text:"Tasks"}));root.appendChild(taskTable(w.tasks||[],false));}
 function act(b){if(!TOKEN)TOKEN=window.prompt("controls token");if(!TOKEN)return;
  fetch("/api/action",{method:"POST",headers:{"Authorization":"Bearer "+TOKEN,"Content-Type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.json();}).then(function(j){if(!j.ok){if(j.error&&/token/.test(j.error))TOKEN=null;alert(j.error||"refused");}});}
 function route(){var p=location.hash.replace(/^#/,"")||"/";if(p==="/"&&/^\/(worker|tasks|builds|build)/.test(location.pathname)){p=location.pathname;}return p;}
-function render(){var p=route(),m,root=$("view");root.textContent="";var f=S.fleet;
+function render(){var p=route(),m,root=$("view");if(p==="/tasks"&&S.last==="/tasks"&&$("tf")){}else root.textContent="";S.last=p;var f=S.fleet;
  ["workers","tasks","builds"].forEach(function(n){$("nav-"+n).className=(n==="workers"&&(p==="/"||/^\/worker/.test(p)))||p==="/"+n||(n==="builds"&&/^\/build\//.test(p))?"on":"";});
  var sum=(f||{}).summary||{},hs=sum.health||{};$("chips").textContent="";
  [[(sum.workers||0)+" nodes"],[(hs.live||0)+" live"],[(hs.polling||0)+" polling"],[(hs.stale||0)+" stale"],[(hs.unreachable||0)+" unreachable"],[(sum.running||0)+" running"],[(sum.queued||0)+" queued"]].forEach(function(c){$("chips").appendChild(h("span",{class:"chip",text:c[0]}));});

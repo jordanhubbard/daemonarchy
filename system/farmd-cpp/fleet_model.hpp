@@ -107,7 +107,7 @@ class FleetModel {
   void touch() { rev_++; }
   void put_task(const std::string& node, TaskRec t, bool from_list);
   void trim(const std::string& node);
-  void sample(WorkerRec& w, const Json& status);
+  void sample(WorkerRec& w, const Json& status, const Json* instantaneous = nullptr);
   Json worker_view(const WorkerRec& w, double now) const;
   Json build_view(const std::string& name, double now) const;
   std::set<std::string> build_names() const;

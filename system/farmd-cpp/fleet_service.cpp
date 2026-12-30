@@ -38,6 +38,13 @@ Response json_resp(int status, const Json& j) {
   return r;
 }
 
+bool bearer_ok(const std::string& header, const std::string& token) {   // constant time in the length of the expected value
+  std::string want = "Bearer " + token;
+  unsigned diff = header.size() != want.size();
+  for (size_t i = 0; i < want.size(); i++) diff |= static_cast<unsigned char>(i < header.size() ? header[i] : 0) ^ static_cast<unsigned char>(want[i]);
+  return diff == 0;
+}
+
 Response err_resp(int status, const std::string& msg) { return json_resp(status, Json(Json::Obj{{"error", Json(msg)}})); }
 
 bool has_feature(const Json& features, const char* f) {
@@ -55,7 +62,14 @@ struct FleetService::Node {
   std::condition_variable cv;
   bool poked = false;
   std::atomic<double> no_stream_until{0};   // a farmd that answered the stream request with plain JSON: do not try again before this time (monotonic)
+  std::mutex smu;   // the streamer's own wait: a poke meant for the node loop is never swallowed by it
+  std::condition_variable scv;
   void poke() { { std::lock_guard<std::mutex> g(mu); poked = true; } cv.notify_all(); }
+  void wake_all() { poke(); { std::lock_guard<std::mutex> g(smu); } scv.notify_all(); }
+  void snap_nap(double secs) {   // sleeps up to secs or until stopped
+    std::unique_lock<std::mutex> g(smu);
+    scv.wait_for(g, std::chrono::duration<double>(secs), [&] { return stop.load(); });
+  }
   // Sleeps up to secs or until poked or stopped.
   void nap(double secs) {
     std::unique_lock<std::mutex> g(mu);
@@ -94,7 +108,7 @@ void FleetService::stop() {
     nodes_.clear();
   }
   for (auto& n : all) n->stop = true;
-  for (auto& n : all) n->poke();
+  for (auto& n : all) n->wake_all();
   for (auto& n : all) { if (n->th.joinable()) n->th.join(); if (n->streamer.joinable()) n->streamer.join(); }
 }
 
@@ -119,7 +133,7 @@ void FleetService::reconcile(const std::vector<WorkerEntry>& registry) {
     for (const auto& n : removed) { auto it = nodes_.find(n); if (it != nodes_.end()) { gone.push_back(std::move(it->second)); nodes_.erase(it); } }
   }
   for (auto& n : gone) n->stop = true;
-  for (auto& n : gone) n->poke();
+  for (auto& n : gone) n->wake_all();
   for (auto& n : gone) { if (n->th.joinable()) n->th.join(); if (n->streamer.joinable()) n->streamer.join(); }
   for (const auto& n : added) start_node(n);
 }
@@ -240,7 +254,7 @@ void FleetService::node_loop(Node* n) {
 void FleetService::stream_loop(Node* n) {
   double backoff = 1;
   while (!n->stop && !stop_) {
-    if (mono() < n->no_stream_until.load()) { n->nap(1); continue; }
+    if (mono() < n->no_stream_until.load()) { n->snap_nap(1); continue; }
     WorkerEntry e;
     if (!model_->endpoint_of(n->name, &e)) break;
     std::map<std::string, std::string> h{{"Accept", "text/event-stream"}};
@@ -291,7 +305,6 @@ void FleetService::stream_loop(Node* n) {
           model_->set_mode(n->name, "events");
           model_->on_stream(n->name, true);
           if (model_->on_hello(n->name, d)) n->poke();
-          if (d.get("last").is_int() && after < 0) {}   // a stream "from now": the snapshot supplies the rest
         } else if (type == "stream.gap") {
           model_->on_gap(n->name, env.get("data").is_object() ? env.get("data") : env);
           n->poke();
@@ -319,7 +332,7 @@ void FleetService::stream_loop(Node* n) {
     double retry = backoff;
     if (resp.status == 503 || resp.status == 429) retry = 30;
     if (got > 0 && mono() - began > 10) backoff = 1; else backoff = std::min(backoff * 2, 15.0);
-    n->nap(retry);
+    n->snap_nap(retry);
   }
 }
 
@@ -341,12 +354,14 @@ Json FleetService::action(const Json& b) {
 }
 
 Response FleetService::stream_response(const Request&) {
-  if (static_cast<size_t>(sse_.load()) >= o_.max_sse) { Response r = err_resp(503, "too many browsers on /events"); r.headers["Retry-After"] = "10"; return r; }
+  if (static_cast<size_t>(sse_.fetch_add(1)) >= o_.max_sse) {   // counted here, before the stream runs, so a burst cannot all pass the check
+    sse_--;
+    Response r = err_resp(503, "too many browsers on /events"); r.headers["Retry-After"] = "10"; return r;
+  }
   Response r;
   r.ctype = "text/event-stream";
   r.headers["X-Accel-Buffering"] = "no";
   r.stream = [this](const std::function<bool(const std::string&)>& write) {
-    sse_++;
     long long last = -1;
     double last_send = 0, last_io = mono();
     if (write("retry: 3000\n\n")) {
@@ -356,6 +371,7 @@ Response FleetService::stream_response(const Request&) {
         if (last < 0 || (rev != last && t - last_send >= 1.0) || t - last_send >= 5.0) {
           Json o = Json::object();
           o["fleet"] = model_->fleet_json();
+          o["fleet"]["controls"] = o_.controls; o["fleet"]["title"] = o_.title; o["fleet"]["publish"] = o_.allow_publish;
           o["builds"] = model_->builds_json();
           o["tasks"] = model_->tasks_json({{"limit", "400"}});
           if (!write("event: snapshot\ndata: " + o.dump() + "\n\n")) break;
@@ -420,7 +436,7 @@ Response FleetService::handle(const Request& rq) {
   }
   if (rq.method == "POST" && p == "/api/action") {
     if (!o_.controls) return json_resp(403, Json(Json::Obj{{"ok", Json(false)}, {"error", Json("controls are off; start with --controls")}}));
-    if (!o_.controls_token.empty() && rq.header("authorization") != "Bearer " + o_.controls_token)
+    if (!o_.controls_token.empty() && !bearer_ok(rq.header("authorization"), o_.controls_token))
       return json_resp(401, Json(Json::Obj{{"ok", Json(false)}, {"error", Json("controls need the controls token")}}));
     Json b;
     std::string err;
@@ -430,7 +446,7 @@ Response FleetService::handle(const Request& rq) {
   if (p.rfind("/v1/builds/", 0) == 0 && (rq.method == "POST" || rq.method == "PUT" || rq.method == "DELETE")) {
     // Build progress published by a driver (farmctl build ports, release builds): data for the page, never a control. Off unless asked for.
     if (!o_.allow_publish) return err_resp(403, "publishing is off; start farmd-fleet with --allow-publish or --publish-token-file");
-    if (!o_.publish_token.empty() && rq.header("authorization") != "Bearer " + o_.publish_token) return err_resp(401, "publishing needs the publish token");
+    if (!o_.publish_token.empty() && !bearer_ok(rq.header("authorization"), o_.publish_token)) return err_resp(401, "publishing needs the publish token");
     std::string name = url_decode(p.substr(11));
     if (rq.method == "DELETE") return model_->delete_build(name) ? json_resp(200, Json(Json::Obj{{"ok", Json(true)}})) : err_resp(404, "no such published build");
     Json b;

@@ -68,8 +68,6 @@ class FleetService {
   std::map<std::string, std::string> source_;
   double registry_mtime_ = 0;
   std::atomic<long long> sse_{0};
-  std::mutex wake_mu_;
-  std::condition_variable wake_;
 };
 
 }  // namespace farmd

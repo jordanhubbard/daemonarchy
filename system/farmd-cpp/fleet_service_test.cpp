@@ -32,6 +32,7 @@ struct FakeNode {
   Json tasks = Json::array();      // what /v1/tasks lists (all states; filtered by ?state=)
   Json members = Json::array();
   std::atomic<long long> status_calls{0}, task_gets{0};
+  std::atomic<int> streams_active{0};   // stream handlers still running: the destructor waits for them
   double cpu = 0.1;
   std::unique_ptr<HttpServer> srv;
   std::string url;
@@ -43,7 +44,11 @@ struct FakeNode {
     url = "http://127.0.0.1:" + std::to_string(srv->port());
     srv->start();
   }
-  ~FakeNode() { { std::lock_guard<std::mutex> g(mu); generation++; } srv->stop(); }
+  ~FakeNode() {
+    { std::lock_guard<std::mutex> g(mu); generation++; stall = false; }
+    for (int i = 0; i < 500 && streams_active.load() > 0; i++) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    srv->stop();
+  }
 
   static Json task(const std::string& id, const std::string& state, const std::string& kind = "bazel", Json labels = Json::object()) {
     Json t = Json::object();
@@ -108,7 +113,9 @@ struct FakeNode {
       { std::lock_guard<std::mutex> g(mu); afters.push_back(after); gen = generation; }
       Response r;
       r.ctype = "text/event-stream";
+      streams_active++;   // before the handler returns, so the destructor cannot miss it
       r.stream = [this, after, gen](const std::function<bool(const std::string&)>& write) {
+        struct Done { std::atomic<int>& n; ~Done() { n--; } } done{streams_active};
         Json hello = Json::object();
         { std::lock_guard<std::mutex> g(mu); hello["epoch"] = epoch; hello["last"] = last; hello["oldest"] = oldest; hello["node"] = name; hello["version"] = "9.9"; }
         if (!write("event: hello\ndata: " + Json(Json::Obj{{"type", Json("hello")}, {"data", hello}}).dump() + "\n\n")) return;
@@ -383,6 +390,8 @@ TEST(api_sse_metrics_builds_and_controls) {
   Json snap; std::string pe;
   CHECK(Json::parse(got.substr(at + 6, got.find("\n\n", at) - at - 6), &snap, &pe));
   CHECK_EQ(snap.get("fleet").get("workers").arr().size(), 1u);
+  CHECK(snap.get("fleet").has("controls"));   // the page decides on its buttons from the snapshot it is pushed
+  CHECK(snap.get("fleet").has("title"));
   CHECK_EQ(snap.get("builds").get("builds").arr().size(), 1u);
   CHECK_EQ(snap.get("tasks").get("total").as_int(), 1);
   // publishing and controls are off by default

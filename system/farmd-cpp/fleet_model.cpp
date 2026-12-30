@@ -78,7 +78,7 @@ void FleetModel::set_nodes(const std::vector<WorkerEntry>& nodes, const std::map
       w_[n.name] = w;
       if (added) added->push_back(n.name);
       touch();
-    } else if (it->second.endpoint != n.endpoint || it->second.note != n.note || it->second.source != src) {
+    } else if (it->second.endpoint != n.endpoint || it->second.note != n.note || it->second.source != src || it->second.token_file != n.token_file) {
       bool moved = it->second.endpoint != n.endpoint;
       it->second.endpoint = n.endpoint; it->second.token_file = n.token_file; it->second.note = n.note; it->second.source = src;
       if (moved) {   // a worker that moved: forget what the old address said; the node thread reconnects
@@ -114,11 +114,12 @@ bool FleetModel::endpoint_of(const std::string& name, WorkerEntry* out) const {
   return true;
 }
 
-void FleetModel::sample(WorkerRec& w, const Json& status) {
-  const Json& u = status.get("utilization");
+void FleetModel::sample(WorkerRec& w, const Json& status, const Json* instantaneous) {
+  const Json& u = instantaneous ? *instantaneous : status.get("utilization");
   SampleRec s;
   s.t = now();
-  s.cpu = fleet_mean(u, "cpu"); s.mem = fleet_mean(u, "mem"); s.io = fleet_mean(u, "io");
+  if (instantaneous) { s.cpu = u.get("cpu").as_double(); s.mem = u.get("mem").as_double(); s.io = u.get("io").as_double(); }   // a stream sample: the raw values, the mean is taken over these
+  else { s.cpu = fleet_mean(u, "cpu"); s.mem = fleet_mean(u, "mem"); s.io = fleet_mean(u, "io"); }
   s.running = status.get("running").as_int(); s.backlog = status.get("backlog").get("length").as_int();
   w.samples.push_back(s);
   while (w.samples.size() > policy_.samples) w.samples.pop_front();
@@ -219,7 +220,8 @@ bool FleetModel::on_event(const std::string& node, const std::string& type, cons
         u["mean_1m"] = mean;
         st["utilization"] = u;
       }
-      sample(w, st);
+      Json raw = d.get("utilization");
+      sample(w, st, raw.is_object() ? &raw : nullptr);
     }
     bool refusing = st.get("accepting").str() == "reject" && !st.get("draining").as_bool();
     if (refusing) { if (w.refusing_since < 0) w.refusing_since = now(); } else w.refusing_since = -1;
@@ -544,7 +546,7 @@ std::set<std::string> FleetModel::build_names() const {
 Json FleetModel::build_view(const std::string& name, double t) const {
   Json o = Json::object();
   o["name"] = name;
-  long long counts[3] = {0, 0, 0}, failed = 0, cancelled = 0, succeeded = 0;
+  long long counts[3] = {0, 0, 0}, failed = 0, cancelled = 0, succeeded = 0, ended = 0;
   double first = 0, last = 0;
   bool active = false;
   std::map<std::string, std::map<std::string, long long>> abis;
@@ -559,7 +561,7 @@ Json FleetModel::build_view(const std::string& name, double t) const {
       if (b == r.labels.end() || b->second != name) continue;
       nodes.insert(r.node);
       counts[rank_of(r.state)]++;
-      if (r.state == "failed") failed++; else if (r.state == "cancelled") cancelled++; else if (r.state == "succeeded") succeeded++;
+      if (r.state == "failed") failed++; else if (r.state == "cancelled") cancelled++; else if (r.state == "succeeded") succeeded++; else if (r.state == "ended") ended++;
       if (!terminal(r.state)) active = true;
       if (r.created > 0 && (first == 0 || r.created < first)) first = r.created;
       double end = r.finished > 0 ? r.finished : t;
@@ -600,7 +602,7 @@ Json FleetModel::build_view(const std::string& name, double t) const {
   for (const auto& n : nodes) nl.push(n);
   o["workers"] = nl;
   o["started"] = first;
-  std::string state = active ? "running" : failed > 0 ? "failed" : counts[2] > 0 ? "done" : "idle";
+  std::string state = active ? "running" : failed > 0 ? "failed" : ended > 0 ? "unknown" : counts[2] > 0 ? "done" : "idle";   // tasks whose outcome was never learned (ended) do not make a build done
   o["finished"] = active ? 0.0 : last;
   auto pit = builds_.find(name);
   if (pit != builds_.end()) {   // what the driver says it is doing overrides what the tasks alone show (it knows the total, tasks are only the chunks in flight)
@@ -717,7 +719,7 @@ std::string FleetModel::metrics_text() const {
   o << "# HELP farmd_fleet_workers Workers by health (connecting live polling stale unreachable).\n# TYPE farmd_fleet_workers gauge\n";
   for (const char* h : {"connecting", "live", "polling", "stale", "unreachable"}) o << "farmd_fleet_workers{health=\"" << h << "\"} " << health[h] << "\n";
   o << "# HELP farmd_fleet_tasks Tasks held by the model, by state.\n# TYPE farmd_fleet_tasks gauge\n";
-  for (const char* s : {"queued", "running", "succeeded", "failed", "cancelled"}) o << "farmd_fleet_tasks{state=\"" << s << "\"} " << tasks[s] << "\n";
+  for (const char* s : {"queued", "running", "succeeded", "failed", "cancelled", "ended"}) o << "farmd_fleet_tasks{state=\"" << s << "\"} " << tasks[s] << "\n";
   o << "# TYPE farmd_fleet_builds gauge\nfarmd_fleet_builds " << build_names().size() << "\n";
   o << "# TYPE farmd_fleet_events_total counter\nfarmd_fleet_events_total " << events << "\n";
   o << "# TYPE farmd_fleet_duplicate_events_total counter\nfarmd_fleet_duplicate_events_total " << dup_events_ << "\n";
