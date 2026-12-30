@@ -772,6 +772,7 @@ bool run_debug_case(const std::string &image, const std::string &base, const std
   std::string target = work + "/target.img", key = work + "/agent_key";
   must({"truncate", "-s", "24G", target});
   must({"ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", key});
+  chmod(key.c_str(), 0600);   // a default ACL on the work directory can widen the mode; ssh refuses a private key others can read
   Result r;
   Machine m(f.nvram, {{image, true}, {target, false}}, work + "/debug.log", work + "/d.sock", 2223);
   CHECK(r, wait_for(m, "Press Enter to begin|Using Daemonarchy Base", 1500), "the medium boots to the installer's first dialog");
