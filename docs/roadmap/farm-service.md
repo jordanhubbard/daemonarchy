@@ -462,8 +462,8 @@ seconds or by `POST /v1/update/check`) and **admin push** (`POST /v1/update/push
    subdirectories, size and member caps, header checksums checked. The candidate's `farmd selftest` runs in a scratch state
    directory with a scrubbed environment; any failure deletes the candidate and records the version as failed.
 5. Atomic switch: `releases/V.new` is renamed to `releases/V`, `update-state` records `pending`, `previous` and `attempts`,
-   and `current` is replaced by renaming a temporary link over it. farmd then exits 75 and the supervisor (rc.d `daemon -r`,
-   systemd `Restart=always`) restarts it. The running version after that is the one in `current/VERSION`.
+   and `current` is replaced by renaming a temporary link over it. farmd then exits 75 and the supervisor (`farmd supervise`, run by
+   rc.d and systemd; see [Boot start and supervision](#boot-start-and-supervision)) restarts it at once. The running version after that is the one in `current/VERSION`.
 6. Rollback: the fixed launcher `farmd-run ROOT CONFIG` (never replaced by an update) counts a start of a not-yet-healthy
    version; farmd marks itself healthy after five seconds of serving. After two unhealthy starts the launcher points
    `current` back at `previous` and records the bad version. The last `update.keep` releases are kept.
@@ -608,8 +608,50 @@ http://HOST:7391`; registration writes it as the config's `"farmd"`). What it ta
   the host's relay unit runs; correct that address at the guest's next farmd restart, then retire the relay.
 
 Lessons: Mac VM host names resolve over mDNS, and an unresolvable `.local` name used to drop the tunnels with it; a direct URL does not depend on that
-(use the address if a name is flaky). A gossip round is bounded by one connect timeout per peer, so a dead or NAT-hidden peer no longer marks
-the live ones dead (before, FreeBSD waited out the 75 s SYN retransmits).
+(use the address if a name is flaky). A gossip round used to wait for its slowest call, so a NAT-hidden peer (an address that swallows SYNs) stretched
+every node's heartbeat to the 75 s FreeBSD connect wait and the live ones were marked dead; the heartbeat is now its own thread and calls are bounded
+(2026-12-28, [RCCA](farm-registry-rcca-20261228.md)). **Never leave a NAT address as a worker's advertised endpoint**: set `mesh.endpoint`.
+
+**Creating a worker: the recipe, with boot start (2026-12-28).** A worker is done when all of these hold; `farmctl fleet rc-install` (or
+`farmd-local-setup.sh` for a farm of one) does the first three:
+
+1. `/usr/local/etc/rc.d/farmd` is installed (mode 555) and `/etc/rc.conf` (or `rc.conf.d/farmd`) has `farmd_enable="YES"`, `farmd_user`,
+   `farmd_dir` and `farmd_config`. Check: `sysrc -n farmd_enable` prints `YES`. A worker without it does not come back after a reboot.
+2. The service runs `farmd supervise` (the rc.d script does), so farmd is restarted when it dies, hangs or must adapt to the host.
+   Check: `ps -axo pid,command | grep 'farmd supervise'`, and the supervisor's lines in `$farmd_dir/farmd.log` (`farmd-supervise: started pid N`).
+3. The config has `"listen": "0.0.0.0:7391"`, `"shutdown_tasks": "keep"` (a restart keeps the tasks) and, for a guest behind NAT, an explicit
+   `mesh.endpoint` with the LAN address. The `supervisor` section (all keys optional) is in the template (`etc/farmd.worker.json`).
+4. A VM guest also needs its host to start it after the host reboots (a Mac: a launchd job that runs the qemu `sudo` command; libvirt:
+   `virsh autostart DOMAIN`). Nothing in farmd can do that; see the worker table.
+5. `farmctl --endpoint http://OTHER:7391 mesh members` lists the new worker `alive` with its LAN address. It needs no edit of any registry
+   file: a controller finds it through the mesh of any seed ([The fleet registry](#the-fleet-registry)).
+
+## The fleet registry
+
+The client-side registry is as `farmctl fleet monitor` and #1298 have it: the worker list is re-read every poll round. The first version of
+the seeds-and-overrides registry (union of the seeds' mesh views, endpoint fallback, `pin`, `discover: false`) written for the
+[RCCA](farm-registry-rcca-20261228.md) was not carried onto `main` when its branch was merged (2026-12-29): it overlapped #1298 and its client
+test was dropped with it. What did land is the worker side of that change: the mesh fixes in [farm-mesh.md](farm-mesh.md) and the supervisor
+below. Membership as seen by a controller is `GET /v1/mesh/members` of any node.
+
+## Boot start and supervision
+
+(2026-12-28; [RCCA](farm-registry-rcca-20261228.md).) farmd must run whenever the host runs. The service is `farmd supervise --config CFG --
+farmd-run ROOT CFG` (`supervisor.hpp`), started by rc.d through `daemon -r` (which only restarts the supervisor itself) and by systemd
+(`Restart=always`). The supervisor restarts farmd:
+
+| When | How | Limits |
+|---|---|---|
+| it exits or crashes | at once; with a delay doubling from 1 s to 60 s while it keeps dying within 30 s of its start; exit 75 (update) restarts at once | the backoff |
+| it hangs: HTTP gives no answer for `hang_after` (120 s), or the mesh heartbeat does not advance for that long | SIGTERM, then SIGKILL after `term_grace` (20 s): a farmd wedged in its own shutdown is killed, not waited for | no verdict in the first `start_grace` (60 s); a probe waits `probe_timeout` (10 s), so a loaded host that answers slowly is not a hang; consecutive hangs with no healthy answer between them wait 4, 8, 16 ... up to 60 s before the restart, so a stalled disk does not make a loop |
+| its config file is replaced, the network addresses change, or free disk space returns after it had fallen below `disk_low_pct` (3 %) and is back above `disk_ok_pct` (8 %) | the same, once the change has held for `debounce` (15 s) | at most `max_triggered` (4) per `restart_window` (1 h); held back while farmd would stop tasks it runs (only with `shutdown_tasks: "stop"`) |
+
+Only the child is signalled, never its process group: tasks have their own groups and, with `shutdown_tasks: "keep"` (the worker default), farmd
+re-adopts them by pid and start time after any restart, so a supervisor restart does not kill a build. farmd itself exits `shutdown_deadline`
+(30 s) after it is asked to stop even if its shutdown hangs. Network changes are found by polling `getifaddrs` every `probe_interval` (5 s), not by a
+routing socket or netlink: one portable code path that a fake clock can test, and 5 s of latency is nothing against a 15 s debounce. Every decision is
+logged to `farmd.log` as `farmd-supervise: ...`. Tested by `supervisor_test` (fake clock and child: crash loop, hang simulator, triggers, rate
+limit) and `supervisor_e2e_test` (a real farmd that is killed, stopped with SIGSTOP and re-configured).
 
 Worker table, 2026-12-27 (addresses are DHCP leases reserved by MAC; names from the farm config):
 
@@ -626,8 +668,8 @@ Worker table, 2026-12-27 (addresses are DHCP leases reserved by MAC; names from 
 ## Service files
 
 - FreeBSD: `system/farmd-cpp/etc/rc.d/farmd` (rc.conf: `farmd_enable`, `farmd_user`, `farmd_dir`, `farmd_config`), runs
-  `farmd-run` under `daemon(8) -r`; installed by `farmctl fleet rc-install` with `sudo -n`.
-- Linux: `system/farmd-cpp/etc/farmd.service` (`Restart=always`, `SuccessExitStatus=75`, `KillMode=control-group`, hardening).
+  `farmd supervise` (which runs `farmd-run`) under `daemon(8) -r`; installed by `farmctl fleet rc-install` with `sudo -n`.
+- Linux: `system/farmd-cpp/etc/farmd.service` (`farmd supervise` under `Restart=always`, `SuccessExitStatus=75`, `KillMode=control-group`, hardening).
 - `etc/farmd-run` is the fixed launcher (rollback logic, see the update protocol); `etc/farmd.worker.json` is the per-worker
   template (disk-only back-pressure metric so other agents' CPU load does not reject work; `bazel` and `sh` kinds).
 

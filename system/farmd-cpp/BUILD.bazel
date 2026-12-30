@@ -33,6 +33,7 @@ cc_library(
         "farm_gc.cpp",
         "farm_reap.cpp",
         "scrape.cpp",
+        "supervisor.cpp",
         "farm_shards.cpp",
         "srcsync.cpp",
         "srcsync_service.cpp",
@@ -79,6 +80,7 @@ cc_library(
         "farm_reap.hpp",
         "farm_exec.hpp",
         "scrape.hpp",
+        "supervisor.hpp",
         "srcsync.hpp",
         "srcsync_service.hpp",
         "fleet.hpp",
@@ -546,5 +548,26 @@ cc_test(
     name = "release_progress_test",
     srcs = ["release_progress_test.cpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "supervisor_test",
+    srcs = ["supervisor_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    size = "medium",
+    # A real child process and the real clock.
+    tags = ["no-sandbox"],
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "supervisor_e2e_test",
+    srcs = ["supervisor_e2e_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    data = [":farmd"],
+    size = "medium",
+    # A real farmd under the supervisor, on loopback.
+    tags = ["no-sandbox"],
     deps = [":farmd_core"],
 )

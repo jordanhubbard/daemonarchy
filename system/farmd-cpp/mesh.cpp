@@ -73,12 +73,23 @@ bool newer(const Json& a, const Json& b) {
 }
 }  // namespace
 
+// The incarnation is the wall clock in milliseconds, but never at or below the one this node used before: a host that boots with a clock
+// behind its last run would otherwise gossip a lower incarnation than its peers hold for it, and they would ignore every word it says.
+long long Mesh::next_incarnation() {
+  long long inc = static_cast<long long>(wall() * 1000);
+  if (o_.state_dir.empty()) return inc;
+  std::string path = o_.state_dir + "/mesh/incarnation", s;
+  if (read_file(path, &s)) { long long saved = atoll(s.c_str()); if (inc <= saved) inc = saved + 1; }
+  write_atomic(path, std::to_string(inc));
+  return inc;
+}
+
 Mesh::Mesh(MeshOptions o) : o_(std::move(o)) {
+  if (!o_.state_dir.empty()) mkdirs(o_.state_dir + "/mesh/jobs");
   Member me;
   me.name = o_.self; me.endpoint = o_.endpoint;
-  me.inc = static_cast<long long>(wall() * 1000); me.hb = 0; me.last_change = mono();
+  me.inc = next_incarnation(); me.hb = 0; me.last_change = mono();
   members_[me.name] = me;
-  if (!o_.state_dir.empty()) mkdirs(o_.state_dir + "/mesh/jobs");
   if (!o_.checkpoint_dir.empty()) mkdirs(o_.checkpoint_dir);
   load_ledger();
   if (o_.sink) writer_ = std::thread([this] { writer_loop(); });
@@ -116,6 +127,14 @@ void Mesh::discover_loop() {
 void Mesh::start() {
   if (loop_.joinable()) return;
   if (o_.mdns && !disc_.joinable()) disc_ = std::thread([this] { discover_loop(); });
+  // The heartbeat is its own thread: whatever a gossip call, a DNS lookup or a slow disk does, this node keeps saying it is alive.
+  hbloop_ = std::thread([this] {
+    while (!stopping_) {
+      if (!paused_) { Lock g(mu_); members_[o_.self].hb++; members_[o_.self].last_change = mono(); }
+      double end = mono() + o_.interval;
+      while (!stopping_ && mono() < end) std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+  });
   loop_ = std::thread([this] {
     while (!stopping_) {
       tick();
@@ -135,6 +154,11 @@ void Mesh::stop() {
     writer_.join();
   }
   if (loop_.joinable() && std::this_thread::get_id() != loop_.get_id()) loop_.join();
+  if (hbloop_.joinable() && std::this_thread::get_id() != hbloop_.get_id()) hbloop_.join();
+  {   // gossip calls still in flight (each is bounded by probe_timeout)
+    std::unique_lock<std::mutex> g(imu_);
+    icv_.wait_for(g, std::chrono::seconds(o_.probe_timeout + 5), [this] { return inflight_n_ == 0; });
+  }
   std::map<std::string, std::thread> t;
   { Lock g(mu_); t.swap(sup_); }
   for (auto& kv : t) if (kv.second.joinable()) kv.second.join();
@@ -145,6 +169,14 @@ void Mesh::stop() {
 Json Mesh::member_json(const Member& m) const {
   Json j(Json::Obj{{"name", Json(m.name)}, {"endpoint", Json(m.endpoint)}, {"inc", Json(m.inc)}, {"hb", Json(m.hb)}});
   if (!o_.src_dir.empty() || m.src_n) j["src"] = Json(Json::Obj{{"gen", Json(m.src_gen)}, {"n", Json(m.src_n)}});
+  return j;
+}
+
+// What a peer is told about a member: its record and how long ago this node last heard it advance, so that a node that learns of a member only by
+// hearsay does not take it for alive just because the news is new.
+Json Mesh::gossip_json(const Member& m) const {
+  Json j = member_json(m);
+  j["age"] = m.name == o_.self ? 0.0 : std::max(0.0, mono() - m.last_change);
   return j;
 }
 
@@ -166,19 +198,35 @@ void Mesh::merge_members_locked(const Json& list, const std::string& from) {
   double t = mono();
   for (const auto& e : list.arr()) {
     std::string name = e.get("name").str();
-    if (name.empty() || name == o_.self) continue;
+    if (name.empty()) continue;
     long long inc = e.get("inc").as_int(), hb = e.get("hb").as_int();
+    const double heard = t - std::max(0.0, e.get("age").as_double(0));   // when the sender last heard it advance
+    if (name == o_.self) {
+      // A peer holds a newer (or equal, further on) word about us than we do: we restarted behind it, or its clock ran ahead. Outbid it, so
+      // that what we say is not ignored (the incarnation is how a returning node supersedes its old self).
+      Member& me = members_[o_.self];
+      if (inc > me.inc) { me.inc = inc + 1; ++refuted_; log_event("mesh.refuted", Json(Json::Obj{{"seen", Json(inc)}, {"inc", Json(me.inc)}})); }
+      else if (inc == me.inc && hb > me.hb) me.hb = hb + 1;
+      continue;
+    }
+    auto tb = tomb_.find(name);
+    bool lagging = false;
+    if (tb != tomb_.end()) {
+      if (inc < tb->second.first || (inc == tb->second.first && hb <= tb->second.second)) continue;   // news of a peer we gave up on, not a return
+      lagging = inc == tb->second.first;   // the same incarnation, a few beats further than we had: a peer's older news, not a return (that has a new incarnation)
+      tomb_.erase(tb);
+    }
     auto it = members_.find(name);
     if (it == members_.end()) {
-      Member m; m.name = name; m.endpoint = e.get("endpoint").str(); m.inc = inc; m.hb = hb; m.last_change = t;
+      Member m; m.name = name; m.endpoint = e.get("endpoint").str(); m.inc = inc; m.hb = hb; m.last_change = lagging ? std::min(heard, t - o_.dead_after) : heard;
       m.src_gen = e.get("src").get("gen").as_int(); m.src_n = e.get("src").get("n").as_int();
       members_[name] = m;
     } else if (inc > it->second.inc) {
-      it->second.inc = inc; it->second.hb = hb; it->second.last_change = t;
+      it->second.inc = inc; it->second.hb = hb; it->second.last_change = heard;
       it->second.src_gen = e.get("src").get("gen").as_int(); it->second.src_n = e.get("src").get("n").as_int();
       if (!e.get("endpoint").str().empty()) it->second.endpoint = e.get("endpoint").str();
     } else if (inc == it->second.inc && hb > it->second.hb) {
-      it->second.hb = hb; it->second.last_change = t;
+      it->second.hb = hb; it->second.last_change = heard;
       it->second.src_gen = e.get("src").get("gen").as_int(); it->second.src_n = e.get("src").get("n").as_int();
       if (!e.get("endpoint").str().empty()) it->second.endpoint = e.get("endpoint").str();
     }
@@ -228,9 +276,9 @@ Json Mesh::gossip(const Json& in) {
       for (const auto& r : d.get("replicas").arr()) im_replica = im_replica || r.str() == o_.self;
       if ((it == jobs_.end() && im_replica) || (it != jobs_.end() && digest_newer(d, it->second))) pulls.push_back({key, ep});
     }
-    reply["from"] = member_json(members_[o_.self]);
+    reply["from"] = gossip_json(members_[o_.self]);
     Json ms = Json::array();
-    for (const auto& kv : members_) ms.push(member_json(kv.second));
+    for (const auto& kv : members_) ms.push(gossip_json(kv.second));
     reply["members"] = ms;
     reply["jobs"] = digest_locked();
   }
@@ -243,9 +291,9 @@ void Mesh::gossip_one(const std::string& name, const std::string& endpoint) {
   Json body = Json::object();
   {
     Lock g(mu_);
-    body["from"] = member_json(members_[o_.self]);
+    body["from"] = gossip_json(members_[o_.self]);
     Json ms = Json::array();
-    for (const auto& kv : members_) ms.push(member_json(kv.second));
+    for (const auto& kv : members_) ms.push(gossip_json(kv.second));
     body["members"] = ms;
     body["jobs"] = digest_locked();
   }
@@ -279,25 +327,66 @@ void Mesh::pull_job(const std::string& endpoint, const std::string& key) {
   if (r.ok() && r.body.get("record").is_object()) replicate(r.body.get("record"));
 }
 
+void Mesh::launch_gossip(const std::string& name, const std::string& endpoint) {
+  {
+    std::lock_guard<std::mutex> g(imu_);
+    if (stopping_ || !inflight_.insert(endpoint).second) return;   // one call per peer at a time: a stuck one is not piled onto
+    ++inflight_n_;
+  }
+  std::thread([this, name, endpoint] {
+    gossip_one(name, endpoint);
+    std::lock_guard<std::mutex> g(imu_);
+    inflight_.erase(endpoint);
+    --inflight_n_;
+    icv_.notify_all();
+  }).detach();
+}
+
 void Mesh::tick() {
   if (paused_) return;
   std::vector<std::pair<std::string, std::string>> targets;
+  std::set<std::string> owners;                 // endpoints of the owners of jobs this node holds but does not own
   {
     Lock g(mu_);
     ++ticks_;
-    members_[o_.self].hb++;
-    members_[o_.self].last_change = mono();
+    double t = mono();
     std::set<std::string> known;
-    for (const auto& kv : members_) {
-      known.insert(kv.second.endpoint);
-      if (kv.first != o_.self && !kv.second.endpoint.empty()) targets.push_back({kv.first, kv.second.endpoint});
+    for (auto it = members_.begin(); it != members_.end();) {
+      Member& m = it->second;
+      if (it->first != o_.self && o_.forget_after > 0 && state_locked(m, t) == "dead" && t - m.last_change > o_.forget_after &&
+          std::find(o_.seeds.begin(), o_.seeds.end(), m.endpoint) == o_.seeds.end()) {
+        log_event("mesh.forgotten", Json(Json::Obj{{"member", Json(m.name)}}));
+        tomb_[m.name] = {m.inc, m.hb}; ++forgotten_;
+        it = members_.erase(it);
+        continue;
+      }
+      known.insert(m.endpoint);
+      if (it->first != o_.self && !m.endpoint.empty()) {
+        // a peer that looks dead is still probed, every dead_probe seconds: whatever answers is alive again from that moment
+        if (state_locked(m, t) != "dead") targets.push_back({it->first, m.endpoint});
+        else if (t >= m.next_probe) { m.next_probe = t + std::max(o_.interval, o_.dead_probe); targets.push_back({it->first, m.endpoint}); }
+      }
+      ++it;
     }
     for (const auto& s : o_.seeds) if (!known.count(s) && s != o_.endpoint) targets.push_back({"", s});
     for (const auto& s : discovered_) if (!known.count(s) && s != o_.endpoint) targets.push_back({"", s});
+    for (const auto& kv : jobs_) {
+      if (terminal(kv.second.get("state").str()) || kv.second.get("owner").str() == o_.self) continue;
+      auto m = members_.find(kv.second.get("owner").str());
+      if (m != members_.end() && !m->second.endpoint.empty()) owners.insert(m->second.endpoint);
+    }
   }
-  std::vector<std::thread> ts;
-  for (const auto& t : targets) ts.emplace_back([this, t] { gossip_one(t.first, t.second); });
-  for (auto& t : ts) t.join();
+  for (const auto& t : targets) launch_gossip(t.first, t.second);
+  if (!owners.empty()) {
+    // A job's owner that looks dead is judged only after the call to it has ended: a node that just came back (or whose partition healed) has then
+    // answered before takeover_check decides to take its job. Nothing else waits: a slow or wedged peer delays neither the heartbeat nor the gossip
+    // to the others.
+    std::unique_lock<std::mutex> g(imu_);
+    icv_.wait_for(g, std::chrono::duration<double>(o_.probe_timeout + 0.5), [&] {
+      for (const auto& ep : owners) if (inflight_.count(ep)) return false;
+      return true;
+    });
+  }
   scan_src();
   refresh_holdings();
   takeover_check();
@@ -932,6 +1021,8 @@ std::string Mesh::metrics() {
     << "\n# TYPE farmd_mesh_replicate_acks_total counter\nfarmd_mesh_replicate_acks_total " << repl_acks_.load()
     << "\n# TYPE farmd_mesh_replicate_failures_total counter\nfarmd_mesh_replicate_failures_total " << repl_failures_.load()
     << "\n# TYPE farmd_mesh_takeovers_total counter\nfarmd_mesh_takeovers_total " << takeovers_.load()
+    << "\n# TYPE farmd_mesh_refuted_total counter\nfarmd_mesh_refuted_total " << refuted_.load()
+    << "\n# TYPE farmd_mesh_forgotten_total counter\nfarmd_mesh_forgotten_total " << forgotten_.load()
     << "\n# TYPE farmd_mesh_discovered_total counter\nfarmd_mesh_discovered_total " << discovered_total_.load()
     << "\n# TYPE farmd_mesh_claims_refused_total counter\nfarmd_mesh_claims_refused_total " << claims_refused_.load() << "\n";
   if (!o_.src_dir.empty()) {

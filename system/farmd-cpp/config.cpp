@@ -59,6 +59,7 @@ bool Config::from_json(const Json& in, const std::map<std::string, std::string>&
   }
   str("listen", &c->listen); str("unix_socket", &c->unix_socket); str("state_dir", &c->state_dir);
   str("tokens_file", &c->tokens_file); str("shared_token_file", &c->shared_token_file); str("run_as", &c->run_as);
+  if (j.has("shutdown_deadline")) c->shutdown_deadline = j.get("shutdown_deadline").as_double(30);
   str("env_path", &c->env_path); str("shutdown_tasks", &c->shutdown_tasks); str("artifact_base_url", &c->artifact_base_url);
   boolean("enforce_auth", &c->enforce_auth); boolean("require_tls", &c->require_tls);
   str("unix_socket_group", &c->unix_socket_group); str("kinds_dir", &c->kinds_dir);
@@ -108,6 +109,9 @@ bool Config::from_json(const Json& in, const std::map<std::string, std::string>&
     if (ms.has("interval")) c->mesh.interval = ms.get("interval").as_double(1.0);
     if (ms.has("suspect_after")) c->mesh.suspect_after = ms.get("suspect_after").as_double(5.0);
     if (ms.has("dead_after")) c->mesh.dead_after = ms.get("dead_after").as_double(15.0);
+    if (ms.has("forget_after")) c->mesh.forget_after = ms.get("forget_after").as_double(21600);
+    if (ms.has("probe_timeout")) c->mesh.probe_timeout = static_cast<int>(ms.get("probe_timeout").as_int(3));
+    if (ms.has("dead_probe")) c->mesh.dead_probe = ms.get("dead_probe").as_double(5);
     if (ms.has("replicas")) c->mesh.replicas = static_cast<int>(ms.get("replicas").as_int(2));
   }
   str("runner", &c->runner.kind);
