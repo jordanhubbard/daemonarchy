@@ -51,59 +51,24 @@ std::string PlainUi::menu(const std::string &title, const std::string &prompt, c
   }
 }
 
-// bsddialog draws its screen with curses on its standard output, which must stay the terminal; the answer comes back on fd 3.
-static int run_dialog(const std::vector<std::string> &argv, std::string *out) {
-  int p[2];
-  if (pipe(p) != 0) return -1;
-  fflush(nullptr);
-  pid_t pid = fork();
-  if (pid < 0) { close(p[0]); close(p[1]); return -1; }
-  if (pid == 0) {
-    close(p[0]);
-    if (p[1] != 3) { dup2(p[1], 3); close(p[1]); }
-    std::vector<std::string> real;
-    for (auto &s : argv) { if (s == "--stdout") { real.push_back("--output-fd"); real.push_back("3"); } else real.push_back(s); }
-    std::vector<char *> a;
-    for (auto &s : real) a.push_back(const_cast<char *>(s.c_str()));
-    a.push_back(nullptr);
-    execvp(a[0], a.data());
-    _exit(127);
-  }
-  close(p[1]);
-  char buf[4096];
-  ssize_t n;
-  std::string got;
-  while ((n = read(p[0], buf, sizeof buf)) > 0 || (n < 0 && errno == EINTR)) if (n > 0) got.append(buf, (size_t)n);
-  close(p[0]);
-  int st = 0;
-  waitpid(pid, &st, 0);
-  if (out) *out = got;
-  return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
-}
+ScreenUi::ScreenUi() : own_(new dtui::Terminal(0, 1, dtui::Options::from_environment())), t_(*own_) {}
+ScreenUi::ScreenUi(dtui::Terminal &terminal) : t_(terminal) {}
 
-DialogUi::DialogUi(std::string binary, Run run) : binary_(std::move(binary)), run_(run ? run : Run(run_dialog)) {}
-std::string DialogUi::ask(const std::vector<std::string> &args) {
-  std::vector<std::string> argv = {binary_, "--stdout"};
-  argv.insert(argv.end(), args.begin(), args.end());
-  std::string out;
-  if (run_(argv, &out) != 0) throw Cancelled();
-  return trim(out);
+template <class F> static auto screen(F &&f) -> decltype(f()) {
+  try {
+    return f();
+  } catch (const dtui::Cancelled &e) {
+    throw Cancelled(e.what());
+  }
 }
-void DialogUi::progress(const std::string &t) { std::string o; run_({binary_, "--infobox", t, "0", "0"}, &o); }
-void DialogUi::notice(const std::string &t) { std::string o; run_({binary_, "--msgbox", t, "0", "0"}, &o); }
-std::string DialogUi::input(const std::string &prompt, const std::string &def) { std::string a = ask({"--inputbox", prompt, "0", "0", def}); return a.empty() ? def : a; }
-std::string DialogUi::password(const std::string &prompt) { return ask({"--insecure", "--passwordbox", prompt, "0", "0"}); }
-bool DialogUi::yesno(const std::string &prompt, bool def) {
-  std::vector<std::string> argv = {binary_};
-  if (!def) argv.push_back("--default-no");
-  argv.insert(argv.end(), {"--yesno", prompt, "0", "0"});
-  std::string o;
-  return run_(argv, &o) == 0;
-}
-std::string DialogUi::menu(const std::string &title, const std::string &prompt, const Items &items) {
-  std::vector<std::string> a = {"--title", title, "--menu", prompt, "0", "0", std::to_string(items.size())};
-  for (auto &kv : items) { a.push_back(kv.first); a.push_back(kv.second); }
-  return ask(a);
+void ScreenUi::progress(const std::string &t) { t_.set_title("Network"); t_.status(t); }
+void ScreenUi::notice(const std::string &t) { screen([&] { t_.notice(t); return 0; }); }
+std::string ScreenUi::input(const std::string &prompt, const std::string &def) { std::string a = trim(screen([&] { return t_.input(prompt, def); })); return a.empty() ? def : a; }
+std::string ScreenUi::password(const std::string &prompt) { return screen([&] { return t_.password(prompt); }); }
+bool ScreenUi::yesno(const std::string &prompt, bool def) { return screen([&] { return t_.yesno(prompt, def); }); }
+std::string ScreenUi::menu(const std::string &title, const std::string &prompt, const Items &items) {
+  t_.set_title(title);
+  return screen([&] { return t_.menu(prompt, items); });
 }
 
 }  // namespace dnet

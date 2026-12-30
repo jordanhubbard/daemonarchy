@@ -815,21 +815,27 @@ static void test_screens_wired_and_static() {
   CHECK_EQ(h.ifs["em0"].addr, "192.168.9.9");
   CHECK_EQ(b.get("primary"), "em0");
   CHECK(s.summary().find("em0  Network  connected  192.168.9.9") != std::string::npos);
-  // the plain UI reads numbers; dialog builds bsddialog arguments
+  // the plain UI reads numbers; the screens read keys
   std::istringstream in("x\n9\n2\n");
   std::ostringstream out;
   PlainUi plain(&in, &out);
   CHECK_EQ(plain.menu("T", "Pick", {{"a", "A"}, {"b", "B"}}), "b");
-  std::vector<std::vector<std::string>> calls;
-  DialogUi d("bsddialog", [&](const std::vector<std::string> &argv, std::string *o) { calls.push_back(argv); *o = "ans\n"; return 0; });
-  CHECK_EQ(d.menu("Net", "Pick", {{"x", "X"}}), "ans");
-  CHECK((calls.back() == std::vector<std::string>{"bsddialog", "--stdout", "--title", "Net", "--menu", "Pick", "0", "0", "1", "x", "X"}));
-  CHECK_EQ(d.password("Pw"), "ans");
-  CHECK((calls.back() == std::vector<std::string>{"bsddialog", "--stdout", "--insecure", "--passwordbox", "Pw", "0", "0"}));
-  DialogUi cancelled("bsddialog", [](const std::vector<std::string> &, std::string *) { return 1; });
+  int kin[2], kout[2];
+  CHECK_EQ(pipe(kin), 0);
+  CHECK_EQ(pipe(kout), 0);
+  std::string keys = "\x1b[B\rsecret\r\x1b";
+  CHECK(write(kin[1], keys.data(), keys.size()) == (ssize_t)keys.size());
+  close(kin[1]);
+  dtui::Options o;
+  o.rows = 30; o.cols = 100; o.logo_path = "/nonexistent";
+  dtui::Terminal term(kin[0], kout[1], o);
+  ScreenUi d(term);
+  CHECK_EQ(d.menu("Net", "Pick", {{"x", "X"}, {"y", "Y"}}), "y");
+  CHECK_EQ(d.password("Pw"), "secret");
   bool threw = false;
-  try { cancelled.input("x", ""); } catch (const Cancelled &) { threw = true; }
+  try { d.input("x", ""); } catch (const Cancelled &) { threw = true; }
   CHECK(threw);
+  close(kin[0]); close(kout[0]); close(kout[1]);
 }
 
 // ---------------------------------------------------------------- command line

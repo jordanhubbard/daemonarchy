@@ -49,7 +49,7 @@ struct Opts {
   std::set<std::string> flags;
 };
 const std::set<std::string> kValued = {"--mode", "--if", "--addr", "--gw", "--dns", "--ssid", "--psk-file", "--bssid", "--country", "--answers", "--record", "--radio"};
-const std::set<std::string> kBool = {"--interactive", "--bsddialog", "--plain", "--hidden", "--psk-stdin"};
+const std::set<std::string> kBool = {"--interactive", "--screens", "--plain", "--hidden", "--psk-stdin"};
 
 bool parse_opts(const std::vector<std::string> &args, size_t from, Opts *o, std::ostream &err) {
   for (size_t i = from; i < args.size(); i++) {
@@ -74,7 +74,7 @@ std::string read_psk(const Opts &o, std::istream *in = nullptr) {
 }
 
 const char *kUsageText =
-    "usage: daemonarchy-net up [--interactive] [--bsddialog|--plain] [--mode dhcp|static|wifi] [--if IF] [--addr A/N] [--gw G] [--dns S,S]\n"
+    "usage: daemonarchy-net up [--interactive] [--screens|--plain] [--mode dhcp|static|wifi] [--if IF] [--addr A/N] [--gw G] [--dns S,S]\n"
     "                          [--ssid NAME] [--psk-file FILE] [--hidden] [--bssid MAC] [--country CC] [--answers FILE] [--record FILE]\n"
     "       daemonarchy-net addresses | discover | status | report | firmware\n"
     "       daemonarchy-net wifi save|restore|scan|join SSID|config SSID|rcconf RADIO\n"
@@ -108,7 +108,7 @@ int cmd_up(const Opts &o, Host &h, const Paths &p, std::ostream &out, std::ostre
     std::unique_ptr<Ui> own;
     Ui *ui = ui_override;
     if (!ui) {
-      if (!o.flags.count("--plain") && (o.flags.count("--bsddialog") || (isatty(1) && h.have("bsddialog")))) own.reset(new DialogUi());
+      if (!o.flags.count("--plain") && (o.flags.count("--screens") || isatty(1))) own.reset(new ScreenUi());
       else own.reset(new PlainUi(&std::cin, &out));
       ui = own.get();
     }

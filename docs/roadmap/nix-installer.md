@@ -180,7 +180,7 @@ What PR 3 adds (`inventory`, `frontend`, the `install` and `interactive` command
 - **Interactive**: `interactive` asks for profile, disk (only a disk that is not mounted, not in a pool and not the medium is offered, and the
   erase is confirmed by typing its name), host name, account, passwords (no echo; hashed with `openssl passwd -6` on standard input; only
   the hash is kept), time zone, network, and the two CRASH-001 opt-ins after the privacy statement (both default to no, and nothing is
-  filed). Plain prompts, or `--bsddialog` (the optional UI library). `--save-config` writes the answers to a `0600` file.
+  filed). Plain prompts, or `--screens` (Daemonarchy's own screens; it was `--bsddialog` until 2026-12-29). `--save-config` writes the answers to a `0600` file.
 - **Disks** (`inventory`): parsers for `geom disk list`, `geom label status`, `mount` and `zpool status`; labels are mapped to disks. A mounted
   device that maps to no disk is reported. Removable media are not detected yet.
 - **Progress**: the runner emits `@@target`, `@@phase`, `@@step`, `@@plan` and `@@progress` lines, and the tests feed them to `progress-model.py`

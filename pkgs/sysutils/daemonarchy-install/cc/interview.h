@@ -1,11 +1,13 @@
-// The interactive questions (frontend.py: PlainPrompter, DialogPrompter, hash_password, interview, migrate_interview).
+// The interactive questions (frontend.py: PlainPrompter, ScreenPrompter, hash_password, interview, migrate_interview).
 #pragma once
 #include <functional>
 #include <iosfwd>
+#include <memory>
 #include <string>
 #include <vector>
 
 #include "manifests.h"
+#include "pkgs/sysutils/daemonarchy-tui/tui.h"
 #include "model.h"
 
 namespace dinst {
@@ -15,7 +17,7 @@ extern const char *const PRIVACY;
 constexpr const char *DEFAULT_SOURCE_GIT = "https://github.com/jordanhubbard/daemonarchy.git";
 
 // Run argv with ``input`` on its stdin (when not null) and return its exit status; its stdout goes to ``out``. stderr (and stdin
-// when there is no input) stay on the terminal, which is where bsddialog draws.
+// when there is no input) stay on the terminal, which is where the screens are drawn.
 int run_capture(const std::vector<std::string> &argv, const std::string *input, std::string *out);
 
 // crypt(3) SHA-512 hash of ``password`` from ``openssl passwd -6 -stdin``; the password is only on its standard input.
@@ -41,11 +43,13 @@ class PlainPrompter : public Prompter {
   bool back_ = false;     // from the second screen on, "<" goes back
 };
 
-// The same questions through bsddialog, which draws on the terminal and answers on its standard output.
-class DialogPrompter : public PlainPrompter {
+// The same questions on Daemonarchy's own screens (//pkgs/sysutils/daemonarchy-tui): the logo, the step the person is on, and a menu, field, Yes/No or
+// message for each question, with Back from the second screen on. The installer's only front end on a screen; PlainPrompter is for pipes and tests.
+class ScreenPrompter : public Prompter {
  public:
-  using Run = std::function<int(const std::vector<std::string> &argv, std::string *out)>;
-  explicit DialogPrompter(std::string binary = "bsddialog", Run run = nullptr);
+  // The terminal the screens are drawn on: standard input for the keys, standard output for the screens, sized by the terminal.
+  ScreenPrompter();
+  explicit ScreenPrompter(dtui::Terminal &terminal);   // a terminal the caller owns (tests: pipes)
   void say(const std::string &text) override;
   void step(int n, int total, const std::string &title) override;
   std::string ask(const std::string &prompt, const std::string &def = "") override;
@@ -55,10 +59,8 @@ class DialogPrompter : public PlainPrompter {
   std::string choose_from(const std::string &prompt, const std::vector<std::pair<std::string, std::string>> &items, const std::string &def) override;
 
  private:
-  std::string dialog(const std::vector<std::string> &args);
-  std::string binary_, backtitle_;
-  bool back_ = false;     // the Cancel button reads Back and goes back a screen
-  Run run_;
+  std::unique_ptr<dtui::Terminal> own_;
+  dtui::Terminal &t_;
 };
 
 // The charm skin: before each screen of the interview the mascot's transition line (the charm program of system/installer-ui) is drawn.
