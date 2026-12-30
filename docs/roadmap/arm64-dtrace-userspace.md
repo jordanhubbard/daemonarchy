@@ -54,9 +54,9 @@ that, with the usual fixed-width simplifications:
 
 | Milestone | Scope | State |
 |---|---|---|
-| M1: USDT on aarch64 | Kernel: EL0 BRK dispatch in `trap.c`. fasttrap: `uts/aarch64/sys/fasttrap_isa.h`, `uts/aarch64/dtrace/fasttrap_isa.c` (install/remove, `fasttrap_pid_probe`, `fasttrap_return_probe`, emulation, argument fetch), `fasttrap_impl.h` 64-bit accessors. libdtrace: is-enabled encoding in `dt_link.c`. Packaging: per-arch select in `fasttrap/BUILD.bazel`, drop the aarch64 incompatible entry, `fasttrap` in the aarch64 module set | in progress |
+| M1: USDT on aarch64 | Kernel: EL0 BRK dispatch in `trap.c`. fasttrap: `uts/aarch64/sys/fasttrap_isa.h`, `uts/aarch64/dtrace/fasttrap_isa.c` (install/remove, `fasttrap_pid_probe`, `fasttrap_return_probe`, emulation, argument fetch), `fasttrap_impl.h` 64-bit accessors. libdtrace: is-enabled encoding in `dt_link.c`. Packaging: per-arch select in `fasttrap/BUILD.bazel`, drop the aarch64 incompatible entry, `fasttrap` in the aarch64 module set | **merged (#1312, #1313, #1314), not yet run**: `fasttrap.ko` and libdtrace build on the amd64 farm; `fasttrap_isa.c`, `fasttrap.c` and `trap.c` pass a local clang `-Wall -Werror` check for aarch64-freebsd; the aarch64 kernel build and the QEMU run are pending (farm busy with the release rebuild) |
 | M2: pid provider, entry and offset | `pid$target:::entry` and `pid$target:<fn>:<off>` use the same fasttrap path; needs `dt_pid_create_entry_probe`/offset (present) and a symbol lookup through libproc on aarch64. Needs a function-boundary check (`ftp_faddr`, `ftp_fsize`) | planned |
-| M3: pid return probes | Implement `dt_pid_create_return_probe()` in `lib/libdtrace/aarch64/dt_isadep.c`: scan the function for `RET` and for branches leaving the function, one tracepoint each (the `FASTTRAP_T_RET` and branch-out cases of `fasttrap_return_common`) | planned |
+| M3: pid return probes | `dt_pid_create_return_probe()` in `lib/libdtrace/aarch64/dt_isadep.c`: a scan of the function for `ret` and for branches leaving it, one tracepoint each (the `FASTTRAP_T_RET` and branch-out cases of `fasttrap_return_common`) | **userland merged (#1313), not yet run**: the scan was run on the host against a hand-made instruction sequence; the kernel side is in M1 |
 | M4: other gaps (notes only) | `cpc` provider through hwpmc on aarch64; `stack()` / `ustack()` as values (`dtrace_getufpstack` stub); error injection (`dtrace -w` style fault injection, kernel `kinst`/`fbt` side); signals while in scratch space | tracked here, not scheduled |
 
 ## 4. Test plan
@@ -67,7 +67,7 @@ that, with the usual fixed-width simplifications:
    no real hardware and no farm worker loads an untested module.
 3. In the guest: load `dtrace` and `fasttrap`, run a small program with a USDT provider, and run `dtrace -n 'testprov*:::probe'` against it with and without
    is-enabled probes. M2: `dtrace -n 'pid$target:a.out:main:entry' -c ./a.out`. Record the exact D scripts and output.
-4. Unit-level: a table-driven test of the instruction classifier and PC-relative emulation (C++, host-side) so the emulation is checked without a kernel.
+4. The acceptance case `arm-dtrace` of `tests/installer-media/acceptance.cc` (`acceptance --arch aarch64 --image IMG --work DIR --kit KITDIR arm-dtrace`; KITDIR holds `kernel`, `fasttrap.ko`, `libdtrace.so.2`, `crt1.o`, `crti.o`, `crtn.o`) does steps 2 and 3. The medium's loader loads the kernel under test from a second disk (`boot disk1p1:/kernel`), the commands are typed at `ttyv0` through the QEMU monitor (`sendkey`; the PL011 serial line has no carrier signal and a shell on it exits at once on the current medium), the test program is built in the guest with the image's `clang`, `ld.lld` and `dtrace -G` (the medium has no libc headers, so `tests/dtrace-aarch64/usdt_test.c` declares what it uses), and the guest writes its output to the payload disk, which the host reads back.
 
 ## 5. Risks
 
@@ -75,6 +75,7 @@ that, with the usual fixed-width simplifications:
 - Emulation errors corrupt the traced process; the classifier must be conservative and refuse, not guess.
 - Exclusive-monitor sequences, `BTI` landing pads and `PAC` instructions change what may be displaced. A `BTI` landing pad moved into the scratch slot is
   harmless, but a tracepoint on one must keep the landing pad semantics for the next instruction; this is to be measured on BTI-enabled binaries.
+- A tracepoint between a load-exclusive and its store-exclusive clears the exclusive monitor on every hit, so such a loop never completes while the probe is enabled (the instructions themselves are refused; the neighbours are not).
 - Signals delivered while a thread is in its scratch slot can skip the return probe (no `dtrace_safe_*signal` equivalent yet).
 - The kernel change in `trap.c` is a modification of the vendored FreeBSD kernel on `main` only; it is cherry-picked to no 1.6.x branch.
 - aarch64 verification trails and never blocks a merge (standing rule); the amd64 build and GitGuardian gate merges.
