@@ -1,0 +1,83 @@
+# linux64.ko: the 64-bit Linux ABI (sys/modules/linux64/Makefile). The module is not in any release world set
+# (build/world_members.bzl) until it has been built and booted on both architectures.
+load("//pkgs/drivers:kmod.bzl", "kmod")
+
+# Sources common to both architectures (the Makefile's SRCS; the machine-dependent ones are added per CPU below).
+_COMMON = [
+    "g:opt_ktrace.h",
+    "g:opt_inet6.h",
+    "g:opt_posix.h",
+    "g:opt_usb.h",
+    "g:bus_if.h",
+    "g:device_if.h",
+    "g:vnode_if.h",
+    "g:opt_kstack_pages.h",
+    "g:opt_nfs.h",
+    "g:opt_hwpmc_hooks.h",
+    "s:compat/linux/linux_elf64.c",
+    "s:compat/linux/linux_event.c",
+    "s:compat/linux/linux_file.c",
+    "s:compat/linux/linux_fork.c",
+    "s:compat/linux/linux_futex.c",
+    "s:compat/linux/linux_getcwd.c",
+    "s:compat/linux/linux_ioctl.c",
+    "s:compat/linux/linux_ipc.c",
+    "s:compat/linux/linux_misc.c",
+    "s:compat/linux/linux_ptrace.c",
+    "s:compat/linux/linux_rseq.c",
+    "s:compat/linux/linux_signal.c",
+    "s:compat/linux/linux_socket.c",
+    "s:compat/linux/linux_stats.c",
+    "s:compat/linux/linux_sysctl.c",
+    "s:compat/linux/linux_time.c",
+    "s:compat/linux/linux_vdso.c",
+    "s:compat/linux/linux_timer.c",
+    "s:compat/linux/linux_xattr.c",
+    "s:compat/linux/linux_vdso_inc.S",
+]
+
+def _md(m):
+    return [
+        "s:%s/linux/linux_dummy_machdep.c" % m,
+        "s:%s/linux/linux_machdep.c" % m,
+        "s:%s/linux/linux_syscalls.c" % m,
+        "s:%s/linux/linux_sysent.c" % m,
+        "s:%s/linux/linux_sysvec.c" % m,
+        "s:%s/linux/linux_support.S" % m,
+    ]
+
+# linux_assym.h (genassym of linux_genassym.c) and the VDSO object, as the Makefile makes them. The headers limits.h and
+# stdbool.h stand in for the userland ones the Makefile finds through -I${SRCTOP}/include.
+def _gen(m, kflags, vdsoflags, emul):
+    kc = "cc -c -O2 -pipe -D_KERNEL -DKLD_MODULE -DKLD_TIED -nostdinc -DHAVE_KERNEL_OPTION_HEADERS -include $K/opt_global.h -I$W -I$S -I$S/contrib/ck/include -I$K " + kflags + " -ffreestanding -fwrapv -std=gnu17 -fcommon"
+    vf = "-fPIC -pipe -O2 -Werror " + vdsoflags + " -nostdinc -fasynchronous-unwind-tables -fno-omit-frame-pointer -foptimize-sibling-calls -fno-stack-protector -I$W -I$S"
+    return {
+        "linux_assym.h": kc + " -o linux_genassym.o $S/%s/linux/linux_genassym.c\nsh $S/kern/genassym.sh linux_genassym.o > linux_assym.h" % m,
+        "limits.h": "echo '#include <sys/limits.h>' > limits.h",
+        "stdbool.h": "printf '#define bool _Bool\\n#define true 1\\n#define false 0\\n#define __bool_true_false_are_defined 1\\n' > stdbool.h",
+        "linux_vdso.so.o": ("cc -c -x assembler-with-cpp -DLOCORE %s $S/%s/linux/linux_locore.asm -o linux_locore.o\n" % (vf, m) +
+                            "cc -c %s $S/%s/linux/linux_vdso_gtod.c -o linux_vdso_gtod.o\n" % (vf, m) +
+                            "ld -m %s --shared --eh-frame-hdr -soname=linux-vdso.so.1 --no-undefined --hash-style=both -warn-common -nostdlib --strip-debug -s --build-id=sha1 -Bsymbolic -T $S/%s/linux/linux_vdso.lds.s -o linux_vdso.so.o linux_locore.o linux_vdso_gtod.o" % (emul, m)),
+    }
+
+_AMD64_K = "-mcmodel=kernel -mno-red-zone -mno-mmx -mno-sse -msoft-float -fno-asynchronous-unwind-tables"
+_ARM64_K = "-fPIC -mgeneral-regs-only -ffixed-x18 -mbranch-protection=standard -mno-outline-atomics -mstack-protector-guard=sysreg -mstack-protector-guard-reg=sp_el0 -mstack-protector-guard-offset=0"
+
+_GENS = ["g:assym.inc", "g:limits.h", "g:stdbool.h", "g:linux_assym.h", "g:linux_vdso.so.o"]
+
+kmod(
+    name = "linux64",
+    srcs = select({
+        "@platforms//cpu:aarch64": _COMMON + _GENS + _md("arm64"),
+        "//conditions:default": _COMMON + _GENS + _md("amd64") + ["s:x86/linux/linux_dummy_x86.c"],
+    }),
+    gen_rules = select({
+        "@platforms//cpu:aarch64": _gen("arm64", _ARM64_K, "-mgeneral-regs-only -mcmodel=small -ffixed-x18", "aarch64elf"),
+        "//conditions:default": _gen("amd64", _AMD64_K, "-mcmodel=small -msoft-float", "elf_x86_64_fbsd"),
+    }),
+    export_syms_kind = "yes",
+    m_files = {
+        "bus_if": "kern/bus_if.m",
+        "device_if": "kern/device_if.m",
+    },
+)
