@@ -33,7 +33,7 @@ All are original names and code (GAME-001: no ROMs, no copied assets), 20 fps, d
 | Shatter (`shatter`) | Breakout | 10x5 bricks, 7-cell paddle, ball in slices |
 | Rockdrift (`rockdrift`) | Asteroids | wrapping field, splitting rocks, thrust and drag |
 | Wyrm (`wyrm`) | Snake | grid snake, two columns per cell |
-| Fish tank (`fishtank`) | toy | 64x40 pixel-shape scene (16 colours, half blocks) |
+| Fish tank (`fishtank`) | toy | 64x40 pixel-shape scene (16 colours, half blocks); unchanged |
 
 There is no Pong, Tetris or Pac-Man. The roster below adds them (section 4).
 
@@ -112,5 +112,23 @@ renderer frame snapshots.
 
 ## 5. Status
 
-See the pull requests that implement each section; the evidence (QEMU screendumps) and the image path are recorded where the
-image is built. Limits are stated there: what was seen only in QEMU or over serial is not a hardware claim.
+Done in the first pull request: the roadmap, the pixel layer and its cell and framebuffer backends, `sdk.gfx`, and the
+games below. Each game has an attract mode (it plays itself until Space), an in-session high-score table (not persisted: the
+sandbox has no storage), sound events through `ctx.audio`, scripted rule tests (`extensions/games/NAME/rules_test.lua`,
+run by `//system/visual:games_test`) and draws on the pixel surface at the terminal's full resolution
+(`canvas:pixels("quad")`), with a bevelled, tinted look at 256 colours or more and the console's own saturated colours
+and shade glyphs on the 16-colour vt(4) console.
+
+| Game | Classic | Rules followed |
+| --- | --- | --- |
+| Shatter | Breakout (1976) | 8 rows of 14, 1/1/3/3/5/5/7/7 points, speed steps at the 4th and 12th hit and at the orange and red rows, paddle halves on the first ceiling touch, angle by where the ball lands, five balls |
+| Hordeshot | Space Invaders (1978) | 11 x 5 formation, a sweep takes one tick per invader left, edge drop, 30/20/20/10/10, one shot, three bombs, eroding shields, saucer 50-300 by shot count, extra cannon at 1500, lower start each wave |
+| Rockdrift | Asteroids (1979) | wrap-around, four shots with range, 20/50/100, 4 to 11 rocks, large and aimed small saucers (200/1000), hyperspace risk, extra ship each 10000, quickening heartbeat |
+| Wyrm | Snake | queued turns, grow by one, level every ten pellets with a faster step, bonus pellet every fifth with decaying value |
+| Stackfall | Tetris (1984) | 10 x 20, 7-bag, gravity table by level, 40/100/300/1200 x (level+1), lock delay, ghost, hold, preview |
+| Volley | Pong (1972) | angle by hit position, every return faster, first to 11, a beatable machine, alternating serve |
+
+Not yet done (later pull requests): Pac-Man-style maze chase; the installer intro, transitions and dashboard on the SDK;
+the QEMU screendump checks and the pending image; the framebuffer backend has been compiled and unit-tested on FreeBSD but
+not yet run on a console. Limits: everything under "Done" was seen through `scene-preview` and `gfx-demo` (a rasteriser of
+the vt(4) cell grid, not a real console) and in unit tests; no game has been played on real hardware or on a QEMU console.

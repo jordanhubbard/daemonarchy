@@ -7,20 +7,20 @@
   ],
   "description": "A growing serpent: eat, grow, and do not meet yourself.",
   "entry": "game.lua",
-  "entry_sha256": "e8fdadf07c9ce18b2a3900a3bba7b217605b21fe736466eb3859834021d689fd",
+  "entry_sha256": "753534c58e0c15401ab6a97810e67b569b741853019f88da92456437efa1c0ed",
   "id": "wyrm",
   "limits": {
     "cpu_seconds": 1800,
-    "fps": 15,
+    "fps": 30,
     "frame_ms": 250,
     "memory_mb": 192
   },
   "min_size": [
-    50,
-    20
+    60,
+    24
   ],
   "name": "Wyrm",
   "schema": "daemonarchy/extension@1",
   "type": "game",
-  "version": "1.0.0"
+  "version": "2.0.0"
 }

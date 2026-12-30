@@ -5,22 +5,22 @@
     "input",
     "audio"
   ],
-  "description": "A fixed shooter: a cannon against a descending horde, one shot at a time.",
+  "description": "A fixed shooter after the 1978 original: an 11 x 5 horde that speeds up as it thins, erodible shields, a saucer, pixel art.",
   "entry": "game.lua",
-  "entry_sha256": "3a78d3430e68674ed34c6101c802fe02c14f110c2c9594c2f80cb94641bea2e2",
+  "entry_sha256": "c42beee3c7f48796f50166afa731a349278e1f8031770d37e8aa9df324ed96fa",
   "id": "hordeshot",
   "limits": {
     "cpu_seconds": 1800,
-    "fps": 20,
+    "fps": 30,
     "frame_ms": 250,
     "memory_mb": 192
   },
   "min_size": [
-    50,
+    60,
     24
   ],
   "name": "Hordeshot",
   "schema": "daemonarchy/extension@1",
   "type": "game",
-  "version": "1.0.0"
+  "version": "2.0.0"
 }

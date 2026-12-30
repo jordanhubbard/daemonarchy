@@ -107,6 +107,14 @@ cc_test(
     deps = [":plugin_runtime"],
 )
 
+# scene-preview runs a Lua scene headless and writes PNG frames of what the console shows (game and animation review).
+cc_binary(
+    name = "scene-preview",
+    srcs = ["scene_preview.cpp"],
+    copts = COPTS,
+    deps = [":plugin_runtime"],
+)
+
 # The viewer that runs inside an extension's extra tmux window.
 cc_binary(
     name = "daemonarchy-window-view",
