@@ -38,6 +38,10 @@ Evidence comes from the two 1.7 release gate runs of 2026-12-31 (amd64 and aarch
 | F11 | Totals do not add up | "running 462" (nodes) beside 5 worker tasks (chunks); ETA null or rate 0 | Mixed units, shown without labels | A6 |
 | F12 | Idle and busy workers looked alike | Cards showed only `running 3/8`, `queue 0/32` | UI showed counts, not work | Fixed in #1338 |
 
+## Status
+
+A1, A2, A4 and A5 are implemented (see "Watching a run" in [release builds](../release-builds.md)). Open within them: A4 does not requeue a stalled task or show it on the worker cards, and A2 moves counts and the ledger but not the scheduler, which still releases dependents when a chunk ends. Workers report log age and the new listing only after their farmd is updated. A3 and A6 to A8 are not started.
+
 ## Root causes
 
 1. **Observability was never a requirement.** The release gate and the farm roadmap state what must build. None states what an operator must be able to see, so no test fails when it cannot be seen.

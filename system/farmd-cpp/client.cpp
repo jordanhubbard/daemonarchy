@@ -4,6 +4,7 @@
 #include <poll.h>
 #include <sys/stat.h>
 #include <signal.h>
+#include <strings.h>
 #include <termios.h>
 #include <unistd.h>
 #include <chrono>
@@ -103,6 +104,27 @@ Reply FarmClient::logs(const std::string& id, long long offset) const {
 }
 
 bool is_terminal_state(const std::string& s) { return s == "succeeded" || s == "failed" || s == "cancelled"; }
+
+Reply FarmClient::log_tail(const std::string& id, long long max, long long* skipped) const {
+  *skipped = 0;
+  Reply probe = logs(id, 1LL << 50);
+  if (!probe.ok()) return probe;
+  long long size = 0;
+  for (const auto& kv : probe.headers) if (strcasecmp(kv.first.c_str(), "x-farmd-log-size") == 0) size = atoll(kv.second.c_str());
+  *skipped = size > max ? size - max : 0;
+  return logs(id, *skipped);
+}
+
+Reply FarmClient::log_all(const std::string& id) const {
+  Reply all = logs(id, 0);
+  while (all.ok()) {
+    Reply more = logs(id, static_cast<long long>(all.raw.size()));
+    if (!more.ok()) return more;
+    if (more.raw.empty()) break;
+    all.raw += more.raw;
+  }
+  return all;
+}
 
 // ---- attach ----
 namespace {

@@ -177,7 +177,12 @@ class RealEnv : public Env {
     t.answered = true;
     t.state = r.body.get("state").str();
     t.error = r.body.get("error").str();
+    if (r.body.has("log_age_s")) t.quiet_s = r.body.get("log_age_s").as_int(-1);
     return t;
+  }
+  std::string read_from(const Worker& w, const std::string& path, long long offset) override {
+    ExecResult r = rsh(w, "tail -c +" + std::to_string(offset + 1) + " " + path + " 2>/dev/null | head -c 4194304", nullptr, 30);
+    return r.rc == 0 && !r.timed_out ? r.out : "";
   }
   std::string task_log(const Worker& w, const std::string& id) override {
     // The end of the log, at most 1 MiB: a Bazel log is long, its errors and summary are at the end, and farmd returns the first megabyte by default.
@@ -505,7 +510,7 @@ std::pair<std::string, std::string> run_script(const FarmConfig& c, const Worker
   if (!w.cache_url.empty()) { flags.push_back("--remote_cache=" + w.cache_url); flags.push_back("--remote_timeout=60s"); }
   for (const char* f : {"--keep_going", "--skip_incompatible_explicit_targets"}) flags.push_back(f);
   flags.push_back(fmt("--jobs=%lld", bazel_jobs(w, p)));
-  for (const std::string& f : {std::string("--local_resources=memory=HOST_RAM*.7"), std::string("--curses=no"), std::string("--color=no"), std::string("--noshow_progress"),
+  for (const std::string& f : {std::string("--local_resources=memory=HOST_RAM*.7"), std::string("--curses=no"), std::string("--color=no"), std::string("--show_progress_rate_limit=10"),
                               std::string("--test_env=PATH=$HOME/bz/bin:") + kPathTail, "--target_pattern_file=" + rundir + "/targets.txt"})
     flags.push_back(f);
   if (mode == "fill") { flags.push_back("--remote_upload_local_results"); flags.push_back("--noremote_accept_cached"); }

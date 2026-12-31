@@ -474,7 +474,8 @@ TEST(a_client_submits_waits_and_reads_the_log_of_a_durable_job_by_its_key) {
   Reply jr = dj.job("dj1");
   CHECK(jr.ok());
   CHECK_EQ(jr.body.get("record").get("state").str(), std::string("succeeded"));
-  Reply lg = dj.logs("dj1");                      // from whichever worker ran the attempt
+  long long skipped = 0;
+  Reply lg = dj.logs("dj1", false, &skipped);     // from whichever worker ran the attempt
   CHECK(lg.ok());
   CHECK(lg.raw.find("from-the-job") != std::string::npos);
   CHECK_EQ(dj.wait("no-such-job", "test", true, 0.2, 5), static_cast<int>(kJobNotFound));

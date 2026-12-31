@@ -420,7 +420,7 @@ TEST(stable_output_bases_are_one_per_concurrent_chunk_reused_by_later_runs_and_t
   Worker w = c.workers[0]; w.out_root = "~/bz/farm-out";
   std::string sc = fanout::build_script(c, make_profile(), w, std::string(12, 'c'), "rb2ddb57", 7, "amd64", {"//a:a"}, "rel-amd64-1", 2);
   CHECK(sc.find("--output_user_root=$HOME/bz/farm-out/rel-amd64-1 ") != std::string::npos);   // not named after the run: the next run uses it again
-  CHECK(sc.find("rb2ddb57") == std::string::npos);
+  CHECK(sc.find("farm-out/rb2ddb57") == std::string::npos);
   CHECK(sc.find("rm -rf $HOME/bz/farm-out/rel-amd64-1 ") == std::string::npos);               // the base is kept warm...
   CHECK(sc.find("-le 2048") != std::string::npos && sc.find("/execroot") != std::string::npos);   // ...and trimmed only above the budget (2 MiB of 1 KiB blocks)
   CHECK(sc.find("exit $rc") != std::string::npos);
@@ -489,6 +489,70 @@ TEST(workers_left_out_of_a_run_are_reported_with_the_reason) {
   auto r = fanout::run_abis(env, c, make_profile(), kCommit, t, 1, 2, "fo", 0, 0, &h);
   CHECK(all_state(r, "built"));
   CHECK(seen.count("a2") != 0 && seen["a2"].find("no tree") != std::string::npos);
+}
+
+TEST(the_first_error_of_a_failed_log_is_the_compiler_line_not_the_tail) {
+  const std::string log =
+      "[10 / 20] Compiling a\n"
+      "ERROR: /w/pkgs/devel/qt6-base/BUILD.bazel:19:15: Building upstream package qt6-base (cmake) failed: (Exit 1): bash failed\n"
+      "[1/98] Compiling C object app_error_check.c.o\n"
+      "CMake Error at QtCompressMimeDatabase.cmake:88 (message):\n"
+      "  Unable to compress mime type database: Error : incorrect library version\n"
+      "ninja: build stopped: subcommand failed.\n"
+      "ERROR: Build did NOT complete successfully\n";
+  const std::string e = fanout::first_error(log);
+  CHECK(e.rfind("ERROR: /w/pkgs/devel/qt6-base", 0) == 0);
+  CHECK(e.find("CMake Error at QtCompressMimeDatabase.cmake:88") != std::string::npos);
+  CHECK(e.find("incorrect library version") != std::string::npos);
+  CHECK(e.find("app_error_check") == std::string::npos);
+  CHECK_EQ(fanout::first_error("INFO: Build completed successfully\n"), std::string(""));
+}
+
+TEST(build_events_name_the_built_targets_from_complete_lines_only) {
+  const std::string events =
+      "{\"id\":{\"targetCompleted\":{\"label\":\"//a:a\"}},\"completed\":{\"success\":true}}\n"
+      "{\"id\":{\"targetCompleted\":{\"label\":\"//b:b\"}},\"aborted\":{}}\n"
+      "{\"id\":{\"targetCompleted\":{\"label\":\"//c:c\"}},\"completed\":{\"success\":tr";
+  long long used = 0;
+  std::set<std::string> got = fanout::built_targets(events, &used);
+  CHECK_EQ(got.size(), 1u);
+  CHECK(got.count("//a:a") == 1);
+  CHECK_EQ(used, static_cast<long long>(events.rfind('\n') + 1));
+}
+
+TEST(a_running_chunk_reports_the_targets_it_has_already_built) {
+  FarmConfig c = make_config({{"a1", "amd64"}});
+  FakeEnv env;
+  int asked = 0;
+  env.state_fn = [&](const Worker&, const std::string&) {
+    TaskInfo ti;
+    ti.answered = true;
+    ti.state = ++asked < 3 ? "running" : "succeeded";
+    return ti;
+  };
+  env.tick = 40;
+  env.events = "{\"id\":{\"targetCompleted\":{\"label\":\"//a:a\"}},\"completed\":{\"success\":true}}\n{\"id\":{\"targetCompleted\":{\"label\":\"//not:mine\"}},\"completed\":{\"success\":true}}\n";
+  std::set<std::string> early;
+  fanout::Hooks h;
+  h.progress = [&](const std::deque<fanout::Chunk>& chunks, size_t, const std::map<std::string, std::string>&, const std::set<std::string>&) {
+    for (const auto& ck : chunks) if (ck.state == "running") early.insert(ck.done_labels.begin(), ck.done_labels.end());
+  };
+  fanout::run_abis(env, c, make_profile(), kCommit, {{"amd64", {"//a:a", "//b:b"}}}, 2, 2, "fo", 0, 4000, &h);
+  CHECK(early == std::set<std::string>{"//a:a"});
+}
+
+TEST(a_task_cancelled_from_outside_is_built_again_and_is_not_a_build_failure) {
+  FarmConfig c = make_config({{"a1", "amd64"}});
+  FakeEnv env;
+  int asked = 0;
+  env.state_fn = [&](const Worker&, const std::string&) {
+    TaskInfo ti;
+    ti.answered = true;
+    ti.state = ++asked == 1 ? "cancelled" : "succeeded";
+    return ti;
+  };
+  auto r = go(env, c);
+  CHECK(all_state(r, "built"));
 }
 
 TEST_MAIN()

@@ -182,3 +182,12 @@ A warm world build (shared cache populated) on the seven-worker farm (three amd6
 - **Everything is PENDING after Ctrl-C**: expected; `--resume` the report, the ledger or the directory ([Restarting a release](#restarting-a-release)).
 - **Nothing builds on a worker with no `cache_url`**: set it in the farm config.
 - The tasks are ordinary farmd tasks labelled `fanout=1`: `farmctl task list` on a worker shows them, and `farmctl task cancel ID` stops one.
+
+## Watching a run
+
+- **Built counts move per target.** Each chunk writes Bazel's build event file, and the driver reads it every 30 seconds, so a target is recorded as built (ledger and counts) while its chunk is still running.
+- **Failures name the error.** A failed root carries the failing action's `ERROR:` line and the first compiler, CMake or script error after it (`failed_roots[].note` in the progress snapshot and the report).
+- **A cancelled task is not a failure.** Cancelling a chunk from outside the run queues it again, up to `--retries` times.
+- **Stalled tasks are named.** A task that has written nothing for `stall_after` seconds (farm file; default 600, 0 turns it off) is logged once and listed in the snapshot's `stalled`. It is not killed. This needs workers running a farmd that reports `log_age_s`.
+- **Listings and logs say what they cut.** `farmctl task list` keeps every unfinished task past its limit and says how many finished ones it left out. `farmctl task logs ID` prints the last 1 MiB and says how much precedes it; `--all` prints everything.
+

@@ -68,7 +68,7 @@ bool load_profile(const std::string& repo, Profile* p, std::string* err);
 // ---- what the drivers need from the outside world ------------------------------------------------------------------------------------------
 enum class Sub { Ok, Refused, Error, Away };
 struct Submitted { Sub kind = Sub::Away; std::string id, error; };
-struct TaskInfo { bool answered = false; std::string state, error; };
+struct TaskInfo { bool answered = false; std::string state, error; long long quiet_s = -1; };   // quiet_s: seconds since a running task last wrote to its log (-1: not said)
 
 struct FarmdReply { bool answered = false; int status = 0; std::string body, error; };
 
@@ -111,6 +111,8 @@ class Env {
   struct Utilization { double disk = -1, mem = -1, cpu = -1; };
   virtual Utilization utilization(const Worker& w) { (void)w; return Utilization(); }
   virtual TaskInfo task(const Worker& w, const std::string& id) = 0;
+  // The bytes of a file on the worker from `offset` on (at most 4 MiB); "" when there is none yet or it cannot be read.
+  virtual std::string read_from(const Worker&, const std::string& /*path*/, long long /*offset*/) { return ""; }
   virtual std::string task_log(const Worker& w, const std::string& id) = 0;
   virtual double now() = 0;
   virtual void sleep(double seconds) = 0;
@@ -258,6 +260,12 @@ namespace fanout {
 std::string find_infra(const std::string& text);
 // The Bazel labels that a build log names as failed (ERROR: and FAILED lines), in order of first appearance; only those in `among` when it is not empty.
 std::vector<std::string> failed_labels(const std::string& log, const std::vector<std::string>& among = {});
+// The first real error of a failed Bazel log: the ERROR: line of the failing action and the first compiler, CMake or script error in its output. "" if none.
+std::string first_error(const std::string& log);
+// The labels that complete lines of a Bazel --build_event_json_file report as built, and how many bytes those complete lines take.
+std::set<std::string> built_targets(const std::string& events, long long* consumed);
+// Where a chunk's script writes its build events, under the worker's run directory.
+std::string events_path(const std::string& rundir, const std::string& label, int idx, const std::string& abi);
 // The most chunks of this process on a worker at once: see fanout.cpp.
 long long slot_limit(const Worker& w, double mem_utilization);
 // The memory (GiB) one chunk of a worker may use: the budget unit of the free-memory check.
@@ -281,6 +289,11 @@ struct Chunk {
   const Worker* worker = nullptr;
   std::string tid, state = "queued", note;
   std::vector<std::string> failed;
+  std::string error;                        // the first error of a failed build, from its log
+  std::set<std::string> done_labels;        // targets Bazel has reported built while the chunk is still running (its build event file)
+  long long bep_off = 0;                    // how much of that file has been read
+  long long quiet_s = -1;                   // seconds without output, when the task has stalled (-1: not stalled)
+  int cancels = 0;                          // times somebody cancelled its task from outside the run
   std::string base;                         // the output base (a directory name under out_root) the chunk builds in
   int priority = 0;                         // the farmd task priority this chunk was fed with (a Feed)
   std::string item;                         // pool mode: the item of the shared pool this chunk is (Hooks::pool), and the epoch of the claim it runs under

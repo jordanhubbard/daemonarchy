@@ -38,7 +38,7 @@ class DurableJobs {
   // Streams the log of the current attempt and follows the job to its next attempt when the worker is lost. Returns a JobExit.
   int attach(const std::string& key, const AttachOptions& o, const std::string& prog, bool json = false, double poll_s = 1, double unreachable_give_up_s = 900);
   // The log of the newest attempt (what the job has written so far).
-  Reply logs(const std::string& key);
+  Reply logs(const std::string& key, bool all, long long* skipped);
 
  private:
   void learn();

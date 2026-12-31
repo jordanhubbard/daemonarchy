@@ -56,7 +56,7 @@ const char* kUsageText =
     "  task get ID            show one task\n"
     "  task list [--state S] [--label K=V] [--limit N]\n"
     "  task wait ID           block until the task is finished\n"
-    "  task logs ID [-f]      print the task log, -f follows until it finishes\n"
+    "  task logs ID [-f|--all] print the last 1 MiB of the task log (says what it left out); --all the whole log; -f follows\n"
     "  task cancel ID         cancel a queued or running task\n"
     "  task rm ID             delete a finished task\n"
     "  status                 node status: utilization, backlog, running\n"
@@ -154,7 +154,14 @@ void print_task(const Json& t) {
   printf("%s  %-9s  %s", t.get("id").str().c_str(), t.get("state").str().c_str(), t.get("kind").str().c_str());
   for (const auto& a : t.get("args").arr()) printf(" %s", a.str().c_str());
   if (!t.get("error").is_null()) printf("  (%s)", t.get("error").str().c_str());
+  if (t.has("log_age_s") && t.get("log_age_s").as_int() >= 60) printf("  [no output for %lld s]", static_cast<long long>(t.get("log_age_s").as_int()));
   printf("\n");
+}
+
+// stdout keeps the log's own bytes; what was left out is said on stderr, so it is never mistaken for the whole log.
+void print_log(const std::string& text, long long skipped) {
+  if (skipped > 0) fprintf(stderr, "farmctl: %lld bytes of earlier output not shown (--all prints the whole log)\n", skipped);
+  fwrite(text.data(), 1, text.size(), stdout);
 }
 
 int wait_task(const FarmClient& c, const std::string& id, int poll_ms, bool follow) {
@@ -512,7 +519,7 @@ int main(int argc, char** argv) {
   };
   std::string registry = getenv("FARMD_REGISTRY") ? getenv("FARMD_REGISTRY") : "", listen = "127.0.0.1:8099";
   std::string farm_config, bundle_file, version_arg, sig_file;
-  bool wait = false, follow = false, controls = false, discover = false;
+  bool all_logs = false, wait = false, follow = false, controls = false, discover = false;
   MdnsOptions mdns_opt;
   double discover_secs = 2;
   ServeOpts so;
@@ -613,6 +620,7 @@ int main(int argc, char** argv) {
       for (auto& ch : label_filter) if (ch == '=') ch = ':';  // the API filter is K:V
     } else if (!opts_done && a == "--wait") wait = true;
     else if (!opts_done && a == "-f") follow = true;
+    else if (!opts_done && a == "--all") all_logs = true;
     else pos.push_back(a);
   }
   if (tls_set) set_client_tls(tlso);
@@ -1012,7 +1020,11 @@ int main(int argc, char** argv) {
     Reply r = c.list(state, label_filter, atoi(limit.c_str()));
     if (!r.ok()) return fail(r);
     if (g_json) printf("%s\n", r.body.dump().c_str());
-    else for (const auto& t : r.body.get("tasks").arr()) print_task(t);
+    else {
+      for (const auto& t : r.body.get("tasks").arr()) print_task(t);
+      if (r.body.get("omitted").as_int(0) > 0)
+        fprintf(stderr, "farmctl: %lld older finished tasks not shown (--limit N shows more)\n", static_cast<long long>(r.body.get("omitted").as_int()));
+    }
     return kOk;
   }
   if (pos.size() != 3) { fprintf(stderr, "farmctl: task %s needs exactly one ID\n", verb.c_str()); return kUsage; }
@@ -1029,9 +1041,10 @@ int main(int argc, char** argv) {
     if (verb == "attach") return dj.attach(id, ao, "farmctl", g_json);
     if (verb == "logs") {
       if (follow) return dj.attach(id, ao, "farmctl", g_json);
-      Reply r = dj.logs(id);
+      long long skipped = 0;
+      Reply r = dj.logs(id, all_logs, &skipped);
       if (!r.ok()) return fail(r);
-      fwrite(r.raw.data(), 1, r.raw.size(), stdout);
+      print_log(r.raw, skipped);
       return kOk;
     }
     if (verb == "cancel") {
@@ -1053,9 +1066,10 @@ int main(int argc, char** argv) {
   if (verb == "attach") return attach_task_cli(c, id, ao);
   if (verb == "logs") {
     if (follow) return wait_task(c, id, 300, true) == kUnreachable ? kUnreachable : kOk;
-    Reply r = c.logs(id);
+    long long skipped = 0;
+    Reply r = all_logs ? c.log_all(id) : c.log_tail(id, 1LL << 20, &skipped);
     if (!r.ok()) return fail(r);
-    fwrite(r.raw.data(), 1, r.raw.size(), stdout);
+    print_log(r.raw, skipped);
     return kOk;
   }
   if (verb == "cancel" || verb == "rm") {

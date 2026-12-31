@@ -162,14 +162,16 @@ int DurableJobs::attach(const std::string& key, const AttachOptions& o, const st
   }
 }
 
-Reply DurableJobs::logs(const std::string& key) {
+Reply DurableJobs::logs(const std::string& key, bool all, long long* skipped) {
+  *skipped = 0;
   Reply r = job(key);
   if (!r.ok()) return r;
   const auto& attempts = r.body.get("record").get("attempts").arr();
   if (attempts.empty()) { Reply none; none.status = 404; none.body = Json(Json::Obj{{"error", Json("not_found")}, {"message", Json("the job has no attempt yet")}}); return none; }
   FarmClient wc("");
   if (!worker_client(attempts.back().get("worker").str(), &wc)) { Reply bad; bad.transport_error = "worker not in the mesh"; return bad; }
-  return wc.logs(attempts.back().get("id").str());
+  const std::string id = attempts.back().get("id").str();
+  return all ? wc.log_all(id) : wc.log_tail(id, 1LL << 20, skipped);
 }
 
 }  // namespace farmd

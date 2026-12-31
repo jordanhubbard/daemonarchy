@@ -437,10 +437,11 @@ void evaluate(Env& env, const fanout::RunResult& rr, Outcome* o) {
     f.worker = ck.worker ? ck.worker->name : "";
     f.task = ck.tid;
     if (bad.empty()) {   // the log did not say which: the whole chunk is suspect
-      f.note = ck.failed.empty() ? "chunk failed" : "chunk failed: " + ck.failed[0];
+      f.note = !ck.error.empty() ? ck.error : ck.failed.empty() ? "chunk failed" : "chunk failed: " + ck.failed[0];
       for (const auto& t : ck.targets) o->failed[ck.abi][t] = f;
       continue;
     }
+    f.note = ck.error;
     for (const auto& l : bad) o->failed[ck.abi][l] = f;
     for (const auto& t : ck.targets) if (!std::count(bad.begin(), bad.end(), t)) o->pending[ck.abi].insert(t);   // skipped behind a failure: rebuilt on --resume
   }
@@ -822,6 +823,8 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     ledger.append(ev, j);
   };
   std::set<std::string> excluded_logged, ledgered;   // ledgered: the node events of the flat build already written
+  std::set<std::string> early;   // "abi|label" Bazel reported built in a chunk that is still running (graph build)
+  std::mutex early_mu;   // guards `early` and the graph build's use of `ledgered`; never held while taking pmu or the feed's lock
   auto note_excluded = [&](const std::string& w, const std::string& why) {
     if (!ledger.is_open() || !excluded_logged.insert(w + "|" + why).second) return;
     Json j = Json::object();
@@ -925,7 +928,13 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     }
     prog.stage("graph", "reading the dependency graph");
     gfeed.reset(new GraphFeed(chunk, any_blocking ? -10 : 0));   // advisory work queues behind the blockers' at farmd
-    gfeed->on_node = [&](const std::string& ev, const std::string& abi, const std::string& label, const FailInfo& w) { node_event(ev, abi, label, w.worker, w.task, w.note, ""); };
+    gfeed->on_node = [&](const std::string& ev, const std::string& abi, const std::string& label, const FailInfo& w) {
+      {
+        std::lock_guard<std::mutex> l(early_mu);
+        if (ev == "node_built" && !ledgered.insert("b|" + abi + "|" + label).second) return;   // written when its build event arrived
+      }
+      node_event(ev, abi, label, w.worker, w.task, w.note, "");
+    };
     GraphResult g;
     std::map<std::string, GraphResult> gabi;   // --abi-graph: the graph of each ABI from cquery under its platform
     auto deps_of = [&](const std::string& abi) -> const DepMap& { auto it = gabi.find(abi); return it == gabi.end() ? g.deps : it->second.deps; };
@@ -1214,6 +1223,15 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   Outcome last_outcome;   // the outcome of the last snapshot (under pmu): the failed roots of the progress snapshot
   std::map<std::string, std::array<double, 4>> capinfo;   // by ABI: free slots, ready nodes, cores busy, cores in all (under pmu)
   size_t last_up = 0;
+  std::map<std::string, Json> stalls;   // tasks that have written nothing for too long, by chunk (under pmu)
+  auto note_stalls = [&](const std::string& tag, const std::deque<fanout::Chunk>& chunks) {
+    for (const auto& c : chunks) {
+      const std::string key = tag + "|" + c.abi + "|" + std::to_string(c.idx);
+      if (c.state == "running" && c.quiet_s >= 0 && c.worker)
+        stalls[key] = Json(Json::Obj{{"abi", Json(c.abi)}, {"worker", Json(c.worker->name)}, {"task", Json(c.tid)}, {"quiet_s", Json(c.quiet_s)}});
+      else stalls.erase(key);
+    }
+  };
   std::set<std::string> last_low;
   auto snapshot = [&]() {   // pmu held
     Outcome out;
@@ -1244,7 +1262,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
               if (sit == gfeed->sched.end()) { n[5]++; continue; }
               switch (sit->second->state(t)) {
                 case sched::State::Ready: n[0]++; break;
-                case sched::State::Running: n[1]++; break;
+                case sched::State::Running: n[early.count(kv.first + "|" + t) ? 2 : 1]++; break;
                 case sched::State::Built: n[2]++; break;
                 case sched::State::Failed: n[3]++; break;
                 case sched::State::Blocked: n[4]++; break;
@@ -1285,7 +1303,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
           r["abi"] = ak.first; r["label"] = lk.first; r["worker"] = lk.second.worker; r["task"] = lk.second.task;
           r["blocks"] = static_cast<long long>(lk.second.blocks);
           r["examples"] = strings(lk.second.samples);
-          if (!lk.second.note.empty()) r["note"] = lk.second.note.substr(0, 200);
+          if (!lk.second.note.empty()) r["note"] = lk.second.note.substr(0, 1500);
           rs.emplace_back(lk.second.blocks, r);
         }
       std::stable_sort(rs.begin(), rs.end(), [](const std::pair<size_t, Json>& x, const std::pair<size_t, Json>& y) { return x.first > y.first; });
@@ -1299,6 +1317,9 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     w["up"] = static_cast<long long>(up); w["total"] = static_cast<long long>(all_workers.size()); w["excluded"] = exj; w["low_disk"] = lowj;
     Json pj = Json::object();
     pj["manifests"] = ms; pj["parallelism"] = par; pj["failed_roots"] = roots; pj["workers"] = w;
+    Json stalled = Json::array();
+    for (const auto& kv : stalls) stalled.push(kv.second);
+    pj["stalled"] = stalled;
     prog.merge(pj);
   };
   bool snap_on_signal = false;
@@ -1337,12 +1358,14 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
         for (const auto& t : c.targets) {
           char x = st;
           if (st == 'f' && !c.failed_labels.empty() && !std::count(c.failed_labels.begin(), c.failed_labels.end(), t)) x = 's';   // skipped behind a failure
+          if (st != 'b' && c.done_labels.count(t)) x = 'b';   // Bazel reported it built while its chunk was still going
           if ((x == 'b' || x == 'f') && ledgered.insert(std::string(1, x) + "|" + c.abi + "|" + t).second)
             node_event(x == 'b' ? "node_built" : "node_failed", c.abi, t, c.worker ? c.worker->name : "", c.tid, x == 'f' ? c.note : "", "");
           lstate[c.abi][t] = x;
         }
       }
       live_ex = exmap; last_up = up; last_low = low;
+      note_stalls(tag, chunks);
       for (const auto& kv : exmap) note_excluded(kv.first, kv.second);
       double now = env.now();
       if (g_interrupted && !snap_on_signal) { snap_on_signal = true; snapshot(); }   // SIGINT or SIGTERM: the report is on disk before the run winds down
@@ -1421,6 +1444,16 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
         for (const auto& kv : gfeed->failed) if (!kv.second.empty()) failed_any = true;
       }
       live_ex = exmap; last_up = up; last_low = low;
+      note_stalls("graph", chunks);
+      for (const auto& c : chunks)
+        for (const auto& t : c.done_labels) {
+          bool fresh;
+          {
+            std::lock_guard<std::mutex> el(early_mu);
+            fresh = early.insert(c.abi + "|" + t).second && ledgered.insert("b|" + c.abi + "|" + t).second;
+          }
+          if (fresh) node_event("node_built", c.abi, t, c.worker ? c.worker->name : "", c.tid, "", "");
+        }
       for (const auto& kv : exmap) note_excluded(kv.first, kv.second);
       if (g_interrupted && !snap_on_signal) { snap_on_signal = true; snapshot(); }
       if (now - last_print < interval) return;
@@ -1440,7 +1473,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
           for (const auto& t : kv.second) {
             switch (sit->second->state(t)) {
               case sched::State::Ready: n[0]++; break;
-              case sched::State::Running: n[1]++; break;
+              case sched::State::Running: n[early.count(kv.first + "|" + t) ? 2 : 1]++; break;
               case sched::State::Built: n[2]++; break;
               case sched::State::Failed: n[3]++; break;
               case sched::State::Blocked: n[4]++; break;
