@@ -215,18 +215,72 @@ std::vector<Candidate> rank_workers(const Json& snapshot, const PlaceOptions& op
   return out;
 }
 
-bool Fleet::load(const std::string& path, std::string* err) {
+bool read_registry(const std::string& path, std::vector<WorkerEntry>* out, std::string* err) {
   Json j;
   if (!load_config_file(path, &j, err)) return false;
-  workers_.clear();
+  std::vector<WorkerEntry> ws;
   for (const auto& w : j.get("workers").arr()) {
     WorkerEntry e;
     e.name = w.get("name").str(); e.endpoint = w.get("endpoint").str(); e.token_file = w.get("token_file").str(); e.note = w.get("note").str();
     if (e.name.empty() || e.endpoint.empty()) { *err = "every worker needs a name and an endpoint"; return false; }
-    workers_.push_back(e);
+    ws.push_back(e);
   }
-  if (workers_.empty()) { *err = "the registry lists no workers"; return false; }
+  *out = std::move(ws);
   return true;
+}
+
+std::vector<WorkerEntry> merge_workers(const std::vector<WorkerEntry>& registry, const std::vector<WorkerEntry>& base,
+                                       const std::map<std::string, std::string>& notes) {
+  std::vector<WorkerEntry> out = registry;
+  for (const auto& b : base) {
+    bool found = false;
+    for (auto& r : out)
+      if (r.name == b.name) { found = true; if (r.note.empty()) r.note = b.note; }
+    if (!found) out.push_back(b);
+  }
+  for (auto& w : out) { auto n = notes.find(w.name); if (n != notes.end()) w.note = n->second; }
+  return out;
+}
+
+Fleet::WorkerSource registry_source(const std::string& registry_path, std::vector<WorkerEntry> base, std::map<std::string, std::string> notes) {
+  return [registry_path, base, notes](std::vector<WorkerEntry>* out, std::string* err) {
+    std::vector<WorkerEntry> reg;
+    if (!registry_path.empty() && !read_registry(registry_path, &reg, err)) return false;
+    *out = merge_workers(reg, base, notes);
+    return true;
+  };
+}
+
+bool Fleet::load(const std::string& path, std::string* err) {
+  std::vector<WorkerEntry> ws;
+  if (!read_registry(path, &ws, err)) return false;
+  if (ws.empty()) { *err = "the registry lists no workers"; return false; }
+  set_workers(std::move(ws));
+  return true;
+}
+
+void Fleet::add(const WorkerEntry& w) { std::lock_guard<std::mutex> g(st_->wmu); workers_.push_back(w); }
+void Fleet::set_workers(std::vector<WorkerEntry> w) { std::lock_guard<std::mutex> g(st_->wmu); workers_ = std::move(w); }
+std::vector<WorkerEntry> Fleet::workers() const { std::lock_guard<std::mutex> g(st_->wmu); return workers_; }
+void Fleet::set_source(WorkerSource s) { source_ = std::move(s); refresh(); }
+
+void Fleet::refresh() const {
+  if (!source_) return;
+  std::vector<WorkerEntry> ws;
+  std::string err;
+  bool ok = source_(&ws, &err);
+  {
+    std::lock_guard<std::mutex> g(st_->wmu);
+    st_->source_error = ok ? "" : err;
+    if (ok) workers_ = ws;
+  }
+  if (!ok) return;
+  std::lock_guard<std::mutex> g(st_->mu);   // forget the workers that left, so one that returns starts fresh
+  for (auto it = st_->w.begin(); it != st_->w.end();) {
+    bool known = false;
+    for (const auto& w : ws) known = known || w.name == it->first;
+    it = known ? std::next(it) : st_->w.erase(it);
+  }
 }
 
 // bazel-remote's /status (disk tier) and, when it has /metrics, its S3-tier counters. Never fails the snapshot.
@@ -256,9 +310,11 @@ static Json query_cache(const std::string& url, int timeout_s) {
 }
 
 Json Fleet::snapshot(int timeout_s) const {
-  std::vector<Json> res(workers_.size());
+  refresh();
+  const std::vector<WorkerEntry> ws = workers();
+  std::vector<Json> res(ws.size());
   std::vector<std::thread> th;
-  for (size_t i = 0; i < workers_.size(); i++) th.emplace_back([&, i] { res[i] = query_worker(workers_[i], timeout_s); });
+  for (size_t i = 0; i < ws.size(); i++) th.emplace_back([&, i] { res[i] = query_worker(ws[i], timeout_s); });
   for (auto& t : th) t.join();
   Json arr = Json::array();
   for (auto& r : res) arr.push(r);
@@ -274,11 +330,13 @@ Json Fleet::snapshot(int timeout_s) const {
 
 Json Fleet::monitor_snapshot() const {
   auto now = [this] { return clock ? clock() : static_cast<double>(time(nullptr)); };
-  std::vector<Json> res(workers_.size());
+  refresh();
+  const std::vector<WorkerEntry> ws = workers();
+  std::vector<Json> res(ws.size());
   std::vector<std::thread> th;
-  for (size_t i = 0; i < workers_.size(); i++)
+  for (size_t i = 0; i < ws.size(); i++)
     th.emplace_back([&, i] {
-      const WorkerEntry& w = workers_[i];
+      const WorkerEntry& w = ws[i];
       Json r = query_worker(w, poll_timeout);
       if (!r.get("reachable").as_bool()) r = query_worker(w, poll_timeout);   // one immediate retry: a single dropped poll must not show
       double t = now();
@@ -341,17 +399,20 @@ Json Fleet::monitor_snapshot() const {
   Json pol = Json::object();
   pol["poll_timeout"] = poll_timeout; pol["fail_polls"] = fail_polls; pol["unreachable_after"] = unreachable_after; pol["refuse_after"] = refuse_after;
   o["policy"] = pol;
+  { std::lock_guard<std::mutex> g(st_->wmu); if (!st_->source_error.empty()) o["registry_error"] = st_->source_error; }
   return o;
 }
 
 Json Fleet::worker_detail(const std::string& name, int timeout_s) const {
-  for (const auto& w : workers_) if (w.name == name) { Json o = query_worker(w, timeout_s, true); o["controls"] = controls; return o; }
+  refresh();
+  for (const auto& w : workers()) if (w.name == name) { Json o = query_worker(w, timeout_s, true); o["controls"] = controls; return o; }
   return Json(Json::Obj{{"error", Json("no such worker")}});
 }
 
 Json Fleet::action(const std::string& worker, const std::string& op, const std::string& id) const {
   Json o = Json::object();
-  for (const auto& w : workers_) {
+  refresh();
+  for (const auto& w : workers()) {
     if (w.name != worker) continue;
     FarmClient c(w.endpoint, read_first_line(w.token_file), 5);
     Reply r;
@@ -388,7 +449,7 @@ Response Fleet::handle(const Request& rq) const {
   if (rq.method == "GET" && rq.path == "/.well-known/farmd-fleet") {
     Json o = Json::object();
     std::string host = rq.header("host");
-    o["service"] = "farmd-fleet"; o["title"] = title; o["version"] = kVersion; o["read_only"] = !controls; o["workers"] = static_cast<long long>(workers_.size());
+    o["service"] = "farmd-fleet"; o["title"] = title; o["version"] = kVersion; o["read_only"] = !controls; o["workers"] = static_cast<long long>(workers().size());
     if (!host.empty()) o["url"] = "http://" + host + "/";
     o["api"] = "/api/fleet";
     return json_resp(200, o);

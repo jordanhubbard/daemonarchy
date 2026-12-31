@@ -1,0 +1,36 @@
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+
+package(default_visibility = ["//visibility:public"])
+
+_LINKOPTS = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []})
+_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []})
+
+# Daemonarchy's own terminal screens (logo, step title, menu, text and password fields, Yes/No, messages) for the installer, daemonarchy-net and the live
+# session. Plain ANSI/vt100 on the console or a serial line; no curses, no bsddialog. On a terminal that can show it (a tty with colour and Unicode) the logo
+# arrives animated and a screen is reached by a transition, both drawn with the pixel layer of the visual SDK (fx.h).
+cc_library(
+    name = "tui",
+    srcs = ["tui.cc", "fx.cc"],
+    hdrs = ["tui.h", "fx.h"],
+    copts = ["-std=c++17", "-Wall", "-Wextra", "-iquote", "."],
+    deps = ["//system/visual:davisual"],
+)
+
+cc_test(
+    name = "tui_test",
+    srcs = ["tui_test.cc"],
+    copts = ["-std=c++17", "-Wall", "-Wextra"],
+    deps = [":tui"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)
+
+cc_test(
+    name = "fx_test",
+    srcs = ["fx_test.cc"],
+    copts = ["-std=c++17", "-Wall", "-Wextra"],
+    deps = [":tui"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)

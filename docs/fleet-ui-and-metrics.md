@@ -1,27 +1,49 @@
 # The fleet web page and farm metrics
 
-One page shows the whole farm: every worker's load and every running or queued job. Every farmd also exports Prometheus metrics, and a small scraper records them over time. This is the observability (o13y) side of [the farm](farm-usage.md); details are in [farm-service](roadmap/farm-service.md#fleet-web-ui-as-a-lan-service) and [farm-mesh](roadmap/farm-mesh.md#observability-v1metrics).
+The fleet page is a small service, `farmd-fleet`, that **subscribes** to the farm. Workers push their state as events ([the event stream](roadmap/farm-service.md#event-stream-get-v1events)); the service follows the dynamic registry, keeps a live model and serves it read-only. It does not poll workers (except a farmd that has no stream yet), read files or tunnel. Every farmd also exports Prometheus metrics, and a small scraper records them over time. This is the observability (o13y) side of [the farm](farm-usage.md); the principles are in [farm-service](roadmap/farm-service.md#design-principles).
 
 ## Prerequisites
 
-- `farmctl` and one or more reachable farmd nodes (see [the farm guide](farm-usage.md)).
-- A registry file (`--registry FILE`, JSON or Lua, or `~/.config/farmctl/fleet.json`) or a farm config as used by `farmctl farm`.
+- `farmd-fleet` (built from `//system/farmd-cpp:farmd-fleet`) or `farmctl`, and one or more reachable farmd nodes (see [the farm guide](farm-usage.md)).
+- A registry file (`--registry FILE`, JSON or Lua; default `~/.config/farmctl/fleet.json`, which `farmctl fleet join`, `leave` and `discover` maintain). No farm config is read.
 - `farmctl scrape` (part of `farmctl`; no other tool is needed).
 
-## Open the page
+## The fleet service (`farmd-fleet`)
+
+`farmd-fleet` is a small service that **subscribes** to the farm instead of polling files. It follows the dynamic fleet registry (`~/.config/farmctl/fleet.json` or `--registry FILE`, JSON or Lua, re-read within seconds of a change: a worker that joins, leaves or moves to another endpoint appears, disappears or follows without a restart; the registry is the authority for the endpoints it lists) and the mesh membership (alive members the registry does not list are added, dead ones leave), opens `GET /v1/events` (Server-Sent Events, [the contract](roadmap/farm-service.md), section "Event stream") on every node and keeps an in-memory model of workers, tasks and builds. A node that disconnects is reconnected with backoff and replayed from the last sequence it applied (`after=SEQ`); a `stream.gap`, a restarted farmd (new `epoch`) or a reconnect takes a fresh snapshot (`/v1/status`, `/v1/tasks`). Whether a node has the stream is decided by its answer: a farmd that serves `events-sse` (see `GET /v1/capabilities`) answers `Accept: text/event-stream` with SSE; one that predates it answers plain JSON, is polled every `--poll` seconds and is marked `polling` on the page. There are no ssh tunnels and no file reads.
 
 ```sh
-farmctl fleet serve --registry FILE --listen 127.0.0.1:8099        # from a registry
-farmctl fleet monitor --farm-config fleet/farm.local.json          # poll each worker at its farmd URL, then serve
-farmctl fleet monitor --farm-config FILE --supervise --listen 0.0.0.0:8099 --mdns   # a long-running service
-farmctl fleet monitor                                              # the one-command form (reads fleet/farm.local.json)
+farmd-fleet --listen 127.0.0.1:8099                                  # registry ~/.config/farmctl/fleet.json
+farmd-fleet --registry FILE --listen LAN-ADDRESS:8099 --mdns --name NAME
+farmctl fleet service install-events FARMD-FLEET [REGISTRY] [--listen LAN-ADDRESS:8099] [-- --allow-publish]   # systemd user unit farmd-fleet.service, mDNS _farmd-fleet._tcp
 ```
 
-Then open <http://127.0.0.1:8099/>. `/` lists every worker (version, OS, CPU, memory and disk bars, running jobs against the limit, backlog, accepting or draining) and every job; `/worker/NAME` shows one worker. `/api/fleet` and `/api/fleet/worker/NAME` are the JSON behind it. Each farmd also serves its own page at `/ui`. `--cache-url URL` adds the shared Bazel cache's disk and S3-tier use; `monitor` reads `cache_url` from the farm config. A worker that is down stays in the list as unreachable (with a note, `--note NAME=TEXT`) and does not fail the page.
+Open <http://127.0.0.1:8099/>. The page is plain HTML, CSS and JS embedded in the binary (no CDN, no framework), light or dark, and works on a phone. It has three views and updates from the service's own SSE (`/events`):
 
-To run it as a systemd user service with mDNS announcement (`_farmd-fleet._tcp`): `farmctl fleet service install FARMCTL FARM-CONFIG [--listen LAN-ADDRESS:8099]` (and `uninstall`, `status`).
+- **Workers**: one card per node with its health (below), CPU, memory and disk I/O bars (1-minute mean, a marker for the peak now), running against the limit, backlog, admission (`accepting`, `busy`, `overloaded`, `full`, `draining`) and a sparkline; a running build summary underneath. A card opens the **worker page** (`#/worker/NAME`): the same card, a chart of the last samples (one per `node.status`, about 30 minutes), stream counters (events, reconnects, restarts seen, gaps, snapshots) and the node's tasks.
+- **Tasks**: running, queued and recently finished tasks of every node (kind, redacted arguments, labels, error, duration or time waiting), with filters for state, worker, kind and a text search.
+- **Builds**: a build is a first-class object (below) with per-ABI progress bars and its failed roots.
 
-**Exposure.** On a LAN the page is an unauthenticated, read-only view: anyone who can reach the port sees worker names, load and the job list (kinds, redacted arguments, labels). Bind it to one interface. `--controls` (drain and cancel buttons) is refused unless the listener is loopback and `--controls-token-file FILE` is given. The page does not terminate TLS.
+JSON for scripts: `/api/fleet`, `/api/worker/NAME` (adds `samples` and `tasks`), `/api/tasks?state=active|finished|queued|running|failed&worker=&kind=&label=K=V&build=&q=&limit=`, `/api/builds`, `/api/builds/NAME`, `/healthz`, `/.well-known/farmd-fleet`. `/events` is an SSE stream of `snapshot` messages (`{fleet, builds, tasks}`, at most one per second, a `: ping` every 15 s).
+
+**Health of a worker row.** `connecting`: nothing heard yet. `live`: the event stream is up and news arrived within 15 s. `polling`: no stream (an older farmd, or the stream is down and the node still answers snapshots). `stale`: no news for 15 s or a request failed; the row keeps its last good data, dimmed, with `stale Ns`. `unreachable`: 3 failed requests and no success for 30 s; the row stays, with the last error and when it was last seen. One success clears it. The admission word is separate and means what it did on the old page: `overloaded` is a refusal (`accepting` = `reject`) that has lasted 60 s, `busy` is a 1-minute mean above 80%.
+
+**Builds.** Tasks that carry the label `build=NAME` (optionally `abi=amd64|aarch64`, `root=//label`) are grouped into the build `NAME`: counts by state, per-ABI progress (the label's ABI, else the worker's), failed roots with their error. A driver that knows the total publishes progress to the service instead of leaving a snapshot file:
+
+```sh
+curl -X POST http://FLEET:8099/v1/builds/ports-2026-12-29 -d '{"state":"running","title":"ports run","abis":{"amd64":{"total":1200,"done":640,"running":24,"failed_count":3}},"failed":["//pkgs/x11/xterm"]}'
+curl -X DELETE http://FLEET:8099/v1/builds/ports-2026-12-29
+```
+
+Body keys, all optional and merged into what was sent before: `state` (`running`, `done`, `failed`, `cancelled`), `title`, `abi` with `total`/`done`/`running`/`queued`/`failed_count` for a single ABI, or `abis` (an object of those counts per ABI), `failed` (up to 200 root labels, redacted), `started` (epoch seconds), `note`. Published numbers override what the tasks alone show; a build nobody updated for 24 hours is dropped. Publishing is **off** unless the service is started with `--allow-publish` (open, like a farm in open mode) or `--publish-token-file FILE` (bearer token); it only changes what the page shows.
+
+**Exposure.** On a LAN the page is an unauthenticated, read-only view: anyone who can reach the port sees worker names, load and the task list (kinds, redacted arguments, labels). Bind it to one interface. `--controls` (drain and cancel buttons, `POST /api/action`) is refused unless the listener is loopback and `--controls-token-file FILE` (mode 0600) is given. The page does not terminate TLS. A node whose farmd needs a token uses the registry entry's `token_file`.
+
+The service's own Prometheus text is at `/metrics`: `farmd_fleet_workers{health=}`, `farmd_fleet_tasks{state=}`, `farmd_fleet_builds`, counters for events, duplicate and malformed events, stream reconnects, resyncs, gaps and snapshots, `farmd_fleet_sse_clients`.
+
+### The earlier page
+
+`farmctl fleet monitor` and `fleet serve` (a page that polled every worker over ssh tunnels and read a farm config and progress snapshot files) are superseded by this service and are being removed; the per-farmd page `/ui` is unaffected. Its `--cache-url` panel (the shared Bazel cache's disk and S3-tier use) is not part of the service: the cache serves its own `/metrics` and `/status`.
 
 ## Metrics
 
@@ -34,28 +56,10 @@ farmctl scrape --interval 30 OUTDIR http://127.0.0.1:17391 http://127.0.0.1:1739
 
 The scraper appends one `# scrape EPOCH` line and the Prometheus text to `OUTDIR/NAME.prom` per source (NAME is the node name farmd reports; the cache is `cache.prom`). An unreachable source is recorded as `# scrape EPOCH unreachable`, which is itself data. A cache without Prometheus metrics is recorded from its `/status` JSON as `bazel_remote_status_*` gauges. `--count N` stops after N rounds. Whether a Prometheus server or dashboard is deployed in your farm is not documented in this repository.
 
-## What the page shows (and how tolerant it is)
-
-The CPU, memory and disk bars chart the worker's **1-minute rolling mean** (`status.utilization.mean_1m`; an older farmd that does not report it is charted by its instantaneous value). A thin white marker on the bar is the peak *now*, and the tooltip gives both and the 5-minute mean. A compile burst therefore no longer paints a red bar.
-
-The monitor is tolerant of delays. Each worker is polled with a 10 s timeout and retried once at once. A failed poll keeps the **last good data**, dimmed and marked `stale Ns`; the row is never blanked. A worker is shown `unreachable` only after **3 consecutive failed polls and more than 30 s without a success**; the next success clears it silently. A worker that has not answered yet is `connecting`. The JSON (`/api/fleet`) carries per worker `stale` (seconds, 0 when fresh), `stale_error`, `fail_polls`, `refusing_for` and `state`, and top-level `policy`.
-
-States of the last column:
-
-| State | Meaning |
-| --- | --- |
-| `accepting` | takes new work; the 1-minute mean of cpu, mem and disk I/O is at most 80% |
-| `busy` (neutral colour) | still accepting, but that mean is above 80% |
-| `overloaded (503)` | the worker has refused new work (`accepting` = `reject`) continuously for 60 s or more: sustained refusal, not merely high CPU. A shorter refusal shows `accepting` or `busy` with a dim `(refusing Ns)` |
-| `full (429)` | the bounded backlog is full |
-| `draining` | preparing for an update |
-| `unreachable` | see above |
-
-The farmd's own refusal uses the same idea: it decides on a rolling mean (`reject_window`, default 60 s) for cpu and disk I/O, so a short spike does not turn work away; see [farm-service.md](roadmap/farm-service.md#scheduler-and-back-pressure).
-
 ## Troubleshooting
 
-- A worker shows `stale Ns` (dimmed): polls are failing or slow but it was fine within the last 30 s; it turns `unreachable` after 3 failed polls and 30 s. If it is unreachable: farmd stopped or the host is off (`farmctl --endpoint URL status` shows which); a worker that is a mesh member but shows `dead` to its peers is probably advertising a NAT address (see [Adding a worker](roadmap/farm-service.md#adding-a-worker-direct-lan-access)). The only tunnelled workers are unbridged VMs (loopback `farmd` URL plus `ssh` in the config); `--supervise` restarts such a tunnel after 10 s.
-- `fleet monitor` says it needs `--farm-config`: pass the `farmctl farm` config.
-- Port clash among fallback tunnels (unbridged VMs only): `--tunnel-base PORT` picks other local tunnel ports.
+- A worker shows `polling`: its farmd has no event stream yet (it answers `/v1/events` with JSON); it is updated every `--poll` seconds. It becomes `live` after its farmd is updated; the service looks again every ten minutes.
+- A worker shows `stale Ns` (dimmed): requests fail or it has said nothing for 15 s but it was fine within the last 30 s; it turns `unreachable` after 3 failed requests and 30 s. If it stays unreachable: farmd stopped or the host is off (`farmctl --endpoint URL status` shows which); a worker that is a mesh member but shows `dead` to its peers is probably advertising a NAT address (see [Adding a worker](roadmap/farm-service.md#adding-a-worker-direct-lan-access)).
+- A worker is missing: it is not in the registry file and no reachable mesh member lists it as alive. Add it to the registry (the file is re-read within seconds) or check `farmctl fleet status --registry FILE`.
+- `503` on `/events` from a node's farmd (too many streams): the service retries after 30 s.
 - Secrets in job arguments are redacted only heuristically; keep them out of arguments.

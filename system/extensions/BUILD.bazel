@@ -38,6 +38,16 @@ cc_binary(
     deps = [":extensions"],
 )
 
+# The games installed with the system (extensions/games, under /usr/local/share/daemonarchy-games): `daemonarchy-games [ID]`, no feed or network.
+cc_binary(
+    name = "daemonarchy-games",
+    srcs = ["main_games.cpp"],
+    copts = COPTS,
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+    deps = [":extensions"],
+)
+
 cc_test(
     name = "bundle_test",
     srcs = ["bundle_test.cpp"],
@@ -51,6 +61,7 @@ cc_test(
 cc_test(
     name = "extensions_test",
     srcs = ["extensions_test.cpp"],
+    data = ["//extensions/games:files"],
     copts = COPTS,
     linkopts = _LINKOPTS,
     additional_linker_inputs = _LINK_INPUTS,

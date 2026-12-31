@@ -189,9 +189,25 @@ Response handle_request(Farm& farm, Auth& auth, const Request& rq) {
     if (m == "GET" && path == "/v1/status") return json_response(200, farm.status());
     if (m == "GET" && path == "/v1/metrics") { Response r; r.body = farm.metrics(); r.ctype = "text/plain; version=0.0.4; charset=utf-8"; return r; }
     if (m == "POST" && (path == "/v1/drain" || path == "/v1/undrain")) return json_response(200, farm.drain(path == "/v1/drain"));
-    if (m == "GET" && path == "/v1/events") {   // completion push: a long-poll on the sequence of terminal transitions
-      auto q = [&](const char* k, const char* d) { auto it = rq.query.find(k); return it == rq.query.end() ? std::string(d) : it->second; };
-      return json_response(200, farm.events(c, atoll(q("after", "-1").c_str()), atof(q("wait", "0").c_str()), std::max(1, std::min(1000, atoi(q("limit", "500").c_str())))));
+    if (m == "GET" && path == "/v1/events") {   // the event stream: SSE when asked for (Accept: text/event-stream), else one JSON answer (long-poll)
+      auto q = [&](const char* k) { auto it = rq.query.find(k); return it == rq.query.end() ? std::string() : it->second; };
+      EventBus::Who who{c.name, c.admin()};
+      std::string types = q("types");
+      std::string last_id = rq.header("last-event-id");
+      long long after = !q("after").empty() ? atoll(q("after").c_str()) : !last_id.empty() ? atoll(last_id.c_str()) : -1;
+      if (rq.header("accept").find("text/event-stream") != std::string::npos) {
+        if (farm.bus().open_streams() >= EventBus::kMaxStreams) {
+          ApiError e{503, "overloaded", "too many open event streams"};
+          e.extra["retry_after"] = 30;
+          throw e;
+        }
+        Response r;
+        r.ctype = "text/event-stream";
+        Farm* fp = &farm;
+        r.stream = [fp, who, after, types](const std::function<bool(const std::string&)>& write) { fp->bus().stream(who, after, types, write); };
+        return r;
+      }
+      return json_response(200, farm.bus().read(who, after, atof(q("wait").c_str()), std::max(1, std::min(1000, q("limit").empty() ? 500 : atoi(q("limit").c_str()))), types));
     }
     if (path == "/v1/tasks") {
       if (m == "POST") {

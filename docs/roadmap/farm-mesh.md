@@ -23,7 +23,14 @@ the supervisors with it. The only peer-visible liveness was a task lease renewed
 
 - **Membership by gossip.** Each node sends its member table and a heartbeat counter to every peer each `interval` (push-pull). A peer is
   `alive`, `suspect` (`suspect_after`) or `dead` (`dead_after`) by how long its counter has not advanced in this node's own view. One seed
-  is enough to join; nobody is special afterwards. `GET /v1/mesh/members`.
+  is enough to join; nobody is special afterwards. `GET /v1/mesh/members`. Since 2026-12-28 ([RCCA](farm-registry-rcca-20261228.md)):
+  the heartbeat is a thread of its own (no gossip call, DNS lookup or slow peer can hold it back); gossip calls run in the background, one in
+  flight per peer, each bounded by `probe_timeout` (default 3 s); a peer that looks dead is still probed every `dead_probe` seconds and is
+  alive the moment it answers; a node that finds a peer holding a newer incarnation of it outbids that incarnation, and the incarnation is
+  persisted (`state_dir/mesh/incarnation`) so it never goes back across a restart even when the clock does; gossip carries each member's age
+  so a node does not take hearsay for liveness; a peer dead for `forget_after` (default 6 h; seeds excepted) is dropped and remembered by a
+  tombstone, so its old news is ignored and a new incarnation of it is taken back. Clients (`farmctl fleet ...`) can use this view as the
+  membership of the fleet, see [farm-service.md](farm-service.md#the-fleet-registry).
 - **A replicated job ledger.** `POST /v1/mesh/jobs` on any node makes it the job's owner. The owner runs the job with the existing supervisor
   (placement, retries, attempt leases), writes the record after every attempt change and replicates it to `replicas` peers chosen by a
   hash of job and node. `GET /v1/mesh/jobs` is the merged view; any node answers it.
@@ -58,7 +65,8 @@ the supervisors with it. The only peer-visible liveness was a task lease renewed
   and feeds what it finds into the seed list gossip already uses, so on a LAN a node needs no configured seeds; a found peer becomes a full member
   by gossip. It uses the top-level `mdns` group and port. `farmd_mesh_discovered_total` counts what it found.
 - **Looking at the mesh.** `farmctl mesh members` (every peer, its state and age as this node sees it), `mesh jobs [--local]` (the merged ledger),
-  `mesh job KEY`, `mesh submit [--key K] [--retries N] [--unreachable-after S] [--arch A] KIND [ARG...]` and `mesh cancel KEY`.
+  `mesh job KEY`, `mesh submit [--key K] [--retries N] [--unreachable-after S] [--arch A] [--priority N] [--wall S] [--mem-mib N] [--cpus N] [--disk-mib N] [--cpu-seconds N] [--label K=V]... KIND [ARG...]` and `mesh cancel KEY`.
+  The limits go into the job's spec and every attempt runs with them; a request above the node's configured maximum is refused (`exceeds_capacity`), not clamped. Without them the node's defaults apply (2 GiB, 4 GiB disk), which is too little for an unbounded `git archive` of the monorepo (the first build-queue runs, 2026-12-30).
 
 - **Source shard holders.** With `mesh.src_dir` set to the node's shard cache (the directory `farmd`'s `POST /v1/srcsync/assemble` fills, files named by SHA-256), each round gossips
   `src: {gen, n}` for the node: how many shards it holds and a generation that moves when the set changes (the directory is rescanned only when its mtime moves). A peer that sees
@@ -68,6 +76,8 @@ the supervisors with it. The only peer-visible liveness was a task lease renewed
   `farmd_src_served_total`, `farmd_src_served_bytes_total`, `farmd_src_index_pulls_total`. Used by `farmd` itself when it assembles a tree (`/v1/srcsync/assemble` asks this node's own holder table first, then any `mesh` endpoints the request names) and by `farmctl srcsync fetch --mesh` ([source distribution](farm-source-distribution.md)).
 
 ## Observability (/v1/metrics)
+
+Live state, as opposed to counters over time, is pushed: each farmd publishes task, load, admission and membership events on `GET /v1/events` ([farm-service](farm-service.md#event-stream-get-v1events)), and the fleet web service ([fleet page and metrics](../fleet-ui-and-metrics.md)) subscribes to every node and follows the mesh membership instead of polling; the Prometheus series below are for scraping.
 
 Prometheus text on every node, with or without the mesh. Per task kind: `farmd_task_run_seconds` and `farmd_task_wait_seconds` histograms
 (buckets 1, 10, 60, 300, 900, 3600, 14400 s), `farmd_tasks_finished_total{kind,state}`, `farmd_task_cpu_seconds_total{kind,mode}`,

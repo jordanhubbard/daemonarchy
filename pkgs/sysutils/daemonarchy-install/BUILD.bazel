@@ -34,6 +34,7 @@ cc_library(
         "//pkgs/sysutils/daemonarchy-first-boot:first_boot_lib",   # the first-boot answers file format and play_cue
         "//pkgs/sysutils/daemonarchy-trace:trace",   # the installation trace and diagnostics the engine writes
         "//system/platform-boot:platform_boot",   # the Raspberry Pi firmware payload the medium carries, copied to the target's EFI partition
+        "//pkgs/sysutils/daemonarchy-tui:tui",       # the screens of the interview (ScreenPrompter)
     ],
 )
 

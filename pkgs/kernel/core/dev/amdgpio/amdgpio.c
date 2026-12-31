@@ -46,6 +46,7 @@
 #include <sys/rman.h>
 #include <sys/sysctl.h>
 
+#include <machine/atomic.h>
 #include <machine/bus.h>
 #include <machine/resource.h>
 
@@ -74,6 +75,23 @@ amdgpio_write_4(struct amdgpio_softc *sc, bus_size_t off,
 		uint32_t val)
 {
 	bus_write_4(sc->sc_res[0], off, val);
+}
+
+static void
+amdgpio_pin_rmw_locked(struct amdgpio_softc *sc, uint32_t pin, uint32_t clear,
+    uint32_t set)
+{
+	bus_size_t off;
+	uint32_t val;
+
+	AMDGPIO_ASSERT_LOCKED(sc);
+	off = AMDGPIO_PIN_REGISTER(pin);
+	/*
+	 * The interrupt and wake status bits are write-1-to-clear, so they are
+	 * dropped from the value read back unless set is meant to clear them.
+	 */
+	val = amdgpio_read_4(sc, off) & ~UNSERVICED_INTERRUPT_MASK;
+	amdgpio_write_4(sc, off, (val & ~clear) | set);
 }
 
 static bool
@@ -227,7 +245,7 @@ amdgpio_pin_setflags(device_t dev, uint32_t pin, uint32_t flags)
 	AMDGPIO_LOCK(sc);
 
 	reg = AMDGPIO_PIN_REGISTER(pin);
-	val = amdgpio_read_4(sc, reg);
+	val = amdgpio_read_4(sc, reg) & ~UNSERVICED_INTERRUPT_MASK;
 
 	if ((flags & GPIO_PIN_INPUT) != 0)
 		val &= ~BIT(OUTPUT_ENABLE_OFF);
@@ -308,7 +326,7 @@ amdgpio_pin_set(device_t dev, uint32_t pin, unsigned int value)
 	AMDGPIO_LOCK(sc);
 
 	reg = AMDGPIO_PIN_REGISTER(pin);
-	val = amdgpio_read_4(sc, reg);
+	val = amdgpio_read_4(sc, reg) & ~UNSERVICED_INTERRUPT_MASK;
 
 	if (value == GPIO_PIN_LOW)
 		val &= ~BIT(OUTPUT_VALUE_OFF);
@@ -343,7 +361,7 @@ amdgpio_pin_toggle(device_t dev, uint32_t pin)
 	AMDGPIO_LOCK(sc);
 
 	reg = AMDGPIO_PIN_REGISTER(pin);
-	val = amdgpio_read_4(sc, reg);
+	val = amdgpio_read_4(sc, reg) & ~UNSERVICED_INTERRUPT_MASK;
 	dprintf("pin %d value before 0x%x\n", pin, val);
 	val = val ^ BIT(OUTPUT_VALUE_OFF);
 	dprintf("pin %d value after 0x%x\n", pin, val);
@@ -389,46 +407,204 @@ amdgpio_eoi(struct amdgpio_softc *sc)
 }
 
 static int
+amdgpio_pin_intr_enable(device_t dev, uint32_t pin)
+{
+	struct amdgpio_softc *sc = device_get_softc(dev);
+
+	/* Also clear any status left from before. */
+	AMDGPIO_LOCK(sc);
+	amdgpio_pin_rmw_locked(sc, pin, 0,
+	    BIT(INTERRUPT_ENABLE_OFF) | UNSERVICED_INTERRUPT_MASK);
+	AMDGPIO_UNLOCK(sc);
+
+	return (0);
+}
+
+static int
+amdgpio_pin_intr_disable(device_t dev, uint32_t pin)
+{
+	struct amdgpio_softc *sc = device_get_softc(dev);
+
+	AMDGPIO_LOCK(sc);
+	amdgpio_pin_rmw_locked(sc, pin,
+	    BIT(INTERRUPT_ENABLE_OFF) | BIT(INTERRUPT_MASK_OFF), 0);
+	AMDGPIO_UNLOCK(sc);
+
+	return (0);
+}
+
+static int
+amdgpio_pin_intr_mask(device_t dev, uint32_t pin)
+{
+	struct amdgpio_softc *sc = device_get_softc(dev);
+
+	AMDGPIO_LOCK(sc);
+	amdgpio_pin_rmw_locked(sc, pin, BIT(INTERRUPT_MASK_OFF), 0);
+	AMDGPIO_UNLOCK(sc);
+
+	return (0);
+}
+
+static int
+amdgpio_pin_intr_unmask(device_t dev, uint32_t pin)
+{
+	struct amdgpio_softc *sc = device_get_softc(dev);
+
+	AMDGPIO_LOCK(sc);
+	amdgpio_pin_rmw_locked(sc, pin, 0, BIT(INTERRUPT_MASK_OFF));
+	AMDGPIO_UNLOCK(sc);
+
+	return (0);
+}
+
+static int
+amdgpio_pin_intr_eoi(device_t dev, uint32_t pin)
+{
+	struct amdgpio_softc *sc = device_get_softc(dev);
+
+	AMDGPIO_LOCK(sc);
+	amdgpio_pin_rmw_locked(sc, pin, 0, UNSERVICED_INTERRUPT_MASK);
+	AMDGPIO_UNLOCK(sc);
+
+	return (0);
+}
+
+static int
+amdgpio_pin_intr_config(device_t dev, uint32_t pin, uint32_t mode)
+{
+	struct amdgpio_softc *sc = device_get_softc(dev);
+	bus_size_t off;
+	uint32_t active, level, val, settle;
+	int i;
+
+	if (pin >= AMD_GPIO_PINS_MAX || !amdgpio_valid_pin(sc, pin))
+		return (EINVAL);
+
+	switch (mode) {
+	case GPIO_INTR_NONE:
+		return (0);
+	case GPIO_INTR_LEVEL_LOW:
+		level = LEVEL_TRIGGER;
+		active = ACTIVE_LOW;
+		break;
+	case GPIO_INTR_LEVEL_HIGH:
+		level = LEVEL_TRIGGER;
+		active = ACTIVE_HIGH;
+		break;
+	case GPIO_INTR_EDGE_RISING:
+		level = EDGE_TRIGGER;
+		active = ACTIVE_HIGH;
+		break;
+	case GPIO_INTR_EDGE_FALLING:
+		level = EDGE_TRIGGER;
+		active = ACTIVE_LOW;
+		break;
+	case GPIO_INTR_EDGE_BOTH:
+		level = EDGE_TRIGGER;
+		active = BOTH_EDGE;
+		break;
+	default:
+		return (EINVAL);
+	}
+
+	off = AMDGPIO_PIN_REGISTER(pin);
+	AMDGPIO_LOCK(sc);
+	val = amdgpio_read_4(sc, off) & ~UNSERVICED_INTERRUPT_MASK;
+	val &= ~(BIT(LEVEL_TRIG_OFF) | (ACTIVE_LEVEL_MASK << ACTIVE_LEVEL_OFF));
+	val |= (level << LEVEL_TRIG_OFF) | (active << ACTIVE_LEVEL_OFF);
+	/* Drop any status latched under the old mode. */
+	val |= UNSERVICED_INTERRUPT_MASK;
+
+	/*
+	 * Latch the trigger/polarity configuration with status generation
+	 * enabled but delivery masked; bound the poll tightly since we hold
+	 * an MTX_SPIN lock (and may be running during PIC resume).
+	 */
+	settle = (val | BIT(INTERRUPT_ENABLE_OFF)) & ~BIT(INTERRUPT_MASK_OFF);
+	amdgpio_write_4(sc, off, settle);
+	for (i = 0; i < 100; i++) {
+		if ((amdgpio_read_4(sc, off) & BIT(INTERRUPT_ENABLE_OFF)) != 0)
+			break;
+		DELAY(1);
+	}
+	amdgpio_write_4(sc, off, val);
+	AMDGPIO_UNLOCK(sc);
+
+	return (0);
+}
+
+static int
 amdgpio_intr_filter(void *arg)
 {
 	struct amdgpio_softc *sc = arg;
-	int off, rv = FILTER_STRAY;
+	device_t busdev;
+	uint32_t pending[howmany(AMD_GPIO_PINS_MAX, 32)];
+	uint64_t status;
 	uint32_t reg;
+	u_int bit, i, pin;
+	bool found;
+
+	busdev = atomic_load_ptr(&sc->sc_busdev);
+	memset(pending, 0, sizeof(pending));
+	found = false;
 
 	/* We can lock in the filter routine as it is MTX_SPIN. */
 	AMDGPIO_LOCK(sc);
-
-	/*
-	 * TODO Instead of just reading the registers of all pins, we should
-	 * read WAKE_INT_STATUS_REG0/1.  A bit set in here denotes a group of
-	 * 4 pins where at least one has an interrupt for us.  Then we can just
-	 * iterate over those 4 pins.
-	 *
-	 * See GPIO_Interrupt_Status_Index_0 in BKDG.
-	 */
-	for (size_t pin = 0; pin < AMD_GPIO_PINS_EXPOSED; pin++) {
-		off = AMDGPIO_PIN_REGISTER(pin);
-		reg = amdgpio_read_4(sc, off);
-		if ((reg & UNSERVICED_INTERRUPT_MASK) == 0)
+	status = amdgpio_read_4(sc, WAKE_INT_STATUS_REG1);
+	status = (status << 32) | amdgpio_read_4(sc, WAKE_INT_STATUS_REG0);
+	status &= (1ULL << WAKE_INT_STATUS_BITS) - 1;
+	for (bit = 0; status != 0; bit++, status >>= 1) {
+		if ((status & 1) == 0)
 			continue;
-		/*
-		 * Must write 1's to wake/interrupt status bits to clear them.
-		 * We can do this simply by writing back to the register.
-		 */
-		amdgpio_write_4(sc, off, reg);
+		for (i = 0; i < WAKE_INT_STATUS_PINS; i++) {
+			pin = bit * WAKE_INT_STATUS_PINS + i;
+			reg = amdgpio_read_4(sc, AMDGPIO_PIN_REGISTER(pin));
+			if ((reg & UNSERVICED_INTERRUPT_MASK) == 0)
+				continue;
+			found = true;
+			/*
+			 * Masked interrupts are not dispatched; clear status
+			 * only if status generation itself is disabled.
+			 */
+			if ((reg & BIT(INTERRUPT_MASK_OFF)) == 0) {
+				if ((reg & BIT(INTERRUPT_ENABLE_OFF)) == 0)
+					amdgpio_pin_rmw_locked(sc, pin, 0,
+					    UNSERVICED_INTERRUPT_MASK);
+				continue;
+			}
+			if (busdev != NULL) {
+				/* Dispatched below, without our spin lock. */
+				pending[pin / 32] |= 1u << (pin % 32);
+				continue;
+			}
+			amdgpio_pin_rmw_locked(sc, pin, BIT(INTERRUPT_MASK_OFF),
+			    UNSERVICED_INTERRUPT_MASK);
+		}
 	}
-
-	amdgpio_eoi_locked(sc);
 	AMDGPIO_UNLOCK(sc);
 
-	rv = FILTER_HANDLED;
-	return (rv);
-}
+	/*
+	 * Dispatch pending pins without holding AMDGPIO_LOCK; the pin_intr_*
+	 * methods acquire it when masking/clearing sources.
+	 */
+	for (i = 0; i < nitems(pending); i++) {
+		while (pending[i] != 0) {
+			pin = i * 32 + ffs(pending[i]) - 1;
+			pending[i] &= pending[i] - 1;
+			if (gpiobus_intr_dispatch(busdev, pin))
+				continue;
+			device_printf(sc->sc_dev,
+			    "masking spurious interrupt on pin %u\n", pin);
+			AMDGPIO_LOCK(sc);
+			amdgpio_pin_rmw_locked(sc, pin, BIT(INTERRUPT_MASK_OFF),
+			    UNSERVICED_INTERRUPT_MASK);
+			AMDGPIO_UNLOCK(sc);
+		}
+	}
 
-static void
-amdgpio_intr_handler(void *arg)
-{
-	/* TODO */
+	amdgpio_eoi(sc);
+
+	return (found ? FILTER_HANDLED : FILTER_STRAY);
 }
 
 static int
@@ -459,14 +635,6 @@ amdgpio_attach(device_t dev)
 	sc->sc_bst = rman_get_bustag(sc->sc_res[0]);
 	sc->sc_bsh = rman_get_bushandle(sc->sc_res[0]);
 
-	/* Set up interrupt handler. */
-	if (bus_setup_intr(dev, sc->sc_res[1], INTR_TYPE_MISC | INTR_MPSAFE,
-	    amdgpio_intr_filter, amdgpio_intr_handler, sc, &sc->sc_intr_handle)
-	    != 0) {
-		device_printf(dev, "couldn't set up interrupt\n");
-		goto err_intr;
-	}
-
 	/* Initialize all possible pins to be Invalid */
 	for (i = 0; i < AMD_GPIO_PINS_MAX ; i++) {
 		snprintf(sc->sc_gpio_pins[i].gp_name, GPIOMAXNAME,
@@ -478,9 +646,8 @@ amdgpio_attach(device_t dev)
 
 	/*
 	 * Initialize only driver exposed pins with appropriate capabilities.
-	 *
-	 * XXX Also mask and disable interrupts on all pins, since we don't
-	 * support them at the moment.
+	 * Mask and disable interrupts on all pins before setting up our IRQ
+	 * handler; pins are enabled when a consumer attaches a handler.
 	 */
 	for (i = 0; i < AMD_GPIO_PINS_EXPOSED ; i++) {
 		pin = kernzp_pins[i].pin_num;
@@ -495,13 +662,25 @@ amdgpio_attach(device_t dev)
 
 		reg = AMDGPIO_PIN_REGISTER(pin);
 		flags = amdgpio_read_4(sc, reg);
+		/* Report the pulls set up by the firmware. */
+		if ((flags & BIT(PULL_UP_ENABLE_OFF)) != 0)
+			sc->sc_gpio_pins[pin].gp_flags |= GPIO_PIN_PULLUP;
+		if ((flags & BIT(PULL_DOWN_ENABLE_OFF)) != 0)
+			sc->sc_gpio_pins[pin].gp_flags |= GPIO_PIN_PULLDOWN;
 		flags &= ~(1 << INTERRUPT_ENABLE_OFF);
 		flags &= ~(1 << INTERRUPT_MASK_OFF);
 		amdgpio_write_4(sc, reg, flags);
 	}
 	amdgpio_eoi(sc);
 
-	sc->sc_busdev = gpiobus_add_bus(dev);
+	/* Set up interrupt handler now that all pins are masked and cleared. */
+	if (bus_setup_intr(dev, sc->sc_res[1], INTR_TYPE_MISC | INTR_MPSAFE,
+	    amdgpio_intr_filter, NULL, sc, &sc->sc_intr_handle) != 0) {
+		device_printf(dev, "couldn't set up interrupt\n");
+		goto err_intr;
+	}
+
+	atomic_store_ptr(&sc->sc_busdev, gpiobus_add_bus(dev));
 	if (sc->sc_busdev == NULL) {
 		device_printf(dev, "could not attach gpiobus\n");
 		goto err_bus;
@@ -524,11 +703,18 @@ static int
 amdgpio_detach(device_t dev)
 {
 	struct amdgpio_softc *sc;
+	int error;
+
 	sc = device_get_softc(dev);
 
-	if (sc->sc_busdev)
-		gpiobus_detach_bus(dev);
-	if (sc->sc_intr_handle)
+	/* This fails while devices have handlers on our pins' IRQs. */
+	if (sc->sc_busdev != NULL) {
+		error = gpiobus_detach_bus(dev);
+		if (error != 0)
+			return (error);
+		atomic_store_ptr(&sc->sc_busdev, NULL);
+	}
+	if (sc->sc_intr_handle != NULL)
 		bus_teardown_intr(dev, sc->sc_res[1], sc->sc_intr_handle);
 	bus_release_resources(dev, amdgpio_spec, sc->sc_res);
 
@@ -543,7 +729,11 @@ amdgpio_suspend(device_t dev)
 	struct amdgpio_softc *sc = device_get_softc(dev);
 	uint32_t reg;
 	size_t i;
-	int pin, off;
+	int error, pin, off;
+
+	error = bus_generic_suspend(dev);
+	if (error != 0)
+		return (error);
 
 	AMDGPIO_LOCK(sc);
 
@@ -577,10 +767,10 @@ static int
 amdgpio_resume(device_t dev)
 {
 	/*
-	 * XXX Will have to resume properly once we're actually able to use
-	 * amdgpio for interrupts.
+	 * gpio_intr_pic restores pins in intr_resume(), and gpiobus_resume()
+	 * repeats the idempotent restore once amdgpio itself has resumed.
 	 */
-	return (0);
+	return (bus_generic_resume(dev));
 }
 
 static device_method_t amdgpio_methods[] = {
@@ -590,6 +780,8 @@ static device_method_t amdgpio_methods[] = {
 	DEVMETHOD(device_detach, amdgpio_detach),
 	DEVMETHOD(device_suspend, amdgpio_suspend),
 	DEVMETHOD(device_resume, amdgpio_resume),
+	DEVMETHOD(bus_setup_intr, bus_generic_setup_intr),
+	DEVMETHOD(bus_teardown_intr, bus_generic_teardown_intr),
 
 	/* GPIO protocol */
 	DEVMETHOD(gpio_get_bus, amdgpio_get_bus),
@@ -601,6 +793,12 @@ static device_method_t amdgpio_methods[] = {
 	DEVMETHOD(gpio_pin_get, amdgpio_pin_get),
 	DEVMETHOD(gpio_pin_set, amdgpio_pin_set),
 	DEVMETHOD(gpio_pin_toggle, amdgpio_pin_toggle),
+	DEVMETHOD(gpio_pin_intr_config, amdgpio_pin_intr_config),
+	DEVMETHOD(gpio_pin_intr_enable, amdgpio_pin_intr_enable),
+	DEVMETHOD(gpio_pin_intr_disable, amdgpio_pin_intr_disable),
+	DEVMETHOD(gpio_pin_intr_mask, amdgpio_pin_intr_mask),
+	DEVMETHOD(gpio_pin_intr_unmask, amdgpio_pin_intr_unmask),
+	DEVMETHOD(gpio_pin_intr_eoi, amdgpio_pin_intr_eoi),
 
 	DEVMETHOD_END
 };
@@ -611,7 +809,12 @@ static driver_t amdgpio_driver = {
 	sizeof(struct amdgpio_softc),
 };
 
-DRIVER_MODULE(amdgpio, acpi, amdgpio_driver, 0, 0);
+/*
+ * Attach in the interrupt pass, before devices whose interrupt lines are wired
+ * to our pins (e.g. I2C HID devices) look up their IRQs.
+ */
+EARLY_DRIVER_MODULE(amdgpio, acpi, amdgpio_driver, 0, 0,
+    BUS_PASS_INTERRUPT + BUS_PASS_ORDER_LATE);
 MODULE_DEPEND(amdgpio, acpi, 1, 1, 1);
 MODULE_DEPEND(amdgpio, gpiobus, 1, 1, 1);
 MODULE_VERSION(amdgpio, 1);

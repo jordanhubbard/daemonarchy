@@ -26,7 +26,7 @@
 namespace davisual {
 
 constexpr int API_MAJOR = 2;  // 2.0: extension entries are Lua only (Python entries were removed)
-constexpr int API_MINOR = 0;
+constexpr int API_MINOR = 1;  // 2.1: the pixel layer (gfx.hpp)
 // True if this SDK can serve code written for API "major.minor".
 bool compatible(const std::string& requested);
 bool compatible(int major, int minor);

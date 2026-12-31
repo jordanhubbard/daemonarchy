@@ -187,12 +187,15 @@ def _upstream_build_impl(ctx):
     srcs_joined = " ".join([f.path for f in ctx.files.srcs])
     env["SRCS"] = srcs_joined if len(srcs_joined) < 100000 else ""  # a reference component (boost) has too many files for one environment variable
 
+    env["STEP_LABEL"] = "//%s:%s" % (ctx.label.package, ctx.label.name)
+    inputs.append(ctx.file._steps)
+
     ctx.actions.run_shell(
         inputs = inputs,
         outputs = [stage],
         mnemonic = "UpstreamBuild",
         progress_message = "Building upstream package %s (%s)" % (ctx.attr.pname, ctx.attr.build_system),
-        command = "set -eu\nmkdir -p \"$STAGE_OUT\"\n" + _tool_prologue(ctx) + ctx.attr.cmd,
+        command = "set -eu\nmkdir -p \"$STAGE_OUT\"\n" + _tool_prologue(ctx) + ". " + ctx.file._steps.path + "\n" + ctx.attr.cmd + "\n_step_done\n",
         env = env,
         execution_requirements = {"requires-network": "0"},
     )
@@ -246,6 +249,7 @@ _UPSTREAM_ATTRS = {
         "sbom_deps": attr.label_list(providers = [SbomInfo]),
         "aliases": attr.string_list(),
         "license_perms": attr.string_list(doc = "LICENSE_PERMS words of the port; see daemonarchy_pkg."),
+        "_steps": attr.label(default = "//build/rules:steps.sh", allow_single_file = True, doc = "Records the recipe's steps and output (see the file)."),
 }
 
 # upstream_build: the recipe's PATH holds the monorepo build tools (BUILDTOOLS: cmake, meson, ninja, gmake, pkgconf and the python meson

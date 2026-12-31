@@ -285,6 +285,15 @@ void HttpServer::serve_conn(int fd) {
       resp = handler_(rq);
     }
   }
+  if (resp.stream && rq.method != "HEAD") {
+    std::ostringstream sh;
+    sh << "HTTP/1.1 " << resp.status << " " << reason(resp.status) << "\r\nContent-Type: " << resp.ctype << "\r\nCache-Control: no-cache\r\nConnection: close\r\n";
+    for (const auto& kv : resp.headers) sh << kv.first << ": " << kv.second << "\r\n";
+    sh << "\r\n";
+    if (!send_all(io, sh.str())) return;
+    resp.stream([&](const std::string& piece) { return send_all(io, piece); });
+    return;
+  }
   struct stat fst;
   int ffd = -1;
   if (!resp.body_file.empty()) {

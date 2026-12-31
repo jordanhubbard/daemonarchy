@@ -4,3 +4,9 @@ filegroup(
     srcs = glob(["**/*.json", "**/*.lua"]),
     visibility = ["//visibility:public"],
 )
+
+# The files the system image installs (comp_hand.bzl, extensions/games): each game's entry and manifest, and the trust index.
+exports_files(
+    glob(["*/*.lua", "*/*.json", "index.json"], exclude = ["*/rules_test.lua"]),
+    visibility = ["//visibility:public"],
+)

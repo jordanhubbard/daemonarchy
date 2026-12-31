@@ -2,6 +2,8 @@
 // Port of the Python reference tests/test_farm.py: tasks, limits, cancellation, recovery, leases, GC, accounting.
 #include <sys/wait.h>
 
+#include <future>
+
 #include "sha256.hpp"
 #include "testutil.hpp"
 
@@ -286,14 +288,16 @@ TEST(metrics_text) {
 
 TEST(storage_is_reported_in_status_and_metrics) {
   TmpDir td; UtilVar u;
-  Farm f(make_cfg(td.path + "/s"), u.fn());
+  Json o = Json::object(); o["gc"] = J(R"({"state_scan_interval":0.05})");
+  Farm f(make_cfg(td.path + "/s", o), u.fn());
   std::string ok = submit_id(f, R"({"kind":"echo"})");
   CHECK(wait_for([&] { return terminal(f, ok); }));
+  CHECK(wait_for([&] { return f.status().get("storage").get("state_bytes").as_int() > 0; }));
   Json st = f.status().get("storage");
   CHECK(st.get("disk_total").as_int() > 0);
   CHECK(st.get("disk_free").as_int() > 0);
   CHECK(st.get("disk_used").as_int() == st.get("disk_total").as_int() - st.get("disk_free").as_int());
-  CHECK(st.get("state_bytes").as_int() > 0);   // the finished task's task.json and log are in the store
+  CHECK(st.get("state_bytes").as_int() > 0);   // the finished task's task.json and log are in the store (measured off the request path)
   CHECK(st.get("task_io_write_bytes").as_int() >= 0 && st.get("task_output_bytes").as_int() >= 0);
   CHECK(f.status().get("admission").has("mem_estimate_bytes"));
   CHECK(f.metrics().find("# TYPE farmd_task_mem_estimate_bytes gauge") != std::string::npos);
@@ -529,4 +533,67 @@ TEST(reject_window_and_mean_windows_are_configurable) {
   CHECK(f.metrics().find("farmd_utilization_mean{signal=\"io\",window=\"5m\"}") != std::string::npos);
 }
 
+TEST(a_listing_past_its_limit_keeps_what_is_running_and_says_what_it_left_out) {
+  TmpDir td; UtilVar u;
+  Farm f(make_cfg(td.path + "/s"), u.fn());
+  std::vector<std::string> done;
+  for (int i = 0; i < 3; i++) done.push_back(submit_id(f, R"({"kind":"echo","args":["x"]})"));
+  CHECK(wait_for([&] { return terminal(f, done[0]) && terminal(f, done[1]) && terminal(f, done[2]); }));
+  std::string live = submit_id(f, R"({"kind":"sh","args":["sleep 30"]})");
+  CHECK(wait_for([&] { return f.get(admin(), live).get("state").str() == "running"; }));
+  Json l = f.list(admin(), "", "", 2);
+  CHECK_EQ(l.get("tasks").arr().size(), size_t(2));
+  CHECK_EQ(l.get("tasks").arr()[0].get("id").str(), done[2]);   // the newest finished one
+  CHECK_EQ(l.get("tasks").arr()[1].get("id").str(), live);
+  CHECK(l.get("tasks").arr()[1].has("log_age_s"));
+  CHECK_EQ(l.get("omitted").as_int(), 2LL);
+  f.cancel(admin(), live);
+  CHECK(wait_for([&] { return terminal(f, live); }));
+}
+
 TEST_MAIN()
+
+// A slow or stalled disk must not stop the API: every directory walk (store size, task disk quota, GC) runs without the lock the handlers take.
+namespace {
+struct WalkGate {
+  std::mutex mu; std::condition_variable cv; bool open = false; std::atomic<int> entered{0};
+  WalkGate() {
+    set_walk_hook([this](const std::string&) { ++entered; std::unique_lock<std::mutex> l(mu); cv.wait(l, [this] { return open; }); });
+  }
+  void release() { { std::lock_guard<std::mutex> l(mu); open = true; } cv.notify_all(); }
+  ~WalkGate() { release(); set_walk_hook(nullptr); }
+};
+// True when fn finishes within `secs`; otherwise it is left running (the caller's gate is opened on scope exit).
+template <class F> bool answers_within(F fn, double secs) {
+  auto p = std::make_shared<std::promise<void>>();
+  auto fut = p->get_future();
+  std::thread([p, fn] { try { fn(); } catch (...) {} p->set_value(); }).detach();
+  return fut.wait_for(std::chrono::milliseconds(static_cast<int>(secs * 1000))) == std::future_status::ready;
+}
+}  // namespace
+
+TEST(api_answers_while_directory_walks_are_stalled) {
+  TmpDir td; UtilVar u;
+  Json o = Json::object(); o["gc"] = J(R"({"interval":1000000,"max_total_bytes":1,"state_scan_interval":0.05})");
+  Farm f(make_cfg(td.path + "/s", o), u.fn());
+  f.start_loop();
+  std::string done = submit_id(f, R"({"kind":"echo"})");
+  CHECK(wait_for([&] { return terminal(f, done); }));
+  std::string running = submit_id(f, R"({"kind":"sh","args":["sleep 30"]})");
+  CHECK(wait_for([&] { auto t = f.find(running); return t && t->state == "running"; }));
+  WalkGate gate;   // from here every directory read blocks, as on a disk that has stopped answering
+  CHECK(wait_for([&] { return gate.entered.load() >= 2; }, 15.0));   // the store scan and the waiter's quota check are stuck in a walk now
+  CHECK(answers_within([&] { f.status(); }, 3.0));
+  CHECK(answers_within([&] { f.metrics(); }, 3.0));
+  CHECK(answers_within([&] { f.get(admin(), done); }, 3.0));
+  CHECK(answers_within([&] { f.list(admin(), "", "", 100); }, 3.0));
+  CHECK(answers_within([&] { f.submit(admin(), J(R"({"kind":"echo"})")); }, 3.0));
+  CHECK(answers_within([&] { Json b; f.ready(&b); }, 3.0));
+  std::thread gc([&] { f.collect(); });   // the GC sizes the kept task's tree: stuck in a walk as well
+  CHECK(wait_for([&] { return gate.entered.load() >= 3; }, 15.0));
+  CHECK(answers_within([&] { f.status(); }, 3.0));
+  CHECK(answers_within([&] { f.remove(admin(), done); }, 3.0));
+  CHECK(answers_within([&] { f.cancel(admin(), running); }, 3.0));
+  gate.release();
+  gc.join();
+}

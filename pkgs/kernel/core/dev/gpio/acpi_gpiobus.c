@@ -35,7 +35,6 @@
 #include <dev/acpica/acpivar.h>
 
 #include <dev/gpio/gpiobusvar.h>
-#include <dev/gpio/acpi_gpiobusvar.h>
 #include <dev/gpio/gpiobus_internal.h>
 #include <sys/sbuf.h>
 
@@ -58,57 +57,6 @@ struct acpi_gpiobus_ivar
 	ACPI_HANDLE		handle;
 };
 
-uint32_t
-acpi_gpiobus_convflags(ACPI_RESOURCE_GPIO *gpio_res)
-{
-	uint32_t flags = 0;
-
-	/* Figure out pin flags */
-	if (gpio_res->ConnectionType == ACPI_RESOURCE_GPIO_TYPE_INT) {
-		switch (gpio_res->Polarity) {
-		case ACPI_ACTIVE_HIGH:
-			flags = gpio_res->Triggering == ACPI_LEVEL_SENSITIVE ?
-			    GPIO_INTR_LEVEL_HIGH : GPIO_INTR_EDGE_RISING;
-			break;
-		case ACPI_ACTIVE_LOW:
-			flags = gpio_res->Triggering == ACPI_LEVEL_SENSITIVE ?
-			    GPIO_INTR_LEVEL_LOW : GPIO_INTR_EDGE_FALLING;
-			break;
-		case ACPI_ACTIVE_BOTH:
-			flags = GPIO_INTR_EDGE_BOTH;
-			break;
-		}
-
-		flags |= GPIO_PIN_INPUT;
-#ifdef NOT_YET
-		/* This is not currently implemented. */
-		if (gpio_res->Shareable == ACPI_SHARED)
-			flags |= GPIO_INTR_SHAREABLE;
-#endif
-	}
-	if (gpio_res->ConnectionType == ACPI_RESOURCE_GPIO_TYPE_IO) {
-		switch (gpio_res->IoRestriction) {
-		case ACPI_IO_RESTRICT_INPUT:
-			flags |= GPIO_PIN_INPUT;
-			break;
-		case ACPI_IO_RESTRICT_OUTPUT:
-			flags |= GPIO_PIN_OUTPUT;
-			break;
-		}
-	}
-
-	switch (gpio_res->PinConfig) {
-	case ACPI_PIN_CONFIG_PULLUP:
-		flags |= GPIO_PIN_PULLUP;
-		break;
-	case ACPI_PIN_CONFIG_PULLDOWN:
-		flags |= GPIO_PIN_PULLDOWN;
-		break;
-	}
-
-	return (flags);
-}
-
 static ACPI_STATUS
 acpi_gpiobus_enumerate_res(ACPI_RESOURCE *res, void *context)
 {
@@ -116,7 +64,7 @@ acpi_gpiobus_enumerate_res(ACPI_RESOURCE *res, void *context)
 	struct acpi_gpiobus_ctx *ctx = context;
 	struct gpiobus_softc *super_sc = ctx->sc;
 	ACPI_HANDLE handle;
-	uint32_t flags, i;
+	uint32_t cur, flags, i, pin_flags;
 
 	if (res->Type != ACPI_RESOURCE_TYPE_GPIO)
 		return (AE_OK);
@@ -133,7 +81,7 @@ acpi_gpiobus_enumerate_res(ACPI_RESOURCE *res, void *context)
 		return (AE_LIMIT);
 	}
 
-	flags = acpi_gpiobus_convflags(gpio_res);
+	flags = acpi_gpio_convflags(gpio_res);
 	for (i = 0; i < gpio_res->PinTableLength; i++) {
 		UINT16 pin = gpio_res->PinTable[i];
 
@@ -144,8 +92,12 @@ acpi_gpiobus_enumerate_res(ACPI_RESOURCE *res, void *context)
 			return (AE_LIMIT);
 		}
 
-		GPIO_PIN_SETFLAGS(super_sc->sc_dev, pin, flags &
-		    ~GPIO_INTR_MASK);
+		/* PinConfig Default leaves the pulls as the firmware set them. */
+		pin_flags = flags & ~GPIO_INTR_MASK;
+		if (gpio_res->PinConfig == ACPI_PIN_CONFIG_DEFAULT &&
+		    GPIO_PIN_GETFLAGS(super_sc->sc_dev, pin, &cur) == 0)
+			pin_flags |= cur & (GPIO_PIN_PULLUP | GPIO_PIN_PULLDOWN);
+		GPIO_PIN_SETFLAGS(super_sc->sc_dev, pin, pin_flags);
 	}
 
 	return (AE_OK);
@@ -386,6 +338,16 @@ acpi_gpiobus_detach(device_t dev)
 	ACPI_STATUS status;
 	int error;
 
+	/*
+	 * Detach children and deregister GPIO pin IRQs first; this fails with
+	 * EBUSY while external consumers still hold handlers on our pins.
+	 */
+	error = gpiobus_detach(dev);
+	if (error != 0) {
+		gpiobus_quarantine(dev, error);
+		return (error);
+	}
+
 	if (sc->handler_installed) {
 		status = AcpiRemoveAddressSpaceHandler(
 		    acpi_get_handle(sc->super_sc.sc_dev), ACPI_ADR_SPACE_GPIO,
@@ -397,10 +359,7 @@ acpi_gpiobus_detach(device_t dev)
 		}
 		sc->handler_installed = false;
 	}
-	error = gpiobus_detach(dev);
-	if (error != 0)
-		gpiobus_quarantine(dev, error);
-	return (error);
+	return (0);
 }
 
 static int

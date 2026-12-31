@@ -1,0 +1,13 @@
+{
+  "kinds": {
+    "bazel-big": {
+      "run_as": "submitter",
+      "argv": ["/bin/sh", "-c", "cd \"$1\" && shift && exec bazel \"$@\"", "farmd-bazel"],
+      "description": "bazel in a workspace like bazel, with limits for large builds (ports that leave files of many GiB); a worker that supports it lists it in its capabilities",
+      "arg_pattern": "^[A-Za-z0-9_@/:.=+,%~ -]+$",
+      "max_args": 64,
+      "limits": {"disk_bytes": 51539607552, "mem_bytes": 17179869184, "wall_seconds": 86400, "cpu_seconds": 604800, "log_bytes": 268435456},
+      "default_limits": {"disk_bytes": 25769803776, "mem_bytes": 8589934592, "wall_seconds": 28800, "cpu_seconds": 604800, "log_bytes": 67108864}
+    }
+  }
+}

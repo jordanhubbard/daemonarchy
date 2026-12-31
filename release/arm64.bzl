@@ -83,6 +83,7 @@ def arm64_system():
                     "//release:live/farmd.json": "etc/farmd/farmd.json:644",
                     "//pkgs/sysutils/daemonarchy-live:daemonarchy-live": "usr/local/libexec/daemonarchy-installer/daemonarchy-live:755",
                     "//pkgs/sysutils/daemonarchy-live:daemonarchy-live-shell": "usr/local/libexec/daemonarchy-installer/daemonarchy-live-shell:755",
+                    "//release:live/logo.txt": "usr/local/share/daemonarchy-installer/logo.txt:644",
                 },
                 dirs = {
                     "dev": "755",

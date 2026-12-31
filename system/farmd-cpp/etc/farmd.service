@@ -5,7 +5,8 @@ After=network-online.target
 [Service]
 User=farmd
 Group=farmd
-ExecStart=/usr/local/farmd/bin/farmd-run /usr/local/farmd /etc/farmd/farmd.json
+ExecStart=/usr/local/farmd/bin/farmd supervise --config /etc/farmd/farmd.json -- /usr/local/farmd/bin/farmd-run /usr/local/farmd /etc/farmd/farmd.json
+# The supervisor restarts farmd (crash, hang, config/network/disk change); systemd restarts the supervisor.
 Restart=always
 RestartSec=2
 SuccessExitStatus=75

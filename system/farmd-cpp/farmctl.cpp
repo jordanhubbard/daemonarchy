@@ -23,6 +23,9 @@
 #include <sstream>
 
 #include "client.hpp"
+#include "components.hpp"
+#include "steps.hpp"
+#include "job_client.hpp"
 #include "config_file.hpp"
 #include "cache_tools.hpp"
 #include "fleet.hpp"
@@ -47,7 +50,7 @@ const char* kUsageText =
     "\n"
     "commands:\n"
     "  task submit KIND [ARG...]  (put -- before args that start with a dash)\n"
-    "                         options: [--priority N] [--wall SECONDS] [--label K=V]... [--key IDEMPOTENCY_KEY] [--wait]\n"
+    "                         options: [--priority N] [--wall SECONDS] [--mem-mib N] [--cpus N] [--disk-mib N] [--cpu-seconds N] [--label K=V]... [--key IDEMPOTENCY_KEY] [--retries N] [--arch A] [--local] [--wait]\n"
     "  task run KIND [ARG...] submit and stream the output like a command run on this terminal (same options as submit)\n"
     "  task attach ID         replay the persisted log and follow it; works again after a detach, or from another terminal\n"
     "                         run/attach: Ctrl-C cancels the job, waits until farmd has settled it, exits 130; the detach key (default Ctrl-])\n"
@@ -55,7 +58,9 @@ const char* kUsageText =
     "  task get ID            show one task\n"
     "  task list [--state S] [--label K=V] [--limit N]\n"
     "  task wait ID           block until the task is finished\n"
-    "  task logs ID [-f]      print the task log, -f follows until it finishes\n"
+    "  list PATTERN...|--all  the components that can be built and packaged (glob; --long adds the kind, --json)\n"
+    "  build [-v] [--farm] //label...  build components showing each package's steps (-v: all output; --json: one record per line)\n"
+    "  task logs ID [-f|--all] print the last 1 MiB of the task log (says what it left out); --all the whole log; -f follows\n"
     "  task cancel ID         cancel a queued or running task\n"
     "  task rm ID             delete a finished task\n"
     "  status                 node status: utilization, backlog, running\n"
@@ -68,7 +73,8 @@ const char* kUsageText =
     "  fleet join NAME ENDPOINT [--token-file F] [--registry FILE]   add a node to the JSON registry once it answers a status request\n"
     "  fleet leave NAME [--registry FILE]   remove it (a Lua registry is edited by hand)\n"
     "  fleet discover [--seconds S] [--json]   find farmd nodes that announce themselves over mDNS (--json prints a registry for --registry)\n"
-    "  fleet monitor --farm-config FILE   poll each worker of a `farmctl farm` config at its farmd URL, then serve the fleet page\n"
+    "  fleet monitor [--registry FILE] [--farm-config FILE]   serve the fleet page over the registry (default ~/.config/farmctl/fleet.json), re-read every poll round;\n"
+    "                         the farm config adds its cache_url, notes and the workers the registry lacks (the registry wins for an endpoint)\n"
     "                         [--supervise] list every worker even if it is down (a service); [--tunnel-base PORT: ports of the ssh fallback for unbridged VMs] [--note NAME=TEXT]...\n"
     "                         serve and monitor: [--listen HOST:PORT] (0.0.0.0:8099 for the LAN) [--mdns [--name N]] announce _farmd-fleet._tcp\n"
     "                         [--progress-dir DIR]... [--progress-file FILE|RUNDIR]... where the build progress snapshots (or a release.err) are read\n"
@@ -83,13 +89,15 @@ const char* kUsageText =
 "  mesh members           the mesh as this node sees it: every peer, alive, suspect or dead, and how long since it changed\n"
     "  fleet deploy [--install-only] [--etc DIR] NODE MAXRUN BINDIR -- SSH-COMMAND...   install or refresh farmd on one worker over ssh as the\n"
     "                         ssh user, bound to 127.0.0.1:7391 (BINDIR holds farmd, farmctl, optionally VERSION); a running task survives\n"
-    "  fleet tune [--max-running N | --per-cpu K] [--metrics cpu,mem,disk,io] [--start-settle S] [--backlog-ratio R] [--mesh-src-dir DIR]\n"
+    "  fleet tune [--max-running N | --per-cpu K] [--max-mem-mib N] [--metrics cpu,mem,disk,io] [--start-settle S] [--backlog-ratio R] [--mesh-src-dir DIR]\n"
     "                         [--no-restart] NODE -- SSH-COMMAND...   edit keys of a worker's farmd config in place and restart it\n"
     "  fleet rc-install [--etc DIR] -- SSH-COMMAND...   start farmd at boot through its rc.d script (sudo -n on the worker)\n"
-    "  fleet service install FARMCTL FARM-CONFIG [--listen HOST:PORT] [--port-base N] [-- FARMCTL-ARGS...] | uninstall | status\n"
+    "  fleet service install FARMCTL [FARM-CONFIG] [--registry FILE] [--listen HOST:PORT] [--port-base N] [-- FARMCTL-ARGS...] | uninstall | status\n"
     "                         the fleet page as a persistent systemd user service on this host\n"
+    "  fleet service install-events FARMD-FLEET [REGISTRY] [--listen HOST:PORT] [-- FARMD-FLEET-ARGS...]   the event-subscribing fleet service (registry default ~/.config/farmctl/fleet.json)\n"
     "  cache relay DEST_HOST:PORT [LISTEN_PORT] [LISTEN_HOST]   TCP relay so VMs reach the shared Bazel cache (default 127.0.0.1:9200)\n"
-    "  cache serve DIR PORT [HOST]   throwaway unauthenticated HTTP Bazel cache (/ac/ and /cas/) for a trial\n"
+    "  cache serve DIR PORT [HOST] [--upstream URL]   throwaway unauthenticated HTTP Bazel cache (/ac/ and /cas/) for a trial; --upstream reads through to another cache with GET only\n"
+    "  cache proxy UPSTREAM_URL PORT [HOST]   read-only (GET/HEAD) proxy of a cache: every write answers 405; /_stats shows counters\n"
     "  fleet runner COMMAND   runners as data: plan, add/list/show/update/remove/verify/repair static hosts, create/delete on-demand and cloud runners\n"
     "                         through provider specs, bootstrap, register, drain (farmctl fleet runner help; docs/fleet-runners.md)\n"
     "  drain | undrain        stop or resume accepting work on this node (running tasks finish)\n"
@@ -97,7 +105,7 @@ const char* kUsageText =
     "  mesh members           the mesh as this node sees it: every peer, alive, suspect or dead, and how long since it changed\n"
     "  mesh jobs [--local]    the merged job ledger of the mesh (--local: this node only): job, state, owner, epoch, attempts\n"
     "  mesh job KEY           one job record: spec, owner, epoch, replicas, every attempt and why it moved\n"
-    "  mesh submit [--key K] [--retries N] [--unreachable-after S] [--arch A] KIND [ARG...]\n"
+    "  mesh submit [--key K] [--retries N] [--unreachable-after S] [--arch A] [--priority N] [--wall S] [--mem-mib N] [--cpus N] [--disk-mib N] [--cpu-seconds N] [--label K=V]... KIND [ARG...]\n"
     "                         submit a job to the mesh through this node: it owns it, replicates it, and another node takes it over if it dies\n"
     "  mesh cancel KEY        cancel a mesh job wherever it runs\n"
     "  fleet submit [--arch amd64|aarch64] [--exclude WORKER]... [--worker NAME] [--min-disk-gib N] KIND [ARG...]\n"
@@ -150,7 +158,14 @@ void print_task(const Json& t) {
   printf("%s  %-9s  %s", t.get("id").str().c_str(), t.get("state").str().c_str(), t.get("kind").str().c_str());
   for (const auto& a : t.get("args").arr()) printf(" %s", a.str().c_str());
   if (!t.get("error").is_null()) printf("  (%s)", t.get("error").str().c_str());
+  if (t.has("log_age_s") && t.get("log_age_s").as_int() >= 60) printf("  [no output for %lld s]", static_cast<long long>(t.get("log_age_s").as_int()));
   printf("\n");
+}
+
+// stdout keeps the log's own bytes; what was left out is said on stderr, so it is never mistaken for the whole log.
+void print_log(const std::string& text, long long skipped) {
+  if (skipped > 0) fprintf(stderr, "farmctl: %lld bytes of earlier output not shown (--all prints the whole log)\n", skipped);
+  fwrite(text.data(), 1, text.size(), stdout);
 }
 
 int wait_task(const FarmClient& c, const std::string& id, int poll_ms, bool follow) {
@@ -240,11 +255,21 @@ int fleet_update(const Fleet& fleet, const std::string& bundle_file, const std::
   return kOk;
 }
 
-// `fleet monitor`: the fleet page over the workers of a farm-config-style file. A worker is its "farmd" URL and is reached
-// directly (physical hosts, bridged VMs). The one fallback is a VM that is not bridged onto the LAN: its "farmd" is a
-// loopback URL and it has an "ssh" argument array, so the monitor keeps an ssh -L tunnel to its farmd up (the loopback port
-// is the local end). Only the tunnels this process started are stopped, by pid, on exit. The ssh arguments (jump host,
-// port, key path) are passed through unread; no secret is printed.
+// `fleet monitor`: the fleet page over the farm's dynamic registry (--registry FILE, default ~/.config/farmctl/fleet.json), re-read on every poll
+// round, so workers that join, leave or move appear and disappear without a restart. A farm config (--farm-config) adds what only it holds (cache_url,
+// a note per worker) and the workers the registry does not list; for a worker in both, the registry's endpoint is the one used. The one fallback is a
+// farm-config-only VM that is not bridged onto the LAN (a loopback "farmd" URL and an "ssh" argument array): the monitor keeps an ssh -L tunnel to its
+// farmd up. Only the tunnels this process started are stopped, by pid, on exit. The ssh arguments are passed through unread; no secret is printed.
+// The registry used when --registry is not given: ~/.config/farmctl/fleet.lua or fleet.json, when present.
+std::string default_registry() {
+  const char* home = getenv("HOME");
+  for (const char* f : {"/.config/farmctl/fleet.lua", "/.config/farmctl/fleet.json"}) {
+    std::string p = std::string(home ? home : "") + f;
+    if (access(p.c_str(), R_OK) == 0) return p;
+  }
+  return "";
+}
+
 volatile sig_atomic_t g_stop = 0;
 void on_term(int) { g_stop = 1; }
 
@@ -337,12 +362,14 @@ pid_t spawn_tunnel(const std::vector<std::string>& av) {
 
 double mono_now() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 
-int fleet_monitor(const std::string& cfgpath, const ServeOpts& o) {
-  Json cfg;
+int fleet_monitor(const std::string& cfgpath, const std::string& registry, const ServeOpts& o) {
+  Json cfg = Json::object();
   std::string err;
-  if (!load_config_file(cfgpath, &cfg, &err)) { fprintf(stderr, "farmctl: %s\n", err.c_str()); return kUsage; }
+  if (!cfgpath.empty() && !load_config_file(cfgpath, &cfg, &err)) { fprintf(stderr, "farmctl: %s\n", err.c_str()); return kUsage; }
   Fleet fleet;
   if (!check_controls(o, &fleet, &err)) { fprintf(stderr, "farmctl: %s\n", err.c_str()); return kUsage; }
+  std::vector<WorkerEntry> in_registry, base;   // base: the farm-config-only workers
+  if (!registry.empty() && !read_registry(registry, &in_registry, &err)) { fprintf(stderr, "farmctl: registry: %s\n", err.c_str()); return kUsage; }
   if (fleet.caches.empty() && !cfg.get("cache_url").str().empty()) fleet.caches.push_back(cfg.get("cache_url").str());
   fleet.progress_dirs = o.progress_dirs; fleet.progress_files = o.progress_files;
   std::vector<Tunnel> tunnels;
@@ -355,6 +382,9 @@ int fleet_monitor(const std::string& cfgpath, const ServeOpts& o) {
     std::string note = o.notes.count(name) ? o.notes.at(name) : w.get("farmd_note").str();
     int pos = idx++;
     if (name.empty()) continue;
+    bool registered = false;
+    for (const auto& r : in_registry) registered = registered || r.name == name;
+    if (registered) continue;   // the registry is the authority for its workers: no tunnel, no probe
     Tunnel t;
     t.name = name;
     if (!ep.empty() && !loopback_host(ep.substr(ep.find("//") == std::string::npos ? 0 : ep.find("//") + 2))) {
@@ -367,13 +397,13 @@ int fleet_monitor(const std::string& cfgpath, const ServeOpts& o) {
           continue;
         }
       }
-      fleet.add(we);
+      base.push_back(we);
       continue;
     }
     if (ssh.empty()) {
       if (ep.empty()) continue;   // neither a URL nor a way in
       WorkerEntry we; we.name = name; we.endpoint = ep; we.note = note;   // a loopback farmd on this host, nothing to tunnel
-      fleet.add(we);
+      base.push_back(we);
       continue;
     }
     // fallback: a VM that is not bridged, reached through an ssh tunnel
@@ -388,7 +418,7 @@ int fleet_monitor(const std::string& cfgpath, const ServeOpts& o) {
     if (t.pid < 0) { fprintf(stderr, "farmctl: warning: cannot start a tunnel for %s\n", name.c_str()); if (!o.supervise) continue; t.pid = 0; }
     if (o.supervise) {   // every worker is listed; an unreachable one shows as such and its tunnel is retried
       WorkerEntry we; we.name = name; we.endpoint = url; we.note = note;
-      fleet.add(we);
+      base.push_back(we);
       tunnels.push_back(t);
       continue;
     }
@@ -409,8 +439,10 @@ int fleet_monitor(const std::string& cfgpath, const ServeOpts& o) {
     }
     tunnels.push_back(t);
     WorkerEntry we; we.name = name; we.endpoint = url; we.note = note;
-    fleet.add(we);
+    base.push_back(we);
   }
+  fleet.set_source(registry_source(registry, base, o.notes));
+  if (!fleet.source_error().empty()) { fprintf(stderr, "farmctl: registry: %s\n", fleet.source_error().c_str()); return kUsage; }
   if (fleet.workers().empty()) { fprintf(stderr, "farmctl: no worker is reachable\n"); return kUnreachable; }
   struct sigaction sa;
   sa.sa_handler = on_term; sigemptyset(&sa.sa_mask); sa.sa_flags = 0;
@@ -462,6 +494,48 @@ int main(int argc, char** argv) {
   if (argc >= 2 && (!strcmp(argv[1], "farm") || !strcmp(argv[1], "fanout") || !strcmp(argv[1], "scrape")))
     return farm_driver_main(argv[1], std::vector<std::string>(argv + 2, argv + argc));
   // The release engineer's builds (release_build.cpp): `farmctl build world|ports|release`, and `farmctl world|ports|release`.
+  // `farmctl list PATTERN...|--all`: the components that can be built and packaged (components.cpp). `--json` may come before or after the verb.
+  {
+    int at = argc >= 2 && !strcmp(argv[1], "--json") ? 2 : 1;
+    if (argc > at && !strcmp(argv[at], "list")) return farmd::components::list_command(std::vector<std::string>(argv + at + 1, argv + argc), at == 2);
+  }
+  // `farmctl build [-v] [--json] //label...`: a component, with its steps shown. On this host with Bazel (steps.cpp; other arguments go to Bazel), or,
+  // with --farm (or --config FILE), on the farm, where the other arguments are those of `farmctl build release`.
+  {
+    int at = argc >= 2 && !strcmp(argv[1], "--json") ? 2 : 1;
+    if (argc > at + 1 && !strcmp(argv[at], "build")) {
+      std::vector<std::string> labels, rest;
+      bool verbose = false, json = at == 2, farm = false;
+      for (int i = at + 1; i < argc; i++) {
+        const std::string a = argv[i];
+        if (a == "-v" || a == "--verbose") verbose = true;
+        else if (a == "--json") json = true;
+        else if (a == "--farm") farm = true;
+        else if (a.rfind("//", 0) == 0 || a.rfind("@", 0) == 0) labels.push_back(a);
+        else { farm = farm || a == "--config"; rest.push_back(a); }
+      }
+      const std::string first = argv[at + 1];
+      if (!labels.empty() && first != "world" && first != "ports" && first != "release" && first != "everything-manifest") {
+        if (!farm) return farmd::steps::local_build(labels, rest, verbose, json);
+        const char* tmp = getenv("TMPDIR");
+        std::string path = std::string(tmp && *tmp ? tmp : "/tmp") + "/farmctl-targets.XXXXXX";
+        int fd = mkstemp(&path[0]);
+        if (fd < 0) { perror("farmctl: mkstemp"); return 1; }
+        std::string body;
+        for (const auto& l : labels) body += l + "\n";
+        const bool written = write(fd, body.data(), body.size()) == static_cast<ssize_t>(body.size());
+        close(fd);
+        if (!written) { perror("farmctl: writing the targets"); unlink(path.c_str()); return 1; }
+        std::vector<std::string> args = {"--targets", path, "--manifest", "base", "--no-graph", "--no-gc"};
+        args.insert(args.end(), rest.begin(), rest.end());
+        if (verbose) args.push_back("--verbose");
+        if (json) args.push_back("--json-events");
+        const int rc = farmd::drv::release::entry("release", args);
+        unlink(path.c_str());
+        return rc;
+      }
+    }
+  }
   if (argc >= 3 && !strcmp(argv[1], "build"))
     return farmd::drv::release::entry(argv[2], std::vector<std::string>(argv + 3, argv + argc));
   if (argc >= 2 && (!strcmp(argv[1], "world") || !strcmp(argv[1], "ports") || !strcmp(argv[1], "release")))
@@ -475,10 +549,23 @@ int main(int argc, char** argv) {
   std::vector<std::string> pos;
   // Options may appear anywhere; "--" ends them (so task arguments can start with a dash).
   std::string prio, key, state, label_filter, limit = "200"; std::string wall;
+  std::string mem_mib, cpus_arg, disk_mib, cpu_secs;   // resource limits of a submitted task or job (the node's defaults and maxima apply to what is not given)
   Json labels = Json::object();
+  // The priority, resource limits and labels given on the command line, put into a task or job spec.
+  auto apply_spec_options = [&](Json& spec) {
+    if (!prio.empty()) spec["priority"] = atoi(prio.c_str());
+    Json rs = Json::object();
+    if (!wall.empty()) rs["wall_seconds"] = atoll(wall.c_str());
+    if (!mem_mib.empty()) rs["mem_bytes"] = atoll(mem_mib.c_str()) * 1048576LL;
+    if (!disk_mib.empty()) rs["disk_bytes"] = atoll(disk_mib.c_str()) * 1048576LL;
+    if (!cpus_arg.empty()) rs["cpus"] = atoll(cpus_arg.c_str());
+    if (!cpu_secs.empty()) rs["cpu_seconds"] = atoll(cpu_secs.c_str());
+    if (!rs.obj().empty()) spec["resources"] = rs;
+    if (!labels.obj().empty()) spec["labels"] = labels;
+  };
   std::string registry = getenv("FARMD_REGISTRY") ? getenv("FARMD_REGISTRY") : "", listen = "127.0.0.1:8099";
   std::string farm_config, bundle_file, version_arg, sig_file;
-  bool wait = false, follow = false, controls = false, discover = false;
+  bool all_logs = false, wait = false, follow = false, controls = false, discover = false;
   MdnsOptions mdns_opt;
   double discover_secs = 2;
   ServeOpts so;
@@ -531,6 +618,7 @@ int main(int argc, char** argv) {
     else if (!opts_done && a == "--etc") val(&dep.etc_dir);
     else if (!opts_done && a == "--port-base") val(&port_base);
     else if (!opts_done && a == "--max-running") { std::string t; val(&t); tune.max_running = atoll(t.c_str()); }
+    else if (!opts_done && a == "--max-mem-mib") { std::string t; val(&t); tune.max_mem_mib = atoll(t.c_str()); }
     else if (!opts_done && a == "--per-cpu") { std::string t; val(&t); tune.per_cpu = atof(t.c_str()); }
     else if (!opts_done && a == "--metrics") val(&tune.metrics);
     else if (!opts_done && a == "--start-settle") { std::string t; val(&t); tune.start_settle = atof(t.c_str()); tune.have_start_settle = true; }
@@ -561,6 +649,10 @@ int main(int argc, char** argv) {
     else if (!opts_done && a == "--mdns-port") { std::string t; val(&t); mdns_opt.port = atoi(t.c_str()); }
     else if (!opts_done && a == "--priority") val(&prio);
     else if (!opts_done && a == "--wall") val(&wall);   // seconds this task may run (up to the node's maximum)
+    else if (!opts_done && a == "--mem-mib") val(&mem_mib);
+    else if (!opts_done && a == "--cpus") val(&cpus_arg);
+    else if (!opts_done && a == "--disk-mib") val(&disk_mib);
+    else if (!opts_done && a == "--cpu-seconds") val(&cpu_secs);
     else if (!opts_done && a == "--key") val(&key);
     else if (!opts_done && a == "--state") val(&state);
     else if (!opts_done && a == "--limit") val(&limit);
@@ -574,6 +666,7 @@ int main(int argc, char** argv) {
       for (auto& ch : label_filter) if (ch == '=') ch = ':';  // the API filter is K:V
     } else if (!opts_done && a == "--wait") wait = true;
     else if (!opts_done && a == "-f") follow = true;
+    else if (!opts_done && a == "--all") all_logs = true;
     else pos.push_back(a);
   }
   if (tls_set) set_client_tls(tlso);
@@ -609,6 +702,7 @@ int main(int argc, char** argv) {
       so2.command = pos[2];
       if (head > 3) so2.farmctl = pos[3];
       if (head > 4) so2.config = pos[4];
+      so2.registry = registry;
       if (listen_given) so2.listen = listen;
       if (!port_base.empty()) so2.port_base = port_base;
       if (dashdash != std::string::npos) so2.extra.assign(pos.begin() + static_cast<long>(dashdash), pos.end());
@@ -646,10 +740,11 @@ int main(int argc, char** argv) {
     return kOk;
   }
   if (pos[0] == "fleet" && pos.size() == 2 && pos[1] == "monitor") {
-    if (farm_config.empty() && access("fleet/farm.local.json", R_OK) == 0) farm_config = "fleet/farm.local.json";   // the untracked per-operator file
-    if (farm_config.empty()) { fprintf(stderr, "farmctl: fleet monitor needs --farm-config FILE (copy fleet/farm.example.json to fleet/farm.local.json and fill it in)\n"); return kUsage; }
+    if (registry.empty()) registry = default_registry();
+    if (farm_config.empty() && registry.empty() && access("fleet/farm.local.json", R_OK) == 0) farm_config = "fleet/farm.local.json";   // the untracked per-operator file
+    if (farm_config.empty() && registry.empty()) { fprintf(stderr, "farmctl: fleet monitor needs --registry FILE or --farm-config FILE (see farmctl fleet join, or copy fleet/farm.example.json to fleet/farm.local.json)\n"); return kUsage; }
     so.listen = listen; so.controls = controls; so.mdns_opt = mdns_opt;
-    return fleet_monitor(farm_config, so);
+    return fleet_monitor(farm_config, registry, so);
   }
   if (pos[0] == "fleet" && pos.size() >= 2 && (pos[1] == "join" || pos[1] == "leave")) {
     // Edit the JSON registry: a worker is one entry {name, endpoint, token_file}; the token itself is never written.
@@ -710,13 +805,7 @@ int main(int argc, char** argv) {
     return detail.arr().empty() ? kUnreachable : kOk;
   }
   if (pos[0] == "fleet") {
-    if (registry.empty() && !discover) {
-      const char* home = getenv("HOME");
-      for (const char* f : {"/.config/farmctl/fleet.lua", "/.config/farmctl/fleet.json"}) {
-        std::string p = std::string(home ? home : "") + f;
-        if (access(p.c_str(), R_OK) == 0) { registry = p; break; }
-      }
-    }
+    if (registry.empty() && !discover) registry = default_registry();
     Fleet fleet;
     std::string ferr;
     if (pos.size() == 3 && pos[1] == "attach") {
@@ -764,9 +853,7 @@ int main(int argc, char** argv) {
       Json args = Json::array();
       for (size_t i = 3; i < pos.size(); i++) args.push(pos[i]);
       spec["args"] = args;
-      if (!prio.empty()) spec["priority"] = atoi(prio.c_str());
-      if (!wall.empty()) { Json rs = Json::object(); rs["wall_seconds"] = atoll(wall.c_str()); spec["resources"] = rs; }
-      if (!labels.obj().empty()) spec["labels"] = labels;
+      apply_spec_options(spec);
       if (retries >= 0) {
         // A job that moves when its worker is lost: attempts KEY-a1, KEY-a2, ... with the cause recorded (docs/roadmap/remote-execution.md)
         if (key.empty()) key = "job-" + std::to_string(getpid()) + "-" + std::to_string(time(nullptr));
@@ -850,7 +937,11 @@ int main(int argc, char** argv) {
       return kOk;
     }
     so.listen = listen; so.controls = controls; so.mdns_opt = mdns_opt;
-    for (auto& w : const_cast<std::vector<WorkerEntry>&>(fleet.workers())) if (so.notes.count(w.name)) w.note = so.notes[w.name];
+    {   // serve re-reads the registry every round; the nodes found over mDNS at start stay as long as the registry does not list them
+      std::vector<WorkerEntry> found;
+      for (const auto& w : fleet.workers()) { bool in_reg = false; std::vector<WorkerEntry> r; std::string e; if (!registry.empty() && read_registry(registry, &r, &e)) for (const auto& x : r) in_reg = in_reg || x.name == w.name; if (!in_reg) found.push_back(w); }
+      fleet.set_source(registry_source(registry, found, so.notes));
+    }
     struct sigaction sa;
     sa.sa_handler = on_term; sigemptyset(&sa.sa_mask); sa.sa_flags = 0;
     sigaction(SIGINT, &sa, nullptr); sigaction(SIGTERM, &sa, nullptr);
@@ -915,6 +1006,7 @@ int main(int argc, char** argv) {
       for (size_t i = 3; i < pos.size(); ++i) args.push(Json(pos[i]));
       Json spec = Json::object();
       spec["kind"] = pos[2]; spec["args"] = args;
+      apply_spec_options(spec);
       Json body = Json::object();
       body["spec"] = spec;
       if (!key.empty()) body["key"] = key;
@@ -940,9 +1032,22 @@ int main(int argc, char** argv) {
     Json args = Json::array();
     for (size_t i = 3; i < pos.size(); i++) args.push(pos[i]);
     spec["args"] = args;
-    if (!prio.empty()) spec["priority"] = atoi(prio.c_str());
-      if (!wall.empty()) { Json rs = Json::object(); rs["wall_seconds"] = atoll(wall.c_str()); spec["resources"] = rs; }
-    if (!labels.obj().empty()) spec["labels"] = labels;
+    apply_spec_options(spec);
+    // Durable by default: a job in the mesh outlives its worker and the node that owns it (docs/roadmap/farm-mesh.md). A node with no mesh, or --local,
+    // runs it as a plain task there, which is lost if that node restarts.
+    if (!local_only) {
+      DurableJobs dj(c);
+      if (dj.available()) {
+        const std::string jkey = key.empty() ? new_job_key() : key;
+        Reply jr = dj.submit(spec, jkey, retries, place.arch);
+        if (!jr.ok()) return fail(jr);
+        if (verb == "run" || attach) { fprintf(stderr, "farmctl: job %s\n", jkey.c_str()); return dj.attach(jkey, ao, "farmctl", g_json); }
+        if (wait) { if (!g_json) printf("%s\n", jkey.c_str()); return dj.wait(jkey, "farmctl"); }
+        if (g_json) printf("%s\n", jr.body.dump().c_str()); else printf("%s\n", jkey.c_str());
+        return kOk;
+      }
+      fprintf(stderr, "farmctl: this node has no mesh; the task is not durable (it is lost if the node restarts)\n");
+    }
     Reply r = c.submit(spec, key);
     if (!r.ok()) return fail(r);
     if (verb == "run" || attach) {
@@ -961,11 +1066,42 @@ int main(int argc, char** argv) {
     Reply r = c.list(state, label_filter, atoi(limit.c_str()));
     if (!r.ok()) return fail(r);
     if (g_json) printf("%s\n", r.body.dump().c_str());
-    else for (const auto& t : r.body.get("tasks").arr()) print_task(t);
+    else {
+      for (const auto& t : r.body.get("tasks").arr()) print_task(t);
+      if (r.body.get("omitted").as_int(0) > 0)
+        fprintf(stderr, "farmctl: %lld older finished tasks not shown (--limit N shows more)\n", static_cast<long long>(r.body.get("omitted").as_int()));
+    }
     return kOk;
   }
   if (pos.size() != 3) { fprintf(stderr, "farmctl: task %s needs exactly one ID\n", verb.c_str()); return kUsage; }
   const std::string& id = pos[2];
+  if (!looks_like_task_id(id)) {   // a job key: the job is in the mesh, its attempts on whichever workers
+    DurableJobs dj(c);
+    if (verb == "get") {
+      Reply r = dj.job(id);
+      if (!r.ok()) return fail(r);
+      printf("%s\n", r.body.get("record").dump().c_str());
+      return kOk;
+    }
+    if (verb == "wait") return dj.wait(id, "farmctl");
+    if (verb == "attach") return dj.attach(id, ao, "farmctl", g_json);
+    if (verb == "logs") {
+      if (follow) return dj.attach(id, ao, "farmctl", g_json);
+      long long skipped = 0;
+      Reply r = dj.logs(id, all_logs, &skipped);
+      if (!r.ok()) return fail(r);
+      print_log(r.raw, skipped);
+      return kOk;
+    }
+    if (verb == "cancel") {
+      Reply r = dj.cancel(id);
+      if (!r.ok()) return fail(r);
+      printf("%s\n", r.body.dump().c_str());
+      return kOk;
+    }
+    fprintf(stderr, "farmctl: task %s is not available on a job key (a job record is kept by the mesh)\n", verb.c_str());
+    return kUsage;
+  }
   if (verb == "get") {
     Reply r = c.get(id);
     if (!r.ok()) return fail(r);
@@ -976,9 +1112,10 @@ int main(int argc, char** argv) {
   if (verb == "attach") return attach_task_cli(c, id, ao);
   if (verb == "logs") {
     if (follow) return wait_task(c, id, 300, true) == kUnreachable ? kUnreachable : kOk;
-    Reply r = c.logs(id);
+    long long skipped = 0;
+    Reply r = all_logs ? c.log_all(id) : c.log_tail(id, 1LL << 20, &skipped);
     if (!r.ok()) return fail(r);
-    fwrite(r.raw.data(), 1, r.raw.size(), stdout);
+    print_log(r.raw, skipped);
     return kOk;
   }
   if (verb == "cancel" || verb == "rm") {

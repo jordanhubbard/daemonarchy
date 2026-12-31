@@ -118,7 +118,10 @@ class RealEnv : public Env {
     // over its load threshold). A running task does not count: farmd starts queued tasks as its own load measurement allows.
     const Json& bl = r.body.get("backlog");
     if (r.body.get("draining").as_bool()) return 0;
-    return std::max(0LL, bl.get("max").as_int(32) - bl.get("length").as_int());
+    long long len = bl.get("length").as_int();
+    // Up to the advertised limit, but never more than backlog_target queued: farmd starts a queued chunk only when its own load allows, and a deep queue on a
+    // worker that is already saturated (several Bazel servers at once) only made it slow to answer and tied up chunks that another worker could build.
+    return std::max(0LL, std::min(bl.get("max").as_int(32), std::max(1LL, w.backlog_target)) - len);
   }
   Submitted submit(const Worker& w, const std::string& key, long long wall, const std::string& lk, const std::string& lv, const std::string& script) override {
     return submit_prio(w, key, wall, lk, lv, script, 0);
@@ -147,10 +150,13 @@ class RealEnv : public Env {
     spec["args"] = Json(Json::Arr{Json(script)});
     Json res = Json::object();
     res["wall_seconds"] = wall;
+    long long disk = chunk_disk_bytes(w, advertised_disk_limit(w));
+    if (disk > 0) res["disk_bytes"] = disk;   // a task's files are capped by this (RLIMIT_FSIZE too): the 4 GiB default stopped big ports
     spec["resources"] = res;
     Json labels = Json::object();
     labels[lk] = lv;
     for (const auto& kv : extra) labels[kv.first] = kv.second;
+    if (!build_label.empty()) labels["build"] = build_label;
     spec["labels"] = labels;
     if (priority != 0) spec["priority"] = static_cast<long long>(priority);
     Reply r = FarmClient(w.farmd, "", 30).submit(spec, key);
@@ -171,7 +177,12 @@ class RealEnv : public Env {
     t.answered = true;
     t.state = r.body.get("state").str();
     t.error = r.body.get("error").str();
+    if (r.body.has("log_age_s")) t.quiet_s = r.body.get("log_age_s").as_int(-1);
     return t;
+  }
+  std::string read_from(const Worker& w, const std::string& path, long long offset) override {
+    ExecResult r = rsh(w, "tail -c +" + std::to_string(offset + 1) + " " + path + " 2>/dev/null | head -c 4194304", nullptr, 30);
+    return r.rc == 0 && !r.timed_out ? r.out : "";
   }
   std::string task_log(const Worker& w, const std::string& id) override {
     // The end of the log, at most 1 MiB: a Bazel log is long, its errors and summary are at the end, and farmd returns the first megabyte by default.
@@ -183,6 +194,19 @@ class RealEnv : public Env {
     return r.ok() ? r.raw : "";
   }
   double now() override { return std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count(); }
+  // The largest disk quota the worker's farmd advertises for a task (capabilities.limits.disk_bytes), asked once; 0 when it does not say.
+  std::mutex caps_mu_;
+  std::map<std::string, long long> disk_limit_;
+  long long advertised_disk_limit(const Worker& w) {
+    if (w.farmd.empty()) return 0;
+    { std::lock_guard<std::mutex> l(caps_mu_); auto it = disk_limit_.find(w.name); if (it != disk_limit_.end()) return it->second; }
+    Reply r = FarmClient(w.farmd, "", 10).capabilities();
+    if (!r.ok()) return 0;   // asked again at the next submit
+    long long v = r.body.get("limits").get("disk_bytes").as_int(0);
+    std::lock_guard<std::mutex> l(caps_mu_);
+    return disk_limit_[w.name] = v;
+  }
+
   // ---- completion push: one long-poll thread per worker on GET /v1/events ----
   struct Watch {
     std::mutex mu;
@@ -212,17 +236,22 @@ class RealEnv : public Env {
       auto stopped = [&] { std::lock_guard<std::mutex> l(st->mu); return st->stop; };
       auto note = [&](const std::string& what) { std::lock_guard<std::mutex> l(st->mu); st->finished.insert(name + "/" + what); st->cv.notify_all(); };
       while (!stopped()) {
-        Reply e = FarmClient(ep, "", 40).events(last, 25);
+        double t0 = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        // The event stream of the worker's farmd (docs/roadmap/farm-service.md): a finished task names the task, a gap or a changed epoch asks about all of
+        // them, and a change of the admission level or a drain only wakes the driver (its room changed).
+        std::string why = FarmClient(ep, "", 45).follow_events(last, "task.finished,node.accepting,node.drain", [&](const std::string& type, long long id, const Json& d) {
+          if (stopped()) return false;
+          if (type == "hello") { if (d.get("epoch").str() != epoch) { epoch = d.get("epoch").str(); note("*"); } return true; }
+          if (type == "stream.gap") { note("*"); return true; }
+          if (id > last) last = id;
+          if (type == "task.finished") note(d.get("data").get("id").str());
+          else note("~");
+          return true;
+        });
         if (stopped()) break;
-        if (!e.ok() || !e.body.has("last")) {   // unreachable or restarting: ask about all of its tasks, and try again shortly
-          note("*");
-          std::unique_lock<std::mutex> l(st->mu);
-          st->cv.wait_for(l, std::chrono::seconds(3), [&] { return st->stop; });
-          continue;
-        }
-        if (e.body.get("epoch").str() != epoch) { epoch = e.body.get("epoch").str(); last = e.body.get("last").as_int(); note("*"); continue; }   // restarted
-        for (const Json& ev : e.body.get("events").arr()) { last = std::max(last, ev.get("seq").as_int()); note(ev.get("id").str()); }
-        last = std::max(last, e.body.get("last").as_int());
+        if (!why.empty()) note("*");   // unreachable or restarting: ask about all of its tasks
+        double t1 = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        if (!why.empty() || t1 - t0 < 1) { std::unique_lock<std::mutex> l(st->mu); st->cv.wait_for(l, std::chrono::seconds(3), [&] { return st->stop; }); }
       }
     }).detach();
   }
@@ -250,6 +279,13 @@ class RealEnv : public Env {
 volatile std::sig_atomic_t g_interrupted = 0;
 
 std::unique_ptr<Env> make_real_env(const std::string& repo) { return std::unique_ptr<Env>(new RealEnv(repo)); }
+
+long long chunk_disk_bytes(const Worker& w, long long advertised_max) {
+  (void)w;
+  const long long kWanted = 24LL << 30, kFarmdDefault = 4LL << 30;
+  if (advertised_max <= kFarmdDefault) return 0;
+  return std::min(kWanted, advertised_max);
+}
 
 // ---- configuration -----------------------------------------------------------------------------------------------------------------------
 bool parse_config(const Json& j, FarmConfig* c, std::string* err) {
@@ -280,11 +316,13 @@ bool parse_config(const Json& j, FarmConfig* c, std::string* err) {
     w.peer_url = wj.get("peer_url").str();
     w.mesh = wj.get("mesh").str();
     w.store_endpoint = wj.get("store_endpoint").str();
+    w.git_url = wj.get("git_url").str();
     w.cpus = wj.get("cpus").as_int(1);
     if (wj.has("jobs")) w.jobs = wj.get("jobs").as_int(-1);
     w.mem_gib = wj.get("mem_gib").as_double(0);
     w.gib_per_job = wj.get("gib_per_job").as_double(2);
     w.fanout_slots = wj.get("fanout_slots").as_int(0);
+    w.backlog_target = wj.get("backlog_target").as_int(4);
     c->workers.push_back(w);
   }
   return true;
@@ -472,7 +510,7 @@ std::pair<std::string, std::string> run_script(const FarmConfig& c, const Worker
   if (!w.cache_url.empty()) { flags.push_back("--remote_cache=" + w.cache_url); flags.push_back("--remote_timeout=60s"); }
   for (const char* f : {"--keep_going", "--skip_incompatible_explicit_targets"}) flags.push_back(f);
   flags.push_back(fmt("--jobs=%lld", bazel_jobs(w, p)));
-  for (const std::string& f : {std::string("--local_resources=memory=HOST_RAM*.7"), std::string("--curses=no"), std::string("--color=no"), std::string("--noshow_progress"),
+  for (const std::string& f : {std::string("--local_resources=memory=HOST_RAM*.7"), std::string("--curses=no"), std::string("--color=no"), std::string("--show_progress_rate_limit=10"),
                               std::string("--test_env=PATH=$HOME/bz/bin:") + kPathTail, "--target_pattern_file=" + rundir + "/targets.txt"})
     flags.push_back(f);
   if (mode == "fill") { flags.push_back("--remote_upload_local_results"); flags.push_back("--noremote_accept_cached"); }
@@ -549,6 +587,17 @@ Json sync_one(Env& env, const FarmConfig& c, const Worker& w, const std::string&
     env.rsh(w, "rm -rf " + tree + ".partial");
   }
   must_rsh(env, w, "mkdir -p " + tree);
+  if (!w.git_url.empty()) {
+    // A cloud worker has no route to the object store, and a git archive over ssh runs at about 0.5 MB/s (hours for the 6.8 GB tree): it fetches the exact
+    // commit from the repository's own host instead, and drops the pack (only the working files are kept: the disk of such a node is small).
+    const std::string t = tree;
+    std::string script = "set -e; rm -rf " + t + ".partial; mkdir -p " + t + ".partial; cd " + t + ".partial; git init -q; git fetch -q --depth 1 '" + w.git_url + "' " + commit +
+                         "; git -c advice.detachedHead=false checkout -q FETCH_HEAD; rm -rf .git; cd ..; rm -rf " + t + "; mv " + t + ".partial " + t + "; touch " + t + "/.synced";
+    ExecResult g = env.rsh(w, script, nullptr, 3600);
+    if (g.rc == 0) return Json("cloned");
+    env.log(w.name + ": fetching the commit from " + w.git_url + " failed (" + tail(trim(g.err), 200) + "); sending the archive");
+    env.rsh(w, "rm -rf " + t + ".partial");
+  }
   ExecResult r = env.archive_to(w, commit, "tar -x -C " + tree + " && touch " + tree + "/.synced");
   if (r.rc != 0) throw std::runtime_error(w.name + ": sync failed: " + tail(trim(r.err), 400));
   return Json("synced");

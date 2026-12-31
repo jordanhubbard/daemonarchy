@@ -11,11 +11,17 @@ cc_library(
     srcs = [
         "base.cpp",
         "canvas.cpp",
+        "gfx.cpp",
+        "gfx_cells.cpp",
+        "gfx_fb.cpp",
+        "gfx_raster.cpp",
+        "gfx_replay.cpp",
+        "gfx_text.cpp",
         "io.cpp",
         "motion.cpp",
         "scene.cpp",
     ],
-    hdrs = ["davisual.hpp"],
+    hdrs = ["davisual.hpp", "gfx.hpp"],
     copts = COPTS,
     linkopts = ["-lpthread"] + select({
         "@platforms//os:freebsd": ["-lc++", "-lm"],
@@ -30,11 +36,36 @@ cc_test(
     deps = [":davisual", "//sdk/visual:sample_hello"],
 )
 
+# The pixel layer (gfx.hpp): surface, text, dithering, transitions, terminal-cell and framebuffer backends.
+cc_test(
+    name = "gfx_test",
+    srcs = ["gfx_test.cpp"],
+    copts = COPTS,
+    deps = [":davisual"],
+)
+
+# gfx-demo DIR renders the showcase scene through every cell mode to PNG files (what the vt(4) console would show).
+cc_binary(
+    name = "gfx-demo",
+    srcs = ["gfx_demo.cpp"],
+    copts = COPTS,
+    deps = [":davisual"],
+)
+
+# ansi-shot replays recorded terminal output as a terminal of a given size would show it, as a PNG (screen review).
+cc_binary(
+    name = "ansi-shot",
+    srcs = ["ansi_shot.cpp"],
+    copts = COPTS,
+    deps = [":davisual"],
+)
+
 # JSON, SHA-256, the Lua sandbox and the plugin runtime.
 cc_library(
     name = "plugin_runtime",
     srcs = [
         "json.cpp",
+        "luagfx.cpp",
         "luascene.cpp",
         "plugin.cpp",
         "windows.cpp",
@@ -42,6 +73,7 @@ cc_library(
     ],
     hdrs = [
         "json.hpp",
+        "luagfx.hpp",
         "luascene.hpp",
         "plugin.hpp",
         "sha256.hpp",
@@ -76,6 +108,22 @@ cc_test(
     deps = [":plugin_runtime"],
 )
 
+# sdk.gfx in sandboxed scenes.
+cc_test(
+    name = "luagfx_test",
+    srcs = ["luagfx_test.cpp"],
+    copts = COPTS,
+    deps = [":plugin_runtime"],
+)
+
+# scene-preview runs a Lua scene headless and writes PNG frames of what the console shows (game and animation review).
+cc_binary(
+    name = "scene-preview",
+    srcs = ["scene_preview.cpp"],
+    copts = COPTS,
+    deps = [":plugin_runtime"],
+)
+
 # The viewer that runs inside an extension's extra tmux window.
 cc_binary(
     name = "daemonarchy-window-view",
@@ -96,6 +144,7 @@ cc_test(
 cc_test(
     name = "games_test",
     srcs = ["games_test.cpp"],
+    timeout = "long",
     copts = COPTS,
     data = [
         ":daemonarchy-plugin-child",

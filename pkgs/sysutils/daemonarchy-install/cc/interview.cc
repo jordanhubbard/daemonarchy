@@ -93,40 +93,6 @@ int run_capture(const std::vector<std::string> &argv, const std::string *input, 
   return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
 }
 
-// bsddialog draws its screen with curses on its standard output, so that must be the terminal; the answer comes back on fd 3 (--output-fd 3,
-// in place of the "--stdout" the prompter asks for). Run with the standard output captured, as run_capture does, nothing is ever drawn.
-static int run_dialog(const std::vector<std::string> &argv, std::string *out) {
-  int p[2];
-  if (pipe(p) != 0) return -1;
-  fflush(nullptr);
-  pid_t pid = fork();
-  if (pid < 0) { close(p[0]); close(p[1]); return -1; }
-  if (pid == 0) {
-    close(p[0]);
-    if (p[1] != 3) { dup2(p[1], 3); close(p[1]); }
-    std::vector<std::string> real;
-    for (auto &s : argv) {
-      if (s == "--stdout") { real.push_back("--output-fd"); real.push_back("3"); }
-      else real.push_back(s);
-    }
-    std::vector<char *> a;
-    for (auto &s : real) a.push_back(const_cast<char *>(s.c_str()));
-    a.push_back(nullptr);
-    execvp(a[0], a.data());
-    _exit(127);
-  }
-  close(p[1]);
-  char buf[4096];
-  ssize_t n;
-  std::string got;
-  while ((n = read(p[0], buf, sizeof buf)) > 0 || (n < 0 && errno == EINTR)) if (n > 0) got.append(buf, (size_t)n);
-  close(p[0]);
-  int st = 0;
-  waitpid(pid, &st, 0);
-  if (out) *out = got;
-  return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
-}
-
 // Run argv with the terminal as it is (charm draws on its standard output); its status, 127 when it cannot be run.
 static int run_on_terminal(const std::vector<std::string> &argv) {
   fflush(nullptr);
@@ -201,57 +167,42 @@ std::string PlainPrompter::choose_from(const std::string &prompt, const std::vec
   }
 }
 
-DialogPrompter::DialogPrompter(std::string binary, Run run)
-    : binary_(std::move(binary)), run_(run ? run : Run([](const std::vector<std::string> &argv, std::string *out) { return run_dialog(argv, out); })) {}
+ScreenPrompter::ScreenPrompter() : own_(new dtui::Terminal(0, 1, dtui::Options::from_environment())), t_(*own_) {}
+ScreenPrompter::ScreenPrompter(dtui::Terminal &terminal) : t_(terminal) {}
 
-void DialogPrompter::step(int n, int total, const std::string &title) {
-  back_ = n > 1;
-  backtitle_ = "Daemonarchy installer: " + std::to_string(n) + " of " + std::to_string(total) + ", " + title;
+namespace {
+// The screens' Back and Cancel are the interview's GoBack and Cancelled.
+template <class F> auto screen(F &&f) -> decltype(f()) {
+  try {
+    return f();
+  } catch (const dtui::Back &) {
+    throw GoBack();
+  } catch (const dtui::Cancelled &e) {
+    throw Cancelled(e.what());
+  }
+}
+}  // namespace
+
+void ScreenPrompter::step(int n, int total, const std::string &title) {
+  t_.set_back(n > 1);
+  t_.set_title("Daemonarchy installer: step " + std::to_string(n) + " of " + std::to_string(total) + ", " + title);
 }
 
-std::string DialogPrompter::dialog(const std::vector<std::string> &args) {
-  std::vector<std::string> argv = {binary_, "--stdout"};
-  if (!backtitle_.empty()) argv.insert(argv.end(), {"--backtitle", backtitle_});
-  if (back_) argv.insert(argv.end(), {"--cancel-label", "Back"});
-  argv.insert(argv.end(), args.begin(), args.end());
-  std::string out;
-  int rc = run_(argv, &out);
-  if (rc == 1 && back_) throw GoBack();       // the Cancel button, labelled Back; Esc (5) still leaves
-  if (rc != 0) throw Cancelled("cancelled");
-  return trim(out);
-}
+void ScreenPrompter::say(const std::string &text) { screen([&] { t_.notice(text); return 0; }); }
 
-void DialogPrompter::say(const std::string &text) { dialog({"--msgbox", text, "0", "0"}); }
-
-std::string DialogPrompter::ask(const std::string &prompt, const std::string &def) {
-  std::string a = dialog({"--inputbox", prompt, "0", "0", def});
+std::string ScreenPrompter::ask(const std::string &prompt, const std::string &def) {
+  std::string a = trim(screen([&] { return t_.input(prompt, def); }));
   return a.empty() ? def : a;
 }
 
-std::string DialogPrompter::password(const std::string &prompt) { return dialog({"--insecure", "--passwordbox", prompt, "0", "0"}); }
+std::string ScreenPrompter::password(const std::string &prompt) { return screen([&] { return t_.password(prompt); }); }
 
-bool DialogPrompter::yesno(const std::string &prompt, bool def) {
-  std::vector<std::string> argv = {binary_};
-  if (!backtitle_.empty()) argv.insert(argv.end(), {"--backtitle", backtitle_});
-  if (!def) argv.push_back("--default-no");
-  argv.insert(argv.end(), {"--yesno", prompt, "0", "0"});
-  std::string out;
-  int rc = run_(argv, &out);
-  if (rc == 5) throw Cancelled("cancelled");   // Esc
-  return rc == 0;
-}
+bool ScreenPrompter::yesno(const std::string &prompt, bool def) { return screen([&] { return t_.yesno(prompt, def); }); }
 
-std::string DialogPrompter::choose(const std::string &prompt, const std::vector<std::pair<std::string, std::string>> &items) {
-  return choose_from(prompt, items, "");
-}
+std::string ScreenPrompter::choose(const std::string &prompt, const std::vector<std::pair<std::string, std::string>> &items) { return choose_from(prompt, items, ""); }
 
-std::string DialogPrompter::choose_from(const std::string &prompt, const std::vector<std::pair<std::string, std::string>> &items, const std::string &def) {
-  std::vector<std::string> args;
-  if (!def.empty()) args = {"--default-item", def};
-  // a long list scrolls in twelve rows instead of asking for more than the screen has
-  args.insert(args.end(), {"--menu", prompt, "0", "0", std::to_string(std::min<size_t>(items.size(), 12))});
-  for (auto &kv : items) { args.push_back(kv.first); args.push_back(kv.second); }
-  return dialog(args);
+std::string ScreenPrompter::choose_from(const std::string &prompt, const std::vector<std::pair<std::string, std::string>> &items, const std::string &def) {
+  return screen([&] { return t_.menu(prompt, items, def); });
 }
 
 CharmPrompter::CharmPrompter(Prompter &inner, std::string binary, Run run)

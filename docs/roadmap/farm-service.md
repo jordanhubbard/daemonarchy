@@ -4,7 +4,7 @@
 - **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd), goals CACHE-001 and BUILD-002
 - **Completion / archival evidence:** deployed on the x86 build workers and an aarch64 VM, with a live rolling update recorded in the pull request that merged the update protocol (#901); test counts per platform are in the pull requests of the series (#787, #877, #879, #882, #886, #889, #892, #893, #901). Not done: nothing of the original list, and the aarch64 VMs that still run the first build.
 - **Method:** reading of the former `scripts/fleet/farm.py` (now `farmctl farm`), [the build farm page](build-farm.md) and the former `tests/farm.py`; written in C++17 (no Python ships); developed and tested on Linux aarch64 and FreeBSD amd64.
-- **Code:** `system/farmd-cpp/` (library `farmd_core`, daemon `farmd`, client `farmctl`), service files in `system/farmd-cpp/etc/`, deployment by `farmctl fleet deploy`, `fleet rc-install` and `fleet monitor` (`fleet_ops.cpp`)
+- **Code:** `system/farmd-cpp/` (library `farmd_core`, daemon `farmd`, client `farmctl`), service files in `system/farmd-cpp/etc/`, deployment by `farmctl fleet deploy`, `fleet rc-install` and `fleet service install-events` (`fleet_ops.cpp`); the fleet page is the `farmd-fleet` service (`fleet_service*.cpp`, `fleet_model.cpp`)
 
 `farmd` is a small service that runs on any Daemonarchy node and does work for requesting agents and services. It
 generalizes the static driver in [the build farm page](build-farm.md): `farmctl farm` (formerly `farm.py`) pushes a fixed partition of Bazel targets
@@ -12,6 +12,18 @@ to workers over ssh; `farmd` lets each worker decide for itself whether it can t
 when it cannot, and lets the requester move on to another worker. It is remote code execution infrastructure and is
 designed as such for a private LAN under one administrator: tasks run from an allowlist, authentication and TLS are one
 configuration line each and off by default, and an update is verified whenever verification material is configured.
+
+## Design principles
+
+These hold for every part of the farm; the sections below are the detail.
+
+1. **A worker owns its queue and measures itself.** Each farmd keeps its own bounded queue, decides how many tasks to run from its own measurement of CPU, memory and disk I/O (a rolling mean, not a spike), and over-commits a little so it stays busy. Nothing outside a worker second-guesses that.
+2. **The scheduler pushes; a worker may say no.** A requester places work on a worker, and a worker that cannot take it answers 429 (backlog full) or 503 (overloaded or draining) with `Retry-After`. Back-pressure is the normal answer, not an error: the requester tries another worker or waits. A worker accepts enough work to stay busy, never more than it can finish.
+3. **State changes are pushed as events; consumers subscribe.** Task lifecycle, periodic load samples, admission and drain changes and mesh membership are published on each farmd's `GET /v1/events` stream ([Event stream](#event-stream-get-v1events)). Drivers, the fleet UI and scripts subscribe, resume from a sequence number after a disconnect and take a snapshot on a gap; they do not poll for completion and they do not read each other's files. Polling remains only as the fallback for a farmd that has no stream.
+4. **The registry is dynamic data.** The list of workers is the fleet registry plus the mesh membership, re-read on change; no consumer carries its own list, and no consumer tunnels around the network.
+5. **The fleet UI is a subscribing micro service** (`farmd-fleet`, [Fleet web UI](#fleet-web-ui-as-a-lan-service)): it follows the registry, subscribes to every node and serves a read-only page over its own event stream.
+6. **A build is a first-class object.** Tasks carry labels (`build=NAME`, optionally `abi`, `root`); a driver that knows the total also publishes progress to the fleet service's build API. A build is shown from those, never from a file on the driver's disk.
+7. **Read-only by default.** Anything that changes the farm (drain, cancel, publish) is off until the operator turns it on, and drain and cancel from the page need a loopback listener and a token file.
 
 ## Using the farm (agent quick start)
 
@@ -25,7 +37,7 @@ in the repository:
     export FARMD_ENDPOINT=http://WORKER.local:7391           # or pass --endpoint to every farmctl call
 
 The one exception is a VM that is not bridged onto the LAN (libvirt or QEMU user-mode NAT only): its farmd is not reachable, so
-its config entry keeps a loopback `"farmd"` URL plus an `"ssh"` array and `fleet monitor` holds an `ssh -L` tunnel to it. Bridge
+its farm-config entry keeps a loopback `"farmd"` URL plus an `"ssh"` array and the operator keeps an `ssh -L` tunnel to it up (the registry then lists the tunnel's loopback endpoint). Bridge
 the VM instead ([Adding a worker](#adding-a-worker-direct-lan-access)); the tunnel is a stopgap, not a mechanism to design around.
 
 Put your sources on the worker (the same `git archive ... | ssh ... tar -x` that `farmctl farm sync` does), then
@@ -42,19 +54,12 @@ own `--output_user_root` so you never share a Bazel server with another agent:
     farmctl task cancel ID         # queued or running; kills only that task's own process group
     farmctl status                 # utilization, running/max, backlog length/max, accepting or DRAINING
 
-To see the whole farm, list your workers in the fleet registry (JSON or Lua, no secrets) and run
-`farmctl fleet status --registry FILE` (one line per worker, exit 4 if any is unreachable) or
-`farmctl fleet serve --registry FILE --listen 127.0.0.1:8099` and open <http://127.0.0.1:8099/>: per worker CPU, memory
-and disk bars, running jobs against the limit, backlog length, back-pressure state, and every running or queued job,
-refreshing every few seconds. It is read-only; `--controls` adds drain and cancel buttons. Each farmd also serves its
-own page at `http://127.0.0.1:LOCALPORT/ui` (add `?controls=1` for cancel buttons).
-
-The one-command version for all workers: `farmctl fleet monitor` reads your untracked `fleet/farm.local.json` (the
-file `farmctl farm` uses), polls every worker at its `"farmd"` URL, serves the fleet page on <http://127.0.0.1:8099/> and prints the URL. A worker
-whose farmd does not answer is skipped with a warning (listed as unreachable with `--supervise`). Only a worker with a loopback
-`"farmd"` URL and an `"ssh"` array (an unbridged VM) gets an ssh tunnel (jump hosts and the key path go to ssh as configured and
-are never read or printed); Ctrl-C stops only the tunnels and the server it started. It is `farmctl fleet monitor
---farm-config FILE`.
+To see the whole farm, list your workers in the fleet registry (JSON or Lua, no secrets; `farmctl fleet join`, `leave` and `discover` maintain
+`~/.config/farmctl/fleet.json`) and run `farmctl fleet status --registry FILE` (one line per worker, exit 4 if any is unreachable), or open the
+fleet web service: `farmd-fleet` follows the registry and the mesh, subscribes to every worker's event stream and serves one page (per worker CPU,
+memory and disk bars, running jobs against the limit, backlog, back-pressure state, every task, every build) at its LAN URL, announced over mDNS as
+`_farmd-fleet._tcp`. It is read-only; see [the fleet page and metrics](../fleet-ui-and-metrics.md). Each farmd also serves its own page at
+`http://127.0.0.1:LOCALPORT/ui` (add `?controls=1` for cancel buttons).
 
 Always use `--json` in scripts. Exit codes of `farmctl`: 0 ok, 1 error, 2 usage, **3 back-pressure**, 4 unreachable,
 5 not found, 6 task did not succeed.
@@ -288,6 +293,72 @@ full, `draining` (503) means the node is preparing an update. All carry `Retry-A
 403 are authentication and authorization; 400 a bad request; 422 a request the node can never satisfy (unknown kind,
 hints above the node's totals).
 
+## Event stream (`GET /v1/events`)
+
+One general, ordered, replayable stream per farmd. Subscribers: the fan-out and farm drivers (wake on a completion and refill the backlog at once instead of
+sleeping `--poll`), the fleet web service, `farmctl`, scripts. It replaces polling `GET /v1/tasks/ID` and the 15 to 30 s sleeps; polling stays available as the
+fallback for a farmd that has no `events` capability feature.
+
+### Request
+
+`GET /v1/events` with `Accept: text/event-stream` opens a Server-Sent Events stream; without it the same path answers once as JSON (the long-poll form, below).
+
+| Parameter | Meaning |
+|---|---|
+| `after=SEQ` | Replay events with a greater sequence, then follow. `after=-1` (the default for a new subscriber) means "from now": only the hello event, then new events. The `Last-Event-ID` header (what an `EventSource` resends on reconnect) is the same as `after`; the parameter wins. |
+| `types=a,b` | Only these event types (a prefix ending in `.`, such as `task.`, matches the family). Default: all. `hello` and `stream.gap` are always sent. |
+| `wait=S` | JSON form only: block up to S seconds (at most 60) for an event after `after`. |
+| `limit=N` | JSON form only: at most N events (default 500, at most 1000). |
+
+### Event
+
+Each event is one SSE message: `id: SEQ`, `event: TYPE`, `data: ENVELOPE` (one line of JSON). The envelope is the same in the JSON form (`{"events":[ENVELOPE...],"last":N,"epoch":E,"oldest":M}`).
+
+```json
+{"seq": 4711, "time": 1798578000.25, "node": "amd64-freebsd", "type": "task.finished",
+ "client": "jkh", "data": { ... }}
+```
+
+* `seq` increases by one for every event of this farmd process, with no gaps in what a subscriber is shown (events it may not see are skipped, so a subscriber can see gaps in `seq`; it must only compare for "greater"). `time` is the node's wall clock, only for display. `client` is the owner of a task event and absent on node events.
+* Types and `data`:
+
+| Type | When | `data` |
+|---|---|---|
+| `hello` | first message of every stream (not in the ring, no `id`) | `{epoch, last, oldest, node, version, features}` |
+| `task.queued` | a task was accepted | `{id, kind, created, state:"queued", priority, labels, resources:{cpu_seconds, mem_bytes, disk_bytes, wall_seconds}}` |
+| `task.started` | its process was started | `{id, kind, created, labels, pid}` |
+| `task.finished` | terminal state reached (once per task, including a cancel while queued and a lost lease) | `{id, kind, state:"succeeded"\|"failed"\|"cancelled", exit_code, error, labels, wall_seconds}` |
+| `node.status` | a sample every 10 s, and after a change of `node.accepting` | `{accepting, draining, running, max_running, backlog:{length,max}, utilization:{cpu,mem,disk,io,load,max}}` |
+| `node.accepting` | the admission level changed (`run`, `backlog`, `reject`) | `{from, to, utilization}` |
+| `node.drain` | drain or undrain was requested | `{draining}` |
+| `mesh.member` | a mesh member appeared, changed state (`alive`, `suspect`, `dead`) or left the registry | `{name, endpoint, from, to}` (`from` is `unknown` for a new member, `to` is `gone` for a removed one) |
+| `stream.gap` | the subscriber asked for events older than the ring holds, or for a sequence this process never issued (restart) | `{requested, oldest, last, reset}` |
+
+Task events carry labels and resources so that a subscriber (for example the fan-out driver, which labels its chunks) can tell its own tasks from other people's without a lookup.
+
+### Ordering, replay and restart
+
+* The ring holds the last 4096 events (task events, status samples and the rest in one sequence). A subscriber that reconnects with `Last-Event-ID` gets everything after it, in order, then the live stream: no event is lost or repeated across a reconnect while the ring still reaches back that far.
+* If `after` is older than the ring (`after + 1 < oldest`), the stream starts with `stream.gap` (`reset: false`) and then replays from `oldest`; the subscriber must resynchronise (for a driver: ask about every task it is waiting for once).
+* `epoch` identifies the farmd process. After a restart the sequence starts again; a subscriber that sends an `after` greater than `last` gets `stream.gap` with `reset: true` and the replay from `oldest`. A driver also resynchronises when the `epoch` in `hello` differs from the one it knew. The ring is not persisted; tasks and their states are (`GET /v1/tasks`).
+* A task's `queued`, `started` and `finished` events are in that order. `node.status` samples are not task events and only report the sample time.
+
+### Auth
+
+The same bearer token or mTLS identity as every other call; the scope `read` is needed. A client sees `task.*` events of its own tasks only (an admin sees all) and every `node.*` and `mesh.*` event. The hello event does not carry tokens, addresses of clients or anything else a status call would not.
+
+### Back-pressure on slow subscribers
+
+The server never buffers per subscriber: a subscriber is a position in the ring and the connection is written to with a send timeout of 30 s. A subscriber that does not read, or cannot keep up, is disconnected when a write times out (it reconnects with `Last-Event-ID` and gets `stream.gap` if it fell more than 4096 events behind). A comment line (`: ping`) is sent every 15 s on an idle stream so that proxies and the client's read timeout stay quiet. At most 64 streams are open at once; beyond that the answer is 503 with `Retry-After`. An event stream never counts against the task backlog.
+
+### Mesh fan-in
+
+Each farmd streams its own events. A subscriber that wants the whole mesh subscribes to one member, reads `mesh.member` events and `GET /v1/mesh/members` to learn the others, and opens a stream per alive member (the fan-out driver and the fleet web service do exactly this; they merge by `node` and keep one `after` per node). Membership changes arrive as `mesh.member` events, so the set of streams follows the registry without polling. A farmd does not relay other members' events: it would put an unbounded fan-in on a build worker, and a relayed event could not keep the per-node sequence that replay depends on.
+
+### Compatibility
+
+`GET /v1/capabilities` lists `events` (the JSON form, which existed first and now returns the envelope above) and `events-sse` (Server-Sent Events, the lifecycle, status and mesh event types, `hello` and `stream.gap`). A consumer that needs the stream detects `events-sse`; `events` alone only says that the endpoint exists. The same document has `abi` (`amd64` or `aarch64`, the farm's ABI names) next to `arch`. `hello` carries `last`, the newest sequence, so a consumer that took a snapshot and has applied no event yet resumes with `after=` that snapshot's sequence and loses nothing in between; after a farmd restart a subscriber's `after` is ahead of the new process, and the stream answers `stream.gap` with `reset: true` and then replays from the oldest retained event. An earlier revision of the JSON form (only task terminal transitions) used a flat `{seq, id, state}` event; it was never rolled out to a worker.
+
 ## Task state machine
 
     submit ──► queued ──► running ──► succeeded
@@ -395,8 +466,8 @@ seconds or by `POST /v1/update/check`) and **admin push** (`POST /v1/update/push
    subdirectories, size and member caps, header checksums checked. The candidate's `farmd selftest` runs in a scratch state
    directory with a scrubbed environment; any failure deletes the candidate and records the version as failed.
 5. Atomic switch: `releases/V.new` is renamed to `releases/V`, `update-state` records `pending`, `previous` and `attempts`,
-   and `current` is replaced by renaming a temporary link over it. farmd then exits 75 and the supervisor (rc.d `daemon -r`,
-   systemd `Restart=always`) restarts it. The running version after that is the one in `current/VERSION`.
+   and `current` is replaced by renaming a temporary link over it. farmd then exits 75 and the supervisor (`farmd supervise`, run by
+   rc.d and systemd; see [Boot start and supervision](#boot-start-and-supervision)) restarts it at once. The running version after that is the one in `current/VERSION`.
 6. Rollback: the fixed launcher `farmd-run ROOT CONFIG` (never replaced by an update) counts a start of a not-yet-healthy
    version; farmd marks itself healthy after five seconds of serving. After two unhealthy starts the launcher points
    `current` back at `previous` and records the bad version. The last `update.keep` releases are kept.
@@ -450,31 +521,29 @@ when that worker has a `"farmd"` endpoint in the untracked config, and falls bac
 
 ## Fleet web UI as a LAN service
 
-`farmctl fleet monitor --supervise` (and `fleet serve` over a registry) serve one page for the whole farm, static HTML and JS in
-the binary, no external resources: `/` lists every worker (version, os, cpu, memory and disk bars, running over **max simultaneous
-jobs**, backlog, accepting or draining, back-pressure state) and every running and queued job; `/worker/NAME` is one worker in
-detail (load, running, queued and recently finished tasks with states, kinds, limits, runner, features); both refresh on their
-own (3 to 4 s). `/api/fleet`, `/api/fleet/worker/NAME` and `/.well-known/farmd-fleet` (service, title, URL from the Host header,
-read-only flag) are the JSON behind them. A worker that is down or not on farmd yet stays in the list as unreachable with its
-registry `note` (`--note NAME=TEXT`, or `farmd_note` in the farm config) and never fails the page. `--supervise` registers every
-worker of the `farmctl farm`-style config even when it does not answer yet. Workers addressed by a LAN URL need nothing else; for
-the fallback case (loopback URL plus `ssh`, an unbridged VM) it keeps the ssh tunnel up (a dead tunnel is restarted after 10 s, with
-ssh keepalives), and `--tunnel-base N` picks the local ports of those tunnels by worker position instead of the config's.
+`farmd-fleet` (`system/farmd-cpp/fleet_service*.cpp`, Bazel target `//system/farmd-cpp:farmd-fleet`) is the fleet page: a micro service that
+**subscribes** to the farm. It reads the dynamic registry (`~/.config/farmctl/fleet.json`, re-read when it changes) and the mesh membership
+(alive members the registry lacks are added, dead ones leave), opens `GET /v1/events` on every node and keeps an in-memory model of workers
+(health, utilization, running, backlog, version, ABI), tasks (queued, running, recently finished, with redacted arguments and labels) and builds. A
+dropped stream is reconnected with backoff and replayed from the last sequence applied; a `stream.gap`, a restarted farmd (new `epoch`) or a
+first connect takes a snapshot (`/v1/status`, `/v1/tasks`). A farmd without the stream is polled and marked `polling` on the page. It serves the
+page over its own SSE (`/events`), JSON under `/api/` and Prometheus text at `/metrics`. Everything is in [the fleet page and metrics](../fleet-ui-and-metrics.md):
+the views, the health words (`connecting`, `live`, `polling`, `stale`, `unreachable`), the build publish API (`POST /v1/builds/NAME`) and the flags.
 
-`farmctl fleet service install FARMCTL FARM-CONFIG [--listen 0.0.0.0:8099] [--port-base N] [-- FARMCTL-ARGS]` installs it as
-a systemd **user** service (`farmd-fleet.service`, `Restart=always`, lingering enabled so it survives logout) with `--mdns`, which
-announces `_farmd-fleet._tcp.local` (TXT `path=/`, `readonly`, `title`); `farmctl` browsers and any DNS-SD client find it, and the
-page itself shows its own URL. Pass `--listen LAN-ADDRESS:8099` and, after `--`, `--mdns-address LAN-ADDRESS` to serve and announce on one interface only; the default 0.0.0.0 also serves the tailscale, docker and libvirt interfaces, and 127.0.0.1 is refused when a specific address is given. Stop it with `systemctl --user stop farmd-fleet`; the script's `uninstall` removes it.
+It is installed as a systemd **user** service by `farmctl fleet service install-events FARMD-FLEET [REGISTRY] [--listen LAN-ADDRESS:8099] [-- ARGS]`
+(`farmd-fleet.service`, `Restart=always`, lingering enabled) and announces `_farmd-fleet._tcp.local` (TXT `path=/`, `readonly`, `title`).
 
-**Exposure, plainly.** On the LAN the page is an unauthenticated, read-only view: anyone who can reach the port sees worker
-names, load, versions and the job list (task kind, redacted arguments, client name, labels). It shows no endpoint, no ssh
-command or key path, no token file path, and nothing of a task's environment or inputs. Task arguments and label values are
-passed through `redact_arg` first: a value after a flag that names a secret (`--token X`), `KEY=VALUE` with a secret-looking key,
-`Authorization`/`Bearer`, credentials in a URL, well-known token prefixes and long opaque letter-and-digit strings become `***`
-(a heuristic, not a guarantee: do not put secrets in task arguments). There are no submit, drain or cancel controls unless
-`--controls` is given, and that is refused unless the listener is loopback and `--controls-token-file FILE` (mode 0600) holds a
-token that the page sends as a bearer. For more than a trusted LAN, bind to one interface, put it behind an ssh tunnel, or serve
-it from a farmd-style TLS listener (#913) in front; the page does not terminate TLS itself.
+**Exposure, plainly.** On the LAN the page is an unauthenticated, read-only view: anyone who can reach the port sees worker names, load, versions and
+the task list (kind, redacted arguments, client name, labels). It shows no endpoint, no ssh command or key path, no token file path, and nothing of a
+task's environment or inputs. Task arguments, label values and errors are passed through `redact_arg` first: a value after a flag that names a
+secret (`--token X`), `KEY=VALUE` with a secret-looking key, `Authorization`/`Bearer`, credentials in a URL, well-known token prefixes and long
+opaque letter-and-digit strings become `***` (a heuristic, not a guarantee: do not put secrets in task arguments). There are no drain or cancel
+controls unless `--controls` is given, and that is refused unless the listener is loopback and `--controls-token-file FILE` (mode 0600) holds a
+token the page sends as a bearer. Publishing build progress is off unless `--allow-publish` or `--publish-token-file`. For more than a trusted LAN,
+bind to one interface or put it behind an ssh tunnel; the page does not terminate TLS itself.
+
+`farmctl fleet monitor` and `fleet serve` (the earlier page: it polled every worker and read a farm config and progress snapshot files) are
+superseded by this service and are being removed; do not build on them.
 
 ## Runners
 
@@ -530,6 +599,7 @@ http://HOST:7391`; registration writes it as the config's `"farmd"`). What it ta
   --network bridge=br0,model=virtio` (the `libvirt-freebsd` spec does this). A running VM, hot-plugged and persistent, no reboot:
   `virsh attach-interface DOMAIN --type bridge --source br0 --model virtio --live --config`, then `ifconfig_DEFAULT="DHCP"` makes the guest take
   a lease on the new `vtnet1`. Do not touch the bridge itself or other VMs.
+- **Cloud VM (EC2 and similar):** not on the LAN, so no direct URL: a supervised `ssh -L` (`etc/farmd-tunnel-direct@.service`) to `127.0.0.1:PORT`, farmd with no mesh section, no cache or store URL, tree from `git clone` of the public repository and `fanout --no-sync`; root via `doas` where there is no `sudo`. Recipe and measurements: [fleet-runners](../fleet-runners.md#a-cloud-vm-you-were-handed-stock-freebsd-on-ec2-tested-2026-12-29).
 - **farmd must listen on a LAN address** (`"listen": "0.0.0.0:7391"`) and **advertise the LAN address to the mesh**. A guest with a NAT NIC first
   has the NAT address (10.0.2.15 under QEMU user networking, 192.168.122.x under libvirt) and peers then see it as dead. With `mesh.endpoint`
   unset and a wildcard `listen`, farmd now advertises the address of the interface that routes to its first mesh seed; an older farmd, or a
@@ -540,8 +610,50 @@ http://HOST:7391`; registration writes it as the config's `"farmd"`). What it ta
   the host's relay unit runs; correct that address at the guest's next farmd restart, then retire the relay.
 
 Lessons: Mac VM host names resolve over mDNS, and an unresolvable `.local` name used to drop the tunnels with it; a direct URL does not depend on that
-(use the address if a name is flaky). A gossip round is bounded by one connect timeout per peer, so a dead or NAT-hidden peer no longer marks
-the live ones dead (before, FreeBSD waited out the 75 s SYN retransmits).
+(use the address if a name is flaky). A gossip round used to wait for its slowest call, so a NAT-hidden peer (an address that swallows SYNs) stretched
+every node's heartbeat to the 75 s FreeBSD connect wait and the live ones were marked dead; the heartbeat is now its own thread and calls are bounded
+(2026-12-28, [RCCA](farm-registry-rcca-20261228.md)). **Never leave a NAT address as a worker's advertised endpoint**: set `mesh.endpoint`.
+
+**Creating a worker: the recipe, with boot start (2026-12-28).** A worker is done when all of these hold; `farmctl fleet rc-install` (or
+`farmd-local-setup.sh` for a farm of one) does the first three:
+
+1. `/usr/local/etc/rc.d/farmd` is installed (mode 555) and `/etc/rc.conf` (or `rc.conf.d/farmd`) has `farmd_enable="YES"`, `farmd_user`,
+   `farmd_dir` and `farmd_config`. Check: `sysrc -n farmd_enable` prints `YES`. A worker without it does not come back after a reboot.
+2. The service runs `farmd supervise` (the rc.d script does), so farmd is restarted when it dies, hangs or must adapt to the host.
+   Check: `ps -axo pid,command | grep 'farmd supervise'`, and the supervisor's lines in `$farmd_dir/farmd.log` (`farmd-supervise: started pid N`).
+3. The config has `"listen": "0.0.0.0:7391"`, `"shutdown_tasks": "keep"` (a restart keeps the tasks) and, for a guest behind NAT, an explicit
+   `mesh.endpoint` with the LAN address. The `supervisor` section (all keys optional) is in the template (`etc/farmd.worker.json`).
+4. A VM guest also needs its host to start it after the host reboots (a Mac: a launchd job that runs the qemu `sudo` command; libvirt:
+   `virsh autostart DOMAIN`). Nothing in farmd can do that; see the worker table.
+5. `farmctl --endpoint http://OTHER:7391 mesh members` lists the new worker `alive` with its LAN address. It needs no edit of any registry
+   file: a controller finds it through the mesh of any seed ([The fleet registry](#the-fleet-registry)).
+
+## The fleet registry
+
+The client-side registry is the file `~/.config/farmctl/fleet.json` (#1298): consumers such as `farmd-fleet` re-read it when it changes, so a worker that joins, leaves or moves appears without a restart. The first version of
+the seeds-and-overrides registry (union of the seeds' mesh views, endpoint fallback, `pin`, `discover: false`) written for the
+[RCCA](farm-registry-rcca-20261228.md) was not carried onto `main` when its branch was merged (2026-12-29): it overlapped #1298 and its client
+test was dropped with it. What did land is the worker side of that change: the mesh fixes in [farm-mesh.md](farm-mesh.md) and the supervisor
+below. Membership as seen by a controller is `GET /v1/mesh/members` of any node.
+
+## Boot start and supervision
+
+(2026-12-28; [RCCA](farm-registry-rcca-20261228.md).) farmd must run whenever the host runs. The service is `farmd supervise --config CFG --
+farmd-run ROOT CFG` (`supervisor.hpp`), started by rc.d through `daemon -r` (which only restarts the supervisor itself) and by systemd
+(`Restart=always`). The supervisor restarts farmd:
+
+| When | How | Limits |
+|---|---|---|
+| it exits or crashes | at once; with a delay doubling from 1 s to 60 s while it keeps dying within 30 s of its start; exit 75 (update) restarts at once | the backoff |
+| it hangs: HTTP gives no answer for `hang_after` (120 s), or the mesh heartbeat does not advance for that long | SIGTERM, then SIGKILL after `term_grace` (20 s): a farmd wedged in its own shutdown is killed, not waited for | no verdict in the first `start_grace` (60 s); a probe waits `probe_timeout` (10 s), so a loaded host that answers slowly is not a hang; consecutive hangs with no healthy answer between them wait 4, 8, 16 ... up to 60 s before the restart, so a stalled disk does not make a loop |
+| its config file is replaced, the network addresses change, or free disk space returns after it had fallen below `disk_low_pct` (3 %) and is back above `disk_ok_pct` (8 %) | the same, once the change has held for `debounce` (15 s) | at most `max_triggered` (4) per `restart_window` (1 h); held back while farmd would stop tasks it runs (only with `shutdown_tasks: "stop"`) |
+
+Only the child is signalled, never its process group: tasks have their own groups and, with `shutdown_tasks: "keep"` (the worker default), farmd
+re-adopts them by pid and start time after any restart, so a supervisor restart does not kill a build. farmd itself exits `shutdown_deadline`
+(30 s) after it is asked to stop even if its shutdown hangs. Network changes are found by polling `getifaddrs` every `probe_interval` (5 s), not by a
+routing socket or netlink: one portable code path that a fake clock can test, and 5 s of latency is nothing against a 15 s debounce. Every decision is
+logged to `farmd.log` as `farmd-supervise: ...`. Tested by `supervisor_test` (fake clock and child: crash loop, hang simulator, triggers, rate
+limit) and `supervisor_e2e_test` (a real farmd that is killed, stopped with SIGSTOP and re-configured).
 
 Worker table, 2026-12-27 (addresses are DHCP leases reserved by MAC; names from the farm config):
 
@@ -558,8 +670,8 @@ Worker table, 2026-12-27 (addresses are DHCP leases reserved by MAC; names from 
 ## Service files
 
 - FreeBSD: `system/farmd-cpp/etc/rc.d/farmd` (rc.conf: `farmd_enable`, `farmd_user`, `farmd_dir`, `farmd_config`), runs
-  `farmd-run` under `daemon(8) -r`; installed by `farmctl fleet rc-install` with `sudo -n`.
-- Linux: `system/farmd-cpp/etc/farmd.service` (`Restart=always`, `SuccessExitStatus=75`, `KillMode=control-group`, hardening).
+  `farmd supervise` (which runs `farmd-run`) under `daemon(8) -r`; installed by `farmctl fleet rc-install` with `sudo -n`.
+- Linux: `system/farmd-cpp/etc/farmd.service` (`farmd supervise` under `Restart=always`, `SuccessExitStatus=75`, `KillMode=control-group`, hardening).
 - `etc/farmd-run` is the fixed launcher (rollback logic, see the update protocol); `etc/farmd.worker.json` is the per-worker
   template (disk-only back-pressure metric so other agents' CPU load does not reject work; `bazel` and `sh` kinds).
 

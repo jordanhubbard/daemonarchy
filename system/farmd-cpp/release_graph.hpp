@@ -62,6 +62,11 @@ bool acquire_graph(Env& env, const FarmConfig& cfg, const Profile& prof, const s
                    bool closure, GraphResult* out, std::string* err, const std::string& abi = "");
 // The `ERROR:` lines of a bazel stderr, trimmed, unique, at most `max` of them (the query runs with --keep_going and its exit status is not read: these are what it lost).
 std::vector<std::string> extract_query_errors(const std::string& text, size_t max = 50);
+// On-demand source: the shards a chunk of `labels` on `abi` needs (the function Hooks::closure_shards is). `by_abi` holds, per ABI, the shard closures of
+// that ABI's own graph (--abi-graph, which sees the toolchain and implicit edges); `any` those of the single graph. An ABI with a graph of its own uses it,
+// else `any`. false for a label the graph did not know: the chunk is given the whole tree, as before.
+using ClosureShards = std::map<std::string, std::set<std::string>>;
+std::function<bool(const std::string&, const std::vector<std::string>&, std::set<std::string>*)> closure_shards_fn(std::map<std::string, ClosureShards> by_abi, ClosureShards any);
 // The labels of `roots` and everything they depend on within `deps`.
 std::set<std::string> closure_of(const std::map<std::string, std::set<std::string>>& deps, const std::vector<std::string>& roots);
 

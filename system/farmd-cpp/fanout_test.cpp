@@ -232,6 +232,33 @@ TEST(farm_chunk_flags_reach_every_chunks_bazel_command_and_are_absent_by_default
   CHECK(with.find(" --remote_download_minimal ") < with.find("//x:y"));   // a flag, before the targets
 }
 
+TEST(a_workers_own_bazel_flags_reach_its_chunks_after_the_farm_flags) {
+  Worker w;
+  w.name = "a1"; w.abi = "amd64"; w.workdir = "~/bz/farm"; w.out_root = "~/bz/farm-out";
+  w.bazel_flags = {"--remote_cache=http://127.0.0.1:9300", "--disk_cache=/h/dc"};
+  FarmConfig c;
+  Json flags = Json::array();
+  flags.push(Json("--remote_download_minimal"));
+  c.farm = Json::object();
+  c.farm["chunk_flags"] = flags;
+  std::string sc = fanout::build_script(c, make_profile(4), w, std::string(12, 'c'), "fo", 0, "amd64", {"//x:y"});
+  size_t farm_flag = sc.find(" --remote_download_minimal "), mine = sc.find(" --remote_cache=http://127.0.0.1:9300 ");
+  CHECK(farm_flag != std::string::npos && mine != std::string::npos);
+  CHECK(farm_flag < mine);
+  CHECK(sc.find(" --disk_cache=/h/dc ") < sc.find("//x:y"));
+}
+
+TEST(a_targets_file_is_lines_or_the_json_of_farm_targets) {
+  auto lines = fanout::parse_targets_text("//a:a\n\n  //b:b  \n", {"amd64"});
+  CHECK_EQ(lines.size(), 2u);
+  CHECK_EQ(lines[1], std::string("//b:b"));
+  std::string js = "{\n \"amd64\": [\"//a:a\", \"//b:b\"],\n \"aarch64\": [\"//b:b\", \"//c:c\"]\n}\n";
+  CHECK_EQ(fanout::parse_targets_text(js, {"amd64"}).size(), 2u);
+  auto both = fanout::parse_targets_text(js, {"amd64", "aarch64"});
+  CHECK_EQ(both.size(), 3u);   // //b:b once
+  CHECK_EQ(fanout::parse_targets_text(js, {"riscv"}).size(), 0u);
+}
+
 TEST(the_build_command_carries_the_workers_cpu_memory_and_cache_settings) {
   Worker w;
   w.name = "a1"; w.abi = "aarch64"; w.cache_url = "http://10.0.2.2:9200"; w.workdir = "~/bz/farm"; w.out_root = "~/bz/farm-out";
@@ -366,12 +393,34 @@ TEST(failed_chunks_name_their_failed_labels_and_their_logs_are_read_all_at_once)
   CHECK_MSG(secs < 0.7, secs);                              // read one after the other, six logs take 0.9 s
 }
 
+// A chunk in which one package's build failed: only that label is reported failed, the others go back as a new chunk and build.
+TEST(a_failed_chunk_reports_only_the_failed_label_and_the_rest_is_built_in_a_new_chunk) {
+  FarmConfig c = make_config({{"a1", "amd64"}});
+  FakeEnv env;
+  env.log_fn = [&](const Worker&, const std::string& id) {
+    std::string script;
+    { std::lock_guard<std::mutex> l(env.mu); script = env.tasks.at(id).script; }
+    if (script.find("//b:b_nix") == std::string::npos) return std::string("INFO: Build completed successfully, 5 total actions");
+    // the line names the package's upstream_build target, not the _nix label that was asked for
+    return std::string("ERROR: /w/b/BUILD.bazel:3:1: Building upstream package b (gnu_configure) failed: (Exit 1): from upstream_build rule target //b:b\nFAILED: Build did NOT complete successfully");
+  };
+  auto r = go(env, c, {"//a:a_nix", "//b:b_nix", "//c:c_nix"}, {"amd64"}, 3);
+  size_t failed = 0, built = 0, built_targets = 0;
+  for (const auto& ck : r.chunks) {
+    if (ck.state == "failed") { failed++; CHECK(ck.failed_labels == std::vector<std::string>{"//b:b_nix"}); CHECK(ck.targets == ck.failed_labels); }
+    if (ck.state == "built") { built++; built_targets += ck.targets.size(); }
+  }
+  CHECK_EQ(failed, size_t(1));
+  CHECK_EQ(built, size_t(1));
+  CHECK_EQ(built_targets, size_t(2));
+}
+
 TEST(stable_output_bases_are_one_per_concurrent_chunk_reused_by_later_runs_and_trimmed_not_removed) {
   FarmConfig c = make_config({{"a1", "amd64"}});
   Worker w = c.workers[0]; w.out_root = "~/bz/farm-out";
   std::string sc = fanout::build_script(c, make_profile(), w, std::string(12, 'c'), "rb2ddb57", 7, "amd64", {"//a:a"}, "rel-amd64-1", 2);
   CHECK(sc.find("--output_user_root=$HOME/bz/farm-out/rel-amd64-1 ") != std::string::npos);   // not named after the run: the next run uses it again
-  CHECK(sc.find("rb2ddb57") == std::string::npos);
+  CHECK(sc.find("farm-out/rb2ddb57") == std::string::npos);
   CHECK(sc.find("rm -rf $HOME/bz/farm-out/rel-amd64-1 ") == std::string::npos);               // the base is kept warm...
   CHECK(sc.find("-le 2048") != std::string::npos && sc.find("/execroot") != std::string::npos);   // ...and trimmed only above the budget (2 MiB of 1 KiB blocks)
   CHECK(sc.find("exit $rc") != std::string::npos);
@@ -440,6 +489,70 @@ TEST(workers_left_out_of_a_run_are_reported_with_the_reason) {
   auto r = fanout::run_abis(env, c, make_profile(), kCommit, t, 1, 2, "fo", 0, 0, &h);
   CHECK(all_state(r, "built"));
   CHECK(seen.count("a2") != 0 && seen["a2"].find("no tree") != std::string::npos);
+}
+
+TEST(the_first_error_of_a_failed_log_is_the_compiler_line_not_the_tail) {
+  const std::string log =
+      "[10 / 20] Compiling a\n"
+      "ERROR: /w/pkgs/devel/qt6-base/BUILD.bazel:19:15: Building upstream package qt6-base (cmake) failed: (Exit 1): bash failed\n"
+      "[1/98] Compiling C object app_error_check.c.o\n"
+      "CMake Error at QtCompressMimeDatabase.cmake:88 (message):\n"
+      "  Unable to compress mime type database: Error : incorrect library version\n"
+      "ninja: build stopped: subcommand failed.\n"
+      "ERROR: Build did NOT complete successfully\n";
+  const std::string e = fanout::first_error(log);
+  CHECK(e.rfind("ERROR: /w/pkgs/devel/qt6-base", 0) == 0);
+  CHECK(e.find("CMake Error at QtCompressMimeDatabase.cmake:88") != std::string::npos);
+  CHECK(e.find("incorrect library version") != std::string::npos);
+  CHECK(e.find("app_error_check") == std::string::npos);
+  CHECK_EQ(fanout::first_error("INFO: Build completed successfully\n"), std::string(""));
+}
+
+TEST(build_events_name_the_built_targets_from_complete_lines_only) {
+  const std::string events =
+      "{\"id\":{\"targetCompleted\":{\"label\":\"//a:a\"}},\"completed\":{\"success\":true}}\n"
+      "{\"id\":{\"targetCompleted\":{\"label\":\"//b:b\"}},\"aborted\":{}}\n"
+      "{\"id\":{\"targetCompleted\":{\"label\":\"//c:c\"}},\"completed\":{\"success\":tr";
+  long long used = 0;
+  std::set<std::string> got = fanout::built_targets(events, &used);
+  CHECK_EQ(got.size(), 1u);
+  CHECK(got.count("//a:a") == 1);
+  CHECK_EQ(used, static_cast<long long>(events.rfind('\n') + 1));
+}
+
+TEST(a_running_chunk_reports_the_targets_it_has_already_built) {
+  FarmConfig c = make_config({{"a1", "amd64"}});
+  FakeEnv env;
+  int asked = 0;
+  env.state_fn = [&](const Worker&, const std::string&) {
+    TaskInfo ti;
+    ti.answered = true;
+    ti.state = ++asked < 3 ? "running" : "succeeded";
+    return ti;
+  };
+  env.tick = 40;
+  env.events = "{\"id\":{\"targetCompleted\":{\"label\":\"//a:a\"}},\"completed\":{\"success\":true}}\n{\"id\":{\"targetCompleted\":{\"label\":\"//not:mine\"}},\"completed\":{\"success\":true}}\n";
+  std::set<std::string> early;
+  fanout::Hooks h;
+  h.progress = [&](const std::deque<fanout::Chunk>& chunks, size_t, const std::map<std::string, std::string>&, const std::set<std::string>&) {
+    for (const auto& ck : chunks) if (ck.state == "running") early.insert(ck.done_labels.begin(), ck.done_labels.end());
+  };
+  fanout::run_abis(env, c, make_profile(), kCommit, {{"amd64", {"//a:a", "//b:b"}}}, 2, 2, "fo", 0, 4000, &h);
+  CHECK(early == std::set<std::string>{"//a:a"});
+}
+
+TEST(a_task_cancelled_from_outside_is_built_again_and_is_not_a_build_failure) {
+  FarmConfig c = make_config({{"a1", "amd64"}});
+  FakeEnv env;
+  int asked = 0;
+  env.state_fn = [&](const Worker&, const std::string&) {
+    TaskInfo ti;
+    ti.answered = true;
+    ti.state = ++asked == 1 ? "cancelled" : "succeeded";
+    return ti;
+  };
+  auto r = go(env, c);
+  CHECK(all_state(r, "built"));
 }
 
 TEST_MAIN()

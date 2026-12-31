@@ -26,6 +26,8 @@ A local disk cache works the same way: `--disk_cache=DIR`.
 - A QEMU user-network VM sees its host as `10.0.2.2`. `farmctl cache relay DEST_HOST:PORT [LISTEN_PORT] [LISTEN_HOST]` runs a dumb TCP relay on the host; point the VM at `http://10.0.2.2:LISTEN_PORT`. A worker can have its own `cache_url` in the farm config.
 - For a trial without a real server, `farmctl cache serve DIR PORT [HOST]` is a throwaway HTTP cache (`/ac/` and `/cas/`). It binds to 127.0.0.1 by default; use `0.0.0.0` only on a trusted network and stop it when the trial ends.
 
+- A cloud worker cannot reach the LAN cache. `farmctl cache proxy UPSTREAM PORT [HOST]` is a read-only (GET/HEAD; writes answer 405) proxy of it, and `farmcache serve DIR PORT HOST --upstream URL --s3-bucket BUCKET` is a local-disk cache that reads through to the release cache and keeps a bucket behind it with the instance role's credentials. Layout, units, measurements and limits: [cloud cache](roadmap/cloud-cache.md).
+
 ## Troubleshooting
 
 - **No hits**: the inputs differ (another commit, another ABI id, another `--action_env`), or you read without `--config=fleet`. Compare the Bazel summary line.

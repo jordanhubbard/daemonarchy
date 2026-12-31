@@ -50,7 +50,7 @@ farmctl fanout --config fleet/farm.local.json --commit REF --targets targets.txt
     --abis amd64,aarch64 --chunk 100 --retries 2 --report report.json
 ```
 
-- This is the building block of [release builds](release-builds.md) (`farmctl build world|ports|release`), which enumerate the targets from the manifests. `targets.txt` holds one Bazel label per line. `farmctl farm targets --config CONFIG COMMIT` prints the sorted target list per ABI; whether its output can be fed to `--targets` unchanged is not verified here.
+- This is the building block of [release builds](release-builds.md) (`farmctl build world|ports|release`), which enumerate the targets from the manifests. `targets.txt` holds one Bazel label per line. `farmctl farm targets --config CONFIG COMMIT` prints the sorted target list per ABI; its JSON (`{"amd64": [labels]}`) is accepted by `--targets` as it is (the labels of the ABIs given by `--abis`), as is a plain file of one label per line. A worker's own `bazel_flags` (its farm-config entry) are added to every chunk's Bazel command, after `farm.chunk_flags`.
 - The commit's tree is put on every reachable worker first (as shards, see [source shards](source-shards.md)); a worker that cannot get it is not used.
 - Each chunk is placed on the worker with the most room. A worker that answers "reject" (its own CPU, memory, disk I/O or queue pressure) is not asked again until it has room. A worker that stops answering is treated as away and its chunks are queued for the others. Infrastructure failures are retried elsewhere up to `--retries`; a real build error is reported as failed and not retried.
 - The exit status is 0 only if every chunk built on every ABI. `--report FILE` writes the JSON summary (workers used and excluded, per-ABI counts). `--no-sync` skips the tree distribution.
@@ -86,7 +86,7 @@ farmctl --endpoint URL update status             # one node: state of its self-u
 
 **Caches.** Builds read a shared Bazel remote cache with `--config=fleet --remote_cache=URL`; farm runs upload with `farmctl farm ... run --mode fill|topup`. See [the shared build cache](shared-build-cache.md). A full disk on a worker shows as "Disc quota exceeded": clean with `farmctl srcsync gc`.
 
-**The fleet page.** `farmctl fleet serve` or `fleet monitor` shows load, running and queued jobs and cache use for every worker, and `/v1/metrics` on each farmd feeds `farmctl scrape`: see [the fleet page and metrics](fleet-ui-and-metrics.md). Check it before and after a rolling update.
+**The fleet page.** The `farmd-fleet` service subscribes to every worker's event stream and shows load, running and queued jobs, builds and each worker's health, live; `/v1/metrics` on each farmd feeds `farmctl scrape`: see [the fleet page and metrics](fleet-ui-and-metrics.md). Check it before and after a rolling update.
 
 ## Troubleshooting
 

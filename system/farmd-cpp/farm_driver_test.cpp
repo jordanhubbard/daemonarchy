@@ -20,6 +20,14 @@ std::vector<Worker> workers() {
 size_t count_of(const std::map<std::string, std::vector<std::string>>& m, const std::string& k) { auto it = m.find(k); return it == m.end() ? 0 : it->second.size(); }
 }  // namespace
 
+TEST(a_chunk_asks_for_24_gib_of_disk_or_the_most_the_worker_advertises) {
+  Worker w;
+  CHECK_EQ(chunk_disk_bytes(w, 32LL << 30), 24LL << 30);
+  CHECK_EQ(chunk_disk_bytes(w, 8LL << 30), 8LL << 30);
+  CHECK_EQ(chunk_disk_bytes(w, 4LL << 30), 0LL);   // nothing above the farmd default: leave it
+  CHECK_EQ(chunk_disk_bytes(w, 0), 0LL);           // the worker did not say
+}
+
 TEST(partition_is_complete_disjoint_and_deterministic) {
   std::vector<std::string> targets;
   for (int i = 0; i < 200; i++) { char b[40]; snprintf(b, sizeof b, "//pkgs/t%03d:t", i); targets.push_back(b); }
@@ -297,6 +305,75 @@ TEST(farm_run_end_to_end_partitions_per_abi_places_shares_and_writes_the_report)
   CHECK_EQ(rc2, 0);
   CHECK_EQ(farm_command(env, {td.path + "/farm.json", "run", "HEAD", "--mode", "proof", "--repo", td.path}), 1);   // proof needs exactly one worker
   CHECK_EQ(farm_command(env, {"bogus"}), 2);
+}
+
+TEST(a_worker_with_a_git_url_fetches_the_commit_itself_and_falls_back_to_the_archive) {
+  FarmConfig c = make_config({{"a", "amd64"}});
+  c.workers[0].workdir = "~/bz/farm"; c.workers[0].out_root = "~/bz/farm-out";
+  c.workers[0].git_url = "https://example.org/repo.git";
+  std::string commit(40, 'n');
+  auto missing = [](const Worker&, const std::string& script, const std::string*) { ExecResult r; r.rc = script.find("test -f") == 0 ? 1 : 0; return r; };
+  { FakeEnv env;
+    std::string clone;
+    env.rsh_fn = [&](const Worker& w, const std::string& script, const std::string* in) {
+      if (script.find("git fetch") != std::string::npos) clone = script;
+      return missing(w, script, in); };
+    Json r = sync_one(env, c, c.workers[0], commit);
+    CHECK_EQ(r.str(), std::string("cloned"));
+    CHECK(env.archives.empty());                     // nothing went over ssh
+    CHECK(clone.find("git fetch -q --depth 1 'https://example.org/repo.git' " + commit) != std::string::npos);   // the exact commit
+    CHECK(clone.find("rm -rf .git") != std::string::npos);                                                        // the pack is not kept
+    CHECK(clone.find("touch $HOME/bz/farm/nnnnnnnnnnnn/.synced") != std::string::npos); }
+  // the fetch fails: the archive still puts the tree there
+  { FakeEnv env;
+    env.rsh_fn = [&](const Worker& w, const std::string& script, const std::string* in) {
+      ExecResult r = missing(w, script, in);
+      if (script.find("git fetch") != std::string::npos) { r.rc = 128; r.err = "could not resolve host"; }
+      return r; };
+    Json r = sync_one(env, c, c.workers[0], commit);
+    CHECK_EQ(r.str(), std::string("synced"));
+    CHECK_EQ(env.archives.size(), 1u); }
+  // no git_url: as before
+  { FarmConfig d = make_config({{"b", "amd64"}}); d.workers[0].workdir = "~/bz/farm"; d.workers[0].out_root = "~/bz/farm-out";
+    FakeEnv env; env.rsh_fn = missing;
+    CHECK_EQ(sync_one(env, d, d.workers[0], commit).str(), std::string("synced"));
+    CHECK_EQ(env.archives.size(), 1u); }
+  Json cfg = Json(Json::Obj{{"workers", Json(Json::Arr{Json(Json::Obj{{"name", Json("w")}, {"abi", Json("amd64")}, {"ssh", Json(Json::Arr{Json("ssh"), Json("h")})}, {"git_url", Json("https://example.org/r.git")}})})}});
+  FarmConfig parsed; std::string err;
+  CHECK(parse_config(cfg, &parsed, &err));
+  CHECK_EQ(parsed.workers[0].git_url, std::string("https://example.org/r.git"));
+}
+
+TEST(the_shards_the_sysroot_and_systree_repository_rules_read_are_in_every_baseline) {
+  // the shards of a commit: the loose ones, the kernel's (x86 is a shard of its own), a toolchain one, a package, the extras' package, the licences
+  srcsync::ShardMap map(std::set<std::string>{".", "pkgs/.", "build", "pkgs/kernel/core", "pkgs/kernel/core/x86", "pkgs/kernel/core/amd64", "pkgs/kernel/linuxabi", "pkgs/kernel/linuxdrv",
+                                              "pkgs/drivers", "pkgs/drivers/em", "pkgs/toolchain/llvm-project/libunwind", "pkgs/lang/flex", "pkgs/textproc/expat",
+                                              "pkgs/other", "pkgs/other/big", "licenses/freebsd", "pkgs/core/share"});
+  const std::string manifest =
+      "F\tFlexLexer.h\tpkgs/lang/flex/src/FlexLexer.h\n"
+      "F\t__libunwind_config.h\tpkgs/toolchain/llvm-project/libunwind/include/__libunwind_config.h\n"
+      "A\tamd64\tx86/_types.h\tpkgs/kernel/core/x86/include/_types.h\n"
+      "L\tstdint.h\tsys/stdint.h\n";
+  const std::string module =
+      "freebsd_sysroot(\n    name = \"freebsd_sysroot\",\n    extras = [\n        \"pkgs/textproc/expat/lib/expat.h\",\n        \"pkgs/textproc/expat/lib/expat_external.h\",\n    ],\n)\n";
+  std::set<std::string> got = workspace_repo_shards(map, manifest, module);
+  CHECK(got.count("pkgs/lang/flex"));                                  // a file of the manifest
+  CHECK(got.count("pkgs/toolchain/llvm-project/libunwind"));
+  CHECK(got.count("pkgs/kernel/core/x86"));                            // the headers msibsd and macdaemon lacked: x86/_types.h is sys/x86/include
+  CHECK(got.count("pkgs/textproc/expat"));                             // the extras, read from MODULE.bazel
+  CHECK(got.count("licenses/freebsd"));                                // read by name
+  CHECK(got.count("pkgs/kernel/core") && got.count("pkgs/kernel/core/amd64"));   // @systree: all of the kernel tree
+  CHECK(got.count("pkgs/kernel/linuxabi") && got.count("pkgs/kernel/linuxdrv") && got.count("pkgs/drivers") && got.count("pkgs/drivers/em"));
+  CHECK(!got.count("pkgs/other") && !got.count("pkgs/other/big"));      // nothing else
+  // no MODULE.bazel text, an empty manifest: the by-name reads and the @systree directories remain
+  std::set<std::string> least = workspace_repo_shards(map, "", "");
+  CHECK(least.count("pkgs/kernel/core/x86") && !least.count("pkgs/lang/flex"));
+  // the baseline of a worker has them
+  FarmConfig c = make_config({{"a", "amd64"}});
+  std::set<std::string> plain = LazyTrees::baseline_shards(c);
+  CHECK(!plain.count("pkgs/kernel/core/x86"));
+  c.lazy_extra_base = got;
+  CHECK(LazyTrees::baseline_shards(c).count("pkgs/kernel/core/x86"));
 }
 
 TEST(sync_puts_a_tree_on_a_worker_by_diff_when_it_has_a_near_one_and_by_archive_when_it_has_none) {

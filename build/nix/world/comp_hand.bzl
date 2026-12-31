@@ -3,6 +3,31 @@ subdirectory, or by the directory shared by several programs), read by hand. Not
 
 _EFI = "boot"
 
+# The games of extensions/games and the entry file each one names in its manifest.
+_GAMES = {
+    "chompers": "game.lua",
+    "fishtank": "fishtank.lua",
+    "hordeshot": "game.lua",
+    "rockdrift": "game.lua",
+    "shatter": "game.lua",
+    "stackfall": "game.lua",
+    "volley": "game.lua",
+    "wyrm": "game.lua",
+}
+
+_GAME_FILES = {
+    "//system/extensions:daemonarchy-games": "usr/bin:555",
+    "//extensions/games:index.json": "usr/local/share/daemonarchy-games:444",
+}
+
+[
+    _GAME_FILES.update({
+        "//extensions/games:%s/%s" % (game, entry): "usr/local/share/daemonarchy-games/%s:444" % game,
+        "//extensions/games:%s/manifest.json" % game: "usr/local/share/daemonarchy-games/%s:444" % game,
+    })
+    for game, entry in _GAMES.items()
+]
+
 COMPONENTS = [
     {
         "dir": "usr.sbin/daemonarchy-trace",
@@ -94,5 +119,11 @@ COMPONENTS = [
     {
         "dir": "pkgs/sysutils/daemonarchy-install",
         "files": {"//pkgs/sysutils/daemonarchy-install:daemonarchy-install": "usr/sbin:555"},
+    },
+    # extensions/games: the arcade games (sealed Lua plugins, extension API 2.0) under /usr/local/share/daemonarchy-games, and daemonarchy-games,
+    # their launcher (system/extensions: `daemonarchy-games [ID]`, no feed or network). The rule tests of each game are not installed.
+    {
+        "dir": "extensions/games",
+        "files": _GAME_FILES,
     },
 ]

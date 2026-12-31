@@ -295,6 +295,20 @@ void Visuals::scope(Canvas &c, int x, int y, int w, int h, const Frame &f) {
   }
 }
 
+// One cell of a bar filled to `fill` cells (fractional): a full block, the eighth-width block for the partial end (the vt(4) console font draws
+// U+258F..U+2589, so a bar is eight times finer than its cells), or the empty glyph.
+static std::pair<std::string, Style> bar_cell(const Glyphs &g, int k, double fill, Color color) {
+  Style on = st(color), off = st(DIM);
+  if (k + 1 <= fill + 1e-9) return {g.full, on};
+  if (g.unicode && k < fill) {
+    int eighths = static_cast<int>(std::lround((fill - k) * 8));
+    static const char *const PARTIAL[] = {"", "\u258F", "\u258E", "\u258D", "\u258C", "\u258B", "\u258A", "\u2589"};
+    if (eighths >= 1 && eighths <= 7) return {PARTIAL[eighths], on};
+    if (eighths >= 8) return {g.full, on};
+  }
+  return {g.empty, off};
+}
+
 void Visuals::gauges(Canvas &c, int x, int y, int w, int h, const Frame &f) {
   if (!f.activity || !f.activity->current) return;
   auto &cur = *f.activity->current;
@@ -317,11 +331,12 @@ void Visuals::gauges(Canvas &c, int x, int y, int w, int h, const Frame &f) {
   if (cur.zfs_write) add("zfs_write", "ZFS", *cur.zfs_write, false);
   for (int i = 0; i < static_cast<int>(rows.size()) && i < h; ++i) {
     auto &r = rows[i];
-    int bar = std::max(1, w - 23), filled = static_cast<int>(std::nearbyint(r.value * bar));
+    int bar = std::max(1, w - 23);
+    double fill = std::max(0.0, std::min(1.0, r.value)) * bar;
     put(c, x, y + i, pad(r.label, 8), st(GRAY));
     for (int k = 0; k < bar; ++k) {
-      Color color = gradient(WINAMP, k / std::max(1.0, bar - 1.0));
-      put(c, x + 8 + k, y + i, k < filled ? g_.full : g_.empty, st(k < filled ? color : DIM));
+      auto cell = bar_cell(g_, k, fill, gradient(WINAMP, k / std::max(1.0, bar - 1.0)));
+      put(c, x + 8 + k, y + i, cell.first, cell.second);
     }
     put(c, x + 9 + bar, y + i, cut(r.text, 14), st(WHITE));
   }
@@ -456,12 +471,12 @@ int Visuals::status(Canvas &c, int x, int y, int w, int h, const Frame &f) {
     int bar = std::max(0, std::min(40, w - ulen(text) - 4));
     std::vector<Part> parts = {{text, st(WHITE)}};
     if (bar >= 6) {
-      int64_t filled = m.total ? m.current * bar / m.total : 0;
+      double fill = m.total ? std::min(1.0, static_cast<double>(m.current) / static_cast<double>(m.total)) * bar : 0.0;
       parts.push_back({"  ", std::nullopt});
       std::vector<Color> three(WINAMP.begin(), WINAMP.begin() + 3);
       for (int i = 0; i < bar; ++i) {
-        Color col = i < filled ? gradient(three, i / std::max(1.0, bar - 1.0)) : DIM;
-        parts.push_back({i < filled ? g_.full : g_.empty, st(col)});
+        auto cell = bar_cell(g_, i, fill, gradient(three, i / std::max(1.0, bar - 1.0)));
+        parts.push_back({cell.first, cell.second});
       }
     }
     rows.push_back(parts);

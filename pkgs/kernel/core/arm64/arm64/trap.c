@@ -85,6 +85,31 @@ static void print_registers(struct trapframe *frame);
 
 int (*dtrace_invop_jump_addr)(struct trapframe *);
 
+#ifdef KDTRACE_HOOKS
+/*
+ * Offer a user BRK to the fasttrap provider. Returns true if it was one of the
+ * provider's own and has been handled. The hooks are read once so that a
+ * module unload cannot clear one between the test and the call.
+ */
+static bool
+trap_user_dtrace(struct trapframe *frame, uint64_t esr)
+{
+	int (*hook)(struct trapframe *);
+
+	switch (esr & 0xffff) {	/* BRK imm16 */
+	case 0x40e:		/* FASTTRAP_IMM, <sys/fasttrap_isa.h> */
+		hook = atomic_load_ptr(&dtrace_pid_probe_ptr);
+		break;
+	case 0x40f:		/* FASTTRAP_RET_IMM */
+		hook = atomic_load_ptr(&dtrace_return_probe_ptr);
+		break;
+	default:
+		return (false);
+	}
+	return (hook != NULL && (*hook)(frame) == 0);
+}
+#endif
+
 u_long cnt_efirt_faults;
 int print_efirt_faults;
 
@@ -806,8 +831,18 @@ do_el0_sync(struct thread *td, struct trapframe *frame)
 		call_trapsignal(td, SIGBUS, BUS_ADRALN, (void *)frame->tf_elr,
 		    exception);
 		break;
-	case EXCP_BRKPT_EL0:
 	case EXCP_BRK:
+#ifdef KDTRACE_HOOKS
+		/*
+		 * The fasttrap provider's tracepoints and return traps are BRK
+		 * instructions with their own comment values. Anything it does
+		 * not recognise is an ordinary breakpoint.
+		 */
+		if (trap_user_dtrace(frame, esr))
+			break;
+#endif
+		/* FALLTHROUGH */
+	case EXCP_BRKPT_EL0:
 #ifdef COMPAT_FREEBSD32
 	case EXCP_BRKPT_32:
 #endif /* COMPAT_FREEBSD32 */

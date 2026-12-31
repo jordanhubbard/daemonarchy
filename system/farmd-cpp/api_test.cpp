@@ -2,7 +2,10 @@
 // HTTP layer in-process: authentication, authorization, back-pressure responses, capability schema, operations endpoints.
 #include <sys/stat.h>
 
+#include <atomic>
+
 #include "api.hpp"
+#include "client.hpp"
 #include "testutil.hpp"
 
 using namespace tu;
@@ -44,7 +47,7 @@ struct Env {
     else { if (!srv->listen_unix(unix_path, &err)) throw std::runtime_error(err); url = "unix:" + unix_path; }
     srv->start();
   }
-  void stop() { if (srv) srv->stop(); srv.reset(); if (farm) farm->shutdown(); farm.reset(); }
+  void stop() { if (farm) farm->bus().shutdown(); if (srv) srv->stop(); srv.reset(); if (farm) farm->shutdown(); farm.reset(); }
   ~Env() { stop(); }
 
   Rsp req(const std::string& m, const std::string& path, const std::string& token = "", const std::string& body = "",
@@ -142,20 +145,51 @@ TEST(events_long_poll_pushes_a_finished_task_to_the_waiting_client_and_only_to_i
   std::string epoch = base.body.get("epoch").str();
   CHECK(!epoch.empty());
   std::string id = e.as("alice", "POST", "/v1/tasks", R"({"kind":"echo","args":["x"]})").body.get("id").str();
-  Rsp r = e.as("alice", "GET", "/v1/events?after=" + std::to_string(last) + "&wait=20");   // returns when the task ends, not after 20 s
-  CHECK_EQ(r.status, 200);
-  CHECK_EQ(r.body.get("events").arr().size(), size_t(1));
-  CHECK_EQ(r.body.get("events").arr()[0].get("id").str(), id);
-  CHECK_EQ(r.body.get("events").arr()[0].get("state").str(), std::string("succeeded"));
+  bool finished = false;
+  Rsp r;
+  long long cursor = last;
+  for (int tries = 0; tries < 20 && !finished; ++tries) {   // follow the long-poll until the task has ended: it may return on queued or started first
+    r = e.as("alice", "GET", "/v1/events?after=" + std::to_string(cursor) + "&wait=5");
+    CHECK_EQ(r.status, 200);
+    for (const Json& ev : r.body.get("events").arr()) {
+      cursor = std::max(cursor, ev.get("seq").as_int());
+      if (ev.get("type").str().rfind("task.", 0) != 0) continue;
+      CHECK_EQ(ev.get("data").get("id").str(), id);
+      if (ev.get("type").str() == "task.finished") { finished = true; CHECK_EQ(ev.get("data").get("state").str(), std::string("succeeded")); }
+    }
+  }
+  CHECK(finished);
   CHECK_EQ(r.body.get("epoch").str(), epoch);
   long long seq = r.body.get("last").as_int();
   CHECK(seq > last);
-  CHECK(e.as("bob", "GET", "/v1/events?after=" + std::to_string(last)).body.get("events").arr().empty());   // another client's task is not announced to it
-  CHECK_EQ(e.as("admin", "GET", "/v1/events?after=" + std::to_string(last)).body.get("events").arr().size(), size_t(1));
-  Rsp none = e.as("alice", "GET", "/v1/events?after=" + std::to_string(seq) + "&wait=1");   // nothing new: empty after the wait
+  for (const Json& ev : e.as("bob", "GET", "/v1/events?after=" + std::to_string(last)).body.get("events").arr()) CHECK(ev.get("type").str().rfind("task.", 0) != 0);   // another client's task is not announced to it
+  CHECK(e.as("admin", "GET", "/v1/events?types=task.finished&after=" + std::to_string(last)).body.get("events").arr().size() >= 1);
+  Rsp none = e.as("alice", "GET", "/v1/events?types=task.&after=" + std::to_string(seq) + "&wait=1");   // no task event after this: empty after the wait
   CHECK(none.body.get("events").arr().empty());
-  CHECK_EQ(none.body.get("last").as_int(), seq);
-  CHECK(e.as("alice", "GET", "/v1/capabilities").body.get("features").dump().find("events") != std::string::npos);
+  Json caps = e.as("alice", "GET", "/v1/capabilities").body;
+  CHECK(caps.get("features").dump().find("events-sse") != std::string::npos);
+  CHECK(caps.get("abi").str() == "amd64" || caps.get("abi").str() == "aarch64");
+}
+
+TEST(events_stream_as_sse_over_http_replays_follows_and_is_refused_beyond_the_limit) {
+  Env e;
+  std::string id = e.as("alice", "POST", "/v1/tasks", R"({"kind":"echo","args":["x"]})").body.get("id").str();
+  std::string got;
+  std::atomic<bool> seen_finished{false};
+  std::string tok = e.tok["alice"];
+  FarmClient c(e.url, tok, 20);
+  std::string why = c.follow_events(0, "task.", [&](const std::string& type, long long evid, const Json& env) {
+    got += type + ";";
+    if (type == "hello") CHECK(!env.get("epoch").str().empty());
+    else CHECK(evid > 0);
+    if (type == "task.finished") { CHECK_EQ(env.get("data").get("id").str(), id); CHECK_EQ(env.get("client").str(), std::string("alice")); seen_finished = true; return false; }
+    return true;
+  });
+  CHECK_EQ(why, std::string(""));
+  CHECK(seen_finished.load());
+  CHECK(got.rfind("hello;", 0) == 0);
+  CHECK(got.find("task.queued;") != std::string::npos);
+  CHECK_EQ(e.req("GET", "/v1/events", "", "").status, 401);   // the stream needs a token like every other call
 }
 
 TEST(malformed_requests) {

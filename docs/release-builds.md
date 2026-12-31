@@ -69,6 +69,23 @@ farmctl build release --report ~/rel/1.7.0-rc1 --detach          # first run
 farmctl build release --resume ~/rel/1.7.0-rc1 --detach          # after a kill or a reboot: same ledger, same logs
 ```
 
+### Restarting by itself (`--supervise`)
+
+`--supervise` runs the driver as a child of a small supervisor and starts it again with `--resume DIR` when it dies without a result: killed by a signal
+(`kill -9`, the OOM killer, a crash) or any status the driver never returns. A result is never retried: built (0), release blockers failed (1), usage (2),
+advisory failures (3) and interrupted (130) end the supervisor with the same status, and Ctrl-C or SIGTERM are passed to the driver and end the run. The
+restarts back off (5 s, doubling to 5 minutes) and stop after `--max-restarts N` crashes (default 10) inside an hour; the supervisor then exits 125. What
+the farm was doing carries over: the ledger says what is built, chunks already running are picked up by their keys, and the shared Bazel cache makes
+anything else cheap. The run directory is `--report DIR` or `--resume DIR` (an existing directory, or one ending in `/`), else a new one under
+`~/.local/state/farmctl/runs`; `supervisor.log` there records each crash and restart.
+
+```
+farmctl build release --supervise --report ~/rel/1.7.0-rc1/ --manifest base
+```
+
+To survive a reboot of the control host, run that command from a user service (`Restart=on-failure`, `WantedBy=default.target`) with the same `--report`
+directory: the service starts the supervisor again after the reboot, and it resumes from the ledger.
+
 ## Reading the result
 
 ```
@@ -140,13 +157,18 @@ Each chunk runs a Bazel server, about 6 GiB at its start. A worker takes at most
 
 ## Progress on the fleet page
 
-The driver writes a small snapshot (`daemonarchy-progress/1`, see `system/farmd-cpp/release_progress.hpp`) at every stage change and every
-`--progress-interval`: to `$FARM_PROGRESS_DIR` (default `~/.local/state/farmd/progress`) as `RUN_ID.json` and, with `--report DIR`, to
-`DIR/release.progress.json`. `farmctl fleet monitor|serve` reads that directory (`--progress-dir DIR`, `--progress-file FILE|RUNDIR`, which also
-accepts a `release.err` of a driver that predates the snapshot) and serves it as JSON at `/api/progress`; the fleet page shows the stage
-(gc, sync, graph, building blockers, advisory, finished or failed), a bar per manifest and ABI, the blockers' and the advisory gate's ETA from
-the built rate of the last ten minutes, workers up, cores busy against the ready set, and the failed roots with the dependents each blocks. A
-snapshot not rewritten for 90 s is shown as "driver silent" with its last numbers. `--no-progress` turns the snapshot off.
+A release, world or ports run is a build on the fleet page ([the farmd-fleet service](fleet-ui-and-metrics.md#builds)). Two things make it one, and
+neither is a file the page reads: every chunk task the driver submits carries the label `build=RUN_ID`, so the service groups them live from the
+workers' event streams; and the driver publishes its progress to the service, `POST FLEET/v1/builds/RUN_ID` (`--fleet-url URL`, default
+`$FARM_FLEET_URL`; `--fleet-token-file FILE`, default `$FARM_FLEET_TOKEN_FILE`, when the service wants a publish token). The body carries the state
+(`running`, `done`, `failed`, `cancelled`), the targets, built, running and failed counts per ABI summed over the manifest rows, and the failed
+roots; it is sent best effort, off the run's thread, at every stage change and at most every 5 s, so an unreachable service never slows the run.
+The page then shows a bar per ABI and the failed roots.
+
+The driver still writes its own small snapshot (`daemonarchy-progress/1`, see `system/farmd-cpp/release_progress.hpp`) at every stage change and
+every `--progress-interval`, as the run's record: to `$FARM_PROGRESS_DIR` (default `~/.local/state/farmd/progress`) as `RUN_ID.json` and, with
+`--report DIR`, to `DIR/release.progress.json`. It is for the operator and scripts (`jq`), not read by the fleet page. `--no-progress` turns the snapshot
+(and the publishing) off.
 
 ## Cost
 
@@ -160,3 +182,32 @@ A warm world build (shared cache populated) on the seven-worker farm (three amd6
 - **Everything is PENDING after Ctrl-C**: expected; `--resume` the report, the ledger or the directory ([Restarting a release](#restarting-a-release)).
 - **Nothing builds on a worker with no `cache_url`**: set it in the farm config.
 - The tasks are ordinary farmd tasks labelled `fanout=1`: `farmctl task list` on a worker shows them, and `farmctl task cancel ID` stops one.
+
+## Watching a run
+
+- **Built counts move per target.** Each chunk writes Bazel's build event file, and the driver reads it every 30 seconds, so a target is recorded as built (ledger and counts) while its chunk is still running.
+- **Failures name the error.** A failed root carries the failing action's `ERROR:` line and the first compiler, CMake or script error after it (`failed_roots[].note` in the progress snapshot and the report).
+- **A cancelled task is not a failure.** Cancelling a chunk from outside the run queues it again, up to `--retries` times.
+- **Stalled tasks are named.** A task that has written nothing for `stall_after` seconds (farm file; default 600, 0 turns it off) is logged once and listed in the snapshot's `stalled`. It is not killed. This needs workers running a farmd that reports `log_age_s`.
+- **Listings and logs say what they cut.** `farmctl task list` keeps every unfinished task past its limit and says how many finished ones it left out. `farmctl task logs ID` prints the last 1 MiB and says how much precedes it; `--all` prints everything.
+
+## Package steps
+
+Every `upstream_build` package records the step its recipe is in (prepare, patch, configure, build, install, package, done) and everything it prints or writes to a `*.log` file (`build/rules/steps.sh`, into `steps.events` and `steps.out` of the Bazel output base). `farmctl` shows them:
+
+- **One component, natively:** `farmctl build [-v] //pkgs/<category>/<name>:<name> [bazel flags]` builds on this host and prints `===> [n/N] package: step (elapsed)` with a running summary. `-v` adds Bazel's full output and every line of the recipes.
+- **A release:** `farmctl build release|world|ports` always prints the same `===>` lines, with the worker, and a `----` line naming what is running, longest first. `-v` adds each recipe's output, prefixed with the worker and package.
+
+Fetching a package's sources is a step too (`fetch`, `patch`, `fetched`). Targets built by native Bazel rules show a line per kind of action completed (`compile`, `archive`, `link`, `generate`, ...). Steps are read on a farm every 10 seconds; where an action may not write outside its sandbox (a strict Linux sandbox) recipe steps are not recorded.
+
+- **On the farm:** `farmctl build --farm [-v] //label...` (or with `--config FILE`) builds the named components on the farm instead of this host; other options are those of `farmctl build release` (`--abis`, `--commit`, `--report`). With `--report DIR` the output goes to `DIR/release.out` and `release.err`.
+- **For scripts:** `--json` prints one JSON object per line on stdout (`step`, `fetched`, `done`, `failed`, `running`, `output` with `-v`, then one `result`); Bazel's own messages go to stderr. `farmctl build release --json` still prints only the final report; `--json-events` gives the records.
+
+## Listing components
+
+`farmctl list PATTERN...|--all [--kind KIND] [--long] [--every-target] [--json]` lists what can be built and packaged, from `bazel query` (so targets made by macros are there): package and kernel-module rules, and the programs under `//pkgs` and `//system`. A pattern starting with `//` is a glob on the label; any other on the name and the package. One label per line; exit status 5 when nothing matches.
+
+## From the farm page
+
+`farmd-fleet --repo CHECKOUT [--farmctl PATH] [--farm-config FILE]` adds a **Components** tab: search with the same globs or show all, and, when controls are on, tick components and architectures and build them on the farm, watching the same step records. Starting a build is a control: it needs `--controls --controls-token-file` and a loopback `--listen` (reach it from another machine with `ssh -L`). Browsing is read-only and works on the LAN listener. The service's checkout is what gets listed and built (its committed HEAD), and `BAZEL` in its environment is the Bazel it lists with.
+

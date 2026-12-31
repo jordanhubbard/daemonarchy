@@ -1,5 +1,9 @@
 # Cloud fan-out test plan (2026-12-28)
 
+- **Status:** active
+- **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd), goals CACHE-001 and BUILD-002
+- **Completion / archival evidence:** pending; the first AWS run (three stock FreeBSD 15.2 nodes, 2026-12-29) is recorded in [fleet-runners](../fleet-runners.md#a-cloud-vm-you-were-handed-stock-freebsd-on-ec2-tested-2026-12-29); done when a cloud fan-out with a shared cache has a recorded speed-up
+
 Operator request: AWS is paused until after the release, but the farm concept still needs a test on cloud FreeBSD instances: does fan-out buy real
 parallelism, and can non-local machines host the benchmarks (the local hosts are shared between efforts). Short-lived, may burn the credits in days.
 This page is research and a plan. **Nothing was created, listed or signed in to**; no credential was looked for; only public pages were read (all on

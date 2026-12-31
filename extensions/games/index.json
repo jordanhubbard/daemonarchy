@@ -1,19 +1,28 @@
 {
   "plugins": {
+    "chompers": {
+      "manifest_sha256": "0fd3a52a6f2287b82a712a0e7a99410f609b61921bbb0e58e296cfda29120a3a"
+    },
     "fishtank": {
       "manifest_sha256": "46143cf257684ea54b8334c98e97cb7ce6a41ab8aef6c57839ab43d6814c807d"
     },
     "hordeshot": {
-      "manifest_sha256": "dea5e3e11ef5addc1a035881abecd2e2658b0e543778c0df9097d793fe74c22d"
+      "manifest_sha256": "547bc26a268c43494aeadb7638503ad71dbc62ef41499e1ea64b0e43aacb345c"
     },
     "rockdrift": {
-      "manifest_sha256": "27315cbf5fcce7d78ba5dabf34a5108a16c1e4d3f1421f2f121f5d1c08e4cead"
+      "manifest_sha256": "6a3a618f0c949b36962ce77d2b61b919f477dfb2ba3694fb142e30b8ac2d086c"
     },
     "shatter": {
-      "manifest_sha256": "cc299d0f593f764a09da737ff56428bd1111a58a3547238e4385bc4c8b437a10"
+      "manifest_sha256": "c7484f7daad625057b6f6b9a436e3d1ffd8ee18bf1c7c40b5a793fae54762525"
+    },
+    "stackfall": {
+      "manifest_sha256": "fb998a5f31f330af69440d5d886a953b748e1a6a9a0f990925dc266314624ba8"
+    },
+    "volley": {
+      "manifest_sha256": "e1a4e2941a6286a6fd4fff7558be7147e06e19af482a314084ab4573395ec01f"
     },
     "wyrm": {
-      "manifest_sha256": "f0d5a135487d22ebd77de25e96ec776fd807f6970a33d2406e40d423655f71fd"
+      "manifest_sha256": "f5fd723a1e306fdd7d497b62a877382e2f4456715a135706ad4c4311d77d95cb"
     }
   },
   "schema": "daemonarchy/visual-plugin-index@1"

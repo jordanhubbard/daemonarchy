@@ -115,6 +115,8 @@ struct FakeEnv : Env {
     ti.error = bad ? "exit status 1" : "";
     return ti;
   }
+  std::string events;                                              // the build event file of every running chunk
+  std::string read_from(const Worker&, const std::string&, long long offset) override { return offset < static_cast<long long>(events.size()) ? events.substr(static_cast<size_t>(offset)) : ""; }
   std::string task_log(const Worker& w, const std::string& id) override {
     if (log_fn) return log_fn(w, id);
     std::lock_guard<std::mutex> l(mu);

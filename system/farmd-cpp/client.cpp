@@ -4,6 +4,7 @@
 #include <poll.h>
 #include <sys/stat.h>
 #include <signal.h>
+#include <strings.h>
 #include <termios.h>
 #include <unistd.h>
 #include <chrono>
@@ -42,6 +43,49 @@ Reply FarmClient::call(const std::string& method, const std::string& path, const
   return r;
 }
 
+std::string FarmClient::follow_events(long long after, const std::string& types, const std::function<bool(const std::string&, long long, const Json&)>& on_event) const {
+  std::map<std::string, std::string> h{{"Accept", "text/event-stream"}};
+  if (!token_.empty()) h["Authorization"] = "Bearer " + token_;
+  std::string path = "/v1/events?after=" + std::to_string(after) + (types.empty() ? "" : "&types=" + url_encode(types));
+  std::string buf;
+  bool stopped = false;
+  BodySink sink = [&](const char* p, size_t n) {
+    buf.append(p, n);
+    size_t at;
+    while ((at = buf.find("\n\n")) != std::string::npos) {   // one SSE message
+      std::string msg = buf.substr(0, at);
+      buf.erase(0, at + 2);
+      std::string type, data;
+      long long id = -1;
+      size_t i = 0;
+      while (i < msg.size()) {
+        size_t j = msg.find('\n', i);
+        if (j == std::string::npos) j = msg.size();
+        std::string line = msg.substr(i, j - i);
+        i = j + 1;
+        if (line.empty() || line[0] == ':') continue;   // a comment (the ping)
+        size_t c = line.find(':');
+        std::string k = line.substr(0, c), v = c == std::string::npos ? "" : line.substr(c + 1);
+        if (!v.empty() && v[0] == ' ') v.erase(0, 1);
+        if (k == "event") type = v; else if (k == "id") id = atoll(v.c_str()); else if (k == "data") data += v;
+      }
+      if (type.empty()) continue;
+      Json j;
+      std::string perr;
+      if (!Json::parse(data, &j, &perr)) continue;
+      if (!on_event(type, id, j)) { stopped = true; return false; }
+    }
+    return true;
+  };
+  Response resp;
+  std::string err;
+  bool ok = http_request(ep_, "GET", path, h, "", &resp, &err, timeout_, &sink);
+  if (stopped) return "";
+  if (!ok) return err.empty() ? "connection failed" : err;
+  if (resp.status != 200) return "status " + std::to_string(resp.status);
+  return "";
+}
+
 Reply FarmClient::submit(const Json& spec, const std::string& key) const {
   std::map<std::string, std::string> h;
   if (!key.empty()) h["Idempotency-Key"] = key;
@@ -60,6 +104,27 @@ Reply FarmClient::logs(const std::string& id, long long offset) const {
 }
 
 bool is_terminal_state(const std::string& s) { return s == "succeeded" || s == "failed" || s == "cancelled"; }
+
+Reply FarmClient::log_tail(const std::string& id, long long max, long long* skipped) const {
+  *skipped = 0;
+  Reply probe = logs(id, 1LL << 50);
+  if (!probe.ok()) return probe;
+  long long size = 0;
+  for (const auto& kv : probe.headers) if (strcasecmp(kv.first.c_str(), "x-farmd-log-size") == 0) size = atoll(kv.second.c_str());
+  *skipped = size > max ? size - max : 0;
+  return logs(id, *skipped);
+}
+
+Reply FarmClient::log_all(const std::string& id) const {
+  Reply all = logs(id, 0);
+  while (all.ok()) {
+    Reply more = logs(id, static_cast<long long>(all.raw.size()));
+    if (!more.ok()) return more;
+    if (more.raw.empty()) break;
+    all.raw += more.raw;
+  }
+  return all;
+}
 
 // ---- attach ----
 namespace {

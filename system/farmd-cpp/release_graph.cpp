@@ -333,7 +333,7 @@ void GraphFeed::done(const fanout::Chunk& c) {
       for (const auto& t : c.targets) singles_[c.abi].push_back(t);
       return;
     }
-    f.note = c.failed.empty() ? "build failed" : "build failed: " + c.failed[0];
+    f.note = !c.error.empty() ? c.error : c.failed.empty() ? "build failed" : "build failed: " + c.failed[0];
     failed[c.abi][c.targets[0]] = f;
     s.failed(c.targets[0]);
     note("node_failed", c.targets[0], f);
@@ -357,6 +357,23 @@ void GraphFeed::abandon(const std::string& abi, const std::string& why) {
   std::lock_guard<std::mutex> l(mu);
   auto it = sched.find(abi);
   if (it != sched.end()) it->second->block_all(why);
+}
+
+std::function<bool(const std::string&, const std::vector<std::string>&, std::set<std::string>*)> closure_shards_fn(std::map<std::string, ClosureShards> by_abi, ClosureShards any) {
+  auto a = std::make_shared<std::map<std::string, ClosureShards>>(std::move(by_abi));
+  auto u = std::make_shared<ClosureShards>(std::move(any));
+  return [a, u](const std::string& abi, const std::vector<std::string>& labels, std::set<std::string>* out) {
+    auto it = a->find(abi);
+    const ClosureShards& m = it != a->end() ? it->second : *u;
+    std::set<std::string> got;
+    for (const auto& l : labels) {
+      auto f = m.find(l);
+      if (f == m.end()) return false;   // a label the query did not know: the whole tree
+      got.insert(f->second.begin(), f->second.end());
+    }
+    out->insert(got.begin(), got.end());
+    return true;
+  };
 }
 
 }  // namespace release

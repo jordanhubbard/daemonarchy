@@ -3,6 +3,7 @@
   "note": "Worker profile for FreeBSD build and test workers. Holds no host names, addresses, users or keys; the operator supplies those at run time. The skill .claude/skills/fleet-workers/SKILL.md reads this file.",
   "packages": [
     "bazel9",
+    "git",
     "lua54",
     "python312",
     "bash",

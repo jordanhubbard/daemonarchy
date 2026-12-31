@@ -38,6 +38,8 @@ TEST(setup_makes_a_farm_of_one_in_an_alternate_root_and_keeps_local_edits) {
   CHECK(exists(root + "/usr/lib/farmd/bin/farmd") && exists(root + "/usr/lib/farmd/bin/farmd-run") && exists(root + "/usr/bin/farmctl") && exists(root + "/usr/bin/farmc"));
   for (const char* k : {"bazel", "dinst-install", "dinst-pkg"}) CHECK(exists(root + "/usr/share/farmd/kinds.d/" + k + ".json"));
   CHECK_EQ(mode(root + "/etc/rc.d/farmd"), 0555);
+  // the service is the supervisor (restart on crash, hang and host changes), not a bare daemon(8) -r around farmd
+  CHECK(slurp(root + "/etc/rc.d/farmd").find("farmd supervise --config ${farmd_config} -- ${farmd_dir}/bin/farmd-run") != std::string::npos);
   std::string rc = slurp(root + "/etc/rc.conf.d/farmd");
   CHECK(rc.find("farmd_enable=\"YES\"") != std::string::npos && rc.find("farmd_user=\"root\"") != std::string::npos && rc.find("farmd_rundir=\"/var/run/farmd\"") != std::string::npos);
   std::string cfg = slurp(root + "/etc/farmd/farmd.json");
@@ -70,7 +72,7 @@ TEST(setup_for_systemd_writes_the_unit_enables_it_and_uses_the_linux_state_direc
   std::string base = std::string("sh ") + kSetup + " --bindir " + bin + " --root " + root + " --node sd1 --init systemd --no-start";
   CHECK_EQ(run(base + " --group wheel", &out), 0);
   std::string unit = slurp(root + "/etc/systemd/system/farmd.service");
-  CHECK(unit.find("ExecStart=/usr/lib/farmd/bin/farmd-run /usr/lib/farmd /etc/farmd/farmd.json") != std::string::npos);
+  CHECK(unit.find("ExecStart=/usr/lib/farmd/bin/farmd supervise --config /etc/farmd/farmd.json -- /usr/lib/farmd/bin/farmd-run /usr/lib/farmd /etc/farmd/farmd.json") != std::string::npos);
   CHECK(unit.find("KillMode=process") != std::string::npos && unit.find("RuntimeDirectory=farmd") != std::string::npos && unit.find("WantedBy=multi-user.target") != std::string::npos);
   CHECK(unit.find("@") == std::string::npos);
   char link[256];
@@ -89,7 +91,9 @@ TEST(setup_for_systemd_writes_the_unit_enables_it_and_uses_the_linux_state_direc
   // the unit passes systemd's own syntax check when systemd-analyze is here (its ExecStart path is made real first)
   if (run("command -v systemd-analyze >/dev/null", &out) == 0) {
     std::string u = td.path + "/farmd.service";
-    { std::ofstream(u) << slurp(root + "/etc/systemd/system/farmd.service").replace(slurp(root + "/etc/systemd/system/farmd.service").find("/usr/lib/farmd/bin/farmd-run /usr/lib/farmd"), 43, bin + "/farmd-run " + bin); }
+    std::string text = slurp(root + "/etc/systemd/system/farmd.service");
+    for (size_t at; (at = text.find("/usr/lib/farmd")) != std::string::npos;) text.replace(at, 14, bin);
+    { std::ofstream(u) << text; }
     run("systemd-analyze verify " + u, &out);
     CHECK(out.find("Unknown key") == std::string::npos && out.find("Unknown section") == std::string::npos && out.find("Failed to parse") == std::string::npos);
   }

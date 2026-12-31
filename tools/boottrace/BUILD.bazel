@@ -52,3 +52,9 @@ cc_test(
     additional_linker_inputs = _LINK_INPUTS,
     deps = [":boottrace"],
 )
+
+# Read by //tests:docs_lifecycle_py (tests/inputs.bzl).
+exports_files(
+    ["msi-dev10-queue.txt", "qemu/rtc-0x70-conflict.asl"],
+    visibility = ["//tests:__pkg__"],
+)

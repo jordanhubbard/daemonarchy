@@ -25,7 +25,7 @@ The build farm drivers are part of `farmctl`: `farmctl farm sync|targets|plan|ru
     farmctl fleet status --registry fleet/farmd-fleet.local.lua
 
 `farmctl --help` lists every command and exit code (3 means the node refused: back-pressure; 4 unreachable; 7 detached).
-Task kinds are in `etc/kinds.d/` (`bazel`, `cp`, `dinst-install`, `dinst-pkg`).
+Task kinds are in `etc/kinds.d/` (`bazel`, `bazel-big` (48 GiB disk limit, for large builds: install the file on a worker that has the disk), `cp`, `dinst-install`, `dinst-pkg`).
 
 ## Layout of etc/
 
@@ -34,6 +34,6 @@ Task kinds are in `etc/kinds.d/` (`bazel`, `cp`, `dinst-install`, `dinst-pkg`).
 | `farmd.example.json`, `farmd.example.lua`, `farmd.base.json`, `farmd.worker.json`, `farmd.system.json`, `farmd.linux.json` | Example and base configurations for the node roles. |
 | `farmd-local-setup.sh` | Make this host a farm of one: install farmd as a service on a local unix socket with the shim kinds (also run by the image build). |
 | `farmd-run` | Fixed launcher: starts the installed version and rolls back a version that never reported healthy. |
-| `rc.d/farmd`, `farmd.service`, `farmd-system.service`, `farmd.sysusers.conf` | FreeBSD rc.d and systemd service files. |
+| `rc.d/farmd`, `farmd.service`, `farmd-system.service`, `farmd.sysusers.conf` | FreeBSD rc.d and systemd service files. Both run `farmd supervise` (`supervisor.hpp`): it starts farmd-run and restarts farmd on exit, on a hang, and when the config, the network addresses or the disk space changed. |
 
 Deploying and tuning workers from a controller is done by the scripts in [scripts/fleet](../../scripts/fleet/README.md).

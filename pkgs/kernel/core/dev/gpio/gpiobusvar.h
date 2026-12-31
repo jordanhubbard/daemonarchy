@@ -82,6 +82,8 @@ struct intr_map_data_gpio {
 };
 #endif
 
+struct gpio_intr_ctlr;
+
 struct gpiobus_softc
 {
 	bool		sc_rman_initialized;
@@ -95,6 +97,9 @@ struct gpiobus_softc
 	device_t	sc_dev;		/* driver device */
 	int		sc_npins;	/* total pins on bus */
 	struct gpiobus_pin_data	*sc_pins; /* pin data */
+#ifdef __amd64__
+	struct gpio_intr_ctlr *sc_intr_ctlr; /* pin IRQs */
+#endif
 };
 
 struct gpiobus_pin
@@ -183,5 +188,8 @@ device_t gpiobus_add_bus_deferred(device_t);
 bool gpiobus_ready(device_t);
 void gpiobus_quarantine(device_t, int);
 int gpiobus_detach_bus(device_t);
+#ifdef __amd64__
+bool gpiobus_intr_dispatch(device_t _bus, uint32_t _pin);
+#endif
 
 #endif	/* __GPIOBUS_H__ */

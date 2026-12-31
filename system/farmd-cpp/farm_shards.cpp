@@ -197,7 +197,44 @@ std::set<std::string> srcsync_all_shards(const FarmConfig& c) {
 std::set<std::string> LazyTrees::baseline_shards(const FarmConfig& c) {
   std::set<std::string> b = {".", "pkgs/.", "build", "third_party", "tools"};
   for (const auto& p : c.srcsync.get("lazy_base").arr()) if (!p.str().empty()) b.insert(p.str());
+  for (const auto& s : c.lazy_extra_base) b.insert(s);   // what the repository rules read from the workspace
   return b;
+}
+
+std::set<std::string> workspace_repo_shards(const srcsync::ShardMap& map, const std::string& sysroot_manifest, const std::string& module_bazel) {
+  std::set<std::string> out;
+  auto has_prefix = [](const std::string& s, const std::string& d) { return s == d || s.compare(0, d.size() + 1, d + "/") == 0; };
+  // @freebsd_sysroot: "F<TAB>dst<TAB>src" for every arch, "A<TAB>arch<TAB>dst<TAB>src" for one; "L" lines are links to files already named.
+  std::istringstream in(sysroot_manifest);
+  std::string line;
+  while (std::getline(in, line)) {
+    std::vector<std::string> f;
+    size_t a = 0;
+    for (;;) { size_t t = line.find('\t', a); f.push_back(line.substr(a, t == std::string::npos ? std::string::npos : t - a)); if (t == std::string::npos) break; a = t + 1; }
+    if (f.size() >= 3 && f[0] == "F" && !f[2].empty()) out.insert(map.shard_of(f[2]));
+    else if (f.size() >= 4 && f[0] == "A" && !f[3].empty()) out.insert(map.shard_of(f[3]));
+  }
+  // what the rule reads by name
+  for (const char* p : {"pkgs/kernel/core/sys/param.h", "licenses/freebsd/COPYRIGHT", "pkgs/core/share/examples/etc/bsd-style-copyright", "build/sysroot/manifest.txt"}) out.insert(map.shard_of(p));
+  // its `extras = [...]` in MODULE.bazel
+  size_t r = module_bazel.find("freebsd_sysroot(");
+  size_t e = r == std::string::npos ? r : module_bazel.find("extras", r);
+  if (e != std::string::npos) {
+    size_t lb = module_bazel.find('[', e), rb = lb == std::string::npos ? lb : module_bazel.find(']', lb);
+    for (size_t q = lb; rb != std::string::npos && q < rb;) {
+      size_t o = module_bazel.find('"', q);
+      if (o == std::string::npos || o > rb) break;
+      size_t c = module_bazel.find('"', o + 1);
+      if (c == std::string::npos) break;
+      out.insert(map.shard_of(module_bazel.substr(o + 1, c - o - 1)));
+      q = c + 1;
+    }
+  }
+  // @systree: every file of these, whatever a package exports
+  for (const auto& p : map.paths())
+    for (const char* d : {"pkgs/kernel/core", "pkgs/kernel/linuxabi", "pkgs/kernel/linuxdrv", "pkgs/drivers", "build/fetch"})
+      if (has_prefix(p, d)) out.insert(p);
+  return out;
 }
 
 LazyTrees::LazyTrees(Env& env, const FarmConfig& c, const std::string& commit) : env_(env), c_(c), c12_(commit.substr(0, 12)) {

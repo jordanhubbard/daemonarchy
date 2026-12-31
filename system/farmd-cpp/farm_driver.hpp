@@ -27,12 +27,14 @@ namespace drv {
 // ---- configuration (the untracked farm config, fleet/farm.example.json) -------------------------------------------------------------------
 struct Worker {
   std::string name, abi, farmd, cache_url, workdir, out_root, peer_url, mesh, store_endpoint;
+  std::string git_url;       // a worker that cannot reach the LAN object store (a cloud node): the whole tree is fetched from here, at the commit, instead of piped over ssh
   std::vector<std::string> ssh, bazel_flags;
   long long cpus = 1;
   long long jobs = -1;       // -1: use the profile's
   double mem_gib = 0;        // 0: unknown
   double gib_per_job = 2;
   long long fanout_slots = 0;
+  long long backlog_target = 4;   // chunks the driver keeps queued (not running) on the worker: enough that it is never idle, few enough to stay cancellable and not overload it
 };
 
 struct FarmConfig {
@@ -44,6 +46,7 @@ struct FarmConfig {
   std::vector<Worker> workers;
   // Filled by prepare_shards when an object store is configured.
   bool shards = false;
+  std::set<std::string> lazy_extra_base;   // shards every worker has besides the loose ones: what the repository rules read from the workspace (workspace_repo_shards)
   bool lazy_shards = false;              // set by prepare_shards(on_demand) unless "srcsync": {"lazy": false}: a worker is given a baseline tree; a chunk's shards are added when it is placed (LazyTrees)
   Json manifest;                         // the published commit: {version, commit, split?, shards:[{path, sha256, size, nested?}]}
   std::vector<std::string> srcsync_peers, srcsync_mesh;
@@ -65,7 +68,7 @@ bool load_profile(const std::string& repo, Profile* p, std::string* err);
 // ---- what the drivers need from the outside world ------------------------------------------------------------------------------------------
 enum class Sub { Ok, Refused, Error, Away };
 struct Submitted { Sub kind = Sub::Away; std::string id, error; };
-struct TaskInfo { bool answered = false; std::string state, error; };
+struct TaskInfo { bool answered = false; std::string state, error; long long quiet_s = -1; };   // quiet_s: seconds since a running task last wrote to its log (-1: not said)
 
 struct FarmdReply { bool answered = false; int status = 0; std::string body, error; };
 
@@ -73,6 +76,7 @@ class Env {
  public:
   virtual ~Env() = default;
   std::string repo;                      // the checkout git runs in
+  std::string build_label;               // when set, every task this Env submits carries the label build=<this> (the fleet page's grouping)
   // Runs `sh -c SCRIPT` on the worker over its ssh invocation (stdin: *in).
   virtual ExecResult rsh(const Worker& w, const std::string& script, const std::string* in = nullptr, int timeout_s = 0) = 0;
   // Runs `git -C repo ARGS...` here.
@@ -107,6 +111,8 @@ class Env {
   struct Utilization { double disk = -1, mem = -1, cpu = -1; };
   virtual Utilization utilization(const Worker& w) { (void)w; return Utilization(); }
   virtual TaskInfo task(const Worker& w, const std::string& id) = 0;
+  // The bytes of a file on the worker from `offset` on (at most 4 MiB); "" when there is none yet or it cannot be read.
+  virtual std::string read_from(const Worker&, const std::string& /*path*/, long long /*offset*/) { return ""; }
   virtual std::string task_log(const Worker& w, const std::string& id) = 0;
   virtual double now() = 0;
   virtual void sleep(double seconds) = 0;
@@ -123,6 +129,10 @@ extern volatile std::sig_atomic_t g_interrupted;
 
 // The real thing: ssh and git processes, farmd over HTTP, the wall clock, messages on stderr.
 std::unique_ptr<Env> make_real_env(const std::string& repo);
+
+// The disk quota (bytes) a build chunk asks farmd for: 24 GiB, or what the worker advertises as its largest if that is less; 0 (leave the farmd default)
+// when the worker advertises nothing above the 4 GiB default.
+long long chunk_disk_bytes(const Worker& w, long long advertised_max);
 
 // ---- helpers ---------------------------------------------------------------------------------------------------------------------------
 // (tree directory, output root) on the worker for a commit, with ~ spelled $HOME.
@@ -200,6 +210,12 @@ std::set<std::string> srcsync_all_shards(const FarmConfig& c);
 // before a chunk is placed on a worker its farmd is asked to add the shards the chunk's packages live in (one extend job, only what is missing, from the mesh
 // or the store), and while a chunk is placed the shards of the next queued chunks are fetched in the background (prefetch: one job in flight per worker,
 // bounded by `prefetch_bytes`). Everything is checked by digest and nothing is sent twice: `held` is what the worker is known to have.
+// Repository rules that build a repository from the WORKSPACE (build/sysroot/repo.bzl: @freebsd_sysroot symlinks every file of build/sysroot/manifest.txt, and its
+// `extras`; pkgs/drivers/systree.bzl: @systree is a symlink forest of pkgs/kernel/core and the linuxabi and linuxdrv overlays) read files no query can see: they
+// are not targets of the main repository. A worker that lacks one has dangling links and every C compile fails on a missing header. The shards that hold them,
+// for the manifest of the sysroot, the text of MODULE.bazel (its `extras`) and the shards of this commit; every worker needs them whatever its chunks are.
+std::set<std::string> workspace_repo_shards(const srcsync::ShardMap& map, const std::string& sysroot_manifest, const std::string& module_bazel);
+
 class LazyTrees {
  public:
   LazyTrees(Env& env, const FarmConfig& c, const std::string& commit);
@@ -244,6 +260,12 @@ namespace fanout {
 std::string find_infra(const std::string& text);
 // The Bazel labels that a build log names as failed (ERROR: and FAILED lines), in order of first appearance; only those in `among` when it is not empty.
 std::vector<std::string> failed_labels(const std::string& log, const std::vector<std::string>& among = {});
+// The first real error of a failed Bazel log: the ERROR: line of the failing action and the first compiler, CMake or script error in its output. "" if none.
+std::string first_error(const std::string& log);
+// The labels that complete lines of a Bazel --build_event_json_file report as built, and how many bytes those complete lines take.
+std::set<std::string> built_targets(const std::string& events, long long* consumed);
+// The first line a chunk writes into its steps.events: what tells its own records from those left by the chunk that used the output base before.
+std::string steps_token(const std::string& label, const std::string& abi, int idx);
 // The most chunks of this process on a worker at once: see fanout.cpp.
 long long slot_limit(const Worker& w, double mem_utilization);
 // The memory (GiB) one chunk of a worker may use: the budget unit of the free-memory check.
@@ -255,6 +277,10 @@ std::vector<std::vector<std::string>> cut(const std::vector<std::string>& target
 std::string build_script(const FarmConfig& c, const Profile& p, const Worker& w, const std::string& c12, const std::string& label, int idx, const std::string& abi,
                          const std::vector<std::string>& targets, const std::string& base = "", long long budget_mib = 6144);
 
+// The text of a `--targets` file: one label per line, or the JSON `farmctl farm targets` prints ({"amd64": [labels], ...}; the labels of the ABIs asked for,
+// each once). Lines that are not labels are dropped.
+std::vector<std::string> parse_targets_text(const std::string& text, const std::vector<std::string>& abis);
+
 struct Chunk {
   int idx = 0;
   std::string abi;
@@ -263,6 +289,12 @@ struct Chunk {
   const Worker* worker = nullptr;
   std::string tid, state = "queued", note;
   std::vector<std::string> failed;
+  std::string error;                        // the first error of a failed build, from its log
+  std::set<std::string> done_labels;        // targets Bazel has reported built while the chunk is still running (its build event file)
+  long long bep_off = 0;                    // how much of that file has been read
+  long long steps_off = 0, out_off = 0;     // how much of its steps.events and steps.out has been read
+  long long quiet_s = -1;                   // seconds without output, when the task has stalled (-1: not stalled)
+  int cancels = 0;                          // times somebody cancelled its task from outside the run
   std::string base;                         // the output base (a directory name under out_root) the chunk builds in
   int priority = 0;                         // the farmd task priority this chunk was fed with (a Feed)
   std::string item;                         // pool mode: the item of the shared pool this chunk is (Hooks::pool), and the epoch of the claim it runs under
@@ -333,6 +365,9 @@ struct Hooks {
   // Called every round per ABI: free slots on its workers, ready nodes the feed has, the cores busy and in all (from farmd's cpu utilization and the workers' cpus).
   std::function<void(const std::string& abi, size_t free_slots, size_t ready, double cores_busy, double cores_total)> capacity;
   std::function<bool()> stop;
+  // The step view: what a chunk's recipes have begun (steps.events) and, with `verbose`, printed (steps.out) since the last call.
+  std::function<void(const Chunk& c, const std::string& events, const std::string& output)> step_text;
+  bool verbose = false;
   // On-demand source (the default; config srcsync.lazy false turns it off): the shards that hold what a chunk's labels depend on (their closure), for the ABI; false when unknown (the chunk is then given the
   // whole tree). Without it every worker has the whole tree before the run, as ever.
   std::function<bool(const std::string& abi, const std::vector<std::string>& labels, std::set<std::string>* shards)> closure_shards;

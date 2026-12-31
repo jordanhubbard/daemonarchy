@@ -9,6 +9,7 @@
 #include <unistd.h>
 
 #include <atomic>
+#include <cstdio>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -18,6 +19,7 @@
 #include "http.hpp"
 #include "mdns.hpp"
 #include "mesh.hpp"
+#include "supervisor.hpp"
 #include "tls.hpp"
 #include "update.hpp"
 #include "version.hpp"
@@ -98,7 +100,7 @@ static int serve(int argc, char** argv) {
       }
     }
     mo.token_file = cfg.mesh.token_file; mo.state_dir = cfg.state_dir; mo.checkpoint_dir = cfg.mesh.checkpoint_dir; mo.src_dir = cfg.mesh.src_dir; mo.seeds = cfg.mesh.seeds; mo.mdns = cfg.mesh.mdns; mo.mdns_interval = cfg.mesh.mdns_interval; mo.mdns_opt.group = cfg.mdns.group; mo.mdns_opt.port = cfg.mdns.port;
-    mo.interval = cfg.mesh.interval; mo.suspect_after = cfg.mesh.suspect_after; mo.dead_after = cfg.mesh.dead_after; mo.replicas = cfg.mesh.replicas;
+    mo.interval = cfg.mesh.interval; mo.suspect_after = cfg.mesh.suspect_after; mo.dead_after = cfg.mesh.dead_after; mo.replicas = cfg.mesh.replicas; mo.forget_after = cfg.mesh.forget_after; mo.dead_probe = cfg.mesh.dead_probe; mo.probe_timeout = cfg.mesh.probe_timeout;
     if (cfg.mesh.checkpoint.enabled) {
       const auto& k = cfg.mesh.checkpoint;
       S3Options so;
@@ -143,8 +145,12 @@ static int serve(int argc, char** argv) {
     if (++ticks % 10 == 0) updater.tick();
   }
   bool restart = updater.restart_requested();
+  // however the shutdown goes, it ends: a thread that never returns (a wedged disk, a store that does not answer) must not leave a farmd that serves
+  // nothing and holds its port. The tasks it kept (shutdown_tasks "keep") are re-adopted by the next one.
+  if (cfg.shutdown_deadline > 0) arm_deadline(cfg.shutdown_deadline, [] { fprintf(stderr, "farmd: shutdown did not finish in time; exiting\n"); _exit(1); });
   if (mesh) mesh->stop();
   mdns.stop();
+  farm.bus().shutdown();   // ends the open event streams so the servers can stop
   srv.stop(); usrv.stop();
   farm.shutdown();
   if (restart) { std::cout << "farmd: restarting into the installed update" << std::endl; return kRestartStatus; }
@@ -238,10 +244,11 @@ static int bundle_check(int argc, char** argv) {
 }
 
 int main(int argc, char** argv) {
-  if (argc < 2) { std::cerr << "usage: farmd serve [--config FILE] | token create NAME --tokens-file F [--scopes a,b] [--kinds x,y] | token shared FILE | version\n"; return 2; }
+  if (argc < 2) { std::cerr << "usage: farmd serve [--config FILE] | supervise --config FILE -- COMMAND... | token create NAME --tokens-file F [--scopes a,b] [--kinds x,y] | token shared FILE | version\n"; return 2; }
   std::string cmd = argv[1];
   if (cmd == "version") { std::cout << running_version("") << "\n"; return 0; }
   if (cmd == "serve") return serve(argc, argv);
+  if (cmd == "supervise") return supervise_main(argc, argv);
   if (cmd == "selftest") return selftest(argc, argv);
   if (cmd == "bundle") return bundle(argc, argv);
   if (cmd == "bundle-check") return bundle_check(argc, argv);

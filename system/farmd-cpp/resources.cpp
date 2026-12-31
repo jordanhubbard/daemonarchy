@@ -179,12 +179,25 @@ bool disk_info(const std::string& path, long long* total, long long* avail) {
   return true;
 }
 
+namespace {
+std::mutex g_walk_mu;
+std::function<void(const std::string&)> g_walk_hook;
+}  // namespace
+
+void set_walk_hook(std::function<void(const std::string&)> hook) {
+  std::lock_guard<std::mutex> g(g_walk_mu);
+  g_walk_hook = std::move(hook);
+}
+
 long long tree_size(const std::string& path) {
   long long total = 0;
   std::vector<std::string> stack{path};
   while (!stack.empty()) {
     std::string p = stack.back();
     stack.pop_back();
+    std::function<void(const std::string&)> hook;
+    { std::lock_guard<std::mutex> g(g_walk_mu); hook = g_walk_hook; }
+    if (hook) hook(p);
     DIR* d = opendir(p.c_str());
     if (!d) continue;
     while (struct dirent* e = readdir(d)) {

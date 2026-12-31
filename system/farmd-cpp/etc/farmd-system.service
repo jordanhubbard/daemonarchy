@@ -6,7 +6,8 @@ After=local-fs.target
 [Service]
 Type=simple
 # Runs as root so that the root kinds (installer, package helper) can; ordinary kinds drop to the config's run_as user.
-ExecStart=@FARMD_DIR@/bin/farmd-run @FARMD_DIR@ /etc/farmd/farmd.json
+ExecStart=@FARMD_DIR@/bin/farmd supervise --config /etc/farmd/farmd.json -- @FARMD_DIR@/bin/farmd-run @FARMD_DIR@ /etc/farmd/farmd.json
+# The supervisor restarts farmd (crash, hang, config/network/disk change); systemd restarts the supervisor.
 Restart=always
 RestartSec=2
 SuccessExitStatus=75

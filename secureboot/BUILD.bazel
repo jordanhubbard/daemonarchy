@@ -3,3 +3,9 @@ exports_files(
     ["brand-daemonarchy.lua", "boot/local.lua"],
     visibility = ["//visibility:public"],
 )
+
+# Read by //tests:docs_release_sync_py and the docs tests (tests/inputs.bzl); a file below a package is only addressable through it.
+exports_files(
+    ["README.md", "certificates/README.md"],
+    visibility = ["//tests:__pkg__"],
+)

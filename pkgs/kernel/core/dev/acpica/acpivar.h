@@ -429,6 +429,10 @@ extern struct	acpi_parse_resource_set acpi_res_parse_set;
 
 int		acpi_identify(void);
 void		acpi_config_intr(device_t dev, ACPI_RESOURCE *res);
+uint32_t	acpi_gpio_convflags(ACPI_RESOURCE_GPIO *gpio_res);
+#if defined(__amd64__)
+int		acpi_map_gpioint(ACPI_RESOURCE_GPIO *gpio, u_int *irq);
+#endif
 #ifdef INTRNG
 int		acpi_map_intr(device_t dev, u_int irq, ACPI_HANDLE handle);
 #endif

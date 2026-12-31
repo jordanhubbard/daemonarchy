@@ -9,7 +9,7 @@ namespace {
 
 // ssh invocation whose "remote" is this host with HOME set to a temporary directory. $1 is the remote command, as with ssh.
 std::vector<std::string> fake_ssh(const std::string& home) {
-  return {"sh", "-c", "HOME=" + home + "; export HOME; case \"$1\" in 'sudo -n true') exit 1;; esac; exec sh -c \"$1\"", "fakessh"};
+  return {"sh", "-c", "HOME=" + home + "; export HOME; case \"$1\" in *'sudo -n true'*|*'doas -n true'*) exit 1;; esac; exec sh -c \"$1\"", "fakessh"};
 }
 
 void write_file(const std::string& p, const std::string& body) { std::ofstream(p, std::ios::binary) << body; }
@@ -99,6 +99,14 @@ TEST(tune_patch_and_nested_keys) {
   CHECK_EQ(p.get("mesh.src_dir").str(), std::string("/x/shards"));
   t.max_running = 3;
   CHECK_EQ(tune_patch(t, 8).get("max_running").as_int(), 3);   // an explicit --max-running wins
+  TuneOptions mem;
+  mem.max_mem_mib = 6144;
+  CHECK_EQ(tune_patch(mem, 2).get("limits.mem_bytes").as_int(), 6LL << 30);   // the per-worker ceiling for one task's memory
+  CHECK(!tune_patch(TuneOptions(), 2).has("limits.mem_bytes"));                   // not given: the worker's own config stays
+  Json lim = J(R"({"limits":{"mem_bytes":4294967296,"wall_seconds":28800}})");
+  apply_patch(&lim, tune_patch(mem, 2));
+  CHECK_EQ(lim.get("limits").get("mem_bytes").as_int(), 6LL << 30);
+  CHECK_EQ(lim.get("limits").get("wall_seconds").as_int(), 28800);               // its siblings are kept
   TuneOptions tiny;
   tiny.per_cpu = 0.1;
   CHECK_EQ(tune_patch(tiny, 2).get("max_running").as_int(), 1);   // never below one
@@ -141,18 +149,36 @@ TEST(rc_install_stops_where_sudo_needs_a_password) {
   TmpDir home;
   std::string out, err;
   CHECK_EQ(fleet_rc_install("", fake_ssh(home.path), &out, &err), 1);
-  CHECK(err.find("passwordless sudo is not available") != std::string::npos);
+  CHECK(err.find("passwordless sudo or doas is not available") != std::string::npos);
 }
 
 TEST(service_unit_text) {
   CHECK_EQ(unit_quote("a\"b\\c%d"), std::string("\"a\\\"b\\\\c%%d\""));
-  std::string line = unit_exec_line("/h/bin/farmctl", "/h/farm.json", "10.0.0.5:8099", "28391", "sparky", {"--note", "a=b c"});
-  CHECK(unit_exec_line("/h/bin/farmctl", "/h/farm.json", "10.0.0.5:8099", "", "sparky", {}).find("--tunnel-base") == std::string::npos);   // direct addressing is the default
+  std::string line = unit_exec_line("/h/bin/farmctl", "/h/fleet.json", "/h/farm.json", "10.0.0.5:8099", "28391", "sparky", {"--note", "a=b c"});
+  CHECK(unit_exec_line("/h/bin/farmctl", "/h/fleet.json", "/h/farm.json", "10.0.0.5:8099", "", "sparky", {}).find("--tunnel-base") == std::string::npos);   // direct addressing is the default
   std::string u = unit_render(line, "/h");
-  CHECK(u.find("ExecStart=/h/bin/farmctl fleet monitor --farm-config \"/h/farm.json\" --listen 10.0.0.5:8099 --supervise --tunnel-base 28391 --mdns") != std::string::npos);
+  CHECK(u.find("ExecStart=/h/bin/farmctl fleet monitor --registry \"/h/fleet.json\" --farm-config \"/h/farm.json\" --listen 10.0.0.5:8099 --supervise --tunnel-base 28391 --mdns") != std::string::npos);
   CHECK(u.find("--name \"sparky\" \"--note\" \"a=b c\"") != std::string::npos);
   CHECK(u.find("Restart=always") != std::string::npos);
   CHECK(u.find("--controls") == std::string::npos);   // the page is read-only
+  // a new install is registry-only: no farm config needed
+  std::string r = unit_exec_line("/h/bin/farmctl", "/h/fleet.json", "", "10.0.0.5:8099", "", "sparky", {});
+  CHECK(r.find("fleet monitor --registry \"/h/fleet.json\" --listen") != std::string::npos);
+  CHECK(r.find("--farm-config") == std::string::npos);
+}
+
+TEST(events_service_unit_follows_the_registry) {
+  std::string line = unit_exec_line_events("/h/bin/farmd-fleet", "/h/.config/farmctl/fleet.json", "10.0.0.5:8099", "sparky", {"--allow-publish"});
+  CHECK_EQ(line, "\"/h/bin/farmd-fleet\" --registry \"/h/.config/farmctl/fleet.json\" --listen 10.0.0.5:8099 --mdns --name \"sparky\" \"--allow-publish\"");
+  std::string u = unit_render(line, "/h");
+  CHECK(u.find("--controls") == std::string::npos);   // read-only unless the operator adds it
+  CHECK(u.find("Restart=always") != std::string::npos);
+  ServiceOptions o;
+  std::string out, err;
+  o.command = "install-events";
+  CHECK_EQ(fleet_service(o, &out, &err), 2);
+  o.farmctl = "/nonexistent/farmd-fleet";
+  CHECK_EQ(fleet_service(o, &out, &err), 1);
 }
 
 TEST(service_install_refuses_bad_input) {
@@ -160,7 +186,7 @@ TEST(service_install_refuses_bad_input) {
   std::string out, err;
   o.command = "install";
   CHECK_EQ(fleet_service(o, &out, &err), 2);
-  o.farmctl = "/nonexistent/farmctl"; o.config = "/nonexistent/farm.json";
+  o.farmctl = "/nonexistent/farmctl";
   CHECK_EQ(fleet_service(o, &out, &err), 1);
   CHECK(err.find("is not an executable") != std::string::npos);
   o.command = "bogus";

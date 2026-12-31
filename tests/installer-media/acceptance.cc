@@ -9,11 +9,17 @@
 //   toosmall  the Windows disk is 8 GiB and is chosen: the installer must refuse (a profile needs 16 GiB) and say INSTALL FAILED, never "installed".
 //   console   kernel messages must not reach the screen the installer draws on: with the medium booted (loader.conf boot_mute), a kernel message (the link
 //             state of em0 changing) is absent from the console, present in dmesg, and shows on the console only after kern.consmute=0.
+//   brand     the artwork: the loader and its menu say Daemonarchy, the kernel's boot splash (screendumps) is the Daemonarchy logo and not the FreeBSD one,
+//             and the session opens with the Daemonarchy welcome screen.
+//   ui        the 1.6.1 look on the 1.7 medium: screendumps of the visible terminal through the welcome (animated logo, transition) kept for review; and
+//             `blank` also checks that the install ran under the dashboard.
 //   vt        with a virtual VGA display: the session has switched to its own terminal by itself (screendumps through the QEMU monitor; no key press).
 //   rescue    install onto a blank disk, then the recovery console (pkgs/sysutils/daemonarchy-rescue): the setup step put it on the consoles (the login prompt still
 //             comes through it), a broken /usr/bin/login shows the menu with "Login unavailable", a wrong root password is refused, a password is reset, a root
 //             shell opens with the new password, boot environment "old" is chosen once (bectl activate -t) and the machine lands in zroot/ROOT/old with the
 //             old password, and `daemonarchy-rescue force on` shows the menu although the login works.
+//   arm-dtrace  (--arch aarch64 --kit DIR) the arm64 medium boots a kernel and fasttrap.ko under test, loaded by the loader from a second disk, and a USDT program is
+//             built and traced in the guest (USDT, is-enabled and pid entry/return probes). DIR holds kernel, fasttrap.ko, libdtrace.so.2, crt1.o, crti.o, crtn.o.
 //   debug     the medium is booted, the installer left with Ctrl-C, `daemonarchy-debug listen` run, an agent key approved at the console and `id` run over ssh.
 //
 // The fake Windows disk: GPT with an ESP (FAT32, EFI/Microsoft/Boot/bootmgfw.efi), an MSR and an NTFS partition. bootmgfw.efi is fakeos.c, a UEFI
@@ -30,6 +36,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
@@ -173,7 +180,7 @@ struct Machine {
   pid_t pid = -1;
   int fd = -1;
   std::string buf, monsock;
-  Machine(const std::string &nvram, const std::vector<Disk> &disks, const std::string &log, const std::string &sock, int hostfwd = 0, bool vga = false, bool second_nic = false) {
+  Machine(const std::string &nvram, const std::vector<Disk> &disks, const std::string &log, const std::string &sock, int hostfwd = 0, bool vga = false, bool second_nic = false, bool usb_kbd = false) {
     unlink(sock.c_str());
     monsock = sock + ".mon";
     unlink(monsock.c_str());
@@ -185,6 +192,8 @@ struct Machine {
       a = {"qemu-system-aarch64", "-machine", kvm ? "virt,gic-version=host" : "virt,gic-version=3", "-accel", kvm ? "kvm" : "tcg", "-cpu", kvm ? "host" : "max",
            "-m", "6144", "-smp", "4", "-drive", std::string("if=pflash,format=raw,unit=0,readonly=on,file=") + CODE, "-drive", "if=pflash,format=raw,unit=1,file=" + nvram,
            "-device", "ramfb"};
+      // A USB keyboard, for the cases that type at the framebuffer console through the monitor (sendkey): the PL011 console has no carrier signal.
+      if (usb_kbd) a.insert(a.end(), {"-device", "qemu-xhci", "-device", "usb-kbd"});
     }
     for (size_t i = 0; i < disks.size(); i++) {
       a.insert(a.end(), {"-drive", "file=" + disks[i].path + ",format=raw,if=none,id=d" + std::to_string(i) + (disks[i].snapshot ? ",snapshot=on" : ""),
@@ -345,6 +354,7 @@ void make_nvram(Fixture &f, const std::string &stick) {
 // ---- the installer's dialogs ----
 struct Dialog { const char *pattern; const char *action; };
 const Dialog DIALOGS[] = {
+    {"Press Enter to begin", "\r"},           // the welcome screen of the session
     {"Using Daemonarchy Base", "\r"},
     {"NOT SIGNED", "\r"},
     {"WHOLE DISK", "MENU"},
@@ -388,7 +398,7 @@ int drive_installer(Machine &m, int target_gib, std::string *failure, double tim
       if (action == "MENU") {
         std::vector<std::string> names;
         int want = -1;
-        std::regex item("(nda\\d+|ada\\d+|da\\d+|cd\\d+)\\s+\\S+\\s+(\\d+) GiB");
+        std::regex item("(nda\\d+|ada\\d+|da\\d+|cd\\d+)\\s+(?:\\S+\\s+)?(\\d+) GiB");   // the item text: name, size, model
         std::string from = tail.substr(pos);
         for (std::sregex_iterator i(from.begin(), from.end(), item), ie; i != ie; ++i) {
           std::string n = (*i)[1];
@@ -416,7 +426,7 @@ int drive_installer(Machine &m, int target_gib, std::string *failure, double tim
     if (did) continue;
     // a dialog the list does not know (the yes/no questions about sources and crash reports): Enter takes the default answer
     std::string t600 = tail.size() > 600 ? tail.substr(tail.size() - 600) : tail, t300 = tail.size() > 300 ? tail.substr(tail.size() - 300) : tail;
-    if (found(t600, "\\[  OK  \\]|\\[ OK \\]|Yes") && !found(t300, "INSTALL|installed")) {
+    if (found(t600, "\\[ OK \\]|Yes|Enter selects|Enter accepts|Enter continues|Enter confirms") && !found(t300, "INSTALL|installed")) {
       std::string sig = "u" + std::to_string(std::hash<std::string>()(tail.size() > 400 ? tail.substr(tail.size() - 400) : tail));
       if (answered.insert(sig).second) {
         std::string one;
@@ -469,6 +479,7 @@ bool run_install_case(const std::string &image, const std::string &base, const s
     }
     CHECK(r, rc == 1, "the installer reported INSTALL SUCCEEDED");
     if (rc != 1) return false;
+    if (!onto_windows) CHECK(r, found(rendered(m.buf), "done \\(estimate"), "the install ran under the dashboard (its header says \"done (estimate)\"), not as a plain log");
     m.send("\r", 5);   // "press Enter to restart"
     for (auto until = Clock::now() + std::chrono::seconds(300); Clock::now() < until && m.alive();) { m.pump(0.5); std::this_thread::sleep_for(std::chrono::milliseconds(500)); }
     CHECK(r, !m.alive(), "the machine restarted by itself after the installer");
@@ -530,7 +541,7 @@ bool run_console_case(const std::string &image, const std::string &base, const s
   (void)fakeos;
   Result r;
   Machine m(nvram, {{image, true}, {target, false}}, work + "/console.log", work + "/c.sock");
-  CHECK(r, wait_for(m, "Using Daemonarchy Base", 1500), "the medium boots to the installer's first dialog");
+  CHECK(r, wait_for(m, "Press Enter to begin|Using Daemonarchy Base", 1500), "the medium boots to the installer's first dialog");
   std::string boot = rendered(m.buf);
   CHECK(r, boot.find("Copyright (c) 1992") == std::string::npos && boot.find("em0: <") == std::string::npos, "no kernel boot messages were written to the console");
   m.pump(70);   // init respawns a getty that cannot open its terminal every 30 seconds: two minutes would show it
@@ -572,6 +583,66 @@ double lit_fraction(const std::string &file, int *w = nullptr, int *h = nullptr)
   return (double)lit / ((double)W * H);
 }
 
+// The bounding box of the lit pixels of a PPM screendump; false when it cannot be read or nothing is lit.
+bool lit_bbox(const std::string &file, int *W_, int *H_, int *x0, int *y0, int *x1, int *y1) {
+  std::ifstream in(file, std::ios::binary);
+  std::string magic;
+  int W, H, maxv;
+  if (!(in >> magic >> W >> H >> maxv) || magic != "P6") return false;
+  in.get();
+  std::string px((size_t)W * H * 3, '\0');
+  in.read(&px[0], (std::streamsize)px.size());
+  if (in.gcount() != (std::streamsize)px.size()) return false;
+  int a = W, b = H, c = -1, d = -1;
+  for (int y = 0; y < H; y++)
+    for (int x = 0; x < W; x++) {
+      const unsigned char *q = (const unsigned char *)&px[((size_t)y * W + x) * 3];
+      if (q[0] > 64 || q[1] > 64 || q[2] > 64) { a = std::min(a, x); b = std::min(b, y); c = std::max(c, x); d = std::max(d, y); }
+    }
+  if (c < 0) return false;
+  *W_ = W; *H_ = H; *x0 = a; *y0 = b; *x1 = c; *y1 = d;
+  return true;
+}
+
+// The artwork: the loader names itself and its menu Daemonarchy (serial console), the kernel's boot splash is the Daemonarchy logo and not the FreeBSD one
+// (screendumps of the framebuffer while the console is muted: the splash is the one lit block of exactly the logo's size, centred), and the session opens with
+// the Daemonarchy welcome screen.
+bool run_brand_case(const std::string &image, const std::string &base) {
+  std::string work = base + "/brand";
+  must({"rm", "-rf", work});
+  must({"mkdir", "-p", work});
+  std::string nvram = work + "/vars.fd", target = work + "/target.img";
+  must({"cp", VARS, nvram});
+  must({"truncate", "-s", "24G", target});
+  Result r;
+  Machine m(nvram, {{image, true}, {target, false}}, work + "/brand.log", work + "/b.sock", 0, true);
+  bool splash = false;
+  int n = 0;
+  auto end = Clock::now() + std::chrono::seconds(1500);
+  while (Clock::now() < end && m.alive() && !found(rendered(m.buf), "Press Enter to begin")) {
+    m.pump(2);
+    std::string f = work + "/shot" + std::to_string(n++) + ".ppm";
+    m.hmp("screendump " + f);
+    int W, H, x0, y0, x1, y1;
+    if (lit_bbox(f, &W, &H, &x0, &y0, &x1, &y1)) {
+      int w = x1 - x0 + 1, h = y1 - y0 + 1;
+      if (w >= 430 && w <= 446 && h >= 196 && h <= 212 && std::abs((x0 + x1) / 2 - W / 2) < 12 && std::abs((y0 + y1) / 2 - H / 2) < 12) {
+        say("screendump " + f + ": a centred block of " + std::to_string(w) + "x" + std::to_string(h) + " (the Daemonarchy logo is 438x204; the FreeBSD one is 257x219)");
+        splash = true;
+      }
+    }
+    if (splash) break;
+    unlink(f.c_str());   // keep only the shot that matters
+  }
+  CHECK(r, splash, "the kernel's boot splash is the Daemonarchy logo");
+  CHECK(r, wait_for(m, "Press Enter to begin", 1500), "the session opens with the Daemonarchy welcome screen");
+  std::string t = rendered(m.buf);
+  CHECK(r, found(t, "Daemonarchy/amd64 EFI loader") && !found(t, "FreeBSD/amd64 EFI loader"), "the loader names itself Daemonarchy");
+  CHECK(r, found(t, "Welcome to Daemonarchy") && !found(t, "Welcome to FreeBSD"), "the loader menu is the Daemonarchy menu");
+  CHECK(r, found(t, "████████▄"), "the block-letter logo is on the welcome screen");
+  return r.pass;
+}
+
 // The session must switch consoles itself (no Alt+Fn: the MacBook has no function keys): with a virtual VGA display, the screen shows the installer's
 // dialog on its own terminal (ttyv1) while ttyv0, the console terminal, holds a shell; switched back and forth from the serial shell, the screendumps tell them apart.
 bool run_vt_case(const std::string &image, const std::string &base) {
@@ -583,7 +654,7 @@ bool run_vt_case(const std::string &image, const std::string &base) {
   must({"truncate", "-s", "24G", target});
   Result r;
   Machine m(nvram, {{image, true}, {target, false}}, work + "/vt.log", work + "/v.sock", 0, true);
-  CHECK(r, wait_for(m, "Using Daemonarchy Base", 1500), "the medium boots to the installer's first dialog (serial)");
+  CHECK(r, wait_for(m, "Press Enter to begin|Using Daemonarchy Base", 1500), "the medium boots to the installer's first dialog (serial)");
   m.pump(40);   // the virtual terminal's session starts at the same time; give it time to draw
   auto dump = [&](const char *name) {
     std::string f = work + "/" + name + ".ppm";
@@ -609,6 +680,38 @@ bool run_vt_case(const std::string &image, const std::string &base) {
   return r.pass;
 }
 
+// The 1.6.1 look on the 1.7 medium: with a virtual VGA display, a series of screendumps of the visible terminal from the end of the boot splash through the
+// session's welcome (the animated logo, then the welcome screen reached by a transition) is kept for review, and the screen must show the welcome screen at the end.
+bool run_ui_case(const std::string &image, const std::string &base) {
+  std::string work = base + "/ui";
+  must({"rm", "-rf", work});
+  must({"mkdir", "-p", work});
+  std::string nvram = work + "/vars.fd", target = work + "/target.img";
+  must({"cp", VARS, nvram});
+  must({"truncate", "-s", "24G", target});
+  Result r;
+  Machine m(nvram, {{image, true}, {target, false}}, work + "/ui.log", work + "/u.sock", 0, true);
+  int n = 0;
+  double last = 0, best = 0;
+  auto end = Clock::now() + std::chrono::seconds(1500);
+  bool welcome = false;
+  Clock::time_point welcome_at;
+  while (Clock::now() < end && m.alive()) {
+    m.pump(1.0);
+    std::string f = work + "/ui" + std::string(n < 10 ? "0" : "") + std::to_string(n) + ".ppm";
+    n++;
+    m.hmp("screendump " + f);
+    double v = lit_fraction(f);
+    if (v >= 0) { last = v; best = std::max(best, v); }
+    if (!welcome && found(rendered(m.buf), "Press Enter to begin")) { welcome = true; welcome_at = Clock::now(); }
+    if (welcome && Clock::now() > welcome_at + std::chrono::seconds(20)) break;
+  }
+  say("kept " + std::to_string(n) + " screendumps in " + work + " (ui00.ppm ...); the last has " + std::to_string(last * 100) + "% of the pixels lit");
+  CHECK(r, welcome, "the session reached the welcome screen");
+  CHECK(r, last > 0.04, "the visible terminal shows the welcome screen (the logo and the line under it) at the end");
+  return r.pass;
+}
+
 // daemonarchy-net on a machine with two NICs: `up` brings both up, `addresses` lists both, and with the first link down the default route moves to the second.
 bool run_net_case(const std::string &image, const std::string &base, bool failover) {
   std::string work = base + (failover ? "/netfailover" : "/net");
@@ -619,7 +722,7 @@ bool run_net_case(const std::string &image, const std::string &base, bool failov
   must({"truncate", "-s", "24G", target});
   Result r;
   Machine m(nvram, {{image, true}, {target, false}}, work + "/net.log", work + "/n.sock", 0, false, true);
-  CHECK(r, wait_for(m, "Using Daemonarchy Base", 1500), "the medium boots to the installer's first dialog");
+  CHECK(r, wait_for(m, "Press Enter to begin|Using Daemonarchy Base", 1500), "the medium boots to the installer's first dialog");
   m.pump(5);
   m.send("\x03", 5);
   m.send("daemonarchy-net up; echo NET-\"up\" $?\r", 30);
@@ -666,7 +769,7 @@ bool run_arm_install_case(const std::string &image, const std::string &base) {
   {
     Machine m(nvram, {{image, true}, {target, false}}, work + "/stage1.log", work + "/s1.sock");
     std::string failure;
-    CHECK(r, wait_for(m, "Using Daemonarchy Base|NOT SIGNED", 1500), "the arm64 medium boots (AAVMF, BOOTAA64.EFI, the loader, the kernel, init) to the installer's first dialog");
+    CHECK(r, wait_for(m, "Press Enter to begin|Using Daemonarchy Base|NOT SIGNED", 1500), "the arm64 medium boots (AAVMF, BOOTAA64.EFI, the loader, the kernel, init) to the installer's first dialog");
     rc = r.pass ? drive_installer(m, 24, &failure, 3600) : -1;
     CHECK(r, rc == 1, "the installer reported INSTALL SUCCEEDED");
     if (rc != 1) return false;
@@ -698,6 +801,106 @@ bool run_arm_install_case(const std::string &image, const std::string &base) {
   return r.pass;
 }
 
+
+// Type text at the framebuffer console (ttyv0) through the QEMU monitor. The serial line of a QEMU `virt` machine has no carrier signal, so a shell on it exits at once
+// (older media); the framebuffer's terminal does not care. Only the characters in the table are typed.
+void type_text(Machine &m, const std::string &text) {
+  static const std::map<char, std::string> keys = {
+      {' ', "spc"}, {'/', "slash"}, {'.', "dot"}, {'-', "minus"}, {';', "semicolon"}, {'=', "equal"}, {',', "comma"}, {'\\', "backslash"}, {'\'', "apostrophe"},
+      {'\n', "ret"}, {'>', "shift-dot"}, {'<', "shift-comma"}, {'&', "shift-7"}, {'|', "shift-backslash"}, {'"', "shift-apostrophe"}, {'$', "shift-4"},
+      {':', "shift-semicolon"}, {'_', "shift-minus"}, {'*', "shift-8"}, {'(', "shift-9"}, {')', "shift-0"}};
+  for (char c : text) {
+    std::string k;
+    auto it = keys.find(c);
+    if (it != keys.end()) k = it->second;
+    else if (c >= 'A' && c <= 'Z') k = std::string("shift-") + (char)(c - 'A' + 'a');
+    else if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) k = std::string(1, c);
+    else die(std::string("type_text: no key for '") + c + "'");
+    m.hmp("sendkey " + k + " 20", 5);
+  }
+}
+
+// What the guest runs, written to the payload disk as r.sh. Its output goes to /mnt/out.txt (the payload disk), which the host reads after the guest has powered off.
+const char *kDtraceGuestScript = R"GUEST(exec > /mnt/out.txt 2>&1
+echo "== uname"; uname -a
+sysctl kern.module_path=/boot/modules
+kldload dtrace && kldload /mnt/fasttrap.ko && kldload sdt && kldload fbt
+echo "== kldstat"; kldstat
+mkdir /tmp/t && cd /tmp/t
+cp /mnt/usdt_test.c /mnt/testprov.d .
+echo "== build"
+mkdir /tmp/bin && ln -s "$(which ld.lld)" /tmp/bin/ld && PATH=/tmp/bin:$PATH && export PATH
+clang -nostdinc -O1 -c usdt_test.c -o usdt_test.o
+LD_LIBRARY_PATH=/mnt; export LD_LIBRARY_PATH
+dtrace -G -s testprov.d -o testprov.o usdt_test.o
+ld.lld -o usdt_test -dynamic-linker /libexec/ld-elf.so.1 /mnt/crt1.o /mnt/crti.o usdt_test.o testprov.o /usr/lib/dtrace/drti.o /lib/libc.so.7 /mnt/crtn.o
+echo "== run without dtrace"; ./usdt_test | head -n 3
+echo "== D: testprov probes (USDT, is-enabled)"
+dtrace -n 'testprov$target:::probe1 { printf("probe1 arg0=%d arg1=%s", arg0, copyinstr(arg1)); } testprov$target:::probe2 { printf("probe2 arg0=%d", arg0); }' -c ./usdt_test
+echo "== D: pid entry"
+dtrace -n 'pid$target::work:entry { printf("work(%d)", arg0); }' -c ./usdt_test
+echo "== D: pid return"
+dtrace -n 'pid$target::work:return { printf("work returned %d at +%x", arg1, arg0); }' -c ./usdt_test
+echo "== end"
+cd /; umount /mnt
+)GUEST";
+
+// The aarch64 fasttrap provider, user-land tracing (docs/roadmap/arm64-dtrace-userspace.md): the arm64 medium is booted with the kernel and fasttrap.ko under test (loaded
+// by the loader from a second disk, so no installed system and no real hardware is involved), a USDT program is built and traced inside the guest.
+// KIT holds: kernel, fasttrap.ko, libdtrace.so.2 (the build with the dt_link.c fix), crt1.o, crti.o, crtn.o. The sources are in tests/dtrace-aarch64.
+bool run_arm_dtrace_case(const std::string &image, const std::string &base, const std::string &kit, const std::string &srcdir) {
+  std::string work = base + "/arm-dtrace";
+  must({"rm", "-rf", work});
+  must({"mkdir", "-p", work});
+  Result r;
+  std::string payload = work + "/payload.img", fat = work + "/fat.img", script = work + "/r.sh", nvram = work + "/vars.fd";
+  {
+    std::ofstream o(script);
+    o << kDtraceGuestScript;
+  }
+  must({"truncate", "-s", "190M", fat});
+  must({"mkfs.vfat", "-F", "32", "-n", "DTRKIT", fat});
+  for (const char *f : {"kernel", "fasttrap.ko", "libdtrace.so.2", "crt1.o", "crti.o", "crtn.o"}) must({"mcopy", "-i", fat, kit + "/" + f, "::/"});
+  for (const char *f : {"usdt_test.c", "testprov.d"}) must({"mcopy", "-i", fat, srcdir + "/" + f, "::/"});
+  must({"mcopy", "-i", fat, script, "::/r.sh"});
+  must({"truncate", "-s", "200M", payload});
+  must({"sgdisk", "-Z", payload});
+  must({"sgdisk", "-n", "1:2048:+190M", "-t", "1:0700", "-c", "1:DTRKIT", payload});
+  must({"dd", "if=" + fat, "of=" + payload, "bs=1M", "seek=1", "conv=notrunc", "status=none"});
+  must({"cp", VARS, nvram});
+  {
+    Machine m(nvram, {{image, true}, {payload, false}}, work + "/guest.log", work + "/g.sock", 0, true, false, true);
+    // The loader menu counts down three seconds: leave it for the prompt, boot the kernel under test from the payload disk (partition 1 of the second disk).
+    bool menu = wait_for(m, "Autoboot in", 600);
+    CHECK(r, menu, "the loader menu is shown (AAVMF, BOOTAA64.EFI)");
+    if (!menu) return false;
+    m.send("3", 3);
+    m.send("boot disk1p1:/kernel\r", 3);
+    bool up = wait_for(m, "Network ready|Using Daemonarchy Base", 900);
+    CHECK(r, up, "the kernel under test boots the medium to the installer's session");
+    if (!up) return false;
+    m.pump(10);
+    m.hmp("sendkey alt-f1", 5);   // ttyv0 holds a shell
+    m.pump(3);
+    type_text(m, "sysctl kern.module_path=/boot/modules;mount -t msdosfs /dev/nda1p1 /mnt;sh /mnt/r.sh;poweroff\n");
+    for (int i = 0; i < 600 && m.alive(); i++) m.pump(1);
+    CHECK(r, !m.alive(), "the guest ran the script and powered off");
+  }
+  std::string out;
+  run({"mcopy", "-i", payload + "@@1048576", "::/out.txt", "-"}, &out);
+  { std::ofstream o(work + "/out.txt"); o << out; }
+  say("guest output:\n" + out);
+  CHECK(r, found(out, "aarch64|arm64") && found(out, "fasttrap"), "fasttrap.ko loaded into the kernel under test");
+  CHECK(r, found(out, "testprov[0-9]+:usdt_test:main:probe1|testprov[0-9]+.*probe1") || found(out, "probe1 arg0=0 arg1=hello"), "the USDT probe fired through dtrace(1)");
+  CHECK(r, found(out, "probe1 arg0=0 arg1=hello") && found(out, "probe1 arg0=9 arg1=hello"), "probe1 fired for the first and the last iteration with its integer and string arguments");
+  CHECK(r, found(out, "probe2 arg0=1\\b") && found(out, "probe2 arg0=28\\b"), "probe2 fired with the value of work()");
+  CHECK(r, found(out, "usdt_test: probe1 is enabled"), "the is-enabled probe read as enabled while a consumer was attached");
+  CHECK(r, found(out, "usdt_test: probe1 is not enabled"), "the is-enabled probe read as not enabled without a consumer");
+  CHECK(r, found(out, "work\\(0\\)") && found(out, "work\\(9\\)"), "pid$target::work:entry fired with x0 as arg0");
+  CHECK(r, found(out, "work returned 1 at") && found(out, "work returned 28 at"), "pid$target::work:return fired with the return value");
+  return r.pass;
+}
+
 bool run_debug_case(const std::string &image, const std::string &base, const std::string &fakeos, int cycles) {
   std::string work = base + (cycles > 1 ? "/debugloop" : "/debug");
   must({"rm", "-rf", work});
@@ -708,9 +911,10 @@ bool run_debug_case(const std::string &image, const std::string &base, const std
   std::string target = work + "/target.img", key = work + "/agent_key";
   must({"truncate", "-s", "24G", target});
   must({"ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", key});
+  chmod(key.c_str(), 0600);   // a default ACL on the work directory can widen the mode; ssh refuses a private key others can read
   Result r;
   Machine m(f.nvram, {{image, true}, {target, false}}, work + "/debug.log", work + "/d.sock", 2223);
-  CHECK(r, wait_for(m, "Using Daemonarchy Base", 1500), "the medium boots to the installer's first dialog");
+  CHECK(r, wait_for(m, "Press Enter to begin|Using Daemonarchy Base", 1500), "the medium boots to the installer's first dialog");
   m.pump(5);
   m.send("\x03", 5);   // Ctrl-C leaves the installer for a shell
   int failures = 0;
@@ -871,13 +1075,15 @@ bool run_rescue_case(const std::string &image, const std::string &base) {
 }  // namespace
 
 int main(int argc, char **argv) {
-  std::string image, work, fakeos = "tests/installer-media/fakeos.c";
+  std::string image, work, fakeos = "tests/installer-media/fakeos.c", kit, dtrace_src = "tests/dtrace-aarch64";
   std::vector<std::string> cases;
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];
     if (a == "--image" && i + 1 < argc) image = argv[++i];
     else if (a == "--work" && i + 1 < argc) work = argv[++i];
     else if (a == "--fakeos" && i + 1 < argc) fakeos = argv[++i];
+    else if (a == "--kit" && i + 1 < argc) kit = argv[++i];
+    else if (a == "--dtrace-src" && i + 1 < argc) dtrace_src = argv[++i];
     else if (a == "--arch" && i + 1 < argc) {
       std::string v = argv[++i];
       if (v == "aarch64") { g_arm = true; CODE = "/usr/share/AAVMF/AAVMF_CODE.fd"; VARS = "/usr/share/AAVMF/AAVMF_VARS.fd"; }
@@ -886,13 +1092,15 @@ int main(int argc, char **argv) {
     else cases.push_back(a);
   }
   if (image.empty() || work.empty() || cases.empty()) {
-    fprintf(stderr, "usage: acceptance --image IMAGE.img --work DIR [--fakeos fakeos.c] [--arch amd64|aarch64] arm-blank|blank|windows|toosmall|console|vt|net|netfailover|debug|debugloop|rescue|all...\n");
+    fprintf(stderr, "usage: acceptance --image IMAGE.img --work DIR [--fakeos fakeos.c] [--arch amd64|aarch64] arm-blank|arm-dtrace|blank|windows|toosmall|console|vt|brand|net|netfailover|debug|debugloop|rescue|all...\n");
     return 64;
   }
-  if (cases.size() == 1 && cases[0] == "all") cases = {"blank", "windows", "toosmall", "console", "vt", "net", "netfailover", "debug", "rescue"};
+  if (cases.size() == 1 && cases[0] == "all") cases = {"blank", "windows", "toosmall", "console", "vt", "brand", "net", "netfailover", "debug", "rescue"};
   if (image[0] != '/') image = std::string(getcwd(nullptr, 0)) + "/" + image;
   if (work[0] != '/') work = std::string(getcwd(nullptr, 0)) + "/" + work;
   if (fakeos[0] != '/') fakeos = std::string(getcwd(nullptr, 0)) + "/" + fakeos;
+  if (!kit.empty() && kit[0] != '/') kit = std::string(getcwd(nullptr, 0)) + "/" + kit;
+  if (dtrace_src[0] != '/') dtrace_src = std::string(getcwd(nullptr, 0)) + "/" + dtrace_src;
   must({"mkdir", "-p", work});
   g_log.open(work + "/acceptance.log", std::ios::app);
   bool all = true;
@@ -905,10 +1113,13 @@ int main(int argc, char **argv) {
     else if (c == "net") ok = run_net_case(image, work, false);
     else if (c == "netfailover") ok = run_net_case(image, work, true);
     else if (c == "vt") ok = run_vt_case(image, work);
+    else if (c == "brand") ok = run_brand_case(image, work);
+    else if (c == "ui") ok = run_ui_case(image, work);
     else if (c == "debugloop") ok = run_debug_case(image, work, fakeos, 12);
     else if (c == "rescue") ok = run_rescue_case(image, work);
     else if (c == "console") ok = run_console_case(image, work, fakeos);
     else if (c == "arm-blank") ok = run_arm_install_case(image, work);
+    else if (c == "arm-dtrace") ok = run_arm_dtrace_case(image, work, kit, dtrace_src);
     else { fprintf(stderr, "unknown case %s\n", c.c_str()); return 64; }
     say("CASE " + c + ": " + (ok ? "PASS" : "FAIL"));
     all = all && ok;

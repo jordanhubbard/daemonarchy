@@ -224,7 +224,15 @@ Farm::Farm(const Config& cfg, UtilFn util, ClockFn clock)
       return o == PoolGate::Out::Start ? 0 : o == PoolGate::Out::Defer ? 1 : 2;
     });
   }
+  {
+    char hn[256] = {0};
+    gethostname(hn, sizeof hn - 1);
+    bus_.set_node(hn);
+    bus_.set_hello(Json(Json::Obj{{"version", Json(std::string(kVersion))}, {"features", Json(Json::Arr{Json("events"), Json("events-sse")})}}));
+  }
   recover();
+  maint_ = std::thread([this] { maintenance(); });
+  state_size();   // first measurement
 }
 
 Farm::~Farm() { if (pool_gate_) pool_gate_->stop(); shutdown(); srcsync_.reset(); }
@@ -282,19 +290,34 @@ long long Farm::mem_estimate(const std::string& kind, long long declared) {
 }
 
 long long Farm::state_size() {
-  std::lock_guard<std::mutex> g(state_mu_);
-  if (mono() - state_at_ > 60) { state_bytes_ = tree_size(tasks_dir_); state_at_ = mono(); }
-  return state_bytes_;
+  if (mono() - state_at_.load() > cfg_.state_scan_interval) {   // stale: ask the maintenance thread, answer with what it last measured
+    { std::lock_guard<std::mutex> g(maint_mu_); scan_due_ = true; }
+    maint_cv_.notify_one();
+  }
+  return state_bytes_.load();
+}
+
+// Walks the store off every request path. Each pass publishes its result atomically; a stalled disk only makes the numbers stale.
+void Farm::maintenance() {
+  for (;;) {
+    bool scan, gc;
+    {
+      std::unique_lock<std::mutex> l(maint_mu_);
+      maint_cv_.wait_for(l, std::chrono::seconds(5), [this] { return halt_.load() || gc_due_ || scan_due_; });
+      if (halt_) return;
+      scan = scan_due_; gc = gc_due_;
+      scan_due_ = gc_due_ = false;
+    }
+    try {
+      if (scan) { long long n = tree_size(tasks_dir_); state_bytes_ = n; state_at_ = mono(); }
+      if (gc) collect();
+    } catch (const std::exception& e) { log_event("maintenance.error", Json(Json::Obj{{"error", std::string(e.what())}})); }
+  }
 }
 
 void Farm::save(const TaskPtr& t) {
   if (t->terminal()) {
-    if (account(t)) {   // the first time this task is seen finished: announce it to the clients waiting on GET /v1/events
-      std::lock_guard<std::mutex> eg(ev_mu_);
-      events_.push_back({++ev_seq_, t->id, t->state, t->client});
-      if (events_.size() > 4096) events_.pop_front();
-      ev_cv_.notify_all();
-    }
+    if (account(t)) publish_task("task.finished", t);   // the first time this task is seen finished
     if (pool_gate_) pool_gate_->finished(t);
   }
   std::lock_guard<std::mutex> g(save_mu_);  // saves come from request, scheduler and waiter threads
@@ -369,6 +392,12 @@ TaskPtr Farm::owned(const Client& c, const std::string& id) {
 
 Json Farm::public_view(const TaskPtr& t) {
   Json o = t->to_json(false);
+  if (t->state == "running") {   // how long since it last wrote anything: what tells a slow task from a silent one
+    struct stat st;
+    double last = stat((task_dir(t->id) + "/log").c_str(), &st) == 0 ? static_cast<double>(st.st_mtime) : t->started;
+    last = std::max(last, t->started);
+    if (last > 0) o["log_age_s"] = static_cast<long long>(std::max(0.0, static_cast<double>(::time(nullptr)) - last));
+  }
   if (!cfg_.artifact_base_url.empty() && t->terminal()) {
     std::string b = cfg_.artifact_base_url;
     while (!b.empty() && b.back() == '/') b.pop_back();
@@ -577,27 +606,61 @@ Json Farm::submit(const Client& c, const Json& body) {
   tasks_[t->id] = t;
   ++submitted_;
   log_event("task.submitted", Json(Json::Obj{{"task", t->id}, {"client", c.name}, {"kind", kind}, {"priority", t->priority}}));
+  publish_task("task.queued", t);
   pump();
   return public_view(t);
 }
 
-Json Farm::events(const Client& c, long long after, double wait_s, int limit) {
-  std::unique_lock<std::mutex> l(ev_mu_);
-  if (ev_epoch_.empty()) ev_epoch_ = std::to_string(static_cast<long long>(getpid())) + "-" + std::to_string(static_cast<long long>(time(nullptr)));
-  if (after >= 0 && wait_s > 0 && ev_seq_ <= after) ev_cv_.wait_for(l, std::chrono::duration<double>(std::min(wait_s, 60.0)), [&] { return ev_seq_ > after || halt_.load(); });
-  Json arr = Json::array();
-  if (after >= 0) {
-    for (const Ev& e : events_) {
-      if (e.seq <= after || (e.client != c.name && !c.admin())) continue;
-      if (static_cast<int>(arr.arr().size()) >= limit) break;
-      arr.push(Json(Json::Obj{{"seq", Json(e.seq)}, {"id", Json(e.id)}, {"state", Json(e.state)}}));
+void Farm::publish_task(const char* type, const TaskPtr& t) {
+  Json labels = Json::object();
+  for (const auto& kv : t->labels) labels[kv.first] = kv.second;
+  Json d = Json::object();
+  d["id"] = t->id; d["kind"] = t->kind; d["labels"] = labels; d["created"] = t->created;
+  std::string ty = type;
+  if (ty == "task.queued") {
+    d["state"] = "queued"; d["priority"] = static_cast<long long>(t->priority);
+    d["resources"] = Json(Json::Obj{{"cpu_seconds", Json(t->res.cpu_seconds)}, {"mem_bytes", Json(t->res.mem_bytes)}, {"disk_bytes", Json(t->res.disk_bytes)}, {"wall_seconds", Json(t->res.wall_seconds)}});
+  } else if (ty == "task.started") {
+    d["pid"] = static_cast<long long>(t->pid);
+  } else {
+    d["state"] = t->state; d["exit_code"] = static_cast<long long>(t->exit_code); d["error"] = t->error;
+    d["wall_seconds"] = t->started > 0 && t->finished >= t->started ? t->finished - t->started : 0.0;
+  }
+  bus_.publish(ty, t->client, d);
+}
+
+// Once a tick: a status sample every 10 s (and at once when the admission level changes), mesh membership changes.
+void Farm::publish_tick() {
+  double n = clock_();
+  std::string acc = sched_.accepting();
+  bool changed = !accepting_seen_.empty() && acc != accepting_seen_;
+  if (changed) bus_.publish("node.accepting", "", Json(Json::Obj{{"from", Json(accepting_seen_)}, {"to", Json(acc)}, {"utilization", util_().to_json()}}));
+  accepting_seen_ = acc;
+  if (changed || n - status_at_ >= 10) {
+    status_at_ = n;
+    Json st = status();
+    Json d = Json::object();
+    d["accepting"] = st.get("accepting"); d["draining"] = sched_.draining(); d["running"] = st.get("running"); d["max_running"] = st.get("max_running");
+    d["backlog"] = st.get("backlog"); d["utilization"] = st.get("utilization");
+    bus_.publish("node.status", "", d);
+  }
+  if (mesh_) {
+    Json ms = mesh_->members();
+    std::set<std::string> now;
+    for (const Json& m : ms.get("members").arr()) {
+      std::string name = m.get("name").str(), st = m.get("state").str();
+      now.insert(name);
+      auto it = member_seen_.find(name);
+      std::string from = it == member_seen_.end() ? "unknown" : it->second;
+      if (from != st) bus_.publish("mesh.member", "", Json(Json::Obj{{"name", Json(name)}, {"endpoint", Json(m.get("endpoint").str())}, {"from", Json(from)}, {"to", Json(st)}}));
+      member_seen_[name] = st;
+    }
+    for (auto it = member_seen_.begin(); it != member_seen_.end();) {
+      if (now.count(it->first)) { ++it; continue; }
+      bus_.publish("mesh.member", "", Json(Json::Obj{{"name", Json(it->first)}, {"endpoint", Json("")}, {"from", Json(it->second)}, {"to", Json("gone")}}));
+      it = member_seen_.erase(it);
     }
   }
-  Json o = Json::object();
-  o["events"] = arr;
-  o["last"] = ev_seq_;
-  o["epoch"] = ev_epoch_;
-  return o;
 }
 
 Json Farm::list(const Client& c, const std::string& state, const std::string& label, int limit) {
@@ -612,14 +675,23 @@ Json Farm::list(const Client& c, const std::string& state, const std::string& la
   if (!label.empty()) { lk = label.substr(0, colon); lv = colon == std::string::npos ? "" : label.substr(colon + 1); }
   Json arr = Json::array();
   std::lock_guard<std::recursive_mutex> g(mu_);
+  std::vector<TaskPtr> match;
+  long long active = 0;
   for (const auto& t : ts) {
     if (!state.empty() && t->state != state) continue;
     if (!label.empty()) { auto it = t->labels.find(lk); if (it == t->labels.end() || it->second != lv) continue; }
-    if (static_cast<int>(arr.arr().size()) >= limit) break;
+    if (!t->terminal()) active++;
+    match.push_back(t);
+  }
+  // Past the limit, every unfinished task is still listed, with the newest finished ones: what is running must never be what was cut.
+  long long finished_room = std::max(0LL, static_cast<long long>(limit) - active), finished_skip = static_cast<long long>(match.size()) - active - finished_room, omitted = 0;
+  for (const auto& t : match) {
+    if (t->terminal() && finished_skip > 0) { finished_skip--; omitted++; continue; }
     arr.push(public_view(t));
   }
   Json o = Json::object();
   o["tasks"] = arr;
+  o["omitted"] = omitted;
   return o;
 }
 
@@ -683,11 +755,13 @@ Json Farm::cancel(const Client& c, const std::string& id) {
 }
 
 void Farm::remove(const Client& c, const std::string& id) {
-  std::lock_guard<std::recursive_mutex> g(mu_);
-  auto t = owned(c, id);
-  if (!t->terminal()) throw ApiError{409, "conflict", "task is " + t->state + "; cancel it first"};
+  {
+    std::lock_guard<std::recursive_mutex> g(mu_);
+    auto t = owned(c, id);
+    if (!t->terminal()) throw ApiError{409, "conflict", "task is " + t->state + "; cancel it first"};
+    tasks_.erase(id);   // unreachable from here on; the (possibly slow) tree removal happens without the lock
+  }
   remove_tree(task_dir(id));
-  tasks_.erase(id);
 }
 
 Json Farm::heartbeat(const Client& c, const std::string& id) {
@@ -780,7 +854,7 @@ Json Farm::capabilities(const Client& c) {
   o["api_versions"] = Json(Json::Arr{Json(1)});
   Json feat = Json::array();
   for (const char* f : {"tasks", "priority", "backlog", "cancel", "artifacts", "logs", "idempotency-key", "leases", "drain", "metrics", "openapi",
-                        "readiness", "adopt-on-restart", "events"})
+                        "readiness", "adopt-on-restart", "events", "events-sse"})
     feat.push(f);
   if (mesh_) feat.push("mesh");
   feat.push("srcsync");   // POST /v1/srcsync/assemble, /v1/srcsync/gc, GET /v1/srcsync/jobs/<id>
@@ -801,6 +875,7 @@ Json Farm::capabilities(const Client& c) {
   uname(&u);
   o["os"] = u.sysname; o["os_release"] = u.release;
   o["arch"] = strcmp(u.machine, "arm64") == 0 ? "aarch64" : u.machine;
+  o["abi"] = (strcmp(u.machine, "x86_64") == 0 || strcmp(u.machine, "amd64") == 0) ? "amd64" : (strcmp(u.machine, "arm64") == 0 || strcmp(u.machine, "aarch64") == 0) ? "aarch64" : u.machine;   // the ABI names of the farm (--abis, the platforms)
   o["node"] = cfg_.node;
   auto lim = [](const Limits& L) {
     Json l = Json::object();
@@ -895,6 +970,7 @@ Json Farm::storage() {
 Json Farm::drain(bool on) {
   sched_.set_draining(on);
   log_event("drain", Json(Json::Obj{{"on", on}}));
+  bus_.publish("node.drain", "", Json(Json::Obj{{"draining", Json(on)}}));
   Json o = Json::object();
   o["draining"] = on; o["running"] = static_cast<long long>(sched_.running_count());
   return o;
@@ -1105,6 +1181,7 @@ void Farm::start_task(const TaskPtr& t) {
   rt->pid = pid;
   rt_[t->id] = rt;
   log_event("task.started", Json(Json::Obj{{"task", t->id}, {"pid", pid}}));
+  publish_task("task.started", t);
   spawn_waiter(t, rt);
 }
 
@@ -1156,25 +1233,30 @@ void Farm::waiter_inner(const TaskPtr& t, const std::shared_ptr<Runtime>& rt) {
     }
     if (done) break;
     double now = mono();
+    bool measure = false;
     {
-    std::lock_guard<std::recursive_mutex> g(mu_);
-    if (rt->kill_at > 0 && now >= rt->kill_at) { kill(-pid, SIGKILL); runner_->kill_all(t->id); rt->kill_at = now + 3600; }
-    if (!rt->stopping) {
-      if (now - t0 > static_cast<double>(lim.wall_seconds)) stop_task(t->id, "wall time limit exceeded", "failed");
-      else if (now - last_check >= cfg_.limit_check) {
-        last_check = now;
-        long long rss = group_rss(pid);
+      std::lock_guard<std::recursive_mutex> g(mu_);
+      if (rt->kill_at > 0 && now >= rt->kill_at) { kill(-pid, SIGKILL); runner_->kill_all(t->id); rt->kill_at = now + 3600; }
+      if (!rt->stopping) {
+        if (now - t0 > static_cast<double>(lim.wall_seconds)) stop_task(t->id, "wall time limit exceeded", "failed");
+        else if (now - last_check >= cfg_.limit_check) { last_check = now; measure = true; }
+      }
+    }
+    if (measure) {   // the measurements read the task's directory tree: never under mu_, a slow disk must not stall the API
+      long long rss = group_rss(pid);
+      struct stat st;
+      long long logsz = stat((d + "/log").c_str(), &st) == 0 ? st.st_size : 0;
+      long long disk = rss > lim.mem_bytes ? 0 : task_disk(d);
+      std::lock_guard<std::recursive_mutex> g(mu_);
+      if (!rt->stopping) {
         rt->rss_now = rss;
         rt->peak_rss = std::max(rt->peak_rss, rss);
         rt->usage = Json::object();
         rt->usage["rss_bytes"] = rss; rt->usage["wall_seconds"] = static_cast<long long>(now - t0);
-        struct stat st;
-        long long logsz = stat((d + "/log").c_str(), &st) == 0 ? st.st_size : 0;
         if (rss > lim.mem_bytes) stop_task(t->id, "memory limit exceeded", "failed");
-        else if (task_disk(d) > lim.disk_bytes) stop_task(t->id, "disk quota exceeded", "failed");
+        else if (disk > lim.disk_bytes) stop_task(t->id, "disk quota exceeded", "failed");
         else if (logsz > lim.log_bytes) stop_task(t->id, "output limit exceeded", "failed");
       }
-    }
     }
     usleep(50000);
   }
@@ -1185,6 +1267,7 @@ void Farm::waiter_inner(const TaskPtr& t, const std::shared_ptr<Runtime>& rt) {
   if (!have_status) { code = read_exit(d); if (code == -1000) code = -1000; }
   else if (WIFEXITED(status)) code = WEXITSTATUS(status);
   else code = -WTERMSIG(status);
+  const long long final_disk = have_status ? task_disk(d) : 0;   // before the lock: it walks the task's tree
   std::lock_guard<std::recursive_mutex> g(mu_);
   t->finished = clock_();
   t->exit_code = code >= 0 ? code : -1;
@@ -1193,7 +1276,7 @@ void Farm::waiter_inner(const TaskPtr& t, const std::shared_ptr<Runtime>& rt) {
     Json u = Json::object();
     u["cpu_user"] = ru.ru_utime.tv_sec + ru.ru_utime.tv_usec / 1e6; u["cpu_sys"] = ru.ru_stime.tv_sec + ru.ru_stime.tv_usec / 1e6;
     u["peak_rss_bytes"] = std::max(rt->peak_rss, static_cast<long long>(ru.ru_maxrss) * 1024);
-    u["maxrss_kb"] = static_cast<long long>(ru.ru_maxrss); u["wall_seconds"] = mono() - t0; u["disk_bytes"] = task_disk(d);
+    u["maxrss_kb"] = static_cast<long long>(ru.ru_maxrss); u["wall_seconds"] = mono() - t0; u["disk_bytes"] = final_disk;
     u["io_read_blocks"] = static_cast<long long>(ru.ru_inblock); u["io_write_blocks"] = static_cast<long long>(ru.ru_oublock);
     t->usage = u;
   }
@@ -1224,37 +1307,48 @@ void Farm::tick() {
   res_.sample();
   expire_leases();
   pump();
+  publish_tick();
   double n = clock_();
-  if (n - last_gc_ >= static_cast<double>(cfg_.gc_interval)) { last_gc_ = n; collect(); }
+  if (n - last_gc_ >= static_cast<double>(cfg_.gc_interval)) {   // the walk runs on the maintenance thread: the loop must keep ticking on a slow disk
+    last_gc_ = n;
+    { std::lock_guard<std::mutex> g(maint_mu_); gc_due_ = true; }
+    maint_cv_.notify_one();
+  }
 }
 
+// Task GC. Never holds mu_ across filesystem work: the candidates are snapshotted under it, sizes and directory checks are read without it, and a
+// victim is first made unreachable (erased from tasks_) under it, then its tree is removed without it.
 std::vector<std::string> Farm::collect() {
-  std::lock_guard<std::recursive_mutex> g(mu_);
-  std::vector<TaskPtr> done;
-  for (const auto& kv : tasks_) if (kv.second->terminal() && kv.second->finished > 0) done.push_back(kv.second);
-  std::sort(done.begin(), done.end(), [](const TaskPtr& a, const TaskPtr& b) { return a->finished < b->finished; });
+  std::lock_guard<std::mutex> gc_guard(gc_mu_);
+  std::vector<std::pair<double, std::string>> done;   // finished, id
+  {
+    std::lock_guard<std::recursive_mutex> g(mu_);
+    for (const auto& kv : tasks_) if (kv.second->terminal() && kv.second->finished > 0) done.emplace_back(kv.second->finished, kv.first);
+  }
+  std::sort(done.begin(), done.end());
   std::vector<std::string> removed;
-  auto rm = [&](const TaskPtr& t) {
-    std::string d = task_dir(t->id);
+  auto rm = [&](const std::string& id) {
+    std::string d = task_dir(id);
     struct stat st;
     char rp[4096];
     // only real directories farmd created: a task.json inside, no symlink on the way
     if (lstat(d.c_str(), &st) != 0 || !S_ISDIR(st.st_mode) || access((d + "/task.json").c_str(), F_OK) != 0 || !realpath(d.c_str(), rp) || d != rp) return false;
+    { std::lock_guard<std::recursive_mutex> g(mu_); tasks_.erase(id); }
     remove_tree(d);
     return true;
   };
   double n = clock_();
-  std::vector<TaskPtr> keep;
+  std::vector<std::pair<double, std::string>> keep;
   for (const auto& t : done) {
-    if (n - t->finished > static_cast<double>(cfg_.gc_max_age) && rm(t)) { removed.push_back(t->id); tasks_.erase(t->id); }
+    if (n - t.first > static_cast<double>(cfg_.gc_max_age) && rm(t.second)) removed.push_back(t.second);
     else keep.push_back(t);
   }
   long long total = 0;
   std::map<std::string, long long> sizes;
-  for (const auto& t : keep) { sizes[t->id] = tree_size(task_dir(t->id)); total += sizes[t->id]; }
+  for (const auto& t : keep) { sizes[t.second] = tree_size(task_dir(t.second)); total += sizes[t.second]; }
   for (const auto& t : keep) {
     if (total <= cfg_.gc_max_total) break;
-    if (rm(t)) { removed.push_back(t->id); total -= sizes[t->id]; tasks_.erase(t->id); }
+    if (rm(t.second)) { removed.push_back(t.second); total -= sizes[t.second]; }
   }
   return removed;
 }
@@ -1271,8 +1365,11 @@ void Farm::start_loop() {
 
 void Farm::shutdown() {
   if (halt_.exchange(true)) return;
-  { std::lock_guard<std::mutex> eg(ev_mu_); ev_cv_.notify_all(); }   // wake the GET /v1/events long-polls
+  bus_.shutdown();   // ends the event streams and long-polls
   if (loop_.joinable()) loop_.join();
+  { std::lock_guard<std::mutex> g(maint_mu_); }
+  maint_cv_.notify_all();
+  if (maint_.joinable()) maint_.join();
   if (cfg_.shutdown_tasks == "stop") {
     {
       std::lock_guard<std::recursive_mutex> g(mu_);

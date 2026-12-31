@@ -421,6 +421,27 @@ TEST(the_release_cleans_the_workers_before_and_after_and_reports_what_was_freed_
   CHECK_EQ(rm, 0);                                          // --no-gc leaves the disks alone
 }
 
+TEST(a_run_only_touches_the_workers_of_the_abis_it_builds) {
+  Rig g({"amd64", "aarch64"});                               // w1 is amd64, w2 is aarch64
+  std::set<std::string> touched;
+  g.env.farmd_fn = [&](const Worker&, const std::string&, const std::string& path, const std::string&) {
+    FarmdReply r; r.answered = true; r.status = 200; r.body = path.find("/v1/tasks") == 0 ? "{\"tasks\":[]}" : "{}"; return r;
+  };
+  g.env.rsh_fn = [&](const Worker& w, const std::string&, const std::string*) { touched.insert(w.name); ExecResult r; r.rc = 0; return r; };
+  std::string rep = g.td.path + "/r.json";
+  std::vector<std::string> v = {"--config", g.farm, "--abis", "amd64", "--poll", "0", "--progress-interval", "0", "--no-progress", "--no-graph", "--label", "rb", "--report", rep};
+  CHECK_EQ(rel::command(g.env, "world", v), 0);
+  CHECK(touched.count("w1") == 1);                           // the amd64 worker was cleaned, given the tree and used
+  CHECK(touched.count("w2") == 0);                           // the aarch64 worker was not touched at all: no gc, no sync
+  bool said = false;
+  for (const auto& m : g.env.messages) if (m.rfind("w2: not part of this run", 0) == 0) said = true;
+  CHECK(said);
+  touched.clear();
+  std::vector<std::string> all = {"--config", g.farm, "--poll", "0", "--progress-interval", "0", "--no-progress", "--no-graph", "--label", "rb", "--report", g.td.path + "/r2.json"};
+  CHECK_EQ(rel::command(g.env, "world", all), 0);
+  CHECK(touched.count("w1") == 1 && touched.count("w2") == 1);   // no --abis: every ABI of the farm, as before
+}
+
 TEST(a_failing_gc_never_keeps_a_worker_out_of_the_run) {
   Rig g;
   g.env.rsh_fn = [&](const Worker&, const std::string& s, const std::string*) {

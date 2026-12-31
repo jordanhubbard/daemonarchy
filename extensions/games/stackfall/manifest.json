@@ -1,0 +1,26 @@
+{
+  "api": "2.0",
+  "capabilities": [
+    "draw",
+    "input",
+    "audio"
+  ],
+  "description": "Falling blocks after the 1984 original: a bag of seven shapes, gravity table, ghost, hold and bevelled blocks.",
+  "entry": "game.lua",
+  "entry_sha256": "363b36ba6056425843b136329d86e4e1f3df67a6c33b686ef167bbf752c81b99",
+  "id": "stackfall",
+  "limits": {
+    "cpu_seconds": 1800,
+    "fps": 30,
+    "frame_ms": 250,
+    "memory_mb": 192
+  },
+  "min_size": [
+    60,
+    24
+  ],
+  "name": "Stackfall",
+  "schema": "daemonarchy/extension@1",
+  "type": "game",
+  "version": "2.0.0"
+}

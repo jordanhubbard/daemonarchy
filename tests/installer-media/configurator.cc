@@ -81,7 +81,7 @@ static std::string rendered(const std::string &raw) {
 static bool found(const std::string &t, const std::string &re, size_t from = 0) { return from <= t.size() && std::regex_search(t.begin() + from, t.end(), std::regex(re)); }
 
 // wait until `re` shows after `mark` in the console text; returns the new mark (end of text) or npos on timeout
-// Patterns are short: bsddialog wraps long text, and a wrapped line has border characters in the middle of it.
+// Patterns are short: the screens wrap long text at the screen's width, so a phrase can be split across two lines.
 static size_t wait_after(Machine &m, size_t mark, const std::string &re, double timeout, std::string *snippet = nullptr) {
   auto start = Clock::now(), end = start + std::chrono::milliseconds((long long)(timeout * 1000));
   while (Clock::now() < end && m.alive()) {
@@ -127,6 +127,7 @@ int main(int argc, char **argv) {
     };
     const std::string ENTER = "\r", DOWN = "\x1bOB";
     if (mode == "interview") {
+      step("welcome", "Press Enter to begin", ENTER);
       step("profile", "Using Daemonarchy Base|Daemonarchy Base", ENTER);
       step("unsigned notice", "NOT SIGNED", ENTER);
       step("keyboard", "Keyboard layout", DOWN + DOWN + DOWN + DOWN + DOWN + ENTER);   // five down from English (US); the choice is read back from the saved answers

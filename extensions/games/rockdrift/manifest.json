@@ -7,20 +7,20 @@
   ],
   "description": "An asteroid field: a drifting ship, rocks that split and a screen that wraps.",
   "entry": "game.lua",
-  "entry_sha256": "eb3fabda006a53875761bba404a29e57930dbba34c7766452f85b81133e1a024",
+  "entry_sha256": "d46e115110c04d73625016da9c287c8762cb0231996895a0b097da2907726c5d",
   "id": "rockdrift",
   "limits": {
     "cpu_seconds": 1800,
-    "fps": 20,
+    "fps": 30,
     "frame_ms": 250,
     "memory_mb": 192
   },
   "min_size": [
-    58,
+    60,
     24
   ],
   "name": "Rockdrift",
   "schema": "daemonarchy/extension@1",
   "type": "game",
-  "version": "1.0.0"
+  "version": "2.0.0"
 }

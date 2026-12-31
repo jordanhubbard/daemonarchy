@@ -60,9 +60,16 @@ void summarize(Json* run);
 std::string default_progress_dir();
 
 // The writer the driver holds. Every change rewrites the files whole (rename), so a reader never sees half a snapshot; a failed write is ignored.
+// The body `POST /v1/builds/RUN_ID` of the farmd-fleet service takes for this snapshot (docs/fleet-ui-and-metrics.md): state, per-ABI totals summed over the
+// manifest rows, and the failed roots. Pure; the driver publishes it with Progress::set_fleet.
+Json fleet_body(const Json& snapshot);
+
 class Progress {
  public:
   Progress() = default;
+  // Also publish every snapshot to the fleet service at `url` (best effort, at most one request in flight and one every few seconds, never blocking the run).
+  // `token_file` (optional) holds the bearer token the service wants for publishing. Empty url: off.
+  void set_fleet(const std::string& url, const std::string& token_file);
   // `paths` are the files to write; empty disables the writer. `base` carries run_id, command, commit, ...
   void open(std::vector<std::string> paths, Json base);
   bool enabled() const { return !paths_.empty(); }
@@ -74,6 +81,8 @@ class Progress {
   mutable std::mutex mu_;
   std::vector<std::string> paths_;
   Json j_ = Json::object();
+  std::string fleet_url_, fleet_token_file_, fleet_stage_;
+  double fleet_last_ = 0;
 };
 
 // ---- reading ------------------------------------------------------------------------------------------------------------------------------

@@ -53,6 +53,8 @@ struct MeshConfig {
   bool mdns = false;                           // also find peers by browsing _farmd._tcp (uses the top-level mdns group and port)
   double mdns_interval = 10;
   double interval = 1.0, suspect_after = 5.0, dead_after = 15.0;
+  double forget_after = 21600, dead_probe = 5;   // see MeshOptions
+  int probe_timeout = 3;
   int replicas = 2;
 };
 
@@ -60,12 +62,14 @@ struct Config {
   std::string node = "node", listen = "127.0.0.1:7391", unix_socket, state_dir, tokens_file, shared_token_file;
   std::string tls_cert, tls_key, tls_client_ca, run_as, unix_socket_group, kinds_dir, env_path = "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin";
   std::string shutdown_tasks = "keep", artifact_base_url;
+  double shutdown_deadline = 30;   // seconds farmd may take to stop on SIGTERM before it exits anyway (0: no limit); tasks are kept (shutdown_tasks)
   bool enforce_auth = false, require_tls = false, allow_shell = false, log_json = true;
   SchedConfig sched;
   std::vector<std::string> metrics{"cpu", "mem", "disk", "io"};
   Limits max, def;
   long long max_inputs_bytes = 1 << 20, lease_max_seconds = 86400;
   long long gc_max_age = 3 * 86400, gc_max_total = 32LL << 30, gc_interval = 300;
+  double state_scan_interval = 60.0;   // seconds between measurements of the task store (done off the request path)
   int unix_socket_mode = 0600;   // 0600, or 0660 with unix_socket_group
   double tick = 0.5, kill_grace = 5.0, limit_check = 1.0;
   std::map<std::string, Kind> kinds;

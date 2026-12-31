@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <chrono>
 #include <memory>
 #include <thread>
@@ -25,9 +26,9 @@ std::string read_tok(const std::string& path) {
   return s;
 }
 FarmClient client_for(const WorkerEntry& w) { return FarmClient(w.endpoint, read_tok(w.token_file), 5); }
-const WorkerEntry* find(const Fleet& f, const std::string& n) {
-  for (const auto& w : f.workers()) if (w.name == n) return &w;
-  return nullptr;
+std::optional<WorkerEntry> find(const Fleet& f, const std::string& n) {   // a copy: the fleet's list may change under a dynamic registry
+  for (const auto& w : f.workers()) if (w.name == n) return w;
+  return std::nullopt;
 }
 }  // namespace
 
@@ -44,11 +45,11 @@ JobResult run_job_with_retries(const Fleet& fleet, const PlaceOptions& place, co
     // ---- place and submit attempt n
     Attempt at;
     at.n = n;
-    const WorkerEntry* w = nullptr;
+    std::optional<WorkerEntry> w;
     FarmClient* cl = nullptr;
     std::unique_ptr<FarmClient> holder;
     if (n == opt.resume_n && !opt.resume_worker.empty()) {          // a new owner re-attaches to the attempt the old owner placed
-      if (const WorkerEntry* rw = find(fleet, opt.resume_worker)) {
+      if (auto rw = find(fleet, opt.resume_worker)) {
         holder.reset(new FarmClient(client_for(*rw)));
         w = rw; cl = holder.get(); at.worker = rw->name; at.id = opt.resume_id;
       }
@@ -58,8 +59,10 @@ JobResult run_job_with_retries(const Fleet& fleet, const PlaceOptions& place, co
       auto ranked = rank_workers(fleet.snapshot(2), place, &skipped);
       std::string why;
       for (const auto& s : skipped) why += (why.empty() ? "" : "; ") + s;
+      size_t too_large = 0, too_large_msg_n = 0;
+      std::string too_large_msg;
       for (const auto& c : ranked) {
-        const WorkerEntry* cand = find(fleet, c.name);
+        auto cand = find(fleet, c.name);
         if (!cand) continue;
         Json s = spec;
         Json labels = spec.get("labels").is_object() ? spec.get("labels") : Json::object();
@@ -70,10 +73,21 @@ JobResult run_job_with_retries(const Fleet& fleet, const PlaceOptions& place, co
         holder.reset(new FarmClient(client_for(*cand)));
         Reply r = holder->submit(s, key + "-a" + std::to_string(n));
         if (r.ok()) { w = cand; cl = holder.get(); at.worker = cand->name; at.id = r.body.get("id").str(); break; }
+        // The task is above this worker's own ceiling (its config's limits): that is about this worker, not the job. Another worker may take it.
+        if (r.status == 422 && r.body.get("error").str() == "exceeds_capacity") {
+          ++too_large;
+          if (too_large_msg_n++ == 0) too_large_msg = r.body.get("message").str();
+          why += (why.empty() ? "" : "; ") + cand->name + ": too large (" + r.body.get("message").str() + ")";
+          continue;
+        }
         if (!(r.unreachable() || r.back_pressure())) { res.state = "refused"; res.reason = r.body.get("error").str("refused") + ": " + r.body.get("message").str(); res.attempts.push_back(at); return res; }
         why += (why.empty() ? "" : "; ") + cand->name + ": " + (r.unreachable() ? "unreachable" : "busy");
       }
       if (w) break;
+      // Every worker that could be asked said the job is too large for it, and none was skipped for a reason that may pass: no wait will help.
+      if (!ranked.empty() && too_large == ranked.size() && skipped.empty()) {
+        res.state = "refused"; res.reason = "exceeds_capacity: " + too_large_msg + " (on every eligible worker)"; return res;
+      }
       if (waiting_since == 0) waiting_since = now();
       if (!place.arch.empty()) why += (why.empty() ? "" : " ") + std::string("[needs arch=") + normalize_arch(place.arch) + "]";
       say("waiting for an eligible worker: " + (why.empty() ? std::string("none registered") : why));

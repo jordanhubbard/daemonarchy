@@ -2,13 +2,17 @@
 // The mesh on real nodes over loopback: membership from one seed, failure detection with no coordinator, a job that survives its owner
 // dying, an owner that stays owner while alive, an old owner that steps down after a partition heals, and recovery from a checkpoint
 // directory when every node that held the job is gone.
+#include <netinet/in.h>
+#include <sys/socket.h>
 #include <unistd.h>
 
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 
 #include <chrono>
 #include <fstream>
+#include <future>
 #include <memory>
 #include <thread>
 
@@ -18,6 +22,7 @@
 #include "client.hpp"
 #include "fake_s3.hpp"
 #include "http.hpp"
+#include "job_client.hpp"
 #include "mdns.hpp"
 #include "mesh.hpp"
 #include "testutil.hpp"
@@ -36,7 +41,7 @@ struct Node {
   std::string url;
   int port = 0;
   Node(const std::string& n, const std::vector<std::string>& seeds, const std::string& checkpoint = "", const std::string& state = "",
-       std::shared_ptr<CheckpointSink> sink = nullptr, const MdnsOptions* mdns = nullptr, const std::string& src_dir = "") : name(n) {
+       std::shared_ptr<CheckpointSink> sink = nullptr, const MdnsOptions* mdns = nullptr, const std::string& src_dir = "", double forget_after = 21600, int probe_timeout = 1) : name(n) {
     farm.reset(new Farm(make_cfg((state.empty() ? td.path : state) + "/s")));
     farm->set_auth_open(true);
     farm->start_loop();
@@ -44,7 +49,7 @@ struct Node {
     url = "http://127.0.0.1:" + std::to_string(port);
     mo.self = n; mo.endpoint = url; mo.state_dir = (state.empty() ? td.path : state) + "/s"; mo.checkpoint_dir = checkpoint; mo.sink = sink; mo.seeds = seeds; mo.src_dir = src_dir;
     if (mdns) { mo.mdns = true; mo.mdns_opt = *mdns; mo.mdns_interval = 0.3; }
-    mo.interval = 0.1; mo.suspect_after = 0.4; mo.dead_after = 0.9; mo.replicas = 2;
+    mo.interval = 0.1; mo.suspect_after = 0.4; mo.dead_after = 0.9; mo.replicas = 2; mo.forget_after = forget_after; mo.dead_probe = 0.2; mo.probe_timeout = probe_timeout;
     mesh.reset(new Mesh(mo));
     farm->set_mesh(mesh.get());
     mesh->start();
@@ -322,6 +327,178 @@ TEST(an_object_store_outage_does_not_stop_jobs_and_the_ledger_catches_up) {
   Json stored;
   CHECK(Json::parse(bodies[0], &stored, &err));
   CHECK_EQ(stored.get("state").str(), std::string("succeeded"));   // the final state, not an intermediate one
+}
+
+// ---- registry staleness (docs/roadmap/farm-registry-rcca-20261228.md)
+
+namespace {
+// A TCP port that accepts connections (the kernel queues them) and never answers: an advertised address that is up but wedged, or a firewall
+// that swallows the reply. Calls to it end only by their own timeout.
+struct SilentPort {
+  int fd = -1, port = 0;
+  SilentPort() {
+    fd = socket(AF_INET, SOCK_STREAM, 0);
+    struct sockaddr_in a;
+    memset(&a, 0, sizeof a);
+    a.sin_family = AF_INET; a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    bind(fd, reinterpret_cast<struct sockaddr*>(&a), sizeof a);
+    listen(fd, 128);
+    socklen_t l = sizeof a;
+    getsockname(fd, reinterpret_cast<struct sockaddr*>(&a), &l);
+    port = ntohs(a.sin_port);
+  }
+  ~SilentPort() { if (fd >= 0) close(fd); }
+  std::string url() const { return "http://127.0.0.1:" + std::to_string(port); }
+};
+long long self_of(Node& n, const char* field) { Json ms = n.get("/v1/mesh/members"); for (const auto& m : ms.get("members").arr()) if (m.get("name").str() == n.name) return m.get(field).as_int(); return -1; }
+long long self_hb(Node& n) { return self_of(n, "hb"); }
+}  // namespace
+
+TEST(a_peer_that_never_answers_does_not_stall_the_heartbeat) {
+  // Before: a gossip round waited for its slowest call, so one wedged peer stretched the heartbeat from 1 s to the call's timeout and every
+  // other node, with dead_after 15 s, saw this one flap between alive and dead (the 2026-12-28 fleet: ~90 s per tick against an unreachable
+  // address, 1 heartbeat per 90 s).
+  SilentPort silent;
+  Node a("alpha", {silent.url()}, "", "", nullptr, nullptr, "", 21600, 2);    // each call to the silent peer takes 2 s
+  Node b("beta", {a.url});
+  CHECK(wait_for([&] { return a.state_of("beta") == "alive"; }));
+  long long h0 = self_hb(a);
+  std::this_thread::sleep_for(std::chrono::milliseconds(1500));
+  CHECK(self_hb(a) - h0 >= 8);                                              // ~0.1 s per heartbeat, whatever the silent peer does
+  CHECK_EQ(b.state_of("alpha"), std::string("alive"));
+}
+
+TEST(a_peer_that_looks_dead_is_probed_and_alive_the_moment_it_answers) {
+  Node a("alpha", {});
+  Node b("beta", {a.url});
+  CHECK(wait_for([&] { return a.state_of("beta") == "alive"; }));
+  b.partition();
+  CHECK(wait_for([&] { return a.state_of("beta") == "dead"; }));
+  std::this_thread::sleep_for(std::chrono::milliseconds(1500));             // dead for a good while: dead is not terminal
+  b.heal();
+  CHECK(wait_for([&] { return a.state_of("beta") == "alive"; }, 5));
+}
+
+TEST(a_node_whose_peers_hold_a_newer_incarnation_of_it_outbids_it) {
+  // The node restarted with its clock behind its last run: peers hold inc N for it and would ignore its inc < N forever.
+  Node a("alpha", {});
+  long long mine = self_of(a, "inc");
+  Json peer = Json(Json::Obj{{"name", Json("alpha")}, {"endpoint", Json(a.url)}, {"inc", Json(mine + 5000000)}, {"hb", Json(3)}});
+  Json body = Json(Json::Obj{{"from", Json(Json::Obj{{"name", Json("zeta")}, {"endpoint", Json("http://127.0.0.1:9")}, {"inc", Json(1)}, {"hb", Json(1)}})},
+                             {"members", Json(Json::Arr{peer})}, {"jobs", Json::array()}});
+  a.post("/v1/mesh/gossip", body);
+  long long after = self_of(a, "inc");
+  CHECK(after > mine + 5000000);
+  CHECK(a.farm->metrics().find("farmd_mesh_refuted_total 1") != std::string::npos);
+}
+
+TEST(the_incarnation_never_goes_back_across_a_restart_even_when_the_clock_does) {
+  TmpDir td;
+  std::string state = td.path + "/st";
+  mkdir(state.c_str(), 0755);
+  mkdir((state + "/s").c_str(), 0755);
+  mkdir((state + "/s/mesh").c_str(), 0755);
+  long long future = static_cast<long long>(std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count() * 1000) + 3600000LL * 24;
+  { std::ofstream f(state + "/s/mesh/incarnation"); f << future; }          // the previous run, by a clock that is now behind
+  Node a("alpha", {}, "", state);
+  long long inc = self_of(a, "inc");
+  CHECK(inc > future);
+}
+
+TEST(a_long_dead_peer_is_forgotten_and_a_new_incarnation_of_it_is_taken_back) {
+  Node a("alpha", {});
+  std::unique_ptr<Node> b(new Node("beta", {a.url}));
+  CHECK(wait_for([&] { return a.state_of("beta") == "alive"; }));
+  std::string old_url = b->url;
+  b->die();
+  b.reset();
+  CHECK(wait_for([&] { return a.state_of("beta") == "dead"; }));
+  // alpha forgets after 21600 s by default; here the node is built with a short forget_after
+  Node c("gamma", {a.url});
+  Node f("forgetful", {c.url}, "", "", nullptr, nullptr, "", 1.0);
+  CHECK(wait_for([&] { return f.state_of("beta") == "dead" || f.state_of("beta") == "unknown"; }));
+  CHECK(wait_for([&] { return f.state_of("beta") == "unknown"; }, 8));      // dropped from the table...
+  for (int i = 0; i < 30; ++i) {                                             // ...and the old word about it, still gossiped by others, never makes it alive again
+    CHECK(f.state_of("beta") != "alive");
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+  }
+  Node b2("beta", {a.url});                                                 // it returns: new process, new incarnation, new endpoint
+  CHECK(wait_for([&] { return f.state_of("beta") == "alive"; }, 8));
+  CHECK(f.farm->metrics().find("farmd_mesh_forgotten_total 0") == std::string::npos);
+}
+
+namespace {
+struct DownSink : CheckpointSink {
+  bool put(const std::string&, long long, const std::string&, std::string* err) override { *err = "store down"; return false; }
+  bool load(std::vector<std::string>*, std::string*) override { return true; }
+};
+}  // namespace
+
+TEST(stopping_the_mesh_returns_while_the_object_store_is_down) {
+  // Regression guard for the SIGTERM wedge hunt (docs/roadmap/farm-registry-rcca-20261228.md): a dead store, with a record queued, must not hold
+  // Mesh::stop() (the writer gives up on a failed record when it is stopping).
+  TmpDir shared;
+  Node a("alpha", {}, "", "", std::make_shared<DownSink>());
+  a.post("/v1/mesh/jobs", sh_job("true", "stopjob"));
+  CHECK(wait_for([&] { return job_state(a, "stopjob") == "succeeded"; }, 20));
+  CHECK(!a.mesh->flush_checkpoints(0.2));
+  auto fut = std::async(std::launch::async, [&] { a.mesh->stop(); });
+  CHECK(fut.wait_for(std::chrono::seconds(15)) == std::future_status::ready);
+}
+
+
+TEST(job_keys_and_task_ids_are_told_apart_and_states_map_to_exits) {
+  CHECK(looks_like_task_id("1798682062-746fb8bd"));
+  CHECK(!looks_like_task_id("job-1798689596-d1185257"));
+  CHECK(!looks_like_task_id("LINUX-linux64-amd64-r3"));
+  CHECK(!looks_like_task_id("1798682062-"));
+  CHECK(!looks_like_task_id("-746fb8bd"));
+  CHECK(!looks_like_task_id("17986a-746f"));
+  CHECK_EQ(job_exit("succeeded"), 0);
+  CHECK_EQ(job_exit("cancelled"), 130);
+  CHECK_EQ(job_exit("retries-exhausted"), 6);
+  CHECK_EQ(job_exit("refused"), 6);
+  CHECK(job_terminal("gave-up") && job_terminal("succeeded") && !job_terminal("running"));
+}
+
+TEST(a_client_submits_waits_and_reads_the_log_of_a_durable_job_by_its_key) {
+  Node a("alpha", {});
+  Node b("beta", {a.url});
+  CHECK(wait_for([&] { return a.state_of("beta") == "alive" && b.state_of("alpha") == "alive"; }));
+  DurableJobs dj{FarmClient(a.url, "", 5)};
+  CHECK(dj.available());
+  Json spec = Json(Json::Obj{{"kind", Json("sh")}, {"args", Json(Json::Arr{Json("echo from-the-job")})}});
+  Reply r = dj.submit(spec, "dj1", 2, "");
+  CHECK(r.ok());
+  CHECK_EQ(dj.wait("dj1", "test", true, 0.2, 30), 0);
+  Reply jr = dj.job("dj1");
+  CHECK(jr.ok());
+  CHECK_EQ(jr.body.get("record").get("state").str(), std::string("succeeded"));
+  long long skipped = 0;
+  Reply lg = dj.logs("dj1", false, &skipped);     // from whichever worker ran the attempt
+  CHECK(lg.ok());
+  CHECK(lg.raw.find("from-the-job") != std::string::npos);
+  CHECK_EQ(dj.wait("no-such-job", "test", true, 0.2, 5), static_cast<int>(kJobNotFound));
+  Json fail = Json(Json::Obj{{"kind", Json("sh")}, {"args", Json(Json::Arr{Json("exit 3")})}});
+  CHECK(dj.submit(fail, "dj2", 2, "").ok());
+  CHECK_EQ(dj.wait("dj2", "test", true, 0.2, 30), static_cast<int>(kJobFailed));   // a program that fails is a result, not retried
+}
+
+TEST(a_client_still_gets_the_end_of_a_job_after_the_node_it_submitted_through_dies) {
+  Node a("alpha", {});
+  Node b("beta", {a.url});
+  Node c("gamma", {a.url});
+  CHECK(wait_for([&] { return a.state_of("beta") == "alive" && a.state_of("gamma") == "alive" && b.state_of("gamma") == "alive"; }));
+  TmpDir shared;
+  std::string marker = shared.path + "/m";
+  DurableJobs dj{FarmClient(a.url, "", 5)};
+  CHECK(dj.available());                           // learns beta and gamma while alpha is up
+  Json spec = Json(Json::Obj{{"kind", Json("sh")}, {"args", Json(Json::Arr{Json("echo start >> " + marker + "; sleep 3; echo end >> " + marker)})}});
+  CHECK(dj.submit(spec, "dj3", 3, "").ok());
+  CHECK(wait_for([&] { return count_lines(marker, "start") >= 1; }));
+  a.die();                                         // the node the client talks to, and the job's owner, is gone
+  CHECK_EQ(dj.wait("dj3", "test", true, 0.3, 60), 0);   // the client asks the other members; a survivor took the job over and finished it
+  CHECK_EQ(count_lines(marker, "end"), 1);
 }
 
 TEST_MAIN()
