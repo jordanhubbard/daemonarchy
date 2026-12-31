@@ -22,6 +22,7 @@
 #include "client.hpp"
 #include "fake_s3.hpp"
 #include "http.hpp"
+#include "job_client.hpp"
 #include "mdns.hpp"
 #include "mesh.hpp"
 #include "testutil.hpp"
@@ -445,6 +446,59 @@ TEST(stopping_the_mesh_returns_while_the_object_store_is_down) {
   CHECK(fut.wait_for(std::chrono::seconds(15)) == std::future_status::ready);
 }
 
+
+TEST(job_keys_and_task_ids_are_told_apart_and_states_map_to_exits) {
+  CHECK(looks_like_task_id("1798682062-746fb8bd"));
+  CHECK(!looks_like_task_id("job-1798689596-d1185257"));
+  CHECK(!looks_like_task_id("LINUX-linux64-amd64-r3"));
+  CHECK(!looks_like_task_id("1798682062-"));
+  CHECK(!looks_like_task_id("-746fb8bd"));
+  CHECK(!looks_like_task_id("17986a-746f"));
+  CHECK_EQ(job_exit("succeeded"), 0);
+  CHECK_EQ(job_exit("cancelled"), 130);
+  CHECK_EQ(job_exit("retries-exhausted"), 6);
+  CHECK_EQ(job_exit("refused"), 6);
+  CHECK(job_terminal("gave-up") && job_terminal("succeeded") && !job_terminal("running"));
+}
+
+TEST(a_client_submits_waits_and_reads_the_log_of_a_durable_job_by_its_key) {
+  Node a("alpha", {});
+  Node b("beta", {a.url});
+  CHECK(wait_for([&] { return a.state_of("beta") == "alive" && b.state_of("alpha") == "alive"; }));
+  DurableJobs dj{FarmClient(a.url, "", 5)};
+  CHECK(dj.available());
+  Json spec = Json(Json::Obj{{"kind", Json("sh")}, {"args", Json(Json::Arr{Json("echo from-the-job")})}});
+  Reply r = dj.submit(spec, "dj1", 2, "");
+  CHECK(r.ok());
+  CHECK_EQ(dj.wait("dj1", "test", true, 0.2, 30), 0);
+  Reply jr = dj.job("dj1");
+  CHECK(jr.ok());
+  CHECK_EQ(jr.body.get("record").get("state").str(), std::string("succeeded"));
+  Reply lg = dj.logs("dj1");                      // from whichever worker ran the attempt
+  CHECK(lg.ok());
+  CHECK(lg.raw.find("from-the-job") != std::string::npos);
+  CHECK_EQ(dj.wait("no-such-job", "test", true, 0.2, 5), static_cast<int>(kJobNotFound));
+  Json fail = Json(Json::Obj{{"kind", Json("sh")}, {"args", Json(Json::Arr{Json("exit 3")})}});
+  CHECK(dj.submit(fail, "dj2", 2, "").ok());
+  CHECK_EQ(dj.wait("dj2", "test", true, 0.2, 30), static_cast<int>(kJobFailed));   // a program that fails is a result, not retried
+}
+
+TEST(a_client_still_gets_the_end_of_a_job_after_the_node_it_submitted_through_dies) {
+  Node a("alpha", {});
+  Node b("beta", {a.url});
+  Node c("gamma", {a.url});
+  CHECK(wait_for([&] { return a.state_of("beta") == "alive" && a.state_of("gamma") == "alive" && b.state_of("gamma") == "alive"; }));
+  TmpDir shared;
+  std::string marker = shared.path + "/m";
+  DurableJobs dj{FarmClient(a.url, "", 5)};
+  CHECK(dj.available());                           // learns beta and gamma while alpha is up
+  Json spec = Json(Json::Obj{{"kind", Json("sh")}, {"args", Json(Json::Arr{Json("echo start >> " + marker + "; sleep 3; echo end >> " + marker)})}});
+  CHECK(dj.submit(spec, "dj3", 3, "").ok());
+  CHECK(wait_for([&] { return count_lines(marker, "start") >= 1; }));
+  a.die();                                         // the node the client talks to, and the job's owner, is gone
+  CHECK_EQ(dj.wait("dj3", "test", true, 0.3, 60), 0);   // the client asks the other members; a survivor took the job over and finished it
+  CHECK_EQ(count_lines(marker, "end"), 1);
+}
 
 TEST_MAIN()
 
