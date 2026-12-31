@@ -27,6 +27,7 @@ std::vector<Component> parse(const std::string& text, bool every) {
     std::istringstream f(line);
     std::string kind, word, label;
     if (!(f >> kind >> word >> label) || word != "rule" || label.rfind("//", 0) != 0) continue;
+    if (label.rfind("//.", 0) == 0) continue;   // hidden directories hold other checkouts (git worktrees), not components of this one
     // a program of the collection is a component too (//pkgs/core/cat:cat); test programs and build tools elsewhere are not
     const bool program = kind == "cc_binary" && (label.rfind("//pkgs/", 0) == 0 || label.rfind("//system/", 0) == 0) && label.find("/tests/") == std::string::npos &&
                          !(label.size() > 5 && label.compare(label.size() - 5, 5, "_test") == 0);
