@@ -359,6 +359,23 @@ void GraphFeed::abandon(const std::string& abi, const std::string& why) {
   if (it != sched.end()) it->second->block_all(why);
 }
 
+std::function<bool(const std::string&, const std::vector<std::string>&, std::set<std::string>*)> closure_shards_fn(std::map<std::string, ClosureShards> by_abi, ClosureShards any) {
+  auto a = std::make_shared<std::map<std::string, ClosureShards>>(std::move(by_abi));
+  auto u = std::make_shared<ClosureShards>(std::move(any));
+  return [a, u](const std::string& abi, const std::vector<std::string>& labels, std::set<std::string>* out) {
+    auto it = a->find(abi);
+    const ClosureShards& m = it != a->end() ? it->second : *u;
+    std::set<std::string> got;
+    for (const auto& l : labels) {
+      auto f = m.find(l);
+      if (f == m.end()) return false;   // a label the query did not know: the whole tree
+      got.insert(f->second.begin(), f->second.end());
+    }
+    out->insert(got.begin(), got.end());
+    return true;
+  };
+}
+
 }  // namespace release
 }  // namespace drv
 }  // namespace farmd

@@ -934,6 +934,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
       for (const auto& abi : abis_in) {
         env.log("graph: reading the dependency graph of " + abi + " (bazel cquery under its platform on " + std::string(query_worker(cfg) ? query_worker(cfg)->name : "?") + "; cached per commit and ABI)");
         GraphResult x;
+        if (cfg.lazy_shards) x.shard_map = std::make_shared<const srcsync::ShardMap>(cfg.manifest);   // each chunk is given the shards of its closure in THIS ABI's graph
         if (!acquire_graph(env, cfg, prof, commit, wanted_abi[abi], !report_resume, &x, &gerr, abi)) { have = false; break; }
         g.edges += x.edges;
         g.seconds += x.seconds;
@@ -947,22 +948,16 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     } else {
       const Worker* qw = query_worker(cfg);
       env.log("graph: reading the dependency graph (one bazel query on " + std::string(qw ? qw->name : "?") + ", the worker with the most memory; cached per commit)");
-      if (cfg.lazy_shards && !report_resume) g.shard_map = std::make_shared<const srcsync::ShardMap>(cfg.manifest);
+      if (cfg.lazy_shards) g.shard_map = std::make_shared<const srcsync::ShardMap>(cfg.manifest);
       have = acquire_graph(env, cfg, prof, commit, wanted_all, !report_resume, &g, &gerr);
     }
     if (!have && list_graph) return fail("the dependency graph could not be had: " + gerr);   // a dry mode never builds
     if (!have) { env.log("graph: " + gerr + "; building the flat list in chunks instead"); gfeed.reset(); }
     else {
-      if (cfg.lazy_shards && !g.shards.empty()) {
-        auto pk = std::make_shared<std::map<std::string, std::set<std::string>>>(g.shards);
-        closure_fn = [pk](const std::string&, const std::vector<std::string>& labels, std::set<std::string>* out) {
-          for (const auto& l : labels) {
-            auto it = pk->find(l);
-            if (it == pk->end()) return false;   // a label the query did not know: the whole tree
-            out->insert(it->second.begin(), it->second.end());
-          }
-          return true;
-        };
+      if (cfg.lazy_shards) {
+        std::map<std::string, ClosureShards> by_abi;
+        for (const auto& kv : gabi) if (!kv.second.shards.empty()) by_abi[kv.first] = kv.second.shards;   // --abi-graph: the closures of each ABI's own graph
+        if (!g.shards.empty() || !by_abi.empty()) closure_fn = closure_shards_fn(std::move(by_abi), g.shards);
       }
       env.log(g.from_cache ? fmt("graph: %zu nodes, %zu edges, from the cache or file", g.deps.size(), g.edges)
                            : fmt("graph: %zu nodes, %zu edges, queried in %.0f s on %s", g.deps.size(), g.edges, g.seconds, g.worker.c_str()));
