@@ -23,6 +23,7 @@
 #include <sstream>
 
 #include "client.hpp"
+#include "steps.hpp"
 #include "job_client.hpp"
 #include "config_file.hpp"
 #include "cache_tools.hpp"
@@ -490,6 +491,19 @@ int main(int argc, char** argv) {
   if (argc >= 2 && (!strcmp(argv[1], "farm") || !strcmp(argv[1], "fanout") || !strcmp(argv[1], "scrape")))
     return farm_driver_main(argv[1], std::vector<std::string>(argv + 2, argv + argc));
   // The release engineer's builds (release_build.cpp): `farmctl build world|ports|release`, and `farmctl world|ports|release`.
+  // `farmctl build [-v] //label... [bazel flags]`: a component, built on this host, with its steps shown (steps.cpp).
+  if (argc >= 3 && !strcmp(argv[1], "build")) {
+    std::vector<std::string> labels, flags;
+    bool verbose = false;
+    for (int i = 2; i < argc; i++) {
+      const std::string a = argv[i];
+      if (a == "-v" || a == "--verbose") verbose = true;
+      else if (a.rfind("//", 0) == 0 || a.rfind("@", 0) == 0) labels.push_back(a);
+      else flags.push_back(a);
+    }
+    const std::string first = argv[2];
+    if (!labels.empty() && first != "world" && first != "ports" && first != "release" && first != "everything-manifest") return farmd::steps::local_build(labels, flags, verbose);
+  }
   if (argc >= 3 && !strcmp(argv[1], "build"))
     return farmd::drv::release::entry(argv[2], std::vector<std::string>(argv + 3, argv + argc));
   if (argc >= 2 && (!strcmp(argv[1], "world") || !strcmp(argv[1], "ports") || !strcmp(argv[1], "release")))

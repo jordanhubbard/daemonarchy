@@ -266,6 +266,8 @@ std::string first_error(const std::string& log);
 std::set<std::string> built_targets(const std::string& events, long long* consumed);
 // Where a chunk's script writes its build events, under the worker's run directory.
 std::string events_path(const std::string& rundir, const std::string& label, int idx, const std::string& abi);
+// The first line a chunk writes into its steps.events: what tells its own records from those left by the chunk that used the output base before.
+std::string steps_token(const std::string& label, const std::string& abi, int idx);
 // The most chunks of this process on a worker at once: see fanout.cpp.
 long long slot_limit(const Worker& w, double mem_utilization);
 // The memory (GiB) one chunk of a worker may use: the budget unit of the free-memory check.
@@ -292,6 +294,7 @@ struct Chunk {
   std::string error;                        // the first error of a failed build, from its log
   std::set<std::string> done_labels;        // targets Bazel has reported built while the chunk is still running (its build event file)
   long long bep_off = 0;                    // how much of that file has been read
+  long long steps_off = 0, out_off = 0;     // how much of its steps.events and steps.out has been read
   long long quiet_s = -1;                   // seconds without output, when the task has stalled (-1: not stalled)
   int cancels = 0;                          // times somebody cancelled its task from outside the run
   std::string base;                         // the output base (a directory name under out_root) the chunk builds in
@@ -364,6 +367,9 @@ struct Hooks {
   // Called every round per ABI: free slots on its workers, ready nodes the feed has, the cores busy and in all (from farmd's cpu utilization and the workers' cpus).
   std::function<void(const std::string& abi, size_t free_slots, size_t ready, double cores_busy, double cores_total)> capacity;
   std::function<bool()> stop;
+  // The step view: what a chunk's recipes have begun (steps.events) and, with `verbose`, printed (steps.out) since the last call.
+  std::function<void(const Chunk& c, const std::string& events, const std::string& output)> step_text;
+  bool verbose = false;
   // On-demand source (the default; config srcsync.lazy false turns it off): the shards that hold what a chunk's labels depend on (their closure), for the ABI; false when unknown (the chunk is then given the
   // whole tree). Without it every worker has the whole tree before the run, as ever.
   std::function<bool(const std::string& abi, const std::vector<std::string>& labels, std::set<std::string>* shards)> closure_shards;

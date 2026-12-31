@@ -23,6 +23,8 @@ cc_library(
         "events.cpp",
         "farm.cpp",
         "farm_driver.cpp",
+        "steps.cpp",
+        "steps.hpp",
         "farm_exec.cpp",
         "fanout.cpp",
         "release_build.cpp",
@@ -215,6 +217,14 @@ cc_test(
     name = "scheduler_test",
     srcs = ["scheduler_test.cpp", "testing.hpp"],
     copts = COPTS,
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "steps_test",
+    srcs = ["steps_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    data = ["//build/rules:steps.sh"],
     deps = [":farmd_core"],
 )
 

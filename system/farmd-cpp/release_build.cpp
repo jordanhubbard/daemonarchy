@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 // `farmctl build world|ports|release` (see release_build.hpp and docs/release-builds.md).
 #include "release_build.hpp"
+#include "steps.hpp"
 
 #include <fnmatch.h>
 #include <sys/utsname.h>
@@ -373,6 +374,7 @@ const char* kHelp =
     "  --abis amd64,aarch64 (default: the ABIs of the farm that the manifest supports)\n"
     "  --chunk N            labels per job (default 100)       --retries N   infrastructure retries per chunk (default 2)\n"
     "  --fail-fast          stop at the first failed chunk (default: keep going, report every failure at the end)\n"
+    "  -v, --verbose        besides the steps (===> lines, always shown), everything each package's recipe prints and logs, as it is written\n"
     "  --resume REPORT|LEDGER|DIR   continue a previous run: what its ledger says is built is not built again (same commit), and the run appends to the\n"
     "                       same ledger and logs; a report without a ledger rebuilds only what failed or was left unfinished\n"
     "  --report FILE|DIR    the JSON report (rewritten every progress interval and when the run ends) and, beside it, the ledger FILE.ledger.jsonl of every\n"
@@ -498,7 +500,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   ParsedArgs a;
   std::string err;
   if (!parse_args(args, {"max-restarts", "config", "commit", "manifest", "gate", "targets", "only", "abis", "chunk", "retries", "resume", "report", "graph-from", "why", "sample", "poll", "progress-interval", "repo", "tree", "label", "progress-dir", "fleet-url", "fleet-token-file", "pool-home", "pool-overcommit", "pool-claim-ttl", "pool-lease-ttl"},
-                  {"supervise", "allow-dirty", "no-graph", "list-graph", "verify-graph", "abi-graph", "no-gc", "fail-fast", "keep-going", "json", "list", "no-sync", "no-background-everything", "no-progress", "detach", "write", "pool", "help", "h"}, false, &a, &err)) {
+                  {"supervise", "allow-dirty", "no-graph", "list-graph", "verify-graph", "abi-graph", "no-gc", "fail-fast", "keep-going", "json", "list", "no-sync", "no-background-everything", "no-progress", "detach", "write", "pool", "verbose", "v", "help", "h"}, false, &a, &err)) {
     fprintf(stderr, "farmctl: %s\n%s", err.c_str(), kHelp);
     return kUsage;
   }
@@ -1324,8 +1326,52 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   };
   bool snap_on_signal = false;
   double last_print = -1e18, interval = atof(a.get("progress-interval", "15").c_str());
+  // The step view (steps.cpp): one "===>" line per package step and completion, one view per ABI (both build the same labels).
+  std::mutex view_mu;
+  std::map<std::string, steps::View> views;
+  std::map<std::string, std::set<std::string>> view_targets;
+  for (const auto& p : plans) for (const auto& kv : p.targets) view_targets[kv.first].insert(kv.second.begin(), kv.second.end());
+  for (const auto& kv : view_targets) views.emplace(kv.first, steps::View(kv.second.size()));
+  for (const auto& kv : seeded) for (const auto& l : kv.second) { auto it = views.find(kv.first); if (it != views.end()) it->second.finished(l, true, 0); }   // built by an earlier run
+  const bool verbose = a.has("verbose") || a.has("v");
+  auto say_steps = [&](const std::string& abi, const std::vector<std::string>& lines) {
+    for (const auto& l : lines) env.log(views.size() > 1 ? abi + " " + l : l);
+  };
+  auto step_text = [&](const fanout::Chunk& c, const std::string& events, const std::string& output) {
+    std::lock_guard<std::mutex> vl(view_mu);
+    auto it = views.find(c.abi);
+    if (it == views.end() || !c.worker) return;
+    long long used = 0;
+    say_steps(c.abi, it->second.feed(steps::parse(events, &used), c.worker->name, static_cast<long long>(env.now())));
+    std::istringstream is(output);
+    for (std::string l; std::getline(is, l);) env.log(c.worker->name + ": " + l);
+  };
+  // Packages whose end Bazel or the run reports (dependencies have their own "done" record).
+  auto steps_done = [&](const std::deque<fanout::Chunk>& chunks) {
+    std::lock_guard<std::mutex> vl(view_mu);
+    const long long now = static_cast<long long>(env.now());
+    for (const auto& c : chunks) {
+      auto it = views.find(c.abi);
+      if (it == views.end()) continue;
+      for (const auto& t : c.done_labels) say_steps(c.abi, it->second.finished(t, true, now));
+      if (c.state == "built") for (const auto& t : c.targets) say_steps(c.abi, it->second.finished(t, true, now));
+      if (c.state == "failed") for (const auto& t : c.failed_labels) say_steps(c.abi, it->second.finished(t, false, now));
+    }
+  };
+  double last_running_line = -1e18;
+  auto running_line = [&]() {
+    std::lock_guard<std::mutex> vl(view_mu);
+    if (env.now() - last_running_line < 60) return;
+    last_running_line = env.now();
+    for (const auto& kv : views) {
+      const std::string s = kv.second.summary(static_cast<long long>(env.now()));
+      if (!s.empty()) env.log(views.size() > 1 ? kv.first + " " + s : s);
+    }
+  };
   auto make_hooks = [&](const std::string& tag, int prio, bool yield) {
     fanout::Hooks h;
+    h.step_text = step_text;
+    h.verbose = verbose;
     h.priority = prio;
     h.closure_shards = closure_fn;
     h.base_prefix = "rel";
@@ -1366,6 +1412,8 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
       }
       live_ex = exmap; last_up = up; last_low = low;
       note_stalls(tag, chunks);
+      steps_done(chunks);
+      running_line();
       for (const auto& kv : exmap) note_excluded(kv.first, kv.second);
       double now = env.now();
       if (g_interrupted && !snap_on_signal) { snap_on_signal = true; snapshot(); }   // SIGINT or SIGTERM: the report is on disk before the run winds down
@@ -1445,6 +1493,8 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
       }
       live_ex = exmap; last_up = up; last_low = low;
       note_stalls("graph", chunks);
+      steps_done(chunks);
+      running_line();
       for (const auto& c : chunks)
         for (const auto& t : c.done_labels) {
           bool fresh;
