@@ -32,7 +32,7 @@ std::vector<Event> parse(const std::string& text, long long* consumed) {
     e.label = line.substr(a + 1, b - a - 1);
     if (e.label.rfind("@@//", 0) == 0) e.label = e.label.substr(2);
     e.step = line.substr(b + 1);
-    if (!e.label.empty() && !e.step.empty()) out.push_back(e);
+    if (!e.label.empty() && e.label != "@" && !e.step.empty()) out.push_back(e);   // "@" is a farm chunk's own first line
   }
   return out;
 }

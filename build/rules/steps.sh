@@ -56,6 +56,8 @@ _step_watch() {
             esac ;;
         meson)
             case ${1:-} in setup) _step_emit configure ;; compile) _step_emit build ;; install) _step_emit install ;; esac ;;
+        build.sh) _step_emit build ;;
+        install) if [ "$_step_now" = build ]; then _step_emit install; fi ;;
         cargo|go) case ${1:-} in build|cbuild) _step_emit build ;; install|cinstall) _step_emit install ;; esac ;;
         configure|autogen.sh|autoreconf|bootstrap) _step_emit configure ;;
         patch) _step_emit patch ;;

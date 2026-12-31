@@ -200,7 +200,8 @@ std::string build_script(const FarmConfig& c, const Profile& p, const Worker& w,
   std::string root = d.second + "/" + (base.empty() ? label + std::to_string(idx) : base);
   // UTF-8 for the Bazel client and its JVM: with no UTF-8 locale the JVM reads file names as ISO-8859-1 and a source tree with names like
   // "utf8-test-ßµ™∃" or "这" fails on every worker ("error reading file"). JVM arguments are startup options, so they come before the verb.
-  return "mkdir -p " + root + "; rm -f " + root + "/steps.out " + root + "/steps.events; printf '0\\t@\\t%s\\n' " + label + "-" + abi + "-" + std::to_string(idx) + " >" + root + "/steps.events; : >" + root + "/steps.out; cd " + d.first + " && export PATH=$HOME/bz/bin:$PATH LANG=C.UTF-8 LC_ALL=C.UTF-8 && bazel --host_jvm_args=-Dfile.encoding=UTF-8 --host_jvm_args=-Dsun.jnu.encoding=UTF-8 "
+  return "mkdir -p " + root + "; rm -f " + root + "/steps.out " + root + "/steps.events; "
+         "cd " + d.first + " && export PATH=$HOME/bz/bin:$PATH LANG=C.UTF-8 LC_ALL=C.UTF-8 && { w=$(pwd -P); ob=" + root + "/$(printf %s \"$w\" | md5 -q 2>/dev/null || printf %s \"$w\" | md5sum | cut -c1-32); mkdir -p $ob; printf '0\\t@\\t%s\\n' " + label + "-" + abi + "-" + std::to_string(idx) + " >$ob/steps.events; : >$ob/steps.out; ln -sfn $ob/steps.events " + root + "/steps.events; ln -sfn $ob/steps.out " + root + "/steps.out; } && bazel --host_jvm_args=-Dfile.encoding=UTF-8 --host_jvm_args=-Dsun.jnu.encoding=UTF-8 "
          "--output_user_root=" + root + " build " + join(flags, " ") + " --build_event_json_file=" + events_path(d.second, label, idx, abi) + " " + join(targets, " ") + "; rc=$?; "
          "bazel --output_user_root=" + root + " shutdown >/dev/null 2>&1; rm -f " + events_path(d.second, label, idx, abi) + "; " +
          (base.empty()
