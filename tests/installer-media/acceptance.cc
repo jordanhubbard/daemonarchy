@@ -794,8 +794,10 @@ echo "== kldstat"; kldstat
 mkdir /tmp/t && cd /tmp/t
 cp /mnt/usdt_test.c /mnt/testprov.d .
 echo "== build"
+mkdir /tmp/bin && ln -s "$(which ld.lld)" /tmp/bin/ld && PATH=/tmp/bin:$PATH && export PATH
 clang -nostdinc -O1 -c usdt_test.c -o usdt_test.o
-LD_LIBRARY_PATH=/mnt dtrace -G -s testprov.d -o testprov.o usdt_test.o
+LD_LIBRARY_PATH=/mnt; export LD_LIBRARY_PATH
+dtrace -G -s testprov.d -o testprov.o usdt_test.o
 ld.lld -o usdt_test -dynamic-linker /libexec/ld-elf.so.1 /mnt/crt1.o /mnt/crti.o usdt_test.o testprov.o /usr/lib/dtrace/drti.o /lib/libc.so.7 /mnt/crtn.o
 echo "== run without dtrace"; ./usdt_test | head -n 3
 echo "== D: testprov probes (USDT, is-enabled)"

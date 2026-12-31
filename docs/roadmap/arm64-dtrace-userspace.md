@@ -69,6 +69,13 @@ that, with the usual fixed-width simplifications:
    is-enabled probes. M2: `dtrace -n 'pid$target:a.out:main:entry' -c ./a.out`. Record the exact D scripts and output.
 4. The acceptance case `arm-dtrace` of `tests/installer-media/acceptance.cc` (`acceptance --arch aarch64 --image IMG --work DIR --kit KITDIR arm-dtrace`; KITDIR holds `kernel`, `fasttrap.ko`, `libdtrace.so.2`, `crt1.o`, `crti.o`, `crtn.o`) does steps 2 and 3. The medium's loader loads the kernel under test from a second disk (`boot disk1p1:/kernel`), the commands are typed at `ttyv0` through the QEMU monitor (`sendkey`; the PL011 serial line has no carrier signal and a shell on it exits at once on the current medium), the test program is built in the guest with the image's `clang`, `ld.lld` and `dtrace -G` (the medium has no libc headers, so `tests/dtrace-aarch64/usdt_test.c` declares what it uses), and the guest writes its output to the payload disk, which the host reads back.
 
+Receipt, 2026-12-30: `acceptance --arch aarch64 ... arm-dtrace` passed all seven checks on sparky (QEMU/KVM, AAVMF). Kit: the arm64 farm build of `15f6ea1c3a`
+(kernel, `fasttrap.ko`, `libdtrace.so.2`, `crt*.o`); medium: the 2026-12-28 `installer_image_arm64_base`. `fasttrap.ko` loaded; the USDT probes and the
+is-enabled probe behaved; `pid$target::work:entry` fired ten times with x0 as arg0; `pid$target::work:return` fired with the return values. Two defects were in the
+guest script, not in the kernel or libdtrace: `dtrace -G` needs an `ld` (the medium has only `ld.lld`), and `LD_LIBRARY_PATH=/mnt` was set only for `dtrace -G`, so
+the later `dtrace -n` runs used the medium's own libdtrace, whose return-probe function is a stub ("unimplemented"). Not yet run: real hardware, BTI/PAC binaries,
+the exclusive-monitor refusal cases.
+
 ## 5. Risks
 
 - Out-of-line execution needs an executable per-thread scratch page in the user process; hardened or W^X-enforcing processes cannot be traced (as on amd64).
