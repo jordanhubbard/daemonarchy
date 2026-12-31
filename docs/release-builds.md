@@ -69,6 +69,23 @@ farmctl build release --report ~/rel/1.7.0-rc1 --detach          # first run
 farmctl build release --resume ~/rel/1.7.0-rc1 --detach          # after a kill or a reboot: same ledger, same logs
 ```
 
+### Restarting by itself (`--supervise`)
+
+`--supervise` runs the driver as a child of a small supervisor and starts it again with `--resume DIR` when it dies without a result: killed by a signal
+(`kill -9`, the OOM killer, a crash) or any status the driver never returns. A result is never retried: built (0), release blockers failed (1), usage (2),
+advisory failures (3) and interrupted (130) end the supervisor with the same status, and Ctrl-C or SIGTERM are passed to the driver and end the run. The
+restarts back off (5 s, doubling to 5 minutes) and stop after `--max-restarts N` crashes (default 10) inside an hour; the supervisor then exits 125. What
+the farm was doing carries over: the ledger says what is built, chunks already running are picked up by their keys, and the shared Bazel cache makes
+anything else cheap. The run directory is `--report DIR` or `--resume DIR` (an existing directory, or one ending in `/`), else a new one under
+`~/.local/state/farmctl/runs`; `supervisor.log` there records each crash and restart.
+
+```
+farmctl build release --supervise --report ~/rel/1.7.0-rc1/ --manifest base
+```
+
+To survive a reboot of the control host, run that command from a user service (`Restart=on-failure`, `WantedBy=default.target`) with the same `--report`
+directory: the service starts the supervisor again after the reboot, and it resumes from the ledger.
+
 ## Reading the result
 
 ```

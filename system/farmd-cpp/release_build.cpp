@@ -28,6 +28,7 @@
 #include "release_verify.hpp"
 #include "release_ledger.hpp"
 #include "release_progress.hpp"
+#include "build_supervisor.hpp"
 #include "release_dag.hpp"
 #include "http.hpp"
 
@@ -377,6 +378,9 @@ const char* kHelp =
     "  --report FILE|DIR    the JSON report (rewritten every progress interval and when the run ends) and, beside it, the ledger FILE.ledger.jsonl of every\n"
     "                       event, written as it happens. A DIR holds release.json, release.ledger.jsonl, release.out and release.err (appended to on --resume).\n"
     "                       Default: ~/.local/state/farmctl/build-COMMAND-COMMIT.json\n"
+    "  --supervise          run the driver as a child and start it again with --resume after a crash (a signal, the OOM killer), up to --max-restarts N\n"
+    "                       (default 10) within an hour; a result (built, blockers failed, advisory failures, usage, interrupted) is never retried. The run\n"
+    "                       directory is --report DIR or --resume DIR, else a new one under ~/.local/state/farmctl/runs; its supervisor.log says what happened\n"
     "  --json               print the JSON report instead of the table\n"
     "  --list               print the resolved targets per manifest and ABI and exit\n"
     "  --no-graph           build the flat list in chunks, without the dependency graph (default: leaves first, each node once, dependents blocked by a failure)\n"
@@ -492,8 +496,8 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   if (sub == "--help" || sub == "-h" || sub == "help") { fputs(kHelp, stdout); return 0; }
   ParsedArgs a;
   std::string err;
-  if (!parse_args(args, {"config", "commit", "manifest", "gate", "targets", "only", "abis", "chunk", "retries", "resume", "report", "graph-from", "why", "sample", "poll", "progress-interval", "repo", "tree", "label", "progress-dir", "fleet-url", "fleet-token-file", "pool-home", "pool-overcommit", "pool-claim-ttl", "pool-lease-ttl"},
-                  {"allow-dirty", "no-graph", "list-graph", "verify-graph", "abi-graph", "no-gc", "fail-fast", "keep-going", "json", "list", "no-sync", "no-background-everything", "no-progress", "detach", "write", "pool", "help", "h"}, false, &a, &err)) {
+  if (!parse_args(args, {"max-restarts", "config", "commit", "manifest", "gate", "targets", "only", "abis", "chunk", "retries", "resume", "report", "graph-from", "why", "sample", "poll", "progress-interval", "repo", "tree", "label", "progress-dir", "fleet-url", "fleet-token-file", "pool-home", "pool-overcommit", "pool-claim-ttl", "pool-lease-ttl"},
+                  {"supervise", "allow-dirty", "no-graph", "list-graph", "verify-graph", "abi-graph", "no-gc", "fail-fast", "keep-going", "json", "list", "no-sync", "no-background-everything", "no-progress", "detach", "write", "pool", "help", "h"}, false, &a, &err)) {
     fprintf(stderr, "farmctl: %s\n%s", err.c_str(), kHelp);
     return kUsage;
   }
@@ -514,6 +518,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     return 0;
   }
   if (sub != "world" && sub != "ports" && sub != "release") { fputs(kHelp, stderr); return kUsage; }
+  if (a.has("supervise")) return supervise_build(sub, args);   // the driver runs as a child of this process and is resumed after a crash (build_supervisor.hpp)
   if (!a.pos.empty()) { fprintf(stderr, "farmctl build: unexpected argument %s\n", a.pos[0].c_str()); return kUsage; }
 
   // ---- a ledger to continue --------------------------------------------------------------------------------------------------------------
