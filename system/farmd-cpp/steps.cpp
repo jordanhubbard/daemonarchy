@@ -15,6 +15,7 @@
 #include <sstream>
 
 #include "farm_exec.hpp"
+#include "json.hpp"
 
 namespace farmd::steps {
 
@@ -46,13 +47,34 @@ std::string age(long long s) {
   return b;
 }
 
-std::string View::head(const std::string& label) const {
-  return "===> [" + std::to_string(done_.size()) + "/" + (total_ ? std::to_string(total_) : std::string("?")) + "] " + label + ": ";
+std::string View::record(const std::string& event, const std::string& label, const std::string& step, const std::string& worker, long long elapsed) const {
+  if (json_) {
+    Json j = Json::object();
+    j["event"] = event; j["label"] = label;
+    if (!step.empty()) j["step"] = step;
+    if (!worker.empty()) j["worker"] = worker;
+    if (elapsed >= 0) j["elapsed_s"] = elapsed;
+    j["done"] = static_cast<long long>(done_.size());
+    j["total"] = total_ ? Json(static_cast<long long>(total_)) : Json();
+    return j.dump();
+  }
+  std::string what = event == "step" ? step : event == "failed" ? "FAILED" : event == "fetched" ? "fetched" : "done";
+  std::string in = worker;
+  if (elapsed >= 0) in += (in.empty() ? "" : ", ") + age(elapsed);
+  if (event == "failed" && !step.empty()) in += (in.empty() ? "" : ", ") + std::string("in ") + step;
+  return "===> [" + std::to_string(done_.size()) + "/" + (total_ ? std::to_string(total_) : std::string("?")) + "] " + label + ": " + what + (in.empty() ? "" : " (" + in + ")");
 }
 
 std::vector<std::string> View::feed(const std::vector<Event>& events, const std::string& worker, long long now) {
   std::vector<std::string> out;
   for (const Event& e : events) {
+    const long long at = e.t ? e.t : now;
+    if (e.step[0] == '+') {   // a completed action of a native rule: said once per label and kind
+      if (done_.count(e.label) || !seen_.insert(e.label + "|" + e.step).second) continue;
+      auto first = native_.emplace(e.label, at).first;
+      out.push_back(record("step", e.label, e.step.substr(1), worker, at - first->second));
+      continue;
+    }
     if (!seen_.insert(e.label + "|" + e.step + "|" + std::to_string(e.t)).second) continue;
     if (e.step == "done") {
       for (auto& l : finished(e.label, true, e.t)) out.push_back(l);
@@ -60,10 +82,16 @@ std::vector<std::string> View::feed(const std::vector<Event>& events, const std:
     }
     if (done_.count(e.label)) continue;
     auto it = running_.find(e.label);
-    if (it == running_.end()) { ran_++; it = running_.emplace(e.label, Running{e.step, worker, e.t ? e.t : now}).first; }
+    if (e.step == "fetched") {   // its sources are here; its recipe has not begun
+      if (it == running_.end()) continue;
+      out.push_back(record("fetched", e.label, "", worker, at - it->second.since));
+      running_.erase(it);
+      continue;
+    }
+    if (it == running_.end()) { ran_++; it = running_.emplace(e.label, Running{e.step, worker, at}).first; }
     it->second.step = e.step;
     it->second.worker = worker;
-    out.push_back(head(e.label) + e.step + " (" + (worker.empty() ? "" : worker + ", ") + age((e.t ? e.t : now) - it->second.since) + ")");
+    out.push_back(record("step", e.label, e.step, worker, at - it->second.since));
   }
   return out;
 }
@@ -71,15 +99,19 @@ std::vector<std::string> View::feed(const std::vector<Event>& events, const std:
 std::vector<std::string> View::finished(const std::string& label, bool ok, long long now) {
   if (done_.count(label)) return {};
   auto it = running_.find(label);
-  std::string how = ok ? "done" : "FAILED";
-  const bool ran = it != running_.end();
-  if (ran) {
-    how += " (" + (it->second.worker.empty() ? "" : it->second.worker + ", ") + age(now - it->second.since) + (ok ? "" : ", in " + it->second.step) + ")";
+  auto nat = native_.find(label);
+  std::string worker, step;
+  long long elapsed = -1;
+  bool ran = false;
+  if (it != running_.end()) {
+    ran = true; worker = it->second.worker; step = it->second.step; elapsed = now - it->second.since;
     running_.erase(it);
+  } else if (nat != native_.end()) {
+    ran = true; elapsed = now - nat->second;
   }
   done_.insert(label);
-  if (!ran && ok) return {};   // no recipe ran (cached, or not a package with one): counted, not announced
-  return {head(label) + how};
+  if (!ran && ok) return {};   // nothing ran (cached): counted, not announced
+  return {record(ok ? "done" : "failed", label, ok ? "" : step, worker, elapsed)};
 }
 
 std::string View::summary(long long now, size_t most) const {
@@ -88,10 +120,54 @@ std::string View::summary(long long now, size_t most) const {
   for (const auto& kv : running_)
     by_age.push_back({kv.second.since, kv.first + " " + kv.second.step + " " + age(now - kv.second.since) + (kv.second.worker.empty() ? "" : " (" + kv.second.worker + ")")});
   std::sort(by_age.begin(), by_age.end());   // the longest running first: that is the one to ask about
+  if (json_) {
+    Json run = Json::array();
+    for (const auto& x : by_age) {
+      const std::string& label = x.second.substr(0, x.second.find(' '));
+      const Running& r = running_.at(label);
+      run.push(Json(Json::Obj{{"label", Json(label)}, {"step", Json(r.step)}, {"worker", Json(r.worker)}, {"elapsed_s", Json(now - r.since)}}));
+    }
+    return Json(Json::Obj{{"event", Json("running")}, {"done", Json(static_cast<long long>(done_.size()))}, {"total", total_ ? Json(static_cast<long long>(total_)) : Json()}, {"running", run}}).dump();
+  }
   std::string s = "---- " + std::to_string(done_.size()) + "/" + (total_ ? std::to_string(total_) : std::string("?")) + " done; " + std::to_string(by_age.size()) + " running: ";
   for (size_t i = 0; i < by_age.size() && i < most; i++) s += (i ? ", " : "") + by_age[i].second;
   if (by_age.size() > most) s += ", and " + std::to_string(by_age.size() - most) + " more";
   return s;
+}
+
+std::string output_record(const std::string& worker, const std::string& line) {
+  Json j = Json::object();
+  j["event"] = "output";
+  if (!worker.empty()) j["worker"] = worker;
+  const size_t bar = line.find("| ");
+  if (line.rfind("//", 0) == 0 && bar != std::string::npos) { j["label"] = line.substr(0, bar); j["line"] = line.substr(bar + 2); }
+  else j["line"] = line;
+  return j.dump();
+}
+
+std::string action_events(const std::string& text, long long now) {
+  std::string out;
+  const size_t end = text.rfind('\n');
+  std::istringstream is(text.substr(0, end == std::string::npos ? 0 : end + 1));
+  std::string line;
+  while (std::getline(is, line)) {
+    if (line.rfind("{\"id\":{\"actionCompleted\"", 0) != 0) continue;
+    Json j;
+    if (!Json::parse(line, &j, nullptr)) continue;
+    std::string label = j.get("id").get("actionCompleted").get("label").str();
+    if (label.rfind("@@//", 0) == 0) label = label.substr(2);
+    const std::string type = j.get("action").get("type").str();
+    if (label.rfind("//", 0) != 0 || type.empty() || !j.get("action").get("success").as_bool(false)) continue;
+    // bookkeeping Bazel does for itself, and the recipes, which report their own steps
+    static const char* const skip[] = {"File", "Symlink", "Source", "Repo", "Bazel", "Template", "Middleman", "Runfiles", "CreateRunfiles", "UpstreamBuild", "CppModuleMap"};
+    bool drop = false;
+    for (const char* p : skip) drop = drop || type.rfind(p, 0) == 0;
+    if (drop) continue;
+    std::string step = type == "CppCompile" || type == "ObjcCompile" ? "compile" : type == "CppLink" ? "link" : type == "CppArchive" ? "archive" : type == "Genrule" ? "generate" : type == "TestRunner" ? "test" : type;
+    std::transform(step.begin(), step.end(), step.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    out += std::to_string(now) + "\t" + label + "\t+" + step + "\n";
+  }
+  return out;
 }
 
 namespace {
@@ -124,7 +200,7 @@ bool worth_showing(const std::string& l) {
 }
 }  // namespace
 
-int local_build(const std::vector<std::string>& labels, const std::vector<std::string>& flags_in, bool verbose) {
+int local_build(const std::vector<std::string>& labels, const std::vector<std::string>& flags_in, bool verbose, bool json) {
   const char* env_bazel = getenv("BAZEL");
   const std::string bazel = env_bazel && *env_bazel ? env_bazel : "bazel";
   std::vector<std::string> flags = flags_in;
@@ -137,7 +213,7 @@ int local_build(const std::vector<std::string>& labels, const std::vector<std::s
   ExecResult info = run({"info", "output_base"});
   if (info.rc != 0) { fprintf(stderr, "%s", info.err.c_str()); return info.rc; }
   const std::string base = first_line(info.out), events = base + "/steps.events", output = base + "/steps.out";
-  View view;
+  View view(0, json);
   {
     std::string set;
     for (const auto& l : labels) set += l + " ";
@@ -149,10 +225,12 @@ int local_build(const std::vector<std::string>& labels, const std::vector<std::s
   }
   unlink(events.c_str());
   unlink(output.c_str());
-  char tmp[] = "/tmp/farmctl-build.XXXXXX";
-  int fd = mkstemp(tmp);
-  if (fd < 0) { perror("farmctl: mkstemp"); return 1; }
-  std::vector<std::string> argv = {bazel, "build", "--curses=no", "--color=no", "--show_progress_rate_limit=10"};
+  char tmp[] = "/tmp/farmctl-build.XXXXXX", bep[] = "/tmp/farmctl-events.XXXXXX";
+  int fd = mkstemp(tmp), bfd = mkstemp(bep);
+  if (fd < 0 || bfd < 0) { perror("farmctl: mkstemp"); return 1; }
+  close(bfd);
+  std::vector<std::string> argv = {bazel, "build", "--curses=no", "--color=no", "--show_progress_rate_limit=10", "--build_event_publish_all_actions",
+                                   std::string("--build_event_json_file=") + bep};
   argv.insert(argv.end(), flags.begin(), flags.end());
   argv.insert(argv.end(), labels.begin(), labels.end());
   g_stop = 0;
@@ -169,20 +247,28 @@ int local_build(const std::vector<std::string>& labels, const std::vector<std::s
     _exit(127);
   }
   close(fd);
-  long long ev_off = 0, out_off = 0, log_off = 0;
+  long long ev_off = 0, out_off = 0, log_off = 0, bep_off = 0;
   time_t last_summary = time(nullptr);
   auto pump = [&]() {
     long long used = 0;
     std::string e = new_lines(events, &ev_off);
-    for (const auto& l : view.feed(parse(e, &used), "", static_cast<long long>(time(nullptr)))) printf("%s\n", l.c_str());
+    const long long now = static_cast<long long>(time(nullptr));
+    for (const auto& l : view.feed(parse(e, &used), "", now)) printf("%s\n", l.c_str());
+    for (std::string a = new_lines(bep, &bep_off); !a.empty(); a = new_lines(bep, &bep_off))
+      for (const auto& l : view.feed(parse(action_events(a, now), &used), "", now)) printf("%s\n", l.c_str());
     for (;;) {   // Bazel's own words: all of them with -v, else the ones that matter
       std::string chunk = new_lines(tmp, &log_off);
       if (chunk.empty()) break;
       std::istringstream is(chunk);
       std::string l;
-      while (std::getline(is, l)) if (verbose || worth_showing(l)) printf("%s\n", l.c_str());
+      while (std::getline(is, l)) if (verbose || worth_showing(l)) fprintf(json ? stderr : stdout, "%s\n", l.c_str());   // json: stdout carries records only
     }
-    if (verbose) for (std::string s = new_lines(output, &out_off); !s.empty(); s = new_lines(output, &out_off)) fwrite(s.data(), 1, s.size(), stdout);
+    if (verbose)
+      for (std::string s = new_lines(output, &out_off); !s.empty(); s = new_lines(output, &out_off)) {
+        if (!json) { fwrite(s.data(), 1, s.size(), stdout); continue; }
+        std::istringstream is(s);
+        for (std::string l; std::getline(is, l);) printf("%s\n", output_record("", l).c_str());
+      }
     fflush(stdout);
   };
   int status = 0;
@@ -204,8 +290,13 @@ int local_build(const std::vector<std::string>& labels, const std::vector<std::s
   usleep(1200000);   // the last lines of a recipe's logs are still being copied
   pump();
   unlink(tmp);
+  unlink(bep);
   const int rc = WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
   const std::string left = view.summary(static_cast<long long>(time(nullptr)));
+  if (json) {
+    printf("%s\n", Json(Json::Obj{{"event", Json("result")}, {"ok", Json(rc == 0)}, {"exit_status", Json(static_cast<long long>(rc))}, {"ran", Json(static_cast<long long>(view.ran()))}, {"done", Json(static_cast<long long>(view.done()))}}).dump().c_str());
+    return rc;
+  }
   if (rc != 0 && !left.empty()) printf("unfinished when the build stopped: %s\n", left.c_str());
   printf("farmctl: %s; %zu packages ran their recipes", rc == 0 ? "built" : "build failed", view.ran());
   if (rc == 0 && view.done() == view.ran()) printf(" (the rest were cached)");

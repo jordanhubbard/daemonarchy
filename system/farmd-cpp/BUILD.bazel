@@ -23,6 +23,8 @@ cc_library(
         "events.cpp",
         "farm.cpp",
         "farm_driver.cpp",
+        "components.cpp",
+        "components.hpp",
         "steps.cpp",
         "steps.hpp",
         "farm_exec.cpp",

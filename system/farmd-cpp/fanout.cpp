@@ -25,6 +25,7 @@
 
 #include "farm_args.hpp"
 #include "farm_driver.hpp"
+#include "steps.hpp"
 #include "farm_reap.hpp"
 
 namespace farmd {
@@ -200,10 +201,10 @@ std::string build_script(const FarmConfig& c, const Profile& p, const Worker& w,
   std::string root = d.second + "/" + (base.empty() ? label + std::to_string(idx) : base);
   // UTF-8 for the Bazel client and its JVM: with no UTF-8 locale the JVM reads file names as ISO-8859-1 and a source tree with names like
   // "utf8-test-ßµ™∃" or "这" fails on every worker ("error reading file"). JVM arguments are startup options, so they come before the verb.
-  return "mkdir -p " + root + "; rm -f " + root + "/steps.out " + root + "/steps.events; "
+  return "mkdir -p " + root + "; rm -f " + root + "/steps.out " + root + "/steps.events " + root + "/events.json; "
          "cd " + d.first + " && export PATH=$HOME/bz/bin:$PATH LANG=C.UTF-8 LC_ALL=C.UTF-8 && { w=$(pwd -P); ob=" + root + "/$(printf %s \"$w\" | md5 -q 2>/dev/null || printf %s \"$w\" | md5sum | cut -c1-32); mkdir -p $ob; printf '0\\t@\\t%s\\n' " + label + "-" + abi + "-" + std::to_string(idx) + " >$ob/steps.events; : >$ob/steps.out; ln -sfn $ob/steps.events " + root + "/steps.events; ln -sfn $ob/steps.out " + root + "/steps.out; } && bazel --host_jvm_args=-Dfile.encoding=UTF-8 --host_jvm_args=-Dsun.jnu.encoding=UTF-8 "
-         "--output_user_root=" + root + " build " + join(flags, " ") + " --build_event_json_file=" + events_path(d.second, label, idx, abi) + " " + join(targets, " ") + "; rc=$?; "
-         "bazel --output_user_root=" + root + " shutdown >/dev/null 2>&1; rm -f " + events_path(d.second, label, idx, abi) + "; " +
+         "--output_user_root=" + root + " build " + join(flags, " ") + " --build_event_publish_all_actions --build_event_json_file=" + root + "/events.json " + join(targets, " ") + "; rc=$?; "
+         "bazel --output_user_root=" + root + " shutdown >/dev/null 2>&1; " +
          (base.empty()
               ? "rm -rf " + root + " 2>/dev/null; "   // nothing is kept: the remote cache holds the results
               : "kb=$(du -sk " + root + " 2>/dev/null | cut -f1); [ \"${kb:-0}\" -le " + std::to_string(std::max(0LL, budget_mib) * 1024) + " ] || rm -rf " + root + "/install " + root + "/execroot 2>/dev/null; ") +
@@ -279,7 +280,6 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
   // news every running chunk is asked once (a worker with no event stream, a lost event, a restarted farmd).
   bool full_sweep = true;
   double last_steps = -1e18;
-  double last_events = -1e18;   // when the build event files of the running chunks were last read
   std::set<std::string> finished;   // "worker/task id" (or "worker/*": ask about every task of that worker) reported finished since the last round
   std::map<const Worker*, double> mem_util;   // the worker's memory utilization at the start of the round (-1: unknown)
   std::set<std::string> low_disk;   // workers refused a chunk for their disk, as of the last round
@@ -368,7 +368,7 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
     });
     finished.clear();   // all at once: a slow worker costs one timeout, not one per chunk
     auto read_steps = [&](const std::vector<Chunk*>& live) {
-      if (!hooks || !hooks->step_text) return;
+      if (!hooks || (!hooks->step_text && !hooks->progress)) return;
       auto root_of = [&](Chunk* x) { return dirs(c, *x->worker, c12).second + "/" + x->base; };
       std::vector<std::string> ev = par(live, [&](Chunk* x) { return env.read_from(*x->worker, root_of(x) + "/steps.events", x->steps_off); });
       for (size_t i = 0; i < live.size(); i++) {
@@ -381,11 +381,20 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
       }
       std::vector<std::string> out(live.size());
       if (hooks->verbose) out = par(live, [&](Chunk* x) { return x->steps_off > 0 ? env.read_from(*x->worker, root_of(x) + "/steps.out", x->out_off) : std::string(); });
+      // Bazel's own events: the targets already built (progress moves per target, not per chunk) and the actions of native rules (their steps).
+      // Read once the chunk's own script has begun (steps_off > 0), so never an earlier chunk's file.
+      std::vector<std::string> bep = par(live, [&](Chunk* x) { return x->steps_off > 0 || !hooks->step_text ? env.read_from(*x->worker, root_of(x) + "/events.json", x->bep_off) : std::string(); });
+      const long long now = static_cast<long long>(env.now());
       for (size_t i = 0; i < live.size(); i++) {
+        long long used = 0;
+        std::set<std::string> done = built_targets(bep[i], &used);
+        live[i]->bep_off += used;
+        for (const auto& t : live[i]->targets) if (done.count(t)) live[i]->done_labels.insert(t);   // only this chunk's own targets
         const size_t end = out[i].rfind('\n');
         out[i].resize(end == std::string::npos ? 0 : end + 1);
         live[i]->out_off += static_cast<long long>(out[i].size());
-        if (!ev[i].empty() || !out[i].empty()) hooks->step_text(*live[i], ev[i], out[i]);
+        ev[i] += steps::action_events(bep[i].substr(0, static_cast<size_t>(used)), now);
+        if (hooks->step_text && (!ev[i].empty() || !out[i].empty())) hooks->step_text(*live[i], ev[i], out[i]);
       }
     };
     // the logs of the tasks that ended badly, all at once: each can be megabytes through a tunnel, and read one after the other they stalled the whole run
@@ -488,21 +497,9 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
         if (feed) feed->done(*ck);
       }
     }
-    if (hooks && hooks->step_text && !running.empty() && env.now() - last_steps >= 10) {
+    if (hooks && (hooks->step_text || hooks->progress) && !running.empty() && env.now() - last_steps >= 10) {
       last_steps = env.now();
       read_steps(std::vector<Chunk*>(running.begin(), running.end()));
-    }
-    // targets that running chunks have already built, so progress moves per target and not per chunk
-    if (hooks && hooks->progress && !running.empty() && env.now() - last_events >= 30) {
-      last_events = env.now();
-      std::vector<Chunk*> live(running.begin(), running.end());
-      std::vector<std::string> got = par(live, [&](Chunk* x) { return env.read_from(*x->worker, events_path(dirs(c, *x->worker, c12).second, label, x->idx, x->abi), x->bep_off); });
-      for (size_t i = 0; i < live.size(); i++) {
-        long long used = 0;
-        std::set<std::string> done = built_targets(got[i], &used);
-        live[i]->bep_off += used;
-        for (const auto& t : live[i]->targets) if (done.count(t)) live[i]->done_labels.insert(t);   // only this chunk's own targets
-      }
     }
     if (hooks && hooks->progress) {   // what was just collected is shown now, not after the placement round
       size_t up = 0;
@@ -720,10 +717,6 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
   }
   R.chunks.assign(store.begin(), store.end());
   return R;
-}
-
-std::string events_path(const std::string& rundir, const std::string& label, int idx, const std::string& abi) {
-  return rundir + "/events-" + label + std::to_string(idx) + "-" + abi + ".json";
 }
 
 std::string steps_token(const std::string& label, const std::string& abi, int idx) { return "0\t@\t" + label + "-" + abi + "-" + std::to_string(idx); }

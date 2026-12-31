@@ -502,7 +502,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   std::vector<std::string> argv = args;
   for (auto& x : argv) if (x == "-v") x = "--verbose";
   if (!parse_args(argv, {"max-restarts", "config", "commit", "manifest", "gate", "targets", "only", "abis", "chunk", "retries", "resume", "report", "graph-from", "why", "sample", "poll", "progress-interval", "repo", "tree", "label", "progress-dir", "fleet-url", "fleet-token-file", "pool-home", "pool-overcommit", "pool-claim-ttl", "pool-lease-ttl"},
-                  {"supervise", "allow-dirty", "no-graph", "list-graph", "verify-graph", "abi-graph", "no-gc", "fail-fast", "keep-going", "json", "list", "no-sync", "no-background-everything", "no-progress", "detach", "write", "pool", "verbose", "help", "h"}, false, &a, &err)) {
+                  {"supervise", "allow-dirty", "no-graph", "list-graph", "verify-graph", "abi-graph", "no-gc", "fail-fast", "keep-going", "json", "list", "no-sync", "no-background-everything", "no-progress", "detach", "write", "pool", "verbose", "json-events", "help", "h"}, false, &a, &err)) {
     fprintf(stderr, "farmctl: %s\n%s", err.c_str(), kHelp);
     return kUsage;
   }
@@ -1333,11 +1333,15 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   std::map<std::string, steps::View> views;
   std::map<std::string, std::set<std::string>> view_targets;
   for (const auto& p : plans) for (const auto& kv : p.targets) view_targets[kv.first].insert(kv.second.begin(), kv.second.end());
-  for (const auto& kv : view_targets) views.emplace(kv.first, steps::View(kv.second.size()));
+  const bool json_events = a.has("json-events");   // one JSON record per line on stdout, for scripts and the farm UI
+  for (const auto& kv : view_targets) views.emplace(kv.first, steps::View(kv.second.size(), json_events));
   for (const auto& kv : seeded) for (const auto& l : kv.second) { auto it = views.find(kv.first); if (it != views.end()) it->second.finished(l, true, 0); }   // built by an earlier run
   const bool verbose = a.has("verbose");
   auto say_steps = [&](const std::string& abi, const std::vector<std::string>& lines) {
-    for (const auto& l : lines) env.log(views.size() > 1 ? abi + " " + l : l);
+    for (const auto& l : lines) {
+      if (json_events && !l.empty() && l[0] == '{') { printf("{\"abi\":\"%s\",%s\n", abi.c_str(), l.c_str() + 1); fflush(stdout); }
+      else env.log(views.size() > 1 ? abi + " " + l : l);
+    }
   };
   auto step_text = [&](const fanout::Chunk& c, const std::string& events, const std::string& output) {
     std::lock_guard<std::mutex> vl(view_mu);
@@ -1346,7 +1350,10 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     long long used = 0;
     say_steps(c.abi, it->second.feed(steps::parse(events, &used), c.worker->name, static_cast<long long>(env.now())));
     std::istringstream is(output);
-    for (std::string l; std::getline(is, l);) env.log(c.worker->name + ": " + l);
+    for (std::string l; std::getline(is, l);) {
+      if (json_events) printf("%s\n", steps::output_record(c.worker->name, l).c_str());
+      else env.log(c.worker->name + ": " + l);
+    }
   };
   // Packages whose end Bazel or the run reports (dependencies have their own "done" record).
   auto steps_done = [&](const std::deque<fanout::Chunk>& chunks) {
@@ -1367,7 +1374,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     last_running_line = env.now();
     for (const auto& kv : views) {
       const std::string s = kv.second.summary(static_cast<long long>(env.now()));
-      if (!s.empty()) env.log(views.size() > 1 ? kv.first + " " + s : s);
+      if (!s.empty()) say_steps(kv.first, {s});
     }
   };
   auto make_hooks = [&](const std::string& tag, int prio, bool yield) {
@@ -1603,7 +1610,9 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     j["built"] = static_cast<long long>(nb); j["failed"] = static_cast<long long>(nf); j["pending"] = static_cast<long long>(np);
     ledger.append("run_end", j);
   }
-  if (a.has("json")) {
+  if (json_events) {
+    printf("%s\n", Json(Json::Obj{{"event", Json("result")}, {"ok", Json(rc == kOk)}, {"exit_status", Json(static_cast<long long>(rc))}, {"report", rep}}).dump().c_str());
+  } else if (a.has("json")) {
     printf("%s\n", text.c_str());
   } else {
     printf("\n%-12s %-9s %-8s %-11s %8s %8s %7s %8s %8s\n", "MANIFEST", "GATE", "ABI", "STATUS", "TARGETS", "BUILT", "FAILED", "BLOCKED", "PENDING");

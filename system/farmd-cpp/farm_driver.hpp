@@ -264,8 +264,6 @@ std::vector<std::string> failed_labels(const std::string& log, const std::vector
 std::string first_error(const std::string& log);
 // The labels that complete lines of a Bazel --build_event_json_file report as built, and how many bytes those complete lines take.
 std::set<std::string> built_targets(const std::string& events, long long* consumed);
-// Where a chunk's script writes its build events, under the worker's run directory.
-std::string events_path(const std::string& rundir, const std::string& label, int idx, const std::string& abi);
 // The first line a chunk writes into its steps.events: what tells its own records from those left by the chunk that used the output base before.
 std::string steps_token(const std::string& label, const std::string& abi, int idx);
 // The most chunks of this process on a worker at once: see fanout.cpp.
