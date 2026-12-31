@@ -40,7 +40,7 @@ _COMMON = [
 _AMD64_K = "-mcmodel=kernel -mno-red-zone -mno-mmx -mno-sse -msoft-float -fno-asynchronous-unwind-tables"
 _ARM64_K = "-fPIC -mgeneral-regs-only -ffixed-x18 -mbranch-protection=standard -mno-outline-atomics -mstack-protector-guard=sysreg -mstack-protector-guard-reg=sp_el0 -mstack-protector-guard-offset=0"
 
-_GENS = ["g:assym.inc", "g:limits.h", "g:stdbool.h", "g:linux_assym.h", "g:linux_vdso.so.o"]
+_GENS = ["g:assym.inc", "g:limits.h", "g:time.h", "g:stdbool.h", "g:linux_assym.h", "g:linux_vdso.so.o"]
 
 kmod(
     name = "linux64",
