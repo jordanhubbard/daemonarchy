@@ -4,6 +4,7 @@
 #include <algorithm>
 
 #include "release_dag.hpp"
+#include "release_graph.hpp"
 #include "sched.hpp"
 #include "testing.hpp"
 
@@ -101,6 +102,32 @@ TEST(a_bootstrap_cycle_is_broken_inside_and_kept_outside) {
   DepMap ok = sample();
   CHECK(break_cycles(&ok).empty());
   CHECK(ok == sample());
+}
+
+TEST(a_chunk_is_given_the_shards_of_its_own_abis_graph_and_the_whole_tree_for_an_unknown_label) {
+  ClosureShards amd = {{"//a:a", {"pkgs/a", "build/sysroot"}}, {"//b:b", {"pkgs/b"}}};
+  ClosureShards arm = {{"//a:a", {"pkgs/a", "build/sysroot", "pkgs/kernel-arm"}}};   // the same label has another closure in the other ABI's graph
+  ClosureShards one = {{"//a:a", {"pkgs/a"}}, {"//c:c", {"pkgs/c"}}};
+  auto f = closure_shards_fn({{"amd64", amd}, {"aarch64", arm}}, one);
+  std::set<std::string> got;
+  CHECK(f("amd64", {"//a:a", "//b:b"}, &got));                              // the union of a chunk's labels, from the amd64 graph
+  CHECK_EQ(got, (std::set<std::string>{"pkgs/a", "build/sysroot", "pkgs/b"}));
+  got.clear();
+  CHECK(f("aarch64", {"//a:a"}, &got));
+  CHECK_EQ(got, (std::set<std::string>{"pkgs/a", "build/sysroot", "pkgs/kernel-arm"}));   // not amd64's, not the single graph's
+  got.clear();
+  CHECK(!f("aarch64", {"//a:a", "//b:b"}, &got));                           // //b:b is not in the aarch64 graph: the whole tree
+  CHECK(got.empty());                                                       // and nothing is half-added
+  // an ABI with no graph of its own uses the single graph
+  auto g = closure_shards_fn({{"amd64", amd}}, one);
+  got.clear();
+  CHECK(g("aarch64", {"//c:c"}, &got));
+  CHECK_EQ(got, (std::set<std::string>{"pkgs/c"}));
+  // no closures at all: every label is unknown
+  auto none = closure_shards_fn({}, {});
+  CHECK(!none("amd64", {"//a:a"}, &got));
+  got.clear();
+  CHECK(f("amd64", {}, &got) && got.empty());                               // no labels: nothing needed
 }
 
 TEST_MAIN()
