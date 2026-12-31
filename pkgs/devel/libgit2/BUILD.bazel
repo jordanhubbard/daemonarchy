@@ -30,7 +30,7 @@ DESTDIR="$OUT" cmake --install "$W/b" >install.log 2>&1 || { tail -40 install.lo
     origin = "devel/libgit2",
     owner = "libgit2",
     pname = "libgit2",
-    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    srcs = glob(["src/**"], exclude = ["src/tests/resources/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "system",
     version = "1.9.7",
 )
