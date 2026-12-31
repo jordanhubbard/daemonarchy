@@ -12,10 +12,11 @@
 -- Reconcile never edits the ledger and never invents a receipt. A row that has succeeded is reported "finished: record the receipt";
 -- a row that failed is reported and NOT resubmitted (a real failure is for a person to read; only a lost worker is retried).
 --
--- Environment: FARMCTL (default farmctl), FARM_ENDPOINTS (space separated, tried in order), FARM_RETRIES (default 3).
+-- Environment: FARMCTL (default farmctl), FARM_ENDPOINTS (space separated, tried in order), FARM_RETRIES (default 3), FARM_WALL (seconds, default 28800).
 
 local farmctl = os.getenv("FARMCTL") or "farmctl"
 local retries = tonumber(os.getenv("FARM_RETRIES") or "3")
+local wall = os.getenv("FARM_WALL") or "28800"   -- seconds a job may run: the node default (4 h) killed the 2026-12-30 linsysfs build (a request above the node maximum is refused)
 local ledger = "docs/roadmap/build-queue.md"
 local endpoints, dry, verb = {}, false, nil
 
@@ -82,7 +83,7 @@ local function script(r)
     '  rm -rf "$R.part" && mkdir -p "$R.part"',
     '  git -C "$M" -c core.packedGitWindowSize=16m -c core.packedGitLimit=64m -c core.deltaBaseCacheLimit=16m archive ' .. r.ref .. ' | tar -x -C "$R.part" && mv "$R.part" "$R"',
     "fi", 'cd "$R"', "export PATH=$HOME/bz/bin:$PATH LANG=C.UTF-8 LC_ALL=C.UTF-8",
-    "OUT=$HOME/bz/farm-out/" .. r.id:lower() .. "; export OUT", r.cmd,
+    "OUT=$HOME/bz/farm-out/" .. (r.id:gsub("%-r%d+$", "")):lower() .. "; export OUT", r.cmd,
   }, "\n")
 end
 
@@ -115,7 +116,7 @@ for _, r in ipairs(rows) do
       if verb == "reconcile" and not dry then
         local sent
         for _, e in ipairs(endpoints) do
-          local ok, _, out = run(farmctl .. " --endpoint " .. sq(e) .. " mesh submit --key " .. sq(r.id) .. " --retries " .. retries ..
+          local ok, _, out = run(farmctl .. " --endpoint " .. sq(e) .. " mesh submit --key " .. sq(r.id) .. " --retries " .. retries .. " --wall " .. wall ..
                                  " --arch " .. r.abi .. " sh " .. sq(script(r)))
           if ok then sent = out:gsub("%s+$", ""); break end
           if out:find("conflict", 1, true) or out:find("exists", 1, true) then sent = "already known"; break end
