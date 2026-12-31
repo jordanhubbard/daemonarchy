@@ -191,3 +191,12 @@ A warm world build (shared cache populated) on the seven-worker farm (three amd6
 - **Stalled tasks are named.** A task that has written nothing for `stall_after` seconds (farm file; default 600, 0 turns it off) is logged once and listed in the snapshot's `stalled`. It is not killed. This needs workers running a farmd that reports `log_age_s`.
 - **Listings and logs say what they cut.** `farmctl task list` keeps every unfinished task past its limit and says how many finished ones it left out. `farmctl task logs ID` prints the last 1 MiB and says how much precedes it; `--all` prints everything.
 
+## Package steps
+
+Every `upstream_build` package records the step its recipe is in (prepare, patch, configure, build, install, package, done) and everything it prints or writes to a `*.log` file (`build/rules/steps.sh`, into `steps.events` and `steps.out` of the Bazel output base). `farmctl` shows them:
+
+- **One component, natively:** `farmctl build [-v] //pkgs/<category>/<name>:<name> [bazel flags]` builds on this host and prints `===> [n/N] package: step (elapsed)` with a running summary. `-v` adds Bazel's full output and every line of the recipes.
+- **A release:** `farmctl build release|world|ports` always prints the same `===>` lines, with the worker, and a `----` line naming what is running, longest first. `-v` adds each recipe's output, prefixed with the worker and package.
+
+Limits: source fetching happens in repository rules and shows only as Bazel progress; targets built by native Bazel rules have no recipe steps; steps are read on a farm every 10 seconds. Where an action may not write outside its sandbox (a strict Linux sandbox) nothing is recorded.
+
