@@ -34,7 +34,7 @@ TEST(a_failed_package_names_the_step_it_failed_in) {
 }
 
 TEST(components_are_the_package_rules_and_the_programs) {
-  auto c = components::parse("upstream_build rule //pkgs/a:a\ncc_binary rule //pkgs/core/cat:cat\ncc_binary rule //pkgs/core/cat:cat_test\ncc_binary rule //tests/x:y\nfilegroup rule //pkgs/core/cat:man\n", false);
+  auto c = components::parse("upstream_build rule //pkgs/a:a\ncc_binary rule //pkgs/core/cat:cat\ncc_binary rule //pkgs/core/cat:cat_test\ncc_binary rule //tests/x:y\nfilegroup rule //pkgs/core/cat:man\nupstream_build rule //.claude/worktrees/x/pkgs/a:a\n", false);
   CHECK_EQ(c.size(), 2u);
   CHECK_EQ(c[0].label, std::string("//pkgs/a:a"));
   CHECK_EQ(c[1].name, std::string("cat"));
