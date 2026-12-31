@@ -13,11 +13,11 @@ TEST(events_are_read_from_complete_lines_and_shown_once) {
   auto ev = steps::parse(text, &used);
   CHECK_EQ(used, static_cast<long long>(text.rfind('\n') + 1));
   steps::View v(2);
-  auto lines = v.feed({ev.begin() + 1, ev.end()}, "w1", 101);
+  auto lines = v.feed({ev.begin(), ev.end()}, "w1", 101);
   CHECK_EQ(lines.size(), 2u);
   CHECK_EQ(lines[0], std::string("===> [0/2] //a:a: prepare (w1, 0s)"));
   CHECK_EQ(lines[1], std::string("===> [0/2] //a:a: build (w1, 1s)"));
-  CHECK_EQ(v.feed({ev.begin() + 1, ev.end()}, "w1", 130).size(), 0u);   // read again: not said again
+  CHECK_EQ(v.feed({ev.begin(), ev.end()}, "w1", 130).size(), 0u);   // read again: not said again
   CHECK_EQ(v.summary(161), std::string("---- 0/2 done; 1 running: //a:a build 1m01s (w1)"));
   auto done = v.finished("//a:a", true, 162);
   CHECK_EQ(done[0], std::string("===> [1/2] //a:a: done (w1, 1m02s)"));
