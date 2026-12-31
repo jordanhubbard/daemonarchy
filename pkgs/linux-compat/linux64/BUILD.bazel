@@ -52,6 +52,7 @@ kmod(
         "@platforms//cpu:aarch64": gen("arm64", _ARM64_K, "-mgeneral-regs-only -mcmodel=small -ffixed-x18", "aarch64elf"),
         "//conditions:default": gen("amd64", _AMD64_K, "-mcmodel=small -msoft-float", "elf_x86_64_fbsd"),
     }),
+    acflags = ["-DLOCORE"],  # kern.mk ACFLAGS: machine/asmacros.h defines PCPU() only for assembler sources
     export_syms_kind = "yes",
     m_files = {
         "bus_if": "kern/bus_if.m",
