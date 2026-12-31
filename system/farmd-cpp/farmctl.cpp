@@ -23,6 +23,8 @@
 #include <sstream>
 
 #include "client.hpp"
+#include "components.hpp"
+#include "steps.hpp"
 #include "job_client.hpp"
 #include "config_file.hpp"
 #include "cache_tools.hpp"
@@ -56,6 +58,8 @@ const char* kUsageText =
     "  task get ID            show one task\n"
     "  task list [--state S] [--label K=V] [--limit N]\n"
     "  task wait ID           block until the task is finished\n"
+    "  list PATTERN...|--all  the components that can be built and packaged (glob; --long adds the kind, --json)\n"
+    "  build [-v] [--farm] //label...  build components showing each package's steps (-v: all output; --json: one record per line)\n"
     "  task logs ID [-f|--all] print the last 1 MiB of the task log (says what it left out); --all the whole log; -f follows\n"
     "  task cancel ID         cancel a queued or running task\n"
     "  task rm ID             delete a finished task\n"
@@ -490,6 +494,48 @@ int main(int argc, char** argv) {
   if (argc >= 2 && (!strcmp(argv[1], "farm") || !strcmp(argv[1], "fanout") || !strcmp(argv[1], "scrape")))
     return farm_driver_main(argv[1], std::vector<std::string>(argv + 2, argv + argc));
   // The release engineer's builds (release_build.cpp): `farmctl build world|ports|release`, and `farmctl world|ports|release`.
+  // `farmctl list PATTERN...|--all`: the components that can be built and packaged (components.cpp). `--json` may come before or after the verb.
+  {
+    int at = argc >= 2 && !strcmp(argv[1], "--json") ? 2 : 1;
+    if (argc > at && !strcmp(argv[at], "list")) return farmd::components::list_command(std::vector<std::string>(argv + at + 1, argv + argc), at == 2);
+  }
+  // `farmctl build [-v] [--json] //label...`: a component, with its steps shown. On this host with Bazel (steps.cpp; other arguments go to Bazel), or,
+  // with --farm (or --config FILE), on the farm, where the other arguments are those of `farmctl build release`.
+  {
+    int at = argc >= 2 && !strcmp(argv[1], "--json") ? 2 : 1;
+    if (argc > at + 1 && !strcmp(argv[at], "build")) {
+      std::vector<std::string> labels, rest;
+      bool verbose = false, json = at == 2, farm = false;
+      for (int i = at + 1; i < argc; i++) {
+        const std::string a = argv[i];
+        if (a == "-v" || a == "--verbose") verbose = true;
+        else if (a == "--json") json = true;
+        else if (a == "--farm") farm = true;
+        else if (a.rfind("//", 0) == 0 || a.rfind("@", 0) == 0) labels.push_back(a);
+        else { farm = farm || a == "--config"; rest.push_back(a); }
+      }
+      const std::string first = argv[at + 1];
+      if (!labels.empty() && first != "world" && first != "ports" && first != "release" && first != "everything-manifest") {
+        if (!farm) return farmd::steps::local_build(labels, rest, verbose, json);
+        const char* tmp = getenv("TMPDIR");
+        std::string path = std::string(tmp && *tmp ? tmp : "/tmp") + "/farmctl-targets.XXXXXX";
+        int fd = mkstemp(&path[0]);
+        if (fd < 0) { perror("farmctl: mkstemp"); return 1; }
+        std::string body;
+        for (const auto& l : labels) body += l + "\n";
+        const bool written = write(fd, body.data(), body.size()) == static_cast<ssize_t>(body.size());
+        close(fd);
+        if (!written) { perror("farmctl: writing the targets"); unlink(path.c_str()); return 1; }
+        std::vector<std::string> args = {"--targets", path, "--manifest", "base", "--no-graph", "--no-gc"};
+        args.insert(args.end(), rest.begin(), rest.end());
+        if (verbose) args.push_back("--verbose");
+        if (json) args.push_back("--json-events");
+        const int rc = farmd::drv::release::entry("release", args);
+        unlink(path.c_str());
+        return rc;
+      }
+    }
+  }
   if (argc >= 3 && !strcmp(argv[1], "build"))
     return farmd::drv::release::entry(argv[2], std::vector<std::string>(argv + 3, argv + argc));
   if (argc >= 2 && (!strcmp(argv[1], "world") || !strcmp(argv[1], "ports") || !strcmp(argv[1], "release")))

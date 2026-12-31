@@ -94,6 +94,15 @@ def _go_modcache(rctx, tool):
         p.wait()
     _run(rctx, [tool, "gomod", "tree/go.sum", "modcache"], "go_modcache", 3600)
 
+def _step(rctx, step):
+    # The step view (build/rules/steps.sh, farmctl): fetching is a step of the package too. The repository lives in <output base>/external/<repo>,
+    # and the record is appended beside the recipes'. Best effort: a fetch never fails because of it.
+    ob = rctx.path(".").dirname.dirname
+    pkg = rctx.attr.source.package
+    label = "//%s:%s" % (pkg, pkg.split("/")[-1])
+    rctx.report_progress("%s: %s" % (label, step))
+    rctx.execute(["sh", "-c", 'printf "%s\\t%s\\t%s\\n" "$(date +%s)" "$1" "$2" >>"$3" 2>/dev/null || true', "step", label, step, str(ob) + "/steps.events"])
+
 def _ref_impl(rctx):
     src_json = rctx.path(rctx.attr.source)
     tool = rctx.path(rctx.attr.tool)
@@ -101,7 +110,9 @@ def _ref_impl(rctx):
     res = rctx.execute([str(tool), "check", str(src_json)])
     if res.return_code != 0:
         fail("source_ref %s: SOURCE.json is not valid:\n%s%s" % (rctx.name, res.stdout, res.stderr))
+    _step(rctx, "fetch")
     _acquire(rctx, tool, meta)
+    _step(rctx, "patch")
     _run(rctx, [tool, "finish", src_json, "tree", src_json.dirname], "patch and verify")
     # "bazel_exclude" in SOURCE.json: tree paths left out of the filegroup (files Bazel cannot read, e.g. non-UTF-8 names, or test trees no build uses).
     excl = meta.get("bazel_exclude", [])
@@ -189,6 +200,7 @@ def _ref_impl(rctx):
         if res.return_code != 0:
             fail("source_ref %s: tar failed:\n%s%s" % (rctx.name, res.stdout, res.stderr))
         extra = 'filegroup(name = "archive", srcs = ["archive.tar.gz"])\n'
+    _step(rctx, "fetched")
     rctx.file("BUILD.bazel", 'package(default_visibility = ["//visibility:public"])\nfilegroup(name = "srcs", srcs = glob(["tree/**"], exclude = %s, exclude_directories = 1))\n%s' % (json.encode(["tree/" + e for e in excl] + ["tree/" + e + "/**" for e in excl]), extra))
 
 source_ref = repository_rule(

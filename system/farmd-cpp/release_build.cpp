@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: BSD-2-Clause
 // `farmctl build world|ports|release` (see release_build.hpp and docs/release-builds.md).
 #include "release_build.hpp"
+#include "steps.hpp"
+
+#include <fcntl.h>
+#include <sys/file.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include <fnmatch.h>
 #include <sys/utsname.h>
@@ -373,6 +379,7 @@ const char* kHelp =
     "  --abis amd64,aarch64 (default: the ABIs of the farm that the manifest supports)\n"
     "  --chunk N            labels per job (default 100)       --retries N   infrastructure retries per chunk (default 2)\n"
     "  --fail-fast          stop at the first failed chunk (default: keep going, report every failure at the end)\n"
+    "  -v, --verbose        besides the steps (===> lines, always shown), everything each package's recipe prints and logs, as it is written\n"
     "  --resume REPORT|LEDGER|DIR   continue a previous run: what its ledger says is built is not built again (same commit), and the run appends to the\n"
     "                       same ledger and logs; a report without a ledger rebuilds only what failed or was left unfinished\n"
     "  --report FILE|DIR    the JSON report (rewritten every progress interval and when the run ends) and, beside it, the ledger FILE.ledger.jsonl of every\n"
@@ -423,6 +430,33 @@ struct Outcome {
 };
 
 std::mutex g_out_mu;
+
+// Workers keep a few Bazel output bases per architecture, named "<prefix>-<abi>-<slot>" and reused to stay warm. Slots are counted inside one
+// process, so two builds running at once would build in the same base, and one's clean-up removes what the other is using. Each build therefore
+// takes the first prefix nobody holds: rel, rel2, rel3 ... (a lock file on this host, dropped when the process ends).
+class BaseNames {
+ public:
+  BaseNames() {
+    const char* home = getenv("HOME");
+    if (!home || !*home) return;
+    std::string dir = home;
+    for (const char* part : {"/.local", "/state", "/farmctl", "/base-locks"}) { dir += part; mkdir(dir.c_str(), 0700); }
+    for (int i = 1; i <= 16 && fd_ < 0; i++) {
+      const std::string name = i == 1 ? "rel" : "rel" + std::to_string(i);
+      int fd = open((dir + "/" + name).c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+      if (fd < 0) return;
+      if (flock(fd, LOCK_EX | LOCK_NB) == 0) { fd_ = fd; name_ = name; }
+      else close(fd);
+    }
+  }
+  ~BaseNames() { if (fd_ >= 0) close(fd_); }
+  BaseNames(const BaseNames&) = delete;
+  const std::string& prefix() const { return name_; }
+
+ private:
+  int fd_ = -1;
+  std::string name_ = "rel";
+};
 void sigint(int) { g_interrupted = 1; }
 
 // Reads the chunk results into the outcome; the log of a failed chunk says which labels failed.
@@ -497,8 +531,10 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   if (sub == "--help" || sub == "-h" || sub == "help") { fputs(kHelp, stdout); return 0; }
   ParsedArgs a;
   std::string err;
-  if (!parse_args(args, {"max-restarts", "config", "commit", "manifest", "gate", "targets", "only", "abis", "chunk", "retries", "resume", "report", "graph-from", "why", "sample", "poll", "progress-interval", "repo", "tree", "label", "progress-dir", "fleet-url", "fleet-token-file", "pool-home", "pool-overcommit", "pool-claim-ttl", "pool-lease-ttl"},
-                  {"supervise", "allow-dirty", "no-graph", "list-graph", "verify-graph", "abi-graph", "no-gc", "fail-fast", "keep-going", "json", "list", "no-sync", "no-background-everything", "no-progress", "detach", "write", "pool", "help", "h"}, false, &a, &err)) {
+  std::vector<std::string> argv = args;
+  for (auto& x : argv) if (x == "-v") x = "--verbose";
+  if (!parse_args(argv, {"max-restarts", "config", "commit", "manifest", "gate", "targets", "only", "abis", "chunk", "retries", "resume", "report", "graph-from", "why", "sample", "poll", "progress-interval", "repo", "tree", "label", "progress-dir", "fleet-url", "fleet-token-file", "pool-home", "pool-overcommit", "pool-claim-ttl", "pool-lease-ttl"},
+                  {"supervise", "allow-dirty", "no-graph", "list-graph", "verify-graph", "abi-graph", "no-gc", "fail-fast", "keep-going", "json", "list", "no-sync", "no-background-everything", "no-progress", "detach", "write", "pool", "verbose", "json-events", "help", "h"}, false, &a, &err)) {
     fprintf(stderr, "farmctl: %s\n%s", err.c_str(), kHelp);
     return kUsage;
   }
@@ -1324,11 +1360,63 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   };
   bool snap_on_signal = false;
   double last_print = -1e18, interval = atof(a.get("progress-interval", "15").c_str());
+  // The step view (steps.cpp): one "===>" line per package step and completion, one view per ABI (both build the same labels).
+  std::mutex view_mu;
+  std::map<std::string, steps::View> views;
+  std::map<std::string, std::set<std::string>> view_targets;
+  for (const auto& p : plans) for (const auto& kv : p.targets) view_targets[kv.first].insert(kv.second.begin(), kv.second.end());
+  const bool json_events = a.has("json-events");   // one JSON record per line on stdout, for scripts and the farm UI
+  for (const auto& kv : view_targets) views.emplace(kv.first, steps::View(kv.second.size(), json_events));
+  for (const auto& kv : seeded) for (const auto& l : kv.second) { auto it = views.find(kv.first); if (it != views.end()) it->second.finished(l, true, 0); }   // built by an earlier run
+  const bool verbose = a.has("verbose");
+  auto say_steps = [&](const std::string& abi, const std::vector<std::string>& lines) {
+    for (const auto& l : lines) {
+      if (json_events && !l.empty() && l[0] == '{') { printf("{\"abi\":\"%s\",%s\n", abi.c_str(), l.c_str() + 1); fflush(stdout); }
+      else env.log(views.size() > 1 ? abi + " " + l : l);
+    }
+  };
+  auto step_text = [&](const fanout::Chunk& c, const std::string& events, const std::string& output) {
+    std::lock_guard<std::mutex> vl(view_mu);
+    auto it = views.find(c.abi);
+    if (it == views.end() || !c.worker) return;
+    long long used = 0;
+    say_steps(c.abi, it->second.feed(steps::parse(events, &used), c.worker->name, static_cast<long long>(env.now())));
+    std::istringstream is(output);
+    for (std::string l; std::getline(is, l);) {
+      if (json_events) printf("%s\n", steps::output_record(c.worker->name, l).c_str());
+      else env.log(c.worker->name + ": " + l);
+    }
+  };
+  // Packages whose end Bazel or the run reports (dependencies have their own "done" record).
+  auto steps_done = [&](const std::deque<fanout::Chunk>& chunks) {
+    std::lock_guard<std::mutex> vl(view_mu);
+    const long long now = static_cast<long long>(env.now());
+    for (const auto& c : chunks) {
+      auto it = views.find(c.abi);
+      if (it == views.end()) continue;
+      for (const auto& t : c.done_labels) say_steps(c.abi, it->second.finished(t, true, now));
+      if (c.state == "built") for (const auto& t : c.targets) say_steps(c.abi, it->second.finished(t, true, now));
+      if (c.state == "failed") for (const auto& t : c.failed_labels) say_steps(c.abi, it->second.finished(t, false, now));
+    }
+  };
+  double last_running_line = -1e18;
+  auto running_line = [&]() {
+    std::lock_guard<std::mutex> vl(view_mu);
+    if (env.now() - last_running_line < 60) return;
+    last_running_line = env.now();
+    for (const auto& kv : views) {
+      const std::string s = kv.second.summary(static_cast<long long>(env.now()));
+      if (!s.empty()) say_steps(kv.first, {s});
+    }
+  };
+  BaseNames bases;   // held until this build ends: no other build of this host uses the same output bases on a worker
   auto make_hooks = [&](const std::string& tag, int prio, bool yield) {
     fanout::Hooks h;
+    h.step_text = step_text;
+    h.verbose = verbose;
     h.priority = prio;
     h.closure_shards = closure_fn;
-    h.base_prefix = "rel";
+    h.base_prefix = bases.prefix();
     h.base_budget_mib = cfg.farm.get("base_budget_mib").as_int(6144);
     h.low_disk = [&](const Worker& w) {   // a worker too full to take a chunk is cleaned (oldest bases first, trees too) while the others work
       if (a.has("no-gc")) return;
@@ -1366,6 +1454,8 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
       }
       live_ex = exmap; last_up = up; last_low = low;
       note_stalls(tag, chunks);
+      steps_done(chunks);
+      running_line();
       for (const auto& kv : exmap) note_excluded(kv.first, kv.second);
       double now = env.now();
       if (g_interrupted && !snap_on_signal) { snap_on_signal = true; snapshot(); }   // SIGINT or SIGTERM: the report is on disk before the run winds down
@@ -1445,6 +1535,8 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
       }
       live_ex = exmap; last_up = up; last_low = low;
       note_stalls("graph", chunks);
+      steps_done(chunks);
+      running_line();
       for (const auto& c : chunks)
         for (const auto& t : c.done_labels) {
           bool fresh;
@@ -1551,7 +1643,9 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     j["built"] = static_cast<long long>(nb); j["failed"] = static_cast<long long>(nf); j["pending"] = static_cast<long long>(np);
     ledger.append("run_end", j);
   }
-  if (a.has("json")) {
+  if (json_events) {
+    printf("%s\n", Json(Json::Obj{{"event", Json("result")}, {"ok", Json(rc == kOk)}, {"exit_status", Json(static_cast<long long>(rc))}, {"report", rep}}).dump().c_str());
+  } else if (a.has("json")) {
     printf("%s\n", text.c_str());
   } else {
     printf("\n%-12s %-9s %-8s %-11s %8s %8s %7s %8s %8s\n", "MANIFEST", "GATE", "ABI", "STATUS", "TARGETS", "BUILT", "FAILED", "BLOCKED", "PENDING");

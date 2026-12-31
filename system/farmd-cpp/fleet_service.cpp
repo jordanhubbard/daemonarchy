@@ -78,7 +78,7 @@ struct FleetService::Node {
   }
 };
 
-FleetService::FleetService(FleetServiceOptions o, FleetModel* model) : o_(std::move(o)), model_(model) {}
+FleetService::FleetService(FleetServiceOptions o, FleetModel* model) : o_(std::move(o)), model_(model), builds_(o_.builds) {}
 FleetService::~FleetService() { stop(); }
 
 bool FleetService::load_registry(std::vector<WorkerEntry>* out, std::string* err) {
@@ -390,7 +390,7 @@ Response FleetService::stream_response(const Request&) {
 
 Response FleetService::handle(const Request& rq) {
   const std::string& p = rq.path;
-  if (rq.method == "GET" && (p == "/" || p == "/index.html" || p == "/tasks" || p == "/builds" || p.rfind("/worker/", 0) == 0 || p.rfind("/build/", 0) == 0)) {
+  if (rq.method == "GET" && (p == "/" || p == "/index.html" || p == "/tasks" || p == "/builds" || p == "/components" || p.rfind("/worker/", 0) == 0 || p.rfind("/build/", 0) == 0)) {
     Response r;
     r.ctype = "text/html; charset=utf-8";
     r.body = ui_fleet_service_page();
@@ -433,6 +433,23 @@ Response FleetService::handle(const Request& rq) {
     o["mode"] = "events"; o["api"] = "/api/fleet"; o["events"] = "/events";
     if (!host.empty()) o["url"] = "http://" + host + "/";
     return json_resp(200, o);
+  }
+  auto arg = [&](const char* k) { auto it = rq.query.find(k); return it == rq.query.end() ? std::string() : it->second; };
+  if (rq.method == "GET" && p == "/api/components") {
+    const long long limit = atoll(arg("limit").c_str());
+    return json_resp(200, builds_.components(arg("q"), limit > 0 ? static_cast<size_t>(std::min(limit, 2000LL)) : 500, o_.controls && arg("refresh") == "1"));
+  }
+  if (rq.method == "GET" && p == "/api/uibuilds") return json_resp(200, builds_.list());
+  if (rq.method == "GET" && p.rfind("/api/uibuilds/", 0) == 0) return json_resp(200, builds_.get(p.substr(14)));
+  if (rq.method == "POST" && p == "/api/build") {   // starting a build is a control, like drain and cancel
+    if (!o_.controls) return json_resp(403, Json(Json::Obj{{"ok", Json(false)}, {"error", Json("controls are off; start with --controls")}}));
+    if (!o_.controls_token.empty() && !bearer_ok(rq.header("authorization"), o_.controls_token))
+      return json_resp(401, Json(Json::Obj{{"ok", Json(false)}, {"error", Json("controls need the controls token")}}));
+    if (rq.header("content-type").find("application/json") != 0) return json_resp(415, Json(Json::Obj{{"ok", Json(false)}, {"error", Json("send JSON")}}));
+    Json b;
+    std::string err;
+    if (!Json::parse(rq.body, &b, &err)) return json_resp(400, Json(Json::Obj{{"ok", Json(false)}, {"error", Json("bad JSON")}}));
+    return json_resp(200, builds_.start(b));
   }
   if (rq.method == "POST" && p == "/api/action") {
     if (!o_.controls) return json_resp(403, Json(Json::Obj{{"ok", Json(false)}, {"error", Json("controls are off; start with --controls")}}));

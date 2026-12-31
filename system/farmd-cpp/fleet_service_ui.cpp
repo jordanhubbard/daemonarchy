@@ -21,7 +21,7 @@ main{padding:16px 18px;max-width:1500px;margin:0 auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}.card.stale{opacity:.6}.card.down{border-color:var(--bad)}
 .card h3{margin:0 0 2px;font-size:15px}.card h3 a{color:var(--fg);text-decoration:none}.card h3 a:hover{color:var(--acc)}
 .row{display:flex;gap:8px;align-items:center;justify-content:space-between}.mut{color:var(--mut);font-size:12px}
-.now{margin-top:8px;border-top:1px solid var(--line);padding-top:6px;display:flex;flex-direction:column;gap:3px}.nowrow{display:flex;gap:8px;align-items:baseline;font-size:12px}.nowrow a{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg);text-decoration:none}.nowrow a:hover{color:var(--acc)}
+.out{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;max-height:45vh;overflow:auto;font-size:12px;white-space:pre-wrap}.filters button.on{border-color:var(--acc)}.now{margin-top:8px;border-top:1px solid var(--line);padding-top:6px;display:flex;flex-direction:column;gap:3px}.nowrow{display:flex;gap:8px;align-items:baseline;font-size:12px}.nowrow a{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg);text-decoration:none}.nowrow a:hover{color:var(--acc)}
 .badge{font-size:11px;padding:1px 7px;border-radius:9px;border:1px solid var(--line);color:var(--mut)}
 .badge.live,.badge.accepting{color:var(--ok);border-color:var(--ok)}.badge.stale,.badge.busy,.badge.draining,.badge.connecting,.badge.polling{color:var(--warn);border-color:var(--warn)}
 .badge.unreachable,.badge.overloaded,.badge.full,.badge.failed{color:var(--bad);border-color:var(--bad)}
@@ -134,23 +134,55 @@ function renderWorker(root,name){root.appendChild(h("p",{},[h("a",{href:"#/",tex
  root.appendChild(h("h2",{text:"Tasks"}));root.appendChild(taskTable(w.tasks||[],false));}
 function act(b){if(!TOKEN)TOKEN=window.prompt("controls token");if(!TOKEN)return;
  fetch("/api/action",{method:"POST",headers:{"Authorization":"Bearer "+TOKEN,"Content-Type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.json();}).then(function(j){if(!j.ok){if(j.error&&/token/.test(j.error))TOKEN=null;alert(j.error||"refused");}});}
-function route(){var p=location.hash.replace(/^#/,"")||"/";if(p==="/"&&/^\/(worker|tasks|builds|build)/.test(location.pathname)){p=location.pathname;}return p;}
-function render(){var p=route(),m,root=$("view");if(p==="/tasks"&&S.last==="/tasks"&&$("tf")){}else root.textContent="";S.last=p;var f=S.fleet;
- ["workers","tasks","builds"].forEach(function(n){$("nav-"+n).className=(n==="workers"&&(p==="/"||/^\/worker/.test(p)))||p==="/"+n||(n==="builds"&&/^\/build\//.test(p))?"on":"";});
+// Components: browse what can be built (farmctl list), build it on the farm (farmctl build --farm --json) and watch its steps.
+var C={q:"",sel:{},list:null,builds:[],id:null,build:null,amd64:true,aarch64:true,verbose:false,busy:false};
+function get(u){return fetch(u).then(function(r){return r.json();});}
+function age(s){if(s==null)return "";return s<60?s+"s":s<3600?Math.floor(s/60)+"m"+("0"+s%60).slice(-2)+"s":Math.floor(s/3600)+"h"+("0"+Math.floor(s%3600/60)).slice(-2)+"m";}
+function stepLine(e){if(e.event==="output")return (e.worker?e.worker+": ":"")+(e.label?e.label+"| ":"")+e.line;
+ var pre=e.abi?e.abi+" ":"";if(e.event==="running")return pre+"---- "+e.done+"/"+(e.total||"?")+" done; running: "+(e.running||[]).map(function(r){return r.label+" "+r.step+" "+age(r.elapsed_s)+" ("+r.worker+")";}).join(", ");
+ var what=e.event==="step"?e.step:e.event==="failed"?"FAILED":e.event;var extra=[e.worker,e.elapsed_s!=null?age(e.elapsed_s):""].filter(Boolean).join(", ");
+ return pre+"===> ["+e.done+"/"+(e.total||"?")+"] "+e.label+": "+what+(extra?" ("+extra+")":"");}
+function search(all){C.busy=true;drawComponents();get("/api/components?q="+encodeURIComponent(all?"":C.q)).then(function(j){C.list=j;C.busy=false;drawComponents();}).catch(function(){C.busy=false;C.list={ok:false,error:"the service did not answer"};drawComponents();});}
+function startBuild(){var labels=Object.keys(C.sel);if(!labels.length){alert("choose at least one component");return;}var abis=[C.amd64?"amd64":"",C.aarch64?"aarch64":""].filter(Boolean).join(",");if(!abis){alert("choose an architecture");return;}
+ if(!TOKEN)TOKEN=window.prompt("controls token");if(!TOKEN)return;
+ fetch("/api/build",{method:"POST",headers:{"Authorization":"Bearer "+TOKEN,"Content-Type":"application/json"},body:JSON.stringify({labels:labels,abis:abis,verbose:C.verbose})}).then(function(r){return r.json();}).then(function(j){if(!j.ok){if(j.error&&/token/.test(j.error))TOKEN=null;alert(j.error||"refused");return;}C.id=j.id;C.sel={};pollComponents();drawComponents();});}
+function pollComponents(){if(route()!=="/components")return;get("/api/uibuilds").then(function(j){C.builds=j.builds||[];if(!C.id&&C.builds.length)C.id=C.builds[0].id;if(!C.id){drawBuilds();return;}
+ get("/api/uibuilds/"+encodeURIComponent(C.id)).then(function(b){C.build=b;drawBuilds();});}).catch(function(){});}
+function check(label,key){var c=h("input",{type:"checkbox"});c.checked=!!C[key];c.addEventListener("change",function(){C[key]=c.checked;});return h("label",{},[c,h("span",{text:" "+label})]);}
+function drawComponents(){var box=$("complist");if(!box)return;box.textContent="";if(C.busy){box.appendChild(h("div",{class:"note",text:"listing..."}));return;}var L=C.list;
+ if(!L){box.appendChild(h("div",{class:"note",text:"Search by name or label (globs: qt6*  //pkgs/devel/*), or show all."}));return;}
+ if(!L.ok){box.appendChild(h("div",{class:"note",text:L.error}));return;}
+ box.appendChild(h("div",{class:"mut",text:L.count+" components"+(L.shown<L.count?", showing the first "+L.shown+": narrow the search":"")}));
+ var tb=h("tbody");(L.components||[]).forEach(function(c){var cb=h("input",{type:"checkbox"});cb.checked=!!C.sel[c.label];cb.addEventListener("change",function(){if(cb.checked)C.sel[c.label]=1;else delete C.sel[c.label];});
+  tb.appendChild(h("tr",{},[h("td",{},[cb]),h("td",{text:c.label}),h("td",{class:"mut",text:c.kind})]));});
+ box.appendChild(h("div",{class:"scroll"},[h("table",{},[tb])]));}
+function drawBuilds(){var box=$("compbuilds");if(!box)return;var pre=$("compout"),stick=!pre||pre.scrollTop+pre.clientHeight>=pre.scrollHeight-4,top=pre?pre.scrollTop:0;box.textContent="";
+ if(!C.builds.length){box.appendChild(h("div",{class:"note",text:"no builds started from this page"}));return;}
+ var bar=h("div",{class:"filters"});C.builds.slice(0,10).forEach(function(b){bar.appendChild(h("button",{text:b.state+" "+(b.labels||[])[0]+((b.labels||[]).length>1?" +"+(b.labels.length-1):""),class:b.id===C.id?"on":"",onclick:function(){C.id=b.id;C.build=null;pollComponents();}}));});box.appendChild(bar);
+ var B=C.build;if(!B||!B.ok)return;pre=h("pre",{id:"compout",class:"out",text:(B.events||[]).map(stepLine).join("\n")||(B.state==="running"?"starting...":"no steps were recorded")});box.appendChild(pre);
+ if(B.state==="failed"||B.state==="lost")box.appendChild(h("pre",{class:"out",text:B.log_tail||""}));pre.scrollTop=stick?pre.scrollHeight:top;}
+function renderComponents(root){var q=h("input",{type:"search",placeholder:"name, label or glob",value:C.q});q.addEventListener("input",function(){C.q=q.value;});q.addEventListener("keydown",function(e){if(e.key==="Enter")search(false);});
+ var controls=S.fleet&&S.fleet.controls;
+ root.appendChild(h("div",{class:"filters",id:"compf"},[q,h("button",{text:"Search",onclick:function(){search(false);}}),h("button",{text:"Show all",onclick:function(){search(true);}}),check("amd64","amd64"),check("aarch64","aarch64"),check("full output","verbose"),
+  controls?h("button",{text:"Build on the farm",onclick:startBuild}):h("span",{class:"mut",text:"read-only: building needs --controls (loopback listener and token)"})]));
+ root.appendChild(h("h2",{text:"Builds started here"}));root.appendChild(h("div",{id:"compbuilds"}));root.appendChild(h("h2",{text:"Components"}));root.appendChild(h("div",{id:"complist"}));drawBuilds();drawComponents();}
+function route(){var p=location.hash.replace(/^#/,"")||"/";if(p==="/"&&/^\/(components|worker|tasks|builds|build)/.test(location.pathname)){p=location.pathname;}return p;}
+function render(){var p=route(),m,root=$("view");if((p==="/tasks"&&S.last==="/tasks"&&$("tf"))||(p==="/components"&&S.last===p&&$("compf")&&!!(S.fleet&&S.fleet.controls)===S.lastControls)){}else root.textContent="";S.lastControls=!!(S.fleet&&S.fleet.controls);S.last=p;var f=S.fleet;
+ ["workers","tasks","builds","components"].forEach(function(n){$("nav-"+n).className=(n==="workers"&&(p==="/"||/^\/worker/.test(p)))||p==="/"+n||(n==="builds"&&/^\/build\//.test(p))?"on":"";});
  var sum=(f||{}).summary||{},hs=sum.health||{};$("chips").textContent="";
  [[(sum.workers||0)+" nodes"],[(hs.live||0)+" live"],[(hs.polling||0)+" polling"],[(hs.stale||0)+" stale"],[(hs.unreachable||0)+" unreachable"],[(sum.running||0)+" running"],[(sum.queued||0)+" queued"]].forEach(function(c){$("chips").appendChild(h("span",{class:"chip",text:c[0]}));});
  $("conn").className="dot "+(S.conn==="live"?"live":S.conn==="down"?"bad":"");$("connt").textContent=S.conn==="live"?"live":S.conn==="down"?"reconnecting":"connecting";
  if(f&&f.title){document.title=f.title;$("ttl").textContent=f.title;}
- if(p==="/"||p==="")renderWorkers(root);else if(p==="/tasks")renderTasks(root);else if(p==="/builds")renderBuilds(root);
+ if(p==="/components"){if(!$("compf"))renderComponents(root);}else if(p==="/"||p==="")renderWorkers(root);else if(p==="/tasks")renderTasks(root);else if(p==="/builds")renderBuilds(root);
  else if((m=p.match(/^\/worker\/(.+)$/)))renderWorker(root,decodeURIComponent(m[1]));else if((m=p.match(/^\/build\/(.+)$/)))renderBuild(root,decodeURIComponent(m[1]));else renderWorkers(root);}
 function pollWorker(){var m=route().match(/^\/worker\/(.+)$/);if(!m)return;var name=decodeURIComponent(m[1]);
  fetch("/api/worker/"+encodeURIComponent(name)).then(function(r){return r.ok?r.json():null;}).then(function(j){if(j){S.worker=j;if(route().indexOf("/worker/")===0)render();}}).catch(function(){});}
 function connect(){var es=new EventSource("/events");es.addEventListener("snapshot",function(e){try{var d=JSON.parse(e.data);S.fleet=d.fleet;S.builds=d.builds;S.tasks=d.tasks;S.conn="live";pushHist();render();}catch(x){}});
  es.onerror=function(){S.conn="down";render();};es.onopen=function(){S.conn="live";};}
 function theme(){var t=document.documentElement.getAttribute("data-theme");var next=t==="dark"?"light":"dark";document.documentElement.setAttribute("data-theme",next);try{localStorage.setItem("theme",next);}catch(x){}}
-window.addEventListener("hashchange",function(){S.worker=null;render();pollWorker();});
+window.addEventListener("hashchange",function(){S.worker=null;render();pollWorker();pollComponents();});
 document.addEventListener("DOMContentLoaded",function(){try{var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(x){}
- $("themebtn").addEventListener("click",theme);render();connect();pollWorker();setInterval(pollWorker,3000);});
+ $("themebtn").addEventListener("click",theme);render();connect();pollWorker();setInterval(pollWorker,3000);pollComponents();setInterval(pollComponents,3000);});
 )JS";
 
 const char* ui_fleet_service_page() {
@@ -158,7 +190,7 @@ const char* ui_fleet_service_page() {
       "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
       "<title>farm fleet</title><style>") + kCss +
       "</style></head><body><header><h1 id=\"ttl\">farm fleet</h1><nav><a id=\"nav-workers\" href=\"#/\">Workers</a><a id=\"nav-tasks\" href=\"#/tasks\">Tasks</a>"
-      "<a id=\"nav-builds\" href=\"#/builds\">Builds</a></nav><span id=\"chips\"></span><span class=\"sp\"></span>"
+      "<a id=\"nav-builds\" href=\"#/builds\">Builds</a><a id=\"nav-components\" href=\"#/components\">Components</a></nav><span id=\"chips\"></span><span class=\"sp\"></span>"
       "<span class=\"mut\"><span id=\"conn\" class=\"dot\"></span><span id=\"connt\">connecting</span></span><button id=\"themebtn\" title=\"light or dark\">theme</button></header>"
       "<main id=\"view\"></main><script>" + kJs + "</script></body></html>";
   return page.c_str();
