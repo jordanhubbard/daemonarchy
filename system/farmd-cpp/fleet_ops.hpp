@@ -67,9 +67,11 @@ std::string unit_quote(const std::string& s);
 std::string unit_exec_line(const std::string& farmctl_path, const std::string& registry, const std::string& config, const std::string& listen,
                            const std::string& base, const std::string& name, const std::vector<std::string>& extra);
 std::string unit_render(const std::string& exec_line, const std::string& directory);
+// The ExecStart of the farmd-fleet event service (`farmctl fleet service install-events`): follows the registry file, announces itself over mDNS.
+std::string unit_exec_line_events(const std::string& binary, const std::string& registry, const std::string& listen, const std::string& name, const std::vector<std::string>& extra);
 struct ServiceOptions {
-  std::string command;                 // install, uninstall or status
-  std::string farmctl, config, registry;   // install: the farmctl to run (copied under ~/.local/farmd-fleet/bin), the optional farm config, and the registry (default ~/.config/farmctl/fleet.json)
+  std::string command;                 // install, install-events, uninstall or status
+  std::string farmctl, config, registry;   // install: the farmctl to run (copied under ~/.local/farmd-fleet/bin), the optional farm config, and the registry (default ~/.config/farmctl/fleet.json); install-events: farmctl is the farmd-fleet binary
   std::string listen = "0.0.0.0:8099", port_base = "28391";
   std::vector<std::string> extra;      // handed to `farmctl fleet monitor` as they are
   std::string home, xdg_config_home;   // default: $HOME and $XDG_CONFIG_HOME

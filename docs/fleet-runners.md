@@ -18,7 +18,7 @@ named in code. The agent procedure is the skill `.claude/skills/fleet-runners/SK
 - Inventory: `~/.config/farmd-fleet/runners.json` (`--inventory FILE`, `$FARMD_RUNNERS`), schema `daemonarchy-runners@1`, mode 0600. A key is a path; no
   password, token or key content is ever written. A Lua inventory can be read but is not rewritten.
 - Farm config the runners are registered in: `fleet/farm.local.json` when present, else `~/.config/farmd-fleet/farm.json` (`--farm-config FILE`); the
-  same file `farmctl farm`, `fanout` and `fleet monitor` read. A fleet registry (`~/.config/farmctl/fleet.json`, `--registry`) gets the endpoint too
+  same file `farmctl farm` and `fanout` read. A fleet registry (`~/.config/farmctl/fleet.json`, `--registry`) gets the endpoint too
   when it exists. Registration writes `name, abi, cpus, jobs, mem_gib, farmd` (the runner's `farmd_url`, set with `--farmd-url`; only a runner without one,
   an unbridged VM, gets a loopback tunnel end `127.0.0.1:PORT` from 17391), `ssh` argv, `cache_url` and `store_url`; the fleet page shows the runner.
   See [adding a worker](roadmap/farm-service.md#adding-a-worker-direct-lan-access) for making the URL reachable.

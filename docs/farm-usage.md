@@ -86,7 +86,7 @@ farmctl --endpoint URL update status             # one node: state of its self-u
 
 **Caches.** Builds read a shared Bazel remote cache with `--config=fleet --remote_cache=URL`; farm runs upload with `farmctl farm ... run --mode fill|topup`. See [the shared build cache](shared-build-cache.md). A full disk on a worker shows as "Disc quota exceeded": clean with `farmctl srcsync gc`.
 
-**The fleet page.** `farmctl fleet serve` or `fleet monitor` shows load, running and queued jobs and cache use for every worker, and `/v1/metrics` on each farmd feeds `farmctl scrape`: see [the fleet page and metrics](fleet-ui-and-metrics.md). Check it before and after a rolling update.
+**The fleet page.** The `farmd-fleet` service subscribes to every worker's event stream and shows load, running and queued jobs, builds and each worker's health, live; `/v1/metrics` on each farmd feeds `farmctl scrape`: see [the fleet page and metrics](fleet-ui-and-metrics.md). Check it before and after a rolling update.
 
 ## Troubleshooting
 

@@ -140,13 +140,18 @@ Each chunk runs a Bazel server, about 6 GiB at its start. A worker takes at most
 
 ## Progress on the fleet page
 
-The driver writes a small snapshot (`daemonarchy-progress/1`, see `system/farmd-cpp/release_progress.hpp`) at every stage change and every
-`--progress-interval`: to `$FARM_PROGRESS_DIR` (default `~/.local/state/farmd/progress`) as `RUN_ID.json` and, with `--report DIR`, to
-`DIR/release.progress.json`. `farmctl fleet monitor|serve` reads that directory (`--progress-dir DIR`, `--progress-file FILE|RUNDIR`, which also
-accepts a `release.err` of a driver that predates the snapshot) and serves it as JSON at `/api/progress`; the fleet page shows the stage
-(gc, sync, graph, building blockers, advisory, finished or failed), a bar per manifest and ABI, the blockers' and the advisory gate's ETA from
-the built rate of the last ten minutes, workers up, cores busy against the ready set, and the failed roots with the dependents each blocks. A
-snapshot not rewritten for 90 s is shown as "driver silent" with its last numbers. `--no-progress` turns the snapshot off.
+A release, world or ports run is a build on the fleet page ([the farmd-fleet service](fleet-ui-and-metrics.md#builds)). Two things make it one, and
+neither is a file the page reads: every chunk task the driver submits carries the label `build=RUN_ID`, so the service groups them live from the
+workers' event streams; and the driver publishes its progress to the service, `POST FLEET/v1/builds/RUN_ID` (`--fleet-url URL`, default
+`$FARM_FLEET_URL`; `--fleet-token-file FILE`, default `$FARM_FLEET_TOKEN_FILE`, when the service wants a publish token). The body carries the state
+(`running`, `done`, `failed`, `cancelled`), the targets, built, running and failed counts per ABI summed over the manifest rows, and the failed
+roots; it is sent best effort, off the run's thread, at every stage change and at most every 5 s, so an unreachable service never slows the run.
+The page then shows a bar per ABI and the failed roots.
+
+The driver still writes its own small snapshot (`daemonarchy-progress/1`, see `system/farmd-cpp/release_progress.hpp`) at every stage change and
+every `--progress-interval`, as the run's record: to `$FARM_PROGRESS_DIR` (default `~/.local/state/farmd/progress`) as `RUN_ID.json` and, with
+`--report DIR`, to `DIR/release.progress.json`. It is for the operator and scripts (`jq`), not read by the fleet page. `--no-progress` turns the snapshot
+(and the publishing) off.
 
 ## Cost
 

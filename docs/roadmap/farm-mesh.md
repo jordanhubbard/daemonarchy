@@ -76,6 +76,8 @@ the supervisors with it. The only peer-visible liveness was a task lease renewed
 
 ## Observability (/v1/metrics)
 
+Live state, as opposed to counters over time, is pushed: each farmd publishes task, load, admission and membership events on `GET /v1/events` ([farm-service](farm-service.md#event-stream-get-v1events)), and the fleet web service ([fleet page and metrics](../fleet-ui-and-metrics.md)) subscribes to every node and follows the mesh membership instead of polling; the Prometheus series below are for scraping.
+
 Prometheus text on every node, with or without the mesh. Per task kind: `farmd_task_run_seconds` and `farmd_task_wait_seconds` histograms
 (buckets 1, 10, 60, 300, 900, 3600, 14400 s), `farmd_tasks_finished_total{kind,state}`, `farmd_task_cpu_seconds_total{kind,mode}`,
 `farmd_tasks_by_kind{kind,state}` and `farmd_oldest_task_age_seconds{state}` (what is running or waiting now, and how long). Process-wide:
