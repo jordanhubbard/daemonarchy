@@ -31,8 +31,14 @@ static void enter(void) { bus_topo_lock();sx_xlock(&operations); }
 static void leave(void) { sx_xunlock(&operations);bus_topo_unlock(); }
 static void lock(void) { mtx_lock_spin(&gate); }
 static void unlock(void) { mtx_unlock_spin(&gate); }
+/* The interrupt flag is read on amd64 only, as in the rest of linuxdrv: elsewhere the critical-section and interrupt-nesting tests stand alone. */
+#if defined(__amd64__)
+#define LDRV_IRQS_ENABLED() ((read_rflags()&0x200)!=0)
+#else
+#define LDRV_IRQS_ENABLED() 1
+#endif
 static int sleepable(void)
-{ return !curthread->td_critnest && !curthread->td_intr_nesting_level && THREAD_CAN_SLEEP() && (read_rflags()&0x200); }
+{ return !curthread->td_critnest && !curthread->td_intr_nesting_level && THREAD_CAN_SLEEP() && LDRV_IRQS_ENABLED(); }
 #else
 #include <assert.h>
 #include <pthread.h>

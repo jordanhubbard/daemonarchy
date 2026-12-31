@@ -372,13 +372,19 @@ static void dispose_worker(void *argument,int pending)
 }
 static struct task dispose_task=TASK_INITIALIZER(0,dispose_worker,NULL);
 #endif
+/* The interrupt flag is read on amd64 only, as in the rest of linuxdrv: elsewhere the critical-section and interrupt-nesting tests stand alone. */
+#if defined(__amd64__)
+#define LDRV_IRQS_ENABLED() ((read_rflags()&0x200)!=0)
+#else
+#define LDRV_IRQS_ENABLED() 1
+#endif
 /* Lookup-only objects release a native newbus reference under the topology
  * lock. Never take that sleep lock from a foreign IRQ's last put_device. */
 static void dispose_reference(struct linuxdrv_pci_dev *d)
 {
 #ifdef _KERNEL
     if(d && (curthread->td_critnest || curthread->td_intr_nesting_level ||
-        !THREAD_CAN_SLEEP() || !(read_rflags()&0x200))) {
+        !THREAD_CAN_SLEEP() || !LDRV_IRQS_ENABLED())) {
         lock();d->next=retired_devices;retired_devices=d;unlock();
         taskqueue_enqueue(taskqueue_thread,&dispose_task);return;
     }
@@ -408,7 +414,7 @@ static int pm_sleepable(void)
 {
 #ifdef _KERNEL
     return !curthread->td_critnest && !curthread->td_intr_nesting_level &&
-        THREAD_CAN_SLEEP() && (read_rflags()&0x200);
+        THREAD_CAN_SLEEP() && LDRV_IRQS_ENABLED();
 #else
     return 1;
 #endif
