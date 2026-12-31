@@ -49,7 +49,7 @@ int fleet_deploy(const DeployOptions& o, const std::vector<std::string>& ssh, st
 
 struct TuneOptions {
   std::string node, metrics, mesh_src_dir;
-  long long max_running = 0;
+  long long max_running = 0, max_mem_mib = 0;   // max_mem_mib: the node's ceiling for one task's memory (limits.mem_bytes)
   double per_cpu = 0, start_settle = 0, backlog_ratio = 0;
   bool have_start_settle = false, have_backlog_ratio = false, no_restart = false;
 };

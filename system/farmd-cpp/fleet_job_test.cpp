@@ -24,8 +24,10 @@ struct Node {
   std::unique_ptr<HttpServer> srv;
   std::string url;
   bool up = true;
-  Node() {
-    farm.reset(new Farm(make_cfg(td.path + "/s")));
+  explicit Node(long long max_mem = 0) {
+    Config cfg = make_cfg(td.path + "/s");
+    if (max_mem > 0) cfg.max.mem_bytes = max_mem;      // this worker's own ceiling for one task's memory
+    farm.reset(new Farm(cfg));
     farm->set_auth_open(true);
     farm->start_loop();
     srv.reset(new HttpServer([this](const Request& rq) { return handle_request(*farm, auth, rq); }));
@@ -157,6 +159,31 @@ TEST(a_job_that_needs_another_architecture_waits_and_says_why_instead_of_failing
   CHECK(r.attempts.empty());
   CHECK(!events.empty() && events[0].find("waiting for an eligible worker") == 0 && events[0].find("needs arch=" + p.arch) != std::string::npos);
   CHECK(r.reason.find("alpha: arch") != std::string::npos && r.reason.find("beta: arch") != std::string::npos);
+}
+
+TEST(a_job_above_one_workers_ceiling_goes_to_a_worker_that_can_take_it) {
+  Node a(64LL << 20), b(4LL << 30);          // alpha takes at most 64 MiB per task, beta 4 GiB
+  Fleet fleet;
+  register_nodes(&fleet, a, b);
+  Json spec = sh_spec("echo big");
+  spec["resources"] = Json(Json::Obj{{"mem_bytes", Json(static_cast<long long>(512LL << 20))}});
+  std::vector<std::string> events;
+  JobResult r = run_job_with_retries(fleet, PlaceOptions(), spec, "j7", fast(1), [&](const std::string& e) { events.push_back(e); });
+  CHECK_EQ(r.state, std::string("succeeded"));                       // alpha (first by name) refused it; the job was not failed for that
+  CHECK_EQ(r.attempts.size(), 1u);
+  CHECK_EQ(r.attempts[0].worker, std::string("beta"));
+}
+
+TEST(a_job_above_every_workers_ceiling_is_refused_and_says_so) {
+  Node a(64LL << 20), b(64LL << 20);
+  Fleet fleet;
+  register_nodes(&fleet, a, b);
+  Json spec = sh_spec("echo big");
+  spec["resources"] = Json(Json::Obj{{"mem_bytes", Json(static_cast<long long>(512LL << 20))}});
+  JobResult r = run_job_with_retries(fleet, PlaceOptions(), spec, "j8", fast(1), nullptr);
+  CHECK_EQ(r.state, std::string("refused"));
+  CHECK(r.reason.find("exceeds_capacity") != std::string::npos && r.reason.find("every eligible worker") != std::string::npos);
+  CHECK(r.attempts.empty());
 }
 
 TEST_MAIN()

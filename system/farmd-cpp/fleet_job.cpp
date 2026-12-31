@@ -59,6 +59,8 @@ JobResult run_job_with_retries(const Fleet& fleet, const PlaceOptions& place, co
       auto ranked = rank_workers(fleet.snapshot(2), place, &skipped);
       std::string why;
       for (const auto& s : skipped) why += (why.empty() ? "" : "; ") + s;
+      size_t too_large = 0, too_large_msg_n = 0;
+      std::string too_large_msg;
       for (const auto& c : ranked) {
         auto cand = find(fleet, c.name);
         if (!cand) continue;
@@ -71,10 +73,21 @@ JobResult run_job_with_retries(const Fleet& fleet, const PlaceOptions& place, co
         holder.reset(new FarmClient(client_for(*cand)));
         Reply r = holder->submit(s, key + "-a" + std::to_string(n));
         if (r.ok()) { w = cand; cl = holder.get(); at.worker = cand->name; at.id = r.body.get("id").str(); break; }
+        // The task is above this worker's own ceiling (its config's limits): that is about this worker, not the job. Another worker may take it.
+        if (r.status == 422 && r.body.get("error").str() == "exceeds_capacity") {
+          ++too_large;
+          if (too_large_msg_n++ == 0) too_large_msg = r.body.get("message").str();
+          why += (why.empty() ? "" : "; ") + cand->name + ": too large (" + r.body.get("message").str() + ")";
+          continue;
+        }
         if (!(r.unreachable() || r.back_pressure())) { res.state = "refused"; res.reason = r.body.get("error").str("refused") + ": " + r.body.get("message").str(); res.attempts.push_back(at); return res; }
         why += (why.empty() ? "" : "; ") + cand->name + ": " + (r.unreachable() ? "unreachable" : "busy");
       }
       if (w) break;
+      // Every worker that could be asked said the job is too large for it, and none was skipped for a reason that may pass: no wait will help.
+      if (!ranked.empty() && too_large == ranked.size() && skipped.empty()) {
+        res.state = "refused"; res.reason = "exceeds_capacity: " + too_large_msg + " (on every eligible worker)"; return res;
+      }
       if (waiting_since == 0) waiting_since = now();
       if (!place.arch.empty()) why += (why.empty() ? "" : " ") + std::string("[needs arch=") + normalize_arch(place.arch) + "]";
       say("waiting for an eligible worker: " + (why.empty() ? std::string("none registered") : why));

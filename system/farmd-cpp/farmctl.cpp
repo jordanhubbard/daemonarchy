@@ -47,7 +47,7 @@ const char* kUsageText =
     "\n"
     "commands:\n"
     "  task submit KIND [ARG...]  (put -- before args that start with a dash)\n"
-    "                         options: [--priority N] [--wall SECONDS] [--label K=V]... [--key IDEMPOTENCY_KEY] [--wait]\n"
+    "                         options: [--priority N] [--wall SECONDS] [--mem-mib N] [--cpus N] [--disk-mib N] [--cpu-seconds N] [--label K=V]... [--key IDEMPOTENCY_KEY] [--wait]\n"
     "  task run KIND [ARG...] submit and stream the output like a command run on this terminal (same options as submit)\n"
     "  task attach ID         replay the persisted log and follow it; works again after a detach, or from another terminal\n"
     "                         run/attach: Ctrl-C cancels the job, waits until farmd has settled it, exits 130; the detach key (default Ctrl-])\n"
@@ -84,7 +84,7 @@ const char* kUsageText =
 "  mesh members           the mesh as this node sees it: every peer, alive, suspect or dead, and how long since it changed\n"
     "  fleet deploy [--install-only] [--etc DIR] NODE MAXRUN BINDIR -- SSH-COMMAND...   install or refresh farmd on one worker over ssh as the\n"
     "                         ssh user, bound to 127.0.0.1:7391 (BINDIR holds farmd, farmctl, optionally VERSION); a running task survives\n"
-    "  fleet tune [--max-running N | --per-cpu K] [--metrics cpu,mem,disk,io] [--start-settle S] [--backlog-ratio R] [--mesh-src-dir DIR]\n"
+    "  fleet tune [--max-running N | --per-cpu K] [--max-mem-mib N] [--metrics cpu,mem,disk,io] [--start-settle S] [--backlog-ratio R] [--mesh-src-dir DIR]\n"
     "                         [--no-restart] NODE -- SSH-COMMAND...   edit keys of a worker's farmd config in place and restart it\n"
     "  fleet rc-install [--etc DIR] -- SSH-COMMAND...   start farmd at boot through its rc.d script (sudo -n on the worker)\n"
     "  fleet service install FARMCTL [FARM-CONFIG] [--registry FILE] [--listen HOST:PORT] [--port-base N] [-- FARMCTL-ARGS...] | uninstall | status\n"
@@ -100,7 +100,7 @@ const char* kUsageText =
     "  mesh members           the mesh as this node sees it: every peer, alive, suspect or dead, and how long since it changed\n"
     "  mesh jobs [--local]    the merged job ledger of the mesh (--local: this node only): job, state, owner, epoch, attempts\n"
     "  mesh job KEY           one job record: spec, owner, epoch, replicas, every attempt and why it moved\n"
-    "  mesh submit [--key K] [--retries N] [--unreachable-after S] [--arch A] KIND [ARG...]\n"
+    "  mesh submit [--key K] [--retries N] [--unreachable-after S] [--arch A] [--priority N] [--wall S] [--mem-mib N] [--cpus N] [--disk-mib N] [--cpu-seconds N] [--label K=V]... KIND [ARG...]\n"
     "                         submit a job to the mesh through this node: it owns it, replicates it, and another node takes it over if it dies\n"
     "  mesh cancel KEY        cancel a mesh job wherever it runs\n"
     "  fleet submit [--arch amd64|aarch64] [--exclude WORKER]... [--worker NAME] [--min-disk-gib N] KIND [ARG...]\n"
@@ -495,7 +495,20 @@ int main(int argc, char** argv) {
   std::vector<std::string> pos;
   // Options may appear anywhere; "--" ends them (so task arguments can start with a dash).
   std::string prio, key, state, label_filter, limit = "200"; std::string wall;
+  std::string mem_mib, cpus_arg, disk_mib, cpu_secs;   // resource limits of a submitted task or job (the node's defaults and maxima apply to what is not given)
   Json labels = Json::object();
+  // The priority, resource limits and labels given on the command line, put into a task or job spec.
+  auto apply_spec_options = [&](Json& spec) {
+    if (!prio.empty()) spec["priority"] = atoi(prio.c_str());
+    Json rs = Json::object();
+    if (!wall.empty()) rs["wall_seconds"] = atoll(wall.c_str());
+    if (!mem_mib.empty()) rs["mem_bytes"] = atoll(mem_mib.c_str()) * 1048576LL;
+    if (!disk_mib.empty()) rs["disk_bytes"] = atoll(disk_mib.c_str()) * 1048576LL;
+    if (!cpus_arg.empty()) rs["cpus"] = atoll(cpus_arg.c_str());
+    if (!cpu_secs.empty()) rs["cpu_seconds"] = atoll(cpu_secs.c_str());
+    if (!rs.obj().empty()) spec["resources"] = rs;
+    if (!labels.obj().empty()) spec["labels"] = labels;
+  };
   std::string registry = getenv("FARMD_REGISTRY") ? getenv("FARMD_REGISTRY") : "", listen = "127.0.0.1:8099";
   std::string farm_config, bundle_file, version_arg, sig_file;
   bool wait = false, follow = false, controls = false, discover = false;
@@ -551,6 +564,7 @@ int main(int argc, char** argv) {
     else if (!opts_done && a == "--etc") val(&dep.etc_dir);
     else if (!opts_done && a == "--port-base") val(&port_base);
     else if (!opts_done && a == "--max-running") { std::string t; val(&t); tune.max_running = atoll(t.c_str()); }
+    else if (!opts_done && a == "--max-mem-mib") { std::string t; val(&t); tune.max_mem_mib = atoll(t.c_str()); }
     else if (!opts_done && a == "--per-cpu") { std::string t; val(&t); tune.per_cpu = atof(t.c_str()); }
     else if (!opts_done && a == "--metrics") val(&tune.metrics);
     else if (!opts_done && a == "--start-settle") { std::string t; val(&t); tune.start_settle = atof(t.c_str()); tune.have_start_settle = true; }
@@ -581,6 +595,10 @@ int main(int argc, char** argv) {
     else if (!opts_done && a == "--mdns-port") { std::string t; val(&t); mdns_opt.port = atoi(t.c_str()); }
     else if (!opts_done && a == "--priority") val(&prio);
     else if (!opts_done && a == "--wall") val(&wall);   // seconds this task may run (up to the node's maximum)
+    else if (!opts_done && a == "--mem-mib") val(&mem_mib);
+    else if (!opts_done && a == "--cpus") val(&cpus_arg);
+    else if (!opts_done && a == "--disk-mib") val(&disk_mib);
+    else if (!opts_done && a == "--cpu-seconds") val(&cpu_secs);
     else if (!opts_done && a == "--key") val(&key);
     else if (!opts_done && a == "--state") val(&state);
     else if (!opts_done && a == "--limit") val(&limit);
@@ -780,9 +798,7 @@ int main(int argc, char** argv) {
       Json args = Json::array();
       for (size_t i = 3; i < pos.size(); i++) args.push(pos[i]);
       spec["args"] = args;
-      if (!prio.empty()) spec["priority"] = atoi(prio.c_str());
-      if (!wall.empty()) { Json rs = Json::object(); rs["wall_seconds"] = atoll(wall.c_str()); spec["resources"] = rs; }
-      if (!labels.obj().empty()) spec["labels"] = labels;
+      apply_spec_options(spec);
       if (retries >= 0) {
         // A job that moves when its worker is lost: attempts KEY-a1, KEY-a2, ... with the cause recorded (docs/roadmap/remote-execution.md)
         if (key.empty()) key = "job-" + std::to_string(getpid()) + "-" + std::to_string(time(nullptr));
@@ -935,6 +951,7 @@ int main(int argc, char** argv) {
       for (size_t i = 3; i < pos.size(); ++i) args.push(Json(pos[i]));
       Json spec = Json::object();
       spec["kind"] = pos[2]; spec["args"] = args;
+      apply_spec_options(spec);
       Json body = Json::object();
       body["spec"] = spec;
       if (!key.empty()) body["key"] = key;
@@ -960,9 +977,7 @@ int main(int argc, char** argv) {
     Json args = Json::array();
     for (size_t i = 3; i < pos.size(); i++) args.push(pos[i]);
     spec["args"] = args;
-    if (!prio.empty()) spec["priority"] = atoi(prio.c_str());
-      if (!wall.empty()) { Json rs = Json::object(); rs["wall_seconds"] = atoll(wall.c_str()); spec["resources"] = rs; }
-    if (!labels.obj().empty()) spec["labels"] = labels;
+    apply_spec_options(spec);
     Reply r = c.submit(spec, key);
     if (!r.ok()) return fail(r);
     if (verb == "run" || attach) {
