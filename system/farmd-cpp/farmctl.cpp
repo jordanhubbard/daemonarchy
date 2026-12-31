@@ -84,7 +84,7 @@ const char* kUsageText =
 "  mesh members           the mesh as this node sees it: every peer, alive, suspect or dead, and how long since it changed\n"
     "  fleet deploy [--install-only] [--etc DIR] NODE MAXRUN BINDIR -- SSH-COMMAND...   install or refresh farmd on one worker over ssh as the\n"
     "                         ssh user, bound to 127.0.0.1:7391 (BINDIR holds farmd, farmctl, optionally VERSION); a running task survives\n"
-    "  fleet tune [--max-running N | --per-cpu K] [--metrics cpu,mem,disk,io] [--start-settle S] [--backlog-ratio R] [--mesh-src-dir DIR]\n"
+    "  fleet tune [--max-running N | --per-cpu K] [--max-mem-mib N] [--metrics cpu,mem,disk,io] [--start-settle S] [--backlog-ratio R] [--mesh-src-dir DIR]\n"
     "                         [--no-restart] NODE -- SSH-COMMAND...   edit keys of a worker's farmd config in place and restart it\n"
     "  fleet rc-install [--etc DIR] -- SSH-COMMAND...   start farmd at boot through its rc.d script (sudo -n on the worker)\n"
     "  fleet service install FARMCTL [FARM-CONFIG] [--registry FILE] [--listen HOST:PORT] [--port-base N] [-- FARMCTL-ARGS...] | uninstall | status\n"
@@ -564,6 +564,7 @@ int main(int argc, char** argv) {
     else if (!opts_done && a == "--etc") val(&dep.etc_dir);
     else if (!opts_done && a == "--port-base") val(&port_base);
     else if (!opts_done && a == "--max-running") { std::string t; val(&t); tune.max_running = atoll(t.c_str()); }
+    else if (!opts_done && a == "--max-mem-mib") { std::string t; val(&t); tune.max_mem_mib = atoll(t.c_str()); }
     else if (!opts_done && a == "--per-cpu") { std::string t; val(&t); tune.per_cpu = atof(t.c_str()); }
     else if (!opts_done && a == "--metrics") val(&tune.metrics);
     else if (!opts_done && a == "--start-settle") { std::string t; val(&t); tune.start_settle = atof(t.c_str()); tune.have_start_settle = true; }

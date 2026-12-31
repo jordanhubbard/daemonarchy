@@ -249,6 +249,7 @@ Json tune_patch(const TuneOptions& o, long long ncpu) {
   Json patch = Json::object();
   if (o.per_cpu != 0) patch["max_running"] = std::max<long long>(1, static_cast<long long>(static_cast<double>(ncpu) * o.per_cpu));
   if (o.max_running != 0) patch["max_running"] = o.max_running;
+  if (o.max_mem_mib != 0) patch["limits.mem_bytes"] = o.max_mem_mib * 1048576LL;
   if (!o.metrics.empty()) {
     Json a = Json::array();
     std::stringstream ss(o.metrics);

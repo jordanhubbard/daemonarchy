@@ -99,6 +99,14 @@ TEST(tune_patch_and_nested_keys) {
   CHECK_EQ(p.get("mesh.src_dir").str(), std::string("/x/shards"));
   t.max_running = 3;
   CHECK_EQ(tune_patch(t, 8).get("max_running").as_int(), 3);   // an explicit --max-running wins
+  TuneOptions mem;
+  mem.max_mem_mib = 6144;
+  CHECK_EQ(tune_patch(mem, 2).get("limits.mem_bytes").as_int(), 6LL << 30);   // the per-worker ceiling for one task's memory
+  CHECK(!tune_patch(TuneOptions(), 2).has("limits.mem_bytes"));                   // not given: the worker's own config stays
+  Json lim = J(R"({"limits":{"mem_bytes":4294967296,"wall_seconds":28800}})");
+  apply_patch(&lim, tune_patch(mem, 2));
+  CHECK_EQ(lim.get("limits").get("mem_bytes").as_int(), 6LL << 30);
+  CHECK_EQ(lim.get("limits").get("wall_seconds").as_int(), 28800);               // its siblings are kept
   TuneOptions tiny;
   tiny.per_cpu = 0.1;
   CHECK_EQ(tune_patch(tiny, 2).get("max_running").as_int(), 1);   // never below one
