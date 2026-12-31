@@ -15,6 +15,8 @@ The native workflow is the product. A user or release engineer who never runs a 
 | One component | `bazel build --config=freebsd-<arch> //pkgs/<category>/<name>` | Bazel's default terminal display (actions, not package steps); a recipe's private logs only on failure. `.bazelrc` sets no progress or build event options |
 | Full release | `farmctl build release` (also `world`, `ports`) | Node totals that advance by chunk, and the gaps below |
 
+**Decision (2026-12-31):** `farmctl` is the user interface. It must show the steps by default and, on request, the full output of the operations being done. Plain `bazel` output does not have to carry the steps.
+
 ## Scope and method
 
 Evidence comes from the two 1.7 release gate runs of 2026-12-31 (amd64 and aarch64, about 4,100 nodes each), the farm and `make` shim sources, and one package recipe (`pkgs/devel/qt6-base`). No `make world` was run on an installed 1.7 system, so the single-host shim path is read from code, not observed. Recipes were not surveyed one by one.
@@ -55,14 +57,14 @@ In order. Each applies to the native tools first and has an acceptance test.
 | A1 | P0 | Stop passing `--noshow_progress` on farm builds and rate-limit progress instead | A task log shows the running action and its elapsed time |
 | A3 | P1 | The build rules themselves (`upstream_build` and the fetch rule) emit `package step begin/end` for fetch, patch, configure, build, stage, package and install, into a side file, so it works with or without a farm; recipes keep their private logs | For any running package, `farmctl` and the UI show the current step and its age, whether the build was started natively or through a shim |
 | A6 | P1 | Progress inside sync and graph phases; errors that name the stage; every count labelled nodes or tasks | No phase is silent for more than 30 s |
-| A7 | P1 | One native terminal view, in `farmctl`, for a single component (`farmctl build //label`, a new form) and for a release: a line per package step, `===> [n/N] package: step (worker, elapsed)`, plus a running summary; reattach replays it. The shims call this view and keep no display of their own | A native user answers the three questions from the default output alone; `make` shows the same lines |
+| A7 | P1 | `farmctl` is the UI, for a single component (`farmctl build //label`, a new form) and for a release. Default output is a line per package step, `===> [n/N] package: step (worker, elapsed)`, plus a running summary. Verbose (`-v`) adds the full output of every operation, live, including what recipes now keep in private logs, with each line marked by package and nothing cut. Reattach replays either view; the shims call it and keep no display of their own | A native user answers the three questions from the default output alone; `-v` shows every command and line of output a failing or running package produced; `make` shows the same |
 | A8 | P1 | Add observability to the 1.7 release gate, with the walk-through below as an automated test | The gate fails if the test fails |
 
 **Walk-through test (A8).** Run it natively, for one component and for a small release, then repeat it through the shims. Each build contains one slow package and one broken package. Within 60 seconds, from default output and without ssh, a release engineer can name the packages in progress, their step, worker and age, the number done and left, and, after the failure, the failing line.
 
 ## Open questions
 
-- A plain `bazel build` can only show what Bazel displays, which is per action. Package steps need `farmctl`, or a reader of the step file, beside it. Whether that is acceptable, or Bazel's own display must carry the steps, is a design choice.
+- Verbose output needs recipes to stop hiding their build logs: they can keep the files, but the same lines must reach the stream the step events use.
 - A3 needs a spike: action output is buffered, so the step file has to be written outside the sandbox without changing action cache keys (`--sandbox_writable_path` is the candidate, unproven here).
 - A2 needs a check that build events arrive per target on the FreeBSD Bazel used by the workers.
 - A cached package runs no steps. The view should say `cached` rather than show nothing.
