@@ -392,6 +392,8 @@ const char* kHelp =
     "  --no-sync            do not distribute the tree         --poll S   seconds between polls (default 15)\n"
     "  --progress-dir DIR   where the progress snapshot for the fleet page is written (default $FARM_PROGRESS_DIR or ~/.local/state/farmd/progress);\n"
     "                       with --report DIR it is also DIR/release.progress.json. --no-progress turns it off.\n"
+    "  --fleet-url URL      also publish the run's progress to the farmd-fleet service (POST URL/v1/builds/RUN_ID; default $FARM_FLEET_URL); its tasks\n"
+    "                       carry the label build=RUN_ID. --fleet-token-file FILE (default $FARM_FLEET_TOKEN_FILE) holds the service's publish token.\n"
     "  --progress-interval S   seconds between the progress lines, one per manifest and ABI (default 15)\n"
     "  --no-background-everything   (release) do not build everything behind the blockers\n"
     "  --detach             run the build as a farmd job on the local farmd and return its task id (farmctl task attach ID)\n"
@@ -490,7 +492,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   if (sub == "--help" || sub == "-h" || sub == "help") { fputs(kHelp, stdout); return 0; }
   ParsedArgs a;
   std::string err;
-  if (!parse_args(args, {"config", "commit", "manifest", "gate", "targets", "only", "abis", "chunk", "retries", "resume", "report", "graph-from", "why", "sample", "poll", "progress-interval", "repo", "tree", "label", "progress-dir", "pool-home", "pool-overcommit", "pool-claim-ttl", "pool-lease-ttl"},
+  if (!parse_args(args, {"config", "commit", "manifest", "gate", "targets", "only", "abis", "chunk", "retries", "resume", "report", "graph-from", "why", "sample", "poll", "progress-interval", "repo", "tree", "label", "progress-dir", "fleet-url", "fleet-token-file", "pool-home", "pool-overcommit", "pool-claim-ttl", "pool-lease-ttl"},
                   {"allow-dirty", "no-graph", "list-graph", "verify-graph", "abi-graph", "no-gc", "fail-fast", "keep-going", "json", "list", "no-sync", "no-background-everything", "no-progress", "detach", "write", "pool", "help", "h"}, false, &a, &err)) {
     fprintf(stderr, "farmctl: %s\n%s", err.c_str(), kHelp);
     return kUsage;
@@ -744,6 +746,10 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     base["report"] = report_path; base["resumed"] = ledger_resume;
     base["started"] = static_cast<long long>(std::time(nullptr));
     prog.open(pp, base);
+    const char* fu = getenv("FARM_FLEET_URL");
+    const char* ft = getenv("FARM_FLEET_TOKEN_FILE");
+    prog.set_fleet(a.has("fleet-url") ? a.get("fleet-url") : std::string(fu ? fu : ""), a.has("fleet-token-file") ? a.get("fleet-token-file") : std::string(ft ? ft : ""));
+    env.build_label = rid;   // every chunk task carries build=RUN_ID, so the fleet page groups them
   }
   // What the ledger says is built on this commit is not built again. On another commit nothing is taken on trust: the nodes are scheduled again and
   // the remote cache answers for what did not change.

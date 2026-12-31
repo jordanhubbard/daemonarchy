@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: BSD-2-Clause
 #include "release_progress.hpp"
+#include "http.hpp"
 
 #include <unistd.h>
 
 #include <algorithm>
+#include <array>
+#include <atomic>
+#include <map>
+#include <thread>
 #include <cstdlib>
 #include <ctime>
 #include <filesystem>
@@ -141,7 +146,63 @@ Json Progress::snapshot() const {
   return j_;
 }
 
+Json fleet_body(const Json& snap) {
+  Json b = Json::object();
+  std::string stage = snap.get("stage").str();
+  std::string state = "running";
+  if (stage == "finished") state = snap.get("exit_status").as_int() == 0 ? "done" : "failed";
+  else if (stage == "failed") state = "failed";
+  else if (stage == "interrupted") state = "cancelled";
+  b["state"] = state;
+  b["title"] = snap.get("command").str("build") + " " + snap.get("commit").str().substr(0, 12);
+  if (snap.get("started").is_number()) b["started"] = snap.get("started");
+  b["note"] = snap.get("detail").str();
+  std::map<std::string, std::array<long long, 4>> abis;   // total, done, running, failed
+  for (const auto& m : snap.get("manifests").arr()) {
+    auto& a = abis[m.get("abi").str("all")];
+    a[0] += m.get("targets").as_int(); a[1] += m.get("built").as_int(); a[2] += m.get("running").as_int(); a[3] += m.get("failed").as_int();
+  }
+  Json ab = Json::object();
+  for (const auto& kv : abis) {
+    Json x = Json::object();
+    x["total"] = kv.second[0]; x["done"] = kv.second[1]; x["running"] = kv.second[2]; x["failed_count"] = kv.second[3];
+    ab[kv.first] = x;
+  }
+  if (!ab.obj().empty()) b["abis"] = ab;
+  Json failed = Json::array();
+  for (const auto& f : snap.get("failed_roots").arr()) {
+    if (failed.arr().size() >= 200) break;
+    std::string l = f.get("label").str();
+    if (!l.empty()) failed.push((f.get("abi").is_string() ? f.get("abi").str() + ": " : std::string()) + l);
+  }
+  b["failed"] = failed;
+  return b;
+}
+
+void Progress::set_fleet(const std::string& url, const std::string& token_file) {
+  std::lock_guard<std::mutex> l(mu_);
+  fleet_url_ = url; fleet_token_file_ = token_file;
+}
+
 void Progress::write_locked() {
+  if (!fleet_url_.empty()) {   // the fleet service: best effort, off the run's thread, throttled (a stage change or the end goes at once)
+    static std::atomic<bool> inflight{false};
+    double now = static_cast<double>(std::time(nullptr));
+    std::string stage = j_.get("stage").str();
+    bool final_stage = stage == "finished" || stage == "failed" || stage == "interrupted";
+    if ((final_stage || stage != fleet_stage_ || now - fleet_last_ >= 5) && !inflight.exchange(true)) {
+      fleet_stage_ = stage; fleet_last_ = now;
+      std::string url = fleet_url_, tokf = fleet_token_file_, run = j_.get("run_id").str(), body = fleet_body(j_).dump();
+      std::thread([url, tokf, run, body] {
+        std::map<std::string, std::string> h{{"Content-Type", "application/json"}};
+        if (!tokf.empty()) { std::ifstream f(tokf); std::string t; std::getline(f, t); if (!t.empty()) h["Authorization"] = "Bearer " + t; }
+        Response r; std::string err;
+        http_request(url, "POST", "/v1/builds/" + url_encode(run), h, body, &r, &err, 3);
+        inflight = false;
+      }).detach();
+    }
+  }
+
   j_["updated"] = static_cast<long long>(std::time(nullptr));
   summarize(&j_);
   std::string text = j_.dump() + "\n";

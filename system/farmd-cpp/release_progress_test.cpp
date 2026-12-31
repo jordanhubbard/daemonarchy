@@ -259,4 +259,63 @@ TEST(fleet_serves_the_feed_and_the_page_shows_it) {
   CHECK(page.find("http://") == std::string::npos && page.find("https://") == std::string::npos && page.find("<script src") == std::string::npos);   // no external resources
 }
 
+TEST(fleet_body_sums_the_manifest_rows_per_abi) {
+  Json snap = Json::object();
+  snap["stage"] = "building"; snap["command"] = "ports"; snap["commit"] = "0123456789abcdef"; snap["started"] = 1000;
+  Json rows = Json::array();
+  rows.push(row("base", "blocking", "amd64", 100, 40, 5, 10, 45, 2));
+  rows.push(row("desktop", "advisory", "amd64", 50, 10, 1, 5, 34));
+  rows.push(row("base", "blocking", "aarch64", 80, 8, 2, 4, 66));
+  snap["manifests"] = rows;
+  snap["failed_roots"] = Json(Json::Arr{Json(Json::Obj{{"abi", Json("amd64")}, {"label", Json("//pkgs/x:y")}})});
+  Json b = fleet_body(snap);
+  CHECK_EQ(b.get("state").str(), "running");
+  CHECK_EQ(b.get("title").str(), "ports 0123456789ab");
+  CHECK_EQ(b.get("abis").get("amd64").get("total").as_int(), 150);
+  CHECK_EQ(b.get("abis").get("amd64").get("done").as_int(), 50);
+  CHECK_EQ(b.get("abis").get("amd64").get("failed_count").as_int(), 2);
+  CHECK_EQ(b.get("abis").get("aarch64").get("running").as_int(), 2);
+  CHECK_EQ(b.get("failed").arr()[0].str(), "amd64: //pkgs/x:y");
+  snap["stage"] = "finished"; snap["exit_status"] = 0;
+  CHECK_EQ(fleet_body(snap).get("state").str(), "done");
+  snap["exit_status"] = 1;
+  CHECK_EQ(fleet_body(snap).get("state").str(), "failed");
+  snap["stage"] = "interrupted";
+  CHECK_EQ(fleet_body(snap).get("state").str(), "cancelled");
+}
+
+TEST(progress_publishes_to_the_fleet_service) {
+  std::mutex mu;
+  std::vector<std::pair<std::string, std::string>> got;   // path, body
+  HttpServer srv([&](const Request& rq) {
+    std::lock_guard<std::mutex> g(mu);
+    got.push_back({rq.path + " " + rq.header("authorization"), rq.body});
+    return Response();
+  });
+  std::string err;
+  CHECK(srv.listen_tcp("127.0.0.1:0", &err));
+  srv.start();
+  tu::TmpDir td;
+  put(td.path + "/tok", "sekret\n");
+  Progress p;
+  p.open(std::vector<std::string>{td.path + "/run-1.json"}, Json(Json::Obj{{"run_id", Json("run-1")}, {"command", Json("ports")}, {"commit", Json("abcdef0123456789")}}));
+  p.set_fleet("http://127.0.0.1:" + std::to_string(srv.port()), td.path + "/tok");
+  p.stage("building", "chunks running");
+  CHECK(tu::wait_for([&] { std::lock_guard<std::mutex> g(mu); return !got.empty(); }, 5));
+  {
+    std::lock_guard<std::mutex> g(mu);
+    CHECK_EQ(got[0].first, std::string("/v1/builds/run-1 Bearer sekret"));
+    CHECK(got[0].second.find("\"state\":\"running\"") != std::string::npos);
+  }
+  p.stage("finished");   // the end goes at once, whatever the throttle says
+  CHECK(tu::wait_for([&] { std::lock_guard<std::mutex> g(mu); return got.size() >= 2; }, 5));
+  srv.stop();
+  // an unreachable service never fails or blocks the run
+  Progress q;
+  q.open(std::vector<std::string>{td.path + "/run-2.json"}, Json(Json::Obj{{"run_id", Json("run-2")}}));
+  q.set_fleet("http://127.0.0.1:1", "");
+  q.stage("building");
+  CHECK(std::ifstream(td.path + "/run-2.json").good());
+}
+
 TEST_MAIN()

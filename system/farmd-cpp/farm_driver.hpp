@@ -74,6 +74,7 @@ class Env {
  public:
   virtual ~Env() = default;
   std::string repo;                      // the checkout git runs in
+  std::string build_label;               // when set, every task this Env submits carries the label build=<this> (the fleet page's grouping)
   // Runs `sh -c SCRIPT` on the worker over its ssh invocation (stdin: *in).
   virtual ExecResult rsh(const Worker& w, const std::string& script, const std::string* in = nullptr, int timeout_s = 0) = 0;
   // Runs `git -C repo ARGS...` here.
