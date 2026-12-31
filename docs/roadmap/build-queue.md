@@ -1,0 +1,29 @@
+# Build queue
+
+The durable list of builds and checks that the roadmap and open pull requests still need, each runnable on any worker of its ABI.
+Intent lives here, in git; live state lives on the farm. A host or worker restart loses neither: this file survives, and every open row is a
+mesh job whose key is the row ID, replicated across the mesh and moved to another worker of the right ABI when its worker is lost.
+
+## How it works
+
+1. **One row per build or check.** `ID` is stable and unique (`AREA-name`); it is the mesh job key. `Ref` is a full 40-hex commit, so the result
+   is about exact bytes; the job fetches that commit onto whichever worker takes it (`$HOME/bz/mirror.git`, then `$HOME/bz/farm/REF`), so the
+   commit must be pushed. `Command` runs in that tree, in backticks, with no `|` in it; `$OUT` is a per-row Bazel output root.
+2. **Submit through the mesh, never with a bare `task submit`.** `scripts/fleet/build-queue.lua reconcile` submits each open row with
+   `farmctl mesh submit --key ID --retries 3 --arch ABI`. A bare `task submit` is lost when its node restarts, which is how the 2026-12-30
+   freebsd.local reboot lost the `linux64` build.
+3. **Reconcile at the start of every session, and after any host or worker restart.** `build-queue.lua status` shows each row's state;
+   `reconcile` submits the rows the mesh does not know. It is idempotent (a key the mesh knows is never submitted twice), and it neither edits this
+   file nor resubmits a failed row: only a lost worker is retried automatically; a real failure is for a person to read.
+4. **Closing a row.** When a row has succeeded, change its `Status` to `done`, then the receipt (task id, host, date). A receipt is evidence from the
+   farm, never a statement that the build should pass. A row held for a reason says so in `Status` and is skipped.
+
+`FARM_ENDPOINTS` (space separated, tried in order, default `http://freebsd.local:7391`) names mesh nodes; `FARMCTL` names the client.
+
+## Queue
+
+| ID | Covers | ABI | Ref | Command | Status |
+|----|--------|-----|-----|---------|--------|
+| LINUX-linux64-amd64 | 5BSD-002: `//pkgs/linux-compat/linux64` and `linux_common` build (branch `feat/linux64-kmod`) | amd64 | a0d0182824fb81d341ee27b3354dd6d3d8566bd3 | `bazel --output_user_root=$OUT build --config=freebsd-amd64 --keep_going --curses=no --color=no --noshow_progress --jobs=4 --remote_cache=http://10.11.100.4:9200 --remote_upload_local_results //pkgs/linux-compat/linux64:linux64 //pkgs/linux-compat/linux_common:linux_common` | held: push feat/linux64-kmod; a hand-submitted run (task 1798617054-55e3bb35 on amd64-freebsd) is in flight |
+| FLEET-1310-amd64 | #1310 amd64 check: `release_progress_test`, `fleet_ops_test` | amd64 | a68261b94ac21948b3248be884b2d08f9e8933a1 | `bazel --output_user_root=$OUT test --config=freebsd-amd64 --keep_going --curses=no --color=no --noshow_progress --jobs=4 --remote_cache=http://10.11.100.4:9200 --remote_upload_local_results //system/farmd-cpp:release_progress_test //system/farmd-cpp:fleet_ops_test` | open |
+| FLEET-1297-amd64 | #1297 amd64 check: `fleet_model_test`, `fleet_service_test`, `fleet_ops_test`, `release_progress_test` | amd64 | 118d669ea0810e5dc7b554c9601f5e34f9fc4473 | `bazel --output_user_root=$OUT test --config=freebsd-amd64 --keep_going --curses=no --color=no --noshow_progress --jobs=4 --remote_cache=http://10.11.100.4:9200 --remote_upload_local_results //system/farmd-cpp:fleet_model_test //system/farmd-cpp:fleet_service_test //system/farmd-cpp:fleet_ops_test //system/farmd-cpp:release_progress_test` | open |
