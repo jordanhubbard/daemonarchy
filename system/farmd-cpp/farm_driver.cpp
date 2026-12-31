@@ -311,6 +311,7 @@ bool parse_config(const Json& j, FarmConfig* c, std::string* err) {
     w.peer_url = wj.get("peer_url").str();
     w.mesh = wj.get("mesh").str();
     w.store_endpoint = wj.get("store_endpoint").str();
+    w.git_url = wj.get("git_url").str();
     w.cpus = wj.get("cpus").as_int(1);
     if (wj.has("jobs")) w.jobs = wj.get("jobs").as_int(-1);
     w.mem_gib = wj.get("mem_gib").as_double(0);
@@ -581,6 +582,17 @@ Json sync_one(Env& env, const FarmConfig& c, const Worker& w, const std::string&
     env.rsh(w, "rm -rf " + tree + ".partial");
   }
   must_rsh(env, w, "mkdir -p " + tree);
+  if (!w.git_url.empty()) {
+    // A cloud worker has no route to the object store, and a git archive over ssh runs at about 0.5 MB/s (hours for the 6.8 GB tree): it fetches the exact
+    // commit from the repository's own host instead, and drops the pack (only the working files are kept: the disk of such a node is small).
+    const std::string t = tree;
+    std::string script = "set -e; rm -rf " + t + ".partial; mkdir -p " + t + ".partial; cd " + t + ".partial; git init -q; git fetch -q --depth 1 '" + w.git_url + "' " + commit +
+                         "; git -c advice.detachedHead=false checkout -q FETCH_HEAD; rm -rf .git; cd ..; rm -rf " + t + "; mv " + t + ".partial " + t + "; touch " + t + "/.synced";
+    ExecResult g = env.rsh(w, script, nullptr, 3600);
+    if (g.rc == 0) return Json("cloned");
+    env.log(w.name + ": fetching the commit from " + w.git_url + " failed (" + tail(trim(g.err), 200) + "); sending the archive");
+    env.rsh(w, "rm -rf " + t + ".partial");
+  }
   ExecResult r = env.archive_to(w, commit, "tar -x -C " + tree + " && touch " + tree + "/.synced");
   if (r.rc != 0) throw std::runtime_error(w.name + ": sync failed: " + tail(trim(r.err), 400));
   return Json("synced");
