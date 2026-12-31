@@ -333,7 +333,7 @@ void GraphFeed::done(const fanout::Chunk& c) {
       for (const auto& t : c.targets) singles_[c.abi].push_back(t);
       return;
     }
-    f.note = c.failed.empty() ? "build failed" : "build failed: " + c.failed[0];
+    f.note = !c.error.empty() ? c.error : c.failed.empty() ? "build failed" : "build failed: " + c.failed[0];
     failed[c.abi][c.targets[0]] = f;
     s.failed(c.targets[0]);
     note("node_failed", c.targets[0], f);

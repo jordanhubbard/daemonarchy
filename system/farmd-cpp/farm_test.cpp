@@ -533,6 +533,24 @@ TEST(reject_window_and_mean_windows_are_configurable) {
   CHECK(f.metrics().find("farmd_utilization_mean{signal=\"io\",window=\"5m\"}") != std::string::npos);
 }
 
+TEST(a_listing_past_its_limit_keeps_what_is_running_and_says_what_it_left_out) {
+  TmpDir td; UtilVar u;
+  Farm f(make_cfg(td.path + "/s"), u.fn());
+  std::vector<std::string> done;
+  for (int i = 0; i < 3; i++) done.push_back(submit_id(f, R"({"kind":"echo","args":["x"]})"));
+  CHECK(wait_for([&] { return terminal(f, done[0]) && terminal(f, done[1]) && terminal(f, done[2]); }));
+  std::string live = submit_id(f, R"({"kind":"sh","args":["sleep 30"]})");
+  CHECK(wait_for([&] { return f.get(admin(), live).get("state").str() == "running"; }));
+  Json l = f.list(admin(), "", "", 2);
+  CHECK_EQ(l.get("tasks").arr().size(), size_t(2));
+  CHECK_EQ(l.get("tasks").arr()[0].get("id").str(), done[2]);   // the newest finished one
+  CHECK_EQ(l.get("tasks").arr()[1].get("id").str(), live);
+  CHECK(l.get("tasks").arr()[1].has("log_age_s"));
+  CHECK_EQ(l.get("omitted").as_int(), 2LL);
+  f.cancel(admin(), live);
+  CHECK(wait_for([&] { return terminal(f, live); }));
+}
+
 TEST_MAIN()
 
 // A slow or stalled disk must not stop the API: every directory walk (store size, task disk quota, GC) runs without the lock the handlers take.

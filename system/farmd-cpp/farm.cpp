@@ -392,6 +392,12 @@ TaskPtr Farm::owned(const Client& c, const std::string& id) {
 
 Json Farm::public_view(const TaskPtr& t) {
   Json o = t->to_json(false);
+  if (t->state == "running") {   // how long since it last wrote anything: what tells a slow task from a silent one
+    struct stat st;
+    double last = stat((task_dir(t->id) + "/log").c_str(), &st) == 0 ? static_cast<double>(st.st_mtime) : t->started;
+    last = std::max(last, t->started);
+    if (last > 0) o["log_age_s"] = static_cast<long long>(std::max(0.0, static_cast<double>(::time(nullptr)) - last));
+  }
   if (!cfg_.artifact_base_url.empty() && t->terminal()) {
     std::string b = cfg_.artifact_base_url;
     while (!b.empty() && b.back() == '/') b.pop_back();
@@ -669,14 +675,23 @@ Json Farm::list(const Client& c, const std::string& state, const std::string& la
   if (!label.empty()) { lk = label.substr(0, colon); lv = colon == std::string::npos ? "" : label.substr(colon + 1); }
   Json arr = Json::array();
   std::lock_guard<std::recursive_mutex> g(mu_);
+  std::vector<TaskPtr> match;
+  long long active = 0;
   for (const auto& t : ts) {
     if (!state.empty() && t->state != state) continue;
     if (!label.empty()) { auto it = t->labels.find(lk); if (it == t->labels.end() || it->second != lv) continue; }
-    if (static_cast<int>(arr.arr().size()) >= limit) break;
+    if (!t->terminal()) active++;
+    match.push_back(t);
+  }
+  // Past the limit, every unfinished task is still listed, with the newest finished ones: what is running must never be what was cut.
+  long long finished_room = std::max(0LL, static_cast<long long>(limit) - active), finished_skip = static_cast<long long>(match.size()) - active - finished_room, omitted = 0;
+  for (const auto& t : match) {
+    if (t->terminal() && finished_skip > 0) { finished_skip--; omitted++; continue; }
     arr.push(public_view(t));
   }
   Json o = Json::object();
   o["tasks"] = arr;
+  o["omitted"] = omitted;
   return o;
 }
 

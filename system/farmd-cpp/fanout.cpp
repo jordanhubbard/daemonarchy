@@ -186,7 +186,7 @@ std::string build_script(const FarmConfig& c, const Profile& p, const Worker& w,
                          const std::vector<std::string>& targets, const std::string& base, long long budget_mib) {
   std::string cache = !w.cache_url.empty() ? w.cache_url : c.cache_url;
   long long s = slots(w);
-  std::vector<std::string> flags = {"--config=" + p.config + "-" + abi, "--keep_going", "--skip_incompatible_explicit_targets", "--curses=no", "--color=no", "--noshow_progress",
+  std::vector<std::string> flags = {"--config=" + p.config + "-" + abi, "--keep_going", "--skip_incompatible_explicit_targets", "--curses=no", "--color=no", "--show_progress_rate_limit=10",
                                     fmt("--jobs=%lld", std::max(1LL, bazel_jobs(w, p) / s)), fmt("--local_resources=memory=HOST_RAM*%.3f", 0.7 / static_cast<double>(s))};
   if (!cache.empty()) { flags.push_back("--remote_cache=" + cache); flags.push_back("--remote_upload_local_results"); }
   // farm.chunk_flags: extra Bazel flags for every chunk, e.g. --remote_download_minimal (a chunk's own outputs are not downloaded to a worker nobody reads them on:
@@ -200,9 +200,9 @@ std::string build_script(const FarmConfig& c, const Profile& p, const Worker& w,
   std::string root = d.second + "/" + (base.empty() ? label + std::to_string(idx) : base);
   // UTF-8 for the Bazel client and its JVM: with no UTF-8 locale the JVM reads file names as ISO-8859-1 and a source tree with names like
   // "utf8-test-ßµ™∃" or "这" fails on every worker ("error reading file"). JVM arguments are startup options, so they come before the verb.
-  return "cd " + d.first + " && export PATH=$HOME/bz/bin:$PATH LANG=C.UTF-8 LC_ALL=C.UTF-8 && bazel --host_jvm_args=-Dfile.encoding=UTF-8 --host_jvm_args=-Dsun.jnu.encoding=UTF-8 "
-         "--output_user_root=" + root + " build " + join(flags, " ") + " " + join(targets, " ") + "; rc=$?; "
-         "bazel --output_user_root=" + root + " shutdown >/dev/null 2>&1; " +
+  return "mkdir -p " + d.second + "; cd " + d.first + " && export PATH=$HOME/bz/bin:$PATH LANG=C.UTF-8 LC_ALL=C.UTF-8 && bazel --host_jvm_args=-Dfile.encoding=UTF-8 --host_jvm_args=-Dsun.jnu.encoding=UTF-8 "
+         "--output_user_root=" + root + " build " + join(flags, " ") + " --build_event_json_file=" + events_path(d.second, label, idx, abi) + " " + join(targets, " ") + "; rc=$?; "
+         "bazel --output_user_root=" + root + " shutdown >/dev/null 2>&1; rm -f " + events_path(d.second, label, idx, abi) + "; " +
          (base.empty()
               ? "rm -rf " + root + " 2>/dev/null; "   // nothing is kept: the remote cache holds the results
               : "kb=$(du -sk " + root + " 2>/dev/null | cut -f1); [ \"${kb:-0}\" -le " + std::to_string(std::max(0LL, budget_mib) * 1024) + " ] || rm -rf " + root + "/install " + root + "/execroot 2>/dev/null; ") +
@@ -277,6 +277,7 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
   // Completion push: the workers' farmds tell us when a task ends (Env::wait), so a round asks only about those; after a full poll interval with no
   // news every running chunk is asked once (a worker with no event stream, a lost event, a restarted farmd).
   bool full_sweep = true;
+  double last_events = -1e18;   // when the build event files of the running chunks were last read
   std::set<std::string> finished;   // "worker/task id" (or "worker/*": ask about every task of that worker) reported finished since the last round
   std::map<const Worker*, double> mem_util;   // the worker's memory utilization at the start of the round (-1: unknown)
   std::set<std::string> low_disk;   // workers refused a chunk for their disk, as of the last round
@@ -388,8 +389,16 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
         continue;
       }
       R.away.erase(w->name);
-      if (t.state == "queued" || t.state == "running") continue;
+      if (t.state == "queued" || t.state == "running") {
+        const long long limit = c.farm.get("stall_after").as_int(600);
+        if (t.quiet_s >= limit && limit > 0) {
+          if (ck->quiet_s < 0) env.log(fmt("chunk %d/%s on %s has written nothing for %lld s: stalled? (task %s)", ck->idx, ck->abi.c_str(), w->name.c_str(), t.quiet_s, ck->tid.c_str()));
+          ck->quiet_s = t.quiet_s;
+        } else if (t.quiet_s >= 0) ck->quiet_s = -1;
+        continue;
+      }
       erase(running, ck);
+      ck->quiet_s = -1;
       std::string text = texts[ck];
       if (t.state == "cancelled" && !ck->base.empty()) {   // somebody cancelled the task (farmctl task cancel): its Bazel server may still be building
         reap::Outcome o = reap::reap_base(env, c, *w, ck->base, ck->tid);
@@ -403,6 +412,11 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
         if (pl) pl->release(w->name, ck->item, ck->epoch);
         ck->state = "queued"; ck->tid.clear();
         queue.push_back(ck);
+      } else if (t.state == "cancelled" && !pl && ck->cancels++ < retries) {   // not a build failure: the run still wants these targets
+        ck->state = "queued";
+        ck->note = "cancelled outside this run";
+        queue.push_back(ck);
+        env.log(fmt("chunk %d/%s was cancelled on %s; queued again", ck->idx, ck->abi.c_str(), w->name.c_str()));
       } else if (t.state == "succeeded") {   // the task is `exec bazel ...`: its exit status is Bazel's (a long log can be truncated, so it is not read for success)
         ck->state = "built";
         report(true, false, Json(Json::Obj{{"worker", Json(w->name)}, {"task", Json(ck->tid)}}));
@@ -432,6 +446,7 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
         ck->state = "failed";
         ck->failed = failed.empty() ? std::vector<std::string>{"(see log)"} : failed;
         ck->failed_labels = failed_labels(text, ck->targets);
+        ck->error = t.state == "cancelled" ? "cancelled outside this run, more than the retry limit" : first_error(text);
         if (!feed && !pl && !ck->failed_labels.empty() && ck->failed_labels.size() < ck->targets.size()) {
           // With --keep_going the rest of the chunk built: only the labels the log names failed. The others go back as a new chunk (cache hits, so
           // cheap) instead of being reported failed with them, and this chunk is left holding just the failed ones.
@@ -447,6 +462,18 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
         env.log(fmt("chunk %d/%s FAILED on %s: %s", ck->idx, ck->abi.c_str(), w->name.c_str(), head(join(ck->failed, ", "), 120).c_str()));
         report(false, false, Json(Json::Obj{{"worker", Json(w->name)}, {"task", Json(ck->tid)}, {"failed", Json(static_cast<long long>(ck->failed.size()))}}));
         if (feed) feed->done(*ck);
+      }
+    }
+    // targets that running chunks have already built, so progress moves per target and not per chunk
+    if (hooks && hooks->progress && !running.empty() && env.now() - last_events >= 30) {
+      last_events = env.now();
+      std::vector<Chunk*> live(running.begin(), running.end());
+      std::vector<std::string> got = par(live, [&](Chunk* x) { return env.read_from(*x->worker, events_path(dirs(c, *x->worker, c12).second, label, x->idx, x->abi), x->bep_off); });
+      for (size_t i = 0; i < live.size(); i++) {
+        long long used = 0;
+        std::set<std::string> done = built_targets(got[i], &used);
+        live[i]->bep_off += used;
+        for (const auto& t : live[i]->targets) if (done.count(t)) live[i]->done_labels.insert(t);   // only this chunk's own targets
       }
     }
     if (hooks && hooks->progress) {   // what was just collected is shown now, not after the placement round
@@ -552,7 +579,7 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
         return -1;
       }
       if (s.kind != Sub::Ok) { ck->attempt--; return 0; }
-      ck->worker = w; ck->tid = s.id; ck->state = "running"; ck->slot = slot;
+      ck->worker = w; ck->tid = s.id; ck->state = "running"; ck->slot = slot; ck->bep_off = 0; ck->quiet_s = -1;
       ck->base = base.empty() ? label + std::to_string(ck->idx) : base;
       erase(queue, ck);
       if (std::find(running.begin(), running.end(), ck) == running.end()) running.push_back(ck);
@@ -665,6 +692,50 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
   }
   R.chunks.assign(store.begin(), store.end());
   return R;
+}
+
+std::string events_path(const std::string& rundir, const std::string& label, int idx, const std::string& abi) {
+  return rundir + "/events-" + label + std::to_string(idx) + "-" + abi + ".json";
+}
+
+std::set<std::string> built_targets(const std::string& events, long long* consumed) {
+  std::set<std::string> out;
+  size_t end = events.rfind('\n');
+  *consumed = end == std::string::npos ? 0 : static_cast<long long>(end + 1);
+  std::istringstream is(events.substr(0, static_cast<size_t>(*consumed)));
+  std::string line;
+  while (std::getline(is, line)) {
+    if (line.find("\"targetCompleted\"") == std::string::npos) continue;
+    Json j;
+    if (!Json::parse(line, &j, nullptr)) continue;
+    const std::string label = j.get("id").get("targetCompleted").get("label").str();
+    if (!label.empty() && j.get("completed").get("success").as_bool(false)) out.insert(label.rfind("@@//", 0) == 0 ? label.substr(2) : label);
+  }
+  return out;
+}
+
+std::string first_error(const std::string& log) {
+  static const std::regex cause("(^|[^A-Za-z_])(error:|Error:|fatal:|FAILED:|CMake Error|ModuleNotFoundError|undefined reference|No space left|Killed)");
+  std::vector<std::string> lines;
+  std::istringstream is(log);
+  std::string line;
+  while (std::getline(is, line)) lines.push_back(line);
+  size_t head_at = lines.size();
+  for (size_t i = 0; i < lines.size() && head_at == lines.size(); i++)
+    if (lines[i].rfind("ERROR:", 0) == 0 && lines[i].find("Build did NOT complete") == std::string::npos) head_at = i;
+  auto find_cause = [&](size_t from, size_t to) {
+    for (size_t i = from; i < to; i++)
+      if (lines[i].rfind("ERROR:", 0) != 0 && std::regex_search(lines[i], cause)) return i;
+    return lines.size();
+  };
+  // the action's output follows its ERROR: line; a log cut to its end may have the output without that line
+  size_t at = find_cause(head_at == lines.size() ? 0 : head_at + 1, lines.size());
+  if (at == lines.size() && head_at != lines.size()) at = find_cause(0, head_at);
+  std::string out;
+  if (head_at != lines.size()) out = lines[head_at].substr(0, 300) + "\n";
+  for (size_t i = at; i < lines.size() && i < at + 4; i++) out += lines[i].substr(0, 300) + "\n";
+  while (!out.empty() && out.back() == '\n') out.pop_back();
+  return out;
 }
 
 std::vector<std::string> failed_labels(const std::string& log, const std::vector<std::string>& among) {
