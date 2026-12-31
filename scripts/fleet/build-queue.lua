@@ -79,7 +79,8 @@ local function script(r)
     'if [ ! -d "$R" ]; then',
     '  [ -d "$M" ] || git init --bare -q "$M"',
     '  git -C "$M" cat-file -e ' .. r.ref .. '^{commit} 2>/dev/null || git -C "$M" fetch -q --depth 1 https://github.com/jordanhubbard/daemonarchy ' .. r.ref,
-    '  mkdir -p "$R.part" && git -C "$M" archive ' .. r.ref .. ' | tar -x -C "$R.part" && mv "$R.part" "$R"',
+    '  rm -rf "$R.part" && mkdir -p "$R.part"',
+    '  git -C "$M" -c core.packedGitWindowSize=16m -c core.packedGitLimit=64m -c core.deltaBaseCacheLimit=16m archive ' .. r.ref .. ' | tar -x -C "$R.part" && mv "$R.part" "$R"',
     "fi", 'cd "$R"', "export PATH=$HOME/bz/bin:$PATH LANG=C.UTF-8 LC_ALL=C.UTF-8",
     "OUT=$HOME/bz/farm-out/" .. r.id:lower() .. "; export OUT", r.cmd,
   }, "\n")
