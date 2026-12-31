@@ -865,6 +865,14 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     std::vector<Worker> live = cfg.workers;
     prog.stage("sync", "giving every worker the source tree");
     prepare_shards(env, cfg, commit, true);   // on demand: a chunk is given the shards of its closure (the whole tree when there is none, below)
+    if (cfg.lazy_shards) {   // the repository rules that read the workspace (@freebsd_sysroot, @systree): no query sees their files, every worker needs them
+      std::string mf = env.git({"show", commit + ":build/sysroot/manifest.txt"}).out, mb = env.git({"show", commit + ":MODULE.bazel"}).out;
+      if (mf.empty()) { cfg.lazy_shards = false; env.log("source: the sysroot manifest of the commit cannot be read; giving every worker the whole tree"); }
+      else {
+        cfg.lazy_extra_base = workspace_repo_shards(srcsync::ShardMap(cfg.manifest), mf, mb);
+        env.log(fmt("source: %zu shards that the sysroot and @systree repository rules read are in every worker's baseline", cfg.lazy_extra_base.size()));
+      }
+    }
     std::map<std::string, Json> res;
     std::map<std::string, std::string> errs;
     parallel(live, [&](const Worker& w) { return sync_one(env, cfg, w, commit); }, &res, &errs);

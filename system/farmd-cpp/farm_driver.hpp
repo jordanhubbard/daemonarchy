@@ -46,6 +46,7 @@ struct FarmConfig {
   std::vector<Worker> workers;
   // Filled by prepare_shards when an object store is configured.
   bool shards = false;
+  std::set<std::string> lazy_extra_base;   // shards every worker has besides the loose ones: what the repository rules read from the workspace (workspace_repo_shards)
   bool lazy_shards = false;              // set by prepare_shards(on_demand) unless "srcsync": {"lazy": false}: a worker is given a baseline tree; a chunk's shards are added when it is placed (LazyTrees)
   Json manifest;                         // the published commit: {version, commit, split?, shards:[{path, sha256, size, nested?}]}
   std::vector<std::string> srcsync_peers, srcsync_mesh;
@@ -207,6 +208,12 @@ std::set<std::string> srcsync_all_shards(const FarmConfig& c);
 // before a chunk is placed on a worker its farmd is asked to add the shards the chunk's packages live in (one extend job, only what is missing, from the mesh
 // or the store), and while a chunk is placed the shards of the next queued chunks are fetched in the background (prefetch: one job in flight per worker,
 // bounded by `prefetch_bytes`). Everything is checked by digest and nothing is sent twice: `held` is what the worker is known to have.
+// Repository rules that build a repository from the WORKSPACE (build/sysroot/repo.bzl: @freebsd_sysroot symlinks every file of build/sysroot/manifest.txt, and its
+// `extras`; pkgs/drivers/systree.bzl: @systree is a symlink forest of pkgs/kernel/core and the linuxabi and linuxdrv overlays) read files no query can see: they
+// are not targets of the main repository. A worker that lacks one has dangling links and every C compile fails on a missing header. The shards that hold them,
+// for the manifest of the sysroot, the text of MODULE.bazel (its `extras`) and the shards of this commit; every worker needs them whatever its chunks are.
+std::set<std::string> workspace_repo_shards(const srcsync::ShardMap& map, const std::string& sysroot_manifest, const std::string& module_bazel);
+
 class LazyTrees {
  public:
   LazyTrees(Env& env, const FarmConfig& c, const std::string& commit);
