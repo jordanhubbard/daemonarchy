@@ -377,8 +377,8 @@ TEST(api_sse_metrics_builds_and_controls) {
   CHECK(http_request(f.url, "GET", "/worker/amd64-a", {}, "", &r, &e, 5));
   CHECK_EQ(r.status, 200);
   // metrics
-  CHECK(http_request(f.url, "GET", "/metrics", {}, "", &r, &e, 5));
-  CHECK(r.body.find("farmd_fleet_workers{health=\"live\"} 1") != std::string::npos);
+  // the worker is "connecting" until its stream is up, which on a loaded host is after the builds appear: wait for it
+  CHECK(until([&] { return http_request(f.url, "GET", "/metrics", {}, "", &r, &e, 5) && r.body.find("farmd_fleet_workers{health=\"live\"} 1") != std::string::npos; }));
   CHECK(r.body.find("farmd_fleet_tasks{state=\"running\"} 1") != std::string::npos);
   // /events: the first message is a snapshot of workers, builds and tasks
   std::string got;
