@@ -40,7 +40,7 @@ Evidence comes from the two 1.7 release gate runs of 2026-12-31 (amd64 and aarch
 
 ## Status
 
-A1, A2, A4 and A5 are implemented (see "Watching a run" in [release builds](../release-builds.md)). Open within them: A4 does not requeue a stalled task or show it on the worker cards, and A2 moves counts and the ledger but not the scheduler, which still releases dependents when a chunk ends. Workers report log age and the new listing only after their farmd is updated. A3 and A7 are implemented (see "Package steps" there), except that fetch is not a recorded step and `farmctl build //label` builds on this host only. A6 and A8 are not started.
+A1, A2, A4 and A5 are implemented (see "Watching a run" in [release builds](../release-builds.md)). Open within them: A4 does not requeue a stalled task or show it on the worker cards, and A2 moves counts and the ledger but not the scheduler, which still releases dependents when a chunk ends. Workers report log age and the new listing only after their farmd is updated. A3 and A7 are implemented (see "Package steps" there), including fetch steps, native-rule steps, farm builds of a component, JSON output, component listing and the farm page. A6 and A8 are not started.
 
 ## Root causes
 

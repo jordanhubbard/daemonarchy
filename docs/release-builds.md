@@ -198,5 +198,16 @@ Every `upstream_build` package records the step its recipe is in (prepare, patch
 - **One component, natively:** `farmctl build [-v] //pkgs/<category>/<name>:<name> [bazel flags]` builds on this host and prints `===> [n/N] package: step (elapsed)` with a running summary. `-v` adds Bazel's full output and every line of the recipes.
 - **A release:** `farmctl build release|world|ports` always prints the same `===>` lines, with the worker, and a `----` line naming what is running, longest first. `-v` adds each recipe's output, prefixed with the worker and package.
 
-Limits: source fetching happens in repository rules and shows only as Bazel progress; targets built by native Bazel rules have no recipe steps; steps are read on a farm every 10 seconds. Where an action may not write outside its sandbox (a strict Linux sandbox) nothing is recorded.
+Fetching a package's sources is a step too (`fetch`, `patch`, `fetched`). Targets built by native Bazel rules show a line per kind of action completed (`compile`, `archive`, `link`, `generate`, ...). Steps are read on a farm every 10 seconds; where an action may not write outside its sandbox (a strict Linux sandbox) recipe steps are not recorded.
+
+- **On the farm:** `farmctl build --farm [-v] //label...` (or with `--config FILE`) builds the named components on the farm instead of this host; other options are those of `farmctl build release` (`--abis`, `--commit`, `--report`). With `--report DIR` the output goes to `DIR/release.out` and `release.err`.
+- **For scripts:** `--json` prints one JSON object per line on stdout (`step`, `fetched`, `done`, `failed`, `running`, `output` with `-v`, then one `result`); Bazel's own messages go to stderr. `farmctl build release --json` still prints only the final report; `--json-events` gives the records.
+
+## Listing components
+
+`farmctl list PATTERN...|--all [--kind KIND] [--long] [--every-target] [--json]` lists what can be built and packaged, from `bazel query` (so targets made by macros are there): package and kernel-module rules, and the programs under `//pkgs` and `//system`. A pattern starting with `//` is a glob on the label; any other on the name and the package. One label per line; exit status 5 when nothing matches.
+
+## From the farm page
+
+`farmd-fleet --repo CHECKOUT [--farmctl PATH] [--farm-config FILE]` adds a **Components** tab: search with the same globs or show all, and, when controls are on, tick components and architectures and build them on the farm, watching the same step records. Starting a build is a control: it needs `--controls --controls-token-file` and a loopback `--listen` (reach it from another machine with `ssh -L`). Browsing is read-only and works on the LAN listener. The service's checkout is what gets listed and built (its committed HEAD), and `BAZEL` in its environment is the Bazel it lists with.
 
