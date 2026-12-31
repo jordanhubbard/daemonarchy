@@ -14,6 +14,7 @@
 #include <fstream>
 #include <sstream>
 
+#include "farm_driver.hpp"
 #include "farm_exec.hpp"
 #include "json.hpp"
 
@@ -221,7 +222,7 @@ int local_build(const std::vector<std::string>& labels, const std::vector<std::s
     std::vector<std::string> q = {"cquery", "kind('upstream_[a-z]+ rule', deps(set(" + set + ")))", "--output=label"};
     q.insert(q.end(), flags.begin(), flags.end());
     ExecResult r = run(q);
-    if (r.rc == 0) view.total(static_cast<size_t>(std::count(r.out.begin(), r.out.end(), '\n')));
+    if (r.rc == 0) view.total(std::max(labels.size(), static_cast<size_t>(std::count(r.out.begin(), r.out.end(), '\n'))));
   }
   unlink(events.c_str());
   unlink(output.c_str());
@@ -254,8 +255,11 @@ int local_build(const std::vector<std::string>& labels, const std::vector<std::s
     std::string e = new_lines(events, &ev_off);
     const long long now = static_cast<long long>(time(nullptr));
     for (const auto& l : view.feed(parse(e, &used), "", now)) printf("%s\n", l.c_str());
-    for (std::string a = new_lines(bep, &bep_off); !a.empty(); a = new_lines(bep, &bep_off))
+    for (std::string a = new_lines(bep, &bep_off); !a.empty(); a = new_lines(bep, &bep_off)) {
       for (const auto& l : view.feed(parse(action_events(a, now), &used), "", now)) printf("%s\n", l.c_str());
+      for (const auto& t : fanout::built_targets(a, &used))
+        for (const auto& l : view.finished(t, true, now)) printf("%s\n", l.c_str());
+    }
     for (;;) {   // Bazel's own words: all of them with -v, else the ones that matter
       std::string chunk = new_lines(tmp, &log_off);
       if (chunk.empty()) break;
