@@ -15,6 +15,7 @@ cc_library(
         "api.cpp",
         "auth.cpp",
         "cache_tools.cpp",
+        "build_supervisor.cpp",
         "client.cpp",
         "job_client.cpp",
         "config.cpp",
@@ -66,6 +67,7 @@ cc_library(
         "api.hpp",
         "auth.hpp",
         "cache_tools.hpp",
+        "build_supervisor.hpp",
         "client.hpp",
         "job_client.hpp",
         "config.hpp",
@@ -183,6 +185,13 @@ cc_binary(
 cc_binary(
     name = "farmctl",
     srcs = ["farmctl.cpp"],
+    copts = COPTS,
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "build_supervisor_test",
+    srcs = ["build_supervisor_test.cpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
     deps = [":farmd_core"],
 )
