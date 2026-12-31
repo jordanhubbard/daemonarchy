@@ -30,5 +30,5 @@ rm -rf "$TMPDIR"
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "7.360.1",
-    deps = ["//pkgs/graphics/lcms2", "//pkgs/graphics/libglvnd", "//pkgs/graphics/mesa"],
+    deps = ["//pkgs/graphics/lcms2", "//pkgs/graphics/libglvnd", "//pkgs/graphics/mesa", "//pkgs/lang/py312-jinja2:py312-jinja2", "//pkgs/lang/py312-markupsafe:py312-markupsafe"],
 )
