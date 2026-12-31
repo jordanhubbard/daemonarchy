@@ -21,6 +21,7 @@ main{padding:16px 18px;max-width:1500px;margin:0 auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}.card.stale{opacity:.6}.card.down{border-color:var(--bad)}
 .card h3{margin:0 0 2px;font-size:15px}.card h3 a{color:var(--fg);text-decoration:none}.card h3 a:hover{color:var(--acc)}
 .row{display:flex;gap:8px;align-items:center;justify-content:space-between}.mut{color:var(--mut);font-size:12px}
+.now{margin-top:8px;border-top:1px solid var(--line);padding-top:6px;display:flex;flex-direction:column;gap:3px}.nowrow{display:flex;gap:8px;align-items:baseline;font-size:12px}.nowrow a{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg);text-decoration:none}.nowrow a:hover{color:var(--acc)}
 .badge{font-size:11px;padding:1px 7px;border-radius:9px;border:1px solid var(--line);color:var(--mut)}
 .badge.live,.badge.accepting{color:var(--ok);border-color:var(--ok)}.badge.stale,.badge.busy,.badge.draining,.badge.connecting,.badge.polling{color:var(--warn);border-color:var(--warn)}
 .badge.unreachable,.badge.overloaded,.badge.full,.badge.failed{color:var(--bad);border-color:var(--bad)}
@@ -56,6 +57,9 @@ function spark(vals){var w=200,hh=36,ns="http://www.w3.org/2000/svg",svg=documen
  var pl=document.createElementNS(ns,"polyline");pl.setAttribute("points",pts.join(" "));svg.appendChild(pl);return svg;}
 function healthText(w){if(w.health==="stale")return "stale "+ago(w.stale||0);if(w.health==="unreachable")return "unreachable"+(w.last_seen_ago!=null?" ("+ago(w.last_seen_ago)+")":"");return w.health;}
 function pushHist(){(S.fleet.workers||[]).forEach(function(w){var a=S.hist[w.name]||(S.hist[w.name]=[]);if(w.health==="live"||w.health==="polling"){a.push(mean((w.status||{}).utilization,"cpu"));if(a.length>90)a.shift();}});}
+function taskSummary(t){var L=t.labels||{},a=(t.args||[]).join(" "),m=a.match(/\/\/[A-Za-z0-9_\/.+-]+:[A-Za-z0-9_.+-]+/g);
+ var lab=L.build||L.label||"";if(m&&m.length)return (lab?lab+": ":"")+m[0]+(m.length>1?" +"+(m.length-1):"");
+ if(lab)return lab+" "+t.kind;return t.kind+" "+a.slice(0,60);}
 function workerCard(w){var st=w.status||{},u=st.utilization||{},bl=st.backlog||{},down=w.health==="unreachable";
  var c=h("div",{class:"card"+(w.health==="stale"?" stale":"")+(down?" down":"")});
  c.appendChild(h("div",{class:"row"},[h("h3",{},[h("a",{href:"#/worker/"+encodeURIComponent(w.name),text:w.name})]),badge(healthText(w),w.health)]));
@@ -65,6 +69,13 @@ function workerCard(w){var st=w.status||{},u=st.utilization||{},bl=st.backlog||{
   c.appendChild(h("div",{class:"bars"},[bar("cpu",mean(u,"cpu"),peak(u,"cpu")),bar("mem",mean(u,"mem"),peak(u,"mem")),bar("i/o",mean(u,"io"),peak(u,"io"))]));
   c.appendChild(spark(S.hist[w.name]||[]));
   c.appendChild(h("div",{class:"row"},[h("span",{text:"running "+(st.running||0)+"/"+(st.max_running||0)}),h("span",{text:"queue "+(bl.length||0)+"/"+(bl.max||0)}),badge(w.admission||w.state)]));
+  var act_=(((S.tasks||{}).tasks)||[]).filter(function(t){return t.node===w.name&&(t.state==="running"||t.state==="queued");});
+  act_.sort(function(a,b){return (a.state==="running"?0:1)-(b.state==="running"?0:1)||(b.duration||0)-(a.duration||0);});
+  var box=h("div",{class:"now"});
+  if(!act_.length)box.appendChild(h("div",{class:"mut",text:"idle: no running or queued tasks"}));
+  act_.slice(0,4).forEach(function(t){box.appendChild(h("div",{class:"nowrow"},[h("span",{class:"mut",text:t.state==="queued"?"queued":"running"}),h("a",{href:"#/tasks",title:(t.args||[]).join(" "),text:taskSummary(t)}),h("span",{class:"mut",text:dur(t.state==="queued"?(t.queued_for||0):(t.duration||0))})]));});
+  if(act_.length>4)box.appendChild(h("div",{class:"mut",text:"+"+(act_.length-4)+" more"}));
+  c.appendChild(box);
  }else if(w.error)c.appendChild(h("div",{class:"mut",text:w.error}));
  return c;}
 function renderWorkers(root){var f=S.fleet;if(!f)return root.appendChild(h("div",{class:"note",text:"waiting for the first snapshot..."}));
