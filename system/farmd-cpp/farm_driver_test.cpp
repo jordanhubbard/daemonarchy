@@ -344,6 +344,38 @@ TEST(a_worker_with_a_git_url_fetches_the_commit_itself_and_falls_back_to_the_arc
   CHECK_EQ(parsed.workers[0].git_url, std::string("https://example.org/r.git"));
 }
 
+TEST(the_shards_the_sysroot_and_systree_repository_rules_read_are_in_every_baseline) {
+  // the shards of a commit: the loose ones, the kernel's (x86 is a shard of its own), a toolchain one, a package, the extras' package, the licences
+  srcsync::ShardMap map(std::set<std::string>{".", "pkgs/.", "build", "pkgs/kernel/core", "pkgs/kernel/core/x86", "pkgs/kernel/core/amd64", "pkgs/kernel/linuxabi", "pkgs/kernel/linuxdrv",
+                                              "pkgs/drivers", "pkgs/drivers/em", "pkgs/toolchain/llvm-project/libunwind", "pkgs/lang/flex", "pkgs/textproc/expat",
+                                              "pkgs/other", "pkgs/other/big", "licenses/freebsd", "pkgs/core/share"});
+  const std::string manifest =
+      "F\tFlexLexer.h\tpkgs/lang/flex/src/FlexLexer.h\n"
+      "F\t__libunwind_config.h\tpkgs/toolchain/llvm-project/libunwind/include/__libunwind_config.h\n"
+      "A\tamd64\tx86/_types.h\tpkgs/kernel/core/x86/include/_types.h\n"
+      "L\tstdint.h\tsys/stdint.h\n";
+  const std::string module =
+      "freebsd_sysroot(\n    name = \"freebsd_sysroot\",\n    extras = [\n        \"pkgs/textproc/expat/lib/expat.h\",\n        \"pkgs/textproc/expat/lib/expat_external.h\",\n    ],\n)\n";
+  std::set<std::string> got = workspace_repo_shards(map, manifest, module);
+  CHECK(got.count("pkgs/lang/flex"));                                  // a file of the manifest
+  CHECK(got.count("pkgs/toolchain/llvm-project/libunwind"));
+  CHECK(got.count("pkgs/kernel/core/x86"));                            // the headers msibsd and macdaemon lacked: x86/_types.h is sys/x86/include
+  CHECK(got.count("pkgs/textproc/expat"));                             // the extras, read from MODULE.bazel
+  CHECK(got.count("licenses/freebsd"));                                // read by name
+  CHECK(got.count("pkgs/kernel/core") && got.count("pkgs/kernel/core/amd64"));   // @systree: all of the kernel tree
+  CHECK(got.count("pkgs/kernel/linuxabi") && got.count("pkgs/kernel/linuxdrv") && got.count("pkgs/drivers") && got.count("pkgs/drivers/em"));
+  CHECK(!got.count("pkgs/other") && !got.count("pkgs/other/big"));      // nothing else
+  // no MODULE.bazel text, an empty manifest: the by-name reads and the @systree directories remain
+  std::set<std::string> least = workspace_repo_shards(map, "", "");
+  CHECK(least.count("pkgs/kernel/core/x86") && !least.count("pkgs/lang/flex"));
+  // the baseline of a worker has them
+  FarmConfig c = make_config({{"a", "amd64"}});
+  std::set<std::string> plain = LazyTrees::baseline_shards(c);
+  CHECK(!plain.count("pkgs/kernel/core/x86"));
+  c.lazy_extra_base = got;
+  CHECK(LazyTrees::baseline_shards(c).count("pkgs/kernel/core/x86"));
+}
+
 TEST(sync_puts_a_tree_on_a_worker_by_diff_when_it_has_a_near_one_and_by_archive_when_it_has_none) {
   FarmConfig c = make_config({{"a", "amd64"}});
   c.workers[0].workdir = "~/bz/farm"; c.workers[0].out_root = "~/bz/farm-out";
