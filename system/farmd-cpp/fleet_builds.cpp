@@ -88,7 +88,7 @@ Json FleetBuilds::start(const Json& q) {
   if (running >= o_.max_running) return refuse("already running " + std::to_string(running) + " builds started here");
   const std::string id = "ui-" + std::to_string(time(nullptr)) + "-" + std::to_string(++seq_), dir = o_.dir + "/" + id;
   make_dirs(dir);
-  std::vector<std::string> argv = {o_.farmctl, "build", "--farm", "--json", "--report", dir + "/report"};
+  std::vector<std::string> argv = {o_.farmctl, "build", "--farm", "--json"};   // no --report: that would send the records into its files
   if (!o_.farm_config.empty()) { argv.push_back("--config"); argv.push_back(o_.farm_config); }
   if (!abi.empty()) { argv.push_back("--abis"); argv.push_back(abi); }
   if (q.get("verbose").as_bool(false)) argv.push_back("-v");
