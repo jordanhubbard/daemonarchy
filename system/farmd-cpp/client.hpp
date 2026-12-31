@@ -28,6 +28,10 @@ class FarmClient {
   // endpoint: "http://host:port" or "unix:/path". token: bearer token, may be empty (open farms).
   FarmClient(std::string endpoint, std::string token = "", int timeout_s = 30) : ep_(std::move(endpoint)), token_(std::move(token)), timeout_(timeout_s) {}
 
+  const std::string& endpoint() const { return ep_; }
+  const std::string& token() const { return token_; }
+  int timeout() const { return timeout_; }
+
   Reply call(const std::string& method, const std::string& path, const std::string& body = "", const std::map<std::string, std::string>& hdrs = {}) const;
 
   Reply submit(const Json& spec, const std::string& idempotency_key = "") const;

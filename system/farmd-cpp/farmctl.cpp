@@ -23,6 +23,7 @@
 #include <sstream>
 
 #include "client.hpp"
+#include "job_client.hpp"
 #include "config_file.hpp"
 #include "cache_tools.hpp"
 #include "fleet.hpp"
@@ -47,7 +48,7 @@ const char* kUsageText =
     "\n"
     "commands:\n"
     "  task submit KIND [ARG...]  (put -- before args that start with a dash)\n"
-    "                         options: [--priority N] [--wall SECONDS] [--mem-mib N] [--cpus N] [--disk-mib N] [--cpu-seconds N] [--label K=V]... [--key IDEMPOTENCY_KEY] [--wait]\n"
+    "                         options: [--priority N] [--wall SECONDS] [--mem-mib N] [--cpus N] [--disk-mib N] [--cpu-seconds N] [--label K=V]... [--key IDEMPOTENCY_KEY] [--retries N] [--arch A] [--local] [--wait]\n"
     "  task run KIND [ARG...] submit and stream the output like a command run on this terminal (same options as submit)\n"
     "  task attach ID         replay the persisted log and follow it; works again after a detach, or from another terminal\n"
     "                         run/attach: Ctrl-C cancels the job, waits until farmd has settled it, exits 130; the detach key (default Ctrl-])\n"
@@ -978,6 +979,21 @@ int main(int argc, char** argv) {
     for (size_t i = 3; i < pos.size(); i++) args.push(pos[i]);
     spec["args"] = args;
     apply_spec_options(spec);
+    // Durable by default: a job in the mesh outlives its worker and the node that owns it (docs/roadmap/farm-mesh.md). A node with no mesh, or --local,
+    // runs it as a plain task there, which is lost if that node restarts.
+    if (!local_only) {
+      DurableJobs dj(c);
+      if (dj.available()) {
+        const std::string jkey = key.empty() ? new_job_key() : key;
+        Reply jr = dj.submit(spec, jkey, retries, place.arch);
+        if (!jr.ok()) return fail(jr);
+        if (verb == "run" || attach) { fprintf(stderr, "farmctl: job %s\n", jkey.c_str()); return dj.attach(jkey, ao, "farmctl", g_json); }
+        if (wait) { if (!g_json) printf("%s\n", jkey.c_str()); return dj.wait(jkey, "farmctl"); }
+        if (g_json) printf("%s\n", jr.body.dump().c_str()); else printf("%s\n", jkey.c_str());
+        return kOk;
+      }
+      fprintf(stderr, "farmctl: this node has no mesh; the task is not durable (it is lost if the node restarts)\n");
+    }
     Reply r = c.submit(spec, key);
     if (!r.ok()) return fail(r);
     if (verb == "run" || attach) {
@@ -1001,6 +1017,32 @@ int main(int argc, char** argv) {
   }
   if (pos.size() != 3) { fprintf(stderr, "farmctl: task %s needs exactly one ID\n", verb.c_str()); return kUsage; }
   const std::string& id = pos[2];
+  if (!looks_like_task_id(id)) {   // a job key: the job is in the mesh, its attempts on whichever workers
+    DurableJobs dj(c);
+    if (verb == "get") {
+      Reply r = dj.job(id);
+      if (!r.ok()) return fail(r);
+      printf("%s\n", r.body.get("record").dump().c_str());
+      return kOk;
+    }
+    if (verb == "wait") return dj.wait(id, "farmctl");
+    if (verb == "attach") return dj.attach(id, ao, "farmctl", g_json);
+    if (verb == "logs") {
+      if (follow) return dj.attach(id, ao, "farmctl", g_json);
+      Reply r = dj.logs(id);
+      if (!r.ok()) return fail(r);
+      fwrite(r.raw.data(), 1, r.raw.size(), stdout);
+      return kOk;
+    }
+    if (verb == "cancel") {
+      Reply r = dj.cancel(id);
+      if (!r.ok()) return fail(r);
+      printf("%s\n", r.body.dump().c_str());
+      return kOk;
+    }
+    fprintf(stderr, "farmctl: task %s is not available on a job key (a job record is kept by the mesh)\n", verb.c_str());
+    return kUsage;
+  }
   if (verb == "get") {
     Reply r = c.get(id);
     if (!r.ok()) return fail(r);
