@@ -65,7 +65,8 @@ the supervisors with it. The only peer-visible liveness was a task lease renewed
   and feeds what it finds into the seed list gossip already uses, so on a LAN a node needs no configured seeds; a found peer becomes a full member
   by gossip. It uses the top-level `mdns` group and port. `farmd_mesh_discovered_total` counts what it found.
 - **Looking at the mesh.** `farmctl mesh members` (every peer, its state and age as this node sees it), `mesh jobs [--local]` (the merged ledger),
-  `mesh job KEY`, `mesh submit [--key K] [--retries N] [--unreachable-after S] [--arch A] KIND [ARG...]` and `mesh cancel KEY`.
+  `mesh job KEY`, `mesh submit [--key K] [--retries N] [--unreachable-after S] [--arch A] [--priority N] [--wall S] [--mem-mib N] [--cpus N] [--disk-mib N] [--cpu-seconds N] [--label K=V]... KIND [ARG...]` and `mesh cancel KEY`.
+  The limits go into the job's spec and every attempt runs with them; a request above the node's configured maximum is refused (`exceeds_capacity`), not clamped. Without them the node's defaults apply (2 GiB, 4 GiB disk), which is too little for an unbounded `git archive` of the monorepo (the first build-queue runs, 2026-12-30).
 
 - **Source shard holders.** With `mesh.src_dir` set to the node's shard cache (the directory `farmd`'s `POST /v1/srcsync/assemble` fills, files named by SHA-256), each round gossips
   `src: {gen, n}` for the node: how many shards it holds and a generation that moves when the set changes (the directory is rescanned only when its mtime moves). A peer that sees
