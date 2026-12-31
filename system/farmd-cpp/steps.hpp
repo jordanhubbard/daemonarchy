@@ -2,6 +2,7 @@
 // The step view: what a build is doing, package by package. upstream_build records each step a recipe begins and everything it prints
 // (build/rules/steps.sh); this turns those records into lines, for a native `farmctl build //label` and for a farm release alike.
 #pragma once
+#include <algorithm>
 #include <map>
 #include <set>
 #include <string>
@@ -28,6 +29,8 @@ class View {
   // `total`: the packages the build is made of (0: unknown, shown as ?).
   explicit View(size_t total = 0, bool json = false) : total_(total), json_(json) {}
   void total(size_t n) { total_ = n; }
+  // The targets asked for, or more when the build turns out to hold more (dependency packages finish and count too).
+  size_t total() const { return std::max(total_, done_.size() + running_.size()); }
   // Events read from one worker (empty: this host): one "===>" line per step begun or package done, not repeated.
   std::vector<std::string> feed(const std::vector<Event>& events, const std::string& worker, long long now);
   // A package Bazel reports built or failed. One that never began a step (cached, or with no recipe) is only counted.

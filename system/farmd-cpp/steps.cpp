@@ -56,14 +56,14 @@ std::string View::record(const std::string& event, const std::string& label, con
     if (!worker.empty()) j["worker"] = worker;
     if (elapsed >= 0) j["elapsed_s"] = elapsed;
     j["done"] = static_cast<long long>(done_.size());
-    j["total"] = total_ ? Json(static_cast<long long>(total_)) : Json();
+    j["total"] = total_ ? Json(static_cast<long long>(total())) : Json();
     return j.dump();
   }
   std::string what = event == "step" ? step : event == "failed" ? "FAILED" : event == "fetched" ? "fetched" : "done";
   std::string in = worker;
   if (elapsed >= 0) in += (in.empty() ? "" : ", ") + age(elapsed);
   if (event == "failed" && !step.empty()) in += (in.empty() ? "" : ", ") + std::string("in ") + step;
-  return "===> [" + std::to_string(done_.size()) + "/" + (total_ ? std::to_string(total_) : std::string("?")) + "] " + label + ": " + what + (in.empty() ? "" : " (" + in + ")");
+  return "===> [" + std::to_string(done_.size()) + "/" + (total_ ? std::to_string(total()) : std::string("?")) + "] " + label + ": " + what + (in.empty() ? "" : " (" + in + ")");
 }
 
 std::vector<std::string> View::feed(const std::vector<Event>& events, const std::string& worker, long long now) {
@@ -128,9 +128,9 @@ std::string View::summary(long long now, size_t most) const {
       const Running& r = running_.at(label);
       run.push(Json(Json::Obj{{"label", Json(label)}, {"step", Json(r.step)}, {"worker", Json(r.worker)}, {"elapsed_s", Json(now - r.since)}}));
     }
-    return Json(Json::Obj{{"event", Json("running")}, {"done", Json(static_cast<long long>(done_.size()))}, {"total", total_ ? Json(static_cast<long long>(total_)) : Json()}, {"running", run}}).dump();
+    return Json(Json::Obj{{"event", Json("running")}, {"done", Json(static_cast<long long>(done_.size()))}, {"total", total_ ? Json(static_cast<long long>(total())) : Json()}, {"running", run}}).dump();
   }
-  std::string s = "---- " + std::to_string(done_.size()) + "/" + (total_ ? std::to_string(total_) : std::string("?")) + " done; " + std::to_string(by_age.size()) + " running: ";
+  std::string s = "---- " + std::to_string(done_.size()) + "/" + (total_ ? std::to_string(total()) : std::string("?")) + " done; " + std::to_string(by_age.size()) + " running: ";
   for (size_t i = 0; i < by_age.size() && i < most; i++) s += (i ? ", " : "") + by_age[i].second;
   if (by_age.size() > most) s += ", and " + std::to_string(by_age.size() - most) + " more";
   return s;
