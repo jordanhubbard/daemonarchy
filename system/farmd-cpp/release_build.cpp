@@ -499,8 +499,10 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   if (sub == "--help" || sub == "-h" || sub == "help") { fputs(kHelp, stdout); return 0; }
   ParsedArgs a;
   std::string err;
-  if (!parse_args(args, {"max-restarts", "config", "commit", "manifest", "gate", "targets", "only", "abis", "chunk", "retries", "resume", "report", "graph-from", "why", "sample", "poll", "progress-interval", "repo", "tree", "label", "progress-dir", "fleet-url", "fleet-token-file", "pool-home", "pool-overcommit", "pool-claim-ttl", "pool-lease-ttl"},
-                  {"supervise", "allow-dirty", "no-graph", "list-graph", "verify-graph", "abi-graph", "no-gc", "fail-fast", "keep-going", "json", "list", "no-sync", "no-background-everything", "no-progress", "detach", "write", "pool", "verbose", "v", "help", "h"}, false, &a, &err)) {
+  std::vector<std::string> argv = args;
+  for (auto& x : argv) if (x == "-v") x = "--verbose";
+  if (!parse_args(argv, {"max-restarts", "config", "commit", "manifest", "gate", "targets", "only", "abis", "chunk", "retries", "resume", "report", "graph-from", "why", "sample", "poll", "progress-interval", "repo", "tree", "label", "progress-dir", "fleet-url", "fleet-token-file", "pool-home", "pool-overcommit", "pool-claim-ttl", "pool-lease-ttl"},
+                  {"supervise", "allow-dirty", "no-graph", "list-graph", "verify-graph", "abi-graph", "no-gc", "fail-fast", "keep-going", "json", "list", "no-sync", "no-background-everything", "no-progress", "detach", "write", "pool", "verbose", "help", "h"}, false, &a, &err)) {
     fprintf(stderr, "farmctl: %s\n%s", err.c_str(), kHelp);
     return kUsage;
   }
@@ -1333,7 +1335,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   for (const auto& p : plans) for (const auto& kv : p.targets) view_targets[kv.first].insert(kv.second.begin(), kv.second.end());
   for (const auto& kv : view_targets) views.emplace(kv.first, steps::View(kv.second.size()));
   for (const auto& kv : seeded) for (const auto& l : kv.second) { auto it = views.find(kv.first); if (it != views.end()) it->second.finished(l, true, 0); }   // built by an earlier run
-  const bool verbose = a.has("verbose") || a.has("v");
+  const bool verbose = a.has("verbose");
   auto say_steps = [&](const std::string& abi, const std::vector<std::string>& lines) {
     for (const auto& l : lines) env.log(views.size() > 1 ? abi + " " + l : l);
   };
