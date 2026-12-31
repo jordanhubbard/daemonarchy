@@ -5,8 +5,11 @@
 #include <algorithm>
 #include <fcntl.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 
 #include <cerrno>
+#include <cstdlib>
+#include <cstring>
 #include <unistd.h>
 
 #include <fstream>
@@ -23,6 +26,60 @@
 
 namespace dinst {
 namespace {
+// The install screen: while the install job runs, the console shows the SDK-driven dashboard (system/installer-ui progress_dashboard: stage
+// timeline, measured counters, activity meters, the Daemonarchy artwork) fed by the job's event file, instead of the job's own lines, which go to the
+// log. It needs a terminal that can show it; without one, or with DAEMONARCHY_DASHBOARD=off, the job's lines are streamed as before.
+std::string dashboard_binary() {
+  if (const char *b = getenv("DAEMONARCHY_DASHBOARD_BIN")) return access(b, X_OK) == 0 ? b : "";
+  for (const char *p : {"/usr/bin/progress_dashboard", "/usr/local/bin/progress_dashboard", "/usr/local/libexec/daemonarchy-installer/progress_dashboard"})
+    if (access(p, X_OK) == 0) return p;
+  return "";
+}
+
+bool dashboard_wanted(FILE *out) {
+  const char *off = getenv("DAEMONARCHY_DASHBOARD"), *term = getenv("TERM");
+  if (off && !strcmp(off, "off")) return false;
+  if (!out || !isatty(fileno(out)) || !isatty(0) || !term || !*term || !strcmp(term, "dumb")) return false;
+  return !dashboard_binary().empty();
+}
+
+struct Dashboard {
+  pid_t pid = -1;
+  std::string status;
+};
+
+Dashboard start_dashboard(const std::string &events, const std::string &status) {
+  Dashboard d;
+  d.status = status;
+  for (const std::string &p : {events, status}) {   // both exist before the screen reads them; a stale result from an earlier run is cleared
+    int fd = open(p.c_str(), O_WRONLY | O_CREAT | O_CLOEXEC | (p == status ? O_TRUNC : O_APPEND), 0600);
+    if (fd >= 0) close(fd);
+  }
+  std::string bin = dashboard_binary();
+  fflush(nullptr);
+  d.pid = fork();
+  if (d.pid == 0) {
+    execl(bin.c_str(), "progress_dashboard", events.c_str(), status.c_str(), (char *)nullptr);
+    _exit(127);
+  }
+  return d;
+}
+
+// The job ended with `rc`: tell the screen (the installer's result file is the only thing that says how it went), and wait for it to finish its
+// last view (a failure waits for a key). A dashboard that died is not waited for.
+void finish_dashboard(Dashboard &d, int rc) {
+  if (d.pid <= 0) return;
+  std::string tmp = d.status + ".tmp";
+  if (FILE *f = fopen(tmp.c_str(), "w")) {
+    fprintf(f, "%d\n", rc < 0 ? 1 : (rc > 255 ? 255 : rc));
+    fclose(f);
+    rename(tmp.c_str(), d.status.c_str());
+  }
+  int st = 0;
+  while (waitpid(d.pid, &st, 0) < 0 && errno == EINTR) {}
+  d.pid = -1;
+}
+
 Json load_json(const std::string &path) {
   std::ifstream f(path, std::ios::binary);
   if (!f) throw std::runtime_error("cannot read " + path);
@@ -312,7 +369,15 @@ static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *e
       js.args = {"--config", save_config, "--events", log_file + ".events"};   // the stage events go to a file beside the log; the console gets the summary
       js.args.insert(js.args.end(), forward.begin(), forward.end());
       auto backend = open_backend(job_endpoint, job_token_file);
-      int rc = run_job(*backend, js, out, err);
+      std::string events_file = log_file + ".events";
+      Dashboard dash;
+      FILE *job_log = nullptr;
+      if (dashboard_wanted(out)) {
+        job_log = fopen(log_file.c_str(), "a");   // the job's own lines go to the log while the screen is up
+        if (job_log) dash = start_dashboard(events_file, log_file + ".status");
+      }
+      int rc = job_log ? run_job(*backend, js, job_log, job_log) : run_job(*backend, js, out, err);
+      if (job_log) { fclose(job_log); finish_dashboard(dash, rc); }
       // The outcome is always shown as a screen of its own: the success text only when the job finished and exited 0, the failure text with the
       // reason otherwise (the job's own lines above name the step; nothing here says "installed" for a job that did not finish).
       std::string done;

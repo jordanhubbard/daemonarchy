@@ -1,5 +1,8 @@
 {
   "plugins": {
+    "chompers": {
+      "manifest_sha256": "0fd3a52a6f2287b82a712a0e7a99410f609b61921bbb0e58e296cfda29120a3a"
+    },
     "fishtank": {
       "manifest_sha256": "46143cf257684ea54b8334c98e97cb7ce6a41ab8aef6c57839ab43d6814c807d"
     },

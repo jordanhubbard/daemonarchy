@@ -8,10 +8,13 @@
 // raises SIGINT (the session program decides what that means); with no terminal (a pipe), it ends the screen as Cancelled.
 #pragma once
 #include <csignal>
+#include <functional>
 #include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
+
+#include "fx.h"
 
 namespace dtui {
 
@@ -29,6 +32,10 @@ struct Options {
   std::string logo_path = "/usr/local/share/daemonarchy-installer/logo.txt";   // the block-letter logo (release/live/logo.txt)
   int rows = 0, cols = 0;      // 0: ask the terminal, then LINES/COLUMNS, then 24 x 80
   bool color = true;           // false for TERM=dumb or NO_COLOR (the caller's decision; see Options::from_environment)
+  // Animated logo and transitions between screens (fx.h): on a terminal that can show them (DAEMONARCHY_FX=off turns them off, =on forces them).
+  // `sleep` paces the frames (null: really sleeps); tests pass their own.
+  bool effects = true;
+  std::function<void(double)> sleep;
   static Options from_environment();
 };
 
@@ -72,8 +79,11 @@ class Terminal {
   void raw_on();
   void raw_off();
   void put(const std::string &s);
+  void write_all(const std::string &s);   // straight to the terminal
 
   int in_, out_, rows_, cols_;
+  fx::Caps fx_;
+  std::string screen_;            // what the terminal shows now (the bytes since the last clear), the "before" of the next transition
   Options opt_;
   std::string title_;
   bool back_ = false;

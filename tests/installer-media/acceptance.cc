@@ -11,6 +11,8 @@
 //             state of em0 changing) is absent from the console, present in dmesg, and shows on the console only after kern.consmute=0.
 //   brand     the artwork: the loader and its menu say Daemonarchy, the kernel's boot splash (screendumps) is the Daemonarchy logo and not the FreeBSD one,
 //             and the session opens with the Daemonarchy welcome screen.
+//   ui        the 1.6.1 look on the 1.7 medium: screendumps of the visible terminal through the welcome (animated logo, transition) kept for review; and
+//             `blank` also checks that the install ran under the dashboard.
 //   vt        with a virtual VGA display: the session has switched to its own terminal by itself (screendumps through the QEMU monitor; no key press).
 //   rescue    install onto a blank disk, then the recovery console (pkgs/sysutils/daemonarchy-rescue): the setup step put it on the consoles (the login prompt still
 //             comes through it), a broken /usr/bin/login shows the menu with "Login unavailable", a wrong root password is refused, a password is reset, a root
@@ -477,6 +479,7 @@ bool run_install_case(const std::string &image, const std::string &base, const s
     }
     CHECK(r, rc == 1, "the installer reported INSTALL SUCCEEDED");
     if (rc != 1) return false;
+    if (!onto_windows) CHECK(r, found(rendered(m.buf), "done \\(estimate"), "the install ran under the dashboard (its header says \"done (estimate)\"), not as a plain log");
     m.send("\r", 5);   // "press Enter to restart"
     for (auto until = Clock::now() + std::chrono::seconds(300); Clock::now() < until && m.alive();) { m.pump(0.5); std::this_thread::sleep_for(std::chrono::milliseconds(500)); }
     CHECK(r, !m.alive(), "the machine restarted by itself after the installer");
@@ -674,6 +677,38 @@ bool run_vt_case(const std::string &image, const std::string &base) {
   m.pump(5);
   double back = dump("ttyv1");
   CHECK(r, back > first * 0.7 && back < first * 1.3, "back on ttyv1 the dialog is there again");
+  return r.pass;
+}
+
+// The 1.6.1 look on the 1.7 medium: with a virtual VGA display, a series of screendumps of the visible terminal from the end of the boot splash through the
+// session's welcome (the animated logo, then the welcome screen reached by a transition) is kept for review, and the screen must show the welcome screen at the end.
+bool run_ui_case(const std::string &image, const std::string &base) {
+  std::string work = base + "/ui";
+  must({"rm", "-rf", work});
+  must({"mkdir", "-p", work});
+  std::string nvram = work + "/vars.fd", target = work + "/target.img";
+  must({"cp", VARS, nvram});
+  must({"truncate", "-s", "24G", target});
+  Result r;
+  Machine m(nvram, {{image, true}, {target, false}}, work + "/ui.log", work + "/u.sock", 0, true);
+  int n = 0;
+  double last = 0, best = 0;
+  auto end = Clock::now() + std::chrono::seconds(1500);
+  bool welcome = false;
+  Clock::time_point welcome_at;
+  while (Clock::now() < end && m.alive()) {
+    m.pump(1.0);
+    std::string f = work + "/ui" + std::string(n < 10 ? "0" : "") + std::to_string(n) + ".ppm";
+    n++;
+    m.hmp("screendump " + f);
+    double v = lit_fraction(f);
+    if (v >= 0) { last = v; best = std::max(best, v); }
+    if (!welcome && found(rendered(m.buf), "Press Enter to begin")) { welcome = true; welcome_at = Clock::now(); }
+    if (welcome && Clock::now() > welcome_at + std::chrono::seconds(20)) break;
+  }
+  say("kept " + std::to_string(n) + " screendumps in " + work + " (ui00.ppm ...); the last has " + std::to_string(last * 100) + "% of the pixels lit");
+  CHECK(r, welcome, "the session reached the welcome screen");
+  CHECK(r, last > 0.04, "the visible terminal shows the welcome screen (the logo and the line under it) at the end");
   return r.pass;
 }
 
@@ -1079,6 +1114,7 @@ int main(int argc, char **argv) {
     else if (c == "netfailover") ok = run_net_case(image, work, true);
     else if (c == "vt") ok = run_vt_case(image, work);
     else if (c == "brand") ok = run_brand_case(image, work);
+    else if (c == "ui") ok = run_ui_case(image, work);
     else if (c == "debugloop") ok = run_debug_case(image, work, fakeos, 12);
     else if (c == "rescue") ok = run_rescue_case(image, work);
     else if (c == "console") ok = run_console_case(image, work, fakeos);

@@ -127,8 +127,23 @@ and shade glyphs on the 16-colour vt(4) console.
 | Wyrm | Snake | queued turns, grow by one, level every ten pellets with a faster step, bonus pellet every fifth with decaying value |
 | Stackfall | Tetris (1984) | 10 x 20, 7-bag, gravity table by level, 40/100/300/1200 x (level+1), lock delay, ghost, hold, preview |
 | Volley | Pong (1972) | angle by hit position, every return faster, first to 11, a beatable machine, alternating serve |
+| Chompers | Pac-Man (1980) | a 19 x 21 maze of our own, four ghosts with their own targets (chase, ahead, mirrored, shy), scatter and chase schedule with turn-arounds, power pellets and the 200-1600 chain, eyes return to the house, tunnel, fruit at 70 and 170 dots, speeds up each level |
 
-Not yet done (later pull requests): Pac-Man-style maze chase; the installer intro, transitions and dashboard on the SDK;
-the QEMU screendump checks and the pending image; the framebuffer backend has been compiled and unit-tested on FreeBSD but
-not yet run on a console. Limits: everything under "Done" was seen through `scene-preview` and `gfx-demo` (a rasteriser of
+Installer (second pull request): `daemonarchy-tui` (the interview's screens) gains `fx.h`: the logo arrives with a sweep of light
+(frames drawn on the pixel layer, a gradient from the 1.6.1 logo colours) and each new screen is reached by a transition (dissolve,
+wipe, iris, blinds in turn) between the bytes of the old and the new screen, replayed through `ansi_replay`, rendered to pixels,
+mixed and put back as best-fit cells for the terminal's depth (16 colours with shade glyphs on the vt(4) console). It runs only on
+a terminal that can show it (a tty, colour, Unicode, no `DAEMONARCHY_REDUCED_MOTION`, at least 40 x 16; `DAEMONARCHY_FX=off|on`
+overrides); serial lines and pipes get the screens as before, and the last frame written is always the real screen.
+`daemonarchy-install` shows the 1.6.1 dashboard (`progress_dashboard` of `system/installer-ui`: stage timeline, measured counters,
+activity meters, mascot, finale) while the install job runs, fed by the job's event file, with the job's own lines going to the
+log; the result file is written when the job ends, a failure waits for a key. Progress bars are eight times finer
+(eighth-width blocks). `daemonarchy-games [ID]` (`daemonarchy-extensions games`) plays the games installed in
+`/usr/local/share/daemonarchy-games` with no feed or network; they are part of the world components (`extensions/games` in
+`build/nix/world/comp_hand.bzl`). The acceptance tool has a `ui` case (screendump series kept for review) and `blank` checks
+that the install ran under the dashboard.
+
+Not yet done: the dashboard's disk and partition pane and hardware summary (the engine's events
+do not carry them yet); transitions between the dashboard's own views; persisted high scores; the framebuffer backend has been
+compiled and unit-tested on FreeBSD but not run on a console. Limits: everything under "Done" was seen through `scene-preview` and `gfx-demo` (a rasteriser of
 the vt(4) cell grid, not a real console) and in unit tests; no game has been played on real hardware or on a QEMU console.
