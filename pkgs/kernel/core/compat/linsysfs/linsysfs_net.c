@@ -45,6 +45,19 @@
 
 #include <compat/linsysfs/linsysfs.h>
 
+/*
+ * 5BSD tells Linux listeners about interface arrival, removal and rename as
+ * netlink kobject uevents (linux_net_uevent in its linux_netlink.c). That netlink
+ * support is not part of this import, so the notifications are no-ops here: the
+ * /sys/class/net and /sys/devices/virtual/net entries themselves are unaffected.
+ * Define LINSYSFS_HAVE_NET_UEVENT when linux_net_uevent() is available.
+ */
+#ifndef LINSYSFS_HAVE_NET_UEVENT
+#define	linux_net_uevent(ifp, action, name, oldname) do {		\
+	(void)(ifp); (void)(action); (void)(name); (void)(oldname);	\
+} while (0)
+#endif
+
 struct pfs_node *net, *net_class;
 static eventhandler_tag if_arrival_tag, if_attached_tag, if_departure_tag;
 static eventhandler_tag if_rename_tag;
