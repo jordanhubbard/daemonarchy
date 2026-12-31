@@ -27,7 +27,10 @@ std::vector<Component> parse(const std::string& text, bool every) {
     std::istringstream f(line);
     std::string kind, word, label;
     if (!(f >> kind >> word >> label) || word != "rule" || label.rfind("//", 0) != 0) continue;
-    if (!every && !is_component(kind)) continue;
+    // a program of the collection is a component too (//pkgs/core/cat:cat); test programs and build tools elsewhere are not
+    const bool program = kind == "cc_binary" && (label.rfind("//pkgs/", 0) == 0 || label.rfind("//system/", 0) == 0) && label.find("/tests/") == std::string::npos &&
+                         !(label.size() > 5 && label.compare(label.size() - 5, 5, "_test") == 0);
+    if (!every && !program && !is_component(kind)) continue;
     const size_t colon = label.find(':');
     if (colon == std::string::npos) continue;
     out.push_back({label, label.substr(2, colon - 2), label.substr(colon + 1), kind});
