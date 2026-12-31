@@ -642,6 +642,16 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   for (const auto& w : cfg.workers) farm_abis.insert(w.abi);
   std::vector<std::string> want_abis = a.has("abis") ? split(a.get("abis"), ',') : std::vector<std::string>(farm_abis.begin(), farm_abis.end());
   for (const auto& x : want_abis) if (x != "amd64" && x != "aarch64") { fprintf(stderr, "farmctl build: unknown ABI %s\n", x.c_str()); return kUsage; }
+  {
+    // A worker of an ABI this run does not build gets no chunk, so it is not given a tree, its disk is not cleaned and it does not count as away: with
+    // --abis aarch64 the amd64 workers (a cloud node with a small disk, say) are left alone entirely.
+    std::vector<Worker> mine;
+    for (const auto& w : cfg.workers) {
+      if (std::count(want_abis.begin(), want_abis.end(), w.abi)) mine.push_back(w);
+      else env.log(w.name + ": not part of this run (it is " + w.abi + "; the run builds " + join_names(std::set<std::string>(want_abis.begin(), want_abis.end())) + ")");
+    }
+    cfg.workers = mine;
+  }
 
   std::vector<ManifestPlan> plans;
   std::vector<std::string> list_specs = specs;
