@@ -3,6 +3,11 @@
 #include "release_build.hpp"
 #include "steps.hpp"
 
+#include <fcntl.h>
+#include <sys/file.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
 #include <fnmatch.h>
 #include <sys/utsname.h>
 #include <unistd.h>
@@ -425,6 +430,33 @@ struct Outcome {
 };
 
 std::mutex g_out_mu;
+
+// Workers keep a few Bazel output bases per architecture, named "<prefix>-<abi>-<slot>" and reused to stay warm. Slots are counted inside one
+// process, so two builds running at once would build in the same base, and one's clean-up removes what the other is using. Each build therefore
+// takes the first prefix nobody holds: rel, rel2, rel3 ... (a lock file on this host, dropped when the process ends).
+class BaseNames {
+ public:
+  BaseNames() {
+    const char* home = getenv("HOME");
+    if (!home || !*home) return;
+    std::string dir = home;
+    for (const char* part : {"/.local", "/state", "/farmctl", "/base-locks"}) { dir += part; mkdir(dir.c_str(), 0700); }
+    for (int i = 1; i <= 16 && fd_ < 0; i++) {
+      const std::string name = i == 1 ? "rel" : "rel" + std::to_string(i);
+      int fd = open((dir + "/" + name).c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+      if (fd < 0) return;
+      if (flock(fd, LOCK_EX | LOCK_NB) == 0) { fd_ = fd; name_ = name; }
+      else close(fd);
+    }
+  }
+  ~BaseNames() { if (fd_ >= 0) close(fd_); }
+  BaseNames(const BaseNames&) = delete;
+  const std::string& prefix() const { return name_; }
+
+ private:
+  int fd_ = -1;
+  std::string name_ = "rel";
+};
 void sigint(int) { g_interrupted = 1; }
 
 // Reads the chunk results into the outcome; the log of a failed chunk says which labels failed.
@@ -1377,13 +1409,14 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
       if (!s.empty()) say_steps(kv.first, {s});
     }
   };
+  BaseNames bases;   // held until this build ends: no other build of this host uses the same output bases on a worker
   auto make_hooks = [&](const std::string& tag, int prio, bool yield) {
     fanout::Hooks h;
     h.step_text = step_text;
     h.verbose = verbose;
     h.priority = prio;
     h.closure_shards = closure_fn;
-    h.base_prefix = "rel";
+    h.base_prefix = bases.prefix();
     h.base_budget_mib = cfg.farm.get("base_budget_mib").as_int(6144);
     h.low_disk = [&](const Worker& w) {   // a worker too full to take a chunk is cleaned (oldest bases first, trees too) while the others work
       if (a.has("no-gc")) return;
