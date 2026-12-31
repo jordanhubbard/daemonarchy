@@ -24,6 +24,7 @@ const char* kUsage =
     "usage: farmd-fleet [--registry FILE] [--listen HOST:PORT] [--title TEXT]\n"
     "                   [--mdns [--name N] [--mdns-address IPV4]...] [--no-mesh]\n"
     "                   [--controls --controls-token-file FILE]   drain and cancel buttons (loopback listener only)\n"
+    "                   [--repo DIR [--farmctl PATH] [--farm-config FILE] [--build-dir DIR]]   components page: browse; build (with --controls)\n"
     "                   [--allow-publish | --publish-token-file FILE]   accept POST /v1/builds/NAME from build drivers\n"
     "                   [--poll SECONDS] [--resync SECONDS]\n"
     "Follows the fleet registry (default ~/.config/farmctl/fleet.json) and subscribes to every node's /v1/events stream.\n";
@@ -69,6 +70,10 @@ int main(int argc, char** argv) {
     else if (a == "--mdns-port") { val(&t); mopt.port = atoi(t.c_str()); }
     else if (a == "--no-mesh") o.follow_mesh = false;
     else if (a == "--controls") o.controls = true;
+    else if (a == "--repo") val(&o.builds.repo);
+    else if (a == "--farmctl") val(&o.builds.farmctl);
+    else if (a == "--farm-config") val(&o.builds.farm_config);
+    else if (a == "--build-dir") val(&o.builds.dir);
     else if (a == "--controls-token-file") val(&controls_file);
     else if (a == "--allow-publish") o.allow_publish = true;
     else if (a == "--publish-token-file") val(&publish_file);
@@ -79,6 +84,7 @@ int main(int argc, char** argv) {
     else { fprintf(stderr, "farmd-fleet: unknown option %s\n%s", a.c_str(), kUsage); return 2; }
   }
   std::string err;
+  if (o.builds.dir.empty()) { const char* h = getenv("HOME"); o.builds.dir = std::string(h && *h ? h : "/tmp") + "/.local/state/farmd-fleet/builds"; }
   if (o.controls) {   // controls are for the operator at this host only: a token file and a loopback listener, or they stay off
     if (!loopback_host(o.listen)) { fprintf(stderr, "farmd-fleet: --controls needs a loopback --listen (the LAN view is read-only)\n"); return 2; }
     if (controls_file.empty()) { fprintf(stderr, "farmd-fleet: --controls needs --controls-token-file FILE (mode 0600)\n"); return 2; }

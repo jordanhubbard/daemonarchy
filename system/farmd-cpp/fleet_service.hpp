@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "fleet_model.hpp"
+#include "fleet_builds.hpp"
 #include "http.hpp"
 
 namespace farmd {
@@ -32,6 +33,7 @@ struct FleetServiceOptions {
   int request_timeout = 3;              // connect and read timeout of one snapshot request
   int stream_timeout = 25;              // longest silence tolerated on a stream (farmd pings every 15 s)
   size_t max_sse = 64;                  // browsers on /events at once
+  FleetBuildsOptions builds;            // the components page (--repo): browsing is read-only, starting a build needs the controls
 };
 
 class FleetService {
@@ -59,6 +61,7 @@ class FleetService {
 
   FleetServiceOptions o_;
   FleetModel* model_;
+  FleetBuilds builds_;
   std::atomic<bool> stop_{false};
   std::thread sup_;
   std::mutex mu_;

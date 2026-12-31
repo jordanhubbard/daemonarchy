@@ -46,6 +46,8 @@ cc_library(
         "checkpoint.cpp",
         "fleet.cpp",
         "fleet_model.cpp",
+        "fleet_builds.cpp",
+        "fleet_builds.hpp",
         "fleet_service.cpp",
         "fleet_service_ui.cpp",
         "fleet_job.cpp",

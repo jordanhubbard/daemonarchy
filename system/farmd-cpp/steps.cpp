@@ -257,7 +257,7 @@ int local_build(const std::vector<std::string>& labels, const std::vector<std::s
     for (const auto& l : view.feed(parse(e, &used), "", now)) printf("%s\n", l.c_str());
     for (std::string a = new_lines(bep, &bep_off); !a.empty(); a = new_lines(bep, &bep_off)) {
       for (const auto& l : view.feed(parse(action_events(a, now), &used), "", now)) printf("%s\n", l.c_str());
-      for (const auto& t : fanout::built_targets(a, &used))
+      for (const auto& t : drv::fanout::built_targets(a, &used))
         for (const auto& l : view.finished(t, true, now)) printf("%s\n", l.c_str());
     }
     for (;;) {   // Bazel's own words: all of them with -v, else the ones that matter
