@@ -1,3 +1,4 @@
+load("//build/rules:pkg_root.bzl", "pkg_root")
 load("//pkgs/devel/libz:zl.bzl", "freebsd_lib_ex")
 
 # lib/libmagic/Makefile, read by hand: LIB=magic, SHLIB_MAJOR=4, LIBADD=z (linked shared by path); SRCS are the 22
@@ -71,3 +72,16 @@ freebsd_lib_ex(
 )
 
 exports_files(["config.h"], visibility = ["//visibility:public"])
+
+# The staged tree upstream_build packages take as a dependency (libmagic.pc, magic.h, libmagic.so): hyprgraphics and others read
+# it instead of the worker's /usr/lib/libmagic.so.
+pkg_root(
+    name = "root",
+    pname = "libmagic-root",
+    version = "5.46",
+    owner = "libmagic",
+    hdrs = [":magic.h"],
+    shared = {":libmagic.so.4": "libmagic.so.4"},
+    pc = {"libmagic": "file type detection|-lmagic|"},
+    visibility = ["//visibility:public"],
+)

@@ -7,6 +7,8 @@ upstream_build(
     name = "libplacebo",
     build_system = "meson",
     cmd = """
+# jinja2 (shader code generation, build time only) is not a package yet: take the worker's site-packages (build-environment-policy-20261228).
+PYTHONPATH="/usr/local/lib/python3.12/site-packages${PYTHONPATH:+:$PYTHONPATH}"; export PYTHONPATH
 export TMPDIR="$(mktemp -d)"
 . build/rules/dep_env.sh
 case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac

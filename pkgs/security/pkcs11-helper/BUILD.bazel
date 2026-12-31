@@ -54,6 +54,7 @@ if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe mu
     origin = "security/pkcs11-helper",
     owner = "pkcs11-helper",
     pname = "pkcs11-helper",
+    deps = ["//pkgs/security/openssl:root"],
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "1.31.0",

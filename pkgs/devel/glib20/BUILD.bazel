@@ -29,7 +29,7 @@ rm -rf "$TMPDIR"
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "2.88.3",
-    deps = ["//pkgs/devel/pcre2", "//pkgs/devel/gettext-runtime:gettext-runtime", "//pkgs/devel/libffi:libffi"],
+    deps = ["//pkgs/devel/libz:root", "//pkgs/devel/pcre2", "//pkgs/devel/gettext-runtime:gettext-runtime", "//pkgs/devel/libffi:libffi"],
 )
 
 upstream_build(
@@ -78,5 +78,5 @@ rm -rf "$TMPDIR"
         "//pkgs/lang/python312:python312",
         "//pkgs/lang/py312-setuptools:py312-setuptools",
     ],
-    deps = ["//pkgs/devel/pcre2", "//pkgs/devel/gettext-runtime:gettext-runtime", "//pkgs/devel/libffi:libffi"],
+    deps = ["//pkgs/devel/libz:root", "//pkgs/devel/pcre2", "//pkgs/devel/gettext-runtime:gettext-runtime", "//pkgs/devel/libffi:libffi"],
 )

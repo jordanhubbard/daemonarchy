@@ -16,6 +16,8 @@ W="$(mktemp -d "${TMPDIR:-/tmp}/tnftp-build.XXXXXX")"
 trap 'rm -rf "$W"' EXIT
 export TMPDIR="$W"
 . build/rules/dep_env.sh
+# libedit's readline.c uses SIZE_MAX and relies on a header that the hermetic include path does not pull in transitively
+CPPFLAGS="${CPPFLAGS:-} -include stdint.h"; export CPPFLAGS
 cp -RL pkgs/ftp/tnftp/src "$W/src"
 chmod -R u+w "$W/src"
 cd "$W/src"

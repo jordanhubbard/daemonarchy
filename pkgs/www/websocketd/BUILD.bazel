@@ -12,7 +12,6 @@ upstream_build(
     build_system = "custom",
     cmd = """
 set -eu
-PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"; export PATH
 OUT="$(cd "$STAGE_OUT" && pwd)"
 here="$(pwd)"
 W="$(mktemp -d "${TMPDIR:-/tmp}/websocketd-build.XXXXXX")"

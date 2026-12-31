@@ -45,6 +45,7 @@ if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe mu
     origin = "graphics/libultrahdr",
     owner = "libultrahdr",
     pname = "libultrahdr",
+    deps = ["//pkgs/graphics/jpeg-turbo:jpeg-turbo"],
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "v2.0.2",

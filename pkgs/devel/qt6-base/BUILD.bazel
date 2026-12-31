@@ -34,7 +34,13 @@ mkdir "$W/b"
 ZR=""
 for d in $(echo "$DEP_ROOT_DIRS" | tr : ' '); do if [ -e "$d/lib/libprivatezstd.so" ]; then ZR="$d"; fi; done
 [ -n "$ZR" ] || { echo "zstd root not found"; exit 1; }
+# The tools this build runs (rcc, the mime database compressor) link the monorepo zlib; the worker's /lib/libz.so.6 would be found first at run
+# time and fails zlib's version/size check. A build rpath to the libz root fixes that for these programs only; cmake drops it at install.
+ZL=""
+for d in $(echo "$DEP_ROOT_DIRS" | tr : ' '); do if [ -e "$d/lib/libz.so.6" ]; then ZL="$d"; fi; done
+[ -n "$ZL" ] || { echo "libz root not found"; exit 1; }
 cmake -S "$W/src" -B "$W/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib \\
+    "-DCMAKE_EXE_LINKER_FLAGS=-Wl,-rpath,$ZL/lib" "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,-rpath,$ZL/lib" \\
     -DCMAKE_DISABLE_FIND_PACKAGE_zstd=ON -DZSTD_LIBRARY_RELEASE=$ZR/lib/libprivatezstd.so -DZSTD_LIBRARY_DEBUG=$ZR/lib/libprivatezstd.so -DZSTD_INCLUDE_DIRS=$ZR/include -DCMAKE_IGNORE_PREFIX_PATH=/usr/local -DOpenGL_GL_PREFERENCE=GLVND -DQT_AVOID_CMAKE_ARCHIVING_API=ON -DQT_BUILD_TESTS=OFF -DQT_BUILD_EXAMPLES=OFF -DBUILD_WITH_PCH=OFF -DQT_FEATURE_reduce_relocations=OFF \\
     -DFEATURE_gui=ON -DFEATURE_widgets=ON -DFEATURE_network=ON -DFEATURE_dbus=ON -DFEATURE_sql=OFF -DFEATURE_printsupport=OFF -DFEATURE_xcb=OFF -DFEATURE_xcb_xlib=OFF -DFEATURE_kms=OFF -DFEATURE_evdev=OFF -DFEATURE_libinput=OFF -DFEATURE_tslib=OFF -DFEATURE_mtdev=OFF -DFEATURE_gssapi=OFF -DFEATURE_xlib=OFF -DFEATURE_egl_x11=OFF -DFEATURE_system_textmarkdownreader=OFF -DFEATURE_eglfs=OFF -DFEATURE_linuxfb=OFF -DFEATURE_vulkan=OFF -DFEATURE_system_freetype=ON -DFEATURE_fontconfig=ON -DFEATURE_system_harfbuzz=ON -DFEATURE_system_png=ON -DFEATURE_system_jpeg=ON -DFEATURE_xkbcommon=ON -DFEATURE_opengl=ON -DFEATURE_egl=ON \\
     -DFEATURE_testlib=ON -DFEATURE_icu=OFF -DFEATURE_glib=OFF -DFEATURE_libudev=OFF -DFEATURE_openssl=ON \\

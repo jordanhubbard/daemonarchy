@@ -45,6 +45,20 @@ for _r in ${DEP_ROOTS:-}; do
         done
     done
 done
+# PC_ROOTS: the roots of the dependencies' own dependencies. Only their .pc files are used (a Requires: of a direct dependency), and
+# a direct dependency's file of the same name wins.
+for _r in ${PC_ROOTS:-}; do
+    [ -n "$_r" ] || continue
+    _a="$(_dep_abs "$_r")/$_dep_prefix"
+    for _d in lib/pkgconfig libdata/pkgconfig share/pkgconfig; do
+        [ -d "$_a/$_d" ] || continue
+        for _f in "$_a/$_d"/*.pc; do
+            [ -f "$_f" ] || continue
+            [ ! -e "$_dep_pc/$(basename "$_f")" ] || continue
+            sed -e "s|^prefix=.*|prefix=$_a|" -e "s|^libdir=.*|libdir=$_a/lib|" -e "s|^includedir=.*|includedir=$_a/include|" "$_f" > "$_dep_pc/$(basename "$_f")"
+        done
+    done
+done
 # zlib is in the base system (/usr/lib/libz) and ships no zlib.pc; pkgconf 3 resolves Requires.private eagerly, so freetype2, libpng and gio-2.0 fail
 # without one. A dependency root's own zlib.pc wins.
 [ -f "$_dep_pc/zlib.pc" ] || printf 'prefix=/usr\nlibdir=${prefix}/lib\nincludedir=${prefix}/include\nName: zlib\nDescription: zlib (base system)\nVersion: 1.3.1\nLibs: -L${libdir} -lz\nCflags: -I${includedir}\n' > "$_dep_pc/zlib.pc"

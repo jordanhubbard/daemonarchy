@@ -25,6 +25,7 @@ rm -rf "$TMPDIR"
     origin = "graphics/lcms2",
     owner = "desktop",
     pname = "lcms2",
+    deps = ["//pkgs/devel/libz:root"],
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "2.19.1",

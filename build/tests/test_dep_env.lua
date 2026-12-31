@@ -57,5 +57,20 @@ do  -- empty roots change nothing
   os.execute("rm -rf " .. sh(t))
 end
 
+do  -- PC_ROOTS: the dependencies' own dependencies contribute .pc files only, and never override a direct dependency's
+  local t = tmpdir()
+  for _, r in ipairs({"a", "z"}) do os.execute("mkdir -p " .. sh(t .. "/" .. r .. "/usr/lib/pkgconfig") .. " " .. sh(t .. "/" .. r .. "/usr/include")) end
+  write(t .. "/a/usr/lib/pkgconfig/foo.pc", "prefix=/usr\nRequires: zlib\n")
+  write(t .. "/a/usr/lib/pkgconfig/zlib.pc", "prefix=/direct\n")
+  write(t .. "/z/usr/lib/pkgconfig/zlib.pc", "prefix=/transitive\n")
+  write(t .. "/z/usr/lib/pkgconfig/other.pc", "prefix=/usr\n")
+  local e = run({"PATH=/usr/bin:/bin", "TMPDIR=" .. t, "DEP_ROOTS=a", "PC_ROOTS=z"}, t)
+  local dir = e.PCP
+  check(dir and pipe("cat " .. sh(dir .. "/other.pc")):find("prefix=" .. t .. "/z/usr", 1, true), "transitive .pc present, prefix rewritten")
+  check(dir and pipe("cat " .. sh(dir .. "/zlib.pc")):find("prefix=" .. t .. "/a/usr", 1, true), "direct .pc wins")
+  check(not (e.CPP or ""):find("/z/", 1, true), "transitive roots add no -I")
+  os.execute("rm -rf " .. sh(t))
+end
+
 if failures > 0 then os.exit(1) end
 print("ok")

@@ -16,7 +16,7 @@ export TMPDIR="$W"
 . build/rules/dep_env.sh
 cp -R pkgs/archivers/c-blosc2/src "$W/src"
 mkdir "$W/b"
-cmake -S "$W/src" -B "$W/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_BENCHMARKS=OFF -DBUILD_EXAMPLES=OFF -DBUILD_FUZZERS=OFF -DBUILD_TESTS=OFF -DBUILD_PLUGINS=ON -DBUILD_SHARED=ON -DBUILD_STATIC=ON -DDEACTIVATE_IPP=ON -DPREFER_EXTERNAL_LZ4=ON -DPREFER_EXTERNAL_ZLIB=ON -DPREFER_EXTERNAL_ZSTD=ON >"$W/cmake.log" 2>&1 || { tail -40 "$W/cmake.log"; exit 1; }
+cmake -S "$W/src" -B "$W/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_C_FLAGS="${CPPFLAGS:-}" -DBUILD_BENCHMARKS=OFF -DBUILD_EXAMPLES=OFF -DBUILD_FUZZERS=OFF -DBUILD_TESTS=OFF -DBUILD_PLUGINS=ON -DBUILD_SHARED=ON -DBUILD_STATIC=ON -DDEACTIVATE_IPP=ON -DPREFER_EXTERNAL_LZ4=ON -DPREFER_EXTERNAL_ZLIB=ON -DPREFER_EXTERNAL_ZSTD=ON >"$W/cmake.log" 2>&1 || { tail -40 "$W/cmake.log"; exit 1; }
 cmake --build "$W/b" -j"${JOBS:-4}" >"$W/build.log" 2>&1 || { tail -40 "$W/build.log"; exit 1; }
 DESTDIR="$OUT" cmake --install "$W/b" >"$W/install.log" 2>&1 || { tail -40 "$W/install.log"; exit 1; }
 """,

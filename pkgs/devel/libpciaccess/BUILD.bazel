@@ -25,6 +25,7 @@ rm -rf "$TMPDIR"
     origin = "devel/libpciaccess",
     owner = "desktop",
     pname = "libpciaccess",
+    deps = ["//pkgs/devel/libz:root"],
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "0.19",

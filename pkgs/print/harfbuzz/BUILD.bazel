@@ -36,5 +36,5 @@ rm -rf "$TMPDIR"
         "//pkgs/lang/py312-setuptools:py312-setuptools",
     ],
     version = "14.6.0",
-    deps = ["//pkgs/devel/icu", "//pkgs/print/freetype2", "//pkgs/graphics/png", "//pkgs/devel/glib20", "//pkgs/devel/pcre2", "//pkgs/devel/gettext-runtime:gettext-runtime", "//pkgs/devel/libffi:libffi"],
+    deps = ["//pkgs/devel/libz:root", "//pkgs/devel/icu", "//pkgs/print/freetype2", "//pkgs/graphics/png", "//pkgs/devel/glib20", "//pkgs/devel/pcre2", "//pkgs/devel/gettext-runtime:gettext-runtime", "//pkgs/devel/libffi:libffi"],
 )

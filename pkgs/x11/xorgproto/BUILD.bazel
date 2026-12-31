@@ -24,6 +24,7 @@ rm -rf "$TMPDIR"
     origin = "x11/xorgproto",
     owner = "desktop",
     pname = "xorgproto",
+    deps = ["//pkgs/devel/xorg-macros:xorg-macros"],
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "2026.1",

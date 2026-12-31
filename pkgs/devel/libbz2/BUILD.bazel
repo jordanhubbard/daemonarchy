@@ -1,4 +1,5 @@
 load("//build:lib.bzl", "freebsd_lib")
+load("//build/rules:pkg_root.bzl", "pkg_root")
 
 # lib/libbz2/Makefile, read by hand: LIB=bz2, SHLIB_MAJOR=4, SRCS=bzlib.c blocksort.c compress.c crctable.c
 # decompress.c huffman.c randtable.c, found on .PATH in contrib/bzip2 (none of them is in lib/libbz2);
@@ -21,4 +22,16 @@ freebsd_lib(
     ],
     copts = ["-Ipkgs/archivers/bzip2-src"],
     includes = ["../../archivers/bzip2-src"],
+)
+
+# The staged tree upstream_build packages take as a dependency (bzlib.h, libbz2.so), instead of the worker's /usr/lib/libbz2.so.
+pkg_root(
+    name = "root",
+    pname = "libbz2-root",
+    version = "1.0.8",
+    owner = "libbz2",
+    hdrs = ["//pkgs/archivers/bzip2-src:bzlib.h"],
+    shared = {":libbz2.so.4": "libbz2.so.4"},
+    pc = {"bzip2": "bzip2 compression library|-lbz2|"},
+    visibility = ["//visibility:public"],
 )

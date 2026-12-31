@@ -51,7 +51,7 @@ if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe mu
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "v1.3.0",
-    deps = ["//pkgs/audio/libmpdclient"],
+    deps = ["//pkgs/security/openssl:root", "//pkgs/audio/libmpdclient"],
 )
 
 nix_pkg(

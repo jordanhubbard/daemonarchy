@@ -29,6 +29,13 @@ PkgOutputInfo = provider(
     },
 )
 
+BuildDepsInfo = provider(
+    doc = "The staged roots of a package's whole dependency closure, so that a dependent's pkg-config finds the Requires of its dependencies (freetype2.pc requires zlib.pc).",
+    fields = {
+        "roots": "depset of the tree artifacts of every package this one was built with, direct and transitive.",
+    },
+)
+
 SbomInfo = provider(
     doc = "Transitive compile-time SBOM provenance for crates, Go modules, Python wheels and static libs.",
     fields = {

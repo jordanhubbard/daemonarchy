@@ -83,6 +83,7 @@ rm -rf "$TMPDIR"
     visibility = ["//visibility:public"],
     origin = "textproc/libxml2",
     owner = "desktop",
+    deps = ["//pkgs/devel/libz:root"],
     pname = "libxml2",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",

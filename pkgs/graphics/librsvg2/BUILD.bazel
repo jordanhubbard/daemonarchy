@@ -18,7 +18,6 @@ upstream_build(
     build_system = "custom",
     cmd = """
 set -eu
-PATH="/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"; export PATH
 OUT="$(cd "$STAGE_OUT" && pwd)"
 here="$(pwd)"
 W="$(mktemp -d "${TMPDIR:-/tmp}/librsvg-build.XXXXXX")"
@@ -69,5 +68,5 @@ find "$OUT" -name '*.la' -delete
     stratum = "app",
     tools = ["//pkgs/lang/rust:rust", "//pkgs/devel/cargo-c"],
     version = "2.62.3",
-    deps = ["//pkgs/graphics/cairo", "//pkgs/x11-toolkits/pango", "//pkgs/devel/glib20", "//pkgs/print/freetype2", "//pkgs/print/harfbuzz", "//pkgs/x11-fonts/fontconfig", "//pkgs/textproc/libxml2", "//pkgs/graphics/png", "//pkgs/x11/pixman", "//pkgs/converters/fribidi", "//pkgs/textproc/expat2", "//pkgs/multimedia/dav1d", "//pkgs/devel/pcre2", "//pkgs/devel/gettext-runtime", "//pkgs/devel/libffi"],
+    deps = ["//pkgs/devel/libz:root", "//pkgs/graphics/cairo", "//pkgs/x11-toolkits/pango", "//pkgs/devel/glib20", "//pkgs/print/freetype2", "//pkgs/print/harfbuzz", "//pkgs/x11-fonts/fontconfig", "//pkgs/textproc/libxml2", "//pkgs/graphics/png", "//pkgs/x11/pixman", "//pkgs/converters/fribidi", "//pkgs/textproc/expat2", "//pkgs/multimedia/dav1d", "//pkgs/devel/pcre2", "//pkgs/devel/gettext-runtime", "//pkgs/devel/libffi"],
 )

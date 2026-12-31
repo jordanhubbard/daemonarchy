@@ -50,13 +50,15 @@ TEST(environment_is_scrubbed) {
   long long size;
   std::string log = f.logs(admin(), id, 0, 1 << 20, &size);
   CHECK(log.find("leak") == std::string::npos);
-  std::set<std::string> keys, want{"HOME", "TMPDIR", "LANG", "PATH", "PWD", "FARMD_EXIT_FILE", "FARMD_TASK_ID", "FARMD_OUT", "FARMD_IN"};
+  std::set<std::string> keys, want{"HOME", "TMPDIR", "LANG", "LC_ALL", "PATH", "PWD", "FARMD_EXIT_FILE", "FARMD_TASK_ID", "FARMD_OUT", "FARMD_IN"};
   std::istringstream is(log);
   std::string line;
   while (std::getline(is, line)) { size_t e = line.find('='); if (e != std::string::npos) keys.insert(line.substr(0, e)); }
   keys.erase("OLDPWD"); keys.erase("_");
   CHECK(keys == want);
   CHECK(log.find("FARMD_TASK_ID=" + id) != std::string::npos);
+  // UTF-8, so that a Bazel server reads source file names like "utf8-test-ßµ™∃" (libgit2 test resources, the Go source archive).
+  CHECK(log.find("LANG=C.UTF-8") != std::string::npos && log.find("LC_ALL=C.UTF-8") != std::string::npos);
 }
 
 TEST(unknown_kind_shell_off_and_on) {

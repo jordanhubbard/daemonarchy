@@ -17,12 +17,12 @@ upstream_build(
     build_system = "custom",
     cmd = """
 set -eu
-PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"; export PATH
 OUT="$(cd "$STAGE_OUT" && pwd)"
 here="$(pwd)"
 W="$(mktemp -d "${TMPDIR:-/tmp}/cargo-c-build.XXXXXX")"
 trap 'rm -rf "$W"' EXIT
 export TMPDIR="$W"
+. build/rules/dep_env.sh
 R=""
 for d in $(echo "$TOOL_ROOTS" | tr ':' ' '); do
   [ -x "$d/usr/bin/cargo" ] && R="$(cd "$d/usr" && pwd)"
@@ -41,7 +41,13 @@ directory = "$W/vendor"
 [net]
 offline = true
 CFG
-export CARGO_HOME="$W/cargo" LD_LIBRARY_PATH="$R/lib" PATH="$R/bin:$PATH" OPENSSL_DIR=/usr
+# The crates link libssl, libcrypto, libcurl and libz from the dependency roots (hermetic-cc refuses the worker's /usr/lib).
+_rf=""
+for f in $LDFLAGS; do _rf="$_rf -C link-arg=$f"; done
+for d in $(echo "$DEP_ROOT_DIRS" | tr ':' ' '); do
+  [ -e "$d/include/openssl/ssl.h" ] && OPENSSL_DIR="$d"
+done
+export CARGO_HOME="$W/cargo" LD_LIBRARY_PATH="$R/lib:${LD_LIBRARY_PATH:-}" PATH="$R/bin:$PATH" OPENSSL_DIR RUSTFLAGS="$_rf"
 cd "$W/tree"
 cargo build --release --offline --locked -j"${JOBS:-4}" >"$W/build.log" 2>&1 || { tail -60 "$W/build.log"; exit 1; }
 install -d "$OUT/usr/bin" "$OUT/usr/share/doc/cargo-c"
@@ -51,8 +57,9 @@ install -m 0444 LICENSE "$OUT/usr/share/doc/cargo-c/"
     origin = "devel/cargo-c",
     owner = "desktop",
     pname = "cargo-c",
-    srcs = [":archive"],
+    srcs = [":archive", "//build/rules:dep_env.sh"],
     stratum = "app",
+    deps = ["//pkgs/devel/libz:root", "//pkgs/security/openssl:root", "//pkgs/ftp/curl:curl"],
     tools = ["//pkgs/lang/rust:rust"],
     version = "0.10.26",
 )
