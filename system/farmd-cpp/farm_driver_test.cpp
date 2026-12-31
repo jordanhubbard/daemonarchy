@@ -307,6 +307,43 @@ TEST(farm_run_end_to_end_partitions_per_abi_places_shares_and_writes_the_report)
   CHECK_EQ(farm_command(env, {"bogus"}), 2);
 }
 
+TEST(a_worker_with_a_git_url_fetches_the_commit_itself_and_falls_back_to_the_archive) {
+  FarmConfig c = make_config({{"a", "amd64"}});
+  c.workers[0].workdir = "~/bz/farm"; c.workers[0].out_root = "~/bz/farm-out";
+  c.workers[0].git_url = "https://example.org/repo.git";
+  std::string commit(40, 'n');
+  auto missing = [](const Worker&, const std::string& script, const std::string*) { ExecResult r; r.rc = script.find("test -f") == 0 ? 1 : 0; return r; };
+  { FakeEnv env;
+    std::string clone;
+    env.rsh_fn = [&](const Worker& w, const std::string& script, const std::string* in) {
+      if (script.find("git fetch") != std::string::npos) clone = script;
+      return missing(w, script, in); };
+    Json r = sync_one(env, c, c.workers[0], commit);
+    CHECK_EQ(r.str(), std::string("cloned"));
+    CHECK(env.archives.empty());                     // nothing went over ssh
+    CHECK(clone.find("git fetch -q --depth 1 'https://example.org/repo.git' " + commit) != std::string::npos);   // the exact commit
+    CHECK(clone.find("rm -rf .git") != std::string::npos);                                                        // the pack is not kept
+    CHECK(clone.find("touch $HOME/bz/farm/nnnnnnnnnnnn/.synced") != std::string::npos); }
+  // the fetch fails: the archive still puts the tree there
+  { FakeEnv env;
+    env.rsh_fn = [&](const Worker& w, const std::string& script, const std::string* in) {
+      ExecResult r = missing(w, script, in);
+      if (script.find("git fetch") != std::string::npos) { r.rc = 128; r.err = "could not resolve host"; }
+      return r; };
+    Json r = sync_one(env, c, c.workers[0], commit);
+    CHECK_EQ(r.str(), std::string("synced"));
+    CHECK_EQ(env.archives.size(), 1u); }
+  // no git_url: as before
+  { FarmConfig d = make_config({{"b", "amd64"}}); d.workers[0].workdir = "~/bz/farm"; d.workers[0].out_root = "~/bz/farm-out";
+    FakeEnv env; env.rsh_fn = missing;
+    CHECK_EQ(sync_one(env, d, d.workers[0], commit).str(), std::string("synced"));
+    CHECK_EQ(env.archives.size(), 1u); }
+  Json cfg = Json(Json::Obj{{"workers", Json(Json::Arr{Json(Json::Obj{{"name", Json("w")}, {"abi", Json("amd64")}, {"ssh", Json(Json::Arr{Json("ssh"), Json("h")})}, {"git_url", Json("https://example.org/r.git")}})})}});
+  FarmConfig parsed; std::string err;
+  CHECK(parse_config(cfg, &parsed, &err));
+  CHECK_EQ(parsed.workers[0].git_url, std::string("https://example.org/r.git"));
+}
+
 TEST(sync_puts_a_tree_on_a_worker_by_diff_when_it_has_a_near_one_and_by_archive_when_it_has_none) {
   FarmConfig c = make_config({{"a", "amd64"}});
   c.workers[0].workdir = "~/bz/farm"; c.workers[0].out_root = "~/bz/farm-out";

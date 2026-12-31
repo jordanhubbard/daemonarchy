@@ -27,6 +27,7 @@ namespace drv {
 // ---- configuration (the untracked farm config, fleet/farm.example.json) -------------------------------------------------------------------
 struct Worker {
   std::string name, abi, farmd, cache_url, workdir, out_root, peer_url, mesh, store_endpoint;
+  std::string git_url;       // a worker that cannot reach the LAN object store (a cloud node): the whole tree is fetched from here, at the commit, instead of piped over ssh
   std::vector<std::string> ssh, bazel_flags;
   long long cpus = 1;
   long long jobs = -1;       // -1: use the profile's
