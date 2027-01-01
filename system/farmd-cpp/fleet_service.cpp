@@ -675,8 +675,14 @@ Response FleetService::handle(const Request& rq) {
   if (rq.method == "GET" && p == "/api/components") {
     const long long limit = atoll(arg("limit").c_str());
     const long long offset = atoll(arg("offset").c_str());
+    std::vector<std::string> parts;   // one expression to a line
+    { std::istringstream is(arg("parts")); for (std::string l; parts.size() < 60 && std::getline(is, l);) parts.push_back(l); }
     return json_resp(200, builds_.components(arg("q"), offset > 0 ? static_cast<size_t>(offset) : 0, limit > 0 ? static_cast<size_t>(std::min(limit, 2000LL)) : 200,
-                                             o_.controls && arg("refresh") == "1"));
+                                             o_.controls && arg("refresh") == "1", parts));
+  }
+  if (rq.method == "GET" && p == "/api/values") {
+    auto arg = [&](const char* k) { auto it = rq.query.find(k); return it == rq.query.end() ? std::string() : it->second; };
+    return json_resp(200, builds_.values(arg("prop"), arg("q").substr(0, 200), 300));
   }
   if (rq.method == "GET" && p == "/api/uibuilds") return json_resp(200, builds_.list());
   const Json needs_token(Json::Obj{{"ok", Json(false)}, {"error", Json(o_.controls ? "this needs the controls token" : "controls are off; start with --controls")}});

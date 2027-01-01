@@ -10,6 +10,7 @@
 #include <fstream>
 #include <sstream>
 
+#include "components.hpp"
 #include "fleet_dag.hpp"
 
 namespace farmd::query {
@@ -106,11 +107,27 @@ Evidence ledger_evidence(const std::string& runs, const std::string& progress, c
 namespace {
 
 const char* const kFunctions = "path, name, kind, license, version, origin, manifest, built, packaged, deps, rdeps";
+const char* const kProperties = "any, label, path, name, category, kind, license, version, origin, manifest, depends_on, depended_by, built, packaged";
 
-struct Token { char type; std::string text; size_t at; };   // 'w' word, 'q' quoted, '(' ')', 'e' end
+bool is_property(const std::string& w) {
+  static const std::set<std::string> p = {"any", "label", "path", "name", "category", "kind", "license", "version", "origin", "manifest", "depends_on", "depended_by",
+                                          "built", "packaged"};
+  return p.count(w) != 0;
+}
+
+// The operator at s[k] ("" when there is none).
+std::string operator_at(const std::string& s, size_t k) {
+  if (k < s.size() && s[k] == '=') return "=";
+  if (k + 1 < s.size() && (s[k] == '!' || s[k] == '~') && s[k + 1] == '=') return s.substr(k, 2);
+  return "";
+}
+
+bool has_glob(const std::string& s) { return s.find_first_of("*?[") != std::string::npos; }
+
+struct Token { char type; std::string text; size_t at; };   // 'w' word, 'q' quoted, 'o' operator, '(' ')', 'e' end
 
 struct Node {
-  std::string op, arg;   // op: or, and, not, glob, or a function
+  std::string op, prop, cmp, arg;   // op: or, and, not, deps, rdeps, or cmp (prop cmp arg)
   std::vector<std::unique_ptr<Node>> kids;
 };
 using P = std::unique_ptr<Node>;
@@ -139,8 +156,12 @@ struct Parser {
         k = end + 1;
         continue;
       }
+      // an operator ends a word, except inside a label (//pkgs/x:a=b may be a name)
+      const std::string op = operator_at(s, k);
+      if (!op.empty()) { t.push_back({'o', op, k}); k += op.size(); continue; }
+      const bool label = s.compare(k, 2, "//") == 0 || s[k] == '@';
       size_t e = k;
-      while (e < s.size() && !strchr(" \t\n()\"'", s[e])) e++;
+      while (e < s.size() && !strchr(" \t\n()\"'", s[e]) && (label || operator_at(s, e).empty())) e++;
       t.push_back({'w', s.substr(k, e - k), k});
       k = e;
     }
@@ -183,16 +204,17 @@ struct Parser {
 
   P factor() {
     const Token tok = t[i];
-    if (++terms > kMaxTerms) { fail(tok.at, "more than " + std::to_string(kMaxTerms) + " terms"); return node("glob"); }
-    if (++depth > 40) { fail(tok.at, "nested too deeply"); return node("glob"); }
+    if (++terms > kMaxTerms) { fail(tok.at, "more than " + std::to_string(kMaxTerms) + " terms"); return node("cmp"); }
+    if (++depth > 40) { fail(tok.at, "nested too deeply"); return node("cmp"); }
     P out = factor_at(tok);
     depth--;
     return out;
   }
 
   P factor_at(const Token& tok) {
-    if (tok.type == 'e') { fail(tok.at, "something is missing at the end"); return node("glob"); }
-    if (tok.type == ')') { fail(tok.at, "a ) with nothing to close"); return node("glob"); }
+    if (tok.type == 'e') { fail(tok.at, "something is missing at the end"); return node("cmp"); }
+    if (tok.type == 'o') { fail(tok.at, tok.text + " needs a property before it"); return node("cmp"); }
+    if (tok.type == ')') { fail(tok.at, "a ) with nothing to close"); return node("cmp"); }
     if (tok.type == '(') {
       i++;
       P in = expression();
@@ -200,7 +222,7 @@ struct Parser {
       else if (err.empty()) i++;
       return in;
     }
-    if (tok.type == 'w' && (tok.text == "and" || tok.text == "or")) { fail(tok.at, "\"" + tok.text + "\" needs something before it"); return node("glob"); }
+    if (tok.type == 'w' && (tok.text == "and" || tok.text == "or")) { fail(tok.at, "\"" + tok.text + "\" needs something before it"); return node("cmp"); }
     if (tok.type == 'w' && tok.text == "not") {
       i++;
       P n = node("not");
@@ -208,23 +230,39 @@ struct Parser {
       return n;
     }
     i++;
-    if (tok.type == 'q' || t[i].type != '(') {
-      P n = node("glob");
-      n->arg = tok.text;
-      return n;
+    if (t[i].type == 'o') {
+      const Token op = t[i++];
+      if (tok.type != 'w' || !is_property(tok.text)) { fail(tok.at, "no such property \"" + tok.text + "\"; there are " + kProperties); return node("cmp"); }
+      if (t[i].type != 'w' && t[i].type != 'q') { fail(t[i].at, "a value is missing after " + tok.text + " " + op.text); return node("cmp"); }
+      return compare(tok, tok.text, op.text, t[i++].text);
     }
+    if (tok.type == 'q' || t[i].type != '(') return compare(tok, "any", has_glob(tok.text) ? "~=" : "=", tok.text);
     static const std::set<std::string> text = {"path", "name", "kind", "license", "version", "origin", "manifest", "built", "packaged"};
     const bool graph = tok.text == "deps" || tok.text == "rdeps";
-    if (!graph && !text.count(tok.text)) { fail(tok.at, "no such function \"" + tok.text + "\"; there are " + kFunctions); return node("glob"); }
-    P n = node(tok.text);
+    if (!graph && !text.count(tok.text)) { fail(tok.at, "no such function \"" + tok.text + "\"; there are " + kFunctions); return node("cmp"); }
     i++;   // (
+    P n = node(tok.text);
+    std::string arg;
     if (graph) n->kids.push_back(expression());
     else if (t[i].type != 'w' && t[i].type != 'q') fail(t[i].at, tok.text + "() takes one word; quote it if it has spaces or parentheses");
-    else n->arg = t[i++].text;
+    else arg = t[i++].text;
     if (err.empty() && t[i].type != ')') fail(t[i].at, tok.text + "() takes one argument and a )");
     else if (err.empty()) i++;
-    if (err.empty() && tok.text == "manifest" && n->arg != "base" && n->arg != "desktop") fail(tok.at, "manifest() is base or desktop");
-    if (err.empty() && (tok.text == "built" || tok.text == "packaged") && n->arg != "amd64" && n->arg != "aarch64") fail(tok.at, tok.text + "() is amd64 or aarch64");
+    if (graph || !err.empty()) return n;
+    const std::string prop = tok.text == "path" && arg.rfind("//", 0) == 0 ? "label" : tok.text;
+    const bool exact = tok.text == "manifest" || tok.text == "built" || tok.text == "packaged";
+    return compare(tok, prop, !exact && has_glob(arg) ? "~=" : "=", arg);
+  }
+
+  P compare(const Token& tok, const std::string& prop, const std::string& op, const std::string& value) {
+    P n = node("cmp");
+    n->prop = prop;
+    n->cmp = op;
+    n->arg = value;
+    const bool fixed = prop == "manifest" || prop == "built" || prop == "packaged";
+    if (fixed && op == "~=") fail(tok.at, prop + " takes = or !=");
+    else if (prop == "manifest" && value != "base" && value != "desktop") fail(tok.at, "manifest is base or desktop");
+    else if ((prop == "built" || prop == "packaged") && value != "amd64" && value != "aarch64") fail(tok.at, prop + " is amd64 or aarch64");
     return n;
   }
 };
@@ -244,6 +282,35 @@ P parse(const std::string& expression, std::string* err) {
 }
 
 bool glob(const std::string& pattern, const std::string& s) { return fnmatch(pattern.c_str(), s.c_str(), 0) == 0; }
+
+std::string lower(std::string s) {
+  for (auto& c : s) c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
+  return s;
+}
+
+// = or ~= of one recorded value; an attribute that is not recorded equals and matches nothing.
+bool holds(const std::string& op, const std::string& value, const std::string& s) {
+  if (s.empty()) return false;
+  if (op == "=") return s == value;
+  if (has_glob(value)) return glob(value, s);
+  return lower(s).find(lower(value)) != std::string::npos;
+}
+
+bool item_holds(const Item& i, const std::string& prop, const std::string& op, const std::string& v) {
+  if (prop == "any") {   // as a plain pattern always has: // is the label, anything else the name or the package
+    if (v.rfind("//", 0) == 0) return holds(op, v, i.label);
+    return holds(op, v, i.name) || holds(op, v, i.package) || (op == "~=" && !has_glob(v) && holds(op, v, i.label));
+  }
+  if (prop == "label") return holds(op, v, i.label);
+  if (prop == "path") return holds(op, v, i.package);
+  if (prop == "name") return holds(op, v, i.name);
+  if (prop == "category") return holds(op, v, components::category_of(i.package));
+  if (prop == "kind") return holds(op, v, i.kind) || holds(op, v, i.kind + " rule");
+  if (prop == "license") return holds(op, v, i.license);
+  if (prop == "version") return holds(op, v, i.version);
+  if (prop == "origin") return holds(op, v, i.origin);
+  return false;
+}
 
 struct Run {
   const Index& index;
@@ -307,34 +374,83 @@ struct Run {
       return out;
     }
     if (n.op == "deps" || n.op == "rdeps") return closure(eval(*n.kids[0]), n.op == "rdeps");
-    const std::string& g = n.arg;
-    if (n.op == "glob")   // as a plain pattern always has: // is the label, anything else the name or the package
-      return filter([&](const Item& i) { return g.rfind("//", 0) == 0 ? glob(g, i.label) : glob(g, i.name) || glob(g, i.package); });
-    if (n.op == "path") return filter([&](const Item& i) { return glob(g, g.rfind("//", 0) == 0 ? i.label : i.package); });
-    if (n.op == "name") return filter([&](const Item& i) { return glob(g, i.name); });
-    if (n.op == "kind") return filter([&](const Item& i) { return glob(g, i.kind) || glob(g, i.kind + " rule"); });
-    // a component that records no such attribute matches no pattern, not even "*"
-    if (n.op == "license") return filter([&](const Item& i) { return !i.license.empty() && glob(g, i.license); });
-    if (n.op == "version") return filter([&](const Item& i) { return !i.version.empty() && glob(g, i.version); });
-    if (n.op == "origin") return filter([&](const Item& i) { return !i.origin.empty() && glob(g, i.origin); });
-    if (n.op == "manifest") {
-      auto it = index.manifest_errors.find(g);
-      if (it != index.manifest_errors.end()) { err = "manifest(" + g + ") cannot be known: " + it->second; return {}; }
-      return filter([&](const Item& i) { return i.manifests.count(g) != 0; });
-    }
-    const std::set<std::string>* b = built_for(g);
-    if (!b) { err = n.op + "(" + g + "): " + err; return {}; }
-    if (n.op == "built") return filter([&](const Item& i) { return b->count(i.label) != 0; });
-    return filter([&](const Item& i) { return !i.nix.empty() && b->count(i.nix) != 0; });   // packaged
+    const std::string& v = n.arg;
+    const std::string op = n.cmp == "!=" ? "=" : n.cmp;
+    Set s;
+    if (n.prop == "manifest") {
+      auto it = index.manifest_errors.find(v);
+      if (it != index.manifest_errors.end()) { err = "manifest(" + v + ") cannot be known: " + it->second; return {}; }
+      s = filter([&](const Item& i) { return i.manifests.count(v) != 0; });
+    } else if (n.prop == "built" || n.prop == "packaged") {
+      const std::set<std::string>* b = built_for(v);
+      if (!b) { err = n.prop + "(" + v + "): " + err; return {}; }
+      if (n.prop == "built") s = filter([&](const Item& i) { return b->count(i.label) != 0; });
+      else s = filter([&](const Item& i) { return !i.nix.empty() && b->count(i.nix) != 0; });
+    } else if (n.prop == "depends_on" || n.prop == "depended_by") {
+      const bool up = n.prop == "depends_on";
+      const Set m = filter([&](const Item& i) { return item_holds(i, "any", op, v); });
+      Set first;   // one step from a match, then everything further
+      for (size_t k = 0; k < index.items.size(); k++)
+        for (const auto& d : index.items[k].deps) {
+          auto it = at.find(d);
+          if (it == at.end()) continue;
+          if (up && m.count(it->second)) first.insert(k);
+          if (!up && m.count(k)) first.insert(it->second);
+        }
+      s = closure(first, up);
+    } else s = filter([&](const Item& i) { return item_holds(i, n.prop, op, v); });
+    if (n.cmp != "!=") return s;
+    Set out;
+    for (size_t k = 0; k < index.items.size(); k++) if (!s.count(k)) out.insert(k);
+    return out;
   }
 };
+
+Json json_of(const Node& n) {
+  if (n.op == "cmp") return Json(Json::Obj{{"op", Json("cmp")}, {"prop", Json(n.prop)}, {"cmp", Json(n.cmp)}, {"value", Json(n.arg)}});
+  Json kids = Json::array();
+  for (const auto& k : n.kids) kids.push(json_of(*k));
+  return Json(Json::Obj{{"op", Json(n.op)}, {"kids", kids}});
+}
 
 }  // namespace
 
 bool is_expression(const std::vector<std::string>& patterns) {
-  for (const auto& p : patterns)
-    if (p == "and" || p == "or" || p == "not" || p.find_first_of("() \t\"'") != std::string::npos) return true;
+  for (const auto& p : patterns) {
+    if (p == "and" || p == "or" || p == "not" || p == "=" || p == "!=" || p == "~=" || p.find_first_of("() \t\"'") != std::string::npos) return true;
+    if (p.rfind("//", 0) != 0 && p.rfind("@", 0) != 0)
+      for (size_t k = 0; k < p.size(); k++) if (!operator_at(p, k).empty()) return true;
+  }
   return false;
+}
+
+Json tree_of(const std::string& expression, std::string* err) {
+  const P root = parse(expression, err);
+  return root ? json_of(*root) : Json();
+}
+
+Json values_of(const Index& index, const std::string& property, const std::string& needle, size_t limit) {
+  std::map<std::string, long long> n;
+  for (const auto& i : index.items) {
+    if (property == "label") n[i.label]++;
+    else if (property == "path") n[i.package]++;
+    else if (property == "name" || property == "any" || property == "depends_on" || property == "depended_by") n[i.name]++;
+    else if (property == "category") n[components::category_of(i.package)]++;
+    else if (property == "kind") n[i.kind]++;
+    else if (property == "license") n[i.license]++;
+    else if (property == "version") n[i.version]++;
+    else if (property == "origin") n[i.origin]++;
+    else if (property == "manifest") for (const auto& m : i.manifests) n[m]++;
+  }
+  n.erase("");
+  std::vector<std::pair<long long, std::string>> found;
+  const std::string want = lower(needle);
+  for (const auto& kv : n)
+    if (lower(kv.first).find(want) != std::string::npos) found.push_back({-kv.second, kv.first});
+  std::sort(found.begin(), found.end());
+  Json out = Json::array();
+  for (size_t k = 0; k < found.size() && k < limit; k++) out.push(Json(Json::Obj{{"id", Json(found[k].second)}, {"count", Json(-found[k].first)}}));
+  return out;
 }
 
 bool check(const std::string& expression, std::string* err) { return parse(expression, err) != nullptr; }

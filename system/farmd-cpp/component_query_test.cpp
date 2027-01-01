@@ -71,6 +71,47 @@ TEST(attributes_relations_and_the_three_operators) {
   CHECK_EQ(query::with_dependencies(tree(), {"//pkgs/www/chromium:chromium"}).size(), 3u);
 }
 
+TEST(properties_compare_with_equal_not_equal_and_matches) {
+  CHECK_EQ(pick("name = libc"), "libc");
+  CHECK_EQ(pick("name=libc or name = \"chromium\""), "libc chromium");
+  CHECK_EQ(pick("name != libc"), "qt6-base chromium");
+  CHECK_EQ(pick("name ~= CHROM"), "chromium");                 // a substring, whatever the case
+  CHECK_EQ(pick("name ~= qt6*"), "qt6-base");                  // a glob when it has one
+  CHECK_EQ(pick("name ~= t6"), "qt6-base");
+  CHECK_EQ(pick("category = pkgs/www and kind ~= upstream"), "chromium");
+  CHECK_EQ(pick("license != BSD-3-Clause"), "qt6-base libc");
+  CHECK_EQ(pick("license ~= gpl and version ~= 6.*"), "qt6-base");
+  CHECK_EQ(pick("manifest = base"), "libc");
+  CHECK_EQ(pick("manifest != desktop"), "chromium");
+  CHECK_EQ(pick("built = amd64"), "libc");
+  CHECK_EQ(pick("depends_on = libc"), "qt6-base chromium");    // not libc itself
+  CHECK_EQ(pick("depended_by = chromium"), "qt6-base libc");
+  CHECK_EQ(pick("depends_on != libc"), "libc");
+  CHECK_EQ(pick("deps(name = qt6-base) and not any ~= qt6"), "libc");
+  CHECK(query::is_expression({"name=libc"}));
+  CHECK(query::is_expression({"kind", "!=", "x"}));
+  CHECK(!query::is_expression({"//pkgs/x:a=b"}));              // a label may hold "="
+  CHECK(refused("name =", "a value is missing"));
+  CHECK(refused("colour = red", "colour"));
+  CHECK(refused("colour=red", "colour"));
+  CHECK(refused("= red", "needs a property"));
+  CHECK(refused("manifest ~= base", "= or !="));
+}
+
+TEST(the_tree_and_the_values_serve_the_query_builder) {
+  std::string err;
+  const Json t = query::tree_of("name(qt6*) and not license(MIT)", &err);
+  CHECK_EQ(t.get("op").str(), "and");
+  CHECK_EQ(t.get("kids").arr()[0].get("cmp").str(), "~=");
+  CHECK_EQ(t.get("kids").arr()[1].get("op").str(), "not");
+  CHECK_EQ(t.get("kids").arr()[1].get("kids").arr()[0].get("prop").str(), "license");
+  CHECK(query::tree_of("name =", &err).is_null());
+  const Json v = query::values_of(tree(), "license", "gpl", 10);
+  CHECK_EQ(v.arr().size(), 1u);
+  CHECK_EQ(v.arr()[0].get("count").as_int(), 1);
+  CHECK_EQ(query::values_of(tree(), "category", "", 10).arr().size(), 3u);
+}
+
 TEST(what_cannot_be_known_is_an_error_not_an_empty_answer) {
   CHECK(refused("built(aarch64)", "no record for aarch64"));
   CHECK(refused("not packaged(aarch64)", "no record for aarch64"));
