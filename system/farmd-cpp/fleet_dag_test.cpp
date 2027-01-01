@@ -103,7 +103,7 @@ TEST(only_a_label_gets_into_the_fetch_script) {
   drv::Profile p;
   drv::Worker w;
   w.name = "a"; w.abi = "amd64"; w.cache_url = "http://cache:9200";
-  const std::string s = fetch::fetch_script(c, p, w, "0123456789ab", "amd64", "//pkgs/x:y");
+  const std::string s = fetch::fetch_script(c, p, w, "0123456789ab", "amd64", {"//pkgs/x:y"});
   CHECK(s.find("build --config=freebsd-amd64") != std::string::npos);
   CHECK(s.find("--remote_cache=http://cache:9200") != std::string::npos);
   CHECK(s.find("cquery") != std::string::npos);

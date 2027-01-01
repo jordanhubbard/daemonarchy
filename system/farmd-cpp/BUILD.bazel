@@ -23,7 +23,9 @@ cc_library(
         "events.cpp",
         "farm.cpp",
         "farm_driver.cpp",
+        "component_query.cpp",
         "components.cpp",
+        "component_query.hpp",
         "components.hpp",
         "steps.cpp",
         "steps.hpp",
@@ -625,6 +627,14 @@ cc_test(
 cc_test(
     name = "fleet_dag_test",
     srcs = ["fleet_dag_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    size = "small",
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "component_query_test",
+    srcs = ["component_query_test.cpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
     size = "small",
     deps = [":farmd_core"],

@@ -514,6 +514,20 @@ int main(int argc, char** argv) {
         if (a == "-v" || a == "--verbose") verbose = true;
         else if (a == "--json") json = true;
         else if (a == "--farm") farm = true;
+        else if (a == "--select" && i + 1 < argc) {   // an expression of the predicate language, as `farmctl list` takes it
+          Json j;
+          std::string err;
+          std::set<std::string> found;
+          std::vector<std::string> notes;
+          const std::string e = argv[++i];
+          if (!farmd::query::check(e, &err) || !farmd::components::index(".", &j, &err)) { fprintf(stderr, "farmctl: build: %s\n", err.c_str()); return 2; }
+          const farmd::query::Index x = farmd::query::index_of(j);
+          if (!farmd::query::select(x, e, farmd::components::evidence(x.commit), &found, &notes, &err)) { fprintf(stderr, "farmctl: build: %s\n", err.c_str()); return 1; }
+          for (const auto& n : notes) fprintf(stderr, "farmctl: build: built evidence, %s\n", n.c_str());
+          fprintf(stderr, "farmctl: build: %zu components selected\n", found.size());
+          if (found.empty()) return 5;
+          labels.insert(labels.end(), found.begin(), found.end());
+        }
         else if (a.rfind("//", 0) == 0 || a.rfind("@", 0) == 0) labels.push_back(a);
         else { farm = farm || a == "--config"; rest.push_back(a); }
       }

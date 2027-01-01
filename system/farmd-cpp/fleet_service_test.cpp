@@ -480,29 +480,40 @@ TEST(a_release_run_is_drawn_from_its_ledger_and_graph) {
   CHECK(!f.get("/api/dag?source=run&run=none").get("ok").as_bool(true));
 }
 
-TEST(components_are_listed_in_pages_and_categories_without_waiting_for_the_query) {
+TEST(components_are_selected_by_expression_in_pages_and_builds_ask_before_a_large_one) {
   TmpDir d;
   const std::string tool = d.path + "/farmctl";
-  std::ofstream(tool) << "#!/bin/sh\necho '{\"components\":[{\"label\":\"//pkgs/devel/a:a\",\"package\":\"pkgs/devel/a\",\"name\":\"a\",\"kind\":\"k\"},"
-                         "{\"label\":\"//pkgs/www/chromium:chromium\",\"package\":\"pkgs/www/chromium\",\"name\":\"chromium\",\"kind\":\"k\"},"
-                         "{\"label\":\"//system/b:b\",\"package\":\"system/b\",\"name\":\"b\",\"kind\":\"k\"}]}'\n";
+  std::string list;
+  auto item = [&](const std::string& pkg, const std::string& name, const std::string& license, const std::string& deps) {
+    list += std::string(list.empty() ? "" : ",") + "{\"label\":\"//" + pkg + ":" + name + "\",\"package\":\"" + pkg + "\",\"name\":\"" + name +
+            "\",\"kind\":\"k\",\"license\":\"" + license + "\",\"deps\":[" + deps + "]}";
+  };
+  item("pkgs/devel/a", "a", "MIT", "");
+  item("pkgs/www/chromium", "chromium", "BSD-3-Clause", "\"//pkgs/devel/a:a\"");
+  for (int i = 0; i < 25; i++) item("system/b", "b" + std::to_string(i), "", "");
+  std::ofstream(tool) << "#!/bin/sh\necho '{\"components\":[" + list + "]}'\n";
   ::chmod(tool.c_str(), 0700);
   FleetBuildsOptions o;
   o.repo = d.path; o.farmctl = tool; o.dir = d.path + "/builds";
+  o.evidence = [](const std::string& abi, std::set<std::string>*, std::string*, std::string* err) { *err = "no record for " + abi; return false; };
   FleetBuilds b(o);
   Json v;
-  CHECK(until([&] { v = b.components("", "", 0, 2, false); return v.get("ok").as_bool(false); }));
-  CHECK_EQ(v.get("total").as_int(), 3);
-  CHECK_EQ(v.get("count").as_int(), 3);
+  CHECK(until([&] { v = b.components("", 0, 2, false); return v.get("ok").as_bool(false); }));
+  CHECK_EQ(v.get("total").as_int(), 27);
   CHECK_EQ(v.get("shown").as_int(), 2);
   CHECK_EQ(v.get("categories").arr().size(), 3u);
-  CHECK_EQ(b.components("", "", 2, 2, false).get("shown").as_int(), 1);
-  Json www = b.components("", "pkgs/www", 0, 10, false);
-  CHECK_EQ(www.get("count").as_int(), 1);
-  CHECK_EQ(www.get("total").as_int(), 3);
-  CHECK_EQ(b.components("chrom*", "", 0, 10, false).get("count").as_int(), 1);
+  CHECK_EQ(b.components("deps(chromium) and license(M*)", 0, 10, false).get("count").as_int(), 1);
+  CHECK_EQ(b.components("chrom*", 0, 10, false).get("count").as_int(), 1);
+  CHECK(!b.components("built(amd64)", 0, 10, false).get("ok").as_bool(true));   // unknown is said, not answered with nothing
+  CHECK(!b.components("deps(", 0, 10, false).get("ok").as_bool(true));
+  Json req(Json::Obj{{"kind", Json("components")}, {"query", Json("path(system/*)")}, {"abis", Json("amd64")}});
+  CHECK_EQ(b.start(req).get("needs_confirm").as_int(), 25);
+  req["confirm"] = 25LL;
+  CHECK(b.start(req).get("ok").as_bool(false));
+  Json bad(Json::Obj{{"labels", Json(Json::Arr{Json("//x:y; id")})}, {"abis", Json("amd64")}});
+  CHECK(!b.start(bad).get("ok").as_bool(true));
   FleetBuilds again(o);   // a restarted service has the list at once, from disk
-  CHECK(again.components("", "", 0, 10, false).get("ok").as_bool(false));
+  CHECK(again.components("", 0, 10, false).get("ok").as_bool(false));
 }
 
 TEST_MAIN()

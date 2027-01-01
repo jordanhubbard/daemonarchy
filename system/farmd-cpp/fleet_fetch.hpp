@@ -12,8 +12,8 @@ namespace farmd::fetch {
 // A label that can be put into a shell script and a file name.
 bool label_ok(const std::string& label);
 // The script the worker runs: everything it prints goes to stderr, the archive to stdout.
-std::string fetch_script(const drv::FarmConfig& c, const drv::Profile& p, const drv::Worker& w, const std::string& c12, const std::string& abi, const std::string& label);
-// `farmctl fetch [--config FILE] [--commit REF] [--abi amd64|aarch64] [--worker NAME] [--repo DIR] -o FILE //label`
+std::string fetch_script(const drv::FarmConfig& c, const drv::Profile& p, const drv::Worker& w, const std::string& c12, const std::string& abi, const std::vector<std::string>& labels);
+// `farmctl fetch [--config FILE] [--commit REF] [--abi amd64|aarch64] [--worker NAME] [--repo DIR] -o FILE //label...`
 int command(const std::vector<std::string>& args);
 
 }  // namespace farmd::fetch
