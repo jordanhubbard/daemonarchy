@@ -15,8 +15,9 @@ _TLS_LIBS = [
     "//pkgs/security/libssl:libssl.so.35",
     "//pkgs/security/libcrypto:libcrypto.so.35",
     "//pkgs/libc/libthr:libthr.so.3",
+    "//pkgs/devel/libarchive:libarchive.so.7",   # platform-boot reads the Raspberry Pi firmware ZIP; the installer only copies its staged payload
 ]
-_LINKOPTS = select({"@platforms//os:freebsd": cxx_link(_TLS_LIBS)[0], "//conditions:default": ["-lpthread"]})
+_LINKOPTS = select({"@platforms//os:freebsd": cxx_link(_TLS_LIBS)[0], "//conditions:default": ["-lpthread", "-larchive"]})
 _LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link(_TLS_LIBS)[1], "//conditions:default": []})
 
 cc_library(
@@ -32,6 +33,7 @@ cc_library(
         "//system/farmd-cpp:farmd_core",   # FarmClient and attach_task: installs run as farmd jobs
         "//pkgs/sysutils/daemonarchy-first-boot:first_boot_lib",   # the first-boot answers file format and play_cue
         "//pkgs/sysutils/daemonarchy-trace:trace",   # the installation trace and diagnostics the engine writes
+        "//system/platform-boot:platform_boot",   # the Raspberry Pi firmware payload the medium carries, copied to the target's EFI partition
         "//pkgs/sysutils/daemonarchy-tui:tui",       # the screens of the interview (ScreenPrompter)
     ],
 )

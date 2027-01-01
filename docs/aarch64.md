@@ -454,6 +454,20 @@ so the first boot can stop in network boot or the Shell. Choose the USB disk in
 the firmware Boot Manager (Esc at the Raspberry Pi logo). A USB-first default
 needs a preset variable store and remains deferred.
 
+## Raspberry Pi firmware on the 1.7 media
+
+A Raspberry Pi's boot ROM starts nothing from an EFI partition that lacks the board's first-stage files (`config.txt`, `RPI_EFI.fd`, the device tree; Raspberry Pi
+documentation, "boot folder contents" and "config.txt"). On 2026-12-29 a Pi 5 (bootloader e02d33b3, 2023/12/06) installed from the generic 1.7 arm64 stick
+(main fdb5d12798) completed the install and then stopped after "Trying partition ... DAEMONARCHY" with nothing to load: the stick's EFI partition held only
+`EFI/BOOT/BOOTAA64.EFI`, and the installer wrote only the loader to the installed disk's EFI partition (FAT32, label DAEMONARCHY). The stick had started only
+because the Pi still had a 1.6 SD card's firmware; the install erased it.
+
+`installer_image_arm64_pi5_{base,desktop}` and `installer_image_arm64_pi4_{base,desktop}` (`release/arm64.bzl`) now carry the board's pinned UEFI release ZIP
+(`@rpi5_uefi`, `@rpi4_uefi` in `MODULE.bazel`): `platform-boot stage` checks the SHA-256 and writes the payload to the stick's EFI partition and to the live root
+(`usr/local/share/daemonarchy-installer/platform-boot`). On a Pi the installer admits the payload in its preflight (a payload for the other board is refused
+before any disk write) and copies it to the installed disk's EFI partition after the loader, reading every file back. The generic `installer_image_arm64_*`
+images carry no firmware, say so on a Pi, and are not for Raspberry Pi hardware. Not verified on a Pi.
+
 ## Raspberry Pi 5 image
 
 The Pi 5 has its own aarch64 image, `daemonarchy-rpi5-VERSION-aarch64.iso.xz`.
