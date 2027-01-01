@@ -1,12 +1,16 @@
 # Documentation index
 
-The root `README.md` describes **unreleased Daemonarchy 1.7
-monorepo development**. Start with `HACKING.md` for current
+Release status: this is unreleased Daemonarchy 1.7; these documents describe the finished system.
+
+The root `README.md` describes **Daemonarchy 1.7 monorepo
+development**. Start with `HACKING.md` for current
 commands, `PROJECT.md` for goals and evidence boundaries, and
-`ROADMAP.md` for work and release gates.
+`ROADMAP.md` for work and release gates. The [Daemonarchy Handbook](handbook/README.md)
+describes the system.
 
 ## Monorepo development
 
+- [Daemonarchy Handbook: building, the farm, packages and adding components](handbook/README.md)
 - [Building one component with Bazel](build-with-bazel.md)
 - [Release manifest builds, reports and resume](release-builds.md)
 - [Using the farm](farm-usage.md), [shared task pool](farm-pool.md) and [shared build cache](shared-build-cache.md)
@@ -35,7 +39,7 @@ Published release identity is retained separately in
 - [1.7 plan: Nix, what upstream already has](roadmap/nix-gap-analysis.md)
 - [1.7 plan: Nix in a FreeBSD jail, a first amd64 trial (partial)](roadmap/nix-freebsd-trial-20261217.md)
 - [1.7 plan: the pkg shim contract for Nix](roadmap/pkg-shim-contract.md)
-- [Unreleased monorepo `make` and `pkg` shims over Bazel and Nix](make-pkg-shims.md)
+- [Monorepo `make` and `pkg` shims over Bazel and Nix](make-pkg-shims.md)
 - [1.7 plan: peer-to-peer package caches, a design](roadmap/package-cache-design.md)
 - [1.7 plan: the installer's Nix backend (package sets, layout, generations)](roadmap/nix-installer.md)
 - [1.7 plan: remote signing with keys off the build hosts, a design](roadmap/remote-signing-design.md)
@@ -51,7 +55,7 @@ Published release identity is retained separately in
 - [Build tools of `upstream_build` are monorepo packages (2026-12-26)](roadmap/hermetic-build-tools.md)
 - [1.7 plan: installer medium (amd64 UEFI)](roadmap/installer-media.md)
 - [Porting the rest of the 1.6.x installer to 1.7: inventory, dispositions and work slices](roadmap/installer-port-inventory-20261227.md)
-- [1.7 plan: hardware trial matrix (the 1.6.1 trials and unreleased 1.7 status)](roadmap/release-1.7-hardware-trial-matrix.md)
+- [1.7 plan: hardware trial matrix (the 1.6.1 trials and 1.7 status)](roadmap/release-1.7-hardware-trial-matrix.md)
 - [1.7 plan: x86 GPIO pin interrupts (`gpio_intr`, ACPI `GpioInt`, `amdgpio`, and Intel follow-on)](roadmap/x86-gpio-interrupts.md)
 - [Release provenance audit: are `base` and `desktop` built from monorepo sources on the farm? (2026-12-26)](roadmap/release-provenance-audit-20261226.md)
 - [Release toolchain: what is built by the worker's compiler (stage 0), and what is not (2026-12-27)](roadmap/release-toolchain-stage0-20261227.md)
@@ -95,11 +99,11 @@ Published release identity is retained separately in
 
 - [NetGDB peer-close patch for human review](contributions/netgdb-peer-close.md)
 
-- [Upcoming 1.4 install screen demos](demos/installer-visuals/README.md)
+- [1.4 install screen demos](demos/installer-visuals/README.md)
 
-## Unreleased 1.7 user guides
+## 1.7 user guides
 
-Task-oriented guides for the user-facing features of the unreleased 1.7 series (in development on `main`). The design records are under [roadmap/](roadmap/active-work.md).
+Task-oriented guides for the user-facing features of Daemonarchy 1.7. The design records are under [roadmap/](roadmap/active-work.md).
 
 - [Using the build farm: farmd, farmctl and farmctl fanout](farm-usage.md)
 - [Fleet runners as data: static, on-demand and cloud runners](fleet-runners.md)
@@ -184,4 +188,4 @@ Release notes, test records and mastering notes for 1.1 to 1.6. They are kept as
 - [MacBook Apple T2 NVMe fatal status: root cause and driver fix, October 26](testing-macbookpro16-1-nvme-20261026.md)
 - [1.2 loader test ISO and qualification](testing-1.2-test-iso.md)
 - [1.4 development: network-debug native rerun, October 26](testing-1.4-network-debug-20261026.md)
-- [Preserved managed workspaces archive (`sparky-20261227--nested-src`)](history/managed-workspaces/sparky-20261227--nested-src/README.md)
+- [Preserved managed workspaces archive (nested source checkout, 2026-12-27)](history/managed-workspaces/sparky-20261227--nested-src/README.md)

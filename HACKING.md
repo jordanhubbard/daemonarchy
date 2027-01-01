@@ -1,10 +1,11 @@
 # Hacking on Daemonarchy
 
-This guide is for `main`, the **unreleased Daemonarchy 1.7 monorepo**.
-The published release is recorded separately in
-[`release/current.json`](release/current.json). The older multi-repository
-procedures live on the `release/1.6.x` branches; they are not part of the
-development workflow here.
+Release status: this is unreleased Daemonarchy 1.7. The documents describe the finished system.
+This guide is for `main`, the **Daemonarchy 1.7 monorepo**.
+The published release is recorded in
+[`release/current.json`](release/current.json). The multi-repository
+procedures of the 1.6.x system live on the `release/1.6.x` branches; they are
+not part of the development workflow here.
 
 ## Developing Daemonarchy 1.7
 
@@ -14,11 +15,10 @@ The sibling Daemonarchy repositories are not additional development checkouts
 for this line. `jordanhubbard/omarchy` remains an upstream mirror outside the
 monorepo; source provenance and upstream contribution remain important.
 
-All new work lands on `main` first. For a later release branch, cherry-pick the
-landed commit with `git cherry-pick -x`. The operator's maintenance exception
-for `release/1.6.x` permits direct maintenance fixes on those branches;
-they do not have to land here unless the monorepo needs them too.
-Preserve other agents' branches, worktrees, dirty files and running jobs.
+All new work lands on `main` first. A release branch receives a change by
+cherry-picking the landed commit with `git cherry-pick -x`. Fixes for 1.6.x are
+made directly on `release/1.6.x`. Do not discard other contributors' branches,
+worktrees, uncommitted files or running jobs.
 
 ```sh
 git clone https://github.com/jordanhubbard/daemonarchy.git

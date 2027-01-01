@@ -1,126 +1,113 @@
 # Installer reference
 
-Status: describes the 1.6.x text installer (shell and Lua overlay, `daemonarchy-install.conf`), as published in 1.6.x. The installer on `main` for the unreleased 1.7 is the C++ `daemonarchy-install` (`pkgs/sysutils/daemonarchy-install`, Nix package sets and generations, an `install_src`/`install_ports` checkout offer replaced by one "Install daemonarchy sources" dialog); its source-install behavior is in the [sources guide](install-sources.md). The `install_ports` and `install_src` keys and the `daemonarchy-checkouts` command below are 1.6.x behavior and are not read by the `main` installer (not found in `pkgs/sysutils/daemonarchy-install`).
+What the Daemonarchy installer does, how to drive it without a keyboard, and the optional extras it offers. The
+installer is `daemonarchy-install`, a C++ program (`pkgs/sysutils/daemonarchy-install`). It installs a profile from the
+Bazel-built Nix package sets into a ZFS pool and writes the system's generations. For the step-by-step first install,
+read the [getting-started guide](getting-started.md) first.
 
-What the Daemonarchy installer does, how to drive it without a keyboard, and the optional extras it offers. These sections used to sit in the middle of the README; the README now tells the story for a newcomer and this page keeps the detail. For the step-by-step first install, read the [getting-started guide](getting-started.md) first.
+## Running the installer
 
-## The installer
+`daemonarchy-install interactive` runs the screens. `daemonarchy-install interactive --answers SPEC` takes its answers
+from a file, as described in [the unattended install](installer-answers.md). The installation writes its log to
+`/var/log/daemonarchy-install.log` and its trace to `/tmp/daemonarchy-install-trace.jsonl` while it runs
+([install-trace.md](install-trace.md)). The installed system keeps the record of the installation under
+`/var/db/daemonarchy/install`.
 
-Since 1.1, the installer retains installation output on the target disk and
-provides a [console rescue menu](rescue-console.md) when installation is
-interrupted or graphical login fails. It offers logs, a local shell, and the
-same console-approved remote debugging used by the installer. Recovery actions
-require the password selected during installation. Since 1.1.1, option 2 toggles pairing and unpairing, including removal of stale pairing state after a reset; see the [rescue guide](rescue-console.md).
+The installer's screen is a tmux session with a progress view, the log, diagnostics and remote-debugging windows. Its
+keys are in [the installer progress page](installer-progress.md).
 
-The installer includes **Remote agent debug** in its welcome
-menu. Since 1.3.1, an approval and the agent's identity survive reboot until revoked. It displays an IP address and configurable SSH port (default 2222), then
-asks you to approve the agent's temporary key fingerprint. This lets an agent
-inspect or operate a machine booted from USB before installation. See the
-[remote debug guide](remote-agent-debug.md) for the handoff and pairing
-steps.
+## The interview
 
-For machines that hang or reset during kernel startup, developers and
-agentic researchers use a separate **hardware bring-up trace image**
-(`daemonarchy-hwtrace-<version>-amd64.img`, not the install ISO). It records
-each startup step in UEFI NVRAM, files every boot's trace on the stick and
-boots the next queued experiment unattended; see
-[the hardware trace guide](boottrace.md).
+The screens ask, in order:
 
-`overlay/usr/local/libexec/daemonarchy-installer/configurator` keeps the Omarchy ISO configurator's screens and look, and sources Omarchy's own setup form (`install/provisioning/setup-form.sh`, taken from the `omarchy` package at build time) so the questions and validation are identical. Two steps are FreeBSD's own: a network step, since packages are downloaded during the install (wired networks are configured by DHCP at boot; otherwise it scans for Wi-Fi, joins the chosen network, and carries the setting over to the installed system), and the disk step: pick a disk, optionally encrypt it.
+- the **profile**: `base`, `desktop` or `everything`, from `profiles/`;
+- the **keyboard layout** (the console uses it from the first boot), then locale, timezone and hostname;
+- the **disk**: one whole disk is chosen. Every partition on it is erased, including any other operating system. The
+  installer makes its own EFI system partition and puts its boot entry first in the firmware's boot order. Naming the
+  disk means typing its name to confirm;
+- the **swap** size, from the sizes that fit the disk;
+- the **account** and its password, and whether root takes the same password;
+- whether to **turn on SSH logins** (`ssh_enable`);
+- whether to **use DHCP for the network**;
+- whether to **install daemonarchy sources** (the monorepo; see [install-sources.md](install-sources.md));
+- whether to **offer to file an issue** if the installation fails, and whether to also offer one when the hardware
+  installs successfully;
+- a **review** of the choices, then the install.
 
-`overlay/usr/local/libexec/daemonarchy-installer/install` lays the disk out as an EFI system partition, swap, and a ZFS pool (GELI-encrypted with the user's password when asked) using bsdinstall's dataset layout, so ZFS boot environments take the place of Omarchy's Snapper snapshots. It extracts the base system, installs the FreeBSD loader with a Daemonarchy brand, and writes the system configuration that the `x11-wm/omarchy` port's install message asks for: D-Bus, seatd and SDDM enabled, the DRM driver for the detected Intel or AMD GPU, fdescfs and linprocfs mounts, the user in `wheel`, `video`, `audio`, and `operator`, and `/etc/vconsole.conf` for Omarchy's Hyprland keyboard layout. Then `pkg` installs `daemonarchy`, the meta-port for the whole desktop. As on Arch, an encrypted install logs straight into the desktop; otherwise SDDM asks for the password.
+The interview's answers and the answers file both become one configuration, `daemonarchy-install-config/1` (a JSON
+object). The installer checks it and names the field that is wrong. The configuration keys include `disk`, `profile`,
+`hostname`, `timezone`, `locale`, `keyboard`, `pool` (default `zroot`), `boot_environment` (default `default`),
+`esp_mib` (at least 260, default 1024), `swap_mib` (default 4096), `compression` (`off`, `lz4`, `zstd` or `zstd-3`,
+default `lz4`), `accounts`, `root_password_hash`, `network`, `sources`, `manifest`, `source`, `source_set`,
+`source_git`, `trusted_keys`, `ssh_enable` and `crash_reporting`.
 
-### Unattended installs
+## The stages
 
-Like the Arch ISO, the installer runs without a keyboard when it finds its answers on a second drive labeled `CIDATA` (an MS-DOS, ISO 9660, or UFS volume). Put an `daemonarchy-install.conf` on it:
+The installer runs these phases, which the progress view and the trace name: `disk`, `partition`, `base`, `loader`,
+`config`, `fetch` (the package download), `packages`, `install`, `user`, `verify` and `finish`.
 
-```sh
-disk=nda0
-encrypt_installation=false
-keyboard=us
-username=tester
-password=changeme
-full_name="Daemonarchy User"
-email_address=user@example.com
-hostname=daemonarchy
-timezone=America/Los_Angeles
-```
+The accounts are in the `wheel` group, and each account takes its `ssh_keys`.
 
-The machine powers off when the install finishes.
+## Boot environments and generations
 
-*Since 1.4.0*: before touching the disk, an unattended install runs the same network check as the interactive installer, without asking anything. The check probes every cabled port for DHCP and checks DNS with direct lookups and the clock with network time. It uses Wi-Fi only if no cable works. It honors these optional answers:
+The installed system's root dataset is the pool's `bootfs`, named by `boot_environment`, so the installer's boot
+environment is the one the firmware starts. Each package change makes a new generation of the system.
+`daemonarchy-pkg rollback --to N` returns the system to generation N.
 
-```sh
-net_mode=static            # or dhcp (the default) or wifi
-net_if=em0                 # the port to use; for wifi, the radio, for example iwlwifi0
-net_addr=192.168.1.50/24   # static only
-net_gw=192.168.1.1         # static only
-net_dns=192.168.1.53       # tried first; it is used only if it answers
-wifi_ssid="Home"           # joined when no cable works, or with net_mode=wifi
-wifi_psk="password"
-wifi_hidden=false
-```
+## Network
 
-If no connection, DNS server or clock works, the install stops before any disk change. It says why and points to `/tmp/daemonarchy-network/log`. Enterprise Wi-Fi is joined from the interactive installer only.
+The network step uses DHCP by default. Before it touches the disk, the installer checks the network: it probes
+each cabled port for DHCP, checks DNS with direct lookups and checks the clock with network time. It uses a wireless
+network only when no cable works. A wired network with a static address is given in the answers file
+(`net_mode=static`; see [the answers file](installer-answers.md)). If there is no connection, no working DNS server
+or no clock, the installation stops before any disk change, says why, and points to `/tmp/daemonarchy-network/log`.
 
-### Optional live checkouts
+A wireless network is joined with its pre-shared key (`net_mode=wifi`), or, for an enterprise network, from the
+installer's wireless screen with **Enterprise (802.1X)**, as described in [enterprise Wi-Fi](enterprise-wifi.md). The
+installer carries the wireless network's settings over to the installed system, so the machine joins that network at
+its first boot.
 
-The installer offers `/usr/ports` and `/usr/src` separately, both off
-by default. These are shallow Git checkouts (depth 1), pinned to the release
-ports tree and kernel sources. They support fetching updates and making commits;
-fetch more history explicitly with `git fetch --deepen=100` when needed.
-Set `install_ports=true` and/or `install_src=true` for unattended installation.
+## Remote debugging
 
-On an installed system, they can also be added later:
+`daemonarchy-debug listen [PORT]` starts an sshd on the port (2222 by default) with this machine's own host key and
+shows its addresses and key fingerprint. Every key an agent presents waits for a `y` at the console; nothing is let in
+without that answer. `daemonarchy-debug background` keeps the listener running behind the installer's screens, and
+`pending`, `approve FINGERPRINT` and `deny FINGERPRINT` decide a key from any root shell. `daemonarchy-debug bundle`
+gathers the log, trace and journal of a failed installation. The installer's remote-debug window is opened with
+`C-b R`.
 
-```sh
-sudo daemonarchy-checkouts ports "$USER"
-sudo daemonarchy-checkouts src "$USER"
-```
+## Recovery console
 
-Existing nonempty directories are preserved. The installer displays each
-option's download size and additional space allowance. See
-[the packaging instructions](https://github.com/jordanhubbard/daemonarchy/blob/release/1.6.2/HACKING.md#building-live-checkout-packages) for
-release pinning and validation details.
+The installation sets up a recovery console, in the step "Set up the recovery console" (`rescue_plan.cc`). It offers
+the installation log, a local shell, and the same console-approved remote debugging. Recovery actions require the
+password chosen during installation. See [the rescue console guide](rescue-console.md).
 
-### CUDA and cudalab (NVIDIA)
+## Unattended installs without a keyboard
 
-On a machine with a supported NVIDIA display GPU the installer offers CUDA 13.5
-and the cudalab demos, selected by default. They are downloaded over the
-network during installation, not carried on the media, and need about 16 GiB of
-extra space. A failed download does not fail the install; run
-`sudo daemonarchy-linux-cuda setup && sudo daemonarchy-linux-cuda prepare-cudalab "$USER"`
-after the first boot to try again. An unattended install takes the default; set
-`install_cuda=false` to skip it. Unified Memory (`cudaMallocManaged`) is not
-supported. Without an NVIDIA GPU the option is not shown and
-`install_cuda=true` is refused.
+With a CIDATA drive, the installer needs no keyboard. Its file is described in [the answers file](installer-answers.md).
+A successful unattended install powers off when it finishes.
 
-cudalab has no FreeBSD package: it is a Linux program built with CUDA. The
-Cudalab entry in Apps is a launcher, `daemonarchy-cudalab`, that works as a
-virtual app. It builds a pinned cudalab under the Linuxulator for the user the
-first time it is needed (the installer's CUDA step does that, so a machine that
-took the offer has it ready), and every launch after that opens the built app
-directly. In 1.4.0 the launcher rebuilt cudalab on every launch and then exited
-at once on machines with no sound device, so it appeared to open nothing; the
-virtual app of 1.4.1 replaces it.
+## Optional extras
 
-The wrapper stays in `/usr/local/bin`; the built program is a side binary under
-`~/.local/share/cudalab`. A first build uses a pinned cudalab revision known to
-build and run here. `daemonarchy-cudalab --update` moves past it: if the checkout
-has no local changes it fetches, fast-forwards to the tip of upstream's default
-branch, rebuilds, and keeps that build (later launches and `--rebuild` stay on it;
-a failed update leaves the previous build working). Local changes in the checkout
-are never touched. Deleting the side binary or running `daemonarchy-cudalab
---rebuild` rebuilds it, and `daemonarchy-cudalab --status` says which commit is
-built and whether it is pinned, updated or has local changes.
+**CUDA.** On a machine with a supported NVIDIA display GPU the installer offers CUDA 13.5 and the cudalab demos,
+selected by default. They are downloaded over the network during the installation, not carried on the media, and need
+about 16 GiB of extra space. A failed download does not fail the installation; the CUDA step can be run again after the
+first boot. An unattended install takes the default, and `install_cuda=false` skips it. Without an NVIDIA GPU the
+option is not shown and `install_cuda=true` is refused. Unified Memory (`cudaMallocManaged`) is not supported.
 
-The app's output is kept in `~/.local/state/cudalab/app.log`, and a notification
-says so if it stops with an error. Started from a terminal it detaches, so that
-window closes (`CUDALAB_FOREGROUND=1` keeps it attached). Under the
-Linuxulator, with the UVM shim and no real `nvidia-uvm`, CUDA reports no memory pools
-(measured on an RTX 5080, driver 595.104.02), so `cudaMallocAsync` fails with "operation not supported";
-the launcher builds a small library that falls back to `cudaMalloc` and preloads
-it, which is what lets the Choreograph demo start. Sound goes through PulseAudio
-(the desktop's PipeWire answers on its socket, which the launcher hands to
-libpulse by path) when the Linux SDL was built with it, which needs the client headers that `daemonarchy-linux-cuda setup` installs;
-otherwise, or if that driver fails at start, Cudalab runs with SDL's silent driver.
+cudalab has no package of its own: it is a Linux program built with CUDA. The Cudalab entry in Apps is the launcher
+`daemonarchy-cudalab`, which works as a virtual app. It builds a pinned cudalab under the Linuxulator for the user the
+first time it is needed, and every launch after that opens the built app directly. `daemonarchy-cudalab --update`
+moves to the tip of upstream's default branch if the checkout has no local changes, rebuilds, and keeps that build; a
+failed update leaves the previous build working. `daemonarchy-cudalab --status` says which commit is built. The app's
+output is kept in `~/.local/state/cudalab/app.log`.
+
+**Hardware bring-up trace.** A separate image, `daemonarchy-hwtrace-VERSION-ARCH.img` (not the install ISO), records each
+startup step for machines that hang or reset during kernel startup. Its construction is in `build-hwtrace-image.sh`,
+and the trace is described in [boottrace.md](boottrace.md).
+
+**Sound.** Sound cues are optional. `DAEMONARCHY_SOUND=on|quiet|off` sets them, and the [progress page](installer-progress.md)
+describes them. Sound never delays or fails the installation.
+
+**Extensions.** Extensions (games and tools) are downloaded from the feed when chosen, and the installer's extension menu
+is `C-b e` in its tmux session. See [installer-extensions.md](installer-extensions.md).

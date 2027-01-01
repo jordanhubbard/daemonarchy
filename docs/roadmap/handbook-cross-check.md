@@ -37,3 +37,26 @@ packages chapter follows the code.
 
 The `make` shim's behaviour, the release report's per-manifest keys, the `farmctl fleet runner` cloud flows on real hosts, and the test label in the
 native-component example were taken from documents or inferred, not run.
+
+## From the rewrite of the guides (2026-12-31)
+
+Found while restating the guides as the specification of 1.7; by reading sources, not by running anything. Each is specified in a guide and absent,
+or different, in the tree.
+
+| Area | Specified | Today |
+|---|---|---|
+| Wi-Fi | Enterprise 802.1X (PEAP, EAP-TLS) in the installer and desktop; `daemonarchy wifi enterprise` | Only the `wpa_supplicant` service; the installer interview has no Wi-Fi step |
+| Installer | Pre-disk network checks; Wi-Fi settings carried to the installed system; failure summary and menu; remote debug from the menu; power-off after unattended success | Not in `daemonarchy-install`; the retention hook `daemonarchy-debug` calls is missing |
+| Installer answers | `install_cuda` and `sound=` | `answers.cc` lists both as ignored |
+| CUDA | Installer offer; `daemonarchy-linux-cuda`; `daemonarchy-cudalab --update/--status` | Only the `daemonarchy-cudalab` launcher |
+| Login and install traces | Recorder off switch and installed service; summary and baseline tools | No rc.d service; the trace scripts are not in the tree |
+| Extensions | Lua sandbox runner; extensions menu from welcome and progress; suspension behind another window | Not in `system/extensions` |
+| Desktop | Shortcuts and menu items, network, sound and Bluetooth panels, hourly home snapshots, jails, virtual machines, tracing, Steam and Windows programs | Not checked against the 1.7 tree (carried from 1.6; no functional regression is required) |
+| Windows programs | `daemonarchy-wine`, `daemonarchy-steam` | Not in the tree |
+| Hardware | `daemonarchy-graphics` service, `usb-first.lua`, `virtio_gpu_drm_load`, Pi installer payload handling | Not found or not traced |
+| Farm | Pool survives its home; `POST /v1/srcsync/gc`, `/v1/mesh/src`, `farmd_src_served_bytes_total` | Pool is lost with its home; endpoints and metric not found |
+| Branding | `desktop` media carries the Daemonarchy layer | `profiles/desktop.manifest.json` lists it as `port:`; no Nix package was found for it |
+
+Records left as written (they describe what happened): release notes, post-mortems, `docs/roadmap/`, `verification/`, `source-builds.md`,
+`package-dag.md`, `native-package-plan.md`, `native-adoption-steps.md`, `release-input-graph.md`, `verified-artifact-cache.md`,
+`signed-package-snapshot.md`, `remote-worker.md`, `native-qemu-worker.md`, `repair-efi-root.md`, `docs/tutorial/EVIDENCE.md`.

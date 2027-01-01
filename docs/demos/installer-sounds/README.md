@@ -1,18 +1,18 @@
-# 1.4 installer sounds
+# Installer sounds
 
-Every sound the installer makes, rendered by `sound.py render` on 2026-10-27
-and encoded as Ogg Vorbis (22,050 Hz mono). All of them are synthesized in
-`overlay/usr/local/libexec/daemonarchy-installer/sound.py` from square,
-triangle, sine and noise oscillators with envelopes; there are no sample
-files and nothing with an outside licence. On the installer the player sends
-the same samples to `/dev/dsp` as 16-bit mono PCM.
+Every sound the installer makes. The sound player (`sound`, built from
+`system/installer-ui`) synthesizes each cue from square, triangle, sine and
+noise oscillators with envelopes, using the cue script
+`system/installer-ui/sound-cues.lua`. There are no sample files and nothing
+with an outside licence. The player sends the same samples to `/dev/dsp` as
+16-bit mono PCM.
 
 | File | Plays when |
 |---|---|
 | [`tour.ogg`](tour.ogg) | All of them in the order an installation meets them (about 32 s): boot chime, a choice, a screen transition, network results (one failure), the disk warning, the commit, stages, forty package blips and a milestone, a genuine wait, the fanfare, the failure sound and the first-boot greeting. Start here. |
 | [`boot.ogg`](boot.ogg) | The installer's welcome screen appears; later boots of the installed system. |
 | [`whoosh.ogg`](whoosh.ogg) | The configurator moves to a new screen. |
-| [`select.ogg`](select.ogg), [`click.ogg`](click.ogg) | Choice and key feedback (available to front ends). |
+| [`select.ogg`](select.ogg), [`click.ogg`](click.ogg) | Choice and key feedback. |
 | [`net_ok.ogg`](net_ok.ogg) | A network or firmware check passed. |
 | [`net_fail.ogg`](net_fail.ogg) | A network check failed, or the progress model reported a warning. |
 | [`warn.ogg`](warn.ogg) | The disk-commit warning before anything is erased. |
@@ -24,20 +24,23 @@ the same samples to `/dev/dsp` as 16-bit mono PCM.
 | [`attract.ogg`](attract.ogg) | No new progress report for 20 seconds (once per wait). |
 | [`fanfare.ogg`](fanfare.ogg) | The installer's result file says it succeeded. |
 | [`error.ogg`](error.ogg) | The installer failed, or the configurator stopped. |
-| [`greeting.ogg`](greeting.ogg) | The installed system's first boot and the live desktop. |
+| [`greeting.ogg`](greeting.ogg) | The installed system's first boot and the desktop. |
 | [`volume.ogg`](volume.ogg) | Unmute or a volume change. |
-| [`ambient.ogg`](ambient.ogg) | Twelve seconds of the optional ambient layer through an illustrative activity curve: silence, disk writes (bass) and CPU (arpeggio), then network (hi-hats), then silence again. On the installer the curve is the measured activity. |
+| [`ambient.ogg`](ambient.ogg) | Twelve seconds of the optional ambient layer through an illustrative activity curve: silence, disk writes (bass) and CPU (arpeggio), then network (hi-hats), then silence again. During an install the curve follows the measured activity. |
 
-Recordings of real screen runs with their sound tracks are in
+Recordings of installer screen runs, with their sound tracks, are in
 [installer-visuals](../installer-visuals/README.md) (`*.ogg` next to each
 `*.cast`).
 
-To render them again as WAV, or hear them on a FreeBSD machine with audio:
+The player is driven by its subcommands. `sound ensure` starts it, `sound play
+CUE...` plays cues by name, `sound status` prints the mode, and `sound render
+DIRECTORY` writes every cue as a WAV file. The mode comes from
+`DAEMONARCHY_SOUND` (`on`, `quiet` or `off`), which overrides the installer's
+choice. To hear the cues on a machine with an audio device:
 
-    python3 overlay/usr/local/libexec/daemonarchy-installer/sound.py render /tmp/daemonarchy-sounds
-    DAEMONARCHY_SOUND=on overlay/usr/local/libexec/daemonarchy-installer/sound ensure
-    DAEMONARCHY_SOUND=on overlay/usr/local/libexec/daemonarchy-installer/sound play boot fanfare
-    DAEMONARCHY_SOUND=on scripts/installer-charm-tour.sh
+    DAEMONARCHY_SOUND=on sound ensure
+    DAEMONARCHY_SOUND=on sound play boot fanfare
 
-The encoding command was `ffmpeg -i NAME.wav -c:a libvorbis -q:a 3 NAME.ogg`.
-These are previews, not installation evidence.
+The files here were encoded from the rendered WAV files with
+`ffmpeg -i NAME.wav -c:a libvorbis -q:a 3 NAME.ogg`. They preview the cues
+and are not recordings of an installation.

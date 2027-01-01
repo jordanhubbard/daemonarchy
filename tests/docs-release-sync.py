@@ -196,6 +196,8 @@ def audit(root=ROOT, current=None):
     image_names = {image["asset"] for image in current["images"]}
     problems = []
     for relative, text in current_state_documents(root):
+        # A document that specifies a release not yet published says so once, in a line of its own, and may then speak of it in the present tense.
+        declared = {m.group(1) for m in re.finditer(r"(?m)^Release status: this is unreleased Daemonarchy (\d+\.\d+)\b", text)}
         for number, line, _ in lines_outside_history(text):
             where = f"{relative}:{number}"
             for match in IMAGE.finditer(line):
@@ -238,7 +240,8 @@ def audit(root=ROOT, current=None):
                       and not any(fnmatch(relative, plan) for plan in PLAN_DOCUMENTS)
                       and not UPCOMING_WORDS.search(sentence)
                       and not preceded_by(sentence, match.start(), TARGET_WORDS, 2)):
-                    problems.append(f"{where}: presents unreleased {match.group(0)} as available: {sentence[:160]}")
+                    if f"{found[0]}.{found[1]}" not in declared:
+                        problems.append(f"{where}: presents unreleased {match.group(0)} as available: {sentence[:160]}")
     return problems
 
 
