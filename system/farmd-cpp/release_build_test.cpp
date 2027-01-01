@@ -2,6 +2,7 @@
 // `farmctl build world|ports|release`: the manifests' closures per ABI, the commit and the dirty tree, the farm of one, keep-going with a failure report,
 // resume, and the gates (base and desktop block the release, everything only advises), against a scripted farm (farm_fake_env.hpp).
 #include <fstream>
+#include <sstream>
 
 #include "farm_fake_env.hpp"
 #include "release_build.hpp"
@@ -318,6 +319,29 @@ TEST(one_failing_package_does_not_stop_the_rest_and_every_failure_is_reported) {
   CHECK_EQ(g.go("world", "--chunk 1 --resume " + rep), 0);
   CHECK_EQ(g.env.submitted.size() - before, size_t(1));
   CHECK(g.env.tasks.at("t" + std::to_string(g.env.n)).script.find("//pkgs/boot/amd:amd") != std::string::npos);
+}
+
+// The user saw a run that was still building reported as failed: release.json said "failed", exit status 1, from its first snapshot.
+TEST(a_report_written_while_the_run_goes_says_in_progress_not_failed) {
+  Rig g;
+  std::string rep = g.td.path + "/r.json", seen;
+  int asked = 0;
+  g.env.state_fn = [&](const Worker&, const std::string&) {
+    TaskInfo ti;
+    ti.answered = true;
+    if (seen.empty()) { std::ifstream f(rep); std::stringstream s; s << f.rdbuf(); seen = s.str(); }
+    ti.state = seen.empty() && ++asked < 200 ? "running" : "succeeded";
+    return ti;
+  };
+  CHECK_EQ(g.go("release", "--progress-interval 0 --report " + rep), 0);
+  Json mid;
+  std::string err;
+  CHECK(Json::parse(seen, &mid, &err));
+  CHECK(!mid.get("complete").as_bool());
+  CHECK(mid.get("exit_status").is_null());
+  CHECK(mid.get("release_blockers_passed").is_null());
+  CHECK_EQ(g.manifest_of(mid, "base").get("status").str(), std::string("in_progress"));
+  CHECK_EQ(g.manifest_of(g.report(rep), "base").get("status").str(), std::string("passed"));
 }
 
 TEST(only_filters_the_labels_by_glob) {
