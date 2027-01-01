@@ -67,6 +67,7 @@ class FleetService {
   Response dag_response(const Request& rq);
   Response task_log(const Request& rq);
   Json runs_json();
+  Json builds_view();   // the model's builds, with what each release run says about itself
   Json run_dag(const Json& run, const std::string& abi, const std::string& focus, size_t max_nodes, bool with_built);
   std::shared_ptr<const std::map<std::string, std::set<std::string>>> graph_file(const std::string& path);
 

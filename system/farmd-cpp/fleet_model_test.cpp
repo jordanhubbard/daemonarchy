@@ -221,6 +221,24 @@ TEST(builds_from_labels_and_published_progress) {
   CHECK(m.publish_build("x", Json::object(), &err));   // old published builds are dropped at the next publish
 }
 
+TEST(tasks_alone_never_say_a_build_is_done) {
+  TM m;
+  Json caps = Json(Json::Obj{{"arch", Json("x86_64")}, {"farmd_version", Json("1.7.5")}});
+  m.on_snapshot("a", Json::object(), caps, Json::array(), Json::array(), g_now);
+  auto end = [&](int seq, const char* id, const char* build, const char* state) {
+    Json t = task_data(id, "bazel", Json(Json::Obj{{"build", Json(build)}}));
+    t["state"] = state;
+    m.on_event("a", "task.finished", env(seq, "task.finished", t));
+  };
+  end(1, "c1", "release-6be7275130c0", "cancelled");
+  end(2, "s1", "gate2-amd64-20261231-010722", "succeeded");
+  end(3, "m1", "mixed", "succeeded");
+  end(4, "m2", "mixed", "cancelled");
+  CHECK_EQ(m.build_json("release-6be7275130c0").get("state").str(), "cancelled");
+  CHECK_EQ(m.build_json("mixed").get("state").str(), "cancelled");
+  CHECK_EQ(m.build_json("gate2-amd64-20261231-010722").get("state").str(), "no tasks running");   // between two chunks, or over: not known
+}
+
 TEST(filters_redaction_and_bounds) {
   TM m;
   Json active = Json::array();

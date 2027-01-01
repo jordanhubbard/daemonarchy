@@ -107,6 +107,14 @@ TEST(credential_looking_arguments_are_redacted) {
   CHECK_EQ(redact_arg(std::string("https://user:") + "pw@example.org/repo.git", ""), std::string("https://***@example.org/repo.git"));
   CHECK_EQ(redact_arg(kFakePrefixed, ""), std::string("***"));
   CHECK_EQ(redact_arg("a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6", ""), std::string("***"));   // opaque hex
+  // a release run's id is not a secret, and what only resembles one still is
+  for (const char* id : {"gate2-amd64-20261231-010722", "build-7c713b5473e4-1394421", "world-aarch64-20261230-211657"}) {
+    CHECK_EQ(redact_arg(id, ""), std::string(id));
+    CHECK_EQ(redact_arg(std::string("build=") + id, ""), std::string("build=") + id);
+  }
+  CHECK_EQ(redact_arg("gate2-amd64-20261231-010722-a1b2c3d4", ""), std::string("***"));
+  CHECK_EQ(redact_arg(std::string("ghp_") + "aaaaaaaaaa-20261231-010722", ""), std::string("***"));
+  CHECK_EQ(redact_arg("gate2-amd64-20261231-010722", std::string("--tok") + "en"), std::string("***"));
   // ordinary build arguments pass
   CHECK_EQ(redact_arg("//system/farmd-cpp:all", ""), std::string("//system/farmd-cpp:all"));
   CHECK_EQ(redact_arg("--config=freebsd", ""), std::string("--config=freebsd"));

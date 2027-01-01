@@ -516,4 +516,25 @@ TEST(components_are_selected_by_expression_in_pages_and_builds_ask_before_a_larg
   CHECK(again.components("", 0, 10, false).get("ok").as_bool(false));
 }
 
+TEST(a_release_run_says_itself_whether_it_is_running) {
+  FakeNode n("amd64-a");
+  TmpDir d;
+  Fixture f;
+  f.progress_dir = d.path;
+  auto snapshot = [&](const char* id, const char* stage) {
+    std::ofstream(d.path + "/" + id + ".json") << "{\"schema\":\"daemonarchy-progress/1\",\"run_id\":\"" << id << "\",\"stage\":\"" << stage << "\",\"updated\":" << time(nullptr)
+                                               << ",\"manifests\":[{\"abi\":\"amd64\",\"name\":\"base\",\"targets\":5,\"built\":2},{\"abi\":\"amd64\",\"name\":\"desktop\",\"targets\":9,\"built\":4}]}";
+  };
+  snapshot("gate2-amd64-20261231-010722", "building");   // no driver publishes, and no task is in flight
+  snapshot("build-7c713b5473e4-1", "finished");
+  f.start({&n});
+  const Json builds = f.get("/api/builds").get("builds");
+  CHECK_EQ(builds.arr().size(), 1u);   // the finished one left nothing here
+  CHECK_EQ(builds.arr()[0].get("name").str(), "gate2-amd64-20261231-010722");
+  CHECK_EQ(builds.arr()[0].get("state").str(), "running");
+  CHECK_EQ(builds.arr()[0].get("abis").get("amd64").get("total").as_int(), 9);
+  snapshot("gate2-amd64-20261231-010722", "interrupted");
+  CHECK_EQ(f.get("/api/builds").get("builds").arr().size(), 0u);
+}
+
 TEST_MAIN()
