@@ -1,0 +1,24 @@
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_select_link")
+
+package(default_visibility = ["//visibility:public"])
+
+# Shared zero-dependency C++17 POSIX helpers for Daemonarchy programs.
+_COPTS = ["-std=c++17", "-Wall", "-Wextra"]
+_LINKOPTS, _LINK_INPUTS = cxx_select_link()
+
+cc_library(
+    name = "posix",
+    srcs = ["posix.cpp"],
+    hdrs = ["posix.hpp"],
+    copts = _COPTS,
+)
+
+cc_test(
+    name = "posix_test",
+    srcs = ["posix_test.cpp"],
+    copts = _COPTS,
+    deps = [":posix"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)

@@ -23,6 +23,7 @@
 #include "pkgs/sysutils/daemonarchy-pkg/dnix/hash.h"
 #include "pkgs/sysutils/daemonarchy-pkg/dnix/layout.h"
 #include "pkgs/sysutils/daemonarchy-trace/trace.h"
+#include "system/common/posix.hpp"
 #include "system/platform-boot/platform_boot.h"
 
 namespace dinst {
@@ -56,18 +57,11 @@ std::string read_file(const std::string &path) {
 
 void atomic_write(const std::string &path, const std::string &data, mode_t mode = 0644) {
   make_dirs(dirname_of(path));
-  std::string tmp = path + ".new-" + std::to_string(getpid());
-  int fd = open(tmp.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0600);
-  if (fd < 0) throw StepError("cannot write " + tmp + ": " + strerror(errno));
-  size_t off = 0;
-  while (off < data.size()) {
-    ssize_t n = write(fd, data.data() + off, data.size() - off);
-    if (n < 0) { if (errno == EINTR) continue; close(fd); unlink(tmp.c_str()); throw StepError("write " + tmp + ": " + strerror(errno)); }
-    off += (size_t)n;
-  }
-  fchmod(fd, mode);
-  close(fd);
-  if (rename(tmp.c_str(), path.c_str()) != 0) { unlink(tmp.c_str()); throw StepError("cannot rename " + tmp + ": " + strerror(errno)); }
+  dposix::WriteOptions opt;
+  opt.mode = mode;
+  opt.fsync_file = true;
+  std::string err;
+  if (!dposix::write_file_atomic(path, data, opt, &err)) throw StepError(err);
 }
 
 void copy_file(const std::string &from, const std::string &to) {

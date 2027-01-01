@@ -16,6 +16,7 @@
 #include "client.hpp"
 #include "farm.hpp"
 #include "fleet_job.hpp"
+#include "system/common/posix.hpp"
 
 namespace farmd {
 namespace {
@@ -39,9 +40,10 @@ bool read_file(const std::string& p, std::string* out) {
   return true;
 }
 bool write_atomic(const std::string& p, const std::string& body) {
-  std::string tmp = p + ".tmp";
-  { std::ofstream f(tmp, std::ios::binary | std::ios::trunc); if (!f) return false; f << body; if (!f) return false; }
-  return rename(tmp.c_str(), p.c_str()) == 0;
+  dposix::WriteOptions opt;
+  opt.mode = 0644;
+  opt.fsync_file = false;
+  return dposix::write_file_atomic(p, body, opt);
 }
 std::vector<std::string> list_json(const std::string& dir) {
   std::vector<std::string> v;

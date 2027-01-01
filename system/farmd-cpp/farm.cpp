@@ -22,6 +22,7 @@
 #include <regex>
 #include <sstream>
 
+#include "system/common/posix.hpp"
 #include "version.hpp"
 
 namespace farmd {
@@ -73,18 +74,10 @@ bool read_file(const std::string& path, std::string* out) {
 }
 
 bool write_atomic(const std::string& path, const std::string& data) {
-  std::string tmp = path + ".new";
-  int fd = open(tmp.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0600);
-  if (fd < 0) return false;
-  size_t off = 0;
-  while (off < data.size()) {
-    ssize_t n = write(fd, data.data() + off, data.size() - off);
-    if (n <= 0) { close(fd); return false; }
-    off += static_cast<size_t>(n);
-  }
-  fsync(fd);
-  close(fd);
-  return rename(tmp.c_str(), path.c_str()) == 0;
+  dposix::WriteOptions opt;
+  opt.mode = 0600;
+  opt.fsync_file = true;
+  return dposix::write_file_atomic(path, data, opt);
 }
 
 void remove_tree(const std::string& path) {  // never follows symlinks

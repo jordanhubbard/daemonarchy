@@ -16,6 +16,7 @@
 #include "json.hpp"
 #include "release_build.hpp"
 #include "sched.hpp"
+#include "system/common/posix.hpp"
 
 namespace farmd::components {
 
@@ -213,9 +214,7 @@ bool index(const std::string& repo, Json* out, std::string* err) {
   if (!build_index(repo, commit, out, err)) return false;
   if (clean) {
     exec_capture({"mkdir", "-p", dir});
-    const std::string tmp = path + "." + std::to_string(getpid());
-    std::ofstream(tmp, std::ios::binary) << out->dump();
-    rename(tmp.c_str(), path.c_str());
+    (void)dposix::write_file_atomic(path, out->dump());
   }
   return true;
 }

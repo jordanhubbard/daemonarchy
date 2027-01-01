@@ -10,6 +10,8 @@
 #include <fstream>
 #include <sstream>
 
+#include "system/common/posix.hpp"
+
 namespace dnet {
 
 std::string trim(const std::string &s) {
@@ -109,24 +111,11 @@ bool mkdirs(const std::string &path, unsigned mode) {
   return mkdir(path.c_str(), mode) == 0 || is_dir(path);
 }
 bool write_atomic(const std::string &path, const std::string &content, unsigned mode, bool durable) {
-  std::string tmp = path + ".new." + std::to_string((long)getpid());
-  int fd = open(tmp.c_str(), O_WRONLY | O_CREAT | O_TRUNC, mode);
-  if (fd < 0) return false;
-  size_t off = 0;
-  while (off < content.size()) {
-    ssize_t n = write(fd, content.data() + off, content.size() - off);
-    if (n <= 0) { close(fd); unlink(tmp.c_str()); return false; }
-    off += (size_t)n;
-  }
-  fchmod(fd, mode);
-  if (durable) fsync(fd);
-  close(fd);
-  if (rename(tmp.c_str(), path.c_str()) != 0) { unlink(tmp.c_str()); return false; }
-  if (!durable) return true;
-  size_t slash = path.find_last_of('/');
-  int dfd = open(slash == std::string::npos ? "." : (slash == 0 ? "/" : path.substr(0, slash)).c_str(), O_RDONLY);
-  if (dfd >= 0) { fsync(dfd); close(dfd); }
-  return true;
+  dposix::WriteOptions opt;
+  opt.mode = static_cast<mode_t>(mode);
+  opt.fsync_file = durable;
+  opt.fsync_dir = durable;
+  return dposix::write_file_atomic(path, content, opt);
 }
 
 std::map<std::string, std::string> parse_kv(const std::string &text) {

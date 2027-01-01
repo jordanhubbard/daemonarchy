@@ -9,6 +9,7 @@ cc_library(
     hdrs = ["rescue.h"],
     copts = ["-std=c++17", "-Wall", "-Wextra"],
     includes = ["."],
+    deps = ["//system/common:posix"],
 )
 
 # crypt(3) is in libcrypt on FreeBSD (linked by path); the program checks root's password itself because login(1) may be what is broken.

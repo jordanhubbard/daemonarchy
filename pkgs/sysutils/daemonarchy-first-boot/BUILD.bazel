@@ -22,7 +22,10 @@ cc_library(
     srcs = ["first_boot.cc"],
     hdrs = ["first_boot.h"],
     copts = ["-std=c++17", "-Wall", "-Wextra"],
-    deps = [":chime"],
+    deps = [
+        ":chime",
+        "//system/common:posix",
+    ],
 )
 
 cc_binary(

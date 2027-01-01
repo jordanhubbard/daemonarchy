@@ -16,7 +16,6 @@
 namespace bt {
 
 static std::string err() { return std::strerror(errno); }
-static std::string err_text() { return std::strerror(errno); }
 
 std::string read_file(const std::string &path) {
   int fd = open(path.c_str(), O_RDONLY | O_CLOEXEC);
@@ -230,73 +229,25 @@ std::string sorted_join(const std::set<std::string> &s) {
 
 }  // namespace bt
 
-#include <sys/wait.h>
-#include <poll.h>
-#include <signal.h>
-#include <chrono>
+#include "system/common/posix.hpp"
 
 namespace bt {
 
 static int spawn(const std::vector<std::string> &argv, const std::string &cwd, const std::string *input, std::string *out, std::string *err, int timeout_ms = -1) {
-  int po[2], pe[2], pi[2] = {-1, -1};
-  if (pipe(po) != 0 || pipe(pe) != 0) throw Fail("pipe: " + err_text());
-  if (input && pipe(pi) != 0) throw Fail("pipe: " + err_text());
-  pid_t pid = fork();
-  if (pid < 0) throw Fail("fork: " + err_text());
-  if (pid == 0) {
-    if (!cwd.empty() && chdir(cwd.c_str()) != 0) _exit(127);
-    if (input) { dup2(pi[0], 0); close(pi[0]); close(pi[1]); }
-    dup2(po[1], 1);
-    dup2(pe[1], 2);
-    close(po[0]); close(po[1]); close(pe[0]); close(pe[1]);
-    std::vector<char *> av;
-    for (const auto &s : argv) av.push_back(const_cast<char *>(s.c_str()));
-    av.push_back(nullptr);
-    execvp(av[0], av.data());
-    _exit(127);
-  }
-  close(po[1]); close(pe[1]);
-  // The input is written from the poll loop, not before it: a child that answers before it has read everything (xz, on a large file) would
-  // otherwise block on a full stdout pipe while this process blocks on the full stdin pipe.
-  size_t off = 0;
-  if (input) {
-    close(pi[0]);
-    fcntl(pi[1], F_SETFL, fcntl(pi[1], F_GETFL) | O_NONBLOCK);
-    if (input->empty()) { close(pi[1]); pi[1] = -1; }
-  }
-  struct pollfd fds[3] = {{po[0], POLLIN, 0}, {pe[0], POLLIN, 0}, {input && pi[1] >= 0 ? pi[1] : -1, POLLOUT, 0}};
-  int open_fds = 2;
-  char buf[1 << 16];
-  auto start = std::chrono::steady_clock::now();
-  bool timed_out = false;
-  signal(SIGPIPE, SIG_IGN);   // a child that exits without reading its input is an exit status, not a signal for us
-  while (open_fds > 0) {
-    int wait = -1;
-    if (timeout_ms >= 0) {
-      long left = timeout_ms - (long)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
-      if (left <= 0) { timed_out = true; kill(pid, SIGKILL); break; }
-      wait = (int)left;
-    }
-    int pr = poll(fds, 3, wait);
-    if (pr == 0) continue;
-    if (pr < 0) { if (errno == EINTR) continue; break; }
-    if (fds[2].fd >= 0 && (fds[2].revents & (POLLOUT | POLLERR | POLLHUP))) {
-      ssize_t n = write(fds[2].fd, input->data() + off, std::min<size_t>(input->size() - off, 1 << 16));
-      if (n > 0) off += (size_t)n;
-      if ((n < 0 && errno != EAGAIN && errno != EINTR) || off >= input->size()) { close(fds[2].fd); fds[2].fd = -1; }
-    }
-    for (int i = 0; i < 2; i++) {
-      if (fds[i].fd < 0 || !(fds[i].revents & (POLLIN | POLLHUP | POLLERR))) continue;
-      ssize_t n = read(fds[i].fd, buf, sizeof buf);
-      if (n > 0) (i == 0 ? out : err)->append(buf, (size_t)n);
-      else { close(fds[i].fd); fds[i].fd = -1; open_fds--; }
-    }
-  }
-  for (auto &f : fds) if (f.fd >= 0) close(f.fd);
-  int status = 0;
-  waitpid(pid, &status, 0);
-  if (timed_out) return 124;
-  return WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
+  dposix::ProcessOptions opt;
+  opt.stdin_data = input;
+  opt.inherit_stdin = (input == nullptr);
+  opt.stdout_mode = dposix::StreamMode::Capture;
+  opt.stderr_mode = dposix::StreamMode::Capture;
+  opt.cwd = cwd;
+  opt.timeout_ms = timeout_ms > 0 ? timeout_ms : 0;
+  opt.new_pgroup = true;
+  dposix::ProcessResult r = dposix::run_process(argv, opt);
+  if (r.spawn_failed) throw Fail(r.spawn_error);
+  out->append(r.out);
+  err->append(r.err);
+  if (r.timed_out) return 124;
+  return r.exit_code;
 }
 
 int run_capture(const std::vector<std::string> &argv, const std::string &cwd, std::string *out, std::string *err, int timeout_ms) {

@@ -16,6 +16,7 @@ cc_library(
     hdrs = ["dbg.h"],
     includes = ["."],
     copts = _COPTS,
+    deps = ["//system/common:posix"],
 )
 
 cc_binary(

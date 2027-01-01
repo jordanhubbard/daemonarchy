@@ -25,7 +25,10 @@ cc_library(
     ],
     includes = ["src"],
     copts = ["-std=c++17", "-Wall", "-Wextra"],
-    deps = ["//pkgs/sysutils/daemonarchy-tui:tui"],
+    deps = [
+        "//pkgs/sysutils/daemonarchy-tui:tui",
+        "//system/common:posix",
+    ],
 )
 
 cc_binary(

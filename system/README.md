@@ -5,6 +5,7 @@ them with `bazel build //system/<dir>/...` and test with `bazel test //system/<d
 
 | Directory | What it is |
 |---|---|
+| `common/` | Shared zero-dependency C++17 POSIX helpers (`write_file_atomic`, `run_process`, `shell_quote`). |
 | [`farmd-cpp/`](farmd-cpp/README.md) | `farmd`, the farm service; `farmctl`, its client; the `make` shim. |
 | `extensions/` | `daemonarchy-extensions` (bundles and installs extension packages), `daemonarchy-extension-verify`, and `install-views` (the tmux panes shown during installation: log, diagnostics, remote debug, shell). See [installer-extensions](../docs/installer-extensions.md). |
 | `installer-ui/` | The installer's terminal UI: progress model, dashboard, activity, sound, `charm`, full screen view. |
