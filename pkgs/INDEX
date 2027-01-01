@@ -1814,7 +1814,6 @@ sysutils/i2c	//pkgs/sysutils/i2c	freebsd-src:usr.sbin/i2c	src:usr.sbin/i2c		base
 sysutils/imgact_binmisc	//pkgs/sysutils/imgact_binmisc	daemonarchy:pkgs/sysutils/imgact_binmisc			kernel service, no hardware (regrouped from pkgs/drivers/imgact_binmisc, 2026-12-23)
 sysutils/include	//pkgs/sysutils/include	freebsd-src:include	src:include		base utilities not otherwise placed (services, hardware, accounting, init): ports sysutils is the closest category
 sysutils/init	//pkgs/sysutils/init	freebsd-src:sbin/init	src:sbin/init		base utilities not otherwise placed (services, hardware, accounting, init): ports sysutils is the closest category
-sysutils/install-trace-sampler	//pkgs/sysutils/install-trace-sampler	daemonarchy:pkgs/sysutils/install-trace-sampler			
 sysutils/iostat	//pkgs/sysutils/iostat	freebsd-src:usr.sbin/iostat	src:usr.sbin/iostat		base utilities not otherwise placed (services, hardware, accounting, init): ports sysutils is the closest category
 sysutils/iovctl	//pkgs/sysutils/iovctl	freebsd-src:usr.sbin/iovctl	src:usr.sbin/iovctl		base utilities not otherwise placed (services, hardware, accounting, init): ports sysutils is the closest category
 sysutils/ipcrm	//pkgs/sysutils/ipcrm	freebsd-src:usr.bin/ipcrm	src:usr.bin/ipcrm		base utilities not otherwise placed (services, hardware, accounting, init): ports sysutils is the closest category

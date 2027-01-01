@@ -18,11 +18,11 @@
 #include <string>
 #include <vector>
 
-#include "json.hpp"
+#include "system/farmd-cpp/json.hpp"
 
 namespace daeext {
 
-using davisual_util::Json;
+using farmd::Json;
 
 extern const char* const INDEX_SCHEMA;  // daemonarchy/extension-index@1
 extern const char* const INDEX_NAME;    // extensions-index.json.xz

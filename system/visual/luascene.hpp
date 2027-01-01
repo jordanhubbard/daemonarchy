@@ -12,7 +12,7 @@
 #include <vector>
 
 #include "davisual.hpp"
-#include "json.hpp"
+#include "system/farmd-cpp/json.hpp"
 
 struct lua_State;
 
@@ -52,8 +52,8 @@ class LuaScene : public Scene {
   // Windows (rich scenes, window capability): the scene asks through ctx.windows; the host takes the requests, performs them
   // and answers with events. Hooks: on_window_event(self, event, ctx), window_actions(self, wid, actions, ctx),
   // draw_window(self, canvas, wid, ctx). `canvas` is sized to the window.
-  std::vector<davisual_util::Json> take_window_ops();
-  void window_events(const std::vector<davisual_util::Json>& events, Context& ctx);
+  std::vector<farmd::Json> take_window_ops();
+  void window_events(const std::vector<farmd::Json>& events, Context& ctx);
   void window_input(int wid, const std::vector<std::string>& actions, Context& ctx);
   bool draw_window(Canvas& canvas, int wid, Context& ctx);
 

@@ -10,7 +10,7 @@ cc_library(
     srcs = ["audit.cpp"],
     hdrs = ["audit.hpp"],
     copts = ["-std=c++17", "-Wall", "-Wextra"],
-    deps = ["//system/farmd-cpp:farmd_core"],
+    deps = ["//system/farmd-cpp:json"],
 )
 
 cc_binary(

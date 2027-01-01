@@ -1,8 +1,7 @@
 load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
-load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_select_link")
 
-_LINKOPTS = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []})
-_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []})
+_LINKOPTS, _LINK_INPUTS = cxx_select_link()
 
 # The installer medium's acceptance test (docs/roadmap/installer-media.md): the real interactive installer under QEMU/OVMF with a fake Windows disk.
 # It needs QEMU, OVMF, sgdisk, mtools, mkntfs and clang with lld-link on the host and takes about an hour, so it is manual and never part of //...:

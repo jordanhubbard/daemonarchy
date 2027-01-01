@@ -529,12 +529,19 @@ static long long max_pool_seq(const std::string& ledger_path, const std::string&
 
 int command(Env& env, const std::string& sub, const std::vector<std::string>& args) {
   if (sub == "--help" || sub == "-h" || sub == "help") { fputs(kHelp, stdout); return 0; }
+  static const std::set<std::string> kValueFlags = {
+      "max-restarts", "config", "commit", "manifest", "gate", "targets", "only", "abis", "chunk", "retries", "resume",
+      "report", "graph-from", "why", "sample", "poll", "progress-interval", "repo", "tree", "label", "progress-dir",
+      "component", "fleet-url", "fleet-token-file", "pool-home", "pool-overcommit", "pool-claim-ttl", "pool-lease-ttl"};
+  static const std::set<std::string> kBoolFlags = {
+      "supervise", "allow-dirty", "no-graph", "list-graph", "verify-graph", "abi-graph", "no-gc", "fail-fast",
+      "keep-going", "json", "list", "no-sync", "no-background-everything", "no-progress", "detach", "write", "pool",
+      "verbose", "json-events", "help", "h"};
   ParsedArgs a;
   std::string err;
   std::vector<std::string> argv = args;
   for (auto& x : argv) if (x == "-v") x = "--verbose";
-  if (!parse_args(argv, {"max-restarts", "config", "commit", "manifest", "gate", "targets", "only", "abis", "chunk", "retries", "resume", "report", "graph-from", "why", "sample", "poll", "progress-interval", "repo", "tree", "label", "progress-dir", "component", "fleet-url", "fleet-token-file", "pool-home", "pool-overcommit", "pool-claim-ttl", "pool-lease-ttl"},
-                  {"supervise", "allow-dirty", "no-graph", "list-graph", "verify-graph", "abi-graph", "no-gc", "fail-fast", "keep-going", "json", "list", "no-sync", "no-background-everything", "no-progress", "detach", "write", "pool", "verbose", "json-events", "help", "h"}, false, &a, &err)) {
+  if (!parse_args(argv, kValueFlags, kBoolFlags, false, &a, &err)) {
     fprintf(stderr, "farmctl: %s\n%s", err.c_str(), kHelp);
     return kUsage;
   }
@@ -616,7 +623,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     for (const auto& kv : a.opt) {
       static const std::set<std::string> skip = {"detach", "commit", "repo", "config", "report", "help", "h"};
       if (skip.count(kv.first)) continue;
-      for (const auto& v : kv.second) cmd += " --" + kv.first + (v == "1" && (kv.first == "allow-dirty" || kv.first == "fail-fast" || kv.first == "no-sync" || kv.first == "no-background-everything" || kv.first == "json" || kv.first == "list" || kv.first == "keep-going") ? "" : " " + sh_quote(v));
+      for (const auto& v : kv.second) cmd += " --" + kv.first + (kBoolFlags.count(kv.first) ? "" : " " + sh_quote(v));
     }
     std::string report = a.has("report") ? a.get("report") : "$HOME/.local/state/farmctl/build-" + sub + "-" + commit.substr(0, 12) + ".json";
     std::string script = "mkdir -p $HOME/.local/state/farmctl && exec " + cmd + " --report " + (a.has("report") ? sh_quote(report) : report);

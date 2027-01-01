@@ -1,10 +1,9 @@
 load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
-load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_select_link")
 
 package(default_visibility = ["//visibility:public"])
 
-_LINKOPTS = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []})
-_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []})
+_LINKOPTS, _LINK_INPUTS = cxx_select_link()
 
 # Daemonarchy's own terminal screens (logo, step title, menu, text and password fields, Yes/No, messages) for the installer, daemonarchy-net and the live
 # session. Plain ANSI/vt100 on the console or a serial line; no curses, no bsddialog. On a terminal that can show it (a tty with colour and Unicode) the logo

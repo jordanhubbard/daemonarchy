@@ -1,21 +1,19 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
-load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+load("//pkgs/toolchain/libc++:cxx.bzl", "LIBARCHIVE_SHARED", "cxx_select_link")
 
 package(default_visibility = ["//visibility:public"])
 
 # Raspberry Pi first-stage firmware staging and installer handoff (the C++ port of platform-boot.py). The pinned release ZIP
 # is read with libarchive: the tree's libarchive on FreeBSD (linked by path), the host's elsewhere.
 COPTS = ["-std=c++17", "-Wall", "-Wextra"]
-_ARCHIVE = ["//pkgs/devel/libarchive:libarchive.so.7"]
-_LINKOPTS = select({"@platforms//os:freebsd": cxx_link(_ARCHIVE)[0], "//conditions:default": ["-larchive"]})
-_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link(_ARCHIVE)[1], "//conditions:default": []})
+_LINKOPTS, _LINK_INPUTS = cxx_select_link(LIBARCHIVE_SHARED, default_linkopts = ["-larchive"])
 
 cc_library(
     name = "platform_boot",
     srcs = ["platform_boot.cc"],
     hdrs = ["platform_boot.h"],
     copts = COPTS,
-    deps = ["//system/visual:plugin_runtime"],
+    deps = ["//system/farmd-cpp:sha256"],
 )
 
 # Installed as platform-boot beside install in the installer's libexec directory.

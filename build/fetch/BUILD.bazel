@@ -1,5 +1,5 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
-load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_select_link")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -25,8 +25,7 @@ filegroup(
 # source_ref.bzl compiles the same sources with the host c++ at fetch time (a repository rule cannot use a cc_binary); this target is for
 # tests and for `bazel run //build/fetch:srcref -- import ...`.
 # On FreeBSD the C++ runtime is linked by path (the hermetic toolchain is -nostdlib), as for //tools/mkviews; elsewhere the host toolchain does it.
-_LINKOPTS = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []})
-_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []})
+_LINKOPTS, _LINK_INPUTS = cxx_select_link()
 
 cc_library(
     name = "srcref_lib",

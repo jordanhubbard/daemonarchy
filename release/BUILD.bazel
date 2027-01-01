@@ -1,13 +1,12 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
-load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_select_link")
 load("//build/nix/world:install.bzl", "nix_install")
 load(":arm64.bzl", "arm64_system")
 load(":media.bzl", "installer_image")
 
 package(default_visibility = ["//visibility:public"])
 
-_LINKOPTS = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": ["-lpthread"]})
-_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []})
+_LINKOPTS, _LINK_INPUTS = cxx_select_link(default_linkopts = ["-lpthread"])
 
 # The installer medium's file system as an mtree specification (docs/roadmap/installer-media.md).
 cc_library(

@@ -1,6 +1,6 @@
 load("@rules_cc//cc:defs.bzl", "cc_test")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
-load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_select_link")
 load("//build/dist:defs.bzl", "dist_set")
 load("//build/closure:lua_test.bzl", "lua_test")
 load("//build/nix:defs.bzl", "nix_pkg", "nix_system_index")
@@ -304,8 +304,8 @@ cc_test(
         "//:components/verified-boot/component.md",
     ],
     deps = ["//build/tools:testing"],
-    linkopts = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []}),
-    additional_linker_inputs = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []}),
+    linkopts = cxx_select_link()[0],
+    additional_linker_inputs = cxx_select_link()[1],
 )
 
 # DIST-001 (NAR writer, FastCDC chunker, chunk store, pack), mkindex and the manifest-to-set tool are tested by //build/tools:disttool_test;

@@ -14,13 +14,13 @@
 #include <vector>
 
 #include "bundle.hpp"
-#include "sha256.hpp"
+#include "system/farmd-cpp/sha256.hpp"
 
 using namespace daeext;
 
 static long size_of(const std::string& p) { struct stat st; return stat(p.c_str(), &st) == 0 ? static_cast<long>(st.st_size) : -1; }
 static bool exists(const std::string& p) { struct stat st; return stat(p.c_str(), &st) == 0; }
-static std::string digest(const std::string& p) { bool ok = false; return davisual_util::sha256_file_hex(p, &ok); }
+static std::string digest(const std::string& p) { bool ok = false; return farmd::sha256_file_hex(p, &ok); }
 
 struct Opts { std::vector<std::string> src; std::string out, feed, arch, generated, key, pubkey, dir; };
 

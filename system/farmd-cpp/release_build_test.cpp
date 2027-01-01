@@ -738,4 +738,22 @@ TEST(failed_labels_and_the_cache_hit_rate_are_read_from_logs_and_metrics) {
   CHECK(rel::cache_hit_rate("", "") < 0);
 }
 
+TEST(detach_forwards_all_boolean_flags_without_bogus_values) {
+  Rig g;
+  CHECK_EQ(g.go("world", "--detach --abi-graph --no-progress --pool --allow-dirty --fail-fast --keep-going --json --list --no-background-everything --verbose --json-events --chunk 4 --retries 2"), 0);
+  CHECK_EQ(g.env.tasks.size(), size_t(1));
+  const std::string& script = g.env.tasks.begin()->second.script;
+  // Every boolean flag must be forwarded bare (never "--flag '1'" or "--flag 1").
+  for (const char* flag : {"no-graph", "abi-graph", "no-gc", "no-progress", "pool", "allow-dirty", "fail-fast", "keep-going", "json", "list", "no-sync", "no-background-everything", "verbose", "json-events"}) {
+    std::string bare = std::string(" --") + flag;
+    CHECK(script.find(bare) != std::string::npos);
+    CHECK(script.find(bare + " 1") == std::string::npos);
+    CHECK(script.find(bare + " '1'") == std::string::npos);
+  }
+  // Value flags keep their values, and --detach itself is not forwarded.
+  CHECK(script.find(" --chunk 4") != std::string::npos || script.find(" --chunk '4'") != std::string::npos);
+  CHECK(script.find(" --retries 2") != std::string::npos || script.find(" --retries '2'") != std::string::npos);
+  CHECK(script.find(" --detach") == std::string::npos);
+}
+
 TEST_MAIN()

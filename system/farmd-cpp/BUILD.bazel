@@ -1,4 +1,5 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+load("//pkgs/toolchain/libc++:cxx.bzl", "OPENSSL_SHARED", "cxx_select_link")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -6,17 +7,91 @@ package(default_visibility = ["//visibility:public"])
 
 COPTS = ["-std=c++17", "-Wall", "-Wextra"]
 
+_TLS_LINKOPTS, _TLS_LINK_INPUTS = cxx_select_link(OPENSSL_SHARED, default_linkopts = ["-lpthread"])
+
 # Files that the farmd package (//pkgs/core/farmd) and the setup script install.
 exports_files(glob(["etc/**", "man/*"]))
+
+# Standalone permissive JSON parser/serializer (zero dependencies).
+cc_library(
+    name = "json",
+    srcs = ["json.cpp"],
+    hdrs = ["json.hpp"],
+    copts = COPTS,
+)
+
+# Standalone SHA-256 and HMAC-SHA-256 (zero dependencies).
+cc_library(
+    name = "sha256",
+    srcs = ["sha256.cpp"],
+    hdrs = ["sha256.hpp"],
+    copts = COPTS,
+)
+
+cc_library(
+    name = "tls_headers",
+    textual_hdrs = select({
+        "@platforms//os:freebsd": ["//pkgs/security/openssl-src:public_hdrs"],
+        "//conditions:default": [],
+    }),
+)
+
+# Optional TLS (tls.hpp). On FreeBSD it compiles against the in-tree OpenSSL headers and links shared
+# libssl.so.35 / libcrypto.so.35 via OPENSSL_SHARED on binary/test targets; elsewhere it links system OpenSSL.
+cc_library(
+    name = "tls",
+    srcs = ["tls.cpp"],
+    hdrs = ["tls.hpp"],
+    copts = COPTS + ["-DFARMD_TLS"] + select({
+        "@platforms//os:freebsd": ["-Ipkgs/security/openssl-src/include"],
+        "//conditions:default": [],
+    }),
+    deps = [":tls_headers"],
+    linkopts = select({
+        "@platforms//os:freebsd": [],
+        "//conditions:default": ["-lssl", "-lcrypto"],
+    }),
+)
+
+cc_library(
+    name = "http",
+    srcs = ["http.cpp"],
+    hdrs = ["http.hpp"],
+    copts = COPTS,
+    deps = [":tls"],
+)
+
+# Thin farmd client library (FarmClient, attach_task, run_job, attach_job, default_local_endpoint):
+# no Lua, no zlib, no server/driver/fleet code.
+cc_library(
+    name = "client",
+    srcs = ["client.cpp"],
+    hdrs = ["client.hpp"],
+    copts = COPTS,
+    deps = [":http", ":json"],
+)
+
+# Cache relay/serve/proxy + S3 client (used by :farmcache and :farmd_core): no Lua, no zlib, no server.
+cc_library(
+    name = "cache_tools",
+    srcs = [
+        "cache_tools.cpp",
+        "s3.cpp",
+    ],
+    hdrs = [
+        "cache_tools.hpp",
+        "s3.hpp",
+    ],
+    copts = COPTS,
+    deps = [":http", ":json", ":sha256"],
+)
 
 cc_library(
     name = "farmd_core",
     srcs = [
         "api.cpp",
         "auth.cpp",
-        "cache_tools.cpp",
         "build_supervisor.cpp",
-        "client.cpp",
         "job_client.cpp",
         "config.cpp",
         "config_file.cpp",
@@ -61,18 +136,14 @@ cc_library(
         "fleet_job.cpp",
         "fleet_ops.cpp",
         "fleet_runner.cpp",
-        "http.cpp",
-        "json.cpp",
         "mdns.cpp",
         "mesh.cpp",
         "resources.cpp",
         "runner.cpp",
-        "s3.cpp",
         "safe_reboot.cpp",
         "pool.cpp",
         "pool_gate.cpp",
         "scheduler.cpp",
-        "sha256.cpp",
         "task.cpp",
         "ui.cpp",
         "update.cpp",
@@ -80,9 +151,7 @@ cc_library(
     hdrs = [
         "api.hpp",
         "auth.hpp",
-        "cache_tools.hpp",
         "build_supervisor.hpp",
-        "client.hpp",
         "job_client.hpp",
         "config.hpp",
         "config_file.hpp",
@@ -110,19 +179,15 @@ cc_library(
         "fleet_job.hpp",
         "fleet_ops.hpp",
         "fleet_runner.hpp",
-        "http.hpp",
-        "json.hpp",
         "mdns.hpp",
         "checkpoint.hpp",
         "mesh.hpp",
-        "s3.hpp",
         "resources.hpp",
         "runner.hpp",
         "safe_reboot.hpp",
         "pool.hpp",
         "pool_gate.hpp",
         "scheduler.hpp",
-        "sha256.hpp",
         "task.hpp",
         "util_window.hpp",
         "ui.hpp",
@@ -131,37 +196,22 @@ cc_library(
     ],
     copts = COPTS,
     # zlib (srcsync.cpp: the gzip of the shards): the in-tree libz on FreeBSD, the system one elsewhere (development builds).
-    deps = ["//pkgs/lang/lua:lua54_a", "//pkgs/lang/lua:lua54_hdrs", ":tls"] + select({
+    deps = [
+        ":cache_tools",
+        ":client",
+        ":http",
+        ":json",
+        ":sha256",
+        ":tls",
+        "//pkgs/lang/lua:lua54_a",
+        "//pkgs/lang/lua:lua54_hdrs",
+    ] + select({
         "@platforms//os:freebsd": ["//pkgs/devel/libz:z"],
-        "//conditions:default": [],
-    }),
-    linkopts = ["-lpthread"] + select({
-        "@platforms//os:freebsd": ["-lc++", "-lm"],
-        "//conditions:default": ["-lm", "-ldl", "-lz"],
-    }),
-)
-
-# Optional TLS (tls.hpp). On FreeBSD it links the in-tree OpenSSL, the libraries //pkgs/security/openssl:root stages (the
-# static archives and public headers go in srcs: the archive rules provide files, not CcInfo); elsewhere, which builds
-# farmd for development only, the system OpenSSL.
-cc_library(
-    name = "tls",
-    srcs = ["tls.cpp"] + select({
-        "@platforms//os:freebsd": [
-            "//pkgs/security/libssl:libssl_a",
-            "//pkgs/security/libcrypto:libcrypto_a",
-            "//pkgs/security/openssl-src:public_hdrs",
-        ],
-        "//conditions:default": [],
-    }),
-    hdrs = ["tls.hpp"],
-    copts = COPTS + ["-DFARMD_TLS"] + select({
-        "@platforms//os:freebsd": ["-Ipkgs/security/openssl-src/include"],
         "//conditions:default": [],
     }),
     linkopts = select({
         "@platforms//os:freebsd": [],
-        "//conditions:default": ["-lssl", "-lcrypto"],
+        "//conditions:default": ["-lpthread", "-lm", "-ldl", "-lz"],
     }),
 )
 
@@ -170,6 +220,8 @@ cc_binary(
     srcs = ["main.cpp"],
     copts = COPTS,
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 # The thin make shim (docs/roadmap/local-jobs-through-farmd.md): installed as /usr/bin/make, it submits a Bazel job to the host's farmd.
@@ -177,7 +229,9 @@ cc_binary(
     name = "make",
     srcs = ["make_shim.cpp"],
     copts = COPTS,
-    deps = [":farmd_core"],
+    deps = [":client"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 # The cache tools alone (relay, serve [--upstream], proxy): a cloud runner without a toolchain compiles this with the base c++.
@@ -185,7 +239,9 @@ cc_binary(
     name = "farmcache",
     srcs = ["farmcache.cpp"],
     copts = COPTS,
-    deps = [":farmd_core"],
+    deps = [":cache_tools"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 # The fleet web service (docs/fleet-ui-and-metrics.md): follows the registry and every node's event stream.
@@ -194,6 +250,8 @@ cc_binary(
     srcs = ["fleet_service_main.cpp"],
     copts = COPTS,
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_binary(
@@ -201,6 +259,8 @@ cc_binary(
     srcs = ["farmctl.cpp"],
     copts = COPTS,
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -208,6 +268,8 @@ cc_test(
     srcs = ["build_supervisor_test.cpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -216,6 +278,8 @@ cc_test(
     copts = COPTS,
     size = "medium",
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -223,6 +287,8 @@ cc_test(
     srcs = ["pool_fanout_test.cpp", "farm_fake_env.hpp", "testing.hpp"],
     copts = COPTS,
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -230,6 +296,8 @@ cc_test(
     srcs = ["scheduler_test.cpp", "testing.hpp"],
     copts = COPTS,
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -238,6 +306,8 @@ cc_test(
     copts = COPTS,
     data = ["//build/rules:steps.sh"],
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -246,6 +316,8 @@ cc_test(
     copts = COPTS,
     size = "medium",
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -254,6 +326,8 @@ cc_test(
     copts = COPTS,
     size = "medium",
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -261,6 +335,8 @@ cc_test(
     srcs = ["events_test.cpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -272,6 +348,8 @@ cc_test(
     # Real processes and loopback sockets.
     tags = ["no-sandbox"],
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -282,6 +360,8 @@ cc_test(
     size = "medium",
     tags = ["no-sandbox"],
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -289,6 +369,8 @@ cc_test(
     srcs = ["config_file_test.cpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -296,6 +378,8 @@ cc_test(
     srcs = ["ui_test.cpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -305,6 +389,8 @@ cc_test(
     size = "medium",
     tags = ["no-sandbox"],
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -314,6 +400,8 @@ cc_test(
     size = "medium",
     tags = ["no-sandbox"],
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -324,6 +412,8 @@ cc_test(
     size = "medium",
     tags = ["no-sandbox"],
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -334,6 +424,8 @@ cc_test(
     size = "medium",
     tags = ["no-sandbox"],
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -344,6 +436,8 @@ cc_test(
     size = "medium",
     tags = ["no-sandbox"],
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -353,6 +447,8 @@ cc_test(
     data = glob(["etc/kinds.d/*.json"]),
     size = "medium",
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -361,6 +457,8 @@ cc_test(
     copts = COPTS,
     size = "medium",
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -371,6 +469,8 @@ cc_test(
     size = "medium",
     tags = ["no-sandbox"],
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -379,6 +479,8 @@ cc_test(
     copts = COPTS,
     size = "medium",
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -387,6 +489,8 @@ cc_test(
     copts = COPTS,
     size = "medium",
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -395,6 +499,8 @@ cc_test(
     copts = COPTS,
     size = "medium",
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -405,6 +511,8 @@ cc_test(
     env = {"FARMCTL": "$(rootpath :farmctl)"},
     size = "medium",
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -415,6 +523,8 @@ cc_test(
     size = "medium",
     tags = ["no-sandbox"],
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -425,6 +535,8 @@ cc_test(
     size = "medium",
     tags = ["no-sandbox"],
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -435,6 +547,8 @@ cc_test(
     size = "medium",
     tags = ["no-sandbox"],
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -445,6 +559,8 @@ cc_test(
     size = "medium",
     tags = ["no-sandbox"],
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -455,6 +571,8 @@ cc_test(
     size = "medium",
     tags = ["no-sandbox"],
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 # The build farm drivers (farmctl farm, fanout, scrape) against a scripted farm: no process, no socket.
@@ -463,6 +581,8 @@ cc_test(
     srcs = ["fanout_test.cpp", "farm_fake_env.hpp", "testing.hpp"],
     copts = COPTS,
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -471,6 +591,8 @@ cc_test(
     copts = COPTS,
     data = ["//:fleet/farm.example.json"],
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 # Cuts real commits into shards and assembles them: real git, tar, gzip and sha256sum, so no sandbox.
@@ -481,6 +603,8 @@ cc_test(
     size = "medium",
     tags = ["no-sandbox"],
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -489,6 +613,8 @@ cc_test(
     copts = COPTS,
     data = ["//profiles:manifests"],
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -496,6 +622,8 @@ cc_test(
     srcs = ["release_ledger_test.cpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -503,6 +631,8 @@ cc_test(
     srcs = ["release_dag_test.cpp", "testing.hpp"],
     copts = COPTS,
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -510,6 +640,8 @@ cc_test(
     srcs = ["release_verify_test.cpp", "testing.hpp"],
     copts = COPTS,
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -517,6 +649,8 @@ cc_test(
     srcs = ["sched_test.cpp", "testing.hpp"],
     copts = COPTS,
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -524,6 +658,8 @@ cc_test(
     srcs = ["farm_reap_test.cpp", "farm_fake_env.hpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -531,6 +667,8 @@ cc_test(
     srcs = ["farm_gc_test.cpp", "farm_fake_env.hpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -539,6 +677,8 @@ cc_test(
     copts = COPTS,
     size = "medium",
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 # Real processes, a real farmd on loopback and a real git repository.
@@ -549,6 +689,8 @@ cc_test(
     size = "medium",
     tags = ["no-sandbox"],
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -560,6 +702,8 @@ cc_test(
     # Runs a fake ssh through sh and tar, which the sandbox times out on.
     tags = ["no-sandbox"],
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -569,6 +713,8 @@ cc_test(
     size = "medium",
     tags = ["no-sandbox"],
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -579,6 +725,8 @@ cc_test(
     size = "medium",
     tags = ["no-sandbox"],
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -588,6 +736,8 @@ cc_test(
     size = "medium",
     tags = ["no-sandbox"],
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -595,6 +745,8 @@ cc_test(
     srcs = ["release_progress_test.cpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -605,6 +757,8 @@ cc_test(
     # A real child process and the real clock.
     tags = ["no-sandbox"],
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -616,6 +770,8 @@ cc_test(
     # A real farmd under the supervisor, on loopback.
     tags = ["no-sandbox"],
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -623,6 +779,8 @@ cc_test(
     srcs = ["fleet_model_test.cpp", "testing.hpp"],
     copts = COPTS,
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -631,6 +789,8 @@ cc_test(
     copts = COPTS,
     size = "small",
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -639,6 +799,8 @@ cc_test(
     copts = COPTS,
     size = "small",
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )
 
 cc_test(
@@ -648,4 +810,6 @@ cc_test(
     size = "medium",
     tags = ["no-sandbox"],
     deps = [":farmd_core"],
+    linkopts = _TLS_LINKOPTS,
+    additional_linker_inputs = _TLS_LINK_INPUTS,
 )

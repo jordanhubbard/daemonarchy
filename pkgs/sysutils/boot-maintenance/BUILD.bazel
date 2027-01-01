@@ -1,20 +1,18 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
-load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+load("//pkgs/toolchain/libc++:cxx.bzl", "LIBARCHIVE_SHARED", "cxx_select_link")
 
 # libarchive reads the signed bundle (tar.xz): the tree's libarchive on FreeBSD (linked by path), the host's elsewhere.
-_ARCHIVE = ["//pkgs/devel/libarchive:libarchive.so.7"]
-_LINKOPTS = select({"@platforms//os:freebsd": cxx_link(_ARCHIVE)[0], "//conditions:default": ["-larchive"]})
-_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link(_ARCHIVE)[1], "//conditions:default": []})
+_LINKOPTS, _LINK_INPUTS = cxx_select_link(LIBARCHIVE_SHARED, default_linkopts = ["-larchive"])
 
 cc_library(
     name = "maint",
     srcs = ["maint.cc"],
     hdrs = ["maint.h"],
     copts = ["-std=c++20", "-Wall"],
-    # SHA-256 and strict JSON from dnix; the Apple firmware stage check from the importer library.
+    # SHA-256 and strict JSON from dnix_json (no zstd/TLS); the Apple firmware stage check from the importer library.
     deps = [
         "//pkgs/sysutils/apple-firmware:applefw",
-        "//pkgs/sysutils/daemonarchy-pkg/dnix:dnix",
+        "//pkgs/sysutils/daemonarchy-pkg/dnix:dnix_json",
     ],
 )
 
@@ -36,5 +34,5 @@ cc_test(
     copts = ["-std=c++20", "-Wall"],
     linkopts = _LINKOPTS,
     additional_linker_inputs = _LINK_INPUTS,
-    deps = [":maint", "//pkgs/sysutils/daemonarchy-pkg/dnix:dnix"],
+    deps = [":maint", "//pkgs/sysutils/daemonarchy-pkg/dnix:dnix_json"],
 )

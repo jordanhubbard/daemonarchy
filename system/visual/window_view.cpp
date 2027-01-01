@@ -14,10 +14,10 @@
 #include <string>
 
 #include "davisual.hpp"
-#include "json.hpp"
+#include "system/farmd-cpp/json.hpp"
 
 using namespace davisual;
-using davisual_util::Json;
+using farmd::Json;
 
 static void draw(Screen& screen, const Json& rows, int width, int height) {
   Canvas canvas = screen.canvas(width, height);

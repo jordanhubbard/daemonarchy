@@ -1,11 +1,26 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
-load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+load("//pkgs/toolchain/libc++:cxx.bzl", "OPENSSL_SHARED", "cxx_select_link")
 
 package(default_visibility = ["//visibility:public"])
 
+_CXX_LINKOPTS, _CXX_LINK_INPUTS = cxx_select_link()
+_ENGINE_LINKOPTS, _ENGINE_LINK_INPUTS = cxx_select_link(
+    OPENSSL_SHARED + ["//pkgs/devel/libarchive:libarchive.so.7"],
+    default_linkopts = ["-lpthread", "-larchive"],
+)
+_PROBE_LINKOPTS, _PROBE_LINK_INPUTS = cxx_select_link(OPENSSL_SHARED, default_linkopts = ["-lssl", "-lcrypto", "-lpthread"])
+
+cc_library(
+    name = "tls_headers",
+    textual_hdrs = select({
+        "@platforms//os:freebsd": ["//pkgs/security/openssl-src:public_hdrs"],
+        "//conditions:default": [],
+    }),
+)
+
 # daemonarchy-trace: the installation trace (microsecond JSON lines with fixed labels and counters) that the installer engine writes, the sampler
 # that adds net, disk and cpu counters and device events to it, and the diagnostics files the installed system keeps (1.6.x install-trace,
-# install-trace-sampler, install-diagnostics). C++17, POSIX only.
+# install-trace-sampler, install-diagnostics). :trace stays POSIX-only; the CLI binary links OpenSSL for HTTPS probe timing (docs/install-trace.md).
 cc_library(
     name = "trace",
     srcs = ["trace.cc"],
@@ -17,10 +32,13 @@ cc_library(
 cc_binary(
     name = "daemonarchy-trace",
     srcs = ["sampler.cc"],
-    copts = ["-std=c++17", "-Wall", "-Wextra"],
-    deps = [":trace"],
-    linkopts = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []}),
-    additional_linker_inputs = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []}),
+    copts = ["-std=c++17", "-Wall", "-Wextra", "-DDTRACE_TLS"] + select({
+        "@platforms//os:freebsd": ["-Ipkgs/security/openssl-src/include"],
+        "//conditions:default": [],
+    }),
+    deps = [":trace", ":tls_headers"],
+    linkopts = _PROBE_LINKOPTS,
+    additional_linker_inputs = _PROBE_LINK_INPUTS,
 )
 
 cc_test(
@@ -28,8 +46,8 @@ cc_test(
     srcs = ["trace_test.cc"],
     copts = ["-std=c++17", "-Wall", "-Wextra"],
     deps = [":trace"],
-    linkopts = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []}),
-    additional_linker_inputs = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []}),
+    linkopts = _CXX_LINKOPTS,
+    additional_linker_inputs = _CXX_LINK_INPUTS,
 )
 
 # The engine's trace hook (apply.cc), over a small plan with stubbed commands.
@@ -38,16 +56,6 @@ cc_test(
     srcs = ["engine_trace_test.cc"],
     copts = ["-std=c++20", "-Wall"],
     deps = ["//pkgs/sysutils/daemonarchy-install:engine"],
-    linkopts = select({"@platforms//os:freebsd": cxx_link([
-        "//pkgs/security/libssl:libssl.so.35",
-        "//pkgs/security/libcrypto:libcrypto.so.35",
-        "//pkgs/libc/libthr:libthr.so.3",
-        "//pkgs/devel/libarchive:libarchive.so.7",
-    ])[0], "//conditions:default": ["-lpthread", "-larchive"]}),
-    additional_linker_inputs = select({"@platforms//os:freebsd": cxx_link([
-        "//pkgs/security/libssl:libssl.so.35",
-        "//pkgs/security/libcrypto:libcrypto.so.35",
-        "//pkgs/libc/libthr:libthr.so.3",
-        "//pkgs/devel/libarchive:libarchive.so.7",
-    ])[1], "//conditions:default": []}),
+    linkopts = _ENGINE_LINKOPTS,
+    additional_linker_inputs = _ENGINE_LINK_INPUTS,
 )

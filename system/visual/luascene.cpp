@@ -91,7 +91,7 @@ struct LuaScene::Impl {
   int ops = 0;
   std::string last_error;
   bool oom = false;
-  std::vector<davisual_util::Json> win_ops;
+  std::vector<farmd::Json> win_ops;
   int win_refs = 0;
 };
 
@@ -288,7 +288,7 @@ static int l_canvas_index(lua_State* L) {
 
 
 // ---- windows ----
-using davisual_util::Json;
+using farmd::Json;
 static void push_json(lua_State* L, const Json& v, int depth = 0) {
   if (depth > 6) { lua_pushnil(L); return; }
   switch (v.type()) {

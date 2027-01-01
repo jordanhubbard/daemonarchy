@@ -2999,7 +2999,6 @@ WORLD_MEMBERS = [
     "//pkgs/sysutils/i2c:i2c",
     "//pkgs/sysutils/imgact_binmisc:imgact_binmisc",
     "//pkgs/sysutils/init:init",
-    "//pkgs/sysutils/install-trace-sampler:install-trace-sampler",
     "//pkgs/sysutils/iostat:iostat",
     "//pkgs/sysutils/iovctl:iovctl",
     "//pkgs/sysutils/ipcrm:ipcrm",

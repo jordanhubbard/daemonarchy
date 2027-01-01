@@ -18,12 +18,12 @@
 #include <regex>
 #include <sstream>
 
-#include "sha256.hpp"
+#include "system/farmd-cpp/sha256.hpp"
 
 namespace davisual {
 namespace plugin {
 
-using davisual_util::Json;
+using farmd::Json;
 
 const char* const SCHEMA = "daemonarchy/extension@1";
 const char* const INDEX_SCHEMA = "daemonarchy/visual-plugin-index@1";
@@ -60,7 +60,7 @@ std::string real_path(const std::string& p) {
   char buf[4096];
   return realpath(p.c_str(), buf) ? std::string(buf) : p;
 }
-std::string file_sha(const std::string& path, bool* ok) { return davisual_util::sha256_file_hex(path, ok); }
+std::string file_sha(const std::string& path, bool* ok) { return farmd::sha256_file_hex(path, ok); }
 std::vector<std::string> sorted_names(const std::string& dir) {
   std::vector<std::string> names;
   if (DIR* d = opendir(dir.c_str())) {

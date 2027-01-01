@@ -19,13 +19,13 @@
 #include <vector>
 
 #include "davisual.hpp"
-#include "json.hpp"
+#include "system/farmd-cpp/json.hpp"
 #include "plugin.hpp"
 
 namespace davisual {
 namespace windows {
 
-using davisual_util::Json;
+using farmd::Json;
 using plugin::FrameRows;
 
 constexpr int COLS_MIN = 20, COLS_MAX = 200, ROWS_MIN = 6, ROWS_MAX = 60, MAX_WINDOWS_MIN = 1, MAX_WINDOWS_MAX = 4, OPS_PER_TICK = 8, TITLE = 40;

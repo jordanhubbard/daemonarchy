@@ -23,12 +23,12 @@
 
 #include "davisual.hpp"
 #include "plugin.hpp"
-#include "sha256.hpp"
+#include "system/farmd-cpp/sha256.hpp"
 
 namespace daeext {
 
-using davisual_util::sha256_file_hex;
-using davisual_util::sha256_hex;
+using farmd::sha256_file_hex;
+using farmd::sha256_hex;
 
 const char* const INDEX_SCHEMA = "daemonarchy/extension-index@1";
 const char* const INDEX_NAME = "extensions-index.json.xz";

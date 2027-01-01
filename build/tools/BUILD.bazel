@@ -1,5 +1,5 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
-load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+load("//pkgs/toolchain/libc++:cxx.bzl", "OPENSSL_SHARED", "cxx_select_link")
 
 # The build-time tools of the Nix and distribution rules, in C++ (operator decision 2026-12-24: Python is not a build-time requirement
 # of //:world, and the approved languages are C, C++ and Lua). The rules take them as `executable = True, cfg = "exec"` attributes,
@@ -13,17 +13,10 @@ load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
 package(default_visibility = ["//visibility:public"])
 
 # The dnix library links the in-tree OpenSSL by path on FreeBSD (https sources); the binaries that use it link the same way (see dnix/BUILD.bazel).
-_TLS_LIBS = [
-    "//pkgs/security/libssl:libssl.so.35",
-    "//pkgs/security/libcrypto:libcrypto.so.35",
-    "//pkgs/libc/libthr:libthr.so.3",
-]
-_LINKOPTS = select({"@platforms//os:freebsd": cxx_link(_TLS_LIBS)[0], "//conditions:default": ["-lpthread"]})
-_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link(_TLS_LIBS)[1], "//conditions:default": []})
+_LINKOPTS, _LINK_INPUTS = cxx_select_link(OPENSSL_SHARED, default_linkopts = ["-lpthread"])
 
 # nixtool needs no TLS: only the C++ runtime, linked by path on FreeBSD like the tree's other C++ programs.
-_CXX_LINKOPTS = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []})
-_CXX_INPUTS = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []})
+_CXX_LINKOPTS, _CXX_INPUTS = cxx_select_link()
 
 # zlib of the vendored FreeBSD source (pkgs/kernel/core/contrib/zlib): deflate and crc32 for gzip -9 of man pages.
 cc_library(

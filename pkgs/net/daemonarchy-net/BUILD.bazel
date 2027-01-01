@@ -1,5 +1,5 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
-load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+load("//pkgs/toolchain/libc++:cxx.bzl", "LIBTHR_SHARED", "cxx_select_link")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -11,9 +11,7 @@ package(default_visibility = ["//visibility:public"])
 #   daemonarchy-net netselect ...        the one owner of the default route and resolv.conf (dhclient hooks, devd)
 #   daemonarchy-net t2link ...           the Apple T2 internal link: IPv6 link-local only
 # The dhclient hooks and the netselect devd rule are data files in //pkgs/net/dhclient; the T2 devd rule and rc.conf.d fragment are in etc/.
-_LIBS = ["//pkgs/libc/libthr:libthr.so.3"]
-_LINKOPTS = select({"@platforms//os:freebsd": cxx_link(_LIBS)[0], "//conditions:default": ["-lpthread"]})
-_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link(_LIBS)[1], "//conditions:default": []})
+_LINKOPTS, _LINK_INPUTS = cxx_select_link(LIBTHR_SHARED, default_linkopts = ["-lpthread"])
 
 cc_library(
     name = "net",

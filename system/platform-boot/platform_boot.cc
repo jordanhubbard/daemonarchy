@@ -15,7 +15,11 @@
 #include <set>
 #include <sstream>
 
-#include "system/visual/sha256.hpp"
+#if defined(__FreeBSD__)
+#include <sys/sysctl.h>
+#endif
+
+#include "system/farmd-cpp/sha256.hpp"
 
 namespace platform_boot {
 
@@ -355,7 +359,7 @@ std::optional<std::string> product_board(const std::string &product) {
   return std::nullopt;
 }
 
-std::string digest(const std::string &data) { return davisual_util::sha256_hex(data); }
+std::string digest(const std::string &data) { return farmd::sha256_hex(data); }
 
 void arm_loader(const std::string &d) {
   auto le = [&](size_t at, int n) { uint32_t v = 0; for (int k = n - 1; k >= 0; --k) v = v << 8 | static_cast<unsigned char>(d[at + k]); return v; };
