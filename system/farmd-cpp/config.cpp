@@ -35,7 +35,7 @@ bool Config::from_json(const Json& in, const std::map<std::string, std::string>&
     for (auto& ch : key) ch = static_cast<char>(tolower(ch));
     static const char* known[] = {"node", "listen", "unix_socket", "state_dir", "tokens_file", "shared_token_file", "enforce_auth", "require_tls",
                                   "max_backlog", "backlog_ratio", "max_running", "retry_after", "start_settle", "reject_window", "mean_window_1m", "mean_window_5m", "thresholds", "metrics", "shutdown_tasks",
-                                  "artifact_base_url", "tick", "log_json", "run_as", "runner"};
+                                  "artifact_base_url", "tick", "log_json", "run_as", "runner", "stall_seconds", "stall_cpu_seconds", "stall_retries"};
     bool ok = false;
     for (const char* k : known) ok = ok || key == k;
     if (!ok) continue;
@@ -139,6 +139,9 @@ bool Config::from_json(const Json& in, const std::map<std::string, std::string>&
   if (j.has("tick")) c->tick = j.get("tick").as_double();
   if (j.has("kill_grace")) c->kill_grace = j.get("kill_grace").as_double();
   if (j.has("limit_check")) c->limit_check = j.get("limit_check").as_double();
+  if (j.has("stall_seconds")) c->stall_seconds = j.get("stall_seconds").as_double();
+  if (j.has("stall_cpu_seconds")) c->stall_cpu_seconds = j.get("stall_cpu_seconds").as_double();
+  if (j.has("stall_retries")) c->stall_retries = j.get("stall_retries").as_int();
   if (j.has("lease_max_seconds")) c->lease_max_seconds = j.get("lease_max_seconds").as_int();
   if (j.get("metrics").is_array()) { c->metrics.clear(); for (const auto& m : j.get("metrics").arr()) c->metrics.push_back(m.str()); }
   c->max.wall_seconds = 7200; c->max.cpu_seconds = 7200; c->max.mem_bytes = 8LL << 30; c->max.disk_bytes = 8LL << 30; c->max.log_bytes = 16LL << 20;

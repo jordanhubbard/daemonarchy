@@ -159,6 +159,7 @@ class RealEnv : public Env {
     if (!build_label.empty()) labels["build"] = build_label;
     spec["labels"] = labels;
     if (priority != 0) spec["priority"] = static_cast<long long>(priority);
+    spec["on_stall"] = "retry";   // a chunk is safe to run again, so a worker that finds it stuck does that itself (docs/farm-usage.md)
     Reply r = FarmClient(w.farmd, "", 30).submit(spec, key);
     if (r.ok()) { s.kind = Sub::Ok; s.id = r.body.get("id").str(); if (s.id.empty()) s.kind = Sub::Away; return s; }
     if (r.back_pressure()) { s.kind = Sub::Refused; return s; }

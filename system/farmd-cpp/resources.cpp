@@ -14,6 +14,7 @@
 #include <cstring>
 #include <fstream>
 #include <regex>
+#include <set>
 #include <sstream>
 
 #ifdef __FreeBSD__
@@ -251,6 +252,72 @@ long long group_rss(int pgid) {
   (void)pgid;
 #endif
   return bytes;
+}
+
+std::vector<TaskProc> task_procs(int pgid, const std::vector<std::string>& markers) {
+  struct P { int pid, ppid, pgrp; long long cpu_ms; bool match; };
+  std::vector<P> all;
+  auto names = [&](const std::string& args) {
+    for (const auto& m : markers) if (args.find(m) != std::string::npos) return true;
+    return false;
+  };
+#ifdef __linux__
+  const long hz = sysconf(_SC_CLK_TCK) > 0 ? sysconf(_SC_CLK_TCK) : 100;
+  DIR* d = opendir("/proc");
+  if (!d) return {};
+  while (struct dirent* e = readdir(d)) {
+    if (!isdigit(static_cast<unsigned char>(e->d_name[0]))) continue;
+    std::ifstream f(std::string("/proc/") + e->d_name + "/stat");
+    std::string line;
+    if (!std::getline(f, line)) continue;
+    size_t rp = line.rfind(')');
+    if (rp == std::string::npos) continue;
+    std::istringstream is(line.substr(rp + 2));
+    std::string state;
+    long ppid, pgrp, session, tty, tpgid;
+    unsigned long flags, minflt, cminflt, majflt, cmajflt, utime, stime;
+    long cutime, cstime;
+    is >> state >> ppid >> pgrp >> session >> tty >> tpgid >> flags >> minflt >> cminflt >> majflt >> cmajflt >> utime >> stime >> cutime >> cstime;
+    P p{atoi(e->d_name), static_cast<int>(ppid), static_cast<int>(pgrp), static_cast<long long>((utime + stime + static_cast<unsigned long>(cutime + cstime)) * 1000 / static_cast<unsigned long>(hz)), false};
+    if (!markers.empty()) {
+      std::ifstream c(std::string("/proc/") + e->d_name + "/cmdline", std::ios::binary);
+      std::string args((std::istreambuf_iterator<char>(c)), std::istreambuf_iterator<char>());
+      p.match = names(args);
+    }
+    all.push_back(p);
+  }
+  closedir(d);
+#elif defined(__FreeBSD__)
+  int mib[3] = {CTL_KERN, KERN_PROC, KERN_PROC_PROC};
+  size_t len = 0;
+  if (sysctl(mib, 3, nullptr, &len, nullptr, 0) != 0 || !len) return {};
+  std::vector<char> buf(len * 2);
+  len = buf.size();
+  if (sysctl(mib, 3, buf.data(), &len, nullptr, 0) != 0) return {};
+  for (size_t off = 0; off + sizeof(struct kinfo_proc) <= len; off += sizeof(struct kinfo_proc)) {
+    auto* kp = reinterpret_cast<struct kinfo_proc*>(buf.data() + off);
+    P p{kp->ki_pid, kp->ki_ppid, kp->ki_pgid,
+        static_cast<long long>(kp->ki_runtime / 1000) + static_cast<long long>(kp->ki_childtime.tv_sec) * 1000 + kp->ki_childtime.tv_usec / 1000, false};
+    if (!markers.empty()) {
+      int am[4] = {CTL_KERN, KERN_PROC, KERN_PROC_ARGS, kp->ki_pid};
+      std::vector<char> args(65536);
+      size_t al = args.size();
+      if (sysctl(am, 4, args.data(), &al, nullptr, 0) == 0 && al) p.match = names(std::string(args.data(), al));
+    }
+    all.push_back(p);
+  }
+#endif
+  std::vector<TaskProc> out;
+  std::set<int> in;
+  const int self = getpid();
+  for (const auto& p : all)
+    if (p.pid > 1 && p.pid != self && (p.pgrp == pgid || p.match)) { in.insert(p.pid); out.push_back({p.pid, p.cpu_ms, p.pgrp == pgid}); }
+  for (bool grew = true; grew;) {
+    grew = false;
+    for (const auto& p : all)
+      if (p.pid > 1 && p.pid != self && !in.count(p.pid) && in.count(p.ppid)) { in.insert(p.pid); out.push_back({p.pid, p.cpu_ms, p.pgrp == pgid}); grew = true; }
+  }
+  return out;
 }
 
 bool proc_alive(int pid) {

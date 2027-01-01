@@ -469,9 +469,9 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
         ck->note = "a package was missing from the on-demand tree";
         env.log(fmt("chunk %d/%s needs a package that its working set lacked on %s; it is given the whole tree", ck->idx, ck->abi.c_str(), w->name.c_str()));
         queue.push_back(ck);
-      } else if (!infra.empty() && failed.empty() && ck->attempt <= retries) {
+      } else if ((!infra.empty() || t.error.rfind("stalled", 0) == 0) && failed.empty() && ck->attempt <= retries) {   // the worker gave up on a stuck task: elsewhere
         ck->state = "queued";
-        ck->note = "infra: " + infra;
+        ck->note = "infra: " + (infra.empty() ? t.error : infra);
         env.log(fmt("chunk %d/%s died of the infrastructure on %s (%s); retrying elsewhere", ck->idx, ck->abi.c_str(), w->name.c_str(), ck->note.c_str()));
         report(false, true, Json(Json::Obj{{"error", Json(ck->note)}}));
         queue.push_back(ck);

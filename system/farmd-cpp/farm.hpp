@@ -119,6 +119,11 @@ class Farm {
     double kill_at = 0;
     Json usage = Json::object();
     long long peak_rss = 0, rss_now = 0;   // the largest and the latest resident size of the task's process group
+    // stall detection (the waiter thread only): when it last wrote or used CPU, what it has used since, and the CPU already seen per process
+    double active_at = 0, stall_next = 0;
+    long long log_seen = -1, cpu_since = 0;
+    std::map<int, long long> cpu_seen;
+    std::vector<int> outside;              // its processes outside its group, at the time it was found stuck
   };
   void recover();
   void reconcile(const TaskPtr& t);

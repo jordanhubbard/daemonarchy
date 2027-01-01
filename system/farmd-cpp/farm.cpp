@@ -554,6 +554,11 @@ Json Farm::submit(const Client& c, const Json& body) {
     }
   }
   long long lease = 0;
+  std::string on_stall;
+  if (body.has("on_stall")) {
+    on_stall = body.get("on_stall").str();
+    if (on_stall != "retry" && on_stall != "fail") bad("on_stall must be \"retry\" or \"fail\"");
+  }
   if (body.has("lease_seconds")) {
     const Json& l = body.get("lease_seconds");
     if (!l.is_int() || l.as_int() < 1 || l.as_int() > cfg_.lease_max_seconds) bad("lease_seconds must be an integer from 1 to lease_max_seconds");
@@ -578,7 +583,7 @@ Json Farm::submit(const Client& c, const Json& body) {
     struct passwd* pw = getpwuid(static_cast<uid_t>(c.uid));
     if (pw) { t->submit_uid = static_cast<long>(pw->pw_uid); t->submit_gid = static_cast<long>(pw->pw_gid); }
   }
-  t->res = res; t->created = clock_(); t->request_id = rid; t->seq = ++seq_;
+  t->res = res; t->created = clock_(); t->request_id = rid; t->seq = ++seq_; t->on_stall = on_stall;
   t->lease_seconds = lease; t->lease_expires = lease ? clock_() + static_cast<double>(lease) : 0;
   if (auto r = sched_.admit(t)) {
     ++rejected_;
@@ -1199,6 +1204,22 @@ void Farm::stop_task(const std::string& id, const std::string& reason, const std
   kill(-rt->pid, SIGTERM);  // only the process group farmd created for this task
 }
 
+// What names this task's processes on a command line: its own directory, and the Bazel output roots its command builds in (a Bazel server leaves the
+// task's process group and runs the compilers itself). "$HOME" is expanded by the shell, so only what follows it is matched.
+static std::vector<std::string> task_markers(const std::string& dir, const std::vector<std::string>& args) {
+  std::vector<std::string> out{dir};
+  for (const auto& a : args)
+    for (const char* key : {"--output_user_root=", "--output_base="})
+      for (size_t at = a.find(key); at != std::string::npos; at = a.find(key, at + 1)) {
+        size_t from = at + strlen(key), to = a.find_first_of(" \t\n\"';&|)", from);
+        std::string v = a.substr(from, to == std::string::npos ? std::string::npos : to - from);
+        if (v.rfind("$HOME", 0) == 0) v = v.substr(5);
+        else if (v.rfind("~", 0) == 0) v = v.substr(1);
+        if (v.size() >= 8 && v.find('$') == std::string::npos) out.push_back(v);
+      }
+  return out;
+}
+
 void Farm::waiter(TaskPtr t, std::shared_ptr<Runtime> rt) {
   try { waiter_inner(t, rt); } catch (const std::exception& e) {
     log_event("waiter.error", Json(Json::Obj{{"task", t->id}, {"error", std::string(e.what())}}));
@@ -1215,6 +1236,9 @@ void Farm::waiter_inner(const TaskPtr& t, const std::shared_ptr<Runtime>& rt) {
   const Limits lim = t->res;
   double t0 = mono() - (rt->adopted && t->started > 0 ? std::max(0.0, clock_() - t->started) : 0.0);
   double last_check = 0;
+  const std::vector<std::string> markers = task_markers(d, t->args);
+  const double stall = cfg_.stall_seconds, stall_every = std::max(cfg_.limit_check, std::min(15.0, stall / 4));
+  rt->active_at = mono();
   int status = 0;
   bool have_status = false;
   struct rusage ru;
@@ -1236,7 +1260,7 @@ void Farm::waiter_inner(const TaskPtr& t, const std::shared_ptr<Runtime>& rt) {
     bool measure = false;
     {
       std::lock_guard<std::recursive_mutex> g(mu_);
-      if (rt->kill_at > 0 && now >= rt->kill_at) { kill(-pid, SIGKILL); runner_->kill_all(t->id); rt->kill_at = now + 3600; }
+      if (rt->kill_at > 0 && now >= rt->kill_at) { kill(-pid, SIGKILL); for (int p : rt->outside) kill(p, SIGKILL); runner_->kill_all(t->id); rt->kill_at = now + 3600; }
       if (!rt->stopping) {
         if (now - t0 > static_cast<double>(lim.wall_seconds)) stop_task(t->id, "wall time limit exceeded", "failed");
         else if (now - last_check >= cfg_.limit_check) { last_check = now; measure = true; }
@@ -1258,8 +1282,30 @@ void Farm::waiter_inner(const TaskPtr& t, const std::shared_ptr<Runtime>& rt) {
         else if (logsz > lim.log_bytes) stop_task(t->id, "output limit exceeded", "failed");
       }
     }
+    if (stall > 0 && now >= rt->stall_next) {   // stuck: nothing written and next to no CPU used for stall_seconds
+      rt->stall_next = now + stall_every;
+      struct stat ls;
+      const long long logsz = stat((d + "/log").c_str(), &ls) == 0 ? static_cast<long long>(ls.st_size) : 0;
+      const std::vector<TaskProc> procs = task_procs(pid, markers);
+      std::map<int, long long> seen;
+      for (const auto& p : procs) {
+        auto was = rt->cpu_seen.find(p.pid);
+        rt->cpu_since += std::max(0LL, p.cpu_ms - (was == rt->cpu_seen.end() ? 0 : was->second));
+        seen[p.pid] = p.cpu_ms;
+      }
+      rt->cpu_seen.swap(seen);
+      if (logsz != rt->log_seen || static_cast<double>(rt->cpu_since) >= cfg_.stall_cpu_seconds * 1000) { rt->log_seen = logsz; rt->cpu_since = 0; rt->active_at = now; }
+      else if (now - rt->active_at >= stall) {
+        std::lock_guard<std::recursive_mutex> g(mu_);
+        if (!rt->stopping) {
+          for (const auto& p : procs) if (!p.grouped) { rt->outside.push_back(p.pid); kill(p.pid, SIGTERM); }
+          stop_task(t->id, "stalled: no output and no CPU for " + std::to_string(static_cast<long long>(now - rt->active_at)) + " s", "failed");
+        }
+      }
+    }
     usleep(50000);
   }
+  for (int p : rt->outside) kill(p, SIGKILL);
   kill(-pid, SIGKILL);  // stragglers of this task's group
   std::string rnote = runner_->note(t->id);
   runner_->cleanup(t->id);
@@ -1293,6 +1339,28 @@ void Farm::waiter_inner(const TaskPtr& t, const std::shared_ptr<Runtime>& rt) {
     if (!rnote.empty()) t->error += " (" + rnote + ")";
   }
   t->pid = 0;
+  // What the worker does about its own failures. Stuck, or killed by something other than farmd (the kernel's out-of-memory killer): run it again
+  // here, if its submitter said that is safe. A limit farmd enforces (time, memory, disk, output) or a failing command would only fail again.
+  const bool stalled = rt->stopping && rt->reason.rfind("stalled", 0) == 0;
+  const bool killed = !rt->stopping && have_status && (code == -SIGKILL || code == 128 + SIGKILL);
+  if ((stalled || killed) && t->on_stall == "retry" && t->attempts < cfg_.stall_retries) {
+    const std::string why = stalled ? rt->reason : std::string("killed by the system");
+    t->attempts++;
+    t->state = "queued"; t->error.clear(); t->started = 0; t->finished = 0; t->exit_code = -1; t->signal = 0;
+    {
+      std::ofstream log(d + "/log", std::ios::app);
+      log << "\nfarmd: " << why << "; running it again (attempt " << t->attempts + 1 << ")\n";
+    }
+    unlink((d + "/exit").c_str());
+    save(t);
+    log_event("task.requeued", Json(Json::Obj{{"task", t->id}, {"reason", why}, {"attempt", t->attempts + 1}}));
+    rt_.erase(t->id);
+    sched_.finished(t->id);
+    sched_.add_queued(t);
+    publish_task("task.queued", t);
+    pump();
+    return;
+  }
   save(t);
   log_event("task.finished", Json(Json::Obj{{"task", t->id}, {"state", t->state}, {"error", t->error}}));
   rt_.erase(t->id);

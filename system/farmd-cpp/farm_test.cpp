@@ -4,6 +4,7 @@
 
 #include <future>
 
+#include "resources.hpp"
 #include "sha256.hpp"
 #include "testutil.hpp"
 
@@ -549,6 +550,55 @@ TEST(a_listing_past_its_limit_keeps_what_is_running_and_says_what_it_left_out) {
   CHECK_EQ(l.get("omitted").as_int(), 2LL);
   f.cancel(admin(), live);
   CHECK(wait_for([&] { return terminal(f, live); }));
+}
+
+namespace {
+Json stall_cfg() { return J(R"({"stall_seconds":3,"stall_cpu_seconds":0.2,"limit_check":0.2,"allow_shell":true,"max_running":4})"); }
+std::string state_of(Farm& f, const std::string& id) { return f.get(admin(), id).get("state").str(); }
+}  // namespace
+
+TEST(the_cpu_a_tasks_processes_use_is_counted_on_this_system) {
+  pid_t child = fork();
+  if (child == 0) { setpgid(0, 0); for (volatile unsigned long long i = 0;; i++) {} }
+  setpgid(child, child);
+  auto cpu = [&] { for (const auto& p : task_procs(child, {})) if (p.pid == child) return p.cpu_ms; return -1LL; };
+  const long long first = cpu();
+  CHECK(first >= 0);                                        // the process is found
+  CHECK(wait_for([&] { return cpu() >= first + 100; }, 30));   // and its CPU time grows
+  kill(child, SIGKILL);
+  waitpid(child, nullptr, 0);
+}
+
+TEST(a_stuck_task_is_killed_and_one_that_is_safe_to_repeat_runs_once_more) {
+  TmpDir td; UtilVar u;
+  Farm f(make_cfg(td.path + "/s", stall_cfg()), u.fn());
+  std::string plain = submit_id(f, R"({"kind":"sh","args":["sleep 60"]})");
+  std::string again = submit_id(f, R"({"kind":"sh","args":["echo run; sleep 60"],"on_stall":"retry"})");
+  CHECK(wait_for([&] { return terminal(f, plain) && terminal(f, again); }, 40));
+  CHECK_EQ(state_of(f, plain), std::string("failed"));
+  CHECK(f.get(admin(), plain).get("error").str().rfind("stalled: ", 0) == 0);
+  CHECK_EQ(f.get(admin(), plain).get("attempts").as_int(0), 0LL);
+  CHECK_EQ(state_of(f, again), std::string("failed"));                       // stuck twice: given up
+  CHECK_EQ(f.get(admin(), again).get("attempts").as_int(0), 1LL);
+  long long size;
+  const std::string log = f.logs(admin(), again, 0, 1 << 20, &size);
+  CHECK(log.find("running it again (attempt 2)") != std::string::npos);
+  CHECK(log.find("run", log.find("attempt 2")) != std::string::npos);
+}
+
+TEST(a_task_that_is_silent_but_working_or_slow_but_talking_is_not_stuck) {
+  TmpDir td; UtilVar u;
+  Farm f(make_cfg(td.path + "/s", stall_cfg()), u.fn());
+  std::string busy = submit_id(f, R"({"kind":"sh","args":["while :; do :; done"]})");
+  std::string talking = submit_id(f, R"({"kind":"sh","args":["for i in 1 2 3 4 5 6; do echo $i; sleep 1; done"]})");
+  // the work is in a process that left the task's group, as a build server does; its command line names the task's output root
+  std::string served = submit_id(f, R"({"kind":"sh","args":["S=$(command -v setsid || echo 'daemon -f'); $S sh -c 'end=$(($(date +%s)+7)); while [ $(date +%s) -lt $end ]; do :; done' x --output_base=/tmp/stall-marker-7f3 & sleep 7; : --output_base=/tmp/stall-marker-7f3"]})");
+  CHECK(wait_for([&] { return terminal(f, talking) && terminal(f, served); }, 40));
+  CHECK_EQ(state_of(f, talking), std::string("succeeded"));
+  CHECK_EQ(state_of(f, served), std::string("succeeded"));
+  CHECK_EQ(state_of(f, busy), std::string("running"));
+  f.cancel(admin(), busy);
+  CHECK(wait_for([&] { return terminal(f, busy); }));
 }
 
 TEST_MAIN()
