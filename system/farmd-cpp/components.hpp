@@ -6,6 +6,9 @@
 #include <string>
 #include <vector>
 
+#include "component_query.hpp"
+#include "json.hpp"
+
 namespace farmd::components {
 
 struct Component { std::string label, package, name, kind; };
@@ -26,8 +29,13 @@ bool matches(const Component& c, const std::vector<std::string>& patterns);
 bool query(std::vector<Component>* out, bool every, std::string* err);
 // The components each component depends on, through whatever is between them, from the output of `bazel query //... --output=graph`.
 std::map<std::string, std::set<std::string>> component_deps(const std::string& graph, const std::vector<Component>& components);
+// The attributes, edges and manifest membership of every component of the tree in `repo`, for the predicate language (component_query.hpp). It is read
+// from the build graph, SOURCE.json and the manifests; for a clean tree it is kept under ~/.cache/farmctl by commit.
+bool index(const std::string& repo, Json* out, std::string* err);
+// The evidence of this user's release runs, about the commit of an index.
+query::Evidence evidence(const std::string& commit);
 // `farmctl list [PATTERN...|--all] [--kind K] [--long] [--wrappers] [--every-target] [--graph]`; `json` prints one object. --graph adds what each depends on, and
-// lists the dependencies of the matches too ("selected": false).
+// lists the dependencies of the matches too ("selected": false). Patterns may be one expression of the predicate language; --index prints the index.
 int list_command(const std::vector<std::string>& args, bool json);
 
 }  // namespace farmd::components

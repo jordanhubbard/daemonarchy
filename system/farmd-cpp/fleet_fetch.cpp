@@ -19,18 +19,20 @@ bool label_ok(const std::string& l) {
          l.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_./+:@=,~-") == std::string::npos;
 }
 
-std::string fetch_script(const drv::FarmConfig& c, const drv::Profile& p, const drv::Worker& w, const std::string& c12, const std::string& abi, const std::string& label) {
+std::string fetch_script(const drv::FarmConfig& c, const drv::Profile& p, const drv::Worker& w, const std::string& c12, const std::string& abi, const std::vector<std::string>& labels) {
   const std::string cache = !w.cache_url.empty() ? w.cache_url : c.cache_url;
   const auto d = drv::dirs(c, w, c12);
   std::string flags = "--config=" + p.config + "-" + abi + " --curses=no --color=no";
   if (!cache.empty()) flags += " --remote_cache=" + cache + " --remote_upload_local_results";
   for (const auto& f : w.bazel_flags) if (!f.empty()) flags += " " + f;
   const std::string bazel = "bazel --host_jvm_args=-Dfile.encoding=UTF-8 --host_jvm_args=-Dsun.jnu.encoding=UTF-8 --output_user_root=" + d.second + "/fetch-" + abi;
-  const std::string q = "'" + label + "'";   // label_ok: no quote can be in it
+  std::string q, set;   // label_ok: no quote can be in one
+  for (const auto& l : labels) { q += (q.empty() ? "'" : " '") + l + "'"; set += (set.empty() ? "" : " ") + l; }
+  set = labels.size() == 1 ? q : "'set(" + set + ")'";
   return "exec 3>&1 1>&2; export PATH=$HOME/bz/bin:$PATH LANG=C.UTF-8 LC_ALL=C.UTF-8; cd " + d.first + " || exit 66; " +
          bazel + " build " + flags + " --remote_download_toplevel " + q + " && "
          "er=$(" + bazel + " info " + flags + " execution_root) && "
-         "files=$(" + bazel + " cquery " + flags + " --output=files " + q + ") && [ -n \"$files\" ] && "
+         "files=$(" + bazel + " cquery " + flags + " --output=files " + set + ") && [ -n \"$files\" ] && "
          "printf '%s\\n' \"$files\" | tar -czf - -C \"$er\" -T - >&3; rc=$?; " + bazel + " shutdown >/dev/null 2>&1; exit $rc";
 }
 
@@ -58,7 +60,8 @@ int run_to_file(const std::vector<std::string>& argv, const std::string& path) {
 }  // namespace
 
 int command(const std::vector<std::string>& args) {
-  std::string config, ref = "HEAD", abi = "amd64", worker, out, repo = ".", label;
+  std::string config, ref = "HEAD", abi = "amd64", worker, out, repo = ".";
+  std::vector<std::string> labels;
   for (size_t i = 0; i < args.size(); i++) {
     const std::string& a = args[i];
     auto val = [&](std::string* v) { if (i + 1 >= args.size()) return false; *v = args[++i]; return true; };
@@ -69,16 +72,17 @@ int command(const std::vector<std::string>& args) {
     else if (a == "--worker") ok = val(&worker);
     else if (a == "--repo") ok = val(&repo);
     else if (a == "-o") ok = val(&out);
-    else if (a.rfind("//", 0) == 0 && label.empty()) label = a;
+    else if (a.rfind("//", 0) == 0) labels.push_back(a);
     else ok = false;
     if (!ok) { fprintf(stderr, "farmctl: fetch: bad argument %s\n", a.c_str()); return 2; }
   }
-  if (label.empty() || out.empty() || (abi != "amd64" && abi != "aarch64")) {
-    fprintf(stderr, "usage: farmctl fetch [--config FARM.json] [--commit REF] [--abi amd64|aarch64] [--worker NAME] [--repo DIR] -o FILE.tar.gz //label\n"
-                    "  the built files of one component, from a worker that has the commit's tree (farmctl build --farm //label sends it)\n");
+  if (labels.empty() || out.empty() || (abi != "amd64" && abi != "aarch64")) {
+    fprintf(stderr, "usage: farmctl fetch [--config FARM.json] [--commit REF] [--abi amd64|aarch64] [--worker NAME] [--repo DIR] -o FILE.tar.gz //label...\n"
+                    "  the built files of the components, from a worker that has the commit's tree (farmctl build --farm //label sends it)\n");
     return 2;
   }
-  if (!label_ok(label)) { fprintf(stderr, "farmctl: fetch: not a label: %s\n", label.c_str()); return 2; }
+  for (const auto& l : labels) if (!label_ok(l)) { fprintf(stderr, "farmctl: fetch: not a label: %s\n", l.c_str()); return 2; }
+  const std::string what = labels[0] + (labels.size() > 1 ? " +" + std::to_string(labels.size() - 1) : "");
   auto env = drv::make_real_env(repo);
   std::string err, source, commit;
   drv::Profile prof;
@@ -92,11 +96,11 @@ int command(const std::vector<std::string>& args) {
     if (w.abi != abi || (!worker.empty() && w.name != worker)) continue;
     const std::string tree = drv::dirs(cfg, w, c12).first;
     if (env->rsh(w, "test -f " + tree + "/.synced", nullptr, 45).rc != 0) continue;
-    const std::string script = fetch_script(cfg, prof, w, c12, abi, label);
+    const std::string script = fetch_script(cfg, prof, w, c12, abi, labels);
     std::vector<std::string> argv = w.ssh;
     if (argv.empty()) argv = {"sh", "-c"};
     argv.push_back(script);
-    fprintf(stderr, "farmctl: fetch: %s (%s) from %s\n", label.c_str(), abi.c_str(), w.name.c_str());
+    fprintf(stderr, "farmctl: fetch: %s (%s) from %s\n", what.c_str(), abi.c_str(), w.name.c_str());
     const std::string part = out + ".part";
     const int rc = run_to_file(argv, part);
     struct stat st;
@@ -110,7 +114,7 @@ int command(const std::vector<std::string>& args) {
     return 0;
   }
   fprintf(stderr, "farmctl: fetch: no %s worker%s%s has the tree of %s; build it first: farmctl build --farm %s\n", abi.c_str(), worker.empty() ? "" : " named ", worker.c_str(), c12.c_str(),
-          label.c_str());
+          what.c_str());
   return 5;
 }
 

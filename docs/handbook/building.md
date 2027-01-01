@@ -142,6 +142,47 @@ farmctl list --all --json        # for scripts, see section 7
 
 Bazel itself also lists the graph: `bazel query 'deps(//pkgs/core/ls)'`.
 
+### Select with an expression
+
+A component's path is its only namespace. Everything else about it is an
+attribute or a relation in the dependency graph, and one expression selects on
+any of them. `farmctl list`, `farmctl build --select` and the fleet page's
+Components and Graph pages read the same language.
+
+```sh
+farmctl list 'manifest(desktop) and not built(amd64)'
+farmctl list 'rdeps(name(openssl*)) and license(*GPL*)'
+farmctl list --graph 'deps(//pkgs/www/chromium:*)'
+farmctl build --farm --abis amd64 --select 'path(pkgs/devel/*) and kind(upstream_build)'
+```
+
+| Term | Selects |
+| --- | --- |
+| a bare glob | as above: `//...` on the label, else on the name or the package path |
+| `path(G)` | the package path (`pkgs/devel/qt6-base`), or the label when `G` starts with `//` |
+| `name(G)` | the target name |
+| `kind(G)` | the rule kind, with or without a trailing ` rule` |
+| `license(G)`, `version(G)`, `origin(G)` | what the package's `SOURCE.json` records; a component that records none matches no pattern |
+| `manifest(base)`, `manifest(desktop)` | the manifest's roots and everything they depend on; `desktop` includes `base` |
+| `deps(E)` | `E` and everything it depends on, as in `bazel query` |
+| `rdeps(E)` | `E` and everything that depends on it |
+| `built(ABI)` | recorded built by a release run (`amd64` or `aarch64`) |
+| `packaged(ABI)` | its Nix package target is recorded built |
+
+Terms combine with `and`, `or`, `not` and parentheses. `not` binds tightest,
+then `and`, then `or`; two terms side by side mean `or`. Quote a pattern that
+holds spaces or parentheses. An expression is at most 2000 characters and 100
+terms; anything else is refused with the column of the fault.
+
+`built()` and `packaged()` answer from the release ledgers of this host: the
+runs of the checkout's commit, or, when there are none, the newest run that
+recorded anything, which the command names. With no record at all the
+expression is an error, not an empty list. A record says a run built the
+target, not that the shared cache still holds it.
+
+The first expression for a commit reads the whole build graph and takes a few
+minutes; for a clean tree the result is kept in `~/.cache/farmctl`.
+
 ---
 
 ## 4. Reading the step output

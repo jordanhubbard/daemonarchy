@@ -328,8 +328,12 @@ It has four views:
 - **Tasks**: running, queued and recently finished tasks with filters for state, worker, kind and text.
   Arguments are redacted by heuristic only.
 - **Builds**: each build, with per-ABI progress and its failed roots.
-- **Components**: it lists what can be built and packaged (the same list as `farmctl list`), lets you select
-  components, starts a build on the farm (`farmctl build --farm`) and follows the steps of each build.
+- **Components**: it lists what can be built and packaged (the same list as `farmctl list`) in pages,
+  with the count of what matches. The filters (category, kind, manifest, state) build an expression that can be
+  edited and copied into `farmctl list` ([the language](building.md#select-with-an-expression)). Building or
+  downloading, whether of ticked components or of everything that matches, first shows the count and the
+  dependency graph and asks for confirmation.
+- **Graph**: the dependencies of a selection, or what a release run still has to build, folded by directory.
 
 The page's controls are per-worker **drain**, **undrain** and **cancel** of a task. Controls are refused
 unless the listener is loopback and `--controls-token-file FILE` (mode 0600) is given. Posting to

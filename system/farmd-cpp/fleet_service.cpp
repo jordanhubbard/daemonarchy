@@ -495,28 +495,16 @@ Response FleetService::dag_response(const Request& rq) {
     return fail("no such run");
   }
   std::string err;
-  const Json all = builds_.graph(&err);
-  if (!all.is_array()) return fail(err);
-  std::vector<std::string> patterns;
-  { std::istringstream is(arg("q")); for (std::string p; is >> p;) patterns.push_back(p); }
-  std::map<std::string, std::set<std::string>> deps;
-  for (const auto& c : all.arr()) {
-    auto& d = deps[c.get("label").str()];
-    for (const auto& x : c.get("deps").arr()) d.insert(x.str());
-  }
+  const auto x = builds_.index(&err);
+  if (!x) return fail(err);
   std::set<std::string> selected;
-  std::vector<std::string> todo;
-  for (const auto& c : all.arr())
-    if (components::matches({c.get("label").str(), c.get("package").str(), c.get("name").str(), c.get("kind").str()}, patterns)) { selected.insert(c.get("label").str()); todo.push_back(c.get("label").str()); }
-  std::set<std::string> shown = selected;
-  while (!todo.empty()) {
-    const std::string l = todo.back();
-    todo.pop_back();
-    for (const auto& d : deps[l]) if (shown.insert(d).second) todo.push_back(d);
-  }
+  std::vector<std::string> notes;
+  if (!builds_.select(*x, arg("q"), &selected, &notes, &err)) return fail(err);
+  const std::set<std::string> shown = query::with_dependencies(*x, selected);
   dag::Graph g;
-  for (const auto& l : shown) g.deps[l] = deps[l];
-  if (!patterns.empty() && !(patterns.size() == 1 && patterns[0] == "*")) g.selected = selected;
+  for (const auto& i : x->items)
+    if (shown.count(i.label)) g.deps[i.label] = std::set<std::string>(i.deps.begin(), i.deps.end());
+  if (!arg("q").empty() && arg("q") != "*") g.selected = selected;
   Json o = dag::aggregate(g, focus, max_nodes);
   o["ok"] = true;
   o["matched"] = static_cast<long long>(selected.size());
@@ -646,7 +634,7 @@ Response FleetService::handle(const Request& rq) {
   if (rq.method == "GET" && p == "/api/components") {
     const long long limit = atoll(arg("limit").c_str());
     const long long offset = atoll(arg("offset").c_str());
-    return json_resp(200, builds_.components(arg("q"), arg("category"), offset > 0 ? static_cast<size_t>(offset) : 0, limit > 0 ? static_cast<size_t>(std::min(limit, 2000LL)) : 200,
+    return json_resp(200, builds_.components(arg("q"), offset > 0 ? static_cast<size_t>(offset) : 0, limit > 0 ? static_cast<size_t>(std::min(limit, 2000LL)) : 200,
                                              o_.controls && arg("refresh") == "1"));
   }
   if (rq.method == "GET" && p == "/api/uibuilds") return json_resp(200, builds_.list());
