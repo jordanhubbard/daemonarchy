@@ -8,7 +8,7 @@ deciding the chapter is wrong and changing it.
 
 | Specified | Today |
 |---|---|
-| A worker detects its own stuck tasks and retries or cancels them by failure mode | Wall, CPU, memory, disk, log and lease limits only; the farm driver reports silence after `stall_after`; nothing on the worker acts on it |
+| A worker detects its own stuck tasks and retries or cancels them by failure mode | Implemented for stalls and outside kills (`docs/farm-usage.md`, "Stuck tasks"); a busy loop is caught only by the wall limit |
 | The shared task pool survives losing the node that hosts it | Not implemented (`docs/farm-pool.md`) |
 | Mesh: per-node peer identity, the Azure sink, re-reading the store after a late start | Not done (`docs/roadmap/farm-mesh.md`) |
 | Cloud workers reach the shared cache over Tailscale | Works when a worker's `cache_url` is set to the cache host's Tailscale address; not automatic, and one trial only |

@@ -22,6 +22,10 @@ long long tree_size(const std::string& path);                 // bytes below pat
 // Test seam: called with each directory tree_size is about to read, so a test can stall the walk as a slow disk would. Empty in production.
 void set_walk_hook(std::function<void(const std::string&)> hook);
 long long group_rss(int pgid);                                // bytes resident in a process group (0 if none)
+// The processes doing a task's work: its process group, any process whose command line names one of `markers` (a build server that left the group),
+// and all their descendants (the compilers that server runs). cpu_ms includes reaped children, so short-lived compilers are counted.
+struct TaskProc { int pid = 0; long long cpu_ms = 0; bool grouped = false; };
+std::vector<TaskProc> task_procs(int pgid, const std::vector<std::string>& markers);
 bool proc_alive(int pid);                                     // exists and is not a zombie
 std::string proc_start(int pid);
 // True when `recorded` (from proc_start, in this or the older format) names the process now at pid. The older FreeBSD format was the wall-clock

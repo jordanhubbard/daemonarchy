@@ -76,3 +76,18 @@ Builds read a shared Bazel remote cache with `--config=fleet --remote_cache=URL`
 - **`422 exceeds_capacity`**: the job asked for more memory or time than the worker allows. Lower the request. The limits are the worker's own `limits` (shipped defaults: 1 GiB and 4 hours per task, maximum 4 GiB and 8 hours; a worker may set other values per kind).
 - **A chunk fails with "Disc quota exceeded" or a missing tree**: the worker's disk is full. Run `farmctl farm gc`, or remove old trees under the worker's `~/bz/farm`. Every sync runs `farmctl srcsync gc`, which keeps the two newest trees and any that a running task builds in.
 - **Do not put secrets in task arguments**: they appear in the job list. The web page redacts by heuristic only.
+
+## Stuck tasks
+
+Each worker watches its own tasks. A task that has written nothing and used next to no CPU for `stall_seconds` (farmd config; default 1800, 0 turns it off) is stuck: farmd kills it, including a build server that left the task's process group. Silence alone is not enough, since a long compile or link prints nothing. "Next to no CPU" is less than `stall_cpu_seconds` (default 10) over that time, counted over the task's process group, every process whose command line names the task's directory or Bazel output root, and their children.
+
+What happens next depends on how it failed:
+
+| Failure | Worker's action |
+|---|---|
+| Stuck, or killed by something other than farmd (out of memory) | Runs it again, up to `stall_retries` times (default 1), if it was submitted with `"on_stall": "retry"` (farm chunks are); otherwise fails it |
+| Wall, CPU, memory, disk or output limit | Fails it with the reason: it would fail again |
+| The command exits with an error | Fails it |
+
+A task that is still stuck after its retries fails with `stalled: ...`; the farm driver then tries it on another worker.
+

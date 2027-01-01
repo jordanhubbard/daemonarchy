@@ -72,6 +72,10 @@ struct Config {
   double state_scan_interval = 60.0;   // seconds between measurements of the task store (done off the request path)
   int unix_socket_mode = 0600;   // 0600, or 0660 with unix_socket_group
   double tick = 0.5, kill_grace = 5.0, limit_check = 1.0;
+  // A task that has written nothing and used (almost) no CPU for stall_seconds is stuck: it is killed, and run again when its submitter said that is
+  // safe (on_stall "retry"), at most stall_retries times. 0 turns the check off. Silence alone is not enough: a long link prints nothing.
+  double stall_seconds = 1800, stall_cpu_seconds = 10;
+  long long stall_retries = 1;
   std::map<std::string, Kind> kinds;
   UpdateConfig update;
   RunnerConfig runner;

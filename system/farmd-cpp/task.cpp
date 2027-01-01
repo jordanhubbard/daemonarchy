@@ -25,6 +25,8 @@ Json Task::to_json(bool internal) const {
   o["error"] = error.empty() ? Json() : Json(error);
   o["request_id"] = request_id.empty() ? Json() : Json(request_id);
   o["usage"] = usage;
+  if (!on_stall.empty()) o["on_stall"] = on_stall;
+  if (attempts) o["attempts"] = attempts;
   o["lease_seconds"] = lease_seconds > 0 ? Json(lease_seconds) : Json();
   o["lease_expires"] = lease_expires > 0 ? Json(lease_expires) : Json();
   if (internal) {
@@ -48,6 +50,7 @@ bool Task::from_json(const Json& j, Task* t) {
   t->res.log_bytes = r.get("log_bytes").as_int(4LL << 20); t->res.cpus = static_cast<int>(r.get("cpus").as_int(1));
   t->created = j.get("created").as_double(); t->started = j.get("started").as_double();
   t->finished = j.get("finished").as_double();
+  t->on_stall = j.get("on_stall").str(); t->attempts = static_cast<int>(j.get("attempts").as_int(0));
   t->exit_code = static_cast<int>(j.get("exit_code").as_int(-1)); t->signal = static_cast<int>(j.get("signal").as_int(0));
   t->error = j.get("error").str(); t->request_id = j.get("request_id").str();
   t->usage = j.get("usage"); if (!t->usage.is_object()) t->usage = Json::object();
