@@ -394,7 +394,7 @@ struct Hooks {
   std::function<void(const Json& status)> pool_status;                         // the pool's counts after each round (the progress snapshot)
 };
 
-// deadline: absolute time on env.now() after which the run gives up (0: eight hours from now).
+// deadline: absolute time on env.now() after which the run gives up (0: no limit while anything runs; eight hours with nothing running).
 RunResult run(Env& env, const FarmConfig& c, const Profile& p, const std::string& commit, const std::vector<std::string>& targets, const std::vector<std::string>& abis,
               size_t chunk, int retries, const std::string& label, double poll, double deadline = 0);
 // The same with a target list of its own per ABI (the ABIs are the keys of `targets`).

@@ -319,9 +319,19 @@ RunResult run_abis(Env& env, const FarmConfig& c, const Profile& p, const std::s
       }
     }
   };
-  double stop_at = deadline > 0 ? deadline : env.now() + 8 * 3600;
+  // With no deadline given, the run gives up only after eight hours with nothing running anywhere: a long compile is progress, and each task has its own
+  // wall limit (and its worker ends it if it stalls).
+  const double idle_limit = 8 * 3600;
+  double stop_at = deadline > 0 ? deadline : env.now() + idle_limit;
   std::map<const Worker*, double> cpu_util;
-  while ((!queue.empty() || !running.empty() || (feed && !feed->finished())) && env.now() < stop_at) {
+  while (!queue.empty() || !running.empty() || (feed && !feed->finished())) {
+    const double t_now = env.now();
+    if (deadline <= 0 && !running.empty()) stop_at = t_now + idle_limit;
+    if (t_now >= stop_at) {
+      env.log(fmt("giving up: %s, with %zu chunks still running and %zu queued; --resume continues the run",
+                  deadline > 0 ? "the deadline passed" : "nothing has run for eight hours", running.size(), queue.size()));
+      break;
+    }
     if (hooks && hooks->stop && hooks->stop()) {   // asked to stop (Ctrl-C): cancel what is running here and give up on the rest
       for (Chunk* ck : running) { env.cancel(*ck->worker, ck->tid); ck->state = "cancelled"; }
       for (Chunk* ck : queue) ck->state = "cancelled";
