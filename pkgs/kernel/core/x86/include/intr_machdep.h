@@ -133,9 +133,6 @@ int	elcr_probe(void);
 enum intr_trigger elcr_read_trigger(u_int irq);
 void	elcr_resume(void);
 void	elcr_write_trigger(u_int irq, enum intr_trigger trigger);
-#ifdef __amd64__
-void	gpio_intr_init(void);
-#endif
 #ifdef SMP
 void	intr_add_cpu(u_int cpu);
 #endif
