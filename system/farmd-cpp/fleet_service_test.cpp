@@ -164,11 +164,15 @@ struct Fixture {
     std::ofstream f(registry, std::ios::trunc);
     f << Json(Json::Obj{{"workers", w}}).dump();
   }
+  std::string controls_token;   // set: controls on
+  std::string progress_dir, graph_dir;
   void start(const std::vector<FakeNode*>& nodes, bool mesh = false, bool publish = false) {
     write_registry(nodes);
     FleetServiceOptions o;
     o.registry = registry; o.poll_interval = 0.3; o.resync_interval = 60; o.registry_interval = 0.2; o.mesh_interval = 0.5;
     o.request_timeout = 2; o.stream_timeout = 1; o.follow_mesh = mesh; o.allow_publish = publish;
+    o.controls = !controls_token.empty(); o.controls_token = controls_token; o.graph_dir = graph_dir;
+    if (!progress_dir.empty()) o.progress_dirs = {progress_dir};
     svc.reset(new FleetService(o, &model));
     std::string err;
     if (!svc->start(&err)) throw std::runtime_error(err);
@@ -421,6 +425,84 @@ TEST(drivers_publish_build_progress) {
   CHECK(http_request(f.url, "DELETE", "/v1/builds/ports-run", {}, "", &r, &e, 5));
   CHECK_EQ(r.status, 200);
   CHECK_EQ(f.get("/api/builds").get("builds").arr().size(), 0u);
+}
+
+TEST(logs_and_downloads_need_the_token_or_a_ticket_that_opens_one_thing_once) {
+  FakeNode n("amd64-a");
+  Fixture f;
+  f.controls_token = "secret";
+  f.start({&n});
+  Response r; std::string e;
+  const std::string log = "/api/tasklog?worker=amd64-a&id=abc";
+  CHECK(http_request(f.url, "GET", log, {}, "", &r, &e, 5));
+  CHECK_EQ(r.status, 401);
+  CHECK(http_request(f.url, "GET", log, {{"Authorization", "Bearer wrong"}}, "", &r, &e, 5));
+  CHECK_EQ(r.status, 401);
+  CHECK(http_request(f.url, "POST", "/api/ticket", {}, "{\"path\":\"/api/tasklog\"}", &r, &e, 5));
+  CHECK_EQ(r.status, 401);
+  CHECK(http_request(f.url, "POST", "/api/cancelbuild", {}, "{\"id\":\"ui-1-1\"}", &r, &e, 5));
+  CHECK_EQ(r.status, 401);
+  CHECK(http_request(f.url, "POST", "/api/ticket", {{"Authorization", "Bearer secret"}}, "{\"path\":\"/api/tasklog\",\"query\":{\"worker\":\"amd64-a\",\"id\":\"../x\"}}", &r, &e, 5));
+  Json j; std::string pe;
+  CHECK(Json::parse(r.body, &j, &pe));
+  const std::string url = j.get("url").str();
+  CHECK(url.find("/api/tasklog?ticket=") == 0);
+  // another request is not opened by it; its own is, once (and the id is refused on its own merits)
+  CHECK(http_request(f.url, "GET", log + "&" + url.substr(url.find("ticket=")).substr(0, 55), {}, "", &r, &e, 5));
+  CHECK_EQ(r.status, 401);
+  CHECK(http_request(f.url, "GET", url, {}, "", &r, &e, 5));
+  CHECK_EQ(r.status, 404);
+  CHECK(http_request(f.url, "GET", url, {}, "", &r, &e, 5));
+  CHECK_EQ(r.status, 401);
+}
+
+TEST(a_release_run_is_drawn_from_its_ledger_and_graph) {
+  FakeNode n("amd64-a");
+  Fixture f;
+  TmpDir d;
+  f.progress_dir = d.path + "/progress";
+  f.graph_dir = d.path + "/graphs";
+  ::mkdir(f.progress_dir.c_str(), 0700);
+  ::mkdir(f.graph_dir.c_str(), 0700);
+  std::ofstream(f.graph_dir + "/graph-1.tsv") << "//a:a\n//b:b\t//a:a\n";
+  std::ofstream(d.path + "/run.ledger.jsonl") << "{\"ev\":\"node_built\",\"abi\":\"amd64\",\"label\":\"//a:a\"}\n";
+  std::ofstream(f.progress_dir + "/r1.json") << "{\"schema\":\"daemonarchy-progress/1\",\"run_id\":\"r1\",\"stage\":\"building\",\"updated\":" << time(nullptr)
+                                             << ",\"report\":\"" << d.path << "/run.json\",\"manifests\":[{\"abi\":\"amd64\"}]}";
+  f.start({&n});
+  CHECK_EQ(f.get("/api/runs").get("runs").arr().size(), 1u);
+  Json v = f.get("/api/dag?source=run&run=r1");
+  CHECK_MSG(v.get("ok").as_bool(false), v.dump());
+  CHECK(v.get("ok").as_bool(false));
+  CHECK_EQ(v.get("built").as_int(), 1);
+  CHECK_EQ(v.get("total").as_int(), 1);
+  CHECK_EQ(v.get("states").get("ready").as_int(), 1);
+  CHECK(v.get("inferred").as_bool(false));
+  CHECK(!f.get("/api/dag?source=run&run=none").get("ok").as_bool(true));
+}
+
+TEST(components_are_listed_in_pages_and_categories_without_waiting_for_the_query) {
+  TmpDir d;
+  const std::string tool = d.path + "/farmctl";
+  std::ofstream(tool) << "#!/bin/sh\necho '{\"components\":[{\"label\":\"//pkgs/devel/a:a\",\"package\":\"pkgs/devel/a\",\"name\":\"a\",\"kind\":\"k\"},"
+                         "{\"label\":\"//pkgs/www/chromium:chromium\",\"package\":\"pkgs/www/chromium\",\"name\":\"chromium\",\"kind\":\"k\"},"
+                         "{\"label\":\"//system/b:b\",\"package\":\"system/b\",\"name\":\"b\",\"kind\":\"k\"}]}'\n";
+  ::chmod(tool.c_str(), 0700);
+  FleetBuildsOptions o;
+  o.repo = d.path; o.farmctl = tool; o.dir = d.path + "/builds";
+  FleetBuilds b(o);
+  Json v;
+  CHECK(until([&] { v = b.components("", "", 0, 2, false); return v.get("ok").as_bool(false); }));
+  CHECK_EQ(v.get("total").as_int(), 3);
+  CHECK_EQ(v.get("count").as_int(), 3);
+  CHECK_EQ(v.get("shown").as_int(), 2);
+  CHECK_EQ(v.get("categories").arr().size(), 3u);
+  CHECK_EQ(b.components("", "", 2, 2, false).get("shown").as_int(), 1);
+  Json www = b.components("", "pkgs/www", 0, 10, false);
+  CHECK_EQ(www.get("count").as_int(), 1);
+  CHECK_EQ(www.get("total").as_int(), 3);
+  CHECK_EQ(b.components("chrom*", "", 0, 10, false).get("count").as_int(), 1);
+  FleetBuilds again(o);   // a restarted service has the list at once, from disk
+  CHECK(again.components("", "", 0, 10, false).get("ok").as_bool(false));
 }
 
 TEST_MAIN()

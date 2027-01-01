@@ -8,6 +8,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <string>
 #include <thread>
 #include <vector>
@@ -26,6 +27,8 @@ struct FleetServiceOptions {
   std::string controls_token;
   bool allow_publish = false;           // POST /v1/builds/NAME from a build driver; off by default (the page is read-only)
   std::string publish_token;            // when set, publishing needs this bearer token
+  std::vector<std::string> progress_dirs;   // where release drivers write RUN_ID.json (empty: the well-known directory)
+  std::string graph_dir;                // where release drivers cache their graphs (empty: the well-known directory)
   bool follow_mesh = true;              // add alive mesh members that the registry does not list
   double poll_interval = 5;             // seconds between snapshots of a node without a stream (or whose stream is down)
   double resync_interval = 60;          // a safety snapshot for a node with a live stream
@@ -58,6 +61,14 @@ class FleetService {
   void start_node(const std::string& name);
   Response stream_response(const Request& rq);
   Json action(const Json& b);
+  // The controls token, or a one-use ticket made with it for exactly this path and query (a browser download cannot carry a header).
+  bool authorized(const Request& rq);
+  Response ticket(const Request& rq);
+  Response dag_response(const Request& rq);
+  Response task_log(const Request& rq);
+  Json runs_json();
+  Json run_dag(const Json& run, const std::string& abi, const std::string& focus, size_t max_nodes, bool with_built);
+  std::shared_ptr<const std::map<std::string, std::set<std::string>>> graph_file(const std::string& path);
 
   FleetServiceOptions o_;
   FleetModel* model_;
@@ -71,6 +82,10 @@ class FleetService {
   std::map<std::string, std::string> source_;
   double registry_mtime_ = 0;
   std::atomic<long long> sse_{0};
+  std::mutex tmu_;
+  std::map<std::string, std::pair<std::string, double>> tickets_;   // ticket -> (what it opens, when it ends)
+  std::mutex gmu_;
+  std::map<std::string, std::pair<double, std::shared_ptr<const std::map<std::string, std::set<std::string>>>>> graphs_;   // file -> (mtime, parsed)
 };
 
 }  // namespace farmd

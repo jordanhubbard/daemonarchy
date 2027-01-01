@@ -24,6 +24,7 @@
 
 #include "client.hpp"
 #include "components.hpp"
+#include "fleet_fetch.hpp"
 #include "steps.hpp"
 #include "job_client.hpp"
 #include "config_file.hpp"
@@ -58,7 +59,8 @@ const char* kUsageText =
     "  task get ID            show one task\n"
     "  task list [--state S] [--label K=V] [--limit N]\n"
     "  task wait ID           block until the task is finished\n"
-    "  list PATTERN...|--all  the components that can be built and packaged (glob; --long adds the kind, --json)\n"
+    "  list PATTERN...|--all  the components that can be built and packaged (glob; --long adds the kind, --graph what each depends on, --json)\n"
+      "  fetch [--config F] [--abi A] -o FILE.tar.gz //label   the built files of a component, from a worker that has the tree (farmctl fetch --help)\n"
     "  build [-v] [--farm] //label...  build components showing each package's steps (-v: all output; --json: one record per line)\n"
     "  task logs ID [-f|--all] print the last 1 MiB of the task log (says what it left out); --all the whole log; -f follows\n"
     "  task cancel ID         cancel a queued or running task\n"
@@ -499,6 +501,7 @@ int main(int argc, char** argv) {
     int at = argc >= 2 && !strcmp(argv[1], "--json") ? 2 : 1;
     if (argc > at && !strcmp(argv[at], "list")) return farmd::components::list_command(std::vector<std::string>(argv + at + 1, argv + argc), at == 2);
   }
+  if (argc >= 2 && !strcmp(argv[1], "fetch")) return farmd::fetch::command(std::vector<std::string>(argv + 2, argv + argc));
   // `farmctl build [-v] [--json] //label...`: a component, with its steps shown. On this host with Bazel (steps.cpp; other arguments go to Bazel), or,
   // with --farm (or --config FILE), on the farm, where the other arguments are those of `farmctl build release`.
   {

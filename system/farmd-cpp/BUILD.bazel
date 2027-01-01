@@ -48,8 +48,13 @@ cc_library(
         "fleet_model.cpp",
         "fleet_builds.cpp",
         "fleet_builds.hpp",
+        "fleet_dag.cpp",
+        "fleet_dag.hpp",
+        "fleet_fetch.cpp",
+        "fleet_fetch.hpp",
         "fleet_service.cpp",
         "fleet_service_ui.cpp",
+        "fleet_service_dag_ui.cpp",
         "fleet_job.cpp",
         "fleet_ops.cpp",
         "fleet_runner.cpp",
@@ -614,6 +619,14 @@ cc_test(
     name = "fleet_model_test",
     srcs = ["fleet_model_test.cpp", "testing.hpp"],
     copts = COPTS,
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "fleet_dag_test",
+    srcs = ["fleet_dag_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    size = "small",
     deps = [":farmd_core"],
 )
 

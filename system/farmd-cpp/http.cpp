@@ -147,6 +147,7 @@ bool HttpServer::listen_tcp(const std::string& spec, std::string* err) {
   hints.ai_family = AF_UNSPEC; hints.ai_socktype = SOCK_STREAM; hints.ai_flags = AI_PASSIVE;
   if (getaddrinfo(host.c_str(), std::to_string(port).c_str(), &hints, &res) != 0 || !res) { *err = "cannot resolve " + host; return false; }
   fd_ = socket(res->ai_family, SOCK_STREAM, 0);
+  if (fd_ >= 0) fcntl(fd_, F_SETFD, FD_CLOEXEC);   // nothing this program starts may keep the port
   int one = 1;
   setsockopt(fd_, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
   if (fd_ < 0 || bind(fd_, res->ai_addr, res->ai_addrlen) != 0 || ::listen(fd_, 64) != 0) {
@@ -178,6 +179,7 @@ bool HttpServer::listen_unix(const std::string& path, std::string* err, int mode
     unlink(path.c_str());
   }
   fd_ = socket(AF_UNIX, SOCK_STREAM, 0);
+  if (fd_ >= 0) fcntl(fd_, F_SETFD, FD_CLOEXEC);   // nothing this program starts may keep the port
   struct sockaddr_un a;
   memset(&a, 0, sizeof a);
   a.sun_family = AF_UNIX;
@@ -209,6 +211,7 @@ void HttpServer::start() {
       if (poll(&p, 1, 100) <= 0) continue;
       int c = accept(fd_, nullptr, nullptr);
       if (c < 0) continue;
+      fcntl(c, F_SETFD, FD_CLOEXEC);
       ++active_;
       std::thread([this, c] { serve_conn(c); close(c); --active_; }).detach();
     }

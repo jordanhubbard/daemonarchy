@@ -1017,6 +1017,16 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
       }
       env.log(g.from_cache ? fmt("graph: %zu nodes, %zu edges, from the cache or file", g.deps.size(), g.edges)
                            : fmt("graph: %zu nodes, %zu edges, queried in %.0f s on %s", g.deps.size(), g.edges, g.seconds, g.worker.c_str()));
+      {   // where the graph of each ABI is kept: the fleet page draws what this run still has to build from it
+        Json files = Json::object();
+        for (const auto& abi : abis_in) {
+          const std::string& file = gabi.count(abi) ? gabi[abi].file : a.has("graph-from") ? a.get("graph-from") : g.file;
+          if (!file.empty()) files[abi] = file;
+        }
+        Json pj = Json::object();
+        pj["graph_files"] = files;
+        prog.merge(pj);
+      }
       for (const auto& abi : abis_in) {   // the graph does not depend on the ABI: each ABI takes the part its labels need
         const DepMap& gd = deps_of(abi);
         std::set<std::string> nodes = report_resume ? std::set<std::string>(wanted_abi[abi].begin(), wanted_abi[abi].end()) : closure_of(gd, wanted_abi[abi]);

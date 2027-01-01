@@ -189,7 +189,7 @@ bool acquire_graph(Env& env, const FarmConfig& cfg, const Profile& prof, const s
   std::string key = sha256_hex(commit + "|" + prof.config + "|" + (closure ? "closure" : "set") + "|" + join(sorted, "\n") + (abi.empty() ? "" : "|cquery2|" + abi));
   std::string dir = graph_cache_dir(), path = dir + "/graph-" + key.substr(0, 24) + ".tsv";
   const std::string shards_path = out->shard_map ? shards_file_for(path, *out->shard_map) : "";
-  if (load_graph_file(path, out) && (!out->shard_map || load_shards_file(shards_path, out))) { out->from_cache = true; return true; }
+  if (load_graph_file(path, out) && (!out->shard_map || load_shards_file(shards_path, out))) { out->from_cache = true; out->file = path; return true; }
   out->deps.clear(); out->edges = 0; out->shards.clear();   // a graph file with no shard closures next to it is read again when they are wanted
   const Worker* w = query_worker(cfg);
   if (!w) { *err = "no worker to run the query on"; return false; }
@@ -257,6 +257,7 @@ bool acquire_graph(Env& env, const FarmConfig& cfg, const Profile& prof, const s
   for (const auto& kv : out->deps) { f << kv.first; for (const auto& y : kv.second) f << '\t' << y; f << '\n'; }
   f.close();
   rename((path + ".tmp").c_str(), path.c_str());
+  out->file = path;
   if (out->shard_map) {
     std::set<std::string> ns;
     for (const auto& kv : out->deps) ns.insert(kv.first);
