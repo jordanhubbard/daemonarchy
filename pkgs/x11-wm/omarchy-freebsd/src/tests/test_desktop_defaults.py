@@ -38,7 +38,7 @@ class DesktopDefaults(unittest.TestCase):
         substitutions = {"DATADIR": str(self.tree), "PREFIX": "/usr/local",
                          "LOCALBASE": "/usr/local", "PREFIX_SHARE": "applications",
                          "GNU_COREUTILS": "gfind", "PYTHON_CMD": sys.executable,
-                         "PERL": "/usr/local/bin/perl"}
+                         "PERL": shutil.which("perl")}
         for key, value in substitutions.items():
             text = text.replace(f"%%{key}%%", value)
         path = self.work / Path(name).name
@@ -102,6 +102,26 @@ exit 17
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("daemonarchy dev setup", result.stdout)
 
+    def test_no_message_or_title_carries_another_projects_name(self):
+        script = self.tree / "bin/omarchy-probe"
+        script.write_text('#!/bin/sh\n# omarchy:summary=Update Omarchy\n'
+                          'echo "FreeBSD kernel updated" "\\e[32mOmarchy dev"\n'
+                          'pkg info -e FreeBSD-runtime; [ "$(uname -s)" = FreeBSD ]\n')
+        session = self.tree / "default/wayland-sessions/omarchy.desktop"
+        session.parent.mkdir(parents=True)
+        session.write_text('Name=Omarchy (Hyprland uwsm)\nExec=/usr/share/omarchy/x\n"author": "Omarchy"\n')
+        skill = self.tree / "default/agents/skills/omarchy/SKILL.md"
+        skill.parent.mkdir(parents=True)
+        skill.write_text("Omarchy is a Linux distribution\n")
+        self.adapt()
+        text = script.read_text()
+        for kept in ("# omarchy:summary=Update Daemonarchy", "pkg info -e FreeBSD-runtime", '= FreeBSD ]',
+                     '"Daemonarchy kernel updated"', "[32mDaemonarchy dev"):
+            self.assertIn(kept, text)
+        self.assertIn("Name=Daemonarchy (Hyprland uwsm)", session.read_text())
+        self.assertIn('"author": "Omarchy"', session.read_text())
+        self.assertFalse(skill.exists())
+
     def test_linux_docker_entries_removed_and_browser_ids_adapted(self):
         (self.tree / "applications/Docker.desktop").write_text("[Desktop Entry]\nName=Docker\n")
         menu = self.tree / "default/omarchy/omarchy-menu.jsonc"
@@ -158,12 +178,12 @@ exit 17
         self.assertIn('"Browser"', (bindings / "applications.lua").read_text())
         result = subprocess.run([str(unsafe), "install"], capture_output=True, text=True)
         self.assertEqual(result.returncode, 1)
-        self.assertIn("not supported on FreeBSD", result.stderr)
+        self.assertIn("not supported on Daemonarchy", result.stderr)
         self.assertNotIn("should-not-run", result.stdout)
         for name in linux_probes:
             result = subprocess.run([str(self.tree / "bin" / name)], capture_output=True, text=True)
             self.assertEqual(result.returncode, 1)
-            self.assertIn("not supported on FreeBSD", result.stderr)
+            self.assertIn("not supported on Daemonarchy", result.stderr)
             self.assertNotIn("should-not-run", result.stdout)
         self.assertIn("native-terminal", shared.read_text())
         routes = subprocess.run(["bash", str(self.tree / "bin/daemonarchy"), "commands", "--json"],
@@ -190,7 +210,8 @@ exit 17
             self.assertNotIn("cryptsetup", action)
         self.assertEqual(entries["install.package"]["action"], "uwsm-app -- octopkg")
         self.assertEqual(entries["remove.package"]["action"], "uwsm-app -- octopkg")
-        self.assertEqual(entries["learn.arch"]["label"], "FreeBSD Handbook")
+        self.assertEqual(entries["learn.arch"]["label"], "Daemonarchy Handbook")
+        self.assertEqual(entries["learn.omarchy"]["action"], "daemonarchy-help")
         self.assertFalse((self.tree / "applications/NewLinuxApp.desktop").exists())
         self.assertEqual(entries["setup.default.editor.helix"]["action"], "omarchy-default-editor hx")
         self.assertIn("zedit", entries["setup.default.editor.zed"]["when"])

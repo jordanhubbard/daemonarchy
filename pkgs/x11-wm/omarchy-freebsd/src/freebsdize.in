@@ -90,9 +90,9 @@ for line in path.read_text().splitlines():
         continue
     retained_commands.update(re.findall(r"omarchy-[a-zA-Z0-9-]+", value.get("action", "")))
     if key == "learn.arch":
-        value.update(icon="", label="FreeBSD Handbook", action="omarchy-launch-browser https://docs.freebsd.org/en/books/handbook/")
+        value.update(icon="", label="Daemonarchy Handbook", action="daemonarchy-help handbook")
     elif key == "learn.omarchy":
-        value.update(label="Daemonarchy", action="omarchy-launch-browser https://github.com/jordanhubbard/daemonarchy/blob/main/docs/getting-started.md")
+        value.update(label="Daemonarchy Guide", action="daemonarchy-help")
     elif key == "learn.community":
         value.update(label="Daemonarchy Issues", action="omarchy-launch-browser https://github.com/jordanhubbard/daemonarchy/issues")
     elif key in {"setup.default.editor.helix", "setup.default.editor.zed"}:
@@ -128,7 +128,7 @@ blocked = {
     "omarchy-refresh-limine", "omarchy-refresh-plymouth", "omarchy-refresh-pacman",
     "omarchy-install-hermes-cli", "omarchy-install-openclaw-cli",
     "omarchy-launch-openclaw", "omarchy-voxtype-install",
-    "omarchy-agent", "omarchy-agent-prompt",
+    "omarchy-agent", "omarchy-agent-prompt", "omarchy-upload-log",
 }
 blocked_prefixes = (
     "omarchy-pkg-aur-", "omarchy-update-aur-", "omarchy-plymouth-",
@@ -261,6 +261,38 @@ MISEGUARD
   fi
 }
 
+# Nothing a user reads calls this system by another project's name. Capitalized
+# names in messages, titles and labels are replaced; commands, paths, variables,
+# package names (FreeBSD-runtime) and author, copyright and licence lines stay.
+brand() {
+  local tree=$1 d dirs=()
+  for d in bin shell default install applications config; do
+    [[ -d $tree/$d ]] && dirs+=("$tree/$d")
+  done
+  # The upstream agent skill describes a different operating system.
+  rm -rf "$tree/default/agents/skills/omarchy"
+  # Do not send logs, or readers, to upstream's services.
+  if [[ -f $tree/bin/omarchy-debug ]]; then
+    sed -i '' -e '/OPTIONS=("Upload log"/s/.*/  :/' -e '/logs\.omarchy\.org/d' "$tree/bin/omarchy-debug"
+  fi
+  if [[ -f $tree/bin/omarchy-theme-install ]]; then
+    sed -i '' '/omarchy\.org/d' "$tree/bin/omarchy-theme-install"
+  fi
+  # Matches that name a renamed title or theme follow it.
+  if [[ -f $tree/bin/omarchy-menu-keybindings ]]; then
+    sed -i '' 's|/Omarchy menu/|/Daemonarchy menu/|' "$tree/bin/omarchy-menu-keybindings"
+  fi
+  if [[ -f $tree/bin/omarchy-theme-set-obsidian ]]; then
+    sed -i '' -e 's|themes/Omarchy|themes/Daemonarchy|' -e 's|https://omarchy\.org|https://github.com/jordanhubbard/daemonarchy|' "$tree/bin/omarchy-theme-set-obsidian"
+  fi
+  local files
+  files=$(find "${dirs[@]}" -type f -print0 | xargs -0 grep -lIE 'Omarchy|FreeBSD' || true)
+  if [[ -n $files ]]; then
+    printf '%s\n' "$files" | tr '\n' '\0' |
+      xargs -0 "$PERL" -pi -e 's{(?:(?<![A-Za-z0-9_./-])|(?<=\\n)|(?<=\[[0-9][0-9]m))(?:Omarchy|FreeBSD)(?![A-Za-z0-9_/-]|\.[A-Za-z])}{Daemonarchy}g unless /\bauthor\b|Copyright|SPDX|\buname\b/i'
+  fi
+}
+
 rewrite() {
   local tree=$1 d dirs=()
   desktop_defaults "$tree"
@@ -294,6 +326,7 @@ rewrite() {
       "$f" >"$f.new" && mv "$f.new" "$f"
     chmod +x "$f"
   done
+  brand "$tree"
 }
 
 # What USES=shebangfix does to the port's SHEBANG_FILES.

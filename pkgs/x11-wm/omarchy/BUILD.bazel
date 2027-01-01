@@ -159,6 +159,9 @@ install -m 0444 "$R/default/hypr/toggles/flags.lua" "$K/.local/state/omarchy/tog
 install -m 0444 "$R/default/tensaku/state.toml" "$K/.local/state/tensaku/"
 install -m 0444 "$R/default/bashrc" "$K/.bashrc"
 (cd "$R/migrations" && for m in *.sh; do : > "$K/.local/state/omarchy/migrations/$m"; done)
+# The package does not build if a menu entry, session or shell string still carries another project's name.
+if grep -nE '"(label|description)":"[^"]*(Omarchy|FreeBSD|Arch)\\b|docs\\.freebsd\\.org|omarchy\\.org' "$O$DATADIR/default/omarchy/omarchy-menu.jsonc"; then echo "foreign branding in the menu" >&2; exit 1; fi
+if grep -nE '^(Name|Comment|GenericName)=.*(Omarchy|FreeBSD)' "$O$P"/share/wayland-sessions/*.desktop "$O$P"/share/sddm/themes/omarchy/metadata.desktop; then echo "foreign branding in a session entry" >&2; exit 1; fi
 # Keep scripts (hooks, first-run steps, shell helpers) executable.
 find "$O$DATADIR" -type f ! -path '*/themes/*' -exec sh -c 'for f; do head -n 1 "$f" | grep -q "^#!" && chmod 755 "$f"; done; true' sh {} +
 """,
