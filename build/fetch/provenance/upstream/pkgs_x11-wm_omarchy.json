@@ -19,6 +19,6 @@
   "patches/patch-shell_plugins_panels_network_FreeBSDWifi.qml",
   "patches/patch-shell_plugins_panels_network_Panel.qml"
  ],
- "result_digest": "6a99b6d600a8cd8911b2a57ae11b9f0ef12b0f2388b866b1f94a1004670d9bcc",
+ "result_digest": "94a2e12f6a7fbd6ed3112ee62f53eeb60e8836863e544965c21ac15eeb481f8a",
  "dropped_build_files": []
 }
