@@ -1140,7 +1140,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   std::map<std::string, std::map<std::string, char>> lstate;   // abi -> label -> b(uilt) f(ailed) r(unning) q(ueued)
   for (const auto& kv : seeded) for (const auto& l : kv.second) lstate[kv.first][l] = 'b';   // built by an earlier run of the release
   struct Row { std::string name, gate, abi, status; size_t targets, built, failed, blocked, pending; };
-  struct ReportInfo { std::vector<Row> rows; int rc = kOk; bool blocker_bad = false, advisory_bad = false; };
+  struct ReportInfo { std::vector<Row> rows; int rc = kOk; bool blocker_bad = false, advisory_bad = false, blocker_failed = false; };
   // The report of the run as it stands (final: it has ended). Written as a snapshot every progress interval and when the run is stopped, and at the end.
   auto make_report = [&](Outcome& out, bool final, bool interrupted, double rate, ReportInfo* ri) -> Json {
   Json rep = Json::object();
@@ -1165,7 +1165,8 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   farm["chunk"] = static_cast<long long>(chunk);
   rep["farm"] = farm;
   if (rate >= 0) { Json c = Json::object(); c["url"] = cache_url; c["hit_rate"] = std::round(rate * 1000) / 1000.0; rep["cache"] = c; }
-  bool blocker_bad = false, advisory_bad = false;
+  // Until the run has ended, what is not built yet is in progress: only a target that has failed (or waits on one that has) is a failure.
+  bool blocker_bad = false, advisory_bad = false, blocker_failed = false;
   Json mj = Json::array();
   std::vector<Row>& rows = ri->rows;
   for (const auto& p : plans) {
@@ -1173,7 +1174,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     m["name"] = p.name; m["gate"] = p.gate; m["title"] = p.title;
     m["unbuilt_refs"] = strings(p.unbuilt);
     Json abis = Json::object();
-    bool bad = false;
+    bool bad = false, unbuilt = false;
     for (const auto& kv : p.targets) {
       const std::string& abi = kv.first;
       Json e = Json::object();
@@ -1209,13 +1210,15 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
       e["blocked"] = blockedj;
       e["pending"] = pending;
       abis[abi] = e;
-      std::string st = nf || nb ? "FAILED" : np ? "INCOMPLETE" : "ok";
-      if (nf || nb || np) bad = true;
+      std::string st = nf || nb ? "FAILED" : np ? (final ? "INCOMPLETE" : "BUILDING") : "ok";
+      if (nf || nb) bad = true;
+      if (np) unbuilt = true;
       rows.push_back({p.name, p.gate, abi, st, kv.second.size(), built, nf, nb, np});
     }
     m["abis"] = abis;
-    m["status"] = bad ? "failed" : "passed";
-    if (bad) (p.gate == "blocking" ? blocker_bad : advisory_bad) = true;
+    m["status"] = bad ? "failed" : !unbuilt ? "passed" : final ? "incomplete" : "in_progress";
+    if (bad && p.gate == "blocking") blocker_failed = true;
+    if (bad || (final && unbuilt)) (p.gate == "blocking" ? blocker_bad : advisory_bad) = true;
     mj.push(m);
   }
   rep["manifests"] = mj;
@@ -1226,10 +1229,11 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     for (const auto& kv : freed_kb) f[kv.first] = kv.second;
     rep["freed_kb"] = f;
   }
-  ri->blocker_bad = blocker_bad; ri->advisory_bad = advisory_bad;
+  ri->blocker_bad = blocker_bad; ri->advisory_bad = advisory_bad; ri->blocker_failed = blocker_failed;
   ri->rc = interrupted ? kInterrupted : blocker_bad ? kBlockerFailed : advisory_bad ? kAdvisoryFailed : kOk;
-  rep["exit_status"] = static_cast<long long>(ri->rc);
-  rep["release_blockers_passed"] = final && !blocker_bad && !interrupted;
+  // A run that has not ended has no exit status and no verdict on the blockers.
+  rep["exit_status"] = final ? Json(static_cast<long long>(ri->rc)) : Json();
+  rep["release_blockers_passed"] = final ? Json(!blocker_bad && !interrupted) : Json();
   return rep;
   };
   // Replaces the report file whole (a killed run never leaves half of one).
@@ -1640,7 +1644,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     pj["exit_status"] = static_cast<long long>(rc);
     prog.merge(pj);
     prog.stage(interrupted ? "interrupted" : (rc == kOk || rc == kAdvisoryFailed) ? "finished" : "failed",
-               rc == kOk ? "all built" : interrupted ? "cancelled" : blocker_bad ? "release blockers failed" : "advisory failures only; release blockers passed");
+               rc == kOk ? "all built" : interrupted ? "cancelled" : ri.blocker_failed ? "release blockers failed" : blocker_bad ? "release blockers incomplete: nothing failed, not everything was built" : "advisory failures only; release blockers passed");
   }
   std::string text = pretty(rep);
   write_report(rep);
@@ -1673,7 +1677,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
                  f.has("blocks") ? fmt("blocks %lld labels%s", static_cast<long long>(f.get("blocks").as_int()), ex.empty() ? "" : (" (" + ex + (f.get("blocked_examples").arr().size() < static_cast<size_t>(f.get("blocks").as_int()) ? ", ..." : "") + ")").c_str()).c_str() : m.get("name").str().c_str(),
                  f.get("worker").str().c_str(), f.get("task").str().c_str());
         }
-    printf("\n%s in %llds on commit %s%s\n", rc == kOk ? "all built" : interrupted ? "cancelled" : blocker_bad ? "RELEASE BLOCKERS FAILED" : "advisory failures only (release blockers passed)",
+    printf("\n%s in %llds on commit %s%s\n", rc == kOk ? "all built" : interrupted ? "cancelled" : ri.blocker_failed ? "RELEASE BLOCKERS FAILED" : blocker_bad ? "release blockers incomplete (nothing failed)" : "advisory failures only (release blockers passed)",
            static_cast<long long>(env.now() - t0), commit.substr(0, 12).c_str(), rate >= 0 ? fmt(", cache hit rate %.0f%%", rate * 100).c_str() : "");
     if (!freed_kb.empty()) {
       printf("disk freed on the workers:");
