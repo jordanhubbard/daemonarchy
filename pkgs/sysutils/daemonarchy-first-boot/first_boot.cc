@@ -13,6 +13,7 @@
 #include <sstream>
 
 #include "chime.h"
+#include "system/common/posix.hpp"
 
 namespace dfb {
 
@@ -34,33 +35,21 @@ void make_dirs(const std::string &dir) {
 }
 
 bool write_atomic(const std::string &path, const std::string &data, mode_t mode = 0644) {
-  make_dirs(path.substr(0, path.rfind('/')));
-  std::string tmp = path + ".new";
-  int fd = open(tmp.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, mode);
-  if (fd < 0) return false;
-  bool ok = write(fd, data.data(), data.size()) == (ssize_t)data.size();
-  ok = close(fd) == 0 && ok;
-  if (ok) ok = rename(tmp.c_str(), path.c_str()) == 0;
-  if (!ok) unlink(tmp.c_str());
-  return ok;
+  size_t slash = path.rfind('/');
+  if (slash != std::string::npos) make_dirs(path.substr(0, slash));
+  dposix::WriteOptions opt;
+  opt.mode = mode;
+  opt.fsync_file = true;
+  return dposix::write_file_atomic(path, data, opt);
 }
 
 int run_real(const std::vector<std::string> &argv) {
-  fflush(nullptr);
-  pid_t pid = fork();
-  if (pid < 0) return 127;
-  if (pid == 0) {
-    int nul = open("/dev/null", O_RDWR);
-    if (nul >= 0) { dup2(nul, 0); dup2(nul, 1); }
-    std::vector<char *> a;
-    for (auto &s : argv) a.push_back(const_cast<char *>(s.c_str()));
-    a.push_back(nullptr);
-    execvp(a[0], a.data());
-    _exit(127);
-  }
-  int st = 0;
-  waitpid(pid, &st, 0);
-  return WIFEXITED(st) ? WEXITSTATUS(st) : 127;
+  dposix::ProcessOptions opt;
+  opt.stdout_mode = dposix::StreamMode::Discard;
+  opt.stderr_mode = dposix::StreamMode::Inherit;
+  opt.new_pgroup = false;
+  dposix::ProcessResult r = dposix::run_process(argv, opt);
+  return (!r.spawn_failed && r.exited) ? r.exit_code : 127;
 }
 
 bool plain_word(const std::string &s, const char *extra = "") {

@@ -23,6 +23,7 @@
 #include "farm.hpp"
 #include "http.hpp"
 #include "sha256.hpp"
+#include "system/common/posix.hpp"
 #include "version.hpp"
 
 namespace farmd {
@@ -43,18 +44,11 @@ bool read_file(const std::string& p, std::string* out, size_t max = kMaxBundle) 
 }
 
 void write_file_atomic(const std::string& path, const std::string& data, mode_t mode = 0644) {
-  std::string tmp = path + ".tmp";
-  int fd = open(tmp.c_str(), O_WRONLY | O_CREAT | O_TRUNC, mode);
-  if (fd < 0) throw UpdateError("cannot write " + path);
-  size_t off = 0;
-  while (off < data.size()) {
-    ssize_t n = write(fd, data.data() + off, data.size() - off);
-    if (n <= 0) { close(fd); throw UpdateError("short write to " + path); }
-    off += static_cast<size_t>(n);
-  }
-  fsync(fd);
-  close(fd);
-  if (rename(tmp.c_str(), path.c_str()) != 0) throw UpdateError("cannot rename " + tmp);
+  dposix::WriteOptions opt;
+  opt.mode = mode;
+  opt.fsync_file = true;
+  std::string err;
+  if (!dposix::write_file_atomic(path, data, opt, &err)) throw UpdateError(err);
 }
 
 void rm_rf(const std::string& path) {

@@ -14,6 +14,8 @@
 #include <set>
 #include <sstream>
 
+#include "system/common/posix.hpp"
+
 namespace rescue {
 
 std::string Env::path(const std::string &rel) const {
@@ -41,54 +43,24 @@ void make_dirs(const std::string &p, unsigned mode) {
   }
 }
 void write_atomic(const std::string &p, const std::string &text, unsigned mode) {
-  std::string tmp = p + ".tmp";
-  int fd = open(tmp.c_str(), O_WRONLY | O_CREAT | O_TRUNC, mode);
-  if (fd < 0) throw Error("write " + p + ": " + strerror(errno));
-  size_t off = 0;
-  while (off < text.size()) {
-    ssize_t n = write(fd, text.data() + off, text.size() - off);
-    if (n < 0 && errno == EINTR) continue;
-    if (n < 0) { int e = errno; close(fd); unlink(tmp.c_str()); throw Error("write " + p + ": " + strerror(e)); }
-    off += (size_t)n;
-  }
-  fsync(fd);
-  close(fd);
-  if (rename(tmp.c_str(), p.c_str()) != 0) { int e = errno; unlink(tmp.c_str()); throw Error("rename " + p + ": " + strerror(e)); }
+  dposix::WriteOptions opt;
+  opt.mode = static_cast<mode_t>(mode);
+  opt.fsync_file = true;
+  std::string err;
+  if (!dposix::write_file_atomic(p, text, opt, &err)) throw Error(err);
 }
 
 int run(const std::vector<std::string> &argv, const std::string &input, std::string *out) {
-  int in[2] = {-1, -1}, op[2] = {-1, -1};
-  if (pipe(in) != 0 || pipe(op) != 0) return -1;
-  pid_t pid = fork();
-  if (pid < 0) return -1;
-  if (pid == 0) {
-    if (!input.empty()) dup2(in[0], 0);
-    if (out) dup2(op[1], 1);
-    for (int fd : {in[0], in[1], op[0], op[1]}) close(fd);
-    std::vector<char *> a;
-    for (auto &s : argv) a.push_back(const_cast<char *>(s.c_str()));
-    a.push_back(nullptr);
-    execvp(a[0], a.data());
-    _exit(127);
-  }
-  close(in[0]); close(op[1]);
-  size_t off = 0;
-  while (off < input.size()) {
-    ssize_t n = write(in[1], input.data() + off, input.size() - off);
-    if (n < 0 && errno == EINTR) continue;
-    if (n <= 0) break;
-    off += (size_t)n;
-  }
-  close(in[1]);
-  std::string got;
-  char buf[4096];
-  ssize_t n;
-  while ((n = read(op[0], buf, sizeof buf)) > 0 || (n < 0 && errno == EINTR)) if (n > 0) got.append(buf, (size_t)n);
-  close(op[0]);
-  int st = 0;
-  waitpid(pid, &st, 0);
-  if (out) *out = got;
-  return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
+  dposix::ProcessOptions opt;
+  opt.stdin_data = input.empty() ? nullptr : &input;
+  opt.inherit_stdin = input.empty();
+  opt.stdout_mode = out ? dposix::StreamMode::Capture : dposix::StreamMode::Inherit;
+  opt.stderr_mode = dposix::StreamMode::Inherit;
+  opt.new_pgroup = false;
+  dposix::ProcessResult r = dposix::run_process(argv, opt);
+  if (r.spawn_failed) return -1;
+  if (out) *out = std::move(r.out);
+  return r.exited ? r.exit_code : -1;
 }
 
 // ---------------------------------------------------------------- generations

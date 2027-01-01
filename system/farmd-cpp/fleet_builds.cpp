@@ -20,6 +20,7 @@
 #include "components.hpp"
 #include "farm_exec.hpp"
 #include "fleet_fetch.hpp"
+#include "system/common/posix.hpp"
 
 namespace farmd {
 
@@ -58,8 +59,8 @@ void FleetBuilds::refresh_listing(bool force) {
       index = std::make_shared<const query::Index>(query::index_of(j));
       make_dirs(o.dir);
       const std::string path = o.dir + "/index.json";
-      write_text(path + ".tmp", Json(Json::Obj{{"repo", Json(o.repo)}, {"at", Json(at)}, {"index", j}}).dump());
-      rename((path + ".tmp").c_str(), path.c_str());
+      (void)dposix::write_file_atomic(
+          path, Json(Json::Obj{{"repo", Json(o.repo)}, {"at", Json(at)}, {"index", j}}).dump());
     }
     std::lock_guard<std::mutex> l(s->mu);
     s->running = false;

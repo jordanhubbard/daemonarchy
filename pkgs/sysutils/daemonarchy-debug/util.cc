@@ -15,6 +15,7 @@
 #include <sstream>
 
 #include "dbg.h"
+#include "system/common/posix.hpp"
 
 namespace ddbg {
 
@@ -53,18 +54,13 @@ int64_t mtime(const std::string &p) { struct stat st; return stat(p.c_str(), &st
 int64_t file_size(const std::string &p) { struct stat st; return stat(p.c_str(), &st) == 0 ? (int64_t)st.st_size : 0; }
 std::string slurp(const std::string &p) { std::ifstream f(p, std::ios::binary); std::stringstream b; b << f.rdbuf(); return b.str(); }
 bool spit(const std::string &p, const std::string &t, mode_t m) {
-  // the temporary file is a dot file beside the target: list_dir() never lists it, so a reader of pending/ cannot take the half-written file for a
-  // record (it did, in the first version: the console asked about "<name>.tmp", the approval went to that name and the agent's key waited for the
-  // real one until the 60 second timeout)
-  size_t slash = p.rfind('/');
-  std::string tmp = slash == std::string::npos ? "." + p + ".tmp" : p.substr(0, slash + 1) + "." + p.substr(slash + 1) + ".tmp";
-  int fd = open(tmp.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, m);
-  if (fd < 0) return false;
-  bool ok = write(fd, t.data(), t.size()) == (ssize_t)t.size();
-  fsync(fd);
-  close(fd);
-  if (!ok || rename(tmp.c_str(), p.c_str()) != 0) { unlink(tmp.c_str()); return false; }
-  return true;
+  // Dot-prefixed temporary file beside the target so list_dir() (which skips '.')
+  // never observes a half-written record in pending/.
+  dposix::WriteOptions opt;
+  opt.mode = m;
+  opt.fsync_file = true;
+  opt.dot_prefix = true;
+  return dposix::write_file_atomic(p, t, opt);
 }
 void append_file(const std::string &p, const std::string &t, mode_t m) {
   int fd = open(p.c_str(), O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, m);
@@ -90,52 +86,17 @@ std::vector<std::string> list_dir(const std::string &d) {
 }
 
 int run(const std::vector<std::string> &argv, std::string *out, int timeout_s) {
-  int p[2] = {-1, -1};
-  if (out && pipe(p) != 0) return -1;
-  pid_t pid = fork();
-  if (pid < 0) return -1;
-  if (pid == 0) {
-    int nul = open("/dev/null", O_RDWR);
-    if (nul >= 0) dup2(nul, 0);
-    if (out) { dup2(p[1], 1); dup2(p[1], 2); close(p[0]); close(p[1]); }
-    else if (nul >= 0) { dup2(nul, 1); dup2(nul, 2); }
-    std::vector<char *> a;
-    for (auto &s : argv) a.push_back(const_cast<char *>(s.c_str()));
-    a.push_back(nullptr);
-    execvp(a[0], a.data());
-    _exit(127);
-  }
-  if (out) {
-    close(p[1]);
-    out->clear();
-    char b[4096];
-    ssize_t n;
-    auto t0 = std::chrono::steady_clock::now();
-    bool timed_out = false;
-    fcntl(p[0], F_SETFL, fcntl(p[0], F_GETFL) | O_NONBLOCK);
-    for (;;) {
-      n = read(p[0], b, sizeof b);
-      if (n > 0) { out->append(b, (size_t)n); continue; }
-      if (n == 0) break;
-      if (errno != EAGAIN && errno != EINTR) break;
-      if (timeout_s && std::chrono::steady_clock::now() - t0 > std::chrono::seconds(timeout_s)) { kill(pid, SIGKILL); timed_out = true; break; }
-      usleep(20000);
-    }
-    close(p[0]);
-    int st = 0;
-    waitpid(pid, &st, 0);
-    return timed_out ? 124 : WIFEXITED(st) ? WEXITSTATUS(st) : -1;
-  }
-  int st = 0;
-  auto t0 = std::chrono::steady_clock::now();
-  for (;;) {
-    pid_t r = waitpid(pid, &st, WNOHANG);
-    if (r == pid) break;
-    if (r < 0) return -1;
-    if (timeout_s && std::chrono::steady_clock::now() - t0 > std::chrono::seconds(timeout_s)) { kill(pid, SIGKILL); waitpid(pid, &st, 0); return 124; }
-    usleep(20000);
-  }
-  return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
+  dposix::ProcessOptions opt;
+  opt.stdout_mode = out ? dposix::StreamMode::Capture : dposix::StreamMode::Discard;
+  opt.stderr_mode = dposix::StreamMode::Discard;
+  opt.merge_stderr = (out != nullptr);
+  opt.timeout_ms = timeout_s > 0 ? timeout_s * 1000 : 0;
+  opt.new_pgroup = true;
+  dposix::ProcessResult r = dposix::run_process(argv, opt);
+  if (r.spawn_failed) return -1;
+  if (out) *out = std::move(r.out);
+  if (r.timed_out) return 124;
+  return r.exited ? r.exit_code : -1;
 }
 
 std::string utc_now() {

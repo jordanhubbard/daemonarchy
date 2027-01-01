@@ -82,7 +82,10 @@ cc_library(
     srcs = ["util.cc", "elf.cc", "tar.cc", "gz.cc"],
     hdrs = ["util.h", "elf.h", "tar.h", "gz.h"],
     copts = ["-std=c++20", "-Wall"],
-    deps = [":zlib_deflate"],
+    deps = [
+        ":zlib_deflate",
+        "//system/common:posix",
+    ],
 )
 
 cc_library(

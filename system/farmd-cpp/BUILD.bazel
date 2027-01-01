@@ -203,6 +203,7 @@ cc_library(
         ":json",
         ":sha256",
         ":tls",
+        "//system/common:posix",
         "//pkgs/lang/lua:lua54_a",
         "//pkgs/lang/lua:lua54_hdrs",
     ] + select({

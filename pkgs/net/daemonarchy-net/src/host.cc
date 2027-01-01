@@ -1,17 +1,13 @@
 #include "host.h"
 
-#include <fcntl.h>
-#include <poll.h>
-#include <signal.h>
-#include <sys/wait.h>
 #include <unistd.h>
 
-#include <cerrno>
 #include <chrono>
 #include <cstdlib>
 #include <ctime>
 #include <thread>
 
+#include "system/common/posix.hpp"
 #include "util.h"
 
 namespace dnet {
@@ -19,51 +15,17 @@ namespace dnet {
 RunResult RealHost::run(const std::vector<std::string> &argv, int timeout_s) {
   RunResult r;
   if (argv.empty()) return r;
-  int p[2];
-  if (pipe(p) != 0) return r;
-  fflush(nullptr);
-  pid_t pid = fork();
-  if (pid < 0) { close(p[0]); close(p[1]); return r; }
-  if (pid == 0) {
-    setpgid(0, 0);
-    int nul = open("/dev/null", O_RDONLY);
-    if (nul >= 0) { dup2(nul, 0); close(nul); }
-    dup2(p[1], 1);
-    dup2(p[1], 2);
-    close(p[0]); close(p[1]);
-    std::vector<char *> a;
-    for (auto &s : argv) a.push_back(const_cast<char *>(s.c_str()));
-    a.push_back(nullptr);
-    execvp(a[0], a.data());
-    _exit(127);
-  }
-  setpgid(pid, pid);
-  close(p[1]);
-  auto start = std::chrono::steady_clock::now();
-  bool eof = false;
-  char buf[4096];
-  while (!eof) {
-    int wait_ms = -1;
-    if (timeout_s > 0) {
-      auto left = std::chrono::milliseconds(timeout_s * 1000) - std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start);
-      if (left.count() <= 0) { r.timed_out = true; break; }
-      wait_ms = (int)left.count();
-    }
-    struct pollfd pf = {p[0], POLLIN, 0};
-    int n = poll(&pf, 1, wait_ms);
-    if (n < 0 && errno == EINTR) continue;
-    if (n == 0) { r.timed_out = true; break; }
-    if (n < 0) break;
-    ssize_t k = read(p[0], buf, sizeof buf);
-    if (k > 0) r.out.append(buf, (size_t)k);
-    else if (k == 0) eof = true;
-    else if (errno != EINTR) break;
-  }
-  close(p[0]);
-  if (r.timed_out) { kill(-pid, SIGKILL); kill(pid, SIGKILL); }
-  int st = 0;
-  waitpid(pid, &st, 0);
-  r.status = WIFEXITED(st) ? WEXITSTATUS(st) : -1;
+  dposix::ProcessOptions opt;
+  opt.stdout_mode = dposix::StreamMode::Capture;
+  opt.stderr_mode = dposix::StreamMode::Discard;
+  opt.merge_stderr = true;
+  opt.timeout_ms = timeout_s > 0 ? timeout_s * 1000 : 0;
+  opt.new_pgroup = true;
+  dposix::ProcessResult pr = dposix::run_process(argv, opt);
+  if (pr.spawn_failed) return r;
+  r.out = std::move(pr.out);
+  r.timed_out = pr.timed_out;
+  r.status = pr.exited ? pr.exit_code : -1;
   return r;
 }
 
