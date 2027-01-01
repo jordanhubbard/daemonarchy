@@ -38,7 +38,7 @@ function dagLayout(nodes,edges){var by={},out={},back={},level={},mark={};nodes.
  cols.forEach(function(c){var subs=Math.ceil(c.length/most);for(var i=0;i<c.length;i++){var s=Math.floor(i/most),n=Math.min(most,c.length-s*most);pos[c[i]]={x:x+s*(W+14),y:(i%most)*H+(tall-n)*H/2};}x+=subs*(W+14)+66;});
  return {pos:pos,back:back,w:x,h:tall*H,nw:W,nh:40};}
 // dagView(box, {url: function(focus) -> URL, panel: function(node, view) -> element or null}) -> {reload(), open(focus)}
-function dagView(box,opts){var V={focus:"",data:null,view:null,picked:null,seq:0};
+function dagView(box,opts){var V={focus:opts.focus||"",data:null,view:null,picked:null,seq:0};
  var crumbs=h("div",{class:"crumbs mut"}),info=h("div",{class:"mut"}),wrap=h("div",{class:"dagwrap"});box.appendChild(crumbs);box.appendChild(info);box.appendChild(wrap);
  var svg=svgEl("svg"),root=svgEl("g"),panel=h("div",{class:"card dagpanel"});panel.style.display="none";
  var defs=svgEl("defs"),mk=svgEl("marker",{id:"arr",viewBox:"0 0 8 8",refX:"7",refY:"4",markerWidth:"7",markerHeight:"7",orient:"auto"});mk.appendChild(svgEl("path",{d:"M0 0L8 4L0 8z",fill:"#888"}));defs.appendChild(mk);
@@ -74,7 +74,7 @@ function dagView(box,opts){var V={focus:"",data:null,view:null,picked:null,seq:0
   if(!D.nodes.length)info.appendChild(h("div",{class:"note",text:D.built!=null?"nothing is left to build":"nothing matches"}));light(V.picked);}
  V.reload=function(keep){var seq=++V.seq;if(!keep){info.textContent="";info.appendChild(h("div",{class:"note",text:"drawing\u2026 (the first dependency query takes two or three minutes)"}));root.textContent="";}
   fetch(opts.url(V.focus)).then(function(r){return r.json();}).then(function(j){if(seq!==V.seq)return;var first=!keep||!V.view;V.data=j;draw();if(first)fit();else apply();}).catch(function(){if(seq!==V.seq)return;info.textContent="the service did not answer";});};
- V.open=function(f){V.focus=f;showPanel(null);drawCrumbs();V.reload(false);};
+ V.open=function(f,quiet){if(!quiet&&opts.opening&&f!==V.focus)opts.opening(f);V.focus=f;showPanel(null);drawCrumbs();V.reload(false);};
  V.close=function(){showPanel(null);};
  drawCrumbs();return V;}
 )JS";
