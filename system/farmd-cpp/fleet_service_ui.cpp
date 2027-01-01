@@ -117,7 +117,7 @@ function buildCard(b){var c=h("div",{class:"card"});var tk=b.tasks||{};
  var fr=b.failed_roots||[];if(fr.length){c.appendChild(h("div",{class:"mut",text:"failed roots ("+fr.length+")"}));fr.slice(0,8).forEach(function(x){c.appendChild(h("div",{class:"args mut",text:(x.abi?x.abi+": ":"")+x.root+(x.error?" - "+x.error:"")}));});}
  return c;}
 function renderBuilds(root){var B=((S.builds||{}).builds)||[];if(!B.length){root.appendChild(h("div",{class:"note",text:"No builds. A build appears when tasks carry the label build=NAME, or when a driver publishes progress to POST /v1/builds/NAME."}));return;}
- var g=h("div",{class:"grid"});B.forEach(function(b){g.appendChild(buildCard(b));});root.appendChild(g);}
+ [["Releases",function(b){return b.kind!=="component";}],["Component builds",function(b){return b.kind==="component";}]].forEach(function(s){var L=B.filter(s[1]);root.appendChild(h("h2",{text:s[0]}));if(!L.length){root.appendChild(h("div",{class:"note",text:"none"}));return;}var g=h("div",{class:"grid"});L.forEach(function(b){g.appendChild(buildCard(b));});root.appendChild(g);});}
 function renderBuild(root,name){var b=((S.builds||{}).builds||[]).filter(function(x){return x.name===name;})[0];root.appendChild(h("p",{},[h("a",{href:"#/builds",text:"< builds"})]));
  if(!b){root.appendChild(h("div",{class:"note",text:"no such build"}));return;}root.appendChild(buildCard(b));
  root.appendChild(h("h2",{text:"Tasks"}));var L=(((S.tasks||{}).tasks)||[]).filter(function(t){return (t.labels||{}).build===name;});root.appendChild(taskTable(L,true));}

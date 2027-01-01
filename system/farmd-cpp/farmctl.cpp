@@ -526,7 +526,8 @@ int main(int argc, char** argv) {
         const bool written = write(fd, body.data(), body.size()) == static_cast<ssize_t>(body.size());
         close(fd);
         if (!written) { perror("farmctl: writing the targets"); unlink(path.c_str()); return 1; }
-        std::vector<std::string> args = {"--targets", path, "--manifest", "base", "--no-graph", "--no-gc"};
+        std::vector<std::string> args = {"--targets", path, "--manifest", "base", "--no-graph", "--no-gc",
+                                         "--component", labels[0] + (labels.size() > 1 ? " +" + std::to_string(labels.size() - 1) : "")};
         args.insert(args.end(), rest.begin(), rest.end());
         if (verbose) args.push_back("--verbose");
         if (json) args.push_back("--json-events");

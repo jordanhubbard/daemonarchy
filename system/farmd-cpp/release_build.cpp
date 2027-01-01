@@ -533,7 +533,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   std::string err;
   std::vector<std::string> argv = args;
   for (auto& x : argv) if (x == "-v") x = "--verbose";
-  if (!parse_args(argv, {"max-restarts", "config", "commit", "manifest", "gate", "targets", "only", "abis", "chunk", "retries", "resume", "report", "graph-from", "why", "sample", "poll", "progress-interval", "repo", "tree", "label", "progress-dir", "fleet-url", "fleet-token-file", "pool-home", "pool-overcommit", "pool-claim-ttl", "pool-lease-ttl"},
+  if (!parse_args(argv, {"max-restarts", "config", "commit", "manifest", "gate", "targets", "only", "abis", "chunk", "retries", "resume", "report", "graph-from", "why", "sample", "poll", "progress-interval", "repo", "tree", "label", "progress-dir", "component", "fleet-url", "fleet-token-file", "pool-home", "pool-overcommit", "pool-claim-ttl", "pool-lease-ttl"},
                   {"supervise", "allow-dirty", "no-graph", "list-graph", "verify-graph", "abi-graph", "no-gc", "fail-fast", "keep-going", "json", "list", "no-sync", "no-background-everything", "no-progress", "detach", "write", "pool", "verbose", "json-events", "help", "h"}, false, &a, &err)) {
     fprintf(stderr, "farmctl: %s\n%s", err.c_str(), kHelp);
     return kUsage;
@@ -782,7 +782,9 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
   Progress prog;
   RateTracker rates;
   {
-    std::string rid = dir_mode ? fs::path(report_path).parent_path().filename().string() : sub + "-" + commit.substr(0, 12);
+    // A component build (farmctl build --farm) is not a release: it has a name of its own, so two of them on one commit stay two.
+    std::string rid = a.has("component") ? "build-" + commit.substr(0, 12) + "-" + std::to_string(getpid())
+                      : dir_mode ? fs::path(report_path).parent_path().filename().string() : sub + "-" + commit.substr(0, 12);
     if (rid.empty()) rid = sub + "-" + commit.substr(0, 12);
     for (auto& ch : rid) if (!isalnum(static_cast<unsigned char>(ch)) && ch != '-' && ch != '_' && ch != '.') ch = '_';
     std::vector<std::string> pp;
@@ -796,6 +798,7 @@ int command(Env& env, const std::string& sub, const std::vector<std::string>& ar
     gethostname(hn, sizeof hn);
     base["run_id"] = rid; base["command"] = sub; base["commit"] = commit; base["host"] = std::string(hn); base["pid"] = static_cast<long long>(getpid());
     base["report"] = report_path; base["resumed"] = ledger_resume;
+    if (a.has("component")) base["component"] = a.get("component");
     base["started"] = static_cast<long long>(std::time(nullptr));
     prog.open(pp, base);
     const char* fu = getenv("FARM_FLEET_URL");

@@ -154,7 +154,9 @@ Json fleet_body(const Json& snap) {
   else if (stage == "failed") state = "failed";
   else if (stage == "interrupted") state = "cancelled";
   b["state"] = state;
-  b["title"] = snap.get("command").str("build") + " " + snap.get("commit").str().substr(0, 12);
+  const std::string component = snap.get("component").str();
+  b["title"] = component.empty() ? snap.get("command").str("build") + " " + snap.get("commit").str().substr(0, 12) : "build: " + component;
+  b["kind"] = component.empty() ? "release" : "component";
   if (snap.get("started").is_number()) b["started"] = snap.get("started");
   b["note"] = snap.get("detail").str();
   std::map<std::string, std::array<long long, 4>> abis;   // total, done, running, failed
