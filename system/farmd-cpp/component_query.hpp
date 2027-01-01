@@ -4,7 +4,10 @@
 //
 //   expression := term ( ["or"] term )*          two terms side by side mean "or", as several patterns always have
 //   term       := factor ( "and" factor )*
-//   factor     := "not" factor | "(" expression ")" | FUNCTION "(" argument ")" | GLOB
+//   factor     := "not" factor | "(" expression ")" | PROPERTY OPERATOR VALUE | FUNCTION "(" argument ")" | GLOB
+//
+// OPERATOR is = (equal), != (not equal) or ~= (matches: a glob when VALUE has *, ? or [, otherwise a substring whatever the case; never a regular
+// expression). A function is shorthand for a comparison: name(qt6*) is name ~= qt6*, license(MIT) is license = MIT, a bare glob compares "any".
 #pragma once
 #include <functional>
 #include <map>
@@ -47,6 +50,11 @@ bool is_expression(const std::vector<std::string>& patterns);
 bool check(const std::string& expression, std::string* err);
 // The labels the expression selects. *notes: what the evidence used was.
 bool select(const Index& index, const std::string& expression, const Evidence& evidence, std::set<std::string>* out, std::vector<std::string>* notes, std::string* err);
+// The parsed expression, for the page's query builder: {"op":"and"|"or"|"not"|"deps"|"rdeps","kids":[...]} or {"op":"cmp","prop","cmp","value"}.
+// Null with *err when it does not parse.
+Json tree_of(const std::string& expression, std::string* err);
+// The values a property takes, for pick-lists: [{"id", "count"}] of those containing `needle`, the most frequent first, at most `limit`.
+Json values_of(const Index& index, const std::string& property, const std::string& needle, size_t limit);
 // The selection and everything it depends on.
 std::set<std::string> with_dependencies(const Index& index, const std::set<std::string>& selected);
 

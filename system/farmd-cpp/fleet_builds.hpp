@@ -30,7 +30,9 @@ class FleetBuilds {
   // Those the expression selects (component_query.hpp; "": all), one page of them from `offset`:
   // {"ok", "total" (all components), "count" (matching), "offset", "shown", "categories", "kinds": [{id, count}] (of the matches), "components",
   // "notes" (what built() went by), "age_s", "refreshing"}. While there is no listing yet it does not wait for one: {"ok": false, "pending": true, "waited_s"}.
-  Json components(const std::string& expression, size_t offset, size_t limit, bool refresh);
+  // "tree": the parsed expression (query::tree_of); "parts": the count of each of `parts` (-1: not to be had), the query builder's per-block counts.
+  Json components(const std::string& expression, size_t offset, size_t limit, bool refresh, const std::vector<std::string>& parts = {});
+  Json values(const std::string& property, const std::string& needle, size_t limit);   // {"ok", "values": [{id, count}]} for the builder's pick-lists
   void prewarm();   // lists in the background, so that the first visit does not wait for it
   // {"kind": "components" (default) | "package" | "world" | "ports" | "release", "labels": [...] or "query": EXPRESSION, "abis": "amd64"|"aarch64"|"",
   // "verbose": bool, "confirm": N} -> {"ok", "id"}. Only listed components are accepted; "package" takes one ABI and leaves their built files as a

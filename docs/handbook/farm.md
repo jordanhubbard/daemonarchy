@@ -328,11 +328,14 @@ It has four views:
 - **Tasks**: running, queued and recently finished tasks with filters for state, worker, kind and text.
   Arguments are redacted by heuristic only.
 - **Builds**: each build, with per-ABI progress and its failed roots.
-- **Components**: it lists what can be built and packaged (the same list as `farmctl list`) in pages,
-  with the count of what matches. The filters (category, kind, manifest, state) build an expression that can be
-  edited and copied into `farmctl list` ([the language](building.md#select-with-an-expression)). Building or
-  downloading, whether of ticked components or of everything that matches, first shows the count and the
-  dependency graph and asks for confirmation.
+- **Components**: it lists what can be built and packaged (the same list as `farmctl list`) under a query
+  builder. Quick filters (search, category, kind, license, manifest, built, packaged) add conditions; the
+  advanced filter shows them as blocks matching all (AND) or any (OR) of their conditions, each block or
+  condition negatable with NOT, blocks inside blocks, and each with its own count. `= is`, `!= is not` and
+  `~= matches` (a glob with `*` or `?`, otherwise any part of the value, whatever the case; never a regular
+  expression). The same filter is shown as text, editable, and copied as a `farmctl list` command
+  ([the language](building.md#select-with-an-expression)); the page address carries it, so it can be shared.
+  Building or downloading first shows the count and the dependency graph and asks for confirmation.
 - **Graph**: the dependencies of a selection, or what a release run still has to build, folded by directory.
 
 The page's controls are per-worker **drain**, **undrain** and **cancel** of a task. Controls are refused

@@ -84,7 +84,14 @@ bool FleetBuilds::select(const query::Index& index, const std::string& expressio
 
 void FleetBuilds::prewarm() { if (enabled()) refresh_listing(false); }
 
-Json FleetBuilds::components(const std::string& expression, size_t offset, size_t limit, bool refresh) {
+Json FleetBuilds::values(const std::string& property, const std::string& needle, size_t limit) {
+  std::string err;
+  const auto x = index(&err);
+  if (!x) return refuse(err);
+  return Json(Json::Obj{{"ok", Json(true)}, {"values", query::values_of(*x, property, needle, limit)}});
+}
+
+Json FleetBuilds::components(const std::string& expression, size_t offset, size_t limit, bool refresh, const std::vector<std::string>& parts) {
   if (!enabled()) return refuse("start farmd-fleet with --repo to browse components");
   refresh_listing(refresh);
   std::shared_ptr<const query::Index> x;
@@ -105,7 +112,20 @@ Json FleetBuilds::components(const std::string& expression, size_t offset, size_
   std::set<std::string> found;
   std::vector<std::string> notes;
   std::string err;
-  if (!select(*x, expression, &found, &notes, &err)) return refuse(err);
+  std::string parse_err;
+  const Json tree = expression.find_first_not_of(" \t\n") == std::string::npos || expression == "*" ? Json() : query::tree_of(expression, &parse_err);
+  if (!select(*x, expression, &found, &notes, &err)) {
+    Json r = refuse(err);
+    r["tree"] = tree;
+    return r;
+  }
+  Json counts = Json::array();
+  for (size_t k = 0; k < parts.size() && k < 60; k++) {
+    std::set<std::string> s;
+    std::vector<std::string> ignored;
+    std::string e;
+    counts.push(Json(select(*x, parts[k], &s, &ignored, &e) ? static_cast<long long>(s.size()) : -1LL));
+  }
   Json out = Json::array();
   std::map<std::string, long long> cats, kinds;
   size_t count = 0;
@@ -125,7 +145,7 @@ Json FleetBuilds::components(const std::string& expression, size_t offset, size_
   };
   Json n = Json::array();
   for (const auto& s : notes) n.push(s);
-  return Json(Json::Obj{{"ok", Json(true)}, {"total", Json(static_cast<long long>(x->items.size()))}, {"count", Json(static_cast<long long>(count))},
+  return Json(Json::Obj{{"ok", Json(true)}, {"tree", tree}, {"parts", counts}, {"total", Json(static_cast<long long>(x->items.size()))}, {"count", Json(static_cast<long long>(count))},
                         {"offset", Json(static_cast<long long>(offset))}, {"shown", Json(static_cast<long long>(out.arr().size()))}, {"categories", counted(cats)},
                         {"kinds", counted(kinds)}, {"components", out}, {"notes", n}, {"age_s", Json(age)}, {"refreshing", Json(running)}});
 }

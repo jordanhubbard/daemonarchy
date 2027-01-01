@@ -156,6 +156,28 @@ farmctl list --graph 'deps(//pkgs/www/chromium:*)'
 farmctl build --farm --abis amd64 --select 'path(pkgs/devel/*) and kind(upstream_build)'
 ```
 
+A condition compares a property with a value:
+
+| Operator | Meaning |
+| --- | --- |
+| `=` | is exactly |
+| `!=` | is not (a component that records no such property counts as "is not") |
+| `~=` | matches: a glob when the value has `*`, `?` or `[`, otherwise any part of it, whatever the case. There are no regular expressions |
+
+The properties are `any` (name or path), `name`, `category` (`pkgs/devel`),
+`kind`, `license`, `version`, `origin`, `label`, `path`, `manifest`
+(`base` or `desktop`), `built` and `packaged` (`amd64` or `aarch64`),
+`depends_on` (has a dependency, direct or not, matching the value) and
+`depended_by` (something matching the value depends on it). `manifest`,
+`built` and `packaged` take only `=` and `!=`.
+
+```sh
+farmctl list 'manifest = desktop and (category = pkgs/www or category = pkgs/net) and not name ~= lib'
+farmctl list 'depends_on = openssl and license != Apache-2.0'
+```
+
+The functions below are shorthand for the same comparisons.
+
 | Term | Selects |
 | --- | --- |
 | a bare glob | as above: `//...` on the label, else on the name or the package path |
