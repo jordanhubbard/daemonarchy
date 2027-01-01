@@ -468,7 +468,43 @@ Json FleetService::run_dag(const Json& run, const std::string& abi, const std::s
   std::string file = run.get("graph_files").get(abi).str();
   std::shared_ptr<const std::map<std::string, std::set<std::string>>> g;
   bool guessed = false;
-  if (!file.empty() && file.rfind(dir + "/", 0) == 0) g = graph_file(file);
+  // A build of named components keeps no graph of its own: it is the components it was asked for and what they depend on. A built component
+  // has its dependencies built too, though the ledger names only the components.
+  const auto& manifests = run.get("manifests").arr();
+  bool named = !manifests.empty();
+  for (const auto& m : manifests) named = named && m.get("name").str() == "targets";
+  std::set<std::string> asked, done;
+  std::string note;
+  if (named) {
+    std::string err;
+    const auto x = builds_.index(&err);
+    if (!x) return fail(err);
+    std::set<std::string> wanted = dag::labels_in(ledger, abi);
+    const std::string component = run.get("component").str();   // "//a:b" or "//a:b +N"
+    if (!component.empty()) wanted.insert(component.substr(0, component.find(' ')));
+    std::set<std::string> built_roots;
+    const auto built = dag::built_in(ledger, abi);
+    for (const auto& i : x->items) {
+      if (wanted.count(i.label)) asked.insert(i.label);
+      if (built.count(i.label)) built_roots.insert(i.label);
+    }
+    const auto shown = query::with_dependencies(*x, asked);
+    const auto with = query::with_dependencies(*x, built_roots);
+    done.insert(with.begin(), with.end());
+    auto deps = std::make_shared<std::map<std::string, std::set<std::string>>>();
+    for (const auto& i : x->items)
+      if (shown.count(i.label)) (*deps)[i.label] = std::set<std::string>(i.deps.begin(), i.deps.end());
+    for (const auto& w : wanted) {   // a kernel, say, is not among the listed components: its targets are still shown, without what they depend on
+      if (asked.count(w)) continue;
+      (*deps)[w];
+      asked.insert(w);
+      note = "some of these targets are not in the component list, so what they depend on is not drawn";
+      if (built.count(w)) done.insert(w);
+    }
+    if (deps->empty()) return fail("this run has not recorded what it is building yet");
+    g = deps;
+  }
+  if (!g && !file.empty() && file.rfind(dir + "/", 0) == 0) g = graph_file(file);
   if (!g) {   // a run made by a driver that did not say where its graph is: the cached graph that holds most of what the run built
     const auto built = dag::built_in(ledger, abi);
     std::vector<std::string> files;
@@ -505,12 +541,27 @@ Json FleetService::run_dag(const Json& run, const std::string& abi, const std::s
     }
   }
   size_t built = 0;
-  dag::Graph rest = dag::remaining(*g, ledger, abi, running, with_built, &built);
+  dag::Graph rest = dag::remaining(*g, ledger, abi, running, true, &built);
+  built = 0;
+  for (auto& kv : rest.state) {
+    if (done.count(kv.first)) kv.second = "built";
+    if (kv.second == "built") built++;
+  }
+  // Only what is left to build, unless asked for all of it or nothing is left: a finished run still has a graph to look at.
+  const bool all = with_built || built == rest.deps.size();
+  if (!all)
+    for (auto it = rest.state.begin(); it != rest.state.end();) {
+      if (it->second != "built") { ++it; continue; }
+      rest.deps.erase(it->first);
+      it = rest.state.erase(it);
+    }
+  for (const auto& a : asked) if (rest.deps.count(a)) rest.selected.insert(a);
   Json out = dag::aggregate(rest, focus, max_nodes);
   out["ok"] = true;
   out["built"] = static_cast<long long>(built);
   out["graph_nodes"] = static_cast<long long>(g->size());
   out["inferred"] = guessed;
+  if (!note.empty()) out["note"] = note;
   return out;
 }
 
@@ -527,7 +578,9 @@ Response FleetService::dag_response(const Request& rq) {
     for (const auto& run : runs.arr())
       if (run.get("run_id").str() == id) {
         std::string abi = arg("abi");
-        if (abi.empty() && !run.get("manifests").arr().empty()) abi = run.get("manifests").arr()[0].get("abi").str();
+        bool has = false;   // an architecture the run does not build is answered with one it does
+        for (const auto& m : run.get("manifests").arr()) has = has || m.get("abi").str() == abi;
+        if (!has && !run.get("manifests").arr().empty()) abi = run.get("manifests").arr()[0].get("abi").str();
         if (abi != "amd64" && abi != "aarch64") return fail("choose an architecture");
         Json o = run_dag(run, abi, focus, max_nodes, arg("built") == "1");
         o["abi"] = abi;

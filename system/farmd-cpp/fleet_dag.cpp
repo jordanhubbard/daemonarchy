@@ -191,6 +191,12 @@ std::set<std::string> built_in(const std::string& ledger, const std::string& abi
   return out;
 }
 
+std::set<std::string> labels_in(const std::string& ledger, const std::string& abi) {
+  std::set<std::string> out;
+  for (const auto& kv : ledger_states(ledger, abi)) out.insert(kv.first);
+  return out;
+}
+
 Graph remaining(const std::map<std::string, std::set<std::string>>& deps, const std::string& ledger, const std::string& abi, const std::set<std::string>& running,
                 bool with_built, size_t* built) {
   const auto led = ledger_states(ledger, abi);

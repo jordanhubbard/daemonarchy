@@ -57,7 +57,7 @@ function dagView(box,opts){var V={focus:opts.focus||"",data:null,view:null,picke
  function draw(){var D=V.data;root.textContent="";info.textContent="";if(!D)return;
   if(!D.ok){info.appendChild(h("div",{class:"note",text:D.error}));return;}
   var line=[h("span",{text:D.total+" nodes here, in "+D.nodes.length+" boxes"+(D.matched!=null?" ("+D.matched+" matched the pattern)":"")+(D.built!=null?"; "+D.built+" of "+D.graph_nodes+" already built":"")+(D.inferred?" (graph matched to this run by its contents)":"")+"  "})];
-  DAG_STATES.forEach(function(s){if(D.states[s])line.push(h("span",{},[h("span",{class:"key k-"+s}),h("span",{text:s+" "+D.states[s]+"  "})]));});line.forEach(function(x){info.appendChild(x);});
+  DAG_STATES.forEach(function(s){if(D.states[s])line.push(h("span",{},[h("span",{class:"key k-"+s}),h("span",{text:s+" "+D.states[s]+"  "})]));});line.forEach(function(x){info.appendChild(x);});if(D.note)info.appendChild(h("div",{class:"note",text:D.note}));
   var L=V.layout=dagLayout(D.nodes,D.edges),paths=[];
   var dense=D.edges.length>150;D.edges.forEach(function(e){var a=L.pos[e.to],b=L.pos[e.from];if(!a||!b)return;var x1=a.x+L.nw,y1=a.y+L.nh/2,x2=b.x,y2=b.y+L.nh/2,m=Math.max(30,(x2-x1)/2);
    var p=svgEl("path",{class:"dag-edge"+(dense?" faint":"")+(L.back[e.from+"\n"+e.to]?" back":""),d:"M"+x1+" "+y1+"C"+(x1+m)+" "+y1+" "+(x2-m)+" "+y2+" "+x2+" "+y2,"stroke-width":Math.min(5,1+Math.log(e.count)/2),"marker-end":"url(#arr)"});root.appendChild(p);paths.push([e,p]);});
