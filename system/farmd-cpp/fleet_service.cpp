@@ -654,6 +654,9 @@ Response FleetService::handle(const Request& rq) {
   }
   if (rq.method == "GET" && p == "/api/builds") return json_resp(200, builds_view());
   if (rq.method == "GET" && p.rfind("/api/builds/", 0) == 0) {
+    const Json all = builds_view();   // what the run says of itself, as in the list
+    for (const auto& b : all.get("builds").arr())
+      if (b.get("name").str() == p.substr(12)) return json_resp(200, b);
     Json b = model_->build_json(url_decode(p.substr(12)));
     return b.is_null() ? err_resp(404, "no such build") : json_resp(200, b);
   }

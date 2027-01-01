@@ -8,6 +8,8 @@ namespace farmd {
 
 const char* ui_fleet_dag_css();   // fleet_service_dag_ui.cpp
 const char* ui_fleet_dag_js();
+const char* ui_fleet_filter_css();   // fleet_service_filter_ui.cpp
+const char* ui_fleet_filter_js();
 
 static const char* kCss = R"CSS(
 :root{--bg:#f6f7f9;--fg:#1b1f24;--mut:#667085;--card:#fff;--line:#e3e6ea;--ok:#1a7f4b;--warn:#b7791f;--bad:#c0392b;--acc:#2f6fed;--bar:#e8ebef}
@@ -144,21 +146,17 @@ function post(u,b){return authFetch(u,{method:"POST",headers:{"Content-Type":"ap
 function download(path,query){post("/api/ticket",{path:path,query:query||{}}).then(function(j){if(j.ok){var a=h("a",{href:j.url,download:""});document.body.appendChild(a);a.click();a.remove();}}).catch(function(){});}
 function act(b){post("/api/action",b).catch(function(){});}
 // Components: browse what can be built (farmctl list), build it on the farm (farmctl build --farm --json) and watch its steps.
-var C={q:"",base:"",f:{},off:0,sel:{},list:null,review:null,builds:[],id:null,build:null,amd64:true,aarch64:true,verbose:false,busy:false};
+var C={q:"",off:0,sel:{},list:null,review:null,builds:[],id:null,build:null,amd64:true,aarch64:true,verbose:false,busy:false};
 function get(u){return fetch(u).then(function(r){return r.json();});}
 function age(s){if(s==null)return "";return s<60?s+"s":s<3600?Math.floor(s/60)+"m"+("0"+s%60).slice(-2)+"s":Math.floor(s/3600)+"h"+("0"+Math.floor(s%3600/60)).slice(-2)+"m";}
 function stepLine(e){if(e.event==="output")return (e.worker?e.worker+": ":"")+(e.label?e.label+"| ":"")+e.line;
  var pre=e.abi?e.abi+" ":"";if(e.event==="running")return pre+"---- "+e.done+"/"+(e.total||"?")+" done; running: "+(e.running||[]).map(function(r){return r.label+" "+r.step+" "+age(r.elapsed_s)+" ("+r.worker+")";}).join(", ");
  var what=e.event==="step"?e.step:e.event==="failed"?"FAILED":e.event;var extra=[e.worker,e.elapsed_s!=null?age(e.elapsed_s):""].filter(Boolean).join(", ");
  return pre+"===> ["+e.done+"/"+(e.total||"?")+"] "+e.label+": "+what+(extra?" ("+extra+")":"");}
-// The selection is one expression of the predicate language: what was typed, narrowed by the filters. `farmctl list` takes the same text.
-function composed(){var parts=[];["category","kind","manifest","state"].forEach(function(k){if(C.f[k])parts.push(C.f[k]);});if(!parts.length)return C.base;if(C.base)parts.unshift("("+C.base+")");return parts.join(" and ");}
-function setQuery(){C.q=composed();var box=$("compq");if(box)box.value=C.q;C.off=0;C.review=null;drawReview();loadList();}
-function search(all){if(all){C.base="";C.f={};}C.q=composed();var box=$("compq");if(box)box.value=C.q;C.off=0;C.review=null;drawReview();loadList();}
-function shellQuote(s){return "'"+s.split("'").join("'\\''")+"'";}
-function loadList(){clearTimeout(C.timer);C.busy=!C.list;var seq=C.seq=(C.seq||0)+1;drawComponents();
- get("/api/components?q="+encodeURIComponent(C.q)+"&offset="+C.off+"&limit=200").then(function(j){if(seq!==C.seq)return;C.list=j;C.busy=false;drawComponents();
-  if(j.pending)C.timer=setTimeout(function(){if(route()==="/components")loadList();else C.list=null;},3000);}).catch(function(){if(seq!==C.seq)return;C.busy=false;C.list={ok:false,error:"the service did not answer"};drawComponents();});}
+function loadList(){clearTimeout(C.timer);C.busy=!C.list;var seq=C.seq=(C.seq||0)+1,parts=qParts();if(C.busy)drawComponents();
+ get("/api/components?q="+encodeURIComponent(C.q)+"&offset="+C.off+"&limit=200&parts="+encodeURIComponent(parts.texts.join("\n"))).then(function(j){if(seq!==C.seq)return;C.list=j;C.busy=false;Q.counts={};
+  (j.parts||[]).forEach(function(n,i){Q.counts[parts.ids[i]]=n;});drawComponents();qStatus();
+  if(j.pending)C.timer=setTimeout(function(){if(route()==="/components")loadList();else C.list=null;},3000);}).catch(function(){if(seq!==C.seq)return;C.busy=false;C.list={ok:false,error:"the service did not answer"};drawComponents();qStatus();});}
 function abisChosen(){return [C.amd64?"amd64":"",C.aarch64?"aarch64":""].filter(Boolean);}
 // Nothing is built or downloaded without being shown first: how many components, and the graph of them and what they depend on.
 function review(kind,labels,query,count){var abis=abisChosen();if(!abis.length){alert("choose an architecture");return;}
@@ -176,7 +174,7 @@ function drawReview(){var box=$("compreview");if(!box)return;box.textContent="";
 function submitBuild(){var R=C.review;if(!R)return;var b={kind:R.kind,abis:R.abis,verbose:C.verbose,confirm:R.count};if(R.labels)b.labels=R.labels;else b.query=R.query||"*";
  authFetch("/api/build",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.json();}).then(function(j){
   if(j.needs_confirm){R.count=j.needs_confirm;drawReview();alert("the selection is now "+j.needs_confirm+" components: look and confirm again");return;}
-  if(!j.ok){alert(j.error||"refused");return;}C.id=j.id;C.build=null;C.sel={};C.review=null;drawReview();pollComponents();drawComponents();}).catch(function(){});}
+  if(!j.ok){alert(j.error||"refused");return;}C.id=j.id;C.build=null;C.sel={};C.review=null;drawReview();pollComponents();drawComponents();var b=$("compbuilds");if(b)b.scrollIntoView();}).catch(function(){});}
 function startBuild(){var labels=Object.keys(C.sel);review("components",labels,"",labels.length);}
 function startPackage(label){review("package",[label],"",1);}
 function startRelease(kind){var abis=abisChosen().join(",");if(!abis){alert("choose an architecture");return;}
@@ -188,27 +186,16 @@ function pollComponents(){if(route()!=="/components")return;get("/api/uibuilds")
 function check(label,key){var c=h("input",{type:"checkbox"});c.checked=!!C[key];c.addEventListener("change",function(){C[key]=c.checked;pollComponents();});return h("label",{},[c,h("span",{text:" "+label})]);}
 function drawComponents(){var box=$("complist");if(!box)return;box.textContent="";if(C.busy){box.appendChild(h("div",{class:"note",text:"listing..."}));return;}var L=C.list;
  if(!L)return;
- if(!L.ok){box.appendChild(h("div",{class:"note",text:L.pending?L.error+" ("+L.waited_s+"s so far; a first listing takes a minute or two)...":L.error}));return;}
- var controls=S.fleet&&S.fleet.controls;
- var from=L.count?L.offset+1:0,to=L.offset+L.shown;
- function page(text,off,on){var b=h("button",{text:text,onclick:function(){C.off=off;loadList();}});if(!on)b.disabled=true;return b;}
- box.appendChild(h("div",{class:"filters"},[page("< previous",Math.max(0,L.offset-200),L.offset>0),page("next >",to,to<L.count),
-  h("span",{class:"mut",text:"showing "+from+"\u2013"+to+" of "+L.count+(L.count<L.total?" matching, of "+L.total+" components":" components")+(L.refreshing?" (reading a newer list)":"")})]));
- (L.notes||[]).forEach(function(n){box.appendChild(h("div",{class:"mut",text:"built evidence, "+n}));});
- var cmd=h("input",{type:"text",id:"compcmd",readonly:"readonly",size:"70",value:"farmctl list "+(C.q?shellQuote(C.q):"--all")});
- var acts=h("div",{class:"filters"},[cmd,h("button",{text:"copy",onclick:function(){cmd.select();document.execCommand("copy");}}),h("button",{text:"preview graph",onclick:function(){showGraph(C.q);}})]);
- if(controls){acts.appendChild(h("button",{id:"buildsel",text:"build "+L.count+" matching...",onclick:function(){review("components",null,C.q,L.count);}}));
-  acts.appendChild(h("button",{text:"download "+L.count+" matching...",onclick:function(){review("package",null,C.q,L.count);}}));}
- box.appendChild(acts);fillFilters(L);
- var tb=h("tbody");(L.components||[]).forEach(function(c){var cb=h("input",{type:"checkbox"});cb.checked=!!C.sel[c.label];cb.addEventListener("change",function(){if(cb.checked)C.sel[c.label]=1;else delete C.sel[c.label];});
-  tb.appendChild(h("tr",{},[h("td",{},[cb]),h("td",{text:c.label}),h("td",{class:"mut",text:c.kind}),h("td",{},[h("button",{text:"dependencies",onclick:function(){showGraph(c.label);}})," ",controls?h("button",{text:"download",onclick:function(){startPackage(c.label);}}):null])]));});
- box.appendChild(h("div",{class:"scroll"},[h("table",{},[tb])]));}
-function fillFilters(L){function fill(key,id,label,items){var s=$(id);if(!s)return;var now=C.f[key]||"";s.textContent="";s.appendChild(h("option",{value:"",text:label+": any"}));
-  var seen=false;items.forEach(function(x){seen=seen||x[0]===now;s.appendChild(h("option",{value:x[0],text:x[1]}));});if(now&&!seen)s.appendChild(h("option",{value:now,text:now}));s.value=now;}
- fill("category","fcat","category",(L.categories||[]).map(function(c){return [c.id.indexOf("pkgs/")===0?"path("+c.id+"/*)":"(path("+c.id+") or path("+c.id+"/*))",c.id+" ("+c.count+")"];}));
- fill("kind","fkind","kind",(L.kinds||[]).map(function(c){return ["kind("+c.id+")",c.id+" ("+c.count+")"];}));
- fill("manifest","fman","manifest",[["manifest(base)","base"],["manifest(desktop)","desktop"]]);
- var st=[];["amd64","aarch64"].forEach(function(a){st.push(["built("+a+")","built, "+a],["not built("+a+")","not built, "+a],["packaged("+a+")","packaged, "+a]);});fill("state","fstate","state",st);}
+ if(!L.ok){box.appendChild(h("div",{class:"note",text:L.pending?L.error+" ("+L.waited_s+"s so far; a first listing takes a few minutes)...":"nothing is listed until the filter above is right"}));return;}
+ var controls=S.fleet&&S.fleet.controls,from=L.count?L.offset+1:0,to=L.offset+L.shown;
+ function page(text,off,on){var b=h("button",{text:text,onclick:function(){C.off=off;qUrl();loadList();}});if(!on)b.disabled=true;return b;}
+ function pager(){var ticked=Object.keys(C.sel).length;return h("div",{class:"filters"},[page("< previous",Math.max(0,L.offset-200),L.offset>0),page("next >",to,to<L.count),
+  h("span",{class:"mut",text:"showing "+from+"\u2013"+to+" of "+L.count+(L.count<L.total?" matching, of "+L.total+" components":" components")+(L.refreshing?" (reading a newer list)":"")}),
+  controls?h("button",{text:"build ticked"+(ticked?" ("+ticked+")":""),onclick:startBuild}):null]);}
+ box.appendChild(pager());
+ var tb=h("tbody");(L.components||[]).forEach(function(c){var cb=h("input",{type:"checkbox"});cb.checked=!!C.sel[c.label];cb.addEventListener("change",function(){if(cb.checked)C.sel[c.label]=1;else delete C.sel[c.label];drawComponents();});
+  tb.appendChild(h("tr",{},[h("td",{},[cb]),h("td",{text:c.label}),h("td",{class:"mut",text:c.kind}),h("td",{class:"mut",text:c.version}),h("td",{class:"mut",text:c.license}),h("td",{},[h("button",{text:"dependencies",onclick:function(){showGraph(c.label);}})," ",controls?h("button",{text:"download",onclick:function(){startPackage(c.label);}}):null])]));});
+ box.appendChild(h("div",{class:"scroll"},[h("table",{},[tb])]));if(L.count>L.shown)box.appendChild(pager());}
 function drawBuilds(){var box=$("compbuilds");if(!box)return;var pre=$("compout"),stick=!pre||pre.scrollTop+pre.clientHeight>=pre.scrollHeight-4,top=pre?pre.scrollTop:0;box.textContent="";
  if(!C.builds.length){box.appendChild(h("div",{class:"note",text:"no builds started from this page"}));return;}
  var bar=h("div",{class:"filters"});C.builds.slice(0,10).forEach(function(b){var what=(b.labels||[]).length?b.labels[0]+(b.labels.length>1?" +"+(b.labels.length-1):""):b.kind;
@@ -222,15 +209,15 @@ function drawBuilds(){var box=$("compbuilds");if(!box)return;var pre=$("compout"
  var text=release?(B.log_tail||"enter the token (save full log) to see the messages; the progress is on the Graph and Builds pages"):(B.events||[]).map(stepLine).join("\n")||(B.state==="running"?"starting...":"no steps were recorded");
  pre=h("pre",{id:"compout",class:"out",text:text});box.appendChild(pre);
  if(!release&&(B.state==="failed"||B.state==="lost")&&B.log_tail)box.appendChild(h("pre",{class:"out",text:B.log_tail}));pre.scrollTop=stick?pre.scrollHeight:top;}
-function renderComponents(root){var q=h("input",{type:"search",id:"compq",size:"60",placeholder:"name or glob, or e.g. manifest(desktop) and not built(amd64)",value:C.q});q.addEventListener("input",function(){C.base=q.value;C.f={};C.q=q.value;});q.addEventListener("keydown",function(e){if(e.key==="Enter")search(false);});
- var controls=S.fleet&&S.fleet.controls;
- root.appendChild(h("div",{class:"filters",id:"compf"},[q,h("button",{text:"Search",onclick:function(){search(false);}}),h("button",{text:"Show all",onclick:function(){search(true);}}),check("amd64","amd64"),check("aarch64","aarch64"),check("full output","verbose"),
-  controls?h("button",{text:"Build on the farm",onclick:startBuild,title:"the ticked components"}):h("span",{class:"mut",text:"read-only: building, logs and downloads need --controls"})]));
- if(controls)root.appendChild(h("div",{class:"filters"},[h("span",{class:"mut",text:"whole system:"}),h("button",{text:"build world",onclick:function(){startRelease("world");}}),h("button",{text:"build ports",onclick:function(){startRelease("ports");}}),h("button",{text:"build release",onclick:function(){startRelease("release");}})]));
- var fr=h("div",{class:"filters"},[h("span",{class:"mut",text:"filter:"})]);[["category","fcat"],["kind","fkind"],["manifest","fman"],["state","fstate"]].forEach(function(x){
-  var s=h("select",{id:x[1],onchange:function(){C.f[x[0]]=this.value;setQuery();}},[h("option",{value:"",text:x[0]+": any"})]);fr.appendChild(s);});root.appendChild(fr);
+function renderComponents(root){var controls=S.fleet&&S.fleet.controls;
+ var top=h("div",{class:"filters",id:"compf"},[h("span",{class:"mut",text:"build for"}),check("amd64","amd64"),check("aarch64","aarch64"),check("full output","verbose")]);
+ if(controls){top.appendChild(h("span",{class:"mut",text:"whole system:"}));["world","ports","release"].forEach(function(k){top.appendChild(h("button",{text:"build "+k,onclick:function(){startRelease(k);}}));});}
+ else top.appendChild(h("span",{class:"mut",text:"read-only: building, logs and downloads need --controls"}));
+ root.appendChild(h("h2",{text:"Filter components"}));root.appendChild(h("div",{id:"qfilter",class:"card qpanel"}));root.appendChild(top);
  root.appendChild(h("div",{id:"compreview"}));drawReview();
- root.appendChild(h("h2",{text:"Builds started here"}));root.appendChild(h("div",{id:"compbuilds"}));root.appendChild(h("h2",{text:"Components"}));root.appendChild(h("div",{id:"complist"}));drawBuilds();if(C.list&&C.list.ok)drawComponents();else{C.list=null;loadList();}}
+ root.appendChild(h("h2",{text:"Components"}));root.appendChild(h("div",{id:"complist"}));
+ root.appendChild(h("h2",{text:"Builds started here"}));root.appendChild(h("div",{id:"compbuilds"}));drawBuilds();drawFilter();
+ if(!qFromHash()){if(C.list&&C.list.ok){drawComponents();loadList();}else{C.list=null;loadList();}}}
 // The Graph page: the dependencies of a pattern, or what a release has still to build.
 var G={source:"components",q:"",run:"",abi:"",built:false,runs:[],view:null};
 function showGraph(q,run){G.q=q||"";G.source=run?"run":"components";G.run=run||"";G.view=null;if(location.hash==="#/graph"){$("view").textContent="";render();}else location.hash="#/graph";}
@@ -266,7 +253,7 @@ function renderLog(root,worker,id){LOG.worker=worker;LOG.id=id;root.appendChild(
  root.appendChild(h("div",{class:"filters",id:"logf"},[h("button",{text:"save full log",onclick:function(){download("/api/tasklog",{worker:worker,id:id,all:"1"});}}),h("button",{text:"refresh",onclick:function(){var p=$("tasklog");p.dataset.first="1";pollLog();}})]));
  var pre=h("pre",{id:"tasklog",class:"out",text:"loading..."});pre.style.maxHeight="70vh";pre.dataset.first="1";root.appendChild(pre);pollLog();}
 setInterval(pollLog,4000);
-function route(){var p=location.hash.replace(/^#/,"")||"/";if(p==="/"&&/^\/(components|graph|worker|tasks|builds|build)/.test(location.pathname)){p=location.pathname;}return p;}
+function route(){var p=location.hash.replace(/^#/,"").split("?")[0]||"/";if(p==="/"&&/^\/(components|graph|worker|tasks|builds|build)/.test(location.pathname)){p=location.pathname;}return p;}
 function render(){var p=route(),m,root=$("view"),same=S.last===p&&!!(S.fleet&&S.fleet.controls)===S.lastControls,kept=(p==="/tasks"&&S.last===p&&$("tf"))||(same&&((p==="/components"&&$("compf"))||(p==="/graph"&&$("graphf"))||(/^\/log\//.test(p)&&$("logf"))));
  if(!kept)root.textContent="";S.lastControls=!!(S.fleet&&S.fleet.controls);S.last=p;var f=S.fleet;
  ["workers","tasks","builds","components","graph"].forEach(function(n){$("nav-"+n).className=(n==="workers"&&(p==="/"||/^\/worker/.test(p)))||p==="/"+n||(n==="builds"&&/^\/build\//.test(p))||(n==="tasks"&&/^\/log\//.test(p))?"on":"";});
@@ -282,7 +269,7 @@ function pollWorker(){var m=route().match(/^\/worker\/(.+)$/);if(!m)return;var n
 function connect(){var es=new EventSource("/events");es.addEventListener("snapshot",function(e){try{var d=JSON.parse(e.data);S.fleet=d.fleet;S.builds=d.builds;S.tasks=d.tasks;S.conn="live";pushHist();render();}catch(x){}});
  es.onerror=function(){S.conn="down";render();};es.onopen=function(){S.conn="live";};}
 function theme(){var t=document.documentElement.getAttribute("data-theme");var next=t==="dark"?"light":"dark";document.documentElement.setAttribute("data-theme",next);try{localStorage.setItem("theme",next);}catch(x){}}
-window.addEventListener("hashchange",function(){S.worker=null;render();pollWorker();pollComponents();});
+window.addEventListener("hashchange",function(){S.worker=null;var here=S.last==="/components"&&$("compf");render();if(here)qFromHash();pollWorker();pollComponents();});
 document.addEventListener("DOMContentLoaded",function(){try{var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(x){}
  $("themebtn").addEventListener("click",theme);render();connect();pollWorker();setInterval(pollWorker,3000);pollComponents();setInterval(pollComponents,3000);});
 )JS";
@@ -290,11 +277,11 @@ document.addEventListener("DOMContentLoaded",function(){try{var t=localStorage.g
 const char* ui_fleet_service_page() {
   static const std::string page = std::string(
       "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
-      "<title>farm fleet</title><style>") + kCss + ui_fleet_dag_css() +
+      "<title>farm fleet</title><style>") + kCss + ui_fleet_dag_css() + ui_fleet_filter_css() +
       "</style></head><body><header><h1 id=\"ttl\">farm fleet</h1><nav><a id=\"nav-workers\" href=\"#/\">Workers</a><a id=\"nav-tasks\" href=\"#/tasks\">Tasks</a>"
       "<a id=\"nav-builds\" href=\"#/builds\">Builds</a><a id=\"nav-components\" href=\"#/components\">Components</a><a id=\"nav-graph\" href=\"#/graph\">Graph</a></nav><span id=\"chips\"></span><span class=\"sp\"></span>"
       "<span class=\"mut\"><span id=\"conn\" class=\"dot\"></span><span id=\"connt\">connecting</span></span><button id=\"themebtn\" title=\"light or dark\">theme</button></header>"
-      "<main id=\"view\"></main><script>" + kJs + ui_fleet_dag_js() + "</script></body></html>";
+      "<main id=\"view\"></main><script>" + ui_fleet_filter_js() + kJs + ui_fleet_dag_js() + "</script></body></html>";
   return page.c_str();
 }
 

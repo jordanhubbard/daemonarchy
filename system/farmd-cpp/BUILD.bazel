@@ -57,6 +57,7 @@ cc_library(
         "fleet_service.cpp",
         "fleet_service_ui.cpp",
         "fleet_service_dag_ui.cpp",
+        "fleet_service_filter_ui.cpp",
         "fleet_job.cpp",
         "fleet_ops.cpp",
         "fleet_runner.cpp",
