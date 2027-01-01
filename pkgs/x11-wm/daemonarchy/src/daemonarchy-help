@@ -1,0 +1,15 @@
+#!%%LOCALBASE%%/bin/bash
+
+# omarchy:summary=Open the offline Daemonarchy guide and handbook
+# omarchy:args=[handbook|install|desktop|updates|networking]
+# omarchy:examples=daemonarchy-help | daemonarchy-help updates
+
+set -euo pipefail
+
+help=%%PREFIX%%/share/daemonarchy/help
+page=${1:-index}
+if [[ ! $page =~ ^[a-z-]+$ || ! -f $help/$page.html ]]; then
+  echo "daemonarchy-help: no guide page called '$page'" >&2
+  exit 1
+fi
+exec omarchy-launch-browser "file://$help/$page.html"

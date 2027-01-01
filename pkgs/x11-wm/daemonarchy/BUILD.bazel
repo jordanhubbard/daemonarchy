@@ -25,7 +25,7 @@ trap 'rm -rf "$W"' EXIT
 P=/usr
 SKEL=$P/share/omarchy/skel.d/daemonarchy
 SDDM=$P/share/sddm/themes/daemonarchy
-COMMANDS="daemonarchy-be daemonarchy-dev-setup daemonarchy-dtrace daemonarchy-home-snapshots daemonarchy-jail daemonarchy-vm"
+COMMANDS="daemonarchy-be daemonarchy-dev-setup daemonarchy-dtrace daemonarchy-help daemonarchy-home-snapshots daemonarchy-jail daemonarchy-vm"
 rsvg-convert -w 3840 -h 2160 "$S/wallpaper.svg" | magick png:- -quality 92 "$W/0-daemonarchy.jpg"
 rsvg-convert -w 800 "$S/wordmark.svg" -o "$W/logo.png"
 mkdir -p "$W/bin"
@@ -53,13 +53,30 @@ for f in $COMMANDS; do install -m 0555 "$W/bin/$f" "$OUT$P/bin/$f"; done
 install -d "$OUT$P/share/omarchy/vendor" "$OUT$P/etc/cron.d" "$OUT$P/share/daemonarchy"
 install -m 0444 "$S/omarchy-menu.jsonc" "$OUT$P/share/omarchy/vendor/"
 install -m 0444 "$W/bin/daemonarchy.cron" "$OUT$P/etc/cron.d/daemonarchy"
+# The offline guide and handbook, from the Markdown of the release being built.
+D="$(pwd)/docs"
+H="$OUT$P/share/daemonarchy/help"
+c++ -std=c++17 -O2 -o "$W/md2help" "$(pwd)/pkgs/x11-wm/daemonarchy/help/md2help.cpp"
+install -d "$H"
+set --
+for f in install desktop updates networking; do set -- "$@" "$f=$D/help/$f.md"; done
+set -- "$@" "handbook=$D/handbook/README.md"
+for f in "$D"/handbook/*.md; do
+  n="${f##*/}"; [ "$n" = README.md ] || set -- "$@" "handbook-${n%.md}=$f"
+done
+"$W/md2help" "$H" "$@"
+chmod 444 "$H"/*
 echo 1.4.1 > "$OUT$P/share/daemonarchy/version"
 """,
     deps = ["//pkgs/x11-wm/omarchy"],
     origin = "x11-wm/daemonarchy",
     owner = "desktop",
     pname = "daemonarchy",
-    srcs = glob(["src/**"]),
+    srcs = glob(["src/**"]) + [
+        "//docs/handbook:pages",
+        "//docs/help:pages",
+        "//pkgs/x11-wm/daemonarchy/help:md2help.cpp",
+    ],
     stratum = "app",
     version = "1.4.1",
 )

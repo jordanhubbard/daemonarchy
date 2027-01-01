@@ -1,0 +1,21 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+
+# The generator of the desktop's offline help. //pkgs/x11-wm/daemonarchy compiles the same source and runs it over docs/help and docs/handbook.
+exports_files(["md2help.cpp"])
+
+cc_binary(
+    name = "md2help",
+    srcs = ["md2help.cpp"],
+)
+
+sh_test(
+    name = "md2help_test",
+    srcs = ["md2help_test.sh"],
+    args = ["$(location :md2help)"],
+    data = [
+        ":md2help",
+        "//docs/handbook:pages",
+        "//docs/help:pages",
+    ],
+)

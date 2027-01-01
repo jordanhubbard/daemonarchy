@@ -15,6 +15,11 @@ Checkboxes below are execution status, not substitutes for test receipts.
 
 **Status (2026-12-24) lines** were added by an audit of stale items: they record paths that no longer exist on `main` (with the PR that removed them) and subjects retired in 1.7. Items without such a line were not re-audited; the original text of every item is kept. State of 1.7 on main: [release-1.7.0.md](release-1.7.0.md#status-on-main-2026-12-24).
 
+## HELP-170: help built into the desktop
+
+Offline guide and handbook in the Learn menu, built from `docs/help` and `docs/handbook`. Prototype in place; menu quick help, allowlisted live
+actions, developer pages and verification on a running desktop are open. Design: [builtin-help-1.7.md](builtin-help-1.7.md).
+
 ## Omabooth verification follow-up, 2026-12-25
 
 The T2 camera branch adds Omabooth, a product package rule and repeatable
