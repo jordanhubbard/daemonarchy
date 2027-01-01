@@ -1,14 +1,13 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
 load("//build:data.bzl", "data_install")
-load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_select_link")
 
 package(default_visibility = ["//visibility:public"])
 
 # daemonarchy-hwprobe: the machine's hardware and what is on its disks as one JSON document (daemonarchy/hwprobe@1), for the installer, the live session and
 # daemonarchy-debug. C++17, no third-party code, reads only.
 _COPTS = ["-std=c++17", "-Wall", "-Wextra"]
-_LINKOPTS = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []})
-_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []})
+_LINKOPTS, _LINK_INPUTS = cxx_select_link()
 
 cc_library(
     name = "hwprobe_lib",

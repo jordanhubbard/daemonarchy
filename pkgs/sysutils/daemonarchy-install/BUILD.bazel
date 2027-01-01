@@ -1,5 +1,5 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
-load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+load("//pkgs/toolchain/libc++:cxx.bzl", "OPENSSL_SHARED", "cxx_select_link")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -11,14 +11,11 @@ filegroup(
 )
 
 # The installer engine (INSTALL-001, stage F), in C++. On FreeBSD it links like dnix.
-_TLS_LIBS = [
-    "//pkgs/security/libssl:libssl.so.35",
-    "//pkgs/security/libcrypto:libcrypto.so.35",
-    "//pkgs/libc/libthr:libthr.so.3",
-    "//pkgs/devel/libarchive:libarchive.so.7",   # platform-boot reads the Raspberry Pi firmware ZIP; the installer only copies its staged payload
-]
-_LINKOPTS = select({"@platforms//os:freebsd": cxx_link(_TLS_LIBS)[0], "//conditions:default": ["-lpthread", "-larchive"]})
-_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link(_TLS_LIBS)[1], "//conditions:default": []})
+# platform-boot reads the Raspberry Pi firmware ZIP; the installer only copies its staged payload.
+_LINKOPTS, _LINK_INPUTS = cxx_select_link(
+    OPENSSL_SHARED + ["//pkgs/devel/libarchive:libarchive.so.7"],
+    default_linkopts = ["-lpthread", "-larchive"],
+)
 
 cc_library(
     name = "engine",
@@ -30,7 +27,7 @@ cc_library(
         "//pkgs/sysutils/daemonarchy-hwprobe:hwprobe_lib",   # the disk scan behind inventory.cc and the hardware preflight
         ":preflight",
         "//pkgs/sysutils/daemonarchy-pkg/dnix:dnix",
-        "//system/farmd-cpp:farmd_core",   # FarmClient and attach_task: installs run as farmd jobs
+        "//system/farmd-cpp:client",   # FarmClient and attach_task: installs run as farmd jobs
         "//pkgs/sysutils/daemonarchy-first-boot:first_boot_lib",   # the first-boot answers file format and play_cue
         "//pkgs/sysutils/daemonarchy-trace:trace",   # the installation trace and diagnostics the engine writes
         "//system/platform-boot:platform_boot",   # the Raspberry Pi firmware payload the medium carries, copied to the target's EFI partition

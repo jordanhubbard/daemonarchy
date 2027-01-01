@@ -60,29 +60,27 @@ cc_binary(
     deps = [":davisual"],
 )
 
-# JSON, SHA-256, the Lua sandbox and the plugin runtime.
+# The Lua sandbox and the plugin runtime (reuses //system/farmd-cpp:{json,sha256}).
 cc_library(
     name = "plugin_runtime",
     srcs = [
-        "json.cpp",
         "luagfx.cpp",
         "luascene.cpp",
         "plugin.cpp",
         "windows.cpp",
-        "sha256.cpp",
     ],
     hdrs = [
-        "json.hpp",
         "luagfx.hpp",
         "luascene.hpp",
         "plugin.hpp",
-        "sha256.hpp",
         "windows.hpp",
     ],
     copts = COPTS,
     deps = [
         ":davisual",
         "//pkgs/lang/lua:lua54",
+        "//system/farmd-cpp:json",
+        "//system/farmd-cpp:sha256",
     ],
 )
 

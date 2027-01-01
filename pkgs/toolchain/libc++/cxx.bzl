@@ -4,8 +4,8 @@ The Makefiles link them with ${CXX}, which adds -lc++ (the libc++.so linker scri
 the compiler runtime; installed programs show NEEDED libc++.so.1 libcxxrt.so.1 libm.so.5 libgcc_s.so.1 and libc.so.7.
 Here those are linked by file path, so each is NEEDED under its soname and no RUNPATH is added:
 
-    load("//lib/libc++:cxx.bzl", "cxx_link")
-    cc_binary(..., linkopts = cxx_link()[0] + ..., additional_linker_inputs = cxx_link()[1])
+    load("//pkgs/toolchain/libc++:cxx.bzl", "OPENSSL_SHARED", "cxx_link", "cxx_select_link")
+    _LINKOPTS, _LINK_INPUTS = cxx_select_link(OPENSSL_SHARED, default_linkopts = ["-lpthread"])
 
 cxx_link(extra, gcc_s) takes more shared libraries (their :lib*.so.N labels) the program links, as build/lib.bzl's shared_link does.
 """
@@ -20,6 +20,20 @@ CXX_SHARED = [
 
 GCC_S = "//pkgs/toolchain/libgcc_s:libgcc_s.so.1"
 
+LIBTHR_SHARED = [
+    "//pkgs/libc/libthr:libthr.so.3",
+]
+
+OPENSSL_SHARED = [
+    "//pkgs/security/libssl:libssl.so.35",
+    "//pkgs/security/libcrypto:libcrypto.so.35",
+    "//pkgs/libc/libthr:libthr.so.3",
+]
+
+LIBARCHIVE_SHARED = [
+    "//pkgs/devel/libarchive:libarchive.so.7",
+]
+
 def cxx_link(extra = [], gcc_s = True):
     """(linkopts, additional_linker_inputs) that link the given shared objects and the C++ runtime by path.
 
@@ -28,3 +42,17 @@ def cxx_link(extra = [], gcc_s = True):
     """
     libs = extra + [l for l in CXX_SHARED + ([GCC_S] if gcc_s else []) if l not in extra]
     return shared_link(libs)
+
+def cxx_select_link(extra = [], default_linkopts = [], gcc_s = True):
+    """(linkopts, additional_linker_inputs) selects for FreeBSD (by path) vs non-FreeBSD host builds."""
+    freebsd_opts, freebsd_inputs = cxx_link(extra, gcc_s = gcc_s)
+    return (
+        select({
+            "@platforms//os:freebsd": freebsd_opts,
+            "//conditions:default": list(default_linkopts),
+        }),
+        select({
+            "@platforms//os:freebsd": freebsd_inputs,
+            "//conditions:default": [],
+        }),
+    )

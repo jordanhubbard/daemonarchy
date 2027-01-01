@@ -1,17 +1,16 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
-load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_select_link")
 
 # On FreeBSD the C++ runtime is linked by path (cxx_link); elsewhere the host toolchain does it.
-_LINKOPTS = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []})
-_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []})
+_LINKOPTS, _LINK_INPUTS = cxx_select_link()
 
 cc_library(
     name = "applefw",
     srcs = ["applefw.cc"],
     hdrs = ["applefw.h"],
     copts = ["-std=c++20", "-Wall"],
-    # hash.h (SHA-256) and json.h (strict JSON for the provenance record) come from the dnix library.
-    deps = ["//pkgs/sysutils/daemonarchy-pkg/dnix:dnix"],
+    # hash.h (SHA-256) and json.h (strict JSON for the provenance record) come from dnix_json (no zstd/TLS).
+    deps = ["//pkgs/sysutils/daemonarchy-pkg/dnix:dnix_json"],
     visibility = ["//visibility:public"],
 )
 
@@ -33,5 +32,5 @@ cc_test(
     copts = ["-std=c++20", "-Wall"],
     linkopts = _LINKOPTS,
     additional_linker_inputs = _LINK_INPUTS,
-    deps = [":applefw", "//pkgs/sysutils/daemonarchy-pkg/dnix:dnix"],
+    deps = [":applefw", "//pkgs/sysutils/daemonarchy-pkg/dnix:dnix_json"],
 )

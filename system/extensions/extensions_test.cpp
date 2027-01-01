@@ -18,7 +18,7 @@
 #include "extensions.hpp"
 
 using namespace daeext;
-using davisual_util::Json;
+using farmd::Json;
 
 static int failures = 0;
 #define CHECK(c) do { if (!(c)) { ++failures; std::cerr << "FAIL line " << __LINE__ << ": " #c "\n"; } } while (0)

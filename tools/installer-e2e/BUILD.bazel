@@ -1,18 +1,12 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
-load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+load("//pkgs/toolchain/libc++:cxx.bzl", "OPENSSL_SHARED", "cxx_select_link")
 
 package(default_visibility = ["//visibility:public"])
 
 # The installer end-to-end harness (INSTALL-001): install a signed set onto a blank virtual disk, check it, boot it in QEMU.
 # Every verb is native. mkset and sign (sets.cc) find the checkout they run from (profiles/ and build/fetch/ beside it; INSTALLER_E2E_ROOT overrides).
 # dnix is built with TLS on FreeBSD, so every program that links it links libssl, libcrypto and libthr by path, as daemonarchy-install does.
-_TLS_LIBS = [
-    "//pkgs/security/libssl:libssl.so.35",
-    "//pkgs/security/libcrypto:libcrypto.so.35",
-    "//pkgs/libc/libthr:libthr.so.3",
-]
-_LINKOPTS = select({"@platforms//os:freebsd": cxx_link(_TLS_LIBS)[0], "//conditions:default": ["-lpthread"]})
-_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link(_TLS_LIBS)[1], "//conditions:default": []})
+_LINKOPTS, _LINK_INPUTS = cxx_select_link(OPENSSL_SHARED, default_linkopts = ["-lpthread"])
 
 cc_library(
     name = "e2e",

@@ -1,5 +1,5 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
-load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_select_link")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -7,8 +7,7 @@ package(default_visibility = ["//visibility:public"])
 # daemonarchy_clock and the answers' half of daemonarchy_greeting). etc/rc.d/daemonarchy_first_boot is its ten lines of rc(8) glue.
 exports_files(["rc.d/daemonarchy_first_boot"])
 
-_LINKOPTS = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []})
-_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []})
+_LINKOPTS, _LINK_INPUTS = cxx_select_link()
 
 # play_cue(name): the one call the configurator and the first boot share with the sound slice (the body is that slice's).
 cc_library(

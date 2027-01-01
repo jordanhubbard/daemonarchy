@@ -1,14 +1,12 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
-load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+load("//pkgs/toolchain/libc++:cxx.bzl", "LIBARCHIVE_SHARED", "cxx_select_link")
 
 package(default_visibility = ["//visibility:public"])
 
 # Installer extensions (the optional extras fetched from a signed feed). C++17; the bundle tar.xz is read with libarchive: the
 # tree's libarchive on FreeBSD (linked by path), the host's elsewhere. Signatures use the openssl CLI, as boot-maintenance does.
 COPTS = ["-std=c++17", "-Wall", "-Wextra", "-iquote", "system/visual"]
-_ARCHIVE = ["//pkgs/devel/libarchive:libarchive.so.7"]
-_LINKOPTS = select({"@platforms//os:freebsd": cxx_link(_ARCHIVE)[0], "//conditions:default": ["-larchive"]})
-_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link(_ARCHIVE)[1], "//conditions:default": []})
+_LINKOPTS, _LINK_INPUTS = cxx_select_link(LIBARCHIVE_SHARED, default_linkopts = ["-larchive"])
 
 cc_library(
     name = "bundle",
@@ -16,7 +14,11 @@ cc_library(
     hdrs = ["bundle.hpp"],
     includes = ["."],
     copts = COPTS,
-    deps = ["//system/visual:plugin_runtime"],
+    deps = [
+        "//system/farmd-cpp:json",
+        "//system/farmd-cpp:sha256",
+        "//system/visual:plugin_runtime",
+    ],
 )
 
 cc_library(

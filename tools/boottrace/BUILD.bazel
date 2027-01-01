@@ -1,5 +1,5 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
-load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_select_link")
 
 # Host tools for the hardware-trace stick (docs/boottrace.md): the decoder of the reset-surviving boot trace and the
 # manager of the DATRACE volume. build-hwtrace-image.sh and make-stick.sh run `stick`; the stick tool shells out to
@@ -7,8 +7,7 @@ load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
 _COPTS = ["-std=c++17", "-Wall"]
 
 # On FreeBSD the C++ runtime is linked by path (cxx_link); elsewhere the host toolchain does it.
-_LINKOPTS = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []})
-_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []})
+_LINKOPTS, _LINK_INPUTS = cxx_select_link()
 
 cc_library(
     name = "boottrace",

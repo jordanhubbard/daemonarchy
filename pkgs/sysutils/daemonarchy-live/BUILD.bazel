@@ -1,5 +1,7 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary")
-load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_select_link")
+
+_LINKOPTS, _LINK_INPUTS = cxx_select_link()
 
 # daemonarchy-live: the installer medium's console session (replaces release/live/live-session and live-shell).
 cc_binary(
@@ -7,8 +9,8 @@ cc_binary(
     srcs = ["live.cc"],
     copts = ["-std=c++17", "-Wall", "-Wextra"],
     deps = ["//pkgs/sysutils/daemonarchy-tui:tui"],
-    linkopts = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []}),
-    additional_linker_inputs = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []}),
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
     visibility = ["//visibility:public"],
 )
 
@@ -18,7 +20,7 @@ cc_binary(
     srcs = ["live.cc"],
     copts = ["-std=c++17", "-Wall", "-Wextra", "-DLIVE_SHELL_ONLY"],
     deps = ["//pkgs/sysutils/daemonarchy-tui:tui"],
-    linkopts = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []}),
-    additional_linker_inputs = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []}),
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
     visibility = ["//visibility:public"],
 )

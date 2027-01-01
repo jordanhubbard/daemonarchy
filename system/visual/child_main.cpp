@@ -14,7 +14,7 @@
 #include <iostream>
 #include <string>
 
-#include "json.hpp"
+#include "system/farmd-cpp/json.hpp"
 #include "luascene.hpp"
 
 using davisual::Audio;
@@ -22,7 +22,7 @@ using davisual::Canvas;
 using davisual::Capabilities;
 using davisual::Context;
 using davisual::Style;
-using davisual_util::Json;
+using farmd::Json;
 
 namespace {
 constexpr uid_t NOBODY = 65534;

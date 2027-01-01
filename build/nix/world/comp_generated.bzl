@@ -5897,12 +5897,6 @@ COMPONENTS = [
         },
     },
     {
-        "dir": "pkgs/sysutils/install-trace-sampler",
-        "files": {
-            "//pkgs/sysutils/install-trace-sampler:install-trace-sampler": "usr/bin:555",
-        },
-    },
-    {
         "dir": "pkgs/sysutils/login-trace",
         "files": {
             "//pkgs/sysutils/login-trace:login-trace": "usr/bin:555",

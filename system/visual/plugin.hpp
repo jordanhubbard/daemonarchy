@@ -15,7 +15,7 @@
 #include <vector>
 
 #include "davisual.hpp"
-#include "json.hpp"
+#include "system/farmd-cpp/json.hpp"
 
 namespace davisual {
 namespace windows { class Backend; class WindowManager; }
@@ -35,7 +35,7 @@ struct Plugin {
 };
 
 // Reasons a manifest is unacceptable (empty: acceptable).
-std::vector<std::string> check_manifest(const davisual_util::Json& manifest);
+std::vector<std::string> check_manifest(const farmd::Json& manifest);
 
 class Registry {
  public:
@@ -47,20 +47,20 @@ class Registry {
 
  private:
   void load();
-  void load_one(const std::string& name, const std::string& directory, const davisual_util::Json& listed);
+  void load_one(const std::string& name, const std::string& directory, const farmd::Json& listed);
 };
 
 // Build steps (not used at run time): index.json for every plugin directory under root, and a manifest's entry_sha256.
 std::map<std::string, std::string> write_index(const std::string& root);
 bool seal_manifest(const std::string& directory, std::string* error);
 // JSON as `json.dump(indent=2, sort_keys=True)` writes it.
-std::string pretty_json(const davisual_util::Json& value);
+std::string pretty_json(const farmd::Json& value);
 
 // One decoded run of a frame row.
 struct Run { int x; std::string text; Style style; };
 using FrameRows = std::vector<std::vector<Run>>;
 // Validate and decode a reply's frame ("f" rows, "s" style table) for a surface of width x height; false if malformed.
-bool decode_frame(const davisual_util::Json& reply, int width, int height, FrameRows* out);
+bool decode_frame(const farmd::Json& reply, int width, int height, FrameRows* out);
 
 // A scene whose logic runs in the plugin's process. The host's run_scene drives it like any scene.
 class RemoteScene : public Scene {

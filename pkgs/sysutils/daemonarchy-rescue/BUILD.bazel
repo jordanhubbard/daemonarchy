@@ -1,5 +1,5 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
-load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_select_link")
 
 # daemonarchy-rescue: the recovery console of the installed system (the 1.6.x daemonarchy-rescue and rescue-setup, rewritten in C++17).
 # Getty starts it on the first and the serial console (gettytab daemonarchy.Rescue); the installer's `rescue_steps` runs its `setup`.
@@ -12,14 +12,15 @@ cc_library(
 )
 
 # crypt(3) is in libcrypt on FreeBSD (linked by path); the program checks root's password itself because login(1) may be what is broken.
-_LIBS = ["//pkgs/libc/libcrypt:libcrypt.so.5"]
+_CRYPT_LINKOPTS, _CRYPT_LINK_INPUTS = cxx_select_link(["//pkgs/libc/libcrypt:libcrypt.so.5"], default_linkopts = ["-lcrypt"])
+_LINKOPTS, _LINK_INPUTS = cxx_select_link()
 
 cc_binary(
     name = "daemonarchy-rescue",
     srcs = ["main.cc"],
     copts = ["-std=c++17", "-Wall", "-Wextra"],
-    linkopts = select({"@platforms//os:freebsd": cxx_link(_LIBS)[0], "//conditions:default": ["-lcrypt"]}),
-    additional_linker_inputs = select({"@platforms//os:freebsd": cxx_link(_LIBS)[1], "//conditions:default": []}),
+    linkopts = _CRYPT_LINKOPTS,
+    additional_linker_inputs = _CRYPT_LINK_INPUTS,
     deps = [":rescue"],
     visibility = ["//visibility:public"],
 )
@@ -28,7 +29,7 @@ cc_test(
     name = "rescue_test",
     srcs = ["rescue_test.cc"],
     copts = ["-std=c++17", "-Wall", "-Wextra"],
-    linkopts = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []}),
-    additional_linker_inputs = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []}),
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
     deps = [":rescue"],
 )

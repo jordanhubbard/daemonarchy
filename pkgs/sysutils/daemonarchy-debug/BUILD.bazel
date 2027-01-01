@@ -1,12 +1,11 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
-load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_select_link")
 
 package(default_visibility = ["//visibility:public"])
 
 # daemonarchy-debug: the 1.6.x remote-debug (console-approved SSH pairing, retained grant, status, diagnostics, failed-install bundle) rebuilt for
 # 1.7 as one C++ program. rc.d/daemonarchy_debug is the rc(8) glue that resumes a retained grant at boot.
-_LINK = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []})
-_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []})
+_LINK, _LINK_INPUTS = cxx_select_link()
 _COPTS = ["-std=c++17", "-Wall", "-Wextra"]
 
 exports_files(["rc.d/daemonarchy_debug"])
