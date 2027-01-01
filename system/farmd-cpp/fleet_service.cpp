@@ -6,9 +6,16 @@
 #include <algorithm>
 #include <chrono>
 #include <cstring>
+#include <dirent.h>
 #include <fstream>
+#include <sstream>
 
 #include "client.hpp"
+#include "components.hpp"
+#include "fleet_dag.hpp"
+#include "release_graph.hpp"
+#include "release_ledger.hpp"
+#include "release_progress.hpp"
 #include "mdns.hpp"
 #include "version.hpp"
 
@@ -46,6 +53,22 @@ bool bearer_ok(const std::string& header, const std::string& token) {   // const
 }
 
 Response err_resp(int status, const std::string& msg) { return json_resp(status, Json(Json::Obj{{"error", Json(msg)}})); }
+
+std::string read_all(const std::string& path) {
+  std::ifstream f(path, std::ios::binary);
+  std::stringstream s;
+  s << f.rdbuf();
+  return s.str();
+}
+bool plain_name(const std::string& s) {
+  return !s.empty() && s.size() < 128 && s.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.") == std::string::npos && s.find("..") == std::string::npos;
+}
+// What a ticket opens: the path with its other parameters.
+std::string ticket_subject(const std::string& path, const std::map<std::string, std::string>& q) {
+  std::string s = path;
+  for (const auto& kv : q) if (kv.first != "ticket") s += "\n" + kv.first + "=" + kv.second;
+  return s;
+}
 
 bool has_feature(const Json& features, const char* f) {
   for (const auto& x : features.arr()) if (x.str() == f) return true;
@@ -95,6 +118,7 @@ bool FleetService::start(std::string* err) {
   if (stat(o_.registry.c_str(), &st) == 0) registry_mtime_ = static_cast<double>(st.st_mtime) + st.st_size;
   reconcile(reg);
   sup_ = std::thread([this] { supervise_loop(); });
+  builds_.prewarm();
   return true;
 }
 
@@ -337,6 +361,188 @@ void FleetService::stream_loop(Node* n) {
 }
 
 // ---- HTTP ----
+bool FleetService::authorized(const Request& rq) {
+  if (!o_.controls) return false;
+  if (!o_.controls_token.empty() && bearer_ok(rq.header("authorization"), o_.controls_token)) return true;
+  auto t = rq.query.find("ticket");
+  if (rq.method != "GET" || t == rq.query.end()) return o_.controls_token.empty();
+  std::lock_guard<std::mutex> l(tmu_);
+  auto it = tickets_.find(t->second);
+  if (it == tickets_.end() || it->second.second < mono() || it->second.first != ticket_subject(rq.path, rq.query)) return false;
+  tickets_.erase(it);
+  return true;
+}
+
+// POST {"path": "/api/...", "query": {...}} -> {"url"}: the same request, once, within a minute.
+Response FleetService::ticket(const Request& rq) {
+  Json b;
+  std::string err;
+  if (!Json::parse(rq.body, &b, &err)) return err_resp(400, "bad JSON");
+  const std::string path = b.get("path").str();
+  if (path.rfind("/api/", 0) != 0) return err_resp(400, "no such download");
+  std::map<std::string, std::string> q;
+  for (const auto& kv : b.get("query").obj()) q[kv.first] = kv.second.str();
+  unsigned char raw[24];
+  std::ifstream rnd("/dev/urandom", std::ios::binary);
+  if (!rnd.read(reinterpret_cast<char*>(raw), sizeof raw)) return err_resp(500, "no random numbers");
+  std::string id;
+  for (unsigned char ch : raw) { static const char* hex = "0123456789abcdef"; id += hex[ch >> 4]; id += hex[ch & 15]; }
+  {
+    std::lock_guard<std::mutex> l(tmu_);
+    for (auto it = tickets_.begin(); it != tickets_.end();) it = it->second.second < mono() ? tickets_.erase(it) : std::next(it);
+    if (tickets_.size() > 200) return err_resp(429, "too many downloads waiting");
+    tickets_[id] = {ticket_subject(path, q), mono() + 60};
+  }
+  std::string url = path + "?ticket=" + id;
+  for (const auto& kv : q) url += "&" + url_encode(kv.first) + "=" + url_encode(kv.second);
+  return json_resp(200, Json(Json::Obj{{"ok", Json(true)}, {"url", Json(url)}}));
+}
+
+std::shared_ptr<const std::map<std::string, std::set<std::string>>> FleetService::graph_file(const std::string& path) {
+  struct stat st;
+  if (stat(path.c_str(), &st) != 0) return nullptr;
+  std::lock_guard<std::mutex> l(gmu_);
+  auto& slot = graphs_[path];
+  if (!slot.second || slot.first != static_cast<double>(st.st_mtime)) {
+    slot.first = static_cast<double>(st.st_mtime);
+    slot.second = std::make_shared<const std::map<std::string, std::set<std::string>>>(dag::parse_graph_tsv(read_all(path)));
+  }
+  return slot.second;
+}
+
+Json FleetService::runs_json() {
+  drv::release::FeedOptions f;
+  f.dirs = o_.progress_dirs.empty() ? std::vector<std::string>{drv::release::default_progress_dir()} : o_.progress_dirs;
+  f.keep_finished = 7 * 24 * 3600;
+  f.keep_stale = 7 * 24 * 3600;
+  return drv::release::load_progress(f, static_cast<double>(time(nullptr))).get("runs");
+}
+
+Json FleetService::run_dag(const Json& run, const std::string& abi, const std::string& focus, size_t max_nodes, bool with_built) {
+  auto fail = [](const std::string& why) { return Json(Json::Obj{{"ok", Json(false)}, {"error", Json(why)}}); };
+  std::string ledger_path = drv::release::ledger_path_for(run.get("report").str());
+  const std::string ledger = read_all(ledger_path);
+  if (ledger.empty()) return fail("this run's record of built nodes is not on this host");
+  const std::string dir = o_.graph_dir.empty() ? drv::release::graph_cache_dir() : o_.graph_dir;
+  std::string file = run.get("graph_files").get(abi).str();
+  std::shared_ptr<const std::map<std::string, std::set<std::string>>> g;
+  bool guessed = false;
+  if (!file.empty() && file.rfind(dir + "/", 0) == 0) g = graph_file(file);
+  if (!g) {   // a run made by a driver that did not say where its graph is: the cached graph that holds most of what the run built
+    const auto built = dag::built_in(ledger, abi);
+    std::vector<std::string> files;
+    if (DIR* d = opendir(dir.c_str())) {
+      while (dirent* e = readdir(d)) {
+        const std::string n = e->d_name;
+        if (n.rfind("graph-", 0) == 0 && n.size() > 4 && n.compare(n.size() - 4, 4, ".tsv") == 0) files.push_back(dir + "/" + n);
+      }
+      closedir(d);
+    }
+    size_t best = 0, best_size = 0;
+    for (const auto& path : files) {
+      auto x = graph_file(path);
+      if (!x) continue;
+      size_t hit = 0;
+      for (const auto& b : built) hit += x->count(b);
+      if (hit > best || (hit == best && hit && x->size() < best_size)) { best = hit; best_size = x->size(); g = x; guessed = true; }
+    }
+  }
+  if (!g) return fail("no dependency graph of this run is cached on this host");
+  std::set<std::string> running;
+  const std::string id = run.get("run_id").str();
+  if (run.get("live").as_bool(false)) {
+    const Json tasks = model_->tasks_json({{"state", "running"}, {"limit", "2000"}});
+    for (const auto& t : tasks.get("tasks").arr()) {
+      if (t.get("labels").get("build").str() != id) continue;
+      for (const auto& a : t.get("args").arr()) {
+        std::istringstream words(a.str());
+        for (std::string w; words >> w;) {
+          while (!w.empty() && (w.back() == ';' || w.back() == '\'')) w.pop_back();
+          if (g->count(w)) running.insert(w);
+        }
+      }
+    }
+  }
+  size_t built = 0;
+  dag::Graph rest = dag::remaining(*g, ledger, abi, running, with_built, &built);
+  Json out = dag::aggregate(rest, focus, max_nodes);
+  out["ok"] = true;
+  out["built"] = static_cast<long long>(built);
+  out["graph_nodes"] = static_cast<long long>(g->size());
+  out["inferred"] = guessed;
+  return out;
+}
+
+Response FleetService::dag_response(const Request& rq) {
+  auto arg = [&](const char* k) { auto it = rq.query.find(k); return it == rq.query.end() ? std::string() : it->second; };
+  auto fail = [](const std::string& why) { return json_resp(200, Json(Json::Obj{{"ok", Json(false)}, {"error", Json(why)}})); };
+  const std::string focus = arg("focus");
+  if (focus.size() > 400) return err_resp(400, "no such place");
+  const long long n = atoll(arg("max").c_str());
+  const size_t max_nodes = n > 0 ? static_cast<size_t>(std::min(std::max(n, 10LL), 400LL)) : 90;
+  if (arg("source") == "run") {
+    const std::string id = arg("run");
+    const Json runs = runs_json();   // named: a range-for over a temporary's member would dangle
+    for (const auto& run : runs.arr())
+      if (run.get("run_id").str() == id) {
+        std::string abi = arg("abi");
+        if (abi.empty() && !run.get("manifests").arr().empty()) abi = run.get("manifests").arr()[0].get("abi").str();
+        if (abi != "amd64" && abi != "aarch64") return fail("choose an architecture");
+        Json o = run_dag(run, abi, focus, max_nodes, arg("built") == "1");
+        o["abi"] = abi;
+        return json_resp(200, o);
+      }
+    return fail("no such run");
+  }
+  std::string err;
+  const Json all = builds_.graph(&err);
+  if (!all.is_array()) return fail(err);
+  std::vector<std::string> patterns;
+  { std::istringstream is(arg("q")); for (std::string p; is >> p;) patterns.push_back(p); }
+  std::map<std::string, std::set<std::string>> deps;
+  for (const auto& c : all.arr()) {
+    auto& d = deps[c.get("label").str()];
+    for (const auto& x : c.get("deps").arr()) d.insert(x.str());
+  }
+  std::set<std::string> selected;
+  std::vector<std::string> todo;
+  for (const auto& c : all.arr())
+    if (components::matches({c.get("label").str(), c.get("package").str(), c.get("name").str(), c.get("kind").str()}, patterns)) { selected.insert(c.get("label").str()); todo.push_back(c.get("label").str()); }
+  std::set<std::string> shown = selected;
+  while (!todo.empty()) {
+    const std::string l = todo.back();
+    todo.pop_back();
+    for (const auto& d : deps[l]) if (shown.insert(d).second) todo.push_back(d);
+  }
+  dag::Graph g;
+  for (const auto& l : shown) g.deps[l] = deps[l];
+  if (!patterns.empty() && !(patterns.size() == 1 && patterns[0] == "*")) g.selected = selected;
+  Json o = dag::aggregate(g, focus, max_nodes);
+  o["ok"] = true;
+  o["matched"] = static_cast<long long>(selected.size());
+  return json_resp(200, o);
+}
+
+// GET /api/tasklog?worker=W&id=ID[&all=1]: the end of a task's log, or all of it, from the worker that holds it.
+Response FleetService::task_log(const Request& rq) {
+  auto arg = [&](const char* k) { auto it = rq.query.find(k); return it == rq.query.end() ? std::string() : it->second; };
+  WorkerEntry e;
+  const std::string id = arg("id");
+  if (!plain_name(id) || !model_->endpoint_of(arg("worker"), &e)) return err_resp(404, "no such task");
+  FarmClient c(e.endpoint, read_first_line(e.token_file), 20);
+  long long skipped = 0;
+  Reply r = arg("all") == "1" ? c.log_all(id) : c.log_tail(id, 256 * 1024, &skipped);
+  if (!r.ok()) return err_resp(r.unreachable() ? 503 : r.status, r.unreachable() ? r.transport_error : "no such task");
+  Response out;
+  out.ctype = "text/plain; charset=utf-8";
+  out.body = r.raw;
+  out.headers["Cache-Control"] = "no-store";
+  out.headers["X-Content-Type-Options"] = "nosniff";
+  out.headers["X-Log-Skipped"] = std::to_string(skipped);
+  if (arg("all") == "1") out.headers["Content-Disposition"] = "attachment; filename=\"" + id + ".log\"";
+  return out;
+}
+
 Json FleetService::action(const Json& b) {
   Json o = Json::object();
   std::string worker = b.get("worker").str(), op = b.get("op").str(), id = b.get("id").str();
@@ -344,7 +550,9 @@ Json FleetService::action(const Json& b) {
   if (!model_->endpoint_of(worker, &e)) { o["ok"] = false; o["error"] = "no such worker"; return o; }
   FarmClient c(e.endpoint, read_first_line(e.token_file), 5);
   Reply r;
-  if (op == "cancel" && !id.empty()) r = c.cancel(id);
+  if ((op == "cancel" || op == "rm") && !plain_name(id)) { o["ok"] = false; o["error"] = "no such task"; return o; }
+  if (op == "cancel") r = c.cancel(id);
+  else if (op == "rm") r = c.remove(id);
   else if (op == "drain" || op == "undrain") r = c.call("POST", "/v1/" + op);
   else { o["ok"] = false; o["error"] = "unknown operation"; return o; }
   o["ok"] = r.ok();
@@ -390,7 +598,7 @@ Response FleetService::stream_response(const Request&) {
 
 Response FleetService::handle(const Request& rq) {
   const std::string& p = rq.path;
-  if (rq.method == "GET" && (p == "/" || p == "/index.html" || p == "/tasks" || p == "/builds" || p == "/components" || p.rfind("/worker/", 0) == 0 || p.rfind("/build/", 0) == 0)) {
+  if (rq.method == "GET" && (p == "/" || p == "/index.html" || p == "/tasks" || p == "/builds" || p == "/components" || p == "/graph" || p.rfind("/worker/", 0) == 0 || p.rfind("/build/", 0) == 0)) {
     Response r;
     r.ctype = "text/html; charset=utf-8";
     r.body = ui_fleet_service_page();
@@ -437,10 +645,53 @@ Response FleetService::handle(const Request& rq) {
   auto arg = [&](const char* k) { auto it = rq.query.find(k); return it == rq.query.end() ? std::string() : it->second; };
   if (rq.method == "GET" && p == "/api/components") {
     const long long limit = atoll(arg("limit").c_str());
-    return json_resp(200, builds_.components(arg("q"), limit > 0 ? static_cast<size_t>(std::min(limit, 2000LL)) : 500, o_.controls && arg("refresh") == "1"));
+    const long long offset = atoll(arg("offset").c_str());
+    return json_resp(200, builds_.components(arg("q"), arg("category"), offset > 0 ? static_cast<size_t>(offset) : 0, limit > 0 ? static_cast<size_t>(std::min(limit, 2000LL)) : 200,
+                                             o_.controls && arg("refresh") == "1"));
   }
   if (rq.method == "GET" && p == "/api/uibuilds") return json_resp(200, builds_.list());
-  if (rq.method == "GET" && p.rfind("/api/uibuilds/", 0) == 0) return json_resp(200, builds_.get(p.substr(14)));
+  const Json needs_token(Json::Obj{{"ok", Json(false)}, {"error", Json(o_.controls ? "this needs the controls token" : "controls are off; start with --controls")}});
+  if (rq.method == "GET" && p.rfind("/api/uibuilds/", 0) == 0) {
+    std::string id = p.substr(14), what;
+    const size_t slash = id.find('/');
+    if (slash != std::string::npos) { what = id.substr(slash + 1); id.resize(slash); }
+    const bool full = arg("full") == "1";
+    if (what.empty() && !full) {   // the steps: as open as the rest of the page; what recipes print needs the token
+      Json b = builds_.get(id, 400, false);
+      if (!authorized(rq)) b["log_tail"] = "";
+      return json_resp(200, b);
+    }
+    if (!authorized(rq)) return json_resp(o_.controls ? 401 : 403, needs_token);
+    if (what.empty()) return json_resp(200, builds_.get(id, 2000, true));
+    Response r;
+    r.headers["Cache-Control"] = "no-store";
+    r.headers["X-Content-Type-Options"] = "nosniff";
+    if (what == "log") {
+      r.ctype = "text/plain; charset=utf-8";
+      r.body = builds_.log_text(id);
+      if (r.body.empty()) return err_resp(404, "no such build");
+      r.headers["Content-Disposition"] = "attachment; filename=\"" + id + ".log\"";
+      return r;
+    }
+    std::string name;
+    const std::string path = what == "package" ? builds_.package_path(id, &name) : "";
+    if (path.empty()) return err_resp(404, "no such package");
+    r.ctype = "application/gzip";
+    r.body_file = path;
+    r.headers["Content-Disposition"] = "attachment; filename=\"" + name + "\"";
+    return r;
+  }
+  if (rq.method == "GET" && p == "/api/runs") return json_resp(200, Json(Json::Obj{{"ok", Json(true)}, {"runs", runs_json()}}));
+  if (rq.method == "GET" && p == "/api/dag") return dag_response(rq);
+  if (rq.method == "GET" && p == "/api/tasklog") return authorized(rq) ? task_log(rq) : json_resp(o_.controls ? 401 : 403, needs_token);
+  if (rq.method == "POST" && (p == "/api/ticket" || p == "/api/cancelbuild")) {
+    if (!authorized(rq)) return json_resp(o_.controls ? 401 : 403, needs_token);
+    if (p == "/api/ticket") return ticket(rq);
+    Json b;
+    std::string err;
+    if (!Json::parse(rq.body, &b, &err)) return json_resp(400, Json(Json::Obj{{"ok", Json(false)}, {"error", Json("bad JSON")}}));
+    return json_resp(200, builds_.cancel(b.get("id").str()));
+  }
   if (rq.method == "POST" && p == "/api/build") {   // starting a build is a control, like drain and cancel
     if (!o_.controls) return json_resp(403, Json(Json::Obj{{"ok", Json(false)}, {"error", Json("controls are off; start with --controls")}}));
     if (!o_.controls_token.empty() && !bearer_ok(rq.header("authorization"), o_.controls_token))

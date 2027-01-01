@@ -23,7 +23,9 @@ void on_term(int) { g_stop = 1; }
 const char* kUsage =
     "usage: farmd-fleet [--registry FILE] [--listen HOST:PORT] [--title TEXT]\n"
     "                   [--mdns [--name N] [--mdns-address IPV4]...] [--no-mesh]\n"
-    "                   [--controls --controls-token-file FILE]   drain and cancel buttons (loopback listener only)\n"
+    "                   [--controls --controls-token-file FILE [--controls-lan]]   builds, logs, downloads, drain and cancel, for who has the token\n"
+    "                                       (a loopback listener only, unless --controls-lan: plain HTTP shows the token to whoever reads the network)\n"
+    "                   [--progress-dir DIR]...   where release drivers write their progress (default: the well-known directory)\n"
     "                   [--repo DIR [--farmctl PATH] [--farm-config FILE] [--build-dir DIR]]   components page: browse; build (with --controls)\n"
     "                   [--allow-publish | --publish-token-file FILE]   accept POST /v1/builds/NAME from build drivers\n"
     "                   [--poll SECONDS] [--resync SECONDS]\n"
@@ -51,7 +53,7 @@ std::string read_secret(const std::string& path, std::string* err) {
 int main(int argc, char** argv) {
   FleetServiceOptions o;
   std::string controls_file, publish_file, name;
-  bool mdns = false;
+  bool mdns = false, controls_lan = false;
   std::vector<std::string> mdns_addresses;
   MdnsOptions mopt;
   const char* home = getenv("HOME");
@@ -70,6 +72,8 @@ int main(int argc, char** argv) {
     else if (a == "--mdns-port") { val(&t); mopt.port = atoi(t.c_str()); }
     else if (a == "--no-mesh") o.follow_mesh = false;
     else if (a == "--controls") o.controls = true;
+    else if (a == "--controls-lan") controls_lan = true;
+    else if (a == "--progress-dir") { val(&t); o.progress_dirs.push_back(t); }
     else if (a == "--repo") val(&o.builds.repo);
     else if (a == "--farmctl") val(&o.builds.farmctl);
     else if (a == "--farm-config") val(&o.builds.farm_config);
@@ -85,8 +89,8 @@ int main(int argc, char** argv) {
   }
   std::string err;
   if (o.builds.dir.empty()) { const char* h = getenv("HOME"); o.builds.dir = std::string(h && *h ? h : "/tmp") + "/.local/state/farmd-fleet/builds"; }
-  if (o.controls) {   // controls are for the operator at this host only: a token file and a loopback listener, or they stay off
-    if (!loopback_host(o.listen)) { fprintf(stderr, "farmd-fleet: --controls needs a loopback --listen (the LAN view is read-only)\n"); return 2; }
+  if (o.controls) {   // controls need a token file; off this host they are asked for by name (--controls-lan)
+    if (!loopback_host(o.listen) && !controls_lan) { fprintf(stderr, "farmd-fleet: --controls needs a loopback --listen, or --controls-lan to offer them on the network\n"); return 2; }
     if (controls_file.empty()) { fprintf(stderr, "farmd-fleet: --controls needs --controls-token-file FILE (mode 0600)\n"); return 2; }
     o.controls_token = read_secret(controls_file, &err);
     if (o.controls_token.empty()) { fprintf(stderr, "farmd-fleet: %s\n", err.c_str()); return 2; }

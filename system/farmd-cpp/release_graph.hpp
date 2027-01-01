@@ -25,6 +25,7 @@ std::string graph_cache_dir();
 struct GraphResult {
   std::map<std::string, std::set<std::string>> deps;   // every scheduled node -> its direct dependencies among them
   bool from_cache = false;
+  std::string file;                                    // the cache file that holds it (the fleet page draws a running release from it)
   std::string worker;                                  // where the query ran
   double seconds = 0;                                  // how long it took
   size_t edges = 0;
