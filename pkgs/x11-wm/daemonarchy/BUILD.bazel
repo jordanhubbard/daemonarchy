@@ -6,6 +6,12 @@ package(default_visibility = ["//visibility:public"])
 # installed beside Omarchy under the unified /usr prefix (the port installed under /usr/local).  Needs rsvg-convert and magick from the
 # build host to render the wallpaper and the SDDM logo.  The helper scripts need Python at run time only through omarchy (see
 # build/closure/python-allowlist.txt, port:x11-wm/daemonarchy).
+# The art that replaces Omarchy's own wherever its package would show it.
+filegroup(
+    name = "branding",
+    srcs = ["src/about.txt", "src/mark.svg", "src/screensaver.txt", "src/wordmark.svg"],
+)
+
 upstream_build(
     name = "daemonarchy",
     build_system = "custom",

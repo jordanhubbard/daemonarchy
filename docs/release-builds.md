@@ -5,7 +5,7 @@ Release engineering on Daemonarchy is manifest driven, and any user is a potenti
 | Manifest | Is | Gate |
 |---|---|---|
 | `base` (`profiles/base.manifest.json`) | the console system: every member of `//:world`, the kernel, Nix, the installer, farmd, the shims and the developer tools | **blocking** |
-| `desktop` (`profiles/desktop.manifest.json`) | `base` plus the Hyprland/Omarchy desktop | **blocking** |
+| `desktop` (`profiles/desktop.manifest.json`) | `base` plus the Hyprland desktop | **blocking** |
 | `everything` (`profiles/everything.manifest.json`) | the superset of `base` and `desktop` plus every buildable package of `pkgs/` that `.bazelignore` does not prune (every `upstream_build`, `daemonarchy_pkg` and `nix_pkg` target, so each port and its `_nix` pair) | advisory |
 
 `base` and `desktop` are release blockers: a 1.7 release does not ship until both build. `everything` runs in the background as validation that the whole collection works before 1.7 ships; its failures are reported and never block. The roadmap states the same ([release 1.7.0](roadmap/release-1.7.0.md)); the manifest format is in [distribution manifests](roadmap/distribution-manifests.md).

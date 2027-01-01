@@ -2,7 +2,7 @@
 
 This guide takes you from a download to a working desktop, and through the things you will do in your first hour: get online, play sound, pair a keyboard, keep the system up to date, and use what FreeBSD adds. You do not need to know FreeBSD or Omarchy already.
 
-Daemonarchy is the [Omarchy](https://omarchy.org) desktop running on [FreeBSD](https://www.freebsd.org). If you are curious how it is put together, or want to change it, read the [hacking guide](https://github.com/jordanhubbard/daemonarchy/blob/main/HACKING.md) when you are done here.
+Daemonarchy is a desktop operating system. Its kernel and base derive from [FreeBSD](https://www.freebsd.org), and its desktop from [Omarchy](https://omarchy.org) (see [derivation and sources](#derivation-and-sources)). If you are curious how it is put together, or want to change it, read the [hacking guide](https://github.com/jordanhubbard/daemonarchy/blob/main/HACKING.md) when you are done here.
 
 This guide describes the published Daemonarchy 1.6.x images (1.6.2 is the latest; see [release/current.json](../release/current.json) and the [1.6.2 release notes](release-1.6.2.md)), which install the FreeBSD-based desktop with the text installer, ZFS and `pkg`. The unreleased 1.7 series (in development on `main`) changes how the system is built and how packages and sources are delivered; it has no published image yet, and its user-facing features are described in the [1.7 user guides](README.md#unreleased-17-user-guides). The [download page](https://github.com/jordanhubbard/daemonarchy/blob/release/1.6.2/README.md#download) identifies what is published, and each release's notes record its image, hardware status and outstanding qualification. Read them before choosing hardware. Where a feature arrived after an earlier release, this guide says so.
 
@@ -213,3 +213,8 @@ Install available FreeBSD coding tools through **Install > Packages** or `pkg`. 
 - The source: [daemonarchy](https://github.com/jordanhubbard/daemonarchy) (the installer), [daemonarchy-desktop](https://github.com/jordanhubbard/daemonarchy-desktop) (Daemonarchy's look and FreeBSD tools) and [omarchy-freebsd](https://github.com/jordanhubbard/omarchy-freebsd) (what lets Omarchy run on FreeBSD).
 - [Omarchy's manual](https://learn.omacom.io/2/the-omarchy-manual) for desktop concepts and shortcuts. Use Daemonarchy's [FreeBSD application policy](freebsd-application-policy.md) for platform-specific software and commands.
 - [The FreeBSD Handbook](https://docs.freebsd.org/en/books/handbook/) for the operating system underneath.
+
+## Derivation and sources
+
+Daemonarchy is an independent project, not affiliated with or endorsed by FreeBSD, the FreeBSD Foundation or Omarchy. It derives its kernel and base system from FreeBSD and much of its desktop from Omarchy; those projects' licences and copyright notices travel with the code.
+

@@ -30,7 +30,7 @@ motd_start()
 		# Create missing template from existing regular motd file, if
 		# one exists.
 		if [ -f "${COMPAT_MOTD}" ]; then
-			sed '1{/^FreeBSD.*/{d;};};' "${COMPAT_MOTD}" > "${TEMPLATE}"
+			sed -e '1{/^FreeBSD.*/{d;};};' -e '1{/^Daemonarchy .*/{d;};};' "${COMPAT_MOTD}" > "${TEMPLATE}"
 			chmod $PERMS "${TEMPLATE}"
 			rm -f "${COMPAT_MOTD}"
 		else
@@ -44,7 +44,7 @@ motd_start()
 	fi
 
 	T=`mktemp -t motd`
-	uname -v | sed -e 's,^\([^#]*\) #\(.* [1-2][0-9][0-9][0-9]\).*/\([^\]*\)$,\1 (\3) #\2,' \
+	uname -v | sed -e 's,^FreeBSD ,Daemonarchy kernel ,' -e 's,^\([^#]*\) #\(.* [1-2][0-9][0-9][0-9]\).*/\([^\]*\)$,\1 (\3) #\2,' \
 	    -e 's,^\([^ ]*\) \([^ ]*\) \([^ ]*\) \([^ ]*\)$,\1 \2 (\4) \3,' > ${T}
 	cat "${TEMPLATE}" >> ${T}
 

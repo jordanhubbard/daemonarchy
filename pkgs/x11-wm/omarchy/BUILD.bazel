@@ -120,6 +120,17 @@ for f in omarchy-passwd-tries omarchy-theme-browser omarchy-tzupdate; do install
 mkdir -p "$O$P/share/sddm/themes" "$O$P/etc/sddm.conf.d"
 copytree "$R/default/sddm/omarchy" "$O$P/share/sddm/themes/omarchy"
 install -m 0444 "$R/default/sddm/hyprland.lua" "$O$P/share/sddm/"
+# Nothing a user sees is another project's brand: the wordmark, icon and login theme art are Daemonarchy's (the sources' licences and origin stay
+# in the packaged licence files and the documentation).
+B="$here/pkgs/x11-wm/daemonarchy/src"
+rm -f "$O$DATADIR/logo.txt" "$O$DATADIR/logo.svg" "$O$DATADIR/icon.txt" "$O$DATADIR/icon.png" "$O$P/share/sddm/themes/omarchy/logo.png"
+install -m 0444 "$B/screensaver.txt" "$O$DATADIR/logo.txt"
+install -m 0444 "$B/wordmark.svg" "$O$DATADIR/logo.svg"
+install -m 0444 "$B/about.txt" "$O$DATADIR/icon.txt"
+rsvg-convert -w 512 "$B/mark.svg" -o "$O$DATADIR/icon.png"
+rsvg-convert -w 800 "$B/wordmark.svg" -o "$O$P/share/sddm/themes/omarchy/logo.png"
+chmod 444 "$O$DATADIR/icon.png" "$O$P/share/sddm/themes/omarchy/logo.png"
+sed -i '' -e 's/^Name=.*/Name=Daemonarchy (classic)/' -e 's/^Description=.*/Description=The Daemonarchy login theme/' -e 's/^Author=.*/Author=Daemonarchy/' "$O$P/share/sddm/themes/omarchy/metadata.desktop"
 for f in 10-theme.conf 10-wayland.conf; do install -m 0444 "$R/etc/sddm.conf.d/$f" "$O$P/etc/sddm.conf.d/10-omarchy-${f#10-}"; done
 # Fonts, icons and branding.
 mkdir -p "$O$P/share/fonts/omarchy" "$O$P/share/icons/hicolor/48x48/apps" "$O$P/share/icons/hicolor/256x256/apps" "$O$P/share/pixmaps"
@@ -154,7 +165,7 @@ find "$O$DATADIR" -type f ! -path '*/themes/*' -exec sh -c 'for f; do head -n 1 
     origin = "x11-wm/omarchy",
     owner = "desktop",
     pname = "omarchy",
-    srcs = [":archive", "//pkgs/x11-wm/omarchy-freebsd:files"] + glob(["patches/*"]),
+    srcs = [":archive", "//pkgs/x11-wm/omarchy-freebsd:files", "//pkgs/x11-wm/daemonarchy:branding"] + glob(["patches/*"]),
     stratum = "app",
     version = "4.0.4",
 )
