@@ -6,7 +6,7 @@ Daemonarchy's own layer over the [Omarchy](https://omarchy.org) desktop on FreeB
 
 - **Artwork**, original to Daemonarchy: `wallpaper.svg` (rendered to the default wallpaper), `wordmark.svg` (the login screen's logo), `mark.svg` (the horned "A", also the application icon), `about.txt` (the About screen's art) and `screensaver.txt`.
 - **Login theme**: `metadata.desktop` and `20-daemonarchy-theme.conf`, an SDDM theme that reuses Omarchy's with the Daemonarchy wordmark.
-- **System > FreeBSD** in the Omarchy menu (`omarchy-menu.jsonc`, merged as a vendor menu) and the commands behind it:
+- **System > Daemonarchy Tools** in the menu (`omarchy-menu.jsonc`, merged as a vendor menu) and the commands behind it:
   - `daemonarchy-be`: boot environments (bectl)
   - `daemonarchy-home-snapshots`: hourly and daily ZFS snapshots of home directories, run from `daemonarchy.cron`
   - `daemonarchy-jail`: jails
