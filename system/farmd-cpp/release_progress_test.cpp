@@ -318,4 +318,13 @@ TEST(progress_publishes_to_the_fleet_service) {
   CHECK(std::ifstream(td.path + "/run-2.json").good());
 }
 
+TEST(a_component_build_says_what_it_builds_and_is_not_a_release) {
+  Json c = fleet_body(Json(Json::Obj{{"command", Json("release")}, {"commit", Json(std::string(40, 'a'))}, {"component", Json("//pkgs/core/cat:cat +1")}}));
+  CHECK_EQ(c.get("title").str(), std::string("build: //pkgs/core/cat:cat +1"));
+  CHECK_EQ(c.get("kind").str(), std::string("component"));
+  Json r = fleet_body(Json(Json::Obj{{"command", Json("release")}, {"commit", Json(std::string(40, 'a'))}}));
+  CHECK_EQ(r.get("title").str(), std::string("release aaaaaaaaaaaa"));
+  CHECK_EQ(r.get("kind").str(), std::string("release"));
+}
+
 TEST_MAIN()

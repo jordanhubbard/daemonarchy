@@ -632,6 +632,7 @@ Json FleetModel::build_view(const std::string& name, double t) const {
     }
     if (o.get("started").as_double() <= 0 && p.get("started").is_number()) o["started"] = p.get("started");
     o["title"] = p.get("title");
+    if (p.get("kind").is_string()) o["kind"] = p.get("kind");
   }
   o["state"] = state;
   return o;
@@ -669,7 +670,7 @@ bool FleetModel::publish_build(const std::string& name, const Json& body, std::s
     if (state != "running" && state != "done" && state != "failed" && state != "cancelled") { *err = "state is running, done, failed or cancelled"; return false; }
     p["state"] = state;
   }
-  for (const char* k : {"title", "abi", "note"}) if (body.get(k).is_string()) p[k] = redact_arg(body.get(k).str().substr(0, 160), "");
+  for (const char* k : {"title", "abi", "note", "kind"}) if (body.get(k).is_string()) p[k] = redact_arg(body.get(k).str().substr(0, 160), "");
   for (const char* k : {"total", "done", "running", "queued", "failed_count", "skipped"}) if (body.get(k).is_number()) p[k] = std::max(0LL, std::min(1000000000LL, body.get(k).as_int()));
   if (body.get("started").is_number()) p["started"] = body.get("started").as_double();
   if (body.get("failed").is_array()) {
