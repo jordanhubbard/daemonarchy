@@ -293,6 +293,22 @@ TEST(the_driver_waits_with_the_clock_it_is_given_and_gives_up_at_the_deadline) {
   CHECK(!all_state(r, "built"));
 }
 
+// Regression (1.7 amd64 gate): the driver left chromium compiling after eight hours and reported that the release blockers had failed.
+TEST(a_run_with_no_deadline_waits_for_a_chunk_that_runs_longer_than_eight_hours) {
+  FarmConfig c = make_config({{"a1", "amd64"}});
+  FakeEnv env;
+  env.tick = 3600;   // every look at the clock is an hour later
+  int asked = 0;
+  env.state_fn = [&](const Worker&, const std::string&) {
+    TaskInfo ti;
+    ti.answered = true;
+    ti.state = ++asked < 40 ? "running" : "succeeded";
+    return ti;
+  };
+  auto r = go(env, c, {"//a:a"}, {"amd64"}, 2, 2, 0);
+  CHECK(all_state(r, "built"));
+}
+
 // Regression (live run of `farmctl build release`): a one-slot worker shared by a blocking run and a background run starved the background run
 // for ever (it left "one slot free" and had only one), and a slow worker was asked once per queued chunk, one after the other.
 TEST(two_runs_share_a_one_slot_worker_without_overcommitting_it_and_the_background_run_still_finishes) {
