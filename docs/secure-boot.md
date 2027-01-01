@@ -7,9 +7,9 @@ shipped in [1.4.0](release-1.4.0.md); the 1.5.0 release, [1.5.0](release-1.5.0.m
 [GitHub release](https://github.com/jordanhubbard/daemonarchy/releases/tag/daemonarchy-1.5.0).
 Compare the fingerprint of the downloaded file with the one in the release notes before enrolling.
 Use only the production certificate from the matching release; never enroll a
-disposable development key. The signed boot bundle and exact ISO were verified,
-but firmware enforcement of the published ISO, physical firmware enrollment and
-retained-operating-system checks remain unqualified. The
+disposable development key. The signed boot bundle and exact ISO were verified.
+Firmware enforcement, physical enrollment and retained-operating-system results
+are recorded per machine, with their scope, in the evidence records. The
 [boot-chain test record](testing-1.1-secureboot.md) holds the earlier development
 evidence. Earlier releases: 1.0.1 requires Secure Boot to be disabled; 1.1 and
 1.1.1 use the 1.1 certificate described below.
@@ -59,7 +59,7 @@ T2 Secure Boot is enabled. The MacBook's actual firmware inventory, boot
 policy and enforcement need a physical test; a custom Daemonarchy certificate
 has not been enrolled in its firmware. See also [Apple's T2 boot-policy documentation](https://support.apple.com/guide/security/secc7b34e5b5/web).
 
-Until a supported and physically tested T2 trust path exists, a Daemonarchy
+Without a supported and physically tested T2 trust path, a Daemonarchy
 signature and signed boot manifest can verify the project's own boot files,
 but they do not prove firmware-enforced Secure Boot on this MacBook. Record the
 actual T2 policy for each hardware test. Do not claim firmware enforcement from
@@ -125,7 +125,7 @@ ZFS boot environment, validated against its signed manifests, and activated
 only after every check succeeds. The running environment and a previously
 verified recovery environment must remain bootable. A failed update must leave
 the original boot selection usable. The installed `daemonarchy-secureboot` helper supports explicit staging and
-activation; [HACKING.md](https://github.com/jordanhubbard/daemonarchy/blob/release/1.6.2/HACKING.md#secure-boot-development) shows the commands.
+activation; the `release/1.6.x` branch's `HACKING.md` shows the commands.
 The [upgrade record](testing-1.1-upgrade.md) distinguishes development and
 production-authority tests. These tools cover maintenance of the pinned
 snapshot and loader protocol, not a base/ABI migration. In particular, a maintenance bundle, such as one for the OSVERSION `1600029` 1.3.1 snapshot, does not replace an older system's base/kernel or make older driver bytes compatible. The application-feed adoption helper checks actual kernel and userland versions before identity changes; automatic `pkg install -y` alone does not reject newer-OS packages.
@@ -135,8 +135,8 @@ artifacts signed with it. Keep the previous certificate until the replacement
 boot and recovery paths have been tested. To revoke trust in an old or
 compromised Daemonarchy certificate, remove only that db entry, identified by
 its published fingerprint, and verify that an artifact signed only by it is
-rejected. Preserve OEM/Microsoft entries and dbx. No automatic firmware-key
-replacement or revocation is planned for the installer.
+rejected. Preserve OEM/Microsoft entries and dbx. The installer does not replace or
+revoke firmware keys.
 
 Final qualification requires production-certificate enrollment without loss of
 existing trust, signed installation/reboot on ZFS and GELI, rejection of an

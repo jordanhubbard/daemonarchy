@@ -1,20 +1,22 @@
-# The planned 1.7 `/usr/src`, `/usr/ports`, `make` and `pkg` compatibility shims
+# The `/usr/src`, `/usr/ports`, `make` and `pkg` compatibility shims
 
-Upcoming Daemonarchy 1.7 builds the entire operating system, kernel and third-party package tree from one monorepo (`/opt/daemonarchy`) with **Bazel**, distributes content-addressed Nix closures (`DIST-001`) unpacked by **`dnix`**, and executes builds and system mutations as supervised jobs on **`farmd`**.
+Release status: this is unreleased Daemonarchy 1.7; this document describes the finished system.
 
-For FreeBSD users and developers arriving with decades of `/usr/src`, `/usr/ports`, `make` and `pkg(8)` muscle memory, planned 1.7 ships **thin, single-implementation C++ experience shims** (`//pkgs/core/shims` and `//pkgs/sysutils/daemonarchy-pkg/dnix`). Nothing in Daemonarchy's own build, installer or release pipeline invokes these shims — they exist strictly as zero-duplication onboarding glue until you are comfortable with `bazel`, `daemonarchy-pkg` and `farmctl`.
+Daemonarchy 1.7 builds the entire operating system, kernel and third-party package tree from one monorepo (`/opt/daemonarchy`) with **Bazel**, distributes content-addressed Nix closures (`DIST-001`) unpacked by **`dnix`**, and executes builds and system mutations as supervised jobs on **`farmd`**.
+
+For people arriving with decades of `/usr/src`, `/usr/ports`, `make` and `pkg(8)` habits, Daemonarchy 1.7 ships **thin, single-implementation C++ experience shims** (`//pkgs/core/shims` and `//pkgs/sysutils/daemonarchy-pkg/dnix`). Nothing in Daemonarchy's own build, installer or release pipeline invokes these shims. They exist as zero-duplication onboarding glue until you are comfortable with `bazel`, `daemonarchy-pkg` and `farmctl`. The handbook chapter [Building software, components and releases](handbook/building.md) and [Packages, upgrades and rollback](handbook/packages.md) describe the native commands.
 
 ---
 
 ## Design rules (no parallel implementations)
 
 1. **One implementation per tool, in C++.**
-   - `/usr/bin/make` ([`system/farmd-cpp/make_shim.cpp`](../system/farmd-cpp/make_shim.cpp)) is a small C++17 binary linked against `farmd`'s client library. FreeBSD `bmake` is installed separately as `/usr/bin/bmake` for upstream port recipes that call `bmake` explicitly, so `/usr/bin/make` is never shadowed.
+   - `/usr/bin/make` ([`system/farmd-cpp/make_shim.cpp`](../system/farmd-cpp/make_shim.cpp)) is a small C++17 binary linked against `farmd`'s client library. The upstream BSD make is installed separately as `/usr/bin/bmake`, for port recipes that call `bmake` explicitly, so `/usr/bin/make` is never shadowed.
    - `/usr/bin/pkg` ([`pkgs/sysutils/daemonarchy-pkg/dnix/pkgmain.cc`](../pkgs/sysutils/daemonarchy-pkg/dnix/pkgmain.cc)) is a symlink to `/usr/bin/daemonarchy-pkg` (C++20) that switches into `pkg(8)` CLI mode when `argv[0]` is `pkg`.
    - `/usr/libexec/daemonarchy/mkviews` ([`tools/mkviews/mkviews.cc`](../tools/mkviews/mkviews.cc)) is a C++17 tool that populates `/usr/src` and `/usr/ports` as pure symlink views of `/opt/daemonarchy` from import provenance and port origins.
 2. **Views carry zero duplicated build logic.** Each view root (`/usr/src/.daemonarchy-view`, `/usr/ports/.daemonarchy-view`) records the monorepo root (`/opt/daemonarchy`) and a flat `view_rel -> monorepo_pkg` table. `/usr/bin/make` resolves `.daemonarchy-view` directly in C++; stub `Makefile`s in the views only forward explicit `bmake` invocations back to `/usr/bin/make`.
-3. **Interactive transparency.** When run on a terminal (unless `-s` is passed), `make` prints a one-line note on stderr showing the exact `bazel` command and workspace directory it is running, so users learn the native workflow organically.
-4. **Supervised by `farmd`, resilient without it.** On a running 1.7 system, `make` and mutating `pkg` commands submit jobs to local `farmd` (`/var/run/farmd/farmd.sock`): Ctrl-C cancels cleanly, Ctrl-] detaches while the build continues in the background, and `make attach` / `pkg attach` rejoins the live log stream. In single-user rescue shells or chroots where `farmd` is not running, `make` falls back cleanly to direct execution.
+3. **Interactive transparency.** When run on a terminal (unless `-s` is passed), `make` prints a one-line note on stderr showing the exact `bazel` command and workspace directory it is running, so users learn the native workflow as they go.
+4. **Supervised by `farmd`, resilient without it.** On a running 1.7 system, `make` and mutating `pkg` commands submit jobs to local `farmd` (`/var/run/farmd/farmd.sock`): Ctrl-C cancels cleanly, Ctrl-] detaches while the build continues in the background, and `make attach` rejoins the live log stream. In single-user rescue shells or chroots where `farmd` is not running, `make` falls back to direct execution.
 
 ---
 
@@ -22,7 +24,7 @@ For FreeBSD users and developers arriving with decades of `/usr/src`, `/usr/port
 
 `/usr/bin/make` works identically whether your current directory is inside `/opt/daemonarchy`, `/usr/src`, or `/usr/ports` (or targeted via `make -C <dir>`):
 
-| FreeBSD habit | What `/usr/bin/make` runs | Native planned 1.7 command to graduate to |
+| Familiar command | What `/usr/bin/make` runs | Native command |
 | --- | --- | --- |
 | `cd /usr/src && make buildworld` (or `make world`) | `farmctl build world`: the base manifest on every worker of your farm (a farm of one without a fleet), with back-pressure and a report; `-j`, `-k` and `MAKEOBJDIRPREFIX` do not apply to it (the farm sizes the jobs and always keeps going). See [release builds](release-builds.md) | `farmctl build world`; one host: `bazel build --config=freebsd-amd64 //:world` |
 | `cd /usr/src && make` (the top, no target) | `bazel build //:world` in `/opt/daemonarchy`, on this host | `bazel build --config=freebsd-amd64 //:world` |
@@ -43,7 +45,7 @@ For FreeBSD users and developers arriving with decades of `/usr/src`, `/usr/port
 | `make MAKEOBJDIRPREFIX=/obj ...` | Passes `--symlink_prefix=/obj/bazel-` (defaults to `/opt/daemonarchy/_build/bazel-` when `.bazelrc` sets `--symlink_prefix=/`) | `bazel build ...` |
 | `make attach [ID]` | Rejoins a detached or running `make` job on local `farmd` | `farmctl task logs -f <ID>` |
 
-### Intentionally unsupported `make` flags and targets
+### Unsupported `make` flags and targets
 
 - **`-f <file>` and `-V <var>`:** Makefiles are not evaluated and make variables do not exist; query the build graph with `bazel query` or `bazel cquery`.
 - **`make deinstall`:** Source directories do not mutate the system package database; remove installed packages with `pkg delete <name>` or `daemonarchy-pkg remove <name>`.
@@ -59,9 +61,9 @@ Rebuilding or refreshing the `/usr/src` and `/usr/ports` views at any time:
 
 ## `/usr/bin/pkg` (backed by `daemonarchy-pkg` / `dnix`)
 
-Every system generation in upcoming 1.7 lives under `/nix/var/nix/profiles/system-N-link`, referencing immutable store paths in `/nix/store` unpacked from Ed25519-signed `DIST-001` chunked sets. There is no SQLite `/var/db/pkg/local.sqlite` database to lock or corrupt; installing, upgrading or removing a package creates a **new atomic generation** as a root `dinst-pkg` job on `farmd`.
+Every system generation lives under `/nix/var/nix/profiles/system-N-link`, referencing immutable store paths in `/nix/store` unpacked from Ed25519-signed `DIST-001` chunked sets. There is no SQLite `/var/db/pkg/local.sqlite` database to lock or corrupt. Installing, upgrading or removing a package creates a **new atomic generation** as a root `dinst-pkg` job on `farmd`.
 
-| FreeBSD `pkg(8)` command | What `/usr/bin/pkg` does | Native planned 1.7 `daemonarchy-pkg` command |
+| `pkg(8)` command | What `/usr/bin/pkg` does | `daemonarchy-pkg` command |
 | --- | --- | --- |
 | `pkg install [-y] [-n] <name>...` | Computes signed closure plan, prompts (unless `-y`), submits `dinst-pkg install` job creating a new generation | `daemonarchy-pkg install <name>...` |
 | `pkg delete [-y] [-n] <name>...` (`remove`) | Computes removal plan, checks reverse requirements, creates a new generation without `<name>` | `daemonarchy-pkg remove <name>...` |
@@ -84,6 +86,6 @@ Global flags `-r <root>`, `-y`, `-n`, `-q`, `-v`, `-vv`, `--arch <arch>`, and co
 
 ### Tests covering the shims
 
-- `//system/farmd-cpp:make_shim_test` — C++ test suite covering target translation, `/usr/src` and `/usr/ports` `.daemonarchy-view` resolution, `//pkgs/kernel/core:kernel`, `upstream_build` and `//build/nix/world` install staging, `.bazelrc` `_build/` symlink prefixes, Ctrl-C cancellation, Ctrl-] detach and `make attach`.
-- `//pkgs/sysutils/daemonarchy-pkg/dnix:pkg_test` — C++ test suite covering `daemonarchy-pkg`, `daemonarchy-pkg-helper`, Ed25519 verification, generation upgrades/rollbacks/GC, and the `pkg(8)` compatibility CLI (`info`, `list`, `info -e`, `info -l`, `which`, `query`, `check`, `stats`, `repos`, `autoremove`, `clean`, `delete`, `update`, `version`).
-- `//tools/mkviews:mkviews_test` — end-to-end fixture and real-monorepo smoke test of C++ `mkviews` and the C++ `make` shim across `/usr/src` and `/usr/ports`.
+- `//system/farmd-cpp:make_shim_test`: C++ test suite covering target translation, `/usr/src` and `/usr/ports` `.daemonarchy-view` resolution, `//pkgs/kernel/core:kernel`, `upstream_build` and `//build/nix/world` install staging, `.bazelrc` `_build/` symlink prefixes, Ctrl-C cancellation, Ctrl-] detach and `make attach`.
+- `//pkgs/sysutils/daemonarchy-pkg/dnix:pkg_test`: C++ test suite covering `daemonarchy-pkg`, `daemonarchy-pkg-helper`, Ed25519 verification, generation upgrades/rollbacks/GC, and the `pkg(8)` compatibility CLI (`info`, `list`, `info -e`, `info -l`, `which`, `query`, `check`, `stats`, `repos`, `autoremove`, `clean`, `delete`, `update`, `version`).
+- `//tools/mkviews:mkviews_test`: end-to-end fixture and real-monorepo smoke test of C++ `mkviews` and the C++ `make` shim across `/usr/src` and `/usr/ports`.

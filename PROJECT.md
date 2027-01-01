@@ -1,14 +1,16 @@
 # Daemonarchy project
 
-`main` develops **unreleased Daemonarchy 1.7** in one monorepo. The product
-combines a FreeBSD-derived kernel, the Hyprland/Omarchy desktop, base utilities,
+Release status: this is unreleased Daemonarchy 1.7; these documents describe the finished system.
+
+Daemonarchy 1.7 is developed in one monorepo on `main`. The product
+combines a FreeBSD-derived kernel, the Hyprland desktop, base utilities,
 drivers and third-party packages. Bazel owns the build graph, Nix packages and
 `DIST-001` describe distributable closures, `dnix` handles signed installation
 and generations, and `farmd` executes local and distributed jobs.
 
-The monorepo source and implementation are retained authority. A design,
-contract, successful controller check or passing build target does not imply
-a released image or accepted hardware behavior.
+The monorepo source and implementation are the authority. A design, contract,
+controller check or passing build target establishes only its own scope; it
+does not establish a released image or accepted hardware behavior.
 
 ## Goals
 
@@ -74,33 +76,32 @@ their original contract count is not a count of monorepo build units.
 
 ## Completion and release acceptance
 
-The monorepo import, native build rules, Nix/distribution tools and farm exist
-in `main`. Their tested scope is recorded in the
-[farm build record](docs/roadmap/farm-world-build-2026-12-23.md),
-[release DAG review](docs/roadmap/release-dag-review-2026-12-25.md),
-[package-engine record](docs/roadmap/dnix.md) and
-[Python-removal record](docs/roadmap/python-removal.md).
-Those results are not a full release acceptance result.
+The monorepo holds the import, the native build rules, the Nix and
+distribution tools and the farm. Each result's scope is recorded in its
+evidence record: the [farm build record](docs/roadmap/farm-world-build-2026-12-23.md),
+the [release DAG review](docs/roadmap/release-dag-review-2026-12-25.md),
+the [package-engine record](docs/roadmap/dnix.md) and the
+[Python-removal record](docs/roadmap/python-removal.md). A recorded result
+states its own scope; it is not release acceptance.
 
 The `base` and `desktop` manifests are blocking release gates on their selected
 architectures. `everything` is advisory and reports failures separately.
 Kernel and boot behavior, complete distribution closures, installation,
-rollback, desktop rendering and device support still need their own exact
+rollback, desktop rendering and device support each require their own exact
 artifact and runtime evidence. The
 [active queue](docs/roadmap/active-work.md),
 [release plan](docs/roadmap/release-1.7.0.md) and
-[ROADMAP.md](ROADMAP.md) retain unfinished work and acceptance criteria.
+[ROADMAP.md](ROADMAP.md) record the remaining work and acceptance criteria.
 
-`VERSION` and `literate.project.json` identify the pre-release development
-line. Published artifact identity remains separate in
-[release/current.json](release/current.json); it does not make the older
-architecture current on this branch. The old multi-repository guides and
-maintenance workflow remain on `release/1.6.x`.
+`VERSION` and `literate.project.json` identify the development line. Published
+artifact identity is recorded in [release/current.json](release/current.json),
+separately from `main`. The multi-repository guides and the 1.6.x maintenance
+workflow are on `release/1.6.x`.
 
 ## Working agreement
 
 Use [HACKING.md](HACKING.md) for development commands and [SKILL.md](SKILL.md)
 for authority and evidence. Keep source, published tags, artifacts and signing
-material intact. Preserve other agents' active work and use isolated worktrees.
-Report failed tests and missing qualification honestly; do not convert a plan,
-controller check or historical result into a claim of current product support.
+material intact. Do not discard other contributors' active work; use isolated
+worktrees. Failed tests and missing qualification are reported as they are; a
+plan, controller check or historical result is not a claim of product support.
