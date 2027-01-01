@@ -77,31 +77,27 @@ Evidence ledger_evidence(const std::string& runs, const std::string& progress, c
       Json j;
       if (Json::parse(read_all(progress + "/" + n), &j, nullptr) && !j.get("report").str().empty()) ledgers.insert(ledger_of(j.get("report").str()));
     }
-    size_t mine = 0;
-    time_t newest = 0;
-    std::set<std::string> other;
-    std::string other_commit;
+    size_t runs_used = 0;
+    std::set<std::string> mine, other;
     for (const auto& path : ledgers) {
-      struct stat st;
-      if (stat(path.c_str(), &st) != 0) continue;
       const std::string text = read_all(path);
       std::string c;
       if (!last_start(text, &c)) continue;
       const std::set<std::string> b = dag::built_in(text, abi);
       if (b.empty()) continue;
-      if (c == commit) { mine++; built->insert(b.begin(), b.end()); }
-      else if (st.st_mtime > newest) { newest = st.st_mtime; other = b; other_commit = c; }
+      runs_used++;
+      (c == commit ? mine : other).insert(b.begin(), b.end());
     }
-    if (mine) {
-      *note = abi + ": recorded by " + std::to_string(mine) + " release run(s) of this commit (" + commit.substr(0, 12) + ")";
-      return true;
-    }
-    if (!newest) {
+    if (!runs_used) {
       *err = "it cannot be known here: no release run's ledger on this host records anything built for " + abi;
       return false;
     }
-    *built = other;
-    *note = abi + ": no run of this commit (" + commit.substr(0, 12) + ") recorded anything; this is the newest run that did, of commit " + other_commit.substr(0, 12);
+    size_t older = 0;
+    for (const auto& l : other) older += mine.count(l) ? 0 : 1;
+    *built = mine;
+    built->insert(other.begin(), other.end());
+    *note = abi + ": " + std::to_string(built->size()) + " targets recorded built by " + std::to_string(runs_used) + " release run(s) on this host; " +
+            std::to_string(older) + " of them only by runs of other commits than " + commit.substr(0, 12) + ", and may have changed since";
     return true;
   };
 }

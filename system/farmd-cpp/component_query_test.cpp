@@ -100,7 +100,7 @@ TEST(the_parser_refuses_what_it_does_not_understand) {
   CHECK(refused(deep + "a", "nested too deeply"));
 }
 
-TEST(evidence_comes_from_the_ledgers_of_this_commit_else_says_whose) {
+TEST(evidence_is_every_ledger_and_says_how_much_is_from_other_commits) {
   TmpDir d;
   const std::string runs = d.path + "/runs";
   ::mkdir(runs.c_str(), 0700);
@@ -111,10 +111,10 @@ TEST(evidence_comes_from_the_ledgers_of_this_commit_else_says_whose) {
   std::string note, err;
   CHECK(query::ledger_evidence(runs, d.path + "/none", "aaaaaaaaaaaaaaaa")("amd64", &built, &note, &err));
   CHECK_EQ(built.count("//x:y"), 1u);
-  CHECK(note.find("of this commit") != std::string::npos);
+  CHECK(note.find("; 0 of them only by runs of other commits") != std::string::npos);
   built.clear();
   CHECK(query::ledger_evidence(runs, d.path + "/none", "bbbbbbbbbbbbbbbb")("amd64", &built, &note, &err));
-  CHECK(note.find("of commit aaaaaaaaaaaa") != std::string::npos);
+  CHECK(note.find("; 1 of them only by runs of other commits than bbbbbbbbbbbb") != std::string::npos);
   CHECK(!query::ledger_evidence(runs, d.path + "/none", "aaaaaaaaaaaaaaaa")("aarch64", &built, &note, &err));
   CHECK(err.find("cannot be known") != std::string::npos);
 }

@@ -37,8 +37,8 @@ Index index_of(const Json& j);
 // records are, for the reader of the answer.
 using Evidence = std::function<bool(const std::string& abi, std::set<std::string>* built, std::string* note, std::string* err)>;
 
-// The release ledgers under these places: `runs` holds one directory per run, `progress` the snapshots that name each run's report. Runs of `commit`
-// are used; with none, the newest run that recorded anything for the ABI, and the note says so.
+// The release ledgers under these places: `runs` holds one directory per run, `progress` the snapshots that name each run's report. Every run counts;
+// the note says how many of the targets only runs of other commits than `commit` recorded.
 Evidence ledger_evidence(const std::string& runs, const std::string& progress, const std::string& commit);
 
 // Whether these command line patterns need the language (a function, a keyword, parentheses) rather than plain globs.

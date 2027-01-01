@@ -174,11 +174,11 @@ then `and`, then `or`; two terms side by side mean `or`. Quote a pattern that
 holds spaces or parentheses. An expression is at most 2000 characters and 100
 terms; anything else is refused with the column of the fault.
 
-`built()` and `packaged()` answer from the release ledgers of this host: the
-runs of the checkout's commit, or, when there are none, the newest run that
-recorded anything, which the command names. With no record at all the
-expression is an error, not an empty list. A record says a run built the
-target, not that the shared cache still holds it.
+`built()` and `packaged()` answer from every release ledger of this host. The
+answer says how many targets only runs of other commits recorded: those may
+have changed since. With no record at all the expression is an error, not an
+empty list. A record says a run built the target, not that the shared cache
+still holds it.
 
 The first expression for a commit reads the whole build graph and takes a few
 minutes; for a clean tree the result is kept in `~/.cache/farmctl`.
