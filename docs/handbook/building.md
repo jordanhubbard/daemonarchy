@@ -202,7 +202,7 @@ A release is the result of three manifests in `profiles/`:
 | Manifest | Contents | Gate |
 | --- | --- | --- |
 | `base` (`profiles/base.manifest.json`) | The console system: every member of `//:world`, the kernel, Nix, the installer, `farmd`, the shims and the developer tools. | blocking |
-| `desktop` (`profiles/desktop.manifest.json`) | `base` plus the Hyprland and Omarchy desktop. | blocking |
+| `desktop` (`profiles/desktop.manifest.json`) | `base` plus the Hyprland desktop. | blocking |
 | `everything` (`profiles/everything.manifest.json`) | `base`, `desktop`, and every buildable package that `.bazelignore` does not prune: each `upstream_build`, `daemonarchy_pkg` and `nix_pkg` target, so each port and its `_nix` pair. | advisory |
 
 `base` and `desktop` are the release blockers. A release does not ship until

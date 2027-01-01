@@ -2,7 +2,7 @@
 
 Daemonarchy is an operating system and desktop built from a unified source tree.
 The `main` branch develops **unreleased Daemonarchy 1.7**: a FreeBSD-derived
-kernel, the Hyprland/Omarchy desktop, base utilities, drivers and third-party
+kernel, the Hyprland desktop, base utilities, drivers and third-party
 packages in one Bazel workspace. Bazel builds the components and emits Nix
 packages; `farmd` and `farmctl` run builds locally or across a farm; `dnix`
 provides the signed distribution and generation-based installation machinery.
