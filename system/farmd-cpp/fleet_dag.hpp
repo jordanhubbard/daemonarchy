@@ -34,6 +34,9 @@ std::map<std::string, std::set<std::string>> parse_graph_tsv(const std::string& 
 Graph remaining(const std::map<std::string, std::set<std::string>>& deps, const std::string& ledger, const std::string& abi, const std::set<std::string>& running,
                 bool with_built, size_t* built);
 
+// Every node a ledger says anything about for an ABI.
+std::set<std::string> labels_in(const std::string& ledger, const std::string& abi);
+
 // The nodes a ledger says are built for an ABI.
 std::set<std::string> built_in(const std::string& ledger, const std::string& abi);
 

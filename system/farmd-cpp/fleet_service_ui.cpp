@@ -250,7 +250,7 @@ function renderGraph(root){var src=h("select",{id:"gsrc",onchange:function(){var
   var cb=h("input",{type:"checkbox"});cb.checked=G.built;cb.addEventListener("change",function(){G.built=cb.checked;G.view.reload(false);});bar_.appendChild(h("label",{},[cb,h("span",{text:" show what is built too"})]));}
  root.appendChild(bar_);var box=h("div");root.appendChild(box);G.view=dagView(box,{url:graphURL,panel:graphPanel,focus:G.focus,opening:function(f){remember("#/graph");G.focus=f;}});
  get("/api/runs").then(function(j){G.runs=j.runs||[];G.runs.forEach(function(r){src.appendChild(h("option",{value:r.run_id,text:"release run: "+r.run_id+" ("+(r.live?r.stage:r.stale?"not heard from":r.stage)+")"}));});src.value=G.source==="run"?G.run:"";
-  if(G.source==="run"){var r=G.runs.filter(function(x){return x.run_id===G.run;})[0];if(r&&!G.abi&&(r.manifests||[]).length){G.abi=r.manifests[0].abi;var s=$("gabi");if(s)s.value=G.abi;}G.view.reload(false);}}).catch(function(){});
+  if(G.source==="run"){var r=G.runs.filter(function(x){return x.run_id===G.run;})[0];var have=[];((r||{}).manifests||[]).forEach(function(m){if(have.indexOf(m.abi)<0)have.push(m.abi);});var s=$("gabi");if(s&&have.length){if(have.indexOf(G.abi)<0)G.abi=have[0];s.textContent="";have.forEach(function(a){s.appendChild(h("option",{value:a,text:a}));});s.value=G.abi;}G.view.reload(false);}}).catch(function(){});
  if(G.source==="components")G.view.reload(false);}
 setInterval(function(){if(route()==="/graph"&&G.source==="run"&&G.view&&$("graphf"))G.view.reload(true);},10000);
 // The log of one task, from the worker that holds it.
