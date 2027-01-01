@@ -418,6 +418,47 @@ Json FleetService::runs_json() {
   return drv::release::load_progress(f, static_cast<double>(time(nullptr))).get("runs");
 }
 
+// A driver writes its run's snapshot as it goes, whether or not it publishes to this service, and knows what the tasks cannot: whether it is still
+// running between two of them, and how it ended. So its word replaces the state the tasks suggest, and a running release shows with no task at all.
+Json FleetService::builds_view() {
+  Json out = model_->builds_json();
+  const Json runs = runs_json();
+  std::vector<Json> v = out.get("builds").arr();
+  for (const auto& run : runs.arr()) {
+    const std::string id = run.get("run_id").str(), stage = run.get("stage").str();
+    const bool live = run.get("live").as_bool(false), stale = run.get("stale").as_bool(false);
+    const std::string state = live ? "running" : stale ? "not heard from" : stage == "finished" ? "done" : stage == "failed" ? "failed" : stage == "interrupted" ? "cancelled" : "";
+    if (id.empty() || state.empty()) continue;
+    size_t k = 0;
+    while (k < v.size() && v[k].get("name").str() != id) k++;
+    if (k == v.size()) {
+      if (!live && !stale) continue;   // a finished run with no task left here is history, not a build of this farm now
+      Json b = Json::object();
+      b["name"] = id;
+      b["tasks"] = Json(Json::Obj{{"running", Json(0LL)}, {"queued", Json(0LL)}, {"succeeded", Json(0LL)}, {"failed", Json(0LL)}, {"tasks", Json(0LL)}});
+      b["started"] = run.get("started");
+      v.push_back(b);
+    }
+    v[k]["state"] = state;
+    v[k]["updated"] = run.get("updated");
+    if (!run.get("component").str().empty()) v[k]["kind"] = "component";
+    Json abis = Json::object();   // of the manifests of one ABI, the largest: they hold each other
+    for (const auto& m : run.get("manifests").arr()) {
+      const std::string abi = m.get("abi").str();
+      if (abi.empty() || abis.get(abi).get("total").as_int() >= m.get("targets").as_int()) continue;
+      abis[abi] = Json(Json::Obj{{"total", m.get("targets")}, {"done", m.get("built")}, {"running", m.get("running")}, {"failed_count", m.get("failed")}});
+    }
+    if (!abis.obj().empty()) v[k]["abis"] = abis;
+  }
+  std::stable_sort(v.begin(), v.end(), [](const Json& a, const Json& b) {
+    const bool ar = a.get("state").str() == "running", br = b.get("state").str() == "running";
+    if (ar != br) return ar;
+    return std::max(a.get("started").as_double(), a.get("updated").as_double()) > std::max(b.get("started").as_double(), b.get("updated").as_double());
+  });
+  out["builds"] = Json(Json::Arr(v));
+  return out;
+}
+
 Json FleetService::run_dag(const Json& run, const std::string& abi, const std::string& focus, size_t max_nodes, bool with_built) {
   auto fail = [](const std::string& why) { return Json(Json::Obj{{"ok", Json(false)}, {"error", Json(why)}}); };
   std::string ledger_path = drv::release::ledger_path_for(run.get("report").str());
@@ -568,7 +609,7 @@ Response FleetService::stream_response(const Request&) {
           Json o = Json::object();
           o["fleet"] = model_->fleet_json();
           o["fleet"]["controls"] = o_.controls; o["fleet"]["title"] = o_.title; o["fleet"]["publish"] = o_.allow_publish;
-          o["builds"] = model_->builds_json();
+          o["builds"] = builds_view();
           o["tasks"] = model_->tasks_json({{"limit", "400"}});
           if (!write("event: snapshot\ndata: " + o.dump() + "\n\n")) break;
           last = rev; last_send = last_io = mono();
@@ -611,7 +652,7 @@ Response FleetService::handle(const Request& rq) {
     for (const auto& kv : rq.query) f[kv.first] = kv.second;
     return json_resp(200, model_->tasks_json(f));
   }
-  if (rq.method == "GET" && p == "/api/builds") return json_resp(200, model_->builds_json());
+  if (rq.method == "GET" && p == "/api/builds") return json_resp(200, builds_view());
   if (rq.method == "GET" && p.rfind("/api/builds/", 0) == 0) {
     Json b = model_->build_json(url_decode(p.substr(12)));
     return b.is_null() ? err_resp(404, "no such build") : json_resp(200, b);

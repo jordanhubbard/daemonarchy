@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 #include "fleet.hpp"
 
+#include <regex>
 #include <sys/utsname.h>
 
 #include <algorithm>
@@ -44,6 +45,13 @@ bool secret_word(const std::string& k) {
   return false;
 }
 
+// A release run's id is long and mixed, like an opaque secret, but it has a shape of its own: NAME-...-YYYYMMDD-HHMMSS (a named run) or
+// build|release|world|ports-<12 hex of the commit>[-<pid>] (the driver's default).
+bool run_id(const std::string& s) {
+  static const std::regex id("(?:[a-z][a-z0-9]*(?:-[a-z0-9]+)*-20[0-9]{6}-[0-9]{4,6})|(?:(?:build|release|world|ports)-[0-9a-f]{12}(?:-[0-9]{1,10})?)");
+  return s.size() <= 80 && std::regex_match(s, id);
+}
+
 }  // namespace
 
 std::string redact_arg(const std::string& arg, const std::string& previous) {
@@ -64,7 +72,7 @@ std::string redact_arg(const std::string& arg, const std::string& previous) {
   // well-known token prefixes, and long opaque strings (letters and digits, no path or dot)
   for (const char* p : {"ghp_", "gho_", "github_pat_", "glpat-", "xox", "akia", "sk-", "eyj", "pat_"})
     if (l.rfind(p, 0) == 0 && a.size() >= 16) return "***";
-  if (a.size() >= 24) {
+  if (a.size() >= 24 && !run_id(a) && !(a.rfind("build=", 0) == 0 && run_id(a.substr(6)))) {
     bool letter = false, digit = false, plain = true;
     for (unsigned char ch : a) {
       if (isalpha(ch)) letter = true; else if (isdigit(ch)) digit = true;

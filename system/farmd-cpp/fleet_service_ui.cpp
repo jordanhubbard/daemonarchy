@@ -111,7 +111,7 @@ function renderTasks(root){var keep=$("tl")&&$("tf");var T=((S.tasks||{}).tasks)
   if(F.q){var hay=(t.id+" "+t.kind+" "+(t.args||[]).join(" ")+" "+Object.keys(t.labels||{}).map(function(k){return k+"="+t.labels[k];}).join(" ")+" "+(t.error||"")).toLowerCase();if(hay.indexOf(F.q.toLowerCase())<0)return false;}return true;});
  lst.appendChild(h("div",{class:"mut",text:L.length+" of "+(((S.tasks||{}).total)||T.length)+" tasks (newest "+T.length+" shown)"}));lst.appendChild(taskTable(L,true));}
 function buildCard(b){var c=h("div",{class:"card"});var tk=b.tasks||{};
- c.appendChild(h("div",{class:"row"},[h("h3",{},[h("a",{href:"#/build/"+encodeURIComponent(b.name),text:b.title||b.name})]),badge(b.state,b.state==="running"?"live":b.state==="failed"?"failed":"accepting")]));
+ c.appendChild(h("div",{class:"row"},[h("h3",{},[h("a",{href:"#/build/"+encodeURIComponent(b.name),text:b.title||b.name})]),badge(b.state,b.state==="running"?"live":b.state==="failed"?"failed":b.state==="done"?"accepting":"stale")]));
  c.appendChild(h("div",{class:"mut",text:b.name+(b.started?" · started "+ago(Date.now()/1000-b.started)+" ago":"")+(tk.tasks?" · tasks: "+(tk.running||0)+" running, "+(tk.queued||0)+" queued, "+(tk.succeeded||0)+" done, "+(tk.failed||0)+" failed":"")}));
  Object.keys(b.abis||{}).sort().forEach(function(abi){var a=b.abis[abi],tot=a.total||0,done=a.done||0,fl=a.failed_count!=null?a.failed_count:(a.failed||0),run=a.running||0;
   c.appendChild(h("div",{class:"row"},[h("span",{text:abi}),h("span",{class:"mut",text:done+"/"+tot+(run?" ("+run+" running)":"")+(fl?", "+fl+" failed":"")})]));

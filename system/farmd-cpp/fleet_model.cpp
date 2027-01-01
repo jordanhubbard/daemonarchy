@@ -602,7 +602,9 @@ Json FleetModel::build_view(const std::string& name, double t) const {
   for (const auto& n : nodes) nl.push(n);
   o["workers"] = nl;
   o["started"] = first;
-  std::string state = active ? "running" : failed > 0 ? "failed" : ended > 0 ? "unknown" : counts[2] > 0 ? "done" : "idle";   // tasks whose outcome was never learned (ended) do not make a build done
+  // Tasks alone cannot say a build is done: a driver submits it in pieces, and between two of them nothing runs. "done" is the driver's word
+  // (published, or its run snapshot). Tasks whose outcome was never learned (ended) leave it unknown.
+  std::string state = active ? "running" : failed > 0 ? "failed" : ended > 0 ? "unknown" : cancelled > 0 ? "cancelled" : counts[2] > 0 ? "no tasks running" : "idle";
   o["finished"] = active ? 0.0 : last;
   auto pit = builds_.find(name);
   if (pit != builds_.end()) {   // what the driver says it is doing overrides what the tasks alone show (it knows the total, tasks are only the chunks in flight)
