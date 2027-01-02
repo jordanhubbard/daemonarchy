@@ -1,6 +1,6 @@
 /*
  *
- * Copyright (C) 2019-2025 Intel Corporation
+ * Copyright (C) 2019-2026 Intel Corporation
  *
  * SPDX-License-Identifier: MIT
  *
@@ -103,6 +103,33 @@ namespace driver
         }
         
         char *env_str = context.setenv_var_with_driver_id("zesDriverGetProperties", ZEL_NULL_DRIVER_ID);
+        context.env_vars.push_back(env_str);
+
+        return result;
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesDriverGetApiVersion
+    __zedlllocal ze_result_t ZE_APICALL
+    zesDriverGetApiVersion(
+        zes_driver_handle_t hDriver,                    ///< [in] handle of the sysman driver instance
+        zes_api_version_t* pVersion                     ///< [out] api version
+        )
+    {
+        ze_result_t result = ZE_RESULT_SUCCESS;
+
+        // if the driver has created a custom function, then call it instead of using the generic path
+        auto pfnGetApiVersion = context.zesDdiTable.Driver.pfnGetApiVersion;
+        if( nullptr != pfnGetApiVersion )
+        {
+            result = pfnGetApiVersion( hDriver, pVersion );
+        }
+        else
+        {
+            // generic implementation
+        }
+        
+        char *env_str = context.setenv_var_with_driver_id("zesDriverGetApiVersion", ZEL_NULL_DRIVER_ID);
         context.env_vars.push_back(env_str);
 
         return result;
@@ -2856,6 +2883,64 @@ namespace driver
     }
 
     ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesMemoryBandwidthSampleGet
+    __zedlllocal ze_result_t ZE_APICALL
+    zesMemoryBandwidthSampleGet(
+        zes_mem_handle_t hMemory,                       ///< [in] Handle for the component.
+        size_t sampleSize,                              ///< [in] size in bytes of the buffer pointed to by `pSample`.
+        void* pSample                                   ///< [in,out][range(0, sampleSize)] buffer which will contain the sample.
+        )
+    {
+        ze_result_t result = ZE_RESULT_SUCCESS;
+
+        // if the driver has created a custom function, then call it instead of using the generic path
+        auto pfnBandwidthSampleGet = context.zesDdiTable.Memory.pfnBandwidthSampleGet;
+        if( nullptr != pfnBandwidthSampleGet )
+        {
+            result = pfnBandwidthSampleGet( hMemory, sampleSize, pSample );
+        }
+        else
+        {
+            // generic implementation
+        }
+        
+        char *env_str = context.setenv_var_with_driver_id("zesMemoryBandwidthSampleGet", ZEL_NULL_DRIVER_ID);
+        context.env_vars.push_back(env_str);
+
+        return result;
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesMemoryBandwidthSampleCalculate
+    __zedlllocal ze_result_t ZE_APICALL
+    zesMemoryBandwidthSampleCalculate(
+        zes_mem_handle_t hMemory,                       ///< [in] Handle for the component.
+        size_t sampleSize,                              ///< [in] size in bytes of each of the two samples.
+        const void* pSampleStart,                       ///< [in][range(0, sampleSize)] sample taken at the start of the interval.
+        const void* pSampleEnd,                         ///< [in][range(0, sampleSize)] sample taken at the end of the interval.
+        zes_mem_bandwidth_sample_result_t* pBandwidth   ///< [in,out] will contain the bandwidth between the samples.
+        )
+    {
+        ze_result_t result = ZE_RESULT_SUCCESS;
+
+        // if the driver has created a custom function, then call it instead of using the generic path
+        auto pfnBandwidthSampleCalculate = context.zesDdiTable.Memory.pfnBandwidthSampleCalculate;
+        if( nullptr != pfnBandwidthSampleCalculate )
+        {
+            result = pfnBandwidthSampleCalculate( hMemory, sampleSize, pSampleStart, pSampleEnd, pBandwidth );
+        }
+        else
+        {
+            // generic implementation
+        }
+        
+        char *env_str = context.setenv_var_with_driver_id("zesMemoryBandwidthSampleCalculate", ZEL_NULL_DRIVER_ID);
+        context.env_vars.push_back(env_str);
+
+        return result;
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
     /// @brief Intercept function for zesDeviceEnumPerformanceFactorDomains
     __zedlllocal ze_result_t ZE_APICALL
     zesDeviceEnumPerformanceFactorDomains(
@@ -4895,6 +4980,33 @@ namespace driver
     }
 
     ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesDeviceGetPowerEventReasonExt
+    __zedlllocal ze_result_t ZE_APICALL
+    zesDeviceGetPowerEventReasonExt(
+        zes_device_handle_t hDevice,                    ///< [in] Sysman handle of the device.
+        zes_device_power_event_reason_ext_t* pReason    ///< [in,out] Will contain the reason(s) for the pending power event.
+        )
+    {
+        ze_result_t result = ZE_RESULT_SUCCESS;
+
+        // if the driver has created a custom function, then call it instead of using the generic path
+        auto pfnGetPowerEventReasonExt = context.zesDdiTable.Device.pfnGetPowerEventReasonExt;
+        if( nullptr != pfnGetPowerEventReasonExt )
+        {
+            result = pfnGetPowerEventReasonExt( hDevice, pReason );
+        }
+        else
+        {
+            // generic implementation
+        }
+        
+        char *env_str = context.setenv_var_with_driver_id("zesDeviceGetPowerEventReasonExt", ZEL_NULL_DRIVER_ID);
+        context.env_vars.push_back(env_str);
+
+        return result;
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
     /// @brief Intercept function for zesDeviceGetHealthStatusExt
     __zedlllocal ze_result_t ZE_APICALL
     zesDeviceGetHealthStatusExt(
@@ -5202,6 +5314,323 @@ namespace driver
         return result;
     }
 
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesInfoLogDecoderContextCreateExt
+    __zedlllocal ze_result_t ZE_APICALL
+    zesInfoLogDecoderContextCreateExt(
+        zes_info_log_handle_t hInfoLog,                 ///< [in] handle of the info log that the records are read from
+        zes_info_log_decoder_context_handle_t* phDecoderContext ///< [out] handle of the decoder context that was created.
+        )
+    {
+        ze_result_t result = ZE_RESULT_SUCCESS;
+
+        // if the driver has created a custom function, then call it instead of using the generic path
+        auto pfnCreateExt = context.zesDdiTable.InfoLogDecoderContext.pfnCreateExt;
+        if( nullptr != pfnCreateExt )
+        {
+            result = pfnCreateExt( hInfoLog, phDecoderContext );
+        }
+        else
+        {
+            // generic implementation
+            *phDecoderContext = reinterpret_cast<zes_info_log_decoder_context_handle_t>( context.get() );
+
+        }
+        
+        char *env_str = context.setenv_var_with_driver_id("zesInfoLogDecoderContextCreateExt", ZEL_NULL_DRIVER_ID);
+        context.env_vars.push_back(env_str);
+
+        return result;
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesInfoLogDecoderContextGetFieldInfoExt
+    __zedlllocal ze_result_t ZE_APICALL
+    zesInfoLogDecoderContextGetFieldInfoExt(
+        zes_info_log_decoder_context_handle_t hDecoderContext,  ///< [in] handle of the decoder context
+        uint32_t* pCount,                               ///< [in,out] pointer to the number of fields that can be decoded.
+                                                        ///< if count is zero, then the driver shall update the value with the
+                                                        ///< total number of fields that can be decoded and shall not return any descriptor.
+                                                        ///< if count is greater than the number of fields that can be decoded,
+                                                        ///< then the driver shall update the value with the correct number of fields.
+        zes_info_log_decodable_field_info_ext_t* pFieldInfos///< [in,out][optional][range(0, *pCount)] array of field descriptions, one
+                                                        ///< element per field.
+                                                        ///< if count is less than the number of fields that can be decoded, then
+                                                        ///< the driver shall only retrieve that number of descriptors.
+        )
+    {
+        ze_result_t result = ZE_RESULT_SUCCESS;
+
+        // if the driver has created a custom function, then call it instead of using the generic path
+        auto pfnGetFieldInfoExt = context.zesDdiTable.InfoLogDecoderContext.pfnGetFieldInfoExt;
+        if( nullptr != pfnGetFieldInfoExt )
+        {
+            result = pfnGetFieldInfoExt( hDecoderContext, pCount, pFieldInfos );
+        }
+        else
+        {
+            // generic implementation
+        }
+        
+        char *env_str = context.setenv_var_with_driver_id("zesInfoLogDecoderContextGetFieldInfoExt", ZEL_NULL_DRIVER_ID);
+        context.env_vars.push_back(env_str);
+
+        return result;
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesInfoLogDecoderContextDecodeStartExt
+    __zedlllocal ze_result_t ZE_APICALL
+    zesInfoLogDecoderContextDecodeStartExt(
+        zes_info_log_decoder_context_handle_t hDecoderContext,  ///< [in] handle of the decoder context
+        uint32_t size,                                  ///< [in] size, in bytes, of the record data in `pBuffer`, as returned in
+                                                        ///< `*pSize` by the read or peek call
+        const uint8_t* pBuffer,                         ///< [in][optional][range(0, size)] the record data, as returned in
+                                                        ///< `pBuffer` by the read or peek call
+        uint32_t recordCount,                           ///< [in] number of records in the batch, as returned in `*pRecordCount` by
+                                                        ///< the read or peek call
+        const zes_info_log_metadata_ext_t* pDescriptors ///< [in][optional][range(0, recordCount)] array of metadata describing
+                                                        ///< each record, as returned in `pDescriptors` by the read or peek call
+        )
+    {
+        ze_result_t result = ZE_RESULT_SUCCESS;
+
+        // if the driver has created a custom function, then call it instead of using the generic path
+        auto pfnDecodeStartExt = context.zesDdiTable.InfoLogDecoderContext.pfnDecodeStartExt;
+        if( nullptr != pfnDecodeStartExt )
+        {
+            result = pfnDecodeStartExt( hDecoderContext, size, pBuffer, recordCount, pDescriptors );
+        }
+        else
+        {
+            // generic implementation
+        }
+        
+        char *env_str = context.setenv_var_with_driver_id("zesInfoLogDecoderContextDecodeStartExt", ZEL_NULL_DRIVER_ID);
+        context.env_vars.push_back(env_str);
+
+        return result;
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesInfoLogDecoderContextReadFieldExt
+    __zedlllocal ze_result_t ZE_APICALL
+    zesInfoLogDecoderContextReadFieldExt(
+        zes_info_log_decoder_context_handle_t hDecoderContext,  ///< [in] handle of the decoder context, which must be decoding a batch
+        uint32_t fieldId,                               ///< [in] identifier of the field to read, as reported in `fieldId` of
+                                                        ///< ::zes_info_log_decodable_field_info_ext_t
+        uint32_t recordId,                              ///< [in] index of the record in the `pDescriptors` that was passed to
+                                                        ///< ::zesInfoLogDecoderContextDecodeStartExt
+        void* pOutBuffer,                               ///< [in,out][range(0, bufferLen)] buffer that will contain the value of
+                                                        ///< the field
+        size_t bufferLen,                               ///< [in] size, in bytes, of `pOutBuffer`
+        size_t* pBytesCopied                            ///< [out] pointer to the number of bytes written to `pOutBuffer`.
+                                                        ///< the driver shall update the value with zero when the record does not
+                                                        ///< carry the field.
+        )
+    {
+        ze_result_t result = ZE_RESULT_SUCCESS;
+
+        // if the driver has created a custom function, then call it instead of using the generic path
+        auto pfnReadFieldExt = context.zesDdiTable.InfoLogDecoderContext.pfnReadFieldExt;
+        if( nullptr != pfnReadFieldExt )
+        {
+            result = pfnReadFieldExt( hDecoderContext, fieldId, recordId, pOutBuffer, bufferLen, pBytesCopied );
+        }
+        else
+        {
+            // generic implementation
+        }
+        
+        char *env_str = context.setenv_var_with_driver_id("zesInfoLogDecoderContextReadFieldExt", ZEL_NULL_DRIVER_ID);
+        context.env_vars.push_back(env_str);
+
+        return result;
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesInfoLogDecoderContextDecodeStopExt
+    __zedlllocal ze_result_t ZE_APICALL
+    zesInfoLogDecoderContextDecodeStopExt(
+        zes_info_log_decoder_context_handle_t hDecoderContext   ///< [in] handle of the decoder context
+        )
+    {
+        ze_result_t result = ZE_RESULT_SUCCESS;
+
+        // if the driver has created a custom function, then call it instead of using the generic path
+        auto pfnDecodeStopExt = context.zesDdiTable.InfoLogDecoderContext.pfnDecodeStopExt;
+        if( nullptr != pfnDecodeStopExt )
+        {
+            result = pfnDecodeStopExt( hDecoderContext );
+        }
+        else
+        {
+            // generic implementation
+        }
+        
+        char *env_str = context.setenv_var_with_driver_id("zesInfoLogDecoderContextDecodeStopExt", ZEL_NULL_DRIVER_ID);
+        context.env_vars.push_back(env_str);
+
+        return result;
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesInfoLogDecoderContextDeleteExt
+    __zedlllocal ze_result_t ZE_APICALL
+    zesInfoLogDecoderContextDeleteExt(
+        zes_info_log_handle_t hInfoLog,                 ///< [in] handle of the info log that the decoder context was created from
+        zes_info_log_decoder_context_handle_t hDecoderContext   ///< [in][release] handle of the decoder context to delete
+        )
+    {
+        ze_result_t result = ZE_RESULT_SUCCESS;
+
+        // if the driver has created a custom function, then call it instead of using the generic path
+        auto pfnDeleteExt = context.zesDdiTable.InfoLogDecoderContext.pfnDeleteExt;
+        if( nullptr != pfnDeleteExt )
+        {
+            result = pfnDeleteExt( hInfoLog, hDecoderContext );
+        }
+        else
+        {
+            // generic implementation
+
+        }
+        
+        char *env_str = context.setenv_var_with_driver_id("zesInfoLogDecoderContextDeleteExt", ZEL_NULL_DRIVER_ID);
+        context.env_vars.push_back(env_str);
+
+        return result;
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesDriverGetPciDeviceProperties
+    __zedlllocal ze_result_t ZE_APICALL
+    zesDriverGetPciDeviceProperties(
+        zes_driver_handle_t hDriver,                    ///< [in] handle of the sysman driver instance
+        uint32_t* pCount,                               ///< [in,out] pointer to the number of PCI devices.
+                                                        ///< if count is zero, then the driver shall update the value with the
+                                                        ///< total number of PCI devices supported by the driver.
+                                                        ///< if count is greater than the number of PCI devices supported by the
+                                                        ///< driver, then the driver shall update the value with the correct number
+                                                        ///< of PCI devices supported by the driver.
+        zes_driver_pci_device_properties_t* pProperties ///< [in,out][optional][range(0, *pCount)] array of PCI device properties.
+                                                        ///< if count is less than the number of PCI devices supported by the
+                                                        ///< driver, then the driver shall only retrieve that number of PCI device properties.
+        )
+    {
+        ze_result_t result = ZE_RESULT_SUCCESS;
+
+        // if the driver has created a custom function, then call it instead of using the generic path
+        auto pfnGetPciDeviceProperties = context.zesDdiTable.Driver.pfnGetPciDeviceProperties;
+        if( nullptr != pfnGetPciDeviceProperties )
+        {
+            result = pfnGetPciDeviceProperties( hDriver, pCount, pProperties );
+        }
+        else
+        {
+            // generic implementation
+        }
+        
+        char *env_str = context.setenv_var_with_driver_id("zesDriverGetPciDeviceProperties", ZEL_NULL_DRIVER_ID);
+        context.env_vars.push_back(env_str);
+
+        return result;
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesDeviceGetMemoryPageOfflineStateExt
+    __zedlllocal ze_result_t ZE_APICALL
+    zesDeviceGetMemoryPageOfflineStateExt(
+        zes_device_handle_t hDevice,                    ///< [in] handle of the device
+        uint64_t* pCount,                               ///< [in,out] pointer to the number of memory pages.
+                                                        ///< if *pCount is zero, then the driver shall update the value with the
+                                                        ///< total number of memory pages that are offline or pending offline.
+                                                        ///< if *pCount is non-zero, then driver shall only retrieve that number of
+                                                        ///< memory pages.
+                                                        ///< if *pCount is greater than the number of memory pages that are offline
+                                                        ///< or pending offline, then the driver shall update *pCount with the
+                                                        ///< total number of memory pages that are offline or pending offline.
+        zes_device_page_info_ext_t* pPageInfo           ///< [in,out][optional][range(0, *pCount)] array of memory page information structures.
+                                                        ///< if *pCount is less than the number of memory pages that are offline or
+                                                        ///< pending offline, then driver shall only retrieve that number of memory pages.
+                                                        ///< Caller must initialize stype for each element in the array.
+        )
+    {
+        ze_result_t result = ZE_RESULT_SUCCESS;
+
+        // if the driver has created a custom function, then call it instead of using the generic path
+        auto pfnGetMemoryPageOfflineStateExt = context.zesDdiTable.Device.pfnGetMemoryPageOfflineStateExt;
+        if( nullptr != pfnGetMemoryPageOfflineStateExt )
+        {
+            result = pfnGetMemoryPageOfflineStateExt( hDevice, pCount, pPageInfo );
+        }
+        else
+        {
+            // generic implementation
+        }
+        
+        char *env_str = context.setenv_var_with_driver_id("zesDeviceGetMemoryPageOfflineStateExt", ZEL_NULL_DRIVER_ID);
+        context.env_vars.push_back(env_str);
+
+        return result;
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesDeviceRasGetCperOnQueryExt
+    __zedlllocal ze_result_t ZE_APICALL
+    zesDeviceRasGetCperOnQueryExt(
+        zes_device_handle_t hDevice,                    ///< [in] Sysman handle of the device.
+        ze_bool_t* pEnabled                             ///< [out] true if a CPER log record is generated when a RAS error counter
+                                                        ///< is queried.
+        )
+    {
+        ze_result_t result = ZE_RESULT_SUCCESS;
+
+        // if the driver has created a custom function, then call it instead of using the generic path
+        auto pfnRasGetCperOnQueryExt = context.zesDdiTable.Device.pfnRasGetCperOnQueryExt;
+        if( nullptr != pfnRasGetCperOnQueryExt )
+        {
+            result = pfnRasGetCperOnQueryExt( hDevice, pEnabled );
+        }
+        else
+        {
+            // generic implementation
+        }
+        
+        char *env_str = context.setenv_var_with_driver_id("zesDeviceRasGetCperOnQueryExt", ZEL_NULL_DRIVER_ID);
+        context.env_vars.push_back(env_str);
+
+        return result;
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesDeviceRasSetCperOnQueryExt
+    __zedlllocal ze_result_t ZE_APICALL
+    zesDeviceRasSetCperOnQueryExt(
+        zes_device_handle_t hDevice,                    ///< [in] Sysman handle of the device.
+        ze_bool_t enable                                ///< [in] true to enable, false to disable the generation of a CPER log
+                                                        ///< record when a RAS error counter is queried.
+        )
+    {
+        ze_result_t result = ZE_RESULT_SUCCESS;
+
+        // if the driver has created a custom function, then call it instead of using the generic path
+        auto pfnRasSetCperOnQueryExt = context.zesDdiTable.Device.pfnRasSetCperOnQueryExt;
+        if( nullptr != pfnRasSetCperOnQueryExt )
+        {
+            result = pfnRasSetCperOnQueryExt( hDevice, enable );
+        }
+        else
+        {
+            // generic implementation
+        }
+        
+        char *env_str = context.setenv_var_with_driver_id("zesDeviceRasSetCperOnQueryExt", ZEL_NULL_DRIVER_ID);
+        context.env_vars.push_back(env_str);
+
+        return result;
+    }
+
 } // namespace driver
 
 #if defined(__cplusplus)
@@ -5371,6 +5800,22 @@ zesGetDeviceProcAddrTable(
     pDdiTable->pfnSetHealthStatusExt                     = driver::zesDeviceSetHealthStatusExt;
     }
 
+    if (version >= ZE_API_VERSION_1_22) {
+    pDdiTable->pfnGetPowerEventReasonExt                 = driver::zesDeviceGetPowerEventReasonExt;
+    }
+
+    if (version >= ZE_API_VERSION_1_22) {
+    pDdiTable->pfnGetMemoryPageOfflineStateExt           = driver::zesDeviceGetMemoryPageOfflineStateExt;
+    }
+
+    if (version >= ZE_API_VERSION_1_22) {
+    pDdiTable->pfnRasGetCperOnQueryExt                   = driver::zesDeviceRasGetCperOnQueryExt;
+    }
+
+    if (version >= ZE_API_VERSION_1_22) {
+    pDdiTable->pfnRasSetCperOnQueryExt                   = driver::zesDeviceRasSetCperOnQueryExt;
+    }
+
     if (version >= ZE_API_VERSION_1_4) {
     pDdiTable->pfnEccAvailable                           = driver::zesDeviceEccAvailable;
     }
@@ -5503,6 +5948,14 @@ zesGetDriverProcAddrTable(
 
     if (version >= ZE_API_VERSION_1_19) {
     pDdiTable->pfnEnumInfoLogsExt                        = driver::zesDriverEnumInfoLogsExt;
+    }
+
+    if (version >= ZE_API_VERSION_1_20) {
+    pDdiTable->pfnGetPciDeviceProperties                 = driver::zesDriverGetPciDeviceProperties;
+    }
+
+    if (version >= ZE_API_VERSION_1_21) {
+    pDdiTable->pfnGetApiVersion                          = driver::zesDriverGetApiVersion;
     }
 
     if (version >= ZE_API_VERSION_1_5) {
@@ -5969,6 +6422,14 @@ zesGetMemoryProcAddrTable(
 
     if (version >= ZE_API_VERSION_1_0) {
     pDdiTable->pfnGetBandwidth                           = driver::zesMemoryGetBandwidth;
+    }
+
+    if (version >= ZE_API_VERSION_1_22) {
+    pDdiTable->pfnBandwidthSampleGet                     = driver::zesMemoryBandwidthSampleGet;
+    }
+
+    if (version >= ZE_API_VERSION_1_22) {
+    pDdiTable->pfnBandwidthSampleCalculate               = driver::zesMemoryBandwidthSampleCalculate;
     }
 
     return result;
@@ -6488,6 +6949,55 @@ zesGetInfoLogProcAddrTable(
 
     if (version >= ZE_API_VERSION_1_19) {
     pDdiTable->pfnCreateInstanceExt                      = driver::zesInfoLogCreateInstanceExt;
+    }
+
+    return result;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Exported function for filling application's InfoLogDecoderContext table
+///        with current process' addresses
+///
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_VERSION
+ZE_DLLEXPORT ze_result_t ZE_APICALL
+zesGetInfoLogDecoderContextProcAddrTable(
+    ze_api_version_t version,                       ///< [in] API version requested
+    zes_info_log_decoder_context_dditable_t* pDdiTable  ///< [in,out] pointer to table of DDI function pointers
+    )
+{
+    if( nullptr == pDdiTable )
+        return ZE_RESULT_ERROR_INVALID_NULL_POINTER;
+
+    if (ZE_MAJOR_VERSION(driver::context.version) != ZE_MAJOR_VERSION(version))
+        return ZE_RESULT_ERROR_UNSUPPORTED_VERSION;
+
+    ze_result_t result = ZE_RESULT_SUCCESS;
+
+    if (version >= ZE_API_VERSION_1_21) {
+    pDdiTable->pfnCreateExt                              = driver::zesInfoLogDecoderContextCreateExt;
+    }
+
+    if (version >= ZE_API_VERSION_1_21) {
+    pDdiTable->pfnGetFieldInfoExt                        = driver::zesInfoLogDecoderContextGetFieldInfoExt;
+    }
+
+    if (version >= ZE_API_VERSION_1_21) {
+    pDdiTable->pfnDecodeStartExt                         = driver::zesInfoLogDecoderContextDecodeStartExt;
+    }
+
+    if (version >= ZE_API_VERSION_1_21) {
+    pDdiTable->pfnReadFieldExt                           = driver::zesInfoLogDecoderContextReadFieldExt;
+    }
+
+    if (version >= ZE_API_VERSION_1_21) {
+    pDdiTable->pfnDecodeStopExt                          = driver::zesInfoLogDecoderContextDecodeStopExt;
+    }
+
+    if (version >= ZE_API_VERSION_1_21) {
+    pDdiTable->pfnDeleteExt                              = driver::zesInfoLogDecoderContextDeleteExt;
     }
 
     return result;

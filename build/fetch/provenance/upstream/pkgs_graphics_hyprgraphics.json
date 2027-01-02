@@ -1,11 +1,11 @@
 {
- "url": "https://codeload.github.com/hyprwm/hyprgraphics/tar.gz/v0.5.1",
- "version": "0.5.1",
+ "url": "https://codeload.github.com/hyprwm/hyprgraphics/tar.gz/v0.9.0",
+ "version": "0.9.0",
  "license": "BSD-3-Clause",
  "origin": "graphics/hyprgraphics",
  "package": "//pkgs/graphics/hyprgraphics",
- "tarball_sha256": "861ecaad872835922dd5745a612d7a4cc7bfc4babb1d06bc92bc63c2ac013b74",
+ "tarball_sha256": "3767a6679f36b4c2ae5dacf42cf1f4d0cf9ba43752990ea15729461d141b9641",
  "imported_patches": [],
- "result_digest": "d061fdcf3f752af76af01dcc01153a904cd67500cf030c898f0010b125814a12",
+ "result_digest": "4c67275cd658eaf39be1a6b7aed2c243d20c5088c787cb787a2b45dbf5810fda",
  "dropped_build_files": []
 }

@@ -30,8 +30,10 @@ char   *strchr(), *strrchr();
 
 #include <stdio.h>
 #include <stdarg.h>
+#include "lame.h"
 #include "console.h"
 #include "main.h"
+#include "machine.h"
 
 #ifdef WITH_DMALLOC
 #include <dmalloc.h>
@@ -60,13 +62,15 @@ char   *strchr(), *strrchr();
 static void
 get_termcap_string(char const* id, char* dest, size_t n)
 {
-    char    tc[16];
-    char   *tp = tc;
-    tp[0] = '\0';
-    tp = tgetstr(id, &tp);
-    if (tp != NULL && dest != NULL && n > 0) {
-        strncpy(dest, tp, n);
-        dest[n-1] = '\0';
+    /*  tgetstr takes no length for the area it fills, so a fixed local buffer
+     *  here is overrun by any capability string longer than it. Pass a null
+     *  area so the terminal library returns the string from its own storage
+     *  instead, and copy from there only a string that fits whole; dest keeps
+     *  what it had otherwise.
+     */
+    char const *tp = tgetstr(id, NULL);
+    if (tp != NULL && dest != NULL && n > 0 && lame_strnlen(tp, n) < n) {
+        snprintf(dest, n, "%s", tp);
     }
 }
 
@@ -89,10 +93,7 @@ apply_termcap_settings(Console_IO_t * const mfp)
         int const ret = tgetent(term_buff, term_name);
         if (1 == ret) {
             get_termcap_number("co", &mfp->disp_width, 40, 512);
-            get_termcap_number("li", &mfp->disp_height, 16, 256);
             get_termcap_string("up", mfp->str_up, sizeof(mfp->str_up));
-            get_termcap_string("md", mfp->str_emph, sizeof(mfp->str_emph));
-            get_termcap_string("me", mfp->str_norm, sizeof(mfp->str_norm));
             get_termcap_string("ce", mfp->str_clreoln, sizeof(mfp->str_clreoln));
         }
     }
@@ -113,7 +114,6 @@ init_console(Console_IO_t * const mfp)
     }
     /* setup basics of brhist I/O channels */
     mfp->disp_width = 80;
-    mfp->disp_height = 25;
     mfp->Console_fp = stderr;
     mfp->Error_fp = stderr;
     mfp->Report_fp = NULL;
@@ -227,10 +227,9 @@ frontend_errorf(const char *format, va_list ap)
 }
 
 void
-frontend_print_null(const char *format, va_list ap)
+frontend_print_null(LAME_UNUSED const char *format, LAME_UNUSED va_list ap)
 {
-    (void) format;
-    (void) ap;
+    return;
 }
 
 int
@@ -273,19 +272,19 @@ report_printf(const char *format, ...)
 }
 
 void
-console_flush()
+console_flush(void)
 {
     frontend_console_flush(ConsoleIoConsole);
 }
 
 void
-error_flush()
+error_flush(void)
 {
     frontend_console_flush(ConsoleIoError);
 }
 
 void
-report_flush()
+report_flush(void)
 {
     frontend_console_flush(ConsoleIoReport);
 }
@@ -314,7 +313,7 @@ console_up(int n_lines)
 }
 
 int
-console_getwidth()
+console_getwidth(void)
 {
     if (is_console_initialized(&Console_IO))
         return Console_IO.disp_width;
@@ -335,6 +334,20 @@ set_debug_file(const char *fn)
             }
         }
     }
+}
+
+/**
+ * @internal
+ * @brief Sends the messages, the errors and the debug output of an encoder
+ *        instance to the frontend's console.
+ * @param gfp  the encoder instance.
+ */
+void
+frontend_attach_reporting(lame_global_flags * gfp)
+{
+    lame_set_msgf(gfp, &frontend_msgf);
+    lame_set_errorf(gfp, &frontend_errorf);
+    lame_set_debugf(gfp, &frontend_debugf);
 }
 
 /* end of console.c */

@@ -86,19 +86,31 @@ free_lock (void)
 }
 
 static FcConfig *
+FcConfigEnsureLocked (void)
+{
+    FcConfig *config = fc_atomic_ptr_get (&_fcConfig);
+    if (!config) {
+	config = FcInitLoadConfigAndFonts();
+	if (config) {
+	    if (!fc_atomic_ptr_cmpexch (&_fcConfig, NULL, config)) {
+		FcConfigDestroy (config);
+		config = fc_atomic_ptr_get (&_fcConfig);
+	    }
+	}
+    }
+    return config;
+}
+
+static FcConfig *
 FcConfigEnsure (void)
 {
     FcConfig *config;
-retry:
+
     config = fc_atomic_ptr_get (&_fcConfig);
     if (!config) {
-	config = FcInitLoadConfigAndFonts();
-
-	if (!config || !fc_atomic_ptr_cmpexch (&_fcConfig, NULL, config)) {
-	    if (config)
-		FcConfigDestroy (config);
-	    goto retry;
-	}
+	lock_config();
+	config = FcConfigEnsureLocked();
+	unlock_config();
     }
     return config;
 }
@@ -118,12 +130,15 @@ FcDestroyAsRuleSet (void *data)
 FcBool
 FcConfigInit (void)
 {
-    FcBool is_new = !!(_fcConfig == NULL);
+    FcBool is_new;
     FcBool ret;
 
-    ret = FcConfigEnsure() ? FcTrue : FcFalse;
+    lock_config();
+    is_new = (fc_atomic_ptr_get (&_fcConfig) == NULL);
+    ret = FcConfigEnsureLocked() ? FcTrue : FcFalse;
     if (ret && !is_new)
-	FcConfigReference (_fcConfig);
+	FcRefInc (&_fcConfig->ref);
+    unlock_config();
     return ret;
 }
 
@@ -158,7 +173,7 @@ FcConfigCreate (void)
     if (!config->configFiles)
 	goto bail2;
 
-    config->fontDirs = FcStrSetCreate();
+    config->fontDirs = FcStrSetCreateEx (FCSS_TRIPLE);
     if (!config->fontDirs)
 	goto bail3;
 
@@ -334,21 +349,9 @@ FcConfigReference (FcConfig *config)
 	 * there are the race between them.
 	 */
 	lock_config();
-    retry:
-	config = fc_atomic_ptr_get (&_fcConfig);
-	if (!config) {
-	    unlock_config();
-
-	    config = FcInitLoadConfigAndFonts();
-	    lock_config();
-	    if (!config)
-		goto retry;
-	    if (!fc_atomic_ptr_cmpexch (&_fcConfig, NULL, config)) {
-		FcConfigDestroy (config);
-		goto retry;
-	    }
-	}
-	FcRefInc (&config->ref);
+	config = FcConfigEnsureLocked();
+	if (config)
+	    FcRefInc (&config->ref);
 	unlock_config();
     } else
 	FcRefInc (&config->ref);
@@ -503,7 +506,10 @@ FcConfigAddCache (FcConfig *config, FcCache *cache,
 		FcStrFree (base);
 	    }
 	    if (FcConfigAcceptFilename (config, dir)) {
-		FcStrSetAddTriple (dirSet, dir, NULL, NULL);
+		if (FcStrSetHasControlBit (dirSet, FCSS_TRIPLE))
+		    FcStrSetAddTriple (dirSet, dir, NULL, NULL);
+		else
+		    FcStrSetAdd (dirSet, dir);
 	    }
 	    if (s)
 		FcStrFree (s);
@@ -1613,7 +1619,7 @@ FamilyTableLookup (FamilyTable   *table,
     return FcHashTableFind (hash, (const void *)s, (void **)&fe);
 }
 
-static void
+static FcBool
 FamilyTableAdd (FamilyTable   *table,
                 FcValueListPtr values)
 {
@@ -1624,6 +1630,8 @@ FamilyTableAdd (FamilyTable   *table,
 
 	if (!FcHashTableFind (table->family_hash, (const void *)s, (void **)&fe)) {
 	    fe = malloc (sizeof (FamilyTableEntry));
+	    if (!fe)
+		return FcFalse;
 	    fe->count = 0;
 	    FcHashTableAdd (table->family_hash, (void *)s, fe);
 	}
@@ -1631,11 +1639,14 @@ FamilyTableAdd (FamilyTable   *table,
 
 	if (!FcHashTableFind (table->family_blank_hash, (const void *)s, (void **)&fe)) {
 	    fe = malloc (sizeof (FamilyTableEntry));
+	    if (!fe)
+		return FcFalse;
 	    fe->count = 0;
 	    FcHashTableAdd (table->family_blank_hash, (void *)s, fe);
 	}
 	fe->count++;
     }
+    return FcTrue;
 }
 
 static void
@@ -1664,11 +1675,12 @@ copy_string (const void *src, void **dest)
     return FcTrue;
 }
 
-static void
+static FcBool
 FamilyTableInit (FamilyTable *table,
                  FcPattern   *p)
 {
     FcPatternElt *e;
+    FcBool        ret = FcTrue;
 
     table->family_blank_hash = FcHashTableCreate ((FcHashFunc)FcStrHashIgnoreBlanksAndCase,
                                                   (FcCompareFunc)FcStrCmpIgnoreBlanksAndCase,
@@ -1682,9 +1694,12 @@ FamilyTableInit (FamilyTable *table,
                                             NULL,
                                             free,
                                             free);
+    if (!table->family_blank_hash || !table->family_hash)
+	return FcFalse;
     e = FcPatternObjectFindElt (p, FC_FAMILY_OBJECT);
     if (e)
-	FamilyTableAdd (table, FcPatternEltValues (e));
+	ret = FamilyTableAdd (table, FcPatternEltValues (e));
+    return ret;
 }
 
 static void
@@ -1721,7 +1736,13 @@ FcConfigMatchValueList (FcPattern   *p,
 	    e = 0;
 	}
 
-	if (t->object == FC_FAMILY_OBJECT && table) {
+	/*
+	 * The family table only holds strings. Other value types, e.g. the
+	 * void result of <name> on an unknown object, go through the generic
+	 * comparison below.
+	 */
+	if (t->object == FC_FAMILY_OBJECT && table &&
+	    value.type == FcTypeString) {
 	    op = FC_OP_GET_OP (t->op);
 	    if (op == FcOpEqual || op == FcOpListing) {
 		if (!FamilyTableLookup (table, t->op, FcValueString (&value))) {
@@ -1823,7 +1844,8 @@ FcConfigAdd (FcValueListPtr *head,
     }
 
     if (object == FC_FAMILY_OBJECT && table) {
-	FamilyTableAdd (table, newp);
+	if (!FamilyTableAdd (table, newp))
+	    return FcFalse;
     }
 
     if (append) {
@@ -2043,7 +2065,11 @@ FcConfigSubstituteWithPat (FcConfig   *config,
 	FcPatternPrint (p);
     }
 
-    FamilyTableInit (&data, p);
+    if (!FamilyTableInit (&data, p)) {
+	retval = FcFalse;
+	FamilyTableClear (&data);
+	goto bail1;
+    }
 
     FcPtrListIterInit (s, &iter);
     for (; FcPtrListIterIsValid (s, &iter); FcPtrListIterNext (s, &iter)) {
@@ -2894,36 +2920,49 @@ FcConfigGlobAdd (FcConfig      *config,
 {
     FcStrSet      *set = accept ? config->acceptGlobs : config->rejectGlobs;
     FcChar8       *realglob = FcStrCopyFilename (glob);
-    FcChar8       *cwd = FcStrCopyFilename ((const FcChar8 *)".");
+    FcChar8       *cwd = NULL;
     const FcChar8 *s;
     FcBool         ret;
-    size_t         len = 0;
 
     /*
      * FcStrCopyFilename canonicalize a path string and prepend
      * current directory name if no path included in a string.
      * This isn't a desired behavior here.
      * So drop the extra path name if they have. Otherwise use it as it is.
+     *
+     * Only a relative glob can have gained that prefix. An absolute one
+     * has to be kept as it is, otherwise the code below would strip its
+     * leading components whenever the current directory happens to be a
+     * lexical prefix of it. That is particularly harmful when running from
+     * the root directory, where FcStrCopyFilename(".") gives an empty
+     * string and every absolute glob would then lose its leading '/'.
      */
-    if (cwd == NULL)
-	s = glob;
-    else {
-	len = strlen ((const char *)cwd);
-	/* No need to use FC_DIR_SEPARATOR because '\\' will be
-	 * replaced with / by FcConvertDosPath in FcStrCanonFilename
-	 */
-	if (strncmp ((const char *)cwd, (const char *)realglob, len) == 0 &&
-	    realglob[len] == '/')
-	    s = &realglob[len + 1];
-	else
-	    s = realglob;
+    if (FcStrIsAbsoluteFilename (glob) || FcStrUsesHome (glob)) {
+	/* Nothing to fall back on when ~ cannot be expanded */
+	if (!realglob)
+	    return FcFalse;
+	s = realglob;
+    } else {
+	cwd = FcStrCopyFilename ((const FcChar8 *)".");
+	if (!cwd || !realglob)
+	    s = glob;
+	else {
+	    size_t len = strlen ((const char *)cwd);
+	    /* No need to use FC_DIR_SEPARATOR because '\\' will be
+	     * replaced with / by FcConvertDosPath in FcStrCanonFilename
+	     */
+	    if (strncmp ((const char *)cwd, (const char *)realglob, len) == 0 &&
+	        realglob[len] == '/')
+		s = &realglob[len + 1];
+	    else
+		s = realglob;
+	}
     }
-    if (!s)
-	return FcFalse;
 
     ret = FcStrSetAdd (set, s);
     FcStrFree (realglob);
-    FcStrFree (cwd);
+    if (cwd)
+	FcStrFree (cwd);
     return ret;
 }
 

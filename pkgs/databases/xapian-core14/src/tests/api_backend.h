@@ -63,3 +63,4 @@ extern void test_unsupportedcheck1();
 extern void test_unsupportedcheck2();
 extern void test_unsupportedcheck3();
 extern void test_corruptglass1();
+extern void test_termindexingalldocs1();

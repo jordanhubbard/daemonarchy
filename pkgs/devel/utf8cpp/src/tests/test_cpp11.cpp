@@ -90,6 +90,12 @@ TEST(CPP11APITests, test_find_invalid)
     EXPECT_EQ (invalid, 5);
 }
 
+TEST(CPP11APITests, test_find_invalid16)
+{
+    u16string utf_invalid = {0x65e5, 0xd800, 0x0041};
+    EXPECT_EQ (find_invalid16(utf_invalid), 1);
+}
+
 TEST(CPP11APITests, test_is_valid)
 {
     string utf_invalid = "\xe6\x97\xa5\xd1\x88\xfa";
@@ -100,6 +106,14 @@ TEST(CPP11APITests, test_is_valid)
     EXPECT_TRUE (bvalid);
 }
 
+TEST(CPP11APITests, test_is_valid16)
+{
+    u16string utf_invalid = {0x65e5, 0xd800, 0x0041};
+    EXPECT_FALSE (is_valid16(utf_invalid));
+    u16string utf_valid = {0x65e5, 0xd800, 0xdf46};
+    EXPECT_TRUE (is_valid16(utf_valid));
+}
+
 TEST(CPP11APITests, test_replace_invalid)
 {
     string invalid_sequence = "a\x80\xe0\xa0\xc0\xaf\xed\xa0\x80z";
@@ -108,6 +122,21 @@ TEST(CPP11APITests, test_replace_invalid)
     EXPECT_TRUE (bvalid);
     const string fixed_invalid_sequence = "a????z";
     EXPECT_EQ(fixed_invalid_sequence, replace_invalid_result);
+}
+
+TEST(CPP11APITests, test_replace_invalid16)
+{
+    u16string invalid_sequence = {0x65e5, 0xd800, 0x0041};
+    u16string replace_invalid_result = replace_invalid16(invalid_sequence, '?');
+    EXPECT_EQ (replace_invalid_result.size(), 3);
+    EXPECT_EQ (replace_invalid_result[1], char16_t('?'));
+    EXPECT_TRUE (is_valid16(replace_invalid_result));
+
+    replace_invalid_result = replace_invalid16(invalid_sequence);
+    EXPECT_EQ (replace_invalid_result.size(), 3);
+    EXPECT_EQ (replace_invalid_result[1], char16_t(0xfffd));
+    EXPECT_TRUE (is_valid16(replace_invalid_result));
+    EXPECT_THROW(replace_invalid16(invalid_sequence, 0xd800), invalid_code_point);
 }
 
 TEST(CPP11APITests, test_starts_with_bom)

@@ -1,6 +1,1180 @@
+commit a4f9dbafc650dbf6d131a7a0e5a8c2f0a9fbdd44
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:   Sun Dec 27 16:50:52 2026 -0700
+
+    Added a comment to the top-level CMakeLists.txt file.
+
+M	CMakeLists.txt
+
+commit 7fbcf4743f427fc7f60126aeac62aea6990965a2
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Sun Dec 27 15:45:15 2026 -0700
+
+    Bumped the version number and updated the NEWS document.
+
+M	CMakeLists.txt
+M	NEWS.txt
+
+commit 19126f8f437e9300f828a00f61d1bc71cc0b43c3
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Sun Dec 27 15:37:50 2026 -0700
+
+    Fixes #421.
+
+    JPEG-2000 (JPC) Decoder:
+    - Fixed undefined behavior in jpc_undo_roi (which undoes the ROI
+      scaling of the coefficients of a band) for code streams with a large
+      ROI shift (#421).  The ROI shift in an RGN marker segment can be as
+      large as 255.  Since tier-1 decoding handles at most 31 bit planes,
+      the ROI shift used in tier-1 decoding can be less than this ROI
+      shift, and jpc_undo_roi shifted the magnitude of each background
+      coefficient left by the difference before discarding the bits at or
+      above bit position numbps.  This shift could exceed the width of the
+      coefficient type (e.g., 235 bits for an ROI shift of 255) or
+      overflow.  Now, the bits that cannot survive the shift are discarded
+      first, and the shift is done only for a nonzero magnitude, in which
+      case it cannot overflow.
+    - Fixed undefined behavior in jpc_undo_roi when the ROI shift used in
+      tier-1 decoding is 31 (which happens for a band with no magnitude
+      bit planes).  The threshold for ROI coefficients was computed as
+      1 << roishift, which overflows an int.  The test for an ROI
+      coefficient now shifts the magnitude right by roishift instead.
+    - Fixed undefined behavior in jpc_undo_roi when the number of
+      magnitude bit planes of a band is 32 or more on platforms where
+      uint_fast32_t has 32 bits (e.g., 32-bit x86, 64-bit Windows, and
+      musl-based systems).  The mask used to discard bits was computed as
+      ((uint_fast32_t) 1 << numbps) - 1.  Also, on these platforms, the
+      mask did not cover the bits of a coefficient above bit 31, so such
+      bits were not always discarded (i.e., the decoded image could depend
+      on the platform).  The mask is now computed in the coefficient type
+      (only when this cannot overflow), and once per band instead of once
+      per coefficient.
+    - Documented the behavior and preconditions of jpc_undo_roi at its
+      declaration, and added assertions for the preconditions.
+    - The same problems in jpc_undo_roi were also reported in pull request
+      #408.
+
+M	src/libjasper/jpc/jpc_dec.c
+
+commit 952387541b78ecda2d7db0907393aa12631af4d3
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Sun Dec 27 14:44:24 2026 -0700
+
+    Updated the NEWS document.
+
+M	NEWS.txt
+
+commit e5279c374950bc540767b04d9e7753a67f35fb40
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Sun Dec 27 14:12:53 2026 -0700
+
+    Documented the ownership rules for the JPC encoder and the QCD/QCC
+    step sizes.
+
+    JPEG-2000 (JPC) Encoder:
+    - Documented the ownership rules for jpc_enc_create and
+    jpc_enc_destroy
+      at their declarations, and for the step-size array of the QCD
+      and QCC
+      marker segments in jpc_cs.h.  Replaced the implementation comments
+      that described these rules with references to the declarations.
+      (This commit only changes comments.)
+
+M	src/libjasper/jpc/jpc_cs.h
+M	src/libjasper/jpc/jpc_enc.c
+
+commit 92fabc19169f6892ccf03c0cc236e21c72564329
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Sun Dec 27 13:59:13 2026 -0700
+
+    Fixes GHSA-8r8j-p3f8-hq88.
+
+    JPEG-2000 (JPC) Encoder:
+    - Fixed a double free when jpc_enc_create failed
+    (GHSA-8r8j-p3f8-hq88).
+      If the allocation of the code-stream state failed, jpc_enc_create
+      destroyed the encoder parameters that it was passed, and jpc_encode
+      then destroyed them again.  The caller now retains ownership of the
+      encoder parameters if jpc_enc_create fails.
+    - Fixed an invalid free in the error handling for the QCD and QCC
+      marker segments.	These marker segments borrow step-size arrays that
+      belong to the encoder.  If writing such a marker segment failed, the
+      borrowed array was freed along with the marker segment.
+    - Fixed a null pointer dereference in jpc_enc_encodemainhdr when the
+      creation of the tree-structured filter bank (TSFB) failed.
+    - Replaced an assertion on the allocation of the component information
+      for the SIZ marker segment with error handling.
+    - All of these problems could only occur when a memory allocation
+      failed.
+
+M	src/libjasper/jpc/jpc_enc.c
+
+commit 82ece3583f97072d0247516c2f18b718306d1d75
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Sun Dec 27 12:20:05 2026 -0700
+
+    Fixes #436.
+
+    JPEG-2000 (JPC) Codec:
+    - Fixed undefined behavior and incorrect results with 32 or 33
+      resolution levels (#436).  The coordinates of each resolution level
+      were computed with JPC_CEILDIVPOW2, which shifted the int value 1 by
+      up to 32 bits.  As a result, the encoder wrote incorrect
+      codestreams,
+      and the decoder failed to decode correct ones.
+    - Fixed wraparound in the computation of coordinates near 2^32 on
+      platforms where uint_fast32_t has only 32 bits (e.g., i386).  The
+      ceiling division added a value before dividing, which wrapped for
+      coordinates near 2^32, and the ends of precincts, code-block groups,
+      and code blocks (which can exceed 2^32 - 1) were stored in 32-bit
+      variables.  As a result, such images could not be decoded or encoded
+      correctly.
+    - Replaced the macros JPC_FLOORDIVPOW2, JPC_CEILDIVPOW2, JPC_CEILDIV,
+      and JPC_FLOORDIV (which was unused), and the encoder's macros
+      JPC_FLOORTOMULTPOW2 and JPC_CEILTOMULTPOW2, by inline functions with
+      32-bit and 64-bit versions (e.g., jpc_ui32_ceildivpow2 and
+      jpc_ui64_ceiltomultpow2).  These functions cannot overflow and allow
+      shifts by the full width of their type.  The ends of precincts,
+      code-block groups, and code blocks are now computed with 64 bits.
+
+    JPEG-2000 (JPC) Encoder:
+    - Fixed undefined behavior with 31 or more resolution levels when
+      computing the quantization step sizes.  The encoder passed a region
+      of size 1 << maxrlvls to jpc_tsfb_getbands.  It now passes a 1x1
+      region, since only the orientation and synthesis energy weight of
+      each band are used, and these do not depend on the region.
+    - Removed a duplicate definition of JPC_POW2.
+
+M	src/libjasper/jpc/jpc_dec.c
+M	src/libjasper/jpc/jpc_enc.c
+M	src/libjasper/jpc/jpc_math.h
+M	src/libjasper/jpc/jpc_qmfb.c
+M	src/libjasper/jpc/jpc_t2cod.c
+M	src/libjasper/jpc/jpc_tsfb.c
+
+commit 029cf387c968ea6b1ce753e58cf6229b91a4e99d
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Sun Dec 27 10:10:50 2026 -0700
+
+    Fixes #453.
+
+    Library:
+    - Fixed a null pointer dereference in jas_icclut8_output (#453).  This
+      function set the pointers to the tables of the LUT8 (mft1) tag data
+      to null before writing the tables.  As a result, saving an ICC
+      profile
+      that contained such a tag (e.g., when the JP2 encoder wrote
+      an image's
+      ICC profile) crashed, unless the tables were empty, in which
+      case the
+      memory for the tables was leaked.
+    - Fixed a memory leak in jas_iccprof_save.	This function allocated a
+      new tag table for the profile without freeing the existing one.
+      As a
+      result, saving a profile that had been loaded (e.g., with
+      jas_iccprof_createfrombuf) or saved before leaked the old tag table.
+
+M	src/libjasper/base/jas_icc.c
+
+commit 61fbef9d75770691e8c68e31c8cd1986299c1eb5
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Sun Dec 27 09:20:49 2026 -0700
+
+    Fixes #435.
+
+    JPEG-2000 (JPC) Codec:
+    - Fixed signed integer overflows in the tree-structured filter bank
+      (TSFB) code when the coordinates of an image extend to 2^31
+      or beyond
+      (#435).  JPEG 2000 allows coordinates up to 2^32 - 1, but the TSFB
+      code stored coordinates as int.  As a result, the decoder usually
+      failed to decode such images, and both the decoder and the encoder
+      could invoke undefined behavior.	Coordinates in the TSFB code
+      and in
+      the quadrature mirror filter bank (QMFB) code now have the new
+      internal types jpc_tsfb_coord_t and jpc_qmfb_coord_t (both
+      uint_fast32_t).
+    - Parenthesized the differences in the TSFB code's computation of band
+      coordinates (e.g., locxstart + (xend - xstart)), so that no
+      intermediate result exceeds the final result.
+
+    JPEG-2000 (JPC) Decoder:
+    - Changed the decoder, when built with JAS_ENABLE_32BIT, to reject an
+      image whose reference grid width or height (Xsiz or Ysiz) is
+      2^31 - 1 or more, with the message "image coordinates too large for
+      this configuration".  In this configuration, sample coordinates are
+      stored in only 32 bits.  Previously, such images failed to decode
+      without a specific message, and some invoked undefined behavior.
+    - Note that, on platforms where uint_fast32_t has only 32 bits (e.g.,
+      i386), the decoder still fails to decode some images with
+      coordinates
+      near 2^32, because of wraparound in other computations (see #436).
+
+M	src/libjasper/jpc/jpc_dec.c
+M	src/libjasper/jpc/jpc_qmfb.c
+M	src/libjasper/jpc/jpc_qmfb.h
+M	src/libjasper/jpc/jpc_tsfb.c
+M	src/libjasper/jpc/jpc_tsfb.h
+
+commit 84ba1b71a7a5e643cc171e061de3230e7438de41
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Sat Dec 26 21:33:40 2026 -0700
+
+    Fixes #419.
+
+    Library:
+    - Changed jas_matrix_bindsub (and hence jas_matrix_bindrow and
+      jas_matrix_bindcol) to check its preconditions with
+      JAS_ASSERT_ALWAYS: the submatrix must lie within the source matrix
+      (although it may be empty), and the two matrices must be distinct.
+      Previously, a submatrix that did not lie within the source matrix
+      caused an out-of-bounds read (#419), and binding a matrix to a
+      submatrix of itself caused a use-after-free.
+    - Changed jas_matrix_bindsub to allocate the new row pointers before
+      releasing any storage, so that, if the allocation fails, -1 is
+      returned and the destination matrix is not changed.  Previously, the
+      destination matrix was left in an inconsistent state.
+    - Changed jas_seq2d_bindsub to return -1 if the end of the subsequence
+      precedes its start in either direction.  Previously, such a
+      subsequence was accepted, which resulted in a sequence with a
+      negative width or height.
+    - Documented jas_matrix_bindsub and jas_seq2d_bindsub in more detail.
+
+M	src/libjasper/base/jas_seq.c
+M	src/libjasper/include/jasper/jas_seq.h
+
+commit 8786abe9a6957d72e54424bc8e799ed57a012573
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Sat Dec 26 20:35:50 2026 -0700
+
+    Added the JAS_ASSERT_ALWAYS macro.
+
+    Library:
+    - Added the JAS_ASSERT_ALWAYS macro, which checks a condition
+    that must
+      always hold, even if assertions are disabled (i.e., NDEBUG is
+      defined).  If the condition does not hold, an error message giving
+      the file, line, function, and condition is printed to standard
+      error,
+      and the program is terminated by calling abort.  This macro is
+      intended for checking conditions whose violation indicates a
+      bug, such
+      as a function being called in violation of its preconditions,
+      so that
+      such a bug terminates the program instead of causing undefined
+      behavior.  This is an API change: a macro was added to the header
+      jas_debug.h (which now also includes stdlib.h).  The ABI is
+      unchanged.
+
+M	src/libjasper/include/jasper/jas_debug.h
+
+commit e3330dc0fdb401ad98e5f0b283b30b04a5066ba7
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Sat Dec 26 20:04:07 2026 -0700
+
+    Re-enabled the sgn_1 test on Windows.
+
+    Testing Scripts:
+    - Removed the exclusion of the sgn_1 test on Windows from the
+      run_test_3 script.  The test was most likely failing on Windows for
+      the same reason that it failed on other platforms where
+      uint_fast32_t
+      has 32 bits (e.g., 32-bit x86 and ARM, and musl), which was fixed by
+      1e382b9 (see #384).
+
+M	test/bin/run_test_3
+
+commit cd5962695d2317114191c9344192ae0e6ea96c7e
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Sat Dec 26 19:56:11 2026 -0700
+
+    Fixes #413, fixes #439.
+
+    RAS Codec:
+    - Fixed a signed integer overflow in the decoder when computing the
+      length of the image data for old-format files (#413, #439).  The row
+      size and the length are now computed with the safe integer
+      arithmetic
+      functions, and an image whose data length cannot be represented is
+      rejected with an error message.
+    - Fixed a signed integer overflow in the decoder's bit accumulator for
+      depths greater than 24 (#413).  The accumulator is now an unsigned
+      64-bit integer.  Previously, for depths of 27, 29, 30, and 31, some
+      samples were also decoded incorrectly.
+    - Fixed a possible signed integer overflow in the decoder when
+    computing
+      the padding at the end of each row, on platforms where int_fast32_t
+      has 32 bits.  The padding is now computed with the safe integer
+      arithmetic functions.
+    - Fixed a signed integer overflow in the decoder when reading a header
+      field whose value is 2^31 or more, on platforms where int_fast32_t
+      has
+      32 bits.	Header fields are now interpreted as 32-bit two's
+      complement
+      integers on all platforms, so such a value is negative, and is
+      rejected (as a width, height, depth, or colormap length)
+      consistently.
+
+M	src/libjasper/ras/ras_dec.c
+
+commit eac6c9bbd189c77b28e50f7b56afc705c6789581
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Sat Dec 26 18:16:50 2026 -0700
+
+    Added strict string-to-integer conversion functions and used them for
+    option parsing.
+
+    Library:
+    - Added the functions jas_strtointmax and jas_strtouintmax, which
+      convert a string that consists entirely of a decimal integer to an
+      intmax_t or uintmax_t value, and report failure if the string is not
+      valid (e.g., it is empty, has leading whitespace, has trailing
+      characters, or, for jas_strtouintmax, has a sign) or its value
+      cannot
+      be represented.  This is an API change: two functions were added,
+      and
+      no existing function was changed.
+    - Replaced the uses of atoi and strtoull for parsing option values and
+      MIF header fields with these functions.  A value that is not a valid
+      decimal integer, or that is outside the range of the member in which
+      it is stored, is now rejected with an error message.  Previously,
+      such a value was silently converted to 0, truncated, or wrapped
+      around
+      (e.g., max_samples=-1 became a huge limit, and imgareatlx=-1 was
+      silently ignored).  Apart from this, the range of valid values
+      of each
+      option and field is unchanged.
+
+    JPEG-2000 (JPC) Encoder:
+    - Changed the parsing of the debug, imgareatlx, imgareatly,
+    tilegrdtlx,
+      tilegrdtly, tilewidth, tileheight, prcwidth, prcheight, cblkwidth,
+      cblkheight, numrlvls, numgbits, and _jp2overhead options as
+      described
+      above.  Negative values are now rejected for the options that are
+      stored in unsigned members.  This prevents the assertion failure
+      reported in #450, which was caused by a negative imgareatlx value.
+
+    JPEG-2000 (JPC) Decoder:
+    - Changed the parsing of the maxlyrs, debug, maxpkts, max_samples, and
+      max_tile_comps options as described above.
+
+    PNM Codec:
+    - Changed the parsing of the allow_trunc and max_samples options as
+      described above.
+
+    PGX Codec:
+    - Changed the parsing of the max_samples option as described above.
+
+    RAS Codec:
+    - Changed the parsing of the max_samples option as described above.
+
+    BMP Codec:
+    - Changed the parsing of the max_samples option as described above.
+
+    JPG Codec:
+    - Changed the parsing of the max_samples option as described above.
+
+    HEIC Codec:
+    - Changed the parsing of the max_samples (decoder) and quality
+      (encoder) options as described above.
+
+    MIF Codec:
+    - Changed the parsing of the tlx, tly, width, height, sampperx,
+      samppery, prec, and sgnd header fields as described above.
+
+M	src/libjasper/base/jas_string.c
+M	src/libjasper/bmp/bmp_dec.c
+M	src/libjasper/heic/heic_dec.c
+M	src/libjasper/heic/heic_enc.c
+M	src/libjasper/include/jasper/jas_string.h
+M	src/libjasper/jpc/jpc_dec.c
+M	src/libjasper/jpc/jpc_enc.c
+M	src/libjasper/jpg/jpg_dec.c
+M	src/libjasper/mif/mif_cod.c
+M	src/libjasper/pgx/pgx_dec.c
+M	src/libjasper/pnm/pnm_dec.c
+M	src/libjasper/ras/ras_dec.c
+
+commit 1e382b95754b3cd5b8527d72f3b0629823dd92a6
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Sat Dec 26 15:20:56 2026 -0700
+
+    Fixes #414, fixes #415.
+
+    Library:
+    - Fixed undefined behavior and incorrect values in the conversion
+      between component sample values and their stored representation
+      (inttobits and bitstoint) for precisions of 31 bits and above
+      (#415).  The conversions now use 64-bit unsigned codes, so that
+      jas_image_readcmpt and jas_image_writecmpt work correctly for all
+      component precisions up to 38 bits (the maximum allowed by
+      JPEG 2000).
+    - Changed jas_image_create and jas_image_addcmpt to reject a component
+      precision greater than 38 bits with an error message.  When
+      JAS_ENABLE_32BIT is enabled, the maximum precision is 31 bits for
+      unsigned components and 32 bits for signed components, since the
+      samples must fit in a 32-bit jas_seqent_t.  A precision that is too
+      small (0 bits, or 1 bit for a signed component) is now also reported
+      with an error message.
+    - Added the functions jas_image_getcmptsample and
+      jas_image_setcmptsample, which read and write a single component
+      sample of any supported precision and report failure.  This is an
+      API change: two functions were added, and no existing function was
+      changed.
+    - Documented the limitations of jas_image_readcmptsample and
+      jas_image_writecmptsample, which only work correctly for sample
+      values that fit in an int and an int_fast32_t, respectively.
+
+    PGX Codec:
+    - Fixed undefined behavior in the decoder for precisions of 31 and
+      32 bits (#414).
+    - Changed the decoder to reject a precision of 0 bits (or 1 bit for
+      signed samples) with an error message.
+    - Changed the encoder to allow precisions up to 32 bits (instead of
+      16 bits), so that every image that the decoder accepts can be
+      written as PGX again.
+    - Fixed the format specifiers used to print the precision.
+
+M	src/libjasper/base/jas_image.c
+M	src/libjasper/include/jasper/jas_image.h
+M	src/libjasper/pgx/pgx_dec.c
+M	src/libjasper/pgx/pgx_enc.c
+
+commit 5710fc8bc9d6a91f3b6d83de0e6a0baad1e618e3
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Sat Dec 26 12:24:43 2026 -0700
+
+    Fixes #423.
+
+    JPEG-2000 (JPC) Decoder:
+    - Fixed an integer overflow in the computation of the number of
+      precincts in a resolution level (i.e., the product of the numbers of
+      precincts horizontally and vertically), which could cause too few
+      precincts to be allocated and memory to be accessed out of bounds
+      during packet decoding.  The product is now computed with overflow
+      checking, and a code stream for which the number of precincts does
+      not fit in 32 bits is rejected with an error message.  (Reaching the
+      overflow requires a tile-component with at least 2^32 samples.)
+    - Changed the type of the precinct number passed to jpc_dec_decodepkt
+      from int to unsigned, so that a precinct number greater than INT_MAX
+      cannot become a negative array index.
+    - Removed the limit of 65535 precincts per resolution level.
+    This limit
+      was arbitrary and rejected valid code streams (e.g., a 1024x1024
+      image
+      with 4x4 precincts, which the JasPer encoder can produce).
+      The memory
+      used for precincts is bounded by the memory limit.
+
+    JPEG-2000 (JPC) Encoder:
+    - Fixed an integer overflow in the computation of the number of
+      precincts in a resolution level.	The product is now computed with
+      overflow checking, and encoding fails with an error message if the
+      number of precincts does not fit in 32 bits.
+
+M	src/libjasper/jpc/jpc_dec.c
+M	src/libjasper/jpc/jpc_enc.c
+M	src/libjasper/jpc/jpc_t2dec.c
+
+commit de0180731bf3a914a4735276083e07f572757833
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Sat Dec 26 11:41:20 2026 -0700
+
+    Fixed bugs in the safe integer arithmetic code.
+
+    Library:
+    - Fixed jas_safei64_add, which did not set the validity flag of its
+      result when an addition overflowed.
+    - Fixed jas_safei64_add, jas_safei64_sub, and jas_safei64_mul, which
+      ignored the validity of their operands, so that an invalid operand
+      could yield a valid result.
+    - Fixed jas_safeui64_to_i32, which returned the invalid value
+    for every
+      valid input, because it compared an unsigned value with the negative
+      constant JAS_I32_MIN.
+    - Fixed jas_safeui32_to_intfast32, which did not check the validity of
+      its argument, and which was declared as a pure function even though
+      it modifies the object pointed to by its second argument.
+    - Changed jas_safeui32_add and jas_safeui32_mul to check against
+      JAS_SAFEUI32_MAX instead of UINT_LEAST32_MAX, so that the value of a
+      valid jas_safeui32_t always fits in 32 bits, as
+      jas_safeui32_from_ulong already ensured.	Similarly, added
+      JAS_SAFEI64_MAX, JAS_SAFEI64_MIN, and JAS_SAFEUI64_MAX, and changed
+      the jas_safei64_* and jas_safeui64_* functions to check against
+      these
+      instead of the limits of int_least64_t and uint_least64_t.
+    - Added jas_safeui32_is_valid, jas_safei64_is_valid, and
+      jas_safeui64_is_valid for testing the validity of a safe integer,
+      and
+      jas_safeui32_get_value, jas_safei64_get_value, and
+      jas_safeui64_get_value for obtaining the value of a valid safe
+      integer.
+    - Added jas_safeui32_from_intmax for constructing a jas_safeui32_t
+    from
+      a signed value.
+    - Eliminated two signed/unsigned comparison warnings.
+
+    PNM Codec:
+    - Because of the above bugs in the jas_safei64_* functions, the PNM
+      decoder misread a width, height, or maximum value in the header that
+      was too large for a 64-bit signed integer, instead of rejecting it
+      (e.g., a width of 99999999999999999999 was read as 99).  Such values
+      are now rejected.
+
+M	src/libjasper/include/jasper/jas_math.h
+
+commit 8ac094b6ec6668a29e8ba3b5d82097d939357b91
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Fri Dec 25 19:37:10 2026 -0700
+
+    Fixes #441.
+
+    JPEG-2000 (JPC) Decoder:
+    - Added a max_tile_comps decoder option, which sets the maximum number
+      of tile-components (i.e., the number of tiles times the number of
+      components) permitted in a code stream to be decoded.  The default
+      value of zero means that there is no limit.  The JP2 decoder also
+      supports this option.  This provides an explicit way to limit the
+      memory used for a code stream with a very large number of tiles
+      (e.g., a code stream of a few hundred bytes with more than 33
+      million
+      tiles, which could cause gigabytes of memory to be allocated before
+      decoding failed).  The limit is checked before any memory for the
+      tiles is allocated.
+    - Removed the checks in the processing of the SIZ marker segment that
+      derived limits on the number of tiles, the number of
+      tile-components,
+      the nominal tile size, and the size of the reference grid from the
+      max_samples option.  These checks could reject valid code streams
+      when max_samples was set (e.g., a 1000x1000 image with 15x15 tiles,
+      or a 1000x1000 image with a nominal tile size of 100000x100000, with
+      max_samples set to 1000000), whereas max_samples is documented as
+      limiting only the number of samples in an image.	The max_samples
+      option is still enforced using the exact number of samples.  The new
+      max_tile_comps option can be used to limit the number of tiles.
+    - Removed the checks that the area of the reference grid and the area
+      of a nominal tile fit in a size_t.  These areas are not used
+      elsewhere, and on platforms where size_t is 32 bits (e.g., 32-bit
+      x86), these checks rejected valid code streams (e.g., a 16x20 image
+      with an image offset of 65536, or with a nominal tile size of
+      2^28x20).
+
+M	doc/src/codecs.dox
+M	src/libjasper/jpc/jpc_dec.c
+M	src/libjasper/jpc/jpc_dec.h
+
+commit cbfcb5a46592cfefcfa37b344a2fddcc2b412b4a
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Fri Dec 25 15:46:41 2026 -0700
+
+    Fixes #433.
+
+    MIF Codec:
+    - Fixed the MIF decoder to reject a component precision outside of the
+      range 1 to 32.  Previously, any nonzero precision was accepted, so a
+      signed component with a precision of 32 or more (or a negative
+      precision) caused an invalid shift in mif_decode, and a negative
+      precision could result in a very large memory allocation.
+    - Changed the bias for signed components in mif_decode and mif_encode
+      to be computed using jas_seqent_t instead of int, so that the shift
+      cannot overflow (e.g., when an image with a precision of 32 bits or
+      more is encoded in the MIF format).
+    - Fixed a typo in mif_decode that would set the height of a component
+      to the width of the component data when no height was specified.
+      This code was not reachable, since a component without a height is
+      rejected when the header is parsed.
+
+M	src/libjasper/mif/mif_cod.c
+
+commit 03a73e7321e6222d9df04535f0d186604c797926
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Fri Dec 25 15:12:04 2026 -0700
+
+    Fixes #420.
+
+    JPEG-2000 (JPC) Codec:
+    - Fixed integer overflows in the packet iterators for the RPCL, PCRL,
+      and CPRL progression orders (i.e., jpc_pi_nextrpcl, jpc_pi_nextpcrl,
+      and jpc_pi_nextcprl).  The steps between positions and the divisors
+      used to test for the start of a precinct were computed using
+      uint_fast32_t arithmetic, but these values can exceed 32 bits.  On
+      platforms where uint_fast32_t is 32 bits (e.g., 32-bit x86, 64-bit
+      Windows, and musl-based systems), this could result in a division by
+      zero when decoding a valid code stream (e.g., with a sampling factor
+      of 8 and 15 resolution levels) or a malicious one.  Also,
+      the advance
+      to the next position could wrap around for a tile that ends near
+      2^32, which could result in an assertion failure.  These
+      calculations
+      are now performed using 64-bit arithmetic where needed (while the
+      iterator state remains 32 bits), the advance to the next position is
+      limited to the end of the tile, and the parameters on which these
+      calculations depend are validated.
+    - Removed the previous overflow checks in these iterators, which
+      rejected some valid code streams on platforms where uint_fast32_t is
+      32 bits (e.g., with the default precinct size and 16 or more
+      resolution levels) and, for the CPRL progression order, on all
+      platforms (i.e., when a step exceeded INT_MAX).
+    - Changed jpc_pi_next to return an error if the iterator for the
+      current progression order fails.	Previously, such a failure was
+      treated as the end of that progression order, so that the error was
+      not reported.
+
+    JPEG-2000 (JPC) Encoder:
+    - Changed the encoder to report an error if the packet iterator fails.
+      Previously, a failure caused the remaining packets of the tile to be
+      omitted without any error being reported.
+    - Fixed the encoder to set the precinct size exponents for a
+    resolution
+      level that is empty in a tile.  Previously, these were left
+      uninitialized, which could cause the packets of such a tile to be
+      omitted in the RPCL, PCRL, and CPRL progression orders (without any
+      error being reported), so that the encoded image was incorrect
+      (e.g.,
+      for a 128x96 image with four resolution levels, a tile size
+      of 40x30,
+      and a precinct size of 16x16).
+    - Changed the encoder to reject a component whose sampling factors
+      exceed 255, since such a value cannot be represented in the code
+      stream.  Previously, the sampling factor was truncated, which could
+      result in a division by zero.
+    - The wraparound in the advance to the next position was also reported
+      (with a proposed patch) by Josef Ridky (Red Hat), based on a finding
+      by Aisle Research.
+
+M	src/libjasper/jpc/jpc_enc.c
+M	src/libjasper/jpc/jpc_t2cod.c
+M	src/libjasper/jpc/jpc_t2enc.c
+
+commit 4eba4e9fcc12aa14cf3ddd4c1ba5534dd794935d
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Fri Dec 25 13:29:53 2026 -0700
+
+    Fixed integer overflows in the jiv program.
+
+    Applications:
+    - Fixed integer overflows in jiv that could result in a buffer that is
+      too small for the image being displayed.	The size of the viewport
+      buffer was computed (in pixmap_resize) using int arithmetic, which
+      overflowed for an image with 2^29 or more pixels, and the offset of
+      each row in this buffer was likewise computed (in jas_image_render
+      and jas_image_render2) using int arithmetic.  The buffer size is now
+      computed with overflow checking (using jas_safe_size_mul3), and the
+      row offsets are computed using size_t.  Also, a viewport width or
+      height that is not positive (e.g., an image width that exceeds
+      INT_MAX and therefore becomes negative when stored in an int) is now
+      rejected.
+    - Changed jiv to report an error and skip the image if the viewport
+      buffer cannot be allocated (instead of ignoring the failure).
+    - This change is based on a patch by Josef Ridky (Red Hat),
+    in response
+      to a finding by Aisle Research.
+
+M	src/app/jiv.c
+
+commit 5fc335c3d9d0b031fea90dea3ee02f644290d2b6
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Fri Dec 25 13:11:15 2026 -0700
+
+    Fixed an integer overflow and ignored errors in the wavelet
+    transforms.
+
+    JPEG-2000 (JPC) Codec:
+    - Fixed an integer overflow in the computation of the size of the
+      temporary buffer in jpc_ft_analyze, jpc_ft_synthesize,
+      jpc_ns_analyze,
+      and jpc_ns_synthesize.  The size was computed as the maximum of the
+      width and 16 times the height using int arithmetic, which overflowed
+      for a tile-component height of 2^27 or more, so that the buffer
+      could
+      be too small (resulting in an assertion failure or, if assertions
+      were
+      disabled, a buffer overrun).  The size is now computed with overflow
+      checking (by the new function jpc_qmfb_calc_bufsize), and an
+      error is
+      returned if it is too large.
+    - Fixed the encoder and decoder to check for the failure of the
+    forward
+      and inverse wavelet transforms (i.e., jpc_tsfb_analyze and
+      jpc_tsfb_synthesize).  Previously, such a failure (e.g., due to the
+      memory limit preventing the allocation of the temporary buffer) was
+      ignored, so that the encoder or decoder reported success but
+      produced
+      incorrect output.
+    - The integer overflow fix is from a patch by Josef Ridky (Red Hat),
+      based on a finding by Aisle Research.
+
+M	src/libjasper/jpc/jpc_dec.c
+M	src/libjasper/jpc/jpc_enc.c
+M	src/libjasper/jpc/jpc_qmfb.c
+
+commit d681d3642d6f2fb7e289f8972c9731957b7dcc7c
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Fri Dec 25 12:34:43 2026 -0700
+
+    Fixed the inversion of tone curves in ICC profiles.
+
+    Color management:
+    - Rewrote jas_cmshapmatlut_invert, which computes the inverse of
+    a tone
+      curve (i.e., a grayTRC, redTRC, greenTRC, or blueTRC curve) when an
+      ICC profile is read.  The time taken was proportional to the number
+      of curve entries multiplied by the number of inverse entries, so an
+      embedded profile with a large curve could make the decoding of a
+      small JP2 image take a long time (e.g., about 35 seconds for a curve
+      with 200000 entries).  The time taken is now proportional to the sum
+      of these two numbers.
+    - Changed the computation of the inverse of a tone curve to follow
+      Annex F.1 of the ICC specification (ICC.1:2022).	Decreasing curves
+      are now inverted (previously, they caused an assertion failure,
+      which
+      aborted the program).  For a value that the curve takes on a flat
+      segment, the inverse is now the highest x on the segment, or the
+      lowest x if the segment extends to x = 1 (previously, the
+      midpoint of
+      the segment, or 1 if the segment extended to x = 1).  For a value
+      outside the range of the curve, the inverse is now that of the
+      closest value in the range (previously, always 1).
+    - Changed jas_cmshapmatlut_invert to report an error (instead of
+      failing an assertion) for a tone curve that cannot be inverted
+      (i.e.,
+      a curve that is constant or not monotonic).  When a JP2 image is
+      decoded, an embedded profile with such a curve is ignored with a
+      warning (as for other unusable profiles).
+    - The slow inversion of large tone curves was reported by Josef Ridky
+      (Red Hat), based on a finding by Aisle Research.
+
+M	src/libjasper/base/jas_cm.c
+
+commit 7b2553feb85bd55602f89bac0d74ded65cb4a379
+Author: Josef Ridky <jridky@redhat.com>
+Date:	Fri Dec 25 11:39:50 2026 -0700
+
+    Fixes #444.
+
+    BMP Codec:
+    - Fixed a stack buffer overflow in bmp_putdata in the BMP encoder.
+    The
+      temporary buffers for the color components were indexed by the
+      component number in the image (instead of by the position of the
+      component in the BMP output), so the index could exceed the size of
+      the buffer array (e.g., for an image with an opacity component that
+      precedes the color components).  Also, the sample data was read from
+      the wrong components (e.g., for a grayscale image with an opacity
+      component that precedes the gray component, the opacity component
+      was
+      written instead of the gray component).
+    - This change is from a patch by Josef Ridky (Red Hat), based on a
+      finding by Aisle Research.
+
+M	src/libjasper/bmp/bmp_enc.c
+
+commit 7e760ff978be0c8358375756fc1c4024d7e32dae
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Fri Dec 25 11:07:30 2026 -0700
+
+    Fixes #443.
+
+    Library:
+    - Added the functions jas_strformat and jas_vstrformat, which format a
+      string in the same manner as printf and vprintf, respectively, and
+      return the result in a newly allocated buffer of exactly the
+      required
+      size (allocated with jas_malloc).  A null pointer is returned if an
+      error occurs (e.g., an encoding error, a formatted string whose
+      length exceeds INT_MAX, or a memory allocation failure).
+    - Added the macro JAS_ATTRIBUTE_PRINTF for declaring that a function
+      takes a printf-style format string, so that the compiler can
+      check the
+      arguments against the format string (with GCC and Clang, except on
+      MinGW).
+
+    Stream I/O:
+    - Changed jas_stream_printf to format its output with jas_vstrformat
+      instead of into a fixed-size buffer of 4096 bytes.  Previously, any
+      output beyond 4095 characters was silently discarded (and the length
+      of the untruncated output was returned).	Also, an error writing to
+      the stream is now reported (by returning a negative value).
+
+    JP2 Encoder:
+    - Fixed a stack buffer overflow in jp2_encode.  The option string
+    passed
+      to the JPC encoder (i.e., the caller's option string followed by the
+      _jp2overhead option) was formatted with sprintf into a fixed-size
+      buffer of 4096 bytes on the stack, so a caller's option string of
+      about 4080 bytes or more overflowed the buffer.  This option
+      string is
+      now formatted with jas_strformat.
+
+    JPEG-2000 (JPC) Encoder:
+    - Changed the formatting of the text for the COM marker segment to use
+      jas_strformat instead of sprintf with a fixed-size buffer.
+
+    Applications:
+    - Changed imginfo to format the max_samples decoder option with
+      jas_strformat instead of with snprintf (or sprintf) into a buffer of
+      32 bytes, which was too small for the largest values.  Also, fixed a
+      bug that caused the max_samples option to be ignored (and the
+      preceding option to be corrupted) when the --max-samples option was
+      used together with the -o option, due to a missing separator.
+
+M	src/app/imginfo.c
+M	src/libjasper/base/jas_stream.c
+M	src/libjasper/base/jas_string.c
+M	src/libjasper/include/jasper/jas_compiler.h
+M	src/libjasper/include/jasper/jas_string.h
+M	src/libjasper/jp2/jp2_enc.c
+M	src/libjasper/jpc/jpc_enc.c
+
+commit 809520e76854047e1acc9cb4eff340e0158e1951
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Thu Dec 24 19:13:30 2026 -0700
+
+    Fixes #447, #449.
+
+    Library:
+    - Fixed jas_image_sampcmpt so that it never selects a sample outside
+      of the component being resampled.  The new component covers the
+      bounding box of all of the components of the image, which can extend
+      beyond the component being resampled on any side.  Previously, the
+      nearest-neighbor search clamped only the candidate samples to the
+      right of and below the new sample position.  So, a subsampled
+      component whose last sample falls short of the right or bottom edge
+      of the image caused a failed assertion (or, if assertions were
+      disabled, an attempt to read beyond the end of the component's data)
+      (#449).  Also, a component with a nonzero offset was rejected
+      only by
+      an assertion (#447).  Now, the position is clamped to the extent of
+      the component before the nearest-neighbor search, which handles both
+      cases.
+    - Fixed a typo in a condition of the nearest-neighbor search in
+      jas_image_sampcmpt (d1 <= d3 instead of d2 <= d3), which could cause
+      a sample other than the nearest one to be selected when the
+      horizontal and vertical sampling periods of the component differ.
+    - Changed jas_image_sampcmpt to fail with an error message (instead of
+      failing an assertion) when asked to resample a component that has no
+      samples.
+
+    Stream I/O:
+    - Changed mem_read to read nothing if the current position is beyond
+      the end of the data.  Since mem_seek allows the position to be set
+      beyond the end of the data, a subsequent read could previously copy
+      data from beyond the end of the buffer.
+
+M	src/libjasper/base/jas_image.c
+M	src/libjasper/base/jas_stream.c
+
+commit ed5cb40f8e427dc8321185673ed5e9f03542c3d9
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Thu Dec 24 18:01:01 2026 -0700
+
+    Fixes #422.
+
+    JPEG-2000 (JPC) Encoder:
+    - Added a check to reject a precinct width or height of 1 when
+    there is
+      more than one resolution level.  The JPEG-2000 standard only
+      allows a
+      precinct width or height of 1 at the lowest resolution level, and
+      since the encoder uses the same precinct size at every resolution
+      level, such a precinct size is only valid with a single resolution
+      level.  Previously, the encoder accepted this precinct size and then
+      computed a negative code-block group size exponent for the higher
+      resolution levels, which led to shifts by an invalid amount (which
+      has undefined behavior) and then a failed assertion.
+
+M	src/libjasper/jpc/jpc_enc.c
+
+commit 5c285731b757b7c4f30f50c9823e830c2db5ecf0
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Thu Dec 24 16:56:13 2026 -0700
+
+    Fixes #437.
+
+    JPEG-2000 (JPC) Decoder:
+    - Changed the parsing of PPM marker segments to reject any segment
+    with
+      Lppm less than 7, as required by the JPEG-2000 standard.
+      Previously,
+      an empty PPM marker segment (i.e., one with Lppm equal to 3) in the
+      middle of the packed packet header data for a tile-part would
+      cause a
+      zero offset to be applied to a null pointer (which has undefined
+      behavior).  Also, a PPM marker segment with Lppm from 4 to 6 was
+      either accepted or rejected depending on where it appeared.
+    - Changed the parsing of PPT marker segments to reject any segment
+    with
+      Lppt less than 4, as required by the JPEG-2000 standard.
+      Previously,
+      an empty PPT marker segment was silently accepted.
+
+M	src/libjasper/jpc/jpc_cs.c
+M	src/libjasper/jpc/jpc_dec.c
+
+commit e717d46644a02bbce19829b0bbba31854578f354
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Thu Dec 24 13:14:09 2026 -0700
+
+    Fixes #434.
+
+    Library:
+    - Added a placeholder element to the matrix type (i.e., jas_matrix_t),
+      which is used as the storage referenced by all of the row
+      pointers of
+      a matrix with a nonzero number of rows but zero columns.	Such a
+      matrix has no data buffer (i.e., its data pointer is null).
+      Previously, jas_matrix_create (and jas_matrix_resize) computed
+      the row
+      pointers of such a matrix from the null data pointer, which has
+      undefined behavior (even with an offset of zero).  The same was true
+      for any later use of these row pointers (e.g., in jas_matrix_getref,
+      as called from jpc_dec_tiledecode for a tile-component with no
+      columns).  Now, the row pointers of every matrix always refer
+      to valid
+      storage, so that code that processes a matrix row by row needs no
+      special-case handling for a matrix with zero columns.  The
+      placeholder element is never accessed as an element of the matrix.
+    - Documented this behavior in the documentation of the matrix type.
+
+    Build system:
+    - Updated the shared library version from 7.0.0 to 8.0.0 (i.e.,
+      incremented JAS_SO_VERSION), since the change above breaks the
+      binary
+      interface of the library: the size of jas_matrix_t (which is defined
+      in a public header) has changed.	Although the new member was added
+      at the end of the structure (so that the offsets of all existing
+      members are unchanged), code that allocates, embeds, or copies a
+      jas_matrix_t object itself would be affected.
+
+M	CMakeLists.txt
+M	src/libjasper/base/jas_seq.c
+M	src/libjasper/include/jasper/jas_seq.h
+
+commit 9a6472cc48dd07bd816d7da4564e91654cc53106
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Thu Dec 24 11:33:34 2026 -0700
+
+    Fixes #438.
+
+    RAS Codec:
+    - Changed ras_getcmap to reject a palettized image (i.e., one with a
+      color map of type RAS_MT_EQUALRGB) whose depth exceeds 8, before
+      computing the number of colors as 1 << depth.  Since a color map can
+      have at most RAS_CMAP_MAXSIZ (i.e., 256) entries, such an image
+      could
+      never be handled.  Previously, the shift was performed first, which
+      resulted in undefined behavior for a depth of 31 or 32 (which the
+      decoder otherwise allows).  For a depth of 32, the shift happened to
+      yield 1 on some platforms (e.g., x86), so that such an image was
+      sometimes accepted, unlike an image with a depth from 9 to 30.  Now,
+      any depth greater than 8 is rejected with an error message.
+
+M	src/libjasper/ras/ras_dec.c
+
+commit 1fc59403185ff994056e7605491fa24143b9eab3
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Thu Dec 24 10:53:22 2026 -0700
+
+    Fixed the validation of the numgbits option of the JPEG-2000 encoder.
+
+    JPEG-2000 (JPC) Encoder:
+    - Fixed an off-by-one error in the validation of the number of guard
+      bits.  The number of guard bits is stored in a 3-bit field in the
+      QCD/QCC marker segment, so the valid range is 0 to 7.  Previously,
+      a value of 8 was accepted, and was written to the code stream as 0
+      (while the encoder itself used 8), which resulted in a corrupt code
+      stream.
+    - Changed the parsing of the numgbits option to check the value before
+      storing it in the numgbits member (which has type uint_fast8_t).
+      Previously, out-of-range values could wrap around (e.g., where
+      uint_fast8_t is 8 bits wide, 263 was treated as 7, and 264 as 8).
+      Now, any value outside the range 0 to 7 is rejected.
+
+M	src/libjasper/jpc/jpc_enc.c
+
+commit cf989ff61951c66788568434e1caf53a473ac221
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Thu Dec 24 10:20:24 2026 -0700
+
+    Fixes #451.
+
+    JPEG-2000 (JPC) Encoder:
+    - Changed the encoder to allow a band with no magnitude bit planes.
+    The
+      number of magnitude bit planes of a band (i.e., the number of guard
+      bits plus the exponent of the quantization step size minus one) is
+      negative if there are no guard bits (e.g., with the option
+      numgbits=0)
+      and the exponent of the step size is zero.  This is valid,
+      and simply
+      means that the band cannot contain any coded data.  The existing
+      check
+      for too few guard bits ensures that every coefficient of such a band
+      is quantized to zero, and causes the encoder to fail with an error
+      otherwise.  Previously, the encoder failed an assertion in
+      jpc_enc_enccblks (and the same assertion in jpc_init_t2state)
+      for such
+      a band.  Now, the code blocks of such a band are given a number of
+      missing most-significant bit planes of zero, which is never
+      signalled,
+      since these code blocks have no coding passes.
+
+    JPEG-2000 (JPC) Decoder:
+    - Changed the decoder to correctly handle a band with a negative
+    number
+      of magnitude bit planes (i.e., no guard bits and a step size
+      exponent
+      of zero), which is valid code stream syntax that can be produced by
+      any encoder.  Previously, the number of magnitude bit planes was
+      computed with unsigned arithmetic and wrapped around to a very large
+      value, which caused undefined behavior (invalid shifts in
+      jpc_undo_roi) when decoding such a code stream (including some
+      of the
+      existing test files in data/test/bad).  Now, a negative value is
+      treated as zero magnitude bit planes.
+
+M	src/libjasper/jpc/jpc_dec.c
+M	src/libjasper/jpc/jpc_t1enc.c
+M	src/libjasper/jpc/jpc_t2enc.c
+
+commit d257ed499419fa1ee46018313c257919f15abf0d
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Thu Dec 24 09:15:10 2026 -0700
+
+    Added a -D option to the build_all script to disable the building of
+    documentation.
+
+    By default, the release configurations of the build_all script
+    build the
+    documentation, which requires Doxygen and a fairly complete LaTeX
+    installation.  The new -D option replaces --documentation with
+    --no-documentation for these configurations, so that the code can be
+    built and tested on systems without these tools.  The default behavior
+    is unchanged.
+
+M	build/build_all
+
+commit 482e73c152a2cb33433360953acec1db7f2a18fc
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Thu Dec 24 09:02:27 2026 -0700
+
+    Fixes #448.
+
+    JPEG-2000 (JPC) Encoder:
+    - Changed jpc_abstorelstepsize to treat a step size of zero as not
+      representable (in the same way as a negative step size).	In
+      irreversible mode, the absolute step size of each band is
+      computed in
+      fixed-point arithmetic as 2^(analgain + 1) divided by the synthesis
+      weight of the band.  With a large number of resolution levels (e.g.,
+      20 or more), the synthesis weight becomes so large that this
+      quotient
+      is zero.	Previously, a zero step size was silently converted to a
+      bogus relative step size (with a mantissa of zero), and the encoder
+      went on to divide every sample of the band by zero in jpc_quantize.
+      Now, the encoder fails with an error instead.
+    - Added an error message for the case that a quantization step size
+      cannot be represented (which previously caused the encoder to fail
+      without saying why).
+
+M	src/libjasper/jpc/jpc_enc.c
+
+commit 0c8d037dcbe92de9cba2b0752eeaa3323c1e518e
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Wed Dec 23 19:35:53 2026 -0700
+
+    Fixes #445.
+
+    Color management:
+    - Changed jas_cmpxformseq_appendcnvt to report an error and fail
+      (instead of calling abort) when asked to convert between different
+      profile connection spaces (e.g., CIE Lab and CIE XYZ).  Such a
+      request
+      is not a programmer error, since the connection space of a profile
+      can be taken from an ICC profile embedded in an image file (e.g., a
+      JP2 file with a monochrome ICC profile whose PCS is Lab), and the
+      callers in jas_cmxform_create already handle failure.  Previously,
+      converting such an image to sRGB (e.g., with the --force-srgb option
+      of the jasper program) aborted the entire process; now, the color
+      transform cannot be created and the conversion fails with an error.
+
+M	src/libjasper/base/jas_cm.c
+
+commit 8be019ae1b459ab874049d17daa1a3c7ff71d32f
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Wed Dec 23 18:44:01 2026 -0700
+
+    Fixes #446.
+
+    Color management:
+    - Changed jas_image_chclrspc to check the return value of
+      jas_cmxform_apply.  Previously, a failure of the color transform
+      (e.g., when jas_cmgetint rejects the sample values of a component
+      with 31 bits of precision) was ignored, and the output row buffers,
+      which are allocated without being initialized, were written to the
+      output image anyway.  As a result, the jasper program could produce
+      an output image consisting entirely of uninitialized heap memory
+      (or,
+      when assertions are enabled, fail an assertion in putint).
+      Now, such
+      a failure is reported and causes jas_image_chclrspc to fail, so that
+      no output image is produced.
+
+M	src/libjasper/base/jas_image.c
+
+commit 736f99e070091b5bf012926ecc98b0a01599c250
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Wed Dec 23 17:44:07 2026 -0700
+
+    Fixes #411.
+
+    Stream I/O:
+    - Changed jas_stream_read, jas_stream_peek, and jas_stream_write to
+      access the caller's buffer as jas_uchar instead of char.	Since char
+      is signed on many platforms, bytes with values of 0x80 or greater
+      were
+      being passed around as negative ints (e.g., to jas_stream_ungetc and
+      jas_stream_putc) and then converted back to unsigned char.  The
+      results were correct, but these conversions were flagged as value
+      changes by tools such as Clang's -fsanitize=implicit-conversion.
+      Since image format detection peeks at the first bytes of every input
+      (and every JPEG-2000 code stream begins with 0xFF), these false
+      positives were reported on almost every run.
+    - Made the remaining int/char to unsigned char conversions explicit in
+      jas_stream_ungetc, jas_stream_puts, and jas_stream_gets.
+    - Changed jas_stream_copy to update the remaining byte count only
+    for a
+      bounded copy, and to avoid mixing ssize_t and size_t arithmetic in
+      that update.
+
+    There is no functional change (i.e., all decoded and encoded output is
+    unchanged).
+
+M	src/libjasper/base/jas_stream.c
+
+commit 5ce57f67e0011e0d2483992a5d77a092b1b64eb7
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Sat May 23 15:33:59 2026 -0700
+
+    Added two bad image files for potential use as test cases.
+
+A	data/test/bad_slow/416.jpc
+A	data/test/bad_slow/417.jp2
+
+commit 4a78dfa4b94e59767cb91e5d817aa1e2b62e54ae
+Author: Michael Adams <mdadams@ece.uvic.ca>
+Date:	Sun Mar 22 16:13:55 2026 -0700
+
+    Added preliminary support for installing software package information
+    in the Common Package Specification (CPS) format.
+
+M	CMakeLists.txt
+M	src/libjasper/CMakeLists.txt
+
 commit 63e106c80eb72af9fd4fa28772499ab0138b9994
 Author: Michael Adams <mdadams@ece.uvic.ca>
-Date:   Thu Mar 5 07:38:42 2026 -0800
+Date:	Thu Mar 5 07:38:42 2026 -0800
 
     Bumped the version number and updated the NEWS document.
 

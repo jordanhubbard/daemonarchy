@@ -1,35 +1,5 @@
-/* ----------------------------------------------------------------------- *
- *
- *   Copyright 1996-2020 The NASM Authors - All Rights Reserved
- *   See the file AUTHORS included with the NASM distribution for
- *   the specific copyright holders.
- *
- *   Redistribution and use in source and binary forms, with or without
- *   modification, are permitted provided that the following
- *   conditions are met:
- *
- *   * Redistributions of source code must retain the above copyright
- *     notice, this list of conditions and the following disclaimer.
- *   * Redistributions in binary form must reproduce the above
- *     copyright notice, this list of conditions and the following
- *     disclaimer in the documentation and/or other materials provided
- *     with the distribution.
- *
- *     THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND
- *     CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES,
- *     INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
- *     MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
- *     DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR
- *     CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- *     SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
- *     NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
- *     LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
- *     HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
- *     CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
- *     OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
- *     EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
- *
- * ----------------------------------------------------------------------- */
+/* SPDX-License-Identifier: BSD-2-Clause */
+/* Copyright 1996-2020 The NASM Authors - All Rights Reserved */
 
 /*
  * listing.c    listing file generator for the Netwide Assembler
@@ -49,11 +19,25 @@
 #define LIST_INDENT  40
 #define LIST_HEXBIT  18
 
+/*
+ * The options to enable by increasing levels of -L+ on the command line.
+ * Each string is inclusive of the previous level; there is no need to
+ * duplicate characters. "" *is* allowed to mean that a level should have
+ * no impact, e.g. because an option has been made obsolete or a level is
+ * reserved for future use.
+ */
+static const char * const list_plus_options[] = {
+    "bdefFmps",                 /* -L+ */
+    "ct",                       /* -L++ */
+    NULL
+};
+
 static const char xdigit[] = "0123456789ABCDEF";
 
-#define HEX(a,b) (*(a)=xdigit[((b)>>4)&15],(a)[1]=xdigit[(b)&15]);
+#define HEX(a,b) (*(a)=xdigit[((b)>>4)&15],(a)[1]=xdigit[(b)&15])
 
-uint64_t list_options, active_list_options;
+uint64_t list_options, active_list_options, cmdline_list_options;
+bool user_nolist;
 
 static char listline[LIST_MAX_LEN];
 static bool listlinep;
@@ -70,6 +54,20 @@ static int suppress;            /* for INCBIN & TIMES special cases */
 static int listlevel, listlevel_e;
 
 static FILE *listfp;
+
+static inline char err_fill_char(errflags severity)
+{
+    severity &= ERR_MASK;
+
+    if (severity < ERR_NOTE)
+        return ' ';
+    else if (severity < ERR_WARNING)
+        return '-';
+    else if (severity < ERR_CRITICAL)
+        return '*';
+    else
+        return 'X';
+}
 
 static void list_emit(void)
 {
@@ -100,12 +98,11 @@ static void list_emit(void)
     }
 
     if (list_errors) {
-        static const char fillchars[] = " --***XX";
-        char fillchar;
-
         strlist_for_each(e, list_errors) {
+            char fillchar;
+
             fprintf(listfp, "%6"PRId32"          ", listlineno);
-            fillchar = fillchars[e->pvt.u & ERR_MASK];
+            fillchar = err_fill_char(e->pvt.u);
             for (i = 0; i < LIST_HEXBIT; i++)
                 putc(fillchar, listfp);
 
@@ -161,6 +158,7 @@ static void list_init(const char *fname)
     list_errors = NULL;
     listlevel = 0;
     suppress = 0;
+    user_nolist = false;
 }
 
 static void list_out(int64_t offset, char *str)
@@ -211,7 +209,7 @@ static void list_output(const struct out_data *data)
 {
     char q[24];
     uint64_t size = data->size;
-    uint64_t offset = data->offset;
+    uint64_t offset = data->loc.offset;
     const uint8_t *p = data->data;
 
 
@@ -231,7 +229,7 @@ static void list_output(const struct out_data *data)
     {
 	if (size == 0) {
             if (!listdata[0])
-                listoffset = data->offset;
+                listoffset = data->loc.offset;
         } else if (p) {
             while (size--) {
                 HEX(q, *p);
@@ -275,7 +273,7 @@ static void list_output(const struct out_data *data)
     }
 }
 
-static void list_line(int type, int32_t lineno, const char *line)
+static void list_line(enum list_type type, int32_t lineno, const char *line)
 {
     (void)type;
 
@@ -294,20 +292,24 @@ static void list_line(int type, int32_t lineno, const char *line)
     listlevel_e = listlevel;
 }
 
-static void list_uplevel(int type, int64_t size)
+static void list_uplevel(enum list_type type, int64_t size)
 {
     if (!listfp)
         return;
 
     switch (type) {
     case LIST_INCBIN:
-        suppress |= 1;
-        list_size(listoffset, "bin", size);
+        if (!list_option('c')) {
+            suppress |= 1;
+            list_size(listoffset, "bin", size);
+        }
         break;
 
     case LIST_TIMES:
-        suppress |= 2;
-        list_size(listoffset, "rep", size);
+        if (!list_option('t')) {
+            suppress |= 2;
+            list_size(listoffset, "rep", size);
+        }
         break;
 
     case LIST_INCLUDE:
@@ -320,7 +322,7 @@ static void list_uplevel(int type, int64_t size)
     }
 }
 
-static void list_downlevel(int type)
+static void list_downlevel(enum list_type type)
 {
     if (!listfp)
         return;
@@ -364,36 +366,68 @@ static void list_set_offset(uint64_t offset)
     listoffset = offset;
 }
 
-static void list_update_options(const char *str)
+/*
+ * from_cmdline has the following effects:
+ * 1. It treats + as -L+... -> list_plus_options[] as opposed to a modifier;
+ * 2. It disallows the * modifier (= set to command line default);
+ * 3. It suppresses setting active_list_options (that will
+ *    be done when list_init() is called.)
+ *
+ * As listing options are assumed non-critical, ignore errors
+ * to help forward compatibility.
+ */
+void list_update_options(const char *str, bool from_cmdline)
 {
-    bool state = true;
     unsigned char c;
-    uint64_t mask;
+    uint64_t setmask = LIST_ALL_OPTIONS_MASK;
+    uint64_t amask   = from_cmdline ? 0 : setmask;
+    const char * const *cmdline_next_plus =
+        &list_plus_options[from_cmdline ? 0 : ARRAY_SIZE(list_plus_options)-1];
 
     while ((c = *str++)) {
+        uint64_t mask = 0;
         switch (c) {
         case '+':
-            state = true;
+            if (*cmdline_next_plus)
+                list_update_options(*cmdline_next_plus++, true);
+            setmask = LIST_ALL_OPTIONS_MASK;
             break;
+
         case '-':
-            state = false;
+            setmask = 0;
             break;
+
+        case '*':
+            if (!from_cmdline)
+                setmask = cmdline_list_options;
+            break;
+
+        case '!':
+            mask = LIST_ALL_OPTIONS_MASK;
+            break;
+
         default:
             mask = list_option_mask(c);
-            if (state)
-                list_options |= mask;
-            else
-                list_options &= ~mask;
             break;
         }
+
+        if (mask) {
+            list_options = (list_options & ~mask) | (setmask & mask);
+            active_list_options =
+                (active_list_options & ~mask) |
+                (setmask & amask & mask);
+        }
     }
+
+    if (from_cmdline)
+        cmdline_list_options = list_options;
 }
 
 enum directive_result list_pragma(const struct pragma *pragma)
 {
     switch (pragma->opcode) {
     case D_OPTIONS:
-        list_update_options(pragma->tail);
+        list_update_options(pragma->tail, false);
         return DIRR_OK;
 
     default:

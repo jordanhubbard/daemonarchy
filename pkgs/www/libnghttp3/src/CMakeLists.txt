@@ -25,13 +25,13 @@
 
 cmake_minimum_required(VERSION 3.20)
 # XXX using 0.1.90 instead of 0.2.0-DEV
-project(nghttp3 VERSION 1.18.0 LANGUAGES C)
+project(nghttp3 VERSION 1.20.0 LANGUAGES C)
 
 # See versioning rule:
 #  https://www.gnu.org/software/libtool/manual/html_node/Updating-version-info.html
-set(LT_CURRENT  18)
+set(LT_CURRENT  19)
 set(LT_REVISION 0)
-set(LT_AGE      9)
+set(LT_AGE      10)
 
 set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(Version)
@@ -77,6 +77,7 @@ check_include_file("unistd.h"      HAVE_UNISTD_H)
 check_include_file("sys/endian.h"  HAVE_SYS_ENDIAN_H)
 check_include_file("endian.h"      HAVE_ENDIAN_H)
 check_include_file("byteswap.h"    HAVE_BYTESWAP_H)
+check_include_file("windows.h"     HAVE_WINDOWS_H)
 
 include(CheckTypeSize)
 # Checks for typedefs, structures, and compiler characteristics.
@@ -88,6 +89,10 @@ if(SIZEOF_SSIZE_T STREQUAL "")
   set(ssize_t ptrdiff_t)
 endif()
 
+# Checks for library functions.
+include(CheckFunctionExists)
+check_function_exists(clock_gettime HAVE_CLOCK_GETTIME)
+
 # Checks for symbols.
 include(CheckSymbolExists)
 if(HAVE_ENDIAN_H)
@@ -98,6 +103,8 @@ if(NOT HAVE_DECL_BE64TOH AND HAVE_SYS_ENDIAN_H)
 endif()
 
 check_symbol_exists(bswap_64 "byteswap.h" HAVE_DECL_BSWAP_64)
+check_symbol_exists(QueryPerformanceCounter "windows.h;sysinfoapi.h" HAVE_QUERYPERFORMANCECOUNTER)
+check_symbol_exists(CLOCK_MONOTONIC "time.h" HAVE_DECL_CLOCK_MONOTONIC)
 
 if(${CMAKE_C_BYTE_ORDER} STREQUAL "BIG_ENDIAN")
   set(WORDS_BIGENDIAN 1)

@@ -1,4 +1,4 @@
-# tmux 3.8, unpacked in src/ (SOURCE.json), built by upstream's configure and make, staged under /usr.  Native replacement of the port
+# tmux 3.8b, unpacked in src/ (SOURCE.json), built by upstream's configure and make, staged under /usr.  Native replacement of the port
 # sysutils/tmux.  Port Makefile read statically: GNU_CONFIGURE, --enable-utempter (libulog in base), --sysconfdir, ncurses from base
 # (libtinfow), options default (DOCS, EXAMPLES, no UTF8PROC,
 # dynamic libevent).  Differences: --sysconfdir=/etc (no /usr/local/etc); libevent comes from //pkgs/devel/libevent, not /usr/local.
@@ -35,5 +35,5 @@ install -m 0644 example_tmux.conf "$OUT/usr/share/examples/tmux/"
     pname = "tmux",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
-    version = "3.8",
+    version = "3.8b",
 )

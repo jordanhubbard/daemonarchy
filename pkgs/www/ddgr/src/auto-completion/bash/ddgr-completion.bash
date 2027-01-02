@@ -17,6 +17,7 @@ _ddgr () {
         -C --nocolor
         --colors
         -j --ducky
+        -i --instant
         -t --time
         -w --site
         -x --expand
@@ -26,6 +27,7 @@ _ddgr () {
         --json
         --gb --gui-browser
         --np --noprompt
+        -s --spawn
         --rev --reverse
         --url-handler
         --show-browser-logs

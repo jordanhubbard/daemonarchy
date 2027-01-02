@@ -84,6 +84,7 @@
 #include "jasper/jas_tvp.h"
 #include "jasper/jas_malloc.h"
 #include "jasper/jas_debug.h"
+#include "jasper/jas_string.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -179,6 +180,25 @@ static jpc_dec_t *jpc_dec_create(jpc_dec_importopts_t *impopts,
   jas_stream_t *in);
 static void jpc_dec_destroy(jpc_dec_t *dec);
 static void jpc_dequantize(jas_matrix_t *x, jpc_fix_t absstepsize);
+/*
+Undo the ROI scaling (i.e., the scaling of the max-shift method of ROI
+coding) of the coefficients of a band.
+The matrix x holds the coefficients of the band (as produced by tier-1
+decoding), and numbps is the number of magnitude bit planes of the band.
+The parameter roishift is the ROI shift used for the band in tier-1
+decoding, and bgshift is the amount by which the ROI shift specified in
+the code stream exceeds roishift (since tier-1 decoding can only handle
+a limited number of bit planes, some of the least-significant bit planes
+of the background coefficients may not have been decoded).
+A coefficient with a magnitude of at least 2^roishift is an ROI
+coefficient, and its magnitude is shifted right by roishift.
+Every other coefficient is a background coefficient, and its magnitude
+is shifted left by bgshift, except that any bits of the result at or
+above bit position numbps are discarded (with a warning).
+A negative value of roishift is treated as zero (with a warning).
+Preconditions: bgshift is nonnegative, and roishift + numbps is at most
+JPC_PREC - 1.
+*/
 static void jpc_undo_roi(jas_matrix_t *x, int roishift, int bgshift, unsigned numbps);
 static jpc_fix_t jpc_calcabsstepsize(unsigned stepsize, unsigned numbits);
 static int jpc_dec_tiledecode(jpc_dec_t *dec, jpc_dec_tile_t *tile);
@@ -310,6 +330,7 @@ typedef enum {
 	OPT_MAXLYRS,
 	OPT_MAXPKTS,
 	OPT_MAXSAMPLES,
+	OPT_MAXTILECOMPS,
 	OPT_DEBUG
 } optid_t;
 
@@ -317,6 +338,7 @@ static const jas_taginfo_t decopts[] = {
 	{OPT_MAXLYRS, "maxlyrs"},
 	{OPT_MAXPKTS, "maxpkts"},
 	{OPT_MAXSAMPLES, "max_samples"},
+	{OPT_MAXTILECOMPS, "max_tile_comps"},
 	{OPT_DEBUG, "debug"},
 	{-1, 0}
 };
@@ -325,8 +347,11 @@ static jpc_dec_importopts_t *jpc_dec_opts_create(const char *optstr)
 {
 	jpc_dec_importopts_t *opts;
 	jas_tvparser_t *tvp;
+	intmax_t v;
+	uintmax_t uv;
 
 	opts = 0;
+	tvp = 0;
 
 	if (!(opts = jas_malloc(sizeof(jpc_dec_importopts_t)))) {
 		goto error;
@@ -336,6 +361,7 @@ static jpc_dec_importopts_t *jpc_dec_opts_create(const char *optstr)
 	opts->maxlyrs = JPC_MAXLYRS;
 	opts->maxpkts = -1;
 	opts->max_samples = jas_get_dec_default_max_samples();
+	opts->max_tile_comps = 0;
 
 	if (!(tvp = jas_tvparser_create(optstr ? optstr : ""))) {
 		goto error;
@@ -345,16 +371,49 @@ static jpc_dec_importopts_t *jpc_dec_opts_create(const char *optstr)
 		switch (jas_taginfo_nonull(jas_taginfos_lookup(decopts,
 		  jas_tvparser_gettag(tvp)))->id) {
 		case OPT_MAXLYRS:
-			opts->maxlyrs = atoi(jas_tvparser_getval(tvp));
+			if (jas_strtouintmax(jas_tvparser_getval(tvp), &uv) ||
+			  uv > UINT_MAX) {
+				jas_logerrorf("invalid %s value (%s)\n",
+				  jas_tvparser_gettag(tvp), jas_tvparser_getval(tvp));
+				goto error;
+			}
+			opts->maxlyrs = JAS_CAST(unsigned, uv);
 			break;
 		case OPT_DEBUG:
-			opts->debug = atoi(jas_tvparser_getval(tvp));
+			if (jas_strtointmax(jas_tvparser_getval(tvp), &v) ||
+			  v < INT_MIN || v > INT_MAX) {
+				jas_logerrorf("invalid %s value (%s)\n",
+				  jas_tvparser_gettag(tvp), jas_tvparser_getval(tvp));
+				goto error;
+			}
+			opts->debug = JAS_CAST(int, v);
 			break;
 		case OPT_MAXPKTS:
-			opts->maxpkts = atoi(jas_tvparser_getval(tvp));
+			if (jas_strtointmax(jas_tvparser_getval(tvp), &v) ||
+			  v < INT_MIN || v > INT_MAX) {
+				jas_logerrorf("invalid %s value (%s)\n",
+				  jas_tvparser_gettag(tvp), jas_tvparser_getval(tvp));
+				goto error;
+			}
+			opts->maxpkts = JAS_CAST(int, v);
 			break;
 		case OPT_MAXSAMPLES:
-			opts->max_samples = strtoull(jas_tvparser_getval(tvp), 0, 10);
+			if (jas_strtouintmax(jas_tvparser_getval(tvp), &uv) ||
+			  uv > SIZE_MAX) {
+				jas_logerrorf("invalid %s value (%s)\n",
+				  jas_tvparser_gettag(tvp), jas_tvparser_getval(tvp));
+				goto error;
+			}
+			opts->max_samples = JAS_CAST(size_t, uv);
+			break;
+		case OPT_MAXTILECOMPS:
+			if (jas_strtouintmax(jas_tvparser_getval(tvp), &uv) ||
+			  uv > SIZE_MAX) {
+				jas_logerrorf("invalid %s value (%s)\n",
+				  jas_tvparser_gettag(tvp), jas_tvparser_getval(tvp));
+				goto error;
+			}
+			opts->max_tile_comps = JAS_CAST(size_t, uv);
 			break;
 		default:
 			jas_logwarnf("warning: ignoring invalid option %s\n",
@@ -368,6 +427,9 @@ static jpc_dec_importopts_t *jpc_dec_opts_create(const char *optstr)
 	return opts;
 
 error:
+	if (tvp) {
+		jas_tvparser_destroy(tvp);
+	}
 	if (opts) {
 		jpc_dec_opts_destroy(opts);
 	}
@@ -693,29 +755,35 @@ static int jpc_dec_tileinit(jpc_dec_t *dec, jpc_dec_tile_t *tile)
 	jpc_dec_band_t *band;
 	jpc_dec_prc_t *prc;
 	jpc_dec_cblk_t *cblk;
+	/*
+	The variables below of type uint_fast64_t hold values that can exceed
+	2^32 - 1 (e.g., the ends of precincts, code-block groups, and code
+	blocks).
+	*/
 	uint_fast32_t tlprcxstart;
 	uint_fast32_t tlprcystart;
-	uint_fast32_t brprcxend;
-	uint_fast32_t brprcyend;
+	uint_fast64_t brprcxend;
+	uint_fast64_t brprcyend;
+	jas_safeui32_t numprcs;
 	uint_fast32_t tlcbgxstart;
 	uint_fast32_t tlcbgystart;
-	uint_fast32_t brcbgxend;
-	uint_fast32_t cbgxstart;
-	uint_fast32_t cbgystart;
-	uint_fast32_t cbgxend;
-	uint_fast32_t cbgyend;
+	uint_fast64_t brcbgxend;
+	uint_fast64_t cbgxstart;
+	uint_fast64_t cbgystart;
+	uint_fast64_t cbgxend;
+	uint_fast64_t cbgyend;
 	uint_fast32_t tlcblkxstart;
 	uint_fast32_t tlcblkystart;
-	uint_fast32_t brcblkxend;
-	uint_fast32_t brcblkyend;
-	uint_fast32_t cblkxstart;
-	uint_fast32_t cblkystart;
-	uint_fast32_t cblkxend;
-	uint_fast32_t cblkyend;
-	uint_fast32_t tmpxstart;
-	uint_fast32_t tmpystart;
-	uint_fast32_t tmpxend;
-	uint_fast32_t tmpyend;
+	uint_fast64_t brcblkxend;
+	uint_fast64_t brcblkyend;
+	uint_fast64_t cblkxstart;
+	uint_fast64_t cblkystart;
+	uint_fast64_t cblkxend;
+	uint_fast64_t cblkyend;
+	uint_fast64_t tmpxstart;
+	uint_fast64_t tmpystart;
+	uint_fast64_t tmpxend;
+	uint_fast64_t tmpyend;
 	jpc_tsfb_band_t bnds[JPC_MAXBANDS];
 	jpc_pchg_t *pchg;
 	int retval = 0;
@@ -755,10 +823,11 @@ static int jpc_dec_tileinit(jpc_dec_t *dec, jpc_dec_tile_t *tile)
 			jpc_rlvl_init(rlvl);
 #endif
 		}
-		if (!(tcomp->data = jas_seq2d_create(JPC_CEILDIV(tile->xstart,
-		  cmpt->hstep), JPC_CEILDIV(tile->ystart, cmpt->vstep),
-		  JPC_CEILDIV(tile->xend, cmpt->hstep), JPC_CEILDIV(tile->yend,
-		  cmpt->vstep)))) {
+		if (!(tcomp->data = jas_seq2d_create(
+		  jpc_ui32_ceildiv(tile->xstart, cmpt->hstep),
+		  jpc_ui32_ceildiv(tile->ystart, cmpt->vstep),
+		  jpc_ui32_ceildiv(tile->xend, cmpt->hstep),
+		  jpc_ui32_ceildiv(tile->yend, cmpt->vstep)))) {
 			retval = -1;
 			goto done;
 		}
@@ -775,29 +844,38 @@ static int jpc_dec_tileinit(jpc_dec_t *dec, jpc_dec_tile_t *tile)
 		for (rlvlno = 0, rlvl = tcomp->rlvls; rlvlno < tcomp->numrlvls;
 		  ++rlvlno, ++rlvl) {
 			rlvl->bands = 0;
-			rlvl->xstart = JPC_CEILDIVPOW2(tcomp->xstart,
+			rlvl->xstart = jpc_ui32_ceildivpow2(tcomp->xstart,
 			  tcomp->numrlvls - 1 - rlvlno);
-			rlvl->ystart = JPC_CEILDIVPOW2(tcomp->ystart,
+			rlvl->ystart = jpc_ui32_ceildivpow2(tcomp->ystart,
 			  tcomp->numrlvls - 1 - rlvlno);
-			rlvl->xend = JPC_CEILDIVPOW2(tcomp->xend,
+			rlvl->xend = jpc_ui32_ceildivpow2(tcomp->xend,
 			  tcomp->numrlvls - 1 - rlvlno);
-			rlvl->yend = JPC_CEILDIVPOW2(tcomp->yend,
+			rlvl->yend = jpc_ui32_ceildivpow2(tcomp->yend,
 			  tcomp->numrlvls - 1 - rlvlno);
 			rlvl->prcwidthexpn = ccp->prcwidthexpns[rlvlno];
 			rlvl->prcheightexpn = ccp->prcheightexpns[rlvlno];
-			tlprcxstart = JPC_FLOORDIVPOW2(rlvl->xstart,
-			  rlvl->prcwidthexpn) << rlvl->prcwidthexpn;
-			tlprcystart = JPC_FLOORDIVPOW2(rlvl->ystart,
-			  rlvl->prcheightexpn) << rlvl->prcheightexpn;
-			brprcxend = JPC_CEILDIVPOW2(rlvl->xend,
-			  rlvl->prcwidthexpn) << rlvl->prcwidthexpn;
-			brprcyend = JPC_CEILDIVPOW2(rlvl->yend,
-			  rlvl->prcheightexpn) << rlvl->prcheightexpn;
+			tlprcxstart = jpc_ui32_floortomultpow2(rlvl->xstart,
+			  rlvl->prcwidthexpn);
+			tlprcystart = jpc_ui32_floortomultpow2(rlvl->ystart,
+			  rlvl->prcheightexpn);
+			brprcxend = jpc_ui64_ceiltomultpow2(rlvl->xend,
+			  rlvl->prcwidthexpn);
+			brprcyend = jpc_ui64_ceiltomultpow2(rlvl->yend,
+			  rlvl->prcheightexpn);
 			rlvl->numhprcs = (brprcxend - tlprcxstart) >>
 			  rlvl->prcwidthexpn;
 			rlvl->numvprcs = (brprcyend - tlprcystart) >>
 			  rlvl->prcheightexpn;
-			rlvl->numprcs = rlvl->numhprcs * rlvl->numvprcs;
+			numprcs = jas_safeui32_mul(
+			  jas_safeui32_from_ulong(rlvl->numhprcs),
+			  jas_safeui32_from_ulong(rlvl->numvprcs));
+			if (!jas_safeui32_is_valid(numprcs)) {
+				jas_logerrorf("too many precincts (%u x %u)\n",
+				  rlvl->numhprcs, rlvl->numvprcs);
+				retval = -1;
+				goto done;
+			}
+			rlvl->numprcs = jas_safeui32_get_value(numprcs);
 
 			if (jas_get_debug_level() >= 10) {
 				jas_logdebugf(10,
@@ -807,14 +885,6 @@ static int jpc_dec_tileinit(jpc_dec_t *dec, jpc_dec_tile_t *tile)
 				  compno, rlvlno, rlvl->xstart, rlvl->ystart, rlvl->xend,
 				  rlvl->yend, rlvl->prcwidthexpn, rlvl->prcheightexpn,
 				  rlvl->numhprcs, rlvl->numvprcs, rlvl->numprcs);
-			}
-
-			if (rlvl->numprcs >= 64 * 1024) {
-				/* avoid out-of-memory due to
-				   malicious file; this limit is
-				   rather arbitrary; "good" files I
-				   have seen have values 1..12 */
-				return -1;
 			}
 
 			if (rlvl->xstart >= rlvl->xend || rlvl->ystart >= rlvl->yend) {
@@ -831,9 +901,9 @@ static int jpc_dec_tileinit(jpc_dec_t *dec, jpc_dec_tile_t *tile)
 				rlvl->cbgwidthexpn = rlvl->prcwidthexpn;
 				rlvl->cbgheightexpn = rlvl->prcheightexpn;
 			} else {
-				tlcbgxstart = JPC_CEILDIVPOW2(tlprcxstart, 1);
-				tlcbgystart = JPC_CEILDIVPOW2(tlprcystart, 1);
-				brcbgxend = JPC_CEILDIVPOW2(brprcxend, 1);
+				tlcbgxstart = jpc_ui32_ceildivpow2(tlprcxstart, 1);
+				tlcbgystart = jpc_ui32_ceildivpow2(tlprcystart, 1);
+				brcbgxend = jpc_ui64_ceildivpow2(brprcxend, 1);
 				if (rlvl->prcwidthexpn < 1 || rlvl->prcheightexpn < 1) {
 					/* the control block width/height offset
 					   exponent must not be negative */
@@ -877,8 +947,18 @@ static int jpc_dec_tileinit(jpc_dec_t *dec, jpc_dec_tile_t *tile)
 				  tcomp->numrlvls - 1, rlvlno, band->orient);
 				band->absstepsize = jpc_calcabsstepsize(band->stepsize,
 				  cmpt->prec + band->analgain);
-				band->numbps = ccp->numguardbits +
-				  JPC_QCX_GETEXPN(band->stepsize) - 1;
+				/*
+				The number of magnitude bit planes (i.e., the number of guard
+				bits plus the exponent of the step size minus one) is negative
+				if there are no guard bits and the exponent is zero.  This is
+				valid, and means that the band has no magnitude bit planes
+				(which, for decoding purposes, is the same as zero magnitude
+				bit planes).  The calculation must be done with signed
+				arithmetic to avoid wraparound.
+				*/
+				const int numbps = JAS_CAST(int, ccp->numguardbits) +
+				  JAS_CAST(int, JPC_QCX_GETEXPN(band->stepsize)) - 1;
+				band->numbps = (numbps < 0) ? 0 : numbps;
 				band->roishift = (ccp->roishift + band->numbps >= JPC_PREC) ?
 				  (JPC_PREC - 1 - band->numbps) : ccp->roishift;
 				band->data = 0;
@@ -931,14 +1011,14 @@ static int jpc_dec_tileinit(jpc_dec_t *dec, jpc_dec_tile_t *tile)
 					prc->yend = JAS_MIN(cbgyend, JAS_CAST(uint_fast32_t,
 					  jas_seq2d_yend(band->data)));
 					if (prc->xend > prc->xstart && prc->yend > prc->ystart) {
-						tlcblkxstart = JPC_FLOORDIVPOW2(prc->xstart,
-						  rlvl->cblkwidthexpn) << rlvl->cblkwidthexpn;
-						tlcblkystart = JPC_FLOORDIVPOW2(prc->ystart,
-						  rlvl->cblkheightexpn) << rlvl->cblkheightexpn;
-						brcblkxend = JPC_CEILDIVPOW2(prc->xend,
-						  rlvl->cblkwidthexpn) << rlvl->cblkwidthexpn;
-						brcblkyend = JPC_CEILDIVPOW2(prc->yend,
-						  rlvl->cblkheightexpn) << rlvl->cblkheightexpn;
+						tlcblkxstart = jpc_ui32_floortomultpow2(prc->xstart,
+						  rlvl->cblkwidthexpn);
+						tlcblkystart = jpc_ui32_floortomultpow2(prc->ystart,
+						  rlvl->cblkheightexpn);
+						brcblkxend = jpc_ui64_ceiltomultpow2(prc->xend,
+						  rlvl->cblkwidthexpn);
+						brcblkyend = jpc_ui64_ceiltomultpow2(prc->yend,
+						  rlvl->cblkheightexpn);
 						prc->numhcblks = (brcblkxend - tlcblkxstart) >>
 						  rlvl->cblkwidthexpn;
 						prc->numvcblks = (brcblkyend - tlcblkystart) >>
@@ -1203,7 +1283,10 @@ static int jpc_dec_tiledecode(jpc_dec_t *dec, jpc_dec_tile_t *tile)
 	/* Apply an inverse wavelet transform if necessary. */
 	for (compno = 0, tcomp = tile->tcomps; compno < dec->numcomps;
 	  ++compno, ++tcomp) {
-		jpc_tsfb_synthesize(tcomp->tsfb, tcomp->data);
+		if (jpc_tsfb_synthesize(tcomp->tsfb, tcomp->data)) {
+			jas_logerrorf("error: inverse wavelet transform failed\n");
+			return -1;
+		}
 	}
 
 
@@ -1297,8 +1380,8 @@ static int jpc_dec_tiledecode(jpc_dec_t *dec, jpc_dec_tile_t *tile)
 	for (compno = 0, tcomp = tile->tcomps, cmpt = dec->cmpts; compno <
 	  dec->numcomps; ++compno, ++tcomp, ++cmpt) {
 		if (jas_image_writecmpt(dec->image, compno, tcomp->xstart -
-		  JPC_CEILDIV(dec->xstart, cmpt->hstep), tcomp->ystart -
-		  JPC_CEILDIV(dec->ystart, cmpt->vstep), jas_matrix_numcols(
+		  jpc_ui32_ceildiv(dec->xstart, cmpt->hstep), tcomp->ystart -
+		  jpc_ui32_ceildiv(dec->ystart, cmpt->vstep), jas_matrix_numcols(
 		  tcomp->data), jas_matrix_numrows(tcomp->data), tcomp->data)) {
 			jas_logerrorf("write component failed\n");
 			return -1;
@@ -1346,20 +1429,6 @@ static int jpc_dec_process_siz(jpc_dec_t *dec, jpc_ms_t *ms)
 	size_t num_samples;
 	size_t num_samples_delta;
 
-	size_t total_samples;
-	if (!jas_safe_size_mul(siz->width, siz->height, &total_samples) ||
-	    (dec->max_samples > 0 && total_samples > dec->max_samples)) {
-		jas_logerrorf("image too large\n");
-		return -1;
-	}
-
-	size_t tile_samples;
-	if (!jas_safe_size_mul(siz->tilewidth, siz->tileheight, &tile_samples) ||
-	    (dec->max_samples > 0 && tile_samples > dec->max_samples)) {
-		jas_logerrorf("tile too large\n");
-		return -1;
-	}
-
 	dec->xstart = siz->xoff;
 	dec->ystart = siz->yoff;
 	dec->xend = siz->width;
@@ -1369,6 +1438,18 @@ static int jpc_dec_process_siz(jpc_dec_t *dec, jpc_ms_t *ms)
 	dec->tilexoff = siz->tilexoff;
 	dec->tileyoff = siz->tileyoff;
 	dec->numcomps = siz->numcomps;
+
+#if defined(JAS_ENABLE_32BIT)
+	/*
+	In this configuration, sample coordinates are stored in only 32 bits
+	(as jas_matind_t), so they must be less than 2^31 - 1.
+	*/
+	if (siz->width >= INT_LEAST32_MAX || siz->height >= INT_LEAST32_MAX) {
+		jas_logerrorf(
+		  "image coordinates too large for this configuration\n");
+		return -1;
+	}
+#endif
 
 	if (!(dec->cp = jpc_dec_cp_create(dec->numcomps))) {
 		return -1;
@@ -1386,10 +1467,10 @@ static int jpc_dec_process_siz(jpc_dec_t *dec, jpc_ms_t *ms)
 		cmpt->sgnd = siz->comps[compno].sgnd;
 		cmpt->hstep = siz->comps[compno].hsamp;
 		cmpt->vstep = siz->comps[compno].vsamp;
-		cmpt->width = JPC_CEILDIV(dec->xend, cmpt->hstep) -
-		  JPC_CEILDIV(dec->xstart, cmpt->hstep);
-		cmpt->height = JPC_CEILDIV(dec->yend, cmpt->vstep) -
-		  JPC_CEILDIV(dec->ystart, cmpt->vstep);
+		cmpt->width = jpc_ui32_ceildiv(dec->xend, cmpt->hstep) -
+		  jpc_ui32_ceildiv(dec->xstart, cmpt->hstep);
+		cmpt->height = jpc_ui32_ceildiv(dec->yend, cmpt->vstep) -
+		  jpc_ui32_ceildiv(dec->ystart, cmpt->vstep);
 		cmpt->hsubstep = 0;
 		cmpt->vsubstep = 0;
 
@@ -1415,25 +1496,24 @@ static int jpc_dec_process_siz(jpc_dec_t *dec, jpc_ms_t *ms)
 
 	dec->image = 0;
 
-	dec->numhtiles = JPC_CEILDIV(dec->xend - dec->tilexoff, dec->tilewidth);
-	dec->numvtiles = JPC_CEILDIV(dec->yend - dec->tileyoff, dec->tileheight);
+	dec->numhtiles = jpc_ui32_ceildiv(dec->xend - dec->tilexoff,
+	  dec->tilewidth);
+	dec->numvtiles = jpc_ui32_ceildiv(dec->yend - dec->tileyoff,
+	  dec->tileheight);
 	if (!jas_safe_size_mul(dec->numhtiles, dec->numvtiles, &size) ||
 	  size > INT_MAX) {
 		return -1;
 	}
-	if (dec->max_samples > 0 && size > dec->max_samples / 16 / 16) {
-		/* avoid Denial of Service by a malicious input file
-		   with millions of tiny tiles; if max_samples is
-		   configured, then assume the tiles are at least
-		   16x16, and don't allow more than this number of
-		   tiles */
-		return -1;
-	}
-	if (dec->max_samples > 0 && size > dec->max_samples / dec->numcomps / 16) {
-		/* another DoS check: since each tile allocates an
-		   array of components, this check attempts to catch
-		   excessive tile*component numbers */
-		return -1;
+	if (dec->max_tile_comps > 0) {
+		/* Every tile contains every component. */
+		size_t num_tile_comps;
+		if (!jas_safe_size_mul(size, dec->numcomps, &num_tile_comps) ||
+		  num_tile_comps > dec->max_tile_comps) {
+			jas_logerrorf("number of tiles (%zu) times number of "
+			  "components (%u) exceeds max_tile_comps (%zu)\n", size,
+			  dec->numcomps, dec->max_tile_comps);
+			return -1;
+		}
 	}
 	dec->numtiles = size;
 	JAS_LOGDEBUGF(10, "numtiles = %d; numhtiles = %d; numvtiles = %d;\n",
@@ -1481,10 +1561,10 @@ static int jpc_dec_process_siz(jpc_dec_t *dec, jpc_ms_t *ms)
 			tcomp->rlvls = 0;
 			tcomp->numrlvls = 0;
 			tcomp->data = 0;
-			tcomp->xstart = JPC_CEILDIV(tile->xstart, cmpt->hstep);
-			tcomp->ystart = JPC_CEILDIV(tile->ystart, cmpt->vstep);
-			tcomp->xend = JPC_CEILDIV(tile->xend, cmpt->hstep);
-			tcomp->yend = JPC_CEILDIV(tile->yend, cmpt->vstep);
+			tcomp->xstart = jpc_ui32_ceildiv(tile->xstart, cmpt->hstep);
+			tcomp->ystart = jpc_ui32_ceildiv(tile->ystart, cmpt->vstep);
+			tcomp->xend = jpc_ui32_ceildiv(tile->xend, cmpt->hstep);
+			tcomp->yend = jpc_ui32_ceildiv(tile->yend, cmpt->vstep);
 			tcomp->tsfb = 0;
 		}
 	}
@@ -2069,11 +2149,12 @@ static void jpc_dequantize(jas_matrix_t *x, jpc_fix_t absstepsize)
 
 static void jpc_undo_roi(jas_matrix_t *x, int roishift, int bgshift, unsigned numbps)
 {
-	int thresh;
 	jpc_fix_t val;
 	jpc_fix_t mag;
 	bool warn;
-	uint_fast32_t mask;
+
+	assert(bgshift >= 0);
+	assert(roishift + JAS_CAST(int, numbps) <= JPC_PREC - 1);
 
 	if (roishift < 0) {
 		/* We could instead return an error here. */
@@ -2085,7 +2166,21 @@ static void jpc_undo_roi(jas_matrix_t *x, int roishift, int bgshift, unsigned nu
 	if (roishift == 0 && bgshift == 0) {
 		return;
 	}
-	thresh = 1 << roishift;
+
+	/*
+	Only the keepbits least-significant bits of the magnitude of a
+	background coefficient can survive the shift by bgshift (since any
+	bits of the result at or above bit position numbps are discarded).
+	The magnitude of a background coefficient is less than 2^roishift.
+	So, bits need to be discarded before the shift only if keepbits is
+	less than roishift (in which case keepmask can be computed without
+	overflow).
+	*/
+	const unsigned keepbits = (JAS_CAST(unsigned, bgshift) < numbps) ?
+	  (numbps - JAS_CAST(unsigned, bgshift)) : 0;
+	const bool clip = keepbits < JAS_CAST(unsigned, roishift);
+	const jpc_fix_t keepmask = clip ?
+	  ((JAS_CAST(jpc_fix_t, 1) << keepbits) - 1) : 0;
 
 	warn = false;
 
@@ -2096,25 +2191,32 @@ static void jpc_undo_roi(jas_matrix_t *x, int roishift, int bgshift, unsigned nu
 		for (jas_matind_t j = 0; j < width; ++j, ++p) {
 			val = *p;
 			mag = JAS_ABS(val);
-			if (mag >= thresh) {
+			if (mag >> roishift) {
 				/* We are dealing with ROI data. */
 				mag >>= roishift;
 				val = (val < 0) ? (-mag) : mag;
 				*p = val;
 			} else {
 				/* We are dealing with non-ROI (i.e., background) data. */
-				mag <<= bgshift;
-				mask = (JAS_CAST(uint_fast32_t, 1) << numbps) - 1;
 				/* Perform a basic sanity check on the sample value. */
 				/* Some implementations write garbage in the unused
 				  most-significant bit planes introduced by ROI shifting.
 				  Here we ensure that any such bits are masked off. */
-				if (mag & (~mask)) {
+				if (clip && (mag >> keepbits)) {
 					if (!warn) {
 						jas_logwarnf("warning: possibly corrupt code stream\n");
 						warn = true;
 					}
-					mag &= mask;
+					mag &= keepmask;
+				}
+				/*
+				If the magnitude is nonzero, keepbits is at least one and
+				roishift is at least one.  So, bgshift is less than numbps,
+				numbps is at most JPC_PREC - 2, and the result of the shift
+				is less than 2^numbps (i.e., the shift cannot overflow).
+				*/
+				if (mag) {
+					mag <<= bgshift;
 				}
 				val = (val < 0) ? (-mag) : mag;
 				*p = val;
@@ -2158,6 +2260,7 @@ static jpc_dec_t *jpc_dec_create(jpc_dec_importopts_t *impopts, jas_stream_t *in
 	dec->ppmstab = 0;
 	dec->curtileendoff = 0;
 	dec->max_samples = impopts->max_samples;
+	dec->max_tile_comps = impopts->max_tile_comps;
 
 	if (jas_get_debug_level() >= 1) {
 		jas_logdebugf(1, "debug %d\n", jas_get_debug_level());
@@ -2549,6 +2652,14 @@ static jpc_streamlist_t *jpc_ppmstabtostreams(jpc_ppxstab_t *tab)
 				ent = tab->ents[entno];
 				dataptr = ent->data;
 				datacnt = ent->len;
+				/*
+				The PPM marker segment parser rejects any segment with
+				fewer than four bytes of data, so an entry can never be
+				empty here.  (If it could, the data pointer would be null,
+				and applying even a zero offset to a null pointer has
+				undefined behavior.)
+				*/
+				assert(datacnt > 0);
 			}
 			const size_t n = JAS_MIN(tpcnt, datacnt);
 			if (jas_stream_write(stream, dataptr, n) != n) {

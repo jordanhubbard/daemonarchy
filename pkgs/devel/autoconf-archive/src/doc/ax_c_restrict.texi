@@ -1,6 +1,12 @@
 @node ax_c_restrict
 @unnumberedsec ax_c_restrict
 
+@majorheading Obsolete Macro
+
+This macro does not actually test restrict support: depending on the
+compiler, it always succeeds or always fails. Use Autoconf's
+AC_C_RESTRICT instead.
+
 @majorheading Synopsis
 
 @smallexample
@@ -15,6 +21,16 @@ do no harm. As of 2019 gcc since 5.0 and clang since 6.0 (June 2017) are
 known to be broken and not yet fixed. See
 https://github.com/rust-lang/rust/issues/54878 with the links to the gcc
 and clang tickets.
+
+@majorheading Bugs
+
+The test supplies complete function definitions, including main, as the
+body argument of AC_LANG_PROGRAM, so they are nested inside another
+main. Compilers without nested functions, such as Clang, and GCC with
+-pedantic-errors reject this, so restrict is always defined away. GNU C
+accepts the nested functions, but the outer main never calls them and
+returns 0, so the check always succeeds without testing restrict.
+[Rating: broken]
 
 @majorheading Source Code
 

@@ -18,6 +18,18 @@ the llvm-libs argument that is passed on to llvm-config i.e.:
 
 llvm-config will also include any libraries that are depended upon.
 
+@majorheading Bugs
+
+(1) --without-llvm sets want_llvm=no but then falls through to an
+unconditional failure check. Disabling LLVM therefore aborts configure
+rather than skipping the dependency. [Rating: major]
+
+(2) Private shell variables such as CPPFLAGS_SAVED, LDFLAGS_SAVED, and
+succeeded lack an ax_ prefix. They share configure's shell namespace
+with callers and other macros, so they may collide with variables of the
+same name. These variables should use macro-specific ax_ names. [Rating:
+minor]
+
 @majorheading Source Code
 
 Download the

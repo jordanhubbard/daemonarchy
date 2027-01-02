@@ -1,7 +1,7 @@
 /*
  * AES de/encryption context functions
  *
- * Copyright (C) 2011-2025, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2011-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -133,6 +133,18 @@ int libcaes_crypt_cbc(
 
 LIBCAES_EXTERN \
 int libcaes_crypt_ccm(
+     libcaes_context_t *context,
+     int mode,
+     const uint8_t *nonce,
+     size_t nonce_size,
+     const uint8_t *input_data,
+     size_t input_data_size,
+     uint8_t *output_data,
+     size_t output_data_size,
+     libcerror_error_t **error );
+
+LIBCAES_EXTERN \
+int libcaes_crypt_ccm_ctr_only(
      libcaes_context_t *context,
      int mode,
      const uint8_t *nonce,

@@ -109,6 +109,35 @@ func TestH1H1MultipleRequestCL(t *testing.T) {
 	}
 }
 
+// TestH1H1MultipleHost tests that server rejects request which
+// contains multiple Host header fields.
+func TestH1H1MultipleHost(t *testing.T) {
+	opts := options{
+		handler: func(http.ResponseWriter, *http.Request) {
+			t.Errorf("server should not forward bad request")
+		},
+	}
+
+	st := newServerTester(t, opts)
+	defer st.Close()
+
+	if _, err := io.WriteString(st.conn, fmt.Sprintf("GET / HTTP/1.1\r\nHost: %v\r\nHost: %v\r\nTest-Case: TestH1H1MultipleHost\r\n\r\n",
+		st.authority, st.authority)); err != nil {
+		t.Fatalf("Error io.WriteString() = %v", err)
+	}
+
+	resp, err := http.ReadResponse(bufio.NewReader(st.conn), nil)
+	if err != nil {
+		t.Fatalf("Error http.ReadResponse() = %v", err)
+	}
+
+	defer resp.Body.Close()
+
+	if got, want := resp.StatusCode, http.StatusBadRequest; got != want {
+		t.Errorf("status: %v; want %v", got, want)
+	}
+}
+
 // // TestH1H1ConnectFailure tests that server handles the situation that
 // // connection attempt to HTTP/1 backend failed.
 // func TestH1H1ConnectFailure(t *testing.T) {
@@ -318,6 +347,34 @@ func TestH1H1BadAuthority(t *testing.T) {
 	}
 }
 
+// TestH1H1CONNECTMethodBadAuthority tests that server rejects CONNECT
+// request including bad characters in request-target.
+func TestH1H1CONNECTMethodBadAuthority(t *testing.T) {
+	opts := options{
+		handler: func(http.ResponseWriter, *http.Request) {
+			t.Errorf("server should not forward this request")
+		},
+	}
+
+	st := newServerTester(t, opts)
+	defer st.Close()
+
+	if _, err := io.WriteString(st.conn, "CONNECT 127.0.0.1:443/\",for=1.2.3.4 HTTP/1.1\r\nTest-Case: TestH1H1CONNECTMethodBadAuthority\r\nHost: 127.0.0.1:443\r\n\r\n"); err != nil {
+		t.Fatalf("Error io.WriteString() = %v", err)
+	}
+
+	resp, err := http.ReadResponse(bufio.NewReader(st.conn), nil)
+	if err != nil {
+		t.Fatalf("Error http.ReadResponse() = %v", err)
+	}
+
+	defer resp.Body.Close()
+
+	if got, want := resp.StatusCode, http.StatusBadRequest; got != want {
+		t.Errorf("status: %v; want %v", got, want)
+	}
+}
+
 // TestH1H1BadScheme tests that server rejects request including
 // bad characters in scheme component of requset URI.
 func TestH1H1BadScheme(t *testing.T) {
@@ -408,6 +465,34 @@ func TestH1H1HTTP10NoHostRewrite(t *testing.T) {
 
 	if got, want := resp.Header.Get("request-host"), st.backendHost; got != want {
 		t.Errorf("request-host: %v; want %v", got, want)
+	}
+}
+
+// TestH1H1HTTP10MultipleHost tests that server rejects HTTP/1.0
+// request with multiple Host header fields
+func TestH1H1HTTP10MultipleHost(t *testing.T) {
+	opts := options{
+		handler: func(w http.ResponseWriter, r *http.Request) {
+			t.Errorf("server should not forward bad request")
+		},
+	}
+
+	st := newServerTester(t, opts)
+	defer st.Close()
+
+	if _, err := io.WriteString(st.conn, fmt.Sprintf("GET / HTTP/1.0\r\nHost: %v\r\nHost: %v\r\nTest-Case: TestH1H1HTTP10MultipleHost\r\n\r\n", st.authority, st.authority)); err != nil {
+		t.Fatalf("Error io.WriteString() = %v", err)
+	}
+
+	resp, err := http.ReadResponse(bufio.NewReader(st.conn), nil)
+	if err != nil {
+		t.Fatalf("Error http.ReadResponse() = %v", err)
+	}
+
+	defer resp.Body.Close()
+
+	if got, want := resp.StatusCode, http.StatusBadRequest; got != want {
+		t.Errorf("status: %v; want %v", got, want)
 	}
 }
 
@@ -1078,6 +1163,56 @@ func TestH1H1CONNECTMethodDiscardBuffer(t *testing.T) {
 
 	if got, want := resp.StatusCode, http.StatusMethodNotAllowed; got != want {
 		t.Errorf("status: %v; want %v", got, want)
+	}
+}
+
+// TestH1H1UpgradeReject rejects unsupported protocols and non-GET WebSocket
+// upgrades without forwarding the request.
+func TestH1H1UpgradeReject(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		method  string
+		upgrade string
+	}{
+		{
+			name:    "UnknownProtocolGET",
+			method:  "GET",
+			upgrade: "foo",
+		},
+		{
+			name:    "UnknownProtocolPOST",
+			method:  "POST",
+			upgrade: "foo",
+		},
+		{
+			name:    "WebSocketPOST",
+			method:  "POST",
+			upgrade: "websocket",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			st := newServerTester(t, options{
+				handler: func(w http.ResponseWriter, r *http.Request) {
+					t.Errorf("request should not be forwarded")
+					w.WriteHeader(http.StatusInternalServerError)
+				},
+			})
+			defer st.Close()
+
+			if _, err := fmt.Fprintf(st.conn, "%s / HTTP/1.1\r\nTest-Case: TestH1H1UpgradeReject\r\nHost: 127.0.0.1:443\r\nUpgrade: %s\r\nConnection: upgrade\r\n\r\n", tc.method, tc.upgrade); err != nil {
+				t.Fatalf("Error fmt.Fprintf() = %v", err)
+			}
+
+			resp, err := http.ReadResponse(bufio.NewReader(st.conn), nil)
+			if err != nil {
+				t.Fatalf("Error http.ReadResponse() = %v", err)
+			}
+			defer resp.Body.Close()
+
+			if got, want := resp.StatusCode, http.StatusBadRequest; got != want {
+				t.Errorf("status: %v; want %v", got, want)
+			}
+		})
 	}
 }
 

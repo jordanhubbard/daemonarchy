@@ -1,6 +1,6 @@
 /*
  *
- * Copyright (C) 2019-2025 Intel Corporation
+ * Copyright (C) 2019-2026 Intel Corporation
  *
  * SPDX-License-Identifier: MIT
  *
@@ -129,6 +129,9 @@ namespace loader
         result = ZE_RESULT_SUCCESS;
         // Optional DDI Table, ignore failure if a driver implements the ddi table, but returns an error.
         zesGetInfoLogProcAddrTableFromDriver(driver);
+        result = ZE_RESULT_SUCCESS;
+        // Optional DDI Table, ignore failure if a driver implements the ddi table, but returns an error.
+        zesGetInfoLogDecoderContextProcAddrTableFromDriver(driver);
         result = ZE_RESULT_SUCCESS;
         // Optional DDI Table, ignore failure if a driver implements the ddi table, but returns an error.
         zesGetInfoLogInstanceProcAddrTableFromDriver(driver);
@@ -270,13 +273,38 @@ namespace loader
         auto dditable = reinterpret_cast<zes_driver_object_t*>( hDriver )->dditable;
         auto pfnGetProperties = dditable->zes.Driver.pfnGetProperties;
         if( nullptr == pfnGetProperties )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDriver = reinterpret_cast<zes_driver_object_t*>( hDriver )->handle;
 
         // forward to device-driver
         result = pfnGetProperties( hDriver, pDriverProperties );
+
+        return result;
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesDriverGetApiVersion
+    __zedlllocal ze_result_t ZE_APICALL
+    zesDriverGetApiVersion(
+        zes_driver_handle_t hDriver,                    ///< [in] handle of the sysman driver instance
+        zes_api_version_t* pVersion                     ///< [out] api version
+        )
+    {
+        ze_result_t result = ZE_RESULT_SUCCESS;
+        
+        // extract driver's function pointer table
+        auto dditable = reinterpret_cast<zes_driver_object_t*>( hDriver )->dditable;
+        auto pfnGetApiVersion = dditable->zes.Driver.pfnGetApiVersion;
+        if( nullptr == pfnGetApiVersion )
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
+
+        // convert loader handle to driver handle
+        hDriver = reinterpret_cast<zes_driver_object_t*>( hDriver )->handle;
+
+        // forward to device-driver
+        result = pfnGetApiVersion( hDriver, pVersion );
 
         return result;
     }
@@ -304,7 +332,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_driver_object_t*>( hDriver )->dditable;
         auto pfnGetExtensionProperties = dditable->zes.Driver.pfnGetExtensionProperties;
         if( nullptr == pfnGetExtensionProperties )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDriver = reinterpret_cast<zes_driver_object_t*>( hDriver )->handle;
@@ -330,7 +358,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_driver_object_t*>( hDriver )->dditable;
         auto pfnGetExtensionFunctionAddress = dditable->zes.Driver.pfnGetExtensionFunctionAddress;
         if( nullptr == pfnGetExtensionFunctionAddress )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDriver = reinterpret_cast<zes_driver_object_t*>( hDriver )->handle;
@@ -363,7 +391,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_driver_object_t*>( hDriver )->dditable;
         auto pfnGet = dditable->zes.Device.pfnGet;
         if( nullptr == pfnGet )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDriver = reinterpret_cast<zes_driver_object_t*>( hDriver )->handle;
@@ -403,7 +431,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnGetProperties = dditable->zes.Device.pfnGetProperties;
         if( nullptr == pfnGetProperties )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -428,7 +456,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnGetState = dditable->zes.Device.pfnGetState;
         if( nullptr == pfnGetState )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -454,7 +482,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnReset = dditable->zes.Device.pfnReset;
         if( nullptr == pfnReset )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -479,7 +507,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnResetExt = dditable->zes.Device.pfnResetExt;
         if( nullptr == pfnResetExt )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -513,7 +541,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnProcessesGetState = dditable->zes.Device.pfnProcessesGetState;
         if( nullptr == pfnProcessesGetState )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -538,7 +566,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnPciGetProperties = dditable->zes.Device.pfnPciGetProperties;
         if( nullptr == pfnPciGetProperties )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -563,7 +591,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnPciGetState = dditable->zes.Device.pfnPciGetState;
         if( nullptr == pfnPciGetState )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -596,7 +624,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnPciGetBars = dditable->zes.Device.pfnPciGetBars;
         if( nullptr == pfnPciGetBars )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -621,7 +649,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnPciGetStats = dditable->zes.Device.pfnPciGetStats;
         if( nullptr == pfnPciGetStats )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -645,7 +673,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnSetOverclockWaiver = dditable->zes.Device.pfnSetOverclockWaiver;
         if( nullptr == pfnSetOverclockWaiver )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -672,7 +700,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnGetOverclockDomains = dditable->zes.Device.pfnGetOverclockDomains;
         if( nullptr == pfnGetOverclockDomains )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -700,7 +728,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnGetOverclockControls = dditable->zes.Device.pfnGetOverclockControls;
         if( nullptr == pfnGetOverclockControls )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -726,7 +754,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnResetOverclockSettings = dditable->zes.Device.pfnResetOverclockSettings;
         if( nullptr == pfnResetOverclockSettings )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -756,7 +784,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnReadOverclockState = dditable->zes.Device.pfnReadOverclockState;
         if( nullptr == pfnReadOverclockState )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -791,7 +819,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnEnumOverclockDomains = dditable->zes.Device.pfnEnumOverclockDomains;
         if( nullptr == pfnEnumOverclockDomains )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -831,7 +859,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_overclock_object_t*>( hDomainHandle )->dditable;
         auto pfnGetDomainProperties = dditable->zes.Overclock.pfnGetDomainProperties;
         if( nullptr == pfnGetDomainProperties )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDomainHandle = reinterpret_cast<zes_overclock_object_t*>( hDomainHandle )->handle;
@@ -856,7 +884,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_overclock_object_t*>( hDomainHandle )->dditable;
         auto pfnGetDomainVFProperties = dditable->zes.Overclock.pfnGetDomainVFProperties;
         if( nullptr == pfnGetDomainVFProperties )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDomainHandle = reinterpret_cast<zes_overclock_object_t*>( hDomainHandle )->handle;
@@ -882,7 +910,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_overclock_object_t*>( hDomainHandle )->dditable;
         auto pfnGetDomainControlProperties = dditable->zes.Overclock.pfnGetDomainControlProperties;
         if( nullptr == pfnGetDomainControlProperties )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDomainHandle = reinterpret_cast<zes_overclock_object_t*>( hDomainHandle )->handle;
@@ -908,7 +936,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_overclock_object_t*>( hDomainHandle )->dditable;
         auto pfnGetControlCurrentValue = dditable->zes.Overclock.pfnGetControlCurrentValue;
         if( nullptr == pfnGetControlCurrentValue )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDomainHandle = reinterpret_cast<zes_overclock_object_t*>( hDomainHandle )->handle;
@@ -935,7 +963,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_overclock_object_t*>( hDomainHandle )->dditable;
         auto pfnGetControlPendingValue = dditable->zes.Overclock.pfnGetControlPendingValue;
         if( nullptr == pfnGetControlPendingValue )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDomainHandle = reinterpret_cast<zes_overclock_object_t*>( hDomainHandle )->handle;
@@ -963,7 +991,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_overclock_object_t*>( hDomainHandle )->dditable;
         auto pfnSetControlUserValue = dditable->zes.Overclock.pfnSetControlUserValue;
         if( nullptr == pfnSetControlUserValue )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDomainHandle = reinterpret_cast<zes_overclock_object_t*>( hDomainHandle )->handle;
@@ -990,7 +1018,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_overclock_object_t*>( hDomainHandle )->dditable;
         auto pfnGetControlState = dditable->zes.Overclock.pfnGetControlState;
         if( nullptr == pfnGetControlState )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDomainHandle = reinterpret_cast<zes_overclock_object_t*>( hDomainHandle )->handle;
@@ -1019,7 +1047,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_overclock_object_t*>( hDomainHandle )->dditable;
         auto pfnGetVFPointValues = dditable->zes.Overclock.pfnGetVFPointValues;
         if( nullptr == pfnGetVFPointValues )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDomainHandle = reinterpret_cast<zes_overclock_object_t*>( hDomainHandle )->handle;
@@ -1047,7 +1075,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_overclock_object_t*>( hDomainHandle )->dditable;
         auto pfnSetVFPointValues = dditable->zes.Overclock.pfnSetVFPointValues;
         if( nullptr == pfnSetVFPointValues )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDomainHandle = reinterpret_cast<zes_overclock_object_t*>( hDomainHandle )->handle;
@@ -1082,7 +1110,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnEnumDiagnosticTestSuites = dditable->zes.Device.pfnEnumDiagnosticTestSuites;
         if( nullptr == pfnEnumDiagnosticTestSuites )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -1123,7 +1151,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_diag_object_t*>( hDiagnostics )->dditable;
         auto pfnGetProperties = dditable->zes.Diagnostics.pfnGetProperties;
         if( nullptr == pfnGetProperties )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDiagnostics = reinterpret_cast<zes_diag_object_t*>( hDiagnostics )->handle;
@@ -1156,7 +1184,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_diag_object_t*>( hDiagnostics )->dditable;
         auto pfnGetTests = dditable->zes.Diagnostics.pfnGetTests;
         if( nullptr == pfnGetTests )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDiagnostics = reinterpret_cast<zes_diag_object_t*>( hDiagnostics )->handle;
@@ -1185,7 +1213,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_diag_object_t*>( hDiagnostics )->dditable;
         auto pfnRunTests = dditable->zes.Diagnostics.pfnRunTests;
         if( nullptr == pfnRunTests )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDiagnostics = reinterpret_cast<zes_diag_object_t*>( hDiagnostics )->handle;
@@ -1210,7 +1238,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnEccAvailable = dditable->zes.Device.pfnEccAvailable;
         if( nullptr == pfnEccAvailable )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -1235,7 +1263,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnEccConfigurable = dditable->zes.Device.pfnEccConfigurable;
         if( nullptr == pfnEccConfigurable )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -1260,7 +1288,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnGetEccState = dditable->zes.Device.pfnGetEccState;
         if( nullptr == pfnGetEccState )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -1286,7 +1314,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnSetEccState = dditable->zes.Device.pfnSetEccState;
         if( nullptr == pfnSetEccState )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -1321,7 +1349,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnEnumEngineGroups = dditable->zes.Device.pfnEnumEngineGroups;
         if( nullptr == pfnEnumEngineGroups )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -1361,7 +1389,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_engine_object_t*>( hEngine )->dditable;
         auto pfnGetProperties = dditable->zes.Engine.pfnGetProperties;
         if( nullptr == pfnGetProperties )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hEngine = reinterpret_cast<zes_engine_object_t*>( hEngine )->handle;
@@ -1387,7 +1415,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_engine_object_t*>( hEngine )->dditable;
         auto pfnGetActivity = dditable->zes.Engine.pfnGetActivity;
         if( nullptr == pfnGetActivity )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hEngine = reinterpret_cast<zes_engine_object_t*>( hEngine )->handle;
@@ -1412,7 +1440,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnEventRegister = dditable->zes.Device.pfnEventRegister;
         if( nullptr == pfnEventRegister )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -1453,7 +1481,7 @@ namespace loader
         auto dditable = reinterpret_cast<ze_driver_object_t*>( hDriver )->dditable;
         auto pfnEventListen = dditable->zes.Driver.pfnEventListen;
         if( nullptr == pfnEventListen )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDriver = reinterpret_cast<ze_driver_object_t*>( hDriver )->handle;
@@ -1500,7 +1528,7 @@ namespace loader
         auto dditable = reinterpret_cast<ze_driver_object_t*>( hDriver )->dditable;
         auto pfnEventListenEx = dditable->zes.Driver.pfnEventListenEx;
         if( nullptr == pfnEventListenEx )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDriver = reinterpret_cast<ze_driver_object_t*>( hDriver )->handle;
@@ -1533,7 +1561,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_driver_object_t*>( hDriver )->dditable;
         auto pfnEventRegisterExt = dditable->zes.Driver.pfnEventRegisterExt;
         if( nullptr == pfnEventRegisterExt )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDriver = reinterpret_cast<zes_driver_object_t*>( hDriver )->handle;
@@ -1577,7 +1605,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_driver_object_t*>( hDriver )->dditable;
         auto pfnEventListenExt = dditable->zes.Driver.pfnEventListenExt;
         if( nullptr == pfnEventListenExt )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDriver = reinterpret_cast<zes_driver_object_t*>( hDriver )->handle;
@@ -1618,7 +1646,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnEnumFabricPorts = dditable->zes.Device.pfnEnumFabricPorts;
         if( nullptr == pfnEnumFabricPorts )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -1658,7 +1686,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_fabric_port_object_t*>( hPort )->dditable;
         auto pfnGetProperties = dditable->zes.FabricPort.pfnGetProperties;
         if( nullptr == pfnGetProperties )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hPort = reinterpret_cast<zes_fabric_port_object_t*>( hPort )->handle;
@@ -1684,7 +1712,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_fabric_port_object_t*>( hPort )->dditable;
         auto pfnGetLinkType = dditable->zes.FabricPort.pfnGetLinkType;
         if( nullptr == pfnGetLinkType )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hPort = reinterpret_cast<zes_fabric_port_object_t*>( hPort )->handle;
@@ -1709,7 +1737,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_fabric_port_object_t*>( hPort )->dditable;
         auto pfnGetConfig = dditable->zes.FabricPort.pfnGetConfig;
         if( nullptr == pfnGetConfig )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hPort = reinterpret_cast<zes_fabric_port_object_t*>( hPort )->handle;
@@ -1734,7 +1762,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_fabric_port_object_t*>( hPort )->dditable;
         auto pfnSetConfig = dditable->zes.FabricPort.pfnSetConfig;
         if( nullptr == pfnSetConfig )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hPort = reinterpret_cast<zes_fabric_port_object_t*>( hPort )->handle;
@@ -1759,7 +1787,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_fabric_port_object_t*>( hPort )->dditable;
         auto pfnGetState = dditable->zes.FabricPort.pfnGetState;
         if( nullptr == pfnGetState )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hPort = reinterpret_cast<zes_fabric_port_object_t*>( hPort )->handle;
@@ -1784,7 +1812,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_fabric_port_object_t*>( hPort )->dditable;
         auto pfnGetThroughput = dditable->zes.FabricPort.pfnGetThroughput;
         if( nullptr == pfnGetThroughput )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hPort = reinterpret_cast<zes_fabric_port_object_t*>( hPort )->handle;
@@ -1809,7 +1837,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_fabric_port_object_t*>( hPort )->dditable;
         auto pfnGetFabricErrorCounters = dditable->zes.FabricPort.pfnGetFabricErrorCounters;
         if( nullptr == pfnGetFabricErrorCounters )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hPort = reinterpret_cast<zes_fabric_port_object_t*>( hPort )->handle;
@@ -1838,7 +1866,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnGetMultiPortThroughput = dditable->zes.FabricPort.pfnGetMultiPortThroughput;
         if( nullptr == pfnGetMultiPortThroughput )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -1879,7 +1907,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnEnumFans = dditable->zes.Device.pfnEnumFans;
         if( nullptr == pfnEnumFans )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -1919,7 +1947,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_fan_object_t*>( hFan )->dditable;
         auto pfnGetProperties = dditable->zes.Fan.pfnGetProperties;
         if( nullptr == pfnGetProperties )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hFan = reinterpret_cast<zes_fan_object_t*>( hFan )->handle;
@@ -1944,7 +1972,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_fan_object_t*>( hFan )->dditable;
         auto pfnGetConfig = dditable->zes.Fan.pfnGetConfig;
         if( nullptr == pfnGetConfig )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hFan = reinterpret_cast<zes_fan_object_t*>( hFan )->handle;
@@ -1968,7 +1996,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_fan_object_t*>( hFan )->dditable;
         auto pfnSetDefaultMode = dditable->zes.Fan.pfnSetDefaultMode;
         if( nullptr == pfnSetDefaultMode )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hFan = reinterpret_cast<zes_fan_object_t*>( hFan )->handle;
@@ -1993,7 +2021,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_fan_object_t*>( hFan )->dditable;
         auto pfnSetFixedSpeedMode = dditable->zes.Fan.pfnSetFixedSpeedMode;
         if( nullptr == pfnSetFixedSpeedMode )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hFan = reinterpret_cast<zes_fan_object_t*>( hFan )->handle;
@@ -2018,7 +2046,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_fan_object_t*>( hFan )->dditable;
         auto pfnSetSpeedTableMode = dditable->zes.Fan.pfnSetSpeedTableMode;
         if( nullptr == pfnSetSpeedTableMode )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hFan = reinterpret_cast<zes_fan_object_t*>( hFan )->handle;
@@ -2046,7 +2074,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_fan_object_t*>( hFan )->dditable;
         auto pfnGetState = dditable->zes.Fan.pfnGetState;
         if( nullptr == pfnGetState )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hFan = reinterpret_cast<zes_fan_object_t*>( hFan )->handle;
@@ -2081,7 +2109,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnEnumFirmwares = dditable->zes.Device.pfnEnumFirmwares;
         if( nullptr == pfnEnumFirmwares )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -2122,7 +2150,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_firmware_object_t*>( hFirmware )->dditable;
         auto pfnGetProperties = dditable->zes.Firmware.pfnGetProperties;
         if( nullptr == pfnGetProperties )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hFirmware = reinterpret_cast<zes_firmware_object_t*>( hFirmware )->handle;
@@ -2148,7 +2176,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_firmware_object_t*>( hFirmware )->dditable;
         auto pfnFlash = dditable->zes.Firmware.pfnFlash;
         if( nullptr == pfnFlash )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hFirmware = reinterpret_cast<zes_firmware_object_t*>( hFirmware )->handle;
@@ -2173,7 +2201,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_firmware_object_t*>( hFirmware )->dditable;
         auto pfnGetFlashProgress = dditable->zes.Firmware.pfnGetFlashProgress;
         if( nullptr == pfnGetFlashProgress )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hFirmware = reinterpret_cast<zes_firmware_object_t*>( hFirmware )->handle;
@@ -2199,7 +2227,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_firmware_object_t*>( hFirmware )->dditable;
         auto pfnGetConsoleLogs = dditable->zes.Firmware.pfnGetConsoleLogs;
         if( nullptr == pfnGetConsoleLogs )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hFirmware = reinterpret_cast<zes_firmware_object_t*>( hFirmware )->handle;
@@ -2234,7 +2262,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnEnumFrequencyDomains = dditable->zes.Device.pfnEnumFrequencyDomains;
         if( nullptr == pfnEnumFrequencyDomains )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -2274,7 +2302,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_freq_object_t*>( hFrequency )->dditable;
         auto pfnGetProperties = dditable->zes.Frequency.pfnGetProperties;
         if( nullptr == pfnGetProperties )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hFrequency = reinterpret_cast<zes_freq_object_t*>( hFrequency )->handle;
@@ -2307,7 +2335,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_freq_object_t*>( hFrequency )->dditable;
         auto pfnGetAvailableClocks = dditable->zes.Frequency.pfnGetAvailableClocks;
         if( nullptr == pfnGetAvailableClocks )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hFrequency = reinterpret_cast<zes_freq_object_t*>( hFrequency )->handle;
@@ -2333,7 +2361,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_freq_object_t*>( hFrequency )->dditable;
         auto pfnGetRange = dditable->zes.Frequency.pfnGetRange;
         if( nullptr == pfnGetRange )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hFrequency = reinterpret_cast<zes_freq_object_t*>( hFrequency )->handle;
@@ -2359,7 +2387,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_freq_object_t*>( hFrequency )->dditable;
         auto pfnSetRange = dditable->zes.Frequency.pfnSetRange;
         if( nullptr == pfnSetRange )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hFrequency = reinterpret_cast<zes_freq_object_t*>( hFrequency )->handle;
@@ -2384,7 +2412,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_freq_object_t*>( hFrequency )->dditable;
         auto pfnGetState = dditable->zes.Frequency.pfnGetState;
         if( nullptr == pfnGetState )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hFrequency = reinterpret_cast<zes_freq_object_t*>( hFrequency )->handle;
@@ -2410,7 +2438,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_freq_object_t*>( hFrequency )->dditable;
         auto pfnGetThrottleTime = dditable->zes.Frequency.pfnGetThrottleTime;
         if( nullptr == pfnGetThrottleTime )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hFrequency = reinterpret_cast<zes_freq_object_t*>( hFrequency )->handle;
@@ -2435,7 +2463,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_freq_object_t*>( hFrequency )->dditable;
         auto pfnOcGetCapabilities = dditable->zes.Frequency.pfnOcGetCapabilities;
         if( nullptr == pfnOcGetCapabilities )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hFrequency = reinterpret_cast<zes_freq_object_t*>( hFrequency )->handle;
@@ -2463,7 +2491,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_freq_object_t*>( hFrequency )->dditable;
         auto pfnOcGetFrequencyTarget = dditable->zes.Frequency.pfnOcGetFrequencyTarget;
         if( nullptr == pfnOcGetFrequencyTarget )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hFrequency = reinterpret_cast<zes_freq_object_t*>( hFrequency )->handle;
@@ -2491,7 +2519,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_freq_object_t*>( hFrequency )->dditable;
         auto pfnOcSetFrequencyTarget = dditable->zes.Frequency.pfnOcSetFrequencyTarget;
         if( nullptr == pfnOcSetFrequencyTarget )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hFrequency = reinterpret_cast<zes_freq_object_t*>( hFrequency )->handle;
@@ -2521,7 +2549,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_freq_object_t*>( hFrequency )->dditable;
         auto pfnOcGetVoltageTarget = dditable->zes.Frequency.pfnOcGetVoltageTarget;
         if( nullptr == pfnOcGetVoltageTarget )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hFrequency = reinterpret_cast<zes_freq_object_t*>( hFrequency )->handle;
@@ -2551,7 +2579,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_freq_object_t*>( hFrequency )->dditable;
         auto pfnOcSetVoltageTarget = dditable->zes.Frequency.pfnOcSetVoltageTarget;
         if( nullptr == pfnOcSetVoltageTarget )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hFrequency = reinterpret_cast<zes_freq_object_t*>( hFrequency )->handle;
@@ -2576,7 +2604,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_freq_object_t*>( hFrequency )->dditable;
         auto pfnOcSetMode = dditable->zes.Frequency.pfnOcSetMode;
         if( nullptr == pfnOcSetMode )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hFrequency = reinterpret_cast<zes_freq_object_t*>( hFrequency )->handle;
@@ -2601,7 +2629,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_freq_object_t*>( hFrequency )->dditable;
         auto pfnOcGetMode = dditable->zes.Frequency.pfnOcGetMode;
         if( nullptr == pfnOcGetMode )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hFrequency = reinterpret_cast<zes_freq_object_t*>( hFrequency )->handle;
@@ -2627,7 +2655,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_freq_object_t*>( hFrequency )->dditable;
         auto pfnOcGetIccMax = dditable->zes.Frequency.pfnOcGetIccMax;
         if( nullptr == pfnOcGetIccMax )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hFrequency = reinterpret_cast<zes_freq_object_t*>( hFrequency )->handle;
@@ -2652,7 +2680,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_freq_object_t*>( hFrequency )->dditable;
         auto pfnOcSetIccMax = dditable->zes.Frequency.pfnOcSetIccMax;
         if( nullptr == pfnOcSetIccMax )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hFrequency = reinterpret_cast<zes_freq_object_t*>( hFrequency )->handle;
@@ -2678,7 +2706,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_freq_object_t*>( hFrequency )->dditable;
         auto pfnOcGetTjMax = dditable->zes.Frequency.pfnOcGetTjMax;
         if( nullptr == pfnOcGetTjMax )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hFrequency = reinterpret_cast<zes_freq_object_t*>( hFrequency )->handle;
@@ -2703,7 +2731,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_freq_object_t*>( hFrequency )->dditable;
         auto pfnOcSetTjMax = dditable->zes.Frequency.pfnOcSetTjMax;
         if( nullptr == pfnOcSetTjMax )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hFrequency = reinterpret_cast<zes_freq_object_t*>( hFrequency )->handle;
@@ -2738,7 +2766,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnEnumLeds = dditable->zes.Device.pfnEnumLeds;
         if( nullptr == pfnEnumLeds )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -2778,7 +2806,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_led_object_t*>( hLed )->dditable;
         auto pfnGetProperties = dditable->zes.Led.pfnGetProperties;
         if( nullptr == pfnGetProperties )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hLed = reinterpret_cast<zes_led_object_t*>( hLed )->handle;
@@ -2803,7 +2831,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_led_object_t*>( hLed )->dditable;
         auto pfnGetState = dditable->zes.Led.pfnGetState;
         if( nullptr == pfnGetState )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hLed = reinterpret_cast<zes_led_object_t*>( hLed )->handle;
@@ -2828,7 +2856,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_led_object_t*>( hLed )->dditable;
         auto pfnSetState = dditable->zes.Led.pfnSetState;
         if( nullptr == pfnSetState )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hLed = reinterpret_cast<zes_led_object_t*>( hLed )->handle;
@@ -2853,7 +2881,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_led_object_t*>( hLed )->dditable;
         auto pfnSetColor = dditable->zes.Led.pfnSetColor;
         if( nullptr == pfnSetColor )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hLed = reinterpret_cast<zes_led_object_t*>( hLed )->handle;
@@ -2888,7 +2916,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnEnumMemoryModules = dditable->zes.Device.pfnEnumMemoryModules;
         if( nullptr == pfnEnumMemoryModules )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -2928,7 +2956,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_mem_object_t*>( hMemory )->dditable;
         auto pfnGetProperties = dditable->zes.Memory.pfnGetProperties;
         if( nullptr == pfnGetProperties )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hMemory = reinterpret_cast<zes_mem_object_t*>( hMemory )->handle;
@@ -2953,7 +2981,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_mem_object_t*>( hMemory )->dditable;
         auto pfnGetState = dditable->zes.Memory.pfnGetState;
         if( nullptr == pfnGetState )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hMemory = reinterpret_cast<zes_mem_object_t*>( hMemory )->handle;
@@ -2979,13 +3007,67 @@ namespace loader
         auto dditable = reinterpret_cast<zes_mem_object_t*>( hMemory )->dditable;
         auto pfnGetBandwidth = dditable->zes.Memory.pfnGetBandwidth;
         if( nullptr == pfnGetBandwidth )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hMemory = reinterpret_cast<zes_mem_object_t*>( hMemory )->handle;
 
         // forward to device-driver
         result = pfnGetBandwidth( hMemory, pBandwidth );
+
+        return result;
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesMemoryBandwidthSampleGet
+    __zedlllocal ze_result_t ZE_APICALL
+    zesMemoryBandwidthSampleGet(
+        zes_mem_handle_t hMemory,                       ///< [in] Handle for the component.
+        size_t sampleSize,                              ///< [in] size in bytes of the buffer pointed to by `pSample`.
+        void* pSample                                   ///< [in,out][range(0, sampleSize)] buffer which will contain the sample.
+        )
+    {
+        ze_result_t result = ZE_RESULT_SUCCESS;
+        
+        // extract driver's function pointer table
+        auto dditable = reinterpret_cast<zes_mem_object_t*>( hMemory )->dditable;
+        auto pfnBandwidthSampleGet = dditable->zes.Memory.pfnBandwidthSampleGet;
+        if( nullptr == pfnBandwidthSampleGet )
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
+
+        // convert loader handle to driver handle
+        hMemory = reinterpret_cast<zes_mem_object_t*>( hMemory )->handle;
+
+        // forward to device-driver
+        result = pfnBandwidthSampleGet( hMemory, sampleSize, pSample );
+
+        return result;
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesMemoryBandwidthSampleCalculate
+    __zedlllocal ze_result_t ZE_APICALL
+    zesMemoryBandwidthSampleCalculate(
+        zes_mem_handle_t hMemory,                       ///< [in] Handle for the component.
+        size_t sampleSize,                              ///< [in] size in bytes of each of the two samples.
+        const void* pSampleStart,                       ///< [in][range(0, sampleSize)] sample taken at the start of the interval.
+        const void* pSampleEnd,                         ///< [in][range(0, sampleSize)] sample taken at the end of the interval.
+        zes_mem_bandwidth_sample_result_t* pBandwidth   ///< [in,out] will contain the bandwidth between the samples.
+        )
+    {
+        ze_result_t result = ZE_RESULT_SUCCESS;
+        
+        // extract driver's function pointer table
+        auto dditable = reinterpret_cast<zes_mem_object_t*>( hMemory )->dditable;
+        auto pfnBandwidthSampleCalculate = dditable->zes.Memory.pfnBandwidthSampleCalculate;
+        if( nullptr == pfnBandwidthSampleCalculate )
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
+
+        // convert loader handle to driver handle
+        hMemory = reinterpret_cast<zes_mem_object_t*>( hMemory )->handle;
+
+        // forward to device-driver
+        result = pfnBandwidthSampleCalculate( hMemory, sampleSize, pSampleStart, pSampleEnd, pBandwidth );
 
         return result;
     }
@@ -3014,7 +3096,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnEnumPerformanceFactorDomains = dditable->zes.Device.pfnEnumPerformanceFactorDomains;
         if( nullptr == pfnEnumPerformanceFactorDomains )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -3055,7 +3137,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_perf_object_t*>( hPerf )->dditable;
         auto pfnGetProperties = dditable->zes.PerformanceFactor.pfnGetProperties;
         if( nullptr == pfnGetProperties )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hPerf = reinterpret_cast<zes_perf_object_t*>( hPerf )->handle;
@@ -3081,7 +3163,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_perf_object_t*>( hPerf )->dditable;
         auto pfnGetConfig = dditable->zes.PerformanceFactor.pfnGetConfig;
         if( nullptr == pfnGetConfig )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hPerf = reinterpret_cast<zes_perf_object_t*>( hPerf )->handle;
@@ -3106,7 +3188,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_perf_object_t*>( hPerf )->dditable;
         auto pfnSetConfig = dditable->zes.PerformanceFactor.pfnSetConfig;
         if( nullptr == pfnSetConfig )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hPerf = reinterpret_cast<zes_perf_object_t*>( hPerf )->handle;
@@ -3141,7 +3223,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnEnumPowerDomains = dditable->zes.Device.pfnEnumPowerDomains;
         if( nullptr == pfnEnumPowerDomains )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -3181,7 +3263,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnGetCardPowerDomain = dditable->zes.Device.pfnGetCardPowerDomain;
         if( nullptr == pfnGetCardPowerDomain )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -3220,7 +3302,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_pwr_object_t*>( hPower )->dditable;
         auto pfnGetProperties = dditable->zes.Power.pfnGetProperties;
         if( nullptr == pfnGetProperties )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hPower = reinterpret_cast<zes_pwr_object_t*>( hPower )->handle;
@@ -3246,7 +3328,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_pwr_object_t*>( hPower )->dditable;
         auto pfnGetEnergyCounter = dditable->zes.Power.pfnGetEnergyCounter;
         if( nullptr == pfnGetEnergyCounter )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hPower = reinterpret_cast<zes_pwr_object_t*>( hPower )->handle;
@@ -3276,7 +3358,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_pwr_object_t*>( hPower )->dditable;
         auto pfnGetLimits = dditable->zes.Power.pfnGetLimits;
         if( nullptr == pfnGetLimits )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hPower = reinterpret_cast<zes_pwr_object_t*>( hPower )->handle;
@@ -3306,7 +3388,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_pwr_object_t*>( hPower )->dditable;
         auto pfnSetLimits = dditable->zes.Power.pfnSetLimits;
         if( nullptr == pfnSetLimits )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hPower = reinterpret_cast<zes_pwr_object_t*>( hPower )->handle;
@@ -3332,7 +3414,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_pwr_object_t*>( hPower )->dditable;
         auto pfnGetEnergyThreshold = dditable->zes.Power.pfnGetEnergyThreshold;
         if( nullptr == pfnGetEnergyThreshold )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hPower = reinterpret_cast<zes_pwr_object_t*>( hPower )->handle;
@@ -3357,7 +3439,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_pwr_object_t*>( hPower )->dditable;
         auto pfnSetEnergyThreshold = dditable->zes.Power.pfnSetEnergyThreshold;
         if( nullptr == pfnSetEnergyThreshold )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hPower = reinterpret_cast<zes_pwr_object_t*>( hPower )->handle;
@@ -3385,7 +3467,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_pwr_object_t*>( hPower )->dditable;
         auto pfnGetUsage = dditable->zes.Power.pfnGetUsage;
         if( nullptr == pfnGetUsage )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hPower = reinterpret_cast<zes_pwr_object_t*>( hPower )->handle;
@@ -3420,7 +3502,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnEnumPsus = dditable->zes.Device.pfnEnumPsus;
         if( nullptr == pfnEnumPsus )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -3460,7 +3542,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_psu_object_t*>( hPsu )->dditable;
         auto pfnGetProperties = dditable->zes.Psu.pfnGetProperties;
         if( nullptr == pfnGetProperties )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hPsu = reinterpret_cast<zes_psu_object_t*>( hPsu )->handle;
@@ -3485,7 +3567,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_psu_object_t*>( hPsu )->dditable;
         auto pfnGetState = dditable->zes.Psu.pfnGetState;
         if( nullptr == pfnGetState )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hPsu = reinterpret_cast<zes_psu_object_t*>( hPsu )->handle;
@@ -3520,7 +3602,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnEnumRasErrorSets = dditable->zes.Device.pfnEnumRasErrorSets;
         if( nullptr == pfnEnumRasErrorSets )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -3560,7 +3642,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_ras_object_t*>( hRas )->dditable;
         auto pfnGetProperties = dditable->zes.Ras.pfnGetProperties;
         if( nullptr == pfnGetProperties )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hRas = reinterpret_cast<zes_ras_object_t*>( hRas )->handle;
@@ -3586,7 +3668,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_ras_object_t*>( hRas )->dditable;
         auto pfnGetConfig = dditable->zes.Ras.pfnGetConfig;
         if( nullptr == pfnGetConfig )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hRas = reinterpret_cast<zes_ras_object_t*>( hRas )->handle;
@@ -3611,7 +3693,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_ras_object_t*>( hRas )->dditable;
         auto pfnSetConfig = dditable->zes.Ras.pfnSetConfig;
         if( nullptr == pfnSetConfig )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hRas = reinterpret_cast<zes_ras_object_t*>( hRas )->handle;
@@ -3637,7 +3719,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_ras_object_t*>( hRas )->dditable;
         auto pfnGetState = dditable->zes.Ras.pfnGetState;
         if( nullptr == pfnGetState )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hRas = reinterpret_cast<zes_ras_object_t*>( hRas )->handle;
@@ -3672,7 +3754,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnEnumSchedulers = dditable->zes.Device.pfnEnumSchedulers;
         if( nullptr == pfnEnumSchedulers )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -3712,7 +3794,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_sched_object_t*>( hScheduler )->dditable;
         auto pfnGetProperties = dditable->zes.Scheduler.pfnGetProperties;
         if( nullptr == pfnGetProperties )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hScheduler = reinterpret_cast<zes_sched_object_t*>( hScheduler )->handle;
@@ -3737,7 +3819,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_sched_object_t*>( hScheduler )->dditable;
         auto pfnGetCurrentMode = dditable->zes.Scheduler.pfnGetCurrentMode;
         if( nullptr == pfnGetCurrentMode )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hScheduler = reinterpret_cast<zes_sched_object_t*>( hScheduler )->handle;
@@ -3764,7 +3846,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_sched_object_t*>( hScheduler )->dditable;
         auto pfnGetTimeoutModeProperties = dditable->zes.Scheduler.pfnGetTimeoutModeProperties;
         if( nullptr == pfnGetTimeoutModeProperties )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hScheduler = reinterpret_cast<zes_sched_object_t*>( hScheduler )->handle;
@@ -3791,7 +3873,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_sched_object_t*>( hScheduler )->dditable;
         auto pfnGetTimesliceModeProperties = dditable->zes.Scheduler.pfnGetTimesliceModeProperties;
         if( nullptr == pfnGetTimesliceModeProperties )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hScheduler = reinterpret_cast<zes_sched_object_t*>( hScheduler )->handle;
@@ -3818,7 +3900,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_sched_object_t*>( hScheduler )->dditable;
         auto pfnSetTimeoutMode = dditable->zes.Scheduler.pfnSetTimeoutMode;
         if( nullptr == pfnSetTimeoutMode )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hScheduler = reinterpret_cast<zes_sched_object_t*>( hScheduler )->handle;
@@ -3845,7 +3927,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_sched_object_t*>( hScheduler )->dditable;
         auto pfnSetTimesliceMode = dditable->zes.Scheduler.pfnSetTimesliceMode;
         if( nullptr == pfnSetTimesliceMode )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hScheduler = reinterpret_cast<zes_sched_object_t*>( hScheduler )->handle;
@@ -3871,7 +3953,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_sched_object_t*>( hScheduler )->dditable;
         auto pfnSetExclusiveMode = dditable->zes.Scheduler.pfnSetExclusiveMode;
         if( nullptr == pfnSetExclusiveMode )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hScheduler = reinterpret_cast<zes_sched_object_t*>( hScheduler )->handle;
@@ -3897,7 +3979,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_sched_object_t*>( hScheduler )->dditable;
         auto pfnSetComputeUnitDebugMode = dditable->zes.Scheduler.pfnSetComputeUnitDebugMode;
         if( nullptr == pfnSetComputeUnitDebugMode )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hScheduler = reinterpret_cast<zes_sched_object_t*>( hScheduler )->handle;
@@ -3932,7 +4014,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnEnumStandbyDomains = dditable->zes.Device.pfnEnumStandbyDomains;
         if( nullptr == pfnEnumStandbyDomains )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -3972,7 +4054,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_standby_object_t*>( hStandby )->dditable;
         auto pfnGetProperties = dditable->zes.Standby.pfnGetProperties;
         if( nullptr == pfnGetProperties )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hStandby = reinterpret_cast<zes_standby_object_t*>( hStandby )->handle;
@@ -3997,7 +4079,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_standby_object_t*>( hStandby )->dditable;
         auto pfnGetMode = dditable->zes.Standby.pfnGetMode;
         if( nullptr == pfnGetMode )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hStandby = reinterpret_cast<zes_standby_object_t*>( hStandby )->handle;
@@ -4022,7 +4104,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_standby_object_t*>( hStandby )->dditable;
         auto pfnSetMode = dditable->zes.Standby.pfnSetMode;
         if( nullptr == pfnSetMode )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hStandby = reinterpret_cast<zes_standby_object_t*>( hStandby )->handle;
@@ -4057,7 +4139,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnEnumTemperatureSensors = dditable->zes.Device.pfnEnumTemperatureSensors;
         if( nullptr == pfnEnumTemperatureSensors )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -4097,7 +4179,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_temp_object_t*>( hTemperature )->dditable;
         auto pfnGetProperties = dditable->zes.Temperature.pfnGetProperties;
         if( nullptr == pfnGetProperties )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hTemperature = reinterpret_cast<zes_temp_object_t*>( hTemperature )->handle;
@@ -4122,7 +4204,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_temp_object_t*>( hTemperature )->dditable;
         auto pfnGetConfig = dditable->zes.Temperature.pfnGetConfig;
         if( nullptr == pfnGetConfig )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hTemperature = reinterpret_cast<zes_temp_object_t*>( hTemperature )->handle;
@@ -4147,7 +4229,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_temp_object_t*>( hTemperature )->dditable;
         auto pfnSetConfig = dditable->zes.Temperature.pfnSetConfig;
         if( nullptr == pfnSetConfig )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hTemperature = reinterpret_cast<zes_temp_object_t*>( hTemperature )->handle;
@@ -4173,7 +4255,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_temp_object_t*>( hTemperature )->dditable;
         auto pfnGetState = dditable->zes.Temperature.pfnGetState;
         if( nullptr == pfnGetState )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hTemperature = reinterpret_cast<zes_temp_object_t*>( hTemperature )->handle;
@@ -4206,7 +4288,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_pwr_object_t*>( hPower )->dditable;
         auto pfnGetLimitsExt = dditable->zes.Power.pfnGetLimitsExt;
         if( nullptr == pfnGetLimitsExt )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hPower = reinterpret_cast<zes_pwr_object_t*>( hPower )->handle;
@@ -4232,7 +4314,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_pwr_object_t*>( hPower )->dditable;
         auto pfnSetLimitsExt = dditable->zes.Power.pfnSetLimitsExt;
         if( nullptr == pfnSetLimitsExt )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hPower = reinterpret_cast<zes_pwr_object_t*>( hPower )->handle;
@@ -4257,7 +4339,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_pwr_object_t*>( hPower )->dditable;
         auto pfnGetLimitsExt2 = dditable->zes.Power.pfnGetLimitsExt2;
         if( nullptr == pfnGetLimitsExt2 )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hPower = reinterpret_cast<zes_pwr_object_t*>( hPower )->handle;
@@ -4282,7 +4364,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_pwr_object_t*>( hPower )->dditable;
         auto pfnSetLimitsExt2 = dditable->zes.Power.pfnSetLimitsExt2;
         if( nullptr == pfnSetLimitsExt2 )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hPower = reinterpret_cast<zes_pwr_object_t*>( hPower )->handle;
@@ -4320,7 +4402,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_engine_object_t*>( hEngine )->dditable;
         auto pfnGetActivityExt = dditable->zes.Engine.pfnGetActivityExt;
         if( nullptr == pfnGetActivityExt )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hEngine = reinterpret_cast<zes_engine_object_t*>( hEngine )->handle;
@@ -4353,7 +4435,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_ras_object_t*>( hRas )->dditable;
         auto pfnGetStateExp = dditable->zes.RasExp.pfnGetStateExp;
         if( nullptr == pfnGetStateExp )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hRas = reinterpret_cast<zes_ras_object_t*>( hRas )->handle;
@@ -4378,7 +4460,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_ras_object_t*>( hRas )->dditable;
         auto pfnClearStateExp = dditable->zes.RasExp.pfnClearStateExp;
         if( nullptr == pfnClearStateExp )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hRas = reinterpret_cast<zes_ras_object_t*>( hRas )->handle;
@@ -4409,7 +4491,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_ras_object_t*>( hRas )->dditable;
         auto pfnGetSupportedCategoriesExp = dditable->zes.RasExp.pfnGetSupportedCategoriesExp;
         if( nullptr == pfnGetSupportedCategoriesExp )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hRas = reinterpret_cast<zes_ras_object_t*>( hRas )->handle;
@@ -4437,7 +4519,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_ras_object_t*>( hRas )->dditable;
         auto pfnGetStateExp2 = dditable->zes.RasExp.pfnGetStateExp2;
         if( nullptr == pfnGetStateExp2 )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hRas = reinterpret_cast<zes_ras_object_t*>( hRas )->handle;
@@ -4465,7 +4547,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_ras_object_t*>( hRas )->dditable;
         auto pfnGetConfigExp = dditable->zes.RasExp.pfnGetConfigExp;
         if( nullptr == pfnGetConfigExp )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hRas = reinterpret_cast<zes_ras_object_t*>( hRas )->handle;
@@ -4492,7 +4574,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_ras_object_t*>( hRas )->dditable;
         auto pfnSetConfigExp = dditable->zes.RasExp.pfnSetConfigExp;
         if( nullptr == pfnSetConfigExp )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hRas = reinterpret_cast<zes_ras_object_t*>( hRas )->handle;
@@ -4518,7 +4600,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_firmware_object_t*>( hFirmware )->dditable;
         auto pfnGetSecurityVersionExp = dditable->zes.FirmwareExp.pfnGetSecurityVersionExp;
         if( nullptr == pfnGetSecurityVersionExp )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hFirmware = reinterpret_cast<zes_firmware_object_t*>( hFirmware )->handle;
@@ -4542,7 +4624,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_firmware_object_t*>( hFirmware )->dditable;
         auto pfnSetSecurityVersionExp = dditable->zes.FirmwareExp.pfnSetSecurityVersionExp;
         if( nullptr == pfnSetSecurityVersionExp )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hFirmware = reinterpret_cast<zes_firmware_object_t*>( hFirmware )->handle;
@@ -4575,7 +4657,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnGetSubDevicePropertiesExp = dditable->zes.DeviceExp.pfnGetSubDevicePropertiesExp;
         if( nullptr == pfnGetSubDevicePropertiesExp )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -4604,7 +4686,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_driver_object_t*>( hDriver )->dditable;
         auto pfnGetDeviceByUuidExp = dditable->zes.DriverExp.pfnGetDeviceByUuidExp;
         if( nullptr == pfnGetDeviceByUuidExp )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDriver = reinterpret_cast<zes_driver_object_t*>( hDriver )->handle;
@@ -4653,7 +4735,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnEnumActiveVFExp = dditable->zes.DeviceExp.pfnEnumActiveVFExp;
         if( nullptr == pfnEnumActiveVFExp )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -4693,7 +4775,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_vf_object_t*>( hVFhandle )->dditable;
         auto pfnGetVFPropertiesExp = dditable->zes.VFManagementExp.pfnGetVFPropertiesExp;
         if( nullptr == pfnGetVFPropertiesExp )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hVFhandle = reinterpret_cast<zes_vf_object_t*>( hVFhandle )->handle;
@@ -4730,7 +4812,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_vf_object_t*>( hVFhandle )->dditable;
         auto pfnGetVFMemoryUtilizationExp = dditable->zes.VFManagementExp.pfnGetVFMemoryUtilizationExp;
         if( nullptr == pfnGetVFMemoryUtilizationExp )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hVFhandle = reinterpret_cast<zes_vf_object_t*>( hVFhandle )->handle;
@@ -4767,7 +4849,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_vf_object_t*>( hVFhandle )->dditable;
         auto pfnGetVFEngineUtilizationExp = dditable->zes.VFManagementExp.pfnGetVFEngineUtilizationExp;
         if( nullptr == pfnGetVFEngineUtilizationExp )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hVFhandle = reinterpret_cast<zes_vf_object_t*>( hVFhandle )->handle;
@@ -4794,7 +4876,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_vf_object_t*>( hVFhandle )->dditable;
         auto pfnSetVFTelemetryModeExp = dditable->zes.VFManagementExp.pfnSetVFTelemetryModeExp;
         if( nullptr == pfnSetVFTelemetryModeExp )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hVFhandle = reinterpret_cast<zes_vf_object_t*>( hVFhandle )->handle;
@@ -4821,7 +4903,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_vf_object_t*>( hVFhandle )->dditable;
         auto pfnSetVFTelemetrySamplingIntervalExp = dditable->zes.VFManagementExp.pfnSetVFTelemetrySamplingIntervalExp;
         if( nullptr == pfnSetVFTelemetrySamplingIntervalExp )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hVFhandle = reinterpret_cast<zes_vf_object_t*>( hVFhandle )->handle;
@@ -4856,7 +4938,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnEnumEnabledVFExp = dditable->zes.DeviceExp.pfnEnumEnabledVFExp;
         if( nullptr == pfnEnumEnabledVFExp )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -4896,7 +4978,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_vf_object_t*>( hVFhandle )->dditable;
         auto pfnGetVFCapabilitiesExp = dditable->zes.VFManagementExp.pfnGetVFCapabilitiesExp;
         if( nullptr == pfnGetVFCapabilitiesExp )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hVFhandle = reinterpret_cast<zes_vf_object_t*>( hVFhandle )->handle;
@@ -4931,7 +5013,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_vf_object_t*>( hVFhandle )->dditable;
         auto pfnGetVFMemoryUtilizationExp2 = dditable->zes.VFManagementExp.pfnGetVFMemoryUtilizationExp2;
         if( nullptr == pfnGetVFMemoryUtilizationExp2 )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hVFhandle = reinterpret_cast<zes_vf_object_t*>( hVFhandle )->handle;
@@ -4966,7 +5048,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_vf_object_t*>( hVFhandle )->dditable;
         auto pfnGetVFEngineUtilizationExp2 = dditable->zes.VFManagementExp.pfnGetVFEngineUtilizationExp2;
         if( nullptr == pfnGetVFEngineUtilizationExp2 )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hVFhandle = reinterpret_cast<zes_vf_object_t*>( hVFhandle )->handle;
@@ -4991,7 +5073,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_vf_object_t*>( hVFhandle )->dditable;
         auto pfnGetVFCapabilitiesExp2 = dditable->zes.VFManagementExp.pfnGetVFCapabilitiesExp2;
         if( nullptr == pfnGetVFCapabilitiesExp2 )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hVFhandle = reinterpret_cast<zes_vf_object_t*>( hVFhandle )->handle;
@@ -5018,13 +5100,38 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnPciLinkSpeedUpdateExt = dditable->zes.Device.pfnPciLinkSpeedUpdateExt;
         if( nullptr == pfnPciLinkSpeedUpdateExt )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
 
         // forward to device-driver
         result = pfnPciLinkSpeedUpdateExt( hDevice, shouldDowngrade, pendingAction );
+
+        return result;
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesDeviceGetPowerEventReasonExt
+    __zedlllocal ze_result_t ZE_APICALL
+    zesDeviceGetPowerEventReasonExt(
+        zes_device_handle_t hDevice,                    ///< [in] Sysman handle of the device.
+        zes_device_power_event_reason_ext_t* pReason    ///< [in,out] Will contain the reason(s) for the pending power event.
+        )
+    {
+        ze_result_t result = ZE_RESULT_SUCCESS;
+        
+        // extract driver's function pointer table
+        auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
+        auto pfnGetPowerEventReasonExt = dditable->zes.Device.pfnGetPowerEventReasonExt;
+        if( nullptr == pfnGetPowerEventReasonExt )
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
+
+        // convert loader handle to driver handle
+        hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
+
+        // forward to device-driver
+        result = pfnGetPowerEventReasonExt( hDevice, pReason );
 
         return result;
     }
@@ -5043,7 +5150,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnGetHealthStatusExt = dditable->zes.Device.pfnGetHealthStatusExt;
         if( nullptr == pfnGetHealthStatusExt )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -5068,7 +5175,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
         auto pfnSetHealthStatusExt = dditable->zes.Device.pfnSetHealthStatusExt;
         if( nullptr == pfnSetHealthStatusExt )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
@@ -5100,7 +5207,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_driver_object_t*>( hDriver )->dditable;
         auto pfnEnumInfoLogsExt = dditable->zes.Driver.pfnEnumInfoLogsExt;
         if( nullptr == pfnEnumInfoLogsExt )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hDriver = reinterpret_cast<zes_driver_object_t*>( hDriver )->handle;
@@ -5140,7 +5247,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_info_log_object_t*>( hInfoLog )->dditable;
         auto pfnGetPropertiesExt = dditable->zes.InfoLog.pfnGetPropertiesExt;
         if( nullptr == pfnGetPropertiesExt )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hInfoLog = reinterpret_cast<zes_info_log_object_t*>( hInfoLog )->handle;
@@ -5169,7 +5276,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_info_log_object_t*>( hInfoLog )->dditable;
         auto pfnCreateInstanceExt = dditable->zes.InfoLog.pfnCreateInstanceExt;
         if( nullptr == pfnCreateInstanceExt )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hInfoLog = reinterpret_cast<zes_info_log_object_t*>( hInfoLog )->handle;
@@ -5246,7 +5353,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_info_log_instance_object_t*>( hInfoLogInstance )->dditable;
         auto pfnReadWithMetadataExt = dditable->zes.InfoLogInstance.pfnReadWithMetadataExt;
         if( nullptr == pfnReadWithMetadataExt )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hInfoLogInstance = reinterpret_cast<zes_info_log_instance_object_t*>( hInfoLogInstance )->handle;
@@ -5309,7 +5416,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_info_log_instance_object_t*>( hInfoLogInstance )->dditable;
         auto pfnPeekWithMetadataExt = dditable->zes.InfoLogInstance.pfnPeekWithMetadataExt;
         if( nullptr == pfnPeekWithMetadataExt )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hInfoLogInstance = reinterpret_cast<zes_info_log_instance_object_t*>( hInfoLogInstance )->handle;
@@ -5333,7 +5440,7 @@ namespace loader
         auto dditable = reinterpret_cast<zes_info_log_instance_object_t*>( hInfoLogInstance )->dditable;
         auto pfnDeleteExt = dditable->zes.InfoLogInstance.pfnDeleteExt;
         if( nullptr == pfnDeleteExt )
-            return ZE_RESULT_ERROR_UNINITIALIZED;
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
 
         // convert loader handle to driver handle
         hInfoLogInstance = reinterpret_cast<zes_info_log_instance_object_t*>( hInfoLogInstance )->handle;
@@ -5346,6 +5453,323 @@ namespace loader
 
         // release loader handle
         context->zes_info_log_instance_factory.release( hInfoLogInstance );
+
+        return result;
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesInfoLogDecoderContextCreateExt
+    __zedlllocal ze_result_t ZE_APICALL
+    zesInfoLogDecoderContextCreateExt(
+        zes_info_log_handle_t hInfoLog,                 ///< [in] handle of the info log that the records are read from
+        zes_info_log_decoder_context_handle_t* phDecoderContext ///< [out] handle of the decoder context that was created.
+        )
+    {
+        ze_result_t result = ZE_RESULT_SUCCESS;
+        
+        // extract driver's function pointer table
+        auto dditable = reinterpret_cast<zes_info_log_object_t*>( hInfoLog )->dditable;
+        auto pfnCreateExt = dditable->zes.InfoLogDecoderContext.pfnCreateExt;
+        if( nullptr == pfnCreateExt )
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
+
+        // convert loader handle to driver handle
+        hInfoLog = reinterpret_cast<zes_info_log_object_t*>( hInfoLog )->handle;
+
+        // forward to device-driver
+        result = pfnCreateExt( hInfoLog, phDecoderContext );
+
+        if( ZE_RESULT_SUCCESS != result )
+            return result;
+
+        try
+        {
+            // convert driver handle to loader handle
+            *phDecoderContext = reinterpret_cast<zes_info_log_decoder_context_handle_t>(
+                context->zes_info_log_decoder_context_factory.getInstance( *phDecoderContext, dditable ) );
+        }
+        catch( std::bad_alloc& )
+        {
+            result = ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY;
+        }
+
+        return result;
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesInfoLogDecoderContextGetFieldInfoExt
+    __zedlllocal ze_result_t ZE_APICALL
+    zesInfoLogDecoderContextGetFieldInfoExt(
+        zes_info_log_decoder_context_handle_t hDecoderContext,  ///< [in] handle of the decoder context
+        uint32_t* pCount,                               ///< [in,out] pointer to the number of fields that can be decoded.
+                                                        ///< if count is zero, then the driver shall update the value with the
+                                                        ///< total number of fields that can be decoded and shall not return any descriptor.
+                                                        ///< if count is greater than the number of fields that can be decoded,
+                                                        ///< then the driver shall update the value with the correct number of fields.
+        zes_info_log_decodable_field_info_ext_t* pFieldInfos///< [in,out][optional][range(0, *pCount)] array of field descriptions, one
+                                                        ///< element per field.
+                                                        ///< if count is less than the number of fields that can be decoded, then
+                                                        ///< the driver shall only retrieve that number of descriptors.
+        )
+    {
+        ze_result_t result = ZE_RESULT_SUCCESS;
+        
+        // extract driver's function pointer table
+        auto dditable = reinterpret_cast<zes_info_log_decoder_context_object_t*>( hDecoderContext )->dditable;
+        auto pfnGetFieldInfoExt = dditable->zes.InfoLogDecoderContext.pfnGetFieldInfoExt;
+        if( nullptr == pfnGetFieldInfoExt )
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
+
+        // convert loader handle to driver handle
+        hDecoderContext = reinterpret_cast<zes_info_log_decoder_context_object_t*>( hDecoderContext )->handle;
+
+        // forward to device-driver
+        result = pfnGetFieldInfoExt( hDecoderContext, pCount, pFieldInfos );
+
+        return result;
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesInfoLogDecoderContextDecodeStartExt
+    __zedlllocal ze_result_t ZE_APICALL
+    zesInfoLogDecoderContextDecodeStartExt(
+        zes_info_log_decoder_context_handle_t hDecoderContext,  ///< [in] handle of the decoder context
+        uint32_t size,                                  ///< [in] size, in bytes, of the record data in `pBuffer`, as returned in
+                                                        ///< `*pSize` by the read or peek call
+        const uint8_t* pBuffer,                         ///< [in][optional][range(0, size)] the record data, as returned in
+                                                        ///< `pBuffer` by the read or peek call
+        uint32_t recordCount,                           ///< [in] number of records in the batch, as returned in `*pRecordCount` by
+                                                        ///< the read or peek call
+        const zes_info_log_metadata_ext_t* pDescriptors ///< [in][optional][range(0, recordCount)] array of metadata describing
+                                                        ///< each record, as returned in `pDescriptors` by the read or peek call
+        )
+    {
+        ze_result_t result = ZE_RESULT_SUCCESS;
+        
+        // extract driver's function pointer table
+        auto dditable = reinterpret_cast<zes_info_log_decoder_context_object_t*>( hDecoderContext )->dditable;
+        auto pfnDecodeStartExt = dditable->zes.InfoLogDecoderContext.pfnDecodeStartExt;
+        if( nullptr == pfnDecodeStartExt )
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
+
+        // convert loader handle to driver handle
+        hDecoderContext = reinterpret_cast<zes_info_log_decoder_context_object_t*>( hDecoderContext )->handle;
+
+        // forward to device-driver
+        result = pfnDecodeStartExt( hDecoderContext, size, pBuffer, recordCount, pDescriptors );
+
+        return result;
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesInfoLogDecoderContextReadFieldExt
+    __zedlllocal ze_result_t ZE_APICALL
+    zesInfoLogDecoderContextReadFieldExt(
+        zes_info_log_decoder_context_handle_t hDecoderContext,  ///< [in] handle of the decoder context, which must be decoding a batch
+        uint32_t fieldId,                               ///< [in] identifier of the field to read, as reported in `fieldId` of
+                                                        ///< ::zes_info_log_decodable_field_info_ext_t
+        uint32_t recordId,                              ///< [in] index of the record in the `pDescriptors` that was passed to
+                                                        ///< ::zesInfoLogDecoderContextDecodeStartExt
+        void* pOutBuffer,                               ///< [in,out][range(0, bufferLen)] buffer that will contain the value of
+                                                        ///< the field
+        size_t bufferLen,                               ///< [in] size, in bytes, of `pOutBuffer`
+        size_t* pBytesCopied                            ///< [out] pointer to the number of bytes written to `pOutBuffer`.
+                                                        ///< the driver shall update the value with zero when the record does not
+                                                        ///< carry the field.
+        )
+    {
+        ze_result_t result = ZE_RESULT_SUCCESS;
+        
+        // extract driver's function pointer table
+        auto dditable = reinterpret_cast<zes_info_log_decoder_context_object_t*>( hDecoderContext )->dditable;
+        auto pfnReadFieldExt = dditable->zes.InfoLogDecoderContext.pfnReadFieldExt;
+        if( nullptr == pfnReadFieldExt )
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
+
+        // convert loader handle to driver handle
+        hDecoderContext = reinterpret_cast<zes_info_log_decoder_context_object_t*>( hDecoderContext )->handle;
+
+        // forward to device-driver
+        result = pfnReadFieldExt( hDecoderContext, fieldId, recordId, pOutBuffer, bufferLen, pBytesCopied );
+
+        return result;
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesInfoLogDecoderContextDecodeStopExt
+    __zedlllocal ze_result_t ZE_APICALL
+    zesInfoLogDecoderContextDecodeStopExt(
+        zes_info_log_decoder_context_handle_t hDecoderContext   ///< [in] handle of the decoder context
+        )
+    {
+        ze_result_t result = ZE_RESULT_SUCCESS;
+        
+        // extract driver's function pointer table
+        auto dditable = reinterpret_cast<zes_info_log_decoder_context_object_t*>( hDecoderContext )->dditable;
+        auto pfnDecodeStopExt = dditable->zes.InfoLogDecoderContext.pfnDecodeStopExt;
+        if( nullptr == pfnDecodeStopExt )
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
+
+        // convert loader handle to driver handle
+        hDecoderContext = reinterpret_cast<zes_info_log_decoder_context_object_t*>( hDecoderContext )->handle;
+
+        // forward to device-driver
+        result = pfnDecodeStopExt( hDecoderContext );
+
+        return result;
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesInfoLogDecoderContextDeleteExt
+    __zedlllocal ze_result_t ZE_APICALL
+    zesInfoLogDecoderContextDeleteExt(
+        zes_info_log_handle_t hInfoLog,                 ///< [in] handle of the info log that the decoder context was created from
+        zes_info_log_decoder_context_handle_t hDecoderContext   ///< [in][release] handle of the decoder context to delete
+        )
+    {
+        ze_result_t result = ZE_RESULT_SUCCESS;
+        
+        // extract driver's function pointer table
+        auto dditable = reinterpret_cast<zes_info_log_object_t*>( hInfoLog )->dditable;
+        auto pfnDeleteExt = dditable->zes.InfoLogDecoderContext.pfnDeleteExt;
+        if( nullptr == pfnDeleteExt )
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
+
+        // convert loader handle to driver handle
+        hInfoLog = reinterpret_cast<zes_info_log_object_t*>( hInfoLog )->handle;
+
+        // convert loader handle to driver handle
+        hDecoderContext = reinterpret_cast<zes_info_log_decoder_context_object_t*>( hDecoderContext )->handle;
+
+        // forward to device-driver
+        result = pfnDeleteExt( hInfoLog, hDecoderContext );
+
+        if( ZE_RESULT_SUCCESS != result )
+            return result;
+
+        // release loader handle
+        context->zes_info_log_decoder_context_factory.release( hDecoderContext );
+
+        return result;
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesDriverGetPciDeviceProperties
+    __zedlllocal ze_result_t ZE_APICALL
+    zesDriverGetPciDeviceProperties(
+        zes_driver_handle_t hDriver,                    ///< [in] handle of the sysman driver instance
+        uint32_t* pCount,                               ///< [in,out] pointer to the number of PCI devices.
+                                                        ///< if count is zero, then the driver shall update the value with the
+                                                        ///< total number of PCI devices supported by the driver.
+                                                        ///< if count is greater than the number of PCI devices supported by the
+                                                        ///< driver, then the driver shall update the value with the correct number
+                                                        ///< of PCI devices supported by the driver.
+        zes_driver_pci_device_properties_t* pProperties ///< [in,out][optional][range(0, *pCount)] array of PCI device properties.
+                                                        ///< if count is less than the number of PCI devices supported by the
+                                                        ///< driver, then the driver shall only retrieve that number of PCI device properties.
+        )
+    {
+        ze_result_t result = ZE_RESULT_SUCCESS;
+        
+        // extract driver's function pointer table
+        auto dditable = reinterpret_cast<zes_driver_object_t*>( hDriver )->dditable;
+        auto pfnGetPciDeviceProperties = dditable->zes.Driver.pfnGetPciDeviceProperties;
+        if( nullptr == pfnGetPciDeviceProperties )
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
+
+        // convert loader handle to driver handle
+        hDriver = reinterpret_cast<zes_driver_object_t*>( hDriver )->handle;
+
+        // forward to device-driver
+        result = pfnGetPciDeviceProperties( hDriver, pCount, pProperties );
+
+        return result;
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesDeviceGetMemoryPageOfflineStateExt
+    __zedlllocal ze_result_t ZE_APICALL
+    zesDeviceGetMemoryPageOfflineStateExt(
+        zes_device_handle_t hDevice,                    ///< [in] handle of the device
+        uint64_t* pCount,                               ///< [in,out] pointer to the number of memory pages.
+                                                        ///< if *pCount is zero, then the driver shall update the value with the
+                                                        ///< total number of memory pages that are offline or pending offline.
+                                                        ///< if *pCount is non-zero, then driver shall only retrieve that number of
+                                                        ///< memory pages.
+                                                        ///< if *pCount is greater than the number of memory pages that are offline
+                                                        ///< or pending offline, then the driver shall update *pCount with the
+                                                        ///< total number of memory pages that are offline or pending offline.
+        zes_device_page_info_ext_t* pPageInfo           ///< [in,out][optional][range(0, *pCount)] array of memory page information structures.
+                                                        ///< if *pCount is less than the number of memory pages that are offline or
+                                                        ///< pending offline, then driver shall only retrieve that number of memory pages.
+                                                        ///< Caller must initialize stype for each element in the array.
+        )
+    {
+        ze_result_t result = ZE_RESULT_SUCCESS;
+        
+        // extract driver's function pointer table
+        auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
+        auto pfnGetMemoryPageOfflineStateExt = dditable->zes.Device.pfnGetMemoryPageOfflineStateExt;
+        if( nullptr == pfnGetMemoryPageOfflineStateExt )
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
+
+        // convert loader handle to driver handle
+        hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
+
+        // forward to device-driver
+        result = pfnGetMemoryPageOfflineStateExt( hDevice, pCount, pPageInfo );
+
+        return result;
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesDeviceRasGetCperOnQueryExt
+    __zedlllocal ze_result_t ZE_APICALL
+    zesDeviceRasGetCperOnQueryExt(
+        zes_device_handle_t hDevice,                    ///< [in] Sysman handle of the device.
+        ze_bool_t* pEnabled                             ///< [out] true if a CPER log record is generated when a RAS error counter
+                                                        ///< is queried.
+        )
+    {
+        ze_result_t result = ZE_RESULT_SUCCESS;
+        
+        // extract driver's function pointer table
+        auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
+        auto pfnRasGetCperOnQueryExt = dditable->zes.Device.pfnRasGetCperOnQueryExt;
+        if( nullptr == pfnRasGetCperOnQueryExt )
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
+
+        // convert loader handle to driver handle
+        hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
+
+        // forward to device-driver
+        result = pfnRasGetCperOnQueryExt( hDevice, pEnabled );
+
+        return result;
+    }
+
+    ///////////////////////////////////////////////////////////////////////////////
+    /// @brief Intercept function for zesDeviceRasSetCperOnQueryExt
+    __zedlllocal ze_result_t ZE_APICALL
+    zesDeviceRasSetCperOnQueryExt(
+        zes_device_handle_t hDevice,                    ///< [in] Sysman handle of the device.
+        ze_bool_t enable                                ///< [in] true to enable, false to disable the generation of a CPER log
+                                                        ///< record when a RAS error counter is queried.
+        )
+    {
+        ze_result_t result = ZE_RESULT_SUCCESS;
+        
+        // extract driver's function pointer table
+        auto dditable = reinterpret_cast<zes_device_object_t*>( hDevice )->dditable;
+        auto pfnRasSetCperOnQueryExt = dditable->zes.Device.pfnRasSetCperOnQueryExt;
+        if( nullptr == pfnRasSetCperOnQueryExt )
+            return ZE_RESULT_ERROR_UNSUPPORTED_FEATURE;
+
+        // convert loader handle to driver handle
+        hDevice = reinterpret_cast<zes_device_object_t*>( hDevice )->handle;
+
+        // forward to device-driver
+        result = pfnRasSetCperOnQueryExt( hDevice, enable );
 
         return result;
     }
@@ -5399,6 +5823,10 @@ zesGetDeviceProcAddrTableLegacy()
     loader::loaderDispatch->pSysman->Device->pfnPciLinkSpeedUpdateExt                    = loader::zesDevicePciLinkSpeedUpdateExt;
     loader::loaderDispatch->pSysman->Device->pfnGetHealthStatusExt                       = loader::zesDeviceGetHealthStatusExt;
     loader::loaderDispatch->pSysman->Device->pfnSetHealthStatusExt                       = loader::zesDeviceSetHealthStatusExt;
+    loader::loaderDispatch->pSysman->Device->pfnGetPowerEventReasonExt                   = loader::zesDeviceGetPowerEventReasonExt;
+    loader::loaderDispatch->pSysman->Device->pfnGetMemoryPageOfflineStateExt             = loader::zesDeviceGetMemoryPageOfflineStateExt;
+    loader::loaderDispatch->pSysman->Device->pfnRasGetCperOnQueryExt                     = loader::zesDeviceRasGetCperOnQueryExt;
+    loader::loaderDispatch->pSysman->Device->pfnRasSetCperOnQueryExt                     = loader::zesDeviceRasSetCperOnQueryExt;
     loader::loaderDispatch->pSysman->Device->pfnEccAvailable                             = loader::zesDeviceEccAvailable;
     loader::loaderDispatch->pSysman->Device->pfnEccConfigurable                          = loader::zesDeviceEccConfigurable;
     loader::loaderDispatch->pSysman->Device->pfnGetEccState                              = loader::zesDeviceGetEccState;
@@ -5436,6 +5864,8 @@ zesGetDriverProcAddrTableLegacy()
     loader::loaderDispatch->pSysman->Driver->pfnEventRegisterExt                         = loader::zesDriverEventRegisterExt;
     loader::loaderDispatch->pSysman->Driver->pfnEventListenExt                           = loader::zesDriverEventListenExt;
     loader::loaderDispatch->pSysman->Driver->pfnEnumInfoLogsExt                          = loader::zesDriverEnumInfoLogsExt;
+    loader::loaderDispatch->pSysman->Driver->pfnGetPciDeviceProperties                   = loader::zesDriverGetPciDeviceProperties;
+    loader::loaderDispatch->pSysman->Driver->pfnGetApiVersion                            = loader::zesDriverGetApiVersion;
     loader::loaderDispatch->pSysman->Driver->pfnGet                                      = loader::zesDriverGet;
     loader::loaderDispatch->pSysman->Driver->pfnGetExtensionProperties                   = loader::zesDriverGetExtensionProperties;
     loader::loaderDispatch->pSysman->Driver->pfnGetExtensionFunctionAddress              = loader::zesDriverGetExtensionFunctionAddress;
@@ -5570,6 +6000,8 @@ zesGetMemoryProcAddrTableLegacy()
     loader::loaderDispatch->pSysman->Memory->pfnGetProperties                            = loader::zesMemoryGetProperties;
     loader::loaderDispatch->pSysman->Memory->pfnGetState                                 = loader::zesMemoryGetState;
     loader::loaderDispatch->pSysman->Memory->pfnGetBandwidth                             = loader::zesMemoryGetBandwidth;
+    loader::loaderDispatch->pSysman->Memory->pfnBandwidthSampleGet                       = loader::zesMemoryBandwidthSampleGet;
+    loader::loaderDispatch->pSysman->Memory->pfnBandwidthSampleCalculate                 = loader::zesMemoryBandwidthSampleCalculate;
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -5719,6 +6151,20 @@ zesGetInfoLogProcAddrTableLegacy()
     // return pointers to the Loader's Functions.
     loader::loaderDispatch->pSysman->InfoLog->pfnGetPropertiesExt                         = loader::zesInfoLogGetPropertiesExt;
     loader::loaderDispatch->pSysman->InfoLog->pfnCreateInstanceExt                        = loader::zesInfoLogCreateInstanceExt;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief function for filling the legacy api pointers for InfoLogDecoderContext table
+__zedlllocal void ZE_APICALL
+zesGetInfoLogDecoderContextProcAddrTableLegacy()
+{
+    // return pointers to the Loader's Functions.
+    loader::loaderDispatch->pSysman->InfoLogDecoderContext->pfnCreateExt                                = loader::zesInfoLogDecoderContextCreateExt;
+    loader::loaderDispatch->pSysman->InfoLogDecoderContext->pfnGetFieldInfoExt                          = loader::zesInfoLogDecoderContextGetFieldInfoExt;
+    loader::loaderDispatch->pSysman->InfoLogDecoderContext->pfnDecodeStartExt                           = loader::zesInfoLogDecoderContextDecodeStartExt;
+    loader::loaderDispatch->pSysman->InfoLogDecoderContext->pfnReadFieldExt                             = loader::zesInfoLogDecoderContextReadFieldExt;
+    loader::loaderDispatch->pSysman->InfoLogDecoderContext->pfnDecodeStopExt                            = loader::zesInfoLogDecoderContextDecodeStopExt;
+    loader::loaderDispatch->pSysman->InfoLogDecoderContext->pfnDeleteExt                                = loader::zesInfoLogDecoderContextDeleteExt;
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -6358,6 +6804,28 @@ zesGetInfoLogProcAddrTableFromDriver(loader::driver_t *driver)
     return result;
 }
 ///////////////////////////////////////////////////////////////////////////////
+/// @brief Exported function for filling application's InfoLogDecoderContext table
+///        with current process' addresses
+///
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_VERSION
+__zedlllocal ze_result_t ZE_APICALL
+zesGetInfoLogDecoderContextProcAddrTableFromDriver(loader::driver_t *driver)
+{
+    ze_result_t result = ZE_RESULT_SUCCESS;
+    if(driver->initStatus != ZE_RESULT_SUCCESS)
+        return driver->initStatus;
+    auto getTable = reinterpret_cast<zes_pfnGetInfoLogDecoderContextProcAddrTable_t>(
+        GET_FUNCTION_PTR( driver->handle, "zesGetInfoLogDecoderContextProcAddrTable") );
+    if(!getTable) 
+        return driver->initStatus;
+    result = getTable( loader::context->ddi_init_version, &driver->dditable.zes.InfoLogDecoderContext);
+    return result;
+}
+///////////////////////////////////////////////////////////////////////////////
 /// @brief Exported function for filling application's InfoLogInstance table
 ///        with current process' addresses
 ///
@@ -6684,6 +7152,34 @@ zesGetDeviceProcAddrTable(
                 pDdiTable->pfnSetHealthStatusExt                       = loader::zesDeviceSetHealthStatusExt;
             }
             }
+            if (version >= ZE_API_VERSION_1_22) {
+            if (loader::context->driverDDIPathDefault) {
+                pDdiTable->pfnGetPowerEventReasonExt                   = loader_driver_ddi::zesDeviceGetPowerEventReasonExt;
+            } else {
+                pDdiTable->pfnGetPowerEventReasonExt                   = loader::zesDeviceGetPowerEventReasonExt;
+            }
+            }
+            if (version >= ZE_API_VERSION_1_22) {
+            if (loader::context->driverDDIPathDefault) {
+                pDdiTable->pfnGetMemoryPageOfflineStateExt             = loader_driver_ddi::zesDeviceGetMemoryPageOfflineStateExt;
+            } else {
+                pDdiTable->pfnGetMemoryPageOfflineStateExt             = loader::zesDeviceGetMemoryPageOfflineStateExt;
+            }
+            }
+            if (version >= ZE_API_VERSION_1_22) {
+            if (loader::context->driverDDIPathDefault) {
+                pDdiTable->pfnRasGetCperOnQueryExt                     = loader_driver_ddi::zesDeviceRasGetCperOnQueryExt;
+            } else {
+                pDdiTable->pfnRasGetCperOnQueryExt                     = loader::zesDeviceRasGetCperOnQueryExt;
+            }
+            }
+            if (version >= ZE_API_VERSION_1_22) {
+            if (loader::context->driverDDIPathDefault) {
+                pDdiTable->pfnRasSetCperOnQueryExt                     = loader_driver_ddi::zesDeviceRasSetCperOnQueryExt;
+            } else {
+                pDdiTable->pfnRasSetCperOnQueryExt                     = loader::zesDeviceRasSetCperOnQueryExt;
+            }
+            }
             if (version >= ZE_API_VERSION_1_4) {
             if (loader::context->driverDDIPathDefault) {
                 pDdiTable->pfnEccAvailable                             = loader_driver_ddi::zesDeviceEccAvailable;
@@ -6856,6 +7352,18 @@ zesGetDeviceProcAddrTable(
             }
             if (version >= ZE_API_VERSION_1_18) {
                 pDdiTable->pfnSetHealthStatusExt                       = firstDriver->dditable.zes.Device.pfnSetHealthStatusExt;
+            }
+            if (version >= ZE_API_VERSION_1_22) {
+                pDdiTable->pfnGetPowerEventReasonExt                   = firstDriver->dditable.zes.Device.pfnGetPowerEventReasonExt;
+            }
+            if (version >= ZE_API_VERSION_1_22) {
+                pDdiTable->pfnGetMemoryPageOfflineStateExt             = firstDriver->dditable.zes.Device.pfnGetMemoryPageOfflineStateExt;
+            }
+            if (version >= ZE_API_VERSION_1_22) {
+                pDdiTable->pfnRasGetCperOnQueryExt                     = firstDriver->dditable.zes.Device.pfnRasGetCperOnQueryExt;
+            }
+            if (version >= ZE_API_VERSION_1_22) {
+                pDdiTable->pfnRasSetCperOnQueryExt                     = firstDriver->dditable.zes.Device.pfnRasSetCperOnQueryExt;
             }
             if (version >= ZE_API_VERSION_1_4) {
                 pDdiTable->pfnEccAvailable                             = firstDriver->dditable.zes.Device.pfnEccAvailable;
@@ -7084,6 +7592,20 @@ zesGetDriverProcAddrTable(
                 pDdiTable->pfnEnumInfoLogsExt                          = loader::zesDriverEnumInfoLogsExt;
             }
             }
+            if (version >= ZE_API_VERSION_1_20) {
+            if (loader::context->driverDDIPathDefault) {
+                pDdiTable->pfnGetPciDeviceProperties                   = loader_driver_ddi::zesDriverGetPciDeviceProperties;
+            } else {
+                pDdiTable->pfnGetPciDeviceProperties                   = loader::zesDriverGetPciDeviceProperties;
+            }
+            }
+            if (version >= ZE_API_VERSION_1_21) {
+            if (loader::context->driverDDIPathDefault) {
+                pDdiTable->pfnGetApiVersion                            = loader_driver_ddi::zesDriverGetApiVersion;
+            } else {
+                pDdiTable->pfnGetApiVersion                            = loader::zesDriverGetApiVersion;
+            }
+            }
             if (version >= ZE_API_VERSION_1_5) {
             pDdiTable->pfnGet                                      = loader::zesDriverGet;
             }
@@ -7123,6 +7645,12 @@ zesGetDriverProcAddrTable(
             }
             if (version >= ZE_API_VERSION_1_19) {
                 pDdiTable->pfnEnumInfoLogsExt                          = firstDriver->dditable.zes.Driver.pfnEnumInfoLogsExt;
+            }
+            if (version >= ZE_API_VERSION_1_20) {
+                pDdiTable->pfnGetPciDeviceProperties                   = firstDriver->dditable.zes.Driver.pfnGetPciDeviceProperties;
+            }
+            if (version >= ZE_API_VERSION_1_21) {
+                pDdiTable->pfnGetApiVersion                            = firstDriver->dditable.zes.Driver.pfnGetApiVersion;
             }
             if (version >= ZE_API_VERSION_1_5) {
                 pDdiTable->pfnGet                                      = firstDriver->dditable.zes.Driver.pfnGet;
@@ -8249,6 +8777,20 @@ zesGetMemoryProcAddrTable(
                 pDdiTable->pfnGetBandwidth                             = loader::zesMemoryGetBandwidth;
             }
             }
+            if (version >= ZE_API_VERSION_1_22) {
+            if (loader::context->driverDDIPathDefault) {
+                pDdiTable->pfnBandwidthSampleGet                       = loader_driver_ddi::zesMemoryBandwidthSampleGet;
+            } else {
+                pDdiTable->pfnBandwidthSampleGet                       = loader::zesMemoryBandwidthSampleGet;
+            }
+            }
+            if (version >= ZE_API_VERSION_1_22) {
+            if (loader::context->driverDDIPathDefault) {
+                pDdiTable->pfnBandwidthSampleCalculate                 = loader_driver_ddi::zesMemoryBandwidthSampleCalculate;
+            } else {
+                pDdiTable->pfnBandwidthSampleCalculate                 = loader::zesMemoryBandwidthSampleCalculate;
+            }
+            }
             zesGetMemoryProcAddrTableLegacy();
         }
         else
@@ -8262,6 +8804,12 @@ zesGetMemoryProcAddrTable(
             }
             if (version >= ZE_API_VERSION_1_0) {
                 pDdiTable->pfnGetBandwidth                             = firstDriver->dditable.zes.Memory.pfnGetBandwidth;
+            }
+            if (version >= ZE_API_VERSION_1_22) {
+                pDdiTable->pfnBandwidthSampleGet                       = firstDriver->dditable.zes.Memory.pfnBandwidthSampleGet;
+            }
+            if (version >= ZE_API_VERSION_1_22) {
+                pDdiTable->pfnBandwidthSampleCalculate                 = firstDriver->dditable.zes.Memory.pfnBandwidthSampleCalculate;
             }
         }
     }
@@ -9563,6 +10111,128 @@ zesGetInfoLogProcAddrTable(
     {
         auto getTable = reinterpret_cast<zes_pfnGetInfoLogProcAddrTable_t>(
             GET_FUNCTION_PTR(loader::context->validationLayer, "zesGetInfoLogProcAddrTable") );
+        if(!getTable)
+            return ZE_RESULT_ERROR_UNINITIALIZED;
+        result = getTable( version, pDdiTable );
+    }
+
+    return result;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Exported function for filling application's InfoLogDecoderContext table
+///        with current process' addresses
+///
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_VERSION
+ZE_DLLEXPORT ze_result_t ZE_APICALL
+zesGetInfoLogDecoderContextProcAddrTable(
+    ze_api_version_t version,                       ///< [in] API version requested
+    zes_info_log_decoder_context_dditable_t* pDdiTable  ///< [in,out] pointer to table of DDI function pointers
+    )
+{
+    if( loader::context->sysmanInstanceDrivers->size() < 1 ) {
+        return ZE_RESULT_ERROR_UNINITIALIZED;
+    }
+
+    if( nullptr == pDdiTable )
+        return ZE_RESULT_ERROR_INVALID_NULL_POINTER;
+
+    if( loader::context->version < version )
+        return ZE_RESULT_ERROR_UNSUPPORTED_VERSION;
+
+    loader::context->ddi_init_version = version;
+
+    ze_result_t result = ZE_RESULT_SUCCESS;
+
+    auto driverCount = loader::context->sysmanInstanceDrivers->size();
+    auto firstDriver = &loader::context->sysmanInstanceDrivers->at(0);
+    if (driverCount == 1 && firstDriver && !loader::context->forceIntercept) {
+        result = zesGetInfoLogDecoderContextProcAddrTableFromDriver(firstDriver);
+    }
+
+    if( ZE_RESULT_SUCCESS == result )
+    {
+        if( ( loader::context->sysmanInstanceDrivers->size() > 1 ) || loader::context->forceIntercept )
+        {
+            // return pointers to loader's DDIs
+            loader::loaderDispatch->pSysman->InfoLogDecoderContext = new zes_info_log_decoder_context_dditable_t;
+            if (version >= ZE_API_VERSION_1_21) {
+            if (loader::context->driverDDIPathDefault) {
+                pDdiTable->pfnCreateExt                                = loader_driver_ddi::zesInfoLogDecoderContextCreateExt;
+            } else {
+                pDdiTable->pfnCreateExt                                = loader::zesInfoLogDecoderContextCreateExt;
+            }
+            }
+            if (version >= ZE_API_VERSION_1_21) {
+            if (loader::context->driverDDIPathDefault) {
+                pDdiTable->pfnGetFieldInfoExt                          = loader_driver_ddi::zesInfoLogDecoderContextGetFieldInfoExt;
+            } else {
+                pDdiTable->pfnGetFieldInfoExt                          = loader::zesInfoLogDecoderContextGetFieldInfoExt;
+            }
+            }
+            if (version >= ZE_API_VERSION_1_21) {
+            if (loader::context->driverDDIPathDefault) {
+                pDdiTable->pfnDecodeStartExt                           = loader_driver_ddi::zesInfoLogDecoderContextDecodeStartExt;
+            } else {
+                pDdiTable->pfnDecodeStartExt                           = loader::zesInfoLogDecoderContextDecodeStartExt;
+            }
+            }
+            if (version >= ZE_API_VERSION_1_21) {
+            if (loader::context->driverDDIPathDefault) {
+                pDdiTable->pfnReadFieldExt                             = loader_driver_ddi::zesInfoLogDecoderContextReadFieldExt;
+            } else {
+                pDdiTable->pfnReadFieldExt                             = loader::zesInfoLogDecoderContextReadFieldExt;
+            }
+            }
+            if (version >= ZE_API_VERSION_1_21) {
+            if (loader::context->driverDDIPathDefault) {
+                pDdiTable->pfnDecodeStopExt                            = loader_driver_ddi::zesInfoLogDecoderContextDecodeStopExt;
+            } else {
+                pDdiTable->pfnDecodeStopExt                            = loader::zesInfoLogDecoderContextDecodeStopExt;
+            }
+            }
+            if (version >= ZE_API_VERSION_1_21) {
+            if (loader::context->driverDDIPathDefault) {
+                pDdiTable->pfnDeleteExt                                = loader_driver_ddi::zesInfoLogDecoderContextDeleteExt;
+            } else {
+                pDdiTable->pfnDeleteExt                                = loader::zesInfoLogDecoderContextDeleteExt;
+            }
+            }
+            zesGetInfoLogDecoderContextProcAddrTableLegacy();
+        }
+        else
+        {
+            // return pointers directly to driver's DDIs
+            if (version >= ZE_API_VERSION_1_21) {
+                pDdiTable->pfnCreateExt                                = firstDriver->dditable.zes.InfoLogDecoderContext.pfnCreateExt;
+            }
+            if (version >= ZE_API_VERSION_1_21) {
+                pDdiTable->pfnGetFieldInfoExt                          = firstDriver->dditable.zes.InfoLogDecoderContext.pfnGetFieldInfoExt;
+            }
+            if (version >= ZE_API_VERSION_1_21) {
+                pDdiTable->pfnDecodeStartExt                           = firstDriver->dditable.zes.InfoLogDecoderContext.pfnDecodeStartExt;
+            }
+            if (version >= ZE_API_VERSION_1_21) {
+                pDdiTable->pfnReadFieldExt                             = firstDriver->dditable.zes.InfoLogDecoderContext.pfnReadFieldExt;
+            }
+            if (version >= ZE_API_VERSION_1_21) {
+                pDdiTable->pfnDecodeStopExt                            = firstDriver->dditable.zes.InfoLogDecoderContext.pfnDecodeStopExt;
+            }
+            if (version >= ZE_API_VERSION_1_21) {
+                pDdiTable->pfnDeleteExt                                = firstDriver->dditable.zes.InfoLogDecoderContext.pfnDeleteExt;
+            }
+        }
+    }
+
+    // If the validation layer is enabled, then intercept the loader's DDIs
+    if(( ZE_RESULT_SUCCESS == result ) && ( nullptr != loader::context->validationLayer ))
+    {
+        auto getTable = reinterpret_cast<zes_pfnGetInfoLogDecoderContextProcAddrTable_t>(
+            GET_FUNCTION_PTR(loader::context->validationLayer, "zesGetInfoLogDecoderContextProcAddrTable") );
         if(!getTable)
             return ZE_RESULT_ERROR_UNINITIALIZED;
         result = getTable( version, pDdiTable );

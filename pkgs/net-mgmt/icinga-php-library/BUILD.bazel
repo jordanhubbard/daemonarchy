@@ -1,7 +1,7 @@
 load("//build/nix:defs.bzl", "nix_pkg")
 load("//build/rules:pkg.bzl", "upstream_build")
 
-# icinga-php-library 1.0.1 from the port net-mgmt/icinga-php-library: the upstream archive pinned by SOURCE.json (a reference component), files installed as they are (the port is NO_BUILD).
+# icinga-php-library 1.2.2 from the port net-mgmt/icinga-php-library: the upstream archive pinned by SOURCE.json (a reference component), files installed as they are (the port is NO_BUILD).
 package(default_visibility = ["//visibility:public"])
 
 exports_files(["SOURCE.json"])
@@ -26,7 +26,7 @@ install -d "$OUT/usr/www/icingaweb2/icinga-php/library" && cp -R "$W/tree/./." "
     pname = "icinga-php-library",
     srcs = ["@source_refs//:pkgs_net_mgmt_icinga_php_library_archive"],
     stratum = "app",
-    version = "1.0.1",
+    version = "1.2.2",
 )
 
 nix_pkg(

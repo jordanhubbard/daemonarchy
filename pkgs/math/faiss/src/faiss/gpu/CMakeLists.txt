@@ -129,6 +129,10 @@ set(FAISS_GPU_HEADERS
   impl/VectorResidual.cuh
   impl/scan/IVFInterleavedImpl.cuh
   impl/IcmEncoder.cuh
+  impl/optimal_kmeans/GpuOptimalKMeans.h
+  impl/optimal_kmeans/OptimalKMeansCommon.cuh
+  impl/optimal_kmeans/OptimalKMeansDense.cuh
+  impl/optimal_kmeans/OptimalKMeansPruned.cuh
   utils/BlockSelectKernel.cuh
   utils/Comparators.cuh
   utils/ConversionOperators.cuh
@@ -169,6 +173,13 @@ set(FAISS_GPU_HEADERS
   utils/warpselect/WarpSelectImpl.cuh
 )
 
+# CUDA only (inline PTX, cooperative launches)
+if(NOT FAISS_ENABLE_ROCM)
+  list(APPEND FAISS_GPU_SRC
+    impl/optimal_kmeans/GpuOptimalKMeans.cu
+    impl/optimal_kmeans/GpuOptimalKMeansLoader.cu)
+endif()
+
 set(CUDA_LIBS CUDA::cudart CUDA::cublas)
 if(FAISS_GPU_STATIC)
   if(FAISS_ENABLE_ROCM)
@@ -201,7 +212,7 @@ function(generate_ivf_interleaved_code)
     "128|1|1"
     "128|128|3"
     "128|256|4"
-    "128|32|2"
+    "64|32|2"
     "128|512|8"
     "128|64|3"
     "64|2048|8"
@@ -252,6 +263,7 @@ generate_ivf_interleaved_code()
 
 if(FAISS_ENABLE_CUVS)
   list(APPEND FAISS_GPU_HEADERS
+          Dataset.h
           GpuIndexBinaryCagra.h
           GpuIndexCagra.h
           impl/BinaryCuvsCagra.cuh
@@ -263,6 +275,7 @@ if(FAISS_ENABLE_CUVS)
           utils/CuvsFilterConvert.h
           utils/CuvsUtils.h)
   list(APPEND FAISS_GPU_SRC
+          Dataset.cu
           GpuIndexBinaryCagra.cu
           GpuIndexCagra.cu
           impl/BinaryCuvsCagra.cu
@@ -368,4 +381,14 @@ else()
     $<$<COMPILE_LANGUAGE:CUDA>:-Xfatbin=-compress-all
     --expt-extended-lambda --expt-relaxed-constexpr
     $<$<BOOL:${FAISS_ENABLE_CUVS}>:-Xcompiler=${OpenMP_CXX_FLAGS}>>)
+endif()
+
+# Optimal k-means: the bounds round in a chosen direction and the T1 formulas
+# must be evaluated without fused multiply-adds (contrib/optimal_kmeans/06_gpu.md)
+if(NOT FAISS_ENABLE_ROCM)
+  set_property(SOURCE
+      impl/optimal_kmeans/GpuOptimalKMeans.cu
+      impl/optimal_kmeans/GpuOptimalKMeansLoader.cu
+    TARGET_DIRECTORY faiss_gpu_objs
+    APPEND PROPERTY COMPILE_OPTIONS $<$<COMPILE_LANGUAGE:CUDA>:--fmad=false>)
 endif()

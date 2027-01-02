@@ -1,11 +1,11 @@
 {
- "url": "https://codeload.github.com/hyprwm/hyprcursor/tar.gz/v0.1.13",
- "version": "0.1.13",
+ "url": "https://codeload.github.com/hyprwm/hyprcursor/tar.gz/v0.1.14",
+ "version": "0.1.14",
  "license": "BSD-3-Clause",
  "origin": "x11/hyprcursor",
  "package": "//pkgs/x11/hyprcursor",
- "tarball_sha256": "82af8b2ce27242ffdd6baebaa71b3f6c8665dc25c52bfcfccc16912622896af8",
+ "tarball_sha256": "f835995a1225ab169723d5e4e7510e31231dbb3048c4da6de6f6a51794e4cb38",
  "imported_patches": [],
- "result_digest": "7c7461bb8190417874dff2d345f8090debfcb959fbc0f29a338397d71ec58cfc",
+ "result_digest": "3ada7a37334f8b23ad6275eb866ccc766f40ea71cba382b3df0bbfb5bf4afe76",
  "dropped_build_files": []
 }

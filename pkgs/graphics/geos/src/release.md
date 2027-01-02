@@ -1,44 +1,32 @@
-
-2026-09-01
-
-- Breaking Changes:
-  - BufferOp returns POLYGON EMPTY when fed Inf/Nan coords (GH-1332)
-  - Return Inf when calculating distance to an empty geometry (GH-1345, Even Rouault)
-  - Overlay operations now produce a LineString geometry in cases that would previously
-    produce a MultiLineString with contiguous sub-geometries. (GH-1459, Dan Baston)
-  - Overlay operations that previously rotated rings by one vertex no longer do so
-    (GH-1412, Dan Baston)
-
-- New things:
-  - Add GEOSMinimumSpanningTree (Paul Ramsey)
-  - Add GEOSCoverageEdges (Paul Ramsey)
-  - Add new C API functions for Hausdorff distance (GH-1352, Sven Jensen)
-  - Add GEOSSubdivideByGrid (GH-1232, Dan Baston)
-  - Add support for curved geometries to the following operations:
-    - BoundaryOp (GH-1394, Dan Baston)
-    - DistanceOp (GH-1428, Dan Baston)
-    - GeometryNoder (GH-1347, Dan Baston)
-    - GeometryPrecisionReducer (pointwise only, GH-1402; Dan Baston)
-    - LineMerger (GH-1441, Dan Baston)
-    - Normalize (GH-1397, Dan Baston)
-    - OverlayNG (GH-1427, Dan Baston)
-    - Polygonizer (GH-1420, Dan Baston)
-  - Add GEOSLineToCurve, GEOSCurveToLine (GH-1382, Dan Baston)
-  - Add GeometrySplitter (GH-1424, Dan Baston)
-  - Add progress reporting to GEOSCoverageSimplify, GEOSUnaryUnion (GH-1466, Even Rouault / Dan Baston)
+2026-11-23
 
 - Fixes/Improvements:
-  - Buffer of Linestring includes spurious hole (GH-1217, Moritz Kirmse)
-  - Preserve M values in GEOSInterpolate (GH-1390, Dan Baston)
-  - Preserve M values in GEOSLineMerge (GH-1364, Dan Baston)
-  - Preserve M values in GEOSCoverageSimplify (GH-1384, Paul Ramsey)
-  - Preserve M values in GEOSDensify (GH-1319, Dan Baston)
-  - Preserve M values in GEOSSimplify (GH-1317, Dan Baston)
-  - Preserve M values in GEOSPolygonize (GH-1363 Dan Baston)
-  - Fix some cases of dropped M values in overlay (GH-1364,GH-1388,GH-1407,GH-1408,GH-1474; Dan Baston)
-  - GEOSClusterDBSCAN fix unsassigned clusters with minPoints <= 1 (GH-1386, Dan Baston)
-  - Fix crash in GEOSConvexHull (GH-1358, Dan Baston)
-  - Overlay performance improvements (GH-1353, arriopolis, Martin Davis)
-  - Fix intersection result for slightly overlapping polygons (GH-1499, Petr Belohlavek)
+  - Arc noding: fix failure with endpoint intersections (GH-1513, Dan Baston)
+  - Arc noding: handle degenerate arcs with repeated points (GH-1584, Alejandro Pacheco and Dan Baston)
+  - GeometrySplitter: add ability to split MultiSurface inputs (GH-1518, Dan Baston)
+  - GeometrySplitter: fix result when splitting CurvePolygon inputs having only linear rings (GH-1609, Dan Baston)
+  - GeometrySplitter: allow splitting with CompoundCurve with Z/M coordinates (GH-1610, Dan Baston)
+  - GEOSGridIntersectionFractions: Set cells outside geometry bounding box to zero (GH-1532, Dan Baston)
+  - GEOSGridIntersectionFractions: Improve robustness (GH-1589, Dan Baston, Alejandro Pacheco)
+  - Skip testing FE_INVALID from unit-geom-Envelope for some Clang builds (GH-1555, Mike Taves)
+  - Polygonize / LineMerge: Copy Z/M values at shared endpoints of mixed-dimension inputs (GH-1545, Dan Baston)  
+  - CircularArcIntersector: Use Orient2D to check for arc control points on line (GH-1546, Dan Baston)
+  - CircularArcIntersector: Avoid incorrectly classifying intersections as cocircular (GH-1549, Dan Baston)
+  - CircularArcIntersector: Avoid missed intersections at shared points (GH-1559, Dan Baston)
+  - GEOSProject: Throw IllegalArgumentException on invalid input (GH-1547, Mohd Quamar Tyagi)
+  - CircularString: clear cached arcs when coordinates change (GH-1586, Alejandro Pacheco)
+  - CircularArc: fix copy assignment of arc not starting at position 0 (GH-1586, Alejandro Pacheco)
+  - CircularArcs: fix containsAngle for non-normalized angles (GH-1579, Dan Baston)
+  - CompoundCurve: update component curves in geometryChanged (GH-1586, Alejandro Pacheco)
+  - WKBWriter: preserve includeSRID flag after failed write (GH-1578, Dan Baston)
+  - Envelope: improve robustness of distanceSquared (GH-1576, Jeroen Bloemscheer)
+  - Distance: avoid erroneously large distance between arc and segment (GH-1577, Dan Baston and Jeroen Bloemscheer)
+  - GeometryFactory: fix return type from buildGeometry with collection inputs (GH-1580, Alejandro Pacheco)
+  - RelateNG: fix crash with on GeometryCollection with empty Polygon (GH-1590, Dan Baston)
+  - RelateNG: fix crash with on Polygon with empty hole (GH-1607, Dan Baston)
+  - RelateNG: fix "Cannot compute the quadrant" error for certain inputs with repeated points (GH-1603, Dan Baston)
+  - RelateNG: fix strategy for self-noding (GH-1615, Martin Davis and Dan Baston)
+  - PreparedPolygonContains: Resolve errors with on collections with mixed dims or empty components (GH-1601, Dan Baston)
+  - PreparedPolygonContains: Fix infinite recursion with curved inputs (GH-1617, Dan Baston)
 
 

@@ -1,5 +1,13 @@
 LMDB 0.9 Change Log
 
+LDMB 0.9.38 Release (2026/12/04)
+	ITS#10655 - add mdb_txn_commit2()
+
+LMDB 0.9.37 Release (2026/10/21)
+	ITS#10615 - fix cache coherency on OpenBSD
+	ITS#10642 - fix mdb_subdb_adjust alignment
+	ITS#10643 - fix DUPSORT page adjustment
+
 LMDB 0.9.36 Release (2026/08/06)
 	ITS#7772 - limit sub-page growth when re-adding existing data
 	ITS#8335 - more input validation for put(MDB_MULTIPLE)

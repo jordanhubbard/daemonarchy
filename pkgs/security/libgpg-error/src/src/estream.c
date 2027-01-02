@@ -260,6 +260,10 @@ mem_free2 (void *p, size_t n, int with_wipe)
 static int
 map_w32_to_errno (DWORD w32_err)
 {
+  /* FIXME: We should also integrate WSA error codes because they map
+   * one to one to their Windows standard error codes colleagues.
+   * However we need to decide how to map them to the ERRNO.  Maybe
+   * with the help of ReactOS again.  */
   switch (w32_err)
     {
     case 0:
@@ -297,6 +301,9 @@ map_w32_to_errno (DWORD w32_err)
 
     case ERROR_FILE_INVALID:
       return EIO;
+
+    case ERROR_INVALID_PARAMETER:
+      return EINVAL;
 
       /* This mapping has been taken from reactOS.  */
     case ERROR_TOO_MANY_OPEN_FILES: return EMFILE;
@@ -370,12 +377,13 @@ map_w32_to_errno (DWORD w32_err)
 
 /* Wrapper to be used by other modules to set ERRNO from the Windows
  * error.  EC may be -1 to get the last error.  */
-void
+int
 _gpgrt_w32_set_errno (int ec)
 {
   if (ec == -1)
     ec = GetLastError ();
   _set_errno (map_w32_to_errno (ec));
+  return ec;
 }
 
 
@@ -471,7 +479,7 @@ trylock_stream (estream_t _GPGRT__RESTRICT stream)
   if (!stream->intern->samethread)
     {
       dbg_lock_1 ("enter trylock_stream for %p\n", stream);
-      rc = _gpgrt_lock_trylock (&stream->intern->lock)? 0 : -1;
+      rc = _gpgrt_lock_trylock (&stream->intern->lock)? -1 : 0;
       dbg_lock_2 ("leave trylock_stream for %p: rc=%d\n", stream, rc);
     }
   else
@@ -4573,9 +4581,12 @@ _gpgrt_fflush (estream_t stream, int in_atexit)
       for (item = estream_list; item; item = item->next)
         if (item->stream)
           {
+            if (in_atexit && !item->stream->flags.writing)
+              /* Skip read-only stream */
+              continue;
+
             /* The code below does not work - we need to think more about
              *  atexit handlers and stream locking. */
-            (void)in_atexit;
             /* if (in_atexit) */
             /*   { */
             /*     /\* Do not flush if we can't take the lock while we are */

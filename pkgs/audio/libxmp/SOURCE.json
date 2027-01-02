@@ -4,7 +4,7 @@
  "sha256": "a25583aa3b031c78ba0b4e83387fa596fb05742622e60f60d1540ee2af79b8d9",
  "strip_prefix": "libxmp-4.7.4",
  "version": "4.7.4",
- "license": "LGPL21",
+ "license": "MIT",
  "origin": "audio/libxmp",
  "vendored": "src",
  "patch_strip": 0,

@@ -1,7 +1,7 @@
 /*
  * AES encryption functions
  *
- * Copyright (C) 2011-2025, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2011-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -249,8 +249,7 @@ int libcaes_tweaked_context_free(
 		}
 		/* Make sure the error state is removed otherwise OpenSSL will leak memory
 		 */
-		ERR_remove_thread_state(
-		 NULL );
+		ERR_clear_error();
 #else
 		EVP_CIPHER_CTX_free(
 		 internal_tweaked_context->evp_cipher_context );
@@ -955,6 +954,20 @@ int libcaes_crypt_xts(
 
 		goto on_error;
 	}
+	if( memory_set(
+	     encrypted_tweak_value_copy,
+	     0,
+	     16 ) == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_MEMORY,
+		 LIBCERROR_MEMORY_ERROR_SET_FAILED,
+		 "%s: unable to clear encrypted tweak value copy.",
+		 function );
+
+		goto on_error;
+	}
 	if( memory_copy(
 	     output_data,
 	     input_data,
@@ -991,7 +1004,7 @@ int libcaes_crypt_xts(
 					 LIBCERROR_MEMORY_ERROR_COPY_FAILED,
 					 "%s: unable to copy encrypted tweak value.",
 					 function );
-				
+
 					goto on_error;
 				}
 				/* Update the encrypted tweak value for the next 16-byte block
@@ -1120,7 +1133,7 @@ int libcaes_crypt_xts(
 				 LIBCERROR_MEMORY_ERROR_COPY_FAILED,
 				 "%s: unable to copy encrypted tweak value.",
 				 function );
-			
+
 				goto on_error;
 			}
 			if( memory_set(

@@ -7,11 +7,17 @@ dnl Process this file with autoconf to produce a configure script.
 # MINOR is increased when features are added to the API
 # PATCH is increase for all other releases
 define(MAJOR, 0)
-define(MINOR, 6)
-define(PATCH, 5)
+define(MINOR, 7)
+define(PATCH, 0)
 # currently the sole purpose of the project is the library,
 # so we use the library version also as project version
 AC_INIT([libdiscid],[MAJOR.MINOR.PATCH])
+
+AC_ARG_ENABLE([use_https],
+    AS_HELP_STRING([--enable-use-https], [Enable creating HTTPS URLs]),
+    [use_https=$enableval],
+    [use_https=no]
+)
 
 AC_CONFIG_SRCDIR([src/disc.c])
 AC_CONFIG_HEADERS([config.h])
@@ -42,7 +48,9 @@ dnl Set the host_cpu, host_vendor, and host_os variables.
 AC_CANONICAL_HOST
 
 AC_DEFINE(libdiscid_EXPORTS, [], "the header is used to create the library")
-
+if test "x$use_https" = "xyes"; then
+    AC_DEFINE([DISCID_USE_HTTPS], [1], [Define to 1 if use_https is enabled])
+fi
 
 case "${host_cpu}-${host_os}" in
   *-haiku*)    os=haiku;;

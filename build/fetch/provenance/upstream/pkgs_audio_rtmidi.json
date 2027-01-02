@@ -1,11 +1,13 @@
 {
- "url": "https://codeload.github.com/thestk/rtmidi/tar.gz/6.0.0",
- "version": "6.0.0",
+ "url": "https://codeload.github.com/thestk/rtmidi/tar.gz/6.1.0",
+ "version": "6.1.0",
  "license": "MIT",
  "origin": "audio/rtmidi",
  "package": "//pkgs/audio/rtmidi",
- "tarball_sha256": "ef7bcda27fee6936b651c29ebe9544c74959d0b1583b716ce80a1c6fea7617f0",
- "imported_patches": [],
- "result_digest": "79956e32c8b125d358bd51846fce157d475d12ff9abb1464d585d322a0103baf",
+ "tarball_sha256": "809ce56bfa67b80afcfa566927ce242a60b6f4c1bacc7e89486fbcf5624c5721",
+ "imported_patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "result_digest": "a589c823aca37766ff6f757947b4bf6ec0192224f9dd2529b8dc238cc5614682",
  "dropped_build_files": []
 }

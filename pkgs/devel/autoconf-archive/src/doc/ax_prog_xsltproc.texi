@@ -22,6 +22,13 @@ $XSLTPROC contains the path to xsltproc, or is empty if none was found
 or the user specified --without-xsltproc. $XSLTPROC_FLAGS contains the
 flags to use with xsltproc.
 
+@majorheading Bugs
+
+Private shell variables such as ac_with_xsltproc lack an ax_ prefix.
+They share configure's shell namespace with callers and other macros, so
+they may collide with variables of the same name. These variables should
+use macro-specific ax_ names. [Rating: minor]
+
 @majorheading Source Code
 
 Download the

@@ -20,9 +20,9 @@
 #ifndef _THREAD_OPTIM_H
 #define _THREAD_OPTIM_H
 
-/* This file defines a way to optimize multithreaded code for the single-thread
-   case, based on the variable '__libc_single_threaded', defined in
-   glibc >= 2.32.  */
+/* This file defines a way to optimize multithreaded code for the
+   single-threaded case, based on the variable '__libc_single_threaded',
+   defined in glibc >= 2.32.  */
 
 /* Typical use: In a block or function, use
 
@@ -34,11 +34,11 @@
      if (mt)
        if (pthread_mutex_unlock (&lock)) abort ();
 
-   The gl_multithreaded () invocation determines whether the program currently
-   is multithreaded.
+   gl_multithreaded () returns true if the process might be multithreaded,
+   and false if the process is definitely single-threaded.
 
-   if (mt) STATEMENT executes STATEMENT in the multithreaded case, and skips
-   it in the single-threaded case.
+   if (mt) STATEMENT executes STATEMENT in the possibly-multithreaded case,
+   and skips it in the single-threaded case.
 
    The code between the gl_multithreaded () invocation and any use of the
    variable 'mt' must not create threads or invoke functions that may
@@ -55,11 +55,57 @@
  #error "Please include config.h first."
 #endif
 
+#include <stdbool.h>
+
 #if HAVE_SYS_SINGLE_THREADED_H /* glibc >= 2.32 */
+
 # include <sys/single_threaded.h>
 # define gl_multithreaded()  (!__libc_single_threaded)
-#else
+
+#elif defined __APPLE__ && defined __MACH__ /* macOS */
+
+/* One of the most basic libraries on macOS, CoreFoundation,
+   creates new threads without being asked for.  Therefore,
+   assume that the process might be multithreaded.  */
 # define gl_multithreaded()  1
+# define _GL_MULTITHREADED_ALWAYS_TRUE
+
+#elif (defined __ELF__ /* Linux, Hurd, FreeBSD, NetBSD, OpenBSD, ... */ \
+       && HAVE_LINK_H \
+       && HAVE_DL_ITERATE_PHDR /* not Solaris 10, not Haiku */ \
+       && !defined __CHERI_PURE_CAPABILITY__ /* not CheriBSD purecap */ \
+       && !defined __FILC__ /* not Fil-C */)
+
+/* We can detect whether pthread_create() can be invoked, by looking
+   at the contents of the PLT of the executable and of each shared object.  */
+# ifdef __cplusplus
+extern "C" {
+# endif
+extern bool gl_multithreaded (void);
+# define _GL_MULTITHREADED_VIA_ELF
+# ifdef __cplusplus
+}
+# endif
+
+#else
+
+/* On other platforms, such as Windows, threads are created for relatively
+   simple tasks, such as events, alarms, or interruptible sleep.  Therefore,
+   assume that the process might be multithreaded.  */
+# define gl_multithreaded()  1
+# define _GL_MULTITHREADED_ALWAYS_TRUE
+
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* Allows programs to override the result of gl_multithreaded().  */
+extern void gl_set_multithreaded (bool mt);
+
+#ifdef __cplusplus
+}
 #endif
 
 #endif /* _THREAD_OPTIM_H */

@@ -784,7 +784,7 @@ void svt_av1_rc_process_rate_allocation(PictureControlSet* pcs, SequenceControlS
     }
 
     int32_t update_type = ppcs->update_type;
-    if (ppcs->tpl_ctrls.enable && ppcs->r0 != 0 &&
+    if (ppcs->tpl_ctrls.enable && ppcs->r0_gen &&
         (update_type == SVT_AV1_KF_UPDATE || update_type == SVT_AV1_GF_UPDATE || update_type == SVT_AV1_ARF_UPDATE)) {
         process_tpl_stats_frame_kf_gfu_boost(pcs);
     }
@@ -792,14 +792,16 @@ void svt_av1_rc_process_rate_allocation(PictureControlSet* pcs, SequenceControlS
     if (scs->enc_ctx->rc_cfg.mode == AOM_CBR) {
         svt_aom_one_pass_rt_rate_alloc(ppcs);
     } else {
-        svt_block_on_mutex(scs->enc_ctx->stat_file_mutex);
+        // Guard the read in process_first_pass_stats() against the concurrent writers
+        // in firstpass.c
+        svt_block_on_mutex(scs->twopass.stats_buf_ctx->stats_in_write_mutex);
 
         restore_param(ppcs, ppcs->rate_control_param_ptr);
         svt_aom_process_rc_stat(ppcs);
         av1_set_target_rate(pcs);
         store_param(ppcs, ppcs->rate_control_param_ptr);
 
-        svt_release_mutex(scs->enc_ctx->stat_file_mutex);
+        svt_release_mutex(scs->twopass.stats_buf_ctx->stats_in_write_mutex);
     }
 }
 
@@ -1089,7 +1091,7 @@ static int get_active_best_quality(PictureControlSet* pcs, int active_worst_qual
     ASSIGN_MINQ_TABLE(bit_depth, inter_minq);
     int active_best_quality = 0;
     int is_leaf_frame       = !(ppcs->update_type == SVT_AV1_GF_UPDATE || ppcs->update_type == SVT_AV1_ARF_UPDATE ||
-                          is_intrl_arf_boost);
+                                is_intrl_arf_boost);
     int is_overlay_frame    = ppcs->is_overlay;
 
     if (is_leaf_frame || is_overlay_frame) {
@@ -1122,6 +1124,35 @@ static int get_active_best_quality(PictureControlSet* pcs, int active_worst_qual
         --this_height;
     }
     return active_best_quality;
+}
+
+// qindex of an intermediate-layer frame (VBR): start from the reference qindex and move toward the recent leaf
+// qindex once per temporal layer between the frame and its reference, with the CRF per-layer weights
+static int intermediate_layer_qindex(PictureControlSet* pcs, const RATE_CONTROL* rc) {
+    PictureParentControlSet* ppcs   = pcs->ppcs;
+    const uint8_t            hl     = ppcs->hierarchical_levels;
+    const int                leaf_q = (int)(rc->leaf_qindex_avg + 0.5);
+    int                      ref_q  = pcs->ref_base_q_idx[REF_LIST_0][0];
+    uint8_t                  ref_tl = get_ref_obj(pcs, REF_LIST_0, 0)->tmp_layer_idx;
+    if (pcs->slice_type == B_SLICE && ppcs->ref_list1_count_try) {
+        ref_q  = AOMMAX(ref_q, pcs->ref_base_q_idx[REF_LIST_1][0]);
+        ref_tl = AOMMAX(ref_tl, get_ref_obj(pcs, REF_LIST_1, 0)->tmp_layer_idx);
+    }
+    int w1 = svt_av1_non_base_qindex_weight_ref[hl];
+    int w2 = svt_av1_non_base_qindex_weight_wq[hl];
+    // when configured with 4-frame mini-gops the CRF step toward the leaf qindex is too steep for VBR; halve it
+    if (ppcs->scs->static_config.hierarchical_levels == 2) {
+        w2 /= 2;
+    }
+    if (hl == 5) {
+        w1 += pcs->ref_intra_percentage;
+    }
+    int q = ref_q;
+    for (int steps = (int)ppcs->temporal_layer_index - (int)ref_tl; steps > 0; steps--) {
+        q = (w1 * q + w2 * leaf_q + (w1 + w2) / 2) / (w1 + w2);
+    }
+    q = AOMMAX(q, ref_q);
+    return clamp(q, rc->best_quality, rc->worst_quality);
 }
 
 static void adjust_active_best_and_worst_quality_org(PictureControlSet* pcs, RATE_CONTROL* rc, int* active_worst,
@@ -1243,6 +1274,15 @@ static int rc_pick_q_and_bounds(PictureControlSet* pcs) {
 
     q = get_q(pcs, active_worst_quality, active_best_quality);
 
+    // Intermediate layers: blend the rate-controlled qindex (from their own bit targets, which are too small relative
+    // to the leaves) with the CRF-style cascade anchored on the recent leaf qindex, weighted 5:3 toward the cascade
+    if (ppcs->temporal_layer_index > 0 && !ppcs->is_highest_layer && rc->leaf_qindex_valid &&
+        !frame_is_intra_only(ppcs)) {
+        q                    = (5 * intermediate_layer_qindex(pcs, rc) + 3 * q + 4) / 8;
+        active_best_quality  = q;
+        active_worst_quality = q;
+    }
+
     // Special case when we are targeting the max allowed rate.
     if (ppcs->this_frame_target >= rc->max_frame_bandwidth && q > active_worst_quality) {
         active_worst_quality = q;
@@ -1333,6 +1373,12 @@ void svt_av1_rc_calc_qindex_rate_control(PictureControlSet* pcs, SequenceControl
     }
 
     new_qindex = clamp_qindex(scs, new_qindex);
+
+    if (scs->enc_ctx->rc_cfg.mode == AOM_VBR && ppcs->temporal_layer_index > 0 && ppcs->is_highest_layer) {
+        RATE_CONTROL* rc      = &scs->enc_ctx->rc;
+        rc->leaf_qindex_avg   = rc->leaf_qindex_valid ? 0.5 * rc->leaf_qindex_avg + 0.5 * new_qindex : new_qindex;
+        rc->leaf_qindex_valid = true;
+    }
 
     if (scs->enc_ctx->rc_cfg.mode == AOM_CBR) {
         // CR is not used in qindex derivation, so compute it all here
@@ -1799,7 +1845,7 @@ void recode_loop_update_q(PictureParentControlSet* ppcs, bool* const loop, int* 
     RATE_CONTROL*       rc            = &enc_ctx->rc;
     RateControlCfg*     rc_cfg        = &enc_ctx->rc_cfg;
     int                 do_dummy_pack = (scs->enc_ctx->recode_loop >= ALLOW_RECODE_KFMAXBW &&
-                         !(rc_cfg->mode == AOM_Q && scs->static_config.max_bit_rate == 0)) ||
+                                         !(rc_cfg->mode == AOM_Q && scs->static_config.max_bit_rate == 0)) ||
         rc_cfg->min_cr > 0;
     if (do_dummy_pack) {
         ppcs->projected_frame_size = (int)((ppcs->pcs_total_rate + (1 << (AV1_PROB_COST_SHIFT - 1))) >>
@@ -1908,7 +1954,8 @@ void recode_loop_update_q(PictureParentControlSet* ppcs, bool* const loop, int* 
         *q = clamp(*q, *q_low, *q_high);
     }
 
-    *q    = clamp_qindex(scs, *q);
+    *q = clamp_qindex(scs, *q);
+    // cppcheck-suppress knownConditionTrueFalse ; *q is updated by the recode loop test above
     *loop = (*q != last_q);
     // Used for capped CRF. Update the active worse quality based on the final assigned qindex.
     // cppcheck claims that `*loop == 0` is always true here, but that's a false positive based on the assumption that

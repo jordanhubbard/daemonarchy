@@ -349,6 +349,13 @@ hex2int(unsigned char ch)
   return hex_lookup[ch];
 }
 
+/* The buffer pack() fills, whose length is the room in it rather than what
+   has been written: the directives write through RSTRING_PTR() at an offset
+   of their own and mrb_pack_pack() cuts the string to that offset at the end.
+   Until it does, the room past the offset is a live String's contents, which
+   a heap walk can reach and print, so it is filled with NUL rather than left
+   as whatever the allocator returned.  A directive that raises leaves the
+   string at its full length, and that is where the walk finds it. */
 static mrb_value
 str_len_ensure(mrb_state *mrb, mrb_value str, mrb_int len)
 {
@@ -357,10 +364,12 @@ str_len_ensure(mrb_state *mrb, mrb_value str, mrb_int len)
     mrb_raise(mrb, E_RANGE_ERROR, "negative (or overflowed) integer");
   }
   if (len > n) {
+    mrb_int was = n;
     do {
       n *= 2;
     } while (len > n);
     str = mrb_str_resize(mrb, str, n);
+    memset(RSTRING_PTR(str) + was, 0, (size_t)(n - was));
   }
   return str;
 }
@@ -775,8 +784,9 @@ pack_utf8(mrb_state *mrb, mrb_value o, mrb_value str, mrb_int sidx, int count, u
 {
   char utf8[4];
   int len;
-  uint32_t c = (uint32_t)mrb_integer(o);
+  mrb_int c = mrb_integer(o);
 
+  /* A value that spells no character writes no byte. */
   len = (int)mrb_utf8_to_buf(utf8, c);
   if (len == 0) {
     mrb_raise(mrb, E_RANGE_ERROR, "pack(U): value out of range");
@@ -1454,12 +1464,16 @@ pack_uu(mrb_state *mrb, mrb_value src, mrb_value dst, mrb_int didx, int count)
   int lines_written = 0;
   int dlen = 0;
 
-  if (count <= 1) count = 45; /* default line length for UU-encoding */
+  /* The leading length character holds `count` in six bits, so a line can
+   * carry at most 63 bytes, and encoding works on whole 3-byte groups. */
+  if (count <= 2) count = 45; /* default line length for UU-encoding */
+  else if (count > 63) count = 63;
+  count -= count % 3;
 
   /* Calculate buffer size by accounting for per-line encoding
    * Each line encodes separately, so padding happens per line, not globally
    */
-  mrb_int num_lines = (slen + count - 1) / count;  /* Number of lines */
+  mrb_int num_lines = slen / count + (slen % count ? 1 : 0);  /* Number of lines */
   mrb_int total_encoded = 0;
   mrb_int temp_slen = slen;
 
@@ -1817,7 +1831,10 @@ mrb_pack_pack(mrb_state *mrb, mrb_value ary)
 
   prepare_tmpl(mrb, &tmpl);
 
-  mrb_value result = mrb_str_new(mrb, NULL, 128);  /* allocate initial buffer */
+  /* See str_len_ensure(): the length is the room, and it holds NUL until a
+     directive writes over it. */
+  mrb_value result = mrb_str_new(mrb, NULL, 128);
+  memset(RSTRING_PTR(result), 0, 128);
   mrb_int aidx = 0;
   mrb_int ridx = 0;
   while (has_tmpl(&tmpl)) {

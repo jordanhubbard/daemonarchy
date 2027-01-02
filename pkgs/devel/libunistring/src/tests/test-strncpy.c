@@ -19,10 +19,22 @@
 /* Specification.  */
 #include <string.h>
 
+#include <stdcountof.h>
 #include <stddef.h>
 
 #include "zerosize-ptr.h"
 #include "macros.h"
+
+/* Test the prototype in <string.h> + compiler.  */
+static char *
+null_strncpy (char *s1, char const *s2, size_t n)
+{
+  char *p = strncpy (s1, s2, n);
+  ASSERT (s2 == NULL);
+  return p;
+}
+static char *(*volatile volatile_null_strncpy) (char *, char const *, size_t)
+  = null_strncpy;
 
 /* Test the library, not the compiler+library.  */
 static char *
@@ -30,10 +42,10 @@ lib_strncpy (char *s1, char const *s2, size_t n)
 {
   return strncpy (s1, s2, n);
 }
-static char *(*volatile volatile_strncpy) (char *, char const *, size_t)
+static char *(*volatile volatile_lib_strncpy) (char *, char const *, size_t)
   = lib_strncpy;
 #undef strncpy
-#define strncpy volatile_strncpy
+#define strncpy volatile_lib_strncpy
 
 #define MAGIC (char)0xBA
 
@@ -87,9 +99,8 @@ check (const char *input, size_t input_length)
         for (size_t n = 0; n <= 2 * length + 2; n++)
           {
             size_t n_to_copy = (n <= length ? n : length + 1);
-            char *copy;
+            char *copy = page_boundary - n_to_copy;
 
-            copy = (char *) page_boundary - n_to_copy;
             for (size_t i = 0; i < n_to_copy; i++)
               copy[i] = input[i];
 
@@ -105,18 +116,25 @@ main (void)
   /* Simple string.  */
   { /* "Grüß Gott." */
     static const char input[] = "Gr\303\274\303\237 Gott.";
-    check (input, SIZEOF (input));
+    check (input, countof (input));
   }
 
   /* Test zero-length operations on NULL pointers, allowed by
-     <https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3322.pdf>.  */
+     <https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3322.pdf>.
+     In GCC < 15 this is a builtin that has the nonnull attribute.
+     Some glibc versions use the nonnull attribute, which breaks this test.  */
 
+#if (! defined __GNUC__ || __GNUC__ >= 15 || defined __clang__) \
+    && (! defined __GLIBC__ || 2 < __GLIBC__ + (99 <= __GLIBC_MINOR__))
   ASSERT (strncpy (NULL, "x", 0) == NULL);
 
   {
     char y[1];
     ASSERT (strncpy (y, NULL, 0) == y);
+
+    ASSERT (volatile_null_strncpy (y, NULL, 0) == y);
   }
+#endif
 
   return test_exit_status;
 }

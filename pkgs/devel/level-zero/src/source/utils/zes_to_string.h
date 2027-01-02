@@ -198,6 +198,20 @@ inline std::string to_string(const zes_device_ext_properties_t& desc) {
     return to_string(&desc);
 }
 
+inline std::string to_string(const zes_device_index_ext_properties_t* desc) {
+    if (!desc) return "nullptr";
+    std::ostringstream oss;
+    oss << "{";
+    oss << "stype=" << to_string(&desc->stype);
+    oss << ", deviceIndex=" << to_string(desc->deviceIndex);
+    oss << "}";
+    return oss.str();
+}
+
+inline std::string to_string(const zes_device_index_ext_properties_t& desc) {
+    return to_string(&desc);
+}
+
 inline std::string to_string(const zes_process_state_t* desc) {
     if (!desc) return "nullptr";
     std::ostringstream oss;
@@ -906,6 +920,38 @@ inline std::string to_string(const zes_mem_ext_bandwidth_t& desc) {
     return to_string(&desc);
 }
 
+inline std::string to_string(const zes_mem_bandwidth_sample_properties_t* desc) {
+    if (!desc) return "nullptr";
+    std::ostringstream oss;
+    oss << "{";
+    oss << "stype=" << to_string(&desc->stype);
+    oss << ", sampleSize=" << to_string(desc->sampleSize);
+    oss << ", minSampleIntervalUs=" << to_string(desc->minSampleIntervalUs);
+    oss << ", maxSampleIntervalUs=" << to_string(desc->maxSampleIntervalUs);
+    oss << "}";
+    return oss.str();
+}
+
+inline std::string to_string(const zes_mem_bandwidth_sample_properties_t& desc) {
+    return to_string(&desc);
+}
+
+inline std::string to_string(const zes_mem_bandwidth_sample_result_t* desc) {
+    if (!desc) return "nullptr";
+    std::ostringstream oss;
+    oss << "{";
+    oss << "stype=" << to_string(&desc->stype);
+    oss << ", readBandwidth=" << to_string(desc->readBandwidth);
+    oss << ", writeBandwidth=" << to_string(desc->writeBandwidth);
+    oss << ", intervalUs=" << to_string(desc->intervalUs);
+    oss << "}";
+    return oss.str();
+}
+
+inline std::string to_string(const zes_mem_bandwidth_sample_result_t& desc) {
+    return to_string(&desc);
+}
+
 inline std::string to_string(const zes_perf_properties_t* desc) {
     if (!desc) return "nullptr";
     std::ostringstream oss;
@@ -1529,6 +1575,20 @@ inline std::string to_string(const zes_device_ext_state_t& desc) {
     return to_string(&desc);
 }
 
+inline std::string to_string(const zes_device_power_event_reason_ext_t* desc) {
+    if (!desc) return "nullptr";
+    std::ostringstream oss;
+    oss << "{";
+    oss << "stype=" << to_string(&desc->stype);
+    oss << ", reasons=" << to_string(&desc->reasons);
+    oss << "}";
+    return oss.str();
+}
+
+inline std::string to_string(const zes_device_power_event_reason_ext_t& desc) {
+    return to_string(&desc);
+}
+
 inline std::string to_string(const zes_oem_serial_id_ext_properties_t* desc) {
     if (!desc) return "nullptr";
     std::ostringstream oss;
@@ -1623,6 +1683,174 @@ inline std::string to_string(const zes_info_log_read_status_ext_t* desc) {
 }
 
 inline std::string to_string(const zes_info_log_read_status_ext_t& desc) {
+    return to_string(&desc);
+}
+
+inline std::string to_string(const zes_info_log_decodable_field_info_ext_t* desc) {
+    if (!desc) return "nullptr";
+    std::ostringstream oss;
+    oss << "{";
+    oss << "stype=" << to_string(&desc->stype);
+    oss << ", desc=" << to_string(desc->desc);
+    oss << ", name=" << to_string(desc->name);
+    oss << ", fieldId=" << to_string(desc->fieldId);
+    oss << ", type=" << to_string(&desc->type);
+    oss << ", requiredBytes=" << to_string(desc->requiredBytes);
+    oss << ", elementCount=" << to_string(desc->elementCount);
+    oss << ", versionString=" << to_string(desc->versionString);
+    oss << "}";
+    return oss.str();
+}
+
+inline std::string to_string(const zes_info_log_decodable_field_info_ext_t& desc) {
+    return to_string(&desc);
+}
+
+inline std::string to_string(const zes_device_gpu_topology_ext_properties_t* desc) {
+    if (!desc) return "nullptr";
+    std::ostringstream oss;
+    oss << "{";
+    oss << "stype=" << to_string(&desc->stype);
+    oss << ", numSlices=" << to_string(desc->numSlices);
+    oss << ", numXeCores=" << to_string(desc->numXeCores);
+    oss << ", numVectorEngines=" << to_string(desc->numVectorEngines);
+    oss << ", numMatrixEngines=" << to_string(desc->numMatrixEngines);
+    oss << ", numThreads=" << to_string(desc->numThreads);
+    oss << ", generationName=" << to_string(desc->generationName);
+    oss << "}";
+    return oss.str();
+}
+
+inline std::string to_string(const zes_device_gpu_topology_ext_properties_t& desc) {
+    return to_string(&desc);
+}
+
+inline std::string to_string(const zes_pci_config_properties_t* desc) {
+    if (!desc) return "nullptr";
+    std::ostringstream oss;
+    oss << "{";
+    oss << "stype=" << to_string(&desc->stype);
+    oss << ", vendorId=" << to_string(desc->vendorId);
+    oss << ", deviceId=" << to_string(desc->deviceId);
+    oss << ", subsystemVendorId=" << to_string(desc->subsystemVendorId);
+    oss << ", subsystemDeviceId=" << to_string(desc->subsystemDeviceId);
+    oss << ", pcieCapabilityVersion=" << to_string(desc->pcieCapabilityVersion);
+    oss << ", supportedLinkSpeeds=" << to_string(&desc->supportedLinkSpeeds);
+    oss << ", revision=" << to_string(desc->revision);
+    oss << "}";
+    return oss.str();
+}
+
+inline std::string to_string(const zes_pci_config_properties_t& desc) {
+    return to_string(&desc);
+}
+
+inline std::string to_string(const zes_driver_pci_device_properties_t* desc) {
+    if (!desc) return "nullptr";
+    std::ostringstream oss;
+    oss << "{";
+    oss << "stype=" << to_string(&desc->stype);
+    oss << ", address=" << to_string(&desc->address);
+    oss << ", maxSpeed=" << to_string(&desc->maxSpeed);
+    oss << ", configProperties=" << to_string(&desc->configProperties);
+    oss << ", status=" << to_string(&desc->status);
+    oss << "}";
+    return oss.str();
+}
+
+inline std::string to_string(const zes_driver_pci_device_properties_t& desc) {
+    return to_string(&desc);
+}
+
+inline std::string to_string(const zes_device_soc_uid_ext_properties_t* desc) {
+    if (!desc) return "nullptr";
+    std::ostringstream oss;
+    oss << "{";
+    oss << "stype=" << to_string(&desc->stype);
+    oss << ", socUid=" << to_string(&desc->socUid);
+    oss << "}";
+    return oss.str();
+}
+
+inline std::string to_string(const zes_device_soc_uid_ext_properties_t& desc) {
+    return to_string(&desc);
+}
+
+inline std::string to_string(const zes_device_page_info_ext_t* desc) {
+    if (!desc) return "nullptr";
+    std::ostringstream oss;
+    oss << "{";
+    oss << "stype=" << to_string(&desc->stype);
+    oss << ", pageAddress=" << to_string(desc->pageAddress);
+    oss << ", pageSize=" << to_string(desc->pageSize);
+    oss << ", pageStatus=" << to_string(&desc->pageStatus);
+    oss << ", pageOfflineCause=" << to_string(&desc->pageOfflineCause);
+    oss << "}";
+    return oss.str();
+}
+
+inline std::string to_string(const zes_device_page_info_ext_t& desc) {
+    return to_string(&desc);
+}
+
+inline std::string to_string(const zes_device_page_offline_ext_properties_t* desc) {
+    if (!desc) return "nullptr";
+    std::ostringstream oss;
+    oss << "{";
+    oss << "stype=" << to_string(&desc->stype);
+    oss << ", maxLimitOfflinePages=" << to_string(desc->maxLimitOfflinePages);
+    oss << "}";
+    return oss.str();
+}
+
+inline std::string to_string(const zes_device_page_offline_ext_properties_t& desc) {
+    return to_string(&desc);
+}
+
+inline std::string to_string(const zes_mem_critical_temp_ext_properties_t* desc) {
+    if (!desc) return "nullptr";
+    std::ostringstream oss;
+    oss << "{";
+    oss << "stype=" << to_string(&desc->stype);
+    oss << ", criticalTemperature=" << to_string(desc->criticalTemperature);
+    oss << "}";
+    return oss.str();
+}
+
+inline std::string to_string(const zes_mem_critical_temp_ext_properties_t& desc) {
+    return to_string(&desc);
+}
+
+inline std::string to_string(const zes_mem_host_visible_ext_state_t* desc) {
+    if (!desc) return "nullptr";
+    std::ostringstream oss;
+    oss << "{";
+    oss << "stype=" << to_string(&desc->stype);
+    oss << ", hostVisibleSize=" << to_string(desc->hostVisibleSize);
+    oss << ", hostVisibleUsed=" << to_string(desc->hostVisibleUsed);
+    oss << "}";
+    return oss.str();
+}
+
+inline std::string to_string(const zes_mem_host_visible_ext_state_t& desc) {
+    return to_string(&desc);
+}
+
+inline std::string to_string(const zes_pci_config_ext_state_t* desc) {
+    if (!desc) return "nullptr";
+    std::ostringstream oss;
+    oss << "{";
+    oss << "stype=" << to_string(&desc->stype);
+    oss << ", dsCommandParityErrors=" << to_string(desc->dsCommandParityErrors);
+    oss << ", dsDataParityErrors=" << to_string(desc->dsDataParityErrors);
+    oss << ", usCommandParityErrors=" << to_string(desc->usCommandParityErrors);
+    oss << ", usDataParityErrors=" << to_string(desc->usDataParityErrors);
+    oss << ", linkPresentState=" << to_string(desc->linkPresentState);
+    oss << "}";
+    return oss.str();
+}
+
+inline std::string to_string(const zes_pci_config_ext_state_t& desc) {
     return to_string(&desc);
 }
 

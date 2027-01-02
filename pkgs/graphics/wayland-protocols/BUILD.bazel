@@ -1,4 +1,4 @@
-# wayland-protocols 1.49 (meson): protocol XML (data). Replaces the port graphics/wayland-protocols.
+# wayland-protocols 1.50 (meson): protocol XML (data). Replaces the port graphics/wayland-protocols.
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -26,6 +26,6 @@ rm -rf "$TMPDIR"
     pname = "wayland-protocols",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
-    version = "1.49",
+    version = "1.50",
     deps = ["//pkgs/graphics/wayland", "//pkgs/devel/libffi", "//pkgs/textproc/expat2"],
 )

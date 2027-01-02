@@ -453,18 +453,27 @@ uint32_t svt_aom_compute_rd_mult(PictureControlSet* pcs, uint8_t q_index, uint8_
 uint32_t svt_aom_compute_fast_lambda(PictureControlSet* pcs, uint8_t q_index, uint8_t me_q_index,
                                      EbBitDepth bit_depth) {
     // Always use q_index for the derivation of the initial rdmult (i.e. don't use me_q_index)
+#if CONFIG_ENABLE_HIGH_BIT_DEPTH
     int64_t rdmult = bit_depth == EB_EIGHT_BIT ? av1_lambda_mode_decision8_bit_sad[q_index]
                                                : av1lambda_mode_decision10_bit_sad[q_index];
+#else
+    int64_t rdmult = av1_lambda_mode_decision8_bit_sad[q_index]; // RTC: 8-bit only
+#endif
 
     return update_lambda(pcs, q_index, me_q_index, bit_depth, rdmult);
 }
 
 void svt_aom_lambda_assign(PictureControlSet* pcs, uint32_t* fast_lambda, uint32_t* full_lambda, EbBitDepth bit_depth,
                            uint8_t qp_index, bool multiply_lambda) {
+#if !CONFIG_ENABLE_HIGH_BIT_DEPTH
+    (void)multiply_lambda; // only used by the 10/12-bit paths (compiled out in 8-bit RTC)
+#endif
     if (bit_depth == EB_EIGHT_BIT) {
         *full_lambda = svt_aom_compute_rd_mult(pcs, qp_index, qp_index, bit_depth);
         *fast_lambda = av1_lambda_mode_decision8_bit_sad[qp_index];
-    } else if (bit_depth == EB_TEN_BIT) {
+    }
+#if CONFIG_ENABLE_HIGH_BIT_DEPTH
+    else if (bit_depth == EB_TEN_BIT) {
         *full_lambda = svt_aom_compute_rd_mult(pcs, qp_index, qp_index, bit_depth);
         *fast_lambda = av1lambda_mode_decision10_bit_sad[qp_index];
         if (multiply_lambda) {
@@ -474,7 +483,9 @@ void svt_aom_lambda_assign(PictureControlSet* pcs, uint32_t* fast_lambda, uint32
     } else if (bit_depth == EB_TWELVE_BIT) {
         *full_lambda = svt_aom_compute_rd_mult(pcs, qp_index, qp_index, bit_depth);
         *fast_lambda = av1lambda_mode_decision12_bit_sad[qp_index];
-    } else {
+    }
+#endif
+    else {
         assert(0);
     }
 
@@ -502,6 +513,10 @@ void svt_av1_rc_init(SequenceControlSet* scs) {
     }
     rc->buffer_level    = rc->starting_buffer_level;
     rc->bits_off_target = rc->starting_buffer_level;
+
+    svt_block_on_mutex(rc->rc_mutex);
+    rc->frame_skip_credits = 0;
+    svt_release_mutex(rc->rc_mutex);
 
     rc->rolling_target_bits = rc->avg_frame_bandwidth;
     rc->rolling_actual_bits = rc->avg_frame_bandwidth;
@@ -536,6 +551,8 @@ void svt_av1_rc_init(SequenceControlSet* scs) {
     rc->cur_avg_base_me_dist  = 0;
     rc->prev_avg_base_me_dist = 0;
     rc->avg_frame_low_motion  = 0;
+    rc->leaf_qindex_avg       = 0;
+    rc->leaf_qindex_valid     = false;
 }
 
 /*********************************************************************************************
@@ -886,7 +903,6 @@ EbErrorType svt_aom_rate_control_kernel_iter(void* context) {
 
     case RC_PACKETIZATION_FEEDBACK_RESULT:
         ppcs = (PictureParentControlSet*)rc_tasks->pcs_wrapper->object_ptr;
-        scs  = ppcs->scs;
 
         rc_process_packetization_feedback(ppcs, rate_control_tasks_wrapper_ptr);
 
@@ -895,21 +911,18 @@ EbErrorType svt_aom_rate_control_kernel_iter(void* context) {
         break;
 
     default:
-        pcs = (PictureControlSet*)rc_tasks->pcs_wrapper->object_ptr;
-        scs = pcs->scs;
-
         break;
     }
     return EB_ErrorNone;
 }
 
-void* svt_aom_rate_control_kernel(void* input_ptr) {
+THREAD_FUNC_RETURN svt_aom_rate_control_kernel(void* input_ptr) {
     EbThreadContext* thread_ctx = (EbThreadContext*)input_ptr;
     for (;;) {
         EbErrorType err = svt_aom_rate_control_kernel_iter(thread_ctx->priv);
         if (err == EB_NoErrorFifoShutdown) {
-            return NULL;
+            return 0;
         }
     }
-    return NULL;
+    return 0;
 }

@@ -288,9 +288,10 @@ struct QUICPacket {
 enum class WorkerEventType {
   REOPEN_LOG = 0x02,
   GRACEFUL_SHUTDOWN = 0x03,
-  REPLACE_DOWNSTREAM = 0x04,
+  IMMEDIATE_SHUTDOWN = 0x04,
+  REPLACE_DOWNSTREAM = 0x05,
 #ifdef ENABLE_HTTP3
-  QUIC_PKT_FORWARD = 0x05,
+  QUIC_PKT_FORWARD = 0x06,
 #endif // defined(ENABLE_HTTP3)
 };
 
@@ -314,10 +315,15 @@ public:
          ConnectionHandler *conn_handler,
          std::shared_ptr<DownstreamConfig> downstreamconf);
   ~Worker();
-  void run_async();
+#ifndef NOTHREADS
+  void run_async(std::shared_future<bool> start);
+#endif // !defined(NOTHREADS)
   void wait();
   void process_events();
-  void send(WorkerEvent event);
+  // Queues |event| to this worker.  It returns false, and |event| is
+  // dropped, if the worker thread has already exited its event loop
+  // because nobody would process it.
+  bool send(WorkerEvent event);
 
   tls::CertLookupTree *get_cert_lookup_tree() const;
 #ifdef ENABLE_HTTP3
@@ -413,11 +419,13 @@ private:
   // Unique index of this worker.
   size_t index_;
   std::mutex m_;
-  std::deque<WorkerEvent> q_;
+  std::vector<WorkerEvent> q_;
+  // true if the thread started by run_async() has left its event
+  // loop.  Guarded by m_.
+  bool stopped_{};
   std::mt19937 randgen_;
   ev_async w_;
   ev_timer mcpool_clear_timer_;
-  ev_timer proc_wev_timer_;
   ev_timer disable_listener_timer_;
   MemchunkPool mcpool_;
   WorkerStat worker_stat_;

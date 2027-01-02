@@ -152,6 +152,12 @@ DLLAPI int FCGX_Init(void);
  *	path is the Unix domain socket (named pipe for WinNT), or a colon
  *	followed by a port number.  e.g. "/tmp/fastcgi/mysocket", ":5000"
  *
+ *	On Linux, a path that starts with '@' is an abstract socket address:
+ *	the socket has no file, and it disappears when it is closed.  e.g.
+ *	"@mysocket".  Any process of the machine can connect to it, as there
+ *	are no file permissions on it.  To name a file that starts with '@',
+ *	write "./@name".
+ *
  *	backlog is the listen queue depth used in the listen() call.
  *
  *  Returns the socket's file descriptor or -1 on error.
@@ -501,6 +507,14 @@ DLLAPI int FCGX_PutS(const char *str, FCGX_Stream *stream);
  *
  *      Performs printf-style output formatting and writes the results
  *      to the output stream.
+ *
+ *      Supported: the flags - 0 + space #, a width and a precision of
+ *      up to 6 digits (or *), the length modifiers hh h l ll j z t
+ *      (integers) and l L (floating point), and the conversions
+ *      d i u o x X c s p f F e E g G a A n %.  %n is limited to the
+ *      forms %n, %hn and %ln.  Not supported: %lc and %ls.  An
+ *      unsupported specification stops the formatting and returns EOF
+ *      after the preceding text has been written.  See FCGI_printf(3).
  *
  * Results:
  *      number of bytes written for normal return,

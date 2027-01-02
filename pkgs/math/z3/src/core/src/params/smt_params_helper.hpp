@@ -16,6 +16,7 @@ Abstract:
 #include "util/gparams.h"
 
 #define SMT_PARAMS_HELPER_LIST(UINT_, BOOL_, DOUBLE_, STRING_, SYMBOL_) \
+  BOOL_  (finite_set_reuse_witness, "finite_set.reuse_witness", false, "reuse known distinguishing members instead of introducing finite-set extensionality witnesses (may change branching)") \
   BOOL_  (ff_unique, "ff.unique", true, "bounded uniqueness propagation before field solving") \
   UINT_  (ff_unique_work, "ff.unique_work", 1000000, "local work allowance for the entire uniqueness attempt") \
   UINT_  (ff_unique_nodes, "ff.unique_nodes", 50000, "maximum nodes in uniqueness search") \
@@ -61,6 +62,7 @@ Abstract:
   UINT_  (ff_f4_short_budget, "ff.f4_short_budget", 1, "F4 work units per unit of ff.max_steps on circuit-like systems (many Boolean variables)") \
   BOOL_  (ff_tiny, "ff.tiny", true, "complete finite-domain search with forward checking over fields with p < 64") \
   UINT_  (ff_tiny_budget, "ff.tiny_budget", 200, "tiny-field search work units per unit of ff.max_steps") \
+  UINT_  (ff_bv_fallback_limit, "ff.bv_fallback_limit", 0, "give up (unknown) instead of bit-blasting a field when the estimated size of the exact BV fallback (bits, plus width^2 per nonlinear product) exceeds this (0 = no limit)") \
   UINT_  (ff_max_terms,                            "ff.max_terms",                            4096,                     "maximum terms in an expanded finite-field polynomial") \
   BOOL_  (auto_config,                             "auto_config",                             true,                     "automatically configure solver") \
   SYMBOL_(logic,                                   "logic",                                   "",                       "logic used to setup the SMT solver") \
@@ -82,6 +84,7 @@ Abstract:
   UINT_  (restart_strategy,                        "restart_strategy",                        1,                        "0 - geometric, 1 - inner-outer-geometric, 2 - luby, 3 - fixed, 4 - arithmetic") \
   DOUBLE_(restart_factor,                          "restart_factor",                          1.1,                      "when using geometric (or inner-outer-geometric) progression of restarts, it specifies the constant used to multiply the current restart threshold") \
   UINT_  (case_split,                              "case_split",                              1,                        "0 - case split based on variable activity, 1 - similar to 0, but delay case splits created during the search, 2 - similar to 0, but cache the relevancy, 3 - case split based on relevancy (structural splitting), 4 - case split on relevancy and activity, 5 - case split on relevancy and current goal, 6 - activity-based case split with theory-aware branching activity") \
+  BOOL_  (case_split_relevant_first,               "case_split_relevant_first",               false,                    "prefer relevant variables in activity-based case splits (case_split=0,1,2) when relevancy is enabled") \
   BOOL_  (delay_units,                             "delay_units",                             false,                    "if true then z3 will not restart when a unit clause is learned") \
   UINT_  (delay_units_threshold,                   "delay_units_threshold",                   32,                       "maximum number of learned unit clauses before restarting, ignored if delay_units is false") \
   BOOL_  (elim_unconstrained,                      "elim_unconstrained",                      true,                     "pre-processing: eliminate unconstrained subterms") \
@@ -197,7 +200,7 @@ Abstract:
   BOOL_  (up_persist_clauses,                      "up.persist_clauses",                      false,                    "replay propagated clauses below the levels they are asserted") \
   BOOL_  (array_weak,                              "array.weak",                              false,                    "weak array theory") \
   BOOL_  (array_extensional,                       "array.extensional",                       true,                     "extensional array theory") \
-  BOOL_  (clause_proof,                            "clause_proof",                            false,                    "record a clausal proof") \
+  BOOL_  (clause_proof,                            "clause_proof",                            false,                    "record a clausal proof; with proof=true, replace learned-clause proof DAGs by a clause trail") \
   UINT_  (dack,                                    "dack",                                    1,                        "0 - disable dynamic ackermannization, 1 - expand Leibniz's axiom if a congruence is the root of a conflict, 2 - expand Leibniz's axiom if a congruence is used during conflict resolution") \
   BOOL_  (dack_eq,                                 "dack.eq",                                 false,                    "enable dynamic ackermannization for transitivity of equalities") \
   DOUBLE_(dack_factor,                             "dack.factor",                             0.1,                      "number of instance per conflict") \
@@ -205,20 +208,25 @@ Abstract:
   DOUBLE_(dack_gc_inv_decay,                       "dack.gc_inv_decay",                       0.8,                      "Dynamic ackermannization garbage collection decay") \
   UINT_  (dack_threshold,                          "dack.threshold",                          10,                       " number of times the congruence rule must be used before Leibniz's axiom is expanded") \
   BOOL_  (theory_case_split,                       "theory_case_split",                       false,                    "Allow the context to use heuristics involving theory case splits, which are a set of literals of which exactly one can be assigned True. If this option is false, the context will generate extra axioms to enforce this instead.") \
-  SYMBOL_(string_solver,                           "string_solver",                           "seq",                    "solver for string/sequence theories. options are: 'z3str3' (specialized string solver), 'seq' (sequence solver), 'auto' (use static features to choose best solver), 'empty' (a no-op solver that forces an answer unknown if strings were used), 'none' (no solver)") \
+  SYMBOL_(string_solver,                           "string_solver",                           "nseq",                   "string/sequence solver: nseq (also seq or auto), empty, char, or none") \
+  BOOL_  (seq_regular,                             "seq.regular",                             true,                     "nseq: group regular string observations and take exact preimages before general rewriting") \
+  UINT_  (seq_regular_max_steps,                   "seq.regular_max_steps",                   100000,                   "nseq: work limit for transactional grouped regular preprocessing") \
   BOOL_  (core_validate,                           "core.validate",                           false,                    "[internal] validate unsat core produced by SMT context. This option is intended for debugging") \
-  UINT_  (seq_parikh_k,                            "seq.parikh_k",                            0,                        "maximal factor length of the Parikh abstraction over word equations. 1 counts single characters, 2 also counts adjacent pairs. 0 disables the abstraction. Values above 2 are clamped to 2") \
-  UINT_  (seq_parikh_n,                            "seq.parikh_n",                            2,                        "maximal modulus the Parikh abstraction over word equations uses to separate positions by their residue. 1 ignores positions") \
-  UINT_  (seq_parikh_chars,                        "seq.parikh_chars",                        6,                        "how many distinct characters the Parikh abstraction keeps apart. The remaining characters share one class") \
-  BOOL_  (seq_split_w_len,                         "seq.split_w_len",                         true,                     "enable splitting guided by length constraints") \
-  BOOL_  (seq_validate,                            "seq.validate",                            false,                    "enable self-validation of theory axioms created by seq theory") \
-  BOOL_  (seq_regex_monadic,                       "seq.regex_monadic",                       true,                     "use the monadic regular-expression end-game solver") \
+  BOOL_  (seq_eq_approx,                           "seq.eq_approx",                           false,                    "nseq: enable eq_approx_split (c3's opt-in rule)") \
+  BOOL_  (seq_power_trichotomy,                    "seq.power_trichotomy",                    true,                     "nseq: enable decomposition of power terms based on each other") \
+  BOOL_  (seq_mem_parikh,                          "seq.mem_parikh",                          false,                    "nseq: enable mem_parikh_split (c3's Parikh feasibility check)") \
+  BOOL_  (seq_monadic_leaf,                        "seq.monadic_leaf",                        true,                     "nseq: enable mem_leaf_split, the whole-language monadic decision over plain regex memberships") \
+  UINT_  (seq_monadic_leaf_budget,                 "seq.monadic_leaf_budget",                 300000,                   "nseq: work budget for mem_leaf_split's per-node ask") \
+  BOOL_  (seq_monadic_leaf_root,                   "seq.monadic_leaf_root",                   true,                     "nseq: run one refutation-only mem_leaf_split ask at the search root") \
+  UINT_  (seq_monadic_leaf_root_period,            "seq.monadic_leaf_root_period",              64,                       "nseq: while equations are pending, retry the root-only mem_leaf_split ask every N split() visits (0 = ask once only)") \
+  UINT_  (seq_monadic_leaf_budget_root,            "seq.monadic_leaf_budget_root",              50000,                    "nseq: work budget for mem_leaf_split's root-only ask") \
+  BOOL_  (seq_regex_precheck,                      "seq.regex_precheck",                      true,                     "nseq: incremental single-variable regex-intersection feasibility check") \
+  BOOL_  (seq_mem_monadic_endgame,                 "seq.mem_monadic_endgame",                 false,                    "nseq: use seq_monadic with ambient length bounds as the end-game witness solver") \
+  UINT_  (seq_block_compression,                   "seq.block_compression",                   0,                        "nseq: split a variable against a whole character block at once; 0 means unlimited") \
   UINT_  (seq_regex_budget,                        "seq.regex_budget",                        1000000,                  "work budget (search nodes and product expansions) for a single decision of the monadic regular-expression solver, after which it gives up. A budget of 0 makes it give up immediately") \
   SYMBOL_(seq_regex_transition_mode,               "seq.regex_transition_mode",               "light-ant",              "transition mode of the monadic regular-expression solver. options are: 'light-ant' (split derivative targets over top-level unions), 'brz' (keep derivative targets in Brzozowski normal form)") \
   SYMBOL_(seq_regex_orientation,                   "seq.regex_orientation",                   "retry",                  "direction the monadic regular-expression solver reads memberships in. options are: 'forward', 'reversed' (solve rev(t) in rev(R), which is equisatisfiable and can have a far smaller derivative automaton), 'retry' (read forwards and, if the search runs out of budget, read the same decision backwards)") \
   UINT_  (seq_regex_split,                         "seq.regex_split",                         10,                       "maximum refinement rounds the monadic regular-expression solver spends decomposing a membership in an intersection of regexes, once reading the decision in both directions has run out of budget. Each round decides a relaxation that keeps only some of the intersected regexes: a relaxation that is unsatisfiable refutes the original, and a model accepted by every dropped regex satisfies it. 0 disables the decomposition") \
-  UINT_  (seq_max_unfolding,                       "seq.max_unfolding",                       1000000000,               "maximal unfolding depth for checking string equations and regular expressions") \
-  UINT_  (seq_min_unfolding,                       "seq.min_unfolding",                       1,                        "initial bound for strings whose lengths are bounded by iterative deepening. Set this to a higher value if there are only models with larger string lengths") \
   BOOL_  (theory_aware_branching,                  "theory_aware_branching",                  false,                    "Allow the context to use extra information from theory solvers regarding literal branching prioritization.") \
   BOOL_  (sls_enable,                              "sls.enable",                              false,                    "enable sls co-processor with SMT engine") \
   BOOL_  (sls_parallel,                            "sls.parallel",                            true,                     "use sls co-processor in parallel or sequential with SMT engine") \

@@ -33,11 +33,15 @@
 #include <netinet/tcp.h>
 #include <pthread.h>
 #include <sys/types.h>
+#ifdef HAVE_FCNTL_H
+#  include <fcntl.h>
+#endif // defined(HAVE_FCNTL_H)
 
 #include <vector>
 #include <string>
 #include <iomanip>
 #include <print>
+#include <utility>
 
 #include "ssl_compat.h"
 
@@ -102,6 +106,7 @@
 #endif // defined(ENABLE_HTTP3)
 #include "util.h"
 #include "tls.h"
+#include "hash.h"
 #include "template.h"
 #include "timegm.h"
 
@@ -130,13 +135,49 @@ int verify_callback(int preverify_ok, X509_STORE_CTX *ctx) {
 }
 } // namespace
 
+std::expected<void, Error> verify_resumed_client_cert(SSL *ssl) {
+  auto config = get_config();
+  auto &tlsconf = config->tls;
+
+  if (!tlsconf.client_verify.enabled ||
+      tlsconf.client_verify.tolerate_expired || !SSL_session_reused(ssl)) {
+    return {};
+  }
+
+#if OPENSSL_3_0_0_API
+  auto cert = SSL_get0_peer_certificate(ssl);
+#else  // !OPENSSL_3_0_0_API
+  auto cert = SSL_get_peer_certificate(ssl);
+#endif // !OPENSSL_3_0_0_API
+  if (!cert) {
+    return {};
+  }
+#if !OPENSSL_3_0_0_API
+  auto cert_deleter = defer([cert] { X509_free(cert); });
+#endif // !OPENSSL_3_0_0_API
+
+  auto maybe_not_after = get_x509_not_after(cert);
+  if (!maybe_not_after) {
+    return std::unexpected{maybe_not_after.error()};
+  }
+
+  auto now =
+    std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
+
+  if (*maybe_not_after <= now.time_since_epoch().count()) {
+    return std::unexpected{Error::TLS_VERIFY_PEER};
+  }
+
+  return {};
+}
+
 std::expected<void, Error>
 set_alpn_prefs(std::vector<unsigned char> &out,
                const std::vector<std::string_view> &protos) {
   size_t len = 0;
 
   for (const auto &proto : protos) {
-    if (proto.size() > 255) {
+    if (!std::in_range<uint8_t>(proto.size())) {
       Log{FATAL} << "Too long ALPN identifier: " << proto.size();
       return std::unexpected{Error::INVALID_ARGUMENT};
     }
@@ -144,7 +185,7 @@ set_alpn_prefs(std::vector<unsigned char> &out,
     len += 1 + proto.size();
   }
 
-  if (len > (1 << 16) - 1) {
+  if (!std::in_range<uint16_t>(len)) {
     Log{FATAL} << "Too long ALPN identifier list: " << len;
     return std::unexpected{Error::INVALID_ARGUMENT};
   }
@@ -174,6 +215,35 @@ int ssl_pem_passwd_cb(char *buf, int size, int rwflag, void *user_data) {
 }
 } // namespace
 
+constexpr auto servername_tbl = []() {
+  std::array<uint8_t, 256> tbl{};
+
+  for (auto i = '0'; i <= '9'; ++i) {
+    tbl[static_cast<size_t>(i)] = 1;
+  }
+
+  for (auto i = 'A'; i <= 'Z'; ++i) {
+    tbl[static_cast<size_t>(i)] = 1;
+  }
+
+  for (auto i = 'a'; i <= 'z'; ++i) {
+    tbl[static_cast<size_t>(i)] = 1;
+  }
+
+  tbl['-'] = 1;
+  tbl['.'] = 1;
+  tbl['_'] = 1;
+
+  return tbl;
+}();
+
+namespace {
+constexpr bool check_servername(std::string_view name) {
+  return !std::ranges::any_of(
+    name, [](auto c) { return !servername_tbl[as_unsigned(c)]; });
+}
+} // namespace
+
 namespace {
 std::expected<std::string_view, Error> get_servername(SSL *ssl) {
   auto rawhost = SSL_get_servername(ssl, TLSEXT_NAMETYPE_host_name);
@@ -184,6 +254,14 @@ std::expected<std::string_view, Error> get_servername(SSL *ssl) {
   auto servername = std::string_view{rawhost};
   // NI_MAXHOST includes terminal NULL.
   if (servername.empty() || servername.size() + 1 > NI_MAXHOST) {
+    return std::unexpected{Error::INTERNAL};
+  }
+
+  // The server name must be a host name (RFC 6066, section 3).  It is
+  // later exposed as-is to mruby scripts and log, so reject the name
+  // containing characters which cannot appear in a host name, such as
+  // CR or LF.
+  if (!check_servername(servername)) {
     return std::unexpected{Error::INTERNAL};
   }
 
@@ -752,9 +830,10 @@ int cert_compress(SSL *ssl, CBB *out, const uint8_t *in, size_t in_len) {
     return 0;
   }
 
-  if (BrotliEncoderCompress(BROTLI_MAX_QUALITY, BROTLI_DEFAULT_WINDOW,
-                            BROTLI_MODE_GENERIC, in_len, in, &compressed_size,
-                            dest) != BROTLI_TRUE) {
+  if (BrotliEncoderCompress(
+        nghttp2::tls::CERTIFICATE_COMPRESSION_BROTLI_QUALITY,
+        BROTLI_DEFAULT_WINDOW, BROTLI_MODE_GENERIC, in_len, in,
+        &compressed_size, dest) != BROTLI_TRUE) {
     Log{ERROR} << "BrotliEncoderCompress failed";
 
     return 0;
@@ -952,6 +1031,86 @@ void setup_ech(SSL_CTX *ssl_ctx, const TLSConfig &tlsconf) {}
 } // namespace
 #endif // !defined(NGHTTP2_OPENSSL_IS_BORINGSSL) && !OPENSSL_4_0_0_API
 
+std::expected<void, Error> set_session_id_context(SSL_CTX *ssl_ctx,
+                                                  const TLSConfig &tlsconf) {
+  static constexpr auto sid_ctx_prefix = "shrpx"sv;
+
+  if (!tlsconf.client_verify.enabled) {
+    SSL_CTX_set_session_id_context(
+      ssl_ctx, reinterpret_cast<const unsigned char *>(sid_ctx_prefix.data()),
+      sid_ctx_prefix.size());
+
+    return {};
+  }
+
+  auto maybe_h = hash::sha256();
+  if (!maybe_h) {
+    Log{FATAL} << "Could not generate session ID context";
+    return std::unexpected{maybe_h.error()};
+  }
+
+  auto h = std::move(*maybe_h);
+
+  if (auto rv = h.update(sid_ctx_prefix); !rv) {
+    return std::unexpected{rv.error()};
+  }
+
+  if (auto rv =
+        h.update(tlsconf.client_verify.tolerate_expired ? "\x1"sv : "\x2"sv);
+      !rv) {
+    return std::unexpected{rv.error()};
+  }
+
+  if (!tlsconf.client_verify.cacert.empty()) {
+    auto fd = open(tlsconf.client_verify.cacert.data(), O_RDONLY);
+    if (fd == -1) {
+      Log{FATAL}
+        << "Could not load CA certificates to verify client certificate from "
+        << tlsconf.client_verify.cacert;
+
+      return std::unexpected{Error::IO};
+    }
+
+    auto fd_d = defer([fd] { close(fd); });
+
+    std::array<uint8_t, 4_k> buf;
+    ssize_t nread;
+
+    for (;;) {
+      while ((nread = read(fd, buf.data(), buf.size())) == -1 && errno == EINTR)
+        ;
+      if (nread == -1) {
+        Log{FATAL}
+          << "Could not load CA certificates to verify client certificate from "
+          << tlsconf.client_verify.cacert;
+
+        return std::unexpected{Error::IO};
+      }
+
+      if (nread == 0) {
+        break;
+      }
+
+      if (auto rv = h.update(std::span{buf}.first(static_cast<size_t>(nread)));
+          !rv) {
+        Log{FATAL} << "Could not generate session ID context";
+        return std::unexpected{rv.error()};
+      }
+    }
+  }
+
+  std::array<uint8_t, 32> sid_ctx;
+
+  if (auto rv = h.digest(sid_ctx); !rv) {
+    Log{FATAL} << "Could not generate session ID context";
+    return std::unexpected{Error::CRYPTO};
+  }
+
+  SSL_CTX_set_session_id_context(ssl_ctx, sid_ctx.data(), sid_ctx.size());
+
+  return {};
+}
+
 SSL_CTX *create_ssl_context(const char *private_key_file, const char *cert_file,
                             const std::vector<uint8_t> &sct_data
 #ifdef HAVE_NEVERBLEED
@@ -999,8 +1158,10 @@ SSL_CTX *create_ssl_context(const char *private_key_file, const char *cert_file,
     DIE();
   }
 
-  const unsigned char sid_ctx[] = "shrpx";
-  SSL_CTX_set_session_id_context(ssl_ctx, sid_ctx, sizeof(sid_ctx) - 1);
+  if (!set_session_id_context(ssl_ctx, tlsconf)) {
+    DIE();
+  }
+
   SSL_CTX_set_session_cache_mode(ssl_ctx, SSL_SESS_CACHE_SERVER);
 
   SSL_CTX_set_timeout(ssl_ctx, static_cast<nghttp2_ssl_timeout_type>(
@@ -1066,22 +1227,8 @@ SSL_CTX *create_ssl_context(const char *private_key_file, const char *cert_file,
     BIO_free(bio);
   }
 
+  SSL_CTX_clear_mode(ssl_ctx, SSL_MODE_AUTO_RETRY);
   SSL_CTX_set_mode(ssl_ctx, SSL_MODE_RELEASE_BUFFERS);
-
-  if (SSL_CTX_set_default_verify_paths(ssl_ctx) != 1) {
-    Log{WARN} << "Could not load system trusted ca certificates: "
-              << ERR_error_string(ERR_get_error(), nullptr);
-  }
-
-  if (!tlsconf.cacert.empty()) {
-    if (SSL_CTX_load_verify_locations(ssl_ctx, tlsconf.cacert.data(),
-                                      nullptr) != 1) {
-      Log{FATAL} << "Could not load trusted ca certificates from "
-                 << tlsconf.cacert << ": "
-                 << ERR_error_string(ERR_get_error(), nullptr);
-      DIE();
-    }
-  }
 
   if (!tlsconf.private_key_passwd.empty()) {
     SSL_CTX_set_default_passwd_cb(ssl_ctx, ssl_pem_passwd_cb);
@@ -1291,8 +1438,10 @@ SSL_CTX *create_quic_ssl_context(const char *private_key_file,
   }
 #  endif // defined(HAVE_LIBNGTCP2_CRYPTO_WOLFSSL)
 
-  const unsigned char sid_ctx[] = "shrpx";
-  SSL_CTX_set_session_id_context(ssl_ctx, sid_ctx, sizeof(sid_ctx) - 1);
+  if (!set_session_id_context(ssl_ctx, tlsconf)) {
+    DIE();
+  }
+
   SSL_CTX_set_session_cache_mode(ssl_ctx, SSL_SESS_CACHE_OFF);
 
   SSL_CTX_set_timeout(ssl_ctx, static_cast<nghttp2_ssl_timeout_type>(
@@ -1359,22 +1508,8 @@ SSL_CTX *create_quic_ssl_context(const char *private_key_file,
     BIO_free(bio);
   }
 
+  SSL_CTX_clear_mode(ssl_ctx, SSL_MODE_AUTO_RETRY);
   SSL_CTX_set_mode(ssl_ctx, SSL_MODE_RELEASE_BUFFERS);
-
-  if (SSL_CTX_set_default_verify_paths(ssl_ctx) != 1) {
-    Log{WARN} << "Could not load system trusted ca certificates: "
-              << ERR_error_string(ERR_get_error(), nullptr);
-  }
-
-  if (!tlsconf.cacert.empty()) {
-    if (SSL_CTX_load_verify_locations(ssl_ctx, tlsconf.cacert.data(),
-                                      nullptr) != 1) {
-      Log{FATAL} << "Could not load trusted ca certificates from "
-                 << tlsconf.cacert << ": "
-                 << ERR_error_string(ERR_get_error(), nullptr);
-      DIE();
-    }
-  }
 
   if (!tlsconf.private_key_passwd.empty()) {
     SSL_CTX_set_default_passwd_cb(ssl_ctx, ssl_pem_passwd_cb);
@@ -1577,6 +1712,7 @@ SSL_CTX *create_ssl_client_context(
        // defined(NGHTTP2_OPENSSL_IS_LIBRESSL) ||
        // defined(NGHTTP2_OPENSSL_IS_WOLFSSL)
 
+  SSL_CTX_clear_mode(ssl_ctx, SSL_MODE_AUTO_RETRY);
   SSL_CTX_set_mode(ssl_ctx, SSL_MODE_RELEASE_BUFFERS);
 
   if (SSL_CTX_set_default_verify_paths(ssl_ctx) != 1) {
@@ -1624,10 +1760,6 @@ SSL_CTX *create_ssl_client_context(
     }
 #endif // defined(HAVE_NEVERBLEED)
   }
-
-#ifndef OPENSSL_NO_PSK
-  SSL_CTX_set_psk_client_callback(ssl_ctx, psk_client_cb);
-#endif // !defined(OPENSSL_NO_PSK)
 
 #if defined(NGHTTP2_OPENSSL_IS_BORINGSSL) && defined(HAVE_LIBBROTLI)
   if (!SSL_CTX_add_cert_compression_alg(
@@ -1718,46 +1850,21 @@ accept_connection(Worker *worker, int fd, const sockaddr *addr,
 }
 
 bool tls_hostname_match(std::string_view pattern, std::string_view hostname) {
-  auto ptWildcard = std::ranges::find(pattern, '*');
-  if (ptWildcard == std::ranges::end(pattern)) {
+  // Wildcard match requirements:
+  // - '*' must be the left most label on its own.
+  // - '*' must not be included more than once.
+  // - At least 2 dots are required to enable wildcard match.
+  if (pattern.empty() || pattern.back() == '.' || !pattern.starts_with("*.") ||
+      pattern.substr(2).contains('*') || !pattern.substr(2).contains('.')) {
     return util::strieq(pattern, hostname);
   }
 
-  auto ptLeftLabelEnd = std::ranges::find(pattern, '.');
-  auto wildcardEnabled = true;
-  // Do case-insensitive match. At least 2 dots are required to enable
-  // wildcard match. Also wildcard must be in the left-most label.
-  // Don't attempt to match a presented identifier where the wildcard
-  // character is embedded within an A-label.
-  if (ptLeftLabelEnd == std::ranges::end(pattern) ||
-      !util::contains(ptLeftLabelEnd + 1, std::ranges::end(pattern), '.') ||
-      ptLeftLabelEnd < ptWildcard || util::istarts_with(pattern, "xn--"sv)) {
-    wildcardEnabled = false;
-  }
+  auto pos = hostname.find('.');
 
-  if (!wildcardEnabled) {
-    return util::strieq(pattern, hostname);
-  }
-
-  auto hnLeftLabelEnd = std::ranges::find(hostname, '.');
-  if (hnLeftLabelEnd == std::ranges::end(hostname) ||
-      !util::strieq(
-        std::string_view{ptLeftLabelEnd, std::ranges::end(pattern)},
-        std::string_view{hnLeftLabelEnd, std::ranges::end(hostname)})) {
-    return false;
-  }
-  // Perform wildcard match. Here '*' must match at least one
+  // Do case-insensitive match.  Also '*' must match at least a single
   // character.
-  if (hnLeftLabelEnd - std::ranges::begin(hostname) <
-      ptLeftLabelEnd - std::ranges::begin(pattern)) {
-    return false;
-  }
-  return util::istarts_with(
-           std::string_view{std::ranges::begin(hostname), hnLeftLabelEnd},
-           std::string_view{std::ranges::begin(pattern), ptWildcard}) &&
-         util::iends_with(
-           std::string_view{std::ranges::begin(hostname), hnLeftLabelEnd},
-           std::string_view{ptWildcard + 1, ptLeftLabelEnd});
+  return pos != std::string_view::npos && pos &&
+         util::strieq(pattern.substr(1), hostname.substr(pos));
 }
 
 namespace {
@@ -1802,25 +1909,17 @@ std::expected<std::string_view, Error> get_common_name(X509 *cert) {
 } // namespace
 
 std::expected<void, Error> verify_numeric_hostname(X509 *cert,
-                                                   std::string_view hostname,
-                                                   const Address *addr) {
-  auto [saddr, saddrlen] = std::visit(
-    [](auto &&arg) -> std::tuple<const void *, size_t> {
-      using T = std::decay_t<decltype(arg)>;
+                                                   std::string_view hostname) {
+  // |hostname| is the address to verify.  It is not necessarily the
+  // address the socket is connected to (e.g., behind HTTP proxy).
+  std::array<uint8_t, sizeof(in6_addr)> saddr;
+  size_t saddrlen;
 
-      if constexpr (std::is_same_v<T, sockaddr_in>) {
-        return {&arg.sin_addr, sizeof(arg.sin_addr)};
-      }
-
-      if constexpr (std::is_same_v<T, sockaddr_in6>) {
-        return {&arg.sin6_addr, sizeof(arg.sin6_addr)};
-      }
-
-      return {};
-    },
-    addr->skaddr);
-
-  if (saddrlen == 0) {
+  if (inet_pton(AF_INET, hostname.data(), saddr.data()) == 1) {
+    saddrlen = sizeof(in_addr);
+  } else if (inet_pton(AF_INET6, hostname.data(), saddr.data()) == 1) {
+    saddrlen = sizeof(in6_addr);
+  } else {
     return std::unexpected{Error::TLS_VERIFY_PEER};
   }
 
@@ -1829,7 +1928,6 @@ std::expected<void, Error> verify_numeric_hostname(X509 *cert,
   if (altnames) {
     auto altnames_deleter = defer([altnames] { GENERAL_NAMES_free(altnames); });
     auto n = static_cast<size_t>(sk_GENERAL_NAME_num(altnames));
-    auto ip_found = false;
     for (size_t i = 0; i < n; ++i) {
       auto altname = sk_GENERAL_NAME_value(
         altnames, static_cast<nghttp2_ssl_stack_index_type>(i));
@@ -1844,31 +1942,15 @@ std::expected<void, Error> verify_numeric_hostname(X509 *cert,
       auto ip_addrlen =
         static_cast<size_t>(ASN1_STRING_length(altname->d.iPAddress));
 
-      ip_found = true;
-      if (saddrlen == ip_addrlen && memcmp(saddr, ip_addr, ip_addrlen) == 0) {
+      if (saddrlen == ip_addrlen &&
+          memcmp(saddr.data(), ip_addr, ip_addrlen) == 0) {
         return {};
       }
     }
-
-    if (ip_found) {
-      return std::unexpected{Error::TLS_VERIFY_PEER};
-    }
   }
 
-  auto maybe_cn = get_common_name(cert);
-  if (!maybe_cn) {
-    return std::unexpected{Error::TLS_VERIFY_PEER};
-  }
-
-  auto cn = *maybe_cn;
-  auto cn_d = defer([cn] { OPENSSL_free(const_cast<char *>(cn.data())); });
-
-  // cn is not NULL terminated
-  if (hostname != cn) {
-    return std::unexpected{Error::TLS_VERIFY_PEER};
-  }
-
-  return {};
+  // No CN fallback as per RFC 9525.
+  return std::unexpected{Error::TLS_VERIFY_PEER};
 }
 
 std::expected<void, Error> verify_dns_hostname(X509 *cert,
@@ -1876,7 +1958,6 @@ std::expected<void, Error> verify_dns_hostname(X509 *cert,
   auto altnames = static_cast<GENERAL_NAMES *>(
     X509_get_ext_d2i(cert, NID_subject_alt_name, nullptr, nullptr));
   if (altnames) {
-    auto dns_found = false;
     auto altnames_deleter = defer([altnames] { GENERAL_NAMES_free(altnames); });
     auto n = static_cast<size_t>(sk_GENERAL_NAME_num(altnames));
     for (size_t i = 0; i < n; ++i) {
@@ -1900,65 +1981,29 @@ std::expected<void, Error> verify_dns_hostname(X509 *cert,
         continue;
       }
 
-      if (name[len - 1] == '.') {
-        --len;
-        if (len == 0) {
-          continue;
-        }
-      }
-
-      dns_found = true;
-
       if (tls_hostname_match(as_string_view(name, static_cast<size_t>(len)),
                              hostname)) {
         return {};
       }
     }
-
-    // RFC 6125, section 6.4.4. says that client MUST not seek a match
-    // for CN if a dns dNSName is found.
-    if (dns_found) {
-      return std::unexpected{Error::TLS_VERIFY_PEER};
-    }
   }
 
-  auto maybe_cn = get_common_name(cert);
-  if (!maybe_cn) {
-    return std::unexpected{Error::TLS_VERIFY_PEER};
-  }
-
-  auto cn = *maybe_cn;
-  auto cn_d = defer([cn] { OPENSSL_free(const_cast<char *>(cn.data())); });
-
-  assert(!cn.empty());
-
-  if (cn[cn.size() - 1] == '.') {
-    if (cn.size() == 1) {
-      return std::unexpected{Error::TLS_VERIFY_PEER};
-    }
-    cn = std::string_view{cn.data(), cn.size() - 1};
-  }
-
-  if (!tls_hostname_match(cn, hostname)) {
-    return std::unexpected{Error::TLS_VERIFY_PEER};
-  }
-
-  return {};
+  // No CN fallback as per RFC 9525.
+  return std::unexpected{Error::TLS_VERIFY_PEER};
 }
 
 namespace {
-std::expected<void, Error>
-verify_hostname(X509 *cert, std::string_view hostname, const Address *addr) {
+std::expected<void, Error> verify_hostname(X509 *cert,
+                                           std::string_view hostname) {
   if (util::numeric_host(hostname.data())) {
-    return verify_numeric_hostname(cert, hostname, addr);
+    return verify_numeric_hostname(cert, hostname);
   }
 
   return verify_dns_hostname(cert, hostname);
 }
 } // namespace
 
-std::expected<void, Error> check_cert(SSL *ssl, const Address *addr,
-                                      std::string_view host) {
+std::expected<void, Error> check_cert(SSL *ssl, std::string_view host) {
 #if OPENSSL_3_0_0_API
   auto cert = SSL_get0_peer_certificate(ssl);
 #else  // !OPENSSL_3_0_0_API
@@ -1974,147 +2019,76 @@ std::expected<void, Error> check_cert(SSL *ssl, const Address *addr,
   auto cert_deleter = defer([cert] { X509_free(cert); });
 #endif // !OPENSSL_3_0_0_API
 
-  if (auto rv = verify_hostname(cert, host, addr); !rv) {
+  if (auto rv = verify_hostname(cert, host); !rv) {
     Log{ERROR} << "Certificate verification failed: hostname does not match";
     return rv;
   }
   return {};
 }
 
-std::expected<void, Error> check_cert(SSL *ssl, const DownstreamAddr *addr,
-                                      const Address *raddr) {
+std::expected<void, Error> check_cert(SSL *ssl, const DownstreamAddr *addr) {
   auto hostname = addr->sni.empty() ? addr->host : addr->sni;
-  return check_cert(ssl, raddr, hostname);
+  return check_cert(ssl, hostname);
 }
-
-CertLookupTree::CertLookupTree() {}
 
 std::expected<size_t, Error> CertLookupTree::add_cert(std::string_view hostname,
                                                       size_t idx) {
-  std::array<char, NI_MAXHOST> buf;
-
   // NI_MAXHOST includes terminal NULL byte
-  if (hostname.empty() || hostname.size() + 1 > buf.size()) {
+  if (hostname.empty() || hostname.size() + 1 > NI_MAXHOST ||
+      hostname.starts_with('.')) {
     return std::unexpected{Error::INVALID_ARGUMENT};
   }
 
-  auto wildcard_it = std::ranges::find(hostname, '*');
-  if (wildcard_it != std::ranges::end(hostname) &&
-      wildcard_it + 1 != std::ranges::end(hostname)) {
-    auto wildcard_prefix =
-      std::string_view{std::ranges::begin(hostname), wildcard_it};
-    auto wildcard_suffix =
-      std::string_view{wildcard_it + 1, std::ranges::end(hostname)};
-
-    auto rev_suffix = std::string_view{
-      std::ranges::begin(buf),
-      std::ranges::reverse_copy(wildcard_suffix, std::ranges::begin(buf)).out};
-
-    WildcardPattern *wpat;
-
-    if (wildcard_patterns_.size() !=
-        rev_wildcard_router_.add_route(rev_suffix, wildcard_patterns_.size())) {
-      auto maybe_wcidx = rev_wildcard_router_.match(rev_suffix);
-
-      assert(maybe_wcidx.has_value());
-
-      wpat = &wildcard_patterns_[*maybe_wcidx];
-    } else {
-      wildcard_patterns_.emplace_back();
-      wpat = &wildcard_patterns_.back();
-    }
-
-    auto rev_prefix = std::string_view{
-      std::ranges::begin(buf),
-      std::ranges::reverse_copy(wildcard_prefix, std::ranges::begin(buf)).out};
-
-    for (auto &p : wpat->rev_prefix) {
-      if (p.prefix == rev_prefix) {
-        return p.idx;
-      }
-    }
-
-    wpat->rev_prefix.emplace_back(rev_prefix, idx);
-
-    return idx;
+  // Wildcard is enabled when the following conditions are all met.
+  if (hostname.starts_with("*.") && !hostname.substr(2).contains('*') &&
+      hostname.substr(2).contains('.')) {
+    hostname = hostname.substr(1);
   }
 
-  return router_.add_route(hostname, idx);
+  auto [it, ok] = patterns_.emplace(hostname, idx);
+  if (!ok) {
+    return (*it).second;
+  }
+
+  return idx;
 }
 
 std::expected<size_t, Error> CertLookupTree::lookup(std::string_view hostname) {
-  std::array<char, NI_MAXHOST> buf;
-
-  // NI_MAXHOST includes terminal NULL byte
-  if (hostname.empty() || hostname.size() + 1 > buf.size()) {
+  if (hostname.empty()) {
     return std::unexpected{Error::INVALID_ARGUMENT};
   }
 
-  // Always prefer exact match
-  if (auto maybe_idx = router_.match(hostname); maybe_idx) {
-    return *maybe_idx;
-  }
-
-  if (wildcard_patterns_.empty()) {
+  auto pos = hostname.find('.');
+  if (pos == 0) {
     return std::unexpected{Error::ENTITY_NOT_FOUND};
   }
 
-  ssize_t best_idx = -1;
-  size_t best_prefixlen = 0;
-  const RNode *last_node = nullptr;
-
-  auto rev_host = std::string_view{
-    std::ranges::begin(buf),
-    std::ranges::reverse_copy(hostname, std::ranges::begin(buf)).out};
-
-  for (;;) {
-    size_t nread = 0;
-
-    auto maybe_wcidx =
-      rev_wildcard_router_.match_prefix(&nread, &last_node, rev_host);
-    if (!maybe_wcidx ||
-        // '*' must match at least one byte
-        nread == rev_host.size()) {
-      if (best_idx == -1) {
-        return std::unexpected{Error::ENTITY_NOT_FOUND};
-      }
-
-      return as_unsigned(best_idx);
-    }
-
-    auto wcidx = *maybe_wcidx;
-
-    rev_host = std::string_view{std::ranges::begin(rev_host) + nread,
-                                std::ranges::end(rev_host)};
-
-    auto rev_prefix = std::string_view{std::ranges::begin(rev_host) + 1,
-                                       std::ranges::end(rev_host)};
-
-    auto &wpat = wildcard_patterns_[wcidx];
-    for (auto &wprefix : wpat.rev_prefix) {
-      if (!util::ends_with(rev_prefix, wprefix.prefix)) {
-        continue;
-      }
-
-      auto prefixlen =
-        wprefix.prefix.size() + as_unsigned(&rev_host[0] - &buf[0]);
-
-      // Breaking a tie with longer suffix
-      if (prefixlen < best_prefixlen) {
-        continue;
-      }
-
-      best_idx = as_signed(wprefix.idx);
-      best_prefixlen = prefixlen;
-    }
+  // Try exact match first.
+  if (auto it = patterns_.find(hostname); it != std::ranges::end(patterns_)) {
+    return (*it).second;
   }
+
+  // Then wildcard match.
+  if (pos == std::string_view::npos) {
+    return std::unexpected{Error::ENTITY_NOT_FOUND};
+  }
+
+  if (auto it = patterns_.find(hostname.substr(pos));
+      it != std::ranges::end(patterns_)) {
+    return (*it).second;
+  }
+
+  return std::unexpected{Error::ENTITY_NOT_FOUND};
 }
 
 void CertLookupTree::dump() const {
-  std::println(stderr, "exact:");
-  router_.dump();
-  std::println(stderr, "wildcard suffix (reversed):");
-  rev_wildcard_router_.dump();
+  for (auto &[key, value] : patterns_) {
+    if (key.starts_with('.')) {
+      std::println(stderr, "*{} => {}", key, value);
+    } else {
+      std::println(stderr, "{} => {}", key, value);
+    }
+  }
 }
 
 void cert_lookup_tree_add_ssl_ctx(
@@ -2353,11 +2327,17 @@ SSL_CTX *setup_downstream_client_ssl_context(
 ) {
   auto &tlsconf = get_config()->tls;
 
-  return create_ssl_client_context(
+  auto ssl_ctx = create_ssl_client_context(
 #ifdef HAVE_NEVERBLEED
     nb,
 #endif // defined(HAVE_NEVERBLEED)
     tlsconf.cacert, tlsconf.client.cert_file, tlsconf.client.private_key_file);
+
+#ifndef OPENSSL_NO_PSK
+  SSL_CTX_set_psk_client_callback(ssl_ctx, psk_client_cb);
+#endif // !defined(OPENSSL_NO_PSK)
+
+  return ssl_ctx;
 }
 
 void setup_downstream_http2_alpn(SSL *ssl) {
@@ -2529,7 +2509,7 @@ std::expected<time_t, Error> time_t_from_asn1_time(const ASN1_TIME *at) {
   }
 
   auto t = static_cast<uint64_t>(days) * 86400 + static_cast<uint64_t>(secs);
-  if (t > std::numeric_limits<time_t>::max()) {
+  if (!std::in_range<time_t>(t)) {
     return std::unexpected{Error::INTEGER_OVERFLOW};
   }
 

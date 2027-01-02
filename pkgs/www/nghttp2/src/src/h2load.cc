@@ -49,6 +49,7 @@
 #include <random>
 #include <string_view>
 #include <print>
+#include <utility>
 
 #include "ssl_compat.h"
 
@@ -359,6 +360,20 @@ bool check_stop_client_request_timeout(Client *client, ev_timer *w) {
 } // namespace
 
 namespace {
+// Returns the duration to wait before submitting the request at
+// client->reqidx after the previous one has been submitted.
+std::chrono::steady_clock::duration next_request_delay(const Client *client) {
+  if (client->reqidx == 0) {
+    // reqidx wraps around back to 0.  There is no previous line;
+    // start over from the first line.
+    return config.timings[0];
+  }
+
+  return config.timings[client->reqidx] - config.timings[client->reqidx - 1];
+}
+} // namespace
+
+namespace {
 void client_request_timeout_cb(struct ev_loop *loop, ev_timer *w, int revents) {
   auto client = static_cast<Client *>(w->data);
 
@@ -378,8 +393,7 @@ void client_request_timeout_cb(struct ev_loop *loop, ev_timer *w, int revents) {
     return;
   }
 
-  auto duration =
-    config.timings[client->reqidx] - config.timings[client->reqidx - 1];
+  auto duration = next_request_delay(client);
 
   while (duration < std::chrono::duration<double>(1e-9)) {
     if (!client->submit_request()) {
@@ -392,8 +406,13 @@ void client_request_timeout_cb(struct ev_loop *loop, ev_timer *w, int revents) {
       return;
     }
 
-    duration =
-      config.timings[client->reqidx] - config.timings[client->reqidx - 1];
+    duration = next_request_delay(client);
+    if (client->reqidx == 0) {
+      // if reqidx wraps around back to 0, we used up all lines and
+      // should break.  Otherwise, we never leave this loop if all
+      // lines have zero timing.
+      break;
+    }
   }
 
   client->request_timeout_watcher.repeat = util::ev_tstamp_from(duration);
@@ -690,6 +709,11 @@ void Client::disconnect() {
   ev_timer_stop(worker->loop, &rps_watcher);
   ev_timer_stop(worker->loop, &request_timeout_watcher);
   streams.clear();
+  // No stream survives the connection.  on_stream_close does not
+  // decrement rps_req_inflight for the final stream (e.g., HTTP/1.1
+  // response with "Connection: close"), and is not called for the
+  // streams that are still in flight.
+  rps_req_inflight = 0;
   session.reset();
   wb.reset();
   state = CLIENT_IDLE;
@@ -1317,6 +1341,11 @@ std::expected<void, Error> Client::connection_made() {
     while (duration < std::chrono::duration<double>(1e-9)) {
       if (!submit_request()) {
         process_request_failure();
+        break;
+      }
+      if (req_left == 0) {
+        // no more requests to make.  Do not submit more requests, and
+        // do not start request_timeout_watcher.
         break;
       }
       duration = config.timings[reqidx];
@@ -2325,7 +2354,7 @@ int parse_header_table_size(uint32_t &dst, const char *opt,
     std::println(stderr, "--{}: Bad option value: {}", opt, optarg);
     return -1;
   }
-  if (*n > std::numeric_limits<uint32_t>::max()) {
+  if (!std::in_range<uint32_t>(*n)) {
     std::println(
       stderr, "--{}: Value too large.  It should be less than or equal to {}",
       opt, std::numeric_limits<uint32_t>::max());
@@ -2940,7 +2969,7 @@ int main(int argc, char **argv) {
     switch (c) {
     case 'n': {
       auto n = util::parse_uint(optarg);
-      if (!n) {
+      if (!n || !std::in_range<size_t>(*n)) {
         std::println(stderr, "-n: bad option value: {}", optarg);
         exit(EXIT_FAILURE);
       }
@@ -2950,7 +2979,7 @@ int main(int argc, char **argv) {
     }
     case 'c': {
       auto n = util::parse_uint(optarg);
-      if (!n) {
+      if (!n || !std::in_range<size_t>(*n)) {
         std::println(stderr, "-c: bad option value: {}", optarg);
         exit(EXIT_FAILURE);
       }
@@ -2967,7 +2996,7 @@ int main(int argc, char **argv) {
         "-t: WARNING: Threading disabled at build time, no threads created.");
 #else  // !defined(NOTHREADS)
       auto n = util::parse_uint(optarg);
-      if (!n) {
+      if (!n || !std::in_range<size_t>(*n)) {
         std::println(stderr, "-t: bad option value: {}", optarg);
         exit(EXIT_FAILURE);
       }
@@ -2977,7 +3006,7 @@ int main(int argc, char **argv) {
     }
     case 'm': {
       auto n = util::parse_uint(optarg);
-      if (!n) {
+      if (!n || !std::in_range<size_t>(*n)) {
         std::println(stderr, "-m: bad option value: {}", optarg);
         exit(EXIT_FAILURE);
       }
@@ -3060,7 +3089,7 @@ int main(int argc, char **argv) {
     }
     case 'r': {
       auto n = util::parse_uint(optarg);
-      if (!n) {
+      if (!n || !std::in_range<size_t>(*n)) {
         std::println(stderr, "-r: bad option value: {}", optarg);
         exit(EXIT_FAILURE);
       }
@@ -3221,8 +3250,7 @@ int main(int argc, char **argv) {
         uint16_t port{};
         if (!p.second.empty()) {
           auto maybe_port = util::parse_uint(p.second);
-          if (!maybe_port ||
-              *maybe_port > std::numeric_limits<uint16_t>::max()) {
+          if (!maybe_port || !std::in_range<uint16_t>(*maybe_port)) {
             std::println(stderr, "--connect-to: Invalid value {}", optarg);
             exit(EXIT_FAILURE);
           }
@@ -3336,6 +3364,12 @@ int main(int argc, char **argv) {
 
   // serialize the APLN tokens
   for (auto &proto : config.alpn_list) {
+    if (!std::in_range<uint8_t>(proto.size())) {
+      std::println(stderr,
+                   "--alpn-list: The protocol identifier is too large.");
+      exit(EXIT_FAILURE);
+    }
+
     proto.insert(std::ranges::begin(proto), static_cast<char>(proto.size()));
   }
 
@@ -3612,6 +3646,11 @@ int main(int argc, char **argv) {
   std::vector<unsigned char> proto_list;
   for (const auto &proto : config.alpn_list) {
     std::ranges::copy(proto, std::back_inserter(proto_list));
+  }
+
+  if (!std::in_range<uint16_t>(proto_list.size())) {
+    std::println(stderr, "ALPN protocol list is too large");
+    exit(EXIT_FAILURE);
   }
 
   SSL_CTX_set_alpn_protos(ssl_ctx, proto_list.data(),

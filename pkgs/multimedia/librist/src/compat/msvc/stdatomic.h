@@ -15,7 +15,14 @@
 #pragma warning(push)
 #pragma warning(disable:4067)    /* newline for __has_include_next */
 
-#if defined(__clang__) && __has_include_next(<stdatomic.h>)
+/* cl rejects __has_include_next even in an operand it never evaluates. */
+#if defined(__clang__)
+#  if __has_include_next(<stdatomic.h>)
+#    define MSCVER_STDATOMIC_USE_CLANG
+#  endif
+#endif
+
+#ifdef MSCVER_STDATOMIC_USE_CLANG
    /* use the clang stdatomic.h with clang-cl*/
 #  include_next <stdatomic.h>
 #else /* ! stdatomic.h */

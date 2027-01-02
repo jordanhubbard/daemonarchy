@@ -64,7 +64,7 @@ static void fluid_synth_api_exit(fluid_synth_t *synth);
 static int fluid_synth_noteon_LOCAL(fluid_synth_t *synth, int chan, int key,
                                     int vel);
 static int fluid_synth_noteoff_LOCAL(fluid_synth_t *synth, int chan, int key);
-static int fluid_synth_cc_LOCAL(fluid_synth_t *synth, int channum, int num);
+static int fluid_synth_cc_LOCAL(fluid_synth_t *synth, int channum, int num, int old_value);
 static int fluid_synth_sysex_midi_tuning(fluid_synth_t *synth, const char *data,
         int len, char *response,
         int *response_len, int avail_response,
@@ -1078,6 +1078,30 @@ new_fluid_synth(fluid_settings_t *settings)
         fluid_synth_add_sfloader(synth, loader);
     }
 
+    /* Set the bank selection mode before initializing channel controllers. */
+    synth->bank_select = FLUID_BANK_STYLE_GS;
+
+    if(fluid_settings_str_equal(settings, "synth.midi-bank-select", "gm"))
+    {
+        synth->bank_select = FLUID_BANK_STYLE_GM;
+    }
+    else if(fluid_settings_str_equal(settings, "synth.midi-bank-select", "gm2"))
+    {
+        synth->bank_select = FLUID_BANK_STYLE_GM2;
+    }
+    else if(fluid_settings_str_equal(settings, "synth.midi-bank-select", "gs"))
+    {
+        synth->bank_select = FLUID_BANK_STYLE_GS;
+    }
+    else if(fluid_settings_str_equal(settings, "synth.midi-bank-select", "xg"))
+    {
+        synth->bank_select = FLUID_BANK_STYLE_XG;
+    }
+    else if(fluid_settings_str_equal(settings, "synth.midi-bank-select", "mma"))
+    {
+        synth->bank_select = FLUID_BANK_STYLE_MMA;
+    }
+
     /* allocate all channel objects */
     synth->channel = FLUID_ARRAY(fluid_channel_t *, synth->midi_channels);
 
@@ -1161,29 +1185,6 @@ new_fluid_synth(fluid_settings_t *settings)
         fluid_synth_set_chorus_full(synth, -1, FLUID_CHORUS_SET_ALL, values);
     }
 
-
-    synth->bank_select = FLUID_BANK_STYLE_GS;
-
-    if(fluid_settings_str_equal(settings, "synth.midi-bank-select", "gm"))
-    {
-        synth->bank_select = FLUID_BANK_STYLE_GM;
-    }
-    else if(fluid_settings_str_equal(settings, "synth.midi-bank-select", "gm2"))
-    {
-        synth->bank_select = FLUID_BANK_STYLE_GM2;
-    }
-    else if(fluid_settings_str_equal(settings, "synth.midi-bank-select", "gs"))
-    {
-        synth->bank_select = FLUID_BANK_STYLE_GS;
-    }
-    else if(fluid_settings_str_equal(settings, "synth.midi-bank-select", "xg"))
-    {
-        synth->bank_select = FLUID_BANK_STYLE_XG;
-    }
-    else if(fluid_settings_str_equal(settings, "synth.midi-bank-select", "mma"))
-    {
-        synth->bank_select = FLUID_BANK_STYLE_MMA;
-    }
 
     if(fluid_synth_reinitialize_tuning(synth) != FLUID_OK)
     {
@@ -1592,8 +1593,7 @@ fluid_synth_damp_voices_by_sustain_LOCAL(fluid_synth_t *synth, int chan)
     return FLUID_OK;
 }
 
-/* Damps voices on a channel (turn notes off), if they're sustained by
-   sostenuto pedal */
+/* Transfers sostenuto-held voices to sustain, or releases them. */
 static int
 fluid_synth_damp_voices_by_sostenuto_LOCAL(fluid_synth_t *synth, int chan)
 {
@@ -1607,6 +1607,12 @@ fluid_synth_damp_voices_by_sostenuto_LOCAL(fluid_synth_t *synth, int chan)
 
         if((fluid_voice_get_channel(voice) == chan) && fluid_voice_is_sostenuto(voice))
         {
+            if(fluid_channel_sustained(channel))
+            {
+                voice->status = FLUID_VOICE_SUSTAINED;
+                continue;
+            }
+
             if(voice->key == channel->key_mono_sustained)
             {
                 /* key_mono_sustained is a possible mono note sustainted
@@ -1771,6 +1777,7 @@ int
 fluid_synth_cc(fluid_synth_t *synth, int chan, int num, int val)
 {
     int result = FLUID_FAILED;
+    int old_value;
     fluid_channel_t *channel;
     fluid_return_val_if_fail(num >= 0 && num <= 127, FLUID_FAILED);
     fluid_return_val_if_fail(val >= 0 && val <= 127, FLUID_FAILED);
@@ -1786,8 +1793,9 @@ fluid_synth_cc(fluid_synth_t *synth, int chan, int num, int val)
             FLUID_LOG(FLUID_INFO, "cc\t\t%d\t%d\t%d", chan, num, val);
         }
 
+        old_value = fluid_channel_get_cc(channel, num);
         fluid_channel_set_cc(channel, num, val);
-        result = fluid_synth_cc_LOCAL(synth, chan, num);
+        result = fluid_synth_cc_LOCAL(synth, chan, num, old_value);
     }
     else /* chan is disabled so it is a candidate for global channel */
     {
@@ -1820,8 +1828,9 @@ fluid_synth_cc(fluid_synth_t *synth, int chan, int num, int val)
                     FLUID_LOG(FLUID_INFO, "cc\t\t%d\t%d\t%d", i, num, val);
                 }
 
+                old_value = fluid_channel_get_cc(synth->channel[i], num);
                 fluid_channel_set_cc(synth->channel[i], num, val);
-                result = fluid_synth_cc_LOCAL(synth, i, num);
+                result = fluid_synth_cc_LOCAL(synth, i, num, old_value);
             }
         }
         /* The channel chan is not a valid 'global channel' */
@@ -1867,7 +1876,7 @@ fluid_synth_cc(fluid_synth_t *synth, int chan, int num, int val)
  these SF recommendations on CC receive.
 */
 static int
-fluid_synth_cc_LOCAL(fluid_synth_t *synth, int channum, int num)
+fluid_synth_cc_LOCAL(fluid_synth_t *synth, int channum, int num, int old_value)
 {
     fluid_channel_t *chan = synth->channel[channum];
     int nrpn_select;
@@ -1892,6 +1901,7 @@ fluid_synth_cc_LOCAL(fluid_synth_t *synth, int channum, int num)
         {
             /* Construction of new_mode from current channel mode and this CC mode */
             int new_mode = chan->mode & FLUID_CHANNEL_MODE_MASK;
+            int mono_val = (num == POLY_OFF) ? value : chan->mono_val;
 
             switch(num)
             {
@@ -1915,22 +1925,26 @@ fluid_synth_cc_LOCAL(fluid_synth_t *synth, int channum, int num)
                 return FLUID_FAILED;
             }
 
-            /* MIDI specs: if value is 0 it means all channels from channum to next
-                basic channel minus 1 (if any) or to MIDI channel count minus 1.
-                However, if value is > 0 (e.g. 4), the group of channels will be be
-                limited to 4.
-                value is ignored for #FLUID_CHANNEL_MODE_OMNIOFF_POLY as this mode
-                implies a group of only one channel.
+            /* MIDI specs: only Mono On (CC126) carries a meaningful data byte M, i.e. the
+                number of channels of an Omni Off/Mono group. A value of 0 means all channels
+                from channum to next basic channel minus 1 (if any) or to MIDI channel count minus 1.
+                Omni and Poly/Mono are independent flags that may be received in any order,
+                hence M is remembered and applied once Omni Off is received later.
+                With Omni On, M is ignored and the group spans all channels.
+                #FLUID_CHANNEL_MODE_OMNIOFF_POLY implies a group of only one channel.
             */
+            value = (new_mode == FLUID_CHANNEL_MODE_OMNIOFF_MONO) ? mono_val : 0;
+
             /* Checks value range and changes this existing basic channel group */
             value = fluid_synth_check_next_basic_channel(synth, channum, new_mode, value);
 
             if(value != FLUID_FAILED)
             {
+                chan->mono_val = mono_val;
                 /* reset the current basic channel before changing it */
                 fluid_synth_reset_basic_channel_LOCAL(synth, channum, chan->mode_val);
                 fluid_synth_set_basic_channel_LOCAL(synth, channum, new_mode, value);
-                FLUID_LOG(FLUID_INFO, "Successfully configured channel group, from channel %d up to including chan %d to mode 0x%X", channum, channum + value, new_mode);
+                FLUID_LOG(FLUID_INFO, "Successfully configured channel group, from channel %d up to including chan %d to mode 0x%X", channum, channum + (value - 1), new_mode);
                 break; /* FLUID_OK */
             }
         }
@@ -1970,8 +1984,7 @@ fluid_synth_cc_LOCAL(fluid_synth_t *synth, int channum, int num)
         {
             fluid_synth_damp_voices_by_sostenuto_LOCAL(synth, channum);
         }
-        else /* Sostenuto is depressed */
-            /* Update sostenuto order id when pedaling on Sostenuto */
+        else if(old_value < 64) /* Sostenuto changed from released to depressed */
         {
             chan->sostenuto_orderid = synth->noteid; /* future voice id value */
         }
@@ -2681,6 +2694,7 @@ fluid_synth_sysex_gs_dt1(fluid_synth_t *synth, const char *data, int len,
     int addr;
     int len_data;
     int checksum = 0, i;
+    int bank_style = -1;
 
     if(len < 9) // at least one byte of data should be transmitted
     {
@@ -2702,36 +2716,43 @@ fluid_synth_sysex_gs_dt1(fluid_synth_t *synth, const char *data, int len,
         return FLUID_FAILED;
     }
 
-    if (addr == 0x40007F) // Mode set
+    if (addr == 0x40007F) // GS Reset / Exit GS mode
     {
-        if (len_data > 1 || (data[7] != 0 && data[7] != 0x7f))
+        if (len_data != 1 || (data[7] != 0 && data[7] != 0x7f))
         {
             FLUID_LOG(FLUID_INFO, "SysEx GS DT1: dropping invalid mode set message");
             return FLUID_FAILED;
         }
+        bank_style = data[7] == 0 ? FLUID_BANK_STYLE_GS : FLUID_BANK_STYLE_GM;
+    }
+    else if (addr == 0x00007F) // SC-88 System Mode Set
+    {
+        // Mode 1 and 2 both act as GS Reset; Double Module Mode is not emulated.
+        if (len_data != 1 || data[7] > 0x01)
+        {
+            FLUID_LOG(FLUID_INFO, "SysEx GS DT1: dropping invalid system mode set message");
+            return FLUID_FAILED;
+        }
+        bank_style = FLUID_BANK_STYLE_GS;
+    }
+
+    if (bank_style != -1)
+    {
         if (handled)
         {
             *handled = TRUE;
         }
 
-        i = data[7];
-        if (!dryrun)
-        {
-            if (i == 0)
-            {
-                synth->bank_select = FLUID_BANK_STYLE_GS;
-            }
-            else
-            {
-                synth->bank_select = FLUID_BANK_STYLE_GM;
-            }
-            return fluid_synth_system_reset_LOCAL(synth);
-        }
         if(synth->verbose)
         {
             FLUID_LOG(FLUID_INFO, "%sSysEX GS DT1: bank selection mode is now %s",
             dryrun ? "[DRYRUN] " : "",
-            i == 0 ? "GS" : "GM");
+            bank_style == FLUID_BANK_STYLE_GS ? "GS" : "GM");
+        }
+        if (!dryrun)
+        {
+            synth->bank_select = bank_style;
+            return fluid_synth_system_reset_LOCAL(synth);
         }
         return FLUID_OK;
     }
@@ -2768,7 +2789,7 @@ fluid_synth_sysex_gs_dt1(fluid_synth_t *synth, const char *data, int len,
             // MSGS selects the standard drum kit right after this message (which is equivalent to sending a prog change 0).
             // However, this behavior is insonsistent with the note on site 60:
             // "To select a drum set after setting the part mode, transmit a program change [...]"
-            fluid_synth_cc_LOCAL(synth, chan, ALL_CTRL_OFF);
+            fluid_synth_cc_LOCAL(synth, chan, ALL_CTRL_OFF, 0);
             fluid_channel_set_sfont_bank_prog(synth->channel[chan],
                                               -1,
                                               type == CHANNEL_TYPE_DRUM ? DRUM_INST_BANK : 0,
@@ -2874,6 +2895,13 @@ fluid_synth_all_notes_off_LOCAL(fluid_synth_t *synth, int chan)
         }
     }
 
+    /* Clear held keys after their note-offs. fluid_synth_set_basic_channel_LOCAL()
+     * also calls here before changing the channel mode. */
+    for(i = (chan < 0 ? 0 : chan); i < (chan < 0 ? synth->midi_channels : chan + 1); i++)
+    {
+        fluid_channel_clear_monolist(synth->channel[i]);
+    }
+
     return FLUID_OK;
 }
 
@@ -2921,6 +2949,12 @@ fluid_synth_all_sounds_off_LOCAL(fluid_synth_t *synth, int chan)
         {
             fluid_voice_off(voice);
         }
+    }
+
+    /* Clear held keys so fluid_synth_noteoff_mono_LOCAL() cannot replay them. */
+    for(i = (chan < 0 ? 0 : chan); i < (chan < 0 ? synth->midi_channels : chan + 1); i++)
+    {
+        fluid_channel_clear_monolist(synth->channel[i]);
     }
 
     return FLUID_OK;
@@ -5081,7 +5115,7 @@ fluid_synth_check_finished_voices(fluid_synth_t *synth)
 
     while(NULL != (fv = fluid_rvoice_eventhandler_get_finished_voice(synth->eventhandler)))
     {
-        for(j = 0; j < synth->polyphony; j++)
+        for(j = 0; j < synth->nvoice; j++)
         {
             if(synth->voice[j]->rvoice == fv)
             {
@@ -5355,6 +5389,7 @@ fluid_synth_alloc_voice(fluid_synth_t *synth, fluid_sample_t *sample,
     fluid_voice_t *res;
     fluid_return_val_if_fail(sample != NULL, NULL);
     fluid_return_val_if_fail(sample->data != NULL, NULL);
+    fluid_return_val_if_fail(0 <= key && key <= 127, NULL);
     FLUID_API_ENTRY_CHAN(NULL);
     res = fluid_synth_alloc_voice_LOCAL(synth, sample, chan, key, vel, NULL);
     FLUID_API_RETURN(res);
@@ -7077,7 +7112,7 @@ fluid_synth_release_voice_on_same_note_LOCAL(fluid_synth_t *synth, int chan,
             enum fluid_msgs_note_cut note_cut_mode = synth->msgs_note_cut_mode;
 
             /* Id of voices that was sustained by sostenuto */
-            if(fluid_voice_is_sostenuto(voice))
+            if(fluid_voice_is_sostenuto(voice) && !voice->has_noteoff)
             {
                 synth->storeid = fluid_voice_get_id(voice);
             }
@@ -8677,10 +8712,22 @@ int fluid_synth_get_breath_mode(fluid_synth_t *synth, int chan, int *breathmode)
 static void
 fluid_synth_reset_basic_channel_LOCAL(fluid_synth_t *synth, int chan, int nbr_chan)
 {
-    int i;
+    int i, v;
 
     for(i = chan; i < chan + nbr_chan; i++)
     {
+        /* MIDI specs: when mode is changed, channel must receive ALL_NOTES_OFF */
+        /* Disabled channels never see a note off or sustain release, so release even sustained voices now. */
+        for(v = 0; v < synth->polyphony; v++)
+        {
+            fluid_voice_t *voice = synth->voice[v];
+
+            if(fluid_voice_is_playing(voice) && !voice->has_noteoff && fluid_voice_get_channel(voice) == i)
+            {
+                fluid_voice_release(voice);
+            }
+        }
+
         fluid_channel_reset_basic_channel_info(synth->channel[i]);
         synth->channel[i]->mode_val = 0;
     }
@@ -8773,6 +8820,7 @@ fluid_synth_check_next_basic_channel(fluid_synth_t *synth, int basicchan, int mo
     /* checks if val range is above MIDI channel count */
     else if(basicchan + val > n_chan)
     {
+        FLUID_LOG(FLUID_WARN, "Failed to configure channel groups, requested from channel %d up to including chan %d, but there are only %d channels in total", basicchan, basicchan + val - 1, n_chan);
         return FLUID_FAILED;
     }
 
@@ -8792,7 +8840,7 @@ fluid_synth_check_next_basic_channel(fluid_synth_t *synth, int basicchan, int mo
                 break;
             }
 
-            /* overlap with the next basic channel group */
+            FLUID_LOG(FLUID_WARN, "Failed to configure channel groups, requested from channel %d up to including chan %d would overlap with already existing basic channel %d", basicchan, basicchan + real_val - 1, i);
             return FLUID_FAILED;
         }
     }
@@ -8829,6 +8877,8 @@ fluid_synth_check_next_basic_channel(fluid_synth_t *synth, int basicchan, int mo
  */
 int fluid_synth_set_basic_channel(fluid_synth_t *synth, int chan, int mode, int val)
 {
+    int requested_val = val;
+
     /* check parameters */
     fluid_return_val_if_fail(mode >= 0, FLUID_FAILED);
     fluid_return_val_if_fail(mode < FLUID_CHANNEL_MODE_LAST, FLUID_FAILED);
@@ -8844,15 +8894,21 @@ int fluid_synth_set_basic_channel(fluid_synth_t *synth, int chan, int mode, int 
     /* Checks if there is an overlap with the next basic channel */
     val = fluid_synth_check_next_basic_channel(synth, chan, mode, val);
 
-    if(val == FLUID_FAILED || synth->channel[chan]->mode &  FLUID_CHANNEL_ENABLED)
+    if(val == FLUID_FAILED)
     {
-        /* overlap with the next or previous channel group */
-        FLUID_LOG(FLUID_INFO, "basic channel %d overlaps another group", chan);
+        /* already logged by fluid_synth_check_next_basic_channel() */
+        FLUID_API_RETURN(FLUID_FAILED);
+    }
+
+    if(synth->channel[chan]->mode &  FLUID_CHANNEL_ENABLED)
+    {
+        FLUID_LOG(FLUID_WARN, "Failed to configure channel groups, requested from channel %d up to including chan %d would overlap with already existing channel group containing channel %d", chan, chan + val - 1, chan);
         FLUID_API_RETURN(FLUID_FAILED);
     }
 
     /* sets a new basic channel group */
     fluid_synth_set_basic_channel_LOCAL(synth, chan, mode, val);
+    synth->channel[chan]->mono_val = requested_val;
     /**/
     FLUID_API_RETURN(FLUID_OK);
 }

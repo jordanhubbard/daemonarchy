@@ -13,7 +13,7 @@ if(MSVC AND (MSVC_VERSION LESS 1900))
 endif()
 
 # This project follows semantic versioning (https://semver.org/)
-project(level-zero VERSION 1.34.0)
+project(level-zero VERSION 1.37.0)
 include(GNUInstallDirs)
 
 find_package(Git)
@@ -42,10 +42,16 @@ include(FetchContent)
 
 if(BUILD_L0_LOADER_TESTS)
 	set(INSTALL_GTEST OFF)
+    # FIND_PACKAGE_ARGS (CMake 3.24+) uses an installed GTest 1.14.0 or newer
+    # when one is found, and downloads v1.14.0 otherwise.
+    if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.24)
+        set(GTEST_FIND_PACKAGE_ARGS FIND_PACKAGE_ARGS 1.14.0 NAMES GTest)
+    endif()
     FetchContent_Declare(
         googletest
         GIT_REPOSITORY https://github.com/google/googletest.git
         GIT_TAG        v1.14.0
+        ${GTEST_FIND_PACKAGE_ARGS}
     )
     add_library(GTest::GTest INTERFACE IMPORTED)
     target_link_libraries(GTest::GTest INTERFACE gtest_main)
@@ -298,17 +304,17 @@ install(FILES ${LEVEL_ZERO_LOADER_API_HEADERS}
 # still produces all four .deb files without duplicating entries in install_manifest.txt.
 if(CANONICAL_SDK_COMPONENT)
     install(FILES ${LEVEL_ZERO_API_HEADERS}
-        DESTINATION ./include/level_zero
+        DESTINATION include/level_zero
         COMPONENT ${CANONICAL_SDK_COMPONENT}
         EXCLUDE_FROM_ALL
     )
     install(FILES ${LEVEL_ZERO_LAYERS_API_HEADERS}
-        DESTINATION ./include/level_zero/layers
+        DESTINATION include/level_zero/layers
         COMPONENT ${CANONICAL_SDK_COMPONENT}
         EXCLUDE_FROM_ALL
     )
     install(FILES ${LEVEL_ZERO_LOADER_API_HEADERS}
-        DESTINATION ./include/level_zero/loader
+        DESTINATION include/level_zero/loader
         COMPONENT ${CANONICAL_SDK_COMPONENT}
         EXCLUDE_FROM_ALL
     )
@@ -372,7 +378,7 @@ if(NOT DEFINED CPACK_GENERATOR)
         set(CMAKE_INSTALL_PREFIX "LevelZeroSDK/${PROJECT_VERSION}/")
         # Add the script to the install directory
         install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/scripts/level_zero_sdk_setup.ps1"
-            DESTINATION ./scripts
+            DESTINATION scripts
             COMPONENT ${SDK_COMPONENT_STRING}
         )
 

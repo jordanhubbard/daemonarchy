@@ -1,9 +1,9 @@
 {
  "kind": "tarball",
- "url": "https://codeload.github.com/snowballstem/snowball/tar.gz/v3.1.1",
- "sha256": "d8714aa91ed4333654708472a7a98b529c867a8f99b05c5e66febf4ca72c44c7",
- "strip_prefix": "snowball-3.1.1",
- "version": "3.1.1",
+ "url": "https://codeload.github.com/snowballstem/snowball/tar.gz/v3.2.1",
+ "sha256": "78f19c30ce2a3c571db1a475dadfb341ac4fd9addafc411da88db94463b665c4",
+ "strip_prefix": "snowball-3.2.1",
+ "version": "3.2.1",
  "license": "BSD-3-Clause",
  "origin": "textproc/snowballstemmer",
  "vendored": "src",
@@ -13,5 +13,5 @@
   "patches/patch-libstemmer_symbol.map"
  ],
  "dropped_build_files": [],
- "result_digest": "f45ccc2f647af1e547ef6befada8a647afcbda4519afb635bd18c4140cd122a7"
+ "result_digest": "73a6dde6692d138e7949508c64b47ec3c5f33a98ecd705190fb457be45c398f7"
 }

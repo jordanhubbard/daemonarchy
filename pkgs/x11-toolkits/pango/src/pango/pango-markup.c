@@ -1207,6 +1207,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
   const char *weight = NULL;
   const char *variant = NULL;
   const char *stretch = NULL;
+  const char *width = NULL;
   const char *desc = NULL;
   const char *foreground = NULL;
   const char *background = NULL;
@@ -1233,6 +1234,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
   const char *text_transform = NULL;
   const char *segment = NULL;
   const char *font_scale = NULL;
+  const char *skip_ink = NULL;
 
   g_markup_parse_context_get_position (context,
 				       &line_number, &char_number);
@@ -1284,6 +1286,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
 	CHECK_ATTRIBUTE2(family, "font_family");
 	CHECK_ATTRIBUTE2(size, "font_size");
 	CHECK_ATTRIBUTE2(stretch, "font_stretch");
+	CHECK_ATTRIBUTE2(width, "font_width");
 	CHECK_ATTRIBUTE2(style, "font_style");
 	CHECK_ATTRIBUTE2(variant, "font_variant");
 	CHECK_ATTRIBUTE2(weight, "font_weight");
@@ -1298,6 +1301,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
       case 's':
 	CHECK_ATTRIBUTE (show);
 	CHECK_ATTRIBUTE (size);
+	CHECK_ATTRIBUTE (skip_ink);
 	CHECK_ATTRIBUTE (stretch);
 	CHECK_ATTRIBUTE (strikethrough);
 	CHECK_ATTRIBUTE (strikethrough_color);
@@ -1335,6 +1339,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
         break;
       case 'w':
 	CHECK_ATTRIBUTE (weight);
+	CHECK_ATTRIBUTE (width);
 	break;
       default:;
       }
@@ -1491,6 +1496,25 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
 	}
     }
 
+  if (G_UNLIKELY (width))
+    {
+      PangoWidth pango_width;
+
+      if (pango_parse_width (width, &pango_width, FALSE))
+        add_attribute (tag, pango_attr_width_new (pango_width));
+      else
+        {
+          g_set_error (error,
+                       G_MARKUP_ERROR,
+                       G_MARKUP_ERROR_INVALID_CONTENT,
+                       _("'%s' is not a valid value for the 'width' "
+                         "attribute on <span> tag, line %d; valid "
+                         "values are for example 'ultra-condensed', 'semi-expanded' or a number"),
+                       width, line_number);
+          goto error;
+        }
+    }
+
   if (G_UNLIKELY (foreground))
     {
       PangoColor color;
@@ -1575,6 +1599,16 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
 	goto error;
 
       add_attribute (tag, pango_attr_overline_color_new (color.red, color.green, color.blue));
+    }
+
+  if (G_UNLIKELY (skip_ink))
+    {
+      PangoSkipInk si = PANGO_SKIP_INK_NONE;
+
+      if (!span_parse_enum ("skip_ink", skip_ink, PANGO_TYPE_SKIP_INK, (int*)(void*)&si, line_number, error))
+	goto error;
+
+      add_attribute (tag, pango_attr_skip_ink_new (si));
     }
 
   if (G_UNLIKELY (gravity))

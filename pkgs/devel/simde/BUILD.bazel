@@ -1,7 +1,7 @@
 load("//build/nix:defs.bzl", "nix_pkg")
 load("//build/rules:pkg.bzl", "upstream_build")
 
-# simde 0.8.2 from the port devel/simde as a reference component: SOURCE.json here (pinned by sha256, with the port's extra distfiles as extra_archives),
+# simde 0.8.4 from the port devel/simde as a reference component: SOURCE.json here (pinned by sha256, with the port's extra distfiles as extra_archives),
 # built with meson against the dependency roots, staged under /usr.
 package(default_visibility = ["//visibility:public"])
 
@@ -53,7 +53,7 @@ if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe mu
     pname = "simde",
     srcs = ["@source_refs//:pkgs_devel_simde_archive", "//build/rules:dep_env.sh"] + glob(["patches/*"]),
     stratum = "app",
-    version = "0.8.2",
+    version = "0.8.4",
     deps = [],
 )
 

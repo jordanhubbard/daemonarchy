@@ -321,6 +321,10 @@ static int s_base64_encode(
     struct aws_byte_buf *AWS_RESTRICT output,
     bool do_url_safe_encoding) {
 
+    if (AWS_UNLIKELY(to_encode->len == 0)) {
+        return AWS_OP_SUCCESS;
+    }
+
     size_t encoded_length = 0;
     if (do_url_safe_encoding) {
         if (AWS_UNLIKELY(aws_base64_url_compute_encoded_len(to_encode->len, &encoded_length))) {
@@ -609,6 +613,11 @@ int aws_utf8_decoder_update(struct aws_utf8_decoder *decoder, struct aws_byte_cu
                  * which are reserved for use with the UTF-16 encoding form (as
                  * surrogate pairs) and do not directly represent characters */
                 if (decoder->codepoint >= 0xD800 && decoder->codepoint <= 0xDFFF) {
+                    return aws_raise_error(AWS_ERROR_INVALID_UTF8);
+                }
+
+                /* RFC 3629 caps UTF-8 at U+10FFFF. */
+                if (decoder->codepoint > 0x10FFFF) {
                     return aws_raise_error(AWS_ERROR_INVALID_UTF8);
                 }
             }

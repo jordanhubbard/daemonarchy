@@ -31,9 +31,13 @@
 
 #ifndef _MSC_VER
 #include <unistd.h>
+#include <strings.h>
 #else
 #include <windows.h>
 #define sleep(n) Sleep(n * 1000)
+#define unlink _unlink
+#include <io.h>
+#define strncasecmp _strnicmp
 #endif
 
 #include <curl/curl.h>
@@ -41,10 +45,11 @@
 
 #include "common.h"
 #include "libtatsu/tss.h"
+#include "apple_root_ca.h"
 
 #define USER_AGENT_STRING "InetURL/1.0"
 
-#define AUTH_VERSION "1049.100.23"
+#define AUTH_VERSION "1104.0.9"
 
 #ifdef _WIN32
 #define TSS_CLIENT_VERSION_STRING "libauthinstall_Win-"AUTH_VERSION"" 
@@ -60,6 +65,79 @@ typedef struct {
 
 
 static int debug_level = 0;
+static int ssl_verify = 1;
+
+/* writes the embedded Apple Root CA to a temporary file; returns its path (caller frees and unlinks) or NULL */
+static char* write_apple_ca_tempfile(void)
+{
+	char* path = NULL;
+	FILE* f = NULL;
+#ifdef _WIN32
+	char dir[MAX_PATH];
+	char tmp[MAX_PATH];
+	if (!GetTempPathA(sizeof(dir), dir) || !GetTempFileNameA(dir, "tss", 0, tmp)) {
+		return NULL;
+	}
+	path = strdup(tmp);
+	f = path ? fopen(path, "wb") : NULL;
+#else
+	const char* dir = getenv("TMPDIR");
+	if (!dir || !*dir) {
+		dir = "/tmp";
+	}
+	size_t plen = strlen(dir) + sizeof("/libtatsu-ca-XXXXXX");
+	path = malloc(plen);
+	if (!path) {
+		return NULL;
+	}
+	snprintf(path, plen, "%s/libtatsu-ca-XXXXXX", dir);
+	int fd = mkstemp(path);
+	if (fd >= 0) {
+		f = fdopen(fd, "wb");
+		if (!f) {
+			close(fd);
+		}
+	}
+#endif
+	if (!f) {
+		if (path) {
+			unlink(path);
+		}
+		free(path);
+		return NULL;
+	}
+	size_t len = sizeof(apple_root_ca_pem) - 1;
+	int ok = (fwrite(apple_root_ca_pem, 1, len, f) == len);
+	ok = (fclose(f) == 0) && ok;
+	if (!ok) {
+		unlink(path);
+		free(path);
+		return NULL;
+	}
+	return path;
+}
+
+/* returns 1 if url is an https URL on apple.com or any of its subdomains */
+static int is_apple_https_url(const char* url)
+{
+	if (!url || strncasecmp(url, "https://", 8) != 0) {
+		return 0;
+	}
+	const char* host = url + 8;
+	size_t len = strcspn(host, "/:?#");
+	const char* at = memchr(host, '@', len);
+	if (at) {
+		/* userinfo present; host follows it */
+		host = at + 1;
+		len = strcspn(host, "/:?#");
+	}
+	static const char domain[] = "apple.com";
+	size_t dlen = sizeof(domain) - 1;
+	if (len < dlen || strncasecmp(host + len - dlen, domain, dlen) != 0) {
+		return 0;
+	}
+	return (len == dlen || host[len - dlen - 1] == '.');
+}
 
 static void error(const char* fmt, ...)
 {
@@ -195,6 +273,7 @@ int tss_parameters_add_from_manifest(plist_t parameters, plist_t build_identity,
 		return -1;
 	}
 
+	plist_dict_copy_uint(parameters, build_identity, "Ap,OSEnvironment", NULL);
 	plist_dict_copy_string(parameters, build_identity, "Ap,OSLongVersion", NULL);
 	plist_dict_copy_string(parameters, build_identity, "Ap,OSReleaseType", NULL);
 	plist_dict_copy_string(parameters, build_identity, "Ap,ProductMarketingVersion", NULL);
@@ -202,6 +281,7 @@ int tss_parameters_add_from_manifest(plist_t parameters, plist_t build_identity,
 	plist_dict_copy_string(parameters, build_identity, "Ap,SDKPlatform", NULL);
 	plist_dict_copy_string(parameters, build_identity, "Ap,Target", NULL);
 	plist_dict_copy_string(parameters, build_identity, "Ap,TargetType", NULL);
+	plist_dict_copy_string(parameters, build_identity, "Ap,Timestamp", NULL);
 
 	if (plist_dict_copy_uint(parameters, build_identity, "ApChipID", NULL) < 0) {;
 		error("ERROR: Unable to find ApChipID node\n");
@@ -337,6 +417,7 @@ int tss_request_add_ap_img4_tags(plist_t request, plist_t parameters)
 		return -1;
 	}
 
+	plist_dict_copy_uint(request, parameters, "Ap,OSEnvironment", NULL);
 	plist_dict_copy_string(request, parameters, "Ap,OSLongVersion", NULL);
 	plist_dict_copy_string(request, parameters, "Ap,OSReleaseType", NULL);
 	plist_dict_copy_string(request, parameters, "Ap,ProductMarketingVersion", NULL);
@@ -344,6 +425,7 @@ int tss_request_add_ap_img4_tags(plist_t request, plist_t parameters)
 	plist_dict_copy_string(request, parameters, "Ap,SDKPlatform", NULL);
 	plist_dict_copy_string(request, parameters, "Ap,Target", NULL);
 	plist_dict_copy_string(request, parameters, "Ap,TargetType", NULL);
+	plist_dict_copy_string(request, parameters, "Ap,Timestamp", NULL);
 
 	if (plist_dict_copy_data(request, parameters, "ApNonce", NULL) < 0) {
 		error("ERROR: Unable to find required ApNonce in parameters\n");
@@ -1131,7 +1213,7 @@ int tss_request_add_yonkers_tags(plist_t request, plist_t parameters, plist_t ov
 			node = NULL;
 			break;
 		}
-		if (strncmp(comp_name, "Yonkers,", 8) == 0) {
+		if (strncmp(comp_name, "Yonkers,SysTopPatch", 19) == 0) {
 			int target_node = 1;
 			plist_t sub_node;
 			if ((sub_node = plist_dict_get_item(node, "EPRO")) != NULL && plist_get_node_type(sub_node) == PLIST_BOOLEAN) {
@@ -1260,6 +1342,7 @@ int tss_request_add_rose_tags(plist_t request, plist_t parameters, plist_t overr
 	plist_dict_copy_uint(request, parameters, "Rap,ChipID", NULL);
 	plist_dict_copy_uint(request, parameters, "Rap,ECID", NULL);
 	plist_dict_copy_data(request, parameters, "Rap,Nonce", NULL);
+	plist_dict_copy_bool(request, parameters, "Rap,SocLiveNonce", NULL);
 	plist_dict_copy_bool(request, parameters, "Rap,ProductionMode", NULL);
 	plist_dict_copy_uint(request, parameters, "Rap,SecurityDomain", NULL);
 	plist_dict_copy_bool(request, parameters, "Rap,SecurityMode", NULL);
@@ -1341,6 +1424,139 @@ int tss_request_add_veridian_tags(plist_t request, plist_t parameters, plist_t o
 			break;
 		}
 		if (strncmp(comp_name, "BMU,", 4) == 0) {
+			plist_t manifest_entry = plist_copy(node);
+
+			/* handle RestoreRequestRules */
+			plist_t rules = plist_access_path(manifest_entry, 2, "Info", "RestoreRequestRules");
+			if (rules) {
+				debug("DEBUG: Applying restore request rules for entry %s\n", comp_name);
+				tss_entry_apply_restore_request_rules(manifest_entry, parameters, rules);
+			}
+
+			/* Make sure we have a Digest key for Trusted items even if empty */
+			if (plist_dict_get_bool(manifest_entry, "Trusted") && !plist_dict_get_item(manifest_entry, "Digest")) {
+				debug("DEBUG: No Digest data, using empty value for entry %s\n", comp_name);
+				plist_dict_set_item(manifest_entry, "Digest", plist_new_data(NULL, 0));
+			}
+
+			plist_dict_remove_item(manifest_entry, "Info");
+
+			/* finally add entry to request */
+			plist_dict_set_item(request, comp_name, manifest_entry);
+		}
+		free(comp_name);
+	}
+	free(iter);
+
+	/* apply overrides */
+	if (overrides) {
+		plist_dict_merge(&request, overrides);
+	}
+
+	return 0;
+}
+
+int tss_request_add_bora_tags(plist_t request, plist_t parameters, plist_t overrides)
+{
+	plist_t node = NULL;
+
+	plist_t manifest_node = plist_dict_get_item(parameters, "Manifest");
+	if (!manifest_node || plist_get_node_type(manifest_node) != PLIST_DICT) {
+		error("ERROR: %s: Unable to get restore manifest from parameters\n", __func__);
+		return -1;
+	}
+
+	/* add tags indicating we want to get the AVISP1,Ticket */
+	plist_dict_set_item(request, "@BBTicket", plist_new_bool(1));
+	plist_dict_set_item(request, "@AVISP1,Ticket", plist_new_bool(1));
+
+	plist_dict_copy_uint(request, parameters, "AVISP1,BoardID", NULL);
+	plist_dict_copy_uint(request, parameters, "AVISP1,ChipID", NULL);
+	plist_dict_copy_uint(request, parameters, "AVISP1,ECID", NULL);
+	plist_dict_copy_data(request, parameters, "AVISP1,Nonce", NULL);
+	plist_dict_copy_bool(request, parameters, "AVISP1,ProductionMode", NULL);
+	plist_dict_copy_uint(request, parameters, "AVISP1,SecurityDomain", NULL);
+	plist_dict_copy_bool(request, parameters, "AVISP1,SecurityMode", NULL);
+	plist_dict_copy_data(request, parameters, "AVISP1,FdrRootCaDigest", NULL);
+
+	char *comp_name = NULL;
+	plist_dict_iter iter = NULL;
+	plist_dict_new_iter(manifest_node, &iter);
+	while (iter) {
+		node = NULL;
+		comp_name = NULL;
+		plist_dict_next_item(manifest_node, iter, &comp_name, &node);
+		if (comp_name == NULL) {
+			node = NULL;
+			break;
+		}
+		if (strncmp(comp_name, "AVISP1,", 7) == 0) {
+			plist_t manifest_entry = plist_copy(node);
+
+			/* handle RestoreRequestRules */
+			plist_t rules = plist_access_path(manifest_entry, 2, "Info", "RestoreRequestRules");
+			if (rules) {
+				debug("DEBUG: Applying restore request rules for entry %s\n", comp_name);
+				tss_entry_apply_restore_request_rules(manifest_entry, parameters, rules);
+			}
+
+			/* Make sure we have a Digest key for Trusted items even if empty */
+			if (plist_dict_get_bool(manifest_entry, "Trusted") && !plist_dict_get_item(manifest_entry, "Digest")) {
+				debug("DEBUG: No Digest data, using empty value for entry %s\n", comp_name);
+				plist_dict_set_item(manifest_entry, "Digest", plist_new_data(NULL, 0));
+			}
+
+			plist_dict_remove_item(manifest_entry, "Info");
+
+			/* finally add entry to request */
+			plist_dict_set_item(request, comp_name, manifest_entry);
+		}
+		free(comp_name);
+	}
+	free(iter);
+
+	/* apply overrides */
+	if (overrides) {
+		plist_dict_merge(&request, overrides);
+	}
+
+	return 0;
+}
+
+int tss_request_add_durant_tags(plist_t request, plist_t parameters, plist_t overrides)
+{
+	plist_t node = NULL;
+
+	plist_t manifest_node = plist_dict_get_item(parameters, "Manifest");
+	if (!manifest_node || plist_get_node_type(manifest_node) != PLIST_DICT) {
+		error("ERROR: %s: Unable to get restore manifest from parameters\n", __func__);
+		return -1;
+	}
+
+	/* add tags indicating we want to get the AudioAP1,Ticket */
+	plist_dict_set_item(request, "@BBTicket", plist_new_bool(1));
+	plist_dict_set_item(request, "@AudioAP1,Ticket", plist_new_bool(1));
+
+	plist_dict_copy_uint(request, parameters, "AudioAP1,BoardID", NULL);
+	plist_dict_copy_uint(request, parameters, "AudioAP1,ChipID", NULL);
+	plist_dict_copy_uint(request, parameters, "AudioAP1,ECID", NULL);
+	plist_dict_copy_data(request, parameters, "AudioAP1,Nonce", NULL);
+	plist_dict_copy_bool(request, parameters, "AudioAP1,ProductionMode", NULL);
+	plist_dict_copy_uint(request, parameters, "AudioAP1,SecurityDomain", NULL);
+	plist_dict_copy_bool(request, parameters, "AudioAP1,SecurityMode", NULL);
+
+	char *comp_name = NULL;
+	plist_dict_iter iter = NULL;
+	plist_dict_new_iter(manifest_node, &iter);
+	while (iter) {
+		node = NULL;
+		comp_name = NULL;
+		plist_dict_next_item(manifest_node, iter, &comp_name, &node);
+		if (comp_name == NULL) {
+			node = NULL;
+			break;
+		}
+		if (strncmp(comp_name, "AudioAP1,", 9) == 0) {
 			plist_t manifest_entry = plist_copy(node);
 
 			/* handle RestoreRequestRules */
@@ -1562,7 +1778,12 @@ static size_t tss_write_callback(char* data, size_t size, size_t nmemb, tss_resp
 {
 	size_t total = size * nmemb;
 	if (total != 0) {
-		response->content = realloc(response->content, response->length + total + 1);
+		char* new_content = realloc(response->content, response->length + total + 1);
+		if (!new_content) {
+			/* keep the data received so far; returning a short count makes curl abort the transfer */
+			return 0;
+		}
+		response->content = new_content;
 		memcpy(response->content + response->length, data, total);
 		response->content[response->length + total] = '\0';
 		response->length += total;
@@ -1579,6 +1800,7 @@ plist_t tss_request_send(plist_t tss_request, const char* server_url_string)
 	int status_code = -1;
 	int retry = 0;
 	int max_retries = 15;
+	int url_index = 0;
 	unsigned int size = 0;
 	char curl_error_message[CURL_ERROR_SIZE];
 
@@ -1602,6 +1824,8 @@ plist_t tss_request_send(plist_t tss_request, const char* server_url_string)
 		if (handle == NULL) {
 			break;
 		}
+		int use_apple_ca = 0;
+		char* ca_file = NULL;
 		struct curl_slist* header = NULL;
 		header = curl_slist_append(header, "Cache-Control: no-cache");
 		header = curl_slist_append(header, "Content-type: text/xml; charset=\"utf-8\"");
@@ -1610,15 +1834,27 @@ plist_t tss_request_send(plist_t tss_request, const char* server_url_string)
 		response = malloc(sizeof(tss_response));
 		if (response == NULL) {
 			fprintf(stderr, "Unable to allocate sufficient memory\n");
+			curl_slist_free_all(header);
+			curl_easy_cleanup(handle);
+			free(request);
 			return NULL;
 		}
 
 		response->length = 0;
 		response->content = malloc(1);
+		if (response->content == NULL) {
+			fprintf(stderr, "Unable to allocate sufficient memory\n");
+			free(response);
+			curl_slist_free_all(header);
+			curl_easy_cleanup(handle);
+			free(request);
+			return NULL;
+		}
 		response->content[0] = '\0';
 
-		/* disable SSL verification to allow download from untrusted https locations */
-		curl_easy_setopt(handle, CURLOPT_SSL_VERIFYPEER, 0);
+		/* SSL verification is enabled by default; it can be disabled with tss_set_ssl_verify(0) to allow download from untrusted https locations */
+		curl_easy_setopt(handle, CURLOPT_SSL_VERIFYPEER, ssl_verify ? 1L : 0L);
+		curl_easy_setopt(handle, CURLOPT_SSL_VERIFYHOST, ssl_verify ? 2L : 0L);
 
 		curl_easy_setopt(handle, CURLOPT_ERRORBUFFER, curl_error_message);
 		curl_easy_setopt(handle, CURLOPT_WRITEFUNCTION, (curl_write_callback)&tss_write_callback);
@@ -1629,11 +1865,42 @@ plist_t tss_request_send(plist_t tss_request, const char* server_url_string)
 		curl_easy_setopt(handle, CURLOPT_POSTFIELDSIZE, (long)strlen(request));
 		if (server_url_string) {
 			curl_easy_setopt(handle, CURLOPT_URL, server_url_string);
+			use_apple_ca = is_apple_https_url(server_url_string);
 			debug("Request URL set to %s\n", server_url_string);
 		} else {
-			int url_index = (retry - 1) % 6;
-			curl_easy_setopt(handle, CURLOPT_URL, urls[url_index]);
-			debug("Request URL set to %s\n", urls[url_index]);
+			const char* url;
+			do {
+				url = urls[url_index];
+				url_index = (url_index + 1) % 6;
+				/* with verification enabled, skip the plain http URLs */
+			} while (ssl_verify && strncmp(url, "http:", 5) == 0);
+			curl_easy_setopt(handle, CURLOPT_URL, url);
+			use_apple_ca = 1;
+			debug("Request URL set to %s\n", url);
+		}
+		if (ssl_verify && use_apple_ca) {
+			/* many CA stores (e.g. on Linux) lack Apple Root CA, so trust the embedded one for Apple servers only */
+			int have_ca = 0;
+#if LIBCURL_VERSION_NUM >= 0x074D00
+			/* CURLOPT_CAINFO_BLOB needs libcurl 7.77.0 at runtime too */
+			curl_version_info_data* vi = curl_version_info(CURLVERSION_NOW);
+			if (vi && vi->version_num >= 0x074D00) {
+				struct curl_blob ca_blob;
+				ca_blob.data = (void*)apple_root_ca_pem;
+				ca_blob.len = sizeof(apple_root_ca_pem) - 1;
+				ca_blob.flags = CURL_BLOB_COPY;
+				have_ca = (curl_easy_setopt(handle, CURLOPT_CAINFO_BLOB, &ca_blob) == CURLE_OK);
+			}
+#endif
+			if (!have_ca) {
+				/* older libcurl: pass the CA as a temporary file instead */
+				ca_file = write_apple_ca_tempfile();
+				if (ca_file) {
+					curl_easy_setopt(handle, CURLOPT_CAINFO, ca_file);
+				} else {
+					error("Could not write temporary CA file, using system CA store\n");
+				}
+			}
 		}
 		if (debug_level >= 2) {
 			curl_easy_setopt(handle, CURLOPT_VERBOSE, 1L);
@@ -1641,9 +1908,22 @@ plist_t tss_request_send(plist_t tss_request, const char* server_url_string)
 
 		debug("Sending TSS request attempt %d... ", retry);
 
-		curl_easy_perform(handle);
+		CURLcode curl_res = curl_easy_perform(handle);
 		curl_slist_free_all(header);
 		curl_easy_cleanup(handle);
+		if (ca_file) {
+			unlink(ca_file);
+			free(ca_file);
+		}
+
+		if (curl_res != CURLE_OK) {
+			error("%s\n", curl_error_message[0] ? curl_error_message : curl_easy_strerror(curl_res));
+			free(response->content);
+			free(response);
+			response = NULL;
+			sleep(2);
+			continue;
+		}
 
 		if (strstr(response->content, "MESSAGE=SUCCESS")) {
 			status_code = 0;
@@ -1716,6 +1996,12 @@ plist_t tss_request_send(plist_t tss_request, const char* server_url_string)
 	plist_from_xml(tss_data, tss_size, &tss_resp);
 	free(response->content);
 	free(response);
+
+	if (!tss_resp) {
+		error("ERROR: Unable to parse TSS response\n");
+		free(request);
+		return NULL;
+	}
 
 	debug_plist(tss_resp);
 
@@ -1866,6 +2152,11 @@ int tss_response_get_blob_by_entry(plist_t response, const char* entry, unsigned
 
 	*blob = (unsigned char*)blob_data;
 	return 0;
+}
+
+void tss_set_ssl_verify(int enable)
+{
+	ssl_verify = enable ? 1 : 0;
 }
 
 void tss_set_debug_level(int level)

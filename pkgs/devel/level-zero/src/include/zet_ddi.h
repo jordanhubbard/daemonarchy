@@ -1,11 +1,11 @@
 /*
  *
- * Copyright (C) 2019-2025 Intel Corporation
+ * Copyright (C) 2019-2026 Intel Corporation
  *
  * SPDX-License-Identifier: MIT
  *
  * @file zet_ddi.h
- * @version v1.19-r1.19.12
+ * @version v1.22-r1.22.20
  *
  */
 #ifndef _ZET_DDI_H
@@ -274,7 +274,7 @@ typedef ze_result_t (ZE_APICALL *zet_pfnDeviceGetConcurrentMetricGroupsExp_t)(
 typedef ze_result_t (ZE_APICALL *zet_pfnDeviceCreateMetricGroupsFromMetricsExp_t)(
     zet_device_handle_t,
     uint32_t,
-    zet_metric_handle_t *,
+    zet_metric_handle_t*,
     const char *,
     const char *,
     uint32_t *,

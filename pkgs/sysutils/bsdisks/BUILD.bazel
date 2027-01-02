@@ -1,4 +1,4 @@
-# bsdisks 0.41, unpacked in src/ (SOURCE.json), built with cmake against qt6-base (Core, DBus) and polkit-qt-1: the UDisks2 D-Bus service for
+# bsdisks 0.42, unpacked in src/ (SOURCE.json), built with cmake against qt6-base (Core, DBus) and polkit-qt-1: the UDisks2 D-Bus service for
 # FreeBSD that udiskie talks to. Replaces the port sysutils/bsdisks. Upstream installs its sample configuration under <prefix>/etc.
 load("//build/rules:pkg.bzl", "upstream_build")
 
@@ -39,5 +39,5 @@ DESTDIR="$OUT" cmake --install "$W/b" >"$W/install.log" 2>&1 || { tail -40 "$W/i
     rdeps = ["qt6-base", "polkit-qt-1", "polkit", "dbus"],
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "system",
-    version = "0.41",
+    version = "0.42",
 )

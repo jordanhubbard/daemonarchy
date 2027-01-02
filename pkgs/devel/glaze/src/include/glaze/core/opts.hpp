@@ -47,8 +47,13 @@ namespace glz
       no_header = 1 << 3, // whether or not a binary header is needed
       disable_write_unknown =
          1 << 4, // whether to turn off writing unknown fields for a glz::meta specialized for unknown writing
-      is_padded = 1 << 5, // whether or not the read buffer is padded
-      disable_padding = 1 << 6, // to explicitly disable padding for contexts like includers
+      // The caller promises `padding_bytes` of readable memory past the end of the input, which
+      // lets the readers' fixed width loads run past the end of the document rather than bound
+      // themselves against it. Nothing verifies the promise; a buffer without that slack is read
+      // out of bounds. Glaze once set this for itself, after growing a resizable input buffer and
+      // shrinking it back; it no longer touches the caller's buffer, so the flag now means only
+      // what a caller asserts with it. See is_padded_on and docs/options.md.
+      is_padded = 1 << 5,
       write_unchecked = 1 << 7, // the write buffer has sufficient space and does not need to be checked
       // Error rather than write a control character that has no two-character JSON escape. Set by
       // the binary-to-JSON converters, which are emitting someone else's bytes and would rather
@@ -303,7 +308,8 @@ namespace glz
    // ---
    // bool aligned_arrays = false;
    // When true, BEVE typed arrays for numeric types use alignment padding so that the data payload
-   // begins at a memory offset that is a multiple of the element size. This enables zero-copy
+   // begins at a memory offset that is a multiple of the element size. Complex arrays are written as
+   // aligned complex arrays, padded to their component size. This enables zero-copy
    // access via std::span<T> directly into the message buffer, eliminating copy and allocation overhead.
    // Only applies to BEVE format. The alignment padding is deterministic and does not need to be stored.
 
@@ -340,6 +346,9 @@ namespace glz
    struct allow_conversions_opt_tag
    {};
 
+   struct float_max_write_precision_opt_tag
+   {};
+
    // Helper for deprecated option static_asserts (dependent false pattern)
    template <class>
    inline constexpr bool deprecated_opts_raw = false;
@@ -373,6 +382,10 @@ namespace glz
 
    template <auto member_ptr>
    concept is_allow_conversions_tag = std::same_as<std::decay_t<decltype(member_ptr)>, allow_conversions_opt_tag>;
+
+   template <auto member_ptr>
+   concept is_float_max_write_precision_tag =
+      std::same_as<std::decay_t<decltype(member_ptr)>, float_max_write_precision_opt_tag>;
 
    consteval bool check_validate_skipped(auto&& Opts)
    {
@@ -933,8 +946,6 @@ namespace glz
 
    consteval bool check_is_padded(auto&& o) { return o.internal & uint32_t(opts_internal::is_padded); }
 
-   consteval bool check_disable_padding(auto&& o) { return o.internal & uint32_t(opts_internal::disable_padding); }
-
    consteval bool check_write_unchecked(auto&& o) { return o.internal & uint32_t(opts_internal::write_unchecked); }
 
    consteval bool check_reject_control_characters(auto&& o)
@@ -1020,6 +1031,20 @@ namespace glz
       return ret;
    }
 
+   // Assert that the input has `padding_bytes` of readable memory past its end.
+   //
+   // This is a promise about a buffer the caller owns, taken at its word: the reader cannot check
+   // it, and a buffer without that slack is read out of bounds -- a crash, or silently wrong
+   // values, depending on what follows it in memory. Address Sanitizer catches the over-read, but
+   // only when the allocation ends where the document does -- a std::string's spare capacity
+   // absorbs it, so a broken promise can survive testing. Leaving it off is always correct and costs
+   // only the last chunk of each buffer its unbounded loads, so reach for this only after
+   // measuring, and only where you control the allocation.
+   //
+   // The promise does not travel with the options: a read over a buffer the caller did not hand to
+   // glz::read itself (a file, a directory, an include, a registry request) turns it back off.
+   //
+   // Says nothing about null termination; that is `null_terminated`.
    template <auto Opts>
    constexpr auto is_padded_on()
    {
@@ -1033,22 +1058,6 @@ namespace glz
    {
       auto ret = Opts;
       ret.internal &= ~uint32_t(opts_internal::is_padded);
-      return ret;
-   }
-
-   template <auto Opts>
-   constexpr auto disable_padding_on()
-   {
-      auto ret = Opts;
-      ret.internal |= uint32_t(opts_internal::disable_padding);
-      return ret;
-   }
-
-   template <auto Opts>
-   constexpr auto disable_padding_off()
-   {
-      auto ret = Opts;
-      ret.internal &= ~uint32_t(opts_internal::disable_padding);
       return ret;
    }
 
@@ -1201,6 +1210,34 @@ namespace glz
                bool structs_as_arrays{};
             };
             return opts_structs_as_arrays{{Opts}, static_cast<bool>(value)};
+         }
+      }
+      else if constexpr (is_allow_conversions_tag<member_ptr>) {
+         if constexpr (requires { Opts.allow_conversions; }) {
+            auto ret = Opts;
+            ret.allow_conversions = static_cast<bool>(value);
+            return ret;
+         }
+         else {
+            struct opts_allow_conversions : std::decay_t<decltype(Opts)>
+            {
+               bool allow_conversions{};
+            };
+            return opts_allow_conversions{{Opts}, static_cast<bool>(value)};
+         }
+      }
+      else if constexpr (is_float_max_write_precision_tag<member_ptr>) {
+         if constexpr (requires { Opts.float_max_write_precision; }) {
+            auto ret = Opts;
+            ret.float_max_write_precision = static_cast<float_precision>(value);
+            return ret;
+         }
+         else {
+            struct opts_float_max_write_precision : std::decay_t<decltype(Opts)>
+            {
+               float_precision float_max_write_precision{};
+            };
+            return opts_float_max_write_precision{{Opts}, static_cast<float_precision>(value)};
          }
       }
       else {
@@ -1586,10 +1623,12 @@ namespace glz
    // Note: specified and is_specified are defined in glaze/core/traits.hpp.
 
    template <class T, uint32_t Format>
-   concept write_supported = requires { to<Format, std::remove_cvref_t<T>>{}; };
+   concept write_supported =
+      requires { to<Format, std::remove_cvref_t<T>>{}; } && top_level_supported<Format, std::remove_cvref_t<T>>;
 
    template <class T, uint32_t Format>
-   concept read_supported = requires { from<Format, std::remove_cvref_t<T>>{}; };
+   concept read_supported =
+      requires { from<Format, std::remove_cvref_t<T>>{}; } && top_level_supported<Format, std::remove_cvref_t<T>>;
 
    // Default context type for a format.
    // Formats that need a richer context (e.g. YAML) specialize this.

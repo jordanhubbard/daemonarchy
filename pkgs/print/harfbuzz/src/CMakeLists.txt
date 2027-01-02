@@ -76,6 +76,13 @@ set(HB_HAVE_SUBSET ${HB_BUILD_SUBSET})
 set(HB_HAVE_RASTER ${HB_BUILD_RASTER})
 set(HB_HAVE_VECTOR ${HB_BUILD_VECTOR})
 set(HB_HAVE_GPU ${HB_BUILD_GPU})
+set(HB_HAVE_GRAPHITE ${HB_HAVE_GRAPHITE2})
+
+foreach(feature RASTER VECTOR GPU)
+  if (HB_BUILD_${feature})
+    add_compile_definitions(HAVE_${feature}=1)
+  endif ()
+endforeach()
 
 option(HB_HAVE_GOBJECT "Enable GObject Bindings" OFF)
 if (HB_HAVE_GOBJECT)
@@ -199,6 +206,7 @@ set (subset_project_sources
      ${PROJECT_SOURCE_DIR}/src/hb-subset-cff-common.hh
      ${PROJECT_SOURCE_DIR}/src/hb-subset-cff1.cc
      ${PROJECT_SOURCE_DIR}/src/hb-subset-cff2.cc
+     ${PROJECT_SOURCE_DIR}/src/hb-subset-cff2-round.hh
      ${PROJECT_SOURCE_DIR}/src/hb-subset-input.cc
      ${PROJECT_SOURCE_DIR}/src/hb-subset-input.hh
      ${PROJECT_SOURCE_DIR}/src/hb-subset-instancer-iup.hh
@@ -295,6 +303,7 @@ set (vector_project_sources
      ${PROJECT_SOURCE_DIR}/src/hb-vector-paint.cc
      ${PROJECT_SOURCE_DIR}/src/hb-vector-paint-svg.cc
      ${PROJECT_SOURCE_DIR}/src/hb-vector-paint-pdf.cc
+     ${PROJECT_SOURCE_DIR}/src/hb-vector-paint-pdf-image.hh
      ${PROJECT_SOURCE_DIR}/src/hb-vector-path.hh
      ${PROJECT_SOURCE_DIR}/src/hb-vector-buf.hh
      ${PROJECT_SOURCE_DIR}/src/hb-static.cc
@@ -337,7 +346,7 @@ if (HB_HAVE_FREETYPE)
 endif ()
 
 if (HB_HAVE_GRAPHITE2)
-  add_compile_definitions(HAVE_GRAPHITE2)
+  add_compile_definitions(HAVE_GRAPHITE)
 
   find_path(GRAPHITE2_INCLUDE_DIR graphite2/Font.h)
   find_library(GRAPHITE2_LIBRARY graphite2)
@@ -600,6 +609,12 @@ endif ()
 
 
 ## Define harfbuzz library
+set(HB_VISIBILITY_INLINES_HIDDEN TRUE)
+# XCOFF rejects hidden visibility on references to imported inline symbols.
+if(CMAKE_SYSTEM_NAME MATCHES "^(AIX|OS400)$")
+  set(HB_VISIBILITY_INLINES_HIDDEN FALSE)
+endif()
+
 add_library(harfbuzz ${project_sources} ${project_extra_sources} ${project_headers})
 target_link_libraries(harfbuzz ${THIRD_PARTY_LIBS})
 if (MINGW)
@@ -608,7 +623,7 @@ endif()
 target_include_directories(harfbuzz PUBLIC
                            "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>"
                            "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/harfbuzz>")
-set_target_properties(harfbuzz PROPERTIES VISIBILITY_INLINES_HIDDEN TRUE)
+set_target_properties(harfbuzz PROPERTIES VISIBILITY_INLINES_HIDDEN ${HB_VISIBILITY_INLINES_HIDDEN})
 if (HB_HAVE_FREETYPE AND TARGET freetype)
   target_link_libraries(harfbuzz freetype)
 endif ()
@@ -619,7 +634,7 @@ if (HB_HAVE_ICU)
   add_library(harfbuzz-icu ${PROJECT_SOURCE_DIR}/src/hb-icu.cc ${PROJECT_SOURCE_DIR}/src/hb-icu.h)
   add_dependencies(harfbuzz-icu harfbuzz)
   target_link_libraries(harfbuzz-icu harfbuzz ${THIRD_PARTY_LIBS})
-  set_target_properties(harfbuzz-icu PROPERTIES VISIBILITY_INLINES_HIDDEN TRUE)
+  set_target_properties(harfbuzz-icu PROPERTIES VISIBILITY_INLINES_HIDDEN ${HB_VISIBILITY_INLINES_HIDDEN})
 
   if (BUILD_SHARED_LIBS)
     if (BUILD_FRAMEWORK)
@@ -646,7 +661,7 @@ if (HB_BUILD_SUBSET)
   list(APPEND project_headers ${subset_project_headers})
   add_dependencies(harfbuzz-subset harfbuzz)
   target_link_libraries(harfbuzz-subset harfbuzz ${THIRD_PARTY_LIBS})
-  set_target_properties(harfbuzz-subset PROPERTIES VISIBILITY_INLINES_HIDDEN TRUE)
+  set_target_properties(harfbuzz-subset PROPERTIES VISIBILITY_INLINES_HIDDEN ${HB_VISIBILITY_INLINES_HIDDEN})
 
   if (MINGW)
     target_compile_options(harfbuzz-subset PRIVATE "-Wa,-mbig-obj")
@@ -674,7 +689,7 @@ if (HB_BUILD_RASTER)
   add_library(harfbuzz-raster ${raster_project_sources} ${raster_project_headers})
   add_dependencies(harfbuzz-raster harfbuzz)
   target_link_libraries(harfbuzz-raster harfbuzz ${HB_RASTER_THIRD_PARTY_LIBS})
-  set_target_properties(harfbuzz-raster PROPERTIES VISIBILITY_INLINES_HIDDEN TRUE)
+  set_target_properties(harfbuzz-raster PROPERTIES VISIBILITY_INLINES_HIDDEN ${HB_VISIBILITY_INLINES_HIDDEN})
 
   if (MINGW)
     target_compile_options(harfbuzz-raster PRIVATE "-Wa,-mbig-obj")
@@ -703,7 +718,7 @@ if (HB_BUILD_VECTOR)
   add_library(harfbuzz-vector ${vector_project_sources} ${vector_project_headers})
   add_dependencies(harfbuzz-vector harfbuzz)
   target_link_libraries(harfbuzz-vector harfbuzz ${HB_VECTOR_THIRD_PARTY_LIBS})
-  set_target_properties(harfbuzz-vector PROPERTIES VISIBILITY_INLINES_HIDDEN TRUE)
+  set_target_properties(harfbuzz-vector PROPERTIES VISIBILITY_INLINES_HIDDEN ${HB_VISIBILITY_INLINES_HIDDEN})
 
   if (MINGW)
     target_compile_options(harfbuzz-vector PRIVATE "-Wa,-mbig-obj")
@@ -732,7 +747,7 @@ if (HB_BUILD_GPU)
   add_library(harfbuzz-gpu ${gpu_project_sources} ${gpu_project_headers})
   add_dependencies(harfbuzz-gpu harfbuzz)
   target_link_libraries(harfbuzz-gpu harfbuzz)
-  set_target_properties(harfbuzz-gpu PROPERTIES VISIBILITY_INLINES_HIDDEN TRUE)
+  set_target_properties(harfbuzz-gpu PROPERTIES VISIBILITY_INLINES_HIDDEN ${HB_VISIBILITY_INLINES_HIDDEN})
 
   if (MINGW)
     target_compile_options(harfbuzz-gpu PRIVATE "-Wa,-mbig-obj")
@@ -803,7 +818,7 @@ if (HB_HAVE_GOBJECT)
   include_directories(BEFORE ${CMAKE_CURRENT_BINARY_DIR}/src)
   add_dependencies(harfbuzz-gobject harfbuzz)
   target_link_libraries(harfbuzz-gobject harfbuzz ${GOBJECT_LIBRARIES} ${THIRD_PARTY_LIBS})
-  set_target_properties(harfbuzz-gobject PROPERTIES VISIBILITY_INLINES_HIDDEN TRUE)
+  set_target_properties(harfbuzz-gobject PROPERTIES VISIBILITY_INLINES_HIDDEN ${HB_VISIBILITY_INLINES_HIDDEN})
 
   if (BUILD_SHARED_LIBS)
     if (BUILD_FRAMEWORK)
@@ -829,7 +844,7 @@ if (HB_HAVE_CAIRO)
   add_library(harfbuzz-cairo ${PROJECT_SOURCE_DIR}/src/hb-cairo.cc ${PROJECT_SOURCE_DIR}/src/hb-static.cc ${PROJECT_SOURCE_DIR}/src/hb-cairo.h)
   add_dependencies(harfbuzz-cairo harfbuzz)
   target_link_libraries(harfbuzz-cairo harfbuzz ${THIRD_PARTY_LIBS})
-  set_target_properties(harfbuzz-cairo PROPERTIES VISIBILITY_INLINES_HIDDEN TRUE)
+  set_target_properties(harfbuzz-cairo PROPERTIES VISIBILITY_INLINES_HIDDEN ${HB_VISIBILITY_INLINES_HIDDEN})
 
   if (BUILD_SHARED_LIBS)
     if (BUILD_FRAMEWORK)

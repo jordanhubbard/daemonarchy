@@ -1,7 +1,7 @@
 /*
  * The error code definitions for libcaes
  *
- * Copyright (C) 2011-2025, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2011-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -82,7 +82,7 @@ enum LIBCAES_ARGUMENT_ERROR
 	 */
 	LIBCAES_ARGUMENT_ERROR_UNSUPPORTED_VALUE	= 8,
 
-	/* The argument contains a value that conficts with another argument
+	/* The argument contains a value that conflicts with another argument
 	 */
 	LIBCAES_ARGUMENT_ERROR_CONFLICTING_VALUE	= 9
 };
@@ -214,7 +214,7 @@ enum LIBCAES_OUTPUT_ERROR
 {
 	LIBCAES_OUTPUT_ERROR_GENERIC			= 0,
 
-	/* There is insuficient space to write the output
+	/* There is insufficient space to write the output
 	 */
 	LIBCAES_OUTPUT_ERROR_INSUFFICIENT_SPACE		= 1
 };

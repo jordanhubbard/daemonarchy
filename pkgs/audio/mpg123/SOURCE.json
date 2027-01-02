@@ -1,14 +1,14 @@
 {
  "kind": "tarball",
- "url": "https://downloads.sourceforge.net/project/mpg123/mpg123/1.33.7/mpg123-1.33.7.tar.bz2",
- "sha256": "31d0e35a4ca567ec9b5ebda6c3062bb4435d6d3eacd6ef0d95cadd7854dc03ee",
- "strip_prefix": "mpg123-1.33.7",
- "version": "1.33.7",
+ "url": "https://downloads.sourceforge.net/project/mpg123/mpg123/1.34.0/mpg123-1.34.0.tar.bz2",
+ "sha256": "1973178986722c26d960ff706607fa409f657c06fba33b085cdf86e76a495e57",
+ "strip_prefix": "mpg123-1.34.0",
+ "version": "1.34.0",
  "license": "see-source",
  "origin": "audio/mpg123",
  "vendored": "src",
  "patch_strip": 0,
  "patches": [],
  "dropped_build_files": [],
- "result_digest": "f523cc700af637761598b1c1ccc455faffce3bc1d2c1ac58d1ec59221d3b833e"
+ "result_digest": "e334058bbb58d5d75d1986b631fe64b52734e2c5760734d5019749e35b7f2750"
 }

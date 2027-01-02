@@ -64,6 +64,18 @@ Changes:
         warning about unused variable, argv
 @end smallexample
 
+@majorheading Bugs
+
+(1) The local-installation probe compares the literal
+_AX_PATH_BDB_PATH_GET_VERSION_ok with yes instead of expanding it and
+never copies the discovered version into its output variable. Local
+/usr/local/BerkeleyDB* installations are consequently never selected by
+that search. [Rating: major]
+
+(2) The local-installation minimum-version comparison uses gt rather
+than ge. A library exactly matching MINIMUM-VERSION is rejected by that
+branch. [Rating: minor]
+
 @majorheading Source Code
 
 Download the

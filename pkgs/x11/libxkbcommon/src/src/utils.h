@@ -8,8 +8,10 @@
 
 #include <errno.h>
 #include <inttypes.h>
+#include <limits.h>
 #include <stdarg.h>
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #if HAVE_UNISTD_H
@@ -45,6 +47,36 @@ is_aligned(const void *restrict pointer, size_t byte_count)
     return (uintptr_t) pointer % byte_count == 0;
 }
 
+// NOLINTNEXTLINE(bugprone-macro-parentheses)
+#define HAS_TYPE(x, T) (_Generic((x), T: 1, default: 0))
+
+#ifndef INT_WIDTH
+#if   INT_MAX ==  0x7f
+#define INT_WIDTH  8
+#elif INT_MAX ==  0x7fff
+#define INT_WIDTH 16
+#elif INT_MAX ==  0x7fffffff
+#define INT_WIDTH 32
+#elif INT_MAX ==  0x7fffffffffffffff
+#define INT_WIDTH 64
+#else
+#error "unsupported int width"
+#endif
+#endif
+
+#ifndef UINT_WIDTH
+#if   UINT_MAX ==  0xffu
+#define UINT_WIDTH  8
+#elif UINT_MAX ==  0xffffu
+#define UINT_WIDTH 16
+#elif UINT_MAX ==  0xffffffffu
+#define UINT_WIDTH 32
+#elif UINT_MAX ==  0xffffffffffffffffu
+#define UINT_WIDTH 64
+#else
+#error "unsupported unsigned width"
+#endif
+#endif
 
 #define ARRAY_SIZE(arr) ((sizeof(arr) / sizeof(*(arr))))
 
@@ -68,12 +100,32 @@ is_valid_char(uint32_t cp)
     return cp != 0;
 }
 
-/* Check if a Unicode code point is a surrogate.
- * Those code points are used only in UTF-16 encodings. */
+/**
+ * Check if a Unicode code point is a surrogate.
+ * Those code points are used only in UTF-16 encodings and are
+ * invalid Unicode scalar values.
+ * See:
+ * - https://www.unicode.org/glossary/#high_surrogate_code_point
+ * - https://www.unicode.org/glossary/#low_surrogate_code_point
+ */
 static inline bool
 is_surrogate(uint32_t cp)
 {
     return (cp >= 0xd800 && cp <= 0xdfff);
+}
+
+/** See: https://www.unicode.org/glossary/#code_point */
+static inline bool
+is_unicode_cp(uint32_t cp)
+{
+    return cp <= 0x10ffff;
+}
+
+/** See: https://www.unicode.org/glossary/#unicode_scalar_value */
+static inline bool
+is_unicode_scalar(uint32_t cp)
+{
+    return is_unicode_cp(cp) && !is_surrogate(cp);
 }
 
 char
@@ -266,7 +318,7 @@ unmap_file(char *string, size_t size);
 static inline bool
 check_eaccess(const char *path, int mode)
 {
-#if defined(HAVE_EACCESS)
+#ifdef HAVE_EACCESS
     if (eaccess(path, mode) != 0)
         return false;
 #elif defined(HAVE_EUIDACCESS)
@@ -280,7 +332,7 @@ check_eaccess(const char *path, int mode)
 FILE*
 open_file(const char *path);
 
-#if defined(HAVE_SECURE_GETENV)
+#ifdef HAVE_SECURE_GETENV
 # define secure_getenv secure_getenv
 #elif defined(HAVE___SECURE_GETENV)
 # define secure_getenv __secure_getenv
@@ -288,7 +340,7 @@ open_file(const char *path);
 # define secure_getenv getenv
 #endif
 
-#if defined(HAVE___BUILTIN_EXPECT)
+#ifdef HAVE___BUILTIN_EXPECT
 # define likely(x)   __builtin_expect(!!(x), 1)
 # define unlikely(x) __builtin_expect(!!(x), 0)
 #else
@@ -311,7 +363,7 @@ open_file(const char *path);
 # define XKB_EXPORT_PRIVATE
 #endif
 
-#if defined(__MINGW32__)
+#ifdef __MINGW32__
 # define ATTR_PRINTF(x,y) __attribute__((__format__(__MINGW_PRINTF_FORMAT, x, y)))
 #elif defined(__GNUC__)
 # define ATTR_PRINTF(x,y) __attribute__((__format__(__printf__, x, y)))
@@ -319,28 +371,44 @@ open_file(const char *path);
 # define ATTR_PRINTF(x,y)
 #endif
 
-#if defined(__GNUC__)
+#ifdef __GNUC__
 # define ATTR_NORETURN __attribute__((__noreturn__))
 #else
 # define ATTR_NORETURN
 #endif /* GNUC  */
 
-#if defined(__GNUC__)
+#ifdef __GNUC__
 #define ATTR_MALLOC  __attribute__((__malloc__))
 #else
 #define ATTR_MALLOC
 #endif
 
-#if defined(__GNUC__)
+#ifdef __GNUC__
 # define ATTR_NULL_SENTINEL __attribute__((__sentinel__))
 #else
 # define ATTR_NULL_SENTINEL
 #endif
 
-#if defined(__GNUC__)
+#ifdef __GNUC__
 #define ATTR_PACKED  __attribute__((__packed__))
 #else
 #define ATTR_PACKED
+#endif
+
+#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 202311L
+#  define NOINLINE [[noinline]]
+#elif defined(__GNUC__) || defined(__clang__)
+#  define NOINLINE __attribute__((noinline))
+#elif defined(_MSC_VER)
+#  define NOINLINE __declspec(noinline)
+#else
+#  define NOINLINE
+#endif
+
+#if defined(__GNUC__) || defined(__clang__)
+#  define COLD __attribute__((__cold__))
+#else
+#  define COLD
 #endif
 
 #if !(defined(HAVE_ASPRINTF) && HAVE_ASPRINTF)

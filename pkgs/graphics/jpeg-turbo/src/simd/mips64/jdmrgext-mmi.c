@@ -1,10 +1,9 @@
 /*
- * Loongson MMI optimizations for libjpeg-turbo
+ * Merged Upsampling/Color Conversion (64-bit MMI)
  *
  * Copyright 2009 Pierre Ossman <ossman@cendio.se> for Cendio AB
- * Copyright (C) 2015, 2019, 2025, D. R. Commander.  All Rights Reserved.
+ * Copyright (C) 2015, 2019, 2025, D. R. Commander.
  * Copyright (C) 2016-2018, Loongson Technology Corporation Limited, BeiJing.
- *                          All Rights Reserved.
  * Authors:  ZhangLixia <zhanglixia-hf@loongson.cn>
  *
  * Based on the x86 SIMD extension for IJG JPEG library
@@ -87,10 +86,10 @@
 #endif
 
 
-void jsimd_h2v1_merged_upsample_mmi(JDIMENSION output_width,
-                                    JSAMPIMAGE input_buf,
-                                    JDIMENSION in_row_group_ctr,
-                                    JSAMPARRAY output_buf)
+HIDDEN void
+jsimd_h2v1_merged_upsample_mmi(JDIMENSION output_width, JSAMPIMAGE input_buf,
+                               JDIMENSION in_row_group_ctr,
+                               JSAMPARRAY output_buf)
 {
   JSAMPROW outptr, inptr0, inptr1, inptr2;
   int num_cols, col;
@@ -289,9 +288,9 @@ void jsimd_h2v1_merged_upsample_mmi(JDIMENSION output_width,
 
           "li       $8, 24\r\n"
           "move     $9, %7\r\n"
-          "mov.s    $f4, %1\r\n"
-          "mov.s    $f6, %2\r\n"
-          "mov.s    $f8, %3\r\n"
+          "mov.d    $f4, %1\r\n"
+          "mov.d    $f6, %2\r\n"
+          "mov.d    $f8, %3\r\n"
           "move     $10, %8\r\n"
           "bltu     $9, $8, 1f\r\n"
           "nop      \r\n"
@@ -301,9 +300,9 @@ void jsimd_h2v1_merged_upsample_mmi(JDIMENSION output_width,
           "gssdrc1  $f6, 8($10)\r\n"
           "gssdlc1  $f8, 7+16($10)\r\n"
           "gssdrc1  $f8, 16($10)\r\n"
-          "mov.s    $f4, %4\r\n"
-          "mov.s    $f6, %5\r\n"
-          "mov.s    $f8, %6\r\n"
+          "mov.d    $f4, %4\r\n"
+          "mov.d    $f6, %5\r\n"
+          "mov.d    $f8, %6\r\n"
           "subu     $9, $9, 24\r\n"
           PTR_ADDU  "$10, $10, 24\r\n"
 
@@ -315,7 +314,7 @@ void jsimd_h2v1_merged_upsample_mmi(JDIMENSION output_width,
           "gssdrc1  $f4, 0($10)\r\n"
           "gssdlc1  $f6, 7+8($10)\r\n"
           "gssdrc1  $f6, 8($10)\r\n"
-          "mov.s    $f4, $f8\r\n"
+          "mov.d    $f4, $f8\r\n"
           "subu     $9, $9, 16\r\n"
           PTR_ADDU  "$10, $10, 16\r\n"
 
@@ -325,7 +324,7 @@ void jsimd_h2v1_merged_upsample_mmi(JDIMENSION output_width,
           "nop      \r\n"
           "gssdlc1  $f4, 7($10)\r\n"
           "gssdrc1  $f4, 0($10)\r\n"
-          "mov.s    $f4, $f6\r\n"
+          "mov.d    $f4, $f6\r\n"
           "subu     $9, $9, 8\r\n"
           PTR_ADDU  "$10, $10, 8\r\n"
 
@@ -450,10 +449,10 @@ void jsimd_h2v1_merged_upsample_mmi(JDIMENSION output_width,
           "li       $8, 8\r\n"
           "move     $9, %10\r\n"
           "move     $10, %11\r\n"
-          "mov.s    $f4, %2\r\n"
-          "mov.s    $f6, %3\r\n"
-          "mov.s    $f8, %4\r\n"
-          "mov.s    $f10, %5\r\n"
+          "mov.d    $f4, %2\r\n"
+          "mov.d    $f6, %3\r\n"
+          "mov.d    $f8, %4\r\n"
+          "mov.d    $f10, %5\r\n"
           "bltu     $9, $8, 1f\r\n"
           "nop      \r\n"
           "gssdlc1  $f4, 7($10)\r\n"
@@ -464,9 +463,9 @@ void jsimd_h2v1_merged_upsample_mmi(JDIMENSION output_width,
           "gssdrc1  $f8, 16($10)\r\n"
           "gssdlc1  $f10, 7+24($10)\r\n"
           "gssdrc1  $f10, 24($10)\r\n"
-          "mov.s    $f4, %6\r\n"
-          "mov.s    $f6, %7\r\n"
-          "mov.s    $f8, %8\r\n"
+          "mov.d    $f4, %6\r\n"
+          "mov.d    $f6, %7\r\n"
+          "mov.d    $f8, %8\r\n"
           "mov.s    $f10, %9\r\n"
           "subu     $9, $9, 8\r\n"
           PTR_ADDU  "$10, $10, 32\r\n"
@@ -479,7 +478,7 @@ void jsimd_h2v1_merged_upsample_mmi(JDIMENSION output_width,
           "gssdrc1  $f4, 0($10)\r\n"
           "gssdlc1  $f6, 7+8($10)\r\n"
           "gssdrc1  $f6, 8($10)\r\n"
-          "mov.s    $f4, $f8\r\n"
+          "mov.d    $f4, $f8\r\n"
           "mov.s    $f6, $f10\r\n"
           "subu     $9, $9, 4\r\n"
           PTR_ADDU  "$10, $10, 16\r\n"
@@ -598,10 +597,10 @@ void jsimd_h2v1_merged_upsample_mmi(JDIMENSION output_width,
 }
 
 
-void jsimd_h2v2_merged_upsample_mmi(JDIMENSION output_width,
-                                    JSAMPIMAGE input_buf,
-                                    JDIMENSION in_row_group_ctr,
-                                    JSAMPARRAY output_buf)
+HIDDEN void
+jsimd_h2v2_merged_upsample_mmi(JDIMENSION output_width, JSAMPIMAGE input_buf,
+                               JDIMENSION in_row_group_ctr,
+                               JSAMPARRAY output_buf)
 {
   JSAMPROW inptr, outptr;
 

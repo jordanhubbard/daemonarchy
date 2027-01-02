@@ -58,6 +58,18 @@ like "-w").
 Acknowledgement: this macro was in part inspired by Dean Povey's
 AC_PROG_PERL_VERSION.
 
+@majorheading Bugs
+
+(1) The macro uses the non-portable "test ... == ..." syntax in several
+places. POSIX shells such as dash reject this operator with a syntax
+error, causing configure to fail. [Rating: major]
+
+(2) Private shell variables such as _somian_kspb_perl,
+_somian_ksbp_warn_empty, and opt_perl_shebang lack an ax_ prefix. They
+share configure's shell namespace with callers and other macros, so they
+may collide with variables of the same name. These variables should use
+macro-specific ax_ names. [Rating: minor]
+
 @majorheading Source Code
 
 Download the

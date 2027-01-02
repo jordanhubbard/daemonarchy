@@ -89,6 +89,8 @@ static BOOL ppDecrunch(const UBYTE *src, UBYTE *dest,
   const UBYTE *buf_src;
   UBYTE *out, *dest_end, bits_left, bit_cnt;
 
+  if (skip_bits > 32) return 0;
+
   /* set up input and output pointers */
   buf_src = src + src_len;
   out = dest_end = dest + dest_len;

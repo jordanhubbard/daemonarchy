@@ -262,11 +262,15 @@ print_layouts(struct xkb_state *state, enum xkb_state_component changed,
                    (k == 0) ? 0 : (unsigned int) sizeof(label) - 1, "",
                    changed_indicator, types[k].label,
                    types[k].padding, "", layout);
-            if (types[k].component == XKB_STATE_LAYOUT_LOCKED ||
-                types[k].component == XKB_STATE_LAYOUT_EFFECTIVE)
-                printf(" \"%s\"\n", xkb_keymap_layout_get_name(keymap, layout));
-            else
+            const char * const layout_name =
+                xkb_keymap_layout_get_name(keymap, layout);
+            if (layout_name &&
+                (types[k].component == XKB_STATE_LAYOUT_LOCKED ||
+                 types[k].component == XKB_STATE_LAYOUT_EFFECTIVE)) {
+                printf(" \"%s\"\n", layout_name);
+            } else {
                 printf("\n");
+            }
         }
     } else if (changed) {
         for (unsigned int k = 0; k < ARRAY_SIZE(types); k++) {
@@ -280,14 +284,16 @@ print_layouts(struct xkb_state *state, enum xkb_state_component changed,
     if (keycode != XKB_KEYCODE_INVALID) {
         const xkb_layout_index_t layout =
             xkb_state_key_get_layout(state, keycode);
+        const char * const layout_name =
+            xkb_keymap_layout_get_name(keymap, layout);
         if (verbose) {
             printf("%*s%skey:       %"PRIu32" \"%s\"\n",
                    (unsigned int) sizeof(label) - 1, "",
                    (changed ? " " : ""),
-                   layout, xkb_keymap_layout_get_name(keymap, layout));
+                   layout, (layout_name ? layout_name : "(no name)"));
         } else {
             printf(INDENT "layout: %"PRIu32"  \"%s\"\n",
-                   layout, xkb_keymap_layout_get_name(keymap, layout));
+                   layout, (layout_name ? layout_name : "(no name)"));
         }
     }
 }
@@ -354,11 +360,12 @@ tools_print_detailed_keycode_state(const char *prefix,
     if (compose_state)
         status = xkb_compose_state_get_status(compose_state);
 
-#define BUFFER_SIZE MAX(XKB_COMPOSE_MAX_STRING_SIZE, XKB_KEYSYM_NAME_MAX_SIZE)
+    enum {
+        BUFFER_SIZE = MAX(XKB_COMPOSE_MAX_STRING_SIZE, XKB_KEYSYM_NAME_MAX_SIZE)
+    };
     static_assert(XKB_KEYSYM_UTF8_MAX_SIZE <= BUFFER_SIZE,
                   "buffer too small");
     char s[BUFFER_SIZE];
-#undef BUFFER_SIZE
 
     bool show_unicode = false;
     const xkb_keysym_t *syms;
@@ -415,17 +422,19 @@ tools_print_detailed_keycode_state(const char *prefix,
                 printf(" \"%s\" (", s);
 
             /* Print Unicode code points */
-            size_t offset = 0;
-            size_t count = 0;
-            uint32_t cp = utf8_next_code_point(s, sizeof(s), &offset);
-            while (cp && cp != INVALID_UTF8_CODE_POINT) {
-                if (count++ > 0)
+            size_t num_cp = 0;
+            char *str = s;
+            size_t size = sizeof(s);
+            uint32_t cp;
+            ssize_t count;
+            while ((count = xkb_utf8_iterate(str, size, &cp)) > 0 && cp) {
+                if (num_cp++ > 0)
                     printf(" ");
                 printf("U+%04"PRIX32, cp);
-                cp = utf8_next_code_point(s + offset, sizeof(s) - offset,
-                                          &offset);
+                str += count;
+                size -= (size_t)count;
             }
-            printf(", %zu code point%s)\n", count, (count > 1 ? "s" : ""));
+            printf(", %zu code point%s)\n", num_cp, (num_cp > 1 ? "s" : ""));
         }
     } else if (show_unicode) {
         printf("\n");
@@ -521,8 +530,10 @@ tools_print_one_liner_keycode_state(const char *prefix,
 
     const xkb_layout_index_t layout = xkb_state_key_get_layout(state, keycode);
     if (options & PRINT_LAYOUT) {
+        const char * const layout_name =
+            xkb_keymap_layout_get_name(keymap, layout);
         printf("layout [ #%"PRIu32" %s ] ",
-               layout, xkb_keymap_layout_get_name(keymap, layout));
+               layout, (layout_name ? layout_name : "(no name)"));
     }
 
     printf("level [ %"PRIu32" ] ",

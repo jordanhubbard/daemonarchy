@@ -1,16 +1,16 @@
 {
  "kind": "tarball",
- "url": "https://codeload.github.com/rapidfuzz/rapidfuzz-cpp/tar.gz/v3.3.4",
- "sha256": "a0dd2ef361cac165e12076696e7c7e8d069a2908abd9599ad4bd190de33f9881",
- "strip_prefix": "rapidfuzz-cpp-3.3.4",
- "version": "v3.3.4",
+ "url": "https://codeload.github.com/rapidfuzz/rapidfuzz-cpp/tar.gz/v4.1.0",
+ "sha256": "7bee32eb3bc342c5ecedd877eb853cc46aa0d3dff1e1bb62571da61f70f3eaeb",
+ "strip_prefix": "rapidfuzz-cpp-4.1.0",
+ "version": "v4.1.0",
  "license": "MIT",
  "origin": "devel/rapidfuzz-cpp",
  "vendored": "src",
  "patch_strip": 0,
  "patches": [],
  "dropped_build_files": [],
- "result_digest": "4925ff53c63ca8e349d3c6a3d45c1a1b5261dd43a85ccbf9a29bfe5b54f337f9",
+ "result_digest": "310654db38f807b1d3be15c02d234b33cf00938dfe45e051e1b0781d2d9cabfe",
  "dropped_files": [
   ".gitattributes",
   ".gitignore"

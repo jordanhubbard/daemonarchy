@@ -2,12 +2,15 @@
 /* Copyright © 2021-present Max Bachmann */
 /* Copyright © 2011 Adam Cohen */
 
+#include "rapidfuzz/details/CharSet.hpp"
 #include "rapidfuzz/details/Range.hpp"
+#include "rapidfuzz/details/seaweed.hpp"
+#include "rapidfuzz/details/simd.hpp"
 #include <limits>
-#include <rapidfuzz/details/CharSet.hpp>
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <iterator>
 #include <sys/types.h>
 #include <vector>
@@ -28,7 +31,8 @@ double ratio(InputIt1 first1, InputIt1 last1, InputIt2 first2, InputIt2 last2, d
 template <typename Sentence1, typename Sentence2>
 double ratio(const Sentence1& s1, const Sentence2& s2, const double score_cutoff)
 {
-    return indel_normalized_similarity(s1, s2, score_cutoff / 100) * 100;
+    double sim = indel_normalized_similarity(s1, s2, detail::cutoff_percent_to_norm_sim(score_cutoff));
+    return fuzz_detail::ratio_from_norm_sim(sim, score_cutoff);
 }
 
 template <typename CharT1>
@@ -43,7 +47,9 @@ template <typename CharT1>
 template <typename Sentence2>
 double CachedRatio<CharT1>::similarity(const Sentence2& s2, double score_cutoff, double score_hint) const
 {
-    return cached_indel.normalized_similarity(s2, score_cutoff / 100, score_hint / 100) * 100;
+    double sim = cached_indel.normalized_similarity(s2, detail::cutoff_percent_to_norm_sim(score_cutoff),
+                                                    detail::cutoff_percent_to_norm_sim(score_hint));
+    return fuzz_detail::ratio_from_norm_sim(sim, score_cutoff);
 }
 
 /**********************************************
@@ -62,7 +68,286 @@ static RAPIDFUZZ_CONSTEXPR_CXX14 double norm_distance(size_t dist, size_t lensum
 
 static inline size_t score_cutoff_to_distance(double score_cutoff, size_t lensum)
 {
-    return static_cast<size_t>(std::ceil(static_cast<double>(lensum) * (1.0 - score_cutoff / 100)));
+    return rapidfuzz::detail::cutoff_percent_to_dist(lensum, score_cutoff);
+}
+
+/* uint64_t -> size_t. A template, so -Wuseless-cast does not complain on platforms where they are the same */
+template <typename T>
+static inline size_t narrow_to_size(T value)
+{
+    return static_cast<size_t>(value);
+}
+
+/*
+ * Visits the candidates of partial_ratio in a fixed order and returns the best alignment. The
+ * similarity of a candidate is delegated to a provider, so the order (and therefore the chosen
+ * alignment on ties) is identical no matter how the similarities are calculated:
+ *   provider.window_distance(i)         indel distance of s2[i:i+len1] to s1
+ *   provider.prefix_distance(i, max)    indel distance of s2[0:i] to s1 (any value > max if it is above max)
+ *   provider.suffix_distance(i, max)    indel distance of s2[i:] to s1  (any value > max if it is above max)
+ * Candidates are compared as the fractions dist / lensum with integer arithmetic only, so the result does
+ * not depend on the floating point precision of the platform. The ratio is only
+ * calculated once for the best candidate.
+ */
+template <typename Provider>
+ScoreAlignment<double> partial_ratio_search(size_t len1, size_t len2, Provider& provider, double score_cutoff)
+{
+    ScoreAlignment<double> res;
+    res.src_start = 0;
+    res.src_end = len1;
+    res.dest_start = 0;
+    res.dest_end = len1;
+
+    /* best candidate so far as the fraction best_dist / best_len. best_len == 0 means none was found */
+    size_t best_dist = 0;
+    size_t best_len = 0;
+
+    if (len2 > len1) {
+        /* cutoff_dist is exclusive: only a window with a smaller distance is an improvement */
+        size_t cutoff_dist = rapidfuzz::detail::cutoff_percent_to_dist(len1 * 2, score_cutoff) + 1;
+        constexpr size_t unknown = std::numeric_limits<size_t>::max();
+
+        /* A range of windows [first, second] with the distances of its end points, once they are known.
+         * The distances are passed down to the sub ranges instead of being kept in an array with one entry
+         * per window, since that array alone costs more than the whole search in typical cases. A range is
+         * only split into a left and a right range at once, so a left range hands the distance of its
+         * center (its second window) to the range that follows it. */
+        struct WindowRange {
+            size_t first;
+            size_t second;
+            size_t first_dist;
+            size_t second_dist;
+        };
+        std::vector<WindowRange> windows;
+        std::vector<WindowRange> new_windows;
+        /* a level of the search rarely has more than about a thousand ranges (1180 at most for a haystack of
+         * 12800 random characters). Reserving them at once avoids a series of growing reallocations. */
+        windows.reserve(std::min<size_t>(len2 - len1, 1024));
+        new_windows.reserve(std::min<size_t>(len2 - len1, 1024));
+        windows.push_back({0, len2 - len1 - 1, unknown, unknown});
+
+        while (!windows.empty()) {
+            for (size_t k = 0; k < windows.size(); ++k) {
+                WindowRange window = windows[k];
+                if (window.first_dist == unknown) {
+                    window.first_dist = provider.window_distance(window.first);
+                    if (window.first_dist < cutoff_dist) {
+                        cutoff_dist = best_dist = window.first_dist;
+                        best_len = len1 * 2;
+                        res.dest_start = window.first;
+                        res.dest_end = window.first + len1;
+                        if (best_dist == 0) {
+                            res.score = 100;
+                            return res;
+                        }
+                    }
+                }
+                if (window.second_dist == unknown) {
+                    window.second_dist = provider.window_distance(window.second);
+                    if (window.second_dist < cutoff_dist) {
+                        cutoff_dist = best_dist = window.second_dist;
+                        best_len = len1 * 2;
+                        res.dest_start = window.second;
+                        res.dest_end = window.second + len1;
+                        if (best_dist == 0) {
+                            res.score = 100;
+                            return res;
+                        }
+                    }
+                    /* the center of a split range is the second window of the left and the first of the right
+                     * range. Only the initial range has no right neighbor, but it is not split from one. */
+                    if (k % 2 == 0 && k + 1 < windows.size() && windows[k + 1].first == window.second)
+                        windows[k + 1].first_dist = window.second_dist;
+                }
+
+                size_t cell_diff = window.second - window.first;
+                if (cell_diff == 1) continue;
+
+                /* find the minimum score possible in the range first <-> last */
+                size_t known_edits = detail::abs_diff(window.first_dist, window.second_dist);
+                /* half of the cells that are not needed for known_edits can lead to a better score */
+                size_t max_score_improvement = (cell_diff - known_edits / 2) / 2 * 2;
+                ptrdiff_t min_score =
+                    static_cast<ptrdiff_t>(std::min(window.first_dist, window.second_dist)) -
+                    static_cast<ptrdiff_t>(max_score_improvement);
+                if (min_score < static_cast<ptrdiff_t>(cutoff_dist)) {
+                    size_t center = cell_diff / 2;
+                    new_windows.push_back({window.first, window.first + center, window.first_dist, unknown});
+                    new_windows.push_back(
+                        {window.first + center, window.second, unknown, window.second_dist});
+                }
+            }
+
+            std::swap(windows, new_windows);
+            new_windows.clear();
+        }
+    }
+
+    /* largest distance a candidate with the given lensum may have to be an improvement */
+    auto max_dist_for = [&](size_t lensum) -> size_t {
+        if (best_len == 0) {
+            /* a score of 0 is not an improvement */
+            return std::min(rapidfuzz::detail::cutoff_percent_to_dist(lensum, score_cutoff), lensum - 1);
+        }
+        /* dist / lensum < best_dist / best_len  <=>  dist * best_len < best_dist * lensum */
+        /* 64 bit, since the product overflows a 32 bit size_t for long strings */
+        return narrow_to_size((static_cast<uint64_t>(best_dist) * lensum - 1) / best_len);
+    };
+
+    /* iterate from the longest prefix down, so an exact match (len1 == len2) is found immediately.
+     * For len2 > len1 the prefix of length len1 was already handled by the window search. */
+    size_t prefix_start = (len2 > len1) ? len1 - 1 : len1;
+    for (size_t i = prefix_start; i > 0; --i) {
+        size_t lensum = len1 + i;
+        size_t max_dist = max_dist_for(lensum);
+        size_t dist = provider.prefix_distance(i, max_dist);
+        if (dist <= max_dist) {
+            best_dist = dist;
+            best_len = lensum;
+            res.dest_start = 0;
+            res.dest_end = i;
+            if (dist == 0) {
+                res.score = 100.0;
+                return res;
+            }
+        }
+    }
+
+    /* for len1 == len2 the full string was already checked in the prefix loop */
+    size_t suffix_start = (len2 > len1) ? len2 - len1 : 1;
+    for (size_t i = suffix_start; i < len2; ++i) {
+        size_t lensum = len1 + len2 - i;
+        size_t max_dist = max_dist_for(lensum);
+        size_t dist = provider.suffix_distance(i, max_dist);
+        if (dist <= max_dist) {
+            best_dist = dist;
+            best_len = lensum;
+            res.dest_start = i;
+            res.dest_end = len2;
+            if (dist == 0) {
+                res.score = 100.0;
+                return res;
+            }
+        }
+    }
+
+    if (best_len != 0) {
+        double score = (1.0 - static_cast<double>(best_dist) / static_cast<double>(best_len)) * 100;
+        if (score >= score_cutoff) res.score = score;
+    }
+
+    return res;
+}
+
+/* calculates every candidate with the bit-parallel Indel implementation */
+template <typename InputIt1, typename InputIt2, typename CachedCharT1>
+struct DirectPartialRatioProvider {
+    const detail::Range<InputIt2>& s2;
+    size_t len1;
+    const CachedRatio<CachedCharT1>& cached_ratio;
+    const detail::CharSet<iter_value_t<InputIt1>>& s1_char_set;
+
+    size_t window_distance(size_t i) const
+    {
+        auto first = s2.begin() + static_cast<ptrdiff_t>(i);
+        return cached_ratio.cached_indel.distance(
+            detail::make_range(first, first + static_cast<ptrdiff_t>(len1)));
+    }
+
+    size_t prefix_distance(size_t i, size_t max_dist) const
+    {
+        auto subseq = detail::make_range(s2.begin(), s2.begin() + static_cast<ptrdiff_t>(i));
+        if (!s1_char_set.find(subseq.back())) return max_dist + 1;
+        return cached_ratio.cached_indel.distance(subseq, max_dist);
+    }
+
+    size_t suffix_distance(size_t i, size_t max_dist) const
+    {
+        auto subseq = detail::make_range(s2.begin() + static_cast<ptrdiff_t>(i), s2.end());
+        if (!s1_char_set.find(subseq.front())) return max_dist + 1;
+        return cached_ratio.cached_indel.distance(subseq, max_dist);
+    }
+};
+
+/* looks the candidates up in the semi-local LCS */
+template <typename T>
+class SeaweedPartialRatioProvider {
+public:
+    template <typename InputIt1, typename InputIt2>
+    SeaweedPartialRatioProvider(const detail::Range<InputIt1>& s1, const detail::Range<InputIt2>& s2)
+        : lcs(s1, s2), len1(s1.size()), len2(s2.size())
+    {}
+
+    size_t window_distance(size_t i) const
+    {
+        return 2 * (len1 - lcs.window_lcs(i));
+    }
+
+    size_t prefix_distance(size_t i, size_t) const
+    {
+        return len1 + i - 2 * lcs.prefix_lcs(i);
+    }
+
+    size_t suffix_distance(size_t i, size_t) const
+    {
+        return len1 + len2 - i - 2 * lcs.suffix_lcs(i);
+    }
+
+private:
+    detail::SeaweedLcs<T> lcs;
+    size_t len1;
+    size_t len2;
+};
+
+/* Seaweed needs O(len1 * len2) time for any input. The bit-parallel search is faster for short needles and
+ * for similar text, but on text without a good match it evaluates nearly every window and grows cubically
+ * with the needle length.
+ *
+ * Break even points measured on random text: with SIMD, seaweed wins from about 16-48 characters
+ * (depending on the haystack length) and always from 192 characters on. Without SIMD the comb is much
+ * slower, so it only wins for long needles in short haystacks. */
+static inline bool use_seaweed(size_t len1, size_t len2)
+{
+#ifdef RAPIDFUZZ_SIMD
+    if (len1 >= 192) return true;
+    using Traits = detail::SeaweedTraits<detail::SeaweedStrand16>;
+    size_t min_len1 = (len2 < 2 * len1) ? 48 : (len2 < 4 * len1) ? 24 : 16;
+    size_t max_ratio = (len1 <= Traits::register_rows()) ? 200 : len1 * Traits::lanes() / 16;
+    return len1 >= min_len1 && len2 <= len1 * max_ratio;
+#else
+    return len1 >= 192 && len2 <= len1 * len1 / 128;
+#endif
+}
+
+template <typename T, typename InputIt1, typename InputIt2>
+ScoreAlignment<double> partial_ratio_seaweed_impl(const detail::Range<InputIt1>& s1,
+                                                  const detail::Range<InputIt2>& s2, double score_cutoff)
+{
+    SeaweedPartialRatioProvider<T> provider(s1, s2);
+    return partial_ratio_search(s1.size(), s2.size(), provider, score_cutoff);
+}
+
+template <typename InputIt1, typename InputIt2>
+bool partial_ratio_seaweed(const detail::Range<InputIt1>& s1, const detail::Range<InputIt2>& s2,
+                           double score_cutoff, ScoreAlignment<double>& res)
+{
+    size_t len1 = s1.size();
+    size_t len2 = s2.size();
+
+    if (!use_seaweed(len1, len2)) return false;
+
+    /* The strands are numbered 0 .. len1 + len2 - 1. They are stored in 16 bit lanes when they fit, since
+     * that doubles the number of cells per vector. */
+    uint64_t strands = static_cast<uint64_t>(len1) + static_cast<uint64_t>(len2);
+    if (strands < detail::SeaweedTraits<detail::SeaweedStrand16>::max_strands()) {
+        res = partial_ratio_seaweed_impl<detail::SeaweedStrand16>(s1, s2, score_cutoff);
+        return true;
+    }
+    if (strands < detail::SeaweedTraits<detail::SeaweedStrand32>::max_strands()) {
+        res = partial_ratio_seaweed_impl<detail::SeaweedStrand32>(s1, s2, score_cutoff);
+        return true;
+    }
+    return false;
 }
 
 template <typename InputIt1, typename InputIt2, typename CachedCharT1>
@@ -72,115 +357,20 @@ partial_ratio_impl(const detail::Range<InputIt1>& s1, const detail::Range<InputI
                    const detail::CharSet<iter_value_t<InputIt1>>& s1_char_set, double score_cutoff)
 {
     ScoreAlignment<double> res;
-    size_t len1 = s1.size();
-    size_t len2 = s2.size();
-    res.src_start = 0;
-    res.src_end = len1;
-    res.dest_start = 0;
-    res.dest_end = len1;
+    if (partial_ratio_seaweed(s1, s2, score_cutoff, res)) return res;
 
-    if (len2 > len1) {
-        size_t maximum = len1 * 2;
-        double norm_cutoff_sim = rapidfuzz::detail::NormSim_to_NormDist(score_cutoff / 100);
-        size_t cutoff_dist = static_cast<size_t>(std::ceil(static_cast<double>(maximum) * norm_cutoff_sim));
-        size_t best_dist = std::numeric_limits<size_t>::max();
-        std::vector<size_t> scores(len2 - len1, std::numeric_limits<size_t>::max());
-        std::vector<std::pair<size_t, size_t>> windows = {{0, len2 - len1 - 1}};
-        std::vector<std::pair<size_t, size_t>> new_windows;
-
-        while (!windows.empty()) {
-            for (const auto& window : windows) {
-                auto subseq1_first = s2.begin() + static_cast<ptrdiff_t>(window.first);
-                auto subseq2_first = s2.begin() + static_cast<ptrdiff_t>(window.second);
-                auto subseq1 =
-                    detail::make_range(subseq1_first, subseq1_first + static_cast<ptrdiff_t>(len1));
-                auto subseq2 =
-                    detail::make_range(subseq2_first, subseq2_first + static_cast<ptrdiff_t>(len1));
-
-                if (scores[window.first] == std::numeric_limits<size_t>::max()) {
-                    scores[window.first] = cached_ratio.cached_indel.distance(subseq1);
-                    if (scores[window.first] < cutoff_dist) {
-                        cutoff_dist = best_dist = scores[window.first];
-                        res.dest_start = window.first;
-                        res.dest_end = window.first + len1;
-                        if (best_dist == 0) {
-                            res.score = 100;
-                            return res;
-                        }
-                    }
-                }
-                if (scores[window.second] == std::numeric_limits<size_t>::max()) {
-                    scores[window.second] = cached_ratio.cached_indel.distance(subseq2);
-                    if (scores[window.second] < cutoff_dist) {
-                        cutoff_dist = best_dist = scores[window.second];
-                        res.dest_start = window.second;
-                        res.dest_end = window.second + len1;
-                        if (best_dist == 0) {
-                            res.score = 100;
-                            return res;
-                        }
-                    }
-                }
-
-                size_t cell_diff = window.second - window.first;
-                if (cell_diff == 1) continue;
-
-                /* find the minimum score possible in the range first <-> last */
-                size_t known_edits = detail::abs_diff(scores[window.first], scores[window.second]);
-                /* half of the cells that are not needed for known_edits can lead to a better score */
-                size_t max_score_improvement = (cell_diff - known_edits / 2) / 2 * 2;
-                ptrdiff_t min_score =
-                    static_cast<ptrdiff_t>(std::min(scores[window.first], scores[window.second])) -
-                    static_cast<ptrdiff_t>(max_score_improvement);
-                if (min_score < static_cast<ptrdiff_t>(cutoff_dist)) {
-                    size_t center = cell_diff / 2;
-                    new_windows.emplace_back(window.first, window.first + center);
-                    new_windows.emplace_back(window.first + center, window.second);
-                }
-            }
-
-            std::swap(windows, new_windows);
-            new_windows.clear();
-        }
-
-        double score = 1.0 - (static_cast<double>(best_dist) / static_cast<double>(maximum));
-        score *= 100;
-        if (score >= score_cutoff) score_cutoff = res.score = score;
-    }
-
-    for (size_t i = 1; i < len1; ++i) {
-        auto subseq = rapidfuzz::detail::make_range(s2.begin(), s2.begin() + static_cast<ptrdiff_t>(i));
-        if (!s1_char_set.find(subseq.back())) continue;
-
-        double ls_ratio = cached_ratio.similarity(subseq, score_cutoff);
-        if (ls_ratio > res.score) {
-            score_cutoff = res.score = ls_ratio;
-            res.dest_start = 0;
-            res.dest_end = i;
-            if (res.score == 100.0) return res;
-        }
-    }
-
-    for (size_t i = len2 - len1; i < len2; ++i) {
-        auto subseq = rapidfuzz::detail::make_range(s2.begin() + static_cast<ptrdiff_t>(i), s2.end());
-        if (!s1_char_set.find(subseq.front())) continue;
-
-        double ls_ratio = cached_ratio.similarity(subseq, score_cutoff);
-        if (ls_ratio > res.score) {
-            score_cutoff = res.score = ls_ratio;
-            res.dest_start = i;
-            res.dest_end = len2;
-            if (res.score == 100.0) return res;
-        }
-    }
-
-    return res;
+    DirectPartialRatioProvider<InputIt1, InputIt2, CachedCharT1> provider{s2, s1.size(), cached_ratio,
+                                                                          s1_char_set};
+    return partial_ratio_search(s1.size(), s2.size(), provider, score_cutoff);
 }
 
 template <typename InputIt1, typename InputIt2, typename CharT1 = iter_value_t<InputIt1>>
 ScoreAlignment<double> partial_ratio_impl(const detail::Range<InputIt1>& s1,
                                           const detail::Range<InputIt2>& s2, double score_cutoff)
 {
+    ScoreAlignment<double> res;
+    if (partial_ratio_seaweed(s1, s2, score_cutoff, res)) return res;
+
     CachedRatio<CharT1> cached_ratio(s1);
 
     detail::CharSet<CharT1> s1_char_set;
@@ -648,10 +838,10 @@ double token_ratio(const std::vector<CharT1>& s1_sorted,
     double result = 0;
     auto s2_sorted = tokens_b.join();
     if (s1_sorted.size() < 65) {
-        double norm_sim =
-            detail::indel_normalized_similarity(blockmap_s1_sorted, detail::make_range(s1_sorted),
-                                                detail::make_range(s2_sorted), score_cutoff / 100);
-        result = norm_sim * 100;
+        double norm_sim = detail::indel_normalized_similarity(
+            blockmap_s1_sorted, detail::make_range(s1_sorted), detail::make_range(s2_sorted),
+            detail::cutoff_percent_to_norm_sim(score_cutoff));
+        result = fuzz_detail::ratio_from_norm_sim(norm_sim, score_cutoff);
     }
     else {
         result = fuzz::ratio(s1_sorted, s2_sorted, score_cutoff);
@@ -805,20 +995,23 @@ double WRatio(InputIt1 first1, InputIt1 last1, InputIt2 first2, InputIt2 last2, 
 
     double end_ratio = ratio(first1, last1, first2, last2, score_cutoff);
 
+    const double final_cutoff = score_cutoff;
+
     if (len_ratio < 1.5) {
-        score_cutoff = std::max(score_cutoff, end_ratio) / UNBASE_SCALE;
-        return std::max(end_ratio, token_ratio(first1, last1, first2, last2, score_cutoff) * UNBASE_SCALE);
+        score_cutoff = detail::cutoff_unscale(std::max(score_cutoff, end_ratio), UNBASE_SCALE);
+        double r = token_ratio(first1, last1, first2, last2, score_cutoff) * UNBASE_SCALE;
+        return std::max(end_ratio, (r >= final_cutoff) ? r : 0.0);
     }
 
     const double PARTIAL_SCALE = (len_ratio <= 8.0) ? 0.9 : 0.6;
 
-    score_cutoff = std::max(score_cutoff, end_ratio) / PARTIAL_SCALE;
-    end_ratio =
-        std::max(end_ratio, partial_ratio(first1, last1, first2, last2, score_cutoff) * PARTIAL_SCALE);
+    score_cutoff = detail::cutoff_unscale(std::max(score_cutoff, end_ratio), PARTIAL_SCALE);
+    double partial = partial_ratio(first1, last1, first2, last2, score_cutoff) * PARTIAL_SCALE;
+    end_ratio = std::max(end_ratio, (partial >= final_cutoff) ? partial : 0.0);
 
-    score_cutoff = std::max(score_cutoff, end_ratio) / UNBASE_SCALE;
-    return std::max(end_ratio, partial_token_ratio(first1, last1, first2, last2, score_cutoff) *
-                                   UNBASE_SCALE * PARTIAL_SCALE);
+    score_cutoff = detail::cutoff_unscale(std::max(score_cutoff, end_ratio), UNBASE_SCALE);
+    double r = partial_token_ratio(first1, last1, first2, last2, score_cutoff) * UNBASE_SCALE * PARTIAL_SCALE;
+    return std::max(end_ratio, (r >= final_cutoff) ? r : 0.0);
 }
 
 template <typename Sentence1, typename Sentence2>
@@ -833,7 +1026,7 @@ template <typename InputIt1>
 CachedWRatio<Sentence1>::CachedWRatio(InputIt1 first1, InputIt1 last1)
     : s1(first1, last1),
       cached_partial_ratio(first1, last1),
-      tokens_s1(detail::sorted_split(std::begin(s1), std::end(s1))),
+      tokens_s1(detail::sorted_split(s1.data(), s1.data() + s1.size())),
       s1_sorted(tokens_s1.join()),
       blockmap_s1_sorted(detail::make_range(s1_sorted))
 {}
@@ -858,23 +1051,27 @@ double CachedWRatio<CharT1>::similarity(InputIt2 first2, InputIt2 last2, double 
 
     double end_ratio = cached_partial_ratio.cached_ratio.similarity(first2, last2, score_cutoff);
 
+    const double final_cutoff = score_cutoff;
+
     if (len_ratio < 1.5) {
-        score_cutoff = std::max(score_cutoff, end_ratio) / UNBASE_SCALE;
+        score_cutoff = detail::cutoff_unscale(std::max(score_cutoff, end_ratio), UNBASE_SCALE);
         // use pre calculated values
-        auto r =
-            fuzz_detail::token_ratio(s1_sorted, tokens_s1, blockmap_s1_sorted, first2, last2, score_cutoff);
-        return std::max(end_ratio, r * UNBASE_SCALE);
+        double r =
+            fuzz_detail::token_ratio(s1_sorted, tokens_s1, blockmap_s1_sorted, first2, last2, score_cutoff) *
+            UNBASE_SCALE;
+        return std::max(end_ratio, (r >= final_cutoff) ? r : 0.0);
     }
 
     const double PARTIAL_SCALE = (len_ratio <= 8.0) ? 0.9 : 0.6;
 
-    score_cutoff = std::max(score_cutoff, end_ratio) / PARTIAL_SCALE;
-    end_ratio =
-        std::max(end_ratio, cached_partial_ratio.similarity(first2, last2, score_cutoff) * PARTIAL_SCALE);
+    score_cutoff = detail::cutoff_unscale(std::max(score_cutoff, end_ratio), PARTIAL_SCALE);
+    double partial = cached_partial_ratio.similarity(first2, last2, score_cutoff) * PARTIAL_SCALE;
+    end_ratio = std::max(end_ratio, (partial >= final_cutoff) ? partial : 0.0);
 
-    score_cutoff = std::max(score_cutoff, end_ratio) / UNBASE_SCALE;
-    auto r = fuzz_detail::partial_token_ratio(s1_sorted, tokens_s1, first2, last2, score_cutoff);
-    return std::max(end_ratio, r * UNBASE_SCALE * PARTIAL_SCALE);
+    score_cutoff = detail::cutoff_unscale(std::max(score_cutoff, end_ratio), UNBASE_SCALE);
+    double r = fuzz_detail::partial_token_ratio(s1_sorted, tokens_s1, first2, last2, score_cutoff) *
+               UNBASE_SCALE * PARTIAL_SCALE;
+    return std::max(end_ratio, (r >= final_cutoff) ? r : 0.0);
 }
 
 template <typename CharT1>

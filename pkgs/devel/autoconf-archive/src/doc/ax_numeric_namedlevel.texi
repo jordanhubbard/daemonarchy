@@ -54,6 +54,13 @@ Example usage:
   test "$GCC" = "yes" && CFLAGS="$CFLAGS -O$OPTLEVEL)
 @end smallexample
 
+@majorheading Bugs
+
+FROMVAR is ignored: the initial ifelse tests whether VARNAME is empty
+rather than whether FROMVAR was supplied. With a normal nonempty
+VARNAME, conversion reads the destination variable instead of the
+requested source variable. [Rating: major]
+
 @majorheading Source Code
 
 Download the

@@ -2,6 +2,11 @@
 #  https://www.gnu.org/software/autoconf-archive/ax_warning_default_pkgconfig.html
 # =================================================================================
 #
+# OBSOLETE MACRO
+#
+#   AX_ENABLE_DEFAULT_PKGCONFIGDIR sets pkgconfigdir to the wrong directory,
+#   even when one is given explicitly.
+#
 # SYNOPSIS
 #
 #   AX_WARNING_DEFAULT_PKGCONFIGDIR [(dirvariable [,[defsetting][,[A][,[N/A]]]])]
@@ -33,6 +38,25 @@
 #   to the primary path where `pkg-config` looks for .pc files. The user may
 #   also override the default on the command line.
 #
+# BUGS
+#
+#   (1) The pkg-config installation prefix is derived from the unset
+#   directory variable instead of PKG_CONFIG. The macro also omits
+#   pkg-config's compiled-in search path, so it can warn about valid
+#   installation directories or suggest the wrong directory. [Rating: major]
+#
+#   (2) The enable macro registers enable-default-pkgconfigdir with
+#   AC_ARG_ENABLE, generating --enable-enable-default-pkgconfigdir. The
+#   documented --enable-default-pkgconfigdir still takes effect through
+#   configure's generic option handling, but configure warns about an
+#   unrecognized option. [Rating: minor]
+#
+#   (3) AX_ENABLE_DEFAULT_PKGCONFIGDIR assigns pkgconfigdir from
+#   ax_warning_default_pkgconfig_dir, a variable that
+#   AX_WARNING_DEFAULT_PKGCONFIGDIR uses while searching, instead of the
+#   chosen directory. In tests, pkgconfigdir was / both by default and with
+#   --enable-default-pkgconfigdir=/foo/bar. [Rating: broken]
+#
 # LICENSE
 #
 #   Copyright (c) 2008 Guido U. Draheim <guidod@gmx.de>
@@ -42,9 +66,10 @@
 #   and this notice are preserved.  This file is offered as-is, without any
 #   warranty.
 
-#serial 9
+#serial 11
 
 AC_DEFUN([AX_WARNING_DEFAULT_PKGCONFIGDIR],[dnl
+  m4_warn([obsolete], [$0 is obsolete: its companion AX_ENABLE_DEFAULT_PKGCONFIGDIR is broken])
 AC_REQUIRE([AX_EXPAND_PREFIX])dnl
 AS_VAR_PUSHDEF([DIR],[ax_warning_default_pkgconfig_dir])dnl
 AS_VAR_PUSHDEF([BIN],[ax_warning_default_pkgconfig_bin])dnl
@@ -102,6 +127,7 @@ AS_VAR_POPDEF([DIR])dnl
 ])
 
 AC_DEFUN([AX_ENABLE_DEFAULT_PKGCONFIGDIR],[dnl
+  m4_warn([obsolete], [$0 is obsolete: it sets pkgconfigdir to the wrong directory])
 AS_VAR_PUSHDEF([BIN],[ax_warning_default_pkgconfig_bin])dnl
 AS_VAR_PUSHDEF([DIR],[ax_warning_default_pkgconfig_def])dnl
 AS_VAR_PUSHDEF([DEF],[ax_warning_default_pkgconfig_def])dnl

@@ -250,6 +250,7 @@
 	    { "multidb1", test_multidb1 },
 	    { "allterms7", test_allterms7 },
 	    { "nosuchterm", test_nosuchterm },
+	    { "termindexingalldocs1", test_termindexingalldocs1 },
 	    { "closedb1", test_closedb1 },
 	    { "closedb3", test_closedb3 },
 	    { "collapsekey5", test_collapsekey5 },

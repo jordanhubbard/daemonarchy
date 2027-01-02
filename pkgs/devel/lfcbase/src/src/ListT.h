@@ -55,6 +55,8 @@ private:
     ListElement* _listBase;
     ListElement* _listPointer;
     ListElement* _listEnd;
+
+    unsigned long long _size;
     
     class ListElement {
 	
@@ -80,6 +82,7 @@ template<class T> ListT<T>::ListT()
     _listBase = 0;
     _listPointer = 0;
     _listEnd = 0;
+    _size = 0;
 }
 
 template<class T> ListT<T>::ListT(const ListT& x)
@@ -93,6 +96,7 @@ template<class T> ListT<T>::ListT(const ListT& x)
 	pElement = pElement->next;
     }
     _listPointer = 0;
+    _size = x._size;
 }
 
 template<class T> ListT<T>::~ListT()
@@ -111,7 +115,7 @@ template<class T> ListT<T>::~ListT()
 
 template<class T> bool ListT<T>::isEmpty() const
 {
-    if (_listBase == 0)
+    if ( _size == 0 )
     {
 	return (true);
     }
@@ -120,6 +124,9 @@ template<class T> bool ListT<T>::isEmpty() const
 
 template<class T> void ListT<T>::Empty()
 {
+    if ( _size == 0 )
+	return;
+    
     if (_listBase != 0)
     {
 	ListElement* pElement = _listBase;
@@ -131,6 +138,7 @@ template<class T> void ListT<T>::Empty()
 	}
 	_listEnd = 0;
     }
+    _size=0;
 }
 
 template<class T> void ListT<T>::Insert(const T& element)
@@ -146,7 +154,8 @@ template<class T> void ListT<T>::Insert(const T& element)
 	_listBase = new ListElement;
 	_listEnd = _listBase;
 	_listBase->element = element;	    
-    }   
+    }
+    _size++;
     return;
 }
 
@@ -179,6 +188,7 @@ template<class T> bool ListT<T>::Remove(const T& element)
 			_listEnd = pPrevElement;
 		    delete pElement;		    
 		}
+		_size--;
 		return (true);
 	    }
 	    else 
@@ -208,6 +218,7 @@ template<class T> bool ListT<T>::RemoveFirst()
 	if ( _listEnd == pElement )
 	    _listEnd = _listEnd->next;
 	delete pElement;
+	_size--;
 	return (true);
     }    
     return (false);   
@@ -266,7 +277,9 @@ template<class T> T* ListT<T>::Next() const
 
 template<class T> unsigned long long ListT<T>::Size() const
 {
-    
+    return _size;
+
+    /*
     if (_listBase != 0)
     {
 	unsigned long long size=0;
@@ -280,6 +293,7 @@ template<class T> unsigned long long ListT<T>::Size() const
 	return (size);
     }    
     return (0);
+    */
 }
 
 template<class T> T& ListT<T>::operator [] (unsigned long long i) const

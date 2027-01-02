@@ -14,6 +14,13 @@ stored in the cached variable ax_f90_modflag. An error is triggered if
 the flag cannot be found. Supported are the -I GNU compilers flag, the
 -M SUN compilers flag, and the -p Absoft Pro Fortran compiler flag.
 
+@majorheading Bugs
+
+Private shell variables such as i lack an ax_ prefix. They share
+configure's shell namespace with callers and other macros, so they may
+collide with variables of the same name. These variables should use
+macro-specific ax_ names. [Rating: minor]
+
 @majorheading Source Code
 
 Download the

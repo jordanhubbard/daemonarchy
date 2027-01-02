@@ -1,11 +1,11 @@
-static inline __m256i
+static BASE64_FORCE_INLINE __m256i
 enc_reshuffle (const __m256i input)
 {
 	// Translation of the SSSE3 reshuffling algorithm to AVX2. This one
 	// works with shifted (4 bytes) input in order to be able to work
 	// efficiently in the two 128-bit lanes.
 
-	// Input, bytes MSB to LSB:
+	// Input, bytes MSB to LSB.
 	// 0 0 0 0 x w v u t s r q p o n m
 	// l k j i h g f e d c b a 0 0 0 0
 
@@ -19,7 +19,7 @@ enc_reshuffle (const __m256i input)
 		11, 12, 10, 11,
 		 8,  9,  7,  8,
 		 5,  6,  4,  5));
-	// in, bytes MSB to LSB:
+	// in, bytes MSB to LSB.
 	// w x v w
 	// t u s t
 	// q r p q

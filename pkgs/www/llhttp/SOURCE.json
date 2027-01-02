@@ -1,16 +1,16 @@
 {
  "kind": "tarball",
- "url": "https://codeload.github.com/nodejs/llhttp/tar.gz/release/v9.4.3",
- "sha256": "1eb813c7437b31a87496a1cd3ed79f00746720f5e7e29c79b42c02cb69f36c39",
- "strip_prefix": "llhttp-release-v9.4.3",
- "version": "release/v9.4.3",
+ "url": "https://codeload.github.com/nodejs/llhttp/tar.gz/refs/tags/release/v9.5.0",
+ "sha256": "956d68fbe263eecd774aadc4e8880fdb380526f712745ab4ee1402d251a3b362",
+ "strip_prefix": "llhttp-release-v9.5.0",
+ "version": "release/9.5.0",
  "license": "MIT",
  "origin": "www/llhttp",
  "vendored": "src",
  "patch_strip": 0,
  "patches": [],
  "dropped_build_files": [],
- "result_digest": "5ac165af2a0e2c21a5353e6f146c3849420f8948b0a0d5de2e1b244fcfc7b828",
+ "result_digest": "9aa936fffef78cdfbc3d624ce40c3c5b14c1255bfa9c526571eca32d83126dab",
  "dropped_files": [
   ".gitignore"
  ]

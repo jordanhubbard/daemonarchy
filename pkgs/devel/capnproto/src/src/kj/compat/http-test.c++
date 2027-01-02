@@ -313,10 +313,10 @@ KJ_TEST("HttpHeaders reject whitespace before colon") {
   // colon. Historically KJ silently stripped it, which -- paired with a peer that treats the space
   // as part of the name -- could enable HTTP desync / request smuggling.
   auto table = HttpHeaderTable::Builder().build();
-  HttpHeaders headers(*table);
 
   // Space before the colon.
   {
+    HttpHeaders headers(*table);
     auto input = kj::heapString(
         "POST   /some/path   HTTP/1.1\r\n"
         "Host: example.com\r\n"
@@ -332,6 +332,7 @@ KJ_TEST("HttpHeaders reject whitespace before colon") {
 
   // Tab before the colon.
   {
+    HttpHeaders headers(*table);
     auto input = kj::heapString(
         "POST   /some/path   HTTP/1.1\r\n"
         "Host: example.com\r\n"
@@ -345,6 +346,7 @@ KJ_TEST("HttpHeaders reject whitespace before colon") {
 
   // Whitespace *after* the colon (i.e. before the value) is still allowed and stripped.
   {
+    HttpHeaders headers(*table);
     auto input = kj::heapString(
         "POST   /some/path   HTTP/1.1\r\n"
         "Host: example.com\r\n"
@@ -2069,6 +2071,215 @@ KJ_TEST("WebSocket unexpected RSV bits") {
   clientTask.wait(waitScope);
 }
 
+#if KJ_HAS_ZLIB
+KJ_TEST("WebSocket RSV1 on control frame") {
+  KJ_HTTP_TEST_SETUP_IO;
+  auto pipe = KJ_HTTP_TEST_CREATE_2PIPE;
+
+  WebSocketErrorCatcher errorCatcher;
+  auto client = kj::mv(pipe.ends[0]);
+  auto server = newWebSocket(kj::mv(pipe.ends[1]), nullptr,
+      CompressionParameters {}, errorCatcher);
+
+  byte DATA[] = {
+    // Ping frame with FIN and RSV1 (per-message-compressed) set. RSV1 is only valid on the first
+    // frame of a data message. On a control frame it caused the payload buffer to be allocated
+    // four bytes larger than the payload actually written into it, and the whole buffer --
+    // trailing uninitialized bytes included -- was echoed back to the peer in the Pong reply.
+    0xC9, 0x05, 'h', 'e', 'l', 'l', 'o',
+
+    // An ordinary text frame. Unfixed builds accept the Ping above and go on to deliver this
+    // message, rather than reporting a protocol error.
+    0x81, 0x02, 'h', 'i',
+  };
+
+  auto clientTask = client->write(DATA, sizeof(DATA));
+
+  {
+    bool gotException = false;
+    auto serverTask = server->receive().then([](auto&& m) {},
+        [&gotException](kj::Exception&& ex) { gotException = true; });
+    serverTask.wait(waitScope);
+    KJ_ASSERT(gotException);
+    KJ_ASSERT(errorCatcher.errors.size() == 1);
+    KJ_ASSERT(errorCatcher.errors[0].statusCode == 1002);
+    KJ_ASSERT(errorCatcher.errors[0].description ==
+        "Received frame had RSV1 set on a control or continuation frame",
+        errorCatcher.errors[0].description);
+  }
+
+  clientTask.wait(waitScope);
+}
+
+KJ_TEST("WebSocket RSV1 on close frame") {
+  KJ_HTTP_TEST_SETUP_IO;
+  auto pipe = KJ_HTTP_TEST_CREATE_2PIPE;
+
+  WebSocketErrorCatcher errorCatcher;
+  auto client = kj::mv(pipe.ends[0]);
+  auto server = newWebSocket(kj::mv(pipe.ends[1]), nullptr,
+      CompressionParameters {}, errorCatcher);
+
+  byte DATA[] = {
+    // Close frame with FIN and RSV1 set, status code 1000 and reason "bye". Unfixed builds
+    // over-allocate by four bytes, so the reason string handed to the application is four bytes
+    // of uninitialized heap longer than what the peer actually sent.
+    0xC8, 0x05, 0x03, 0xE8, 'b', 'y', 'e'
+  };
+
+  auto clientTask = client->write(DATA, sizeof(DATA));
+
+  {
+    bool gotException = false;
+    auto serverTask = server->receive().then([](auto&& m) {},
+        [&gotException](kj::Exception&& ex) { gotException = true; });
+    serverTask.wait(waitScope);
+    KJ_ASSERT(gotException);
+    KJ_ASSERT(errorCatcher.errors.size() == 1);
+    KJ_ASSERT(errorCatcher.errors[0].statusCode == 1002);
+    KJ_ASSERT(errorCatcher.errors[0].description ==
+        "Received frame had RSV1 set on a control or continuation frame",
+        errorCatcher.errors[0].description);
+  }
+
+  clientTask.wait(waitScope);
+}
+#endif // KJ_HAS_ZLIB
+
+KJ_TEST("WebSocket RSV1 on continuation frame") {
+  KJ_HTTP_TEST_SETUP_IO;
+  auto pipe = KJ_HTTP_TEST_CREATE_2PIPE;
+
+  WebSocketErrorCatcher errorCatcher;
+  auto client = kj::mv(pipe.ends[0]);
+  auto server = newWebSocket(kj::mv(pipe.ends[1]), nullptr, nullptr, errorCatcher);
+
+  byte DATA[] = {
+    0x01, 0x03, 'a', 'b', 'c',  // Text frame, not FIN
+    0xC0, 0x03, 'd', 'e', 'f',  // Continuation frame with FIN and RSV1 set
+  };
+
+  auto clientTask = client->write(DATA, sizeof(DATA));
+
+  {
+    bool gotException = false;
+    auto serverTask = server->receive().then([](auto&& m) {},
+        [&gotException](kj::Exception&& ex) { gotException = true; });
+    serverTask.wait(waitScope);
+    KJ_ASSERT(gotException);
+    KJ_ASSERT(errorCatcher.errors.size() == 1);
+    KJ_ASSERT(errorCatcher.errors[0].statusCode == 1002);
+    KJ_ASSERT(errorCatcher.errors[0].description ==
+        "Received frame had RSV1 set on a control or continuation frame",
+        errorCatcher.errors[0].description);
+  }
+
+  clientTask.wait(waitScope);
+}
+
+void expectWebSocketControlError(kj::ArrayPtr<const byte> frame, kj::StringPtr reason,
+    kj::Maybe<CompressionParameters> compression) {
+  KJ_HTTP_TEST_SETUP_IO;
+  auto pipe = KJ_HTTP_TEST_CREATE_2PIPE;
+  WebSocketErrorCatcher errorCatcher;
+  auto client = kj::mv(pipe.ends[0]);
+  auto server = newWebSocket(kj::mv(pipe.ends[1]), nullptr,
+      kj::mv(compression), errorCatcher);
+
+  bool gotException = false;
+  auto serverTask = server->receive().then([](auto&&) {},
+      [&](kj::Exception&&) { gotException = true; });
+  // A rejected header need not consume any payload, so the write may remain pending.
+  auto clientWrite = client->write(frame.begin(), frame.size());
+  serverTask.wait(waitScope);
+  KJ_ASSERT(gotException);
+  KJ_ASSERT(errorCatcher.errors.size() == 1);
+  KJ_EXPECT(errorCatcher.errors[0].statusCode == 1002);
+  KJ_EXPECT(errorCatcher.errors[0].description == reason,
+      errorCatcher.errors[0].description);
+}
+
+void doWebSocketInvalidControlTest(kj::Maybe<CompressionParameters> compression) {
+  for (byte opcode = 8; opcode <= 10; ++opcode) {
+    const byte compressed[] = {
+      static_cast<byte>(0xc0 | opcode), 0x04, 'd', 'a', 't', 'a',
+    };
+    expectWebSocketControlError(compressed,
+        "Received frame had RSV1 set on a control or continuation frame", compression);
+    // With no payload available, rejection must happen from the header alone.
+    expectWebSocketControlError(kj::ArrayPtr<const byte>(compressed).slice(0, 2),
+        "Received frame had RSV1 set on a control or continuation frame", compression);
+
+    byte oversized[130] = {};
+    oversized[0] = 0x80 | opcode;
+    oversized[1] = 126;
+    oversized[3] = 126;
+    expectWebSocketControlError(oversized,
+        "Received control frame with payload larger than 125 bytes", compression);
+    expectWebSocketControlError(kj::ArrayPtr<const byte>(oversized).slice(0, 4),
+        "Received control frame with payload larger than 125 bytes", compression);
+  }
+}
+
+KJ_TEST("WebSocket rejects compressed and oversized control frames without compression") {
+  doWebSocketInvalidControlTest(nullptr);
+}
+
+#if KJ_HAS_ZLIB
+KJ_TEST("WebSocket rejects compressed and oversized control frames with compression") {
+  doWebSocketInvalidControlTest(CompressionParameters{});
+}
+
+KJ_TEST("WebSocket control frames between compressed fragments retain their exact payload") {
+  for (bool splitPayload: {false, true}) {
+    for (size_t pingSize: {size_t(0), size_t(3), size_t(125)}) {
+      KJ_HTTP_TEST_SETUP_IO;
+      auto pipe = KJ_HTTP_TEST_CREATE_2PIPE;
+      auto client = kj::mv(pipe.ends[0]);
+      auto server = newWebSocket(kj::mv(pipe.ends[1]), nullptr, CompressionParameters{});
+
+      // The compressed message is the RFC 7692 example "Hello". Interleaved control frames
+      // retain their own payload length and do not use the data message's trailer storage.
+      const byte firstFragment[] = {0x41, 0x03, 0xf2, 0x48, 0xcd};
+      const byte pongAndLastFragment[] = {
+        0x8a, 0x03, 'b', 'a', 'r',
+        0x80, 0x04, 0xc9, 0xc9, 0x07, 0x00,
+      };
+      kj::Vector<byte> data;
+      data.addAll(kj::ArrayPtr<const byte>(firstFragment));
+      data.add(0x89);
+      data.add(static_cast<byte>(pingSize));
+      for (auto i: kj::zeroTo(pingSize)) data.add(static_cast<byte>(i));
+      data.addAll(kj::ArrayPtr<const byte>(pongAndLastFragment));
+
+      auto serverTask = server->receive();
+      auto firstPart = data.asPtr().slice(0, splitPayload ? 7 : data.size());
+      auto clientWrite = client->write(firstPart.begin(), firstPart.size());
+      if (splitPayload) {
+        KJ_ASSERT(!serverTask.poll(waitScope));
+        clientWrite.wait(waitScope);
+        auto rest = data.asPtr().slice(7, data.size());
+        clientWrite = client->write(rest.begin(), rest.size());
+      }
+      auto message = serverTask.wait(waitScope);
+      KJ_ASSERT(message.is<kj::String>());
+      KJ_EXPECT(message.get<kj::String>() == "Hello");
+      clientWrite.wait(waitScope);
+
+      // A following close also verifies that no extra bytes follow the declared PONG payload.
+      auto closeTask = server->close(1000, "");
+      kj::Vector<byte> expected;
+      expected.add(0x8a);
+      expected.add(static_cast<byte>(pingSize));
+      for (auto i: kj::zeroTo(pingSize)) expected.add(static_cast<byte>(i));
+      const byte close[] = {0x88, 0x02, 0x03, 0xe8};
+      expected.addAll(kj::ArrayPtr<const byte>(close));
+      expectRead(*client, expected.asPtr()).wait(waitScope);
+      closeTask.wait(waitScope);
+    }
+  }
+}
+#endif  // KJ_HAS_ZLIB
 KJ_TEST("WebSocket unexpected continuation frame") {
   KJ_HTTP_TEST_SETUP_IO;
   auto pipe = KJ_HTTP_TEST_CREATE_2PIPE;
@@ -2357,22 +2568,23 @@ KJ_TEST("WebSocket double-ping mid-send") {
 
 KJ_TEST("WebSocket ping received during pong send") {
   KJ_HTTP_TEST_SETUP_IO;
-  auto pipe = KJ_HTTP_TEST_CREATE_2PIPE;
 
-  auto client = kj::mv(pipe.ends[0]);
-  auto server = newWebSocket(kj::mv(pipe.ends[1]), nullptr);
+  auto upPipe = newOneWayPipe();
+  auto downPipe = newOneWayPipe();
+  InputOutputPair client(kj::mv(downPipe.in), kj::mv(upPipe.out));
+  auto server = newWebSocket(kj::heap<InputOutputPair>(kj::mv(upPipe.in), kj::mv(downPipe.out)),
+      nullptr);
 
-  // Send a very large ping so that sending the pong takes a while. Then send a second ping
-  // immediately after.
-  byte PREFIX[] = { 0x89, 0x7f, 0, 0, 0, 0, 0, 8, 0, 0 };
-  auto bigString = kj::strArray(kj::repeat(kj::StringPtr("12345678"), 65536), "");
+  // The unbuffered output pipe keeps the first PONG pending while the second PING is received.
+  byte PREFIX[] = { 0x89, 125 };
+  auto payload = kj::strArray(kj::repeat(kj::StringPtr("12345"), 25), "");
   byte POSTFIX[] = {
     0x89, 0x03, 'f', 'o', 'o',
     0x81, 0x03, 'b', 'a', 'r',
   };
 
-  kj::ArrayPtr<const byte> parts[] = {PREFIX, bigString.asBytes(), POSTFIX};
-  auto clientTask = client->write(parts);
+  kj::ArrayPtr<const byte> parts[] = {PREFIX, payload.asBytes(), POSTFIX};
+  auto clientTask = client.write(parts);
 
   {
     auto message = server->receive().wait(waitScope);
@@ -2380,12 +2592,12 @@ KJ_TEST("WebSocket ping received during pong send") {
     KJ_EXPECT(message.get<kj::String>() == "bar");
   }
 
-  byte EXPECTED1[] = { 0x8A, 0x7f, 0, 0, 0, 0, 0, 8, 0, 0 };
-  expectRead(*client, EXPECTED1).wait(waitScope);
-  expectRead(*client, bigString).wait(waitScope);
+  byte EXPECTED1[] = { 0x8A, 125 };
+  expectRead(client, EXPECTED1).wait(waitScope);
+  expectRead(client, payload).wait(waitScope);
 
   byte EXPECTED2[] = { 0x8A, 0x03, 'f', 'o', 'o' };
-  expectRead(*client, EXPECTED2).wait(waitScope);
+  expectRead(client, EXPECTED2).wait(waitScope);
 
   clientTask.wait(waitScope);
 }

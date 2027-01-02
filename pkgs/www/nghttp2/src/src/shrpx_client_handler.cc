@@ -36,6 +36,7 @@
 
 #include <cerrno>
 #include <algorithm>
+#include <utility>
 
 #include "shrpx_upstream.h"
 #include "shrpx_http2_upstream.h"
@@ -225,8 +226,6 @@ std::expected<void, Error> ClientHandler::proxy_protocol_peek_clear() {
 }
 
 std::expected<void, Error> ClientHandler::tls_handshake() {
-  ev_timer_again(conn_.loop, &conn_.rt);
-
   ERR_clear_error();
 
   auto rv = conn_.tls_handshake();
@@ -241,6 +240,12 @@ std::expected<void, Error> ClientHandler::tls_handshake() {
   if (log_enabled(INFO)) {
     Log{INFO, this} << "SSL/TLS handshake completed";
   }
+
+  if (auto rv = tls::verify_resumed_client_cert(conn_.tls.ssl); !rv) {
+    return rv;
+  }
+
+  repeat_read_timer();
 
   if (auto rv = validate_next_proto(); !rv) {
     return rv;
@@ -417,6 +422,14 @@ std::expected<void, Error> ClientHandler::upstream_http1_connhd_read() {
     on_write_ = &ClientHandler::upstream_write;
 
     return on_read();
+  }
+
+  if (nread < left_connhd_len_) {
+    // We have not seen the whole client connection preface yet.  The
+    // data received so far may turn out to be the beginning of HTTP/1
+    // request (e.g., "P" of "POST"), so keep them in the buffer until
+    // we can tell.
+    return {};
   }
 
   left_connhd_len_ -= nread;
@@ -830,6 +843,40 @@ void reschedule_wg(
 }
 } // namespace
 
+namespace {
+// find_affinity_addr returns the backend address which |hash| is
+// mapped to in the affinity hash ring of |shared_addr|.  If that
+// backend is blocked, the ring is searched from there for the first
+// backend which is not blocked.  It returns nullptr if all backends
+// are blocked.
+DownstreamAddr *
+find_affinity_addr(const std::shared_ptr<SharedDownstreamAddr> &shared_addr,
+                   uint32_t hash) {
+  const auto &affinity_hash = shared_addr->affinity_hash;
+
+  auto it =
+    std::ranges::lower_bound(affinity_hash, hash, {}, &AffinityHash::hash);
+  if (it == std::ranges::end(affinity_hash)) {
+    it = std::ranges::begin(affinity_hash);
+  }
+
+  auto aff_idx = static_cast<size_t>(
+    std::ranges::distance(std::ranges::begin(affinity_hash), it));
+  auto i = aff_idx;
+
+  do {
+    auto addr = &shared_addr->addrs[affinity_hash[i].idx];
+    if (!addr->connect_blocker->blocked()) {
+      return addr;
+    }
+
+    i = (i + 1) % affinity_hash.size();
+  } while (i != aff_idx);
+
+  return nullptr;
+}
+} // namespace
+
 std::expected<DownstreamAddr *, Error>
 ClientHandler::get_downstream_addr(DownstreamAddrGroup *group,
                                    Downstream *downstream) {
@@ -865,34 +912,9 @@ ClientHandler::get_downstream_addr(DownstreamAddrGroup *group,
       assert(0);
     }
 
-    const auto &affinity_hash = shared_addr->affinity_hash;
-
-    auto it =
-      std::ranges::lower_bound(affinity_hash, hash, {}, &AffinityHash::hash);
-    if (it == std::ranges::end(affinity_hash)) {
-      it = std::ranges::begin(affinity_hash);
-    }
-
-    auto aff_idx = static_cast<size_t>(
-      std::ranges::distance(std::ranges::begin(affinity_hash), it));
-    auto idx = (*it).idx;
-    auto addr = &shared_addr->addrs[idx];
-
-    if (addr->connect_blocker->blocked()) {
-      size_t i;
-      for (i = aff_idx + 1; i != aff_idx; ++i) {
-        if (i == shared_addr->affinity_hash.size()) {
-          i = 0;
-        }
-        addr = &shared_addr->addrs[shared_addr->affinity_hash[i].idx];
-        if (addr->connect_blocker->blocked()) {
-          continue;
-        }
-        break;
-      }
-      if (i == aff_idx) {
-        return std::unexpected{Error::NO_AVAIL_DOWNSTREAM};
-      }
+    auto addr = find_affinity_addr(shared_addr, hash);
+    if (!addr) {
+      return std::unexpected{Error::NO_AVAIL_DOWNSTREAM};
     }
 
     return addr;
@@ -935,8 +957,6 @@ std::expected<DownstreamAddr *, Error>
 ClientHandler::get_downstream_addr_strict_affinity(
   const std::shared_ptr<SharedDownstreamAddr> &shared_addr,
   Downstream *downstream) {
-  const auto &affinity_hash = shared_addr->affinity_hash;
-
   auto h = downstream->find_affinity_cookie(shared_addr->affinity.cookie.name);
   if (h) {
     auto it = shared_addr->affinity_hash_map.find(h);
@@ -958,31 +978,9 @@ ClientHandler::get_downstream_addr_strict_affinity(
   // existing h allows us to find new server in a deterministic way.
   // It is preferable because multiple concurrent requests with the
   // stale cookie might be in-flight.
-  auto it = std::ranges::lower_bound(affinity_hash, h, {}, &AffinityHash::hash);
-  if (it == std::ranges::end(affinity_hash)) {
-    it = std::ranges::begin(affinity_hash);
-  }
-
-  auto aff_idx = static_cast<size_t>(
-    std::ranges::distance(std::ranges::begin(affinity_hash), it));
-  auto idx = (*it).idx;
-  auto addr = &shared_addr->addrs[idx];
-
-  if (addr->connect_blocker->blocked()) {
-    size_t i;
-    for (i = aff_idx + 1; i != aff_idx; ++i) {
-      if (i == shared_addr->affinity_hash.size()) {
-        i = 0;
-      }
-      addr = &shared_addr->addrs[shared_addr->affinity_hash[i].idx];
-      if (addr->connect_blocker->blocked()) {
-        continue;
-      }
-      break;
-    }
-    if (i == aff_idx) {
-      return std::unexpected{Error::NO_AVAIL_DOWNSTREAM};
-    }
+  auto addr = find_affinity_addr(shared_addr, h);
+  if (!addr) {
+    return std::unexpected{Error::NO_AVAIL_DOWNSTREAM};
   }
 
   downstream->renew_affinity_cookie(addr->affinity_hash);
@@ -1042,6 +1040,11 @@ ClientHandler::get_downstream_connection(Downstream *downstream) {
     // "/".
     if (!req.regular_connect_method()) {
       path = req.path;
+    }
+
+    // In proxy mode, we have not normalized the path yet.
+    if (get_config()->http2_proxy) {
+      path = http2::rewrite_clean_path(balloc, path);
     }
 
     // Cache the authority and path used for the first-time backend
@@ -1215,7 +1218,17 @@ void ClientHandler::write_accesslog(Downstream *downstream) {
 
 ClientHandler::ReadBuf *ClientHandler::get_rb() { return &rb_; }
 
-void ClientHandler::signal_write() { conn_.wlimit.startw(); }
+void ClientHandler::signal_write() {
+  conn_.wlimit.startw();
+
+  // The socket may never become writable if client stops reading,
+  // even though write(2) has not returned EAGAIN yet.  Start write
+  // timer here so that such connection does not stay forever.  The
+  // timer is stopped when all pending data have been written.
+  if (!faddr_->quic && !ev_is_active(&conn_.wt)) {
+    ev_timer_again(conn_.loop, &conn_.wt);
+  }
+}
 
 RateLimit *ClientHandler::get_rlimit() { return &conn_.rlimit; }
 RateLimit *ClientHandler::get_wlimit() { return &conn_.wlimit; }
@@ -1244,7 +1257,7 @@ ssize_t parse_proxy_line_port(const uint8_t *first, const uint8_t *last) {
     port *= 10;
     port += *p - '0';
 
-    if (port > 65535) {
+    if (!std::in_range<uint16_t>(port)) {
       return -1;
     }
   }
@@ -1293,6 +1306,7 @@ std::expected<void, Error> ClientHandler::proxy_protocol_read() {
   auto first = rb_.pos();
 
   if (rb_.rleft() >= PROXY_PROTO_V2_HDLEN &&
+      memcmp(first, PROXY_PROTO_V2_SIG, str_size(PROXY_PROTO_V2_SIG)) == 0 &&
       (*(first + str_size(PROXY_PROTO_V2_SIG)) & 0xF0) == 0x20) {
     if (log_enabled(INFO)) {
       Log{INFO, this} << "PROXY-protocol: Detected v2 header signature";
@@ -1704,14 +1718,25 @@ void ClientHandler::register_write_rate_timer(Downstream *downstream) {
   auto config = get_config();
   const auto &timeoutconf = config->http.upstream.timeout;
 
-  if (write_rate_member_count_ > 1 ||
-      (ev_is_active(&write_rate_timer_) &&
-       std::max(ev_timer_remaining(conn_.loop, &write_rate_timer_), 0.) >=
-         static_cast<double>(timeoutconf.initial_write_rate))) {
+  if (write_rate_member_count_ > 1) {
     return;
   }
 
-  write_rate_timer_.repeat = timeoutconf.initial_write_rate;
+  if (ev_is_active(&write_rate_timer_)) {
+    // The timer has been running since the last member left.  Give
+    // back the time spent without member, but do not grant the
+    // initial timeout again.  Otherwise, a client which drains the
+    // response buffer once in a while never has to read at
+    // min_write_rate.
+    write_rate_timer_.repeat = std::min(
+      timeoutconf.max_write_rate,
+      std::max(ev_timer_remaining(conn_.loop, &write_rate_timer_), 0.) +
+        util::ev_tstamp_from(std::chrono::steady_clock::now() -
+                             write_rate_idle_start_));
+  } else {
+    write_rate_timer_.repeat = timeoutconf.initial_write_rate;
+  }
+
   ev_timer_again(conn_.loop, &write_rate_timer_);
 }
 
@@ -1731,13 +1756,17 @@ void ClientHandler::unregister_write_rate_timer(Downstream *downstream) {
   // Keep timer running.  When it fires and there is no member, stop
   // timer.  Frequently starting and stopping timer could bring
   // performance penalty.
+  write_rate_idle_start_ = std::chrono::steady_clock::now();
 }
 
 void ClientHandler::extend_write_rate_timer(size_t datalen) {
   auto config = get_config();
   const auto &httpconf = config->http;
 
-  if (httpconf.upstream.min_write_rate == 0) {
+  // Do not restart the timer which has fired without member.  The
+  // next member gets the initial timeout.
+  if (httpconf.upstream.min_write_rate == 0 ||
+      (write_rate_member_count_ == 0 && !ev_is_active(&write_rate_timer_))) {
     return;
   }
 

@@ -38,7 +38,7 @@ static void write_stringref(struct generator * g, struct name * p) {
     write_string(g, ".slice()");
 }
 
-static void write_literal_string(struct generator * g, symbol * p) {
+static void write_literal_string(struct generator * g, const symbol * p) {
     int i = 0;
     write_char(g, '"');
     while (i < SIZE(p)) {
@@ -718,10 +718,10 @@ static void generate_hop(struct generator * g, struct node * p) {
     // Generate the AE to a temporary block so we can substitute it in
     // write_failure_if().
     struct str * ae = str_new();
-    struct str * s = g->outbuf;
+    struct str * saved_outbuf = g->outbuf;
     g->outbuf = ae;
     generate_AE(g, p->AE);
-    g->outbuf = s;
+    g->outbuf = saved_outbuf;
     g->B[0] = str_data(ae);
     g->S[0] = p->mode == m_forward ? "" : "Back";
     g->S[1] = p->AE->type == c_number ? "" : "Checked";
@@ -1094,20 +1094,43 @@ static void generate_literalstring(struct generator * g, struct node * p) {
     }
 }
 
-static void generate_cast_context(struct generator * g) {
+static void generate_cast_context(struct generator * g, struct name * q) {
     w(g, "~Mconst context: *Context = @ptrCast(@alignCast(ctx));~N");
     w(g, "~Msuppress_any_unused_warning(@as(*anyopaque, @ptrCast(context)));~N");
+    if (!q->has_among) {
+        // This routine may not use env at all (e.g. it might only test a
+        // boolean).
+        w(g, "~Msuppress_any_unused_warning(@as(*anyopaque, @ptrCast(env)));~N");
+    }
 }
 
-static void generate_setup_context(struct generator * g) {
+static void generate_setup_context(struct generator * g,
+                                   struct name * q,
+                                   bool forward_to_routine) {
     w(g, "~Mvar context_val = Context{};~N");
     w(g, "~Mconst context = &context_val;~N");
-    w(g, "~Msuppress_any_unused_warning(@as(*anyopaque, @ptrCast(context)));~N");
-    for (struct name * q = g->analyser->names; q; q = q->next) {
-        if (q->local_to != NULL || q->type != t_string) continue;
+    if (!forward_to_routine) {
+        w(g, "~Msuppress_any_unused_warning(@as(*anyopaque, @ptrCast(context)));~N");
+    }
+    bool env_definitely_used = forward_to_routine;
+    for (struct name * n = g->analyser->names; n; n = n->next) {
+        if (n->local_to != NULL || n->type != t_string) continue;
         w(g, "~Mdefer context.");
-        write_varname(g, q);
+        write_varname(g, n);
         w(g, ".deinit(env.allocator);~N");
+        env_definitely_used = true;
+    }
+
+    env_definitely_used = env_definitely_used || q->has_among;
+
+    if (!env_definitely_used) {
+        // This allows us to generate valid Zig code for an external which is
+        // just `false` or `true` which won't use env at all.  These cases are
+        // valid Snowball code, though unlikely in real world use.
+        //
+        // We will also needlessly generate this for numerous other situations,
+        // but that's not really a problem.
+        w(g, "~Msuppress_any_unused_warning(@as(*anyopaque, @ptrCast(env)));~N");
     }
 }
 
@@ -1119,22 +1142,23 @@ static void generate_define(struct generator * g, struct node * p) {
 
     if (q->type == t_routine) {
         writef(g, "~Mfn ~W(env: *snowball.Env, ctx: *anyopaque) bool {~+~N", p);
-        generate_cast_context(g);
+        generate_cast_context(g, q);
     } else {
+        bool forward_to_routine = (q->used != q->definition);
         writef(g, "~Mpub fn ~E(env: *snowball.Env) bool {~+~N", p);
-        generate_setup_context(g);
-        if (q->used != q->definition) {
+        generate_setup_context(g, q, forward_to_routine);
+        if (forward_to_routine) {
             // This external needs to be callable as a routine, so generate
             // the actual code like a routine with an external which just
             // forwards to that.
             writef(g, "~Mreturn ~W(env, @as(*anyopaque, @ptrCast(context)));~N", p);
             w(g, "~-~M}~N~N");
             writef(g, "~Mfn ~W(env: *snowball.Env, ctx: *anyopaque) bool {~+~N", p);
-            generate_cast_context(g);
+            generate_cast_context(g, q);
         }
     }
 
-    if (q->amongvar_needed) {
+    if (amongvar_needed(p->left)) {
         w(g, "~Mvar among_var: i32 = 0;~N");
     }
 
@@ -1364,7 +1388,7 @@ static void generate_class_begin(struct generator * g) {
 static void generate_among_table(struct generator * g, struct among * x) {
     write_comment(g, x->node);
 
-    struct amongvec * v = x->b;
+    struct amongvec * v = x->v;
 
     g->I[0] = x->number;
     w(g, "~Mconst a_~I0 = [_]snowball.Among{~N~+");
@@ -1389,7 +1413,7 @@ static void generate_among_table(struct generator * g, struct among * x) {
 
 static void generate_amongs(struct generator * g) {
     for (struct among * x = g->analyser->amongs; x; x = x->next) {
-        generate_among_table(g, x);
+        if (!x->duplicate) generate_among_table(g, x);
     }
 }
 

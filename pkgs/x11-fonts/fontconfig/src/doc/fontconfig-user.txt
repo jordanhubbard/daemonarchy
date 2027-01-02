@@ -954,4 +954,4 @@ See Also
 
 Version
 
-   Fontconfig version 2.18.3
+   Fontconfig version 2.18.4

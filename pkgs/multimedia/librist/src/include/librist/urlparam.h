@@ -30,6 +30,7 @@
 #define RIST_URL_PARAM_SRP_USERNAME "username"
 #define RIST_URL_PARAM_SRP_PASSWORD "password"
 #define RIST_URL_PARAM_SRP_COMPAT "srp-compat"  //0|1 (1 => pre-0.2.16 SRP wire format)
+#define RIST_URL_PARAM_EAP_ALLOW_V3 "eap-allow-v3"  //0|1 (1 => may fall back to EAP Version 3)
 /* Less common URL parameters */
 #define RIST_URL_PARAM_BUFFER_SIZE_MIN "buffer-min"
 #define RIST_URL_PARAM_BUFFER_SIZE_MAX "buffer-max"

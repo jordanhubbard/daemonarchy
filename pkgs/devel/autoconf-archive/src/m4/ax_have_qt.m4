@@ -45,6 +45,17 @@
 #
 #   No common variables such as $LIBS or $CFLAGS are polluted.
 #
+# BUGS
+#
+#   (1) QT_LRELEASE is searched for under the misspelled name lreleasemoc
+#   instead of lrelease. Unless overridden explicitly, the variable remains
+#   empty even when the standard tool is installed. [Rating: major]
+#
+#   (2) Private shell variables such as ver lack an ax_ prefix. They share
+#   configure's shell namespace with callers and other macros, so they may
+#   collide with variables of the same name. These variables should use
+#   macro-specific ax_ names. [Rating: minor]
+#
 # LICENSE
 #
 #   Copyright (c) 2008 Bastiaan Veelo <Bastiaan@Veelo.net>
@@ -55,18 +66,21 @@
 #   and this notice are preserved. This file is offered as-is, without any
 #   warranty.
 
-#serial 25
+#serial 29
 
 AU_ALIAS([BNV_HAVE_QT], [AX_HAVE_QT])
 AC_DEFUN([AX_HAVE_QT],
 [
+  m4_warn([syntax],
+    [$0: QT_LRELEASE remains empty unless explicitly set, even when
+     lrelease is installed.])
   AC_REQUIRE([AC_PROG_CXX])
   AC_REQUIRE([AC_PATH_X])
   AC_REQUIRE([AC_PATH_XTRA])
   # openSUSE leap 15.3 installs qmake-qt5, not qmake, for example.
   # Store the full name (like qmake-qt5) into QMAKE
   # and the specifier (like -qt5 or empty) into am_have_qt_qmexe_suff.
-  AC_ARG_VAR([QMAKE],"Qt make tool")
+  AC_ARG_VAR([QMAKE],[Qt make tool])
   AC_CHECK_TOOLS([QMAKE],[qmake qmake-qt6 qmake-qt5],[false])
 
   AC_MSG_CHECKING(for Qt)
@@ -127,11 +141,16 @@ EOF
     rmdir $am_have_qt_dir
 
     # Look for specific tools in $PATH
-    QT_MOC=`which moc$am_have_qt_qmexe_suff`
-    QT_UIC=`which uic$am_have_qt_qmexe_suff`
-    QT_RCC=`which rcc$am_have_qt_qmexe_suff`
-    QT_LRELEASE=`which lrelease$am_have_qt_qmexe_suff`
-    QT_LUPDATE=`which lupdate$am_have_qt_qmexe_suff`
+    AC_ARG_VAR([QT_MOC],[Qt moc tool])
+    AC_PATH_PROG([QT_MOC],[moc$am_have_qt_qmexe_suff])
+    AC_ARG_VAR([QT_UIC],[Qt uic tool])
+    AC_PATH_PROG([QT_UIC],[uic$am_have_qt_qmexe_suff])
+    AC_ARG_VAR([QT_RCC],[Qt rcc tool])
+    AC_PATH_PROG([QT_RCC],[rcc$am_have_qt_qmexe_suff])
+    AC_ARG_VAR([QT_LRELEASE],[Qt lrelease tool])
+    AC_PATH_PROG([QT_LRELEASE],[lreleasemoc$am_have_qt_qmexe_suff])
+    AC_ARG_VAR([QT_LUPDATE],[Qt lupdate tool])
+    AC_PATH_PROG([QT_LUPDATE],[lupdate$am_have_qt_qmexe_suff])
 
     # Get Qt version from qmake
     QT_DIR=`$QMAKE --version | grep -o -E /.+`
@@ -162,12 +181,6 @@ EOF
   AC_SUBST(QT_CXXFLAGS)
   AC_SUBST(QT_DIR)
   AC_SUBST(QT_LIBS)
-  AC_SUBST(QT_UIC)
-  AC_SUBST(QT_MOC)
-  AC_SUBST(QT_RCC)
-  AC_SUBST(QT_LRELEASE)
-  AC_SUBST(QT_LUPDATE)
-  AC_SUBST(QMAKE)
 
   #### Being paranoid:
   if test x"$have_qt" = xyes; then

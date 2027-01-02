@@ -186,6 +186,21 @@ RIST_API int rist_receiver_flow_attr_callback_set(struct rist_ctx *ctx,
                                                    void *arg);
 
 /**
+ * @brief Set content selection for outgoing keepalives (VSF TR-06-4 Part 6)
+ *
+ * The JSON is included in every keepalive sent to the selected peer(s).
+ * Passing NULL for json_str clears the selection.
+ *
+ * @param ctx RIST receiver context
+ * @param peer Peer to update, or NULL for all peers
+ * @param json_str JSON containing a contentSelection array, or NULL
+ * @return 0 on success, -1 on error
+ */
+RIST_API int rist_receiver_set_content_selection(struct rist_ctx *ctx,
+                                                  struct rist_peer *peer,
+                                                  const char *json_str);
+
+/**
  * @brief Enable or disable CBR output pacing
  *
  * The output loop releases every packet whose deadline has passed, so packets

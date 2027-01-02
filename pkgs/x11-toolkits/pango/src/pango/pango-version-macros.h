@@ -332,6 +332,25 @@
  */
 #define PANGO_VERSION_1_57       (G_ENCODE_VERSION (1, 57))
 
+/**
+ * PANGO_VERSION_1_58:
+ *
+ * A macro that evaluates to the 1.58 version of Pango, in a format
+ * that can be used by the C pre-processor.
+ *
+ * Since: 1.58
+ */
+#define PANGO_VERSION_1_58       (G_ENCODE_VERSION (1, 58))
+
+/**
+ * PANGO_VERSION_1_59:
+ *
+ * A macro that evaluates to the 1.59 version of Pango.
+ *
+ * Since: 1.59
+ */
+#define PANGO_VERSION_1_59       (G_ENCODE_VERSION (1, 59))
+
 /* evaluates to the current stable version; for development cycles,
  * this means the next stable target
  */
@@ -421,10 +440,12 @@
 # define PANGO_DEPRECATED                       _PANGO_EXTERN
 # define PANGO_DEPRECATED_FOR(f)                _PANGO_EXTERN
 # define PANGO_UNAVAILABLE(maj,min)             _PANGO_EXTERN
+# define PANGO_UNAVAILABLE_ENUMERATOR(maj,min)
 #else
 # define PANGO_DEPRECATED                       G_DEPRECATED _PANGO_EXTERN
 # define PANGO_DEPRECATED_FOR(f)                G_DEPRECATED_FOR(f) _PANGO_EXTERN
 # define PANGO_UNAVAILABLE(maj,min)             G_UNAVAILABLE(maj,min) _PANGO_EXTERN
+# define PANGO_UNAVAILABLE_ENUMERATOR(maj,min)  GLIB_UNAVAILABLE_ENUMERATOR(maj,min)
 #endif
 
 /* XXX: Every new stable minor release should add a set of macros here */
@@ -817,7 +838,7 @@
 
 #if PANGO_VERSION_MAX_ALLOWED < PANGO_VERSION_1_55
 # define PANGO_AVAILABLE_IN_1_55                PANGO_UNAVAILABLE(1, 55)
-# define PANGO_AVAILABLE_ENUMERATOR_IN_1_55     PANGO_UNAVAILABLE (1, 55)
+# define PANGO_AVAILABLE_ENUMERATOR_IN_1_55     PANGO_UNAVAILABLE_ENUMERATOR (1, 55)
 #else
 # define PANGO_AVAILABLE_IN_1_55                _PANGO_EXTERN
 # define PANGO_AVAILABLE_ENUMERATOR_IN_1_55
@@ -833,7 +854,7 @@
 
 #if PANGO_VERSION_MAX_ALLOWED < PANGO_VERSION_1_56
 # define PANGO_AVAILABLE_IN_1_56                PANGO_UNAVAILABLE(1, 56)
-# define PANGO_AVAILABLE_ENUMERATOR_IN_1_56     PANGO_UNAVAILABLE (1, 56)
+# define PANGO_AVAILABLE_ENUMERATOR_IN_1_56     PANGO_UNAVAILABLE_ENUMERATOR (1, 56)
 #else
 # define PANGO_AVAILABLE_IN_1_56                _PANGO_EXTERN
 # define PANGO_AVAILABLE_ENUMERATOR_IN_1_56
@@ -849,11 +870,42 @@
 
 #if PANGO_VERSION_MAX_ALLOWED < PANGO_VERSION_1_57
 # define PANGO_AVAILABLE_IN_1_57                PANGO_UNAVAILABLE(1, 57)
-# define PANGO_AVAILABLE_ENUMERATOR_IN_1_57     PANGO_UNAVAILABLE (1, 57)
+# define PANGO_AVAILABLE_ENUMERATOR_IN_1_57     PANGO_UNAVAILABLE_ENUMERATOR (1, 57)
 #else
 # define PANGO_AVAILABLE_IN_1_57                _PANGO_EXTERN
 # define PANGO_AVAILABLE_ENUMERATOR_IN_1_57
 #endif
 
-#endif /* __PANGO_VERSION_H__ */
+#if PANGO_VERSION_MIN_REQUIRED >= PANGO_VERSION_1_58
+# define PANGO_DEPRECATED_IN_1_58               PANGO_DEPRECATED
+# define PANGO_DEPRECATED_IN_1_58_FOR(f)        PANGO_DEPRECATED_FOR(f)
+#else
+# define PANGO_DEPRECATED_IN_1_58               _PANGO_EXTERN
+# define PANGO_DEPRECATED_IN_1_58_FOR(f)        _PANGO_EXTERN
+#endif
 
+#if PANGO_VERSION_MAX_ALLOWED < PANGO_VERSION_1_58
+# define PANGO_AVAILABLE_IN_1_58                PANGO_UNAVAILABLE(1, 58)
+# define PANGO_AVAILABLE_ENUMERATOR_IN_1_58     PANGO_UNAVAILABLE_ENUMERATOR (1, 58)
+#else
+# define PANGO_AVAILABLE_IN_1_58                _PANGO_EXTERN
+# define PANGO_AVAILABLE_ENUMERATOR_IN_1_58
+#endif
+
+#if PANGO_VERSION_MIN_REQUIRED >= PANGO_VERSION_1_59
+# define PANGO_DEPRECATED_IN_1_59               PANGO_DEPRECATED
+# define PANGO_DEPRECATED_IN_1_59_FOR(f)        PANGO_DEPRECATED_FOR(f)
+#else
+# define PANGO_DEPRECATED_IN_1_59               _PANGO_EXTERN
+# define PANGO_DEPRECATED_IN_1_59_FOR(f)        _PANGO_EXTERN
+#endif
+
+#if PANGO_VERSION_MAX_ALLOWED < PANGO_VERSION_1_59
+# define PANGO_AVAILABLE_IN_1_59                PANGO_UNAVAILABLE(1, 59)
+# define PANGO_AVAILABLE_ENUMERATOR_IN_1_59     PANGO_UNAVAILABLE_ENUMERATOR (1, 59)
+#else
+# define PANGO_AVAILABLE_IN_1_59                _PANGO_EXTERN
+# define PANGO_AVAILABLE_ENUMERATOR_IN_1_59
+#endif
+
+#endif /* __PANGO_VERSION_H__ */

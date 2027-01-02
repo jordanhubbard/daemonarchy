@@ -23,10 +23,22 @@
 #include "signature.h"
 SIGNATURE_CHECK (strncat, char *, (char *, const char *, size_t));
 
+#include <stdcountof.h>
 #include <stdlib.h>
 
 #include "zerosize-ptr.h"
 #include "macros.h"
+
+/* Test the prototype in <string.h> + compiler.  */
+static char *
+null_strncat (char *s1, char const *s2, size_t n)
+{
+  char *p = strncat (s1, s2, n);
+  ASSERT (s2 == NULL);
+  return p;
+}
+static char *(*volatile volatile_null_strncat) (char *, char const *, size_t)
+  = null_strncat;
 
 /* Test the library, not the compiler+library.  */
 static char *
@@ -34,10 +46,10 @@ lib_strncat (char *s1, char const *s2, size_t n)
 {
   return strncat (s1, s2, n);
 }
-static char *(*volatile volatile_strncat) (char *, char const *, size_t)
+static char *(*volatile volatile_lib_strncat) (char *, char const *, size_t)
   = lib_strncat;
 #undef strncat
-#define strncat volatile_strncat
+#define strncat volatile_lib_strncat
 
 #define UNIT char
 #define U_STRNCAT strncat
@@ -66,20 +78,27 @@ main ()
         (char) 0xED, (char) 0x95, (char) 0x9C, (char) 0xEA, (char) 0xB8,
         (char) 0x80, '\0'
       };
-    check (input, SIZEOF (input));
+    check (input, countof (input));
   }
 
   /* Test zero-length operations on NULL pointers, allowed by
-     <https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3322.pdf>.  */
+     <https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3322.pdf>.
+     In GCC < 15 this is a builtin that has the nonnull attribute.
+     Some glibc versions use the nonnull attribute, which breaks this test.  */
 
-#if 0 /* I think this is invalid, per ISO C 23 § 7.26.3.2.  */
+#if (! defined __GNUC__ || __GNUC__ >= 15 || defined __clang__) \
+    && (! defined __GLIBC__ || 2 < __GLIBC__ + (99 <= __GLIBC_MINOR__))
+# if 0 /* I think this is invalid, per ISO C 23 § 7.26.3.2.  */
   ASSERT (strncat (NULL, "x", 0) == NULL);
-#endif
+# endif
 
   {
     char y[2] = { 'x', '\0' };
     ASSERT (strncat (y, NULL, 0) == y);
+
+    ASSERT (volatile_null_strncat (y, NULL, 0) == y);
   }
+#endif
 
   return test_exit_status;
 }

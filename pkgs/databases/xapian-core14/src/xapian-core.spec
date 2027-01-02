@@ -6,7 +6,7 @@
 
 Summary: The Xapian Search Engine Library
 Name: xapian-core
-Version: 1.4.32
+Version: 1.4.33
 Release: 1
 License: GPL
 Vendor: xapian.org

@@ -34,6 +34,7 @@ namespace smt {
           m_util(m_plugin.u()), 
           m_disabled_guards(m),
           m_enabled_guards(m),
+          m_guards(m),
           m_preds(m) {
         }
 
@@ -92,6 +93,8 @@ namespace smt {
         for (auto & kv : m_guard2pending) 
             dealloc(kv.m_value);
         m_guard2pending.reset();
+        m_guards.reset();
+        m_guards_lim.reset();
     }
 
     /*
@@ -109,10 +112,33 @@ namespace smt {
     void theory_recfun::push_scope_eh() {
         theory::push_scope_eh();
         m_preds_lim.push_back(m_preds.size());
+        m_guards_lim.push_back(m_guards.size());
     }
 
     void theory_recfun::pop_scope_eh(unsigned num_scopes) {
         theory::pop_scope_eh(num_scopes);
+
+        // Guards persist across backtracking during search, since they are
+        // consulted after search returns to compute the next round.
+        // When user scopes are popped, guards introduced within those scopes
+        // are stale: their case axioms are gone and the recursive definitions
+        // they refer to may have been removed or redefined.
+        unsigned new_lvl = ctx.get_scope_level() - num_scopes;
+        if (new_lvl < ctx.get_base_level()) {
+            unsigned start = m_guards_lim[new_lvl];
+            for (unsigned i = start; i < m_guards.size(); ++i) {
+                expr* g = m_guards.get(i);
+                m_disabled_guards.erase(g);
+                m_enabled_guards.erase(g);
+                expr_ref_vector* pending = nullptr;
+                if (m_guard2pending.find(g, pending)) {
+                    dealloc(pending);
+                    m_guard2pending.erase(g);
+                }
+            }
+            m_guards.shrink(start);
+        }
+        m_guards_lim.shrink(m_guards_lim.size() - num_scopes);
         
         // restore depth book-keeping
         unsigned new_lim = m_preds_lim.size()-num_scopes;
@@ -136,7 +162,8 @@ namespace smt {
         if (m_qhead == m_propagation_queue.size())
             return;
         ctx.push_trail(value_trail<unsigned>(m_qhead));
-        for (; m_qhead < m_propagation_queue.size() && !ctx.inconsistent(); ++m_qhead) {
+        // Yield to the context's resource checks before processing newly queued expansions.
+        for (unsigned end = m_propagation_queue.size(); m_qhead < end && !ctx.inconsistent(); ++m_qhead) {
             auto& p = *m_propagation_queue[m_qhead];
             if (p.is_guard()) 
                 activate_guard(p.guard(), *m_guard2pending[p.guard()]);
@@ -166,6 +193,7 @@ namespace smt {
         core.push_back(guard);
         if (!m_guard2pending.contains(guard)) {
             m_disabled_guards.push_back(guard);
+            m_guards.push_back(guard);
             m_guard2pending.insert(guard, alloc(expr_ref_vector, guards));
         }
         TRACEFN("add core: " << core);
@@ -440,44 +468,48 @@ namespace smt {
         }
     }
 
-    // if `dlimit` or a disabled guard occurs in unsat core, return 'true'
+    /**
+     * if `dlimit` or a disabled guard occurs in unsat core, return 'true' and
+     * enable guards for the next round.
+     *
+     * Every disabled guard named by the core blocked the refutation of the
+     * current round, so all of them are enabled at once: enabling one guard per
+     * round costs one re-search per guard, which is prohibitive for models that
+     * need hundreds of unfoldings (e.g. well-formedness predicates over long
+     * lists and nested datatypes).
+     *
+     * When the core names no guard (the conflict used the clause
+     * `round_k => ~guard` of a guard disabled during this round, which is not
+     * yet an assumption), the most recently disabled guard is enabled, as before.
+     */
     bool theory_recfun::should_research(expr_ref_vector & unsat_core) {
         bool found = false;
-        expr* to_delete = nullptr;
-        unsigned n = 0;
-        unsigned current_depth = UINT_MAX;
+        ptr_vector<expr> to_enable;
         for (auto * ne : unsat_core) {
             expr* e = nullptr;
             if (m.is_not(ne, e) && is_disabled_guard(e)) {
                 found = true;
-                unsigned depth = get_depth(e);
-                if (depth < current_depth) 
-                    n = 0;
-                if (depth <= current_depth && (ctx.get_random_value() % (++n)) == 0) {
-                    to_delete = e;
-                    current_depth = depth;
-                }
+                to_enable.push_back(e);
             }
             else if (u().is_num_rounds(ne)) 
                 found = true;
         }
-        if (found) {
-            m_num_rounds++;
-            if (!to_delete && !m_disabled_guards.empty()) 
-                to_delete = m_disabled_guards.back();
-            if (to_delete) {
-                m_disabled_guards.erase(to_delete);
-                m_enabled_guards.push_back(to_delete);
-                IF_VERBOSE(2, verbose_stream() << "(smt.recfun :enable-guard " << mk_pp(to_delete, m) << ")\n");
-            }
-            else {
-                IF_VERBOSE(2, verbose_stream() << "(smt.recfun :increment-round " << m_num_rounds << ")\n");
-            }
-            for (expr* g : m_enabled_guards)
-                push_guard(g);
+        if (!found)
+            return false;
+        m_num_rounds++;
+        if (to_enable.empty() && !m_disabled_guards.empty())
+            to_enable.push_back(m_disabled_guards.back());
+        for (expr* g : to_enable) {
+            m_disabled_guards.erase(g);
+            m_enabled_guards.push_back(g);
+            IF_VERBOSE(2, verbose_stream() << "(smt.recfun :enable-guard " << mk_pp(g, m) << ")\n");
         }
+        if (to_enable.empty())
+            IF_VERBOSE(2, verbose_stream() << "(smt.recfun :increment-round " << m_num_rounds << ")\n");
+        for (expr* g : m_enabled_guards)
+            push_guard(g);
         TRACEFN("should research " << found);
-        return found;
+        return true;
     }
 
     /**

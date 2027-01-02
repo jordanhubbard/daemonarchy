@@ -231,7 +231,7 @@ extern "C" {
 #define CMOCKA_DEPRECATION_WARNING(msg)
 #endif
 
-#endif /* CMOCKA_DISABLE_DEPRETATION_WARNINGS */
+#endif /* CMOCKA_DISABLE_DEPRECATION_WARNINGS */
 
 #if defined(__GNUC__)
 #define CMOCKA_NORETURN __attribute__ ((noreturn))
@@ -247,11 +247,15 @@ extern "C" {
  * Without this, newer compilers like GCC-12 will print
  * `-Wmaybe-uninitialized` warnings.
  *
+ * GCC 10 knows the access attribute but rejects the 'none' mode, which was
+ * only added in GCC 11. Clang defines __GNUC__ as 4, so it is not affected
+ * by the version check.
+ *
  * See:
  * https://gcc.gnu.org/onlinedocs/gcc-12.2.0/gcc/Common-Function-Attributes.html#Common-Function-Attributes
  */
 #ifdef __has_attribute
-#if __has_attribute(access)
+#if __has_attribute(access) && (defined(__clang__) || __GNUC__ >= 11)
 #define CMOCKA_NO_ACCESS_ATTRIBUTE \
     __attribute__((access(none, 1), access(none, 2)))
 #endif
@@ -259,6 +263,7 @@ extern "C" {
 #ifndef CMOCKA_NO_ACCESS_ATTRIBUTE
 #define CMOCKA_NO_ACCESS_ATTRIBUTE
 #endif
+
 /** @endcond */
 
 /** @} */ /* cmocka_util */
@@ -2486,7 +2491,7 @@ void will_set_errno(#function, intmax_t value);
  * @see will_set_errno_always()
  * @see will_set_errno_maybe()
  */
-void will_set_errno_count(#function, intmax_t value, size_t count);
+void will_set_errno_count(#function, intmax_t value, intmax_t count);
 #else
 #define will_set_errno_count(function, value, count)    \
     _will_set_parameter(#function,                      \
@@ -2637,7 +2642,7 @@ void expect_check_count(function,
                         parameter,
                         CheckParameterValue check_function,
                         const void *check_data,
-                        size_t count);
+                        intmax_t count);
 #else
 #define expect_check_count(                                            \
     function, parameter, check_function, check_data, count)            \
@@ -2896,7 +2901,7 @@ void expect_check_data_count(function,
                              parameter,
                              CheckParameterValueData check_function,
                              CMockaValueData check_data,
-                             size_t count);
+                             intmax_t count);
 #else
 #define expect_check_data_count(function,          \
                                 parameter,         \
@@ -2973,7 +2978,7 @@ void expect_in_set(#function, #parameter, intmax_t value_array[]);
 /**
  * @deprecated Use expect_int_in_set_count() or expect_uint_in_set_count()
  */
-void expect_in_set_count(#function, #parameter, uintmax_t value_array[], size_t count);
+void expect_in_set_count(#function, #parameter, uintmax_t value_array[], intmax_t count);
 #else
 #define expect_in_set_count(function, parameter, value_array, count)        \
     do {                                                                    \
@@ -3009,7 +3014,7 @@ void expect_in_set_count(#function, #parameter, uintmax_t value_array[], size_t 
  *
  * @see check_expected().
  */
-void expect_int_in_set_count(#function, #parameter, intmax_t value_array[], size_t count);
+void expect_int_in_set_count(#function, #parameter, intmax_t value_array[], intmax_t count);
 #else
 #define expect_int_in_set_count(function, parameter, value_array, count) \
     _expect_int_in_set(cmocka_tostring(function),                        \
@@ -3040,7 +3045,7 @@ void expect_int_in_set_count(#function, #parameter, intmax_t value_array[], size
  *
  * @see check_expected().
  */
-void expect_uint_in_set_count(#function, #parameter, uintmax_t value_array[], size_t count);
+void expect_uint_in_set_count(#function, #parameter, uintmax_t value_array[], intmax_t count);
 #else
 #define expect_uint_in_set_count(function, parameter, value_array, count) \
     _expect_uint_in_set(cmocka_tostring(function),                        \
@@ -3071,7 +3076,7 @@ void expect_not_in_set(#function, #parameter, uintmax_t value_array[]);
 /**
  * @deprecated Use expect_int_not_in_set_count() or expect_uint_not_in_set_count()
  */
-void expect_not_in_set_count(#function, #parameter, uintmax_t value_array[], size_t count);
+void expect_not_in_set_count(#function, #parameter, uintmax_t value_array[], intmax_t count);
 #else
 #define expect_not_in_set_count(function, parameter, value_array, count)   \
     do {                                                                   \
@@ -3131,7 +3136,7 @@ void expect_int_not_in_set(#function, #parameter, intmax_t value_array[]);
 void expect_int_not_in_set_count(#function,
                                  #parameter,
                                  intmax_t value_array[],
-                                 size_t count);
+                                 intmax_t count);
 #else
 #define expect_int_not_in_set_count(function, parameter, value_array, count) \
     _expect_int_not_in_set(cmocka_tostring(function),                        \
@@ -3186,7 +3191,7 @@ void expect_uint_not_in_set(#function, #parameter, uintmax_t value_array[]);
 void expect_uint_not_in_set_count(#function,
                                   #parameter,
                                   uintmax_t value_array[],
-                                  size_t count);
+                                  intmax_t count);
 #else
 #define expect_uint_not_in_set_count(function, parameter, value_array, count) \
     _expect_uint_not_in_set(cmocka_tostring(function),                        \
@@ -3242,7 +3247,7 @@ void expect_float_in_set(#function, #parameter, double value_array[], double eps
  *
  * @see check_expected_float().
  */
-void expect_float_in_set_count(#function, #parameter, double value_array[], double epsilon, size_t count);
+void expect_float_in_set_count(#function, #parameter, double value_array[], double epsilon, intmax_t count);
 #else
 #define expect_float_in_set_count(function, parameter, value_array, epsilon, count) \
     _expect_float_in_set(cmocka_tostring(function),                                 \
@@ -3299,7 +3304,7 @@ void expect_float_not_in_set(#function, #parameter, double value_array[], double
  *
  * @see check_expected_float().
  */
-void expect_float_not_in_set_count(#function, #parameter, double value_array[], double epsilon, size_t count);
+void expect_float_not_in_set_count(#function, #parameter, double value_array[], double epsilon, intmax_t count);
 #else
 #define expect_float_not_in_set_count(function, parameter, value_array, epsilon, count) \
     _expect_float_not_in_set(cmocka_tostring(function),                                 \
@@ -3332,7 +3337,7 @@ void expect_in_range(#function, #parameter, uintmax_t minimum, uintmax_t maximum
 /**
  * @deprecated Use expect_int_in_range_count()
  */
-void expect_in_range_count(#function, #parameter, uintmax_t minimum, uintmax_t maximum, size_t count);
+void expect_in_range_count(#function, #parameter, uintmax_t minimum, uintmax_t maximum, intmax_t count);
 #else
 #define expect_in_range_count(function, parameter, minimum, maximum, count) \
     do {                                                                    \
@@ -3397,10 +3402,10 @@ void expect_int_in_range(#function,
  * @see check_expected().
  */
 void expect_int_in_range_count(#function,
-#parameter,
+                               #parameter,
                                intmax_t minimum,
                                intmax_t maximum,
-                               size_t count);
+                               intmax_t count);
 #else
 #define expect_int_in_range_count(                   \
     function, parameter, minimum, maximum, count)    \
@@ -3462,10 +3467,10 @@ void expect_uint_in_range(#function,
  * @see check_expected().
  */
 void expect_uint_in_range_count(#function,
-#parameter,
+                                #parameter,
                                 uintmax_t minimum,
                                 uintmax_t maximum,
-                                size_t count);
+                                intmax_t count);
 #else
 #define expect_uint_in_range_count(                   \
     function, parameter, minimum, maximum, count)     \
@@ -3522,7 +3527,7 @@ void expect_not_in_range(#function, #parameter, uintmax_t minimum, uintmax_t max
  *
  * @see check_expected().
  */
-void expect_not_in_range_count(#function, #parameter, uintmax_t minimum, uintmax_t maximum, size_t count);
+void expect_not_in_range_count(#function, #parameter, uintmax_t minimum, uintmax_t maximum, intmax_t count);
 #else
 #define expect_not_in_range_count(function, parameter, minimum, maximum, \
                                   count) \
@@ -3581,7 +3586,7 @@ void expect_int_not_in_range_count(#function,
                                    #parameter,
                                    intmax_t minimum,
                                    intmax_t maximum,
-                                   size_t count);
+                                   intmax_t count);
 #else
 #define expect_int_not_in_range_count(                   \
     function, parameter, minimum, maximum, count)        \
@@ -3646,7 +3651,7 @@ void expect_uint_not_in_range_count(#function,
                                     #parameter,
                                     uintmax_t minimum,
                                     uintmax_t maximum,
-                                    size_t count);
+                                    intmax_t count);
 #else
 #define expect_uint_not_in_range_count(                   \
     function, parameter, minimum, maximum, count)         \
@@ -3707,7 +3712,7 @@ void expect_float_in_range(#function, #parameter, double minimum, double maximum
  *
  * @see check_expected_float()
  */
-void expect_float_in_range_count(#function, #parameter, double minimum, double maximum, double epsilon, size_t count);
+void expect_float_in_range_count(#function, #parameter, double minimum, double maximum, double epsilon, intmax_t count);
 #else
 #define expect_float_in_range_count(function, parameter, minimum, maximum, epsilon, count) \
     _expect_float_in_range(cmocka_tostring(function),           \
@@ -3768,7 +3773,7 @@ void expect_float_not_in_range(#function, #parameter, double minimum, double max
  *
  * @see check_expected().
  */
-void expect_float_not_in_range_count(#function, #parameter, double minimum, double maximum, double epsilon, size_t count);
+void expect_float_not_in_range_count(#function, #parameter, double minimum, double maximum, double epsilon, intmax_t count);
 #else
 #define expect_float_not_in_range_count(function, parameter, minimum, maximum, \
                                   epsilon, count) \
@@ -3800,7 +3805,7 @@ void expect_value(#function, #parameter, uintmax_t value);
 /**
  * @deprecated Use expect_int_value_count() or expect_uint_value_count()
  */
-void expect_value_count(#function, #parameter, uintmax_t value, size_t count);
+void expect_value_count(#function, #parameter, uintmax_t value, intmax_t count);
 #else
 #define expect_value_count(function, parameter, value, count)    \
     do {                                                         \
@@ -3856,9 +3861,9 @@ void expect_int_value(#function, #parameter, intmax_t value);
  * @see check_expected().
  */
 void expect_int_value_count(#function,
-#parameter,
+                            #parameter,
                             intmax_t value,
-                            size_t count);
+                            intmax_t count);
 #else
 #define expect_int_value_count(function, parameter, value, count) \
     _expect_int_value(cmocka_tostring(function),                  \
@@ -3910,9 +3915,9 @@ void expect_uint_value(#function, #parameter, uintmax_t value);
  * @see check_expected().
  */
 void expect_uint_value_count(#function,
-#parameter,
+                             #parameter,
                              uintmax_t value,
-                             size_t count);
+                             intmax_t count);
 #else
 #define expect_uint_value_count(function, parameter, value, count) \
     _expect_uint_value(cmocka_tostring(function),                  \
@@ -3965,7 +3970,7 @@ void expect_int_not_value(#function, #parameter, intmax_t value);
 void expect_int_not_value_count(#function,
                                 #parameter,
                                 intmax_t value,
-                                size_t count);
+                                intmax_t count);
 #else
 #define expect_int_not_value_count(function, parameter, value, count) \
     _expect_int_not_value(cmocka_tostring(function),                  \
@@ -4018,7 +4023,7 @@ void expect_uint_not_value(#function, #parameter, uintmax_t value);
 void expect_uint_not_value_count(#function,
                                  #parameter,
                                  uintmax_t value,
-                                 size_t count);
+                                 intmax_t count);
 #else
 #define expect_uint_not_value_count(function, parameter, value, count) \
     _expect_uint_not_value(cmocka_tostring(function),                  \
@@ -4048,7 +4053,7 @@ void expect_not_value(#function, #parameter, uintmax_t value);
 /**
  * @deprecated Use expect_int_not_value_count() or expect_uint_not_value_count()
  */
-void expect_not_value_count(#function, #parameter, uintmax_t value, size_t count);
+void expect_not_value_count(#function, #parameter, uintmax_t value, intmax_t count);
 #else
 #define expect_not_value_count(function, parameter, value, count)        \
     do {                                                                 \
@@ -4113,7 +4118,7 @@ void expect_float(#function, #parameter, double value, double epsilon);
  * @see expect_not_string()
  * @see expect_not_memory()
  */
-void expect_float_count(#function, #parameter, double value, double epsilon, size_t count);
+void expect_float_count(#function, #parameter, double value, double epsilon, intmax_t count);
 #else
 #define expect_float_count(function, parameter, value, epsilon, count) \
     _expect_float(cmocka_tostring(function), cmocka_tostring(parameter), __FILE__, __LINE__, \
@@ -4173,7 +4178,7 @@ void expect_not_float(#function, #parameter, double value, double epsilon);
  * @see expect_not_string()
  * @see expect_not_memory()
  */
-void expect_not_float_count(#function, #parameter, double value, double epsilon, size_t count);
+void expect_not_float_count(#function, #parameter, double value, double epsilon, intmax_t count);
 #else
 #define expect_not_float_count(function, parameter, value, epsilon, count) \
     _expect_not_float(cmocka_tostring(function),                           \
@@ -4239,7 +4244,7 @@ void expect_double_count(#function,
                          #parameter,
                          double value,
                          double epsilon,
-                         size_t count);
+                         intmax_t count);
 #else
 #define expect_double_count(function, parameter, value, epsilon, count) \
     _expect_double(cmocka_tostring(function),                           \
@@ -4305,7 +4310,7 @@ void expect_not_double_count(#function,
                              #parameter,
                              double value,
                              double epsilon,
-                             size_t count);
+                             intmax_t count);
 #else
 #define expect_not_double_count(function, parameter, value, epsilon, count) \
     _expect_not_double(cmocka_tostring(function),                           \
@@ -4357,7 +4362,7 @@ void expect_string(#function, #parameter, const char *string);
  *
  * @see check_expected().
  */
-void expect_string_count(#function, #parameter, const char *string, size_t count);
+void expect_string_count(#function, #parameter, const char *string, intmax_t count);
 #else
 #define expect_string_count(function, parameter, string, count) \
     _expect_string(cmocka_tostring(function), cmocka_tostring(parameter), __FILE__, __LINE__, \
@@ -4404,7 +4409,7 @@ void expect_not_string(#function, #parameter, const char *string);
  *
  * @see check_expected().
  */
-void expect_not_string_count(#function, #parameter, const char *string, size_t count);
+void expect_not_string_count(#function, #parameter, const char *string, intmax_t count);
 #else
 #define expect_not_string_count(function, parameter, string, count) \
     _expect_not_string(cmocka_tostring(function), cmocka_tostring(parameter), __FILE__, __LINE__, \
@@ -4454,7 +4459,7 @@ void expect_memory(#function, #parameter, void *memory, size_t size);
  *
  * @see check_expected().
  */
-void expect_memory_count(#function, #parameter, void *memory, size_t size, size_t count);
+void expect_memory_count(#function, #parameter, void *memory, size_t size, intmax_t count);
 #else
 #define expect_memory_count(function, parameter, memory, size, count) \
     _expect_memory(cmocka_tostring(function), cmocka_tostring(parameter), __FILE__, __LINE__, \
@@ -4505,7 +4510,7 @@ void expect_not_memory(#function, #parameter, void *memory, size_t size);
  *
  * @see check_expected().
  */
-void expect_not_memory_count(#function, #parameter, void *memory, size_t size, size_t count);
+void expect_not_memory_count(#function, #parameter, void *memory, size_t size, intmax_t count);
 #else
 #define expect_not_memory_count(function, parameter, memory, size, count) \
     _expect_not_memory(cmocka_tostring(function), cmocka_tostring(parameter), __FILE__, __LINE__, \
@@ -4566,7 +4571,7 @@ void expect_any_always(#function, #parameter);
  *
  * @see check_expected().
  */
-void expect_any_count(#function, #parameter, size_t count);
+void expect_any_count(#function, #parameter, intmax_t count);
 #else
 #define expect_any_count(function, parameter, count) \
     _expect_any(cmocka_tostring(function), cmocka_tostring(parameter), __FILE__, __LINE__, count)
@@ -5165,7 +5170,9 @@ void assert_double_not_equal(double a, double b, double epsilon);
  * @brief Assert that the two given strings are equal.
  *
  * The function prints an error message to standard error and terminates the
- * test by calling fail() if the strings are not equal.
+ * test by calling fail() if the strings are not equal.  NULL arguments are
+ * handled gracefully: two NULL pointers are considered equal, and a NULL
+ * pointer compared against a string fails the assertion.
  *
  * @param[in]  a  The string to check.
  *
@@ -5182,7 +5189,9 @@ void assert_string_equal(const char *a, const char *b);
  * @brief Assert that the two given strings are not equal.
  *
  * The function prints an error message to standard error and terminates the
- * test by calling fail() if the strings are equal.
+ * test by calling fail() if the strings are equal.  NULL arguments are
+ * handled gracefully: two NULL pointers are considered equal, and a NULL
+ * pointer compared against a string passes the assertion.
  *
  * @param[in]  a  The string to check.
  *
@@ -5279,9 +5288,9 @@ void assert_uint_in_range(uintmax_t value, uintmax_t minimum, uintmax_t maximum)
 #else
 #define assert_uint_in_range(value, minimum, maximum) \
     _assert_uint_in_range( \
-        cast_to_intmax_type(value), \
-        cast_to_intmax_type(minimum), \
-        cast_to_intmax_type(maximum), __FILE__, __LINE__)
+        cast_to_uintmax_type(value), \
+        cast_to_uintmax_type(minimum), \
+        cast_to_uintmax_type(maximum), __FILE__, __LINE__)
 #endif
 
 #ifdef DOXYGEN
@@ -5440,7 +5449,7 @@ void assert_float_in_range(double value, double minimum, double maximum, double 
 /**
  * @deprecated Use assert_int_in_set() or assert_uint_in_set()
  */
-void assert_in_set(uintmax_t value, uintmax_t values[], size_t count);
+void assert_in_set(uintmax_t value, uintmax_t values[], intmax_t count);
 #else
 #define assert_in_set(value, values, number_of_values)                        \
     do {                                                                      \
@@ -5464,7 +5473,7 @@ void assert_in_set(uintmax_t value, uintmax_t values[], size_t count);
  *
  * @param[in]  count  The size of the values array.
  */
-void assert_not_in_set(uintmax_t value, uintmax_t values[], size_t count);
+void assert_not_in_set(uintmax_t value, uintmax_t values[], intmax_t count);
 #else
 #define assert_not_in_set(value, values, number_of_values) \
     _assert_not_in_set(value, values, number_of_values, __FILE__, __LINE__)
@@ -5483,7 +5492,7 @@ void assert_not_in_set(uintmax_t value, uintmax_t values[], size_t count);
  *
  * @param[in]  count  The size of the values array.
  */
-void assert_int_in_set(intmax_t value, intmax_t values[], size_t count);
+void assert_int_in_set(intmax_t value, intmax_t values[], intmax_t count);
 #else
 #define assert_int_in_set(value, values, number_of_values) \
     if (number_of_values > 0) { \
@@ -5508,7 +5517,7 @@ void assert_int_in_set(intmax_t value, intmax_t values[], size_t count);
  *
  * @param[in]  count  The size of the values array.
  */
-void assert_int_not_in_set(intmax_t value, intmax_t values[], size_t count);
+void assert_int_not_in_set(intmax_t value, intmax_t values[], intmax_t count);
 #else
 #define assert_int_not_in_set(value, values, number_of_values) \
     if (number_of_values > 0) { \
@@ -5533,7 +5542,7 @@ void assert_int_not_in_set(intmax_t value, intmax_t values[], size_t count);
  *
  * @param[in]  count  The size of the values array.
  */
-void assert_uint_in_set(uintmax_t value, uintmax_t values[], size_t count);
+void assert_uint_in_set(uintmax_t value, uintmax_t values[], intmax_t count);
 #else
 #define assert_uint_in_set(value, values, number_of_values) \
     if (number_of_values > 0) { \
@@ -5558,7 +5567,7 @@ void assert_uint_in_set(uintmax_t value, uintmax_t values[], size_t count);
  *
  * @param[in]  count  The size of the values array.
  */
-void assert_uint_not_in_set(uintmax_t value, uintmax_t values[], size_t count);
+void assert_uint_not_in_set(uintmax_t value, uintmax_t values[], intmax_t count);
 #else
 #define assert_uint_not_in_set(value, values, number_of_values) \
     if (number_of_values > 0) { \
@@ -5585,7 +5594,7 @@ void assert_uint_not_in_set(uintmax_t value, uintmax_t values[], size_t count);
  *
  * @param[in]  epsilon  The epsilon used as margin for float comparison.
  */
-void assert_float_in_set(double value, double values[], size_t count, double epsilon);
+void assert_float_in_set(double value, double values[], intmax_t count, double epsilon);
 #else
 #define assert_float_in_set(value, values, number_of_values, epsilon) \
     if (number_of_values > 0) { \
@@ -5612,7 +5621,7 @@ void assert_float_in_set(double value, double values[], size_t count, double eps
  *
  * @param[in]  epsilon  The epsilon used as margin for float comparison.
  */
-void assert_float_not_in_set(double value, double values[], size_t count, double epsilon);
+void assert_float_not_in_set(double value, double values[], intmax_t count, double epsilon);
 #else
 #define assert_float_not_in_set(value, values, number_of_values, epsilon) \
     if (number_of_values > 0) { \
@@ -5845,8 +5854,10 @@ void stop(void);
  */
 void fail_msg(const char *msg, ...);
 #else
-#define fail_msg(msg, ...) do { \
-    cmocka_print_error("ERROR: " msg "\n", ##__VA_ARGS__); \
+#define fail_msg(...) do { \
+    cmocka_print_error("ERROR: "); \
+    cmocka_print_error(__VA_ARGS__); \
+    cmocka_print_error("\n"); \
     fail(); \
 } while (0)
 #endif
@@ -6163,7 +6174,7 @@ int cmocka_run_group_tests_name(const char *group_name,
  *
  * @code
  * #ifdef UNIT_TESTING
- * extern void* _test_malloc(const size_t size, const char* file, const int line);
+ * extern void* _test_malloc(const size_t size, const char* file, const size_t line);
  *
  * #define malloc(size) _test_malloc(size, __FILE__, __LINE__)
  * #endif
@@ -6247,7 +6258,8 @@ void test_free(void *ptr);
  *
  * Runtime assert macros like the standard C library's assert() should be
  * redefined in modules being tested to use cmocka's mock_assert() function.
- * Normally mock_assert() signals a test failure. If a function is called using
+ * The easiest way is to include <cmocka_assert.h> instead of <assert.h> in
+ * those modules and build them with UNIT_TESTING defined. Normally mock_assert() signals a test failure. If a function is called using
  * the expect_assert_failure() macro, any calls to mock_assert() within the
  * function will result in the execution of the test. If no calls to
  * mock_assert() occur during the function called via expect_assert_failure() a
@@ -6270,14 +6282,14 @@ void test_free(void *ptr);
  *
  * @param[in]  line  The line mock_assert() is called.
  *
+ * Include <cmocka_assert.h> in the tested module and build it with
+ * UNIT_TESTING defined:
+ *
  * @code
  * #ifdef UNIT_TESTING
- * extern void mock_assert(const int result, const char* const expression,
- *                         const char * const file, const int line);
- *
- * #undef assert
- * #define assert(expression) \
- *     mock_assert((int)(expression), #expression, __FILE__, __LINE__);
+ * #include <cmocka_assert.h>
+ * #else
+ * #include <assert.h>
  * #endif
  *
  * void increment_value(int * const value) {
@@ -6285,6 +6297,28 @@ void test_free(void *ptr);
  *     (*value) ++;
  * }
  * @endcode
+ *
+ * Legacy code (do not use anymore):
+ *
+ * Code that must also build against cmocka versions without
+ * <cmocka_assert.h> can declare mock_assert() itself:
+ *
+ * @code
+ * #ifdef UNIT_TESTING
+ * extern void mock_assert(const int result, const char* const expression,
+ *                         const char * const file, const int line);
+ *
+ * #undef assert
+ * #define assert(expression) \
+ *     mock_assert(((expression) ? 1 : 0), #expression, __FILE__, __LINE__)
+ * #endif
+ * @endcode
+ *
+ * @note The type of @p line must stay `int`. Projects redeclare mock_assert()
+ * with this exact signature in their own headers (see the snippet below).
+ * Changing it breaks their build, or, if they do not include this header,
+ * passes mismatched argument types across the ABI.
+ *
  *
  * @see assert(3)
  * @see expect_assert_failure
@@ -6493,7 +6527,7 @@ struct CMUnitTest {
  */
 typedef struct SourceLocation {
     const char* file;
-    int line;
+    size_t line;
 } SourceLocation;
 
 /**
@@ -6609,11 +6643,11 @@ enum cm_message_output {
  */
 void cm_print_error(const char* const format, ...);
 #else
-#define cm_print_error(format, ...)                           \
+#define cm_print_error(...)                                   \
     do {                                                      \
         CMOCKA_DEPRECATION_WARNING(                           \
             "cm_print_error: use cmocka_print_error instead") \
-        cmocka_print_error(format, ##__VA_ARGS__);            \
+        cmocka_print_error(__VA_ARGS__);                      \
     } while (0)
 #endif
 
@@ -6704,13 +6738,13 @@ CMOCKA_DLLEXTERN extern const char * global_last_failed_assert;
 /* Retrieves a value for the given function, as set by "will_return". */
 CMockaValueData _mock(const char *const function,
                       const char *const file,
-                      const int line,
+                      const size_t line,
                       const char *name);
 
 CMockaValueData _mock_parameter(const char *const function,
                       const char *name,
                       const char *const file,
-                      const int line,
+                      const size_t line,
                       const char *type);
 
 bool _has_mock(const char *const function);
@@ -6718,16 +6752,16 @@ bool _has_mock(const char *const function);
 void _expect_function_call(
     const char * const function_name,
     const char * const file,
-    const int line,
+    const size_t line,
     const int count);
 
 void _function_called(const char * const function, const char* const file,
-                          const int line);
+                          const size_t line);
 
 /* Old API function using uintmax_t */
 void _expect_check(
     const char* const function, const char* const parameter,
-    const char* const file, const int line,
+    const char* const file, const size_t line,
     const CheckParameterValue check_function,
     const uintmax_t check_data, CheckParameterEvent * const event,
     const int count) CMOCKA_DEPRECATED;
@@ -6735,7 +6769,7 @@ void _expect_check(
 /* New API function using CMockaValueData */
 void _expect_check_data(
     const char* const function, const char* const parameter,
-    const char* const file, const int line,
+    const char* const file, const size_t line,
     const CheckParameterValueData check_function,
     const CMockaValueData check_data, CheckParameterEventData * const event,
     const int count);
@@ -6746,14 +6780,14 @@ void _expect_int_in_set(const char *const function,
                         const size_t line,
                         const intmax_t values[],
                         const size_t number_of_values,
-                        const size_t count);
+                        const intmax_t count);
 void _expect_uint_in_set(const char *const function,
                          const char *const parameter,
                          const char *const file,
                          const size_t line,
                          const uintmax_t values[],
                          const size_t number_of_values,
-                         const size_t count);
+                         const intmax_t count);
 
 void _expect_float_in_set(const char *const function,
                           const char *const parameter,
@@ -6762,11 +6796,11 @@ void _expect_float_in_set(const char *const function,
                           const double values[],
                           const size_t number_of_values,
                           const double epsilon,
-                          const size_t count);
+                          const intmax_t count);
 
 void _expect_not_in_set(
     const char* const function, const char* const parameter,
-    const char* const file, const int line, const uintmax_t values[],
+    const char* const file, const size_t line, const uintmax_t values[],
     const size_t number_of_values, const int count);
 void _expect_int_not_in_set(const char *const function,
                             const char *const parameter,
@@ -6774,24 +6808,24 @@ void _expect_int_not_in_set(const char *const function,
                             const size_t line,
                             const intmax_t values[],
                             const size_t number_of_values,
-                            const size_t count);
+                            const intmax_t count);
 void _expect_uint_not_in_set(const char *const function,
                              const char *const parameter,
                              const char *const file,
                              const size_t line,
                              const uintmax_t values[],
                              const size_t number_of_values,
-                             const size_t count);
+                             const intmax_t count);
 
 void _expect_float_not_in_set(
     const char* const function, const char* const parameter,
     const char* const file, const size_t line, const double values[],
-    const size_t number_of_values, const double epsilon, const size_t count);
+    const size_t number_of_values, const double epsilon, const intmax_t count);
 
 void _expect_in_range(const char *const function,
                       const char *const parameter,
                       const char *const file,
-                      const int line,
+                      const size_t line,
                       const uintmax_t minimum,
                       const uintmax_t maximum,
                       const int count) CMOCKA_DEPRECATED;
@@ -6801,17 +6835,17 @@ void _expect_int_in_range(const char *const function,
                           const size_t line,
                           const intmax_t minimum,
                           const intmax_t maximum,
-                          const size_t count);
+                          const intmax_t count);
 void _expect_uint_in_range(const char *const function,
                            const char *const parameter,
                            const char *const file,
                            const size_t line,
                            const uintmax_t minimum,
                            const uintmax_t maximum,
-                           const size_t count);
+                           const intmax_t count);
 void _expect_not_in_range(
     const char* const function, const char* const parameter,
-    const char* const file, const int line,
+    const char* const file, const size_t line,
     const uintmax_t minimum,
     const uintmax_t maximum, const int count);
 void _expect_int_not_in_range(const char *const function,
@@ -6820,259 +6854,259 @@ void _expect_int_not_in_range(const char *const function,
                               const size_t line,
                               const intmax_t minimum,
                               const intmax_t maximum,
-                              const size_t count);
+                              const intmax_t count);
 void _expect_uint_not_in_range(const char *const function,
                                const char *const parameter,
                                const char *const file,
                                const size_t line,
                                const uintmax_t minimum,
                                const uintmax_t maximum,
-                               const size_t count);
+                               const intmax_t count);
 void _expect_float_in_range(
     const char* const function, const char* const parameter,
-    const char* const file, const int line,
+    const char* const file, const size_t line,
     const double minimum, const double maximum, const double epsilon,
     const int count);
 void _expect_float_not_in_range(
     const char* const function, const char* const parameter,
-    const char* const file, const int line,
+    const char* const file, const size_t line,
     const double minimum, const double maximum, const double epsilon,
     const int count);
 
 void _expect_value(
     const char* const function, const char* const parameter,
-    const char* const file, const int line, const uintmax_t value,
+    const char* const file, const size_t line, const uintmax_t value,
     const int count);
 void _expect_int_value(const char *const function,
                        const char *const parameter,
                        const char *const file,
                        const size_t line,
                        const intmax_t value,
-                       const size_t count);
+                       const intmax_t count);
 void _expect_uint_value(const char *const function,
                         const char *const parameter,
                         const char *const file,
                         const size_t line,
                         const uintmax_t value,
-                        const size_t count);
+                        const intmax_t count);
 void _expect_int_not_value(const char *const function,
                            const char *const parameter,
                            const char *const file,
                            const size_t line,
                            const intmax_t value,
-                           const size_t count);
+                           const intmax_t count);
 void _expect_uint_not_value(const char *const function,
                             const char *const parameter,
                             const char *const file,
                             const size_t line,
                             const uintmax_t value,
-                            const size_t count);
+                            const intmax_t count);
 void _expect_not_value(
     const char* const function, const char* const parameter,
-    const char* const file, const int line, const uintmax_t value,
+    const char* const file, const size_t line, const uintmax_t value,
     const int count);
 
 void _expect_float(
     const char* const function, const char* const parameter,
-    const char* const file, const int line, const double value,
+    const char* const file, const size_t line, const double value,
     const double epsilon, const int count);
 void _expect_not_float(
     const char* const function, const char* const parameter,
-    const char* const file, const int line, const double value,
+    const char* const file, const size_t line, const double value,
     const double epsilon, const int count);
 
 void _expect_double(const char *const function,
                     const char *const parameter,
                     const char *const file,
-                    const int line,
+                    const size_t line,
                     const double value,
                     const double epsilon,
                     const int count);
 void _expect_not_double(const char *const function,
                         const char *const parameter,
                         const char *const file,
-                        const int line,
+                        const size_t line,
                         const double value,
                         const double epsilon,
                         const int count);
 
 void _expect_string(
     const char* const function, const char* const parameter,
-    const char* const file, const int line, const char* string,
+    const char* const file, const size_t line, const char* string,
     const int count);
 void _expect_not_string(
     const char* const function, const char* const parameter,
-    const char* const file, const int line, const char* string,
+    const char* const file, const size_t line, const char* string,
     const int count);
 
 void _expect_memory(
     const char* const function, const char* const parameter,
-    const char* const file, const int line, const void* const memory,
+    const char* const file, const size_t line, const void* const memory,
     const size_t size, const int count);
 void _expect_not_memory(
     const char* const function, const char* const parameter,
-    const char* const file, const int line, const void* const memory,
+    const char* const file, const size_t line, const void* const memory,
     const size_t size, const int count);
 
 void _expect_any(
     const char* const function, const char* const parameter,
-    const char* const file, const int line, const int count);
+    const char* const file, const size_t line, const int count);
 
 void _check_expected(
     const char * const function_name, const char * const parameter_name,
-    const char* file, const int line, const CMockaValueData value);
+    const char* file, const size_t line, const CMockaValueData value);
 
 void _will_return(const char *const function_name,
                   const char *const file,
-                  const int line,
+                  const size_t line,
                   const char *name,
                   const CMockaValueData value,
                   const int count);
 void _will_set_parameter(const char *const function_name,
                   const char *name,
                   const char *const file,
-                  const int line,
+                  const size_t line,
                   const char *type,
                   const CMockaValueData value,
                   const int count);
 void _assert_true(const uintmax_t result,
                   const char* const expression,
-                  const char * const file, const int line);
+                  const char * const file, const size_t line);
 void _assert_false(const uintmax_t result,
                    const char * const expression,
-                   const char * const file, const int line);
+                   const char * const file, const size_t line);
 void _assert_return_code(const intmax_t result,
                          const int32_t error,
                          const char * const expression,
                          const char * const file,
-                         const int line);
+                         const size_t line);
 void _assert_float_equal(const float a, const float n,
 		const float epsilon, const char* const file,
-		const int line);
+		const size_t line);
 void _assert_float_not_equal(const float a, const float n,
 		const float epsilon, const char* const file,
-		const int line);
+		const size_t line);
 void _assert_double_equal(const double a, const double n,
 		const double epsilon, const char* const file,
-		const int line);
+		const size_t line);
 void _assert_double_not_equal(const double a, const double n,
 		const double epsilon, const char* const file,
-		const int line);
+		const size_t line);
 void _assert_int_equal(const intmax_t a,
                        const intmax_t b,
                        const char * const file,
-                       const int line);
+                       const size_t line);
 void _assert_int_not_equal(const intmax_t a,
                            const intmax_t b,
                            const char * const file,
-                           const int line);
+                           const size_t line);
 void _assert_uint_equal(const uintmax_t a,
                         const uintmax_t b,
                         const char * const file,
-                        const int line);
+                        const size_t line);
 void _assert_uint_not_equal(const uintmax_t a,
                             const uintmax_t b,
                             const char * const file,
-                            const int line);
+                            const size_t line);
 CMOCKA_NO_ACCESS_ATTRIBUTE
 void _assert_ptr_equal_msg(const void *a,
                            const void *b,
                            const char *const file,
-                           const int line,
+                           const size_t line,
                            const char *const msg);
 CMOCKA_NO_ACCESS_ATTRIBUTE
 void _assert_ptr_not_equal_msg(const void *a,
                                const void *b,
                                const char *const file,
-                               const int line,
+                               const size_t line,
                                const char *const msg);
 void _assert_string_equal(const char * const a, const char * const b,
-                          const char * const file, const int line);
+                          const char * const file, const size_t line);
 void _assert_string_not_equal(const char * const a, const char * const b,
-                              const char *file, const int line);
+                              const char *file, const size_t line);
 void _assert_memory_equal(const void * const a, const void * const b,
                           const size_t size, const char* const file,
-                          const int line);
+                          const size_t line);
 void _assert_memory_not_equal(const void * const a, const void * const b,
                               const size_t size, const char* const file,
-                              const int line);
+                              const size_t line);
 void _assert_int_in_range(const intmax_t value,
                           const intmax_t minimum,
                           const intmax_t maximum,
                           const char* const file,
-                          const int line);
+                          const size_t line);
 void _assert_int_not_in_range(const intmax_t value,
                               const intmax_t minimum,
                               const intmax_t maximum,
                               const char *const file,
-                              const int line);
+                              const size_t line);
 void _assert_uint_in_range(const uintmax_t value,
                            const uintmax_t minimum,
                            const uintmax_t maximum,
                            const char* const file,
-                           const int line);
+                           const size_t line);
 void _assert_uint_not_in_range(const uintmax_t value,
                            const uintmax_t minimum,
                            const uintmax_t maximum,
                            const char* const file,
-                           const int line);
+                           const size_t line);
 void _assert_float_in_range(const double value,
                             const double minimum,
                             const double maximum,
                             const double epsilon,
                             const char* const file,
-                            const int line);
+                            const size_t line);
 void _assert_float_not_in_range(const double value,
                                 const double minimum,
                                 const double maximum,
                                 const double epsilon,
                                 const char* const file,
-                                const int line);
+                                const size_t line);
 void _assert_not_in_set(
     const uintmax_t value, const uintmax_t values[],
-    const size_t number_of_values, const char* const file, const int line);
+    const size_t number_of_values, const char* const file, const size_t line);
 void _assert_int_in_set(const intmax_t value,
                         const intmax_t values[],
                         const size_t number_of_values,
                         const char *const file,
-                        const int line);
+                        const size_t line);
 void _assert_int_not_in_set(const intmax_t value,
                             const intmax_t values[],
                             const size_t number_of_values,
                             const char *const file,
-                            const int line);
+                            const size_t line);
 void _assert_uint_in_set(const uintmax_t value,
                          const uintmax_t values[],
                          const size_t number_of_values,
                          const char *const file,
-                         const int line);
+                         const size_t line);
 void _assert_uint_not_in_set(const uintmax_t value,
                              const uintmax_t values[],
                              const size_t number_of_values,
                              const char *const file,
-                             const int line);
+                             const size_t line);
 void _assert_float_in_set(const double value,
                           const double values[],
                           const size_t number_of_values,
                           const double epsilon,
                           const char *const file,
-                          const int line);
+                          const size_t line);
 void _assert_float_not_in_set(const double value,
                               const double values[],
                               const size_t number_of_values,
                               const double epsilon,
                               const char *const file,
-                              const int line);
+                              const size_t line);
 
-void* _test_malloc(const size_t size, const char* file, const int line);
-void* _test_realloc(void *ptr, const size_t size, const char* file, const int line);
+void* _test_malloc(const size_t size, const char* file, const size_t line);
+void* _test_realloc(void *ptr, const size_t size, const char* file, const size_t line);
 void* _test_calloc(const size_t number_of_elements, const size_t size,
-                   const char* file, const int line);
-void _test_free(void* const ptr, const char* file, const int line);
+                   const char* file, const size_t line);
+void _test_free(void* const ptr, const char* file, const size_t line);
 
-CMOCKA_NORETURN void _fail(const char * const file, const int line);
+CMOCKA_NORETURN void _fail(const char * const file, const size_t line);
 
-CMOCKA_NORETURN void _skip(const char * const file, const int line);
+CMOCKA_NORETURN void _skip(const char * const file, const size_t line);
 
 CMOCKA_NORETURN void _stop(void);
 

@@ -26,7 +26,10 @@ Revision History:
 #include "ast/pattern/pattern_inference.h"
 #include "ast/macros/quasi_macros.h"
 #include "ast/occurs.h"
+#include "ast/arith_decl_plugin.h"
 #include "ast/bv_decl_plugin.h"
+#include "ast/seq_decl_plugin.h"
+#include "ast/simplifiers/seq_regular_simplifier.h"
 #include "solver/assertions/asserted_formulas.h"
 
 
@@ -65,7 +68,12 @@ asserted_formulas::asserted_formulas(ast_manager & m, smt_params & sp, params_re
     m_flatten_clauses(*this),
     m_lazy_scopes(0) {
 
-    m_macro_finder = alloc(macro_finder, m, m_macro_manager);
+    m_macro_finder = alloc(macro_finder, m, m_macro_manager);    
+    if (seq_util(m).has_seq()) {
+        register_simplifier([](ast_manager& m, params_ref const& p, dependent_expr_state& state) {
+            return alloc(seq_regular_simplifier, m, p, state, true);
+        });
+    }
 
     m_elim_and = true;
     set_eliminate_and(false);
@@ -123,11 +131,13 @@ void asserted_formulas::push_assertion(expr * e, proof * pr, vector<justified_ex
 
 void asserted_formulas::updt_params(params_ref const& p) {
     m_params.append(p);
+    m_reduce_pending = true;
 }
 
 void asserted_formulas::set_eliminate_and(bool flag) {
     if (flag == m_elim_and) return;
     m_elim_and = flag;
+    m_reduce_pending = true;
     if (m_smt_params.m_pull_cheap_ite) m_params.set_bool("pull_cheap_ite", true);
     m_params.set_bool("elim_and", flag);
     m_params.set_bool("arith_ineq_lhs", true);
@@ -138,8 +148,7 @@ void asserted_formulas::set_eliminate_and(bool flag) {
     m_params.set_bool("expand_select_store", true);
     //m_params.set_bool("expand_nested_stores", true);
     m_params.set_bool("bv_sort_ac", true);
-    // seq theory solver keeps terms in normal form and has to interact with side-effect of rewriting
-    m_params.set_bool("coalesce_chars", m_smt_params.m_string_solver != symbol("seq"));
+    m_params.set_bool("coalesce_chars", true);
     m_params.set_bool("som", true);
     if (m_smt_params.m_arith_mode == arith_solver_id::AS_OLD_ARITH)
         m_params.set_bool("flat", true);
@@ -175,8 +184,13 @@ void asserted_formulas::assert_expr(expr * e, proof * _in_pr) {
     }
 
     m_has_quantifiers |= ::has_quantifiers(e_ref);
+    if (!m_simplifier_factories.empty()) {
+        m_simplifier_inputs.push_back(justified_expr(m, e_ref, in_pr));
+        m_simplifier_pending = true;
+    }
 
     push_assertion(r, pr, m_formulas);
+    m_reduce_pending = true;
     TRACE(asserted_formulas_bug, tout << "after assert_expr\n"; display(tout););
 }
 
@@ -237,6 +251,9 @@ void asserted_formulas::pop_scope(unsigned num_scopes) {
     m_scoped_substitution.pop(num_scopes);
     m_formulas.shrink(s.m_formulas_lim);
     m_qhead    = s.m_formulas_lim;
+    m_simplifier_pending = false;
+    m_simplifier_inputs.reset();
+    m_simplifier_complete = true;
     m_scopes.shrink(new_lvl);
     flush_cache();
     TRACE(asserted_formulas_scopes, tout << "after pop " << num_scopes << "\n";);
@@ -250,6 +267,10 @@ void asserted_formulas::reset() {
     m_bv_sharing.reset();
     m_rewriter.reset();
     m_inconsistent = false;
+    m_simplifier_pending = false;
+    m_simplifier_inputs.reset();
+    m_simplifier_complete = true;
+    m_simplifier_statistics.reset();
 }
 
 void asserted_formulas::finalize() {
@@ -264,12 +285,45 @@ bool asserted_formulas::check_well_sorted() const {
     return true;
 }
 
+bool asserted_formulas::simplify() {
+    bool changed = false;
+    if (m_simplifier_complete && !m_simplifier_inputs.empty()) {
+        base_dependent_expr_state state(m);
+        for (auto const& input : m_simplifier_inputs)
+            state.add(dependent_expr(m, input.fml(), input.pr(), nullptr));
+        state.reset_updated();
+        for (auto const& factory : m_simplifier_factories) {
+            if (canceled() || state.inconsistent())
+                break;
+            scoped_ptr<dependent_expr_simplifier> simp = factory(m, m_params, state);
+            simp->reduce();
+            simp->collect_statistics(m_simplifier_statistics);
+        }
+        changed = state.qtail() != m_simplifier_inputs.size();
+        for (unsigned i = 0; !changed && i < state.qtail(); ++i)
+            changed = state[i].fml() != m_simplifier_inputs[i].fml() ||
+                state[i].pr() != m_simplifier_inputs[i].pr();
+        if (changed) {
+            vector<justified_expr> result;
+            for (unsigned i = 0; i < state.qtail(); ++i)
+                push_assertion(state[i].fml(), state[i].pr(), result);
+            swap_asserted_formulas(result);
+        }
+    }
+    m_simplifier_pending = false;
+    m_simplifier_inputs.reset();
+    m_simplifier_complete = false;
+    return changed ? invoke(m_reduce_asserted_formulas) : !canceled();
+}
+
 void asserted_formulas::reduce() {
     if (inconsistent())
         return;
     if (canceled())
         return;
     if (m_qhead == m_formulas.size())
+        return;
+    if (m_simplifier_pending && !simplify())
         return;
     if (!m_has_quantifiers && !m_smt_params.m_preprocess)
         return;
@@ -366,6 +420,7 @@ void asserted_formulas::display_ll(std::ostream & out, ast_mark & pp_visited) co
 }
 
 void asserted_formulas::collect_statistics(statistics & st) const {
+    st.copy(m_simplifier_statistics);
 }
 
 
@@ -385,28 +440,63 @@ void asserted_formulas::find_macros_core() {
 }
 
 /**
-   \brief rewrite (a or (b & c)) to (a or b), (a or c) if the reference count of (b & c) is 1.
-   This avoids the literal for (b & c)
+   \brief rewrite (a or (b & c)) to (a or b), (a or c) if the conjunction (b & c)
+   occurs as a disjunct of a single top-level clause and nowhere else.
+   This avoids the literal for (b & c).
+
+   A conjunction that is a disjunct of several clauses is left alone: distributing
+   it would copy its conjuncts into every clause. Without the check,
+   (or (and a1 .. an) (and b1 .. bm)) is first rewritten to the m clauses
+   (or (and a1 .. an) (not bj)), and a second round would then distribute
+   (and a1 .. an) into each of them, producing n*m clauses.
+
+   The occurrence count only sees the clauses that are pending in the current
+   round. The conjunction e = (not d), d = (or b1 .. bn), can also be shared with
+   a formula asserted in an earlier round, which the context has internalized,
+   or occur elsewhere, as in (or d x) after splitting (ite d x y). Then d has,
+   or gets, a literal, and distributing e would copy the conjuncts next to it,
+   once per assertion in incremental use. This sharing shows in the reference
+   count of d: it is 1 when the negation e is its only parent. The reference
+   count of e is not used; it is also raised by the rewriter caches and by the
+   assertion that the caller keeps alive.
 */
 void asserted_formulas::flatten_clauses() {
     if (m.proofs_enabled()) return;
     bool change = true;
     vector<justified_expr> new_fmls;
     auto mk_not = [this](expr* e) { return m.is_not(e, e) ? e : m.mk_not(e); };
-    auto is_literal = [this](expr *e) { m.is_not(e, e); return !is_app(e) || to_app(e)->get_num_args() == 0; };
+    auto is_conjunction = [this](expr* e) { return m.is_not(e, e) && m.is_or(e); };
     expr *a = nullptr, *b = nullptr, *c = nullptr;
+    obj_map<expr, unsigned> occurrences;
     while (change) {
         change = false;        
         new_fmls.reset();
+        occurrences.reset();
         unsigned sz = m_formulas.size();
+        for (unsigned i = m_qhead; i < sz; ++i) {
+            expr* f = m_formulas.get(i).fml();
+            if (!m.is_or(f, a, b))
+                continue;
+            if (is_conjunction(a))
+                occurrences.insert_if_not_there(a, 0)++;
+            if (is_conjunction(b))
+                occurrences.insert_if_not_there(b, 0)++;
+        }
+        auto can_distribute = [&](expr* e) {
+            unsigned n = 0;
+            expr* d = nullptr;
+            return occurrences.find(e, n) && n == 1 && m.is_not(e, d) && d->get_ref_count() == 1;
+        };
         for (unsigned i = m_qhead; i < sz; ++i) {
             auto const& j = m_formulas.get(i);
             expr* f = j.fml();
             bool decomposed = false;
-            if (m.is_or(f, a, b) && m.is_not(b, b) && m.is_or(b) && (b->get_ref_count() == 1 || is_literal(a))) {
+            if (m.is_or(f, a, b) && can_distribute(b)) {
+                m.is_not(b, b);
                 decomposed = true;
             }
-            else if (m.is_or(f, b, a) && m.is_not(b, b) && m.is_or(b) && (b->get_ref_count() == 1 || is_literal(a))) {
+            else if (m.is_or(f, b, a) && can_distribute(b)) {
+                m.is_not(b, b);
                 decomposed = true;
             }            
             if (decomposed) {
@@ -507,6 +597,7 @@ void asserted_formulas::simplify_fmls::operator()() {
         }
         else {
             af.push_assertion(result, result_pr, new_fmls);
+            af.m_reduce_pending = true;
         }
         if (af.canceled())
             return;
@@ -535,6 +626,9 @@ void asserted_formulas::commit(unsigned new_qhead) {
         update_substitution(j.fml(), j.pr());
     }
     m_qhead = new_qhead;
+    m_simplifier_inputs.reset();
+    m_simplifier_pending = false;
+    m_simplifier_complete = m_qhead == m_formulas.size();
 }
 
 void asserted_formulas::propagate_values() {
@@ -586,6 +680,8 @@ unsigned asserted_formulas::propagate_values(unsigned i) {
         new_pr = m.mk_modus_ponens(pr, new_pr);
     }
     justified_expr j(m, new_n, new_pr);
+    if (n != new_n)
+        m_reduce_pending = true;
     m_formulas[i] = j;
     if (m.is_false(j.fml())) {
         m_inconsistent = true;

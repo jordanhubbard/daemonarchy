@@ -1,6 +1,6 @@
 load("//build/rules:pkg.bzl", "upstream_build")
 
-# pyyaml 6.0.3 for Python 3.12, unpacked in src/ (SOURCE.json), installed with the pip that ships in python312 (ensurepip's bundled wheel, offline,
+# pyyaml 6.0.5 for Python 3.12, unpacked in src/ (SOURCE.json), installed with the pip that ships in python312 (ensurepip's bundled wheel, offline,
 # --no-build-isolation) against the in-tree python312 and the Python packages it depends on, into /usr/lib/python3.12/site-packages.
 # Replaces the port devel/py-pyyaml for the in-tree Python 3.12.
 upstream_build(
@@ -39,5 +39,5 @@ find "$OUT" -name '__pycache__' -prune -exec rm -rf {} + 2>/dev/null || true
     srcs = glob(["src/**"]),
     stratum = "app",
     visibility = ["//visibility:public"],
-    version = "6.0.3",
+    version = "6.0.5",
 )

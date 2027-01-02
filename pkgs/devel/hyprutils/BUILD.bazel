@@ -1,4 +1,4 @@
-# hyprutils 0.14.2 (cmake), FreeBSD patch applied (no ASan in the tests). Replaces the port devel/hyprutils; the /usr/local rewrite of Path.cpp the port did is not needed.
+# hyprutils 0.14.5 (cmake), FreeBSD patch applied (no ASan in the tests). Replaces the port devel/hyprutils; the /usr/local rewrite of Path.cpp the port did is not needed.
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -26,6 +26,6 @@ rm -rf "$TMPDIR"
     pname = "hyprutils",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
-    version = "0.14.2",
+    version = "0.14.5",
     deps = ["//pkgs/x11/pixman"],
 )

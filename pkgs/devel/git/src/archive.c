@@ -86,11 +86,12 @@ static void *object_file_to_archive(const struct archiver_args *args,
 				    const char *path,
 				    const struct object_id *oid,
 				    unsigned int mode,
+				    bool export_subst,
 				    enum object_type *type,
 				    size_t *sizep)
 {
 	void *buffer;
-	const struct commit *commit = args->convert ? args->commit : NULL;
+	const struct commit *commit = export_subst ? args->commit : NULL;
 	struct checkout_metadata meta;
 
 	init_checkout_metadata(&meta, args->refname,
@@ -161,8 +162,8 @@ static int write_archive_entry(const struct object_id *oid, const char *base,
 	size_t size;
 	void *buffer;
 	enum object_type type;
+	bool export_subst = 0;
 
-	args->convert = 0;
 	strbuf_reset(&path);
 	strbuf_grow(&path, PATH_MAX);
 	strbuf_add(&path, args->base, args->baselen);
@@ -177,7 +178,7 @@ static int write_archive_entry(const struct object_id *oid, const char *base,
 		check = get_archive_attrs(args->repo->index, path_without_prefix);
 		if (check_attr_export_ignore(check))
 			return 0;
-		args->convert = check_attr_export_subst(check);
+		export_subst = check_attr_export_subst(check);
 	}
 
 	if (args->prefix) {
@@ -214,12 +215,13 @@ static int write_archive_entry(const struct object_id *oid, const char *base,
 	}
 
 	/* Stream it? */
-	if (S_ISREG(mode) && !args->convert &&
+	if (S_ISREG(mode) && !export_subst &&
 	    odb_read_object_info(args->repo->objects, oid, &size) == OBJ_BLOB &&
 	    size > repo_settings_get_big_file_threshold(the_repository))
 		return write_entry(args, oid, path.buf, path.len, mode, NULL, size);
 
-	buffer = object_file_to_archive(args, path.buf, oid, mode, &type, &size);
+	buffer = object_file_to_archive(args, path.buf, oid, mode, export_subst,
+					&type, &size);
 	if (!buffer)
 		return error(_("cannot read '%s'"), oid_to_hex(oid));
 	err = write_entry(args, oid, path.buf, path.len, mode, buffer, size);
@@ -351,6 +353,8 @@ int write_archive_entries(struct archiver_args *args,
 		put_be64(fake_oid.hash, i + 1);
 
 		if (!info->content) {
+			args->base = info->base ? info->base : "";
+			args->baselen = strlen(args->base);
 			strbuf_reset(&path_in_archive);
 			if (info->base)
 				strbuf_addstr(&path_in_archive, info->base);
@@ -365,6 +369,8 @@ int write_archive_entries(struct archiver_args *args,
 						  canon_mode(info->stat.st_mode),
 						  content.buf, content.len);
 		} else {
+			args->base = NULL;
+			args->baselen = 0;
 			err = write_entry(args, &fake_oid,
 					  path, strlen(path),
 					  canon_mode(info->stat.st_mode),
@@ -582,11 +588,8 @@ static int add_file_cb(const struct option *opt, const char *arg, int unset)
 
 	if (!strcmp(opt->long_name, "add-file")) {
 		path = prefix_filename(args->prefix, arg);
-		if (stat(path, &info->stat))
-			die(_("File not found: %s"), path);
-		if (!S_ISREG(info->stat.st_mode))
-			die(_("Not a regular file: %s"), path);
-		info->content = NULL; /* read the file later */
+		memset(&info->stat, 0, sizeof(info->stat));
+		info->content = NULL; /* stat and read the file later */
 	} else if (!strcmp(opt->long_name, "add-virtual-file")) {
 		struct strbuf buf = STRBUF_INIT;
 		const char *p = arg;
@@ -642,6 +645,7 @@ static int parse_archive_args(int argc, const char **argv,
 	const char *mtime_option = NULL;
 	int compression_level = -1;
 	int verbose = 0;
+	struct string_list_item *item;
 	int i;
 	int list = 0;
 	int worktree_attributes = 0;
@@ -702,8 +706,20 @@ static int parse_archive_args(int argc, const char **argv,
 		die(_("the option '%s' requires '%s'"), "--exec", "--remote");
 	if (output)
 		die(_("Unexpected option --output"));
-	if (is_remote && args->extra_files.nr)
-		die(_("options '%s' and '%s' cannot be used together"), "--add-file", "--remote");
+	for_each_string_list_item(item, &args->extra_files) {
+		const char *path = item->string;
+		struct extra_file_info *info = item->util;
+
+		if (info->content)
+			continue;
+		if (is_remote)
+			die(_("options '%s' and '%s' cannot be used together"),
+			    "--add-file", "--remote");
+		if (stat(path, &info->stat))
+			die(_("File not found: %s"), path);
+		if (!S_ISREG(info->stat.st_mode))
+			die(_("Not a regular file: %s"), path);
+	}
 
 	if (!base)
 		base = "";

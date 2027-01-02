@@ -1,12 +1,13 @@
-This is gcrypt.info, produced by makeinfo version 6.8 from gcrypt.texi.
+This is gcrypt.info, produced by makeinfo version 7.1.1 from
+gcrypt.texi.
 
-This manual is for Libgcrypt version 1.12.4 and was last updated 25
-August 2026.  Libgcrypt is GNU's library of cryptographic building
+This manual is for Libgcrypt version 1.12.5 and was last updated 7
+December 2026.  Libgcrypt is GNU's library of cryptographic building
 blocks.
 
-Copyright (C) 2000, 2002, 2003, 2004, 2006, 2007, 2008, 2009, 2011, 2012
+Copyright © 2000, 2002, 2003, 2004, 2006, 2007, 2008, 2009, 2011, 2012
 Free Software Foundation, Inc.
-Copyright (C) 2012, 2013, 2016, 2017 g10 Code GmbH
+Copyright © 2012, 2013, 2016, 2017 g10 Code GmbH
 
      Permission is granted to copy, distribute and/or modify this
      document under the terms of the GNU General Public License as
@@ -21,118 +22,118 @@ END-INFO-DIR-ENTRY
 
 
 Indirect:
-gcrypt.info-1: 861
-gcrypt.info-2: 315194
+gcrypt.info-1: 862
+gcrypt.info-2: 301018
 
 Tag Table:
 (Indirect)
-Node: Top861
+Node: Top862
 Node: Introduction3413
 Node: Getting Started3785
 Node: Features4665
 Node: Overview5450
 Node: Preparation6073
 Node: Header7058
-Node: Building sources8129
-Node: Building sources using Automake10057
-Node: Initializing the library11447
-Ref: sample-use-suspend-secmem14839
-Ref: sample-use-resume-secmem15683
-Node: Multi-Threading16586
-Ref: Multi-Threading-Footnote-117765
-Node: Enabling FIPS mode18174
-Ref: enabling fips mode18357
-Node: Disabling FIPS mode19626
-Ref: disabling fips mode19813
-Node: Hardware features20264
-Ref: hardware features20432
-Ref: Hardware features-Footnote-122051
-Node: Generalities22209
-Node: Controlling the library22468
-Node: Error Handling46235
-Node: Error Values48773
-Node: Error Sources53713
-Node: Error Codes55981
-Node: Error Strings59456
-Node: Handler Functions60640
-Node: Progress handler61199
-Node: Allocation handler63348
-Node: Error handler64894
-Node: Logging handler66460
-Node: Symmetric cryptography67528
-Node: Available ciphers68269
-Node: Available cipher modes71722
-Node: Working with cipher handles77857
-Node: General cipher functions91739
-Node: Public Key cryptography95258
-Node: Available algorithms96097
-Node: Used S-expressions96397
-Node: RSA key parameters97563
-Node: DSA key parameters98841
-Node: ECC key parameters99496
-Ref: ecc_keyparam99647
-Node: Cryptographic Functions103684
-Node: Dedicated ECC Functions118045
-Node: General public-key related Functions119192
-Node: Hashing134225
-Node: Available hash algorithms134958
-Node: Working with hash algorithms142005
-Node: Message Authentication Codes156515
-Node: Available MAC algorithms157183
-Node: Working with MAC algorithms164552
-Node: Key Derivation170544
-Node: Random Numbers172943
-Node: Quality of random numbers173226
-Node: Retrieving random numbers173912
-Node: S-expressions175401
-Node: Data types for S-expressions176043
-Node: Working with S-expressions176369
-Node: MPI library191502
-Node: Data types192524
-Node: Basic functions192833
-Node: MPI formats195854
-Node: Calculations199460
-Node: Comparisons201844
-Node: Bit manipulations202851
-Node: EC functions204173
-Ref: gcry_mpi_ec_new207127
-Node: Miscellaneous212696
-Node: Prime numbers216842
-Node: Generation217112
-Node: Checking218403
-Node: Utilities218813
-Node: Memory allocation219185
-Node: Context management220551
-Ref: gcry_ctx_release220990
-Node: Buffer description221151
-Node: Config reporting221939
-Node: Tools222902
-Node: hmac256223069
-Node: Configuration224074
-Node: Architecture227290
-Ref: fig:subsystems228816
-Ref: Architecture-Footnote-1229904
-Ref: Architecture-Footnote-2229966
-Node: Public-Key Subsystem Architecture230050
-Node: Symmetric Encryption Subsystem Architecture232334
-Node: Hashing and MACing Subsystem Architecture233931
-Node: Multi-Precision-Integer Subsystem Architecture236005
-Node: Prime-Number-Generator Subsystem Architecture237443
-Ref: Prime-Number-Generator Subsystem Architecture-Footnote-1239370
-Node: Random-Number Subsystem Architecture239660
-Node: CSPRNG Description242851
-Ref: CSPRNG Description-Footnote-1244406
-Node: DRBG Description244529
-Node: Self-Tests246210
-Node: FIPS Mode258027
-Ref: fig:fips-fsm262211
-Ref: tbl:fips-states262315
-Ref: tbl:fips-state-transitions263564
-Node: Library Copying267175
-Node: Copying295190
-Node: Figures and Tables315194
-Node: Concept Index315619
-Node: Function and Data Index328339
+Node: Building sources8165
+Node: Building sources using Automake10141
+Node: Initializing the library11563
+Ref: sample-use-suspend-secmem14963
+Ref: sample-use-resume-secmem15807
+Node: Multi-Threading16710
+Ref: Multi-Threading-Footnote-117915
+Node: Enabling FIPS mode18328
+Ref: enabling fips mode18511
+Node: Disabling FIPS mode19816
+Ref: disabling fips mode20003
+Node: Hardware features20464
+Ref: hardware features20632
+Ref: Hardware features-Footnote-122537
+Node: Generalities22695
+Node: Controlling the library22954
+Node: Error Handling47109
+Node: Error Values49659
+Node: Error Sources54739
+Node: Error Codes57123
+Node: Error Strings60706
+Node: Handler Functions61898
+Node: Progress handler62457
+Node: Allocation handler64658
+Node: Error handler66220
+Node: Logging handler67798
+Node: Symmetric cryptography68874
+Node: Available ciphers69615
+Node: Available cipher modes73216
+Node: Working with cipher handles79531
+Node: General cipher functions93621
+Node: Public Key cryptography97200
+Node: Available algorithms98039
+Node: Used S-expressions98339
+Node: RSA key parameters99521
+Node: DSA key parameters100803
+Node: ECC key parameters101458
+Ref: ecc_keyparam101609
+Node: Cryptographic Functions106046
+Node: Dedicated ECC Functions120614
+Node: General public-key related Functions121773
+Node: Hashing137010
+Node: Available hash algorithms137743
+Node: Working with hash algorithms144966
+Node: Message Authentication Codes159648
+Node: Available MAC algorithms160316
+Node: Working with MAC algorithms167917
+Node: Key Derivation173957
+Node: Random Numbers176388
+Node: Quality of random numbers176671
+Node: Retrieving random numbers177381
+Node: S-expressions178874
+Node: Data types for S-expressions179520
+Node: Working with S-expressions179850
+Node: MPI library195279
+Node: Data types196301
+Node: Basic functions196610
+Node: MPI formats199671
+Node: Calculations203341
+Node: Comparisons205729
+Node: Bit manipulations206740
+Node: EC functions208062
+Ref: gcry_mpi_ec_new211068
+Node: Miscellaneous216753
+Node: Prime numbers221011
+Node: Generation221281
+Node: Checking222584
+Node: Utilities222998
+Node: Memory allocation223370
+Node: Context management224760
+Ref: gcry_ctx_release225199
+Node: Buffer description225364
+Node: Config reporting226172
+Node: Tools227163
+Node: hmac256227330
+Node: Configuration228355
+Node: Architecture231647
+Ref: fig:subsystems233197
+Ref: Architecture-Footnote-1234284
+Ref: Architecture-Footnote-2234346
+Node: Public-Key Subsystem Architecture234430
+Node: Symmetric Encryption Subsystem Architecture236746
+Node: Hashing and MACing Subsystem Architecture238375
+Node: Multi-Precision-Integer Subsystem Architecture240489
+Node: Prime-Number-Generator Subsystem Architecture241937
+Ref: Prime-Number-Generator Subsystem Architecture-Footnote-1243884
+Node: Random-Number Subsystem Architecture244174
+Node: CSPRNG Description247447
+Ref: CSPRNG Description-Footnote-1249010
+Node: DRBG Description249133
+Node: Self-Tests250838
+Node: FIPS Mode262827
+Ref: fig:fips-fsm267073
+Ref: tbl:fips-states267176
+Ref: tbl:fips-state-transitions268428
+Node: Library Copying272138
+Node: Copying301018
+Node: Figures and Tables320176
+Node: Concept Index320601
+Node: Function and Data Index333321
 
 End Tag Table
 

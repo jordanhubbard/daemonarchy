@@ -62,7 +62,7 @@ static const uint8_t quantizer_to_qindex[] = {
 /** get qp value with the given qindex */
 static uint32_t get_qp(const int16_t qindex) {
     if (qindex > 255) {
-        SCOPED_TRACE("qindex is larger than 255!\n");
+        ADD_FAILURE() << "qindex is larger than 255!\n";
         return 63;
     }
 
@@ -84,6 +84,12 @@ static uint32_t get_qp(const int16_t qindex) {
 static const std::vector<EncTestSetting> default_enc_settings = {
     // test intra period length
     {"IntraPeriodTest1", {{"IntraPeriod", "3"}}, default_test_vectors},
+
+    // test fine-grained ROI map block size
+    {"RoiMapBlockSizeTest", {{"RoiMapBlockSize", "16"}}, dummy_test_vectors},
+
+    // test high tier signaling at a level that supports it
+    {"TierTest1", {{"Tier", "1"}, {"Level", "4.0"}}, dummy_test_vectors},
 
     // test different qp
     {"QpTest1",
@@ -143,6 +149,12 @@ class CodingOptionTest : public SvtAv1E2ETestFramework {
         EXPECT_EQ(config->profile, stream_info->profile)
             << "config profile: " << config->profile << "got "
             << stream_info->profile;
+
+        if (config->level >= 40) {
+            EXPECT_EQ(config->tier, stream_info->tier)
+                << "config tier: " << config->tier << " got "
+                << stream_info->tier;
+        }
 
         // Verify bit depth
         EXPECT_EQ(config->encoder_bit_depth, stream_info->bit_depth)

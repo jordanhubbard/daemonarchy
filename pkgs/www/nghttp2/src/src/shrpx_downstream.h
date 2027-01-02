@@ -62,6 +62,8 @@ struct BlockedLink;
 struct DownstreamAddrGroup;
 struct DownstreamAddr;
 
+inline constexpr auto SHRPX_BUFFERED_FIELD_OVERHEAD = 32UZ;
+
 class FieldStore {
 public:
   FieldStore(BlockAllocator &balloc, size_t headers_initial_capacity)
@@ -80,6 +82,8 @@ public:
 
   size_t num_fields() const { return headers_.size() + trailers_.size(); }
 
+  size_t num_buffered_fields() const { return num_buffered_fields_; }
+
   // Returns pointer to the header field with the name |name|.  If
   // multiple header have |name| as name, return last occurrence from
   // the beginning.  If no such header is found, returns nullptr.
@@ -89,8 +93,26 @@ public:
   // such header is found, returns nullptr.
   const HeaderRefs::value_type *header(std::string_view name) const;
 
+  // Returns Host header field only if it appears just once.
+  // Otherwise return an error.
+  std::expected<const HeaderRefs::value_type *, Error>
+  verify_single_host() const;
+
+  // Returns Host header field only if it appears just once, or
+  // nullptr if it does not exist.  Otherwise return an error.
+  std::expected<const HeaderRefs::value_type *, Error>
+  verify_single_host_or_none() const;
+
   void add_header_token(std::string_view name, std::string_view value,
                         bool no_index, int32_t token);
+
+  std::expected<void, Error> verify_request_add_field_limit(size_t n);
+
+  std::expected<void, Error> verify_request_append_field_limit(size_t n);
+
+  std::expected<void, Error> verify_response_add_field_limit(size_t n);
+
+  std::expected<void, Error> verify_response_append_field_limit(size_t n);
 
   // Adds header field name |name|.  First, the copy of header field
   // name pointed by name.c_str() of length name.size() is made, and
@@ -138,6 +160,8 @@ private:
   // This could also be increased by add_extra_buffer_size() to take
   // into account for request URI in case of HTTP/1.x request.
   size_t buffer_size_{};
+  // The number of the buffered fields.
+  size_t num_buffered_fields_{};
   bool header_key_prev_{};
   bool trailer_key_prev_{};
 };
@@ -229,41 +253,7 @@ struct Response {
     unconsumed_body_length -= len;
   }
 
-  // returns true if a resource denoted by scheme, authority, and path
-  // has already been pushed.
-  bool is_resource_pushed(std::string_view scheme, std::string_view authority,
-                          std::string_view path) const {
-    if (!pushed_resources) {
-      return false;
-    }
-    return std::ranges::find(*pushed_resources,
-                             std::make_tuple(scheme, authority, path)) !=
-           std::ranges::end(*pushed_resources);
-  }
-
-  // remember that a resource denoted by scheme, authority, and path
-  // is pushed.
-  void resource_pushed(std::string_view scheme, std::string_view authority,
-                       std::string_view path) {
-    if (!pushed_resources) {
-      pushed_resources = std::make_unique<std::vector<
-        std::tuple<std::string_view, std::string_view, std::string_view>>>();
-    }
-    pushed_resources->emplace_back(scheme, authority, path);
-  }
-
   FieldStore fs;
-  // array of the tuple of scheme, authority, and path of pushed
-  // resource.  This is required because RFC 8297 says that server
-  // typically includes header fields appeared in non-final response
-  // header fields in final response header fields.  Without checking
-  // that a particular resource has already been pushed, or not, we
-  // end up pushing the same resource at least twice.  It is unknown
-  // that we should use more complex data structure (e.g., std::set)
-  // to find the resources faster.
-  std::unique_ptr<std::vector<
-    std::tuple<std::string_view, std::string_view, std::string_view>>>
-    pushed_resources;
   // the length of response body received so far
   int64_t recv_body_length{};
   // The number of bytes not consumed by the application yet.  This is
@@ -311,8 +301,6 @@ public:
   Upstream *get_upstream() const;
   void set_stream_id(int64_t stream_id);
   int64_t get_stream_id() const;
-  void set_assoc_stream_id(int64_t stream_id);
-  int64_t get_assoc_stream_id() const;
   void pause_read(IOCtrlReason reason);
   std::expected<void, Error> resume_read(IOCtrlReason reason, size_t consumed);
   void force_resume_read();
@@ -343,8 +331,11 @@ public:
   void inspect_http2_request();
   // Inspects HTTP/1 request.  This checks whether the request is
   // upgrade request and tranfer-encoding etc.
-  void inspect_http1_request();
-  // Returns true if the request is HTTP Upgrade for HTTP/2
+  std::expected<void, Error> inspect_http1_request();
+  // Returns true if the request is HTTP Upgrade for HTTP/2.  The
+  // request must have exactly one HTTP2-Settings header field, and
+  // Connection header field must list both upgrade and
+  // http2-settings.
   bool get_http2_upgrade_request() const;
   // Returns the value of HTTP2-Settings request header field.
   std::string_view get_http2_settings() const;
@@ -582,9 +573,6 @@ private:
   size_t num_retry_{};
   // The stream ID in frontend connection
   int64_t stream_id_;
-  // The associated stream ID in frontend connection if this is pushed
-  // stream.
-  int64_t assoc_stream_id_{-1};
   // stream ID in backend connection
   int64_t downstream_stream_id_{-1};
   // RST_STREAM error_code from downstream HTTP2 connection

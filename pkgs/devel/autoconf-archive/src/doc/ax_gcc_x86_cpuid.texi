@@ -27,6 +27,12 @@ is set to the string "unknown".
 
 This macro mainly exists to be used in AX_GCC_ARCHFLAG.
 
+@majorheading Bugs
+
+AX_GCC_X86_CPUID_COUNT caches results by OP alone and ignores COUNT in
+the cache key. Requests for different subleaves of the same CPUID leaf
+reuse the first result. [Rating: major]
+
 @majorheading Source Code
 
 Download the

@@ -30,6 +30,7 @@
 #include <stdint.h>
 #include <signal.h>
 #include <stdbool.h>
+#include <time.h>
 #include "getopt-shim.h"
 
 #if defined(__unix) || defined(__APPLE__)
@@ -163,6 +164,168 @@ static int cb_auth_disconnect(void *arg, struct rist_peer *peer)
 	return 0;
 }
 #endif
+
+/* Phase 3: shrink the tun to the learned path-MTU ceiling. Shrink is
+ * immediate; restore waits for sustained headroom so a flapping path does
+ * not bounce the interface. The tool refreshes the MSS clamps itself with
+ * the same comment tag the wrapper uses, so there is one rule pair at any
+ * time and the stop script still finds it. */
+#define SP_PMTU_RESTORE_DELAY 600   /* seconds of sustained headroom */
+#define SP_PMTU_FLOOR 1280          /* IPv6 minimum link MTU */
+
+static char sp_ifname[64];
+static int sp_live_mtu;             /* what the interface is set to now */
+static int sp_cfg_mtu;              /* -m value: the restore ceiling */
+static enum rist_profile sp_profile;
+static bool sp_encrypted;
+static struct rist_peer *sp_peers[4];
+static int sp_peer_count;
+static time_t sp_raise_since;
+static int sp_raise_target;
+static time_t sp_floor_err_last;
+/* Guards the sp_* MTU state: the callback runs on both protocol threads. */
+static pthread_mutex_t sp_pmtu_lock;
+static int sp_clamp_pending;        /* MTU whose MSS clamps main must install */
+
+static void sp_note_peer(struct rist_peer *peer, const struct rist_peer_config *cfg)
+{
+	if (cfg->key_size > 0 || strlen(cfg->secret) > 0)
+		sp_encrypted = true;
+	if (sp_peer_count < 4)
+		sp_peers[sp_peer_count++] = peer;
+}
+
+static int sp_wire_overhead(void)
+{
+	/* IP+UDP (28) plus the per-profile encapsulation on the wire: Main GRE
+	 * hdr+seq (8) + key (4, encrypted) + vsf (4); Advanced header min (16)
+	 * + flow id (4) + PSK header (16, encrypted). Overestimating a few
+	 * bytes only makes the tun smaller, never fragments. */
+	int overhead = 28;
+	if (sp_profile == RIST_PROFILE_ADVANCED)
+		overhead += 16 + 4 + (sp_encrypted ? 16 : 0);
+	else if (sp_profile == RIST_PROFILE_MAIN)
+		overhead += 8 + (sp_encrypted ? 4 : 0) + 4;
+	return overhead;
+}
+
+static void sp_mss_clamp_refresh(int mtu)
+{
+#ifdef __linux__
+	int mss = mtu - 40;
+	char cmd[1024];
+	/* The name is pasted into a shell command. */
+	if (strspn(sp_ifname, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-") != strlen(sp_ifname)) {
+		rist_log(&logging_settings, RIST_LOG_WARN,
+		         "MSS clamp refresh skipped: unexpected character in interface name\n");
+		return;
+	}
+	snprintf(cmd, sizeof(cmd),
+		"iptables -t mangle -S FORWARD | grep \"risttunnel-mss\" | "
+		"grep -e \"-i %s \" -e \"-o %s \" | sed 's/\"//g' | "
+		"while read _a _c _r; do iptables -t mangle -D \"$_c\" $_r; done; "
+		"iptables -t mangle -C FORWARD -o %s -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --set-mss %d 2>/dev/null || "
+		"iptables -t mangle -A FORWARD -o %s -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --set-mss %d -m comment --comment \"risttunnel-mss\"; "
+		"iptables -t mangle -C FORWARD -i %s -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --set-mss %d 2>/dev/null || "
+		"iptables -t mangle -A FORWARD -i %s -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --set-mss %d -m comment --comment \"risttunnel-mss\"",
+		sp_ifname, sp_ifname, sp_ifname, mss, sp_ifname, mss,
+		sp_ifname, mss, sp_ifname, mss);
+	if (system(cmd) != 0)
+		rist_log(&logging_settings, RIST_LOG_WARN,
+		         "MSS clamp refresh for %s (mss %d) failed; clamps may be stale\n",
+		         sp_ifname, mss);
+#else
+	(void)mtu;
+#endif
+}
+
+static void sp_pmtu_update(uint32_t new_mtu)
+{
+	if (!new_mtu || !sp_ifname[0] || new_mtu <= (uint32_t)sp_wire_overhead())
+		return;
+	uint32_t target = new_mtu - (uint32_t)sp_wire_overhead();
+	if ((int)target < sp_live_mtu) {
+		sp_raise_since = 0;
+		if (target < SP_PMTU_FLOOR) {
+			time_t now = time(NULL);
+			if (now - sp_floor_err_last >= 60) {
+				sp_floor_err_last = now;
+				rist_log(&logging_settings, RIST_LOG_ERROR,
+				         "Path-MTU ceiling %u leaves %u bytes for the tunnel, below the %u floor; %s MTU unchanged\n",
+				         new_mtu, target, (uint32_t)SP_PMTU_FLOOR, sp_ifname);
+			}
+			return;
+		}
+		if (rist_tun_set_mtu(sp_ifname, (int)target) == 0) {
+			rist_log(&logging_settings, RIST_LOG_WARN,
+			         "Path-MTU ceiling %u: shrinking %s MTU %d -> %u\n",
+			         new_mtu, sp_ifname, sp_live_mtu, target);
+			sp_live_mtu = (int)target;
+			sp_clamp_pending = (int)target;
+		} else {
+			rist_log(&logging_settings, RIST_LOG_WARN,
+			         "Failed to shrink %s MTU to %u\n", sp_ifname, target);
+		}
+		return;
+	}
+	/* Headroom to raise: only when every peer's ceiling is known and all
+	 * of them leave room above the live MTU. The main-loop tick applies
+	 * the restore after the sustained-hysteresis delay. */
+	uint32_t min_ceiling = 0;
+	for (int i = 0; i < sp_peer_count; i++) {
+		uint32_t c = rist_peer_get_path_mtu(sp_peers[i]);
+		if (!c) {
+			min_ceiling = 0;
+			break;
+		}
+		if (!min_ceiling || c < min_ceiling)
+			min_ceiling = c;
+	}
+	if (min_ceiling && min_ceiling > (uint32_t)sp_wire_overhead() &&
+	    (int)(min_ceiling - (uint32_t)sp_wire_overhead()) > sp_live_mtu &&
+	    sp_live_mtu < sp_cfg_mtu) {
+		int want = (int)(min_ceiling - (uint32_t)sp_wire_overhead());
+		if (want > sp_cfg_mtu)
+			want = sp_cfg_mtu;
+		if (!sp_raise_since)
+			sp_raise_since = time(NULL);
+		sp_raise_target = want;
+	} else {
+		sp_raise_since = 0;
+	}
+}
+
+static void sp_pmtu_cb(struct rist_ctx *ctx, struct rist_peer *peer,
+                       uint32_t old_mtu, uint32_t new_mtu, void *arg)
+{
+	(void)ctx; (void)peer; (void)old_mtu; (void)arg;
+	pthread_mutex_lock(&sp_pmtu_lock);
+	sp_pmtu_update(new_mtu);
+	pthread_mutex_unlock(&sp_pmtu_lock);
+}
+
+static void sp_pmtu_restore_tick(void)
+{
+	pthread_mutex_lock(&sp_pmtu_lock);
+	if (sp_raise_since && sp_ifname[0] &&
+	    time(NULL) - sp_raise_since >= SP_PMTU_RESTORE_DELAY) {
+		sp_raise_since = 0;
+		if (sp_raise_target > sp_live_mtu &&
+		    rist_tun_set_mtu(sp_ifname, sp_raise_target) == 0) {
+			rist_log(&logging_settings, RIST_LOG_WARN,
+			         "Path-MTU ceiling healthy: restoring %s MTU %d -> %d\n",
+			         sp_ifname, sp_live_mtu, sp_raise_target);
+			sp_live_mtu = sp_raise_target;
+			sp_clamp_pending = sp_raise_target;
+		}
+	}
+	int clamp = sp_clamp_pending;
+	sp_clamp_pending = 0;
+	pthread_mutex_unlock(&sp_pmtu_lock);
+	/* Runs a shell command; kept off the protocol threads. */
+	if (clamp)
+		sp_mss_clamp_refresh(clamp);
+}
 
 static void usage(const char *name)
 {
@@ -380,6 +543,12 @@ int main(int argc, char *argv[])
 	rist_log(&logging_settings, RIST_LOG_INFO,
 	         "TUN %s: %s/%d MTU %d\n", actual_ifname, ip_addr, prefix_len, mtu);
 
+	snprintf(sp_ifname, sizeof(sp_ifname), "%s", actual_ifname);
+	sp_live_mtu = mtu;
+	sp_cfg_mtu = mtu;
+	sp_profile = profile;
+	pthread_mutex_init(&sp_pmtu_lock, NULL);
+
 	/* RIST sender (TUN → network): hand tun_fd to librist.
 	 * Built when -o is present: always in two-port mode, and for the
 	 * caller role in single-port mode. */
@@ -393,6 +562,7 @@ int main(int argc, char *argv[])
 			rist_recovery_rtt_multiplier_set(sender_ctx, rtt_multiplier);
 
 		rist_sender_data_fd_set(sender_ctx, tun_fd, (size_t)mtu, RIST_DATA_FD_FLAG_TUN);
+		rist_ctx_set_pmtu_callback(sender_ctx, sp_pmtu_cb, NULL);
 
 		struct rist_peer_config *sender_peer_cfg = NULL;
 		if (rist_parse_address2(output_url, &sender_peer_cfg) != 0) {
@@ -400,17 +570,13 @@ int main(int argc, char *argv[])
 			exitcode = 1;
 			goto cleanup;
 		}
-		if (mtu < 1400 && sender_peer_cfg->split_mode == LIBRIST_SPLIT_MODE_OFF) {
-			rist_log(&logging_settings, RIST_LOG_INFO,
-			         "MTU %d < 1400: auto-enabling split=half on sender\n", mtu);
-			sender_peer_cfg->split_mode = LIBRIST_SPLIT_MODE_HALF;
-		}
 		struct rist_peer *sender_peer = NULL;
 		if (rist_peer_create(sender_ctx, &sender_peer, sender_peer_cfg) != 0) {
 			fprintf(stderr, "Failed to create sender peer\n");
 			exitcode = 1;
 			goto cleanup;
 		}
+		sp_note_peer(sender_peer, sender_peer_cfg);
 #if HAVE_SRP_SUPPORT
 		/* Present SRP credentials supplied on the sender URL
 		 * (?username=...&password=...), the same way ristsender does.
@@ -444,6 +610,7 @@ int main(int argc, char *argv[])
 			rist_recovery_rtt_multiplier_set(receiver_ctx, rtt_multiplier);
 
 		rist_receiver_data_fd_set(receiver_ctx, tun_fd, RIST_DATA_FD_FLAG_TUN);
+		rist_ctx_set_pmtu_callback(receiver_ctx, sp_pmtu_cb, NULL);
 
 #if HAVE_SRP_SUPPORT
 		if (srpfile) {
@@ -461,17 +628,13 @@ int main(int argc, char *argv[])
 			exitcode = 1;
 			goto cleanup;
 		}
-		if (mtu < 1400 && recv_peer_cfg->merge_mode == LIBRIST_MERGE_MODE_OFF) {
-			rist_log(&logging_settings, RIST_LOG_INFO,
-			         "MTU %d < 1400: auto-enabling merge=auto on receiver\n", mtu);
-			recv_peer_cfg->merge_mode = LIBRIST_MERGE_MODE_AUTO;
-		}
 		struct rist_peer *recv_peer = NULL;
 		if (rist_peer_create(receiver_ctx, &recv_peer, recv_peer_cfg) != 0) {
 			fprintf(stderr, "Failed to create receiver peer\n");
 			exitcode = 1;
 			goto cleanup;
 		}
+		sp_note_peer(recv_peer, recv_peer_cfg);
 
 #if HAVE_SRP_SUPPORT
 		/* Receiver leg acts as an SRP client when credentials are supplied on
@@ -556,6 +719,7 @@ int main(int argc, char *argv[])
 
 	/* Wait for signal — librist handles all forwarding internally */
 	while (keep_running) {
+		sp_pmtu_restore_tick();
 #if defined(__unix) || defined(__APPLE__)
 		sleep(1);
 #else

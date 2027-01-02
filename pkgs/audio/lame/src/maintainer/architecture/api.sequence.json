@@ -1,0 +1,302 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Using the LAME API",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1400,
+      740
+    ],
+    "column_fit": "spread",
+    "views": [
+      {
+        "id": "setup",
+        "label": "Set up",
+        "focus": [
+          "app",
+          "api",
+          "enc"
+        ],
+        "note": "Create an encoder, choose the settings, then check them once with lame_init_params()."
+      },
+      {
+        "id": "encode",
+        "label": "Encode",
+        "focus": [
+          "app",
+          "api",
+          "enc",
+          "file"
+        ],
+        "note": "Each lame_encode_buffer() call returns the complete MP3 frames it produced; the caller writes them."
+      },
+      {
+        "id": "finish",
+        "label": "Finish",
+        "focus": [
+          "app",
+          "api",
+          "file"
+        ],
+        "note": "Flush the last frames, write the LAME tag into the file, release the encoder."
+      }
+    ],
+    "legend": {
+      "entries": {
+        "emphasis": {
+          "label": "main call"
+        },
+        "return": {
+          "label": "return"
+        },
+        "dashed": {
+          "label": "optional"
+        },
+        "default": {
+          "label": "call"
+        }
+      }
+    }
+  },
+  "participants": [
+    {
+      "id": "app",
+      "type": "frontend",
+      "label": "Application"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "lame.h"
+    },
+    {
+      "id": "enc",
+      "type": "backend",
+      "label": "Encoder"
+    },
+    {
+      "id": "file",
+      "type": "database",
+      "label": "MP3 file"
+    }
+  ],
+  "segments": [
+    {
+      "from": 160,
+      "to": 330,
+      "label": "Set up"
+    },
+    {
+      "from": 340,
+      "to": 482,
+      "label": "Encode, repeated"
+    },
+    {
+      "from": 492,
+      "to": 662,
+      "label": "Finish"
+    }
+  ],
+  "messages": [
+    {
+      "id": "init",
+      "from": "app",
+      "to": "api",
+      "y": 175,
+      "label": "lame_init()",
+      "variant": "emphasis"
+    },
+    {
+      "id": "gfp",
+      "from": "api",
+      "to": "app",
+      "y": 203,
+      "label": "encoder instance",
+      "variant": "return"
+    },
+    {
+      "id": "set",
+      "from": "app",
+      "to": "api",
+      "y": 231,
+      "label": "lame_set_*()"
+    },
+    {
+      "id": "params",
+      "from": "app",
+      "to": "api",
+      "y": 259,
+      "label": "lame_init_params()",
+      "variant": "emphasis"
+    },
+    {
+      "id": "configure",
+      "from": "api",
+      "to": "enc",
+      "y": 287,
+      "label": "check, configure"
+    },
+    {
+      "id": "params-ok",
+      "from": "api",
+      "to": "app",
+      "y": 315,
+      "label": "0, or an error",
+      "variant": "return"
+    },
+    {
+      "id": "encode",
+      "from": "app",
+      "to": "api",
+      "y": 355,
+      "label": "lame_encode_buffer()",
+      "variant": "emphasis"
+    },
+    {
+      "id": "pcm",
+      "from": "api",
+      "to": "enc",
+      "y": 383,
+      "label": "PCM"
+    },
+    {
+      "id": "frames",
+      "from": "enc",
+      "to": "api",
+      "y": 411,
+      "label": "complete frames",
+      "variant": "return"
+    },
+    {
+      "id": "bytes",
+      "from": "api",
+      "to": "app",
+      "y": 439,
+      "label": "bytes in mp3buf",
+      "variant": "return"
+    },
+    {
+      "id": "write",
+      "from": "app",
+      "to": "file",
+      "y": 467,
+      "label": "write"
+    },
+    {
+      "id": "flush",
+      "from": "app",
+      "to": "api",
+      "y": 507,
+      "label": "lame_encode_flush()",
+      "variant": "emphasis"
+    },
+    {
+      "id": "last",
+      "from": "api",
+      "to": "app",
+      "y": 535,
+      "label": "last frames",
+      "variant": "return"
+    },
+    {
+      "id": "write-last",
+      "from": "app",
+      "to": "file",
+      "y": 563,
+      "label": "write"
+    },
+    {
+      "id": "tag",
+      "from": "app",
+      "to": "api",
+      "y": 591,
+      "label": "lame_mp3_tags_fid()",
+      "variant": "dashed"
+    },
+    {
+      "id": "tag-write",
+      "from": "api",
+      "to": "file",
+      "y": 619,
+      "label": "LAME tag, first frame",
+      "variant": "dashed"
+    },
+    {
+      "id": "close",
+      "from": "app",
+      "to": "api",
+      "y": 647,
+      "label": "lame_close()",
+      "variant": "emphasis"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "api",
+      "from": 170,
+      "to": 321,
+      "type": "backend"
+    },
+    {
+      "participant": "enc",
+      "from": 282,
+      "to": 293,
+      "type": "backend"
+    },
+    {
+      "participant": "api",
+      "from": 350,
+      "to": 445,
+      "type": "backend"
+    },
+    {
+      "participant": "enc",
+      "from": 378,
+      "to": 417,
+      "type": "backend"
+    },
+    {
+      "participant": "api",
+      "from": 502,
+      "to": 541,
+      "type": "backend"
+    },
+    {
+      "participant": "api",
+      "from": 586,
+      "to": 653,
+      "type": "backend"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "The order is the contract",
+      "items": [
+        "Settings before lame_init_params()",
+        "Encode and flush only after it",
+        "A call out of order is a programming error"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Output buffer",
+      "items": [
+        "Worst case: 1.25 x samples + 7200 bytes",
+        "The flush needs at least 7200 bytes",
+        "The first call also returns the ID3v2 tag"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "The LAME tag",
+      "items": [
+        "Written after the flush, at the file start",
+        "Needs a file open for reading and writing",
+        "Or place it yourself: lame_get_lametag_frame()"
+      ]
+    }
+  ]
+}

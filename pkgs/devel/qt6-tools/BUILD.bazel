@@ -1,4 +1,4 @@
-# Qt 6.11.3 qttools (Linguist tools only: lrelease, lupdate) as a reference component: SOURCE.json + patches/ (the 3 patches of the port) here, tree fetched and digest-verified by build/fetch/source_ref.bzl.
+# Qt 6.12.1 qttools (Linguist tools only: lrelease, lupdate) as a reference component: SOURCE.json + patches/ (the 3 patches of the port) here, tree fetched and digest-verified by build/fetch/source_ref.bzl.
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -41,5 +41,5 @@ DESTDIR="$OUT" cmake --install "$W/b" >"$W/install.log" 2>&1 || { tail -40 "$W/i
     pname = "qt6-tools",
     srcs = [":srcs", "//build/rules:dep_env.sh"],
     stratum = "system",
-    version = "6.11.3",
+    version = "6.12.1",
 )

@@ -59,6 +59,8 @@ int srp_base64_decode(char *string, size_t string_len, size_t *out_len, uint8_t 
 		return -1;
 
 	*out = malloc(len);
+	if (!*out)
+		return -1;
 	if (mbedtls_base64_decode(*out, len, out_len, (unsigned char *)string, string_len) != 0)
 		goto fail_decode;
 
@@ -68,6 +70,9 @@ int srp_base64_decode(char *string, size_t string_len, size_t *out_len, uint8_t 
 	nettle_base64_decode_init(&ctx);
 	size_t len = BASE64_ENCODE_LENGTH(string_len);
 	*out = malloc(len);
+	if (!*out)
+		return -1;
+	*out_len = len;
 	if (nettle_base64_decode_update(&ctx, out_len, *out, string_len, string) != 1)
 		goto fail_decode;
 	if (nettle_base64_decode_final(&ctx) != 1)
@@ -108,13 +113,13 @@ int parse_line(const char *line, size_t line_len, uint8_t **decoded_verifier, si
 		} else if (state == IN_VERIFIER)
 		{
 			if (read_verifier_len == READ_VERIFIER_LEN)
-				return -1;
+				goto out;
 			read_verifier[read_verifier_len] = read;
 			read_verifier_len++;
 		} else if (state == IN_SALT)
 		{
 			if (read_salt_len == READ_SALT_LEN)
-				return -1;
+				goto out;
 			read_salt[read_salt_len] = read;
 			read_salt_len++;
 		}
@@ -123,8 +128,10 @@ int parse_line(const char *line, size_t line_len, uint8_t **decoded_verifier, si
 	if (ret != 0)
 		goto out;
 	ret = srp_base64_decode(read_salt, read_salt_len, decoded_salt_len, decoded_salt);
-	if (ret != 0)
+	if (ret != 0) {
 		free(*decoded_verifier);
+		*decoded_verifier = NULL;
+	}
 out:
 	free(read_verifier);
 	free(read_salt);
@@ -164,8 +171,10 @@ void user_verifier_lookup(char * username,
 	if (hfile == INVALID_HANDLE_VALUE)
 		return;
 
-	if (!GetFileTime(hfile, NULL, NULL, &mtime))
+	if (!GetFileTime(hfile, NULL, NULL, &mtime)) {
+		CloseHandle(hfile);
 		return;
+	}
 
 	CloseHandle(hfile);
 	*generation = ((uint64_t)mtime.dwHighDateTime << 32) | mtime.dwLowDateTime;
@@ -204,6 +213,8 @@ void user_verifier_lookup(char * username,
 	size_t line_odd_len = 0;
 
 	size_t line_len = 0;
+	if (!line_even || !line_odd)
+		goto out;
 	while (read != EOF)
 	{
 		char *line = line_one_done? line_odd : line_even;

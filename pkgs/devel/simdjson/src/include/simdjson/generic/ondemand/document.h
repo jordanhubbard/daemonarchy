@@ -28,7 +28,7 @@ public:
    *
    * Exists so you can declare a variable and later assign to it before use.
    */
-  simdjson_inline document() noexcept = default;
+  simdjson_inline document() noexcept {}
   simdjson_inline document(const document &other) noexcept = delete; // pass your documents by reference, not by copy
   simdjson_inline document(document &&other) noexcept = default;
   simdjson_inline document &operator=(const document &other) noexcept = delete;
@@ -239,6 +239,9 @@ public:
    *
    * Performance: This method may be slower than get_string() or get_string(bool) because it may need to allocate memory.
    * We recommend you avoid allocating an std::string unless you need to.
+   *
+   * This method is noexcept: if assigning to the receiver throws (e.g., std::bad_alloc),
+   * the program ends with std::terminate.
    *
    * @returns INCORRECT_TYPE if the JSON value is not a string. Otherwise, we return SUCCESS.
    */
@@ -759,8 +762,63 @@ public:
    * Reset the iterator inside the document instance so we are pointing back at the
    * beginning of the document, as if it had just been created. It invalidates all
    * values, objects and arrays that you have created so far (including unescaped strings).
+   *
+   * A document that is no longer alive (see is_alive()) cannot be rewound: it is
+   * left as is.
    */
   inline void rewind() noexcept;
+  /**
+   * Validates the whole document: its structure, every string (escapes included), every
+   * number, true, false and null, and that nothing follows the root value. Strings are
+   * checked as get_string() checks them and numbers as get_double() does. The document is
+   * rewound before and after, so that it can be iterated after a successful validation.
+   *
+   * It is faster than iterating through every value, because it walks the tokens directly,
+   * without creating values, arrays or objects.
+   *
+   * @returns SUCCESS if the document is valid, or the error found first.
+   */
+  simdjson_warn_unused simdjson_inline error_code validate() noexcept;
+  /**
+   * Walks the whole document once and calls the visitor for each value, in document order.
+   * Use it to build your own representation of the document (a tree, columns, ...) faster
+   * than by iterating, as the walk creates no values, arrays or objects.
+   *
+   * The visitor provides these methods. Each returns an error_code: anything but SUCCESS stops
+   * the walk, and visit() returns it.
+   *
+   *   error_code on_object_start();
+   *   error_code on_object_end(uint32_t member_count);
+   *   error_code on_array_start();
+   *   error_code on_array_end(uint32_t element_count);
+   *   error_code on_key(std::string_view key);              // before each member value
+   *   error_code on_string(std::string_view value);
+   *   error_code on_int64(int64_t value, const char *raw);   // integers that fit an int64_t
+   *   error_code on_uint64(uint64_t value, const char *raw); // larger positive integers
+   *   error_code on_double(double value, const char *raw);
+   *   error_code on_bool(bool value);
+   *   error_code on_null();
+   *
+   * raw points at the number in the document, so that the visitor can tell -0 from 0, for
+   * example. As with the DOM parser, an integer that does not fit in 64 bits is a BIGINT_ERROR.
+   *
+   * A key or a string without escapes is a view into the document: it is valid as long as the
+   * document's bytes are. A key or a string with escapes is unescaped into the parser: it is
+   * valid until the document is iterated or visited again, or the parser parses another
+   * document.
+   *
+   * visit() succeeds exactly when the DOM parser does. An error may come after the visitor has
+   * seen part of the document. The document is rewound before and after the walk, so that it
+   * can be iterated afterwards. The visitor may throw: the exception goes through visit(), and
+   * the document must then be rewound before it is used again.
+   *
+   * To parse and visit a document in one call, faster on small documents, see parser::visit().
+   *
+   * @returns SUCCESS, the first error found in the document, or the first error the visitor
+   *          returned.
+   */
+  template <typename V>
+  simdjson_warn_unused simdjson_inline error_code visit(V &visitor);
   /**
    * Returns debugging information.
    */
@@ -832,6 +890,8 @@ public:
    *         - INCORRECT_TYPE if a non-integer is used to access an array
    *         - INVALID_JSON_POINTER if the JSON pointer is invalid and cannot be parsed
    *         - SCALAR_DOCUMENT_AS_VALUE if the json_pointer is empty and the document is not a scalar (see is_scalar() function).
+   *         - the fatal error (e.g., TAPE_ERROR) that ended an earlier call, as the document can
+   *           no longer be rewound (see is_alive()).
    */
   simdjson_inline simdjson_result<value> at_pointer(std::string_view json_pointer) noexcept;
 
@@ -855,6 +915,8 @@ public:
    *         - NO_SUCH_FIELD if a field does not exist in an object
    *         - INDEX_OUT_OF_BOUNDS if an array index is larger than an array length
    *         - INCORRECT_TYPE if a non-integer is used to access an array
+   *         - the fatal error (e.g., TAPE_ERROR) that ended an earlier call, as the document can
+   *           no longer be rewound (see is_alive()).
    */
   simdjson_inline simdjson_result<value> at_path(std::string_view json_path) noexcept;
 
@@ -881,7 +943,9 @@ public:
   /**
    * Consumes the document and returns a string_view instance corresponding to the
    * document as represented in JSON. It points inside the original byte array containing
-   * the JSON document.
+   * the JSON document. It starts at the first byte of the document and ends at its last
+   * byte: it does not include the white space that follows the document, nor, in a
+   * document_stream, the separators or the documents that follow it.
    */
   simdjson_inline simdjson_result<std::string_view> raw_json() noexcept;
 
@@ -912,7 +976,7 @@ public:
    */
   template<constevalutil::fixed_string... FieldNames, typename T>
     requires(std::is_class_v<T> && (sizeof...(FieldNames) > 0))
-  simdjson_warn_unused simdjson_inline error_code extract_into(T& out) & noexcept;
+  simdjson_warn_unused simdjson_inline error_code extract_into(T& out) &;
 #endif // SIMDJSON_STATIC_REFLECTION
 protected:
   /**
@@ -925,6 +989,9 @@ protected:
 
   simdjson_inline value_iterator resume_value_iterator() noexcept;
   simdjson_inline value_iterator get_root_value_iterator() noexcept;
+  /** The walk of visit(), between its two rewinds. */
+  template <typename V>
+  simdjson_warn_unused simdjson_inline error_code visit_root(V &visitor);
   simdjson_inline simdjson_result<object> start_or_resume_object() noexcept;
   static simdjson_inline document start(ondemand::json_iterator &&iter) noexcept;
 
@@ -961,6 +1028,8 @@ public:
   simdjson_inline document_reference(const document_reference &other) noexcept = default;
   simdjson_inline document_reference& operator=(const document_reference &other) noexcept = default;
   simdjson_inline void rewind() noexcept;
+  /** @copydoc document::validate() */
+  simdjson_warn_unused simdjson_inline error_code validate() noexcept;
   simdjson_inline simdjson_result<array> get_array() & noexcept;
   simdjson_inline simdjson_result<object> get_object() & noexcept;
   simdjson_inline simdjson_result<uint64_t> get_uint64() noexcept;
@@ -1078,7 +1147,7 @@ public:
 #if SIMDJSON_STATIC_REFLECTION
   template<constevalutil::fixed_string... FieldNames, typename T>
     requires(std::is_class_v<T> && (sizeof...(FieldNames) > 0))
-  simdjson_warn_unused simdjson_inline error_code extract_into(T& out) & noexcept;
+  simdjson_warn_unused simdjson_inline error_code extract_into(T& out) &;
 #endif // SIMDJSON_STATIC_REFLECTION
   simdjson_inline operator document&() const noexcept;
 #if SIMDJSON_EXCEPTIONS
@@ -1142,8 +1211,11 @@ struct simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document> : public SIM
 public:
   simdjson_inline simdjson_result(SIMDJSON_IMPLEMENTATION::ondemand::document &&value) noexcept; ///< @private
   simdjson_inline simdjson_result(error_code error) noexcept; ///< @private
-  simdjson_inline simdjson_result() noexcept = default;
+  simdjson_inline simdjson_result() noexcept {}
   simdjson_inline error_code rewind() noexcept;
+  simdjson_warn_unused simdjson_inline error_code validate() noexcept;
+  template <typename V>
+  simdjson_warn_unused simdjson_inline error_code visit(V &visitor);
 
   simdjson_inline simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::array> get_array() & noexcept;
   simdjson_inline simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::object> get_object() & noexcept;
@@ -1208,8 +1280,6 @@ public:
 
   using SIMDJSON_IMPLEMENTATION::implementation_simdjson_result_base<SIMDJSON_IMPLEMENTATION::ondemand::document>::operator*;
   using SIMDJSON_IMPLEMENTATION::implementation_simdjson_result_base<SIMDJSON_IMPLEMENTATION::ondemand::document>::operator->;
-  template <class T, typename std::enable_if<std::is_same<T, SIMDJSON_IMPLEMENTATION::ondemand::document>::value == false>::type>
-  explicit simdjson_inline operator T() noexcept(false);
   simdjson_inline operator SIMDJSON_IMPLEMENTATION::ondemand::array() & noexcept(false);
   simdjson_inline operator SIMDJSON_IMPLEMENTATION::ondemand::object() & noexcept(false);
   explicit simdjson_inline operator uint64_t() noexcept(false);
@@ -1244,6 +1314,8 @@ public:
   simdjson_inline simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::number> get_number() noexcept;
   /** @copydoc simdjson_inline std::string_view document::raw_json_token() const noexcept */
   simdjson_inline simdjson_result<std::string_view> raw_json_token() noexcept;
+  /** @copydoc simdjson_inline simdjson_result<std::string_view> document::raw_json() noexcept */
+  simdjson_inline simdjson_result<std::string_view> raw_json() noexcept;
 
   simdjson_inline simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::value> at_pointer(std::string_view json_pointer) noexcept;
   simdjson_inline simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::value> at_path(std::string_view json_path) noexcept;
@@ -1257,7 +1329,7 @@ public:
 #if SIMDJSON_STATIC_REFLECTION
   template<constevalutil::fixed_string... FieldNames, typename T>
     requires(std::is_class_v<T> && (sizeof...(FieldNames) > 0))
-  simdjson_warn_unused simdjson_inline error_code extract_into(T& out) & noexcept;
+  simdjson_warn_unused simdjson_inline error_code extract_into(T& out) &;
 #endif // SIMDJSON_STATIC_REFLECTION
 };
 
@@ -1272,8 +1344,9 @@ template<>
 struct simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document_reference> : public SIMDJSON_IMPLEMENTATION::implementation_simdjson_result_base<SIMDJSON_IMPLEMENTATION::ondemand::document_reference> {
 public:
   simdjson_inline simdjson_result(SIMDJSON_IMPLEMENTATION::ondemand::document_reference value, error_code error) noexcept;
-  simdjson_inline simdjson_result() noexcept = default;
+  simdjson_inline simdjson_result() noexcept {}
   simdjson_inline error_code rewind() noexcept;
+  simdjson_warn_unused simdjson_inline error_code validate() noexcept;
 
   simdjson_inline simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::array> get_array() & noexcept;
   simdjson_inline simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::object> get_object() & noexcept;
@@ -1370,6 +1443,8 @@ public:
   simdjson_inline simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::number> get_number() noexcept;
   /** @copydoc simdjson_inline std::string_view document_reference::raw_json_token() const noexcept */
   simdjson_inline simdjson_result<std::string_view> raw_json_token() noexcept;
+  /** @copydoc simdjson_inline simdjson_result<std::string_view> document::raw_json() noexcept */
+  simdjson_inline simdjson_result<std::string_view> raw_json() noexcept;
 
   simdjson_inline simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::value> at_pointer(std::string_view json_pointer) noexcept;
   simdjson_inline simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::value> at_path(std::string_view json_path) noexcept;
@@ -1383,7 +1458,7 @@ public:
 #if SIMDJSON_STATIC_REFLECTION
   template<constevalutil::fixed_string... FieldNames, typename T>
     requires(std::is_class_v<T> && (sizeof...(FieldNames) > 0))
-  simdjson_warn_unused simdjson_inline error_code extract_into(T& out) & noexcept;
+  simdjson_warn_unused simdjson_inline error_code extract_into(T& out) &;
 #endif // SIMDJSON_STATIC_REFLECTION
 };
 

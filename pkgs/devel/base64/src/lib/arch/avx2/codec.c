@@ -7,6 +7,8 @@
 #include "../../codecs.h"
 #include "config.h"
 #include "../../env.h"
+#include "../generic/stream_dec.h"
+#include "../generic/stream_enc.h"
 
 #if HAVE_AVX2
 #include <immintrin.h>
@@ -20,6 +22,8 @@
 # endif
 #endif
 
+#include "../generic/32/dec_loop.c"
+#include "../generic/32/enc_loop.c"
 #include "dec_reshuffle.c"
 #include "dec_loop.c"
 
@@ -33,24 +37,32 @@
 
 #endif	// HAVE_AVX2
 
-BASE64_ENC_FUNCTION(avx2)
+void
+base64_stream_encode_avx2 (struct base64_state *state,
+                           const char          *src,
+                           size_t               src_len,
+                           char                *dst,
+                           size_t              *dst_len)
 {
 #if HAVE_AVX2
-	#include "../generic/enc_head.c"
-	enc_loop_avx2(&s, &slen, &o, &olen);
-	#include "../generic/enc_tail.c"
+	stream_enc(state, src, src_len, dst, dst_len,
+	           enc_loop_avx2, enc_loop_generic_32);
 #else
-	BASE64_ENC_STUB
+	stream_enc_stub(state, src, src_len, dst, dst_len);
 #endif
 }
 
-BASE64_DEC_FUNCTION(avx2)
+int
+base64_stream_decode_avx2 (struct base64_state *state,
+                           const char          *src,
+                           size_t               src_len,
+                           char                *dst,
+                           size_t              *dst_len)
 {
 #if HAVE_AVX2
-	#include "../generic/dec_head.c"
-	dec_loop_avx2(&s, &slen, &o, &olen);
-	#include "../generic/dec_tail.c"
+	return stream_dec(state, src, src_len, dst, dst_len,
+	                  dec_loop_avx2, dec_loop_generic_32);
 #else
-	BASE64_DEC_STUB
+	return stream_dec_stub(state, src, src_len, dst, dst_len);
 #endif
 }

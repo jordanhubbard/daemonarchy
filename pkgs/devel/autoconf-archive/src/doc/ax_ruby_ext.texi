@@ -34,6 +34,13 @@ Examples:
   fi
 @end smallexample
 
+@majorheading Bugs
+
+The macro inspects $host to configure macOS dynamic lookup linker flags,
+but omits AC_REQUIRE([AC_CANONICAL_HOST]). If the caller does not invoke
+AC_CANONICAL_HOST explicitly, $host is empty and macOS linker flag
+configuration is silently skipped. [Rating: major]
+
 @majorheading Source Code
 
 Download the

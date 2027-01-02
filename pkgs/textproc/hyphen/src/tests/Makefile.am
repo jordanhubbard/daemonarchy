@@ -10,10 +10,15 @@ alt3.test \
 alt4.test \
 alt5.test \
 alt6.test \
+alt7.test \
+longlines.test \
 compound.test \
 compound2.test \
 compound3.test \
 compound4.test \
+compound5.test \
+compound6.test \
+compound7.test \
 settings.test \
 settings2.test \
 settings3.test \
@@ -22,7 +27,15 @@ lhmin.test \
 rhmin.test \
 lig.test \
 hyphen.test \
-num.test
+num.test \
+boundary.test \
+recursion.test \
+nohyphen2.test \
+nohyphen3.test \
+rhmin2.test \
+replindex.test \
+matchindex.test \
+utf8cut.test
 
 distclean-local:
 	-rm -rf testSubDir
@@ -44,6 +57,12 @@ alt5.word \
 alt6.hyph \
 alt6.pat \
 alt6.word \
+alt7.hyph \
+alt7.pat \
+alt7.word \
+longlines.hyph \
+longlines.pat \
+longlines.word \
 alt.hyph \
 alt.pat \
 alt.word \
@@ -75,6 +94,18 @@ compound3.word \
 compound4.hyph \
 compound4.pat \
 compound4.word \
+compound5.hyph \
+compound5.pat \
+compound5.test \
+compound5.word \
+compound6.hyph \
+compound6.pat \
+compound6.test \
+compound6.word \
+compound7.hyph \
+compound7.pat \
+compound7.test \
+compound7.word \
 settings.hyph \
 settings.pat \
 settings.word \
@@ -92,6 +123,8 @@ alt3.test \
 alt4.test \
 alt5.test \
 alt6.test \
+alt7.test \
+longlines.test \
 alt.test \
 basealt2.test \
 basealt.test \
@@ -125,4 +158,36 @@ hyphen.word \
 num.hyph \
 num.pat \
 num.test \
-num.word
+num.word \
+boundary.hyph \
+boundary.pat \
+boundary.test \
+boundary.word \
+recursion.hyph \
+recursion.pat \
+recursion.test \
+recursion.word \
+nohyphen2.hyph \
+nohyphen2.pat \
+nohyphen2.test \
+nohyphen2.word \
+nohyphen3.hyph \
+nohyphen3.pat \
+nohyphen3.test \
+nohyphen3.word \
+rhmin2.hyph \
+rhmin2.pat \
+rhmin2.test \
+rhmin2.word \
+replindex.hyph \
+replindex.pat \
+replindex.test \
+replindex.word \
+matchindex.hyph \
+matchindex.pat \
+matchindex.test \
+matchindex.word \
+utf8cut.hyph \
+utf8cut.pat \
+utf8cut.test \
+utf8cut.word

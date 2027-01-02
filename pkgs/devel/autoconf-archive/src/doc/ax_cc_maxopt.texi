@@ -25,6 +25,14 @@ computations can be re-ordered as needed.
 Requires macros: AX_CHECK_COMPILE_FLAG, AX_COMPILER_VENDOR,
 AX_GCC_ARCHFLAG, AX_GCC_X86_CPUID.
 
+@majorheading Bugs
+
+Private shell variables such as flag, acx_maxopt_portable, and
+icc_archflag lack an ax_ prefix. They share configure's shell namespace
+with callers and other macros, so they may collide with variables of the
+same name. These variables should use macro-specific ax_ names. [Rating:
+minor]
+
 @majorheading Source Code
 
 Download the

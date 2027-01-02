@@ -21,6 +21,9 @@
 #include "time-shim.h"
 #include "proto/rist_time.h"
 #include "network.h"
+#if defined(__linux__)
+#include <linux/errqueue.h> /* struct sock_extended_err */
+#endif
 #include "librist/tun.h"
 #include "librist/tunnel.h"
 #include <sys/types.h>
@@ -29,6 +32,8 @@
 #include "proto/eap.h"
 #endif
 #include "mpegts.h"
+#include "program-selection.h"
+#include "librist/sync.h"
 #include "rist_ref.h"
 #include "config.h"
 #include "rist-thread.h"
@@ -215,6 +220,15 @@ int parse_url_options(const char* url, struct rist_peer_config *output_peer_conf
 					continue;
 				}
 				output_peer_config->srp_compat_legacy = (int)temp;
+			} else if (output_peer_config->version >= 7 && strcmp( url_params[i].key, RIST_URL_PARAM_EAP_ALLOW_V3) == 0) {
+				char *endp = NULL;
+				long temp = strtol(val, &endp, 10);
+				if (endp == val || *endp != '\0' || (temp != 0 && temp != 1)) {
+					ret = -1;
+					fprintf(stderr, "Invalid eap-allow-v3 '%s'; expected 0|1\n", val);
+					continue;
+				}
+				output_peer_config->eap_allow_v3 = (int)temp;
 			} else if (strcmp( url_params[i].key, RIST_URL_PARAM_CNAME ) == 0) {
 				strncpy((void *)output_peer_config->cname, val, 128-1);
 			} else if (strcmp( url_params[i].key, RIST_URL_PARAM_AES_TYPE ) == 0) {
@@ -578,6 +592,10 @@ struct rist_buffer *rist_new_buffer(struct rist_common_ctx *ctx, const void *buf
 	b->last_retry_request = 0;
 	b->transmit_count = 0;
 	b->use_seq = 0;
+	b->fragment_number = 0;
+	b->fragment_final = 0;
+	b->frag_count = 0;
+	b->lpc_mode = 0;
 	b->retry_queued = false;
 	return b;
 }
@@ -625,7 +643,7 @@ static uint64_t receiver_calculate_packet_time(struct rist_flow *f, const uint64
 	return packet_time;
 }
 
-static int receiver_insert_queue_packet(struct rist_flow *f, struct rist_peer *peer, size_t idx, const void *buf, size_t len, uint32_t seq, uint64_t source_time, uint16_t src_port, uint16_t dst_port, uint64_t packet_time)
+static int receiver_insert_queue_packet(struct rist_flow *f, struct rist_peer *peer, size_t idx, const void *buf, size_t len, uint32_t seq, uint64_t source_time, uint16_t src_port, uint16_t dst_port, uint64_t packet_time, const struct rist_buffer *src)
 {
 	/*
 	   rist_log_priv(get_cctx(peer), RIST_LOG_INFO,
@@ -638,6 +656,11 @@ static int receiver_insert_queue_packet(struct rist_flow *f, struct rist_peer *p
 		return -1;
 	}
 	f->receiver_queue[idx]->peer = peer;
+	/* TR-06-3 F/L flags and wire LPC mode, consumed by reassembly at
+	 * output pop time. */
+	f->receiver_queue[idx]->fragment_number = src->fragment_number;
+	f->receiver_queue[idx]->fragment_final = src->fragment_final;
+	f->receiver_queue[idx]->lpc_mode = src->lpc_mode;
 	f->receiver_queue[idx]->packet_time = packet_time;
 	f->receiver_queue[idx]->target_output_time = packet_time + f->recovery_buffer_ticks;
 	atomic_fetch_add_explicit(&f->receiver_queue_size, len, memory_order_release);
@@ -749,7 +772,7 @@ static void recalculate_clock_offset(struct rist_flow *flow)
 }
 
 
-static int receiver_enqueue(struct rist_peer *peer, uint64_t source_time, uint64_t packet_recv_time, const void *buf, size_t len, uint32_t seq, uint64_t rtt, bool retry, uint16_t src_port, uint16_t dst_port, uint8_t payload_type)
+static int receiver_enqueue(struct rist_peer *peer, uint64_t source_time, uint64_t packet_recv_time, const void *buf, size_t len, uint32_t seq, uint64_t rtt, bool retry, uint16_t src_port, uint16_t dst_port, uint8_t payload_type, const struct rist_buffer *src)
 {
 	struct rist_flow *f = peer->flow;
 
@@ -827,7 +850,7 @@ static int receiver_enqueue(struct rist_peer *peer, uint64_t source_time, uint64
 		 * overflows the data-out fifo.  Matches the clock-wrap reset. */
 		f->offset_recalc_sample_count = 0;
 
-		receiver_insert_queue_packet(f, peer, idx_initial, buf, len, seq, source_time, src_port, dst_port, packet_time);
+		receiver_insert_queue_packet(f, peer, idx_initial, buf, len, seq, source_time, src_port, dst_port, packet_time, src);
 		atomic_store_explicit(&f->receiver_queue_output_idx, idx_initial, memory_order_release);
 
 		/* reset stats and timing state */
@@ -973,7 +996,7 @@ static int receiver_enqueue(struct rist_peer *peer, uint64_t source_time, uint64
 
 
 	/* Now, we insert the packet into receiver queue */
-	if (receiver_insert_queue_packet(f, peer, idx, buf, len, seq, source_time, src_port, dst_port, packet_time)) {
+	if (receiver_insert_queue_packet(f, peer, idx, buf, len, seq, source_time, src_port, dst_port, packet_time, src)) {
 		// only error is OOM, safe to exit here ...
 		return 0;
 	}
@@ -1139,6 +1162,118 @@ static struct rist_data_block *new_data_block(struct rist_data_block *output_buf
 	return output_buffer;
 }
 
+static void rist_frag_count_lost(struct rist_receiver *ctx, struct rist_flow *f)
+{
+	pthread_mutex_lock(&ctx->common.stats_lock);
+	f->stats_instant.lost++;
+	pthread_mutex_unlock(&ctx->common.stats_lock);
+}
+
+/* Evict an unfinished run: one undeliverable datagram counts as one lost
+ * packet, however many of its fragments did arrive. */
+static void rist_frag_drop(struct rist_receiver *ctx, struct rist_flow *f)
+{
+	free(f->frag.data);
+	f->frag.data = NULL;
+	f->frag.active = false;
+	rist_frag_count_lost(ctx, f);
+}
+
+/* Advanced-profile reassembly. Fragments of one datagram sit in consecutive
+ * recovery-ring slots and pop in wire-seq order; the whole is emitted when
+ * the last fragment pops, with LZ4 undone there (TR-06-3 5.2.1 compresses
+ * the datagram first, then fragments it). Returns true when the buffer was
+ * handled here - consumed into the run, completed into *block, or dropped -
+ * and false when it is an ordinary packet to output. */
+static bool rist_frag_accumulate(struct rist_receiver *ctx, struct rist_flow *f,
+	struct rist_buffer *b, struct rist_data_block **block, uint32_t flags)
+{
+	uint8_t *payload = (uint8_t *)b->data + RIST_MAX_PAYLOAD_OFFSET;
+	bool first = b->fragment_number == 1;
+	bool last = b->fragment_final == 1;
+
+	if (first && last) {
+		/* A whole datagram with a run open: the run's tail was lost. */
+		if (f->frag.active)
+			rist_frag_drop(ctx, f);
+		return false;
+	}
+	if (first) {
+		if (f->frag.active)
+			rist_frag_drop(ctx, f);
+		if (!f->frag.data) {
+			f->frag.data = malloc(RIST_MAX_PAYLOAD_OFFSET + RIST_MAX_PACKET_SIZE);
+			if (!f->frag.data)
+				return true;
+		}
+		f->frag.active = true;
+		f->frag.base_seq = b->seq;
+		f->frag.next_seq = b->seq + 1;
+		f->frag.timestamp = b->source_time;
+		f->frag.lpc_mode = b->lpc_mode;
+		memcpy(f->frag.data + RIST_MAX_PAYLOAD_OFFSET, payload, b->size);
+		f->frag.len = b->size;
+		return true;
+	}
+	if (!f->frag.active) {
+		/* Lone middle/last fragment with no open run. */
+		rist_frag_count_lost(ctx, f);
+		return true;
+	}
+	if (b->seq != f->frag.next_seq || b->source_time != f->frag.timestamp ||
+	    f->frag.len + b->size > RIST_MAX_PACKET_SIZE) {
+		/* Loss, a new timestamp, or oversize breaks the run. */
+		rist_frag_drop(ctx, f);
+		return true;
+	}
+	memcpy(f->frag.data + RIST_MAX_PAYLOAD_OFFSET + f->frag.len, payload, b->size);
+	f->frag.len += b->size;
+	f->frag.next_seq = b->seq + 1;
+	if (!last)
+		return true;
+
+	uint8_t *out = f->frag.data;
+	size_t out_len = f->frag.len;
+	uint32_t base_seq = f->frag.base_seq;
+	uint64_t ts = f->frag.timestamp;
+	uint8_t lpc_mode = f->frag.lpc_mode;
+	f->frag.data = NULL;
+	f->frag.active = false;
+	if (lpc_mode == RIST_ADV_LPC_LZ4) {
+		uint8_t *plain = malloc(RIST_MAX_PAYLOAD_OFFSET + RIST_MAX_PACKET_SIZE);
+		int dlen = plain ? LZ4_decompress_safe((const char *)(out + RIST_MAX_PAYLOAD_OFFSET),
+			(char *)(plain + RIST_MAX_PAYLOAD_OFFSET), (int)out_len, RIST_MAX_PACKET_SIZE) : -1;
+		if (dlen <= 0) {
+			rist_log_priv(&ctx->common, RIST_LOG_ERROR,
+				"Advanced Profile: LZ4 decompress of reassembled datagram failed\n");
+			free(plain);
+			free(out);
+			rist_frag_count_lost(ctx, f);
+			return true;
+		}
+		free(out);
+		out = plain;
+		out_len = (size_t)dlen;
+	}
+	struct rist_data_block *db = calloc(1, sizeof(*db));
+	if (!db) {
+		free(out);
+		return true;
+	}
+	db->ref = rist_ref_create(db);
+	db->peer = b->peer;
+	db->flow_id = f->flow_id;
+	db->payload = out + RIST_MAX_PAYLOAD_OFFSET;
+	db->payload_len = out_len;
+	db->virt_src_port = b->src_port;
+	db->virt_dst_port = b->dst_port;
+	db->ts_ntp = ts;
+	db->seq = base_seq;
+	db->flags = flags;
+	*block = db;
+	return true;
+}
+
 static void receiver_output(struct rist_receiver *ctx, struct rist_flow *f)
 {
 
@@ -1294,6 +1429,15 @@ static void receiver_output(struct rist_receiver *ctx, struct rist_flow *f)
 
 					struct rist_data_block *block = NULL;
 
+					/* Reassembly sits beside the pair merge, never on the
+					 * same flow (merge wins if both could apply). */
+					bool frag_handled = false;
+					if (!f->short_seq && !merge_active &&
+					    (b->fragment_number != 1 || b->fragment_final != 1 || f->frag.active))
+						frag_handled = rist_frag_accumulate(ctx, f, b, &block, flags);
+					if (frag_handled && !block)
+						goto next;
+
 					if (merge_active && (b->seq & 1) == 0) {
 						size_t partner_idx = (output_idx + 1) & (f->receiver_queue_max - 1);
 						struct rist_buffer *b2 = f->receiver_queue[partner_idx];
@@ -1339,7 +1483,7 @@ static void receiver_output(struct rist_receiver *ctx, struct rist_flow *f)
 						ctx->stats_orphan_last_delivered++;
 					}
 
-					if (!merged) {
+					if (!merged && !frag_handled) {
 						uint8_t *payload = b->data;
 						block = new_data_block(
 								NULL, b,
@@ -1850,6 +1994,58 @@ void rist_peer_authenticate(struct rist_peer *peer)
 			"Successfully Authenticated peer %"PRIu32"\n", peer->adv_peer_id);
 }
 
+/* A key or an SRP login already proves the source; without either, a
+ * listening sender waits for the source to return a value it was sent. */
+static bool rist_peer_source_needs_proof(const struct rist_peer *peer)
+{
+	return peer->sender_ctx && peer->parent && peer->parent->listening &&
+		!peer->key_rx.key_size && !peer->eap_ctx;
+}
+
+bool rist_peer_source_unverified(const struct rist_peer *peer)
+{
+	return !peer->authenticated && rist_peer_source_needs_proof(peer);
+}
+
+void rist_peer_source_sent_echo(struct rist_peer *peer, uint64_t ntp)
+{
+	if (!rist_peer_source_unverified(peer))
+		return;
+	peer->source_echo_sent[peer->source_echo_idx++ % RIST_SOURCE_PROOFS] = ntp;
+}
+
+void rist_peer_source_sent_sr(struct rist_peer *peer)
+{
+	if (!rist_peer_source_unverified(peer))
+		return;
+	peer->source_sr_sent[peer->source_sr_idx++ % RIST_SOURCE_PROOFS] =
+		(uint32_t)(peer->last_sender_report_time >> 16);
+}
+
+void rist_peer_source_echoed(struct rist_peer *peer, uint64_t ntp)
+{
+	if (!ntp || !rist_peer_source_unverified(peer))
+		return;
+	for (size_t i = 0; i < RIST_SOURCE_PROOFS; i++) {
+		if (peer->source_echo_sent[i] == ntp) {
+			rist_peer_authenticate(peer);
+			return;
+		}
+	}
+}
+
+static void rist_peer_source_reported(struct rist_peer *peer, uint32_t lsr)
+{
+	if (!lsr || !rist_peer_source_unverified(peer))
+		return;
+	for (size_t i = 0; i < RIST_SOURCE_PROOFS; i++) {
+		if (peer->source_sr_sent[i] == lsr) {
+			rist_peer_authenticate(peer);
+			return;
+		}
+	}
+}
+
 void rist_calculate_bitrate(size_t len, struct rist_bandwidth_estimation *bw)
 {
 	struct timeval tv;
@@ -2000,7 +2196,8 @@ static void rist_sender_recv_nack(struct rist_peer *peer,
 	RIST_MARK_UNUSED(src_port);
 	RIST_MARK_UNUSED(dst_port);
 
-	assert(payload_len >= sizeof(struct rist_rtcp_hdr));
+	if (payload_len < sizeof(struct rist_rtcp_hdr))
+		return;
 
 	if (peer->receiver_mode) {
 		rist_log_priv(get_cctx(peer), RIST_LOG_DEBUG,
@@ -2011,7 +2208,8 @@ static void rist_sender_recv_nack(struct rist_peer *peer,
 				"Received nack packet but handshake is still pending, ignoring ...\n");
 		return;
 	}
-	assert(peer->sender_ctx != NULL);
+	if (!peer->sender_ctx)
+		return;
 
 	struct rist_rtcp_hdr *rtcp = (struct rist_rtcp_hdr *) payload;
 	uint32_t i,j;
@@ -2412,7 +2610,7 @@ static void rist_receiver_recv_data(struct rist_peer *peer, uint32_t seq, uint32
 	// Wake up output thread when data comes in
 	if (pthread_cond_signal(&(peer->flow->condition)))
 		rist_log_priv(&ctx->common, RIST_LOG_ERROR, "Call to pthread_cond_signal failed.\n");
-	if (!receiver_enqueue(peer, source_time, packet_recv_time, payload->data, payload->size, seq, rtt, retry, payload->src_port, payload->dst_port, payload_type)) {
+	if (!receiver_enqueue(peer, source_time, packet_recv_time, payload->data, payload->size, seq, rtt, retry, payload->src_port, payload->dst_port, payload_type, payload)) {
 		pthread_mutex_lock(&ctx->common.stats_lock);
 		// bitrate only if not a dupe or other failures
 		if (retry)
@@ -2531,6 +2729,8 @@ static void rist_rtcp_handle_echo_response(struct rist_peer *peer, struct rist_r
 	if (be32toh(echoreq->ssrc) != peer->peer_ssrc)
 		return;
 	uint64_t request_time = ((uint64_t)be32toh(echoreq->ntp_msw) << 32) | be32toh(echoreq->ntp_lsw);
+	rist_peer_source_echoed(peer, request_time);
+	rist_pmtu_probe_match(peer, request_time);
 	uint64_t rtt = calculate_rtt_delay(request_time, timestampNTP_u64(), be32toh(echoreq->delay));
 	rist_peer_rtt_update(peer, rtt);
 }
@@ -2550,6 +2750,7 @@ static void rist_handle_sr_pkt(struct rist_peer *peer, struct rist_rtcp_sr_pkt *
 }
 
 static void rist_handle_rr_pkt(struct rist_peer *peer, struct rist_rtcp_rr_pkt *rr) {
+	rist_peer_source_reported(peer, be32toh(rr->lsr));
 	if (peer->echo_enabled)
 		return;
 	uint64_t lsr_tmp = (peer->last_sender_report_time >> 16) & 0xFFFFFFFF;
@@ -2798,6 +2999,10 @@ static void rist_recv_rtcp(struct rist_peer *peer, uint32_t seq,
 					break;
 				struct rist_rtcp_sr_pkt *sr = (struct rist_rtcp_sr_pkt *)pkt;
 				rist_handle_sr_pkt(peer, sr);
+				if (peer->receiver_ctx) {
+					uint64_t sr_ntp = ((uint64_t)be32toh(sr->ntp_msw) << 32) | be32toh(sr->ntp_lsw);
+					rist_receiver_sync_process_sr(peer->receiver_ctx, sr_ntp, be32toh(sr->rtp_ts));
+				}
 				break;
 			case PTYPE_XR:
 				rist_handle_xr_pkt(peer, pkt, bytes);
@@ -2832,10 +3037,17 @@ void rist_peer_rtcp(struct evsocket_ctx *evctx, void *arg)
 
 static void rist_peer_sockerr(struct evsocket_ctx *evctx, int fd, short revents, void *arg)
 {
+	struct rist_peer *peer = (struct rist_peer *) arg;
+#if defined(__linux__)
 	RIST_MARK_UNUSED(evctx);
 	RIST_MARK_UNUSED(fd);
 	RIST_MARK_UNUSED(revents);
-	struct rist_peer *peer = (struct rist_peer *) arg;
+	rist_pmtu_drain_errqueue(peer);
+	return;
+#else
+	RIST_MARK_UNUSED(evctx);
+	RIST_MARK_UNUSED(fd);
+	RIST_MARK_UNUSED(revents);
 #ifdef _WIN32
 	/* WSAECONNRESET indications are disabled at socket creation time via
 	 * WSAIoctl(SIO_UDP_CONNRESET, FALSE) - see udpsocket_open(). The earlier
@@ -2850,6 +3062,7 @@ static void rist_peer_sockerr(struct evsocket_ctx *evctx, int fd, short revents,
 	rist_log_priv(get_cctx(peer), RIST_LOG_ERROR, "\tSocket error!\n");
 
 	//rist_peer_remove(get_cctx(peer), peer, NULL);
+#endif
 }
 
 void sender_peer_append(struct rist_sender *ctx, struct rist_peer *peer)
@@ -2989,11 +3202,9 @@ static bool try_listener_reassociate_by_cname(struct rist_peer *new_peer, uint64
 	return true;
 }
 
-/* Caller-side recovery when a peer goes silent past session_timeout.
- * Receiver-mode callers rebind the local socket (NAT rebind / listener
- * restart); SRP callers also reset EAP and re-handshake on the fresh socket.
- * Sender-mode callers only reach the SRP path: their miface-bound socket
- * survives a flap, so they reset EAP without rebinding (see the branches).
+/* Caller-side recovery when a peer goes silent past session_timeout:
+ * rebind the local socket (fresh source tuple for NAT/middlebox rebinds,
+ * listener restarts) and re-drive the handshake.
  * Linear backoff capped at REBIND_BACKOFF_CAP. */
 #define REBIND_BACKOFF_CAP 10
 static bool try_caller_socket_rebind(struct rist_peer *peer, uint64_t now)
@@ -3029,38 +3240,28 @@ static bool try_caller_socket_rebind(struct rist_peer *peer, uint64_t now)
 
 	if (!peer->receiver_mode) {
 #if HAVE_SRP_SUPPORT
-		/* Sender-mode leg: the miface-bound socket survives a flap, so
-		 * don't rebind it -- just reset EAP and re-drive the handshake on
-		 * the existing socket.  Only SRP deadlocks like this; plaintext/PSK
-		 * recover via normal reconnect.
-		 *
-		 * De-authenticate the leg so it drops out of the weighted sender
-		 * balancing while it is silent (the balancer keeps a leg in rotation
-		 * only while authenticated) and re-drives the connection handshake.
-		 * eap_authentication_state is rewound to 1 so the "EAP Authentication
-		 * succeeded" transition fires again when re-auth completes; that path
-		 * restores authenticated and folds the leg back into the bond at full
-		 * weight (without this, the leg re-authenticates but never rejoins
-		 * balancing, streaming only NACK retransmits). */
-		if (peer->eap_ctx == NULL)
-			return false;
-		peer->authenticated = false;
-		peer->eap_authentication_state = 1;
-		peer->dead = 0;
-		peer->timed_out = 0;
-		peer->last_pkt_received = now;
-		eap_reset_authenticatee(peer->eap_ctx);
-		peer->rebind_attempts++;
-		peer->last_rebind_time = now;
-		rist_log_priv(cctx, RIST_LOG_WARN,
-		    "Sender caller peer %"PRIu32" silent past session_timeout "
-		    "(attempt %"PRIu32"); reset EAP and re-initiated the SRP "
-		    "handshake to recover the leg without operator intervention.\n",
-		    peer->adv_peer_id, peer->rebind_attempts);
-		return true;
-#else
-		return false;
+		if (peer->eap_ctx != NULL) {
+			/* SRP sender leg: the miface-bound socket survives a flap, so
+			 * reset EAP on the existing socket instead of rebinding.
+			 * Rewinding eap_authentication_state re-fires the success
+			 * transition that folds the leg back into balancing. */
+			peer->authenticated = false;
+			peer->eap_authentication_state = 1;
+			peer->dead = 0;
+			peer->timed_out = 0;
+			peer->last_pkt_received = now;
+			eap_reset_authenticatee(peer->eap_ctx);
+			peer->rebind_attempts++;
+			peer->last_rebind_time = now;
+			rist_log_priv(cctx, RIST_LOG_WARN,
+			    "Sender caller peer %"PRIu32" silent past session_timeout "
+			    "(attempt %"PRIu32"); reset EAP and re-initiated the SRP "
+			    "handshake to recover the leg without operator intervention.\n",
+			    peer->adv_peer_id, peer->rebind_attempts);
+			return true;
+		}
 #endif
+		/* Plaintext/PSK sender leg: rebind like a receiver-mode caller. */
 	}
 
 	struct evsocket_ctx *evctx = cctx->evctx;
@@ -3089,8 +3290,11 @@ static bool try_caller_socket_rebind(struct rist_peer *peer, uint64_t now)
 	                                     rist_peer_recv_wrap,
 	                                     rist_peer_sockerr, peer);
 
-	/* Force a fresh handshake on the new tuple. */
+	/* Force a fresh handshake on the new tuple.  handled_first is re-armed
+	 * because it gates the first-packet bootstrap that authenticates a
+	 * caller when the far end's first reply arrives. */
 	peer->authenticated = false;
+	peer->handled_first = false;
 	peer->dead = 0;
 	peer->timed_out = 0;
 	peer->last_pkt_received = now;
@@ -3114,7 +3318,7 @@ static bool try_caller_socket_rebind(struct rist_peer *peer, uint64_t now)
 	peer->last_rebind_time = now;
 
 	rist_log_priv(cctx, RIST_LOG_WARN,
-	    "Receiver peer %"PRIu32" silent past session_timeout "
+	    "Caller peer %"PRIu32" silent past session_timeout "
 	    "(attempt %"PRIu32"); rebound caller socket %d->%d "
 	    "(local_port %u->%u) for NAT/dynamic-IP recovery.\n",
 	    peer->adv_peer_id, peer->rebind_attempts, old_sd, peer->sd,
@@ -3159,6 +3363,24 @@ static void rist_new_connection(struct rist_peer *peer, struct rist_peer *p, uin
 	}
 }
 
+/* A source address costs a peer before it proves anything, so bound them. */
+static bool listener_unauthenticated_full(struct rist_peer *listener, uint64_t now)
+{
+	unsigned int pending = 0;
+	for (struct rist_peer *child = listener->child; child; child = child->sibling_next) {
+		if (!child->authenticated && !child->dead)
+			pending++;
+	}
+	if (pending < RIST_MAX_UNAUTHENTICATED_PEERS)
+		return false;
+	if (now > (listener->log_repeat_timer + RIST_LOG_QUIESCE_TIMER)) {
+		rist_log_priv(get_cctx(listener), RIST_LOG_WARN,
+			"%u peers have not completed the handshake, ignoring new sources\n", pending);
+		listener->log_repeat_timer = now;
+	}
+	return true;
+}
+
 static void rist_peer_recv(struct evsocket_ctx *evctx, int fd, short revents, void *arg, bool *again)
 {
 	RIST_MARK_UNUSED(evctx);
@@ -3178,6 +3400,7 @@ static void rist_peer_recv(struct evsocket_ctx *evctx, int fd, short revents, vo
 	struct sockaddr_storage ss = {0};
 	struct sockaddr *addr = (struct sockaddr *)&ss;
 	struct rist_peer *p = NULL;
+	bool credited = false;
 	uint8_t *recv_buf = cctx->buf.recv;
 	uint8_t *recv_buf_npd = cctx->buf.recv_npd;
 	uint16_t port = 0;
@@ -3262,9 +3485,17 @@ static void rist_peer_recv(struct evsocket_ctx *evctx, int fd, short revents, vo
 				struct rist_adv_parsed adv_parsed;
 				if (rist_adv_parse(recv_buf, recv_bufsize, &adv_parsed) == 0) {
 					p = _librist_peer_match_peer_addr(peer, family, addr);
+					if (p && p != peer && !credited) {
+						atomic_fetch_add(&p->reply_credit, 1);
+						credited = true;
+					}
 					if (!p) {
 						if (peer->listening || peer->multicast_sender) {
+							if (listener_unauthenticated_full(peer, now))
+								return;
 							p = peer_initialize(NULL, peer->sender_ctx, peer->receiver_ctx);
+							if (!p)
+								return;
 							p->handled_first = false;
 							p->adv_peer_id = ++cctx->peer_counter;
 							p->parent = peer;
@@ -3320,6 +3551,8 @@ static void rist_peer_recv(struct evsocket_ctx *evctx, int fd, short revents, vo
 					}
 					p->is_advanced = true;
 					p->last_pkt_received = now;
+					atomic_fetch_add(&p->reply_credit, 1);
+					credited = true;
 
 					/* Dispatch by encapsulation type */
 					if (adv_parsed.enc_type == RIST_ADV_TYPE_CONTROL) {
@@ -3383,8 +3616,12 @@ static void rist_peer_recv(struct evsocket_ctx *evctx, int fd, short revents, vo
 							return;
 						}
 
+						/* A fragment carries a slice of the compressed
+						 * datagram: decompression is deferred until the whole
+						 * is reassembled in receiver_output. */
+						bool adv_fragmented = !(adv_parsed.first_frag && adv_parsed.last_frag);
 						uint8_t adv_lz4_buf[RIST_MAX_PACKET_SIZE];
-						if (adv_parsed.lpc_mode == RIST_ADV_LPC_LZ4 && adv_data_len > 0) {
+						if (adv_parsed.lpc_mode == RIST_ADV_LPC_LZ4 && adv_data_len > 0 && !adv_fragmented) {
 							int dlen = LZ4_decompress_safe(
 								(const char *)adv_data, (char *)adv_lz4_buf,
 								(int)adv_data_len, RIST_MAX_PACKET_SIZE);
@@ -3395,7 +3632,7 @@ static void rist_peer_recv(struct evsocket_ctx *evctx, int fd, short revents, vo
 							}
 							adv_data = adv_lz4_buf;
 							adv_data_len = (size_t)dlen;
-						} else if (adv_parsed.lpc_mode != RIST_ADV_LPC_NONE) {
+						} else if (adv_parsed.lpc_mode != RIST_ADV_LPC_NONE && adv_parsed.lpc_mode != RIST_ADV_LPC_LZ4) {
 							if (now > (peer->log_repeat_timer + RIST_LOG_QUIESCE_TIMER)) {
 								rist_log_priv(get_cctx(peer), RIST_LOG_WARN,
 									"Advanced Profile: unsupported LPC mode %u\n",
@@ -3434,6 +3671,9 @@ static void rist_peer_recv(struct evsocket_ctx *evctx, int fd, short revents, vo
 								.type = RIST_PAYLOAD_TYPE_DATA_RAW,
 								.src_port = adv_src_port,
 								.dst_port = adv_dst_port,
+								.fragment_number = adv_parsed.first_frag ? 1 : 0,
+								.fragment_final = adv_parsed.last_frag ? 1 : 0,
+								.lpc_mode = adv_parsed.lpc_mode,
 							};
 							/* Pass the delivered payload size (adv_data_len), not
 							 * the full datagram, so received_bytes and bitrate
@@ -3506,11 +3746,15 @@ static void rist_peer_recv(struct evsocket_ctx *evctx, int fd, short revents, vo
 		}
 
 		if (has_seq) {
-			seq =  recv_buf[payload_offset] << 24 | recv_buf[payload_offset+ 1] << 16 | recv_buf[payload_offset+ 2] << 8 | recv_buf[payload_offset+ 3];
+			seq = (uint32_t)recv_buf[payload_offset] << 24 | recv_buf[payload_offset+ 1] << 16 | recv_buf[payload_offset+ 2] << 8 | recv_buf[payload_offset+ 3];
 			payload_offset += 4;
 		}
 
 		p = _librist_peer_match_peer_addr(peer, family, addr);
+		if (p && p != peer && !credited) {
+			atomic_fetch_add(&p->reply_credit, 1);
+			credited = true;
+		}
 
 		if (has_seq && has_key && gre_proto != RIST_GRE_PROTOCOL_TYPE_EAPOL) {
 			// Key bit is set, that means the other side want to send
@@ -3632,6 +3876,10 @@ static void rist_peer_recv(struct evsocket_ctx *evctx, int fd, short revents, vo
 protocol_bypass:
 	if (!p)
 		p = _librist_peer_match_peer_addr(peer, family, addr);
+	if (p && p != peer && !credited) {
+		atomic_fetch_add(&p->reply_credit, 1);
+		credited = true;
+	}
 
 	/* The RTP header only exists on the data path (Simple profile or
 	 * Main-profile REDUCED); leave the pointer NULL elsewhere so a
@@ -3675,7 +3923,11 @@ protocol_bypass:
 
 	if (!p && (peer->listening || peer->multicast_sender) && (gre_proto == RIST_GRE_PROTOCOL_TYPE_REDUCED || gre_proto == RIST_GRE_PROTOCOL_TYPE_KEEPALIVE || gre_proto == RIST_GRE_PROTOCOL_TYPE_FULL || cctx->profile == RIST_PROFILE_SIMPLE)) {
 		/* No match, new peer creation when on listening mode */
+		if (listener_unauthenticated_full(peer, now))
+			return;
 		p = peer_initialize(NULL, peer->sender_ctx, peer->receiver_ctx);
+		if (!p)
+			return;
 		p->handled_first = false;
 		p->adv_peer_id = ++cctx->peer_counter;
 		// Copy settings and init/update global variables that depend on settings
@@ -3710,6 +3962,8 @@ protocol_bypass:
 		memcpy(&p->u.address, addr, addrlen);
 		p->sd = peer->sd;
 		p->authenticated = false;
+		atomic_store(&p->reply_credit, 1);
+		credited = true;
 		// Copy the event handler reference to prevent the creation of a new one (they are per socket)
 		p->event_recv = peer->event_recv;
 		char incoming_ip_string_buffer[INET6_ADDRSTRLEN];
@@ -3843,7 +4097,7 @@ protocol_bypass:
 				/* %.*s precision must be int. Truncate the log line if some
 				 * weird future caller hands us a giant blob. */
 				int json_log_len = info.json_len > (size_t)INT_MAX ? INT_MAX : (int)info.json_len;
-				rist_log_priv(get_cctx(peer), RIST_LOG_INFO, "Keepalive JSON:\n%.*s\n", json_log_len, info.json);
+				rist_log_priv(get_cctx(peer), RIST_LOG_DEBUG, "Keepalive JSON:\n%.*s\n", json_log_len, info.json);
 			}
 			//TODO: add callback?
 			/* TR-06-3 Section 9: detect Advanced Profile support via I bit */
@@ -3854,6 +4108,29 @@ protocol_bypass:
 					p->adv_peer_id);
 			}
 			memcpy(&p->data, &info.ka, sizeof(peer->data));
+		}
+		/* The selection is in the trailing JSON, not the fixed header. */
+		if (info.json_len > 0 && info.json && info.json_len <= 65536) {
+			bool changed = !(p->rx_content_selection_json &&
+				strlen(p->rx_content_selection_json) == info.json_len &&
+				memcmp(p->rx_content_selection_json, info.json, info.json_len) == 0);
+			if (changed) {
+				char *copy = malloc(info.json_len + 1);
+				if (copy) {
+					memcpy(copy, info.json, info.json_len);
+					copy[info.json_len] = '\0';
+					if (program_selection_add_peer((uintptr_t)p, copy) == 0) {
+						free(p->rx_content_selection_json);
+						p->rx_content_selection_json = copy;
+					} else {
+						free(copy);
+					}
+				}
+			}
+		} else if (p->rx_content_selection_json) {
+			program_selection_remove_peer((uintptr_t)p);
+			free(p->rx_content_selection_json);
+			p->rx_content_selection_json = NULL;
 		}
 		if (p->receiver_ctx &&
 		    p->receiver_ctx->merge_mode == LIBRIST_MERGE_MODE_AUTO) {
@@ -4032,7 +4309,8 @@ protocol_bypass:
 				if (!peer->receiver_mode) {
 					// only profile > simple
 					// authenticate sender now that we have an address
-					rist_peer_authenticate(p);
+					if (!rist_peer_source_unverified(p))
+						rist_peer_authenticate(p);
 				}
 				p->handled_first = true;
 			}
@@ -4221,7 +4499,7 @@ static void rist_oob_dequeue(struct rist_common_ctx *ctx, int maxcount)
 			while (child) {
 				if (!child->dead) {
 					rist_send_common_rtcp(child, RIST_PAYLOAD_TYPE_DATA_OOB, &payload[RIST_MAX_PAYLOAD_OFFSET],
-							oob_buffer->size, 0, 0, 0, 0, 0);
+							oob_buffer->size, 0, 0, 0, 0, 0, 0);
 					sent = true;
 				}
 				child = child->sibling_next;
@@ -4230,7 +4508,7 @@ static void rist_oob_dequeue(struct rist_common_ctx *ctx, int maxcount)
 				rist_log_priv(ctx, RIST_LOG_WARN, "OOB: listener peer has no alive children, dropping\n");
 		} else {
 			rist_send_common_rtcp(p, RIST_PAYLOAD_TYPE_DATA_OOB, &payload[RIST_MAX_PAYLOAD_OFFSET],
-					oob_buffer->size, 0, 0, 0, 0, 0);
+					oob_buffer->size, 0, 0, 0, 0, 0, 0);
 		}
 		pthread_mutex_unlock(&ctx->peerlist_lock);
 		ctx->oob_queue_bytesize -= oob_buffer->size;
@@ -4320,14 +4598,19 @@ static void sender_send_data(struct rist_sender *ctx, int maxcount)
 			if (buffer->type == RIST_PAYLOAD_TYPE_RTCP) {
 				// TODO can we ever have a null or dead buffer->peer?
 				uint8_t *payload = buffer->data;
-				rist_send_common_rtcp(buffer->peer, buffer->type, &payload[RIST_MAX_PAYLOAD_OFFSET], buffer->size, buffer->source_time, buffer->src_port, buffer->dst_port, 0, ctx->sender_queue[idx]->ts_null_bytes);
+				rist_send_common_rtcp(buffer->peer, buffer->type, &payload[RIST_MAX_PAYLOAD_OFFSET], buffer->size, buffer->source_time, buffer->src_port, buffer->dst_port, 0, ctx->sender_queue[idx]->ts_null_bytes, 0);
 				buffer->seq = ctx->common.seq;
 				buffer->seq_rtp = ctx->common.seq_rtp;
 			}
 			else {
 				rist_sender_send_data_balanced(ctx, buffer);
 				if (ctx->common.profile == RIST_PROFILE_ADVANCED) {
-					ctx->seq_index[buffer->seq & (ctx->sender_queue_max - 1)] = (uint32_t)idx;
+					/* A fragmented buffer owns frag_count consecutive wire
+					 * seqs; point every one of them at this slot so a
+					 * per-fragment NACK resolves here. */
+					uint8_t frag_count = buffer->frag_count ? buffer->frag_count : 1;
+					for (uint8_t f = 0; f < frag_count; f++)
+						ctx->seq_index[(buffer->seq + f) & (ctx->sender_queue_max - 1)] = (uint32_t)idx;
 					/* Mirror into the RTP index so a Main-downgraded peer's
 					 * 16-bit NACK can still resolve this packet. Dead data for
 					 * Advanced-negotiated peers (never read for them). */
@@ -4564,8 +4847,13 @@ static void rist_peer_periodic(struct rist_peer *p, uint64_t now) {
 			p->next_periodic_rtcp = now + p->rtcp_keepalive_interval;
 			if (p->remote_port != 0) {
 				rist_peer_rtcp(NULL, p);
-				if (adv_negotiated)
-					rist_adv_send_rtt_echo_request(p);
+				if (adv_negotiated) {
+					uint64_t sent = 0;
+					p->sending_source_proof = true;
+					if (rist_adv_send_rtt_echo_request(p, 0, &sent) == 0)
+						rist_peer_source_sent_echo(p, sent);
+					p->sending_source_proof = false;
+				}
 			}
 		}
 		if (get_cctx(p)->profile >= RIST_PROFILE_MAIN && p->next_keepalive_packet <= now) {
@@ -4589,6 +4877,7 @@ static void rist_peer_periodic(struct rist_peer *p, uint64_t now) {
 			}
 #endif
 		}
+		rist_pmtu_probe_periodic(p, now);
 	}
 #if HAVE_SRP_SUPPORT
 	if ((!p->listening || p->parent) && !p->multicast_sender)
@@ -5246,6 +5535,9 @@ int rist_peer_remove(struct rist_common_ctx *ctx, struct rist_peer *peer, struct
 	if (ctx->oob_current_peer == peer) {
 		ctx->oob_current_peer = NULL;
 	}
+	free(peer->content_selection_json);
+	free(peer->rx_content_selection_json);
+	program_selection_remove_peer((uintptr_t)peer);
 
 	free(peer);
 	return 0;
@@ -5332,6 +5624,7 @@ static void store_peer_settings(const struct rist_peer_config *settings, struct 
 		peer->config.srp_compat_legacy = settings->srp_compat_legacy; //read by rist_enable_eap_srp_2 after peer_create
 	else
 		peer->config.srp_compat_legacy = 0;
+	peer->config.eap_allow_v3 = settings->version >= 7 ? settings->eap_allow_v3 : 0;
 	if (settings->version >= 6) {
 		peer->config.rtt_drop = settings->rtt_drop;
 		peer->config.rtt_restore = settings->rtt_restore;

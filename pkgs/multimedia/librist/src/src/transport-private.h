@@ -21,6 +21,7 @@
 #include "common/attributes.h"
 #include "librist/transport.h"
 
+#include <stdbool.h>
 #include <stddef.h>
 
 struct rist_peer;
@@ -33,6 +34,10 @@ struct rist_common_ctx;
  * library hot-path — raw sendto/recvfrom/poll/sendmsg calls must
  * not appear anywhere else.
  */
+
+/* False when a listener's peer has not completed the handshake and has
+ * no received datagram left to answer. */
+RIST_PRIV bool rist_transport_may_send(struct rist_peer *peer);
 
 RIST_PRIV ssize_t rist_transport_sendto(struct rist_peer *peer,
                                         const void *buf, size_t len,

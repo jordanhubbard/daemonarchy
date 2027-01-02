@@ -141,18 +141,23 @@ int jpc_enc_encpkts(jpc_enc_t *enc, jas_stream_t *out)
 	pi = tile->pi;
 	jpc_pi_init(pi);
 
-	if (!jpc_pi_next(pi)) {
+	int ret;
+	if (!(ret = jpc_pi_next(pi))) {
 		for (;;) {
 			if (jpc_enc_encpkt(enc, out, jpc_pi_cmptno(pi), jpc_pi_rlvlno(pi),
 			  jpc_pi_prcno(pi), jpc_pi_lyrno(pi))) {
 				return -1;
 			}
-			if (jpc_pi_next(pi)) {
+			if ((ret = jpc_pi_next(pi))) {
 				break;
 			}
 		}
 	}
-	
+	if (ret < 0) {
+		jas_logerrorf("jpc_pi_next failed\n");
+		return -1;
+	}
+
 	return 0;
 }
 
@@ -534,8 +539,19 @@ void jpc_init_t2state(jpc_enc_t *enc, bool raflag)
 						cblk->curpass = (cblk->numpasses > 0) ? cblk->passes : 0;
 						cblk->numencpasses = 0;
 						cblk->numlenbits = 3;
-						cblk->numimsbs = band->numbps - cblk->numbps;
-						assert(cblk->numimsbs >= 0);
+						if (band->numbps >= 0) {
+							cblk->numimsbs = band->numbps - cblk->numbps;
+							assert(cblk->numimsbs >= 0);
+						} else {
+							/*
+							The band has no magnitude bit planes, so the code
+							block has no coding passes, and its number of
+							missing most-significant bit planes is never
+							signalled.  (See jpc_enc_enccblks.)
+							*/
+							assert(cblk->numbps == 0);
+							cblk->numimsbs = 0;
+						}
 						leaf = jpc_tagtree_getleaf(prc->nlibtree, cblk - prc->cblks);
 						jpc_tagtree_setvalue(prc->nlibtree, leaf, cblk->numimsbs);
 

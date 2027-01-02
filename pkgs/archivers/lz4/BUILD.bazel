@@ -1,4 +1,4 @@
-# lz4 1.11.1, unpacked in src/ (SOURCE.json), built by upstream's own make, staged under /usr.  Native replacement of the port
+# lz4 1.12.0, unpacked in src/ (SOURCE.json), built by upstream's own make, staged under /usr.  Native replacement of the port
 # archivers/liblz4 (USES=gmake pkgconfig, CFLAGS -DLZ4IO_MULTITHREAD -pthread, PREFIX only).  Needed by rsync.
 load("//build/rules:pkg.bzl", "upstream_build")
 
@@ -29,5 +29,5 @@ strip "$OUT"/usr/lib/liblz4.so.*.*.*
     pname = "lz4",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "system",
-    version = "1.11.1",
+    version = "1.12.0",
 )

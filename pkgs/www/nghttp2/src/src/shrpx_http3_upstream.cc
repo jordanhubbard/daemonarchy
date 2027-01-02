@@ -27,7 +27,6 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
-#include <netinet/udp.h>
 
 #include <cstdio>
 
@@ -241,7 +240,8 @@ int remove_connection_id(ngtcp2_conn *conn, const ngtcp2_cid *cid,
 }
 } // namespace
 
-void Http3Upstream::http_begin_request_headers(int64_t stream_id) {
+std::expected<void, Error>
+Http3Upstream::http_begin_request_headers(int64_t stream_id) {
   auto downstream =
     std::make_unique<Downstream>(this, handler_->get_mcpool(), stream_id);
   nghttp3_conn_set_stream_user_data(httpconn_, stream_id, downstream.get());
@@ -256,6 +256,17 @@ void Http3Upstream::http_begin_request_headers(int64_t stream_id) {
   req.http_minor = 0;
 
   add_pending_downstream(std::move(downstream));
+
+  ++num_requests_;
+
+  auto config = get_config();
+  auto &httpconf = config->http;
+
+  if (httpconf.max_requests <= num_requests_) {
+    return start_graceful_shutdown();
+  }
+
+  return {};
 }
 
 void Http3Upstream::add_pending_downstream(
@@ -323,6 +334,10 @@ int stream_close(ngtcp2_conn *conn, uint32_t flags, int64_t stream_id,
 std::expected<void, Error>
 Http3Upstream::stream_close(int64_t stream_id, uint64_t app_error_code) {
   if (!httpconn_) {
+    if (ngtcp2_is_bidi_stream(stream_id)) {
+      ngtcp2_conn_extend_max_streams_bidi(conn_, 1);
+    }
+
     return {};
   }
 
@@ -541,6 +556,12 @@ int recv_tx_key(ngtcp2_conn *conn, ngtcp2_encryption_level level,
   }
 
   auto upstream = static_cast<Http3Upstream *>(user_data);
+
+  if (!tls::verify_resumed_client_cert(
+        upstream->get_client_handler()->get_ssl())) {
+    return NGTCP2_ERR_CALLBACK_FAILURE;
+  }
+
   if (!upstream->setup_httpconn()) {
     return NGTCP2_ERR_CALLBACK_FAILURE;
   }
@@ -824,8 +845,9 @@ ngtcp2_ssize Http3Upstream::write_pkt(ngtcp2_path *path, ngtcp2_pkt_info *pi,
     auto v = vec.data();
     auto vcnt = static_cast<size_t>(sveccnt);
 
-    uint32_t flags =
-      NGTCP2_WRITE_STREAM_FLAG_MORE | NGTCP2_WRITE_STREAM_FLAG_PADDING;
+    uint32_t flags = NGTCP2_WRITE_STREAM_FLAG_MORE |
+                     NGTCP2_WRITE_STREAM_FLAG_PADDING |
+                     NGTCP2_WRITE_STREAM_FLAG_ALLOW_TAIL_SPLIT_MERGE;
     if (fin) {
       flags |= NGTCP2_WRITE_STREAM_FLAG_FIN;
     }
@@ -994,8 +1016,6 @@ infer_upstream_shutdown_stream_error_code(uint32_t downstream_error_code) {
   // NGHTTP2_REFUSED_STREAM is important because it tells upstream
   // client to retry.
   switch (downstream_error_code) {
-  case NGHTTP2_NO_ERROR:
-    return NGHTTP3_H3_NO_ERROR;
   case NGHTTP2_REFUSED_STREAM:
     return NGHTTP3_H3_REQUEST_REJECTED;
   default:
@@ -1394,15 +1414,29 @@ Http3Upstream::on_downstream_header_complete(Downstream *downstream) {
     log_response_headers(downstream, nva);
   }
 
-  auto priority = resp.fs.header(http2::HD_PRIORITY);
-  if (priority) {
-    nghttp3_pri pri;
+  if (nghttp3_pri client_pri;
+      nghttp3_conn_get_stream_priority2(httpconn_, &client_pri,
+                                        downstream->get_stream_id()) == 0) {
+    auto pri = client_pri;
+    auto pri_ok = false;
 
-    if (nghttp3_conn_get_stream_priority2(httpconn_, &pri,
-                                          downstream->get_stream_id()) == 0 &&
-        nghttp3_pri_parse_priority(
-          &pri, reinterpret_cast<const uint8_t *>(priority->value.data()),
-          priority->value.size()) == 0) {
+    for (const auto &kv : resp.fs.headers()) {
+      if (kv.token != http2::HD_PRIORITY) {
+        continue;
+      }
+
+      if (nghttp3_pri_parse_priority2(
+            &pri, &client_pri,
+            reinterpret_cast<const uint8_t *>(kv.value.data()),
+            kv.value.size()) != 0) {
+        pri_ok = false;
+        break;
+      }
+
+      pri_ok = true;
+    }
+
+    if (pri_ok) {
       rv = nghttp3_conn_set_server_stream_priority(
         httpconn_, downstream->get_stream_id(), &pri);
       if (rv != 0) {
@@ -1453,10 +1487,20 @@ Http3Upstream::on_downstream_body(Downstream *downstream,
   body->append(data);
 
   if (flush) {
-    nghttp3_conn_resume_stream(httpconn_, downstream->get_stream_id());
+    auto stream_id = downstream->get_stream_id();
 
-    downstream->ensure_upstream_wtimer();
-    downstream->register_upstream_write_rate_timer();
+    // Timers are stopped in on_stream_write, which is only called
+    // when data of this stream is written to QUIC stack.  Do not
+    // start them if there is nothing to write (e.g., an empty DATA
+    // frame from backend); otherwise they just expire.  This has to
+    // be checked before resuming stream.
+    if (body->rleft_mark() ||
+        !nghttp3_conn_is_stream_flushed(httpconn_, stream_id)) {
+      downstream->ensure_upstream_wtimer();
+      downstream->register_upstream_write_rate_timer();
+    }
+
+    nghttp3_conn_resume_stream(httpconn_, stream_id);
   }
 
   return {};
@@ -1508,8 +1552,7 @@ Http3Upstream::on_downstream_body_complete(Downstream *downstream) {
 
 void Http3Upstream::on_handler_delete() {
   for (auto d = downstream_queue_.get_downstreams(); d; d = d->dlnext) {
-    if (d->get_dispatch_state() == DispatchState::ACTIVE &&
-        d->accesslog_ready()) {
+    if (d->accesslog_ready()) {
       handler_->write_accesslog(d);
     }
   }
@@ -1748,17 +1791,6 @@ void Http3Upstream::response_drain(size_t n) {}
 
 bool Http3Upstream::response_empty() const { return false; }
 
-Downstream *
-Http3Upstream::on_downstream_push_promise(Downstream *downstream,
-                                          int32_t promised_stream_id) {
-  return nullptr;
-}
-
-bool Http3Upstream::push_enabled() const { return false; }
-
-void Http3Upstream::cancel_premature_downstream(
-  Downstream *promised_downstream) {}
-
 std::expected<void, Error>
 Http3Upstream::on_read(const UpstreamAddr *faddr, const Address &remote_addr,
                        const Address &local_addr, const ngtcp2_pkt_info &pi,
@@ -1796,8 +1828,7 @@ Http3Upstream::on_read(const UpstreamAddr *faddr, const Address &remote_addr,
         return std::unexpected{Error::QUIC};
       }
 
-      // Overwrite error if any is set
-      ngtcp2_ccerr_set_liberr(&last_error_, rv, nullptr, 0);
+      ngtcp2_ccerr_set_liberr(&last_error_, NGTCP2_ERR_RETRY, nullptr, 0);
 
       (void)quic_conn_handler->send_retry(
         handler_->get_upstream_addr(), vc.version, {vc.dcid, vc.dcidlen},
@@ -2079,7 +2110,9 @@ int http_begin_request_headers(nghttp3_conn *conn, int64_t stream_id,
   }
 
   auto upstream = static_cast<Http3Upstream *>(user_data);
-  upstream->http_begin_request_headers(stream_id);
+  if (!upstream->http_begin_request_headers(stream_id)) {
+    return NGHTTP3_ERR_CALLBACK_FAILURE;
+  }
 
   return 0;
 }
@@ -2133,22 +2166,12 @@ std::expected<void, Error> Http3Upstream::http_recv_request_header(
   auto namebuf = nghttp3_rcbuf_get_buf(name);
   auto valuebuf = nghttp3_rcbuf_get_buf(value);
   auto &req = downstream->request();
-  auto config = get_config();
-  auto &httpconf = config->http;
 
-  if (req.fs.buffer_size() + namebuf.len + valuebuf.len >
-        httpconf.request_header_field_buffer ||
-      req.fs.num_fields() >= httpconf.max_request_header_fields) {
+  if (!req.fs.verify_request_add_field_limit(namebuf.len + valuebuf.len)) {
     downstream->set_stop_reading(true);
 
     if (downstream->get_response_state() == DownstreamState::MSG_COMPLETE) {
       return {};
-    }
-
-    if (log_enabled(INFO)) {
-      Log{INFO, this} << "Too large or many header field size="
-                      << req.fs.buffer_size() + namebuf.len + valuebuf.len
-                      << ", num=" << req.fs.num_fields() + 1;
     }
 
     // just ignore if this is a trailer part.
@@ -2287,6 +2310,11 @@ Http3Upstream::http_end_request_headers(Downstream *downstream, int fin) {
   if (path) {
     if (method_token == HTTP_OPTIONS && path->value == "*"sv) {
       // Server-wide OPTIONS request.  Path is empty.
+    } else if (path->value.empty() || path->value[0] != '/') {
+      // nghttp3 checks the form of :path only for http and https
+      // schemes.  We require origin-form for all schemes because we
+      // select backend and construct request-target with it.
+      return error_reply(downstream, 400);
     } else if (config->http2_proxy &&
                faddr->alt_mode == UpstreamAltMode::NONE) {
       req.path = path->value;
@@ -2395,12 +2423,14 @@ Http3Upstream::initiate_downstream(Downstream *downstream) {
         }
       }
 
+      downstream->pop_downstream_connection();
       downstream_queue_.mark_failure(downstream);
 
       return {};
     }
 
     if (downstream->get_response_state() == DownstreamState::MSG_COMPLETE) {
+      downstream->pop_downstream_connection();
       return {};
     }
   }
@@ -2508,6 +2538,10 @@ int http_stream_close(nghttp3_conn *conn, int64_t stream_id,
   auto downstream = static_cast<Downstream *>(stream_user_data);
 
   if (!downstream) {
+    if (ngtcp2_is_bidi_stream(stream_id)) {
+      ngtcp2_conn_extend_max_streams_bidi(upstream->get_conn(), 1);
+    }
+
     return 0;
   }
 
@@ -2853,9 +2887,11 @@ std::expected<void, Error> Http3Upstream::check_shutdown() {
 std::expected<void, Error> Http3Upstream::start_graceful_shutdown() {
   int rv;
 
-  if (ev_is_active(&shutdown_timer_)) {
+  if (graceful_shutdown_started_) {
     return {};
   }
+
+  graceful_shutdown_started_ = true;
 
   if (!httpconn_) {
     return std::unexpected{Error::INTERNAL};

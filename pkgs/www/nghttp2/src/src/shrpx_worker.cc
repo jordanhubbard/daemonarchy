@@ -96,13 +96,6 @@ void mcpool_clear_cb(struct ev_loop *loop, ev_timer *w, int revents) {
 } // namespace
 
 namespace {
-void proc_wev_cb(struct ev_loop *loop, ev_timer *w, int revents) {
-  auto worker = static_cast<Worker *>(w->data);
-  worker->process_events();
-}
-} // namespace
-
-namespace {
 void disable_listener_cb(struct ev_loop *loop, ev_timer *w, int revent) {
   auto worker = static_cast<Worker *>(w->data);
 
@@ -210,9 +203,6 @@ Worker::Worker(struct ev_loop *loop, SSL_CTX *sv_ssl_ctx, SSL_CTX *cl_ssl_ctx,
 
   ev_timer_init(&mcpool_clear_timer_, mcpool_clear_cb, 0., 0.);
   mcpool_clear_timer_.data = this;
-
-  ev_timer_init(&proc_wev_timer_, proc_wev_cb, 0., 0.);
-  proc_wev_timer_.data = this;
 
   ev_timer_init(&disable_listener_timer_, disable_listener_cb, 0., 0.);
   disable_listener_timer_.data = this;
@@ -457,7 +447,6 @@ void Worker::replace_downstream_config(
 Worker::~Worker() {
   ev_async_stop(loop_, &w_);
   ev_timer_stop(loop_, &mcpool_clear_timer_);
-  ev_timer_stop(loop_, &proc_wev_timer_);
   ev_timer_stop(loop_, &disable_listener_timer_);
 }
 
@@ -474,110 +463,135 @@ void Worker::wait() {
 #endif // !defined(NOTHREADS)
 }
 
-void Worker::run_async() {
 #ifndef NOTHREADS
-  fut_ = std::async(std::launch::async, [this] {
+void Worker::run_async(std::shared_future<bool> start) {
+  fut_ = std::async(std::launch::async, [this, start = std::move(start)] {
     (void)reopen_log_files(get_config()->logging);
+
+    start.wait();
+
+    if (!start.get()) {
+      return;
+    }
+
     ev_run(loop_);
+
+    {
+      std::lock_guard<std::mutex> g(m_);
+
+      stopped_ = true;
+      q_.clear();
+    }
 
 #  ifdef NGHTTP2_OPENSSL_IS_WOLFSSL
     wc_ecc_fp_free();
 #  endif // defined(NGHTTP2_OPENSSL_IS_WOLFSSL)
   });
-#endif // !defined(NOTHREADS)
 }
+#endif // !defined(NOTHREADS)
 
-void Worker::send(WorkerEvent event) {
+bool Worker::send(WorkerEvent event) {
   {
     std::lock_guard<std::mutex> g(m_);
+
+    if (stopped_) {
+      return false;
+    }
+
+#ifdef ENABLE_HTTP3
+    // Drop QUIC packet if the queue size exceeds the limit.
+    if (event.type == WorkerEventType::QUIC_PKT_FORWARD && q_.size() >= 1024) {
+      return true;
+    }
+#endif // ENABLE_HTTP3
 
     q_.emplace_back(std::move(event));
   }
 
   ev_async_send(loop_, &w_);
+
+  return true;
 }
 
 void Worker::process_events() {
-  WorkerEvent wev;
+  std::vector<WorkerEvent> q;
+
   {
     std::lock_guard<std::mutex> g(m_);
-
-    // Process event one at a time.
-
-    if (q_.empty()) {
-      ev_timer_stop(loop_, &proc_wev_timer_);
-      return;
-    }
-
-    wev = std::move(q_.front());
-    q_.pop_front();
+    q.swap(q_);
   }
-
-  ev_timer_start(loop_, &proc_wev_timer_);
 
   auto config = get_config();
 
-  switch (wev.type) {
-  case WorkerEventType::REOPEN_LOG:
-    Log{NOTICE, this} << "Reopening log files: worker process (thread " << this
-                      << ")";
+  for (auto &wev : q) {
+    switch (wev.type) {
+    case WorkerEventType::REOPEN_LOG:
+      Log{NOTICE, this} << "Reopening log files: worker process (thread "
+                        << this << ")";
 
-    (void)reopen_log_files(config->logging);
+      (void)reopen_log_files(config->logging);
 
-    break;
-  case WorkerEventType::GRACEFUL_SHUTDOWN:
-    Log{NOTICE, this} << "Graceful shutdown commencing";
+      break;
+    case WorkerEventType::GRACEFUL_SHUTDOWN:
+      Log{NOTICE, this} << "Graceful shutdown commencing";
 
-    graceful_shutdown_ = true;
+      graceful_shutdown_ = true;
 
-    drain_and_delete_listener();
+      drain_and_delete_listener();
 
-    if (worker_stat_.num_connections == 0 &&
-        worker_stat_.num_close_waits == 0) {
+      if (worker_stat_.num_connections == 0 &&
+          worker_stat_.num_close_waits == 0) {
+        ev_break(loop_);
+
+        return;
+      }
+
+      break;
+    case WorkerEventType::IMMEDIATE_SHUTDOWN:
+      Log{NOTICE, this} << "Immediate shutdown commencing";
+
       ev_break(loop_);
 
       return;
-    }
+    case WorkerEventType::REPLACE_DOWNSTREAM:
+      Log{NOTICE, this} << "Replace downstream";
 
-    break;
-  case WorkerEventType::REPLACE_DOWNSTREAM:
-    Log{NOTICE, this} << "Replace downstream";
-
-    replace_downstream_config(wev.downstreamconf);
-
-    break;
-#ifdef ENABLE_HTTP3
-  case WorkerEventType::QUIC_PKT_FORWARD: {
-    const UpstreamAddr *faddr;
-
-    if (wev.quic_pkt->upstream_addr_index == static_cast<size_t>(-1)) {
-      auto maybe_faddr = find_quic_upstream_addr(wev.quic_pkt->local_addr);
-      if (!maybe_faddr) {
-        Log{ERROR} << "No suitable upstream address found";
-
-        break;
-      }
-
-      faddr = *maybe_faddr;
-    } else if (quic_upstream_addrs_.size() <=
-               wev.quic_pkt->upstream_addr_index) {
-      Log{ERROR} << "upstream_addr_index is too large";
+      replace_downstream_config(wev.downstreamconf);
 
       break;
-    } else {
-      faddr = &quic_upstream_addrs_[wev.quic_pkt->upstream_addr_index];
+#ifdef ENABLE_HTTP3
+    case WorkerEventType::QUIC_PKT_FORWARD: {
+      const UpstreamAddr *faddr;
+
+      if (wev.quic_pkt->upstream_addr_index == static_cast<size_t>(-1)) {
+        auto maybe_faddr = find_quic_upstream_addr(wev.quic_pkt->local_addr);
+        if (!maybe_faddr) {
+          Log{ERROR} << "No suitable upstream address found";
+
+          break;
+        }
+
+        faddr = *maybe_faddr;
+      } else if (quic_upstream_addrs_.size() <=
+                 wev.quic_pkt->upstream_addr_index) {
+        Log{ERROR} << "upstream_addr_index is too large";
+
+        break;
+      } else {
+        faddr = &quic_upstream_addrs_[wev.quic_pkt->upstream_addr_index];
+      }
+
+      quic_conn_handler_.handle_packet(faddr, wev.quic_pkt->remote_addr,
+                                       wev.quic_pkt->local_addr,
+                                       wev.quic_pkt->pi, wev.quic_pkt->data);
+
+      break;
     }
-
-    quic_conn_handler_.handle_packet(faddr, wev.quic_pkt->remote_addr,
-                                     wev.quic_pkt->local_addr, wev.quic_pkt->pi,
-                                     wev.quic_pkt->data);
-
-    break;
-  }
 #endif // defined(ENABLE_HTTP3)
-  default:
-    if (log_enabled(INFO)) {
-      Log{INFO, this} << "unknown event type " << static_cast<int>(wev.type);
+    default:
+      if (log_enabled(INFO)) {
+        Log{INFO, this} << "unknown event type " << static_cast<int>(wev.type);
+      }
     }
   }
 }
@@ -1155,15 +1169,6 @@ Worker::create_quic_server_socket(UpstreamAddr &faddr) {
 #  endif // !defined(SOCK_NONBLOCK)
 
     int val = 1;
-    if (setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &val,
-                   static_cast<socklen_t>(sizeof(val))) == -1) {
-      auto error = errno;
-      Log{WARN} << "Failed to set SO_REUSEADDR option to listener socket: "
-                << xsi_strerror(error, errbuf.data(), errbuf.size());
-      close(fd);
-      continue;
-    }
-
     if (setsockopt(fd, SOL_SOCKET, SO_REUSEPORT, &val,
                    static_cast<socklen_t>(sizeof(val))) == -1) {
       auto error = errno;
@@ -1567,19 +1572,14 @@ size_t match_downstream_addr_group_host(
     const RNode *last_node = nullptr;
 
     for (;;) {
-      size_t nread = 0;
-      auto maybe_wcidx =
-        rev_wildcard_router.match_prefix(&nread, &last_node, rev_host);
-      if (!maybe_wcidx) {
+      auto rv = rev_wildcard_router.match_prefix(last_node, rev_host);
+      if (!rv) {
         break;
       }
 
-      auto wcidx = *maybe_wcidx;
+      std::tie(last_node, rev_host) = *rv;
 
-      rev_host = std::string_view{std::ranges::begin(rev_host) + nread,
-                                  std::ranges::end(rev_host)};
-
-      auto &wc = wildcard_patterns[wcidx];
+      auto &wc = wildcard_patterns[as_unsigned(last_node->index)];
       if (auto maybe_group = wc.router.match(""sv, path); maybe_group) {
         best_group = *maybe_group;
 
@@ -1621,8 +1621,9 @@ size_t match_downstream_addr_group(
   size_t catch_all, BlockAllocator &balloc) {
   if (util::contains(hostport, '/')) {
     // We use '/' specially, and if '/' is included in host, it breaks
-    // our code.  Select catch-all case.
-    return catch_all;
+    // our code.  Treat it as if host is empty so that the patterns
+    // which only have path are still consulted.
+    hostport = ""sv;
   }
 
   auto fragment = std::ranges::find(raw_path, '#');
@@ -1638,22 +1639,19 @@ size_t match_downstream_addr_group(
                                             catch_all, balloc);
   }
 
+  // If host is malformed, leave host empty.  It never matches the
+  // patterns with host, but the patterns which only have path are
+  // still consulted, just like the request without host.
   std::string_view host;
   if (hostport[0] == '[') {
     // assume this is IPv6 numeric address
     auto p = std::ranges::find(hostport, ']');
-    if (p == std::ranges::end(hostport)) {
-      return catch_all;
+    if (p != std::ranges::end(hostport) &&
+        (p + 1 == std::ranges::end(hostport) || *(p + 1) == ':')) {
+      host = std::string_view{std::ranges::begin(hostport), p + 1};
     }
-    if (p + 1 < std::ranges::end(hostport) && *(p + 1) != ':') {
-      return catch_all;
-    }
-    host = std::string_view{std::ranges::begin(hostport), p + 1};
   } else {
     auto p = std::ranges::find(hostport, ':');
-    if (p == std::ranges::begin(hostport)) {
-      return catch_all;
-    }
     host = std::string_view{std::ranges::begin(hostport), p};
   }
 

@@ -65,6 +65,17 @@ static void write_varname(struct generator * g, struct name * p) {
         write_char(g, '_');
     }
 
+    for (int i = SIZE(p->s) - 1; i > 0; --i) {
+        if (p->s[i] == '_' && p->s[i - 1] == '_') {
+            // Ada doesn't allow identifiers containing a double underscore
+            // so generate an identifier based on the number instead.
+            // A Snowball name must start with a letter so this can't
+            // collide.
+            write_int(g, p->count);
+            return;
+        }
+    }
+
     {
         char save_initial = p->s[0];
         p->s[0] = toupper(save_initial);
@@ -83,7 +94,7 @@ static void write_varref(struct generator * g, struct name * p) {
     write_varname(g, p);
 }
 
-static void write_literal_string(struct generator * g, symbol * p) {
+static void write_literal_string(struct generator * g, const symbol * p) {
     if (SIZE(p) == 0) {
         write_string(g, "\"\"");
         return;
@@ -294,22 +305,6 @@ static void writef(struct generator * g, const char * input, struct node * p) {
 
 static void w(struct generator * g, const char * s) {
     writef(g, s, NULL);
-}
-
-static int need_among_var(struct node *p) {
-    while (p) {
-        if (p->type == c_among) {
-            return 1;
-        }
-        if (p->left && need_among_var(p->left)) {
-            return 1;
-        }
-        if (p->aux && need_among_var(p->aux)) {
-            return 1;
-        }
-        p = p->right;
-    }
-    return 0;
 }
 
 static void generate_AE(struct generator * g, struct node * p) {
@@ -835,8 +830,8 @@ static void generate_rightslice(struct generator * g, struct node * p) {
 
 static void generate_assignto(struct generator * g, struct node * p) {
     write_comment(g, p);
-    writef(g, "~M~V := Assign_To (Z, ~V);~N", p);
-    write_failure_if(g, "~V == 0", p);
+    writef(g, "~MZ.L~W := Z.L;~N", p);
+    writef(g, "~M~V (1 .. Z.L~W) := Z.P (1 .. Z.L);~N", p);
 }
 
 static void generate_sliceto(struct generator * g, struct node * p) {
@@ -1186,7 +1181,7 @@ static void generate_define(struct generator * g, struct node * p) {
     writef(g, "~Mprocedure ~W (Z : in out Context_Type; Result : out Boolean) is~N", p);
 
     /* Save output. */
-    struct str * saved_output = g->outbuf;
+    struct str * saved_outbuf = g->outbuf;
     struct str * saved_declarations = g->declarations;
     g->outbuf = str_new();
     g->declarations = str_new();
@@ -1220,17 +1215,20 @@ static void generate_define(struct generator * g, struct node * p) {
 
     writef(g, "~-~Mend ~W;~N", p);
 
-    if (need_among_var(p->left)) {
-        str_append_string(saved_output, "      A : Integer;\n");
+    struct str * temp = g->outbuf;
+    g->outbuf = saved_outbuf;
+
+    g->margin++;
+
+    if (p->name->has_among) {
+        w(g, "~MA : Integer;~N");
     }
 
     if (g->temporary_used) {
-        str_append_string(saved_output, "      C : Result_Index;\n");
+        w(g, "~MC : Result_Index;~N");
     }
 
     /* Declare localised variables. */
-    struct str * temp = g->outbuf;
-    g->outbuf = saved_output;
     for (struct name * name = g->analyser->names; name; name = name->next) {
         if (name->local_to == p->name) {
             switch (name->type) {
@@ -1238,29 +1236,32 @@ static void generate_define(struct generator * g, struct node * p) {
                     assert(0);
                     break;
                 case t_integer:
-                    w(g,  "      ");
+                    write_margin(g);
                     write_varname(g, name);
-                    w(g,  " : Integer;\n");
+                    w(g, " : Integer;~N");
                     break;
                 case t_boolean:
-                    w(g,  "      ");
+                    write_margin(g);
                     write_varname(g, name);
-                    w(g,  " : Boolean;\n");
+                    w(g,  " : Boolean;~N");
                     break;
             }
         }
     }
+
+    g->margin--;
+
     g->outbuf = temp;
 
     if (g->var_number) {
-        str_append(saved_output, g->declarations);
+        str_append(saved_outbuf, g->declarations);
     }
 
-    str_append(saved_output, g->outbuf);
+    str_append(saved_outbuf, g->outbuf);
     str_delete(g->declarations);
     str_delete(g->outbuf);
     g->declarations = saved_declarations;
-    g->outbuf = saved_output;
+    g->outbuf = saved_outbuf;
 }
 
 static void generate_functionend(struct generator * g, struct node * p) {
@@ -1274,7 +1275,7 @@ static void generate_substring(struct generator * g, struct node * p) {
     struct among * x = p->among;
     int block = -1;
     unsigned int bitmap = 0;
-    struct amongvec * among_cases = x->b;
+    struct amongvec * among_cases = x->v;
     int empty_case = -1;
     int n_cases = 0;
     symbol cases[2];
@@ -1377,8 +1378,12 @@ static void generate_substring(struct generator * g, struct node * p) {
             /* If the among includes the empty string, it can never fail
              * so not matching the bitmap means we match the empty string.
              */
-            g->I[4] = among_cases[empty_case].result;
-            writef(g, "~MA := ~I4;~-~N~Melse~+~N", p);
+            if (x->amongvar_needed) {
+                g->I[4] = among_cases[empty_case].result;
+                writef(g, "~MA := ~I4;~-~N~Melse~+~N", p);
+            } else {
+                writef(g, "~Mnull;~-~N~Melse~+~N", p);
+            }
             block_opened = 1;
         } else {
             writef(g, "~f", p);
@@ -1413,6 +1418,7 @@ static void generate_substring(struct generator * g, struct node * p) {
             }
             // Suppress generating table for this among.
             x->used = false;
+            if (block_opened) writef(g, "~-~Mend if;~N", p);
             return;
         }
     }
@@ -1426,6 +1432,7 @@ static void generate_substring(struct generator * g, struct node * p) {
     } else {
         write_failure_if(g, "A = 0", p);
     }
+    if (block_opened) writef(g, "~-~Mend if;~N", p);
 }
 
 static void generate_among(struct generator * g, struct node * p) {
@@ -1484,7 +1491,7 @@ static void generate_debug(struct generator * g, struct node * p) {
     write_comment(g, p);
     g->I[0] = g->debug_count++;
     g->I[1] = p->line_number;
-    writef(g, "~Mdebug(Z, ~I0, ~I1);~N", p);
+    writef(g, "~MDebug(Z, ~I0, ~I1);~N", p);
 }
 
 static void generate(struct generator * g, struct node * p) {
@@ -1621,7 +1628,7 @@ static void generate_member_decls(struct generator * g) {
 }
 
 static int generate_among_string(struct generator * g, struct among * x, int count) {
-    struct amongvec * v = x->b;
+    struct amongvec * v = x->v;
     int limit = count == 0 ? 38 : 80;
 
     g->I[0] = x->number;
@@ -1645,14 +1652,14 @@ static int generate_among_string(struct generator * g, struct among * x, int cou
 static int generate_among_table(struct generator * g, struct among * x, int start_pos, int *operation) {
     write_comment(g, x->node);
 
-    struct amongvec * v = x->b;
+    struct amongvec * v = x->v;
 
     g->I[0] = x->number;
 
     g->I[1] = x->literalstring_count - 1;
     w(g, "~N~MA_~I0 : constant Among_Array_Type (0 .. ~I1) := ~+(~N");
 
-    v = x->b;
+    v = x->v;
     for (int i = 0; i < x->literalstring_count; i++) {
         g->I[1] = start_pos;
 
@@ -1691,13 +1698,13 @@ static int generate_among_table(struct generator * g, struct among * x, int star
 static void generate_amongs(struct generator * g) {
     if (!g->analyser->amongs) return;
 
-    struct str * s = g->outbuf;
+    struct str * saved_outbuf = g->outbuf;
     g->outbuf = g->declarations;
 
     w(g, "~N~MAmong_String : constant String := ~+");
     int count = 0;
     for (struct among * x = g->analyser->amongs; x != NULL; x = x->next) {
-        if (x->used) {
+        if (x->used && !x->duplicate) {
             count = generate_among_string(g, x, count);
         }
     }
@@ -1706,11 +1713,11 @@ static void generate_amongs(struct generator * g) {
     int operation = 0;
     int start_pos = 1;
     for (struct among * x = g->analyser->amongs; x != NULL; x = x->next) {
-        if (x->used) {
+        if (x->used && !x->duplicate) {
             start_pos = generate_among_table(g, x, start_pos, &operation);
         }
     }
-    g->outbuf = s;
+    g->outbuf = saved_outbuf;
 
     if (operation == 0) return;
 
@@ -1720,7 +1727,7 @@ static void generate_amongs(struct generator * g) {
     w(g, "~Mbegin~+~N~M");
     w(g, "case Operation is~+~N~M");
     for (struct among * x = g->analyser->amongs; x; x = x->next) {
-        struct amongvec * v = x->b;
+        struct amongvec * v = x->v;
         for (int i = 0; i < x->literalstring_count; i++) {
             if (v[i].function != NULL) {
                 operation++;
@@ -1760,7 +1767,7 @@ static void generate_grouping_table(struct generator * g, struct grouping * q) {
     write_varname(g, q->name);
     w(g, " : constant Grouping_Array (0 .. ~I0) := (~N~+~M");
     for (int i = 0; i < size; i++) {
-        unsigned char m = map[i];
+        symbol m = map[i];
         if (i) w(g, ",~N~M");
         for (int j = 0; j < 8; j++) {
             if (j) w(g, ", ");
@@ -1778,12 +1785,12 @@ static void generate_grouping_table(struct generator * g, struct grouping * q) {
 }
 
 static void generate_groupings(struct generator * g) {
-    struct str * s = g->outbuf;
+    struct str * saved_outbuf = g->outbuf;
     g->outbuf = g->declarations;
     for (struct grouping * q = g->analyser->groupings; q; q = q->next) {
         generate_grouping_table(g, q);
     }
-    g->outbuf = s;
+    g->outbuf = saved_outbuf;
 }
 
 extern void generate_program_ada(struct generator * g) {

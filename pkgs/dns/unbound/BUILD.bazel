@@ -72,7 +72,7 @@ port(
         "TFOSE": "@comment ",
         "THREADS": "",
         "PORTNAME": "unbound",
-        "PORTVERSION": "1.26.2",
+        "PORTVERSION": "1.26.3",
     },
     plist = "pkg-plist",
     auto_files = ["etc/rc.d/unbound"],
@@ -114,7 +114,7 @@ port(
         "PORTDOCS": "",
         "PORTEXAMPLES": "@comment ",
         "PORTNAME": "unbound",
-        "PORTVERSION": "1.26.2",
+        "PORTVERSION": "1.26.3",
         "PYTHON": "@comment ",
         "SUBNET": "@comment ",
         "TFOCL": "@comment ",
@@ -145,7 +145,7 @@ port(
     tolerate_unlisted = ["share/doc/unbound", "share/examples/unbound"],
 )
 
-# unbound 1.26.2, unpacked in src/ (SOURCE.json), built by upstream's configure and make against the in-tree OpenSSL, libevent, libnghttp2,
+# unbound 1.26.3, unpacked in src/ (SOURCE.json), built by upstream's configure and make against the in-tree OpenSSL, libevent, libnghttp2,
 # libsodium (dnscrypt) and expat2, staged under /usr with /etc for configuration.  Port options as default: DNSCRYPT, DYNLIB, ECDSA, EVAPI,
 # GOST, LIBEVENT, THREADS, DOCS; no DNSTAP, SUBNET, TFO, Python, hiredis, munin.  The port removes the shipped util/configlexer.c to regenerate it
 # with flex; the shipped one is used here.  unbound.conf is installed as unbound.conf.sample and the rc.d script is the port's, with its paths
@@ -199,5 +199,5 @@ chmod 0555 "$OUT/etc/rc.d/unbound"
     srcs = glob(["src/**"]) + ["files/unbound.in", "//build/rules:dep_env.sh"],
     stratum = "system",
     visibility = ["//visibility:public"],
-    version = "1.26.2",
+    version = "1.26.3",
 )

@@ -107,6 +107,9 @@ struct ngtcp2_rtb_entry {
       /* lost_ts is the time when this entry is declared to be
          lost. */
       ngtcp2_tstamp lost_ts;
+      /* loss_recovery_id is zero if this loss is not tracked for
+         spurious-loss undo. */
+      uint64_t loss_recovery_id;
       /* pktlen is the length of QUIC packet */
       size_t pktlen;
       struct {
@@ -195,6 +198,11 @@ typedef struct ngtcp2_rtb {
      excluded from lost byte count.  If only those packets are lost,
      congestion event is not triggered. */
   size_t num_lost_ignore_pkts;
+  /* pto_reclaim_pkt_num is the largest packet number among the
+     entries that ngtcp2_rtb_reclaim_on_pto has visited, or -1 if it
+     has not visited any entry yet.  The entries up to this packet
+     number have been reclaimed, or never will be. */
+  int64_t pto_reclaim_pkt_num;
 } ngtcp2_rtb;
 
 /*
@@ -220,7 +228,7 @@ void ngtcp2_rtb_free(ngtcp2_rtb *rtb);
  *     Out of memory
  */
 int ngtcp2_rtb_add(ngtcp2_rtb *rtb, ngtcp2_rtb_entry *ent,
-                   ngtcp2_conn_stat *cstat);
+                   ngtcp2_conn_stat *cstat, int has_retained_lost_pkts);
 
 /*
  * ngtcp2_rtb_head returns the iterator which points to the entry
@@ -243,6 +251,9 @@ ngtcp2_ksl_it ngtcp2_rtb_head(const ngtcp2_rtb *rtb);
  *     User callback failed
  * NGTCP2_ERR_NOMEM
  *     Out of memory
+ * NGTCP2_ERR_PROTO
+ *     |fr| acknowledges a skipped packet number, or a packet that was
+ *     sent after |pkt_ts|.
  */
 ngtcp2_ssize ngtcp2_rtb_recv_ack(ngtcp2_rtb *rtb, const ngtcp2_ack *fr,
                                  ngtcp2_conn_stat *cstat, ngtcp2_conn *conn,
@@ -264,6 +275,7 @@ int ngtcp2_rtb_detect_lost_pkt(ngtcp2_rtb *rtb, ngtcp2_conn *conn,
  */
 void ngtcp2_rtb_remove_expired_lost_pkt(ngtcp2_rtb *rtb,
                                         ngtcp2_duration timeout,
+                                        ngtcp2_conn_stat *cstat,
                                         ngtcp2_tstamp ts);
 
 /*
@@ -302,7 +314,9 @@ void ngtcp2_rtb_reset_cc_state(ngtcp2_rtb *rtb, int64_t cc_pkt_num);
  * ngtcp2_rtb_remove_excessive_lost_pkt ensures that the number of
  * lost packets is at most |n|.
  */
-void ngtcp2_rtb_remove_excessive_lost_pkt(ngtcp2_rtb *rtb, size_t n);
+void ngtcp2_rtb_remove_excessive_lost_pkt(ngtcp2_rtb *rtb, size_t n,
+                                          ngtcp2_conn_stat *cstat,
+                                          ngtcp2_tstamp ts);
 
 /*
  * ngtcp2_rtb_reclaim_on_pto reclaims up to |num_pkts| packets which

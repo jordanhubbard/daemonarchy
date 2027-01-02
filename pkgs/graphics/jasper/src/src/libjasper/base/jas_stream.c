@@ -85,6 +85,7 @@
 #include "jasper/jas_types.h"
 #include "jasper/jas_malloc.h"
 #include "jasper/jas_math.h"
+#include "jasper/jas_string.h"
 
 #include <assert.h>
 
@@ -645,14 +646,14 @@ int jas_stream_ungetc(jas_stream_t *stream, int c)
 	--stream->rwcnt_;
 	--stream->ptr_;
 	++stream->cnt_;
-	*stream->ptr_ = c;
+	*stream->ptr_ = JAS_CAST(jas_uchar, c);
 	return 0;
 }
 
 size_t jas_stream_read(jas_stream_t *stream, void *buf, size_t cnt)
 {
 	int c;
-	char *bufptr;
+	jas_uchar *bufptr;
 
 	JAS_LOGDEBUGF(100, "jas_stream_read(%p, %p, %zu)\n", stream, buf, cnt);
 
@@ -678,7 +679,8 @@ size_t jas_stream_read(jas_stream_t *stream, void *buf, size_t cnt)
 
 		stream->bufmode_ |= JAS_STREAM_RDBUF;
 
-		int nbytes = stream->ops_->read_(stream->obj_, bufptr, cnt);
+		int nbytes = stream->ops_->read_(stream->obj_,
+		  JAS_CAST(char *, bufptr), cnt);
 		if (nbytes <= 0) {
 			stream->flags_ |= nbytes < 0
 				? JAS_STREAM_ERR
@@ -705,7 +707,7 @@ size_t jas_stream_read(jas_stream_t *stream, void *buf, size_t cnt)
 /* TODO: The return type should probably be changed to size_t. */
 unsigned jas_stream_peek(jas_stream_t *stream, void *buf, size_t cnt)
 {
-	char *bufptr = buf;
+	jas_uchar *bufptr = buf;
 
 	/*
 	TODO/NOTE:
@@ -732,7 +734,7 @@ unsigned jas_stream_peek(jas_stream_t *stream, void *buf, size_t cnt)
 
 size_t jas_stream_write(jas_stream_t *stream, const void *buf, size_t cnt)
 {
-	const char *bufptr;
+	const jas_uchar *bufptr;
 
 	JAS_LOGDEBUGF(100, "jas_stream_write(%p, %p, %zu)\n", stream, buf, cnt);
 
@@ -753,7 +755,8 @@ size_t jas_stream_write(jas_stream_t *stream, const void *buf, size_t cnt)
 
 		stream->bufmode_ |= JAS_STREAM_WRBUF;
 
-		int nbytes = stream->ops_->write_(stream->obj_, bufptr, cnt);
+		int nbytes = stream->ops_->write_(stream->obj_,
+		  JAS_CAST(const char *, bufptr), cnt);
 		if (nbytes != (int)cnt) {
 			stream->flags_ |= JAS_STREAM_ERR;
 			return 0;
@@ -775,26 +778,28 @@ size_t jas_stream_write(jas_stream_t *stream, const void *buf, size_t cnt)
 	return n;
 }
 
-/* Note: This function uses a fixed size buffer.  Therefore, it cannot
-  handle invocations that will produce more output than can be held
-  by the buffer. */
 int jas_stream_printf(jas_stream_t *stream, const char *fmt, ...)
 {
 	va_list ap;
-	char buf[4096];
+	char *buf;
 	int ret;
 
 	va_start(ap, fmt);
-	ret = vsnprintf(buf, sizeof buf, fmt, ap);
-	jas_stream_puts(stream, buf);
+	buf = jas_vstrformat(fmt, ap);
 	va_end(ap);
+	if (!buf) {
+		return -1;
+	}
+	/* Note: The length of the formatted string cannot exceed INT_MAX. */
+	ret = jas_stream_puts(stream, buf) ? -1 : JAS_CAST(int, strlen(buf));
+	jas_free(buf);
 	return ret;
 }
 
 int jas_stream_puts(jas_stream_t *stream, const char *s)
 {
 	while (*s != '\0') {
-		if (jas_stream_putc_macro(stream, *s) == EOF) {
+		if (jas_stream_putc_macro(stream, JAS_CAST(jas_uchar, *s)) == EOF) {
 			return -1;
 		}
 		++s;
@@ -817,7 +822,7 @@ char *jas_stream_gets(jas_stream_t *stream, char *buf, int bufsize)
 		if ((c = jas_stream_getc(stream)) == EOF) {
 			break;
 		}
-		*bufptr++ = c;
+		*bufptr++ = JAS_CAST(char, c);
 		--bufsize;
 		if (c == '\n') {
 			break;
@@ -1129,7 +1134,10 @@ int jas_stream_copy(jas_stream_t *out, jas_stream_t *in, ssize_t n)
 		if (jas_stream_write(out, buffer, nbytes) != nbytes) {
 			return -1;
 		}
-		m -= nbytes;
+		if (!all) {
+			/* nbytes <= sizeof(buffer), so the cast cannot overflow. */
+			m -= JAS_CAST(ssize_t, nbytes);
+		}
 	}
 
 	return 0;
@@ -1236,6 +1244,13 @@ static ssize_t mem_read(jas_stream_obj_t *obj, char *buf, size_t cnt)
 
 	JAS_LOGDEBUGF(100, "mem_read(%p, %p, %zu)\n", obj, buf, cnt);
 	m = (jas_stream_memobj_t *)obj;
+	/*
+	Since mem_seek allows the position to be set beyond the end of the
+	data, there may be nothing to read.
+	*/
+	if (m->pos_ >= m->len_) {
+		return 0;
+	}
 	size_t n = m->len_ - m->pos_;
 	cnt = JAS_MIN(n, cnt);
 	memcpy(buf, &m->buf_[m->pos_], cnt);

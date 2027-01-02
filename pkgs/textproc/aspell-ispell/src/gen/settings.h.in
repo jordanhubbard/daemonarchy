@@ -12,7 +12,7 @@
 /* Defined if no special Workarounds are needed for Curses headers */
 #undef CURSES_INCLUDE_STANDARD
 
-/* Defined if special Wordaround I is need for Curses headers */
+/* Defined if special Workaround I is needed for Curses headers */
 #undef CURSES_INCLUDE_WORKAROUND_1
 
 /* Defined if curses like POSIX Functions should be used */
@@ -98,7 +98,7 @@
 /* Define to 1 if you have the <unistd.h> header file. */
 #undef HAVE_UNISTD_H
 
-/* Defined if curses libraray includes wide character support */
+/* Defined if curses library includes wide character support */
 #undef HAVE_WIDE_CURSES
 
 /* Define to the sub-directory in which libtool stores uninstalled libraries.

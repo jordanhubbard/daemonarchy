@@ -47,11 +47,13 @@ where
 can be:
 .Bl -tag -width indent
 .It mount_msdosfs_flags
-Space-separated arguments to be passed to
+Whitespace-separated arguments to be passed to
 .Xr mount_msdosfs 8 .
+Quoting is not supported.
 .It mount_cd9660_flags
-Space-separated arguments to be passed to
+Whitespace-separated arguments to be passed to
 .Xr mount_cd9660 8 .
+Quoting is not supported.
 .It prefer_native_ext2
 Set this to true to make bsdisks use FreeBSD native extfs implementation rather than FUSE one.
 .It handle_zfs_filesystems

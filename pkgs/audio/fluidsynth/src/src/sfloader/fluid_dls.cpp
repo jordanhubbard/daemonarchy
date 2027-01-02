@@ -47,6 +47,15 @@ using std::uint16_t;
 using std::uint32_t;
 using std::uint8_t;
 
+// Custom exception for DLS format-mismatch errors (e.g. "Not a RIFF file", "Not a DLS file").
+// These are expected when one loader tries a file belonging to another loader, so they are
+// logged at debug level rather than error level.
+class fluid_dls_format_error : public std::runtime_error
+{
+public:
+    explicit fluid_dls_format_error(const std::string &what) : std::runtime_error(what) {}
+};
+
 // based of https://stackoverflow.com/a/26221725
 // original license: CC0 1.0
 template<size_t N, typename... Args>
@@ -118,6 +127,13 @@ struct RIFFChunk
     uint32_t id;   // char[4]
     uint32_t size; // native endian
 };
+
+constexpr fluid_long_long_t RIFF_CHUNK_HEADER_SIZE = 2 * sizeof(uint32_t); // ckID + ckSize
+constexpr fluid_long_long_t LIST_CHUNK_HEADER_SIZE = RIFF_CHUNK_HEADER_SIZE + sizeof(uint32_t); // + list type
+constexpr uint32_t INSH_PAYLOAD_SIZE = 3 * sizeof(uint32_t); // cRegions, ulBank, ulInstrument
+// smallest possible encodings, used to cap untrusted counts before allocating tons of memory
+constexpr fluid_long_long_t MIN_INS_CHUNK_SIZE = LIST_CHUNK_HEADER_SIZE + RIFF_CHUNK_HEADER_SIZE + INSH_PAYLOAD_SIZE;
+constexpr fluid_long_long_t MIN_RGN_CHUNK_SIZE = LIST_CHUNK_HEADER_SIZE;
 
 // RAII wrapper for scope defer execution
 template<class Callable> struct scope_guard
@@ -503,6 +519,14 @@ new_fluid_dls_font(Args &&...args) noexcept
         FLUID_LOG(FLUID_PANIC, "Out of memory when allocing fluid_dls_font");
         return nullptr;
     }
+    catch(const fluid_dls_format_error &exc)
+    {
+        /* Format-mismatch errors are expected when one loader tries a file
+         * belonging to another loader. Log them at debug level only, to avoid
+         * spurious error output. */
+        FLUID_LOG(FLUID_DBG, "Exception thrown in fluid_dls_font constructor: %s", exc.what());
+        return nullptr;
+    }
     catch(const std::exception &exc)
     {
         FLUID_LOG(FLUID_ERR, "Exception thrown in fluid_dls_font constructor");
@@ -703,15 +727,40 @@ fluid_dls_font::visit_subchunks(fluid_long_long_t offset, uint32_t expected_4cc,
         // clang-format on
     }
 
-    fluid_long_long_t pos = offset + 12;
+    const fluid_long_long_t list_end = offset + LIST_CHUNK_HEADER_SIZE + chunk.size;
 
-    while(pos < offset + 12 + chunk.size)
+    if(list_end > filesize)
+    {
+        // clang-format off
+        throw std::runtime_error{ string_format(
+                                      "LIST[" FMT_4CC_SPEC "] ofs=0x%llx exceeds file size",
+                                      FMT_4CC_ARG(chunk.id),
+                                      static_cast<unsigned long long>(offset)
+                                  )};
+        // clang-format on
+    }
+
+    fluid_long_long_t pos = offset + LIST_CHUNK_HEADER_SIZE;
+
+    while(pos < list_end)
     {
         RIFFChunk subchunk;
         fseek(pos, SEEK_SET);
         auto subchunkpos = pos;
         auto headersize = READCHUNK(this, subchunk);
         pos += headersize;
+
+        if(pos + subchunk.size > filesize)
+        {
+            // clang-format off
+            throw std::runtime_error{ string_format(
+                                          "Chunk '" FMT_4CC_SPEC "' ofs=0x%llx inside LIST[" FMT_4CC_SPEC "] exceeds file size",
+                                          FMT_4CC_ARG(subchunk.id),
+                                          static_cast<unsigned long long>(subchunkpos),
+                                          FMT_4CC_ARG(chunk.id)
+                                      )};
+            // clang-format on
+        }
 
         try
         {
@@ -755,6 +804,11 @@ inline std::string fluid_dls_font::read_name_from_info_entries(fluid_long_long_t
 
         if(chunk.id == INAM_FCC)
         {
+            if(pos + chunk.size > offset + size)
+            {
+                throw std::runtime_error{ "DLS INAM chunk exceeds its LIST[INFO] chunk" };
+            }
+
             std::string name;
             name.resize(chunk.size);
 
@@ -1502,7 +1556,7 @@ fluid_dls_font::fluid_dls_font(fluid_synth_t *synth,
 
     if(chunk.id != RIFF_FCC)
     {
-        throw std::runtime_error{ "Not a RIFF file" };
+        throw fluid_dls_format_error{ "Not a RIFF file" };
     }
 
     READID(this, &chunk.id); // load file ID
@@ -1510,7 +1564,7 @@ fluid_dls_font::fluid_dls_font(fluid_synth_t *synth,
     if(chunk.id != DLS_FCC)
     {
         auto* p = (unsigned char *)&chunk.id;
-        throw std::runtime_error{ string_format("Not a DLS file. Expected header identifier 'DLS ' but found '%c%c%c%c'", p[0], p[1], p[2], p[3]) };
+        throw fluid_dls_format_error{ string_format("Not a DLS file. Expected header identifier 'DLS ' but found '%c%c%c%c'", p[0], p[1], p[2], p[3]) };
     }
 
     if(chunk.size + 8LL > filesize)
@@ -1569,7 +1623,7 @@ fluid_dls_font::fluid_dls_font(fluid_synth_t *synth,
 
                 uint32_t colh;
                 READ32(this, colh);
-                instruments.reserve(colh);
+                instruments.reserve(std::min<fluid_long_long_t>(colh, filesize / MIN_INS_CHUNK_SIZE));
                 break;
             }
 
@@ -2350,6 +2404,11 @@ inline uint32_t fluid_dls_font::parse_wsmp(fluid_long_long_t offset, fluid_dls_w
     }
 
     READ16(this, wsmp.unity_note);
+    if(wsmp.unity_note > 127)
+    {
+        FLUID_LOG(FLUID_WARN, "DLS wsmp chunk has invalid unity note %u, using 60 instead", wsmp.unity_note);
+        wsmp.unity_note = 60;
+    }
     READ16(this, wsmp.fine_tune);
     READ32(this, wsmp.gain);
     fskip(4); // fulOptions
@@ -2431,14 +2490,14 @@ inline void fluid_dls_font::parse_ins(fluid_long_long_t offset, fluid_dls_instru
 
         case INSH_FCC:
         {
-            if(subchunk.size != 12)
+            if(subchunk.size != INSH_PAYLOAD_SIZE)
             {
                 throw std::runtime_error{ "DLS insh chunk size != 12" };
             }
 
             uint32_t temp;
             READ32(this, temp); // cRegions
-            instrument.regions.reserve(temp);
+            instrument.regions.reserve(std::min<fluid_long_long_t>(temp, filesize / MIN_RGN_CHUNK_SIZE));
             READ32(this, temp); // bank
             instrument.is_drums = (temp & 0x80000000) != 0;
             instrument.bankmsb = (temp >> 8) & 0x7F;
@@ -3286,6 +3345,8 @@ static int fluid_dls_preset_noteon(fluid_preset_t *preset, fluid_synth_t *synth,
     {
         adjusted_key = static_cast<int>(std::round(key * dlspreset->keynum_scale));
     }
+    // keynum_scale may push the voice key outside the MIDI range
+    adjusted_key = std::clamp(adjusted_key, 0, 127);
 
     for(auto &region : dlspreset->regions)
     {

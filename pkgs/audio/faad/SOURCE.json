@@ -1,9 +1,9 @@
 {
  "kind": "tarball",
- "url": "https://codeload.github.com/FreewareAdvancedAudio/faad2/tar.gz/2.11.4",
- "sha256": "ee479ccbae4a8387ab696e6f21a481bd83fe3881471cafa81b4ae59d7d3aed43",
- "strip_prefix": "faad2-2.11.4",
- "version": "2.11.4",
+ "url": "https://codeload.github.com/FreewareAdvancedAudio/faad2/tar.gz/2.12.1",
+ "sha256": "f592b3c11d0d7dc11bf43db9acd93884e115a2e6b98c2d39a335f984776cfa7b",
+ "strip_prefix": "faad2-2.12.1",
+ "version": "2.12.1",
  "license": "GPLv2+",
  "origin": "audio/faad",
  "vendored": "src",
@@ -11,10 +11,11 @@
  "patches": [],
  "dropped_build_files": [
   ".bazelrc",
+  ".bazelversion",
   "BUILD.bazel",
   "WORKSPACE.bazel"
  ],
- "result_digest": "9bafcaf163c634766568df86116c025421fe5795ef1045b2c541415a5526e839",
+ "result_digest": "101f7d092d6528f71c15a761447de016155d10ed75df62ad80db6591bf9142a7",
  "dropped_files": [
   ".gitignore"
  ]

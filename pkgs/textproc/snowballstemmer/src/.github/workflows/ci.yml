@@ -48,6 +48,10 @@ jobs:
         - name: "C++"
           CXX: g++
           WERROR: '-pedantic -Werror'
+        - name: "C++ widechars"
+          CXX: g++
+          MAKE: 'make SNOWBALL_WIDE=1'
+          WERROR: '-pedantic -Werror'
         - name: java
           JAVA: java
           JAVAC: javac
@@ -61,8 +65,8 @@ jobs:
           apt_packages: 'golang-1.13'
           GO: go
         - name: go_new
-          os: 'ubuntu-24.04'
-          apt_packages: 'golang-1.22'
+          os: 'ubuntu-26.04'
+          apt_packages: 'golang-1.26'
           GO: go
         - name: javascript_node
           JSRUN: node
@@ -81,13 +85,17 @@ jobs:
         - name: Pascal
           FPC: fpc
           apt_packages: 'fpc'
+        - name: PHP 8.6
+          PHP: php
+          apt_extra_repo: https://packages.sury.org/php/
+          apt_packages: 'php8.6-cli php8.6-mbstring'
         - name: PHP 8.5
           PHP: php
-          apt_extra_repo: ppa:ondrej/php
+          os: 'ubuntu-26.04'
           apt_packages: 'php8.5-cli php8.5-mbstring'
         - name: PHP 8.4
           PHP: php
-          apt_extra_repo: ppa:ondrej/php
+          apt_extra_repo: https://packages.sury.org/php/
           apt_packages: 'php8.4-cli php8.4-mbstring'
         - name: PHP 8.3
           PHP: php
@@ -112,6 +120,11 @@ jobs:
           os: 'ubuntu-24.04'
           apt_packages: 'python3.12'
           THIN_FACTOR: 1
+        - name: Python 3.14
+          PYTHON: python3.14
+          os: 'ubuntu-26.04'
+          apt_packages: 'python3.14'
+          THIN_FACTOR: 1
         - name: Python (pypy3)
           PYTHON: pypy3
           apt_packages: 'pypy3'
@@ -128,6 +141,32 @@ jobs:
           MAKE: mingw32-make
           mingw64_packages: 'mingw-w64-ucrt-x86_64-go'
           ccache: sccache
+        - name: Windows MSVC (C)
+          os: windows-latest
+          c_tests: check
+          ccache: sccache
+          CC: cl
+          CFLAGS: -nologo -std:c11 -W3 -WX
+        - name: Windows MSVC clatest (C)
+          os: windows-latest
+          c_tests: check
+          ccache: sccache
+          CC: cl
+          CFLAGS: -nologo -std:clatest -W3 -WX
+        - name: Windows MSVC2026 arm (C)
+          os: windows-11-vs2026-arm
+          msvc_arch: arm64
+          c_tests: check
+          ccache: sccache
+          CC: cl
+          CFLAGS: -nologo -std:c11 -W3 -WX
+        - name: Windows MSVC2026 clatest arm (C)
+          os: windows-11-vs2026-arm
+          msvc_arch: arm64
+          c_tests: check
+          ccache: sccache
+          CC: cl
+          CFLAGS: -nologo -std:clatest -W3 -WX
 
       fail-fast: false
 
@@ -188,6 +227,11 @@ jobs:
             git clone "$UPSTREAM_REPO_URL"
           fi
         fi
+    - name: Set up Visual Studio shell
+      if: ${{ endsWith(matrix.CC, 'cl') }}
+      uses: egor-tensin/vs-shell@v2
+      with:
+        arch: ${{ matrix.msvc_arch || 'x64' }}
     - name: Hook up runtime testing
       if: ${{ inputs.runtime-tests }}
       run: |
@@ -200,8 +244,10 @@ jobs:
     - name: Enable extra Ubuntu package repo
       if: matrix.apt_extra_repo
       run: |
-        sudo apt-get -qq remove "php*-cli" "php*-dev"
-        sudo add-apt-repository -y ${{ matrix.apt_extra_repo }}
+        sudo apt-get -qq remove php-cli
+        curl -sSLo /tmp/debsuryorg-archive-keyring.deb https://packages.sury.org/debsuryorg-archive-keyring.deb
+        sudo dpkg -i /tmp/debsuryorg-archive-keyring.deb
+        sudo sh -c 'echo "deb [signed-by=/usr/share/keyrings/debsuryorg-archive-keyring.gpg] ${{ matrix.apt_extra_repo }} $(lsb_release -sc) main" > /etc/apt/sources.list.d/php.list'
         sudo apt-get update
     - name: Install Ubuntu packages
       if: matrix.apt_packages
@@ -229,7 +275,7 @@ jobs:
         msystem: ucrt64
         install: base-devel ${{ matrix.mingw64_packages }}
     - name: Build
-      run: $MAKE CC="${{ matrix.ccache || 'ccache' }} $CC"
+      run: $MAKE CC="${{ matrix.ccache || 'ccache' }} $CC" ${{ format('{0}{1}{2}', matrix.CFLAGS && 'CFLAGS="', matrix.CFLAGS, matrix.CFLAGS && '"') }}
     - name: Test C dist
       if: matrix.CFLAGS_DIST_BUILD
       run: |
@@ -249,7 +295,7 @@ jobs:
         case '${{ matrix.c_tests }}' in
           *generate*) mkdir ada/bin && ln -s /bin/true ada/bin/generate ;;
         esac
-        $MAKE ${{ matrix.c_tests }} CC="$CC"
+        $MAKE ${{ matrix.c_tests }} CC="$CC" ${{ format('{0}{1}{2}', matrix.CFLAGS && 'CFLAGS="', matrix.CFLAGS, matrix.CFLAGS && '"') }}
     - name: Test C++
       if: matrix.CXX
       run: |
@@ -277,7 +323,7 @@ jobs:
       if: ${{ startsWith(matrix.JSRUN, 'deno') }}
       run: |
         deno lint javascript/*.js js_out/*.js
-        deno check javascript/*.js js_out/*.js
+        deno check --check-js javascript/*.js js_out/*.js
     - name: Test Rust
       if: matrix.RUST
       run: $MAKE check_rust RUST="${{ matrix.RUST }}"
@@ -312,6 +358,28 @@ jobs:
         $MAKE clean ${{ case(inputs.runtime-tests == true, 'clean_runtime_tests', '') }}
         git status --porcelain=v1 --ignored|grep -v '^?? \.s\?ccache/$'|grep '^' && { echo 'The generated files listed above were not removed by `make clean`' ; exit 1; }; true
 
+  pypi-check:
+    # Build the Python dist and check it is acceptable to PyPI so problems
+    # are found on every commit, not just when we try to deploy a release.
+    if: inputs.runtime-tests != true
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+      with:
+        show-progress: false
+    - name: Set up Python
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.15'
+    - name: Install modules
+      # Use latest trove-classifiers so we check against the current list.
+      run: pip install --upgrade build trove-classifiers
+    - name: Generate dist
+      run: make --output-sync --jobs=4 dist_libstemmer_python
+    - name: Check classifiers
+      run: python python/check_classifiers.py dist/snowballstemmer-*.tar.gz
+
   pypi-publish:
     if: >
       github.event_name == 'push' &&
@@ -319,6 +387,7 @@ jobs:
       inputs.runtime-tests != true
     needs:
     - build
+    - pypi-check
     runs-on: ubuntu-latest
     environment:
       name: pypi

@@ -6,20 +6,20 @@
    Copyright (C) 2006 Matthias Friedrich
    Copyright (C) 2000 Robert Kaye
    Copyright (C) 1999 Marc E E van Woerkom
-   
+
    This library is free software; you can redistribute it and/or
    modify it under the terms of the GNU Lesser General Public
    License as published by the Free Software Foundation; either
    version 2.1 of the License, or (at your option) any later version.
-   
+
    This library is distributed in the hope that it will be useful,
    but WITHOUT ANY WARRANTY; without even the implied warranty of
    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
    Lesser General Public License for more details.
-   
+
    You should have received a copy of the GNU Lesser General Public
-   License along with this library; if not, write to the Free Software
-   Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+   License along with this library; if not, see
+   <https://www.gnu.org/licenses/>.
 
 --------------------------------------------------------------------------- */
 #include <stdlib.h>
@@ -164,9 +164,8 @@ void mb_disc_unix_read_mcn(int fd, mb_disc_private *disc) {
 	if(ioctl(fd, CDROM_GET_MCN, &mcn) == -1) {
 		fprintf(stderr, "Warning: Unable to read the disc's media catalog number.\n");
 	} else {
-		strncpy( disc->mcn,
-				(const char *)mcn.medium_catalog_number,
-				MCN_STR_LENGTH );
+		memcpy(disc->mcn, mcn.medium_catalog_number, MCN_STR_LENGTH);
+		disc->mcn[MCN_STR_LENGTH] = '\0';
 	}
 }
 
@@ -235,8 +234,8 @@ void mb_disc_unix_read_isrc(int fd, mb_disc_private *disc, int track_num) {
 		for (i = 0; i < ISRC_STR_LENGTH; i++) {
 			buffer[i] = data[9 + i];
 		}
-		buffer[ISRC_STR_LENGTH] = 0;
-		strncpy(disc->isrc[track_num], buffer, ISRC_STR_LENGTH);
+		buffer[ISRC_STR_LENGTH] = '\0';
+		memcpy(disc->isrc[track_num], buffer, ISRC_STR_LENGTH+1);
 	}
 	/* data[21:23] = zero, AFRAME, reserved */
 }

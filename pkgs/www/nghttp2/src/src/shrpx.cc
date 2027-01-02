@@ -71,6 +71,7 @@
 #include <span>
 #include <expected>
 #include <print>
+#include <utility>
 
 #include "ssl_compat.h"
 
@@ -113,6 +114,7 @@
 #include "shrpx_connection.h"
 #include "shrpx_log.h"
 #include "shrpx_http.h"
+#include "shrpx_downstream.h"
 #include "util.h"
 #include "app_helper.h"
 #include "tls.h"
@@ -156,6 +158,8 @@ constexpr auto ENV_QUIC_WORKER_PROCESS_PREFIX =
 struct StartupConfig {
   // This contains all options given in command-line.
   std::vector<std::pair<std::string_view, std::string_view>> cmdcfgs;
+  // true if --conf is used in command-line.
+  bool conf_path_set;
   // The current working directory where this process started.
   char *cwd;
   // The pointer to original argv (not sure why we have this?)
@@ -296,7 +300,8 @@ void worker_process_set_termination_deadline(WorkerProcess *wp,
                                              struct ev_loop *loop) {
   auto config = get_config();
 
-  if (!(config->worker_process_grace_shutdown_period > 0.)) {
+  if (!(config->worker_process_grace_shutdown_period > 0.) ||
+      wp->termination_deadline.time_since_epoch().count() != 0) {
     return;
   }
 
@@ -845,7 +850,7 @@ get_inherited_unix_domain_socket_from_env(Config *config) {
       continue;
     }
     auto fd = util::parse_uint(std::string_view{value, endfd});
-    if (!fd) {
+    if (!fd || !std::in_range<int>(*fd)) {
       Log{WARN} << "Could not parse file descriptor from "
                 << std::string_view{value, endfd};
       continue;
@@ -900,7 +905,13 @@ std::expected<pid_t, Error> get_orig_pid_from_env() {
     return std::unexpected{maybe_n.error()};
   }
 
-  return static_cast<pid_t>(*maybe_n);
+  auto n = *maybe_n;
+
+  if (!std::in_range<pid_t>(n)) {
+    return std::unexpected{Error::INTEGER_OVERFLOW};
+  }
+
+  return static_cast<pid_t>(n);
 }
 } // namespace
 
@@ -935,7 +946,7 @@ get_inherited_quic_lingering_worker_process_from_env() {
     }
 
     auto fd = util::parse_uint(std::string_view{env, end_fd});
-    if (!fd) {
+    if (!fd || !std::in_range<int>(*fd)) {
       Log{WARN} << "Could not parse file descriptor from "
                 << std::string_view{env, static_cast<size_t>(end_fd - env)};
       continue;
@@ -1677,10 +1688,12 @@ void fill_default_config(Config *config) {
   auto &httpconf = config->http;
   httpconf.server_name = "nghttpx"sv;
   httpconf.no_host_rewrite = true;
-  httpconf.request_header_field_buffer = 64_k;
   httpconf.max_request_header_fields = 100;
-  httpconf.response_header_field_buffer = 64_k;
+  httpconf.request_header_field_buffer =
+    64_k + httpconf.max_request_header_fields * SHRPX_BUFFERED_FIELD_OVERHEAD;
   httpconf.max_response_header_fields = 500;
+  httpconf.response_header_field_buffer =
+    64_k + httpconf.max_response_header_fields * SHRPX_BUFFERED_FIELD_OVERHEAD;
   httpconf.redirect_https_port = "443"sv;
   httpconf.max_requests = std::numeric_limits<size_t>::max();
   httpconf.xfp.add = true;
@@ -1940,7 +1953,8 @@ Options:
               host    pattern    "*.nghttp2.org"    matches    against
               "www.nghttp2.org"  and  "git.ngttp2.org", but  does  not
               match  against  "nghttp2.org".   The exact  hosts  match
-              takes precedence over the wildcard hosts match.
+              takes   precedence  over   the  wildcard   hosts  match.
+              Specifying just "*" is not allowed.
 
               If path  part ends with  "*", it is treated  as wildcard
               path.  The  wildcard path  behaves differently  from the
@@ -1961,9 +1975,10 @@ Options:
               When doing  a match, nghttpx made  some normalization to
               pattern, request host and path.  For host part, they are
               converted to lower case.  For path part, percent-encoded
-              unreserved characters  defined in RFC 3986  are decoded,
-              and any  dot-segments (".."  and ".")   are resolved and
-              removed.
+              unreserved characters  defined in RFC 3986,  ':' and '@'
+              are decoded, the  stray '%', which is not  followed by 2
+              hexadecimal  digits,   is  encoded   as  %25,   and  any
+              dot-segments (".."  and ".")  are resolved and removed.
 
               For   example,   -b'127.0.0.1,8080;nghttp2.org/httpbin/'
               matches the  request host "nghttp2.org" and  the request
@@ -2389,8 +2404,8 @@ Options:
                util::duration_str(config->http.timeout.header));
 
   std::println(out, R"(  --frontend-stream-read-timeout=<DURATION>
-              Specify read  timeout for  HTTP/2 and HTTP/3  streams in
-              the frontend connection.  0 means no timeout.
+              Specify  read  timeout  for HTTP/1,  HTTP/2  and  HTTP/3
+              streams in the frontend connection.  0 means no timeout.
               Default: {})",
                util::duration_str(config->http.upstream.timeout.stream_read));
 
@@ -2879,14 +2894,6 @@ Options:
               meant for debugging purpose  and not intended to enhance
               protocol security.)");
 
-  std::println(out, R"(  --no-server-push
-              Disable HTTP/2 server push.  Server push is supported by
-              default mode and HTTP/2  frontend via Link header field.
-              It is  also supported if  both frontend and  backend are
-              HTTP/2 in default mode.  In  this case, server push from
-              backend session is relayed  to frontend, and server push
-              via Link header field is also supported.)");
-
   std::println(out, R"(  --frontend-http2-optimize-write-buffer-size
               (Experimental) Enable write  buffer size optimization in
               frontend HTTP/2 TLS  connection.  This optimization aims
@@ -3020,10 +3027,11 @@ Options:
                 request.  "-" if backend host is not available.
               * $method: HTTP method
               * $path:  Request  path  including query.   For  CONNECT
-                request, authority is recorded.
+                request (other than extended  CONNECT described in RFC
+                8441), authority is recorded.
               * $path_without_query:  $path   up  to  the   first  '?'
-                character.    For   CONNECT  request,   authority   is
-                recorded.
+                character.  For  CONNECT request (other  than extended
+                CONNECT described in RFC 8441), authority is recorded.
               * $protocol_version:   HTTP  version   (e.g.,  HTTP/1.1,
                 HTTP/2)
 
@@ -3163,11 +3171,11 @@ Options:
 
   std::println(out, R"(  --request-header-field-buffer=<SIZE>
               Set maximum buffer size for incoming HTTP request header
-              field list.  This is the sum of header name and value in
-              bytes.   If  trailer  fields  exist,  they  are  counted
-              towards this number.
+              field list.   This is the  sum of header name  and value
+              with 32 bytes  as overhead in bytes.   If trailer fields
+              exist, they are counted towards this number.
               Default: {})",
-               util::utos_unit(config->http.request_header_field_buffer));
+               config->http.request_header_field_buffer);
 
   std::println(out, R"(  --max-request-header-fields=<N>
               Set  maximum  number  of incoming  HTTP  request  header
@@ -3179,10 +3187,10 @@ Options:
   std::println(out, R"(  --response-header-field-buffer=<SIZE>
               Set  maximum  buffer  size for  incoming  HTTP  response
               header field list.   This is the sum of  header name and
-              value  in  bytes.  If  trailer  fields  exist, they  are
-              counted towards this number.
+              value with  32 bytes as  overhead in bytes.   If trailer
+              fields exist, they are counted towards this number.
               Default: {})",
-               util::utos_unit(config->http.response_header_field_buffer));
+               config->http.response_header_field_buffer);
 
   std::println(out, R"(  --max-response-header-fields=<N>
               Set  maximum number  of  incoming  HTTP response  header
@@ -3523,6 +3531,9 @@ std::expected<void, Error> process_options(
       return rv;
     }
     assert(include_set.empty());
+  } else if (suconfig.conf_path_set) {
+    Log{FATAL} << "Could not find configuration file " << config->conf_path;
+    return std::unexpected{Error::IO};
   }
 
   // Reopen log files using configurations in file
@@ -4327,6 +4338,7 @@ int main(int argc, char **argv) {
         // --conf
         mod_config()->conf_path =
           make_string_ref(mod_config()->balloc, std::string_view{optarg});
+        suconfig.conf_path_set = true;
         break;
       case 14:
         // --syslog-facility

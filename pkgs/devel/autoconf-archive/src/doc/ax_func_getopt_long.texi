@@ -17,6 +17,13 @@ we want to default to the system's getopt.h file. (See
 http://sources.redhat.com/ml/automake/2000-09/msg00041.html for an
 explanation about why using the system's getopt.h file is important.)
 
+@majorheading Bugs
+
+When getopt_long is found in libgnugetopt, the success action defines
+HAVE_GETOPT_LONG but does not add -lgnugetopt to LIBS. The consuming
+program can consequently fail to link despite successful detection.
+[Rating: minor]
+
 @majorheading Source Code
 
 Download the

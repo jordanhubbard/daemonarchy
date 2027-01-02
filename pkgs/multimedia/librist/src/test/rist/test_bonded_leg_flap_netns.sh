@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # librist. Copyright © 2026 SipRadius LLC.
 # SPDX-License-Identifier: BSD-2-Clause
 #

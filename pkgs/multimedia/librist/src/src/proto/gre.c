@@ -23,6 +23,7 @@
 
 ssize_t _librist_proto_gre_send_data(struct rist_peer *p, uint8_t payload_type, uint16_t proto, uint8_t *payload, size_t payload_len, uint16_t src_port, uint16_t dst_port, uint8_t gre_version) {
 	bool encrypt = (p->key_tx.key_size > 0) && proto != RIST_GRE_PROTOCOL_TYPE_EAPOL;
+	p->sending_eapol = (proto == RIST_GRE_PROTOCOL_TYPE_EAPOL);
 
 	/* Our encryption and compression operations directly modify the payload buffer we receive as a pointer
 	   so we create a local pointer that points to the payload pointer, if we would either encrypt or compress we instead
@@ -196,7 +197,7 @@ ssize_t _librist_proto_gre_send_data(struct rist_peer *p, uint8_t payload_type, 
 	msghdr.dwBufferCount = 2;
 	ret = payload_len + hdr_len;
 	int retries = 0;
-	do {
+	if (rist_transport_may_send(p)) do {
 		if (RIST_UNLIKELY(WSASendMsg(p->sd, &msghdr, MSG_DONTWAIT, &dwBytes, NULL, NULL) != 0)) {
 			ret = -1;
 			errorcode = WSAGetLastError();
@@ -234,16 +235,38 @@ void _librist_proto_gre_send_keepalive(struct rist_peer *p, uint8_t gre_version)
 	SET_BIT(ka->capabilities1, 2); // SMPTE-2022-7
 	SET_BIT(ka->capabilities1, 5); // Bonding
 	SET_BIT(ka->capabilities2, 5); // Reduced overhead
+	SET_BIT(ka->capabilities2, 4); // JSON keepalive payload
 
 	struct rist_common_ctx *cctx = get_cctx(p);
 	size_t ka_len = sizeof(struct rist_gre_keepalive);
 	if (cctx && cctx->profile == RIST_PROFILE_ADVANCED) {
-		/* TR-06-3 Section 5.3.6: I bit (bit 31 of 32-bit capabilities) */
-		ka_buf[8]  = 0x80; /* I bit = bit 7 of capabilities3 (= bit 31 overall) */
+		/* TR-06-3 Figure 12 extended capabilities: I bit (bit 31) =
+		 * Advanced capable, G bit (bit 30) = fragmentation capable.
+		 * Advertisement only; sending never gates on the peer's bit. */
+		ka_buf[8]  = 0xC0;
 		ka_buf[9]  = 0;
 		ka_buf[10] = 0;
 		ka_buf[11] = 0;
 		ka_len = 12;
+	}
+	/* Copy under peer_lock: the application may replace the selection
+	 * at any time. Released before sending, which takes the lock again. */
+	uint8_t *buf = NULL;
+	size_t total_len = 0;
+	pthread_mutex_lock(&p->peer_lock);
+	if (p->content_selection_json && p->content_selection_json_len > 0) {
+		total_len = ka_len + p->content_selection_json_len;
+		buf = malloc(total_len);
+		if (buf) {
+			memcpy(buf, ka_buf, ka_len);
+			memcpy(buf + ka_len, p->content_selection_json, p->content_selection_json_len);
+		}
+	}
+	pthread_mutex_unlock(&p->peer_lock);
+	if (buf) {
+		_librist_proto_gre_send_data(p, 0, RIST_GRE_PROTOCOL_TYPE_KEEPALIVE, buf, total_len, 0, 0, gre_version);
+		free(buf);
+		return;
 	}
 	_librist_proto_gre_send_data(p, 0, RIST_GRE_PROTOCOL_TYPE_KEEPALIVE, ka_buf, ka_len, 0, 0, gre_version);
 }

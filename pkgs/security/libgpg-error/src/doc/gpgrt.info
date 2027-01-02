@@ -1,9 +1,9 @@
-This is gpgrt.info, produced by makeinfo version 6.8 from gpgrt.texi.
+This is gpgrt.info, produced by makeinfo version 7.1.1 from gpgrt.texi.
 
-This manual is for Libgpg-error (version 1.61, 7 November 2023), which
+This manual is for Libgpg-error (version 1.62, 7 November 2023), which
 is a library for code used by all GnuPG related packages.
 
-Copyright (C) 2014, 2022 g10 Code GmbH
+Copyright © 2014, 2022 g10 Code GmbH
 
      Permission is granted to copy, distribute and/or modify this
      document under the terms of the GNU General Public License as
@@ -22,10 +22,10 @@ File: gpgrt.info,  Node: Top,  Next: Introduction,  Up: (dir)
 The Libgpg-error Library
 ************************
 
-This manual is for Libgpg-error (version 1.61, 7 November 2023), which
+This manual is for Libgpg-error (version 1.62, 7 November 2023), which
 is a library for code used by all GnuPG related packages.
 
-Copyright (C) 2014, 2022 g10 Code GmbH
+Copyright © 2014, 2022 g10 Code GmbH
 
      Permission is granted to copy, distribute and/or modify this
      document under the terms of the GNU General Public License as
@@ -126,7 +126,7 @@ File: gpgrt.info,  Node: Header,  Next: Building sources,  Up: Preparation
 ==========
 
 All interfaces (data types and functions) of the library are defined in
-the header file 'gpg-error.h'.  You must include this in all source
+the header file ‘gpg-error.h’.  You must include this in all source
 files using the library, either directly or through some other header
 file, like this:
 
@@ -135,18 +135,18 @@ file, like this:
    Note well that the header file is platform specific and may only be
 used on the platform for which it has been build.
 
-   The name space of Libgpg-error is 'gpg_*' and 'gpgrt*' for function
-and type names and 'GPG_*' and 'GPGRT_*' for other symbols.  In addition
+   The name space of Libgpg-error is ‘gpg_*’ and ‘gpgrt*’ for function
+and type names and ‘GPG_*’ and ‘GPGRT_*’ for other symbols.  In addition
 the same name prefixes with one prepended underscore are reserved for
 internal use and should never be used by an application.
 
 Certain parts of gpg-error.h may be included by defining these macros:
 
-'GPG_ERR_ENABLE_GETTEXT_MACROS'
+‘GPG_ERR_ENABLE_GETTEXT_MACROS’
      Define to provide macros to map the internal gettext API to
      standard names.  This has only an effect on Windows platforms.
 
-'GPGRT_ENABLE_ES_MACROS'
+‘GPGRT_ENABLE_ES_MACROS’
      Define to provide "es_" macros for the estream functions.
 
 
@@ -159,44 +159,44 @@ If you want to compile a source file including the 'gpg-error.h' header
 file, you must make sure that the compiler can find it in the directory
 hierarchy.  This is accomplished by adding the path to the directory in
 which the header file is located to the compilers include file search
-path (via the '-I' option).
+path (via the ‘-I’ option).
 
    However, the path to the include file is determined at the time the
 source is configured.  To solve this problem, Libgpg-error ships with a
 pkg-config file: gpg-error.pc.
 
    The options that need to be added to the compiler invocation at
-compile time are output by the '--cflags' option to 'pkg-config'.  The
+compile time are output by the ‘--cflags’ option to ‘pkg-config’.  The
 following example shows how it can be used at the command line:
 
      gcc -c foo.c $(pkg-config --cflags gpg-error)
 
-   Adding the output of 'pkg-config --cflags gpg-error' to the
+   Adding the output of ‘pkg-config --cflags gpg-error’ to the
 compiler’s command line will ensure that the compiler can find the
 Libgpg-error header file.
 
    A similar problem occurs when linking the program with the library.
 Again, the compiler has to find the library files.  For this to work,
 the path to the library files has to be added to the library search path
-(via the '-L' option).  For this, the option '--libs' to 'pkg-config'
-can be used.  The example shows how to link 'foo.o' with the
-Libgpg-error library to a program 'foo'.
+(via the ‘-L’ option).  For this, the option ‘--libs’ to ‘pkg-config’
+can be used.  The example shows how to link ‘foo.o’ with the
+Libgpg-error library to a program ‘foo’.
 
      gcc -o foo foo.o $(pkg-config --libs gpg-error)
 
    Of course you can also combine both examples to a single command by
-specifying both options to 'pkg-config':
+specifying both options to ‘pkg-config’:
 
      gcc -o foo foo.c $(pkg-config --cflags --libs gpg-error)
 
    For GnuPG and its friends, which are usually needed to be built
 earlier in a stage of OS bootstrap, Libgpg-error ships the small helper
-program 'gpgrt-config'.  This helper program is a sort of 'pkg-config'
+program ‘gpgrt-config’.  This helper program is a sort of ‘pkg-config’
 replacement for limited environment, supporting cross compilation, as
-well as multilib and multi-arch installation.  Note that 'gpgrt-config'
-is not for general use for other programs.  'gpgrt-config' requires
-invocation with the option '--lib=' so that it locates the appropriate
-path to 'gpg-error.pc'.
+well as multilib and multi-arch installation.  Note that ‘gpgrt-config’
+is not for general use for other programs.  ‘gpgrt-config’ requires
+invocation with the option ‘--lib=’ so that it locates the appropriate
+path to ‘gpg-error.pc’.
 
 
 File: gpgrt.info,  Node: Building sources using Automake,  Next: Initializing the library,  Prev: Building sources,  Up: Preparation
@@ -206,9 +206,9 @@ File: gpgrt.info,  Node: Building sources using Automake,  Next: Initializing th
 
 It is much easier if you use GNU Automake instead of writing your own
 Makefiles.  If you do that, you do not have to worry about finding and
-invoking the 'pkg-config' or 'gpgrt-config' script at all.  Libgpg-error
+invoking the ‘pkg-config’ or ‘gpgrt-config’ script at all.  Libgpg-error
 provides an extension to Automake that does all the work for you.  That
-is offered by 'gpg-error.m4'.
+is offered by ‘gpg-error.m4’.
 
  -- Macro: AM_PATH_GPG_ERROR ([MINIMUM-VERSION], [ACTION-IF-FOUND],
           [ACTION-IF-NOT-FOUND])
@@ -216,15 +216,15 @@ is offered by 'gpg-error.m4'.
      given) exists on the host system.  If it is found, execute
      ACTION-IF-FOUND, otherwise do ACTION-IF-NOT-FOUND, if given.
 
-     Additionally, the function defines 'GPG_ERROR_CFLAGS' to the flags
-     needed for compilation of the program to find the 'gpg-error.h'
-     header file, and 'GPG_ERROR_LIBS' to the linker flags needed to
+     Additionally, the function defines ‘GPG_ERROR_CFLAGS’ to the flags
+     needed for compilation of the program to find the ‘gpg-error.h’
+     header file, and ‘GPG_ERROR_LIBS’ to the linker flags needed to
      link the program to the Libgpg-error library.
 
-     This macro searches for 'gpgrt-config' along the PATH.
+     This macro searches for ‘gpgrt-config’ along the PATH.
 
    You can use the defined Autoconf variables like this in your
-'Makefile.am':
+‘Makefile.am’:
 
      AM_CPPFLAGS = $(GPG_ERROR_CFLAGS)
      LDADD = $(GPG_ERROR_LIBS)
@@ -236,7 +236,7 @@ File: gpgrt.info,  Node: Initializing the library,  Next: Multi-Threading,  Prev
 ============================
 
 Before the library can be used, it should initialize itself.  This is
-achieved by invoking the function 'gpgrt_check_version' described below.
+achieved by invoking the function ‘gpgrt_check_version’ described below.
 
    Also, it is often desirable to check that the version of Libgpg-error
 used is indeed one which fits all requirements.  Even with binary
@@ -246,7 +246,7 @@ want to check that the version is okay right after program startup.
 
  -- Function: const char * gpgrt_check_version (const char *REQ_VERSION)
 
-     The function 'gpgrt_check_version' initializes some subsystems used
+     The function ‘gpgrt_check_version’ initializes some subsystems used
      by Libgpg-error and must be invoked before any other function in
      the library.  *Note Multi-Threading::.
 
@@ -288,7 +288,7 @@ File: gpgrt.info,  Node: gpg-error-config,  Next: gpgrt-config,  Up: Tools
 4.1 Print required compiler flags
 =================================
 
-'gpg-error-config' is a tool that is used to configure to determine the
+‘gpg-error-config’ is a tool that is used to configure to determine the
 compiler and linker flags that should be used to compile and link
 programs that use Libgpg-error.
 
@@ -296,37 +296,37 @@ programs that use Libgpg-error.
 gpg-error.pc for your new program, or use gpg-error.m4 which uses
 gpgrt-config and gpg-error.pc internally.
 
-'gpg-error-config' accepts the following options:
+‘gpg-error-config’ accepts the following options:
 
-'--mt'
-     Provide output appropriate for multithreaded programs.  '--mt' is
+‘--mt’
+     Provide output appropriate for multithreaded programs.  ‘--mt’ is
      only useful when combined with other options, and must be the first
      option if present.
 
-'--version'
+‘--version’
      Print the currently installed version of Libgpg-error on the
      standard output.
 
-'--libs'
+‘--libs’
      Print the linker flags that are necessary to link a program using
      Libgpg-error.
 
-'--cflags'
+‘--cflags’
      Print the compiler flags that are necessary to compile a program
      using Libgpg-error.
 
-'--prefix=PREFIX'
+‘--prefix=PREFIX’
      If specified, use PREFIX instead of the installation prefix that
      Libgpg-error was built with when computing the output for the
-     '--cflags' and '--libs' options.  This option is also used for the
-     exec prefix if '--exec-prefix' was not specified.  This option must
-     be specified before any '--libs' or '--cflags' options.
+     ‘--cflags’ and ‘--libs’ options.  This option is also used for the
+     exec prefix if ‘--exec-prefix’ was not specified.  This option must
+     be specified before any ‘--libs’ or ‘--cflags’ options.
 
-'--exec-prefix=PREFIX'
+‘--exec-prefix=PREFIX’
      If specified, use PREFIX instead of the installation exec prefix
      that Libgpg-error was built with when computing the output for the
-     '--cflags' and '--libs' options.  This option must be specified
-     before any '--libs' or '--cflags' options.
+     ‘--cflags’ and ‘--libs’ options.  This option must be specified
+     before any ‘--libs’ or ‘--cflags’ options.
 
 
 File: gpgrt.info,  Node: gpgrt-config,  Prev: gpg-error-config,  Up: Tools
@@ -334,48 +334,48 @@ File: gpgrt.info,  Node: gpgrt-config,  Prev: gpg-error-config,  Up: Tools
 4.2 gpgrt-config - Helper tool for querying installed libraries.
 ================================================================
 
-'gpgrt-config' is a script tool that is used by the autoconf macros
+‘gpgrt-config’ is a script tool that is used by the autoconf macros
 shipped with gnupg software (e.g., AM_PATH_GPG_ERROR and AM_PATH_GPGME)
 to determine the compiler and linker flags that should be used to
 compile and link programs that use the specific library (e.g.,
-libgpg-error or libgpgme).  'gpgrt-config' uses pkg-config .pc files as
+libgpg-error or libgpgme).  ‘gpgrt-config’ uses pkg-config .pc files as
 data source.
 
-   Apart from options 'gpgrt-config' accepts a single argument 'module'
+   Apart from options ‘gpgrt-config’ accepts a single argument ‘module’
 specifying the basename (without the ".pc"-suffix) of the pkg-config
-file to be used as input.  'module' will default to 'gpg-error' if it is
+file to be used as input.  ‘module’ will default to ‘gpg-error’ if it is
 not specified.
 
-'gpgrt-config' accepts the following options:
+‘gpgrt-config’ accepts the following options:
 
-'--libdir=LIBDIR'
+‘--libdir=LIBDIR’
      Parent directory path of pkgconfig file search path.  e.g.,
-     'gpgrt-config --libdir=/usr/lib --exists gpgme' will parse
-     '/usr/lib/pkgconfig/gpgme.pc'.
+     ‘gpgrt-config --libdir=/usr/lib --exists gpgme’ will parse
+     ‘/usr/lib/pkgconfig/gpgme.pc’.
 
-'--exists'
-     Test whether the pkg-config file 'module.pc' exist and exits with
+‘--exists’
+     Test whether the pkg-config file ‘module.pc’ exist and exits with
      success or error accordingly.
 
-'--modversion'
-     Print the currently installed version of 'module' on the standard
+‘--modversion’
+     Print the currently installed version of ‘module’ on the standard
      output.
 
-'--libs'
+‘--libs’
      Print the linker flags that are necessary to link a program using
-     the 'module'.
+     the ‘module’.
 
-'--cflags'
+‘--cflags’
      Print the compiler flags that are necessary to compile a program
-     using the 'module'.
+     using the ‘module’.
 
-'--static'
+‘--static’
      Modifies output if linking statically instead of dynamically.
 
-'--variable=VARNAME'
+‘--variable=VARNAME’
      Output variable VARNAME from the module's pkg-config file.
 
-'gpgrt-config' is tried to be compatible to pkg-config, and to support
+‘gpgrt-config’ is tried to be compatible to pkg-config, and to support
 cross build well, but it is not intended to be a replacement.
 
 
@@ -386,7 +386,7 @@ GNU Lesser General Public License
 
                       Version 2.1, February 1999
 
-     Copyright (C) 1991, 1999 Free Software Foundation, Inc.
+     Copyright © 1991, 1999 Free Software Foundation, Inc.
      59 Temple Place - Suite 330, Boston, MA 02111-1307, USA
 
      Everyone is permitted to copy and distribute verbatim copies
@@ -465,7 +465,7 @@ combination fits its criteria of freedom.  The Lesser General Public
 License permits more lax criteria for linking other code with the
 library.
 
-   We call this license the "Lesser" General Public License because it
+   We call this license the “Lesser” General Public License because it
 does _Less_ to protect the user's freedom than the ordinary General
 Public License.  It also provides other free software developers Less of
 an advantage over competing non-free programs.  These disadvantages are
@@ -832,7 +832,7 @@ be combined with the library in order to run.
 
   15. BECAUSE THE LIBRARY IS LICENSED FREE OF CHARGE, THERE IS NO
      WARRANTY FOR THE LIBRARY, TO THE EXTENT PERMITTED BY APPLICABLE
-     LAW. EXCEPT WHEN OTHERWISE STATED IN WRITING THE COPYRIGHT HOLDERS
+     LAW.  EXCEPT WHEN OTHERWISE STATED IN WRITING THE COPYRIGHT HOLDERS
      AND/OR OTHER PARTIES PROVIDE THE LIBRARY "AS IS" WITHOUT WARRANTY
      OF ANY KIND, EITHER EXPRESSED OR IMPLIED, INCLUDING, BUT NOT
      LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
@@ -910,7 +910,7 @@ GNU General Public License
 
                          Version 2, June 1991
 
-     Copyright (C) 1989, 1991 Free Software Foundation, Inc.
+     Copyright © 1989, 1991 Free Software Foundation, Inc.
      59 Temple Place - Suite 330, Boston, MA 02111-1307, USA
 
      Everyone is permitted to copy and distribute verbatim copies
@@ -1177,7 +1177,7 @@ modification follow.
 
   12. BECAUSE THE PROGRAM IS LICENSED FREE OF CHARGE, THERE IS NO
      WARRANTY FOR THE PROGRAM, TO THE EXTENT PERMITTED BY APPLICABLE
-     LAW. EXCEPT WHEN OTHERWISE STATED IN WRITING THE COPYRIGHT HOLDERS
+     LAW.  EXCEPT WHEN OTHERWISE STATED IN WRITING THE COPYRIGHT HOLDERS
      AND/OR OTHER PARTIES PROVIDE THE PROGRAM "AS IS" WITHOUT WARRANTY
      OF ANY KIND, EITHER EXPRESSED OR IMPLIED, INCLUDING, BUT NOT
      LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
@@ -1241,10 +1241,10 @@ this when it starts in an interactive mode:
      to redistribute it under certain conditions; type `show c'
      for details.
 
-   The hypothetical commands 'show w' and 'show c' should show the
+   The hypothetical commands ‘show w’ and ‘show c’ should show the
 appropriate parts of the General Public License.  Of course, the
-commands you use may be called something other than 'show w' and 'show
-c'; they could even be mouse-clicks or menu items--whatever suits your
+commands you use may be called something other than ‘show w’ and ‘show
+c’; they could even be mouse-clicks or menu items--whatever suits your
 program.
 
    You should also get your employer (if you work as a programmer) or
@@ -1294,25 +1294,25 @@ Function and Data Index
 
 
 Tag Table:
-Node: Top735
+Node: Top736
 Node: Introduction2115
 Node: Getting Started2637
 Node: Features2994
 Node: Overview3123
 Node: Preparation3319
 Node: Header4120
-Node: Building sources5199
-Node: Building sources using Automake7397
-Node: Initializing the library8699
-Node: Multi-Threading9887
-Node: Generalities10029
-Node: Tools10216
-Node: gpg-error-config10451
-Node: gpgrt-config12125
-Node: Library Copying13874
-Node: Copying41975
-Node: Concept Index61145
-Node: Function and Data Index61442
+Node: Building sources5227
+Node: Building sources using Automake7489
+Node: Initializing the library8823
+Node: Multi-Threading10019
+Node: Generalities10161
+Node: Tools10348
+Node: gpg-error-config10583
+Node: gpgrt-config12329
+Node: Library Copying14162
+Node: Copying42267
+Node: Concept Index61453
+Node: Function and Data Index61750
 
 End Tag Table
 

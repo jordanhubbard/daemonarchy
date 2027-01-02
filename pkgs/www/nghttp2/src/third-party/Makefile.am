@@ -25,93 +25,21 @@ AM_CPPFLAGS = @DEFS@
 
 EXTRA_DIST = CMakeLists.txt build_config.rb
 
-# Enumerate all mruby files with the following command:
-# find mruby -type f ! -ipath 'mruby/.*' | awk '{print "\t"$0" \\"}'
+# Enumerate mruby files, including only the Prism license and build inputs.
+# find mruby -type f ! -ipath 'mruby/.*' ! -ipath '*/.git*' ! -path 'mruby/build/*' ! -path 'mruby/compile_commands.json' | awk -F '/lib/prism/' 'NF == 1 || $2 ~ /^(LICENSE\.md|config\.yml|include\/.*\.h|src\/.*\.c|templates\/(template\.rb|.*\.[ch]\.erb))$/ {print "\t" $0}' | sed '$!s/$/ \\/'
 EXTRA_DIST += \
 	mruby/AUTHORS \
 	mruby/docker-compose.yml \
 	mruby/CONTRIBUTING.md \
-	mruby/tools/lrama/LEGAL.md \
-	mruby/tools/lrama/exe/lrama \
-	mruby/tools/lrama/lib/lrama/state.rb \
-	mruby/tools/lrama/lib/lrama/counterexamples/path.rb \
-	mruby/tools/lrama/lib/lrama/counterexamples/start_path.rb \
-	mruby/tools/lrama/lib/lrama/counterexamples/state_item.rb \
-	mruby/tools/lrama/lib/lrama/counterexamples/example.rb \
-	mruby/tools/lrama/lib/lrama/counterexamples/derivation.rb \
-	mruby/tools/lrama/lib/lrama/counterexamples/production_path.rb \
-	mruby/tools/lrama/lib/lrama/counterexamples/transition_path.rb \
-	mruby/tools/lrama/lib/lrama/counterexamples/triple.rb \
-	mruby/tools/lrama/lib/lrama/states.rb \
-	mruby/tools/lrama/lib/lrama/option_parser.rb \
-	mruby/tools/lrama/lib/lrama/states_reporter.rb \
-	mruby/tools/lrama/lib/lrama/grammar/counter.rb \
-	mruby/tools/lrama/lib/lrama/grammar/code/rule_action.rb \
-	mruby/tools/lrama/lib/lrama/grammar/code/initial_action_code.rb \
-	mruby/tools/lrama/lib/lrama/grammar/code/printer_code.rb \
-	mruby/tools/lrama/lib/lrama/grammar/code/no_reference_code.rb \
-	mruby/tools/lrama/lib/lrama/grammar/code/destructor_code.rb \
-	mruby/tools/lrama/lib/lrama/grammar/union.rb \
-	mruby/tools/lrama/lib/lrama/grammar/destructor.rb \
-	mruby/tools/lrama/lib/lrama/grammar/binding.rb \
-	mruby/tools/lrama/lib/lrama/grammar/reference.rb \
-	mruby/tools/lrama/lib/lrama/grammar/symbols/resolver.rb \
-	mruby/tools/lrama/lib/lrama/grammar/auxiliary.rb \
-	mruby/tools/lrama/lib/lrama/grammar/symbols.rb \
-	mruby/tools/lrama/lib/lrama/grammar/stdlib.y \
-	mruby/tools/lrama/lib/lrama/grammar/type.rb \
-	mruby/tools/lrama/lib/lrama/grammar/percent_code.rb \
-	mruby/tools/lrama/lib/lrama/grammar/rule.rb \
-	mruby/tools/lrama/lib/lrama/grammar/symbol.rb \
-	mruby/tools/lrama/lib/lrama/grammar/error_token.rb \
-	mruby/tools/lrama/lib/lrama/grammar/rule_builder.rb \
-	mruby/tools/lrama/lib/lrama/grammar/printer.rb \
-	mruby/tools/lrama/lib/lrama/grammar/code.rb \
-	mruby/tools/lrama/lib/lrama/grammar/parameterizing_rule/resolver.rb \
-	mruby/tools/lrama/lib/lrama/grammar/parameterizing_rule/rhs.rb \
-	mruby/tools/lrama/lib/lrama/grammar/parameterizing_rule/rule.rb \
-	mruby/tools/lrama/lib/lrama/grammar/parameterizing_rule.rb \
-	mruby/tools/lrama/lib/lrama/grammar/precedence.rb \
-	mruby/tools/lrama/lib/lrama/digraph.rb \
-	mruby/tools/lrama/lib/lrama/grammar_validator.rb \
-	mruby/tools/lrama/lib/lrama/context.rb \
-	mruby/tools/lrama/lib/lrama/version.rb \
-	mruby/tools/lrama/lib/lrama/bitmap.rb \
-	mruby/tools/lrama/lib/lrama/state/resolved_conflict.rb \
-	mruby/tools/lrama/lib/lrama/state/reduce.rb \
-	mruby/tools/lrama/lib/lrama/state/shift_reduce_conflict.rb \
-	mruby/tools/lrama/lib/lrama/state/shift.rb \
-	mruby/tools/lrama/lib/lrama/state/reduce_reduce_conflict.rb \
-	mruby/tools/lrama/lib/lrama/output.rb \
-	mruby/tools/lrama/lib/lrama/counterexamples.rb \
-	mruby/tools/lrama/lib/lrama/trace_reporter.rb \
-	mruby/tools/lrama/lib/lrama/diagnostics.rb \
-	mruby/tools/lrama/lib/lrama/command.rb \
-	mruby/tools/lrama/lib/lrama/logger.rb \
-	mruby/tools/lrama/lib/lrama/report/duration.rb \
-	mruby/tools/lrama/lib/lrama/report/profile.rb \
-	mruby/tools/lrama/lib/lrama/lexer.rb \
-	mruby/tools/lrama/lib/lrama/parser.rb \
-	mruby/tools/lrama/lib/lrama/grammar.rb \
-	mruby/tools/lrama/lib/lrama/options.rb \
-	mruby/tools/lrama/lib/lrama/lexer/token.rb \
-	mruby/tools/lrama/lib/lrama/lexer/location.rb \
-	mruby/tools/lrama/lib/lrama/lexer/token/char.rb \
-	mruby/tools/lrama/lib/lrama/lexer/token/instantiate_rule.rb \
-	mruby/tools/lrama/lib/lrama/lexer/token/ident.rb \
-	mruby/tools/lrama/lib/lrama/lexer/token/user_code.rb \
-	mruby/tools/lrama/lib/lrama/lexer/token/tag.rb \
-	mruby/tools/lrama/lib/lrama/lexer/grammar_file.rb \
-	mruby/tools/lrama/lib/lrama/report.rb \
-	mruby/tools/lrama/lib/lrama/states/item.rb \
-	mruby/tools/lrama/lib/lrama.rb \
-	mruby/tools/lrama/template/bison/yacc.h \
-	mruby/tools/lrama/template/bison/yacc.c \
-	mruby/tools/lrama/template/bison/_yacc.h \
-	mruby/tools/lrama/MIT \
-	mruby/tools/lrama/NEWS.md \
+	mruby/tools/unicode/ctype_data.rb \
+	mruby/tools/unicode/ucd.rb \
+	mruby/tools/unicode/corpus_data.rb \
+	mruby/tools/unicode/case_data.rb \
+	mruby/tools/gen_pow10_tab.rb \
+	mruby/tools/gen_unicase.rb \
 	mruby/Gemfile.lock \
 	mruby/appveyor.yml \
+	mruby/scripts/check_makefiles_for_tabs.sh \
 	mruby/Dockerfile \
 	mruby/Gemfile \
 	mruby/benchmark/plot.gpl \
@@ -126,31 +54,44 @@ EXTRA_DIST += \
 	mruby/Makefile \
 	mruby/LEGAL \
 	mruby/tasks/libmruby.rake \
+	mruby/tasks/difftest.rake \
+	mruby/tasks/unicode.rake \
 	mruby/tasks/core.rake \
 	mruby/tasks/toolchains/visualcpp.rake \
 	mruby/tasks/toolchains/openwrt.rake \
 	mruby/tasks/toolchains/android.rake \
+	mruby/tasks/toolchains/wasi.rake \
 	mruby/tasks/toolchains/gcc.rake \
 	mruby/tasks/toolchains/clang.rake \
 	mruby/tasks/toolchains/emscripten.rake \
+	mruby/tasks/size.rake \
 	mruby/tasks/amalgam.rake \
 	mruby/tasks/doc.rake \
 	mruby/tasks/benchmark.rake \
 	mruby/tasks/mrbgems.rake \
+	mruby/tasks/revision.rake \
 	mruby/tasks/presym.rake \
+	mruby/tasks/define_log.rake \
 	mruby/tasks/install.rake \
 	mruby/tasks/bin.rake \
 	mruby/tasks/test.rake \
+	mruby/tasks/compile_commands.rake \
 	mruby/tasks/mrblib.rake \
 	mruby/README.md \
 	mruby/oss-fuzz/ruby.proto \
+	mruby/oss-fuzz/mruby_misc_fuzzer.c \
+	mruby/oss-fuzz/mruby_numeric_fuzzer.c \
 	mruby/oss-fuzz/proto_to_ruby.cpp \
+	mruby/oss-fuzz/mruby_regexp_fuzzer.c \
+	mruby/oss-fuzz/mruby_pack_fuzzer.c \
 	mruby/oss-fuzz/mruby_proto_fuzzer.cpp \
+	mruby/oss-fuzz/mruby_sprintf_fuzzer.c \
 	mruby/oss-fuzz/config/mruby.dict \
 	mruby/oss-fuzz/config/mruby_proto_fuzzer.options \
 	mruby/oss-fuzz/config/mruby_fuzzer.options \
 	mruby/oss-fuzz/mruby_fuzzer.c \
 	mruby/oss-fuzz/proto_to_ruby.h \
+	mruby/oss-fuzz/mruby_irep_fuzzer.c \
 	mruby/build_config/cross-mingw-winetest.rb \
 	mruby/build_config/host-f32.rb \
 	mruby/build_config/nintendo_wii.rb \
@@ -165,8 +106,10 @@ EXTRA_DIST += \
 	mruby/build_config/host-cxx.rb \
 	mruby/build_config/mrbc.rb \
 	mruby/build_config/no-float.rb \
+	mruby/build_config/glib_hal_test.rb \
 	mruby/build_config/ArduinoDue.rb \
 	mruby/build_config/IntelEdison.rb \
+	mruby/build_config/gcc-asan.rb \
 	mruby/build_config/playstationportable.rb \
 	mruby/build_config/boxing.rb \
 	mruby/build_config/IntelGalileo.rb \
@@ -189,13 +132,19 @@ EXTRA_DIST += \
 	mruby/build_config/android_arm64_v8a.rb \
 	mruby/build_config/cross-32bit.rb \
 	mruby/build_config/milkv_duo.rb \
+	mruby/build_config/wasi.rb \
+	mruby/build_config/gctest.rb \
 	mruby/build_config/cross-mingw.rb \
 	mruby/build_config/helpers/wine_runner.rb \
+	mruby/lib/mruby/size_report.rb \
+	mruby/lib/mruby/build/define_list.rb \
 	mruby/lib/mruby/build/command.rb \
 	mruby/lib/mruby/build/load_gems.rb \
 	mruby/lib/mruby/lockfile.rb \
 	mruby/lib/mruby/build.rb \
 	mruby/lib/mruby/amalgam.rb \
+	mruby/lib/mruby/compile_commands.rb \
+	mruby/lib/mruby/define_log.rb \
 	mruby/lib/mruby/core_ext.rb \
 	mruby/lib/mruby/doc.rb \
 	mruby/lib/mruby/gem.rb \
@@ -225,11 +174,13 @@ EXTRA_DIST += \
 	mruby/test/bintest.rb \
 	mruby/test/t/enumerable.rb \
 	mruby/test/t/comparable.rb \
+	mruby/test/t/sysfail.rb \
 	mruby/test/t/false.rb \
 	mruby/test/t/exception.rb \
 	mruby/test/t/rangeerror.rb \
 	mruby/test/t/bs_literal.rb \
 	mruby/test/t/regexperror.rb \
+	mruby/test/t/version.rb \
 	mruby/test/t/class.rb \
 	mruby/test/t/iterations.rb \
 	mruby/test/t/true.rb \
@@ -256,6 +207,7 @@ EXTRA_DIST += \
 	mruby/test/t/nomethoderror.rb \
 	mruby/test/t/codegen.rb \
 	mruby/test/t/literals.rb \
+	mruby/test/t/env.rb \
 	mruby/test/t/nil.rb \
 	mruby/test/t/typeerror.rb \
 	mruby/test/t/symbol.rb \
@@ -266,6 +218,7 @@ EXTRA_DIST += \
 	mruby/test/t/float.rb \
 	mruby/test/t/standarderror.rb \
 	mruby/test/t/superclass.rb \
+	mruby/test/t/platform.rb \
 	mruby/test/assert.rb \
 	mruby/TODO.md \
 	mruby/Doxyfile \
@@ -283,13 +236,12 @@ EXTRA_DIST += \
 	mruby/LICENSE \
 	mruby/src/etc.c \
 	mruby/src/variable.c \
-	mruby/src/cdump.c \
 	mruby/src/init.c \
+	mruby/src/unicase.h \
 	mruby/src/gc.c \
 	mruby/src/load.c \
 	mruby/src/codedump.c \
 	mruby/src/error.c \
-	mruby/src/readfloat.c \
 	mruby/src/state.c \
 	mruby/src/string.c \
 	mruby/src/numeric.c \
@@ -302,34 +254,45 @@ EXTRA_DIST += \
 	mruby/src/hash.c \
 	mruby/src/version.c \
 	mruby/src/backtrace.c \
-	mruby/src/fmt_fp.c \
 	mruby/src/range.c \
 	mruby/src/vm.c \
 	mruby/src/debug.c \
 	mruby/src/symbol.c \
 	mruby/src/kernel.c \
 	mruby/src/object.c \
+	mruby/src/unicase.c \
 	mruby/src/proc.c \
 	mruby/src/array.c \
 	mruby/src/dump.c \
 	mruby/src/class.c \
 	mruby/src/value_array.h \
 	mruby/src/allocf.c \
+	mruby/src/fp_uscale.c \
 	mruby/mruby-source.gemspec \
+	mruby/compile_flags.txt \
 	mruby/mrbgems/mruby-eval/mrbgem.rake \
 	mruby/mrbgems/mruby-eval/README.md \
 	mruby/mrbgems/mruby-eval/test/binding.rb \
 	mruby/mrbgems/mruby-eval/test/eval.rb \
 	mruby/mrbgems/mruby-eval/src/eval.c \
 	mruby/mrbgems/stdlib.gembox \
+	mruby/mrbgems/mruby-string-ext/tools/gen_alnum.rb \
 	mruby/mrbgems/mruby-string-ext/mrbgem.rake \
 	mruby/mrbgems/mruby-string-ext/README.md \
 	mruby/mrbgems/mruby-string-ext/test/range.rb \
 	mruby/mrbgems/mruby-string-ext/test/string.rb \
 	mruby/mrbgems/mruby-string-ext/test/numeric.rb \
 	mruby/mrbgems/mruby-string-ext/mrblib/string.rb \
+	mruby/mrbgems/mruby-string-ext/src/str_alnum.h \
 	mruby/mrbgems/mruby-string-ext/src/string.c \
 	mruby/mrbgems/default-no-stdio.gembox \
+	mruby/mrbgems/hw-i2c/mrbgem.rake \
+	mruby/mrbgems/hw-i2c/ports/esp32/i2c.c \
+	mruby/mrbgems/hw-i2c/ports/rp2040/i2c.c \
+	mruby/mrbgems/hw-i2c/README.md \
+	mruby/mrbgems/hw-i2c/mrblib/i2c.rb \
+	mruby/mrbgems/hw-i2c/src/i2c.c \
+	mruby/mrbgems/hw-i2c/include/mruby/i2c.h \
 	mruby/mrbgems/mruby-set/mrbgem.rake \
 	mruby/mrbgems/mruby-set/README.md \
 	mruby/mrbgems/mruby-set/test/set.rb \
@@ -346,6 +309,45 @@ EXTRA_DIST += \
 	mruby/mrbgems/mruby-random/README.md \
 	mruby/mrbgems/mruby-random/test/random.rb \
 	mruby/mrbgems/mruby-random/src/random.c \
+	mruby/mrbgems/mruby-regexp/tools/gen_ctype.rb \
+	mruby/mrbgems/mruby-regexp/tools/gen_cased.rb \
+	mruby/mrbgems/mruby-regexp/tools/difftest/corpus.rb \
+	mruby/mrbgems/mruby-regexp/tools/difftest/gen_corpus.rb \
+	mruby/mrbgems/mruby-regexp/tools/difftest/compare.rb \
+	mruby/mrbgems/mruby-regexp/tools/difftest/probe.rb \
+	mruby/mrbgems/mruby-regexp/tools/difftest/baseline.txt \
+	mruby/mrbgems/mruby-regexp/mrbgem.rake \
+	mruby/mrbgems/mruby-regexp/README.md \
+	mruby/mrbgems/mruby-regexp/test/backref_scope.rb \
+	mruby/mrbgems/mruby-regexp/test/ascii_case.rb \
+	mruby/mrbgems/mruby-regexp/test/backtracking_stack.rb \
+	mruby/mrbgems/mruby-regexp/test/string_index.rb \
+	mruby/mrbgems/mruby-regexp/test/string_regexp.rb \
+	mruby/mrbgems/mruby-regexp/test/backref_scope.c \
+	mruby/mrbgems/mruby-regexp/test/regexp.rb \
+	mruby/mrbgems/mruby-regexp/test/symbol_regexp.rb \
+	mruby/mrbgems/mruby-regexp/test/ascii_ctype.rb \
+	mruby/mrbgems/mruby-regexp/test/regexp_utf8.rb \
+	mruby/mrbgems/mruby-regexp/test/regexp_call.rb \
+	mruby/mrbgems/mruby-regexp/test/unicode_case.rb \
+	mruby/mrbgems/mruby-regexp/test/unicode_ctype.rb \
+	mruby/mrbgems/mruby-regexp/test/regexp_syntax.rb \
+	mruby/mrbgems/mruby-regexp/test/match_data.rb \
+	mruby/mrbgems/mruby-regexp/mrblib/regexp.rb \
+	mruby/mrbgems/mruby-regexp/src/re_ctype.h \
+	mruby/mrbgems/mruby-regexp/src/re_utf8.c \
+	mruby/mrbgems/mruby-regexp/src/re_cased.h \
+	mruby/mrbgems/mruby-regexp/src/re_compile.c \
+	mruby/mrbgems/mruby-regexp/src/re_exec.c \
+	mruby/mrbgems/mruby-regexp/src/regexp.c \
+	mruby/mrbgems/mruby-regexp/include/re_internal.h \
+	mruby/mrbgems/hw-adc/mrbgem.rake \
+	mruby/mrbgems/hw-adc/ports/esp32/adc.c \
+	mruby/mrbgems/hw-adc/ports/rp2040/adc.c \
+	mruby/mrbgems/hw-adc/README.md \
+	mruby/mrbgems/hw-adc/mrblib/adc.rb \
+	mruby/mrbgems/hw-adc/src/adc.c \
+	mruby/mrbgems/hw-adc/include/mruby/adc.h \
 	mruby/mrbgems/mruby-catch/mrbgem.rake \
 	mruby/mrbgems/mruby-catch/README.md \
 	mruby/mrbgems/mruby-catch/test/catch.rb \
@@ -363,6 +365,13 @@ EXTRA_DIST += \
 	mruby/mrbgems/mruby-pack/README.md \
 	mruby/mrbgems/mruby-pack/test/pack.rb \
 	mruby/mrbgems/mruby-pack/src/pack.c \
+	mruby/mrbgems/hw-spi/mrbgem.rake \
+	mruby/mrbgems/hw-spi/ports/esp32/spi.c \
+	mruby/mrbgems/hw-spi/ports/rp2040/spi.c \
+	mruby/mrbgems/hw-spi/README.md \
+	mruby/mrbgems/hw-spi/mrblib/spi.rb \
+	mruby/mrbgems/hw-spi/src/spi.c \
+	mruby/mrbgems/hw-spi/include/mruby/spi.h \
 	mruby/mrbgems/mruby-struct/mrbgem.rake \
 	mruby/mrbgems/mruby-struct/README.md \
 	mruby/mrbgems/mruby-struct/test/struct.rb \
@@ -374,14 +383,16 @@ EXTRA_DIST += \
 	mruby/mrbgems/mruby-bigint/README.md \
 	mruby/mrbgems/mruby-bigint/test/bigint.rb \
 	mruby/mrbgems/mruby-bigint/README-fgmp.md \
-	mruby/mrbgems/hal-posix-dir/mrbgem.rake \
-	mruby/mrbgems/hal-posix-dir/src/dir_hal.c \
 	mruby/mrbgems/mruby-symbol-ext/mrbgem.rake \
 	mruby/mrbgems/mruby-symbol-ext/README.md \
 	mruby/mrbgems/mruby-symbol-ext/test/symbol.rb \
 	mruby/mrbgems/mruby-symbol-ext/mrblib/symbol.rb \
 	mruby/mrbgems/mruby-symbol-ext/src/symbol.c \
 	mruby/mrbgems/mruby-io/mrbgem.rake \
+	mruby/mrbgems/mruby-io/ports/win/io_hal.c \
+	mruby/mrbgems/mruby-io/ports/win/include/io_hal_features.h \
+	mruby/mrbgems/mruby-io/ports/posix/io_hal.c \
+	mruby/mrbgems/mruby-io/ports/posix/include/io_hal_features.h \
 	mruby/mrbgems/mruby-io/README.md \
 	mruby/mrbgems/mruby-io/test/mruby_io_test.c \
 	mruby/mrbgems/mruby-io/test/io.rb \
@@ -397,14 +408,94 @@ EXTRA_DIST += \
 	mruby/mrbgems/mruby-io/src/file.c \
 	mruby/mrbgems/mruby-io/include/mruby/io.h \
 	mruby/mrbgems/mruby-io/include/io_hal.h \
-	mruby/mrbgems/mruby-compiler/core/parse.y \
-	mruby/mrbgems/mruby-compiler/core/y.tab.c \
-	mruby/mrbgems/mruby-compiler/core/node.h \
-	mruby/mrbgems/mruby-compiler/core/keywords \
-	mruby/mrbgems/mruby-compiler/core/codegen.c \
-	mruby/mrbgems/mruby-compiler/core/lex.def \
 	mruby/mrbgems/mruby-compiler/mrbgem.rake \
 	mruby/mrbgems/mruby-compiler/README.md \
+	mruby/mrbgems/mruby-compiler/lib/prism/config.yml \
+	mruby/mrbgems/mruby-compiler/lib/prism/templates/ext/prism/api_node.c.erb \
+	mruby/mrbgems/mruby-compiler/lib/prism/templates/src/node.c.erb \
+	mruby/mrbgems/mruby-compiler/lib/prism/templates/src/diagnostic.c.erb \
+	mruby/mrbgems/mruby-compiler/lib/prism/templates/src/token_type.c.erb \
+	mruby/mrbgems/mruby-compiler/lib/prism/templates/src/serialize.c.erb \
+	mruby/mrbgems/mruby-compiler/lib/prism/templates/src/prettyprint.c.erb \
+	mruby/mrbgems/mruby-compiler/lib/prism/templates/include/prism/diagnostic.h.erb \
+	mruby/mrbgems/mruby-compiler/lib/prism/templates/include/prism/ast.h.erb \
+	mruby/mrbgems/mruby-compiler/lib/prism/templates/template.rb \
+	mruby/mrbgems/mruby-compiler/lib/prism/LICENSE.md \
+	mruby/mrbgems/mruby-compiler/lib/prism/src/static_literals.c \
+	mruby/mrbgems/mruby-compiler/lib/prism/src/options.c \
+	mruby/mrbgems/mruby-compiler/lib/prism/src/encoding.c \
+	mruby/mrbgems/mruby-compiler/lib/prism/src/util/pm_newline_list.c \
+	mruby/mrbgems/mruby-compiler/lib/prism/src/util/pm_buffer.c \
+	mruby/mrbgems/mruby-compiler/lib/prism/src/util/pm_list.c \
+	mruby/mrbgems/mruby-compiler/lib/prism/src/util/pm_strpbrk.c \
+	mruby/mrbgems/mruby-compiler/lib/prism/src/util/pm_memchr.c \
+	mruby/mrbgems/mruby-compiler/lib/prism/src/util/pm_constant_pool.c \
+	mruby/mrbgems/mruby-compiler/lib/prism/src/util/pm_char.c \
+	mruby/mrbgems/mruby-compiler/lib/prism/src/util/pm_integer.c \
+	mruby/mrbgems/mruby-compiler/lib/prism/src/util/pm_string.c \
+	mruby/mrbgems/mruby-compiler/lib/prism/src/util/pm_strncasecmp.c \
+	mruby/mrbgems/mruby-compiler/lib/prism/src/regexp.c \
+	mruby/mrbgems/mruby-compiler/lib/prism/src/pack.c \
+	mruby/mrbgems/mruby-compiler/lib/prism/src/prism.c \
+	mruby/mrbgems/mruby-compiler/lib/prism/include/prism.h \
+	mruby/mrbgems/mruby-compiler/lib/prism/include/prism/options.h \
+	mruby/mrbgems/mruby-compiler/lib/prism/include/prism/node.h \
+	mruby/mrbgems/mruby-compiler/lib/prism/include/prism/prettyprint.h \
+	mruby/mrbgems/mruby-compiler/lib/prism/include/prism/util/pm_buffer.h \
+	mruby/mrbgems/mruby-compiler/lib/prism/include/prism/util/pm_char.h \
+	mruby/mrbgems/mruby-compiler/lib/prism/include/prism/util/pm_strncasecmp.h \
+	mruby/mrbgems/mruby-compiler/lib/prism/include/prism/util/pm_newline_list.h \
+	mruby/mrbgems/mruby-compiler/lib/prism/include/prism/util/pm_list.h \
+	mruby/mrbgems/mruby-compiler/lib/prism/include/prism/util/pm_memchr.h \
+	mruby/mrbgems/mruby-compiler/lib/prism/include/prism/util/pm_constant_pool.h \
+	mruby/mrbgems/mruby-compiler/lib/prism/include/prism/util/pm_string.h \
+	mruby/mrbgems/mruby-compiler/lib/prism/include/prism/util/pm_strpbrk.h \
+	mruby/mrbgems/mruby-compiler/lib/prism/include/prism/util/pm_integer.h \
+	mruby/mrbgems/mruby-compiler/lib/prism/include/prism/static_literals.h \
+	mruby/mrbgems/mruby-compiler/lib/prism/include/prism/encoding.h \
+	mruby/mrbgems/mruby-compiler/lib/prism/include/prism/pack.h \
+	mruby/mrbgems/mruby-compiler/lib/prism/include/prism/regexp.h \
+	mruby/mrbgems/mruby-compiler/lib/prism/include/prism/version.h \
+	mruby/mrbgems/mruby-compiler/lib/prism/include/prism/defines.h \
+	mruby/mrbgems/mruby-compiler/lib/prism/include/prism/parser.h \
+	mruby/mrbgems/mruby-compiler/test/mruby_compat.c \
+	mruby/mrbgems/mruby-compiler/test/mruby_compat.rb \
+	mruby/mrbgems/mruby-compiler/LICENSE \
+	mruby/mrbgems/mruby-compiler/src/cdump.c \
+	mruby/mrbgems/mruby-compiler/src/mruby_compat.c \
+	mruby/mrbgems/mruby-compiler/src/codedump.c \
+	mruby/mrbgems/mruby-compiler/src/parser_util.c \
+	mruby/mrbgems/mruby-compiler/src/irep.c \
+	mruby/mrbgems/mruby-compiler/src/codegen.c \
+	mruby/mrbgems/mruby-compiler/src/compile.c \
+	mruby/mrbgems/mruby-compiler/src/debug.c \
+	mruby/mrbgems/mruby-compiler/src/mrc_presym.c \
+	mruby/mrbgems/mruby-compiler/src/dump.c \
+	mruby/mrbgems/mruby-compiler/src/diagnostic.c \
+	mruby/mrbgems/mruby-compiler/src/ccontext.c \
+	mruby/mrbgems/mruby-compiler/src/pool.c \
+	mruby/mrbgems/mruby-compiler/include/mrc_presym.inc \
+	mruby/mrbgems/mruby-compiler/include/mrc_endian.h \
+	mruby/mrbgems/mruby-compiler/include/mrc_codedump.h \
+	mruby/mrbgems/mruby-compiler/include/mrc_ccontext.h \
+	mruby/mrbgems/mruby-compiler/include/mrc_ops.h \
+	mruby/mrbgems/mruby-compiler/include/mrc_common.h \
+	mruby/mrbgems/mruby-compiler/include/mrc_debug.h \
+	mruby/mrbgems/mruby-compiler/include/mrc_irep.h \
+	mruby/mrbgems/mruby-compiler/include/mrc_proc.h \
+	mruby/mrbgems/mruby-compiler/include/mrc_pool.h \
+	mruby/mrbgems/mruby-compiler/include/mrc_presym.h \
+	mruby/mrbgems/mruby-compiler/include/mrc_parser_util.h \
+	mruby/mrbgems/mruby-compiler/include/mrc_cdump.h \
+	mruby/mrbgems/mruby-compiler/include/mrc_dump.h \
+	mruby/mrbgems/mruby-compiler/include/mrc_opcode.h \
+	mruby/mrbgems/mruby-compiler/include/mruby_compiler.h \
+	mruby/mrbgems/mruby-compiler/include/mrc_throw.h \
+	mruby/mrbgems/mruby-compiler/include/prism_xallocator.h \
+	mruby/mrbgems/mruby-compiler/include/mrc_codegen.h \
+	mruby/mrbgems/mruby-compiler/include/mrc_irep_pool_type.h \
+	mruby/mrbgems/mruby-compiler/include/mrc_compile.h \
+	mruby/mrbgems/mruby-compiler/include/mrc_diagnostic.h \
 	mruby/mrbgems/mruby-bin-config/mrbgem.rake \
 	mruby/mrbgems/mruby-bin-config/README.md \
 	mruby/mrbgems/mruby-bin-config/mruby-config \
@@ -418,14 +509,13 @@ EXTRA_DIST += \
 	mruby/mrbgems/mruby-data/mrbgem.rake \
 	mruby/mrbgems/mruby-data/README.md \
 	mruby/mrbgems/mruby-data/test/data.rb \
+	mruby/mrbgems/mruby-data/mrblib/data.rb \
 	mruby/mrbgems/mruby-data/src/data.c \
-	mruby/mrbgems/hal-win-task/mrbgem.rake \
-	mruby/mrbgems/hal-win-task/README.md \
-	mruby/mrbgems/hal-win-task/src/task_hal.c \
-	mruby/mrbgems/hal-posix-task/mrbgem.rake \
-	mruby/mrbgems/hal-posix-task/README.md \
-	mruby/mrbgems/hal-posix-task/src/task_hal.c \
 	mruby/mrbgems/mruby-dir/mrbgem.rake \
+	mruby/mrbgems/mruby-dir/ports/win/dir_hal.c \
+	mruby/mrbgems/mruby-dir/ports/win/include/dir_hal_features.h \
+	mruby/mrbgems/mruby-dir/ports/posix/dir_hal.c \
+	mruby/mrbgems/mruby-dir/ports/posix/include/dir_hal_features.h \
 	mruby/mrbgems/mruby-dir/README.md \
 	mruby/mrbgems/mruby-dir/test/dir.rb \
 	mruby/mrbgems/mruby-dir/test/dirtest.c \
@@ -447,11 +537,37 @@ EXTRA_DIST += \
 	mruby/mrbgems/mruby-benchmark/README.md \
 	mruby/mrbgems/mruby-benchmark/test/benchmark.rb \
 	mruby/mrbgems/mruby-benchmark/mrblib/benchmark.rb \
+	mruby/mrbgems/mruby-process/mrbgem.rake \
+	mruby/mrbgems/mruby-process/ports/win/clock_hal.c \
+	mruby/mrbgems/mruby-process/ports/win/process_hal.c \
+	mruby/mrbgems/mruby-process/ports/win/process_hal_win.h \
+	mruby/mrbgems/mruby-process/ports/win/include/process_hal_features.h \
+	mruby/mrbgems/mruby-process/ports/posix/clock_hal.c \
+	mruby/mrbgems/mruby-process/ports/posix/process_hal.c \
+	mruby/mrbgems/mruby-process/ports/posix/include/process_hal_features.h \
+	mruby/mrbgems/mruby-process/README.md \
+	mruby/mrbgems/mruby-process/test/process_status.rb \
+	mruby/mrbgems/mruby-process/test/process.c \
+	mruby/mrbgems/mruby-process/test/process_clock.rb \
+	mruby/mrbgems/mruby-process/test/process.rb \
+	mruby/mrbgems/mruby-process/mrblib/status.rb \
+	mruby/mrbgems/mruby-process/src/process.c \
+	mruby/mrbgems/mruby-process/src/status.c \
+	mruby/mrbgems/mruby-process/src/clock.c \
+	mruby/mrbgems/mruby-process/include/process_internal.h \
+	mruby/mrbgems/mruby-process/include/process_hal.h \
 	mruby/mrbgems/mruby-class-ext/mrbgem.rake \
 	mruby/mrbgems/mruby-class-ext/README.md \
 	mruby/mrbgems/mruby-class-ext/test/class.rb \
 	mruby/mrbgems/mruby-class-ext/test/module.rb \
 	mruby/mrbgems/mruby-class-ext/src/class.c \
+	mruby/mrbgems/hw-pwm/mrbgem.rake \
+	mruby/mrbgems/hw-pwm/ports/esp32/pwm.c \
+	mruby/mrbgems/hw-pwm/ports/rp2040/pwm.c \
+	mruby/mrbgems/hw-pwm/README.md \
+	mruby/mrbgems/hw-pwm/mrblib/pwm.rb \
+	mruby/mrbgems/hw-pwm/src/pwm.c \
+	mruby/mrbgems/hw-pwm/include/mruby/pwm.h \
 	mruby/mrbgems/mruby-binding/mrbgem.rake \
 	mruby/mrbgems/mruby-binding/README.md \
 	mruby/mrbgems/mruby-binding/test/binding.rb \
@@ -481,6 +597,13 @@ EXTRA_DIST += \
 	mruby/mrbgems/mruby-range-ext/test/range.rb \
 	mruby/mrbgems/mruby-range-ext/mrblib/range.rb \
 	mruby/mrbgems/mruby-range-ext/src/range.c \
+	mruby/mrbgems/hw-gpio/mrbgem.rake \
+	mruby/mrbgems/hw-gpio/ports/esp32/gpio.c \
+	mruby/mrbgems/hw-gpio/ports/rp2040/gpio.c \
+	mruby/mrbgems/hw-gpio/README.md \
+	mruby/mrbgems/hw-gpio/mrblib/gpio.rb \
+	mruby/mrbgems/hw-gpio/src/gpio.c \
+	mruby/mrbgems/hw-gpio/include/mruby/gpio.h \
 	mruby/mrbgems/mruby-bin-mirb/tools/mirb/mirb_history.h \
 	mruby/mrbgems/mruby-bin-mirb/tools/mirb/mirb.c \
 	mruby/mrbgems/mruby-bin-mirb/tools/mirb/mirb_term.h \
@@ -522,6 +645,10 @@ EXTRA_DIST += \
 	mruby/mrbgems/mruby-enumerator/mrblib/enumerator.rb \
 	mruby/mrbgems/math.gembox \
 	mruby/mrbgems/mruby-socket/mrbgem.rake \
+	mruby/mrbgems/mruby-socket/ports/win/include/socket_hal_features.h \
+	mruby/mrbgems/mruby-socket/ports/win/socket_hal.c \
+	mruby/mrbgems/mruby-socket/ports/posix/include/socket_hal_features.h \
+	mruby/mrbgems/mruby-socket/ports/posix/socket_hal.c \
 	mruby/mrbgems/mruby-socket/README.md \
 	mruby/mrbgems/mruby-socket/test/socket.rb \
 	mruby/mrbgems/mruby-socket/test/udpsocket.rb \
@@ -540,15 +667,22 @@ EXTRA_DIST += \
 	mruby/mrbgems/mruby-objectspace/mrbgem.rake \
 	mruby/mrbgems/mruby-objectspace/README.md \
 	mruby/mrbgems/mruby-objectspace/test/objectspace.rb \
+	mruby/mrbgems/mruby-objectspace/test/objectspace.c \
 	mruby/mrbgems/mruby-objectspace/src/mruby_objectspace.c \
 	mruby/mrbgems/full-core.gembox \
 	mruby/mrbgems/mruby-rational/mrbgem.rake \
 	mruby/mrbgems/mruby-rational/README.md \
 	mruby/mrbgems/mruby-rational/test/rational.rb \
+	mruby/mrbgems/mruby-rational/test/complex.rb \
 	mruby/mrbgems/mruby-rational/mrblib/rational.rb \
 	mruby/mrbgems/mruby-rational/src/rational.c \
+	mruby/mrbgems/mruby-task/tools/mruby_task_demo/mruby_task_demo.c \
 	mruby/mrbgems/mruby-task/mrbgem.rake \
+	mruby/mrbgems/mruby-task/ports/win/task_hal.c \
+	mruby/mrbgems/mruby-task/ports/glib/task_hal.c \
+	mruby/mrbgems/mruby-task/ports/posix/task_hal.c \
 	mruby/mrbgems/mruby-task/README.md \
+	mruby/mrbgems/mruby-task/examples/queue.rb \
 	mruby/mrbgems/mruby-task/examples/simple.rb \
 	mruby/mrbgems/mruby-task/examples/statistics.rb \
 	mruby/mrbgems/mruby-task/examples/task_pass.rb \
@@ -556,8 +690,15 @@ EXTRA_DIST += \
 	mruby/mrbgems/mruby-task/examples/suspend_resume.rb \
 	mruby/mrbgems/mruby-task/examples/priority.rb \
 	mruby/mrbgems/mruby-task/examples/inspection.rb \
+	mruby/mrbgems/mruby-task/test/queue.rb \
+	mruby/mrbgems/mruby-task/test/tasktest.c \
 	mruby/mrbgems/mruby-task/test/task.rb \
+	mruby/mrbgems/mruby-task/test/proc_set_stack.rb \
+	mruby/mrbgems/mruby-task/test/gc_task.rb \
+	mruby/mrbgems/mruby-task/mrblib/queue.rb \
+	mruby/mrbgems/mruby-task/src/gc.c \
 	mruby/mrbgems/mruby-task/src/task.c \
+	mruby/mrbgems/mruby-task/src/task_queue.c \
 	mruby/mrbgems/mruby-task/include/task_hal.h \
 	mruby/mrbgems/mruby-task/include/task.h \
 	mruby/mrbgems/mruby-numeric-ext/mrbgem.rake \
@@ -565,10 +706,6 @@ EXTRA_DIST += \
 	mruby/mrbgems/mruby-numeric-ext/test/numeric.rb \
 	mruby/mrbgems/mruby-numeric-ext/mrblib/numeric_ext.rb \
 	mruby/mrbgems/mruby-numeric-ext/src/numeric_ext.c \
-	mruby/mrbgems/hal-posix-socket/mrbgem.rake \
-	mruby/mrbgems/hal-posix-socket/src/socket_hal.c \
-	mruby/mrbgems/hal-posix-io/mrbgem.rake \
-	mruby/mrbgems/hal-posix-io/src/io_hal.c \
 	mruby/mrbgems/mruby-fiber/mrbgem.rake \
 	mruby/mrbgems/mruby-fiber/test/fiber2.rb \
 	mruby/mrbgems/mruby-fiber/test/fibertest.c \
@@ -580,7 +717,12 @@ EXTRA_DIST += \
 	mruby/mrbgems/mruby-complex/mrblib/complex.rb \
 	mruby/mrbgems/mruby-complex/src/complex.c \
 	mruby/mrbgems/mruby-exit/mrbgem.rake \
+	mruby/mrbgems/mruby-exit/mrblib/mruby_exit.rb \
 	mruby/mrbgems/mruby-exit/src/mruby_exit.c \
+	mruby/mrbgems/mruby-string-bitops/mrbgem.rake \
+	mruby/mrbgems/mruby-string-bitops/README.md \
+	mruby/mrbgems/mruby-string-bitops/test/string_bitops.rb \
+	mruby/mrbgems/mruby-string-bitops/src/string_bitops.c \
 	mruby/mrbgems/mruby-error/mrbgem.rake \
 	mruby/mrbgems/mruby-error/README.md \
 	mruby/mrbgems/mruby-error/test/exception.rb \
@@ -594,9 +736,20 @@ EXTRA_DIST += \
 	mruby/mrbgems/mruby-bin-mruby/mrbgem.rake \
 	mruby/mrbgems/mruby-bin-mruby/README.md \
 	mruby/mrbgems/mruby-bin-mruby/bintest/mruby.rb \
+	mruby/mrbgems/mruby-signal/mrbgem.rake \
+	mruby/mrbgems/mruby-signal/ports/win/signal_hal.c \
+	mruby/mrbgems/mruby-signal/ports/posix/signal_hal.c \
+	mruby/mrbgems/mruby-signal/README.md \
+	mruby/mrbgems/mruby-signal/test/signal.rb \
+	mruby/mrbgems/mruby-signal/src/signal.c \
+	mruby/mrbgems/mruby-signal/include/signal_hal.h \
+	mruby/mrbgems/mruby-test/sysfail.c \
+	mruby/mrbgems/mruby-test/env.c \
 	mruby/mrbgems/mruby-test/mrbgem.rake \
+	mruby/mrbgems/mruby-test/notimplement.c \
 	mruby/mrbgems/mruby-test/vformat.c \
 	mruby/mrbgems/mruby-test/README.md \
+	mruby/mrbgems/mruby-test/ary_shared.c \
 	mruby/mrbgems/mruby-test/driver.c \
 	mruby/mrbgems/mruby-bin-debugger/tools/mrdb/cmdbreak.c \
 	mruby/mrbgems/mruby-bin-debugger/tools/mrdb/apiprint.c \
@@ -621,10 +774,13 @@ EXTRA_DIST += \
 	mruby/mrbgems/mruby-array-ext/mrbgem.rake \
 	mruby/mrbgems/mruby-array-ext/README.md \
 	mruby/mrbgems/mruby-array-ext/test/array.rb \
+	mruby/mrbgems/mruby-array-ext/test/array.c \
 	mruby/mrbgems/mruby-array-ext/mrblib/array.rb \
 	mruby/mrbgems/mruby-array-ext/src/array.c \
-	mruby/mrbgems/hal-win-dir/mrbgem.rake \
-	mruby/mrbgems/hal-win-dir/src/dir_hal.c \
+	mruby/mrbgems/mruby-bin-mrb/tools/mrb/mrb.c \
+	mruby/mrbgems/mruby-bin-mrb/mrbgem.rake \
+	mruby/mrbgems/mruby-bin-mrb/README.md \
+	mruby/mrbgems/mruby-bin-mrb/bintest/mrb.rb \
 	mruby/mrbgems/mruby-enum-lazy/mrbgem.rake \
 	mruby/mrbgems/mruby-enum-lazy/README.md \
 	mruby/mrbgems/mruby-enum-lazy/test/lazy.rb \
@@ -645,13 +801,15 @@ EXTRA_DIST += \
 	mruby/mrbgems/mruby-toplevel-ext/README.md \
 	mruby/mrbgems/mruby-toplevel-ext/test/toplevel.rb \
 	mruby/mrbgems/mruby-toplevel-ext/mrblib/toplevel.rb \
-	mruby/mrbgems/hal-win-socket/mrbgem.rake \
-	mruby/mrbgems/hal-win-socket/src/socket_hal.c \
 	mruby/mrbgems/mruby-math/mrbgem.rake \
 	mruby/mrbgems/mruby-math/README.md \
 	mruby/mrbgems/mruby-math/test/math.rb \
 	mruby/mrbgems/mruby-math/src/math.c \
-	mruby/mrbgems/mruby-bin-mrbc/tools/mrbc/stub.c \
+	mruby/mrbgems/mruby-env/mrbgem.rake \
+	mruby/mrbgems/mruby-env/README.md \
+	mruby/mrbgems/mruby-env/test/env.rb \
+	mruby/mrbgems/mruby-env/mrblib/env.rb \
+	mruby/mrbgems/mruby-env/src/env.c \
 	mruby/mrbgems/mruby-bin-mrbc/tools/mrbc/mrbc.c \
 	mruby/mrbgems/mruby-bin-mrbc/mrbgem.rake \
 	mruby/mrbgems/mruby-bin-mrbc/README.md \
@@ -661,19 +819,27 @@ EXTRA_DIST += \
 	mruby/mrbgems/mruby-encoding/test/string.rb \
 	mruby/mrbgems/mruby-encoding/test/numeric.rb \
 	mruby/mrbgems/mruby-encoding/src/encoding.c \
-	mruby/mrbgems/hal-win-io/mrbgem.rake \
-	mruby/mrbgems/hal-win-io/src/io_hal.c \
 	mruby/mrbgems/stdlib-io.gembox \
 	mruby/mrbgems/default.gembox \
 	mruby/mrbgems/mruby-os-memsize/mrbgem.rake \
 	mruby/mrbgems/mruby-os-memsize/README.md \
 	mruby/mrbgems/mruby-os-memsize/test/memsize.rb \
 	mruby/mrbgems/mruby-os-memsize/src/memsize.c \
+	mruby/mrbgems/hw-uart/mrbgem.rake \
+	mruby/mrbgems/hw-uart/ports/esp32/uart.c \
+	mruby/mrbgems/hw-uart/ports/rp2040/uart.c \
+	mruby/mrbgems/hw-uart/README.md \
+	mruby/mrbgems/hw-uart/mrblib/uart.rb \
+	mruby/mrbgems/hw-uart/src/uart.c \
+	mruby/mrbgems/hw-uart/src/ringbuf.c \
+	mruby/mrbgems/hw-uart/include/mruby/uart.h \
 	mruby/mrbgems/default-no-fpu.gembox \
 	mruby/mrbgems/mruby-enum-ext/mrbgem.rake \
 	mruby/mrbgems/mruby-enum-ext/README.md \
 	mruby/mrbgems/mruby-enum-ext/test/enum.rb \
+	mruby/mrbgems/mruby-enum-ext/mrblib/array.rb \
 	mruby/mrbgems/mruby-enum-ext/mrblib/enum.rb \
+	mruby/mrbgems/mruby-enum-ext/src/enum.c \
 	mruby/Rakefile \
 	mruby/SECURITY.md \
 	mruby/doc/mruby_logo_red_icon.png \
@@ -688,6 +854,7 @@ EXTRA_DIST += \
 	mruby/doc/internal/compiler.md \
 	mruby/doc/limitations.md \
 	mruby/doc/README.md \
+	mruby/doc/mruby4.1.md \
 	mruby/doc/mruby3.2.md \
 	mruby/doc/mruby3.4.md \
 	mruby/doc/mruby3.3.md \
@@ -734,6 +901,7 @@ EXTRA_DIST += \
 	mruby/include/mruby/endian.h \
 	mruby/include/mruby/internal.h \
 	mruby/include/mruby/dump.h \
+	mruby/include/mruby/platform.h \
 	mruby/include/mruby/version.h \
 	mruby/include/mruby/khash.h \
 	mruby/include/mruby/gc.h \
@@ -787,7 +955,7 @@ clean-local:
 	[ ! -f "${abs_builddir}/mruby/build/build_config.rb" ] || \
 	MRUBY_CONFIG="${abs_builddir}/mruby/build/build_config.rb" \
 	BUILD_DIR="${abs_builddir}/mruby/build" \
-	MRUBY_CC="${CC}" \
+	MRUBY_CC="${CC}" MRUBY_CXX="$(firstword $(CXX))" \
 	"${srcdir}/mruby/minirake" -f "${srcdir}/mruby/Rakefile" clean
 
 endif # HAVE_MRUBY

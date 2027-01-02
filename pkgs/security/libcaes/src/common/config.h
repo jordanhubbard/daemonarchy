@@ -5,11 +5,14 @@
    language is requested. */
 #define ENABLE_NLS 1
 
-/* Define to 1 if you have the `AES_cbc_encrypt' function". */
+/* Define to 1 if you have the `AES_cbc_encrypt' function. */
 /* #undef HAVE_AES_CBC_ENCRYPT */
 
-/* Define to 1 if you have the `AES_ecb_encrypt' function". */
+/* Define to 1 if you have the `AES_ecb_encrypt' function. */
 /* #undef HAVE_AES_ECB_ENCRYPT */
+
+/* Define to 1 whether file system is case-insensitive. */
+/* #undef HAVE_CASE_INSENSITIVE_FILE_SYSTEM */
 
 /* Define to 1 if you have the Mac OS X function
    CFLocaleCopyPreferredLanguages in the CoreFoundation framework. */
@@ -37,25 +40,25 @@
 /* Define to 1 to enable the DllMain function. */
 /* #undef HAVE_DLLMAIN */
 
-/* Define to 1 if you have the `EVP_CipherInit_ex2' function". */
+/* Define to 1 if you have the `EVP_CipherInit_ex2' function. */
 #define HAVE_EVP_CIPHERINIT_EX2 1
 
-/* Define to 1 if you have the `EVP_CIPHER_CTX_cleanup' function". */
+/* Define to 1 if you have the `EVP_CIPHER_CTX_cleanup' function. */
 /* #undef HAVE_EVP_CIPHER_CTX_CLEANUP */
 
-/* Define to 1 if you have the `EVP_CIPHER_CTX_init' function". */
+/* Define to 1 if you have the `EVP_CIPHER_CTX_init' function. */
 /* #undef HAVE_EVP_CIPHER_CTX_INIT */
 
 /* Define to 1 if you have the `EVP_aes_128_cbc', `EVP_aes_192_cbc' and
-   `EVP_aes_256_cbc' functions". */
+   `EVP_aes_256_cbc' functions. */
 #define HAVE_EVP_CRYPTO_AES_CBC 1
 
 /* Define to 1 if you have the `EVP_aes_128_ecb', `EVP_aes_192_ecb' and
-   `EVP_aes_256_ecb' functions". */
+   `EVP_aes_256_ecb' functions. */
 #define HAVE_EVP_CRYPTO_AES_ECB 1
 
 /* Define to 1 if you have the `EVP_aes_128_xts' and `EVP_aes_256_xts'
-   functions". */
+   functions. */
 #define HAVE_EVP_CRYPTO_AES_XTS 1
 
 /* Define to 1 if you have the 'fclose' function. */
@@ -69,9 +72,6 @@
 
 /* Define to 1 if you have the 'fgetws' function. */
 #define HAVE_FGETWS 1
-
-/* Define to 1 if you have the 'fmemopen' function. */
-#define HAVE_FMEMOPEN 1
 
 /* Define to 1 if you have the 'fopen' function. */
 #define HAVE_FOPEN 1
@@ -148,6 +148,9 @@
 /* Define to 1 if you have the 'mkstemp' function. */
 #define HAVE_MKSTEMP 1
 
+/* Define to 1 if the compiler supports -fno-builtin-memcpy. */
+/* #undef HAVE_NO_BUILTIN_MEMCPY */
+
 /* Define to 1 if you have the <openssl/aes.h> header file. */
 /* #undef HAVE_OPENSSL_AES_H */
 
@@ -162,6 +165,9 @@
 
 /* Define to 1 whether printf supports the conversion specifier "%zd". */
 #define HAVE_PRINTF_ZD 1
+
+/* Define to 1 whether pthread_rwlock_unlock can be hooked for testing. */
+#define HAVE_PTHREAD_RWLOCK_UNLOCK_HOOK 1
 
 /* Define to 1 if you have the <Python.h> header file. */
 /* #undef HAVE_PYTHON_H */
@@ -237,6 +243,9 @@
 
 /* Define to 1 if you have the <sys/types.h> header file. */
 #define HAVE_SYS_TYPES_H 1
+
+/* Define to 1 if you have the 'tmpfile' function. */
+#define HAVE_TMPFILE 1
 
 /* Define to 1 if you have the 'towlower' function. */
 #define HAVE_TOWLOWER 1
@@ -320,13 +329,13 @@
 #define PACKAGE "libcaes"
 
 /* Define to the address where bug reports for this package should be sent. */
-#define PACKAGE_BUGREPORT "joachim.metz@gmail.com"
+#define PACKAGE_BUGREPORT "https://github.com/libyal/libcaes/issues"
 
 /* Define to the full name of this package. */
 #define PACKAGE_NAME "libcaes"
 
 /* Define to the full name and version of this package. */
-#define PACKAGE_STRING "libcaes 20251121"
+#define PACKAGE_STRING "libcaes 20261028"
 
 /* Define to the one symbol short name of this package. */
 #define PACKAGE_TARNAME "libcaes"
@@ -335,7 +344,7 @@
 #define PACKAGE_URL ""
 
 /* Define to the version of this package. */
-#define PACKAGE_VERSION "20251121"
+#define PACKAGE_VERSION "20261028"
 
 /* The size of 'int', as computed by sizeof. */
 #define SIZEOF_INT 4
@@ -361,7 +370,7 @@
 /* #undef STRERROR_R_CHAR_P */
 
 /* Version number of package */
-#define VERSION "20251121"
+#define VERSION "20261028"
 
 /* Number of bits in a file offset, on hosts where this is settable. */
 /* #undef _FILE_OFFSET_BITS */

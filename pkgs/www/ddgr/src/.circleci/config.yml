@@ -1,4 +1,4 @@
-version: 2
+version: 2.1
 
 test-template: &test-template
   working_directory: ~/ddgr
@@ -17,24 +17,29 @@ test-template: &test-template
           make test
 
 jobs:
-  py38:
-    docker:
-      - image: python:3.8-slim
-    <<: *test-template
-
-  py39:
-    docker:
-      - image: python:3.9-slim
-    <<: *test-template
-
-  py310:
-    docker:
-      - image: python:3.10-slim
-    <<: *test-template
-
   py311:
     docker:
       - image: python:3.11-slim
+    <<: *test-template
+
+  py312:
+    docker:
+      - image: python:3.12-slim
+    <<: *test-template
+
+  py313:
+    docker:
+      - image: python:3.13-slim
+    <<: *test-template
+
+  py314:
+    docker:
+      - image: python:3.14-slim
+    <<: *test-template
+
+  py315:
+    docker:
+      - image: python:3.15-slim
     <<: *test-template
 
 #  package-and-publish:
@@ -56,14 +61,13 @@ jobs:
 #            ghr -t ${GITHUB_API_TOKEN} -u ${CIRCLE_PROJECT_USERNAME} -r ${CIRCLE_PROJECT_REPONAME} -c ${CIRCLE_SHA1} -replace ${CIRCLE_TAG} ./dist/
 
 workflows:
-  version: 2
-
   CircleCI:
     jobs: &all-tests
-      - py38
-      - py39
-      - py310
       - py311
+      - py312
+      - py313
+      - py314
+      - py315
 
   nightly:
     triggers:

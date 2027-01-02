@@ -1,11 +1,11 @@
 {
- "url": "https://codeload.github.com/simdjson/simdjson/tar.gz/v5.0.5",
- "version": "v5.0.5",
+ "url": "https://codeload.github.com/simdjson/simdjson/tar.gz/v5.6.1",
+ "version": "v5.6.1",
  "license": "APACHE20 MIT",
  "origin": "devel/simdjson",
  "package": "//pkgs/devel/simdjson",
- "tarball_sha256": "50bb17769e1054ff1bfcd5dbbfcf33544c77f6ebdb31a318436ea0e47f78f571",
+ "tarball_sha256": "376812f4f80689f085514720f69196fb22a8db839eb64e77c6b8f1e5bd63e742",
  "imported_patches": [],
- "result_digest": "52732df3934754e74a242a3fefdbf69e0975425e45db3ac18a60a7b9ef360802",
+ "result_digest": "b85a227fe9e5e5a016371abc3099bd703a12ddff6b45f44145f2d9e9e29238c2",
  "dropped_build_files": []
 }

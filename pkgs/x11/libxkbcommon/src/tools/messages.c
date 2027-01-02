@@ -20,6 +20,7 @@
 #include "utils.h"
 
 static const struct xkb_message_entry xkb_messages[] = {
+    {XKB_ERROR_SATURATED_REFERENCE_COUNTER, "Saturated reference counter"},
     {XKB_ERROR_MALFORMED_NUMBER_LITERAL, "Malformed number literal"},
     {XKB_WARNING_CONFLICTING_KEY_TYPE_PRESERVE_ENTRIES, "Conflicting key type preserve entries"},
     {XKB_ERROR_INTEGER_OVERFLOW, "Integer overflow"},
@@ -86,6 +87,7 @@ static const struct xkb_message_entry xkb_messages[] = {
     {XKB_ERROR_UNKNOWN_FIELD, "Unknown field"},
     {XKB_ERROR_KEYMAP_COMPILATION_FAILED, "Keymap compilation failed"},
     {XKB_ERROR_UNKNOWN_ACTION_TYPE, "Unknown action type"},
+    {XKB_ERROR_UNBALANCED_KEY_EVENT_STREAM, "Unbalanced key event stream"},
     {XKB_WARNING_CONFLICTING_KEY_ACTION, "Conflicting key action"},
     {XKB_WARNING_CONFLICTING_KEY_TYPE_MERGING_GROUPS, "Conflicting key type merging groups"},
     {XKB_ERROR_CONFLICTING_KEY_SYMBOLS_ENTRY, "Conflicting key symbols entry"},

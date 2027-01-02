@@ -43,6 +43,7 @@ namespace smt {
         SASSERT(th->m_to_unmark.empty());
         SASSERT(th->m_to_unmark2.empty());
         th->m_used_eqs.reset();
+        th->m_used_lits.reset();
         th->m_stack.reset();
         th->m_parent.reset();
     }
@@ -325,6 +326,14 @@ namespace smt {
             bool_var bv = ctx.mk_bool_var(term);
             ctx.set_var_theory(bv, get_id());
             ctx.set_enode_flag(bv, true);
+            if (is_recognizer(term)) {
+                // prefer non-recursive constructors when the SAT solver decides on a
+                // recognizer of a recursive datatype, as mk_split does for the recognizers
+                // it introduces itself: smallest models first.
+                auto c = m_util.get_recognizer_constructor(term->get_decl());
+                if (m_util.is_recursive(c->get_range()) && m_util.is_non_rec_constructor(c))
+                    ctx.set_true_first_flag(bv);
+            }
         }
         if (is_constructor(term) || is_update_field(term)) {
             SASSERT(!is_attached_to_var(e));
@@ -354,14 +363,14 @@ namespace smt {
                 enode * arg = e->get_arg(i);
                 sort * s    = arg->get_sort();
                 sort *e_sort = nullptr;
-                if (m_autil.is_array(s) && m_util.is_datatype(get_array_range(s))) {
+                if (m_autil.is_array(s) && has_nested_datatype(get_array_range(s))) {
                     app_ref def(m_autil.mk_default(arg->get_expr()), m);
                     if (!ctx.e_internalized(def)) {
                         ctx.internalize(def, false);
                     }
                     arg = ctx.get_enode(def);       
                 }
-                if (m_fsutil.is_finite_set(s, e_sort) && m_util.is_datatype(e_sort)) {
+                if (m_fsutil.is_finite_set(s, e_sort) && has_nested_datatype(e_sort)) {
                     app_ref def(m_fsutil.mk_empty(s), m);
                     if (!ctx.e_internalized(def)) {
                         ctx.internalize(def, false);
@@ -386,7 +395,18 @@ namespace smt {
                 mk_var(arg2);
             SASSERT(is_attached_to_var(arg1));
             SASSERT(is_attached_to_var(arg2));
-            // Axiom generation logic for subterm can be added here.
+            if (arg1 != arg2) {
+                app_ref reverse(m.mk_app(term->get_decl(), arg2->get_expr(), arg1->get_expr()), m);
+                literal rev = mk_literal(reverse);
+                literal eq = mk_eq(arg1->get_expr(), arg2->get_expr(), true);
+                ctx.mark_as_relevant(eq);
+                literal lits[3] = {~literal(ctx.get_bool_var(term)), ~rev, eq};
+                ctx.mk_th_axiom(get_id(), 3, lits);
+            }
+            if (!ctx.relevancy()) {
+                add_subterm_predicate(arg1->get_th_var(get_id()), e);
+                add_subterm_predicate(arg2->get_th_var(get_id()), e);
+            }
         }
         else {
             SASSERT(is_accessor(term) || is_recognizer(term));
@@ -517,6 +537,24 @@ namespace smt {
         }
     }
 
+    void theory_datatype::add_subterm_guards(
+        enode* root, ptr_vector<enode> const& candidates, literal_vector& lits) {
+        auto add_guard = [&](enode* n) {
+            if (n != n->get_root()) {
+                literal eq = mk_eq(n->get_expr(), n->get_root()->get_expr(), true);
+                ctx.mark_as_relevant(eq);
+                lits.push_back(~eq);
+            }
+        };
+        add_guard(root);
+        for (enode* n : candidates) {
+            add_guard(n);
+            if (is_constructor(n))
+                for (enode* arg : enode::args(n))
+                    add_guard(arg);
+        }
+    }
+
     void theory_datatype::propagate_is_subterm(enode *n) {
         SASSERT(is_subterm_predicate(n));
         enode *arg1 = n->get_arg(0);
@@ -539,6 +577,7 @@ namespace smt {
         bool has_leaf_root = false;
 
         ptr_vector<enode> candidates = list_subterms(arg2);
+        add_subterm_guards(arg2, candidates, lits);
 
         for (enode *s : candidates) {
             bool is_leaf = !m_util.is_constructor(s->get_expr());
@@ -549,7 +588,9 @@ namespace smt {
                 // trying to be smarter about this causes other problems
                 TRACE(datatype, tout << "adding equality case: " << mk_pp(arg1->get_expr(), m)
                                      << " == " << mk_pp(s->get_expr(), m) << "\n";);
-                lits.push_back(mk_eq(arg1->get_expr(), s->get_expr(), false));
+                literal eq = mk_eq(arg1->get_expr(), s->get_expr(), false);
+                ctx.mark_as_relevant(eq);
+                lits.push_back(eq);
                 found_possible = true;
             }
 
@@ -569,7 +610,7 @@ namespace smt {
                     if (sub_decl) {
                         TRACE(datatype, tout << "adding recursive case: " << mk_pp(arg1->get_expr(), m) << " ⊑ "
                                              << mk_pp(s->get_expr(), m) << "\n";);
-                        auto tmp = m.mk_not(m.mk_app(sub_decl, arg1->get_expr(), s->get_expr()));
+                        auto tmp = m.mk_app(sub_decl, arg1->get_expr(), s->get_expr());
                         lits.push_back(mk_literal(tmp));
                         found_possible = true;
                     }
@@ -604,7 +645,8 @@ namespace smt {
         if (arg1->get_root() == arg2->get_root()) {
             // ~ (a ⊑ a) is a conflict
             literal l(ctx.enode2bool_var(n));
-            ctx.set_conflict(ctx.mk_justification(ext_theory_conflict_justification(get_id(), ctx, 1, &l, 0, nullptr)));
+            enode_pair eq(arg1, arg2);
+            ctx.set_conflict(ctx.mk_justification(ext_theory_conflict_justification(get_id(), ctx, 1, &l, 1, &eq)));
             return;
         }
 
@@ -614,6 +656,9 @@ namespace smt {
         bool has_leaf_root = false;
 
         ptr_vector<enode> candidates = list_subterms(arg2);
+        literal_vector guards;
+        guards.push_back(antecedent);
+        add_subterm_guards(arg2, candidates, guards);
 
         for (enode *s : candidates) {
             bool is_leaf = !m_util.is_constructor(s->get_expr());
@@ -622,8 +667,10 @@ namespace smt {
                 TRACE(datatype,
                       tout << "asserting " << mk_pp(arg1->get_expr(), m) << " != " << mk_pp(s->get_expr(), m) << "\n";);
                 literal eq = mk_eq(arg1->get_expr(), s->get_expr(), true);
-                literal lits[2] = {antecedent, ~eq};
-                ctx.mk_th_axiom(get_id(), 2, lits);
+                ctx.mark_as_relevant(eq);
+                literal_vector lits(guards);
+                lits.push_back(~eq);
+                ctx.mk_th_axiom(get_id(), lits.size(), lits.data());
             }
 
             if (is_leaf) {
@@ -639,8 +686,9 @@ namespace smt {
                                              << mk_pp(s->get_expr(), m) << "\n";);
                         auto sub_app = m.mk_app(sub_decl, arg1->get_expr(), s->get_expr());
                         literal sub_lit = mk_literal(sub_app);
-                        literal lits[2] = {antecedent, ~sub_lit};
-                        ctx.mk_th_axiom(get_id(), 2, lits);
+                        literal_vector lits(guards);
+                        lits.push_back(~sub_lit);
+                        ctx.mk_th_axiom(get_id(), lits.size(), lits.data());
                     }
                 }
             }
@@ -798,37 +846,13 @@ namespace smt {
         // collect equalities on all children that may have been used.
         bool found = false;
         for (enode * arg : enode::args(parentc)) {
-            // found an argument which is equal to root
-            if (arg->get_root() == child->get_root()) {
-                if (arg != child) {
-                    m_used_eqs.push_back(enode_pair(arg, child));
-                }
-                found = true;
-            }
-            sort * s = arg->get_sort();
-            sort *se = nullptr;
-            auto add_args = [&](ptr_vector<enode> const &args) {
-                for (enode *aarg : args) {
-                    if (aarg->get_root() == child->get_root()) {
-                        if (aarg != child) {
-                            m_used_eqs.push_back(enode_pair(aarg, child));
-                        }
-                        found = true;
+            for (enode* aarg : get_nested_args(arg, &m_used_eqs, &m_used_lits)) {
+                if (aarg->get_root() == child->get_root()) {
+                    if (aarg != child) {
+                        m_used_eqs.push_back(enode_pair(aarg, child));
                     }
+                    found = true;
                 }
-            };
-            if (m_autil.is_array(s) && m_util.is_datatype(get_array_range(s))) {
-                add_args(get_array_args(arg));
-            }
-            if (m_fsutil.is_finite_set(s, se) && m_util.is_datatype(se)) {
-                add_args(get_finite_set_args(arg));
-            }
-            if (m_sutil.is_seq(s, se) && m_util.is_datatype(se)) {
-                enode *sibling = nullptr;
-                add_args(get_seq_args(arg, sibling));
-                if (sibling && sibling != arg)
-                    m_used_eqs.push_back(enode_pair(arg, sibling));
-
             }
         }
         VERIFY(found);
@@ -893,108 +917,87 @@ namespace smt {
         };
         
         for (enode * arg : enode::args(parent)) {
-            if (oc_cycle_free(arg)) 
-                continue;
-            if (oc_on_stack(arg)) {
-                // arg was explored before app, and is still on the stack: cycle
-                occurs_check_explain(parent, arg);
-                return true;
-            }
-            // explore `arg` (with parent)
-            expr* earg = arg->get_expr();
-            sort* s = earg->get_sort(), *se = nullptr;
-            if (m_util.is_datatype(s)) {
-                m_parent.insert(arg->get_root(), parent);
-                oc_push_stack(arg);
-            }
-            else if (m_sutil.is_seq(s, se) && m_util.is_datatype(se)) {
-                enode* sibling;
-                for (enode* sarg : get_seq_args(arg, sibling)) {
-                    if (process_arg(sarg)) 
-                        return true;
-                }
-            }
-            else if (m_fsutil.is_finite_set(s, se) && m_util.is_datatype(se)) {
-                for (enode *aarg : get_finite_set_args(arg))
-                    if (process_arg(aarg))
-                        return true;
-            }
-            else if (m_autil.is_array(s) && m_util.is_datatype(get_array_range(s))) {
-                for (enode* aarg : get_array_args(arg)) 
-                    if (process_arg(aarg))
-                        return true;
-            }
+            for (enode* aarg : get_nested_args(arg))
+                if (process_arg(aarg))
+                    return true;
         }
         return false;
     }
 
-    ptr_vector<enode> const &theory_datatype::get_finite_set_args(enode *n) {
+    bool theory_datatype::has_nested_datatype(sort* s) const {
+        while (!m_util.is_datatype(s)) {
+            sort* base = nullptr;
+            if (m_autil.is_array(s))
+                s = get_array_range(s);
+            else if (m_sutil.is_seq(s, base) || m_fsutil.is_finite_set(s, base))
+                s = base;
+            else
+                return false;
+        }
+        return true;
+    }
+
+    ptr_vector<enode> const& theory_datatype::get_nested_args(
+        enode* n, enode_pair_vector* used_eqs, literal_vector* used_lits) {
         m_args.reset();
-        m_todo.reset();
-        auto add_todo = [&](enode *n) {
-            if (!n->is_marked()) {
-                n->set_mark();
-                m_todo.push_back(n);
+        ptr_vector<enode> todo;
+        obj_hashtable<enode> visited;
+        auto add_todo = [&](enode* n) {
+            if (!has_nested_datatype(n->get_sort()))
+                return;
+            if (m_util.is_datatype(n->get_sort()))
+                m_args.push_back(n);
+            else if (!visited.contains(n->get_root())) {
+                visited.insert(n->get_root());
+                todo.push_back(n);
             }
         };
         add_todo(n);
 
-        for (unsigned i = 0; i < m_todo.size(); ++i) {
-            enode *n = m_todo[i];
-            expr *e = n->get_expr();
-            if (m_fsutil.is_singleton(e))
-                m_args.push_back(n->get_arg(0));
-            else if (m_fsutil.is_union(e))
-                for (auto k : enode::args(n))
-                    add_todo(k);
-        }
-        for (enode *n : m_todo)
-            n->unset_mark();
-
-        return m_args;
-    }
-
-
-    ptr_vector<enode> const& theory_datatype::get_seq_args(enode* n, enode*& sibling) {
-        m_args.reset();
-        m_todo.reset();
-        auto add_todo = [&](enode* n) {
-            if (!n->is_marked()) {
-                n->set_mark();
-                m_todo.push_back(n);
-            }
-        };
-        
-        for (enode* sib : *n) {
-            if (m_sutil.str.is_concat_of_units(sib->get_expr())) {
-                add_todo(sib);
-                sibling = sib;
+        for (unsigned i = 0; i < todo.size(); ++i) {
+            enode* n = todo[i];
+            if (!used_eqs && !m.inc())
                 break;
+            if (m_autil.is_array(n->get_sort())) {
+                app_ref def(m_autil.mk_default(n->get_expr()), m);
+                if (!ctx.e_internalized(def))
+                    ctx.internalize(def, false);
+                add_todo(ctx.get_enode(def));
+                for (enode* p : n->get_root()->get_parents()) {
+                    if (!m_autil.is_select(p->get_expr()) || p->get_arg(0)->get_root() != n->get_root())
+                        continue;
+                    add_todo(p);
+                    if (used_eqs && n != p->get_arg(0))
+                        used_eqs->push_back(enode_pair(n, p->get_arg(0)));
+                }
+                continue;
+            }
+            if (m_fsutil.is_finite_set(n->get_sort())) {
+                for (enode* p : n->get_root()->get_parents()) {
+                    if (!m_fsutil.is_in(p->get_expr()) || p->get_arg(1)->get_root() != n->get_root() ||
+                        ctx.get_assignment(p) != l_true)
+                        continue;
+                    add_todo(p->get_arg(0));
+                    if (used_eqs && n != p->get_arg(1))
+                        used_eqs->push_back(enode_pair(n, p->get_arg(1)));
+                    if (used_lits)
+                        used_lits->push_back(literal(ctx.get_bool_var(p)));
+                }
+            }
+            for (enode* sibling : *n) {
+                expr* e = sibling->get_expr();
+                if (m_sutil.str.is_unit(e) || m_fsutil.is_singleton(e))
+                    add_todo(sibling->get_arg(0));
+                else if (m_sutil.str.is_concat(e) || m_fsutil.is_union(e)) {
+                    for (enode* arg : enode::args(sibling))
+                        add_todo(arg);
+                }
+                else
+                    continue;
+                if (used_eqs && n != sibling)
+                    used_eqs->push_back(enode_pair(n, sibling));
             }
         }
-            
-        for (unsigned i = 0; i < m_todo.size(); ++i) {
-            enode* n = m_todo[i];
-            expr* e = n->get_expr();
-            if (m_sutil.str.is_unit(e))
-                m_args.push_back(n->get_arg(0));
-            else if (m_sutil.str.is_concat(e)) 
-                for (expr* arg : *to_app(e)) 
-                    add_todo(ctx.get_enode(arg));
-        }
-        for (enode* n : m_todo)
-            n->unset_mark();
-
-        return m_args;
-    }
-    
-    ptr_vector<enode> const& theory_datatype::get_array_args(enode* n) {
-        m_args.reset();
-        theory_array* th = dynamic_cast<theory_array*>(ctx.get_theory(m_autil.get_family_id()));
-        for (enode* p : th->parent_selects(n)) 
-            m_args.push_back(p);            
-        app_ref def(m_autil.mk_default(n->get_expr()), m);
-        m_args.push_back(ctx.get_enode(def));
         return m_args;
     }
 
@@ -1036,7 +1039,8 @@ namespace smt {
         if (res) {
             // m_used_eqs should contain conflict
             clear_mark();
-            ctx.set_conflict(ctx.mk_justification(ext_theory_conflict_justification(get_id(), ctx, 0, nullptr, m_used_eqs.size(), m_used_eqs.data())));
+            ctx.set_conflict(ctx.mk_justification(ext_theory_conflict_justification(
+                get_id(), ctx, m_used_lits.size(), m_used_lits.data(), m_used_eqs.size(), m_used_eqs.data())));
         }
         return res;
     }
@@ -1197,8 +1201,9 @@ namespace smt {
             if (e)
                 add_recognizer(v1, e);
 
-        for (enode* e : d2->m_subterms) {
-            add_subterm_predicate(v1, e);
+        // Propagation can append predicates to d2 before the union-find link is updated.
+        for (unsigned i = 0; i < d2->m_subterms.size(); ++i) {
+            add_subterm_predicate(v1, d2->m_subterms[i]);
         }
     }
 
@@ -1262,6 +1267,9 @@ namespace smt {
 
         m_trail_stack.push(restore_vector(d->m_subterms));
         d->m_subterms.push_back(predicate);
+        lbool value = ctx.get_assignment(predicate);
+        if (d->m_constructor && value != l_undef)
+            propagate_subterm(predicate, value == l_true);
     }
 
     /**

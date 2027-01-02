@@ -2,15 +2,16 @@
 
 <p align="center">
 <a href="https://github.com/jarun/ddgr/releases/latest"><img src="https://img.shields.io/github/release/jarun/ddgr.svg?maxAge=600" alt="Latest release" /></a>
-<a href="https://repology.org/project/ddgr/versions"><img src="https://repology.org/badge/tiny-repos/ddgr.svg" alt="Availability"></a>
+<a href="https://repology.org/project/ddgr/versions"><img src="https://repology.org/badge/tiny-repos/ddgr.svg?header=repos" alt="Availability"></a>
 <a href="https://pypi.org/project/ddgr/"><img src="https://img.shields.io/pypi/v/ddgr.svg?maxAge=600" alt="PyPI" /></a>
 <a href="https://circleci.com/gh/jarun/workflows/ddgr"><img src="https://img.shields.io/circleci/project/github/jarun/ddgr.svg" alt="Build Status" /></a>
 <a href="https://en.wikipedia.org/wiki/Privacy-invasive_software"><img src="https://img.shields.io/badge/privacy-✓-crimson" alt="Privacy Awareness" /></a>
-<a href="https://github.com/jarun/ddgr/blob/master/LICENSE"><img src="https://img.shields.io/badge/license-GPLv3-yellowgreen.svg?maxAge=2592000" alt="License" /></a>
+<a href="https://github.com/jarun/ddgr/blob/master/LICENSE"><img src="https://img.shields.io/badge/⚖-GPLv3-yellowgreen.svg?maxAge=2592000" alt="License" /></a>
+<a href="https://github.com/sponsors/jarun" target="_blank"><img src="https://img.shields.io/badge/sponsor-ddgr-deeppink.svg" alt="GitHub Sponsors"></a>
 </p>
 
 <p align="center">
-<a href="https://asciinema.org/a/212198"><img src="https://asciinema.org/a/212198.svg" alt="Asciicast" width="734"/></a>
+<a href="https://asciinema.org/a/212198"><img src="https://github.com/user-attachments/assets/52a51b1c-656e-41c6-85ec-3d20319fda70" alt="Asciicast" width="734"/></a>
 </p>
 
 `ddgr` is a cmdline utility to search DuckDuckGo ([html version](https://html.duckduckgo.com/html/)) from the terminal. While [googler](https://github.com/jarun/googler) is extremely popular among cmdline users, in many forums the need of a similar utility for privacy-aware DuckDuckGo came up. [DuckDuckGo Bangs](https://duckduckgo.com/bang) are super-cool too! So here's `ddgr` for you!
@@ -21,9 +22,19 @@ A big advantage of `ddgr` over `googler` is DuckDuckGo works over the Tor networ
 
 `ddgr` isn't affiliated to DuckDuckGo in any way.
 
-<p align="center">
-<a href="https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=RMLTQ76JSXJ4Q"><img src="https://img.shields.io/badge/donate-@PayPal-1eb0fc.svg" alt="Donate via PayPal!" /></a>
-</p>
+**The project is sponsored by:**
+
+<a href="https://byteful.com/?utm_source=github&utm_medium=github-sponsor&utm_campaign=ddgr_github_sponsorship" target="_blank">
+<img width="25%" height="auto" alt="Byteful" src="https://github.com/user-attachments/assets/6223e2e4-0712-4c4a-9529-135ab21cc8a3" />
+</a>
+
+Byteful supplies ethical residential, mobile, ISP, and datacenter proxies, plus scraping and AI automation tools. Use code DDGR10: 10% off residential proxies. Join [here](https://byteful.com/?utm_source=github&utm_medium=github-sponsor&utm_campaign=ddgr_github_sponsorship).
+
+<a href="https://proxy-seller.com/?partner=1481B868D09E45A6" target="_blank">
+<img width="25%" height="auto" alt="Proxy-Seller" src="https://github.com/user-attachments/assets/ff4b2761-c247-4e46-9e72-71b341b1fd96" />
+</a>
+
+Proxy-Seller gives you reliable proxy infrastructure for any workflow: private residential, mobile (4G/5G/LTE), ISP, and datacenter IPv4/IPv6 proxies, all with HTTP(S) and SOCKS5 support. Tap into 47M+ residential IPs across 220+ locations, target exactly the country, city, or ISP you need, and count on 99.7% uptime backed by 24/7 support. Get 15% off with promo code **`JARUN`**. Join [here](https://proxy-seller.com/?partner=1481B868D09E45A6).
 
 ### Table of contents
 
@@ -69,9 +80,9 @@ A big advantage of `ddgr` over `googler` is DuckDuckGo works over the Tor networ
 
 #### Dependencies
 
-`ddgr` requires Python 3.8 or later. Only the latest patch release of each minor version is supported.
+`ddgr` requires Python 3.11 or later. Only the latest patch release of each minor version is supported.
 
-To copy url to clipboard at the omniprompt, `ddgr` looks for `xsel` or `xclip` or `termux-clipboard-set` (in the same order) on Linux, `pbcopy` (default installed) on OS X, `clip` (default installed) on Windows and `clipboard` (default installed) on Haiku. It also supports GNU Screen and tmux copy-paste buffers in the absence of X11.
+To copy url to clipboard at the omniprompt, `ddgr` looks for `wl-copy` (only under Wayland) or `xsel` or `xclip` or `termux-clipboard-set` (in the same order) on Linux, `pbcopy` (default installed) on OS X, `clip` (default installed) on Windows and `clipboard` (default installed) on Haiku. It also supports GNU Screen and tmux copy-paste buffers in the absence of X11.
 
 Note: v1.1 and below require the Python3 `requests` library to make HTTPS requests. This dependency is removed in the later releases.
 
@@ -123,10 +134,17 @@ Search keyword and option completion scripts for Bash, Fish and Zsh can be found
 
 #### Cmdline options
 
+When no keywords are given, ddgr reads a piped query from standard input,
+combining multiple lines into one search. If output is a terminal, ddgr resumes
+the omniprompt using the controlling terminal when available; otherwise it
+performs the search and exits. Command-line keywords take precedence over input.
+For programmatic use, `--spawn` ignores standard input and requires the query
+as command-line keywords; it never opens the omniprompt.
+
 ```
 usage: ddgr [-h] [-n N] [-r REG] [--colorize [{auto,always,never}]] [-C]
             [--colors COLORS] [-j] [-t SPAN] [-w SITE] [-x] [-p URI]
-            [--unsafe] [--noua] [--json] [--gb] [--np] [--url-handler UTIL]
+            [--unsafe] [--noua] [--json] [--gb] [--np] [-s] [--url-handler UTIL]
             [--show-browser-logs] [-v] [-d]
             [KEYWORD [KEYWORD ...]]
 
@@ -149,6 +167,7 @@ optional arguments:
   -C, --nocolor         equivalent to --colorize=never
   --colors COLORS       set output colors (see man page for details)
   -j, --ducky           open the first result in a web browser; implies --np
+  -i, --instant         retrieve only an instant answer
   -t SPAN, --time SPAN  time limit search [d (1 day), w (1 wk), m (1 month), y (1 year)]
   -w SITE, --site SITE  search sites using DuckDuckGo
   -x, --expand          Show complete url in search results
@@ -159,6 +178,7 @@ optional arguments:
   --json                output in JSON format; implies --np
   --gb, --gui-browser   open a bang directly in gui browser
   --np, --noprompt      perform search and exit, do not prompt
+  -s, --spawn           do not read stdin or prompt; requires command-line keywords
   --rev, --reverse      list entries in reversed order
   --url-handler UTIL    custom script or cli utility to open results
   --show-browser-logs   do not suppress browser output (stdout and stderr)
@@ -196,6 +216,19 @@ or for one-time use,
 Due to certain graphical browsers spewing messages to the console, `ddgr` suppresses browser output by default unless `BROWSER` is set to one of the known text-based browsers: currently `elinks`, `links`, `lynx`, `w3m` or `www-browser`. If you use a different text-based browser, you will need to explicitly enable browser output with the `--show-browser-logs` option. If you believe your browser is popular enough, please submit an issue or pull request and we will consider whitelisting it. See the man page for more details on `--show-browser-logs`.
 
 If you need to use a GUI browser with `BROWSER` set, use the omniprompt key `O`. `ddgr` will try to ignore text-based browsers and invoke a GUI browser. Browser logs are always suppressed with `O`.
+
+#### url handler
+
+Try the included url handler and report broken links
+
+    $ ddgr --url-handler urlhandler
+
+The optional [pyreader](pyreader/pyreader) terminal article reader is not installed with `ddgr`. From the repository directory, install its dependencies and use it as a URL handler:
+
+    $ pip3 install requests html2text feedparser readability-lxml textual
+    $ ddgr --url-handler ./pyreader/pyreader "hello world"
+
+Select a result at the omniprompt to open it in pyreader. Press `t` to toggle the table of contents and `q` to return to ddgr.
 
 #### Colors
 
@@ -249,6 +282,10 @@ The color configuration is similar to that of [`googler` colors](https://github.
         d n
         d g keywords
         d 1
+13. Search text from **standard input**:
+
+        $ echo "hello world" | ddgr
+        $ printf 'hello\nworld\n' | ddgr --json
 
 ### Troubleshooting
 
@@ -270,7 +307,7 @@ includes suggestions-enabled search plugins for a variety of websites using
 - [SZ Lin](https://github.com/szlin)
 - [Alex Gontar](https://github.com/mosegontar)
 
-Copyright © 2016-2023 [Arun Prakash Jana](mailto:engineerarun@gmail.com)
+Copyright © 2016-2026 [Arun Prakash Jana](mailto:engineerarun@gmail.com)
 
 ### In the Press
 

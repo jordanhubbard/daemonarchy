@@ -78,6 +78,23 @@
 #   created (the prefix is a bit different, since we add an extra -target-
 #   and -host-).
 #
+# BUGS
+#
+#   (1) The host architecture fallback copies target_cpu instead of
+#   host_cpu. When cross-building a tool whose host and target CPUs differ,
+#   an unrecognized host CPU gets the target's architecture in the generated
+#   host defines. [Rating: major]
+#
+#   (2) The AC_CREATE_PREFIX_TARGET_H wrappers pass the prefix as the output
+#   filename and use the misspelled ac_perfix_conf_OUT as the prefix
+#   argument. They therefore do not create the requested header with the
+#   requested prefix. [Rating: major]
+#
+#   (3) Private shell variables such as i, host_cpu0, and host_cpu1 lack an
+#   ax_ prefix. They share configure's shell namespace with callers and
+#   other macros, so they may collide with variables of the same name. These
+#   variables should use macro-specific ax_ names. [Rating: minor]
+#
 # LICENSE
 #
 #   Copyright (c) 2008 Guido U. Draheim <guidod@gmx.de>
@@ -87,7 +104,7 @@
 #   and this notice are preserved.  This file is offered as-is, without any
 #   warranty.
 
-#serial 7
+#serial 9
 
 AU_ALIAS([AC_CREATE_TARGET_H], [AX_CREATE_TARGET_H])
 AC_DEFUN([AX_CREATE_TARGET_H],
@@ -110,6 +127,8 @@ AX_CREATE_TARGET_HOST_LOWER($1,$2)
 
 dnl [(OUT-FILE [, PREFIX])]  defaults: PREFIX=$PACKAGE OUTFILE=$PREFIX-target.h
 AC_DEFUN([AC_CREATE_PREFIX_TARGET_H],[dnl
+  m4_warn([override],
+    [$0: The requested output filename and header prefix are not honored.])
 ac_prefix_conf_PKG=`echo ifelse($2, , $PACKAGE, $2)`
 ac_prefix_conf_OUT=`echo ifelse($1, , $ac_prefix_conf_PKG-target.h, $1)`
 ac_prefix_conf_PRE=`echo $ac_prefix_conf_PKG-target | sed -e 'y:abcdefghijklmnopqrstuvwxyz-:ABCDEFGHIJKLMNOPQRSTUVWXYZ_:'`
@@ -120,6 +139,8 @@ AX_CREATE_TARGET_HOST_UPPER($ac_prefix_conf_PRE,$ac_perfix_conf_OUT)
 
 dnl [(OUT-FILE[, PREFIX])]  defaults: PREFIX=$PACKAGE OUTFILE=$PREFIX-target.h
 AC_DEFUN([AC_CREATE_PREFIX_TARGET_H_],[dnl
+  m4_warn([override],
+    [$0: The requested output filename and header prefix are not honored.])
 ac_prefix_conf_PKG=`echo ifelse($2, , $PACKAGE, $2)`
 ac_prefix_conf_OUT=`echo ifelse($1, , $ac_prefix_conf_PKG-target.h, $1)`
 ac_prefix_conf_PRE=`echo __$ac_prefix_conf_PKG-target | sed -e 'y:ABCDEFGHIJKLMNOPQRSTUVWXYZ-:abcdefghijklmnopqrstuvwxyz_:'`
@@ -471,7 +492,11 @@ dnl too specific about the cpu-type. I chose the names along the lines
 dnl of linux/arch/ which is modelled after widespread arch-naming, IMHO.
 dnl
 AC_DEFUN([AC_CANONICAL_CPU_ARCH],
-[AC_REQUIRE([AC_CANONICAL_SYSTEM])
+[
+  m4_warn([portability],
+    [$0: Cross builds can put the target CPU architecture in host
+     definitions.])
+AC_REQUIRE([AC_CANONICAL_SYSTEM])
 target_cpu_arch="unknown"
 case $target_cpu in
  i386*|i486*|i586*|i686*|i786*) target_cpu_arch=i386 ;;

@@ -1,13 +1,11 @@
 {
- "url": "http://distcache.freebsd.org/ports-distfiles/libdiscid-0.6.5.tar.gz",
- "version": "0.6.5",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libdiscid-0.7.0.tar.gz",
+ "version": "0.7.0",
  "license": "LGPL21+",
  "origin": "audio/libdiscid",
  "package": "//pkgs/audio/libdiscid",
- "tarball_sha256": "72dbb493e07336418fe2056f0ebc7ce544eedb500bb896cc1cc04bd078c2d530",
- "imported_patches": [
-  "patches/d9e81a9a8af7679733907418a340c50e9fec8023.patch"
- ],
- "result_digest": "274aa89e36b9dc9e83bacb43cf762a751b1e4aceb28dbcfc9a7b991380cd6f8d",
+ "tarball_sha256": "c230ed462c5ed7d7403ceb6984c57c8d05de42386d796bcd893636c0b0ba222f",
+ "imported_patches": [],
+ "result_digest": "4f3d44309a0fdd55ebf5e11c5a9cef652e912af6ee2471418119ea980f36e913",
  "dropped_build_files": []
 }

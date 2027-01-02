@@ -25,6 +25,7 @@
 #include "http2.h"
 
 #include <print>
+#include <utility>
 
 #include "llhttp.h"
 
@@ -338,8 +339,8 @@ bool non_empty_value(const HeaderRefs::value_type *nv) {
 
 namespace {
 void copy_headers_to_nva_internal(std::vector<nghttp2_nv> &nva,
-                                  const HeaderRefs &headers, uint8_t nv_flags,
-                                  uint32_t flags) {
+                                  std::span<const HeaderRef> headers,
+                                  uint8_t nv_flags, uint32_t flags) {
   auto it_forwarded = std::ranges::end(headers);
   auto it_xff = std::ranges::end(headers);
   auto it_xfp = std::ranges::end(headers);
@@ -352,7 +353,6 @@ void copy_headers_to_nva_internal(std::vector<nghttp2_nv> &nva,
       continue;
     }
     switch (kv->token) {
-    case HD_COOKIE:
     case HD_CONNECTION:
     case HD_HOST:
     case HD_HTTP2_SETTINGS:
@@ -363,6 +363,11 @@ void copy_headers_to_nva_internal(std::vector<nghttp2_nv> &nva,
     case HD_TRANSFER_ENCODING:
     case HD_UPGRADE:
       continue;
+    case HD_COOKIE:
+      if (!(flags & HDOP_ADD_COOKIE)) {
+        continue;
+      }
+      break;
     case HD_EARLY_DATA:
       if (flags & HDOP_STRIP_EARLY_DATA) {
         continue;
@@ -438,19 +443,20 @@ void copy_headers_to_nva_internal(std::vector<nghttp2_nv> &nva,
 } // namespace
 
 void copy_headers_to_nva(std::vector<nghttp2_nv> &nva,
-                         const HeaderRefs &headers, uint32_t flags) {
+                         std::span<const HeaderRef> headers, uint32_t flags) {
   copy_headers_to_nva_internal(nva, headers, NGHTTP2_NV_FLAG_NONE, flags);
 }
 
 void copy_headers_to_nva_nocopy(std::vector<nghttp2_nv> &nva,
-                                const HeaderRefs &headers, uint32_t flags) {
+                                std::span<const HeaderRef> headers,
+                                uint32_t flags) {
   copy_headers_to_nva_internal(
     nva, headers, NGHTTP2_NV_FLAG_NO_COPY_NAME | NGHTTP2_NV_FLAG_NO_COPY_VALUE,
     flags);
 }
 
 void build_http1_headers_from_headers(DefaultMemchunks *buf,
-                                      const HeaderRefs &headers,
+                                      std::span<const HeaderRef> headers,
                                       uint32_t flags) {
   auto it_forwarded = std::ranges::end(headers);
   auto it_xff = std::ranges::end(headers);
@@ -939,7 +945,8 @@ void index_header(HeaderIndex &hdidx, int32_t token, size_t idx) {
     return;
   }
   assert(token < HD_MAXIDX);
-  hdidx[static_cast<size_t>(token)] = static_cast<int16_t>(idx);
+  assert(std::in_range<HeaderIndex::value_type>(idx));
+  hdidx[static_cast<size_t>(token)] = static_cast<HeaderIndex::value_type>(idx);
 }
 
 namespace {
@@ -948,23 +955,6 @@ template <typename InputIt> InputIt skip_lws(InputIt first, InputIt last) {
     switch (*first) {
     case ' ':
     case '\t':
-      continue;
-    default:
-      return first;
-    }
-  }
-  return first;
-}
-} // namespace
-
-namespace {
-template <typename InputIt>
-InputIt skip_to_next_field(InputIt first, InputIt last) {
-  for (; first != last; ++first) {
-    switch (*first) {
-    case ' ':
-    case '\t':
-    case ',':
       continue;
     default:
       return first;
@@ -1022,280 +1012,6 @@ InputIt skip_to_right_dquote(InputIt first, InputIt last) {
   return first;
 }
 } // namespace
-
-namespace {
-// Returns true if link-param does not match pattern |pat| of length
-// |patlen| or it has empty value ("").  |pat| should be parmname
-// followed by "=".
-bool check_link_param_empty(std::string_view s, std::string_view pat) {
-  return s.size() < pat.size() ||
-         !std::ranges::equal(s.substr(0, pat.size()), pat, util::CaseCmp()) ||
-         (s.size() >= pat.size() + 2 &&
-          // we only accept URI if pat is followed by ""
-          // (e.g., loadpolicy="") here.
-          s[pat.size()] == '"' && s[pat.size() + 1] == '"');
-}
-} // namespace
-
-namespace {
-// Returns true if link-param consists of only parmname, and it
-// matches string [pat, pat + patlen).
-bool check_link_param_without_value(std::string_view s, std::string_view pat) {
-  if (s.size() < pat.size()) {
-    return false;
-  }
-
-  if (s.size() == pat.size()) {
-    return std::ranges::equal(s, pat, util::CaseCmp());
-  }
-
-  switch (s[pat.size()]) {
-  case ';':
-  case ',':
-    return std::ranges::equal(s.substr(0, pat.size()), pat, util::CaseCmp());
-  }
-
-  return false;
-}
-} // namespace
-
-namespace {
-std::pair<LinkHeader, const char *>
-parse_next_link_header_once(const char *first, const char *last) {
-  first = skip_to_next_field(first, last);
-  if (first == last || *first != '<') {
-    return {{""sv}, last};
-  }
-  auto url_first = ++first;
-  first = std::ranges::find(first, last, '>');
-  if (first == last) {
-    return {{""sv}, first};
-  }
-  auto url_last = first++;
-  if (first == last) {
-    return {{""sv}, first};
-  }
-  // we expect ';' or ',' here
-  switch (*first) {
-  case ',':
-    return {{""sv}, ++first};
-  case ';':
-    ++first;
-    break;
-  default:
-    return {{""sv}, last};
-  }
-
-  auto ok = false;
-  auto ign = false;
-  for (;;) {
-    first = skip_lws(first, last);
-    if (first == last) {
-      return {{""sv}, first};
-    }
-    // we expect link-param
-
-    if (!ign) {
-      if (!ok) {
-        // rel can take several relations using quoted form.
-        static constexpr auto PLP = "rel=\""sv;
-        static constexpr auto PLT = "preload"sv;
-
-        if (first + PLP.size() < last && *(first + PLP.size() - 1) == '"' &&
-            std::ranges::equal(PLP, std::string_view{first, PLP.size()},
-                               util::CaseCmp())) {
-          // we have to search preload in whitespace separated list:
-          // rel="preload something http://example.org/foo"
-          first += PLP.size();
-          auto start = first;
-          for (; first != last;) {
-            if (*first != ' ' && *first != '"') {
-              ++first;
-              continue;
-            }
-
-            if (start == first) {
-              return {{""sv}, last};
-            }
-
-            if (!ok && start + PLT.size() == first &&
-                std::ranges::equal(PLT, std::string_view{start, PLT.size()},
-                                   util::CaseCmp())) {
-              ok = true;
-            }
-
-            if (*first == '"') {
-              break;
-            }
-            first = skip_lws(first, last);
-            start = first;
-          }
-          if (first == last) {
-            return {{""sv}, last};
-          }
-          assert(*first == '"');
-          ++first;
-          if (first == last || *first == ',') {
-            goto almost_done;
-          }
-          if (*first == ';') {
-            ++first;
-            // parse next link-param
-            continue;
-          }
-          return {{""sv}, last};
-        }
-      }
-      // we are only interested in rel=preload parameter.  Others are
-      // simply skipped.
-      static constexpr auto PL = "rel=preload"sv;
-      if (first + PL.size() == last) {
-        if (std::ranges::equal(PL, std::string_view{first, PL.size()},
-                               util::CaseCmp())) {
-          // ok = true;
-          // this is the end of sequence
-          return {{{url_first, url_last}}, last};
-        }
-      } else if (first + PL.size() + 1 <= last) {
-        switch (*(first + PL.size())) {
-        case ',':
-          if (!std::ranges::equal(PL, std::string_view{first, PL.size()},
-                                  util::CaseCmp())) {
-            break;
-          }
-          // ok = true;
-          // skip including ','
-          first += PL.size() + 1;
-          return {{{url_first, url_last}}, first};
-        case ';':
-          if (!std::ranges::equal(PL, std::string_view{first, PL.size()},
-                                  util::CaseCmp())) {
-            break;
-          }
-          ok = true;
-          // skip including ';'
-          first += PL.size() + 1;
-          // continue parse next link-param
-          continue;
-        }
-      }
-      // we have to reject URI if we have nonempty anchor parameter.
-      if (!ign && !check_link_param_empty({first, last}, "anchor="sv)) {
-        ign = true;
-      }
-
-      // reject URI if we have non-empty loadpolicy.  This could be
-      // tightened up to just pick up "next" or "insert".
-      if (!ign && !check_link_param_empty({first, last}, "loadpolicy="sv)) {
-        ign = true;
-      }
-
-      // reject URI if we have nopush attribute.
-      if (!ign && check_link_param_without_value({first, last}, "nopush"sv)) {
-        ign = true;
-      }
-    }
-
-    auto param_first = first;
-    for (; first != last;) {
-      if (util::in_attr_char(*first)) {
-        ++first;
-        continue;
-      }
-      // '*' is only allowed at the end of parameter name and must be
-      // followed by '='
-      if (last - first >= 2 && first != param_first) {
-        if (*first == '*' && *(first + 1) == '=') {
-          ++first;
-          break;
-        }
-      }
-      if (*first == '=' || *first == ';' || *first == ',') {
-        break;
-      }
-      return {{""sv}, last};
-    }
-    if (param_first == first) {
-      // empty parmname
-      return {{""sv}, last};
-    }
-    // link-param without value is acceptable (see link-extension) if
-    // it is not followed by '='
-    if (first == last || *first == ',') {
-      goto almost_done;
-    }
-    if (*first == ';') {
-      ++first;
-      // parse next link-param
-      continue;
-    }
-    // now parsing link-param value
-    assert(*first == '=');
-    ++first;
-    if (first == last) {
-      // empty value is not acceptable
-      return {{""sv}, first};
-    }
-    if (*first == '"') {
-      // quoted-string
-      first = skip_to_right_dquote(first + 1, last);
-      if (first == last) {
-        return {{""sv}, first};
-      }
-      ++first;
-      if (first == last || *first == ',') {
-        goto almost_done;
-      }
-      if (*first == ';') {
-        ++first;
-        // parse next link-param
-        continue;
-      }
-      return {{""sv}, last};
-    }
-    // not quoted-string, skip to next ',' or ';'
-    if (*first == ',' || *first == ';') {
-      // empty value
-      return {{""sv}, last};
-    }
-    for (; first != last; ++first) {
-      if (*first == ',' || *first == ';') {
-        break;
-      }
-    }
-    if (first == last || *first == ',') {
-      goto almost_done;
-    }
-    assert(*first == ';');
-    ++first;
-    // parse next link-param
-  }
-
-almost_done:
-  assert(first == last || *first == ',');
-
-  if (first != last) {
-    ++first;
-  }
-  if (ok && !ign) {
-    return {{{url_first, url_last}}, first};
-  }
-  return {{""sv}, first};
-}
-} // namespace
-
-std::vector<LinkHeader> parse_link_header(std::string_view src) {
-  std::vector<LinkHeader> res;
-  for (auto first = std::ranges::begin(src); first != std::ranges::end(src);) {
-    auto rv = parse_next_link_header_once(first, std::ranges::end(src));
-    first = rv.second;
-    auto &link = rv.first;
-    if (!link.uri.empty()) {
-      res.push_back(link);
-    }
-  }
-  return res;
-}
 
 std::string path_join(std::string_view base_path, std::string_view base_query,
                       std::string_view rel_path, std::string_view rel_query) {
@@ -1394,6 +1110,11 @@ int lookup_method_token(std::string_view name) {
     case 'L':
       if (util::streq("MKCO"sv, name.substr(0, 4))) {
         return HTTP_MKCOL;
+      }
+      break;
+    case 'Y':
+      if (util::streq("QUER"sv, name.substr(0, 4))) {
+        return HTTP_QUERY;
       }
       break;
     }
@@ -1517,100 +1238,16 @@ int lookup_method_token(std::string_view name) {
 
 std::string_view to_method_string(int method_token) {
   // we happened to use same value for method with llhttp.
-  return std::string_view{
-    llhttp_method_name(static_cast<llhttp_method>(method_token))};
-}
-
-std::string_view get_pure_path_component(std::string_view uri) {
-  int rv;
-
-  urlparse_url u;
-  rv = urlparse_parse_url(uri.data(), uri.size(), 0, &u);
-  if (rv != 0) {
+  if (method_token < 0 || method_token >= HTTP_ALL_METHOD_COUNT) {
     return ""sv;
   }
 
-  if (u.field_set & (1 << URLPARSE_PATH)) {
-    auto &f = u.field_data[URLPARSE_PATH];
-    return std::string_view{uri.data() + f.off, f.len};
+  auto name = llhttp_method_name(static_cast<llhttp_method>(method_token));
+  if (!name) {
+    return ""sv;
   }
 
-  return "/"sv;
-}
-
-std::expected<PushComponent, Error>
-construct_push_component(BlockAllocator &balloc, std::string_view base,
-                         std::string_view uri) {
-  int rv;
-  std::string_view rel, relq;
-
-  if (uri.size() == 0) {
-    return std::unexpected{Error::INVALID_ARGUMENT};
-  }
-
-  std::string_view scheme, authority;
-
-  urlparse_url u;
-
-  rv = urlparse_parse_url(uri.data(), uri.size(), 0, &u);
-
-  if (rv != 0) {
-    if (uri[0] == '/') {
-      return std::unexpected{Error::INVALID_ARGUMENT};
-    }
-
-    // treat link_url as relative URI.
-    auto end = std::ranges::find(uri, '#');
-    auto q = std::ranges::find(std::ranges::begin(uri), end, '?');
-
-    rel = std::string_view{std::ranges::begin(uri), q};
-    if (q != end) {
-      relq = std::string_view{q + 1, std::ranges::end(uri)};
-    }
-  } else {
-    if (u.field_set & (1 << URLPARSE_SCHEMA)) {
-      scheme = util::get_uri_field(uri.data(), u, URLPARSE_SCHEMA);
-    }
-
-    if (u.field_set & (1 << URLPARSE_HOST)) {
-      auto auth = util::get_uri_field(uri.data(), u, URLPARSE_HOST);
-      auto len = auth.size();
-      auto port_exists = u.field_set & (1 << URLPARSE_PORT);
-      if (port_exists) {
-        len += 1 + str_size("65535");
-      }
-      auto iov = make_byte_ref(balloc, len + 1);
-      auto p = std::ranges::begin(iov);
-      p = std::ranges::copy(auth, p).out;
-      if (port_exists) {
-        *p++ = ':';
-        p = util::utos(u.port, p);
-      }
-      *p = '\0';
-
-      authority = as_string_view(std::ranges::begin(iov), p);
-    }
-
-    if (u.field_set & (1 << URLPARSE_PATH)) {
-      auto &f = u.field_data[URLPARSE_PATH];
-      rel = std::string_view{uri.data() + f.off, f.len};
-    } else {
-      rel = "/"sv;
-    }
-
-    if (u.field_set & (1 << URLPARSE_QUERY)) {
-      auto &f = u.field_data[URLPARSE_QUERY];
-      relq = std::string_view{uri.data() + f.off, f.len};
-    }
-  }
-
-  auto path = path_join(balloc, base, ""sv, rel, relq);
-
-  return PushComponent{
-    .scheme = scheme,
-    .authority = authority,
-    .path = path,
-  };
+  return name;
 }
 
 namespace {
@@ -1706,6 +1343,7 @@ std::string_view path_join(BlockAllocator &balloc, std::string_view base_path,
           p = eat_file(std::ranges::begin(res), p);
         }
         first += 2;
+        first = std::find_if(first, last, [](auto c) { return c != '/'; });
         continue;
       }
       if (*(first + 1) == '.') {
@@ -1716,6 +1354,7 @@ std::string_view path_join(BlockAllocator &balloc, std::string_view base_path,
         if (*(first + 2) == '/') {
           p = eat_dir(std::ranges::begin(res), p);
           first += 3;
+          first = std::find_if(first, last, [](auto c) { return c != '/'; });
           continue;
         }
       }
@@ -1743,93 +1382,67 @@ std::string_view path_join(BlockAllocator &balloc, std::string_view base_path,
 
 std::string_view normalize_path(BlockAllocator &balloc, std::string_view path,
                                 std::string_view query) {
-  // First, decode %XX for unreserved characters, then do
+  // First, decode %XX for unreserved characters, ':' and '@', then do
   // http2::path_join
 
-  // We won't find %XX if length is less than 3.
-  if (path.size() < 3 ||
-      std::ranges::find(path, '%') == std::ranges::end(path)) {
+  // Count the stray %
+  auto pc_found = false;
+  auto stray_pc = 0UZ;
+
+  for (auto it = std::ranges::begin(path); it != std::ranges::end(path);) {
+    if (*it == '%') {
+      pc_found = true;
+
+      if (std::ranges::distance(it, std::ranges::end(path)) >= 3 &&
+          util::is_hex_digit(*(it + 1)) && util::is_hex_digit(*(it + 2))) {
+        it += 3;
+        continue;
+      }
+
+      ++stray_pc;
+    }
+
+    ++it;
+  }
+
+  if (!pc_found) {
     return path_join(balloc, ""sv, ""sv, path, query);
   }
 
   // includes last terminal NULL.
-  auto result = make_byte_ref(balloc, path.size() + 1);
+  auto result = make_byte_ref(balloc, path.size() + stray_pc * 2 + 1);
   auto p = std::ranges::begin(result);
 
   auto it = std::ranges::begin(path);
-  for (; it + 2 < std::ranges::end(path);) {
+  for (; it != std::ranges::end(path);) {
     if (*it == '%') {
-      if (util::is_hex_digit(*(it + 1)) && util::is_hex_digit(*(it + 2))) {
+      if (std::ranges::distance(it, std::ranges::end(path)) >= 3 &&
+          util::is_hex_digit(*(it + 1)) && util::is_hex_digit(*(it + 2))) {
         auto c = static_cast<char>((util::hex_to_uint(*(it + 1)) << 4) +
                                    util::hex_to_uint(*(it + 2)));
-        if (util::in_rfc3986_unreserved_chars(c)) {
+        if (util::in_rfc3986_unreserved_chars(c) || c == ':' || c == '@') {
           *p++ = as_unsigned(c);
-
-          it += 3;
-
-          continue;
+        } else {
+          *p++ = '%';
+          *p++ = as_unsigned(util::upcase(*(it + 1)));
+          *p++ = as_unsigned(util::upcase(*(it + 2)));
         }
-        *p++ = '%';
-        *p++ = as_unsigned(util::upcase(*(it + 1)));
-        *p++ = as_unsigned(util::upcase(*(it + 2)));
 
         it += 3;
+      } else {
+        *p++ = '%';
+        *p++ = '2';
+        *p++ = '5';
 
-        continue;
+        ++it;
       }
+
+      continue;
     }
+
     *p++ = as_unsigned(*it++);
   }
 
-  p = std::ranges::copy(it, std::ranges::end(path), p).out;
-  *p = '\0';
-
-  return path_join(balloc, ""sv, ""sv,
-                   as_string_view(std::ranges::begin(result), p), query);
-}
-
-std::string_view normalize_path_colon(BlockAllocator &balloc,
-                                      std::string_view path,
-                                      std::string_view query) {
-  // First, decode %XX for unreserved characters and ':', then do
-  // http2::path_join
-
-  // We won't find %XX if length is less than 3.
-  if (path.size() < 3 ||
-      std::ranges::find(path, '%') == std::ranges::end(path)) {
-    return path_join(balloc, ""sv, ""sv, path, query);
-  }
-
-  // includes last terminal NULL.
-  auto result = make_byte_ref(balloc, path.size() + 1);
-  auto p = std::ranges::begin(result);
-
-  auto it = std::ranges::begin(path);
-  for (; it + 2 < std::ranges::end(path);) {
-    if (*it == '%') {
-      if (util::is_hex_digit(*(it + 1)) && util::is_hex_digit(*(it + 2))) {
-        auto c = static_cast<char>((util::hex_to_uint(*(it + 1)) << 4) +
-                                   util::hex_to_uint(*(it + 2)));
-        if (util::in_rfc3986_unreserved_chars(c) || c == ':') {
-          *p++ = as_unsigned(c);
-
-          it += 3;
-
-          continue;
-        }
-        *p++ = '%';
-        *p++ = as_unsigned(util::upcase(*(it + 1)));
-        *p++ = as_unsigned(util::upcase(*(it + 2)));
-
-        it += 3;
-
-        continue;
-      }
-    }
-    *p++ = as_unsigned(*it++);
-  }
-
-  p = std::ranges::copy(it, std::ranges::end(path), p).out;
   *p = '\0';
 
   return path_join(balloc, ""sv, ""sv,
@@ -1859,19 +1472,17 @@ std::string_view rewrite_clean_path(BlockAllocator &balloc,
                         std::string_view{query, fragment});
 }
 
-bool contains_trailers(std::string_view s) {
-  constexpr auto trailers = "trailers"sv;
-
+bool contains_token(std::string_view s, std::string_view token) {
   for (auto p = std::ranges::begin(s), end = std::ranges::end(s);; ++p) {
     p = std::ranges::find_if(p, end,
                              [](char c) { return c != ' ' && c != '\t'; });
-    if (p == end || static_cast<size_t>(end - p) < trailers.size()) {
+    if (p == end || static_cast<size_t>(end - p) < token.size()) {
       return false;
     }
-    if (util::strieq(trailers, std::string_view{p, p + trailers.size()})) {
+    if (util::strieq(token, std::string_view{p, p + token.size()})) {
       // Make sure that there is no character other than white spaces
       // before next "," or end of string.
-      p = std::ranges::find_if(p + trailers.size(), end,
+      p = std::ranges::find_if(p + token.size(), end,
                                [](char c) { return c != ' ' && c != '\t'; });
       if (p == end || *p == ',') {
         return true;
@@ -1883,6 +1494,10 @@ bool contains_trailers(std::string_view s) {
       return false;
     }
   }
+}
+
+bool contains_trailers(std::string_view s) {
+  return contains_token(s, "trailers"sv);
 }
 
 std::expected<std::string_view, Error>
@@ -1982,6 +1597,10 @@ bool check_transfer_encoding(std::string_view s) {
       }
 
       ++it;
+
+      if (it == std::ranges::end(s)) {
+        return false;
+      }
 
       if (util::in_token(*it)) {
         // token

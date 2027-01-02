@@ -1,4 +1,4 @@
-# nghttp2 1.70.0 (library only): HTTP/2 framing for libsoup3.
+# nghttp2 1.72.0 (library only): HTTP/2 framing for libsoup3.
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -26,5 +26,5 @@ rm -rf "$TMPDIR"
     pname = "nghttp2",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
-    version = "1.70.0",
+    version = "1.72.0",
 )

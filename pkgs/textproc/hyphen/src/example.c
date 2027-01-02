@@ -18,7 +18,7 @@ void help() {
 /* get a pointer to the nth 8-bit or UTF-8 character of the word */
 char * hindex(char * word, int n, int utf8) {
     int j = 0;
-    while (j < n) {
+    while (j < n && *word) {
         j++;
         word++;
         while (utf8 && ((((unsigned char) *word) >> 6) == 2)) word++;
@@ -67,7 +67,7 @@ main(int argc, char** argv)
     char *hyphens;
     char *lcword;
     char *hyphword;
-    char hword[BUFSIZE * 2];
+    char *hword;
     int arg = 1;
     int optd = 1;
     int optn = 0;
@@ -84,7 +84,7 @@ main(int argc, char** argv)
             optd = 0;
             arg++;
        }
-       if (strcmp(argv[arg], "-n") == 0) {
+       if (argv[arg] && strcmp(argv[arg], "-n") == 0) {
             optn = 1;
             arg++;
        }
@@ -127,8 +127,8 @@ main(int argc, char** argv)
   /* now read each word from the wtc file */
     while(fgets(buf,BUFSIZE,wtclst) != NULL) {
        k = strlen(buf);
-       if (k && buf[k - 1] == '\n') buf[k - 1] = '\0';
-       if (k >=2 && buf[k - 2] == '\r') buf[k-- - 2] = '\0';
+       if (k && buf[k - 1] == '\n') buf[--k] = '\0';
+       if (k && buf[k - 1] == '\r') buf[--k] = '\0';
 
        /* set aside some buffers to hold lower cased */
        /* and hyphen information */
@@ -140,23 +140,34 @@ main(int argc, char** argv)
          if ( (lcword[i] >= 'A') && (lcword[i] <= 'Z') )
            lcword[i] += 32;
        }
+       lcword[k] = '\0';
 
        /* first remove any trailing periods */
-       n = k-1;
-       while((n >=0) && (lcword[n] == '.')) n--;
-       n++;
+       n = k;
+       while ((n > 0) && (lcword[n - 1] == '.')) lcword[--n] = '\0';
+
+       if (n <= 0 || n > BUFSIZE) {
+         free(hyphens);
+         free(lcword);
+         continue;
+       }
 
        /* now actually try to hyphenate the word */
-       
+
        rep = NULL;
        pos = NULL;
        cut = NULL;
+
+       /* set minimum required output buffer size (2 * word_size) */
+       hword = (char *) malloc(n * 2);
        hword[0] = '\0';
 
-       if ((!optd && hnj_hyphen_hyphenate(dict, lcword, n-1, hyphens)) ||
-	    (optd && hnj_hyphen_hyphenate2(dict, lcword, n-1, hyphens, hword, &rep, &pos, &cut))) {
+       /* coverity[tainted_data : FALSE] */
+       if ((!optd && hnj_hyphen_hyphenate(dict, lcword, n, hyphens)) ||
+	    (optd && hnj_hyphen_hyphenate2(dict, lcword, n, hyphens, hword, &rep, &pos, &cut))) {
              free(hyphens);
              free(lcword);
+             free(hword);
              fprintf(stderr, "hyphenation error\n");
              exit(1);
        }
@@ -192,7 +203,7 @@ main(int argc, char** argv)
 
          if (optdd) single_hyphenations(lcword, hyphens, rep, pos, cut, dict->utf8);
          if (rep) {
-            for (i = 0; i < n - 1; i++) {
+            for (i = 0; i < n; i++) {
                 if (rep[i]) free(rep[i]);
             }
             free(rep);
@@ -202,6 +213,7 @@ main(int argc, char** argv)
       }
       free(hyphens);
       free(lcword);
+      free(hword);
     }
 
     fclose(wtclst);

@@ -123,8 +123,13 @@ void downstream_timeoutcb(struct ev_loop *loop, ev_timer *w, int revents) {
     return;
   }
 
-  if (!dconn->on_timeout()) {
-    auto upstream = downstream->get_upstream();
+  if (dconn->on_timeout()) {
+    return;
+  }
+
+  auto upstream = downstream->get_upstream();
+
+  if (!upstream->on_timeout(downstream)) {
     auto handler = upstream->get_client_handler();
 
     delete handler;
@@ -383,13 +388,20 @@ uint32_t Downstream::find_affinity_cookie(std::string_view name) {
         continue;
       }
 
-      auto end = std::ranges::find(it, std::ranges::end(kv.value), '=');
+      auto end =
+        std::ranges::find_if(it, std::ranges::end(kv.value),
+                             [](auto c) { return c == '=' || c == ';'; });
       if (end == std::ranges::end(kv.value)) {
         return 0;
       }
 
+      if (*it == ';') {
+        ++it;
+        continue;
+      }
+
       if (name != std::string_view{it, end}) {
-        it = std::ranges::find(it, std::ranges::end(kv.value), ';');
+        it = std::ranges::find(end, std::ranges::end(kv.value), ';');
         continue;
       }
 
@@ -450,11 +462,20 @@ void Downstream::crumble_request_cookie(std::vector<nghttp2_nv> &nva) {
       }
 
       auto first = it;
+      auto last = it;
 
-      it = std::ranges::find(it, std::ranges::end(kv.value), ';');
+      for (; it != std::ranges::end(kv.value) && *it != ';'; ++it) {
+        if (*it == '\t' || *it == ' ') {
+          continue;
+        }
+
+        last = it;
+      }
+
+      ++last;
 
       nva.push_back({(uint8_t *)"cookie", (uint8_t *)first, str_size("cookie"),
-                     (size_t)(it - first),
+                     (size_t)(last - first),
                      (uint8_t)(NGHTTP2_NV_FLAG_NO_COPY_NAME |
                                NGHTTP2_NV_FLAG_NO_COPY_VALUE |
                                (kv.no_index ? NGHTTP2_NV_FLAG_NO_INDEX : 0))});
@@ -463,9 +484,11 @@ void Downstream::crumble_request_cookie(std::vector<nghttp2_nv> &nva) {
 }
 
 namespace {
-void add_header(size_t &sum, HeaderRefs &headers, std::string_view name,
-                std::string_view value, bool no_index, int32_t token) {
-  sum += name.size() + value.size();
+void add_header(size_t &sum, size_t &num_buffered_fields, HeaderRefs &headers,
+                std::string_view name, std::string_view value, bool no_index,
+                int32_t token) {
+  sum += name.size() + value.size() + SHRPX_BUFFERED_FIELD_OVERHEAD;
+  ++num_buffered_fields;
   headers.emplace_back(name, value, no_index, token);
 }
 } // namespace
@@ -505,6 +528,41 @@ void append_last_header_value(BlockAllocator &balloc, bool &key_prev,
   item.value = realloc_concat_string_ref(balloc, item.value, data);
 }
 } // namespace
+
+std::expected<const HeaderRefs::value_type *, Error>
+FieldStore::verify_single_host() const {
+  auto maybe_host = verify_single_host_or_none();
+  if (!maybe_host) {
+    return maybe_host;
+  }
+
+  if (!*maybe_host) {
+    return std::unexpected{Error::HTTP};
+  }
+
+  return maybe_host;
+}
+
+std::expected<const HeaderRefs::value_type *, Error>
+FieldStore::verify_single_host_or_none() const {
+  const HeaderRefs::value_type *host{};
+  auto found = false;
+
+  for (auto &kv : headers_) {
+    if (kv.token != http2::HD_HOST) {
+      continue;
+    }
+
+    if (found) {
+      return std::unexpected{Error::HTTP};
+    }
+
+    found = true;
+    host = &kv;
+  }
+
+  return host;
+}
 
 std::expected<void, Error> FieldStore::parse_content_length() {
   content_length = -1;
@@ -552,7 +610,60 @@ const HeaderRefs::value_type *FieldStore::header(std::string_view name) const {
 
 void FieldStore::add_header_token(std::string_view name, std::string_view value,
                                   bool no_index, int32_t token) {
-  shrpx::add_header(buffer_size_, headers_, name, value, no_index, token);
+  shrpx::add_header(buffer_size_, num_buffered_fields_, headers_, name, value,
+                    no_index, token);
+}
+
+std::expected<void, Error>
+FieldStore::verify_request_add_field_limit(size_t n) {
+  auto config = get_config();
+  auto &httpconf = config->http;
+
+  if (buffer_size_ + n + SHRPX_BUFFERED_FIELD_OVERHEAD >
+        httpconf.request_header_field_buffer ||
+      num_buffered_fields_ >= httpconf.max_request_header_fields) {
+    return std::unexpected{Error::HTTP_FIELD_TOO_LARGE};
+  }
+
+  return {};
+}
+
+std::expected<void, Error>
+FieldStore::verify_request_append_field_limit(size_t n) {
+  auto config = get_config();
+  auto &httpconf = config->http;
+
+  if (buffer_size_ + n > httpconf.request_header_field_buffer) {
+    return std::unexpected{Error::HTTP_FIELD_TOO_LARGE};
+  }
+
+  return {};
+}
+
+std::expected<void, Error>
+FieldStore::verify_response_add_field_limit(size_t n) {
+  auto config = get_config();
+  auto &httpconf = config->http;
+
+  if (buffer_size_ + n + SHRPX_BUFFERED_FIELD_OVERHEAD >
+        httpconf.response_header_field_buffer ||
+      num_buffered_fields_ >= httpconf.max_response_header_fields) {
+    return std::unexpected{Error::HTTP_FIELD_TOO_LARGE};
+  }
+
+  return {};
+}
+
+std::expected<void, Error>
+FieldStore::verify_response_append_field_limit(size_t n) {
+  auto config = get_config();
+  auto &httpconf = config->http;
+
+  if (buffer_size_ + n > httpconf.response_header_field_buffer) {
+    return std::unexpected{Error::HTTP_FIELD_TOO_LARGE};
+  }
+
+  return {};
 }
 
 void FieldStore::alloc_add_header_name(std::string_view name) {
@@ -582,7 +693,8 @@ void FieldStore::add_trailer_token(std::string_view name,
                                    int32_t token) {
   // Header size limit should be applied to all header and trailer
   // fields combined.
-  shrpx::add_header(buffer_size_, trailers_, name, value, no_index, token);
+  shrpx::add_header(buffer_size_, num_buffered_fields_, trailers_, name, value,
+                    no_index, token);
 }
 
 void FieldStore::alloc_add_trailer_name(std::string_view name) {
@@ -683,7 +795,20 @@ Downstream::push_upload_data_chunk(std::span<const uint8_t> data) {
   req_.recv_body_length += data.size();
 
   if (!dconn_ && !request_header_sent_) {
-    blocked_request_buf_.append(data);
+    auto faddr = upstream_->get_client_handler()->get_upstream_addr();
+
+    // API and health monitor endpoints do not apply flow control to
+    // the request body.  Their requests are never blocked; if there
+    // is no DownstreamConnection, the request has already been
+    // answered.  Discard the body instead of buffering it.
+    if (faddr->alt_mode != UpstreamAltMode::NONE) {
+      return {};
+    }
+
+    if (response_state_ != DownstreamState::MSG_COMPLETE) {
+      blocked_request_buf_.append(data);
+    }
+
     req_.unconsumed_body_length += data.size();
     return {};
   }
@@ -717,12 +842,13 @@ std::expected<void, Error> Downstream::end_upload_data() {
 
 void Downstream::rewrite_location_response_header(
   std::string_view upstream_scheme) {
-  auto hd = resp_.fs.header(http2::HD_LOCATION);
-  if (!hd) {
+  if (request_downstream_host_.empty() || req_.authority.empty() ||
+      resp_.http_status / 100 == 1) {
     return;
   }
 
-  if (request_downstream_host_.empty() || req_.authority.empty()) {
+  auto hd = resp_.fs.header(http2::HD_LOCATION);
+  if (!hd) {
     return;
   }
 
@@ -858,9 +984,13 @@ void Downstream::inspect_http2_request() {
   if (req_.method == HTTP_CONNECT) {
     req_.upgrade_request = true;
   }
+
+  auto expect = req_.fs.header(http2::HD_EXPECT);
+  expect_100_continue_ =
+    expect && util::strieq(expect->value, "100-continue"sv);
 }
 
-void Downstream::inspect_http1_request() {
+std::expected<void, Error> Downstream::inspect_http1_request() {
   if (req_.method == HTTP_CONNECT) {
     req_.upgrade_request = true;
   } else if (req_.http_minor > 0) {
@@ -870,14 +1000,26 @@ void Downstream::inspect_http1_request() {
       // TODO Perform more strict checking for upgrade headers
       if (NGHTTP2_CLEARTEXT_PROTO_VERSION_ID ""sv == val) {
         req_.http2_upgrade_seen = true;
-      } else {
-        req_.upgrade_request = true;
-
+      } else if (req_.method == HTTP_GET) {
         // TODO Should we check Sec-WebSocket-Key, and
         // Sec-WebSocket-Version as well?
-        if (util::strieq("websocket"sv, val)) {
+        //
+        // WebSocket opening handshake must be GET request (RFC 6455,
+        // Section 4.1).  Setting ConnectProto::WEBSOCKET makes
+        // backend connection send GET (or extended CONNECT)
+        // regardless of req_.method, so only accept it for GET.
+        if (util::strieq("websocket"sv, val) &&
+            std::ranges::any_of(req_.fs.headers(), [](const auto &kv) {
+              return kv.token == http2::HD_CONNECTION &&
+                     http2::contains_token(kv.value, "upgrade"sv);
+            })) {
+          req_.upgrade_request = true;
           req_.connect_proto = ConnectProto::WEBSOCKET;
+        } else {
+          return std::unexpected{Error::INTERNAL};
         }
+      } else {
+        return std::unexpected{Error::INTERNAL};
       }
     }
   }
@@ -889,6 +1031,8 @@ void Downstream::inspect_http1_request() {
   auto expect = req_.fs.header(http2::HD_EXPECT);
   expect_100_continue_ =
     expect && util::strieq(expect->value, "100-continue"sv);
+
+  return {};
 }
 
 void Downstream::inspect_http1_response() {
@@ -916,8 +1060,38 @@ bool Downstream::supports_non_final_response() const {
 bool Downstream::get_upgraded() const { return upgraded_; }
 
 bool Downstream::get_http2_upgrade_request() const {
-  return req_.http2_upgrade_seen && req_.fs.header(http2::HD_HTTP2_SETTINGS) &&
-         response_state_ == DownstreamState::INITIAL;
+  if (!req_.http2_upgrade_seen || response_state_ != DownstreamState::INITIAL) {
+    return false;
+  }
+
+  // RFC 7540 section 3.2: there must be exactly one HTTP2-Settings
+  // header field, and both "upgrade" and "http2-settings" must be
+  // listed in Connection header field.  Without these connection
+  // options, Upgrade and HTTP2-Settings header fields might have been
+  // forwarded by an intermediary which does not understand them, and
+  // upgrading the connection behind its back would let a client
+  // tunnel HTTP/2 requests through it.
+  auto upgrade = false;
+  auto http2_settings = false;
+  size_t num_http2_settings = 0;
+
+  for (auto &kv : req_.fs.headers()) {
+    switch (kv.token) {
+    case http2::HD_CONNECTION:
+      if (http2::contains_token(kv.value, "upgrade"sv)) {
+        upgrade = true;
+      }
+      if (http2::contains_token(kv.value, "http2-settings"sv)) {
+        http2_settings = true;
+      }
+      break;
+    case http2::HD_HTTP2_SETTINGS:
+      ++num_http2_settings;
+      break;
+    }
+  }
+
+  return upgrade && http2_settings && num_http2_settings == 1;
 }
 
 std::string_view Downstream::get_http2_settings() const {
@@ -954,14 +1128,15 @@ bool Downstream::get_expect_final_response() const {
 
 bool Downstream::expect_response_body() const {
   return !resp_.headers_only &&
-         http2::expect_response_body(req_.method, resp_.http_status);
+         (upgraded_ ||
+          http2::expect_response_body(req_.method, resp_.http_status));
 }
 
 bool Downstream::expect_response_trailer() const {
   // In HTTP/2, if final response HEADERS does not bear END_STREAM it
   // is possible trailer fields might come, regardless of request
   // method or status code.
-  return !resp_.headers_only &&
+  return !resp_.headers_only && !upgraded_ &&
          (resp_.http_major == 3 || resp_.http_major == 2);
 }
 
@@ -1102,7 +1277,9 @@ void Downstream::unregister_upstream_write_rate_timer() {
 }
 
 bool Downstream::accesslog_ready() const {
-  return !accesslog_written_ && resp_.http_status > 0;
+  // A request which has been forwarded to backend must be logged even
+  // if client went away before we got response status code.
+  return !accesslog_written_ && (resp_.http_status > 0 || request_header_sent_);
 }
 
 void Downstream::add_retry() { ++num_retry_; }
@@ -1160,12 +1337,6 @@ bool Downstream::can_detach_downstream_connection() const {
 DefaultMemchunks Downstream::pop_response_buf() {
   return std::move(response_buf_);
 }
-
-void Downstream::set_assoc_stream_id(int64_t stream_id) {
-  assoc_stream_id_ = stream_id;
-}
-
-int64_t Downstream::get_assoc_stream_id() const { return assoc_stream_id_; }
 
 BlockAllocator &Downstream::get_block_allocator() { return balloc_; }
 

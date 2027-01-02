@@ -23,6 +23,14 @@ AX_BLAS_WITH_F77_FUNC is a drop-in replacement wrapper for AX_BLAS that
 calls AX_BLAS_F77_FUNC after detecting a BLAS library and rejects it on
 failure (i.e. pretends that no library was found).
 
+@majorheading Bugs
+
+If ACTION-IF-PASS and ACTION-IF-CROSS-COMPILING are both omitted,
+AX_BLAS_F77_FUNC emits an empty then branch. AX_BLAS_WITH_F77_FUNC
+likewise emits an empty failure branch when its optional failure action
+is omitted. These invocations produce a configure shell syntax error.
+[Rating: major]
+
 @majorheading Source Code
 
 Download the

@@ -55,7 +55,7 @@
 .\" ========================================================================
 .\"
 .IX Title "PARALLEL 1"
-.TH PARALLEL 1 2026-08-27 20260722 parallel
+.TH PARALLEL 1 2026-10-25 20260922 parallel
 .\" For nroff, turn off justification.  Always turn off hyphenation; it makes
 .\" way too many mistakes in technical documents.
 .if n .ad l
@@ -243,8 +243,8 @@ This replacement string will be replaced by the sequence number of the
 job being run. It contains the same number as \f(CW$PARALLEL_SEQ\fR.
 .Sp
 See also: \fB{}\fR \fB\-\-seqreplace\fR
-.IP "\fB{%}\fR (beta testing)" 4
-.IX Item "{%} (beta testing)"
+.IP \fB{%}\fR 4
+.IX Item "{%}"
 Job slot number.
 .Sp
 This replacement string will be replaced by the job's slot number
@@ -394,8 +394,8 @@ Number of jobs in total. Example:
 .Vb 1
 \&  parallel echo Number of jobs: \*(Aq{= $_=total_jobs() =}\*(Aq ::: a b c
 .Ve
-.IP " \fBslot()\fR (beta testing)" 2
-.IX Item " slot() (beta testing)"
+.IP " \fBslot()\fR" 2
+.IX Item " slot()"
 Slot number of job. Example:
 .Sp
 .Vb 1
@@ -420,8 +420,8 @@ The arguments counting from 1 ($arg[1] = {1} = first argument). Example:
 .Sp
 ('{=1' forces this to be a positional replacement string, and
 therefore will not repeat the value for each arg.)
-.IP " \fBskip()\fR (beta testing)" 2
-.IX Item " skip() (beta testing)"
+.IP " \fBskip()\fR" 2
+.IX Item " skip()"
 Skip this job (see also \fB\-\-filter\fR). Example:
 .Sp
 .Vb 2
@@ -1096,8 +1096,8 @@ shell script:
 .Sp
 After which you add your code at the end of \fBnew_script\fR. This is tested
 on \fBash\fR, \fBbash\fR, \fBdash\fR, \fBksh\fR, \fBsh\fR, and \fBzsh\fR.
-.IP "\fB\-\-env\fR \fIvar\fR (beta testing)" 4
-.IX Item "--env var (beta testing)"
+.IP "\fB\-\-env\fR \fIvar\fR" 4
+.IX Item "--env var"
 Copy exported environment variable \fIvar\fR.
 .Sp
 This will copy \fIvar\fR to the environment that the command is run
@@ -1138,8 +1138,8 @@ Use the replacement string \fIreplace-str\fR instead of \fB{.}\fR for input
 line without extension.
 .Sp
 See also: \fB{.}\fR
-.IP "\fB\-\-fast\fR (beta testing)" 4
-.IX Item "--fast (beta testing)"
+.IP \fB\-\-fast\fR 4
+.IX Item "--fast"
 Run jobs fast.
 .Sp
 This disables a lot of functionality of GNU \fBparallel\fR to make jobs
@@ -1257,8 +1257,8 @@ foreground (opposite \fB\-\-bg\fR), and wait for completion of the command
 before exiting. Exit code will be that of the command.
 .Sp
 See also: \fB\-\-bg\fR \fBman sem\fR
-.IP "\fB\-\-fifo\fR (beta testing)" 4
-.IX Item "--fifo (beta testing)"
+.IP \fB\-\-fifo\fR 4
+.IX Item "--fifo"
 Create a temporary fifo with content.
 .Sp
 Normally \fB\-\-pipe\fR and \fB\-\-pipe\-part\fR will give data to the program on
@@ -1282,8 +1282,8 @@ will write to a temporary file, whereas \fB\-\-fifo\fR will not.
 Implies \fB\-\-pipe\fR unless \fB\-\-pipe\-part\fR is used.
 .Sp
 See also: \fB\-\-cat\fR \fB\-\-pipe\fR \fB\-\-pipe\-part\fR
-.IP "\fB\-\-filter\fR \fIfilter\fR (beta testing)" 4
-.IX Item "--filter filter (beta testing)"
+.IP "\fB\-\-filter\fR \fIfilter\fR" 4
+.IX Item "--filter filter"
 Only run jobs where \fIfilter\fR is true.
 .Sp
 \&\fIfilter\fR can contain replacement strings and Perl code. Example:
@@ -1355,8 +1355,8 @@ of a chunk's stdout before all of its stderr.  Use \fB\-\-tag\fR for
 correct per-job labelling.
 .Sp
 See also: \fB\-\-line\-buffer\fR \fB\-\-ungroup\fR \fB\-\-tag\fR
-.IP "\fB\-\-group\-by\fR \fIval\fR (beta testing)" 4
-.IX Item "--group-by val (beta testing)"
+.IP "\fB\-\-group\-by\fR \fIval\fR" 4
+.IX Item "--group-by val"
 Group input by value.
 .Sp
 Combined with \fB\-\-pipe\fR/\fB\-\-pipe\-part\fR \fB\-\-group\-by\fR groups lines with
@@ -1518,8 +1518,8 @@ soon,fail=1\-99%
 .RE
 .RS 4
 .RE
-.IP "\fB\-\-header\fR \fIregexp\fR" 4
-.IX Item "--header regexp"
+.IP "\fB\-\-header\fR \fIregexp\fR (beta testing)" 4
+.IX Item "--header regexp (beta testing)"
 Use regexp as header.
 .Sp
 For normal usage the matched header (typically the first line:
@@ -1537,7 +1537,7 @@ If \fIregexp\fR is a number, it is a fixed number of lines.
 .Sp
 \&\fB\-\-header 0\fR is special: It will make replacement strings for files
 given with \fB\-\-arg\-file\fR or \fB::::\fR. It will make \fB{foo/bar}\fR for the
-file \fBfoo/bar\fR.
+file \fBfoo/bar\fR. The files cannot contain the \fB\-\-colsep\fR string.
 .Sp
 See also: \fB\-\-colsep\fR \fB\-\-pipe\fR \fB\-\-pipe\-part\fR \fB\-\-arg\-file\fR
 .IP \fB\-\-hostgroups\fR 4
@@ -1713,11 +1713,11 @@ If \fB\-\-semaphore\fR is set, the default is 1 thus making a mutex.
 See also: \fB\-\-use\-cores\-instead\-of\-threads\fR
 \&\fB\-\-use\-sockets\-instead\-of\-threads\fR
 .RE
-.IP "\fB\-\-keep\-order\fR (beta testing)" 4
-.IX Item "--keep-order (beta testing)"
+.IP \fB\-\-keep\-order\fR 4
+.IX Item "--keep-order"
 .PD 0
-.IP "\fB\-k\fR (beta testing)" 4
-.IX Item "-k (beta testing)"
+.IP \fB\-k\fR 4
+.IX Item "-k"
 .PD
 Keep sequence of output same as the order of input.
 .Sp
@@ -2139,8 +2139,8 @@ When used with \fB\-\-pipe\fR \fB\-N\fR is the number of records to read. This
 is somewhat slower than \fB\-\-block\fR.
 .Sp
 See also: UNIT PREFIX \fB\-\-pipe\fR \fB\-\-block\fR \fB\-m\fR \fB\-X\fR \fB\-\-max\-args\fR
-.IP "\fB\-\-nonall\fR (beta testing)" 4
-.IX Item "--nonall (beta testing)"
+.IP \fB\-\-nonall\fR 4
+.IX Item "--nonall"
 \&\fB\-\-onall\fR with no arguments.
 .Sp
 Run the command on all computers given with \fB\-\-sshlogin\fR but take no
@@ -2152,8 +2152,8 @@ This is useful for running the same command (e.g. uptime) on a list of
 servers.
 .Sp
 See also: \fB\-\-onall\fR \fB\-\-sshlogin\fR
-.IP "\fB\-\-onall\fR (beta testing)" 4
-.IX Item "--onall (beta testing)"
+.IP \fB\-\-onall\fR 4
+.IX Item "--onall"
 Run all the jobs on all computers given with \fB\-\-sshlogin\fR.
 .Sp
 GNU \fBparallel\fR will log into \fB\-\-jobs\fR number of computers in
@@ -2236,8 +2236,8 @@ section: SPREADING BLOCKS OF DATA
 .Sp
 See also: \fB\-\-block\fR \fB\-\-block\-timeout\fR \fB\-\-recstart\fR \fB\-\-recend\fR
 \&\fB\-\-fifo\fR \fB\-\-cat\fR \fB\-\-pipe\-part\fR \fB\-N\fR \fB\-L\fR \fB\-\-round\-robin\fR
-.IP "\fB\-\-pipe\-part\fR (beta testing)" 4
-.IX Item "--pipe-part (beta testing)"
+.IP \fB\-\-pipe\-part\fR 4
+.IX Item "--pipe-part"
 Pipe parts of a physical file.
 .Sp
 \&\fB\-\-pipe\-part\fR works similar to \fB\-\-pipe\fR, but is much faster. 5 GB/s
@@ -2285,8 +2285,8 @@ Example wrapper script running as root:
 .Ve
 .Sp
 See also: \fB\-\-profile\fR
-.IP "\fB\-\-plus\fR (alpha testing)" 4
-.IX Item "--plus (alpha testing)"
+.IP \fB\-\-plus\fR 4
+.IX Item "--plus"
 Add more replacement strings.
 .Sp
 Activate additional replacement strings: {+/} {+.} {+..} {+...} {..}
@@ -2905,11 +2905,11 @@ For details on transferring see \fB\-\-transferfile\fR.
 .Sp
 See also: \fB\-\-transfer\fR \fB\-\-transferfile\fR \fB\-\-sshlogin\fR \fB\-\-cleanup\fR
 \&\fB\-\-workdir\fR
-.IP "\fB\-\-round\-robin\fR (beta testing)" 4
-.IX Item "--round-robin (beta testing)"
+.IP \fB\-\-round\-robin\fR 4
+.IX Item "--round-robin"
 .PD 0
-.IP "\fB\-\-round\fR (beta testing)" 4
-.IX Item "--round (beta testing)"
+.IP \fB\-\-round\fR 4
+.IX Item "--round"
 .PD
 Distribute chunks of standard input in a round robin fashion.
 .Sp
@@ -3379,8 +3379,8 @@ If \fB\-\-sqlworker\fR runs on the local machine, the hostname in the SQL
 table will not be ':' but instead the hostname of the machine.
 .Sp
 See also: \fB\-\-sql\-master\fR \fB\-\-sql\-and\-worker\fR
-.IP "\fB\-\-ssh\fR \fIsshcommand\fR (beta testing)" 4
-.IX Item "--ssh sshcommand (beta testing)"
+.IP "\fB\-\-ssh\fR \fIsshcommand\fR" 4
+.IX Item "--ssh sshcommand"
 GNU \fBparallel\fR defaults to using \fBssh\fR for remote access. This can
 be overridden with \fB\-\-ssh\fR. It can also be set on a per server
 basis with \fB\-\-sshlogin\fR.
@@ -3395,14 +3395,14 @@ GNU \fBparallel\fR will not start another ssh for the next \fIduration\fR.
 \&\fIduration\fR is in seconds, but can be postfixed with s, m, h, or d.
 .Sp
 See also: TIME POSTFIXES \fB\-\-sshlogin\fR \fB\-\-delay\fR
-.IP "\fB\-\-sshlogin\fR \fI[@hostgroups/][ncpus/][[user][:[password]]@]host[:port][,...]\fR (beta testing)" 4
-.IX Item "--sshlogin [@hostgroups/][ncpus/][[user][:[password]]@]host[:port][,...] (beta testing)"
+.IP "\fB\-\-sshlogin\fR \fI[@hostgroups/][ncpus/][[user][:[password]]@]host[:port][,...]\fR" 4
+.IX Item "--sshlogin [@hostgroups/][ncpus/][[user][:[password]]@]host[:port][,...]"
 .PD 0
 .ie n .IP "\fB\-\-sshlogin\fR \fR\fI@hostgroup\fR\fI\fR/" 4
 .el .IP "\fB\-\-sshlogin\fR \fR\f(CI@hostgroup\fR\fI\fR/" 4
 .IX Item "--sshlogin @hostgroup/"
-.IP "\fB\-S\fR \fI[@hostgroups/][ncpus/][ssh command][[user][:[password]]@]host[:port][,...]\fR (beta testing)" 4
-.IX Item "-S [@hostgroups/][ncpus/][ssh command][[user][:[password]]@]host[:port][,...] (beta testing)"
+.IP "\fB\-S\fR \fI[@hostgroups/][ncpus/][ssh command][[user][:[password]]@]host[:port][,...]\fR" 4
+.IX Item "-S [@hostgroups/][ncpus/][ssh command][[user][:[password]]@]host[:port][,...]"
 .ie n .IP "\fB\-S\fR \fR\fI@hostgroup\fR\fI\fR/" 4
 .el .IP "\fB\-S\fR \fR\f(CI@hostgroup\fR\fI\fR/" 4
 .IX Item "-S @hostgroup/"
@@ -3687,8 +3687,8 @@ can contain replacement strings such as \fB{}\fR.
 \&\fB\-\-tagstring\fR is ignored when using \fB\-u\fR, \fB\-\-onall\fR, and \fB\-\-nonall\fR.
 .Sp
 See also: \fB\-\-tag\fR \fB\-\-ctagstring\fR
-.IP "\fB\-\-tee\fR (beta testing)" 4
-.IX Item "--tee (beta testing)"
+.IP \fB\-\-tee\fR 4
+.IX Item "--tee"
 Pipe all data to all jobs.
 .Sp
 Used with \fB\-\-pipe\fR/\fB\-\-pipe\-part\fR and \fB:::\fR.
@@ -3754,14 +3754,14 @@ GNU \fBparallel\fR normally buffers output into temporary files in
 files. Setting \fB\-\-tmpdir\fR is equivalent to setting \f(CW$TMPDIR\fR.
 .Sp
 See also: \fB\-\-compress\fR \fR\f(CB$TMPDIR\fR\fB\fR \fB\fR\f(CB$PARALLEL_REMOTE_TMPDIR\fR\fB\fR
-.IP "\fB\-\-tmux\fR (alpha testing)" 4
-.IX Item "--tmux (alpha testing)"
+.IP "\fB\-\-tmux\fR (beta testing)" 4
+.IX Item "--tmux (beta testing)"
 Use \fBtmux\fR for output. Start a \fBtmux\fR session and run each job in a
 window in that session. No other output will be produced.
 .Sp
 See also: \fB\-\-tmuxpane\fR
-.IP "\fB\-\-tmuxpane\fR (alpha testing)" 4
-.IX Item "--tmuxpane (alpha testing)"
+.IP "\fB\-\-tmuxpane\fR (beta testing)" 4
+.IX Item "--tmuxpane (beta testing)"
 Use \fBtmux\fR for output but put output into panes in the first window.
 Useful if you want to monitor the progress of less than 100 concurrent
 jobs.

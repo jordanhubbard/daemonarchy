@@ -1,6 +1,7 @@
 // The MIT License (MIT)
 //
 // Copyright (c) 2016 Howard Hinnant
+// Copyright (c) 2026 fhgffy
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -463,6 +464,45 @@ test_H()
 }
 
 void
+test_HI()
+{
+    using namespace date;
+    using namespace std::chrono;
+    // The 24-hour field disambiguates the 12-hour field without %p.
+    for (int h = 0; h < 24; ++h)
+    {
+        for (int i = 1; i <= 12; ++i)
+        {
+            const bool consistent = i == (h % 12 == 0 ? 12 : h % 12);
+            for (bool reversed : {false, true})
+            {
+                std::ostringstream text;
+                text << (reversed ? i : h) << ' ' << (reversed ? h : i);
+                std::istringstream in{text.str()};
+                hours value{99};
+                in >> parse(reversed ? "%I %H" : "%H %I", value);
+                assert(in.fail() == !consistent);
+                assert(value == (consistent ? hours{h} : hours{99}));
+            }
+        }
+    }
+    {
+        std::istringstream in{"2026-10-03 13 01"};
+        sys_seconds value{};
+        in >> parse("%F %H %I", value);
+        assert(!in.fail());
+        assert(value == sys_days{2026_y/October/3} + hours{13});
+    }
+    {
+        std::wistringstream in{L"23 11"};
+        hours value{99};
+        from_stream(in, L"%H %I", value);
+        assert(!in.fail());
+        assert(value == hours{23});
+    }
+}
+
+void
 test_Ip()
 {
     using namespace date;
@@ -510,6 +550,32 @@ test_j()
         assert(!in.fail());
         assert(!in.bad());
         assert(tp == sys_days{2016_y/12/26});
+    }
+    {
+        std::istringstream in{"2016 366"};
+        sys_days tp;
+        in >> parse("%Y %j", tp);
+        assert(!in.fail());
+        assert(!in.bad());
+        assert(tp == sys_days{2016_y/12/31});
+    }
+    {
+        std::istringstream in{"2016 000"};
+        sys_days tp;
+        in >> parse("%Y %j", tp);
+        assert(in.fail());
+    }
+    {
+        std::istringstream in{"2015 366"};
+        sys_days tp;
+        in >> parse("%Y %j", tp);
+        assert(in.fail());
+    }
+    {
+        std::istringstream in{"2016 400"};
+        sys_days tp;
+        in >> parse("%Y %j", tp);
+        assert(in.fail());
     }
 }
 
@@ -688,6 +754,20 @@ test_p()
         // The test will fail because %I needs the %p option to shows if it is AM or PM
         assert(in.fail());
     }
+    {
+        std::istringstream in{"Sep 16, 2025 10:29:51 PM -0300"};
+        sys_time<seconds> tp;
+        in >> parse("%b %d, %Y %I:%M:%S %p %z", tp);
+        assert(!in.fail());
+        assert(tp == sys_days{2025_y/September/17} + hours{1} + minutes{29} + seconds{51});
+    }
+    {
+        std::istringstream in{"Sep 16, 2025 10:29:51 AM -0300"};
+        sys_time<seconds> tp;
+        in >> parse("%b %d, %Y %I:%M:%S %p %z", tp);
+        assert(!in.fail());
+        assert(tp == sys_days{2025_y/September/16} + hours{13} + minutes{29} + seconds{51});
+    }
 }
 
 void
@@ -790,6 +870,93 @@ test_GV()
 }
 
 void
+test_Y()
+{
+    using namespace date;
+    using namespace std::chrono;
+    {
+        std::istringstream in{"2026"};
+        year y;
+        in >> parse("%Y", y);
+        assert(!in.fail());
+        assert(!in.bad());
+        assert(y == 2026_y);
+    }
+    {
+        std::istringstream in{"32767"};
+        year y;
+        in >> parse("%Y", y);
+        assert(!in.fail());
+        assert(!in.bad());
+        assert(y == 3276_y);
+    }
+    {
+        std::istringstream in{"32767"};
+        year y;
+        in >> parse("%5Y", y);
+        assert(!in.fail());
+        assert(!in.bad());
+        assert(y == 32767_y);
+    }
+    {
+        std::istringstream in{"32768"};
+        year y{};
+        in >> parse("%5Y", y);
+        assert(in.fail());
+        assert(!in.bad());
+        assert(y == 0_y);
+    }
+    {
+        std::istringstream in{"32767"};
+        year y{};
+        in >> parse("%6Y", y);
+        assert(!in.fail());
+        assert(!in.bad());
+        assert(y == 32767_y);
+    }
+    {
+        std::istringstream in{"32767"};
+        year y{};
+        in >> parse("%10Y", y);
+        assert(!in.fail());
+        assert(!in.bad());
+        assert(y == 32767_y);
+    }
+    {
+        std::istringstream in{"32767"};
+        year y{};
+        in >> parse("%100Y", y);
+        assert( in.fail());
+        assert(!in.bad());
+        assert(y == 0_y);
+    }
+    {
+        std::istringstream in{"-32767"};
+        year y{};
+        in >> parse("%5Y", y);
+        assert(!in.fail());
+        assert(!in.bad());
+        assert(y == -3276_y);
+    }
+    {
+        std::istringstream in{"-32767"};
+        year y{};
+        in >> parse("%6Y", y);
+        assert(!in.fail());
+        assert(!in.bad());
+        assert(y == -32767_y);
+    }
+    {
+        std::istringstream in{"-32768"};
+        year y{};
+        in >> parse("%6Y", y);
+        assert( in.fail());
+        assert(!in.bad());
+        assert(y == 0_y);
+    }
+}
+
+void
 test_z()
 {
     using namespace date;
@@ -839,6 +1006,37 @@ test_z()
     }
     {
         std::istringstream in{"2016-12-26 15:53:22 --500"};
+        sys_seconds tp;
+        in >> parse("%F %T %Ez", tp);
+        assert(in.fail());
+    }
+    {
+        std::istringstream in{"2016-12-26 15:53:22 -0459"};
+        sys_seconds tp;
+        in >> parse("%F %T %z", tp);
+        assert(!in.fail());
+        assert(tp == sys_days{2016_y/12/26} + hours{20} + minutes{52} + seconds{22});
+    }
+    {
+        std::istringstream in{"2016-12-26 15:53:22 -0460"};
+        sys_seconds tp;
+        in >> parse("%F %T %z", tp);
+        assert(in.fail());
+    }
+    {
+        std::istringstream in{"2016-12-26 15:53:22 +0099"};
+        sys_seconds tp;
+        in >> parse("%F %T %z", tp);
+        assert(in.fail());
+    }
+    {
+        std::istringstream in{"2016-12-26 15:53:22 -4:60"};
+        sys_seconds tp;
+        in >> parse("%F %T %Ez", tp);
+        assert(in.fail());
+    }
+    {
+        std::istringstream in{"2016-12-26 15:53:22 +1:99"};
         sys_seconds tp;
         in >> parse("%F %T %Ez", tp);
         assert(in.fail());
@@ -935,6 +1133,12 @@ test_n()
         in >> parse("%n%D", d1);
         assert(in.fail());
     }
+    {
+        wistringstream in{wstring(1, static_cast<wchar_t>(0x10FFFF)) + L"05/04/17"};
+        year_month_day d1;
+        in >> parse(L"%n%D", d1);
+        assert(in.fail());
+    }
 }
 
 void
@@ -960,6 +1164,53 @@ test_t()
         in >> parse("%t%D", d1);
         assert(in.fail());
     }
+    {
+        wistringstream in{wstring(1, static_cast<wchar_t>(0x10FFFF)) + L"05/04/17"};
+        year_month_day d1;
+        in >> parse(L"%t%D", d1);
+        assert(in.fail());
+    }
+}
+
+void
+test_wide_non_ascii()
+{
+    using namespace std;
+    using namespace date;
+    using namespace std::chrono;
+    {
+        // U+0132 U+0130 U+0132 U+0136 are not digits
+        wistringstream in{L"\u0132\u0130\u0132\u0136-01-02"};
+        year_month_day d1;
+        in >> parse(L"%F", d1);
+        assert(in.fail());
+    }
+    {
+        wistringstream in{L"2017-05-04 10:00:\u0130\u0135"};
+        sys_seconds tp;
+        in >> parse(L"%F %T", tp);
+        assert(in.fail());
+    }
+    {
+        wistringstream in{L"2017-05-04 10:00:00 \u012B\u0130\u0135\u0133\u0130"};
+        sys_seconds tp;
+        in >> parse(L"%F %T %z", tp);
+        assert(in.fail());
+    }
+    {
+        // U+0150 U+014D: low bytes are 'P' and 'M'
+        wistringstream in{L"2017-05-04 01:00 \u0150\u014D"};
+        local_seconds tp;
+        in >> parse(L"%F %I:%M %p", tp);
+        assert(in.fail());
+    }
+    {
+        wistringstream in{L"2017-05-04 01:00 PM"};
+        local_seconds tp;
+        in >> parse(L"%F %I:%M %p", tp);
+        assert(!in.fail());
+        assert(tp == local_days{2017_y/may/4} + 13h);
+    }
 }
 
 int
@@ -973,6 +1224,7 @@ main()
     test_D();
     test_F();
     test_H();
+    test_HI();
     test_Ip();
     test_j();
     test_m();
@@ -987,6 +1239,7 @@ main()
     test_GV();
     test_x();
     test_X();
+    test_Y();
     test_z();
     test_Z();
     test_trailing_Z();
@@ -994,4 +1247,5 @@ main()
     test_space();
     test_n();
     test_t();
+    test_wide_non_ascii();
 }

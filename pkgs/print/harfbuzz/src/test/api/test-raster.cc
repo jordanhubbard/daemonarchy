@@ -442,12 +442,15 @@ test_background_premultiplied (void)
 
   for (unsigned y = 0; y < out_ext.height; y++)
   {
-    const uint32_t *row = (const uint32_t *) (buf + (size_t) y * out_ext.stride);
+    const uint8_t *row = buf + (size_t) y * out_ext.stride;
     for (unsigned x = 0; x < out_ext.width; x++)
-      /* 0x80800000: alpha=0x80, premultiplied red=0x80, in BGRA memory
-       * order. The old HB_COLOR()-based reconstruction produces
-       * 0x0000ff80 instead (wrong byte layout, not premultiplied). */
-      g_assert_cmphex (row[x], ==, 0x80800000);
+    {
+      const uint8_t *pixel = row + x * 4;
+      g_assert_cmphex (pixel[0], ==, 0x00);
+      g_assert_cmphex (pixel[1], ==, 0x00);
+      g_assert_cmphex (pixel[2], ==, 0x80);
+      g_assert_cmphex (pixel[3], ==, 0x80);
+    }
   }
 
   hb_raster_image_destroy (img);
@@ -502,6 +505,388 @@ test_background_stride (void)
   hb_raster_paint_destroy (paint);
 }
 
+static void
+test_paint_reset (void)
+{
+  hb_raster_paint_t *fresh = hb_raster_paint_create_or_fail ();
+  hb_raster_paint_t *paint = hb_raster_paint_create_or_fail ();
+  g_assert_nonnull (fresh);
+  g_assert_nonnull (paint);
+
+  hb_color_t background = HB_COLOR (0, 255, 0, 255);
+  hb_raster_paint_set_background (paint, background);
+  hb_raster_paint_set_palette (paint, 7);
+  hb_raster_paint_clear (paint);
+  g_assert_cmphex (hb_raster_paint_get_background (paint), ==, background);
+  g_assert_cmpuint (hb_raster_paint_get_palette (paint), ==, 7);
+
+  /* Populate the image cache with output using the old background. */
+  hb_raster_extents_t ext = {0, 0, 1, 1, 0};
+  hb_raster_paint_set_extents (paint, &ext);
+  hb_paint_funcs_t *funcs = hb_raster_paint_get_funcs (paint);
+  hb_paint_push_clip_rectangle (funcs, paint, 0.f, 0.f, 1.f, 1.f);
+  hb_paint_pop_clip (funcs, paint);
+  hb_raster_image_t *image = hb_raster_paint_render (paint);
+  g_assert_nonnull (image);
+  g_assert_cmpuint (hb_raster_image_get_buffer (image)[3], ==, 255);
+  hb_raster_paint_recycle_image (paint, image);
+
+  hb_raster_paint_reset (paint);
+  g_assert_cmphex (hb_raster_paint_get_background (paint), ==,
+		   hb_raster_paint_get_background (fresh));
+  g_assert_cmpuint (hb_raster_paint_get_palette (paint), ==,
+		    hb_raster_paint_get_palette (fresh));
+
+  hb_raster_paint_set_extents (paint, &ext);
+  hb_paint_push_clip_rectangle (funcs, paint, 0.f, 0.f, 1.f, 1.f);
+  hb_paint_pop_clip (funcs, paint);
+  image = hb_raster_paint_render (paint);
+  g_assert_nonnull (image);
+  g_assert_cmpuint (hb_raster_image_get_buffer (image)[3], ==, 0);
+  hb_raster_image_destroy (image);
+  hb_raster_paint_destroy (paint);
+  hb_raster_paint_destroy (fresh);
+}
+
+/* Changing extents while a paint is in progress must not shrink group
+ * surfaces below the root surface and initial clip they composite onto. */
+static void
+test_paint_recycle_null (void)
+{
+  hb_raster_paint_t *paint = hb_raster_paint_create_or_fail ();
+  g_assert_nonnull (paint);
+
+  /* A render that fails gives no image.  Recycling that does nothing,
+   * and leaves nothing for the next render to trip over. */
+  hb_raster_image_t *image = hb_raster_paint_render (paint);
+  g_assert_null (image);
+  hb_raster_paint_recycle_image (paint, image);
+
+  hb_raster_extents_t ext = {0, 0, 1, 1, 0};
+  hb_raster_paint_set_extents (paint, &ext);
+  image = hb_raster_paint_render (paint);
+  g_assert_nonnull (image);
+  hb_raster_image_destroy (image);
+
+  hb_raster_paint_destroy (paint);
+}
+
+static void
+test_set_extents_while_painting (void)
+{
+  hb_raster_paint_t *paint = hb_raster_paint_create_or_fail ();
+  g_assert_nonnull (paint);
+  hb_paint_funcs_t *funcs = hb_raster_paint_get_funcs (paint);
+
+  hb_raster_extents_t big = {0, 0, 64, 64, 0};
+  hb_raster_extents_t small = {0, 0, 4, 4, 0};
+  hb_raster_paint_set_extents (paint, &big);
+  hb_paint_color (funcs, paint, true, HB_COLOR (255, 0, 0, 255));
+
+  hb_raster_paint_set_extents (paint, &small);
+  hb_paint_push_group (funcs, paint);
+  hb_paint_color (funcs, paint, true, HB_COLOR (0, 0, 255, 255));
+  hb_paint_pop_group (funcs, paint, HB_PAINT_COMPOSITE_MODE_SRC_OVER);
+
+  hb_raster_image_t *img = hb_raster_paint_render (paint);
+  g_assert_nonnull (img);
+
+  hb_raster_extents_t out_ext;
+  hb_raster_image_get_extents (img, &out_ext);
+  g_assert_cmpuint (out_ext.width, ==, big.width);
+  g_assert_cmpuint (out_ext.height, ==, big.height);
+
+  const uint8_t *buf = hb_raster_image_get_buffer (img);
+  for (unsigned y = 0; y < out_ext.height; y++)
+  {
+    const uint8_t *row = buf + (size_t) y * out_ext.stride;
+    for (unsigned x = 0; x < out_ext.width; x++)
+    {
+      const uint8_t *pixel = row + x * 4;
+      g_assert_cmphex (pixel[0], ==, 0x00); /* blue */
+      g_assert_cmphex (pixel[1], ==, 0x00); /* green */
+      g_assert_cmphex (pixel[2], ==, 0xff); /* red */
+      g_assert_cmphex (pixel[3], ==, 0xff); /* alpha */
+    }
+  }
+
+  hb_raster_image_destroy (img);
+  /* The changed extents are cleared, not deferred to another render. */
+  g_assert_false (hb_raster_paint_get_extents (paint, nullptr));
+  g_assert_null (hb_raster_paint_render (paint));
+  hb_raster_paint_set_extents (paint, &small);
+  hb_paint_color (funcs, paint, true, HB_COLOR (0, 0, 255, 255));
+  img = hb_raster_paint_render (paint);
+  g_assert_nonnull (img);
+  hb_raster_image_get_extents (img, &out_ext);
+  g_assert_cmpuint (out_ext.width, ==, small.width);
+  g_assert_cmpuint (out_ext.height, ==, small.height);
+  hb_raster_image_destroy (img);
+  hb_raster_paint_destroy (paint);
+}
+
+static void
+test_clip_rectangle_transformed (void)
+{
+  const struct {
+    float xx, yx, xy, yy, dx, dy;
+    unsigned center_x;
+  } transforms[] = {
+    {1.f, 0.f, 0.2f, 1.f, 0.f, 0.f, 38},
+    {1.f, 0.f, 0.2f, -1.f, 0.f, 64.f, 38},
+    {0.f, 1.f, -1.f, 0.f, 64.f, 0.f, 32},
+  };
+
+  /* Cover both winding orders and intersecting with a rectangle or mask. */
+  for (const auto &t : transforms)
+    for (unsigned depth = 1; depth <= 2; depth++)
+    {
+      hb_raster_paint_t *paint = hb_raster_paint_create_or_fail ();
+      g_assert_nonnull (paint);
+      hb_raster_extents_t ext = {0, 0, 64, 64, 0};
+      hb_raster_paint_set_extents (paint, &ext);
+
+      hb_paint_funcs_t *funcs = hb_raster_paint_get_funcs (paint);
+      hb_paint_push_transform (funcs, paint, t.xx, t.yx, t.xy, t.yy, t.dx, t.dy);
+      for (unsigned i = 0; i < depth; i++)
+        hb_paint_push_clip_rectangle (funcs, paint, 16.f, 16.f, 48.f, 48.f);
+      hb_paint_color (funcs, paint, true, HB_COLOR (0, 0, 0, 255));
+      for (unsigned i = 0; i < depth; i++)
+        hb_paint_pop_clip (funcs, paint);
+      hb_paint_pop_transform (funcs, paint);
+
+      hb_raster_image_t *image = hb_raster_paint_render (paint);
+      g_assert_nonnull (image);
+      hb_raster_extents_t out_ext;
+      hb_raster_image_get_extents (image, &out_ext);
+      const uint8_t *buffer = hb_raster_image_get_buffer (image);
+      /* The transformed center is opaque; the corner is outside the clip. */
+      g_assert_cmpuint (buffer[32 * out_ext.stride + t.center_x * 4 + 3], ==, 255);
+      g_assert_cmpuint (buffer[3], ==, 0);
+
+      hb_raster_image_destroy (image);
+      hb_raster_paint_destroy (paint);
+    }
+}
+
+/* Raw BGRA input and SRC_OVER must use the same byte order, including
+ * on rows that are not word-aligned. */
+static void
+test_image_bgra (void)
+{
+  hb_raster_paint_t *paint = hb_raster_paint_create_or_fail ();
+  hb_raster_extents_t ext = {0, 0, 2, 2, 9};
+  hb_raster_paint_set_extents (paint, &ext);
+  hb_raster_paint_set_background (paint, HB_COLOR (0, 0, 0, 255));
+  const char pixels[] = {16, 32, 48, (char) 128, 16, 32, 48, (char) 128,
+                         16, 32, 48, (char) 128, 16, 32, 48, (char) 128};
+  hb_blob_t *blob = hb_blob_create (pixels, sizeof (pixels),
+                                  HB_MEMORY_MODE_READONLY, nullptr, nullptr);
+  hb_glyph_extents_t gext = {0, 1, 2, -2};
+  hb_paint_funcs_t *funcs = hb_raster_paint_get_funcs (paint);
+  hb_paint_push_group (funcs, paint);
+  hb_paint_image (funcs, paint, blob, 2, 2,
+                  HB_PAINT_IMAGE_FORMAT_BGRA, 0.f, &gext);
+  hb_paint_pop_group (funcs, paint, HB_PAINT_COMPOSITE_MODE_SRC_OVER);
+  hb_raster_image_t *img = hb_raster_paint_render (paint);
+  g_assert_nonnull (img);
+  hb_raster_image_get_extents (img, &ext);
+  const uint8_t expected[] = {16, 32, 48, 255};
+  for (unsigned y = 0; y < ext.height; y++)
+    for (unsigned x = 0; x < ext.width; x++)
+      g_assert_cmpmem (hb_raster_image_get_buffer (img) + y * ext.stride + x * 4,
+                      4, expected, 4);
+  hb_raster_image_destroy (img);
+  hb_blob_destroy (blob);
+  hb_raster_paint_destroy (paint);
+}
+
+static void
+test_image_png_byte_order (void)
+{
+#ifndef HAVE_PNG
+  g_test_skip ("Built without PNG support.");
+#else
+  /* A 1x1 RGBA PNG: red=96, green=64, blue=32, alpha=128. */
+  static const uint8_t data[] = {
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
+    0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+    0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4, 0x89, 0x00, 0x00, 0x00,
+    0x0d, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0x48, 0x70, 0x50, 0x68,
+    0x00, 0x00, 0x03, 0x05, 0x01, 0x41, 0x9e, 0xec, 0x86, 0x30, 0x00, 0x00,
+    0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+  };
+  hb_blob_t *png = hb_blob_create ((const char *) data, sizeof (data),
+                                 HB_MEMORY_MODE_READONLY, nullptr, nullptr);
+  hb_raster_image_t *img = hb_raster_image_create_or_fail ();
+  g_assert_nonnull (img);
+  g_assert_true (hb_raster_image_deserialize_from_png_or_fail (img, png));
+  hb_blob_destroy (png);
+  const uint8_t expected[] = {16, 32, 48, 128};
+  g_assert_cmpmem (hb_raster_image_get_buffer (img), 4, expected, 4);
+
+  png = hb_raster_image_serialize_to_png_or_fail (img);
+  g_assert_nonnull (png);
+  g_assert_true (hb_raster_image_deserialize_from_png_or_fail (img, png));
+  g_assert_cmpmem (hb_raster_image_get_buffer (img), 4, expected, 4);
+  hb_blob_destroy (png);
+  hb_raster_image_destroy (img);
+#endif
+}
+
+/* Paint the middle of an opaque PNG image of the given width onto a 1x1
+ * surface; returns the resulting alpha, or -1 if built without PNG. */
+static int
+paint_png_image (unsigned width)
+{
+  hb_raster_paint_t *paint = hb_raster_paint_create_or_fail ();
+  g_assert_nonnull (paint);
+  hb_paint_funcs_t *funcs = hb_raster_paint_get_funcs (paint);
+
+  hb_raster_extents_t ext = {0, 0, width, 4, 0};
+  hb_raster_paint_set_extents (paint, &ext);
+  hb_paint_color (funcs, paint, false, HB_COLOR (0, 0, 0, 255));
+  hb_raster_image_t *img = hb_raster_paint_render (paint);
+  g_assert_nonnull (img);
+  hb_blob_t *png = hb_raster_image_serialize_to_png_or_fail (img);
+  hb_raster_image_destroy (img);
+  if (!png)
+  {
+    hb_raster_paint_destroy (paint);
+    return -1;
+  }
+
+  ext.width = ext.height = 1;
+  hb_raster_paint_set_extents (paint, &ext);
+  hb_glyph_extents_t gext = {-2, 2, 4, -4};
+  hb_paint_image (funcs, paint, png, width, 4,
+		  HB_PAINT_IMAGE_FORMAT_PNG, 0.f, &gext);
+  img = hb_raster_paint_render (paint);
+  g_assert_nonnull (img);
+  int alpha = hb_raster_image_get_buffer (img)[3];
+  hb_raster_image_destroy (img);
+
+  hb_blob_destroy (png);
+  hb_raster_paint_destroy (paint);
+  return alpha;
+}
+
+/* The size of an embedded PNG is font data and the whole image is decoded
+ * whatever the size of the surface; one past the cap for surfaces sized
+ * from font data is not decoded at all. */
+static void
+test_image_png_size (void)
+{
+  int alpha = paint_png_image (4096);
+  if (alpha == -1)
+  {
+    g_test_skip ("Built without PNG support.");
+    return;
+  }
+  g_assert_cmpint (alpha, ==, 255);
+  g_assert_cmpint (paint_png_image (4097), ==, 0);
+}
+
+/* The sweep costs edges times the rows they span, within the extents that
+ * are rendered: the fixed ones, or else those of the outline itself.  The
+ * latter holds for the masks of a paint session too, whatever its surface. */
+static void
+test_budget_sweep (void)
+{
+  hb_raster_extents_t extents = {0, 0, 1, 1, 0};
+
+  /* 20,000 edges of 4,096 rows each: over budget, so rendering fails. */
+  hb_raster_draw_t *rdr = hb_raster_draw_create_or_fail ();
+  for (unsigned i = 0; i < 10000; i++)
+    draw_rect (rdr, 0.f, 0.f, 1.f, 4096.f);
+  hb_raster_image_t *img = hb_raster_draw_render (rdr);
+  g_assert_null (img);
+
+  /* The same edges, clipped to one row. */
+  hb_raster_draw_set_extents (rdr, &extents);
+  for (unsigned i = 0; i < 10000; i++)
+    draw_rect (rdr, 0.f, 0.f, 1.f, 4096.f);
+  img = hb_raster_draw_render (rdr);
+  g_assert_nonnull (img);
+  g_assert_cmpint (pixel_at (img, 0, 0), ==, 255);
+  hb_raster_image_destroy (img);
+  hb_raster_draw_destroy (rdr);
+
+  hb_raster_paint_t *paint = hb_raster_paint_create_or_fail ();
+  hb_paint_funcs_t *funcs = hb_raster_paint_get_funcs (paint);
+  hb_raster_paint_set_extents (paint, &extents);
+  void *draw_data;
+  hb_paint_push_clip_path_start (funcs, paint, &draw_data);
+  g_assert_nonnull (draw_data);
+  for (unsigned i = 0; i < 10000; i++)
+    draw_rect ((hb_raster_draw_t *) draw_data, 0.f, 0.f, 1.f, 4096.f);
+  hb_paint_push_clip_path_end (funcs, paint);
+  hb_paint_color (funcs, paint, false, HB_COLOR (0, 0, 0, 255));
+  hb_paint_pop_clip (funcs, paint);
+  img = hb_raster_paint_render (paint);
+  g_assert_nonnull (img);
+  /* Paint masks crop the same edges to the visible one-pixel surface. */
+  g_assert_cmpuint (hb_raster_image_get_buffer (img)[3], ==, 255);
+  hb_raster_image_destroy (img);
+  hb_raster_paint_destroy (paint);
+}
+
+/* ── Test: a glyph of many clipped layers renders in full ──────────── */
+
+static hb_raster_image_t *
+paint_with_budget (hb_font_t *font, hb_codepoint_t glyph, int64_t budget)
+{
+  hb_raster_paint_t *paint = hb_raster_paint_create_or_fail ();
+  g_assert_nonnull (paint);
+  g_assert_true (hb_paint_set_budget (hb_raster_paint_get_funcs (paint), paint, budget));
+  hb_raster_paint_glyph (paint, font, glyph);
+  hb_raster_image_t *img = hb_raster_paint_render (paint);
+  hb_raster_paint_destroy (paint);
+  return img;
+}
+
+/* Bitcount Ink paints a glyph from hundreds of layers, each clipped to a
+ * small element of it.  A layer costs what it can show, not a pass over
+ * the surface, so even where the surface is large the glyph renders in
+ * full within the default budget: just as it does with none. */
+static void
+test_paint_clipped_layers (void)
+{
+  hb_face_t *face = hb_test_open_font_file ("fonts/BitcountInk.H.ttf");
+  hb_font_t *font = hb_font_create (face);
+  hb_font_set_scale (font, 1024, 1024);
+  hb_codepoint_t glyph;
+  g_assert_true (hb_font_get_nominal_glyph (font, 'H', &glyph));
+
+  hb_variation_t variations[] = {{HB_TAG ('E','L','X','P'), 0.f},
+				 {HB_TAG ('E','L','X','P'), 100.f}};
+  for (unsigned i = 0; i < G_N_ELEMENTS (variations); i++)
+  {
+    hb_font_set_variations (font, &variations[i], 1);
+
+    hb_raster_image_t *img = paint_with_budget (font, glyph, HB_BUDGET_DEFAULT);
+    hb_raster_image_t *full = paint_with_budget (font, glyph, HB_BUDGET_UNLIMITED);
+    g_assert_nonnull (img);
+    g_assert_nonnull (full);
+
+    hb_raster_extents_t ext, full_ext;
+    hb_raster_image_get_extents (img, &ext);
+    hb_raster_image_get_extents (full, &full_ext);
+    g_assert_cmpuint (ext.width, >, 400);
+    g_assert_cmpuint (ext.height, >, 400);
+    g_assert_cmpuint (ext.stride * ext.height, ==, full_ext.stride * full_ext.height);
+    g_assert_true (!memcmp (hb_raster_image_get_buffer (img),
+			    hb_raster_image_get_buffer (full),
+			    ext.stride * ext.height));
+
+    hb_raster_image_destroy (img);
+    hb_raster_image_destroy (full);
+  }
+
+  hb_font_destroy (font);
+  hb_face_destroy (face);
+}
+
 /* ── main ────────────────────────────────────────────────────────── */
 
 int
@@ -521,6 +906,15 @@ main (int argc, char **argv)
   hb_test_add (test_budget_colr_outline);
   hb_test_add (test_background_premultiplied);
   hb_test_add (test_background_stride);
+  hb_test_add (test_paint_reset);
+  hb_test_add (test_paint_recycle_null);
+  hb_test_add (test_set_extents_while_painting);
+  hb_test_add (test_clip_rectangle_transformed);
+  hb_test_add (test_image_bgra);
+  hb_test_add (test_image_png_byte_order);
+  hb_test_add (test_image_png_size);
+  hb_test_add (test_budget_sweep);
+  hb_test_add (test_paint_clipped_layers);
 
   return hb_test_run ();
 }

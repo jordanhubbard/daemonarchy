@@ -1,14 +1,14 @@
 {
  "kind": "tarball",
- "url": "https://codeload.github.com/KhronosGroup/Vulkan-Headers/tar.gz/v1.4.365",
- "sha256": "ed832b3292cce324ebba6522fd2d3004bf1b797fa49bfbcad0b302ff23d56abc",
- "strip_prefix": "Vulkan-Headers-1.4.365",
- "version": "1.4.365",
+ "url": "https://codeload.github.com/KhronosGroup/Vulkan-Headers/tar.gz/v1.4.369",
+ "sha256": "a63c6efc6f611e46aa83d65947398d548a718d3a32075e7b2238a930b3a42ced",
+ "strip_prefix": "Vulkan-Headers-1.4.369",
+ "version": "1.4.369",
  "license": "Apache-2.0 OR MIT",
  "origin": "graphics/vulkan-headers",
  "vendored": "src",
  "patch_strip": 0,
  "patches": [],
  "dropped_build_files": [],
- "result_digest": "aefe58d1f881aac31474eb50f754fd603deec256802b62fe0e88333e213d31e4"
+ "result_digest": "d861b4754dc05483c2208d9b04e460cdebcfe7a7d18c7e22f859763cd356c445"
 }

@@ -24,6 +24,8 @@
  */
 #include "shrpx_http.h"
 
+#include <limits>
+
 #include "shrpx_config.h"
 #include "shrpx_log.h"
 #include "http2.h"

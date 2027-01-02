@@ -72,14 +72,15 @@
 #   label                             |  rotular
 #   terminate                         |  encerrar
 #   exit code                         |  código de saída
+#   non-compliant                     |  fora da conformidade
 #
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: libgpg-error 1.56\n"
+"Project-Id-Version: libgpg-error 1.61\n"
 "Report-Msgid-Bugs-To: translations@gnupg.org\n"
-"POT-Creation-Date: 2026-05-07 10:24+0200\n"
-"PO-Revision-Date: 2025-10-28 22:04+0000\n"
+"POT-Creation-Date: 2026-11-30 14:03+0100\n"
+"PO-Revision-Date: 2026-07-09 12:10+0100\n"
 "Last-Translator: Daniel Cerqueira <dan.git@lispclub.com>\n"
 "Language-Team: Portuguese <dan.git@lispclub.com>\n"
 "Language: pt\n"
@@ -1045,16 +1046,12 @@ msgid "Bad octal character in S-expression"
 msgstr "Caractere octal inválido na S-expression"
 
 #: src/err-codes.h:242
-#, fuzzy
-#| msgid "Invalid public key algorithm"
 msgid "Non-compliant public key algorithm"
-msgstr "Algoritmo de chave pública inválido"
+msgstr "Algoritmo de chave pública fora da conformidade"
 
 #: src/err-codes.h:243
-#, fuzzy
-#| msgid "No cipher algorithm"
 msgid "Non-compliant cipher algorithm"
-msgstr "Sem algoritmo de cifra"
+msgstr "Algoritmo de cifra fora da conformidade"
 
 #: src/err-codes.h:244
 msgid "Unexpected packet"
@@ -1409,10 +1406,8 @@ msgid "Bad reset code"
 msgstr "Código de reset inválido"
 
 #: src/err-codes.h:332
-#, fuzzy
-#| msgid "Invalid digest algorithm"
 msgid "Non-compliant digest algorithm"
-msgstr "Algoritmo de digest inválido"
+msgstr "Algoritmo de digest fora da conformidade"
 
 #: src/err-codes.h:333
 msgid "System bug detected"
@@ -2089,7 +2084,7 @@ msgstr "Nota: ignorando a opção \"--%s\" devido à configuração global\n"
 msgid "Please report bugs to <https://bugs.gnupg.org>.\n"
 msgstr "Relate bugs para <https://bugs.gnupg.org>.\n"
 
-#: src/gpg-error.c:892
+#: src/gpg-error.c:908
 #, c-format
 msgid "warning: could not recognize %s\n"
 msgstr "aviso: não foi possível reconhecer %s\n"

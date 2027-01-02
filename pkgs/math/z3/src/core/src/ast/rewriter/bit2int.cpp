@@ -30,6 +30,7 @@ bit2int::bit2int(ast_manager & m) :
 }
 
 void bit2int::operator()(expr * n, expr_ref & result, proof_ref& p) {
+    p = nullptr;
     flush_cache();
     expr_reduce emap(*this);
     for_each_ast(emap, n);
@@ -90,8 +91,10 @@ bool bit2int::extract_bv(expr* n, unsigned& sz, bool& sign, expr_ref& bv) {
         return true;
     }
     else if (m_arith_util.is_numeral(n, k, is_int) && is_int) {
+        // sz is the width of abs(k) and the sign is returned separately,
+        // so the bits encode the magnitude: k itself would wrap modulo 2^sz.
         sz = get_numeral_bits(k);
-        bv = m_bv_util.mk_numeral(k, m_bv_util.mk_sort(sz));
+        bv = m_bv_util.mk_numeral(abs(k), m_bv_util.mk_sort(sz));
         sign = k.is_neg();
         return true;
     }
@@ -351,6 +354,11 @@ void bit2int::visit(app* n) {
     else if (m_arith_util.is_mod(n) &&
              is_bv_poly(e1, pos1, neg1) &&
              extract_bv(e2, sz2, sign2, e2bv) && !sign2) {
+        // Integer mod at zero is underspecified, unlike BV remainder.
+        if (!m_bv_util.is_numeral(e2bv, k, sz2) || k.is_zero()) {
+            cache_result(n, m.mk_app(f, num_args, args));
+            return;
+        }
         //
         // (pos1 - neg1) mod e2 = (pos1 + (e2 - (neg1 mod e2))) mod e2
         //

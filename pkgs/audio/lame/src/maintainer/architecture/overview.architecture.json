@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "LAME architecture",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "viewBox": [1340, 690],
+    "repository": { "url": "https://github.com/netchild/lame", "provider": "github", "link_mode": "local-only", "revision": "368ce82e8023038c677edf1aefeb060ffe20c05d" },
+    "views": [
+      { "id": "encode-path", "label": "Encoding one frame", "focus": ["api", "fill", "psy", "mdct", "quant", "bits"], "note": "PCM in through lame.h, through the model and the filterbank, quantized, packed into MP3 frames." },
+      { "id": "clients", "label": "Programs using the library", "focus": ["cli", "mp3x", "win", "api"], "note": "Every program in the tree reaches the encoder through the public API in lame.h." },
+      { "id": "decoding", "label": "Decoding via libmpg123", "focus": ["mpg123", "cli", "mp3x", "bits"], "note": "MP3 input, the analyzer and the optional decode-on-the-fly ReplayGain all use libmpg123." },
+      { "id": "vector", "label": "Vector dispatch", "focus": ["quant", "simd"], "note": "One availability test and one runtime switch per CPU feature pick the kernels." }
+    ]
+  },
+  "components": [
+    { "id": "sndfile", "type": "external", "label": "libsndfile", "sublabel": "optional input", "pos": [40, 30], "size": [150, 60] },
+    { "id": "mpg123", "type": "external", "label": "libmpg123", "sublabel": "MP3 decoding", "pos": [260, 30], "size": [150, 60] },
+    { "id": "cli", "type": "frontend", "label": "lame", "sublabel": "CLI, mp3rtp", "pos": [40, 170], "size": [150, 64], "sources": [{ "path": "lame/frontend/lame_main.c" }, { "path": "lame/frontend/get_audio.c" }] },
+    { "id": "mp3x", "type": "frontend", "label": "mp3x", "sublabel": "GTK4 frame analyzer", "pos": [40, 310], "size": [150, 64], "sources": [{ "path": "lame/frontend/mp3x_ui.c" }] },
+    { "id": "win", "type": "frontend", "label": "Windows clients", "sublabel": "Blade DLL, ACM, DShow", "pos": [40, 450], "size": [150, 64], "sources": [{ "path": "lame/Dll/BladeMP3EncDLL.c" }, { "path": "lame/ACM/ACMStream.cpp" }, { "path": "lame/dshow/Encoder.cpp" }] },
+    { "id": "api", "type": "backend", "label": "lame.h", "sublabel": "public API, stable ABI","pos": [260, 310], "size": [150, 64], "tag": "libmp3lame.sym", "sources": [{ "path": "lame/include/lame.h" }, { "path": "lame/include/libmp3lame.sym" }] },
+    { "id": "fill", "type": "backend", "label": "fill_buffer", "sublabel": "resample, ReplayGain", "pos": [490, 310], "size": [150, 64], "sources": [{ "path": "lame/libmp3lame/lame.c", "line": 1884 }, { "path": "lame/libmp3lame/gain_analysis.c" }] },
+    { "id": "psy", "type": "backend", "label": "Psychoacoustic model", "sublabel": "FFT, masking", "pos": [710, 190], "size": [150, 64], "sources": [{ "path": "lame/libmp3lame/psymodel.c" }, { "path": "lame/libmp3lame/encoder.c", "line": 301 }] },
+    { "id": "mdct", "type": "backend", "label": "Filterbank + MDCT", "sublabel": "576 lines / granule", "pos": [710, 430], "size": [150, 64], "sources": [{ "path": "lame/libmp3lame/newmdct.c" }, { "path": "lame/libmp3lame/encoder.c", "line": 620 }] },
+    { "id": "quant", "type": "backend", "label": "Quantize + Huffman", "sublabel": "CBR / ABR / VBR loops", "pos": [930, 310], "size": [150, 64], "tag": "bit reservoir", "sources": [{ "path": "lame/libmp3lame/quantize.c" }, { "path": "lame/libmp3lame/takehiro.c" }, { "path": "lame/libmp3lame/reservoir.c" }] },
+    { "id": "simd", "type": "database", "label": "Vector kernels", "sublabel": "SSE2, AVX2, AVX-512, NEON", "pos": [930, 530], "size": [150, 64], "sources": [{ "path": "lame/libmp3lame/vector/xmm_quantize_lines.c" }, { "path": "lame/libmp3lame/takehiro.c", "line": 1508 }] },
+    { "id": "bits", "type": "backend", "label": "Bitstream", "sublabel": "frames, Xing/LAME tag", "pos": [1150, 310], "size": [150, 64], "sources": [{ "path": "lame/libmp3lame/bitstream.c" }, { "path": "lame/libmp3lame/VbrTag.c" }, { "path": "lame/libmp3lame/id3tag.c" }] }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "libmp3lame", "wraps": ["fill", "psy", "mdct", "quant", "simd", "bits"] }
+  ],
+  "connections": [
+    { "id": "cli-api", "from": "cli", "to": "api", "label": "PCM" },
+    { "id": "mp3x-api", "from": "mp3x", "to": "api", "variant": "emphasis" },
+    { "id": "win-api", "from": "win", "to": "api" },
+    { "id": "cli-sndfile", "from": "cli", "to": "sndfile", "label": "WAV/AIFF", "variant": "dashed" },
+    { "id": "cli-mpg123", "from": "cli", "to": "mpg123", "label": "MP3 input" },
+    { "id": "api-fill", "from": "api", "to": "fill", "label": "samples", "variant": "emphasis" },
+    { "id": "fill-psy", "from": "fill", "to": "psy" },
+    { "id": "fill-mdct", "from": "fill", "to": "mdct" },
+    { "id": "psy-quant", "from": "psy", "to": "quant", "label": "masking" },
+    { "id": "mdct-quant", "from": "mdct", "to": "quant", "label": "spectrum" },
+    { "id": "quant-simd", "from": "quant", "to": "simd", "label": "dispatch", "variant": "dashed", "labelAt": [1005, 452] },
+    { "id": "quant-bits", "from": "quant", "to": "bits", "variant": "emphasis" },
+    { "id": "bits-mpg123", "from": "bits", "to": "mpg123", "label": "decode on the fly", "variant": "dashed" },
+    { "id": "bits-api", "from": "bits", "to": "api", "label": "MP3 frames", "fromSide": "bottom", "toSide": "bottom", "via": [[1225, 640], [335, 640]] }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Programs", "items": ["lame: WAV, AIFF, raw and MP3 input", "mp3x: GTK4 view of each frame", "Blade DLL, ACM codec, DirectShow filter"] },
+    { "dot": "emerald", "title": "One frame", "items": ["Model and MDCT see the same samples", "Quantizer meets the masking threshold", "Reservoir shares bits between frames"] },
+    { "dot": "amber", "title": "Stays fixed", "items": ["ABI of libmp3lame"] }
+  ]
+}

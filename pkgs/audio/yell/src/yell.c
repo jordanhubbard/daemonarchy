@@ -1,3 +1,10 @@
+/*
+ * SPDX-License-Identifier: BSD-2-Clause
+ *
+ * Copyright (c) 2002-2026, Emanuel Haupt
+ * See the LICENSE file for the full license text.
+ */
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -19,7 +26,7 @@ void play(char *playstring)
         }
 }
 
-int main()
+int main(void)
 {
 	play(PLAYTUNE);
 	

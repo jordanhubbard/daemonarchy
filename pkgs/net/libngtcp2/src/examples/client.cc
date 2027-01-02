@@ -31,6 +31,7 @@
 #include <memory>
 #include <fstream>
 #include <iomanip>
+#include <utility>
 
 #include <unistd.h>
 #include <getopt.h>
@@ -1690,14 +1691,13 @@ Client::on_stream_close(int64_t stream_id,
     }
   }
 
-  auto it = streams_.find(stream_id);
-  if (it != std::ranges::end(streams_)) {
-    ++nstreams_closed_;
-
-    streams_.erase(it);
-  }
-
   return {};
+}
+
+void Client::remove_stream(int64_t stream_id) {
+  if (streams_.erase(stream_id)) {
+    ++nstreams_closed_;
+  }
 }
 
 std::expected<void, Error> Client::on_stream_reset(int64_t stream_id) {
@@ -1721,7 +1721,8 @@ std::expected<void, Error> Client::make_stream_early() {
 void Client::on_extend_max_streams() {
   int64_t stream_id;
 
-  if ((config.delay_stream && !handshake_confirmed_) ||
+  if (config.requests.empty() ||
+      (config.delay_stream && !handshake_confirmed_) ||
       ev_is_active(&delay_stream_timer_)) {
     return;
   }
@@ -2807,6 +2808,10 @@ int main(int argc, char **argv) {
       exit(EXIT_FAILURE);
     }
     config.fd = fd;
+    if (!std::in_range<size_t>(st.st_size)) {
+      std::println(stderr, "data: File size is too large");
+      exit(EXIT_FAILURE);
+    }
     config.datalen = static_cast<size_t>(st.st_size);
     if (config.datalen) {
       auto addr = mmap(nullptr, config.datalen, PROT_READ, MAP_SHARED, fd, 0);

@@ -5,6 +5,7 @@
 #include "simdjson/generic/ondemand/base.h"
 #include "simdjson/generic/implementation_simdjson_result_base.h"
 #include "simdjson/generic/ondemand/value_iterator.h"
+#include "simdjson/jsonpathutil.h"
 #include "simdjson/generic/ondemand/deserialize.h"
 #include <vector>
 #endif // SIMDJSON_CONDITIONAL_INCLUDE
@@ -25,8 +26,13 @@ public:
    * Create a new invalid value.
    *
    * Exists so you can declare a variable and later assign to it before use.
+   *
+   * It is user-provided (not = default) on purpose: value-initialization (std::pair, T{})
+   * then skips zeroing the whole object, which led GCC 15 and 16 to keep
+   * simdjson_result<field> on the stack when iterating over objects, causing
+   * store-forwarding stalls (up to 2x slower).
    */
-  simdjson_inline value() noexcept = default;
+  simdjson_inline value() noexcept {}
 
   /**
    * Get this value as the given type.
@@ -352,6 +358,9 @@ public:
    *
    * Performance: This method may be slower than get_string() or get_string(bool) because it may need to allocate memory.
    * We recommend you avoid allocating an std::string unless you need to.
+   *
+   * This method is noexcept: if assigning to the receiver throws (e.g., std::bad_alloc),
+   * the program ends with std::terminate.
    *
    * @returns INCORRECT_TYPE if the JSON value is not a string. Otherwise, we return SUCCESS.
    */
@@ -731,6 +740,23 @@ public:
   simdjson_inline std::string_view raw_json_token() noexcept;
 
   /**
+   * Calls the visitor for this value and everything in it, as document::visit() does for a
+   * whole document, for example after navigating to a field:
+   *
+   *   auto error = doc["payload"].visit(visitor);
+   *
+   * The value must not have been read. The walk does not move the iterator: to go on, read the
+   * value or the next field or element as usual. A string with escapes is valid until you read
+   * the document further or visit again. The maximal depth counts from the root of the document.
+   * A value at the root also fails if anything follows it.
+   *
+   * @returns SUCCESS, OUT_OF_ORDER_ITERATION if the value has been read, the first error found
+   *          in the value, or the first error the visitor returns.
+   */
+  template <typename V>
+  simdjson_warn_unused simdjson_inline error_code visit(V &visitor);
+
+  /**
    * Get a string_view pointing at this value in the JSON document.
    * If this element is an array or an object, it consumes the array or the object
    * and returns a string_view instance corresponding to the
@@ -858,11 +884,19 @@ protected:
    */
   simdjson_inline simdjson_result<object> start_or_resume_object() noexcept;
 
+  /**
+   * The recursive step of for_each_at_path_with_wildcard: matches
+   * path[index] at this level and what follows below it.
+   */
+  template <typename Func>
+  inline error_code for_each_at_path_segments(const std::vector<simdjson::internal::json_path_segment> &path, size_t index, Func &callback) noexcept;
+
   // simdjson_inline void log_value(const char *type) const noexcept;
   // simdjson_inline void log_error(const char *message) const noexcept;
 
   value_iterator iter{};
 
+  friend class array;
   friend class document;
   friend class array_iterator;
   friend class field;
@@ -883,7 +917,7 @@ struct simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::value> : public SIMDJS
 public:
   simdjson_inline simdjson_result(SIMDJSON_IMPLEMENTATION::ondemand::value &&value) noexcept; ///< @private
   simdjson_inline simdjson_result(error_code error) noexcept; ///< @private
-  simdjson_inline simdjson_result() noexcept = default;
+  simdjson_inline simdjson_result() noexcept {}
 
   simdjson_inline simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::array> get_array() noexcept;
   simdjson_inline simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::object> get_object() noexcept;
@@ -1039,6 +1073,8 @@ public:
   /** @copydoc simdjson_inline std::string_view value::raw_json_token() const noexcept */
   simdjson_inline simdjson_result<std::string_view> raw_json_token() noexcept;
   simdjson_inline simdjson_result<std::string_view> raw_json() noexcept;
+  template <typename V>
+  simdjson_warn_unused simdjson_inline error_code visit(V &visitor);
 
   /** @copydoc simdjson_inline simdjson_result<const char *> current_location() noexcept */
   simdjson_inline simdjson_result<const char *> current_location() noexcept;

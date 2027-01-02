@@ -281,13 +281,13 @@ typedef struct ngtcp2_ping {
 
 typedef struct ngtcp2_data_blocked {
   uint64_t type;
-  uint64_t offset;
+  uint64_t max_data;
 } ngtcp2_data_blocked;
 
 typedef struct ngtcp2_stream_data_blocked {
   uint64_t type;
   int64_t stream_id;
-  uint64_t offset;
+  uint64_t max_stream_data;
 } ngtcp2_stream_data_blocked;
 
 typedef struct ngtcp2_streams_blocked {
@@ -321,6 +321,7 @@ typedef struct ngtcp2_path_response {
 
 typedef struct ngtcp2_new_token {
   uint64_t type;
+  uint64_t seq;
   uint8_t *token;
   size_t tokenlen;
 } ngtcp2_new_token;

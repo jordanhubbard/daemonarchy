@@ -1,19 +1,18 @@
 {
  "kind": "tarball",
- "url": "https://download.qt.io/official_releases/qt/6.11/6.11.3/submodules/qttools-everywhere-src-6.11.3.tar.xz",
- "sha256": "524ca79ee653fa36d4644ce66a5c0825930ee2550ff1d0987e703a66fd6c61ec",
- "strip_prefix": "qttools-everywhere-src-6.11.3",
- "version": "6.11.3",
+ "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qttools-everywhere-src-6.12.1.tar.xz",
+ "sha256": "0d3d1a7eba32d1477f36211fb527c2c75f60cb10f3ddc41fdb804fd94147b640",
+ "strip_prefix": "qttools-everywhere-src-6.12.1",
+ "version": "6.12.1",
  "license": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
  "origin": "devel/qt6-tools (daemonarchy-ports eaf559d3b573a0936f66a261b264234de4fb0b22)",
  "patch_strip": 0,
  "tar_extract": true,
  "patches": [
-  "patches/patch-QTBUG-144620",
   "patches/patch-configure.cmake",
   "patches/patch-src_qdoc_cmake_QDocConfiguration.cmake"
  ],
- "result_digest": "4236cef500b6a7932be2a79d69b93c9d39a40572ebddfb7d3d797cfa0a8d3036",
+ "result_digest": "1527ffd5ec27f8b1f591de917ff63c94cc37e88eeca4a91d2e4f2bcfff22530e",
  "delete": [
   "tests/auto/linguist/lupdate/testdata/good/parseqrc/caf\u00e9.js"
  ]

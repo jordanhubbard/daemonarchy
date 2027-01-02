@@ -1,4 +1,4 @@
-# hyprgraphics 0.5.1 (cmake): image decoding for Hyprland (libheif, libjxl, libpng, libwebp, libjpeg, librsvg via cairo). Replaces the port graphics/hyprgraphics.
+# hyprgraphics 0.9.0 (cmake): image decoding for Hyprland (libheif, libjxl, libpng, libwebp, libjpeg, librsvg via cairo). Replaces the port graphics/hyprgraphics.
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -34,6 +34,6 @@ rm -rf "$TMPDIR"
     pname = "hyprgraphics",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
-    version = "0.5.1",
+    version = "0.9.0",
     deps = ["//pkgs/devel/hyprutils", "//pkgs/graphics/libdrm", "//pkgs/graphics/libheif", "//pkgs/graphics/libjxl", "//pkgs/graphics/png", "//pkgs/graphics/webp", "//pkgs/graphics/jpeg-turbo", "//pkgs/graphics/cairo", "//pkgs/x11-toolkits/pango", "//pkgs/graphics/librsvg2", "//pkgs/x11/pixman", "//pkgs/graphics/mesa", "//pkgs/graphics/libglvnd", "//pkgs/multimedia/libde265", "//pkgs/multimedia/dav1d", "//pkgs/devel/highway", "//pkgs/archivers/brotli", "//pkgs/graphics/lcms2", "//pkgs/devel/glib20", "//pkgs/devel/pcre2", "//pkgs/devel/gettext-runtime", "//pkgs/devel/libffi", "//pkgs/print/freetype2", "//pkgs/print/harfbuzz", "//pkgs/x11-fonts/fontconfig", "//pkgs/converters/fribidi", "//pkgs/textproc/expat2", "//pkgs/textproc/libxml2"],
 )

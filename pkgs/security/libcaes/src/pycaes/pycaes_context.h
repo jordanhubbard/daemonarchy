@@ -1,7 +1,7 @@
 /*
  * Python object wrapper of libcaes_context_t
  *
- * Copyright (C) 2011-2025, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2011-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -43,13 +43,16 @@ struct pycaes_context
 	/* The libcaes context
 	 */
 	libcaes_context_t *context;
+
+#if defined( Py_GIL_DISABLED )
+	/* Mutex
+	 */
+	PyMutex mutex;
+#endif
 };
 
 extern PyMethodDef pycaes_context_object_methods[];
 extern PyTypeObject pycaes_context_type_object;
-
-PyObject *pycaes_context_new(
-           void );
 
 int pycaes_context_init(
      pycaes_context_t *pycaes_context );

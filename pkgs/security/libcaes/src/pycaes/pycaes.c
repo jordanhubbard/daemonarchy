@@ -1,7 +1,7 @@
 /*
  * Python bindings module for libcaes (pycaes)
  *
- * Copyright (C) 2011-2025, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2011-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -59,7 +59,14 @@ PyMethodDef pycaes_module_methods[] = {
 	  METH_VARARGS | METH_KEYWORDS,
 	  "crypt_ccm(context, mode, nonce, data) -> Bytes\n"
 	  "\n"
-	  "De- or encrypts a block of data using AES-CCM (Counter with CBC-MAC)." },
+	  "De- or encrypts a block of data using AES-CCM (Counter with CBC-MAC) ." },
+
+	{ "crypt_ccm_ctr_only",
+	  (PyCFunction) pycaes_crypt_ccm_ctr_only,
+	  METH_VARARGS | METH_KEYWORDS,
+	  "crypt_ccm_ctr_only(context, mode, nonce, data) -> Bytes\n"
+	  "\n"
+	  "De- or encrypts a block of data using only the Counter (CTR) mode of AES-CCM (Counter with CBC-MAC) ." },
 
 #ifdef TODO
 	{ "crypt_cfb",
@@ -189,9 +196,22 @@ PyMODINIT_FUNC initpycaes(
 		return;
 #endif
 	}
+#ifdef Py_GIL_DISABLED
+	if( PyUnstable_Module_SetGIL(
+	     module,
+	     Py_MOD_GIL_NOT_USED ) != 0 )
+	{
+		Py_DecRef(
+		 module );
+
+		return( NULL );
+	}
+#endif
+
 #if PY_VERSION_HEX < 0x03070000
 	PyEval_InitThreads();
 #endif
+
 	gil_state = PyGILState_Ensure();
 
 	/* Setup the context type object
@@ -262,6 +282,9 @@ PyMODINIT_FUNC initpycaes(
 on_error:
 	PyGILState_Release(
 	 gil_state );
+
+	Py_DecRef(
+	 module );
 
 #if PY_MAJOR_VERSION >= 3
 	return( NULL );

@@ -12,6 +12,14 @@ AX_GCC_MALLOC_CALL
 The macro will compile a test program to see whether the compiler does
 understand the per-function postfix pragma.
 
+@majorheading Bugs
+
+The test applies the malloc attribute to a function returning int, for
+which GCC only warns, and warnings are not rejected; even an unknown
+attribute passes. The check therefore only verifies that the compiler
+accepts __attribute__ syntax. On GCC and Clang the resulting definition
+is still correct. [Rating: minor]
+
 @majorheading Source Code
 
 Download the

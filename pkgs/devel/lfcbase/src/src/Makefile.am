@@ -13,6 +13,7 @@ liblfcbase_la_SOURCES = AESCrypt.cc AESCrypt.h \
 	CommandExecuter.cc CommandExecuter.h \
 	Crypt.cc Crypt.h \
 	Datetime.cc Datetime.h \
+	Decimal.cc Decimal.h \
 	Directory.cc Directory.h \
 	File.cc File.h \
 	GetLongOpt.cc GetLongOpt.h \
@@ -50,4 +51,4 @@ liblfcbase_la_SOURCES = AESCrypt.cc AESCrypt.h \
 bin_PROGRAMS = 
 
 library_includedir=$(includedir)/lfcbase
-library_include_HEADERS = AESCrypt.h Base64Coder.h BigDecimal.h BigInteger.h Bitmap.h Chain.h CommandExecuter.h Crypt.h Datetime.h Directory.h File.h GetLongOpt.h GetOpt.h Host.h Logger.h Matcher.h Screen.h Pager.h NanoTimer.h Net.h NetHandler.h OutStream.h Process.h Replacer.h Semaphore.h SharedMemory.h SigHandler.h Sleeper.h Thread.h ThreadLock.h Timer.h Tokenizer.h TextIndex.h AVLTreeT.h ListT.h SetT.h StackT.h TreeT.h GraphT.h HashT.h Exception.h
+library_include_HEADERS = AESCrypt.h Base64Coder.h BigDecimal.h BigInteger.h Bitmap.h Chain.h CommandExecuter.h Crypt.h Datetime.h Decimal.h Directory.h File.h GetLongOpt.h GetOpt.h Host.h Logger.h Matcher.h Screen.h Pager.h NanoTimer.h Net.h NetHandler.h OutStream.h Process.h Replacer.h Semaphore.h SharedMemory.h SigHandler.h Sleeper.h Thread.h ThreadLock.h Timer.h Tokenizer.h TextIndex.h AVLTreeT.h ListT.h SetT.h StackT.h TreeT.h GraphT.h HashT.h Exception.h

@@ -1,12 +1,14 @@
 {
- "url": "https://github.com/google/re2/releases/download/2025-11-05/re2-2025-11-05.tar.gz",
- "version": "20251105",
+ "url": "https://github.com/google/re2/releases/download/2026-12-08/re2-2026-12-08.tar.gz",
+ "version": "20261208",
  "license": "BSD-3-Clause",
  "origin": "devel/re2",
  "package": "//pkgs/devel/re2",
- "tarball_sha256": "87f6029d2f6de8aa023654240a03ada90e876ce9a4676e258dd01ea4c26ffd67",
- "imported_patches": [],
- "result_digest": "ddfab55ad85a144900a4753eb562ff4f461dc3e7d7ceefcfc72e2e97e1744755",
+ "tarball_sha256": "d1f900f69d85bf46f5c3245b447d19f1830cc0d965bc8a5554545489d5244e0e",
+ "imported_patches": [
+  "patches/patch-abseil"
+ ],
+ "result_digest": "a5bc87238ed45edb4b0e65957f5d61c79cf1c32572fc77ad91b6d39e67ea40bb",
  "dropped_build_files": [
   ".bazelrc",
   "BUILD.bazel",

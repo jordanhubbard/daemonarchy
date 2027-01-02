@@ -56,6 +56,12 @@ option --with-xquartz-gl[=path to xquartz root]. By default the
 configuration will check "/opt/X11", which is the default X11 install
 location on OSX.
 
+@majorheading Bugs
+
+The shell variable no_gl, which earlier versions documented as a result
+variable, is never initialised, so a value set before the macro runs is
+not reset. It should be initialised rather than renamed. [Rating: minor]
+
 @majorheading Source Code
 
 Download the

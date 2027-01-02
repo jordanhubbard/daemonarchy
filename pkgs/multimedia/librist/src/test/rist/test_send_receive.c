@@ -23,6 +23,8 @@ int use_seq = 0;
 int check_flow_attr = 0;
 int has_loss = 0;
 #define USE_SEQ_START 1000
+/* Packets the Windows sender may be behind schedule before it stops catching up. */
+#define SEND_MAX_BURST 20
 
 struct rist_logging_settings *logging_settings_sender = NULL;
 struct rist_logging_settings *logging_settings_receiver = NULL;
@@ -136,6 +138,12 @@ static PTHREAD_START_FUNC(send_data, arg) {
     char buffer[1316] = { 0 };
     struct rist_data_block data = { 0 };
     srand((unsigned int)time(NULL));
+#ifndef _WIN32
+    struct timespec start;
+    clock_gettime(CLOCK_MONOTONIC, &start);
+#else
+    ULONGLONG start_ms = GetTickCount64();
+#endif
     /* we just try to send some string at ~20mbs for ~8 seconds */
     while (send_counter < 16000) {
         if (atomic_load(&stop))
@@ -180,9 +188,26 @@ static PTHREAD_START_FUNC(send_data, arg) {
         }
         send_counter++;
 #ifdef _WIN32
-		Sleep(1);
+        /* Pace against elapsed time: Sleep(1) lasts a whole timer tick,
+         * about 15.6 ms by default. */
+        ULONGLONG elapsed_ms = GetTickCount64() - start_ms;
+        /* A stalled sender must not catch up in one burst. */
+        if (elapsed_ms > (ULONGLONG)send_counter + SEND_MAX_BURST) {
+            start_ms += elapsed_ms - (ULONGLONG)send_counter - SEND_MAX_BURST;
+            elapsed_ms = (ULONGLONG)send_counter + SEND_MAX_BURST;
+        }
+        if ((ULONGLONG)send_counter > elapsed_ms)
+            Sleep((DWORD)((ULONGLONG)send_counter - elapsed_ms));
 #else
-        usleep(500);
+        /* Pace against elapsed time: usleep() rounds up to the scheduler
+         * tick, which is 10 ms on OpenBSD. */
+        struct timespec now;
+        clock_gettime(CLOCK_MONOTONIC, &now);
+        int64_t elapsed_us = (int64_t)(now.tv_sec - start.tv_sec) * 1000000 +
+                             (now.tv_nsec - start.tv_nsec) / 1000;
+        int64_t ahead_us = (int64_t)send_counter * 500 - elapsed_us;
+        if (ahead_us > 0)
+            usleep((useconds_t)ahead_us);
 #endif
     }
 

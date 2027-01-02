@@ -33,7 +33,126 @@ simdjson_inline document document::start(json_iterator &&iter) noexcept {
 }
 
 inline void document::rewind() noexcept {
-  iter.rewind();
+  // A document that is no longer alive is left as it is (see is_alive()).
+  static_cast<void>(iter.rewind());
+}
+
+simdjson_warn_unused simdjson_inline error_code document::validate() noexcept {
+  SIMDJSON_TRY(iter.rewind());
+  const bool check_trailing = !iter.streaming();
+  const uint8_t first = *iter.peek();
+  error_code error;
+  switch (first) {
+    case '{': case '[':
+      error = iter.validate_container();
+      break;
+    case '"':
+      error = get_root_value_iterator().get_root_string(check_trailing, false).error();
+      break;
+    case 't': case 'f':
+      error = get_root_value_iterator().get_root_bool(check_trailing).error();
+      break;
+    case 'n': {
+      bool null_value;
+      error = get_root_value_iterator().is_root_null(check_trailing).get(null_value);
+      if (!error && !null_value) { error = N_ATOM_ERROR; }
+#if SIMDJSON_ENABLE_NAN_INF
+      if (error && !get_root_value_iterator().get_root_double(check_trailing).error()) { error = SUCCESS; }
+#endif
+      break;
+    }
+    default:
+      error = get_root_value_iterator().get_root_double(check_trailing).error();
+      break;
+  }
+  // The root getters report a scalar of the wrong kind as INCORRECT_TYPE.
+  if (error == INCORRECT_TYPE) {
+    switch (first) {
+      case 't': error = T_ATOM_ERROR; break;
+      case 'f': error = F_ATOM_ERROR; break;
+      case 'n': error = N_ATOM_ERROR; break;
+      case '-': case '0': case '1': case '2': case '3': case '4':
+      case '5': case '6': case '7': case '8': case '9':
+        error = NUMBER_ERROR; break;
+      default: error = TAPE_ERROR; break;
+    }
+  }
+  static_cast<void>(iter.rewind());
+  return error;
+}
+
+template <typename V>
+simdjson_warn_unused simdjson_inline error_code document::visit(V &visitor) {
+  SIMDJSON_TRY(iter.rewind());
+  const error_code error = visit_root(visitor);
+  // The strings of the walk stay in the buffer, but an iteration may start from its beginning.
+  static_cast<void>(iter.rewind());
+  return error;
+}
+
+template <typename V>
+simdjson_warn_unused simdjson_inline error_code document::visit_root(V &visitor) {
+  const bool check_trailing = !iter.streaming();
+  const uint8_t *const first = iter.peek();
+  const char *const raw = reinterpret_cast<const char *>(first);
+  error_code error;
+  switch (*first) {
+    case '{': case '[':
+      return iter.visit_container(visitor, iter.position(), 0);
+    case '"': {
+      raw_json_string text;
+      error = get_root_value_iterator().get_root_raw_json_string(check_trailing).get(text);
+      if (!error) { return iter.visit_string(first, false, visitor); }
+      break;
+    }
+    case 't': case 'f': {
+      bool value;
+      error = get_root_value_iterator().get_root_bool(check_trailing).get(value);
+      if (!error) { return visitor.on_bool(value); }
+      break;
+    }
+    case 'n': {
+      bool null_value;
+      error = get_root_value_iterator().is_root_null(check_trailing).get(null_value);
+      if (!error && null_value) { return visitor.on_null(); }
+#if SIMDJSON_ENABLE_NAN_INF
+      double value;
+      if (!get_root_value_iterator().get_root_double(check_trailing).get(value)) { return visitor.on_double(value, raw); }
+#endif
+      if (!error) { error = N_ATOM_ERROR; }
+      break;
+    }
+    case '-': case '0': case '1': case '2': case '3': case '4':
+    case '5': case '6': case '7': case '8': case '9': {
+      number value;
+      error = get_root_value_iterator().get_root_number(check_trailing).get(value);
+      if (!error) { return json_iterator::visit_number(value, raw, visitor); }
+      break;
+    }
+#if SIMDJSON_ENABLE_NAN_INF
+    case 'N': case 'i': case 'I': {
+      double value;
+      error = get_root_value_iterator().get_root_double(check_trailing).get(value);
+      if (!error) { return visitor.on_double(value, raw); }
+      return error == TRAILING_CONTENT ? error : TAPE_ERROR;
+    }
+#endif
+    default:
+      return TAPE_ERROR;
+  }
+  // The root getters report a scalar of the wrong kind as INCORRECT_TYPE.
+  if (error == INCORRECT_TYPE) {
+    switch (*first) {
+      case 't': error = T_ATOM_ERROR; break;
+      case 'f': error = F_ATOM_ERROR; break;
+      case 'n': error = N_ATOM_ERROR; break;
+      case '-': case '0': case '1': case '2': case '3': case '4':
+      case '5': case '6': case '7': case '8': case '9':
+        error = NUMBER_ERROR; break;
+      default: error = TAPE_ERROR; break;
+    }
+  }
+  return error;
 }
 
 inline std::string document::to_debug_string() noexcept {
@@ -49,7 +168,7 @@ inline int32_t document::current_depth() const noexcept {
 }
 
 inline bool document::at_end() const noexcept {
-  return iter.at_end();
+  return iter.is_alive() && iter.at_end();
 }
 
 
@@ -75,6 +194,7 @@ simdjson_inline simdjson_result<value> document::get_value() noexcept {
 
   // It is the convention throughout the code that  the macro `SIMDJSON_DEVELOPMENT_CHECKS` determines whether
   // we check for OUT_OF_ORDER_ITERATION. Proper on::demand code should never trigger this error.
+  if (!iter.is_alive()) { return iter.dead_error(); }
 #if SIMDJSON_DEVELOPMENT_CHECKS
   if (!iter.at_root()) { return OUT_OF_ORDER_ITERATION; }
 #endif
@@ -201,6 +321,7 @@ simdjson_inline simdjson_result<bool> document::get_bool() noexcept {
   return get_root_value_iterator().get_root_bool(true);
 }
 simdjson_inline simdjson_result<bool> document::is_null() noexcept {
+  if (!iter.is_alive()) { return iter.dead_error(); }
   return get_root_value_iterator().is_root_null(true);
 }
 
@@ -329,11 +450,18 @@ simdjson_inline simdjson_result<value> document::operator[](const char *key) & n
 }
 
 simdjson_warn_unused simdjson_inline error_code document::consume() noexcept {
+  if (!iter.is_alive()) { return iter.dead_error(); }
   bool scalar = false;
   auto error = is_scalar().get(scalar);
   if(error) { return error; }
   if(scalar) {
-    iter.return_current_and_advance();
+    // Step over the scalar and leave depth 0, as skip_child() does: otherwise a
+    // document_stream takes the next document as the rest of this one. At depth
+    // 0 the scalar has already been consumed (e.g., by get_int64()).
+    if(iter.depth() > 0) {
+      iter.return_current_and_advance();
+      iter.ascend_to(0);
+    }
     return SUCCESS;
   }
   error = iter.skip_child(0);
@@ -346,14 +474,41 @@ simdjson_inline simdjson_result<std::string_view> document::raw_json() noexcept 
   const uint8_t * starting_point{_iter.peek_start()};
   auto error = consume();
   if(error) { return error; }
-  // After 'consume()', we could be left pointing just beyond the document, but that
-  // is ok because we are not going to dereference the final pointer position, we just
-  // use it to compute the length in bytes.
-  const uint8_t * final_point{iter.unsafe_pointer()};
+  // After 'consume()', the iterator points at the token after the document. In a
+  // document_stream, that is the next document, past white space and separators, or
+  // the end of the input when a truncated document follows. We end on the last byte
+  // of this document instead.
+  const uint8_t * final_point;
+  if(*starting_point == '{' || *starting_point == '[') {
+    // The last token consumed is the closing brace or bracket.
+    final_point = iter.token.peek(-1) + 1;
+  } else {
+    // A scalar is a single token: a string ends at its closing quote, anything else
+    // at the first white space, structural character, quote, RS (0x1E) or NUL.
+    const uint8_t * next_token{iter.unsafe_pointer()};
+    final_point = starting_point + 1;
+    if(*starting_point == '"') {
+      while(final_point < next_token) {
+        uint8_t c = *final_point++;
+        if(c == '\\') {
+          final_point++;
+        } else if(c == '"') {
+          break;
+        }
+      }
+      if(final_point > next_token) { final_point = next_token; }
+    } else {
+      while(final_point < next_token && !jsoncharutils::is_structural_or_whitespace(*final_point)
+            && *final_point != '"' && *final_point != 0x1E && *final_point != 0) {
+        final_point++;
+      }
+    }
+  }
   return std::string_view(reinterpret_cast<const char*>(starting_point), size_t(final_point - starting_point));
 }
 
 simdjson_inline simdjson_result<json_type> document::type() noexcept {
+  if (!iter.is_alive()) { return iter.dead_error(); }
   return get_root_value_iterator().type();
 }
 
@@ -392,11 +547,21 @@ simdjson_inline simdjson_result<number> document::get_number() noexcept {
 
 simdjson_inline simdjson_result<std::string_view> document::raw_json_token() noexcept {
   auto _iter = get_root_value_iterator();
+#ifdef SIMDJSON_EXPERIMENTAL_ALLOW_INCOMPLETE_JSON
+  if (iter.allow_incomplete_json()) {
+    const uint32_t length = _iter.peek_root_length();
+    const size_t remaining_input_length = iter.remaining_input_length(_iter.peek_start());
+    return std::string_view(reinterpret_cast<const char*>(_iter.peek_start()),
+        remaining_input_length < length ? uint32_t(remaining_input_length) : length);
+  }
+#endif // SIMDJSON_EXPERIMENTAL_ALLOW_INCOMPLETE_JSON
   return std::string_view(reinterpret_cast<const char*>(_iter.peek_start()), _iter.peek_root_length());
 }
 
 simdjson_inline simdjson_result<value> document::at_pointer(std::string_view json_pointer) noexcept {
-  rewind(); // Rewind the document each time at_pointer is called
+  // Rewind the document each time at_pointer is called. After a fatal error,
+  // the document cannot be walked again: we report the error instead.
+  SIMDJSON_TRY(iter.rewind());
   if (json_pointer.empty()) {
     return this->get_value();
   }
@@ -414,8 +579,10 @@ simdjson_inline simdjson_result<value> document::at_pointer(std::string_view jso
 }
 
 simdjson_inline simdjson_result<value> document::at_path(std::string_view json_path) noexcept {
-  rewind(); // Rewind the document each time at_pointer is called
-  if (json_path.empty()) {
+  // Rewind the document each time at_path is called. After a fatal error,
+  // the document cannot be walked again: we report the error instead.
+  SIMDJSON_TRY(iter.rewind());
+  if (json_path.empty() || json_path == "$") {
       return this->get_value();
   }
   json_type t;
@@ -437,9 +604,17 @@ template <typename Func>
 template <typename Func>
 #endif
 simdjson_inline error_code document::for_each_at_path_with_wildcard(std::string_view json_path, Func&& callback) noexcept {
-  rewind(); // Rewind the document each time for_each_at_path_with_wildcard is called
+  // Rewind the document each time for_each_at_path_with_wildcard is called. After
+  // a fatal error, the document cannot be walked again: we report the error instead.
+  SIMDJSON_TRY(iter.rewind());
   if (json_path.empty()) {
       return INVALID_JSON_POINTER;
+  }
+  if (json_path == "$") {
+    value root;
+    SIMDJSON_TRY(get_value().get(root));
+    callback(root);
+    return SUCCESS;
   }
   json_type t;
   SIMDJSON_TRY(type().get(t));
@@ -457,44 +632,11 @@ simdjson_inline error_code document::for_each_at_path_with_wildcard(std::string_
 
 template<constevalutil::fixed_string... FieldNames, typename T>
   requires(std::is_class_v<T> && (sizeof...(FieldNames) > 0))
-simdjson_warn_unused simdjson_inline error_code document::extract_into(T& out) & noexcept {
-  // Helper to check if a field name matches any of the requested fields
-  auto should_extract = [](std::string_view field_name) constexpr -> bool {
-    return ((FieldNames.view() == field_name) || ...);
-  };
+simdjson_warn_unused simdjson_inline error_code document::extract_into(T& out) & {
+  static_assert(simdjson::detail::requested_json_keys_match_members<FieldNames...>(^^T, true),
+                "extract_into: a requested field name does not match exactly one member of T (after rename, alias and skip)");
 
-  // Iterate through all members of T using reflection
-  template for (constexpr auto mem : std::define_static_array(
-      std::meta::nonstatic_data_members_of(^^T, std::meta::access_context::unchecked()))) {
-
-    if constexpr (!std::meta::is_const(mem) && std::meta::is_public(mem)) {
-      constexpr std::string_view key = std::define_static_string(std::meta::identifier_of(mem));
-
-      // Only extract this field if it's in our list of requested fields
-      if constexpr (should_extract(key)) {
-        // Try to find and extract the field
-        if constexpr (concepts::optional_type<decltype(out.[:mem:])>) {
-          // For optional fields, it's ok if they're missing
-          auto field_result = find_field_unordered(key);
-          if (!field_result.error()) {
-            auto error = field_result.get(out.[:mem:]);
-            if (error && error != NO_SUCH_FIELD) {
-              return error;
-            }
-          } else if (field_result.error() != NO_SUCH_FIELD) {
-            return field_result.error();
-          } else {
-            out.[:mem:].reset();
-          }
-        } else {
-          // For required fields (in the requested list), fail if missing
-          SIMDJSON_TRY((*this)[key].get(out.[:mem:]));
-        }
-      }
-    }
-  };
-
-  return SUCCESS;
+  return key_selector_reflection_detail::extract_members<false, FieldNames...>(*this, out);
 }
 
 #endif // SIMDJSON_SUPPORTS_CONCEPTS && SIMDJSON_STATIC_REFLECTION
@@ -537,6 +679,16 @@ simdjson_inline error_code simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::do
   if (error()) { return error(); }
   first.rewind();
   return SUCCESS;
+}
+template <typename V>
+simdjson_warn_unused simdjson_inline error_code simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document>::visit(V &visitor) {
+  if (error()) { return error(); }
+  return first.visit(visitor);
+}
+
+simdjson_warn_unused simdjson_inline error_code simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document>::validate() noexcept {
+  if (error()) { return error(); }
+  return first.validate();
 }
 simdjson_inline simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::array_iterator> simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document>::begin() & noexcept {
   if (error()) { return error(); }
@@ -775,11 +927,6 @@ simdjson_inline simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::number> simdj
 
 
 #if SIMDJSON_EXCEPTIONS
-template <class T, typename std::enable_if<std::is_same<T, SIMDJSON_IMPLEMENTATION::ondemand::document>::value == false>::type>
-simdjson_inline simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document>::operator T() noexcept(false) {
-  if (error()) { throw simdjson_error(error()); }
-  return first;
-}
 simdjson_inline simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document>::operator SIMDJSON_IMPLEMENTATION::ondemand::array() & noexcept(false) {
   if (error()) { throw simdjson_error(error()); }
   return first;
@@ -840,6 +987,11 @@ simdjson_inline simdjson_result<std::string_view> simdjson_result<SIMDJSON_IMPLE
   return first.raw_json_token();
 }
 
+simdjson_inline simdjson_result<std::string_view> simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document>::raw_json() noexcept {
+  if (error()) { return error(); }
+  return first.raw_json();
+}
+
 simdjson_inline simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::value> simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document>::at_pointer(std::string_view json_pointer) noexcept {
   if (error()) { return error(); }
   return first.at_pointer(json_pointer);
@@ -864,7 +1016,7 @@ simdjson_inline error_code simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::do
 #if SIMDJSON_STATIC_REFLECTION
 template<constevalutil::fixed_string... FieldNames, typename T>
   requires(std::is_class_v<T> && (sizeof...(FieldNames) > 0))
-simdjson_warn_unused simdjson_inline error_code simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document>::extract_into(T& out) & noexcept {
+simdjson_warn_unused simdjson_inline error_code simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document>::extract_into(T& out) & {
   if (error()) { return error(); }
   return first.extract_into<FieldNames...>(out);
 }
@@ -880,6 +1032,7 @@ namespace ondemand {
 simdjson_inline document_reference::document_reference() noexcept : doc{nullptr} {}
 simdjson_inline document_reference::document_reference(document &d) noexcept : doc(&d) {}
 simdjson_inline void document_reference::rewind() noexcept { doc->rewind(); }
+simdjson_warn_unused simdjson_inline error_code document_reference::validate() noexcept { return doc->validate(); }
 simdjson_inline simdjson_result<array> document_reference::get_array() & noexcept { return doc->get_array(); }
 simdjson_inline simdjson_result<object> document_reference::get_object() & noexcept { return doc->get_object(); }
 /**
@@ -1012,7 +1165,7 @@ simdjson_inline document_reference::operator document&() const noexcept { return
 #if SIMDJSON_SUPPORTS_CONCEPTS && SIMDJSON_STATIC_REFLECTION
 template<constevalutil::fixed_string... FieldNames, typename T>
   requires(std::is_class_v<T> && (sizeof...(FieldNames) > 0))
-simdjson_warn_unused simdjson_inline error_code document_reference::extract_into(T& out) & noexcept {
+simdjson_warn_unused simdjson_inline error_code document_reference::extract_into(T& out) & {
   return doc->extract_into<FieldNames...>(out);
 }
 #endif // SIMDJSON_SUPPORTS_CONCEPTS && SIMDJSON_STATIC_REFLECTION
@@ -1043,6 +1196,10 @@ simdjson_inline error_code simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::do
   if (error()) { return error(); }
   first.rewind();
   return SUCCESS;
+}
+simdjson_warn_unused simdjson_inline error_code simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document_reference>::validate() noexcept {
+  if (error()) { return error(); }
+  return first.validate();
 }
 simdjson_inline simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::array_iterator> simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document_reference>::begin() & noexcept {
   if (error()) { return error(); }
@@ -1326,6 +1483,11 @@ simdjson_inline simdjson_result<std::string_view> simdjson_result<SIMDJSON_IMPLE
   return first.raw_json_token();
 }
 
+simdjson_inline simdjson_result<std::string_view> simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document_reference>::raw_json() noexcept {
+  if (error()) { return error(); }
+  return first.raw_json();
+}
+
 simdjson_inline simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::value> simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document_reference>::at_pointer(std::string_view json_pointer) noexcept {
   if (error()) { return error(); }
   return first.at_pointer(json_pointer);
@@ -1352,7 +1514,7 @@ simdjson_inline error_code simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::do
 #if SIMDJSON_STATIC_REFLECTION
 template<constevalutil::fixed_string... FieldNames, typename T>
   requires(std::is_class_v<T> && (sizeof...(FieldNames) > 0))
-simdjson_warn_unused simdjson_inline error_code simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document_reference>::extract_into(T& out) & noexcept {
+simdjson_warn_unused simdjson_inline error_code simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document_reference>::extract_into(T& out) & {
   if (error()) { return error(); }
   return first.extract_into<FieldNames...>(out);
 }

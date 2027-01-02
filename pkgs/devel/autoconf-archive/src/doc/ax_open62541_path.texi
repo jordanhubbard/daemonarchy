@@ -53,6 +53,14 @@ For --with-open62541-build, the dir is compulsory.
 
 [1]: <http://open62541.org/>
 
+@majorheading Bugs
+
+The option checks use test STRING == STRING, which is not portable shell
+syntax. Under dash, the default /bin/sh on Debian and Ubuntu, these
+tests fail, so --with-open62541=DIR never adds its -I and -L flags or
+OPEN62541_LDPATH, the default build directory is not derived, and
+--with-open62541-build is not validated. [Rating: major]
+
 @majorheading Source Code
 
 Download the

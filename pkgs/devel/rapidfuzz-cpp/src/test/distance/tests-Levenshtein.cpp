@@ -5,6 +5,8 @@
 #    include <catch2/matchers/catch_matchers_floating_point.hpp>
 #endif
 
+#include <deque>
+#include <random>
 #include <rapidfuzz/details/Range.hpp>
 #include <rapidfuzz/details/types.hpp>
 #include <rapidfuzz/distance/Levenshtein.hpp>
@@ -15,6 +17,7 @@
 #include <rapidfuzz/distance.hpp>
 
 #include "../common.hpp"
+#include "similar_strings.hpp"
 
 using Catch::Matchers::WithinAbs;
 
@@ -36,25 +39,25 @@ size_t levenshtein_distance(const Sentence1& s1, const Sentence2& s2,
         std::vector<size_t> results(256 / 8);
 
         if (s1.size() <= 8) {
-            rapidfuzz::experimental::MultiLevenshtein<8> simd_scorer(1);
+            rapidfuzz::experimental::MultiLevenshteinShort<8> simd_scorer(1);
             simd_scorer.insert(s1);
             simd_scorer.distance(&results[0], results.size(), s2, max);
             REQUIRE(res1 == results[0]);
         }
         if (s1.size() <= 16) {
-            rapidfuzz::experimental::MultiLevenshtein<16> simd_scorer(1);
+            rapidfuzz::experimental::MultiLevenshteinShort<16> simd_scorer(1);
             simd_scorer.insert(s1);
             simd_scorer.distance(&results[0], results.size(), s2, max);
             REQUIRE(res1 == results[0]);
         }
         if (s1.size() <= 32) {
-            rapidfuzz::experimental::MultiLevenshtein<32> simd_scorer(1);
+            rapidfuzz::experimental::MultiLevenshteinShort<32> simd_scorer(1);
             simd_scorer.insert(s1);
             simd_scorer.distance(&results[0], results.size(), s2, max);
             REQUIRE(res1 == results[0]);
         }
         if (s1.size() <= 64) {
-            rapidfuzz::experimental::MultiLevenshtein<64> simd_scorer(1);
+            rapidfuzz::experimental::MultiLevenshteinShort<64> simd_scorer(1);
             simd_scorer.insert(s1);
             simd_scorer.distance(&results[0], results.size(), s2, max);
             REQUIRE(res1 == results[0]);
@@ -66,12 +69,6 @@ size_t levenshtein_distance(const Sentence1& s1, const Sentence2& s2,
     REQUIRE(res1 == res4);
     REQUIRE(res1 == res5);
     return res1;
-}
-
-template <typename T>
-std::vector<T> get_subsequence(const std::vector<T>& s, ptrdiff_t pos, ptrdiff_t len)
-{
-    return std::vector<T>(std::begin(s) + pos, std::begin(s) + pos + len);
 }
 
 template <typename Sentence1, typename Sentence2>
@@ -238,9 +235,46 @@ TEST_CASE("Levenshtein_editops")
     std::string d = "XYZLorem ABC iPsum";
 
     rapidfuzz::Editops ops = rapidfuzz::levenshtein_editops(s, d);
-    REQUIRE(d == rapidfuzz::editops_apply_str<char>(ops, s, d));
+    REQUIRE(d == ops.apply<std::basic_string<char>>(s, d));
     REQUIRE(ops.get_src_len() == s.size());
     REQUIRE(ops.get_dest_len() == d.size());
+}
+
+TEST_CASE("Levenshtein_editops[weights]")
+{
+    /* the cost of the alignment has to be the weighted distance, and applying it has to give s2 */
+    auto cost = [](const rapidfuzz::Editops& ops, rapidfuzz::LevenshteinWeightTable w) {
+        size_t total = 0;
+        for (const auto& op : ops) {
+            if (op.type == rapidfuzz::EditType::Insert)
+                total += w.insert_cost;
+            else if (op.type == rapidfuzz::EditType::Delete)
+                total += w.delete_cost;
+            else if (op.type == rapidfuzz::EditType::Replace)
+                total += w.replace_cost;
+        }
+        return total;
+    };
+
+    std::mt19937 gen(42);
+    std::uniform_int_distribution<size_t> len_dist(0, 12);
+    std::uniform_int_distribution<size_t> char_dist(0, 3);
+    std::uniform_int_distribution<size_t> weight_dist(0, 5);
+
+    for (int iter = 0; iter < 3000; ++iter) {
+        std::string s1, s2;
+        for (size_t i = len_dist(gen); i; --i)
+            s1.push_back(static_cast<char>('a' + char_dist(gen)));
+        for (size_t i = len_dist(gen); i; --i)
+            s2.push_back(static_cast<char>('a' + char_dist(gen)));
+        rapidfuzz::LevenshteinWeightTable w = {weight_dist(gen), weight_dist(gen), weight_dist(gen)};
+
+        rapidfuzz::Editops ops = rapidfuzz::levenshtein_editops(s1, s2, w);
+        REQUIRE(s2 == ops.apply<std::basic_string<char>>(s1, s2));
+        REQUIRE(ops.get_src_len() == s1.size());
+        REQUIRE(ops.get_dest_len() == s2.size());
+        REQUIRE(cost(ops, w) == rapidfuzz::levenshtein_distance(s1, s2, w));
+    }
 }
 
 TEST_CASE("Levenshtein_find_hirschberg_pos")
@@ -298,21 +332,54 @@ TEST_CASE("Levenshtein_editops[fuzzing_regressions]")
         std::string s1 = "b";
         std::string s2 = "aaaaaaaaaaaaaaaabbaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
         rapidfuzz::Editops ops = rapidfuzz::levenshtein_editops(s1, s2);
-        REQUIRE(s2 == rapidfuzz::editops_apply_str<char>(ops, s1, s2));
+        REQUIRE(s2 == ops.apply<std::basic_string<char>>(s1, s2));
     }
 
     {
         std::string s1 = "aa";
         std::string s2 = "abb";
         rapidfuzz::Editops ops = rapidfuzz::levenshtein_editops(s1, s2);
-        REQUIRE(s2 == rapidfuzz::editops_apply_str<char>(ops, s1, s2));
+        REQUIRE(s2 == ops.apply<std::basic_string<char>>(s1, s2));
     }
 
     {
         std::string s1 = str_multiply(std::string("abb"), 8 * 64);
         std::string s2 = str_multiply(std::string("ccccca"), 8 * 64);
         rapidfuzz::Editops ops = rapidfuzz::levenshtein_editops(s1, s2);
-        REQUIRE(s2 == rapidfuzz::editops_apply_str<char>(ops, s1, s2));
+        REQUIRE(s2 == ops.apply<std::basic_string<char>>(s1, s2));
+    }
+}
+
+TEST_CASE("Levenshtein_editops[score_hint with a tiny string]")
+{
+    /* A score_hint much smaller than the distance is only a guess, which has to be corrected. This must work
+     * when one of the strings is too short for Hirschbergs algorithm, e.g. when s1 is empty. */
+    auto check = [](const std::string& s1, const std::string& s2) {
+        size_t dist = rapidfuzz::levenshtein_distance(s1, s2);
+        for (size_t score_hint : {size_t(0), size_t(31), size_t(64), dist ? dist - 1 : 0, dist}) {
+            rapidfuzz::Editops ops = rapidfuzz::levenshtein_editops(s1, s2, {1, 1, 1}, score_hint);
+            REQUIRE(ops.size() == dist);
+            REQUIRE(s2 == ops.apply<std::basic_string<char>>(s1, s2));
+        }
+    };
+
+    /* input of the fuzzer crash: an empty s1 and "\x00\x14" repeated 1024 times */
+    std::string long_str = str_multiply(std::string("\x00\x14", 2), 1024);
+    check("", long_str);
+    check(long_str, "");
+
+    /* one or a few characters (but fewer than 65) against a long string */
+    for (const std::string& tiny : {std::string("a"), std::string("ab"), std::string(64, 'a')}) {
+        std::string s = str_multiply(std::string("abcdefg"), 400);
+        check(tiny, s);
+        check(s, tiny);
+    }
+
+    /* more than 64 characters, but fewer than 10 in the other string */
+    {
+        std::string s = str_multiply(std::string("abcdefg"), 400);
+        check(std::string("abcdefghi"), s);
+        check(s, std::string("abcdefghi"));
     }
 }
 
@@ -357,7 +424,7 @@ TEST_CASE("Levenshtein small band")
         rapidfuzz::Editops ops1;
         rapidfuzz::detail::levenshtein_align(ops1, rapidfuzz::detail::make_range(s1),
                                              rapidfuzz::detail::make_range(s2));
-        REQUIRE(s2 == rapidfuzz::editops_apply_str<char>(ops1, s1, s2));
+        REQUIRE(s2 == ops1.apply<std::basic_string<char>>(s1, s2));
         rapidfuzz::Editops ops2;
         rapidfuzz::detail::levenshtein_align(ops2, rapidfuzz::detail::make_range(s1),
                                              rapidfuzz::detail::make_range(s2), ops1.size());
@@ -405,12 +472,28 @@ TEST_CASE("Levenshtein small band")
         rapidfuzz::Editops ops1;
         rapidfuzz::detail::levenshtein_align(ops1, rapidfuzz::detail::make_range(s1),
                                              rapidfuzz::detail::make_range(s2));
-        REQUIRE(s2 == rapidfuzz::editops_apply_str<char>(ops1, s1, s2));
+        REQUIRE(s2 == ops1.apply<std::basic_string<char>>(s1, s2));
         rapidfuzz::Editops ops2;
         rapidfuzz::detail::levenshtein_align(ops2, rapidfuzz::detail::make_range(s1),
                                              rapidfuzz::detail::make_range(s2), ops1.size());
         REQUIRE(ops1 == ops2);
     }
+}
+
+TEST_CASE("Levenshtein small band with score_cutoff")
+{
+    /* Long strings with a small score_cutoff use levenshtein_hyrroe2003_small_band. Its first loop
+     * shifted by a negative amount for characters seen for the first time (only visible with
+     * -fsanitize=undefined) */
+    std::string s1 = "a" + std::string(98, 'x') + "b";
+    std::string s2 = "c" + std::string(98, 'x') + "d";
+    for (size_t i = 10; i < 90; i += 7)
+        s1[i] = static_cast<char>('k' + i % 9);
+
+    REQUIRE(levenshtein_distance(s1, s2) == 14);
+    REQUIRE(levenshtein_distance(s1, s2, {1, 1, 1}, 14) == 14);
+    REQUIRE(levenshtein_distance(s1, s2, {1, 1, 1}, 10) == 11);
+    REQUIRE(rapidfuzz::levenshtein_editops(s1, s2).size() == 14);
 }
 
 TEST_CASE("Levenshtein large band (python-Levenshtein issue 9)")
@@ -428,14 +511,14 @@ TEST_CASE("Levenshtein large band (python-Levenshtein issue 9)")
 
         rapidfuzz::Editops ops1 = rapidfuzz::levenshtein_editops(s1, s2);
         REQUIRE(ops1.size() == 1587);
-        REQUIRE(s2 == rapidfuzz::editops_apply_vec<uint8_t>(ops1, s1, s2));
+        REQUIRE(s2 == ops1.apply<std::vector<uint8_t>>(s1, s2));
     }
 
     {
         REQUIRE(rapidfuzz::levenshtein_distance(example1, example2) == 2590);
         rapidfuzz::Editops ops1 = rapidfuzz::levenshtein_editops(example1, example2);
         REQUIRE(ops1.size() == 2590);
-        REQUIRE(example2 == rapidfuzz::editops_apply_vec<uint8_t>(ops1, example1, example2));
+        REQUIRE(example2 == ops1.apply<std::vector<uint8_t>>(example1, example2));
     }
 }
 
@@ -451,7 +534,7 @@ TEST_CASE("Levenshtein large band (ocr example)")
         rapidfuzz::Editops ops1;
         rapidfuzz::detail::levenshtein_align(ops1, rapidfuzz::detail::make_range(s1),
                                              rapidfuzz::detail::make_range(s2));
-        REQUIRE(s2 == rapidfuzz::editops_apply_vec<uint8_t>(ops1, s1, s2));
+        REQUIRE(s2 == ops1.apply<std::vector<uint8_t>>(s1, s2));
         rapidfuzz::Editops ops2;
         rapidfuzz::detail::levenshtein_align(ops2, rapidfuzz::detail::make_range(s1),
                                              rapidfuzz::detail::make_range(s2), ops1.size());
@@ -469,24 +552,24 @@ TEST_CASE("Levenshtein large band (ocr example)")
     {
         rapidfuzz::Editops ops1 = rapidfuzz::levenshtein_editops(ocr_example1, ocr_example2);
         REQUIRE(ops1.size() == 5278);
-        REQUIRE(ocr_example2 == rapidfuzz::editops_apply_vec<uint8_t>(ops1, ocr_example1, ocr_example2));
+        REQUIRE(ocr_example2 == ops1.apply<std::vector<uint8_t>>(ocr_example1, ocr_example2));
     }
     {
-        rapidfuzz::Editops ops1 = rapidfuzz::levenshtein_editops(ocr_example1, ocr_example2, 5278);
+        rapidfuzz::Editops ops1 = rapidfuzz::levenshtein_editops(ocr_example1, ocr_example2, {1, 1, 1}, 5278);
         REQUIRE(ops1.size() == 5278);
-        REQUIRE(ocr_example2 == rapidfuzz::editops_apply_vec<uint8_t>(ops1, ocr_example1, ocr_example2));
+        REQUIRE(ocr_example2 == ops1.apply<std::vector<uint8_t>>(ocr_example1, ocr_example2));
     }
     {
-        rapidfuzz::Editops ops1 = rapidfuzz::levenshtein_editops(ocr_example1, ocr_example2, 2000);
+        rapidfuzz::Editops ops1 = rapidfuzz::levenshtein_editops(ocr_example1, ocr_example2, {1, 1, 1}, 2000);
         REQUIRE(ops1.size() == 5278);
-        REQUIRE(ocr_example2 == rapidfuzz::editops_apply_vec<uint8_t>(ops1, ocr_example1, ocr_example2));
+        REQUIRE(ocr_example2 == ops1.apply<std::vector<uint8_t>>(ocr_example1, ocr_example2));
     }
 }
 
 #ifdef RAPIDFUZZ_SIMD
 TEST_CASE("SIMD wraparound")
 {
-    rapidfuzz::experimental::MultiLevenshtein<8> scorer(4);
+    rapidfuzz::experimental::MultiLevenshteinShort<8> scorer(4);
     scorer.insert(std::string("a"));
     scorer.insert(std::string("b"));
     scorer.insert(std::string("aa"));
@@ -527,7 +610,7 @@ TEST_CASE("SIMD")
     {
         std::string s2 = "0";
         size_t count = 256 / 32 + 1;
-        rapidfuzz::experimental::MultiLevenshtein<32> scorer(count);
+        rapidfuzz::experimental::MultiLevenshteinShort<32> scorer(count);
         for (size_t i = 0; i < count - 1; ++i)
             scorer.insert(std::string(""));
 
@@ -540,6 +623,151 @@ TEST_CASE("SIMD")
             REQUIRE(results[i] == 1);
 
         REQUIRE(results[count - 1] == 16);
+    }
+}
+#endif
+
+TEST_CASE("Levenshtein cached with score_hint smaller than the length difference")
+{
+    /* The score_hint is used as band width, which has to be at least the length difference.
+     * Otherwise the small band implementation accessed the strings out of bounds */
+    for (size_t weight : {size_t(1), size_t(2)}) {
+        rapidfuzz::LevenshteinWeightTable weights = {weight, weight, weight};
+        for (size_t len1 : {size_t(65), size_t(100), size_t(175)}) {
+            for (size_t len2 : {size_t(1), size_t(30), size_t(128), size_t(200), size_t(300)}) {
+                std::string s1 = str_multiply(std::string("abcd"), len1 / 4 + 1).substr(0, len1);
+                std::string s2 = str_multiply(std::string("badc"), len2 / 4 + 1).substr(0, len2);
+                size_t expected = rapidfuzz::levenshtein_distance(s1, s2, weights);
+
+                rapidfuzz::CachedLevenshtein<char> scorer(s1, weights);
+                for (size_t score_hint : {size_t(0), size_t(10), size_t(31), size_t(49)})
+                    REQUIRE(scorer.distance(s2, std::numeric_limits<size_t>::max(), score_hint) == expected);
+            }
+        }
+    }
+}
+
+/* pointers to the same type use the diagonal transition algorithm for strings with few differences */
+template <typename CharT>
+static void check_levenshtein_pointers()
+{
+    for_each_similar_pair<CharT>([](const std::vector<CharT>& s1, const std::vector<CharT>& s2) {
+        /* iterators of a deque are no pointers (and no contiguous iterators), so they always use the
+         * bit-parallel algorithms */
+        const std::deque<CharT> ref1(s1.begin(), s1.end());
+        const std::deque<CharT> ref2(s2.begin(), s2.end());
+        auto dist_ref = [&](size_t cutoff) {
+            return rapidfuzz::levenshtein_distance(ref1.begin(), ref1.end(), ref2.begin(), ref2.end(),
+                                                   {1, 1, 1}, cutoff);
+        };
+        auto dist_ptr = [&](size_t cutoff) {
+            return rapidfuzz::levenshtein_distance(s1.data(), s1.data() + s1.size(), s2.data(),
+                                                   s2.data() + s2.size(), {1, 1, 1}, cutoff);
+        };
+
+        size_t dist = dist_ref(SIZE_MAX);
+        for (size_t cutoff : cutoffs_around(dist)) {
+            size_t expected = dist <= cutoff ? dist : cutoff + 1;
+            REQUIRE(dist_ref(cutoff) == expected);
+            REQUIRE(dist_ptr(cutoff) == expected);
+        }
+    });
+}
+
+TEST_CASE("Levenshtein pointers with few differences")
+{
+    SECTION("uint8_t")
+    {
+        check_levenshtein_pointers<uint8_t>();
+    }
+    SECTION("uint16_t")
+    {
+        check_levenshtein_pointers<uint16_t>();
+    }
+    SECTION("uint32_t")
+    {
+        check_levenshtein_pointers<uint32_t>();
+    }
+    SECTION("char")
+    {
+        check_levenshtein_pointers<char>();
+    }
+}
+
+TEST_CASE("Landau-Vishkin bidirectional Levenshtein distance")
+{
+    std::mt19937_64 gen(42);
+    for (int i = 0; i < 20000; ++i) {
+        size_t alphabet = 1 + gen() % 4;
+        auto s1 = random_string<char>(gen() % 80, alphabet, gen);
+        auto s2 = (i % 2) ? mutate_string(s1, gen() % 10, alphabet, gen)
+                          : random_string<char>(gen() % 80, alphabet, gen);
+        size_t dist = rapidfuzz::levenshtein_distance(s1.begin(), s1.end(), s2.begin(), s2.end());
+        auto r1 = rapidfuzz::detail::make_range(s1.data(), s1.data() + s1.size());
+        auto r2 = rapidfuzz::detail::make_range(s2.data(), s2.data() + s2.size());
+
+        REQUIRE(rapidfuzz::detail::levenshtein_landau_vishkin_bidirectional(
+                    r1, r2, std::max(s1.size(), s2.size())) == dist);
+        size_t cutoff = gen() % 25;
+        REQUIRE(rapidfuzz::detail::levenshtein_landau_vishkin_bidirectional(r1, r2, cutoff) ==
+                (dist <= cutoff ? dist : cutoff + 1));
+    }
+}
+
+#ifdef RAPIDFUZZ_SIMD
+template <typename CharT>
+static void check_multi_levenshtein_long(std::mt19937_64& gen)
+{
+    for (int iter = 0; iter < 150; ++iter) {
+        size_t alphabet = 1 + gen() % 30;
+        size_t count = 1 + gen() % 11;
+        size_t base_len = gen() % 700;
+        bool similar = iter % 2;
+        size_t cost = (iter % 5 == 0) ? 3 : 1;
+
+        std::vector<std::vector<CharT>> strings;
+        size_t max_len = 0;
+        auto base = random_string<CharT>(base_len, alphabet, gen);
+        for (size_t i = 0; i < count; ++i) {
+            auto s = similar ? mutate_string(base, gen() % 40, alphabet, gen)
+                             : random_string<CharT>(gen() % 700, alphabet, gen);
+            max_len = std::max(max_len, s.size());
+            strings.push_back(std::move(s));
+        }
+
+        rapidfuzz::LevenshteinWeightTable weights = {cost, cost, cost};
+        rapidfuzz::experimental::MultiLevenshteinLong scorer(count, max_len, weights);
+        for (const auto& s : strings)
+            scorer.insert(s);
+
+        auto s2 = similar ? mutate_string(base, gen() % 40, alphabet, gen)
+                          : random_string<CharT>(gen() % 700, alphabet, gen);
+        std::vector<size_t> results(scorer.result_count());
+
+        for (size_t cutoff : {std::numeric_limits<size_t>::max(), size_t(0), size_t(5), size_t(30),
+                              size_t(gen() % 300), size_t(gen() % 100)})
+        {
+            scorer.distance(&results[0], results.size(), s2, cutoff);
+            for (size_t i = 0; i < count; ++i)
+                REQUIRE(results[i] == rapidfuzz::levenshtein_distance(strings[i], s2, weights, cutoff));
+        }
+    }
+}
+
+TEST_CASE("MultiLevenshteinLong")
+{
+    std::mt19937_64 gen(42);
+    SECTION("char")
+    {
+        check_multi_levenshtein_long<char>(gen);
+    }
+    SECTION("uint16_t")
+    {
+        check_multi_levenshtein_long<uint16_t>(gen);
+    }
+    SECTION("uint32_t")
+    {
+        check_multi_levenshtein_long<uint32_t>(gen);
     }
 }
 #endif

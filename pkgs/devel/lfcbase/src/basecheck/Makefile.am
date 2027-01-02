@@ -1,11 +1,11 @@
 AM_CPPFLAGS = -I../src ${MINGWDEF}
 
-noinst_PROGRAMS = versiontest datetimetest base64test chaintest timertest sleepertest getopttest getlongopttest settest filetest dirtest \
+noinst_PROGRAMS = versiontest datetimetest base64test chaintest dectest timertest sleepertest getopttest getlongopttest settest filetest dirtest \
 	shmtest semtest threadtest avltest treetest stacktest tokentest textindextest netserver netclient \
 	listtest logtest matchtest bmtest exceptest biginttest bigdectest \
 	crypttest aescrypttest cmdexetest sigtest screentest pagtest outstreamtest graphtest hashtest replacetest
 
-TESTS = versiontest datetimetest base64test chaintest timertest sleepertest getopttest getlongopttest settest filetest dirtest shmtest semtest threadtest avltest treetest stacktest tokentest textindextest listtest logtest matchtest bmtest exceptest biginttest bigdectest crypttest aescrypttest cmdexetest sigtest outstreamtest graphtest hashtest replacetest
+TESTS = versiontest datetimetest base64test chaintest dectest timertest sleepertest getopttest getlongopttest settest filetest dirtest shmtest semtest threadtest avltest treetest stacktest tokentest textindextest listtest logtest matchtest bmtest exceptest biginttest bigdectest crypttest aescrypttest cmdexetest sigtest outstreamtest graphtest hashtest replacetest
 
 LOG_DRIVER = env AM_TAP_AWK='$(AWK)' $(SHELL) \
                   $(top_srcdir)/build-aux/tap-driver.sh
@@ -24,8 +24,11 @@ base64test_LDADD =  -L../src/.libs -llfcbase
 datetimetest_SOURCES = DatetimeTest.cc
 datetimetest_LDADD =  -L../src/.libs -llfcbase 
 
-chaintest_SOURCES = ChainTest.cc ChainTest.h 
+chaintest_SOURCES = ChainTest.cc
 chaintest_LDADD =  -L../src/.libs -llfcbase  
+
+dectest_SOURCES = DecTest.cc 
+dectest_LDADD =  -L../src/.libs -llfcbase  
 
 timertest_SOURCES = TimerTest.cc
 timertest_LDADD =  -L../src/.libs -llfcbase   

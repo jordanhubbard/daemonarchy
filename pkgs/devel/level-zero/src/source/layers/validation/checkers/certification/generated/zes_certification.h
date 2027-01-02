@@ -1,7 +1,7 @@
 /*
  * ***THIS FILE IS GENERATED. ***
  *
- * Copyright (C) 2025 Intel Corporation
+ * Copyright (C) 2025-2026 Intel Corporation
  *
  * SPDX-License-Identifier: MIT
  *
@@ -29,6 +29,12 @@ public:
     }
     virtual ze_result_t zesDriverGetPropertiesPrologue( zes_driver_handle_t hDriver, zes_driver_properties_t* pDriverProperties ) override {
         if (GlobalCertificationState::getInstance().certification_version < ZE_API_VERSION_1_19) {
+            return ZE_RESULT_ERROR_UNSUPPORTED_VERSION;
+        }
+        return ZE_RESULT_SUCCESS;
+    }
+    virtual ze_result_t zesDriverGetApiVersionPrologue( zes_driver_handle_t hDriver, zes_api_version_t* pVersion ) override {
+        if (GlobalCertificationState::getInstance().certification_version < ZE_API_VERSION_1_21) {
             return ZE_RESULT_ERROR_UNSUPPORTED_VERSION;
         }
         return ZE_RESULT_SUCCESS;
@@ -579,6 +585,18 @@ public:
         }
         return ZE_RESULT_SUCCESS;
     }
+    virtual ze_result_t zesMemoryBandwidthSampleGetPrologue( zes_mem_handle_t hMemory, size_t sampleSize, void* pSample ) override {
+        if (GlobalCertificationState::getInstance().certification_version < ZE_API_VERSION_1_22) {
+            return ZE_RESULT_ERROR_UNSUPPORTED_VERSION;
+        }
+        return ZE_RESULT_SUCCESS;
+    }
+    virtual ze_result_t zesMemoryBandwidthSampleCalculatePrologue( zes_mem_handle_t hMemory, size_t sampleSize, const void* pSampleStart, const void* pSampleEnd, zes_mem_bandwidth_sample_result_t* pBandwidth ) override {
+        if (GlobalCertificationState::getInstance().certification_version < ZE_API_VERSION_1_22) {
+            return ZE_RESULT_ERROR_UNSUPPORTED_VERSION;
+        }
+        return ZE_RESULT_SUCCESS;
+    }
     virtual ze_result_t zesDeviceEnumPerformanceFactorDomainsPrologue( zes_device_handle_t hDevice, uint32_t* pCount, zes_perf_handle_t* phPerf ) override {
         if (GlobalCertificationState::getInstance().certification_version < ZE_API_VERSION_1_0) {
             return ZE_RESULT_ERROR_UNSUPPORTED_VERSION;
@@ -975,6 +993,12 @@ public:
         }
         return ZE_RESULT_SUCCESS;
     }
+    virtual ze_result_t zesDeviceGetPowerEventReasonExtPrologue( zes_device_handle_t hDevice, zes_device_power_event_reason_ext_t* pReason ) override {
+        if (GlobalCertificationState::getInstance().certification_version < ZE_API_VERSION_1_22) {
+            return ZE_RESULT_ERROR_UNSUPPORTED_VERSION;
+        }
+        return ZE_RESULT_SUCCESS;
+    }
     virtual ze_result_t zesDeviceGetHealthStatusExtPrologue( zes_device_handle_t hDevice, zes_device_health_status_ext_t* pHealth ) override {
         if (GlobalCertificationState::getInstance().certification_version < ZE_API_VERSION_1_18) {
             return ZE_RESULT_ERROR_UNSUPPORTED_VERSION;
@@ -1019,6 +1043,66 @@ public:
     }
     virtual ze_result_t zesInfoLogInstanceDeleteExtPrologue( zes_info_log_instance_handle_t hInfoLogInstance ) override {
         if (GlobalCertificationState::getInstance().certification_version < ZE_API_VERSION_1_19) {
+            return ZE_RESULT_ERROR_UNSUPPORTED_VERSION;
+        }
+        return ZE_RESULT_SUCCESS;
+    }
+    virtual ze_result_t zesInfoLogDecoderContextCreateExtPrologue( zes_info_log_handle_t hInfoLog, zes_info_log_decoder_context_handle_t* phDecoderContext ) override {
+        if (GlobalCertificationState::getInstance().certification_version < ZE_API_VERSION_1_21) {
+            return ZE_RESULT_ERROR_UNSUPPORTED_VERSION;
+        }
+        return ZE_RESULT_SUCCESS;
+    }
+    virtual ze_result_t zesInfoLogDecoderContextGetFieldInfoExtPrologue( zes_info_log_decoder_context_handle_t hDecoderContext, uint32_t* pCount, zes_info_log_decodable_field_info_ext_t* pFieldInfos ) override {
+        if (GlobalCertificationState::getInstance().certification_version < ZE_API_VERSION_1_21) {
+            return ZE_RESULT_ERROR_UNSUPPORTED_VERSION;
+        }
+        return ZE_RESULT_SUCCESS;
+    }
+    virtual ze_result_t zesInfoLogDecoderContextDecodeStartExtPrologue( zes_info_log_decoder_context_handle_t hDecoderContext, uint32_t size, const uint8_t* pBuffer, uint32_t recordCount, const zes_info_log_metadata_ext_t* pDescriptors ) override {
+        if (GlobalCertificationState::getInstance().certification_version < ZE_API_VERSION_1_21) {
+            return ZE_RESULT_ERROR_UNSUPPORTED_VERSION;
+        }
+        return ZE_RESULT_SUCCESS;
+    }
+    virtual ze_result_t zesInfoLogDecoderContextReadFieldExtPrologue( zes_info_log_decoder_context_handle_t hDecoderContext, uint32_t fieldId, uint32_t recordId, void* pOutBuffer, size_t bufferLen, size_t* pBytesCopied ) override {
+        if (GlobalCertificationState::getInstance().certification_version < ZE_API_VERSION_1_21) {
+            return ZE_RESULT_ERROR_UNSUPPORTED_VERSION;
+        }
+        return ZE_RESULT_SUCCESS;
+    }
+    virtual ze_result_t zesInfoLogDecoderContextDecodeStopExtPrologue( zes_info_log_decoder_context_handle_t hDecoderContext ) override {
+        if (GlobalCertificationState::getInstance().certification_version < ZE_API_VERSION_1_21) {
+            return ZE_RESULT_ERROR_UNSUPPORTED_VERSION;
+        }
+        return ZE_RESULT_SUCCESS;
+    }
+    virtual ze_result_t zesInfoLogDecoderContextDeleteExtPrologue( zes_info_log_handle_t hInfoLog, zes_info_log_decoder_context_handle_t hDecoderContext ) override {
+        if (GlobalCertificationState::getInstance().certification_version < ZE_API_VERSION_1_21) {
+            return ZE_RESULT_ERROR_UNSUPPORTED_VERSION;
+        }
+        return ZE_RESULT_SUCCESS;
+    }
+    virtual ze_result_t zesDriverGetPciDevicePropertiesPrologue( zes_driver_handle_t hDriver, uint32_t* pCount, zes_driver_pci_device_properties_t* pProperties ) override {
+        if (GlobalCertificationState::getInstance().certification_version < ZE_API_VERSION_1_20) {
+            return ZE_RESULT_ERROR_UNSUPPORTED_VERSION;
+        }
+        return ZE_RESULT_SUCCESS;
+    }
+    virtual ze_result_t zesDeviceGetMemoryPageOfflineStateExtPrologue( zes_device_handle_t hDevice, uint64_t* pCount, zes_device_page_info_ext_t* pPageInfo ) override {
+        if (GlobalCertificationState::getInstance().certification_version < ZE_API_VERSION_1_22) {
+            return ZE_RESULT_ERROR_UNSUPPORTED_VERSION;
+        }
+        return ZE_RESULT_SUCCESS;
+    }
+    virtual ze_result_t zesDeviceRasGetCperOnQueryExtPrologue( zes_device_handle_t hDevice, ze_bool_t* pEnabled ) override {
+        if (GlobalCertificationState::getInstance().certification_version < ZE_API_VERSION_1_22) {
+            return ZE_RESULT_ERROR_UNSUPPORTED_VERSION;
+        }
+        return ZE_RESULT_SUCCESS;
+    }
+    virtual ze_result_t zesDeviceRasSetCperOnQueryExtPrologue( zes_device_handle_t hDevice, ze_bool_t enable ) override {
+        if (GlobalCertificationState::getInstance().certification_version < ZE_API_VERSION_1_22) {
             return ZE_RESULT_ERROR_UNSUPPORTED_VERSION;
         }
         return ZE_RESULT_SUCCESS;

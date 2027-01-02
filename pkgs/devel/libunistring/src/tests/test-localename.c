@@ -21,6 +21,7 @@
 #include "localename.h"
 
 #include <locale.h>
+#include <stdcountof.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -50,12 +51,12 @@
 static int
 is_default (const char *name)
 {
-  return strcmp (name, gl_locale_name_default ()) == 0
-         || (strcmp (name, C_CANONICALIZED) == 0
-             && strcmp (gl_locale_name_default (), "C") == 0)
+  return streq (name, gl_locale_name_default ())
+         || (streq (name, C_CANONICALIZED)
+             && streq (gl_locale_name_default (), "C"))
 #if MUSL_LIBC
-         || (strcmp (name, "C.UTF-8") == 0
-             && strcmp (gl_locale_name_default (), "C") == 0)
+         || (streq (name, "C.UTF-8")
+             && streq (gl_locale_name_default (), "C"))
 #endif
          ;
 }
@@ -172,24 +173,21 @@ test_locale_name (void)
   unsetenv ("LC_MESSAGES");
   unsetenv ("LANG");
   setlocale (LC_ALL, "");
-  ASSERT (strcmp (gl_locale_name (LC_MESSAGES, "LC_MESSAGES"),
-                  C_CANONICALIZED) == 0);
+  ASSERT (streq (gl_locale_name (LC_MESSAGES, "LC_MESSAGES"), C_CANONICALIZED));
 
   unsetenv ("LC_ALL");
   setenv ("LC_CTYPE", "C", 1);
   setenv ("LC_MESSAGES", "C", 1);
   unsetenv ("LANG");
   setlocale (LC_ALL, "");
-  ASSERT (strcmp (gl_locale_name (LC_MESSAGES, "LC_MESSAGES"),
-                  C_CANONICALIZED) == 0);
+  ASSERT (streq (gl_locale_name (LC_MESSAGES, "LC_MESSAGES"), C_CANONICALIZED));
 
   unsetenv ("LC_ALL");
   unsetenv ("LC_CTYPE");
   unsetenv ("LC_MESSAGES");
   setenv ("LANG", "C", 1);
   setlocale (LC_ALL, "");
-  ASSERT (strcmp (gl_locale_name (LC_MESSAGES, "LC_MESSAGES"),
-                  C_CANONICALIZED) == 0);
+  ASSERT (streq (gl_locale_name (LC_MESSAGES, "LC_MESSAGES"), C_CANONICALIZED));
 
   /* Check mixed situations.  */
 
@@ -206,12 +204,12 @@ test_locale_name (void)
          returns NULL and
            gl_locale_name_posix (LC_CTYPE, "LC_CTYPE")
          returns either "de_DE" or "de_DE.UTF-8".  */
-      ASSERT (strcmp (name, "de_DE") == 0 || strcmp (name, "de_DE.UTF-8") == 0);
+      ASSERT (streq (name, "de_DE") || streq (name, "de_DE.UTF-8"));
 #else
-      ASSERT (strcmp (name, "de_DE.UTF-8") == 0);
+      ASSERT (streq (name, "de_DE.UTF-8"));
 #endif
       name = gl_locale_name (LC_MESSAGES, "LC_MESSAGES");
-      ASSERT (strcmp (name, "fr_FR.UTF-8") == 0);
+      ASSERT (streq (name, "fr_FR.UTF-8"));
     }
 
   unsetenv ("LC_ALL");
@@ -223,7 +221,7 @@ test_locale_name (void)
       name = gl_locale_name (LC_CTYPE, "LC_CTYPE");
       ASSERT (is_default (name));
       name = gl_locale_name (LC_MESSAGES, "LC_MESSAGES");
-      ASSERT (strcmp (name, "fr_FR.UTF-8") == 0);
+      ASSERT (streq (name, "fr_FR.UTF-8"));
     }
 
 #if HAVE_GOOD_USELOCALE
@@ -234,9 +232,9 @@ test_locale_name (void)
       {
         uselocale (locale);
         name = gl_locale_name (LC_CTYPE, "LC_CTYPE");
-        ASSERT (strcmp (name, "fr_FR.UTF-8") == 0);
+        ASSERT (streq (name, "fr_FR.UTF-8"));
         name = gl_locale_name (LC_MESSAGES, "LC_MESSAGES");
-        ASSERT (strcmp (name, "fr_FR.UTF-8") == 0);
+        ASSERT (streq (name, "fr_FR.UTF-8"));
         uselocale (LC_GLOBAL_LOCALE);
         freelocale (locale);
       }
@@ -244,7 +242,7 @@ test_locale_name (void)
 
   /* Check that gl_locale_name distinguishes different categories of the
      thread locale, and that the name is the right one for each.  */
-  for (unsigned int i = 0; i < SIZEOF (categories); i++)
+  for (unsigned int i = 0; i < countof (categories); i++)
     {
       int category_mask = categories[i].mask;
       locale_t loc = newlocale (LC_ALL_MASK, "fr_FR.UTF-8", NULL);
@@ -256,14 +254,14 @@ test_locale_name (void)
           else
             {
               uselocale (locale);
-              for (unsigned int j = 0; j < SIZEOF (categories); j++)
+              for (unsigned int j = 0; j < countof (categories); j++)
                 {
                   const char *name_j =
                     gl_locale_name (categories[j].cat, categories[j].string);
                   if (j == i)
-                    ASSERT (strcmp (name_j, "de_DE.UTF-8") == 0);
+                    ASSERT (streq (name_j, "de_DE.UTF-8"));
                   else
-                    ASSERT (strcmp (name_j, "fr_FR.UTF-8") == 0);
+                    ASSERT (streq (name_j, "fr_FR.UTF-8"));
                 }
               uselocale (LC_GLOBAL_LOCALE);
               freelocale (locale);
@@ -296,9 +294,9 @@ test_locale_name_thread (void)
 
         uselocale (locale);
         name = gl_locale_name_thread (LC_CTYPE, "LC_CTYPE");
-        ASSERT (strcmp (name, "fr_FR.UTF-8") == 0);
+        ASSERT (streq (name, "fr_FR.UTF-8"));
         name = gl_locale_name_thread (LC_MESSAGES, "LC_MESSAGES");
-        ASSERT (strcmp (name, "fr_FR.UTF-8") == 0);
+        ASSERT (streq (name, "fr_FR.UTF-8"));
         uselocale (LC_GLOBAL_LOCALE);
         freelocale (locale);
       }
@@ -306,7 +304,7 @@ test_locale_name_thread (void)
 
   /* Check that gl_locale_name_thread distinguishes different categories of the
      thread locale, and that the name is the right one for each.  */
-  for (unsigned int i = 0; i < SIZEOF (categories); i++)
+  for (unsigned int i = 0; i < countof (categories); i++)
     {
       int category_mask = categories[i].mask;
       locale_t loc = newlocale (LC_ALL_MASK, "fr_FR.UTF-8", NULL);
@@ -318,15 +316,15 @@ test_locale_name_thread (void)
           else
             {
               uselocale (locale);
-              for (unsigned int j = 0; j < SIZEOF (categories); j++)
+              for (unsigned int j = 0; j < countof (categories); j++)
                 {
                   const char *name_j =
                     gl_locale_name_thread (categories[j].cat,
                                            categories[j].string);
                   if (j == i)
-                    ASSERT (strcmp (name_j, "de_DE.UTF-8") == 0);
+                    ASSERT (streq (name_j, "de_DE.UTF-8"));
                   else
-                    ASSERT (strcmp (name_j, "fr_FR.UTF-8") == 0);
+                    ASSERT (streq (name_j, "fr_FR.UTF-8"));
                 }
               uselocale (LC_GLOBAL_LOCALE);
               freelocale (locale);
@@ -445,21 +443,21 @@ test_locale_name_thread (void)
         "zh_TW.UTF-8"
       };
     /* Remember which locales are available.  */
-    unsigned char /* bool */ available[SIZEOF (choices)];
+    unsigned char /* bool */ available[countof (choices)];
     /* Array of remembered results of gl_locale_name_thread.  */
-    const char *unsaved_names[SIZEOF (choices)][SIZEOF (categories)];
+    const char *unsaved_names[countof (choices)][countof (categories)];
     /* Array of remembered results of gl_locale_name_thread, stored in safe
        memory.  */
-    char *saved_names[SIZEOF (choices)][SIZEOF (categories)];
+    char *saved_names[countof (choices)][countof (categories)];
 
-    for (unsigned int j = 0; j < SIZEOF (choices); j++)
+    for (unsigned int j = 0; j < countof (choices); j++)
       {
         locale_t locale = newlocale (LC_ALL_MASK, choices[j], NULL);
         available[j] = (locale != NULL);
         if (locale != NULL)
           {
             uselocale (locale);
-            for (unsigned int i = 0; i < SIZEOF (categories); i++)
+            for (unsigned int i = 0; i < countof (categories); i++)
               {
                 unsaved_names[j][i] = gl_locale_name_thread (categories[i].cat, categories[i].string);
                 saved_names[j][i] = strdup (unsaved_names[j][i]);
@@ -469,15 +467,15 @@ test_locale_name_thread (void)
           }
       }
     /* Verify the unsaved_names are still valid.  */
-    for (unsigned int j = 0; j < SIZEOF (choices); j++)
+    for (unsigned int j = 0; j < countof (choices); j++)
       if (available[j])
         {
-          for (unsigned int i = 0; i < SIZEOF (categories); i++)
-            ASSERT (strcmp (unsaved_names[j][i], saved_names[j][i]) == 0);
+          for (unsigned int i = 0; i < countof (categories); i++)
+            ASSERT (streq (unsaved_names[j][i], saved_names[j][i]));
         }
     /* Allocate many locales, without freeing them.  This is an attempt at
        overwriting as much of the previously allocated memory as possible.  */
-    for (unsigned int j = SIZEOF (choices); j > 0; )
+    for (unsigned int j = countof (choices); j > 0; )
       {
         j--;
         if (available[j])
@@ -486,22 +484,22 @@ test_locale_name_thread (void)
 
             ASSERT (locale != NULL);
             uselocale (locale);
-            for (unsigned int i = 0; i < SIZEOF (categories); i++)
+            for (unsigned int i = 0; i < countof (categories); i++)
               {
                 const char *name = gl_locale_name_thread (categories[i].cat, categories[i].string);
-                ASSERT (strcmp (unsaved_names[j][i], name) == 0);
+                ASSERT (streq (unsaved_names[j][i], name));
               }
             uselocale (LC_GLOBAL_LOCALE);
             freelocale (locale);
           }
       }
     /* Verify the unsaved_names are still valid.  */
-    for (unsigned int j = 0; j < SIZEOF (choices); j++)
+    for (unsigned int j = 0; j < countof (choices); j++)
       if (available[j])
         {
-          for (unsigned int i = 0; i < SIZEOF (categories); i++)
+          for (unsigned int i = 0; i < countof (categories); i++)
             {
-              ASSERT (strcmp (unsaved_names[j][i], saved_names[j][i]) == 0);
+              ASSERT (streq (unsaved_names[j][i], saved_names[j][i]));
               free (saved_names[j][i]);
             }
         }
@@ -597,7 +595,7 @@ test_locale_name_posix (void)
   unsetenv ("LANG");
   setlocale (LC_ALL, "");
   name = gl_locale_name_posix (LC_MESSAGES, "LC_MESSAGES");
-  ASSERT (strcmp (name, C_CANONICALIZED) == 0);
+  ASSERT (streq (name, C_CANONICALIZED));
 
   unsetenv ("LC_ALL");
   setenv ("LC_CTYPE", "C", 1);
@@ -605,7 +603,7 @@ test_locale_name_posix (void)
   unsetenv ("LANG");
   setlocale (LC_ALL, "");
   name = gl_locale_name_posix (LC_MESSAGES, "LC_MESSAGES");
-  ASSERT (strcmp (name, C_CANONICALIZED) == 0);
+  ASSERT (streq (name, C_CANONICALIZED));
 
   unsetenv ("LC_ALL");
   unsetenv ("LC_CTYPE");
@@ -613,7 +611,7 @@ test_locale_name_posix (void)
   setenv ("LANG", "C", 1);
   setlocale (LC_ALL, "");
   name = gl_locale_name_posix (LC_MESSAGES, "LC_MESSAGES");
-  ASSERT (strcmp (name, C_CANONICALIZED) == 0);
+  ASSERT (streq (name, C_CANONICALIZED));
 
   /* Check mixed situations.  */
 
@@ -625,12 +623,12 @@ test_locale_name_posix (void)
     {
       name = gl_locale_name_posix (LC_CTYPE, "LC_CTYPE");
 #if defined _WIN32 && !defined __CYGWIN__
-      ASSERT (strcmp (name, "de_DE") == 0 || strcmp (name, "de_DE.UTF-8") == 0);
+      ASSERT (streq (name, "de_DE") || streq (name, "de_DE.UTF-8"));
 #else
-      ASSERT (strcmp (name, "de_DE.UTF-8") == 0);
+      ASSERT (streq (name, "de_DE.UTF-8"));
 #endif
       name = gl_locale_name_posix (LC_MESSAGES, "LC_MESSAGES");
-      ASSERT (strcmp (name, "fr_FR.UTF-8") == 0);
+      ASSERT (streq (name, "fr_FR.UTF-8"));
     }
 
   unsetenv ("LC_ALL");
@@ -642,7 +640,7 @@ test_locale_name_posix (void)
       name = gl_locale_name_posix (LC_CTYPE, "LC_CTYPE");
       ASSERT (name == NULL || is_default (name));
       name = gl_locale_name_posix (LC_MESSAGES, "LC_MESSAGES");
-      ASSERT (strcmp (name, "fr_FR.UTF-8") == 0);
+      ASSERT (streq (name, "fr_FR.UTF-8"));
     }
 
 #if HAVE_GOOD_USELOCALE
@@ -658,7 +656,7 @@ test_locale_name_posix (void)
         setlocale (LC_ALL, "");
         uselocale (locale);
         name = gl_locale_name_posix (LC_MESSAGES, "LC_MESSAGES");
-        ASSERT (strcmp (name, C_CANONICALIZED) == 0);
+        ASSERT (streq (name, C_CANONICALIZED));
         uselocale (LC_GLOBAL_LOCALE);
         freelocale (locale);
       }
@@ -723,21 +721,21 @@ test_locale_name_environ (void)
   unsetenv ("LC_MESSAGES");
   unsetenv ("LANG");
   name = gl_locale_name_environ (LC_MESSAGES, "LC_MESSAGES");
-  ASSERT (strcmp (name, "C") == 0);
+  ASSERT (streq (name, "C"));
 
   unsetenv ("LC_ALL");
   setenv ("LC_CTYPE", "C", 1);
   setenv ("LC_MESSAGES", "C", 1);
   unsetenv ("LANG");
   name = gl_locale_name_environ (LC_MESSAGES, "LC_MESSAGES");
-  ASSERT (strcmp (name, "C") == 0);
+  ASSERT (streq (name, "C"));
 
   unsetenv ("LC_ALL");
   unsetenv ("LC_CTYPE");
   unsetenv ("LC_MESSAGES");
   setenv ("LANG", "C", 1);
   name = gl_locale_name_environ (LC_MESSAGES, "LC_MESSAGES");
-  ASSERT (strcmp (name, "C") == 0);
+  ASSERT (streq (name, "C"));
 
   /* Check mixed situations.  */
 
@@ -746,9 +744,9 @@ test_locale_name_environ (void)
   setenv ("LC_MESSAGES", "fr_FR.UTF-8", 1);
   setenv ("LANG", "de_DE.UTF-8", 1);
   name = gl_locale_name_environ (LC_CTYPE, "LC_CTYPE");
-  ASSERT (strcmp (name, "de_DE.UTF-8") == 0);
+  ASSERT (streq (name, "de_DE.UTF-8"));
   name = gl_locale_name_environ (LC_MESSAGES, "LC_MESSAGES");
-  ASSERT (strcmp (name, "fr_FR.UTF-8") == 0);
+  ASSERT (streq (name, "fr_FR.UTF-8"));
 
   unsetenv ("LC_ALL");
   unsetenv ("LC_CTYPE");
@@ -757,7 +755,7 @@ test_locale_name_environ (void)
   name = gl_locale_name_environ (LC_CTYPE, "LC_CTYPE");
   ASSERT (name == NULL);
   name = gl_locale_name_environ (LC_MESSAGES, "LC_MESSAGES");
-  ASSERT (strcmp (name, "fr_FR.UTF-8") == 0);
+  ASSERT (streq (name, "fr_FR.UTF-8"));
 
 #if HAVE_GOOD_USELOCALE
   /* Check that gl_locale_name_environ ignores the thread locale.  */
@@ -772,7 +770,7 @@ test_locale_name_environ (void)
         setlocale (LC_ALL, "");
         uselocale (locale);
         name = gl_locale_name_environ (LC_MESSAGES, "LC_MESSAGES");
-        ASSERT (strcmp (name, "C") == 0);
+        ASSERT (streq (name, "C"));
         uselocale (LC_GLOBAL_LOCALE);
         freelocale (locale);
       }
@@ -791,7 +789,7 @@ test_locale_name_default (void)
   /* Only Mac OS X and Windows have a facility for the user to set the default
      locale.  */
 #if !((defined __APPLE__ && defined __MACH__) || (defined _WIN32 || defined __CYGWIN__))
-  ASSERT (strcmp (name, "C") == 0);
+  ASSERT (streq (name, "C"));
 #endif
 
 #if HAVE_GOOD_USELOCALE
@@ -801,7 +799,7 @@ test_locale_name_default (void)
     if (locale != NULL)
       {
         uselocale (locale);
-        ASSERT (strcmp (gl_locale_name_default (), name) == 0);
+        ASSERT (streq (gl_locale_name_default (), name));
         uselocale (LC_GLOBAL_LOCALE);
         freelocale (locale);
       }

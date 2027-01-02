@@ -1,13 +1,13 @@
 {
-  "kind": "file",
-  "name": "unifont-18.0.01.pcf.gz",
-  "url": "https://ftpmirror.gnu.org/unifont/unifont-18.0.01/unifont-18.0.01.pcf.gz",
-  "sha256": "3f7702429c948f05b979800b65c7e1383614d924591627aeae5d38d20101c69f",
-  "version": "18.0.01",
-  "license": "GPL-2.0-or-later WITH Font-exception-2.0",
-  "origin": "x11-fonts/gnu-unifont",
-  "patches": [],
-  "result_digest": "4ce69de9daabe74bb4948a3d1cd615a7c0c85e9ebb74a3afc26685720bf3cdc6",
-  "bazel_archive": true,
-  "note": "reference component: the upstream file, pinned by sha256 and installed as it is (the port is NO_BUILD)"
+ "kind": "file",
+ "name": "unifont-18.0.02.pcf.gz",
+ "url": "https://ftpmirror.gnu.org/unifont/unifont-18.0.02/unifont-18.0.02.pcf.gz",
+ "sha256": "6e8f2a3aa591d84a2f0196e754cb9cc6e877f5bf7ef0191a1ab1c8f7ab5d9f26",
+ "version": "18.0.02",
+ "license": "GPL-2.0-or-later WITH Font-exception-2.0",
+ "origin": "x11-fonts/gnu-unifont",
+ "patches": [],
+ "result_digest": "56d817ed806c981abacb67d8ce085073ca4409e225d67ee1161237af99ccfd32",
+ "bazel_archive": true,
+ "note": "reference component: the upstream file, pinned by sha256 and installed as it is (the port is NO_BUILD)"
 }

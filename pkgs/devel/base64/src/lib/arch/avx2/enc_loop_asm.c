@@ -8,7 +8,7 @@
 // offset at which the register is loaded is set by the given round and a
 // constant offset.
 #define LOAD(R0, ROUND, OFFSET) \
-	"vlddqu ("#ROUND" * 24 + "#OFFSET")(%[src]), %["R0"] \n\t"
+	"vmovdqu ("#ROUND" * 24 + "#OFFSET")(%[src]), %["R0"] \n\t"
 
 // Generate a block of inline assembly that deinterleaves and shuffles register
 // R0 using preloaded constants. Outputs in R0 and R1.
@@ -119,35 +119,12 @@
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Woverlength-strings"
 
-static inline void
-enc_loop_avx2 (const uint8_t **s, size_t *slen, uint8_t **o, size_t *olen)
+static BASE64_FORCE_INLINE void
+enc_loop_avx2 (struct base64_params *p)
 {
 	// For a clearer explanation of the algorithm used by this function,
 	// please refer to the plain (not inline assembly) implementation. This
 	// function follows the same basic logic.
-
-	if (*slen < 32) {
-		return;
-	}
-
-	// Process blocks of 24 bytes at a time. Because blocks are loaded 32
-	// bytes at a time an offset of -4, ensure that there will be at least
-	// 4 remaining bytes after the last round, so that the final read will
-	// not pass beyond the bounds of the input buffer.
-	size_t rounds = (*slen - 4) / 24;
-
-	*slen -= rounds * 24;   // 24 bytes consumed per round
-	*olen += rounds * 32;   // 32 bytes produced per round
-
-	// Pre-decrement the number of rounds to get the number of rounds
-	// *after* the first round, which is handled as a special case.
-	rounds--;
-
-	// Number of times to go through the 36x loop.
-	size_t loops = rounds / 36;
-
-	// Number of rounds remaining after the 36x loop.
-	rounds %= 36;
 
 	// Lookup tables.
 	const __m256i lut0 = _mm256_set_epi8(
@@ -164,23 +141,44 @@ enc_loop_avx2 (const uint8_t **s, size_t *slen, uint8_t **o, size_t *olen)
 	// Temporary register f doubles as the shift mask for the first round.
 	__m256i f = _mm256_setr_epi32(0, 0, 1, 2, 3, 4, 5, 6);
 
+	// Bail out if there is not enough input data for at least one round.
+	if (p->src.len < 32) {
+		return;
+	}
+
+	// Process blocks of 24 bytes at a time. Because blocks are loaded 32
+	// bytes at a time an offset of -4, ensure that there will be at least
+	// 4 remaining bytes after the last round, so that the final read will
+	// not pass beyond the bounds of the input buffer.
+	size_t rounds = (p->src.len - 4) / 24;
+
+	// Pre-decrement the number of rounds to get the number of rounds
+	// *after* the first round, which is handled as a special case.
+	rounds--;
+
+	// Number of times to go through the 36x loop.
+	size_t loops = rounds / 36;
+
+	// Number of rounds remaining after the 36x loop.
+	rounds %= 36;
+
 	__asm__ volatile (
 
 		// The first loop iteration requires special handling to ensure
 		// that the read, which is normally done at an offset of -4,
 		// does not underflow the buffer. Load the buffer at an offset
-		// of 0 and permute the input to achieve the same effect.
+		// of 0 and "left-shift" the input to achieve the same effect.
 		LOAD("a", 0, 0)
 		"vpermd %[a], %[f], %[a] \n\t"
 
 		// Perform the standard shuffling and translation steps.
 		SHUF("a", "b", "c")
 		TRAN("a", "b", "c")
+		STOR("a", 0)
 
-		// Store the result and increment the source and dest pointers.
-		"vmovdqu %[a], (%[dst]) \n\t"
-		"add     $24,  %[src]   \n\t"
-		"add     $32,  %[dst]   \n\t"
+		// Increment the source and destination pointers.
+		"add $24, %[src] \n\t"
+		"add $32, %[dst] \n\t"
 
 		// If there are 36 rounds or more, enter a 36x unrolled loop of
 		// interleaved encoding rounds. The rounds interleave memory
@@ -264,8 +262,8 @@ enc_loop_avx2 (const uint8_t **s, size_t *slen, uint8_t **o, size_t *olen)
 		// Outputs (modified).
 		: [rounds] "+r"  (rounds),
 		  [loops]  "+r"  (loops),
-		  [src]    "+r"  (*s),
-		  [dst]    "+r"  (*o),
+		  [src]    "+r"  (p->src.buf),
+		  [dst]    "+r"  (p->dst.buf),
 		  [a]      "=&x" (a),
 		  [b]      "=&x" (b),
 		  [c]      "=&x" (c),

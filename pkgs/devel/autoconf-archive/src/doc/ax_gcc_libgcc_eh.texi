@@ -1,6 +1,12 @@
 @node ax_gcc_libgcc_eh
 @unnumberedsec ax_gcc_libgcc_eh
 
+@majorheading Obsolete Macro
+
+This macro depends on AX_GCC_INSTALL_DIR, which was removed from the
+archive years ago, so the generated configure script fails with a syntax
+error.
+
 @majorheading Synopsis
 
 @smallexample
@@ -11,6 +17,13 @@ AX_GCC_LIBGCC_EH(VARIABLE)
 
 AX_GCC_LIBGCC_EH defines VARIABLE as the absolute path to libgcc_eh.a if
 it is available on the system, empty otherwise
+
+@majorheading Bugs
+
+The macro depends on AX_GCC_INSTALL_DIR, which is not supplied by
+Autoconf or this archive. Without an external implementation, it
+generates an unresolved macro call and a configure shell syntax error.
+[Rating: broken]
 
 @majorheading Source Code
 

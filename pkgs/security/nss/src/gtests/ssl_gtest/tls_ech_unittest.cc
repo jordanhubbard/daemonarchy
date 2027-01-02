@@ -13,6 +13,7 @@
 #include "tls_connect.h"
 #include "util.h"
 #include "tls13ech.h"
+#include "pk11_import.h"
 
 namespace nss_test {
 
@@ -33,6 +34,13 @@ class TlsAgentEchTest : public TlsAgentStreamTestClient13 {
 #include "cpputil.h"  // Unused function error if included without HPKE.
 
 static std::string kPublicName("public.name");
+
+// With HRR, the ECH server restores its HPKE context from the cookie using
+// PK11_HPKE_ImportContext without a wrapping key, which a FIPS token refuses.
+#define SKIP_ECH_HRR_IN_FIPS()                                  \
+  if (PK11_IsFIPS()) {                                          \
+    GTEST_SKIP() << "ECH server HRR doesn't work in FIPS mode"; \
+  }
 
 static const std::vector<HpkeSymmetricSuite> kDefaultSuites = {
     {HpkeKdfHkdfSha256, HpkeAeadChaCha20Poly1305},
@@ -152,7 +160,7 @@ class TlsConnectStreamTls13Ech : public TlsConnectTestBase {
                             static_cast<unsigned int>(pkcs8_r.size())};
 
     SECKEYPrivateKey* tmp_priv = nullptr;
-    ASSERT_EQ(SECSuccess, PK11_ImportDERPrivateKeyInfoAndReturnKey(
+    ASSERT_EQ(SECSuccess, nss_test::ImportDERPrivateKeyInfoAndReturnKey(
                               slot.get(), &pkcs8_r_item, nullptr, nullptr,
                               false, false, KU_ALL, &tmp_priv, nullptr));
     priv.reset(tmp_priv);
@@ -481,6 +489,35 @@ TEST_P(TlsAgentEchTest, EchConfigRejectEmptyPublicName) {
       agent_, ssl_tls13_encrypted_client_hello_xtn);
   agent_->Handshake();
   ASSERT_FALSE(filter->captured());
+}
+
+TEST_P(TlsAgentEchTest, EchConfigRejectEmptyPublicKey) {
+  EnsureInit();
+  ScopedSECKEYPublicKey pub;
+  ScopedSECKEYPrivateKey priv;
+  DataBuffer echconfig;
+  TlsConnectTestBase::GenerateEchConfig(HpkeDhKemX25519Sha256, kDefaultSuites,
+                                        kPublicName, 100, echconfig, pub, priv);
+
+  // The public key length prefix follows the ECHConfigList length (2), the
+  // version (2), the ECHConfig length (2), config_id (1) and kem_id (2).
+  static const size_t kKeyLenOffset = 9;
+  uint32_t list_len, config_len, key_len;
+  ASSERT_TRUE(echconfig.Read(0, 2, &list_len));
+  ASSERT_TRUE(echconfig.Read(4, 2, &config_len));
+  ASSERT_TRUE(echconfig.Read(kKeyLenOffset, 2, &key_len));
+  ASSERT_LT(0U, key_len);
+
+  const size_t tail_offset = kKeyLenOffset + 2 + key_len;
+  DataBuffer stripped;
+  size_t i = stripped.Write(0, echconfig.data(), kKeyLenOffset);
+  i = stripped.Write(i, 0U, 2);
+  stripped.Write(i, echconfig.data() + tail_offset,
+                 echconfig.len() - tail_offset);
+  stripped.Write(0, list_len - key_len, 2);
+  stripped.Write(4, config_len - key_len, 2);
+
+  InstallEchConfig(stripped, SSL_ERROR_RX_MALFORMED_ECH_CONFIG);
 }
 
 TEST_F(TlsConnectStreamTls13, EchAcceptIgnoreSingleUnknownSuite) {
@@ -1301,6 +1338,7 @@ SSLHelloRetryRequestAction RetryEchHello(PRBool firstHello,
 
 // Generate HRR on CH1 Inner
 TEST_F(TlsConnectStreamTls13, EchAcceptWithHrr) {
+  SKIP_ECH_HRR_IN_FIPS();
   ScopedSECKEYPublicKey pub;
   ScopedSECKEYPrivateKey priv;
   DataBuffer echconfig;
@@ -1563,6 +1601,7 @@ TEST_F(TlsConnectStreamTls13Ech, EchRejectMisizedEchXtn) {
 }
 
 TEST_F(TlsConnectStreamTls13Ech, EchRejectDroppedEchXtn) {
+  SKIP_ECH_HRR_IN_FIPS();
   ScopedSECKEYPublicKey pub;
   ScopedSECKEYPrivateKey priv;
   DataBuffer echconfig;
@@ -1602,6 +1641,7 @@ TEST_F(TlsConnectStreamTls13Ech, EchRejectDroppedEchXtn) {
 // Generate an HRR on CHInner. Mangle the Hrr Xtn causing client to reject ECH
 // which then causes a MAC mismatch.
 TEST_F(TlsConnectStreamTls13Ech, EchRejectMangledHrrXtn) {
+  SKIP_ECH_HRR_IN_FIPS();
   ScopedSECKEYPublicKey pub;
   ScopedSECKEYPrivateKey priv;
   DataBuffer echconfig;
@@ -1696,6 +1736,7 @@ TEST_F(TlsConnectStreamTls13Ech, EchClientRejectSpuriousHrrXtn) {
 
 // Fail to decrypt CH2. Unlike CH1, this generates an alert.
 TEST_F(TlsConnectStreamTls13, EchFailDecryptCH2) {
+  SKIP_ECH_HRR_IN_FIPS();
   EnsureTlsSetup();
   SetupEch(client_, server_);
   size_t cb_called = 0;
@@ -1770,6 +1811,7 @@ TEST_F(TlsConnectStreamTls13, EchHrrChangeCh2OfferingNY) {
 
 // Change the ECHCipherSuite between CH1 and CH2. Expect alert.
 TEST_F(TlsConnectStreamTls13, EchHrrChangeCipherSuite) {
+  SKIP_ECH_HRR_IN_FIPS();
   ConfigureSelfEncrypt();
   EnsureTlsSetup();
   SetupEch(client_, server_);
@@ -1798,6 +1840,7 @@ TEST_F(TlsConnectStreamTls13, EchHrrChangeCipherSuite) {
 // Configure an external PSK. Generate an HRR off CH1Inner (which contains
 // the PSK extension). Use the same PSK in CH2 and connect.
 TEST_F(TlsConnectStreamTls13, EchAcceptWithHrrAndPsk) {
+  SKIP_ECH_HRR_IN_FIPS();
   ScopedSECKEYPublicKey pub;
   ScopedSECKEYPrivateKey priv;
   DataBuffer echconfig;
@@ -1825,9 +1868,9 @@ TEST_F(TlsConnectStreamTls13, EchAcceptWithHrrAndPsk) {
   const char* label = "foo";
   ScopedPK11SlotInfo slot(PK11_GetInternalSlot());
   ASSERT_TRUE(!!slot);
-  ScopedPK11SymKey key(PK11_ImportSymKey(slot.get(), CKM_HKDF_KEY_GEN,
-                                         PK11_OriginUnwrap, CKA_DERIVE,
-                                         &key_item, nullptr));
+  ScopedPK11SymKey key(nss_test::ImportSymKey(slot.get(), CKM_HKDF_KEY_GEN,
+                                              PK11_OriginUnwrap, CKA_DERIVE,
+                                              &key_item, nullptr));
   ASSERT_TRUE(!!key);
   AddPsk(key, std::string(label), ssl_hash_sha256);
 
@@ -1889,6 +1932,7 @@ TEST_F(TlsConnectStreamTls13Ech, EchRejectWithHrr) {
 // Server can't change its mind on ECH after HRR. We change the confirmation
 // value and the server panics accordingly.
 TEST_F(TlsConnectStreamTls13Ech, EchHrrServerYN) {
+  SKIP_ECH_HRR_IN_FIPS();
   ScopedSECKEYPublicKey pub;
   ScopedSECKEYPrivateKey priv;
   DataBuffer echconfig;
@@ -2007,9 +2051,9 @@ TEST_F(TlsConnectStreamTls13, EchRejectWithHrrAndPsk) {
   const char* label = "foo";
   ScopedPK11SlotInfo slot(PK11_GetInternalSlot());
   ASSERT_TRUE(!!slot);
-  ScopedPK11SymKey key(PK11_ImportSymKey(slot.get(), CKM_HKDF_KEY_GEN,
-                                         PK11_OriginUnwrap, CKA_DERIVE,
-                                         &key_item, nullptr));
+  ScopedPK11SymKey key(nss_test::ImportSymKey(slot.get(), CKM_HKDF_KEY_GEN,
+                                              PK11_OriginUnwrap, CKA_DERIVE,
+                                              &key_item, nullptr));
   ASSERT_TRUE(!!key);
   AddPsk(key, std::string(label), ssl_hash_sha256);
   client_->ExpectPsk(ssl_psk_none);
@@ -3179,6 +3223,7 @@ TEST_F(TlsConnectDatagram13, EchNoSupportDTLS) {
 // exercises the server's cleanup of per-ClientHello ECH state between the two
 // ClientHellos.
 TEST_F(TlsConnectStreamTls13, EchAcceptWithHrrSameServer) {
+  SKIP_ECH_HRR_IN_FIPS();
   ScopedSECKEYPublicKey pub;
   ScopedSECKEYPrivateKey priv;
   DataBuffer echconfig;
@@ -3215,6 +3260,7 @@ TEST_F(TlsConnectStreamTls13, EchAcceptWithHrrSameServer) {
 }
 
 TEST_F(TlsConnectStreamTls13, EchAcceptWithHrrSameServerUncompressed) {
+  SKIP_ECH_HRR_IN_FIPS();
   ScopedSECKEYPublicKey pub;
   ScopedSECKEYPrivateKey priv;
   DataBuffer echconfig;

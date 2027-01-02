@@ -38,7 +38,7 @@ int State::saveState(SID &s, char* buffer, int size)
 
     for (int i = 0; i < 3; i++)
     {
-        WaveformGenerator* const wave = s.voice[i].wave();
+        WaveformGenerator const* wave = s.voice[i].wave();
         state.pw[i] = wave->pw;
         state.shift_register[i] = wave->shift_register;
         state.shift_latch[i] = wave->shift_latch;
@@ -61,8 +61,10 @@ int State::saveState(SID &s, char* buffer, int size)
         state.sync[i] = wave->sync;
         state.test_or_reset[i] = wave->test_or_reset;
         state.msb_rising[i] = wave->msb_rising;
+        state.strongPS[i] = wave->strongPS;
+        state.msb_pulldown[i] = wave->msb_pulldown;
 
-        EnvelopeGenerator* const envelope = s.voice[i].envelope();
+        EnvelopeGenerator const* envelope = s.voice[i].envelope();
         state.lfsr[i] = envelope->lfsr;
         state.rate[i] = envelope->rate;
         state.exponential_counter[i] = envelope->exponential_counter;
@@ -96,7 +98,7 @@ int State::saveState(SID &s, char* buffer, int size)
 
     for (int i = 0; i < 2; i++)
     {
-        Filter* f = (i == 0) ? static_cast<Filter*>(s.filter6581) : static_cast<Filter*>(s.filter8580);
+        Filter const* f = (i == 0) ? static_cast<Filter*>(s.filter6581) : static_cast<Filter*>(s.filter8580);
         state.Vhp[i] = f->Vhp;
         state.Vbp[i] = f->Vbp;
         state.Vlp[i] = f->Vlp;
@@ -117,7 +119,7 @@ int State::saveState(SID &s, char* buffer, int size)
     state.filterCurve6581 = s.p->filterCurve6581;
     state.filterRange6581 = s.p->filterRange6581;
     state.filterCurve8580 = s.p->filterCurve8580;
-    state.old6581caps = s.p->old6581caps;
+    state.caps6581 = s.p->caps6581;
 
     state.vx[0][0] = s.filter6581->hpIntegrator.vx;
     state.vx[0][1] = s.filter6581->bpIntegrator.vx;
@@ -145,23 +147,23 @@ int State::saveState(SID &s, char* buffer, int size)
     switch (s.p->method)
     {
     case DECIMATE: {
-        ZeroOrderResampler *zor = static_cast<ZeroOrderResampler*>(s.resampler.get());
+        ZeroOrderResampler const* zor = static_cast<ZeroOrderResampler*>(s.resampler.get());
         state.zor_cachedSample = zor->cachedSample;
         state.zor_sampleOffset = zor->sampleOffset;
         state.zor_outputValue = zor->outputValue;
         } break;
     case RESAMPLE: {
-        TwoPassSincResampler *tp = static_cast<TwoPassSincResampler*>(s.resampler.get());
+        TwoPassSincResampler const* tp = static_cast<TwoPassSincResampler*>(s.resampler.get());
         for (int i=0; i<2; i++)
         {
-            SincResampler *sr = (i == 0) ? tp->s1.get(): tp->s2.get();
+            SincResampler const* sr = (i == 0) ? tp->s1.get(): tp->s2.get();
             state.tp_sampleIndex[i] = sr->sampleIndex;
             state.tp_sampleOffset[i] = sr->sampleOffset;
             state.tp_outputValue[i] = sr->outputValue;
         }
         } break;
     case NONE: {
-        PassThrough *pt = static_cast<PassThrough*>(s.resampler.get());
+        PassThrough const* pt = static_cast<PassThrough*>(s.resampler.get());
         state.pt_outputValue = pt->outputValue;
         } break;
     }
@@ -176,7 +178,7 @@ int State::saveState(SID &s, char* buffer, int size)
         TwoPassSincResampler *tp = static_cast<TwoPassSincResampler*>(s.resampler.get());
         for (int i=0; i<2; i++)
         {
-            SincResampler *sr = (i == 0) ? tp->s1.get(): tp->s2.get();
+            SincResampler const* sr = (i == 0) ? tp->s1.get(): tp->s2.get();
             int spl = sizeof(sr->sample);
             if (size < cnt+spl)
                 return 0;
@@ -234,7 +236,7 @@ void State::restoreState(SID &s, char* buffer, int size)
     s.setFilter6581Curve(state.filterCurve6581);
     s.setFilter6581Range(state.filterRange6581);
     s.setFilter8580Curve(state.filterCurve8580);
-    s.enableOld6581caps(state.old6581caps);
+    s.set6581caps(state.caps6581);
 
     s.filter6581->hpIntegrator.vx = state.vx[0][0];
     s.filter6581->bpIntegrator.vx = state.vx[0][1];
@@ -283,6 +285,8 @@ void State::restoreState(SID &s, char* buffer, int size)
         wave->sync = state.sync[i];
         wave->test_or_reset = state.test_or_reset[i];
         wave->msb_rising = state.msb_rising[i];
+        wave->strongPS = state.strongPS[i];
+        wave->msb_pulldown = state.msb_pulldown[i];
 
         wave->setWave();
         wave->setPulldown();

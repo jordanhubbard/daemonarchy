@@ -52,6 +52,23 @@
 #   the final AX_SPEC_INIT(specfile) will initialize all variables to its
 #   defaults according to the spec file given.
 #
+# BUGS
+#
+#   (1) The license fallback tests the nonempty filename string
+#   "$srcdir/COPYING.LIB" rather than whether that file exists. When no
+#   license was extracted from a spec file, it selects LGPL even if
+#   COPYING.LIB is absent. [Rating: minor]
+#
+#   (2) The individual package-field macros hard-code their PACKAGE_*
+#   destination variables instead of using the documented shellvar argument.
+#   A caller cannot redirect the extracted value into the requested
+#   variable. [Rating: major]
+#
+#   (3) Private shell variables such as k lack an ax_ prefix. They share
+#   configure's shell namespace with callers and other macros, so they may
+#   collide with variables of the same name. These variables should use
+#   macro-specific ax_ names. [Rating: minor]
+#
 # LICENSE
 #
 #   Copyright (c) 2008 Guido U. Draheim <guidod@gmx.de>
@@ -61,9 +78,13 @@
 #   and this notice are preserved.  This file is offered as-is, without any
 #   warranty.
 
-#serial 13
+#serial 15
 
-AC_DEFUN([AX_SPEC_PACKAGE_LICENSE],[AC_REQUIRE([AX_SPEC_FILE])dnl
+AC_DEFUN([AX_SPEC_PACKAGE_LICENSE],[
+  m4_warn([override],
+    [$0: The requested output variable is ignored; results go to the
+     built-in PACKAGE variables.])
+AC_REQUIRE([AX_SPEC_FILE])dnl
   AS_VAR_PUSHDEF([VAR],[PACKAGE_LICENSE])dnl
   AC_MSG_CHECKING([for spec license type])
   if test ".$VAR" = "." ; then if test ! -f $ax_spec_file
@@ -110,7 +131,11 @@ dnl  http://www.ibiblio.org/osrt/omf/omf_elements "16. Rights"
   AS_VAR_POPDEF([VAR])dnl
 ])
 
-AC_DEFUN([AX_SPEC_PACKAGE_SUMMARY],[AC_REQUIRE([AX_SPEC_FILE])dnl
+AC_DEFUN([AX_SPEC_PACKAGE_SUMMARY],[
+  m4_warn([override],
+    [$0: The requested output variable is ignored; results go to the
+     built-in PACKAGE variables.])
+AC_REQUIRE([AX_SPEC_FILE])dnl
   AS_VAR_PUSHDEF([VAR],[PACKAGE_SUMMARY])dnl
   AC_MSG_CHECKING([for spec summary])
   if test ".$VAR" = "." ; then if test ! -f $ax_spec_file
@@ -129,7 +154,11 @@ AC_DEFUN([AX_SPEC_PACKAGE_SUMMARY],[AC_REQUIRE([AX_SPEC_FILE])dnl
   AS_VAR_POPDEF([VAR])dnl
 ])
 
-AC_DEFUN([AX_SPEC_PACKAGE_ICON],[AC_REQUIRE([AX_SPEC_FILE])dnl
+AC_DEFUN([AX_SPEC_PACKAGE_ICON],[
+  m4_warn([override],
+    [$0: The requested output variable is ignored; results go to the
+     built-in PACKAGE variables.])
+AC_REQUIRE([AX_SPEC_FILE])dnl
   AS_VAR_PUSHDEF([VAR],[PACKAGE_ICON])dnl
   AC_MSG_CHECKING([for spec icon])
   if test ".$VAR" = "." ; then if test ! -f $ax_spec_file
@@ -145,7 +174,11 @@ AC_DEFUN([AX_SPEC_PACKAGE_ICON],[AC_REQUIRE([AX_SPEC_FILE])dnl
   AS_VAR_POPDEF([VAR])dnl
 ])
 
-AC_DEFUN([AX_SPEC_PACKAGE_CATEGORY],[AC_REQUIRE([AX_SPEC_FILE])dnl
+AC_DEFUN([AX_SPEC_PACKAGE_CATEGORY],[
+  m4_warn([override],
+    [$0: The requested output variable is ignored; results go to the
+     built-in PACKAGE variables.])
+AC_REQUIRE([AX_SPEC_FILE])dnl
   AS_VAR_PUSHDEF([VAR],[PACKAGE_CATEGORY])dnl
   AC_MSG_CHECKING([for spec category])
   if test ".$VAR" = "." ; then if test ! -f $ax_spec_file
@@ -165,7 +198,11 @@ AC_DEFUN([AX_SPEC_PACKAGE_CATEGORY],[AC_REQUIRE([AX_SPEC_FILE])dnl
   AS_VAR_POPDEF([VAR])dnl
 ])
 
-AC_DEFUN([AX_SPEC_PACKAGE_NAME],[AC_REQUIRE([AX_SPEC_FILE])dnl
+AC_DEFUN([AX_SPEC_PACKAGE_NAME],[
+  m4_warn([override],
+    [$0: The requested output variable is ignored; results go to the
+     built-in PACKAGE variables.])
+AC_REQUIRE([AX_SPEC_FILE])dnl
   AS_VAR_PUSHDEF([VAR],[PACKAGE_NAME])dnl
   AC_MSG_CHECKING([for spec package])
   if test ".$VAR" = "." ; then if test ! -f $ax_spec_file
@@ -185,7 +222,11 @@ AC_DEFUN([AX_SPEC_PACKAGE_NAME],[AC_REQUIRE([AX_SPEC_FILE])dnl
   AS_VAR_POPDEF([VAR])dnl
 ])
 
-AC_DEFUN([AX_SPEC_PACKAGE_VERSION_],[AC_REQUIRE([AX_SPEC_FILE])dnl
+AC_DEFUN([AX_SPEC_PACKAGE_VERSION_],[
+  m4_warn([override],
+    [$0: The requested output variable is ignored; results go to the
+     built-in PACKAGE variables.])
+AC_REQUIRE([AX_SPEC_FILE])dnl
   AS_VAR_PUSHDEF([VAR],[PACKAGE_VERSION])dnl
   AC_MSG_CHECKING([for spec version])
   if test ".$VAR" = "." ; then if test ! -f $ax_spec_file

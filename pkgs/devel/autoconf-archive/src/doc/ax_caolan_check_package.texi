@@ -24,6 +24,14 @@ HAVE_PKG_PACKAGE is replaced with the actual first parameter passed)
 note that autoheader will complain of not having the HAVE_PKG_PACKAGE
 and you will have to add it to acconfig.h manually
 
+@majorheading Bugs
+
+Private shell variables such as OLD_CFLAGS, OLD_CPPFLAGS, and
+OLD_LDFLAGS lack an ax_ prefix. They share configure's shell namespace
+with callers and other macros, so they may collide with variables of the
+same name. These variables should use macro-specific ax_ names. [Rating:
+minor]
+
 @majorheading Source Code
 
 Download the

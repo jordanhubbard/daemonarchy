@@ -2,6 +2,12 @@
 #     https://www.gnu.org/software/autoconf-archive/ax_check_typedef.html
 # ===========================================================================
 #
+# OBSOLETE MACRO
+#
+#   This macro ignores ACTION-IF-FOUND and ACTION-IF-NOT-FOUND and defines
+#   nothing, so it has no usable effect. Use Autoconf's AC_CHECK_TYPES
+#   instead.
+#
 # SYNOPSIS
 #
 #   AX_CHECK_TYPEDEF(TYPEDEF, HEADER [, ACTION-IF-FOUND [, ACTION-IF-NOT-FOUND ]])
@@ -17,6 +23,22 @@
 #   A convenience macro AX_CHECK_TYPEDEF_ is provided that will not emit any
 #   message to the user - it just executes one of the actions.
 #
+# BUGS
+#
+#   (1) The public AX_CHECK_TYPEDEF wrapper discards ACTION-IF-FOUND and
+#   ACTION-IF-NOT-FOUND and supplies only its own result messages to the
+#   implementation. Since the macro defines nothing else, it has no usable
+#   effect. [Rating: broken]
+#
+#   (2) The cache check reads ac_cv_lib_TYPE_HEADER but the probe writes
+#   ac_cv_type_TYPE_HEADER. Its result is not cached under the variable that
+#   controls the check. [Rating: minor]
+#
+#   (3) Private shell variables such as ac_lib_var lack an ax_ prefix. They
+#   share configure's shell namespace with callers and other macros, so they
+#   may collide with variables of the same name. These variables should use
+#   macro-specific ax_ names. [Rating: minor]
+#
 # LICENSE
 #
 #   Copyright (c) 2008 Guido U. Draheim <guidod@gmx.de>
@@ -26,7 +48,7 @@
 #   and this notice are preserved.  This file is offered as-is, without any
 #   warranty.
 
-#serial 8
+#serial 10
 
 AU_ALIAS([AC_CHECK_TYPEDEF], [AX_CHECK_TYPEDEF])
 AC_DEFUN([AX_CHECK_TYPEDEF_],
@@ -50,6 +72,7 @@ dnl AX_CHECK_TYPEDEF(TYPEDEF, HEADER [, ACTION-IF-FOUND,
 dnl    [, ACTION-IF-NOT-FOUND ]])
 AC_DEFUN([AX_CHECK_TYPEDEF],
 [dnl
+  m4_warn([obsolete], [$0 is obsolete: it has no usable effect; use AC_CHECK_TYPES instead])
  AC_MSG_CHECKING([for $1 in $2])
  AX_CHECK_TYPEDEF_($1,$2,AC_MSG_RESULT(yes),AC_MSG_RESULT(no))dnl
 ])

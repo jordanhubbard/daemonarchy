@@ -38,7 +38,7 @@ port(
         "PORTDOCS": "",
         "PORTEXAMPLES": "@comment ",
         "PORTNAME": "helm-docs",
-        "PORTVERSION": "1.14.2",
+        "PORTVERSION": "1.16.1",
         "WWWDIR": "www/helm-docs",
     },
     docsdir = "share/doc/helm-docs",

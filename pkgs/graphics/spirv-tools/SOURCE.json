@@ -1,9 +1,9 @@
 {
  "kind": "tarball",
- "url": "https://codeload.github.com/KhronosGroup/SPIRV-Tools/tar.gz/v2026.4",
- "sha256": "92df4c377603f086c3d2a1eb2bd9b8f883a73ca890fb939d78a0cecdcc01686c",
- "strip_prefix": "SPIRV-Tools-2026.4",
- "version": "2026.4",
+ "url": "https://codeload.github.com/KhronosGroup/SPIRV-Tools/tar.gz/v2026.5",
+ "sha256": "ae39751afefb074ada047871beae5dce488d5f0c1c8144e778e0518db5fc8fca",
+ "strip_prefix": "SPIRV-Tools-2026.5",
+ "version": "2026.5",
  "license": "Apache-2.0",
  "origin": "graphics/spirv-tools",
  "vendored": "src",
@@ -16,8 +16,7 @@
   ".bazelrc",
   ".bazelversion",
   "BUILD.bazel",
-  "MODULE.bazel",
-  "WORKSPACE"
+  "MODULE.bazel"
  ],
- "result_digest": "1d569bb71f056e962cd1608ce1390530808530499edc1d7b3dae4151c7743e5d"
+ "result_digest": "fdc15470f003d6ca8615c97c65d66840c4a2a86044b32a8c6f569ff9efdae881"
 }

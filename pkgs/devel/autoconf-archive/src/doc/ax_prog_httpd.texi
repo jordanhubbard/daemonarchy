@@ -28,6 +28,19 @@ variables upon completion:
   HTTPD_SCRIPT_HOME        = CGI script directory, taken as the first ScriptAlias path found in httpd.conf
 @end smallexample
 
+@majorheading Bugs
+
+(1) The macro locates HTTPD but queries the literal command httpd for
+version and configuration information. An explicit HTTPD override can be
+checked against the configuration of a different server or fail when
+httpd is absent from PATH. [Rating: major]
+
+(2) Private shell variables such as SERVER_ROOT_PATTERN,
+HTTPD_USER_PATTERN, and DOCUMENT_ROOT_PATTERN lack an ax_ prefix. They
+share configure's shell namespace with callers and other macros, so they
+may collide with variables of the same name. These variables should use
+macro-specific ax_ names. [Rating: minor]
+
 @majorheading Source Code
 
 Download the

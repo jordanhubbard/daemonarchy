@@ -41,7 +41,7 @@ These options are **not** in `glz::opts` by default. Add them to a custom option
 | `bool bools_as_numbers` | `false` | Read/write booleans as `1` and `0` |
 | `bool write_function_pointers` | `false` | Serialize function pointers (both member and non-member) in `glz::meta` as their type name (off by default) |
 | `bool concatenate` | `true` | Concatenate ranges of `std::pair` into single objects |
-| `bool allow_conversions` | `true` | Allow type conversions in BEVE (e.g., `double` → `float`) |
+| `bool allow_conversions` | `true` | Allow type conversions in BEVE, MessagePack, and CBOR (e.g., `double` → `float`) |
 | `bool write_type_info` | `true` | Write type info for meta objects in variants |
 | `bool append_arrays` | `false` | Append to arrays instead of replacing contents |
 | `bool shrink_to_fit` | `false` | Shrink dynamic containers after reading |
@@ -152,7 +152,9 @@ Selects the serialization format. Built-in formats include:
 - `glz::NDJSON` (100) - Newline Delimited JSON
 
 #### `null_terminated`
-When `true` (default), Glaze assumes input buffers are null-terminated, enabling certain optimizations. Set to `false` for non-null-terminated buffers with a small performance cost.
+When `true` (default), Glaze relies on the byte just past the end of the input, `data()[size()]`, being `'\0'`, and drops end checks it would otherwise make. A terminator further along does not count: a `std::string_view` over part of a larger string is read past the end of the view into the bytes that follow, and can return wrong values without an error. Set it to `false` for any buffer that does not end in a terminator, at some cost in speed.
+
+`glz::read`, the `get_view_json` JSON pointer seeks and `glz::lazy_json` derive this for you from the buffer type: a resizable buffer that does not keep a terminator of its own (a `std::vector<char>`, or a container shaped like `QByteArray`) is read with bounds regardless of what you asked for. A non-resizable buffer such as a `std::string_view` is taken at your word, so a view over memory with no terminator needs `null_terminated = false`. See also `is_padded`, a separate promise about readable slack past the end.
 
 #### `comments`
 Enable JSONC-style comment parsing (`//` and `/* */`).
@@ -307,6 +309,33 @@ Exits parsing after reading the deepest structural object. Useful for reading he
 #### `append_arrays`
 When reading into arrays, appends new elements instead of replacing existing contents.
 
+#### `is_padded`
+Off by default, and off is always correct. Turning it on promises that `glz::padding_bytes` (16) bytes past the end of the input buffer are readable memory, which lets the reader's fixed width loads run past the end of the document instead of bounding themselves against it.
+
+Set it with `glz::is_padded_on<Opts>()`:
+
+```cpp
+std::string buffer = get_json();
+const size_t size = buffer.size();
+buffer.resize(size + glz::padding_bytes);   // the slack being promised
+buffer.resize(size);                         // capacity stays; size is the document
+
+constexpr auto opts = glz::is_padded_on<glz::opts{}>();
+auto ec = glz::read<opts>(value, std::string_view{buffer.data(), size});
+```
+
+The promise covers only the buffer you pass to `glz::read`. Where Glaze reads a buffer it filled itself, such as a file loaded by `read_file_json` or another `read_file_*` helper, `read_directory`, or a `glz::file_include`, and wherever a registry reads a request, it leaves `is_padded` off whatever your options say.
+
+> [!WARNING]
+>
+> The reader takes this at its word and cannot check it. A buffer without that slack is read out of bounds, which is undefined behavior: a crash, or silently wrong values, depending on what follows the buffer in memory.
+>
+> Address Sanitizer catches the over-read, but only when the allocation really does end where the document does. A `std::string` usually has spare capacity past `size()`, which absorbs the read and lets a broken promise look fine in testing. To check one, put the document in an exactly sized allocation.
+>
+> `is_padded` says nothing about null termination -- that is `null_terminated`, a separate promise.
+>
+> Earlier versions of Glaze set this flag internally, after growing a resizable input buffer themselves and shrinking it back when the parse finished. Glaze no longer touches your buffer, so the flag now means only what a caller asserts with it.
+
 #### `shrink_to_fit`
 Calls `shrink_to_fit()` on dynamic containers after reading to minimize memory usage.
 
@@ -443,6 +472,7 @@ This option works with JSON, BEVE, CBOR, and MSGPACK formats. See [Nullable Type
 
 #### `float_max_write_precision`
 Limits the precision used when writing floating-point numbers. Options: `full`, `float32`, `float64`, `float128`.
+To set this option, define a custom options struct that inherits from `glz::opts` and includes a `float_max_write_precision` member.
 
 #### `float_format`
 Formats all floating-point numbers using `std::format` syntax (C++23). This provides control over decimal places, scientific notation, and other formatting options.

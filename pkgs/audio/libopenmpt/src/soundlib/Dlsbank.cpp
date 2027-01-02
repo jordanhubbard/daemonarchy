@@ -1128,7 +1128,7 @@ bool CDLSBank::UpdateSF2PresetData(SF2LoaderInfo &sf2info, const IFFCHUNK &heade
 					sampleType = (sampleType & 0xFFFC) | 0x10;
 
 				dlsSmp.compressed = (sampleType & 0x10);
-				if(((sampleType & 0x7FCF) <= 4) && (p.dwEnd >= p.dwStart + 4))
+				if(((sampleType & 0x7FCF) <= 8) && (p.dwEnd >= p.dwStart + 4))
 				{
 					m_WaveForms[i] = p.dwStart;
 					dlsSmp.dwLen = (p.dwEnd - p.dwStart);
@@ -1198,7 +1198,10 @@ bool CDLSBank::ConvertSF2ToDLS(SF2LoaderInfo &sf2info)
 
 			sf2info.presetGens.Seek(bag[0].wGenNdx * sizeof(SFGenList));
 			uint16 keyRange = 0xFFFF;
-			if(!sf2info.presetGens.ReadVector(generators, bag[1].wGenNdx - bag[0].wGenNdx))
+			if(bag[1].wGenNdx < bag[0].wGenNdx)
+				break;
+			const uint32 numGenerators = bag[1].wGenNdx - bag[0].wGenNdx;
+			if(!sf2info.presetGens.CanRead(numGenerators * sizeof(SFGenList)) || !sf2info.presetGens.ReadVector(generators, numGenerators))
 				continue;
 			for(const auto &gen : generators)
 			{
@@ -1250,6 +1253,10 @@ bool CDLSBank::ConvertSF2ToDLS(SF2LoaderInfo &sf2info)
 			SFInst insts[2];
 			sf2info.insts.ReadArray(insts);
 			const uint32 numRegions = insts[1].wInstBagNdx - insts[0].wInstBagNdx;
+			if(insts[1].wInstBagNdx < insts[0].wInstBagNdx)
+				break;
+			if(!sf2info.instBags.LengthIsAtLeast(insts[1].wInstBagNdx * sizeof(SFInstBag)))
+				break;
 			dlsIns.Regions.reserve(dlsIns.Regions.size() + numRegions);
 			//Log("\nIns %3d, %2d regions:\n", nIns, pSmp->nRegions);
 			DLSREGION globalZone{};
@@ -1300,6 +1307,10 @@ bool CDLSBank::ConvertSF2ToDLS(SF2LoaderInfo &sf2info)
 				sf2info.instGens.Seek(bags[0].wGenNdx * sizeof(SFInstGenList));
 				uint16 lastOp = SF2_GEN_SAMPLEID;
 				int32 loopStart = 0, loopEnd = 0;
+				if(bags[1].wGenNdx < bags[0].wGenNdx)
+					break;
+				if(!sf2info.instGens.LengthIsAtLeast(bags[1].wGenNdx * sizeof(SFInstGenList)))
+					break;
 				if(!sf2info.instGens.ReadVector(instrGenerators, bags[1].wGenNdx - bags[0].wGenNdx))
 					break;
 				for(const auto &gen : instrGenerators)

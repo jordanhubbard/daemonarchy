@@ -24,6 +24,13 @@ This macro is the combination of AC_PATH_PROG and AX_MISSING_PROG. If
 you do not want to run AC_PATH_PROG, simply use AX_MISSING_PROG or
 AM_MISSING.
 
+@majorheading Bugs
+
+The PATH argument is passed as the third argument of AC_PATH_PROG, which
+is its not-found value, rather than its fourth search-path argument. A
+missing program can be assigned the path string instead of the
+missing-program fallback. [Rating: major]
+
 @majorheading Source Code
 
 Download the

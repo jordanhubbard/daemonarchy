@@ -47,6 +47,13 @@
 #     AC_DEFINE(OPTLEVEL)
 #     test "$GCC" = "yes" && CFLAGS="$CFLAGS -O$OPTLEVEL)
 #
+# BUGS
+#
+#   FROMVAR is ignored: the initial ifelse tests whether VARNAME is empty
+#   rather than whether FROMVAR was supplied. With a normal nonempty
+#   VARNAME, conversion reads the destination variable instead of the
+#   requested source variable. [Rating: major]
+#
 # LICENSE
 #
 #   Copyright (c) 2008 Guido U. Draheim <guidod@gmx.de>
@@ -56,11 +63,14 @@
 #   and this notice are preserved.  This file is offered as-is, without any
 #   warranty.
 
-#serial 12
+#serial 14
 
 AU_ALIAS([AC_NUMERIC_NAMEDLEVEL], [AX_NUMERIC_NAMEDLEVEL])
 AC_DEFUN([AX_NUMERIC_NAMEDLEVEL],
 [dnl the names to be defined...
+  m4_warn([override],
+    [$0: FROMVAR is ignored; conversion reads the destination variable
+     instead.])
 $1="ifelse($1,,[$]$2,[$]$1)" ; $1="[$]$1"
 $1="[$]$1" ; $1="[$]$1"
 if test "_[$]$1" = "_" ; then

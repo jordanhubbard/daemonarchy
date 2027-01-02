@@ -1080,13 +1080,24 @@ int main(int argc, char *argv[])
 					struct sockaddr_in6 *a6 = (struct sockaddr_in6 *)&bind_addr;
 					a6->sin6_family = AF_INET6;
 					a6->sin6_port = htons(inputport);
+				#ifdef _WIN32
+					/* Windows cannot bind to a multicast address */
 					a6->sin6_addr = in6addr_any;
+				#else
+					/* bind to the group so only this group's traffic is delivered */
+					a6->sin6_addr = mcast_sa.sin6_addr;
+					a6->sin6_scope_id = mcast_sa.sin6_scope_id;
+				#endif
 					bind_len = sizeof(struct sockaddr_in6);
 				} else {
 					struct sockaddr_in *a4 = (struct sockaddr_in *)&bind_addr;
 					a4->sin_family = AF_INET;
 					a4->sin_port = htons(inputport);
+				#ifdef _WIN32
 					a4->sin_addr.s_addr = INADDR_ANY;
+				#else
+					a4->sin_addr = ((struct sockaddr_in *)&mcast_sa)->sin_addr;
+				#endif
 					bind_len = sizeof(struct sockaddr_in);
 				}
 				if (bind(sd, (struct sockaddr *)&bind_addr, bind_len) < 0) {

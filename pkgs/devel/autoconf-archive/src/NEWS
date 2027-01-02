@@ -1,12 +1,140 @@
 #+TITLE: GNU Autoconf Archive NEWS             -*- mode:org;fill-column:79; -*-
 #+STARTUP: showall
 #
-# Copyright (c) 2024 Autoconf Archive Maintainers <autoconf-archive-maintainers@gnu.org>
+# Copyright (c) 2026 Autoconf Archive Maintainers <autoconf-archive-maintainers@gnu.org>
 #
 # Copying and distribution of this file, with or without modification, are
 # permitted in any medium without royalty provided the copyright notice
 # and this notice are preserved. This file is offered as-is, without any
 # warranty.
+
+* Noteworthy changes in release 2026.12.26 (2026-12-26) [stable]
+
+  All macros have been reviewed for bugs and issues we found are documented in
+  a new BUGS section of the macro documentation. Patches that fix these issues
+  are very welcome. Serious known issues will trigger a warning when Autoconf
+  runs. By default, Autoconf shows only the warnings in the "syntax" category;
+  those in the "override" and "portability" categories require -Wall or the
+  corresponding -W option. Projects that run autoreconf with -Werror may have
+  to disable these categories, e.g. with -Wno-syntax.
+
+  The following macros don't work as advertised and are now marked as obsolete:
+
+    AX_ADD_AM_TRILINOS_MAKEFILE_EXPORT, AX_AFS, AX_ARG_WITH_PATH_STYLE,
+    AX_BOOST_CONTEXT, AX_CC_TENTDEF, AX_CHECK_AWK_COMPL, AX_CHECK_AWK_GETLINE,
+    AX_CHECK_DOCBOOK_DTD, AX_CHECK_DOS_FILESYS, AX_CHECK_JAVA_PLUGIN,
+    AX_CHECK_SYMBOL, AX_CHECK_TYPEDEF, AX_CXX_HEADER_STDCXX_0X,
+    AX_CXX_HEADER_UNORDERED_MAP, AX_CXX_HEADER_UNORDERED_SET, AX_C_RESTRICT,
+    AX_GCC_LIB, AX_GCC_LIBGCC_EH, AX_GCC_LIBSUPCXX, AX_PYTHON_CONFIG_VAR,
+    AX_PYTHON_EMBED, AX_R_PACKAGE, AX_SUBDIR_FILES, AX_TRILINOS_* (all of
+    them), and AX_WARNING_DEFAULT_PKGCONFIG.
+
+  The new macro AX_C_COMPILE_STDC checks whether the C compiler supports C99,
+  C11, C17, or C23, and adds the necessary switch to CC and CPP. It is the C
+  counterpart of AX_CXX_COMPILE_STDCXX.
+
+  AX_CHECK_COMPILE_FLAG, AX_CHECK_PREPROC_FLAG, AX_CHECK_LINK_FLAG: The macros
+  no longer use -Werror. Instead, they reject a flag if the compiler names it
+  in a diagnostic. Valid flags that merely cause a warning about the test
+  program, such as -Wunused-macros, are now accepted, and unknown flags are now
+  also rejected by the preprocessor and linker checks and with MSVC and
+  clang-cl. Flags such as -std:c11 and /std:c11 no longer share a cache
+  variable. AX_CHECK_LINK_FLAG now uses a separate cache variable for each
+  language; the name for C is unchanged.
+
+  AX_CXX_COMPILE_STDCXX: If the user specifies a -std option in CXX or
+  CXXFLAGS, the macro no longer adds another one that overrides it. If the
+  selected mode does not support the required standard, a mandatory check now
+  fails. The checks also work with -Werror in C++20 and later modes again, and
+  the "-Wunused: command not found" error that release 2026.11.11 introduced
+  in the C++17 and later checks is gone.
+
+  AX_LIB_POSTGRESQL: Fixed the fallback to pg_config when pkg-config does not
+  find libpq, and the minimum version is now enforced for pg_config, too. An
+  explicit --with-postgresql=PATH now skips pkg-config. The variable that
+  overrides the detected libraries is now correctly documented by "configure
+  --help" as POSTGRESQL_LIBS; the POSTGRESQL_LIBFLAGS variable listed there
+  before had no effect.
+
+  AX_BOOST_PROCESS: Added support for the Boost.Process v2 API, which the macro
+  now checks by default with Boost 1.88 and later. Earlier versions are checked
+  for the v1 API. The new configure option --with-boost-process-api=API selects
+  "v1" or "v2" explicitly.
+
+  AX_PROG_CC_FOR_BUILD: The tool prefix for the build compiler is now taken
+  from the --build option as the user specified it, and no prefix is used
+  without that option. The build compiler is now tested with the new variable
+  LIBS_FOR_BUILD instead of LIBS. The macro no longer overwrites the Automake
+  dependency style of the host compiler, works when the host and build
+  compilers use different file extensions, and saves its results in the cache.
+
+  Other updated macros:
+
+  - AX_BOOST_ASIO: Fixed detection with Boost 1.87 and later.
+  - AX_BOOST_ASIO, AX_BOOST_SYSTEM: Accept installations without a boost_system
+    library, which Boost no longer ships since version 1.89. BOOST_ASIO_LIB and
+    BOOST_SYSTEM_LIB are empty in that case.
+  - AX_LIB_HDF5: Added support for the HDF5 2.1.0 and later packages in Debian,
+    and for the name of the high-level Fortran library in CMake builds.
+  - AX_PTHREAD: The macro now restores CXX after testing user-supplied flags,
+    and no longer adds a Clang flag to PTHREAD_CFLAGS twice or when pthreads
+    don't work.
+  - AX_AC_PRINT_TO_FILE: Escapes such as AX_DOLLAR and AX_DQ now work in every
+    call of the macro, not just in the first one.
+  - Documentation fixes in AX_AC_APPEND_TO_FILE, AX_AC_PRINT_TO_FILE,
+    AX_COMPILE_CHECK_SIZEOF, AX_LIB_HDF5, and AX_LIB_POSTGRESQL.
+
+  Please refer to the ChangeLog file for the complete list of changes.
+
+* Noteworthy changes in release 2026.11.11 (2026-11-11) [stable]
+
+  The LuaJIT support that release 2024.10.16 added to AX_PROG_LUA has been
+  reverted. It made the macro call AM_COND_IF([LUAJIT]), so autoreconf failed
+  for every project that did not define that Automake conditional itself, and
+  the macro could no longer be used without Automake. AX_PROG_LUA,
+  AX_LUA_HEADERS, and AX_LUA_LIBS behave as in release 2023.02.20 again.
+
+  AX_CXX_COMPILE_STDCXX: The "noext" option works again. Release 2024.10.16
+  tested -std=gnu++NN instead of -std=c++NN when "noext" was requested.
+
+  AX_CHECK_COMPILE_FLAG: With GCC, -Werror is now placed before the flag being
+  tested instead of after it. Previously, some unsupported warning flags were
+  accepted, e.g. C-only warnings such as -Wmissing-prototypes when testing the
+  C++ compiler. Such flags are now correctly rejected.
+
+  AX_CODE_COVERAGE: The macro now uses the --coverage option for compiling and
+  linking, and no longer checks for libgcov. It substitutes the new variable
+  CODE_COVERAGE_LDFLAGS, which belongs in the LDADD or LIBADD variable of every
+  target built with coverage support. CODE_COVERAGE_LIBS is still provided,
+  with the same value, for backwards compatibility.
+
+  Other updated macros:
+
+  - AX_PROG_CC_FOR_BUILD: Fixed BUILD_EXEEXT and BUILD_OBJEXT with Autoconf
+    2.70 and later, fixed the handling of the ac_cv_prog_cc_c99 and
+    ac_cv_prog_cc_c11 cache variables, and added support for
+    ac_cv_build_prog_cc_stdc, ac_build_prog_cc_stdc, and
+    ac_cv_build_prog_cc_c23.
+  - AX_PTHREAD: Fixed pthread detection on Solaris 11.4.
+  - AX_BOOST_PYTHON: Try the boost_python library that matches the Python
+    version first, e.g. boost_python313 for Python 3.13.
+  - AX_PYTHON: Recognize Python 3.13.
+  - AX_GCC_VAR_ATTRIBUTE: Added a test for the "nonstring" attribute.
+  - AX_AM_MACROS, AX_AM_MACROS_STATIC: The generated files no longer contain
+    the build date, which makes builds reproducible.
+  - AX_CPU_FREQ: The result is now cached, and CPU_FREQ is only defined if the
+    frequency could be determined.
+  - AX_C_FLOAT_WORDS_BIGENDIAN: Fixed for the Emscripten target.
+  - AX_LIB_HDF5: Replaced the obsolete AC_HAVE_LIBRARY with AC_CHECK_LIB.
+  - AX_PKG_CHECK_MODULES: Extra whitespace in the module lists no longer
+    appears in the configure output.
+  - AX_LLVM, AX_HAVE_QT: Use AC_PATH_PROG instead of "which" to find programs.
+  - AX_CHECK_GL, AX_CHECK_GLX, AX_SWITCH_FLAGS: Fixed the quoting of m4_fatal.
+  - AX_CXX_COMPILE_STDCXX: Fixed a -Wunused warning in the C++17 test.
+  - Documentation fixes in AX_CODE_COVERAGE, AX_HAVE_QT, AX_LIB_READLINE,
+    AX_LLVM, and AX_PROG_BISON_VERSION.
+
+  Please refer to the ChangeLog file for the complete list of changes.
 
 * Noteworthy changes in release 2024.10.16 (2024-10-16) [stable]
 

@@ -11,6 +11,7 @@
 #include "log-private.h"
 #include "udp-private.h"
 #include "proto/rist_time.h"
+#include "rist-sender-stats-visibility.h"
 #include <string.h>
 #include "cjson/cJSON.h"
 
@@ -43,10 +44,16 @@ void rist_sender_flow_statistics(struct rist_sender *ctx)
 	cJSON *rist_sender_stats = cJSON_AddObjectToObject(stats, "sender-stats");
 	cJSON *peers = cJSON_AddArrayToObject(rist_sender_stats, "peers");
 
+	uint64_t now = timestampNTP_u64();
 	pthread_mutex_lock(&ctx->common.peerlist_lock);
 	for (size_t j = 0; j < ctx->peer_lst_len; j++) {
 		struct rist_peer *peer = ctx->peer_lst[j];
-		if (!peer->dead && peer->authenticated) {
+		if (rist_sender_peer_report_visible(peer->listening,
+		                                    peer->authenticated,
+		                                    peer->dead,
+		                                    peer->last_pkt_received,
+		                                    now,
+		                                    peer->session_timeout)) {
 			cJSON *peer_obj = rist_sender_peer_statistics(peer);
 			cJSON_AddItemToArray(peers, peer_obj);
 		}
@@ -168,6 +175,21 @@ cJSON *rist_sender_peer_statistics(struct rist_peer *peer)
 	cJSON_AddNumberToObject(json_stats, "cooldown_time", (double)time_left);
 	cJSON_AddBoolToObject(json_stats, "rtt_muted", peer->rtt_muted ? 1 : 0);
 	cJSON_AddNumberToObject(json_stats, "rtt_mute_events", (double)peer->rtt_mute_count);
+	cJSON_AddNumberToObject(json_stats, "pmtu_bytes", (double)atomic_load(&peer->pmtu_bytes));
+	cJSON_AddNumberToObject(json_stats, "pmtu_drops", (double)peer->pmtu_drops);
+	cJSON_AddStringToObject(json_stats, "pmtu_probe_state", rist_pmtu_probe_state_str(peer));
+	if (peer->sender_ctx) {
+		/* Context-wide fragmentation state, repeated per peer so the
+		 * limiting path is visible from every leg. */
+		struct rist_sender *sctx = peer->sender_ctx;
+		cJSON_AddBoolToObject(json_stats, "frag_active", sctx->frag_active ? 1 : 0);
+		cJSON_AddNumberToObject(json_stats, "frag_count", sctx->frag_count > 1 ? (double)sctx->frag_count : 1);
+		cJSON_AddNumberToObject(json_stats, "frag_limiting_peer", (double)sctx->frag_limiting_peer);
+		cJSON_AddNumberToObject(json_stats, "frag_ceiling", (double)sctx->frag_ceiling);
+		/* Main/Simple reactive pair split, also context-wide. */
+		cJSON_AddBoolToObject(json_stats, "split_reactive", sctx->split_reactive_active ? 1 : 0);
+		cJSON_AddNumberToObject(json_stats, "split_reactive_limiting_peer", (double)sctx->split_reactive_limiting_peer);
+	}
 	cJSON *stats = cJSON_CreateObject();
 	cJSON_AddNumberToObject(stats, "schema_version", RIST_STATS_JSON_SCHEMA_VERSION);
 	cJSON *rist_sender_stats = cJSON_AddObjectToObject(stats, "sender-stats");
@@ -190,7 +212,8 @@ cJSON *rist_sender_peer_statistics(struct rist_peer *peer)
 	stats_container->stats.sender_peer.received = peer->stats_sender_instant.received;
 	stats_container->stats.sender_peer.retransmitted = peer->stats_sender_instant.retrans;
 	stats_container->stats.sender_peer.quality = Q;
-	stats_container->stats.sender_peer.rtt = avg_rtt / RIST_CLOCK;
+	double avg_rtt_ms = avg_rtt / RIST_CLOCK;
+	stats_container->stats.sender_peer.rtt = avg_rtt_ms >= UINT32_MAX ? UINT32_MAX : (uint32_t)avg_rtt_ms;
 	stats_container->stats.sender_peer.sent_bytes = peer->stats_sender_instant.sent_bytes;
 	stats_container->stats.sender_peer.retransmitted_bytes = peer->stats_sender_instant.retransmitted_bytes;
 	stats_container->stats.sender_peer.profile = (uint8_t)cctx->profile;
@@ -280,6 +303,9 @@ void rist_receiver_flow_statistics(struct rist_receiver *ctx, struct rist_flow *
 		cJSON_AddNumberToObject(peer_stats, "avg_rtt", (double)avg_rtt / RIST_CLOCK);
 		cJSON_AddNumberToObject(peer_stats, "bitrate", (double)bitrate);
 		cJSON_AddNumberToObject(peer_stats, "avg_bitrate", (double)avg_bitrate);
+		cJSON_AddNumberToObject(peer_stats, "pmtu_bytes", (double)atomic_load(&peer->pmtu_bytes));
+		cJSON_AddNumberToObject(peer_stats, "pmtu_drops", (double)peer->pmtu_drops);
+		cJSON_AddStringToObject(peer_stats, "pmtu_probe_state", rist_pmtu_probe_state_str(peer));
 		cJSON_AddItemToArray(peers, peer_obj);
 
 		stats_container->stats.receiver_flow.peers[i].peer_id = peer->adv_peer_id;

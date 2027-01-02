@@ -36,6 +36,13 @@ found, and ACTION-IF-NOT-FOUND is a list of commands to run it if it is
 not found. If ACTION-IF-FOUND is not specified, the default action will
 define HAVE_BLAS.
 
+@majorheading Bugs
+
+Private shell variables such as save_LIBS lack an ax_ prefix. They share
+configure's shell namespace with callers and other macros, so they may
+collide with variables of the same name. These variables should use
+macro-specific ax_ names. [Rating: minor]
+
 @majorheading Source Code
 
 Download the

@@ -80,7 +80,9 @@ LOAD_BUFFER_4XH(4, 2)
 LOAD_BUFFER_4XH(8, 2)
 LOAD_BUFFER_4XH(16, 2)
 LOAD_BUFFER_4XH(32, 2)
+#if CONFIG_ENABLE_HIGH_BIT_DEPTH
 LOAD_BUFFER_4XH(64, 0)
+#endif
 
 #define LOAD_BUFFER_WXH(w, h, shift)                                                                                  \
     static AOM_FORCE_INLINE void load_buffer_##w##x##h(const int16_t* input, int32x4_t* in, int stride, int fliplr) { \
@@ -2764,7 +2766,9 @@ void svt_av1_fwd_txfm2d_64x32_neon(int16_t* input, int32_t* output, uint32_t str
     transpose_64xh(buf1, (int32x4_t*)output, 512);
 }
 
+#if CONFIG_ENABLE_HIGH_BIT_DEPTH
 TRANSFORM_COL_MANY(fdct64, 64)
+#endif
 TRANSFORM_ROW_MANY(fdct64, 64)
 
 static inline void load_buffer_64x64_neon(const int16_t* input, int32_t stride, int32x4_t* output) {
@@ -2809,21 +2813,32 @@ static inline void fidtx64x64_neon(int32x4_t* input, int32x4_t* output, const in
     }
 }
 
-void svt_av1_fwd_txfm2d_64x64_neon(int16_t* input, int32_t* output, uint32_t stride, TxType tx_type, uint8_t bd) {
-    (void)bd;
-
-    switch (tx_type) {
-    case DCT_DCT: {
-        // Column-wise transform.
-        int32x4_t buf0[1024];
+// 64x64 DCT_DCT before the final rounding shift by 2. out[g * 64 + c] holds rows 4g..4g+3 of column c.
+static void fdct64x64_unshifted_neon(int16_t* input, uint32_t stride, uint8_t bd, int32x4_t* out) {
+    // Column-wise transform.
+    int32x4_t buf0[1024];
+    if (bd == 8) {
+        svt_lbd_fdct64x64_col_neon(input, stride, (int32_t*)buf0);
+    }
+#if CONFIG_ENABLE_HIGH_BIT_DEPTH
+    else {
         highbd_fdct64_col_many_neon(input, buf0, stride, 13, /*lr_flip=*/0, /*howmany=*/16, /*hm_stride=*/64);
         shift_right_2_round_s32_x4(buf0, buf0, 1024);
+    }
+#endif
 
-        int32x4_t buf1[1024];
-        transpose_arrays_s32_64x64(buf0, buf1);
+    int32x4_t buf1[1024];
+    transpose_arrays_s32_64x64(buf0, buf1);
 
-        // Row-wise transform.
-        highbd_fdct64_row_many_neon(buf1, buf0, 10, /*howmany=*/16, /*hm_stride=*/64);
+    // Row-wise transform.
+    highbd_fdct64_row_many_neon(buf1, out, 10, /*howmany=*/16, /*hm_stride=*/64);
+}
+
+void svt_av1_fwd_txfm2d_64x64_neon(int16_t* input, int32_t* output, uint32_t stride, TxType tx_type, uint8_t bd) {
+    switch (tx_type) {
+    case DCT_DCT: {
+        int32x4_t buf0[1024];
+        fdct64x64_unshifted_neon(input, stride, bd, buf0);
         shift_right_2_round_s32_x4(buf0, buf0, 1024);
         transpose_64xh(buf0, (int32x4_t*)output, 1024);
         break;
@@ -2846,6 +2861,53 @@ void svt_av1_fwd_txfm2d_64x64_neon(int16_t* input, int32_t* output, uint32_t str
     default:
         assert(0);
     }
+}
+
+// Same as svt_av1_fwd_txfm2d_64x64_neon() followed by svt_handle_transform64x64_neon(): writes the top-left 32x32
+// coefficients packed with stride 32 and returns the energy of the other three quarters. For DCT_DCT the shift,
+// transpose and energy are done in one pass over the row transform output, and only the kept quarter is transposed.
+uint64_t svt_av1_fwd_txfm2d_64x64_energy_neon(int16_t* input, int32_t* output, uint32_t stride, TxType tx_type,
+                                              uint8_t bd) {
+    if (tx_type != DCT_DCT) {
+        svt_av1_fwd_txfm2d_64x64_neon(input, output, stride, tx_type, bd);
+        return svt_handle_transform64x64_neon(output);
+    }
+    int32x4_t buf[1024];
+    fdct64x64_unshifted_neon(input, stride, bd, buf);
+
+    // Four accumulators break the multiply-accumulate dependency chain.
+    int64x2_t energy[4] = {vdupq_n_s64(0), vdupq_n_s64(0), vdupq_n_s64(0), vdupq_n_s64(0)};
+    for (int g = 0; g < 16; g++) {
+        const int32x4_t* in      = buf + g * 64;
+        int              c_start = 0;
+        if (g < 8) {
+            for (int c = 0; c < 32; c += 4) {
+                int32x4_t r0, r1, r2, r3;
+                transpose_elems_s32_4x4(vrshrq_n_s32(in[c + 0], 2),
+                                        vrshrq_n_s32(in[c + 1], 2),
+                                        vrshrq_n_s32(in[c + 2], 2),
+                                        vrshrq_n_s32(in[c + 3], 2),
+                                        &r0,
+                                        &r1,
+                                        &r2,
+                                        &r3);
+                vst1q_s32(output + (4 * g + 0) * 32 + c, r0);
+                vst1q_s32(output + (4 * g + 1) * 32 + c, r1);
+                vst1q_s32(output + (4 * g + 2) * 32 + c, r2);
+                vst1q_s32(output + (4 * g + 3) * 32 + c, r3);
+            }
+            c_start = 32;
+        }
+        for (int c = c_start; c < 64; c += 2) {
+            const int32x4_t v0 = vrshrq_n_s32(in[c + 0], 2);
+            const int32x4_t v1 = vrshrq_n_s32(in[c + 1], 2);
+            energy[0]          = vmlal_s32(energy[0], vget_low_s32(v0), vget_low_s32(v0));
+            energy[1]          = vmlal_high_s32(energy[1], v0, v0);
+            energy[2]          = vmlal_s32(energy[2], vget_low_s32(v1), vget_low_s32(v1));
+            energy[3]          = vmlal_high_s32(energy[3], v1, v1);
+        }
+    }
+    return (uint64_t)vaddvq_s64(vaddq_s64(vaddq_s64(energy[0], energy[1]), vaddq_s64(energy[2], energy[3])));
 }
 
 static AOM_FORCE_INLINE void highbd_fdct4_N4_x4_neon(const int32x4_t* in, int32x4_t* out, int bit) {
@@ -7992,4 +8054,45 @@ void svt_av1_fwd_txfm2d_64x32_N4_neon(int16_t* input, int32_t* output, uint32_t 
         round_shift2_rect_array_s32_neon(buf1 + i * 32, buf1 + i * 32, 8);
     }
     write_buffer_64xh_N4(buf1, output, 32);
+}
+
+void svt_av1_fwht4x4_neon(int16_t* input, int32_t* output, uint32_t stride) {
+    int16x4_t in0, in1, in2, in3;
+    load_s16_4x4(input, (ptrdiff_t)stride, &in0, &in1, &in2, &in3);
+
+    int32x4_t op0 = vmovl_s16(in0);
+    int32x4_t op1 = vmovl_s16(in1);
+    int32x4_t op2 = vmovl_s16(in2);
+    int32x4_t op3 = vmovl_s16(in3);
+
+    for (int i = 0; i < 2; ++i) {
+        int32x4_t a1 = op0, b1 = op1, c1 = op2, d1 = op3;
+
+        a1           = vaddq_s32(a1, b1);
+        d1           = vsubq_s32(d1, c1);
+        int32x4_t e1 = vshrq_n_s32(vsubq_s32(a1, d1), 1);
+        b1           = vsubq_s32(e1, b1);
+        c1           = vsubq_s32(e1, c1);
+        a1           = vsubq_s32(a1, c1);
+        d1           = vaddq_s32(d1, b1);
+
+        op0 = a1;
+        op1 = c1;
+        op2 = d1;
+        op3 = b1;
+
+        if (i == 0) {
+            transpose_elems_inplace_s32_4x4(&op0, &op1, &op2, &op3);
+        }
+    }
+
+    op0 = vshlq_n_s32(op0, UNIT_QUANT_SHIFT);
+    op1 = vshlq_n_s32(op1, UNIT_QUANT_SHIFT);
+    op2 = vshlq_n_s32(op2, UNIT_QUANT_SHIFT);
+    op3 = vshlq_n_s32(op3, UNIT_QUANT_SHIFT);
+
+    vst1q_s32(output + 0, op0);
+    vst1q_s32(output + 4, op1);
+    vst1q_s32(output + 8, op2);
+    vst1q_s32(output + 12, op3);
 }

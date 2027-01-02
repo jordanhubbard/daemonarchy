@@ -1,11 +1,11 @@
 {
- "url": "https://codeload.github.com/stephenberry/glaze/tar.gz/v8.4.0",
- "version": "8.4.0",
+ "url": "https://codeload.github.com/stephenberry/glaze/tar.gz/v9.1.0",
+ "version": "9.1.0",
  "license": "MIT",
  "origin": "devel/glaze",
  "package": "//pkgs/devel/glaze",
- "tarball_sha256": "4ee6f2ec68e8c763553d6a16e0d79cd51fac7c58cbd98783760f418ce82c9a91",
+ "tarball_sha256": "55f8a675397c505f9bee6c160e1c26b0085868f185d04d7a7727531fdbff4bd4",
  "imported_patches": [],
- "result_digest": "d3c528edad15fa164593fb5c3de6d9a021867a7f0ce5a1d1a3a98153d64f7886",
+ "result_digest": "236542ad207f30105caf5b4410f85de982c174fdffb28606717480707ef96809",
  "dropped_build_files": []
 }

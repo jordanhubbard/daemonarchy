@@ -72,6 +72,7 @@ fluid_channel_init(fluid_channel_t *chan)
     /*--- Init poly/mono modes variables --------------------------------------*/
     chan->mode = 0;
     chan->mode_val = 0;
+    chan->mono_val = 0;
 
     /* monophonic list initialization */
     for(i = 0; i < FLUID_CHANNEL_SIZE_MONOLIST; i++)
@@ -161,6 +162,17 @@ fluid_channel_init_ctrl(fluid_channel_t *chan, int is_all_ctrl_off)
         for(i = 0; i < 128; i++)
         {
             fluid_channel_set_cc(chan, i, 0);
+        }
+
+        /* Set Bank Select MSB to match the initialized channel type (issue #1924). */
+        if(chan->synth->bank_select == FLUID_BANK_STYLE_GM2)
+        {
+            fluid_channel_set_cc(chan, BANK_SELECT_MSB,
+                                 chan->channel_type == CHANNEL_TYPE_DRUM ? 120 : 121);
+        }
+        else if(chan->synth->bank_select == FLUID_BANK_STYLE_XG && chan->channel_type == CHANNEL_TYPE_DRUM)
+        {
+            fluid_channel_set_cc(chan, BANK_SELECT_MSB, 127);
         }
 
         chan->previous_cc_breath = 0;/* Reset previous breath */
@@ -417,6 +429,7 @@ fluid_real_t fluid_channel_get_key_pitch(fluid_channel_t *chan, int key)
 {
     if(chan->tuning)
     {
+        fluid_clip(key, 0, 127);
         return fluid_tuning_get_pitch(chan->tuning, key)
             + 100.0f * fluid_channel_get_gen(chan, GEN_COARSETUNE)
             + fluid_channel_get_gen(chan, GEN_FINETUNE);
@@ -635,6 +648,12 @@ fluid_channel_remove_monolist(fluid_channel_t *chan, int i, int *i_prev)
  */
 void fluid_channel_clear_monolist(fluid_channel_t *chan)
 {
+    /* With an empty list, monolist[i_last].note is stale and must not become prev_note */
+    if(!chan->n_notes)
+    {
+        return;
+    }
+
     /* keeps trace off the most recent note played */
     chan->prev_note = chan->monolist[chan->i_last].note;
 

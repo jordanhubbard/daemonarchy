@@ -4,13 +4,11 @@
 #  $Id: Makefile.am,v 1.8 2003/11/02 21:42:47 robs Exp $
 #
 
-ACLOCAL_AMFLAGS = -I m4
-
 DISTCLEANFILES= compile config.guess config.sub configure configure~ depcomp fcgi_config.h.in fcgi_config.h.in~ \
-		aclocal.m4 m4/libtool.m4 m4/lt*.m4 Makefile.in install-sh missing ltmain.sh \
+		aclocal.m4 Makefile.in install-sh missing ltmain.sh \
 		COPYING INSTALL fcgi-*.tar.gz
 
-SUBDIRS = libfcgi cgi-fcgi include
+SUBDIRS = libfcgi cgi-fcgi include tests
 
 if HAVE_EXAMPLES
 SUBDIRS += examples
@@ -21,6 +19,7 @@ include_HEADERS = fcgi_config.h
 man_MANS=	doc/cgi-fcgi.1             \
 		doc/FCGI_Accept.3          \
 		doc/FCGI_Finish.3          \
+		doc/FCGI_printf.3          \
 		doc/FCGI_SetExitStatus.3   \
 		doc/FCGI_StartFilterData.3
 
@@ -28,7 +27,8 @@ pkgconfigdir = @pkgconfigdir@
 pkgconfig_DATA = fcgi.pc \
                  fcgi++.pc
 
-EXTRA_DIST = LICENSE              \
+EXTRA_DIST = LICENSE.md              \
+             NEWS.md                    \
              Makefile.nt                \
              cgi-fcgi/cgi-fcgi.mak      \
              examples/authorizer.mak    \
@@ -60,11 +60,16 @@ EXTRA_DIST = LICENSE              \
 	     perl/ChangeLog \
 	     perl/t/02-unix_domain_socket.t \
 	     perl/t/01-load.t \
+	     perl/t/03-protocol.t \
+	     perl/t/04-unread-body.t \
+	     perl/t/05-params-limit.t \
+	     perl/t/06-xs-robustness.t \
+	     perl/t/lib/FCGITest.pm \
 	     perl/FCGI.pm \
 	     perl/Makefile.PL \
 	     perl/MANIFEST \
 	     perl/MANIFEST.SKIP \
-	     perl/configure.in \
+	     perl/configure.ac \
 	     perl/distrib \
 	     perl/configure.readme \
 	     perl/typemap \
@@ -82,6 +87,7 @@ EXTRA_DIST = LICENSE              \
              Win32/threaded.dsp         \
              doc/FCGI_Accept.3          \
              doc/FCGI_Finish.3          \
+             doc/FCGI_printf.3          \
              doc/FCGI_SetExitStatus.3   \
              doc/FCGI_StartFilterData.3 \
              doc/cgi-fcgi.1             \

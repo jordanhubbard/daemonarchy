@@ -1,6 +1,6 @@
 /*
  *
- * Copyright (C) 2019-2025 Intel Corporation
+ * Copyright (C) 2019-2026 Intel Corporation
  *
  * SPDX-License-Identifier: MIT
  *
@@ -92,6 +92,14 @@ namespace ze_lib
                 GET_FUNCTION_PTR(loader, "zesDeviceGetHealthStatusExt") );
             initialzesDdiTable.Device.pfnSetHealthStatusExt = reinterpret_cast<zes_pfnDeviceSetHealthStatusExt_t>(
                 GET_FUNCTION_PTR(loader, "zesDeviceSetHealthStatusExt") );
+            initialzesDdiTable.Device.pfnGetPowerEventReasonExt = reinterpret_cast<zes_pfnDeviceGetPowerEventReasonExt_t>(
+                GET_FUNCTION_PTR(loader, "zesDeviceGetPowerEventReasonExt") );
+            initialzesDdiTable.Device.pfnGetMemoryPageOfflineStateExt = reinterpret_cast<zes_pfnDeviceGetMemoryPageOfflineStateExt_t>(
+                GET_FUNCTION_PTR(loader, "zesDeviceGetMemoryPageOfflineStateExt") );
+            initialzesDdiTable.Device.pfnRasGetCperOnQueryExt = reinterpret_cast<zes_pfnDeviceRasGetCperOnQueryExt_t>(
+                GET_FUNCTION_PTR(loader, "zesDeviceRasGetCperOnQueryExt") );
+            initialzesDdiTable.Device.pfnRasSetCperOnQueryExt = reinterpret_cast<zes_pfnDeviceRasSetCperOnQueryExt_t>(
+                GET_FUNCTION_PTR(loader, "zesDeviceRasSetCperOnQueryExt") );
             initialzesDdiTable.Device.pfnEccAvailable = reinterpret_cast<zes_pfnDeviceEccAvailable_t>(
                 GET_FUNCTION_PTR(loader, "zesDeviceEccAvailable") );
             initialzesDdiTable.Device.pfnEccConfigurable = reinterpret_cast<zes_pfnDeviceEccConfigurable_t>(
@@ -149,6 +157,10 @@ namespace ze_lib
                 GET_FUNCTION_PTR(loader, "zesDriverEventListenExt") );
             initialzesDdiTable.Driver.pfnEnumInfoLogsExt = reinterpret_cast<zes_pfnDriverEnumInfoLogsExt_t>(
                 GET_FUNCTION_PTR(loader, "zesDriverEnumInfoLogsExt") );
+            initialzesDdiTable.Driver.pfnGetPciDeviceProperties = reinterpret_cast<zes_pfnDriverGetPciDeviceProperties_t>(
+                GET_FUNCTION_PTR(loader, "zesDriverGetPciDeviceProperties") );
+            initialzesDdiTable.Driver.pfnGetApiVersion = reinterpret_cast<zes_pfnDriverGetApiVersion_t>(
+                GET_FUNCTION_PTR(loader, "zesDriverGetApiVersion") );
             initialzesDdiTable.Driver.pfnGet = reinterpret_cast<zes_pfnDriverGet_t>(
                 GET_FUNCTION_PTR(loader, "zesDriverGet") );
             initialzesDdiTable.Driver.pfnGetExtensionProperties = reinterpret_cast<zes_pfnDriverGetExtensionProperties_t>(
@@ -329,6 +341,10 @@ namespace ze_lib
                 GET_FUNCTION_PTR(loader, "zesMemoryGetState") );
             initialzesDdiTable.Memory.pfnGetBandwidth = reinterpret_cast<zes_pfnMemoryGetBandwidth_t>(
                 GET_FUNCTION_PTR(loader, "zesMemoryGetBandwidth") );
+            initialzesDdiTable.Memory.pfnBandwidthSampleGet = reinterpret_cast<zes_pfnMemoryBandwidthSampleGet_t>(
+                GET_FUNCTION_PTR(loader, "zesMemoryBandwidthSampleGet") );
+            initialzesDdiTable.Memory.pfnBandwidthSampleCalculate = reinterpret_cast<zes_pfnMemoryBandwidthSampleCalculate_t>(
+                GET_FUNCTION_PTR(loader, "zesMemoryBandwidthSampleCalculate") );
         }
 
         if( ZE_RESULT_SUCCESS == result )
@@ -537,6 +553,26 @@ namespace ze_lib
         if( ZE_RESULT_SUCCESS == result )
         {
             // Optional
+            auto getTable = reinterpret_cast<zes_pfnGetInfoLogDecoderContextProcAddrTable_t>(
+                GET_FUNCTION_PTR(loader, "zesGetInfoLogDecoderContextProcAddrTable") );
+            getTableWithCheck(getTable, version, &initialzesDdiTable.InfoLogDecoderContext );
+            initialzesDdiTable.InfoLogDecoderContext.pfnCreateExt = reinterpret_cast<zes_pfnInfoLogDecoderContextCreateExt_t>(
+                GET_FUNCTION_PTR(loader, "zesInfoLogDecoderContextCreateExt") );
+            initialzesDdiTable.InfoLogDecoderContext.pfnGetFieldInfoExt = reinterpret_cast<zes_pfnInfoLogDecoderContextGetFieldInfoExt_t>(
+                GET_FUNCTION_PTR(loader, "zesInfoLogDecoderContextGetFieldInfoExt") );
+            initialzesDdiTable.InfoLogDecoderContext.pfnDecodeStartExt = reinterpret_cast<zes_pfnInfoLogDecoderContextDecodeStartExt_t>(
+                GET_FUNCTION_PTR(loader, "zesInfoLogDecoderContextDecodeStartExt") );
+            initialzesDdiTable.InfoLogDecoderContext.pfnReadFieldExt = reinterpret_cast<zes_pfnInfoLogDecoderContextReadFieldExt_t>(
+                GET_FUNCTION_PTR(loader, "zesInfoLogDecoderContextReadFieldExt") );
+            initialzesDdiTable.InfoLogDecoderContext.pfnDecodeStopExt = reinterpret_cast<zes_pfnInfoLogDecoderContextDecodeStopExt_t>(
+                GET_FUNCTION_PTR(loader, "zesInfoLogDecoderContextDecodeStopExt") );
+            initialzesDdiTable.InfoLogDecoderContext.pfnDeleteExt = reinterpret_cast<zes_pfnInfoLogDecoderContextDeleteExt_t>(
+                GET_FUNCTION_PTR(loader, "zesInfoLogDecoderContextDeleteExt") );
+        }
+
+        if( ZE_RESULT_SUCCESS == result )
+        {
+            // Optional
             auto getTable = reinterpret_cast<zes_pfnGetInfoLogInstanceProcAddrTable_t>(
                 GET_FUNCTION_PTR(loader, "zesGetInfoLogInstanceProcAddrTable") );
             getTableWithCheck(getTable, version, &initialzesDdiTable.InfoLogInstance );
@@ -686,6 +722,12 @@ namespace ze_lib
         {
             // Optional
             zesGetInfoLogProcAddrTable( version, &initialzesDdiTable.InfoLog );
+        }
+
+        if( ZE_RESULT_SUCCESS == result )
+        {
+            // Optional
+            zesGetInfoLogDecoderContextProcAddrTable( version, &initialzesDdiTable.InfoLogDecoderContext );
         }
 
         if( ZE_RESULT_SUCCESS == result )

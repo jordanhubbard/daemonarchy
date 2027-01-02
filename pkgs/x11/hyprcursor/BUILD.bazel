@@ -1,4 +1,4 @@
-# hyprcursor 0.1.13 (cmake): Hyprland cursor format library and hyprcursor-util. Replaces the port x11/hyprcursor; the port's /usr/share rewrite is a no-op under prefix /usr.
+# hyprcursor 0.1.14 (cmake): Hyprland cursor format library and hyprcursor-util. Replaces the port x11/hyprcursor; the port's /usr/share rewrite is a no-op under prefix /usr.
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -30,6 +30,6 @@ rm -rf "$TMPDIR"
     pname = "hyprcursor",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
-    version = "0.1.13",
+    version = "0.1.14",
     deps = ["//pkgs/multimedia/dav1d", "//pkgs/archivers/libzip", "//pkgs/devel/hyprlang", "//pkgs/devel/hyprutils", "//pkgs/devel/tomlplusplus", "//pkgs/graphics/cairo", "//pkgs/graphics/librsvg2", "//pkgs/x11-toolkits/pango", "//pkgs/x11/pixman", "//pkgs/graphics/png", "//pkgs/devel/glib20", "//pkgs/devel/pcre2", "//pkgs/devel/gettext-runtime", "//pkgs/devel/libffi", "//pkgs/print/freetype2", "//pkgs/print/harfbuzz", "//pkgs/x11-fonts/fontconfig", "//pkgs/converters/fribidi", "//pkgs/textproc/expat2", "//pkgs/textproc/libxml2"],
 )

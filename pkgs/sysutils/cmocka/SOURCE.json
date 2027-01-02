@@ -1,14 +1,14 @@
 {
  "kind": "tarball",
- "url": "http://distcache.freebsd.org/ports-distfiles/cmocka-2.0.2.tar.xz",
- "sha256": "39f92f366bdf3f1a02af4da75b4a5c52df6c9f7e736c7d65de13283f9f0ef416",
- "strip_prefix": "cmocka-2.0.2",
- "version": "2.0.2",
+ "url": "http://distcache.freebsd.org/ports-distfiles/cmocka-2.0.5.tar.xz",
+ "sha256": "84303d93cff31654a52deb500b2593dac188abd4420bafa9cf7ed346670368c1",
+ "strip_prefix": "cmocka-2.0.5",
+ "version": "2.0.5",
  "license": "APACHE20",
  "origin": "sysutils/cmocka",
  "vendored": "src",
  "patch_strip": 0,
  "patches": [],
  "dropped_build_files": [],
- "result_digest": "6c6ea95ee172a99dea05061a121810a25077648c66e48b1597dddd6b95c82dce"
+ "result_digest": "6785ffc0f1ffc5bcafae9b7b3dfc314dbd1880f848f10b7d29f9a988b1e4bd85"
 }

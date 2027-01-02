@@ -66,7 +66,7 @@ GLAPI void APIENTRY glGetBufferParameteriv(GLenum target, GLenum pname, GLint *p
 GLAPI void APIENTRY glGetClipPlanef(GLenum plane, GLfloat *equation);
 GLAPI void APIENTRY glGetClipPlanex(GLenum plane, GLfixed *equation);
 GLAPI GLenum APIENTRY glGetError(void);
-GLAPI void APIENTRY glGetFixedv(GLenum pname, GLfixed *params);
+GLAPI void APIENTRY glGetFixedv(GLenum pname, GLfixed *data);
 GLAPI void APIENTRY glGetFloatv(GLenum pname, GLfloat *data);
 GLAPI void APIENTRY glGetIntegerv(GLenum pname, GLint *data);
 GLAPI void APIENTRY glGetLightfv(GLenum light, GLenum pname, GLfloat *params);
@@ -160,7 +160,7 @@ GLAPI void APIENTRY glViewport(GLint x, GLint y, GLsizei width, GLsizei height);
 #endif /* MAPI_TMP_DEFINES */
 
 #ifdef MAPI_TMP_TABLE
-#define MAPI_TABLE_NUM_STATIC 3352
+#define MAPI_TABLE_NUM_STATIC 3362
 #define MAPI_TABLE_NUM_DYNAMIC 4096
 #undef MAPI_TMP_TABLE
 #endif /* MAPI_TMP_TABLE */
@@ -496,9 +496,9 @@ static GLenum APIENTRY noopGetError(void)
    return (GLenum) 0;
 }
 
-static void APIENTRY noopGetFixedv(GLenum pname, GLfixed *params)
+static void APIENTRY noopGetFixedv(GLenum pname, GLfixed *data)
 {
-   (void) pname; (void) params;
+   (void) pname; (void) data;
    noop_warn("glGetFixedv");
 }
 
@@ -9534,150 +9534,150 @@ const mapi_func table_noop_array[] = {
 #ifdef MAPI_TMP_PUBLIC_STUBS
 static const struct mapi_stub public_stubs[] = {
    { "glActiveTexture", 7 },
-   { "glAlphaFunc", 13 },
-   { "glAlphaFuncx", 15 },
-   { "glBindBuffer", 51 },
-   { "glBindTexture", 89 },
-   { "glBlendFunc", 140 },
-   { "glBufferData", 163 },
-   { "glBufferSubData", 173 },
-   { "glClear", 185 },
-   { "glClearColor", 194 },
-   { "glClearColorx", 197 },
-   { "glClearDepthf", 201 },
-   { "glClearDepthx", 203 },
-   { "glClearStencil", 215 },
-   { "glClientActiveTexture", 220 },
-   { "glClipPlanef", 231 },
-   { "glClipPlanex", 234 },
-   { "glColor4f", 264 },
-   { "glColor4ub", 274 },
-   { "glColor4x", 284 },
-   { "glColorMask", 291 },
-   { "glColorPointer", 301 },
-   { "glCompressedTexImage2D", 334 },
-   { "glCompressedTexSubImage2D", 342 },
-   { "glCopyTexImage2D", 397 },
-   { "glCopyTexSubImage2D", 401 },
-   { "glCullFace", 447 },
-   { "glDeleteBuffers", 471 },
-   { "glDeleteTextures", 507 },
-   { "glDepthFunc", 518 },
-   { "glDepthMask", 519 },
-   { "glDepthRangef", 530 },
-   { "glDepthRangex", 532 },
-   { "glDisable", 539 },
-   { "glDisableClientState", 540 },
-   { "glDrawArrays", 560 },
-   { "glDrawElements", 583 },
-   { "glEnable", 641 },
-   { "glEnableClientState", 642 },
-   { "glFinish", 716 },
-   { "glFlush", 722 },
-   { "glFogf", 748 },
-   { "glFogfv", 749 },
-   { "glFogx", 752 },
-   { "glFogxv", 754 },
-   { "glFrontFace", 814 },
-   { "glFrustumf", 816 },
-   { "glFrustumx", 818 },
-   { "glGenBuffers", 821 },
-   { "glGenTextures", 848 },
-   { "glGetBooleanv", 884 },
-   { "glGetBufferParameteriv", 886 },
-   { "glGetClipPlanef", 895 },
-   { "glGetClipPlanex", 897 },
-   { "glGetError", 941 },
-   { "glGetFixedv", 946 },
-   { "glGetFloatv", 953 },
-   { "glGetIntegerv", 999 },
-   { "glGetLightfv", 1006 },
-   { "glGetLightxv", 1009 },
-   { "glGetMaterialfv", 1025 },
-   { "glGetMaterialxv", 1028 },
-   { "glGetPointerv", 1124 },
-   { "glGetString", 1206 },
-   { "glGetTexEnvfv", 1215 },
-   { "glGetTexEnviv", 1216 },
-   { "glGetTexEnvxv", 1217 },
-   { "glGetTexParameterfv", 1240 },
-   { "glGetTexParameteriv", 1241 },
-   { "glGetTexParameterxv", 1242 },
-   { "glHint", 1395 },
-   { "glIsBuffer", 1445 },
-   { "glIsEnabled", 1449 },
-   { "glIsTexture", 1489 },
-   { "glLightModelf", 1506 },
-   { "glLightModelfv", 1507 },
-   { "glLightModelx", 1510 },
-   { "glLightModelxv", 1512 },
-   { "glLightf", 1514 },
-   { "glLightfv", 1515 },
-   { "glLightx", 1518 },
-   { "glLightxv", 1520 },
-   { "glLineWidth", 1523 },
-   { "glLineWidthx", 1524 },
-   { "glLoadIdentity", 1534 },
-   { "glLoadMatrixf", 1537 },
-   { "glLoadMatrixx", 1538 },
-   { "glLogicOp", 1550 },
-   { "glMaterialf", 1593 },
-   { "glMaterialfv", 1594 },
-   { "glMaterialx", 1597 },
-   { "glMaterialxv", 1599 },
-   { "glMatrixMode", 1615 },
-   { "glMultMatrixf", 1644 },
-   { "glMultMatrixx", 1645 },
-   { "glMultiTexCoord4f", 1758 },
-   { "glMultiTexCoord4x", 1772 },
-   { "glNormal3f", 1879 },
-   { "glNormal3x", 1889 },
-   { "glNormalPointer", 1895 },
-   { "glOrthof", 1918 },
-   { "glOrthox", 1920 },
-   { "glPixelStorei", 1964 },
-   { "glPointParameterf", 1981 },
-   { "glPointParameterfv", 1985 },
-   { "glPointParameterx", 1993 },
-   { "glPointParameterxv", 1995 },
-   { "glPointSize", 1997 },
-   { "glPointSizePointerOES", 1998 },
-   { "glPointSizex", 1999 },
-   { "glPolygonOffset", 2005 },
-   { "glPolygonOffsetx", 2009 },
-   { "glPopMatrix", 2018 },
-   { "glPushMatrix", 2226 },
-   { "glReadPixels", 2270 },
-   { "glRotatef", 2337 },
-   { "glRotatex", 2338 },
-   { "glSampleCoverage", 2340 },
-   { "glSampleCoveragex", 2342 },
-   { "glScalef", 2362 },
-   { "glScalex", 2363 },
-   { "glScissor", 2365 },
-   { "glShadeModel", 2429 },
-   { "glStencilFunc", 2461 },
-   { "glStencilMask", 2464 },
-   { "glStencilOp", 2466 },
-   { "glTexCoordPointer", 2588 },
-   { "glTexEnvf", 2592 },
-   { "glTexEnvfv", 2593 },
-   { "glTexEnvi", 2594 },
-   { "glTexEnviv", 2595 },
-   { "glTexEnvx", 2596 },
-   { "glTexEnvxv", 2598 },
-   { "glTexImage2D", 2616 },
-   { "glTexParameterf", 2635 },
-   { "glTexParameterfv", 2636 },
-   { "glTexParameteri", 2637 },
-   { "glTexParameteriv", 2638 },
-   { "glTexParameterx", 2639 },
-   { "glTexParameterxv", 2641 },
-   { "glTexSubImage2D", 2663 },
-   { "glTranslatef", 2740 },
-   { "glTranslatex", 2741 },
-   { "glVertexPointer", 3219 },
-   { "glViewport", 3264 },
+   { "glAlphaFunc", 14 },
+   { "glAlphaFuncx", 16 },
+   { "glBindBuffer", 52 },
+   { "glBindTexture", 90 },
+   { "glBlendFunc", 141 },
+   { "glBufferData", 166 },
+   { "glBufferSubData", 176 },
+   { "glClear", 188 },
+   { "glClearColor", 197 },
+   { "glClearColorx", 200 },
+   { "glClearDepthf", 204 },
+   { "glClearDepthx", 206 },
+   { "glClearStencil", 218 },
+   { "glClientActiveTexture", 223 },
+   { "glClipPlanef", 234 },
+   { "glClipPlanex", 237 },
+   { "glColor4f", 267 },
+   { "glColor4ub", 277 },
+   { "glColor4x", 287 },
+   { "glColorMask", 294 },
+   { "glColorPointer", 304 },
+   { "glCompressedTexImage2D", 337 },
+   { "glCompressedTexSubImage2D", 345 },
+   { "glCopyTexImage2D", 400 },
+   { "glCopyTexSubImage2D", 404 },
+   { "glCullFace", 450 },
+   { "glDeleteBuffers", 474 },
+   { "glDeleteTextures", 510 },
+   { "glDepthFunc", 521 },
+   { "glDepthMask", 522 },
+   { "glDepthRangef", 533 },
+   { "glDepthRangex", 535 },
+   { "glDisable", 542 },
+   { "glDisableClientState", 543 },
+   { "glDrawArrays", 563 },
+   { "glDrawElements", 586 },
+   { "glEnable", 646 },
+   { "glEnableClientState", 647 },
+   { "glFinish", 721 },
+   { "glFlush", 727 },
+   { "glFogf", 753 },
+   { "glFogfv", 754 },
+   { "glFogx", 757 },
+   { "glFogxv", 759 },
+   { "glFrontFace", 819 },
+   { "glFrustumf", 821 },
+   { "glFrustumx", 823 },
+   { "glGenBuffers", 826 },
+   { "glGenTextures", 853 },
+   { "glGetBooleanv", 889 },
+   { "glGetBufferParameteriv", 891 },
+   { "glGetClipPlanef", 900 },
+   { "glGetClipPlanex", 902 },
+   { "glGetError", 946 },
+   { "glGetFixedv", 951 },
+   { "glGetFloatv", 958 },
+   { "glGetIntegerv", 1004 },
+   { "glGetLightfv", 1011 },
+   { "glGetLightxv", 1014 },
+   { "glGetMaterialfv", 1030 },
+   { "glGetMaterialxv", 1033 },
+   { "glGetPointerv", 1129 },
+   { "glGetString", 1211 },
+   { "glGetTexEnvfv", 1220 },
+   { "glGetTexEnviv", 1221 },
+   { "glGetTexEnvxv", 1222 },
+   { "glGetTexParameterfv", 1245 },
+   { "glGetTexParameteriv", 1246 },
+   { "glGetTexParameterxv", 1247 },
+   { "glHint", 1400 },
+   { "glIsBuffer", 1450 },
+   { "glIsEnabled", 1454 },
+   { "glIsTexture", 1494 },
+   { "glLightModelf", 1511 },
+   { "glLightModelfv", 1512 },
+   { "glLightModelx", 1515 },
+   { "glLightModelxv", 1517 },
+   { "glLightf", 1519 },
+   { "glLightfv", 1520 },
+   { "glLightx", 1523 },
+   { "glLightxv", 1525 },
+   { "glLineWidth", 1528 },
+   { "glLineWidthx", 1529 },
+   { "glLoadIdentity", 1539 },
+   { "glLoadMatrixf", 1542 },
+   { "glLoadMatrixx", 1543 },
+   { "glLogicOp", 1555 },
+   { "glMaterialf", 1598 },
+   { "glMaterialfv", 1599 },
+   { "glMaterialx", 1602 },
+   { "glMaterialxv", 1604 },
+   { "glMatrixMode", 1620 },
+   { "glMultMatrixf", 1650 },
+   { "glMultMatrixx", 1651 },
+   { "glMultiTexCoord4f", 1766 },
+   { "glMultiTexCoord4x", 1780 },
+   { "glNormal3f", 1888 },
+   { "glNormal3x", 1898 },
+   { "glNormalPointer", 1904 },
+   { "glOrthof", 1927 },
+   { "glOrthox", 1929 },
+   { "glPixelStorei", 1973 },
+   { "glPointParameterf", 1990 },
+   { "glPointParameterfv", 1994 },
+   { "glPointParameterx", 2002 },
+   { "glPointParameterxv", 2004 },
+   { "glPointSize", 2006 },
+   { "glPointSizePointerOES", 2007 },
+   { "glPointSizex", 2008 },
+   { "glPolygonOffset", 2014 },
+   { "glPolygonOffsetx", 2018 },
+   { "glPopMatrix", 2027 },
+   { "glPushMatrix", 2235 },
+   { "glReadPixels", 2279 },
+   { "glRotatef", 2347 },
+   { "glRotatex", 2348 },
+   { "glSampleCoverage", 2350 },
+   { "glSampleCoveragex", 2352 },
+   { "glScalef", 2372 },
+   { "glScalex", 2373 },
+   { "glScissor", 2375 },
+   { "glShadeModel", 2439 },
+   { "glStencilFunc", 2471 },
+   { "glStencilMask", 2474 },
+   { "glStencilOp", 2476 },
+   { "glTexCoordPointer", 2598 },
+   { "glTexEnvf", 2602 },
+   { "glTexEnvfv", 2603 },
+   { "glTexEnvi", 2604 },
+   { "glTexEnviv", 2605 },
+   { "glTexEnvx", 2606 },
+   { "glTexEnvxv", 2608 },
+   { "glTexImage2D", 2626 },
+   { "glTexParameterf", 2645 },
+   { "glTexParameterfv", 2646 },
+   { "glTexParameteri", 2647 },
+   { "glTexParameteriv", 2648 },
+   { "glTexParameterx", 2649 },
+   { "glTexParameterxv", 2651 },
+   { "glTexSubImage2D", 2673 },
+   { "glTranslatef", 2750 },
+   { "glTranslatex", 2751 },
+   { "glVertexPointer", 3229 },
+   { "glViewport", 3274 },
 };
 #undef MAPI_TMP_PUBLIC_STUBS
 #endif /* MAPI_TMP_PUBLIC_STUBS */
@@ -9693,1008 +9693,1008 @@ GLAPI void APIENTRY glActiveTexture(GLenum texture)
 GLAPI void APIENTRY glAlphaFunc(GLenum func, GLfloat ref)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[13];
+   mapi_func _func = ((const mapi_func *) _tbl)[14];
    ((void (APIENTRY *)(GLenum func, GLfloat ref)) _func)(func, ref);
 }
 
 GLAPI void APIENTRY glAlphaFuncx(GLenum func, GLfixed ref)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[15];
+   mapi_func _func = ((const mapi_func *) _tbl)[16];
    ((void (APIENTRY *)(GLenum func, GLfixed ref)) _func)(func, ref);
 }
 
 GLAPI void APIENTRY glBindBuffer(GLenum target, GLuint buffer)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[51];
+   mapi_func _func = ((const mapi_func *) _tbl)[52];
    ((void (APIENTRY *)(GLenum target, GLuint buffer)) _func)(target, buffer);
 }
 
 GLAPI void APIENTRY glBindTexture(GLenum target, GLuint texture)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[89];
+   mapi_func _func = ((const mapi_func *) _tbl)[90];
    ((void (APIENTRY *)(GLenum target, GLuint texture)) _func)(target, texture);
 }
 
 GLAPI void APIENTRY glBlendFunc(GLenum sfactor, GLenum dfactor)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[140];
+   mapi_func _func = ((const mapi_func *) _tbl)[141];
    ((void (APIENTRY *)(GLenum sfactor, GLenum dfactor)) _func)(sfactor, dfactor);
 }
 
 GLAPI void APIENTRY glBufferData(GLenum target, GLsizeiptr size, const void *data, GLenum usage)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[163];
+   mapi_func _func = ((const mapi_func *) _tbl)[166];
    ((void (APIENTRY *)(GLenum target, GLsizeiptr size, const void *data, GLenum usage)) _func)(target, size, data, usage);
 }
 
 GLAPI void APIENTRY glBufferSubData(GLenum target, GLintptr offset, GLsizeiptr size, const void *data)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[173];
+   mapi_func _func = ((const mapi_func *) _tbl)[176];
    ((void (APIENTRY *)(GLenum target, GLintptr offset, GLsizeiptr size, const void *data)) _func)(target, offset, size, data);
 }
 
 GLAPI void APIENTRY glClear(GLbitfield mask)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[185];
+   mapi_func _func = ((const mapi_func *) _tbl)[188];
    ((void (APIENTRY *)(GLbitfield mask)) _func)(mask);
 }
 
 GLAPI void APIENTRY glClearColor(GLfloat red, GLfloat green, GLfloat blue, GLfloat alpha)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[194];
+   mapi_func _func = ((const mapi_func *) _tbl)[197];
    ((void (APIENTRY *)(GLfloat red, GLfloat green, GLfloat blue, GLfloat alpha)) _func)(red, green, blue, alpha);
 }
 
 GLAPI void APIENTRY glClearColorx(GLfixed red, GLfixed green, GLfixed blue, GLfixed alpha)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[197];
+   mapi_func _func = ((const mapi_func *) _tbl)[200];
    ((void (APIENTRY *)(GLfixed red, GLfixed green, GLfixed blue, GLfixed alpha)) _func)(red, green, blue, alpha);
 }
 
 GLAPI void APIENTRY glClearDepthf(GLfloat d)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[201];
+   mapi_func _func = ((const mapi_func *) _tbl)[204];
    ((void (APIENTRY *)(GLfloat d)) _func)(d);
 }
 
 GLAPI void APIENTRY glClearDepthx(GLfixed depth)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[203];
+   mapi_func _func = ((const mapi_func *) _tbl)[206];
    ((void (APIENTRY *)(GLfixed depth)) _func)(depth);
 }
 
 GLAPI void APIENTRY glClearStencil(GLint s)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[215];
+   mapi_func _func = ((const mapi_func *) _tbl)[218];
    ((void (APIENTRY *)(GLint s)) _func)(s);
 }
 
 GLAPI void APIENTRY glClientActiveTexture(GLenum texture)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[220];
+   mapi_func _func = ((const mapi_func *) _tbl)[223];
    ((void (APIENTRY *)(GLenum texture)) _func)(texture);
 }
 
 GLAPI void APIENTRY glClipPlanef(GLenum p, const GLfloat *eqn)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[231];
+   mapi_func _func = ((const mapi_func *) _tbl)[234];
    ((void (APIENTRY *)(GLenum p, const GLfloat *eqn)) _func)(p, eqn);
 }
 
 GLAPI void APIENTRY glClipPlanex(GLenum plane, const GLfixed *equation)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[234];
+   mapi_func _func = ((const mapi_func *) _tbl)[237];
    ((void (APIENTRY *)(GLenum plane, const GLfixed *equation)) _func)(plane, equation);
 }
 
 GLAPI void APIENTRY glColor4f(GLfloat red, GLfloat green, GLfloat blue, GLfloat alpha)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[264];
+   mapi_func _func = ((const mapi_func *) _tbl)[267];
    ((void (APIENTRY *)(GLfloat red, GLfloat green, GLfloat blue, GLfloat alpha)) _func)(red, green, blue, alpha);
 }
 
 GLAPI void APIENTRY glColor4ub(GLubyte red, GLubyte green, GLubyte blue, GLubyte alpha)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[274];
+   mapi_func _func = ((const mapi_func *) _tbl)[277];
    ((void (APIENTRY *)(GLubyte red, GLubyte green, GLubyte blue, GLubyte alpha)) _func)(red, green, blue, alpha);
 }
 
 GLAPI void APIENTRY glColor4x(GLfixed red, GLfixed green, GLfixed blue, GLfixed alpha)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[284];
+   mapi_func _func = ((const mapi_func *) _tbl)[287];
    ((void (APIENTRY *)(GLfixed red, GLfixed green, GLfixed blue, GLfixed alpha)) _func)(red, green, blue, alpha);
 }
 
 GLAPI void APIENTRY glColorMask(GLboolean red, GLboolean green, GLboolean blue, GLboolean alpha)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[291];
+   mapi_func _func = ((const mapi_func *) _tbl)[294];
    ((void (APIENTRY *)(GLboolean red, GLboolean green, GLboolean blue, GLboolean alpha)) _func)(red, green, blue, alpha);
 }
 
 GLAPI void APIENTRY glColorPointer(GLint size, GLenum type, GLsizei stride, const void *pointer)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[301];
+   mapi_func _func = ((const mapi_func *) _tbl)[304];
    ((void (APIENTRY *)(GLint size, GLenum type, GLsizei stride, const void *pointer)) _func)(size, type, stride, pointer);
 }
 
 GLAPI void APIENTRY glCompressedTexImage2D(GLenum target, GLint level, GLenum internalformat, GLsizei width, GLsizei height, GLint border, GLsizei imageSize, const void *data)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[334];
+   mapi_func _func = ((const mapi_func *) _tbl)[337];
    ((void (APIENTRY *)(GLenum target, GLint level, GLenum internalformat, GLsizei width, GLsizei height, GLint border, GLsizei imageSize, const void *data)) _func)(target, level, internalformat, width, height, border, imageSize, data);
 }
 
 GLAPI void APIENTRY glCompressedTexSubImage2D(GLenum target, GLint level, GLint xoffset, GLint yoffset, GLsizei width, GLsizei height, GLenum format, GLsizei imageSize, const void *data)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[342];
+   mapi_func _func = ((const mapi_func *) _tbl)[345];
    ((void (APIENTRY *)(GLenum target, GLint level, GLint xoffset, GLint yoffset, GLsizei width, GLsizei height, GLenum format, GLsizei imageSize, const void *data)) _func)(target, level, xoffset, yoffset, width, height, format, imageSize, data);
 }
 
 GLAPI void APIENTRY glCopyTexImage2D(GLenum target, GLint level, GLenum internalformat, GLint x, GLint y, GLsizei width, GLsizei height, GLint border)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[397];
+   mapi_func _func = ((const mapi_func *) _tbl)[400];
    ((void (APIENTRY *)(GLenum target, GLint level, GLenum internalformat, GLint x, GLint y, GLsizei width, GLsizei height, GLint border)) _func)(target, level, internalformat, x, y, width, height, border);
 }
 
 GLAPI void APIENTRY glCopyTexSubImage2D(GLenum target, GLint level, GLint xoffset, GLint yoffset, GLint x, GLint y, GLsizei width, GLsizei height)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[401];
+   mapi_func _func = ((const mapi_func *) _tbl)[404];
    ((void (APIENTRY *)(GLenum target, GLint level, GLint xoffset, GLint yoffset, GLint x, GLint y, GLsizei width, GLsizei height)) _func)(target, level, xoffset, yoffset, x, y, width, height);
 }
 
 GLAPI void APIENTRY glCullFace(GLenum mode)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[447];
+   mapi_func _func = ((const mapi_func *) _tbl)[450];
    ((void (APIENTRY *)(GLenum mode)) _func)(mode);
 }
 
 GLAPI void APIENTRY glDeleteBuffers(GLsizei n, const GLuint *buffers)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[471];
+   mapi_func _func = ((const mapi_func *) _tbl)[474];
    ((void (APIENTRY *)(GLsizei n, const GLuint *buffers)) _func)(n, buffers);
 }
 
 GLAPI void APIENTRY glDeleteTextures(GLsizei n, const GLuint *textures)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[507];
+   mapi_func _func = ((const mapi_func *) _tbl)[510];
    ((void (APIENTRY *)(GLsizei n, const GLuint *textures)) _func)(n, textures);
 }
 
 GLAPI void APIENTRY glDepthFunc(GLenum func)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[518];
+   mapi_func _func = ((const mapi_func *) _tbl)[521];
    ((void (APIENTRY *)(GLenum func)) _func)(func);
 }
 
 GLAPI void APIENTRY glDepthMask(GLboolean flag)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[519];
+   mapi_func _func = ((const mapi_func *) _tbl)[522];
    ((void (APIENTRY *)(GLboolean flag)) _func)(flag);
 }
 
 GLAPI void APIENTRY glDepthRangef(GLfloat n, GLfloat f)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[530];
+   mapi_func _func = ((const mapi_func *) _tbl)[533];
    ((void (APIENTRY *)(GLfloat n, GLfloat f)) _func)(n, f);
 }
 
 GLAPI void APIENTRY glDepthRangex(GLfixed n, GLfixed f)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[532];
+   mapi_func _func = ((const mapi_func *) _tbl)[535];
    ((void (APIENTRY *)(GLfixed n, GLfixed f)) _func)(n, f);
 }
 
 GLAPI void APIENTRY glDisable(GLenum cap)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[539];
+   mapi_func _func = ((const mapi_func *) _tbl)[542];
    ((void (APIENTRY *)(GLenum cap)) _func)(cap);
 }
 
 GLAPI void APIENTRY glDisableClientState(GLenum array)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[540];
+   mapi_func _func = ((const mapi_func *) _tbl)[543];
    ((void (APIENTRY *)(GLenum array)) _func)(array);
 }
 
 GLAPI void APIENTRY glDrawArrays(GLenum mode, GLint first, GLsizei count)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[560];
+   mapi_func _func = ((const mapi_func *) _tbl)[563];
    ((void (APIENTRY *)(GLenum mode, GLint first, GLsizei count)) _func)(mode, first, count);
 }
 
 GLAPI void APIENTRY glDrawElements(GLenum mode, GLsizei count, GLenum type, const void *indices)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[583];
+   mapi_func _func = ((const mapi_func *) _tbl)[586];
    ((void (APIENTRY *)(GLenum mode, GLsizei count, GLenum type, const void *indices)) _func)(mode, count, type, indices);
 }
 
 GLAPI void APIENTRY glEnable(GLenum cap)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[641];
+   mapi_func _func = ((const mapi_func *) _tbl)[646];
    ((void (APIENTRY *)(GLenum cap)) _func)(cap);
 }
 
 GLAPI void APIENTRY glEnableClientState(GLenum array)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[642];
+   mapi_func _func = ((const mapi_func *) _tbl)[647];
    ((void (APIENTRY *)(GLenum array)) _func)(array);
 }
 
 GLAPI void APIENTRY glFinish(void)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[716];
+   mapi_func _func = ((const mapi_func *) _tbl)[721];
    ((void (APIENTRY *)(void)) _func)();
 }
 
 GLAPI void APIENTRY glFlush(void)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[722];
+   mapi_func _func = ((const mapi_func *) _tbl)[727];
    ((void (APIENTRY *)(void)) _func)();
 }
 
 GLAPI void APIENTRY glFogf(GLenum pname, GLfloat param)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[748];
+   mapi_func _func = ((const mapi_func *) _tbl)[753];
    ((void (APIENTRY *)(GLenum pname, GLfloat param)) _func)(pname, param);
 }
 
 GLAPI void APIENTRY glFogfv(GLenum pname, const GLfloat *params)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[749];
+   mapi_func _func = ((const mapi_func *) _tbl)[754];
    ((void (APIENTRY *)(GLenum pname, const GLfloat *params)) _func)(pname, params);
 }
 
 GLAPI void APIENTRY glFogx(GLenum pname, GLfixed param)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[752];
+   mapi_func _func = ((const mapi_func *) _tbl)[757];
    ((void (APIENTRY *)(GLenum pname, GLfixed param)) _func)(pname, param);
 }
 
 GLAPI void APIENTRY glFogxv(GLenum pname, const GLfixed *param)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[754];
+   mapi_func _func = ((const mapi_func *) _tbl)[759];
    ((void (APIENTRY *)(GLenum pname, const GLfixed *param)) _func)(pname, param);
 }
 
 GLAPI void APIENTRY glFrontFace(GLenum mode)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[814];
+   mapi_func _func = ((const mapi_func *) _tbl)[819];
    ((void (APIENTRY *)(GLenum mode)) _func)(mode);
 }
 
 GLAPI void APIENTRY glFrustumf(GLfloat l, GLfloat r, GLfloat b, GLfloat t, GLfloat n, GLfloat f)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[816];
+   mapi_func _func = ((const mapi_func *) _tbl)[821];
    ((void (APIENTRY *)(GLfloat l, GLfloat r, GLfloat b, GLfloat t, GLfloat n, GLfloat f)) _func)(l, r, b, t, n, f);
 }
 
 GLAPI void APIENTRY glFrustumx(GLfixed l, GLfixed r, GLfixed b, GLfixed t, GLfixed n, GLfixed f)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[818];
+   mapi_func _func = ((const mapi_func *) _tbl)[823];
    ((void (APIENTRY *)(GLfixed l, GLfixed r, GLfixed b, GLfixed t, GLfixed n, GLfixed f)) _func)(l, r, b, t, n, f);
 }
 
 GLAPI void APIENTRY glGenBuffers(GLsizei n, GLuint *buffers)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[821];
+   mapi_func _func = ((const mapi_func *) _tbl)[826];
    ((void (APIENTRY *)(GLsizei n, GLuint *buffers)) _func)(n, buffers);
 }
 
 GLAPI void APIENTRY glGenTextures(GLsizei n, GLuint *textures)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[848];
+   mapi_func _func = ((const mapi_func *) _tbl)[853];
    ((void (APIENTRY *)(GLsizei n, GLuint *textures)) _func)(n, textures);
 }
 
 GLAPI void APIENTRY glGetBooleanv(GLenum pname, GLboolean *data)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[884];
+   mapi_func _func = ((const mapi_func *) _tbl)[889];
    ((void (APIENTRY *)(GLenum pname, GLboolean *data)) _func)(pname, data);
 }
 
 GLAPI void APIENTRY glGetBufferParameteriv(GLenum target, GLenum pname, GLint *params)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[886];
+   mapi_func _func = ((const mapi_func *) _tbl)[891];
    ((void (APIENTRY *)(GLenum target, GLenum pname, GLint *params)) _func)(target, pname, params);
 }
 
 GLAPI void APIENTRY glGetClipPlanef(GLenum plane, GLfloat *equation)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[895];
+   mapi_func _func = ((const mapi_func *) _tbl)[900];
    ((void (APIENTRY *)(GLenum plane, GLfloat *equation)) _func)(plane, equation);
 }
 
 GLAPI void APIENTRY glGetClipPlanex(GLenum plane, GLfixed *equation)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[897];
+   mapi_func _func = ((const mapi_func *) _tbl)[902];
    ((void (APIENTRY *)(GLenum plane, GLfixed *equation)) _func)(plane, equation);
 }
 
 GLAPI GLenum APIENTRY glGetError(void)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[941];
+   mapi_func _func = ((const mapi_func *) _tbl)[946];
    return ((GLenum (APIENTRY *)(void)) _func)();
 }
 
-GLAPI void APIENTRY glGetFixedv(GLenum pname, GLfixed *params)
+GLAPI void APIENTRY glGetFixedv(GLenum pname, GLfixed *data)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[946];
-   ((void (APIENTRY *)(GLenum pname, GLfixed *params)) _func)(pname, params);
+   mapi_func _func = ((const mapi_func *) _tbl)[951];
+   ((void (APIENTRY *)(GLenum pname, GLfixed *data)) _func)(pname, data);
 }
 
 GLAPI void APIENTRY glGetFloatv(GLenum pname, GLfloat *data)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[953];
+   mapi_func _func = ((const mapi_func *) _tbl)[958];
    ((void (APIENTRY *)(GLenum pname, GLfloat *data)) _func)(pname, data);
 }
 
 GLAPI void APIENTRY glGetIntegerv(GLenum pname, GLint *data)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[999];
+   mapi_func _func = ((const mapi_func *) _tbl)[1004];
    ((void (APIENTRY *)(GLenum pname, GLint *data)) _func)(pname, data);
 }
 
 GLAPI void APIENTRY glGetLightfv(GLenum light, GLenum pname, GLfloat *params)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1006];
+   mapi_func _func = ((const mapi_func *) _tbl)[1011];
    ((void (APIENTRY *)(GLenum light, GLenum pname, GLfloat *params)) _func)(light, pname, params);
 }
 
 GLAPI void APIENTRY glGetLightxv(GLenum light, GLenum pname, GLfixed *params)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1009];
+   mapi_func _func = ((const mapi_func *) _tbl)[1014];
    ((void (APIENTRY *)(GLenum light, GLenum pname, GLfixed *params)) _func)(light, pname, params);
 }
 
 GLAPI void APIENTRY glGetMaterialfv(GLenum face, GLenum pname, GLfloat *params)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1025];
+   mapi_func _func = ((const mapi_func *) _tbl)[1030];
    ((void (APIENTRY *)(GLenum face, GLenum pname, GLfloat *params)) _func)(face, pname, params);
 }
 
 GLAPI void APIENTRY glGetMaterialxv(GLenum face, GLenum pname, GLfixed *params)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1028];
+   mapi_func _func = ((const mapi_func *) _tbl)[1033];
    ((void (APIENTRY *)(GLenum face, GLenum pname, GLfixed *params)) _func)(face, pname, params);
 }
 
 GLAPI void APIENTRY glGetPointerv(GLenum pname, void **params)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1124];
+   mapi_func _func = ((const mapi_func *) _tbl)[1129];
    ((void (APIENTRY *)(GLenum pname, void **params)) _func)(pname, params);
 }
 
 GLAPI const GLubyte * APIENTRY glGetString(GLenum name)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1206];
+   mapi_func _func = ((const mapi_func *) _tbl)[1211];
    return ((const GLubyte * (APIENTRY *)(GLenum name)) _func)(name);
 }
 
 GLAPI void APIENTRY glGetTexEnvfv(GLenum target, GLenum pname, GLfloat *params)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1215];
+   mapi_func _func = ((const mapi_func *) _tbl)[1220];
    ((void (APIENTRY *)(GLenum target, GLenum pname, GLfloat *params)) _func)(target, pname, params);
 }
 
 GLAPI void APIENTRY glGetTexEnviv(GLenum target, GLenum pname, GLint *params)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1216];
+   mapi_func _func = ((const mapi_func *) _tbl)[1221];
    ((void (APIENTRY *)(GLenum target, GLenum pname, GLint *params)) _func)(target, pname, params);
 }
 
 GLAPI void APIENTRY glGetTexEnvxv(GLenum target, GLenum pname, GLfixed *params)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1217];
+   mapi_func _func = ((const mapi_func *) _tbl)[1222];
    ((void (APIENTRY *)(GLenum target, GLenum pname, GLfixed *params)) _func)(target, pname, params);
 }
 
 GLAPI void APIENTRY glGetTexParameterfv(GLenum target, GLenum pname, GLfloat *params)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1240];
+   mapi_func _func = ((const mapi_func *) _tbl)[1245];
    ((void (APIENTRY *)(GLenum target, GLenum pname, GLfloat *params)) _func)(target, pname, params);
 }
 
 GLAPI void APIENTRY glGetTexParameteriv(GLenum target, GLenum pname, GLint *params)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1241];
+   mapi_func _func = ((const mapi_func *) _tbl)[1246];
    ((void (APIENTRY *)(GLenum target, GLenum pname, GLint *params)) _func)(target, pname, params);
 }
 
 GLAPI void APIENTRY glGetTexParameterxv(GLenum target, GLenum pname, GLfixed *params)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1242];
+   mapi_func _func = ((const mapi_func *) _tbl)[1247];
    ((void (APIENTRY *)(GLenum target, GLenum pname, GLfixed *params)) _func)(target, pname, params);
 }
 
 GLAPI void APIENTRY glHint(GLenum target, GLenum mode)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1395];
+   mapi_func _func = ((const mapi_func *) _tbl)[1400];
    ((void (APIENTRY *)(GLenum target, GLenum mode)) _func)(target, mode);
 }
 
 GLAPI GLboolean APIENTRY glIsBuffer(GLuint buffer)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1445];
+   mapi_func _func = ((const mapi_func *) _tbl)[1450];
    return ((GLboolean (APIENTRY *)(GLuint buffer)) _func)(buffer);
 }
 
 GLAPI GLboolean APIENTRY glIsEnabled(GLenum cap)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1449];
+   mapi_func _func = ((const mapi_func *) _tbl)[1454];
    return ((GLboolean (APIENTRY *)(GLenum cap)) _func)(cap);
 }
 
 GLAPI GLboolean APIENTRY glIsTexture(GLuint texture)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1489];
+   mapi_func _func = ((const mapi_func *) _tbl)[1494];
    return ((GLboolean (APIENTRY *)(GLuint texture)) _func)(texture);
 }
 
 GLAPI void APIENTRY glLightModelf(GLenum pname, GLfloat param)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1506];
+   mapi_func _func = ((const mapi_func *) _tbl)[1511];
    ((void (APIENTRY *)(GLenum pname, GLfloat param)) _func)(pname, param);
 }
 
 GLAPI void APIENTRY glLightModelfv(GLenum pname, const GLfloat *params)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1507];
+   mapi_func _func = ((const mapi_func *) _tbl)[1512];
    ((void (APIENTRY *)(GLenum pname, const GLfloat *params)) _func)(pname, params);
 }
 
 GLAPI void APIENTRY glLightModelx(GLenum pname, GLfixed param)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1510];
+   mapi_func _func = ((const mapi_func *) _tbl)[1515];
    ((void (APIENTRY *)(GLenum pname, GLfixed param)) _func)(pname, param);
 }
 
 GLAPI void APIENTRY glLightModelxv(GLenum pname, const GLfixed *param)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1512];
+   mapi_func _func = ((const mapi_func *) _tbl)[1517];
    ((void (APIENTRY *)(GLenum pname, const GLfixed *param)) _func)(pname, param);
 }
 
 GLAPI void APIENTRY glLightf(GLenum light, GLenum pname, GLfloat param)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1514];
+   mapi_func _func = ((const mapi_func *) _tbl)[1519];
    ((void (APIENTRY *)(GLenum light, GLenum pname, GLfloat param)) _func)(light, pname, param);
 }
 
 GLAPI void APIENTRY glLightfv(GLenum light, GLenum pname, const GLfloat *params)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1515];
+   mapi_func _func = ((const mapi_func *) _tbl)[1520];
    ((void (APIENTRY *)(GLenum light, GLenum pname, const GLfloat *params)) _func)(light, pname, params);
 }
 
 GLAPI void APIENTRY glLightx(GLenum light, GLenum pname, GLfixed param)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1518];
+   mapi_func _func = ((const mapi_func *) _tbl)[1523];
    ((void (APIENTRY *)(GLenum light, GLenum pname, GLfixed param)) _func)(light, pname, param);
 }
 
 GLAPI void APIENTRY glLightxv(GLenum light, GLenum pname, const GLfixed *params)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1520];
+   mapi_func _func = ((const mapi_func *) _tbl)[1525];
    ((void (APIENTRY *)(GLenum light, GLenum pname, const GLfixed *params)) _func)(light, pname, params);
 }
 
 GLAPI void APIENTRY glLineWidth(GLfloat width)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1523];
+   mapi_func _func = ((const mapi_func *) _tbl)[1528];
    ((void (APIENTRY *)(GLfloat width)) _func)(width);
 }
 
 GLAPI void APIENTRY glLineWidthx(GLfixed width)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1524];
+   mapi_func _func = ((const mapi_func *) _tbl)[1529];
    ((void (APIENTRY *)(GLfixed width)) _func)(width);
 }
 
 GLAPI void APIENTRY glLoadIdentity(void)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1534];
+   mapi_func _func = ((const mapi_func *) _tbl)[1539];
    ((void (APIENTRY *)(void)) _func)();
 }
 
 GLAPI void APIENTRY glLoadMatrixf(const GLfloat *m)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1537];
+   mapi_func _func = ((const mapi_func *) _tbl)[1542];
    ((void (APIENTRY *)(const GLfloat *m)) _func)(m);
 }
 
 GLAPI void APIENTRY glLoadMatrixx(const GLfixed *m)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1538];
+   mapi_func _func = ((const mapi_func *) _tbl)[1543];
    ((void (APIENTRY *)(const GLfixed *m)) _func)(m);
 }
 
 GLAPI void APIENTRY glLogicOp(GLenum opcode)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1550];
+   mapi_func _func = ((const mapi_func *) _tbl)[1555];
    ((void (APIENTRY *)(GLenum opcode)) _func)(opcode);
 }
 
 GLAPI void APIENTRY glMaterialf(GLenum face, GLenum pname, GLfloat param)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1593];
+   mapi_func _func = ((const mapi_func *) _tbl)[1598];
    ((void (APIENTRY *)(GLenum face, GLenum pname, GLfloat param)) _func)(face, pname, param);
 }
 
 GLAPI void APIENTRY glMaterialfv(GLenum face, GLenum pname, const GLfloat *params)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1594];
+   mapi_func _func = ((const mapi_func *) _tbl)[1599];
    ((void (APIENTRY *)(GLenum face, GLenum pname, const GLfloat *params)) _func)(face, pname, params);
 }
 
 GLAPI void APIENTRY glMaterialx(GLenum face, GLenum pname, GLfixed param)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1597];
+   mapi_func _func = ((const mapi_func *) _tbl)[1602];
    ((void (APIENTRY *)(GLenum face, GLenum pname, GLfixed param)) _func)(face, pname, param);
 }
 
 GLAPI void APIENTRY glMaterialxv(GLenum face, GLenum pname, const GLfixed *param)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1599];
+   mapi_func _func = ((const mapi_func *) _tbl)[1604];
    ((void (APIENTRY *)(GLenum face, GLenum pname, const GLfixed *param)) _func)(face, pname, param);
 }
 
 GLAPI void APIENTRY glMatrixMode(GLenum mode)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1615];
+   mapi_func _func = ((const mapi_func *) _tbl)[1620];
    ((void (APIENTRY *)(GLenum mode)) _func)(mode);
 }
 
 GLAPI void APIENTRY glMultMatrixf(const GLfloat *m)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1644];
+   mapi_func _func = ((const mapi_func *) _tbl)[1650];
    ((void (APIENTRY *)(const GLfloat *m)) _func)(m);
 }
 
 GLAPI void APIENTRY glMultMatrixx(const GLfixed *m)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1645];
+   mapi_func _func = ((const mapi_func *) _tbl)[1651];
    ((void (APIENTRY *)(const GLfixed *m)) _func)(m);
 }
 
 GLAPI void APIENTRY glMultiTexCoord4f(GLenum target, GLfloat s, GLfloat t, GLfloat r, GLfloat q)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1758];
+   mapi_func _func = ((const mapi_func *) _tbl)[1766];
    ((void (APIENTRY *)(GLenum target, GLfloat s, GLfloat t, GLfloat r, GLfloat q)) _func)(target, s, t, r, q);
 }
 
 GLAPI void APIENTRY glMultiTexCoord4x(GLenum texture, GLfixed s, GLfixed t, GLfixed r, GLfixed q)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1772];
+   mapi_func _func = ((const mapi_func *) _tbl)[1780];
    ((void (APIENTRY *)(GLenum texture, GLfixed s, GLfixed t, GLfixed r, GLfixed q)) _func)(texture, s, t, r, q);
 }
 
 GLAPI void APIENTRY glNormal3f(GLfloat nx, GLfloat ny, GLfloat nz)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1879];
+   mapi_func _func = ((const mapi_func *) _tbl)[1888];
    ((void (APIENTRY *)(GLfloat nx, GLfloat ny, GLfloat nz)) _func)(nx, ny, nz);
 }
 
 GLAPI void APIENTRY glNormal3x(GLfixed nx, GLfixed ny, GLfixed nz)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1889];
+   mapi_func _func = ((const mapi_func *) _tbl)[1898];
    ((void (APIENTRY *)(GLfixed nx, GLfixed ny, GLfixed nz)) _func)(nx, ny, nz);
 }
 
 GLAPI void APIENTRY glNormalPointer(GLenum type, GLsizei stride, const void *pointer)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1895];
+   mapi_func _func = ((const mapi_func *) _tbl)[1904];
    ((void (APIENTRY *)(GLenum type, GLsizei stride, const void *pointer)) _func)(type, stride, pointer);
 }
 
 GLAPI void APIENTRY glOrthof(GLfloat l, GLfloat r, GLfloat b, GLfloat t, GLfloat n, GLfloat f)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1918];
+   mapi_func _func = ((const mapi_func *) _tbl)[1927];
    ((void (APIENTRY *)(GLfloat l, GLfloat r, GLfloat b, GLfloat t, GLfloat n, GLfloat f)) _func)(l, r, b, t, n, f);
 }
 
 GLAPI void APIENTRY glOrthox(GLfixed l, GLfixed r, GLfixed b, GLfixed t, GLfixed n, GLfixed f)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1920];
+   mapi_func _func = ((const mapi_func *) _tbl)[1929];
    ((void (APIENTRY *)(GLfixed l, GLfixed r, GLfixed b, GLfixed t, GLfixed n, GLfixed f)) _func)(l, r, b, t, n, f);
 }
 
 GLAPI void APIENTRY glPixelStorei(GLenum pname, GLint param)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1964];
+   mapi_func _func = ((const mapi_func *) _tbl)[1973];
    ((void (APIENTRY *)(GLenum pname, GLint param)) _func)(pname, param);
 }
 
 GLAPI void APIENTRY glPointParameterf(GLenum pname, GLfloat param)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1981];
+   mapi_func _func = ((const mapi_func *) _tbl)[1990];
    ((void (APIENTRY *)(GLenum pname, GLfloat param)) _func)(pname, param);
 }
 
 GLAPI void APIENTRY glPointParameterfv(GLenum pname, const GLfloat *params)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1985];
+   mapi_func _func = ((const mapi_func *) _tbl)[1994];
    ((void (APIENTRY *)(GLenum pname, const GLfloat *params)) _func)(pname, params);
 }
 
 GLAPI void APIENTRY glPointParameterx(GLenum pname, GLfixed param)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1993];
+   mapi_func _func = ((const mapi_func *) _tbl)[2002];
    ((void (APIENTRY *)(GLenum pname, GLfixed param)) _func)(pname, param);
 }
 
 GLAPI void APIENTRY glPointParameterxv(GLenum pname, const GLfixed *params)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1995];
+   mapi_func _func = ((const mapi_func *) _tbl)[2004];
    ((void (APIENTRY *)(GLenum pname, const GLfixed *params)) _func)(pname, params);
 }
 
 GLAPI void APIENTRY glPointSize(GLfloat size)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1997];
+   mapi_func _func = ((const mapi_func *) _tbl)[2006];
    ((void (APIENTRY *)(GLfloat size)) _func)(size);
 }
 
 GLAPI void APIENTRY glPointSizePointerOES(GLenum type, GLsizei stride, const void *pointer)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1998];
+   mapi_func _func = ((const mapi_func *) _tbl)[2007];
    ((void (APIENTRY *)(GLenum type, GLsizei stride, const void *pointer)) _func)(type, stride, pointer);
 }
 
 GLAPI void APIENTRY glPointSizex(GLfixed size)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[1999];
+   mapi_func _func = ((const mapi_func *) _tbl)[2008];
    ((void (APIENTRY *)(GLfixed size)) _func)(size);
 }
 
 GLAPI void APIENTRY glPolygonOffset(GLfloat factor, GLfloat units)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2005];
+   mapi_func _func = ((const mapi_func *) _tbl)[2014];
    ((void (APIENTRY *)(GLfloat factor, GLfloat units)) _func)(factor, units);
 }
 
 GLAPI void APIENTRY glPolygonOffsetx(GLfixed factor, GLfixed units)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2009];
+   mapi_func _func = ((const mapi_func *) _tbl)[2018];
    ((void (APIENTRY *)(GLfixed factor, GLfixed units)) _func)(factor, units);
 }
 
 GLAPI void APIENTRY glPopMatrix(void)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2018];
+   mapi_func _func = ((const mapi_func *) _tbl)[2027];
    ((void (APIENTRY *)(void)) _func)();
 }
 
 GLAPI void APIENTRY glPushMatrix(void)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2226];
+   mapi_func _func = ((const mapi_func *) _tbl)[2235];
    ((void (APIENTRY *)(void)) _func)();
 }
 
 GLAPI void APIENTRY glReadPixels(GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GLenum type, void *pixels)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2270];
+   mapi_func _func = ((const mapi_func *) _tbl)[2279];
    ((void (APIENTRY *)(GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GLenum type, void *pixels)) _func)(x, y, width, height, format, type, pixels);
 }
 
 GLAPI void APIENTRY glRotatef(GLfloat angle, GLfloat x, GLfloat y, GLfloat z)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2337];
+   mapi_func _func = ((const mapi_func *) _tbl)[2347];
    ((void (APIENTRY *)(GLfloat angle, GLfloat x, GLfloat y, GLfloat z)) _func)(angle, x, y, z);
 }
 
 GLAPI void APIENTRY glRotatex(GLfixed angle, GLfixed x, GLfixed y, GLfixed z)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2338];
+   mapi_func _func = ((const mapi_func *) _tbl)[2348];
    ((void (APIENTRY *)(GLfixed angle, GLfixed x, GLfixed y, GLfixed z)) _func)(angle, x, y, z);
 }
 
 GLAPI void APIENTRY glSampleCoverage(GLfloat value, GLboolean invert)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2340];
+   mapi_func _func = ((const mapi_func *) _tbl)[2350];
    ((void (APIENTRY *)(GLfloat value, GLboolean invert)) _func)(value, invert);
 }
 
 GLAPI void APIENTRY glSampleCoveragex(GLclampx value, GLboolean invert)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2342];
+   mapi_func _func = ((const mapi_func *) _tbl)[2352];
    ((void (APIENTRY *)(GLclampx value, GLboolean invert)) _func)(value, invert);
 }
 
 GLAPI void APIENTRY glScalef(GLfloat x, GLfloat y, GLfloat z)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2362];
+   mapi_func _func = ((const mapi_func *) _tbl)[2372];
    ((void (APIENTRY *)(GLfloat x, GLfloat y, GLfloat z)) _func)(x, y, z);
 }
 
 GLAPI void APIENTRY glScalex(GLfixed x, GLfixed y, GLfixed z)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2363];
+   mapi_func _func = ((const mapi_func *) _tbl)[2373];
    ((void (APIENTRY *)(GLfixed x, GLfixed y, GLfixed z)) _func)(x, y, z);
 }
 
 GLAPI void APIENTRY glScissor(GLint x, GLint y, GLsizei width, GLsizei height)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2365];
+   mapi_func _func = ((const mapi_func *) _tbl)[2375];
    ((void (APIENTRY *)(GLint x, GLint y, GLsizei width, GLsizei height)) _func)(x, y, width, height);
 }
 
 GLAPI void APIENTRY glShadeModel(GLenum mode)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2429];
+   mapi_func _func = ((const mapi_func *) _tbl)[2439];
    ((void (APIENTRY *)(GLenum mode)) _func)(mode);
 }
 
 GLAPI void APIENTRY glStencilFunc(GLenum func, GLint ref, GLuint mask)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2461];
+   mapi_func _func = ((const mapi_func *) _tbl)[2471];
    ((void (APIENTRY *)(GLenum func, GLint ref, GLuint mask)) _func)(func, ref, mask);
 }
 
 GLAPI void APIENTRY glStencilMask(GLuint mask)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2464];
+   mapi_func _func = ((const mapi_func *) _tbl)[2474];
    ((void (APIENTRY *)(GLuint mask)) _func)(mask);
 }
 
 GLAPI void APIENTRY glStencilOp(GLenum fail, GLenum zfail, GLenum zpass)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2466];
+   mapi_func _func = ((const mapi_func *) _tbl)[2476];
    ((void (APIENTRY *)(GLenum fail, GLenum zfail, GLenum zpass)) _func)(fail, zfail, zpass);
 }
 
 GLAPI void APIENTRY glTexCoordPointer(GLint size, GLenum type, GLsizei stride, const void *pointer)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2588];
+   mapi_func _func = ((const mapi_func *) _tbl)[2598];
    ((void (APIENTRY *)(GLint size, GLenum type, GLsizei stride, const void *pointer)) _func)(size, type, stride, pointer);
 }
 
 GLAPI void APIENTRY glTexEnvf(GLenum target, GLenum pname, GLfloat param)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2592];
+   mapi_func _func = ((const mapi_func *) _tbl)[2602];
    ((void (APIENTRY *)(GLenum target, GLenum pname, GLfloat param)) _func)(target, pname, param);
 }
 
 GLAPI void APIENTRY glTexEnvfv(GLenum target, GLenum pname, const GLfloat *params)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2593];
+   mapi_func _func = ((const mapi_func *) _tbl)[2603];
    ((void (APIENTRY *)(GLenum target, GLenum pname, const GLfloat *params)) _func)(target, pname, params);
 }
 
 GLAPI void APIENTRY glTexEnvi(GLenum target, GLenum pname, GLint param)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2594];
+   mapi_func _func = ((const mapi_func *) _tbl)[2604];
    ((void (APIENTRY *)(GLenum target, GLenum pname, GLint param)) _func)(target, pname, param);
 }
 
 GLAPI void APIENTRY glTexEnviv(GLenum target, GLenum pname, const GLint *params)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2595];
+   mapi_func _func = ((const mapi_func *) _tbl)[2605];
    ((void (APIENTRY *)(GLenum target, GLenum pname, const GLint *params)) _func)(target, pname, params);
 }
 
 GLAPI void APIENTRY glTexEnvx(GLenum target, GLenum pname, GLfixed param)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2596];
+   mapi_func _func = ((const mapi_func *) _tbl)[2606];
    ((void (APIENTRY *)(GLenum target, GLenum pname, GLfixed param)) _func)(target, pname, param);
 }
 
 GLAPI void APIENTRY glTexEnvxv(GLenum target, GLenum pname, const GLfixed *params)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2598];
+   mapi_func _func = ((const mapi_func *) _tbl)[2608];
    ((void (APIENTRY *)(GLenum target, GLenum pname, const GLfixed *params)) _func)(target, pname, params);
 }
 
 GLAPI void APIENTRY glTexImage2D(GLenum target, GLint level, GLint internalformat, GLsizei width, GLsizei height, GLint border, GLenum format, GLenum type, const void *pixels)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2616];
+   mapi_func _func = ((const mapi_func *) _tbl)[2626];
    ((void (APIENTRY *)(GLenum target, GLint level, GLint internalformat, GLsizei width, GLsizei height, GLint border, GLenum format, GLenum type, const void *pixels)) _func)(target, level, internalformat, width, height, border, format, type, pixels);
 }
 
 GLAPI void APIENTRY glTexParameterf(GLenum target, GLenum pname, GLfloat param)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2635];
+   mapi_func _func = ((const mapi_func *) _tbl)[2645];
    ((void (APIENTRY *)(GLenum target, GLenum pname, GLfloat param)) _func)(target, pname, param);
 }
 
 GLAPI void APIENTRY glTexParameterfv(GLenum target, GLenum pname, const GLfloat *params)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2636];
+   mapi_func _func = ((const mapi_func *) _tbl)[2646];
    ((void (APIENTRY *)(GLenum target, GLenum pname, const GLfloat *params)) _func)(target, pname, params);
 }
 
 GLAPI void APIENTRY glTexParameteri(GLenum target, GLenum pname, GLint param)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2637];
+   mapi_func _func = ((const mapi_func *) _tbl)[2647];
    ((void (APIENTRY *)(GLenum target, GLenum pname, GLint param)) _func)(target, pname, param);
 }
 
 GLAPI void APIENTRY glTexParameteriv(GLenum target, GLenum pname, const GLint *params)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2638];
+   mapi_func _func = ((const mapi_func *) _tbl)[2648];
    ((void (APIENTRY *)(GLenum target, GLenum pname, const GLint *params)) _func)(target, pname, params);
 }
 
 GLAPI void APIENTRY glTexParameterx(GLenum target, GLenum pname, GLfixed param)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2639];
+   mapi_func _func = ((const mapi_func *) _tbl)[2649];
    ((void (APIENTRY *)(GLenum target, GLenum pname, GLfixed param)) _func)(target, pname, param);
 }
 
 GLAPI void APIENTRY glTexParameterxv(GLenum target, GLenum pname, const GLfixed *params)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2641];
+   mapi_func _func = ((const mapi_func *) _tbl)[2651];
    ((void (APIENTRY *)(GLenum target, GLenum pname, const GLfixed *params)) _func)(target, pname, params);
 }
 
 GLAPI void APIENTRY glTexSubImage2D(GLenum target, GLint level, GLint xoffset, GLint yoffset, GLsizei width, GLsizei height, GLenum format, GLenum type, const void *pixels)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2663];
+   mapi_func _func = ((const mapi_func *) _tbl)[2673];
    ((void (APIENTRY *)(GLenum target, GLint level, GLint xoffset, GLint yoffset, GLsizei width, GLsizei height, GLenum format, GLenum type, const void *pixels)) _func)(target, level, xoffset, yoffset, width, height, format, type, pixels);
 }
 
 GLAPI void APIENTRY glTranslatef(GLfloat x, GLfloat y, GLfloat z)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2740];
+   mapi_func _func = ((const mapi_func *) _tbl)[2750];
    ((void (APIENTRY *)(GLfloat x, GLfloat y, GLfloat z)) _func)(x, y, z);
 }
 
 GLAPI void APIENTRY glTranslatex(GLfixed x, GLfixed y, GLfixed z)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[2741];
+   mapi_func _func = ((const mapi_func *) _tbl)[2751];
    ((void (APIENTRY *)(GLfixed x, GLfixed y, GLfixed z)) _func)(x, y, z);
 }
 
 GLAPI void APIENTRY glVertexPointer(GLint size, GLenum type, GLsizei stride, const void *pointer)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[3219];
+   mapi_func _func = ((const mapi_func *) _tbl)[3229];
    ((void (APIENTRY *)(GLint size, GLenum type, GLsizei stride, const void *pointer)) _func)(size, type, stride, pointer);
 }
 
 GLAPI void APIENTRY glViewport(GLint x, GLint y, GLsizei width, GLsizei height)
 {
    const struct _glapi_table *_tbl = entry_current_get();
-   mapi_func _func = ((const mapi_func *) _tbl)[3264];
+   mapi_func _func = ((const mapi_func *) _tbl)[3274];
    ((void (APIENTRY *)(GLint x, GLint y, GLsizei width, GLsizei height)) _func)(x, y, width, height);
 }
 
@@ -10855,436 +10855,436 @@ STUB_ASM_ENTRY("glActiveTexture")"\n"
 "\t"STUB_ASM_CODE("7")"\n"
 
 STUB_ASM_ENTRY("glAlphaFunc")"\n"
-"\t"STUB_ASM_CODE("13")"\n"
+"\t"STUB_ASM_CODE("14")"\n"
 
 STUB_ASM_ENTRY("glAlphaFuncx")"\n"
-"\t"STUB_ASM_CODE("15")"\n"
+"\t"STUB_ASM_CODE("16")"\n"
 
 STUB_ASM_ENTRY("glBindBuffer")"\n"
-"\t"STUB_ASM_CODE("51")"\n"
+"\t"STUB_ASM_CODE("52")"\n"
 
 STUB_ASM_ENTRY("glBindTexture")"\n"
-"\t"STUB_ASM_CODE("89")"\n"
+"\t"STUB_ASM_CODE("90")"\n"
 
 STUB_ASM_ENTRY("glBlendFunc")"\n"
-"\t"STUB_ASM_CODE("140")"\n"
+"\t"STUB_ASM_CODE("141")"\n"
 
 STUB_ASM_ENTRY("glBufferData")"\n"
-"\t"STUB_ASM_CODE("163")"\n"
+"\t"STUB_ASM_CODE("166")"\n"
 
 STUB_ASM_ENTRY("glBufferSubData")"\n"
-"\t"STUB_ASM_CODE("173")"\n"
+"\t"STUB_ASM_CODE("176")"\n"
 
 STUB_ASM_ENTRY("glClear")"\n"
-"\t"STUB_ASM_CODE("185")"\n"
+"\t"STUB_ASM_CODE("188")"\n"
 
 STUB_ASM_ENTRY("glClearColor")"\n"
-"\t"STUB_ASM_CODE("194")"\n"
-
-STUB_ASM_ENTRY("glClearColorx")"\n"
 "\t"STUB_ASM_CODE("197")"\n"
 
+STUB_ASM_ENTRY("glClearColorx")"\n"
+"\t"STUB_ASM_CODE("200")"\n"
+
 STUB_ASM_ENTRY("glClearDepthf")"\n"
-"\t"STUB_ASM_CODE("201")"\n"
+"\t"STUB_ASM_CODE("204")"\n"
 
 STUB_ASM_ENTRY("glClearDepthx")"\n"
-"\t"STUB_ASM_CODE("203")"\n"
+"\t"STUB_ASM_CODE("206")"\n"
 
 STUB_ASM_ENTRY("glClearStencil")"\n"
-"\t"STUB_ASM_CODE("215")"\n"
+"\t"STUB_ASM_CODE("218")"\n"
 
 STUB_ASM_ENTRY("glClientActiveTexture")"\n"
-"\t"STUB_ASM_CODE("220")"\n"
+"\t"STUB_ASM_CODE("223")"\n"
 
 STUB_ASM_ENTRY("glClipPlanef")"\n"
-"\t"STUB_ASM_CODE("231")"\n"
-
-STUB_ASM_ENTRY("glClipPlanex")"\n"
 "\t"STUB_ASM_CODE("234")"\n"
 
+STUB_ASM_ENTRY("glClipPlanex")"\n"
+"\t"STUB_ASM_CODE("237")"\n"
+
 STUB_ASM_ENTRY("glColor4f")"\n"
-"\t"STUB_ASM_CODE("264")"\n"
+"\t"STUB_ASM_CODE("267")"\n"
 
 STUB_ASM_ENTRY("glColor4ub")"\n"
-"\t"STUB_ASM_CODE("274")"\n"
+"\t"STUB_ASM_CODE("277")"\n"
 
 STUB_ASM_ENTRY("glColor4x")"\n"
-"\t"STUB_ASM_CODE("284")"\n"
+"\t"STUB_ASM_CODE("287")"\n"
 
 STUB_ASM_ENTRY("glColorMask")"\n"
-"\t"STUB_ASM_CODE("291")"\n"
+"\t"STUB_ASM_CODE("294")"\n"
 
 STUB_ASM_ENTRY("glColorPointer")"\n"
-"\t"STUB_ASM_CODE("301")"\n"
+"\t"STUB_ASM_CODE("304")"\n"
 
 STUB_ASM_ENTRY("glCompressedTexImage2D")"\n"
-"\t"STUB_ASM_CODE("334")"\n"
+"\t"STUB_ASM_CODE("337")"\n"
 
 STUB_ASM_ENTRY("glCompressedTexSubImage2D")"\n"
-"\t"STUB_ASM_CODE("342")"\n"
+"\t"STUB_ASM_CODE("345")"\n"
 
 STUB_ASM_ENTRY("glCopyTexImage2D")"\n"
-"\t"STUB_ASM_CODE("397")"\n"
+"\t"STUB_ASM_CODE("400")"\n"
 
 STUB_ASM_ENTRY("glCopyTexSubImage2D")"\n"
-"\t"STUB_ASM_CODE("401")"\n"
+"\t"STUB_ASM_CODE("404")"\n"
 
 STUB_ASM_ENTRY("glCullFace")"\n"
-"\t"STUB_ASM_CODE("447")"\n"
+"\t"STUB_ASM_CODE("450")"\n"
 
 STUB_ASM_ENTRY("glDeleteBuffers")"\n"
-"\t"STUB_ASM_CODE("471")"\n"
+"\t"STUB_ASM_CODE("474")"\n"
 
 STUB_ASM_ENTRY("glDeleteTextures")"\n"
-"\t"STUB_ASM_CODE("507")"\n"
+"\t"STUB_ASM_CODE("510")"\n"
 
 STUB_ASM_ENTRY("glDepthFunc")"\n"
-"\t"STUB_ASM_CODE("518")"\n"
+"\t"STUB_ASM_CODE("521")"\n"
 
 STUB_ASM_ENTRY("glDepthMask")"\n"
-"\t"STUB_ASM_CODE("519")"\n"
+"\t"STUB_ASM_CODE("522")"\n"
 
 STUB_ASM_ENTRY("glDepthRangef")"\n"
-"\t"STUB_ASM_CODE("530")"\n"
+"\t"STUB_ASM_CODE("533")"\n"
 
 STUB_ASM_ENTRY("glDepthRangex")"\n"
-"\t"STUB_ASM_CODE("532")"\n"
+"\t"STUB_ASM_CODE("535")"\n"
 
 STUB_ASM_ENTRY("glDisable")"\n"
-"\t"STUB_ASM_CODE("539")"\n"
+"\t"STUB_ASM_CODE("542")"\n"
 
 STUB_ASM_ENTRY("glDisableClientState")"\n"
-"\t"STUB_ASM_CODE("540")"\n"
+"\t"STUB_ASM_CODE("543")"\n"
 
 STUB_ASM_ENTRY("glDrawArrays")"\n"
-"\t"STUB_ASM_CODE("560")"\n"
+"\t"STUB_ASM_CODE("563")"\n"
 
 STUB_ASM_ENTRY("glDrawElements")"\n"
-"\t"STUB_ASM_CODE("583")"\n"
+"\t"STUB_ASM_CODE("586")"\n"
 
 STUB_ASM_ENTRY("glEnable")"\n"
-"\t"STUB_ASM_CODE("641")"\n"
+"\t"STUB_ASM_CODE("646")"\n"
 
 STUB_ASM_ENTRY("glEnableClientState")"\n"
-"\t"STUB_ASM_CODE("642")"\n"
+"\t"STUB_ASM_CODE("647")"\n"
 
 STUB_ASM_ENTRY("glFinish")"\n"
-"\t"STUB_ASM_CODE("716")"\n"
+"\t"STUB_ASM_CODE("721")"\n"
 
 STUB_ASM_ENTRY("glFlush")"\n"
-"\t"STUB_ASM_CODE("722")"\n"
+"\t"STUB_ASM_CODE("727")"\n"
 
 STUB_ASM_ENTRY("glFogf")"\n"
-"\t"STUB_ASM_CODE("748")"\n"
+"\t"STUB_ASM_CODE("753")"\n"
 
 STUB_ASM_ENTRY("glFogfv")"\n"
-"\t"STUB_ASM_CODE("749")"\n"
-
-STUB_ASM_ENTRY("glFogx")"\n"
-"\t"STUB_ASM_CODE("752")"\n"
-
-STUB_ASM_ENTRY("glFogxv")"\n"
 "\t"STUB_ASM_CODE("754")"\n"
 
+STUB_ASM_ENTRY("glFogx")"\n"
+"\t"STUB_ASM_CODE("757")"\n"
+
+STUB_ASM_ENTRY("glFogxv")"\n"
+"\t"STUB_ASM_CODE("759")"\n"
+
 STUB_ASM_ENTRY("glFrontFace")"\n"
-"\t"STUB_ASM_CODE("814")"\n"
+"\t"STUB_ASM_CODE("819")"\n"
 
 STUB_ASM_ENTRY("glFrustumf")"\n"
-"\t"STUB_ASM_CODE("816")"\n"
-
-STUB_ASM_ENTRY("glFrustumx")"\n"
-"\t"STUB_ASM_CODE("818")"\n"
-
-STUB_ASM_ENTRY("glGenBuffers")"\n"
 "\t"STUB_ASM_CODE("821")"\n"
 
+STUB_ASM_ENTRY("glFrustumx")"\n"
+"\t"STUB_ASM_CODE("823")"\n"
+
+STUB_ASM_ENTRY("glGenBuffers")"\n"
+"\t"STUB_ASM_CODE("826")"\n"
+
 STUB_ASM_ENTRY("glGenTextures")"\n"
-"\t"STUB_ASM_CODE("848")"\n"
+"\t"STUB_ASM_CODE("853")"\n"
 
 STUB_ASM_ENTRY("glGetBooleanv")"\n"
-"\t"STUB_ASM_CODE("884")"\n"
+"\t"STUB_ASM_CODE("889")"\n"
 
 STUB_ASM_ENTRY("glGetBufferParameteriv")"\n"
-"\t"STUB_ASM_CODE("886")"\n"
+"\t"STUB_ASM_CODE("891")"\n"
 
 STUB_ASM_ENTRY("glGetClipPlanef")"\n"
-"\t"STUB_ASM_CODE("895")"\n"
+"\t"STUB_ASM_CODE("900")"\n"
 
 STUB_ASM_ENTRY("glGetClipPlanex")"\n"
-"\t"STUB_ASM_CODE("897")"\n"
+"\t"STUB_ASM_CODE("902")"\n"
 
 STUB_ASM_ENTRY("glGetError")"\n"
-"\t"STUB_ASM_CODE("941")"\n"
-
-STUB_ASM_ENTRY("glGetFixedv")"\n"
 "\t"STUB_ASM_CODE("946")"\n"
 
+STUB_ASM_ENTRY("glGetFixedv")"\n"
+"\t"STUB_ASM_CODE("951")"\n"
+
 STUB_ASM_ENTRY("glGetFloatv")"\n"
-"\t"STUB_ASM_CODE("953")"\n"
+"\t"STUB_ASM_CODE("958")"\n"
 
 STUB_ASM_ENTRY("glGetIntegerv")"\n"
-"\t"STUB_ASM_CODE("999")"\n"
+"\t"STUB_ASM_CODE("1004")"\n"
 
 STUB_ASM_ENTRY("glGetLightfv")"\n"
-"\t"STUB_ASM_CODE("1006")"\n"
+"\t"STUB_ASM_CODE("1011")"\n"
 
 STUB_ASM_ENTRY("glGetLightxv")"\n"
-"\t"STUB_ASM_CODE("1009")"\n"
+"\t"STUB_ASM_CODE("1014")"\n"
 
 STUB_ASM_ENTRY("glGetMaterialfv")"\n"
-"\t"STUB_ASM_CODE("1025")"\n"
+"\t"STUB_ASM_CODE("1030")"\n"
 
 STUB_ASM_ENTRY("glGetMaterialxv")"\n"
-"\t"STUB_ASM_CODE("1028")"\n"
+"\t"STUB_ASM_CODE("1033")"\n"
 
 STUB_ASM_ENTRY("glGetPointerv")"\n"
-"\t"STUB_ASM_CODE("1124")"\n"
+"\t"STUB_ASM_CODE("1129")"\n"
 
 STUB_ASM_ENTRY("glGetString")"\n"
-"\t"STUB_ASM_CODE("1206")"\n"
+"\t"STUB_ASM_CODE("1211")"\n"
 
 STUB_ASM_ENTRY("glGetTexEnvfv")"\n"
-"\t"STUB_ASM_CODE("1215")"\n"
+"\t"STUB_ASM_CODE("1220")"\n"
 
 STUB_ASM_ENTRY("glGetTexEnviv")"\n"
-"\t"STUB_ASM_CODE("1216")"\n"
+"\t"STUB_ASM_CODE("1221")"\n"
 
 STUB_ASM_ENTRY("glGetTexEnvxv")"\n"
-"\t"STUB_ASM_CODE("1217")"\n"
+"\t"STUB_ASM_CODE("1222")"\n"
 
 STUB_ASM_ENTRY("glGetTexParameterfv")"\n"
-"\t"STUB_ASM_CODE("1240")"\n"
+"\t"STUB_ASM_CODE("1245")"\n"
 
 STUB_ASM_ENTRY("glGetTexParameteriv")"\n"
-"\t"STUB_ASM_CODE("1241")"\n"
+"\t"STUB_ASM_CODE("1246")"\n"
 
 STUB_ASM_ENTRY("glGetTexParameterxv")"\n"
-"\t"STUB_ASM_CODE("1242")"\n"
+"\t"STUB_ASM_CODE("1247")"\n"
 
 STUB_ASM_ENTRY("glHint")"\n"
-"\t"STUB_ASM_CODE("1395")"\n"
+"\t"STUB_ASM_CODE("1400")"\n"
 
 STUB_ASM_ENTRY("glIsBuffer")"\n"
-"\t"STUB_ASM_CODE("1445")"\n"
+"\t"STUB_ASM_CODE("1450")"\n"
 
 STUB_ASM_ENTRY("glIsEnabled")"\n"
-"\t"STUB_ASM_CODE("1449")"\n"
+"\t"STUB_ASM_CODE("1454")"\n"
 
 STUB_ASM_ENTRY("glIsTexture")"\n"
-"\t"STUB_ASM_CODE("1489")"\n"
+"\t"STUB_ASM_CODE("1494")"\n"
 
 STUB_ASM_ENTRY("glLightModelf")"\n"
-"\t"STUB_ASM_CODE("1506")"\n"
+"\t"STUB_ASM_CODE("1511")"\n"
 
 STUB_ASM_ENTRY("glLightModelfv")"\n"
-"\t"STUB_ASM_CODE("1507")"\n"
-
-STUB_ASM_ENTRY("glLightModelx")"\n"
-"\t"STUB_ASM_CODE("1510")"\n"
-
-STUB_ASM_ENTRY("glLightModelxv")"\n"
 "\t"STUB_ASM_CODE("1512")"\n"
 
-STUB_ASM_ENTRY("glLightf")"\n"
-"\t"STUB_ASM_CODE("1514")"\n"
-
-STUB_ASM_ENTRY("glLightfv")"\n"
+STUB_ASM_ENTRY("glLightModelx")"\n"
 "\t"STUB_ASM_CODE("1515")"\n"
 
-STUB_ASM_ENTRY("glLightx")"\n"
-"\t"STUB_ASM_CODE("1518")"\n"
+STUB_ASM_ENTRY("glLightModelxv")"\n"
+"\t"STUB_ASM_CODE("1517")"\n"
 
-STUB_ASM_ENTRY("glLightxv")"\n"
+STUB_ASM_ENTRY("glLightf")"\n"
+"\t"STUB_ASM_CODE("1519")"\n"
+
+STUB_ASM_ENTRY("glLightfv")"\n"
 "\t"STUB_ASM_CODE("1520")"\n"
 
-STUB_ASM_ENTRY("glLineWidth")"\n"
+STUB_ASM_ENTRY("glLightx")"\n"
 "\t"STUB_ASM_CODE("1523")"\n"
 
+STUB_ASM_ENTRY("glLightxv")"\n"
+"\t"STUB_ASM_CODE("1525")"\n"
+
+STUB_ASM_ENTRY("glLineWidth")"\n"
+"\t"STUB_ASM_CODE("1528")"\n"
+
 STUB_ASM_ENTRY("glLineWidthx")"\n"
-"\t"STUB_ASM_CODE("1524")"\n"
+"\t"STUB_ASM_CODE("1529")"\n"
 
 STUB_ASM_ENTRY("glLoadIdentity")"\n"
-"\t"STUB_ASM_CODE("1534")"\n"
+"\t"STUB_ASM_CODE("1539")"\n"
 
 STUB_ASM_ENTRY("glLoadMatrixf")"\n"
-"\t"STUB_ASM_CODE("1537")"\n"
+"\t"STUB_ASM_CODE("1542")"\n"
 
 STUB_ASM_ENTRY("glLoadMatrixx")"\n"
-"\t"STUB_ASM_CODE("1538")"\n"
+"\t"STUB_ASM_CODE("1543")"\n"
 
 STUB_ASM_ENTRY("glLogicOp")"\n"
-"\t"STUB_ASM_CODE("1550")"\n"
+"\t"STUB_ASM_CODE("1555")"\n"
 
 STUB_ASM_ENTRY("glMaterialf")"\n"
-"\t"STUB_ASM_CODE("1593")"\n"
+"\t"STUB_ASM_CODE("1598")"\n"
 
 STUB_ASM_ENTRY("glMaterialfv")"\n"
-"\t"STUB_ASM_CODE("1594")"\n"
-
-STUB_ASM_ENTRY("glMaterialx")"\n"
-"\t"STUB_ASM_CODE("1597")"\n"
-
-STUB_ASM_ENTRY("glMaterialxv")"\n"
 "\t"STUB_ASM_CODE("1599")"\n"
 
+STUB_ASM_ENTRY("glMaterialx")"\n"
+"\t"STUB_ASM_CODE("1602")"\n"
+
+STUB_ASM_ENTRY("glMaterialxv")"\n"
+"\t"STUB_ASM_CODE("1604")"\n"
+
 STUB_ASM_ENTRY("glMatrixMode")"\n"
-"\t"STUB_ASM_CODE("1615")"\n"
+"\t"STUB_ASM_CODE("1620")"\n"
 
 STUB_ASM_ENTRY("glMultMatrixf")"\n"
-"\t"STUB_ASM_CODE("1644")"\n"
+"\t"STUB_ASM_CODE("1650")"\n"
 
 STUB_ASM_ENTRY("glMultMatrixx")"\n"
-"\t"STUB_ASM_CODE("1645")"\n"
+"\t"STUB_ASM_CODE("1651")"\n"
 
 STUB_ASM_ENTRY("glMultiTexCoord4f")"\n"
-"\t"STUB_ASM_CODE("1758")"\n"
+"\t"STUB_ASM_CODE("1766")"\n"
 
 STUB_ASM_ENTRY("glMultiTexCoord4x")"\n"
-"\t"STUB_ASM_CODE("1772")"\n"
+"\t"STUB_ASM_CODE("1780")"\n"
 
 STUB_ASM_ENTRY("glNormal3f")"\n"
-"\t"STUB_ASM_CODE("1879")"\n"
+"\t"STUB_ASM_CODE("1888")"\n"
 
 STUB_ASM_ENTRY("glNormal3x")"\n"
-"\t"STUB_ASM_CODE("1889")"\n"
+"\t"STUB_ASM_CODE("1898")"\n"
 
 STUB_ASM_ENTRY("glNormalPointer")"\n"
-"\t"STUB_ASM_CODE("1895")"\n"
+"\t"STUB_ASM_CODE("1904")"\n"
 
 STUB_ASM_ENTRY("glOrthof")"\n"
-"\t"STUB_ASM_CODE("1918")"\n"
+"\t"STUB_ASM_CODE("1927")"\n"
 
 STUB_ASM_ENTRY("glOrthox")"\n"
-"\t"STUB_ASM_CODE("1920")"\n"
+"\t"STUB_ASM_CODE("1929")"\n"
 
 STUB_ASM_ENTRY("glPixelStorei")"\n"
-"\t"STUB_ASM_CODE("1964")"\n"
+"\t"STUB_ASM_CODE("1973")"\n"
 
 STUB_ASM_ENTRY("glPointParameterf")"\n"
-"\t"STUB_ASM_CODE("1981")"\n"
+"\t"STUB_ASM_CODE("1990")"\n"
 
 STUB_ASM_ENTRY("glPointParameterfv")"\n"
-"\t"STUB_ASM_CODE("1985")"\n"
+"\t"STUB_ASM_CODE("1994")"\n"
 
 STUB_ASM_ENTRY("glPointParameterx")"\n"
-"\t"STUB_ASM_CODE("1993")"\n"
+"\t"STUB_ASM_CODE("2002")"\n"
 
 STUB_ASM_ENTRY("glPointParameterxv")"\n"
-"\t"STUB_ASM_CODE("1995")"\n"
+"\t"STUB_ASM_CODE("2004")"\n"
 
 STUB_ASM_ENTRY("glPointSize")"\n"
-"\t"STUB_ASM_CODE("1997")"\n"
+"\t"STUB_ASM_CODE("2006")"\n"
 
 STUB_ASM_ENTRY("glPointSizePointerOES")"\n"
-"\t"STUB_ASM_CODE("1998")"\n"
+"\t"STUB_ASM_CODE("2007")"\n"
 
 STUB_ASM_ENTRY("glPointSizex")"\n"
-"\t"STUB_ASM_CODE("1999")"\n"
+"\t"STUB_ASM_CODE("2008")"\n"
 
 STUB_ASM_ENTRY("glPolygonOffset")"\n"
-"\t"STUB_ASM_CODE("2005")"\n"
+"\t"STUB_ASM_CODE("2014")"\n"
 
 STUB_ASM_ENTRY("glPolygonOffsetx")"\n"
-"\t"STUB_ASM_CODE("2009")"\n"
-
-STUB_ASM_ENTRY("glPopMatrix")"\n"
 "\t"STUB_ASM_CODE("2018")"\n"
 
+STUB_ASM_ENTRY("glPopMatrix")"\n"
+"\t"STUB_ASM_CODE("2027")"\n"
+
 STUB_ASM_ENTRY("glPushMatrix")"\n"
-"\t"STUB_ASM_CODE("2226")"\n"
+"\t"STUB_ASM_CODE("2235")"\n"
 
 STUB_ASM_ENTRY("glReadPixels")"\n"
-"\t"STUB_ASM_CODE("2270")"\n"
+"\t"STUB_ASM_CODE("2279")"\n"
 
 STUB_ASM_ENTRY("glRotatef")"\n"
-"\t"STUB_ASM_CODE("2337")"\n"
+"\t"STUB_ASM_CODE("2347")"\n"
 
 STUB_ASM_ENTRY("glRotatex")"\n"
-"\t"STUB_ASM_CODE("2338")"\n"
+"\t"STUB_ASM_CODE("2348")"\n"
 
 STUB_ASM_ENTRY("glSampleCoverage")"\n"
-"\t"STUB_ASM_CODE("2340")"\n"
+"\t"STUB_ASM_CODE("2350")"\n"
 
 STUB_ASM_ENTRY("glSampleCoveragex")"\n"
-"\t"STUB_ASM_CODE("2342")"\n"
+"\t"STUB_ASM_CODE("2352")"\n"
 
 STUB_ASM_ENTRY("glScalef")"\n"
-"\t"STUB_ASM_CODE("2362")"\n"
+"\t"STUB_ASM_CODE("2372")"\n"
 
 STUB_ASM_ENTRY("glScalex")"\n"
-"\t"STUB_ASM_CODE("2363")"\n"
+"\t"STUB_ASM_CODE("2373")"\n"
 
 STUB_ASM_ENTRY("glScissor")"\n"
-"\t"STUB_ASM_CODE("2365")"\n"
+"\t"STUB_ASM_CODE("2375")"\n"
 
 STUB_ASM_ENTRY("glShadeModel")"\n"
-"\t"STUB_ASM_CODE("2429")"\n"
+"\t"STUB_ASM_CODE("2439")"\n"
 
 STUB_ASM_ENTRY("glStencilFunc")"\n"
-"\t"STUB_ASM_CODE("2461")"\n"
+"\t"STUB_ASM_CODE("2471")"\n"
 
 STUB_ASM_ENTRY("glStencilMask")"\n"
-"\t"STUB_ASM_CODE("2464")"\n"
+"\t"STUB_ASM_CODE("2474")"\n"
 
 STUB_ASM_ENTRY("glStencilOp")"\n"
-"\t"STUB_ASM_CODE("2466")"\n"
+"\t"STUB_ASM_CODE("2476")"\n"
 
 STUB_ASM_ENTRY("glTexCoordPointer")"\n"
-"\t"STUB_ASM_CODE("2588")"\n"
-
-STUB_ASM_ENTRY("glTexEnvf")"\n"
-"\t"STUB_ASM_CODE("2592")"\n"
-
-STUB_ASM_ENTRY("glTexEnvfv")"\n"
-"\t"STUB_ASM_CODE("2593")"\n"
-
-STUB_ASM_ENTRY("glTexEnvi")"\n"
-"\t"STUB_ASM_CODE("2594")"\n"
-
-STUB_ASM_ENTRY("glTexEnviv")"\n"
-"\t"STUB_ASM_CODE("2595")"\n"
-
-STUB_ASM_ENTRY("glTexEnvx")"\n"
-"\t"STUB_ASM_CODE("2596")"\n"
-
-STUB_ASM_ENTRY("glTexEnvxv")"\n"
 "\t"STUB_ASM_CODE("2598")"\n"
 
+STUB_ASM_ENTRY("glTexEnvf")"\n"
+"\t"STUB_ASM_CODE("2602")"\n"
+
+STUB_ASM_ENTRY("glTexEnvfv")"\n"
+"\t"STUB_ASM_CODE("2603")"\n"
+
+STUB_ASM_ENTRY("glTexEnvi")"\n"
+"\t"STUB_ASM_CODE("2604")"\n"
+
+STUB_ASM_ENTRY("glTexEnviv")"\n"
+"\t"STUB_ASM_CODE("2605")"\n"
+
+STUB_ASM_ENTRY("glTexEnvx")"\n"
+"\t"STUB_ASM_CODE("2606")"\n"
+
+STUB_ASM_ENTRY("glTexEnvxv")"\n"
+"\t"STUB_ASM_CODE("2608")"\n"
+
 STUB_ASM_ENTRY("glTexImage2D")"\n"
-"\t"STUB_ASM_CODE("2616")"\n"
+"\t"STUB_ASM_CODE("2626")"\n"
 
 STUB_ASM_ENTRY("glTexParameterf")"\n"
-"\t"STUB_ASM_CODE("2635")"\n"
+"\t"STUB_ASM_CODE("2645")"\n"
 
 STUB_ASM_ENTRY("glTexParameterfv")"\n"
-"\t"STUB_ASM_CODE("2636")"\n"
+"\t"STUB_ASM_CODE("2646")"\n"
 
 STUB_ASM_ENTRY("glTexParameteri")"\n"
-"\t"STUB_ASM_CODE("2637")"\n"
+"\t"STUB_ASM_CODE("2647")"\n"
 
 STUB_ASM_ENTRY("glTexParameteriv")"\n"
-"\t"STUB_ASM_CODE("2638")"\n"
+"\t"STUB_ASM_CODE("2648")"\n"
 
 STUB_ASM_ENTRY("glTexParameterx")"\n"
-"\t"STUB_ASM_CODE("2639")"\n"
+"\t"STUB_ASM_CODE("2649")"\n"
 
 STUB_ASM_ENTRY("glTexParameterxv")"\n"
-"\t"STUB_ASM_CODE("2641")"\n"
+"\t"STUB_ASM_CODE("2651")"\n"
 
 STUB_ASM_ENTRY("glTexSubImage2D")"\n"
-"\t"STUB_ASM_CODE("2663")"\n"
+"\t"STUB_ASM_CODE("2673")"\n"
 
 STUB_ASM_ENTRY("glTranslatef")"\n"
-"\t"STUB_ASM_CODE("2740")"\n"
+"\t"STUB_ASM_CODE("2750")"\n"
 
 STUB_ASM_ENTRY("glTranslatex")"\n"
-"\t"STUB_ASM_CODE("2741")"\n"
+"\t"STUB_ASM_CODE("2751")"\n"
 
 STUB_ASM_ENTRY("glVertexPointer")"\n"
-"\t"STUB_ASM_CODE("3219")"\n"
+"\t"STUB_ASM_CODE("3229")"\n"
 
 STUB_ASM_ENTRY("glViewport")"\n"
-"\t"STUB_ASM_CODE("3264")"\n"
+"\t"STUB_ASM_CODE("3274")"\n"
 
 );
 #undef MAPI_TMP_STUB_ASM_GCC

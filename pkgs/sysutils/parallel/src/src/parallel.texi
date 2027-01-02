@@ -214,8 +214,8 @@ job being run. It contains the same number as $PARALLEL_SEQ.
 
 See also: @strong{@{@}} @strong{@asis{}-@asis{}-@asis{}seqreplace}
 
-@item @strong{@{%@}} (beta testing)
-@anchor{@strong{@{%@}} (beta testing)}
+@item @strong{@{%@}}
+@anchor{@strong{@{%@}}}
 
 Job slot number.
 
@@ -389,8 +389,8 @@ Number of jobs in total. Example:
   parallel echo Number of jobs: '{= $_=total_jobs() =}' ::: a b c
 @end verbatim
 
-@item @strong{slot()} (beta testing)
-@anchor{@strong{slot()} (beta testing)}
+@item @strong{slot()}
+@anchor{@strong{slot()}}
 
 Slot number of job. Example:
 
@@ -420,8 +420,8 @@ The arguments counting from 1 ($arg[1] = @{1@} = first argument). Example:
 ('@{=1' forces this to be a positional replacement string, and
 therefore will not repeat the value for each arg.)
 
-@item @strong{skip()} (beta testing)
-@anchor{@strong{skip()} (beta testing)}
+@item @strong{skip()}
+@anchor{@strong{skip()}}
 
 Skip this job (see also @strong{@asis{}-@asis{}-@asis{}filter}). Example:
 
@@ -1165,8 +1165,8 @@ shell script:
 After which you add your code at the end of @strong{new_script}. This is tested
 on @strong{ash}, @strong{bash}, @strong{dash}, @strong{ksh}, @strong{sh}, and @strong{zsh}.
 
-@item @strong{@asis{}-@asis{}-@asis{}env} @emph{var} (beta testing)
-@anchor{@strong{@asis{}-@asis{}-@asis{}env} @emph{var} (beta testing)}
+@item @strong{@asis{}-@asis{}-@asis{}env} @emph{var}
+@anchor{@strong{@asis{}-@asis{}-@asis{}env} @emph{var}}
 
 Copy exported environment variable @emph{var}.
 
@@ -1212,8 +1212,8 @@ line without extension.
 
 See also: @strong{@{.@}}
 
-@item @strong{@asis{}-@asis{}-@asis{}fast} (beta testing)
-@anchor{@strong{@asis{}-@asis{}-@asis{}fast} (beta testing)}
+@item @strong{@asis{}-@asis{}-@asis{}fast}
+@anchor{@strong{@asis{}-@asis{}-@asis{}fast}}
 
 Run jobs fast.
 
@@ -1351,8 +1351,8 @@ before exiting. Exit code will be that of the command.
 
 See also: @strong{@asis{}-@asis{}-@asis{}bg} @strong{man sem}
 
-@item @strong{@asis{}-@asis{}-@asis{}fifo} (beta testing)
-@anchor{@strong{@asis{}-@asis{}-@asis{}fifo} (beta testing)}
+@item @strong{@asis{}-@asis{}-@asis{}fifo}
+@anchor{@strong{@asis{}-@asis{}-@asis{}fifo}}
 
 Create a temporary fifo with content.
 
@@ -1378,8 +1378,8 @@ Implies @strong{@asis{}-@asis{}-@asis{}pipe} unless @strong{@asis{}-@asis{}-@asi
 
 See also: @strong{@asis{}-@asis{}-@asis{}cat} @strong{@asis{}-@asis{}-@asis{}pipe} @strong{@asis{}-@asis{}-@asis{}pipe-part}
 
-@item @strong{@asis{}-@asis{}-@asis{}filter} @emph{filter} (beta testing)
-@anchor{@strong{@asis{}-@asis{}-@asis{}filter} @emph{filter} (beta testing)}
+@item @strong{@asis{}-@asis{}-@asis{}filter} @emph{filter}
+@anchor{@strong{@asis{}-@asis{}-@asis{}filter} @emph{filter}}
 
 Only run jobs where @emph{filter} is true.
 
@@ -1459,8 +1459,8 @@ correct per-job labelling.
 
 See also: @strong{@asis{}-@asis{}-@asis{}line-buffer} @strong{@asis{}-@asis{}-@asis{}ungroup} @strong{@asis{}-@asis{}-@asis{}tag}
 
-@item @strong{@asis{}-@asis{}-@asis{}group-by} @emph{val} (beta testing)
-@anchor{@strong{@asis{}-@asis{}-@asis{}group-by} @emph{val} (beta testing)}
+@item @strong{@asis{}-@asis{}-@asis{}group-by} @emph{val}
+@anchor{@strong{@asis{}-@asis{}-@asis{}group-by} @emph{val}}
 
 Group input by value.
 
@@ -1666,8 +1666,8 @@ soon,fail=1-99%
 
 @end table
 
-@item @strong{@asis{}-@asis{}-@asis{}header} @emph{regexp}
-@anchor{@strong{@asis{}-@asis{}-@asis{}header} @emph{regexp}}
+@item @strong{@asis{}-@asis{}-@asis{}header} @emph{regexp} (beta testing)
+@anchor{@strong{@asis{}-@asis{}-@asis{}header} @emph{regexp} (beta testing)}
 
 Use regexp as header.
 
@@ -1686,7 +1686,7 @@ If @emph{regexp} is a number, it is a fixed number of lines.
 
 @strong{@asis{}-@asis{}-@asis{}header 0} is special: It will make replacement strings for files
 given with @strong{@asis{}-@asis{}-@asis{}arg-file} or @strong{::::}. It will make @strong{@{foo/bar@}} for the
-file @strong{foo/bar}.
+file @strong{foo/bar}. The files cannot contain the @strong{@asis{}-@asis{}-@asis{}colsep} string.
 
 See also: @strong{@asis{}-@asis{}-@asis{}colsep} @strong{@asis{}-@asis{}-@asis{}pipe} @strong{@asis{}-@asis{}-@asis{}pipe-part} @strong{@asis{}-@asis{}-@asis{}arg-file}
 
@@ -1887,11 +1887,11 @@ If @strong{@asis{}-@asis{}-@asis{}semaphore} is set, the default is 1 thus makin
 See also: @strong{@asis{}-@asis{}-@asis{}use-cores-instead-of-threads}
 @strong{@asis{}-@asis{}-@asis{}use-sockets-instead-of-threads}
 
-@item @strong{@asis{}-@asis{}-@asis{}keep-order} (beta testing)
-@anchor{@strong{@asis{}-@asis{}-@asis{}keep-order} (beta testing)}
+@item @strong{@asis{}-@asis{}-@asis{}keep-order}
+@anchor{@strong{@asis{}-@asis{}-@asis{}keep-order}}
 
-@item @strong{-k} (beta testing)
-@anchor{@strong{-k} (beta testing)}
+@item @strong{-k}
+@anchor{@strong{-k}}
 
 Keep sequence of output same as the order of input.
 
@@ -2352,8 +2352,8 @@ is somewhat slower than @strong{@asis{}-@asis{}-@asis{}block}.
 
 See also: UNIT PREFIX @strong{@asis{}-@asis{}-@asis{}pipe} @strong{@asis{}-@asis{}-@asis{}block} @strong{-m} @strong{-X} @strong{@asis{}-@asis{}-@asis{}max-args}
 
-@item @strong{@asis{}-@asis{}-@asis{}nonall} (beta testing)
-@anchor{@strong{@asis{}-@asis{}-@asis{}nonall} (beta testing)}
+@item @strong{@asis{}-@asis{}-@asis{}nonall}
+@anchor{@strong{@asis{}-@asis{}-@asis{}nonall}}
 
 @strong{@asis{}-@asis{}-@asis{}onall} with no arguments.
 
@@ -2367,8 +2367,8 @@ servers.
 
 See also: @strong{@asis{}-@asis{}-@asis{}onall} @strong{@asis{}-@asis{}-@asis{}sshlogin}
 
-@item @strong{@asis{}-@asis{}-@asis{}onall} (beta testing)
-@anchor{@strong{@asis{}-@asis{}-@asis{}onall} (beta testing)}
+@item @strong{@asis{}-@asis{}-@asis{}onall}
+@anchor{@strong{@asis{}-@asis{}-@asis{}onall}}
 
 Run all the jobs on all computers given with @strong{@asis{}-@asis{}-@asis{}sshlogin}.
 
@@ -2458,8 +2458,8 @@ section: SPREADING BLOCKS OF DATA
 See also: @strong{@asis{}-@asis{}-@asis{}block} @strong{@asis{}-@asis{}-@asis{}block-timeout} @strong{@asis{}-@asis{}-@asis{}recstart} @strong{@asis{}-@asis{}-@asis{}recend}
 @strong{@asis{}-@asis{}-@asis{}fifo} @strong{@asis{}-@asis{}-@asis{}cat} @strong{@asis{}-@asis{}-@asis{}pipe-part} @strong{-N} @strong{-L} @strong{@asis{}-@asis{}-@asis{}round-robin}
 
-@item @strong{@asis{}-@asis{}-@asis{}pipe-part} (beta testing)
-@anchor{@strong{@asis{}-@asis{}-@asis{}pipe-part} (beta testing)}
+@item @strong{@asis{}-@asis{}-@asis{}pipe-part}
+@anchor{@strong{@asis{}-@asis{}-@asis{}pipe-part}}
 
 Pipe parts of a physical file.
 
@@ -2510,8 +2510,8 @@ Example wrapper script running as root:
 
 See also: @strong{@asis{}-@asis{}-@asis{}profile}
 
-@item @strong{@asis{}-@asis{}-@asis{}plus} (alpha testing)
-@anchor{@strong{@asis{}-@asis{}-@asis{}plus} (alpha testing)}
+@item @strong{@asis{}-@asis{}-@asis{}plus}
+@anchor{@strong{@asis{}-@asis{}-@asis{}plus}}
 
 Add more replacement strings.
 
@@ -3178,11 +3178,11 @@ For details on transferring see @strong{@asis{}-@asis{}-@asis{}transferfile}.
 See also: @strong{@asis{}-@asis{}-@asis{}transfer} @strong{@asis{}-@asis{}-@asis{}transferfile} @strong{@asis{}-@asis{}-@asis{}sshlogin} @strong{@asis{}-@asis{}-@asis{}cleanup}
 @strong{@asis{}-@asis{}-@asis{}workdir}
 
-@item @strong{@asis{}-@asis{}-@asis{}round-robin} (beta testing)
-@anchor{@strong{@asis{}-@asis{}-@asis{}round-robin} (beta testing)}
+@item @strong{@asis{}-@asis{}-@asis{}round-robin}
+@anchor{@strong{@asis{}-@asis{}-@asis{}round-robin}}
 
-@item @strong{@asis{}-@asis{}-@asis{}round} (beta testing)
-@anchor{@strong{@asis{}-@asis{}-@asis{}round} (beta testing)}
+@item @strong{@asis{}-@asis{}-@asis{}round}
+@anchor{@strong{@asis{}-@asis{}-@asis{}round}}
 
 Distribute chunks of standard input in a round robin fashion.
 
@@ -3689,8 +3689,8 @@ table will not be ':' but instead the hostname of the machine.
 
 See also: @strong{@asis{}-@asis{}-@asis{}sql-master} @strong{@asis{}-@asis{}-@asis{}sql-and-worker}
 
-@item @strong{@asis{}-@asis{}-@asis{}ssh} @emph{sshcommand} (beta testing)
-@anchor{@strong{@asis{}-@asis{}-@asis{}ssh} @emph{sshcommand} (beta testing)}
+@item @strong{@asis{}-@asis{}-@asis{}ssh} @emph{sshcommand}
+@anchor{@strong{@asis{}-@asis{}-@asis{}ssh} @emph{sshcommand}}
 
 GNU @strong{parallel} defaults to using @strong{ssh} for remote access. This can
 be overridden with @strong{@asis{}-@asis{}-@asis{}ssh}. It can also be set on a per server
@@ -3709,14 +3709,14 @@ GNU @strong{parallel} will not start another ssh for the next @emph{duration}.
 
 See also: TIME POSTFIXES @strong{@asis{}-@asis{}-@asis{}sshlogin} @strong{@asis{}-@asis{}-@asis{}delay}
 
-@item @strong{@asis{}-@asis{}-@asis{}sshlogin} @emph{[@@hostgroups/][ncpus/][[user][:[password]]@@]host[:port][,...]} (beta testing)
-@anchor{@strong{@asis{}-@asis{}-@asis{}sshlogin} @emph{[@@hostgroups/][ncpus/][[user][@asis{:}[password]]@@]host[@asis{:}port][@comma{}...]} (beta testing)}
+@item @strong{@asis{}-@asis{}-@asis{}sshlogin} @emph{[@@hostgroups/][ncpus/][[user][:[password]]@@]host[:port][,...]}
+@anchor{@strong{@asis{}-@asis{}-@asis{}sshlogin} @emph{[@@hostgroups/][ncpus/][[user][@asis{:}[password]]@@]host[@asis{:}port][@comma{}...]}}
 
 @item @strong{@asis{}-@asis{}-@asis{}sshlogin} @emph{@@hostgroup}/
 @anchor{@strong{@asis{}-@asis{}-@asis{}sshlogin} @emph{@@hostgroup}/}
 
-@item @strong{-S} @emph{[@@hostgroups/][ncpus/][ssh command][[user][:[password]]@@]host[:port][,...]} (beta testing)
-@anchor{@strong{-S} @emph{[@@hostgroups/][ncpus/][ssh command][[user][@asis{:}[password]]@@]host[@asis{:}port][@comma{}...]} (beta testing)}
+@item @strong{-S} @emph{[@@hostgroups/][ncpus/][ssh command][[user][:[password]]@@]host[:port][,...]}
+@anchor{@strong{-S} @emph{[@@hostgroups/][ncpus/][ssh command][[user][@asis{:}[password]]@@]host[@asis{:}port][@comma{}...]}}
 
 @item @strong{-S} @emph{@@hostgroup}/
 @anchor{@strong{-S} @emph{@@hostgroup}/}
@@ -4039,8 +4039,8 @@ can contain replacement strings such as @strong{@{@}}.
 
 See also: @strong{@asis{}-@asis{}-@asis{}tag} @strong{@asis{}-@asis{}-@asis{}ctagstring}
 
-@item @strong{@asis{}-@asis{}-@asis{}tee} (beta testing)
-@anchor{@strong{@asis{}-@asis{}-@asis{}tee} (beta testing)}
+@item @strong{@asis{}-@asis{}-@asis{}tee}
+@anchor{@strong{@asis{}-@asis{}-@asis{}tee}}
 
 Pipe all data to all jobs.
 
@@ -4113,16 +4113,16 @@ files. Setting @strong{@asis{}-@asis{}-@asis{}tmpdir} is equivalent to setting $
 
 See also: @strong{@asis{}-@asis{}-@asis{}compress} @strong{$TMPDIR} @strong{$PARALLEL_REMOTE_TMPDIR}
 
-@item @strong{@asis{}-@asis{}-@asis{}tmux} (alpha testing)
-@anchor{@strong{@asis{}-@asis{}-@asis{}tmux} (alpha testing)}
+@item @strong{@asis{}-@asis{}-@asis{}tmux} (beta testing)
+@anchor{@strong{@asis{}-@asis{}-@asis{}tmux} (beta testing)}
 
 Use @strong{tmux} for output. Start a @strong{tmux} session and run each job in a
 window in that session. No other output will be produced.
 
 See also: @strong{@asis{}-@asis{}-@asis{}tmuxpane}
 
-@item @strong{@asis{}-@asis{}-@asis{}tmuxpane} (alpha testing)
-@anchor{@strong{@asis{}-@asis{}-@asis{}tmuxpane} (alpha testing)}
+@item @strong{@asis{}-@asis{}-@asis{}tmuxpane} (beta testing)
+@anchor{@strong{@asis{}-@asis{}-@asis{}tmuxpane} (beta testing)}
 
 Use @strong{tmux} for output but put output into panes in the first window.
 Useful if you want to monitor the progress of less than 100 concurrent

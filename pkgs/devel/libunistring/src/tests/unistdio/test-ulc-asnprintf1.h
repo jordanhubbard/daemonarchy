@@ -28,7 +28,7 @@ test_function (char * (*my_asnprintf) (char *, size_t *, const char *, ...))
       size_t length = size;
       char *result = my_asnprintf (NULL, &length, "%d", 12345);
       ASSERT (result != NULL);
-      ASSERT (strcmp (result, "12345") == 0);
+      ASSERT (streq (result, "12345"));
       ASSERT (length == 5);
       free (result);
     }
@@ -42,11 +42,11 @@ test_function (char * (*my_asnprintf) (char *, size_t *, const char *, ...))
       length = size;
       result = my_asnprintf (buf, &length, "%d", 12345);
       ASSERT (result != NULL);
-      ASSERT (strcmp (result, "12345") == 0);
+      ASSERT (streq (result, "12345"));
       ASSERT (length == 5);
       if (size < 6)
         ASSERT (result != buf);
-      ASSERT (memcmp (buf + size, &"DEADBEEF"[size], 8 - size) == 0);
+      ASSERT (memeq (buf + size, &"DEADBEEF"[size], 8 - size));
       if (result != buf)
         free (result);
     }

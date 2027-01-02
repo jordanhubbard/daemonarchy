@@ -99,6 +99,7 @@ if(ENABLE_APP)
     util.cc http2.cc timegm.c
     app_helper.cc
     tls.cc
+    hash.cc
     network.cc
     shrpx_config.cc
     shrpx_accept_handler.cc
@@ -186,6 +187,7 @@ if(ENABLE_APP)
       shrpx_worker_test.cc
       shrpx_http_test.cc
       shrpx_router_test.cc
+      shrpx_downstream_queue_test.cc
       http2_test.cc
       util_test.cc
       nghttp2_gzip_test.c
@@ -196,6 +198,7 @@ if(ENABLE_APP)
       base64_test.cc
       network_test.cc
       allocator_test.cc
+      hash_test.cc
       ${CMAKE_SOURCE_DIR}/tests/munit/munit.c
     )
     if(ENABLE_HTTP3)

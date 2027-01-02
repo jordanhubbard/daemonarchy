@@ -73,7 +73,7 @@ inline simdjson_result<size_t> parser::read_file(std::string_view path) noexcept
 #endif
 
   // Make sure we have enough capacity to load the file
-  if (_loaded_bytes_capacity < size_t(len)) {
+  if (!loaded_bytes || _loaded_bytes_capacity < size_t(len)) {
     loaded_bytes.reset( internal::allocate_padded_buffer(len) );
     if (!loaded_bytes) {
       std::fclose(fp);
@@ -143,10 +143,11 @@ inline simdjson_result<element> parser::parse_into_document(document& provided_d
 
 inline simdjson_result<element> parser::parse_into_document_unpadded(document& provided_doc, const uint8_t *buf, size_t len) & noexcept {
   // Like parse_into_document with realloc_if_needed=false (no copy, parse in
-  // place), but we tell the implementation the buffer is not padded so stage 2
-  // avoids reading past buf+len: string unescaping is bounded, near-the-end
+  // place), but we tell the implementation the buffer is not padded so neither
+  // stage reads past buf+len: stage 1 copies the last block instead of loading
+  // it in place, and in stage 2 string unescaping is bounded, near-the-end
   // numbers are parsed from a padded copy, and atoms use length-aware
-  // validators (see tape_builder). Stage 1 is already safe for unpadded input.
+  // validators (see tape_builder).
   error_code _error = ensure_capacity(provided_doc, len);
   if (_error) { return _error; }
 
@@ -189,7 +190,10 @@ simdjson_inline simdjson_result<element> parser::parse(const padded_string &s) &
   return parse(s.data(), s.length(), false);
 }
 simdjson_inline simdjson_result<element> parser::parse(const padded_string_view &v) & noexcept {
-  return parse(v.data(), v.length(), false);
+  if (!v.has_sufficient_padding()) { return INSUFFICIENT_PADDING; }
+  padded_string_view json(v);
+  json.use_trailing_whitespace_as_padding();
+  return parse(json.data(), json.length(), false);
 }
 
 inline simdjson_result<element> parser::parse_unpadded(const uint8_t *buf, size_t len) & noexcept {
@@ -209,13 +213,16 @@ inline simdjson_result<document_stream> parser::parse_many(const char *buf, size
   return parse_many(reinterpret_cast<const uint8_t *>(buf), len, batch_size);
 }
 inline simdjson_result<document_stream> parser::parse_many(const std::string &s, size_t batch_size) noexcept {
-  return parse_many(s.data(), s.length(), batch_size);
+  return parse_many(padded_string_view(s), batch_size);
 }
 inline simdjson_result<document_stream> parser::parse_many(const padded_string &s, size_t batch_size) noexcept {
   return parse_many(s.data(), s.length(), batch_size);
 }
 inline simdjson_result<document_stream> parser::parse_many(const padded_string_view &v, size_t batch_size) noexcept {
-  return parse_many(v.data(), v.length(), batch_size);
+  if (!v.has_sufficient_padding()) { return INSUFFICIENT_PADDING; }
+  padded_string_view json(v);
+  json.use_trailing_whitespace_as_padding();
+  return parse_many(json.data(), json.length(), batch_size);
 }
 
 inline simdjson_result<document_stream> parser::parse_many(const uint8_t *buf, size_t len, size_t batch_size, stream_format format) noexcept {
@@ -248,13 +255,16 @@ inline simdjson_result<document_stream> parser::parse_many(const char *buf, size
   return parse_many(reinterpret_cast<const uint8_t *>(buf), len, batch_size, format);
 }
 inline simdjson_result<document_stream> parser::parse_many(const std::string &s, size_t batch_size, stream_format format) noexcept {
-  return parse_many(s.data(), s.length(), batch_size, format);
+  return parse_many(padded_string_view(s), batch_size, format);
 }
 inline simdjson_result<document_stream> parser::parse_many(const padded_string &s, size_t batch_size, stream_format format) noexcept {
   return parse_many(s.data(), s.length(), batch_size, format);
 }
 inline simdjson_result<document_stream> parser::parse_many(const padded_string_view &v, size_t batch_size, stream_format format) noexcept {
-  return parse_many(v.data(), v.length(), batch_size, format);
+  if (!v.has_sufficient_padding()) { return INSUFFICIENT_PADDING; }
+  padded_string_view json(v);
+  json.use_trailing_whitespace_as_padding();
+  return parse_many(json.data(), json.length(), batch_size, format);
 }
 
 simdjson_inline size_t parser::capacity() const noexcept {
@@ -266,20 +276,27 @@ simdjson_inline size_t parser::max_capacity() const noexcept {
 simdjson_pure simdjson_inline size_t parser::max_depth() const noexcept {
   return implementation ? implementation->max_depth() : DEFAULT_MAX_DEPTH;
 }
+simdjson_inline void parser::set_allocator(const buffer_allocator *allocator) noexcept {
+  _allocator = allocator;
+}
+simdjson_pure simdjson_inline const buffer_allocator *parser::get_allocator() const noexcept {
+  return _allocator;
+}
 
 simdjson_warn_unused
 inline error_code parser::allocate(size_t capacity, size_t max_depth) noexcept {
   //
   // Reallocate implementation if needed
   //
-  error_code err;
-  if (implementation) {
-    err = implementation->allocate(capacity, max_depth);
-  } else {
-    err = simdjson::get_active_implementation()->create_dom_parser_implementation(capacity, max_depth, implementation);
+  if (!implementation) {
+    error_code err = simdjson::get_active_implementation()->create_dom_parser_implementation(0, max_depth, implementation);
+    if (err) {
+      implementation.reset();
+      return err;
+    }
   }
-  if (err) { return err; }
-  return SUCCESS;
+  implementation->allocator = _allocator;
+  return implementation->allocate(capacity, max_depth);
 }
 
 #ifndef SIMDJSON_DISABLE_DEPRECATED_API
@@ -308,7 +325,7 @@ inline error_code parser::ensure_capacity(document& target_document, size_t desi
     if (desired_capacity > max_capacity()) {
       return error = CAPACITY;
     }
-    error_code err1 = target_document.capacity() < desired_capacity ? target_document.allocate(desired_capacity) : SUCCESS;
+    error_code err1 = target_document.capacity() < desired_capacity ? target_document.allocate(desired_capacity, _allocator) : SUCCESS;
     error_code err2 = capacity() < desired_capacity ? allocate(desired_capacity, max_depth()) : SUCCESS;
     if(err1 != SUCCESS) { return error = err1; }
     if(err2 != SUCCESS) { return error = err2; }

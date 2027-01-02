@@ -415,12 +415,15 @@ void upstream_accesslog(const std::vector<LogFragment> &lfv,
   auto downstream_addr = downstream->get_addr();
   auto method =
     req.method == -1 ? "<unknown>"sv : http2::to_method_string(req.method);
-  auto path = req.method == HTTP_CONNECT ? req.authority
+  // Extended CONNECT (RFC 8441) carries :path, and it is what is
+  // forwarded to backend; only regular CONNECT is logged by
+  // authority.
+  auto path = req.regular_connect_method() ? req.authority
               : config->http2_proxy
                 ? construct_absolute_request_uri(balloc, req)
               : req.path.empty() ? req.method == HTTP_OPTIONS ? "*"sv : "-"sv
                                  : req.path;
-  auto path_without_query = req.method == HTTP_CONNECT
+  auto path_without_query = req.regular_connect_method()
                               ? path
                               : std::string_view{std::ranges::begin(path),
                                                  std::ranges::find(path, '?')};
@@ -470,7 +473,11 @@ void upstream_accesslog(const std::vector<LogFragment> &lfv,
       }
       break;
     case LogFragmentType::STATUS:
-      p = copy(resp.http_status, p);
+      if (resp.http_status == 0) {
+        p = copy(499U, p);
+      } else {
+        p = copy(resp.http_status, p);
+      }
       break;
     case LogFragmentType::BODY_BYTES_SENT:
       p = copy(as_unsigned(downstream->response_sent_body_length), p);
@@ -488,7 +495,7 @@ void upstream_accesslog(const std::vector<LogFragment> &lfv,
     }
     case LogFragmentType::AUTHORITY:
       if (!req.authority.empty()) {
-        p = copy(req.authority, p);
+        p = copy_escape(req.authority, p);
         break;
       }
 
@@ -536,6 +543,10 @@ void upstream_accesslog(const std::vector<LogFragment> &lfv,
       p = copy(nghttp2::tls::get_tls_protocol(lgsp.ssl), p);
       break;
     case LogFragmentType::TLS_SESSION_ID: {
+      if (!lgsp.ssl) {
+        p = copy('-', p);
+        break;
+      }
       auto session = SSL_get_session(lgsp.ssl);
       if (!session) {
         p = copy('-', p);
@@ -676,19 +687,21 @@ void upstream_accesslog(const std::vector<LogFragment> &lfv,
     }
   }
 
+  // p is empty if the line has been truncated.  The last 2 bytes of
+  // buf are reserved for the terminator, so write it through buf.
+  auto nwrite = as_unsigned(std::ranges::distance(
+    std::ranges::begin(std::span<char>{buf}), std::ranges::begin(p)));
+
   if (accessconf.syslog) {
-    p[0] = '\0';
+    buf[nwrite] = '\0';
 
     syslog(LOG_INFO, "%s", buf.data());
 
     return;
   }
 
-  p[0] = '\n';
-  p = p.subspan(1);
+  buf[nwrite++] = '\n';
 
-  auto nwrite = as_unsigned(std::ranges::distance(
-    std::ranges::begin(std::span<char>{buf}), std::ranges::begin(p)));
   while (write(lgconf->accesslog_fd, buf.data(), nwrite) == -1 &&
          errno == EINTR)
     ;
@@ -696,21 +709,25 @@ void upstream_accesslog(const std::vector<LogFragment> &lfv,
 
 std::expected<void, Error> reopen_log_files(const LoggingConfig &loggingconf) {
   std::expected<void, Error> res;
-  int new_accesslog_fd = -1;
-  int new_errorlog_fd = -1;
 
   auto lgconf = log_config();
   auto &accessconf = loggingconf.access;
   auto &errorconf = loggingconf.error;
 
+  // Replace the current file descriptor only after the new file has
+  // been opened successfully.  If open fails (e.g., EMFILE), keep
+  // writing to the current file rather than disabling logging.
   if (!accessconf.syslog && !accessconf.file.empty()) {
     auto maybe_new_accesslog_fd = open_log_file(accessconf.file.data());
     if (!maybe_new_accesslog_fd) {
       Log{ERROR} << "Failed to open accesslog file " << accessconf.file;
       res = std::unexpected{maybe_new_accesslog_fd.error()};
     } else {
-      new_accesslog_fd = *maybe_new_accesslog_fd;
+      close_log_file(lgconf->accesslog_fd);
+      lgconf->accesslog_fd = *maybe_new_accesslog_fd;
     }
+  } else {
+    close_log_file(lgconf->accesslog_fd);
   }
 
   if (!errorconf.syslog && !errorconf.file.empty()) {
@@ -724,17 +741,15 @@ std::expected<void, Error> reopen_log_files(const LoggingConfig &loggingconf) {
 
       res = std::unexpected{maybe_new_errorlog_fd.error()};
     } else {
-      new_errorlog_fd = *maybe_new_errorlog_fd;
+      close_log_file(lgconf->errorlog_fd);
+      lgconf->errorlog_fd = *maybe_new_errorlog_fd;
     }
+  } else {
+    close_log_file(lgconf->errorlog_fd);
   }
 
-  close_log_file(lgconf->accesslog_fd);
-  close_log_file(lgconf->errorlog_fd);
-
-  lgconf->accesslog_fd = new_accesslog_fd;
-  lgconf->errorlog_fd = new_errorlog_fd;
   lgconf->errorlog_tty =
-    (new_errorlog_fd == -1) ? false : isatty(new_errorlog_fd);
+    (lgconf->errorlog_fd == -1) ? false : isatty(lgconf->errorlog_fd);
 
   return res;
 }

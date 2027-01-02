@@ -1,8 +1,15 @@
 {
   description = "ffmpegthumbnailer";
 
+  nixConfig = {
+    extra-substituters = [ "https://nix.cloudsmith.io/open-source/ffmpegthumbnailer" ];
+    extra-trusted-public-keys = [
+      "open-source-ffmpegthumbnailer-53154:zmOZB/Dc8nClDgQuckbcFy3gkfVNFZBVhazquIfMjwQ="
+    ];
+  };
+
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-25.11";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
   };
 
   outputs =
@@ -63,10 +70,8 @@
                     buildPkgs = pkgsForHost.buildPackages;
                     gccWin32 = buildPkgs.wrapCC (
                       buildPkgs.gcc-unwrapped.override {
-                        threadsCross = {
-                          model = "win32";
-                          package = null;
-                        };
+                        # Use win32 threads instead of mcfgthreads.
+                        threadsCross = null;
                       }
                     );
                   in
@@ -89,6 +94,15 @@
 
               # Static gmp for Windows builds
               gmpStatic = pkgsForHost.gmp.overrideAttrs (old: {
+                dontDisableStatic = true;
+                configureFlags = (old.configureFlags or [ ]) ++ [
+                  "--enable-static"
+                  "--disable-shared"
+                ];
+              });
+
+              # FFmpeg's zscale filter needs a static zimg for the Windows binary.
+              zimgStatic = (pkgsForHost.zimg.override { stdenv = stdenv'; }).overrideAttrs (old: {
                 dontDisableStatic = true;
                 configureFlags = (old.configureFlags or [ ]) ++ [
                   "--enable-static"
@@ -120,11 +134,14 @@
                   (
                     if isStatic || isWindows then
                       (ffmpeg-headless.override {
+                        # Keep FFmpeg's C++ threading runtime consistent with the final binary.
+                        stdenv = stdenv';
                         withGPL = true;
                         withShared = false;
                         withStatic = true;
                         zlib = zlibNgStatic;
                         gmp = gmpStatic;
+                        zimg = if isWindows then zimgStatic else pkgsForHost.zimg;
 
                         # Disable CUDA/LLVM to avoid compiler-rt dependency
                         withCuda = false;
@@ -153,6 +170,7 @@
                         withMp3lame = false;
                         withSpeex = false;
                         withSoxr = false;
+                        withRubberband = false;
                         withAmf = false;
                         withCelt = false;
                         # Disable X11 for headless
@@ -166,6 +184,9 @@
                         withSsh = false;
                         withSrt = false;
                         withBluray = false;
+                        # DVD demuxing dependencies are not supported by the MinGW package set.
+                        withDvdnav = !isWindows;
+                        withDvdread = !isWindows;
                         withOpencl = false;
                         withOpenmpt = false;
                         withVulkan = false;
@@ -178,7 +199,8 @@
                         withRist = false;
                         withZvbi = false;
                         withAom = false;
-                        withZimg = false;
+                        # CPU HDR-to-SDR tone mapping uses FFmpeg's zscale filter.
+                        withZimg = true;
                         withOpenjpeg = false;
                         withV4l2 = false;
                         withDrm = false;
@@ -194,16 +216,22 @@
                         # Some professional coedecs that we don't need
                         withOpenapv = false;
                         # Disable dav1d for static macOS builds
-                        withDav1d = if (isStatic && stdenv'.isDarwin) then false else true;
+                        withDav1d = if (isStatic && stdenv'.hostPlatform.isDarwin) then false else true;
                       }).overrideAttrs
                         (old: {
                           doCheck = false;
-                          configureFlags = old.configureFlags ++ [
-                            "--disable-encoders"
-                            "--disable-muxers"
-                            "--disable-devices"
-                            "--disable-hwaccels"
-                          ];
+                          configureFlags =
+                            old.configureFlags
+                            ++ [
+                              "--disable-encoders"
+                              "--disable-muxers"
+                              "--disable-devices"
+                              "--disable-hwaccels"
+                            ]
+                            ++ pkgsForHost.lib.optionals isWindows [
+                              # Include private dependencies when probing static libraries like zimg.
+                              "--pkg-config-flags=--static"
+                            ];
                         })
                     else
                       ffmpeg-headless
@@ -219,10 +247,6 @@
                           cmakeFlags = (old.cmakeFlags or [ ]) ++ [
                             "-DCMAKE_CROSSCOMPILING_EMULATOR=wine"
                           ];
-                          # Fix the existing mingw-boolean patch which leaves an unterminated #ifndef
-                          postPatch = (old.postPatch or "") + ''
-                            sed -i '/#ifndef HAVE_BOOLEAN/d' src/jmorecfg.h
-                          '';
                         })
                     else
                       libjpeg
@@ -274,7 +298,7 @@
                   }))
                   gmpStatic
                 ]
-                ++ pkgsForHost.lib.optionals (pkgsForHost.stdenv.isLinux && !isStatic) [
+                ++ pkgsForHost.lib.optionals (pkgsForHost.stdenv.hostPlatform.isLinux && !isStatic) [
                   glib
                 ];
 
@@ -295,7 +319,7 @@
               ++ pkgsForHost.lib.optionals isStatic [
                 "-DENABLE_FULL_STATIC=ON"
               ]
-              ++ pkgsForHost.lib.optionals (pkgsForHost.stdenv.isLinux && !isStatic && !isWindows) [
+              ++ pkgsForHost.lib.optionals (pkgsForHost.stdenv.hostPlatform.isLinux && !isStatic && !isWindows) [
                 "-DENABLE_GIO=ON"
               ];
 
@@ -344,6 +368,7 @@
                   [
                     # development tools
                     clang-tools
+                    ffmpeg
                   ]
                   ++ (if pkgs.stdenv.hostPlatform.system == "aarch64-darwin" then [ ] else [ gdb ]);
               };

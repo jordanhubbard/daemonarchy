@@ -1,4 +1,4 @@
-# libglvnd 1.7.0 (meson). Replaces the port graphics/libglvnd. Wayland-only desktop: no X11/GLX; gl.pc links to opengl.pc as the port does for X11=off. GL/EGL/GLESv2 dispatch libraries and headers for libepoxy and the compositors; the vendor libraries come from Mesa.
+# libglvnd 1.7.1 (meson). Replaces the port graphics/libglvnd. Wayland-only desktop: no X11/GLX; gl.pc links to opengl.pc as the port does for X11=off. GL/EGL/GLESv2 dispatch libraries and headers for libepoxy and the compositors; the vendor libraries come from Mesa.
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -30,5 +30,5 @@ rm -rf "$TMPDIR"
     pname = "libglvnd",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
-    version = "1.7.0",
+    version = "1.7.1",
 )

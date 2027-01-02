@@ -8,23 +8,24 @@ endif()
 add_cpp_test(basictests                 LABELS dom acceptance per_implementation)
 add_cpp_test(document_stream_tests      LABELS dom acceptance per_implementation)
 add_cpp_test(document_stream_fuzz_tests LABELS dom acceptance per_implementation)
-add_cpp_test(document_tests             LABELS dom acceptance per_implementation)
+add_cpp_test(document_tests             NEEDS_DATA LABELS dom acceptance per_implementation)
+add_cpp_test(dense_escape_tests         LABELS dom acceptance per_implementation)
 add_cpp_test(unpadded_tests             LABELS dom acceptance per_implementation)
+add_cpp_test(padding_contents_tests     LABELS dom acceptance per_implementation)
 add_cpp_test(errortests                 LABELS dom acceptance per_implementation)
 add_cpp_test(extracting_values_example  LABELS dom acceptance per_implementation)
 add_cpp_test(integer_tests              LABELS dom acceptance per_implementation)
 add_cpp_test(big_integer_tests          LABELS dom acceptance per_implementation)
 add_cpp_test(nan_inf_tests              LABELS dom acceptance per_implementation)
 add_cpp_test(locale_independence_tests  LABELS dom acceptance per_implementation)
-add_cpp_test(jsoncheck                  LABELS dom acceptance per_implementation)
+add_cpp_test(jsoncheck                  NEEDS_DATA LABELS dom acceptance per_implementation)
 add_cpp_test(json_path_tests            LABELS dom acceptance per_implementation)
 add_cpp_test(array_reverse_tests        LABELS dom acceptance per_implementation)
-add_cpp_test(minefieldcheck             LABELS dom acceptance per_implementation)
-add_cpp_test(numberparsingcheck         LABELS dom acceptance per_implementation) # https://tools.ietf.org/html/rfc6901
-add_cpp_test(parse_many_test            LABELS dom acceptance per_implementation)
+add_cpp_test(minefieldcheck             NEEDS_DATA LABELS dom acceptance per_implementation)
+add_cpp_test(parse_many_test            NEEDS_DATA LABELS dom acceptance per_implementation)
 add_cpp_test(pointercheck               LABELS dom acceptance per_implementation) # https://tools.ietf.org/html/rfc6901
-add_cpp_test(stringparsingcheck         LABELS dom acceptance per_implementation) # https://tools.ietf.org/html/rfc6901
 add_cpp_test(trivially_copyable_test    LABELS dom acceptance per_implementation)
+add_cpp_test(move_tests               LABELS dom acceptance per_implementation)
 
 
 
@@ -35,18 +36,24 @@ find_program(BASH bash)
 # required to make things work robustly. Simply put: bash is not quite portable.
 
 # Script tests
-if (BASH AND (NOT WIN32) AND SIMDJSON_BASH AND (TARGET json2json)) # The scripts are not robust enough to run under Windows even if bash is available
+if (BASH AND (NOT WIN32) AND SIMDJSON_BASH AND (TARGET sjmin)) # The scripts are not robust enough to run under Windows even if bash is available
   #
-  # json2json test
+  # sjmin test
   #
-  add_test(
-    NAME testjson2json
-    COMMAND ${BASH} ${CMAKE_CURRENT_SOURCE_DIR}/testjson2json.sh ${PROJECT_BINARY_DIR}
-    WORKING_DIRECTORY $<TARGET_FILE_DIR:minify>
-  )
-  set_property(TEST testjson2json APPEND PROPERTY DEPENDS minify json2json)
-  set_property(TEST testjson2json APPEND PROPERTY LABELS per_implementation)
-  add_dependencies(per_implementation_tests minify)
+  if(SIMDJSON_HAS_TEST_DATA)
+    get_target_property(examples_definitions jsonexamples-data INTERFACE_COMPILE_DEFINITIONS)
+    string(REGEX MATCH "SIMDJSON_BENCHMARK_DATA_DIR=\"([^\"]*)\"" _ "${examples_definitions}")
+    set(examples_dir "${CMAKE_MATCH_1}")
+    get_target_property(checker_definitions jsonchecker-data INTERFACE_COMPILE_DEFINITIONS)
+    string(REGEX MATCH "SIMDJSON_TEST_DATA_DIR=\"([^\"]*)\"" _ "${checker_definitions}")
+    set(checker_dir "${CMAKE_MATCH_1}")
+    add_test(
+      NAME testsjmin
+      COMMAND ${BASH} ${CMAKE_CURRENT_SOURCE_DIR}/testsjmin.sh $<TARGET_FILE:sjmin> ${examples_dir} ${checker_dir}
+    )
+    set_property(TEST testsjmin APPEND PROPERTY LABELS per_implementation)
+    add_dependencies(per_implementation_tests sjmin)
+  endif()
 
   #
   # Competition parse test
@@ -64,17 +71,17 @@ if (BASH AND (NOT WIN32) AND SIMDJSON_BASH AND (TARGET json2json)) # The scripts
   endif()
 
   #
-  # json2json tool test: check that json2json can parse twitter.json
+  # sjmin tool test: check that sjmin prints the minified document and
+  # nothing after it
   #
-
-
-  add_test(NAME json2json COMMAND $<TARGET_FILE:json2json> ${EXAMPLE_JSON})
-  set_property(TEST json2json APPEND PROPERTY LABELS acceptance per_implementation)
-  add_dependencies(acceptance_tests json2json)
-  add_dependencies(per_implementation_tests json2json)
+  add_test(NAME sjmin COMMAND $<TARGET_FILE:sjmin> ${PROJECT_BINARY_DIR}/jsonexamples/example_config.json)
+  set_tests_properties(sjmin PROPERTIES PASS_REGULAR_EXPRESSION "\"port\":5432}}\n?$")
+  set_property(TEST sjmin APPEND PROPERTY LABELS acceptance per_implementation)
+  add_dependencies(acceptance_tests sjmin)
+  add_dependencies(per_implementation_tests sjmin)
 
   #
-  # SIMDJSON_FORCE_IMPLEMENTATION tests: run json2json with SIMDJSON
+  # SIMDJSON_FORCE_IMPLEMENTATION tests: run sjmin with SIMDJSON
   #
   if (SIMDJSON_IMPLEMENTATION MATCHES "fallback")
     add_test(
@@ -91,7 +98,7 @@ if (BASH AND (NOT WIN32) AND SIMDJSON_BASH AND (TARGET json2json)) # The scripts
       COMMAND
         ${CMAKE_COMMAND} -E env
         SIMDJSON_FORCE_IMPLEMENTATION=doesnotexist
-        $<TARGET_FILE:json2json> ${EXAMPLE_JSON}
+        $<TARGET_FILE:sjmin> -o sjmin_force.json ${EXAMPLE_JSON}
     )
     set_tests_properties(simdjson_force_implementation_error PROPERTIES WILL_FAIL TRUE)
   endif()

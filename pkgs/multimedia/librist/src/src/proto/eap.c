@@ -12,6 +12,7 @@
 #include "crypto/eap_v4_crypto.h"
 #include "endian-shim.h"
 #include "crypto/crypto-private.h"
+#include "crypto/random.h"
 #include "crypto/srp.h"
 #include "crypto/srp_constants.h"
 #include "librist_srp.h"
@@ -62,6 +63,9 @@
 #define EAP_V4_AAD_LEN (5 + EAP_V4_NONCE_LEN)
 /* Max v4 plaintext in one EAPOL frame; the send bound and receive buffer share it. */
 #define EAP_V4_MAX_PLAINTEXT (1500 - (EAPOL_EAP_HDRS_OFFSET + sizeof(struct eap_srp_hdr) + 1 + EAP_V4_NONCE_LEN + EAP_V4_TAG_LEN))
+#define EAP_FAKE_SALT_LEN 32
+#define EAP_FAKE_VERIFIER_LEN 256
+#define EAP_FAKE_USER_LABEL "RIST-EAP unknown user"
 
 static int eap_request_passphrase(struct eapsrp_ctx *ctx, bool start);
 
@@ -78,6 +82,7 @@ struct eapsrp_ctx
         struct rist_logging_settings *logging_settings;
         bool use_key_as_passphrase;
         uint8_t role;
+        uint8_t unknown_user_secret[32]; //keys the fake challenge for unknown users
     } config;
 
     int authentication_state;
@@ -148,8 +153,13 @@ struct eapsrp_ctx
 	uint8_t peer_eap_version;                 //highest EAP version the peer has advertised
 	uint64_t tx_nonce_counter;                //next 96-bit GCM nonce to assign for our send direction
 	uint64_t unsollicited_passphrase_nonce;   //cached nonce for the unsolicited push (stable across retransmits)
-	uint64_t rx_last_nonce;                   //highest v4 nonce accepted from the peer (this direction)
+	uint8_t rx_last_nonce[EAP_V4_NONCE_LEN];  //highest v4 nonce accepted from the peer (this direction)
 	bool rx_nonce_seen;                       //whether rx_last_nonce is valid yet
+	unsigned int v4_tag_failures;             //consecutive failed tags, bounded like a retry
+
+	bool strict_v4;              //passphrase configured and no opt-in: Version 4 only
+	bool v3_session_key;         //no passphrase: Version 3 keyed from the session key
+	bool version_warned;         //one-shot latch for the refused-version warning
 };
 
 static inline void eap_tries_inc(struct eapsrp_ctx *ctx)
@@ -159,13 +169,35 @@ static inline void eap_tries_inc(struct eapsrp_ctx *ctx)
 		ctx->tries++;
 }
 
-/* v2 for a legacy session, else the highest we support. A v3 peer reads a
- * v4-tagged packet as v3 (checks only >= 3), so advertising 4 is safe. */
+/* A peer with a passphrase is Version 4 only unless it opted in to fallback;
+ * a peer without one has nothing for the v4 channel to carry and stays on 3. */
 static inline uint8_t eap_tx_version(struct eapsrp_ctx *ctx)
 {
+	if (ctx->strict_v4)
+		return 4;
 	if (!ctx->eapversion3)
 		return 2;
+	if (ctx->v3_session_key)
+		return 3;
 	return (uint8_t)EAP_VERSION_MAX;
+}
+
+/* Sent directly: it must not replace the cached request awaiting retransmit. */
+static int eap_send_nak(struct eapsrp_ctx *ctx, uint8_t identifier)
+{
+	uint8_t pkt[EAPOL_EAP_HDRS_OFFSET + 2];
+	struct eapol_hdr *eapol_hdr = (struct eapol_hdr *)pkt;
+	struct eap_hdr *eap_hdr = (struct eap_hdr *)&pkt[sizeof(*eapol_hdr)];
+	eapol_hdr->eapversion = eap_tx_version(ctx);
+	eapol_hdr->eaptype = EAPOL_TYPE_EAP;
+	eap_hdr->code = EAP_CODE_RESPONSE;
+	eap_hdr->identifier = identifier;
+	eapol_hdr->length = eap_hdr->length = htobe16(2 + sizeof(*eap_hdr));
+	pkt[EAPOL_EAP_HDRS_OFFSET] = EAP_TYPE_NAK;
+	pkt[EAPOL_EAP_HDRS_OFFSET + 1] = EAP_TYPE_SRP_SHA1;
+	if (_librist_proto_gre_send_data(ctx->peer, 0, RIST_GRE_PROTOCOL_TYPE_EAPOL, pkt, sizeof(pkt), 0, 0, ctx->peer->rist_gre_version) < 0)
+		return -1;
+	return 0;
 }
 
 /* Print a wire-supplied username safely: replace anything outside
@@ -181,12 +213,47 @@ static const char *eap_sanitize_log(const char *in, char *buf, size_t buflen)
 	return buf;
 }
 
-/* Both ends can run v4: we originate it, the session is v3-hashed, and the peer
- * advertised >= 4. Version is negotiated in the clear (outside the SRP proof),
- * so a MITM can force a v3 downgrade -- integrity, not confidentiality. */
+/* Only the eap-allow-v3 opt-in negotiates: the version byte is in the clear
+ * (outside the SRP proof), so a MITM can force that mode down to v3. */
 static inline bool eap_use_v4(struct eapsrp_ctx *ctx)
 {
+	if (ctx->strict_v4)
+		return true;
+	if (ctx->v3_session_key)
+		return false;
 	return EAP_VERSION_MAX >= 4 && ctx->eapversion3 && ctx->peer_eap_version >= 4;
+}
+
+/* An unknown user gets a challenge from a stable fake salt and verifier, so
+ * the exchange fails at M1 exactly as a wrong password does (TR-06-2 D.5). */
+static int eap_fake_verifier(struct eapsrp_ctx *ctx, librist_verifier_lookup_data_t *out)
+{
+	uint8_t info[sizeof(EAP_FAKE_USER_LABEL) + sizeof(ctx->config.username)];
+	size_t label_len = sizeof(EAP_FAKE_USER_LABEL) - 1;
+	size_t user_len = strlen(ctx->config.username);
+	memcpy(info, EAP_FAKE_USER_LABEL, label_len);
+	memcpy(info + label_len, ctx->config.username, user_len);
+	uint8_t okm[EAP_FAKE_SALT_LEN + EAP_FAKE_VERIFIER_LEN];
+	if (_librist_crypto_hkdf_expand_sha256(ctx->config.unknown_user_secret, sizeof(ctx->config.unknown_user_secret),
+			info, label_len + user_len, okm, sizeof(okm)) != 0)
+		return -1;
+	free(out->verifier);
+	free(out->salt);
+	out->salt = malloc(EAP_FAKE_SALT_LEN);
+	out->verifier = malloc(EAP_FAKE_VERIFIER_LEN);
+	if (!out->salt || !out->verifier) {
+		free(out->salt);
+		free(out->verifier);
+		out->salt = NULL;
+		out->verifier = NULL;
+		return -1;
+	}
+	memcpy(out->salt, okm, EAP_FAKE_SALT_LEN);
+	memcpy(out->verifier, &okm[EAP_FAKE_SALT_LEN], EAP_FAKE_VERIFIER_LEN);
+	out->salt_len = EAP_FAKE_SALT_LEN;
+	out->verifier_len = EAP_FAKE_VERIFIER_LEN;
+	out->default_ng = true;
+	return 0;
 }
 
 /* Per-direction v4 key from K via HKDF-Expand-SHA256; the label separates the
@@ -260,8 +327,9 @@ void eap_reset_data(struct eapsrp_ctx *ctx)
 	 * re-baselines rx_last_nonce (else a re-authing ctx rejects the peer's
 	 * restarted nonces despite a valid tag). */
 	ctx->tx_nonce_counter = 0;
-	ctx->rx_last_nonce = 0;
+	memset(ctx->rx_last_nonce, 0, sizeof(ctx->rx_last_nonce));
 	ctx->rx_nonce_seen = false;
+	ctx->v4_tag_failures = 0;
 
 	/* Drop any armed unsolicited-passphrase retransmit: it caches the old
 	 * epoch's plaintext and nonce, and resending it under the new K would
@@ -466,11 +534,17 @@ static int process_eap_request_srp_server_validator(struct eapsrp_ctx *ctx, uint
 		ctx->authentication_state = EAP_AUTH_STATE_FAILED;
 		return EAP_INTERNALERR;
 	}
+	/* Version 4 forbids keying from the session key (TR-06-2 D.3.4.7). */
+	if (ctx->strict_v4 && CHECK_BIT(pkt[3], 0)) {
+		eap_send_nak(ctx, identifier);
+		return EAP_UNEXPECTEDREQUEST;
+	}
 	if (librist_crypto_srp_client_verify_m2(ctx->client_ctx, &pkt[4]) == 0)
 	{
 		if (ctx->authentication_state < EAP_AUTH_STATE_SUCCESS)
 			rist_log_priv2(ctx->config.logging_settings, RIST_LOG_INFO, EAP_LOG_PREFIX"Successfully authenticated\n");
-		bool set_passphrase = CHECK_BIT(pkt[3], 0);
+		/* The flag is outside the SRP proof: honour it only without a passphrase. */
+		bool set_passphrase = CHECK_BIT(pkt[3], 0) && ctx->v3_session_key;
 		if (set_passphrase && ctx->eapversion3) {
 			librist_peer_update_rx_passphrase(ctx->peer, librist_crypto_srp_client_get_key(ctx->client_ctx), SHA256_DIGEST_LENGTH, !ctx->did_first_auth);
 		}
@@ -596,6 +670,10 @@ static int process_eap_request(struct eapsrp_ctx *ctx, uint8_t pkt[], size_t len
 	uint8_t type = pkt[0];
 	if (type == EAP_TYPE_IDENTITY)
 		return process_eap_request_identity(ctx, identifier);
+	if (type != EAP_TYPE_SRP_SHA1 && ctx->config.role == EAP_ROLE_AUTHENTICATEE) {
+		eap_send_nak(ctx, identifier);
+		return EAP_UNEXPECTEDREQUEST;
+	}
 	if (type == EAP_TYPE_SRP_SHA1)
 	{
 		if (len < 2)
@@ -666,6 +744,8 @@ static int process_eap_response_identity(struct eapsrp_ctx *ctx, size_t len, uin
 	const char *n_hex = verifier_data.n_modulus_ascii;
 	const char *g_hex = verifier_data.generator_ascii;
 	bool found = (verifier_data.verifier_len != 0 && verifier_data.verifier && verifier_data.salt_len != 0 && verifier_data.salt);
+	if (!found && eap_fake_verifier(ctx, &verifier_data) == 0)
+		found = true;
 	uint8_t outpkt[1500] = { 0 };//TUNE THIS
 	size_t offset = EAPOL_EAP_HDRS_OFFSET;
 	struct eap_srp_hdr *hdr = (struct eap_srp_hdr *)&outpkt[offset];
@@ -763,6 +843,12 @@ static int process_eap_response_client_validator(struct eapsrp_ctx *ctx, size_t 
 		return EAP_INTERNALERR;
 	}
 
+	/* Version 4 forbids keying from the session key (TR-06-2 D.3.4.5). */
+	if (ctx->strict_v4 && CHECK_BIT(pkt[3], 0)) {
+		eap_send_nak(ctx, ctx->last_identifier);
+		return EAP_UNEXPECTEDRESPONSE;
+	}
+
 	if (librist_crypto_srp_authenticator_verify_m1(ctx->auth_ctx, ctx->config.username, &pkt[4]) != 0) {
 		char ubuf[256];
 		rist_log_priv2(ctx->config.logging_settings, RIST_LOG_WARN, EAP_LOG_PREFIX"Authentication failed for %s@%s\n", eap_sanitize_log(ctx->config.username, ubuf, sizeof(ubuf)), ctx->ip_string);
@@ -792,7 +878,7 @@ static int process_eap_response_client_validator(struct eapsrp_ctx *ctx, size_t 
 		return ret;
 	}
 	ctx->authenticated = true;
-	bool set_passphrase = CHECK_BIT(pkt[3], 0);
+	bool set_passphrase = CHECK_BIT(pkt[3], 0) && ctx->v3_session_key;
 	if (set_passphrase) {
 		librist_peer_update_rx_passphrase(ctx->peer, librist_crypto_srp_authenticator_get_key(ctx->auth_ctx), SHA256_DIGEST_LENGTH, !ctx->did_first_auth);
 	}
@@ -868,7 +954,7 @@ static int process_eap_response_passphrase(struct eapsrp_ctx *ctx, uint8_t ident
 			return 0;
 		installed = (librist_peer_update_rx_passphrase(ctx->peer, skey, SHA256_DIGEST_LENGTH, matches_request) == 0);
 	} else if (session_v4) {
-		if (eap_version < 4)
+		if (eap_version < 4 || !CHECK_BIT(pkt[0], 6)) //H=1 is the only v4 value
 			return 0;
 		/* v4 layout after the SRP header: [flags][nonce 12][ciphertext..][tag 16] */
 		if (len < (size_t)(1 + EAP_V4_NONCE_LEN + EAP_V4_TAG_LEN))
@@ -893,13 +979,28 @@ static int process_eap_response_passphrase(struct eapsrp_ctx *ctx, uint8_t ident
 			_librist_crypto_secure_zero(key, sizeof(key));
 			rist_log_priv2(ctx->config.logging_settings, RIST_LOG_WARN,
 				EAP_LOG_PREFIX"v4 passphrase authentication tag failed; dropping\n");
+			/* A failed tag counts as a retry; past the limit stop asking. */
+			if (++ctx->v4_tag_failures > EAP_AUTH_TIMEOUT_RETRY_MAX) {
+				ctx->v4_tag_failures = 0;
+				ctx->passphrase_request_timer = 0;
+				rist_log_priv2(ctx->config.logging_settings, RIST_LOG_ERROR,
+					EAP_LOG_PREFIX"v4 passphrase exchange aborted after repeated tag failures\n");
+			}
 			return 0;
 		}
+		ctx->v4_tag_failures = 0;
 		uint64_t rx_nonce = eap_v4_decode_nonce(noncep);
-		/* Strictly-increasing nonces only; a byte-identical retransmit is
-		 * re-ACKed without reinstalling. */
-		if (!ctx->rx_nonce_seen || rx_nonce > ctx->rx_last_nonce) {
-			ctx->rx_last_nonce = rx_nonce;
+		int nonce_order = ctx->rx_nonce_seen ? memcmp(noncep, ctx->rx_last_nonce, EAP_V4_NONCE_LEN) : 1;
+		/* Strictly-increasing nonces only. An equal nonce under a valid tag
+		 * is the byte-identical retransmit and is re-ACKed without
+		 * reinstalling; an older one is refused. */
+		if (nonce_order < 0) {
+			_librist_crypto_secure_zero(key, sizeof(key));
+			_librist_crypto_secure_zero(plain, sizeof(plain));
+			return 0;
+		}
+		if (nonce_order > 0) {
+			memcpy(ctx->rx_last_nonce, noncep, EAP_V4_NONCE_LEN);
 			ctx->rx_nonce_seen = true;
 			installed = (librist_peer_update_rx_passphrase(ctx->peer, plain, ct_len, matches_request) == 0);
 			if (installed)
@@ -1094,7 +1195,7 @@ int eap_request_identity(struct eapsrp_ctx *ctx)
 static int eap_send_start_pkt(struct eapsrp_ctx *ctx)
 {
 	struct eapol_hdr eapol;
-	eapol.eapversion = 3;
+	eapol.eapversion = ctx->strict_v4 ? 4 : 3;
 	eapol.eaptype = EAPOL_TYPE_START;
 	eapol.length = 0;
 	if (_librist_proto_gre_send_data(ctx->peer, 0, RIST_GRE_PROTOCOL_TYPE_EAPOL, (uint8_t*)&eapol, sizeof(eapol), 0, 0, ctx->peer->rist_gre_version) < 0)
@@ -1177,6 +1278,8 @@ int eap_clone_ctx(struct eapsrp_ctx *in, struct rist_peer *peer)
 	}
     memcpy(&ctx->config, &in->config, sizeof(in->config));
 	ctx->srp_legacy_pad = in->srp_legacy_pad;
+	ctx->strict_v4 = in->strict_v4;
+	ctx->v3_session_key = in->v3_session_key;
 	peer->eap_ctx = ctx;
 	ctx->peer = peer;
 	ctx->eapversion3 = true;
@@ -1209,6 +1312,18 @@ int eap_process_eapol(struct eapsrp_ctx* ctx, uint8_t pkt[], size_t len)
 
 	pthread_mutex_lock(&ctx->eap_lock);
 	int ret = -1;
+	/* Dropped, not fatal: the version byte is unauthenticated, so one forged
+	 * packet must not end a session. */
+	if (ctx->strict_v4 && eap_version != 4) {
+		if (!ctx->version_warned) {
+			ctx->version_warned = true;
+			rist_log_priv2(ctx->config.logging_settings, RIST_LOG_WARN,
+				EAP_LOG_PREFIX"Ignoring EAP Version %u from %s: Version 4 is required when a passphrase is configured (eap-allow-v3=1 permits fallback)\n",
+				eap_version, ctx->ip_string);
+		}
+		pthread_mutex_unlock(&ctx->eap_lock);
+		return 0;
+	}
 	switch (hdr->eaptype)
 	{
 		case EAPOL_TYPE_EAP:
@@ -1356,7 +1471,9 @@ static void eap_periodic_impl(struct eapsrp_ctx *ctx)
 	{
 		if (ctx->last_pkt)
 		{
+			ctx->peer->sending_eapol = true;
 			rist_transport_sendto(ctx->peer, ctx->last_pkt, ctx->last_pkt_size, 0);
+			ctx->peer->sending_eapol = false;
 			//check
 			ctx->timeout_retries++;
 			ctx->last_timestamp = now;
@@ -1485,16 +1602,27 @@ int rist_enable_eap_srp_2(struct rist_peer *peer, const char *username, const ch
 	struct rist_common_ctx *cctx = get_cctx(peer);
 	if (cctx->profile == RIST_PROFILE_SIMPLE)
 		return RIST_ERR_INVALID_PROFILE;
+	bool has_passphrase = peer->key_tx.password_len > 0;
+	bool strict_v4 = EAP_V4_GCM_AVAILABLE && has_passphrase &&
+		!(HAVE_EAP_V3 && peer->config.eap_allow_v3);
+	if (!HAVE_EAP_V3 && !strict_v4) {
+		rist_log_priv2(cctx->logging_settings, RIST_LOG_ERROR,
+			EAP_LOG_PREFIX"This build has no EAP Version 3: SRP authentication needs a stream passphrase\n");
+		return RIST_ERR_NULL_CREDENTIALS;
+	}
 	if ((peer->listening && !peer->multicast_receiver) || peer->multicast_sender)
 	{
 		struct eapsrp_ctx *ctx = calloc(1, sizeof(*ctx));
 		if (ctx == NULL)
 			return RIST_ERR_MALLOC;
 		ctx->config.logging_settings = get_cctx(peer)->logging_settings;
-		if (pthread_mutex_init(&ctx->eap_lock, NULL) != 0) {
+		if (pthread_mutex_init(&ctx->eap_lock, NULL) != 0 ||
+		    _librist_crypto_ramdom_get_bytes(ctx->config.unknown_user_secret, sizeof(ctx->config.unknown_user_secret)) != 0) {
 			free(ctx);
 			return RIST_ERR_MALLOC;
 		}
+		ctx->strict_v4 = strict_v4;
+		ctx->v3_session_key = !has_passphrase;
 		if (lookup_func == NULL && username != NULL && password != NULL)
 		{
 			size_t u_len = strlen(username);
@@ -1508,13 +1636,23 @@ int rist_enable_eap_srp_2(struct rist_peer *peer, const char *username, const ch
 			const char *g = NULL;
 			int ret;
 			ret = librist_get_ng_constants(LIBRIST_SRP_NG_2048, &n, &g);
-			assert(ret == 0);
 #if HAVE_MBEDTLS
+			if (ret == 0)
 			ret = librist_crypto_srp_create_verifier(n, g, username, password, &ctx->authenticator_bytes_salt_old, &ctx->authenticator_len_salt_old, &ctx->authenticator_bytes_verifier_old, &ctx->authenticator_len_verifier_old, false);
-			assert(ret == 0);
 #endif
+			if (ret == 0)
 			ret = librist_crypto_srp_create_verifier(n, g, username, password, &ctx->authenticator_bytes_salt, &ctx->authenticator_len_salt, &ctx->authenticator_bytes_verifier, &ctx->authenticator_len_verifier, true);
-			assert(ret == 0);
+			if (ret != 0) {
+#if HAVE_MBEDTLS
+				free(ctx->authenticator_bytes_salt_old);
+				free(ctx->authenticator_bytes_verifier_old);
+#endif
+				free(ctx->authenticator_bytes_salt);
+				free(ctx->authenticator_bytes_verifier);
+				pthread_mutex_destroy(&ctx->eap_lock);
+				free(ctx);
+				return RIST_ERR_MALLOC;
+			}
 			strcpy(ctx->authenticator_username, username);
 			userdata = (void *)ctx;
 			rist_log_priv2(ctx->config.logging_settings, RIST_LOG_INFO, EAP_LOG_PREFIX"EAP Authentication enabled, role = authenticator, single user\n");
@@ -1564,6 +1702,8 @@ int rist_enable_eap_srp_2(struct rist_peer *peer, const char *username, const ch
 	strcpy(ctx->config.username, username);
 	strcpy(ctx->config.password, password);
 	ctx->srp_legacy_pad = (peer->config.srp_compat_legacy != 0);
+	ctx->strict_v4 = strict_v4;
+	ctx->v3_session_key = !has_passphrase;
 	peer->eap_ctx = ctx;
 	rist_log_priv2(ctx->config.logging_settings, RIST_LOG_INFO, EAP_LOG_PREFIX"EAP Authentication enabled, role = authenticatee\n");
 	if (ctx->srp_legacy_pad)

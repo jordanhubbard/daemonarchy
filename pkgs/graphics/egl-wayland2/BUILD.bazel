@@ -1,6 +1,6 @@
 load("//build/rules:pkg.bzl", "upstream_build")
 
-# egl-wayland2 1.0.2 (meson, NVIDIA, from the port graphics/egl-wayland2; reference component, tree fetched at build time).
+# egl-wayland2 1.0.3 (meson, NVIDIA, from the port graphics/egl-wayland2; reference component, tree fetched at build time).
 
 package(default_visibility = ["//visibility:public"])
 
@@ -37,6 +37,6 @@ rm -rf "$TMPDIR"
     pname = "egl-wayland2",
     srcs = ["@source_refs//:pkgs_graphics_egl_wayland2_archive", "//build/rules:dep_env.sh"],
     stratum = "app",
-    version = "1.0.2",
+    version = "1.0.3",
     deps = ["//pkgs/graphics/libdrm:libdrm", "//pkgs/graphics/wayland:wayland", "//pkgs/graphics/wayland-protocols:wayland-protocols", "//pkgs/graphics/eglexternalplatform:eglexternalplatform", "//pkgs/graphics/libglvnd:libglvnd", "//pkgs/devel/libepoll-shim", "//pkgs/devel/libffi", "//pkgs/textproc/expat2", "//pkgs/devel/libpciaccess", "//pkgs/graphics/mesa:mesa"],
 )

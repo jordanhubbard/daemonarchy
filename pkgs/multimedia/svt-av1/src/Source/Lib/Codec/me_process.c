@@ -116,7 +116,9 @@ EbErrorType svt_aom_motion_estimation_kernel_iter(void* context) {
     }
 
     else if (in_results_ptr->task_type == TASK_TFME) {
+#if CONFIG_ENABLE_TEMPORAL_FILTERING
         svt_aom_sig_deriv_me_tf(pcs, me_context_ptr->me_ctx);
+#endif
     }
 
     if ((in_results_ptr->task_type == TASK_PAME) || (in_results_ptr->task_type == TASK_SUPERRES_RE_ME)) {
@@ -182,7 +184,10 @@ EbErrorType svt_aom_motion_estimation_kernel_iter(void* context) {
                             _mm_prefetch(p, _MM_HINT_T2);
                         }
 #endif
-                        me_context_ptr->me_ctx->b64_src_ptr    = &input_padded_pic->y_buffer[buffer_index];
+                        me_context_ptr->me_ctx->b64_src_ptr = &input_padded_pic->y_buffer[buffer_index];
+#if EN_AVX512_SUPPORT
+                        me_context_ptr->me_ctx->ext_sad_prep_src = NULL;
+#endif
                         me_context_ptr->me_ctx->b64_src_stride = input_padded_pic->y_stride;
 
                         // Load the 1/4 decimated SB from the 1/4 decimated input to the 1/4 intermediate SB buffer
@@ -263,9 +268,12 @@ EbErrorType svt_aom_motion_estimation_kernel_iter(void* context) {
                             pcs->me_processed_b64_count++;
                             // We need to finish ME for all SBs to do GM
                             if (pcs->me_processed_b64_count == pcs->b64_total_count) {
+#if CONFIG_ENABLE_GLOBAL_MOTION
                                 if (pcs->gm_ctrls.enabled && (!pcs->gm_ctrls.pp_enabled || pcs->gm_pp_detected)) {
                                     svt_aom_global_motion_estimation(pcs, input_pic);
-                                } else {
+                                } else
+#endif // CONFIG_ENABLE_GLOBAL_MOTION
+                                {
                                     // Initilize global motion to be OFF when GM is OFF
                                     memset(pcs->is_global_motion, false, MAX_NUM_OF_REF_PIC_LIST * REF_LIST_MAX_DEPTH);
                                 }
@@ -291,12 +299,16 @@ EbErrorType svt_aom_motion_estimation_kernel_iter(void* context) {
         svt_post_full_object(out_results_wrapper);
     } else if (in_results_ptr->task_type == TASK_TFME) {
         //gm pre-processing for only base B
+#if CONFIG_ENABLE_GLOBAL_MOTION
         if (pcs->gm_ctrls.pp_enabled && pcs->gm_pp_enabled && in_results_ptr->segment_index == 0) {
             svt_aom_gm_pre_processor(pcs, pcs->temp_filt_pcs_list);
         }
+#endif // CONFIG_ENABLE_GLOBAL_MOTION
         // temporal filtering start
+#if CONFIG_ENABLE_TEMPORAL_FILTERING
         me_context_ptr->me_ctx->me_type = ME_MCTF;
         svt_av1_init_temporal_filtering(pcs->temp_filt_pcs_list, pcs, me_context_ptr, in_results_ptr->segment_index);
+#endif
 
         // Release the Input Results
         svt_release_object(in_results_wrapper_ptr);
@@ -310,13 +322,13 @@ EbErrorType svt_aom_motion_estimation_kernel_iter(void* context) {
     return EB_ErrorNone;
 }
 
-void* svt_aom_motion_estimation_kernel(void* input_ptr) {
+THREAD_FUNC_RETURN svt_aom_motion_estimation_kernel(void* input_ptr) {
     EbThreadContext* thread_ctx = (EbThreadContext*)input_ptr;
     for (;;) {
         EbErrorType err = svt_aom_motion_estimation_kernel_iter(thread_ctx->priv);
         if (err == EB_NoErrorFifoShutdown) {
-            return NULL;
+            return 0;
         }
     }
-    return NULL;
+    return 0;
 }

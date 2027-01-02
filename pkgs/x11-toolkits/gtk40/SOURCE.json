@@ -8,7 +8,9 @@
  "origin": "x11-toolkits/gtk40",
  "vendored": "src",
  "patch_strip": 0,
- "patches": [],
+ "patches": [
+  "patches/patch-gtk_gtkcssprovider.c"
+ ],
  "dropped_build_files": [],
- "result_digest": "1602521671b4124888a2ce4068c53a257566330cd40234de89b1fb1e2650a4fc"
+ "result_digest": "d495aac7153c54edaa42022900f0c3a9fa0c8b44647354bb3f8bdce345344518"
 }

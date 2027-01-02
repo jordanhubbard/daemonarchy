@@ -1,4 +1,4 @@
-# boehm-gc 8.2.10, unpacked in src/ (SOURCE.json), built with the recipe below against the dependency roots (no host libraries, no /usr/local
+# boehm-gc 8.2.12, unpacked in src/ (SOURCE.json), built with the recipe below against the dependency roots (no host libraries, no /usr/local
 # libraries), staged under /usr.  Part of the nix library chain (MONO-001).
 load("//build/rules:pkg.bzl", "upstream_build")
 
@@ -29,7 +29,7 @@ for f in "$OUT"/usr/lib/pkgconfig/bdw-gc.pc "$OUT"/usr/libdata/pkgconfig/bdw-gc.
     pname = "boehm-gc",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "system",
-    version = "8.2.10",
+    version = "8.2.12",
 )
 
 exports_files(glob(["patches/*"]))

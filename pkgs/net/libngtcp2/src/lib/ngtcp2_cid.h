@@ -64,6 +64,9 @@ typedef struct ngtcp2_scid {
 /* NGTCP2_DCID_FLAG_TOKEN_PRESENT indicates that a stateless reset
    token is set in token field. */
 #define NGTCP2_DCID_FLAG_TOKEN_PRESENT 0x02U
+/* NGTCP2_DCID_FLAG_ACTIVATED indicates that the Destination
+   Connection ID has been activated. */
+#define NGTCP2_DCID_FLAG_ACTIVATED 0x4U
 
 typedef struct ngtcp2_dcid {
   /* seq is the sequence number associated to the Connection ID. */
@@ -88,6 +91,10 @@ typedef struct ngtcp2_dcid {
   /* max_udp_payload_size is the maximum size of UDP datagram payload
      that is allowed to be sent to this path. */
   size_t max_udp_payload_size;
+  /* scid_seq is the sequence number of the Source Connection ID that
+     a remote endpoint put in the Destination Connection ID field of
+     the latest packet received on an associated path. */
+  uint64_t scid_seq;
   /* flags is bitwise OR of zero or more of NGTCP2_DCID_FLAG_*. */
   uint8_t flags;
   /* token is a stateless reset token received along with this
@@ -157,14 +164,6 @@ void ngtcp2_dcid_copy(ngtcp2_dcid *dest, const ngtcp2_dcid *src);
 void ngtcp2_dcid_copy_cid_token(ngtcp2_dcid *dest, const ngtcp2_dcid *src);
 
 /*
- * ngtcp2_dcid_verify_uniqueness verifies uniqueness of (|seq|, |cid|,
- * |token|) tuple against |dcid|.
- */
-int ngtcp2_dcid_verify_uniqueness(const ngtcp2_dcid *dcid, uint64_t seq,
-                                  const ngtcp2_cid *cid,
-                                  const ngtcp2_stateless_reset_token *token);
-
-/*
  * ngtcp2_dcid_verify_stateless_reset_token verifies stateless reset
  * token |token| received on |path| against the one included in
  * |dcid|.  Tokens are compared in constant time.  This function
@@ -197,5 +196,8 @@ typedef struct ngtcp2_path_history_entry {
  */
 void ngtcp2_dcid_apply_validated_path(ngtcp2_dcid *dcid,
                                       const ngtcp2_path_history_entry *ent);
+
+void ngtcp2_cid_token2_from_dcid(ngtcp2_cid_token2 *dest,
+                                 const ngtcp2_dcid *src);
 
 #endif /* !defined(NGTCP2_CID_H) */

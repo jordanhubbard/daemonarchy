@@ -1,0 +1,27 @@
+<Solution>
+  <Configurations>
+    <BuildType Name="Debug" />
+    <BuildType Name="Release" />
+    <Platform Name="Win32" />
+  </Configurations>
+  <Folder Name="/ACM/">
+    <Project Path="vs_lame_acm.vcxproj">
+    </Project>
+    <Project Path="vs_lame_acm_adbg.vcxproj">
+    </Project>
+    <Project Path="vs_lame_acm_tinyxml.vcxproj">
+    </Project>
+    <Project Path="vs_lame_acm_test.vcxproj">
+    </Project>
+  </Folder>
+  <Project Path="vs_lame_dshow.vcxproj">
+    <Build Project="false" />
+  </Project>
+  <Project Path="vs_lame_dshow_test.vcxproj">
+  </Project>
+  <Project Path="vs_lame_blade_test.vcxproj">
+  </Project>
+  <Project Path="vs_lame_test.vcxproj">
+  </Project>
+  <Project Path="vs_libmp3lame_nodec.vcxproj" />
+</Solution>

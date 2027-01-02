@@ -19,7 +19,11 @@
 #include <locale.h>
 
 #include "signature.h"
+#if GNULIB_defined_setlocale
+SIGNATURE_CHECK (setlocale, const char *, (int, const char *));
+#else
 SIGNATURE_CHECK (setlocale, char *, (int, const char *));
+#endif
 
 #include <stdlib.h>
 #include <string.h>
@@ -56,7 +60,7 @@ main (int argc, char *argv[])
   ASSERT (name2);
 
   /* Test that the two results are the same.  */
-  ASSERT (strcmp (name1, name2) == 0);
+  ASSERT (streq (name1, name2));
   free (name1);
   free (name2);
 

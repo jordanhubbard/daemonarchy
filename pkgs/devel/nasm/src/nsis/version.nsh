@@ -1,5 +1,5 @@
-!define VERSION "2.16.03"
-!define MAJOR_VER 16
-!define MINOR_VER 16
-!define SUBMINOR_VER 3
+!define VERSION "3.02"
+!define MAJOR_VER 2
+!define MINOR_VER 2
+!define SUBMINOR_VER 0
 !define PATCHLEVEL_VER 0

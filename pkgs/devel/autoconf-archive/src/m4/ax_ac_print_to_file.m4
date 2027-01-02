@@ -9,7 +9,7 @@
 # DESCRIPTION
 #
 #   Writes the specified data to the specified file when Autoconf is run. If
-#   you want to print to a file when configure is run use AX_PRINT_TO_FILE
+#   you want to print to a file when configure is run, use AX_PRINT_TO_FILE
 #   instead.
 #
 # LICENSE
@@ -21,11 +21,12 @@
 #   and this notice are preserved. This file is offered as-is, without any
 #   warranty.
 
-#serial 10
+#serial 12
 
 AC_DEFUN([AX_AC_PRINT_TO_FILE],[
-m4_esyscmd(
 AC_REQUIRE([AX_FILE_ESCAPES])
+m4_esyscmd(
+AX_FILE_ESCAPES
 [
 printf "%s" "$2" > "$1"
 ])

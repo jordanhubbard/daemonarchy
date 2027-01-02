@@ -19,6 +19,7 @@ Notes:
 
 #include "solver/solver.h"
 #include "tactic/tactic.h"
+#include "tactic/tactical.h"
 #include "ast/converters/generic_model_converter.h"
 #include "solver/solver2tactic.h"
 #include "ast/ast_util.h"
@@ -118,7 +119,6 @@ public:
         }
         TRACE(solver2tactic, tout << "check sat result " << r << "\n";);
         proof* pr = local_solver->get_proof();
-        if (pr) in->set(proof2proof_converter(m, pr));
         local_solver->collect_statistics(m_st);
         switch (r) {
         case l_true: 

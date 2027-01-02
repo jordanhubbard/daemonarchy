@@ -37,8 +37,8 @@ extern "C" {
 /* LERC version numbers and related macros added in 3.0.0 */
 
 #define LERC_VERSION_MAJOR 4
-#define LERC_VERSION_MINOR 2
-#define LERC_VERSION_PATCH 0
+#define LERC_VERSION_MINOR 3
+#define LERC_VERSION_PATCH 1
 
 /* Macro to compute a LERC version number from its components */
 #define LERC_COMPUTE_VERSION(maj,min,patch) ((maj)*10000+(min)*100+(patch))

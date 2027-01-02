@@ -2,6 +2,11 @@
 #   https://www.gnu.org/software/autoconf-archive/ax_check_dos_filesys.html
 # ===========================================================================
 #
+# OBSOLETE MACRO
+#
+#   This macro defines HAVE_DOS_FILESYS_LIMITATIONS on every host, whether
+#   or not the file system has DOS filename restrictions.
+#
 # SYNOPSIS
 #
 #   AX_CHECK_DOS_FILESYS_LIMITATIONS
@@ -16,6 +21,16 @@
 #   Defines HAVE_DOS_FILESYS_LIMITATIONS if under DOS.
 #
 #   Use in conjunction with AX_CHECK_PATHNAME_STYLE_DOS.
+#
+# BUGS
+#
+#   (1) The test initializes ax_cv_dos_limitations to yes and never sets it
+#   to no. It defines HAVE_DOS_FILESYS_LIMITATIONS on every host, including
+#   hosts without DOS filename restrictions. [Rating: broken]
+#
+#   (2) The AU_ALIAS maps ACX_CHECK_DOS_FILESYS to AX_CHECK_DOS_FILESYS, but
+#   the macro defined in this file is AX_CHECK_DOS_FILESYS_LIMITATIONS, so
+#   autoupdate produces a call to an undefined macro. [Rating: minor]
 #
 # LICENSE
 #
@@ -47,11 +62,13 @@
 #   modified version of the Autoconf Macro, you may extend this special
 #   exception to the GPL to apply to your modified version as well.
 
-#serial 5
+#serial 7
 
 AU_ALIAS([ACX_CHECK_DOS_FILESYS], [AX_CHECK_DOS_FILESYS])
 AC_DEFUN([AX_CHECK_DOS_FILESYS_LIMITATIONS],
-[AC_MSG_CHECKING(for potential DOS filename limitations)
+[
+  m4_warn([obsolete], [$0 is obsolete: it defines HAVE_DOS_FILESYS_LIMITATIONS on every host])
+AC_MSG_CHECKING(for potential DOS filename limitations)
 AC_CACHE_VAL(ax_cv_dos_limitations,
 [AC_REQUIRE([AC_CANONICAL_HOST])
 ax_cv_dos_limitations="yes"

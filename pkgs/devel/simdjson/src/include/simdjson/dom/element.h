@@ -373,6 +373,22 @@ public:
    * @exception simdjson_error(INCORRECT_TYPE) if the JSON element is not an array
    */
   inline dom::array::iterator end() const noexcept(false);
+
+  /**
+   * Iterate over each element in this array in reverse order.
+   *
+   * @return The beginning of the reverse iteration.
+   * @exception simdjson_error(INCORRECT_TYPE) if the JSON element is not an array
+   */
+  inline dom::array::reverse_iterator rbegin() const noexcept(false);
+
+  /**
+   * Iterate over each element in this array in reverse order.
+   *
+   * @return The end of the reverse iteration.
+   * @exception simdjson_error(INCORRECT_TYPE) if the JSON element is not an array
+   */
+  inline dom::array::reverse_iterator rend() const noexcept(false);
 #endif // SIMDJSON_EXCEPTIONS
 
   /**
@@ -388,7 +404,7 @@ public:
    *         - NO_SUCH_FIELD if the field does not exist in the object
    *         - INCORRECT_TYPE if this is not an object
    */
-  inline simdjson_result<element> operator[](std::string_view key) const noexcept;
+  simdjson_inline simdjson_result<element> operator[](std::string_view key) const noexcept;
 
   /**
    * Get the value associated with the given key.
@@ -403,7 +419,7 @@ public:
    *         - NO_SUCH_FIELD if the field does not exist in the object
    *         - INCORRECT_TYPE if this is not an object
    */
-  inline simdjson_result<element> operator[](const char *key) const noexcept;
+  simdjson_inline simdjson_result<element> operator[](const char *key) const noexcept;
   simdjson_result<element> operator[](int) const noexcept = delete;
 
 
@@ -493,7 +509,7 @@ public:
    * @return The value associated with this field, or:
    *         - NO_SUCH_FIELD if the field does not exist in the object
    */
-  inline simdjson_result<element> at_key(std::string_view key) const noexcept;
+  simdjson_inline simdjson_result<element> at_key(std::string_view key) const noexcept;
 
   /**
    * Get the value associated with the given key in a case-insensitive manner.
@@ -603,6 +619,8 @@ public:
 
   simdjson_inline dom::array::iterator begin() const noexcept(false);
   simdjson_inline dom::array::iterator end() const noexcept(false);
+  simdjson_inline dom::array::reverse_iterator rbegin() const noexcept(false);
+  simdjson_inline dom::array::reverse_iterator rend() const noexcept(false);
 #endif // SIMDJSON_EXCEPTIONS
 };
 

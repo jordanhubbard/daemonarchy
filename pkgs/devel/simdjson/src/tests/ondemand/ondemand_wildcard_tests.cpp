@@ -676,8 +676,118 @@ namespace wildcard_tests {
     TEST_SUCCEED();
   }
 
+  // A path that cannot be parsed after a wildcard is reported, whatever the
+  // document, instead of silently matching nothing.
+  bool malformed_path_after_wildcard() {
+    TEST_START();
+    const char *malformed[] = {
+      R"($.a[*]['b)",
+      R"($.a[*][1)",
+      R"($.a[*][1x])",
+      R"($.a[*][b])",
+      R"($.a[*].b[)",
+      R"($.a[*]b)",
+      R"($.*.b[0)",
+      R"($.a[*][*)",
+      R"($[*]x)",
+      R"($.missing[*][1)",
+    };
+    for (const char *source : {R"({"a":[{"b":[1]},{"b":[2]}]})", R"([[{"b":[1]}]])", "[]", "5"}) {
+      const padded_string json(std::string_view{source});
+      for (const char *path : malformed) {
+        std::cout << "  " << json << " " << path << std::endl;
+        ondemand::parser parser;
+        ondemand::document doc;
+        ASSERT_SUCCESS(parser.iterate(json).get(doc));
+        size_t count = 0;
+        ASSERT_ERROR(doc.for_each_at_path_with_wildcard(path, [&](ondemand::value) { count++; }), INVALID_JSON_POINTER);
+        ASSERT_EQUAL(count, 0);
+      }
+    }
+    // The array, object and value entry points check the path too.
+    auto json = R"({"o":{"a":[{"b":1}]},"v":[[{"b":1}]]})"_padded;
+    ondemand::parser parser;
+    ondemand::document doc;
+    ASSERT_SUCCESS(parser.iterate(json).get(doc));
+    ondemand::object o;
+    ASSERT_SUCCESS(doc["o"].get_object().get(o));
+    ASSERT_ERROR(o.for_each_at_path_with_wildcard("$.a[*]['b", [](ondemand::value) {}), INVALID_JSON_POINTER);
+    ondemand::value v;
+    ASSERT_SUCCESS(doc["v"].get(v));
+    ASSERT_ERROR(v.for_each_at_path_with_wildcard("$[*][*]['b", [](ondemand::value) {}), INVALID_JSON_POINTER);
+    ASSERT_SUCCESS(parser.iterate(json).get(doc));
+    ondemand::array a;
+    ASSERT_SUCCESS(doc["v"].get_array().get(a));
+    ASSERT_ERROR(a.for_each_at_path_with_wildcard("$[*][*]['b", [](ondemand::value) {}), INVALID_JSON_POINTER);
+    TEST_SUCCEED();
+  }
+
+  // The path is split once, not again at every value the wildcards reach: a
+  // long path after a couple of wildcards on a large document used to take
+  // O(values * path length) time (OSS-Fuzz 6599621728862208).
+  bool long_path_after_wildcards() {
+    TEST_START();
+    std::string json = "[";
+    for (size_t i = 0; i < 2000; i++) {
+      if (i > 0) { json += ","; }
+      json += R"([{"k":[7]},{"k":[8]},{"j":0},3,{"k":[]}])";
+    }
+    json += "]";
+    padded_string padded(json);
+    ondemand::parser parser;
+    ondemand::document doc;
+    ASSERT_SUCCESS(parser.iterate(padded).get(doc));
+    std::vector<int64_t> values;
+    ASSERT_SUCCESS(doc.for_each_at_path_with_wildcard("$.*.*.k[0]", [&](ondemand::value v) {
+      int64_t value = 0;
+      if (v.get_int64().get(value) == SUCCESS) { values.push_back(value); }
+    }));
+    ASSERT_EQUAL(values.size(), 4000);
+    ASSERT_EQUAL(values[0], 7);
+    ASSERT_EQUAL(values[1], 8);
+    size_t count = 0;
+    ASSERT_SUCCESS(doc.for_each_at_path_with_wildcard("$.*.*.k.*", [&](ondemand::value) { count++; }));
+    ASSERT_EQUAL(count, 4000);
+    const std::string long_key(1000000, 'x');
+    count = 0;
+    ASSERT_SUCCESS(doc.for_each_at_path_with_wildcard("$.*.*." + long_key, [&](ondemand::value) { count++; }));
+    ASSERT_EQUAL(count, 0);
+    ASSERT_SUCCESS(doc.for_each_at_path_with_wildcard("$.*.*.k." + long_key + ".*", [&](ondemand::value) { count++; }));
+    ASSERT_EQUAL(count, 0);
+    TEST_SUCCEED();
+  }
+
+  bool root_selector() {
+    TEST_START();
+    auto json = R"({"a":{"b":1},"c":[1,2]})"_padded;
+    ondemand::parser parser;
+    ondemand::document doc;
+    std::vector<std::string> found;
+    auto collect = [&](ondemand::value v) {
+      std::string_view s;
+      if (simdjson::to_json_string(v).get(s) == SUCCESS) { found.emplace_back(s); }
+    };
+    ASSERT_SUCCESS(parser.iterate(json).get(doc));
+    ASSERT_SUCCESS(doc.for_each_at_path_with_wildcard("$", collect));
+    ASSERT_EQUAL(found.size(), 1);
+    ASSERT_EQUAL(found[0], R"({"a":{"b":1},"c":[1,2]})");
+    found.clear();
+    ondemand::value a;
+    ASSERT_SUCCESS(doc.at_path("$.a").get(a));
+    ASSERT_SUCCESS(a.for_each_at_path_with_wildcard("$", collect));
+    ASSERT_EQUAL(found.size(), 1);
+    ASSERT_EQUAL(found[0], R"({"b":1})");
+    found.clear();
+    auto scalar = R"(42)"_padded;
+    ASSERT_SUCCESS(parser.iterate(scalar).get(doc));
+    ASSERT_ERROR(doc.for_each_at_path_with_wildcard("$", collect), SCALAR_DOCUMENT_AS_VALUE);
+    ASSERT_EQUAL(found.size(), 0);
+    TEST_SUCCEED();
+  }
+
   bool run() {
-    return array_wildcard_basic() &&
+    return root_selector() &&
+           array_wildcard_basic() &&
            array_wildcard_numbers() &&
            object_wildcard_basic() &&
            combined_wildcards() &&
@@ -694,7 +804,9 @@ namespace wildcard_tests {
            wildcard_malformed_deterministic_fuzz() &&
            deeply_nested_wildcard() &&
            wildcard_skip_nonmatching_elements_issue_2906() &&
-           wildcard_index_segment_validation();
+           wildcard_index_segment_validation() &&
+           malformed_path_after_wildcard() &&
+           long_path_after_wildcards();
   }
 }
 

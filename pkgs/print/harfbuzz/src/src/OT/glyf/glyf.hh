@@ -117,12 +117,15 @@ struct glyf
 
     hb_vector_t<unsigned> padded_offsets;
     if (unlikely (!padded_offsets.alloc_exact (c->plan->new_to_old_gid_list.length)))
+    {
+      hb_font_destroy (font);
       return_trace (false);
+    }
 
     hb_vector_t<glyf_impl::SubsetGlyph> glyphs;
     /* SubsetGlyphs borrow bytes from this blob until they are serialized. */
     hb_blob_t *source_glyf = nullptr;
-    if (!_populate_subset_glyphs (c->plan, font, glyphs, &source_glyf))
+    if (!_populate_subset_glyphs (c->plan, font, glyphs, &source_glyf, &c->budget_remaining))
     {
       hb_blob_destroy (source_glyf);
       hb_font_destroy (font);
@@ -153,7 +156,7 @@ struct glyf
 
     auto *glyf_prime = c->serializer->start_embed <glyf> ();
     bool result = glyf_prime->serialize (c->serializer, hb_iter (glyphs), use_short_loca, c->plan);
-    if (c->plan->normalized_coords && !c->plan->pinned_at_default)
+    if (c->plan->normalized_coords)
       _free_compiled_subset_glyphs (glyphs);
     hb_blob_destroy (source_glyf);
 
@@ -170,7 +173,8 @@ struct glyf
   _populate_subset_glyphs (const hb_subset_plan_t   *plan,
 			   hb_font_t                *font,
 			   hb_vector_t<glyf_impl::SubsetGlyph>& glyphs /* OUT */,
-			   hb_blob_t               **source_glyf /* OUT */) const;
+			   hb_blob_t               **source_glyf /* OUT */,
+			   int64_t                  *budget /* IN/OUT */) const;
 
   hb_font_t *
   _create_font_for_instancing (const hb_subset_plan_t *plan) const;
@@ -280,12 +284,10 @@ struct glyf_accelerator_t
   }
 
   protected:
-  template<typename T>
-  bool get_points (hb_font_t *font, hb_codepoint_t gid, T consumer,
-		   hb_array_t<const int> coords,
-		   hb_glyf_scratch_t &scratch,
-		   hb_scalar_cache_t *gvar_cache = nullptr,
-		   int64_t *budget = nullptr) const
+  bool load_points (hb_font_t *font, hb_codepoint_t gid, bool phantom_only,
+                    hb_array_t<const int> coords, hb_glyf_scratch_t &scratch,
+                    hb_scalar_cache_t *gvar_cache = nullptr,
+                    int64_t *budget = nullptr) const
   {
     if (gid >= num_glyphs) return false;
 
@@ -294,13 +296,27 @@ struct glyf_accelerator_t
 
     auto &all_points = scratch.all_points;
     all_points.clear ();
+    /* The scratch is cached across loads; don't let a failed one leave
+     * component points behind. */
+    scratch.comp_points.clear ();
 
-    bool phantom_only = !consumer.is_consuming_contour_points ();
     if (unlikely (!glyph_for_gid (gid).get_points (font, *this, all_points, scratch, nullptr, nullptr, nullptr, true, true, phantom_only, coords, gvar_cache, 0, nullptr, budget)))
       return false;
 
-    if (unlikely (!hb_budget_spend (*budget, HB_BUDGET_1, all_points.length)))
+    return hb_budget_spend (*budget, HB_BUDGET_1, all_points.length);
+  }
+
+  template<typename T>
+  bool get_points (hb_font_t *font, hb_codepoint_t gid, T consumer,
+                   hb_array_t<const int> coords,
+                   hb_glyf_scratch_t &scratch,
+                   hb_scalar_cache_t *gvar_cache = nullptr,
+                   int64_t *budget = nullptr) const
+  {
+    if (unlikely (!load_points (font, gid, !consumer.is_consuming_contour_points (),
+                                coords, scratch, gvar_cache, budget)))
       return false;
+    auto &all_points = scratch.all_points;
 
     unsigned count = all_points.length;
     assert (count >= glyf_impl::PHANTOM_COUNT);
@@ -352,7 +368,6 @@ struct glyf_accelerator_t
 	    unsigned end = i;
 
 	    unsigned limit = end;
-#ifndef HB_NO_CUBIC_GLYF
 	    /* Rotating by one control point changes cubic pairing.  Preserve
 	     * the original order when the contour starts and ends off-curve
 	     * with cubic controls, including all-off-curve contours. */
@@ -362,9 +377,7 @@ struct glyf_accelerator_t
 				    glyf_impl::SimpleGlyph::FLAG_CUBIC)) ==
 		 glyf_impl::SimpleGlyph::FLAG_CUBIC)
 	      limit++;
-	    else
-#endif
-	    if (likely (end < count))
+	    else if (likely (end < count))
 	      consumer.consume_point (points[end]);
 
 	    for (i = start; i < limit; i++)
@@ -389,6 +402,27 @@ struct glyf_accelerator_t
   }
 
   public:
+
+  bool get_contour_point (hb_font_t *font, hb_codepoint_t gid, unsigned point_index,
+                          hb_position_t *x, hb_position_t *y) const
+  {
+    hb_glyf_scratch_t *scratch = acquire_scratch ();
+    if (unlikely (!scratch)) return false;
+    bool ret = load_points (font, gid, false,
+                            hb_array (font->coords, font->has_nonzero_coords ? font->num_coords : 0),
+                            *scratch);
+    const auto &points = scratch->all_points;
+    ret = ret && points.length >= glyf_impl::PHANTOM_COUNT &&
+          point_index < points.length - glyf_impl::PHANTOM_COUNT;
+    if (ret)
+    {
+      /* Use stored point numbering, before drawing inserts implied points. */
+      *x = font->em_scalef_x (points[point_index].x);
+      *y = font->em_scalef_y (points[point_index].y);
+    }
+    release_scratch (scratch);
+    return ret;
+  }
 
   struct points_aggregator_t
   {
@@ -421,17 +455,11 @@ struct glyf_accelerator_t
 	  extents->y_bearing = 0;
 	  return;
 	}
-	{
-	  double x_bearing = (double) roundf (min_x);
-	  double y_bearing = (double) roundf (max_y);
-	  extents->x_bearing = hb_clamp_to<hb_position_t> (x_bearing);
-	  extents->width = hb_clamp_to<hb_position_t> ((double) roundf (max_x) - x_bearing);
-	  extents->y_bearing = hb_clamp_to<hb_position_t> (y_bearing);
-	  extents->height = hb_clamp_to<hb_position_t> ((double) roundf (min_y) - y_bearing);
-
-	  if (scaled)
-	    font->scale_glyph_extents (extents);
-	}
+	hb_extents_t<> bounds (min_x, min_y, max_x, max_y);
+	if (scaled)
+	  font->scale_glyph_extents (bounds, extents);
+	else
+	  *extents = bounds.to_glyph_extents ();
       }
 
       protected:
@@ -635,6 +663,7 @@ struct glyf_accelerator_t
   }
 
   unsigned int get_num_glyphs () const { return num_glyphs; }
+  unsigned int get_table_length () const { return glyf_table.get_length (); }
   hb_blob_t *reference_glyf_table () const
   { return hb_blob_reference (glyf_table.get_blob ()); }
 
@@ -660,7 +689,8 @@ inline bool
 glyf::_populate_subset_glyphs (const hb_subset_plan_t   *plan,
 			       hb_font_t *font,
 			       hb_vector_t<glyf_impl::SubsetGlyph>& glyphs /* OUT */,
-			       hb_blob_t **source_glyf /* OUT */) const
+			       hb_blob_t **source_glyf /* OUT */,
+			       int64_t *budget /* IN/OUT */) const
 {
   OT::glyf_accelerator_t glyf (plan->source);
   if (!glyphs.alloc_exact (plan->new_to_old_gid_list.length)) return false;
@@ -692,14 +722,19 @@ glyf::_populate_subset_glyphs (const hb_subset_plan_t   *plan,
 
     if (font)
     {
-      if (unlikely (!subset_glyph.compile_bytes_with_deltas (plan, font, glyf)))
+      if (unlikely (!subset_glyph.compile_bytes_with_deltas (plan, font, glyf, budget)))
       {
-        // when pinned at default, only bounds are updated, thus no need to free
-        if (!plan->pinned_at_default)
-          _free_compiled_subset_glyphs (glyphs);
+        _free_compiled_subset_glyphs (glyphs);
         return false;
       }
     }
+  }
+  /* All retained glyphs can be empty. Do not write the untouched bounds
+   * accumulator's inverted sentinels into the instance's head table. */
+  if (font && plan->head_maxp_info.xMin > plan->head_maxp_info.xMax)
+  {
+    plan->head_maxp_info.xMin = plan->head_maxp_info.xMax = 0;
+    plan->head_maxp_info.yMin = plan->head_maxp_info.yMax = 0;
   }
   return true;
 }

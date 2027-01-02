@@ -1,6 +1,12 @@
 @node ax_gcc_lib
 @unnumberedsec ax_gcc_lib
 
+@majorheading Obsolete Macro
+
+This macro depends on AX_GCC_INSTALL_DIR, which was removed from the
+archive years ago, so the generated configure script fails with a syntax
+error.
+
 @majorheading Synopsis
 
 @smallexample
@@ -13,6 +19,13 @@ AX_GCC_LIB looks for LIBRARY inside gcc install directory, performs
 ACTION-IF-FOUND if the library is available, ACTION-IF-NOT-FOUND
 otherwise. The gcc install directory is retrieved using
 AX_GCC_INSTALL_DIR macro.
+
+@majorheading Bugs
+
+The macro depends on AX_GCC_INSTALL_DIR, which is not supplied by
+Autoconf or this archive. Without an external implementation, it
+generates an unresolved macro call and a configure shell syntax error.
+[Rating: broken]
 
 @majorheading Source Code
 

@@ -334,8 +334,6 @@ bool lemma_global_generalizer::subsumer::find_model(
         return true;
     }
 
-    UNREACHABLE();
-
     // something went wrong and there is no model, even though one was expected
     return false;
 }
@@ -393,7 +391,7 @@ bool lemma_global_generalizer::subsumer::subsume(const lemma_cluster &lc,
     // get a model for mbp
     model_ref mdl;
     auto &alphas = cvx_closure.get_alphas();
-    find_model(vec, alphas, grounded, mdl);
+    if (!find_model(vec, alphas, grounded, mdl)) return false;
 
     app_ref_vector vars(m);
     expr_ref conj(m);
@@ -724,6 +722,9 @@ void lemma_global_generalizer::subsumer::ground_free_vars(expr *pat,
 }
 
 pob *lemma_global_generalizer::mk_concretize_pob(pob &n, model_ref &model) {
+    if (!model)
+        return nullptr;
+
     expr_ref_vector new_post(m);
     spacer::pob_concretizer proc(m, model, n.get_concretize_pattern());
     if (proc.apply(n.post(), new_post)) {

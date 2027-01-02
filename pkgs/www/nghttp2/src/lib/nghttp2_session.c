@@ -58,11 +58,18 @@ session_is_outgoing_concurrent_streams_max(nghttp2_session *session) {
  * Returns non-zero if the number of incoming opened streams is larger
  * than or equal to
  * local_settings.max_concurrent_streams.
+ *
+ * The streams for which RST_STREAM has been queued, but not sent yet,
+ * are not counted here.  The frames received for those streams are
+ * ignored, and we cannot tell whether the remote endpoint has already
+ * closed them.  Therefore, they cannot be used as the evidence that
+ * the remote endpoint violates the limit.  They are still counted in
+ * session_is_incoming_concurrent_streams_pending_max().
  */
 static int
 session_is_incoming_concurrent_streams_max(nghttp2_session *session) {
   return session->local_settings.max_concurrent_streams <=
-         session->num_incoming_streams;
+         session->num_incoming_streams - session->num_incoming_closing_streams;
 }
 
 /*
@@ -285,10 +292,10 @@ nghttp2_stream *nghttp2_session_get_stream(nghttp2_session *session,
                                            int32_t stream_id) {
   nghttp2_stream *stream;
 
-  stream = (nghttp2_stream *)nghttp2_map_find(&session->streams, stream_id);
+  stream = (nghttp2_stream *)nghttp2_map_find(&session->streams,
+                                              (nghttp2_map_key_type)stream_id);
 
-  if (stream == NULL || (stream->flags & NGHTTP2_STREAM_FLAG_CLOSED) ||
-      stream->state == NGHTTP2_STREAM_IDLE) {
+  if (stream == NULL || (stream->flags & NGHTTP2_STREAM_FLAG_CLOSED)) {
     return NULL;
   }
 
@@ -297,7 +304,8 @@ nghttp2_stream *nghttp2_session_get_stream(nghttp2_session *session,
 
 nghttp2_stream *nghttp2_session_get_stream_raw(nghttp2_session *session,
                                                int32_t stream_id) {
-  return (nghttp2_stream *)nghttp2_map_find(&session->streams, stream_id);
+  return (nghttp2_stream *)nghttp2_map_find(&session->streams,
+                                            (nghttp2_map_key_type)stream_id);
 }
 
 static void session_inbound_frame_reset(nghttp2_session *session) {
@@ -383,12 +391,13 @@ static void session_inbound_frame_reset(nghttp2_session *session) {
   iframe->sbuf.mark += NGHTTP2_FRAME_HDLEN;
 
   nghttp2_buf_free(&iframe->lbuf, mem);
-  nghttp2_buf_wrap_init(&iframe->lbuf, NULL, 0);
+  nghttp2_buf_init(&iframe->lbuf);
 
   iframe->raw_lbuf = NULL;
 
   iframe->payloadleft = 0;
   iframe->padlen = 0;
+  iframe->field_blocklen = 0;
 }
 
 static void init_settings(nghttp2_settings_storage *settings) {
@@ -416,7 +425,8 @@ static void active_outbound_item_reset(nghttp2_active_outbound_item *aob,
 
 #define NGHTTP2_STREAM_MAX_CYCLE_GAP ((uint64_t)NGHTTP2_MAX_FRAME_SIZE_MAX)
 
-static int stream_less(const void *lhsx, const void *rhsx) {
+static int stream_less(const nghttp2_pq_entry *lhsx,
+                       const nghttp2_pq_entry *rhsx) {
   const nghttp2_stream *lhs, *rhs;
 
   lhs = nghttp2_struct_of(lhsx, nghttp2_stream, pq_entry);
@@ -472,6 +482,7 @@ static int session_new(nghttp2_session **session_ptr,
     NGHTTP2_DEFAULT_MAX_CONCURRENT_STREAMS;
   (*session_ptr)->pending_enable_push = 1;
   (*session_ptr)->pending_no_rfc7540_priorities = UINT8_MAX;
+  (*session_ptr)->pending_max_header_list_size = UINT32_MAX;
 
   nghttp2_ratelim_init(&(*session_ptr)->stream_reset_ratelim,
                        NGHTTP2_DEFAULT_STREAM_RESET_BURST,
@@ -498,6 +509,8 @@ static int session_new(nghttp2_session **session_ptr,
   (*session_ptr)->max_outbound_ack = NGHTTP2_DEFAULT_MAX_OBQ_FLOOD_ITEM;
   (*session_ptr)->max_settings = NGHTTP2_DEFAULT_MAX_SETTINGS;
   (*session_ptr)->max_continuations = NGHTTP2_DEFAULT_MAX_CONTINUATIONS;
+  (*session_ptr)->max_outbound_queue_size =
+    NGHTTP2_DEFAULT_MAX_OUTBOUND_QUEUE_SIZE;
 
   if (option) {
     if ((option->opt_set_mask & NGHTTP2_OPT_NO_AUTO_WINDOW_UPDATE) &&
@@ -578,6 +591,10 @@ static int session_new(nghttp2_session **session_ptr,
       nghttp2_ratelim_init(&(*session_ptr)->glitch_ratelim,
                            option->glitch_burst, option->glitch_rate);
     }
+
+    if (option->opt_set_mask & NGHTTP2_OPT_MAX_OUTBOUND_QUEUE_SIZE) {
+      (*session_ptr)->max_outbound_queue_size = option->max_outbound_queue_size;
+    }
   }
 
   rv = nghttp2_hd_deflate_init2(&(*session_ptr)->hd_deflater,
@@ -609,7 +626,7 @@ static int session_new(nghttp2_session **session_ptr,
   if (callbacks->rand_callback) {
     callbacks->rand_callback((uint8_t *)&map_seed, sizeof(map_seed));
   } else {
-    map_seed = 0;
+    map_seed = nghttp2_time_now();
   }
 
   nghttp2_map_init(&(*session_ptr)->streams, map_seed, mem);
@@ -838,6 +855,14 @@ static uint64_t pq_get_first_cycle(nghttp2_pq *pq) {
   return stream->cycle;
 }
 
+static void session_update_sched_max_cycle(nghttp2_session *session,
+                                           uint32_t urgency, uint64_t cycle) {
+  if (cycle - session->sched[urgency].max_cycle <=
+      NGHTTP2_STREAM_MAX_CYCLE_GAP) {
+    session->sched[urgency].max_cycle = cycle;
+  }
+}
+
 static int session_ob_data_push(nghttp2_session *session,
                                 nghttp2_stream *stream) {
   int rv;
@@ -854,10 +879,20 @@ static int session_ob_data_push(nghttp2_session *session,
 
   pq = &session->sched[urgency].ob_data;
 
+  if (nghttp2_pq_empty(pq)) {
+    session->sched[urgency].max_cycle = 0;
+  }
+
   stream->cycle = pq_get_first_cycle(pq);
   if (inc) {
-    stream->cycle += stream->last_writelen;
+    if (stream->last_writelen) {
+      stream->cycle += stream->last_writelen;
+    } else {
+      stream->cycle = session->sched[urgency].max_cycle;
+    }
   }
+
+  session_update_sched_max_cycle(session, urgency, stream->cycle);
 
   rv = nghttp2_pq_push(pq, &stream->pq_entry);
   if (rv != 0) {
@@ -938,16 +973,16 @@ static int session_resume_deferred_stream_item(nghttp2_session *session,
 static nghttp2_outbound_item *
 session_sched_get_next_outbound_item(nghttp2_session *session) {
   size_t i;
-  nghttp2_pq_entry *ent;
   nghttp2_stream *stream;
+  nghttp2_pq *pq;
 
   for (i = 0; i < NGHTTP2_EXTPRI_URGENCY_LEVELS; ++i) {
-    ent = nghttp2_pq_top(&session->sched[i].ob_data);
-    if (!ent) {
+    pq = &session->sched[i].ob_data;
+    if (nghttp2_pq_empty(pq)) {
       continue;
     }
 
-    stream = nghttp2_struct_of(ent, nghttp2_stream, pq_entry);
+    stream = nghttp2_struct_of(nghttp2_pq_top(pq), nghttp2_stream, pq_entry);
     return stream->item;
   }
 
@@ -972,9 +1007,6 @@ static void session_sched_reschedule_stream(nghttp2_session *session,
   uint32_t urgency = nghttp2_extpri_uint8_urgency(stream->extpri);
   int inc = nghttp2_extpri_uint8_inc(stream->extpri);
   uint64_t penalty = (uint64_t)stream->last_writelen;
-  int rv;
-
-  (void)rv;
 
   assert(urgency < NGHTTP2_EXTPRI_URGENCY_LEVELS);
 
@@ -984,13 +1016,11 @@ static void session_sched_reschedule_stream(nghttp2_session *session,
     return;
   }
 
-  nghttp2_pq_remove(pq, &stream->pq_entry);
-
   stream->cycle += penalty;
 
-  rv = nghttp2_pq_push(pq, &stream->pq_entry);
+  session_update_sched_max_cycle(session, urgency, stream->cycle);
 
-  assert(0 == rv);
+  nghttp2_pq_sift_down(pq, &stream->pq_entry);
 }
 
 static int session_update_stream_priority(nghttp2_session *session,
@@ -1065,6 +1095,11 @@ int nghttp2_session_add_item(nghttp2_session *session,
     return 0;
   case NGHTTP2_RST_STREAM:
     if (stream) {
+      if (stream->state != NGHTTP2_STREAM_CLOSING &&
+          !(stream->flags & NGHTTP2_STREAM_FLAG_PUSH) &&
+          !nghttp2_session_is_my_stream_id(session, stream->stream_id)) {
+        ++session->num_incoming_closing_streams;
+      }
       stream->state = NGHTTP2_STREAM_CLOSING;
     }
     nghttp2_outbound_queue_push(&session->ob_reg, item);
@@ -1148,12 +1183,14 @@ int nghttp2_session_add_rst_stream_continue(nghttp2_session *session,
       nghttp2_outbound_queue_top(&session->ob_syn)) {
     nghttp2_headers_aux_data *aux_data;
     nghttp2_frame *headers_frame;
+    nghttp2_outbound_item *prev;
 
     headers_frame = &nghttp2_outbound_queue_top(&session->ob_syn)->frame;
     assert(headers_frame->hd.type == NGHTTP2_HEADERS);
 
     if (headers_frame->hd.stream_id <= stream_id) {
-      for (item = session->ob_syn.head; item; item = item->qnext) {
+      for (prev = NULL, item = session->ob_syn.head; item;
+           prev = item, item = item->qnext) {
         aux_data = &item->aux_data.headers;
 
         if (item->frame.hd.stream_id < stream_id) {
@@ -1162,12 +1199,21 @@ int nghttp2_session_add_rst_stream_continue(nghttp2_session *session,
 
         /* stream_id in ob_syn queue must be strictly increasing.  If
            we found larger ID, then we can break here. */
-        if (item->frame.hd.stream_id > stream_id || aux_data->canceled) {
+        if (item->frame.hd.stream_id > stream_id) {
           break;
         }
 
         aux_data->error_code = error_code;
         aux_data->canceled = 1;
+
+        /* ob_syn is not processed while the number of outgoing
+           streams reaches SETTINGS_MAX_CONCURRENT_STREAMS, but the
+           canceled HEADERS does not consume a stream.  Move it to
+           ob_reg so that it is disposed of (and on_stream_close
+           callback is called) on the next send without waiting for a
+           stream slot. */
+        nghttp2_outbound_queue_remove(&session->ob_syn, prev, item);
+        nghttp2_outbound_queue_push(&session->ob_reg, item);
 
         return 0;
       }
@@ -1209,52 +1255,40 @@ nghttp2_stream *nghttp2_session_open_stream(nghttp2_session *session,
                                             void *stream_user_data) {
   int rv;
   nghttp2_stream *stream;
-  int stream_alloc = 0;
   nghttp2_mem *mem;
 
   mem = &session->mem;
-  stream = nghttp2_session_get_stream_raw(session, stream_id);
 
   if (session->opt_flags &
       NGHTTP2_OPTMASK_NO_RFC9113_LEADING_AND_TRAILING_WS_VALIDATION) {
     flags |= NGHTTP2_STREAM_FLAG_NO_RFC9113_LEADING_AND_TRAILING_WS_VALIDATION;
   }
 
-  if (stream) {
-    assert(stream->state == NGHTTP2_STREAM_IDLE);
-    assert(initial_state != NGHTTP2_STREAM_IDLE);
-
-    --session->num_idle_streams;
-  } else {
-    stream = nghttp2_mem_malloc(mem, sizeof(nghttp2_stream));
-    if (stream == NULL) {
-      return NULL;
-    }
-
-    stream_alloc = 1;
+  stream = nghttp2_mem_malloc(mem, sizeof(nghttp2_stream));
+  if (stream == NULL) {
+    return NULL;
   }
 
   if (initial_state == NGHTTP2_STREAM_RESERVED) {
     flags |= NGHTTP2_STREAM_FLAG_PUSH;
   }
 
-  if (stream_alloc) {
-    nghttp2_stream_init(stream, stream_id, flags, initial_state,
-                        (int32_t)session->remote_settings.initial_window_size,
-                        (int32_t)session->local_settings.initial_window_size,
-                        stream_user_data);
-    stream->seq = session->stream_seq++;
+  nghttp2_stream_init(stream, stream_id, flags, initial_state,
+                      (int32_t)session->remote_settings.initial_window_size,
+                      (int32_t)session->local_settings.initial_window_size,
+                      stream_user_data);
+  stream->seq = session->stream_seq++;
 
-    rv = nghttp2_map_insert(&session->streams, stream_id, stream);
-    if (rv != 0) {
-      nghttp2_stream_free(stream);
-      nghttp2_mem_free(mem, stream);
-      return NULL;
-    }
-  } else {
-    stream->flags = flags;
-    stream->state = initial_state;
-    stream->stream_user_data = stream_user_data;
+  if (!session->server) {
+    stream->extpri |= NGHTTP2_EXTPRI_INC_MASK;
+  }
+
+  rv = nghttp2_map_insert(&session->streams, (nghttp2_map_key_type)stream_id,
+                          stream);
+  if (rv != 0) {
+    nghttp2_stream_free(stream);
+    nghttp2_mem_free(mem, stream);
+    return NULL;
   }
 
   switch (initial_state) {
@@ -1269,9 +1303,6 @@ nghttp2_stream *nghttp2_session_open_stream(nghttp2_session *session,
     }
     /* Reserved stream does not count in the concurrent streams
        limit. That is one of the DOS vector. */
-    break;
-  case NGHTTP2_STREAM_IDLE:
-    ++session->num_idle_streams;
     break;
   default:
     if (nghttp2_session_is_my_stream_id(session, stream_id)) {
@@ -1343,6 +1374,9 @@ int nghttp2_session_close_stream(nghttp2_session *session, int32_t stream_id,
       --session->num_outgoing_streams;
     } else {
       --session->num_incoming_streams;
+      if (stream->state == NGHTTP2_STREAM_CLOSING) {
+        --session->num_incoming_closing_streams;
+      }
     }
   }
 
@@ -1366,7 +1400,8 @@ void nghttp2_session_destroy_stream(nghttp2_session *session,
     session_ob_data_remove(session, stream);
   }
 
-  nghttp2_map_remove(&session->streams, stream->stream_id);
+  nghttp2_map_remove(&session->streams,
+                     (nghttp2_map_key_type)stream->stream_id);
   nghttp2_stream_free(stream);
   nghttp2_mem_free(mem, stream);
 }
@@ -1407,6 +1442,7 @@ static int session_allow_incoming_new_stream(nghttp2_session *session) {
  */
 static int session_is_closing(nghttp2_session *session) {
   return (session->goaway_flags & NGHTTP2_GOAWAY_TERM_ON_SEND) != 0 ||
+         session->iframe.state == NGHTTP2_IB_IGN_ALL ||
          (nghttp2_session_want_read(session) == 0 &&
           nghttp2_session_want_write(session) == 0);
 }
@@ -2229,7 +2265,6 @@ static int session_prep_frame(nghttp2_session *session,
     if (rv != 0) {
       return rv;
     }
-    session->local_last_stream_id = frame->goaway.last_stream_id;
 
     return 0;
   case NGHTTP2_WINDOW_UPDATE:
@@ -2404,8 +2439,7 @@ static int find_stream_on_goaway_func(void *entry, void *ptr) {
     return 0;
   }
 
-  if (stream->state != NGHTTP2_STREAM_IDLE &&
-      (stream->flags & NGHTTP2_STREAM_FLAG_CLOSED) == 0 &&
+  if ((stream->flags & NGHTTP2_STREAM_FLAG_CLOSED) == 0 &&
       stream->stream_id > arg->last_stream_id) {
     /* We are collecting streams to close because we cannot call
        nghttp2_session_close_stream() inside nghttp2_map_each().
@@ -2466,10 +2500,6 @@ static void session_reschedule_stream(nghttp2_session *session,
                                       nghttp2_stream *stream) {
   stream->last_writelen = stream->item->frame.hd.length;
 
-  if (!session->server) {
-    return;
-  }
-
   session_sched_reschedule_stream(session, stream);
 }
 
@@ -2510,13 +2540,6 @@ static int session_after_frame_sent1(nghttp2_session *session) {
     aux_data = &item->aux_data.data;
 
     stream = nghttp2_session_get_stream(session, frame->hd.stream_id);
-    /* We update flow control window after a frame was completely
-       sent. This is possible because we choose payload length not to
-       exceed the window */
-    session->remote_window_size -= (int32_t)frame->hd.length;
-    if (stream) {
-      stream->remote_window_size -= (int32_t)frame->hd.length;
-    }
 
     if (stream && aux_data->eof) {
       session_detach_stream_item(session, stream);
@@ -2539,9 +2562,14 @@ static int session_after_frame_sent1(nghttp2_session *session) {
 
         nghttp2_stream_shutdown(stream, NGHTTP2_SHUT_WR);
 
-        rv = nghttp2_session_close_stream_if_shut_rdwr(session, stream);
-        if (nghttp2_is_fatal(rv)) {
-          return rv;
+        /* If RST_STREAM has been queued while this frame was being
+           sent, let its transmission close the stream so that its
+           error code is reported to the application. */
+        if (stream->state != NGHTTP2_STREAM_CLOSING) {
+          rv = nghttp2_session_close_stream_if_shut_rdwr(session, stream);
+          if (nghttp2_is_fatal(rv)) {
+            return rv;
+          }
         }
         /* stream may be NULL if it was closed */
         if (stream_closed) {
@@ -2585,7 +2613,9 @@ static int session_after_frame_sent1(nghttp2_session *session) {
 
     switch (frame->headers.cat) {
     case NGHTTP2_HCAT_REQUEST: {
-      stream->state = NGHTTP2_STREAM_OPENING;
+      if (stream->state != NGHTTP2_STREAM_CLOSING) {
+        stream->state = NGHTTP2_STREAM_OPENING;
+      }
       if (frame->hd.flags & NGHTTP2_FLAG_END_STREAM) {
         nghttp2_stream_shutdown(stream, NGHTTP2_SHUT_WR);
       }
@@ -2614,15 +2644,24 @@ static int session_after_frame_sent1(nghttp2_session *session) {
       ++session->num_outgoing_streams;
     /* Fall through */
     case NGHTTP2_HCAT_RESPONSE:
-      stream->state = NGHTTP2_STREAM_OPENED;
+      /* RST_STREAM may have been queued while this frame was being
+         sent; don't revive the stream in that case. */
+      if (stream->state != NGHTTP2_STREAM_CLOSING) {
+        stream->state = NGHTTP2_STREAM_OPENED;
+      }
     /* Fall through */
     case NGHTTP2_HCAT_HEADERS:
       if (frame->hd.flags & NGHTTP2_FLAG_END_STREAM) {
         nghttp2_stream_shutdown(stream, NGHTTP2_SHUT_WR);
       }
-      rv = nghttp2_session_close_stream_if_shut_rdwr(session, stream);
-      if (nghttp2_is_fatal(rv)) {
-        return rv;
+      /* If RST_STREAM has been queued while this frame was being
+         sent, let its transmission close the stream so that its error
+         code is reported to the application. */
+      if (stream->state != NGHTTP2_STREAM_CLOSING) {
+        rv = nghttp2_session_close_stream_if_shut_rdwr(session, stream);
+        if (nghttp2_is_fatal(rv)) {
+          return rv;
+        }
       }
       /* We assume aux_data is a pointer to nghttp2_headers_aux_data */
       aux_data = &item->aux_data.headers;
@@ -2823,6 +2862,20 @@ static int session_call_send_data(nghttp2_session *session,
   }
 }
 
+static void session_update_remote_window(nghttp2_session *session,
+                                         int32_t stream_id, size_t datalen) {
+  nghttp2_stream *stream;
+
+  session->remote_window_size -= (int32_t)datalen;
+
+  stream = nghttp2_session_get_stream(session, stream_id);
+  if (!stream) {
+    return;
+  }
+
+  stream->remote_window_size -= (int32_t)datalen;
+}
+
 static nghttp2_ssize nghttp2_session_mem_send_internal(nghttp2_session *session,
                                                        const uint8_t **data_ptr,
                                                        int fast_cb) {
@@ -2956,6 +3009,24 @@ static nghttp2_ssize nghttp2_session_mem_send_internal(nghttp2_session *session,
             }
           }
 
+          /* The header block of canceled HEADERS or PUSH_PROMISE has
+             already been compressed, and the entries it added to the
+             dynamic table of the encoder (and the table size update
+             it may have carried) never reach the remote decoder.  We
+             cannot undo them, so evict all entries and make the next
+             header block signal table size 0 followed by the current
+             size so that the remote decoder empties its dynamic table
+             as well. */
+          switch (item->frame.hd.type) {
+          case NGHTTP2_HEADERS:
+          case NGHTTP2_PUSH_PROMISE:
+            nghttp2_hd_deflate_change_table_size(&session->hd_deflater, 0);
+            nghttp2_hd_deflate_change_table_size(
+              &session->hd_deflater,
+              session->remote_settings.header_table_size);
+            break;
+          }
+
           /* We have to close stream opened by canceled request
              HEADERS or PUSH_PROMISE. */
           switch (item->frame.hd.type) {
@@ -3081,6 +3152,9 @@ static nghttp2_ssize nghttp2_session_mem_send_internal(nghttp2_session *session,
         return 0;
       }
 
+      session_update_remote_window(session, frame->hd.stream_id,
+                                   frame->hd.length);
+
       pause = (rv == NGHTTP2_ERR_PAUSE);
 
       rv = session_after_frame_sent1(session);
@@ -3130,6 +3204,7 @@ nghttp2_ssize nghttp2_session_mem_send2(nghttp2_session *session,
                                         const uint8_t **data_ptr) {
   int rv;
   nghttp2_ssize len;
+  const nghttp2_frame *frame;
 
   *data_ptr = NULL;
 
@@ -3139,6 +3214,14 @@ nghttp2_ssize nghttp2_session_mem_send2(nghttp2_session *session,
   }
 
   if (session->aob.item) {
+    frame = &session->aob.item->frame;
+
+    if (frame->hd.type == NGHTTP2_DATA &&
+        (size_t)len == NGHTTP2_FRAME_HDLEN + frame->hd.length) {
+      session_update_remote_window(session, frame->hd.stream_id,
+                                   frame->hd.length);
+    }
+
     /* We have to call session_after_frame_sent1 here to handle stream
        closure upon transmission of frames.  Otherwise, END_STREAM may
        be reached to client before we call nghttp2_session_mem_send
@@ -3158,6 +3241,7 @@ int nghttp2_session_send(nghttp2_session *session) {
   nghttp2_ssize datalen;
   nghttp2_ssize sentlen;
   nghttp2_bufs *framebufs;
+  const nghttp2_frame *frame;
 
   framebufs = &session->aob.framebufs;
 
@@ -3182,6 +3266,17 @@ int nghttp2_session_send(nghttp2_session *session) {
       }
       return NGHTTP2_ERR_CALLBACK_FAILURE;
     }
+
+    if (sentlen > 0 && session->aob.item) {
+      frame = &session->aob.item->frame;
+
+      if (frame->hd.type == NGHTTP2_DATA &&
+          (size_t)datalen == NGHTTP2_FRAME_HDLEN + frame->hd.length) {
+        session_update_remote_window(session, frame->hd.stream_id,
+                                     frame->hd.length);
+      }
+    }
+
     /* Rewind the offset to the amount of unsent bytes */
     framebufs->cur->buf.pos -= datalen - sentlen;
   }
@@ -3526,14 +3621,24 @@ static int inflate_header_block(nghttp2_session *session, nghttp2_frame *frame,
   nghttp2_hd_nv nv;
   nghttp2_stream *stream;
   nghttp2_stream *subject_stream;
+  size_t fieldlen;
   int trailer = 0;
 
   *readlen_ptr = 0;
   stream = nghttp2_session_get_stream(session, frame->hd.stream_id);
 
   if (frame->hd.type == NGHTTP2_PUSH_PROMISE) {
-    subject_stream = nghttp2_session_get_stream(
-      session, frame->push_promise.promised_stream_id);
+    /* The associated stream might have been closed or be closing
+       while the header block is being received (e.g., RST_STREAM was
+       submitted by the application).  In that case, don't call the
+       callbacks with the frame on the closed stream, just as we don't
+       for HEADERS. */
+    if (!stream || stream->state == NGHTTP2_STREAM_CLOSING) {
+      subject_stream = NULL;
+    } else {
+      subject_stream = nghttp2_session_get_stream(
+        session, frame->push_promise.promised_stream_id);
+    }
   } else {
     subject_stream = stream;
     trailer = session_trailer_headers(session, stream, frame);
@@ -3575,6 +3680,34 @@ static int inflate_header_block(nghttp2_session *session, nghttp2_frame *frame,
 
     DEBUGF("recv: proclen=%td\n", proclen);
 
+    if (call_header_cb && subject_stream &&
+        (inflate_flags & NGHTTP2_HD_INFLATE_EMIT)) {
+      fieldlen = nv.name->len + nv.value->len + 32;
+
+      if (fieldlen > session->pending_max_header_list_size ||
+          iframe->field_blocklen >
+            session->pending_max_header_list_size - fieldlen) {
+        rv = session_handle_invalid_stream2(session, subject_stream->stream_id,
+                                            frame, NGHTTP2_ERR_PROTO);
+        if (nghttp2_is_fatal(rv)) {
+          return rv;
+        }
+
+        rv = session_update_glitch_ratelim(session);
+        if (rv != 0) {
+          return rv;
+        }
+
+        if (iframe->state == NGHTTP2_IB_IGN_ALL) {
+          return 0;
+        }
+
+        return NGHTTP2_ERR_TEMPORAL_CALLBACK_FAILURE;
+      }
+
+      iframe->field_blocklen += fieldlen;
+    }
+
     if (call_header_cb && (inflate_flags & NGHTTP2_HD_INFLATE_EMIT)) {
       rv = 0;
       if (subject_stream) {
@@ -3610,6 +3743,15 @@ static int inflate_header_block(nghttp2_session *session, nghttp2_frame *frame,
                 return rv;
               }
 
+              rv = session_update_glitch_ratelim(session);
+              if (rv != 0) {
+                return rv;
+              }
+
+              if (iframe->state == NGHTTP2_IB_IGN_ALL) {
+                return 0;
+              }
+
               return NGHTTP2_ERR_TEMPORAL_CALLBACK_FAILURE;
             } else {
               if (rv2 != 0) {
@@ -3630,6 +3772,15 @@ static int inflate_header_block(nghttp2_session *session, nghttp2_frame *frame,
 
               if (nghttp2_is_fatal(rv2)) {
                 return rv2;
+              }
+
+              rv2 = session_update_glitch_ratelim(session);
+              if (rv2 != 0) {
+                return rv2;
+              }
+
+              if (iframe->state == NGHTTP2_IB_IGN_ALL) {
+                return 0;
               }
             }
           }
@@ -3671,12 +3822,30 @@ static int inflate_header_block(nghttp2_session *session, nghttp2_frame *frame,
         }
         if (rv == 0) {
           rv = session_call_on_header(session, frame, &nv);
-          /* This handles NGHTTP2_ERR_PAUSE and
-             NGHTTP2_ERR_TEMPORAL_CALLBACK_FAILURE as well */
+          if (rv == NGHTTP2_ERR_TEMPORAL_CALLBACK_FAILURE) {
+            rv = session_update_glitch_ratelim(session);
+            if (rv != 0) {
+              return rv;
+            }
+
+            if (iframe->state == NGHTTP2_IB_IGN_ALL) {
+              return 0;
+            }
+
+            return NGHTTP2_ERR_TEMPORAL_CALLBACK_FAILURE;
+          }
+          /* This handles NGHTTP2_ERR_PAUSE as well */
           if (rv != 0) {
             return rv;
           }
         }
+      }
+
+      /* The application may have called
+         nghttp2_session_terminate_session() from the callbacks above.
+         Do not process the rest of the header block. */
+      if (iframe->state == NGHTTP2_IB_IGN_ALL) {
+        return 0;
       }
     }
     if (inflate_flags & NGHTTP2_HD_INFLATE_FINAL) {
@@ -3737,23 +3906,42 @@ static int session_after_header_block_received(nghttp2_session *session) {
   nghttp2_frame *frame = &session->iframe.frame;
   nghttp2_inbound_frame *iframe = &session->iframe;
   nghttp2_stream *stream;
+  nghttp2_stream *subject_stream = NULL;
 
   /* We don't call on_frame_recv_callback if stream has been closed
      already or being closed. */
   stream = nghttp2_session_get_stream(session, frame->hd.stream_id);
   if (!stream || stream->state == NGHTTP2_STREAM_CLOSING) {
+    if (frame->hd.type == NGHTTP2_PUSH_PROMISE) {
+      /* The associated stream went away while the header block was
+         being received.  The application never sees this
+         PUSH_PROMISE, so cancel the promised stream like
+         nghttp2_session_on_push_promise_received does. */
+      rv = session_handle_invalid_stream2(
+        session, frame->push_promise.promised_stream_id, NULL,
+        NGHTTP2_ERR_PUSH_CANCEL);
+      if (rv != 0) {
+        return rv;
+      }
+    }
     return 0;
+  }
+
+  /* For PUSH_PROMISE, the header block belongs to the promised
+     stream, which may have been closed (e.g., by RST_STREAM submitted
+     from on_begin_headers_callback) while the header block was still
+     being received.  Apply the same rule to it. */
+  if (frame->hd.type == NGHTTP2_PUSH_PROMISE) {
+    subject_stream = nghttp2_session_get_stream(
+      session, frame->push_promise.promised_stream_id);
+    if (!subject_stream || subject_stream->state == NGHTTP2_STREAM_CLOSING) {
+      return 0;
+    }
   }
 
   if (session_enforce_http_messaging(session)) {
     if (frame->hd.type == NGHTTP2_PUSH_PROMISE) {
-      nghttp2_stream *subject_stream;
-
-      subject_stream = nghttp2_session_get_stream(
-        session, frame->push_promise.promised_stream_id);
-      if (subject_stream) {
-        rv = nghttp2_http_on_request_headers(subject_stream, frame);
-      }
+      rv = nghttp2_http_on_request_headers(subject_stream, frame);
     } else {
       assert(frame->hd.type == NGHTTP2_HEADERS);
       switch (frame->headers.cat) {
@@ -3905,6 +4093,18 @@ int nghttp2_session_on_request_headers_received(nghttp2_session *session,
   }
 
   if (session_is_incoming_concurrent_streams_pending_max(session)) {
+    /* RST_STREAM is queued for each refused stream.  Count it as a
+       glitch so that remote endpoint cannot grow the outbound queue
+       without bound. */
+    rv = session_update_glitch_ratelim(session);
+    if (rv != 0) {
+      return rv;
+    }
+
+    if (session->iframe.state == NGHTTP2_IB_IGN_ALL) {
+      return 0;
+    }
+
     return session_inflate_handle_invalid_stream(session, frame,
                                                  NGHTTP2_ERR_REFUSED_STREAM);
   }
@@ -4022,6 +4222,22 @@ int nghttp2_session_on_headers_received(nghttp2_session *session,
     return session_inflate_handle_invalid_connection(
       session, frame, NGHTTP2_ERR_STREAM_CLOSED, "HEADERS: stream closed");
   }
+
+  if ((stream->http_flags & NGHTTP2_HTTP_FLAG_METH_CONNECT) &&
+      (session->server || stream->status_code / 100 == 2)) {
+    rv = session_update_glitch_ratelim(session);
+    if (rv != 0) {
+      return rv;
+    }
+
+    if (session->iframe.state == NGHTTP2_IB_IGN_ALL) {
+      return 0;
+    }
+
+    return session_inflate_handle_invalid_stream(session, frame,
+                                                 NGHTTP2_ERR_PROTO);
+  }
+
   if (nghttp2_session_is_my_stream_id(session, frame->hd.stream_id)) {
     if (stream->state == NGHTTP2_STREAM_OPENED) {
       rv = session_call_on_begin_headers(session, frame);
@@ -4077,7 +4293,8 @@ static int session_process_headers_frame(nghttp2_session *session) {
 }
 
 static int session_update_stream_reset_ratelim(nghttp2_session *session) {
-  if (!session->server || (session->goaway_flags & NGHTTP2_GOAWAY_SUBMITTED)) {
+  if (!session->server ||
+      (session->goaway_flags & NGHTTP2_GOAWAY_TERM_ON_SEND)) {
     return 0;
   }
 
@@ -4088,9 +4305,7 @@ static int session_update_stream_reset_ratelim(nghttp2_session *session) {
     return 0;
   }
 
-  return nghttp2_session_add_goaway(session, session->last_recv_stream_id,
-                                    NGHTTP2_INTERNAL_ERROR, NULL, 0,
-                                    NGHTTP2_GOAWAY_AUX_NONE);
+  return nghttp2_session_terminate_session(session, NGHTTP2_INTERNAL_ERROR);
 }
 
 int nghttp2_session_on_rst_stream_received(nghttp2_session *session,
@@ -4108,10 +4323,14 @@ int nghttp2_session_on_rst_stream_received(nghttp2_session *session,
   }
 
   stream = nghttp2_session_get_stream(session, frame->hd.stream_id);
-  if (stream) {
-    /* We may use stream->shut_flags for strict error checking. */
-    nghttp2_stream_shutdown(stream, NGHTTP2_SHUT_RD);
+  if (!stream) {
+    /* We don't call on_frame_recv_callback if stream has been closed
+       already. */
+    return session_update_stream_reset_ratelim(session);
   }
+
+  /* We may use stream->shut_flags for strict error checking. */
+  nghttp2_stream_shutdown(stream, NGHTTP2_SHUT_RD);
 
   rv = session_call_on_frame_received(session, frame);
   if (rv != 0) {
@@ -4196,6 +4415,11 @@ static int update_local_initial_window_size_func(void *entry, void *ptr) {
   rv = nghttp2_stream_update_local_initial_window_size(
     stream, arg->new_window_size, arg->old_window_size);
   if (rv != 0) {
+    return NGHTTP2_ERR_FLOW_CONTROL;
+  }
+
+  if ((int64_t)stream->local_window_size - (int64_t)stream->recv_window_size >
+      NGHTTP2_MAX_WINDOW_SIZE) {
     return NGHTTP2_ERR_FLOW_CONTROL;
   }
 
@@ -4633,6 +4857,13 @@ int nghttp2_session_on_push_promise_received(nghttp2_session *session,
       session, frame, NGHTTP2_ERR_STREAM_CLOSED, "PUSH_PROMISE: stream closed");
   }
 
+  if ((stream->http_flags & NGHTTP2_HTTP_FLAG_METH_CONNECT) &&
+      stream->status_code / 100 == 2) {
+    return session_inflate_handle_invalid_connection(
+      session, frame, NGHTTP2_ERR_PROTO,
+      "PUSH_PROMISE: not allowed in CONNECT stream");
+  }
+
   promised_stream = nghttp2_session_open_stream(
     session, frame->push_promise.promised_stream_id, NGHTTP2_STREAM_FLAG_NONE,
     NGHTTP2_STREAM_RESERVED, NULL);
@@ -4725,10 +4956,10 @@ static int session_process_goaway_frame(nghttp2_session *session) {
   nghttp2_frame *frame = &iframe->frame;
 
   nghttp2_frame_unpack_goaway_payload(&frame->goaway, iframe->sbuf.pos,
-                                      iframe->lbuf.pos,
+                                      iframe->raw_lbuf,
                                       nghttp2_buf_len(&iframe->lbuf));
 
-  nghttp2_buf_wrap_init(&iframe->lbuf, NULL, 0);
+  nghttp2_buf_init(&iframe->lbuf);
 
   return nghttp2_session_on_goaway_received(session, frame);
 }
@@ -4815,6 +5046,24 @@ static int session_process_window_update_frame(nghttp2_session *session) {
   return nghttp2_session_on_window_update_received(session, frame);
 }
 
+static int session_handle_invalid_altsvc(nghttp2_session *session,
+                                         nghttp2_frame *frame) {
+  int rv;
+
+  /* Receiving too frequent invalid frames is suspicious. */
+  rv = session_update_glitch_ratelim(session);
+  if (rv != 0) {
+    return rv;
+  }
+
+  if (session->iframe.state == NGHTTP2_IB_IGN_ALL) {
+    return 0;
+  }
+
+  return session_call_on_invalid_frame_recv_callback(session, frame,
+                                                     NGHTTP2_ERR_PROTO);
+}
+
 int nghttp2_session_on_altsvc_received(nghttp2_session *session,
                                        nghttp2_frame *frame) {
   nghttp2_ext_altsvc *altsvc;
@@ -4826,13 +5075,17 @@ int nghttp2_session_on_altsvc_received(nghttp2_session *session,
 
   if (frame->hd.stream_id == 0) {
     if (altsvc->origin_len == 0) {
-      return session_call_on_invalid_frame_recv_callback(session, frame,
-                                                         NGHTTP2_ERR_PROTO);
+      return session_handle_invalid_altsvc(session, frame);
     }
   } else {
     if (altsvc->origin_len > 0) {
-      return session_call_on_invalid_frame_recv_callback(session, frame,
-                                                         NGHTTP2_ERR_PROTO);
+      return session_handle_invalid_altsvc(session, frame);
+    }
+
+    if (session_detect_idle_stream(session, frame->hd.stream_id)) {
+      /* Receiving too frequent ALTSVC to idle stream is
+         suspicious. */
+      return session_update_glitch_ratelim(session);
     }
 
     stream = nghttp2_session_get_stream(session, frame->hd.stream_id);
@@ -4846,8 +5099,7 @@ int nghttp2_session_on_altsvc_received(nghttp2_session *session,
   }
 
   if (altsvc->field_value_len == 0) {
-    return session_call_on_invalid_frame_recv_callback(session, frame,
-                                                       NGHTTP2_ERR_PROTO);
+    return session_handle_invalid_altsvc(session, frame);
   }
 
   return session_call_on_frame_received(session, frame);
@@ -4886,26 +5138,9 @@ int nghttp2_session_on_priority_update_received(nghttp2_session *session,
   }
 
   stream = nghttp2_session_get_stream_raw(session, priority_update->stream_id);
-  if (stream) {
-    /* Stream already exists. */
-    if (stream->flags & NGHTTP2_STREAM_FLAG_IGNORE_CLIENT_PRIORITIES) {
-      return session_call_on_frame_received(session, frame);
-    }
-  } else if (session_detect_idle_stream(session, priority_update->stream_id)) {
-    if (session->num_idle_streams + session->num_incoming_streams >=
-        session->local_settings.max_concurrent_streams) {
-      return session_handle_invalid_connection(
-        session, frame, NGHTTP2_ERR_PROTO,
-        "PRIORITY_UPDATE: max concurrent streams exceeded");
-    }
-
-    stream =
-      nghttp2_session_open_stream(session, priority_update->stream_id,
-                                  NGHTTP2_FLAG_NONE, NGHTTP2_STREAM_IDLE, NULL);
-    if (!stream) {
-      return NGHTTP2_ERR_NOMEM;
-    }
-  } else {
+  if (!stream ||
+      (stream->flags & NGHTTP2_STREAM_FLAG_IGNORE_CLIENT_PRIORITIES)) {
+    /* PRIORITY_UPDATE against idle stream is ignored */
     return session_call_on_frame_received(session, frame);
   }
 
@@ -4940,7 +5175,7 @@ static int session_process_altsvc_frame(nghttp2_session *session) {
 
   /* nghttp2_frame_unpack_altsvc_payload steals buffer from
      iframe->lbuf */
-  nghttp2_buf_wrap_init(&iframe->lbuf, NULL, 0);
+  nghttp2_buf_init(&iframe->lbuf);
 
   return nghttp2_session_on_altsvc_received(session, frame);
 }
@@ -4957,8 +5192,9 @@ static int session_process_origin_frame(nghttp2_session *session) {
     if (nghttp2_is_fatal(rv)) {
       return rv;
     }
-    /* Ignore ORIGIN frame which cannot be parsed. */
-    return 0;
+    /* Ignore ORIGIN frame which cannot be parsed.  Receiving too
+       frequent invalid frames is suspicious. */
+    return session_update_glitch_ratelim(session);
   }
 
   return nghttp2_session_on_origin_received(session, frame);
@@ -5073,7 +5309,18 @@ static int session_process_data_frame(nghttp2_session *session) {
  */
 static int adjust_recv_window_size(int32_t *recv_window_size_ptr, size_t delta,
                                    int32_t local_window_size) {
-  if (*recv_window_size_ptr > local_window_size - (int32_t)delta ||
+  if (delta == 0) {
+    /* No DATA received; caller just wants to re-evaluate whether
+       WINDOW_UPDATE should be sent.  recv_window_size may
+       legitimately exceed local_window_size here if local endpoint
+       reduced SETTINGS_INITIAL_WINDOW_SIZE while WINDOW_UPDATE was
+       queued. */
+    return 0;
+  }
+  /* local_window_size could be negative if local endpoint reduced
+     SETTINGS_INITIAL_WINDOW_SIZE, so do the arithmetic in 64 bits to
+     avoid signed integer overflow. */
+  if ((int64_t)*recv_window_size_ptr + (int64_t)delta > local_window_size ||
       *recv_window_size_ptr > NGHTTP2_MAX_WINDOW_SIZE - (int32_t)delta) {
     return -1;
   }
@@ -5141,13 +5388,15 @@ int nghttp2_session_update_recv_connection_window_size(nghttp2_session *session,
 static int session_update_consumed_size(nghttp2_session *session,
                                         int32_t *consumed_size_ptr,
                                         int32_t *recv_window_size_ptr,
+                                        int32_t recv_reduction,
                                         uint8_t window_update_queued,
                                         int32_t stream_id, size_t delta_size,
                                         int32_t local_window_size) {
   int32_t recv_size;
   int rv;
 
-  if ((size_t)*consumed_size_ptr > NGHTTP2_MAX_WINDOW_SIZE - delta_size) {
+  if (delta_size > NGHTTP2_MAX_WINDOW_SIZE ||
+      (size_t)*consumed_size_ptr > NGHTTP2_MAX_WINDOW_SIZE - delta_size) {
     return nghttp2_session_terminate_session(session,
                                              NGHTTP2_FLOW_CONTROL_ERROR);
   }
@@ -5157,8 +5406,13 @@ static int session_update_consumed_size(nghttp2_session *session,
   if (window_update_queued == 0) {
     /* recv_window_size may be smaller than consumed_size, because it
        may be decreased by negative value with
-       nghttp2_submit_window_update(). */
-    recv_size = nghttp2_min_int32(*consumed_size_ptr, *recv_window_size_ptr);
+       nghttp2_submit_window_update() or
+       nghttp2_session_set_local_window_size().  That decrease is
+       recorded in recv_reduction, and the first recv_reduction bytes
+       consumed by the application pay for it; they must not be
+       returned to the remote peer with WINDOW_UPDATE. */
+    recv_size = nghttp2_min_int32(*consumed_size_ptr - recv_reduction,
+                                  *recv_window_size_ptr);
 
     if (nghttp2_should_send_window_update(local_window_size, recv_size)) {
       rv = nghttp2_session_add_window_update(session, NGHTTP2_FLAG_NONE,
@@ -5181,15 +5435,16 @@ static int session_update_stream_consumed_size(nghttp2_session *session,
                                                size_t delta_size) {
   return session_update_consumed_size(
     session, &stream->consumed_size, &stream->recv_window_size,
-    stream->window_update_queued, stream->stream_id, delta_size,
-    stream->local_window_size);
+    stream->recv_reduction, stream->window_update_queued, stream->stream_id,
+    delta_size, stream->local_window_size);
 }
 
 static int session_update_connection_consumed_size(nghttp2_session *session,
                                                    size_t delta_size) {
   return session_update_consumed_size(
     session, &session->consumed_size, &session->recv_window_size,
-    session->window_update_queued, 0, delta_size, session->local_window_size);
+    session->recv_reduction, session->window_update_queued, 0, delta_size,
+    session->local_window_size);
 }
 
 /*
@@ -5416,6 +5671,42 @@ inbound_frame_effective_readlen(nghttp2_inbound_frame *iframe,
   return (nghttp2_ssize)(readlen);
 }
 
+static int session_update_recv_window_on_data_hd(nghttp2_session *session) {
+  const nghttp2_inbound_frame *iframe = &session->iframe;
+  int32_t stream_id = iframe->frame.hd.stream_id;
+  size_t datalen = iframe->frame.hd.length;
+  nghttp2_stream *stream;
+  int rv;
+
+  if (datalen == 0) {
+    return 0;
+  }
+
+  rv = nghttp2_session_update_recv_connection_window_size(session, datalen);
+  if (nghttp2_is_fatal(rv)) {
+    return rv;
+  }
+
+  if (iframe->state == NGHTTP2_IB_IGN_ALL) {
+    return 0;
+  }
+
+  stream = nghttp2_session_get_stream(session, stream_id);
+  if (!stream) {
+    return 0;
+  }
+
+  rv = nghttp2_session_update_recv_stream_window_size(
+    session, stream, datalen,
+    !(iframe->frame.hd.flags & NGHTTP2_FLAG_END_STREAM) &&
+      stream->state != NGHTTP2_STREAM_CLOSING);
+  if (nghttp2_is_fatal(rv)) {
+    return rv;
+  }
+
+  return 0;
+}
+
 static const uint8_t static_in[] = {0};
 
 ssize_t nghttp2_session_mem_recv(nghttp2_session *session, const uint8_t *in,
@@ -5423,8 +5714,8 @@ ssize_t nghttp2_session_mem_recv(nghttp2_session *session, const uint8_t *in,
   return (ssize_t)nghttp2_session_mem_recv2(session, in, inlen);
 }
 
-nghttp2_ssize nghttp2_session_mem_recv2(nghttp2_session *session,
-                                        const uint8_t *in, size_t inlen) {
+static nghttp2_ssize session_mem_recv(nghttp2_session *session,
+                                      const uint8_t *in, size_t inlen) {
   const uint8_t *first, *last;
   nghttp2_inbound_frame *iframe = &session->iframe;
   size_t readlen;
@@ -5450,6 +5741,14 @@ nghttp2_ssize nghttp2_session_mem_recv2(nghttp2_session *session,
   mem = &session->mem;
 
   if (!nghttp2_session_want_read(session)) {
+    /* Once the input is discarded, we lose track of the frame
+       boundary, and are unable to resume reading frames.  Ignore all
+       incoming frames from now on.  This also makes
+       session_is_closing return nonzero, and new request, which makes
+       nghttp2_session_want_read return nonzero again, is not
+       allowed. */
+    iframe->state = NGHTTP2_IB_IGN_ALL;
+
     return (nghttp2_ssize)inlen;
   }
 
@@ -5563,8 +5862,41 @@ nghttp2_ssize nghttp2_session_mem_recv2(nghttp2_session *session,
           DEBUGF("recv: DATA not allowed stream_id=%d\n",
                  iframe->frame.hd.stream_id);
 
+          rv = session_update_recv_window_on_data_hd(session);
+          if (nghttp2_is_fatal(rv)) {
+            return rv;
+          }
+
+          if (iframe->state == NGHTTP2_IB_IGN_ALL) {
+            return (nghttp2_ssize)inlen;
+          }
+
+          /* Empty DATA frame without END_STREAM flag set is
+             suspicious regardless of the stream state, and it is not
+             subject to flow control either. */
+          if (iframe->payloadleft == 0 &&
+              (iframe->frame.hd.flags & NGHTTP2_FLAG_END_STREAM) == 0) {
+            rv = session_update_glitch_ratelim(session);
+            if (rv != 0) {
+              return rv;
+            }
+
+            if (iframe->state == NGHTTP2_IB_IGN_ALL) {
+              return (nghttp2_ssize)inlen;
+            }
+          }
+
           iframe->state = NGHTTP2_IB_IGN_DATA;
           break;
+        }
+
+        rv = session_update_recv_window_on_data_hd(session);
+        if (nghttp2_is_fatal(rv)) {
+          return rv;
+        }
+
+        if (iframe->state == NGHTTP2_IB_IGN_ALL) {
+          return (nghttp2_ssize)inlen;
         }
 
         rv = inbound_frame_handle_pad(iframe, &iframe->frame.hd);
@@ -5673,11 +6005,7 @@ nghttp2_ssize nghttp2_session_mem_recv2(nghttp2_session *session,
           if (nghttp2_is_fatal(rv)) {
             return rv;
           }
-          iframe->state = NGHTTP2_IB_IGN_HEADER_BLOCK;
-          break;
-        }
 
-        if (rv == NGHTTP2_ERR_IGN_HEADER_BLOCK) {
           rv = session_update_glitch_ratelim(session);
           if (rv != 0) {
             return rv;
@@ -5687,6 +6015,11 @@ nghttp2_ssize nghttp2_session_mem_recv2(nghttp2_session *session,
             return (nghttp2_ssize)inlen;
           }
 
+          iframe->state = NGHTTP2_IB_IGN_HEADER_BLOCK;
+          break;
+        }
+
+        if (rv == NGHTTP2_ERR_IGN_HEADER_BLOCK) {
           iframe->state = NGHTTP2_IB_IGN_HEADER_BLOCK;
           break;
         }
@@ -6194,11 +6527,7 @@ nghttp2_ssize nghttp2_session_mem_recv2(nghttp2_session *session,
           if (nghttp2_is_fatal(rv)) {
             return rv;
           }
-          iframe->state = NGHTTP2_IB_IGN_HEADER_BLOCK;
-          break;
-        }
 
-        if (rv == NGHTTP2_ERR_IGN_HEADER_BLOCK) {
           rv = session_update_glitch_ratelim(session);
           if (rv != 0) {
             return rv;
@@ -6208,6 +6537,11 @@ nghttp2_ssize nghttp2_session_mem_recv2(nghttp2_session *session,
             return (nghttp2_ssize)inlen;
           }
 
+          iframe->state = NGHTTP2_IB_IGN_HEADER_BLOCK;
+          break;
+        }
+
+        if (rv == NGHTTP2_ERR_IGN_HEADER_BLOCK) {
           iframe->state = NGHTTP2_IB_IGN_HEADER_BLOCK;
           break;
         }
@@ -6279,6 +6613,16 @@ nghttp2_ssize nghttp2_session_mem_recv2(nghttp2_session *session,
           if (nghttp2_is_fatal(rv)) {
             return rv;
           }
+
+          rv = session_update_glitch_ratelim(session);
+          if (rv != 0) {
+            return rv;
+          }
+
+          if (iframe->state == NGHTTP2_IB_IGN_ALL) {
+            return (nghttp2_ssize)inlen;
+          }
+
           iframe->state = NGHTTP2_IB_IGN_HEADER_BLOCK;
           break;
         }
@@ -6361,7 +6705,7 @@ nghttp2_ssize nghttp2_session_mem_recv2(nghttp2_session *session,
           }
 
           nghttp2_buf_wrap_init(&iframe->lbuf, iframe->raw_lbuf,
-                                iframe->frame.hd.length);
+                                iframe->frame.hd.length - 2);
         }
 
         busy = 1;
@@ -6671,6 +7015,19 @@ nghttp2_ssize nghttp2_session_mem_recv2(nghttp2_session *session,
         return NGHTTP2_ERR_TOO_MANY_CONTINUATIONS;
       }
 
+      if (cont_hd.length > session->local_settings.max_frame_size) {
+        DEBUGF("recv: length is too large %zu > %u\n", cont_hd.length,
+               session->local_settings.max_frame_size);
+        rv = nghttp2_session_terminate_session_with_reason(
+          session, NGHTTP2_FRAME_SIZE_ERROR, "too large frame size");
+
+        if (nghttp2_is_fatal(rv)) {
+          return rv;
+        }
+
+        return (nghttp2_ssize)inlen;
+      }
+
       /* CONTINUATION won't bear NGHTTP2_PADDED flag */
 
       iframe->frame.hd.flags =
@@ -6711,16 +7068,6 @@ nghttp2_ssize nghttp2_session_mem_recv2(nghttp2_session *session,
         return (nghttp2_ssize)(in - first);
       }
 
-      /* Pad Length field is subject to flow control */
-      rv = nghttp2_session_update_recv_connection_window_size(session, readlen);
-      if (nghttp2_is_fatal(rv)) {
-        return rv;
-      }
-
-      if (iframe->state == NGHTTP2_IB_IGN_ALL) {
-        return (nghttp2_ssize)inlen;
-      }
-
       /* Pad Length field is consumed immediately */
       rv =
         nghttp2_session_consume(session, iframe->frame.hd.stream_id, readlen);
@@ -6731,21 +7078,6 @@ nghttp2_ssize nghttp2_session_mem_recv2(nghttp2_session *session,
 
       if (iframe->state == NGHTTP2_IB_IGN_ALL) {
         return (nghttp2_ssize)inlen;
-      }
-
-      stream = nghttp2_session_get_stream(session, iframe->frame.hd.stream_id);
-      if (stream) {
-        rv = nghttp2_session_update_recv_stream_window_size(
-          session, stream, readlen,
-          iframe->payloadleft ||
-            (iframe->frame.hd.flags & NGHTTP2_FLAG_END_STREAM) == 0);
-        if (nghttp2_is_fatal(rv)) {
-          return rv;
-        }
-
-        if (iframe->state == NGHTTP2_IB_IGN_ALL) {
-          return (nghttp2_ssize)inlen;
-        }
       }
 
       busy = 1;
@@ -6762,9 +7094,10 @@ nghttp2_ssize nghttp2_session_mem_recv2(nghttp2_session *session,
 
       iframe->frame.data.padlen = (size_t)padlen;
 
-      /* Empty DATA frame without END_STREAM flag set is
-         suspicious. */
-      if (iframe->payloadleft == 0 &&
+      /* Empty DATA frame without END_STREAM flag set is suspicious.
+         DATA frame which contains padding only is also empty. */
+      if (iframe->payloadleft ==
+            nghttp2_frame_trail_padlen(&iframe->frame, iframe->padlen) &&
           (iframe->frame.hd.flags & NGHTTP2_FLAG_END_STREAM) == 0) {
         rv = session_update_glitch_ratelim(session);
         if (rv != 0) {
@@ -6782,7 +7115,9 @@ nghttp2_ssize nghttp2_session_mem_recv2(nghttp2_session *session,
     case NGHTTP2_IB_READ_DATA:
       stream = nghttp2_session_get_stream(session, iframe->frame.hd.stream_id);
 
-      if (!stream) {
+      /* RST_STREAM might have been queued while this DATA frame is
+         being received. */
+      if (!stream || stream->state == NGHTTP2_STREAM_CLOSING) {
         busy = 1;
         iframe->state = NGHTTP2_IB_IGN_DATA;
         break;
@@ -6799,28 +7134,6 @@ nghttp2_ssize nghttp2_session_mem_recv2(nghttp2_session *session,
 
       if (readlen > 0) {
         nghttp2_ssize data_readlen;
-
-        rv =
-          nghttp2_session_update_recv_connection_window_size(session, readlen);
-        if (nghttp2_is_fatal(rv)) {
-          return rv;
-        }
-
-        if (iframe->state == NGHTTP2_IB_IGN_ALL) {
-          return (nghttp2_ssize)inlen;
-        }
-
-        rv = nghttp2_session_update_recv_stream_window_size(
-          session, stream, readlen,
-          iframe->payloadleft ||
-            (iframe->frame.hd.flags & NGHTTP2_FLAG_END_STREAM) == 0);
-        if (nghttp2_is_fatal(rv)) {
-          return rv;
-        }
-
-        if (iframe->state == NGHTTP2_IB_IGN_ALL) {
-          return (nghttp2_ssize)inlen;
-        }
 
         data_readlen =
           inbound_frame_effective_readlen(iframe, iframe->payloadleft, readlen);
@@ -6891,7 +7204,7 @@ nghttp2_ssize nghttp2_session_mem_recv2(nghttp2_session *session,
             rv = session->callbacks.on_data_chunk_recv_callback(
               session, iframe->frame.hd.flags, iframe->frame.hd.stream_id,
               in - readlen, (size_t)data_readlen, session->user_data);
-            if (nghttp2_is_fatal(rv)) {
+            if (rv != 0 && rv != NGHTTP2_ERR_PAUSE) {
               return NGHTTP2_ERR_CALLBACK_FAILURE;
             }
 
@@ -6933,18 +7246,6 @@ nghttp2_ssize nghttp2_session_mem_recv2(nghttp2_session *session,
              iframe->payloadleft);
 
       if (readlen > 0) {
-        /* Update connection-level flow control window for ignored
-           DATA frame too */
-        rv =
-          nghttp2_session_update_recv_connection_window_size(session, readlen);
-        if (nghttp2_is_fatal(rv)) {
-          return rv;
-        }
-
-        if (iframe->state == NGHTTP2_IB_IGN_ALL) {
-          return (nghttp2_ssize)inlen;
-        }
-
         if (session->opt_flags & NGHTTP2_OPTMASK_NO_AUTO_WINDOW_UPDATE) {
           /* Ignored DATA is considered as "consumed" immediately. */
           rv = session_update_connection_consumed_size(session, readlen);
@@ -7094,6 +7395,23 @@ nghttp2_ssize nghttp2_session_mem_recv2(nghttp2_session *session,
   return (nghttp2_ssize)(in - first);
 }
 
+nghttp2_ssize nghttp2_session_mem_recv2(nghttp2_session *session,
+                                        const uint8_t *in, size_t inlen) {
+  nghttp2_ssize nread;
+
+  nread = session_mem_recv(session, in, inlen);
+  if (nread < 0 && nghttp2_is_fatal((int)nread)) {
+    return nread;
+  }
+
+  if (nghttp2_session_get_outbound_queue_size(session) >
+      session->max_outbound_queue_size) {
+    return NGHTTP2_ERR_FLOODED;
+  }
+
+  return nread;
+}
+
 int nghttp2_session_recv(nghttp2_session *session) {
   uint8_t buf[NGHTTP2_INBOUND_BUFFER_LENGTH];
   while (1) {
@@ -7121,8 +7439,7 @@ int nghttp2_session_recv(nghttp2_session *session) {
  * reserved state.
  */
 static size_t session_get_num_active_streams(nghttp2_session *session) {
-  return nghttp2_map_size(&session->streams) - session->num_closed_streams -
-         session->num_idle_streams;
+  return nghttp2_map_size(&session->streams) - session->num_closed_streams;
 }
 
 int nghttp2_session_want_read(nghttp2_session *session) {
@@ -7140,6 +7457,15 @@ int nghttp2_session_want_read(nghttp2_session *session) {
      read incoming frames. */
 
   if (num_active_streams > 0) {
+    return 1;
+  }
+
+  /* Pending request HEADERS opens new stream when it is sent unless
+     GOAWAY has been received.  We have to keep reading incoming
+     frames until then. */
+  if (!session->server && (session->goaway_flags & NGHTTP2_GOAWAY_RECV) == 0 &&
+      nghttp2_outbound_queue_top(&session->ob_syn) &&
+      !session_is_outgoing_concurrent_streams_max(session)) {
     return 1;
   }
 
@@ -7247,7 +7573,7 @@ int nghttp2_session_add_goaway(nghttp2_session *session, int32_t last_stream_id,
   frame = &item->frame;
 
   /* last_stream_id must not be increased from the value previously
-     sent */
+     submitted */
   last_stream_id =
     nghttp2_min_int32(last_stream_id, session->local_last_stream_id);
 
@@ -7265,6 +7591,9 @@ int nghttp2_session_add_goaway(nghttp2_session *session, int32_t last_stream_id,
   }
 
   session->goaway_flags |= NGHTTP2_GOAWAY_SUBMITTED;
+  /* Record last_stream_id now rather than when the frame is sent so
+     that GOAWAY still waiting in the queue is taken into account. */
+  session->local_last_stream_id = last_stream_id;
 
   return 0;
 }
@@ -7427,6 +7756,13 @@ int nghttp2_session_add_settings(nghttp2_session *session, uint8_t flags,
     }
   }
 
+  for (i = niv; i > 0; --i) {
+    if (iv[i - 1].settings_id == NGHTTP2_SETTINGS_MAX_HEADER_LIST_SIZE) {
+      session->pending_max_header_list_size = iv[i - 1].value;
+      break;
+    }
+  }
+
   if (no_rfc7540_pri == UINT8_MAX) {
     session->pending_no_rfc7540_priorities = 0;
   } else {
@@ -7582,11 +7918,13 @@ int nghttp2_session_pack_data(nghttp2_session *session, nghttp2_bufs *bufs,
 
   session_reschedule_stream(session, stream);
 
-  if (frame->hd.length == 0 && (data_flags & NGHTTP2_DATA_FLAG_EOF) &&
+  if (payloadlen == 0 && (data_flags & NGHTTP2_DATA_FLAG_EOF) &&
       (data_flags & NGHTTP2_DATA_FLAG_NO_END_STREAM)) {
     /* DATA payload length is 0, and DATA frame does not bear
        END_STREAM.  In this case, there is no point to send 0 length
-       DATA frame. */
+       DATA frame.  We check payloadlen here because frame->hd.length
+       now includes padding, and DATA frame which contains padding
+       only is also empty. */
     return NGHTTP2_ERR_CANCEL;
   }
 
@@ -7618,14 +7956,6 @@ int nghttp2_session_set_stream_user_data(nghttp2_session *session,
   }
 
   if (session->server || !nghttp2_session_is_my_stream_id(session, stream_id) ||
-      !nghttp2_outbound_queue_top(&session->ob_syn)) {
-    return NGHTTP2_ERR_INVALID_ARGUMENT;
-  }
-
-  frame = &nghttp2_outbound_queue_top(&session->ob_syn)->frame;
-  assert(frame->hd.type == NGHTTP2_HEADERS);
-
-  if (frame->hd.stream_id > stream_id ||
       (uint32_t)stream_id >= session->next_stream_id) {
     return NGHTTP2_ERR_INVALID_ARGUMENT;
   }
@@ -7637,6 +7967,21 @@ int nghttp2_session_set_stream_user_data(nghttp2_session *session,
 
     if (item->frame.hd.stream_id > stream_id) {
       break;
+    }
+
+    item->aux_data.headers.stream_user_data = stream_user_data;
+    return 0;
+  }
+
+  /* Request HEADERS canceled by RST_STREAM is moved to ob_reg, and
+     stays there until it is disposed of. */
+  for (item = session->ob_reg.head; item; item = item->qnext) {
+    frame = &item->frame;
+
+    if (frame->hd.type != NGHTTP2_HEADERS ||
+        frame->headers.cat != NGHTTP2_HCAT_REQUEST ||
+        frame->hd.stream_id != stream_id) {
+      continue;
     }
 
     item->aux_data.headers.stream_user_data = stream_user_data;
@@ -7696,13 +8041,13 @@ nghttp2_session_get_stream_effective_local_window_size(nghttp2_session *session,
 int32_t nghttp2_session_get_stream_local_window_size(nghttp2_session *session,
                                                      int32_t stream_id) {
   nghttp2_stream *stream;
-  int32_t size;
+  int64_t size;
   stream = nghttp2_session_get_stream(session, stream_id);
   if (stream == NULL) {
     return -1;
   }
 
-  size = stream->local_window_size - stream->recv_window_size;
+  size = (int64_t)stream->local_window_size - (int64_t)stream->recv_window_size;
 
   /* size could be negative if local endpoint reduced
      SETTINGS_INITIAL_WINDOW_SIZE */
@@ -7710,7 +8055,13 @@ int32_t nghttp2_session_get_stream_local_window_size(nghttp2_session *session,
     return 0;
   }
 
-  return size;
+  /* In this case, GOAWAY with NGHTTP2_FLOW_CONTROL_ERROR has already
+     been queued or sent */
+  if (size > NGHTTP2_MAX_WINDOW_SIZE) {
+    return NGHTTP2_MAX_WINDOW_SIZE;
+  }
+
+  return (int32_t)size;
 }
 
 int32_t
@@ -7834,6 +8185,15 @@ static int nghttp2_session_upgrade_internal(nghttp2_session *session,
     rv = nghttp2_session_on_settings_received(session, &frame, 1 /* No ACK */);
   } else {
     rv = nghttp2_submit_settings(session, NGHTTP2_FLAG_NONE, iv, niv);
+    if (rv == 0) {
+      /* RFC 7540 section 3.2.1 says that 101 response serves as
+         implicit acknowledgement of the settings sent in
+         HTTP2-Settings header field.  Server applies them without
+         waiting for SETTINGS frame from client, and the response to
+         the upgraded request can arrive before SETTINGS ACK.  Apply
+         them to the local settings now. */
+      rv = nghttp2_session_update_local_settings(session, iv, niv);
+    }
   }
   nghttp2_mem_free(mem, iv);
   if (rv != 0) {

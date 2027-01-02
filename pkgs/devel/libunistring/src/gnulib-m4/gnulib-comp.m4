@@ -102,6 +102,7 @@ AC_DEFUN([gl_EARLY],
   # Code from module c32rtomb:
   # Code from module c32rtomb-tests:
   # Code from module c32tob:
+  # Code from module c32tob-tests:
   # Code from module c32tolower:
   # Code from module c32tolower-tests:
   # Code from module c32width:
@@ -253,6 +254,7 @@ AC_DEFUN([gl_EARLY],
   # Code from module math-h:
   # Code from module math-h-tests:
   # Code from module mbchar:
+  # Code from module mbiter-aux:
   # Code from module mbiterf:
   # Code from module mbrtoc32:
   # Code from module mbrtoc32-tests:
@@ -267,6 +269,7 @@ AC_DEFUN([gl_EARLY],
   # Code from module memchr:
   # Code from module memchr-tests:
   # Code from module memcmp2:
+  # Code from module memeq:
   # Code from module minmax:
   # Code from module mixin/printf-posix:
   # Code from module mkfifo:
@@ -371,8 +374,14 @@ AC_DEFUN([gl_EARLY],
   # Code from module stat-time:
   # Code from module stat-time-tests:
   # Code from module std-gnu11:
+  # Code from module stdbit-h:
+  # Code from module stdbit-h-tests:
+  # Code from module stdc_rotate_left:
+  # Code from module stdc_rotate_left-tests:
   # Code from module stdckdint-h:
   # Code from module stdckdint-h-tests:
+  # Code from module stdcountof-h:
+  # Code from module stdcountof-h-tests:
   # Code from module stddef-h:
   # Code from module stddef-h-tests:
   # Code from module stdint-h:
@@ -388,6 +397,7 @@ AC_DEFUN([gl_EARLY],
   # Code from module str_endswith-tests:
   # Code from module str_startswith:
   # Code from module str_startswith-tests:
+  # Code from module streq:
   # Code from module streq-opt:
   # Code from module strerror:
   # Code from module strerror-override:
@@ -400,11 +410,12 @@ AC_DEFUN([gl_EARLY],
   # Code from module striconveha-tests:
   # Code from module string-h:
   # Code from module string-h-tests:
-  # Code from module stringeq:
   # Code from module strncat:
   # Code from module strncat-tests:
   # Code from module strncpy:
   # Code from module strncpy-tests:
+  # Code from module strnul:
+  # Code from module strnul-tests:
   # Code from module strstr:
   # Code from module strstr-simple:
   # Code from module strstr-tests:
@@ -430,6 +441,7 @@ AC_DEFUN([gl_EARLY],
   # Code from module test-xfail:
   # Code from module thread:
   # Code from module thread-optim:
+  # Code from module thread-optim-tests:
   # Code from module thread-tests:
   # Code from module threadlib:
   gl_THREADLIB_EARLY
@@ -1441,6 +1453,7 @@ AC_DEFUN([gl_EARLY],
   # Code from module wcrtomb:
   # Code from module wcrtomb-tests:
   # Code from module wctob:
+  # Code from module wctob-tests:
   # Code from module wctomb:
   # Code from module wctype-h:
   # Code from module wctype-h-tests:
@@ -1453,6 +1466,7 @@ AC_DEFUN([gl_EARLY],
   # Code from module windows-recmutex:
   # Code from module windows-recmutex-tests:
   # Code from module windows-rwlock:
+  # Code from module windows-spin:
   # Code from module windows-thread:
   # Code from module windows-timedmutex:
   # Code from module windows-timedmutex-tests:
@@ -1773,6 +1787,8 @@ AC_DEFUN([gl_INIT],
     gl_PREREQ_MEMCHR
   ])
   gl_STRING_MODULE_INDICATOR([memchr])
+  gl_FUNC_MEMEQ
+  gl_STRING_MODULE_INDICATOR([memeq])
   gl_MINMAX
   # Conditionally invoke gl_PREREQ_VASNPRINTF_WITH_POSIX_EXTRAS.
   gl_MULTIARCH
@@ -1809,8 +1825,16 @@ AC_DEFUN([gl_INIT],
   gl_MATH_MODULE_INDICATOR([signbit-no-cxx])
   gl_SIZE_MAX
   gt_TYPE_SSIZE_T
+  gl_STDBIT_H
+  gl_CONDITIONAL_HEADER([stdbit.h])
+  AC_PROG_MKDIR_P
+  AC_REQUIRE([gl_STDBIT_H])
+  gl_STDBIT_MODULE_INDICATOR([stdc_rotate_left])
   gl_STDCKDINT_H
   gl_CONDITIONAL_HEADER([stdckdint.h])
+  AC_PROG_MKDIR_P
+  gl_STDCOUNTOF_H
+  gl_CONDITIONAL_HEADER([stdcountof.h])
   AC_PROG_MKDIR_P
   gl_STDDEF_H
   gl_STDDEF_H_REQUIRE_DEFAULTS
@@ -1824,6 +1848,8 @@ AC_DEFUN([gl_INIT],
   gl_STDLIB_H
   gl_STDLIB_H_REQUIRE_DEFAULTS
   AC_PROG_MKDIR_P
+  gl_FUNC_STREQ
+  gl_STRING_MODULE_INDICATOR([streq])
   if test $gl_cond_libtool = false; then
     gl_ltlibdeps="$gl_ltlibdeps $LTLIBICONV"
     gl_libdeps="$gl_libdeps $LIBICONV"
@@ -1831,9 +1857,6 @@ AC_DEFUN([gl_INIT],
   gl_STRING_H
   gl_STRING_H_REQUIRE_DEFAULTS
   AC_PROG_MKDIR_P
-  gl_FUNC_STREQ
-  gl_FUNC_MEMEQ
-  gl_STRING_MODULE_INDICATOR([stringeq])
   gl_FUNC_STRNCAT
   gl_CONDITIONAL([GL_COND_OBJ_STRNCAT], [test $REPLACE_STRNCAT = 1])
   AM_COND_IF([GL_COND_OBJ_STRNCAT], [
@@ -1846,6 +1869,7 @@ AC_DEFUN([gl_INIT],
     gl_PREREQ_STRNCPY
   ])
   gl_STRING_MODULE_INDICATOR([strncpy])
+  gl_STRING_MODULE_INDICATOR([strnul])
   gl_FUNC_STRSTR
   if test $REPLACE_STRSTR = 1; then
     AC_LIBOBJ([strstr])
@@ -1905,6 +1929,11 @@ AC_DEFUN([gl_INIT],
   gl_CONDITIONAL([OS_IS_ANDROID],
                  [case "$host_os" in linux-androideabi*) true ;; *) false ;; esac])
   AC_CHECK_HEADERS([sys/single_threaded.h])
+  AC_CHECK_HEADERS([link.h])
+  dnl Solaris 10 has dl_iterate_phdr in a separate library libdl.
+  dnl Haiku has dl_iterate_phdr in a separate library libbsd.
+  dnl We don't want a link dependency here.
+  AC_CHECK_FUNCS([dl_iterate_phdr])
   AC_REQUIRE([gl_THREADLIB])
   gl_TIME_H
   gl_TIME_H_REQUIRE_DEFAULTS
@@ -1924,66 +1953,66 @@ AC_DEFUN([gl_INIT],
   AC_REQUIRE([AC_C_INLINE])
   gl_LIBUNISTRING_MODULE([0.9.3], [unicase/locale-language])
   AC_PROG_MKDIR_P
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/tolower])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/totitle])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/toupper])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u16-casecmp])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u16-casecoll])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u16-casefold])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u16-casexfrm])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u16-ct-casefold])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u16-ct-tolower])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u16-ct-totitle])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u16-ct-toupper])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u16-is-cased])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u16-is-casefolded])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u16-is-lowercase])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u16-is-titlecase])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u16-is-uppercase])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u16-prefix-context])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u16-suffix-context])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u16-tolower])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u16-totitle])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u16-toupper])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u32-casecmp])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u32-casecoll])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u32-casefold])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u32-casexfrm])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u32-ct-casefold])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u32-ct-tolower])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u32-ct-totitle])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u32-ct-toupper])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u32-is-cased])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u32-is-casefolded])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u32-is-lowercase])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u32-is-titlecase])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u32-is-uppercase])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u32-prefix-context])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u32-suffix-context])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u32-tolower])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u32-totitle])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u32-toupper])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u8-casecmp])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u8-casecoll])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u8-casefold])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u8-casexfrm])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u8-ct-casefold])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u8-ct-tolower])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u8-ct-totitle])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u8-ct-toupper])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u8-is-cased])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u8-is-casefolded])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u8-is-lowercase])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u8-is-titlecase])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u8-is-uppercase])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u8-prefix-context])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u8-suffix-context])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u8-tolower])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u8-totitle])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/u8-toupper])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/ulc-casecmp])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/ulc-casecoll])
-  gl_LIBUNISTRING_MODULE([1.4], [unicase/ulc-casexfrm])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/tolower])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/totitle])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/toupper])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u16-casecmp])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u16-casecoll])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u16-casefold])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u16-casexfrm])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u16-ct-casefold])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u16-ct-tolower])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u16-ct-totitle])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u16-ct-toupper])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u16-is-cased])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u16-is-casefolded])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u16-is-lowercase])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u16-is-titlecase])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u16-is-uppercase])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u16-prefix-context])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u16-suffix-context])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u16-tolower])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u16-totitle])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u16-toupper])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u32-casecmp])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u32-casecoll])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u32-casefold])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u32-casexfrm])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u32-ct-casefold])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u32-ct-tolower])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u32-ct-totitle])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u32-ct-toupper])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u32-is-cased])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u32-is-casefolded])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u32-is-lowercase])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u32-is-titlecase])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u32-is-uppercase])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u32-prefix-context])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u32-suffix-context])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u32-tolower])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u32-totitle])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u32-toupper])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u8-casecmp])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u8-casecoll])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u8-casefold])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u8-casexfrm])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u8-ct-casefold])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u8-ct-tolower])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u8-ct-totitle])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u8-ct-toupper])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u8-is-cased])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u8-is-casefolded])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u8-is-lowercase])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u8-is-titlecase])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u8-is-uppercase])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u8-prefix-context])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u8-suffix-context])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u8-tolower])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u8-totitle])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/u8-toupper])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/ulc-casecmp])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/ulc-casecoll])
+  gl_LIBUNISTRING_MODULE([1.5], [unicase/ulc-casexfrm])
   gl_LIBUNISTRING_LIBHEADER([0.9.11], [uniconv.h])
   AC_PROG_MKDIR_P
   AC_REQUIRE([gl_BIGENDIAN])
@@ -2007,529 +2036,529 @@ AC_DEFUN([gl_INIT],
   gl_LIBUNISTRING_MODULE([0.9], [uniconv/u8-strconv-from-locale])
   gl_LIBUNISTRING_MODULE([0.9], [uniconv/u8-strconv-to-enc])
   gl_LIBUNISTRING_MODULE([0.9], [uniconv/u8-strconv-to-locale])
-  gl_LIBUNISTRING_LIBHEADER([1.3], [unictype.h])
+  gl_LIBUNISTRING_LIBHEADER([1.4], [unictype.h])
   gl_UNICTYPE_H
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
   AC_PROG_MKDIR_P
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/bidiclass-byname])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/bidiclass-longname])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/bidiclass-name])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/bidiclass-of])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/bidiclass-test])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/block-list])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/block-test])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/bidiclass-byname])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/bidiclass-longname])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/bidiclass-name])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/bidiclass-of])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/bidiclass-test])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/block-list])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/block-test])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-C])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-C])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-Cc])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-Cc])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-Cf])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-Cf])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-Cn])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-Cn])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-Co])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-Co])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-Cs])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-Cs])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-L])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-L])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-LC])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-LC])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-Ll])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-Ll])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-Lm])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-Lm])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-Lo])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-Lo])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-Lt])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-Lt])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-Lu])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-Lu])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-M])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-M])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-Mc])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-Mc])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-Me])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-Me])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-Mn])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-Mn])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-N])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-N])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-Nd])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-Nd])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-Nl])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-Nl])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-No])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-No])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-P])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-P])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-Pc])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-Pc])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-Pd])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-Pd])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-Pe])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-Pe])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-Pf])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-Pf])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-Pi])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-Pi])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-Po])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-Po])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-Ps])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-Ps])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-S])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-S])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-Sc])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-Sc])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-Sk])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-Sk])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-Sm])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-Sm])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-So])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-So])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-Z])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-Z])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-Zl])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-Zl])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-Zp])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-Zp])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/category-Zs])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/category-and])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/category-and-not])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/category-byname])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/category-longname])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/category-name])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/category-Zs])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/category-and])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/category-and-not])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/category-byname])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/category-longname])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/category-name])
   dnl Since _UC_CATEGORY_NONE is not exported from an installed libunistring,
   dnl don't use gl_LIBUNISTRING_MODULE here.
   AC_REQUIRE([AC_C_INLINE])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/category-of])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/category-or])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/category-of])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/category-or])
   AC_REQUIRE([AC_C_INLINE])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/category-test])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/combining-class])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/combining-class-byname])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/combining-class-longname])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/combining-class-name])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/category-test])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/combining-class])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/combining-class-byname])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/combining-class-longname])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/combining-class-name])
   AC_REQUIRE([AC_C_INLINE])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/ctype-alnum])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/ctype-alnum])
   AC_REQUIRE([AC_C_INLINE])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/ctype-alpha])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/ctype-alpha])
   AC_REQUIRE([AC_C_INLINE])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/ctype-blank])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/ctype-blank])
   AC_REQUIRE([AC_C_INLINE])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/ctype-cntrl])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/ctype-cntrl])
   AC_REQUIRE([AC_C_INLINE])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/ctype-digit])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/ctype-digit])
   AC_REQUIRE([AC_C_INLINE])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/ctype-graph])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/ctype-graph])
   AC_REQUIRE([AC_C_INLINE])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/ctype-lower])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/ctype-lower])
   AC_REQUIRE([AC_C_INLINE])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/ctype-print])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/ctype-print])
   AC_REQUIRE([AC_C_INLINE])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/ctype-punct])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/ctype-punct])
   AC_REQUIRE([AC_C_INLINE])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/ctype-space])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/ctype-space])
   AC_REQUIRE([AC_C_INLINE])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/ctype-upper])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/ctype-upper])
   AC_REQUIRE([AC_C_INLINE])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/ctype-xdigit])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/decimal-digit])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/digit])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/incb-byname])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/incb-name])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/incb-of])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/joininggroup-byname])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/joininggroup-name])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/joininggroup-of])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/joiningtype-byname])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/joiningtype-longname])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/joiningtype-name])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/joiningtype-of])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/mirror])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/numeric])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/ctype-xdigit])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/decimal-digit])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/digit])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/incb-byname])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/incb-name])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/incb-of])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/joininggroup-byname])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/joininggroup-name])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/joininggroup-of])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/joiningtype-byname])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/joiningtype-longname])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/joiningtype-name])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/joiningtype-of])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/mirror])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/numeric])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-alphabetic])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-alphabetic])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-ascii-hex-digit])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-ascii-hex-digit])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-bidi-arabic-digit])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-bidi-arabic-digit])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-bidi-arabic-right-to-left])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-bidi-arabic-right-to-left])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-bidi-block-separator])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-bidi-block-separator])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-bidi-boundary-neutral])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-bidi-boundary-neutral])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-bidi-common-separator])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-bidi-common-separator])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-bidi-control])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-bidi-control])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-bidi-embedding-or-override])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-bidi-embedding-or-override])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-bidi-eur-num-separator])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-bidi-eur-num-separator])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-bidi-eur-num-terminator])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-bidi-eur-num-terminator])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-bidi-european-digit])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-bidi-european-digit])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-bidi-hebrew-right-to-left])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-bidi-hebrew-right-to-left])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-bidi-left-to-right])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-bidi-left-to-right])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-bidi-non-spacing-mark])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-bidi-non-spacing-mark])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-bidi-other-neutral])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-bidi-other-neutral])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-bidi-pdf])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-bidi-pdf])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-bidi-segment-separator])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-bidi-segment-separator])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-bidi-whitespace])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/property-byname])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-bidi-whitespace])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/property-byname])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-case-ignorable])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-case-ignorable])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-cased])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-cased])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-changes-when-casefolded])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-changes-when-casefolded])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-changes-when-casemapped])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-changes-when-casemapped])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-changes-when-lowercased])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-changes-when-lowercased])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-changes-when-titlecased])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-changes-when-titlecased])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-changes-when-uppercased])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-changes-when-uppercased])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-combining])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-combining])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-composite])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-composite])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-currency-symbol])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-currency-symbol])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-dash])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-dash])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-decimal-digit])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-decimal-digit])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-default-ignorable-code-point])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-default-ignorable-code-point])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-deprecated])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-deprecated])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-diacritic])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-diacritic])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-emoji])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-emoji])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-emoji-component])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-emoji-component])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-emoji-modifier])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-emoji-modifier])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-emoji-modifier-base])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-emoji-modifier-base])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-emoji-presentation])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-emoji-presentation])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-extended-pictographic])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-extended-pictographic])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-extender])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-extender])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-format-control])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-format-control])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-grapheme-base])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-grapheme-base])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-grapheme-extend])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-grapheme-extend])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-grapheme-link])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-grapheme-link])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-hex-digit])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-hex-digit])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-hyphen])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-hyphen])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-id-compat-math-continue])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-id-compat-math-continue])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-id-compat-math-start])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-id-compat-math-start])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-id-continue])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-id-continue])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-id-start])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-id-start])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-ideographic])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-ideographic])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-ids-binary-operator])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-ids-binary-operator])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-ids-trinary-operator])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-ids-trinary-operator])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-ids-unary-operator])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-ids-unary-operator])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-ignorable-control])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-ignorable-control])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-iso-control])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-iso-control])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-join-control])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-join-control])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-left-of-pair])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-left-of-pair])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-line-separator])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-line-separator])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-logical-order-exception])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-logical-order-exception])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-lowercase])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-lowercase])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-math])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-math])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-modifier-combining-mark])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-modifier-combining-mark])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-non-break])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-non-break])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-not-a-character])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-not-a-character])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-numeric])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-numeric])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-other-alphabetic])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-other-alphabetic])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-other-default-ignorable-code-point])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-other-default-ignorable-code-point])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-other-grapheme-extend])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-other-grapheme-extend])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-other-id-continue])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-other-id-continue])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-other-id-start])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-other-id-start])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-other-lowercase])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-other-lowercase])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-other-math])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-other-math])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-other-uppercase])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-other-uppercase])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-paired-punctuation])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-paired-punctuation])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-paragraph-separator])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-paragraph-separator])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-pattern-syntax])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-pattern-syntax])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-pattern-white-space])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-pattern-white-space])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-prepended-concatenation-mark])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-prepended-concatenation-mark])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-private-use])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-private-use])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-punctuation])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-punctuation])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-quotation-mark])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-quotation-mark])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-radical])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-radical])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-regional-indicator])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-regional-indicator])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-sentence-terminal])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-sentence-terminal])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-soft-dotted])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-soft-dotted])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-space])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-space])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-terminal-punctuation])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/property-test])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-terminal-punctuation])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/property-test])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-titlecase])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-titlecase])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-unassigned-code-value])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-unassigned-code-value])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-unified-ideograph])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-unified-ideograph])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-uppercase])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-uppercase])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-variation-selector])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-variation-selector])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-white-space])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-white-space])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-xid-continue])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-xid-continue])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-xid-start])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-xid-start])
   AC_REQUIRE([AC_C_INLINE])
   gl_UNICTYPE_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unictype/property-zero-width])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/scripts])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unictype/property-zero-width])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/scripts])
   AC_REQUIRE([AC_C_INLINE])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/syntax-c-ident])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/syntax-c-whitespace])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/syntax-c-ident])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/syntax-c-whitespace])
   AC_REQUIRE([AC_C_INLINE])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/syntax-java-ident])
-  gl_LIBUNISTRING_MODULE([1.4], [unictype/syntax-java-whitespace])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/syntax-java-ident])
+  gl_LIBUNISTRING_MODULE([1.5], [unictype/syntax-java-whitespace])
   gl_LIBUNISTRING_LIBHEADER([1.2], [unigbrk.h])
   AC_PROG_MKDIR_P
   gl_MODULE_INDICATOR([unigbrk/u16-grapheme-breaks])
-  gl_LIBUNISTRING_MODULE([1.4], [unigbrk/u16-grapheme-breaks])
+  gl_LIBUNISTRING_MODULE([1.5], [unigbrk/u16-grapheme-breaks])
   gl_MODULE_INDICATOR([unigbrk/u16-grapheme-next])
-  gl_LIBUNISTRING_MODULE([1.4], [unigbrk/u16-grapheme-next])
+  gl_LIBUNISTRING_MODULE([1.5], [unigbrk/u16-grapheme-next])
   gl_MODULE_INDICATOR([unigbrk/u16-grapheme-prev])
-  gl_LIBUNISTRING_MODULE([1.4], [unigbrk/u16-grapheme-prev])
+  gl_LIBUNISTRING_MODULE([1.5], [unigbrk/u16-grapheme-prev])
   gl_MODULE_INDICATOR([unigbrk/u32-grapheme-breaks])
-  gl_LIBUNISTRING_MODULE([1.4], [unigbrk/u32-grapheme-breaks])
+  gl_LIBUNISTRING_MODULE([1.5], [unigbrk/u32-grapheme-breaks])
   gl_MODULE_INDICATOR([unigbrk/u32-grapheme-next])
-  gl_LIBUNISTRING_MODULE([1.4], [unigbrk/u32-grapheme-next])
+  gl_LIBUNISTRING_MODULE([1.5], [unigbrk/u32-grapheme-next])
   gl_MODULE_INDICATOR([unigbrk/u32-grapheme-prev])
-  gl_LIBUNISTRING_MODULE([1.4], [unigbrk/u32-grapheme-prev])
+  gl_LIBUNISTRING_MODULE([1.5], [unigbrk/u32-grapheme-prev])
   gl_MODULE_INDICATOR([unigbrk/u8-grapheme-breaks])
-  gl_LIBUNISTRING_MODULE([1.4], [unigbrk/u8-grapheme-breaks])
+  gl_LIBUNISTRING_MODULE([1.5], [unigbrk/u8-grapheme-breaks])
   gl_MODULE_INDICATOR([unigbrk/u8-grapheme-next])
-  gl_LIBUNISTRING_MODULE([1.4], [unigbrk/u8-grapheme-next])
+  gl_LIBUNISTRING_MODULE([1.5], [unigbrk/u8-grapheme-next])
   gl_MODULE_INDICATOR([unigbrk/u8-grapheme-prev])
-  gl_LIBUNISTRING_MODULE([1.4], [unigbrk/u8-grapheme-prev])
-  gl_LIBUNISTRING_MODULE([1.4], [unigbrk/uc-gbrk-prop])
+  gl_LIBUNISTRING_MODULE([1.5], [unigbrk/u8-grapheme-prev])
+  gl_LIBUNISTRING_MODULE([1.5], [unigbrk/uc-gbrk-prop])
   gl_MODULE_INDICATOR([unigbrk/uc-grapheme-breaks])
-  gl_LIBUNISTRING_MODULE([1.4], [unigbrk/uc-grapheme-breaks])
-  gl_LIBUNISTRING_MODULE([1.4], [unigbrk/uc-is-grapheme-break])
+  gl_LIBUNISTRING_MODULE([1.5], [unigbrk/uc-grapheme-breaks])
+  gl_LIBUNISTRING_MODULE([1.5], [unigbrk/uc-is-grapheme-break])
   gl_MODULE_INDICATOR([unigbrk/ulc-grapheme-breaks])
-  gl_LIBUNISTRING_MODULE([1.4], [unigbrk/ulc-grapheme-breaks])
+  gl_LIBUNISTRING_MODULE([1.5], [unigbrk/ulc-grapheme-breaks])
   gl_LIBUNISTRING_LIBHEADER([0.9.11], [unilbrk.h])
   AC_PROG_MKDIR_P
   AC_REQUIRE([AC_C_INLINE])
-  gl_LIBUNISTRING_MODULE([1.4], [unilbrk/u16-possible-linebreaks])
-  gl_LIBUNISTRING_MODULE([1.4], [unilbrk/u16-width-linebreaks])
-  gl_LIBUNISTRING_MODULE([1.4], [unilbrk/u32-possible-linebreaks])
-  gl_LIBUNISTRING_MODULE([1.4], [unilbrk/u32-width-linebreaks])
-  gl_LIBUNISTRING_MODULE([1.4], [unilbrk/u8-possible-linebreaks])
-  gl_LIBUNISTRING_MODULE([1.4], [unilbrk/u8-width-linebreaks])
-  gl_LIBUNISTRING_MODULE([1.4], [unilbrk/ulc-possible-linebreaks])
-  gl_LIBUNISTRING_MODULE([1.4], [unilbrk/ulc-width-linebreaks])
+  gl_LIBUNISTRING_MODULE([1.5], [unilbrk/u16-possible-linebreaks])
+  gl_LIBUNISTRING_MODULE([1.5], [unilbrk/u16-width-linebreaks])
+  gl_LIBUNISTRING_MODULE([1.5], [unilbrk/u32-possible-linebreaks])
+  gl_LIBUNISTRING_MODULE([1.5], [unilbrk/u32-width-linebreaks])
+  gl_LIBUNISTRING_MODULE([1.5], [unilbrk/u8-possible-linebreaks])
+  gl_LIBUNISTRING_MODULE([1.5], [unilbrk/u8-width-linebreaks])
+  gl_LIBUNISTRING_MODULE([1.5], [unilbrk/ulc-possible-linebreaks])
+  gl_LIBUNISTRING_MODULE([1.5], [unilbrk/ulc-width-linebreaks])
   gl_LIBUNISTRING_LIBHEADER([1.2], [unimetadata.h])
   gl_UNIMETADATA_H
   gl_UNIMETADATA_H_REQUIRE_DEFAULTS
   AC_PROG_MKDIR_P
   gl_UNIMETADATA_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [unimetadata/u-version])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [unimetadata/u-version])
   gl_LIBUNISTRING_LIBHEADER([0.9.5], [uniname.h])
   AC_PROG_MKDIR_P
-  gl_LIBUNISTRING_MODULE([1.4], [uniname/uniname])
+  gl_LIBUNISTRING_MODULE([1.5], [uniname/uniname])
   gl_LIBUNISTRING_LIBHEADER([1.2], [uninorm.h])
   gl_UNINORM_H
   gl_UNINORM_H_REQUIRE_DEFAULTS
   AC_PROG_MKDIR_P
-  gl_LIBUNISTRING_MODULE([1.4], [uninorm/canonical-decomposition])
+  gl_LIBUNISTRING_MODULE([1.5], [uninorm/canonical-decomposition])
   gl_LIBUNISTRING_MODULE([1.3], [uninorm/composition])
   gl_LIBUNISTRING_MODULE([0.9.11], [uninorm/decomposing-form])
-  gl_LIBUNISTRING_MODULE([1.4], [uninorm/decomposition])
+  gl_LIBUNISTRING_MODULE([1.5], [uninorm/decomposition])
   AC_REQUIRE([AC_C_INLINE])
-  gl_LIBUNISTRING_MODULE([1.4], [uninorm/filter])
+  gl_LIBUNISTRING_MODULE([1.5], [uninorm/filter])
   gl_UNINORM_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [uninorm/nfc])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [uninorm/nfc])
   gl_UNINORM_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [uninorm/nfd])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [uninorm/nfd])
   gl_UNINORM_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [uninorm/nfkc])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [uninorm/nfkc])
   gl_UNINORM_H_REQUIRE_DEFAULTS
-  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.4], [uninorm/nfkd])
+  gl_LIBUNISTRING_MODULE_WITH_VARIABLE([1.5], [uninorm/nfkd])
   gl_MODULE_INDICATOR_FOR_TESTS([uninorm/u16-normalize])
-  gl_LIBUNISTRING_MODULE([1.4], [uninorm/u16-normalize])
-  gl_LIBUNISTRING_MODULE([1.4], [uninorm/u16-normcmp])
-  gl_LIBUNISTRING_MODULE([1.4], [uninorm/u16-normcoll])
-  gl_LIBUNISTRING_MODULE([1.4], [uninorm/u16-normxfrm])
+  gl_LIBUNISTRING_MODULE([1.5], [uninorm/u16-normalize])
+  gl_LIBUNISTRING_MODULE([1.5], [uninorm/u16-normcmp])
+  gl_LIBUNISTRING_MODULE([1.5], [uninorm/u16-normcoll])
+  gl_LIBUNISTRING_MODULE([1.5], [uninorm/u16-normxfrm])
   gl_MODULE_INDICATOR_FOR_TESTS([uninorm/u32-normalize])
-  gl_LIBUNISTRING_MODULE([1.4], [uninorm/u32-normalize])
-  gl_LIBUNISTRING_MODULE([1.4], [uninorm/u32-normcmp])
-  gl_LIBUNISTRING_MODULE([1.4], [uninorm/u32-normcoll])
-  gl_LIBUNISTRING_MODULE([1.4], [uninorm/u32-normxfrm])
+  gl_LIBUNISTRING_MODULE([1.5], [uninorm/u32-normalize])
+  gl_LIBUNISTRING_MODULE([1.5], [uninorm/u32-normcmp])
+  gl_LIBUNISTRING_MODULE([1.5], [uninorm/u32-normcoll])
+  gl_LIBUNISTRING_MODULE([1.5], [uninorm/u32-normxfrm])
   gl_MODULE_INDICATOR_FOR_TESTS([uninorm/u8-normalize])
-  gl_LIBUNISTRING_MODULE([1.4], [uninorm/u8-normalize])
-  gl_LIBUNISTRING_MODULE([1.4], [uninorm/u8-normcmp])
-  gl_LIBUNISTRING_MODULE([1.4], [uninorm/u8-normcoll])
-  gl_LIBUNISTRING_MODULE([1.4], [uninorm/u8-normxfrm])
+  gl_LIBUNISTRING_MODULE([1.5], [uninorm/u8-normalize])
+  gl_LIBUNISTRING_MODULE([1.5], [uninorm/u8-normcmp])
+  gl_LIBUNISTRING_MODULE([1.5], [uninorm/u8-normcoll])
+  gl_LIBUNISTRING_MODULE([1.5], [uninorm/u8-normxfrm])
   gl_UNISTD_H
   gl_UNISTD_H_REQUIRE_DEFAULTS
   AC_PROG_MKDIR_P
@@ -2593,18 +2622,18 @@ AC_DEFUN([gl_INIT],
   gl_LIBUNISTRING_MODULE(m4_ifdef([gl_PRINTF_SUPPORT_N_DIRECTIVE],[999.9],[1.2]), [unistdio/u8-vasprintf])
   gl_LIBUNISTRING_MODULE(m4_ifdef([gl_PRINTF_SUPPORT_N_DIRECTIVE],[999.9],[1.2]), [unistdio/u8-vsnprintf])
   gl_LIBUNISTRING_MODULE(m4_ifdef([gl_PRINTF_SUPPORT_N_DIRECTIVE],[999.9],[1.2]), [unistdio/u8-vsprintf])
-  gl_LIBUNISTRING_MODULE(m4_ifdef([gl_PRINTF_SUPPORT_N_DIRECTIVE],[999.9],[1.4]), [unistdio/ulc-asnprintf])
-  gl_LIBUNISTRING_MODULE(m4_ifdef([gl_PRINTF_SUPPORT_N_DIRECTIVE],[999.9],[1.4]), [unistdio/ulc-asprintf])
-  gl_LIBUNISTRING_MODULE(m4_ifdef([gl_PRINTF_SUPPORT_N_DIRECTIVE],[999.9],[1.4]), [unistdio/ulc-fprintf])
+  gl_LIBUNISTRING_MODULE(m4_ifdef([gl_PRINTF_SUPPORT_N_DIRECTIVE],[999.9],[1.5]), [unistdio/ulc-asnprintf])
+  gl_LIBUNISTRING_MODULE(m4_ifdef([gl_PRINTF_SUPPORT_N_DIRECTIVE],[999.9],[1.5]), [unistdio/ulc-asprintf])
+  gl_LIBUNISTRING_MODULE(m4_ifdef([gl_PRINTF_SUPPORT_N_DIRECTIVE],[999.9],[1.5]), [unistdio/ulc-fprintf])
   gl_PREREQ_PRINTF_PARSE
-  gl_LIBUNISTRING_MODULE(m4_ifdef([gl_PRINTF_SUPPORT_N_DIRECTIVE],[999.9],[1.4]), [unistdio/ulc-snprintf])
-  gl_LIBUNISTRING_MODULE(m4_ifdef([gl_PRINTF_SUPPORT_N_DIRECTIVE],[999.9],[1.4]), [unistdio/ulc-sprintf])
+  gl_LIBUNISTRING_MODULE(m4_ifdef([gl_PRINTF_SUPPORT_N_DIRECTIVE],[999.9],[1.5]), [unistdio/ulc-snprintf])
+  gl_LIBUNISTRING_MODULE(m4_ifdef([gl_PRINTF_SUPPORT_N_DIRECTIVE],[999.9],[1.5]), [unistdio/ulc-sprintf])
   gl_PREREQ_VASNPRINTF_WITH_POSIX_EXTRAS
-  gl_LIBUNISTRING_MODULE(m4_ifdef([gl_PRINTF_SUPPORT_N_DIRECTIVE],[999.9],[1.4]), [unistdio/ulc-vasnprintf])
-  gl_LIBUNISTRING_MODULE(m4_ifdef([gl_PRINTF_SUPPORT_N_DIRECTIVE],[999.9],[1.4]), [unistdio/ulc-vasprintf])
-  gl_LIBUNISTRING_MODULE(m4_ifdef([gl_PRINTF_SUPPORT_N_DIRECTIVE],[999.9],[1.4]), [unistdio/ulc-vfprintf])
-  gl_LIBUNISTRING_MODULE(m4_ifdef([gl_PRINTF_SUPPORT_N_DIRECTIVE],[999.9],[1.4]), [unistdio/ulc-vsnprintf])
-  gl_LIBUNISTRING_MODULE(m4_ifdef([gl_PRINTF_SUPPORT_N_DIRECTIVE],[999.9],[1.4]), [unistdio/ulc-vsprintf])
+  gl_LIBUNISTRING_MODULE(m4_ifdef([gl_PRINTF_SUPPORT_N_DIRECTIVE],[999.9],[1.5]), [unistdio/ulc-vasnprintf])
+  gl_LIBUNISTRING_MODULE(m4_ifdef([gl_PRINTF_SUPPORT_N_DIRECTIVE],[999.9],[1.5]), [unistdio/ulc-vasprintf])
+  gl_LIBUNISTRING_MODULE(m4_ifdef([gl_PRINTF_SUPPORT_N_DIRECTIVE],[999.9],[1.5]), [unistdio/ulc-vfprintf])
+  gl_LIBUNISTRING_MODULE(m4_ifdef([gl_PRINTF_SUPPORT_N_DIRECTIVE],[999.9],[1.5]), [unistdio/ulc-vsnprintf])
+  gl_LIBUNISTRING_MODULE(m4_ifdef([gl_PRINTF_SUPPORT_N_DIRECTIVE],[999.9],[1.5]), [unistdio/ulc-vsprintf])
   gl_LIBUNISTRING_LIBHEADER([1.2], [unistr.h])
   AC_PROG_MKDIR_P
   gl_LIBUNISTRING_MODULE([0.9], [unistr/u16-check])
@@ -2752,20 +2781,20 @@ AC_DEFUN([gl_INIT],
   gl_UNITYPES_H
   gl_LIBUNISTRING_LIBHEADER([0.9.11], [uniwbrk.h])
   AC_PROG_MKDIR_P
-  gl_LIBUNISTRING_MODULE([1.4], [uniwbrk/u16-wordbreaks])
-  gl_LIBUNISTRING_MODULE([1.4], [uniwbrk/u32-wordbreaks])
-  gl_LIBUNISTRING_MODULE([1.4], [uniwbrk/u8-wordbreaks])
-  gl_LIBUNISTRING_MODULE([1.4], [uniwbrk/ulc-wordbreaks])
-  gl_LIBUNISTRING_MODULE([1.4], [uniwbrk/wordbreak-property])
+  gl_LIBUNISTRING_MODULE([1.5], [uniwbrk/u16-wordbreaks])
+  gl_LIBUNISTRING_MODULE([1.5], [uniwbrk/u32-wordbreaks])
+  gl_LIBUNISTRING_MODULE([1.5], [uniwbrk/u8-wordbreaks])
+  gl_LIBUNISTRING_MODULE([1.5], [uniwbrk/ulc-wordbreaks])
+  gl_LIBUNISTRING_MODULE([1.5], [uniwbrk/wordbreak-property])
   gl_LIBUNISTRING_LIBHEADER([0.9.11], [uniwidth.h])
   AC_PROG_MKDIR_P
-  gl_LIBUNISTRING_MODULE([1.4], [uniwidth/u16-strwidth])
-  gl_LIBUNISTRING_MODULE([1.4], [uniwidth/u16-width])
-  gl_LIBUNISTRING_MODULE([1.4], [uniwidth/u32-strwidth])
-  gl_LIBUNISTRING_MODULE([1.4], [uniwidth/u32-width])
-  gl_LIBUNISTRING_MODULE([1.4], [uniwidth/u8-strwidth])
-  gl_LIBUNISTRING_MODULE([1.4], [uniwidth/u8-width])
-  gl_LIBUNISTRING_MODULE([1.4], [uniwidth/width])
+  gl_LIBUNISTRING_MODULE([1.5], [uniwidth/u16-strwidth])
+  gl_LIBUNISTRING_MODULE([1.5], [uniwidth/u16-width])
+  gl_LIBUNISTRING_MODULE([1.5], [uniwidth/u32-strwidth])
+  gl_LIBUNISTRING_MODULE([1.5], [uniwidth/u32-width])
+  gl_LIBUNISTRING_MODULE([1.5], [uniwidth/u8-strwidth])
+  gl_LIBUNISTRING_MODULE([1.5], [uniwidth/u8-width])
+  gl_LIBUNISTRING_MODULE([1.5], [uniwidth/width])
   gl_WCHAR_H
   gl_WCHAR_H_REQUIRE_DEFAULTS
   AC_PROG_MKDIR_P
@@ -2968,8 +2997,15 @@ changequote([, ])dnl
   gt_LOCALE_JA
   gt_LOCALE_ZH_CN
   AC_REQUIRE([gl_MBRTOC32_SANITYCHECK])
+  AC_REQUIRE([gl_MBRTOC32_C_LOCALE])
+  AC_REQUIRE([gl_MBRTOC32_C_LOCALE_LIKE_ISO_8859])
   AC_REQUIRE([gl_C32RTOMB_SANITYCHECK])
   gl_UCHAR_MODULE_INDICATOR([c32tob])
+  gt_LOCALE_EN_UTF8
+  gt_LOCALE_FR
+  gt_LOCALE_FR_UTF8
+  gt_LOCALE_JA
+  gt_LOCALE_ZH_CN
   gt_LOCALE_EN_UTF8
   gt_LOCALE_FR
   gt_LOCALE_FR_UTF8
@@ -3380,6 +3416,7 @@ changequote([, ])dnl
   case "$host_os" in
     mingw* | windows*)
       AC_EGREP_CPP([Special], [
+  #include <stdio.h>
   #ifndef _UCRT
    Special
   #endif
@@ -3388,7 +3425,7 @@ changequote([, ])dnl
       ;;
   esac
   gl_CONDITIONAL([GL_COND_OBJ_STDIO_CONSOLESAFE], [test $USES_MSVCRT = 1])
-  AC_CHECK_FUNCS([vasprintf])
+  AC_CHECK_FUNCS_ONCE([vasprintf])
   gl_FUNC_STPCPY
   gl_CONDITIONAL([GL_COND_OBJ_STPCPY],
                  [test $HAVE_STPCPY = 0 || test $REPLACE_STPCPY = 1])
@@ -3579,6 +3616,11 @@ changequote([, ])dnl
     gl_PREREQ_WCTOB
   ])
   gl_WCHAR_MODULE_INDICATOR([wctob])
+  gt_LOCALE_EN_UTF8
+  gt_LOCALE_FR
+  gt_LOCALE_FR_UTF8
+  gt_LOCALE_JA
+  gt_LOCALE_ZH_CN
   gl_FUNC_WCTOMB
   gl_CONDITIONAL([GL_COND_OBJ_WCTOMB], [test $REPLACE_WCTOMB = 1])
   AM_COND_IF([GL_COND_OBJ_WCTOMB], [
@@ -3587,6 +3629,9 @@ changequote([, ])dnl
   gl_STDLIB_MODULE_INDICATOR([wctomb])
   AC_REQUIRE([AC_CANONICAL_HOST])
   gl_CONDITIONAL([GL_COND_OBJ_WINDOWS_COND],
+                 [case "$host_os" in mingw* | windows*) true;; *) false;; esac])
+  AC_REQUIRE([AC_CANONICAL_HOST])
+  gl_CONDITIONAL([GL_COND_OBJ_WINDOWS_SPIN],
                  [case "$host_os" in mingw* | windows*) true;; *) false;; esac])
   AC_REQUIRE([AC_CANONICAL_HOST])
   gl_CONDITIONAL([GL_COND_OBJ_WINDOWS_THREAD],
@@ -3821,6 +3866,8 @@ AC_DEFUN([gl_FILE_LIST], [
   lib/math.in.h
   lib/mbchar.c
   lib/mbchar.h
+  lib/mbiter-aux.c
+  lib/mbiter-aux.h
   lib/mbiterf.c
   lib/mbiterf.h
   lib/mbrtoc32.c
@@ -3836,6 +3883,7 @@ AC_DEFUN([gl_FILE_LIST], [
   lib/memchr.valgrind
   lib/memcmp2.c
   lib/memcmp2.h
+  lib/memeq.c
   lib/minmax.h
   lib/printf-args.c
   lib/printf-args.h
@@ -3861,7 +3909,10 @@ AC_DEFUN([gl_FILE_LIST], [
   lib/signbitf.c
   lib/signbitl.c
   lib/size_max.h
+  lib/stdbit.in.h
+  lib/stdc_rotate_left.c
   lib/stdckdint.in.h
+  lib/stdcountof.in.h
   lib/stddef.in.h
   lib/stdint.in.h
   lib/stdio-impl.h
@@ -3869,17 +3920,21 @@ AC_DEFUN([gl_FILE_LIST], [
   lib/stdlib.in.h
   lib/str-two-way.h
   lib/streq-opt.h
+  lib/streq.c
   lib/striconveh.c
   lib/striconveh.h
   lib/striconveha.c
   lib/striconveha.h
-  lib/string.c
   lib/string.in.h
   lib/strncat.c
   lib/strncpy.c
+  lib/strnul.c
   lib/strstr.c
   lib/struniq.h
   lib/sys_types.in.h
+  lib/thread-creators.gperf
+  lib/thread-optim-proto.c
+  lib/thread-optim.c
   lib/thread-optim.h
   lib/time.in.h
   lib/uchar.in.h
@@ -4820,6 +4875,7 @@ AC_DEFUN([gl_FILE_LIST], [
   m4/mbstate_t.m4
   m4/mbtowc.m4
   m4/memchr.m4
+  m4/memeq.m4
   m4/minmax.m4
   m4/mkfifo.m4
   m4/mmap-anon.m4
@@ -4885,17 +4941,19 @@ AC_DEFUN([gl_FILE_LIST], [
   m4/stat.m4
   m4/std-gnu11.m4
   m4/stdalign.m4
+  m4/stdbit_h.m4
   m4/stdckdint_h.m4
+  m4/stdcountof_h.m4
   m4/stddef_h.m4
   m4/stdint.m4
   m4/stdint_h.m4
   m4/stdio_h.m4
   m4/stdlib_h.m4
   m4/stpcpy.m4
+  m4/streq.m4
   m4/strerror.m4
   m4/strerror_r.m4
   m4/string_h.m4
-  m4/stringeq.m4
   m4/strncat.m4
   m4/strncpy.m4
   m4/strstr.m4
@@ -4939,6 +4997,7 @@ AC_DEFUN([gl_FILE_LIST], [
   m4/zzgnulib.m4
   tests/atomic-int-gnulib.h
   tests/atomic-int-posix.h
+  tests/from-glibc/tst-stdc_rotate_left.c
   tests/iconvsupport.c
   tests/infinity.h
   tests/init.sh
@@ -5004,6 +5063,8 @@ AC_DEFUN([gl_FILE_LIST], [
   tests/test-c32rtomb-w32.c
   tests/test-c32rtomb.c
   tests/test-c32rtomb.sh
+  tests/test-c32tob.c
+  tests/test-c32tob.sh
   tests/test-c32tolower.c
   tests/test-c32tolower.sh
   tests/test-c32width.c
@@ -5176,7 +5237,9 @@ AC_DEFUN([gl_FILE_LIST], [
   tests/test-stat-time.c
   tests/test-stat.c
   tests/test-stat.h
+  tests/test-stdbit-h.c
   tests/test-stdckdint-h.c
+  tests/test-stdcountof-h.c
   tests/test-stddef-h.c
   tests/test-stdint-h.c
   tests/test-stdio-h.c
@@ -5190,6 +5253,7 @@ AC_DEFUN([gl_FILE_LIST], [
   tests/test-string-h.c
   tests/test-strncat.c
   tests/test-strncpy.c
+  tests/test-strnul.c
   tests/test-strstr.c
   tests/test-symlink.c
   tests/test-symlink.h
@@ -5201,6 +5265,8 @@ AC_DEFUN([gl_FILE_LIST], [
   tests/test-sys_types-h.c
   tests/test-sys_uio-h.c
   tests/test-sys_wait-h.h
+  tests/test-thread-optim1.c
+  tests/test-thread-optim2.c
   tests/test-thread_create.c
   tests/test-thread_self.c
   tests/test-time-h.c
@@ -5223,6 +5289,8 @@ AC_DEFUN([gl_FILE_LIST], [
   tests/test-wcrtomb-w32.c
   tests/test-wcrtomb.c
   tests/test-wcrtomb.sh
+  tests/test-wctob.c
+  tests/test-wctob.sh
   tests/test-wctype-h.c
   tests/test-wcwidth.c
   tests/test-windows-mutex-type.c
@@ -5924,6 +5992,8 @@ AC_DEFUN([gl_FILE_LIST], [
   tests=lib/windows-cond.c
   tests=lib/windows-cond.h
   tests=lib/windows-initguard.h
+  tests=lib/windows-spin.c
+  tests=lib/windows-spin.h
   tests=lib/windows-thread.c
   tests=lib/windows-thread.h
   tests=lib/windows-timedmutex.c

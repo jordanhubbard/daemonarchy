@@ -57,7 +57,9 @@ enum xkb_log_verbosity {
  * @name Codes of the log messages
  */
 enum xkb_message_code {
-    _XKB_LOG_MESSAGE_MIN_CODE = 34,
+    _XKB_LOG_MESSAGE_MIN_CODE = 6,
+    /** Saturated reference counter */
+    XKB_ERROR_SATURATED_REFERENCE_COUNTER = 6,
     /** Warn on malformed number literals */
     XKB_ERROR_MALFORMED_NUMBER_LITERAL = 34,
     /** Conflicting “preserve” entries in a key type */
@@ -190,6 +192,8 @@ enum xkb_message_code {
     XKB_ERROR_KEYMAP_COMPILATION_FAILED = 822,
     /** Unknown action type */
     XKB_ERROR_UNKNOWN_ACTION_TYPE = 844,
+    /** Unbalanced key event stream */
+    XKB_ERROR_UNBALANCED_KEY_EVENT_STREAM = 870,
     /** Warn if there are conflicting actions while merging keys */
     XKB_WARNING_CONFLICTING_KEY_ACTION = 883,
     /** Warn if there are conflicting key types while merging groups */

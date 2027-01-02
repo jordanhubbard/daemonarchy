@@ -8,7 +8,13 @@ project(faiss_perf_tests)
 set(BENCHMARK_ENABLE_TESTING OFF)
 set(BENCHMARK_INSTALL_DOCS OFF)
 
-find_package(benchmark)
+include(FetchContent)
+FetchContent_Declare(googlebenchmark
+        GIT_REPOSITORY https://github.com/google/benchmark.git
+        GIT_TAG main) # need main for benchmark::benchmark
+FetchContent_MakeAvailable(
+  googlebenchmark)
+
 
 find_package(Threads REQUIRED)
 find_package(OpenMP REQUIRED)
@@ -24,6 +30,7 @@ target_include_directories(faiss_perf_tests_utils PRIVATE
 include(../cmake/link_to_faiss_lib.cmake)
 
 link_to_faiss_lib(faiss_perf_tests_utils)
+target_link_libraries(faiss_perf_tests_utils PRIVATE OpenMP::OpenMP_CXX)
 
 set(FAISS_PERF_TEST_SRC
   bench_no_multithreading_rcq_search.cpp

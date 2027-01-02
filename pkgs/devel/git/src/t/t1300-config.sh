@@ -470,15 +470,47 @@ test_expect_success 'invalid key' '
 '
 
 test_expect_success 'set with 1 arg of "key=value": valid key suggests split form' '
+	cat >expect <<-EOF &&
+	error: missing value to set to the variable ${SQ}pull.rebase=false${SQ}
+	hint: did you mean:
+	hint:
+	hint: 	git config set pull.rebase false
+	EOF
 	test_must_fail git config set pull.rebase=false 2>err &&
-	test_grep "missing value to set to the variable .pull\\.rebase=false." err &&
-	test_grep "did you mean .git config set pull\\.rebase false." err
+	test_cmp expect err
 '
 
 test_expect_success 'set with 1 arg of "key=value": implicit form suggests split form' '
+	cat >expect <<-EOF &&
+	error: missing value to set to the variable ${SQ}pull.rebase=false${SQ}
+	hint: did you mean:
+	hint:
+	hint: 	git config set pull.rebase false
+	EOF
 	test_must_fail git config pull.rebase=false 2>err &&
-	test_grep "missing value to set to the variable .pull\\.rebase=false." err &&
-	test_grep "did you mean .git config set pull\\.rebase false." err
+	test_cmp expect err
+'
+
+test_expect_success 'set with 1 arg of "key=value": suggestion quotes value with spaces' '
+	cat >expect <<-EOF &&
+	error: missing value to set to the variable ${SQ}status.comparebranches=@{upstream} @{push}${SQ}
+	hint: did you mean:
+	hint:
+	hint: 	git config set status.comparebranches ${SQ}@{upstream} @{push}${SQ}
+	EOF
+	test_must_fail git config status.comparebranches="@{upstream} @{push}" 2>err &&
+	test_cmp expect err
+'
+
+test_expect_success 'set with 1 arg of "key=value": suggestion quotes key with spaces' '
+	cat >expect <<-EOF &&
+	error: missing value to set to the variable ${SQ}branch.my topic.remote=origin${SQ}
+	hint: did you mean:
+	hint:
+	hint: 	git config set ${SQ}branch.my topic.remote${SQ} origin
+	EOF
+	test_must_fail git config "branch.my topic.remote=origin" 2>err &&
+	test_cmp expect err
 '
 
 test_expect_success 'set with 1 arg of "key=value": invalid key does not suggest split form' '
@@ -494,9 +526,14 @@ test_expect_success 'set with 1 arg: variable name starting with digit is invali
 '
 
 test_expect_success 'set with 1 arg: digit-led section name is valid' '
+	cat >expect <<-EOF &&
+	error: missing value to set to the variable ${SQ}1foo.bar=baz${SQ}
+	hint: did you mean:
+	hint:
+	hint: 	git config set 1foo.bar baz
+	EOF
 	test_must_fail git config set 1foo.bar=baz 2>err &&
-	test_grep "missing value to set to the variable .1foo\\.bar=baz." err &&
-	test_grep "did you mean .git config set 1foo\\.bar baz." err
+	test_cmp expect err
 '
 
 test_expect_success 'set with 1 arg: subsection plus invalid variable name' '
@@ -2648,6 +2685,16 @@ test_expect_success 'list --type=color shows only canonicalizable color values' 
 	test_must_be_empty err
 '
 
+test_expect_success 'list --type=color and --type=expiry-date skip keys without a value' '
+	git -c section.valueless config ${mode_prefix}list --type=color >actual 2>err &&
+	test_grep ! valueless actual &&
+	test_must_be_empty err &&
+
+	git -c section.valueless config ${mode_prefix}list --type=expiry-date >actual 2>err &&
+	test_grep ! valueless actual &&
+	test_must_be_empty err
+'
+
 test_expect_success '--type rejects unknown specifiers' '
 	test_must_fail git config --type=nonsense section.foo 2>error &&
 	test_grep "unrecognized --type argument" error
@@ -2970,6 +3017,28 @@ test_expect_success 'includeIf.hasconfig:remote.*.url forbids remote url in such
 	test_grep "fatal: remote URLs cannot be configured in file directly or indirectly included by includeIf.hasconfig:remote.*.url" err
 '
 
+test_expect_success 'includeIf.hasconfig:remote.*.url skips a url without a value' '
+	git init hasremoteurlTest &&
+	test_when_finished "rm -rf hasremoteurlTest" &&
+
+	cat >include-this <<-\EOF &&
+	[user]
+		this = this-is-included
+	EOF
+	cat >>hasremoteurlTest/.git/config <<-EOF &&
+	[remote "valueless"]
+		url
+	[remote "foo"]
+		url = foourl
+	[includeIf "hasconfig:remote.*.url:foourl"]
+		path = "$(pwd)/include-this"
+	EOF
+
+	echo this-is-included >expect-this &&
+	git -C hasremoteurlTest config --get user.this >actual-this &&
+	test_cmp expect-this actual-this
+'
+
 test_expect_success 'negated mode causes failure' '
 	test_must_fail git config --no-get 2>err &&
 	test_grep "unknown option \`no-get${SQ}" err
@@ -3017,6 +3086,36 @@ test_expect_success 'writing config retries until lock is released' '
 	} &&
 	git -c core.configLockTimeout=5000 config retried.key value &&
 	test "$(git config retried.key)" = value
+'
+
+test_expect_success POSIXPERM 'refuse to "overwrite" a read-only file' '
+	gconf=custom-global-config &&
+	test_when_finished "chmod +w $gconf" &&
+	(
+		GIT_CONFIG_GLOBAL=$gconf &&
+		export GIT_CONFIG_GLOBAL &&
+		git config set --global some.variable some-value &&
+		git config list --global >expect &&
+
+		chmod a-w $gconf &&
+		# "get" from read-only file should just work fine.
+		git config list --global >actual &&
+
+		# "set" to read-only file should be refused.
+		test_must_fail git config set --global some.variable other-value &&
+		git config list --global >actual &&
+		test_cmp expect actual &&
+
+		# traditional "config var val" syntax to set
+		test_must_fail git config --global some.variable third-value &&
+		git config list --global >actual &&
+		test_cmp expect actual &&
+
+		# "unset" to read-only file should be refused.
+		test_must_fail git config unset --global some.variable &&
+		git config list --global >actual &&
+		test_cmp expect actual
+	)
 '
 
 test_done

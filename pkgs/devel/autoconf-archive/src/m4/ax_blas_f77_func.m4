@@ -22,6 +22,14 @@
 #   calls AX_BLAS_F77_FUNC after detecting a BLAS library and rejects it on
 #   failure (i.e. pretends that no library was found).
 #
+# BUGS
+#
+#   If ACTION-IF-PASS and ACTION-IF-CROSS-COMPILING are both omitted,
+#   AX_BLAS_F77_FUNC emits an empty then branch. AX_BLAS_WITH_F77_FUNC
+#   likewise emits an empty failure branch when its optional failure action
+#   is omitted. These invocations produce a configure shell syntax error.
+#   [Rating: major]
+#
 # LICENSE
 #
 #   Copyright (c) 2008 Jaroslav Hajek <highegg@gmail.com>
@@ -52,10 +60,13 @@
 #   modified version of the Autoconf Macro, you may extend this special
 #   exception to the GPL to apply to your modified version as well.
 
-#serial 9
+#serial 11
 
 AU_ALIAS([ACX_BLAS_F77_FUNC], [AX_BLAS_F77_FUNC])
 AC_DEFUN([AX_BLAS_F77_FUNC], [
+  m4_warn([syntax],
+    [$0: Omitting both the pass and cross-compiling actions produces
+     invalid configure shell code.])
 AC_PREREQ(2.50)
 AC_REQUIRE([AX_BLAS])
 
@@ -191,6 +202,8 @@ fi
 ])dnl AX_BLAS_F77_FUNC
 
 AC_DEFUN([AX_BLAS_WITH_F77_FUNC], [
+  m4_warn([syntax],
+    [$0: Omitting the failure action produces invalid configure shell code.])
 AC_PREREQ(2.50)
 AX_BLAS([# disable special action], [])
 if test x$ax_blas_ok = xyes ; then

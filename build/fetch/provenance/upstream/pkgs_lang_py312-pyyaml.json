@@ -1,11 +1,11 @@
 {
- "url": "https://files.pythonhosted.org/packages/05/8e/961c0007c59b8dd7729d542c61a4d537767a59645b82a0b521206e1e25c2/pyyaml-6.0.3.tar.gz",
- "version": "6.0.3",
+ "url": "https://files.pythonhosted.org/packages/e8/84/61687654a726c5a28b92f74c70745ee9bf769167e0222135399fe183abbe/pyyaml-6.0.5.tar.gz",
+ "version": "6.0.5",
  "license": "MIT",
  "origin": "devel/py-pyyaml",
  "package": "//pkgs/lang/py312-pyyaml",
- "tarball_sha256": "d76623373421df22fb4cf8817020cbb7ef15c725b9d5e45f17e189bfc384190f",
+ "tarball_sha256": "0a4ff1cc504d5eb9d6b29df2b701379809d9a98a6d30c09a0ae135feb9b3b5f4",
  "imported_patches": [],
- "result_digest": "ab8d29930367e09dc92bf023ee582c3cbbdd3b5428549be85cbbb324f13da86e",
+ "result_digest": "37e06a35fe092c768cb9940c022c1bffe7b46b55a16c97cdaa95fca74ac0bc60",
  "dropped_build_files": []
 }

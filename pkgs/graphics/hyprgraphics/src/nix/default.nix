@@ -5,7 +5,9 @@
   cmake,
   pkg-config,
   cairo,
+  dejavu_fonts,
   file,
+  giflib,
   hyprutils,
   libGL,
   libdrm,
@@ -15,8 +17,8 @@
   librsvg,
   libspng,
   libwebp,
+  makeFontsConf,
   pango,
-  pixman,
   version ? "git",
   doCheck ? false,
   debug ? false,
@@ -53,11 +55,16 @@ customStdenv.mkDerivation {
     pkg-config
   ];
 
-  buildInputs = [
+  propagatedBuildInputs = [
     cairo
-    file
     hyprutils
     libGL
+    pango
+  ];
+
+  buildInputs = [
+    file
+    giflib
     libdrm
     libheif
     libjpeg
@@ -65,14 +72,18 @@ customStdenv.mkDerivation {
     librsvg
     libspng
     libwebp
-    pango
-    pixman
   ];
+
+  env = lib.optionalAttrs doCheck {
+    FONTCONFIG_FILE = makeFontsConf { fontDirectories = [ dejavu_fonts ]; };
+  };
 
   outputs = [
     "out"
     "dev"
   ];
+
+  strictDeps = true;
 
   cmakeBuildType = if debug then "Debug" else "RelWithDebInfo";
 

@@ -1,14 +1,14 @@
 {
  "kind": "tarball",
- "url": "https://download.kde.org/stable/frameworks/6.32/extra-cmake-modules-6.32.0.tar.xz",
- "sha256": "305f4e2b82eb073be6ac3e50ace85578b3c0c409be262ccc51d445449e3d9312",
- "strip_prefix": "extra-cmake-modules-6.32.0",
- "version": "6.32.0",
+ "url": "https://download.kde.org/stable/frameworks/6.33/extra-cmake-modules-6.33.0.tar.xz",
+ "sha256": "fac715dbed88a9faa8ca0c43d7c2fc83d748707a5038178c472ed469cef6fd12",
+ "strip_prefix": "extra-cmake-modules-6.33.0",
+ "version": "6.33.0",
  "license": "",
  "origin": "devel/kf6-extra-cmake-modules",
  "vendored": "src",
  "patch_strip": 0,
  "patches": [],
  "dropped_build_files": [],
- "result_digest": "2e0a757cfc3481f8ba332e65a521623373d4ce4ca6e0abeac55759a5f1616d05"
+ "result_digest": "2f4115038c17c9f24af43a0908adcfd07566630d697cafeee90ab352f5770942"
 }

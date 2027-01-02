@@ -14,6 +14,13 @@ expm1, erf, erfc, isnan, j0, j1, jn, gamma, lgamma, ilogb, logb, log1p,
 rint, y0, y1, yn, hypot, nextafter, remainder and scalb, define
 HAVE_IEEE_MATH.
 
+@majorheading Bugs
+
+Private shell variables such as ac_save_LIBS lack an ax_ prefix. They
+share configure's shell namespace with callers and other macros, so they
+may collide with variables of the same name. These variables should use
+macro-specific ax_ names. [Rating: minor]
+
 @majorheading Source Code
 
 Download the

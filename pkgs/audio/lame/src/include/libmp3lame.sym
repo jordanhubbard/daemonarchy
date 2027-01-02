@@ -54,6 +54,11 @@ lame_set_compression_ratio
 lame_get_compression_ratio
 lame_set_preset
 lame_set_asm_optimizations
+lame_get_asm_optimizations
+lame_get_num_vector_routines
+lame_get_vector_routines_name
+lame_set_vector_routines
+lame_get_vector_routines
 lame_set_copyright
 lame_get_copyright
 lame_set_original
@@ -188,6 +193,8 @@ hip_decode_exit
 hip_set_errorf
 hip_set_debugf
 hip_set_msgf
+hip_set_pinfo
+hip_finish_pinfo
 hip_decode
 hip_decode_headers
 hip_decode1
@@ -229,6 +236,7 @@ id3tag_set_textinfo_ucs2
 id3tag_set_comment_ucs2
 id3tag_set_fieldvalue_ucs2
 id3tag_set_fieldvalue_utf16
+id3tag_set_fieldvalue_utf8
 id3tag_set_textinfo_utf16
 id3tag_set_comment_utf16
 id3tag_set_textinfo_utf8

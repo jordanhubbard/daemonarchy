@@ -10,6 +10,10 @@ namespace simdjson {
 namespace SIMDJSON_IMPLEMENTATION {
 namespace ondemand {
 
+#ifdef SIMDJSON_EXPERIMENTAL_ALLOW_INCOMPLETE_JSON
+simdjson_inline bool raw_json_string_is_quote_terminated(const uint8_t *json, uint32_t max_len) noexcept;
+#endif // SIMDJSON_EXPERIMENTAL_ALLOW_INCOMPLETE_JSON
+
 /**
  * Iterates through a single JSON value at a particular depth.
  *
@@ -30,12 +34,15 @@ protected:
   token_position _start_position{};
 
 public:
-  simdjson_inline value_iterator() noexcept = default;
-
-  /**
-   * Denote that we're starting a document.
-   */
-  simdjson_inline void start_document() noexcept;
+  simdjson_inline value_iterator() noexcept {}
+  simdjson_inline value_iterator(const value_iterator &other) noexcept
+    : _json_iter{other._json_iter}, _depth{other._depth}, _start_position{other._start_position} {}
+  simdjson_inline value_iterator &operator=(const value_iterator &other) noexcept {
+    _json_iter = other._json_iter;
+    _depth = other._depth;
+    _start_position = other._start_position;
+    return *this;
+  }
 
   /**
    * Skips a non-iterated or partially-iterated JSON value, whether it is a scalar, array or object.
@@ -43,6 +50,15 @@ public:
    * Optimized for scalars.
    */
   simdjson_warn_unused simdjson_inline error_code skip_child() noexcept;
+  /**
+   * Skips the current child, knowing where it starts: if the iterator is still there, the child
+   * was not read.
+   */
+  simdjson_warn_unused simdjson_inline error_code skip_child(token_position child_start) noexcept;
+  /** Skips the value of the current field, if it was not read. */
+  simdjson_warn_unused simdjson_inline error_code skip_field_child() noexcept;
+  /** Skips the value of a field whose colon was just read. */
+  simdjson_warn_unused simdjson_inline error_code skip_field_value() noexcept;
 
   /**
    * Tell whether the iterator is at the EOF mark
@@ -173,6 +189,12 @@ public:
    * Pass the : in the field and move to its value.
    */
   simdjson_warn_unused simdjson_inline error_code field_value() noexcept;
+
+  /**
+   * Get the current field's key and pass the colon after it, as field_key() followed by
+   * field_value() would do.
+   */
+  simdjson_warn_unused simdjson_inline error_code field_key_and_colon(raw_json_string &key) noexcept;
 
   /**
    * Find the next field with the given key.
@@ -361,6 +383,12 @@ public:
   /** @} */
 protected:
   /**
+   * Whether actual_key, the key we just read along with its colon, equals key.
+   * Unlike raw_json_string::unsafe_is_equal, key may hold unescaped quotes.
+   */
+  simdjson_inline bool key_matches(raw_json_string actual_key, std::string_view key) const noexcept;
+
+  /**
    * Restarts an array iteration.
    * @returns Whether the array has any elements (returns false for empty).
    */
@@ -437,18 +465,16 @@ protected:
   simdjson_warn_unused simdjson_inline error_code start_container(uint8_t start_char, const char *incorrect_type_message, const char *type) noexcept;
   simdjson_warn_unused simdjson_inline error_code end_container() noexcept;
 
-  /**
-   * Advance to a place expecting a value (increasing depth).
-   *
-   * @return The current token (the one left behind).
-   * @error TAPE_ERROR If the document ended early.
-   */
-  simdjson_inline simdjson_result<const uint8_t *> advance_to_value() noexcept;
-
   simdjson_warn_unused simdjson_inline error_code incorrect_type_error(const char *message) const noexcept;
-  simdjson_warn_unused simdjson_inline error_code error_unless_more_tokens(uint32_t tokens=1) const noexcept;
 
   simdjson_inline bool is_at_start() const noexcept;
+#if SIMDJSON_DEVELOPMENT_CHECKS
+  /**
+   * Returns OUT_OF_ORDER_ITERATION if the string was already read: a second read could
+   * overflow the string buffer. Otherwise, records that the string is being read.
+   */
+  simdjson_warn_unused simdjson_inline error_code check_string_read() noexcept;
+#endif
   /**
    * is_at_iterator_start() returns true on an array or object after it has just been
    * created, whether the instance is empty or not.
@@ -513,7 +539,7 @@ struct simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::value_iterator> : publ
 public:
   simdjson_inline simdjson_result(SIMDJSON_IMPLEMENTATION::ondemand::value_iterator &&value) noexcept; ///< @private
   simdjson_inline simdjson_result(error_code error) noexcept; ///< @private
-  simdjson_inline simdjson_result() noexcept = default;
+  simdjson_inline simdjson_result() noexcept {}
 };
 
 } // namespace simdjson

@@ -21,7 +21,7 @@ namespace ondemand {
 #ifdef SIMDJSON_THREADS_ENABLED
 /** @private Custom worker class **/
 struct stage1_worker {
-  stage1_worker() noexcept = default;
+  stage1_worker() noexcept {}
   stage1_worker(const stage1_worker&) = delete;
   stage1_worker(stage1_worker&&) = delete;
   stage1_worker operator=(const stage1_worker&) = delete;
@@ -88,9 +88,9 @@ public:
    */
   simdjson_inline document_stream() noexcept;
   /** Move one document_stream to another. */
-  simdjson_inline document_stream(document_stream &&other) noexcept = default;
+  simdjson_inline document_stream(document_stream &&other) noexcept;
   /** Move one document_stream to another. */
-  simdjson_inline document_stream &operator=(document_stream &&other) noexcept = default;
+  simdjson_inline document_stream &operator=(document_stream &&other) noexcept;
 
   simdjson_inline ~document_stream() noexcept;
 
@@ -288,6 +288,12 @@ private:
   inline void next() noexcept;
 
   /**
+   * Load the next non-empty batch, once the documents of the current batch are
+   * consumed. Out of line so that next() stays small.
+   */
+  void next_batch() noexcept;
+
+  /**
    * Move the json_iterator of the document to the location of the next document
    * in the stream.
    *
@@ -371,7 +377,7 @@ struct simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::document_stream> : pub
 public:
   simdjson_inline simdjson_result(SIMDJSON_IMPLEMENTATION::ondemand::document_stream &&value) noexcept; ///< @private
   simdjson_inline simdjson_result(error_code error) noexcept; ///< @private
-  simdjson_inline simdjson_result() noexcept = default;
+  simdjson_inline simdjson_result() noexcept {}
 };
 
 } // namespace simdjson

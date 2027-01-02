@@ -412,11 +412,21 @@ namespace array {
 
         euf::enode* ndef1 = e_internalize(def1);
         euf::enode* ndef2 = e_internalize(def2);
+        bool unknown_domain = false;
+        for (unsigned i = 0; i < get_array_arity(store->get_sort()); ++i) {
+            sort* s = get_array_domain(store->get_sort(), i);
+            if (m.is_uninterp(s))
+                unknown_domain = true;
+            else if (s->is_infinite()) {
+                unknown_domain = false;
+                break;
+            }
+        }
 
         if (has_unitary_domain(store)) {
-            def2 = store->get_arg(num_args - 1);
+            ndef2 = e_internalize(store->get_arg(num_args - 1));
         }
-        else if (!has_large_domain(store)) {
+        else if (unknown_domain || !has_large_domain(store)) {
             //
             // let A = store(B, i, v)
             // 
@@ -445,6 +455,9 @@ namespace array {
             sel2 = a.mk_select(args2);
             bool p1 = propagate_axiom(e_internalize(sel1), ndef1);
             bool p2 = propagate_axiom(e_internalize(sel2), ndef2);
+            // A domain of unknown cardinality need not have an off-store index.
+            if (unknown_domain)
+                return p1 || p2 || prop;
             sel3 = a.mk_select(args3);
             sel4 = a.mk_select(args4);
             bool p3 = propagate_axiom(e_internalize(sel3), e_internalize(sel4));
@@ -801,24 +814,26 @@ namespace array {
             return true;
         };
 
-        auto add_indices = [&](reach const* path, euf::enode_vector& indices) {
+        auto add_eq = [&](euf::enode* n1, euf::enode* n2, euf::enode_pair_vector& eqs) {
+            if (n1 != n2) {
+                SASSERT(n1->get_root() == n2->get_root());
+                eqs.push_back({ n1, n2 });
+            }
+        };
+
+        auto add_indices = [&](reach const* path, euf::enode_vector& indices, euf::enode_pair_vector& eqs) {
             for (; path->m_store; path = path->m_parent) {
                 euf::enode* store = path->m_store;
                 bool found = false;
                 for (euf::enode* old : indices)
                     if (same_index(store, old)) {
+                        for (unsigned k = 1; k + 1 < store->num_args(); ++k)
+                            add_eq(store->get_arg(k), old->get_arg(k), eqs);
                         found = true;
                         break;
                     }
                 if (!found)
                     indices.push_back(store);
-            }
-        };
-
-        auto add_eq = [&](euf::enode* n1, euf::enode* n2, euf::enode_pair_vector& eqs) {
-            if (n1 != n2) {
-                SASSERT(n1->get_root() == n2->get_root());
-                eqs.push_back({ n1, n2 });
             }
         };
 
@@ -878,8 +893,9 @@ namespace array {
                     continue;
 
                 euf::enode_vector indices;
-                add_indices(path1, indices);
-                add_indices(path2, indices);
+                euf::enode_pair_vector eqs;
+                add_indices(path1, indices, eqs);
+                add_indices(path2, indices, eqs);
 
                 sort* array_sort = const_arrays[i]->get_expr()->get_sort();
                 bool domain_exceeds_indices = false;
@@ -903,7 +919,6 @@ namespace array {
                     domain_exceeds_indices || domain_size > indices.size();
 
                 if (has_common_uncovered_index) {
-                    euf::enode_pair_vector eqs;
                     add_path_eqs(const_arrays[i], path1, eqs);
                     add_path_eqs(const_arrays[j], path2, eqs);
                     propagate_axiom(eqs, value_expr1, value_expr2);

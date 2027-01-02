@@ -48,6 +48,7 @@
 #include <limits>
 #include <fstream>
 #include <unordered_map>
+#include <utility>
 
 #ifdef NGHTTP2_OPENSSL_IS_WOLFSSL
 #  include <wolfssl/openssl/evp.h>
@@ -154,7 +155,7 @@ std::expected<HostPort, Error> split_host_port(BlockAllocator &balloc,
 
   auto portstr = std::string_view{sep + 1, std::ranges::end(hostport)};
   auto d = util::parse_uint(portstr);
-  if (!d || 1 > *d || *d > std::numeric_limits<uint16_t>::max()) {
+  if (!d || 1 > *d || !std::in_range<uint16_t>(*d)) {
     Log{ERROR} << opt << ": Port is invalid: " << portstr;
     return std::unexpected{Error::INVALID_ARGUMENT};
   }
@@ -425,13 +426,11 @@ std::expected<T, Error> parse_uint(std::string_view opt,
 
   auto n = *maybe_n;
 
-  if constexpr (!std::is_same_v<T, uint64_t>) {
-    if (static_cast<uint64_t>(std::numeric_limits<T>::max()) < n) {
-      Log{ERROR} << opt
-                 << ": too large.  The value should be less than or equal to "
-                 << std::numeric_limits<T>::max();
-      return std::unexpected{Error::INVALID_ARGUMENT};
-    }
+  if (!std::in_range<T>(n)) {
+    Log{ERROR} << opt
+               << ": too large.  The value should be less than or equal to "
+               << std::numeric_limits<T>::max();
+    return std::unexpected{Error::INVALID_ARGUMENT};
   }
 
   return static_cast<T>(n);
@@ -449,13 +448,11 @@ std::expected<T, Error> parse_uint_with_unit(std::string_view opt,
 
   auto n = *maybe_n;
 
-  if constexpr (!std::is_same_v<T, uint64_t>) {
-    if (static_cast<uint64_t>(std::numeric_limits<T>::max()) < n) {
-      Log{ERROR} << opt
-                 << ": too large.  The value should be less than or equal to "
-                 << std::numeric_limits<T>::max();
-      return std::unexpected{Error::INVALID_ARGUMENT};
-    }
+  if (!std::in_range<T>(n)) {
+    Log{ERROR} << opt
+               << ": too large.  The value should be less than or equal to "
+               << std::numeric_limits<T>::max();
+    return std::unexpected{Error::INVALID_ARGUMENT};
   }
 
   return static_cast<T>(n);
@@ -1047,13 +1044,12 @@ parse_downstream_params(std::string_view src_params) {
         return std::unexpected{Error::INVALID_ARGUMENT};
       }
 
-      auto maybe_fall = util::parse_uint(valstr);
+      auto maybe_fall = parse_uint<size_t>("backend: fall", valstr);
       if (!maybe_fall) {
-        Log{ERROR} << "backend: fall: non-negative integer is expected";
         return std::unexpected{maybe_fall.error()};
       }
 
-      out.fall = static_cast<size_t>(*maybe_fall);
+      out.fall = *maybe_fall;
     } else if (util::istarts_with(param, "rise="sv)) {
       auto valstr = std::string_view{first + str_size("rise="), end};
       if (valstr.empty()) {
@@ -1061,13 +1057,12 @@ parse_downstream_params(std::string_view src_params) {
         return std::unexpected{Error::INVALID_ARGUMENT};
       }
 
-      auto maybe_rise = util::parse_uint(valstr);
+      auto maybe_rise = parse_uint<size_t>("backend: rise", valstr);
       if (!maybe_rise) {
-        Log{ERROR} << "backend: rise: non-negative integer is expected";
         return std::unexpected{maybe_rise.error()};
       }
 
-      out.rise = static_cast<size_t>(*maybe_rise);
+      out.rise = *maybe_rise;
     } else if (util::strieq("tls"sv, param)) {
       out.tls = true;
     } else if (util::strieq("no-tls"sv, param)) {
@@ -1133,8 +1128,13 @@ parse_downstream_params(std::string_view src_params) {
     } else if (util::strieq("upgrade-scheme"sv, param)) {
       out.upgrade_scheme = true;
     } else if (util::istarts_with(param, "mruby="sv)) {
+#ifdef HAVE_MRUBY
       auto valstr = std::string_view{first + str_size("mruby="), end};
       out.mruby = valstr;
+#else  // !defined(HAVE_MRUBY)
+      Log{WARN} << "backend: mruby: ignored because mruby support is disabled "
+                   "at build time";
+#endif // !defined(HAVE_MRUBY)
     } else if (util::istarts_with(param, "read-timeout="sv)) {
       auto maybe_timeout = parse_downstream_param_duration(
         "read-timeout"sv,
@@ -1261,6 +1261,15 @@ std::expected<void, Error> parse_mapping(
   for (const auto &raw_pattern : mapping) {
     std::string_view pattern;
     auto slash = std::ranges::find(raw_pattern, '/');
+    // Wildcard host must match at least one character; "*" alone
+    // would produce an empty host suffix which Router cannot hold.
+    if (raw_pattern.starts_with('*') &&
+        std::ranges::begin(raw_pattern) + 1 == slash) {
+      Log{ERROR} << "backend: wildcard host must have at least one character "
+                    "after '*': "
+                 << raw_pattern;
+      return std::unexpected{Error::INVALID_CONFIG};
+    }
     if (slash == std::ranges::end(raw_pattern)) {
       // This effectively makes empty pattern to "/".  2 for '/' and
       // terminal NULL character.
@@ -1270,7 +1279,7 @@ std::expected<void, Error> parse_mapping(
       *p = '\0';
       pattern = as_string_view(std::ranges::begin(iov), p);
     } else {
-      auto path = http2::normalize_path_colon(
+      auto path = http2::normalize_path(
         downstreamconf.balloc,
         std::string_view{slash, std::ranges::end(raw_pattern)}, ""sv);
       auto iov = make_byte_ref(downstreamconf.balloc,
@@ -3187,7 +3196,7 @@ std::expected<void, Error> parse_config(
               << SHRPX_OPT_FRONTEND_HTTP2_MAX_CONCURRENT_STREAMS << " and "
               << SHRPX_OPT_BACKEND_HTTP2_MAX_CONCURRENT_STREAMS << " instead.";
 
-    return parse_uint<size_t>(opt, optarg).transform([config](auto &&r) {
+    return parse_uint<uint32_t>(opt, optarg).transform([config](auto &&r) {
       auto &http2conf = config->http2;
       http2conf.upstream.max_concurrent_streams = r;
       http2conf.downstream.max_concurrent_streams = r;
@@ -3726,8 +3735,7 @@ std::expected<void, Error> parse_config(
         return {};
       });
   case SHRPX_OPTID_NO_SERVER_PUSH:
-    config->http2.no_server_push = util::strieq("yes"sv, optarg);
-
+    Log{WARN} << opt << ": deprecated.  It has no effect.";
     return {};
   case SHRPX_OPTID_BACKEND_HTTP2_CONNECTIONS_PER_WORKER:
     Log{WARN} << opt << ": deprecated.";
@@ -3747,8 +3755,10 @@ std::expected<void, Error> parse_config(
   // fall through
   case SHRPX_OPTID_REQUEST_HEADER_FIELD_BUFFER:
     return parse_uint_with_unit<size_t>(opt, optarg)
-      .transform(
-        [config](auto &&r) { config->http.request_header_field_buffer = r; });
+      .transform([config](auto &&r) {
+        config->http.request_header_field_buffer = std::min(
+          static_cast<size_t>(std::numeric_limits<uint32_t>::max() / 2), r);
+      });
   case SHRPX_OPTID_MAX_HEADER_FIELDS:
     Log{WARN} << opt << ": deprecated.  Use max-request-header-fields instead.";
   // fall through
@@ -3758,8 +3768,10 @@ std::expected<void, Error> parse_config(
     });
   case SHRPX_OPTID_RESPONSE_HEADER_FIELD_BUFFER:
     return parse_uint_with_unit<size_t>(opt, optarg)
-      .transform(
-        [config](auto &&r) { config->http.response_header_field_buffer = r; });
+      .transform([config](auto &&r) {
+        config->http.response_header_field_buffer = std::min(
+          static_cast<size_t>(std::numeric_limits<uint32_t>::max() / 2), r);
+      });
   case SHRPX_OPTID_MAX_RESPONSE_HEADER_FIELDS:
     return parse_uint<size_t>(opt, optarg).transform([config](auto &&r) {
       config->http.max_response_header_fields = r;
@@ -3978,11 +3990,11 @@ std::expected<void, Error> parse_config(
       config->conn.downstream->family = r;
     });
   case SHRPX_OPTID_FRONTEND_HTTP2_MAX_CONCURRENT_STREAMS:
-    return parse_uint<size_t>(opt, optarg).transform([config](auto &&r) {
+    return parse_uint<uint32_t>(opt, optarg).transform([config](auto &&r) {
       config->http2.upstream.max_concurrent_streams = r;
     });
   case SHRPX_OPTID_BACKEND_HTTP2_MAX_CONCURRENT_STREAMS:
-    return parse_uint<size_t>(opt, optarg).transform([config](auto &&r) {
+    return parse_uint<uint32_t>(opt, optarg).transform([config](auto &&r) {
       config->http2.downstream.max_concurrent_streams = r;
     });
   case SHRPX_OPTID_ERROR_PAGE:
@@ -4060,7 +4072,7 @@ std::expected<void, Error> parse_config(
           config->http2.upstream.alt_mode_option, r);
       });
   case SHRPX_OPTID_FRONTEND_HTTP2_DECODER_DYNAMIC_TABLE_SIZE:
-    return parse_uint_with_unit<size_t>(opt, optarg)
+    return parse_uint_with_unit<uint32_t>(opt, optarg)
       .transform([config](auto &&r) {
         config->http2.upstream.decoder_dynamic_table_size = r;
       });
@@ -4073,7 +4085,7 @@ std::expected<void, Error> parse_config(
           config->http2.downstream.option, r);
       });
   case SHRPX_OPTID_BACKEND_HTTP2_DECODER_DYNAMIC_TABLE_SIZE:
-    return parse_uint_with_unit<size_t>(opt, optarg)
+    return parse_uint_with_unit<uint32_t>(opt, optarg)
       .transform([config](auto &&r) {
         config->http2.downstream.decoder_dynamic_table_size = r;
       });

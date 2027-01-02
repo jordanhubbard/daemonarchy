@@ -68,6 +68,9 @@
 #define KEEPALIVE_MS       500
 
 static struct rist_logging_settings *log_settings = NULL;
+static enum rist_profile profile = RIST_PROFILE_MAIN;
+/* Appended to both URLs when the run uses a pre-shared key. */
+static const char *psk_params = "";
 static pthread_mutex_t cb_lock;
 static unsigned rx_data_count;
 
@@ -112,12 +115,12 @@ static int log_cb(void *arg, enum rist_log_level level, const char *msg) {
 /* Listener == SRP authenticator. */
 static struct rist_ctx *spawn_authenticator(int port) {
 	struct rist_ctx *tx = NULL;
-	if (rist_sender_create(&tx, RIST_PROFILE_MAIN, 0, log_settings) != 0)
+	if (rist_sender_create(&tx, profile, 0, log_settings) != 0)
 		return NULL;
 	char url[256];
 	snprintf(url, sizeof(url),
-	         "rist://@127.0.0.1:%d?session-timeout=%d&keepalive-interval=%d",
-	         port, SESSION_TIMEOUT_MS, KEEPALIVE_MS);
+	         "rist://@127.0.0.1:%d?session-timeout=%d&keepalive-interval=%d%s",
+	         port, SESSION_TIMEOUT_MS, KEEPALIVE_MS, psk_params);
 	struct rist_peer_config *pcfg = NULL;
 	if (rist_parse_address2(url, (void *)&pcfg) != 0) { rist_destroy(tx); return NULL; }
 	struct rist_peer *peer = NULL;
@@ -128,8 +131,16 @@ static struct rist_ctx *spawn_authenticator(int port) {
 	return tx;
 }
 
-int main(void) {
-	const int listen_port = 22012;
+int main(int argc, char **argv) {
+	int listen_port = 22012;
+	if (argc > 1 && atoi(argv[1]) == 2) {
+		profile = RIST_PROFILE_ADVANCED;
+		listen_port += 2;
+	}
+	if (argc > 2 && strcmp(argv[2], "psk") == 0) {
+		psk_params = "&secret=restart-secret-4821&aes-type=128";
+		listen_port += 1;
+	}
 	memset(&rx_data_count, 0, sizeof(rx_data_count));
 	pthread_mutex_init(&cb_lock, NULL);
 
@@ -145,14 +156,14 @@ int main(void) {
 
 	fprintf(stderr, "== spawning caller (authenticatee) ==\n");
 	struct rist_ctx *rx = NULL;
-	if (rist_receiver_create(&rx, RIST_PROFILE_MAIN, log_settings) != 0) {
+	if (rist_receiver_create(&rx, profile, log_settings) != 0) {
 		fprintf(stderr, "rx ctx create failed\n"); rist_destroy(tx1); return 99;
 	}
 	char rx_url[256];
 	snprintf(rx_url, sizeof(rx_url),
 	         "rist://127.0.0.1:%d?session-timeout=%d&keepalive-interval=%d"
-	         "&buffer=200&cname=restart-test",
-	         listen_port, SESSION_TIMEOUT_MS, KEEPALIVE_MS);
+	         "&buffer=200&cname=restart-test%s",
+	         listen_port, SESSION_TIMEOUT_MS, KEEPALIVE_MS, psk_params);
 	struct rist_peer_config *rx_pcfg = NULL;
 	if (rist_parse_address2(rx_url, (void *)&rx_pcfg) != 0) {
 		fprintf(stderr, "rx url parse failed\n"); rist_destroy(rx); rist_destroy(tx1); return 99;

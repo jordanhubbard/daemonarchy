@@ -94,6 +94,21 @@ make quick-release
   same as release, but distcheck is not performed
 @end smallexample
 
+@majorheading Bugs
+
+(1) The USEREMAIL validation checks USERNAME instead of USEREMAIL. An
+unset email address is accepted when a username is present, producing
+incomplete commit and release log entries. [Rating: minor]
+
+(2) The generated cvs-rm rule changes directory using $(srddir) instead
+of $(srcdir). In a separate build directory it runs cvs remove in the
+wrong directory. [Rating: major]
+
+(3) The generated branch-minor rule invokes the version updater with
+change=1, just like branch-major. It increments the major version and
+resets lower components rather than incrementing the minor version.
+[Rating: major]
+
 @majorheading Source Code
 
 Download the

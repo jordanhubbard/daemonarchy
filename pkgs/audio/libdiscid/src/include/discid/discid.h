@@ -17,8 +17,8 @@
    Lesser General Public License for more details.
 
    You should have received a copy of the GNU Lesser General Public
-   License along with this library; if not, write to the Free Software
-   Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+   License along with this library; if not, see
+   <https://www.gnu.org/licenses/>.
 
 --------------------------------------------------------------------------- */
 #ifndef MUSICBRAINZ_DISC_ID_H
@@ -51,9 +51,9 @@
 #endif
 
 #define DISCID_VERSION_MAJOR 0
-#define DISCID_VERSION_MINOR 6
-#define DISCID_VERSION_PATCH 5
-#define DISCID_VERSION_NUM 605
+#define DISCID_VERSION_MINOR 7
+#define DISCID_VERSION_PATCH 0
+#define DISCID_VERSION_NUM 700
 
 #ifdef __cplusplus
   extern "C" {
@@ -108,7 +108,8 @@
  *  - <a href="https://tickets.musicbrainz.org/browse/LIB">MusicBrainz Bug Tracker</a>
  *  - <a href="https://musicbrainz.org/doc/libdiscid">libdiscid Documentation</a>
  *  - <a href="https://github.com/metabrainz/libdiscid">Github Repository</a>
- *  - IRC: <a href="https://musicbrainz.org/doc/Communication/IRC">\#metabrainz on Libera.Chat</a>
+ *  - <a href="https://musicbrainz.org/doc/Communication/ChatBrainz">Matrix, IRC, Discord</a>
+ *  - <a href="https://community.metabrainz.org/c/musicbrainz/devel">Community Forums</a>
  *
  */
 

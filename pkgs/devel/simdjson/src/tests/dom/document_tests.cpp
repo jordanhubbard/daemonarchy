@@ -185,8 +185,67 @@ namespace document_tests {
     if (error) { std::cerr << "Error: " << simdjson::error_message(error) << std::endl; return false; }
     return true;
   }
+  bool lone_atoms() {
+    std::cout << __func__ << std::endl;
+    struct atom_case { std::string json; simdjson::error_code expected; };
+    const std::vector<atom_case> cases{
+      {"   ", simdjson::EMPTY}, {" \t\r\n", simdjson::EMPTY},
+      {"1 2", simdjson::TAPE_ERROR}, {"1,", simdjson::TAPE_ERROR}, {"1]", simdjson::TAPE_ERROR},
+      {"truex", simdjson::T_ATOM_ERROR}, {"tru", simdjson::T_ATOM_ERROR}, {"true1", simdjson::T_ATOM_ERROR},
+      {"nul", simdjson::N_ATOM_ERROR},
+      {"-", simdjson::NUMBER_ERROR}, {"01", simdjson::NUMBER_ERROR}, {"1.", simdjson::NUMBER_ERROR},
+      {"1e", simdjson::NUMBER_ERROR}, {"1\v", simdjson::NUMBER_ERROR},
+      {"1\xff", simdjson::UTF8_ERROR}, {"\xff", simdjson::UTF8_ERROR},
+    };
+    simdjson::dom::parser parser;
+    const bool fallback = simdjson::get_active_implementation()->name() == "fallback";
+    for (const atom_case &c : cases) {
+      simdjson::padded_string json(c.json);
+      const simdjson::error_code error = parser.parse(json).error();
+      // The fallback kernel does not validate UTF-8 outside of strings: it
+      // rejects these documents with another error.
+      if (fallback && c.expected == simdjson::UTF8_ERROR) {
+        ASSERT_TRUE( error != simdjson::SUCCESS );
+      } else {
+        ASSERT_ERROR( error, c.expected );
+      }
+    }
+    // Lengths on both sides of the 64-byte lone-atom limit.
+    for (size_t pad = 0; pad < 70; pad++) {
+      simdjson::padded_string json(std::string(pad, ' ') + "-12.5e1" + std::string(pad % 3, '\n'));
+      double value;
+      ASSERT_SUCCESS( parser.parse(json).get(value) );
+      ASSERT_EQUAL( value, -125.0 );
+      simdjson::padded_string atom(std::string(pad, '\t') + (pad % 2 ? "false" : "null"));
+      simdjson::dom::element element;
+      ASSERT_SUCCESS( parser.parse(atom).get(element) );
+      ASSERT_EQUAL( element.type(), pad % 2 ? simdjson::dom::element_type::BOOL : simdjson::dom::element_type::NULL_VALUE );
+    }
+    return true;
+  }
+
+  // On 32-bit size_t, capacity + 5 rounded up to 64 words overflows for
+  // capacities above SIZE_MAX - 68. Those requests must fail with CAPACITY
+  // and must not record a capacity for a zero-length tape.
+  bool tape_roundup_overflow_is_rejected() {
+    if (sizeof(size_t) != 4) { return true; }
+    const size_t capacities[] = {
+      size_t(0xffffffbc), size_t(0xffffffbd), size_t(0xffffffbe),
+      // These round to 268435456 tape words, one byte past PTRDIFF_MAX.
+      size_t(0x0fffffbc), size_t(0x0fffffbd)
+    };
+    for (size_t capacity : capacities) {
+      simdjson::dom::document doc;
+      ASSERT_ERROR(doc.allocate(capacity), simdjson::CAPACITY);
+      ASSERT_EQUAL(doc.capacity(), size_t(0));
+    }
+    return true;
+  }
+
   bool run() {
     return issue938() &&
+           tape_roundup_overflow_is_rejected() &&
+           lone_atoms() &&
            padded_with_open_bracket() &&
            bad_example() &&
            count_array_example() &&

@@ -15,6 +15,13 @@ Triggers an error if module is absent or present but at a lower version.
 The third parameter can either be "python" for Python 2 or "python3" for
 Python 3; defaults to Python 3.
 
+@majorheading Bugs
+
+The version test requires distutils.version.StrictVersion. If distutils
+is absent, an installed module with a sufficient version is reported as
+too old; version strings outside StrictVersion's narrow grammar are
+rejected as well. [Rating: major]
+
 @majorheading Source Code
 
 Download the

@@ -4,5 +4,5 @@
 
 namespace NInit {
     bool isSudo();
-    void gainRealTime();
+    void lowerAmbientCaps();
 };

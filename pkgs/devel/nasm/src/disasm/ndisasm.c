@@ -1,35 +1,5 @@
-/* ----------------------------------------------------------------------- *
- *
- *   Copyright 1996-2009 The NASM Authors - All Rights Reserved
- *   See the file AUTHORS included with the NASM distribution for
- *   the specific copyright holders.
- *
- *   Redistribution and use in source and binary forms, with or without
- *   modification, are permitted provided that the following
- *   conditions are met:
- *
- *   * Redistributions of source code must retain the above copyright
- *     notice, this list of conditions and the following disclaimer.
- *   * Redistributions in binary form must reproduce the above
- *     copyright notice, this list of conditions and the following
- *     disclaimer in the documentation and/or other materials provided
- *     with the distribution.
- *
- *     THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND
- *     CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES,
- *     INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
- *     MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
- *     DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR
- *     CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- *     SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
- *     NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
- *     LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
- *     HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
- *     CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
- *     OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
- *     EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
- *
- * ----------------------------------------------------------------------- */
+/* SPDX-License-Identifier: BSD-2-Clause */
+/* Copyright 1996-2025 The NASM Authors - All Rights Reserved */
 
 /*
  * ndisasm.c   the Netwide Disassembler main module
@@ -48,59 +18,41 @@
 #include "sync.h"
 #include "disasm.h"
 
-#define BPL 8                   /* bytes per line of hex dump */
+const char *_progname;
 
-static const char *help =
-    "usage: ndisasm [-a] [-i] [-h] [-r] [-u] [-b bits] [-o origin] [-s sync...]\n"
-    "               [-e bytes] [-k start,bytes] [-p vendor] file\n"
-    "   -a or -i activates auto (intelligent) sync\n"
-    "   -u same as -b 32\n"
-    "   -b 16, -b 32 or -b 64 sets the processor mode\n"
-    "   -h displays this text\n"
-    "   -r or -v displays the version number\n"
-    "   -e skips <bytes> bytes of header\n"
-    "   -k avoids disassembling <bytes> bytes from position <start>\n"
-    "   -p selects the preferred vendor instruction set (intel, amd, cyrix, idt)\n";
+static int bpl = 8;             /* bytes per line of hex dump */
 
-static void output_ins(uint64_t, uint8_t *, int, char *);
-static void skip(uint32_t dist, FILE * fp);
-
-void nasm_verror(errflags severity, const char *fmt, va_list val)
-{
-    severity &= ERR_MASK;
-
-    vfprintf(stderr, fmt, val);
-    if (severity >= ERR_FATAL)
-        exit(severity - ERR_FATAL + 1);
-}
-
-fatal_func nasm_verror_critical(errflags severity, const char *fmt, va_list val)
-{
-    nasm_verror(severity, fmt, val);
-    abort();
-}
+static void output_ins(uint64_t, const uint8_t *, int, const char *);
+static bool skip(off_t *posp, off_t dist, FILE *fp);
 
 int main(int argc, char **argv)
 {
-    char buffer[INSN_MAX * 2], *p, *ep, *q;
+    uint8_t buffer[INSN_MAX * 2], *p;
+    const uint8_t *q;
     char outbuf[256];
     char *pname = *argv;
     char *filename = NULL;
-    uint32_t nextsync, synclen, initskip = 0L;
-    int lenread;
-    int32_t lendis;
+    uint64_t nextsync, synclen;
+    size_t lenread;
     bool autosync = false;
     int bits = 16, b;
-    bool eof = false;
+    bool eof;
     iflag_t prefer;
     bool rn_error;
-    int64_t offset;
+    uint64_t offset, dataread, datamax;
+    off_t fileoffs, initskip;
     FILE *fp;
 
+    _progname = argv[0];
+
+    reset_global_defaults(0);
     nasm_ctype_init();
     iflag_clear_all(&prefer);
 
-    offset = 0;
+    offset   = 0;
+    datamax  = UINT64_C(-1);
+    initskip = 0;
+
     init_sync();
 
     while (--argc) {
@@ -115,7 +67,7 @@ int main(int argc, char **argv)
                     p++;
                     break;
                 case 'h':
-                    fputs(help, stderr);
+                    usage();
                     return 0;
                 case 'r':
                 case 'v':
@@ -128,6 +80,31 @@ int main(int argc, char **argv)
 			bits <<= 1;
                     p++;
                     break;
+                case 'l':
+                    bits = 64;
+                    p++;
+                    break;
+                case 'w':
+                    bpl = 16;
+                    p++;
+                    break;
+                case 'z':       /* max number of bytes to read */
+                    v = p[1] ? p + 1 : --argc ? *++argv : NULL;
+                    if (!v) {
+                        fprintf(stderr, "%s: `-z' requires an argument\n",
+                                pname);
+                        return 1;
+                    }
+                    datamax = readnum(v, &rn_error);
+                    if (rn_error) {
+                        fprintf(stderr,
+                                "%s: `-z' requires a numeric argument\n",
+                                pname);
+                        return 1;
+                    }
+                    p = "";     /* force to next argument */
+                    break;
+
                 case 'b':      /* bits */
                     v = p[1] ? p + 1 : --argc ? *++argv : NULL;
                     if (!v) {
@@ -135,8 +112,9 @@ int main(int argc, char **argv)
                                 pname);
                         return 1;
                     }
-		    b = strtoul(v, &ep, 10);
-		    if (*ep || !(bits == 16 || bits == 32 || bits == 64)) {
+		    b = readnum(v, &rn_error);
+		    if (rn_error ||
+                        !(bits == 16 || bits == 32 || bits == 64)) {
                         fprintf(stderr, "%s: argument to `-b' should"
                                 " be 16, 32 or 64\n", pname);
                     } else {
@@ -269,8 +247,8 @@ int main(int argc, char **argv)
     }
 
     if (!filename) {
-        fprintf(stderr, help, pname);
-        return 0;
+        usage();
+        return 1;
     }
 
     if (strcmp(filename, "-")) {
@@ -285,8 +263,12 @@ int main(int argc, char **argv)
         fp = stdin;
     }
 
-    if (initskip > 0)
-        skip(initskip, fp);
+    reset_global_defaults(bits);
+
+    fileoffs = 0;
+    dataread = 0;
+    if (!skip(&fileoffs, initskip, fp))
+        return 1;               /* EOF before header */
 
     /*
      * This main loop is really horrible, and wants rewriting with
@@ -294,51 +276,56 @@ int main(int argc, char **argv)
      * find the energy...
      */
 
-    p = q = buffer;
+    q = p = buffer;
     nextsync = next_sync(offset, &synclen);
-    do {
-        int32_t to_read = buffer + sizeof(buffer) - p;
+    lenread = 0;
+    eof = false;
+
+    while (lenread > 0 || (dataread < datamax && !eof && !feof(fp))) {
+        size_t to_read = buffer + sizeof(buffer) - p;
 	if ((nextsync || synclen) &&
 	    to_read > nextsync - offset - (p - q))
             to_read = nextsync - offset - (p - q);
+        if (to_read > datamax - dataread)
+            to_read = datamax - dataread;
+
+        lenread = 0;
         if (to_read) {
             lenread = fread(p, 1, to_read, fp);
-            if (lenread == 0)
-                eof = true;     /* help along systems with bad feof */
-        } else
-            lenread = 0;
-        p += lenread;
-        if ((nextsync || synclen) &&
-	    (uint32_t)offset == nextsync) {
+            dataread += lenread;
+            fileoffs += lenread;
+            p += lenread;
+            eof |= !lenread; /* help along systems with bad feof */
+        }
+
+        if ((nextsync || synclen) && offset == nextsync) {
             if (synclen) {
-                fprintf(stdout, "%08"PRIX64"  skipping 0x%"PRIX32" bytes\n",
+                fprintf(stdout, "%08"PRIX64"  skipping 0x%"PRIX64" bytes\n",
 			offset, synclen);
                 offset += synclen;
-                skip(synclen, fp);
+                dataread += synclen;
+                eof |= skip(&fileoffs, synclen, fp);
             }
-            p = q = buffer;
+            q = p = buffer;
             nextsync = next_sync(offset, &synclen);
         }
         while (p > q && (p - q >= INSN_MAX || lenread == 0)) {
-            lendis = disasm((uint8_t *)q, INSN_MAX, outbuf, sizeof(outbuf),
-			    bits, offset, autosync, &prefer);
-            if (!lendis || lendis > (p - q)
-                || ((nextsync || synclen) &&
-		    (uint32_t)lendis > nextsync - offset))
-                lendis = eatbyte((uint8_t *) q, outbuf, sizeof(outbuf), bits);
-            output_ins(offset, (uint8_t *) q, lendis, outbuf);
+            size_t lendis = disasm(q, INSN_MAX, outbuf, sizeof(outbuf),
+                                   bits, offset, autosync, &prefer);
+            if (!lendis || q + lendis > p ||
+                ((nextsync || synclen) && lendis > nextsync - offset))
+                lendis = eatbyte(*q, outbuf, sizeof(outbuf), bits);
+            output_ins(offset, q, lendis, outbuf);
             q += lendis;
             offset += lendis;
         }
         if (q >= buffer + INSN_MAX) {
-            uint8_t *r = (uint8_t *) buffer, *s = (uint8_t *) q;
             int count = p - q;
-            while (count--)
-                *r++ = *s++;
+            memmove(buffer, q, count);
             p -= (q - buffer);
             q = buffer;
         }
-    } while (lenread > 0 || !(eof || feof(fp)));
+    }
 
     if (fp != stdin)
         fclose(fp);
@@ -346,55 +333,71 @@ int main(int argc, char **argv)
     return 0;
 }
 
-static void output_ins(uint64_t offset, uint8_t *data,
-                       int datalen, char *insn)
+static void output_ins(uint64_t offset, const uint8_t *data,
+                       int datalen, const char *insn)
 {
     int bytes;
-    fprintf(stdout, "%08"PRIX64"  ", offset);
+    int addrwidth;
+    addrwidth = fprintf(stdout, "%08"PRIX64"  ", offset);
 
     bytes = 0;
-    while (datalen > 0 && bytes < BPL) {
+    while (datalen > 0 && bytes < bpl) {
         fprintf(stdout, "%02X", *data++);
         bytes++;
         datalen--;
     }
 
-    fprintf(stdout, "%*s%s\n", (BPL + 1 - bytes) * 2, "", insn);
+    fprintf(stdout, "%*s  %s\n", (bpl - bytes) << 1, "", insn);
 
     while (datalen > 0) {
-        fprintf(stdout, "         -");
+        fprintf(stdout, "%*s", addrwidth, "-");
         bytes = 0;
-        while (datalen > 0 && bytes < BPL) {
+        while (datalen > 0 && bytes < bpl) {
             fprintf(stdout, "%02X", *data++);
             bytes++;
             datalen--;
         }
-        fprintf(stdout, "\n");
+        putchar('\n');
     }
 }
 
 /*
  * Skip a certain amount of data in a file, either by seeking if
  * possible, or if that fails then by reading and discarding.
+ * Returns true if successful, false on EOF; updates posp.
  */
-static void skip(uint32_t dist, FILE * fp)
+static bool skip(off_t *posp, off_t dist, FILE *fp)
 {
-    char buffer[256];           /* should fit on most stacks :-) */
+    if (!dist)
+        return true;
 
     /*
      * Got to be careful with fseek: at least one fseek I've tried
-     * doesn't approve of SEEK_CUR. So I'll use SEEK_SET and
-     * ftell... horrible but apparently necessary.
+     * doesn't approve of SEEK_CUR (WHICH ONE?). Weird...
      */
-    if (fseek(fp, dist + ftell(fp), SEEK_SET)) {
+    if (!fseeko(fp, *posp + dist, SEEK_SET)) {
+        *posp += dist;
+    } else {
+        off_t pos = ftello(fp);
+        if (pos != (off_t)-1) {
+            /* Possibly a partial seek? */
+            dist -= (pos - *posp);
+            *posp = pos;
+        }
+
         while (dist > 0) {
-            uint32_t len = (dist < sizeof(buffer) ?
-                                 dist : sizeof(buffer));
-            if (fread(buffer, 1, len, fp) < len) {
-                perror("fread");
-                exit(1);
-            }
-            dist -= len;
+            static char junk_buf[BUFSIZ];
+            size_t len = sizeof junk_buf;
+            size_t skipped;
+            if (dist < (off_t)len)
+                len = dist;
+            skipped = fread(junk_buf, 1, len, fp);
+            dist   -= skipped;
+            *posp  += skipped;
+            if (skipped < len)
+                return false;   /* EOF */
         }
     }
+
+    return true;
 }

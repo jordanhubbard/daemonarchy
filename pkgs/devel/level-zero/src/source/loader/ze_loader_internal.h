@@ -1,6 +1,6 @@
 /*
  *
- * Copyright (C) 2019-2025 Intel Corporation
+ * Copyright (C) 2019-2026 Intel Corporation
  *
  * SPDX-License-Identifier: MIT
  *
@@ -116,6 +116,7 @@ namespace loader
         zes_fan_factory_t                   zes_fan_factory;
         zes_firmware_factory_t              zes_firmware_factory;
         zes_freq_factory_t                  zes_freq_factory;
+        zes_info_log_decoder_context_factory_t  zes_info_log_decoder_context_factory;
         zes_info_log_factory_t              zes_info_log_factory;
         zes_info_log_instance_factory_t     zes_info_log_instance_factory;
         zes_led_factory_t                   zes_led_factory;
@@ -168,7 +169,7 @@ namespace loader
         std::vector<zel_component_version_t> compVersions;
         const char *LOADER_COMP_NAME = "loader";
 
-        void debug_trace_message(std::string errorMessage, std::string errorValue);
+        void debug_trace_message(const std::string &errorMessage, const std::string &errorValue);
         ze_result_t init();
         ze_result_t init_driver(driver_t &driver, ze_init_flags_t flags, ze_init_driver_type_desc_t* desc);
         void add_loader_version();

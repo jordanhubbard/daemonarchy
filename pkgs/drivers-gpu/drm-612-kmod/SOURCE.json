@@ -1,17 +1,16 @@
 {
  "kind": "tarball",
- "url": "https://codeload.github.com/freebsd/drm-kmod/tar.gz/drm_v6.12.110_1",
- "sha256": "9c99c05c3269271ca6ea19ccdca53b27517b1d6b679065fc5c3dfc2682ddfaef",
- "strip_prefix": "drm-kmod-drm_v6.12.110_1",
+ "url": "https://codeload.github.com/freebsd/drm-kmod/tar.gz/drm_v6.12.110_3",
+ "sha256": "6f77a00b658eec6c24ed8e63303dd8818a82a9a4222341370c41232e054c9fac",
+ "strip_prefix": "drm-kmod-drm_v6.12.110_3",
  "version": "6.12.110",
  "license": "MIT, GPL-2.0 (drm-kmod LinuxKPI headers)",
  "origin": "graphics/drm-612-kmod (daemonarchy-ports)",
  "result_digest": {
-  "amd64": "ce4e97a5290e32e5018e0b676e8c6aa4b22b443a952bade55ab593c755f63086",
-  "aarch64": "e10bb7185e9fd59700ab32e6070a7641a51bd97f2482a76408e2dc11f840a835"
+  "amd64": "5b959c4887b08baa6a2ff3dcbe98af6807862e6a7dcbd8d764f98445bc640005",
+  "aarch64": "9050c953a118d511122827438481a98ec706723643b049f9749aeb7df25712ad"
  },
  "patches": [
-  "patches/patch-amdgpu-efifb-reservation",
   "patches/patch-daemonarchy-virtio"
  ],
  "patch_strip": 0,

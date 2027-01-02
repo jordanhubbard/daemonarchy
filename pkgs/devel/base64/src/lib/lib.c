@@ -17,14 +17,15 @@ static struct codec codec = { NULL, NULL };
 void
 base64_stream_encode_init (struct base64_state *state, int flags)
 {
-	// If any of the codec flags are set, redo choice:
-	if (codec.enc == NULL || flags & 0xFF) {
+	// If any of the arch force flags are set, redo the choice.
+	if (codec.enc == NULL || flags & BASE64_FLAGS_ARCH_MASK) {
 		codec_choose(&codec, flags);
 	}
-	state->eof = 0;
+
+	// The user can only set public flags, not internal ones.
+	state->flags = flags & BASE64_FLAGS_ARCH_MASK;
 	state->bytes = 0;
 	state->carry = 0;
-	state->flags = flags;
 }
 
 void
@@ -67,14 +68,15 @@ base64_stream_encode_final
 void
 base64_stream_decode_init (struct base64_state *state, int flags)
 {
-	// If any of the codec flags are set, redo choice:
-	if (codec.dec == NULL || flags & 0xFFFF) {
+	// If any of the arch force flags are set, redo the choice.
+	if (codec.dec == NULL || flags & BASE64_FLAGS_ARCH_MASK) {
 		codec_choose(&codec, flags);
 	}
-	state->eof = 0;
+
+	// The user can only set public flags, not internal ones.
+	state->flags = flags & BASE64_FLAGS_ARCH_MASK;
 	state->bytes = 0;
 	state->carry = 0;
-	state->flags = flags;
 }
 
 int
@@ -92,10 +94,10 @@ base64_stream_decode
 #ifdef _OPENMP
 
 	// Due to the overhead of initializing OpenMP and creating a team of
-	// threads, we require the data length to be larger than a threshold:
+	// threads, we require the data length to be larger than a threshold.
 	#define OMP_THRESHOLD 20000
 
-	// Conditionally include OpenMP-accelerated codec implementations:
+	// Conditionally include OpenMP-accelerated codec implementations.
 	#include "lib_openmp.c"
 #endif
 
@@ -119,16 +121,16 @@ base64_encode
 	}
 	#endif
 
-	// Init the stream reader:
+	// Initialize the stream reader.
 	base64_stream_encode_init(&state, flags);
 
-	// Feed the whole string to the stream reader:
+	// Feed the whole source buffer to the stream reader.
 	base64_stream_encode(&state, src, srclen, out, &s);
 
-	// Finalize the stream by writing trailer if any:
+	// Finalize the stream by writing the trailer if any.
 	base64_stream_encode_final(&state, out + s, &t);
 
-	// Final output length is stream length plus tail:
+	// The final output length is the stream length plus the tail.
 	*outlen = s + t;
 }
 
@@ -150,15 +152,17 @@ base64_decode
 	}
 	#endif
 
-	// Init the stream reader:
+	// Initialize the stream reader.
 	base64_stream_decode_init(&state, flags);
 
-	// Feed the whole string to the stream reader:
+	// Feed the whole source buffer to the stream reader.
 	ret = base64_stream_decode(&state, src, srclen, out, outlen);
 
-	// If when decoding a whole block, we're still waiting for input then fail:
+	// If the source buffer does not end on a quad boundary, the input data
+	// was truncated and is considered invalid.
 	if (ret && (state.bytes == 0)) {
 		return ret;
 	}
+
 	return 0;
 }

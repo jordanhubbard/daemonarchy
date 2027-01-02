@@ -1,12 +1,12 @@
 {
  "kind": "tarball",
- "url": "https://download.qt.io/official_releases/qt/6.11/6.11.3/submodules/qtimageformats-everywhere-src-6.11.3.tar.xz",
- "sha256": "2759929c7abbc5376120394d1ccac1abbb816bc2791b34ece6c1412d323e6213",
- "strip_prefix": "qtimageformats-everywhere-src-6.11.3",
- "version": "6.11.3",
+ "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtimageformats-everywhere-src-6.12.1.tar.xz",
+ "sha256": "20a40732228cf0734c5b2335d4a816c1cab97dcdcc6d13073c0b1065e1c6c608",
+ "strip_prefix": "qtimageformats-everywhere-src-6.12.1",
+ "version": "6.12.1",
  "license": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
  "origin": "graphics/qt6-imageformats (daemonarchy-ports eaf559d3b573a0936f66a261b264234de4fb0b22)",
  "patch_strip": 0,
  "patches": [],
- "result_digest": "6e1113161401ee151ceb31154cf4f1eeb4cbfec03a18b239be87e3abd236861a"
+ "result_digest": "a25627c04d4706578db88dd43c0ee03ceb748522818d69fb082cca49d01eb46f"
 }

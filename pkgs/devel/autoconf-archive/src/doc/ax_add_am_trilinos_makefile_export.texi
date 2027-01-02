@@ -1,6 +1,12 @@
 @node ax_add_am_trilinos_makefile_export
 @unnumberedsec ax_add_am_trilinos_makefile_export
 
+@majorheading Obsolete Macro
+
+This macro is unusable: it depends on AX_TRILINOS_BASE, which calls the
+undefined helper macro AX_TRILINOS_ABSOLUTE_HEADER, so the generated
+configure script fails with a syntax error.
+
 @majorheading Synopsis
 
 @smallexample
@@ -14,6 +20,13 @@ $TRILINOS_INCLUDE directory. If so, adds an include for it using the
 AX_AM_MACROS framework.
 
 If ACTION-IF-NOT-FOUND is not provided, configure fails.
+
+@majorheading Bugs
+
+This macro requires AX_TRILINOS_BASE, whose AX_TRILINOS_ABSOLUTE_HEADER
+helper is missing from the archive. Without an external definition, the
+dependency prevents generation of a usable configure script. [Rating:
+broken]
 
 @majorheading Source Code
 

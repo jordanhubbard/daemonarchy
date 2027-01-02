@@ -1,4 +1,4 @@
-# KDE extra-cmake-modules 6.32.0, unpacked in src/ (SOURCE.json); CMake modules only, staged under /usr/share/ECM.
+# KDE extra-cmake-modules 6.33.0, unpacked in src/ (SOURCE.json); CMake modules only, staged under /usr/share/ECM.
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -23,5 +23,5 @@ DESTDIR="$OUT" cmake --install "$W/b" >"$W/install.log" 2>&1 || { tail -40 "$W/i
     pname = "kf6-extra-cmake-modules",
     srcs = glob(["src/**"]),
     stratum = "system",
-    version = "6.32.0",
+    version = "6.33.0",
 )

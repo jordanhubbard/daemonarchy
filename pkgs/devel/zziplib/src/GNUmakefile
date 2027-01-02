@@ -9,7 +9,7 @@ NINJA=ninja
 TWINE=twine
 PREFIX=$$HOME/local
 PYTHON3=python3
-MINPYTHON=3.8
+MINPYTHON=3.9
 GIT=git
 ALL=all
 
@@ -32,6 +32,7 @@ build:
 config: ; rm -rf $(BUILD) && mkdir $(BUILD) && cd $(BUILD) && $(CMAKE) $(BUILDSOURCES) -DCMAKE_INSTALL_PREFIX:PATH=$(PREFIX) $(OPTIONS)
 static: ; rm -rf $(BUILD) && $(MAKE) build OPTIONS=-DBUILD_SHARED_LIBS=OFF
 cm new: ; rm -rf $(BUILD); $(MAKE) build "OPTIONS=-DCOVERAGE=ON -DCMAKE_BUILD_TYPE=Debug" VERBOSE=1
+debug: ; rm -rf $(BUILD); $(MAKE) build "OPTIONS=-DCOVERAGE=ON -DCMAKE_BUILD_TYPE=Debug -DDEBUG=ON" VERBOSE=1
 asan-build fortify: ; rm -rf $(BUILD) && $(MAKE) build "OPTIONS=-DCMAKE_BUILD_TYPE=Debug -DFORTIFY=ON"
 asan: ;  rm -rf $(BUILD); mkdir $(BUILD); cd $(BUILD) &&  \
  $(CMAKE) $(BUILDSOURCES) -DCMAKE_INSTALL_PREFIX:PATH=$(PREFIX) -DCMAKE_BUILD_TYPE=Debug -DFORTIFY=ON $(OPTIONS) -DZZIP_TESTCVE=OFF  \
@@ -125,19 +126,28 @@ mans: testmanpages
 testmanpages: ; cd docs && $(MAKE) $@ BUILD=$(realpath $(BUILD))
 
 # release .............................
-version: ; $(MAKE) nextversion
+version:
+	echo : use $(MAKE) nextversion
+	echo : or $(MAKE) v0.13.*
 nextversion:
 	oldv=`sed -e '/zziplib.VERSION/!d' -e 's:.*zziplib.VERSION."::' -e 's:".*::' CMakeLists.txt` \
 	; oldr=`echo $$oldv | sed -e 's:.*[.]::'` ; newr=`expr $$oldr + 1` \
 	; newv=`echo $$oldv | sed -e "s:[.]$$oldr\$$:.$$newr:"` \
 	; echo "$$oldv -> $$newv" \
-	; sed -i -e "s:$$oldv:$$newv:" pyproject.toml \
-	; sed -i -e "s:$$oldv:$$newv:" vcpkg.json conanfile.py \
-	; sed -i -e "s:$$oldv:$$newv:" zziplib.spec zzipbuildtests.py \
-	; sed -i -e "s:$$oldv:$$newv:" docs/*.py docs/zzipdoc/*.py docs/zzipdoctool/*.py \
-	; sed -i -e "s:$$oldv:$$newv:" */CMakeLists.txt \
-	; sed -i -e "s:$$oldv:$$newv:" CMakeLists.txt \
-	; $(GIT) --no-pager diff -U0
+	; $(MAKE) version/$$newv
+ v0.13.%: ; version=$@; newv=$${version##v}; set -x ; $(MAKE) version/$$newv
+version/0.13.%:
+	case "$(notdir $@)" in 0.13.*) echo newversion is "$(notdir $@)" ;; *) echo BAD $@;; esac
+	sed -i -e "/version *=/s:0[.]13[.][0123456789]*:$(notdir $@):" pyproject.toml
+	sed -i -e "/version *=/s:0[.]13[.][0123456789]*:$(notdir $@):" conanfile.py
+	sed -i -e "/version\" *:/s:0[.]13[.][0123456789]*:$(notdir $@):" vcpkg.json
+	sed -i -e "/Version *:/s:0[.]13[.][0123456789]*:$(notdir $@):" zziplib.spec 
+	sed -i -e "/__version__/s:0[.]13[.][0123456789]*:$(notdir $@):" zzipbuildtests.py
+	sed -i -e "/__version__/s:0[.]13[.][0123456789]*:$(notdir $@):" docs/*.py docs/zzipdoc/*.py docs/zzipdoctool/*.py 
+	sed -i -e "/ VERSION /s:0[.]13[.][0123456789]*:$(notdir $@):" CMakeLists.txt 
+	sed -i -e "/ VERSION /s:0[.]13[.][0123456789]*:$(notdir $@):" */CMakeLists.txt 
+	$(GIT) --no-pager diff -U0
+
 checkversion versions:
 	@ $(GIT) --no-pager diff -U0
 tag:

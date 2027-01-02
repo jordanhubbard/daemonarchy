@@ -814,10 +814,10 @@ namespace validation_layer
                                                         ///< If the size returns the full size requested, the application may need
                                                         ///< to issue additional reads to
                                                         ///< retrieve any remaining reports that did not fit into the buffer.
-                                                        ///< @deprecated: The behavior of passing in zero size and the function
-                                                        ///< returning the required size is deprecated,
-                                                        ///<             for now it returns only the maximum buffer size regardless
-                                                        ///< of how much data there is available to be read.
+                                                        ///< Passing in zero size to get the required size is deprecated behavior;
+                                                        ///< for now the function returns
+                                                        ///< only the maximum buffer size regardless of how much data there is
+                                                        ///< available to be read.
         uint8_t* pRawData                               ///< [in,out][optional][range(0, *pRawDataSize)] buffer containing streamer
                                                         ///< reports in raw format
 ) {
@@ -1744,7 +1744,8 @@ namespace validation_layer
         ze_result_t result,
         zet_device_handle_t hDevice,                    ///< [in] handle of the device.
         uint32_t metricCount,                           ///< [in] number of metric handles.
-        zet_metric_handle_t * phMetrics,                ///< [in] metric handles to be added to the metric groups.
+        zet_metric_handle_t* phMetrics,                 ///< [in][range(0, metricCount)] array of metric handles to be added to the
+                                                        ///< metric groups.
         const char * pMetricGroupNamePrefix,            ///< [in] prefix to the name created for the metric groups. Must point to a
                                                         ///< null-terminated character array no longer than
                                                         ///< ::ZET_MAX_METRIC_GROUP_NAME_PREFIX_EXP.
@@ -3513,10 +3514,10 @@ namespace validation_layer
                                                         ///< If the size returns the full size requested, the application may need
                                                         ///< to issue additional reads to
                                                         ///< retrieve any remaining reports that did not fit into the buffer.
-                                                        ///< @deprecated: The behavior of passing in zero size and the function
-                                                        ///< returning the required size is deprecated,
-                                                        ///<             for now it returns only the maximum buffer size regardless
-                                                        ///< of how much data there is available to be read.
+                                                        ///< Passing in zero size to get the required size is deprecated behavior;
+                                                        ///< for now the function returns
+                                                        ///< only the maximum buffer size regardless of how much data there is
+                                                        ///< available to be read.
         uint8_t* pRawData                               ///< [in,out][optional][range(0, *pRawDataSize)] buffer containing streamer
                                                         ///< reports in raw format
         )
@@ -4806,7 +4807,8 @@ namespace validation_layer
     zetDeviceCreateMetricGroupsFromMetricsExp(
         zet_device_handle_t hDevice,                    ///< [in] handle of the device.
         uint32_t metricCount,                           ///< [in] number of metric handles.
-        zet_metric_handle_t * phMetrics,                ///< [in] metric handles to be added to the metric groups.
+        zet_metric_handle_t* phMetrics,                 ///< [in][range(0, metricCount)] array of metric handles to be added to the
+                                                        ///< metric groups.
         const char * pMetricGroupNamePrefix,            ///< [in] prefix to the name created for the metric groups. Must point to a
                                                         ///< null-terminated character array no longer than
                                                         ///< ::ZET_MAX_METRIC_GROUP_NAME_PREFIX_EXP.
@@ -4826,7 +4828,7 @@ namespace validation_layer
                                                         ///< Created Metric group handles.
         )
     {
-        context.logger->log_trace("zetDeviceCreateMetricGroupsFromMetricsExp(hDevice, metricCount, phMetrics, pMetricGroupNamePrefix, pDescription, pMetricGroupCount, phMetricGroup)");
+        context.logger->log_trace("zetDeviceCreateMetricGroupsFromMetricsExp(hDevice, metricCount, phMetricsLocal, pMetricGroupNamePrefix, pDescription, pMetricGroupCount, phMetricGroup)");
 
         auto pfnCreateMetricGroupsFromMetricsExp = context.zetDdiTable.DeviceExp.pfnCreateMetricGroupsFromMetricsExp;
 

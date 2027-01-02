@@ -1,4 +1,5 @@
-#include <cmath>
+#include <algorithm>
+#include <limits>
 #include <hyprgraphics/egl/Egl.hpp>
 #include <hyprutils/memory/Casts.hpp>
 #include <vector>
@@ -151,6 +152,26 @@ namespace Hyprgraphics::Egl {
             .swizzle          = {SWIZZLE_BGRA},
         },
         {
+            .drmFormat        = DRM_FORMAT_XRGB16161616F,
+            .glInternalFormat = GL_RGBA16F,
+            .glFormat         = GL_RGBA,
+            .glType           = GL_HALF_FLOAT,
+            .withAlpha        = false,
+            .alphaStripped    = DRM_FORMAT_XRGB16161616F,
+            .bytesPerBlock    = 8,
+            .swizzle          = {SWIZZLE_BGR1},
+        },
+        {
+            .drmFormat        = DRM_FORMAT_ARGB16161616F,
+            .glInternalFormat = GL_RGBA16F,
+            .glFormat         = GL_RGBA,
+            .glType           = GL_HALF_FLOAT,
+            .withAlpha        = true,
+            .alphaStripped    = DRM_FORMAT_XRGB16161616F,
+            .bytesPerBlock    = 8,
+            .swizzle          = {SWIZZLE_BGRA},
+        },
+        {
             .drmFormat        = DRM_FORMAT_XBGR16161616F,
             .glInternalFormat = GL_RGBA16F,
             .glFormat         = GL_RGBA,
@@ -257,6 +278,9 @@ namespace Hyprgraphics::Egl {
     }
 
     int minStride(const SPixelFormat* const fmt, int32_t width) {
-        return std::ceil((width * fmt->bytesPerBlock) / pixelsPerBlock(fmt));
+        const auto ppb    = sc<int64_t>(pixelsPerBlock(fmt));
+        const auto stride = (sc<int64_t>(width) * fmt->bytesPerBlock + ppb - 1) / ppb;
+
+        return sc<int>(std::min<int64_t>(stride, std::numeric_limits<int>::max()));
     }
 }

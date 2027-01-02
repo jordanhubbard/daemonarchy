@@ -35,9 +35,12 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 #define APPLEWMNAME "Apple-WM"
 
 #define APPLE_WM_MAJOR_VERSION	1	/* current version numbers */
-#define APPLE_WM_MINOR_VERSION	3
+#define APPLE_WM_MINOR_VERSION	5
 #define APPLE_WM_PATCH_VERSION	0
 
+/* Requests. The server accepts every request except QueryVersion only from local clients. A request from another
+ * client fails with the AppleWMClientNotLocal error.
+ */
 #define X_AppleWMQueryVersion		0
 #define X_AppleWMFrameGetRect		1
 #define X_AppleWMFrameHitTest		2
@@ -52,6 +55,10 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 #define X_AppleWMSetWindowMenu		11
 #define X_AppleWMSendPSN		12
 #define X_AppleWMAttachTransient	13
+#define X_AppleWMFrameDrawWithIcon	14
+#define X_AppleWMSetUserAttention	15
+#define X_AppleWMOfferForceQuit		16
+#define X_AppleWMCancelForceQuit	17
 
 /* For the purpose of the structure definitions in this file,
 we must redefine the following types in terms of Xmd.h's types, which may
@@ -71,6 +78,7 @@ restoring the definitions in X.h.  */
 #define KeyCode CARD8
 #define KeySym CARD32
 
+/* Returns the protocol version of the server. */
 typedef struct _AppleWMQueryVersion {
     CARD8	reqType;		/* always WMReqCode */
     CARD8	wmReqType;		/* always X_AppleWMQueryVersion */
@@ -93,6 +101,9 @@ typedef struct {
 } xAppleWMQueryVersionReply;
 #define sz_xAppleWMQueryVersionReply	32
 
+/* DisableUpdate queues display updates until ReenableUpdate, so that several changes appear on screen together.
+ * The calls nest. Xquartz ignores screen.
+ */
 typedef struct _AppleWMDisableUpdate {
     CARD8	reqType;		/* always WMReqCode */
     CARD8	wmReqType;		/* always X_AppleWMDisableUpdate */
@@ -109,21 +120,23 @@ typedef struct _AppleWMReenableUpdate {
 } xAppleWMReenableUpdateReq;
 #define sz_xAppleWMReenableUpdateReq	8
 
+/* Selects which AppleWM events the server sends to this client. */
 typedef struct _AppleWMSelectInput {
     CARD8	reqType;		/* always WMReqCode */
     CARD8	wmReqType;		/* always X_AppleWMSelectInput */
     CARD16	length;
-    CARD32	mask;
+    CARD32	mask;			/* AppleWM*NotifyMask bits, or 0 to stop */
 } xAppleWMSelectInputReq;
 #define sz_xAppleWMSelectInputReq	8
 
+/* The event for AppleWMControllerNotify, AppleWMActivationNotify and AppleWMPasteboardNotify. */
 typedef struct _AppleWMNotify {
 	BYTE	type;		/* always eventBase + event type */
-	BYTE	kind;
+	BYTE	kind;		/* one of the "kinds" in applewmconst.h for this event type */
 	CARD16	sequenceNumber;
 	Time	time;		/* time of change */
 	CARD16	pad1;
-	CARD32	arg;
+	CARD32	arg;		/* the menu index for AppleWMWindowMenuItem, otherwise 0 */
 	CARD32	pad3;
 	CARD32  pad4;
 	CARD32  pad5;
@@ -131,6 +144,10 @@ typedef struct _AppleWMNotify {
 } xAppleWMNotifyEvent;
 #define sz_xAppleWMNotifyEvent	32
 
+/* Replaces the window items in the Xquartz Window menu and Dock menu. Followed by nitems entries, padded to a multiple
+ * of 4 bytes. Each entry is one shortcut byte, then the UTF-8 item title terminated by a NUL byte. A shortcut byte of 0
+ * gives no shortcut. Any other value n gives the key equivalent with the decimal digits of n.
+ */
 typedef struct _AppleWMSetWindowMenu {
     CARD8	reqType;		/* always WMReqCode */
     CARD8	wmReqType;		/* always X_AppleWMSetWindowMenu */
@@ -140,14 +157,16 @@ typedef struct _AppleWMSetWindowMenu {
 } xAppleWMSetWindowMenuReq;
 #define sz_xAppleWMSetWindowMenuReq	8
 
+/* Puts the check mark on the window menu item at index, to show the active window. */
 typedef struct _AppleWMSetWindowMenuCheck {
     CARD8	reqType;		/* always WMReqCode */
     CARD8	wmReqType;		/* always X_AppleWMSetWindowMenuCheck */
     CARD16	length;
-    CARD32	index;
+    CARD32	index;			/* an index out of range, such as -1, removes the check mark */
 } xAppleWMSetWindowMenuCheckReq;
 #define sz_xAppleWMSetWindowMenuCheckReq 8
 
+/* Makes Xquartz the active application. */
 typedef struct _AppleWMSetFrontProcess {
     CARD8	reqType;		/* always WMReqCode */
     CARD8	wmReqType;		/* always X_AppleWMSetFrontProcess */
@@ -155,15 +174,19 @@ typedef struct _AppleWMSetFrontProcess {
 } xAppleWMSetFrontProcessReq;
 #define sz_xAppleWMSetFrontProcessReq 4
 
+/* Moves the native window that holds window to a window level. A bad window or level gives BadValue. */
 typedef struct _AppleWMSetWindowLevel {
     CARD8	reqType;		/* always WMReqCode */
     CARD8	wmReqType;		/* always X_AppleWMSetWindowLevel */
     CARD16	length;
     CARD32	window;
-    CARD32	level;
+    CARD32	level;			/* an AppleWMWindowLevel* id below AppleWMNumWindowLevels */
 } xAppleWMSetWindowLevelReq;
 #define sz_xAppleWMSetWindowLevelReq 12
 
+/* Sends the process serial number of the window manager. The Dock then sends the events for X11 windows, such as a
+ * click on a minimized window, to that process.
+ */
 typedef struct _AppleWMSendPSN {
     CARD8	reqType;		/* always WMReqCode */
     CARD8	wmReqType;		/* always X_AppleWMSendPSN */
@@ -173,23 +196,74 @@ typedef struct _AppleWMSendPSN {
 } xAppleWMSendPSNReq;
 #define sz_xAppleWMSendPSNReq 12
 
+/* Attaches the native window of child to the native window of parent, so that macOS moves them together. */
 typedef struct _AppleWMAttachTransient {
     CARD8	reqType;		/* always WMReqCode */
     CARD8	wmReqType;		/* always X_AppleWMAttachTransient */
     CARD16	length;
     CARD32	child;
-    CARD32	parent;
+    CARD32	parent;			/* None detaches child */
 } xAppleWMAttachTransientReq;
 #define sz_xAppleWMAttachTransientReq 12
 
+/* Tells Xquartz whether the user can quit it without a confirmation alert, for example when no window is open. */
 typedef struct _AppleWMSetCanQuit {
     CARD8	reqType;		/* always WMReqCode */
     CARD8	wmReqType;		/* always X_AppleWMSetCanQuit */
     CARD16	length;
-    CARD32	state;
+    CARD32	state;			/* nonzero: Xquartz quits without a confirmation alert */
 } xAppleWMSetCanQuitReq;
 #define sz_xAppleWMSetCanQuitReq 8
 
+/* Asks Xquartz to bounce its Dock icon, or withdraws the request. A level above 0 starts a new Dock request and ends
+ * the open one. Level 0 ends the open request. The server returns BadValue for a level above
+ * AppleWMAttentionCritical. A request has no effect while Xquartz is the active application. Xquartz ends the request
+ * when the user activates it, and when the client that sent the last level above 0 closes its connection.
+ */
+typedef struct _AppleWMSetUserAttention {
+    CARD8	reqType;		/* always WMReqCode */
+    CARD8	wmReqType;		/* always X_AppleWMSetUserAttention */
+    CARD16	length;
+    CARD32	level;			/* AppleWMAttentionNone, AppleWMAttentionInformational or AppleWMAttentionCritical */
+} xAppleWMSetUserAttentionReq;
+#define sz_xAppleWMSetUserAttentionReq 8
+
+/* Asks Xquartz to show an alert that offers to force the application that owns window to quit. Followed by
+ * title_length bytes of UTF-8 title padded to a multiple of 4. The server returns BadValue for a title longer than
+ * AppleWMForceQuitTitleMaxLength or for flags it does not know. The alert shows the title. flags has
+ * AppleWMForceQuitLocal when the client stops the process after the user accepts, and the alert then says so.
+ *
+ * Xquartz shows one alert at a time. Every offer ends with one AppleWMForceQuitAccepted or AppleWMForceQuitDeclined
+ * ControllerNotify event, unless the client cancels it. The server sends the event to every client that selects
+ * AppleWMControllerNotifyMask. Xquartz closes the alert when the client that sent the offer closes its connection.
+ */
+typedef struct _AppleWMOfferForceQuit {
+    CARD8	reqType;		/* always WMReqCode */
+    CARD8	wmReqType;		/* always X_AppleWMOfferForceQuit */
+    CARD16	length;
+    CARD32	window;
+    CARD32	flags;			/* AppleWMForceQuit* bits */
+    CARD32	title_length;
+} xAppleWMOfferForceQuitReq;
+#define sz_xAppleWMOfferForceQuitReq	16
+
+/* Closes the alert of this client for window, if it shows one. A window of 0 closes the alert of this client for any
+ * window. A closed offer gets no event. The request has no effect on the alert of another client.
+ */
+typedef struct _AppleWMCancelForceQuit {
+    CARD8	reqType;		/* always WMReqCode */
+    CARD8	wmReqType;		/* always X_AppleWMCancelForceQuit */
+    CARD16	length;
+    CARD32	window;
+} xAppleWMCancelForceQuitReq;
+#define sz_xAppleWMCancelForceQuitReq	8
+
+/* In the frame requests, ix, iy, iw and ih give the inner (client) rectangle and ox, oy, ow and oh give the outer
+ * (frame) rectangle, in root window coordinates. frame_class, frame_rect and frame_attr take the xp_frame_class_enum,
+ * xp_frame_rect_enum and xp_frame_attr_enum values from <Xplugin.h>.
+ *
+ * FrameGetRect returns the part of the frame that frame_rect selects, such as the title bar.
+ */
 typedef struct _AppleWMFrameGetRect {
     CARD8	reqType;		/* always WMReqCode */
     CARD8	wmReqType;		/* always X_AppleWMFrameGetRect */
@@ -223,6 +297,7 @@ typedef struct {
 } xAppleWMFrameGetRectReply;
 #define sz_xAppleWMFrameGetRectReply	32
 
+/* Returns the frame part, such as the close box, under the point px, py. */
 typedef struct _AppleWMFrameHitTest {
     CARD8	reqType;		/* always WMReqCode */
     CARD8	wmReqType;		/* always X_AppleWMFrameHitTest */
@@ -247,7 +322,7 @@ typedef struct {
     BOOL	pad1;
     CARD16	sequenceNumber;
     CARD32	length;
-    CARD32	ret;
+    CARD32	ret;			/* the xp_frame_attr_enum bit of the part under the point, or 0 */
     CARD32	pad2;
     CARD32	pad3;
     CARD32	pad4;
@@ -256,6 +331,9 @@ typedef struct {
 } xAppleWMFrameHitTestReply;
 #define sz_xAppleWMFrameHitTestReply	32
 
+/* Draws the frame of window with the X11 logo as the title bar icon. Followed by title_length bytes of UTF-8 title,
+ * padded to a multiple of 4.
+ */
 typedef struct _AppleWMFrameDraw {
     CARD8	reqType;		/* always WMReqCode */
     CARD8	wmReqType;		/* always X_AppleWMFrameDraw */
@@ -275,6 +353,35 @@ typedef struct _AppleWMFrameDraw {
     CARD32	title_length;
 } xAppleWMFrameDrawReq;
 #define sz_xAppleWMFrameDrawReq	36
+
+/* Followed by icon_width * icon_height CARD32 premultiplied sRGB pixels
+ * (0xAARRGGBB, host byte order, rows top first), then title_length bytes of
+ * UTF-8 title padded to a multiple of 4. The request length must match exactly.
+ * Width and height 0 draw no icon; FrameDraw draws the X11 logo. A server that
+ * has this request reports minor version 5. It draws the X11 logo when it
+ * cannot draw the icon.
+ */
+typedef struct _AppleWMFrameDrawWithIcon {
+    CARD8	reqType;		/* always WMReqCode */
+    CARD8	wmReqType;		/* always X_AppleWMFrameDrawWithIcon */
+    CARD16	length;
+    CARD32	screen;
+    CARD32	window;
+    CARD16	frame_class;
+    CARD16	frame_attr;
+    CARD16	ix;
+    CARD16	iy;
+    CARD16	iw;
+    CARD16	ih;
+    CARD16	ox;
+    CARD16	oy;
+    CARD16	ow;
+    CARD16	oh;
+    CARD32	title_length;
+    CARD16	icon_width;
+    CARD16	icon_height;
+} xAppleWMFrameDrawWithIconReq;
+#define sz_xAppleWMFrameDrawWithIconReq	40
 
 /* restore these definitions back to the typedefs in X.h */
 #undef Window

@@ -1057,6 +1057,63 @@ bool no_padding_test() {
   return true;
 }
 
+// Without comma or colon padding, an inline container takes one column less
+// per separator. The analyzer used to count ", " and ": " regardless, so a
+// container that fit on a line was expanded, and table cells holding inline
+// containers were padded to the wrong width.
+bool no_padding_counted_in_length_test() {
+  std::cout << "Running " << __func__ << std::endl;
+  {
+    // 17 columns wide.
+    std::string json = "[1,2,3,4,5,6,7,8]";
+    simdjson::fractured_json_options opts;
+    opts.max_total_line_length = 17;
+    opts.comma_padding = false;
+    ASSERT_EQUAL(simdjson::fractured_json_string(json, opts), "[1,2,3,4,5,6,7,8]");
+  }
+  {
+    std::string json = R"({"a":1,"b":2,"c":3})";
+    simdjson::fractured_json_options opts;
+    // 21 columns wide.
+    opts.max_total_line_length = 21;
+    opts.colon_padding = false;
+    ASSERT_EQUAL(simdjson::fractured_json_string(json, opts), "{\"a\":1, \"b\":2, \"c\":3}");
+    // 22 columns wide.
+    opts.max_total_line_length = 22;
+    opts.colon_padding = true;
+    opts.comma_padding = false;
+    ASSERT_EQUAL(simdjson::fractured_json_string(json, opts), "{\"a\": 1,\"b\": 2,\"c\": 3}");
+  }
+  {
+    std::string json = R"([{"a":[1,2,3],"b":1},{"a":"xxxxxxx","b":2},{"a":null,"b":3}])";
+    simdjson::fractured_json_options opts;
+    opts.max_total_line_length = 30;
+    opts.comma_padding = false;
+    auto formatted = simdjson::fractured_json_string(json, opts);
+    ASSERT_EQUAL(formatted,
+        "[\n"
+        "    {\"a\": [1,2,3],  \"b\": 1},\n"
+        "    {\"a\": \"xxxxxxx\",\"b\": 2},\n"
+        "    {\"a\": null,     \"b\": 3}\n"
+        "]");
+  }
+  {
+    std::string json = R"([{"a":{"x":1},"b":1},{"a":"xxxxxxx","b":2},{"a":null,"b":3}])";
+    simdjson::fractured_json_options opts;
+    opts.max_total_line_length = 30;
+    opts.colon_padding = false;
+    auto formatted = simdjson::fractured_json_string(json, opts);
+    ASSERT_EQUAL(formatted,
+        "[\n"
+        "    {\"a\":{\"x\":1},   \"b\":1},\n"
+        "    {\"a\":\"xxxxxxx\", \"b\":2},\n"
+        "    {\"a\":null,      \"b\":3}\n"
+        "]");
+  }
+  std::cout << "No padding counted in length test passed." << std::endl;
+  return true;
+}
+
 bool compact_multiline_oversized_item_test() {
   std::cout << "Running " << __func__ << std::endl;
 
@@ -1323,6 +1380,55 @@ bool nested_array_respects_max_total_line_length_test() {
   return true;
 }
 
+// An inline value in an expanded object shares its line with the key, so the
+// key, the colon and its padding count toward max_total_line_length.
+bool object_key_counted_in_length_test() {
+  std::cout << "Running " << __func__ << std::endl;
+
+  std::string json = R"({"a_long_key":[1,2,3],"another_key":{"c":true}})";
+  simdjson::fractured_json_options opts;
+
+  // "    "a_long_key": [1, 2, 3]," is exactly 28 wide.
+  opts.max_total_line_length = 28;
+  auto formatted = simdjson::fractured_json_string(json, opts);
+  std::cout << "Formatted:\n" << formatted << std::endl;
+  ASSERT_EQUAL(formatted,
+      "{\n"
+      "    \"a_long_key\": [1, 2, 3],\n"
+      "    \"another_key\": {\n"
+      "        \"c\": true\n"
+      "    }\n"
+      "}");
+
+  opts.max_total_line_length = 27;
+  formatted = simdjson::fractured_json_string(json, opts);
+  std::cout << "Formatted:\n" << formatted << std::endl;
+  ASSERT_EQUAL(formatted,
+      "{\n"
+      "    \"a_long_key\": [\n"
+      "        1, 2, 3\n"
+      "    ],\n"
+      "    \"another_key\": {\n"
+      "        \"c\": true\n"
+      "    }\n"
+      "}");
+
+  // Without colon padding the key takes one character less.
+  opts.colon_padding = false;
+  formatted = simdjson::fractured_json_string(json, opts);
+  std::cout << "Formatted:\n" << formatted << std::endl;
+  ASSERT_EQUAL(formatted,
+      "{\n"
+      "    \"a_long_key\":[1, 2, 3],\n"
+      "    \"another_key\":{\n"
+      "        \"c\":true\n"
+      "    }\n"
+      "}");
+
+  std::cout << "Object key counted in length test passed." << std::endl;
+  return true;
+}
+
 bool compact_multiline_item_respects_max_total_line_length_test() {
   std::cout << "Running " << __func__ << std::endl;
 
@@ -1390,6 +1496,53 @@ bool trailing_comma_counted_in_length_test() {
   ASSERT_EQUAL(formatted, expected);
 
   std::cout << "Trailing comma counted in length test passed." << std::endl;
+  return true;
+}
+
+// A compact multiline row of mixed (non-uniform) items must count the space
+// before an item and the comma after it when deciding whether the item still
+// fits on the current line.
+bool compact_multiline_mixed_row_counts_separators_test() {
+  std::cout << "Running " << __func__ << std::endl;
+
+  std::string json = R"([true,"abc",12345,false,"de",null,678])";
+  simdjson::fractured_json_options opts;
+
+  // "    true, "abc", 12345," is 23 wide; " false," would make it 30.
+  opts.max_total_line_length = 29;
+  auto formatted = simdjson::fractured_json_string(json, opts);
+  std::cout << "Formatted:\n" << formatted << std::endl;
+  ASSERT_EQUAL(formatted,
+      "[\n"
+      "    true, \"abc\", 12345,\n"
+      "    false, \"de\", null, 678\n"
+      "]");
+
+  // "    false, "de", null," is 22 wide; " 678" (the last item, so no comma)
+  // would make it 26.
+  opts.max_total_line_length = 25;
+  formatted = simdjson::fractured_json_string(json, opts);
+  std::cout << "Formatted:\n" << formatted << std::endl;
+  ASSERT_EQUAL(formatted,
+      "[\n"
+      "    true, \"abc\", 12345,\n"
+      "    false, \"de\", null,\n"
+      "    678\n"
+      "]");
+
+  // Without comma padding only the trailing comma is added:
+  // "    true,"abc",12345," is 21 wide; "false," would make it 27.
+  opts.comma_padding = false;
+  opts.max_total_line_length = 26;
+  formatted = simdjson::fractured_json_string(json, opts);
+  std::cout << "Formatted:\n" << formatted << std::endl;
+  ASSERT_EQUAL(formatted,
+      "[\n"
+      "    true,\"abc\",12345,\n"
+      "    false,\"de\",null,678\n"
+      "]");
+
+  std::cout << "Compact multiline mixed row separators test passed." << std::endl;
   return true;
 }
 
@@ -1496,6 +1649,60 @@ bool always_expand_depth_test() {
   }
 
   std::cout << "Always expand depth test passed." << std::endl;
+  return true;
+}
+
+// always_expand_depth applies to the depth a value is rendered at, not to the
+// children of a value written inline: those must be written inline too, with
+// the usual comma padding and no table padding.
+bool always_expand_depth_inline_children_test() {
+  std::cout << "Running " << __func__ << std::endl;
+
+  std::string json = R"({"b":[[1,2],[4,555]],"c":{"d":{"e":1,"f":2}}})";
+  simdjson::fractured_json_options opts;
+  opts.always_expand_depth = 0;
+  auto formatted = simdjson::fractured_json_string(json, opts);
+  std::cout << "Formatted:\n" << formatted << std::endl;
+  ASSERT_EQUAL(formatted,
+      "{\n"
+      "    \"b\": [ [1, 2], [4, 555] ],\n"
+      "    \"c\": { \"d\": {\"e\": 1, \"f\": 2} }\n"
+      "}");
+
+  std::cout << "Always expand depth inline children test passed." << std::endl;
+  return true;
+}
+
+// A table cell is written on the row's line, so a container in a cell must be
+// written inline, like the children of an inline value. It used to go
+// through decide_layout(), which picks another layout for a container more
+// complex than max_inline_complexity: on a single line, that added the
+// padding of a compact multiline array or dropped the comma padding, so the
+// cell no longer had its measured width and the columns after it were
+// misaligned.
+bool table_cell_containers_inline_test() {
+  std::cout << "Running " << __func__ << std::endl;
+  simdjson::fractured_json_options opts;
+  opts.max_inline_complexity = 0;
+  {
+    std::string json = R"([{"a":[1,22,333],"b":1},{"a":"x","b":2}])";
+    auto formatted = simdjson::fractured_json_string(json, opts);
+    ASSERT_EQUAL(formatted,
+        "[\n"
+        "    {\"a\": [1, 22, 333], \"b\": 1},\n"
+        "    {\"a\": \"x\",          \"b\": 2}\n"
+        "]");
+  }
+  {
+    std::string json = R"([{"a":{"x":1,"y":2},"b":1},{"a":"x","b":2}])";
+    auto formatted = simdjson::fractured_json_string(json, opts);
+    ASSERT_EQUAL(formatted,
+        "[\n"
+        "    {\"a\": {\"x\": 1, \"y\": 2}, \"b\": 1},\n"
+        "    {\"a\": \"x\",              \"b\": 2}\n"
+        "]");
+  }
+  std::cout << "Table cell containers inline test passed." << std::endl;
   return true;
 }
 
@@ -1847,7 +2054,7 @@ bool compact_multiline_scalar_list_alignment_test() {
         "[\n"
         "    1    , 10   , 4    , 10   , 10   ,\n"
         "    10   , 10   , 10   , 10   , 1.111,\n"
-        "    null \n"
+        "    null\n"
         "]");
   }
   {
@@ -2311,6 +2518,109 @@ bool table_format_null_container_test() {
   return true;
 }
 
+// Regression test: a double column in a table must align like any other.
+// estimate_number_length(double) used snprintf("%.17g"), which over-counts
+// against the shortest form base_formatter emits with to_chars (0.1 is
+// "0.10000000000000001", 19 chars, but serializes as "0.1"). The column width
+// came out 19, so one row padded to 19 and the other did not, and the next
+// column no longer lined up.
+bool table_format_double_column_alignment_test() {
+  std::cout << "Running " << __func__ << std::endl;
+  std::string json = R"([{"x":0.5,"y":1},{"x":0.1,"y":2}])";
+  simdjson::fractured_json_options opts;
+  opts.enable_table_format = true;
+  opts.max_total_line_length = 40;
+  auto formatted = simdjson::fractured_json_string(json, opts);
+  ASSERT_EQUAL(formatted,
+      "[\n"
+      "    {\"x\": 0.5, \"y\": 1},\n"
+      "    {\"x\": 0.1, \"y\": 2}\n"
+      "]");
+  ASSERT_TRUE(same_content(json, formatted));
+  std::cout << "Table format double column alignment test passed." << std::endl;
+  return true;
+}
+
+// With number_as_string(true), integers that do not fit in 64 bits are kept
+// as BIGINT elements. fractured_json used to write nothing for them, which
+// produced invalid JSON such as [1, , 2].
+bool bigint_test() {
+  std::cout << "Running " << __func__ << std::endl;
+  simdjson::dom::parser parser;
+  parser.number_as_string(true);
+  simdjson::dom::element doc;
+  {
+    std::string json = "[1,123456789012345678901234567890,-98765432109876543210]";
+    ASSERT_SUCCESS(parser.parse(json).get(doc));
+    ASSERT_EQUAL(simdjson::fractured_json(doc),
+        "[1, 123456789012345678901234567890, -98765432109876543210]");
+  }
+  {
+    std::string json = R"({"id":123456789012345678901234567890,"n":1})";
+    ASSERT_SUCCESS(parser.parse(json).get(doc));
+    ASSERT_EQUAL(simdjson::fractured_json(doc),
+        "{\"id\": 123456789012345678901234567890, \"n\": 1}");
+  }
+  {
+    std::string json = "123456789012345678901234567890";
+    ASSERT_SUCCESS(parser.parse(json).get(doc));
+    ASSERT_EQUAL(simdjson::fractured_json(doc), json);
+  }
+  {
+    // A big integer is a number: it is measured and aligned like one.
+    std::string json = R"([{"a":1,"b":"x"},{"a":123456789012345678901234567890,"b":"y"}])";
+    ASSERT_SUCCESS(parser.parse(json).get(doc));
+    simdjson::fractured_json_options opts;
+    opts.max_total_line_length = 60;
+    opts.number_alignment = simdjson::number_list_alignment::right;
+    ASSERT_EQUAL(simdjson::fractured_json(doc, opts),
+        "[\n"
+        "    {\"a\":                              1, \"b\": \"x\"},\n"
+        "    {\"a\": 123456789012345678901234567890, \"b\": \"y\"}\n"
+        "]");
+  }
+  std::cout << "Bigint test passed." << std::endl;
+  return true;
+}
+
+// The padding that aligns a value in a column must not be left at the end of
+// a line. The last value of a uniform scalar array used to be padded to the
+// column width, which left trailing white space before the closing bracket.
+bool no_trailing_whitespace_test() {
+  std::cout << "Running " << __func__ << std::endl;
+  {
+    // Table of scalars.
+    std::string json = "[1,22222222222222,3,4444]";
+    simdjson::fractured_json_options opts;
+    opts.max_total_line_length = 20;
+    opts.enable_compact_multiline = false;
+    auto formatted = simdjson::fractured_json_string(json, opts);
+    ASSERT_EQUAL(formatted,
+        "[\n"
+        "    1             ,\n"
+        "    22222222222222,\n"
+        "    3             ,\n"
+        "    4444\n"
+        "]");
+  }
+  {
+    // Aligned compact multiline array of scalars.
+    std::string json = "[1,2222222,3,444444,5]";
+    simdjson::fractured_json_options opts;
+    opts.max_total_line_length = 24;
+    opts.min_compact_array_row_items = 2;
+    auto formatted = simdjson::fractured_json_string(json, opts);
+    ASSERT_EQUAL(formatted,
+        "[\n"
+        "    1      , 2222222,\n"
+        "    3      , 444444 ,\n"
+        "    5\n"
+        "]");
+  }
+  std::cout << "No trailing whitespace test passed." << std::endl;
+  return true;
+}
+
 int main() {
   bool success = true;
 
@@ -2347,6 +2657,7 @@ int main() {
   success = disable_compact_test() && success;
   success = disable_table_test() && success;
   success = no_padding_test() && success;
+  success = no_padding_counted_in_length_test() && success;
 
   // Layout tests
   success = compact_multiline_oversized_item_test() && success;
@@ -2356,10 +2667,14 @@ int main() {
   success = compact_multiline_breaks_after_expanded_item_test() && success;
   success = nested_object_respects_max_total_line_length_test() && success;
   success = nested_array_respects_max_total_line_length_test() && success;
+  success = object_key_counted_in_length_test() && success;
   success = compact_multiline_item_respects_max_total_line_length_test() && success;
   success = trailing_comma_counted_in_length_test() && success;
+  success = compact_multiline_mixed_row_counts_separators_test() && success;
   success = nested_bracket_padding_test() && success;
   success = always_expand_depth_test() && success;
+  success = always_expand_depth_inline_children_test() && success;
+  success = table_cell_containers_inline_test() && success;
   success = table_format_union_columns_with_blank_padding_test() && success;
   success = table_format_respects_max_total_line_length_test() && success;
   success = table_nested_cell_padding_test() && success;
@@ -2377,6 +2692,9 @@ int main() {
   success = table_format_empty_key_test() && success;
   success = table_format_duplicate_key_test() && success;
   success = table_format_null_container_test() && success;
+  success = table_format_double_column_alignment_test() && success;
+  success = bigint_test() && success;
+  success = no_trailing_whitespace_test() && success;
 
   if (success) {
     std::cout << "\nAll fractured_json tests passed! (" << 55 << " tests)" << std::endl;

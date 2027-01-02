@@ -1,11 +1,11 @@
 /*
  *
- * Copyright (C) 2019-2025 Intel Corporation
+ * Copyright (C) 2019-2026 Intel Corporation
  *
  * SPDX-License-Identifier: MIT
  *
  * @file zes_api.h
- * @version v1.19-r1.19.12
+ * @version v1.22-r1.22.20
  *
  */
 #ifndef _ZES_API_H
@@ -25,6 +25,24 @@ extern "C" {
 #if !defined(__GNUC__)
 #pragma region common
 #endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZES_MAKE_VERSION
+/// @brief Generates generic 'oneAPI' Sysman API versions
+#define ZES_MAKE_VERSION( _major, _minor )  (( _major << 16 )|( _minor & 0x0000ffff))
+#endif // ZES_MAKE_VERSION
+
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZES_MAJOR_VERSION
+/// @brief Extracts 'oneAPI' Sysman API major version
+#define ZES_MAJOR_VERSION( _ver )  ( _ver >> 16 )
+#endif // ZES_MAJOR_VERSION
+
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZES_MINOR_VERSION
+/// @brief Extracts 'oneAPI' Sysman API minor version
+#define ZES_MINOR_VERSION( _ver )  ( _ver & 0x0000ffff )
+#endif // ZES_MINOR_VERSION
+
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Handle to a driver instance
 typedef ze_driver_handle_t zes_driver_handle_t;
@@ -152,6 +170,8 @@ typedef enum _zes_structure_type_t
     ZES_STRUCTURE_TYPE_DEVICE_EXT_PROPERTIES = 0x2d,                        ///< ::zes_device_ext_properties_t
     ZES_STRUCTURE_TYPE_DEVICE_UUID = 0x2e,                                  ///< ::zes_uuid_t
     ZES_STRUCTURE_TYPE_DRIVER_PROPERTIES = 0x2f,                            ///< ::zes_driver_properties_t
+    ZES_STRUCTURE_TYPE_MEM_BANDWIDTH_SAMPLE_PROPERTIES = 0x30,              ///< ::zes_mem_bandwidth_sample_properties_t
+    ZES_STRUCTURE_TYPE_MEM_BANDWIDTH_SAMPLE_RESULT = 0x31,                  ///< ::zes_mem_bandwidth_sample_result_t
     ZES_STRUCTURE_TYPE_POWER_DOMAIN_EXP_PROPERTIES = 0x00020001,            ///< ::zes_power_domain_exp_properties_t
     ZES_STRUCTURE_TYPE_MEM_BANDWIDTH_COUNTER_BITS_EXP_PROPERTIES = 0x00020002,  ///< ::zes_mem_bandwidth_counter_bits_exp_properties_t
     ZES_STRUCTURE_TYPE_MEMORY_PAGE_OFFLINE_STATE_EXP = 0x00020003,          ///< ::zes_mem_page_offline_state_exp_t
@@ -175,6 +195,18 @@ typedef enum _zes_structure_type_t
     ZES_STRUCTURE_TYPE_INFO_LOG_INSTANCE_EXT_DESC = 0x00020021,             ///< ::zes_info_log_instance_ext_desc_t
     ZES_STRUCTURE_TYPE_INFO_LOG_METADATA_EXT = 0x00020022,                  ///< ::zes_info_log_metadata_ext_t
     ZES_STRUCTURE_TYPE_INFO_LOG_READ_STATUS_EXT = 0x00020023,               ///< ::zes_info_log_read_status_ext_t
+    ZES_STRUCTURE_TYPE_PCI_CONFIG_PROPERTIES = 0x00020024,                  ///< ::zes_pci_config_properties_t
+    ZES_STRUCTURE_TYPE_DRIVER_PCI_DEVICE_PROPERTIES = 0x00020025,           ///< ::zes_driver_pci_device_properties_t
+    ZES_STRUCTURE_TYPE_DEVICE_INDEX_EXT_PROPERTIES = 0x00020026,            ///< ::zes_device_index_ext_properties_t
+    ZES_STRUCTURE_TYPE_DEVICE_GPU_TOPOLOGY_EXT_PROPERTIES = 0x00020027,     ///< ::zes_device_gpu_topology_ext_properties_t
+    ZES_STRUCTURE_TYPE_DEVICE_SOC_UID_EXT_PROPERTIES = 0x00020028,          ///< ::zes_device_soc_uid_ext_properties_t
+    ZES_STRUCTURE_TYPE_INFO_LOG_DECODABLE_FIELD_INFO_EXT = 0x00020029,      ///< ::zes_info_log_decodable_field_info_ext_t
+    ZES_STRUCTURE_TYPE_PCI_CONFIG_EXT_STATE = 0x00020030,                   ///< ::zes_pci_config_ext_state_t
+    ZES_STRUCTURE_TYPE_DEVICE_PAGE_INFO_EXT = 0x00020031,                   ///< ::zes_device_page_info_ext_t
+    ZES_STRUCTURE_TYPE_DEVICE_PAGE_OFFLINE_EXT_PROPERTIES = 0x00020032,     ///< ::zes_device_page_offline_ext_properties_t
+    ZES_STRUCTURE_TYPE_MEM_HOST_VISIBLE_EXT_STATE = 0x00020033,             ///< ::zes_mem_host_visible_ext_state_t
+    ZES_STRUCTURE_TYPE_DEVICE_POWER_EVENT_REASON_EXT = 0x00020034,          ///< ::zes_device_power_event_reason_ext_t
+    ZES_STRUCTURE_TYPE_MEM_CRITICAL_TEMP_EXT_PROPERTIES = 0x00020035,       ///< ::zes_mem_critical_temp_ext_properties_t
     ZES_STRUCTURE_TYPE_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZES_STRUCTURE_TYPE_* ENUMs
 
 } zes_structure_type_t;
@@ -290,6 +322,10 @@ typedef struct _zes_device_properties_t zes_device_properties_t;
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Forward-declare zes_device_ext_properties_t
 typedef struct _zes_device_ext_properties_t zes_device_ext_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare zes_device_index_ext_properties_t
+typedef struct _zes_device_index_ext_properties_t zes_device_index_ext_properties_t;
 
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Forward-declare zes_process_state_t
@@ -464,6 +500,14 @@ typedef struct _zes_mem_bandwidth_t zes_mem_bandwidth_t;
 typedef struct _zes_mem_ext_bandwidth_t zes_mem_ext_bandwidth_t;
 
 ///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare zes_mem_bandwidth_sample_properties_t
+typedef struct _zes_mem_bandwidth_sample_properties_t zes_mem_bandwidth_sample_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare zes_mem_bandwidth_sample_result_t
+typedef struct _zes_mem_bandwidth_sample_result_t zes_mem_bandwidth_sample_result_t;
+
+///////////////////////////////////////////////////////////////////////////////
 /// @brief Forward-declare zes_perf_properties_t
 typedef struct _zes_perf_properties_t zes_perf_properties_t;
 
@@ -624,6 +668,10 @@ typedef struct _zes_pci_link_speed_downgrade_ext_properties_t zes_pci_link_speed
 typedef struct _zes_device_ext_state_t zes_device_ext_state_t;
 
 ///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare zes_device_power_event_reason_ext_t
+typedef struct _zes_device_power_event_reason_ext_t zes_device_power_event_reason_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
 /// @brief Forward-declare zes_oem_serial_id_ext_properties_t
 typedef struct _zes_oem_serial_id_ext_properties_t zes_oem_serial_id_ext_properties_t;
 
@@ -646,6 +694,46 @@ typedef struct _zes_info_log_metadata_ext_t zes_info_log_metadata_ext_t;
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Forward-declare zes_info_log_read_status_ext_t
 typedef struct _zes_info_log_read_status_ext_t zes_info_log_read_status_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare zes_info_log_decodable_field_info_ext_t
+typedef struct _zes_info_log_decodable_field_info_ext_t zes_info_log_decodable_field_info_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare zes_device_gpu_topology_ext_properties_t
+typedef struct _zes_device_gpu_topology_ext_properties_t zes_device_gpu_topology_ext_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare zes_pci_config_properties_t
+typedef struct _zes_pci_config_properties_t zes_pci_config_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare zes_driver_pci_device_properties_t
+typedef struct _zes_driver_pci_device_properties_t zes_driver_pci_device_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare zes_device_soc_uid_ext_properties_t
+typedef struct _zes_device_soc_uid_ext_properties_t zes_device_soc_uid_ext_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare zes_device_page_info_ext_t
+typedef struct _zes_device_page_info_ext_t zes_device_page_info_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare zes_device_page_offline_ext_properties_t
+typedef struct _zes_device_page_offline_ext_properties_t zes_device_page_offline_ext_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare zes_mem_critical_temp_ext_properties_t
+typedef struct _zes_mem_critical_temp_ext_properties_t zes_mem_critical_temp_ext_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare zes_mem_host_visible_ext_state_t
+typedef struct _zes_mem_host_visible_ext_state_t zes_mem_host_visible_ext_state_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare zes_pci_config_ext_state_t
+typedef struct _zes_pci_config_ext_state_t zes_pci_config_ext_state_t;
 
 
 #if !defined(__GNUC__)
@@ -803,6 +891,79 @@ ZE_APIEXPORT ze_result_t ZE_APICALL
 zesDriverGetProperties(
     zes_driver_handle_t hDriver,                                            ///< [in] handle of the sysman driver instance
     zes_driver_properties_t* pDriverProperties                              ///< [in,out] query result for sysman driver properties
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Supported sysman API versions
+/// 
+/// @details
+///     - API versions contain major and minor attributes, use
+///       ::ZES_MAJOR_VERSION and ::ZES_MINOR_VERSION
+typedef enum _zes_api_version_t
+{
+    ZES_API_VERSION_1_0 = ZES_MAKE_VERSION( 1, 0 ),                         ///< version 1.0
+    ZES_API_VERSION_1_1 = ZES_MAKE_VERSION( 1, 1 ),                         ///< version 1.1
+    ZES_API_VERSION_1_2 = ZES_MAKE_VERSION( 1, 2 ),                         ///< version 1.2
+    ZES_API_VERSION_1_3 = ZES_MAKE_VERSION( 1, 3 ),                         ///< version 1.3
+    ZES_API_VERSION_1_4 = ZES_MAKE_VERSION( 1, 4 ),                         ///< version 1.4
+    ZES_API_VERSION_1_5 = ZES_MAKE_VERSION( 1, 5 ),                         ///< version 1.5
+    ZES_API_VERSION_1_6 = ZES_MAKE_VERSION( 1, 6 ),                         ///< version 1.6
+    ZES_API_VERSION_1_7 = ZES_MAKE_VERSION( 1, 7 ),                         ///< version 1.7
+    ZES_API_VERSION_1_8 = ZES_MAKE_VERSION( 1, 8 ),                         ///< version 1.8
+    ZES_API_VERSION_1_9 = ZES_MAKE_VERSION( 1, 9 ),                         ///< version 1.9
+    ZES_API_VERSION_1_10 = ZES_MAKE_VERSION( 1, 10 ),                       ///< version 1.10
+    ZES_API_VERSION_1_11 = ZES_MAKE_VERSION( 1, 11 ),                       ///< version 1.11
+    ZES_API_VERSION_1_12 = ZES_MAKE_VERSION( 1, 12 ),                       ///< version 1.12
+    ZES_API_VERSION_1_13 = ZES_MAKE_VERSION( 1, 13 ),                       ///< version 1.13
+    ZES_API_VERSION_1_14 = ZES_MAKE_VERSION( 1, 14 ),                       ///< version 1.14
+    ZES_API_VERSION_1_15 = ZES_MAKE_VERSION( 1, 15 ),                       ///< version 1.15
+    ZES_API_VERSION_1_16 = ZES_MAKE_VERSION( 1, 16 ),                       ///< version 1.16
+    ZES_API_VERSION_1_17 = ZES_MAKE_VERSION( 1, 17 ),                       ///< version 1.17
+    ZES_API_VERSION_1_18 = ZES_MAKE_VERSION( 1, 18 ),                       ///< version 1.18
+    ZES_API_VERSION_1_19 = ZES_MAKE_VERSION( 1, 19 ),                       ///< version 1.19
+    ZES_API_VERSION_1_20 = ZES_MAKE_VERSION( 1, 20 ),                       ///< version 1.20
+    ZES_API_VERSION_1_21 = ZES_MAKE_VERSION( 1, 21 ),                       ///< version 1.21
+    ZES_API_VERSION_1_22 = ZES_MAKE_VERSION( 1, 22 ),                       ///< version 1.22
+    ZES_API_VERSION_CURRENT = ZES_MAKE_VERSION( 1, 22 ),                    ///< latest known version
+    ZES_API_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZES_API_VERSION_* ENUMs
+
+} zes_api_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZES_API_VERSION_CURRENT_M
+/// @brief Current sysman API version as a macro
+#define ZES_API_VERSION_CURRENT_M  ZES_MAKE_VERSION( 1, 22 )
+#endif // ZES_API_VERSION_CURRENT_M
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Returns the API version supported by the specified sysman driver
+/// 
+/// @details
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hDriver`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pVersion`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zesDriverGetApiVersion(
+    zes_driver_handle_t hDriver,                                            ///< [in] handle of the sysman driver instance
+    zes_api_version_t* pVersion                                             ///< [out] api version
     );
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -1057,14 +1218,28 @@ typedef enum _zes_device_property_flag_t
 /// @brief Device properties. To get OEM Serial ID, pNext member of this
 ///        structure should point to an instance of
 ///        ${s}_oem_serial_id_ext_properties_t with its stype set to
-///        ::ZES_STRUCTURE_TYPE_OEM_SERIAL_ID_EXT_PROPERTIES.
+///        ::ZES_STRUCTURE_TYPE_OEM_SERIAL_ID_EXT_PROPERTIES. To get Device
+///        Index, pNext member of this structure should point to an instance of
+///        ${s}_device_index_ext_properties_t with its stype set to
+///        ::ZES_STRUCTURE_TYPE_DEVICE_INDEX_EXT_PROPERTIES. To get the GPU
+///        topology of the device, pNext member of this structure should point to
+///        an instance of ${s}_device_gpu_topology_ext_properties_t with its
+///        stype set to ::ZES_STRUCTURE_TYPE_DEVICE_GPU_TOPOLOGY_EXT_PROPERTIES.
+///        To get the SOC unique ID of the device, pNext member of this structure
+///        should point to an instance of ::zes_device_soc_uid_ext_properties_t
+///        with its stype set to
+///        ::ZES_STRUCTURE_TYPE_DEVICE_SOC_UID_EXT_PROPERTIES. To get the UUID,
+///        type and flags of the device, pNext member of this structure should
+///        point to an instance of ::zes_device_ext_properties_t with its stype
+///        set to ::ZES_STRUCTURE_TYPE_DEVICE_EXT_PROPERTIES.
 typedef struct _zes_device_properties_t
 {
     zes_structure_type_t stype;                                             ///< [in] type of this structure
     void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
                                                                             ///< structure (i.e. contains stype and pNext).
-    ze_device_properties_t core;                                            ///< [out] (Deprecated, use ::zes_uuid_t in the extended structure) Core
-                                                                            ///< device properties
+    ze_device_properties_t core;                                            ///< [out] [DEPRECATED since 1.7] Core device properties. Get the UUID,
+                                                                            ///< type and flags through pNext. Use ::zes_device_ext_properties_t
+                                                                            ///< instead.
     uint32_t numSubdevices;                                                 ///< [out] Number of sub-devices. A value of 0 indicates that this device
                                                                             ///< doesn't have sub-devices.
     char serialNumber[ZES_STRING_PROPERTY_SIZE];                            ///< [out] Manufacturing serial number (NULL terminated string value). This
@@ -1105,11 +1280,56 @@ typedef struct _zes_device_ext_properties_t
 } zes_device_ext_properties_t;
 
 ///////////////////////////////////////////////////////////////////////////////
+#ifndef ZES_DEVICE_INDEX_EXT_NAME
+/// @brief Device Index Extension Name
+#define ZES_DEVICE_INDEX_EXT_NAME  "ZES_extension_device_index"
+#endif // ZES_DEVICE_INDEX_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Device Index Extension Version(s)
+typedef enum _zes_device_index_ext_version_t
+{
+    ZES_DEVICE_INDEX_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),             ///< version 1.0
+    ZES_DEVICE_INDEX_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),         ///< latest known version
+    ZES_DEVICE_INDEX_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZES_DEVICE_INDEX_EXT_VERSION_* ENUMs
+
+} zes_device_index_ext_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Device Index Properties extension structure
+/// 
+/// @details
+///     - This structure can be passed as an extension to
+///       ::zesDeviceGetProperties via pNext member
+///     - Returns an integer identifier for the Sysman device handle
+///     - The device index is set at ::zesInit(), subsequent calls may add new
+///       devices but will not change existing indexes
+///     - To identify a device across processes or reboots, it is recommended
+///       that devices be looked up by their PCI IDs or UUID
+typedef struct _zes_device_index_ext_properties_t
+{
+    zes_structure_type_t stype;                                             ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    uint32_t deviceIndex;                                                   ///< [out] Integer identifier for the Sysman device handle.
+
+} zes_device_index_ext_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
 /// @brief Get properties about the device
 /// 
 /// @details
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function should be lock-free.
+///     - To get the GPU topology of the device, the application may pass
+///       ::zes_device_gpu_topology_ext_properties_t in the pNext chain of
+///       pProperties.
+///     - To get the SOC unique ID of the device, the application may pass
+///       ::zes_device_soc_uid_ext_properties_t in the pNext chain of
+///       pProperties.
+///     - To get the memory page offline properties of the device, the
+///       application may pass ::zes_device_page_offline_ext_properties_t in the
+///       pNext chain of pProperties.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -1372,6 +1592,8 @@ typedef enum _zes_pci_link_status_t
     ZES_PCI_LINK_STATUS_QUALITY_ISSUES = 2,                                 ///< The link is up but has quality and/or bandwidth degradation
     ZES_PCI_LINK_STATUS_STABILITY_ISSUES = 3,                               ///< The link has stability issues and preventing workloads making forward
                                                                             ///< progress
+    ZES_PCI_LINK_STATUS_LINK_ERROR = 4,                                     ///< The device does not respond on the bus and its configuration space
+                                                                            ///< reads back as all ones
     ZES_PCI_LINK_STATUS_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZES_PCI_LINK_STATUS_* ENUMs
 
 } zes_pci_link_status_t;
@@ -2787,16 +3009,26 @@ typedef enum _zes_engine_group_t
                                                                             ///< that can process compute kernels. Note that single engines may share
                                                                             ///< the same underlying accelerator resources as other engines so activity
                                                                             ///< of such an engine may not be indicative of the underlying resource
-                                                                            ///< utilization - use ::ZES_ENGINE_GROUP_3D_RENDER_COMPUTE_ALL for that.
+                                                                            ///< utilization - use ::ZES_ENGINE_GROUP_COMPUTE_ALL for that.
     ZES_ENGINE_GROUP_RENDER_SINGLE = 5,                                     ///< Access information about a single render engine - this is an engine
                                                                             ///< that can process both 3D content and compute kernels. Note that single
                                                                             ///< engines may share the same underlying accelerator resources as other
                                                                             ///< engines so activity of such an engine may not be indicative of the
-                                                                            ///< underlying resource utilization - use
-                                                                            ///< ::ZES_ENGINE_GROUP_3D_RENDER_COMPUTE_ALL for that.
-    ZES_ENGINE_GROUP_MEDIA_DECODE_SINGLE = 6,                               ///< [DEPRECATED] No longer supported.
-    ZES_ENGINE_GROUP_MEDIA_ENCODE_SINGLE = 7,                               ///< [DEPRECATED] No longer supported.
-    ZES_ENGINE_GROUP_COPY_SINGLE = 8,                                       ///< Access information about a single media encode engine. Note that
+                                                                            ///< underlying resource utilization - use ::ZES_ENGINE_GROUP_RENDER_ALL
+                                                                            ///< for that.
+    ZES_ENGINE_GROUP_MEDIA_DECODE_SINGLE = 6,                               ///< [DEPRECATED since 1.8] Access information about a single media decode
+                                                                            ///< engine. Note that single engines may share the same underlying
+                                                                            ///< accelerator resources as other engines so activity of such an engine
+                                                                            ///< may not be indicative of the underlying resource utilization - use
+                                                                            ///< ::ZES_ENGINE_GROUP_MEDIA_ALL for that. Use
+                                                                            ///< ::ZES_ENGINE_GROUP_MEDIA_CODEC_SINGLE instead.
+    ZES_ENGINE_GROUP_MEDIA_ENCODE_SINGLE = 7,                               ///< [DEPRECATED since 1.8] Access information about a single media encode
+                                                                            ///< engine. Note that single engines may share the same underlying
+                                                                            ///< accelerator resources as other engines so activity of such an engine
+                                                                            ///< may not be indicative of the underlying resource utilization - use
+                                                                            ///< ::ZES_ENGINE_GROUP_MEDIA_ALL for that. Use
+                                                                            ///< ::ZES_ENGINE_GROUP_MEDIA_CODEC_SINGLE instead.
+    ZES_ENGINE_GROUP_COPY_SINGLE = 8,                                       ///< Access information about a single copy (blitter) engine. Note that
                                                                             ///< single engines may share the same underlying accelerator resources as
                                                                             ///< other engines so activity of such an engine may not be indicative of
                                                                             ///< the underlying resource utilization - use ::ZES_ENGINE_GROUP_COPY_ALL
@@ -2806,11 +3038,24 @@ typedef enum _zes_engine_group_t
                                                                             ///< other engines so activity of such an engine may not be indicative of
                                                                             ///< the underlying resource utilization - use ::ZES_ENGINE_GROUP_MEDIA_ALL
                                                                             ///< for that.
-    ZES_ENGINE_GROUP_3D_SINGLE = 10,                                        ///< [DEPRECATED] No longer supported.
-    ZES_ENGINE_GROUP_3D_RENDER_COMPUTE_ALL = 11,                            ///< [DEPRECATED] No longer supported.
+    ZES_ENGINE_GROUP_3D_SINGLE = 10,                                        ///< [DEPRECATED since 1.8] Access information about a single 3D engine -
+                                                                            ///< this is an engine that can process 3D content only. Note that single
+                                                                            ///< engines may share the same underlying accelerator resources as other
+                                                                            ///< engines so activity of such an engine may not be indicative of the
+                                                                            ///< underlying resource utilization - use
+                                                                            ///< ::ZES_ENGINE_GROUP_3D_RENDER_COMPUTE_ALL for that. Render engines
+                                                                            ///< process 3D content and compute kernels. Related:
+                                                                            ///< ::ZES_ENGINE_GROUP_RENDER_SINGLE.
+    ZES_ENGINE_GROUP_3D_RENDER_COMPUTE_ALL = 11,                            ///< [DEPRECATED since 1.8] Access information about all 3D/render/compute
+                                                                            ///< engines combined. Combine ::ZES_ENGINE_GROUP_RENDER_ALL with
+                                                                            ///< ::ZES_ENGINE_GROUP_COMPUTE_ALL for the same view. Related:
+                                                                            ///< ::ZES_ENGINE_GROUP_RENDER_ALL.
     ZES_ENGINE_GROUP_RENDER_ALL = 12,                                       ///< Access information about all render engines combined. Render engines
                                                                             ///< are those than process both 3D content and compute kernels.
-    ZES_ENGINE_GROUP_3D_ALL = 13,                                           ///< [DEPRECATED] No longer supported.
+    ZES_ENGINE_GROUP_3D_ALL = 13,                                           ///< [DEPRECATED since 1.8] Access information about all 3D engines
+                                                                            ///< combined. 3D engines can process 3D content only (no compute kernels).
+                                                                            ///< Render engines process 3D content and compute kernels. Related:
+                                                                            ///< ::ZES_ENGINE_GROUP_RENDER_ALL.
     ZES_ENGINE_GROUP_MEDIA_CODEC_SINGLE = 14,                               ///< Access information about a single media engine. Note that single
                                                                             ///< engines may share the same underlying accelerator resources as other
                                                                             ///< engines so activity of such an engine may not be indicative of the
@@ -3009,6 +3254,9 @@ typedef enum _zes_event_type_flag_t
                                                                             ///< ::zesDeviceGetState() to determine the reasons for the reset).
     ZES_EVENT_TYPE_FLAG_SURVIVABILITY_MODE_DETECTED = ZE_BIT(15),           ///< Event is triggered when graphics driver encounter an error condition.
     ZES_EVENT_TYPE_FLAG_INFO_LOG_CPER_DATA_AVAILABLE_EXT = ZE_BIT(16),      ///< Event is triggered when the CPER format info log data is available.
+    ZES_EVENT_TYPE_FLAG_DEVICE_POWER_EVENT_PENDING_EXT = ZE_BIT(17),        ///< Event is triggered when the device is about to undergo a power event
+                                                                            ///< such as a power removal, power cycle or reset (use
+                                                                            ///< ::zesDeviceGetPowerEventReasonExt() to determine the reason).
     ZES_EVENT_TYPE_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZES_EVENT_TYPE_FLAG_* ENUMs
 
 } zes_event_type_flag_t;
@@ -3037,7 +3285,7 @@ typedef enum _zes_event_type_flag_t
 ///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
 ///         + `nullptr == hDevice`
 ///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
-///         + `0x1ffff < events`
+///         + `0x3ffff < events`
 ///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
 ZE_APIEXPORT ze_result_t ZE_APICALL
 zesDeviceEventRegister(
@@ -3181,7 +3429,7 @@ zesDriverEventListenEx(
 ///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
 ///         + `nullptr == hDriver`
 ///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
-///         + `0x1ffff < events`
+///         + `0x3ffff < events`
 ///         + `events` contains a flag which is not a driver scoped event.
 ///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
 ///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
@@ -4453,10 +4701,10 @@ typedef struct _zes_freq_throttle_time_t
 } zes_freq_throttle_time_t;
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Overclocking modes
+/// @brief [DEPRECATED since 1.8] Overclocking modes
 /// 
-/// @details
-///     - [DEPRECATED] No longer supported.
+/// @deprecated Since 1.8. Overclocking moved to the Overclock API. Use
+///             ::zes_overclock_mode_t instead.
 typedef enum _zes_oc_mode_t
 {
     ZES_OC_MODE_OFF = 0,                                                    ///< Overclocking if off - hardware is running using factory default
@@ -4480,12 +4728,14 @@ typedef enum _zes_oc_mode_t
 } zes_oc_mode_t;
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Overclocking properties
+/// @brief [DEPRECATED since 1.8] Overclocking properties
 /// 
 /// @details
 ///     - Provides all the overclocking capabilities and properties supported by
 ///       the device for the frequency domain.
-///     - [DEPRECATED] No longer supported.
+/// 
+/// @deprecated Since 1.8. Overclocking moved to the Overclock API. Use
+///             ::zes_overclock_properties_t instead.
 typedef struct _zes_oc_capabilities_t
 {
     zes_structure_type_t stype;                                             ///< [in] type of this structure
@@ -4765,12 +5015,14 @@ zesFrequencyGetThrottleTime(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Get the overclocking capabilities.
+/// @brief [DEPRECATED since 1.8] Get the overclocking capabilities.
 /// 
 /// @details
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function should be lock-free.
-///     - [DEPRECATED] No longer supported.
+/// 
+/// @deprecated Since 1.8. Overclocking moved to the Overclock API. Use
+///             ::zesOverclockGetDomainProperties instead.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -4797,13 +5049,15 @@ zesFrequencyOcGetCapabilities(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Get the current overclocking frequency target, if extended moded is
-///        supported, will returned in 1 Mhz granularity.
+/// @brief [DEPRECATED since 1.8] Get the current overclocking frequency target,
+///        if extended moded is supported, will returned in 1 Mhz granularity.
 /// 
 /// @details
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function should be lock-free.
-///     - [DEPRECATED] No longer supported.
+/// 
+/// @deprecated Since 1.8. Overclocking moved to the Overclock API. Use
+///             ::zesOverclockGetControlCurrentValue instead.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -4838,13 +5092,15 @@ zesFrequencyOcGetFrequencyTarget(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Set the current overclocking frequency target, if extended moded is
-///        supported, can be set in 1 Mhz granularity.
+/// @brief [DEPRECATED since 1.8] Set the current overclocking frequency target,
+///        if extended moded is supported, can be set in 1 Mhz granularity.
 /// 
 /// @details
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function should be lock-free.
-///     - [DEPRECATED] No longer supported.
+/// 
+/// @deprecated Since 1.8. Overclocking moved to the Overclock API. Use
+///             ::zesOverclockSetControlUserValue instead.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -4877,12 +5133,14 @@ zesFrequencyOcSetFrequencyTarget(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Get the current overclocking voltage settings.
+/// @brief [DEPRECATED since 1.8] Get the current overclocking voltage settings.
 /// 
 /// @details
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function should be lock-free.
-///     - [DEPRECATED] No longer supported.
+/// 
+/// @deprecated Since 1.8. Overclocking moved to the Overclock API. Use
+///             ::zesOverclockGetControlCurrentValue instead.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -4920,12 +5178,14 @@ zesFrequencyOcGetVoltageTarget(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Set the current overclocking voltage settings.
+/// @brief [DEPRECATED since 1.8] Set the current overclocking voltage settings.
 /// 
 /// @details
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function should be lock-free.
-///     - [DEPRECATED] No longer supported.
+/// 
+/// @deprecated Since 1.8. Overclocking moved to the Overclock API. Use
+///             ::zesOverclockSetControlUserValue instead.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -4960,12 +5220,14 @@ zesFrequencyOcSetVoltageTarget(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Set the current overclocking mode.
+/// @brief [DEPRECATED since 1.8] Set the current overclocking mode.
 /// 
 /// @details
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function should be lock-free.
-///     - [DEPRECATED] No longer supported.
+/// 
+/// @deprecated Since 1.8. Overclocking moved to the Overclock API. Use
+///             ::zesOverclockSetControlUserValue instead.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -4998,12 +5260,14 @@ zesFrequencyOcSetMode(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Get the current overclocking mode.
+/// @brief [DEPRECATED since 1.8] Get the current overclocking mode.
 /// 
 /// @details
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function should be lock-free.
-///     - [DEPRECATED] No longer supported.
+/// 
+/// @deprecated Since 1.8. Overclocking moved to the Overclock API. Use
+///             ::zesOverclockGetControlCurrentValue instead.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -5035,12 +5299,14 @@ zesFrequencyOcGetMode(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Get the maximum current limit setting.
+/// @brief [DEPRECATED since 1.8] Get the maximum current limit setting.
 /// 
 /// @details
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function should be lock-free.
-///     - [DEPRECATED] No longer supported.
+/// 
+/// @deprecated Since 1.8. Overclocking moved to the Overclock API. Use
+///             ::zesOverclockGetControlCurrentValue instead.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -5070,13 +5336,15 @@ zesFrequencyOcGetIccMax(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Change the maximum current limit setting.
+/// @brief [DEPRECATED since 1.8] Change the maximum current limit setting.
 /// 
 /// @details
 ///     - Setting ocIccMax to 0.0 will return the value to the factory default.
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function should be lock-free.
-///     - [DEPRECATED] No longer supported.
+/// 
+/// @deprecated Since 1.8. Overclocking moved to the Overclock API. Use
+///             ::zesOverclockSetControlUserValue instead.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -5106,12 +5374,14 @@ zesFrequencyOcSetIccMax(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Get the maximum temperature limit setting.
+/// @brief [DEPRECATED since 1.8] Get the maximum temperature limit setting.
 /// 
 /// @details
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function should be lock-free.
-///     - [DEPRECATED] No longer supported.
+/// 
+/// @deprecated Since 1.8. Overclocking moved to the Overclock API. Use
+///             ::zesOverclockGetControlCurrentValue instead.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -5140,13 +5410,15 @@ zesFrequencyOcGetTjMax(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Change the maximum temperature limit setting.
+/// @brief [DEPRECATED since 1.8] Change the maximum temperature limit setting.
 /// 
 /// @details
 ///     - Setting ocTjMax to 0.0 will return the value to the factory default.
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function should be lock-free.
-///     - [DEPRECATED] No longer supported.
+/// 
+/// @deprecated Since 1.8. Overclocking moved to the Overclock API. Use
+///             ::zesOverclockSetControlUserValue instead.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -5494,12 +5766,11 @@ typedef struct _zes_mem_state_t
                                                                             ///< structure (i.e. contains stype and pNext).
     zes_mem_health_t health;                                                ///< [out] Indicates the health of the memory
     uint64_t free;                                                          ///< [out] The free physical memory in bytes
-    uint64_t size;                                                          ///< [out] The total allocatable memory in bytes (can be less than the
-                                                                            ///< `physicalSize` member of ::zes_mem_properties_t). *DEPRECATED* 
-                                                                            ///< This member can no longer track the allocatable memory reliably.
-                                                                            ///< Clients depending on this information can use the 
-                                                                            ///< zeDeviceGetProperties with ze_device_usablemem_size_ext_properties_t
-                                                                            ///< extension to get information of the available usable memory.
+    uint64_t size;                                                          ///< [out] [DEPRECATED since 1.15] The total allocatable memory in bytes
+                                                                            ///< (can be less than the `physicalSize` member of
+                                                                            ///< ::zes_mem_properties_t). This member can no longer track the
+                                                                            ///< allocatable memory reliably. Use
+                                                                            ///< ::ze_device_usablemem_size_ext_properties_t instead.
 
 } zes_mem_state_t;
 
@@ -5521,7 +5792,8 @@ typedef struct _zes_mem_bandwidth_t
 {
     uint64_t readCounter;                                                   ///< [out] Total bytes read from memory
     uint64_t writeCounter;                                                  ///< [out] Total bytes written to memory
-    uint64_t maxBandwidth;                                                  ///< [out] Current maximum bandwidth in units of bytes/sec
+    uint64_t maxBandwidth;                                                  ///< [out] Current maximum bandwidth in units of bytes/sec. Use 1000 (not
+                                                                            ///< 1024) to convert to higher-order units.
     uint64_t timestamp;                                                     ///< [out] The timestamp in microseconds when these measurements were sampled.
                                                                             ///< This timestamp should only be used to calculate delta time between
                                                                             ///< snapshots of this structure.
@@ -5533,16 +5805,60 @@ typedef struct _zes_mem_bandwidth_t
 } zes_mem_bandwidth_t;
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Extension properties for Memory bandwidth
+/// @brief [DEPRECATED since 1.8] Extension properties for Memory bandwidth
 /// 
 /// @details
 ///     - Number of counter bits
-///     - [DEPRECATED] No longer supported.
+/// 
+/// @deprecated Since 1.8. The original struct lacked an stype field. Use
+///             ::zes_mem_bandwidth_counter_bits_exp_properties_t instead.
 typedef struct _zes_mem_ext_bandwidth_t
 {
     uint32_t memoryTimestampValidBits;                                      ///< [out] Returns the number of valid bits in the timestamp values
 
 } zes_mem_ext_bandwidth_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Properties of the memory bandwidth samples of a memory module
+/// 
+/// @details
+///     - This structure may be returned from ::zesMemoryGetProperties via the
+///       `pNext` member of ::zes_mem_properties_t.
+///     - The application allocates the buffers which
+///       ::zesMemoryBandwidthSampleGet fills, using `sampleSize`.
+///     - `sampleSize` is 0 if the memory module does not support memory
+///       bandwidth samples.
+typedef struct _zes_mem_bandwidth_sample_properties_t
+{
+    zes_structure_type_t stype;                                             ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    size_t sampleSize;                                                      ///< [out] size in bytes of the buffer that the application must allocate
+                                                                            ///< for each sample passed to ::zesMemoryBandwidthSampleGet.
+    uint64_t minSampleIntervalUs;                                           ///< [out] minimum time in microseconds between the two samples passed to
+                                                                            ///< ::zesMemoryBandwidthSampleCalculate for which the result is accurate.
+    uint64_t maxSampleIntervalUs;                                           ///< [out] maximum time in microseconds between the two samples passed to
+                                                                            ///< ::zesMemoryBandwidthSampleCalculate for which the result is valid. The
+                                                                            ///< bandwidth counters of the device wrap around, and a longer interval
+                                                                            ///< can hide a wrap around and give a wrong result.
+
+} zes_mem_bandwidth_sample_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Memory bandwidth computed from two memory bandwidth samples
+/// 
+/// @details
+///     - This structure is returned from ::zesMemoryBandwidthSampleCalculate.
+typedef struct _zes_mem_bandwidth_sample_result_t
+{
+    zes_structure_type_t stype;                                             ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    uint64_t readBandwidth;                                                 ///< [out] read bandwidth between the two samples, in bytes per second.
+    uint64_t writeBandwidth;                                                ///< [out] write bandwidth between the two samples, in bytes per second.
+    uint64_t intervalUs;                                                    ///< [out] time in microseconds between the two samples.
+
+} zes_mem_bandwidth_sample_result_t;
 
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Get handle of memory modules
@@ -5678,6 +5994,94 @@ zesMemoryGetBandwidth(
     zes_mem_handle_t hMemory,                                               ///< [in] Handle for the component.
     zes_mem_bandwidth_t* pBandwidth                                         ///< [in,out] Will contain the total number of bytes read from and written
                                                                             ///< to memory, as well as the current maximum bandwidth.
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Take a memory bandwidth sample of a memory module
+/// 
+/// @details
+///     - The sample holds the raw bandwidth counters of the memory module and
+///       the time at which they were read. Its content is opaque to the
+///       application.
+///     - Pass two samples to ::zesMemoryBandwidthSampleCalculate to get the
+///       bandwidth between them.
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hMemory`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pSample`
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///         + The memory module does not support memory bandwidth samples.
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///         + The bandwidth counters could not be read.
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///         + User does not have permissions to query this telemetry.
+///     - ::ZE_RESULT_ERROR_INVALID_SIZE
+///         + The buffer size passed in `sampleSize` is smaller than the `sampleSize` member of ::zes_mem_bandwidth_sample_properties_t.
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zesMemoryBandwidthSampleGet(
+    zes_mem_handle_t hMemory,                                               ///< [in] Handle for the component.
+    size_t sampleSize,                                                      ///< [in] size in bytes of the buffer pointed to by `pSample`.
+    void* pSample                                                           ///< [in,out][range(0, sampleSize)] buffer which will contain the sample.
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Compute the memory bandwidth between two memory bandwidth samples
+/// 
+/// @details
+///     - Both samples must be taken with ::zesMemoryBandwidthSampleGet from the
+///       same memory module, `pSampleStart` before `pSampleEnd`.
+///     - The samples must be taken no more than `maxSampleIntervalUs` apart,
+///       and should be taken at least `minSampleIntervalUs` apart, see
+///       ::zes_mem_bandwidth_sample_properties_t.
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hMemory`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pSampleStart`
+///         + `nullptr == pSampleEnd`
+///         + `nullptr == pBandwidth`
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///         + The memory module does not support memory bandwidth samples.
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///         + A sample was not taken with ::zesMemoryBandwidthSampleGet for this memory module, or `pSampleEnd` was not taken after `pSampleStart`.
+///         + The samples were taken more than `maxSampleIntervalUs` apart.
+///     - ::ZE_RESULT_ERROR_INVALID_SIZE
+///         + The buffer size passed in `sampleSize` is smaller than the `sampleSize` member of ::zes_mem_bandwidth_sample_properties_t.
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zesMemoryBandwidthSampleCalculate(
+    zes_mem_handle_t hMemory,                                               ///< [in] Handle for the component.
+    size_t sampleSize,                                                      ///< [in] size in bytes of each of the two samples.
+    const void* pSampleStart,                                               ///< [in][range(0, sampleSize)] sample taken at the start of the interval.
+    const void* pSampleEnd,                                                 ///< [in][range(0, sampleSize)] sample taken at the end of the interval.
+    zes_mem_bandwidth_sample_result_t* pBandwidth                           ///< [in,out] will contain the bandwidth between the samples.
     );
 
 #if !defined(__GNUC__)
@@ -5921,12 +6325,15 @@ typedef struct _zes_power_properties_t
                                                                             ///< user has permissions.
     ze_bool_t isEnergyThresholdSupported;                                   ///< [out] Indicates if this power domain supports the energy threshold
                                                                             ///< event (::ZES_EVENT_TYPE_FLAG_ENERGY_THRESHOLD_CROSSED).
-    int32_t defaultLimit;                                                   ///< [out] (Deprecated) The factory default TDP power limit of the part in
-                                                                            ///< milliwatts. A value of -1 means that this is not known.
-    int32_t minLimit;                                                       ///< [out] (Deprecated) The minimum power limit in milliwatts that can be
-                                                                            ///< requested. A value of -1 means that this is not known.
-    int32_t maxLimit;                                                       ///< [out] (Deprecated) The maximum power limit in milliwatts that can be
-                                                                            ///< requested. A value of -1 means that this is not known.
+    int32_t defaultLimit;                                                   ///< [out] [DEPRECATED since 1.5] The factory default TDP power limit of
+                                                                            ///< the part in milliwatts. A value of -1 means that this is not known.
+                                                                            ///< Use ::zes_power_limit_ext_desc_t instead.
+    int32_t minLimit;                                                       ///< [out] [DEPRECATED since 1.5] The minimum power limit in milliwatts
+                                                                            ///< that can be requested. A value of -1 means that this is not known. Use
+                                                                            ///< ::zes_power_limit_ext_desc_t instead.
+    int32_t maxLimit;                                                       ///< [out] [DEPRECATED since 1.5] The maximum power limit in milliwatts
+                                                                            ///< that can be requested. A value of -1 means that this is not known. Use
+                                                                            ///< ::zes_power_limit_ext_desc_t instead.
 
 } zes_power_properties_t;
 
@@ -5951,13 +6358,15 @@ typedef struct _zes_power_energy_counter_t
 } zes_power_energy_counter_t;
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Sustained power limits
+/// @brief [DEPRECATED since 1.8] Sustained power limits
 /// 
 /// @details
 ///     - The power controller (Punit) will throttle the operating frequency if
 ///       the power averaged over a window (typically seconds) exceeds this
 ///       limit.
-///     - [DEPRECATED] No longer supported.
+/// 
+/// @deprecated Since 1.8. One descriptor per limit level replaces this struct. Use
+///             ::zes_power_limit_ext_desc_t instead.
 typedef struct _zes_power_sustained_limit_t
 {
     ze_bool_t enabled;                                                      ///< [in,out] indicates if the limit is enabled (true) or ignored (false)
@@ -5967,7 +6376,7 @@ typedef struct _zes_power_sustained_limit_t
 } zes_power_sustained_limit_t;
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Burst power limit
+/// @brief [DEPRECATED since 1.8] Burst power limit
 /// 
 /// @details
 ///     - The power controller (Punit) will throttle the operating frequency of
@@ -5975,7 +6384,9 @@ typedef struct _zes_power_sustained_limit_t
 ///       limit known as PL2. Typically PL2 > PL1 so that it permits the
 ///       frequency to burst higher for short periods than would be otherwise
 ///       permitted by PL1.
-///     - [DEPRECATED] No longer supported.
+/// 
+/// @deprecated Since 1.8. One descriptor per limit level replaces this struct. Use
+///             ::zes_power_limit_ext_desc_t instead.
 typedef struct _zes_power_burst_limit_t
 {
     ze_bool_t enabled;                                                      ///< [in,out] indicates if the limit is enabled (true) or ignored (false)
@@ -5984,7 +6395,7 @@ typedef struct _zes_power_burst_limit_t
 } zes_power_burst_limit_t;
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Peak power limit
+/// @brief [DEPRECATED since 1.8] Peak power limit
 /// 
 /// @details
 ///     - The power controller (Punit) will reactively/proactively throttle the
@@ -5996,7 +6407,9 @@ typedef struct _zes_power_burst_limit_t
 ///       power controller will throttle the device frequencies down to min. It
 ///       is thus better to tune the PL4 value in order to avoid such
 ///       excursions.
-///     - [DEPRECATED] No longer supported.
+/// 
+/// @deprecated Since 1.8. One descriptor per limit level replaces this struct. Use
+///             ::zes_power_limit_ext_desc_t instead.
 typedef struct _zes_power_peak_limit_t
 {
     int32_t powerAC;                                                        ///< [in,out] power limit in milliwatts for the AC power source.
@@ -6063,12 +6476,15 @@ zesDeviceEnumPowerDomains(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Get handle of the PCIe card-level power
+/// @brief [DEPRECATED since 1.8] Get handle of the PCIe card-level power
 /// 
 /// @details
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function should be lock-free.
-///     - [DEPRECATED] No longer supported.
+/// 
+/// @deprecated Since 1.8. Enumerate power domains; the card domain reports
+///             ::ZES_POWER_DOMAIN_CARD in ::zes_power_ext_properties_t. Related:
+///             ::zesDeviceEnumPowerDomains.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -6159,12 +6575,13 @@ zesPowerGetEnergyCounter(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Get power limits
+/// @brief [DEPRECATED since 1.5] Get power limits
 /// 
 /// @details
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function should be lock-free.
-///     - [DEPRECATED] Use ::zesPowerGetLimitsExt.
+/// 
+/// @deprecated Since 1.5. Use ::zesPowerGetLimitsExt instead.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -6194,12 +6611,13 @@ zesPowerGetLimits(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Set power limits
+/// @brief [DEPRECATED since 1.5] Set power limits
 /// 
 /// @details
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function should be lock-free.
-///     - [DEPRECATED] Use ::zesPowerSetLimitsExt.
+/// 
+/// @deprecated Since 1.5. Use ::zesPowerSetLimitsExt instead.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -6689,11 +7107,10 @@ zesRasGetProperties(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Get RAS error thresholds that control when RAS events are generated
+/// @brief [DEPRECATED since 1.16] Get RAS error thresholds that control when RAS
+///        events are generated
 /// 
 /// @details
-///     - @deprecated since 1.16: This function is deprecated. Please use
-///       ::zesRasGetConfigExp() instead.
 ///     - The driver maintains counters for all RAS error sets and error
 ///       categories. Events are generated when errors occur. The configuration
 ///       enables setting thresholds to limit when events are sent.
@@ -6705,6 +7122,8 @@ zesRasGetProperties(
 ///       ::ZES_EVENT_TYPE_FLAG_RAS_UNCORRECTABLE_ERRORS will be triggered.
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function should be lock-free.
+/// 
+/// @deprecated Since 1.16. Use ::zesRasGetConfigExp instead.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -6732,11 +7151,10 @@ zesRasGetConfig(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Set RAS error thresholds that control when RAS events are generated
+/// @brief [DEPRECATED since 1.16] Set RAS error thresholds that control when RAS
+///        events are generated
 /// 
 /// @details
-///     - @deprecated since 1.16: This function is deprecated. Please use
-///       ::zesRasSetConfigExp() instead.
 ///     - The driver maintains counters for all RAS error sets and error
 ///       categories. Events are generated when errors occur. The configuration
 ///       enables setting thresholds to limit when events are sent.
@@ -6750,6 +7168,8 @@ zesRasGetConfig(
 ///       event generation once counters have exceeded thresholds.
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function should be lock-free.
+/// 
+/// @deprecated Since 1.16. Use ::zesRasSetConfigExp instead.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -6835,7 +7255,12 @@ typedef enum _zes_sched_mode_t
                                                                             ///< without being preempted or terminated. All pending work for other
                                                                             ///< contexts must wait until the running context completes with no further
                                                                             ///< submitted work.
-    ZES_SCHED_MODE_COMPUTE_UNIT_DEBUG = 3,                                  ///< [DEPRECATED] No longer supported.
+    ZES_SCHED_MODE_COMPUTE_UNIT_DEBUG = 3,                                  ///< [DEPRECATED since 1.8] This is a special mode that must ben enabled
+                                                                            ///< when debugging an application that uses this device e.g. using the
+                                                                            ///< Level0 Debug API. It has the effect of disabling any timeouts on
+                                                                            ///< workload execution time and will change workload scheduling to ensure
+                                                                            ///< debug accuracy. Enable debugging with ZET_ENABLE_PROGRAM_DEBUGGING,
+                                                                            ///< and select devices with ZE_AFFINITY_MASK. Related: ::zetDebugAttach.
     ZES_SCHED_MODE_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZES_SCHED_MODE_* ENUMs
 
 } zes_sched_mode_t;
@@ -7198,7 +7623,8 @@ zesSchedulerSetExclusiveMode(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Change scheduler mode to ::ZES_SCHED_MODE_COMPUTE_UNIT_DEBUG
+/// @brief [DEPRECATED since 1.8] Change scheduler mode to
+///        ::ZES_SCHED_MODE_COMPUTE_UNIT_DEBUG
 /// 
 /// @details
 ///     - This is a special mode that must ben enabled when debugging an
@@ -7208,7 +7634,9 @@ zesSchedulerSetExclusiveMode(
 ///       without enforcing any scheduler fairness policies.
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function should be lock-free.
-///     - [DEPRECATED] No longer supported.
+/// 
+/// @deprecated Since 1.8. Enable debugging with ZET_ENABLE_PROGRAM_DEBUGGING, and
+///             select devices with ZE_AFFINITY_MASK. Related: ::zetDebugAttach.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -7751,7 +8179,11 @@ typedef struct _zes_power_ext_properties_t
     void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
                                                                             ///< structure (i.e. contains stype and pNext).
     zes_power_domain_t domain;                                              ///< [out] domain that the power limit belongs to.
-    zes_power_limit_ext_desc_t* defaultLimit;                               ///< [out] the factory default limit of the part.
+    zes_power_limit_ext_desc_t* defaultLimit;                               ///< [in,out][optional] pointer to a caller-allocated ::zes_power_limit_ext_desc_t
+                                                                            ///< that the driver fills with the factory default limit of the part.
+                                                                            ///< The application must allocate and initialize (including `stype`) the pointed-to
+                                                                            ///< structure and assign its address before calling ::zesPowerGetProperties.
+                                                                            ///< If this is null, the factory default limit will not be returned.
 
 } zes_power_ext_properties_t;
 
@@ -8345,12 +8777,14 @@ typedef enum _zes_mem_page_offline_state_exp_version_t
 } zes_mem_page_offline_state_exp_version_t;
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Extension properties for Memory State
+/// @brief [DEPRECATED since 1.22] Extension properties for Memory State
 /// 
 /// @details
 ///     - This structure may be returned from ::zesMemoryGetState via the
 ///       `pNext` member of ::zes_mem_state_t
 ///     - These additional parameters get Memory Page Offline Metrics
+/// 
+/// @deprecated Since 1.22. Use ::zes_device_page_offline_ext_properties_t instead.
 typedef struct _zes_mem_page_offline_state_exp_t
 {
     zes_structure_type_t stype;                                             ///< [in] type of this structure
@@ -8659,8 +9093,10 @@ zesDriverGetDeviceByUuidExp(
 /// @brief Virtual Function Management Extension Version(s)
 typedef enum _zes_vf_management_exp_version_t
 {
-    ZES_VF_MANAGEMENT_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),            ///< version 1.0 (deprecated)
-    ZES_VF_MANAGEMENT_EXP_VERSION_1_1 = ZE_MAKE_VERSION( 1, 1 ),            ///< version 1.1 (deprecated)
+    ZES_VF_MANAGEMENT_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),            ///< [DEPRECATED since 1.10] version 1.0. Superseded by a newer version.
+                                                                            ///< Use ::ZES_VF_MANAGEMENT_EXP_VERSION_1_2 instead.
+    ZES_VF_MANAGEMENT_EXP_VERSION_1_1 = ZE_MAKE_VERSION( 1, 1 ),            ///< [DEPRECATED since 1.11] version 1.1. Superseded by a newer version.
+                                                                            ///< Use ::ZES_VF_MANAGEMENT_EXP_VERSION_1_2 instead.
     ZES_VF_MANAGEMENT_EXP_VERSION_1_2 = ZE_MAKE_VERSION( 1, 2 ),            ///< version 1.2
     ZES_VF_MANAGEMENT_EXP_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 2 ),        ///< latest known version
     ZES_VF_MANAGEMENT_EXP_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZES_VF_MANAGEMENT_EXP_VERSION_* ENUMs
@@ -8668,7 +9104,9 @@ typedef enum _zes_vf_management_exp_version_t
 } zes_vf_management_exp_version_t;
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Virtual function memory types (deprecated)
+/// @brief [DEPRECATED since 1.10] Virtual function memory types
+/// 
+/// @deprecated Since 1.10. Use ::zes_mem_loc_t instead.
 typedef uint32_t zes_vf_info_mem_type_exp_flags_t;
 typedef enum _zes_vf_info_mem_type_exp_flag_t
 {
@@ -8679,7 +9117,11 @@ typedef enum _zes_vf_info_mem_type_exp_flag_t
 } zes_vf_info_mem_type_exp_flag_t;
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Virtual function utilization flag bit fields (deprecated)
+/// @brief [DEPRECATED since 1.10] Virtual function utilization flag bit fields
+/// 
+/// @deprecated Since 1.10. The Exp2 utilization queries report what is available:
+///             memory by ::zes_mem_loc_t, engines by ::zes_engine_group_t. Related:
+///             ::zesVFManagementGetVFEngineUtilizationExp2.
 typedef uint32_t zes_vf_info_util_exp_flags_t;
 typedef enum _zes_vf_info_util_exp_flag_t
 {
@@ -8692,7 +9134,9 @@ typedef enum _zes_vf_info_util_exp_flag_t
 } zes_vf_info_util_exp_flag_t;
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Virtual function management properties (deprecated)
+/// @brief [DEPRECATED since 1.10] Virtual function management properties
+/// 
+/// @deprecated Since 1.10. Use ::zes_vf_exp2_capabilities_t instead.
 typedef struct _zes_vf_exp_properties_t
 {
     zes_structure_type_t stype;                                             ///< [in] type of this structure
@@ -8706,7 +9150,10 @@ typedef struct _zes_vf_exp_properties_t
 } zes_vf_exp_properties_t;
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Provides memory utilization values for a virtual function (deprecated)
+/// @brief [DEPRECATED since 1.10] Provides memory utilization values for a
+///        virtual function
+/// 
+/// @deprecated Since 1.10. Use ::zes_vf_util_mem_exp2_t instead.
 typedef struct _zes_vf_util_mem_exp_t
 {
     zes_structure_type_t stype;                                             ///< [in] type of this structure
@@ -8720,7 +9167,10 @@ typedef struct _zes_vf_util_mem_exp_t
 } zes_vf_util_mem_exp_t;
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Provides engine utilization values for a virtual function (deprecated)
+/// @brief [DEPRECATED since 1.10] Provides engine utilization values for a
+///        virtual function
+/// 
+/// @deprecated Since 1.10. Use ::zes_vf_util_engine_exp2_t instead.
 typedef struct _zes_vf_util_engine_exp_t
 {
     zes_structure_type_t stype;                                             ///< [in] type of this structure
@@ -8734,7 +9184,9 @@ typedef struct _zes_vf_util_engine_exp_t
 } zes_vf_util_engine_exp_t;
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Virtual function management capabilities (deprecated)
+/// @brief [DEPRECATED since 1.12] Virtual function management capabilities
+/// 
+/// @deprecated Since 1.12. Use ::zes_vf_exp2_capabilities_t instead.
 typedef struct _zes_vf_exp_capabilities_t
 {
     zes_structure_type_t stype;                                             ///< [in] type of this structure
@@ -8792,12 +9244,14 @@ typedef struct _zes_vf_util_engine_exp2_t
 } zes_vf_util_engine_exp2_t;
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Get handle of virtual function modules
+/// @brief [DEPRECATED since 1.11] Get handle of virtual function modules
 /// 
 /// @details
-///     - [DEPRECATED] No longer supported. Use ::zesDeviceEnumEnabledVFExp.
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function should be lock-free.
+/// 
+/// @deprecated Since 1.11. No longer supported. Use ::zesDeviceEnumEnabledVFExp
+///             instead.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -8834,13 +9288,14 @@ zesDeviceEnumActiveVFExp(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Get virtual function management properties
+/// @brief [DEPRECATED since 1.11] Get virtual function management properties
 /// 
 /// @details
-///     - [DEPRECATED] No longer supported. Use
-///       ::zesVFManagementGetVFCapabilitiesExp.
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function should be lock-free.
+/// 
+/// @deprecated Since 1.11. No longer supported. Use
+///             ::zesVFManagementGetVFCapabilitiesExp2 instead.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -8867,14 +9322,15 @@ zesVFManagementGetVFPropertiesExp(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Get memory activity stats for each available memory types associated
-///        with Virtual Function (VF)
+/// @brief [DEPRECATED since 1.11] Get memory activity stats for each available
+///        memory types associated with Virtual Function (VF)
 /// 
 /// @details
-///     - [DEPRECATED] No longer supported. Use
-///       ::zesVFManagementGetVFMemoryUtilizationExp2.
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function should be lock-free.
+/// 
+/// @deprecated Since 1.11. No longer supported. Use
+///             ::zesVFManagementGetVFMemoryUtilizationExp2 instead.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -8913,14 +9369,15 @@ zesVFManagementGetVFMemoryUtilizationExp(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Get engine activity stats for each available engine group associated
-///        with Virtual Function (VF)
+/// @brief [DEPRECATED since 1.11] Get engine activity stats for each available
+///        engine group associated with Virtual Function (VF)
 /// 
 /// @details
-///     - [DEPRECATED] No longer supported. Use
-///       ::zesVFManagementGetVFEngineUtilizationExp2.
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function should be lock-free.
+/// 
+/// @deprecated Since 1.11. No longer supported. Use
+///             ::zesVFManagementGetVFEngineUtilizationExp2 instead.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -8959,13 +9416,16 @@ zesVFManagementGetVFEngineUtilizationExp(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Configure utilization telemetry enabled or disabled associated with
-///        Virtual Function (VF)
+/// @brief [DEPRECATED since 1.11] Configure utilization telemetry enabled or
+///        disabled associated with Virtual Function (VF)
 /// 
 /// @details
-///     - [DEPRECATED] No longer supported.
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function should be lock-free.
+/// 
+/// @deprecated Since 1.11. Utilization telemetry needs no enabling; query it directly
+///             (memory: ::zesVFManagementGetVFMemoryUtilizationExp2). Related:
+///             ::zesVFManagementGetVFEngineUtilizationExp2.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -8995,13 +9455,16 @@ zesVFManagementSetVFTelemetryModeExp(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Set sampling interval to monitor for a particular utilization
-///        telemetry associated with Virtual Function (VF)
+/// @brief [DEPRECATED since 1.11] Set sampling interval to monitor for a
+///        particular utilization telemetry associated with Virtual Function (VF)
 /// 
 /// @details
-///     - [DEPRECATED] No longer supported.
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function should be lock-free.
+/// 
+/// @deprecated Since 1.11. Utilization telemetry needs no sampling setup; query it
+///             directly (memory: ::zesVFManagementGetVFMemoryUtilizationExp2).
+///             Related: ::zesVFManagementGetVFEngineUtilizationExp2.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -9072,13 +9535,14 @@ zesDeviceEnumEnabledVFExp(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Get virtual function management capabilities
+/// @brief [DEPRECATED since 1.12] Get virtual function management capabilities
 /// 
 /// @details
-///     - [DEPRECATED] No longer supported. Use
-///       ::zesVFManagementGetVFCapabilitiesExp2.
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function should be lock-free.
+/// 
+/// @deprecated Since 1.12. No longer supported. Use
+///             ::zesVFManagementGetVFCapabilitiesExp2 instead.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -9362,7 +9826,8 @@ zesDevicePciLinkSpeedUpdateExt(
 typedef enum _zes_device_ext_state_version_t
 {
     ZES_DEVICE_EXT_STATE_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),             ///< version 1.0
-    ZES_DEVICE_EXT_STATE_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),         ///< latest known version
+    ZES_DEVICE_EXT_STATE_VERSION_1_1 = ZE_MAKE_VERSION( 1, 1 ),             ///< version 1.1
+    ZES_DEVICE_EXT_STATE_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 1 ),         ///< latest known version
     ZES_DEVICE_EXT_STATE_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZES_DEVICE_EXT_STATE_VERSION_* ENUMs
 
 } zes_device_ext_state_version_t;
@@ -9378,6 +9843,9 @@ typedef enum _zes_device_state_ext_flag_t
     ZES_DEVICE_STATE_EXT_FLAG_FLASH_OVERRIDE = ZE_BIT(3),                   ///< The device has flash override enabled
     ZES_DEVICE_STATE_EXT_FLAG_GPU_LOST = ZE_BIT(4),                         ///< The GPU has fallen off the pci bus or is otherwise inaccessible
     ZES_DEVICE_STATE_EXT_FLAG_DRIVER_NOT_LOADED = ZE_BIT(5),                ///< No kernel driver is bound to the device
+    ZES_DEVICE_STATE_EXT_FLAG_POWER_EVENT_PENDING = ZE_BIT(6),              ///< The device is about to undergo a power event (power removal, power
+                                                                            ///< cycle or reset). Use ::zesDeviceGetPowerEventReasonExt() to read the
+                                                                            ///< reason.
     ZES_DEVICE_STATE_EXT_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZES_DEVICE_STATE_EXT_FLAG_* ENUMs
 
 } zes_device_state_ext_flag_t;
@@ -9389,8 +9857,8 @@ typedef enum _zes_device_state_ext_flag_t
 ///     - This structure may be returned from ::zesDeviceGetState via the
 ///       `pNext` member of ::zes_device_state_t
 ///     - Provides extended device state information including wedged state,
-///       survivability mode, flash override status, GPU lost condition, and
-///       kernel driver binding status
+///       survivability mode, flash override status, GPU lost condition, kernel
+///       driver binding status, and pending power event condition
 typedef struct _zes_device_ext_state_t
 {
     zes_structure_type_t stype;                                             ///< [in] type of this structure
@@ -9400,6 +9868,80 @@ typedef struct _zes_device_ext_state_t
                                                                             ///< a combination of ::zes_device_state_ext_flags_t
 
 } zes_device_ext_state_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Device power event reason flags
+/// 
+/// @details
+///     - A power event is a power removal, power cycle or reset of the device.
+///     - These flags describe why the device is about to undergo a power event
+///       when ::ZES_DEVICE_STATE_EXT_FLAG_POWER_EVENT_PENDING is set in flags
+///       of ::zes_device_ext_state_t
+///     - More than one flag may be set if the power event has multiple
+///       concurrent reasons
+typedef uint32_t zes_device_power_event_reason_ext_flags_t;
+typedef enum _zes_device_power_event_reason_ext_flag_t
+{
+    ZES_DEVICE_POWER_EVENT_REASON_EXT_FLAG_FIRMWARE_DOWNLOAD = ZE_BIT(0),   ///< The device will be reset for a firmware download
+    ZES_DEVICE_POWER_EVENT_REASON_EXT_FLAG_THERMAL_TRIP = ZE_BIT(1),        ///< The device will be powered down due to a thermal trip
+    ZES_DEVICE_POWER_EVENT_REASON_EXT_FLAG_OOB_REQUEST = ZE_BIT(2),         ///< The device will be powered down due to an out-of-band request
+    ZES_DEVICE_POWER_EVENT_REASON_EXT_FLAG_OOB_RESET = ZE_BIT(3),           ///< The device will be reset due to an out-of-band reset
+    ZES_DEVICE_POWER_EVENT_REASON_EXT_FLAG_CATASTROPHIC_ERROR = ZE_BIT(4),  ///< A catastrophic error occurred and the device requires a cold reset
+    ZES_DEVICE_POWER_EVENT_REASON_EXT_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZES_DEVICE_POWER_EVENT_REASON_EXT_FLAG_* ENUMs
+
+} zes_device_power_event_reason_ext_flag_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Device power event reason
+/// 
+/// @details
+///     - This structure is returned from ::zesDeviceGetPowerEventReasonExt()
+typedef struct _zes_device_power_event_reason_ext_t
+{
+    zes_structure_type_t stype;                                             ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    zes_device_power_event_reason_ext_flags_t reasons;                      ///< [out] Reasons for the pending power event. Returns 0 (if no power
+                                                                            ///< event is pending or the reason cannot be determined) or a combination
+                                                                            ///< of ::zes_device_power_event_reason_ext_flags_t
+
+} zes_device_power_event_reason_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Get the reason(s) for the device's pending power event
+/// 
+/// @details
+///     - If no power event is pending, or the platform cannot attribute a
+///       cause, then ::ZE_RESULT_SUCCESS is returned with `pReason->reasons`
+///       set to 0.
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hDevice`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pReason`
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///         + The platform does not support reporting the reason for a power event.
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///         + User does not have permissions to query the reason for a power event.
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zesDeviceGetPowerEventReasonExt(
+    zes_device_handle_t hDevice,                                            ///< [in] Sysman handle of the device.
+    zes_device_power_event_reason_ext_t* pReason                            ///< [in,out] Will contain the reason(s) for the pending power event.
+    );
 
 #if !defined(__GNUC__)
 #pragma endregion
@@ -9630,7 +10172,8 @@ typedef struct _zes_memory_vendor_info_ext_properties_t
 typedef enum _zes_info_logs_ext_version_t
 {
     ZES_INFO_LOGS_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),                ///< version 1.0
-    ZES_INFO_LOGS_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),            ///< latest known version
+    ZES_INFO_LOGS_EXT_VERSION_1_1 = ZE_MAKE_VERSION( 1, 1 ),                ///< version 1.1
+    ZES_INFO_LOGS_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 1 ),            ///< latest known version
     ZES_INFO_LOGS_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZES_INFO_LOGS_EXT_VERSION_* ENUMs
 
 } zes_info_logs_ext_version_t;
@@ -10160,6 +10703,856 @@ ZE_APIEXPORT ze_result_t ZE_APICALL
 zesInfoLogInstanceDeleteExt(
     zes_info_log_instance_handle_t hInfoLogInstance                         ///< [in][release] handle of the info log collection instance to delete
     );
+
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZES_INFO_LOG_FIELD_DESC_SIZE
+/// @brief Maximum number of characters in the description of a decodable field,
+///        including the null terminator.
+#define ZES_INFO_LOG_FIELD_DESC_SIZE  256
+#endif // ZES_INFO_LOG_FIELD_DESC_SIZE
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Handle for a Sysman info log decoder context
+typedef struct _zes_info_log_decoder_context_handle_t *zes_info_log_decoder_context_handle_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Data types of a field decoded from an info log record
+typedef enum _zes_info_log_field_type_ext_t
+{
+    ZES_INFO_LOG_FIELD_TYPE_EXT_UINT32 = 0,                                 ///< The value of the field is a `uint32_t`.
+    ZES_INFO_LOG_FIELD_TYPE_EXT_INT64 = 1,                                  ///< The value of the field is an `int64_t`.
+    ZES_INFO_LOG_FIELD_TYPE_EXT_DOUBLE = 2,                                 ///< The value of the field is a `double`.
+    ZES_INFO_LOG_FIELD_TYPE_EXT_STRING = 3,                                 ///< The value of the field is a null terminated array of `char`.
+    ZES_INFO_LOG_FIELD_TYPE_EXT_RAW_BYTES = 4,                              ///< The value of the field is an array of uninterpreted bytes.
+    ZES_INFO_LOG_FIELD_TYPE_EXT_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZES_INFO_LOG_FIELD_TYPE_EXT_* ENUMs
+
+} zes_info_log_field_type_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Description of one field that a decoder context can decode from an
+///        info log record
+/// 
+/// @details
+///     - An array of these structures is returned by
+///       ::zesInfoLogDecoderContextGetFieldInfoExt, one element per field.
+///     - The fields that are reported are a property of the format of the info
+///       log, reported in infoLogFormat of ::zes_info_log_ext_properties_t, and
+///       not of a batch of records. Whether a given record carries a given
+///       field is reported per record by
+///       ::zesInfoLogDecoderContextReadFieldExt.
+///     - The application must locate a field by `name`, and must then use the
+///       `fieldId`, `type` and `requiredBytes` that are reported for that name.
+typedef struct _zes_info_log_decodable_field_info_ext_t
+{
+    zes_structure_type_t stype;                                             ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    char desc[ZES_INFO_LOG_FIELD_DESC_SIZE];                                ///< [out] human readable description of the field (NULL terminated string
+                                                                            ///< value).
+    char name[ZES_STRING_PROPERTY_SIZE];                                    ///< [out] name of the field (NULL terminated string value).
+    uint32_t fieldId;                                                       ///< [out] identifier of the field, to be passed to
+                                                                            ///< ::zesInfoLogDecoderContextReadFieldExt.
+    zes_info_log_field_type_ext_t type;                                     ///< [out] data type of the value of the field.
+    size_t requiredBytes;                                                   ///< [out] number of bytes that the application must provide to
+                                                                            ///< ::zesInfoLogDecoderContextReadFieldExt to read this field.
+                                                                            ///< For ::ZES_INFO_LOG_FIELD_TYPE_EXT_STRING this value includes the null terminator.
+    size_t elementCount;                                                    ///< [out] number of elements of the data type that the field holds.
+    char versionString[ZES_STRING_PROPERTY_SIZE];                           ///< [out] version of this extension in which the field was first reported.
+
+} zes_info_log_decodable_field_info_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Create a decoder context for an info log
+/// 
+/// @details
+///     - A decoder context decodes the records returned by
+///       ::zesInfoLogInstanceReadWithMetadataExt or by
+///       ::zesInfoLogInstancePeekWithMetadataExt into named fields, which the
+///       application reads one at a time using
+///       ::zesInfoLogDecoderContextReadFieldExt.
+///     - Any number of decoder contexts may exist for one info log.
+///     - The application may call this function from simultaneous threads.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hInfoLog`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == phDecoderContext`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zesInfoLogDecoderContextCreateExt(
+    zes_info_log_handle_t hInfoLog,                                         ///< [in] handle of the info log that the records are read from
+    zes_info_log_decoder_context_handle_t* phDecoderContext                 ///< [out] handle of the decoder context that was created.
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Get the fields that a decoder context can decode from an info log
+///        record
+/// 
+/// @details
+///     - The application should first call this function with `pCount` pointing
+///       to a value of zero to retrieve the number of fields that can be
+///       decoded.
+///     - A call in which `*pCount` is greater than zero and `pFieldInfos` is
+///       nullptr shall report the number of fields and shall not write any
+///       descriptor, as a call with a count of zero does.
+///     - The application may call this function from simultaneous threads.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hDecoderContext`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pCount`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zesInfoLogDecoderContextGetFieldInfoExt(
+    zes_info_log_decoder_context_handle_t hDecoderContext,                  ///< [in] handle of the decoder context
+    uint32_t* pCount,                                                       ///< [in,out] pointer to the number of fields that can be decoded.
+                                                                            ///< if count is zero, then the driver shall update the value with the
+                                                                            ///< total number of fields that can be decoded and shall not return any descriptor.
+                                                                            ///< if count is greater than the number of fields that can be decoded,
+                                                                            ///< then the driver shall update the value with the correct number of fields.
+    zes_info_log_decodable_field_info_ext_t* pFieldInfos                    ///< [in,out][optional][range(0, *pCount)] array of field descriptions, one
+                                                                            ///< element per field.
+                                                                            ///< if count is less than the number of fields that can be decoded, then
+                                                                            ///< the driver shall only retrieve that number of descriptors.
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Start decoding info log records in a decoder context
+/// 
+/// @details
+///     - The application must not call this function from simultaneous threads
+///       with the same decoder context handle.
+///     - The application may call this function from simultaneous threads with
+///       different decoder context handles.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hDecoderContext`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zesInfoLogDecoderContextDecodeStartExt(
+    zes_info_log_decoder_context_handle_t hDecoderContext,                  ///< [in] handle of the decoder context
+    uint32_t size,                                                          ///< [in] size, in bytes, of the record data in `pBuffer`, as returned in
+                                                                            ///< `*pSize` by the read or peek call
+    const uint8_t* pBuffer,                                                 ///< [in][optional][range(0, size)] the record data, as returned in
+                                                                            ///< `pBuffer` by the read or peek call
+    uint32_t recordCount,                                                   ///< [in] number of records in the batch, as returned in `*pRecordCount` by
+                                                                            ///< the read or peek call
+    const zes_info_log_metadata_ext_t* pDescriptors                         ///< [in][optional][range(0, recordCount)] array of metadata describing
+                                                                            ///< each record, as returned in `pDescriptors` by the read or peek call
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Read field values of one record that a decoder context is decoding
+/// 
+/// @details
+///     - The application must not call this function from simultaneous threads
+///       with the same decoder context handle.
+///     - The application may call this function from simultaneous threads with
+///       different decoder context handles.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hDecoderContext`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pOutBuffer`
+///         + `nullptr == pBytesCopied`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zesInfoLogDecoderContextReadFieldExt(
+    zes_info_log_decoder_context_handle_t hDecoderContext,                  ///< [in] handle of the decoder context, which must be decoding a batch
+    uint32_t fieldId,                                                       ///< [in] identifier of the field to read, as reported in `fieldId` of
+                                                                            ///< ::zes_info_log_decodable_field_info_ext_t
+    uint32_t recordId,                                                      ///< [in] index of the record in the `pDescriptors` that was passed to
+                                                                            ///< ::zesInfoLogDecoderContextDecodeStartExt
+    void* pOutBuffer,                                                       ///< [in,out][range(0, bufferLen)] buffer that will contain the value of
+                                                                            ///< the field
+    size_t bufferLen,                                                       ///< [in] size, in bytes, of `pOutBuffer`
+    size_t* pBytesCopied                                                    ///< [out] pointer to the number of bytes written to `pOutBuffer`.
+                                                                            ///< the driver shall update the value with zero when the record does not
+                                                                            ///< carry the field.
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Stop decoding of info log records that a decoder context is decoding
+/// 
+/// @details
+///     - The application must not call this function from simultaneous threads
+///       with the same decoder context handle.
+///     - The application may call this function from simultaneous threads with
+///       different decoder context handles.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hDecoderContext`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zesInfoLogDecoderContextDecodeStopExt(
+    zes_info_log_decoder_context_handle_t hDecoderContext                   ///< [in] handle of the decoder context
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Delete a decoder context of an info log
+/// 
+/// @details
+///     - The application must ensure that no other function is using the handle
+///       when calling this function.
+///     - The application must not call this function from simultaneous threads
+///       with the same handle.
+///     - The implementation of this function must be thread-safe.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hInfoLog`
+///         + `nullptr == hDecoderContext`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zesInfoLogDecoderContextDeleteExt(
+    zes_info_log_handle_t hInfoLog,                                         ///< [in] handle of the info log that the decoder context was created from
+    zes_info_log_decoder_context_handle_t hDecoderContext                   ///< [in][release] handle of the decoder context to delete
+    );
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Sysman Extension APIs for Device GPU Topology
+#if !defined(__GNUC__)
+#pragma region deviceGpuTopologyProperties
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZES_DEVICE_GPU_TOPOLOGY_EXT_NAME
+/// @brief Device GPU Topology Extension Name
+#define ZES_DEVICE_GPU_TOPOLOGY_EXT_NAME  "ZES_extension_device_gpu_topology"
+#endif // ZES_DEVICE_GPU_TOPOLOGY_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Device GPU Topology Extension Version(s)
+typedef enum _zes_device_gpu_topology_ext_version_t
+{
+    ZES_DEVICE_GPU_TOPOLOGY_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),      ///< version 1.0
+    ZES_DEVICE_GPU_TOPOLOGY_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),  ///< latest known version
+    ZES_DEVICE_GPU_TOPOLOGY_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZES_DEVICE_GPU_TOPOLOGY_EXT_VERSION_* ENUMs
+
+} zes_device_gpu_topology_ext_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Device GPU Topology Extension structure
+/// 
+/// @details
+///     - This structure can be passed as an extension structure to
+///       ::zesDeviceGetProperties via pNext member
+///     - Returns the GPU topology of the device
+typedef struct _zes_device_gpu_topology_ext_properties_t
+{
+    zes_structure_type_t stype;                                             ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    uint32_t numSlices;                                                     ///< [out] Total number of slices across the entire device.
+    uint32_t numXeCores;                                                    ///< [out] Total number of Xe Cores across the entire device. An Xe Core is
+                                                                            ///< what earlier GPU generations call a sub-slice.
+    uint32_t numVectorEngines;                                              ///< [out] Total number of vector engines across the entire device. A
+                                                                            ///< vector engine is what earlier GPU generations call an EU.
+    uint32_t numMatrixEngines;                                              ///< [out] Total number of matrix engines across the entire device.
+    uint32_t numThreads;                                                    ///< [out] Total number of hardware threads across the entire device.
+    char generationName[ZES_STRING_PROPERTY_SIZE];                          ///< [out] Name of the GPU generation of the device.
+                                                                            ///< This value is human-readable text intended for display and logging
+                                                                            ///< purposes only.
+                                                                            ///< Applications that make decisions based on the device architecture
+                                                                            ///< should instead use an immutable identifier, such as the `ipVersion`
+                                                                            ///< member of ::ze_device_ip_version_ext_t, the `deviceId` member of
+                                                                            ///< ::ze_device_properties_t, or the `uuid` member of ::zes_device_ext_properties_t.
+
+} zes_device_gpu_topology_ext_properties_t;
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Sysman APIs for PCI configuration space and driver PCI device properties
+#if !defined(__GNUC__)
+#pragma region pciConfig
+#endif
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Supported PCI link speeds reported by ::zes_pci_config_properties_t
+typedef uint32_t zes_pci_link_speed_flags_t;
+typedef enum _zes_pci_link_speed_flag_t
+{
+    ZES_PCI_LINK_SPEED_FLAG_GEN1 = ZE_BIT(0),                               ///< gen 1, 2.5 GT/s, is supported
+    ZES_PCI_LINK_SPEED_FLAG_GEN2 = ZE_BIT(1),                               ///< gen 2, 5 GT/s, is supported
+    ZES_PCI_LINK_SPEED_FLAG_GEN3 = ZE_BIT(2),                               ///< gen 3, 8 GT/s, is supported
+    ZES_PCI_LINK_SPEED_FLAG_GEN4 = ZE_BIT(3),                               ///< gen 4, 16 GT/s, is supported
+    ZES_PCI_LINK_SPEED_FLAG_GEN5 = ZE_BIT(4),                               ///< gen 5, 32 GT/s, is supported
+    ZES_PCI_LINK_SPEED_FLAG_GEN6 = ZE_BIT(5),                               ///< gen 6, 64 GT/s, is supported
+    ZES_PCI_LINK_SPEED_FLAG_GEN7 = ZE_BIT(6),                               ///< gen 7, 128 GT/s, is supported
+    ZES_PCI_LINK_SPEED_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZES_PCI_LINK_SPEED_FLAG_* ENUMs
+
+} zes_pci_link_speed_flag_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Identification and link capability registers from the PCI
+///        configuration space.
+/// 
+/// @details
+///     - This structure may be passed to ::zesDevicePciGetProperties via the
+///       `pNext` member of ::zes_pci_properties_t.
+///     - This structure is also passed to ::zesDriverGetPciDeviceProperties, so
+///       that PCI properties of supported devices can be queried before device
+///       enumeration.
+typedef struct _zes_pci_config_properties_t
+{
+    zes_structure_type_t stype;                                             ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    uint16_t vendorId;                                                      ///< [out] The PCI vendor id of the device.
+    uint16_t deviceId;                                                      ///< [out] The PCI device id of the device.
+    uint16_t subsystemVendorId;                                             ///< [out] The PCI subsystem vendor id of the device.
+    uint16_t subsystemDeviceId;                                             ///< [out] The PCI subsystem device id of the device.
+    uint32_t pcieCapabilityVersion;                                         ///< [out] The PCI Express capability version. Zero if the capability could
+                                                                            ///< not be read.
+    zes_pci_link_speed_flags_t supportedLinkSpeeds;                         ///< [out] The supported link speeds, a combination of
+                                                                            ///< ::zes_pci_link_speed_flag_t. Zero if the capability could not be read.
+    uint8_t revision;                                                       ///< [out] The PCI revision id of the device.
+
+} zes_pci_config_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief PCI device properties queried using ::zesDriverGetPciDeviceProperties
+typedef struct _zes_driver_pci_device_properties_t
+{
+    zes_structure_type_t stype;                                             ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    zes_pci_address_t address;                                              ///< [out] The BDF address of the device.
+    zes_pci_speed_t maxSpeed;                                               ///< [out] Fastest port configuration supported by the device (sum of all
+                                                                            ///< lanes). Each member is -1 when it could not be determined.
+    zes_pci_config_properties_t configProperties;                           ///< [out] The PCI configuration space properties of the device.
+    zes_pci_link_status_t status;                                           ///< [out] The link status of the device.
+
+} zes_driver_pci_device_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Get the PCI properties of every device supported by the driver that is
+///        present on the PCI bus
+/// 
+/// @details
+///     - This function reports every device supported by the driver that is
+///       present on the PCI bus, whether or not a kernel mode driver is
+///       installed or bound to it.
+///     - SR-IOV virtual functions are not reported.
+///     - This function is supported when ::zesInit is called with
+///       ::ZES_INIT_FLAG_NO_DEVICES.
+///     - The application may call this function from simultaneous threads.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hDriver`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pCount`
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///         + `nullptr != pProperties[i].pNext`, as no structures are currently supported in the `pNext` chain.
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zesDriverGetPciDeviceProperties(
+    zes_driver_handle_t hDriver,                                            ///< [in] handle of the sysman driver instance
+    uint32_t* pCount,                                                       ///< [in,out] pointer to the number of PCI devices.
+                                                                            ///< if count is zero, then the driver shall update the value with the
+                                                                            ///< total number of PCI devices supported by the driver.
+                                                                            ///< if count is greater than the number of PCI devices supported by the
+                                                                            ///< driver, then the driver shall update the value with the correct number
+                                                                            ///< of PCI devices supported by the driver.
+    zes_driver_pci_device_properties_t* pProperties                         ///< [in,out][optional][range(0, *pCount)] array of PCI device properties.
+                                                                            ///< if count is less than the number of PCI devices supported by the
+                                                                            ///< driver, then the driver shall only retrieve that number of PCI device properties.
+    );
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Sysman Extension APIs for Device SOC Unique ID
+#if !defined(__GNUC__)
+#pragma region deviceSocUid
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZES_DEVICE_SOC_UID_EXT_NAME
+/// @brief Device SOC Unique ID Extension Name
+#define ZES_DEVICE_SOC_UID_EXT_NAME  "ZES_extension_device_soc_uid"
+#endif // ZES_DEVICE_SOC_UID_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Device SOC Unique ID Extension Version(s)
+typedef enum _zes_device_soc_uid_ext_version_t
+{
+    ZES_DEVICE_SOC_UID_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),           ///< version 1.0
+    ZES_DEVICE_SOC_UID_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),       ///< latest known version
+    ZES_DEVICE_SOC_UID_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZES_DEVICE_SOC_UID_EXT_VERSION_* ENUMs
+
+} zes_device_soc_uid_ext_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Device SOC Unique ID Extension structure
+/// 
+/// @details
+///     - This structure can be passed as an extension structure to
+///       ::zesDeviceGetProperties via pNext member
+///     - Returns the unique ID of the SOC on which the device resides
+///     - Applications must treat an all-zero socUid as unavailable rather than
+///       as a valid identifier
+typedef struct _zes_device_soc_uid_ext_properties_t
+{
+    zes_structure_type_t stype;                                             ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    zes_uuid_t socUid;                                                      ///< [out] unique identifier of the SOC, most significant byte first.
+
+} zes_device_soc_uid_ext_properties_t;
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Sysman Extension APIs for Device Memory Page Offline
+#if !defined(__GNUC__)
+#pragma region deviceMemoryPageOffline
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZES_DEVICE_PAGE_OFFLINE_EXT_NAME
+/// @brief Device Memory Page Offline Extension Name
+#define ZES_DEVICE_PAGE_OFFLINE_EXT_NAME  "ZES_extension_device_page_offline"
+#endif // ZES_DEVICE_PAGE_OFFLINE_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Device Memory Page Offline Extension Version(s)
+typedef enum _zes_device_page_offline_ext_version_t
+{
+    ZES_DEVICE_PAGE_OFFLINE_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),      ///< version 1.0
+    ZES_DEVICE_PAGE_OFFLINE_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),  ///< latest known version
+    ZES_DEVICE_PAGE_OFFLINE_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZES_DEVICE_PAGE_OFFLINE_EXT_VERSION_* ENUMs
+
+} zes_device_page_offline_ext_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Memory Page status
+typedef enum _zes_device_page_status_ext_t
+{
+    ZES_DEVICE_PAGE_STATUS_EXT_UNKNOWN = 0,                                 ///< Memory page status is unknown
+    ZES_DEVICE_PAGE_STATUS_EXT_OFFLINE = 1,                                 ///< Memory page is offline
+    ZES_DEVICE_PAGE_STATUS_EXT_PENDING_OFFLINE = 2,                         ///< Memory page is pending offline
+    ZES_DEVICE_PAGE_STATUS_EXT_ERROR_OFFLINE = 3,                           ///< Memory page could not be offlined
+    ZES_DEVICE_PAGE_STATUS_EXT_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZES_DEVICE_PAGE_STATUS_EXT_* ENUMs
+
+} zes_device_page_status_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Memory Page offline cause
+typedef enum _zes_device_page_offline_cause_ext_t
+{
+    ZES_DEVICE_PAGE_OFFLINE_CAUSE_EXT_UNKNOWN = 0,                          ///< The cause for which the page was offlined could not be determined
+    ZES_DEVICE_PAGE_OFFLINE_CAUSE_EXT_SINGLE_BIT_ECC_ERROR = 1,             ///< Page offlined due to single-bit ECC error
+    ZES_DEVICE_PAGE_OFFLINE_CAUSE_EXT_DOUBLE_BIT_ECC_ERROR = 2,             ///< Page offlined due to double-bit ECC error
+    ZES_DEVICE_PAGE_OFFLINE_CAUSE_EXT_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZES_DEVICE_PAGE_OFFLINE_CAUSE_EXT_* ENUMs
+
+} zes_device_page_offline_cause_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Memory Page information structure
+/// 
+/// @details
+///     - An array of these structures is returned by
+///       ::zesDeviceGetMemoryPageOfflineStateExt, one element per memory page.
+typedef struct _zes_device_page_info_ext_t
+{
+    zes_structure_type_t stype;                                             ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    uint64_t pageAddress;                                                   ///< [out] Address of the memory page
+    uint64_t pageSize;                                                      ///< [out] Size of the page in bytes
+    zes_device_page_status_ext_t pageStatus;                                ///< [out] Offline status of the memory page.
+    zes_device_page_offline_cause_ext_t pageOfflineCause;                   ///< [out] Cause for which the memory page was offlined.
+                                                                            ///< ::ZES_DEVICE_PAGE_OFFLINE_CAUSE_EXT_UNKNOWN indicates that the cause
+                                                                            ///< could not be determined.
+
+} zes_device_page_info_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Memory Page Offline Properties structure
+/// 
+/// @details
+///     - This structure can be passed as an extension structure to
+///       ::zesDeviceGetProperties via pNext member
+///     - Returns properties related to memory page offline feature
+typedef struct _zes_device_page_offline_ext_properties_t
+{
+    zes_structure_type_t stype;                                             ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    uint64_t maxLimitOfflinePages;                                          ///< [out] Maximum number of pages that can be offlined. Returns 0 if page
+                                                                            ///< offline is not supported.
+
+} zes_device_page_offline_ext_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Get memory page offline state
+/// 
+/// @details
+///     - This function retrieves information about the memory pages that are
+///       offline or pending offline.
+///     - The offline status of each page is reported in `pageStatus`, and the
+///       cause for which it was offlined in `pageOfflineCause`, of the
+///       corresponding ::zes_device_page_info_ext_t element. The application
+///       filters the returned pages on those members.
+///     - The order in which the pages are returned is implementation specific
+///       and is not guaranteed to be stable across calls.
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hDevice`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pCount`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zesDeviceGetMemoryPageOfflineStateExt(
+    zes_device_handle_t hDevice,                                            ///< [in] handle of the device
+    uint64_t* pCount,                                                       ///< [in,out] pointer to the number of memory pages.
+                                                                            ///< if *pCount is zero, then the driver shall update the value with the
+                                                                            ///< total number of memory pages that are offline or pending offline.
+                                                                            ///< if *pCount is non-zero, then driver shall only retrieve that number of
+                                                                            ///< memory pages.
+                                                                            ///< if *pCount is greater than the number of memory pages that are offline
+                                                                            ///< or pending offline, then the driver shall update *pCount with the
+                                                                            ///< total number of memory pages that are offline or pending offline.
+    zes_device_page_info_ext_t* pPageInfo                                   ///< [in,out][optional][range(0, *pCount)] array of memory page information structures.
+                                                                            ///< if *pCount is less than the number of memory pages that are offline or
+                                                                            ///< pending offline, then driver shall only retrieve that number of memory pages.
+                                                                            ///< Caller must initialize stype for each element in the array.
+    );
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Sysman Extension APIs for RAS CPER On Query
+#if !defined(__GNUC__)
+#pragma region deviceRasCperOnQuery
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZES_DEVICE_RAS_CPER_ON_QUERY_EXT_NAME
+/// @brief Device RAS CPER On Query Extension Name
+#define ZES_DEVICE_RAS_CPER_ON_QUERY_EXT_NAME  "ZES_extension_device_ras_cper_on_query"
+#endif // ZES_DEVICE_RAS_CPER_ON_QUERY_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Device RAS CPER On Query Extension Version(s)
+typedef enum _zes_device_ras_cper_on_query_ext_version_t
+{
+    ZES_DEVICE_RAS_CPER_ON_QUERY_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ), ///< version 1.0
+    ZES_DEVICE_RAS_CPER_ON_QUERY_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ), ///< latest known version
+    ZES_DEVICE_RAS_CPER_ON_QUERY_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZES_DEVICE_RAS_CPER_ON_QUERY_EXT_VERSION_* ENUMs
+
+} zes_device_ras_cper_on_query_ext_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Get whether a CPER log record is generated when a RAS error counter is
+///        queried
+/// 
+/// @details
+///     - The application may call this function from simultaneous threads.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hDevice`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pEnabled`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zesDeviceRasGetCperOnQueryExt(
+    zes_device_handle_t hDevice,                                            ///< [in] Sysman handle of the device.
+    ze_bool_t* pEnabled                                                     ///< [out] true if a CPER log record is generated when a RAS error counter
+                                                                            ///< is queried.
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Enable or disable the generation of a CPER log record when a RAS error
+///        counter is queried
+/// 
+/// @details
+///     - The application must not call this function from simultaneous threads
+///       with the same device handle.
+///     - The value set by this function stays set after the process that set it
+///       exits, and every process using the device sees the same value.
+///     - If multiple applications call this function, they will collide.
+///     - While enabled, RAS error counter queries from any process will
+///       generate CPER log records.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hDevice`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zesDeviceRasSetCperOnQueryExt(
+    zes_device_handle_t hDevice,                                            ///< [in] Sysman handle of the device.
+    ze_bool_t enable                                                        ///< [in] true to enable, false to disable the generation of a CPER log
+                                                                            ///< record when a RAS error counter is queried.
+    );
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Sysman Extension APIs for Memory Critical Temperature
+#if !defined(__GNUC__)
+#pragma region memCriticalTemp
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZES_MEM_CRITICAL_TEMP_EXT_NAME
+/// @brief Memory Critical Temperature Extension Name
+#define ZES_MEM_CRITICAL_TEMP_EXT_NAME  "ZES_extension_mem_critical_temp"
+#endif // ZES_MEM_CRITICAL_TEMP_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Memory Critical Temperature Extension Version(s)
+typedef enum _zes_mem_critical_temp_ext_version_t
+{
+    ZES_MEM_CRITICAL_TEMP_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),        ///< version 1.0
+    ZES_MEM_CRITICAL_TEMP_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),    ///< latest known version
+    ZES_MEM_CRITICAL_TEMP_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZES_MEM_CRITICAL_TEMP_EXT_VERSION_* ENUMs
+
+} zes_mem_critical_temp_ext_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Critical temperature properties of a memory module
+/// 
+/// @details
+///     - This structure may be returned from ::zesMemoryGetProperties via the
+///       `pNext` member of ::zes_mem_properties_t.
+typedef struct _zes_mem_critical_temp_ext_properties_t
+{
+    zes_structure_type_t stype;                                             ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    double criticalTemperature;                                             ///< [out] Critical temperature of the memory module in degrees Celsius.
+                                                                            ///< When the memory temperature reaches this value, the hardware throttles
+                                                                            ///< the memory to reduce its temperature. A value of 0 indicates that the
+                                                                            ///< critical temperature is not known.
+
+} zes_mem_critical_temp_ext_properties_t;
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Sysman Extension APIs for Memory Host Visible State
+#if !defined(__GNUC__)
+#pragma region memHostVisibleState
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZES_MEM_HOST_VISIBLE_STATE_EXT_NAME
+/// @brief Memory Host Visible State Extension Name
+#define ZES_MEM_HOST_VISIBLE_STATE_EXT_NAME  "ZES_extension_mem_host_visible_state"
+#endif // ZES_MEM_HOST_VISIBLE_STATE_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Memory Host Visible State Extension Version(s)
+typedef enum _zes_mem_host_visible_state_ext_version_t
+{
+    ZES_MEM_HOST_VISIBLE_STATE_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),   ///< version 1.0
+    ZES_MEM_HOST_VISIBLE_STATE_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),   ///< latest known version
+    ZES_MEM_HOST_VISIBLE_STATE_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZES_MEM_HOST_VISIBLE_STATE_EXT_VERSION_* ENUMs
+
+} zes_mem_host_visible_state_ext_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Host visible state of a memory module
+/// 
+/// @details
+///     - This structure may be returned from ::zesMemoryGetState via the
+///       `pNext` member of ::zes_mem_state_t.
+///     - The host visible portion of a memory module may be smaller than the
+///       `physicalSize` member of ::zes_mem_properties_t, for example when the
+///       host can map only part of the device local memory.
+///     - The free host visible memory is `hostVisibleSize` - `hostVisibleUsed`.
+///     - Both members are 0 for memory modules that are not device local
+///       memory, and when the implementation cannot report them.
+///     - `hostVisibleUsed` is 0 if the implementation can report
+///       `hostVisibleSize` but not the memory in use.
+typedef struct _zes_mem_host_visible_ext_state_t
+{
+    zes_structure_type_t stype;                                             ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    uint64_t hostVisibleSize;                                               ///< [out] size in bytes of the portion of the memory module that the host
+                                                                            ///< can access directly.
+    uint64_t hostVisibleUsed;                                               ///< [out] estimate in bytes of the host visible portion of the memory
+                                                                            ///< module that is currently in use.
+
+} zes_mem_host_visible_ext_state_t;
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Sysman Extension APIs for PCI Configuration State
+#if !defined(__GNUC__)
+#pragma region pciConfigState
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZES_PCI_CONFIG_EXT_NAME
+/// @brief PCI Configuration State Extension Name
+#define ZES_PCI_CONFIG_EXT_NAME  "ZES_extension_pci_config"
+#endif // ZES_PCI_CONFIG_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief PCI Configuration State Extension Version(s)
+typedef enum _zes_pci_config_ext_version_t
+{
+    ZES_PCI_CONFIG_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),               ///< version 1.0
+    ZES_PCI_CONFIG_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),           ///< latest known version
+    ZES_PCI_CONFIG_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZES_PCI_CONFIG_EXT_VERSION_* ENUMs
+
+} zes_pci_config_ext_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief PCI Express parity error counters and link training state of the
+///        device.
+/// 
+/// @details
+///     - This structure may be passed to ::zesDevicePciGetState via the `pNext`
+///       member of ::zes_pci_state_t.
+///     - If the driver does not report ::ZES_PCI_CONFIG_EXT_NAME, the structure
+///       is not modified.
+typedef struct _zes_pci_config_ext_state_t
+{
+    zes_structure_type_t stype;                                             ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    uint32_t dsCommandParityErrors;                                         ///< [out] The number of command parity errors detected in the downstream
+                                                                            ///< direction.
+    uint32_t dsDataParityErrors;                                            ///< [out] The number of data parity errors detected in the downstream
+                                                                            ///< direction.
+    uint32_t usCommandParityErrors;                                         ///< [out] The number of command parity errors detected in the upstream
+                                                                            ///< direction.
+    uint32_t usDataParityErrors;                                            ///< [out] The number of data parity errors detected in the upstream
+                                                                            ///< direction.
+    uint32_t linkPresentState;                                              ///< [out] The current LTSSM (Link Training and Status State Machine) state
+                                                                            ///< of the link.
+
+} zes_pci_config_ext_state_t;
 
 #if !defined(__GNUC__)
 #pragma endregion

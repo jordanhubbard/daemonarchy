@@ -9,7 +9,7 @@ port(
     portname = "vm-bhyve",
     system = "recipe",
     src = "@ports_hub//:sysutils_vm_bhyve_devel_src",
-    distname_dir = "vm-bhyve-v1.7.99-131-g2210830",
+    distname_dir = "vm-bhyve-v1.7.99-135-gb1ec166",
     do_install = [
         "install -m 555 ${WRKSRC}/vm ${STAGEDIR}/usr/local/sbin",
         "install -m 555 ${WRKSRC}/rc.d/vm ${STAGEDIR}/usr/local/etc/rc.d",
@@ -19,7 +19,7 @@ port(
         "install -m 0644 ${WRKSRC}/vm.8 ${STAGEDIR}/usr/local/share/man/man8",
     ],
     post_patch = [
-        "sed -i '' -E -e '5s#=.+$#=1.7.99-131-g2210830#' ${WRKSRC}/lib/vm-base",
+        "sed -i '' -E -e '5s#=.+$#=1.7.99-135-gb1ec166#' ${WRKSRC}/lib/vm-base",
     ],
     plist = "pkg-plist",
     plist_sub = {
@@ -31,7 +31,7 @@ port(
         "PORTDOCS": "@comment ",
         "PORTEXAMPLES": "",
         "PORTNAME": "vm-bhyve",
-        "PORTVERSION": "1.7.99-131",
+        "PORTVERSION": "1.7.99-135",
         "WWWDIR": "www/vm-bhyve",
     },
     tolerate_unlisted = ["share/doc/vm-bhyve", "share/examples/vm-bhyve"],

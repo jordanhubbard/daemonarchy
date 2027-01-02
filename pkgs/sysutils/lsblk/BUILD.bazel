@@ -1,7 +1,7 @@
 load("//build/nix:defs.bzl", "nix_pkg")
 load("//build/rules:pkg.bzl", "upstream_build")
 
-# lsblk 4.1 from the port sysutils/lsblk: the upstream archive pinned by SOURCE.json (a reference component), files installed as they are (the port is NO_BUILD).
+# lsblk 4.2 from the port sysutils/lsblk: the upstream archive pinned by SOURCE.json (a reference component), files installed as they are (the port is NO_BUILD).
 package(default_visibility = ["//visibility:public"])
 
 exports_files(["SOURCE.json"])
@@ -29,7 +29,7 @@ chmod 0444 "$OUT/usr/share/man/man8/lsblk.8.gz"
     pname = "lsblk",
     srcs = ["@source_refs//:pkgs_sysutils_lsblk_archive"],
     stratum = "app",
-    version = "4.1",
+    version = "4.2",
 )
 
 nix_pkg(

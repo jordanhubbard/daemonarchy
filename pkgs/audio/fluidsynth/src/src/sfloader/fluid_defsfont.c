@@ -509,6 +509,15 @@ int fluid_defsfont_load(fluid_defsfont_t *defsfont, const fluid_file_callbacks_t
     {
         sfsample = (SFSample *)fluid_list_get(p);
 
+        /* Ignore malformed files that claim to be SF2 but contain compressed samples */
+        if((sfsample->sampletype & FLUID_SAMPLETYPE_OGG_VORBIS) && sfdata->version.major != 3)
+        {
+            FLUID_LOG(FLUID_WARN, "Sample '%s': Ignoring compressed sample in non-SF3 file", sfsample->name);
+            sfsample->fluid_sample = NULL;
+            p = fluid_list_next(p);
+            continue;
+        }
+
         sample = new_fluid_sample();
 
         if(sample == NULL)
@@ -1472,6 +1481,23 @@ fluid_zone_gen_import_sfont(fluid_gen_t *gen, fluid_zone_range_t *range, fluid_z
             gen[sfgen->id].flags = GEN_SET;
             break;
 
+        case GEN_KEYNUM:
+        case GEN_VELOCITY:
+        case GEN_OVERRIDEROOTKEY:
+            /* SF2.01 section 8.1.2: the range is 0-127, -1 means unset */
+            if(sfgen->amount.sword < -1 || sfgen->amount.sword > 127)
+            {
+                FLUID_LOG(FLUID_DBG, "Generator %s has invalid value %d, treating it as unset",
+                          fluid_gen_name(sfgen->id), sfgen->amount.sword);
+                gen[sfgen->id].val = -1;
+            }
+            else
+            {
+                gen[sfgen->id].val = (fluid_real_t) sfgen->amount.sword;
+            }
+            gen[sfgen->id].flags = GEN_SET;
+            break;
+
         default:
             gen[sfgen->id].val = (fluid_real_t) sfgen->amount.sword;
             gen[sfgen->id].flags = GEN_SET;
@@ -1573,20 +1599,35 @@ static int
 fluid_mod_import_sfont(fluid_mod_t **mod, fluid_list_t *sfmod)
 {
     fluid_list_t *r;
-    int count;
 
     /* Import the modulators (only SF2.1 and higher) */
-    for(count = 0, r = sfmod; r != NULL; count++)
+    for(r = sfmod; r != NULL; r = fluid_list_next(r))
     {
 
         SFMod *mod_src = (SFMod*)(r->data);
-        fluid_mod_t *mod_dest = new_fluid_mod();
+        fluid_mod_t *mod_dest;
 
         if (mod_src == NULL)
         {
             // empty list (DMOD case) - nothing to do!
             return FLUID_OK;
         }
+
+        if((mod_src->dest & (1u << 15u)) != 0)
+        {
+            FLUID_LOG(FLUID_WARN, "Ignoring SoundFont modulator linked to modulator index %u of the zone; linked modulators are not supported yet", (unsigned int)(mod_src->dest & ~(1u << 15u)));
+            continue;
+        }
+
+        /* Validate the destination being a valid SFGenerator before narrowing it to 8 bits. */
+        if(mod_src->dest >= GEN_LAST)
+        {
+            FLUID_LOG(FLUID_WARN, "Ignoring SoundFont modulator with invalid generator destination %u",
+                      (unsigned int)mod_src->dest);
+            continue;
+        }
+
+        mod_dest = new_fluid_mod();
 
         if(mod_dest == NULL)
         {
@@ -1636,7 +1677,7 @@ fluid_mod_import_sfont(fluid_mod_t **mod, fluid_list_t *sfmod)
          * will make a difference, at least in an instrument context: The
          * second modulator overwrites the first one, if they only differ
          * in amount. */
-        if(count == 0)
+        if(*mod == NULL)
         {
             *mod = mod_dest;
         }
@@ -1653,7 +1694,6 @@ fluid_mod_import_sfont(fluid_mod_t **mod, fluid_list_t *sfmod)
             last_mod->next = mod_dest;
         }
 
-        r = fluid_list_next(r);
     } /* foreach modulator */
     return FLUID_OK;
 }
@@ -2094,7 +2134,8 @@ fluid_sample_import_sfont(fluid_sample_t *sample, SFSample *sfsample, fluid_defs
     sample->loopstart = sample->source_loopstart;
     sample->loopend = sample->source_loopend;
     sample->samplerate = sfsample->samplerate;
-    sample->origpitch = sfsample->origpitch;
+    /* SF2.01 section 7.10: 128-254 are illegal and 255 means unpitched, use 60 for both */
+    sample->origpitch = (sfsample->origpitch <= 127) ? sfsample->origpitch : 60;
     sample->pitchadj = sfsample->pitchadj;
     sample->sampletype = sfsample->sampletype;
     sample->default_modulators = defsfont->sfont->default_mod_list;

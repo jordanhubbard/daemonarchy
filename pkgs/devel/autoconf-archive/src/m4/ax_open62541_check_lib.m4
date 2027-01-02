@@ -32,6 +32,15 @@
 #
 #   [1]: <http://open62541.org/>
 #
+# BUGS
+#
+#   The option checks use test STRING == STRING, which is not portable shell
+#   syntax. Under dash, the default /bin/sh on Debian and Ubuntu, these
+#   tests fail: invalid or conflicting --with-open62541-shared or
+#   --with-open62541-static arguments are not diagnosed, and
+#   --without-open62541 does not skip the library checks, so an installed
+#   library may still be linked. [Rating: major]
+#
 # LICENSE
 #
 #   Copyright (c) 2016 Olaf Mandel <olaf@mandel.name>
@@ -41,7 +50,7 @@
 #   and this notice are preserved.  This file is offered as-is, without any
 #   warranty.
 
-#serial 2
+#serial 4
 
 # _AX_OPEN62541_CHECK_LIB_arg(THIS, OTHER)
 # ----------------------------------------
@@ -81,7 +90,11 @@ m4_popdef([lib])dnl
 #                        [ACTION-IF-NOT-FOUND])
 # ---------------------------------------------------------
 AC_DEFUN([AX_OPEN62541_CHECK_LIB],
-[m4_pushdef([staticfirst], m4_normalize([$1]))dnl
+[
+  m4_warn([portability],
+    [$0: Under dash, conflicting options are not diagnosed and
+     --without-open62541 can still enable linking.])
+m4_pushdef([staticfirst], m4_normalize([$1]))dnl
 m4_bmatch(m4_defn([staticfirst]),
           [^\([Nn][Oo]?\|0\)$], [m4_define([staticfirst], [])])dnl
 m4_pushdef([first], m4_ifblank(m4_defn([staticfirst]), [shared], [static]))dnl

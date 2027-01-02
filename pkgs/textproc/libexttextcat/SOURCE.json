@@ -1,9 +1,9 @@
 {
  "kind": "tarball",
- "url": "http://distcache.freebsd.org/ports-distfiles/libexttextcat-3.4.8.tar.xz",
- "sha256": "93eb89fd4fc8f565806354e100e778b3ac9a24e5fc04c24e6a83fb1e9b6c9d59",
- "strip_prefix": "libexttextcat-3.4.8",
- "version": "3.4.8",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libexttextcat-3.4.9.tar.xz",
+ "sha256": "71e9a3cc6c4a270efd61d76281664341e1fb0412b591f1939516413a992d1e87",
+ "strip_prefix": "libexttextcat-3.4.9",
+ "version": "3.4.9",
  "license": "BSD3CLAUSE",
  "origin": "textproc/libexttextcat",
  "vendored": "src",
@@ -12,5 +12,5 @@
   "patches/patch-src__Makefile.in"
  ],
  "dropped_build_files": [],
- "result_digest": "49f68bde635637fc8693ead708a6312289ab467fe455ac6d589d7e66105032f7"
+ "result_digest": "d0ef61b69f053f775243375bd293557679328b5cc523a8fdd61cbee71c4a9b55"
 }

@@ -1,35 +1,5 @@
-/* ----------------------------------------------------------------------- *
- *
- *   Copyright 1996-2022 The NASM Authors - All Rights Reserved
- *   See the file AUTHORS included with the NASM distribution for
- *   the specific copyright holders.
- *
- *   Redistribution and use in source and binary forms, with or without
- *   modification, are permitted provided that the following
- *   conditions are met:
- *
- *   * Redistributions of source code must retain the above copyright
- *     notice, this list of conditions and the following disclaimer.
- *   * Redistributions in binary form must reproduce the above
- *     copyright notice, this list of conditions and the following
- *     disclaimer in the documentation and/or other materials provided
- *     with the distribution.
- *
- *     THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND
- *     CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES,
- *     INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
- *     MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
- *     DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR
- *     CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- *     SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
- *     NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
- *     LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
- *     HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
- *     CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
- *     OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
- *     EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
- *
- * ----------------------------------------------------------------------- */
+/* SPDX-License-Identifier: BSD-2-Clause */
+/* Copyright 1996-2025 The NASM Authors - All Rights Reserved */
 
 /*
  * The Netwide Assembler main program module
@@ -57,6 +27,7 @@
 #include "iflag.h"
 #include "quote.h"
 #include "ver.h"
+#include "error.h"
 
 /*
  * This is the maximum number of optimization passes to do.  If we ever
@@ -72,28 +43,14 @@ struct forwrefinfo {            /* info held on forward refs. */
 
 const char *_progname;
 
+static void open_and_process_respfile(char *, int);
 static void parse_cmdline(int, char **, int);
 static void assemble_file(const char *, struct strlist *);
-static bool skip_this_pass(errflags severity);
-static void usage(void);
-static void help(FILE *);
+static void help(FILE *out, const char *what);
 
-struct error_format {
-    const char *beforeline;     /* Before line number, if present */
-    const char *afterline;      /* After line number, if present */
-    const char *beforemsg;      /* Before actual message */
-};
-
-static const struct error_format errfmt_gnu  = { ":", "",  ": "  };
-static const struct error_format errfmt_msvc = { "(", ")", " : " };
-static const struct error_format *errfmt = &errfmt_gnu;
-static struct strlist *warn_list;
-static struct nasm_errhold *errhold_stack;
-
-unsigned int debug_nasm;        /* Debugging messages? */
-
-static bool using_debug_info, opt_verbose_info;
+static bool using_debug_info;
 static const char *debug_format;
+static bool debug_format_owned;
 
 #ifndef ABORT_ON_PANIC
 # define ABORT_ON_PANIC 0
@@ -108,8 +65,6 @@ const char * const _pass_types[] =
     "init", "preproc-only", "first", "optimize", "stabilize", "final"
 };
 int64_t _passn;
-int globalrel = 0;
-int globalbnd = 0;
 
 struct compile_time official_compile_time;
 
@@ -124,11 +79,10 @@ const struct ofmt *ofmt = &OF_DEFAULT;
 const struct ofmt_alias *ofmt_alias = NULL;
 const struct dfmt *dfmt;
 
-FILE *error_file;               /* Where to write error messages */
+errflags errflags_never = 0;	/* Error flags to unconditionally suppress */
 
 FILE *ofile = NULL;
-struct optimization optimizing =
-    { MAX_OPTIMIZE, OPTIM_ALL_ENABLED }; /* number of optimization passes to take */
+enum optimization optimizing = OPTIM_DEFAULT;
 static int cmd_sb = 16;    /* by default */
 
 iflag_t cpu, cmd_cpu;
@@ -154,13 +108,14 @@ static unsigned int operating_mode;
 /* Dependency flags */
 static bool depend_emit_phony = false;
 static bool depend_missing_ok = false;
-static const char *depend_target = NULL;
-static const char *depend_file = NULL;
+static char *depend_target = NULL;
+static char *depend_file = NULL;
 struct strlist *depend_list;
 
-static bool want_usage;
-static bool terminate_after_phase;
-bool user_nolist = false;
+static inline bool terminate_after_phase(void)
+{
+    return erropt.worst >= ERR_NONFATAL;
+}
 
 static char *quote_for_pmake(const char *str);
 static char *quote_for_wmake(const char *str);
@@ -175,26 +130,74 @@ static char *(*quote_for_make)(const char *) = quote_for_pmake;
  * current age of the universe for this limit to be reached even on
  * much faster CPUs than currently exist.
 */
-#define LIMIT_MAX_VAL	(INT64_MAX >> 1)
-
-int64_t nasm_limit[LIMIT_MAX+1];
+int64_t nasm_limit[LIMIT_MAX];
+static int64_t nasm_limit_from_cmdline[LIMIT_MAX];
 
 struct limit_info {
     const char *name;
     const char *help;
-    int64_t default_val;
+    int64_t default_val;        /* Default, or 0 for maximum */
+    int64_t max_val;            /* Absolute maximum, or 0 for LIMIT_MAX_VAL */
 };
 /* The order here must match enum nasm_limit in nasm.h */
-static const struct limit_info limit_info[LIMIT_MAX+1] = {
-    { "passes", "total number of passes", LIMIT_MAX_VAL },
-    { "stalled-passes", "number of passes without forward progress", 1000 },
-    { "macro-levels", "levels of macro expansion", 10000 },
-    { "macro-tokens", "tokens processed during single-lime macro expansion", 10000000 },
-    { "mmacros", "multi-line macros before final return", 100000 },
-    { "rep", "%rep count", 1000000 },
-    { "eval", "expression evaluation descent", 8192 },
-    { "lines", "total source lines processed", 2000000000 }
+static const struct limit_info limit_info[LIMIT_MAX] = {
+    { "passes", "total number of passes", 0, 0 },
+    { "stalled-passes", "number of passes without forward progress", 1000, 0 },
+    { "macro-levels", "levels of macro expansion", 10000, 0 },
+    { "macro-tokens", "tokens processed during single-line macro expansion",
+      10000000, 0 },
+    { "mmacros", "multi-line macros before final return",
+      100000, 0 },
+    { "rep", "%rep count", 1000000, 0 },
+    { "eval", "expression evaluation descent", 8192, 0 },
+    { "lines", "total source lines processed", 2000000000, 0 },
+    { "params", "multi-line macro parameter count", 16383, INT_MAX >> 1 }
 };
+
+static int64_t limit_default(enum nasm_limit limit)
+{
+    const struct limit_info *l;
+    int64_t v, m;
+
+    if (limit >= LIMIT_MAX)
+        return 0;
+    l = &limit_info[limit];
+
+    m = l->max_val;
+    if (!m || m > LIMIT_MAX_VAL)
+        m = LIMIT_MAX_VAL;
+
+    v = l->default_val;
+    return (!v || v > m) ? m : v;
+}
+
+static int64_t limit_max(enum nasm_limit limit)
+{
+    const struct limit_info *l;
+    int64_t m;
+
+    if (limit >= LIMIT_MAX)
+        return 0;
+    l = &limit_info[limit];
+
+    m = l->max_val;
+    if (!m || m > LIMIT_MAX_VAL)
+        m = LIMIT_MAX_VAL;
+
+    return m;
+}
+
+static const char *limit_str(int64_t limit_val)
+{
+    static char buf[3*sizeof(limit_val)+3]; /* Excessive but safe */
+
+    if (limit_val < LIMIT_MAX_VAL) {
+        snprintf(buf, sizeof buf, "%"PRId64, limit_val);
+        return buf;
+    } else {
+        return "unlimited";
+    }
+}
 
 static void set_default_limits(void)
 {
@@ -202,15 +205,15 @@ static void set_default_limits(void)
     size_t rl;
     int64_t new_limit;
 
-    for (i = 0; i <= LIMIT_MAX; i++)
-        nasm_limit[i] = limit_info[i].default_val;
+    for (i = 0; i < LIMIT_MAX; i++)
+        nasm_limit[i] = limit_default(i);
 
     /*
      * Try to set a sensible default value for the eval depth based
      * on the limit of the stack size, if knowable...
      */
     rl = nasm_get_stack_size_limit();
-    new_limit = rl / (128 * sizeof(void *)); /* Sensible heuristic */
+    new_limit = rl / (128 * sizeof(void *)); /* Sensible??? heuristic */
     if (new_limit < nasm_limit[LIMIT_EVAL])
         nasm_limit[LIMIT_EVAL] = new_limit;
 }
@@ -219,7 +222,7 @@ enum directive_result
 nasm_set_limit(const char *limit, const char *valstr)
 {
     int i;
-    int64_t val;
+    int64_t val, init_val, default_val, max_val;
     bool rn_error;
     int errlevel;
 
@@ -228,11 +231,11 @@ nasm_set_limit(const char *limit, const char *valstr)
     if (!valstr)
         valstr = "";
 
-    for (i = 0; i <= LIMIT_MAX; i++) {
+    for (i = 0; i < LIMIT_MAX; i++) {
         if (!nasm_stricmp(limit, limit_info[i].name))
             break;
     }
-    if (i > LIMIT_MAX) {
+    if (i >= LIMIT_MAX) {
         if (not_started())
             errlevel = ERR_WARNING|WARN_OTHER|ERR_USAGE;
         else
@@ -241,24 +244,88 @@ nasm_set_limit(const char *limit, const char *valstr)
         return DIRR_ERROR;
     }
 
-    if (!nasm_stricmp(valstr, "unlimited")) {
-        val = LIMIT_MAX_VAL;
+    max_val = limit_max(i);
+    default_val = limit_default(i);
+    init_val = nasm_limit_from_cmdline[i];
+    if (!init_val)
+        init_val = default_val;
+
+    if (!strcmp(valstr, "*") ||
+        !nasm_stricmp(valstr, "reset") ||
+        !nasm_stricmp(valstr, "init")) {
+        val = init_val;
+    } else if (!nasm_stricmp(valstr, "default")) {
+        val = default_val;
+    } else if (!nasm_stricmp(valstr, "unlimited") ||
+               !nasm_stricmp(valstr, "maximum") ||
+               !nasm_stricmp(valstr, "max")) {
+        val = max_val;
     } else {
+        if (not_started())
+            errlevel = ERR_WARNING|WARN_OTHER|ERR_USAGE;
+        else
+            errlevel = ERR_WARNING|WARN_PRAGMA_BAD;
+
         val = readnum(valstr, &rn_error);
         if (rn_error || val < 0) {
-            if (not_started())
-                errlevel = ERR_WARNING|WARN_OTHER|ERR_USAGE;
-            else
-                errlevel = ERR_WARNING|WARN_PRAGMA_BAD;
-            nasm_error(errlevel, "invalid limit value: `%s'", valstr);
+            nasm_error(errlevel, "invalid limit value: `%s %s'",
+                       limit, valstr);
             return DIRR_ERROR;
         }
-        if (val > LIMIT_MAX_VAL)
-            val = LIMIT_MAX_VAL;
+
+        if (!val)
+            val = init_val;
+
+        if (val > max_val) {
+            val = max_val;
+            if (max_val < LIMIT_MAX_VAL) {
+                nasm_error(errlevel,
+                           "excessive limit value `%s %s' capped to %"PRId64,
+                           limit, valstr, max_val);
+                /* ... but proceed after the warning ... */
+            }
+        }
     }
 
     nasm_limit[i] = val;
     return DIRR_OK;
+}
+
+int64_t nasm_get_limit(const char *limit, enum get_limit_which which)
+{
+    int i;
+
+    for (i = 0; i < LIMIT_MAX; i++) {
+        if (!nasm_stricmp(limit, limit_info[i].name)) {
+            switch (which) {
+            case GET_LIMIT_CURRENT:
+                return nasm_limit[i];
+            case GET_LIMIT_INIT:
+                return nasm_limit_from_cmdline[i];
+            case GET_LIMIT_DEFAULT:
+                return limit_default(i);
+            case GET_LIMIT_MAX:
+                return limit_max(i);
+            default:
+                return 0;
+            }
+        }
+    }
+
+    return 0;
+}
+
+const char *nasm_limit_name(enum nasm_limit i)
+{
+    if (i >= LIMIT_MAX)
+        return NULL;
+
+    return limit_info[i].name;
+}
+
+static void reset_limits_before_pass(void)
+{
+    memcpy(nasm_limit, nasm_limit_from_cmdline, sizeof nasm_limit);
 }
 
 int64_t switch_segment(int32_t segment)
@@ -274,21 +341,25 @@ int64_t switch_segment(int32_t segment)
     return location.offset;
 }
 
-static void set_curr_offs(int64_t l_off)
+static int64_t set_curr_offs(int64_t l_off)
 {
-        if (in_absolute)
-            absolute.offset = l_off;
-        else
-            offsets = raa_write(offsets, location.segment, l_off);
+    location.offset = l_off;
+    if (in_absolute) {
+        absolute.offset = l_off;
+    } else {
+        offsets = raa_write(offsets, location.segment, l_off);
+    }
+    return l_off;
 }
 
-static void increment_offset(int64_t delta)
+int64_t increment_offset(int64_t delta)
 {
-    if (unlikely(delta == 0))
-        return;
+    int64_t newoffs = location.offset + delta;
 
-    location.offset += delta;
-    set_curr_offs(location.offset);
+    if (unlikely(!delta))
+        return newoffs;
+
+    return set_curr_offs(newoffs);
 }
 
 /*
@@ -335,12 +406,6 @@ static void define_macros(void)
     snprintf(temp, sizeof(temp), "__?OUTPUT_FORMAT?__=%s",
              ofmt_alias ? ofmt_alias->shortname : ofmt->shortname);
     pp_pre_define(temp);
-
-    /*
-     * Output-format specific macros.
-     */
-    if (ofmt->stdmac)
-        pp_extra_stdmac(ofmt->stdmac);
 
     /*
      * Debug format, if any
@@ -517,7 +582,7 @@ static void timestamp(void)
 int main(int argc, char **argv)
 {
     /* Do these as early as possible */
-    error_file = stderr;
+    erropt.file = stderr;
     _progname = argv[0];
     if (!_progname || !_progname[0])
         _progname = "nasm";
@@ -531,10 +596,9 @@ int main(int argc, char **argv)
 
     include_path = strlist_alloc(true);
 
+    reset_global_defaults(0);
     _pass_type = PASS_INIT;
     _passn = 0;
-
-    want_usage = terminate_after_phase = false;
 
     nasm_ctype_init();
     src_init();
@@ -552,11 +616,8 @@ int main(int argc, char **argv)
     operating_mode = OP_NORMAL;
 
     parse_cmdline(argc, argv, 1);
-    if (terminate_after_phase) {
-        if (want_usage)
-            usage();
+    if (terminate_after_phase())
         return 1;
-    }
 
     /* At this point we have ofmt and the name of the desired debug format */
     if (!using_debug_info) {
@@ -581,14 +642,12 @@ int main(int argc, char **argv)
     preproc_init(include_path);
 
     parse_cmdline(argc, argv, 2);
-    if (terminate_after_phase) {
-        if (want_usage)
-            usage();
+    if (terminate_after_phase())
         return 1;
-    }
 
-    /* Save away the default state of warnings */
-    init_warnings();
+    /* Save away the default states of warnings and limits */
+    error_init();
+    memcpy(nasm_limit_from_cmdline, nasm_limit, sizeof nasm_limit);
 
     /* Dependency filename if we are also doing other things */
     if (!depend_file && (operating_mode & ~OP_DEPEND)) {
@@ -616,8 +675,12 @@ int main(int argc, char **argv)
     if (!depend_target)
         depend_target = quote_for_make(outname);
 
+    reset_global_defaults(cmd_sb);
+
     if (!(operating_mode & (OP_PREPROCESS|OP_NORMAL))) {
             char *line;
+
+            error_pass_start(true);
 
             if (depend_missing_ok)
                 pp_include_path(NULL);    /* "assume generated" */
@@ -627,29 +690,28 @@ int main(int argc, char **argv)
             while ((line = pp_getline()))
                 nasm_free(line);
             pp_cleanup_pass();
-            reset_warnings();
+            error_pass_end();
     } else if (operating_mode & OP_PREPROCESS) {
             char *line;
             const char *file_name = NULL;
             char *quoted_file_name = nasm_quote_filename(file_name);
             int32_t linnum  = 0;
             int32_t lineinc = 0;
-            FILE *out;
 
             if (outname) {
                 ofile = nasm_open_write(outname, NF_TEXT);
                 if (!ofile)
-                    nasm_fatal("unable to open output file `%s'", outname);
-                out = ofile;
+                    nasm_fatalf(ERR_PERROR,
+                                "unable to open output file `%s'", outname);
             } else {
-                ofile = NULL;
-                out = stdout;
+                ofile = stdout;
             }
 
             location.known = false;
 
             _pass_type = PASS_PREPROC;
             pp_reset(inname, PP_PREPROC, depend_list);
+            error_pass_start(true);
 
             while ((line = pp_getline())) {
                 /*
@@ -660,12 +722,12 @@ int main(int argc, char **argv)
                     file_name = where.filename;
                     linnum = -1; /* Force a new %line statement */
                     lineinc = file_name ? 1 : 0;
-                    nasm_free(quoted_file_name);
-                    quoted_file_name = nasm_quote_filename(file_name);
+                    nasm_strto(&quoted_file_name,
+                               nasm_quote_filename(file_name));
                 } else if (lineinc) {
                     if (linnum + lineinc == where.lineno) {
                         /* Add one blank line to account for increment */
-                        fputc('\n', out);
+                        fputc('\n', ofile);
                         linnum += lineinc;
                     } else if (linnum - lineinc == where.lineno) {
                         /*
@@ -681,63 +743,51 @@ int main(int argc, char **argv)
                 }
 
                 /* Skip blank lines if we will need a %line anyway */
-                if (linnum == -1 && !line[0])
-                    continue;
-
-                if (linnum != where.lineno) {
-                    fprintf(out, "%%line %"PRId32"%+"PRId32" %s\n",
-                            where.lineno, lineinc, quoted_file_name);
+                if (*line || linnum != -1) {
+                    if (linnum != where.lineno) {
+                        fprintf(ofile, "%%line %"PRId32"%+"PRId32" %s\n",
+                                where.lineno, lineinc, quoted_file_name);
+                    }
+                    linnum = where.lineno + lineinc;
+                    fputs(line, ofile);
+                    fputc('\n', ofile);
                 }
-                linnum = where.lineno + lineinc;
-
-                fputs(line, out);
-                fputc('\n', out);
+                nasm_free(line);
             }
 
             nasm_free(quoted_file_name);
 
             pp_cleanup_pass();
-            reset_warnings();
-            if (ofile)
-                fclose(ofile);
-            if (ofile && terminate_after_phase && !keep_all)
-                remove(outname);
-            ofile = NULL;
+            error_pass_end();
+            close_output(terminate_after_phase());
     }
 
     if (operating_mode & OP_NORMAL) {
         ofile = nasm_open_write(outname, (ofmt->flags & OFMT_TEXT) ? NF_TEXT : NF_BINARY);
         if (!ofile)
-            nasm_fatal("unable to open output file `%s'", outname);
+            nasm_fatalf(ERR_PERROR, "unable to open output file `%s'", outname);
 
         ofmt->init();
         dfmt->init();
 
         assemble_file(inname, depend_list);
 
-        if (!terminate_after_phase) {
+        if (!terminate_after_phase()) {
             ofmt->cleanup();
             cleanup_labels();
             fflush(ofile);
             if (ferror(ofile))
-                nasm_nonfatal("write error on output file `%s'", outname);
+                nasm_nonfatalf(ERR_PERROR,
+                               "write error on output file `%s'", outname);
         }
 
-        if (ofile) {
-            fclose(ofile);
-            if (terminate_after_phase && !keep_all)
-                remove(outname);
-            ofile = NULL;
-        }
+        close_output(terminate_after_phase());
     }
 
     pp_cleanup_session();
 
-    if (depend_list && !terminate_after_phase)
+    if (depend_list && !terminate_after_phase())
         emit_dependencies(depend_list);
-
-    if (want_usage)
-        usage();
 
     raa_free(offsets);
     saa_free(forwrefs);
@@ -745,15 +795,19 @@ int main(int argc, char **argv)
     stdscan_cleanup();
     src_free();
     strlist_free(&include_path);
+    nasm_free(depend_file);
+    nasm_free(depend_target);
 
-    return terminate_after_phase;
+    return terminate_after_phase();
 }
 
 /*
  * Get a parameter for a command line option.
  * First arg must be in the form of e.g. -f...
+ *
+ * get_param() errors on a missing argument; get_opt_param() does not.
  */
-static char *get_param(char *p, char *q, bool *advance)
+static char *get_opt_param(char *p, char *q, bool *advance)
 {
     *advance = false;
     if (p[2]) /* the parameter's in the option */
@@ -762,8 +816,14 @@ static char *get_param(char *p, char *q, bool *advance)
         *advance = true;
         return q;
     }
-    nasm_nonfatalf(ERR_USAGE, "option `-%c' requires an argument", p[1]);
     return NULL;
+}
+static char *get_param(char *p, char *q, bool *advance)
+{
+    char *r = get_opt_param(p, q, advance);
+    if (!r)
+        nasm_nonfatalf(ERR_USAGE, "option `-%c' requires an argument", p[1]);
+    return r;
 }
 
 /*
@@ -778,7 +838,8 @@ static void copy_filename(const char **dst, const char *src, const char *what)
 }
 
 /*
- * Convert a string to a POSIX make-safe form
+ * Convert a string to a POSIX make-safe form; returns a newly allocated
+ * string.
  */
 static char *quote_for_pmake(const char *str)
 {
@@ -858,7 +919,8 @@ static char *quote_for_pmake(const char *str)
 }
 
 /*
- * Convert a string to a Watcom make-safe form
+ * Convert a string to a Watcom make-safe form; returns a newly allocated
+ * string.
  */
 static char *quote_for_wmake(const char *str)
 {
@@ -939,7 +1001,9 @@ enum text_options {
     OPT_KEEP_ALL,
     OPT_NO_LINE,
     OPT_DEBUG,
-    OPT_REPRODUCIBLE
+    OPT_INFO,
+    OPT_REPRODUCIBLE,
+    OPT_BITS
 };
 enum need_arg {
     ARG_NO,
@@ -956,22 +1020,28 @@ struct textargs {
 static const struct textargs textopts[] = {
     {"v", OPT_VERSION, ARG_NO, 0},
     {"version", OPT_VERSION, ARG_NO, 0},
-    {"help",     OPT_HELP,  ARG_NO, 0},
+    {"help",     OPT_HELP,  ARG_MAYBE, 0},
     {"abort-on-panic", OPT_ABORT_ON_PANIC, ARG_NO, 0},
-    {"prefix",   OPT_MANGLE, ARG_YES, LM_GPREFIX},
-    {"postfix",  OPT_MANGLE, ARG_YES, LM_GSUFFIX},
-    {"gprefix",  OPT_MANGLE, ARG_YES, LM_GPREFIX},
-    {"gpostfix", OPT_MANGLE, ARG_YES, LM_GSUFFIX},
-    {"lprefix",  OPT_MANGLE, ARG_YES, LM_LPREFIX},
-    {"lpostfix", OPT_MANGLE, ARG_YES, LM_LSUFFIX},
+    {"prefix",   OPT_MANGLE, ARG_YES, D_PREFIX},
+    {"postfix",  OPT_MANGLE, ARG_YES, D_POSTFIX},
+    {"suffix",   OPT_MANGLE, ARG_YES, D_SUFFIX},
+    {"gprefix",  OPT_MANGLE, ARG_YES, D_GPREFIX},
+    {"gpostfix", OPT_MANGLE, ARG_YES, D_GPOSTFIX},
+    {"gsuffix",  OPT_MANGLE, ARG_YES, D_GSUFFIX},
+    {"lprefix",  OPT_MANGLE, ARG_YES, D_LPREFIX},
+    {"lpostfix", OPT_MANGLE, ARG_YES, D_LPOSTFIX},
+    {"lsuffix",  OPT_MANGLE, ARG_YES, D_LSUFFIX},
     {"include",  OPT_INCLUDE, ARG_YES, 0},
     {"pragma",   OPT_PRAGMA,  ARG_YES, 0},
     {"before",   OPT_BEFORE,  ARG_YES, 0},
     {"limit-",   OPT_LIMIT,   ARG_YES, 0},
     {"keep-all", OPT_KEEP_ALL, ARG_NO, 0},
     {"no-line",  OPT_NO_LINE, ARG_NO, 0},
+    {"info",     OPT_INFO , ARG_MAYBE, 0},
+    {"verbose",  OPT_INFO , ARG_MAYBE, 0},
     {"debug",    OPT_DEBUG, ARG_MAYBE, 0},
     {"reproducible", OPT_REPRODUCIBLE, ARG_NO, 0},
+    {"bits",     OPT_BITS, ARG_YES, 0},
     {NULL, OPT_BOGUS, ARG_NO, 0}
 };
 
@@ -992,16 +1062,19 @@ static bool process_arg(char *p, char *q, int pass)
         return false;
 
     if (p[0] == '-' && !stopoptions) {
-        if (strchr("oOfpPdDiIlLFXuUZwW", p[1])) {
+        if (strchr("oOfpPdDiIlLFXuUZwW@", p[1])) {
             /* These parameters take values */
             if (!(param = get_param(p, q, &advance)))
                 return advance;
         }
 
         switch (p[1]) {
+        case '@':
+            open_and_process_respfile(param, pass);
+            break;
         case 's':
             if (pass == 1)
-                error_file = stdout;
+                erropt.file = stdout;
             break;
 
         case 'o':       /* output file */
@@ -1024,41 +1097,44 @@ static bool process_arg(char *p, char *q, int pass)
 
                 if (!*param) {
                     /* Naked -O == -Ox */
-                    optimizing.level = MAX_OPTIMIZE;
+                    optimizing = OPTIM_ALL_ENABLED;
                 } else {
                     while (*param) {
                         switch (*param) {
                         case '0': case '1': case '2': case '3': case '4':
                         case '5': case '6': case '7': case '8': case '9':
                             opt = strtoul(param, &param, 10);
-
-                            /* -O0 -> optimizing.level == -1, 0.98 behaviour */
-                            /* -O1 -> optimizing.level == 0, 0.98.09 behaviour */
-                            if (opt < 2)
-                                optimizing.level = opt - 1;
-                            else
-                                optimizing.level = opt;
+                            switch (opt) {
+                            case 0:
+                                optimizing = OPTIM_LEVEL_0;
+                                break;
+                            case 1:
+                                optimizing = OPTIM_LEVEL_1;
+                                break;
+                            default:
+                                optimizing = OPTIM_ALL_ENABLED;
+                                break;
+                            }
                             break;
 
                         case 'v':
                         case '+':
                         param++;
-                        opt_verbose_info = true;
+                        erropt.verbose_info++;
                         break;
 
                         case 'x':
                             param++;
-                            optimizing.level = MAX_OPTIMIZE;
+                            optimizing = OPTIM_ALL_ENABLED;
                             break;
 
                         default:
-                            nasm_fatal("unknown optimization option -O%c\n",
+                            nasm_fatalf(ERR_USAGE,
+                                       "unknown optimization option -O%c\n",
                                        *param);
                             break;
                         }
                     }
-                    if (optimizing.level > MAX_OPTIMIZE)
-                        optimizing.level = MAX_OPTIMIZE;
                 }
             }
             break;
@@ -1093,10 +1169,8 @@ static bool process_arg(char *p, char *q, int pass)
             break;
 
         case 'L':        /* listing options */
-            if (pass == 2) {
-                while (*param)
-                    list_options |= list_option_mask(*param++);
-            }
+            if (pass == 2)
+                list_update_options(param, true);
             break;
 
         case 'Z':       /* error messages file */
@@ -1107,37 +1181,45 @@ static bool process_arg(char *p, char *q, int pass)
         case 'F':       /* specify debug format */
             if (pass == 1) {
                 using_debug_info = true;
-                debug_format = param;
+                if (debug_format_owned && debug_format)
+                    nasm_free((void *)debug_format);
+                debug_format = nasm_strdup(param);
+                debug_format_owned = true;
             }
             break;
 
         case 'X':       /* specify error reporting format */
             if (pass == 1) {
-                if (!nasm_stricmp("vc", param) || !nasm_stricmp("msvc", param) || !nasm_stricmp("ms", param))
-                    errfmt = &errfmt_msvc;
-                else if (!nasm_stricmp("gnu", param) || !nasm_stricmp("gcc", param))
-                    errfmt = &errfmt_gnu;
-                else
-                    nasm_fatalf(ERR_USAGE, "unrecognized error reporting format `%s'", param);
+                if (set_error_format(param)) {
+                    nasm_fatalf(ERR_USAGE,
+                                "unrecognized error reporting format `%s'",
+                                param);
+                }
             }
             break;
 
         case 'g':
             if (pass == 1) {
                 using_debug_info = true;
-                if (p[2])
-                    debug_format = nasm_skip_spaces(p + 2);
+                if (p[2]) {
+                    const char *s = nasm_skip_spaces(p + 2);
+                    if (debug_format_owned && debug_format)
+                        nasm_free((void *)debug_format);
+                    debug_format = nasm_strdup(s);
+                    debug_format_owned = true;
+                }
             }
             break;
 
         case 'h':
-            help(stdout);
+        case '?':
+            help(stdout, get_opt_param(p, q, &advance));
             exit(0);    /* never need usage message here */
             break;
 
         case 'y':
             /* legacy option */
-            dfmt_list(stdout);
+            help(stdout, "-F");
             exit(0);
             break;
 
@@ -1197,20 +1279,20 @@ static bool process_arg(char *p, char *q, int pass)
                 case 'D':
                     operating_mode |= OP_DEPEND;
                     if (q && (q[0] != '-' || q[1] == '\0')) {
-                        depend_file = q;
+                        nasm_strdupto(&depend_file, q);
                         advance = true;
                     }
                     break;
                 case 'F':
-                    depend_file = q;
+                    nasm_strdupto(&depend_file, q);
                     advance = true;
                     break;
                 case 'T':
-                    depend_target = q;
+                    nasm_strdupto(&depend_target, q);
                     advance = true;
                     break;
                 case 'Q':
-                    depend_target = quote_for_make(q);
+                    nasm_strto(&depend_target, quote_for_make(q));
                     advance = true;
                     break;
                 case 'W':
@@ -1315,6 +1397,10 @@ static bool process_arg(char *p, char *q, int pass)
                     if (pass == 2)
                         pp_pre_command("%pragma", param);
                     break;
+                case OPT_BITS:
+                    if (pass == 2)
+                        pp_pre_command("BITS", param);
+                    break;
                 case OPT_BEFORE:
                     if (pass == 2)
                         pp_pre_command(NULL, param);
@@ -1330,13 +1416,23 @@ static bool process_arg(char *p, char *q, int pass)
                     ppopt |= PP_NOLINE;
                     break;
                 case OPT_DEBUG:
-                    debug_nasm = param ? strtoul(param, NULL, 10) : debug_nasm+1;
+                    if (pass == 1)
+                        erropt.debug_nasm = param ?
+                            strtoul(param, NULL, 10) : erropt.debug_nasm+1;
+                    break;
+                case OPT_INFO:
+                    if (pass == 1)
+                        erropt.verbose_info = param ?
+                            strtoul(param, NULL, 10) : erropt.verbose_info+1;
                     break;
                 case OPT_REPRODUCIBLE:
                     reproducible = true;
                     break;
                 case OPT_HELP:
-                    help(stdout);
+                    /* Allow --help topic without *requiring* topic */
+                    if (!param)
+                        param = q;
+                    help(stdout, param);
                     exit(0);
                 default:
                     panic();
@@ -1462,10 +1558,22 @@ static void process_response_file(const char *file, int pass)
     fclose(f);
 }
 
-static void parse_cmdline(int argc, char **argv, int pass)
+static void open_and_process_respfile(char *respfile, int pass)
 {
     FILE *rfile;
-    char *envreal, *envcopy = NULL, *p;
+
+    rfile = nasm_open_read(respfile, NF_TEXT);
+    if (rfile) {
+        process_respfile(rfile, pass);
+        fclose(rfile);
+    } else {
+        nasm_fatalf(ERR_PERROR, "unable to open response file `%s'", respfile);
+    }
+}
+
+static void parse_cmdline(int argc, char **argv, int pass)
+{
+    char *envreal, *envcopy = NULL;
 
     /*
      * Initialize all the warnings to their default state, including
@@ -1501,19 +1609,8 @@ static void parse_cmdline(int argc, char **argv, int pass)
             argc--;
             argv++;
         }
-        if (!stopoptions && argv[0][0] == '-' && argv[0][1] == '@') {
-            p = get_param(argv[0], argc > 1 ? argv[1] : NULL, &advance);
-            if (p) {
-                rfile = nasm_open_read(p, NF_TEXT);
-                if (rfile) {
-                    process_respfile(rfile, pass);
-                    fclose(rfile);
-                } else {
-                    nasm_nonfatalf(ERR_USAGE, "unable to open response file `%s'", p);
-                }
-            }
-        } else
-            advance = process_arg(argv[0], argc > 1 ? argv[1] : NULL, pass);
+
+        advance = process_arg(argv[0], argc > 1 ? argv[1] : NULL, pass);
         argv += advance, argc -= advance;
     }
 
@@ -1530,13 +1627,15 @@ static void parse_cmdline(int argc, char **argv, int pass)
              (outname && !strcmp(inname, outname)) ||
              (listname &&  !strcmp(inname, listname))  ||
              (depend_file && !strcmp(inname, depend_file)))
-        nasm_fatalf(ERR_USAGE, "will not overwrite input file");
+        nasm_fatal("will not overwrite input file");
 
     if (errname) {
-        error_file = nasm_open_write(errname, NF_TEXT);
-        if (!error_file) {
-            error_file = stderr;        /* Revert to default! */
-            nasm_fatalf(ERR_USAGE, "cannot open file `%s' for error messages", errname);
+        FILE *error_file = nasm_open_write(errname, NF_TEXT);
+        if (erropt.file) {
+            erropt.file = error_file;
+        } else {
+            nasm_fatalf(ERR_PERROR, "cannot open file `%s' for error messages",
+                       errname);
         }
     }
 }
@@ -1546,10 +1645,9 @@ static void forward_refs(insn *instruction)
     int i;
     struct forwrefinfo *fwinf;
 
-    instruction->forw_ref = false;
-
-    if (!optimizing.level)
-        return;                 /* For -O0 don't bother */
+    /* Don't bother for -O1 */
+    if (instruction->opt & OPTIM_DISABLE_FWREF)
+        return;
 
     if (!forwref)
         return;
@@ -1557,7 +1655,6 @@ static void forward_refs(insn *instruction)
     if (forwref->lineno != globallineno)
         return;
 
-    instruction->forw_ref = true;
     do {
         instruction->oprs[forwref->operand].opflags |= OPFLAG_FORWARD;
         forwref = saa_rstruct(forwrefs);
@@ -1575,61 +1672,29 @@ static void forward_refs(insn *instruction)
     }
 }
 
-static void process_insn(insn *instruction)
+void print_final_report(bool failure)
 {
-    int32_t n;
-    int64_t l;
+    /* This test is here to reduce the likelihood of a recursive failure */
+    if (unlikely(erropt.verbose_info >= 1)) {
+        enum pass_type t = pass_type();
 
-    if (!instruction->times)
-        return;                 /* Nothing to do... */
-
-    nasm_assert(instruction->times > 0);
-
-    /*
-     * NOTE: insn_size() can change instruction->times
-     * (usually to 1) when called.
-     */
-    if (!pass_final()) {
-        int64_t start = location.offset;
-        for (n = 1; n <= instruction->times; n++) {
-            l = insn_size(location.segment, location.offset,
-                          globalbits, instruction);
-            /* l == -1 -> invalid instruction */
-            if (l != -1)
-                increment_offset(l);
-        }
-        if (list_option('p')) {
-            struct out_data dummy;
-            memset(&dummy, 0, sizeof dummy);
-            dummy.type   = OUT_RAWDATA; /* Handled specially with .data NULL */
-            dummy.offset = start;
-            dummy.size   = location.offset - start;
-            lfmt->output(&dummy);
-        }
-    } else {
-        l = assemble(location.segment, location.offset,
-                     globalbits, instruction);
-                /* We can't get an invalid instruction here */
-        increment_offset(l);
-
-        if (instruction->times > 1) {
-            lfmt->uplevel(LIST_TIMES, instruction->times);
-            for (n = 2; n <= instruction->times; n++) {
-                l = assemble(location.segment, location.offset,
-                             globalbits, instruction);
-                increment_offset(l);
-            }
-            lfmt->downlevel(LIST_TIMES);
+        if (t >= PASS_FIRST) {
+            unsigned int end_passes = t > PASS_OPT ? t - PASS_OPT : 0;
+            nasm_info(1, "assembly %s after 1+%"PRId64"+%u passes",
+                      failure ? "failed" : "completed",
+                      pass_count()-1-end_passes, end_passes);
         }
     }
 }
 
 static void assemble_file(const char *fname, struct strlist *depend_list)
 {
+    static int64_t stall_count = 0; /* Make sure we make forward progress... */
     char *line;
     insn output_ins;
     uint64_t prev_offset_changed;
-    int64_t stall_count = 0; /* Make sure we make forward progress... */
+
+    reset_limits_before_pass();
 
     switch (cmd_sb) {
     case 16:
@@ -1654,7 +1719,7 @@ static void assemble_file(const char *fname, struct strlist *depend_list)
         remove(listname);
     }
 
-    while (!terminate_after_phase && !pass_final()) {
+    while (!terminate_after_phase() && !pass_final()) {
         _passn++;
         switch (pass_type()) {
         case PASS_INIT:
@@ -1669,24 +1734,22 @@ static void assemble_file(const char *fname, struct strlist *depend_list)
             break;
         }
 
+        error_pass_start(pass_final());
         global_offset_changed = 0;
 
-	/*
-	 * Create a warning buffer list unless we are in
-         * pass 2 (everything will be emitted immediately in pass 2.)
-	 */
-	if (warn_list) {
-            if (warn_list->nstr || pass_final())
-                strlist_free(&warn_list);
-        }
+        /* Suppress ERR_PASS2 unless we are actually in the final pass */
+        erropt.never = 0;
+        if (!pass_final())
+            erropt.never |= ERR_PASS2;
 
-	if (!pass_final() && !warn_list)
-            warn_list = strlist_alloc(false);
+        reset_global_defaults(cmd_sb);
 
-        globalbits = cmd_sb;  /* set 'bits' to command line default */
         cpu = cmd_cpu;
         if (listname) {
-            if (pass_final() || list_on_every_pass()) {
+            if (list_on_this_pass()) {
+                /*
+                 * Generating a list file on this pass.
+                 */
                 lfmt->init(listname);
             } else if (list_active()) {
                 /*
@@ -1711,7 +1774,7 @@ static void assemble_file(const char *fname, struct strlist *depend_list)
         if (pass_first())
             location.known = true;
         ofmt->reset();
-        switch_segment(ofmt->section(NULL, &globalbits));
+        switch_segment(ofmt->section(NULL, &globl.bits));
         pp_reset(fname, PP_NORMAL, depend_list);
 
         globallineno = 0;
@@ -1729,7 +1792,7 @@ static void assemble_file(const char *fname, struct strlist *depend_list)
                 goto end_of_line; /* Just do final cleanup */
 
             /* Not a directive, or even something that starts with [ */
-            parse_line(line, &output_ins);
+            parse_line(line, &output_ins, globl.bits);
             forward_refs(&output_ins);
             process_insn(&output_ins);
             cleanup_insn(&output_ins);
@@ -1739,9 +1802,6 @@ static void assemble_file(const char *fname, struct strlist *depend_list)
         }                       /* end while (line = pp_getline... */
 
         pp_cleanup_pass();
-
-        /* We better not be having an error hold still... */
-        nasm_assert(!errhold_stack);
 
         if (global_offset_changed) {
             switch (pass_type()) {
@@ -1771,12 +1831,6 @@ static void assemble_file(const char *fname, struct strlist *depend_list)
                 break;
 
             case PASS_STAB:
-                /*!
-                 *!phase [off] phase error during stabilization
-                 *!  warns about symbols having changed values during
-                 *!  the second-to-last assembly pass. This is not
-                 *!  inherently fatal, but may be a source of bugs.
-                 */
                 nasm_warn(WARN_PHASE|ERR_UNDEAD,
                           "phase error during stabilization "
                           "pass, hoping for the best");
@@ -1793,560 +1847,339 @@ static void assemble_file(const char *fname, struct strlist *depend_list)
             }
         }
 
-        reset_warnings();
+        error_pass_end();
     }
 
-    if (opt_verbose_info && pass_final()) {
-        /*  -On and -Ov switches */
-        nasm_info("assembly required 1+%"PRId64"+2 passes\n", pass_count()-3);
-    }
+    print_final_report(terminate_after_phase());
 
     lfmt->cleanup();
-    strlist_free(&warn_list);
 }
 
-/**
- * get warning index; 0 if this is non-suppressible.
- */
-static size_t warn_index(errflags severity)
+void close_output(bool error)
 {
-    size_t index;
+    if (!ofile)
+        return;
 
-    if ((severity & ERR_MASK) >= ERR_FATAL)
-        return 0;               /* Fatal errors are never suppressible */
-
-    /* Warnings MUST HAVE a warning category specifier! */
-    nasm_assert((severity & (ERR_MASK|WARN_MASK)) != ERR_WARNING);
-
-    index = WARN_IDX(severity);
-    nasm_assert(index < WARN_IDX_ALL);
-
-    return index;
-}
-
-static bool skip_this_pass(errflags severity)
-{
-    errflags type = severity & ERR_MASK;
-
-    /*
-     * See if it's a pass-specific error or warning which should be skipped.
-     * We can never skip fatal errors as by definition they cannot be
-     * resumed from.
-     */
-    if (type >= ERR_FATAL)
-        return false;
-
-    /*
-     * ERR_LISTMSG messages are always skipped; the list file
-     * receives them anyway as this function is not consulted
-     * for sending to the list file.
-     */
-    if (type == ERR_LISTMSG)
-        return true;
-
-    /*
-     * This message not applicable unless it is the last pass we are going
-     * to execute; this can be either the final code-generation pass or
-     * the single pass executed in preproc-only mode.
-     */
-    return (severity & ERR_PASS2) && !pass_final_or_preproc();
-}
-
-/**
- * check for suppressed message (usually warnings or notes)
- *
- * @param severity the severity of the warning or error
- * @return true if we should abort error/warning printing
- */
-static bool is_suppressed(errflags severity)
-{
-    /* Fatal errors must never be suppressed */
-    if ((severity & ERR_MASK) >= ERR_FATAL)
-        return false;
-
-    /* This error/warning is pointless if we are dead anyway */
-    if ((severity & ERR_UNDEAD) && terminate_after_phase)
-        return true;
-
-    if (!(warning_state[warn_index(severity)] & WARN_ST_ENABLED))
-        return true;
-
-    if (!(severity & ERR_PP_LISTMACRO))
-        return pp_suppress_error(severity);
-
-    return false;
-}
-
-/**
- * Return the true error type (the ERR_MASK part) of the given
- * severity, accounting for warnings that may need to be promoted to
- * error.
- *
- * @param severity the severity of the warning or error
- * @return true if we should error out
- */
-static errflags true_error_type(errflags severity)
-{
-    const uint8_t warn_is_err = WARN_ST_ENABLED|WARN_ST_ERROR;
-    int type;
-
-    type = severity & ERR_MASK;
-
-    /* Promote warning to error? */
-    if (type == ERR_WARNING) {
-        uint8_t state = warning_state[warn_index(severity)];
-        if ((state & warn_is_err) == warn_is_err)
-            type = ERR_NONFATAL;
-    }
-
-    return type;
-}
-
-/*
- * The various error type prefixes
- */
-static const char * const error_pfx_table[ERR_MASK+1] = {
-    ";;; ", "debug: ", "info: ", "warning: ",
-        "error: ", "fatal: ", "critical: ", "panic: "
-};
-static const char no_file_name[] = "nasm"; /* What to print if no file name */
-
-/*
- * For fatal/critical/panic errors, kill this process.
- */
-static fatal_func die_hard(errflags true_type, errflags severity)
-{
-    fflush(NULL);
-
-    if (true_type == ERR_PANIC && abort_on_panic)
-        abort();
-
-    if (ofile) {
+    if (ofile == stdout || ofile == stdin) {
+        fflush(ofile);
+    } else {
         fclose(ofile);
-        if (!keep_all)
+        if (error && !keep_all)
             remove(outname);
-        ofile = NULL;
     }
-
-    if (severity & ERR_USAGE)
-        usage();
-
-    /* Terminate immediately */
-    exit(true_type - ERR_FATAL + 1);
+    ofile = NULL;
 }
 
-/*
- * Returns the struct src_location appropriate for use, after some
- * potential filename mangling.
- */
-static struct src_location error_where(errflags severity)
-{
-    struct src_location where;
-
-    if (severity & ERR_NOFILE) {
-        where.filename = NULL;
-        where.lineno = 0;
-    } else {
-        where = src_where_error();
-
-        if (!where.filename) {
-            where.filename =
-            inname && inname[0] ? inname :
-                outname && outname[0] ? outname :
-                NULL;
-            where.lineno = 0;
-        }
-    }
-
-    return where;
-}
-
-/*
- * error reporting for critical and panic errors: minimize
- * the amount of system dependencies for getting a message out,
- * and in particular try to avoid memory allocations.
- */
-fatal_func nasm_verror_critical(errflags severity, const char *fmt, va_list args)
-{
-    struct src_location where;
-    errflags true_type = severity & ERR_MASK;
-    static bool been_here = false;
-
-    if (unlikely(been_here))
-        abort();                /* Recursive error... just die */
-
-    been_here = true;
-
-    where = error_where(severity);
-    if (!where.filename)
-        where.filename = no_file_name;
-
-    fputs(error_pfx_table[severity], error_file);
-    fputs(where.filename, error_file);
-    if (where.lineno) {
-        fprintf(error_file, "%s%"PRId32"%s",
-                errfmt->beforeline, where.lineno, errfmt->afterline);
-    }
-    fputs(errfmt->beforemsg, error_file);
-    vfprintf(error_file, fmt, args);
-    fputc('\n', error_file);
-
-    die_hard(true_type, severity);
-}
-
-/**
- * Stack of tentative error hold lists.
- */
-struct nasm_errtext {
-    struct nasm_errtext *next;
-    char *msg;                  /* Owned by this structure */
-    struct src_location where;  /* Owned by the srcfile system */
-    errflags severity;
-    errflags true_type;
-};
-struct nasm_errhold {
-    struct nasm_errhold *up;
-    struct nasm_errtext *head, **tail;
+enum help_with {
+    HW_ALL   = 0,
+    HW_OPT   = 1,
+    HW_ERR   = 2,
+    HW_LIMIT = 3
 };
 
-static void nasm_free_error(struct nasm_errtext *et)
+static inline bool help_is(int with, int h) {
+    return with == HW_ALL || with == h;
+}
+static inline bool help_opt(int with)
 {
-    nasm_free(et->msg);
-    nasm_free(et);
+    return help_is(with, HW_OPT);
+}
+static inline bool help_optor(int with, int h)
+{
+    return help_opt(with) || with == h;
 }
 
-static void nasm_issue_error(struct nasm_errtext *et);
-
-struct nasm_errhold *nasm_error_hold_push(void)
-{
-    struct nasm_errhold *eh;
-
-    nasm_new(eh);
-    eh->up = errhold_stack;
-    eh->tail = &eh->head;
-    errhold_stack = eh;
-
-    return eh;
-}
-
-void nasm_error_hold_pop(struct nasm_errhold *eh, bool issue)
-{
-    struct nasm_errtext *et, *etmp;
-
-    /* Allow calling with a null argument saying no hold in the first place */
-    if (!eh)
-        return;
-
-    /* This *must* be the current top of the errhold stack */
-    nasm_assert(eh == errhold_stack);
-
-    if (eh->head) {
-        if (issue) {
-            if (eh->up) {
-                /* Commit the current hold list to the previous level */
-                *eh->up->tail = eh->head;
-                eh->up->tail = eh->tail;
-            } else {
-                /* Issue errors */
-                list_for_each_safe(et, etmp, eh->head)
-                    nasm_issue_error(et);
-            }
-        } else {
-            /* Free the list, drop errors */
-            list_for_each_safe(et, etmp, eh->head)
-                nasm_free_error(et);
-        }
-    }
-
-    errhold_stack = eh->up;
-    nasm_free(eh);
-}
-
-/**
- * common error reporting
- * This is the common back end of the error reporting schemes currently
- * implemented.  It prints the nature of the warning and then the
- * specific error message to error_file and may or may not return.  It
- * doesn't return if the error severity is a "panic" or "debug" type.
- *
- * @param severity the severity of the warning or error
- * @param fmt the printf style format string
- */
-void nasm_verror(errflags severity, const char *fmt, va_list args)
-{
-    struct nasm_errtext *et;
-    errflags true_type = true_error_type(severity);
-
-    if (true_type >= ERR_CRITICAL)
-        nasm_verror_critical(severity, fmt, args);
-
-    if (is_suppressed(severity))
-        return;
-
-    nasm_new(et);
-    et->severity = severity;
-    et->true_type = true_type;
-    et->msg = nasm_vasprintf(fmt, args);
-    et->where = error_where(severity);
-
-    if (errhold_stack && true_type <= ERR_NONFATAL) {
-        /* It is a tentative error */
-        *errhold_stack->tail = et;
-        errhold_stack->tail = &et->next;
-    } else {
-        nasm_issue_error(et);
-    }
-
-    /*
-     * Don't do this before then, if we do, we lose messages in the list
-     * file, as the list file is only generated in the last pass.
-     */
-    if (skip_this_pass(severity))
-        return;
-
-    if (!(severity & (ERR_HERE|ERR_PP_LISTMACRO)))
-        pp_error_list_macros(severity);
-}
-
-/*
- * Actually print, list and take action on an error
- */
-static void nasm_issue_error(struct nasm_errtext *et)
-{
-    const char *pfx;
-    char warnsuf[64];           /* Warning suffix */
-    char linestr[64];           /* Formatted line number if applicable */
-    const errflags severity  = et->severity;
-    const errflags true_type = et->true_type;
-    const struct src_location where = et->where;
-
-    if (severity & ERR_NO_SEVERITY)
-        pfx = "";
-    else
-        pfx = error_pfx_table[true_type];
-
-    *warnsuf = 0;
-    if ((severity & (ERR_MASK|ERR_HERE|ERR_PP_LISTMACRO)) == ERR_WARNING) {
-        /*
-         * It's a warning without ERR_HERE defined, and we are not already
-         * unwinding the macros that led us here.
-         */
-        snprintf(warnsuf, sizeof warnsuf, " [-w+%s%s]",
-                 (true_type >= ERR_NONFATAL) ? "error=" : "",
-                 warning_name[warn_index(severity)]);
-    }
-
-    *linestr = 0;
-    if (where.lineno) {
-        snprintf(linestr, sizeof linestr, "%s%"PRId32"%s",
-                 errfmt->beforeline, where.lineno, errfmt->afterline);
-    }
-
-    if (!skip_this_pass(severity)) {
-        const char *file = where.filename ? where.filename : no_file_name;
-        const char *here = "";
-
-        if (severity & ERR_HERE) {
-            here = where.filename ? " here" : " in an unknown location";
-        }
-
-        if (warn_list && true_type < ERR_NONFATAL) {
-            /*
-             * Buffer up warnings until we either get an error
-             * or we are on the code-generation pass.
-             */
-            strlist_printf(warn_list, "%s%s%s%s%s%s%s",
-                           file, linestr, errfmt->beforemsg,
-                           pfx, et->msg, here, warnsuf);
-        } else {
-            /*
-             * Actually output an error.  If we have buffered
-             * warnings, and this is a non-warning, output them now.
-             */
-            if (true_type >= ERR_NONFATAL && warn_list) {
-                strlist_write(warn_list, "\n", error_file);
-                strlist_free(&warn_list);
-            }
-
-            fprintf(error_file, "%s%s%s%s%s%s%s\n",
-                    file, linestr, errfmt->beforemsg,
-                    pfx, et->msg, here, warnsuf);
-        }
-    }
-
-    /* Are we recursing from error_list_macros? */
-    if (severity & ERR_PP_LISTMACRO)
-        goto done;
-
-    /*
-     * Don't suppress this with skip_this_pass(), or we don't get
-     * pass1 or preprocessor warnings in the list file
-     */
-    if (severity & ERR_HERE) {
-        if (where.lineno)
-            lfmt->error(severity, "%s%s at %s:%"PRId32"%s",
-                        pfx, et->msg, where.filename, where.lineno, warnsuf);
-        else if (where.filename)
-            lfmt->error(severity, "%s%s in file %s%s",
-                        pfx, et->msg, where.filename, warnsuf);
-        else
-            lfmt->error(severity, "%s%s in an unknown location%s",
-                        pfx, et->msg, warnsuf);
-    } else {
-        lfmt->error(severity, "%s%s%s", pfx, et->msg, warnsuf);
-    }
-
-    if (skip_this_pass(severity))
-        goto done;
-
-    if (true_type >= ERR_FATAL)
-        die_hard(true_type, severity);
-    else if (true_type >= ERR_NONFATAL)
-        terminate_after_phase = true;
-
-done:
-    nasm_free_error(et);
-}
-
-static void usage(void)
-{
-    fprintf(error_file, "Type %s -h for help.\n", _progname);
-}
-
-static void help(FILE *out)
+static void help(FILE *out, const char *what)
 {
     int i;
+    int with;
 
-    fprintf(out,
-            "Usage: %s [-@ response_file] [options...] [--] filename\n"
-            "       %s -v (or --v)\n",
-            _progname, _progname);
-    fputs(
-        "\n"
-        "Options (values in brackets indicate defaults):\n"
-        "\n"
-        "    -h            show this text and exit (also --help)\n"
-        "    -v (or --v)   print the NASM version number and exit\n"
-        "    -@ file       response file; one command line option per line\n"
-        "\n"
-        "    -o outfile    write output to outfile\n"
-        "    --keep-all    output files will not be removed even if an error happens\n"
-        "\n"
-        "    -Xformat      specify error reporting format (gnu or vc)\n"
-        "    -s            redirect error messages to stdout\n"
-        "    -Zfile        redirect error messages to file\n"
-        "\n"
-        "    -M            generate Makefile dependencies on stdout\n"
-        "    -MG           d:o, missing files assumed generated\n"
-        "    -MF file      set Makefile dependency file\n"
-        "    -MD file      assemble and generate dependencies\n"
-        "    -MT file      dependency target name\n"
-        "    -MQ file      dependency target name (quoted)\n"
-        "    -MP           emit phony targets\n"
-        "\n"
-        "    -f format     select output file format\n"
-        , out);
-    ofmt_list(ofmt, out);
-    fputs(
-        "\n"
-        "    -g            generate debugging information\n"
-        "    -F format     select a debugging format (output format dependent)\n"
-        "    -gformat      same as -g -F format\n"
-        , out);
-    dfmt_list(out);
-    fputs(
-        "\n"
-        "    -l listfile   write listing to a list file\n"
-        "    -Lflags...    add optional information to the list file\n"
-        "       -Lb        show builtin macro packages (standard and %use)\n"
-        "       -Ld        show byte and repeat counts in decimal, not hex\n"
-        "       -Le        show the preprocessed output\n"
-        "       -Lf        ignore .nolist (force output)\n"
-        "       -Lm        show multi-line macro calls with expanded parameters\n"
-        "       -Lp        output a list file every pass, in case of errors\n"
-        "       -Ls        show all single-line macro definitions\n"
-        "       -Lw        flush the output after every line (very slow!)\n"
-        "       -L+        enable all listing options except -Lw (very verbose!)\n"
-        "\n"
-        "    -Oflags...    optimize opcodes, immediates and branch offsets\n"
-        "       -O0        no optimization\n"
-        "       -O1        minimal optimization\n"
-        "       -Ox        multipass optimization (default)\n"
-        "       -Ov        display the number of passes executed at the end\n"
-        "    -t            assemble in limited SciTech TASM compatible mode\n"
-        "\n"
-        "    -E (or -e)    preprocess only (writes output to stdout by default)\n"
-        "    -a            don't preprocess (assemble only)\n"
-        "    -Ipath        add a pathname to the include file path\n"
-        "    -Pfile        pre-include a file (also --include)\n"
-        "    -Dmacro[=str] pre-define a macro\n"
-        "    -Umacro       undefine a macro\n"
-        "   --pragma str   pre-executes a specific %%pragma\n"
-        "   --before str   add line (usually a preprocessor statement) before the input\n"
-        "   --no-line      ignore %line directives in input\n"
-        "\n"
-        "   --prefix str   prepend the given string to the names of all extern,\n"
-        "                  common and global symbols (also --gprefix)\n"
-        "   --suffix str   append the given string to the names of all extern,\n"
-        "                  common and global symbols (also --gprefix)\n"
-        "   --lprefix str  prepend the given string to local symbols\n"
-        "   --lpostfix str append the given string to local symbols\n"
-        "\n"
-        "   --reproducible attempt to produce run-to-run identical output\n"
-        "\n"
-        "    -w+x          enable warning x (also -Wx)\n"
-        "    -w-x          disable warning x (also -Wno-x)\n"
-        "    -w[+-]error   promote all warnings to errors (also -Werror)\n"
-        "    -w[+-]error=x promote warning x to errors (also -Werror=x)\n"
-        , out);
+#define SEEx(x,y) (with == HW_OPT ? " (see -h " x ")" : (y))
+#define SEE(x)    SEEx(x,"")
 
-    fprintf(out, "       %-20s %s\n",
-            warning_name[WARN_IDX_ALL], warning_help[WARN_IDX_ALL]);
+    with = HW_ERR;
 
-    for (i = 1; i < WARN_IDX_ALL; i++) {
-        const char *me   = warning_name[i];
-        const char *prev = warning_name[i-1];
-        const char *next = warning_name[i+1];
+    if (!what || !*what || !strcmp(what, "-") || !strcmp(what, "--") ||
+        !nasm_stricmp(what, "opt") ||
+        !nasm_stricmp(what, "run") ||
+        !nasm_stricmp(what, "cmd")) {
+        with = HW_OPT;
+    } else if (!nasm_stricmp(what, "all")) {
+        with = HW_ALL;
+    } else if (!nasm_strnicmp(what, "--limit", 7) ||
+               !nasm_strnicmp(what, "limit", 5)) {
+        with = HW_LIMIT;
+    } else if (!nasm_stricmp(what, "--help") ||
+               !nasm_stricmp(what, "help") ||
+               !nasm_stricmp(what, "list") ||
+               !nasm_stricmp(what, "topics") ||
+               !nasm_stricmp(what, "index")) {
+        with = 'h';
+    } else if ((what[0] == '-' && what[1] && !what[2]) ||
+               (what[0] && !what[1])) {
+        with = what[0] == '-' ? what[1] : what[0];
+        switch (with) {
+        case 'h':
+        case 'X':
+        case 'L':
+        case 'f':
+        case 'F':
+        case 'O':
+        case 'w':
+        case 'M':
+            break;
+        case 'g':
+            with = 'F';
+            break;
+        case 'W':
+            with = 'w';
+            break;
+        case '?':
+            with = 'h';
+            break;
+        case '*':
+            with = HW_ALL;
+            break;
+        default:
+            with = HW_ERR;
+            break;
+        }
+    }
 
-        if (prev) {
-            int prev_len = strlen(prev);
-            const char *dash = me;
+    if (with == HW_ERR) {
+        fprintf(out, "Sorry, no help available for `%s'\n", what);
+        return;
+    }
 
-            while ((dash = strchr(dash+1, '-'))) {
-                int prefix_len = dash - me; /* Not including final dash */
-                if (strncmp(next, me, prefix_len+1)) {
-                    /* Only one or last option with this prefix */
-                    break;
-                }
-                if (prefix_len >= prev_len ||
-                    strncmp(prev, me, prefix_len) ||
-                    (prev[prefix_len] != '-' && prev[prefix_len] != '\0')) {
-                    /* This prefix is different from the previous option */
-                    fprintf(out, "       %-20.*s all warnings prefixed with \"%.*s\"\n",
-                            prefix_len, me, prefix_len+1, me);
+    if (help_opt(with)) {
+        fprintf(out,
+                "Usage: %s [-@ response_file] [options...] [--] filename\n"
+                "  Options:\n"
+                "    -v (or --v)    print the NASM version number and exit\n"
+                "    -@ file        response file; one command line option per line\n",
+                _progname);
+    }
+    if (help_optor(with, 'h')) {
+        fputs(
+            "    -h             list command line options and exit (also --help)\n"
+            , out);
+        if (with == HW_OPT) {
+            fputs(
+                "    -h -opt        show additional help for option \"-opt\"\n"
+                , out);
+        }
+        fputs(
+            "    -h all         show all available command line help\n"
+            "    -h topics      show list of help topics (also -h list)\n"
+            , out);
+    }
+    if (help_is(with, 'h')) {
+        fputs(
+            "    -h -X          show list of error message formats\n"
+            "    -h -M          show list of dependency generation options\n"
+            "    -h -f          show list of object code output formats\n"
+            "    -h -F          show list of debug information formats\n"
+            "    -h -L          show list of list file option flags\n"
+            "    -h -O          show list of optimization flags\n"
+            "    -h -w          show list of warning classes and defaults\n"
+            "    -h --limit     show list of resource limits and defaults\n"
+            , out);
+    }
+    if (help_opt(with)) {
+        fputs(
+            "    -o outfile     write output to outfile\n"
+            "    --keep-all     output files will not be removed even if an error happens\n"
+            , out);
+    }
+    if (help_optor(with, 'X')) {
+        fprintf(out,
+                "    -Xformat       specify error reporting format%s\n",
+                SEE("-X"));
+    }
+    if (help_is(with, 'X')) {
+        fputs(
+            "    -Xgnu          report errors in GNU format (default)\n"
+            "    -Xgcc          alias for -Xgnu\n"
+            "    -Xvc           report errors in Visual Studio format\n"
+            "    -Xmsvc         alias for -Xvc\n"
+            "    -Xms           alias for -Xvc\n"
+            , out);
+    }
+    if (help_opt(with)) {
+        fputs(
+            "    -s             redirect messages to stdout\n"
+            "    -Zfile         redirect messages to file\n"
+            "    --info[=lvl]   display optional informational messages\n"
+            "    --debug[=lvl]  display NASM internal debugging messages\n"
+            , out);
+    }
+    if (help_optor(with, 'M')) {
+        fprintf(out,
+                "    -M...          generate Makefile dependencies%s\n",
+                with == HW_OPT
+                ? " (see -h -M)"
+                : " (multiple options permitted):");
+    }
+    if (help_is(with, 'M')) {
+        fputs(
+            "    -M             generate Makefile dependencies on stdout\n"
+            "    -MG            d:o, missing files assumed generated\n"
+            "    -MF file       set Makefile dependency file\n"
+            "    -MD file       assemble and generate dependencies\n"
+            "    -MT file       dependency target name\n"
+            "    -MQ file       dependency target name (quoted)\n"
+            "    -MP            emit phony targets\n"
+            "    -MW            generate output in Watcom wmake syntax\n"
+            , out);
+    }
+    if (help_optor(with, 'f')) {
+        fprintf(out,
+                "    -f format      select output file format%s\n",
+                SEE("-f"));
+    }
+    if (help_is(with, 'f')) {
+        ofmt_list(ofmt, out);
+    }
+    if (help_optor(with, 'F')) {
+        fprintf(out,
+                "    -g             generate debugging information\n"
+                "    -F format      select a debugging format%s\n"
+                "    -gformat       same as -g -F format\n",
+                SEE("-F"));
+    }
+    if (help_is(with, 'F')) {
+        dfmt_list(out);
+    }
+    if (help_optor(with, 'L')) {
+        fprintf(out,
+                "    -l listfile    write listing to a list file\n"
+                "    -Lflags...     add information to the list file%s\n",
+                SEE("-L"));
+    }
+    if (help_is(with, 'L')) {
+        fputs(
+            "                -L flags for general usage:\n"
+            "       -Lb         show builtin macro packages (standard and %use)\n"
+            "       -Lc         list the data contents of INCBIN files\n"
+            "       -Ld         show byte and repeat counts in decimal, not hex\n"
+            "       -Le         show the preprocessed output\n"
+            "       -Lf         ignore .nolist (force output)\n"
+            "       -LF         ignore [LIST -] directives (force output)\n"
+            "       -Lm         show multi-line macro calls with expanded parameters\n"
+            "       -Lp         output a list file every pass, in case of errors\n"
+            "       -Ls         show all single-line macro definitions\n"
+            "       -Lt         list the full output from TIMES and ALIGN directives\n"
+            "       -L+         equivalent to -LbdefFmps\n"
+            "       -L++        equivalent to -L+ -Lct\n"
+            "                -L flags intended for debugging NASM:\n"
+            "       -Lw         flush the output after every line (very slow!)\n"
+            "       -LX         list instruction pattern line numbers from insns.xda\n"
+            "       -L!         enable ALL listing options including debugging\n"
+            , out);
+    }
+    if (help_optor(with, 'O')) {
+        fprintf(out,
+                "    -Oflags...     select optimization%s\n", SEE("-O"));
+    }
+    if (help_is(with, 'O')) {
+        fputs(
+            "       -O0       no optimization\n"
+            "       -O1       minimal optimization\n"
+            "       -Ox       multipass optimization (default, recommended)\n"
+            "       -Ov       display the number of passes executed at the end\n"
+            , out);
+    }
+    if (help_opt(with)) {
+        fputs(
+            "    -t             assemble in limited SciTech TASM compatible mode\n"
+            "    -E (or -e)     preprocess only (writes output to stdout by default)\n"
+            "    -a             don't preprocess (assemble only)\n"
+            "    -Ipath         add a pathname to the include file path\n"
+            "    -Pfile         pre-include a file (also --include)\n"
+            "    -Dmacro[=str]  pre-define a macro\n"
+            "    -Umacro        undefine a macro\n"
+            , out);
+    }
+    if (help_optor(with, 'w')) {
+        fprintf(out,
+                "    -w+x           enable warning x %s(also -Wx)\n"
+                "    -w-x           disable warning x (also -Wno-x)\n"
+                "    -w[+-]error    promote all warnings to errors (also -Werror)\n"
+                "    -w[+-]error=x  promote warning x to errors (also -Werror=x)\n",
+                SEE("-w"));
+    }
+    if (help_is(with, 'w')) {
+        fputs("      Defaults in brackets:\n", out);
+
+        fprintf(out, "       %-20s %s\n",
+                warning_name[WARN_IDX_ALL], warning_help[WARN_IDX_ALL]);
+
+        for (i = 1; i < WARN_IDX_ALL; i++) {
+            static const char nl_indent[] =
+                "\n                            ";
+            const char *me   = warning_name[i];
+            const char *prev = warning_name[i-1];
+            const char *next = warning_name[i+1];
+
+            if (prev) {
+                int prev_len = strlen(prev);
+                const char *dash = me;
+
+                while ((dash = strchr(dash+1, '-'))) {
+                    int prefix_len = dash - me; /* Not including final dash */
+                    if (strncmp(next, me, prefix_len+1)) {
+                        /* Only one or last option with this prefix */
+                        break;
+                    }
+                    if (prefix_len >= prev_len ||
+                        strncmp(prev, me, prefix_len) ||
+                        (prev[prefix_len] != '-' && prev[prefix_len] != '\0')) {
+                        /* This prefix is different from the previous option */
+                        fprintf(out, "       %-20.*s%sall warnings prefixed with \"%.*s\"\n",
+                                prefix_len, me,
+                                prefix_len > 19 ? nl_indent : " ",
+                                prefix_len+1, me);
+                    }
                 }
             }
-        }
 
-        fprintf(out, "       %-20s %s%s\n",
-                warning_name[i], warning_help[i],
-                (warning_default[i] & WARN_ST_ERROR) ? " [error]" :
-                (warning_default[i] & WARN_ST_ENABLED) ? " [on]" : " [off]");
-    }
-
-    fputs(
-        "\n"
-        "   --limit-X val  set execution limit X\n"
-        , out);
-
-
-    for (i = 0; i <= LIMIT_MAX; i++) {
-        fprintf(out, "       %-20s %s [",
-                limit_info[i].name, limit_info[i].help);
-        if (nasm_limit[i] < LIMIT_MAX_VAL) {
-            fprintf(out, "%"PRId64"]\n", nasm_limit[i]);
-        } else {
-            fputs("unlimited]\n", out);
+            fprintf(out, "       %-20s%s%s%s\n",
+                    warning_name[i],
+                    strlen(warning_name[i]) > 19 ? nl_indent : " ",
+                    warning_help[i],
+                    (warning_default[i] & WARN_ST_ERROR) ? " [error]" :
+                    (warning_default[i] & WARN_ST_ENABLED) ? " [on]" : " [off]");
         }
     }
+    if (help_opt(with)) {
+        fputs(
+            "    --pragma str   pre-executes a specific %pragma\n"
+            "    --before str   add line (usually a preprocessor statement) before the input\n"
+            "    --bits nn      set bits to nn (equivalent to --before \"BITS nn\")\n"
+            "    --no-line      ignore %line directives in input\n"
+            "    --gprefix str  prepend the given string to the names of all extern,\n"
+            "                   common and global symbols (also --prefix)\n"
+            "    --gpostfix str append the given string to the names of all extern,\n"
+            "                   common and global symbols (also --postfix)\n"
+            "    --lprefix str  prepend the given string to local symbols\n"
+            "    --lpostfix str append the given string to local symbols\n"
+            "    --reproducible attempt to produce run-to-run identical output\n"
+            , out);
+    }
+    if (help_is(with, HW_LIMIT)) {
+        fprintf(out, "    --limit-* val  set execution limit:\n");
+        for (i = 0; i < LIMIT_MAX; i++) {
+            fprintf(out,
+                    "       %-20s %s\n"
+                    "       %-20s [default %s",
+                    limit_info[i].name, limit_info[i].help,
+                    "", limit_str(limit_default(i)));
+            fprintf(out, ", max %s]\n",
+                    limit_str(limit_max(i)));
+        }
+    } else if (help_optor(with, HW_LIMIT)) {
+        fprintf(out, "    --limit-* val  set execution limit%s\n",
+                SEE("--limit"));
+    }
+#undef SEE
 }

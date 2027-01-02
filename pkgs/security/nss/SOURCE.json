@@ -1,9 +1,9 @@
 {
  "kind": "tarball",
- "url": "https://archive.mozilla.org/pub/security/nss/releases/NSS_3_131_RTM/src/nss-3.131.tar.gz",
- "sha256": "ca0005bc77e9255d9942103e6f9756cfe311a3df72afa99860709e386eb3c167",
- "strip_prefix": "nss-3.131/nss",
- "version": "3.131",
+ "url": "https://archive.mozilla.org/pub/security/nss/releases/NSS_3_135_RTM/src/nss-3.135.tar.gz",
+ "sha256": "47d7eee0f01d71180545ab3f20b55bbfafca7420ae764b2e0ef3cf5fbf93f819",
+ "strip_prefix": "nss-3.135/nss",
+ "version": "3.135",
  "license": "MPL-2.0",
  "origin": "security/nss",
  "vendored": "src",
@@ -23,5 +23,5 @@
  "dropped_build_files": [
   "gtests/google_test/gtest/test/BUILD.bazel"
  ],
- "result_digest": "6aa5cbca437929d2d55c729a4f57b4e72d3cf7851873428e88f8c34c62e2a853"
+ "result_digest": "64ff0848152948908653b0d06f0c3120c6cec6989edf439b69bf0c6dbd870616"
 }

@@ -55,6 +55,7 @@
 * ax_c99_inline::
 * ax_c___attribute__::
 * ax_c_arithmetic_rshift::
+* ax_c_compile_stdc::
 * ax_c_compile_value::
 * ax_c_declare_block::
 * ax_c_float_words_bigendian::
@@ -643,6 +644,7 @@
 @include ax_c99_inline.texi
 @include ax_c___attribute__.texi
 @include ax_c_arithmetic_rshift.texi
+@include ax_c_compile_stdc.texi
 @include ax_c_compile_value.texi
 @include ax_c_declare_block.texi
 @include ax_c_float_words_bigendian.texi

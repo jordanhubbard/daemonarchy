@@ -178,6 +178,13 @@ also to make use of the extended functionality provided by this version
 of AX_WITH_CURSES, as well as in the additional macros
 AX_WITH_CURSES_PANEL, AX_WITH_CURSES_MENU and AX_WITH_CURSES_FORM.
 
+@majorheading Bugs
+
+The decision to skip plain Curses sets ax_with_plaincurses, but the
+later test reads with_plaincurses, so the skip flag is dead code. This
+is harmless in practice, because a failed forced Ncurses probe aborts
+configure before plain Curses is tried. [Rating: minor]
+
 @majorheading Source Code
 
 Download the

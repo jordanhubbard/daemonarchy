@@ -22,6 +22,17 @@
 #   specified on the include path, this macro requires AX_PYTHON_DEVEL and
 #   AX_BOOST_BASE to be called.
 #
+# BUGS
+#
+#   (1) --with-boost-python=no does not disable detection: the option only
+#   controls library-name selection, and the macro still defines
+#   HAVE_BOOST_PYTHON and searches for a library. [Rating: major]
+#
+#   (2) Private shell variables such as BOOSTLIBDIR lack an ax_ prefix. They
+#   share configure's shell namespace with callers and other macros, so they
+#   may collide with variables of the same name. These variables should use
+#   macro-specific ax_ names. [Rating: minor]
+#
 # LICENSE
 #
 #   Copyright (c) 2008 Michael Tindal
@@ -53,10 +64,13 @@
 #   modified version of the Autoconf Macro, you may extend this special
 #   exception to the GPL to apply to your modified version as well.
 
-#serial 23
+#serial 26
 
 AC_DEFUN([AX_BOOST_PYTHON],
-[AC_REQUIRE([AX_PYTHON_DEVEL])dnl
+[
+  m4_warn([override],
+    [$0: --without-boost-python does not disable Boost.Python detection.])
+AC_REQUIRE([AX_PYTHON_DEVEL])dnl
 AC_REQUIRE([AX_BOOST_BASE])dnl
 AC_LANG_PUSH([C++])
 ax_boost_python_save_CPPFLAGS="$CPPFLAGS"
@@ -93,7 +107,7 @@ BOOST_PYTHON_MODULE(test) { throw "Boost::Python test."; }]], [])],
 ])
 if test "$ac_cv_boost_python" = "yes"; then
   AC_DEFINE(HAVE_BOOST_PYTHON,,[define if the Boost::Python library is available])
-  ax_python_lib=boost_python
+  ax_python_lib=boost_python`echo "$PYTHON_VERSION" | tr -d .`
   AC_ARG_WITH([boost-python],AS_HELP_STRING([--with-boost-python],[specify yes/no or the boost python library or suffix to use]),
   [if test "x$with_boost_python" != "xno" -a "x$with_boost_python" != "xyes"; then
      ax_python_lib=$with_boost_python

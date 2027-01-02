@@ -121,8 +121,8 @@ def _preload_gpu_libs():
         raise RuntimeError(
             "faiss-gpu-cuvs installed but the cuVS runtime wheels are "
             "missing — "
-            "pip install 'libcuvs-cu13==26.06.*' 'libraft-cu13==26.06.*' "
-            "'librmm-cu13==26.06.*' "
+            "pip install 'libcuvs-cu13==26.10.*' "
+            "'libraft-cu13==26.10.*' 'librmm-cu13==26.10.*' "
             "--extra-index-url https://pypi.nvidia.com"
         ) from e
 
@@ -163,6 +163,7 @@ from faiss.extra_wrappers import (
     knn_hamming,
     pack_bitstrings,
     unpack_bitstrings,
+    optimal_kmeans_combine,
 )
 
 
@@ -232,6 +233,14 @@ for symbol in dir(this_module):
 
         if issubclass(the_class, CodePacker):
             class_wrappers.handle_CodePacker(the_class)
+
+# Dataset and CAGRA are present only in builds with cuVS CAGRA support.
+if hasattr(this_module, "Dataset"):
+    class_wrappers.handle_Dataset(Dataset)
+    class_wrappers.handle_GpuIndexCagra(GpuIndexCagra)
+    class_wrappers.handle_GpuIndexCagra(GpuIndexBinaryCagra)
+    for the_class in (IndexIDMap, IndexIDMap2, IndexBinaryIDMap, IndexBinaryIDMap2):
+        class_wrappers.handle_IndexIDMapDataset(the_class)
 
 ##############################################################################
 # For some classes (IndexIVF, IDSelector), the object holds a reference to
@@ -315,6 +324,10 @@ def add_ref_in_function(function_name, parameter_no):
     setattr(this_module, function_name, replacement_function)
 
 
+add_ref_in_constructor(OptimalKMeansExactEngine, 0)
+add_ref_in_method(OptimalKMeansExactEngine, "add_level", 0)
+add_ref_in_method(OptimalKMeansCompressedLevel, "set_disk_cache", 1)
+
 if "GPU" in get_compile_options():
     add_ref_in_constructor(GpuIndexIVFFlat, 1)
     add_ref_in_constructor(GpuIndexBinaryFlat, 1)
@@ -340,11 +353,13 @@ add_ref_in_method_explicit_own(IndexIVFSpectralHash, "replace_vt")
 add_ref_in_constructor(Index2Layer, 0)
 add_ref_in_constructor(Level1Quantizer, 0)
 add_ref_in_constructor(IndexIVFScalarQuantizer, 0)
+add_ref_in_constructor(IndexIVFSQFastScan, 0)
 add_ref_in_constructor(IndexRowwiseMinMax, 0)
 add_ref_in_constructor(IndexRowwiseMinMaxFP16, 0)
 add_ref_in_constructor(IndexIDMap, 0)
 add_ref_in_constructor(IndexIDMap2, 0)
 add_ref_in_constructor(IndexHNSW, 0)
+add_ref_in_constructor(IndexPiPNN, {2: [0], 1: [0], 0: []})
 add_ref_in_method(IndexShards, "add_shard", 0)
 add_ref_in_method(IndexBinaryShards, "add_shard", 0)
 add_ref_in_constructor(IndexRefineFlat, {2: [0], 1: [0]})
@@ -373,6 +388,8 @@ add_ref_in_constructor(IndexIVFIndependentQuantizer, slice(3))
 
 add_ref_in_constructor(IndexIVFRaBitQ, 0)
 add_ref_in_constructor(IndexIVFRaBitQFastScan, 0)
+if "IndexIVFRaBitQSSD" in globals():  # built with FAISS_ENABLE_DISK_IVF
+    add_ref_in_constructor(IndexIVFRaBitQSSD, 0)
 add_ref_in_constructor(IndexIVFEDEN, 0)
 
 if "SVS" in get_compile_options():
@@ -427,6 +444,23 @@ def search_with_parameters(index, x, k, params=None, output_stats=False):
             "invlist_scan_ms": ms_per_stage[2],
         }
         return distances, labels, stats
+
+
+search_with_distance_to_code_c = search_with_distance_to_code
+
+
+def search_with_distance_to_code(index, x, k, nprobe=None):
+    x = np.ascontiguousarray(x, dtype="float32")
+    n, d = x.shape
+    assert d == index.d
+    if nprobe is None:
+        nprobe = extract_index_ivf(index).nprobe
+    distances = np.empty((n, k), dtype=np.float32)
+    labels = np.empty((n, k), dtype=np.int64)
+    search_with_distance_to_code_c(
+        index, n, swig_ptr(x), k, swig_ptr(distances), swig_ptr(labels), nprobe
+    )
+    return distances, labels
 
 
 range_search_with_parameters_c = range_search_with_parameters

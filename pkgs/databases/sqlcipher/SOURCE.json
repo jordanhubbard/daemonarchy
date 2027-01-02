@@ -1,14 +1,14 @@
 {
-  "kind": "tarball",
-  "url": "https://codeload.github.com/sqlcipher/sqlcipher/tar.gz/v4.19.0",
-  "sha256": "7075f96cbabe45b4ecfc2e6b1745a625f856f695b0827a5506ce9ed85b906aa0",
-  "strip_prefix": "sqlcipher-4.19.0",
-  "version": "4.19.0",
-  "license": "BSD-3-Clause",
-  "origin": "databases/sqlcipher",
-  "patch_strip": 0,
-  "patches": [],
-  "result_digest": "29ba9c95c09c1a48bf02a026a0c19c7f63fce6c0f0729558bb5433f2bb18b400",
-  "bazel_archive": true,
-  "note": "reference component"
+ "kind": "tarball",
+ "url": "https://codeload.github.com/sqlcipher/sqlcipher/tar.gz/v4.22.0",
+ "sha256": "da37fa00352b7f95fbea49edbe564bceb6279ba780fe011caf6c3bf4d9807089",
+ "strip_prefix": "sqlcipher-4.22.0",
+ "version": "4.22.0",
+ "license": "BSD-3-Clause",
+ "origin": "databases/sqlcipher",
+ "patch_strip": 0,
+ "patches": [],
+ "result_digest": "ecd4be07e0dd2899afdba7c7d27809e77660b390f8ed04da0c06bda7146e5936",
+ "bazel_archive": true,
+ "note": "reference component"
 }

@@ -19,6 +19,7 @@ Author:
 #include "cmd_context/cmd_context.h"
 #include "parsers/smt2/smt2parser.h"
 #include "smt/smt_context.h"
+#include "tactic/smtlogics/smt_tactic.h"
 #include "util/util.h"
 #include <iostream>
 #include <sstream>
@@ -190,8 +191,546 @@ static void test_smt2_parametric_datatype_is_constructor() {
     ENSURE(l_true == smt_ctx.check());
 }
 
+static void test_failed_datatype_declarations() {
+    char const* failures[] = {
+        "(declare-datatypes ((A 0)) (((mkA (a X)))))",
+        "(declare-datatypes ((A 0) (B 0)) (((mkA (a B))) ((mkB (b X)))))",
+        "(declare-datatypes ((A 0) (B 0)) (((mkA))))",
+        "(declare-datatypes ((A 0)) (((mkA)) ((mkB))))",
+        "(declare-datatypes ((A 0) (B bad)) ())",
+        "(declare-datatypes ((A 0 extra)) (((mkA))))",
+        "(declare-datatypes ((A 0) (A 0)) ())",
+        "(declare-datatypes ((A 0) (Existing 0)) ())",
+        "(declare-datatypes ((A 0)) (((mkA (a A)))))",
+        "(declare-datatypes ((A 0)) (((mkA (a Int) (a Bool)))))",
+        "(declare-datatype A ((mkA (a X))))",
+        "(declare-datatype A (par (T) ((mkA (a X)))))",
+        "(declare-datatype A ((mkA)) extra)",
+        "(declare-datatype Existing ((mkExisting (a X))))"
+    };
+    for (bool global : {false, true}) {
+        for (char const* failure : failures) {
+            std::ostringstream out;
+            cmd_context ctx;
+            ctx.set_global_decls(global);
+            ctx.set_regular_stream(out);
+            std::istringstream prelude("(declare-sort Existing 0) (push)");
+            ENSURE(parse_smt2_commands(ctx, prelude));
+            psort_decl* existing = ctx.find_psort_decl(symbol("Existing"));
+            std::istringstream input(failure);
+            ENSURE(!parse_smt2_commands(ctx, input));
+            ENSURE(!ctx.find_psort_decl(symbol("A")));
+            ENSURE(!ctx.find_psort_decl(symbol("B")));
+            ENSURE(ctx.find_psort_decl(symbol("Existing")) == existing);
+
+            std::istringstream retry(
+                "(declare-datatypes ((A 0)) (((mkA))))\n"
+                "(declare-datatypes ((B 0)) (((mkB (b A) (x Int) (y Int)))))\n"
+                "(declare-const w B)\n"
+                "(assert (<= (x w) (y w)))\n");
+            ENSURE(parse_smt2_commands(ctx, retry));
+            {
+                smt_params params;
+                smt::context smt_ctx(ctx.m(), params);
+                for (expr* a : ctx.assertions())
+                    smt_ctx.assert_expr(a);
+                ENSURE(l_true == smt_ctx.check());
+            }
+
+            std::istringstream pop("(pop)");
+            ENSURE(parse_smt2_commands(ctx, pop));
+            ENSURE(bool(ctx.find_psort_decl(symbol("A"))) == global);
+            ENSURE(bool(ctx.find_psort_decl(symbol("B"))) == global);
+            ENSURE(ctx.find_psort_decl(symbol("Existing")) == existing);
+        }
+    }
+
+    std::ostringstream out;
+    cmd_context ctx;
+    ctx.set_regular_stream(out);
+    ctx.set_solver_factory(mk_smt_strategic_solver_factory());
+    std::istringstream repro(
+        "(declare-datatypes ((A 0)) (((mkA (a X)))))\n"
+        "(declare-datatypes ((B 0)) (((mkB (b A) (x Int) (y Int)))))\n"
+        "(declare-const w B)\n"
+        "(assert (<= (x w) (y w)))\n"
+        "(check-sat)\n");
+    ENSURE(!parse_smt2_commands(ctx, repro));
+    ENSURE(out.str().find("unknown sort 'X'") != std::string::npos);
+    ENSURE(out.str().find("unknown sort 'A'") != std::string::npos);
+    ENSURE(out.str().find("unknown sort 'B'") != std::string::npos);
+    ENSURE(out.str().find("unknown constant w") != std::string::npos);
+    ENSURE(out.str().ends_with("sat\n"));
+}
+
+static void test_subterm_declarations() {
+    char const* prelude =
+        "(declare-datatypes ((Lst 1)) ((par (X) ((lnil) (lcons (lh X) (lt (Lst X)))))))\n";
+    for (char const* field : {"(Lst T)", "(Lst (Lst T))", "(Array Int T)", "(Seq T)"}) {
+        cmd_context ctx;
+        std::ostringstream out;
+        ctx.set_regular_stream(out);
+        std::istringstream input(std::string(prelude) +
+            "(declare-datatype T ((leaf) (node (ch " + field + "))) :subterm sub)\n");
+        ENSURE(!parse_smt2_commands(ctx, input));
+        ENSURE(out.str().find("subterm predicates are not supported for nested or mutually recursive datatypes") != std::string::npos);
+    }
+
+    char const* controls[] = {
+        "(declare-datatype T ((leaf) (node (ch T))) :subterm sub)\n"
+        "(assert (sub leaf (node leaf)))",
+        "(declare-datatype T ((leaf) (node (ch T) (data (Lst Int)))) :subterm sub)\n"
+        "(assert (sub leaf (node leaf lnil)))",
+        "(declare-datatype T (par (X) ((leaf) (node (ch (T X))))) :subterm sub)\n"
+        "(declare-const t (T Int))\n"
+        "(assert (sub (as leaf (T Int)) (node (as leaf (T Int)))))",
+        "(declare-datatype T ((leaf) (node (ch (Lst T)))))\n"
+        "(declare-const t T)\n"
+        "(assert (= t (node (lcons leaf lnil))))"
+    };
+    for (char const* control : controls) {
+        cmd_context ctx;
+        std::istringstream input(std::string(prelude) + control);
+        ENSURE(parse_smt2_commands(ctx, input));
+        smt_params params;
+        smt::context smt_ctx(ctx.m(), params);
+        for (expr* a : ctx.assertions())
+            smt_ctx.assert_expr(a);
+        ENSURE(l_true == smt_ctx.check());
+    }
+}
+
+static void test_array_field_cardinality() {
+    struct test_case {
+        char const* domain;
+        char const* field;
+        sort_size expected;
+    };
+    test_case cases[] = {
+        {"Bool", "(Array T One)", sort_size(1)},
+        {"Int", "(Array T One)", sort_size(1)},
+        {"(_ BitVec 64)", "(Array T One)", sort_size(1)},
+        {"Bool", "(Array T Bool One)", sort_size(1)},
+        {"Int", "(Array T Bool One)", sort_size(1)},
+        {"(_ BitVec 64)", "(Array T Bool One)", sort_size(1)},
+        {"Bool", "(Array T Bool)", sort_size(4)},
+        {"Bool", "(Array T Bool Bool)", sort_size(16)},
+        {"Int", "(Array T Bool)", sort_size::mk_infinite()},
+        {"(_ BitVec 64)", "(Array T Bool)", sort_size::mk_very_big()},
+        {"Bool", "(Array T Int)", sort_size::mk_infinite()},
+        {"Bool", "(Array T (_ BitVec 64))", sort_size::mk_very_big()}
+    };
+    for (auto const& test : cases) {
+        std::string input =
+            "(declare-datatypes () ((One one)))\n"
+            "(declare-datatypes ((Box 1)) ((par (T) ((box (value " +
+            std::string(test.field) + "))))))\n"
+            "(declare-const b (Box " + test.domain + "))\n";
+        cmd_context cmd;
+        std::istringstream is(input);
+        VERIFY(parse_smt2_commands(cmd, is));
+        sort_size const& actual = cmd.find_func_decl(symbol("b"))->get_range()->get_num_elements();
+        VERIFY(actual.is_finite() == test.expected.is_finite());
+        VERIFY(actual.is_infinite() == test.expected.is_infinite());
+        VERIFY(actual.is_very_big() == test.expected.is_very_big());
+        if (test.expected.is_finite())
+            VERIFY(actual.size() == test.expected.size());
+    }
+}
+
+static void check_datatype_commands(char const* input, char const* expected, char const* string_solver = nullptr) {
+    Z3_config cfg = Z3_mk_config();
+    Z3_context ctx = Z3_mk_context(cfg);
+    Z3_del_config(cfg);
+    std::string commands;
+    if (string_solver)
+        commands = "(set-option :smt.string_solver " + std::string(string_solver) + ")\n";
+    commands += input;
+    std::string actual = Z3_eval_smtlib2_string(ctx, commands.c_str());
+    if (actual != expected)
+        std::cout << commands << "\n" << actual;
+    ENSURE(actual == expected);
+    Z3_del_context(ctx);
+}
+
+static void test_scoped_sort_alias_datatype() {
+    check_datatype_commands(
+        "(declare-datatypes ((Option 1)) ((par (X) ((none) (some (val X))))))\n"
+        "(define-sort OO () (Option (Option Bool)))\n"
+        "(push 1)\n(declare-const y OO)\n(pop 1)\n"
+        "(assert (distinct (as none OO) (as none OO)))\n"
+        "(check-sat)\n", "unsat\n");
+    check_datatype_commands(
+        "(declare-datatype Lst (par (T) ((nil) (cons (head T) (tail (Lst T))))))\n"
+        "(define-sort LI () (Lst Int))\n"
+        "(push)\n(declare-const x LI)\n(pop)\n"
+        "(assert (distinct (as nil LI) (as nil LI)))\n"
+        "(check-sat)\n", "unsat\n");
+    check_datatype_commands(
+        "(declare-datatype Option (par (T) ((none) (some (val T)))))\n"
+        "(define-sort OP (T) (Option T))\n"
+        "(define-sort Wrapped (T) (Array Int (OP T)))\n"
+        "(push)\n(declare-const x (Wrapped Int))\n"
+        "(push)\n(declare-const y (OP Bool))\n(pop 2)\n"
+        "(push)\n(declare-const z (Wrapped Int))\n(pop)\n"
+        "(assert (distinct (as none (OP Int)) (as none (OP Int))))\n"
+        "(check-sat)\n", "unsat\n");
+    {
+        cmd_context ctx;
+        ctx.set_global_decls(true);
+        std::istringstream input(
+            "(declare-datatype Option (par (T) ((none) (some (val T)))))\n"
+            "(define-sort OP (T) (Option T))\n"
+            "(push)\n(declare-const x (OP Int))\n(pop)\n"
+            "(assert (distinct (as none (OP Int)) (as none (OP Int))))\n");
+        ENSURE(parse_smt2_commands(ctx, input));
+        smt_params params;
+        smt::context smt_ctx(ctx.m(), params);
+        for (expr* a : ctx.assertions())
+            smt_ctx.assert_expr(a);
+        ENSURE(l_false == smt_ctx.check());
+    }
+    check_datatype_commands(
+        "(declare-datatype Option (par (T) ((none) (some (val T)))))\n"
+        "(define-sort OP (T) (Option T))\n"
+        "(push)\n(declare-const x (OP Int))\n"
+        "(declare-const y (OP Bool))\n(check-sat)\n", "sat\n");
+    check_datatype_commands(
+        "(declare-datatype Pair (par (A B) ((empty) (pair (first A) (second B)))))\n"
+        "(define-sort P (A B) (Pair A B))\n"
+        "(declare-const before (P Int Bool))\n"
+        "(push)\n(declare-const x (P Bool Int))\n"
+        "(declare-const y (P Int Int))\n"
+        "(push)\n(declare-const z (P Bool Bool))\n(pop)\n"
+        "(assert (= (as empty (P Bool Bool)) (as empty (P Bool Bool))))\n"
+        "(pop)\n"
+        "(assert (= before (pair 1 true)))\n"
+        "(assert (= (first before) 1))\n"
+        "(assert (distinct (as empty (P Bool Int)) (as empty (P Bool Int))))\n"
+        "(check-sat)\n", "unsat\n");
+    {
+        cmd_context ctx;
+        std::ostringstream out;
+        ctx.set_regular_stream(out);
+        std::istringstream input(
+            "(declare-datatype Option (par (T) ((none) (some (val T)))))\n"
+            "(push)\n(define-sort OP (T) (Option T))\n"
+            "(declare-const x (OP Int))\n(pop)\n");
+        ENSURE(parse_smt2_commands(ctx, input));
+        ENSURE(!ctx.find_psort_decl(symbol("OP")));
+        std::istringstream retry(
+            "(define-sort OP (T) (Option T))\n"
+            "(assert (distinct (as none (OP Int)) (as none (OP Int))))\n");
+        ENSURE(parse_smt2_commands(ctx, retry));
+        smt_params params;
+        smt::context smt_ctx(ctx.m(), params);
+        for (expr* a : ctx.assertions())
+            smt_ctx.assert_expr(a);
+        ENSURE(l_false == smt_ctx.check());
+    }
+}
+
+static void test_inferred_match_constructor() {
+    check_datatype_commands(
+        "(declare-datatype O (par (X) ((none) (some (val X)))))\n"
+        "(assert (= 1 (match (some 3) ((none 0) (z 1)))))\n"
+        "(check-sat)\n", "sat\n");
+    check_datatype_commands(
+        "(declare-datatype O (par (X) ((none) (some (val X)))))\n"
+        "(assert (forall ((x Int)) (= 1 (match (some x) ((none 0) (z 1))))))\n"
+        "(check-sat)\n", "sat\n");
+    check_datatype_commands(
+        "(declare-datatype O (par (X) ((none) (some (val X)))))\n"
+        "(declare-const b (O Bool))\n"
+        "(assert (= 0 (match (some 3) ((none 0) ((some x) 1)))))\n"
+        "(check-sat)\n", "unsat\n");
+}
+
+static void test_sequence_field_occurs_check() {
+    char const* prelude =
+        "(declare-datatype R ((rl) (rn (rc (Seq R)))))\n"
+        "(declare-const x R)\n"
+        "(declare-const s (Seq R))\n"
+        "(declare-const t (Seq R))\n";
+    for (char const* cycle : {
+            "(assert (= x (rn (seq.++ (seq.unit x) t))))\n",
+            "(assert (= x (rn s)))\n(assert (> (seq.len s) 0))\n"
+            "(assert (= (seq.nth s 0) x))\n",
+            "(assert (= s (seq.unit x)))\n"
+            "(assert (= x (rn (seq.++ s t))))\n"}) {
+        std::string input = std::string(prelude) + cycle + "(check-sat)\n";
+        check_datatype_commands(input.c_str(), "unsat\n");
+    }
+    std::string input = std::string(prelude) +
+        "(assert (= x (rn s)))\n"
+        "(push)\n"
+        "(assert (> (seq.len s) 0))\n"
+        "(assert (= (seq.nth s 0) x))\n"
+        "(check-sat)\n"
+        "(pop)\n"
+        "(assert (= (seq.len s) 0))\n"
+        "(assert (= (seq.nth s 0) x))\n"
+        "(check-sat)\n";
+    check_datatype_commands(input.c_str(), "unsat\nsat\n");
+}
+
+static void test_sequence_field_occurs_check_terminates(char const* solver) {
+    // The occurs check visits every sequence equivalence class once.
+    // Here the sequence solver relates (stmts t) to a concatenation that contains it.
+    char const* input =
+        "(declare-sort E)\n"
+        "(declare-datatypes ((S 0)) (((leaf (val E)) (block (stmts (Seq S))))))\n"
+        "(declare-const s S)\n"
+        "(declare-const t S)\n"
+        "(assert ((_ is block) t))\n"
+        "(assert ((_ is block) s))\n"
+        "(assert (= s (seq.nth (stmts t) 2)))\n"
+        "(assert (>= (seq.len (stmts s)) 5))\n"
+        "(check-sat)\n"
+        "(assert (= s (block (seq.unit s))))\n"
+        "(check-sat)\n";
+    check_datatype_commands(input, "sat\nunsat\n", solver);
+}
+
+static void test_nested_sequence_field_occurs_check(char const* solver) {
+    for (unsigned depth : {2, 3}) {
+        std::string field = "Tree", unit = "t", leaf = "leaf";
+        for (unsigned i = 0; i < depth; ++i) {
+            field = "(Seq " + field + ")";
+            unit = "(seq.unit " + unit + ")";
+            leaf = "(seq.unit " + leaf + ")";
+        }
+        std::string prelude =
+            "(declare-datatype Tree ((leaf) (node (children " + field + "))))\n"
+            "(declare-const t Tree)\n";
+        std::string input = prelude +
+            "(assert (= t (node " + unit + ")))\n(check-sat)\n";
+        check_datatype_commands(input.c_str(), "unsat\n", solver);
+        input = prelude +
+            "(declare-const s " + field + ")\n"
+            "(assert (= t (node s)))\n"
+            "(push)\n(assert (= s " + unit + "))\n(check-sat)\n(pop)\n"
+            "(assert (= s " + leaf + "))\n(check-sat)\n";
+        check_datatype_commands(input.c_str(), "unsat\nsat\n", solver);
+    }
+    char const* prelude =
+        "(declare-datatype Tree ((leaf) (node (children (Seq (Seq Tree))))))\n"
+        "(declare-const t Tree)\n"
+        "(declare-const s (Seq (Seq Tree)))\n"
+        "(declare-const u (Seq Tree))\n";
+    for (char const* cycle : {
+            "(assert (= t (node (seq.++ s (seq.unit (seq.unit leaf))))))\n"
+            "(assert (= s (seq.unit u)))\n"
+            "(assert (= u (seq.++ (seq.unit leaf) (seq.unit t))))\n",
+            "(assert (= t (node s)))\n"
+            "(assert (> (seq.len s) 0))\n"
+            "(assert (= u (seq.nth s 0)))\n"
+            "(assert (> (seq.len u) 0))\n"
+            "(assert (= t (seq.nth u 0)))\n",
+            "(declare-const v Tree)\n"
+            "(assert (= t (node (seq.unit (seq.unit v)))))\n"
+            "(assert (= v (node (seq.unit (seq.unit t)))))\n"}) {
+        std::string input = std::string(prelude) + cycle + "(check-sat)\n";
+        check_datatype_commands(input.c_str(), "unsat\n", solver);
+    }
+}
+
+static void test_mixed_container_occurs_check(char const* solver) {
+    for (char const* schema : {"SS", "AA", "FF", "SA", "AS", "SF", "FS", "AF", "FA", "SAFAS"}) {
+        std::string field = "Tree", cycle = "t", control = "leaf", declarations, cycles, controls;
+        unsigned index = 0;
+        for (char kind : std::string(schema)) {
+            std::string name = "s" + std::to_string(index++);
+            if (kind == 'S') {
+                field = "(Seq " + field + ")";
+                cycle = "(seq.unit " + cycle + ")";
+                control = "(seq.unit " + control + ")";
+            }
+            else if (kind == 'A') {
+                field = "(Array Int " + field + ")";
+                cycle = "((as const " + field + ") " + cycle + ")";
+                control = "((as const " + field + ") " + control + ")";
+            }
+            else {
+                field = "(FiniteSet " + field + ")";
+                cycle = "(set.singleton " + cycle + ")";
+                control = "(set.singleton " + control + ")";
+            }
+            declarations += "(declare-const " + name + " " + field + ")\n";
+            cycles += "(assert (= " + name + " " + cycle + "))\n";
+            controls += "(assert (= " + name + " " + control + "))\n";
+            cycle = control = name;
+        }
+        std::string input =
+            "(declare-datatype Tree ((leaf) (node (children " + field + "))))\n"
+            "(declare-const t Tree)\n" + declarations +
+            "(assert (= t (node " + cycle + ")))\n"
+            "(push)\n" + cycles + "(check-sat)\n(pop)\n" +
+            controls + "(check-sat)\n";
+        check_datatype_commands(input.c_str(), "unsat\nsat\n", solver);
+    }
+    check_datatype_commands(
+        "(declare-datatypes ((A 0) (B 0))\n"
+        " (((al) (an (af (Seq (Array Int B)))))\n"
+        "  ((bl) (bn (bf (FiniteSet (Seq A)))))))\n"
+        "(declare-const a A) (declare-const b B)\n"
+        "(assert (= a (an (seq.unit ((as const (Array Int B)) b)))))\n"
+        "(push)\n(assert (= b (bn (set.singleton (seq.unit a)))))\n"
+        "(check-sat)\n(pop)\n(assert (= b bl))\n(check-sat)\n", "unsat\nsat\n", solver);
+    check_datatype_commands(
+        "(declare-datatype T ((leaf) (node (children (Seq (Array Int (FiniteSet T)))))))\n"
+        "(declare-const t T) (declare-const a (Array Int (FiniteSet T)))\n"
+        "(declare-const b Bool)\n"
+        "(assert (= t (node (seq.unit a))))\n"
+        "(assert (or (not b) (set.in t (select a 0))))\n"
+        "(push)\n(assert b)\n(check-sat)\n(pop)\n"
+        "(assert (not b))\n(check-sat)\n", "unsat\nsat\n", solver);
+    check_datatype_commands(
+        "(declare-datatype T ((leaf) (node (children (Seq (FiniteSet T))))))\n"
+        "(declare-const t T) (declare-const s (Seq (FiniteSet T)))\n"
+        "(assert (= t (node s)))\n"
+        "(assert (= s (seq.++ s (as seq.empty (Seq (FiniteSet T))))))\n"
+        "(assert (= s (seq.unit (set.difference (set.singleton t) (set.singleton t)))))\n"
+        "(check-sat)\n", "sat\n", solver);
+    check_datatype_commands(
+        "(declare-datatype T ((leaf) (node (children (Seq (Array Bool (Seq T)))))))\n"
+        "(declare-const t T) (declare-const a (Array Bool (Seq T)))\n"
+        "(assert (= t (node (seq.unit a))))\n"
+        "(push)\n"
+        "(assert (= a (store (store ((as const (Array Bool (Seq T))) (seq.unit t))\n"
+        " false (as seq.empty (Seq T))) true (as seq.empty (Seq T)))))\n"
+        "(check-sat)\n", "sat\n", solver);
+    check_datatype_commands(
+        "(declare-datatype T ((leaf) (node (children (Seq (FiniteSet T))))))\n"
+        "(declare-const t T) (declare-const u (FiniteSet T))\n"
+        "(declare-const v (FiniteSet T))\n"
+        "(assert (= t (node (seq.unit (set.difference u v)))))\n"
+        "(check-sat)\n(push)\n"
+        "(assert (= u (set.singleton t)))\n"
+        "(assert (= v (set.singleton t)))\n(check-sat)\n", "sat\nsat\n", solver);
+    check_datatype_commands(
+        "(declare-datatype T ((leaf) (node (children (Seq (FiniteSet T))))))\n"
+        "(declare-const t T) (declare-const u (FiniteSet T))\n"
+        "(assert (= t (node (seq.unit (set.union u (set.singleton t))))))\n"
+        "(check-sat)\n", "unsat\n", solver);
+}
+
+static void test_nested_container_covariance() {
+    for (char const* field : {
+            "(Array Tree Int)", "(Seq (Array Tree Int))", "(FiniteSet (Array Tree Int))",
+            "(Array Int (Seq (Array Tree Int)))", "(Seq (Array (Seq Tree) Int))",
+            "(Array Int Tree Int)"}) {
+        Z3_config cfg = Z3_mk_config();
+        Z3_context ctx = Z3_mk_context(cfg);
+        Z3_del_config(cfg);
+        Z3_set_error_handler(ctx, [](Z3_context, Z3_error_code) {});
+        std::string input = std::string("(declare-datatype Tree ((leaf) (node (children ") + field + "))))\n";
+        std::string actual = Z3_eval_smtlib2_string(ctx, input.c_str());
+        ENSURE(Z3_get_error_code(ctx) == Z3_PARSER_ERROR);
+        ENSURE(actual.find("datatype is not co-variant") != std::string::npos);
+        Z3_del_context(ctx);
+    }
+}
+
+static void test_subterm_recursive_polarity() {
+    char const* declarations =
+        "(declare-datatype L ((nil) (cons (hd Int) (tl L))) :subterm sub)\n"
+        "(declare-const x L)\n"
+        "(declare-const y L)\n";
+    for (unsigned relevancy : {0, 2}) {
+        std::string prelude = "(set-option :smt.relevancy " + std::to_string(relevancy) + ")\n" + declarations;
+        std::string input = prelude +
+            "(assert (sub x y))\n(assert (sub y x))\n(assert (distinct x y))\n(check-sat)\n";
+        check_datatype_commands(input.c_str(), "unsat\n");
+        input = prelude +
+            "(assert (= y (cons 1 (cons 2 nil))))\n"
+            "(assert ((_ is cons) x))\n(assert (= (hd x) 3))\n"
+            "(assert (sub x y))\n(check-sat)\n";
+        check_datatype_commands(input.c_str(), "unsat\n");
+        input = prelude +
+            "(assert (= y (cons 1 (cons 2 nil))))\n"
+            "(assert (= x (cons 2 nil)))\n(assert (sub x y))\n(check-sat)\n";
+        check_datatype_commands(input.c_str(), "sat\n");
+        input = prelude +
+            "(assert (= x (cons 2 nil)))\n(assert (sub x y))\n"
+            "(push)\n(assert (= y nil))\n(check-sat)\n(pop)\n"
+            "(assert (= y (cons 1 x)))\n(check-sat)\n";
+        check_datatype_commands(input.c_str(), "unsat\nsat\n");
+        input = prelude +
+            "(assert (= x (cons 2 nil)))\n(assert (= y (cons 1 nil)))\n"
+            "(assert (not (sub x y)))\n(check-sat)\n";
+        check_datatype_commands(input.c_str(), "sat\n");
+    }
+}
+
+static void test_subterm_merge() {
+    char const* declarations =
+        "(declare-datatype Nat ((Z) (S (pred Nat))) :subterm P)\n"
+        "(declare-const a Nat)\n"
+        "(declare-const b Nat)\n"
+        "(declare-const x Nat)\n";
+    std::string assertions =
+        "(assert (P Z a))\n"
+        "(assert (not (P x (S (S b)))))\n"
+        "(assert (= b (S (S a))))\n";
+    check_datatype_commands((declarations + assertions + "(check-sat)\n").c_str(), "sat\n");
+    for (unsigned relevancy : {0, 2}) {
+        std::string input =
+            "(set-option :smt.relevancy " + std::to_string(relevancy) + ")\n" +
+            declarations + assertions +
+            "(push)\n"
+            "(assert (= x Z))\n"
+            "(check-sat)\n"
+            "(pop)\n"
+            "(assert (= x (S (S (S b)))))\n"
+            "(check-sat)\n";
+        check_datatype_commands(input.c_str(), "unsat\nsat\n");
+    }
+}
+
+static void test_non_recursive_recognizer_phases() {
+    cmd_context ctx;
+    std::stringstream input(
+        "(declare-datatype T ((nil) (leaf (value Int)) (cons (tail T))"
+        " (seq-node (children (Seq T))) (array-node (entries (Array Int T)))))\n"
+        "(declare-datatype E ((a) (b)))\n"
+        "(declare-const x T)\n"
+        "(declare-const e E)\n"
+        "(assert ((_ is nil) x))\n"
+        "(assert ((_ is leaf) x))\n"
+        "(assert ((_ is cons) x))\n"
+        "(assert ((_ is seq-node) x))\n"
+        "(assert ((_ is array-node) x))\n"
+        "(assert ((_ is a) e))\n");
+    ENSURE(parse_smt2_commands(ctx, input));
+    smt_params params;
+    smt::context smt_ctx(ctx.m(), params);
+    smt_ctx.push();
+    unsigned i = 0;
+    for (expr* a : ctx.assertions()) {
+        smt_ctx.internalize(a, false);
+        ENSURE(smt_ctx.try_true_first(smt_ctx.get_bool_var(a)) == (i < 2));
+        ++i;
+    }
+}
+
 void tst_parametric_datatype() {
+    test_failed_datatype_declarations();
+    test_scoped_sort_alias_datatype();
+    test_non_recursive_recognizer_phases();
+    test_inferred_match_constructor();
+    test_sequence_field_occurs_check();
+    for (char const* solver : {"seq", "nseq"}) {
+        test_sequence_field_occurs_check_terminates(solver);
+        test_nested_sequence_field_occurs_check(solver);
+        test_mixed_container_occurs_check(solver);
+    }
+    test_nested_container_covariance();
+    test_subterm_recursive_polarity();
+    test_subterm_merge();
     test_polymorphic_datatype_api();
     test_nested_datatype_declaration_printing();
     test_smt2_parametric_datatype_is_constructor();
+    test_subterm_declarations();
+    test_array_field_cardinality();
 }

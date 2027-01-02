@@ -2,6 +2,12 @@
 #   https://www.gnu.org/software/autoconf-archive/ax_check_awk_getline.html
 # ===========================================================================
 #
+# OBSOLETE MACRO
+#
+#   The actions are passed to AX_TRY_AWK_ANYOUT in the wrong positions, so
+#   ACTION-IF-SUCCESS runs when awk lacks getline and never when it has it,
+#   and ACTION-IF-FAILURE is ignored.
+#
 # SYNOPSIS
 #
 #   AX_CHECK_AWK_GETLINE([ACTION-IF-SUCCESS],[ACTION-IF-FAILURE])
@@ -17,6 +23,13 @@
 #   Alessandro Massignan for his suggestions and extensive nawk tests on
 #   FreeBSD.
 #
+# BUGS
+#
+#   An extra empty argument is passed to AX_TRY_AWK_ANYOUT, shifting its
+#   action arguments. A successful getline test does not execute
+#   ACTION-IF-SUCCESS, while a failed test executes it and ignores
+#   ACTION-IF-FAILURE. [Rating: broken]
+#
 # LICENSE
 #
 #   Copyright (c) 2009 Francesco Salvestrini <salvestrini@users.sourceforge.net>
@@ -26,9 +39,10 @@
 #   and this notice are preserved. This file is offered as-is, without any
 #   warranty.
 
-#serial 9
+#serial 11
 
 AC_DEFUN([AX_CHECK_AWK_GETLINE], [
+  m4_warn([obsolete], [$0 is obsolete: it runs ACTION-IF-SUCCESS when the test fails])
   AX_TRY_AWK_ANYOUT([getline],
     [1],[ getline; if ( $][0 != "1" ) exit (1) ],[],
     [$1],[$2])

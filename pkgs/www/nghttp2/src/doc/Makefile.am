@@ -34,6 +34,7 @@ APIDOCS= \
 	nghttp2_check_method.rst \
 	nghttp2_check_path.rst \
 	nghttp2_extpri_parse_priority.rst \
+	nghttp2_extpri_parse_priority2.rst \
 	nghttp2_hd_deflate_bound.rst \
 	nghttp2_hd_deflate_change_table_size.rst \
 	nghttp2_hd_deflate_del.rst \
@@ -79,6 +80,7 @@ APIDOCS= \
 	nghttp2_option_set_user_recv_extension_type.rst \
 	nghttp2_option_set_max_continuations.rst \
 	nghttp2_option_set_max_outbound_ack.rst \
+	nghttp2_option_set_max_outbound_queue_size.rst \
 	nghttp2_option_set_max_settings.rst \
 	nghttp2_option_set_stream_reset_rate_limit.rst \
 	nghttp2_option_set_glitch_rate_limit.rst \

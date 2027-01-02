@@ -359,24 +359,26 @@ std::expected<void, Error> LiveCheck::connected() {
 }
 
 std::expected<void, Error> LiveCheck::tls_handshake() {
-  conn_.last_read = std::chrono::steady_clock::now();
-
   ERR_clear_error();
 
   if (auto rv = conn_.tls_handshake(); !rv) {
     if (rv.error() == Error::TLS_HANDSHAKE_INPROGRESS) {
+      // Do not update conn_.last_read here.  The read timer started
+      // in connected() is the deadline of SSL/TLS handshake.
       return {};
     }
 
     return rv;
   }
 
+  conn_.last_read = std::chrono::steady_clock::now();
+
   if (log_enabled(INFO)) {
     Log{INFO} << "SSL/TLS handshake completed";
   }
 
   if (!get_config()->tls.insecure) {
-    if (auto rv = tls::check_cert(conn_.tls.ssl, addr_, raddr_); !rv) {
+    if (auto rv = tls::check_cert(conn_.tls.ssl, addr_); !rv) {
       return rv;
     }
   }
@@ -422,12 +424,12 @@ std::expected<void, Error> LiveCheck::tls_handshake() {
 std::expected<void, Error> LiveCheck::read_tls() {
   conn_.last_read = std::chrono::steady_clock::now();
 
-  std::array<uint8_t, 4_k> rawbuf;
+  std::array<uint8_t, 16_k> rawbuf;
   auto buf = std::span{rawbuf};
 
   ERR_clear_error();
 
-  for (;;) {
+  for (auto i = 0UZ; i < MAX_READ_PER_EVENT; ++i) {
     auto maybe_data = conn_.read_tls(buf);
     if (!maybe_data) {
       return std::unexpected{maybe_data.error()};
@@ -442,6 +444,12 @@ std::expected<void, Error> LiveCheck::read_tls() {
       return rv;
     }
   }
+
+  // The socket might not become readable again if the rest of the
+  // data has already been read into SSL object.
+  conn_.handle_tls_pending_read();
+
+  return {};
 }
 
 std::expected<void, Error> LiveCheck::write_tls() {
@@ -489,10 +497,10 @@ std::expected<void, Error> LiveCheck::write_tls() {
 std::expected<void, Error> LiveCheck::read_clear() {
   conn_.last_read = std::chrono::steady_clock::now();
 
-  std::array<uint8_t, 4_k> rawbuf;
+  std::array<uint8_t, 16_k> rawbuf;
   auto buf = std::span{rawbuf};
 
-  for (;;) {
+  for (auto i = 0UZ; i < MAX_READ_PER_EVENT; ++i) {
     auto maybe_data = conn_.read_clear(buf);
     if (!maybe_data) {
       return std::unexpected{maybe_data.error()};
@@ -507,6 +515,8 @@ std::expected<void, Error> LiveCheck::read_clear() {
       return rv;
     }
   }
+
+  return {};
 }
 
 std::expected<void, Error> LiveCheck::write_clear() {
@@ -649,7 +659,9 @@ void LiveCheck::on_success() {
     return;
   }
 
-  Log{NOTICE} << util::to_numeric_addr(&addr_->addr) << " is considered online";
+  // addr_->addr is not resolved if addr_->dns is true.  raddr_ is the
+  // address that we have just connected to.
+  Log{NOTICE} << util::to_numeric_addr(raddr_) << " is considered online";
 
   addr_->connect_blocker->online();
 

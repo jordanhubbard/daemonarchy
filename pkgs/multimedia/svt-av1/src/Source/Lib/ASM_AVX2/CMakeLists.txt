@@ -44,6 +44,7 @@ set(all_files
     blend_a64_mask_avx2.c
     cdef_avx2.c
     cdef_block_avx2.c
+    cdef_filter_block_avx2.c
     cfl_avx2.c
     comb_avg_sad_intrin_avx2.c
     compute_sad_avx2.h
@@ -52,6 +53,7 @@ set(all_files
     convolve_avx2.c
     convolve_avx2.h
     corner_match_avx2.c
+    dlf_quad_intrin_avx2.c
     encodetxb_avx2.c
     fft_avx2.c
     highbd_convolve_2d_avx2.c
@@ -70,6 +72,7 @@ set(all_files
     itx_lbd.h
     jnt_convolve_2d_avx2.c
     jnt_convolve_avx2.c
+    lowbd_fwd_txfm2d_avx2.c
     mc.h
     memory_avx2.h
     noise_model_avx2.c

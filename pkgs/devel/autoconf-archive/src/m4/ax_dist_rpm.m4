@@ -52,6 +52,13 @@
 #   Make sure ax_upload.am is added to aminclude_static.am and you have
 #   'include aminclude_static.am' in Makefile.am
 #
+# BUGS
+#
+#   The generated RPM recipes use test STRING == STRING in their
+#   macro-expansion loops. POSIX shells such as dash reject this operator,
+#   preventing reliable resolution of RPM output directories. [Rating:
+#   major]
+#
 # LICENSE
 #
 #   Copyright (c) 2009 Tom Howard <tomhoward@users.sf.net>
@@ -61,10 +68,13 @@
 #   and this notice are preserved. This file is offered as-is, without any
 #   warranty.
 
-#serial 23
+#serial 25
 
 AC_DEFUN([AX_DIST_RPM],
 [
+  m4_warn([portability],
+    [$0: RPM recipes cannot reliably resolve output directories under POSIX
+     shells such as dash.])
 AC_REQUIRE([AX_INSTALL_FILES])
 AC_MSG_NOTICE([adding rpm support])
 AM_CONDITIONAL([ax_dist_rpm_enable_upload],[test "x$USING_AX_UPLOAD" != "x"])

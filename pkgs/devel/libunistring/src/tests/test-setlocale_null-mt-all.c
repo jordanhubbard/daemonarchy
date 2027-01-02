@@ -1,4 +1,4 @@
-/* Multithread-safety test for setlocale_null_r (LC_ALL, ...).
+/* Thread safety test for setlocale_null_r (LC_ALL, ...).
    Copyright (C) 2019-2026 Free Software Foundation, Inc.
 
    This program is free software: you can redistribute it and/or modify
@@ -73,7 +73,7 @@ thread1_func (void *arg)
 
       if (setlocale_null_r (LC_ALL, buf, sizeof (buf)))
         abort ();
-      if (strcmp (expected, buf) != 0)
+      if (!streq (expected, buf))
         {
           fprintf (stderr, "thread1 disturbed by thread2!\n"); fflush (stderr);
           abort ();

@@ -104,11 +104,11 @@ int main(int argc, char** argv)
     qDBusRegisterMetaType<DBUSManagerStruct>();
 
     QFile configFile(INSTALL_PREFIX "/etc/bsdisks.conf");
-    configFile.open(QIODevice::ReadOnly);
-    auto stream = QTextStream(&configFile);
 
-    if(configFile.isOpen())
+    if(configFile.open(QIODevice::ReadOnly))
     {
+        QTextStream stream(&configFile);
+
         while(!stream.atEnd())
         {
             const auto line = stream.readLine().trimmed();
@@ -116,13 +116,14 @@ int main(int argc, char** argv)
             if(line.startsWith('#'))
                 continue;
 
-            QStringList parsed = line.split('=');
+            // Split on the first '=' only, flags like "-o foo=bar" contain more
+            const auto eq = line.indexOf('=');
 
-            if(parsed.size() < 2)
+            if(eq < 0)
                 continue;
 
-            auto key = parsed[0].trimmed();
-            auto value = parsed[1].trimmed();
+            auto key = line.left(eq).trimmed();
+            auto value = line.mid(eq + 1).trimmed();
 
             if(key == QStringLiteral("mount_msdosfs_flags"))
                 BsdisksConfig::get().MountMsdosfsFlags = value;

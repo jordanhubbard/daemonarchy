@@ -81,7 +81,7 @@ struct _PangoMatrix
 #include <pango/pango-types.h>
 
 PANGO_AVAILABLE_IN_1_6
-GType pango_matrix_get_type (void) G_GNUC_CONST;
+GType pango_matrix_get_type (void);
 
 PANGO_AVAILABLE_IN_1_6
 PangoMatrix *pango_matrix_copy   (const PangoMatrix *matrix);
@@ -124,6 +124,7 @@ void pango_matrix_get_font_scale_factors (const PangoMatrix *matrix,
 PANGO_AVAILABLE_IN_1_50
 double pango_matrix_get_slant_ratio (const PangoMatrix *matrix) G_GNUC_PURE;
 
+G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoMatrix, pango_matrix_free)
 
 G_END_DECLS
 

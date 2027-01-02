@@ -212,8 +212,8 @@ std::expected<void, Error> ConnectionHandler::create_single_worker() {
   return {};
 }
 
-std::expected<void, Error> ConnectionHandler::create_worker_thread(size_t num) {
 #ifndef NOTHREADS
+std::expected<void, Error> ConnectionHandler::create_worker_thread(size_t num) {
   assert(workers_.size() == 0);
 
   cert_tree_ = tls::create_cert_lookup_tree();
@@ -307,17 +307,22 @@ std::expected<void, Error> ConnectionHandler::create_worker_thread(size_t num) {
     Log{NOTICE, this} << "Created worker thread #" << workers_.size() - 1;
   }
 
-  for (auto &worker : workers_) {
-    worker->run_async();
-  }
+  auto start = worker_start_.get_future().share();
 
-#endif // !defined(NOTHREADS)
+  for (auto &worker : workers_) {
+    worker->run_async(start);
+  }
 
   return {};
 }
 
+void ConnectionHandler::start_worker_thread() { worker_start_.set_value(true); }
+
+void ConnectionHandler::cancel_worker_thread() {
+  worker_start_.set_value(false);
+}
+
 void ConnectionHandler::join_worker() {
-#ifndef NOTHREADS
   int n = 0;
 
   if (log_enabled(INFO)) {
@@ -332,11 +337,34 @@ void ConnectionHandler::join_worker() {
     }
     ++n;
   }
-#endif // !defined(NOTHREADS)
 }
+
+void ConnectionHandler::immediate_shutdown_worker() {
+  if (single_worker_) {
+    return;
+  }
+
+  if (log_enabled(INFO)) {
+    Log{INFO, this} << "Sending immediate shutdown signal to worker";
+  }
+
+  for (auto &worker : workers_) {
+    worker->send(WorkerEvent{
+      .type = WorkerEventType::IMMEDIATE_SHUTDOWN,
+    });
+  }
+
+  join_worker();
+}
+#endif // !defined(NOTHREADS)
 
 void ConnectionHandler::graceful_shutdown_worker() {
   if (single_worker_) {
+    // Worker threads do this when they receive GRACEFUL_SHUTDOWN
+    // event.  Single worker does not get the event, so stop accepting
+    // new connections here.
+    single_worker_->drain_and_delete_listener();
+
     return;
   }
 
@@ -583,11 +611,13 @@ std::expected<void, Error> ConnectionHandler::forward_quic_packet(
 
   auto worker = *maybe_worker;
 
-  worker->send(WorkerEvent{
-    .type = WorkerEventType::QUIC_PKT_FORWARD,
-    .quic_pkt = std::make_unique<QUICPacket>(faddr->index, remote_addr,
-                                             local_addr, pi, data),
-  });
+  if (!worker->send(WorkerEvent{
+        .type = WorkerEventType::QUIC_PKT_FORWARD,
+        .quic_pkt = std::make_unique<QUICPacket>(faddr->index, remote_addr,
+                                                 local_addr, pi, data),
+      })) {
+    return std::unexpected{Error::ENTITY_NOT_FOUND};
+  }
 
   return {};
 }
@@ -631,7 +661,7 @@ std::expected<QUICLingeringWorkerProcess *, Error>
 ConnectionHandler::match_quic_lingering_worker_process_worker_id(
   const WorkerID &wid) {
   for (auto &lwps : quic_lingering_worker_processes_) {
-    if (find_worker_index(lwps.worker_ids, wid) != -1) {
+    if (find_worker_index(lwps.worker_ids, wid)) {
       return &lwps;
     }
   }

@@ -93,6 +93,7 @@ int _librist_srp_mbedtls_wrap_random(void *unused, unsigned char * buf, size_t s
 #define BIGNUM_ADD_BIG(prod, a, b) ret = mbedtls_mpi_add_mpi(prod, a, b)
 #define BIGNUM_SUB_BIG(prod, a, b) ret = mbedtls_mpi_sub_mpi(prod, a, b)
 #define BIGNUM_EQUALS(num, comp) (mbedtls_mpi_cmp_int(num, comp) == 0)
+#define BIGNUM_CMP(a, b) mbedtls_mpi_cmp_mpi(a, b)
 #define BIGNUM_WRITE_BYTES(num, bytes, bytes_size) if (mbedtls_mpi_write_binary(num, bytes, bytes_size) != 0) {return -1; }
 /* Variant that jumps to a cleanup label instead of returning, for use inside
  * functions that own heap that needs freeing on failure. */
@@ -139,6 +140,7 @@ void librist_crypto_srp_mbedtls_hash_init(HASH_CONTEXT *ctx, bool correct_init) 
 #define BIGNUM_ADD_BIG(prod, a, b) mpz_add(prod, a, b)
 #define BIGNUM_SUB_BIG(prod, a, b) mpz_sub(prod, a, b)
 #define BIGNUM_EQUALS(num, comp) (mpz_cmp_ui(num, comp) == 0)
+#define BIGNUM_CMP(a, b) mpz_cmp(a, b)
 #define BIGNUM_WRITE_BYTES(num, bytes, bytes_size) mpz_export(bytes, NULL, 1, 1, 0, 0, num)
 /* Nettle's mpz_export into a caller-provided buffer cannot fail; mirror the
  * mbedTLS-side macro so the source compiles unchanged. The lbl argument is a
@@ -556,6 +558,9 @@ int librist_crypto_srp_authenticator_handle_A(struct librist_crypto_srp_authenti
 	BIGNUM_FROM_ARRAY(&ctx->A, A_buf, A_buf_len);
 	if (ret != 0)
 		return -1;
+	/* TR-06-2 D.2: abort unless 0 < A < N (zero is caught below). */
+	if (BIGNUM_CMP(&ctx->A, &ctx->N) >= 0)
+		return -1;
 
 	BIGNUM tmp;
 	BIGNUM_INIT(&tmp);
@@ -778,6 +783,9 @@ int librist_crypto_srp_client_handle_B(struct librist_crypto_srp_client_ctx *ctx
 		return -1;
 	BIGNUM_FROM_ARRAY(&ctx->B, B_bytes, B_len);
 	if (ret != 0)
+		return -1;
+	/* TR-06-2 D.2: abort unless 0 < B < N (zero is caught below). */
+	if (BIGNUM_CMP(&ctx->B, &ctx->N) >= 0)
 		return -1;
 
 	BIGNUM u;

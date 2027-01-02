@@ -106,20 +106,15 @@ std::expected<std::unique_ptr<ClientHandler>, Error>
 accept_connection(Worker *worker, int fd, const sockaddr *addr,
                   socklen_t addrlen, const UpstreamAddr *faddr);
 
-// Check peer's certificate against given |address| and |host|.
-std::expected<void, Error> check_cert(SSL *ssl, const Address *addr,
-                                      std::string_view host);
+// Check peer's certificate against given |host|.
+std::expected<void, Error> check_cert(SSL *ssl, std::string_view host);
 // Check peer's certificate against given host name described in
-// |addr| and numeric address in |raddr|.  Note that |raddr| might not
-// point to &addr->addr.
-std::expected<void, Error> check_cert(SSL *ssl, const DownstreamAddr *addr,
-                                      const Address *raddr);
+// |addr|.
+std::expected<void, Error> check_cert(SSL *ssl, const DownstreamAddr *addr);
 
-// Verify |cert| using numeric IP address.  |hostname| and |addr|
-// should contain the same numeric IP address.
+// Verify |cert| using numeric IP address |hostname|.
 std::expected<void, Error> verify_numeric_hostname(X509 *cert,
-                                                   std::string_view hostname,
-                                                   const Address *addr);
+                                                   std::string_view hostname);
 
 // Verify |cert| using DNS name hostname.
 std::expected<void, Error> verify_dns_hostname(X509 *cert,
@@ -145,20 +140,19 @@ struct WildcardPattern {
 
 class CertLookupTree {
 public:
-  CertLookupTree();
+  CertLookupTree() = default;
 
   // Adds hostname pattern |hostname| to the lookup tree, associating
   // value |index|.  When the queried host matches this pattern,
-  // |index| is returned.  We support wildcard pattern.  The left most
-  // '*' is considered as wildcard character, and it must match at
-  // least one character.  If the same pattern has been already added,
-  // this function does not alter the tree, and returns the existing
-  // matching index.
+  // |index| is returned.  We support wildcard pattern.  If the left
+  // most complete label is '*', it is considered as wildcard
+  // character, and it must match at least one character.  The
+  // wildcard rule is subject to RFC 9525.  If the same pattern has
+  // been already added, this function does not alter the tree, and
+  // returns the existing matching index.
   //
   // The caller should lower-case |hostname| since this function does
   // do that, and lookup function performs case-sensitive match.
-  //
-  // TODO Treat wildcard pattern described as RFC 6125.
   //
   // This function returns the index.  It may fail with error (e.g.,
   // hostname is too long).  If the returned index equals to |index|,
@@ -168,9 +162,7 @@ public:
                                         size_t index);
 
   // Looks up index using the given |hostname|.  The exact match takes
-  // precedence over wildcard match.  For wildcard match, longest
-  // match (sum of matched suffix and prefix length in bytes) is
-  // preferred, breaking a tie with longer suffix.
+  // precedence over wildcard match.
   //
   // The caller should lower-case |hostname| since this function
   // performs case-sensitive match.
@@ -180,13 +172,21 @@ public:
   void dump() const;
 
 private:
-  // Exact match
-  Router router_;
-  // Wildcard reversed suffix match.  The returned index is into
-  // wildcard_patterns_.
-  Router rev_wildcard_router_;
-  // Stores wildcard suffix patterns.
-  std::vector<WildcardPattern> wildcard_patterns_;
+  struct Hash {
+    using is_transparent = void;
+
+    size_t operator()(std::string_view s) const noexcept {
+      return std::hash<std::string_view>{}(s);
+    }
+
+    size_t operator()(const std::string &s) const noexcept {
+      return std::hash<std::string_view>{}(s);
+    }
+  };
+  // patterns_ contains the server identities in TLS certificate.  If
+  // it starts with '.', it is a wildcard.  We do not add any identity
+  // that starts with '.' and is not wildcard.
+  std::unordered_map<std::string, size_t, Hash, std::equal_to<>> patterns_;
 };
 
 // Adds hostnames in certificate in |ssl_ctx| to lookup tree |lt|.
@@ -268,9 +268,10 @@ std::expected<SSL *, Error> create_ssl(SSL_CTX *ssl_ctx);
 bool upstream_tls_enabled(const ConnectionConfig &connconf);
 
 // Performs TLS hostname match.  |pattern| can contain wildcard
-// character '*', which matches prefix of target hostname.  There are
+// character '*' as its left most complete label, which matches the
+// single left most non-empty label of the target hostname.  There are
 // several restrictions to make wildcard work.  The matching algorithm
-// is based on RFC 6125.
+// is based on RFC 9525.
 bool tls_hostname_match(std::string_view pattern, std::string_view hostname);
 
 // Caches |session|.  |session| is serialized into ASN1
@@ -327,6 +328,9 @@ read_pem(BlockAllocator &balloc, std::string_view path, std::string_view type);
 
 // Return true if ECH was accepted in |ssl|.
 bool is_ech_accepted(SSL *ssl);
+
+// Verify the resumed client certificate.
+std::expected<void, Error> verify_resumed_client_cert(SSL *ssl);
 
 } // namespace tls
 

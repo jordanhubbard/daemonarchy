@@ -37,6 +37,14 @@ empty string.
 If you need to use this macro for an older Python version, please
 contact the authors. We're always open for feedback.
 
+@majorheading Bugs
+
+Private shell variables such as ac_save_CPPFLAGS, ac_save_LDFLAGS, and
+ac_save_LIBS lack an ax_ prefix. They share configure's shell namespace
+with callers and other macros, so they may collide with variables of the
+same name. These variables should use macro-specific ax_ names. [Rating:
+minor]
+
 @majorheading Source Code
 
 Download the

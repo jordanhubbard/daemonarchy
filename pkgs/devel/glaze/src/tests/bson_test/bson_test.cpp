@@ -158,6 +158,13 @@ namespace bson_test
       bool operator==(const time_s&) const = default;
    };
 
+   // Same key as time_s, but carrying the raw millisecond count so a test can put any int64
+   // datetime on the wire.
+   struct raw_time_s
+   {
+      glz::bson::datetime t{};
+   };
+
    struct duration_s
    {
       std::chrono::milliseconds ms{}; // int64 element
@@ -381,6 +388,29 @@ struct glz::meta<bson_test::meta_nested_s>
 {
    using T = bson_test::meta_nested_s;
    static constexpr auto value = glz::object("child", &T::child, "v", &T::value);
+};
+
+namespace bson_test
+{
+   struct custom_nullable_getter
+   {
+      std::optional<int32_t> opt{};
+      int32_t plain{7};
+      const std::optional<int32_t>& get_opt() const { return opt; }
+      void set_opt(std::optional<int32_t> in) { opt = in; }
+   };
+
+   struct custom_plain_only
+   {
+      int32_t plain{};
+   };
+}
+
+template <>
+struct glz::meta<bson_test::custom_nullable_getter>
+{
+   using T = bson_test::custom_nullable_getter;
+   static constexpr auto value = glz::object("opt", glz::custom<&T::set_opt, &T::get_opt>, "plain", &T::plain);
 };
 
 using namespace bson_test;
@@ -649,6 +679,26 @@ namespace
          using namespace std::chrono;
          time_s v{system_clock::time_point{milliseconds{1700000000000LL}}};
          expect_roundtrip_equal(v);
+      };
+
+      "chrono-datetime-out-of-range-rejected"_test = [] {
+         using namespace std::chrono;
+         // The datetime is a full int64 of milliseconds, and system_clock counts in something
+         // finer, so the extremes cannot be held. They used to wrap (INT64_MAX decoded as one
+         // millisecond before the epoch) and now fail.
+         for (const int64_t ms : {(std::numeric_limits<int64_t>::max)(), (std::numeric_limits<int64_t>::min)()}) {
+            std::string buffer;
+            expect(!glz::write_bson(raw_time_s{glz::bson::datetime{ms}}, buffer));
+            time_s out{};
+            expect(glz::read_bson(out, buffer) == glz::error_code::parse_error);
+         }
+
+         // Pre-epoch datetimes keep decoding as before.
+         std::string buffer;
+         expect(!glz::write_bson(raw_time_s{glz::bson::datetime{-1500}}, buffer));
+         time_s out{};
+         expect(!glz::read_bson(out, buffer));
+         expect(out.t == system_clock::time_point{milliseconds{-1500}});
       };
 
       "roundtrip-duration"_test = [] {
@@ -963,11 +1013,11 @@ namespace
       "uint64-write-above-int64-max-rejected"_test = [] {
          // BSON's int64 wire type is signed; uint64_t values above INT64_MAX
          // cannot be represented and must fail the write path with
-         // invalid_length (see write.hpp uint64_t range check).
+         // parse_number_failure, matching the read path (see write.hpp uint64_t range check).
          u64_s src{static_cast<uint64_t>((std::numeric_limits<int64_t>::max)()) + 1};
          auto w = glz::write_bson(src);
          expect(not w.has_value());
-         expect(w.error().ec == glz::error_code::invalid_length);
+         expect(w.error().ec == glz::error_code::parse_number_failure);
       };
 
       "uint64-write-at-int64-max-ok"_test = [] {
@@ -1084,7 +1134,28 @@ namespace
       };
    };
 
+   template <class T>
+   concept bson_generic_writable =
+      requires(T& value, std::string& buffer) { glz::write<glz::opts{.format = glz::BSON}>(value, buffer); };
+
+   template <class T>
+   concept bson_generic_readable =
+      requires(T& value, std::string& buffer) { glz::read<glz::opts{.format = glz::BSON}>(value, buffer); };
+
    suite bson_write_api_tests = [] {
+      "generic-api-rejects-top-level-primitives"_test = [] {
+         // BSON's top level is always a document, so a bare primitive has no valid encoding.
+         static_assert(not bson_generic_writable<int>);
+         static_assert(not bson_generic_writable<std::string>);
+         static_assert(not bson_generic_readable<int>);
+         static_assert(not bson_generic_readable<std::string>);
+         static_assert(bson_generic_writable<hello_t>);
+         static_assert(bson_generic_writable<std::map<std::string, int>>);
+         static_assert(bson_generic_writable<std::vector<int>>);
+         static_assert(bson_generic_readable<hello_t>);
+         static_assert(bson_generic_readable<std::vector<int>>);
+      };
+
       "fixed-buffer-write"_test = [] {
          // Bounded buffers require at least 512 bytes to account for the write
          // padding reservation (see glaze/core/buffer_traits.hpp).
@@ -1205,6 +1276,47 @@ namespace
          expect(out.size() == 2);
          expect(out.at("a") == 1);
          expect(!out.at("b").has_value());
+      };
+   };
+
+   // A glz::custom getter yields its value only at runtime, so the element type byte, and whether a
+   // null result is skipped, have to be decided from what the getter returns.
+   suite bson_custom_getter_tests = [] {
+      "custom-null-getter-skipped-by-default"_test = [] {
+         custom_nullable_getter in{};
+         std::vector<std::byte> buf{};
+         expect(not glz::write_bson(in, buf));
+
+         custom_plain_only out{};
+         auto rec = glz::read_bson(out, buf); // errors on the unknown key "opt" if it was written
+         expect(not rec);
+         expect(out.plain == 7);
+      };
+
+      "custom-null-getter-written-as-null-when-kept"_test = [] {
+         constexpr auto preserve = glz::opts{.skip_null_members = false};
+         custom_nullable_getter in{};
+         std::vector<std::byte> buf{};
+         expect(not glz::write_bson<preserve>(in, buf));
+
+         custom_nullable_getter out{};
+         out.opt = 99;
+         auto rec = glz::read_bson<preserve>(out, buf);
+         expect(not rec);
+         expect(not out.opt.has_value());
+         expect(out.plain == 7);
+      };
+
+      "custom-engaged-getter-round-trips"_test = [] {
+         custom_nullable_getter in{};
+         in.opt = 5;
+         std::vector<std::byte> buf{};
+         expect(not glz::write_bson(in, buf));
+
+         custom_nullable_getter out{};
+         auto rec = glz::read_bson(out, buf);
+         expect(not rec);
+         expect(out.opt == 5);
       };
    };
 
@@ -1638,6 +1750,25 @@ namespace
          expect(json.error().ec == glz::error_code::syntax_error);
       };
 
+      "convert-rejects-unterminated-strings"_test = [] {
+         // {"e": <len 3> 'a' 'b' 'X'}: the last byte the length covers must be the null
+         // terminator. read_bson rejects it, so the converter must not emit "ab" instead.
+         for (const uint8_t tag : {uint8_t(0x02), uint8_t(0x0D), uint8_t(0x0E)}) {
+            const uint8_t bad[] = {0x0F, 0x00, 0x00, 0x00, tag, 'e', 0x00, 0x03, 0x00, 0x00, 0x00, 'a', 'b', 'X', 0x00};
+            std::string_view buf(reinterpret_cast<const char*>(bad), sizeof(bad));
+            auto json = glz::bson_to_json(buf);
+            expect(not json.has_value()) << json.value_or("");
+            if (not json) {
+               expect(json.error().ec == glz::error_code::syntax_error);
+            }
+         }
+
+         const uint8_t bad[] = {0x0F, 0x00, 0x00, 0x00, 0x02, 'e', 0x00, 0x03, 0x00, 0x00, 0x00, 'a', 'b', 'X', 0x00};
+         std::map<std::string, std::string> m{};
+         expect(glz::read_bson(m, std::string_view(reinterpret_cast<const char*>(bad), sizeof(bad))).ec ==
+                glz::error_code::syntax_error);
+      };
+
       "convert-enforces-depth-limit"_test = [] {
          // Same deeply-nested build as in bson_depth_limit_tests — converter
          // walks the same document tree so the guard must trip here too.
@@ -1911,6 +2042,178 @@ suite bson_char_array_tests = [] {
       expect(not glz::write_bson(src, buffer));
       bson_short_code dst{};
       expect(bool(glz::read_bson(dst, buffer)));
+   };
+};
+
+suite bson_cstring_embedded_null_tests = [] {
+   // A BSON e_name (map key) and the regex pattern/options fields are cstrings: a 0x00 ends the field
+   // on the wire, so a reader truncates the value there and reparses the trailing bytes as further
+   // elements. Without the write-side guard a single crafted map key read back as a document with an
+   // extra forged field while the write returned success.
+   "map key with an embedded null that injects a second field is rejected"_test = [] {
+      // Key "a" 0x00 <int32 1> 0x10 'z' : on the wire it reads back as {"a": 1, "z": 1}.
+      std::map<std::string, int32_t> m;
+      m[std::string("a\x00\x01\x00\x00\x00\x10z", 8)] = 1;
+      std::string buffer{};
+      auto ec = glz::write_bson(m, buffer);
+      expect(bool(ec));
+      expect(ec.ec == glz::error_code::invalid_control_character);
+   };
+
+   "map key with a trailing null is rejected"_test = [] {
+      std::map<std::string, int32_t> m;
+      m[std::string("k\x00", 2)] = 1;
+      std::string buffer{};
+      auto ec = glz::write_bson(m, buffer);
+      expect(bool(ec));
+      expect(ec.ec == glz::error_code::invalid_control_character);
+   };
+
+   "regex pattern with an embedded null is rejected"_test = [] {
+      regex_only_s v{};
+      v.r.pattern = std::string(
+         "ab\x00"
+         "cd",
+         5);
+      v.r.options = "i";
+      std::string buffer{};
+      auto ec = glz::write_bson(v, buffer);
+      expect(bool(ec));
+      expect(ec.ec == glz::error_code::invalid_control_character);
+   };
+
+   "regex options with an embedded null is rejected"_test = [] {
+      regex_only_s v{};
+      v.r.pattern = "ab";
+      v.r.options = std::string("i\x00", 2);
+      std::string buffer{};
+      auto ec = glz::write_bson(v, buffer);
+      expect(bool(ec));
+      expect(ec.ec == glz::error_code::invalid_control_character);
+   };
+
+   "null-free map keys still round trip unchanged"_test = [] {
+      std::map<std::string, int32_t> m{{"alpha", 1}, {"beta.b", 2}, {"has space", 3}};
+      auto w = glz::write_bson(m);
+      expect(w.has_value());
+      std::map<std::string, int32_t> r{};
+      auto ec = glz::read_bson(r, std::string_view{w.value()});
+      expect(not ec);
+      expect(r == m);
+   };
+};
+
+// Regression coverage for https://github.com/stephenberry/glaze/issues/3044
+// A user specialization of to<BSON, std::variant<...>> (or of a nullable type) must take precedence
+// over the writer's generic variant/nullable dispatch, as it already does on the read side.
+struct bson_shape_circle
+{};
+
+struct bson_shape_square
+{};
+
+// Both alternatives are documents, which the default variant support rejects as ambiguous, so this
+// variant is written as the int32 index of its active alternative.
+using bson_shape = std::variant<bson_shape_circle, bson_shape_square>;
+
+struct bson_level
+{
+   int32_t value{};
+};
+
+// An empty optional is written as int32 -1 rather than null.
+using bson_maybe_level = std::optional<bson_level>;
+
+template <>
+struct glz::to<glz::BSON, bson_shape>
+{
+   static constexpr uint8_t type_code = glz::bson::type::int32;
+
+   template <auto Opts>
+   static void op(const bson_shape& value, is_context auto&& ctx, auto&& b, auto& ix) noexcept
+   {
+      to<BSON, int32_t>::op<Opts>(static_cast<int32_t>(value.index()), ctx, b, ix);
+   }
+};
+
+template <>
+struct glz::from<glz::BSON, bson_shape>
+{
+   template <auto Opts, class It, class End>
+   static void op(bson_shape& value, uint8_t tag, is_context auto& ctx, It& it, const End& end) noexcept
+   {
+      int32_t index{};
+      from<BSON, int32_t>::op<Opts>(index, tag, ctx, it, end);
+      if (bool(ctx.error)) [[unlikely]] {
+         return;
+      }
+      if (index == 0) {
+         value = bson_shape_circle{};
+      }
+      else if (index == 1) {
+         value = bson_shape_square{};
+      }
+      else {
+         ctx.error = error_code::no_matching_variant_type;
+      }
+   }
+};
+
+template <>
+struct glz::to<glz::BSON, bson_maybe_level>
+{
+   static constexpr uint8_t type_code = glz::bson::type::int32;
+
+   template <auto Opts>
+   static void op(const bson_maybe_level& value, is_context auto&& ctx, auto&& b, auto& ix) noexcept
+   {
+      to<BSON, int32_t>::op<Opts>(value ? value->value : int32_t{-1}, ctx, b, ix);
+   }
+};
+
+template <>
+struct glz::from<glz::BSON, bson_maybe_level>
+{
+   template <auto Opts, class It, class End>
+   static void op(bson_maybe_level& value, uint8_t tag, is_context auto& ctx, It& it, const End& end) noexcept
+   {
+      int32_t level{};
+      from<BSON, int32_t>::op<Opts>(level, tag, ctx, it, end);
+      if (bool(ctx.error)) [[unlikely]] {
+         return;
+      }
+      if (level < 0) {
+         value.reset();
+      }
+      else {
+         value = bson_level{level};
+      }
+   }
+};
+
+struct bson_specialized_members
+{
+   bson_shape shape{};
+   bson_maybe_level level{};
+};
+
+suite bson_user_specialization_tests = [] {
+   "bson user to<BSON, variant> and to<BSON, optional> specializations are used for members"_test = [] {
+      bson_specialized_members src{};
+      src.shape = bson_shape_square{};
+      src.level = bson_level{3};
+      std::string buffer{};
+      expect(not glz::write_bson(src, buffer));
+      // {shape: int32 1, level: int32 3}
+      expect(bson_test::bytes_equal(buffer, {0x1B, 0x00, 0x00, 0x00, //
+                                             0x10, 's',  'h',  'a',  'p', 'e', 0x00, 0x01, 0x00, 0x00, 0x00, //
+                                             0x10, 'l',  'e',  'v',  'e', 'l', 0x00, 0x03, 0x00, 0x00, 0x00, //
+                                             0x00}));
+
+      bson_specialized_members dst{};
+      expect(not glz::read_bson(dst, buffer));
+      expect(dst.shape.index() == 1);
+      expect(dst.level.has_value() && dst.level->value == 3);
    };
 };
 

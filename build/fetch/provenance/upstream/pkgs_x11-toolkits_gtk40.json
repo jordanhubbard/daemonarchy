@@ -5,7 +5,9 @@
  "origin": "x11-toolkits/gtk40",
  "package": "//pkgs/x11-toolkits/gtk40",
  "tarball_sha256": "a21f825bd44afc4dd99ba4eea8ff57c8f2e51085cb402a68ed4cbb35299826a4",
- "imported_patches": [],
- "result_digest": "1602521671b4124888a2ce4068c53a257566330cd40234de89b1fb1e2650a4fc",
+ "imported_patches": [
+  "patches/patch-gtk_gtkcssprovider.c"
+ ],
+ "result_digest": "d495aac7153c54edaa42022900f0c3a9fa0c8b44647354bb3f8bdce345344518",
  "dropped_build_files": []
 }

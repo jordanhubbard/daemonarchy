@@ -1,6 +1,11 @@
 @node ax_warning_default_pkgconfig
 @unnumberedsec ax_warning_default_pkgconfig
 
+@majorheading Obsolete Macro
+
+AX_ENABLE_DEFAULT_PKGCONFIGDIR sets pkgconfigdir to the wrong directory,
+even when one is given explicitly.
+
 @majorheading Synopsis
 
 @smallexample
@@ -35,6 +40,25 @@ provided. Only if that option is set then $2 default is not set to the
 canonic default in the a $prefix subpath but instead $2 default is set
 to the primary path where `pkg-config` looks for .pc files. The user may
 also override the default on the command line.
+
+@majorheading Bugs
+
+(1) The pkg-config installation prefix is derived from the unset
+directory variable instead of PKG_CONFIG. The macro also omits
+pkg-config's compiled-in search path, so it can warn about valid
+installation directories or suggest the wrong directory. [Rating: major]
+
+(2) The enable macro registers enable-default-pkgconfigdir with
+AC_ARG_ENABLE, generating --enable-enable-default-pkgconfigdir. The
+documented --enable-default-pkgconfigdir still takes effect through
+configure's generic option handling, but configure warns about an
+unrecognized option. [Rating: minor]
+
+(3) AX_ENABLE_DEFAULT_PKGCONFIGDIR assigns pkgconfigdir from
+ax_warning_default_pkgconfig_dir, a variable that
+AX_WARNING_DEFAULT_PKGCONFIGDIR uses while searching, instead of the
+chosen directory. In tests, pkgconfigdir was / both by default and with
+--enable-default-pkgconfigdir=/foo/bar. [Rating: broken]
 
 @majorheading Source Code
 

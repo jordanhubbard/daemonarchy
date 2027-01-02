@@ -1,6 +1,6 @@
 project('harfbuzz', ['c', 'cpp'],
   meson_version: '>= 0.60.0',
-  version: '14.6.0',
+  version: '15.2.0',
   default_options: [
     'cpp_eh=none',          # Just to support msvc, we are passing -fno-exceptions also anyway
     # 'cpp_rtti=false',     # Do NOT enable, wraps inherit it and ICU needs RTTI
@@ -42,8 +42,8 @@ if get_option('cpp_std') == 'c++11'
   if cpp.get_id() == 'clang' and cpp_is_microsoft_compiler
     add_project_arguments('-std=c++14', language: 'cpp')
   elif cpp.get_id() == 'clang-cl'
-    # Clang-cl produces a warning when using -std=c++14, but not when using /std:c++14
-    add_project_arguments('/std:c++14', language : 'cpp')
+    # clang-cl ignores /std:c++14, so forward the option to the Clang driver
+    add_project_arguments('/clang:-std=c++14', language : 'cpp')
   endif
 endif
 
@@ -66,12 +66,16 @@ add_project_link_arguments(cpp.get_supported_link_arguments([
   '-Bsymbolic-functions'
 ]), language: 'c')
 
+visibility_inlines_hidden_argument = ['-fvisibility-inlines-hidden']
+# XCOFF rejects hidden visibility on references to imported inline symbols.
+if host_machine.system() in ['os400', 'aix']
+  visibility_inlines_hidden_argument = []
+endif
 add_project_arguments(cpp.get_supported_arguments([
   '-fno-exceptions',
   '-fno-rtti',
   '-fno-threadsafe-statics',
-  '-fvisibility-inlines-hidden',
-]), language: 'cpp')
+] + visibility_inlines_hidden_argument), language: 'cpp')
 
 if host_machine.cpu_family() == 'arm' and cpp.alignment('struct { char c; }') != 1
   if cpp.has_argument('-mstructure-size-boundary=8')
@@ -246,7 +250,7 @@ if wasm_dep.found()
 endif
 
 if graphite2_dep.found() or graphite_dep.found()
-  conf.set('HAVE_GRAPHITE2', 1)
+  conf.set('HAVE_GRAPHITE', 1)
 endif
 
 if icu_dep.found()
@@ -259,6 +263,10 @@ endif
 
 if get_option('experimental_api')
   conf.set('HB_EXPERIMENTAL_API', 1)
+endif
+
+if not get_option('gpu').disabled()
+  conf.set('HAVE_GPU', 1)
 endif
 
 if not get_option('raster').disabled()
@@ -479,7 +487,7 @@ build_summary = {
      'Fontations': conf.get('HAVE_FONTATIONS', 0) == 1,
     },
   'Additional shapers':
-    {'Graphite2': conf.get('HAVE_GRAPHITE2', 0) == 1,
+    {'Graphite2': conf.get('HAVE_GRAPHITE', 0) == 1,
      'WebAssembly (experimental)': conf.get('HAVE_WASM', 0) == 1,
     },
   'Platform / other shapers (not normally needed)':
@@ -491,9 +499,9 @@ build_summary = {
     },
   'Additional libraries':
     {'Subset': not get_option('subset').disabled(),
-     'Raster (experimental)': not get_option('raster').disabled(),
-     'Vector (experimental)': not get_option('vector').disabled(),
-     'GPU (experimental)': not get_option('gpu').disabled(),
+     'Raster': not get_option('raster').disabled(),
+     'Vector': not get_option('vector').disabled(),
+     'GPU': not get_option('gpu').disabled(),
     },
   'Dependencies used by additional libraries':
     {'PNG': conf.get('HAVE_PNG', 0) == 1,

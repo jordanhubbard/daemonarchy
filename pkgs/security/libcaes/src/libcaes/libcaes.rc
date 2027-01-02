@@ -22,12 +22,12 @@ BEGIN
     BLOCK "040904E4"
     BEGIN
       VALUE "FileDescription",		"Library to support cross-platform AES encryption\0"
-      VALUE "FileVersion",		"20251121" "\0"
+      VALUE "FileVersion",		"20261028" "\0"
       VALUE "InternalName",		"libcaes.dll\0"
-      VALUE "LegalCopyright",		"(C) 2011-2025, Joachim Metz <joachim.metz@gmail.com>\0"
+      VALUE "LegalCopyright",		"(C) 2011-2026, Joachim Metz <joachim.metz@gmail.com>\0"
       VALUE "OriginalFilename",		"libcaes.dll\0"
       VALUE "ProductName",		"libcaes\0"
-      VALUE "ProductVersion",		"20251121" "\0"
+      VALUE "ProductVersion",		"20261028" "\0"
       VALUE "Comments",			"For more information visit https://github.com/libyal/libcaes/\0"
     END
   END

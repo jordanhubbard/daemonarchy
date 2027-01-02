@@ -1,14 +1,11 @@
 {
  "package": "//pkgs/devel/boehm-gc",
- "url": "https://github.com/ivmai/bdwgc/releases/download/v8.2.10/gc-8.2.10.tar.gz",
- "version": "8.2.10",
+ "url": "https://github.com/ivmai/bdwgc/releases/download/v8.2.12/gc-8.2.12.tar.gz",
+ "version": "8.2.12",
  "license": "MIT-like",
  "origin": "devel/boehm-gc",
- "tarball_sha256": "832cf4f7cf676b59582ed3b1bbd90a8d0e0ddbc3b11cb3b2096c5177ce39cc47",
- "imported_patches": [
-  "patches/patch-doc_gc.man",
-  "patches/patch-include_private_gcconfig.h"
- ],
- "result_digest": "2cac3bd2e1c7e531eda4f5af31da7c68090e01d4f8144216160260c4b89efabb",
+ "tarball_sha256": "42e5194ad06ab6ffb806c83eb99c03462b495d979cda782f3c72c08af833cd4e",
+ "imported_patches": [],
+ "result_digest": "e8f59c73dd2a7f8bf2c7f37cdd4667754e08c2c14a0f7fa5fd8f26f9d65c4185",
  "dropped_build_files": []
 }

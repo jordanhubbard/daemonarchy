@@ -70,10 +70,10 @@ namespace glz
          if constexpr (requires { ctx.stream_begin; }) {
             if (!ctx.stream_begin && it != end) {
                ctx.stream_begin = &*it;
-               // The line memo holds pointers into whatever buffer filled it, so a reused
-               // context must not carry a previous read's into this one.
-               if constexpr (requires { ctx.reset_line_memo(); }) {
-                  ctx.reset_line_memo();
+               // Anchors and the line memo hold pointers into whatever buffer filled them, so a
+               // reused context must not carry a previous read's into this one.
+               if constexpr (requires { ctx.reset_read_state(); }) {
+                  ctx.reset_read_state();
                }
                // Seed the alias replay budget from the document this read was handed. Done here
                // rather than in glz::read so every YAML entry point is covered, and only on the
@@ -330,10 +330,10 @@ namespace glz
             return true;
          }
 
-         // Replaying an anchor re-enters the reader directly, bypassing the variant reader's
-         // depth guard, so this is the only depth accounting a chain of aliases into a
-         // non-variant target gets. The cycle check above stops the unbounded case; this bounds
-         // a legitimate but deeply chained one.
+         // Replaying an anchor re-enters the reader without opening a collection, so the
+         // sequence and mapping readers' depth accounting never sees a chain of aliases. The
+         // cycle check above stops the unbounded case; this bounds a legitimate but deeply
+         // chained one.
          depth_guard guard{ctx, yaml::max_yaml_recursive_depth};
          if (!guard) [[unlikely]]
             return true;
@@ -2022,12 +2022,12 @@ namespace glz
    // std::string rather than std::string_view is deliberate: YAML scalars can require
    // unescaping and line folding, so the reader materializes them into an owning buffer.
 
-   // system_clock::time_point: parse from ISO 8601.
+   // system_clock / utc_clock time_point: parse from ISO 8601 (utc_clock also accepts :60).
    // Time points whose period is exactly `days` (e.g. std::chrono::sys_days) also accept
    // the bare "YYYY-MM-DD" form; full datetimes remain accepted and are floored to days.
    // Coarser periods fall through to the full parser so dates are not silently snapped to
    // a multi-day boundary.
-   template <is_system_time_point T>
+   template <is_calendar_time_point T>
       requires(not custom_read<T>)
    struct from<YAML, T>
    {
@@ -3103,27 +3103,28 @@ namespace glz
       inline bool inline_value_has_plain_mapping_indicator(It pos, End end) noexcept
       {
          const auto stop = yaml::implicit_key_scan_end(pos, end);
+         // See `line_could_be_block_mapping` for why a quote is an indicator only where a node can
+         // begin. The value segment is itself a node position, so the scan starts at one.
+         bool at_node_start = true;
          int flow_depth = 0;
          while (pos != stop) {
             const char c = *pos;
             if (c == '\n' || c == '\r' || c == '#') return false;
-            if (c == '"' || c == '\'') {
-               const char quote = c;
+            if (c == ' ' || c == '\t') {
                ++pos;
-               while (pos != stop && *pos != quote) {
-                  if (*pos == '\\' && quote == '"') {
-                     ++pos;
-                     if (pos != stop) ++pos;
-                  }
-                  else {
-                     ++pos;
-                  }
-               }
-               if (pos != stop) ++pos;
                continue;
             }
-            if (c == '[' || c == '{') {
+            const bool node_start = std::exchange(at_node_start, false);
+
+            if ((c == '"' || c == '\'') && node_start) {
+               // A quote in a plain scalar must not make the probe scan a later line, and the
+               // '' escape must not be mistaken for the end of a single-quoted scalar.
+               if (not yaml::skip_probe_quoted_scalar(pos, stop)) return false;
+               continue;
+            }
+            if ((c == '[' || c == '{') && (node_start || flow_depth > 0)) {
                ++flow_depth;
+               at_node_start = true;
                ++pos;
                continue;
             }
@@ -3135,6 +3136,15 @@ namespace glz
             if (c == ':' && flow_depth == 0) {
                const auto next = pos + 1;
                return (next == end) || *next == ' ' || *next == '\t' || *next == '\n' || *next == '\r';
+            }
+            if (flow_depth > 0 && (c == ',' || c == ':')) {
+               at_node_start = true;
+               ++pos;
+               continue;
+            }
+            if (node_start && yaml::skip_probe_node_property(pos, stop)) {
+               at_node_start = true;
+               continue;
             }
             ++pos;
          }
@@ -4131,6 +4141,12 @@ namespace glz
             return;
          }
 
+         // Each sequence and mapping is a level of nesting (see `yaml::max_yaml_recursive_depth`).
+         // Taken after the preamble so a null or alias in place of the collection costs nothing.
+         depth_guard guard{ctx, yaml::max_yaml_recursive_depth};
+         if (!guard) [[unlikely]]
+            return;
+
          if (*peek == '[') {
             // Flow sequence
             it = peek;
@@ -4175,6 +4191,11 @@ namespace glz
             it = peek;
             return;
          }
+
+         // A level of nesting, taken past the preamble as for sets above.
+         depth_guard guard{ctx, yaml::max_yaml_recursive_depth};
+         if (!guard) [[unlikely]]
+            return;
 
          if (*peek == '[') {
             // Flow sequence - consume whitespace and parse
@@ -4246,6 +4267,10 @@ namespace glz
             ctx.error = error_code::unexpected_end;
             return;
          }
+
+         depth_guard guard{ctx, yaml::max_yaml_recursive_depth};
+         if (!guard) [[unlikely]]
+            return;
 
          if (*it == '[') {
             // Flow sequence
@@ -4410,6 +4435,10 @@ namespace glz
          using first_type = typename std::remove_cvref_t<T>::first_type;
          using second_type = typename std::remove_cvref_t<T>::second_type;
 
+         depth_guard guard{ctx, yaml::max_yaml_recursive_depth};
+         if (!guard) [[unlikely]]
+            return;
+
          if (*it == '{') {
             // Flow mapping style: {key: value}
             ++it; // Skip '{'
@@ -4561,6 +4590,10 @@ namespace glz
                 value, ctx, it, end, preamble, [](yaml::yaml_tag tag) { return yaml::tag_valid_for_map(tag); }))
             return;
 
+         depth_guard guard{ctx, yaml::max_yaml_recursive_depth};
+         if (!guard) [[unlikely]]
+            return;
+
          if (*it == '{') {
             // Flow mapping
             yaml::parse_flow_mapping<Opts, Tag>(value, ctx, it, end);
@@ -4587,6 +4620,10 @@ namespace glz
          yaml::node_preamble_state preamble{};
          if (yaml::parse_node_preamble<Opts, yaml::node_property_policy{true, true, false, false}>(
                 value, ctx, it, end, preamble, [](yaml::yaml_tag tag) { return yaml::tag_valid_for_map(tag); }))
+            return;
+
+         depth_guard guard{ctx, yaml::max_yaml_recursive_depth};
+         if (!guard) [[unlikely]]
             return;
 
          using key_t = typename std::remove_cvref_t<T>::key_type;
@@ -5361,6 +5398,9 @@ namespace glz
    {
       const auto stop = yaml::implicit_key_scan_end(it, end);
       int flow_depth = 0;
+      // See `line_could_be_block_mapping` for why the quote guard is the state of the node rather
+      // than the preceding character.
+      bool at_node_start = true;
       bool prev_was_whitespace = true;
       bool key_supports_adjacent_value = false;
 
@@ -5369,64 +5409,63 @@ namespace glz
          if (c == '\n' || c == '\r') {
             return false;
          }
+         if (c == ' ' || c == '\t') {
+            prev_was_whitespace = true;
+            key_supports_adjacent_value = false; // "Adjacent" admits no separation at all
+            ++it;
+            continue;
+         }
          if (flow_depth == 0 && (c == ',' || c == ']' || c == '}')) {
             return false;
          }
-         if (c == '#' && flow_depth == 0 && prev_was_whitespace) {
+         // As in `line_could_be_block_mapping`, content clears both flags and a branch opts back in.
+         const bool after_whitespace = std::exchange(prev_was_whitespace, false);
+         const bool node_start = std::exchange(at_node_start, false);
+         const bool adjacent_value_ok = std::exchange(key_supports_adjacent_value, false);
+
+         if (c == '#' && flow_depth == 0 && after_whitespace) {
             return false;
          }
-         if ((c == '"' || c == '\'') && prev_was_whitespace) {
-            const char quote = c;
-            ++it;
-            while (it != stop && *it != quote) {
-               if (*it == '\\' && quote == '"') {
-                  ++it;
-                  if (it != stop) ++it;
-               }
-               else if (*it == '\n' || *it == '\r') {
-                  return false;
-               }
-               else {
-                  ++it;
-               }
+         if ((c == '"' || c == '\'') && node_start) {
+            if (not yaml::skip_probe_quoted_scalar(it, stop)) {
+               return false;
             }
-            if (it != stop) ++it;
             key_supports_adjacent_value = true;
-            prev_was_whitespace = false;
             continue;
          }
          if (c == '[' || c == '{') {
             ++flow_depth;
-            key_supports_adjacent_value = false;
-            prev_was_whitespace = false;
+            at_node_start = true;
             ++it;
             continue;
          }
          if (c == ']' || c == '}') {
-            if (flow_depth > 0) {
-               --flow_depth;
-               if (flow_depth == 0) {
-                  key_supports_adjacent_value = true;
-               }
-               prev_was_whitespace = false;
-               ++it;
-               continue;
+            --flow_depth; // Depth zero returned above, so this closes a collection we opened
+            if (flow_depth == 0) {
+               key_supports_adjacent_value = true;
             }
-            return false;
+            ++it;
+            continue;
          }
          if (c == ':' && flow_depth == 0) {
             const auto next = it + 1;
             if (next == end || *next == ' ' || *next == '\t' || *next == '\n' || *next == '\r') {
                return true;
             }
-            if (key_supports_adjacent_value) {
-               return true;
-            }
-            return false;
+            // A ':' run together with its key is a separator only after a JSON-like key.
+            return adjacent_value_ok;
          }
-
-         key_supports_adjacent_value = false;
-         prev_was_whitespace = (c == ' ' || c == '\t');
+         // Inside a flow collection ',' separates entries and ':' ends a key, so a node begins
+         // after either.
+         if (c == ',' || c == ':') {
+            at_node_start = true;
+            ++it;
+            continue;
+         }
+         if (node_start && yaml::skip_probe_node_property(it, stop)) {
+            at_node_start = true;
+            continue;
+         }
          ++it;
       }
 
@@ -5496,26 +5535,26 @@ namespace glz
             // Bounded by the longest implicit key the spec allows: unbounded, this probe runs
             // once per entry per nesting level over the whole remaining flow collection.
             const auto stop = yaml::implicit_key_scan_end(pos, end);
+            // See `line_could_be_block_mapping` for why a quote is an indicator only where a node
+            // can begin. Brackets need no such guard here: ns-plain-safe-in keeps them out of a
+            // flow-context plain scalar, so every one of them is an indicator.
+            bool at_node_start = true;
             int depth = 0;
             while (pos != stop) {
                const char c = *pos;
-               if (c == '"' || c == '\'') {
-                  const char quote = c;
+               if (c == ' ' || c == '\t') {
                   ++pos;
-                  while (pos != stop && *pos != quote) {
-                     if (*pos == '\\' && quote == '"') {
-                        ++pos;
-                        if (pos != stop) ++pos;
-                     }
-                     else {
-                        ++pos;
-                     }
-                  }
-                  if (pos != stop) ++pos;
+                  continue;
+               }
+               const bool node_start = std::exchange(at_node_start, false);
+
+               if ((c == '"' || c == '\'') && node_start) {
+                  if (not yaml::skip_probe_quoted_scalar(pos, stop)) return false;
                   continue;
                }
                if (c == '[' || c == '{') {
                   ++depth;
+                  at_node_start = true;
                   ++pos;
                   continue;
                }
@@ -5529,6 +5568,16 @@ namespace glz
                if (c == ':' && depth == 0) {
                   auto next = pos + 1;
                   return next == end || *next == ' ' || *next == '\t' || *next == '\n' || *next == '\r';
+               }
+               // Inside a nested collection ',' separates entries and ':' ends a key.
+               if (c == ',' || c == ':') {
+                  at_node_start = true;
+                  ++pos;
+                  continue;
+               }
+               if (node_start && yaml::skip_probe_node_property(pos, stop)) {
+                  at_node_start = true;
+                  continue;
                }
                ++pos;
             }
@@ -5710,12 +5759,9 @@ namespace glz
          if (bool(ctx.error)) [[unlikely]]
             return;
 
-         // Every nested generic/variant value routes back through this reader, so bounding
-         // depth here caps flow-collection and flow-embedded mapping recursion that the
-         // indent stack does not cover.
-         depth_guard guard{ctx, yaml::max_yaml_recursive_depth};
-         if (!guard) [[unlikely]]
-            return;
+         // No depth is taken here: the sequence and mapping readers this dispatches to count the
+         // levels, so a scalar at the bottom of a document costs nothing, as in JSON. The one way
+         // back into this reader that opens no collection is `redispatch`, which counts itself.
 
          // At root level (indent == -1), skip leading whitespace, newlines, and comments
          // For nested values, only skip inline whitespace to preserve block structure
@@ -6116,7 +6162,7 @@ namespace glz
                                                                                                         end);
                      }
                      else {
-                        from<YAML, V>::template op<Opts>(value, ctx, it, end);
+                        redispatch<Opts>(value, ctx, it, end);
                      }
                      return;
                   }
@@ -6124,7 +6170,7 @@ namespace glz
 
                const bool prev_allow_indentless_sequence = ctx.allow_indentless_sequence;
                ctx.allow_indentless_sequence = value_is_indentless_sequence;
-               from<YAML, V>::template op<Opts>(value, ctx, it, end);
+               redispatch<Opts>(value, ctx, it, end);
                ctx.allow_indentless_sequence = prev_allow_indentless_sequence;
                if (!bool(ctx.error)) {
                   ctx.anchors[std::string(aname)] = {anchor_start, &*it, anchor_indent};
@@ -6238,7 +6284,7 @@ namespace glz
                      if (!starts_block_sequence_entry && yaml::line_could_be_block_mapping(it, end)) {
                         // Re-dispatch from the post-tag token so '&key key: val' is
                         // handled by the anchor-aware key path, not as a map-level anchor.
-                        from<YAML, V>::template op<Opts>(value, ctx, it, end);
+                        redispatch<Opts>(value, ctx, it, end);
                         return;
                      }
                   }
@@ -6382,7 +6428,7 @@ namespace glz
                   }
 
                   // Fall back if no string alternative exists.
-                  from<YAML, V>::template op<Opts>(value, ctx, it, end);
+                  redispatch<Opts>(value, ctx, it, end);
                   return;
                }
                }
@@ -6662,6 +6708,18 @@ namespace glz
             }
          }
       }
+
+      // Dispatches the same node again once a property in front of it (an anchor or a tag) has been
+      // consumed. That opens no collection, so no reader below counts it, yet a document can stack
+      // properties to recurse here without end; each re-dispatch therefore takes a level itself.
+      template <auto Opts, class It>
+      static void redispatch(auto&& value, is_context auto&& ctx, It&& it, auto end) noexcept
+      {
+         depth_guard guard{ctx, yaml::max_yaml_recursive_depth};
+         if (!guard) [[unlikely]]
+            return;
+         op<Opts>(value, ctx, it, end);
+      }
 #ifdef _MSC_VER
 #pragma warning(pop)
 #endif
@@ -6698,7 +6756,8 @@ namespace glz
          return {0, ec};
       }
 
-      return read<set_yaml<Opts>()>(std::forward<T>(value), buffer, ctx);
+      // The buffer was sized to the file, so the caller's is_padded promise does not cover it.
+      return read<is_padded_off<set_yaml<Opts>()>()>(std::forward<T>(value), buffer, ctx);
    }
 
    template <auto Opts = yaml::yaml_opts{}, class T>

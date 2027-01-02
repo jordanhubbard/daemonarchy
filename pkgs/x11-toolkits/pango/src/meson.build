@@ -1,5 +1,5 @@
 project('pango', 'c', 'cpp',
-        version: '1.57.1',
+        version: '1.59.0',
         license: 'LGPLv2.1+',
         default_options: [
           'buildtype=debugoptimized',
@@ -15,6 +15,8 @@ add_project_arguments([
   ],
   language: 'c'
 )
+
+add_project_arguments('-DG_DISABLE_CLEANUP', language: ['c', 'cpp'])
 
 pango_prefix = get_option('prefix')
 pango_libdir = join_paths(pango_prefix, get_option('libdir'))
@@ -148,6 +150,7 @@ elif cc.get_id() == 'gcc' or cc.get_id() == 'clang'
     '-Werror=empty-body',
     '-Werror=write-strings',
     '-Werror=unused-but-set-variable',
+    '-Wno-error=unused-but-set-global',
     '-Wundef', # FIXME: https://bugzilla.gnome.org/show_bug.cgi?id=792481
   ]
 
@@ -209,13 +212,13 @@ endif
 pango_deps = []
 
 glib_major_req = 2
-glib_minor_req = 82
+glib_minor_req = 88
 
 glib_req       = '>= @0@.@1@'.format(glib_major_req, glib_minor_req)
 gi_req         = '>= 1.83.2'
 fribidi_req    = '>= 1.0.6'
 libthai_req    = '>= 0.1.9'
-harfbuzz_req   = '>= 8.4.0'
+harfbuzz_req   = '>= 11.0.0'
 fontconfig_req = '>= 2.17.0'
 xft_req        = '>= 2.0.0'
 cairo_req      = '>= 1.18.0'
@@ -587,7 +590,8 @@ summary('Cairo', cairo_dep.found(), section: 'Features')
 summary('Thai', thai_dep.found(), section: 'Features')
 summary('Sysprof', libsysprof_capture_dep.found(), section: 'Features')
 
-summary('Compiler', cc.get_id(), section: 'Toolchain')
+summary('C Compiler', cc.get_id(), section: 'Toolchain')
+summary('C++ Compiler', cpp.get_id(), section: 'Toolchain')
 summary('Linker', cc.get_linker_id(), section: 'Toolchain')
 
 summary('Debugging', get_option('debug'), section: 'Build')

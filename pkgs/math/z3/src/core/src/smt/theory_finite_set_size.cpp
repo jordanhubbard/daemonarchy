@@ -39,6 +39,7 @@ namespace smt {
             clear_solver(theory_finite_set_size &s) : s(s) {}
             void undo() override {
                 s.m_solver = nullptr;
+                s.m_solver_ran = false;
                 s.n2b.reset();
                 s.m_assumptions.reset();
                 s.bs.reset();
@@ -94,7 +95,10 @@ namespace smt {
     void theory_finite_set_size::add_def_axioms(enode_vector const& ns) {
         for (auto n : ns) {
             expr *e = n->get_expr();
-            if (u.is_union(e)) {
+            if (u.is_empty(e)) {
+                m_solver->assert_expr(m.mk_not(n2b[n]));
+            }
+            else if (u.is_union(e)) {
                 auto a = n2b[n->get_arg(0)];
                 auto b = n2b[n->get_arg(1)];
                 m_solver->assert_expr(m.mk_iff(n2b[n], m.mk_or(a, b)));
@@ -321,9 +325,10 @@ namespace smt {
         obj_map<expr, expr *> slack_sums;
         arith_util a(m);
         expr_ref z(a.mk_int(0), m);
-        for (auto f : m_set_size_decls) 
-            for (auto n : ctx.enodes_of(f)) 
-                slack_sums.insert(n->get_expr(), z);
+        for (auto f : m_set_size_decls)
+            for (auto n : ctx.enodes_of(f))
+                if (n2b.contains(n->get_arg(0)))
+                    slack_sums.insert(n->get_expr(), z);
                    
         while (true) {
             lbool r = m_solver->check(asms.size(), asms.data());
@@ -350,6 +355,8 @@ namespace smt {
                 }
                 for (auto f : m_set_size_decls) {
                     for (auto n : ctx.enodes_of(f)) {
+                        if (!n2b.contains(n->get_arg(0)))
+                            continue;
                         expr_ref eq(m.mk_eq(n->get_expr(), slack_sums[n->get_expr()]), m);
                         auto lit = th.mk_literal(eq);
                         literal_vector lemma(lits);
@@ -359,7 +366,6 @@ namespace smt {
                         ctx.mk_th_axiom(th.get_id(), lemma);
                     }
                 }
-                ctx.push_trail(value_trail(m_solver_ran));
                 TRACE(finite_set, ctx.display(tout << "Core " << core << "\n"));
                 m_solver_ran = true;
                 return l_false;
@@ -430,6 +436,8 @@ namespace smt {
             for (auto f : m_set_size_decls) {
                 for (auto n : ctx.enodes_of(f)) {
                     auto arg = n->get_arg(0);
+                    if (!n2b.contains(arg))
+                        continue;
                     auto b = n2b[arg];
                     auto b_is_true = mdl->is_true(b);
                     props.push_back(b_is_true ? b : m.mk_not(b));

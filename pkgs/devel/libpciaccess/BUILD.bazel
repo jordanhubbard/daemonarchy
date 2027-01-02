@@ -1,4 +1,4 @@
-# libpciaccess 0.19: generic PCI access library (meson, no patches).  Replaces the port devel/libpciaccess.
+# libpciaccess 0.19.1: generic PCI access library (meson, no patches).  Replaces the port devel/libpciaccess.
 # Meson over in-tree sources, staged under /usr; .pc files go to libdata/pkgconfig.  pci.ids is looked up under share/hwdata
 # (//pkgs/misc/hwdata is its run-time dependency, not a build one).
 load("//build/rules:pkg.bzl", "upstream_build")
@@ -27,5 +27,5 @@ rm -rf "$TMPDIR"
     pname = "libpciaccess",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
-    version = "0.19",
+    version = "0.19.1",
 )

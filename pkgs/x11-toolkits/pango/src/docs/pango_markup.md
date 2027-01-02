@@ -108,6 +108,13 @@ stretch
   'condensed', 'semicondensed', 'normal', 'semiexpanded', 'expanded',
   'extraexpanded', 'ultraexpanded'.
 
+font_width
+width
+: One of 'ultracondensed', 'extracondensed',
+  'condensed', 'semicondensed', 'normal', 'semiexpanded', 'expanded',
+  'extraexpanded', 'ultraexpanded', or a numeric value.
+  Support for this attribute was added in Pango 1.58.
+
 font_features
 : A comma-separated list of OpenType font feature settings, in the same syntax as
   accepted by CSS. E.g: `font_features='dlig=1, -kern, afrc on'`.
@@ -212,6 +219,11 @@ text_transform
 : Specifies how characters are transformed during shaping. The values can be
   'none', 'lowercase', 'uppercase' or 'capitalize'. Support for text transformation
   was added in Pango 1.50.
+
+skip_ink
+: Controls whether underlines and overlines skip over glyph ink. The values
+  can be 'none', 'auto' or 'all'. With 'auto', ink skipping is disabled for CJK
+  scripts. Available since Pango 1.59.
 
 segment
 : Overrides word or sentence boundaries. The value can be 'word' or 'sentence',

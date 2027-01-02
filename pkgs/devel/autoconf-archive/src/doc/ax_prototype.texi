@@ -99,6 +99,13 @@ arguments is not easily done with the usual mixture of shell and m4,
 that is why this macro is almost 100% m4 code. It generates long but
 simple to read code.
 
+@majorheading Bugs
+
+Private shell variables such as ac_save_CPPFLAGS lack an ax_ prefix.
+They share configure's shell namespace with callers and other macros, so
+they may collide with variables of the same name. These variables should
+use macro-specific ax_ names. [Rating: minor]
+
 @majorheading Source Code
 
 Download the

@@ -1,9 +1,9 @@
 {
  "kind": "tarball",
- "url": "https://download.qt.io/official_releases/qt/6.11/6.11.3/submodules/qtbase-everywhere-src-6.11.3.tar.xz",
- "sha256": "46de0710b594945a5d446ae44354daa386141c6903c53781b2ca547bc62f8f8f",
- "strip_prefix": "qtbase-everywhere-src-6.11.3",
- "version": "6.11.3",
+ "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtbase-everywhere-src-6.12.1.tar.xz",
+ "sha256": "cd837bb9fd631e20439a04eaa0c2f252f19ad92fdf5adf10229d0fbc2fab2d53",
+ "strip_prefix": "qtbase-everywhere-src-6.12.1",
+ "version": "6.12.1",
  "license": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
  "origin": "devel/qt6-base (daemonarchy-ports eaf559d3b573a0936f66a261b264234de4fb0b22)",
  "patch_strip": 0,
@@ -32,8 +32,7 @@
   "patches/patch-src_plugins_tls_openssl_qsslsocket__openssl__symbols.cpp",
   "patches/patch-src_plugins_tls_openssl_qsslsocket__openssl__symbols__p.h",
   "patches/patch-src_plugins_tls_openssl_qtls__openssl.cpp",
-  "patches/patch-src_plugins_tls_openssl_qx509__openssl.cpp",
-  "patches/extrapatch-inotify"
+  "patches/patch-src_plugins_tls_openssl_qx509__openssl.cpp"
  ],
- "result_digest": "1bc3d280e9b1e72a6dfad9e9d4163c6238f32afcfeebac8a1f933f9412b12371"
+ "result_digest": "160d98efdf94ded52ce56c0e14c8c768f49bc67e9e23c5bfdf30e40ec5166df4"
 }

@@ -1,4 +1,4 @@
-# nss 3.131 (upstream make, nss/ subtree) with the port's patches, system NSPR and the bundled sqlite, optimized, no gtests. Needed by Chromium.
+# nss 3.135 (upstream make, nss/ subtree) with the port's patches, system NSPR and the bundled sqlite, optimized, no gtests. Needed by Chromium.
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -36,7 +36,7 @@ includedir=/usr/include
 
 Name: NSS
 Description: Mozilla Network Security Services
-Version: 3.131
+Version: 3.135
 Requires: nspr
 Libs: -L\\${libdir} -lnss3 -lsmime3 -lssl3 -lnssutil3
 Cflags: -I\\${includedir} -I\\${includedir}/nss
@@ -48,6 +48,6 @@ rm -rf "$TMPDIR"
     pname = "nss",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
-    version = "3.131",
+    version = "3.135",
     deps = ["//pkgs/devel/nspr"],
 )

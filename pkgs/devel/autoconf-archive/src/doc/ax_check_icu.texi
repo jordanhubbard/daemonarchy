@@ -11,6 +11,18 @@ AX_CHECK_ICU(version, action-if, action-if-not)
 
 Defines ICU_LIBS, ICU_CFLAGS, ICU_CXXFLAGS. See icu-config(1) man page.
 
+@majorheading Bugs
+
+(1) The icu-config path compares version strings with expr instead of
+comparing numeric components. All ICU releases that ship icu-config (1.x
+to 4.8 and 49 to 62) happen to compare correctly, but a version such as
+60.10 would sort below 60.2. [Rating: minor]
+
+(2) Private shell variables such as succeeded and VERSION_CHECK lack an
+ax_ prefix. They share configure's shell namespace with callers and
+other macros, so they may collide with variables of the same name. These
+variables should use macro-specific ax_ names. [Rating: minor]
+
 @majorheading Source Code
 
 Download the

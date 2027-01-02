@@ -25,8 +25,8 @@
 int
 main ()
 {
-  ASSERT (strcmp (uc_block ('x')->name, "Basic Latin") == 0);
-  ASSERT (strcmp (uc_block (0x20AC)->name, "Currency Symbols") == 0);
+  ASSERT (streq (uc_block ('x')->name, "Basic Latin"));
+  ASSERT (streq (uc_block (0x20AC)->name, "Currency Symbols"));
 
   for (unsigned int c = 0; c < 0x110000; c++)
     {
@@ -42,7 +42,7 @@ main ()
 
     for (size_t i = 0; i < nblocks; i++)
       {
-        if (strcmp (blocks[i].name, "Hebrew") == 0)
+        if (streq (blocks[i].name, "Hebrew"))
           {
             ASSERT (uc_block (0x05DE) == &blocks[i]);
             ASSERT (uc_is_block (0x05DE, &blocks[i]));

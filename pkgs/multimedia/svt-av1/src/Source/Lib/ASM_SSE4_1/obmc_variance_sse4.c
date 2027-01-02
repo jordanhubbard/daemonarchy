@@ -164,7 +164,7 @@ OBMCVARWXH(64, 16)
                                                                int            yoffset,                             \
                                                                const int32_t* wsrc,                                \
                                                                const int32_t* mask,                                \
-                                                               unsigned int*  sse) {                                \
+                                                               unsigned int*  sse) {                               \
         uint16_t fdata3[(H + 1) * W];                                                                              \
         uint8_t  temp2[H * W];                                                                                     \
                                                                                                                    \
@@ -266,5 +266,5 @@ uint32_t svt_aom_variance_highbd_sse4_1(const uint16_t* a, int a_stride, const u
         assert(0);
     }
 
-    return *sse - ((int64_t)sum * sum) / (w * h);
+    return (uint32_t)(*sse - ((int64_t)sum * sum) / (w * h));
 }

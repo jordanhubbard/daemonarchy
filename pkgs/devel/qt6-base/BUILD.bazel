@@ -1,4 +1,4 @@
-# Qt 6.11.3 qtbase as a reference component: SOURCE.json + patches/ here (the 26 patches of the port devel/qt6-base, the inotify
+# Qt 6.12.1 qtbase as a reference component: SOURCE.json + patches/ here (the 26 patches of the port devel/qt6-base, the inotify
 # one last), the tree fetched, patch-applied and digest-verified by build/fetch/source_ref.bzl.
 #
 # Qt Core, Concurrent, Xml, Gui, Widgets, Network, DBus, Test and the build tools (moc, rcc, uic, cmake modules), without X11 (xcb) and without SQL/print support.  Qt's bundled copies of pcre2, double-conversion, libb2 and harfbuzz-free text support are used; zlib
@@ -68,5 +68,5 @@ DESTDIR="$OUT" cmake --install "$W/b" >"$W/install.log" 2>&1 || { tail -40 "$W/i
     pname = "qt6-base",
     srcs = [":srcs", "//build/rules:dep_env.sh"],
     stratum = "system",
-    version = "6.11.3",
+    version = "6.12.1",
 )

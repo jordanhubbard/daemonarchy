@@ -3,7 +3,7 @@ load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
 
-# ddgr v2.2, unpacked in src/ (SOURCE.json), installed as is (no build step): DuckDuckGo search from the terminal.
+# ddgr v2.3, unpacked in src/ (SOURCE.json), installed as is (no build step): DuckDuckGo search from the terminal.
 # A python script; the interpreter is the in-tree package, named by a dependency, and the #! line is /usr/bin/python3.
 upstream_build(
     name = "ddgr",
@@ -25,7 +25,7 @@ if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe mu
     pname = "ddgr",
     srcs = glob(["src/**"]),
     stratum = "app",
-    version = "v2.2",
+    version = "v2.3",
 )
 
 nix_pkg(

@@ -2,6 +2,11 @@
 #   https://www.gnu.org/software/autoconf-archive/ax_check_docbook_dtd.html
 # ===========================================================================
 #
+# OBSOLETE MACRO
+#
+#   This macro reports every requested DocBook DTD version as installed,
+#   including versions that do not exist.
+#
 # SYNOPSIS
 #
 #   AX_CHECK_DOCBOOK_DTD([dtd-version])
@@ -26,6 +31,21 @@
 #    AX_CHECK_DOCBOOK_DTD(4.3)
 #    if test "x$HAVE_DOCBOOK_DTD_4_3" = "xyes"; then
 #    ...
+#
+# BUGS
+#
+#   (1) The missing-DTD diagnostic is written to conftest.out but searched
+#   for in conftest_out. Because xsltproc always exits with status 5 for the
+#   test file, which is not a stylesheet, every DTD version is reported as
+#   present, including versions that do not exist. [Rating: broken]
+#
+#   (2) Private shell variables such as MY_XSLTPROC_FLAGS lack an ax_
+#   prefix. They share configure's shell namespace with callers and other
+#   macros, so they may collide with variables of the same name. These
+#   variables should use macro-specific ax_ names. [Rating: minor]
+#
+#   (3) HAVE_DOCBOOK_DTD is set to the literal string HAVE_DOCBOOK_DTD_VERS
+#   instead of the result of the check. [Rating: minor]
 #
 # LICENSE
 #
@@ -58,11 +78,12 @@
 #   modified version of the Autoconf Macro, you may extend this special
 #   exception to the GPL to apply to your modified version as well.
 
-#serial 6
+#serial 8
 
 AU_ALIAS([AC_CHECK_DOCBOOK_DTD], [AX_CHECK_DOCBOOK_DTD])
 AC_DEFUN([AX_CHECK_DOCBOOK_DTD],
 [
+  m4_warn([obsolete], [$0 is obsolete: it reports every DocBook DTD version as installed])
     AC_REQUIRE([AX_PROG_XSLTPROC])
 
     dnl define a temporary variable for the version, so this macro can be

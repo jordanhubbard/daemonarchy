@@ -234,6 +234,9 @@ pci_device_vgaarb_set_target(struct pci_device *dev)
     char buf[BUFSIZE + 1]; /* reading BUFSIZE characters, + 1 for NULL */
     int ret;
 
+    if (!pci_sys)
+        return -1;
+
     if (!dev)
         dev = pci_sys->vga_default_dev;
     if (!dev)
@@ -265,8 +268,12 @@ pci_device_vgaarb_decodes(int new_vgaarb_rsrc)
     int len;
     char buf[BUFSIZE + 1]; /* reading BUFSIZE characters, + 1 for NULL */
     int ret;
-    struct pci_device *dev = pci_sys->vga_target;
+    struct pci_device *dev;
 
+    if (!pci_sys)
+        return -1;
+
+    dev = pci_sys->vga_target;
     if (!dev)
         return -1;
     if (dev->vgaarb_rsrc == new_vgaarb_rsrc)
@@ -296,8 +303,12 @@ pci_device_vgaarb_lock(void)
 {
     int len;
     char buf[BUFSIZE];
-    struct pci_device *dev = pci_sys->vga_target;
+    struct pci_device *dev;
 
+    if (!pci_sys)
+        return -1;
+
+    dev = pci_sys->vga_target;
     if (!dev)
 	return -1;
 
@@ -316,8 +327,12 @@ pci_device_vgaarb_trylock(void)
 {
     int len;
     char buf[BUFSIZE];
-    struct pci_device *dev = pci_sys->vga_target;
+    struct pci_device *dev;
 
+    if (!pci_sys)
+        return -1;
+
+    dev = pci_sys->vga_target;
     if (!dev)
         return -1;
 
@@ -336,8 +351,12 @@ pci_device_vgaarb_unlock(void)
 {
     int len;
     char buf[BUFSIZE];
-    struct pci_device *dev = pci_sys->vga_target;
+    struct pci_device *dev;
 
+    if (!pci_sys)
+        return -1;
+
+    dev = pci_sys->vga_target;
     if (!dev)
         return -1;
 
@@ -353,6 +372,9 @@ pci_device_vgaarb_unlock(void)
 
 int pci_device_vgaarb_get_info(struct pci_device *dev, int *vga_count, int *rsrc_decodes)
 {
+    if (!pci_sys)
+        return -1;
+
     *vga_count = pci_sys->vga_count;
     if (!dev)
         return 0;

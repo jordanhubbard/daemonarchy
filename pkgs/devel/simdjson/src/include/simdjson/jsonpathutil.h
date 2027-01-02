@@ -61,16 +61,6 @@ simdjson_inline bool is_matching_failure_error(error_code error) noexcept {
   return error == NO_SUCH_FIELD || error == INDEX_OUT_OF_BOUNDS ||
          error == INCORRECT_TYPE || error == INVALID_JSON_POINTER;
 }
-
-/**
- * Returns true if a wildcard follows in the remaining JSONPath. A segment that
- * matches nothing before a wildcard yields an empty result instead of an
- * error, as in DOM's at_path_with_wildcard. Like DOM, this treats a '*' inside
- * a quoted key as a wildcard.
- */
-simdjson_inline bool json_path_has_wildcard(std::string_view json_path) noexcept {
-  return json_path.find('*') != std::string_view::npos;
-}
 } // namespace internal
 
 /**
@@ -79,6 +69,7 @@ simdjson_inline bool json_path_has_wildcard(std::string_view json_path) noexcept
  * @return A string containing the equivalent JSON Pointer.
  */
 inline std::string json_path_to_pointer_conversion(std::string_view json_path) {
+  if (json_path == "$") { return {}; }
   size_t i = 0;
   // if JSONPath starts with $, skip it
    // json_path.starts_with('$') requires C++20.
@@ -101,7 +92,16 @@ inline std::string json_path_to_pointer_conversion(std::string_view json_path) {
     } else if (json_path[i] == '[') {
       result += '/';
       ++i; // Move past the '['
-      while (i < json_path.length() && json_path[i] != ']') {
+      // A bracket-quoted key (['key'] or ["key"]) is the key without its quotes,
+      // as in get_next_key_and_json_path(). It runs up to the matching quote,
+      // which the ']' must follow.
+      char quote = '\0';
+      if (i < json_path.length() && (json_path[i] == '\'' || json_path[i] == '"')) {
+          quote = json_path[i];
+          ++i;
+      }
+      const char key_end = quote ? quote : ']';
+      while (i < json_path.length() && json_path[i] != key_end) {
           if (json_path[i] == '~') {
             result += "~0";
           } else if (json_path[i] == '/') {
@@ -110,6 +110,12 @@ inline std::string json_path_to_pointer_conversion(std::string_view json_path) {
             result += json_path[i];
           }
           ++i;
+      }
+      if (quote) {
+          if (i == json_path.length()) {
+              return "-1"; // missing closing quote
+          }
+          ++i; // Move past the closing quote
       }
       if (i == json_path.length() || json_path[i] != ']') {
           return "-1"; // Using sentinel value that will be handled as an error by the caller.
@@ -194,6 +200,53 @@ inline std::pair<std::string_view, std::string_view> get_next_key_and_json_path(
 
 namespace internal {
 /**
+ * One level of a JSONPath as the On-Demand for_each_at_path_with_wildcard()
+ * consumes it.
+ */
+struct json_path_segment {
+  // The key or array index at this level, "*" for a wildcard. Empty if the
+  // path could not be parsed at this level.
+  std::string_view key{};
+  // Whether a '*' occurs in the rest of the path, after this segment. A
+  // segment that matches nothing before a wildcard yields an empty result
+  // instead of an error, as in DOM's at_path_with_wildcard. Like DOM, this
+  // treats a '*' inside a quoted key as a wildcard.
+  bool wildcard_follows{false};
+};
+
+/**
+ * Splits json_path with get_next_key_and_json_path(), one segment per level,
+ * as the On-Demand for_each_at_path_with_wildcard() historically did at each
+ * node. The keys point into json_path, which must outlive the result.
+ *
+ * Every node visited at a given depth sees the same remaining path, so we
+ * split it once up front: re-scanning the remaining path at every node costs
+ * O(nodes * path length), which made a long path after a wildcard take
+ * minutes on a large document.
+ *
+ * The last segment either has an empty key (the path is invalid there) or
+ * is the end of the path.
+ */
+inline std::vector<json_path_segment> split_json_path(std::string_view json_path) {
+  std::vector<json_path_segment> segments;
+  // The remaining path (always a suffix of json_path) contains a '*' if and
+  // only if it starts at or before the last one.
+  const size_t last_star = json_path.rfind('*');
+  std::string_view path = json_path;
+  do {
+    std::pair<std::string_view, std::string_view> key_and_json_path = get_next_key_and_json_path(path);
+    path = key_and_json_path.second;
+    const size_t offset = json_path.size() - path.size();
+    json_path_segment segment;
+    segment.key = key_and_json_path.first;
+    segment.wildcard_follows = last_star != std::string_view::npos && last_star >= offset;
+    segments.push_back(segment);
+    if (segment.key.empty()) { break; }
+  } while (!path.empty());
+  return segments;
+}
+
+/**
  * A JSONPath as the DOM at_path_with_wildcard() consumes it, parsed once.
  *
  * Every node visited at a given depth sees the same remaining path, so we
@@ -218,6 +271,22 @@ struct wildcard_json_path {
  */
 inline wildcard_json_path parse_wildcard_json_path(std::string_view json_path) {
   wildcard_json_path result;
+  // Each key is consumed by at_pointer, which unescapes ~0/~1, so '~' and
+  // '/' in the key must be escaped as json_path_to_pointer_conversion does:
+  // a raw '/' splits the step into two pointer tokens and a raw '~'
+  // invalidates it, either way addressing the wrong element.
+  const auto append_key = [](std::string &pointer, std::string_view key) {
+    pointer += '/';
+    for (const char c : key) {
+      if (c == '~') {
+        pointer += "~0";
+      } else if (c == '/') {
+        pointer += "~1";
+      } else {
+        pointer += c;
+      }
+    }
+  };
   // The remaining path (always a suffix of json_path) contains a '*' if and
   // only if it starts at or before the last one.
   const size_t last_star = json_path.rfind('*');
@@ -233,7 +302,24 @@ inline wildcard_json_path parse_wildcard_json_path(std::string_view json_path) {
     }
     const size_t offset = json_path.size() - path.size();
     if (last_star == std::string_view::npos || last_star < offset) {
-      result.tail_pointer = json_path_to_pointer_conversion(path);
+      // Split the rest like the steps, so that a bracket-quoted key (['b'],
+      // ["b"]) is the key b, not 'b' with its quotes. What we do not split
+      // (e.g. [b], the key "b") is converted as at_path does.
+      std::string_view rest = path;
+      while (!rest.empty()) {
+        std::pair<std::string_view, std::string_view> key_and_json_path = get_next_key_and_json_path(rest);
+        if (key_and_json_path.first.empty()) {
+          const std::string pointer = json_path_to_pointer_conversion(rest);
+          if (pointer == "-1") {
+            result.tail_pointer = pointer;
+          } else {
+            result.tail_pointer += pointer;
+          }
+          break;
+        }
+        append_key(result.tail_pointer, key_and_json_path.first);
+        rest = key_and_json_path.second;
+      }
       result.tail = (result.tail_pointer == "-1")
                         ? wildcard_json_path::tail_type::invalid
                         : wildcard_json_path::tail_type::pointer;
@@ -251,22 +337,18 @@ inline wildcard_json_path parse_wildcard_json_path(std::string_view json_path) {
     }
     std::string step;
     step.reserve(key_and_json_path.first.size() + 1);
-    step += '/';
-    // The step is consumed by at_pointer, which unescapes ~0/~1, so '~' and
-    // '/' in the key must be escaped as json_path_to_pointer_conversion does:
-    // a raw '/' splits the step into two pointer tokens and a raw '~'
-    // invalidates it, either way addressing the wrong element.
-    for (const char c : key_and_json_path.first) {
-      if (c == '~') {
-        step += "~0";
-      } else if (c == '/') {
-        step += "~1";
-      } else {
-        step += c;
-      }
-    }
+    append_key(step, key_and_json_path.first);
     result.steps.push_back(std::move(step));
     path = key_and_json_path.second;
+    // The segment above consumed the path. An empty remainder is the node
+    // that segment selected (at_pointer("")), not a parse error. The check
+    // at the top of the loop is for a non-empty remainder that does not
+    // continue with '.' or '['. A '*' inside the final segment ($.a.b*,
+    // $['b*']) belongs to that segment.
+    if (path.empty()) {
+      result.tail = wildcard_json_path::tail_type::pointer;
+      return result;
+    }
   }
 }
 } // namespace internal

@@ -1,6 +1,12 @@
 @node ax_subdir_files
 @unnumberedsec ax_subdir_files
 
+@majorheading Obsolete Macro
+
+When CASEPATTERN is given, this macro uses SUBDIRS as the pattern
+instead, so with a single subdirectory nothing is copied, and with
+several the generated configure script has a syntax error.
+
 @majorheading Synopsis
 
 @smallexample
@@ -15,6 +21,13 @@ local files are not overwritten.
 
 The default casepattern is "*.?|*.cc|*.cpp", the default subdir-list
 contains all subdirs available.
+
+@majorheading Bugs
+
+When CASEPATTERN is supplied, the generated case statement uses SUBDIRS
+(the first argument) as its pattern instead. With a single subdirectory
+nothing is copied, and with several the generated configure has a shell
+syntax error. [Rating: major]
 
 @majorheading Source Code
 

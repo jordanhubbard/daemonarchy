@@ -24,6 +24,11 @@ file extensions for the build platform, and GCC_FOR_BUILD to `yes' if
 the compiler we found is GCC. All these variables but GCC_FOR_BUILD are
 substituted in the Makefile.
 
+The build compiler uses CFLAGS_FOR_BUILD, CPPFLAGS_FOR_BUILD,
+LDFLAGS_FOR_BUILD and LIBS_FOR_BUILD. It does not use CFLAGS, CPPFLAGS,
+LDFLAGS and LIBS, because these are for the host compiler. These
+variables are also substituted in the Makefile.
+
 @majorheading Source Code
 
 Download the

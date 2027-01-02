@@ -1,9 +1,9 @@
 {
  "kind": "tarball",
- "url": "https://codeload.github.com/KhronosGroup/SPIRV-Headers/tar.gz/496543121ce6419f23d6fa5d7194ba66c36212d2",
- "sha256": "a9bb9c48713245eacf97cc539b6f1d45405a92d8813f8b82e635f0a085ee9898",
- "strip_prefix": "SPIRV-Headers-496543121ce6419f23d6fa5d7194ba66c36212d2",
- "version": "2026.08.0-2-g4965431",
+ "url": "https://codeload.github.com/KhronosGroup/SPIRV-Headers/tar.gz/v1.202609.0-16-gfb13794",
+ "sha256": "ff1e6957389af5a64910a18c67685a79416c539df788b2448edfa060840ffc0f",
+ "strip_prefix": "SPIRV-Headers-1.202609.0-16-gfb13794",
+ "version": "v1.202609.0-16-gfb13794",
  "license": "MIT",
  "origin": "graphics/spirv-tools",
  "vendored": "src",
@@ -14,5 +14,5 @@
   "MODULE.bazel",
   "WORKSPACE"
  ],
- "result_digest": "b7414c8a62ae63d1874bd76606cb8d2dd93fb681b0e4c320d3e4f32a6a188e62"
+ "result_digest": "9f3e22a1ad04bd3dcc9d512c4968d48376ba33dd49fd2421d22f7cca5b4f0d10"
 }

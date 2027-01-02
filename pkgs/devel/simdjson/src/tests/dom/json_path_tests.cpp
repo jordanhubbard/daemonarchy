@@ -344,7 +344,17 @@ bool json_path_with_wildcard() {
   std::string_view string_value;
   std::uint64_t num_value;
   dom::object obj;
-  ASSERT_EQUAL(parsed_json.at_path_with_wildcard("$").error(), INVALID_JSON_POINTER);
+  ASSERT_SUCCESS(parsed_json.at_path_with_wildcard("$").get(values));
+  ASSERT_EQUAL(values.size(), 1);
+  ASSERT_TRUE(values[0].is_object());
+  {
+    dom::parser scalar_parser;
+    std::vector<dom::element> scalar_values;
+    ASSERT_SUCCESS(scalar_parser.parse("42"_padded).at_path_with_wildcard("$").get(scalar_values));
+    ASSERT_EQUAL(scalar_values.size(), 1);
+    ASSERT_SUCCESS(scalar_values[0].get(num_value));
+    ASSERT_EQUAL(num_value, 42);
+  }
   ASSERT_EQUAL(parsed_json.at_path_with_wildcard("1").error(), INVALID_JSON_POINTER);
   ASSERT_EQUAL(parsed_json.at_path_with_wildcard("2").error(), INVALID_JSON_POINTER);
   ASSERT_EQUAL(parsed_json.at_path_with_wildcard("a").error(), INVALID_JSON_POINTER);
@@ -469,24 +479,19 @@ bool unterminated_bracket_quote_wildcard() {
       R"($["*)",
       R"($['*)",
       R"($["a"*)", // quote closed but ']' missing before '*'
+      // A malformed later segment is reported too, not skipped as a mismatch.
+      R"($["a"]["b*)",
+      R"($["a"]['b*)",
   };
   for (const char *path : first_segment_malformed) {
-    std::cout << "  malformed first segment: " << path << std::endl;
+    std::cout << "  malformed path: " << path << std::endl;
     ASSERT_EQUAL(doc.at_path_with_wildcard(path).error(), INVALID_JSON_POINTER);
   }
 
-  // When the first segment is valid but a later bracket-quote is not, child
-  // processing swallows the error and returns an empty result (SUCCESS).
-  // The important property is no throw/abort.
-  const char *later_segment_malformed[] = {
-      R"($["a"]["b*)",
-      R"($["a"]['b*)",
-      R"($["ok"].*)", // ok is a scalar; wildcard suffix yields empty
-  };
-  for (const char *path : later_segment_malformed) {
-    std::cout << "  later-segment / empty result path: " << path << std::endl;
+  // ok is a scalar: the wildcard suffix yields an empty result.
+  {
     std::vector<dom::element> values;
-    ASSERT_SUCCESS(doc.at_path_with_wildcard(path).get(values));
+    ASSERT_SUCCESS(doc.at_path_with_wildcard(R"($["ok"].*)").get(values));
     ASSERT_EQUAL(values.size(), 0);
   }
 
@@ -545,6 +550,173 @@ bool wildcard_key_with_slash_or_tilde() {
   ASSERT_SUCCESS(values[0].get(value));
   ASSERT_EQUAL(value, 3);
 
+  TEST_SUCCEED();
+}
+
+// A bracket-quoted key is the key without its quotes after the last wildcard
+// too, as before a wildcard and in On-Demand. The rest of the path used to be
+// converted as a whole, so $.d[*]['b'] looked for the key 'b' (quotes
+// included) and silently matched nothing.
+bool quoted_key_after_last_wildcard() {
+  TEST_START();
+  auto json = R"({"d":[{"b":1},{"b":2}],"a":{"b/c":{"e":3}}})"_padded;
+  dom::parser parser;
+  dom::element doc;
+  ASSERT_SUCCESS(parser.parse(json).get(doc));
+  std::vector<dom::element> values;
+  int64_t value;
+
+  for (const char *path : {"$.d[*]['b']", R"($.d[*]["b"])", "$[*][*]['b']"}) {
+    std::cout << "  " << path << std::endl;
+    ASSERT_SUCCESS(doc.at_path_with_wildcard(path).get(values));
+    ASSERT_EQUAL(values.size(), 2);
+    ASSERT_SUCCESS(values[0].get(value));
+    ASSERT_EQUAL(value, 1);
+    ASSERT_SUCCESS(values[1].get(value));
+    ASSERT_EQUAL(value, 2);
+  }
+  for (const char *path : {"$['a']['b/c'].e", "$.a['b/c']['e']", R"($["a"].b/c["e"])"}) {
+    std::cout << "  " << path << std::endl;
+    ASSERT_SUCCESS(doc.at_path_with_wildcard(path).get(values));
+    ASSERT_EQUAL(values.size(), 1);
+    ASSERT_SUCCESS(values[0].get(value));
+    ASSERT_EQUAL(value, 3);
+  }
+  // Without a wildcard, a missing key is still an error.
+  ASSERT_EQUAL(doc.at_path_with_wildcard("$['a']['x']").error(), NO_SUCH_FIELD);
+  TEST_SUCCEED();
+}
+
+// at_path() converts the path with json_path_to_pointer_conversion(), which
+// copied the quotes of a bracket-quoted key into the pointer: $['a']['b']
+// looked up the keys 'a' and 'b' with their quotes, so it matched a key
+// spelled that way in the document and missed the key a. at_path_with_wildcard()
+// and On-Demand read $['a'] as the key a.
+bool quoted_key_in_at_path() {
+  TEST_START();
+  auto json = R"({"a":{"b":1,"c/d":2,"e~f":3},"'a'":{"'b'":9}})"_padded;
+  dom::parser parser;
+  dom::element doc;
+  ASSERT_SUCCESS(parser.parse(json).get(doc));
+  int64_t value;
+
+  for (const char *path : {"$['a']['b']", R"($["a"]["b"])", "$.a['b']", "$['a'].b", R"($["a"].b)"}) {
+    std::cout << "  " << path << std::endl;
+    ASSERT_SUCCESS(doc.at_path(path).get(value));
+    ASSERT_EQUAL(value, 1);
+  }
+  ASSERT_SUCCESS(doc.at_path("$['a']['c/d']").get(value));
+  ASSERT_EQUAL(value, 2);
+  ASSERT_SUCCESS(doc.at_path("$['a']['e~f']").get(value));
+  ASSERT_EQUAL(value, 3);
+  ASSERT_TRUE(doc.at_path("$['a']").is_object());
+  // The quotes are not part of the key: a key holding quotes is reached by
+  // quoting it.
+  ASSERT_SUCCESS(doc.at_path(R"($["'a'"]["'b'"])").get(value));
+  ASSERT_EQUAL(value, 9);
+  ASSERT_EQUAL(doc.at_path("$['a']['x']").error(), NO_SUCH_FIELD);
+  // A quoted key needs its closing quote and the ] right after it.
+  ASSERT_EQUAL(doc.at_path("$['a']['b").error(), INVALID_JSON_POINTER);
+  ASSERT_EQUAL(doc.at_path("$['a'").error(), INVALID_JSON_POINTER);
+  ASSERT_EQUAL(doc.at_path("$['a'x]").error(), INVALID_JSON_POINTER);
+  // An unquoted bracket key is still the key as written.
+  ASSERT_SUCCESS(doc.at_path("$[a][b]").get(value));
+  ASSERT_EQUAL(value, 1);
+  TEST_SUCCEED();
+}
+
+// A '*' inside the final segment is part of the key, as in at_path and
+// On-Demand. It used to be reported as INVALID_JSON_POINTER because the
+// parser looped once more on the empty remainder.
+bool star_in_final_segment() {
+  std::cout << "Running star_in_final_segment test" << std::endl;
+  auto json = R"({"a":{"b*":{"c":7}},"foo*":9,"d":[{"b*":2},{"b*":3},{"x":4}]})"_padded;
+  dom::parser parser;
+  dom::element doc;
+  ASSERT_SUCCESS(parser.parse(json).get(doc));
+
+  int64_t scalar = 0;
+  ASSERT_SUCCESS(doc.at_path("$.a.b*.c").get(scalar));
+  ASSERT_EQUAL(scalar, 7);
+  ASSERT_SUCCESS(doc.at_path("$.foo*").get(scalar));
+  ASSERT_EQUAL(scalar, 9);
+
+  std::vector<dom::element> values;
+  ASSERT_SUCCESS(doc.at_path_with_wildcard("$.a.b*").get(values));
+  ASSERT_EQUAL(values.size(), 1);
+  ASSERT_SUCCESS(values[0].at_path("$.c").get(scalar));
+  ASSERT_EQUAL(scalar, 7);
+
+  ASSERT_SUCCESS(doc.at_path_with_wildcard("$.a['b*']").get(values));
+  ASSERT_EQUAL(values.size(), 1);
+  ASSERT_SUCCESS(values[0].at_path("$.c").get(scalar));
+  ASSERT_EQUAL(scalar, 7);
+
+  ASSERT_SUCCESS(doc.at_path_with_wildcard("$.a.b*.c").get(values));
+  ASSERT_EQUAL(values.size(), 1);
+  ASSERT_SUCCESS(values[0].get(scalar));
+  ASSERT_EQUAL(scalar, 7);
+
+  ASSERT_SUCCESS(doc.at_path_with_wildcard("$.foo*").get(values));
+  ASSERT_EQUAL(values.size(), 1);
+  ASSERT_SUCCESS(values[0].get(scalar));
+  ASSERT_EQUAL(scalar, 9);
+
+  ASSERT_SUCCESS(doc.at_path_with_wildcard("$.d[*]['b*']").get(values));
+  ASSERT_EQUAL(values.size(), 2);
+  ASSERT_SUCCESS(values[0].get(scalar));
+  ASSERT_EQUAL(scalar, 2);
+  ASSERT_SUCCESS(values[1].get(scalar));
+  ASSERT_EQUAL(scalar, 3);
+
+  // A quoted '*' is the wildcard, matching On-Demand, so this is every child.
+  ASSERT_SUCCESS(doc.at_path_with_wildcard("$['*']").get(values));
+  ASSERT_EQUAL(values.size(), 3);
+  ASSERT_SUCCESS(doc.at_path_with_wildcard("$.*").get(values));
+  ASSERT_EQUAL(values.size(), 3);
+
+  // A key that is not present is an empty match, not a parse error.
+  ASSERT_SUCCESS(doc.at_path_with_wildcard("$.missing*").get(values));
+  ASSERT_EQUAL(values.size(), 0);
+
+  // A truncated bracket after a real key is still a parse error.
+  ASSERT_EQUAL(doc.at_path_with_wildcard("$.d[*]['b*'][").error(), INVALID_JSON_POINTER);
+  ASSERT_EQUAL(doc.at_path_with_wildcard(R"($.d[*]['b)").error(), INVALID_JSON_POINTER);
+
+  TEST_SUCCEED();
+}
+
+// A path that cannot be parsed after a wildcard is reported, whatever the
+// document, instead of silently matching nothing.
+bool malformed_path_after_wildcard() {
+  std::cout << "Running malformed_path_after_wildcard test" << std::endl;
+  const char *malformed[] = {
+      R"($.a[*]['b)",
+      R"($.a[*][1)",
+      R"($.a[*].b[)",
+      R"($.a[*]b)",
+      R"($.*.b[0)",
+      R"($.a[*][*)",
+      R"($[*]x)",
+  };
+  for (const char *source : {R"({"a":[{"b":[1]},{"b":[2]}]})", R"([[{"b":[1]}]])", "[]", "5"}) {
+    const padded_string json(std::string_view{source});
+    dom::parser parser;
+    dom::element doc;
+    ASSERT_SUCCESS(parser.parse(json).get(doc));
+    for (const char *path : malformed) {
+      std::cout << "  " << json << " " << path << std::endl;
+      ASSERT_EQUAL(doc.at_path_with_wildcard(path).error(), INVALID_JSON_POINTER);
+    }
+  }
+  // As in at_path, a bracketed segment after the last wildcard is read as a
+  // JSON Pointer token: [b] is the key "b".
+  dom::parser parser;
+  dom::element doc;
+  ASSERT_SUCCESS(parser.parse(R"({"a":[{"b":1},{"b":2}]})"_padded).get(doc));
+  std::vector<dom::element> values;
+  ASSERT_SUCCESS(doc.at_path_with_wildcard("$.a[*][b]").get(values));
+  ASSERT_EQUAL(values.size(), 2);
   TEST_SUCCEED();
 }
 
@@ -647,6 +819,8 @@ bool at_path_error_propagation() {
   int64_t value;
   ASSERT_SUCCESS(doc.at_path("$.object.key").get_int64().get(value));
   ASSERT_EQUAL(value, 2);
+  ASSERT_SUCCESS(doc["object"].at_path("$.key").get_int64().get(value));
+  ASSERT_EQUAL(value, 2);
   ASSERT_SUCCESS(doc["array"].get_array().at_path("$[0]").get_int64().get(value));
   ASSERT_EQUAL(value, 1);
   ASSERT_SUCCESS(doc["object"].get_object().at_path("$.key").get_int64().get(value));
@@ -696,10 +870,19 @@ bool long_path_after_wildcards() {
 
 int main() {
   if (true && json_path_with_wildcard() && unterminated_bracket_quote_wildcard() &&
+      star_in_final_segment() &&
+      malformed_path_after_wildcard() &&
       wildcard_key_with_slash_or_tilde() &&
+      quoted_key_after_last_wildcard() &&
+      quoted_key_in_at_path() &&
       long_path_after_wildcards() &&
       json_path_malformed_deterministic_fuzz() && demo() && modern_support() &&
       at_path_error_propagation() &&
+      run_success_test(R"({"answer":42})"_padded, "$", R"({"answer":42})") &&
+      run_success_test("[1,2]"_padded, "$", "[1,2]") &&
+      run_success_test("42"_padded, "$", "42") &&
+      run_success_test("true"_padded, "$", "true") &&
+      run_success_test("null"_padded, "$", "null") &&
       run_success_test(TEST_RFC_JSON, "$.foo", "[\"bar\",\"baz\"]") &&
       run_success_test(TEST_RFC_JSON, "$.foo[0]", "\"bar\"") &&
       run_success_test(TEST_RFC_JSON, "$.", "0") &&

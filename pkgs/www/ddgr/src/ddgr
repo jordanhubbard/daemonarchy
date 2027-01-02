@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-# Copyright (C) 2016-2024 Arun Prakash Jana <engineerarun@gmail.com>
+# Copyright (C) 2016-2026 Arun Prakash Jana <engineerarun@gmail.com>
 #
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -71,7 +71,7 @@ except ValueError:
 
 # Constants
 
-_VERSION_ = '2.2'
+_VERSION_ = '2.3'
 
 COLORMAP = {k: '\x1b[%sm' % v for k, v in {
     'a': '30', 'b': '31', 'c': '32', 'd': '33',
@@ -91,7 +91,43 @@ TEXT_BROWSERS = ['elinks', 'links', 'lynx', 'w3m', 'www-browser']
 
 INDENT = 5
 
+
 # Global helper functions
+def make_safe_url(url: str) -> str:
+    """
+    Convert a URL with Unicode characters into a browser-safe ASCII URL.
+
+    International domain names converted Punycode
+    Everything else is percent-encoded.
+    """
+    parts = urllib.parse.urlsplit(url)
+
+    hostname = parts.hostname
+    if hostname:
+        try:
+            hostname = hostname.encode("idna").decode("ascii")
+        except UnicodeError:
+            pass
+
+    netloc = ""
+
+    if parts.username:
+        netloc += urllib.parse.quote(parts.username)
+        if parts.password:
+            netloc += ":" + urllib.parse.quote(parts.password)
+        netloc += "@"
+
+    if hostname:
+        netloc += hostname
+
+    if parts.port:
+        netloc += f":{parts.port}"
+
+    path = urllib.parse.quote(parts.path)
+    query = urllib.parse.quote(parts.query, safe="=&")
+    fragment = urllib.parse.quote(parts.fragment)
+
+    return urllib.parse.urlunsplit((parts.scheme, netloc, path, query, fragment))
 
 
 def open_url(url):
@@ -115,9 +151,14 @@ def open_url(url):
     """
     LOGDBG('Opening %s', url)
 
+    # Safe approach to unicode in URL
+    safe_url = make_safe_url(url)
+    if url != safe_url:
+        LOGDBG('Opening unicode-safe URL: %s', safe_url)
+
     # Custom URL handler gets max priority
     if hasattr(open_url, 'url_handler'):
-        with Popen([open_url.url_handler, url], stdin=PIPE) as pipe:
+        with Popen([open_url.url_handler, safe_url]) as pipe:
             pipe.communicate()
         return
 
@@ -142,7 +183,7 @@ def open_url(url):
         os.dup2(fd, 2)
         os.dup2(fd, 1)
     try:
-        browser.open(url, new=2)
+        browser.open(safe_url, new=2)
     finally:
         if open_url.suppress_browser_output:
             os.close(fd)
@@ -594,7 +635,10 @@ class DdgUrl:
             else:
                 q += keywords
         if sites:
-            q += ' site:' + ','.join(urllib.parse.quote_plus(site) for site in sites)
+            q += ' ('
+            for site in sites:
+                q += ' site:' + urllib.parse.quote_plus(site) + ' OR'
+            q += ' )'
         qd['q'] = q
 
         return qd
@@ -731,7 +775,7 @@ class DdgConnection:
         DDGConnectionError
             When not getting HTTP 200 even after the allowed one
             reconnection and/or one redirection, or when DuckDuckGo is
-            blocking query due to unsual activity.
+            blocking query due to unusual activity.
 
         Returns
         -------
@@ -794,8 +838,7 @@ class DdgConnection:
                                   expected_code=200)
         except Exception as e:
             LOGERR(e)
-            return None
-
+            sys.exit(1)
         return r
 
 
@@ -1342,6 +1385,8 @@ class DdgCmd:
     ----------
     opts : argparse.Namespace
         Options and/or arguments.
+    ua : str, optional
+        User agent
 
     Attributes
     ----------
@@ -1478,7 +1523,7 @@ class DdgCmd:
             if self.colors:
                 print(self.colors.reset, end='')
 
-            if self._opts.reverse:
+            if self._opts.reverse or self._opts.instant:
                 print('')
 
     @require_keywords
@@ -1719,12 +1764,12 @@ class DdgCmd:
             # try copying the url to clipboard using native utilities
             copier_params = []
             if sys.platform.startswith(('linux', 'freebsd', 'openbsd')):
-                if shutil.which('xsel') is not None:
+                if os.getenv('WAYLAND_DISPLAY') is not None and shutil.which('wl-copy') is not None:
+                    copier_params = ['wl-copy']
+                elif shutil.which('xsel') is not None:
                     copier_params = ['xsel', '-b', '-i']
                 elif shutil.which('xclip') is not None:
                     copier_params = ['xclip', '-selection', 'clipboard']
-                elif shutil.which('wl-copy') is not None:
-                    copier_params = ['wl-copy']
                 # If we're using Termux (Android) use its 'termux-api'
                 # add-on to set device clipboard.
                 elif shutil.which('termux-clipboard-set') is not None:
@@ -1737,7 +1782,7 @@ class DdgCmd:
                 copier_params = ['clipboard', '-i']
 
             if copier_params:
-                Popen(copier_params, stdin=PIPE, stdout=DEVNULL, stderr=DEVNULL).communicate(content)
+                Popen(copier_params, stdin=PIPE, stdout=sys.stdout, stderr=DEVNULL).communicate(content)
                 return
 
             # If native clipboard utilities are absent, try to use terminal multiplexers
@@ -1856,7 +1901,7 @@ class DdgArgumentParser(argparse.ArgumentParser):
         file = sys.stderr if file is None else file
         file.write(textwrap.dedent("""
         Version %s
-        Copyright © 2016-2024 Arun Prakash Jana <engineerarun@gmail.com>
+        Copyright © 2016-2026 Arun Prakash Jana <engineerarun@gmail.com>
         License: GPLv3
         Webpage: https://github.com/jarun/ddgr
         """ % _VERSION_))
@@ -1979,13 +2024,19 @@ def completer_fetch_completions(prefix):
                urllib.parse.quote(prefix, safe=''))
     # A timeout of 3 seconds seems to be overly generous already.
     with urllib.request.urlopen(api_url, timeout=3) as resp:
-        with json.loads(resp.read().decode('utf-8')) as respobj:
-            return [entry['phrase'] for entry in respobj]
+        resptxt = resp.read().decode('utf-8')
+        respobj = json.loads(resptxt)
+        return [entry['phrase'] for entry in respobj]
 
 
 def completer_run(prefix):
     if prefix:
-        completions = completer_fetch_completions('+'.join(prefix.split()))
+        # Completion is best-effort: never fail (or print a traceback)
+        # just because the autocomplete request failed.
+        try:
+            completions = completer_fetch_completions('+'.join(prefix.split()))
+        except Exception:
+            completions = []
         if completions:
             print('\n'.join(completions))
     sys.exit(0)
@@ -2025,6 +2076,7 @@ def parse_args(args=None, namespace=None):
     addarg('--colors', dest='colorstr', type=argparser.is_colorstr, default=colorstr_env if colorstr_env else 'oCdgxy', metavar='COLORS',
            help='set output colors (see man page for details)')
     addarg('-j', '--ducky', action='store_true', help='open the first result in a web browser; implies --np')
+    addarg('-i', '--instant', action='store_true', help='show only the instant answer')
     addarg('-t', '--time', dest='duration', metavar='SPAN', default='', choices=('d', 'w', 'm', 'y'), help='time limit search '
            '[d (1 day), w (1 wk), m (1 month), y (1 year)]')
     addarg('-w', '--site', dest='sites', action='append', metavar='SITE', help='search sites using DuckDuckGo')
@@ -2035,6 +2087,7 @@ def parse_args(args=None, namespace=None):
     addarg('--json', action='store_true', help='output in JSON format; implies --np')
     addarg('--gb', '--gui-browser', dest='gui_browser', action='store_true', help='open a bang directly in gui browser')
     addarg('--np', '--noprompt', dest='noninteractive', action='store_true', help='perform search and exit, do not prompt')
+    addarg('-s', '--spawn', action='store_true', help='do not read stdin or prompt; requires command-line keywords')
     addarg('--rev', '--reverse', dest='reverse', action='store_true', help='list entries in reversed order')
     addarg('--url-handler', metavar='UTIL', help='custom script or cli utility to open results')
     addarg('--show-browser-logs', action='store_true', help='do not suppress browser output (stdout and stderr)')
@@ -2061,6 +2114,23 @@ def main():
     # Handle query completer
     if opts.complete is not None:
         completer_run(opts.complete)
+
+    if opts.spawn:
+        opts.noninteractive = True
+    elif not opts.keywords and not sys.stdin.isatty():
+        opts.keywords = sys.stdin.read().split()
+        interactive = not (opts.noninteractive or opts.json or opts.ducky or opts.instant)
+        opts.noninteractive = True
+        if opts.keywords and sys.stdout.isatty() and interactive:
+            try:
+                terminal = os.open('/dev/tty', os.O_RDONLY)
+                try:
+                    os.dup2(terminal, sys.stdin.fileno())
+                finally:
+                    os.close(terminal)
+                opts.noninteractive = False
+            except (OSError, ValueError):
+                pass
 
     check_stdout_encoding()
 
@@ -2094,7 +2164,7 @@ def main():
     try:
         repl = DdgCmd(opts, '' if opts.noua else USER_AGENT)
 
-        if opts.json or opts.ducky or opts.noninteractive:
+        if opts.json or opts.ducky or opts.noninteractive or opts.instant:
             # Non-interactive mode
             if repl.keywords and (
                     repl.keywords[0][0] == '!' or
@@ -2109,6 +2179,8 @@ def main():
                         open_url(repl.results[0].url)
                     else:
                         print('No results.', file=sys.stderr)
+                elif opts.instant:
+                    repl.display_instant_answer(json_output=opts.json)
                 else:
                     if not opts.reverse:
                         repl.display_instant_answer(json_output=opts.json)

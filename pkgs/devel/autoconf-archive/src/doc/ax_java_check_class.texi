@@ -20,6 +20,13 @@ class file anyway. All moaning is sunk to /dev/null since I only wanted
 to know if the class could be imported. This is a recommended followup
 to AX_CHECK_JAVA_PLUGIN with classpath appropriately adjusted.
 
+@majorheading Bugs
+
+Private shell variables such as cache_var, xopts, and xtra lack an ax_
+prefix. They share configure's shell namespace with callers and other
+macros, so they may collide with variables of the same name. These
+variables should use macro-specific ax_ names. [Rating: minor]
+
 @majorheading Source Code
 
 Download the

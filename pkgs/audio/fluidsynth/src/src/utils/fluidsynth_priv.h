@@ -71,7 +71,7 @@ typedef double fluid_real_t;
 #    define alloca _alloca
 #  endif
 #  define FLUID_DECLARE_VLA(_type, _name, _len) \
-     _type *_name = (_type *)alloca(_len * sizeof(_type))
+     _type *_name = (_type *)alloca((_len) * sizeof(_type))
 #endif
 
 
@@ -290,8 +290,11 @@ _fluid_snprintf(char *buffer, size_t count, const char *format, ...)
 #endif
 
 
+/* Clamp _val to [_min, _max]. NaN is mapped to _min, because all
+ * comparisons with NaN are false and fall through to the _min branch.
+ * Note: _val is evaluated multiple times, so watch out for side effects! */
 #define fluid_clip(_val, _min, _max) \
-{ (_val) = ((_val) < (_min))? (_min) : (((_val) > (_max))? (_max) : (_val)); }
+do{ (_val) = ((_val) > (_min)) ? (((_val) < (_max)) ? (_val) : (_max)) : (_min); } while(0)
 
 #if WITH_FTS
 #define FLUID_PRINTF                 post
@@ -347,6 +350,17 @@ else \
 
 #define fluid_return_val_if_fail(cond, val) \
  fluid_return_if_fail(cond) (val)
+
+#ifdef __cplusplus
+#  define FLUID_STATIC_ASSERT(cond, msg) static_assert(cond, msg)
+#elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
+#  define FLUID_STATIC_ASSERT(cond, msg) _Static_assert(cond, msg)
+#else
+   /* C90 fallback: a negative array size is a compile error. A repeated
+    * extern declaration is legal, so no unique names are needed */
+#  define FLUID_STATIC_ASSERT(cond, msg) \
+       extern char fluid_static_assert_failed[(cond) ? 1 : -1]
+#endif
 
 #ifdef __cplusplus
 }

@@ -10,7 +10,6 @@ import (
 	"net"
 	"net/http"
 	"regexp"
-	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -922,6 +921,32 @@ func TestH2H1BadScheme(t *testing.T) {
 	}
 }
 
+// TestH2H1UnknownSchemeNonOriginFormPath tests that server rejects
+// request with unknown :scheme and :path which is not origin-form.
+func TestH2H1UnknownSchemeNonOriginFormPath(t *testing.T) {
+	opts := options{
+		handler: func(http.ResponseWriter, *http.Request) {
+			t.Errorf("server should not forward this request")
+		},
+	}
+
+	st := newServerTester(t, opts)
+	defer st.Close()
+
+	res, err := st.http2(requestParam{
+		name:   "TestH2H1UnknownSchemeNonOriginFormPath",
+		scheme: "foo",
+		path:   "http://example.org/",
+	})
+	if err != nil {
+		t.Fatalf("Error st.http2() = %v", err)
+	}
+
+	if got, want := res.status, http.StatusBadRequest; got != want {
+		t.Errorf("status = %v; want %v", got, want)
+	}
+}
+
 // TestH2H1AssembleCookies tests that crumbled cookies in HTTP/2
 // request is assembled into 1 when forwarding to HTTP/1 backend link.
 func TestH2H1AssembleCookies(t *testing.T) {
@@ -1053,47 +1078,6 @@ func TestH2H1TLSXfp(t *testing.T) {
 	}
 }
 
-// TestH2H1ServerPush tests server push using Link header field from
-// backend server.
-func TestH2H1ServerPush(t *testing.T) {
-	opts := options{
-		handler: func(w http.ResponseWriter, r *http.Request) {
-			// only resources marked as rel=preload are pushed
-			if !strings.HasPrefix(r.URL.Path, "/css/") {
-				w.Header().Add("Link", "</css/main.css>; rel=preload, </foo>, </css/theme.css>; rel=preload")
-			}
-		},
-	}
-
-	st := newServerTester(t, opts)
-	defer st.Close()
-
-	res, err := st.http2(requestParam{
-		name: "TestH2H1ServerPush",
-	})
-	if err != nil {
-		t.Fatalf("Error st.http2() = %v", err)
-	}
-
-	if got, want := res.status, http.StatusOK; got != want {
-		t.Errorf("res.status: %v; want %v", got, want)
-	}
-
-	if got, want := len(res.pushResponse), 2; got != want {
-		t.Fatalf("len(res.pushResponse): %v; want %v", got, want)
-	}
-
-	mainCSS := res.pushResponse[0]
-	if got, want := mainCSS.status, http.StatusOK; got != want {
-		t.Errorf("mainCSS.status: %v; want %v", got, want)
-	}
-
-	themeCSS := res.pushResponse[1]
-	if got, want := themeCSS.status, http.StatusOK; got != want {
-		t.Errorf("themeCSS.status: %v; want %v", got, want)
-	}
-}
-
 // TestH2H1RequestTrailer tests request trailer part is forwarded to
 // backend.
 func TestH2H1RequestTrailer(t *testing.T) {
@@ -1155,8 +1139,8 @@ func TestH2H1HeaderFieldBuffer(t *testing.T) {
 		t.Fatalf("Error st.http2() = %v", err)
 	}
 
-	if got, want := res.status, http.StatusRequestHeaderFieldsTooLarge; got != want {
-		t.Errorf("status: %v; want %v", got, want)
+	if got, want := res.errCode, http2.ErrCodeProtocol; got != want {
+		t.Errorf("res.errCode: %v; want %v", got, want)
 	}
 }
 
@@ -1377,7 +1361,7 @@ func TestH2H1ProxyProtocolV1ForwardedForObfuscated(t *testing.T) {
 	st := newServerTester(t, opts)
 	defer st.Close()
 
-	if _, err := st.conn.Write([]byte("PROXY TCP4 192.168.0.2 192.168.0.100 12345 8080\r\n")); err != nil {
+	if _, err := st.conn.Write([]byte("PROXY TCP4 1.168.0.2 192.168.0.100 12345 8080\r\n")); err != nil {
 		t.Fatalf("Error st.conn.Write() = %v", err)
 	}
 
@@ -2601,6 +2585,44 @@ func TestH2H1Code204TE(t *testing.T) {
 
 	res, err := st.http2(requestParam{
 		name: "TestH2H1Code204TE",
+	})
+	if err != nil {
+		t.Fatalf("Error st.http2() = %v", err)
+	}
+
+	if got, want := res.status, http.StatusBadGateway; got != want {
+		t.Errorf("status = %v; want %v", got, want)
+	}
+}
+
+// TestH2H1CodeLessThan100 tests that response with status code less
+// than 100 is not allowed.
+func TestH2H1CodeLessThan100(t *testing.T) {
+	opts := options{
+		handler: func(w http.ResponseWriter, _ *http.Request) {
+			hj, ok := w.(http.Hijacker)
+			if !ok {
+				http.Error(w, "Could not hijack the connection", http.StatusInternalServerError)
+				return
+			}
+			conn, bufrw, err := hj.Hijack()
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+			defer conn.Close()
+			if _, err := bufrw.WriteString("HTTP/1.1 099\r\nContent-Length: 0\r\n\r\n"); err != nil {
+				t.Fatalf("Error bufrw.WriteString() = %v", err)
+			}
+			bufrw.Flush()
+		},
+	}
+
+	st := newServerTester(t, opts)
+	defer st.Close()
+
+	res, err := st.http2(requestParam{
+		name: "TestH2H1CodeLessThan100",
 	})
 	if err != nil {
 		t.Fatalf("Error st.http2() = %v", err)

@@ -1,4 +1,4 @@
-# libde265 1.1.1 (cmake): HEVC decoder for libheif, shared, no encoder, no SDL player; the port's three patches.
+# libde265 1.1.3 (cmake): HEVC decoder for libheif, shared, no encoder, no SDL player; the port's three patches.
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -26,5 +26,5 @@ rm -rf "$TMPDIR"
     pname = "libde265",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
-    version = "1.1.1",
+    version = "1.1.3",
 )

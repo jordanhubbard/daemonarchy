@@ -25,6 +25,7 @@
 #endif
 
 #include <errno.h>
+#include <stdcountof.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -55,7 +56,7 @@ main ()
   /* ------------------------- Test mem_iconveha() ------------------------- */
 
   /* Test conversion from ISO-8859-2 to ISO-8859-1 with no errors.  */
-  for (size_t h = 0; h < SIZEOF (handlers); h++)
+  for (size_t h = 0; h < countof (handlers); h++)
     {
       enum iconv_ilseq_handler handler = handlers[h];
       static const char input[] = "\304rger mit b\366sen B\374bchen ohne Augenma\337";
@@ -72,7 +73,7 @@ main ()
                                      &result, &length);
           ASSERT (retval == 0);
           ASSERT (length == strlen (expected));
-          ASSERT (result != NULL && memcmp (result, expected, strlen (expected)) == 0);
+          ASSERT (result != NULL && memeq (result, expected, strlen (expected)));
           if (o)
             {
               for (size_t i = 0; i < 37; i++)
@@ -85,7 +86,7 @@ main ()
     }
 
   /* Test conversion from ISO-8859-2 to ISO-8859-1 with EILSEQ.  */
-  for (size_t h = 0; h < SIZEOF (handlers); h++)
+  for (size_t h = 0; h < countof (handlers); h++)
     {
       enum iconv_ilseq_handler handler = handlers[h];
       static const char input[] = "Rafa\263 Maszkowski"; /* Rafał Maszkowski */
@@ -112,7 +113,7 @@ main ()
                 static const char expected[] = "Rafa? Maszkowski";
                 ASSERT (retval == 0);
                 ASSERT (length == strlen (expected));
-                ASSERT (result != NULL && memcmp (result, expected, strlen (expected)) == 0);
+                ASSERT (result != NULL && memeq (result, expected, strlen (expected)));
                 if (o)
                   {
                     for (size_t i = 0; i < 16; i++)
@@ -128,7 +129,7 @@ main ()
                 static const char expected[] = "Rafa\\u0142 Maszkowski";
                 ASSERT (retval == 0);
                 ASSERT (length == strlen (expected));
-                ASSERT (result != NULL && memcmp (result, expected, strlen (expected)) == 0);
+                ASSERT (result != NULL && memeq (result, expected, strlen (expected)));
                 if (o)
                   {
                     for (size_t i = 0; i < 16; i++)
@@ -145,7 +146,7 @@ main ()
     }
 
   /* Test conversion from ISO-8859-1 to UTF-8 with no errors.  */
-  for (size_t h = 0; h < SIZEOF (handlers); h++)
+  for (size_t h = 0; h < countof (handlers); h++)
     {
       enum iconv_ilseq_handler handler = handlers[h];
       static const char input[] = "\304rger mit b\366sen B\374bchen ohne Augenma\337";
@@ -162,7 +163,7 @@ main ()
                                      &result, &length);
           ASSERT (retval == 0);
           ASSERT (length == strlen (expected));
-          ASSERT (result != NULL && memcmp (result, expected, strlen (expected)) == 0);
+          ASSERT (result != NULL && memeq (result, expected, strlen (expected)));
           if (o)
             {
               for (size_t i = 0; i < 37; i++)
@@ -178,7 +179,7 @@ main ()
     }
 
   /* Test conversion from UTF-8 to ISO-8859-1 with no errors.  */
-  for (size_t h = 0; h < SIZEOF (handlers); h++)
+  for (size_t h = 0; h < countof (handlers); h++)
     {
       enum iconv_ilseq_handler handler = handlers[h];
       static const char input[] = "\303\204rger mit b\303\266sen B\303\274bchen ohne Augenma\303\237";
@@ -195,7 +196,7 @@ main ()
                                      &result, &length);
           ASSERT (retval == 0);
           ASSERT (length == strlen (expected));
-          ASSERT (result != NULL && memcmp (result, expected, strlen (expected)) == 0);
+          ASSERT (result != NULL && memeq (result, expected, strlen (expected)));
           if (o)
             {
               for (size_t i = 0; i < 41; i++)
@@ -215,7 +216,7 @@ main ()
     }
 
   /* Test conversion from UTF-8 to ISO-8859-1 with EILSEQ.  */
-  for (size_t h = 0; h < SIZEOF (handlers); h++)
+  for (size_t h = 0; h < countof (handlers); h++)
     {
       enum iconv_ilseq_handler handler = handlers[h];
       static const char input[] = "Rafa\305\202 Maszkowski"; /* Rafał Maszkowski */
@@ -242,7 +243,7 @@ main ()
                 static const char expected[] = "Rafa? Maszkowski";
                 ASSERT (retval == 0);
                 ASSERT (length == strlen (expected));
-                ASSERT (result != NULL && memcmp (result, expected, strlen (expected)) == 0);
+                ASSERT (result != NULL && memeq (result, expected, strlen (expected)));
                 if (o)
                   {
                     for (size_t i = 0; i < 17; i++)
@@ -260,7 +261,7 @@ main ()
                 static const char expected[] = "Rafa\\u0142 Maszkowski";
                 ASSERT (retval == 0);
                 ASSERT (length == strlen (expected));
-                ASSERT (result != NULL && memcmp (result, expected, strlen (expected)) == 0);
+                ASSERT (result != NULL && memeq (result, expected, strlen (expected)));
                 if (o)
                   {
                     for (size_t i = 0; i < 17; i++)
@@ -278,7 +279,7 @@ main ()
     }
 
   /* Test conversion from UTF-8 to ISO-8859-1 with EINVAL.  */
-  for (size_t h = 0; h < SIZEOF (handlers); h++)
+  for (size_t h = 0; h < countof (handlers); h++)
     {
       enum iconv_ilseq_handler handler = handlers[h];
       static const char input[] = "\342";
@@ -296,7 +297,7 @@ main ()
           ASSERT (length == 0);
           if (o)
             {
-              ASSERT (offsets[0] == 0);
+              ASSERT (offsets[0] == (size_t)(-1));
               ASSERT (offsets[1] == MAGIC);
               free (offsets);
             }
@@ -310,7 +311,7 @@ main ()
   if (iconv_supports_encoding ("ISO-2022-JP-2"))
     {
       /* Test conversions from autodetect_jp to UTF-8.  */
-      for (size_t h = 0; h < SIZEOF (handlers); h++)
+      for (size_t h = 0; h < countof (handlers); h++)
         {
           enum iconv_ilseq_handler handler = handlers[h];
           static const char input[] = "\244\263\244\363\244\313\244\301\244\317"; /* こんにちは in EUC-JP */
@@ -327,7 +328,7 @@ main ()
                                          &result, &length);
               ASSERT (retval == 0);
               ASSERT (length == strlen (expected));
-              ASSERT (result != NULL && memcmp (result, expected, strlen (expected)) == 0);
+              ASSERT (result != NULL && memeq (result, expected, strlen (expected)));
               if (o)
                 {
                   for (size_t i = 0; i < 10; i++)
@@ -338,7 +339,7 @@ main ()
               free (result);
             }
         }
-      for (size_t h = 0; h < SIZEOF (handlers); h++)
+      for (size_t h = 0; h < countof (handlers); h++)
         {
           enum iconv_ilseq_handler handler = handlers[h];
           static const char input[] = "\202\261\202\361\202\311\202\277\202\315"; /* こんにちは in Shift_JIS */
@@ -355,7 +356,7 @@ main ()
                                          &result, &length);
               ASSERT (retval == 0);
               ASSERT (length == strlen (expected));
-              ASSERT (result != NULL && memcmp (result, expected, strlen (expected)) == 0);
+              ASSERT (result != NULL && memeq (result, expected, strlen (expected)));
               if (o)
                 {
                   for (size_t i = 0; i < 10; i++)
@@ -366,7 +367,7 @@ main ()
               free (result);
             }
         }
-      for (size_t h = 0; h < SIZEOF (handlers); h++)
+      for (size_t h = 0; h < countof (handlers); h++)
         {
           enum iconv_ilseq_handler handler = handlers[h];
           static const char input[] = "\033$B$3$s$K$A$O\033(B"; /* こんにちは in ISO-2022-JP-2 */
@@ -383,7 +384,7 @@ main ()
                                          &result, &length);
               ASSERT (retval == 0);
               ASSERT (length == strlen (expected));
-              ASSERT (result != NULL && memcmp (result, expected, strlen (expected)) == 0);
+              ASSERT (result != NULL && memeq (result, expected, strlen (expected)));
               if (o)
                 {
                   for (size_t i = 0; i < 16; i++)
@@ -392,7 +393,6 @@ main ()
                                            i == 7 ? 6 :
                                            i == 9 ? 9 :
                                            i == 11 ? 12 :
-                                           i == 13 ? 15 :
                                            (size_t)(-1)));
                   ASSERT (offsets[16] == MAGIC);
                   free (offsets);
@@ -405,7 +405,7 @@ main ()
 
 # if (((__GLIBC__ == 2 && __GLIBC_MINOR__ >= 2) || __GLIBC__ > 2) && !defined __UCLIBC__) || (_LIBICONV_VERSION >= 0x0105 && !(_LIBICONV_VERSION == 0x10b && defined __APPLE__))
   /* Test conversion from UTF-8 to ISO-8859-1 with transliteration.  */
-  for (size_t h = 0; h < SIZEOF (handlers); h++)
+  for (size_t h = 0; h < countof (handlers); h++)
     {
       enum iconv_ilseq_handler handler = handlers[h];
       static const char input[] = "Costs: 27 \342\202\254"; /* EURO SIGN */
@@ -422,7 +422,7 @@ main ()
                                      &result, &length);
           ASSERT (retval == 0);
           ASSERT (length == strlen (expected));
-          ASSERT (result != NULL && memcmp (result, expected, strlen (expected)) == 0);
+          ASSERT (result != NULL && memeq (result, expected, strlen (expected)));
           if (o)
             {
               for (size_t i = 0; i < 13; i++)
@@ -438,19 +438,19 @@ main ()
   /* ------------------------- Test str_iconveha() ------------------------- */
 
   /* Test conversion from ISO-8859-2 to ISO-8859-1 with no errors.  */
-  for (size_t h = 0; h < SIZEOF (handlers); h++)
+  for (size_t h = 0; h < countof (handlers); h++)
     {
       enum iconv_ilseq_handler handler = handlers[h];
       static const char input[] = "\304rger mit b\366sen B\374bchen ohne Augenma\337";
       static const char expected[] = "\304rger mit b\366sen B\374bchen ohne Augenma\337";
       char *result = str_iconveha (input, "ISO-8859-2", "ISO-8859-1", false, handler);
       ASSERT (result != NULL);
-      ASSERT (strcmp (result, expected) == 0);
+      ASSERT (streq (result, expected));
       free (result);
     }
 
   /* Test conversion from ISO-8859-2 to ISO-8859-1 with EILSEQ.  */
-  for (size_t h = 0; h < SIZEOF (handlers); h++)
+  for (size_t h = 0; h < countof (handlers); h++)
     {
       enum iconv_ilseq_handler handler = handlers[h];
       static const char input[] = "Rafa\263 Maszkowski"; /* Rafał Maszkowski */
@@ -464,7 +464,7 @@ main ()
           {
             static const char expected[] = "Rafa? Maszkowski";
             ASSERT (result != NULL);
-            ASSERT (strcmp (result, expected) == 0);
+            ASSERT (streq (result, expected));
             free (result);
           }
           break;
@@ -472,7 +472,7 @@ main ()
           {
             static const char expected[] = "Rafa\\u0142 Maszkowski";
             ASSERT (result != NULL);
-            ASSERT (strcmp (result, expected) == 0);
+            ASSERT (streq (result, expected));
             free (result);
           }
           break;
@@ -480,31 +480,31 @@ main ()
     }
 
   /* Test conversion from ISO-8859-1 to UTF-8 with no errors.  */
-  for (size_t h = 0; h < SIZEOF (handlers); h++)
+  for (size_t h = 0; h < countof (handlers); h++)
     {
       enum iconv_ilseq_handler handler = handlers[h];
       static const char input[] = "\304rger mit b\366sen B\374bchen ohne Augenma\337";
       static const char expected[] = "\303\204rger mit b\303\266sen B\303\274bchen ohne Augenma\303\237";
       char *result = str_iconveha (input, "ISO-8859-1", "UTF-8", false, handler);
       ASSERT (result != NULL);
-      ASSERT (strcmp (result, expected) == 0);
+      ASSERT (streq (result, expected));
       free (result);
     }
 
   /* Test conversion from UTF-8 to ISO-8859-1 with no errors.  */
-  for (size_t h = 0; h < SIZEOF (handlers); h++)
+  for (size_t h = 0; h < countof (handlers); h++)
     {
       enum iconv_ilseq_handler handler = handlers[h];
       static const char input[] = "\303\204rger mit b\303\266sen B\303\274bchen ohne Augenma\303\237";
       static const char expected[] = "\304rger mit b\366sen B\374bchen ohne Augenma\337";
       char *result = str_iconveha (input, "UTF-8", "ISO-8859-1", false, handler);
       ASSERT (result != NULL);
-      ASSERT (strcmp (result, expected) == 0);
+      ASSERT (streq (result, expected));
       free (result);
     }
 
   /* Test conversion from UTF-8 to ISO-8859-1 with EILSEQ.  */
-  for (size_t h = 0; h < SIZEOF (handlers); h++)
+  for (size_t h = 0; h < countof (handlers); h++)
     {
       enum iconv_ilseq_handler handler = handlers[h];
       static const char input[] = "Costs: 27 \342\202\254"; /* EURO SIGN */
@@ -518,7 +518,7 @@ main ()
           {
             static const char expected[] = "Costs: 27 ?";
             ASSERT (result != NULL);
-            ASSERT (strcmp (result, expected) == 0);
+            ASSERT (streq (result, expected));
             free (result);
           }
           break;
@@ -526,7 +526,7 @@ main ()
           {
             static const char expected[] = "Costs: 27 \\u20AC";
             ASSERT (result != NULL);
-            ASSERT (strcmp (result, expected) == 0);
+            ASSERT (streq (result, expected));
             free (result);
           }
           break;
@@ -534,13 +534,13 @@ main ()
     }
 
   /* Test conversion from UTF-8 to ISO-8859-1 with EINVAL.  */
-  for (size_t h = 0; h < SIZEOF (handlers); h++)
+  for (size_t h = 0; h < countof (handlers); h++)
     {
       enum iconv_ilseq_handler handler = handlers[h];
       static const char input[] = "\342";
       char *result = str_iconveha (input, "UTF-8", "ISO-8859-1", false, handler);
       ASSERT (result != NULL);
-      ASSERT (strcmp (result, "") == 0);
+      ASSERT (streq (result, ""));
       free (result);
     }
 
@@ -550,34 +550,34 @@ main ()
   if (iconv_supports_encoding ("ISO-2022-JP-2"))
     {
       /* Test conversions from autodetect_jp to UTF-8.  */
-      for (size_t h = 0; h < SIZEOF (handlers); h++)
+      for (size_t h = 0; h < countof (handlers); h++)
         {
           enum iconv_ilseq_handler handler = handlers[h];
           static const char input[] = "\244\263\244\363\244\313\244\301\244\317"; /* こんにちは in EUC-JP */
           static const char expected[] = "\343\201\223\343\202\223\343\201\253\343\201\241\343\201\257"; /* こんにちは */
           char *result = str_iconveha (input, "autodetect_jp", "UTF-8", false, handler);
           ASSERT (result != NULL);
-          ASSERT (strcmp (result, expected) == 0);
+          ASSERT (streq (result, expected));
           free (result);
         }
-      for (size_t h = 0; h < SIZEOF (handlers); h++)
+      for (size_t h = 0; h < countof (handlers); h++)
         {
           enum iconv_ilseq_handler handler = handlers[h];
           static const char input[] = "\202\261\202\361\202\311\202\277\202\315"; /* こんにちは in Shift_JIS */
           static const char expected[] = "\343\201\223\343\202\223\343\201\253\343\201\241\343\201\257"; /* こんにちは */
           char *result = str_iconveha (input, "autodetect_jp", "UTF-8", false, handler);
           ASSERT (result != NULL);
-          ASSERT (strcmp (result, expected) == 0);
+          ASSERT (streq (result, expected));
           free (result);
         }
-      for (size_t h = 0; h < SIZEOF (handlers); h++)
+      for (size_t h = 0; h < countof (handlers); h++)
         {
           enum iconv_ilseq_handler handler = handlers[h];
           static const char input[] = "\033$B$3$s$K$A$O\033(B"; /* こんにちは in ISO-2022-JP-2 */
           static const char expected[] = "\343\201\223\343\202\223\343\201\253\343\201\241\343\201\257"; /* こんにちは */
           char *result = str_iconveha (input, "autodetect_jp", "UTF-8", false, handler);
           ASSERT (result != NULL);
-          ASSERT (strcmp (result, expected) == 0);
+          ASSERT (streq (result, expected));
           free (result);
         }
     }
@@ -585,14 +585,14 @@ main ()
 
 # if (((__GLIBC__ == 2 && __GLIBC_MINOR__ >= 2) || __GLIBC__ > 2) && !defined __UCLIBC__) || (_LIBICONV_VERSION >= 0x0105 && !(_LIBICONV_VERSION == 0x10b && defined __APPLE__))
   /* Test conversion from UTF-8 to ISO-8859-1 with transliteration.  */
-  for (size_t h = 0; h < SIZEOF (handlers); h++)
+  for (size_t h = 0; h < countof (handlers); h++)
     {
       enum iconv_ilseq_handler handler = handlers[h];
       static const char input[] = "Costs: 27 \342\202\254"; /* EURO SIGN */
       static const char expected[] = "Costs: 27 EUR";
       char *result = str_iconveha (input, "UTF-8", "ISO-8859-1", true, handler);
       ASSERT (result != NULL);
-      ASSERT (strcmp (result, expected) == 0);
+      ASSERT (streq (result, expected));
       free (result);
     }
 # endif

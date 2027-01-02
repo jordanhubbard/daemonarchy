@@ -1,3 +1,24 @@
+FFmpegThumbnailer 2.4.3
+- Return the fallback thumbnail when smart frame selection fails
+- Honor the requested thumbnail width and height after video rotation
+- Send seek messages to stderr so they don't corrupt thumbnails written to stdout
+- Preserve the original aspect ratio of audio cover art thumbnails
+
+FFmpegThumbnailer 2.4.2
+- Avoid failed seeks in static image content
+
+FFmpegThumbnailer 2.4.1
+- Add canonical audio MIME types
+- Fix unit tests with ffmpeg 9
+
+FFmpegThumbnailer 2.4.0
+- Properly decode HDR videos
+- Add a protocol restriction option
+- Avoid terminal esacpe sequences in the sterr output
+- Fix decoding of interlaced PNG
+- More accurate seeking: actual frame at timestamp will be created instead of the closest keyframe
+- Bump required C++ standard to 17
+
 FFmpegThumbnailer 2.3.1
 - Add additional Matroska MIME types
 

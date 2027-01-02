@@ -6,11 +6,15 @@ Copyright (c) 2015 Microsoft Corporation
 
 #include "api/z3.h"
 #include "api/z3_private.h"
+#include "cmd_context/cmd_context.h"
+#include "parsers/smt2/smt2parser.h"
 #include <iostream>
 #include "util/util.h"
 #include "util/trace.h"
 #include <map>
+#include <sstream>
 #include <string>
+#include <vector>
 #include "util/trace.h"
 
 static void test_solver_model_completion() {
@@ -398,6 +402,79 @@ static void custom_test_error_handler(Z3_context c, Z3_error_code e) {
     g_error_handler_calls++;
 }
 
+static void test_static_features_arith_eq() {
+    // Equalities whose numeral is not the second argument were not counted, so a
+    // difference-logic setup was selected for problems outside of it.
+    {
+        Z3_config cfg = Z3_mk_config();
+        Z3_context ctx = Z3_mk_context(cfg);
+        Z3_del_config(cfg);
+        std::string response = Z3_eval_smtlib2_string(ctx,
+            "(set-logic QF_UFIDL)\n"
+            "(declare-sort U 0)\n"
+            "(declare-const u U)\n"
+            "(declare-const v U)\n"
+            "(declare-const x Int)\n"
+            "(declare-const y Int)\n"
+            "(assert (= u v))\n"
+            "(assert (and (<= x 10) (<= x 11) (<= x 12) (<= x 13) (<= x 14) (<= x 15) (<= x 16) (<= x 17) (<= x 18)\n"
+            "             (<= x 19) (<= x 20) (<= x 21) (<= x 22) (<= x 23) (<= x 24) (<= x 25) (<= x 26) (<= x 27)))\n"
+            "(assert (or (= x (- y 4294967296)) (= x (- y 8589934592))))\n"
+            "(assert (< x y))\n"
+            "(check-sat)\n");
+        ENSURE(Z3_get_error_code(ctx) == Z3_OK);
+        ENSURE(response == "sat\n");
+        Z3_del_context(ctx);
+    }
+    {
+        Z3_config cfg = Z3_mk_config();
+        Z3_context ctx = Z3_mk_context(cfg);
+        Z3_del_config(cfg);
+        std::string response = Z3_eval_smtlib2_string(ctx,
+            "(set-option :model_validate true)\n"
+            "(set-logic ALL)\n"
+            "(declare-sort U 0)(declare-const u U)(declare-const v U)(declare-const x Int)(declare-const y Int)\n"
+            "(assert (and (= u v) (<= x 10) (<= x 11) (<= x 12) (<= x 13) (<= x 14) (<= x 15) (<= x 16) (<= x 17) (<= x 18) (<= x 19) (<= x 20) (<= x 21) (<= x 22) (<= x 23) (<= x 24) (<= x 25) (<= x 26) (<= x 27) (<= x 28) (or (= x (- y 9223372036854775811)) (= y x))))\n"
+            "(check-sat)\n");
+        ENSURE(Z3_get_error_code(ctx) == Z3_OK);
+        ENSURE(response == "sat\n");
+        Z3_del_context(ctx);
+    }
+    {
+        Z3_global_param_set("rewriter.flat", "false");
+        Z3_config cfg = Z3_mk_config();
+        Z3_context ctx = Z3_mk_context(cfg);
+        Z3_del_config(cfg);
+        std::string response = Z3_eval_smtlib2_string(ctx,
+            "(set-logic QF_NIA)\n"
+            "(declare-const M Int)\n"
+            "(assert (< M 0))\n"
+            "(assert (= 1 (* M (* 3 M))))\n"
+            "(check-sat)\n");
+        ENSURE(Z3_get_error_code(ctx) == Z3_OK);
+        ENSURE(response == "unsat\n");
+        Z3_del_context(ctx);
+        Z3_global_param_set("rewriter.flat", "true");
+    }
+    {
+        Z3_global_param_set("rewriter.flat", "false");
+        Z3_config cfg = Z3_mk_config();
+        Z3_context ctx = Z3_mk_context(cfg);
+        Z3_del_config(cfg);
+        std::string response = Z3_eval_smtlib2_string(ctx,
+            "(set-option :model_validate true)\n"
+            "(set-logic QF_NIA)\n"
+            "(declare-const M Int)\n"
+            "(assert (< M 0))\n"
+            "(assert (= 12 (* M (* 3 M))))\n"
+            "(check-sat)\n");
+        ENSURE(Z3_get_error_code(ctx) == Z3_OK);
+        ENSURE(response == "sat\n");
+        Z3_del_context(ctx);
+        Z3_global_param_set("rewriter.flat", "true");
+    }
+}
+
 static void test_error_handler() {
     Z3_config cfg = Z3_mk_config();
     Z3_context ctx = Z3_mk_context(cfg);
@@ -432,24 +509,506 @@ static void test_error_handler() {
     Z3_del_context(ctx);
 }
 
+static void test_apply_result_subgoal_bounds() {
+    Z3_config cfg = Z3_mk_config();
+    Z3_context ctx = Z3_mk_context(cfg);
+    Z3_del_config(cfg);
+    Z3_set_error_handler(ctx, nullptr);
+
+    Z3_goal goal = Z3_mk_goal(ctx, false, false, false);
+    Z3_goal_inc_ref(ctx, goal);
+    Z3_tactic tactic = Z3_mk_tactic(ctx, "skip");
+    Z3_tactic_inc_ref(ctx, tactic);
+    Z3_apply_result result = Z3_tactic_apply(ctx, tactic, goal);
+    Z3_apply_result_inc_ref(ctx, result);
+    unsigned size = Z3_apply_result_get_num_subgoals(ctx, result);
+    ENSURE(size == 1);
+    for (unsigned i : { size, size + 1 }) {
+        ENSURE(!Z3_apply_result_get_subgoal(ctx, result, i));
+        ENSURE(Z3_get_error_code(ctx) == Z3_IOB);
+    }
+    Z3_goal subgoal = Z3_apply_result_get_subgoal(ctx, result, 0);
+    ENSURE(subgoal);
+    ENSURE(Z3_get_error_code(ctx) == Z3_OK);
+    Z3_goal_inc_ref(ctx, subgoal);
+    ENSURE(Z3_goal_size(ctx, subgoal) == 0);
+    Z3_goal_dec_ref(ctx, subgoal);
+
+    Z3_apply_result_dec_ref(ctx, result);
+    Z3_tactic_dec_ref(ctx, tactic);
+    Z3_goal_dec_ref(ctx, goal);
+    Z3_del_context(ctx);
+}
+
+static void test_apply_keep_sat_subgoals_command() {
+    Z3_context ctx = Z3_mk_context(nullptr);
+    Z3_set_error_handler(ctx, nullptr);
+    std::string output = Z3_eval_smtlib2_string(ctx,
+        "(declare-const x Int)"
+        "(assert (or (= x 0) (= x 1)))"
+        "(apply (then split-clause solve-eqs))"
+        "(apply (then split-clause solve-eqs) :keep_sat_subgoals true)"
+        "(apply (then split-clause solve-eqs) :keep_sat_subgoals false)"
+        "(check-sat-using (then split-clause solve-eqs))");
+    ENSURE(Z3_get_error_code(ctx) == Z3_OK);
+    ENSURE(output.find("(error") == std::string::npos);
+    unsigned goals = 0;
+    for (size_t pos = 0; (pos = output.find("(goal\n", pos)) != std::string::npos; pos += 6)
+        ++goals;
+    ENSURE(goals == 4);
+    ENSURE(output.find("sat\n") != std::string::npos);
+    Z3_del_context(ctx);
+}
+
+static void test_apply_keep_sat_subgoals_params() {
+    Z3_context ctx = Z3_mk_context(nullptr);
+    Z3_goal goal = Z3_mk_goal(ctx, true, false, false);
+    Z3_goal_inc_ref(ctx, goal);
+    Z3_sort ints = Z3_mk_int_sort(ctx);
+    Z3_ast x = Z3_mk_const(ctx, Z3_mk_string_symbol(ctx, "x"), ints);
+    Z3_ast choices[] = { Z3_mk_eq(ctx, x, Z3_mk_int(ctx, 0, ints)),
+                         Z3_mk_eq(ctx, x, Z3_mk_int(ctx, 1, ints)) };
+    Z3_goal_assert(ctx, goal, Z3_mk_or(ctx, 2, choices));
+    Z3_tactic split = Z3_mk_tactic(ctx, "split-clause");
+    Z3_tactic_inc_ref(ctx, split);
+    Z3_tactic solve = Z3_mk_tactic(ctx, "solve-eqs");
+    Z3_tactic_inc_ref(ctx, solve);
+    Z3_tactic tactic = Z3_tactic_and_then(ctx, split, solve);
+    Z3_tactic_inc_ref(ctx, tactic);
+    Z3_params params = Z3_mk_params(ctx);
+    Z3_params_inc_ref(ctx, params);
+    Z3_params_set_bool(ctx, params, Z3_mk_string_symbol(ctx, "keep_sat_subgoals"), true);
+    for (unsigned i = 0; i < 2; ++i) {
+        Z3_apply_result result = Z3_tactic_apply_ex(ctx, tactic, goal, params);
+        Z3_apply_result_inc_ref(ctx, result);
+        ENSURE(Z3_apply_result_get_num_subgoals(ctx, result) == 2);
+        Z3_apply_result_dec_ref(ctx, result);
+    }
+    Z3_apply_result result = Z3_tactic_apply(ctx, tactic, goal);
+    Z3_apply_result_inc_ref(ctx, result);
+    ENSURE(Z3_apply_result_get_num_subgoals(ctx, result) == 1);
+    Z3_apply_result_dec_ref(ctx, result);
+    Z3_params_dec_ref(ctx, params);
+    Z3_tactic_dec_ref(ctx, tactic);
+    Z3_tactic_dec_ref(ctx, solve);
+    Z3_tactic_dec_ref(ctx, split);
+    Z3_goal_dec_ref(ctx, goal);
+    Z3_del_context(ctx);
+}
+
+static void test_query_constructor_bounds() {
+    Z3_config cfg = Z3_mk_config();
+    Z3_context ctx = Z3_mk_context(cfg);
+    Z3_del_config(cfg);
+    Z3_set_error_handler(ctx, nullptr);
+
+    Z3_symbol field_names[] = {
+        Z3_mk_string_symbol(ctx, "fst"), Z3_mk_string_symbol(ctx, "snd")
+    };
+    Z3_sort field_sorts[] = { Z3_mk_int_sort(ctx), Z3_mk_int_sort(ctx) };
+    unsigned sort_refs[] = { 0, 0 };
+    for (unsigned arity : { 0u, 1u, 2u }) {
+        Z3_constructor ctor = Z3_mk_constructor(
+            ctx, Z3_mk_string_symbol(ctx, "mk"), Z3_mk_string_symbol(ctx, "is_mk"),
+            arity, field_names, field_sorts, sort_refs);
+        ENSURE(Z3_mk_datatype(ctx, Z3_mk_string_symbol(ctx, "P"), 1, &ctor));
+        Z3_func_decl constructor = nullptr, tester = nullptr;
+        Z3_func_decl accessors[3] = {};
+        Z3_query_constructor(ctx, ctor, arity + 1, &constructor, &tester, accessors);
+        ENSURE(Z3_get_error_code(ctx) == Z3_INVALID_ARG);
+        ENSURE(!constructor && !tester);
+        for (auto accessor : accessors)
+            ENSURE(!accessor);
+
+        Z3_query_constructor(ctx, ctor, arity, &constructor, &tester, accessors);
+        ENSURE(Z3_get_error_code(ctx) == Z3_OK);
+        ENSURE(constructor && tester);
+        ENSURE(Z3_get_arity(ctx, constructor) == arity);
+        for (unsigned i = 0; i < arity; ++i)
+            ENSURE(accessors[i]);
+        ENSURE(!accessors[arity]);
+
+        for (unsigned count = 0; count < arity; ++count) {
+            Z3_func_decl partial[2] = {};
+            Z3_query_constructor(ctx, ctor, count, nullptr, nullptr, partial);
+            ENSURE(Z3_get_error_code(ctx) == Z3_OK);
+            for (unsigned i = 0; i < count; ++i)
+                ENSURE(partial[i] == accessors[i]);
+            ENSURE(!partial[count]);
+        }
+        Z3_del_constructor(ctx, ctor);
+    }
+    Z3_del_context(ctx);
+}
+
+struct proof_callback_state {
+    Z3_context context = nullptr;
+    std::vector<std::vector<std::string>> inputs;
+    std::string report = "client proof report";
+    bool null_report = false;
+    bool ast_report = false;
+    bool unregister = false;
+};
+
+static Z3_string test_proof_callback(void* user_context, Z3_context c, Z3_ast pr, Z3_ast_vector assertions) {
+    auto& state = *static_cast<proof_callback_state*>(user_context);
+    ENSURE(c == state.context);
+    Z3_mk_ast_vector(c);
+    Z3_mk_true(c);
+    ENSURE(Z3_get_ast_kind(c, pr) == Z3_APP_AST);
+    std::vector<std::string> inputs;
+    for (unsigned i = 0; i < Z3_ast_vector_size(c, assertions); ++i) {
+        Z3_ast input = Z3_ast_vector_get(c, assertions, i);
+        ENSURE(Z3_get_sort_kind(c, Z3_get_sort(c, input)) == Z3_BOOL_SORT);
+        inputs.emplace_back(Z3_ast_to_string(c, input));
+    }
+    state.inputs.push_back(std::move(inputs));
+    if (state.unregister)
+        Z3_set_proof_check_callback(c, nullptr, nullptr);
+    if (state.null_report)
+        return nullptr;
+    if (state.ast_report)
+        return Z3_ast_to_string(c, pr);
+    return state.report.c_str();
+}
+
+static void test_command_proof_check_callback() {
+    Z3_context ctx = Z3_mk_context_rc(nullptr);
+    Z3_set_error_handler(ctx, nullptr);
+    proof_callback_state state;
+    state.context = ctx;
+    Z3_set_proof_check_callback(ctx, &state, test_proof_callback);
+    auto eval = [&](char const* commands) {
+        std::string result = Z3_eval_smtlib2_string(ctx, commands);
+        ENSURE(Z3_get_error_code(ctx) == Z3_OK);
+        return result;
+    };
+    ENSURE(eval("(set-option :produce-proofs true)"
+                "(declare-const p Bool)(assert p)(check-sat)"
+                "(check-sat-assuming ((not p)))") == "sat\nunsat\nclient proof report\n");
+    ENSURE(state.inputs.size() == 1);
+    ENSURE(state.inputs.back() == (std::vector<std::string>{"p", "(not p)"}));
+    ENSURE(eval("(push)(assert (not p))(check-sat)(pop)(check-sat)") ==
+           "unsat\nclient proof report\nsat\n");
+    ENSURE(state.inputs.size() == 2);
+    ENSURE(state.inputs.back() == (std::vector<std::string>{"p", "(not p)"}));
+    ENSURE(eval("(check-sat-using skip)") == "unknown\n");
+    ENSURE(state.inputs.size() == 2);
+    ENSURE(eval("(assert (not p))(check-sat-using smt)") == "unsat\nclient proof report\n");
+    ENSURE(state.inputs.size() == 3);
+    ENSURE(eval("(reset-assertions)(assert false)(check-sat)") == "unsat\nclient proof report\n");
+    ENSURE(state.inputs.back() == std::vector<std::string>{"false"});
+    state.ast_report = true;
+    ENSURE(eval("(check-sat)") == "unsat\n(asserted false)\n");
+    state.ast_report = false;
+    state.report.clear();
+    ENSURE(eval("(check-sat)") == "unsat\n");
+    state.report = "client proof report";
+    ENSURE(eval("(reset)(set-option :produce-proofs true)"
+                "(set-option :produce-unsat-cores true)"
+                "(declare-const p Bool)(assert (! p :named A))"
+                "(assert (! (not p) :named B))(check-sat)") == "unsat\nclient proof report\n");
+    ENSURE(state.inputs.back() == (std::vector<std::string>{"(=> A p)", "A", "(=> B (not p))", "B"}));
+
+    proof_callback_state replacement;
+    replacement.context = ctx;
+    replacement.report = "new report\n";
+    Z3_set_proof_check_callback(ctx, &replacement, test_proof_callback);
+    ENSURE(eval("(check-sat)") == "unsat\nnew report\n");
+    ENSURE(replacement.inputs.size() == 1);
+    Z3_set_proof_check_callback(ctx, nullptr, nullptr);
+    ENSURE(eval("(check-sat)") == "unsat\n");
+    ENSURE(replacement.inputs.size() == 1);
+    replacement.unregister = true;
+    Z3_set_proof_check_callback(ctx, &replacement, test_proof_callback);
+    ENSURE(eval("(check-sat)(check-sat)") == "unsat\nnew report\nunsat\n");
+    ENSURE(replacement.inputs.size() == 2);
+    replacement.unregister = false;
+    replacement.null_report = true;
+    Z3_set_proof_check_callback(ctx, &replacement, test_proof_callback);
+    std::string error = Z3_eval_smtlib2_string(ctx, "(check-sat)");
+    ENSURE(Z3_get_error_code(ctx) == Z3_PARSER_ERROR);
+    ENSURE(error.find("proof checking callback returned null") != std::string::npos);
+    Z3_del_context(ctx);
+
+    ctx = Z3_mk_context_rc(nullptr);
+    Z3_set_error_handler(ctx, nullptr);
+    ENSURE(std::string(Z3_eval_smtlib2_string(ctx, "(assert false)(check-sat)")) == "unsat\n");
+    state.context = ctx;
+    state.inputs.clear();
+    Z3_set_proof_check_callback(ctx, &state, test_proof_callback);
+    error = Z3_eval_smtlib2_string(ctx, "(check-sat)");
+    ENSURE(Z3_get_error_code(ctx) == Z3_PARSER_ERROR);
+    ENSURE(error.find("proof checking callback requires") != std::string::npos);
+    ENSURE(state.inputs.empty());
+    Z3_del_context(ctx);
+
+    cmd_context commands;
+    std::ostringstream regular, diagnostic;
+    commands.set_regular_stream(regular);
+    commands.set_diagnostic_stream(diagnostic);
+    commands.set_solver_factory(mk_smt_strategic_solver_factory());
+    commands.set_proof_check_callback([](proof* pr, expr_ref_vector const& inputs) {
+        ENSURE(pr && inputs.size() == 1 && inputs.m().is_false(inputs[0]));
+        return "diagnostic proof report";
+    });
+    std::istringstream script("(set-option :produce-proofs true)(assert false)(check-sat)");
+    ENSURE(parse_smt2_commands(commands, script));
+    ENSURE(regular.str() == "unsat\n");
+    ENSURE(diagnostic.str() == "diagnostic proof report\n");
+}
+
 // The QF_NRA regression for #10505 lives in tst_upolynomial(). Driving it
 // through Z3_solver_check is not reproducible: the QF_NRA portfolio is a
 // sequence of try_for() tactics guarded by wall-clock timeouts and a probe on
 // process-global allocated memory, so the work reaching the factorizer depends
 // on machine load and on whatever ran earlier in the same process.
 
+static void test_apply_result_nonempty_subgoal_bounds() {
+    Z3_config cfg = Z3_mk_config();
+    Z3_context ctx = Z3_mk_context(cfg);
+    Z3_del_config(cfg);
+    Z3_set_error_handler(ctx, [](Z3_context, Z3_error_code) {});
+
+    Z3_sort int_sort = Z3_mk_int_sort(ctx);
+    Z3_ast x = Z3_mk_const(ctx, Z3_mk_string_symbol(ctx, "x"), int_sort);
+    Z3_goal g = Z3_mk_goal(ctx, true, false, false);
+    Z3_goal_inc_ref(ctx, g);
+    Z3_goal_assert(ctx, g, Z3_mk_gt(ctx, x, Z3_mk_int(ctx, 1, int_sort)));
+    Z3_tactic t = Z3_mk_tactic(ctx, "skip");
+    Z3_tactic_inc_ref(ctx, t);
+    Z3_apply_result r = Z3_tactic_apply(ctx, t, g);
+    Z3_apply_result_inc_ref(ctx, r);
+
+    unsigned n = Z3_apply_result_get_num_subgoals(ctx, r);
+    ENSURE(n == 1);
+    ENSURE(Z3_apply_result_get_subgoal(ctx, r, n - 1) != nullptr);
+    ENSURE(Z3_get_error_code(ctx) == Z3_OK);
+    // the valid indices are 0 .. n-1
+    ENSURE(Z3_apply_result_get_subgoal(ctx, r, n) == nullptr);
+    ENSURE(Z3_get_error_code(ctx) == Z3_IOB);
+
+    Z3_apply_result_dec_ref(ctx, r);
+    Z3_tactic_dec_ref(ctx, t);
+    Z3_goal_dec_ref(ctx, g);
+    Z3_del_context(ctx);
+}
+
+static void test_query_constructor_num_fields() {
+    Z3_config cfg = Z3_mk_config();
+    Z3_context ctx = Z3_mk_context(cfg);
+    Z3_del_config(cfg);
+    Z3_set_error_handler(ctx, [](Z3_context, Z3_error_code) {});
+
+    // (declare-datatype P ((mk (fst Int))))
+    Z3_symbol field_names[1] = { Z3_mk_string_symbol(ctx, "fst") };
+    Z3_sort field_sorts[1] = { Z3_mk_int_sort(ctx) };
+    unsigned sort_refs[1] = { 0 };
+    Z3_constructor con = Z3_mk_constructor(ctx, Z3_mk_string_symbol(ctx, "mk"), Z3_mk_string_symbol(ctx, "is_mk"),
+                                           1, field_names, field_sorts, sort_refs);
+    Z3_mk_datatype(ctx, Z3_mk_string_symbol(ctx, "P"), 1, &con);
+
+    Z3_func_decl cd = nullptr, tester = nullptr;
+    Z3_func_decl accs[3] = { nullptr, nullptr, nullptr };
+    Z3_query_constructor(ctx, con, 1, &cd, &tester, accs);
+    ENSURE(Z3_get_error_code(ctx) == Z3_OK);
+    ENSURE(accs[0] != nullptr);
+
+    // asking for more accessors than the constructor has must not read past them
+    Z3_func_decl more[3] = { nullptr, nullptr, nullptr };
+    Z3_query_constructor(ctx, con, 3, &cd, &tester, more);
+    ENSURE(Z3_get_error_code(ctx) == Z3_INVALID_ARG);
+    ENSURE(more[0] == nullptr && more[1] == nullptr && more[2] == nullptr);
+
+    Z3_del_constructor(ctx, con);
+    Z3_del_context(ctx);
+}
+
+// A zero value for these "every N" parameters used to crash with a modulo
+// by zero: smt.qi.profile_freq, smt.arith.branch_cut_ratio (old arithmetic
+// solver) and smt.arith.nl.horner_frequency.
+static void test_zero_frequency_params() {
+    char const* specs[] = {
+        "(set-option :smt.qi.profile true)\n"
+        "(set-option :smt.qi.profile_freq 0)\n"
+        "(set-option :timeout 2000)\n"
+        "(declare-fun f (Int) Int)\n"
+        "(declare-const a Int)\n"
+        "(assert (forall ((x Int)) (! (> (f x) x) :pattern ((f x)))))\n"
+        "(assert (> (f a) (f (+ a 1))))\n"
+        "(assert (> (f (f a)) 0))\n"
+        "(check-sat)\n",
+
+        "(set-option :smt.arith.solver 2)\n"
+        "(set-option :smt.arith.branch_cut_ratio 0)\n"
+        "(set-option :timeout 2000)\n"
+        "(declare-fun f (Int) Int)\n"
+        "(declare-const x Int)\n"
+        "(declare-const y Int)\n"
+        "(declare-const z Int)\n"
+        "(assert (= (f x) (+ (* 13 x) (* 17 y) (* 19 z))))\n"
+        "(assert (= (f x) 1001))\n"
+        "(assert (and (>= x 0) (>= y 0) (>= z 0) (<= x 100) (<= y 100) (<= z 100)))\n"
+        "(assert (> (* 2 x) (+ y 5)))\n"
+        "(assert (< (* 3 z) (+ x 7)))\n"
+        "(check-sat)\n",
+
+        "(set-option :smt.arith.nl.horner_frequency 0)\n"
+        "(set-option :timeout 2000)\n"
+        "(declare-const x Int)\n"
+        "(declare-const y Int)\n"
+        "(declare-const z Int)\n"
+        "(assert (= (* x y z) 1000003))\n"
+        "(assert (> x 1))\n"
+        "(assert (> y 1))\n"
+        "(assert (> z 1))\n"
+        "(check-sat)\n",
+    };
+    for (char const* spec : specs) {
+        Z3_config cfg = Z3_mk_config();
+        Z3_context ctx = Z3_mk_context(cfg);
+        Z3_del_config(cfg);
+        std::string response = Z3_eval_smtlib2_string(ctx, spec);
+        bool ok = response.find("error") == std::string::npos &&
+                  (response.find("sat\n") != std::string::npos || response.find("unknown\n") != std::string::npos);
+        if (!ok)
+            std::cout << spec << response << "\n";
+        ENSURE(ok);
+        Z3_del_context(ctx);
+    }
+}
+
+static void test_eq2bv_recursive_definitions() {
+    for (char const* value : {"0", "1", "2147483647", "2147483648", "4294967295"}) {
+        for (bool equality : {false, true}) {
+            for (bool optimize : {false, true}) {
+                for (bool contradictory : {false, true}) {
+                    std::ostringstream input;
+                    input <<
+                        "(declare-const x Int)\n"
+                        "(declare-const chip Int)\n"
+                        "(define-fun-rec read_x ((n Int)) Int\n"
+                        "  (ite (= n 0) x (read_x (- n 1))))\n";
+                    if (equality)
+                        input << "(assert (= x " << value << "))\n";
+                    else
+                        input << "(assert (<= " << value << " x))\n"
+                              << "(assert (<= x " << value << "))\n";
+                    input << "(assert (or (= chip 0) (= chip 1)))\n"
+                          << "(assert (= (read_x 0) (+ " << value << " "
+                          << (contradictory ? 1 : 0) << ")))\n";
+                    if (optimize)
+                        input << "(minimize (ite (= chip 0) 0 1))\n(check-sat)\n";
+                    else
+                        input << "(check-sat-using (then eq2bv smt))\n";
+                    Z3_config cfg = Z3_mk_config();
+                    Z3_context ctx = Z3_mk_context(cfg);
+                    Z3_del_config(cfg);
+                    std::string response = Z3_eval_smtlib2_string(ctx, input.str().c_str());
+                    ENSURE(Z3_get_error_code(ctx) == Z3_OK);
+                    ENSURE(response == (contradictory ? "unsat\n" : "sat\n"));
+                    Z3_del_context(ctx);
+                }
+            }
+        }
+    }
+}
+
+static void test_dt2bv_under_qf_dt() {
+    // dt2bv turns the enumeration sort into bit-vectors. The SMT core then needs
+    // a bit-vector theory although the declared logic is QF_DT.
+    for (char const* check : {"(check-sat-using (then dt2bv smt))\n",
+                              "(check-sat-using (then dt2bv simplify smt))\n",
+                              "(check-sat)\n"}) {
+        std::string input =
+            "(set-logic QF_DT)\n"
+            "(declare-datatypes ((C 0)) (((r) (g) (b))))\n"
+            "(declare-fun c1 () C)\n"
+            "(declare-fun c2 () C)\n"
+            "(declare-fun c3 () C)\n"
+            "(declare-fun c4 () C)\n"
+            "(assert (distinct c1 c2 c3 c4))\n";
+        input += check;
+        Z3_config cfg = Z3_mk_config();
+        Z3_context ctx = Z3_mk_context(cfg);
+        Z3_del_config(cfg);
+        std::string response = Z3_eval_smtlib2_string(ctx, input.c_str());
+        ENSURE(Z3_get_error_code(ctx) == Z3_OK);
+        ENSURE(response == "unsat\n");
+        Z3_del_context(ctx);
+    }
+}
+
+static void test_nary_probe() {
+    // (+ a b c) and (* a b c) in user-written probes must combine each argument once.
+    Z3_context ctx = Z3_mk_context(nullptr);
+    Z3_set_error_handler(ctx, nullptr);
+    auto holds = [&](char const* probe) {
+        std::string cmd = std::string("(check-sat-using (if ") + probe + " smt fail))";
+        std::string result = Z3_eval_smtlib2_string(ctx, cmd.c_str());
+        return Z3_get_error_code(ctx) == Z3_OK && result == "sat\n";
+    };
+    ENSURE(holds("(= (+ 2 3) 5)"));
+    ENSURE(holds("(= (* 2 3) 6)"));
+    ENSURE(holds("(= (+ 2 3 4) 9)"));
+    ENSURE(holds("(= (* 2 3 4) 24)"));
+    ENSURE(holds("(= (+ 7) 7)"));
+    Z3_del_context(ctx);
+}
+
+static void test_intblast_final_check_term_lifetime() {
+    Z3_context ctx = Z3_mk_context_rc(nullptr);
+    Z3_tactic smt = Z3_mk_tactic(ctx, "smt");
+    Z3_tactic_inc_ref(ctx, smt);
+    Z3_params p = Z3_mk_params(ctx);
+    Z3_params_inc_ref(ctx, p);
+    Z3_params_set_uint(ctx, p, Z3_mk_string_symbol(ctx, "bv.solver"), 2);
+    Z3_tactic configured = Z3_tactic_using_params(ctx, smt, p);
+    Z3_tactic_inc_ref(ctx, configured);
+    Z3_solver solver = Z3_mk_solver_from_tactic(ctx, configured);
+    Z3_solver_inc_ref(ctx, solver);
+    Z3_solver_from_string(ctx, solver,
+        "(declare-fun f32.to_real ((_ BitVec 32)) Real)"
+        "(declare-fun pia_0 () (Array (_ BitVec 68) (_ BitVec 32)))"
+        "(declare-fun pia_4 () (_ BitVec 32))"
+        "(assert (= (ite true (bvneg (select pia_0 #x00000000000000000)) #x7fffffff) #x00000000))"
+        "(assert (=> (= pia_4 #x7f800000) (and true true (bvslt pia_4 #x00000000)"
+        " (= (= (ite (bvuge pia_4 #x80000000) (bvneg (bvand pia_4 #x7fffffff))"
+        " (bvand pia_4 #x7fffffff)) #x00000000) (= (f32.to_real pia_4) 0.0)))))");
+    ENSURE(Z3_get_error_code(ctx) == Z3_OK);
+    ENSURE(Z3_solver_check(ctx, solver) == Z3_L_TRUE);
+    Z3_solver_dec_ref(ctx, solver);
+    Z3_tactic_dec_ref(ctx, configured);
+    Z3_params_dec_ref(ctx, p);
+    Z3_tactic_dec_ref(ctx, smt);
+    Z3_del_context(ctx);
+}
+
 void tst_api() {
+    test_intblast_final_check_term_lifetime();
+    test_eq2bv_recursive_definitions();
+    test_dt2bv_under_qf_dt();
     test_solver_model_completion();
     test_apps();
     test_mk_app_polymorphic_arity();
     test_mk_quantifier_const_loose_bound_variables();
     test_bvneg();
+    test_static_features_arith_eq();
     test_mk_distinct();
     test_optimize_translate();
     test_optimize_arith_params();
     test_strict_real_maximize();
     test_strict_real_maximize_disjunction();
     test_error_handler();
+    test_apply_result_subgoal_bounds();
+    test_apply_keep_sat_subgoals_command();
+    test_apply_keep_sat_subgoals_params();
+    test_query_constructor_bounds();
+    test_command_proof_check_callback();
+    test_apply_result_nonempty_subgoal_bounds();
+    test_query_constructor_num_fields();
+    test_zero_frequency_params();
+    test_nary_probe();
 }
 
 void test_max_rev() {

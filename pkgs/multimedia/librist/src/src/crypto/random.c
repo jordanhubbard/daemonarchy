@@ -42,6 +42,8 @@ static mbedtls_ctr_drbg_context ctr_drbg_ctx;
  * if seeding failed and the DRBG context is unusable. Read-only after
  * pthread_once / InitOnce returns. */
 static int ctr_drbg_seed_ret = MBEDTLS_ERR_CTR_DRBG_ENTROPY_SOURCE_FAILED;
+/* Mbed TLS locks this context only when built with MBEDTLS_THREADING_C. */
+static pthread_mutex_t ctr_drbg_lock;
 
 #if !defined(_WIN32) || HAVE_PTHREADS
 //For some reason GNU Hurd complains that PTHREAD_ONCE_INIT isn't a constant
@@ -63,8 +65,9 @@ static BOOL WINAPI librist_crypto_srp_init_random_func(PINIT_ONCE InitOnce, PVOI
 #endif
 {
 #if HAVE_MBEDTLS
+	pthread_mutex_init(&ctr_drbg_lock, NULL);
 	mbedtls_ctr_drbg_init(&ctr_drbg_ctx);
-	//ctr_drbg_ctx is threadsafe, so can be used by multiple threads freely, seeding isn't though.
+	//Seeding is once-only; draws are serialized by ctr_drbg_lock.
 	const char user_custom[] = "libRIST librist_crypto_random_init_func "LIBRIST_VERSION;
 #ifdef _WIN32
 	ctr_drbg_seed_ret = mbedtls_ctr_drbg_seed(&ctr_drbg_ctx, _librist_bcrypt_f_rng, NULL,
@@ -98,6 +101,13 @@ static void _librist_crypto_random_init(void) {
 #endif
 }
 
+#elif defined(_WIN32)
+#include <limits.h>
+#include <windows.h>
+#include <bcrypt.h>
+#ifndef BCRYPT_USE_SYSTEM_PREFERRED_RNG
+#define BCRYPT_USE_SYSTEM_PREFERRED_RNG 0x00000002
+#endif
 #elif HAVE_NETTLE
 #include <gnutls/crypto.h>
 static void _librist_crypto_random_init(void) {
@@ -106,14 +116,29 @@ static void _librist_crypto_random_init(void) {
 #endif
 
 int _librist_crypto_ramdom_get_bytes(uint8_t buf[], size_t buflen) {
-#if HAVE_MBEDTLS || HAVE_NETTLE
-	_librist_crypto_random_init();
+#if HAVE_MBEDTLS || HAVE_NETTLE || defined(_WIN32)
 	int ret;
 #if HAVE_MBEDTLS
+	_librist_crypto_random_init();
 	if (ctr_drbg_seed_ret != 0)
 		return ctr_drbg_seed_ret;
+	pthread_mutex_lock(&ctr_drbg_lock);
 	ret = mbedtls_ctr_drbg_random(&ctr_drbg_ctx, buf, buflen);
+	pthread_mutex_unlock(&ctr_drbg_lock);
+#elif defined(_WIN32)
+	ret = 0;
+	while (buflen > 0) {
+		ULONG chunk = buflen > ULONG_MAX ? ULONG_MAX : (ULONG)buflen;
+		NTSTATUS status = BCryptGenRandom(NULL, buf, chunk, BCRYPT_USE_SYSTEM_PREFERRED_RNG);
+		if (!BCRYPT_SUCCESS(status)) {
+			ret = -1;
+			break;
+		}
+		buf += chunk;
+		buflen -= chunk;
+	}
 #elif HAVE_NETTLE
+	_librist_crypto_random_init();
 	int i=0;
 	do {
 		ret = gnutls_rnd(GNUTLS_RND_NONCE, buf, buflen);//This call is thread-safe

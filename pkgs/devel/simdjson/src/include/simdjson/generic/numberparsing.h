@@ -6,6 +6,7 @@
 #include "simdjson/generic/jsoncharutils.h"
 #include "simdjson/generic/atomparsing.h"
 #include "simdjson/internal/numberparsing_tables.h"
+#include "simdjson/internal/numberparsing.h"
 #endif // SIMDJSON_CONDITIONAL_INCLUDE
 
 #include <limits>
@@ -547,21 +548,6 @@ static bool parse_float_fallback(const uint8_t *ptr, double *outDouble) {
   return !(*outDouble > (std::numeric_limits<double>::max)() || *outDouble < std::numeric_limits<double>::lowest());
 }
 
-static bool parse_float_fallback(const uint8_t *ptr, const uint8_t *end_ptr, double *outDouble) {
-  *outDouble = simdjson::internal::from_chars(reinterpret_cast<const char *>(ptr), reinterpret_cast<const char *>(end_ptr));
-  // We do not accept infinite values.
-
-  // Detecting finite values in a portable manner is ridiculously hard, ideally
-  // we would want to do:
-  // return !std::isfinite(*outDouble);
-  // but that mysteriously fails under legacy/old libc++ libraries, see
-  // https://github.com/simdjson/simdjson/issues/1286
-  //
-  // Therefore, fall back to this solution (the extra parens are there
-  // to handle that max may be a macro on windows).
-  return !(*outDouble > (std::numeric_limits<double>::max)() || *outDouble < std::numeric_limits<double>::lowest());
-}
-
 // Same as parse_float_fallback, but for binary32 (float) values. Going through
 // the binary64 fallback and then rounding to binary32 would be subject to
 // double rounding, so we run the fallback algorithm directly on binary32.
@@ -612,6 +598,15 @@ simdjson_inline uint32_t parse_four_digits_unrolled(const uint8_t *chars) {
   return (((val & 0x00FF00FF) * 0x00640001) >> 16) & 0xFFFF;
 }
 
+// The test of is_made_of_four_digits_fast on eight bytes, kept as a mask: sets
+// the high bit of every byte that is not '0'..'9'. Carries and borrows only move
+// upwards, so the bytes up to and including the first non-digit are always right,
+// which is all trailing_zeroes() looks at. Little-endian: guarded by
+// SIMDJSON_SWAR_NUMBER_PARSING.
+simdjson_inline uint64_t mark_non_digits(uint64_t val) {
+  return ((val + 0x4646464646464646) | (val - 0x3030303030303030)) & 0x8080808080808080;
+}
+
 template<typename I>
 SIMDJSON_NO_SANITIZE_UNDEFINED // We deliberately allow overflow here and check later
 simdjson_inline bool parse_digit(const uint8_t c, I &i) {
@@ -629,8 +624,8 @@ simdjson_inline bool is_digit(const uint8_t c) {
 }
 
 // Consumes a run of digits into i, eight at a time while eight are available,
-// then four, then one at a time. Overflow is deliberate: the caller counts the
-// digits and falls back when there are too many for a 64-bit mantissa.
+// then the remaining 0 to 7 at once. Overflow is deliberate: the caller counts
+// the digits and falls back when there are too many for a 64-bit mantissa.
 //
 // Long runs of digits are what a float-heavy document is made of: the fraction
 // of a binary64 printed to full precision is 15 to 17 digits, and reading those
@@ -641,43 +636,81 @@ SIMDJSON_NO_SANITIZE_UNDEFINED
 simdjson_inline void parse_fraction_digits(const uint8_t *&p, uint64_t &i) {
 #ifdef SIMDJSON_SWAR_NUMBER_PARSING
 #if SIMDJSON_SWAR_NUMBER_PARSING
-  while (is_made_of_eight_digits_fast(p)) {
+  // The multiplier for appending 0 to 7 digits to an accumulator.
+  static constexpr uint64_t POW10[8] = {
+      1, 10, 100, 1000, 10000, 100000, 1000000, 10000000};
+  // mark_non_digits() finds the first non-digit in an 8-byte word (up to 7
+  // bytes beyond the digits, which SIMDJSON_PADDING covers), so the remainder
+  // needs no per-digit loop. The 4 to 7 digit remainder is the common case
+  // once the blocks of eight are gone: 15 fraction digits leave 7, and 17
+  // leave 1 after two blocks.
+  uint64_t val;
+  std::memcpy(&val, p, 8);
+  for (;;) {
+    const uint64_t non_digits = mark_non_digits(val);
+    if (non_digits != 0) {
+      const size_t count = size_t(trailing_zeroes(non_digits)) / 8;
+      if (count != 0) {
+        // Move the digits to the top; the zero bytes shifted in are leading zeros.
+        i = i * POW10[count] + internal::parse_eight_digits_swar(val << (64 - 8 * count));
+        p += count;
+      }
+      return;
+    }
     i = i * 100000000 + parse_eight_digits_unrolled(p);
     p += 8;
-  }
-  // A 4 to 7 digit remainder is the common case once the blocks of eight are
-  // gone: 15 fraction digits leave 7, and 17 leave 1 after two blocks.
-  if (is_made_of_four_digits_fast(p)) {
-    i = i * 10000 + parse_four_digits_unrolled(p);
-    p += 4;
+    std::memcpy(&val, p, 8);
   }
 #endif // SIMDJSON_SWAR_NUMBER_PARSING
 #endif // #ifdef SIMDJSON_SWAR_NUMBER_PARSING
   while (parse_digit(*p, i)) { p++; }
 }
 
+// Returns false if there is no digit.
 SIMDJSON_NO_SANITIZE_UNDEFINED
-simdjson_inline void parse_float_integer_digits(const uint8_t *&p, uint64_t &i,
+simdjson_inline bool parse_float_integer_digits(const uint8_t *&p, uint64_t &i,
                                                 bool &leading_zero) {
-  if (!parse_digit(*p, i)) { leading_zero = true; return; }
+  if (!parse_digit(*p, i)) {
+    leading_zero = true;
+    return false;
+  }
   p++;
   leading_zero = (i == 0);
   while (parse_digit(*p, i)) { p++; }
+  return true;
 }
 
-SIMDJSON_NO_SANITIZE_UNDEFINED
-simdjson_inline void parse_integer_digits(const uint8_t *&p, uint64_t &i) {
+// Consumes a run of digits and returns its value.
+//
+// Prior related work: jsonifier finds the end of the digits with a SWAR mask
+// and a trailing-zero count too, and converts eight digits at a time
+// (str_to_i.hpp, https://github.com/nihilai-collective/Jsonifier).
+SIMDJSON_NO_SANITIZE_UNDEFINED // We deliberately allow overflow here and check later
+simdjson_inline uint64_t parse_integer_digits(const uint8_t *&p) {
+  uint64_t i = 0;
+
 #ifdef SIMDJSON_SWAR_NUMBER_PARSING
 #if SIMDJSON_SWAR_NUMBER_PARSING
-  // Identifiers, timestamps and counters often have eight digits or more.
-  // Prior related work: jsonifier parses integers as eight-digit SWAR words
-  // (str_to_i.hpp, https://github.com/nihilai-collective/Jsonifier). This
-  // takes one such word with parse_eight_digits_unrolled, the routine
-  // simdjson uses for long fractions.
-  if (is_made_of_eight_digits_fast(p)) {
-    i = i * 100000000 + parse_eight_digits_unrolled(p);
-    p += 8;
+  // Reads up to 7 bytes beyond the digits, which SIMDJSON_PADDING covers.
+  static_assert(7 <= SIMDJSON_PADDING, "SIMDJSON_PADDING must be bigger than 7");
+  uint64_t val;
+  std::memcpy(&val, p, 8);
+
+  // Up to 7 digits: the common case. Their count changes from one number to
+  // the next, so instead of looping, every count takes the same instructions.
+  const uint64_t non_digits = mark_non_digits(val);
+  if (non_digits != 0) {
+    const size_t digit_count = size_t(trailing_zeroes(non_digits)) / 8;
+    if (digit_count == 0) { return 0; }
+    p += digit_count;
+
+    // Move the digits to the top; the zero bytes shifted in are leading zeros.
+    return internal::parse_eight_digits_swar(val << (64 - 8 * digit_count));
   }
+
+  i = parse_eight_digits_unrolled(p);
+  p += 8;
+
   const uint8_t *const swar_end = p + 8;
   while (p < swar_end && is_made_of_four_digits_fast(p)) {
     i = i * 10000 + parse_four_digits_unrolled(p);
@@ -685,7 +718,9 @@ simdjson_inline void parse_integer_digits(const uint8_t *&p, uint64_t &i) {
   }
 #endif // SIMDJSON_SWAR_NUMBER_PARSING
 #endif // #ifdef SIMDJSON_SWAR_NUMBER_PARSING
+
   while (parse_digit(*p, i)) { p++; }
+  return i;
 }
 
 simdjson_warn_unused simdjson_inline error_code parse_decimal_after_separator(simdjson_unused const uint8_t *const src, const uint8_t *&p, uint64_t &i, int64_t &exponent) {
@@ -710,11 +745,10 @@ simdjson_warn_unused simdjson_inline error_code parse_exponent(simdjson_unused c
 
   // Exponent: -123.456e-[78]
   auto start_exp = p;
-  int64_t exp_number = 0;
+  uint64_t exp_number = 0;
   while (parse_digit(*p, exp_number)) { ++p; }
-  // It is possible for parse_digit to overflow.
-  // In particular, it could overflow to INT64_MIN, and we cannot do - INT64_MIN.
-  // Thus we *must* check for possible overflow before we negate exp_number.
+  // parse_digit can wrap this uint64_t. The cap below runs before the
+  // conversion to int64_t, because a wrapped value must not be negated.
 
   // Performance notes: it may seem like combining the two "simdjson_unlikely checks" below into
   // a single simdjson_unlikely path would be faster. The reasoning is sound, but the compiler may
@@ -745,12 +779,12 @@ simdjson_warn_unused simdjson_inline error_code parse_exponent(simdjson_unused c
     // E.g., 0e999999999999999999999 is a fine number.
     if (p > start_exp+18) { exp_number = 999999999999999999; }
   }
-  // At this point, we know that exp_number is a sane, positive, signed integer.
+  // At this point, exp_number fits in a positive int64_t.
   // It is <= 999,999,999,999,999,999. As long as 'exponent' is in
   // [-8223372036854775808, 8223372036854775808], we won't overflow. Because 'exponent'
   // is bounded in magnitude by the size of the JSON input, we are fine in this universe.
   // To sum it up: the next line should never overflow.
-  exponent += (neg_exp ? -exp_number : exp_number);
+  exponent += (neg_exp ? -int64_t(exp_number) : int64_t(exp_number));
   return SUCCESS;
 }
 
@@ -771,7 +805,8 @@ simdjson_inline bool check_if_integer(const uint8_t *const src, size_t max_lengt
   return true;
 }
 
-simdjson_inline size_t significant_digits(const uint8_t * start_digits, size_t digit_count) {
+// Out of line, because only very long numbers need it.
+simdjson_never_inline size_t significant_digits(const uint8_t * start_digits, size_t digit_count) {
   // It is possible that the integer had an overflow.
   // We have to handle the case where we have 0.0000somenumber.
   const uint8_t *start = start_digits;
@@ -879,6 +914,23 @@ simdjson_unused simdjson_inline simdjson_result<bool> is_integer(const uint8_t *
 simdjson_unused simdjson_inline simdjson_result<number_type> get_number_type(const uint8_t *) noexcept { return number_type::signed_integer; }
 #else
 
+// Whether an integer with at least 19 digits does not fit in int64_t (negative) or uint64_t (positive).
+// i is its value modulo 2^64.
+simdjson_inline bool is_big_integer(const uint8_t *const src, bool negative, size_t digit_count, uint64_t i) {
+  if (negative) {
+    return digit_count > 19 || i > uint64_t(INT64_MAX) + 1;
+  }
+  // Positive overflow check:
+  // - A 20 digit number starting with 2-9 is overflow, because 18,446,744,073,709,551,615 is the
+  //   biggest uint64_t.
+  // - If a 20 digit number starting with 1 overflowed (i*10+digit), the result will be smaller
+  //   than 1,553,255,926,290,448,384.
+  // - That is smaller than the smallest possible 20-digit number the user could write:
+  //   10,000,000,000,000,000,000.
+  // - Therefore, a 20 digit number starting with 1 is overflow if i is less than or equal to INT64_MAX.
+  return digit_count > 20 || (digit_count == 20 && (*src != '1' || i <= uint64_t(INT64_MAX)));
+}
+
 // parse the number at src
 // define JSON_TEST_NUMBERS for unit testing
 //
@@ -902,12 +954,8 @@ simdjson_warn_unused simdjson_inline error_code parse_number(const uint8_t *cons
   // PERF NOTE: we don't use is_made_of_eight_digits_fast because large integers like 123456789 are rare
   const uint8_t *const start_digits = p;
   uint64_t i = 0;
-  while (parse_digit(*p, i)) { p++; }
-
-  // If there were no digits, or if the integer starts with 0 and has more than one digit, it's an error.
-  // Optimization note: size_t is expected to be unsigned.
-  size_t digit_count = size_t(p - start_digits);
-  if (digit_count == 0 || ('0' == *start_digits && digit_count > 1)) {
+  bool leading_zero;
+  if (simdjson_unlikely(!parse_float_integer_digits(p, i, leading_zero))) {
 
 #if SIMDJSON_ENABLE_NAN_INF
     // By this point, we know that our input does not begin with a digit. We will attempt
@@ -922,73 +970,65 @@ simdjson_warn_unused simdjson_inline error_code parse_number(const uint8_t *cons
 
     return INVALID_NUMBER(src);
   }
+  // Leading zero must be solo before '.', 'e'/'E', or end of number.
+  if (simdjson_unlikely(leading_zero && p != start_digits + 1)) {
+    return INVALID_NUMBER(src);
+  }
 
   //
   // Handle floats if there is a . or e (or both)
   //
-  int64_t exponent = 0;
-  bool is_float = false;
-  if ('.' == *p) {
-    is_float = true;
-    ++p;
-    SIMDJSON_TRY( parse_decimal_after_separator(src, p, i, exponent) );
-    digit_count = int(p - start_digits); // used later to guard against overflows
+  uint8_t c = *p;
+  const bool decimal_point = c == '.';
+  // The decimal point comes first, so that decimal numbers do not need the lookup that ends an integer.
+  if (decimal_point || jsoncharutils::is_not_structural_or_whitespace(c)) {
+    int64_t exponent = 0;
+    if (decimal_point) {
+      ++p;
+      SIMDJSON_TRY( parse_decimal_after_separator(src, p, i, exponent) );
+      c = *p;
+    }
+    // The digits and the decimal point, without the exponent: used later to guard against overflows.
+    const size_t digit_count = size_t(p - start_digits);
+    if (c == 'e' || c == 'E') {
+      ++p;
+      SIMDJSON_TRY( parse_exponent(src, p, exponent) );
+    } else if (simdjson_unlikely(!decimal_point)) {
+      // A malformed integer such as 1x. If it is also too big, that is the error to report.
+      if (digit_count >= 19 && is_big_integer(src, negative, digit_count, i)) {
+        return BIGINT_NUMBER(src);
+      }
+      return INVALID_NUMBER(src);
+    }
+    if (jsoncharutils::is_not_structural_or_whitespace(*p)) {
+      return INVALID_NUMBER(src);
+    }
+    return write_float(src, negative, i, start_digits, digit_count, exponent, writer);
   }
-  if (('e' == *p) || ('E' == *p)) {
-    is_float = true;
-    ++p;
-    SIMDJSON_TRY( parse_exponent(src, p, exponent) );
+
+  const size_t digit_count = size_t(p - start_digits);
+  // Every integer of up to 18 digits fits in an int64_t.
+  if (simdjson_unlikely(digit_count >= 19)) {
+    if (is_big_integer(src, negative, digit_count, i)) {
+      return BIGINT_NUMBER(src);
+    }
+    if (!negative && i > uint64_t(INT64_MAX)) {
+      WRITE_UNSIGNED(i, src, writer);
+      return SUCCESS;
+    }
   }
-  if (is_float) {
-    const bool dirty_end = jsoncharutils::is_not_structural_or_whitespace(*p);
-    SIMDJSON_TRY( write_float(src, negative, i, start_digits, digit_count, exponent, writer) );
-    if (dirty_end) { return INVALID_NUMBER(src); }
+
+#if SIMDJSON_MINUS_ZERO_AS_FLOAT
+  if (i == 0 && negative) {
+    // We have to write -0.0 instead of 0
+    WRITE_DOUBLE(-0.0, src, writer);
     return SUCCESS;
   }
-
-  // The longest negative 64-bit number is 19 digits.
-  // The longest positive 64-bit number is 20 digits.
-  // We do it this way so we don't trigger this branch unless we must.
-  size_t longest_digit_count = negative ? 19 : 20;
-  if (digit_count > longest_digit_count) { return BIGINT_NUMBER(src); }
-  if (digit_count == longest_digit_count) {
-    if (negative) {
-      // Anything negative above INT64_MAX+1 is invalid
-      if (i > uint64_t(INT64_MAX)+1) { return BIGINT_NUMBER(src);  }
-      WRITE_INTEGER(~i+1, src, writer);
-      if (jsoncharutils::is_not_structural_or_whitespace(*p)) { return INVALID_NUMBER(src); }
-      return SUCCESS;
-    // Positive overflow check:
-    // - A 20 digit number starting with 2-9 is overflow, because 18,446,744,073,709,551,615 is the
-    //   biggest uint64_t.
-    // - A 20 digit number starting with 1 is overflow if it is less than INT64_MAX.
-    //   If we got here, it's a 20 digit number starting with the digit "1".
-    // - If a 20 digit number starting with 1 overflowed (i*10+digit), the result will be smaller
-    //   than 1,553,255,926,290,448,384.
-    // - That is smaller than the smallest possible 20-digit number the user could write:
-    //   10,000,000,000,000,000,000.
-    // - Therefore, if the number is positive and lower than that, it's overflow.
-    // - The value we are looking at is less than or equal to INT64_MAX.
-    //
-    }  else if (src[0] != uint8_t('1') || i <= uint64_t(INT64_MAX)) { return BIGINT_NUMBER(src); }
-  }
-
-  // Write unsigned if it does not fit in a signed integer.
-  if (i > uint64_t(INT64_MAX)) {
-    WRITE_UNSIGNED(i, src, writer);
-  } else {
-#if SIMDJSON_MINUS_ZERO_AS_FLOAT
-    if(i == 0 && negative) {
-      // We have to write -0.0 instead of 0
-      WRITE_DOUBLE(-0.0, src, writer);
-    } else {
-      WRITE_INTEGER(negative ? (~i+1) : i, src, writer);
-    }
-#else
-  WRITE_INTEGER(negative ? (~i+1) : i, src, writer);
 #endif
-  }
-  if (jsoncharutils::is_not_structural_or_whitespace(*p)) { return INVALID_NUMBER(src); }
+  // Negates i if the number is negative. GCC can turn a selection on the sign into a branch, which mispredicts when
+  // the signs are mixed.
+  const uint64_t sign = 0 - uint64_t(negative);
+  WRITE_INTEGER((i ^ sign) - sign, src, writer);
   return SUCCESS;
 }
 
@@ -1066,10 +1106,8 @@ simdjson_unused simdjson_inline simdjson_result<uint64_t> parse_unsigned(const u
   //
   // Parse the integer part.
   //
-  // PERF NOTE: we don't use is_made_of_eight_digits_fast because large integers like 123456789 are rare
   const uint8_t *const start_digits = p;
-  uint64_t i = 0;
-  parse_integer_digits(p, i);
+  uint64_t i = parse_integer_digits(p);
 
   // If there were no digits, or if the integer starts with 0 and has more than one digit, it's an error.
   // Optimization note: size_t is expected to be unsigned.
@@ -1107,67 +1145,17 @@ simdjson_unused simdjson_inline simdjson_result<uint64_t> parse_unsigned(const u
 
   return i;
 }
-
-
-// Parse any number from 0 to 18,446,744,073,709,551,615
-// Never read at src_end or beyond
-simdjson_unused simdjson_inline simdjson_result<uint64_t> parse_unsigned(const uint8_t * const src, const uint8_t * const src_end) noexcept {
-  const uint8_t *p = src;
-  //
-  // Parse the integer part.
-  //
-  // PERF NOTE: we don't use is_made_of_eight_digits_fast because large integers like 123456789 are rare
-  const uint8_t *const start_digits = p;
-  uint64_t i = 0;
-  while ((p != src_end) && parse_digit(*p, i)) { p++; }
-
-  // If there were no digits, or if the integer starts with 0 and has more than one digit, it's an error.
-  // Optimization note: size_t is expected to be unsigned.
-  size_t digit_count = size_t(p - start_digits);
-  // The longest positive 64-bit number is 20 digits.
-  // We do it this way so we don't trigger this branch unless we must.
-  // Optimization note: the compiler can probably merge
-  // ((digit_count == 0) || (digit_count > 20))
-  // into a single  branch since digit_count is unsigned.
-  if ((digit_count == 0) || (digit_count > 20)) { return INCORRECT_TYPE; }
-  // Here digit_count > 0.
-  if (('0' == *start_digits) && (digit_count > 1)) { return NUMBER_ERROR; }
-  // We can do the following...
-  // if (!jsoncharutils::is_structural_or_whitespace(*p)) {
-  //  return (*p == '.' || *p == 'e' || *p == 'E') ? INCORRECT_TYPE : NUMBER_ERROR;
-  // }
-  // as a single table lookup:
-  if ((p != src_end) && integer_string_finisher[*p] != SUCCESS) { return error_code(integer_string_finisher[*p]); }
-
-  if (digit_count == 20) {
-    // Positive overflow check:
-    // - A 20 digit number starting with 2-9 is overflow, because 18,446,744,073,709,551,615 is the
-    //   biggest uint64_t.
-    // - A 20 digit number starting with 1 is overflow if it is less than INT64_MAX.
-    //   If we got here, it's a 20 digit number starting with the digit "1".
-    // - If a 20 digit number starting with 1 overflowed (i*10+digit), the result will be smaller
-    //   than 1,553,255,926,290,448,384.
-    // - That is smaller than the smallest possible 20-digit number the user could write:
-    //   10,000,000,000,000,000,000.
-    // - Therefore, if the number is positive and lower than that, it's overflow.
-    // - The value we are looking at is less than or equal to INT64_MAX.
-    //
-    if (src[0] != uint8_t('1') || i <= uint64_t(INT64_MAX)) { return INCORRECT_TYPE; }
-  }
-
-  return i;
-}
-
 // Parse any number from 0 to 18,446,744,073,709,551,615
 simdjson_unused simdjson_inline simdjson_result<uint64_t> parse_unsigned_in_string(const uint8_t * const src) noexcept {
+  // The number must be inside a string: anything else (a bare number, an
+  // array, an object...) is not the requested type.
+  if (*src != '"') { return INCORRECT_TYPE; }
   const uint8_t *p = src + 1;
   //
   // Parse the integer part.
   //
-  // PERF NOTE: we don't use is_made_of_eight_digits_fast because large integers like 123456789 are rare
   const uint8_t *const start_digits = p;
-  uint64_t i = 0;
-  parse_integer_digits(p, i);
+  uint64_t i = parse_integer_digits(p);
 
   // If there were no digits, or if the integer starts with 0 and has more than one digit, it's an error.
   // Optimization note: size_t is expected to be unsigned.
@@ -1219,10 +1207,8 @@ simdjson_unused simdjson_inline simdjson_result<int64_t> parse_integer(const uin
   //
   // Parse the integer part.
   //
-  // PERF NOTE: we don't use is_made_of_eight_digits_fast because large integers like 123456789 are rare
   const uint8_t *const start_digits = p;
-  uint64_t i = 0;
-  parse_integer_digits(p, i);
+  uint64_t i = parse_integer_digits(p);
 
   // If there were no digits, or if the integer starts with 0 and has more than one digit, it's an error.
   // Optimization note: size_t is expected to be unsigned.
@@ -1251,51 +1237,10 @@ simdjson_unused simdjson_inline simdjson_result<int64_t> parse_integer(const uin
 }
 
 // Parse any number from  -9,223,372,036,854,775,808 to 9,223,372,036,854,775,807
-// Never read at src_end or beyond
-simdjson_unused simdjson_inline simdjson_result<int64_t> parse_integer(const uint8_t * const src, const uint8_t * const src_end) noexcept {
-  //
-  // Check for minus sign
-  //
-  if(src == src_end) { return NUMBER_ERROR; }
-  bool negative = (*src == '-');
-  const uint8_t *p = src + uint8_t(negative);
-
-  //
-  // Parse the integer part.
-  //
-  // PERF NOTE: we don't use is_made_of_eight_digits_fast because large integers like 123456789 are rare
-  const uint8_t *const start_digits = p;
-  uint64_t i = 0;
-  while ((p != src_end) && parse_digit(*p, i)) { p++; }
-
-  // If there were no digits, or if the integer starts with 0 and has more than one digit, it's an error.
-  // Optimization note: size_t is expected to be unsigned.
-  size_t digit_count = size_t(p - start_digits);
-  // We go from
-  // -9,223,372,036,854,775,808 to 9,223,372,036,854,775,807
-  // so we can never represent numbers that have more than 19 digits.
-  size_t longest_digit_count = 19;
-  // Optimization note: the compiler can probably merge
-  // ((digit_count == 0) || (digit_count > longest_digit_count))
-  // into a single  branch since digit_count is unsigned.
-  if ((digit_count == 0) || (digit_count > longest_digit_count)) { return INCORRECT_TYPE; }
-  // Here digit_count > 0.
-  if (('0' == *start_digits) && (digit_count > 1)) { return NUMBER_ERROR; }
-  // We can do the following...
-  // if (!jsoncharutils::is_structural_or_whitespace(*p)) {
-  //  return (*p == '.' || *p == 'e' || *p == 'E') ? INCORRECT_TYPE : NUMBER_ERROR;
-  // }
-  // as a single table lookup:
-  if((p != src_end) && integer_string_finisher[*p] != SUCCESS) { return error_code(integer_string_finisher[*p]); }
-  // Negative numbers have can go down to - INT64_MAX - 1 whereas positive numbers are limited to INT64_MAX.
-  // Performance note: This check is only needed when digit_count == longest_digit_count but it is
-  // so cheap that we might as well always make it.
-  if(i > uint64_t(INT64_MAX) + uint64_t(negative)) { return INCORRECT_TYPE; }
-  return negative ? (~i+1) : i;
-}
-
-// Parse any number from  -9,223,372,036,854,775,808 to 9,223,372,036,854,775,807
 simdjson_unused simdjson_inline simdjson_result<int64_t> parse_integer_in_string(const uint8_t *src) noexcept {
+  // The number must be inside a string: anything else (a bare number, an
+  // array, an object...) is not the requested type.
+  if (*src != '"') { return INCORRECT_TYPE; }
   //
   // Check for minus sign
   //
@@ -1305,10 +1250,8 @@ simdjson_unused simdjson_inline simdjson_result<int64_t> parse_integer_in_string
   //
   // Parse the integer part.
   //
-  // PERF NOTE: we don't use is_made_of_eight_digits_fast because large integers like 123456789 are rare
   const uint8_t *const start_digits = src;
-  uint64_t i = 0;
-  parse_integer_digits(src, i);
+  uint64_t i = parse_integer_digits(src);
 
   // If there were no digits, or if the integer starts with 0 and has more than one digit, it's an error.
   // Optimization note: size_t is expected to be unsigned.
@@ -1399,8 +1342,11 @@ simdjson_unused simdjson_inline simdjson_result<double> parse_double(const uint8
     uint64_t exp = 0;
     const uint8_t *start_exp_digits = p;
     while (parse_digit(*p, exp)) { p++; }
-    // no exp digits, or 20+ exp digits
-    if (p-start_exp_digits == 0 || p-start_exp_digits > 19) { return NUMBER_ERROR; }
+    // no exp digits
+    if (p-start_exp_digits == 0) { return NUMBER_ERROR; }
+    // 20+ exp digits (e.g., 0e9999999999999999999999) are valid, but exp may
+    // have wrapped around: leave such numbers to the fallback parser.
+    overflow = overflow || p-start_exp_digits > 19;
 
     exponent += exp_neg ? 0-exp : exp;
   }
@@ -1490,8 +1436,11 @@ simdjson_unused simdjson_inline simdjson_result<float> parse_float(const uint8_t
     uint64_t exp = 0;
     const uint8_t *start_exp_digits = p;
     while (parse_digit(*p, exp)) { p++; }
-    // no exp digits, or 20+ exp digits
-    if (p-start_exp_digits == 0 || p-start_exp_digits > 19) { return NUMBER_ERROR; }
+    // no exp digits
+    if (p-start_exp_digits == 0) { return NUMBER_ERROR; }
+    // 20+ exp digits (e.g., 0e9999999999999999999999) are valid, but exp may
+    // have wrapped around: leave such numbers to the fallback parser.
+    overflow = overflow || p-start_exp_digits > 19;
 
     exponent += exp_neg ? 0-exp : exp;
   }
@@ -1571,89 +1520,10 @@ simdjson_unused simdjson_inline simdjson_result<number_type> get_number_type(con
   return number_type::floating_point_number;
 }
 
-// Never read at src_end or beyond
-simdjson_unused simdjson_inline simdjson_result<double> parse_double(const uint8_t * src, const uint8_t * const src_end) noexcept {
-  if(src == src_end) { return NUMBER_ERROR; }
-  //
-  // Check for minus sign
-  //
-  bool negative = (*src == '-');
-  src += uint8_t(negative);
-
-  //
-  // Parse the integer part.
-  //
-  uint64_t i = 0;
-  const uint8_t *p = src;
-  if(p == src_end) { return NUMBER_ERROR; }
-  p += parse_digit(*p, i);
-  bool leading_zero = (i == 0);
-  while ((p != src_end) && parse_digit(*p, i)) { p++; }
-  // no integer digits, or 0123 (zero must be solo)
-  if ( p == src ) { return INCORRECT_TYPE; }
-  if ( (leading_zero && p != src+1)) { return NUMBER_ERROR; }
-
-  //
-  // Parse the decimal part.
-  //
-  int64_t exponent = 0;
-  bool overflow;
-  if (simdjson_likely((p != src_end) && (*p == '.'))) {
-    p++;
-    const uint8_t *start_decimal_digits = p;
-    if ((p == src_end) || !parse_digit(*p, i)) { return NUMBER_ERROR; } // no decimal digits
-    p++;
-    while ((p != src_end) && parse_digit(*p, i)) { p++; }
-    exponent = -(p - start_decimal_digits);
-
-    // Overflow check. More than 19 digits (minus the decimal) may be overflow.
-    overflow = p-src-1 > 19;
-    if (simdjson_unlikely(overflow && leading_zero)) {
-      // Skip leading 0.00000 and see if it still overflows
-      const uint8_t *start_digits = src + 2;
-      while (*start_digits == '0') { start_digits++; }
-      overflow = start_digits-src > 19;
-    }
-  } else {
-    overflow = p-src > 19;
-  }
-
-  //
-  // Parse the exponent
-  //
-  if ((p != src_end) && (*p == 'e' || *p == 'E')) {
-    p++;
-    if(p == src_end) { return NUMBER_ERROR; }
-    bool exp_neg = *p == '-';
-    p += exp_neg || *p == '+';
-
-    uint64_t exp = 0;
-    const uint8_t *start_exp_digits = p;
-    while ((p != src_end) && parse_digit(*p, exp)) { p++; }
-    // no exp digits, or 20+ exp digits
-    if (p-start_exp_digits == 0 || p-start_exp_digits > 19) { return NUMBER_ERROR; }
-
-    exponent += exp_neg ? 0-exp : exp;
-  }
-
-  if ((p != src_end) && jsoncharutils::is_not_structural_or_whitespace(*p)) { return NUMBER_ERROR; }
-
-  overflow = overflow || exponent < simdjson::internal::smallest_power || exponent > simdjson::internal::largest_power;
-
-  //
-  // Assemble (or slow-parse) the float
-  //
-  double d;
-  if (simdjson_likely(!overflow)) {
-    if (compute_float_64(exponent, i, negative, d)) { return d; }
-  }
-  if (!parse_float_fallback(src - uint8_t(negative), src_end, &d)) {
-    return NUMBER_ERROR;
-  }
-  return d;
-}
-
 simdjson_unused simdjson_inline simdjson_result<double> parse_double_in_string(const uint8_t * src) noexcept {
+  // The number must be inside a string: anything else (a bare number, an
+  // array, an object...) is not the requested type.
+  if (*src != '"') { return INCORRECT_TYPE; }
   //
   // Check for minus sign
   //
@@ -1721,8 +1591,11 @@ simdjson_unused simdjson_inline simdjson_result<double> parse_double_in_string(c
     uint64_t exp = 0;
     const uint8_t *start_exp_digits = p;
     while (parse_digit(*p, exp)) { p++; }
-    // no exp digits, or 20+ exp digits
-    if (p-start_exp_digits == 0 || p-start_exp_digits > 19) { return NUMBER_ERROR; }
+    // no exp digits
+    if (p-start_exp_digits == 0) { return NUMBER_ERROR; }
+    // 20+ exp digits (e.g., 0e9999999999999999999999) are valid, but exp may
+    // have wrapped around: leave such numbers to the fallback parser.
+    overflow = overflow || p-start_exp_digits > 19;
 
     exponent += exp_neg ? 0-exp : exp;
   }
@@ -1747,6 +1620,9 @@ simdjson_unused simdjson_inline simdjson_result<double> parse_double_in_string(c
 // Parse a JSON number held inside a JSON string into a binary32 (float) value.
 // See parse_float for why we do not simply round parse_double_in_string.
 simdjson_unused simdjson_inline simdjson_result<float> parse_float_in_string(const uint8_t * src) noexcept {
+  // The number must be inside a string: anything else (a bare number, an
+  // array, an object...) is not the requested type.
+  if (*src != '"') { return INCORRECT_TYPE; }
   //
   // Check for minus sign
   //
@@ -1814,8 +1690,11 @@ simdjson_unused simdjson_inline simdjson_result<float> parse_float_in_string(con
     uint64_t exp = 0;
     const uint8_t *start_exp_digits = p;
     while (parse_digit(*p, exp)) { p++; }
-    // no exp digits, or 20+ exp digits
-    if (p-start_exp_digits == 0 || p-start_exp_digits > 19) { return NUMBER_ERROR; }
+    // no exp digits
+    if (p-start_exp_digits == 0) { return NUMBER_ERROR; }
+    // 20+ exp digits (e.g., 0e9999999999999999999999) are valid, but exp may
+    // have wrapped around: leave such numbers to the fallback parser.
+    overflow = overflow || p-start_exp_digits > 19;
 
     exponent += exp_neg ? 0-exp : exp;
   }
@@ -1842,7 +1721,7 @@ simdjson_unused simdjson_inline simdjson_result<float> parse_float_in_string(con
 
 } // namespace numberparsing
 
-inline std::ostream& operator<<(std::ostream& out, number_type type) noexcept {
+inline std::ostream& operator<<(std::ostream& out, number_type type) {
     switch (type) {
         case number_type::signed_integer: out << "integer in [-9223372036854775808,9223372036854775808)"; break;
         case number_type::unsigned_integer: out << "unsigned integer in [9223372036854775808,18446744073709551616)"; break;

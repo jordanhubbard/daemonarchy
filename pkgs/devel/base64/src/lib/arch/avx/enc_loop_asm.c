@@ -7,7 +7,7 @@
 // Generate a block of inline assembly that loads register R0 from memory. The
 // offset at which the register is loaded is set by the given round.
 #define LOAD(R0, ROUND) \
-	"vlddqu ("#ROUND" * 12)(%[src]), %["R0"] \n\t"
+	"vmovdqu ("#ROUND" * 12)(%[src]), %["R0"] \n\t"
 
 // Generate a block of inline assembly that deinterleaves and shuffles register
 // R0 using preloaded constants. Outputs in R0 and R1.
@@ -118,30 +118,12 @@
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Woverlength-strings"
 
-static inline void
-enc_loop_avx (const uint8_t **s, size_t *slen, uint8_t **o, size_t *olen)
+static BASE64_FORCE_INLINE void
+enc_loop_avx (struct base64_params *p)
 {
 	// For a clearer explanation of the algorithm used by this function,
 	// please refer to the plain (not inline assembly) implementation. This
 	// function follows the same basic logic.
-
-	if (*slen < 16) {
-		return;
-	}
-
-	// Process blocks of 12 bytes at a time. Input is read in blocks of 16
-	// bytes, so "reserve" four bytes from the input buffer to ensure that
-	// we never read beyond the end of the input buffer.
-	size_t rounds = (*slen - 4) / 12;
-
-	*slen -= rounds * 12;   // 12 bytes consumed per round
-	*olen += rounds * 16;   // 16 bytes produced per round
-
-	// Number of times to go through the 36x loop.
-	size_t loops = rounds / 36;
-
-	// Number of rounds remaining after the 36x loop.
-	rounds %= 36;
 
 	// Lookup tables.
 	const __m128i lut0 = _mm_set_epi8(
@@ -152,6 +134,22 @@ enc_loop_avx (const uint8_t **s, size_t *slen, uint8_t **o, size_t *olen)
 
 	// Temporary registers.
 	__m128i a, b, c, d, e, f;
+
+	// Bail out if there is not enough input data for at least one round.
+	if (p->src.len < 16) {
+		return;
+	}
+
+	// Process blocks of 12 bytes at a time. Input is read in blocks of 16
+	// bytes, so "reserve" four bytes from the input buffer to ensure that
+	// we never read beyond the end of the input buffer.
+	size_t rounds = (p->src.len - 4) / 12;
+
+	// Number of times to go through the 36x loop.
+	size_t loops = rounds / 36;
+
+	// Number of rounds remaining after the 36x loop.
+	rounds %= 36;
 
 	__asm__ volatile (
 
@@ -237,8 +235,8 @@ enc_loop_avx (const uint8_t **s, size_t *slen, uint8_t **o, size_t *olen)
 		// Outputs (modified).
 		: [rounds] "+r"  (rounds),
 		  [loops]  "+r"  (loops),
-		  [src]    "+r"  (*s),
-		  [dst]    "+r"  (*o),
+		  [src]    "+r"  (p->src.buf),
+		  [dst]    "+r"  (p->dst.buf),
 		  [a]      "=&x" (a),
 		  [b]      "=&x" (b),
 		  [c]      "=&x" (c),

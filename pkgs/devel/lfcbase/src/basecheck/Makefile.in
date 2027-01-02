@@ -89,8 +89,8 @@ POST_UNINSTALL = :
 build_triplet = @build@
 host_triplet = @host@
 noinst_PROGRAMS = versiontest$(EXEEXT) datetimetest$(EXEEXT) \
-	base64test$(EXEEXT) chaintest$(EXEEXT) timertest$(EXEEXT) \
-	sleepertest$(EXEEXT) getopttest$(EXEEXT) \
+	base64test$(EXEEXT) chaintest$(EXEEXT) dectest$(EXEEXT) \
+	timertest$(EXEEXT) sleepertest$(EXEEXT) getopttest$(EXEEXT) \
 	getlongopttest$(EXEEXT) settest$(EXEEXT) filetest$(EXEEXT) \
 	dirtest$(EXEEXT) shmtest$(EXEEXT) semtest$(EXEEXT) \
 	threadtest$(EXEEXT) avltest$(EXEEXT) treetest$(EXEEXT) \
@@ -103,17 +103,17 @@ noinst_PROGRAMS = versiontest$(EXEEXT) datetimetest$(EXEEXT) \
 	outstreamtest$(EXEEXT) graphtest$(EXEEXT) hashtest$(EXEEXT) \
 	replacetest$(EXEEXT)
 TESTS = versiontest$(EXEEXT) datetimetest$(EXEEXT) base64test$(EXEEXT) \
-	chaintest$(EXEEXT) timertest$(EXEEXT) sleepertest$(EXEEXT) \
-	getopttest$(EXEEXT) getlongopttest$(EXEEXT) settest$(EXEEXT) \
-	filetest$(EXEEXT) dirtest$(EXEEXT) shmtest$(EXEEXT) \
-	semtest$(EXEEXT) threadtest$(EXEEXT) avltest$(EXEEXT) \
-	treetest$(EXEEXT) stacktest$(EXEEXT) tokentest$(EXEEXT) \
-	textindextest$(EXEEXT) listtest$(EXEEXT) logtest$(EXEEXT) \
-	matchtest$(EXEEXT) bmtest$(EXEEXT) exceptest$(EXEEXT) \
-	biginttest$(EXEEXT) bigdectest$(EXEEXT) crypttest$(EXEEXT) \
-	aescrypttest$(EXEEXT) cmdexetest$(EXEEXT) sigtest$(EXEEXT) \
-	outstreamtest$(EXEEXT) graphtest$(EXEEXT) hashtest$(EXEEXT) \
-	replacetest$(EXEEXT)
+	chaintest$(EXEEXT) dectest$(EXEEXT) timertest$(EXEEXT) \
+	sleepertest$(EXEEXT) getopttest$(EXEEXT) \
+	getlongopttest$(EXEEXT) settest$(EXEEXT) filetest$(EXEEXT) \
+	dirtest$(EXEEXT) shmtest$(EXEEXT) semtest$(EXEEXT) \
+	threadtest$(EXEEXT) avltest$(EXEEXT) treetest$(EXEEXT) \
+	stacktest$(EXEEXT) tokentest$(EXEEXT) textindextest$(EXEEXT) \
+	listtest$(EXEEXT) logtest$(EXEEXT) matchtest$(EXEEXT) \
+	bmtest$(EXEEXT) exceptest$(EXEEXT) biginttest$(EXEEXT) \
+	bigdectest$(EXEEXT) crypttest$(EXEEXT) aescrypttest$(EXEEXT) \
+	cmdexetest$(EXEEXT) sigtest$(EXEEXT) outstreamtest$(EXEEXT) \
+	graphtest$(EXEEXT) hashtest$(EXEEXT) replacetest$(EXEEXT)
 subdir = basecheck
 ACLOCAL_M4 = $(top_srcdir)/aclocal.m4
 am__aclocal_m4_deps = $(top_srcdir)/m4/libtool.m4 \
@@ -162,6 +162,9 @@ crypttest_DEPENDENCIES =
 am_datetimetest_OBJECTS = DatetimeTest.$(OBJEXT)
 datetimetest_OBJECTS = $(am_datetimetest_OBJECTS)
 datetimetest_DEPENDENCIES =
+am_dectest_OBJECTS = DecTest.$(OBJEXT)
+dectest_OBJECTS = $(am_dectest_OBJECTS)
+dectest_DEPENDENCIES =
 am_dirtest_OBJECTS = DirectoryTest.$(OBJEXT)
 dirtest_OBJECTS = $(am_dirtest_OBJECTS)
 dirtest_DEPENDENCIES =
@@ -266,21 +269,21 @@ am__depfiles_remade = ./$(DEPDIR)/AESCryptTest.Po \
 	./$(DEPDIR)/BigDecTest.Po ./$(DEPDIR)/BigIntTest.Po \
 	./$(DEPDIR)/BitmapTest.Po ./$(DEPDIR)/ChainTest.Po \
 	./$(DEPDIR)/CmdExeTest.Po ./$(DEPDIR)/CryptTest.Po \
-	./$(DEPDIR)/DatetimeTest.Po ./$(DEPDIR)/DirectoryTest.Po \
-	./$(DEPDIR)/ExceptionTest.Po ./$(DEPDIR)/FileTest.Po \
-	./$(DEPDIR)/GetLongOptTest.Po ./$(DEPDIR)/GetOptTest.Po \
-	./$(DEPDIR)/GraphTest.Po ./$(DEPDIR)/HashTest.Po \
-	./$(DEPDIR)/ListTest.Po ./$(DEPDIR)/LogTest.Po \
-	./$(DEPDIR)/MatchTest.Po ./$(DEPDIR)/NetClient.Po \
-	./$(DEPDIR)/NetServer.Po ./$(DEPDIR)/OutStreamTest.Po \
-	./$(DEPDIR)/PagTest.Po ./$(DEPDIR)/ReplaceTest.Po \
-	./$(DEPDIR)/ScreenTest.Po ./$(DEPDIR)/SemTest.Po \
-	./$(DEPDIR)/SetTest.Po ./$(DEPDIR)/ShmTest.Po \
-	./$(DEPDIR)/SigTest.Po ./$(DEPDIR)/SleeperTest.Po \
-	./$(DEPDIR)/StackTest.Po ./$(DEPDIR)/TextIndexTest.Po \
-	./$(DEPDIR)/ThreadTest.Po ./$(DEPDIR)/TimerTest.Po \
-	./$(DEPDIR)/TokenTest.Po ./$(DEPDIR)/TreeTest.Po \
-	./$(DEPDIR)/VersionTest.Po
+	./$(DEPDIR)/DatetimeTest.Po ./$(DEPDIR)/DecTest.Po \
+	./$(DEPDIR)/DirectoryTest.Po ./$(DEPDIR)/ExceptionTest.Po \
+	./$(DEPDIR)/FileTest.Po ./$(DEPDIR)/GetLongOptTest.Po \
+	./$(DEPDIR)/GetOptTest.Po ./$(DEPDIR)/GraphTest.Po \
+	./$(DEPDIR)/HashTest.Po ./$(DEPDIR)/ListTest.Po \
+	./$(DEPDIR)/LogTest.Po ./$(DEPDIR)/MatchTest.Po \
+	./$(DEPDIR)/NetClient.Po ./$(DEPDIR)/NetServer.Po \
+	./$(DEPDIR)/OutStreamTest.Po ./$(DEPDIR)/PagTest.Po \
+	./$(DEPDIR)/ReplaceTest.Po ./$(DEPDIR)/ScreenTest.Po \
+	./$(DEPDIR)/SemTest.Po ./$(DEPDIR)/SetTest.Po \
+	./$(DEPDIR)/ShmTest.Po ./$(DEPDIR)/SigTest.Po \
+	./$(DEPDIR)/SleeperTest.Po ./$(DEPDIR)/StackTest.Po \
+	./$(DEPDIR)/TextIndexTest.Po ./$(DEPDIR)/ThreadTest.Po \
+	./$(DEPDIR)/TimerTest.Po ./$(DEPDIR)/TokenTest.Po \
+	./$(DEPDIR)/TreeTest.Po ./$(DEPDIR)/VersionTest.Po
 am__mv = mv -f
 CXXCOMPILE = $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) \
 	$(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS)
@@ -300,29 +303,11 @@ AM_V_CXXLD = $(am__v_CXXLD_@AM_V@)
 am__v_CXXLD_ = $(am__v_CXXLD_@AM_DEFAULT_V@)
 am__v_CXXLD_0 = @echo "  CXXLD   " $@;
 am__v_CXXLD_1 = 
-COMPILE = $(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) \
-	$(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS)
-LTCOMPILE = $(LIBTOOL) $(AM_V_lt) --tag=CC $(AM_LIBTOOLFLAGS) \
-	$(LIBTOOLFLAGS) --mode=compile $(CC) $(DEFS) \
-	$(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) \
-	$(AM_CFLAGS) $(CFLAGS)
-AM_V_CC = $(am__v_CC_@AM_V@)
-am__v_CC_ = $(am__v_CC_@AM_DEFAULT_V@)
-am__v_CC_0 = @echo "  CC      " $@;
-am__v_CC_1 = 
-CCLD = $(CC)
-LINK = $(LIBTOOL) $(AM_V_lt) --tag=CC $(AM_LIBTOOLFLAGS) \
-	$(LIBTOOLFLAGS) --mode=link $(CCLD) $(AM_CFLAGS) $(CFLAGS) \
-	$(AM_LDFLAGS) $(LDFLAGS) -o $@
-AM_V_CCLD = $(am__v_CCLD_@AM_V@)
-am__v_CCLD_ = $(am__v_CCLD_@AM_DEFAULT_V@)
-am__v_CCLD_0 = @echo "  CCLD    " $@;
-am__v_CCLD_1 = 
 SOURCES = $(aescrypttest_SOURCES) $(avltest_SOURCES) \
 	$(base64test_SOURCES) $(bigdectest_SOURCES) \
 	$(biginttest_SOURCES) $(bmtest_SOURCES) $(chaintest_SOURCES) \
 	$(cmdexetest_SOURCES) $(crypttest_SOURCES) \
-	$(datetimetest_SOURCES) $(dirtest_SOURCES) \
+	$(datetimetest_SOURCES) $(dectest_SOURCES) $(dirtest_SOURCES) \
 	$(exceptest_SOURCES) $(filetest_SOURCES) \
 	$(getlongopttest_SOURCES) $(getopttest_SOURCES) \
 	$(graphtest_SOURCES) $(hashtest_SOURCES) $(listtest_SOURCES) \
@@ -339,7 +324,7 @@ DIST_SOURCES = $(aescrypttest_SOURCES) $(avltest_SOURCES) \
 	$(base64test_SOURCES) $(bigdectest_SOURCES) \
 	$(biginttest_SOURCES) $(bmtest_SOURCES) $(chaintest_SOURCES) \
 	$(cmdexetest_SOURCES) $(crypttest_SOURCES) \
-	$(datetimetest_SOURCES) $(dirtest_SOURCES) \
+	$(datetimetest_SOURCES) $(dectest_SOURCES) $(dirtest_SOURCES) \
 	$(exceptest_SOURCES) $(filetest_SOURCES) \
 	$(getlongopttest_SOURCES) $(getopttest_SOURCES) \
 	$(graphtest_SOURCES) $(hashtest_SOURCES) $(listtest_SOURCES) \
@@ -719,8 +704,10 @@ base64test_SOURCES = Base64Test.cc
 base64test_LDADD = -L../src/.libs -llfcbase 
 datetimetest_SOURCES = DatetimeTest.cc
 datetimetest_LDADD = -L../src/.libs -llfcbase 
-chaintest_SOURCES = ChainTest.cc ChainTest.h 
+chaintest_SOURCES = ChainTest.cc
 chaintest_LDADD = -L../src/.libs -llfcbase  
+dectest_SOURCES = DecTest.cc 
+dectest_LDADD = -L../src/.libs -llfcbase  
 timertest_SOURCES = TimerTest.cc
 timertest_LDADD = -L../src/.libs -llfcbase   
 sleepertest_SOURCES = SleeperTest.cc
@@ -872,6 +859,10 @@ datetimetest$(EXEEXT): $(datetimetest_OBJECTS) $(datetimetest_DEPENDENCIES) $(EX
 	@rm -f datetimetest$(EXEEXT)
 	$(AM_V_CXXLD)$(CXXLINK) $(datetimetest_OBJECTS) $(datetimetest_LDADD) $(LIBS)
 
+dectest$(EXEEXT): $(dectest_OBJECTS) $(dectest_DEPENDENCIES) $(EXTRA_dectest_DEPENDENCIES) 
+	@rm -f dectest$(EXEEXT)
+	$(AM_V_CXXLD)$(CXXLINK) $(dectest_OBJECTS) $(dectest_LDADD) $(LIBS)
+
 dirtest$(EXEEXT): $(dirtest_OBJECTS) $(dirtest_DEPENDENCIES) $(EXTRA_dirtest_DEPENDENCIES) 
 	@rm -f dirtest$(EXEEXT)
 	$(AM_V_CXXLD)$(CXXLINK) $(dirtest_OBJECTS) $(dirtest_LDADD) $(LIBS)
@@ -1000,6 +991,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/CmdExeTest.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/CryptTest.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/DatetimeTest.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/DecTest.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/DirectoryTest.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/ExceptionTest.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/FileTest.Po@am__quote@ # am--include-marker
@@ -1279,6 +1271,13 @@ base64test.log: base64test$(EXEEXT)
 chaintest.log: chaintest$(EXEEXT)
 	@p='chaintest$(EXEEXT)'; \
 	b='chaintest'; \
+	$(am__check_pre) $(LOG_DRIVER) --test-name "$$f" \
+	--log-file $$b.log --trs-file $$b.trs \
+	$(am__common_driver_flags) $(AM_LOG_DRIVER_FLAGS) $(LOG_DRIVER_FLAGS) -- $(LOG_COMPILE) \
+	"$$tst" $(AM_TESTS_FD_REDIRECT)
+dectest.log: dectest$(EXEEXT)
+	@p='dectest$(EXEEXT)'; \
+	b='dectest'; \
 	$(am__check_pre) $(LOG_DRIVER) --test-name "$$f" \
 	--log-file $$b.log --trs-file $$b.trs \
 	$(am__common_driver_flags) $(AM_LOG_DRIVER_FLAGS) $(LOG_DRIVER_FLAGS) -- $(LOG_COMPILE) \
@@ -1594,6 +1593,7 @@ distclean: distclean-am
 	-rm -f ./$(DEPDIR)/CmdExeTest.Po
 	-rm -f ./$(DEPDIR)/CryptTest.Po
 	-rm -f ./$(DEPDIR)/DatetimeTest.Po
+	-rm -f ./$(DEPDIR)/DecTest.Po
 	-rm -f ./$(DEPDIR)/DirectoryTest.Po
 	-rm -f ./$(DEPDIR)/ExceptionTest.Po
 	-rm -f ./$(DEPDIR)/FileTest.Po
@@ -1677,6 +1677,7 @@ maintainer-clean: maintainer-clean-am
 	-rm -f ./$(DEPDIR)/CmdExeTest.Po
 	-rm -f ./$(DEPDIR)/CryptTest.Po
 	-rm -f ./$(DEPDIR)/DatetimeTest.Po
+	-rm -f ./$(DEPDIR)/DecTest.Po
 	-rm -f ./$(DEPDIR)/DirectoryTest.Po
 	-rm -f ./$(DEPDIR)/ExceptionTest.Po
 	-rm -f ./$(DEPDIR)/FileTest.Po

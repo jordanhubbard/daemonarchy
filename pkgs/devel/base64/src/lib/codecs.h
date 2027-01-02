@@ -1,65 +1,61 @@
-#include <stdint.h>
-#include <stddef.h>
-
 #include "../include/libbase64.h"
-#include "config.h"
 
-// Function parameters for encoding functions:
-#define BASE64_ENC_PARAMS			\
-	( struct base64_state	*state		\
-	, const char		*src		\
-	, size_t		 srclen		\
-	, char			*out		\
-	, size_t		*outlen		\
-	)
+// Internal flag definitions. These flags are set inside the `flags' member of
+// the state structure, and are defined to not conflict with the public
+// architecture force flags.
 
-// Function parameters for decoding functions:
-#define BASE64_DEC_PARAMS			\
-	( struct base64_state	*state		\
-	, const char		*src		\
-	, size_t		 srclen		\
-	, char			*out		\
-	, size_t		*outlen		\
-	)
+// Almost end-of-file: a padding character has been seen in byte 3 of an input
+// quad, so byte 4 must also be a padding character.
+#define BASE64_FLAG_ALMOST_EOF		(1 << 9)
 
-// Function signature for encoding functions:
-#define BASE64_ENC_FUNCTION(arch)		\
-	void					\
-	base64_stream_encode_ ## arch		\
-	BASE64_ENC_PARAMS
+// End-of-file: the end of the stream has been reached or invalid input has
+// been encountered.
+#define BASE64_FLAG_EOF			(1 << 10)
 
-// Function signature for decoding functions:
-#define BASE64_DEC_FUNCTION(arch)		\
-	int					\
-	base64_stream_decode_ ## arch		\
-	BASE64_DEC_PARAMS
+// Treat the occurrence of any padding characters as an error during decoding.
+#define BASE64_FLAG_DEC_FORBID_PADDING	(1 << 11)
 
-// Cast away unused variable, silence compiler:
-#define UNUSED(x)		((void)(x))
+// Internal structure to group the parameters needed by encoding and decoding
+// (codec) functions.
+struct base64_params {
 
-// Stub function when encoder arch unsupported:
-#define BASE64_ENC_STUB				\
-	UNUSED(state);				\
-	UNUSED(src);				\
-	UNUSED(srclen);				\
-	UNUSED(out);				\
-						\
-	*outlen = 0;
+	// Pointer to the codec state structure.
+	struct base64_state *state;
 
-// Stub function when decoder arch unsupported:
-#define BASE64_DEC_STUB				\
-	UNUSED(state);				\
-	UNUSED(src);				\
-	UNUSED(srclen);				\
-	UNUSED(out);				\
-	UNUSED(outlen);				\
-						\
-	return -1;
+	// Reference to the immutable source buffer containing the data to
+	// encode or decode.
+	struct {
+
+		// Pointer to the immutable source buffer, represented as plain
+		// octets. This pointer is updated whenever source bytes are
+		// consumed, so it always points to the next source byte.
+		const uint8_t *buf;
+
+		// Remaining length of the source buffer in bytes.
+		size_t len;
+
+	} src;
+
+	// Reference to the destination buffer in which to place encoded or
+	// decoded data.
+	struct {
+
+		// Pointer to the destination buffer, represented as plain
+		// octets. This pointer is updated whenever destination bytes
+		// are produced, so it always points to the next destination
+		// byte.
+		uint8_t *buf;
+
+	} dst;
+};
+
+typedef void (* base64_enc_fn) (struct base64_state *, const char *, size_t, char *, size_t *);
+typedef int  (* base64_dec_fn) (struct base64_state *, const char *, size_t, char *, size_t *);
 
 struct codec
 {
-	void (* enc) BASE64_ENC_PARAMS;
-	int  (* dec) BASE64_DEC_PARAMS;
+	base64_enc_fn enc;
+	base64_dec_fn dec;
 };
 
 extern void codec_choose (struct codec *, int flags);

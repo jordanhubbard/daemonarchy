@@ -32,10 +32,9 @@ PKGCONFIG_FILES = \
 	libcaes.pc.in
 
 SETUP_PY_FILES = \
+	_build.py \
 	pyproject.toml \
-	setup.cfg \
-	setup.cfg.in \
-	setup.py
+	pyproject.toml.in
 
 SPEC_FILES = \
 	libcaes.spec \
@@ -62,6 +61,9 @@ pkgconfigdir = $(libdir)/pkgconfig
 
 pkgconfig_DATA = \
 	libcaes.pc
+
+check-build: all
+	cd $(srcdir)/tests && $(MAKE) check-build $(AM_MAKEFLAGS)
 
 libtool: @LIBTOOL_DEPS@
 	cd $(srcdir) && $(SHELL) ./config.status --recheck

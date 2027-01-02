@@ -201,6 +201,20 @@ Linux (RTC, Minimal):
   needs:
     - Linux (GCC 11, Static)
 
+Linux (Mobile, Minimal):
+  extends: .linux-compiler-base
+  stage: standalone
+  parallel:
+    matrix:
+      - EXTRA_CMAKE_FLAGS: -DMOBILE_BUILD=ON -DMINIMAL_BUILD=ON -DBUILD_TESTING=ON
+      # Arm64 without tests: Neon is guaranteed there, so the C functions with Neon versions are compiled out
+      - CC: aarch64-linux-gnu-gcc
+        CXX: aarch64-linux-gnu-g++
+        EXTRA_CMAKE_FLAGS: -DMOBILE_BUILD=ON -DMINIMAL_BUILD=ON --toolchain $CI_PROJECT_DIR/cmake/toolchains/aarch64_toolchain.cmake
+  # Set so this job can run even if the other OS' jobs are blocked
+  needs:
+    - Linux (GCC 11, Static)
+
 #
 # Test jobs
 #
@@ -238,10 +252,11 @@ Linux Sanitizer Test:
       - SANITIZER: memory
         svt_asm: 0
       - SANITIZER: thread
+        RC: ["", "--rc 1 --tbr 1000", "--rc 2 --tbr 1000 --pred-struct 1"]
       - SANITIZER: "signed-integer-overflow,unsigned-integer-overflow"
   script:
     - |
-      command="$PWD/$SANITIZER/SvtAv1EncApp -i Chimera-Aerial_480x264_2997fps_10bit_420_150frames.y4m ${svt_asm:+--asm $svt_asm} -n 60 --preset 8 -b output.ivf --progress 0"
+      command="$PWD/$SANITIZER/SvtAv1EncApp -i Chimera-Aerial_480x264_2997fps_10bit_420_150frames.y4m ${svt_asm:+--asm $svt_asm} -n 60 --preset 8 ${RC} -b output.ivf --progress 0"
       case $SANITIZER in
       thread) gdb -q -ex "handle SIG32 nostop" -ex r -ex bt -ex q --return-child-result --args $command ;;
       *) $command ;;
@@ -267,7 +282,7 @@ Linux Unit Tests:
   script:
     - cmake -B Build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
     - cmake --build Build --target TestVectors
-    - python3 gtest_parallel.py --print_test_times --shard_index=$SHARD_INDEX --shard_count=$TOTAL_SHARDS ./Bin/Release/SvtAv1UnitTests ./Bin/Release/SvtAv1E2ETests -- --gtest_output="xml:reports/{#}.xml"
+    - python3 gtest_parallel.py --print_test_times --shard_index=$SHARD_INDEX --shard_count=$TOTAL_SHARDS ./Bin/Release/SvtAv1UnitTests ./Bin/Release/SvtAv1ApiTests ./Bin/Release/SvtAv1E2ETests -- --gtest_output="xml:reports/{#}.xml"
 
 Linux RC Test:
   extends: .linux-test-base

@@ -1,7 +1,7 @@
 load("//build/nix:defs.bzl", "nix_pkg")
 load("//build/rules:pkg.bzl", "upstream_build")
 
-# yaegi 0.16.1 from the port devel/yaegi as a reference component: SOURCE.json here, the tree and the Go modules of its go.sum (fetched and verified
+# yaegi 2.0.1 from the port devel/yaegi as a reference component: SOURCE.json here, the tree and the Go modules of its go.sum (fetched and verified
 # against go.sum's h1 hashes) from build/fetch/source_ref.bzl; built offline with the in-tree Go toolchain (//pkgs/lang/go), no cgo.
 package(default_visibility = ["//visibility:public"])
 
@@ -41,7 +41,7 @@ install -m 0444 LICENSE "$OUT/usr/share/doc/yaegi/"
     srcs = [":archive"],
     stratum = "app",
     tools = ["//pkgs/lang/go:go"],
-    version = "0.16.1",
+    version = "2.0.1",
 )
 
 alias(

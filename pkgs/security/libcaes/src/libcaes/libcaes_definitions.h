@@ -1,7 +1,7 @@
 /*
  * The internal definitions
  *
- * Copyright (C) 2011-2025, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2011-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -34,11 +34,11 @@
  * for local use of libcaes
  */
 #else
-#define LIBCAES_VERSION				20251121
+#define LIBCAES_VERSION				20261028
 
 /* The libcaes version string
  */
-#define LIBCAES_VERSION_STRING			"20251121"
+#define LIBCAES_VERSION_STRING			"20261028"
 
 /* The crypt modes
  */

@@ -20,7 +20,7 @@ and/or other materials provided with the distribution.
 - The name of the author may not be used to endorse or promote products derived
 from this software without specific prior written permission. 
 
-THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY EXPRESS OR IMPLIED 
+THIS SOFTWARE IS PROVIDED BY THE AUTHOR "AS IS" AND ANY EXPRESS OR IMPLIED 
 WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF 
 MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO 
 EVENT SHALL THE AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, 
@@ -49,30 +49,43 @@ ADbg::ADbg(int level)
 ,my_time_included(false)
 ,my_use_file(false)
 ,my_debug_output(true)
-,hFile(NULL)
+,hFile(INVALID_HANDLE_VALUE)
 {
 	prefix[0] = '\0';
-	OutPut(-1,"ADbg Creation at debug level = %d (0x%08X)",my_level,this);
+	OutPut(-1,"ADbg Creation at debug level = %d (%p)", my_level, (void *) this);
 }
 
 ADbg::~ADbg()
 {
 	unsetDebugFile();
-	OutPut(-1,"ADbg Deletion (0x%08X)",this);
+	OutPut(-1,"ADbg Deletion (%p)", (void *) this);
 }
 
-inline int ADbg::_OutPut(const char * format,va_list params) const
-{
-	int result;
+/// The longest line of debug output, in bytes, terminator included.
+static const size_t LINE_BYTES = 1000;
 
-	char tst[1000];
-	char myformat[256];
+/**
+ * @brief Writes one line of debug output: the formatted message, after the time
+ *        and the prefix when they are set, to the debugger and to the debug
+ *        file, each when it is on.
+ * @param format  the printf format of the message.
+ * @param params  the arguments of the format.
+ * @return the length of the line, at most the line buffer less its terminator;
+ *         negative when the line could not be formatted.
+ */
+inline int ADbg::OutPutV(const char * format,va_list params) const
+{
+	char message[LINE_BYTES];
+	char line[LINE_BYTES];
+	int length;
+
+	vsnprintf(message, sizeof message, format, params);
 
 	if (my_time_included) {
 		SYSTEMTIME time;
 		GetSystemTime(&time);
 		if (prefix[0] == '\0')
-			wsprintf(myformat,"%04d/%02d/%02d %02d:%02d:%02d.%03d UTC : %s\r\n",
+			length = snprintf(line, sizeof line, "%04d/%02d/%02d %02d:%02d:%02d.%03d UTC : %s\r\n",
 							time.wYear,
 							time.wMonth,
 							time.wDay,
@@ -80,9 +93,9 @@ inline int ADbg::_OutPut(const char * format,va_list params) const
 							time.wMinute,
 							time.wSecond,
 							time.wMilliseconds,
-							format);
+							message);
 		else
-			wsprintf(myformat,"%04d/%02d/%02d %02d:%02d:%02d.%03d UTC : %s - %s\r\n",
+			length = snprintf(line, sizeof line, "%04d/%02d/%02d %02d:%02d:%02d.%03d UTC : %s - %s\r\n",
 							time.wYear,
 							time.wMonth,
 							time.wDay,
@@ -91,26 +104,28 @@ inline int ADbg::_OutPut(const char * format,va_list params) const
 							time.wSecond,
 							time.wMilliseconds,
 							prefix,
-							format);
+							message);
 	} else {
 		if (prefix[0] == '\0')
-			wsprintf( myformat, "%s\r\n", format);
+			length = snprintf(line, sizeof line, "%s\r\n", message);
 		else
-			wsprintf( myformat, "%s - %s\r\n", prefix, format);
+			length = snprintf(line, sizeof line, "%s - %s\r\n", prefix, message);
 	}
+	if (length < 0)
+		return length;
+	if ((size_t) length >= sizeof line)
+		length = (int) sizeof line - 1;
 
-	result = vsprintf(tst,myformat,params);
-	
 	if (my_debug_output)
-		OutputDebugString(tst);
+		OutputDebugString(line);
 
-	if (my_use_file && (hFile != NULL)) {
+	if (my_use_file && (hFile != INVALID_HANDLE_VALUE)) {
 		SetFilePointer( hFile, 0, 0, FILE_END );
 		DWORD written;
-		WriteFile( hFile, tst, lstrlen(tst), &written, NULL );
+		WriteFile( hFile, line, (DWORD) length, &written, NULL );
 	}
 
-	return result;
+	return length;
 }
 
 int ADbg::OutPut(int forLevel, const char * format,...) const
@@ -119,12 +134,12 @@ int ADbg::OutPut(int forLevel, const char * format,...) const
 	
 	if (forLevel >= my_level) {
 		va_list tstlist;
-		int result;
 
 		va_start(tstlist, format);
 
-		result = _OutPut(format,tstlist);
+		result = OutPutV(format,tstlist);
 
+		va_end(tstlist);
 	}
 
 	return result;
@@ -133,10 +148,15 @@ int ADbg::OutPut(int forLevel, const char * format,...) const
 int ADbg::OutPut(const char * format,...) const
 {
 	va_list tstlist;
+	int result;
 
 	va_start(tstlist, format);
 
-	return _OutPut(format,tstlist);
+	result = OutPutV(format,tstlist);
+
+	va_end(tstlist);
+
+	return result;
 }
 
 bool ADbg::setDebugFile(const char * NewFilename) {
@@ -164,14 +184,14 @@ bool ADbg::setDebugFile(const char * NewFilename) {
 }
 
 bool ADbg::unsetDebugFile() {
-	bool result = (hFile == NULL);
+	bool result = (hFile == INVALID_HANDLE_VALUE);
 	
-	if (hFile != NULL) {
+	if (hFile != INVALID_HANDLE_VALUE) {
 		result = (CloseHandle(hFile) != 0);
 		
 		if (result) {
 			OutPut(-1,"Debug file Closing succeeded");
-			hFile = NULL;
+			hFile = INVALID_HANDLE_VALUE;
 		}
 	}
 

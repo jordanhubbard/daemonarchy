@@ -140,6 +140,7 @@ void rist_delete_flow(struct rist_receiver *ctx, struct rist_flow *f)
 	rist_log_priv(&ctx->common, RIST_LOG_INFO, "Deleting output buffer data\n");
 	/* Delete all buffer data (if any) */
 	empty_receiver_queue(f, &ctx->common);
+	free(f->frag.data);
 
 	rist_log_priv(&ctx->common, RIST_LOG_INFO, "Freeing data fifo queue\n");
 	for (size_t i = 0; i < ctx->fifo_queue_size; i++)

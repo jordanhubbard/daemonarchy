@@ -3,6 +3,9 @@
 /* Define if building universal (internal helper macro) */
 #undef AC_APPLE_UNIVERSAL_BUILD
 
+/* Define to 1 if you have the 'arc4random_buf' function. */
+#undef HAVE_ARC4RANDOM_BUF
+
 /* Define to 1 if you have the 'asprintf' function. */
 #undef HAVE_ASPRINTF
 
@@ -15,11 +18,20 @@
 /* Define to 1 if you have the 'getifaddrs' function. */
 #undef HAVE_GETIFADDRS
 
+/* Define to 1 if you have the 'getrandom' function. */
+#undef HAVE_GETRANDOM
+
 /* Define to 1 if you have the <inttypes.h> header file. */
 #undef HAVE_INTTYPES_H
 
 /* Define to 1 if you have the 'pthread' library (-lpthread). */
 #undef HAVE_LIBPTHREAD
+
+/* Define to 1 if you have the <netpacket/packet.h> header file. */
+#undef HAVE_NETPACKET_PACKET_H
+
+/* Define to 1 if you have the <net/if_dl.h> header file. */
+#undef HAVE_NET_IF_DL_H
 
 /* Define if libplist has new unix date API (>= 2.7.0) */
 #undef HAVE_PLIST_UNIX_DATE
@@ -68,6 +80,9 @@
 
 /* Define to 1 if you have the 'strndup' function. */
 #undef HAVE_STRNDUP
+
+/* Define to 1 if you have the <sys/random.h> header file. */
+#undef HAVE_SYS_RANDOM_H
 
 /* Define to 1 if you have the <sys/stat.h> header file. */
 #undef HAVE_SYS_STAT_H

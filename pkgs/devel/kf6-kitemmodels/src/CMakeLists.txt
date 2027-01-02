@@ -1,10 +1,10 @@
 cmake_minimum_required(VERSION 3.30)
 
-set(KF_VERSION "6.31.0") # handled by release scripts
+set(KF_VERSION "6.33.0") # handled by release scripts
 project(KItemModels VERSION ${KF_VERSION})
 
 include(FeatureSummary)
-find_package(ECM 6.31.0 NO_MODULE)
+find_package(ECM 6.33.0 NO_MODULE)
 set_package_properties(ECM PROPERTIES
     TYPE REQUIRED
     DESCRIPTION "Extra CMake Modules."

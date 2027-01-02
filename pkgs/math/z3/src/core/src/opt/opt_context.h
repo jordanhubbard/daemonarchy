@@ -196,6 +196,9 @@ namespace opt {
         obj_map<func_decl, expr*>    m_objective_orig;
         func_decl_ref_vector         m_objective_refs;
         expr_ref_vector              m_core;
+        obj_map<expr, expr*>         m_elim_quantifiers_cache;
+        expr_ref_vector              m_elim_quantifiers_pinned;
+        unsigned                     m_elim_quantifiers_budget = 0;
         tactic_ref                   m_simplify;
         bool                         m_enable_sat = true;
         bool                         m_enable_sls = false;
@@ -241,7 +244,7 @@ namespace opt {
         void get_labels(svector<symbol> & r) override;
         void get_unsat_core(expr_ref_vector & r) override;
         std::string reason_unknown() const override;
-        void set_reason_unknown(char const* msg) override { m_unknown = msg; }        
+        void set_reason_unknown(char const* msg) override;
 
         void display_assignment(std::ostream& out) override;
         bool is_pareto() override { return m_pareto.get() != nullptr; }
@@ -316,6 +319,8 @@ namespace opt {
         void reset_maxsmts();
         void import_scoped_state();
         void normalize(expr_ref_vector const& asms);
+        bool eliminate_quantifiers(expr_ref_vector& fmls);
+        expr_ref eliminate_quantifiers(expr* f);
         void internalize();
         bool is_objective(expr* fml);
         bool is_maximize(expr* fml, app_ref& term, expr_ref& orig_term, unsigned& index);
@@ -337,8 +342,8 @@ namespace opt {
         void simplify_fmls(expr_ref_vector& fmls, expr_ref_vector const& asms);
         void mk_atomic(expr_ref_vector& terms);
 
-        void update_lower() { update_bound(true); }
-        void update_bound(bool is_lower);
+        void update_lower(unsigned start = 0) { update_bound(true, start); }
+        void update_bound(bool is_lower, unsigned start = 0);
 
         objective_value get_lower_value(unsigned idx);
         objective_value get_upper_value(unsigned idx);
@@ -376,6 +381,9 @@ namespace opt {
 
         // pareto
         void publish_pareto_result();
+        void maximize_in_cone(solver& s, model_ref& mdl) override;
+        bool maximize_objective_in_cone(expr_ref_vector const& assertions, unsigned index, model_ref& mdl);
+        bool maximize_objective_in_cone_smt(expr_ref_vector const& assertions, unsigned index, model_ref& mdl);
         expr_ref mk_ge(expr* t, expr* s);
         expr_ref mk_cmp(bool is_ge, model_ref& mdl, objective const& obj);
 

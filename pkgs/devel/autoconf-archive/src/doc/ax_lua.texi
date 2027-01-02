@@ -50,16 +50,6 @@ paths. Adds precious variable LUA, which may contain the path of the Lua
 interpreter. If LUA is blank, the user's path is searched for an
 suitable interpreter.
 
-Optionally a LUAJIT option may be set ahead of time to look for and
-validate a LuaJIT install instead of PUC Lua. Usage might look like:
-
-@smallexample
-  AC_ARG_WITH(luajit, [AS_HELP_STRING([--with-luajit],
-      [Prefer LuaJIT over PUC Lua, even if the latter is newer. Default: no])
-  ])
-  AM_CONDITIONAL([LUAJIT], [test "x$with_luajit" != 'xno'])
-@end smallexample
-
 If MINIMUM-VERSION is supplied, then only Lua interpreters with a
 version number greater or equal to MINIMUM-VERSION will be accepted. If
 TOO-BIG-VERSION is also supplied, then only Lua interpreters with a
@@ -167,6 +157,13 @@ Autoconf Archive.
 If a readline compatible library is found, then ACTION-IF-FOUND is
 performed, otherwise ACTION-IF-NOT-FOUND is performed.
 
+@majorheading Bugs
+
+AX_LUA_READLINE tests whether the header-result variables are nonempty
+instead of whether they equal yes. A cached no result is treated as
+success, enabling LUA_USE_READLINE even when the required headers are
+missing. [Rating: major]
+
 @majorheading Source Code
 
 Download the
@@ -177,7 +174,7 @@ macro's revision history}.
 
 @majorheading License
 
-@w{Copyright @copyright{} 2023 Caleb Maclennan @email{caleb@@alerque.com}} @* @w{Copyright @copyright{} 2015 Reuben Thomas @email{rrt@@sc3d.org}} @* @w{Copyright @copyright{} 2014 Tim Perkins @email{tprk77@@gmail.com}}
+@w{Copyright @copyright{} 2015 Reuben Thomas @email{rrt@@sc3d.org}} @* @w{Copyright @copyright{} 2014 Tim Perkins @email{tprk77@@gmail.com}}
 
 This program is free software: you can redistribute it and/or modify it
 under the terms of the GNU General Public License as published by the

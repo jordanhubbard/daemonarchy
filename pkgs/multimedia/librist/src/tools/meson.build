@@ -40,9 +40,25 @@ if builtin_cjson
 endif
 
 if compile_prometheus
-	prometheuslib = static_library('prometheus', 'prometheus-exporter.c', include_directories: [inc, '../contrib/contrib_cJSON'])
+	prometheuslib = static_library('prometheus', 'prometheus-exporter.c', include_directories: [inc, '../contrib/contrib_cJSON'], dependencies: [microhttpd, cjson_lib])
 	prometheus_dep = declare_dependency(link_with: prometheuslib, include_directories: include_directories('.'), dependencies: [microhttpd, cjson_lib])
 	tools_dependencies += prometheus_dep
+
+	# Feed real exporter output to the OpenMetrics parser regression test.
+	python3 = find_program('python3', required: false)
+	if python3.found()
+		prometheus_output = executable('prometheus_output',
+			'../test/prometheus_output.c',
+			'../contrib/time-shim.c',
+			include_directories: [inc, '../contrib/contrib_cJSON'],
+			link_with: [prometheuslib, librist],
+			dependencies: [threads, microhttpd, cjson_lib])
+		test('prometheus_openmetrics', python3,
+			args: [join_paths(librist_src_root, 'test', 'prometheus_openmetrics_test.py')],
+			env: ['PROMETHEUS_OUTPUT_HELPER=' + prometheus_output.full_path()],
+			depends: [prometheus_output],
+			suite: ['unit'])
+	endif
 endif
 
 ristsender_exe = executable('ristsender',
@@ -104,7 +120,7 @@ if host_machine.system() == 'linux' or host_machine.system() == 'darwin' or host
 		install: should_install)
 endif
 
-if mbedcrypto_lib_found or use_nettle
+if have_srp
 	executable('ristsrppasswd',
 			['ristsrppasswd.c', tools_deps],
 			dependencies: [

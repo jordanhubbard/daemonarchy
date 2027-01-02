@@ -39,7 +39,7 @@ private:
 
   struct outBlockBuffer
   {
-    char* compressed;
+    signed char* compressed;
     uint32_t compressed_size; // assuming that tile single byte-plane compressed size will not exceed 32 bits.
 
     unsigned char byte_index; // we store byte index in case we decide to parallelize processing
@@ -48,7 +48,7 @@ private:
 
     outBlockBuffer()
     {
-      compressed = NULL;
+      compressed = nullptr;
       compressed_size = 0;
       byte_index = 0;
       best_level = 0;
@@ -89,7 +89,8 @@ private:
 
   compressedDataSlice * m_data_slice;
 
-  void selectInitialLinearOrCrossDelta(const UnitType type, void* pData, const int iWidth, const int iHeight, int& initial_delta, bool& use_cross, bool test_first_byte_delta, size_t* stats = NULL);
+  void selectInitialLinearOrCrossDelta(const UnitType type, void* pData, const int iWidth, const int iHeight,
+    int& initial_delta, bool& use_cross, bool test_first_byte_delta, size_t* stats = nullptr);
 
   bool ComputeHuffmanCodesFltSlice (const void* pInput, bool bIsDouble, int iCols, int iRows);
 

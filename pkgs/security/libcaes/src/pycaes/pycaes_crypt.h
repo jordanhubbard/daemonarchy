@@ -1,7 +1,7 @@
 /*
  * Python definition of the libcaes crypt functions
  *
- * Copyright (C) 2011-2025, Joachim Metz <joachim.metz@gmail.com>
+ * Copyright (C) 2011-2026, Joachim Metz <joachim.metz@gmail.com>
  *
  * Refer to AUTHORS for acknowledgements.
  *
@@ -38,6 +38,11 @@ PyObject *pycaes_crypt_cbc(
            PyObject *keywords );
 
 PyObject *pycaes_crypt_ccm(
+           PyObject *self,
+           PyObject *arguments,
+           PyObject *keywords );
+
+PyObject *pycaes_crypt_ccm_ctr_only(
            PyObject *self,
            PyObject *arguments,
            PyObject *keywords );

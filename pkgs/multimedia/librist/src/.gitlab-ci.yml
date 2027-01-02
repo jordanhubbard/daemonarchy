@@ -72,7 +72,7 @@ test-ubuntu:
         # does not ship libcmocka-dev; #215 used to slip silently because
         # the meson check skipped srp_unit_test entirely.
         - meson build --buildtype release -Db_sanitize=address,undefined
-        - cd build && meson test --print-errorlogs
+        - meson test -C build --print-errorlogs
     dependencies:
         - build-ubuntu
     artifacts:
@@ -108,8 +108,12 @@ test-win64:
     dependencies:
         - build-win64
     script:
+        # One wineserver serves every test; starting them all at once
+        # exhausts its file descriptors.
+        - ulimit -n "$(ulimit -Hn)" || true
+        - ulimit -Sn; ulimit -Hn
         - wineserver -p && wine wineboot
-        - cd build && meson test --print-errorlogs --no-rebuild
+        - cd build && meson test --print-errorlogs --no-rebuild --num-processes 4
     artifacts:
         when: on_failure
         paths:

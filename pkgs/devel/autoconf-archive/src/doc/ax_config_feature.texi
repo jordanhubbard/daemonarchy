@@ -75,6 +75,13 @@ Another simple example:
 NOTE: AX_CONFIG_FEATURE_ENABLE() must be placed first of the relative
 AX_CONFIG_FEATURE() macro ...
 
+@majorheading Bugs
+
+AX_CONFIG_FEATURE_DEFAULT_ENABLED and AX_CONFIG_FEATURE_DEFAULT_DISABLED
+write an unused _default variable and refer to FEATURE outside its
+definition. Calling these advertised helpers does not set the default
+used by AX_CONFIG_FEATURE. [Rating: major]
+
 @majorheading Source Code
 
 Download the

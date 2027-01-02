@@ -1,4 +1,4 @@
-# libjpeg-turbo 3.1.4.1 (cmake), upstream commit 7cdbf91 applied. Replaces the port graphics/jpeg-turbo. SIMD uses nasm on amd64 (host build tool).
+# libjpeg-turbo 3.2.2 (cmake), upstream commit 7cdbf91 applied. Replaces the port graphics/jpeg-turbo. SIMD uses nasm on amd64 (host build tool).
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -27,5 +27,5 @@ rm -rf "$TMPDIR"
     pname = "jpeg-turbo",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
-    version = "3.1.4.1",
+    version = "3.2.2",
 )

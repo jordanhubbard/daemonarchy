@@ -8,8 +8,12 @@ Copyright (c) 2015 Microsoft Corporation
 // for SMT-LIB2.
 
 #include "api/z3.h"
+#include "ast/ast_smt2_pp.h"
+#include "ast/bv_decl_plugin.h"
+#include "ast/reg_decl_plugins.h"
 #include "util/debug.h"
 #include <iostream>
+#include <sstream>
 
 void test_print(Z3_context ctx, Z3_ast_vector av) {
     Z3_set_ast_print_mode(ctx, Z3_PRINT_SMTLIB2_COMPLIANT);
@@ -290,7 +294,83 @@ void test_builtin_signature_clash() {
     Z3_del_context(ctx);
 }
 
+void test_logic_sort_namespace() {
+    struct test_case {
+        char const* source;
+        bool error;
+    };
+    for (auto const& test : {
+            test_case{"(set-logic UF)(declare-sort Set 0)"
+                      "(declare-const x Set)(assert (= x x))", false},
+            test_case{"(set-logic QF_UF)(declare-sort Set 0)"
+                      "(declare-const x Set)(assert (= x x))", false},
+            test_case{"(set-logic UF)(declare-const x (Set Bool))", true},
+            test_case{"(declare-const x (Set Bool))(assert (select x true))", false},
+            test_case{"(set-logic ALL)(declare-const x (Set Bool))"
+                      "(assert (select x true))", false},
+            test_case{"(set-logic HORN)(declare-const x (Set Bool))"
+                      "(assert (select x true))", false}}) {
+        Z3_context ctx = Z3_mk_context(nullptr);
+        Z3_set_error_handler(ctx, setError);
+        is_error = false;
+        Z3_ast_vector assertions = Z3_parse_smtlib2_string(
+            ctx, test.source, 0, nullptr, nullptr, 0, nullptr, nullptr);
+        ENSURE(is_error == test.error);
+        if (!test.error)
+            ENSURE(Z3_ast_vector_size(ctx, assertions) == 1);
+        Z3_del_context(ctx);
+    }
+
+    Z3_context ctx = Z3_mk_context(nullptr);
+    Z3_set_error_handler(ctx, setError);
+    Z3_parser_context parser = Z3_mk_parser_context(ctx);
+    Z3_parser_context_inc_ref(ctx, parser);
+    Z3_sort kept = Z3_mk_uninterpreted_sort(ctx, Z3_mk_string_symbol(ctx, "Kept"));
+    Z3_parser_context_add_sort(ctx, parser, kept);
+    is_error = false;
+    Z3_ast_vector assertions = Z3_parser_context_from_string(ctx, parser,
+        "(push)(set-logic UF)(declare-sort Set 0)"
+        "(declare-const x Set)(assert (= x x))");
+    ENSURE(!is_error && Z3_ast_vector_size(ctx, assertions) == 1);
+    assertions = Z3_parser_context_from_string(ctx, parser,
+        "(pop)(declare-sort Set 0)(declare-const x Set)"
+        "(declare-const y Kept)(assert (= x x))(assert (= y y))");
+    ENSURE(!is_error && Z3_ast_vector_size(ctx, assertions) == 2);
+    Z3_parser_context_dec_ref(ctx, parser);
+    Z3_del_context(ctx);
+}
+
+void test_binary_concat_printing() {
+    Z3_context ctx = Z3_mk_context(nullptr);
+    Z3_set_ast_print_mode(ctx, Z3_PRINT_SMTLIB2_COMPLIANT);
+    char const* declarations =
+        "(declare-const x (_ BitVec 1))"
+        "(declare-const y (_ BitVec 1))"
+        "(declare-const z (_ BitVec 1))"
+        "(declare-const w (_ BitVec 3))";
+    Z3_ast_vector assertions = Z3_parse_smtlib2_string(
+        ctx, (std::string(declarations) + "(assert (= (concat x y z) w))").c_str(),
+        0, nullptr, nullptr, 0, nullptr, nullptr);
+    Z3_ast_vector_inc_ref(ctx, assertions);
+    ENSURE(Z3_ast_vector_size(ctx, assertions) == 1);
+    std::string printed = Z3_ast_to_string(ctx, Z3_ast_vector_get(ctx, assertions, 0));
+    ENSURE(printed.find("(concat (concat x y) z)") != std::string::npos);
+    ENSURE(printed.find("(concat x y z)") == std::string::npos);
+
+    Z3_ast_vector reparsed = Z3_parse_smtlib2_string(
+        ctx, (std::string(declarations) + "(assert " + printed + ")").c_str(),
+        0, nullptr, nullptr, 0, nullptr, nullptr);
+    Z3_ast_vector_inc_ref(ctx, reparsed);
+    ENSURE(Z3_ast_vector_size(ctx, reparsed) == 1);
+    Z3_ast_vector_dec_ref(ctx, reparsed);
+    Z3_ast_vector_dec_ref(ctx, assertions);
+    Z3_del_context(ctx);
+}
+
+
+
 void tst_smt2print_parse() {
+    test_binary_concat_printing();
 
     // test basic datatypes  
     char const* spec1 = 
@@ -380,6 +460,7 @@ void tst_smt2print_parse() {
 
     test_symbol_escape();
     test_builtin_signature_clash();
+    test_logic_sort_namespace();
 
     // Regression test for GitHub issue #10815:
     // Internal bit-vector division and remainder operators emitted by simplify

@@ -1,9 +1,9 @@
 {
  "kind": "tarball",
- "url": "https://download.gnome.org/sources/pango/1.57/pango-1.57.1.tar.xz",
- "sha256": "e65d6d117080dc3aeeb7d8b4b3b518f7383aa2e6cfce23117c623cd624764c2f",
- "strip_prefix": "pango-1.57.1",
- "version": "1.57.1",
+ "url": "https://download.gnome.org/sources/pango/1.59/pango-1.59.0.tar.xz",
+ "sha256": "83e24a8cb7fa42c7a679789bd9793179c9f1777524f25e301b77efd7d1f2bbc0",
+ "strip_prefix": "pango-1.59.0",
+ "version": "1.59.0",
  "license": "LGPL-2.1-or-later",
  "origin": "x11-toolkits/pango",
  "vendored": "src",
@@ -12,5 +12,5 @@
   "patches/patch-tests_fontsets_cantarell"
  ],
  "dropped_build_files": [],
- "result_digest": "b3c235b96a316a005bf51edc08f2c2a9f8fb77d963d6063fd9b3151b8b7a58a7"
+ "result_digest": "ea8fcffd207880f45c3d926d3d0856e1a8b5bf9498fac28beb21571c2c58ae25"
 }

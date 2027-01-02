@@ -46,7 +46,7 @@ static void write_varref(struct generator * g, struct name * p) {
     write_varname(g, p);
 }
 
-static void write_literal_string(struct generator * g, symbol * p) {
+static void write_literal_string(struct generator * g, const symbol * p) {
     int i = 0;
     write_char(g, '"');
     while (i < SIZE(p)) {
@@ -57,7 +57,7 @@ static void write_literal_string(struct generator * g, symbol * p) {
             write_char(g, ch);
         } else {
             write_string(g, "\\u{");
-            write_hex4(g, ch);
+            write_hex(g, ch);
             write_string(g, "}");
         }
     }
@@ -71,7 +71,7 @@ static void write_literal_char(struct generator * g, symbol ch) {
         write_char(g, ch);
     } else {
         write_string(g, "\\u{");
-        write_hex4(g, ch);
+        write_hex(g, ch);
         write_string(g, "}");
     }
     write_char(g, '"');
@@ -722,10 +722,10 @@ static void generate_hop(struct generator * g, struct node * p) {
     // Generate the AE to a temporary block so we can substitute it in
     // write_failure_if().
     struct str * ae = str_new();
-    struct str * s = g->outbuf;
+    struct str * saved_outbuf = g->outbuf;
     g->outbuf = ae;
     generate_AE(g, p->AE);
-    g->outbuf = s;
+    g->outbuf = saved_outbuf;
     g->B[0] = str_data(ae);
     g->S[0] = p->mode == m_forward ? "" : "_back";
     g->S[1] = p->AE->type == c_number ? "" : "_checked";
@@ -1095,7 +1095,7 @@ static void generate_define(struct generator * g, struct node * p) {
     write_block_start(g);
 
     /* Save output. */
-    struct str * saved_output = g->outbuf;
+    struct str * saved_outbuf = g->outbuf;
     struct str * saved_declarations = g->declarations;
     g->outbuf = str_new();
     g->declarations = str_new();
@@ -1118,12 +1118,12 @@ static void generate_define(struct generator * g, struct node * p) {
     }
     write_block_end(g);
 
-    str_append(saved_output, g->declarations);
-    str_append(saved_output, g->outbuf);
+    str_append(saved_outbuf, g->declarations);
+    str_append(saved_outbuf, g->outbuf);
     str_delete(g->declarations);
     str_delete(g->outbuf);
     g->declarations = saved_declarations;
-    g->outbuf = saved_output;
+    g->outbuf = saved_outbuf;
 }
 
 static void generate_functionend(struct generator * g, struct node * p) {
@@ -1224,7 +1224,7 @@ static void generate_debug(struct generator * g, struct node * p) {
     write_comment(g, p);
     g->I[0] = g->debug_count++;
     g->I[1] = p->line_number;
-    writef(g, "~M$this->debug(~I0, ~I1);~N", p);
+    writef(g, "~M$this->_debug(~I0, ~I1);~N", p);
 }
 
 static void generate(struct generator * g, struct node * p) {
@@ -1325,7 +1325,7 @@ static void generate_class_end(struct generator * g) {
 static void generate_among_table(struct generator * g, struct among * x) {
     write_comment(g, x->node);
 
-    struct amongvec * v = x->b;
+    struct amongvec * v = x->v;
 
     g->I[0] = x->number;
     w(g, "~Mprivate const array A_~I0 = [~N~+");
@@ -1360,7 +1360,7 @@ static void generate_among_table(struct generator * g, struct among * x) {
 
 static void generate_amongs(struct generator * g) {
     for (struct among * x = g->analyser->amongs; x; x = x->next) {
-        generate_among_table(g, x);
+        if (!x->duplicate) generate_among_table(g, x);
     }
 }
 
@@ -1435,6 +1435,27 @@ extern void generate_program_php(struct generator * g) {
     generate_groupings(g);
 
     generate_members(g);
+
+    if (g->analyser->debug_used) {
+       w(g, "~N"
+            "~Mprivate function _debug(int $n, int $line): void {~N~+"
+            "~M$len = strlen($this->current);~N"
+            "~Mprintf(\"%3d (line %4d): [%d]'\", $n, $line, $len);~N"
+            "~Mfor ($i = 0; $i <= $len; ++$i) {~N~+"
+            "~Mif ($this->limit_backward === $i) echo '{';~N"
+            "~Mif ($this->bra === $i) echo '[';~N"
+            "~Mif ($this->cursor === $i) echo '|';~N"
+            "~Mif ($this->ket === $i) echo ']';~N"
+            "~Mif ($this->limit === $i) echo '}';~N"
+            "~Mif ($i < $len) {~N~+"
+            "~M$ch = $this->current[$i];~N"
+            "~Mif ($ch === '\\0') echo '#'; else echo $ch;~N~-"
+            "~M}~N~-"
+            "~M}~N"
+            "~Mecho \"'\\n\";~N~-"
+            "~M}~N");
+    }
+
     generate_methods(g);
 
     generate_class_end(g);

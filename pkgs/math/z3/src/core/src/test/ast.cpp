@@ -17,7 +17,10 @@ Revision History:
 
 --*/
 #include "ast/ast.h"
+#include "ast/ast_lt.h"
 #include "ast/ast_smt2_pp.h"
+#include "ast/arith_decl_plugin.h"
+#include "ast/bv_decl_plugin.h"
 #include "ast/reg_decl_plugins.h"
 #include <sstream>
 
@@ -176,6 +179,113 @@ static void tst_smt2_format_order(char const* name, unsigned arity) {
     ENSURE(out.str() == expected);
 }
 
+static void tst_clause_event_arities() {
+    proof* (ast_manager::*const constructors[])(proof*, expr*) = {
+        &ast_manager::mk_assumption_add,
+        &ast_manager::mk_lemma_add,
+        &ast_manager::mk_th_assumption_add,
+        &ast_manager::mk_th_lemma_add
+    };
+    for (auto constructor : constructors) {
+        for (bool certified_first : { false, true }) {
+            ast_manager m(PGM_ENABLED);
+            expr_ref fact(m.mk_true(), m);
+            proof_ref certificate(m.mk_asserted(fact), m);
+            proof_ref_vector events(m);
+            for (unsigned i = 0; i < 4; ++i) {
+                bool certified = certified_first != (i % 2 != 0);
+                proof* pr = certified ? certificate.get() : nullptr;
+                proof_ref event((m.*constructor)(pr, fact), m);
+                unsigned arity = certified ? 2 : 1;
+                ENSURE(event->get_num_args() == arity);
+                ENSURE(event->get_decl()->get_arity() == arity);
+                ENSURE(event->get_arg(arity - 1) == fact);
+                ENSURE(event->get_decl()->get_domain(arity - 1) == m.mk_bool_sort());
+                if (certified) {
+                    ENSURE(event->get_arg(0) == certificate);
+                    ENSURE(event->get_decl()->get_domain(0) == certificate->get_sort());
+                }
+                if (i >= 2)
+                    ENSURE(event->get_decl() == events.get(i - 2)->get_decl());
+                events.push_back(event);
+            }
+        }
+    }
+}
+
+static void tst_bv_recognizers() {
+    bv_recognizers recognizers;
+    for (bool extra_family : { false, true }) {
+        ast_manager m;
+        if (extra_family)
+            m.mk_family_id("extra");
+        reg_decl_plugins(m);
+        bv_util bv(m);
+        arith_util arith(m);
+        expr_ref numeral(bv.mk_numeral(rational(3), 8), m);
+        expr_ref sum(bv.mk_bv_add(numeral, numeral), m);
+        expr_ref extract(bv.mk_extract(3, 0, sum), m);
+        expr_ref integer(arith.mk_int(3), m);
+        rational value;
+        unsigned width;
+        ENSURE(recognizers.is_numeral(numeral, value, width));
+        ENSURE(value == 3 && width == 8);
+        ENSURE(recognizers.is_bv_add(sum));
+        ENSURE(recognizers.is_extract(extract));
+        ENSURE(recognizers.is_bv_sort(extract->get_sort()));
+        ENSURE(!recognizers.is_numeral(integer));
+        ENSURE(!recognizers.is_bv_sort(integer->get_sort()));
+    }
+}
+
+static void tst_polymorphic_roots() {
+    for (bool direct_first : { false, true }) {
+        ast_manager m;
+        sort_ref a(m.mk_type_var(symbol("A")), m);
+        sort_ref c(m.mk_type_var(symbol("C")), m);
+        sort* domain = a;
+        func_decl_ref root(m.mk_func_decl(symbol("f"), 1, &domain, a), m);
+        domain = c;
+        func_decl_ref intermediate(m.instantiate_polymorphic(root, 1, &domain, c), m);
+        ENSURE(m.poly_root(intermediate) == root);
+        func_decl_ref same(m.instantiate_polymorphic(intermediate, 1, &domain, c), m);
+        ENSURE(same == intermediate);
+        ENSURE(m.poly_root(intermediate) == root);
+
+        domain = m.mk_bool_sort();
+        func_decl_ref direct(m), chained(m);
+        if (direct_first) {
+            direct = m.instantiate_polymorphic(root, 1, &domain, domain);
+            chained = m.instantiate_polymorphic(intermediate, 1, &domain, domain);
+        }
+        else {
+            chained = m.instantiate_polymorphic(intermediate, 1, &domain, domain);
+            ENSURE(m.poly_root(chained) == root);
+            direct = m.instantiate_polymorphic(root, 1, &domain, domain);
+        }
+        ENSURE(direct == chained);
+        ENSURE(m.poly_root(chained) == root);
+    }
+}
+
+static void tst_sort_name_collision() {
+    ast_manager m;
+    reg_decl_plugins(m);
+    arith_util arith(m);
+    sort_ref_vector builtins(m);
+    builtins.push_back(m.mk_bool_sort());
+    builtins.push_back(arith.mk_int());
+    builtins.push_back(arith.mk_real());
+    for (sort* builtin : builtins) {
+        sort_ref user(m.mk_uninterpreted_sort(builtin->get_name()), m);
+        ENSURE(builtin != user);
+        ENSURE(!lt(builtin, builtin));
+        ENSURE(!lt(user, user));
+        ENSURE(lt(builtin, user) != lt(user, builtin));
+        ENSURE(lt(builtin, user) == (builtin->get_family_id() < user->get_family_id()));
+    }
+}
+
 void tst_ast() {
     TRACE(ast, 
           tout << "sizeof(ast):  " << sizeof(ast) << "\n";
@@ -192,5 +302,8 @@ void tst_ast() {
     tst_smt2_format_order("f", 2);
     tst_smt2_format_order("long_function_name", 1);
     tst_smt2_format_order("long_function_name", 2);
+    tst_clause_event_arities();
+    tst_bv_recognizers();
+    tst_polymorphic_roots();
+    tst_sort_name_collision();
 }
-

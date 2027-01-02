@@ -61,8 +61,23 @@ public:
   /** The number of allocated bytes. */
   inline size_t capacity() const noexcept;
 
-  /** check that the view has sufficient padding */
+  /**
+   * Check that the view has sufficient padding: either SIMDJSON_PADDING bytes of
+   * capacity past the end of the document, or enough trailing white space in
+   * the document to stand in for the missing bytes.
+   */
   inline bool has_sufficient_padding() const noexcept;
+
+  /**
+   * The parser may read up to SIMDJSON_PADDING bytes past the end of the
+   * document. When the capacity falls short of that but the document ends
+   * with enough white space to make up for it (see has_sufficient_padding()),
+   * this moves that white space out of the document and into the padding, so
+   * that padding() >= SIMDJSON_PADDING. It does nothing otherwise.
+   *
+   * @return whether the document was shortened
+   */
+  inline bool use_trailing_whitespace_as_padding() noexcept;
 
   /**
    * Remove the UTF-8 Byte Order Mark (BOM) if it exists.
@@ -115,6 +130,12 @@ struct padded_input {
      * original string's data.
      */
      inline explicit padded_input(const std::string &s);
+    /**
+     * A padded_input may point into the string, so the string must outlive it:
+     * a temporary std::string is rejected.
+     */
+     padded_input(std::string &&s) = delete;
+     padded_input(const std::string &&s) = delete;
 
     /**
      * Check if the padded_input is a view.
@@ -156,6 +177,9 @@ inline std::ostream& operator<<(std::ostream& out, simdjson_result<padded_string
  * space characters. The resulting padded_string_view will have a length equal to the original
  * string, except maybe for trailing white space characters.
  *
+ * If the string cannot grow (out of memory), std::terminate is called. The
+ * parser functions that take a std::string & return MEMALLOC instead.
+ *
  * @param s The string.
  * @return The padded string.
  */
@@ -165,6 +189,9 @@ inline padded_string_view pad(std::string& s) noexcept;
  * Create a padded_string_view from a string. The capacity of the string will be padded with SIMDJSON_PADDING
  * characters. The resulting padded_string_view will have a length equal to the original
  * string.
+ *
+ * If the string cannot grow (out of memory), std::terminate is called. The
+ * parser functions that take a std::string & return MEMALLOC instead.
  *
  * @param s The string.
  * @return The padded string.
@@ -186,6 +213,11 @@ inline padded_string_view pad_with_reserve(std::string& s) noexcept;
  * block falls entirely inside one document, which happens only if that document
  * is longer than block_size; skip it and continue. With block_size larger than
  * the longest document, no slice is ever empty.
+ *
+ * Cost: a slice searches its own block for its start, and then from the end of
+ * its block to the next delimiter. An empty slice returns after searching its
+ * block alone. Cutting the whole input therefore scans each byte about twice,
+ * whatever the document lengths.
  *
  * @param data       The padded input.
  * @param delimiter  The byte that separates documents.

@@ -71,7 +71,7 @@ port(
         "PORTDOCS": "@comment ",
         "PORTEXAMPLES": "@comment ",
         "PORTNAME": "gc",
-        "PORTVERSION": "8.2.10",
+        "PORTVERSION": "8.2.12",
         "WWWDIR": "www/gc",
     },
     tolerate_unlisted = ["share/doc/gc", "share/examples/gc"],

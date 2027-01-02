@@ -1361,6 +1361,12 @@ ecc_encrypt_raw (gcry_sexp_t *r_ciph, gcry_sexp_t s_data, gcry_sexp_t keyparms)
       goto leave;
     }
 
+  if (ec->model == MPI_EC_WEIERSTRASS && !_gcry_mpi_ec_curve_point (ec->Q, ec))
+    {
+      rc = GPG_ERR_BROKEN_PUBKEY;
+      goto leave;
+    }
+
   if ((ctx.flags & PUBKEY_FLAG_SM2))
     {
       /* All encryption will be done, return it.  */
@@ -1792,7 +1798,11 @@ compute_keygrip (gcry_md_hd_t md, gcry_sexp_t keyparms)
      the compressed version.  Because we don't support any non-eddsa
      compression, the only thing we need to do is to compress
      EdDSA.  */
-  if ((flags & PUBKEY_FLAG_EDDSA) && dialect == ECC_DIALECT_ED25519)
+  if (dialect == ECC_DIALECT_SAFECURVE)
+    {
+      maybe_uncompress = 0;
+    }
+  else if ((flags & PUBKEY_FLAG_EDDSA) && dialect == ECC_DIALECT_ED25519)
     {
       const unsigned int pbits = mpi_get_nbits (values[0]);
 

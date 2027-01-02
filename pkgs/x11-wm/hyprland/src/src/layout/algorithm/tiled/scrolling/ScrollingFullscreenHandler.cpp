@@ -1,3 +1,5 @@
+#include "../../../../Compositor.hpp"
+
 #include "../../../../config/shared/monitor/MonitorRuleManager.hpp"
 #include "../../../../render/Renderer.hpp"
 
@@ -5,13 +7,17 @@
 
 #include "../../../../desktop/state/LayerState.hpp"
 #include "../../../../desktop/state/WindowState.hpp"
+#include "../../../../desktop/view/window/WindowFullscreenPolicy.hpp"
+#include "../../../../desktop/view/window/WindowGroupMembership.hpp"
+#include "../../../../desktop/view/window/WindowPresentation.hpp"
 
 #include "../../../../managers/fullscreen/FullscreenController.hpp"
 #include "../../../../managers/fullscreen/handler/FullscreenHandler.hpp"
 
-#include "ScrollingFullscreenHandler.hpp"
-#include "ScrollingAlgorithm.hpp"
-#include "../../../target/WindowGroupTarget.hpp"
+#include "../../../../layout/algorithm/tiled/scrolling/ScrollingFullscreenHandler.hpp"
+#include "../../../../layout/algorithm/tiled/scrolling/ScrollingAlgorithm.hpp"
+#include "../../../../layout/target/WindowGroupTarget.hpp"
+#include "../../../../layout/target/WindowTarget.hpp"
 #include "../../../../config/supplementary/propRefresher/PropRefresher.hpp"
 #include <hyprutils/utils/ScopeGuard.hpp>
 #include <optional>
@@ -21,10 +27,17 @@ using namespace Fullscreen::ScrollingFullscreenHandler;
 
 CScrollingFullscreenHandler::CScrollingFullscreenHandler(Layout::Tiled::CScrollingAlgorithm* const algorithm) : IFullscreenHandler(algorithm), m_scrollingAlgorithm(algorithm) {
     if (!m_scrollingAlgorithm)
-        Log::logger->log(Log::CRIT, "CScrollingFullscreenHandler failed during construction: Owning layout algorithm does not exist!");
+        LOG(Log::CRIT, "CScrollingFullscreenHandler failed during construction: Owning layout algorithm does not exist!");
 }
 
 CScrollingFullscreenHandler::~CScrollingFullscreenHandler() {
+
+    // No need for extra cleanup of FS lists when compositor is shutting down anyway
+    if (g_pCompositor->m_isShuttingDown)
+        return;
+
+    // sift through any expired entries in case the following loop fucks us - read CScrollingFullscreenHandler::removeFsTarget()
+    std::erase_if(m_fsTargets, [&](const auto& it) { return !it.first; });
 
     for (auto it = m_fsTargets.begin(); it != m_fsTargets.end();) {
         const auto NEXT = std::next(it); // save next before removeFsTarget invalidates it
@@ -38,17 +51,17 @@ bool CScrollingFullscreenHandler::isFullscreen(SP<Layout::ITarget> target, const
     // Mode checking logic is the same as getFullscreenModes() - keep it in sync
 
     if (mode.value_or(FSMODE_FULLSCREEN) == FSMODE_NONE) {
-        Log::logger->log(Log::ERR, "Passed mode = FSMODE_NONE into isFullscreen(). Negating the result instead");
+        LOG(Log::ERR, "Passed mode = FSMODE_NONE into isFullscreen(). Negating the result instead");
         !isFullscreen(target, std::nullopt, covering);
     }
 
     if (!target)
         return false;
 
-    // A window group's FS modes are considered to be owned by its current window
+    // A window group's FS state is considered to be owned by its current window
     if (const auto WINDOW_GROUP_TARGET = dc<Layout::CWindowGroupTarget*>(target.get()); WINDOW_GROUP_TARGET && target->type() == Layout::TARGET_TYPE_GROUP) {
-        if (WINDOW_GROUP_TARGET->getGroup() && WINDOW_GROUP_TARGET->getGroup()->current() && WINDOW_GROUP_TARGET->getGroup()->current()->m_target)
-            target = WINDOW_GROUP_TARGET->getGroup()->current()->m_target;
+        if (WINDOW_GROUP_TARGET->getGroup() && WINDOW_GROUP_TARGET->getGroup()->current() && WINDOW_GROUP_TARGET->getGroup()->current()->windowTarget())
+            target = WINDOW_GROUP_TARGET->getGroup()->current()->windowTarget();
         else
             return false;
     }
@@ -65,7 +78,7 @@ bool CScrollingFullscreenHandler::isFullscreen(SP<Layout::ITarget> target, const
         return false;
 
     if (TDATA->column->targetDatas.size() != 1) {
-        Log::logger->log(Log::DEBUG, "column->targetDatas != 1 in a column with FS target");
+        LOG(Log::DEBUG, "column->targetDatas != 1 in a column with FS target");
         return false;
     }
 
@@ -96,9 +109,10 @@ SFullscreenMode CScrollingFullscreenHandler::getFullscreenModes(SP<Layout::ITarg
     if (!target)
         return {};
 
+    // A window group's FS modes are considered to be owned by its current window
     if (const auto WINDOW_GROUP_TARGET = dc<Layout::CWindowGroupTarget*>(target.get()); WINDOW_GROUP_TARGET && target->type() == Layout::TARGET_TYPE_GROUP) {
-        if (WINDOW_GROUP_TARGET->getGroup() && WINDOW_GROUP_TARGET->getGroup()->current() && WINDOW_GROUP_TARGET->getGroup()->current()->m_target)
-            target = WINDOW_GROUP_TARGET->getGroup()->current()->m_target;
+        if (WINDOW_GROUP_TARGET->getGroup() && WINDOW_GROUP_TARGET->getGroup()->current() && WINDOW_GROUP_TARGET->getGroup()->current()->windowTarget())
+            target = WINDOW_GROUP_TARGET->getGroup()->current()->windowTarget();
         else
             return {};
     }
@@ -200,8 +214,6 @@ eFullscreenRequestResult CScrollingFullscreenHandler::requestFullscreen(const SF
 
         setTargetFullscreenModeInternal(TARGET, FSMODE_FULLSCREEN);
 
-        setNoMembersAboveFullscreen();
-
         return FULLSCREEN_REQUEST_LAYOUT_HANDLED;
 
     } else if (REQUESTED_MODE == FSMODE_MAXIMIZED) {
@@ -235,18 +247,15 @@ eFullscreenRequestResult CScrollingFullscreenHandler::requestFullscreen(const SF
 
         setTargetFullscreenModeInternal(TARGET, FSMODE_MAXIMIZED);
 
-        setNoMembersAboveFullscreen();
-
         return FULLSCREEN_REQUEST_LAYOUT_HANDLED;
     }
 
     // Because we use MONBOX for a fullscreen window, we need to offset the fact that it's larger than a 1.F column and thus leave the viewport a few pixels to the right when unFullscreened
     if (request.currentMode == FSMODE_FULLSCREEN)
-        m_scrollingAlgorithm->m_scrollingData->controller->adjustOffset(MONITOR->logicalBox().x - WORKSPACE->m_space->workArea().x);
+        m_scrollingAlgorithm->m_scrollingData->controller->adjustOffset(MONITOR->logicalBox().x - WORKSPACE->space()->workArea().x);
 
     // UnFS target
     setTargetFullscreenModeInternal(TARGET, FSMODE_NONE);
-    setNoMembersAboveFullscreen();
     m_scrollingAlgorithm->m_scrollingData->centerOrFitCol(currentCol);
     return (REQUESTED_MODE == FSMODE_NONE && !isFullscreen(TARGET, std::nullopt, std::nullopt)) ? FULLSCREEN_REQUEST_LAYOUT_HANDLED : FULLSCREEN_REQUEST_FAILED;
 }
@@ -288,9 +297,18 @@ void CScrollingFullscreenHandler::updateTargetRulesAndDecos(const SP<Layout::ITa
     const auto MONITOR = target->workspace()->m_monitor.lock();
     const auto WINDOW  = target->window();
 
-    WINDOW->m_ruleApplicator->propertiesChanged(Desktop::Rule::RULE_PROP_FULLSCREEN | Desktop::Rule::RULE_PROP_FULLSCREENSTATE_CLIENT |
-                                                Desktop::Rule::RULE_PROP_FULLSCREENSTATE_INTERNAL | Desktop::Rule::RULE_PROP_ON_WORKSPACE);
-    WINDOW->updateDecorationValues();
+    // If window is in a group, we need to update these values for ALL members of the group.
+    if (WINDOW->grouping().group()) {
+        for (const auto& gm : WINDOW->grouping().group()->windows()) {
+            gm->m_ruleApplicator->propertiesChanged(Desktop::Rule::RULE_PROP_FULLSCREEN | Desktop::Rule::RULE_PROP_FULLSCREENSTATE_CLIENT |
+                                                    Desktop::Rule::RULE_PROP_FULLSCREENSTATE_INTERNAL | Desktop::Rule::RULE_PROP_ON_WORKSPACE);
+            gm->presentation().updateDecorations();
+        }
+    } else {
+        WINDOW->m_ruleApplicator->propertiesChanged(Desktop::Rule::RULE_PROP_FULLSCREEN | Desktop::Rule::RULE_PROP_FULLSCREENSTATE_CLIENT |
+                                                    Desktop::Rule::RULE_PROP_FULLSCREENSTATE_INTERNAL | Desktop::Rule::RULE_PROP_ON_WORKSPACE);
+        WINDOW->presentation().updateDecorations();
+    }
 
     // Normally, FS controller's FS state setter's method of handling window rules should be used; but calling g_layoutManager->recalculateMonitor(MONITOR) and getSpace()->recalculate()
     // here would lead to an inf recursion
@@ -299,7 +317,7 @@ void CScrollingFullscreenHandler::updateTargetRulesAndDecos(const SP<Layout::ITa
 }
 
 void CScrollingFullscreenHandler::setTargetSizeAndPosition(const SP<Layout::ITarget> target) {
-    // We don't need to do anything explicitly here because in scrolling, pos/size setting as well as managing window/workspace rules are done in scrolling's recalculate()
+    // We don't need to do anything explicitly here because in scrolling, pos/size setting as well as managing window/workspace rules are done in scrolling's recalculate() and its FS helper
     ;
 }
 
@@ -308,7 +326,7 @@ void CScrollingFullscreenHandler::syncTargetSizeAndPosition() {
     ;
 }
 
-void CScrollingFullscreenHandler::setNoMembersAboveFullscreen() {
+void CScrollingFullscreenHandler::setNoMembersAboveFullscreen(const std::optional<SP<Layout::ITarget>> coveringFsTarget) {
     if (!m_scrollingAlgorithm->m_parent || !getSpace() || !getSpace()->workspace() || !getSpace()->workspace()->m_monitor)
         return;
 
@@ -326,22 +344,25 @@ void CScrollingFullscreenHandler::setNoMembersAboveFullscreen() {
         const auto MONITOR   = WORKSPACE->m_monitor;
 
         for (auto const& w : Desktop::windowState()->windows()) {
-            if (w && w->m_workspace == getSpace()->workspace() && !isFullscreen(w->m_target) && !w->m_pinned) {
-                w->m_allowedOverFullscreen = !SET;
+            if (w && w->m_workspace == getSpace()->workspace() && !isFullscreen(w->windowTarget()) && !(w->m_state & Desktop::View::WINDOW_STATE_PINNED)) {
+                w->fullscreenPolicy().setAllowedOverFullscreen(!SET);
                 w->updateFullscreenInputState();
             }
         }
+
+        // Hide the top layer window when fullscreening a window
         for (auto const& ls : Desktop::layerState()->layers()) {
-            if (ls->m_monitor == MONITOR)
-                ls->m_aboveFullscreen = !SET;
+            if (ls->m_monitor != MONITOR)
+                continue;
+
+            ls->m_flags &= ~Desktop::View::LAYER_FLAG_ABOVE_FULLSCREEN;
         }
     };
 
     const auto clear_hiddenFloatingWindowsUnderFSWindow = [&]() {
         m_fullscreenWindowHidingState.hiddenFloatingWindowsUnderFSWindow.clear();
         if (!m_fullscreenWindowHidingState.hiddenFloatingWindowsUnderFSWindow.empty())
-            Log::logger->log(
-                Log::WARN,
+            LOG(Log::WARN,
                 "hiddenFloatingWindowsUnderFSWindow.clear() failed. Will likely cause the mishandling of floating window hiding upon fullscreening on scrolling layout. This is an "
                 "error but is not critical.");
     };
@@ -351,101 +372,85 @@ void CScrollingFullscreenHandler::setNoMembersAboveFullscreen() {
     ontop of the floating FS windows that were layered ontop of the tiled FS window.
     */
 
-    const auto COVERING_FULLSCREEN_WINDOW      = Fullscreen::controller()->getFullscreenWindow(WORKSPACE, true);
-    const auto LAYOUT_TILED_COVERING_FS_TARGET = getFullscreen(true);
-    const auto LAYOUT_TILED_COVERING_FS_WINDOW = LAYOUT_TILED_COVERING_FS_TARGET && LAYOUT_TILED_COVERING_FS_TARGET->window() ? LAYOUT_TILED_COVERING_FS_TARGET->window() : nullptr;
+    // Need not be layout handled/tiled
+    const auto COVERING_FS_WINDOW = Fullscreen::controller()->getFullscreenWindow(WORKSPACE, true);
+
+    // scrolling layout handled
+    const auto LAYOUT_TILED_COVERING_FS_WINDOW_TARGET = coveringFsTarget.value_or(getFullscreen(true));
+    const auto LAYOUT_TILED_COVERING_FS_WINDOW        = LAYOUT_TILED_COVERING_FS_WINDOW_TARGET ? LAYOUT_TILED_COVERING_FS_WINDOW_TARGET->window() : nullptr;
 
     const auto LAST_SCROLL_HANDLED_TILED_FS_WINDOW         = m_fullscreenWindowHidingState.lastTiledLayoutManagedFsWindow.lock();
     const auto LAST_SCROLL_HANDLED_TILED_FS_WINDOW_FS_MODE = m_fullscreenWindowHidingState.lastTiledLayoutManagedFsWindowMode;
 
-    if (!COVERING_FULLSCREEN_WINDOW && LAYOUT_TILED_COVERING_FS_WINDOW) {
+    if (!COVERING_FS_WINDOW && LAYOUT_TILED_COVERING_FS_WINDOW) {
         // This means that controller doesn't recognise tiled layout handled FS window as fullscreen.
-        Log::logger->log(Log::WARN,
-                         "Workspace doesn't recognise a tiled layout handled fullscreen/maximised window as such! This is a an error! We will attempt to recover by ignoring "
-                         "the request to setNoMembersAboveFullscreen");
+        LOG(Log::WARN,
+            "Workspace doesn't recognise a tiled layout handled fullscreen/maximised window as such! This is a an error! We will attempt to recover by ignoring "
+            "the request to setNoMembersAboveFullscreen");
         return;
     }
 
     // There is no FS window; tiled or floating
-    if (!COVERING_FULLSCREEN_WINDOW) {
+    if (!COVERING_FS_WINDOW) {
         m_fullscreenWindowHidingState.lastTiledLayoutManagedFsWindow = nullptr;
         clear_hiddenFloatingWindowsUnderFSWindow();
         setNoMembersAboveFS_layoutUnaware(false);
         return;
     }
 
-    if (Fullscreen::controller()->getFullscreenHandlerName(COVERING_FULLSCREEN_WINDOW) != FULLSCREEN_HANDLER_SCROLLING) {
-        // TODO - this will fire when default handling FS windows in scrolling workspace. When FS related logic is properly extracted from recalculate(), this will no longer fire when no errors occur, and can be turned into a WARN
-        Log::logger->log(Log::DEBUG, "Default handled FS window called CScrollingFullscreenHandler::setNoMembersAboveFullscreen(). Recovering...");
-
-        setNoMembersAboveFS_layoutUnaware(true);
+    // Have a defult handled Tiled covering FS window
+    if (COVERING_FS_WINDOW && !LAYOUT_TILED_COVERING_FS_WINDOW && !COVERING_FS_WINDOW->isFloating()) {
         return;
     }
 
-    // There's only a floating FS window
-    if (COVERING_FULLSCREEN_WINDOW && !LAYOUT_TILED_COVERING_FS_WINDOW) {
-        Log::logger->log(Log::WARN,
-                         "non-scroll-handled FS window called CScrollingFullscreenHandler::setNoMembersAboveFullscreen(). This should never happen: setNoMembersAboveFullscreen() "
-                         "call should have been dispatched to default FS handler. This is a bug, but is not fatal. Recovering...");
+    // There's only a floating FS window - which is always default handled
+    if (COVERING_FS_WINDOW && !LAYOUT_TILED_COVERING_FS_WINDOW && COVERING_FS_WINDOW->isFloating()) {
+        LOG(Log::WARN, "non-scroll-handled FS window called CScrollingFullscreenHandler::setNoMembersAboveFullscreen(). This is a bug, but is not fatal. Recovering...");
 
         clear_hiddenFloatingWindowsUnderFSWindow();
         setNoMembersAboveFS_layoutUnaware(true);
         return;
     }
 
-    // There is an FS window ontop of the layout handled tiled FS window
-    if (COVERING_FULLSCREEN_WINDOW != LAYOUT_TILED_COVERING_FS_WINDOW) {
-        Log::logger->log(Log::WARN,
-                         "non-scroll-handled FS window called CScrollingFullscreenHandler::setNoMembersAboveFullscreen(). This should never happen: setNoMembersAboveFullscreen() "
-                         "call should have been dispatched to default FS handler. This is a bug, but is not fatal. Recovering...");
-        setNoMembersAboveFS_layoutUnaware(true);
-        return;
-    }
-
     // layout handled tiled FS window is the only covering FS window
-    if (COVERING_FULLSCREEN_WINDOW == LAYOUT_TILED_COVERING_FS_WINDOW) {
-        // we are newly scrolling onto this tiled layout handled FS window, or we are changing from maximised to fullscreen or vice versa while in the same FS window
-        if (!LAST_SCROLL_HANDLED_TILED_FS_WINDOW || LAST_SCROLL_HANDLED_TILED_FS_WINDOW != LAYOUT_TILED_COVERING_FS_WINDOW ||
-            getFullscreenModes(LAYOUT_TILED_COVERING_FS_TARGET).internal != LAST_SCROLL_HANDLED_TILED_FS_WINDOW_FS_MODE) {
+    if (COVERING_FS_WINDOW == LAYOUT_TILED_COVERING_FS_WINDOW) {
+        /* These checks must be kept synced with CScrollingFullscreenHandler::sScrollingDataRecalculateHelper()'s */
+        // If there's a new covering FS window, the covering FS window has its mode changed (maximised -> fullscreen), or we scrolled onto a covering FS window
+        if ((LAYOUT_TILED_COVERING_FS_WINDOW && LAST_SCROLL_HANDLED_TILED_FS_WINDOW != LAYOUT_TILED_COVERING_FS_WINDOW) ||
+            getFullscreenModes(LAYOUT_TILED_COVERING_FS_WINDOW_TARGET).internal != LAST_SCROLL_HANDLED_TILED_FS_WINDOW_FS_MODE) {
             clear_hiddenFloatingWindowsUnderFSWindow();
             saveCurrentFsAndAllHiddenFloatingWindows(LAYOUT_TILED_COVERING_FS_WINDOW);
             setNoMembersAboveFS_layoutUnaware(true);
             return;
-        } else {
+        }
+        // If we once more only have a layout handled tiled FS window, possibly after having another covering FS window layered ontop
+        else {
 
             for (auto const& w : Desktop::windowState()->windows()) {
                 if (!w || w->m_workspace != getSpace()->workspace())
                     continue;
 
-                if (w != COVERING_FULLSCREEN_WINDOW && !w->m_pinned) {
+                if (w != COVERING_FS_WINDOW && !(w->m_state & Desktop::View::WINDOW_STATE_PINNED)) {
                     // If it the window was hidden when the UNDERLYING_FS_WINDOW was FSed, or it is a tiled window; it remains hidden. else, it is allowed ontop of it
-                    w->m_allowedOverFullscreen = w->m_isFloating && !m_fullscreenWindowHidingState.hiddenFloatingWindowsUnderFSWindow.contains(w);
+                    w->fullscreenPolicy().setAllowedOverFullscreen(w->isFloating() && !m_fullscreenWindowHidingState.hiddenFloatingWindowsUnderFSWindow.contains(w));
                     w->updateFullscreenInputState();
                 }
             }
+
+            // Hide the top layer window when fullscreening a window
             for (auto const& ls : Desktop::layerState()->layers()) {
                 if (ls->m_monitor == MONITOR)
-                    ls->m_aboveFullscreen = false;
+                    ls->m_flags &= ~Desktop::View::LAYER_FLAG_ABOVE_FULLSCREEN;
             }
 
             return;
         }
     }
 
-    if (!LAST_SCROLL_HANDLED_TILED_FS_WINDOW) {
-        if (LAYOUT_TILED_COVERING_FS_WINDOW)
-            m_fullscreenWindowHidingState.lastTiledLayoutManagedFsWindow = LAYOUT_TILED_COVERING_FS_WINDOW;
-        else
-            m_fullscreenWindowHidingState.lastTiledLayoutManagedFsWindow = nullptr;
-
-        clear_hiddenFloatingWindowsUnderFSWindow();
-        return;
-    }
-
-    Log::logger->log(Log::ERR,
-                     "setNoMembersAboveFullscreen() failed to correctly execute. Current FS window: {} Current Tiled layout handled FS window: {} Current last focused tiled "
-                     "layout handled FS window: {}",
-                     COVERING_FULLSCREEN_WINDOW, LAYOUT_TILED_COVERING_FS_WINDOW, LAST_SCROLL_HANDLED_TILED_FS_WINDOW);
+    LOG(Log::ERR,
+        "setNoMembersAboveFullscreen() failed to correctly execute. Current FS window: {} Current Tiled layout handled FS window: {} Current last focused tiled "
+        "layout handled FS window: {}",
+        COVERING_FS_WINDOW, LAYOUT_TILED_COVERING_FS_WINDOW, LAST_SCROLL_HANDLED_TILED_FS_WINDOW);
 }
 
 void CScrollingFullscreenHandler::syncFullscreenTargets() {
@@ -455,67 +460,80 @@ void CScrollingFullscreenHandler::syncFullscreenTargets() {
     m_syncingFullscreenTargets = true;
     Hyprutils::Utils::CScopeGuard guard([this] { m_syncingFullscreenTargets = false; });
 
+    const auto                    removeTargetFromList = [&](auto& it) { it = m_fsTargets.erase(it); };
+
+    const auto                    removeFsTargetAndreturnNextIter = [&](auto& it, const auto& TARGET) {
+        const auto NEXT = std::next(it);
+        removeFsTarget(TARGET, true);
+        return NEXT;
+    };
+
     // to prevent a rehash
     std::vector<std::pair<WP<Layout::ITarget>, SFullscreenMode>> toInsert;
 
     for (auto it = m_fsTargets.begin(); it != m_fsTargets.end();) {
 
-        // Somehow happens sometimes and causes WP<> to segfault
-        if (m_fsTargets.empty())
-            return;
+        const auto TARGET = it->first.lock();
 
-        // Rigorously check if WP<> is valid as WP<> randomly segfaults sometimes without this
-        const auto TARGET = !it->first.expired() && it->first.valid() && it->first ? it->first.lock() : nullptr;
-
+        // expired/invalid entries. We need not perform any post-removal operations on these
         if (!TARGET || !TARGET->window() || TARGET->space() != getSpace() || !m_scrollingAlgorithm->dataFor(TARGET, true)) {
-            // simply erase from list. no need to re-set its prev col width as the TARGET is 'invalid'
-            const auto NEXT = std::next(it);
-            removeFsTarget(TARGET, true);
-            it = NEXT;
+            removeTargetFromList(it);
             continue;
         }
 
         const auto TARGET_FS_MODES = getFullscreenModes(TARGET);
+        const auto TDATA           = m_scrollingAlgorithm->dataFor(TARGET, true);
 
-        if (!isFullscreen(TARGET, std::nullopt, std::nullopt) && TARGET_FS_MODES.client == FSMODE_NONE) {
-            const auto NEXT = std::next(it);
-            removeFsTarget(TARGET, true);
-            it = NEXT;
-            continue;
+        if (!isFullscreen(TARGET, std::nullopt, std::nullopt)) {
+            if (TARGET_FS_MODES.client == FSMODE_NONE) {
+                it = removeFsTargetAndreturnNextIter(it, TARGET);
+                continue;
+            }
+            // If target is no longer intenal FS but still client FS, restore its column width
+            if (it->second.restoreColumnWidth.has_value()) {
+                TDATA->column->setColumnWidth(it->second.restoreColumnWidth.value());
+                it->second.restoreColumnWidth = std::nullopt;
+                continue;
+            }
         }
 
         // This might happen if the target was moved to another col, so we need to unFS it properly
-        if (const auto TARGET_WINDOW = TARGET->window(); TARGET_WINDOW && m_scrollingAlgorithm->dataFor(TARGET, true)->column) {
-            const auto STDATA = m_scrollingAlgorithm->dataFor(TARGET, true);
-            if (STDATA) {
-                const auto COL_DATA = m_scrollingAlgorithm->dataFor(TARGET, true)->column;
-                // use TARGET_FS_MODES.internal != FSMODE_NONE here because isFullscreen() would catch that target isn't alone in col and return false
-                if (COL_DATA && TARGET_FS_MODES.internal != FSMODE_NONE && COL_DATA->targetDatas.size() != 1) {
-                    // Empty the list now so the unFS operation has an updated tracked FS target list it can check
-                    for (const auto& e : toInsert) {
-                        m_fsTargets.emplace(e.first, e.second);
-                    }
-                    toInsert.clear();
-
-                    controller()->setFullscreenMode(TARGET_WINDOW, FSMODE_NONE, std::nullopt, true);
-                    if (getFullscreenModes(TARGET).internal != FSMODE_NONE)
-                        removeFsTarget(TARGET, true);
-                    it = m_fsTargets.begin();
-                    continue;
+        if (const auto TARGET_WINDOW = TARGET->window(); TARGET_WINDOW && TDATA->column) {
+            const auto COL_DATA = m_scrollingAlgorithm->dataFor(TARGET, true)->column;
+            // use TARGET_FS_MODES.internal != FSMODE_NONE here because isFullscreen() would catch that target isn't alone in col and return false
+            if (COL_DATA && TARGET_FS_MODES.internal != FSMODE_NONE && COL_DATA->targetDatas.size() != 1) {
+                // Empty the list now so the unFS operation has an updated tracked FS target list it can check
+                for (const auto& e : toInsert) {
+                    m_fsTargets.emplace(e.first, e.second);
                 }
+                toInsert.clear();
+                controller()->setFullscreenMode(TARGET_WINDOW, FSMODE_NONE, std::nullopt, true);
+                if (getFullscreenModes(TARGET).internal != FSMODE_NONE)
+                    removeFsTarget(TARGET, true);
+                it = m_fsTargets.begin();
+                continue;
             }
         }
 
         // If ITarget's underlying type is CWindowGroupTarget; only store the current window, NOT the whole group
-        if (TARGET->type() == Layout::TARGET_TYPE_GROUP || (TARGET->window()->m_group && TARGET->window()->m_group->current()->m_target != TARGET)) {
-            Log::logger->log(Log::WARN, "Handler tracked a window group. This should have never happened. Recovering...");
+        if (TARGET->type() == Layout::TARGET_TYPE_GROUP) {
+            LOG(Log::WARN, "Handler tracked a window group. This should have never happened. Recovering...");
+            const SFullscreenMode MODE = SFullscreenMode{.internal = it->second.mode.internal, .client = it->second.mode.client};
+            // gets the current window's target in the window group
+            const auto WINDOWTARGET = TARGET->window()->windowTarget();
 
-            const auto WINDOWTARGET = TARGET->window()->m_target;
-            const auto NEXT         = std::next(it);
-            removeFsTarget(TARGET, true);
-            it = NEXT;
-            if (WINDOWTARGET)
-                toInsert.emplace_back(WINDOWTARGET, TARGET_FS_MODES);
+            if (!WINDOWTARGET) {
+                removeTargetFromList(it);
+                continue;
+            }
+
+            if (!isFullscreen(WINDOWTARGET) && MODE.client == FSMODE_NONE) {
+                it = removeFsTargetAndreturnNextIter(it, TARGET);
+                continue;
+            }
+            // do post-remove-ops on the window group target as that's what algorithms store as a target, then save only the current window of the group
+            it = removeFsTargetAndreturnNextIter(it, TARGET);
+            toInsert.emplace_back(WINDOWTARGET, MODE);
             continue;
         }
 
@@ -524,7 +542,6 @@ void CScrollingFullscreenHandler::syncFullscreenTargets() {
             ++it;
             continue;
         }
-
         ++it;
     }
 
@@ -534,6 +551,14 @@ void CScrollingFullscreenHandler::syncFullscreenTargets() {
 }
 
 void CScrollingFullscreenHandler::removeFsTarget(SP<Layout::ITarget> target, const bool recursionGuard) {
+
+    // This should not be done because if there are 2 expired elements in the list, this will remove one of them with little guarantee as to which and the caller is preumsably looking forward and getting the next
+    // iterator in the list; which would corrupt the map if that next iter is also nullptr. We let this go through on the offchance that there is Ǝ! expired entries or the erase hits the right expired target but it is
+    // non-deterministic
+    if (!target)
+        Log::logger->log(
+            Log::CRIT,
+            "IFullscreenHandler::removeFsTarget() called with target = nullptr. This is possibly non-deterministic and should NOT happen. This is a bug and should be reported!");
 
     const auto ITR = m_fsTargets.find(target);
 
@@ -552,7 +577,7 @@ void CScrollingFullscreenHandler::removeFsTarget(SP<Layout::ITarget> target, con
             TDATA->column->setColumnWidth(ITR->second.restoreColumnWidth.value());
     }
     if (target->window())
-        target->window()->m_layoutFlags.cantLockCursor = false;
+        target->window()->windowTarget()->setCantLockCursor(false);
     m_fsTargets.erase(ITR);
 
     if (!recursionGuard)
@@ -563,30 +588,57 @@ eFullscreenHandler CScrollingFullscreenHandler::getFullscreenHandlerName() const
     return FULLSCREEN_HANDLER_TYPE;
 }
 
-void CScrollingFullscreenHandler::sScrollingDataRecalculateHelper(const SP<Layout::Tiled::SScrollingTargetData> CURRENT_FS_TDATA, const PHLMONITOR MONITOR,
-                                                                  const bool TARGET_WORKSPACE_HAS_FS) {
+void CScrollingFullscreenHandler::sScrollingDataRecalculateHelper(const SP<Layout::Tiled::SScrollingTargetData> CURRENT_COVERING_FS_TDATA, const PHLMONITOR MONITOR) {
 
     // TODO Decouple FS logic from SScrollingData::recalculate() to avoid having to schedule a prop refresh: it has to be here and it's a mess because recalculate() handled scrolling
     // onto/away from FS windows and this process doesn't call the controller's FS setters which are normally responsible for handling window rule checks.
 
+    if (CURRENT_COVERING_FS_TDATA && !CURRENT_COVERING_FS_TDATA->target && getSpace() && getSpace()->workspace())
+        return;
+
+    // This would not have been updated to the new value it might have yet at this point
+    const auto LAST_FS_LAYOUT_HANDLED_TILED_WINDOW = m_fullscreenWindowHidingState.lastTiledLayoutManagedFsWindow.lock();
+    // If window group, grabs the current window
+    const auto CURRENT_LAYOUT_HANDLED_FS_WINDOW = CURRENT_COVERING_FS_TDATA ? CURRENT_COVERING_FS_TDATA->target->window() : nullptr;
+
+    /* These checks must be kept synced with CScrollingFullscreenHandler::setNoMembersAboveFullscreen()'s */
+
+    // If there's a new covering FS window, the covering FS window has its mode changed (maximised -> fullscreen), or we scrolled onto a covering FS window
+    const bool coveringFsWindowStatePositive = CURRENT_COVERING_FS_TDATA &&
+        (CURRENT_LAYOUT_HANDLED_FS_WINDOW != LAST_FS_LAYOUT_HANDLED_TILED_WINDOW ||
+         getFullscreenModes(CURRENT_COVERING_FS_TDATA->target.lock()).internal != m_fullscreenWindowHidingState.lastTiledLayoutManagedFsWindowMode);
+
+    // check that LAST_FS_LAYOUTMANAGED_TILED_WINDOW was not unfullscreened
+    const bool scrollingAwayFromCoveringFsWindow = LAST_FS_LAYOUT_HANDLED_TILED_WINDOW &&
+        getFullscreenModes(LAST_FS_LAYOUT_HANDLED_TILED_WINDOW->layoutTarget()).internal != FSMODE_NONE &&
+        // Current widnow is not FS or it's not the same FS window we were on
+        (!CURRENT_COVERING_FS_TDATA || LAST_FS_LAYOUT_HANDLED_TILED_WINDOW != CURRENT_LAYOUT_HANDLED_FS_WINDOW);
+
+    // If scrolling away from or unFsing the covering FS window
+    const bool coveringFsWindowStateNegative = scrollingAwayFromCoveringFsWindow ||
+        (!CURRENT_COVERING_FS_TDATA && LAST_FS_LAYOUT_HANDLED_TILED_WINDOW && getFullscreenModes(LAST_FS_LAYOUT_HANDLED_TILED_WINDOW->layoutTarget()).internal == FSMODE_NONE);
+
+    /*
+        Refreshing window rules and decos
+    */
+
     // Scrolling onto or have a new FS window
-    if ((TARGET_WORKSPACE_HAS_FS && CURRENT_FS_TDATA && CURRENT_FS_TDATA->target && CURRENT_FS_TDATA->target->window() &&
-         CURRENT_FS_TDATA->target->window() != m_fullscreenWindowHidingState.lastTiledLayoutManagedFsWindow)) {
+    if (coveringFsWindowStatePositive) {
 
         // If window group, get the current window
-        const auto LAST_FS_WINDOW_TARGET = CURRENT_FS_TDATA->target->window()->m_target;
+        const auto LAST_FS_WINDOW_TARGET = CURRENT_COVERING_FS_TDATA->target->window()->windowTarget();
 
+        // Needn't set pos/size here as recalc correctly handles accounting for reserved areas, etc...
+        // We need to update the application of window rules here
         updateTargetRulesAndDecos(LAST_FS_WINDOW_TARGET);
-
     }
     // Scrolling away from an FS window
-    else if (m_fullscreenWindowHidingState.lastTiledLayoutManagedFsWindow && !TARGET_WORKSPACE_HAS_FS) {
-        const auto LAST_FS_WINDOW = m_fullscreenWindowHidingState.lastTiledLayoutManagedFsWindow.lock();
+    else if (coveringFsWindowStateNegative)
+        updateTargetRulesAndDecos(LAST_FS_LAYOUT_HANDLED_TILED_WINDOW->windowTarget());
 
-        updateTargetRulesAndDecos(LAST_FS_WINDOW->m_target);
-    }
-
-    /* Setting DS and VRR */
+    /*
+        Setting DS and VRR
+    */
 
     // If a window is being un-FSed, set its DS and VRR in requestFullscreen()
     // If we are scrolling away from an FS window that is not unFSed yet, we set its DS and VRR in sScrollingDataRecalculateHelper()
@@ -596,43 +648,71 @@ void CScrollingFullscreenHandler::sScrollingDataRecalculateHelper(const SP<Layou
 
     // If we are scrolling away from a layout managed tiled FS window, send it a regular tranche
     // we need only check its internal state as if the window was saved in lastTiledLayoutManagedFsWindow, it is guaranteed to be as its name suggests
-    if (const auto LAST_FS_LAYOUTMANAGED_TILED_WINDOW = m_fullscreenWindowHidingState.lastTiledLayoutManagedFsWindow.lock();
-        // check if LAST_FS_LAYOUTMANAGED_TILED_WINDOW exists, and that we either don't have a covering FS window, or if we do; it's not the same as LAST_FS_LAYOUTMANAGED_TILED_WINDOW
-        LAST_FS_LAYOUTMANAGED_TILED_WINDOW &&
-        (!CURRENT_FS_TDATA || (CURRENT_FS_TDATA && LAST_FS_LAYOUTMANAGED_TILED_WINDOW != CURRENT_FS_TDATA->target->window()))
-        // check that LAST_FS_LAYOUTMANAGED_TILED_WINDOW was not unfullscreened (requestFullscreen() would have handled setting its DSO/VRR)
-        && getFullscreenModes(LAST_FS_LAYOUTMANAGED_TILED_WINDOW->m_target).internal != FSMODE_NONE) {
-
+    if (scrollingAwayFromCoveringFsWindow) {
         // send a regular tranche
         // ignore if DS is disabled.
-        if ((*PDIRECTSCANOUT == 1 || (*PDIRECTSCANOUT == 2 && LAST_FS_LAYOUTMANAGED_TILED_WINDOW->getContentType() == NContentType::CONTENT_TYPE_GAME))) {
-            auto surf = LAST_FS_LAYOUTMANAGED_TILED_WINDOW->getSolitaryResource();
+        if ((*PDIRECTSCANOUT == 1 || (*PDIRECTSCANOUT == 2 && LAST_FS_LAYOUT_HANDLED_TILED_WINDOW->getContentType() == NContentType::CONTENT_TYPE_GAME))) {
+            auto surf = LAST_FS_LAYOUT_HANDLED_TILED_WINDOW->getSolitaryResource();
             if (surf)
                 g_pHyprRenderer->setSurfaceScanoutMode(surf, nullptr);
         }
     }
-
     // If we are scrolling onto, or have newly FSed a window
-    if (CURRENT_FS_TDATA && CURRENT_FS_TDATA->target->window()) {
-        const auto  CURRENTLY_FS_WINDOW = CURRENT_FS_TDATA->target->window();
+    else if (coveringFsWindowStatePositive) {
 
         static auto PDIRECTSCANOUT = CConfigValue<Config::INTEGER>("render:direct_scanout");
-        if (*PDIRECTSCANOUT == 1 || (*PDIRECTSCANOUT == 2 && CURRENTLY_FS_WINDOW->getContentType() == NContentType::CONTENT_TYPE_GAME)) {
+        if (*PDIRECTSCANOUT == 1 || (*PDIRECTSCANOUT == 2 && CURRENT_LAYOUT_HANDLED_FS_WINDOW->getContentType() == NContentType::CONTENT_TYPE_GAME)) {
             // send a scanout tranche
             // ignore if DS is disabled.
-            auto surf = CURRENTLY_FS_WINDOW->getSolitaryResource();
+            auto surf = CURRENT_LAYOUT_HANDLED_FS_WINDOW->getSolitaryResource();
             if (surf)
                 g_pHyprRenderer->setSurfaceScanoutMode(surf, MONITOR->m_self.lock());
         }
     }
-
     Config::monitorRuleMgr()->ensureVRR(MONITOR);
 
-    // DS and VRR setting must run before setNoMembersAboveFullscreen() because we need the last tiled layout managed fullscreen window before it is reset when no fullscreen
-    setNoMembersAboveFullscreen();
+    /*
+        Updating window visibility states, animation, prev covering FS window info
+    */
 
-    // Must run after setNoMembersAboveFullscreen() so it can properly set the windows' allowedOverFullscreen attributes
-    updateFullscreenFade(TARGET_WORKSPACE_HAS_FS);
+    // Keep logic in sync with CScrollingFullscreenHandler::setNoMembersAboveFullscreen
+    const auto detectIfWindowHidingOutOfSync = [&]() -> bool {
+        for (auto const& w : Desktop::windowState()->windows()) {
+            if (!w || w->m_workspace != getSpace()->workspace())
+                continue;
+
+            if (w != CURRENT_LAYOUT_HANDLED_FS_WINDOW && !(w->m_state & Desktop::View::WINDOW_STATE_PINNED)) {
+                // If it the window was hidden when the UNDERLYING_FS_WINDOW was FSed, or it is a tiled window; it remains hidden. else, it is allowed ontop of it
+                if (w->isAllowedOverFullscreen() != (w->isFloating() && !m_fullscreenWindowHidingState.hiddenFloatingWindowsUnderFSWindow.contains(w)))
+                    return true;
+            }
+        }
+
+        // Not checking layers here since notifications (-> layers) ontop of scrolling FS windows cause cursor flicks.
+
+        // Let newly spawned layers detect if there is a covering FS present themselves
+
+        // This is not a problem in the case of the default handled covering floating FS window being unFSed
+        // as layers are not set as above fullscreen after a window is unFSed in any case, therefore we let the default FS handler handle leayers itself
+
+        return false;
+    };
+
+    if (coveringFsWindowStatePositive || scrollingAwayFromCoveringFsWindow || coveringFsWindowStateNegative ||
+        // For when you unFS the (default handled) covering floating FS window ontop of a Layout handled tiled covering FS window.
+        (CURRENT_COVERING_FS_TDATA && detectIfWindowHidingOutOfSync())) {
+
+        /*
+            DS and VRR setting must run before setNoMembersAboveFullscreen() because we need the last tiled layout managed fullscreen window before it is reset when no fullscreen
+
+            It is IMPERATIVE that setNoMembersAboveFullscreen() is NOT called before this when FSing or unFSing a window. We need the information about the prev/current FS window to survive till here!
+
+            If window group, gets the current window
+        */
+        setNoMembersAboveFullscreen(CURRENT_COVERING_FS_TDATA ? CURRENT_COVERING_FS_TDATA->target->window()->layoutTarget() : nullptr);
+        // Must run after setNoMembersAboveFullscreen() so it can properly set the windows' allowedOverFullscreen attributes
+        updateFullscreenFade(sc<bool>(CURRENT_COVERING_FS_TDATA));
+    }
 }
 
 void CScrollingFullscreenHandler::saveCurrentFsAndAllHiddenFloatingWindows(PHLWINDOW fullscreenWindow) {
@@ -640,7 +720,7 @@ void CScrollingFullscreenHandler::saveCurrentFsAndAllHiddenFloatingWindows(PHLWI
     // keep logic here in sync with setNoMembersAboveFullscreen()
 
     m_fullscreenWindowHidingState.lastTiledLayoutManagedFsWindow     = fullscreenWindow;
-    m_fullscreenWindowHidingState.lastTiledLayoutManagedFsWindowMode = getFullscreenModes(fullscreenWindow->m_target).internal;
+    m_fullscreenWindowHidingState.lastTiledLayoutManagedFsWindowMode = getFullscreenModes(fullscreenWindow->windowTarget()).internal;
 
     const auto WORKSPACE = fullscreenWindow->m_workspace;
 
@@ -649,7 +729,7 @@ void CScrollingFullscreenHandler::saveCurrentFsAndAllHiddenFloatingWindows(PHLWI
         if (!w || w->m_workspace != getSpace()->workspace())
             continue;
 
-        if (w != fullscreenWindow && !w->m_pinned && w->m_isFloating)
+        if (w != fullscreenWindow && !(w->m_state & Desktop::View::WINDOW_STATE_PINNED) && w->isFloating())
             m_fullscreenWindowHidingState.hiddenFloatingWindowsUnderFSWindow.emplace(w);
     }
 }
@@ -709,7 +789,7 @@ void CScrollingFullscreenHandler::updateFullscreenFade(bool coversMonitor) {
             if (!fs.first)
                 continue;
             if (fs.first->window())
-                fs.first->window()->m_layoutFlags.cantLockCursor = true;
+                fs.first->window()->windowTarget()->setCantLockCursor(true);
         }
     } else {
         for (const auto& fs : m_fsTargets) {
@@ -717,7 +797,7 @@ void CScrollingFullscreenHandler::updateFullscreenFade(bool coversMonitor) {
                 continue;
 
             if (fs.first->window())
-                fs.first->window()->m_layoutFlags.cantLockCursor = false;
+                fs.first->window()->windowTarget()->setCantLockCursor(false);
         }
     }
 

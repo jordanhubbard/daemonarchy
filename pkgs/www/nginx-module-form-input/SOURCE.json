@@ -1,13 +1,13 @@
 {
-  "kind": "tarball",
-  "url": "http://distcache.freebsd.org/ports-distfiles/sysadmin-labs-nginx-form-input-module-v0.13.1_GH0.tar.gz",
-  "sha256": "a1ab8ea8efac0eae0183cc7393d9f501de93f52a991a9a9990ee5b4411897eab",
-  "strip_prefix": "nginx-form-input-module-0.13.1",
-  "version": "0.13.1",
-  "license": "BSD-2-Clause",
-  "origin": "www/nginx-module-form-input",
-  "patch_strip": 0,
-  "patches": [],
-  "result_digest": "1c2a78caa7eefdc5acc0a6d59f832fdd3cb38d7886151ca5dcaab0231d576c9d",
-  "bazel_archive": true
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/sysadmin-labs-nginx-form-input-module-v0.13.2_GH0.tar.gz",
+ "sha256": "29731cb8d6b350f2db8a4bda7b230eddb6aee27bbdad56953f3088a6f452345d",
+ "strip_prefix": "nginx-form-input-module-0.13.2",
+ "version": "0.13.2",
+ "license": "BSD-2-Clause",
+ "origin": "www/nginx-module-form-input",
+ "patch_strip": 0,
+ "patches": [],
+ "result_digest": "45427407d8bbbef823f1b8de20913a5f8e57d0c17c7a4e5e247b20c53c1dca66",
+ "bazel_archive": true
 }
