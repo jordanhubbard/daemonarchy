@@ -1,5 +1,6 @@
 // Tests of srcref (build/fetch/srcref.cc) on fixtures: replaces build/tests/test_source_ref.py and build/fetch/test_lzip.py.
 #include <sys/stat.h>
+#include <sys/time.h>
 #include <unistd.h>
 
 #include <cstdlib>
@@ -221,7 +222,37 @@ static void test_import() {
   CHECK(meta.get("dropped_build_files")->a.size() == 3 && meta.get_str("result_digest") == tree_digest(d + "/src"));
 }
 
+static void test_archive() {
+  std::string t = tmpdir();
+  std::string longname(120, 'n');
+  for (const char *n : {"one", "two"}) {
+    std::string r = t + "/" + n;
+    make_dirs(r + "/tree/d");
+    make_dirs(r + "/tree/skip");
+    write_file(r + "/tree/d/" + longname, "x");
+    write_file(r + "/tree/run", "#!/bin/sh\n");
+    write_file(r + "/tree/skip/big", "y");
+    CHECK(chmod((r + "/tree/run").c_str(), std::string(n) == "one" ? 0755 : 0700) == 0);  // the fetch umask does not show
+    CHECK(symlink("run", (r + "/tree/l").c_str()) == 0);
+    CHECK(link((r + "/tree/run").c_str(), (r + "/tree/hard").c_str()) == 0);
+  }
+  struct timeval old[2] = {{1000, 0}, {1000, 0}};
+  CHECK(utimes((t + "/two/tree/run").c_str(), old) == 0);
+  write_archive(t + "/one.tar", t + "/one", {"tree"}, {"tree/skip"});
+  write_archive(t + "/two.tar", t + "/two", {"tree"}, {"tree/skip"});
+  std::string a = read_file(t + "/one.tar");
+  CHECK(a == read_file(t + "/two.tar"));
+  make_dirs(t + "/x");
+  CHECK(run_command({"tar", "-xf", t + "/one.tar", "-C", t + "/x"}, "", nullptr) == 0);
+  CHECK(read_file(t + "/x/tree/d/" + longname) == "x");
+  CHECK(read_file(t + "/x/tree/hard") == "#!/bin/sh\n");
+  CHECK(access((t + "/x/tree/run").c_str(), X_OK) == 0);
+  CHECK(access((t + "/x/tree/skip").c_str(), F_OK) != 0);
+  CHECK_THROWS(write_archive(t + "/no.tar", t + "/one", {"absent"}, {}));
+}
+
 int main() {
+  test_archive();
   test_required_fields();
   test_digest();
   test_ordering();

@@ -9,7 +9,7 @@ No Python. Downloads and archive extraction are Bazel's own (`rctx.download`, `r
 order); everything that is not a download is `srcref` (build/fetch/srcref.cc, C++17): SOURCE.json validation, lzip decoding, the patch
 stage and the tree digest, the Go module-cache hash check. Bootstrap: a repository rule cannot use a cc_binary, so `srcref_tool` below
 compiles the few srcref sources once with the host C++ compiler (`c++`, which the FreeBSD base has; CXX overrides) into @srcref_tool//:srcref.
-The only host tools a fetch uses are that compiler, patch(1) and, for git kinds, git; tar(1) for bazel_archive and zig_deps as before.
+The only host tools a fetch uses are that compiler, patch(1) and, for git kinds, git; gzip(1) for bazel_archive and tar(1) for zig_deps.
 """
 
 def _run(rctx, argv, what, timeout = 7200, env = {}):
@@ -195,10 +195,10 @@ def _ref_impl(rctx):
             rctx.download_and_extract(url = z["url"], sha256 = z["sha256"], output = "assets/" + z["dir"])
         members.append("assets")
     if meta.get("bazel_archive"):
-        tar = rctx.which("tar")
-        res = rctx.execute([tar, "-czf", "archive.tar.gz"] + ["--exclude=tree/" + e for e in excl] + members, timeout = 3600)
-        if res.return_code != 0:
-            fail("source_ref %s: tar failed:\n%s%s" % (rctx.name, res.stdout, res.stderr))
+        # The same bytes from every fetch (srcref archive: sorted, owner 0, mtime 0; gzip -n: no name or time), so that the actions that take
+        # the archive keep their cache keys.
+        _run(rctx, [tool, "archive", "archive.tar", "."] + ["tree/" + e for e in excl] + ["--"] + members, "archive", 3600)
+        _run(rctx, [rctx.which("gzip"), "-n", "-f", "archive.tar"], "gzip", 3600)
         extra = 'filegroup(name = "archive", srcs = ["archive.tar.gz"])\n'
     _step(rctx, "fetched")
     rctx.file("BUILD.bazel", 'package(default_visibility = ["//visibility:public"])\nfilegroup(name = "srcs", srcs = glob(["tree/**"], exclude = %s, exclude_directories = 1))\n%s' % (json.encode(["tree/" + e for e in excl] + ["tree/" + e + "/**" for e in excl]), extra))

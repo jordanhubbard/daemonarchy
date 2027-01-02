@@ -292,7 +292,7 @@ std::string render_verify(const VerifyReport& r) {
     }
     auto inc = r.incompatible.find(kv.first);
     if (inc != r.incompatible.end() && !inc->second.empty()) {
-      o << "  " << inc->second.size() << " sampled labels are incompatible with " << kv.first << " (skipped by --skip_incompatible_explicit_targets, counted built):";
+      o << "  " << inc->second.size() << " sampled labels are incompatible with " << kv.first << " (skipped by --skip_incompatible_explicit_targets, reported as targets_skipped, not built):";
       for (size_t i = 0; i < inc->second.size() && i < 6; i++) o << " " << inc->second[i];
       o << "\n";
     }
