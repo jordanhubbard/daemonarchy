@@ -18,6 +18,9 @@ NixPkgInfo = provider(
         "manifest": "install.list file with store and real modes.",
         "tarball": "Deterministic files.tar.",
         "nix_file": "Generated default.nix.",
+        "version": "Package version.",
+        "tree": "The files directory (store modes applied); what dist_set lays out as a store directory.",
+        "license_perms": "LICENSE_PERMS words of the port; a set leaves out a package that may not be redistributed.",
     },
 )
 
@@ -116,6 +119,9 @@ def _nix_pkg_impl(ctx):
             manifest = manifest,
             tarball = tarball,
             nix_file = nix,
+            version = info.version,
+            tree = tree,
+            license_perms = info.license_perms or [],
         ),
     ]
 
