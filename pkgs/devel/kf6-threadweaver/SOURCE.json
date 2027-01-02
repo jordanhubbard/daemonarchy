@@ -1,16 +1,16 @@
 {
  "kind": "tarball",
- "url": "http://distcache.freebsd.org/ports-distfiles/KDE/frameworks/6.31/threadweaver-6.31.0.tar.xz",
- "sha256": "4a65944dcca12672ace6d54a48b3a993d4b46b6095106316c3a95ecae6af9906",
- "strip_prefix": "threadweaver-6.31.0",
- "version": "6.31.0",
+ "url": "http://distcache.freebsd.org/ports-distfiles/KDE/frameworks/6.33/threadweaver-6.33.0.tar.xz",
+ "sha256": "3989872f4297de833ef099c9b578e2e801996000aabd75cf10691b2ffcf60315",
+ "strip_prefix": "threadweaver-6.33.0",
+ "version": "6.33.0",
  "license": "",
  "origin": "devel/kf6-threadweaver",
  "vendored": "src",
  "patch_strip": 0,
  "patches": [],
  "dropped_build_files": [],
- "result_digest": "7ee2348b04c7099d63a99942e2e5f3c841216128398486428b20413eabbe4256",
+ "result_digest": "09553c7904f0707f88f915feb93801cbb3db253915f0cf7ce264ca654a37b044",
  "dropped_files": [
   ".gitignore"
  ]

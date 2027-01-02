@@ -1,16 +1,16 @@
 {
  "kind": "tarball",
- "url": "http://distcache.freebsd.org/ports-distfiles/KDE/frameworks/6.31/kwidgetsaddons-6.31.0.tar.xz",
- "sha256": "94d1a1ba334a383c38b7f4238d93895ddd2b40f3d6511b16937bc951b542b5a5",
- "strip_prefix": "kwidgetsaddons-6.31.0",
- "version": "6.31.0",
+ "url": "http://distcache.freebsd.org/ports-distfiles/KDE/frameworks/6.33/kwidgetsaddons-6.33.0.tar.xz",
+ "sha256": "3d4dcdf574b6437683754e4b19ab82d40e73e0c910473a1822c592b16e1bab31",
+ "strip_prefix": "kwidgetsaddons-6.33.0",
+ "version": "6.33.0",
  "license": "",
  "origin": "x11-toolkits/kf6-kwidgetsaddons",
  "vendored": "src",
  "patch_strip": 0,
  "patches": [],
  "dropped_build_files": [],
- "result_digest": "4f7e63db2b12fd16eb06828cef9be0e425f314f2643aaf5d6e1c8a55585735f3",
+ "result_digest": "6d58c4b3f6e05bf6aa00d1540d8d2d9019bdd950536fdb2b4a50f73e3340c7dd",
  "dropped_files": [
   ".gitignore"
  ]

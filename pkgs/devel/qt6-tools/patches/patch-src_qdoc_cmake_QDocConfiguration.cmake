@@ -6,11 +6,15 @@ set in DEFAULT_VERSIONS.
 
 PR: 287430
 
---- src/qdoc/cmake/QDocConfiguration.cmake.orig	2025-09-25 00:29:00 UTC
+--- src/qdoc/cmake/QDocConfiguration.cmake.orig
 +++ src/qdoc/cmake/QDocConfiguration.cmake
-@@ -11,3 +11,5 @@ set(QDOC_SUPPORTED_CLANG_VERSIONS
-     "21.1" "20.1" "19.1" "18.1" "17.0"
+@@ -11,6 +11,9 @@
+     "23.1" "22.1" "21.1" "20.1" "19.1" "18.1" "17.0.6"
  )
  
 +# Try user-selected version of Clang first
 +list(PREPEND QDOC_SUPPORTED_CLANG_VERSIONS "${QDOC_USER_CLANG_VERSION}")
++
+ # Check for QDoc coverage dependencies
+ find_program(LCOV_EXECUTABLE lcov DOC "Path to lcov executable")
+ set(QDOC_COVERAGE_DEPS_FOUND FALSE)

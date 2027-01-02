@@ -1,4 +1,4 @@
-# KDE Frameworks karchive 6.32.0, unpacked in src/ (SOURCE.json), built with cmake against qt6-base (Core), ECM and the zstd/zlib roots.
+# KDE Frameworks karchive 6.33.0, unpacked in src/ (SOURCE.json), built with cmake against qt6-base (Core), ECM and the zstd/zlib roots.
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -34,5 +34,5 @@ DESTDIR="$OUT" cmake --install "$W/b" >"$W/install.log" 2>&1 || { tail -40 "$W/i
     pname = "kf6-karchive",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "system",
-    version = "6.32.0",
+    version = "6.33.0",
 )

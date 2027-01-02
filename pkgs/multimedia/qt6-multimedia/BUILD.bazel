@@ -1,4 +1,4 @@
-# Qt 6.11.3 qtmultimedia as a reference component: SOURCE.json + patches/ here, the tree fetched and digest-verified by build/fetch/source_ref.bzl;
+# Qt 6.12.1 qtmultimedia as a reference component: SOURCE.json + patches/ here, the tree fetched and digest-verified by build/fetch/source_ref.bzl;
 # built with cmake against the qt6-base root and the other dependency roots (found through QT_ADDITIONAL_PACKAGES_PREFIX_PATH).
 load("//build/rules:pkg.bzl", "upstream_build")
 
@@ -54,5 +54,5 @@ DESTDIR="$OUT" cmake --install "$W/b" >"$W/install.log" 2>&1 || { tail -40 "$W/i
     pname = "qt6-multimedia",
     srcs = [":srcs", "//build/rules:dep_env.sh"],
     stratum = "system",
-    version = "6.11.3",
+    version = "6.12.1",
 )

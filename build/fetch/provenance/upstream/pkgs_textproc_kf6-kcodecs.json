@@ -1,11 +1,11 @@
 {
- "url": "http://distcache.freebsd.org/ports-distfiles/KDE/frameworks/6.31/kcodecs-6.31.0.tar.xz",
- "version": "${KDE_FRAMEWORKS_VERSION}",
+ "url": "http://distcache.freebsd.org/ports-distfiles/KDE/frameworks/6.33/kcodecs-6.33.0.tar.xz",
+ "version": "6.33.0",
  "license": "",
  "origin": "textproc/kf6-kcodecs",
  "package": "//pkgs/textproc/kf6-kcodecs",
- "tarball_sha256": "2d889f4afd881ae3bc532753c7a2758f45842d4ca828a171d52c8f396128d081",
+ "tarball_sha256": "76f0addfb5874986937ac56dced732e22b26d0e85217fa53c7d176999ba1d8a5",
  "imported_patches": [],
- "result_digest": "0c1df9293527a693a5d662641375f5e7ae62e5503b9273cbacd07a99f71105a2",
+ "result_digest": "85707bb4681f218a9b330897de820c4c598482444e417ca409db5daafac2ba80",
  "dropped_build_files": []
 }

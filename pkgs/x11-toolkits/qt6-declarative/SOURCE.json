@@ -1,9 +1,9 @@
 {
  "kind": "tarball",
- "url": "https://download.qt.io/official_releases/qt/6.11/6.11.3/submodules/qtdeclarative-everywhere-src-6.11.3.tar.xz",
- "sha256": "6d6db328a02ae3bb0b1e6944aeef8dfe44cd6b55ab59b1708bbf0400f5759cb5",
- "strip_prefix": "qtdeclarative-everywhere-src-6.11.3",
- "version": "6.11.3",
+ "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtdeclarative-everywhere-src-6.12.1.tar.xz",
+ "sha256": "91853e52d7ba958bfd85ea46b5efcf4a3b28b02e7bcd0e7c97a7b797ed6d1ecc",
+ "strip_prefix": "qtdeclarative-everywhere-src-6.12.1",
+ "version": "6.12.1",
  "license": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
  "origin": "x11-toolkits/qt6-declarative (daemonarchy-ports eaf559d3b573a0936f66a261b264234de4fb0b22)",
  "patch_strip": 0,
@@ -12,5 +12,5 @@
   "patches/patch-src_3rdparty_masm_assembler_ARMv7Assembler.h",
   "patches/patch-src_qml_configure.cmake"
  ],
- "result_digest": "74f78c0f954f262877581ca4a40d290a3c4c047b494a65f4482e1fdd3ed61b3d"
+ "result_digest": "9bbe0a589bf2f2ac3b46291ff90a07278a203dc3b0b52bf511e7c0ea053b434f"
 }
