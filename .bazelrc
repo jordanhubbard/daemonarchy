@@ -9,6 +9,9 @@ common:freebsd --repo_env=JAVA_HOME=/usr/local/openjdk21
 # Bazel runs action commands with this shell.  It does not cover the script file Bazel writes for a long command, which starts with a fixed
 # #!/bin/bash: a FreeBSD worker needs /bin/bash -> /usr/local/bin/bash too (fleet/config.json "system_links").
 build:freebsd --shell_executable=/usr/local/bin/bash
+# Tools that actions run (cfg = "exec") are built in the target configuration, not a second time (build/config/exec.bzl).
+build:freebsd --experimental_exec_config=//build/config:exec.bzl%native_exec_transition
+build:freebsd --platform_suffix=exec
 test:freebsd --test_env=PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
 test:freebsd --test_timeout=300,600,900,1200
 # The CPU of the worker, so that the shared remote cache keeps amd64 and aarch64 results apart (build/platforms/BUILD.bazel).
