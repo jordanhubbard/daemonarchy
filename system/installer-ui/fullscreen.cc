@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-2-Clause
+#include "system/common/posix.hpp"
 #include "system/installer-ui/fullscreen.h"
 #include "system/installer-ui/sound.h"
 
@@ -759,11 +760,7 @@ struct Tmux {
   }
 };
 
-std::string shell_quote(const std::string &s) {
-  std::string r = "'";
-  for (char c : s) r += c == '\'' ? "'\\''" : std::string(1, c);
-  return r + "'";
-}
+std::string shell_quote(const std::string &s) { return dposix::shell_quote(s); }
 
 class App {
  public:
@@ -959,13 +956,11 @@ class App {
 
 void write_summary(const std::string &path, const std::vector<std::string> &rows) {
   if (path.empty()) return;
-  std::string tmp = path + ".tmp";
-  {
-    std::ofstream f(tmp, std::ios::binary);
-    for (auto &r : rows) f << r << '\n';
-    if (!f) return;
-  }
-  rename(tmp.c_str(), path.c_str());
+  std::string body;
+  for (auto &r : rows) { body += r; body += '\n'; }
+  dposix::WriteOptions opt;
+  opt.fsync_file = false;
+  (void)dposix::write_file_atomic(path, body, opt);
 }
 }  // namespace
 

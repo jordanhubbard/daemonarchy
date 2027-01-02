@@ -17,7 +17,10 @@ cc_library(
     ],
     hdrs = ["portgen.h"],
     copts = ["-std=c++20", "-Wall"],
-    deps = ["//system/farmd-cpp:sha256"],
+    deps = [
+        "//system/common:posix",
+        "//system/farmd-cpp:sha256",
+    ],
 )
 
 # Developer tool (not shipped): bazel run //tools/portgen -- plan | show ORIGIN | gen ORIGIN...

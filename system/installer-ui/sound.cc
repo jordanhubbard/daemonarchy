@@ -27,6 +27,7 @@ extern "C" {
 }
 
 #include "json_lite.h"
+#include "system/common/posix.hpp"
 
 extern char **environ;
 
@@ -110,15 +111,13 @@ static bool mkdirs(const std::string &dir) {
 bool write_settings(const std::string &path, const Settings &settings) {
   auto slash = path.rfind('/');
   if (slash != std::string::npos && !mkdirs(path.substr(0, slash))) return false;
-  std::string tmp = path + "." + std::to_string(getpid());
-  {
-    std::ofstream f(tmp, std::ios::binary);
-    for (auto &kv : settings)
-      if (kv.first == "mode" || kv.first == "volume" || kv.first == "muted" || kv.first == "ambient" || kv.first == "reason")
-        f << kv.first << '=' << kv.second << '\n';
-    if (!f) return false;
-  }
-  return rename(tmp.c_str(), path.c_str()) == 0;
+  std::string body;
+  for (auto &kv : settings)
+    if (kv.first == "mode" || kv.first == "volume" || kv.first == "muted" || kv.first == "ambient" || kv.first == "reason")
+      body += kv.first + '=' + kv.second + '\n';
+  dposix::WriteOptions opt;
+  opt.fsync_file = false;
+  return dposix::write_file_atomic(path, body, opt);
 }
 
 static std::string kenv(const std::string &name) {

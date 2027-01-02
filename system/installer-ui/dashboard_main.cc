@@ -13,6 +13,7 @@
 #include "activity.h"
 #include "fullscreen.h"
 #include "sound.h"
+#include "system/common/posix.hpp"
 
 using namespace dainstall;
 
@@ -21,13 +22,11 @@ static void on_signal(int s) { g_signal = s; }
 
 static void record_summary(const std::string &path, const std::vector<std::string> &rows) {
   if (path.empty()) return;
-  std::string tmp = path + ".tmp";
-  {
-    std::ofstream f(tmp, std::ios::binary);
-    for (auto &r : rows) f << r << '\n';
-    if (!f) return;
-  }
-  rename(tmp.c_str(), path.c_str());
+  std::string body;
+  for (auto &r : rows) { body += r; body += '\n'; }
+  dposix::WriteOptions opt;
+  opt.fsync_file = false;
+  (void)dposix::write_file_atomic(path, body, opt);
 }
 
 int main(int argc, char **argv) {

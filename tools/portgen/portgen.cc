@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: BSD-2-Clause
 // portgen: see portgen.h.  Ported from the former Python tool; the generated BUILD.bazel text is byte-identical to what that tool wrote.
 // Tree hygiene, distfile fetch, patch rewriting, package conversion, and CLI dispatch.
+#include "system/common/posix.hpp"
 #include "tools/portgen/portgen_internal.h"
 
-#include <fcntl.h>
 #include <limits.h>
 #include <stdlib.h>
-#include <sys/wait.h>
 #include <unistd.h>
 
 #include <algorithm>
@@ -26,31 +25,11 @@ namespace portgen {
 struct Proc { int rc; std::string out, err; };
 
 static Proc run_proc(const Strs& argv, const std::string& cwd) {
-  const char* tmp = getenv("TMPDIR");
-  std::string dir = tmp && *tmp ? tmp : "/tmp";
-  std::string so = dir + "/portgen-o.XXXXXX", se = dir + "/portgen-e.XXXXXX";
-  int fo = mkstemp(so.data()), fe = mkstemp(se.data());
-  pid_t pid = fork();
-  if (pid == 0) {
-    dup2(fo, 1);
-    dup2(fe, 2);
-    close(fo);
-    close(fe);
-    if (!cwd.empty() && chdir(cwd.c_str()) != 0) _exit(127);
-    std::vector<char*> av;
-    for (auto& a : argv) av.push_back(const_cast<char*>(a.c_str()));
-    av.push_back(nullptr);
-    execvp(av[0], av.data());
-    _exit(127);
-  }
-  int st = 0;
-  waitpid(pid, &st, 0);
-  close(fo);
-  close(fe);
-  Proc p{WIFEXITED(st) ? WEXITSTATUS(st) : -1, read_bytes(so), read_bytes(se)};
-  unlink(so.c_str());
-  unlink(se.c_str());
-  return p;
+  dposix::ProcessOptions opt;
+  opt.cwd = cwd;
+  opt.new_pgroup = false;
+  dposix::ProcessResult r = dposix::run_process(argv, opt);
+  return Proc{r.exited ? r.exit_code : -1, std::move(r.out), std::move(r.err)};
 }
 
 static bool is_dir_follow(const fs::path& p) {
