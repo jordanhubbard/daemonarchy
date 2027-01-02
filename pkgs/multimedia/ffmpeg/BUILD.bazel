@@ -1,4 +1,4 @@
-# FFmpeg 9.0.2 (LGPL, shared libav*, ffmpeg/ffprobe): autodetect off, zlib + dav1d only. Needed by owe and mpv.
+# FFmpeg 9.1 (LGPL, shared libav*, ffmpeg/ffprobe): autodetect off, zlib + dav1d only. Needed by owe and mpv.
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -39,7 +39,7 @@ rm -rf "$TMPDIR"
     pname = "ffmpeg",
     srcs = [":archive"] + ["//build/rules:dep_env.sh"],
     stratum = "app",
-    version = "9.0.2",
+    version = "9.1",
     tools = ["//pkgs/devel/nasm:nasm"],  # configure needs nasm for the x86 assembly (the worker's before)
     deps = ["//pkgs/multimedia/dav1d"],
 )

@@ -95,26 +95,28 @@ sub set_input_source_header($$) {
 		}
 	    }
 	}
-	# Make it possible to do:
-	# parallel --header 0 echo {file2} {file1} :::: file1 file2
-	my $id = 1;
-	for my $s (@opt::a) {
-	    # ::: are put into files and given a filehandle
-	    # ignore these and only keep the filenames.
-	    fileno $s and next;
-	    for(@$command_ref, @Global::ret_files,
-		@Global::transfer_files, $opt::tagstring,
-		$opt::workdir, $opt::results, $opt::retries,
-		@Global::template_contents, @Global::template_names,
-		@opt::filter) {
-		# Skip if undefined
-		$_ or next;
-	      s:\{\Q$s\E(|/|//|\.|/\.)\}:\{$id$1\}:g;
-		# {=header1 ... =}  =>  {=1 ... =}
-	      s:$left \Q$s\E (.*?) $right:$l$id$1$r:gx;
+	if($opt::header eq "0") {	
+	    # Make it possible to do:
+	    # parallel --header 0 echo {file2} {file1} :::: file1 file2
+	    my $id = 1;
+	    for my $s (@opt::a) {
+		# ::: are put into files and given a filehandle
+		# ignore these and only keep the filenames.
+		fileno $s and next;
+		for(@$command_ref, @Global::ret_files,
+		    @Global::transfer_files, $opt::tagstring,
+		    $opt::workdir, $opt::results, $opt::retries,
+		    @Global::template_contents, @Global::template_names,
+		    @opt::filter) {
+		    # Skip if undefined
+		    $_ or next;
+		  s:\{\Q$s\E(|/|//|\.|/\.)\}:\{$id$1\}:g;
+		    # {=header1 ... =}  =>  {=1 ... =}
+		  s:$left \Q$s\E (.*?) $right:$l$id$1$r:gx;
+		}
+		$Global::input_source_header{$id} = $s;
+		$id++;
 	    }
-	    $Global::input_source_header{$id} = $s;
-	    $id++;
 	}
     } else {
 	my $id = 1;
@@ -3342,7 +3344,7 @@ sub init_globals() {
     #   SSH / remote host data structures
     #   Job counters and state flags
     # Defaults:
-    $Global::version = 20260822;
+    $Global::version = 20261122;
     # Deliver perl bootstrap source via stdin pipe (ssh host -- exec perl).
     # Set to 0 to use an alternative delivery mechanism (future option).
     $Global::command_via_pipe = 1;
@@ -6644,8 +6646,8 @@ sub usage() {
 	 "If you use programs that use GNU Parallel to process data for an article in a",
 	 "scientific publication, please cite:",
 	 "",
-	 "  Tange, O. (2026, August 22). GNU Parallel 20260822 ('Ceuta').",
-	 "  Zenodo. https://doi.org/10.5281/zenodo.22180990",
+	 "  Tange, O. (2026, November 22). GNU Parallel 20261122 ('Riemann').",
+	 "  Zenodo. https://doi.org/10.5281/zenodo.24480927",
 	 "",
 	 # Before changing these lines,  please read
 	 # https://www.gnu.org/software/parallel/parallel_design.html#citation-notice
@@ -6693,8 +6695,8 @@ sub citation_notice() {
 		 "If you use programs that use GNU Parallel to process data for an article in a",
 		 "scientific publication, please cite:",
 		 "",
-		 "  Tange, O. (2026, August 22). GNU Parallel 20260822 ('Ceuta').",
-		 "  Zenodo. https://doi.org/10.5281/zenodo.22180990",
+		 "  Tange, O. (2026, November 22). GNU Parallel 20261122 ('Riemann').",
+		 "  Zenodo. https://doi.org/10.5281/zenodo.24480927",
 		 "",
 		 # Before changing the code to block printing the citation notice
 		 # if the user has not accepted to cite, please read:
@@ -6807,20 +6809,20 @@ sub citation() {
 	"If you use programs that use GNU Parallel to process data for an article in a",
 	"scientific publication, please cite:",
 	"",
-	"\@software{tange_2026_22180990,",
+	"\@software{tange_2026_24480927,",
 	"      author       = {Tange, Ole},",
-	"      title        = {GNU Parallel 20260822 ('Ceuta')},",
-	"      month        = Aug,",
+	"      title        = {GNU Parallel 20261122 ('Riemann')},",
+	"      month        = Nov,",
 	"      year         = 2026,",
 	"      note         = {{GNU Parallel is a general parallelizer to run",
 	"                       multiple serial command line programs in parallel",
 	"                       without changing them.}},",
 	"      publisher    = {Zenodo},",
-	"      doi          = {10.5281/zenodo.22180990},",
-	"      url          = {https://doi.org/10.5281/zenodo.22180990}",
+	"      doi          = {10.5281/zenodo.24480927},",
+	"      url          = {https://doi.org/10.5281/zenodo.24480927}",
 	"}",
 	"",
-	"(Feel free to use \\nocite{tange_2026_22180990})",
+	"(Feel free to use \\nocite{tange_2026_24480927})",
 	"",
 	# Before changing the code to block printing the citation notice
 	# if the user has not accepted to cite, please read:

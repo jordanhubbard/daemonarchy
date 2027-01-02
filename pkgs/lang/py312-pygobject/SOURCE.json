@@ -1,14 +1,14 @@
 {
  "kind": "tarball",
- "url": "https://download.gnome.org/sources/pygobject/3.58/pygobject-3.58.0.tar.gz",
- "sha256": "45068697de3ffe46840ca369705f23118b34db4f7deb63f6eff079a6734ddcca",
- "strip_prefix": "pygobject-3.58.0",
- "version": "3.58.0",
+ "url": "https://download.gnome.org/sources/pygobject/3.58/pygobject-3.58.1.tar.gz",
+ "sha256": "4c80598ade17fbaa7798e01a25d0bf29ce109740786026a074c5c62bb3e79d23",
+ "strip_prefix": "pygobject-3.58.1",
+ "version": "3.58.1",
  "license": "LGPL-2.1-or-later",
  "origin": "devel/py-pygobject",
  "vendored": "src",
  "patch_strip": 0,
  "patches": [],
  "dropped_build_files": [],
- "result_digest": "25f750ed73447bbd87563f893406269a419b192c40f325a1de8c1e1541fec97e"
+ "result_digest": "232c885c2643a8e9e386f5f73581b4eef26e4643cd203fb1e9c4c939cad9de1b"
 }

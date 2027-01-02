@@ -129,9 +129,13 @@ void rist_log(struct rist_logging_settings *logging_settings, enum rist_log_leve
 	va_end(argp);
 }
 
+static int init_once_global(void);
+
 //Where we don't have access to either logging settings or common ctx (i.e.: udpsocket)
 void rist_log_priv3(enum rist_log_level level, const char *format, ...)
 {
+	if (init_once_global() != 0)
+		return;
 	va_list argp;
 	va_start(argp, format);
 	pthread_mutex_lock(&global_logging_settings.global_logs_lock);

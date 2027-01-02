@@ -176,7 +176,7 @@ OPTIONS
  
 
 
-- \ **{%}**\  (beta testing)
+- \ **{%}**\ 
  
  Job slot number.
  
@@ -349,7 +349,7 @@ OPTIONS
   
  
  
- - \ **slot()**\  (beta testing)
+ - \ **slot()**\ 
   
   Slot number of job. Example:
   
@@ -388,7 +388,7 @@ OPTIONS
   
  
  
- - \ **skip()**\  (beta testing)
+ - \ **skip()**\ 
   
   Skip this job (see also \ **--filter**\ ). Example:
   
@@ -1119,7 +1119,7 @@ OPTIONS
  
 
 
-- \ **--env**\  \ *var*\  (beta testing)
+- \ **--env**\  \ *var*\ 
  
  Copy exported environment variable \ *var*\ .
  
@@ -1161,7 +1161,7 @@ OPTIONS
  
 
 
-- \ **--fast**\  (beta testing)
+- \ **--fast**\ 
  
  Run jobs fast.
  
@@ -1305,7 +1305,7 @@ OPTIONS
  
 
 
-- \ **--fifo**\  (beta testing)
+- \ **--fifo**\ 
  
  Create a temporary fifo with content.
  
@@ -1334,7 +1334,7 @@ OPTIONS
  
 
 
-- \ **--filter**\  \ *filter*\  (beta testing)
+- \ **--filter**\  \ *filter*\ 
  
  Only run jobs where \ *filter*\  is true.
  
@@ -1409,7 +1409,7 @@ OPTIONS
  
 
 
-- \ **--group-by**\  \ *val*\  (beta testing)
+- \ **--group-by**\  \ *val*\ 
  
  Group input by value.
  
@@ -1634,7 +1634,7 @@ OPTIONS
  
 
 
-- \ **--header**\  \ *regexp*\ 
+- \ **--header**\  \ *regexp*\  (beta testing)
  
  Use regexp as header.
  
@@ -1646,7 +1646,7 @@ OPTIONS
  
  If \ *regexp*\  is a number, it is a fixed number of lines.
  
- \ **--header 0**\  is special: It will make replacement strings for files given with \ **--arg-file**\  or \ **::::**\ . It will make \ **{foo/bar}**\  for the file \ **foo/bar**\ .
+ \ **--header 0**\  is special: It will make replacement strings for files given with \ **--arg-file**\  or \ **::::**\ . It will make \ **{foo/bar}**\  for the file \ **foo/bar**\ . The files cannot contain the \ **--colsep**\  string.
  
  See also: \ **--colsep**\  \ **--pipe**\  \ **--pipe-part**\  \ **--arg-file**\ 
  
@@ -1847,11 +1847,11 @@ OPTIONS
  
 
 
-- \ **--keep-order**\  (beta testing)
+- \ **--keep-order**\ 
 
 
 
-- \ **-k**\  (beta testing)
+- \ **-k**\ 
  
  Keep sequence of output same as the order of input.
  
@@ -2282,7 +2282,7 @@ OPTIONS
  
 
 
-- \ **--nonall**\  (beta testing)
+- \ **--nonall**\ 
  
  \ **--onall**\  with no arguments.
  
@@ -2294,7 +2294,7 @@ OPTIONS
  
 
 
-- \ **--onall**\  (beta testing)
+- \ **--onall**\ 
  
  Run all the jobs on all computers given with \ **--sshlogin**\ .
  
@@ -2374,7 +2374,7 @@ OPTIONS
  
 
 
-- \ **--pipe-part**\  (beta testing)
+- \ **--pipe-part**\ 
  
  Pipe parts of a physical file.
  
@@ -2422,7 +2422,7 @@ OPTIONS
  
 
 
-- \ **--plus**\  (alpha testing)
+- \ **--plus**\ 
  
  Add more replacement strings.
  
@@ -3051,11 +3051,11 @@ OPTIONS
  
 
 
-- \ **--round-robin**\  (beta testing)
+- \ **--round-robin**\ 
 
 
 
-- \ **--round**\  (beta testing)
+- \ **--round**\ 
  
  Distribute chunks of standard input in a round robin fashion.
  
@@ -3564,7 +3564,7 @@ OPTIONS
  
 
 
-- \ **--ssh**\  \ *sshcommand*\  (beta testing)
+- \ **--ssh**\  \ *sshcommand*\ 
  
  GNU \ **parallel**\  defaults to using \ **ssh**\  for remote access. This can be overridden with \ **--ssh**\ . It can also be set on a per server basis with \ **--sshlogin**\ .
  
@@ -3584,7 +3584,7 @@ OPTIONS
  
 
 
-- \ **--sshlogin**\  \ *[@hostgroups/][ncpus/][[user][:[password]]@]host[:port][,...]*\  (beta testing)
+- \ **--sshlogin**\  \ *[@hostgroups/][ncpus/][[user][:[password]]@]host[:port][,...]*\ 
 
 
 
@@ -3592,7 +3592,7 @@ OPTIONS
 
 
 
-- \ **-S**\  \ *[@hostgroups/][ncpus/][ssh command][[user][:[password]]@]host[:port][,...]*\  (beta testing)
+- \ **-S**\  \ *[@hostgroups/][ncpus/][ssh command][[user][:[password]]@]host[:port][,...]*\ 
 
 
 
@@ -3899,7 +3899,7 @@ OPTIONS
  
 
 
-- \ **--tee**\  (beta testing)
+- \ **--tee**\ 
  
  Pipe all data to all jobs.
  
@@ -3975,7 +3975,7 @@ OPTIONS
  
 
 
-- \ **--tmux**\  (alpha testing)
+- \ **--tmux**\  (beta testing)
  
  Use \ **tmux**\  for output. Start a \ **tmux**\  session and run each job in a window in that session. No other output will be produced.
  
@@ -3983,7 +3983,7 @@ OPTIONS
  
 
 
-- \ **--tmuxpane**\  (alpha testing)
+- \ **--tmuxpane**\  (beta testing)
  
  Use \ **tmux**\  for output but put output into panes in the first window. Useful if you want to monitor the progress of less than 100 concurrent jobs.
  

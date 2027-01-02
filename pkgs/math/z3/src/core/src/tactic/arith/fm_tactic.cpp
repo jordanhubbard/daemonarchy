@@ -563,8 +563,8 @@ class fm_tactic : public tactic {
             m.dec_ref(c->m_dep);
             m_sub_todo.erase(*c);
             m_id_gen.recycle(c->m_id);
-            c->~constraint();
             unsigned sz = constraint::get_obj_size(c->m_num_lits, c->m_num_vars);
+            c->~constraint();
             m_allocator.deallocate(sz, c);
         }
 
@@ -1702,6 +1702,6 @@ tactic * mk_fm_tactic(ast_manager & m, params_ref const & p) {
     s_p.set_bool("arith_lhs", true);
     s_p.set_bool("elim_and", true);
     s_p.set_bool("som", true);
-    return and_then(using_params(mk_simplify_tactic(m, s_p), s_p), 
+    return and_then(using_params(mk_simplify_tactic(m, s_p), s_p),
                     clean(alloc(fm_tactic, m, p)));
 }

@@ -57,8 +57,10 @@
  * only for OpenType Layout tables (GSUB, GPOS, GDEF). Notably subsetting of graphite or AAT tables
  * is not yet supported.
  *
- * Fonts with graphite or AAT tables may still be subsetted but will likely need to use the
- * retain glyph ids option and configure the subset to pass through the layout tables untouched.
+ * Fonts with graphite or AAT tables may still be subsetted but will likely need to
+ * configure the subset to pass through the unsupported tables untouched. When
+ * retained tables that cannot be subsetted refer to glyphs, glyph ids are
+ * preserved automatically.
  */
 
 
@@ -284,6 +286,7 @@ _dependencies_satisfied (hb_subset_plan_t *plan, hb_tag_t tag,
   case HB_TAG('O','S','/','2'):
     return !plan->normalized_coords || !outline_pending;
   case HB_TAG('G','P','O','S'):
+  case HB_TAG('G','S','U','B'):
     return plan->all_axes_pinned || !pending_subset_tags.has (HB_TAG('G','D','E','F'));
   /* For avar2, variation tables must wait for avar to be subsetted first. */
   case HB_TAG('g','v','a','r'):
@@ -379,7 +382,7 @@ static void _attach_accelerator_data (hb_subset_plan_t* plan,
 
   // Populate caches that need access to the final tables.
   hb_blob_ptr_t<OT::cmap> cmap_ptr (hb_sanitize_context_t ().reference_table<OT::cmap> (face));
-  accel->cmap_cache = OT::cmap::create_filled_cache (cmap_ptr);
+  accel->cmap_cache = OT::cmap::create_filled_cache (cmap_ptr, face->get_num_glyphs ());
   accel->destroy_cmap_cache = OT::SubtableUnicodesCache::destroy;
 
   if (!hb_face_set_user_data(face,

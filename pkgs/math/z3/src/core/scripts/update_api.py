@@ -429,7 +429,7 @@ def mk_dotnet(dotnet):
         sig = sig.replace("unsigned const*","uint[]")
         sig = sig.replace("void*","voidp").replace("unsigned","uint")
         sig = sig.replace("Z3_ast*","ref IntPtr").replace("uint*","ref uint").replace("Z3_lbool*","ref int")
-        ret = ret.replace("void*","voidp").replace("unsigned","uint")        
+        ret = ret.replace("void*","voidp").replace("unsigned","uint").replace("Z3_string", "IntPtr")
         if "*" in sig or "*" in ret:
             continue
         dotnet.write('        [UnmanagedFunctionPointer(CallingConvention.Cdecl)]\n')
@@ -627,22 +627,7 @@ def mk_java(java_src, java_dir, package_name):
     java_native.write('  public static native void setInternalErrorHandler(long ctx);\n\n')
 
     java_native.write('  static {\n')
-    java_native.write('    if (!Boolean.parseBoolean(System.getProperty("z3.skipLibraryLoad"))) {\n')
-    java_native.write('      try {\n')
-    java_native.write('        System.loadLibrary("z3java");\n')
-    java_native.write('      } catch (UnsatisfiedLinkError ex) {\n')
-    java_native.write('        try {\n')
-    java_native.write('          System.loadLibrary("libz3java");\n')
-    java_native.write('        } catch (UnsatisfiedLinkError ex2) {\n')
-    java_native.write('          throw new UnsatisfiedLinkError(\n')
-    java_native.write('            "Failed to load z3java native library. "\n')
-    java_native.write('            + "Tried z3java: " + ex.getMessage() + "; "\n')
-    java_native.write('            + "Tried libz3java: " + ex2.getMessage() + ". "\n')
-    java_native.write('            + "Make sure both the JNI library and libz3 are in java.library.path "\n')
-    java_native.write('            + "or set DYLD_LIBRARY_PATH (macOS) / LD_LIBRARY_PATH (Linux).");\n')
-    java_native.write('        }\n')
-    java_native.write('      }\n')
-    java_native.write('    }\n')
+    java_native.write('    NativeLibraryLoader.load();\n')
     java_native.write('  }\n')
     java_native.write("""
   public static native long propagateInit(Object o, long ctx, long solver);
@@ -1411,12 +1396,19 @@ z3_long_funs = frozenset([
     'Z3_solver_check_assumptions',
     'Z3_simplify',
     'Z3_simplify_ex',
+    'Z3_fixedpoint_query',
+    'Z3_fixedpoint_query_relations',
+    'Z3_optimize_check',
+    'Z3_tactic_apply',
+    'Z3_tactic_apply_ex',
     ])
 
 z3_ml_overrides = frozenset([
-    'Z3_mk_config'])
+    'Z3_mk_config',
+    'Z3_eval_smtlib2_string'])
 
 z3_ml_callbacks = frozenset([
+    'Z3_set_proof_check_callback',
     'Z3_solver_propagate_init',
     'Z3_solver_propagate_fixed',
     'Z3_solver_propagate_final',
@@ -1708,7 +1700,12 @@ def mk_z3native_stubs_c(ml_src_dir, ml_output_dir): # C interface
                 if name in NULLWrapped:
                     ml_wrapper.write('  z3rv = %s_mk(z3rv_m);\n' % pts)
                 else:
-                    ml_wrapper.write('  z3rv = %s_mk(ctx_p, (%s) z3rv_m);\n' % (pts, ml_minus_type(ts)))
+                    result_ctx = 'ctx_p'
+                    if name in ('Z3_translate', 'Z3_model_translate', 'Z3_ast_vector_translate',
+                                'Z3_goal_translate', 'Z3_solver_translate', 'Z3_optimize_translate'):
+                        # Translated objects belong to the target, not the source context.
+                        result_ctx = '*(Z3_context_plus*) Data_custom_val(a2)'
+                    ml_wrapper.write('  z3rv = %s_mk(%s, (%s) z3rv_m);\n' % (pts, result_ctx, ml_minus_type(ts)))
 
         # convert output params
         if len(op) > 0:
@@ -1982,6 +1979,7 @@ _lib.Z3_set_error_handler.restype  = None
 _lib.Z3_set_error_handler.argtypes = [ContextObj, _error_handler_type]
 
 Z3_on_clause_eh = ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint, ctypes.POINTER(ctypes.c_uint), ctypes.c_void_p)
+Z3_proof_check_eh = ctypes.CFUNCTYPE(ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p)
 Z3_push_eh  = ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.c_void_p)
 Z3_pop_eh   = ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint)
 Z3_fresh_eh = ctypes.CFUNCTYPE(ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p)

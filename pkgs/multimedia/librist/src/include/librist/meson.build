@@ -16,7 +16,7 @@ version_h_target = configure_file(input: 'version.h.in',
 								  configuration: version_h_data)
 
 config_h_data = configuration_data()
-config_h_data.set10('HAVE_SRP_SUPPORT', mbedcrypto_lib_found or use_nettle)
+config_h_data.set10('HAVE_SRP_SUPPORT', have_srp)
 config_h_target = configure_file(input: 'config.h.in',
 								 output: 'librist_config.h',
 								 configuration: config_h_data)
@@ -33,6 +33,7 @@ if should_install
 					'receiver.h',
 					'sender.h',
 					'stats.h',
+					'sync.h',
 					'tun.h',
 					'transport.h',
 					'tunnel.h',

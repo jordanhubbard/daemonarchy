@@ -812,8 +812,8 @@ converted from the pod source.
     cc: for "aspell.h" header file
     cxx: for C++ interface implemented on top of cc interface
     native: for creation of header files used internally by aspell
-    impl: for defination of functions declared in cc interface.
-          the definations use the native hedaer files
+    impl: for definition of functions declared in cc interface.
+          the definitions use the native header files
     native_impl: for implementations of stuff declared in the native
                   header files
    each proc sub should take the following argv
@@ -846,7 +846,7 @@ converted from the pod source.
        options => ['strip', 'prefix', 'c impl headers'],
        groups => undef},
      group => {
-       # a group is a colection of objects which should be grouped together
+       # a group is a collection of objects which should be grouped together
        # this generally means they will be in the same source file
        options => ['no native'],
        groups => ['enum', 'struct', 'union', 'func', 'class', 'errors']},
@@ -929,7 +929,7 @@ This module contains various useful utility functions:
      underscores.
 
 ‘to_mixed STR’
-     Convert STR to mixed case where each new word startes with a
+     Convert STR to mixed case where each new word starts with a
      uppercase letter.  For example "feed me" would become "FeedMe".
 
 14.4 MkSrc::Read
@@ -1117,7 +1117,7 @@ dictionary word in all lowercase form with all accents removed (what is
 known as the "clean" form of the word).  The value stored in the table
 is a 32-bit offset to the beginning of the word.  A 32-bit integer
 offset is used rather than a pointer so that the compiled dictionary can
-be mmaped to make loading the dictionary very fast and so that the
+be mmapped to make loading the dictionary very fast and so that the
 memory can be shared between processed, and on 64 bit platforms using
 pointers would have doubled the size of the hash table.
 
@@ -1736,10 +1736,10 @@ Node: Data Structures28669
 Node: Mk-Src Script30095
 Node: How It All Works39475
 Node: Part 1 - Compiled Dictionary Format40272
-Node: Part 2 - Quickly Finding Similar Soundslike43247
-Node: Part 349323
-Node: Copying49497
-Node: GNU Free Documentation License50072
+Node: Part 2 - Quickly Finding Similar Soundslike43248
+Node: Part 349324
+Node: Copying49498
+Node: GNU Free Documentation License50073
 
 End Tag Table
 

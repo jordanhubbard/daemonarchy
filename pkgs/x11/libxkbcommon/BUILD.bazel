@@ -1,4 +1,4 @@
-# libxkbcommon 1.13.2 (meson). Replaces the port x11/libxkbcommon. No X11/xcb backend, no command-line tools (their built-in keymap tables need Jinja2), no xkbregistry (libxml2), no docs. Needs bison (host build tool); xkeyboard-config is a run-time data dependency. Python is not used at build time here.
+# libxkbcommon 1.13.3 (meson). Replaces the port x11/libxkbcommon. No X11/xcb backend, no command-line tools (their built-in keymap tables need Jinja2), no xkbregistry (libxml2), no docs. Needs bison (host build tool); xkeyboard-config is a run-time data dependency. Python is not used at build time here.
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -27,6 +27,6 @@ rm -rf "$TMPDIR"
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     tools = ["//pkgs/devel/bison:bison"],  # meson looks for bison (the grammar of the keymap compiler)
-    version = "1.13.2",
+    version = "1.13.3",
     deps = ["//pkgs/graphics/wayland", "//pkgs/graphics/wayland-protocols", "//pkgs/devel/libffi:libffi", "//pkgs/textproc/expat2:expat2", "//pkgs/devel/libepoll-shim", "//pkgs/devel/evdev-proto"],
 )

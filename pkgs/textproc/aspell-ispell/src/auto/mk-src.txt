@@ -158,7 +158,7 @@ MkSrc::Util
         Convert STR to all lowercase and substitute spaces with underscores.
 
     to_mixed STR
-        Convert STR to mixed case where each new word startes with a
+        Convert STR to mixed case where each new word starts with a
         uppercase letter. For example "feed me" would become "FeedMe".
 
 MkSrc::Read

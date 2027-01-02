@@ -4,17 +4,34 @@ Copyright (c) 2015 Microsoft Corporation
 --*/
 
 #include "ast/proofs/proof_checker.h"
+#include "ast/ff/ff_evidence.h"
 #include "ast/ast_ll_pp.h"
 #include "ast/ast_pp.h"
+#include "ast/ast_util.h"
 #include "ast/ast_smt_pp.h"
 #include "ast/arith_decl_plugin.h"
+#include "ast/seq_decl_plugin.h"
 #include "ast/rewriter/th_rewriter.h"
 #include "ast/rewriter/var_subst.h"
 #include "ast/rewriter/expr_safe_replace.h"
 
+#include "ast/proofs/lp_proof.h"
+
 #define IS_EQUIV(_e_) m.is_eq(_e_)
 
 #define SAME_OP(_d1_, _d2_) ((_d1_ == _d2_) || (IS_EQUIV(_d1_) && IS_EQUIV(_d2_)))
+
+static bool is_seq_proof(ast_manager& m, proof* p) {
+    return p->get_family_id() != null_family_id &&
+        p->get_family_id() == m.get_family_id("seq") && p->get_decl_kind() == OP_SEQ_PROOF;
+}
+
+static bool is_seq_closure(ast_manager& m, proof* p) {
+    if (!is_seq_proof(m, p))
+        return false;
+    symbol rule = p->get_decl()->get_parameter(0).get_symbol();
+    return rule == symbol("seq-search") || rule == symbol("seq-split");
+}
 
 proof_checker::hyp_decl_plugin::hyp_decl_plugin() :
     m_cons(nullptr),
@@ -95,6 +112,8 @@ proof_checker::proof_checker(ast_manager& m) : m(m), m_todo(m), m_marked(), m_pi
     m_nil = m.mk_const(m_hyp_fid, OP_NIL);
 }
 
+proof_checker::~proof_checker() = default;
+
 bool proof_checker::check(proof* p, expr_ref_vector& side_conditions) {
     proof_ref curr(m);
     m_todo.push_back(p);
@@ -113,6 +132,7 @@ bool proof_checker::check(proof* p, expr_ref_vector& side_conditions) {
     m_pinned.reset();
     m_todo.reset();
     m_marked.reset();
+    m_lp_checker.reset();
 
     return result;
 }
@@ -121,12 +141,37 @@ bool proof_checker::check1(proof* p, expr_ref_vector& side_conditions) {
     if (p->get_family_id() == m.get_basic_family_id()) {
         return check1_basic(p, side_conditions);
     }
+    if (is_seq_proof(m, p))
+        return check1_seq(p, side_conditions);
 #if 0
     if (p->get_family_id() == m_spc_fid) {
         return check1_spc(p, side_conditions);
     }
 #endif
     return false;
+}
+
+bool proof_checker::check1_seq(proof* p, expr_ref_vector& side_conditions) {
+    expr* fact = m.get_fact(p);
+    expr_ref_vector premises(m);
+    for (unsigned i = 0; i < m.get_num_parents(p); ++i) {
+        proof* parent = m.get_parent(p, i);
+        add_premise(parent);
+        premises.push_back(m.get_fact(parent));
+    }
+    if (is_seq_closure(m, p)) {
+        expr* initial = nullptr, *conclusion = nullptr;
+        if (!m.is_implies(fact, initial, conclusion) || !m.is_false(conclusion))
+            return false;
+        // Closures discharge local hypotheses, so their facts must hold
+        // independently of their parents, not just follow from them.
+        side_conditions.push_back(fact);
+    }
+    else {
+        expr_ref antecedent(mk_and(premises), m);
+        side_conditions.push_back(m.mk_implies(antecedent, fact));
+    }
+    return true;
 }
 
 bool proof_checker::check1_spc(proof* p, expr_ref_vector& side_conditions) {
@@ -646,18 +691,26 @@ bool proof_checker::check1_basic(proof* p, expr_ref_vector& side_conditions) {
             proofs.size() > 1 &&
             match_fact(proofs.get(0), fml) &&
             match_or(fml, terms1)) {
+            ast_mark resolved;
             for (unsigned i = 1; i < proofs.size(); ++i) {
                 if (!match_fact(proofs.get(i), fml2)) {
                     return false;
                 }
+                // Repeated unit premises can occur after hypothesis reduction.
+                if (resolved.is_marked(fml2))
+                    continue;
+                // The clause may contain repeated literals (e.g. theory lemmas
+                // whose antecedents share a literal): remove all occurrences,
+                // as ast_manager::mk_unit_resolution does.
                 bool found = false;
-                for (unsigned j = 0; !found && j < terms1.size(); ++j) {
+                for (unsigned j = 0; j < terms1.size(); ) {
                     if (m.is_complement(terms1.get(j), fml2)) {
                         found = true;
-                        if (j + 1 < terms1.size()) {
-                            terms1[j] = terms1.get(terms1.size()-1);
-                        }
-                        terms1.resize(terms1.size()-1);
+                        terms1[j] = terms1.get(terms1.size()-1);
+                        terms1.pop_back();
+                    }
+                    else {
+                        ++j;
                     }
                 }
                 if (!found) {
@@ -678,6 +731,19 @@ bool proof_checker::check1_basic(proof* p, expr_ref_vector& side_conditions) {
                     UNREACHABLE();
                     return false;
                 }
+                resolved.mark(fml2, true);
+            }
+            // the remaining literals are merged in the conclusion
+            {
+                ast_mark seen;
+                unsigned k = 0;
+                for (expr* t : terms1) {
+                    if (!seen.is_marked(t)) {
+                        seen.mark(t, true);
+                        terms1[k++] = t;
+                    }
+                }
+                terms1.shrink(k);
             }
             switch(terms1.size()) {
             case 0:
@@ -848,6 +914,8 @@ bool proof_checker::check1_basic(proof* p, expr_ref_vector& side_conditions) {
     case PR_TH_LEMMA: {
         SASSERT(p->get_decl()->get_num_parameters() > 0);
         SASSERT(p->get_decl()->get_parameter(0).is_symbol());
+        if (symbol("ff") == p->get_decl()->get_parameter(0).get_symbol())
+            return ff::check_refutation_lemma(m, p);
         if (symbol("arith") == p->get_decl()->get_parameter(0).get_symbol()) {
             return check_arith_proof(p);
         }
@@ -1180,7 +1248,7 @@ void proof_checker::get_hypotheses(proof* p, expr_ref_vector& ante) {
             continue;
         }
         // in this system all hypotheses get bound by lemmas.
-        if (m.is_lemma(p)) {
+        if (m.is_lemma(p) || is_seq_closure(m, p)) {
             m_hypotheses.insert(p, mk_nil());
             stack.pop_back();
             continue;
@@ -1431,6 +1499,11 @@ bool proof_checker::check_arith_literal(bool is_pos, app* lit0, rational const& 
 }
 
 bool proof_checker::check_arith_proof(proof* p) {
+    if (lp::is_evidence_proof(p)) {
+        if (!m_lp_checker)
+            m_lp_checker = std::make_unique<lp::evidence_proof_checker>(m);
+        return m_lp_checker->check(p);
+    }
     func_decl* d = p->get_decl();
     SASSERT(PR_TH_LEMMA == p->get_decl_kind());
     SASSERT(d->get_parameter(0).get_symbol() == "arith");

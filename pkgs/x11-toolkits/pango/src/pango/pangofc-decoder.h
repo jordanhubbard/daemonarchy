@@ -105,7 +105,7 @@ struct _PangoFcDecoderClass
 };
 
 PANGO_AVAILABLE_IN_1_6
-GType      pango_fc_decoder_get_type    (void) G_GNUC_CONST;
+GType      pango_fc_decoder_get_type    (void);
 
 PANGO_AVAILABLE_IN_1_6
 FcCharSet *pango_fc_decoder_get_charset (PangoFcDecoder *decoder,
@@ -115,6 +115,8 @@ PANGO_AVAILABLE_IN_1_6
 PangoGlyph pango_fc_decoder_get_glyph   (PangoFcDecoder *decoder,
 					 PangoFcFont    *fcfont,
 					 guint32         wc);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoFcDecoder, g_object_unref)
 
 G_END_DECLS
 

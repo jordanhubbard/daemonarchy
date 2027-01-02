@@ -1,6 +1,7 @@
 z3_add_component(rewriter
   SOURCES
     arith_rewriter.cpp
+    arith_swine.cpp
     array_rewriter.cpp
     ast_counter.cpp
     bit2int.cpp
@@ -40,7 +41,6 @@ z3_add_component(rewriter
     rewriter.cpp
     seq_derive.cpp
     seq_subset.cpp
-    seq_derive.cpp
     seq_range_collapse.cpp
     seq_range_predicate.cpp
     seq_rewriter.cpp

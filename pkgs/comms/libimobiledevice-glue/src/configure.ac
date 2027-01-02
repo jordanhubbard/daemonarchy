@@ -15,7 +15,7 @@ dnl libtool versioning
 #                 changes to the signature and the semantic)
 #  ? :+1 : ?   == just internal changes
 # CURRENT : REVISION : AGE
-LIBIMOBILEDEVICE_GLUE_SO_VERSION=3:2:3
+LIBIMOBILEDEVICE_GLUE_SO_VERSION=4:0:4
 
 # Check if we have a version defined
 if test -z $PACKAGE_VERSION; then
@@ -39,6 +39,7 @@ PKG_CHECK_MODULES(libplist, libplist-2.0 >= $LIBPLIST_VERSION)
 
 # Checks for header files.
 AC_CHECK_HEADERS([stdint.h stdlib.h string.h])
+AC_CHECK_HEADERS([netpacket/packet.h net/if_dl.h sys/random.h])
 
 # Checks for typedefs, structures, and compiler characteristics.
 AC_C_CONST
@@ -49,7 +50,7 @@ AC_TYPE_UINT32_T
 AC_TYPE_UINT8_T
 
 # Checks for library functions.
-AC_CHECK_FUNCS([asprintf strcasecmp strdup strerror strndup stpcpy vasprintf getifaddrs poll])
+AC_CHECK_FUNCS([asprintf strcasecmp strdup strerror strndup stpcpy vasprintf getifaddrs poll getrandom arc4random_buf])
 # Checks for additional library requirements
 AC_SEARCH_LIBS(socket, network)
 
@@ -111,7 +112,7 @@ AM_CONDITIONAL(WIN32, test x$win32 = xtrue)
 AC_CHECK_MEMBER(struct dirent.d_type, AC_DEFINE(HAVE_DIRENT_D_TYPE, 1, [define if struct dirent has member d_type]),, [#include <dirent.h>])
 
 CACHED_CFLAGS="$CFLAGS"
-CFLAGS+=" $libplist_CFLAGS -Werror"
+CFLAGS="$CFLAGS $libplist_CFLAGS -Werror"
 
 # check if libplist has plist_new_unix_date()
 AC_CACHE_CHECK(for plist_new_unix_date, ac_cv_plist_unix_date,
@@ -129,7 +130,7 @@ CFLAGS="$CACHED_CFLAGS"
 AS_COMPILER_FLAGS(GLOBAL_CFLAGS, "-Wall -Wextra -Wmissing-declarations -Wredundant-decls -Wshadow -Wpointer-arith -Wwrite-strings -Wswitch-default -Wno-unused-parameter -fsigned-char -fvisibility=hidden")
 
 if test "x$enable_static" = "xyes" -a "x$enable_shared" = "xno"; then
-  GLOBAL_CFLAGS+=" -DLIMD_GLUE_STATIC"
+  GLOBAL_CFLAGS="$GLOBAL_CFLAGS -DLIMD_GLUE_STATIC"
 fi
 
 AC_SUBST(GLOBAL_CFLAGS)

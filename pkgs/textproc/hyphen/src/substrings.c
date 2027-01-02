@@ -180,7 +180,7 @@ int main(int argc, const char* argv[]) {
   // read all patterns and split in pure text (_key) & expanded patterns (_val)
   while(fgets(format,132,in) != NULL) {
     int l = strlen(format);
-    if (format[l-1]=='\n') { l--; format[l]=0; } // Chomp
+    if (l>0 && format[l-1]=='\n') { l--; format[l]=0; } // Chomp
     if (format[0]=='%' || format[0]==0) {
       // skip
     } else {
@@ -190,7 +190,7 @@ int main(int argc, const char* argv[]) {
       }
       int i,j;
       char *pat = (char*) malloc(l+1);
-      char *org = (char*) malloc(l*2+1);
+      char *org = (char*) malloc(l*2+2);
       if (pat==NULL || org==NULL) die("not enough memory");
       expand(org,format,l);
       // remove hyphenation encoders (digits) from pat
@@ -198,6 +198,10 @@ int main(int argc, const char* argv[]) {
         // odd, but utf-8 proof
         char c = format[i];
         if (c<'0' || c>'9') pat[j++]=c;
+        else if (i>0 && format[i-1]>='0' && format[i-1]<='9') {
+          fprintf(stderr,"error - two hyphenation values in a row: %s\n",format);
+          exit(1);
+        }
       }
       pat[j]=0;
       pattab_key[patterns]   = pat;
@@ -206,7 +210,7 @@ int main(int argc, const char* argv[]) {
     }
   }
   fclose(in);
-  // As we use binairy search, make sure it is sorted
+  // As we use binary search, make sure it is sorted
   qsort_arr(pattab_key,pattab_val,0,patterns-1);
 
   for (p=0; p<patterns; p++) {
@@ -226,12 +230,12 @@ int main(int argc, const char* argv[]) {
       //printf("%s is embedded in %s\n",pattab_val[subpat_ndx],pattab_val[p]);
           strncpy(newpat, pat+0,l); newpat[l]=0;
           if ((newpat_ndx = find_in(newpattab_key,newpatterns,newpat))<0) {
-            char *neworg = malloc(132); // TODO: compute exact length
+            char *neworg = malloc(l*2+2);
             if (neworg==NULL) die("not enough memory");
             expand(neworg,newpat,l);
             newpattab_key[newpatterns]   = newpat;
             newpattab_val[newpatterns++] = combine(neworg,pattab_val[subpat_ndx]);
-            if (newpatterns>MAXPATHS) die("to many new patterns");
+            if (newpatterns>=MAXPATHS) die("to many new patterns");
     //printf("%*.*s|%*.*s[%s] (%s|%s) = %s\n",i,i,pat,j,j,pat+i,pat+i+j,pattab_val[p],pattab_val[subpat_ndx],neworg);
           } else {
             free(newpat);

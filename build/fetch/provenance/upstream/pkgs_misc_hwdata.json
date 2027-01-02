@@ -1,10 +1,10 @@
 {
  "package": "//pkgs/misc/hwdata",
- "url": "https://codeload.github.com/vcrhonek/hwdata/tar.gz/v0.412",
- "version": "0.412",
+ "url": "https://codeload.github.com/vcrhonek/hwdata/tar.gz/v0.414",
+ "version": "0.414",
  "license": "GPL-2.0-or-later OR XFree86-1.0",
  "origin": "misc/hwdata",
- "tarball_sha256": "f0c64cd7e31d70a5fb3a52e53ab50a61e74c0421a6381eaa45114eec3bde5fe7",
+ "tarball_sha256": "553944a95d4ffedab13745a16a9fa552394f05b273b4a8318b11b0d456b23159",
  "imported_patches": [],
- "result_digest": "54e0eeece1840d7f7fce6fd11290ff4ebcbd45f3db0578acc03c1ef81fd1cd18"
+ "result_digest": "88b5fd30336933badcea82076f5d0e41194283e558dbfea22e14f1a862a6b475"
 }

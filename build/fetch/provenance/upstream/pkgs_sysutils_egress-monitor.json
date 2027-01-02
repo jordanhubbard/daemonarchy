@@ -1,11 +1,11 @@
 {
- "url": "https://codeload.github.com/mekanix/egress-monitor/tar.gz/0.0.5",
- "version": "0.0.5",
+ "url": "https://codeload.github.com/mekanix/egress-monitor/tar.gz/0.0.7",
+ "version": "0.0.7",
  "license": "BSD2CLAUSE",
  "origin": "sysutils/egress-monitor",
  "package": "//pkgs/sysutils/egress-monitor",
- "tarball_sha256": "c1d2c7019985712546f7dba71b368d8358990b0536940bc05dac6e0e76509481",
+ "tarball_sha256": "2df0cc337e08d25a111c1266b92cc3f1056a9261cdbe9dce883433574c51d3b9",
  "imported_patches": [],
- "result_digest": "5d88458829975397dd39841db2ab8e8cc306656500c427622d7f6c03877d1d59",
+ "result_digest": "999c45f82a4c55b7faf03ff69ba6c3c1ca10bb494dffd54d68514d00aae84a1d",
  "dropped_build_files": []
 }

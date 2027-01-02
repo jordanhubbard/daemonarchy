@@ -570,7 +570,7 @@ def _to_ref_array(ref, args):
 def _to_ast_ref(a, ctx):
     k = _ast_kind(ctx, a)
     if k == Z3_SORT_AST:
-        return _to_sort_ref(a, ctx)
+        return _to_sort_ref(Sort.from_buffer_copy(a), ctx)
     elif k == Z3_FUNC_DECL_AST:
         return _to_func_decl_ref(a, ctx)
     else:
@@ -591,7 +591,8 @@ class SortRef(AstRef):
     """A Sort is essentially a type. Every Z3 expression has a sort. A sort is an AST node."""
 
     def as_ast(self):
-        return Z3_sort_to_ast(self.ctx_ref(), self.ast)
+        # Z3_sort_to_ast is only a pointer cast, so do it here instead of calling into Z3.
+        return Ast.from_buffer_copy(self.ast)
 
     def get_id(self):
         return Z3_get_ast_id(self.ctx_ref(), self.as_ast())
@@ -702,6 +703,8 @@ def _to_sort_ref(s, ctx):
         return BoolSortRef(s, ctx)
     elif k == Z3_INT_SORT or k == Z3_REAL_SORT:
         return ArithSortRef(s, ctx)
+    elif k == Z3_COMPLEX_SORT:
+        return ComplexSortRef(s, ctx)
     elif k == Z3_BV_SORT:
         return BitVecSortRef(s, ctx)
     elif k == Z3_ARRAY_SORT:
@@ -785,7 +788,8 @@ class FuncDeclRef(AstRef):
     """
 
     def as_ast(self):
-        return Z3_func_decl_to_ast(self.ctx_ref(), self.ast)
+        # Z3_func_decl_to_ast is only a pointer cast, so do it here instead of calling into Z3.
+        return Ast.from_buffer_copy(self.ast)
 
     def get_id(self):
         return Z3_get_ast_id(self.ctx_ref(), self.as_ast())
@@ -1246,6 +1250,8 @@ def _to_expr_ref(a, ctx):
         if _is_algebraic(ctx, a):
             return AlgebraicNumRef(a, ctx)
         return ArithRef(a, ctx)
+    if sk == Z3_COMPLEX_SORT:
+        return ComplexRef(a, ctx)
     if sk == Z3_BV_SORT:
         if k == Z3_NUMERAL_AST:
             return BitVecNumRef(a, ctx)
@@ -1321,16 +1327,24 @@ def _coerce_exprs(a, b, ctx=None):
         a = RealVal(a, b.ctx)
     if isinstance(b, float) and isinstance(a, ArithRef):
         b = RealVal(b, a.ctx)
+    if isinstance(a, complex) and is_expr(b):
+        a = ComplexVal(a, ctx=b.ctx)
+    if isinstance(b, complex) and is_expr(a):
+        b = ComplexVal(b, ctx=a.ctx)
 
     if _check_same_sort(a, b, ctx):
         return (a, b)
 
-    s = None
-    s = _coerce_expr_merge(s, a)
-    s = _coerce_expr_merge(s, b)
-    a = s.cast(a)
-    b = s.cast(b)
-    return (a, b)
+    if z3_debug():
+        _z3_assert(is_expr(a) or is_expr(b), "At least one of the arguments must be a Z3 expression")
+    # In x + 1 only x is an expression: its sort is the result sort, so only the
+    # Python value needs to be cast.
+    if not is_expr(b):
+        return (a, a.sort().cast(b))
+    if not is_expr(a):
+        return (b.sort().cast(a), b)
+    s = _coerce_expr_merge(_coerce_expr_merge(None, a), b)
+    return (s.cast(a), s.cast(b))
 
 
 def _reduce(func, sequence, initial):
@@ -1348,6 +1362,9 @@ def _coerce_expr_list(alist, ctx=None):
             break
     if not has_expr:
         alist = [_py2expr(a, ctx) for a in alist]
+    else:
+        ctx = ctx if ctx is not None else _ctx_from_ast_arg_list(alist)
+        alist = [ComplexVal(a, ctx=ctx) if isinstance(a, complex) else a for a in alist]
     s = _reduce(_coerce_expr_merge, alist, None)
     return [s.cast(a) for a in alist]
 
@@ -2067,7 +2084,8 @@ class PatternRef(ExprRef):
     """
 
     def as_ast(self):
-        return Z3_pattern_to_ast(self.ctx_ref(), self.ast)
+        # Z3_pattern_to_ast is only a pointer cast, so do it here instead of calling into Z3.
+        return Ast.from_buffer_copy(self.ast)
 
     def get_id(self):
         return Z3_get_ast_id(self.ctx_ref(), self.as_ast())
@@ -2474,7 +2492,7 @@ class ArithSortRef(SortRef):
 
     def subsort(self, other):
         """Return `True` if `self` is a subsort of `other`."""
-        return self.is_int() and is_arith_sort(other) and other.is_real()
+        return is_complex_sort(other) or (self.is_int() and is_arith_sort(other) and other.is_real())
 
     def cast(self, val):
         """Try to cast `val` as an Integer or Real.
@@ -2531,7 +2549,7 @@ def is_arith_sort(s : Any) -> bool:
 
 
 class ArithRef(ExprRef):
-    """Integer and Real expressions."""
+    """Integer, Real, and Complex expressions."""
 
     def sort(self):
         """Return the sort (type) of the arithmetical expression `self`.
@@ -2579,7 +2597,7 @@ class ArithRef(ExprRef):
         Int
         """
         a, b = _coerce_exprs(self, other)
-        return ArithRef(_mk_bin(Z3_mk_add, a, b), self.ctx)
+        return _to_expr_ref(_mk_bin(Z3_mk_add, a, b), self.ctx)
 
     def __radd__(self, other):
         """Create the Z3 expression `other + self`.
@@ -2589,7 +2607,7 @@ class ArithRef(ExprRef):
         10 + x
         """
         a, b = _coerce_exprs(self, other)
-        return ArithRef(_mk_bin(Z3_mk_add, b, a), self.ctx)
+        return _to_expr_ref(_mk_bin(Z3_mk_add, b, a), self.ctx)
 
     def __mul__(self, other):
         """Create the Z3 expression `self * other`.
@@ -2604,7 +2622,7 @@ class ArithRef(ExprRef):
         if isinstance(other, BoolRef):
             return If(other, self, 0)
         a, b = _coerce_exprs(self, other)
-        return ArithRef(_mk_bin(Z3_mk_mul, a, b), self.ctx)
+        return _to_expr_ref(_mk_bin(Z3_mk_mul, a, b), self.ctx)
 
     def __rmul__(self, other):
         """Create the Z3 expression `other * self`.
@@ -2614,7 +2632,7 @@ class ArithRef(ExprRef):
         10*x
         """
         a, b = _coerce_exprs(self, other)
-        return ArithRef(_mk_bin(Z3_mk_mul, b, a), self.ctx)
+        return _to_expr_ref(_mk_bin(Z3_mk_mul, b, a), self.ctx)
 
     def __sub__(self, other):
         """Create the Z3 expression `self - other`.
@@ -2627,7 +2645,7 @@ class ArithRef(ExprRef):
         Int
         """
         a, b = _coerce_exprs(self, other)
-        return ArithRef(_mk_bin(Z3_mk_sub, a, b), self.ctx)
+        return _to_expr_ref(_mk_bin(Z3_mk_sub, a, b), self.ctx)
 
     def __rsub__(self, other):
         """Create the Z3 expression `other - self`.
@@ -2637,10 +2655,14 @@ class ArithRef(ExprRef):
         10 - x
         """
         a, b = _coerce_exprs(self, other)
-        return ArithRef(_mk_bin(Z3_mk_sub, b, a), self.ctx)
+        return _to_expr_ref(_mk_bin(Z3_mk_sub, b, a), self.ctx)
 
     def __pow__(self, other):
         """Create the Z3 expression `self**other` (** is the power operator).
+
+        Real powers preserve ordinary real values, including odd rational
+        roots and reciprocals. They are zero outside the real domain, with
+        exponent zero always giving one.
 
         >>> x = Real('x')
         >>> x**3
@@ -2649,6 +2671,10 @@ class ArithRef(ExprRef):
         Real
         >>> simplify(IntVal(2)**8)
         256
+        >>> simplify(RealVal(-1)**RealVal("1/2"))
+        0
+        >>> simplify(RealVal(-8)**RealVal("-1/3"))
+        -1/2
         """
         a, b = _coerce_exprs(self, other)
         return ArithRef(Z3_mk_power(self.ctx_ref(), a.as_ast(), b.as_ast()), self.ctx)
@@ -2688,7 +2714,7 @@ class ArithRef(ExprRef):
         '(/ x y)'
         """
         a, b = _coerce_exprs(self, other)
-        return ArithRef(Z3_mk_div(self.ctx_ref(), a.as_ast(), b.as_ast()), self.ctx)
+        return _to_expr_ref(Z3_mk_div(self.ctx_ref(), a.as_ast(), b.as_ast()), self.ctx)
 
     def __truediv__(self, other):
         """Create the Z3 expression `other/self`."""
@@ -2709,7 +2735,7 @@ class ArithRef(ExprRef):
         '(/ 10.0 x)'
         """
         a, b = _coerce_exprs(self, other)
-        return ArithRef(Z3_mk_div(self.ctx_ref(), b.as_ast(), a.as_ast()), self.ctx)
+        return _to_expr_ref(Z3_mk_div(self.ctx_ref(), b.as_ast(), a.as_ast()), self.ctx)
 
     def __rtruediv__(self, other):
         """Create the Z3 expression `other/self`."""
@@ -2751,7 +2777,7 @@ class ArithRef(ExprRef):
         >>> simplify(-(-x))
         x
         """
-        return ArithRef(Z3_mk_unary_minus(self.ctx_ref(), self.as_ast()), self.ctx)
+        return _to_expr_ref(Z3_mk_unary_minus(self.ctx_ref(), self.as_ast()), self.ctx)
 
     def __pos__(self):
         """Return `self`.
@@ -3290,6 +3316,97 @@ class AlgebraicNumRef(ArithRef):
         return Z3_algebraic_get_i(self.ctx_ref(), self.as_ast())
 
 
+class ComplexSortRef(ArithSortRef):
+    """The Complex sort, represented by pairs of Reals."""
+
+    def subsort(self, other):
+        return False
+
+    def cast(self, val):
+        if is_expr(val):
+            _z3_assert(self.ctx == val.ctx, "Context mismatch")
+            if self.eq(val.sort()):
+                return val
+        return ComplexVal(val, ctx=self.ctx)
+
+
+class ComplexRef(ArithRef):
+    """A Complex expression supporting arithmetic, equality, and projections.
+
+    Complex numbers do not support ordering or exponentiation.
+    """
+
+    def sort(self):
+        return ComplexSortRef(Z3_get_sort(self.ctx_ref(), self.as_ast()), self.ctx)
+
+    def real_part(self):
+        return RealPart(self)
+
+    def imag_part(self):
+        return ImagPart(self)
+
+
+def is_complex_sort(s):
+    """Return whether `s` is a Complex sort."""
+    return isinstance(s, ComplexSortRef)
+
+
+def is_complex(a):
+    """Return whether `a` is a Complex expression."""
+    return isinstance(a, ComplexRef)
+
+
+def ComplexSort(ctx=None):
+    """Return the Complex sort in the given context."""
+    ctx = _get_ctx(ctx)
+    return ComplexSortRef(Z3_mk_complex_sort(ctx.ref()), ctx)
+
+
+def Complex(name, ctx=None):
+    """Create a named Complex constant."""
+    ctx = _get_ctx(ctx)
+    return ComplexRef(Z3_mk_const(ctx.ref(), to_symbol(name, ctx), ComplexSort(ctx).ast), ctx)
+
+
+def Complexes(names, ctx=None):
+    """Create Complex constants from a space-separated string or list of names."""
+    if isinstance(names, str):
+        names = names.split(" ")
+    return [Complex(name, ctx) for name in names]
+
+
+def ComplexVal(real, imag=0, ctx=None):
+    """Construct a Complex value or expression from Int or Real components.
+
+    A Python complex value may be passed as the sole component argument.
+
+    >>> z = ComplexVal("1/2", 2)
+    >>> simplify(RealPart(z))
+    1/2
+    >>> simplify(ImagPart(z))
+    2
+    """
+    if isinstance(real, complex):
+        _z3_assert(imag == 0, "A Python complex value cannot have an additional imaginary component")
+        real, imag = real.real, real.imag
+    ctx = _get_ctx(ctx if ctx is not None else _ctx_from_ast_arg_list([real, imag]))
+    sort = RealSort(ctx)
+    real, imag = sort.cast(real), sort.cast(imag)
+    return ComplexRef(Z3_mk_complex(ctx.ref(), real.as_ast(), imag.as_ast()), ctx)
+
+
+def RealPart(value):
+    """Return the Real-valued real component of a Complex expression."""
+    _z3_assert(is_complex(value), "Complex expression expected")
+    return _to_expr_ref(Z3_mk_real_part(value.ctx_ref(), value.as_ast()), value.ctx)
+
+
+def ImagPart(value):
+    """Return the Real-valued imaginary component of a Complex expression."""
+    _z3_assert(is_complex(value), "Complex expression expected")
+    return _to_expr_ref(Z3_mk_imag_part(value.ctx_ref(), value.as_ast()), value.ctx)
+
+
 def _py2expr(a, ctx=None):
     if isinstance(a, bool):
         return BoolVal(a, ctx)
@@ -3297,6 +3414,8 @@ def _py2expr(a, ctx=None):
         return IntVal(a, ctx)
     if isinstance(a, float):
         return RealVal(a, ctx)
+    if isinstance(a, complex):
+        return ComplexVal(a, ctx=ctx)
     if isinstance(a, str):
         return StringVal(a, ctx)
     if is_expr(a):
@@ -3360,7 +3479,7 @@ def IntVal(val, ctx=None):
     100
     """
     ctx = _get_ctx(ctx)
-    return IntNumRef(Z3_mk_numeral(ctx.ref(), _to_int_str(val), IntSort(ctx).ast), ctx)
+    return IntNumRef(Z3_mk_numeral(ctx.ref(), _to_int_str(val), Z3_mk_int_sort(ctx.ref())), ctx)
 
 
 def RealVal(val, ctx=None):
@@ -3379,7 +3498,7 @@ def RealVal(val, ctx=None):
     3/2
     """
     ctx = _get_ctx(ctx)
-    return RatNumRef(Z3_mk_numeral(ctx.ref(), str(val), RealSort(ctx).ast), ctx)
+    return RatNumRef(Z3_mk_numeral(ctx.ref(), str(val), Z3_mk_real_sort(ctx.ref())), ctx)
 
 
 def RatVal(a, b, ctx=None):
@@ -6513,6 +6632,28 @@ class AstVector(Z3PPObject):
         x + 1
         >>> A[1]
         y
+        >>> ctx = Context()
+        >>> A = AstVector(ctx=ctx)
+        >>> sorts = [BoolSort(ctx), IntSort(ctx), RealSort(ctx), BitVecSort(8, ctx),
+        ...          ArraySort(IntSort(ctx), BoolSort(ctx)), DeclareSort('S', ctx)]
+        >>> for s in sorts: A.push(s)
+        >>> all(isinstance(A[i], type(s)) and A[i].eq(s)
+        ...     for i, s in enumerate(sorts))
+        True
+        >>> A[-1].eq(sorts[-1])
+        True
+        >>> all(a.eq(s) for a, s in zip(A[:], sorts))
+        True
+        >>> A.push(Int('z', ctx))
+        >>> A.push(Function('f', IntSort(ctx), IntSort(ctx)))
+        >>> is_func_decl(A[-1])
+        True
+        >>> [is_expr(a) for a in A]
+        [False, False, False, False, False, False, True, False]
+        >>> ctx = Context()
+        >>> B = A.translate(ctx)
+        >>> all(B[i].eq(s.translate(ctx)) for i, s in enumerate(sorts))
+        True
         """
 
         if isinstance(i, int):
@@ -8010,13 +8151,16 @@ class Solver(Z3PPObject):
     def reason_unknown(self):
         """Return a string describing why the last `check()` returned `unknown`.
 
+        The integer-power query below is proved `unsat`; the returned reason
+        is only a placeholder in this case.
+
         >>> x = Int('x')
         >>> s = SimpleSolver()
         >>> s.add(x == 2**x)
         >>> s.check()
-        unknown
+        unsat
         >>> s.reason_unknown()
-        '(incomplete (theory arithmetic))'
+        'unknown'
         """
         return Z3_solver_get_reason_unknown(self.ctx.ref(), self.solver)
 
@@ -8082,19 +8226,20 @@ class Solver(Z3PPObject):
         """Returns an iterator over solutions that satisfy the constraints.
 
         The parameter `t` is an expression whose values should be returned.
+        The enumeration order is unspecified.
 
         >>> s = Solver()
         >>> x, y, z = Ints("x y z")
         >>> s.add(x * x == 4)
-        >>> print(list(s.solutions(x)))
+        >>> print(sorted(v.as_long() for v in s.solutions(x)))
         [-2, 2]
         >>> s.reset()
         >>> s.add(x >= 0, x < 10)
-        >>> print(list(s.solutions(x)))
+        >>> print(sorted(v.as_long() for v in s.solutions(x)))
         [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
         >>> s.reset()
         >>> s.add(x >= 0, y < 10, y == 2*x)
-        >>> print(list(s.solutions([x, y])))
+        >>> print(sorted([v.as_long() for v in row] for row in s.solutions([x, y])))
         [[0, 0], [1, 2], [2, 4], [3, 6], [4, 8]]
         """
         s = Solver()
@@ -8538,28 +8683,105 @@ def is_finite_domain_value(a):
 #########################################
 
 class OptimizeObjective:
+    """Handle for an objective added with `Optimize.maximize()` or `Optimize.minimize()`.
+
+    After a successful `Optimize.check()`, the handle gives access to the optimal
+    value of its objective.
+
+    >>> x = Int('x')
+    >>> opt = Optimize()
+    >>> opt.add(x >= 2, x <= 10)
+    >>> h = opt.maximize(x)
+    >>> opt.check()
+    sat
+    >>> h.value()
+    10
+    """
+
     def __init__(self, opt, value, is_max):
         self._opt = opt
         self._value = value
         self._is_max = is_max
 
     def lower(self):
+        """Return the lower bound of the objective found by the last `Optimize.check()`.
+
+        >>> x = Int('x')
+        >>> opt = Optimize()
+        >>> opt.add(x >= 2, x <= 10)
+        >>> h = opt.minimize(x)
+        >>> opt.check()
+        sat
+        >>> h.lower()
+        2
+        """
         opt = self._opt
         return _to_expr_ref(Z3_optimize_get_lower(opt.ctx.ref(), opt.optimize, self._value), opt.ctx)
 
     def upper(self):
+        """Return the upper bound of the objective found by the last `Optimize.check()`.
+
+        >>> x = Int('x')
+        >>> opt = Optimize()
+        >>> opt.add(x >= 2, x <= 10)
+        >>> h = opt.maximize(x)
+        >>> opt.check()
+        sat
+        >>> h.upper()
+        10
+        """
         opt = self._opt
         return _to_expr_ref(Z3_optimize_get_upper(opt.ctx.ref(), opt.optimize, self._value), opt.ctx)
 
     def lower_values(self):
+        """Return the lower bound as a vector ``[a, b, c]`` of numerals.
+
+        The bound is ``a * oo + b + c * epsilon``, where ``oo`` stands for infinity
+        and ``epsilon`` for an arbitrarily small positive value.
+
+        >>> x = Int('x')
+        >>> opt = Optimize()
+        >>> h = opt.minimize(x)
+        >>> opt.check()
+        sat
+        >>> h.lower_values()
+        [-1, 0, 0]
+        """
         opt = self._opt
         return AstVector(Z3_optimize_get_lower_as_vector(opt.ctx.ref(), opt.optimize, self._value), opt.ctx)
 
     def upper_values(self):
+        """Return the upper bound as a vector ``[a, b, c]`` of numerals.
+
+        The bound is ``a * oo + b + c * epsilon`` (see `lower_values()`).
+        For a strict bound such as ``y < 5`` over the reals, the supremum is
+        ``5 - epsilon``.
+
+        >>> y = Real('y')
+        >>> opt = Optimize()
+        >>> opt.add(y < 5)
+        >>> h = opt.maximize(y)
+        >>> opt.check()
+        sat
+        >>> h.upper_values()
+        [0, 5, -1]
+        """
         opt = self._opt
         return AstVector(Z3_optimize_get_upper_as_vector(opt.ctx.ref(), opt.optimize, self._value), opt.ctx)
 
     def value(self):
+        """Return the optimal value: `upper()` for a maximization objective and
+        `lower()` for a minimization objective.
+
+        >>> x = Int('x')
+        >>> opt = Optimize()
+        >>> opt.add(x >= 2, x <= 10)
+        >>> h = opt.minimize(x)
+        >>> opt.check()
+        sat
+        >>> h.value()
+        2
+        """
         if self._is_max:
             return self.upper()
         else:
@@ -8751,24 +8973,53 @@ class Optimize(Z3PPObject):
             raise Z3Exception("model is not available")
 
     def unsat_core(self):
+        """Return a subset of the assumptions given to the last `check()` that is
+        sufficient for unsatisfiability.
+
+        >>> x = Int('x')
+        >>> p, q = Bools('p q')
+        >>> opt = Optimize()
+        >>> opt.add(Implies(p, x > 5), Implies(q, x < 3))
+        >>> opt.check(p, q)
+        unsat
+        >>> sorted(str(a) for a in opt.unsat_core())
+        ['p', 'q']
+        """
         return AstVector(Z3_optimize_get_unsat_core(self.ctx.ref(), self.optimize), self.ctx)
 
     def lower(self, obj):
+        """Return the lower bound of the objective handle `obj` (see `OptimizeObjective.lower()`).
+
+        >>> x = Int('x')
+        >>> opt = Optimize()
+        >>> opt.add(x >= 2, x <= 10)
+        >>> h = opt.minimize(x)
+        >>> opt.check()
+        sat
+        >>> opt.lower(h)
+        2
+        """
         if not isinstance(obj, OptimizeObjective):
             raise Z3Exception("Expecting objective handle returned by maximize/minimize")
         return obj.lower()
 
     def upper(self, obj):
+        """Return the upper bound of the objective handle `obj` (see `OptimizeObjective.upper()`).
+        """
         if not isinstance(obj, OptimizeObjective):
             raise Z3Exception("Expecting objective handle returned by maximize/minimize")
         return obj.upper()
 
     def lower_values(self, obj):
+        """Return the lower bound of `obj` as a vector (see `OptimizeObjective.lower_values()`).
+        """
         if not isinstance(obj, OptimizeObjective):
             raise Z3Exception("Expecting objective handle returned by maximize/minimize")
         return obj.lower_values()
 
     def upper_values(self, obj):
+        """Return the upper bound of `obj` as a vector (see `OptimizeObjective.upper_values()`).
+        """
         if not isinstance(obj, OptimizeObjective):
             raise Z3Exception("Expecting objective handle returned by maximize/minimize")
         return obj.upper_values()
@@ -9052,6 +9303,9 @@ class Tactic:
     def apply(self, goal, *arguments, **keywords):
         """Apply tactic `self` to the given goal or Z3 Boolean expression using the given options.
 
+        Pass `keep_sat_subgoals=True` to retain all satisfiable and undecided
+        subgoals. This option applies only to this call, not to `With` or tactic solvers.
+
         >>> x, y = Ints('x y')
         >>> t = Tactic('solve-eqs')
         >>> t.apply(And(x == 0, y >= x + 1))
@@ -9120,12 +9374,39 @@ def _or_else(t1, t2, ctx=None):
 def AndThen(*ts, **ks):
     """Return a tactic that applies the tactics in `*ts` in sequence.
 
+    By default, composition stops at the first subgoal decided satisfiable.
+    Pass `keep_sat_subgoals=True` when applying the tactic to retain all
+    satisfiable and undecided subgoals.
+
     >>> x, y = Ints('x y')
     >>> t = AndThen(Tactic('simplify'), Tactic('solve-eqs'))
     >>> t(And(x == 0, y > x + 1))
     [[Not(y <= 1)]]
     >>> t(And(x == 0, y > x + 1)).as_expr()
     Not(y <= 1)
+
+    Each empty subgoal can still reconstruct a different model:
+
+    >>> a, b, c = Ints('a b c')
+    >>> g = Goal()
+    >>> g.add(Or([a == i for i in range(4)]), a == b, c >= 0, c <= 6, c == a + b)
+    >>> t = AndThen('split-clause', 'solve-eqs')
+    >>> len(t(g))
+    1
+    >>> r = t(g, keep_sat_subgoals=True)
+    >>> [len(branch) for branch in r]
+    [0, 0, 0, 0]
+    >>> models = [branch.convert_model(Model()) for branch in r]
+    >>> sorted(tuple(m.eval(v).as_long() for v in (a, b, c)) for m in models)
+    [(0, 0, 0), (1, 1, 2), (2, 2, 4), (3, 3, 6)]
+    >>> len(t(g))
+    1
+    >>> s = t.solver()
+    >>> s.add(Or(a > 2, a == 0, a == 1), a > 0)
+    >>> s.check()
+    sat
+    >>> s.model().eval(a)
+    1
     """
     if z3_debug():
         _z3_assert(len(ts) >= 2, "At least two arguments expected")
@@ -9243,6 +9524,10 @@ def Repeat(t, max=4294967295, ctx=None):
     """Return a tactic that keeps applying `t` until the goal is not modified anymore
     or the maximum number of iterations `max` is reached.
 
+    By default, repetition stops at the first subgoal decided satisfiable.
+    Pass `keep_sat_subgoals=True` when applying the tactic to retain all
+    satisfiable and undecided subgoals.
+
     >>> x, y = Ints('x y')
     >>> c = And(Or(x == 0, x == 1), Or(y == 0, y == 1), x > y)
     >>> t = Repeat(OrElse(Tactic('split-clause'), Tactic('skip')))
@@ -9255,6 +9540,18 @@ def Repeat(t, max=4294967295, ctx=None):
     >>> t = Then(t, Tactic('propagate-values'))
     >>> t(c)
     [[x == 1, y == 0]]
+
+    >>> t = Repeat(OrElse('split-clause', 'solve-eqs'))
+    >>> c = Or(x == 0, x == 1)
+    >>> len(t(c))
+    1
+    >>> r = t(c, keep_sat_subgoals=True)
+    >>> [len(branch) for branch in r]
+    [0, 0]
+    >>> sorted(branch.convert_model(Model()).eval(x).as_long() for branch in r)
+    [0, 1]
+    >>> len(t(c))
+    1
     """
     t = _to_tactic(t, ctx)
     return Tactic(Z3_tactic_repeat(t.ctx.ref(), t.tactic, max), t.ctx)
@@ -9724,7 +10021,7 @@ def Sum(*args):
         return _reduce(lambda a, b: a + b, args, 0)
     else:
         _args, sz = _to_ast_array(args)
-        return ArithRef(Z3_mk_add(ctx.ref(), sz, _args), ctx)
+        return _to_expr_ref(Z3_mk_add(ctx.ref(), sz, _args), ctx)
 
 
 def Product(*args):
@@ -9750,7 +10047,7 @@ def Product(*args):
         return _reduce(lambda a, b: a * b, args, 1)
     else:
         _args, sz = _to_ast_array(args)
-        return ArithRef(Z3_mk_mul(ctx.ref(), sz, _args), ctx)
+        return _to_expr_ref(Z3_mk_mul(ctx.ref(), sz, _args), ctx)
 
 def Abs(arg):
     """Create the absolute value of an arithmetic expression"""
@@ -9803,7 +10100,7 @@ def _reorder_pb_arg(arg):
 def _pb_args_coeffs(args, default_ctx=None):
     args = _get_args_ast_list(args)
     if len(args) == 0:
-        return _get_ctx(default_ctx), 0, (Ast * 0)(), (ctypes.c_int * 0)()
+        return _get_ctx(default_ctx), 0, (Ast * 0)(), (ctypes.c_int * 0)(), []
     args = [_reorder_pb_arg(arg) for arg in args]
     args, coeffs = zip(*args)
     if z3_debug():
@@ -9825,6 +10122,10 @@ def PbLe(args, k):
 
     >>> a, b, c = Bools('a b c')
     >>> f = PbLe(((a,1),(b,3),(c,2)), 3)
+    >>> simplify(PbLe([], 0))
+    True
+    >>> simplify(PbLe([], -1))
+    False
     """
     _z3_check_cint_overflow(k, "k")
     ctx, sz, _args, _coeffs, args = _pb_args_coeffs(args)
@@ -9836,6 +10137,10 @@ def PbGe(args, k):
 
     >>> a, b, c = Bools('a b c')
     >>> f = PbGe(((a,1),(b,3),(c,2)), 3)
+    >>> simplify(PbGe([], 0))
+    True
+    >>> simplify(PbGe([], 1))
+    False
     """
     _z3_check_cint_overflow(k, "k")
     ctx, sz, _args, _coeffs, args = _pb_args_coeffs(args)
@@ -9847,6 +10152,10 @@ def PbEq(args, k, ctx=None):
 
     >>> a, b, c = Bools('a b c')
     >>> f = PbEq(((a,1),(b,3),(c,2)), 3)
+    >>> simplify(PbEq([], 0))
+    True
+    >>> simplify(PbEq([], 1))
+    False
     """
     _z3_check_cint_overflow(k, "k")
     ctx, sz, _args, _coeffs, args = _pb_args_coeffs(args)

@@ -26,7 +26,9 @@ tests = [
   ['test-issue180.c'],
   ['test-family-matching.c'],
   ['test-ptrlist.c', {'include_directories': include_directories('../src'), 'dependencies': libintl_dep}],
+  ['test-fcstr.c', {'include_directories': include_directories('../src'), 'dependencies': libintl_dep}],
   ['test-ostest.c'],
+  ['test-charset-merge.c'],
 ]
 tests_build_only = [
   ['test-gen-testcache.c', {'include_directories': include_directories('../src'), 'dependencies': libintl_dep}],
@@ -42,6 +44,7 @@ if host_machine.system() != 'windows'
   tests_not_parallel += [
     # FIXME: this needs NotoSans-hinted.zip font downloaded and unpacked into test build directory! see run-test.sh
     ['test-crbug1004254.c', {'dependencies': dependency('threads')}], # for pthread
+    ['test-pthread.c', {'dependencies': dependency('threads')}], # for pthread
     ['test-mt-fccfg.c', {'include_directories': include_directories('../src'), 'dependencies': dependency('threads')}],
   ]
 
@@ -51,6 +54,13 @@ if host_machine.system() != 'windows'
       ['test-d1f48f11.c'],
     ]
   endif
+endif
+
+# FcFreeTypeQuery is only available with the FreeType backend
+if not get_option('fontations').enabled()
+  tests += [
+    ['test-foundry.c', {'dependencies': freetype_dep, 'c_args': ['-DFONTFILE="@0@"'.format(join_paths(meson.current_source_dir(), 'no_family_name.ttf'))]}],
+  ]
 endif
 
 link_with_libs = [libfontconfig_internal]

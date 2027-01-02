@@ -1,5 +1,102 @@
 # Changelog
 
+## [4.3.1] - 2026-11-18
+
+Encoder (general)
+
+- Faster encoding across use cases, compared with v4.3.0:
+  - ~14-15% less CPU for random access VOD at preset 5
+  - ~8-11% fewer CPU cycles for RTC (presets 7-12) and mobile-build random access (presets 9-11)
+  - ~5-10% fewer CPU cycles for still images (presets 5-9)
+  - Bit-identical output to v4.3.0 for still images and mobile random access preset 9; elsewhere within noise for CRF
+- Speed optimizations in mode decision (light and regular PD1 reuse, class-bucketed MDS0 candidates, cached txb contexts), RDOQ and coefficient rate (precomputed 2D contexts, zero-run skip), TPL (N2/N4-only quantization, fused 16x16 transform), motion estimation, MV and DV cost tables, CDEF, loop filter, padding and entropy coding
+- Random access: full-width ME/TF and TPL segments and a right-sized ME worker pool at low thread counts
+- Align picture buffer rows and plane origins to 64 bytes, and defer reference picture border initialization to first use
+- Pool small allocations on Android, and free the bitstream of output packets never released by the application
+- RTC CBR: faster rate control recovery after key frames (larger qindex drops on the following inter frames, a resolution-scaled initial correction factor, and faster correction updates for 30 frames), and the top 8 qindex steps are kept for buffer overflow
+- VBR: intermediate temporal layers blend their qindex toward a CRF-style cascade anchored on the recent leaf qindex
+- Added `--roi-map-block-size` (`roi_map_block_size`) for 16x16 ROI QP offset maps; ROI maps with more than eight distinct offsets are now grouped into eight segments instead of being rejected
+
+x86
+
+- Added AVX-512 kernels for the 64x64 forward transform, open-loop and full-pel motion search, half-pel search, zone-2 intra prediction, coefficient rate, and VNNI variances
+- Optimized AVX2 variance, and dispatch AVX-512 SAD to AVX2 on odd heights
+
+Arm
+
+- Added Neon int16 64x64 forward DCT, sparse inverse-transform coefficient packing and a DC-only fast path, shared rectangular forward-transform kernels, and a single quantize helper
+- Faster Neon and Neon dot-product full-pel SAD search, CDEF masks and nz-map contexts
+- Fixed the Neon scaled compound first predictor
+
+Bug fixes and build
+
+- Fixed `svt_av1_enc_stream_header()` returning uninitialized fields
+- Public encoder APIs now reject null arguments with `EB_ErrorBadParameter` instead of crashing, and releasing a null output packet is a no-op
+- Fixed an out-of-bounds copy of luma DC quantization data in the transform depth search (no change in output)
+- Fixed cppcheck findings, and the Xcode `-Wshorten-64-to-32` and GCC AArch64 `-Wmaybe-uninitialized` warnings
+- Refreshed the documentation: parameter defaults and ranges, per-use-case preset limits and examples, build options
+- Added ELF function annotations to assembly symbols, and fixed Windows, mingw-w64 and MSVC warnings
+- Added `SVT_AV1_TEST_VECTORS_ONLY` CMake option
+- Moved CI to GitHub Actions (Linux, macOS, Windows, BSD, Android, musl, sanitizers, Valgrind); stylecheck now compares against the GitHub repository
+
+## [4.3.0] - 2026-11-01
+
+VOD / Random Access / Still Image
+
+- Added experimental `--fast-decode 3` (`ENABLE_FAST_DECODE_3` CMake option): a decode-speed level for still images, with decoder-complexity terms in the mode decision RD cost
+- Added timed film grain tables (`--fgs-table`) and per-picture film grain parameters through a new `FILM_GRAIN_EVENT` API
+- Lossless coding fixes and speedups (recode, RDOQ, light PD1)
+- Fixed bitrate inversion at fractional CRF/QP above 63
+
+RTC / Low Delay
+
+- Added low-delay tile parallelism
+- Added opt-in CBR pre-encode frame skipping (`max_allowed_consecutive_frames_skips`, `EB_NoErrorFrameSkipped`)
+- Added screen content tools for RTC: IntraBC on I-frames and palette on intra blocks of inter frames
+- Signal AV1 `frame_id` for application-managed LTR streams, and keep LTR anchors in a dedicated half of the DPB
+- Added `max_hierarchical_levels` to size buffer pools for runtime mini-GOP size changes
+- Allow re-encoding of key frames and on max frame size conditions
+- RTC preset retuning (hierarchical levels 1-2, CDEF strength selection, ME segmentation right-sizing at 540p and below)
+
+Build
+
+- Added `MOBILE_BUILD` CMake option (`build.sh --mobile-build`): one 8-bit library for RTC, VOD and AVIF at a fraction of the default binary size
+- Added `CONFIG_ENABLE_*` switches to compile out unused coding tools, and further binary size reduction for RTC and minimal builds (const-folding, dead-code stripping, PGO build script)
+- Reduced stack usage by hoisting large buffers off the stack
+
+Encoder (general)
+
+- Improved the quality vs. speed tradeoffs across all presets:
+  - ~5-8% improvement in cycle efficiency at similar quality levels
+  - ~10-11% run time reduction in multi-threaded mode
+- Speed optimizations in MD pruning, RDOQ and coefficient cost, MV cost and subpel search, loop filter parameter derivation, and block copies
+- Run anti-aliasing-aware screen content detection only on I-frames in multi-threaded mode
+
+x86
+
+- Added native 8-bit CDEF kernels (AVX2, SSE4.1) and int16 lowbd forward transforms (AVX2, AVX-512)
+- Added an SSE4.1 tier for intra predictors, CfL, SAD, Hadamard, palette, and transform kernels
+- Optimized quantize, memcpy, block copy, full distortion, and sub-pixel variance kernels
+
+Arm
+
+- Added Neon kernels for fwht4x4, highbd variance, k-means, OBMC weighted prediction, down2_symeven, and interpolate_core
+- Added Neon and SVE2 Hadamard SATD and psy distortion kernels
+- Optimized VMAF tune, variance, and sub-pixel variance kernels
+- Only read `MIDR_EL1` where the kernel advertises it
+
+Bug fixes and documentation
+
+- Fixed multi-instance and TSan data races, and nondeterministic output with `--enable-overlays 1` or `--lookahead 0`
+- Fixed a low-delay deadlock, an Apple teardown SIGTRAP, and single-core encoding without `--lp`
+- Fixed out-of-bounds reads, a high bit depth Hadamard overflow, UBSan findings, and NaN/overflow in film grain and temporal filtering noise estimation
+- Fixed hidden-frame T.35 metadata output and recon output changing the deblocking level search
+- Fixed the `--tier` parameter being ignored when writing the sequence header
+- Fixed an encoder/decoder mismatch when quantization matrices were enabled on frames coded losslessly
+- Stricter configuration validation (switch frames with all-intra, forward key frames with CBR, RTC build settings)
+- Fixed Visual Studio 2026 and Windows Server 2016 issues
+- General code cleanup, CI and test improvements, and reformatting with clang-format 22
+
 ## [4.2.0] - 2026-07-14
 
 VOD / Random Access

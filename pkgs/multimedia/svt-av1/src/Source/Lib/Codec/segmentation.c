@@ -90,27 +90,21 @@ static void roi_map_apply_segmentation_based_quantization(PictureControlSet* pcs
     SequenceControlSet*    scs                 = pcs->ppcs->scs;
     const SvtAv1RoiMapEvt* roi_map             = pcs->ppcs->roi_map_evt;
     SegmentationParams*    segmentation_params = &pcs->ppcs->frm_hdr.segmentation_params;
-    const int              stride_b64          = (scs->max_input_luma_width + 63) / 64;
+    const int              map_block_size      = scs->static_config.roi_map_block_size;
+    const int              map_columns         = (scs->max_input_luma_width + map_block_size - 1) / map_block_size;
+    const int              map_rows            = (scs->max_input_luma_height + map_block_size - 1) / map_block_size;
     uint8_t                segment_id          = MAX_SEGMENTS;
-    if (scs->seq_header.sb_size == BLOCK_64X64) {
-        const int column_b64 = sb_ptr->org_x >> 6;
-        const int row_b64    = sb_ptr->org_y >> 6;
-        segment_id           = roi_map->b64_seg_map[row_b64 * stride_b64 + column_b64];
-    } else { // sb128
-        // 4 b64 blocks to check intersection
-        const int b64_seg_columns[4] = {sb_ptr->org_x, sb_ptr->org_x + 64, sb_ptr->org_x, sb_ptr->org_x + 64};
-        const int b64_seg_rows[4]    = {sb_ptr->org_y, sb_ptr->org_y, sb_ptr->org_y + 64, sb_ptr->org_y + 64};
-        const int blk_org_x          = sb_ptr->org_x + org_x;
-        const int blk_org_y          = sb_ptr->org_y + org_y;
-        const int bwidth             = block_size_wide[bsize];
-        const int bheight            = block_size_high[bsize];
-        for (int i = 0; i < 4; ++i) {
-            if (blk_org_x < b64_seg_columns[i] + 64 && blk_org_x + bwidth > b64_seg_columns[i] &&
-                blk_org_y < b64_seg_rows[i] + 64 && blk_org_y + bheight > b64_seg_rows[i]) {
-                const int column_b64 = b64_seg_columns[i] >> 6;
-                const int row_b64    = b64_seg_rows[i] >> 6;
-                segment_id           = MIN(segment_id, roi_map->b64_seg_map[row_b64 * stride_b64 + column_b64]);
-            }
+    const int              blk_org_x           = sb_ptr->org_x + org_x;
+    const int              blk_org_y           = sb_ptr->org_y + org_y;
+    const int              bwidth              = block_size_wide[bsize];
+    const int              bheight             = block_size_high[bsize];
+    const int              first_col           = blk_org_x / map_block_size;
+    const int              first_row           = blk_org_y / map_block_size;
+    const int              last_col            = MIN((blk_org_x + bwidth - 1) / map_block_size, map_columns - 1);
+    const int              last_row            = MIN((blk_org_y + bheight - 1) / map_block_size, map_rows - 1);
+    for (int row = first_row; row <= last_row; ++row) {
+        for (int column = first_col; column <= last_col; ++column) {
+            segment_id = MIN(segment_id, roi_map->b64_seg_map[row * map_columns + column]);
         }
     }
     assert(segment_id != MAX_SEGMENTS);
@@ -166,9 +160,20 @@ static void roi_map_setup_segmentation(PictureControlSet* pcs, SequenceControlSe
     segmentation_params->segmentation_update_map      = true;
     segmentation_params->segmentation_temporal_update = false;
 
+    // A per-segment qindex of 0 is lossless, which SVT-AV1 does not support, and
+    // base_q_idx + delta > 255 overflows the qindex range. Clamp the user's ROI
+    // delta so the resulting segment qindex stays in [1, MAXQ]. This keeps every
+    // block in its intended ROI segment instead of relying on the fallback walk
+    // in roi_map_apply_segmentation_based_quantization(), which would otherwise
+    // silently reassign the block to another segment's QP (or, if no segment
+    // qualifies, fall through leaving segment_id unset once asserts are compiled
+    // out in release builds). Reachable under CBR/VBR where rate control can
+    // drive base_q_idx low. Matches libaom's ROI clamp (aomedia 46eb4e460).
+    const int base_q_idx = pcs->ppcs->frm_hdr.quantization_params.base_q_idx;
     for (int i = 0; i <= roi_map->max_seg_id; i++) {
-        segmentation_params->feature_enabled[i][SEG_LVL_ALT_Q]      = 1;
-        segmentation_params->feature_data[i][SEG_LVL_ALT_Q]         = roi_map->seg_qp[i];
+        segmentation_params->feature_enabled[i][SEG_LVL_ALT_Q] = 1;
+        segmentation_params->feature_data[i][SEG_LVL_ALT_Q]    = CLIP3(
+            1 - base_q_idx, MAXQ - base_q_idx, roi_map->seg_qp[i]);
         segmentation_params->feature_enabled[i][SEG_LVL_ALT_LF_Y_V] = 1;
         segmentation_params->feature_enabled[i][SEG_LVL_ALT_LF_Y_H] = 1;
         segmentation_params->feature_enabled[i][SEG_LVL_ALT_LF_U]   = 1;
@@ -283,8 +288,8 @@ void find_segment_qps(SegmentationParams* segmentation_params,
     uint16_t min_var_log = svt_log2f_safe(min_var);
     uint16_t max_var_log = svt_log2f_safe(max_var);
     uint16_t step_size   = (uint16_t)(max_var_log - min_var_log) <= MAX_SEGMENTS
-          ? 1
-          : ROUND(((max_var_log - min_var_log)) / MAX_SEGMENTS);
+        ? 1
+        : ROUND(((max_var_log - min_var_log)) / MAX_SEGMENTS);
     uint16_t bin_edge    = min_var_log + step_size;
     uint16_t bin_center  = bin_edge >> 1;
 

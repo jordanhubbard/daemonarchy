@@ -1,6 +1,6 @@
 load("//build/rules:pkg.bzl", "upstream_build")
 
-# pygobject 3.58.0 built with meson directly (no meson-python) against the in-tree python312, glib20 (with introspection), pycairo and libffi, installed to /usr/lib/python3.12/site-packages.
+# pygobject 3.58.1 built with meson directly (no meson-python) against the in-tree python312, glib20 (with introspection), pycairo and libffi, installed to /usr/lib/python3.12/site-packages.
 upstream_build(
     name = "py312-pygobject",
     build_system = "meson",
@@ -40,7 +40,7 @@ rm -rf "$TMPDIR"
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     visibility = ["//visibility:public"],
-    version = "3.58.0",
+    version = "3.58.1",
     deps = [
         "//pkgs/devel/glib20:glib20",
         "//pkgs/devel/libffi:libffi",

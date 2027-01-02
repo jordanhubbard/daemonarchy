@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#define LIBRIST_INTERNAL 1
 #include "librist/udpsocket.h"
 #include "log-private.h"
 #include "pthread-shim.h"
@@ -123,6 +124,25 @@ int udpsocket_resolve_host(const char *host, uint16_t port, struct sockaddr *add
  *
  * Best-effort: any platform that does not understand the option keeps the
  * default (fragmenting) behaviour. We log the failure so it is visible. */
+void udpsocket_set_recverr(int sd, uint16_t af)
+{
+#if defined(__linux__)
+	/* Queue socket errors (incl. ICMP too-big with the exact path MTU) so an
+	 * unconnected peer socket can learn its path MTU from the error queue.
+	 * Internal opt-in on librist peer sockets only. */
+	int val = 1;
+	if (af == AF_INET && setsockopt(sd, IPPROTO_IP, IP_RECVERR, &val, sizeof(val)) < 0)
+		rist_log_priv3(RIST_LOG_WARN, "setsockopt(IP_RECVERR) failed: %s\n", strerror(errno));
+#if defined(IPV6_RECVERR)
+	else if (af == AF_INET6 && setsockopt(sd, IPPROTO_IPV6, IPV6_RECVERR, &val, sizeof(val)) < 0)
+		rist_log_priv3(RIST_LOG_WARN, "setsockopt(IPV6_RECVERR) failed: %s\n", strerror(errno));
+#endif
+#else
+	RIST_MARK_UNUSED(sd);
+	RIST_MARK_UNUSED(af);
+#endif
+}
+
 void udpsocket_set_dontfragment(int sd, uint16_t af)
 {
 #if defined(__linux__) && defined(IP_MTU_DISCOVER) && defined(IP_PMTUDISC_DO)
@@ -583,7 +603,17 @@ int udpsocket_open_bind_mcast(const char *host, uint16_t port, const char *mcifa
 		rist_log_priv3(RIST_LOG_ERROR, "Cannot set SO_REUSEADDR: %s\n", strerror(errno));
 #endif
 	}
-	if (bind(sd, (struct sockaddr *)&raw, addrlen) < 0) {
+	struct sockaddr_in6 bind_addr = raw;
+#ifdef _WIN32
+	/* Windows refuses to bind a multicast group address (WSAEADDRNOTAVAIL) */
+	if (is_multicast) {
+		if (raw.sin6_family == AF_INET6)
+			bind_addr.sin6_addr = in6addr_any;
+		else
+			((struct sockaddr_in *)&bind_addr)->sin_addr.s_addr = htonl(INADDR_ANY);
+	}
+#endif
+	if (bind(sd, (struct sockaddr *)&bind_addr, addrlen) < 0) {
 #ifdef _WIN32
 		rist_log_priv3(RIST_LOG_ERROR, "Could not bind to interface: WSAGetLastError=%d\n", WSAGetLastError());
 #else

@@ -1,13 +1,13 @@
 {
  "kind": "tarball",
- "url": "https://github.com/lz4/lz4/releases/download/v1.11.1/lz4-1.11.1.tar.gz",
- "sha256": "683fed08a844ad012196381e40badf80c0bbe4962959761416d41c9e67d77ec7",
- "strip_prefix": "lz4-1.11.1",
- "version": "1.11.1",
+ "url": "https://github.com/lz4/lz4/releases/download/v1.12.0/lz4-1.12.0.tar.gz",
+ "sha256": "90da509d3f0e5d4c6457ab1046a32c986a8e0785ab899086df1cffbcc2220954",
+ "strip_prefix": "lz4-1.12.0",
+ "version": "1.12.0",
  "license": "BSD-2-Clause",
  "origin": "archivers/liblz4",
  "vendored": "src",
  "patch_strip": 0,
  "patches": [],
- "result_digest": "693fb2e01868852e84898f69c23914e5b76db8cfa9dbdd673b73eb4f9fa77d44"
+ "result_digest": "8fcefd1c44fbd3855788fed5f780f80d47967ae1ce9d252388aa89e5948c1f04"
 }

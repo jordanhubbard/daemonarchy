@@ -1,13 +1,13 @@
 {
-  "kind": "tarball",
-  "url": "http://distcache.freebsd.org/ports-distfiles/lsblk/lsblk-4.1.tar.gz",
-  "sha256": "c79bb88dde8bfa9a3b2ac5f933d686de18531f7f4daac1403e256a0cb5aad5be",
-  "strip_prefix": "lsblk-4.1",
-  "version": "4.1",
-  "license": "BSD-2-Clause",
-  "origin": "sysutils/lsblk",
-  "patch_strip": 0,
-  "patches": [],
-  "result_digest": "9d2b127ba5597969ca8cc9f9029d1afc476c750f26a6d3f6edf637540215f15e",
-  "bazel_archive": true
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/lsblk/lsblk-4.2.tar.gz",
+ "sha256": "fae200daf9d4a97223a07e857a8405383c425f23759027e82aa7cc1ae131222f",
+ "strip_prefix": "lsblk-4.2",
+ "version": "4.2",
+ "license": "BSD-2-Clause",
+ "origin": "sysutils/lsblk",
+ "patch_strip": 0,
+ "patches": [],
+ "result_digest": "2a91f061b2baf9192c38b4417b02030c0ab18270a060b992501709fbde32aec3",
+ "bazel_archive": true
 }

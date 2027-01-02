@@ -1,4 +1,4 @@
-# xorgproto 2026.1 (autotools, x.org release tarball). Replaces the port x11/xorgproto. Docs and specs off. Build-time Python only where upstream needs it; none installed.
+# xorgproto 2026.2 (autotools, x.org release tarball). Replaces the port x11/xorgproto. Docs and specs off. Build-time Python only where upstream needs it; none installed.
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -26,5 +26,5 @@ rm -rf "$TMPDIR"
     pname = "xorgproto",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
-    version = "2026.1",
+    version = "2026.2",
 )

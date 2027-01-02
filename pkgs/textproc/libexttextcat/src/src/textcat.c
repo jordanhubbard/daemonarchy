@@ -134,6 +134,48 @@ extern int textcat_SetProperty(void *handle, textcat_Property property,
     return -1;
 }
 
+extern uint4 textcat_GetLanguageCount(void *handle)
+{
+    textcat_t *h = (textcat_t *) handle;
+    return h->size;
+}
+
+extern const char *textcat_GetLanguageName(void *handle, uint4 index)
+{
+    textcat_t *h = (textcat_t *) handle;
+    if (index >= h->size)
+    {
+        return NULL;
+    }
+    return fp_Name(h->fprint[index]);
+}
+
+extern int textcat_IsLanguageEnabled(void *handle, uint4 index)
+{
+    textcat_t *h = (textcat_t *) handle;
+    if (index >= h->size)
+    {
+        return TC_FALSE;
+    }
+    return (h->fprint_disable[index] & 0x0F) ? TC_FALSE : TC_TRUE;
+}
+
+extern int textcat_SetLanguageEnabled(void *handle, uint4 index,
+                                      int enabled)
+{
+    textcat_t *h = (textcat_t *) handle;
+    if (index >= h->size)
+    {
+        return -1;
+    }
+    if ((enabled != TC_TRUE) && (enabled != TC_FALSE))
+    {
+        return -2;
+    }
+    h->fprint_disable[index] = enabled == TC_TRUE ? 0xF0 : 0x0F;
+    return 0;
+}
+
 /** Replaces older function */
 extern void *textcat_Init(const char *conffile)
 {
@@ -163,6 +205,11 @@ extern void *special_textcat_Init(const char *conffile, const char *prefix)
     }
 
     h = (textcat_t *) malloc(sizeof(textcat_t));
+    if (!h)
+    {
+        fclose(fp);
+        return NULL;
+    }
     h->size = 0;
     h->maxsize = 16;
     h->mindocsize = MINDOCSIZE;
@@ -177,6 +224,10 @@ extern void *special_textcat_Init(const char *conffile, const char *prefix)
     finger_print_file_name_size = prefix_size + 1;
     finger_print_file_name =
         (char *)malloc(sizeof(char) * (finger_print_file_name_size + 1024));
+    if (!h->fprint || !h->fprint_disable || !finger_print_file_name)
+    {
+        goto BAILOUT;
+    }
     finger_print_file_name[0] = '\0';
     strcat(finger_print_file_name, prefix);
 
@@ -184,6 +235,7 @@ extern void *special_textcat_Init(const char *conffile, const char *prefix)
     {
         char *p;
         char *segment[4];
+        void *fprint;
 
         /*** Skip comments ***/
         if ((p = strchr(line, '#')))
@@ -199,19 +251,37 @@ extern void *special_textcat_Init(const char *conffile, const char *prefix)
         /*** Ensure enough space ***/
         if (h->size == h->maxsize)
         {
-            h->maxsize *= 2;
-            h->fprint =
-                (void **)realloc(h->fprint, sizeof(void *) * h->maxsize);
-            h->fprint_disable =
+            void **newfprint;
+            unsigned char *newfprint_disable;
+
+            newfprint =
+                (void **)realloc(h->fprint, sizeof(void *) * h->maxsize * 2);
+            if (!newfprint)
+            {
+                goto BAILOUT;
+            }
+            h->fprint = newfprint;
+            newfprint_disable =
                 (unsigned char *)realloc(h->fprint_disable,
-                                         sizeof(unsigned char) * h->maxsize);
+                                         sizeof(unsigned char) * h->maxsize * 2);
+            if (!newfprint_disable)
+            {
+                goto BAILOUT;
+            }
+            h->fprint_disable = newfprint_disable;
+            h->maxsize *= 2;
         }
 
         /*** Load data ***/
-        if ((h->fprint[h->size] = fp_Init(segment[1])) == NULL)
+        if ((fprint = fp_Init(segment[1])) == NULL)
         {
             goto BAILOUT;
         }
+        h->fprint[h->size] = fprint;
+        h->fprint_disable[h->size] = 0xF0;  /* 0xF0 is the code for enabled
+                                               languages, 0x0F is for disabled
+                                             */
+        h->size++;
 
         while (prefix_size + strlen(segment[0]) > finger_print_file_name_size)
         {
@@ -222,7 +292,6 @@ extern void *special_textcat_Init(const char *conffile, const char *prefix)
                                 sizeof(char) * (tmp_size + 1));
             if (tmp == NULL)
             {
-                fp_Done(h->fprint[h->size]);
                 goto BAILOUT;
             }
             else
@@ -234,15 +303,10 @@ extern void *special_textcat_Init(const char *conffile, const char *prefix)
         finger_print_file_name[prefix_size] = '\0';
         strcat(finger_print_file_name, segment[0]);
 
-        if (fp_Read(h->fprint[h->size], finger_print_file_name, 400) == 0)
+        if (fp_Read(fprint, finger_print_file_name, 400) == 0)
         {
-            fp_Done(h->fprint[h->size]);
             goto BAILOUT;
         }
-        h->fprint_disable[h->size] = 0xF0;  /* 0xF0 is the code for enabled
-                                               languages, 0x0F is for disabled 
-                                             */
-        h->size++;
     }
 
     free(finger_print_file_name);
@@ -281,6 +345,10 @@ extern char *textcat_Classify(void *handle, const char *buffer, size_t size)
     if (h->tmp_candidates == NULL)
     {
         h->tmp_candidates = textcat_GetClassifyFullOutput(h);
+        if (h->tmp_candidates == NULL)
+        {
+            return TEXTCAT_RESULT_UNKNOWN_STR;
+        }
     }
 
     cnt = textcat_ClassifyFull(h, buffer, size, h->tmp_candidates);
@@ -323,6 +391,10 @@ extern int textcat_ClassifyFull(void *handle, const char *buffer, size_t size,
     void *unknown;
 
     unknown = fp_Init(NULL);
+    if (unknown == NULL)
+    {
+        return TEXTCAT_RESULT_UNKNOWN;
+    }
     fp_SetProperty(unknown, TCPROP_UTF8AWARE, h->utfaware);
     fp_SetProperty(unknown, TCPROP_MINIMUM_DOCUMENT_SIZE, h->mindocsize);
     if (fp_Create(unknown, buffer, size, MAXNGRAMS) == 0)

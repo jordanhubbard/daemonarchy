@@ -6,6 +6,122 @@ Recommendations TR-06-1 (Simple Profile), TR-06-2 (Main Profile),
 and TR-06-3 (Advanced Profile).
 
 
+Changes for 0.2.21:
+---------------------------------
+
+ABI/API:
+  - ABI version 17:0:13 (soversion 4, binary-compatible with 0.2.15
+    through 0.2.20)
+  - API version 4.14.0 (was 4.13.0)
+  - RIST_PEER_CONFIG_VERSION bumped from 6 to 7 (one new field:
+    eap_allow_v3).
+
+Features:
+  - The TUN API (rist_tun_*) now works on FreeBSD, DragonFly, NetBSD and
+    OpenBSD.
+  - Per-peer path-MTU discovery learns the usable ceiling from local send
+    errors and acknowledged control-message probes. The new
+    rist_peer_get_path_mtu() and rist_ctx_set_pmtu_callback() APIs and
+    per-peer statistics expose the learned path state.
+  - Advanced-profile datagrams use native equal-size fragmentation when the
+    learned path ceiling requires it. Main and Simple profile MPEG-TS uses
+    reactive pair splitting instead of relying on IP fragmentation.
+  - risttunnel adjusts its TUN MTU and MSS clamp rules to the learned path
+    ceiling, shrinking immediately and restoring capacity after sustained
+    headroom.
+  - TR-06-4 Part 6 program selection lets a receiver request programs or PIDs
+    through rist_receiver_set_content_selection(). Selection requests travel
+    in Main or Advanced profile keepalives; the sender replaces unselected
+    packets with NULLs for standard NULL Packet Deletion.
+  - TR-06-4 Part 4 capture-timestamp APIs associate NTP capture time with RTP
+    time in Main-profile Sender Reports and expose receiver SR tracking and
+    synchronization status. Applications remain responsible for timed playout.
+  - risttunnel supports WinTUN on Windows when configured with
+    -Dwintun_include=<directory>.
+  - Sender peer statistics remain available for idle peers, and the
+    Prometheus exporter includes per-peer PMTU and fragmentation metrics.
+
+Security:
+  - EAP-SRP follows VSF TR-06-2:2026 Annex D. A peer configured with a
+    stream passphrase now accepts only EAP Version 4 and ignores Version 3
+    packets, so the exchange can no longer be downgraded. librist 0.2.19
+    and 0.2.20 interoperate unchanged; 0.2.18 and older have no Version 4
+    and need ?eap-allow-v3=1 on the newer side. A peer without a
+    passphrase is unchanged (Version 3, keyed from the session).
+  - New build option -Deap_v3=false removes Version 3 entirely; SRP
+    authentication then requires a stream passphrase.
+  - SRP public values outside 0 < A,B < N are rejected, an unknown user
+    name gets the same challenge and failure as a wrong password, replayed
+    Version 4 passphrase messages are refused, and unsupported EAP requests
+    are answered with a Nak.
+  - A listening sender with no passphrase and no SRP sent its stream to
+    any source address that sent it one RTCP packet, so a forged source
+    address could direct the stream at a third party. The stream now
+    starts only after the source returns an echo response or a receiver
+    report matching what the sender sent it. A receiver that returns
+    neither gets no stream from such a sender.
+  - An RTCP packet ending in a truncated NACK record aborted a sender or
+    receiver that has neither a passphrase nor SRP configured. It is now
+    ignored.
+  - A listener keeps at most 256 peers that have not completed the
+    handshake and drops new sources beyond that, so a flood of forged
+    source addresses no longer grows memory and CPU without limit.
+  - Until a peer completes the handshake, a listener sends it at most one
+    datagram for each datagram received. One forged keepalive previously
+    drew about 200 times its size in replies.
+
+Bug Fixes:
+  - Windows: a context created without logging settings crashed in builds
+    without mingw pthreads.
+  - Windows: multicast listeners failed to bind (WSAEADDRNOTAVAIL).
+  - Windows: random generation failed in builds without Mbed TLS.
+  - Windows: librist builds with Visual Studio 2026, and the sync_api unit
+    test builds with Visual Studio 2022.
+  - The SRP file parser leaked two buffers on an overlong verifier or salt
+    field.
+  - librist builds again with the nettle backend (use_gnutls).
+  - The SRP file parser rejected every line in builds using nettle 4.0.
+  - A build configured with -Duse_gnutls=true failed to compile; only the
+    deprecated -Duse_nettle=true spelling worked.
+  - The nettle backend no longer requires gnutls on Windows, where it is
+    not used.
+  - A plaintext or PSK sender calling a receiver that went silent now
+    rebinds and reconnects on its own instead of staying dead until it is
+    restarted.
+  - librist builds on FreeBSD and OpenBSD with default options: C11 is used
+    when the system stdatomic.h needs it, and tun_cidr.c includes the socket
+    headers it uses.
+  - The Prometheus exporter builds when the microhttpd or cJSON headers are
+    outside the default include path.
+  - The Prometheus exporter publishes sender packet totals as counters.
+  - The Prometheus exporter output parses as OpenMetrics: on/off gauges
+    carry no unit, and with several data points per scrape the _created
+    samples carry the sample timestamp. Three sender peer metrics added in
+    this release are renamed to match their units:
+    rist_sender_peer_pmtu_probe_state_info, rist_sender_peer_fragments and
+    rist_sender_peer_pmtu_dropped_packets.
+  - The Prometheus exporter released the wrong JSON node after parsing
+    receiver statistics.
+  - ristsender: two instances reading different multicast groups on the
+    same port no longer receive each other's input. The input socket binds
+    to the group address, except on Windows.
+  - macOS utun overlay routes and IPv6 address configuration are installed and
+    removed consistently, including point-to-point destinations.
+  - The fixed mtu<1400 automatic pair-split rule is removed from risttunnel;
+    path-MTU discovery now controls fragmentation and splitting.
+  - Linux error-queue processing matches the peer that received an ICMP error
+    so an unrelated error cannot disconnect a healthy sender.
+  - Path-MTU upward re-probes run every 10 minutes instead of every 5 seconds,
+    fall back to the confirmed ceiling after local refusal, and log refused
+    probes at debug level. TUN MTU adjustments log at warning level.
+  - The portable PMTU callback path builds on non-Linux platforms.
+
+CI / Test Coverage:
+  - The test suite runs on the BSDs: the netns scripts find bash through
+    env, and test_send_receive no longer times out on OpenBSD.
+  - test_send_receive no longer times out on native Windows.
+
+
 Changes for 0.2.20:
 ---------------------------------
 

@@ -802,7 +802,7 @@ int aspell_reset_cache(const char * which);
     aspell_document_checker_process_wide(ths, str, str_size, -1)
 #endif
 
-/******************* private implemantion details *********************/
+/******************* private implementation details ********************/
 
 #ifdef __cplusplus
 #  define aspell_cast_(type, expr) (static_cast<type>(expr))

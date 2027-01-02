@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: BSD-2-Clause
 
 project('libRIST', 'c',
-	version: '0.2.20',
+	version: '0.2.21',
 	default_options: ['c_std=c11', 'warning_level=3', 'libdir=lib'],
         meson_version: '>= 0.51.0')
 
@@ -17,9 +17,9 @@ cdata = configuration_data()
 #If any interfaces have been added, removed, or changed since the last update, increment current, and set revision to 0.
 #If any interfaces have been added since the last public release, then increment age.
 #If any interfaces have been removed or changed since the last public release, then set age to 0.
-librist_abi_current = 16
-librist_abi_revision = 1
-librist_abi_age = 12
+librist_abi_current = 17
+librist_abi_revision = 0
+librist_abi_age = 13
 librist_soversion = librist_abi_current - librist_abi_age
 librist_version = '@0@.@1@.@2@'.format(librist_abi_current - librist_abi_age, librist_abi_age, librist_abi_revision)
 
@@ -30,7 +30,7 @@ librist_version = '@0@.@1@.@2@'.format(librist_abi_current - librist_abi_age, li
 #PATCH not used (doesn't make sense for API version, remains here for backwards compat)
 
 librist_api_version_major = 4
-librist_api_version_minor = 13
+librist_api_version_minor = 14
 librist_api_version_patch = 0
 
 librist_src_root = meson.current_source_dir()
@@ -64,6 +64,7 @@ if not use_gnutls
 endif
 
 cdata.set10('ALLOW_INSECURE_IV_FALLBACK', get_option('allow_insecure_iv_fallback'))
+cdata.set10('HAVE_EAP_V3', get_option('eap_v3'))
 
 required_library = false
 if not get_option('fallback_builtin')
@@ -82,6 +83,17 @@ threads = []
 test_args = []
 if host_machine.system() == 'windows'
 	platform_files += 'src/tun_win.c'
+	# wintun.h is not vendored; without it tun_win.c builds as a stub.
+	wintun_inc = []
+	if get_option('wintun_include') != ''
+		wintun_inc = include_directories(get_option('wintun_include'), is_system: true)
+		inc += wintun_inc
+	endif
+	have_wintun = cc.has_header('wintun.h', include_directories: wintun_inc)
+	cdata.set10('HAVE_WINTUN', have_wintun)
+	if not have_wintun
+		message('wintun.h not found (-Dwintun_include): Windows TUN is a stub')
+	endif
 	deps += [
 		cc.find_library('ws2_32'),
 		cc.find_library('iphlpapi'),
@@ -158,8 +170,12 @@ void test(void) {
 		platform_files += 'src/tun_darwin.c'
 		test_args += '-D_DARWIN_C_SOURCE'
 		add_project_arguments('-D_DARWIN_C_SOURCE', language: 'c')
-	elif host_machine.system() == 'freebsd'
+	elif host_machine.system() == 'freebsd' or host_machine.system() == 'dragonfly'
 		platform_files += 'src/tun_freebsd.c'
+	elif host_machine.system() == 'netbsd'
+		platform_files += 'src/tun_netbsd.c'
+	elif host_machine.system() == 'openbsd'
+		platform_files += 'src/tun_openbsd.c'
 	elif host_machine.system() == 'gnu'
 		test_args += '-D_GNU_SOURCE'
 		add_project_arguments('-D_GNU_SOURCE', language: 'c')
@@ -182,6 +198,17 @@ void test(void) {
 		endif
 	endif
 	add_project_arguments(['-Wshadow', '-pedantic-errors'], language: 'c')
+	# In C99 mode -pedantic-errors hides clang's C11 atomics, and FreeBSD's
+	# <stdatomic.h> then falls back to code that does not compile.
+	stdatomic_test = '''#include <stdatomic.h>
+atomic_flag f = ATOMIC_FLAG_INIT;
+int main(void) { return atomic_flag_test_and_set(&f); }
+'''
+	if not cc.compiles(stdatomic_test, args: ['-pedantic-errors'], name: 'stdatomic.h under -pedantic-errors')
+		if cc.has_argument('-std=c11')
+			add_project_arguments(['-std=c11'], language: 'c')
+		endif
+	endif
 	add_project_arguments(cc.get_supported_arguments([
 		'-Wundef',
 		'-Werror=vla',
@@ -303,9 +330,13 @@ elif use_gnutls
 	if not cc.compiles(test_mini_gmp, name: 'Nettle with mini-gmp?', dependencies: crypto_deps)
 		crypto_deps += dependency('gmp')
 	endif
-	crypto_deps += dependency('gnutls')#Just for random numbers at the moment :/
+	if host_machine.system() != 'windows'
+		crypto_deps += dependency('gnutls')#Just for random numbers at the moment :/
+	endif
 endif
 deps += crypto_deps
+
+have_srp = mbedcrypto_lib_found or use_gnutls
 
 subdir('include')
 
@@ -333,8 +364,6 @@ if not mbedcrypto_lib_found and not use_gnutls
 	]
 endif
 
-have_srp = mbedcrypto_lib_found or use_gnutls
-
 platform_files += 'src/crypto/random.c'
 
 if have_srp
@@ -359,13 +388,16 @@ librist = library('librist',
 	'src/rist_pacer.c',
 	'src/logging.c',
 	'src/network.c',
+	'src/pmtu.c',
 	'src/adv.c',
 	'src/adv_ctrl.c',
 	'src/rist.c',
 	'src/rist-common.c',
 	'src/rist_ref.c',
+	'src/sync.c',
 	'src/rist-thread.c',
 	'src/mpegts.c',
+	'src/program-selection.c',
 	'src/peer.c',
 	'src/udp.c',
 	'src/transport.c',

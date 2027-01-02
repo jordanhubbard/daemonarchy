@@ -132,6 +132,11 @@ struct rist_prometheus_sender_peer_stats {
 		double rist_sender_peer_quality_ratio;
 		double rist_sender_peer_rtt_muted;
 		double rist_sender_peer_rtt_mute_events;
+		double rist_sender_peer_pmtu_bytes;
+		double rist_sender_peer_pmtu_dropped_packets;
+		double rist_sender_peer_frag_active;
+		double rist_sender_peer_fragments;
+		double rist_sender_peer_split_reactive;
 	} container[16];
 	int container_count;
 	int container_offset;
@@ -140,6 +145,9 @@ struct rist_prometheus_sender_peer_stats {
 	 * currently active toward this peer, for the rist_sender_peer_info series. */
 	uint8_t profile;
 	uint8_t advanced_active;
+	/* PMTU probe state string ("idle", "stepping-down", "probing-up",
+	 * "confirmed"), emitted as a state label on rist_sender_peer_pmtu_probe_state_info. */
+	char pmtu_probe_state[32];
 
 	char cname[RIST_MAX_STRING_SHORT];
 	char *url;
@@ -217,10 +225,11 @@ static const char *prom_profile_name(uint8_t profile) {
 }
 
 #define str(s) #s
+// These translate to snprintf style format + arguments, the UNIT line is ommitted when unit is ""
 #define PROMETHEUS_METRIC(name, help, unit, type) \
 "# HELP "str(name)" "help"\n" \
 "# TYPE "str(name)" "type"\n" \
-"# UNIT "str(name)" "unit"\n"
+"%s", (sizeof(unit) > 1 ? "# UNIT " str(name) " " unit"\n" : "")
 
 #define PROMETHEUS_GAUGE(name, help, unit) \
 PROMETHEUS_METRIC(name, help, unit, "gauge")
@@ -228,15 +237,18 @@ PROMETHEUS_METRIC(name, help, unit, "gauge")
 #define PROMETHEUS_COUNTER(name, help, unit) \
 PROMETHEUS_METRIC(name, help, unit, "counter")
 
+#define PROMETHEUS_HEADER_PRINT(header) \
+offset += snprintf(out + offset * (out != NULL), remaining, header); \
+remaining = MAX((out_size - offset), 0);
+
 //These translate to snprintf style format + arguments
 #define PROMETHEUS_GAUGE_PRINT(name) str(name)"%s %.22lg", s->tags, s->container[i].name
 #define PROMETHEUS_COUNTER_PRINT_TOTAL(name) str(name)"_total%s %.22lg", s->tags, s->container[i].name
-#define PROMETHEUS_COUNTER_PRINT_CREATED(name) str(name)"_created%s %"PRIu64"\n", s->tags, s->created
+#define PROMETHEUS_COUNTER_PRINT_CREATED(name, ts_fmt) str(name) "_created%s %" PRIu64 ts_fmt "\n", s->tags, s->created
 
 #define MAX(a,b) (((a)>(b))?(a):(b))
 #define PROMETHEUS_GAUGE_PRINT_R(name, help, unit, type, objs, cnt) \
-offset += snprintf(out + offset * (out != NULL), remaining, PROMETHEUS_GAUGE(name, help, unit)); \
-remaining = MAX((out_size - offset), 0); \
+PROMETHEUS_HEADER_PRINT(PROMETHEUS_GAUGE(name, help, unit)) \
 for (size_t c=0; c < ctx->cnt; c++) { \
 	struct type *s = ctx->objs[c]; \
 	if (s->container_count == 0) continue; \
@@ -254,8 +266,7 @@ for (size_t c=0; c < ctx->cnt; c++) { \
 
 
 #define PROMETHEUS_COUNTER_PRINT_R(name, help, unit, type, objs, cnt) \
-offset += snprintf(out + offset * (out != NULL), remaining, PROMETHEUS_COUNTER(name, help, unit)); \
-remaining = MAX((out_size - offset), 0); \
+PROMETHEUS_HEADER_PRINT(PROMETHEUS_COUNTER(name, help, unit)) \
 for (size_t c=0; c < ctx->cnt; c++) { \
 	struct type *s = ctx->objs[c]; \
 	if (s->container_count == 0) continue; \
@@ -265,12 +276,17 @@ for (size_t c=0; c < ctx->cnt; c++) { \
 		if (ctx->single_stat_point) { \
 			offset += snprintf(out + offset * (out != NULL), remaining, "\n"); \
 		} else { \
-			offset += snprintf(out + offset * (out != NULL), remaining, " %"PRIu64"\n", s->container[i].updated); \
+			offset += snprintf(out + offset * (out != NULL), remaining, " %" PRIu64 "\n", s->container[i].updated); \
+			remaining = MAX((out_size - offset), 0); \
+			/* OpenMetrics: timestamps must be present on all or none of the point's samples */ \
+			if (!ctx->no_created) { \
+				offset += snprintf(out + offset * (out != NULL), remaining, PROMETHEUS_COUNTER_PRINT_CREATED(name, " %" PRIu64), s->container[i].updated); \
+			} \
 		} \
 		remaining = MAX((out_size - offset), 0); \
 	} \
-	if (ctx->no_created) { continue;} \
-	offset += snprintf(out + offset * (out != NULL), remaining, PROMETHEUS_COUNTER_PRINT_CREATED(name)); \
+	if (ctx->no_created || !ctx->single_stat_point) { continue;} \
+	offset += snprintf(out + offset * (out != NULL), remaining, PROMETHEUS_COUNTER_PRINT_CREATED(name, "")); \
 	remaining = MAX((out_size - offset), 0); \
 }
 
@@ -326,14 +342,37 @@ static int rist_prometheus_format_sender_peer_stats(struct rist_prometheus_stats
 	int remaining =out_size;
 	PROMETHEUS_GAUGE_PRINT_SENDER_PEER(rist_sender_peer_bandwidth_bps, "The current bandwidth transmitted to the peer", "bps")
 	PROMETHEUS_GAUGE_PRINT_SENDER_PEER(rist_sender_peer_retry_bandwidth_bps, "The current retry bandwidth transmitted to the peer", "bps")
-	PROMETHEUS_GAUGE_PRINT_SENDER_PEER(rist_sender_peer_sent_packets, "Total number of packets sent", "packets")
-	PROMETHEUS_GAUGE_PRINT_SENDER_PEER(rist_sender_peer_ts_null_packets, "Total number of packets with ts nulls removed", "packets")
-	PROMETHEUS_GAUGE_PRINT_SENDER_PEER(rist_sender_peer_retransmitted_packets, "Total number of packets retransmitted", "packets")
-	PROMETHEUS_GAUGE_PRINT_SENDER_PEER(rist_sender_peer_received_packets, "Total number of packets received (rtcp)", "packets")
+	PROMETHEUS_COUNTER_PRINT_SENDER_PEER(rist_sender_peer_sent_packets, "Total number of packets sent", "packets")
+	PROMETHEUS_COUNTER_PRINT_SENDER_PEER(rist_sender_peer_ts_null_packets, "Total number of packets with ts nulls removed", "packets")
+	PROMETHEUS_COUNTER_PRINT_SENDER_PEER(rist_sender_peer_retransmitted_packets, "Total number of packets retransmitted", "packets")
+	PROMETHEUS_COUNTER_PRINT_SENDER_PEER(rist_sender_peer_received_packets, "Total number of packets received (rtcp)", "packets")
 	PROMETHEUS_GAUGE_PRINT_SENDER_PEER(rist_sender_peer_rtt_seconds, "Current RTT in seconds", "seconds");
 	PROMETHEUS_GAUGE_PRINT_SENDER_PEER(rist_sender_peer_quality_ratio, "Current connection quality ratio", "ratio");
-	PROMETHEUS_GAUGE_PRINT_SENDER_PEER(rist_sender_peer_rtt_muted, "Whether this bonded leg is currently muted by RTT auto-mute (1) or active (0)", "bool");
-	PROMETHEUS_GAUGE_PRINT_SENDER_PEER(rist_sender_peer_rtt_mute_events, "Cumulative number of RTT-triggered mute events on this leg", "events");
+	PROMETHEUS_GAUGE_PRINT_SENDER_PEER(rist_sender_peer_rtt_muted, "Whether this bonded leg is currently muted by RTT auto-mute (1) or active (0)", "")
+	PROMETHEUS_GAUGE_PRINT_SENDER_PEER(rist_sender_peer_rtt_mute_events, "Cumulative number of RTT-triggered mute events on this leg", "events")
+	PROMETHEUS_GAUGE_PRINT_SENDER_PEER(rist_sender_peer_pmtu_bytes, "Learned path-MTU ceiling toward this peer in wire bytes (0 = unknown)", "bytes")
+	PROMETHEUS_GAUGE_PRINT_SENDER_PEER(rist_sender_peer_pmtu_dropped_packets, "Packets dropped for exceeding the learned path-MTU ceiling", "packets")
+	PROMETHEUS_GAUGE_PRINT_SENDER_PEER(rist_sender_peer_frag_active, "Whether path-MTU fragmentation is engaged on the sender context (1) or not (0)", "")
+	PROMETHEUS_GAUGE_PRINT_SENDER_PEER(rist_sender_peer_fragments, "Fragments per packet on the last datagram (1 = fragmentation off)", "fragments")
+	PROMETHEUS_GAUGE_PRINT_SENDER_PEER(rist_sender_peer_split_reactive, "Whether reactive pair split is engaged on the sender context (1) or not (0) (Main/Simple profile)", "")
+
+	/* Probe state as a labeled gauge: one series per state, 1 on the
+	 * current one (same shape as the *_info series). */
+	PROMETHEUS_HEADER_PRINT(PROMETHEUS_GAUGE(rist_sender_peer_pmtu_probe_state_info, "PMTU probe state; the series with value 1 is the current state", "info"))
+	static const char *const probe_states[] = { "idle", "stepping-down", "probing-up", "confirmed" };
+	for (size_t c = 0; c < ctx->sender_peer_cnt; c++) {
+		struct rist_prometheus_sender_peer_stats *s = ctx->sender_peers[c];
+		if (s->container_count == 0 || s->tags == NULL)
+			continue;
+		size_t tlen = strlen(s->tags);
+		for (size_t st = 0; st < sizeof(probe_states) / sizeof(probe_states[0]); st++) {
+			offset += snprintf(out + offset * (out != NULL), remaining,
+				"rist_sender_peer_pmtu_probe_state_info%.*s,state=\"%s\"} %d\n",
+				(int)(tlen > 0 ? tlen - 1 : 0), s->tags, probe_states[st],
+				strcmp(s->pmtu_probe_state, probe_states[st]) == 0 ? 1 : 0);
+			remaining = MAX((out_size - offset), 0);
+		}
+	}
 	return offset;
 }
 
@@ -362,9 +401,7 @@ static int rist_prometheus_format_client_flow_info(struct rist_prometheus_stats 
 		return 0;
 	int offset = 0;
 	int remaining = out_size;
-	offset += snprintf(out + offset * (out != NULL), remaining,
-		PROMETHEUS_GAUGE(rist_client_flow_info, "Flow metadata; value is always 1, see profile, seq_bits and advanced_active labels", "info"));
-	remaining = MAX((out_size - offset), 0);
+	PROMETHEUS_HEADER_PRINT(PROMETHEUS_GAUGE(rist_client_flow_info, "Flow metadata; value is always 1, see profile, seq_bits and advanced_active labels", "info"))
 	for (size_t c = 0; c < ctx->client_cnt; c++) {
 		struct rist_prometheus_client_flow_stats *s = ctx->clients[c];
 		if (s->container_count == 0)
@@ -385,9 +422,7 @@ static int rist_prometheus_format_sender_peer_info(struct rist_prometheus_stats 
 		return 0;
 	int offset = 0;
 	int remaining = out_size;
-	offset += snprintf(out + offset * (out != NULL), remaining,
-		PROMETHEUS_GAUGE(rist_sender_peer_info, "Sender peer metadata; value is always 1, see profile and advanced_active labels", "info"));
-	remaining = MAX((out_size - offset), 0);
+	PROMETHEUS_HEADER_PRINT(PROMETHEUS_GAUGE(rist_sender_peer_info, "Sender peer metadata; value is always 1, see profile and advanced_active labels", "info"))
 	for (size_t c = 0; c < ctx->sender_peer_cnt; c++) {
 		struct rist_prometheus_sender_peer_stats *s = ctx->sender_peers[c];
 		if (s->container_count == 0 || s->tags == NULL)
@@ -474,7 +509,7 @@ void rist_prometheus_handle_client_stats(struct rist_prometheus_stats *ctx, cons
 		recovered_four = rist_json_num(flowstats, "recovered_four_nacks");
 		recovered_more = rist_json_num(flowstats, "recovered_more_nacks");
 	}
-	cJSON_Delete(receiverstats);
+	cJSON_Delete(root);
 
 	s->profile = stats->profile;
 	s->seq_bits = stats->seq_bits;
@@ -673,6 +708,11 @@ void rist_prometheus_handle_sender_peer_stats(struct rist_prometheus_stats *ctx,
 	cJSON *root = cJSON_Parse(stats_container->stats_json);
 	double ts_null = 0;
 	double ts_nulls_bandwidth = 0;
+	double pmtu_bytes = 0;
+	double pmtu_drops = 0;
+	double frag_active = 0;
+	double frag_count = 0;
+	double split_reactive = 0;
 	if (root != NULL) {
 		cJSON *senderstats = cJSON_GetObjectItem(root, "sender-stats");
 		cJSON *peers = senderstats ? cJSON_GetObjectItem(senderstats, "peers") : NULL;
@@ -693,6 +733,18 @@ void rist_prometheus_handle_sender_peer_stats(struct rist_prometheus_stats *ctx,
 					if (cJSON_IsNumber(ts_nulls_bandwidth_item)) {
 						ts_nulls_bandwidth = ts_nulls_bandwidth_item->valuedouble;
 					}
+				}
+				if (cJSON_IsObject(peerstats)) {
+					/* Phase 1/2 pmtu/frag fields; absent in older schemas,
+					 * rist_json_num maps that to 0. */
+					pmtu_bytes = rist_json_num(peerstats, "pmtu_bytes");
+					pmtu_drops = rist_json_num(peerstats, "pmtu_drops");
+					frag_count = rist_json_num(peerstats, "frag_count");
+					frag_active = cJSON_IsTrue(cJSON_GetObjectItem(peerstats, "frag_active")) ? 1 : 0;
+					split_reactive = cJSON_IsTrue(cJSON_GetObjectItem(peerstats, "split_reactive")) ? 1 : 0;
+					cJSON *probe_item = cJSON_GetObjectItem(peerstats, "pmtu_probe_state");
+					if (cJSON_IsString(probe_item) && probe_item->valuestring)
+						snprintf(s->pmtu_probe_state, sizeof(s->pmtu_probe_state), "%s", probe_item->valuestring);
 				}
 				cJSON *profile_item = cJSON_GetObjectItem(peer, "profile");
 				if (cJSON_IsNumber(profile_item))
@@ -717,6 +769,11 @@ void rist_prometheus_handle_sender_peer_stats(struct rist_prometheus_stats *ctx,
 	s->container[s->container_offset].rist_sender_peer_quality_ratio = (double)stats->quality / 100.0;
 	s->container[s->container_offset].rist_sender_peer_rtt_muted = stats->rtt_muted ? 1.0 : 0.0;
 	s->container[s->container_offset].rist_sender_peer_rtt_mute_events = (double)stats->rtt_mute_events;
+	s->container[s->container_offset].rist_sender_peer_pmtu_bytes = pmtu_bytes;
+	s->container[s->container_offset].rist_sender_peer_pmtu_dropped_packets = pmtu_drops;
+	s->container[s->container_offset].rist_sender_peer_frag_active = frag_active;
+	s->container[s->container_offset].rist_sender_peer_fragments = frag_count;
+	s->container[s->container_offset].rist_sender_peer_split_reactive = split_reactive;
 	s->container[s->container_offset].updated = now;
 	s->last_updated = now;
 	if (!ctx->single_stat_point) {

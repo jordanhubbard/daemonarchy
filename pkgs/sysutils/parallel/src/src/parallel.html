@@ -220,7 +220,7 @@
 <p>See also: <b>{}</b> <b>--seqreplace</b></p>
 
 </dd>
-<dt id="beta-testing"><b>{%}</b> (beta testing)</dt>
+<dt id="pod6"><b>{%}</b></dt>
 <dd>
 
 <p>Job slot number.</p>
@@ -367,7 +367,7 @@ run D {%}=1 PARALLEL_JOBSLOT=3</code></pre>
 <pre><code>parallel echo Number of jobs: &#39;{= $_=total_jobs() =}&#39; ::: a b c</code></pre>
 
 </dd>
-<dt id="slot-beta-testing"> <b>slot()</b> (beta testing)</dt>
+<dt id="slot"> <b>slot()</b></dt>
 <dd>
 
 <p>Slot number of job. Example:</p>
@@ -394,7 +394,7 @@ run D {%}=1 PARALLEL_JOBSLOT=3</code></pre>
 <p>(&#39;{=1&#39; forces this to be a positional replacement string, and therefore will not repeat the value for each arg.)</p>
 
 </dd>
-<dt id="skip-beta-testing"> <b>skip()</b> (beta testing)</dt>
+<dt id="skip"> <b>skip()</b></dt>
 <dd>
 
 <p>Skip this job (see also <b>--filter</b>). Example:</p>
@@ -1046,7 +1046,7 @@ echo &#39;&quot;1 big, 2 small&quot;,&quot;2&quot;&quot;x4&quot;&quot; plank&quo
 <p>After which you add your code at the end of <b>new_script</b>. This is tested on <b>ash</b>, <b>bash</b>, <b>dash</b>, <b>ksh</b>, <b>sh</b>, and <b>zsh</b>.</p>
 
 </dd>
-<dt id="env-var-beta-testing"><b>--env</b> <i>var</i> (beta testing)</dt>
+<dt id="env-var"><b>--env</b> <i>var</i></dt>
 <dd>
 
 <p>Copy exported environment variable <i>var</i>.</p>
@@ -1088,7 +1088,7 @@ echo &#39;&quot;1 big, 2 small&quot;,&quot;2&quot;&quot;x4&quot;&quot; plank&quo
 <p>See also: <b>{.}</b></p>
 
 </dd>
-<dt id="fast-beta-testing"><b>--fast</b> (beta testing)</dt>
+<dt id="fast"><b>--fast</b></dt>
 <dd>
 
 <p>Run jobs fast.</p>
@@ -1243,7 +1243,7 @@ seq 1000000 | time parallel --fast echo | wc -l</code></pre>
 <p>See also: <b>--bg</b> <b>man sem</b></p>
 
 </dd>
-<dt id="fifo-beta-testing"><b>--fifo</b> (beta testing)</dt>
+<dt id="fifo"><b>--fifo</b></dt>
 <dd>
 
 <p>Create a temporary fifo with content.</p>
@@ -1264,7 +1264,7 @@ seq 1000000 | parallel --fifo &#39;echo This will not block &lt; {}&#39;</code><
 <p>See also: <b>--cat</b> <b>--pipe</b> <b>--pipe-part</b></p>
 
 </dd>
-<dt id="filter-filter-beta-testing"><b>--filter</b> <i>filter</i> (beta testing)</dt>
+<dt id="filter-filter"><b>--filter</b> <i>filter</i></dt>
 <dd>
 
 <p>Only run jobs where <i>filter</i> is true.</p>
@@ -1327,7 +1327,7 @@ seq 1000000 | parallel --fifo &#39;echo This will not block &lt; {}&#39;</code><
 <p>See also: <b>--line-buffer</b> <b>--ungroup</b> <b>--tag</b></p>
 
 </dd>
-<dt id="group-by-val-beta-testing"><b>--group-by</b> <i>val</i> (beta testing)</dt>
+<dt id="group-by-val"><b>--group-by</b> <i>val</i></dt>
 <dd>
 
 <p>Group input by value.</p>
@@ -1541,7 +1541,7 @@ seq 1000000 | parallel --fifo &#39;echo This will not block &lt; {}&#39;</code><
 </dl>
 
 </dd>
-<dt id="header-regexp"><b>--header</b> <i>regexp</i></dt>
+<dt id="header-regexp-beta-testing"><b>--header</b> <i>regexp</i> (beta testing)</dt>
 <dd>
 
 <p>Use regexp as header.</p>
@@ -1554,7 +1554,7 @@ seq 1000000 | parallel --fifo &#39;echo This will not block &lt; {}&#39;</code><
 
 <p>If <i>regexp</i> is a number, it is a fixed number of lines.</p>
 
-<p><b>--header 0</b> is special: It will make replacement strings for files given with <b>--arg-file</b> or <b>::::</b>. It will make <b>{foo/bar}</b> for the file <b>foo/bar</b>.</p>
+<p><b>--header 0</b> is special: It will make replacement strings for files given with <b>--arg-file</b> or <b>::::</b>. It will make <b>{foo/bar}</b> for the file <b>foo/bar</b>. The files cannot contain the <b>--colsep</b> string.</p>
 
 <p>See also: <b>--colsep</b> <b>--pipe</b> <b>--pipe-part</b> <b>--arg-file</b></p>
 
@@ -1737,11 +1737,11 @@ parallel --jobs 20auto &#39;sleep 2.${RANDOM}{}12345; n_sleeps 5&#39; ::: {1..10
 <p>See also: <b>--use-cores-instead-of-threads</b> <b>--use-sockets-instead-of-threads</b></p>
 
 </dd>
-<dt id="keep-order-beta-testing"><b>--keep-order</b> (beta testing)</dt>
+<dt id="keep-order"><b>--keep-order</b></dt>
 <dd>
 
 </dd>
-<dt id="k-beta-testing"><b>-k</b> (beta testing)</dt>
+<dt id="k"><b>-k</b></dt>
 <dd>
 
 <p>Keep sequence of output same as the order of input.</p>
@@ -2122,7 +2122,7 @@ parallel --tag --milestone // doit ::: a b c // 1 2 // A B // I II II</code></pr
 <p>See also: UNIT PREFIX <b>--pipe</b> <b>--block</b> <b>-m</b> <b>-X</b> <b>--max-args</b></p>
 
 </dd>
-<dt id="nonall-beta-testing"><b>--nonall</b> (beta testing)</dt>
+<dt id="nonall"><b>--nonall</b></dt>
 <dd>
 
 <p><b>--onall</b> with no arguments.</p>
@@ -2134,7 +2134,7 @@ parallel --tag --milestone // doit ::: a b c // 1 2 // A B // I II II</code></pr
 <p>See also: <b>--onall</b> <b>--sshlogin</b></p>
 
 </dd>
-<dt id="onall-beta-testing"><b>--onall</b> (beta testing)</dt>
+<dt id="onall"><b>--onall</b></dt>
 <dd>
 
 <p>Run all the jobs on all computers given with <b>--sshlogin</b>.</p>
@@ -2214,7 +2214,7 @@ parallel --tag --milestone // doit ::: a b c // 1 2 // A B // I II II</code></pr
 <p>See also: <b>--block</b> <b>--block-timeout</b> <b>--recstart</b> <b>--recend</b> <b>--fifo</b> <b>--cat</b> <b>--pipe-part</b> <b>-N</b> <b>-L</b> <b>--round-robin</b></p>
 
 </dd>
-<dt id="pipe-part-beta-testing"><b>--pipe-part</b> (beta testing)</dt>
+<dt id="pipe-part"><b>--pipe-part</b></dt>
 <dd>
 
 <p>Pipe parts of a physical file.</p>
@@ -2255,7 +2255,7 @@ exec parallel --plain &quot;$@&quot;</code></pre>
 <p>See also: <b>--profile</b></p>
 
 </dd>
-<dt id="plus-alpha-testing"><b>--plus</b> (alpha testing)</dt>
+<dt id="plus"><b>--plus</b></dt>
 <dd>
 
 <p>Add more replacement strings.</p>
@@ -2796,11 +2796,11 @@ Seq   [...]   Exitval Signal  Command
 <p>See also: <b>--transfer</b> <b>--transferfile</b> <b>--sshlogin</b> <b>--cleanup</b> <b>--workdir</b></p>
 
 </dd>
-<dt id="round-robin-beta-testing"><b>--round-robin</b> (beta testing)</dt>
+<dt id="round-robin"><b>--round-robin</b></dt>
 <dd>
 
 </dd>
-<dt id="round-beta-testing"><b>--round</b> (beta testing)</dt>
+<dt id="round"><b>--round</b></dt>
 <dd>
 
 <p>Distribute chunks of standard input in a round robin fashion.</p>
@@ -3229,7 +3229,7 @@ pg:////</code></pre>
 <p>See also: <b>--sql-master</b> <b>--sql-and-worker</b></p>
 
 </dd>
-<dt id="ssh-sshcommand-beta-testing"><b>--ssh</b> <i>sshcommand</i> (beta testing)</dt>
+<dt id="ssh-sshcommand"><b>--ssh</b> <i>sshcommand</i></dt>
 <dd>
 
 <p>GNU <b>parallel</b> defaults to using <b>ssh</b> for remote access. This can be overridden with <b>--ssh</b>. It can also be set on a per server basis with <b>--sshlogin</b>.</p>
@@ -3249,7 +3249,7 @@ pg:////</code></pre>
 <p>See also: TIME POSTFIXES <b>--sshlogin</b> <b>--delay</b></p>
 
 </dd>
-<dt id="sshlogin-hostgroups-ncpus-user-:-password-host-:port-...-beta-testing"><b>--sshlogin</b> <i>[@hostgroups/][ncpus/][[user][:[password]]@]host[:port][,...]</i> (beta testing)</dt>
+<dt id="sshlogin-hostgroups-ncpus-user-:-password-host-:port"><b>--sshlogin</b> <i>[@hostgroups/][ncpus/][[user][:[password]]@]host[:port][,...]</i></dt>
 <dd>
 
 </dd>
@@ -3257,7 +3257,7 @@ pg:////</code></pre>
 <dd>
 
 </dd>
-<dt id="S-hostgroups-ncpus-ssh-command-user-:-password-host-:port-...-beta-testing"><b>-S</b> <i>[@hostgroups/][ncpus/][ssh command][[user][:[password]]@]host[:port][,...]</i> (beta testing)</dt>
+<dt id="S-hostgroups-ncpus-ssh-command-user-:-password-host-:port"><b>-S</b> <i>[@hostgroups/][ncpus/][ssh command][[user][:[password]]@]host[:port][,...]</i></dt>
 <dd>
 
 </dd>
@@ -3344,19 +3344,19 @@ pg:////</code></pre>
 
 <dl>
 
-<dt id="pod6"> <i>:</i></dt>
+<dt id="pod7"> <i>:</i></dt>
 <dd>
 
 <p>Means &#39;no ssh&#39; and will therefore run on the local computer.</p>
 
 </dd>
-<dt id="pod7"> <i>..</i></dt>
+<dt id="pod8"> <i>..</i></dt>
 <dd>
 
 <p>Read sshlogins from <b>~/.parallel/sshloginfile</b> or <b>$XDG_CONFIG_HOME/parallel/sshloginfile</b></p>
 
 </dd>
-<dt id="pod8"> <i>-</i></dt>
+<dt id="pod9"> <i>-</i></dt>
 <dd>
 
 <p>Read sshlogins from stdin (standard input).</p>
@@ -3430,19 +3430,19 @@ bob::p@ss:w0rd@@host
 
 <dl>
 
-<dt id="pod9"> <i>..</i></dt>
+<dt id="pod10"> <i>..</i></dt>
 <dd>
 
 <p>Read sshlogins from <b>~/.parallel/sshloginfile</b></p>
 
 </dd>
-<dt id="pod10"> <i>.</i></dt>
+<dt id="pod13"> <i>.</i></dt>
 <dd>
 
 <p>Read sshlogins from <b>/etc/parallel/sshloginfile</b></p>
 
 </dd>
-<dt id="pod13"> <i>-</i></dt>
+<dt id="pod14"> <i>-</i></dt>
 <dd>
 
 <p>Read sshlogins from stdin (standard input).</p>
@@ -3557,7 +3557,7 @@ parallel --cleanup --header : --tmpl my.tmpl={#}.t myprog {#}.t \
 <p>See also: <b>--tag</b> <b>--ctagstring</b></p>
 
 </dd>
-<dt id="tee-beta-testing"><b>--tee</b> (beta testing)</dt>
+<dt id="tee"><b>--tee</b></dt>
 <dd>
 
 <p>Pipe all data to all jobs.</p>
@@ -3617,7 +3617,7 @@ parallel --cleanup --header : --tmpl my.tmpl={#}.t myprog {#}.t \
 <p>See also: <b>--compress</b> <b>$TMPDIR</b> <b>$PARALLEL_REMOTE_TMPDIR</b></p>
 
 </dd>
-<dt id="tmux-alpha-testing"><b>--tmux</b> (alpha testing)</dt>
+<dt id="tmux-beta-testing"><b>--tmux</b> (beta testing)</dt>
 <dd>
 
 <p>Use <b>tmux</b> for output. Start a <b>tmux</b> session and run each job in a window in that session. No other output will be produced.</p>
@@ -3625,7 +3625,7 @@ parallel --cleanup --header : --tmpl my.tmpl={#}.t myprog {#}.t \
 <p>See also: <b>--tmuxpane</b></p>
 
 </dd>
-<dt id="tmuxpane-alpha-testing"><b>--tmuxpane</b> (alpha testing)</dt>
+<dt id="tmuxpane-beta-testing"><b>--tmuxpane</b> (beta testing)</dt>
 <dd>
 
 <p>Use <b>tmux</b> for output but put output into panes in the first window. Useful if you want to monitor the progress of less than 100 concurrent jobs.</p>

@@ -549,6 +549,12 @@ namespace lp {
         // The amount of work, measured in machine words, spent since the last check() on
         // eliminating the columns of the retired terms from m_l_matrix. See undo_add_term_method().
         uint64_t m_undo_work = 0;
+        bool m_cancelled = false;
+        bool check_cancel() {
+            if (!m_cancelled)
+                m_cancelled = lra.settings().get_cancel_flag();
+            return m_cancelled;
+        }
         void reset_conflict() { m_normalize_conflict_index = UINT_MAX; }
         bool has_conflict_index() const { return m_normalize_conflict_index != UINT_MAX; }
         void set_rewrite_conflict(unsigned idx, const mpq& gcd) {
@@ -1021,6 +1027,8 @@ namespace lp {
         // q is the queue of variables that can be substituted in ei
         void substitute_on_q(unsigned ei) {
             while (!m_q.empty()) {
+                if (check_cancel())
+                    return;
                 unsigned j = m_q.pop_front();
                 mpq alpha = get_coeff_in_e_row(ei, j);
                 if (alpha.is_zero()) continue;
@@ -1249,6 +1257,8 @@ namespace lp {
             remove_irrelevant_fresh_defs();
             
             for (unsigned ei : m_changed_rows) {
+                if (check_cancel())
+                    return;
                 if (ei >= m_e_matrix.row_count())
                     continue;
                 if (belongs_to_s(ei))
@@ -1286,8 +1296,11 @@ namespace lp {
         }
 
         void eliminate_substituted_in_changed_rows() {
-            for (unsigned ei : m_changed_rows)
+            for (unsigned ei : m_changed_rows) {
+                if (check_cancel())
+                    return;
                 subs_entry(ei);
+            }
         }
 
         // returns true if a variable j is substituted
@@ -1334,11 +1347,17 @@ namespace lp {
             m_undo_work = 0;
 
             process_m_changed_f_columns(f_vector);
+            if (check_cancel())
+                return;
             for (const lar_term* t : m_added_terms) {
+                if (check_cancel())
+                    return;
                 m_active_terms.insert(t);
                 f_vector.push_back(m_e_matrix.row_count()); // going to add a row in fill_entry
                 fill_entry(*t);
                 register_columns_to_term(*t);
+                if (check_cancel())
+                    return;
             }
 
             SASSERT(is_in_sync());
@@ -1900,6 +1919,34 @@ namespace lp {
                 ex.push_back(ci);
         }
 
+        u_dependency* explain_constant_conflict(unsigned j, bool upper, u_dependency* source, u_dependency* support) {
+            if (!lra.dep_manager().proofs_enabled())
+                return support;
+            auto opened = open_ml(m_lspace.m_data);
+            auto* identity = lra.dep_manager().derive(nullptr, [&] {
+                evidence_manager::recipe r;
+                r.kind = evidence_manager::rule::linear;
+                for (auto const& p : opened)
+                    r.conclusion.lhs.push_back({p.coeff(), p.var()});
+                return r;
+            });
+            return lra.dep_manager().derive(support, [&] {
+                evidence_manager::recipe r;
+                r.kind = evidence_manager::rule::linear;
+                r.conclusion.contradiction = true;
+                r.premises.push_back({identity, mpq(upper ? 1 : -1)});
+                r.premises.push_back({source, mpq(1)});
+                for (auto const& p : opened) {
+                    if (p.var() == j || !lra.column_is_fixed(p.var()))
+                        continue;
+                    bool lower = upper == p.coeff().is_pos();
+                    r.premises.push_back({lower ? lra.get_column_lower_bound_witness(p.var()) :
+                                                 lra.get_column_upper_bound_witness(p.var()), abs(p.coeff())});
+                }
+                return r;
+            });
+        }
+
         void handle_constant_term(unsigned j) {
             if (m_c.is_zero()) {
                 return;
@@ -1917,6 +1964,8 @@ namespace lp {
                     for (constraint_index ci : lra.flatten(dep)) {
                         m_infeas_explanation.push_back(ci);
                     }
+                    if (lra.dep_manager().proofs_enabled())
+                        m_infeas_explanation.set_evidence(explain_constant_conflict(j, true, b_dep, dep));
                     return;
                 }
             }
@@ -1930,6 +1979,8 @@ namespace lp {
                     for (constraint_index ci : lra.flatten(dep)) {
                         m_infeas_explanation.push_back(ci);
                     }
+                    if (lra.dep_manager().proofs_enabled())
+                        m_infeas_explanation.set_evidence(explain_constant_conflict(j, false, b_dep, dep));
                 }
             }
         }
@@ -2035,6 +2086,38 @@ namespace lp {
                   print_deps(tout, dep) << std::endl;);
             if (lra.settings().get_cancel_flag())
                 return false;
+            if (lra.dep_manager().proofs_enabled())
+                dep = lra.dep_manager().derive(dep, [&] {
+                    evidence_manager::recipe r;
+                    r.kind = evidence_manager::rule::integer_lattice;
+                    r.pivot = j;
+                    r.divisor = g;
+                    r.conclusion.lhs.push_back({mpq(1), j});
+                    r.conclusion.kind = kind;
+                    r.conclusion.rhs = impq(bound);
+                    auto opened = open_ml(m_lspace.m_data);
+                    for (auto const& p : opened)
+                        r.equation.lhs.push_back({p.coeff(), p.var()});
+                    evidence_manager::column_bounds source{j};
+                    if (upper)
+                        source.upper = 0;
+                    else
+                        source.lower = 0;
+                    r.premises.push_back({upper ? lra.get_column_upper_bound_witness(j) :
+                                                lra.get_column_lower_bound_witness(j), mpq(1)});
+                    r.bounds.push_back(source);
+                    for (auto const& p : fixed_part_of_the_term) {
+                        if (p.var() == j || (p.coeff() / g).is_int())
+                            continue;
+                        evidence_manager::column_bounds b{p.var()};
+                        b.lower = r.premises.size();
+                        r.premises.push_back({lra.get_column_lower_bound_witness(p.var()), mpq(1)});
+                        b.upper = r.premises.size();
+                        r.premises.push_back({lra.get_column_upper_bound_witness(p.var()), mpq(1)});
+                        r.bounds.push_back(b);
+                    }
+                    return r;
+                });
             lra.update_column_type_and_bound(j, kind, bound, dep);
             lp_status st = lra.find_feasible_solution();
             if (is_sat(st) || st == lp::lp_status::CANCELLED)
@@ -2254,7 +2337,16 @@ namespace lp {
             std_vector<unsigned> f_vector;
             lia_move ret;
             do {
+                m_cancelled = false;
                 init(f_vector);
+                if (m_cancelled) {
+                    m_added_terms.erase(
+                        std::remove_if(m_added_terms.begin(), m_added_terms.end(),
+                                       [this](const lar_term* t) { return contains(m_active_terms, t); }),
+                        m_added_terms.end());
+                    reset_state();
+                    return lia_move::cancelled;
+                }
                 ret = process_f_and_tighten_terms(f_vector);
             } 
             while (ret == lia_move::continue_with_check);
@@ -2730,10 +2822,20 @@ namespace lp {
                 TRACE(dio, print_entry(m_normalize_conflict_index, tout << "conflict:", true) << std::endl;);
                 for (auto ci : lra.flatten(explain_fixed_in_meta_term(m_l_matrix.m_rows[m_normalize_conflict_index], m_normalize_conflict_gcd)))
                     ex.push_back(ci);
+                if (lra.dep_manager().proofs_enabled()) {
+                    auto opened = open_ml(m_l_matrix.m_rows[m_normalize_conflict_index]);
+                    lar_term identity;
+                    for (auto const& p : opened)
+                        identity.add_monomial(p.coeff(), p.var());
+                    ex.set_evidence(lra.explain_integer_infeasibility(identity));
+                }
             } 
             else {
-                for (auto ci : m_infeas_explanation) 
-                    ex.push_back(ci.ci());                
+                if (lra.dep_manager().proofs_enabled())
+                    ex = m_infeas_explanation;
+                else
+                    for (auto ci : m_infeas_explanation)
+                        ex.push_back(ci.ci());
             }
             TRACE(dio, lra.print_expl(tout, ex););
         }

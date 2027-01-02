@@ -50,7 +50,7 @@ typedef struct _PangoFcFontMapClass   PangoFcFontMapClass;
 typedef struct _PangoFcFontMapPrivate PangoFcFontMapPrivate;
 
 PANGO_AVAILABLE_IN_ALL
-GType pango_fc_font_map_get_type (void) G_GNUC_CONST;
+GType pango_fc_font_map_get_type (void);
 
 PANGO_AVAILABLE_IN_1_4
 void           pango_fc_font_map_cache_clear    (PangoFcFontMap *fcfontmap);
@@ -244,6 +244,8 @@ void pango_fc_font_map_substitute_changed (PangoFcFontMap *fontmap);
  * Deprecated: 1.56: Use FC_FONT_VARIATIONS
  */
 #define PANGO_FC_FONT_VARIATIONS "fontvariations"
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoFcFontMap, g_object_unref)
 
 G_END_DECLS
 

@@ -1,4 +1,4 @@
-Fontconfig Developers Reference, Version 2.18.3
+Fontconfig Developers Reference, Version 2.18.4
 
    Copyright © 2002 Keith Packard
 

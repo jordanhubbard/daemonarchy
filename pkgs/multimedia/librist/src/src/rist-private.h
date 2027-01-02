@@ -27,6 +27,7 @@
 #include "libevsocket.h"
 #include "librist.h"
 #include "librist/transport.h"
+#include "librist/sync.h"
 #include "udpsocket.h"
 #include "crypto/psk.h"
 #include <errno.h>
@@ -103,6 +104,7 @@ static inline uint32_t rist_cbr_hold_us(uint32_t max_output_jitter_ms)
 	return hold > RIST_CBR_MAX_HOLD_US ? hold : RIST_CBR_MAX_HOLD_US;
 }
 #define RIST_PING_INTERVAL (100)  /* In milliseconds, how long to space ping requests */
+#define RIST_SOURCE_PROOFS (32)   /* Echo requests and sender reports remembered per unverified source */
 /* Missed RTCP/ping intervals before a bonded leg is pulled from the rotation
  * (fast, reversible); kept well under the liveness timeout, the real teardown. */
 #define RIST_STALL_MUTE_PINGS (3)
@@ -116,6 +118,8 @@ static inline uint32_t rist_cbr_hold_us(uint32_t max_output_jitter_ms)
 #define RIST_MAX_HOSTNAME (128)
 #define RTCP_FB_FCI_GENERIC_NACK_SIZE (4)
 #define RIST_MAX_NACKS (200)
+/* Peers per listener that have not completed the handshake */
+#define RIST_MAX_UNAUTHENTICATED_PEERS (256)
 #define RIST_MAX_NACKS_BYTES RIST_MAX_NACKS*RTCP_FB_FCI_GENERIC_NACK_SIZE
 // Maximum offset before the payload that the code can use to put in headers
 //#define RIST_MAX_PAYLOAD_OFFSET (sizeof(struct rist_gre_key_seq) + sizeof(struct rist_protocol_hdr))
@@ -155,8 +159,16 @@ struct rist_buffer {
 	uint64_t packet_time;//Timestamp based on the RTP time of the packet
 	uint64_t target_output_time;//packet_time + buffer
 
+	/* Receive side: TR-06-3 F/L flags of this wire fragment (1 = set).
+	 * Send side: number of wire fragments this buffer is split into
+	 * (0/1 = unfragmented). Fixed at seq reservation; retries must
+	 * reuse it, never recompute. */
 	uint8_t fragment_number;
 	uint8_t fragment_final;
+	uint8_t frag_count;
+	/* Receive side: wire LPC mode, so reassembly can decompress after
+	 * the whole datagram is back together. */
+	uint8_t lpc_mode;
 	// TODO: These four are only used by sender ... do I split buffer into sender and receiver?
 	uint64_t last_retry_request;
 	uint8_t transmit_count;
@@ -358,6 +370,19 @@ struct rist_flow {
 	/* Scope-B merge auto-detection: set by keepalive L bit */
 	bool merge_auto_enabled;
 
+	/* TR-06-3 5.2.3 fragment reassembly, at output pop time (after
+	 * recovery and reordering). Mutually exclusive with pair merge.
+	 * data holds RIST_MAX_PAYLOAD_OFFSET + RIST_MAX_PACKET_SIZE bytes. */
+	struct {
+		bool active;
+		uint32_t base_seq;
+		uint32_t next_seq;
+		uint64_t timestamp;
+		uint8_t *data;
+		size_t len;
+		uint8_t lpc_mode;
+	} frag;
+
 	/* Session timeouts variables */
 	uint64_t session_timeout;
 	uint64_t flow_timeout;
@@ -500,6 +525,11 @@ struct rist_common_ctx {
 
 	rist_thread_callback_func_t thread_callback;
 	void *thread_callback_arg;
+
+	/* Path-MTU ceiling change callback */
+	rist_pmtu_cb pmtu_cb;
+	struct rist_ctx *pmtu_cb_ctx;
+	void *pmtu_cb_arg;
 };
 
 struct rist_receiver {
@@ -546,6 +576,25 @@ struct rist_receiver {
 	uint64_t stats_pairs_merged;
 	uint64_t stats_orphan_first_delivered;
 	uint64_t stats_orphan_last_delivered;
+
+	struct {
+		enum rist_sync_mode mode;
+		bool enabled;
+		uint64_t delay_us;
+		uint32_t lock_tolerance_us;
+		uint64_t last_sr_ntp_time;
+		uint32_t last_sr_rtp_time;
+		bool sr_received;
+		uint64_t sr_count;
+		enum rist_sync_state state;
+		int64_t current_drift_us;
+		uint64_t frames_dropped;
+		uint64_t frames_repeated;
+		uint64_t lock_achieved_time;
+		rist_sync_state_callback_t callback;
+		void *callback_user_data;
+		pthread_mutex_t mutex;
+	} sync;
 };
 
 struct rist_sender {
@@ -629,6 +678,27 @@ struct rist_sender {
 	void *sender_stats_callback_argument;
 	uint64_t stats_report_time; /* in ticks */
 
+	/* Advanced-profile path-MTU fragmentation, context-wide: the smallest
+	 * ceiling among Advanced-capable data peers drives one N for every
+	 * leg, so a seq carries byte-identical fragments on all of them. */
+	bool frag_active;
+	uint8_t frag_count;
+	uint32_t frag_ceiling;
+	uint32_t frag_limiting_peer;
+	uint64_t frag_small_since;
+	uint64_t frag_healthy_since;
+	uint64_t frag_floor_log;
+
+	/* Main/Simple-profile reactive pair split, context-wide: same
+	 * hysteresis as fragmentation above, TS payloads only (a merge-unaware
+	 * receiver still reassembles at the 188-byte layer). */
+	bool split_reactive_active;
+	uint32_t split_reactive_ceiling;
+	uint32_t split_reactive_limiting_peer;
+	uint64_t split_reactive_since;
+	uint64_t split_reactive_healthy_since;
+	uint64_t split_reactive_error_log;
+
 	/* Data fd input (tunnel mode) — read from fd and send as RIST data */
 	int data_fd;
 	size_t data_fd_max_packet_size;
@@ -637,6 +707,14 @@ struct rist_sender {
 	bool data_fd_thread_started;
 	atomic_uint_fast64_t data_fd_tx_packets;
 	atomic_uint_fast64_t data_fd_tx_bytes;
+
+	struct {
+		enum rist_sync_mode mode;
+		uint64_t capture_ntp_time;
+		uint32_t capture_rtp_time;
+		bool capture_time_valid;
+		pthread_mutex_t mutex;
+	} sync;
 };
 
 enum rist_ctx_mode {
@@ -664,6 +742,12 @@ struct rist_peer {
 	bool is_data;
 	/* sender only: peer is known to respond to echo requests use those to calculate RTT instead */
 	bool echo_enabled;
+	/* sender only: values sent to a source that has not returned one yet */
+	uint64_t source_echo_sent[RIST_SOURCE_PROOFS];
+	uint32_t source_sr_sent[RIST_SOURCE_PROOFS];
+	uint8_t source_echo_idx;
+	uint8_t source_sr_idx;
+	bool sending_source_proof;
 
 	/* For keeping track of the connection that initiated a peer */
 	struct rist_peer *parent;
@@ -697,6 +781,10 @@ struct rist_peer {
 
 	/* State */
 	bool authenticated;
+	/* Datagrams we may still send before the handshake completes */
+	atomic_int reply_credit;
+	/* Set by the protocol thread around an EAPOL send */
+	bool sending_eapol;
 
 	/* Data sending */
 	uint32_t seq;
@@ -838,9 +926,28 @@ struct rist_peer {
 	 * in NTP ticks. */
 	uint64_t last_pmtu_error_log;
 
+	/* Learned path-MTU ceiling: 0 = unknown. Learned from local EMSGSIZE
+	 * send failures; on Linux the error queue gives the exact MTU. */
+	atomic_uint pmtu_bytes; /* read by rist_peer_get_path_mtu() from any thread */
+	uint64_t pmtu_drops;
+	uint64_t pmtu_last_change;
+
+	/* Path-MTU probe state; sizes are wire (IP packet) bytes */
+	uint16_t pmtu_probe_size;
+	uint64_t pmtu_probe_next;
+	uint64_t pmtu_probe_sent_ntp;
+	uint16_t pmtu_probe_sent_size;
+	uint8_t pmtu_probe_unanswered;
+	bool pmtu_probe_inflight;
+
 	uint64_t log_repeat_timer;
 
 	uint8_t data[SIZEOF_GRE_KEEPALIVE];
+
+	/* TR-06-4 Part 6 receiver request and last sender-side applied JSON. */
+	char *content_selection_json;
+	size_t content_selection_json_len;
+	char *rx_content_selection_json;
 
 };
 
@@ -872,6 +979,10 @@ RIST_PRIV void rist_flush_missing_flow_queue(struct rist_flow *flow);
 
 /* defined in rist-common.c */
 RIST_PRIV void rist_peer_authenticate(struct rist_peer *peer);
+RIST_PRIV bool rist_peer_source_unverified(const struct rist_peer *peer);
+RIST_PRIV void rist_peer_source_sent_echo(struct rist_peer *peer, uint64_t ntp);
+RIST_PRIV void rist_peer_source_sent_sr(struct rist_peer *peer);
+RIST_PRIV void rist_peer_source_echoed(struct rist_peer *peer, uint64_t ntp);
 RIST_PRIV void rist_shutdown_peer(struct rist_peer *peer);
 RIST_PRIV void rist_print_inet_info(char *prefix, struct rist_peer *peer);
 RIST_PRIV void rist_peer_rtcp(struct evsocket_ctx *ctx, void *arg);
@@ -906,6 +1017,18 @@ RIST_PRIV void sender_peer_append(struct rist_sender *ctx, struct rist_peer *pee
 
 /* Get common context */
 RIST_PRIV struct rist_common_ctx *get_cctx(struct rist_peer *peer);
+
+RIST_PRIV void rist_sender_sync_init(struct rist_sender *sender);
+RIST_PRIV void rist_sender_sync_destroy(struct rist_sender *sender);
+RIST_PRIV void rist_receiver_sync_init(struct rist_receiver *receiver);
+RIST_PRIV void rist_receiver_sync_destroy(struct rist_receiver *receiver);
+RIST_PRIV bool rist_sender_sync_get_capture_time(struct rist_sender *sender,
+                                                  uint64_t *ntp_time, uint32_t *rtp_time);
+RIST_PRIV void rist_receiver_sync_process_sr(struct rist_receiver *receiver,
+                                              uint64_t sr_ntp_time, uint32_t sr_rtp_time);
+RIST_PRIV void rist_receiver_sync_update_drift(struct rist_receiver *receiver, int64_t drift_us);
+RIST_PRIV void rist_receiver_sync_frame_dropped(struct rist_receiver *receiver);
+RIST_PRIV void rist_receiver_sync_frame_repeated(struct rist_receiver *receiver);
 
 /* Fold a fresh RTT measurement into the peer's 8-tap smoothed average. RTT is
  * measured on whichever peer object receives the response, so mirror it onto

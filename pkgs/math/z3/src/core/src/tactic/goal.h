@@ -66,6 +66,7 @@ protected:
     unsigned              m_core_enabled:1;    // unsat core extraction is enabled.
     unsigned              m_inconsistent:1;    // true if the goal is known to be inconsistent. 
     unsigned              m_precision:2;       // PRECISE, UNDER, OVER.
+    bool                  m_keep_sat_subgoals = false;
 
     void push_back(expr * f, proof * pr, expr_dependency * d);
     void quick_process(bool save_first, expr_ref & f, expr_dependency * d);
@@ -97,10 +98,12 @@ public:
     bool models_enabled() const { return m_models_enabled; }
     bool proofs_enabled() const { return m_proofs_enabled; }
     bool unsat_core_enabled() const { return m_core_enabled; }
+    bool keep_sat_subgoals() const { return m_keep_sat_subgoals; }
     bool inconsistent() const { return m_inconsistent; }
     precision prec() const { return static_cast<precision>(m_precision); }
     
     void set_depth(unsigned d) { m_depth = d; }
+    void set_keep_sat_subgoals(bool keep) { m_keep_sat_subgoals = keep; }
     void inc_depth() { m_depth++; }
     void set_prec(precision d) { m_precision = d; }
     void updt_prec(precision d) { m_precision = mk_union(prec(), d); }
@@ -154,7 +157,11 @@ public:
 
     dependency_converter* dc() { return m_dc.get(); }
     model_converter* mc() const { return m_mc.get(); }
-    proof_converter* pc() const { return inconsistent() ? proof2proof_converter(m(), pr(0)) : m_pc.get(); }
+    proof_converter* pc() const {
+        if (!inconsistent())
+            return m_pc.get();
+        return pr(0) ? concat(m_pc.get(), proof2proof_converter(m(), pr(0))) : nullptr;
+    }
     void add(dependency_converter* d) { m_dc = dependency_converter::concat(m_dc.get(), d); }
     void add(model_converter* m) { m_mc = concat(m_mc.get(), m); }
     void add(proof_converter* p) { m_pc = concat(m_pc.get(), p); }
@@ -248,4 +255,3 @@ bool test(goal const & g) {
     Predicate proc(g.m());
     return test(g, proc);
 }
-

@@ -87,6 +87,13 @@ static const char *overline_names[] = {
   NULL
 };
 
+static const char *skip_ink_names[] = {
+  "none",
+  "auto",
+  "all",
+  NULL
+};
+
 static const char *gravity_names[] = {
   "south",
   "east",
@@ -162,6 +169,40 @@ get_weight_name (int weight)
   return NULL;
 }
 
+static const char *width_names[] = {
+  "ultracondensed",
+  "extracondensed",
+  "condensed",
+  "semicondensed",
+  "normal",
+  "semiexpanded",
+  "expanded",
+  "extraexpanded",
+  "ultraexpanded",
+};
+
+static int named_widths[] = {
+  500, 625, 750, 875, 1000, 1125, 1250, 1500, 2000
+};
+
+static int
+get_width (int pos)
+{
+  return named_widths[pos];
+}
+
+static const char *
+get_width_name (int width)
+{
+  for (int i = 0; i < G_N_ELEMENTS (named_widths); i++)
+    {
+      if (named_widths[i] == width)
+        return width_names[i];
+    }
+
+  return NULL;
+}
+
 static const char *attr_type_names[] = {
   "invalid",
   "language",
@@ -201,6 +242,8 @@ static const char *attr_type_names[] = {
   "sentence",
   "baseline-shift",
   "font-scale",
+  "width",
+  "skip-ink",
   NULL
 };
 
@@ -303,6 +346,16 @@ add_attribute (GtkJsonPrinter *printer,
       gtk_json_printer_add_string (printer, "value", stretch_names[((PangoAttrInt*)attr)->value]);
       break;
 
+    case PANGO_ATTR_WIDTH:
+      {
+        const char *name = get_width_name (((PangoAttrInt*)attr)->value);
+        if (name)
+          gtk_json_printer_add_string (printer, "value", name);
+        else
+          gtk_json_printer_add_integer (printer, "value", ((PangoAttrInt*)attr)->value);
+      }
+      break;
+
     case PANGO_ATTR_UNDERLINE:
       gtk_json_printer_add_string (printer, "value", underline_names[((PangoAttrInt*)attr)->value]);
       break;
@@ -325,6 +378,10 @@ add_attribute (GtkJsonPrinter *printer,
 
     case PANGO_ATTR_FONT_SCALE:
       gtk_json_printer_add_string (printer, "value", font_scale_names[((PangoAttrInt*)attr)->value]);
+      break;
+
+    case PANGO_ATTR_SKIP_INK:
+      gtk_json_printer_add_string (printer, "value", skip_ink_names[((PangoAttrInt*)attr)->value]);
       break;
 
     case PANGO_ATTR_WEIGHT:
@@ -696,6 +753,12 @@ add_run (GtkJsonPrinter *printer,
       if (run->glyphs->glyphs[i].attr.is_color)
         gtk_json_printer_add_boolean (printer, "is-color", TRUE);
 
+      if (run->glyphs->glyphs[i].attr.unsafe_to_break)
+        gtk_json_printer_add_boolean (printer, "unsafe-to-break", TRUE);
+
+      if (run->glyphs->glyphs[i].attr.unsafe_to_concat)
+        gtk_json_printer_add_boolean (printer, "unsafe-to-concat", TRUE);
+
       gtk_json_printer_add_integer (printer, "log-cluster", run->glyphs->log_clusters[i]);
 
       gtk_json_printer_end (printer);
@@ -946,6 +1009,13 @@ attr_for_type (GtkJsonParser *parser,
       attr = pango_attr_stretch_new ((PangoStretch) parser_select_string (parser, stretch_names));
       break;
 
+    case PANGO_ATTR_WIDTH:
+      if (gtk_json_parser_get_node (parser) == GTK_JSON_STRING)
+        attr = pango_attr_width_new (get_width (parser_select_string (parser, width_names)));
+      else
+        attr = pango_attr_width_new ((int) gtk_json_parser_get_int (parser));
+      break;
+
     case PANGO_ATTR_SIZE:
       attr = pango_attr_size_new ((int) gtk_json_parser_get_number (parser));
       break;
@@ -1078,6 +1148,10 @@ attr_for_type (GtkJsonParser *parser,
 
     case PANGO_ATTR_FONT_SCALE:
       attr = pango_attr_font_scale_new ((PangoFontScale) parser_select_string (parser, font_scale_names));
+      break;
+
+    case PANGO_ATTR_SKIP_INK:
+      attr = pango_attr_skip_ink_new ((PangoSkipInk) parser_select_string (parser, skip_ink_names));
       break;
     }
 

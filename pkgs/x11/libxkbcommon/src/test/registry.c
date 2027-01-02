@@ -4,6 +4,7 @@
  */
 
 #include "config.h"
+#include "test-config.h"
 
 #include <assert.h>
 #if HAVE_UNISTD_H
@@ -18,8 +19,9 @@
 
 #include "xkbcommon/xkbregistry.h"
 
-#include "utils.h"
+#include "registry.h"
 #include "test.h"
+#include "utils.h"
 
 #define NO_VARIANT NULL
 
@@ -64,6 +66,483 @@ struct test_option_group {
 
     struct test_option options[10];
 };
+
+static struct rxkb_context *
+test_parse_evdev(void)
+{
+    struct rxkb_context * const ctx =
+        rxkb_context_new(RXKB_CONTEXT_NO_DEFAULT_INCLUDES);
+    assert(ctx);
+
+    char *xkb_root = test_get_path("");
+    assert(rxkb_context_include_path_append(ctx, xkb_root));
+    free(xkb_root);
+    assert(rxkb_context_parse(ctx, "evdev"));
+    return ctx;
+}
+
+/**
+ * Lifetime regression test for the ownership model: after each scenario
+ * (and on completion), every context and all its objects must have been
+ * freed exactly once. Run under ASan+LSan or Valgrind; any “definitely
+ * lost” block rooted at `rxkb_context_new()`, or a heap-use-after-free on
+ * the `*_next()`/accessor calls below, indicates unbalanced ref/pins.
+ */
+static void
+test_lifetime(void)
+{
+    struct rxkb_context *ctx;
+
+    /* Model */
+    ctx = test_parse_evdev();
+    struct rxkb_object *ctx_obj = (struct rxkb_object*)ctx;
+    assert(ctx_obj->refcount == 1);
+    struct rxkb_model *m = rxkb_model_first(ctx);
+    assert(m);
+    struct rxkb_object *obj = (struct rxkb_object*)m;
+    assert(obj->parent == ctx_obj);
+    assert(!obj->refcount);
+    assert(ctx_obj->refcount == 1);
+    m = rxkb_model_ref(m);
+    assert(obj->refcount == 1);
+    assert(ctx_obj->refcount == 2);
+    rxkb_model_unref(m);
+    assert(!obj->refcount);
+    assert(ctx_obj->refcount == 1);
+    m = rxkb_model_ref(m);
+    assert(obj->refcount == 1);
+    assert(ctx_obj->refcount == 2);
+    m = rxkb_model_ref(m);
+    assert(obj->refcount == 2);
+    assert(ctx_obj->refcount == 2); /* not increased */
+    rxkb_model_unref(m);
+    assert(obj->refcount == 1);
+    assert(ctx_obj->refcount == 2); /* not decreased */
+    rxkb_context_unref(ctx);      /* ctx must survive: pinned */
+    assert(ctx_obj->refcount == 1);
+    assert(obj->refcount == 1);
+    (void) rxkb_model_next(m);    /* walks parent + list */
+    assert(rxkb_model_get_name(m));
+    rxkb_model_unref(m);          /* releases pin -> teardown */
+
+    /* Layout */
+    ctx = test_parse_evdev();
+    ctx_obj = (struct rxkb_object*)ctx;
+    assert(ctx_obj->refcount == 1);
+    struct rxkb_layout *l = rxkb_layout_first(ctx);
+    assert(l);
+    obj = (struct rxkb_object*)l;
+    assert(obj->parent == ctx_obj);
+    assert(!obj->refcount);
+    assert(ctx_obj->refcount == 1);
+    l = rxkb_layout_ref(l);
+    assert(obj->refcount == 1);
+    assert(ctx_obj->refcount == 2);
+    rxkb_layout_unref(l);
+    assert(!obj->refcount);
+    assert(ctx_obj->refcount == 1);
+    l = rxkb_layout_ref(l);
+    assert(obj->refcount == 1);
+    assert(ctx_obj->refcount == 2);
+    l = rxkb_layout_ref(l);
+    assert(obj->refcount == 2);
+    assert(ctx_obj->refcount == 2); /* not increased */
+    rxkb_layout_unref(l);
+    assert(obj->refcount == 1);
+    assert(ctx_obj->refcount == 2); /* not decreased */
+    rxkb_context_unref(ctx);
+    assert(ctx_obj->refcount == 1);
+    assert(obj->refcount == 1);
+    (void) rxkb_layout_next(l);
+    assert(rxkb_layout_get_name(l));
+    rxkb_layout_unref(l);
+
+    /* iso639 */
+    ctx = test_parse_evdev();
+    ctx_obj = (struct rxkb_object*)ctx;
+    assert(ctx_obj->refcount == 1);
+    struct rxkb_iso639_code *iso639 = NULL;
+    for (l = rxkb_layout_first(ctx); l; l = rxkb_layout_next(l)) {
+        if ((iso639 = rxkb_layout_get_iso639_first(l)))
+            break;
+    }
+    assert(l && iso639);
+    obj = (struct rxkb_object*)iso639;
+    assert(obj->parent == (struct rxkb_object*)l);
+    assert(!obj->refcount);
+    assert(ctx_obj->refcount == 1);
+    iso639 = rxkb_iso639_code_ref(iso639);
+    assert(obj->refcount == 1);
+    assert(obj->parent->refcount == 1);
+    assert(ctx_obj->refcount == 2);
+    rxkb_iso639_code_unref(iso639);
+    assert(!obj->refcount);
+    assert(!obj->parent->refcount);
+    assert(ctx_obj->refcount == 1);
+    iso639 = rxkb_iso639_code_ref(iso639);
+    assert(obj->refcount == 1);
+    assert(obj->parent->refcount == 1);
+    assert(ctx_obj->refcount == 2);
+    iso639 = rxkb_iso639_code_ref(iso639);
+    assert(obj->refcount == 2);
+    assert(obj->parent->refcount == 1); /* not increased */
+    assert(ctx_obj->refcount == 2);     /* not increased */
+    rxkb_iso639_code_unref(iso639);
+    assert(obj->refcount == 1);
+    assert(obj->parent->refcount == 1); /* not decreased */
+    assert(ctx_obj->refcount == 2);     /* not decreased */
+    rxkb_context_unref(ctx);
+    assert(ctx_obj->refcount == 1);
+    assert(obj->refcount == 1);
+    assert(obj->parent->refcount == 1);
+    (void) rxkb_iso639_code_next(iso639); /* parent is the layout */
+    assert(rxkb_iso639_code_get_code(iso639));
+    rxkb_iso639_code_unref(iso639);
+
+    /* iso3166 */
+    ctx = test_parse_evdev();
+    ctx_obj = (struct rxkb_object*)ctx;
+    assert(ctx_obj->refcount == 1);
+    struct rxkb_iso3166_code *iso3166 = NULL;
+    for (l = rxkb_layout_first(ctx); l; l = rxkb_layout_next(l)) {
+        if ((iso3166 = rxkb_layout_get_iso3166_first(l)))
+            break;
+    }
+    assert(l && iso3166);
+    obj = (struct rxkb_object*)iso3166;
+    assert(obj->parent == (struct rxkb_object*)l);
+    assert(!obj->refcount);
+    assert(ctx_obj->refcount == 1);
+    iso3166 = rxkb_iso3166_code_ref(iso3166);
+    assert(obj->refcount == 1);
+    assert(obj->parent->refcount == 1);
+    assert(ctx_obj->refcount == 2);
+    rxkb_iso3166_code_unref(iso3166);
+    assert(!obj->refcount);
+    assert(!obj->parent->refcount);
+    assert(ctx_obj->refcount == 1);
+    iso3166 = rxkb_iso3166_code_ref(iso3166);
+    assert(obj->refcount == 1);
+    assert(obj->parent->refcount == 1);
+    assert(ctx_obj->refcount == 2);
+    iso3166 = rxkb_iso3166_code_ref(iso3166);
+    assert(obj->refcount == 2);
+    assert(obj->parent->refcount == 1); /* not increased */
+    assert(ctx_obj->refcount == 2);     /* not increased */
+    rxkb_iso3166_code_unref(iso3166);
+    assert(obj->refcount == 1);
+    assert(obj->parent->refcount == 1); /* not decreased */
+    assert(ctx_obj->refcount == 2);     /* not decreased */
+    rxkb_context_unref(ctx);
+    assert(ctx_obj->refcount == 1);
+    assert(obj->refcount == 1);
+    assert(obj->parent->refcount == 1);
+    (void) rxkb_iso3166_code_next(iso3166);
+    assert(rxkb_iso3166_code_get_code(iso3166));
+    rxkb_iso3166_code_unref(iso3166);
+
+    /* Option */
+    ctx = test_parse_evdev();
+    ctx_obj = (struct rxkb_object*)ctx;
+    assert(ctx_obj->refcount == 1);
+    struct rxkb_option_group *g = rxkb_option_group_first(ctx);
+    assert(g);
+    obj = (struct rxkb_object*)g;
+    assert(obj->parent == ctx_obj);
+    assert(!obj->refcount);
+    assert(ctx_obj->refcount == 1);
+    g = rxkb_option_group_ref(g);
+    assert(obj->refcount == 1);
+    assert(ctx_obj->refcount == 2);
+    rxkb_option_group_unref(g);
+    assert(!obj->refcount);
+    assert(ctx_obj->refcount == 1);
+    g = rxkb_option_group_ref(g);
+    assert(obj->refcount == 1);
+    assert(ctx_obj->refcount == 2);
+    g = rxkb_option_group_ref(g);
+    assert(obj->refcount == 2);
+    assert(ctx_obj->refcount == 2);     /* not increased */
+    rxkb_option_group_unref(g);
+    assert(obj->refcount == 1);
+    assert(ctx_obj->refcount == 2);     /* not decreased */
+    rxkb_option_group_unref(g);
+    assert(!obj->refcount);
+    assert(ctx_obj->refcount == 1);
+    struct rxkb_option *o = rxkb_option_first(g);
+    assert(o);
+    obj = (struct rxkb_object*)o;
+    assert(obj->parent == (struct rxkb_object*)g);
+    assert(!obj->refcount);
+    assert(!obj->parent->refcount);
+    assert(ctx_obj->refcount == 1);
+    o = rxkb_option_ref(o);
+    assert(obj->refcount == 1);
+    assert(obj->parent->refcount == 1);
+    assert(ctx_obj->refcount == 2);
+    rxkb_option_unref(o);
+    assert(!obj->refcount);
+    assert(!obj->parent->refcount);
+    assert(ctx_obj->refcount == 1);
+    o = rxkb_option_ref(o);
+    assert(obj->refcount == 1);
+    assert(obj->parent->refcount == 1);
+    assert(ctx_obj->refcount == 2);
+    o = rxkb_option_ref(o);
+    assert(obj->refcount == 2);
+    assert(obj->parent->refcount == 1); /* not increased */
+    assert(ctx_obj->refcount == 2);     /* not increased */
+    rxkb_option_unref(o);
+    assert(obj->refcount == 1);
+    assert(obj->parent->refcount == 1); /* not decreased */
+    assert(ctx_obj->refcount == 2);     /* not decreased */
+    rxkb_context_unref(ctx); /* grandchild pins group+ctx */
+    assert(obj->refcount == 1);
+    assert(obj->parent->refcount == 1);
+    assert(ctx_obj->refcount == 1);
+    (void) rxkb_option_next(o);
+    assert(rxkb_option_get_name(o));
+    rxkb_option_unref(o);
+
+    /*
+     * Zombie
+     *
+     * Hold the first layout A and a code of a *later* layout B, drop the
+     * context, then iterate from A. Every layout reachable by next()
+     * must be a live object whose accessors are valid.
+     */
+    ctx = test_parse_evdev();
+    struct rxkb_layout *a = rxkb_layout_first(ctx);
+    assert(a);
+    iso639 = NULL;
+    for (struct rxkb_layout *b = rxkb_layout_next(a); b; b = rxkb_layout_next(b))
+        if ((iso639 = rxkb_layout_get_iso639_first(b)))
+            break;
+    assert(iso639);
+    a = rxkb_layout_ref(a);
+    iso639 = rxkb_iso639_code_ref(iso639);
+    rxkb_context_unref(ctx);
+    for (struct rxkb_layout *b = rxkb_layout_next(a); b; b = rxkb_layout_next(b)) {
+        const char *name = rxkb_layout_get_name(b);
+        assert(name && strlen(name) > 0);
+    }
+    rxkb_iso639_code_unref(iso639);
+    rxkb_layout_unref(a);
+
+    /*
+     * Context references
+     *
+     * The context’s own count must nest: it survives until the last
+     * reference is released.
+     */
+    ctx = test_parse_evdev();
+    ctx = rxkb_context_ref(ctx);
+    rxkb_context_unref(ctx);
+    assert(rxkb_layout_first(ctx));   /* still alive: one reference left */
+    rxkb_context_unref(ctx);
+
+    /*
+     * Pin release
+     *
+     * Release the children *before* the context. Dropping the last external
+     * reference on a child releases its pin on the parent; this must not
+     * destroy the context, which is still referenced by its creator.
+     */
+    ctx = test_parse_evdev();
+    l = rxkb_layout_ref(rxkb_layout_first(ctx));
+    iso639 = NULL;
+    for (struct rxkb_layout *b = rxkb_layout_first(ctx); b; b = rxkb_layout_next(b))
+        if ((iso639 = rxkb_layout_get_iso639_first(b)))
+            break;
+    assert(iso639);
+    iso639 = rxkb_iso639_code_ref(iso639);
+    rxkb_iso639_code_unref(iso639);
+    rxkb_layout_unref(l);
+    for (struct rxkb_layout *b = rxkb_layout_first(ctx); b; b = rxkb_layout_next(b))
+        assert(rxkb_layout_get_name(b));  /* whole tree still usable */
+    rxkb_context_unref(ctx);
+
+    /*
+     * Multi
+     *
+     * several held children, released in a different order than taken,
+     * with the context dropped in the middle
+     */
+    ctx = test_parse_evdev();
+    m = rxkb_model_ref(rxkb_model_first(ctx));
+    l = rxkb_layout_ref(rxkb_layout_first(ctx));
+    struct rxkb_layout *l2 = rxkb_layout_ref(rxkb_layout_next(l));
+    l = rxkb_layout_ref(l);   /* second ref on same object */
+    rxkb_context_unref(ctx);
+    rxkb_layout_unref(l);
+    rxkb_model_unref(m);
+    (void)rxkb_layout_next(l);/* still held once */
+    rxkb_layout_unref(l2);
+    rxkb_layout_unref(l);
+}
+
+static void
+ATTR_PRINTF(3, 0)
+test_registry_log_msg(struct rxkb_context *ctx, enum rxkb_log_level lvl,
+                      const char *msg, va_list args)
+{
+    struct test_log_id_data *test =
+        (struct test_log_id_data *)rxkb_context_get_user_data(ctx);
+    assert(test);
+    char * const log_entry = vasprintf_safe(msg, args);
+    assert(log_entry);
+    if (strstr(log_entry, test->id)) test->count++;
+    free(log_entry);
+    (void)lvl;
+}
+
+static void
+test_max_refcnt(void)
+{
+    /*
+     * Since all registry objects are based on `rxkb_object`, testing saturating
+     * refcount of `rxkb_context`, `rxkb_option_group` and `rxkb_option` is enough
+     * to test all the registry object types.
+     */
+    struct rxkb_context * ctx = test_parse_evdev();
+    assert(ctx);
+    struct rxkb_object *ctx_obj = (struct rxkb_object *)ctx;
+    assert(ctx_obj->refcount == 1);
+
+    struct rxkb_option_group *g = rxkb_option_group_first(ctx);
+    assert(g);
+    struct rxkb_object *obj = (struct rxkb_object *)g;
+    assert(obj->parent == ctx_obj);
+    assert(!obj->refcount);
+    assert(ctx_obj->refcount == 1);
+    g = rxkb_option_group_ref(g);
+    assert(obj->refcount == 1);
+    assert(ctx_obj->refcount == 2);
+
+    static_assert(XKB_ERROR_SATURATED_REFERENCE_COUNTER == 6, "");
+    struct test_log_id_data saturated_errors  = { .id = "XKB-006" };
+
+    rxkb_context_set_log_level(ctx, RXKB_LOG_LEVEL_ERROR);
+    rxkb_context_set_user_data(ctx, &saturated_errors);
+    rxkb_context_set_log_fn(ctx, test_registry_log_msg);
+
+    /*
+     * Saturate option group
+     */
+
+    obj->refcount = OBJECT_REFCOUNT_MAX - 1;
+    /* now at max → exactly one log entry */
+    assert(rxkb_option_group_ref(g));
+    assert(obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(ctx_obj->refcount == 2);
+    assert(saturated_errors.count == 1);
+
+    /* no-op, no new warning */
+    assert(rxkb_option_group_ref(g));
+    assert(obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(ctx_obj->refcount == 2);
+    assert(saturated_errors.count == 1);
+
+    /* no-op: object not freed */
+    rxkb_option_group_unref(g);
+    assert(obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(ctx_obj->refcount == 2);
+    assert(saturated_errors.count == 1);
+
+    /* restore so the test doesn’t leak */
+    obj->refcount = 1;
+    /* now really freed (ASan/LSan checks) */
+    rxkb_option_group_unref(g);
+    assert(!obj->refcount);
+    assert(ctx_obj->refcount == 1);
+    assert(saturated_errors.count == 1);
+
+    /*
+     * Saturate context
+     */
+
+    ctx_obj->refcount = OBJECT_REFCOUNT_MAX - 1;
+    /* now at max → exactly one log entry */
+    assert(rxkb_context_ref(ctx));
+    assert(ctx_obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(saturated_errors.count == 2);
+
+    /* no-op, no new warning */
+    assert(rxkb_context_ref(ctx));
+    assert(ctx_obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(saturated_errors.count == 2);
+
+    /* no-op: object not freed */
+    rxkb_context_unref(ctx);
+    assert(ctx_obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(saturated_errors.count == 2);
+
+    /* ref on child */
+    assert(rxkb_option_group_ref(g));
+    assert(obj->refcount == 1);
+    assert(ctx_obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(saturated_errors.count == 2);
+
+    /* saturate child with saturated parent */
+    obj->refcount = OBJECT_REFCOUNT_MAX - 1;
+    assert(rxkb_option_group_ref(g));
+    assert(obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(ctx_obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(saturated_errors.count == 3);
+    rxkb_option_group_unref(g);
+    assert(obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(ctx_obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(saturated_errors.count == 3);
+    rxkb_context_unref(ctx);
+    assert(obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(ctx_obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(saturated_errors.count == 3);
+
+    /* saturate child but not parent */
+    obj->refcount = OBJECT_REFCOUNT_MAX - 1;
+    ctx_obj->refcount = OBJECT_REFCOUNT_MAX - 1;
+    assert(rxkb_option_group_ref(g));
+    assert(obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(ctx_obj->refcount == OBJECT_REFCOUNT_MAX - 1);
+    assert(saturated_errors.count == 4);
+
+    obj->refcount = 1;
+    rxkb_option_group_unref(g);
+    assert(!obj->refcount);
+    assert(ctx_obj->refcount == OBJECT_REFCOUNT_MAX - 2);
+
+    /* grandchild can saturate grandparent if none of its parents are ref’ed */
+    struct rxkb_option *o = rxkb_option_first(g);
+    assert(o);
+    obj = (struct rxkb_object*)o;
+    assert(obj->parent == (struct rxkb_object*)g);
+    ctx_obj->refcount = OBJECT_REFCOUNT_MAX - 1;
+    assert(rxkb_option_ref(o));
+    assert(obj->refcount == 1);
+    assert(obj->parent->refcount == 1);
+    assert(ctx_obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(saturated_errors.count == 5);
+    assert(rxkb_option_ref(o));
+    assert(obj->refcount == 2);
+    assert(obj->parent->refcount == 1);
+    assert(ctx_obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(saturated_errors.count == 5);
+    rxkb_option_unref(o);
+    assert(obj->refcount == 1);
+    assert(obj->parent->refcount == 1);
+    assert(ctx_obj->refcount == OBJECT_REFCOUNT_MAX);
+    rxkb_option_unref(o);
+    assert(!obj->refcount);
+    assert(!obj->parent->refcount);
+    assert(ctx_obj->refcount == OBJECT_REFCOUNT_MAX);
+    assert(saturated_errors.count == 5);
+
+    /* restore refcount so the test doesn’t leak */
+    ctx_obj->refcount = 1;
+    /* now really freed (ASan/LSan checks) */
+    rxkb_context_unref(ctx);
+    assert(saturated_errors.count == 5);
+}
 
 static const char *
 popularity_attr(enum popularity popularity)
@@ -1129,6 +1608,8 @@ main(void)
     test_xml_error_handler();
     test_no_include_paths();
     test_invalid_include();
+    test_lifetime();
+    test_max_refcnt();
     test_load_basic();
     test_load_full();
     test_load_merge();

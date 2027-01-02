@@ -17,14 +17,9 @@
 #ifndef MOVIEDECODER_H
 #define MOVIEDECODER_H
 
-#include <cinttypes>
-#include <functional>
-#include <mutex>
+#include <cstdint>
 #include <string>
-#include <unordered_map>
-#include <vector>
-
-#include "ffmpegthumbnailertypes.h"
+#include <string_view>
 
 struct AVFilterGraph;
 struct AVFilterContext;
@@ -46,32 +41,48 @@ public:
     MovieDecoder(AVFormatContext* pavContext = nullptr);
     ~MovieDecoder();
 
-    std::string getCodec();
-    void seek(int timeInSeconds);
+    std::string getCodec() const;
+    void seek(int timeInSeconds, bool accurate);
     void decodeVideoFrame();
     void getScaledVideoFrame(const std::string& scaledSize, bool maintainAspectRatio, VideoFrame& videoFrame);
 
-    int getWidth();
-    int getHeight();
-    int getDuration();
+    int getWidth() const;
+    int getHeight() const;
+    int getDuration() const;
 
+    void setAllowedProtocols(std::string_view protocols);
     void initialize(const std::string& filename, bool preferEmbeddedMetadata);
     void destroy();
 
-    bool embeddedMetaDataIsAvailable();
+    bool embeddedMetaDataIsAvailable() const;
 
 private:
     int32_t findPreferredVideoStream(bool preferEmbeddedMetadata);
 
-    void initializeVideo(bool preferEmbeddedMetadata);
-    void initializeFilterGraph(const AVRational& timeBase, const std::string& size, bool maintainAspectRatio);
+    enum class ToneMapping
+    {
+        None,
+        Cpu,
+        DolbyVision
+    };
 
-    bool decodeVideoPacket();
+    void initializeVideo(bool preferEmbeddedMetadata);
+    void initializeFilterGraph(const AVRational& timeBase, const std::string& size, bool maintainAspectRatio, ToneMapping toneMapping);
+    void filterVideoFrame(const std::string& size, bool maintainAspectRatio, VideoFrame& videoFrame, ToneMapping toneMapping);
+    AVFilterContext* appendFilter(AVFilterContext* previous, const char* filterName, const char* name, const std::string& args);
+    AVFilterContext* appendToneMappingFilters(AVFilterContext* previous, ToneMapping toneMapping);
+    bool needsDeinterlacing() const;
+
+    bool tryFilterDolbyVisionFrame(const std::string& size, bool maintainAspectRatio, VideoFrame& videoFrame);
+    std::string createDolbyVisionSourceArgs() const;
+    AVFilterContext* appendDolbyVisionFilter(AVFilterContext* previous);
+    void drainDolbyVisionFilter();
+
     bool getVideoPacket();
-    int32_t getStreamRotation();
+    int32_t getStreamRotation() const;
     std::string createScaleString(const std::string& size, bool maintainAspectRatio);
 
-    void checkRc(int ret, const std::string& message);
+    void checkRc(int ret, const std::string& message) const;
 
 private:
     int m_VideoStream;
@@ -87,6 +98,8 @@ private:
     bool m_FormatContextWasGiven;
     bool m_AllowSeek;
     bool m_UseEmbeddedData;
+    bool m_DolbyVisionFilterFailed = false;
+    std::string m_AllowedProtocols = "ALL";
 };
 
 }

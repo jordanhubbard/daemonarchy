@@ -1,9 +1,9 @@
 {
  "kind": "tarball",
- "url": "https://github.com/strukturag/libde265/releases/download/v1.1.1/libde265-1.1.1.tar.gz",
- "sha256": "fd48a927e94ed74fc7ce8829d222b9d8599fcbfe8b6448ba66705babc56ab219",
- "strip_prefix": "libde265-1.1.1",
- "version": "1.1.1",
+ "url": "https://github.com/strukturag/libde265/releases/download/v1.1.3/libde265-1.1.3.tar.gz",
+ "sha256": "554228bd17788c99a7e63b37ab5634722190e6e2bf60c1dcb01cef328e133905",
+ "strip_prefix": "libde265-1.1.3",
+ "version": "1.1.3",
  "license": "LGPL-3.0-or-later",
  "origin": "multimedia/libde265",
  "vendored": "src",
@@ -14,5 +14,5 @@
   "patches/patch-libde265_quality.h"
  ],
  "dropped_build_files": [],
- "result_digest": "21aa5cf872d33fa7e4fafcbdb1bb886de9ea0cfe5b4cf4d656b62bd1b53a30b9"
+ "result_digest": "e981a9130132b384ad5aa8aba828cbca6ff293f4800bbc3fbb0266c820596d99"
 }

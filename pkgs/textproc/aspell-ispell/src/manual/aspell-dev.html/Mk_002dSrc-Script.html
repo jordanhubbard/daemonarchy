@@ -119,8 +119,8 @@ converted from the pod source.
 </p><pre class="verbatim">    cc: for &quot;aspell.h&quot; header file
     cxx: for C++ interface implemented on top of cc interface
     native: for creation of header files used internally by aspell
-    impl: for defination of functions declared in cc interface.
-          the definations use the native hedaer files
+    impl: for definition of functions declared in cc interface.
+          the definitions use the native header files
     native_impl: for implementations of stuff declared in the native
                   header files
 </pre><p>each proc sub should take the following argv
@@ -153,7 +153,7 @@ converted from the pod source.
        options =&gt; ['strip', 'prefix', 'c impl headers'],
        groups =&gt; undef},
      group =&gt; {
-       # a group is a colection of objects which should be grouped together
+       # a group is a collection of objects which should be grouped together
        # this generally means they will be in the same source file
        options =&gt; ['no native'],
        groups =&gt; ['enum', 'struct', 'union', 'func', 'class', 'errors']},
@@ -241,7 +241,7 @@ converted from the pod source.
 </p>
 </dd>
 <dt><code>to_mixed STR</code></dt>
-<dd><p>Convert STR to mixed case where each new word startes with a
+<dd><p>Convert STR to mixed case where each new word starts with a
         uppercase letter. For example &quot;feed me&quot; would become &quot;FeedMe&quot;.
 </p></dd>
 </dl>

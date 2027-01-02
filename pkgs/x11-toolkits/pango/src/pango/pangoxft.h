@@ -115,7 +115,7 @@ void pango_xft_substitute_changed     (Display                *display,
 #endif
 
 PANGO_AVAILABLE_IN_ALL
-GType pango_xft_font_map_get_type (void) G_GNUC_CONST;
+GType pango_xft_font_map_get_type (void);
 
 #ifdef __GI_SCANNER__
 #define PANGO_XFT_TYPE_FONT              (pango_xft_font_get_type ())
@@ -128,7 +128,7 @@ GType pango_xft_font_map_get_type (void) G_GNUC_CONST;
 #endif
 
 PANGO_AVAILABLE_IN_ALL
-GType      pango_xft_font_get_type (void) G_GNUC_CONST;
+GType      pango_xft_font_get_type (void);
 
 /* For shape engines
  */
@@ -153,6 +153,9 @@ PANGO_DEPRECATED_FOR(PANGO_GET_UNKNOWN_GLYPH)
 PangoGlyph    pango_xft_font_get_unknown_glyph (PangoFont *font,
 						gunichar   wc);
 #endif /* PANGO_DISABLE_DEPRECATED */
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoXftFont, g_object_unref)
+G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoXftFontMap, g_object_unref)
 
 G_END_DECLS
 

@@ -2,7 +2,7 @@ dnl Process this file with autoconf to produce a configure script.
 
 dnl NB When updating the version for a release, update LIBRARY_VERSION_INFO
 dnl below too.
-AC_INIT([xapian-core], [1.4.32], [https://xapian.org/bugs])
+AC_INIT([xapian-core], [1.4.33], [https://xapian.org/bugs])
 dnl See HACKING document for details of the reasons for required versions.
 AC_PREREQ([2.64])
 dnl Extract from the libtool info manual:
@@ -63,7 +63,8 @@ dnl 44:1:14 1.4.29 Fix incorrect SOVERSION in 1.4.28
 dnl 44:2:14 1.4.30 No API changes
 dnl 44:3:14 1.4.31 No API changes
 dnl 44:4:14 1.4.32 No API changes
-LIBRARY_VERSION_INFO=44:4:14
+dnl 44:5:14 1.4.33 No API changes
+LIBRARY_VERSION_INFO=44:5:14
 AC_SUBST([LIBRARY_VERSION_INFO])
 
 AC_PROG_SED
@@ -358,13 +359,13 @@ AC_DEFUN([XAPIAN_TEST_FLAGS_],
        fi],
       [cachevar=no])
     $1=$XTF_save_$1
-    if test "$cachevar" = yes ; then
-      $4="${$4} $3"
-      $5
-    else :
-      $6
-    fi
     ])
+  if test "$cachevar" = yes ; then
+    $4="${$4} $3"
+    $5
+  else :
+    $6
+  fi
   ])
 
 dnl Test if compiling works with $1 added to CXXFLAGS; if it does, add $1 to
@@ -1378,7 +1379,7 @@ XAPIAN_TEST_LDFLAGS([-xldscope=symbolic], [XAPIAN_LDFLAGS])
 
 dnl New in GCC 5.  Sort of like -Bsymbolic-functions, but for the compiler
 dnl rather than the linker.
-XAPIAN_TEST_LDFLAGS([-fno-semantic-interposition], [XAPIAN_LDFLAGS])
+XAPIAN_TEST_CXXFLAGS([-fno-semantic-interposition], [XAPIAN_CXXFLAGS])
 
 AC_MSG_CHECKING([whether to use SSE instructions on x86])
 case $host_cpu in
@@ -1487,8 +1488,16 @@ AH_BOTTOM(
 # include <sys/stat.h>
 # include <sys/types.h>
 # include <io.h>
-/* zlib.h uses off_t so we need to include it before we redefine off_t. */
-# include <zlib.h>
+
+# ifndef z_off_t
+/* zlib.h includes zconf.h which uses off_t to define z_off_t, unless it is
+ * already defined.  So we capture off_t as z_off_t here before we redefine
+ * off_t.  We define z_off_t as a macro so that zconf.h doesn't try to define
+ * it.
+ */
+typedef off_t z_off_t;
+#  define z_off_t z_off_t
+# endif
 
 // The default stat() and fstat() use 32-bit filesizes and time_t, so we need
 // to arrange to use 64-bit variants instead.
@@ -1658,7 +1667,7 @@ AC_SUBST([LIBRARY_SHARED_IMP_EXT])
 dnl We don't make use of maths function setting errno and if we tell the
 dnl compiler that it can optimise them better in some cases.  Apparently
 dnl most BSD-derived platforms don't set errno in this case anyway.
-XAPIAN_TEST_CXXFLAGS([-fno-math-errno], [CXXFLAGS])
+XAPIAN_TEST_CXXFLAGS([-fno-math-errno], [AM_CXXFLAGS])
 
 dnl **************************
 dnl * Build the output files *

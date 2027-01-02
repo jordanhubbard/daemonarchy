@@ -1,4 +1,4 @@
-# harfbuzz 14.6.0 (meson). Replaces the port print/harfbuzz. FreeType, glib and gobject (with the HarfBuzz-0.0 typelib) enabled; graphite2 (not in tree), ICU, cairo, chafa and docs are off. Build-time Python only; none installed.
+# harfbuzz 15.2.0 (meson). Replaces the port print/harfbuzz. FreeType, glib and gobject (with the HarfBuzz-0.0 typelib) enabled; graphite2 (not in tree), ICU, cairo, chafa and docs are off. Build-time Python only; none installed.
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -35,6 +35,6 @@ rm -rf "$TMPDIR"
         "//pkgs/lang/python312:python312",
         "//pkgs/lang/py312-setuptools:py312-setuptools",
     ],
-    version = "14.6.0",
+    version = "15.2.0",
     deps = ["//pkgs/devel/icu", "//pkgs/print/freetype2", "//pkgs/graphics/png", "//pkgs/devel/glib20", "//pkgs/devel/pcre2", "//pkgs/devel/gettext-runtime:gettext-runtime", "//pkgs/devel/libffi:libffi"],
 )

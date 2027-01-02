@@ -17,6 +17,7 @@ add_executable(test-z3
   api_polynomial.cpp
   api_pb.cpp
   api_datalog.cpp
+  api_qbmc_recursive.cpp
   parametric_datatype.cpp
   arith_rewriter.cpp
   arith_simplifier_plugin.cpp
@@ -28,8 +29,14 @@ add_executable(test-z3
   buffer.cpp
   chashtable.cpp
   check_assumptions.cpp
+  checked_int64.cpp
   cnf_backbones.cpp
   context_params.cpp
+  params.cpp
+  tactic_unused_params.cpp
+  qfbv_default_params.cpp
+  bv_canonical_sums.cpp
+  tactic_scope.cpp
   cube_clause.cpp
   datalog_parser.cpp
   ddnf.cpp
@@ -45,6 +52,7 @@ add_executable(test-z3
   doc.cpp  
   dlist.cpp
   egraph.cpp
+  elim_uncnstr.cpp
   escaped.cpp
   euf_assoc_plugin.cpp
   euf_bv_plugin.cpp
@@ -61,6 +69,7 @@ add_executable(test-z3
   factor_rewriter.cpp
   finder.cpp
   fixed_bit_vector.cpp
+  flatten_clauses.cpp
   for_each_file.cpp
   get_consequences.cpp
   get_implied_equalities.cpp
@@ -74,16 +83,19 @@ add_executable(test-z3
   horn_subsume_model_converter.cpp
   horner.cpp
   hwf.cpp
+  inc_sat_solver_pop.cpp
   inf_rational.cpp
   interval.cpp
   karr.cpp
   lcube.cpp
+  lp_evidence.cpp
   len_abs.cpp
   list.cpp
   main.cpp
   map.cpp
   matcher.cpp
   memory.cpp
+  min_cut.cpp
   model2expr.cpp
   model_based_opt.cpp
   mod_factor.cpp
@@ -105,7 +117,9 @@ add_executable(test-z3
   old_interval.cpp
   opt_bounds.cpp
   opt_nlsat.cpp
+  opt_parse.cpp
   opt_pareto.cpp
+  opt_quantifiers.cpp
   opt_value.cpp
   optional.cpp
   parray.cpp
@@ -115,6 +129,8 @@ add_executable(test-z3
   permutation.cpp
   ff_domain.cpp
   ff_solver.cpp
+  ff_euf.cpp
+  ff_native_proof.cpp
   finite_field.cpp
   polynomial.cpp
   polynomial_factorization.cpp
@@ -136,14 +152,29 @@ add_executable(test-z3
   region.cpp
   regex_range_collapse.cpp
   sat_local_search.cpp
+  sat_config.cpp
   sat_lookahead.cpp
+  sat_stale_lowest.cpp
   sat_user_scope.cpp
+  sat_smt_proof_scope.cpp
+  sat_unsat_core.cpp
+  smt_proof_checker.cpp
+  smt_proof_weakening.cpp
   scoped_timer.cpp
   scoped_vector.cpp
+  seq_limits.cpp
   seq_power.cpp
   seq_rewriter.cpp
   seq_parikh.cpp
   seq_eq_approx.cpp
+  seq_solver_facet.cpp
+  seq_eq_facet.cpp
+  seq_ho_facet.cpp
+  seq_lex_facet.cpp
+  seq_mem_facet.cpp
+  seq_ncontains_facet.cpp
+  seq_power_facet.cpp
+  seq_replace_all_facet.cpp
   seq_regex_witness.cpp
   seq_monadic.cpp
   seq_monadic_bench.cpp
@@ -159,8 +190,10 @@ add_executable(test-z3
   smt_context.cpp
   solver_pool.cpp
   sorting_network.cpp
+  spacer.cpp
   stack.cpp
   string_buffer.cpp
+  stx_search_tree.cpp
   substitution.cpp
   symbol.cpp
   symbol_table.cpp

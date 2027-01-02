@@ -53,10 +53,9 @@ char *myread(FILE * fp)
     size_t maxsize = BLOCKSIZE * 2;
 
     buf = (char *)malloc(maxsize);
-    do
+    while (buf && !feof(fp) && !ferror(fp))
     {
-        size_t hasread = fread(buf + size, 1, BLOCKSIZE, fp);
-        size += hasread;
+        size += fread(buf + size, 1, BLOCKSIZE, fp);
         if (size + BLOCKSIZE > maxsize)
         {
             maxsize *= 2;
@@ -65,9 +64,13 @@ char *myread(FILE * fp)
                 free(buf);
             buf = newbuf;
         }
-
     }
-    while (!feof(stdin) && buf);
+
+    if (buf && ferror(fp))
+    {
+        free(buf);
+        buf = NULL;
+    }
 
     if (buf)
     {
@@ -93,8 +96,18 @@ int main(int argc, char **args)
     }
 
     buf = myread(stdin);
+    if (!buf)
+    {
+        fprintf(stderr, "Unable to read input\n");
+        exit(-1);
+    }
 
     h = fp_Init(NULL);
+    if (!h)
+    {
+        fprintf(stderr, "There was an error creating the fingerprint\n");
+        exit(-1);
+    }
     if (utfaware)
     {
         fp_SetProperty(h, TCPROP_UTF8AWARE, TC_TRUE);

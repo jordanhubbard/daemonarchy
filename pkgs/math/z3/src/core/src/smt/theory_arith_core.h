@@ -57,13 +57,13 @@ namespace smt {
             e = m_util.mk_mod0(n->get_arg(0), z);
             n = m_util.mk_mod(n->get_arg(0), z);
         }
-        else if (m_util.is_power(n)) {                
-            e = m_util.mk_power0(n->get_arg(0), n->get_arg(1));
-        }
         if (e) {
             literal lit = mk_eq(e, n, false);
             ctx.mark_as_relevant(lit);
-            ctx.assign(lit, nullptr);
+            if (m.proofs_enabled())
+                ctx.mk_th_axiom(get_id(), lit);
+            else
+                ctx.assign(lit, nullptr);
         }
 
     }
@@ -410,6 +410,14 @@ namespace smt {
         if (m_util.is_numeral(arg0, _val) && !m_util.is_numeral(arg1) && m->get_num_args() == 2) {
             numeral val(_val);
             if (_val.is_zero()) {
+                if (reflection_enabled()) {
+                    check_app(arg1, m);
+                    internalize_term_core(to_app(arg0));
+                    internalize_term_core(to_app(arg1));
+                    // Internalizing an argument can recursively internalize the product.
+                    if (ctx.e_internalized(m) && is_attached_to_var(ctx.get_enode(m)))
+                        return expr2var(m);
+                }
                 return internalize_numeral(m, val);
             }
             unsigned r_id = mk_row();
@@ -3270,7 +3278,6 @@ namespace smt {
         return 
             m_util.is_div0(f) ||
             m_util.is_idiv0(f) ||
-            m_util.is_power0(f) ||
             m_util.is_rem0(f) ||
             m_util.is_mod0(f);
     }

@@ -1,15 +1,15 @@
 {
  "kind": "tarball",
- "url": "https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz",
- "sha256": "8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e",
- "strip_prefix": "ffmpeg-9.0.2",
- "version": "9.0.2",
+ "url": "https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz",
+ "sha256": "1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433",
+ "strip_prefix": "ffmpeg-9.1",
+ "version": "9.1",
  "license": "LGPL-2.1-or-later",
  "origin": "multimedia/ffmpeg",
  "patch_strip": 0,
  "patches": [
   "patches/patch-configure"
  ],
- "result_digest": "7b9b530e62e603066552d4db066b2e2ecde6cf7c406f33d6aa6caecec946e383",
+ "result_digest": "fd1fd8ab21a8876bb9aab549dd76f3bdc00813e03eec9fea2a0ddbe049afe3b0",
  "bazel_archive": true
 }

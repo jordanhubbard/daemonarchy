@@ -14,11 +14,8 @@
 //    along with this program; if not, write to the Free Software
 //    Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
-#include "config.h"
-
 #include "videothumbnailer.h"
 
-#include "filmstripfilter.h"
 #include "histogram.h"
 #include "histogramutils.h"
 #include "imagewriterfactory.h"
@@ -31,7 +28,6 @@
 #include <cfloat>
 #include <cmath>
 #include <cstring>
-#include <iomanip>
 #include <memory>
 #include <regex>
 #include <sstream>
@@ -141,6 +137,11 @@ void VideoThumbnailer::setSmartFrameSelection(bool enabled)
     m_SmartFrameSelection = enabled;
 }
 
+void VideoThumbnailer::setAllowedProtocols(std::string_view protocols)
+{
+    m_AllowedProtocols = protocols;
+}
+
 int timeToSeconds(const std::string& time)
 {
     int hours, minutes, seconds;
@@ -152,6 +153,9 @@ int timeToSeconds(const std::string& time)
 VideoFrameInfo VideoThumbnailer::generateThumbnail(const string& videoFile, ImageWriter& imageWriter, AVFormatContext* pAvContext)
 {
     MovieDecoder movieDecoder(pAvContext);
+    if (m_AllowedProtocols != "ALL") {
+        movieDecoder.setAllowedProtocols(m_AllowedProtocols);
+    }
     movieDecoder.initialize(videoFile, m_PreferEmbeddedMetadata);
     movieDecoder.decodeVideoFrame(); // before seeking, a frame has to be decoded
 
@@ -159,7 +163,7 @@ VideoFrameInfo VideoThumbnailer::generateThumbnail(const string& videoFile, Imag
         try {
             int secondToSeekTo = m_SeekTime.empty() ? movieDecoder.getDuration() * m_SeekPercentage / 100
                                                     : timeToSeconds(m_SeekTime);
-            movieDecoder.seek(secondToSeekTo);
+            movieDecoder.seek(secondToSeekTo, !m_SeekTime.empty());
         } catch (const exception& e) {
             TraceMessage(ThumbnailerLogLevelError, std::string(e.what()) + ", will use first frame.");
 
@@ -178,7 +182,7 @@ VideoFrameInfo VideoThumbnailer::generateThumbnail(const string& videoFile, Imag
         } catch (const exception& e) {
             TraceMessage(ThumbnailerLogLevelError, std::string(e.what()) + ". Smart frame selection failed. Retrying without smart frame detection.");
             m_SmartFrameSelection = false;
-            generateThumbnail(videoFile, imageWriter, pAvContext);
+            return generateThumbnail(videoFile, imageWriter, pAvContext);
         }
     } else {
         movieDecoder.getScaledVideoFrame(m_ThumbnailSize, m_MaintainAspectRatio, videoFrame);
@@ -201,7 +205,7 @@ VideoFrameInfo VideoThumbnailer::generateThumbnail(const string& videoFile, Imag
     return info;
 }
 
-void VideoThumbnailer::generateSmartThumbnail(MovieDecoder& movieDecoder, VideoFrame& videoFrame)
+void VideoThumbnailer::generateSmartThumbnail(MovieDecoder& movieDecoder, VideoFrame& videoFrame) const
 {
     vector<VideoFrame> videoFrames(SMART_FRAME_ATTEMPTS);
     vector<Histogram<int>> histograms(SMART_FRAME_ATTEMPTS);
@@ -262,7 +266,7 @@ void VideoThumbnailer::writeImage(const string& videoFile, ImageWriter& imageWri
     imageWriter.writeFrame(&(rowPointers.front()), videoFrame.width, videoFrame.height, m_ImageQuality);
 }
 
-string VideoThumbnailer::getMimeType(const string& videoFile)
+string VideoThumbnailer::getMimeType(const string& videoFile) const
 {
     string extension = getExtension(videoFile);
 
@@ -289,7 +293,7 @@ string VideoThumbnailer::getMimeType(const string& videoFile)
     }
 }
 
-string VideoThumbnailer::getExtension(const string& videoFilename)
+string VideoThumbnailer::getExtension(const string& videoFilename) const
 {
     string extension;
     auto pos = videoFilename.rfind('.');
@@ -328,7 +332,7 @@ void VideoThumbnailer::applyFilters(VideoFrame& frameData)
     }
 }
 
-int VideoThumbnailer::getBestThumbnailIndex(vector<VideoFrame>& videoFrames, const vector<Histogram<int>>& histograms)
+int VideoThumbnailer::getBestThumbnailIndex(vector<VideoFrame>& videoFrames, const vector<Histogram<int>>& histograms) const
 {
     Histogram<float> avgHistogram;
     for (auto&& histogram : histograms) {

@@ -518,10 +518,14 @@ br_status array_rewriter::mk_map_core(func_decl * f, unsigned num_args, expr * c
     }
     if (lam) {
         expr_ref_vector args1(m());
+        var_shifter sh(m());
+        unsigned num_decls = lam->get_num_decls();
         for (unsigned i = 0; i < num_args; ++i) {
             expr* a = args[i];
             if (m_util.is_const(a)) {
-                args1.push_back(to_app(a)->get_arg(0));
+                expr_ref v(m());
+                sh(to_app(a)->get_arg(0), num_decls, v);
+                args1.push_back(v);
             }
             else if (is_lambda(a)) {
                 lam = to_quantifier(a);
@@ -876,8 +880,12 @@ br_status array_rewriter::mk_eq_core(expr * lhs, expr * rhs, expr_ref & result) 
     }
     if (m_util.is_const(lhs, v) && is_lambda(rhs)) {
         quantifier* lam = to_quantifier(rhs);
-        expr_ref e(m().mk_eq(lam->get_expr(), v), m());
+        var_shifter sh(m());
+        expr_ref e(m());
+        sh(v, lam->get_num_decls(), e);
+        e = m().mk_eq(lam->get_expr(), e);
         result = m().update_quantifier(lam, quantifier_kind::forall_k, e);
+        result = m().update_quantifier_skid(to_quantifier(result), symbol("generated"));
         return BR_REWRITE2; 
     }
     // (= (lambda (x) s) (lambda (x) t))  ==>  (forall (x) (= s t))   (array extensionality)
@@ -891,6 +899,7 @@ br_status array_rewriter::mk_eq_core(expr * lhs, expr * rhs, expr_ref & result) 
             if (same) {
                 expr_ref e(m().mk_eq(l1->get_expr(), l2->get_expr()), m());
                 result = m().update_quantifier(l1, quantifier_kind::forall_k, e);
+                result = m().update_quantifier_skid(to_quantifier(result), symbol("generated"));
                 return BR_REWRITE2;
             }
         }
@@ -991,7 +1000,7 @@ br_status array_rewriter::mk_eq_core(expr * lhs, expr * rhs, expr_ref & result) 
         }
 
         if (m_util.is_const(lhs1, v) && m_util.is_const(rhs1, w) &&
-            has_large_domain(lhs->get_sort(), std::max(num_lhs, num_rhs))) {
+            has_large_domain(lhs->get_sort(), num_lhs + num_rhs)) {
             mk_eq(lhs, lhs, rhs, fmls);
             mk_eq(rhs, lhs, rhs, fmls);
             fmls.push_back(m().mk_eq(v, w));

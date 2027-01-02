@@ -1,6 +1,6 @@
 load("//build/rules:pkg.bzl", "upstream_build")
 
-# gawk 5.4.1 (from the port lang/gawk; reference component, tree fetched at build time).
+# gawk 5.4.2 (from the port lang/gawk; reference component, tree fetched at build time).
 
 package(default_visibility = ["//visibility:public"])
 
@@ -38,6 +38,6 @@ rm -rf "$TMPDIR"
     pname = "gawk",
     srcs = ["@source_refs//:pkgs_lang_gawk_archive", "//build/rules:dep_env.sh"],
     stratum = "app",
-    version = "5.4.1",
+    version = "5.4.2",
     deps = [],
 )

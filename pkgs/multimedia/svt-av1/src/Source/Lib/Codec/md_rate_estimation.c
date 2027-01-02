@@ -20,10 +20,12 @@
 #include "rd_cost.h"
 #include "inter_prediction.h"
 
+#if CONFIG_ENABLE_INTER_COMPOUND || CONFIG_ENABLE_INTER_INTRA || CONFIG_ENABLE_OBMC || CONFIG_ENABLE_WARP
 static INLINE int32_t get_interinter_wedge_bits(BlockSize bsize) {
     const int32_t wbits = svt_aom_get_wedge_params_bits(bsize);
     return (wbits > 0) ? wbits + 1 : 0;
 }
+#endif
 
 /**************************************************************
 * AV1GetCostSymbold
@@ -75,6 +77,17 @@ void svt_aom_estimate_syntax_rate(MdRateEstimationContext* md_rate_est_ctx, bool
                                   uint8_t pic_filter_intra_level, uint8_t allow_screen_content_tools,
                                   uint8_t enable_restoration, uint8_t allow_intrabc, FRAME_CONTEXT* fc) {
     int32_t i, j;
+    // These tools are structurally off in RTC-minimal; force the guards to 0 so the compiler
+    // DCEs their rate-table builders (bit-exact).
+#if !CONFIG_ENABLE_FILTER_INTRA
+    pic_filter_intra_level = 0;
+#endif
+#if !CONFIG_ENABLE_PALETTE
+    allow_screen_content_tools = 0;
+#endif
+#if !CONFIG_ENABLE_RESTORATION
+    enable_restoration = 0;
+#endif
 
     md_rate_est_ctx->initialized = 1;
     for (i = 0; i < PARTITION_CONTEXTS; ++i) {
@@ -255,9 +268,11 @@ void svt_aom_estimate_syntax_rate(MdRateEstimationContext* md_rate_est_ctx, bool
     }
 
     if (!is_i_slice) { // NM - Hardcoded to true
+#if CONFIG_ENABLE_INTER_COMPOUND // single-ref: compound rate tables dead
         for (i = 0; i < COMP_INTER_CONTEXTS; ++i) {
             svt_aom_get_syntax_rate_from_cdf(md_rate_est_ctx->comp_inter_fac_bits[i], fc->comp_inter_cdf[i], NULL);
         }
+#endif
         for (i = 0; i < REF_CONTEXTS; ++i) {
             for (j = 0; j < SINGLE_REFS - 1; ++j) {
                 svt_aom_get_syntax_rate_from_cdf(
@@ -265,6 +280,7 @@ void svt_aom_estimate_syntax_rate(MdRateEstimationContext* md_rate_est_ctx, bool
             }
         }
 
+#if CONFIG_ENABLE_INTER_COMPOUND // compound-ref rate tables dead
         for (i = 0; i < COMP_REF_TYPE_CONTEXTS; ++i) {
             svt_aom_get_syntax_rate_from_cdf(
                 md_rate_est_ctx->comp_ref_type_fac_bits[i], fc->comp_ref_type_cdf[i], NULL);
@@ -289,6 +305,7 @@ void svt_aom_estimate_syntax_rate(MdRateEstimationContext* md_rate_est_ctx, bool
                     md_rate_est_ctx->comp_bwd_ref_fac_bits[i][j], fc->comp_bwdref_cdf[i][j], NULL);
             }
         }
+#endif /* CONFIG_ENABLE_INTER_COMPOUND */
 
         for (i = 0; i < INTRA_INTER_CONTEXTS; ++i) {
             svt_aom_get_syntax_rate_from_cdf(md_rate_est_ctx->intra_inter_fac_bits[i], fc->intra_inter_cdf[i], NULL);
@@ -305,6 +322,8 @@ void svt_aom_estimate_syntax_rate(MdRateEstimationContext* md_rate_est_ctx, bool
         for (i = 0; i < DRL_MODE_CONTEXTS; ++i) {
             svt_aom_get_syntax_rate_from_cdf(md_rate_est_ctx->drl_mode_fac_bits[i], fc->drl_cdf[i], NULL);
         }
+#if CONFIG_ENABLE_INTER_COMPOUND || CONFIG_ENABLE_INTER_INTRA || CONFIG_ENABLE_OBMC || CONFIG_ENABLE_WARP
+        // compound-mode/inter-intra/motion-mode(obmc,warp) rate tables all dead
         for (i = 0; i < INTER_MODE_CONTEXTS; ++i) {
             svt_aom_get_syntax_rate_from_cdf(
                 md_rate_est_ctx->inter_compound_mode_fac_bits[i], fc->inter_compound_mode_cdf[i], NULL);
@@ -340,44 +359,16 @@ void svt_aom_estimate_syntax_rate(MdRateEstimationContext* md_rate_est_ctx, bool
             svt_aom_get_syntax_rate_from_cdf(
                 md_rate_est_ctx->comp_group_idx_fac_bits[i], fc->comp_group_idx_cdf[i], NULL);
         }
+#endif /* compound/inter-intra/motion-mode */
     }
 }
-
-static const uint8_t log_in_base_2[] = {
-    0, 0, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5,
-    5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
-    6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
-    6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
-    7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
-    7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
-    7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8,
-    8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8,
-    8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8,
-    8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8,
-    8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8,
-    8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8,
-    8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8,
-    8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9,
-    9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9,
-    9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9,
-    9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9,
-    9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9,
-    9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9,
-    9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9,
-    9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9,
-    9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9,
-    9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9,
-    9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9,
-    9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9,
-    9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9,
-    9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 10};
 
 static INLINE int32_t mv_class_base(MvClassType c) {
     return c ? CLASS0_SIZE << (c + 2) : 0;
 }
 
 MvClassType svt_av1_get_mv_class(int32_t z, int32_t* offset) {
-    const MvClassType c = (z >= CLASS0_SIZE * 4096) ? MV_CLASS_10 : (MvClassType)log_in_base_2[z >> 3];
+    const MvClassType c = (z >= CLASS0_SIZE * 4096) ? MV_CLASS_10 : (MvClassType)svt_log2f_safe(z >> 3);
     if (offset) {
         *offset = z - mv_class_base(c);
     }
@@ -408,38 +399,75 @@ static void build_nmv_component_cost_table(int32_t* mvcost, const NmvComponent* 
         svt_aom_get_syntax_rate_from_cdf(hp_cost, mvcomp->hp_cdf, NULL);
     }
     mvcost[0] = 0;
-    for (v = 1; v <= MV_MAX; ++v) {
-        int32_t z, c, o, d, e, f, cost = 0;
-        z = v - 1;
-        c = svt_av1_get_mv_class(z, &o);
-        cost += class_cost[c];
-        d = (o >> 3); /* int32_t mv data */
-        f = (o >> 1) & 3; /* fractional pel mv data */
-        e = (o & 1); /* high precision mv data */
-        if (c == MV_CLASS_0) {
-            cost += class0_cost[d];
-        } else {
-            const int32_t b = c + CLASS0_BITS - 1; /* number of bits */
-            for (i = 0; i < b; ++i) {
-                cost += bits_cost[i][((d >> i) & 1)];
-            }
-        }
+
+    const int32_t s0 = sign_cost[0], s1 = sign_cost[1];
+
+    /* MV_CLASS_0 indexes its fractional and high-precision tables by d, so it
+     * keeps the per-entry form. It is the first CLASS0_SIZE * 8 entries. */
+    for (v = 1; v <= CLASS0_SIZE * 8; ++v) {
+        int32_t       o;
+        const int32_t c = svt_av1_get_mv_class(v - 1, &o);
+        const int32_t d = o >> 3, f = (o >> 1) & 3, e = o & 1;
+        int32_t       cost = class_cost[c] + class0_cost[d];
         if (precision > MV_SUBPEL_NONE) {
-            if (c == MV_CLASS_0) {
-                cost += class0_fp_cost[d][f];
-            } else {
-                cost += fp_cost[f];
-            }
+            cost += class0_fp_cost[d][f];
             if (precision > MV_SUBPEL_LOW_PRECISION) {
-                if (c == MV_CLASS_0) {
-                    cost += class0_hp_cost[e];
-                } else {
-                    cost += hp_cost[e];
-                }
+                cost += class0_hp_cost[e];
             }
         }
-        mvcost[v]  = cost + sign_cost[0];
-        mvcost[-v] = cost + sign_cost[1];
+        mvcost[v]  = cost + s0;
+        mvcost[-v] = cost + s1;
+    }
+
+    /* Above MV_CLASS_0 the fractional and high-precision terms depend only on
+     * o & 7, so they are eight constants rather than a per-entry lookup. */
+    int32_t fpe[8];
+    for (int32_t k = 0; k < 8; ++k) {
+        int32_t t = 0;
+        if (precision > MV_SUBPEL_NONE) {
+            t += fp_cost[(k >> 1) & 3];
+            if (precision > MV_SUBPEL_LOW_PRECISION) {
+                t += hp_cost[k & 1];
+            }
+        }
+        fpe[k] = t;
+    }
+
+    /* The rest of the cost is class_cost[c] plus a sum over the set bits of d,
+     * which is a subset sum: building it for every d in a class by doubling
+     * costs 2^b adds in total rather than b per entry. */
+    int32_t tab[1 << (MV_CLASS_10 + CLASS0_BITS - 1)];
+    for (int32_t c = 1; c <= MV_CLASS_10; ++c) {
+        const int32_t b     = c + CLASS0_BITS - 1;
+        const int32_t nd    = 1 << b;
+        const int32_t zbase = 1 << (c + 3);
+
+        int32_t base0 = class_cost[c];
+        for (i = 0; i < b; ++i) {
+            base0 += bits_cost[i][0];
+        }
+        tab[0] = base0;
+        for (i = 0; i < b; ++i) {
+            const int32_t dlt  = bits_cost[i][1] - bits_cost[i][0];
+            const int32_t half = 1 << i;
+            for (int32_t m = 0; m < half; ++m) {
+                tab[m | half] = tab[m] + dlt;
+            }
+        }
+
+        for (int32_t d = 0; d < nd; ++d) {
+            const int32_t bs = tab[d];
+            const int32_t v0 = zbase + 8 * d + 1;
+            if (v0 > MV_MAX) {
+                break;
+            }
+            const int32_t n = (v0 + 7 > MV_MAX) ? (MV_MAX - v0 + 1) : 8;
+            for (int32_t k = 0; k < n; ++k) {
+                const int32_t cost = bs + fpe[k];
+                mvcost[v0 + k]     = cost + s0;
+                mvcost[-(v0 + k)]  = cost + s1;
+            }
+        }
     }
 }
 
@@ -456,34 +484,24 @@ static void svt_av1_build_nmv_cost_table(int32_t* mvjoint, int32_t* mvcost[2], c
  * based on the frame CDF
  ***************************************************************************/
 void svt_aom_estimate_mv_rate(PictureControlSet* pcs, MdRateEstimationContext* md_rate_est_ctx, FRAME_CONTEXT* fc) {
+    int32_t* mvcost[2]               = {&md_rate_est_ctx->mv_costs[0][MV_MAX], &md_rate_est_ctx->mv_costs[1][MV_MAX]};
+    md_rate_est_ctx->nmvcoststack[0] = mvcost[0];
+    md_rate_est_ctx->nmvcoststack[1] = mvcost[1];
     if (pcs->approx_inter_rate) {
-        memset(md_rate_est_ctx->nmv_vec_cost, 0, sizeof(int32_t) * MV_JOINTS);
-        memset(md_rate_est_ctx->nmv_costs, 0, sizeof(int32_t) * MV_VALS * 2);
-        md_rate_est_ctx->nmvcoststack[0] = &md_rate_est_ctx->nmv_costs[0][MV_MAX];
-        md_rate_est_ctx->nmvcoststack[1] = &md_rate_est_ctx->nmv_costs[1][MV_MAX];
+        if (!md_rate_est_ctx->nmv_costs_zero) {
+            memset(md_rate_est_ctx->nmv_vec_cost, 0, sizeof(int32_t) * MV_JOINTS);
+            memset(md_rate_est_ctx->mv_costs, 0, sizeof(int32_t) * MV_VALS * 2);
+            md_rate_est_ctx->nmv_costs_zero = true;
+        }
         return;
     }
-    int32_t*     nmvcost[2];
-    int32_t*     nmvcost_hp[2];
-    FrameHeader* frm_hdr = &pcs->ppcs->frm_hdr;
-
-    nmvcost[0]                            = &md_rate_est_ctx->nmv_costs[0][MV_MAX];
-    nmvcost[1]                            = &md_rate_est_ctx->nmv_costs[1][MV_MAX];
-    nmvcost_hp[0]                         = &md_rate_est_ctx->nmv_costs_hp[0][MV_MAX];
-    nmvcost_hp[1]                         = &md_rate_est_ctx->nmv_costs_hp[1][MV_MAX];
-    const uint8_t allow_high_precision_mv = frm_hdr->allow_high_precision_mv;
-    svt_av1_build_nmv_cost_table(md_rate_est_ctx->nmv_vec_cost, // out
-                                 allow_high_precision_mv ? nmvcost_hp : nmvcost, // out
-                                 &fc->nmvc,
-                                 allow_high_precision_mv);
-    md_rate_est_ctx->nmvcoststack[0] = allow_high_precision_mv ? &md_rate_est_ctx->nmv_costs_hp[0][MV_MAX]
-                                                               : &md_rate_est_ctx->nmv_costs[0][MV_MAX];
-    md_rate_est_ctx->nmvcoststack[1] = allow_high_precision_mv ? &md_rate_est_ctx->nmv_costs_hp[1][MV_MAX]
-                                                               : &md_rate_est_ctx->nmv_costs[1][MV_MAX];
-
+    FrameHeader* frm_hdr            = &pcs->ppcs->frm_hdr;
+    md_rate_est_ctx->nmv_costs_zero = false;
     if (frm_hdr->allow_intrabc) {
-        int32_t* dvcost[2] = {&md_rate_est_ctx->dv_cost[0][MV_MAX], &md_rate_est_ctx->dv_cost[1][MV_MAX]};
-        svt_av1_build_nmv_cost_table(md_rate_est_ctx->dv_joint_cost, dvcost, &fc->ndvc, MV_SUBPEL_NONE);
+        svt_av1_build_nmv_cost_table(md_rate_est_ctx->dv_joint_cost, mvcost, &fc->ndvc, MV_SUBPEL_NONE);
+    } else {
+        svt_av1_build_nmv_cost_table(
+            md_rate_est_ctx->nmv_vec_cost, mvcost, &fc->nmvc, frm_hdr->allow_high_precision_mv);
     }
 }
 
@@ -492,7 +510,12 @@ void svt_aom_estimate_mv_rate(PictureControlSet* pcs, MdRateEstimationContext* m
  * Estimate the rate of the quantized coefficient
  * based on the frame CDF
  ***************************************************************************/
+#if CONFIG_ENABLE_FAST_DECODE_3
+void svt_aom_estimate_coefficients_rate(MdRateEstimationContext* md_rate_est_ctx, FRAME_CONTEXT* fc,
+                                        int32_t dec_pos_rate) {
+#else
 void svt_aom_estimate_coefficients_rate(MdRateEstimationContext* md_rate_est_ctx, FRAME_CONTEXT* fc) {
+#endif
     const int32_t num_planes = 3; // NM - Hardcoded to 3
     const int32_t nplanes    = AOMMIN(num_planes, PLANE_TYPES);
 
@@ -544,11 +567,35 @@ void svt_aom_estimate_coefficients_rate(MdRateEstimationContext* md_rate_est_ctx
             for (int ctx = 0; ctx < SIG_COEF_CONTEXTS; ++ctx) {
                 svt_aom_get_syntax_rate_from_cdf(pcost->base_cost[ctx], fc->coeff_base_cdf[tx_size][plane][ctx], NULL);
             }
+#if CONFIG_ENABLE_FAST_DECODE_3
+            // Each scan position before eob codes exactly one coeff_base_eob or coeff_base symbol, so the
+            // per-position decoder-complexity rate is folded into those costs (used by MD and RDOQ).
+            if (dec_pos_rate) {
+                for (int ctx = 0; ctx < SIG_COEF_CONTEXTS_EOB; ++ctx) {
+                    for (int l = 0; l < 3; ++l) {
+                        pcost->base_eob_cost[ctx][l] += dec_pos_rate;
+                    }
+                }
+                for (int ctx = 0; ctx < SIG_COEF_CONTEXTS; ++ctx) {
+                    for (int l = 0; l <= NUM_BASE_LEVELS + 1; ++l) {
+                        pcost->base_cost[ctx][l] += dec_pos_rate;
+                    }
+                }
+            }
+#endif
             for (int ctx = 0; ctx < SIG_COEF_CONTEXTS; ++ctx) {
                 pcost->base_cost[ctx][4] = 0;
                 pcost->base_cost[ctx][5] = pcost->base_cost[ctx][1] + av1_cost_literal(1) - pcost->base_cost[ctx][0];
                 pcost->base_cost[ctx][6] = pcost->base_cost[ctx][2] - pcost->base_cost[ctx][1];
                 pcost->base_cost[ctx][7] = pcost->base_cost[ctx][3] - pcost->base_cost[ctx][2];
+            }
+            pcost->base_cost16_ok = true;
+            for (int l = 0; l < 4; ++l) {
+                for (int ctx = 0; ctx < 64; ++ctx) {
+                    const int32_t c = ctx < SIG_COEF_CONTEXTS ? pcost->base_cost[ctx][l] : 0;
+                    pcost->base_cost16_ok &= c >= 0 && c <= INT16_MAX;
+                    pcost->base_cost16[l][ctx] = (int16_t)c;
+                }
             }
             for (int ctx = 0; ctx < EOB_COEF_CONTEXTS; ++ctx) {
                 svt_aom_get_syntax_rate_from_cdf(
@@ -687,9 +734,9 @@ static void update_mv_component_stats(int comp, NmvComponent* mvcomp, MvSubpelPr
 /*******************************************************************************
  * Updates all the mv stats/CDF for the current block
  ******************************************************************************/
-static void av1_update_mv_stats(const Mv* mv, const Mv* ref, NmvContext* mvctx, MvSubpelPrecision precision) {
-    const Mv          diff = {{mv->x - ref->x, mv->y - ref->y}};
-    const MvJointType j    = svt_av1_get_mv_joint(&diff);
+static void av1_update_mv_stats(const Mv mv, const Mv ref, NmvContext* mvctx, MvSubpelPrecision precision) {
+    const Mv          diff = {{mv.x - ref.x, mv.y - ref.y}};
+    const MvJointType j    = svt_av1_get_mv_joint(diff);
 
     update_cdf(mvctx->joints_cdf, j, MV_JOINTS);
 
@@ -763,13 +810,13 @@ static AOM_INLINE void update_palette_cdf(MacroBlockD* xd, const MbModeInfo* con
  ******************************************************************************/
 static AOM_INLINE void sum_intra_stats(PictureControlSet* pcs, BlkStruct* blk_ptr, const int intraonly,
                                        const int mi_row, const int mi_col) {
-    MacroBlockD*            xd       = blk_ptr->av1xd;
-    const MbModeInfo* const mbmi     = xd->mi[0];
-    FRAME_CONTEXT*          fc       = xd->tile_ctx;
-    const PredictionMode    y_mode   = mbmi->block_mi.mode;
-    const BlockSize         bsize    = mbmi->bsize;
-    const int               bwidth   = block_size_wide[bsize];
-    const int               bheight  = block_size_high[bsize];
+    MacroBlockD*            xd      = blk_ptr->av1xd;
+    const MbModeInfo* const mbmi    = xd->mi[0];
+    FRAME_CONTEXT*          fc      = xd->tile_ctx;
+    const PredictionMode    y_mode  = mbmi->block_mi.mode;
+    const BlockSize         bsize   = mbmi->bsize;
+    const int               bwidth  = block_size_wide[bsize];
+    const int               bheight = block_size_high[bsize];
     assert(bsize < BLOCK_SIZES_ALL);
     assert(y_mode < 13);
 
@@ -1031,16 +1078,16 @@ void svt_aom_update_stats(PictureControlSet* pcs, BlkStruct* blk_ptr, int mi_row
                 Mv ref_mv;
                 for (int ref = 0; ref < 1 + has_second_ref(&mbmi->block_mi); ++ref) {
                     ref_mv = blk_ptr->predmv[ref];
-                    av1_update_mv_stats(&mbmi->block_mi.mv[ref], &ref_mv, &fc->nmvc, allow_hp);
+                    av1_update_mv_stats(mbmi->block_mi.mv[ref], ref_mv, &fc->nmvc, allow_hp);
                 }
             } else if (mbmi->block_mi.mode == NEAREST_NEWMV || mbmi->block_mi.mode == NEAR_NEWMV) {
                 Mv ref_mv = blk_ptr->predmv[1];
                 Mv mv     = blk_ptr->block_mi.mv[1];
-                av1_update_mv_stats(&mv, &ref_mv, &fc->nmvc, allow_hp);
+                av1_update_mv_stats(mv, ref_mv, &fc->nmvc, allow_hp);
             } else if (mbmi->block_mi.mode == NEW_NEARESTMV || mbmi->block_mi.mode == NEW_NEARMV) {
                 Mv ref_mv = blk_ptr->predmv[0];
                 Mv mv     = blk_ptr->block_mi.mv[0];
-                av1_update_mv_stats(&mv, &ref_mv, &fc->nmvc, allow_hp);
+                av1_update_mv_stats(mv, ref_mv, &fc->nmvc, allow_hp);
             }
         }
     }

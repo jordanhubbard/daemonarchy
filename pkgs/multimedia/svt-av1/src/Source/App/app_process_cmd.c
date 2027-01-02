@@ -755,11 +755,20 @@ void process_input_buffer(EncChannel* channel) {
             test_update_mg_size_info(header_ptr->pts, header_ptr);
 #endif
             retrieve_roi_map_event(app_cfg->roi_map, header_ptr->pts, header_ptr);
+            AomFilmGrain   grain;
+            EbPrivDataNode grain_node = {FILM_GRAIN_EVENT, &grain, sizeof(grain), header_ptr->p_app_private};
+            if (app_cfg->fgs_table.head) {
+                lookup_film_grain_table(&app_cfg->fgs_table, header_ptr->pts, &app_cfg->config, &grain);
+                header_ptr->p_app_private = &grain_node;
+            }
             // Send the picture
             if (svt_av1_enc_send_picture(component_handle, header_ptr) != EB_ErrorNone) {
                 return_value = APP_ExitConditionFinished;
             }
             // p_app_private is deep copied so it's safe to free it now
+            if (app_cfg->fgs_table.head) {
+                header_ptr->p_app_private = grain_node.next;
+            }
             free_private_data_list(header_ptr->p_app_private);
 
             if (app_cfg->mmap.enable) {
@@ -1034,9 +1043,9 @@ void process_output_statistics_buffer(EbBufferHeaderType* header_ptr, EbConfig* 
 }
 
 void process_output_stream_buffer(EncChannel* channel, EncApp* enc_app, int32_t* frame_count) {
-    EbConfig*            app_cfg    = channel->app_cfg;
-    AppPortActiveType*   port_state = &app_cfg->output_stream_port_active;
-    EbBufferHeaderType*  header_ptr;
+    EbConfig*            app_cfg          = channel->app_cfg;
+    AppPortActiveType*   port_state       = &app_cfg->output_stream_port_active;
+    EbBufferHeaderType*  header_ptr       = NULL;
     EbComponentType*     component_handle = app_cfg->svt_encoder_handle;
     AppExitConditionType return_value     = APP_ExitConditionNone;
     // Per channel variables

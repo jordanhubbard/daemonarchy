@@ -57,11 +57,11 @@ document.
 
 Full installation of GNU Parallel is as simple as:
 
-    wget https://ftpmirror.gnu.org/parallel/parallel-20260822.tar.bz2
-    wget https://ftpmirror.gnu.org/parallel/parallel-20260822.tar.bz2.sig
-    gpg parallel-20260822.tar.bz2.sig
-    bzip2 -dc parallel-20260822.tar.bz2 | tar xvf -
-    cd parallel-20260822
+    wget https://ftpmirror.gnu.org/parallel/parallel-20261122.tar.bz2
+    wget https://ftpmirror.gnu.org/parallel/parallel-20261122.tar.bz2.sig
+    gpg parallel-20261122.tar.bz2.sig
+    bzip2 -dc parallel-20261122.tar.bz2 | tar xvf -
+    cd parallel-20261122
     ./configure && make && sudo make install
 
 
@@ -70,11 +70,11 @@ Full installation of GNU Parallel is as simple as:
 If you are not root you can add ~/bin to your path and install in
 ~/bin and ~/share:
 
-    wget https://ftpmirror.gnu.org/parallel/parallel-20260822.tar.bz2
-    wget https://ftpmirror.gnu.org/parallel/parallel-20260822.tar.bz2.sig
-    gpg parallel-20260822.tar.bz2.sig
-    bzip2 -dc parallel-20260822.tar.bz2 | tar xvf -
-    cd parallel-20260822
+    wget https://ftpmirror.gnu.org/parallel/parallel-20261122.tar.bz2
+    wget https://ftpmirror.gnu.org/parallel/parallel-20261122.tar.bz2.sig
+    gpg parallel-20261122.tar.bz2.sig
+    bzip2 -dc parallel-20261122.tar.bz2 | tar xvf -
+    cd parallel-20261122
     ./configure --prefix=$HOME && make && make install
 
 Or if your system lacks 'make' you can simply copy src/parallel
@@ -122,8 +122,8 @@ will love you for it.
 When using programs that use GNU Parallel to process data for
 publication please cite:
 
-    Tange, O. (2026, August 22). GNU Parallel 20260822 ('Ceuta').
-    Zenodo. https://doi.org/10.5281/zenodo.22180990
+    Tange, O. (2026, November 22). GNU Parallel 20261122 ('Riemann').
+    Zenodo. https://doi.org/10.5281/zenodo.24480927
 
 Copyright (C) 2007-2026 Ole Tange, http://ole.tange.dk and Free
 Software Foundation, Inc.

@@ -5,6 +5,7 @@
 #include "endian-shim.h"
 #include "rist-private.h"
 #include "udp-private.h"
+#include "librist/sync.h"
 
 void rist_rtcp_write_empty_rr(uint8_t *buf, int *offset,
                                             const uint32_t flow_id) {
@@ -51,6 +52,11 @@ void rist_rtcp_write_sr(uint8_t *buf, int *offset,
   sr->rtcp.len = htons(6);
   uint64_t now = timestampNTP_u64();
   uint64_t now_rtc = timestampNTP_RTC_u64();
+  uint32_t rtp_ts = timestampRTP_u32(0, now);
+  if (peer->sender_ctx &&
+      rist_sender_sync_get_capture_time(peer->sender_ctx, &now_rtc, &rtp_ts) &&
+      rtp_ts == 0)
+    rtp_ts = timestampRTP_u32(0, now_rtc);
   peer->last_sender_report_time = now_rtc;
   peer->last_sender_report_ts = now;
   uint32_t ntp_lsw = (uint32_t)now_rtc;
@@ -59,7 +65,7 @@ void rist_rtcp_write_sr(uint8_t *buf, int *offset,
   uint32_t ntp_msw = now_rtc >> 32;
   sr->ntp_msw = htobe32(ntp_msw);
   sr->ntp_lsw = htobe32(ntp_lsw);
-  sr->rtp_ts = htobe32(timestampRTP_u32(0, now));
+  sr->rtp_ts = htobe32(rtp_ts);
   sr->sender_pkts = 0;  // htonl(f->packets_count);
   sr->sender_bytes = 0; // htonl(f->bytes_count);
 }
@@ -85,7 +91,7 @@ void rist_rtcp_write_sdes(uint8_t *buf, int *offset,
   memset(sdes->udn + namelen, 0, padding);
 }
 
-void rist_rtcp_write_echoreq(uint8_t *buf, int *offset,
+uint64_t rist_rtcp_write_echoreq(uint8_t *buf, int *offset,
                                            const uint32_t flow_id) {
   struct rist_rtcp_echoext *echo =
       (struct rist_rtcp_echoext *)(buf + RIST_MAX_PAYLOAD_OFFSET + *offset);
@@ -98,6 +104,7 @@ void rist_rtcp_write_echoreq(uint8_t *buf, int *offset,
   uint64_t now = timestampNTP_u64();
   echo->ntp_msw = htobe32((uint32_t)(now >> 32));
   echo->ntp_lsw = htobe32((uint32_t)(now & 0x000000000FFFFFFFF));
+  return now;
 }
 
 void rist_rtcp_write_echoresp(uint8_t *buf, int *offset,

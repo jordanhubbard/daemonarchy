@@ -41,7 +41,7 @@ typedef struct _PangoContextClass PangoContextClass;
 
 
 PANGO_AVAILABLE_IN_ALL
-GType                   pango_context_get_type                  (void) G_GNUC_CONST;
+GType                   pango_context_get_type                  (void);
 
 PANGO_AVAILABLE_IN_ALL
 PangoContext *          pango_context_new                       (void);
@@ -110,6 +110,8 @@ void                    pango_context_set_round_glyph_positions (PangoContext   
                                                                  gboolean                      round_positions);
 PANGO_AVAILABLE_IN_1_44
 gboolean                pango_context_get_round_glyph_positions (PangoContext                 *context);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoContext, g_object_unref)
 
 G_END_DECLS
 

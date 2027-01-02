@@ -260,7 +260,7 @@ recon_coef_update_param: update the parameters in EncDecSet for changing the res
 */
 EbErrorType recon_coef_update_param(EncDecSet* object_ptr, SequenceControlSet* scs) {
     EbPictureBufferDescInitData input_pic_buf_desc_init_data;
-    bool                        is_16bit = scs->encoder_bit_depth > 8 ? true : false;
+    bool                        is_16bit = SVT_EFFECTIVE_BIT_DEPTH(scs->encoder_bit_depth) > 8 ? true : false;
     // Init Picture Init data
     input_pic_buf_desc_init_data.max_width          = scs->max_input_luma_width;
     input_pic_buf_desc_init_data.max_height         = scs->max_input_luma_height;
@@ -280,7 +280,7 @@ EbErrorType recon_coef_update_param(EncDecSet* object_ptr, SequenceControlSet* s
         svt_recon_picture_buffer_desc_update(object_ptr->recon_pic, (EbPtr)&input_pic_buf_desc_init_data);
     } else {
         svt_recon_picture_buffer_desc_update(object_ptr->recon_pic, (EbPtr)&input_pic_buf_desc_init_data);
-        if (scs->is_16bit_pipeline) {
+        if (SVT_EFFECTIVE_IS_16BIT_PIPELINE(scs->is_16bit_pipeline)) {
             input_pic_buf_desc_init_data.bit_depth = EB_SIXTEEN_BIT;
             svt_recon_picture_buffer_desc_update(object_ptr->recon_pic_16bit, (EbPtr)&input_pic_buf_desc_init_data);
         }
@@ -332,7 +332,7 @@ static EbErrorType recon_coef_ctor(EncDecSet* object_ptr, EbPtr object_init_data
         EB_NEW(object_ptr->recon_pic, // OMK
                svt_recon_picture_buffer_desc_ctor,
                (EbPtr)&input_pic_buf_desc_init_data);
-        if (init_data_ptr->is_16bit_pipeline) {
+        if (SVT_EFFECTIVE_IS_16BIT_PIPELINE(init_data_ptr->is_16bit_pipeline)) {
             input_pic_buf_desc_init_data.bit_depth = EB_SIXTEEN_BIT;
             EB_NEW(
                 object_ptr->recon_pic_16bit, svt_recon_picture_buffer_desc_ctor, (EbPtr)&input_pic_buf_desc_init_data);
@@ -357,7 +357,7 @@ static EbErrorType recon_coef_ctor(EncDecSet* object_ptr, EbPtr object_init_data
     coeff_init_data.color_format       = init_data_ptr->color_format;
     coeff_init_data.border             = 0;
     coeff_init_data.split_mode         = false;
-    coeff_init_data.is_16bit_pipeline  = init_data_ptr->is_16bit_pipeline;
+    coeff_init_data.is_16bit_pipeline  = SVT_EFFECTIVE_IS_16BIT_PIPELINE(init_data_ptr->is_16bit_pipeline);
     // One backing allocation for all per-SB coeff descriptors (was one alloc per SB).
     EbErrorType pool_err = svt_aom_pic_buf_desc_pool_ctor(
         &object_ptr->quantized_coeff_pool, &coeff_init_data, object_ptr->init_b64_total_count);
@@ -392,7 +392,7 @@ EbErrorType pcs_update_param(PictureControlSet* pcs, int8_t enc_mode) {
     uint16_t sb_origin_x;
     uint16_t sb_origin_y;
 
-    bool is_16bit = scs->encoder_bit_depth > 8 ? true : false;
+    bool is_16bit = SVT_EFFECTIVE_BIT_DEPTH(scs->encoder_bit_depth) > 8 ? true : false;
     // Init Picture Init data
     EbPictureBufferDescInitData coeff_buffer_desc_init_data;
     uint16_t                    padding = scs->super_block_size + 32;
@@ -405,8 +405,8 @@ EbErrorType pcs_update_param(PictureControlSet* pcs, int8_t enc_mode) {
 
     coeff_buffer_desc_init_data.border            = padding;
     coeff_buffer_desc_init_data.split_mode        = false;
-    coeff_buffer_desc_init_data.is_16bit_pipeline = scs->is_16bit_pipeline;
-    if ((is_16bit) || (scs->is_16bit_pipeline)) {
+    coeff_buffer_desc_init_data.is_16bit_pipeline = SVT_EFFECTIVE_IS_16BIT_PIPELINE(scs->is_16bit_pipeline);
+    if ((is_16bit) || (SVT_EFFECTIVE_IS_16BIT_PIPELINE(scs->is_16bit_pipeline))) {
         svt_picture_buffer_desc_update(pcs->input_frame16bit, (EbPtr)&coeff_buffer_desc_init_data);
     }
     if (allintra ? svt_aom_get_enable_restoration_allintra(enc_mode, scs->static_config.enable_restoration_filtering)
@@ -477,7 +477,7 @@ static EbErrorType picture_control_set_ctor(PictureControlSet* object_ptr, EbPtr
     uint32_t tile_idx       = 0;
 
     uint32_t output_buffer_size   = svt_aom_get_out_buffer_size(init_data_ptr->picture_width,
-                                                              init_data_ptr->picture_height);
+                                                                init_data_ptr->picture_height);
     object_ptr->frame_width       = init_data_ptr->picture_width;
     object_ptr->frame_height      = init_data_ptr->picture_height;
     object_ptr->tile_row_count    = init_data_ptr->tile_row_count;
@@ -485,7 +485,7 @@ static EbErrorType picture_control_set_ctor(PictureControlSet* object_ptr, EbPtr
 
     object_ptr->dctor = picture_control_set_dctor;
 
-    object_ptr->hash_table.p_lookup_table = NULL;
+    memset(&object_ptr->hash_table, 0, sizeof(object_ptr->hash_table));
 
     // Init Picture Init data
     uint16_t padding = init_data_ptr->sb_size + 32;
@@ -498,18 +498,18 @@ static EbErrorType picture_control_set_ctor(PictureControlSet* object_ptr, EbPtr
 
     coeff_buffer_desc_init_data.border            = padding;
     coeff_buffer_desc_init_data.split_mode        = false;
-    coeff_buffer_desc_init_data.is_16bit_pipeline = init_data_ptr->is_16bit_pipeline;
+    coeff_buffer_desc_init_data.is_16bit_pipeline = SVT_EFFECTIVE_IS_16BIT_PIPELINE(init_data_ptr->is_16bit_pipeline);
     object_ptr->color_format                      = init_data_ptr->color_format;
     object_ptr->temp_lf_recon_pic_16bit           = NULL;
     object_ptr->temp_lf_recon_pic                 = NULL;
     object_ptr->scaled_input_pic                  = NULL;
     bool enable_restoration                       = allintra
-                              ? svt_aom_get_enable_restoration_allintra(init_data_ptr->enc_mode,
+        ? svt_aom_get_enable_restoration_allintra(init_data_ptr->enc_mode,
                                                   init_data_ptr->static_config.enable_restoration_filtering)
-                              : rtc_tune ? svt_aom_get_enable_restoration_rtc(init_data_ptr->static_config.enable_restoration_filtering,
+        : rtc_tune ? svt_aom_get_enable_restoration_rtc(init_data_ptr->static_config.enable_restoration_filtering,
                                                         init_data_ptr->input_resolution,
                                                         init_data_ptr->static_config.fast_decode)
-                                         : svt_aom_get_enable_restoration_default(init_data_ptr->enc_mode,
+                   : svt_aom_get_enable_restoration_default(init_data_ptr->enc_mode,
                                                             init_data_ptr->static_config.enable_restoration_filtering,
                                                             init_data_ptr->input_resolution,
                                                             init_data_ptr->static_config.fast_decode);
@@ -531,7 +531,7 @@ static EbErrorType picture_control_set_ctor(PictureControlSet* object_ptr, EbPtr
         EB_CALLOC_ARRAY(object_ptr->rusi_picture[2], ntiles[1]);
     }
 
-    if ((is_16bit) || (init_data_ptr->is_16bit_pipeline)) {
+    if ((is_16bit) || (SVT_EFFECTIVE_IS_16BIT_PIPELINE(init_data_ptr->is_16bit_pipeline))) {
         EB_NEW(object_ptr->input_frame16bit, svt_picture_buffer_desc_ctor, (EbPtr)&coeff_buffer_desc_init_data);
     }
     // Entropy Coder
@@ -588,12 +588,13 @@ static EbErrorType picture_control_set_ctor(PictureControlSet* object_ptr, EbPtr
         sb_origin_x = (sb_origin_x == picture_sb_w - 1) ? 0 : sb_origin_x + 1;
     }
     // MD Rate Estimation Array
-    EB_MALLOC_ARRAY(object_ptr->md_rate_est_ctx, 1);
-    memset(object_ptr->md_rate_est_ctx, 0, sizeof(MdRateEstimationContext));
-    if (init_data_ptr->hbd_md == DEFAULT) {
+    EB_CALLOC_ARRAY(object_ptr->md_rate_est_ctx, 1);
+    // calloc already zeroed the MV costs, so the approximated MV rate never needs to write (and page in) them
+    object_ptr->md_rate_est_ctx->nmv_costs_zero = true;
+    if (SVT_EFFECTIVE_HBD_MD(init_data_ptr->hbd_md) == DEFAULT) {
         object_ptr->hbd_md = init_data_ptr->hbd_md = 2;
     } else {
-        object_ptr->hbd_md = init_data_ptr->hbd_md;
+        object_ptr->hbd_md = SVT_EFFECTIVE_HBD_MD(init_data_ptr->hbd_md);
     }
     // Mode Decision Neighbor Arrays
     uint8_t depth;
@@ -604,14 +605,14 @@ static EbErrorType picture_control_set_ctor(PictureControlSet* object_ptr, EbPtr
         EB_ALLOC_PTR_ARRAY(object_ptr->md_cr_dc_sign_level_coeff_na[depth], total_tile_cnt);
         EB_ALLOC_PTR_ARRAY(object_ptr->md_cb_dc_sign_level_coeff_na[depth], total_tile_cnt);
         EB_ALLOC_PTR_ARRAY(object_ptr->md_txfm_context_array[depth], total_tile_cnt);
-        if (init_data_ptr->hbd_md != EB_10_BIT_MD) {
+        if (SVT_EFFECTIVE_HBD_MD(init_data_ptr->hbd_md) != EB_10_BIT_MD) {
             EB_ALLOC_PTR_ARRAY(object_ptr->md_luma_recon_na[depth], total_tile_cnt);
             EB_ALLOC_PTR_ARRAY(object_ptr->md_tx_depth_1_luma_recon_na[depth], total_tile_cnt);
             EB_ALLOC_PTR_ARRAY(object_ptr->md_tx_depth_2_luma_recon_na[depth], total_tile_cnt);
             EB_ALLOC_PTR_ARRAY(object_ptr->md_cb_recon_na[depth], total_tile_cnt);
             EB_ALLOC_PTR_ARRAY(object_ptr->md_cr_recon_na[depth], total_tile_cnt);
         }
-        if (init_data_ptr->hbd_md > EB_8_BIT_MD) {
+        if (SVT_EFFECTIVE_HBD_MD(init_data_ptr->hbd_md) > EB_8_BIT_MD) {
             EB_ALLOC_PTR_ARRAY(object_ptr->md_luma_recon_na_16bit[depth], total_tile_cnt);
             EB_ALLOC_PTR_ARRAY(object_ptr->md_tx_depth_1_luma_recon_na_16bit[depth], total_tile_cnt);
             EB_ALLOC_PTR_ARRAY(object_ptr->md_tx_depth_2_luma_recon_na_16bit[depth], total_tile_cnt);
@@ -683,7 +684,7 @@ static EbErrorType picture_control_set_ctor(PictureControlSet* object_ptr, EbPtr
             if (return_error == EB_ErrorInsufficientResources) {
                 return EB_ErrorInsufficientResources;
             }
-            if (init_data_ptr->hbd_md != EB_10_BIT_MD) {
+            if (SVT_EFFECTIVE_HBD_MD(init_data_ptr->hbd_md) != EB_10_BIT_MD) {
                 InitData data[] = {
 
                     {
@@ -733,7 +734,7 @@ static EbErrorType picture_control_set_ctor(PictureControlSet* object_ptr, EbPtr
                     return EB_ErrorInsufficientResources;
                 }
             }
-            if (init_data_ptr->hbd_md > EB_8_BIT_MD) {
+            if (SVT_EFFECTIVE_HBD_MD(init_data_ptr->hbd_md) > EB_8_BIT_MD) {
                 InitData data[] = {{
                                        &object_ptr->md_luma_recon_na_16bit[depth][tile_idx],
                                        na_max_pic_w,
@@ -800,7 +801,7 @@ static EbErrorType picture_control_set_ctor(PictureControlSet* object_ptr, EbPtr
     EB_ALLOC_PTR_ARRAY(object_ptr->cr_dc_sign_level_coeff_na, total_tile_cnt);
     EB_ALLOC_PTR_ARRAY(object_ptr->cb_dc_sign_level_coeff_na, total_tile_cnt);
     EB_ALLOC_PTR_ARRAY(object_ptr->txfm_context_array, total_tile_cnt);
-    if ((is_16bit) || (init_data_ptr->is_16bit_pipeline)) {
+    if ((is_16bit) || (SVT_EFFECTIVE_IS_16BIT_PIPELINE(init_data_ptr->is_16bit_pipeline))) {
         EB_ALLOC_PTR_ARRAY(object_ptr->ep_luma_recon_na_16bit, total_tile_cnt);
         EB_ALLOC_PTR_ARRAY(object_ptr->ep_cb_recon_na_16bit, total_tile_cnt);
         EB_ALLOC_PTR_ARRAY(object_ptr->ep_cr_recon_na_16bit, total_tile_cnt);
@@ -955,7 +956,7 @@ static EbErrorType picture_control_set_ctor(PictureControlSet* object_ptr, EbPtr
             return EB_ErrorInsufficientResources;
         }
 
-        if ((is_16bit) || (init_data_ptr->is_16bit_pipeline)) {
+        if ((is_16bit) || (SVT_EFFECTIVE_IS_16BIT_PIPELINE(init_data_ptr->is_16bit_pipeline))) {
             InitData data[] = {
                 {
                     &object_ptr->ep_luma_recon_na_16bit[tile_idx],
@@ -999,6 +1000,7 @@ static EbErrorType picture_control_set_ctor(PictureControlSet* object_ptr, EbPtr
            init_data_ptr->picture_height);
     // Segments
     object_ptr->enc_dec_coded_sb_count = 0;
+    object_ptr->sb_final_blk_arr_used  = 0;
 
     EB_MALLOC_ARRAY(object_ptr->enc_dec_segment_ctrl, total_tile_cnt);
 
@@ -1059,22 +1061,17 @@ static EbErrorType picture_control_set_ctor(PictureControlSet* object_ptr, EbPtr
 
     object_ptr->disallow_4x4_all_frames = disallow_4x4;
     disallow_8x8                        = allintra ? MIN(disallow_8x8, svt_aom_get_disallow_8x8_allintra())
-                               : rtc_tune          ? MIN(disallow_8x8,
+        : rtc_tune ? MIN(disallow_8x8,
                          svt_aom_get_disallow_8x8_rtc(
                              init_data_ptr->enc_mode, init_data_ptr->picture_width, init_data_ptr->picture_height))
-                                                   : MIN(disallow_8x8, svt_aom_get_disallow_8x8_default());
+                   : MIN(disallow_8x8, svt_aom_get_disallow_8x8_default());
     object_ptr->disallow_8x8_all_frames = disallow_8x8;
     /* If 4x4 blocks are disallowed for all frames, the the MI blocks only need to be allocated for
     8x8 blocks.  The mi_grid will still be 4x4 so that the data can be accessed the same way throughout
     the code. */
-    EB_MALLOC_ARRAY(object_ptr->mip,
+    EB_CALLOC_ARRAY(object_ptr->mip,
                     all_sb * (init_data_ptr->sb_size >> (MI_SIZE_LOG2 + disallow_4x4 + disallow_8x8)) *
                         (init_data_ptr->sb_size >> (MI_SIZE_LOG2 + disallow_4x4 + disallow_8x8)));
-
-    memset(object_ptr->mip,
-           0,
-           sizeof(MbModeInfo) * all_sb * (init_data_ptr->sb_size >> (MI_SIZE_LOG2 + disallow_4x4 + disallow_8x8)) *
-               (init_data_ptr->sb_size >> (MI_SIZE_LOG2 + disallow_4x4 + disallow_8x8)));
 
     uint32_t mi_stride = picture_sb_w * (init_data_ptr->sb_size >> MI_SIZE_LOG2);
     for (uint32_t mi_h = 0; mi_h < picture_sb_h * (init_data_ptr->sb_size >> MI_SIZE_LOG2); mi_h++) {
@@ -1291,11 +1288,12 @@ static EbErrorType picture_parent_control_set_ctor(PictureParentControlSet* obje
         }
     }
 
-    object_ptr->r0 = 0;
+    // Match the per-picture reset in resource coordination.
+    object_ptr->r0 = 1.0;
 
     EB_MALLOC_ARRAY(object_ptr->rc_me_distortion, object_ptr->b64_total_count);
     EB_MALLOC_ARRAY(object_ptr->rc_me_allow_gm, object_ptr->b64_total_count);
-    EB_MALLOC_ARRAY(object_ptr->me_64x64_distortion, object_ptr->b64_total_count);
+    EB_CALLOC_ARRAY(object_ptr->me_64x64_distortion, object_ptr->b64_total_count);
     EB_MALLOC_ARRAY(object_ptr->me_32x32_distortion, object_ptr->b64_total_count);
     EB_MALLOC_ARRAY(object_ptr->me_16x16_distortion, object_ptr->b64_total_count);
     EB_MALLOC_ARRAY(object_ptr->me_8x8_distortion, object_ptr->b64_total_count);
@@ -1323,14 +1321,16 @@ static EbErrorType picture_parent_control_set_ctor(PictureParentControlSet* obje
 
     EB_MALLOC_ARRAY(object_ptr->av1_cm->frame_to_show, 1);
 
-    object_ptr->av1_cm->use_highbitdepth = ((init_data_ptr->bit_depth > 8) || (init_data_ptr->is_16bit_pipeline)) ? 1
-                                                                                                                  : 0;
-    object_ptr->av1_cm->bit_depth        = init_data_ptr->bit_depth;
-    object_ptr->av1_cm->color_format     = init_data_ptr->color_format;
-    object_ptr->av1_cm->subsampling_x    = subsampling_x;
-    object_ptr->av1_cm->subsampling_y    = subsampling_y;
-    object_ptr->av1_cm->frm_size.frame_width             = init_data_ptr->picture_width - init_data_ptr->non_m8_pad_w;
-    object_ptr->av1_cm->frm_size.frame_height            = init_data_ptr->picture_height - init_data_ptr->non_m8_pad_h;
+    object_ptr->av1_cm->use_highbitdepth      = ((init_data_ptr->bit_depth > 8) ||
+                                                 (SVT_EFFECTIVE_IS_16BIT_PIPELINE(init_data_ptr->is_16bit_pipeline)))
+        ? 1
+        : 0;
+    object_ptr->av1_cm->bit_depth             = init_data_ptr->bit_depth;
+    object_ptr->av1_cm->color_format          = init_data_ptr->color_format;
+    object_ptr->av1_cm->subsampling_x         = subsampling_x;
+    object_ptr->av1_cm->subsampling_y         = subsampling_y;
+    object_ptr->av1_cm->frm_size.frame_width  = init_data_ptr->picture_width - init_data_ptr->non_m8_pad_w;
+    object_ptr->av1_cm->frm_size.frame_height = init_data_ptr->picture_height - init_data_ptr->non_m8_pad_h;
     object_ptr->av1_cm->frm_size.superres_upscaled_width = init_data_ptr->picture_width - init_data_ptr->non_m8_pad_w;
     ;
     object_ptr->av1_cm->frm_size.superres_upscaled_height = init_data_ptr->picture_height - init_data_ptr->non_m8_pad_h;
@@ -1414,6 +1414,16 @@ EbErrorType me_update_param(MotionEstimationData* me_data, SequenceControlSet* s
     me_data->b64_total_count = scs->b64_total_count;
 
     return return_error;
+}
+
+/*
+me_reset_carryover: a recycled MotionEstimationData still holds its previous tenant's output. tpl_stats and
+base_rdmult are the two fields a picture can read without a guard of its own, so clear them here; the other
+pooled TPL arrays are only read behind tpl_is_valid or blk_lambda_tuning.
+*/
+void me_reset_carryover(MotionEstimationData* me_data) {
+    me_data->tpl_stats_valid = false;
+    me_data->base_rdmult     = 0;
 }
 
 static EbErrorType me_ctor(MotionEstimationData* object_ptr, EbPtr object_init_data_ptr) {

@@ -33,7 +33,7 @@ use warnings;
 no warnings "uninitialized";
 use re 'taint';
 
-our $Version          = '1.40.07';
+our $Version          = '1.40.08';
 our $progname_prefix  = 'postfix';
 
 # Specifies the default configuration file for use in standalone mode.
@@ -163,7 +163,7 @@ sub get_usable_sectvars(\@ $) {
 }
 
 # Print program and version info, preceeded by an optional string, and exit.
-# 
+#
 sub get_version() {
 
    print STDOUT "@_\n"  if ($_[0]);
@@ -232,7 +232,7 @@ sub get_num_scores($) {
 
 # scoretab
 #
-#  (score1, n1), (score2, n2), ... (scoreN, nN) 
+#  (score1, n1), (score2, n2), ... (scoreN, nN)
 #     $i   $i+1
 #
 # scores are 0 based (0 = 1st score)
@@ -302,7 +302,7 @@ sub get_percentiles2(\@ @) {
 #
 # Arg1 is an array ref to the sorted series
 # Arg2 is a list of frequency buckets to use
-sub get_frequencies(\@ @) { 
+sub get_frequencies(\@ @) {
    my ($aref,@blist) = @_;
 
    my @vals = ( 0 ) x (@blist);
@@ -671,7 +671,7 @@ sub init_getopts_table_common(@) {
    add_option ('help',                       sub { print STDOUT Logreporters::usage(undef); exit 0 });
    add_option ('gen_test_log=s',             sub { Logreporters::Utils::gen_test_log($_[1]); exit 0; });
    add_option ('detail=i');
-   add_option ('nodetail',                   sub { 
+   add_option ('nodetail',                   sub {
       # __none__ will set all limiters to 0 in process_limiters
       # since they are not known (Sections table is not yet built).
       push @Limiters, '__none__';
@@ -711,7 +711,7 @@ sub init_getopts_table_common(@) {
          exit 2;
       }
       foreach my $val (split(/(?:\s+|\s*,\s*)/, $lspec)) {
-         if ($val !~ /^\d+$/ and 
+         if ($val !~ /^\d+$/ and
              $val !~ /^(\d*)\.(\d+)$/ and
              $val !~ /^::(\d+)$/ and
              $val !~ /^:(\d+):(\d+)?$/ and
@@ -874,7 +874,7 @@ sub process_limiters(\@) {
 
    # Set the default value of 10 for each section if no limiter exists.
    # This allows output for each section should there be no configuration
-   # file or missing limiter within the configuration file. 
+   # file or missing limiter within the configuration file.
    foreach (@l) {
       $Opts{$_} = 10 unless exists $Opts{$_};
    }
@@ -1238,7 +1238,7 @@ sub print_unmatched_report() {
 
 =pod
    ****** Summary ********************************************************
-          2   Miscellaneous warnings 
+          2   Miscellaneous warnings
 
       20621   Total messages scanned ----------------  100.00%
     662.993M  Total bytes scanned                  695,198,092
@@ -1256,13 +1256,13 @@ sub print_unmatched_report() {
          15     Malware blocked                          0.07%
 
 
-       1978   SpamAssassin bypassed 
-         18   Released from quarantine 
-       1982   Allowlisted           
-          3   Denylisted            
-         12   MIME error            
-         51   Bad header (debug supplemental) 
-         28   Extra code modules loaded at runtime 
+       1978   SpamAssassin bypassed
+         18   Released from quarantine
+       1982   Allowlisted
+          3   Denylisted
+         12   MIME error
+         51   Bad header (debug supplemental)
+         28   Extra code modules loaded at runtime
 =cut
 # Prints the Summary report section
 #
@@ -1355,7 +1355,7 @@ sub print_summary_report (\@) {
                   $desc = @$desc[0] . ' ' . @$desc[1] x (42 - 2 - length(@$desc[0]));
                }
 
-               push @{$lines[$cur_level]}, 
+               push @{$lines[$cur_level]},
                   sprintf "$fmt  %-42s %6.2f%%\n", $total, $desc,
                      $$divisor == $Totals{$keyname} ? 100.00 : $Totals{$keyname} * 100 / $$divisor;
             }
@@ -1383,8 +1383,8 @@ sub print_summary_report (\@) {
 }
 
 # Prints the Detail report section
-# 
-# Note: side affect; deletes each key in Totals/Counts 
+#
+# Note: side affect; deletes each key in Totals/Counts
 # after printout.  Only the first instance of a key in
 # the Section table will result in Detail output.
 sub print_detail_report (\@) {
@@ -1420,7 +1420,7 @@ sub print_detail_report (\@) {
       # at detail 5, print level 1, detail 6: level 2, ...
 
 #print STDERR "building: $keyname\n";
-      my ($count, $treeref) = 
+      my ($count, $treeref) =
             buildTree (%{$Counts{$keyname}}, defined ($max_level) ? $max_level : 11,
                        \@levelspecs, $Opts{'detail'} - 4, 0, $Opts{'debug'} & D_TREE);
 
@@ -1472,8 +1472,8 @@ Print out a standard percentiles report
    -------------------------------------------------------------------------------------------
    Postgrey       727.00    727.00    727.00    727.00    727.00    727.00    727.00    727.00
    ===========================================================================================
- 
- tableref: 
+
+ tableref:
    data table: ref to array of arrays, first cell is label, subsequent cells are data
  title:
    table's title
@@ -1489,7 +1489,7 @@ sub print_percentiles_report2($$$) {
    my $myfw2 = $fw2 - 1;
    my @percents = split /[ ,]/, $percentiles_str;
 
-   # Calc y label width from the hash's keys. Each key is padded with the 
+   # Calc y label width from the hash's keys. Each key is padded with the
    # string "#: ", # where # is a single-digit sort index.
    my $y_label_max_width = 0;
    for (@$tableref) {
@@ -1584,7 +1584,7 @@ sub create_level_specs($ $ $) {
          # force top N at level 1 (zero based)
          push @specsP1, { level => 0, topn => $2, threshold => 0 };
       }
-      # newer level specs 
+      # newer level specs
       elsif ($sp =~ /^::(\d+)$/) {
          push @specsP3, { level => undef, topn => 0, threshold => $1 };
       }
@@ -1606,7 +1606,7 @@ sub create_level_specs($ $ $) {
    my ($min, $max);
    foreach my $sp ( @specsP3, @specsP2, @specsP1) {
       ($min, $max) = (0, $max_level);
-      
+
       if (defined $sp->{level}) {
          $min = $max = $sp->{level};
       }
@@ -1820,9 +1820,9 @@ sub postfix_policy_spf($) {
 
    if (
         $line =~ /^Attribute: / or
-        # handler sender_policy_framework: is decisive. 
+        # handler sender_policy_framework: is decisive.
         $line =~ /^handler [^:]+/ or
-        # decided action=REJECT Please see http://www.openspf.org/why.html?sender=jrzjcez%40telecomitalia.it&ip=81.178.62.236&receiver=protegate1.zmi.at 
+        # decided action=REJECT Please see http://www.openspf.org/why.html?sender=jrzjcez%40telecomitalia.it&ip=81.178.62.236&receiver=protegate1.zmi.at
         $line =~ /^decided action=/ or
 
         # pypolicyd-spf-0.7.1
@@ -1835,7 +1835,7 @@ sub postfix_policy_spf($) {
         # Traceback (most recent call last):
         #   File "/usr/local/bin/policyd-spf", line 405, in <module>
         #     line = sys.stdin.readline()
-        # KeyboardInterrupt 
+        # KeyboardInterrupt
         $line =~ /^Read line: "/ or
         $line =~ /^Found the end of entry$/ or
         $line =~ /^Config: \{/ or
@@ -1854,7 +1854,7 @@ sub postfix_policy_spf($) {
 
    # Keep policy-spf warnings in its section
    if (my ($warn,$msg) = $line =~ /^warning: ([^:]+): (.*)$/) {
-      #TDspf warning: ignoring garbage: # No SPF 
+      #TDspf warning: ignoring garbage: # No SPF
 
       $msg =~ s/^# ?//;
       $Totals{'policyspf'}++;
@@ -1873,7 +1873,7 @@ sub postfix_policy_spf($) {
    # None;      identity=mailfrom; client-ip=192.168.0.2; helo=example.com; envelope-from=f@example.com; receiver=bogus2@example.net
    # Pass;      identity=helo;     client-ip=192.168.0.2; helo=example.com; envelope-from=<>;            receiver=bogus@example.net
    # Permerror; identity=helo;     client-ip=192.168.0.4; helo=example.com; envelope-from=f@example.com; receiver=bogus2@example.net
-   # Softfail;  identity=mailfrom; client-ip=192.168.0.6; helo=example.com; envelope-from=f@example.com; receiver=yahl@example.org 
+   # Softfail;  identity=mailfrom; client-ip=192.168.0.6; helo=example.com; envelope-from=f@example.com; receiver=yahl@example.org
    if ($line =~ /^(Pass|Fail|None|Neutral|Permerror|Softfail|Temperror); (.*)$/) {
          my $result = $1;
          my %params = $2 =~ /([-\w]+)=([^;]+)/g;
@@ -1882,7 +1882,7 @@ sub postfix_policy_spf($) {
          if ($Logreporters::TreeData::Collecting{'policyspf'}) {
             my ($id) = $params{'identity'};
             $id =~ s/mailfrom/envelope-from/;
-            
+
             $Counts{'policyspf'}{'Policy Action'}{"SPF: $result"}{join(': ',$params{'identity'},$params{$id})}{$params{'client-ip'}}{$params{'receiver'}}++;
          }
          return;
@@ -1905,19 +1905,19 @@ sub postfix_policy_spf($) {
         $line =~ /^testing:/
       )
    {
-        #TDspf testing: stripped sender=jrzjcez@telecomitalia.it, stripped rcpt=hengstberger@adv.at 
+        #TDspf testing: stripped sender=jrzjcez@telecomitalia.it, stripped rcpt=hengstberger@adv.at
         # postfix-policyd-spf-perl-2.007
         #TDspf SPF pass (Mechanism 'ip4:10.0.0.2/22' matched): Envelope-from: foo@example.com
-        #TDspf SPF pass (Mechanism 'ip4:10.10.10.10' matched): Envelope-from: anyone@sample.net 
-        #TDspf SPF pass (Mechanism 'ip4:10.10.10.10' matched): HELO/EHLO (Null Sender): mailout2.example.com 
-        #TDspf SPF fail (Mechanism '-all' matched): HELO/EHLO: mailout1.example.com 
-        #TDspf SPF none (No applicable sender policy available): Envelope-from: efrom@example.com 
-        #TDspf SPF permerror (Included domain 'example.com' has no applicable sender policy): Envelope-from: efrom@example.com 
-        #TDspf SPF permerror (Maximum DNS-interactive terms limit (10) exceeded): Envelope-from: efrom@example.com 
+        #TDspf SPF pass (Mechanism 'ip4:10.10.10.10' matched): Envelope-from: anyone@sample.net
+        #TDspf SPF pass (Mechanism 'ip4:10.10.10.10' matched): HELO/EHLO (Null Sender): mailout2.example.com
+        #TDspf SPF fail (Mechanism '-all' matched): HELO/EHLO: mailout1.example.com
+        #TDspf SPF none (No applicable sender policy available): Envelope-from: efrom@example.com
+        #TDspf SPF permerror (Included domain 'example.com' has no applicable sender policy): Envelope-from: efrom@example.com
+        #TDspf SPF permerror (Maximum DNS-interactive terms limit (10) exceeded): Envelope-from: efrom@example.com
         #TDspf Mail From (sender) check failed - Mail::SPF->new(10.0.0.1, , test.DNSreport.com) failed: 'identity' option must not be empty
-        #TDspf HELO check failed - Mail::SPF->new(, , ) failed: Missing required 'identity' option 
+        #TDspf HELO check failed - Mail::SPF->new(, , ) failed: Missing required 'identity' option
 
-        #TDspf SPF not applicable to localhost connection - skipped check 
+        #TDspf SPF not applicable to localhost connection - skipped check
 
         #print "IGNORING...\n\tLINE: $line\n\tORIG: \"$Logreporters::Reports::origline\"\n";
         return;
@@ -1931,16 +1931,16 @@ sub postfix_policy_spf($) {
    if ($line =~ /^Policy action=(.*)$/) {
       $line = $1;
 
-      #: Policy action=DUNNO 
+      #: Policy action=DUNNO
       return if $line =~ /^DUNNO/;
-      # Policy action=PREPEND X-Comment: SPF not applicable to localhost connection - skipped check 
+      # Policy action=PREPEND X-Comment: SPF not applicable to localhost connection - skipped check
       return if $line =~ /^PREPEND X-Comment: SPF not applicable to localhost connection - skipped check$/;
 
       #print "LINE: '$line'\n";
       if ($line =~ /^DEFER_IF_PERMIT SPF-Result=\[?(.*?)\]?: (.*) of .*$/) {
          my ($lookup,$message) = ($1,$2);
-         # Policy action=DEFER_IF_PERMIT SPF-Result=[10.0.0.1]: Time-out on DNS 'SPF' lookup of '[10.0.0.1]' 
-         # Policy action=DEFER_IF_PERMIT SPF-Result=example.com: 'SERVFAIL' error on DNS 'SPF' lookup of 'example.com' 
+         # Policy action=DEFER_IF_PERMIT SPF-Result=[10.0.0.1]: Time-out on DNS 'SPF' lookup of '[10.0.0.1]'
+         # Policy action=DEFER_IF_PERMIT SPF-Result=example.com: 'SERVFAIL' error on DNS 'SPF' lookup of 'example.com'
          $message =~ s/^(.*?) on (DNS SPF lookup)$/$2: $1/;
          $message =~ s/'//g;
          $Totals{'policyspf'}++;
@@ -1950,7 +1950,7 @@ sub postfix_policy_spf($) {
 
       if ($line =~ /^550 Please see http:\/\/www\.openspf\.org\/Why\?(.*)$/) {
          # Policy action=550 Please see http://www.openspf.org/Why?s=mfrom&id=from%40example.com&ip=10.0.0.1&r=example.net
-         # Policy action=550 Please see http://www.openspf.org/Why?s=helo;id=mailout03.example.com;ip=192.168.0.1;r=mx1.example.net 
+         # Policy action=550 Please see http://www.openspf.org/Why?s=helo;id=mailout03.example.com;ip=192.168.0.1;r=mx1.example.net
          # Policy action=550 Please see http://www.openspf.org/Why?id=someone%40example.com&ip=10.0.0.1&receiver=vps.example.net
 
          my %params;
@@ -2000,7 +2000,7 @@ sub postfix_policy_spf($) {
 
          $message =~ s/^([^:]+): // and $subject = $1;
 
-         if ($message =~ /^No applicable sender policy available$/) { 
+         if ($message =~ /^No applicable sender policy available$/) {
             $message = 'No sender policy';
          }
          elsif ($message =~ s/^(Junk encountered in mechanism) '(.*?)'/$1/) {
@@ -2011,14 +2011,14 @@ sub postfix_policy_spf($) {
             #TDspf Policy action=PREPEND Received-SPF: permerror (example.com: Included domain 's.example.net' has no applicable sender policy) receiver=x.sample.com; identity=mfrom; envelope-from="ef@example.com"; helo=example.net; client-ip=10.0.0.2
             $subject .= "  (included: $2)";
          }
-         elsif ($message =~ /^Domain does not state whether sender is authorized to use '.*?' in '\S+' identity \(mechanism '(.+?)' matched\)$/) { 
+         elsif ($message =~ /^Domain does not state whether sender is authorized to use '.*?' in '\S+' identity \(mechanism '(.+?)' matched\)$/) {
             # Domain does not state whether sender is authorized to use 'returns@example.com' in 'mfrom' identity                                            (mechanism '?all' matched))
             ($mechanism,$message) = ($1,'Domain does not state if sender authorized to use');
          }
          elsif ($message =~ /^(\S+) is (not )?authorized( by default)? to use '.*?' in '\S+' identity(?:, however domain is not currently prepared for false failures)? \(mechanism '(.+?)' matched\)$/) {
             # Sender is not authorized by default to use 'from@example.com' in 'mfrom' identity, however domain is not currently prepared for false failures (mechanism '~all' matched))
             # 192.168.1.10 is     authorized by default to use 'from@example.com' in 'mfrom' identity                                                              (mechanism 'all' matched))
-            $message = join (' ', 
+            $message = join (' ',
                              $1 eq 'Sender' ? 'Sender' : 'IP',   # canonicalize IP address
                              $2 ? 'not authorized' : 'authorized',
                              $3 ? 'by default to use' : 'to use',
@@ -2071,7 +2071,7 @@ sub postfix_policy_spf($) {
      unknown      "error in processing during lookup of $query->{sender}"
      neutral      "$ip is neither permitted nor denied by domain of $query->{sender}"
      error        "encountered temporary error during SPF processing of $query->{spf_source}"
-     none         "$query->{spf_source} does not designate permitted sender hosts" 
+     none         "$query->{spf_source} does not designate permitted sender hosts"
                   "could not perform SPF query for $query->{spf_source}" );
 =cut
 
@@ -2087,7 +2087,7 @@ sub postfix_policy_spf($) {
 
       if ($reply =~ /^(?:smtp_comment=)(.*)$/) {
          $reply = $1;
-         
+
          # SPF none
          if ($reply =~ /^SPF: domain of sender (?:(?:[^@]+@)?(\S+) )?does not designate mailers/) {
             $domain = $1 ? $1 : '*unknown';
@@ -2254,7 +2254,7 @@ sub postfix_postgrey($) {
       #TDpg cleaning up old entries...
       #TDpg cleaning clients database finished. before: 207, after: 207
       #TDpg cleaning main database finished. before: 3800, after: 2539
-      #TDpg delayed 603 seconds: client=10.0.example.com, from=anyone@sample.net, to=joe@example.com 
+      #TDpg delayed 603 seconds: client=10.0.example.com, from=anyone@sample.net, to=joe@example.com
 
       #TDpg Setting uid to "504"
       #TDpg Setting gid to "1002 1002"
@@ -3130,7 +3130,7 @@ sys     0m3.005s
 #TDsdN discard:        RCPT from host[10.0.0.1]: <from@example.com>:         Sender address TEST DISCARD action;                                from=<f@sample.com> to=<eto@example.com> proto=ESMTP helo=<sample.com>
 #TDsdN discard:        RCPT from host[10.0.0.1]: <host[10.0.0.1]>:           Client host    TEST DISCARD action w/ip(client_checks);            from=<f@sample.com> to=<eto@example.com> proto=ESMTP helo=<sample.com>
 #TDsdN discard:        RCPT from host[10.0.0.1]: <host[10.0.0.1]>:           Unverified Client host triggers DISCARD action;                    from=<f@sample.net> to=<eto@example.com> proto=ESMTP helo=<10.0.0.1>
-#TDsdN hold:           RCPT from host[10.0.0.1]: <eto@example.com>:          Recipient address triggers HOLD action;                            from=<f@sample.net> to=<eto@example.com> proto=SMTP  helo=<10.0.0.1> 
+#TDsdN hold:           RCPT from host[10.0.0.1]: <eto@example.com>:          Recipient address triggers HOLD action;                            from=<f@sample.net> to=<eto@example.com> proto=SMTP  helo=<10.0.0.1>
 #TDsdN hold:           RCPT from host[10.0.0.1]: <dummy>:                    Helo command optional text...;                                     from=<f@sample.net> to=<eto@example.com> proto=ESMTP helo=<dummy>
 #TDsdN hold:           RCPT from host[10.0.0.1]: <dummy>:                    Helo command triggers HOLD action;                                 from=<f@sample.net> to=<eto@example.com> proto=ESMTP helo=<dummy>
 #TDsdN hold:           DATA from host[10.0.0.1]: <dummy>:                    Helo command triggers HOLD action;                                 from=<f@sample.net> to=<eto@example.com> proto=ESMTP helo=<dummy>
@@ -3140,7 +3140,7 @@ sys     0m3.005s
 #TDsdN redirect:       RCPT from host[10.0.0.1]: <eto@example.com>:          Recipient address triggers REDIRECT root@localhost;                from=<f@sample.net> to=<eto@example.com> proto=ESMTP helo=<sample.com>
 
 # BCC action (postfix 2.6+)
-#TDsdN bcc:            RCPT from host[10.0.0.1]: <user@example.com>:         Sender address triggers BCC root@localhost;                        from=<f@sample.net> to=<eto@sample.com> proto=ESMTP helo=<sample.net> 
+#TDsdN bcc:            RCPT from host[10.0.0.1]: <user@example.com>:         Sender address triggers BCC root@localhost;                        from=<f@sample.net> to=<eto@sample.com> proto=ESMTP helo=<sample.net>
 
          # $re_QID: discard, filter, hold, redirect, warn, bcc, replace ...
          else {
@@ -3361,7 +3361,7 @@ sys     0m3.005s
 
 
             #TDsQ to=<envto@example.com>,                  relay=none,  delay=0.57, delays=0.57/0/0/0,      dsn=5.4.6, status=bounced (mail for sample.net loops back to myself)
-            #TDsQ to=<>,                                   relay=none,  delay=1,                                       status=bounced (mail for sample.net loops back to myself) 
+            #TDsQ to=<>,                                   relay=none,  delay=1,                                       status=bounced (mail for sample.net loops back to myself)
             #TDsQ to=<envto@example.com>,                  relay=none,  delay=0,                                       status=bounced (Host or domain name not found. Name service error for name=unknown.com type=A: Host not found)
             # XXX verify these...
             #TD EB0B8770: to=<to@example.com>, orig_to=<postmaster>, relay=none, delay=1, status=bounced (User unknown in virtual alias table)
@@ -3378,7 +3378,7 @@ sys     0m3.005s
             #TDppQ to=<withheld>, relay=dbmail-pipe, delay=0.15, delays=0.09/0.01/0/0.06, dsn=5.3.0, status=bounced (Command died with signal 11: "/usr/sbin/dbmail-smtp")
 
 
-            # See same code elsewhere "Note: Bounce" 
+            # See same code elsewhere "Note: Bounce"
             ### local bounce
             # XXX local v. remote bounce seems iffy, relative
             if ($relay =~ /^(?:none|local|virtual|127\.0\.0\.1|maildrop|avcheck)/) {
@@ -3584,7 +3584,7 @@ sys     0m3.005s
       #TDsd TLS connection established from example.com[192.168.0.1]: TLSv1 with cipher DHE-RSA-AES256-SHA (256/256 bits)
       # Postfix 2.5+: status: Untrusted or Trusted
       #TDsd Untrusted TLS connection established from example.com[192.168.0.1]: TLSv1 with cipher DHE-RSA-AES256-SHA (256/256 bits)
-      #TDsd Anonymous TLS connection established from localhost[127.0.0.1]: TLSv1 with cipher DHE-RSA-AES256-SHA (256/256 bits) 
+      #TDsd Anonymous TLS connection established from localhost[127.0.0.1]: TLSv1 with cipher DHE-RSA-AES256-SHA (256/256 bits)
 
       $Totals{'tlsserverconnect'}++; next unless ($Collecting{'tlsserverconnect'});
       $Counts{'tlsserverconnect'}{$status ? "$status: $type" : $type}{formathost($hostip,$host)}++;
@@ -3944,6 +3944,13 @@ sub create_ignore_list() {
 
    # Added in postfix-3.10.0
    push @ignore_list, qr/^removed \(canceled\)$/;
+
+   # host <hostname>[<ip-address>] offers SMTPUTF8 support, but not 8BITMIME
+   #
+   # RFC 6531 requires 8BITMIME for SMTPUTF8. This notice from
+   # src/smtp/smtp_proto.c indicates that postfix has toggled on
+   # 8BITMIME for the session if it claims to support SMTPUTF8.
+   push @ignore_list, qr/offers SMTPUTF8 support, but not 8BITMIME/
 }
 
 # Evaluates a given line against the list of ignore patterns.
@@ -4278,7 +4285,7 @@ sub milter_common($) {
    #TDcQ milter-reject:  END-OF-MESSAGE from milterC.example.com[10.0.0.1]: 5.7.1 Some problem;                                      from=<efrom@example.com> to=<eto@sample.net>  proto=SMTP  helo=<example.com>
    #TDcQ milter-reject:  CONNECT        from milterC.example.com[10.0.0.2]: 5.7.1 Some problem;                                                                                    proto=SMTP
    #TDcQ milter-hold:    END-OF-MESSAGE from milterC.example.com[10.0.0.3]: milter triggers HOLD action;                             from=<efrom@example.com> to=<eto@example.net> proto=ESMTP helo=<example.com>
-   #TDcQ milter-discard: END-OF-MESSAGE from milterC.example.com[10.0.0.4]: milter triggers DISCARD action;                          from=<efrom@example.com> to=<eto@example.net> proto=ESMTP helo=<example.com> 
+   #TDcQ milter-discard: END-OF-MESSAGE from milterC.example.com[10.0.0.4]: milter triggers DISCARD action;                          from=<efrom@example.com> to=<eto@example.net> proto=ESMTP helo=<example.com>
 #   84B82AC8B3: milter-reject: END-OF-MESSAGE from localhost[127.0.0.1]: 5.7.1 Blocked
 
    my ($efrom,$eto,$proto,$helo) = strip_ftph($line);
@@ -4621,7 +4628,7 @@ sub postfix_warning($) {
       #TDsd warning: example.com[192.168.0.1] sent message header instead of SMTP command: From: "Someone" <40245426501example.com>
       # current
       #TDsd warning: non-SMTP command from sample.net[10.0.0.1]: Received: from 192.168.0.1 (HELO bogus.sample.com)
-      #TDs warning: 6B01A8DEF: non-ESMTP response from mail.example.com[192.168.0.1]:25: 
+      #TDs warning: 6B01A8DEF: non-ESMTP response from mail.example.com[192.168.0.1]:25:
 
       $Totals{'smtpconversationerror'}++; return unless ($Collecting{'smtpconversationerror'});
       $host .= ' :' . $port   if ($port and $port ne '25');

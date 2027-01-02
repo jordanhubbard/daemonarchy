@@ -87,6 +87,14 @@ RIST_API int udpsocket_open(uint16_t af);
  */
 RIST_API void udpsocket_set_dontfragment(int sd, uint16_t af);
 
+#ifdef LIBRIST_INTERNAL
+/* Queue socket errors (incl. ICMP too-big with the exact path MTU) on a UDP
+ * socket so an unconnected peer socket can learn its path MTU from the error
+ * queue. Internal opt-in on librist peer sockets only; Linux only, no-op
+ * elsewhere. */
+void udpsocket_set_recverr(int sd, uint16_t af);
+#endif
+
 /* Set multicast TTL (IPv4) or hop limit (IPv6) on a UDP socket.
  * A value of 0 means "use platform default".
  * Returns 0 on success, -1 on error. */

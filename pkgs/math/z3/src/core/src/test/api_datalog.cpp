@@ -46,6 +46,30 @@ void tst_api_datalog() {
     Z3_context ctx = Z3_mk_context(cfg);
     Z3_del_config(cfg);
 
+    // Regression for resetting Spacer's obligation queue between API queries (#11601).
+    {
+        Z3_fixedpoint fp = Z3_mk_fixedpoint(ctx);
+        Z3_fixedpoint_inc_ref(ctx, fp);
+        Z3_params params = Z3_mk_params(ctx);
+        Z3_params_inc_ref(ctx, params);
+        Z3_params_set_symbol(ctx, params, Z3_mk_string_symbol(ctx, "engine"),
+                             Z3_mk_string_symbol(ctx, "spacer"));
+        Z3_fixedpoint_set_params(ctx, fp, params);
+        Z3_ast_vector queries = Z3_fixedpoint_from_string(
+            ctx, fp, "(declare-rel Q ()) (rule Q) (query Q) (query Q) (query Q)");
+        ENSURE(Z3_get_error_code(ctx) == Z3_OK);
+        Z3_ast_vector_inc_ref(ctx, queries);
+        ENSURE(Z3_ast_vector_size(ctx, queries) == 3);
+        for (unsigned i = 0; i < Z3_ast_vector_size(ctx, queries); ++i) {
+            Z3_lbool result = Z3_fixedpoint_query(ctx, fp, Z3_ast_vector_get(ctx, queries, i));
+            ENSURE(Z3_get_error_code(ctx) == Z3_OK);
+            ENSURE(result == Z3_L_TRUE);
+        }
+        Z3_ast_vector_dec_ref(ctx, queries);
+        Z3_params_dec_ref(ctx, params);
+        Z3_fixedpoint_dec_ref(ctx, fp);
+    }
+
     // Test 1: Z3_mk_finite_domain_sort and size functions
     {
         Z3_symbol name = Z3_mk_string_symbol(ctx, "Domain");
@@ -265,6 +289,79 @@ void tst_api_datalog() {
         (void)run_fixedpoint(ctx3, chc, params);
         Z3_params_dec_ref(ctx3, params);
         Z3_del_context(ctx3);
+    }
+
+    // Regression test for a reachable error incorrectly reported safe (#11216).
+    {
+        char const* chc = R"(
+(declare-rel Inv (Bool Int))
+(declare-rel Err ())
+(declare-var b Bool)
+(declare-var b1 Bool)
+(declare-var x Int)
+(declare-var x1 Int)
+(declare-var f Int)
+(declare-var g Int)
+(declare-var h Int)
+(declare-var i Int)
+(declare-var j Bool)
+(declare-var k Bool)
+(declare-var l Bool)
+(rule (=> (and (= x 0) (not b)) (Inv b x)))
+(rule (=> (Inv b x) (Inv b1 x1)))
+(rule (=> (and (Inv b x)
+               b
+               (= (+ (ite l 0 (ite (<= 1 h) 1 f))
+                     (ite (<= 1 i) 0 h)
+                     (ite l (+ g h f) (ite (<= 1 g) g 0))
+                     (ite l (ite (<= 1 i) 0 i)
+                            (ite (or k (not (and j (<= 1 g)))) i g)))
+                  1))
+          Err))
+(query Err)
+)";
+        Z3_params params = Z3_mk_params(ctx);
+        Z3_params_inc_ref(ctx, params);
+        Z3_params_set_symbol(ctx, params, Z3_mk_string_symbol(ctx, "engine"),
+                            Z3_mk_string_symbol(ctx, "spacer"));
+        ENSURE(run_fixedpoint(ctx, chc, params) == Z3_L_TRUE);
+        Z3_params_dec_ref(ctx, params);
+    }
+
+    // Regression test for a reachable error reported safe with non-linear
+    // arithmetic. Err is reachable: (c, a) goes (255, 8) -> (31, 4) -> (7, 2)
+    // -> (3, 1) -> (3, 0). The legacy arithmetic solver fixes a to 8 and
+    // linearizes a*q to 8*q. Conflicts that used this bound were labeled as
+    // Farkas lemmas, so interpolating unsat cores learned a lemma that excludes
+    // the reachable state (3, 1).
+    {
+        char const* chc = R"(
+(declare-rel inv (Int Int))
+(declare-rel err ())
+(rule (inv 255 8))
+(rule (forall ((i Int) (c Int) (l Int) (a Int)) (=> (and (inv c a) (= a 0)) err)))
+(rule (forall ((i Int) (c Int) (l Int) (a Int) (i1 Int) (l1 Int) (q Int) (h Int))
+  (=> (and (inv c a)
+           (or (= c 255) (and (<= 0 c) (<= c 31)) (and (<= 63 c) (<= c 255)))
+           (=> (not (= a 0))
+               (and (< (- c (* a q)) a)
+                    (=> (> a 0) (>= (- c (* a q)) 0))
+                    (=> (< a 0) (<= (- c (* a q)) 0))
+                    (<= q c)))
+           (< (- a (* 2 h)) 2)
+           (>= (- a (* 2 h)) 0))
+      (inv q h))))
+(query err)
+)";
+        for (unsigned seed = 0; seed < 4; ++seed) {
+            Z3_params params = Z3_mk_params(ctx);
+            Z3_params_inc_ref(ctx, params);
+            Z3_params_set_symbol(ctx, params, Z3_mk_string_symbol(ctx, "engine"),
+                                Z3_mk_string_symbol(ctx, "spacer"));
+            Z3_params_set_uint(ctx, params, Z3_mk_string_symbol(ctx, "spacer.random_seed"), seed);
+            ENSURE(run_fixedpoint(ctx, chc, params) == Z3_L_TRUE);
+            Z3_params_dec_ref(ctx, params);
+        }
     }
 
     Z3_del_context(ctx);

@@ -1,4 +1,4 @@
-# fontconfig 2.18.3 (meson). Replaces the port x11-fonts/fontconfig. Build-time Python (fc-case.py, fc-lang.py, makealias.py ...) and gperf only; no Python in the installed tree. Docs and nls off, bitmap fonts on, slight hinting (port defaults).
+# fontconfig 2.18.4 (meson). Replaces the port x11-fonts/fontconfig. Build-time Python (fc-case.py, fc-lang.py, makealias.py ...) and gperf only; no Python in the installed tree. Docs and nls off, bitmap fonts on, slight hinting (port defaults).
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -27,6 +27,6 @@ rm -rf "$TMPDIR"
     pname = "fontconfig",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
-    version = "2.18.3",
+    version = "2.18.4",
     deps = ["//pkgs/print/freetype2", "//pkgs/textproc/expat2:expat2", "//pkgs/graphics/png"],
 )

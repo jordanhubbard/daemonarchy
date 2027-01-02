@@ -1,14 +1,14 @@
 {
  "kind": "tarball",
- "url": "https://codeload.github.com/usbids/usbids/tar.gz/5eb6137",
- "sha256": "d3219307ccc101ac687a6ece4951b993be6e4691ae2e3800bcc92f32134d4e33",
- "strip_prefix": "usbids-5eb6137",
- "version": "20260626",
+ "url": "https://codeload.github.com/usbids/usbids/tar.gz/1db7614",
+ "sha256": "5962b9eec8083b5996614b0d211ed3a83d878e96aba65b057f37c72d329b13d9",
+ "strip_prefix": "usbids-1db7614",
+ "version": "20261225",
  "license": "BSD3CLAUSE GPLv2+",
  "origin": "misc/usbids",
  "vendored": "src",
  "patch_strip": 0,
  "patches": [],
  "dropped_build_files": [],
- "result_digest": "e7ce04236599ffa877e285dc85b4b02c6dc194f1c4df52a585f01d3d0e1be70c"
+ "result_digest": "6db4624dd8a879b953110ad760a36a1c5dd29c4d9e8d11958c44715cce2c57a0"
 }

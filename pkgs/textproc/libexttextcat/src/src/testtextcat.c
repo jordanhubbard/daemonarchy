@@ -54,10 +54,9 @@ char *myread(FILE * fp)
     size_t maxsize = BLOCKSIZE * 2;
 
     buf = (char *)malloc(maxsize);
-    do
+    while (buf && !feof(fp) && !ferror(fp))
     {
-        size_t hasread = fread(buf + size, 1, BLOCKSIZE, fp);
-        size += hasread;
+        size += fread(buf + size, 1, BLOCKSIZE, fp);
         if (size + BLOCKSIZE > maxsize)
         {
             maxsize *= 2;
@@ -66,9 +65,13 @@ char *myread(FILE * fp)
                 free(buf);
             buf = newbuf;
         }
-
     }
-    while (!feof(stdin) && buf);
+
+    if (buf && ferror(fp))
+    {
+        free(buf);
+        buf = NULL;
+    }
 
     if (buf)
     {
@@ -109,9 +112,17 @@ int main(int argc, char **argv)
     textcat_SetProperty(h, TCPROP_UTF8AWARE, utfaware ? TC_TRUE : TC_FALSE);
 
     buf = myread(stdin);
+    if (!buf)
+    {
+        fprintf(stderr, "Unable to read input, Aborting.\n");
+        exit(-1);
+    }
 
     /*** We only need a little text to determine the language ***/
-    buf[1024] = '\0';
+    if (strlen(buf) > 1024)
+    {
+        buf[1024] = '\0';
+    }
     result = textcat_Classify(h, buf, strlen(buf) + 1);
     printf("%s\n", result);
 

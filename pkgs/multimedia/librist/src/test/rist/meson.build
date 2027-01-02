@@ -126,6 +126,19 @@ test_caller_socket_rebind = executable('test_caller_socket_rebind',
                                            stdatomic_dependency
                                        ])
 
+# Mirror image: sender-caller recovery when the receiver (listener) goes
+# silent. Plaintext/PSK sender legs rebind; SRP sender legs reset EAP.
+test_sender_socket_rebind = executable('test_sender_socket_rebind',
+                                       'test_sender_socket_rebind.c',
+                                       extra_sources,
+                                       include_directories: inc,
+                                       link_with: librist,
+                                       dependencies: [
+                                           threads,
+                                           tools_dependencies,
+                                           stdatomic_dependency
+                                       ])
+
 test_eap_authenticator_restart = executable('test_eap_authenticator_restart',
                                        'test_eap_authenticator_restart.c',
                                        extra_sources,
@@ -162,6 +175,52 @@ test('OOB polling read Advanced profile', test_oob_read,
      suite: ['regression', 'oob'], timeout: 60)
 
 ###issue #188 NAT source-port rebind recovery
+# A truncated trailing NACK record in a compound RTCP packet is ignored.
+test_rtcp_short_nack = executable('test_rtcp_short_nack',
+                                  'test_rtcp_short_nack.c',
+                                  include_directories: inc,
+                                  link_with: librist,
+                                  dependencies: [tools_dependencies])
+test('Short trailing RTCP NACK record is ignored', test_rtcp_short_nack,
+     suite: ['regression', 'security'], timeout: 30)
+
+# Peers that never complete the handshake are capped per listener.
+test_unauthenticated_peer_cap = executable('test_unauthenticated_peer_cap',
+                                           'test_unauthenticated_peer_cap.c',
+                                           include_directories: inc,
+                                           link_with: librist,
+                                           dependencies: [tools_dependencies])
+test('Unauthenticated peers are capped per listener', test_unauthenticated_peer_cap,
+     suite: ['regression', 'security'], timeout: 30)
+
+# No more datagrams out than in until the handshake completes.
+test_unauthenticated_reply_limit = executable('test_unauthenticated_reply_limit',
+                                              'test_unauthenticated_reply_limit.c',
+                                              include_directories: inc,
+                                              link_with: librist,
+                                              dependencies: [tools_dependencies])
+test('Replies to an unauthenticated source are limited', test_unauthenticated_reply_limit,
+     suite: ['regression', 'security'], timeout: 60)
+
+# The stream goes only to a source that answered the sender.
+test_unverified_source_stream = executable('test_unverified_source_stream',
+                                           'test_unverified_source_stream.c',
+                                           include_directories: inc,
+                                           link_with: librist,
+                                           dependencies: [tools_dependencies])
+test('Stream is not sent to a source that never answered', test_unverified_source_stream,
+     args: ['silent', '6602', '1'], suite: ['regression', 'security'], timeout: 30)
+test('Stream is not sent to a source that answered with wrong values', test_unverified_source_stream,
+     args: ['wrong', '6603', '1'], suite: ['regression', 'security'], timeout: 30)
+test('Stream is not sent to a source that never answered (Advanced profile)', test_unverified_source_stream,
+     args: ['silent', '6606', '2'], suite: ['regression', 'security'], timeout: 30)
+test('Stream is sent to a source that returned an echo (Advanced profile)', test_unverified_source_stream,
+     args: ['echo', '6607', '2'], suite: ['regression', 'security'], timeout: 30)
+test('Stream is sent to a source that returned an echo', test_unverified_source_stream,
+     args: ['echo', '6604', '1'], suite: ['regression', 'security'], timeout: 30)
+test('Stream is sent to a source that returned a receiver report', test_unverified_source_stream,
+     args: ['report', '6605', '1'], suite: ['regression', 'security'], timeout: 30)
+
 test('NAT port rebind cname re-association (plaintext gate refuses)', test_nat_port_rebind,
      suite: ['regression', 'nat'], timeout: 90)
 test('NAT port rebind cname re-association (psk gate refuses)', test_nat_port_rebind,
@@ -169,6 +228,10 @@ test('NAT port rebind cname re-association (psk gate refuses)', test_nat_port_re
 test('Receiver caller socket rebind on silence (plaintext)', test_caller_socket_rebind,
      suite: ['regression', 'nat'], timeout: 90)
 test('Receiver caller socket rebind on silence (psk)', test_caller_socket_rebind,
+     args: ['psk'], suite: ['regression', 'nat'], timeout: 90)
+test('Sender caller rebind on receiver silence (plaintext)', test_sender_socket_rebind,
+     suite: ['regression', 'nat'], timeout: 90)
+test('Sender caller rebind on receiver silence (psk)', test_sender_socket_rebind,
      args: ['psk'], suite: ['regression', 'nat'], timeout: 90)
 # PSK cname forgery must not take over an existing peer record.
 test('NAT rebind PSK cname hijack is refused', test_psk_cname_hijack,
@@ -198,6 +261,9 @@ if have_srp
 	# idle forever.
 	test('Receiver caller socket rebind on silence (srp)', test_caller_socket_rebind,
 	     args: ['srp'], suite: ['regression', 'nat', 'srp'], timeout: 120)
+	# SRP sender leg: EAP reset on the existing socket, no rebind.
+	test('Sender caller recovery on receiver silence (srp)', test_sender_socket_rebind,
+	     args: ['srp'], suite: ['regression', 'nat', 'srp'], timeout: 120)
 	# Regression for the EAP-SRP re-auth lockout after an *authenticator*
 	# (listener/hub) restart: the fresh authenticator re-challenges with
 	# IDENTITY, but a caller parked in EAP SUCCESS refused it forever, so the
@@ -206,6 +272,8 @@ if have_srp
 	# must come from the identity-request re-auth path.
 	test('EAP-SRP caller re-auth after authenticator restart (srp)', test_eap_authenticator_restart,
 	     suite: ['regression', 'srp'], timeout: 120)
+	test('EAP-SRP caller re-auth after authenticator restart (srp, main, psk)', test_eap_authenticator_restart,
+	     args: ['1', 'psk'], suite: ['regression', 'srp'], timeout: 120)
 	# Regression for the bonded EAP-SRP sender-leg flap bug (issue #224).
 	# A bonded caller's leg is silenced (100% loss both ways) with its
 	# interface left UP, so its miface-bound socket persists on the same
@@ -345,6 +413,8 @@ test('Advanced profile LZ4 + AES128 server mode', test_send_receive, args: ['2',
 
 ###SRP authentication (Advanced Profile)
 if have_srp
+	test('Main profile SRP auth client mode, no pre-shared key', test_send_receive, args: ['1', 'rist://127.0.0.1:7101?username=testuser&password=testpassword', 'rist://@127.0.0.1:7101?username=testuser&password=testpassword', '0'], suite: ['main', 'unicast', 'client', 'srp'])
+	test('Advanced profile SRP auth client mode, no pre-shared key', test_send_receive, args: ['2', 'rist://127.0.0.1:7103?username=testuser&password=testpassword', 'rist://@127.0.0.1:7103?username=testuser&password=testpassword', '0'], suite: ['advanced', 'unicast', 'client', 'srp'])
 	test('Advanced profile SRP auth server mode AES128', test_send_receive, args: ['2', 'rist://@127.0.0.1:7070?secret=12345678&aes-type=128&username=testuser&password=testpassword', 'rist://127.0.0.1:7070?secret=12345678&aes-type=128&username=testuser&password=testpassword', '0'],suite: ['advanced', 'unicast', 'server', 'encryption', 'srp'], should_fail: false)
 	test('Advanced profile SRP auth client mode AES128', test_send_receive, args: ['2', 'rist://127.0.0.1:7071?secret=12345678&aes-type=128&username=testuser&password=testpassword', 'rist://@127.0.0.1:7071?secret=12345678&aes-type=128&username=testuser&password=testpassword', '0'],suite: ['advanced', 'unicast', 'client', 'encryption', 'srp'], should_fail: false)
 	test('Advanced profile SRP auth client no SRP (should fail)', test_send_receive, args: ['2', 'rist://127.0.0.1:7072?secret=12345678&aes-type=128', 'rist://@127.0.0.1:7072?secret=12345678&aes-type=128&username=testuser&password=testpassword', '0'], suite: ['advanced', 'unicast', 'server', 'encryption', 'srp'], should_fail: true)

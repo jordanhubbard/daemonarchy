@@ -200,9 +200,11 @@ line to tell MSVC where to find the zlib headers and library.
 
 If you build zlib from source, beware that zlib's `win32/Makefile.msc` performs
 a debug build by default.  You'll either need to specify `CXXFLAGS=-MD` when
-configuring Xapian, or remove `-MD` from `CFLAGS` in zlib's `win32/Makefile.msc`.
-If you're building 64-bit you may also want to remove `-base:0x5A4C0000` from
-the link command for `$(SHAREDLIB)` as this triggers a linker warning (LNK4281).
+configuring Xapian, or remove `-MD` from `CFLAGS` in zlib's
+`win32/Makefile.msc`.  If you're building zlib < 1.4 you may also want to
+remove `-base:0x5A4C0000` from the link command for `$(SHAREDLIB)` as this
+triggers a linker warning (LNK4281) for 64-bit builds (and a link error for
+ARM64).
 
 To build Xapian, first run configure from the MSYS2 shell like so::
 
@@ -327,7 +329,7 @@ and is also likely to make the code run a little faster.
 Should you wish to disable this for some reason, you can configure like so
 which disables the probe for -Bsymbolic-functions so it won't ever be used:
 
-./configure xo_cv_symbolic_functions=no
+./configure xo_cv_ldflags__wl__bsymbolic_functions=no
 
 If you're disabling it because it causes problems, please also report this to
 us (via the bug tracker or mailing lists).

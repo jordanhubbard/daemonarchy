@@ -1,0 +1,453 @@
+.\"-
+.\" SPDX-License-Identifier: BSD-2-Clause
+.\"
+.\" Copyright (c) 2025-2026 Michael Johnson <ahze@FreeBSD.org>
+.\"
+.Dd December 6, 2026
+.Dt CNI-EPAIR 8
+.Os
+.Sh NAME
+.Nm cni-epair
+.Nd CNI and Netavark plugin attaching FreeBSD containers to a host bridge via epair
+.Sh SYNOPSIS
+.Pa /usr/local/libexec/cni/epair
+.Nm /usr/local/libexec/netavark/epair
+.Cm info | create | setup Ar container | Cm teardown Ar container
+.Sh DESCRIPTION
+The
+.Nm
+plugin, installed as
+.Sy epair ,
+gives
+.Fx
+.Cm vnet
+.Xr jail 8
+instances and OCI containers an address directly on a host bridge or LAN
+segment.
+Because
+.Fx
+has no
+.Sy macvlan
+driver, a host
+.Xr bridge 4
+paired with a per-container
+.Xr epair 4
+interface is the native equivalent.
+.Pp
+The same script serves both container network backends used by
+.Xr podman 1
+on
+.Fx :
+.Bl -bullet
+.It
+.Sy CNI mode
+.Pq Pa /usr/local/libexec/cni/epair :
+invoked with network configuration JSON on standard input and
+.Ev CNI_*
+variables in the environment.
+Network definitions are written directly as
+.Pa *.conflist
+files in
+.Pa /usr/local/etc/cni/net.d/
+with
+.Li \(dqtype\(dq:\ \(dqepair\(dq ;
+do not use
+.Ic podman network create
+under CNI, which rejects drivers outside its built-in Linux driver list.
+.It
+.Sy Netavark plugin mode
+.Pq Pa /usr/local/libexec/netavark/epair :
+invoked by
+.Xr netavark 1
+with a subcommand argument and network/container JSON on standard input,
+created via
+.Ic podman network create -d epair --interface-name Ar bridge .
+.El
+.Pp
+All jail-side interface and routing setup runs from the host via
+.Ic ifconfig -j
+and
+.Ic route -j ,
+requiring
+.Fx 14.0
+or later and no network utilities inside the container image.
+When a gateway is configured,
+.Nm
+replaces any foreign default route (such as a private bridge gateway when
+.Va net.route.multipath=1
+is active) while keeping a single deterministic
+.Nm
+default route when multiple
+.Nm
+networks are attached to one container.
+.Ss CNI Commands
+.Bl -tag -width "FEATURES"
+.It Sy ADD
+Creates an
+.Xr epair 4
+pair, tags the host end with an
+.Xr ifconfig 8
+description for recovery if runtime state is lost, applies the configured or
+bridge MTU to both ends, attaches the
+.Li a
+end to the configured host
+.Xr bridge 4
+(with optional VLAN membership), moves the
+.Li b
+end into the container jail, renames it to
+.Ev CNI_IFNAME ,
+configures IPv4 and/or IPv6 addresses, default routes, and loopback
+addresses, and writes a CNI 1.0.0 result JSON document to standard output.
+If any step fails or is interrupted by
+.Dv SIGHUP ,
+.Dv SIGINT ,
+or
+.Dv SIGTERM ,
+the created
+.Xr epair 4
+and any temporary
+.Xr dhclient 8
+state are cleaned up before exiting.
+.It Sy DEL
+Destroys the host-side
+.Xr epair 4
+recorded for
+.Ev CNI_CONTAINERID
+and
+.Ev CNI_IFNAME
+(falling back to interface description matching if
+.Pa /var/run
+was cleared), updates the per-container state files, and releases any
+delegated IPAM allocation on a best-effort basis.
+.It Sy CHECK
+Verifies that the container jail exists and still holds
+.Ev CNI_IFNAME .
+.It Sy VERSION
+Reports CNI specification support for versions
+.Li 0.3.0 ,
+.Li 0.3.1 ,
+.Li 0.4.0 ,
+and
+.Li 1.0.0 .
+.It Sy FEATURES
+Non-standard query printing optional capabilities supported by this build,
+one per line
+.Pq Li dhcp , Li vlan .
+.El
+.Ss Netavark Subcommands
+When installed in a Netavark plugin directory such as
+.Pa /usr/local/libexec/netavark ,
+.Nm
+implements the Netavark external plugin protocol:
+.Bl -tag -width "teardown"
+.It Cm info
+Prints plugin version and Netavark plugin API version JSON.
+.It Cm create
+Validates that the network definition names a host bridge
+.Pq Ic --interface-name Ar bridge
+and echoes the validated network JSON.
+.It Cm setup Ar container
+Translates Netavark's network and container JSON on standard input into an
+.Sy ADD
+invocation (using Podman-supplied static/pool addresses when present, or
+acquiring a host-side DHCP lease when
+.Ic --ipam-driver none
+is used without
+.Ic --ip )
+and returns a Netavark
+.Li StatusBlock
+JSON object.
+.It Cm teardown Ar container
+Translates Netavark's teardown JSON into a per-interface
+.Sy DEL
+invocation for
+.Ar container .
+.El
+.Ss Network Configuration Keys (CNI)
+In CNI mode, the plugin reads the following keys from its plugin JSON object:
+.Bl -tag -width "capabilities"
+.It Sy master
+.Pq string, required
+Name of an existing host
+.Xr bridge 4
+interface to attach the host end of the
+.Xr epair 4
+to.
+.Sy bridge
+is accepted as an alias.
+.It Sy mtu
+.Pq integer or string, optional
+MTU between 576 and 65535 applied to both ends of the
+.Xr epair 4
+before joining the bridge.
+Defaults to the current MTU of
+.Sy master .
+.It Sy vlan
+.Pq integer or string, optional
+Untagged VLAN ID between 1 and 4094 passed as
+.Ic untagged Ar vlan
+when adding the host end to
+.Sy master .
+Requires
+.Cm vlanfilter
+enabled on
+.Sy master
+.Pq Fx 15.0 or later ;
+refused otherwise so traffic is never left unisolated silently.
+.It Sy taggedVlans
+.Pq string, optional
+Allowed tagged VLANs on a
+.Cm vlanfilter
+bridge using
+.Xr ifconfig 8
+range syntax, such as
+.Qq Li 3,4 ,
+.Qq Li 10-20 ,
+.Qq Li all ,
+or
+.Qq Li none .
+Frames on these VLANs enter the container still tagged.
+.It Sy leaseDns
+.Pq boolean, optional
+When set to
+.Li true
+with
+.Sy dhcp
+IPAM, includes the DHCP lease's DNS server in the returned
+.Li dns.nameservers
+list.
+Defaults to
+.Li false
+so a LAN router's resolver does not shadow container name resolution on
+multi-network containers.
+.It Sy ipam
+.Pq object, optional
+Address management configuration:
+.Bl -tag -width "host-local"
+.It Sy dhcp
+Runs a sandboxed
+.Xr dhclient 8
+instance on the host side of the
+.Li b
+interface (after applying any static MAC address and sending the container
+name as the DHCP
+.Li host-name
+option) before moving the interface into the jail.
+Returns the leased IPv4 address and default gateway (plus DNS server when
+.Sy leaseDns
+is
+.Li true )
+without modifying the host's own routing table or
+.Pa /etc/resolv.conf .
+.It Sy static , none
+Performs no IPAM delegation; addresses may still be supplied through
+.Ev CNI_ARGS .
+.It Ar plugin
+Executes the named CNI IPAM plugin (commonly
+.Sy host-local )
+from
+.Ev CNI_PATH
+or
+.Pa /usr/local/libexec/cni .
+Both IPv4 and IPv6 entries returned in
+.Li ips[]
+are applied; IPv6 interfaces automatically have
+.Cm -ifdisabled
+cleared, and link-local
+.Li fe80::\&
+gateways are scoped to
+.Ev CNI_IFNAME .
+.El
+.It Sy capabilities
+.Pq object, optional
+Set
+.Li \(dqips\(dq:\ true
+to accept runtime static IP overrides and
+.Li \(dqmac\(dq:\ true
+to accept static MAC overrides.
+.El
+.Ss Netavark Driver Options
+In Netavark mode, pass the host bridge via
+.Ic --interface-name Ar bridge
+and driver options via
+.Ic --opt Ar key Ns = Ns Ar value :
+.Bl -tag -width "taggedVlans"
+.It Sy mtu
+Same as CNI
+.Sy mtu .
+.It Sy vlan
+Same as CNI
+.Sy vlan .
+.It Sy taggedVlans
+Same as CNI
+.Sy taggedVlans .
+.It Sy lease_dns
+Set to
+.Li true
+to return the DHCP lease's DNS server (same as CNI
+.Sy leaseDns ) .
+.El
+.Sh ENVIRONMENT
+Standard CNI environment variables supplied by the container runtime:
+.Bl -tag -width "CNI_EPAIR_DHCP_TIMEOUT"
+.It Ev CNI_COMMAND
+Operation to execute:
+.Sy ADD ,
+.Sy DEL ,
+.Sy CHECK ,
+.Sy VERSION ,
+or
+.Sy FEATURES .
+.It Ev CNI_CONTAINERID
+Container identifier used to resolve the numeric jail ID via
+.Xr jls 8
+and to key per-container state.
+.It Ev CNI_IFNAME
+Interface name inside the container jail
+.Pq default: Li eth0 .
+.It Ev CNI_NETNS
+Network namespace identifier passed by the runtime.
+.It Ev CNI_PATH
+Colon-separated list of directories searched before
+.Pa /usr/local/libexec/cni
+when locating delegated IPAM plugins.
+.It Ev CNI_ARGS
+Semicolon-separated
+.Ar KEY Ns = Ns Ar VALUE
+arguments supporting
+.Li IP= ,
+.Li IP6= ,
+.Li MAC= ,
+and
+.Li K8S_POD_NAME=
+(used as the DHCP client host name).
+.El
+.Pp
+Optional variables overriding runtime paths and timeouts:
+.Bl -tag -width "CNI_EPAIR_DHCP_TIMEOUT"
+.It Ev CNI_EPAIR_STATE
+Directory holding per-container
+.Xr epair 4
+and gateway state files
+.Pq default: Pa /var/run/cni/freebsd-epair .
+.It Ev CNI_EPAIR_LOG
+Diagnostic log file; standard error is redirected here so JSON output on
+standard output is never corrupted
+.Pq default: Pa /var/log/cni-freebsd-epair.log .
+.It Ev CNI_EPAIR_RUN
+Parent directory for temporary
+.Xr dhclient 8
+files
+.Pq default: Pa /var/run .
+.It Ev CNI_EPAIR_DHCP_TIMEOUT
+Maximum seconds to wait for a DHCP lease during
+.Sy ADD
+.Pq default: Li 20 .
+.El
+.Sh FILES
+.Bl -tag -width "/usr/local/share/examples/cni-epair/" -compact
+.It Pa /usr/local/libexec/cni/epair
+CNI plugin executable.
+.It Pa /usr/local/libexec/netavark/epair
+Netavark plugin executable.
+.It Pa /usr/local/etc/cni/net.d/*.conflist
+CNI network configuration files read by
+.Xr podman 1 .
+.It Pa /usr/local/etc/containers/networks/*.json
+Netavark network configuration files managed by
+.Xr podman 1 .
+.It Pa /usr/local/share/examples/cni-epair/
+Sample single-stack, dual-stack, IPv6-only, and
+.Cm vlanfilter
+CNI configuration files.
+.It Pa /var/run/cni/freebsd-epair/
+State directory mapping container IDs and interface names to host-side
+.Xr epair 4
+names and default gateways.
+.It Pa /var/log/cni-freebsd-epair.log
+Plugin log file.
+.El
+.Sh EXIT STATUS
+.Ex -std cni-epair
+On failure, a CNI 1.0.0 error JSON object with
+.Li \(dqcode\(dq:\ 100
+(or a Netavark
+.Li {\(dqerror\(dq:\ ...}
+JSON object in Netavark mode) is written to standard output before exiting.
+.Sh EXAMPLES
+Define a CNI LAN network backed by an existing host bridge
+.Li lanbridge
+in
+.Pa /usr/local/etc/cni/net.d/lan.conflist :
+.Bd -literal -offset indent
+{
+  "cniVersion": "0.4.0",
+  "name": "lan",
+  "plugins": [
+    {
+      "type": "epair",
+      "master": "lanbridge",
+      "ipam": {
+        "type": "host-local",
+        "routes": [{"dst": "0.0.0.0/0"}],
+        "ranges": [[{
+          "subnet": "192.168.86.0/24",
+          "gateway": "192.168.86.1",
+          "rangeStart": "192.168.86.200",
+          "rangeEnd": "192.168.86.250"
+        }]]
+      },
+      "capabilities": {"ips": true, "mac": true}
+    }
+  ]
+}
+.Ed
+.Pp
+Create a DHCP LAN network on
+.Li lanbridge
+under Podman's Netavark backend (or pass
+.Ic --opt vlan=2
+on a
+.Cm vlanfilter
+bridge):
+.Bd -literal -offset indent
+# podman network create -d epair --interface-name lanbridge \e
+    --ipam-driver none lan
+# podman run -d --network lan ghcr.io/daemonless/nginx:latest
+.Ed
+.Pp
+Run a container on a static LAN address:
+.Bd -literal -offset indent
+# podman run -d --network lan --ip 192.168.86.210 \e
+    ghcr.io/daemonless/nginx:latest
+.Ed
+.Sh SEE ALSO
+.Xr netavark 1 ,
+.Xr podman 1 ,
+.Xr bridge 4 ,
+.Xr epair 4 ,
+.Xr dhclient 8 ,
+.Xr ifconfig 8 ,
+.Xr jail 8 ,
+.Xr jls 8 ,
+.Xr route 8
+.Sh AUTHORS
+.An Michael Johnson Aq Mt ahze@FreeBSD.org
+.Sh CAVEATS
+.Bl -bullet
+.It
+DHCP leases are acquired once on the host during
+.Sy ADD
+and are neither renewed nor released while the container runs.
+Use static DHCP reservations or long lease times for long-lived containers.
+.It
+When a static IPv4 address is passed through
+.Ev CNI_ARGS
+without a prefix length or IPAM gateway,
+.Nm
+assumes a
+.Li /24
+prefix and infers the
+.Li .1
+address of that subnet as the default gateway.
+.El

@@ -49,7 +49,7 @@ struct _PangoColor
 #define PANGO_TYPE_COLOR (pango_color_get_type ())
 
 PANGO_AVAILABLE_IN_ALL
-GType       pango_color_get_type         (void) G_GNUC_CONST;
+GType       pango_color_get_type         (void);
 
 PANGO_AVAILABLE_IN_ALL
 PangoColor *pango_color_copy             (const PangoColor *src);
@@ -69,6 +69,7 @@ gboolean    pango_color_parse_with_alpha (PangoColor       *color,
 PANGO_AVAILABLE_IN_1_16
 char       *pango_color_to_string        (const PangoColor *color);
 
+G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoColor, pango_color_free)
 
 G_END_DECLS
 

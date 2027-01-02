@@ -22,6 +22,7 @@ Revision History:
 #include "util/warning.h"
 #include "ast/array_decl_plugin.h"
 #include "ast/seq_decl_plugin.h"
+#include "ast/finite_set_decl_plugin.h"
 #include "ast/datatype_decl_plugin.h"
 #include "ast/ast_smt2_pp.h"
 #include "ast/ast_pp.h"
@@ -217,11 +218,11 @@ namespace datatype {
             sort_size s1 = m_arg1->eval(S);
             sort_size s2 = m_arg2->eval(S);
             // s1^s2
+            if (s1.is_finite() && s1.size() == 1) return s1;
             if (s1.is_infinite()) return s1;
             if (s2.is_infinite()) return s2;
             if (s1.is_very_big()) return s1;
             if (s2.is_very_big()) return s2;
-            if (s1.size() == 1) return s1;
             if (s2.size() == 1) return s1;
             if (s1.size() > (2 << 20) || s2.size() > 10) return sort_size::mk_very_big();
             rational r = ::power(rational(s1.size(), rational::ui64()), static_cast<unsigned>(s2.size()));
@@ -468,6 +469,31 @@ namespace datatype {
             ast_manager& m = *m_manager;
             VALIDATE_PARAM(num_parameters == 1 && parameters[0].is_symbol());
             VALIDATE_PARAM(arity == 2 && u().is_datatype(domain[0]) && domain[0] == domain[1] && m.is_bool(range));
+            ptr_vector<sort> todo;
+            ast_mark visited;
+            for (func_decl* c : *u().get_datatype_constructors(domain[0]))
+                for (func_decl* a : *u().get_constructor_accessors(c))
+                    if (a->get_range() != domain[0])
+                        todo.push_back(a->get_range());
+            while (!todo.empty()) {
+                sort* s = todo.back();
+                todo.pop_back();
+                if (visited.is_marked(s))
+                    continue;
+                visited.mark(s, true);
+                if (u().is_datatype(s)) {
+                    if (datatype_name(s) == datatype_name(domain[0]))
+                        m.raise_exception("subterm predicates are not supported for nested or mutually recursive datatypes");
+                    if (!is_declared(s))
+                        m.raise_exception("datatype constructors have not been created");
+                    for (constructor* c : get_def(s))
+                        for (accessor* a : *c)
+                            todo.push_back(a->range());
+                }
+                for (parameter const& p : s->parameters())
+                    if (p.is_ast() && is_sort(p.get_ast()))
+                        todo.push_back(to_sort(p.get_ast()));
+            }
             func_decl_info info(m_family_id, OP_DT_SUBTERM, num_parameters, parameters);
             info.m_private_parameters = true;
             symbol name = parameters[0].get_symbol();
@@ -1026,21 +1052,34 @@ namespace datatype {
 
     bool util::is_covariant(ast_mark& mark, ptr_vector<sort>& subsorts, sort* s) const {
         array_util autil(m);
-        if (!autil.is_array(s)) {
-            return true;
+        seq_util sutil(m);
+        finite_set_util fsutil(m);
+        while (true) {
+            sort* base = nullptr;
+            if (autil.is_array(s)) {
+                subsorts.reset();
+                for (unsigned i = 0; i < get_array_arity(s); ++i)
+                    get_subsorts(get_array_domain(s, i), subsorts);
+                for (sort* r : subsorts)
+                    if (mark.is_marked(r))
+                        return false;
+                s = get_array_range(s);
+                if (is_datatype(s))
+                    return true;
+                if (!autil.is_array(s) && !sutil.is_seq(s) && !fsutil.is_finite_set(s)) {
+                    subsorts.reset();
+                    get_subsorts(s, subsorts);
+                    for (sort* r : subsorts)
+                        if (mark.is_marked(r))
+                            return false;
+                    return true;
+                }
+            }
+            else if (sutil.is_seq(s, base) || fsutil.is_finite_set(s, base))
+                s = base;
+            else
+                return true;
         }
-        unsigned n = get_array_arity(s);
-        subsorts.reset();
-        for (unsigned i = 0; i < n; ++i) {
-            get_subsorts(get_array_domain(s, i), subsorts);
-        }
-        if (!is_datatype(get_array_range(s))) {
-            get_subsorts(get_array_range(s), subsorts);
-        }
-        for (sort* r : subsorts) {
-            if (mark.is_marked(r)) return false;
-        }
-        return true;
     }
 
     def const& util::get_def(sort* s) const {
@@ -1251,6 +1290,11 @@ namespace datatype {
     }
 
 
+    bool util::is_non_rec_constructor(func_decl * c) {
+        SASSERT(is_constructor(c));
+        return all_of(*c, [&](sort* s) { return !is_datatype(s) && !is_recursive_nested(s); });
+    }
+
     /**
        \brief Return a constructor mk(T_1, ... T_n)
        where each T_i is not a datatype or it is a datatype that contains 
@@ -1299,7 +1343,7 @@ namespace datatype {
         unsigned start = rand();
         for (unsigned cj = 0; cj < constructors.size(); ++cj) {
             func_decl* c = constructors[(start + cj) % constructors.size()];
-            if (all_of(*c, [&](sort* s) { return !is_datatype(s) && !is_recursive_nested(s); })) {
+            if (is_non_rec_constructor(c)) {
                 TRACE(util_bug, tout << "non_rec_constructor c: " << func_decl_ref(c, m) << "\n";);
                 result.first = c;
                 result.second = 1;

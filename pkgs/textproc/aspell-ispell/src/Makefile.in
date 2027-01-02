@@ -668,7 +668,7 @@ top_builddir = @top_builddir@
 top_srcdir = @top_srcdir@
 AUTOMAKE_OPTIONS = foreign subdir-objects
 SUBDIRS = . po manual
-DIST_SUBDIRS = ${SUBDIRS} examples myspell lib5
+DIST_SUBDIRS = ${SUBDIRS} examples lib5
 filterdir = ${pkglibdir}
 optdir = ${pkgdatadir}
 

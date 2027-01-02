@@ -210,21 +210,32 @@ static INLINE TxSize get_transform_size(const MbModeInfo* const mbmi, const Edge
     return (VERT_EDGE == edge_dir) ? txsize_horz_map[tx_size] : txsize_vert_map[tx_size];
 }
 
+// Per edge-column (VERT) / edge-row (HORZ) memo of the deblock decision. For a
+// fixed edge, the result depends only on (cur, prev) block info once the position
+// gates have passed, and the outer loop revisits the same edge on every row/col a
+// block spans, so we cache and reuse it there.
+typedef struct LpfParamCache {
+    const MbModeInfo* cur;
+    const MbModeInfo* prev;
+    TxSize            ts;
+    uint32_t          filter_length;
+    uint32_t          level;
+} LpfParamCache;
+
 // Return TxSize from get_transform_size(), so it is plane and direction
 // awared
-static TxSize set_lpf_parameters(Av1DeblockingParameters* const params, const uint64_t mode_step,
-                                 const PictureControlSet* const pcs, const EdgeDir edge_dir, const uint32_t x,
-                                 const uint32_t y, const int32_t plane, const MacroblockdPlane* const plane_ptr) {
-    FrameHeader*           frm_hdr = &pcs->ppcs->frm_hdr;
-    const LoopFilterInfoN* lfi_n   = &pcs->ppcs->lf_info;
-
+static AOM_FORCE_INLINE TxSize set_lpf_parameters(Av1DeblockingParameters* const params, LpfParamCache* const cache,
+                                                  const int mode_step, const PictureControlSet* const pcs,
+                                                  const EdgeDir edge_dir, const uint32_t x, const uint32_t y,
+                                                  const int32_t plane, const MacroblockdPlane* const plane_ptr) {
     // reset to initial values
     params->filter_length = 0;
+    params->level         = 0;
 
     // no deblocking is required
     const uint32_t width  = plane_ptr->dst.width;
     const uint32_t height = plane_ptr->dst.height;
-    if ((width <= x) || (height <= y)) {
+    if (width <= x || height <= y) {
         // just return the smallest transform unit size
         return TX_4X4;
     }
@@ -236,102 +247,320 @@ static TxSize set_lpf_parameters(Av1DeblockingParameters* const params, const ui
     // and mi_col should map to the bottom/right mi structure, i.e, both mi_row
     // and mi_col should be odd number for chroma plane.
 
-    const int32_t     mi_row    = scale_vert | ((y << scale_vert) >> MI_SIZE_LOG2);
-    const int32_t     mi_col    = scale_horz | ((x << scale_horz) >> MI_SIZE_LOG2);
-    uint32_t          mi_stride = pcs->mi_stride;
-    const int32_t     offset    = mi_row * mi_stride + mi_col;
-    MbModeInfo**      mi        = pcs->mi_grid_base + offset;
-    const MbModeInfo* mbmi      = mi[0];
+    const int32_t     mi_row = scale_vert | ((y << scale_vert) >> MI_SIZE_LOG2);
+    const int32_t     mi_col = scale_horz | ((x << scale_horz) >> MI_SIZE_LOG2);
+    const int32_t     offset = mi_row * pcs->mi_stride + mi_col;
+    MbModeInfo**      mi     = pcs->mi_grid_base + offset;
+    const MbModeInfo* mbmi   = mi[0];
+    assert(mbmi != NULL);
 
-    // If current mbmi is not correctly setup, return an invalid value to stop
-    // filtering. One example is that if this tile is not coded, then its mbmi
-    // it not set up.
-    if (mbmi == NULL) {
-        return TX_INVALID;
+    const uint32_t coord = (VERT_EDGE == edge_dir) ? (x) : (y);
+
+    // At the frame's left/top boundary (coord == 0) there is no previous block, so use
+    // NULL: this avoids the out-of-bounds neighbor read and falls through to the
+    // no-filter path below.
+    const MbModeInfo* const mi_prev = coord ? *(mi - mode_step) : NULL;
+
+    // Memo hit: reuse ts and the decision computed for this (mbmi, mi_prev) on an
+    // earlier row/col this block spans. Skips get_transform_size, the txb_edge test
+    // and the whole level/decision back half (bit-exact: same order, same params).
+    if (cache->cur == mbmi && cache->prev == mi_prev) {
+        params->filter_length = cache->filter_length;
+        params->level         = cache->level;
+        return cache->ts;
     }
+
     const uint8_t segment_id   = mbmi->segment_id;
     const int32_t curr_skipped = mbmi->block_mi.skip && is_inter_block_no_intrabc(mbmi->block_mi.ref_frame[0]);
     const TxSize  ts           = get_transform_size(mbmi, edge_dir, plane, plane_ptr, curr_skipped);
     assert(ts < TX_SIZES_ALL);
 
-    {
-        const uint32_t coord           = (VERT_EDGE == edge_dir) ? (x) : (y);
-        const uint32_t transform_masks = edge_dir == VERT_EDGE ? tx_size_wide[ts] - 1 : tx_size_high[ts] - 1;
-        const int32_t  txb_edge        = (coord & transform_masks) ? (0) : (1);
+    // record the (mbmi, mi_prev) -> ts mapping for this edge column/row up front;
+    // filter_length/level are filled in below (0 on the non-filtering paths).
+    cache->cur  = mbmi;
+    cache->prev = mi_prev;
+    cache->ts   = ts;
 
-        if (!txb_edge) {
-            return ts;
-        }
+    // No deblocking at the frame boundary (no previous block) or on a non-TU edge.
+    const uint32_t transform_masks = edge_dir == VERT_EDGE ? tx_size_wide[ts] - 1 : tx_size_high[ts] - 1;
+    if (mi_prev == NULL || (coord & transform_masks)) {
+        cache->filter_length = 0;
+        cache->level         = 0;
+        return ts;
+    }
 
-        // prepare outer edge parameters. deblock the edge if it's an edge of a TU
-        {
-            uint32_t       curr_level; // Added to address 4x4 problem
-            PredictionMode mode = mbmi->block_mi.mode;
-            if (frm_hdr->delta_lf_params.delta_lf_present) {
-                curr_level = svt_aom_get_filter_level_delta_lf(
-                    frm_hdr, edge_dir, plane, pcs->ppcs->curr_delta_lf, segment_id, mode, mbmi->block_mi.ref_frame[0]);
-            } else {
-                assert(mode < 25);
-                curr_level = lfi_n->lvl[plane][segment_id][edge_dir][mbmi->block_mi.ref_frame[0]][mode_lf_lut[mode]];
-            }
+    FrameHeader*           frm_hdr = &pcs->ppcs->frm_hdr;
+    const LoopFilterInfoN* lfi_n   = &pcs->ppcs->lf_info;
 
-            uint32_t level = curr_level;
-            if (coord) {
-                const MbModeInfo* const mi_prev = *(mi - mode_step);
-                if (mi_prev == NULL) {
-                    return TX_INVALID;
-                }
-                const int32_t pv_skip = mi_prev->block_mi.skip &&
-                    is_inter_block_no_intrabc(mi_prev->block_mi.ref_frame[0]);
-                const TxSize pv_ts = get_transform_size(mi_prev, edge_dir, plane, plane_ptr, pv_skip);
-                uint32_t     pv_lvl;
-                mode = mi_prev->block_mi.mode;
-                if (frm_hdr->delta_lf_params.delta_lf_present) {
-                    pv_lvl = svt_aom_get_filter_level_delta_lf(frm_hdr,
-                                                               edge_dir,
-                                                               plane,
-                                                               pcs->ppcs->curr_delta_lf,
-                                                               mi_prev->segment_id,
-                                                               mi_prev->block_mi.mode,
-                                                               mi_prev->block_mi.ref_frame[0]);
-                } else {
-                    assert(mode < MB_MODE_COUNT);
-                    pv_lvl = lfi_n->lvl[plane][mi_prev->segment_id][edge_dir][mi_prev->block_mi.ref_frame[0]]
-                                       [mode_lf_lut[mode]];
-                }
+    // prepare outer edge parameters. deblock the edge if it's an edge of a TU
+    PredictionMode mode = mbmi->block_mi.mode;
+    uint32_t       level;
+    if (frm_hdr->delta_lf_params.delta_lf_present) {
+        level = svt_aom_get_filter_level_delta_lf(
+            frm_hdr, edge_dir, plane, pcs->ppcs->curr_delta_lf, segment_id, mode, mbmi->block_mi.ref_frame[0]);
+    } else {
+        assert(mode < 25);
+        level = lfi_n->lvl[plane][segment_id][edge_dir][mbmi->block_mi.ref_frame[0]][mode_lf_lut[mode]];
+    }
 
-                const BlockSize bsize = get_plane_block_size(
-                    mbmi->bsize, plane_ptr->subsampling_x, plane_ptr->subsampling_y);
-                assert(bsize < BLOCK_SIZES_ALL);
-                const int32_t prediction_masks = (edge_dir == VERT_EDGE) ? block_size_wide[bsize] - 1
-                                                                         : block_size_high[bsize] - 1;
-                const int32_t pu_edge          = !(coord & prediction_masks);
-                // if the current and the previous blocks are skipped,
-                // deblock the edge if the edge belongs to a PU's edge only.
-                if ((curr_level || pv_lvl) && (!pv_skip || !curr_skipped || pu_edge)) {
-                    const TxSize min_ts = AOMMIN(ts, pv_ts);
-                    if (TX_4X4 >= min_ts) {
-                        params->filter_length = 4;
-                    } else {
-                        params->filter_length = (plane != 0) ? 6 : (TX_8X8 == min_ts) ? 8 : 14;
-                    }
-                    // update the level if the current block is skipped,
-                    // but the previous one is not
-                    level = (curr_level) ? (curr_level) : (pv_lvl);
-                }
-            }
-            // prepare common parameters
-            if (params->filter_length) {
-                const LoopFilterThresh* const limits = pcs->ppcs->lf_info.lfthr + level;
-                params->lim                          = limits->lim;
-                params->mblim                        = limits->mblim;
-                params->hev_thr                      = limits->hev_thr;
-            }
+    // use the current block's level, falling back to the previous
+    // block's level when the current block is skipped
+    if (!level) {
+        if (frm_hdr->delta_lf_params.delta_lf_present) {
+            level = svt_aom_get_filter_level_delta_lf(frm_hdr,
+                                                      edge_dir,
+                                                      plane,
+                                                      pcs->ppcs->curr_delta_lf,
+                                                      mi_prev->segment_id,
+                                                      mi_prev->block_mi.mode,
+                                                      mi_prev->block_mi.ref_frame[0]);
+        } else {
+            const PredictionMode pv_mode = mi_prev->block_mi.mode;
+            assert(pv_mode < MB_MODE_COUNT);
+            level =
+                lfi_n->lvl[plane][mi_prev->segment_id][edge_dir][mi_prev->block_mi.ref_frame[0]][mode_lf_lut[pv_mode]];
         }
     }
 
+    if (level) {
+        const BlockSize bsize = get_plane_block_size(mbmi->bsize, plane_ptr->subsampling_x, plane_ptr->subsampling_y);
+        assert(bsize < BLOCK_SIZES_ALL);
+        const int32_t pv_skip = mi_prev->block_mi.skip && is_inter_block_no_intrabc(mi_prev->block_mi.ref_frame[0]);
+        const int32_t prediction_masks = (edge_dir == VERT_EDGE) ? block_size_wide[bsize] - 1
+                                                                 : block_size_high[bsize] - 1;
+        const int32_t pu_edge          = !(coord & prediction_masks);
+
+        // if the current and the previous blocks are skipped,
+        // deblock the edge if the edge belongs to a PU's edge only.
+        if (!pv_skip || !curr_skipped || pu_edge) {
+            const TxSize pv_ts  = get_transform_size(mi_prev, edge_dir, plane, plane_ptr, pv_skip);
+            const TxSize min_ts = AOMMIN(ts, pv_ts);
+            if (TX_4X4 >= min_ts) {
+                params->filter_length = 4;
+            } else {
+                params->filter_length = (plane != 0) ? 6 : (TX_8X8 == min_ts) ? 8 : 14;
+            }
+            params->level = level;
+        }
+    }
+
+    // memoize for the repeats of this same edge on the rows/cols the block spans
+    cache->filter_length = params->filter_length;
+    cache->level         = params->level;
     return ts;
 }
+
+static INLINE void filter_vert_edge(uint8_t* p, int32_t dst_stride, const Av1DeblockingParameters* params,
+                                    const LoopFilterThresh* limits, int32_t plane, bool is_16bit, uint32_t bit_depth) {
+    const LoopFilterThresh* const limit = limits + params->level;
+    (void)plane;
+    switch (params->filter_length) {
+    case 4: // apply 4-tap filtering
+        if (is_16bit) {
+            svt_aom_highbd_lpf_vertical_4(
+                (uint16_t*)p, dst_stride, limit->mblim, limit->lim, limit->hev_thr, bit_depth);
+        } else {
+            svt_aom_lpf_vertical_4(p, dst_stride, limit->mblim, limit->lim, limit->hev_thr);
+        }
+        break;
+    case 6: // apply 6-tap filter for chroma plane only
+        assert(plane != 0);
+        if (is_16bit) {
+            svt_aom_highbd_lpf_vertical_6(
+                (uint16_t*)p, dst_stride, limit->mblim, limit->lim, limit->hev_thr, bit_depth);
+        } else {
+            svt_aom_lpf_vertical_6(p, dst_stride, limit->mblim, limit->lim, limit->hev_thr);
+        }
+        break;
+    case 8: // apply 8-tap filtering
+        if (is_16bit) {
+            svt_aom_highbd_lpf_vertical_8(
+                (uint16_t*)p, dst_stride, limit->mblim, limit->lim, limit->hev_thr, bit_depth);
+        } else {
+            svt_aom_lpf_vertical_8(p, dst_stride, limit->mblim, limit->lim, limit->hev_thr);
+        }
+        break;
+    case 14: // apply 14-tap filtering
+        if (is_16bit) {
+            svt_aom_highbd_lpf_vertical_14(
+                (uint16_t*)p, dst_stride, limit->mblim, limit->lim, limit->hev_thr, bit_depth);
+        } else {
+            svt_aom_lpf_vertical_14(p, dst_stride, limit->mblim, limit->lim, limit->hev_thr);
+        }
+        break;
+    default: // no filtering
+        break;
+    }
+}
+
+static INLINE void filter_horz_edge(uint8_t* p, int32_t dst_stride, const Av1DeblockingParameters* params,
+                                    const LoopFilterThresh* limits, int32_t plane, bool is_16bit, uint32_t bit_depth) {
+    const LoopFilterThresh* const limit = limits + params->level;
+    (void)plane;
+    switch (params->filter_length) {
+    case 4: // apply 4-tap filtering
+        if (is_16bit) {
+            svt_aom_highbd_lpf_horizontal_4(
+                (uint16_t*)p, dst_stride, limit->mblim, limit->lim, limit->hev_thr, bit_depth);
+        } else {
+            svt_aom_lpf_horizontal_4(p, dst_stride, limit->mblim, limit->lim, limit->hev_thr);
+        }
+        break;
+    case 6: // apply 6-tap filtering
+        assert(plane != 0);
+        if (is_16bit) {
+            svt_aom_highbd_lpf_horizontal_6(
+                (uint16_t*)p, dst_stride, limit->mblim, limit->lim, limit->hev_thr, bit_depth);
+        } else {
+            svt_aom_lpf_horizontal_6(p, dst_stride, limit->mblim, limit->lim, limit->hev_thr);
+        }
+        break;
+    case 8: // apply 8-tap filtering
+        if (is_16bit) {
+            svt_aom_highbd_lpf_horizontal_8(
+                (uint16_t*)p, dst_stride, limit->mblim, limit->lim, limit->hev_thr, bit_depth);
+        } else {
+            svt_aom_lpf_horizontal_8(p, dst_stride, limit->mblim, limit->lim, limit->hev_thr);
+        }
+        break;
+    case 14: // apply 14-tap filtering
+        if (is_16bit) {
+            svt_aom_highbd_lpf_horizontal_14(
+                (uint16_t*)p, dst_stride, limit->mblim, limit->lim, limit->hev_thr, bit_depth);
+        } else {
+            svt_aom_lpf_horizontal_14(p, dst_stride, limit->mblim, limit->lim, limit->hev_thr);
+        }
+        break;
+    default: // no filtering
+        break;
+    }
+}
+
+#if SVT_X86_ONLY_KERNEL_PATHS
+// Filters the edges of up to four adjacent 4-px rows at one position (at[i]: segment i has an edge
+// here): one quad call when all four are identical, else dual calls for pairs (0,1)/(2,3) of equal length.
+static INLINE void filter_vert_group(uint8_t* p, int32_t dst_stride, const Av1DeblockingParameters* params,
+                                     const bool* at, const LoopFilterThresh* limits, int32_t plane, bool is_16bit,
+                                     uint32_t bit_depth, uint8_t is_16bit_buf) {
+    const uint32_t len = params[0].filter_length;
+    if (!is_16bit && at[0] && at[1] && at[2] && at[3] && len && params[1].filter_length == len &&
+        params[2].filter_length == len && params[3].filter_length == len && params[1].level == params[0].level &&
+        params[2].level == params[0].level && params[3].level == params[0].level) {
+        const LoopFilterThresh* const l = limits + params[0].level;
+        switch (len) {
+        case 4:
+            svt_aom_lpf_vertical_4_quad(p, dst_stride, l->mblim, l->lim, l->hev_thr);
+            break;
+        case 6:
+            svt_aom_lpf_vertical_6_quad(p, dst_stride, l->mblim, l->lim, l->hev_thr);
+            break;
+        case 8:
+            svt_aom_lpf_vertical_8_quad(p, dst_stride, l->mblim, l->lim, l->hev_thr);
+            break;
+        default:
+            svt_aom_lpf_vertical_14_quad(p, dst_stride, l->mblim, l->lim, l->hev_thr);
+            break;
+        }
+        return;
+    }
+    for (int r = 0; r < 4; r += 2) {
+        uint8_t* const p0 = p + ((r * MI_SIZE * dst_stride) << is_16bit_buf);
+        uint8_t* const p1 = p + ((((r + 1) * MI_SIZE * dst_stride)) << is_16bit_buf);
+        const uint32_t pl = params[r].filter_length;
+        if (!is_16bit && at[r] && at[r + 1] && pl && pl == params[r + 1].filter_length) {
+            const LoopFilterThresh* const l0 = limits + params[r].level;
+            const LoopFilterThresh* const l1 = limits + params[r + 1].level;
+            switch (pl) {
+            case 4:
+                svt_aom_lpf_vertical_4_dual(
+                    p0, dst_stride, l0->mblim, l0->lim, l0->hev_thr, l1->mblim, l1->lim, l1->hev_thr);
+                break;
+            case 6:
+                svt_aom_lpf_vertical_6_dual(
+                    p0, dst_stride, l0->mblim, l0->lim, l0->hev_thr, l1->mblim, l1->lim, l1->hev_thr);
+                break;
+            case 8:
+                svt_aom_lpf_vertical_8_dual(
+                    p0, dst_stride, l0->mblim, l0->lim, l0->hev_thr, l1->mblim, l1->lim, l1->hev_thr);
+                break;
+            default:
+                svt_aom_lpf_vertical_14_dual(
+                    p0, dst_stride, l0->mblim, l0->lim, l0->hev_thr, l1->mblim, l1->lim, l1->hev_thr);
+                break;
+            }
+        } else {
+            if (at[r]) {
+                filter_vert_edge(p0, dst_stride, &params[r], limits, plane, is_16bit, bit_depth);
+            }
+            if (at[r + 1]) {
+                filter_vert_edge(p1, dst_stride, &params[r + 1], limits, plane, is_16bit, bit_depth);
+            }
+        }
+    }
+}
+
+// Filters the edges of up to four adjacent 4-px columns at one position (at[i]: segment i has an edge
+// here): one quad call when all four are identical, else dual calls for pairs (0,1)/(2,3) of equal length.
+static INLINE void filter_horz_group(uint8_t* p, int32_t dst_stride, const Av1DeblockingParameters* params,
+                                     const bool* at, const LoopFilterThresh* limits, int32_t plane, bool is_16bit,
+                                     uint32_t bit_depth, uint8_t is_16bit_buf) {
+    const uint32_t len = params[0].filter_length;
+    if (!is_16bit && at[0] && at[1] && at[2] && at[3] && len && params[1].filter_length == len &&
+        params[2].filter_length == len && params[3].filter_length == len && params[1].level == params[0].level &&
+        params[2].level == params[0].level && params[3].level == params[0].level) {
+        const LoopFilterThresh* const l = limits + params[0].level;
+        switch (len) {
+        case 4:
+            svt_aom_lpf_horizontal_4_quad(p, dst_stride, l->mblim, l->lim, l->hev_thr);
+            break;
+        case 6:
+            svt_aom_lpf_horizontal_6_quad(p, dst_stride, l->mblim, l->lim, l->hev_thr);
+            break;
+        case 8:
+            svt_aom_lpf_horizontal_8_quad(p, dst_stride, l->mblim, l->lim, l->hev_thr);
+            break;
+        default:
+            svt_aom_lpf_horizontal_14_quad(p, dst_stride, l->mblim, l->lim, l->hev_thr);
+            break;
+        }
+        return;
+    }
+    for (int r = 0; r < 4; r += 2) {
+        uint8_t* const p0 = p + ((r * MI_SIZE) << is_16bit_buf);
+        uint8_t* const p1 = p + ((((r + 1) * MI_SIZE)) << is_16bit_buf);
+        const uint32_t pl = params[r].filter_length;
+        if (!is_16bit && at[r] && at[r + 1] && pl && pl == params[r + 1].filter_length) {
+            const LoopFilterThresh* const l0 = limits + params[r].level;
+            const LoopFilterThresh* const l1 = limits + params[r + 1].level;
+            switch (pl) {
+            case 4:
+                svt_aom_lpf_horizontal_4_dual(
+                    p0, dst_stride, l0->mblim, l0->lim, l0->hev_thr, l1->mblim, l1->lim, l1->hev_thr);
+                break;
+            case 6:
+                svt_aom_lpf_horizontal_6_dual(
+                    p0, dst_stride, l0->mblim, l0->lim, l0->hev_thr, l1->mblim, l1->lim, l1->hev_thr);
+                break;
+            case 8:
+                svt_aom_lpf_horizontal_8_dual(
+                    p0, dst_stride, l0->mblim, l0->lim, l0->hev_thr, l1->mblim, l1->lim, l1->hev_thr);
+                break;
+            default:
+                svt_aom_lpf_horizontal_14_dual(
+                    p0, dst_stride, l0->mblim, l0->lim, l0->hev_thr, l1->mblim, l1->lim, l1->hev_thr);
+                break;
+            }
+        } else {
+            if (at[r]) {
+                filter_horz_edge(p0, dst_stride, &params[r], limits, plane, is_16bit, bit_depth);
+            }
+            if (at[r + 1]) {
+                filter_horz_edge(p1, dst_stride, &params[r + 1], limits, plane, is_16bit, bit_depth);
+            }
+        }
+    }
+}
+#endif
 
 /*************************************************************************************************
 * svt_av1_filter_block_plane_vert
@@ -344,7 +573,8 @@ void svt_av1_filter_block_plane_vert(const PictureControlSet* const pcs, const i
     // TODO
     // when loop_filter_mode = 1, dblk is processed in encdec
     // 16 bit dblk for loop_filter_mode = 1 needs to enabled after 16bit encdec is done
-    bool           is_16bit   = scs->is_16bit_pipeline;
+    bool           is_16bit   = SVT_EFFECTIVE_IS_16BIT_PIPELINE(scs->is_16bit_pipeline);
+    const uint32_t bit_depth  = SVT_EFFECTIVE_BIT_DEPTH(scs->static_config.encoder_bit_depth);
     const int32_t  row_step   = MI_SIZE >> MI_SIZE_LOG2;
     const uint32_t scale_horz = plane_ptr->subsampling_x;
     const uint32_t scale_vert = plane_ptr->subsampling_y;
@@ -373,91 +603,79 @@ void svt_av1_filter_block_plane_vert(const PictureControlSet* const pcs, const i
             }
         }
     }
-    for (int32_t y = 0; y < y_range; y += row_step) {
-        uint8_t* p = dst_ptr + ((y * MI_SIZE * dst_stride) << plane_ptr->is_16bit);
+
+    const LoopFilterThresh* const limits = pcs->ppcs->lf_info.lfthr;
+    // Per edge-column memo of set_lpf_parameters: the outer y-loop revisits each
+    // vertical edge for every row a block spans, but the decision is identical.
+    LpfParamCache lpf_cache[MAX_MIB_SIZE];
+    for (int32_t i = 0; i < x_range; i++) {
+        lpf_cache[i].cur = NULL;
+    }
+
+    int mode_step = 1 << scale_horz;
+#if SVT_X86_ONLY_KERNEL_PATHS
+    // Four 4-px rows are walked together (filter_vert_group); each row still visits its edges left to right and a
+    // column is queried in row order, so the memo and filtering order per row are unchanged.
+    for (int32_t y = 0; y < y_range; y += 4 * row_step) {
+        uint8_t* p_row[4];
+        uint32_t curr_y[4];
+        int32_t  xc[4];
+        for (int r = 0; r < 4; r++) {
+            const int32_t yr = y + r * row_step;
+            p_row[r]         = dst_ptr + ((yr * MI_SIZE * dst_stride) << plane_ptr->is_16bit);
+            curr_y[r]        = ((mi_row * MI_SIZE) >> scale_vert) + yr * MI_SIZE;
+            xc[r]            = yr < y_range ? 0 : x_range;
+        }
+        // xc[] and the next position are updated together so they stay in registers
         for (int32_t x = 0; x < x_range;) {
-            // inner loop always filter vertical edges in a MI block. If MI size
-            // is 8x8, it will filter the vertical edge aligned with a 8x8 block.
-            // If 4x4 trasnform is used, it will then filter the internal edge
-            //  aligned with a 4x4 block
+            const uint32_t          curr_x    = ((mi_col * MI_SIZE) >> scale_horz) + x * MI_SIZE;
+            Av1DeblockingParameters params[4] = {{0}};
+            TxSize                  tx_size[4];
+            bool                    at[4];
+            for (int r = 0; r < 4; r++) {
+                at[r] = xc[r] == x;
+                if (at[r]) {
+                    tx_size[r] = set_lpf_parameters(
+                        &params[r], &lpf_cache[x], mode_step, pcs, VERT_EDGE, curr_x, curr_y[r], plane, plane_ptr);
+                }
+            }
+            filter_vert_group(p_row[0] + ((x * MI_SIZE) << plane_ptr->is_16bit),
+                              dst_stride,
+                              params,
+                              at,
+                              limits,
+                              plane,
+                              is_16bit,
+                              bit_depth,
+                              plane_ptr->is_16bit);
+            int32_t next = x_range;
+            for (int r = 0; r < 4; r++) {
+                if (at[r]) {
+                    assert(tx_size[r] < TX_SIZES_ALL);
+                    xc[r] += eb_tx_size_wide_unit[tx_size[r]];
+                }
+                next = AOMMIN(next, xc[r]);
+            }
+            x = next;
+        }
+    }
+#else
+    for (int32_t y = 0; y < y_range; y += row_step) {
+        uint8_t*       p      = dst_ptr + ((y * MI_SIZE * dst_stride) << plane_ptr->is_16bit);
+        const uint32_t curr_y = ((mi_row * MI_SIZE) >> scale_vert) + y * MI_SIZE;
+        for (int32_t x = 0; x < x_range;) {
             const uint32_t          curr_x = ((mi_col * MI_SIZE) >> scale_horz) + x * MI_SIZE;
-            const uint32_t          curr_y = ((mi_row * MI_SIZE) >> scale_vert) + y * MI_SIZE;
-            uint32_t                advance_units;
-            TxSize                  tx_size;
             Av1DeblockingParameters params;
-            memset(&params, 0, sizeof(params));
-
-            tx_size = set_lpf_parameters(
-                &params, ((uint64_t)1 << scale_horz), pcs, VERT_EDGE, curr_x, curr_y, plane, plane_ptr);
-            if (tx_size == TX_INVALID) {
-                params.filter_length = 0;
-                tx_size              = TX_4X4;
-            }
-
-            switch (params.filter_length) {
-                // apply 4-tap filtering
-            case 4:
-                if (is_16bit) {
-                    svt_aom_highbd_lpf_vertical_4((uint16_t*)(p), //CONVERT_TO_SHORTPTR(p),
-                                                  dst_stride,
-                                                  params.mblim,
-                                                  params.lim,
-                                                  params.hev_thr,
-                                                  scs->static_config.encoder_bit_depth);
-                } else {
-                    svt_aom_lpf_vertical_4(p, dst_stride, params.mblim, params.lim, params.hev_thr);
-                }
-                break;
-            case 6: // apply 6-tap filter for chroma plane only
-                assert(plane != 0);
-                if (is_16bit) {
-                    svt_aom_highbd_lpf_vertical_6((uint16_t*)(p), //CONVERT_TO_SHORTPTR(p),
-                                                  dst_stride,
-                                                  params.mblim,
-                                                  params.lim,
-                                                  params.hev_thr,
-                                                  scs->static_config.encoder_bit_depth);
-                } else {
-                    svt_aom_lpf_vertical_6(p, dst_stride, params.mblim, params.lim, params.hev_thr);
-                }
-                break;
-                // apply 8-tap filtering
-            case 8:
-                if (is_16bit) {
-                    svt_aom_highbd_lpf_vertical_8((uint16_t*)(p), //CONVERT_TO_SHORTPTR(p),
-                                                  dst_stride,
-                                                  params.mblim,
-                                                  params.lim,
-                                                  params.hev_thr,
-                                                  scs->static_config.encoder_bit_depth);
-                } else {
-                    svt_aom_lpf_vertical_8(p, dst_stride, params.mblim, params.lim, params.hev_thr);
-                }
-                break;
-                // apply 14-tap filtering
-            case 14:
-                if (is_16bit) {
-                    svt_aom_highbd_lpf_vertical_14((uint16_t*)(p), //CONVERT_TO_SHORTPTR(p),
-                                                   dst_stride,
-                                                   params.mblim,
-                                                   params.lim,
-                                                   params.hev_thr,
-                                                   scs->static_config.encoder_bit_depth);
-                } else {
-                    svt_aom_lpf_vertical_14(p, dst_stride, params.mblim, params.lim, params.hev_thr);
-                }
-                break;
-                // no filtering
-            default:
-                break;
-            }
-            // advance the destination pointer
+            const TxSize            tx_size = set_lpf_parameters(
+                &params, &lpf_cache[x], mode_step, pcs, VERT_EDGE, curr_x, curr_y, plane, plane_ptr);
+            filter_vert_edge(p, dst_stride, &params, limits, plane, is_16bit, bit_depth);
             assert(tx_size < TX_SIZES_ALL);
-            advance_units = eb_tx_size_wide_unit[tx_size];
+            const uint32_t advance_units = eb_tx_size_wide_unit[tx_size];
             x += advance_units;
             p += ((advance_units * MI_SIZE) << plane_ptr->is_16bit);
         }
     }
+#endif
 }
 
 /*************************************************************************************************
@@ -470,7 +688,8 @@ void svt_av1_filter_block_plane_horz(const PictureControlSet* const pcs, const i
     SequenceControlSet* scs = pcs->scs;
     // when loop_filter_mode = 1, dblk is processed in encdec
     // 16 bit dblk for loop_filter_mode = 1 needs to enabled after 16bit encdec is done
-    bool           is_16bit   = scs->is_16bit_pipeline;
+    bool           is_16bit   = SVT_EFFECTIVE_IS_16BIT_PIPELINE(scs->is_16bit_pipeline);
+    const uint32_t bit_depth  = SVT_EFFECTIVE_BIT_DEPTH(scs->static_config.encoder_bit_depth);
     const int32_t  col_step   = MI_SIZE >> MI_SIZE_LOG2;
     const uint32_t scale_horz = plane_ptr->subsampling_x;
     const uint32_t scale_vert = plane_ptr->subsampling_y;
@@ -480,8 +699,6 @@ void svt_av1_filter_block_plane_horz(const PictureControlSet* const pcs, const i
                                                                          : (SB64_MIB_SIZE >> scale_vert);
     int32_t        x_range    = scs->seq_header.sb_size == BLOCK_128X128 ? (MAX_MIB_SIZE >> scale_horz)
                                                                          : (SB64_MIB_SIZE >> scale_horz);
-
-    uint32_t mi_stride = pcs->mi_stride;
 
     if (pcs->ppcs->frame_superres_enabled || pcs->ppcs->frame_resize_enabled) {
         // the boundary of last column should use the actual width for frames might be downscaled in
@@ -501,100 +718,78 @@ void svt_av1_filter_block_plane_horz(const PictureControlSet* const pcs, const i
             }
         }
     }
-    for (int32_t x = 0; x < x_range; x += col_step) {
-        uint8_t* p = dst_ptr + ((x * MI_SIZE) << plane_ptr->is_16bit);
+
+    const LoopFilterThresh* const limits = pcs->ppcs->lf_info.lfthr;
+    // Per edge-row memo of set_lpf_parameters: the outer x-loop revisits each
+    // horizontal edge for every column a block spans, but the decision is identical.
+    LpfParamCache lpf_cache[MAX_MIB_SIZE];
+    for (int32_t i = 0; i < y_range; i++) {
+        lpf_cache[i].cur = NULL;
+    }
+
+    int mode_step = pcs->mi_stride << scale_vert;
+#if SVT_X86_ONLY_KERNEL_PATHS
+    // Four 4-px columns are walked together (filter_horz_group); each column still visits its edges top to bottom
+    // and a row is queried in column order, so the memo and filtering order per column are unchanged.
+    for (int32_t x = 0; x < x_range; x += 4 * col_step) {
+        uint32_t curr_x[4];
+        int32_t  yc[4];
+        for (int c = 0; c < 4; c++) {
+            const int32_t xr = x + c * col_step;
+            curr_x[c]        = ((mi_col * MI_SIZE) >> scale_horz) + xr * MI_SIZE;
+            yc[c]            = xr < x_range ? 0 : y_range;
+        }
+        uint8_t* const p_col0 = dst_ptr + ((x * MI_SIZE) << plane_ptr->is_16bit);
+        // yc[] and the next position are updated together so they stay in registers
         for (int32_t y = 0; y < y_range;) {
-            // inner loop always filter vertical edges in a MI block. If MI size
-            // is 8x8, it will first filter the vertical edge aligned with a 8x8
-            // block. If 4x4 trasnform is used, it will then filter the internal
-            // edge aligned with a 4x4 block
-            const uint32_t          curr_x = ((mi_col * MI_SIZE) >> scale_horz) + x * MI_SIZE;
+            const uint32_t          curr_y    = ((mi_row * MI_SIZE) >> scale_vert) + y * MI_SIZE;
+            Av1DeblockingParameters params[4] = {{0}};
+            TxSize                  tx_size[4];
+            bool                    at[4];
+            for (int c = 0; c < 4; c++) {
+                at[c] = yc[c] == y;
+                if (at[c]) {
+                    tx_size[c] = set_lpf_parameters(
+                        &params[c], &lpf_cache[y], mode_step, pcs, HORZ_EDGE, curr_x[c], curr_y, plane, plane_ptr);
+                }
+            }
+            filter_horz_group(p_col0 + ((y * dst_stride * MI_SIZE) << plane_ptr->is_16bit),
+                              dst_stride,
+                              params,
+                              at,
+                              limits,
+                              plane,
+                              is_16bit,
+                              bit_depth,
+                              plane_ptr->is_16bit);
+            int32_t next = y_range;
+            for (int c = 0; c < 4; c++) {
+                if (at[c]) {
+                    assert(tx_size[c] < TX_SIZES_ALL);
+                    yc[c] += eb_tx_size_high_unit[tx_size[c]];
+                }
+                next = AOMMIN(next, yc[c]);
+            }
+            y = next;
+        }
+    }
+#else
+    for (int32_t x = 0; x < x_range; x += col_step) {
+        uint8_t*       p      = dst_ptr + ((x * MI_SIZE) << plane_ptr->is_16bit);
+        const uint32_t curr_x = ((mi_col * MI_SIZE) >> scale_horz) + x * MI_SIZE;
+        for (int32_t y = 0; y < y_range;) {
             const uint32_t          curr_y = ((mi_row * MI_SIZE) >> scale_vert) + y * MI_SIZE;
-            uint32_t                advance_units;
-            TxSize                  tx_size;
             Av1DeblockingParameters params;
-            memset(&params, 0, sizeof(params));
-
-            tx_size = set_lpf_parameters(&params,
-                                         //(pcs->ppcs->av1_cm->mi_stride << scale_vert),
-                                         (mi_stride << scale_vert),
-                                         pcs,
-                                         HORZ_EDGE,
-                                         curr_x,
-                                         curr_y,
-                                         plane,
-                                         plane_ptr);
-            if (tx_size == TX_INVALID) {
-                params.filter_length = 0;
-                tx_size              = TX_4X4;
-            }
-
-            switch (params.filter_length) {
-                // apply 4-tap filtering
-            case 4:
-                if (is_16bit) {
-                    svt_aom_highbd_lpf_horizontal_4((uint16_t*)(p), //CONVERT_TO_SHORTPTR(p),
-                                                    dst_stride,
-                                                    params.mblim,
-                                                    params.lim,
-                                                    params.hev_thr,
-                                                    scs->static_config.encoder_bit_depth);
-                } else {
-                    svt_aom_lpf_horizontal_4(p, dst_stride, params.mblim, params.lim, params.hev_thr);
-                }
-                break;
-                // apply 6-tap filtering
-            case 6:
-                assert(plane != 0);
-                if (is_16bit) {
-                    svt_aom_highbd_lpf_horizontal_6((uint16_t*)(p), //CONVERT_TO_SHORTPTR(p),
-                                                    dst_stride,
-                                                    params.mblim,
-                                                    params.lim,
-                                                    params.hev_thr,
-                                                    scs->static_config.encoder_bit_depth);
-                } else {
-                    svt_aom_lpf_horizontal_6(p, dst_stride, params.mblim, params.lim, params.hev_thr);
-                }
-                break;
-                // apply 8-tap filtering
-            case 8:
-                if (is_16bit) {
-                    svt_aom_highbd_lpf_horizontal_8((uint16_t*)(p), //CONVERT_TO_SHORTPTR(p),
-                                                    dst_stride,
-                                                    params.mblim,
-                                                    params.lim,
-                                                    params.hev_thr,
-                                                    scs->static_config.encoder_bit_depth);
-                } else {
-                    svt_aom_lpf_horizontal_8(p, dst_stride, params.mblim, params.lim, params.hev_thr);
-                }
-                break;
-                // apply 14-tap filtering
-            case 14:
-                if (is_16bit) {
-                    svt_aom_highbd_lpf_horizontal_14((uint16_t*)(p), //CONVERT_TO_SHORTPTR(p),
-                                                     dst_stride,
-                                                     params.mblim,
-                                                     params.lim,
-                                                     params.hev_thr,
-                                                     scs->static_config.encoder_bit_depth);
-                } else {
-                    svt_aom_lpf_horizontal_14(p, dst_stride, params.mblim, params.lim, params.hev_thr);
-                }
-                break;
-                // no filtering
-            default:
-                break;
-            }
-
-            // advance the destination pointer
+            const TxSize            tx_size = set_lpf_parameters(
+                &params, &lpf_cache[y], mode_step, pcs, HORZ_EDGE, curr_x, curr_y, plane, plane_ptr);
+            filter_horz_edge(p, dst_stride, &params, limits, plane, is_16bit, bit_depth);
             assert(tx_size < TX_SIZES_ALL);
-            advance_units = eb_tx_size_high_unit[tx_size];
+            const uint32_t advance_units = eb_tx_size_high_unit[tx_size];
             y += advance_units;
             p += ((advance_units * dst_stride * MI_SIZE) << plane_ptr->is_16bit);
         }
     }
+#endif
 }
 
 /*************************************************************************************************
@@ -622,7 +817,7 @@ void svt_aom_loop_filter_sb(EbPictureBufferDesc* frame_buffer, //reconpicture,
     pd[2].plane_type    = PLANE_TYPE_UV;
     pd[2].is_16bit      = frame_buffer->bit_depth > 8;
 
-    if (pcs->ppcs->scs->is_16bit_pipeline) {
+    if (SVT_EFFECTIVE_IS_16BIT_PIPELINE(pcs->ppcs->scs->is_16bit_pipeline)) {
         pd[0].is_16bit = pd[1].is_16bit = pd[2].is_16bit = true;
     }
 
@@ -678,6 +873,21 @@ void svt_aom_loop_filter_sb(EbPictureBufferDesc* frame_buffer, //reconpicture,
 }
 
 /*************************************************************************************************
+* svt_av1_lf_recon_needed
+* Whether the deblocked recon of this picture is used: as a reference, by the CDEF search, by
+* restoration, as recon output or for the stat report. When it is not, applying the selected
+* filters to the recon can be skipped. This must only gate that final application, never the
+* filter level search, so that it cannot change the bitstream.
+*************************************************************************************************/
+bool svt_av1_lf_recon_needed(const PictureControlSet* pcs) {
+    const PictureParentControlSet* ppcs = pcs->ppcs;
+    const SequenceControlSet*      scs  = pcs->scs;
+    return (ppcs->cdef_search_ctrls.enabled && ppcs->cdef_search_ctrls.qp_strength_level != CDEF_QP_STRENGTH_YUV &&
+            !ppcs->cdef_search_ctrls.use_reference_cdef_fs) ||
+        ppcs->enable_restoration || ppcs->is_ref || scs->static_config.recon_enabled || scs->static_config.stat_report;
+}
+
+/*************************************************************************************************
 * svt_av1_loop_filter_frame
 * Apply loop filtering to the frame based on the selected loop filter parameters
 *************************************************************************************************/
@@ -688,21 +898,17 @@ void svt_av1_loop_filter_frame(EbPictureBufferDesc* frame_buffer, PictureControl
     uint32_t            picture_height_in_sb = (pcs->ppcs->aligned_height + scs->sb_size - 1) / scs->sb_size;
 
     svt_av1_loop_filter_frame_init(&pcs->ppcs->frm_hdr, &pcs->ppcs->lf_info, plane_start, plane_end);
-    if ((pcs->ppcs->cdef_search_ctrls.enabled && !pcs->ppcs->cdef_search_ctrls.use_qp_strength &&
-         !pcs->ppcs->cdef_search_ctrls.use_reference_cdef_fs) ||
-        pcs->ppcs->enable_restoration || pcs->ppcs->is_ref || scs->static_config.recon_enabled) {
-        uint8_t sb_size_log2 = (uint8_t)svt_log2f(scs->sb_size);
-        bool    end_of_row_flag;
-        for (uint32_t y_sb_index = 0; y_sb_index < picture_height_in_sb; ++y_sb_index) {
-            for (uint32_t x_sb_index = 0; x_sb_index < pic_width_in_sb; ++x_sb_index) {
-                uint32_t sb_origin_x = x_sb_index << sb_size_log2;
-                uint32_t sb_origin_y = y_sb_index << sb_size_log2;
+    uint8_t sb_size_log2 = (uint8_t)svt_log2f(scs->sb_size);
+    bool    end_of_row_flag;
+    for (uint32_t y_sb_index = 0; y_sb_index < picture_height_in_sb; ++y_sb_index) {
+        for (uint32_t x_sb_index = 0; x_sb_index < pic_width_in_sb; ++x_sb_index) {
+            uint32_t sb_origin_x = x_sb_index << sb_size_log2;
+            uint32_t sb_origin_y = y_sb_index << sb_size_log2;
 
-                end_of_row_flag = (x_sb_index == pic_width_in_sb - 1) ? true : false;
+            end_of_row_flag = (x_sb_index == pic_width_in_sb - 1) ? true : false;
 
-                svt_aom_loop_filter_sb(
-                    frame_buffer, pcs, sb_origin_y >> 2, sb_origin_x >> 2, plane_start, plane_end, end_of_row_flag);
-            }
+            svt_aom_loop_filter_sb(
+                frame_buffer, pcs, sb_origin_y >> 2, sb_origin_x >> 2, plane_start, plane_end, end_of_row_flag);
         }
     }
 }
@@ -740,7 +946,7 @@ static void svt_copy_buffer(EbPictureBufferDesc* src, EbPictureBufferDesc* dst, 
 
 uint64_t picture_sse_calculations(PictureControlSet* pcs, EbPictureBufferDesc* recon_ptr, int32_t plane) {
     SequenceControlSet* scs      = pcs->ppcs->scs;
-    bool                is_16bit = scs->is_16bit_pipeline;
+    bool                is_16bit = SVT_EFFECTIVE_IS_16BIT_PIPELINE(scs->is_16bit_pipeline);
     assert(plane >= PLANE_Y && plane < MAX_PLANES);
     const uint32_t ss_x = scs->subsampling_x;
     const uint32_t ss_y = scs->subsampling_y;
@@ -790,7 +996,7 @@ static int64_t try_filter_frame(const EbPictureBufferDesc* sd, EbPictureBufferDe
         filter_level[0] = frm_hdr->loop_filter_params.filter_level[0];
     }
 
-    bool                 is_16bit = pcs->ppcs->scs->is_16bit_pipeline;
+    bool                 is_16bit = SVT_EFFECTIVE_IS_16BIT_PIPELINE(pcs->ppcs->scs->is_16bit_pipeline);
     EbPictureBufferDesc* recon_buffer;
     svt_aom_get_recon_pic(pcs, &recon_buffer, is_16bit);
 
@@ -860,7 +1066,7 @@ static int32_t search_filter_level(EbPictureBufferDesc* sd, // source
     int32_t filt_mid    = clamp(lvl, min_filter_level, max_filter_level);
     int32_t filter_step = filt_mid < 16 ? 4 : filt_mid / 4;
 
-    bool                 is_16bit = pcs->ppcs->scs->is_16bit_pipeline;
+    bool                 is_16bit = SVT_EFFECTIVE_IS_16BIT_PIPELINE(pcs->ppcs->scs->is_16bit_pipeline);
     EbPictureBufferDesc* recon_buffer;
     svt_aom_get_recon_pic(pcs, &recon_buffer, is_16bit);
     // Sum squared error at each filter level
@@ -960,8 +1166,8 @@ static void me_based_dlf_skip(PictureControlSet* pcs, uint16_t prev_dlf_dist_th,
     const uint8_t in_res = pcs->ppcs->input_resolution;
     // For flat, mult should be based on update_type since all pics are temporal layer 0
     const int      mult                 = pcs->ppcs->hierarchical_levels ? (pcs->temporal_layer_index + 1)
-                             : frame_is_boosted(pcs->ppcs)               ? 1
-                             : frame_is_leaf(pcs->ppcs)                  ? 3
+        : frame_is_boosted(pcs->ppcs)                                    ? 1
+        : frame_is_leaf(pcs->ppcs)                                       ? 3
                                                                          : 2;
     const uint32_t use_zero_strength_th = disable_dlf_th[pcs->ppcs->dlf_ctrls.zero_filter_strength_lvl][in_res] * mult;
     if (!use_zero_strength_th) {
@@ -1068,7 +1274,8 @@ void svt_av1_pick_filter_level_by_q(PictureControlSet* pcs, uint8_t qindex, int3
                "or EB_TWELVE_BIT");
         return;
     }
-    if (scs->static_config.encoder_bit_depth != EB_EIGHT_BIT && frm_hdr->frame_type == KEY_FRAME) {
+    if (SVT_EFFECTIVE_BIT_DEPTH(scs->static_config.encoder_bit_depth) != EB_EIGHT_BIT &&
+        frm_hdr->frame_type == KEY_FRAME) {
         filt_guess -= 4;
     }
 
@@ -1105,14 +1312,16 @@ void svt_av1_pick_filter_level_by_q(PictureControlSet* pcs, uint8_t qindex, int3
 * svt_av1_pick_filter_level
 * Choose the optimal loop filter levels
 *************************************************************************************************/
-EbErrorType svt_av1_pick_filter_level(EbPictureBufferDesc* srcBuffer, // source input
-                                      PictureControlSet* pcs, LpfPickMethod method) {
+EbErrorType svt_av1_pick_filter_level(EbPictureBufferDesc* srcBuffer, PictureControlSet* pcs) {
     SequenceControlSet* scs     = pcs->scs;
     FrameHeader*        frm_hdr = &pcs->ppcs->frm_hdr;
     (void)srcBuffer;
     struct LoopFilter* const lf            = &frm_hdr->loop_filter_params;
     const int32_t            sharpness_val = CLIP3(0, 7, pcs->scs->static_config.sharpness);
-    lf->sharpness_level                    = sharpness_val;
+
+    LpfPickMethod method = (LpfPickMethod)pcs->ppcs->dlf_ctrls.pick_method;
+
+    lf->sharpness_level = sharpness_val;
     if (frm_hdr->frame_type == KEY_FRAME && pcs->scs->static_config.tune == TUNE_VQ) {
         lf->sharpness_level = MIN(7, sharpness_val + 2);
     } else if (pcs->scs->static_config.tune == TUNE_IQ || pcs->scs->static_config.tune == TUNE_MS_SSIM) {
@@ -1139,7 +1348,8 @@ EbErrorType svt_av1_pick_filter_level(EbPictureBufferDesc* srcBuffer, // source 
         lf->filter_level[1] = filter_level[1];
         lf->filter_level_u  = filter_level[2];
         lf->filter_level_v  = filter_level[3];
-    } else {
+    } else if (CONFIG_ENABLE_DLF_SEARCH) {
+        // RTC uses LPF_PICK_FROM_Q; the full/sub-image DLF search is unreachable and DCE'd.
         uint16_t padding = scs->super_block_size + 32;
         if (scs->static_config.superres_mode > SUPERRES_NONE || scs->static_config.resize_mode > RESIZE_NONE) {
             padding += scs->super_block_size;
@@ -1152,15 +1362,18 @@ EbErrorType svt_av1_pick_filter_level(EbPictureBufferDesc* srcBuffer, // source 
         temp_lf_recon_desc_init_data.border       = padding;
         temp_lf_recon_desc_init_data.split_mode   = false;
         temp_lf_recon_desc_init_data.color_format = scs->static_config.encoder_color_format;
-        bool is_16bit                             = scs->static_config.encoder_bit_depth > 8 ? true : false;
-        if (scs->is_16bit_pipeline || is_16bit) {
+        bool is_16bit = SVT_EFFECTIVE_BIT_DEPTH(scs->static_config.encoder_bit_depth) > 8 ? true : false;
+        if (SVT_EFFECTIVE_IS_16BIT_PIPELINE(scs->is_16bit_pipeline) || is_16bit) {
             temp_lf_recon_desc_init_data.bit_depth = EB_SIXTEEN_BIT;
-            EB_NEW(
-                pcs->temp_lf_recon_pic_16bit, svt_recon_picture_buffer_desc_ctor, (EbPtr)&temp_lf_recon_desc_init_data);
+            if (!pcs->temp_lf_recon_pic_16bit) {
+                EB_NEW(pcs->temp_lf_recon_pic_16bit,
+                       svt_recon_picture_buffer_desc_ctor,
+                       (EbPtr)&temp_lf_recon_desc_init_data);
+            }
             if (!is_16bit) {
                 pcs->temp_lf_recon_pic_16bit->bit_depth = EB_EIGHT_BIT;
             }
-        } else {
+        } else if (!pcs->temp_lf_recon_pic) {
             temp_lf_recon_desc_init_data.bit_depth = EB_EIGHT_BIT;
             EB_NEW(pcs->temp_lf_recon_pic, svt_recon_picture_buffer_desc_ctor, (EbPtr)&temp_lf_recon_desc_init_data);
         }
@@ -1201,8 +1414,9 @@ EbErrorType svt_av1_pick_filter_level(EbPictureBufferDesc* srcBuffer, // source 
 
         const int32_t last_frame_filter_level[4] = {
             lf->filter_level[0], lf->filter_level[1], lf->filter_level_u, lf->filter_level_v};
-        EbPictureBufferDesc* temp_lf_recon_buffer = scs->is_16bit_pipeline ? pcs->temp_lf_recon_pic_16bit
-                                                                           : pcs->temp_lf_recon_pic;
+        EbPictureBufferDesc* temp_lf_recon_buffer = SVT_EFFECTIVE_IS_16BIT_PIPELINE(scs->is_16bit_pipeline)
+            ? pcs->temp_lf_recon_pic_16bit
+            : pcs->temp_lf_recon_pic;
 
         if (!do_y) {
             lf->filter_level[0] = lf->filter_level[1] = 0;
@@ -1272,8 +1486,7 @@ EbErrorType svt_av1_pick_filter_level(EbPictureBufferDesc* srcBuffer, // source 
                                                      2,
                                                      0);
         }
-        EB_DELETE(pcs->temp_lf_recon_pic);
-        EB_DELETE(pcs->temp_lf_recon_pic_16bit);
+        // the caller owns the scratch buffers (reused across pictures)
     }
 
     return EB_ErrorNone;

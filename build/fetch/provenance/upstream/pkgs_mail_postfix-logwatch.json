@@ -1,11 +1,11 @@
 {
- "url": "http://distcache.freebsd.org/ports-distfiles/postfix-logwatch-1.40.07.tar.xz",
- "version": "1.40.07",
+ "url": "http://distcache.freebsd.org/ports-distfiles/postfix-logwatch-1.40.08.tar.xz",
+ "version": "1.40.08",
  "license": "MIT",
  "origin": "mail/postfix-logwatch",
  "package": "//pkgs/mail/postfix-logwatch",
- "tarball_sha256": "923a664af034e4ad74ae086fa8e272476b855b6521107c3b4be9f278d2e121f5",
+ "tarball_sha256": "9cc6b5ed8fef7db9b38252641776e9ddafcacf6e267af2b8006d189f5b6ad3e8",
  "imported_patches": [],
- "result_digest": "47e0f070541cdc847ff59fd82241fbd8da32f2b93705906d2d2ed34d478e6c41",
+ "result_digest": "fdb925a2236176e34d948c84007aa4d3fcbafa0bfbb8fad466bfbcae103df628",
  "dropped_build_files": []
 }

@@ -153,6 +153,7 @@ typedef enum
     Z3_CHAR_SORT,
     Z3_TYPE_VAR,
     Z3_FINITE_FIELD_SORT,
+    Z3_COMPLEX_SORT,
     Z3_UNKNOWN_SORT = 1000
 } Z3_sort_kind;
 
@@ -406,6 +407,8 @@ typedef enum
    - Z3_OP_BSMOD_I: Binary signed modulus.
      It has the same semantics as Z3_OP_BSMOD, but created in a context where the second operand can be assumed to be non-zero.
 
+   - Z3_OP_MKBV: Construct a bit-vector from Boolean bits, least-significant bit first.
+
    - Z3_OP_PR_UNDEF: Undef/Null proof object.
 
    - Z3_OP_PR_TRUE: Proof for the expression 'true'.
@@ -639,6 +642,12 @@ typedef enum
 
    - Z3_OP_PR_CLAUSE_TRAIL,
      Clausal proof trail of additions and deletions
+
+   - Z3_OP_PR_TH_ASSUMPTION_ADD
+     Clausal proof theory axiom addition, optionally carrying a proof certificate.
+
+   - Z3_OP_PR_TH_LEMMA_ADD
+     Clausal proof theory lemma addition, optionally carrying a proof certificate.
 
    - Z3_OP_PR_DEF_INTRO: Introduces a name for a formula/term.
        Suppose e is an expression with free variables x, and def-intro
@@ -1050,6 +1059,9 @@ typedef enum {
     Z3_OP_IS_INT,
     Z3_OP_POWER,
     Z3_OP_ABS,
+    Z3_OP_COMPLEX,
+    Z3_OP_REAL_PART,
+    Z3_OP_IMAG_PART,
 
     // Arrays & Sets
     Z3_OP_STORE = 0x300,
@@ -1138,6 +1150,7 @@ typedef enum {
     Z3_OP_BSREM_I,
     Z3_OP_BUREM_I,
     Z3_OP_BSMOD_I,
+    Z3_OP_MKBV,
 
     // Proofs
     Z3_OP_PR_UNDEF = 0x500,
@@ -1182,6 +1195,8 @@ typedef enum {
     Z3_OP_PR_MODUS_PONENS_OEQ,
     Z3_OP_PR_TH_LEMMA,
     Z3_OP_PR_HYPER_RESOLVE,
+    Z3_OP_PR_TH_ASSUMPTION_ADD,
+    Z3_OP_PR_TH_LEMMA_ADD,
 
     // Relational algebra
     Z3_OP_RA_STORE = 0x600,
@@ -1490,6 +1505,21 @@ Z3_DECLARE_CLOSURE(Z3_decide_eh,  void, (void* ctx, Z3_solver_callback cb, Z3_as
 Z3_DECLARE_CLOSURE(Z3_on_binding_eh, bool, (void* ctx, Z3_solver_callback cb, Z3_ast q, Z3_ast inst));
 Z3_DECLARE_CLOSURE(Z3_on_clause_eh, void, (void* ctx, Z3_ast proof_hint, unsigned n, unsigned const* deps, Z3_ast_vector literals));
 
+/**
+   \brief Client proof checker. See #Z3_set_proof_check_callback.
+
+   The proof and assertion vector are borrowed and protected from collection
+   until the callback returns. Retaining them requires the usual reference
+   counting APIs. All handles belong to \c c.
+
+   Return a non-null, null-terminated UTF-8 report. The returned storage belongs
+   to the client and must remain valid immediately after the callback returns;
+   Z3 copies it before invoking another callback. Returning null reports an error.
+   The callback must not throw across the C ABI, delete \c c, or re-enter
+   SMT-LIB command evaluation on \c c.
+*/
+Z3_DECLARE_CLOSURE(Z3_proof_check_eh, Z3_string, (void* user_context, Z3_context c, Z3_ast proof, Z3_ast_vector assertions));
+
 
 /**
    \brief A Goal is essentially a set of formulas.
@@ -1702,6 +1732,33 @@ extern "C" {
        def_API('Z3_del_context', VOID, (_in(CONTEXT),))
     */
     void Z3_API Z3_del_context(Z3_context c);
+
+    /**
+       \brief Register a client proof checker for \c c.
+
+       Replaces the previous callback and user data. Passing a null callback
+       unregisters it. The client owns the callback and user data and must keep
+       them alive until replacement, unregistration, or context destruction.
+
+       SMT-LIB evaluation through #Z3_eval_smtlib2_string invokes the callback
+       after an unsatisfiable check-sat,
+       check-sat-assuming, or check-sat-using command. Automatic reports go to the
+       command context's diagnostic stream, included in the returned evaluation
+       text. Ordinary #Z3_solver_check calls do not invoke it automatically.
+
+       Automatic checking requires proof production to be enabled before
+       assertions are added. An unavailable proof is reported as a command error.
+       The automatic assertion vector contains the active input assertions and
+       current check assumptions. Named assertions tracked for unsat cores are
+       represented by their guarded assertions and tracking literals, matching
+       the proof premises.
+
+       Registration survives SMT-LIB reset commands. The report is opaque:
+       Z3 does not interpret it or change the solver's satisfiability result.
+
+       def_API('Z3_set_proof_check_callback', VOID, (_in(CONTEXT), _in(VOID_PTR), _fnptr(Z3_proof_check_eh)))
+    */
+    void Z3_API Z3_set_proof_check_callback(Z3_context c, void* user_context, Z3_proof_check_eh callback);
 
     /**
        \brief Increment the reference counter of the given AST.
@@ -1977,6 +2034,40 @@ extern "C" {
        def_API('Z3_mk_real_sort', SORT, (_in(CONTEXT), ))
     */
     Z3_sort Z3_API Z3_mk_real_sort(Z3_context c);
+
+    /**
+       \brief Create the Complex sort. Complex numbers are pairs of Reals.
+
+       Use \c Z3_mk_complex to construct values and \c Z3_mk_real_part and
+       \c Z3_mk_imag_part to access their components. The arithmetic APIs
+       for addition, subtraction, multiplication, negation, and division
+       accept Complex expressions. Ordering and exponentiation do not.
+
+       def_API('Z3_mk_complex_sort', SORT, (_in(CONTEXT), ))
+    */
+    Z3_sort Z3_API Z3_mk_complex_sort(Z3_context c);
+
+    /**
+       \brief Create a complex number with the given real and imaginary components.
+       Integer components are coerced to Real.
+
+       def_API('Z3_mk_complex', AST, (_in(CONTEXT), _in(AST), _in(AST)))
+    */
+    Z3_ast Z3_API Z3_mk_complex(Z3_context c, Z3_ast re, Z3_ast im);
+
+    /**
+       \brief Return the real component of a Complex expression.
+
+       def_API('Z3_mk_real_part', AST, (_in(CONTEXT), _in(AST)))
+    */
+    Z3_ast Z3_API Z3_mk_real_part(Z3_context c, Z3_ast z);
+
+    /**
+       \brief Return the imaginary component of a Complex expression.
+
+       def_API('Z3_mk_imag_part', AST, (_in(CONTEXT), _in(AST)))
+    */
+    Z3_ast Z3_API Z3_mk_imag_part(Z3_context c, Z3_ast z);
 
     /**
        \brief Create a bit-vector type of the given size.
@@ -2576,7 +2667,7 @@ extern "C" {
        \brief Create an AST node representing \ccode{args[0] + ... + args[num_args-1]}.
 
        The array \c args must have \c num_args elements.
-       All arguments must have int or real sort.
+       All arguments must have Int, Real, or Complex sort.
 
        \remark The number of arguments must be greater than zero.
 
@@ -2588,7 +2679,7 @@ extern "C" {
        \brief Create an AST node representing \ccode{args[0] * ... * args[num_args-1]}.
 
        The array \c args must have \c num_args elements.
-       All arguments must have int or real sort.
+       All arguments must have Int, Real, or Complex sort.
 
        \remark Z3 has limited support for non-linear arithmetic.
        \remark The number of arguments must be greater than zero.
@@ -2601,7 +2692,7 @@ extern "C" {
        \brief Create an AST node representing \ccode{args[0] - ... - args[num_args - 1]}.
 
        The array \c args must have \c num_args elements.
-       All arguments must have int or real sort.
+       All arguments must have Int, Real, or Complex sort.
 
        \remark The number of arguments must be greater than zero.
 
@@ -2612,7 +2703,7 @@ extern "C" {
     /**
        \brief Create an AST node representing \ccode{- arg}.
 
-       The arguments must have int or real type.
+       The argument must have Int, Real, or Complex sort.
 
        def_API('Z3_mk_unary_minus', AST, (_in(CONTEXT), _in(AST)))
     */
@@ -2621,9 +2712,11 @@ extern "C" {
     /**
        \brief Create an AST node representing \ccode{arg1 div arg2}.
 
-       The arguments must either both have int type or both have real type.
-       If the arguments have int type, then the result type is an int type, otherwise the
-       the result type is real.
+       The arguments must have Int, Real, or Complex sort. Int arguments use
+       integer division. Real and Complex arguments use their respective division
+       operations, with Int embedded in Real and Int/Real embedded in Complex.
+       Complex division is lowered to Real component division; at a zero Complex
+       denominator, both components are the same totalized Real \c 0/0 value.
 
        def_API('Z3_mk_div', AST, (_in(CONTEXT), _in(AST), _in(AST)))
     */
@@ -2649,6 +2742,18 @@ extern "C" {
 
     /**
        \brief Create an AST node representing \ccode{arg1 ^ arg2}.
+
+       If both arguments are integers, the result is an integer and denotes
+       SMT-LIB integer exponentiation \ccode{(** arg1 arg2)}, including \ccode{(** 0 0) = 1}.
+       Negative integer exponents yield zero unless the base is 1 or -1,
+       in which case the usual parity-dependent value is returned.
+       Otherwise the arguments are coerced to reals and real exponentiation is used.
+       Real powers with exponent zero are also 1, including \ccode{0.0 ^ 0.0}.
+       Zero to any nonzero real exponent is zero. For a negative real base,
+       a reduced rational exponent p/q with odd positive q has the usual
+       real value (including reciprocals for negative p); all other real
+       exponents yield zero. Positive real bases have ordinary real powers.
+       Thus real \ccode{2.0 ^ -1.0 = 1/2}, unlike integer \ccode{(** 2 -1) = 0}.
 
        The arguments must have int or real type.
 
@@ -6616,7 +6721,9 @@ extern "C" {
 
     /**
        \brief Return a tactic that applies \c t1 to a given goal and \c t2
-       to every subgoal produced by \c t1.
+       to the subgoals produced by \c t1. By default, the tactic stops at the
+       first subgoal decided satisfiable. See #Z3_tactic_apply_ex for retaining
+       all satisfiable and undecided subgoals when applying a tactic.
 
        def_API('Z3_tactic_and_then', TACTIC, (_in(CONTEXT), _in(TACTIC), _in(TACTIC)))
     */
@@ -6671,7 +6778,9 @@ extern "C" {
 
     /**
        \brief Return a tactic that keeps applying \c t until the goal is not modified anymore or the maximum
-       number of iterations \c max is reached.
+       number of iterations \c max is reached. By default, the tactic stops at the first subgoal decided
+       satisfiable. See #Z3_tactic_apply_ex for retaining all satisfiable and
+       undecided subgoals when applying a tactic.
 
        def_API('Z3_tactic_repeat', TACTIC, (_in(CONTEXT), _in(TACTIC), _in(UINT)))
     */
@@ -6970,6 +7079,12 @@ extern "C" {
 
     /**
        \brief Apply tactic \c t to the goal \c g using the parameter set \c p.
+
+       Set the Boolean application parameter \c keep_sat_subgoals to true to retain
+       all satisfiable and undecided subgoals instead of stopping at the first
+       satisfiable subgoal. The default is false. This setting applies only to
+       this invocation and does not affect solvers or the input goal. It is not
+       a tactic parameter and cannot be supplied to #Z3_tactic_using_params.
 
        \sa Z3_tactic_apply
 
@@ -7527,22 +7642,21 @@ extern "C" {
     /**
        \brief propagate a consequence based on fixed values and equalities.       
        A client may invoke it during the \c propagate_fixed, \c propagate_eq, \c propagate_diseq, and \c propagate_final callbacks.
-       The callback adds a propagation consequence based on the fixed values passed \c ids and equalities \c eqs based on parameters \c lhs, \c rhs.
+       The callback adds a propagation consequence based on the fixed values passed in \c fixed and equalities between \c eq_lhs and \c eq_rhs.
        
        The solver might discard the propagation in case it is true in the current state.
        The function returns false in this case; otw. the function returns true.
        At least one propagation in the final callback has to return true in order to
        prevent the solver from finishing.
 
-       Assume the callback has the signature: \c propagate_consequence_eh(context, solver_cb, num_ids, ids, num_eqs, lhs, rhs, consequence).
        \param c - context
-       \param solver_cb - solver callback
-       \param num_ids - number of fixed terms used as premise to propagation
-       \param ids - array of length \c num_ids containing terms that are fixed in the current scope
+       \param cb - solver callback
+       \param num_fixed - number of fixed terms used as premise to propagation
+       \param fixed - array of length \c num_fixed containing terms that are fixed in the current scope
        \param num_eqs - number of equalities used as premise to propagation
-       \param lhs - left side of equalities
-       \param rhs - right side of equalities
-       \param consequence - consequence to propagate. It is typically an atomic formula, but it can be an arbitrary formula. 
+       \param eq_lhs - left side of equalities
+       \param eq_rhs - right side of equalities
+       \param conseq - consequence to propagate. It is typically an atomic formula, but it can be an arbitrary formula.
 
        def_API('Z3_solver_propagate_consequence', BOOL, (_in(CONTEXT), _in(SOLVER_CALLBACK), _in(UINT), _in_array(2, AST), _in(UINT), _in_array(4, AST), _in_array(4, AST), _in(AST)))
     */

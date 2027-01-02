@@ -84,6 +84,12 @@ char const *round_name(int d) {
   }
 }
 
+// Guard against padding regressions that hurt performance.
+// See https://github.com/fastfloat/fast_float/issues/418
+static_assert(sizeof(void *) != 8 ||
+                  sizeof(fast_float::parsed_number_string_t<char>) <= 64,
+              "parsed_number_string_t should fit in 64 bytes");
+
 #define FASTFLOAT_STR(x) #x
 #define SHOW_DEFINE(x) printf("%s='%s'\n", #x, FASTFLOAT_STR(x))
 
@@ -1102,6 +1108,36 @@ void basic_test(float val) {
 #define verify_options verify_options_runtime
 #endif
 
+#if defined(FASTFLOAT_CONSTEXPR_TESTS)
+// Parsing integers, or parsing with skip_white_space, reads lookup tables at
+// compile time. Clang rejects these reads when the tables are declared without
+// a bound (issue 456, llvm/llvm-project#75108).
+template <typename T>
+constexpr T constexpr_parse_integer(std::string_view str, int base) {
+  T value = 0;
+  auto answer =
+      fast_float::from_chars(str.data(), str.data() + str.size(), value, base);
+  return answer.ec == std::errc() ? value : T(0);
+}
+
+constexpr double constexpr_parse_with_space(std::string_view str) {
+  double value = 0;
+  fast_float::parse_options options{fast_float::chars_format::general |
+                                    fast_float::chars_format::skip_white_space};
+  auto answer = fast_float::from_chars_advanced(
+      str.data(), str.data() + str.size(), value, options);
+  return answer.ec == std::errc() ? value : -1.0;
+}
+
+static_assert(constexpr_parse_integer<int>("12345", 10) == 12345);
+static_assert(constexpr_parse_integer<int64_t>("-ff", 16) == -255);
+static_assert(constexpr_parse_integer<uint16_t>("12", 10) == 12);
+static_assert(constexpr_parse_integer<uint64_t>("18446744073709551615", 10) ==
+              std::numeric_limits<uint64_t>::max());
+static_assert(constexpr_parse_with_space(" 1.5") == 1.5);
+static_assert(constexpr_parse_with_space("2.5") == 2.5);
+#endif
+
 #define verify32(val)                                                          \
   {                                                                            \
     INFO(#val);                                                                \
@@ -1151,6 +1187,44 @@ TEST_CASE("double.inf") {
          "559699508093042880177904174497792",
          std::numeric_limits<double>::infinity(),
          std::errc::result_out_of_range);
+}
+
+// The explicit exponent must be read in full even when it is large, because a
+// long significand can bring it back into range (and a truncated exponent can
+// fall into range by accident). 0.(268435455 zeros)1 is 10^-268435456.
+TEST_CASE("double.long_exponent") {
+  if (sizeof(void *) < 8) {
+    return; // the inputs take 256 MB each
+  }
+  std::string const zeros(268435455, '0');
+
+  struct long_case {
+    std::string input;
+    double expected;
+    std::errc ec;
+  };
+
+  long_case const cases[] = {
+      {"0." + zeros + "1e268435456", 1.0, std::errc()},
+      {"0." + zeros + "1e268435457", 10.0, std::errc()},
+      {"0." + zeros + "1e2684354560", std::numeric_limits<double>::infinity(),
+       std::errc::result_out_of_range},
+      {"1" + zeros + "0e-268435456", 1.0, std::errc()},
+      {"1" + zeros + "0e-2684354560", 0.0, std::errc::result_out_of_range},
+      {"1" + zeros + "0e-99999999999999999999999999", 0.0,
+       std::errc::result_out_of_range},
+      {"0." + zeros + "1e99999999999999999999999999",
+       std::numeric_limits<double>::infinity(), std::errc::result_out_of_range},
+  };
+  for (auto const &c : cases) {
+    double result = 12345.0;
+    auto answer = fast_float::from_chars(
+        c.input.data(), c.input.data() + c.input.size(), result);
+    INFO("input ending in " << c.input.substr(c.input.size() - 16));
+    CHECK(answer.ec == c.ec);
+    CHECK(answer.ptr == c.input.data() + c.input.size());
+    CHECK(result == c.expected);
+  }
 }
 
 TEST_CASE("double.general") {
@@ -1517,6 +1591,18 @@ TEST_CASE("double.decimal_point") {
       0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000022250738585072008890245868760858598876504231122409594654935248025624400092282356951787758888037591552642309780950434312085877387158357291821993020294379224223559819827501242041788969571311791082261043971979604000454897391938079198936081525613113376149842043271751033627391549782731594143828136275113838604094249464942286316695429105080201815926642134996606517803095075913058719846423906068637102005108723282784678843631944515866135041223479014792369585208321597621066375401613736583044193603714778355306682834535634005074073040135602968046375918583163124224521599262546494300836851861719422417646455137135420132217031370496583210154654068035397417906022589503023501937519773030945763173210852507299305089761582519159720757232455434770912461317493580281734466552734375);
 }
 
+TEST_CASE("double.hex") {
+  constexpr fast_float::parse_options options{fast_float::chars_format::hex};
+  verify_options("1.921fb54442d18p+1", 0x1.921fb54442d18p+1);
+  verify_options("-a.8p-3", -0xa.8p-3);
+  verify_options("1p-1074", 0x1p-1074);
+  verify_options("1.fffffffffffff7ffffffp1023", 0x1.fffffffffffffp1023);
+  verify_options("1p-1075", 0.0, std::errc::result_out_of_range);
+  verify_options("1.fffffffffffff8p1023",
+                 std::numeric_limits<double>::infinity(),
+                 std::errc::result_out_of_range);
+}
+
 TEST_CASE("float.inf") {
   verify("INF", std::numeric_limits<float>::infinity());
   verify("-INF", -std::numeric_limits<float>::infinity());
@@ -1832,6 +1918,20 @@ TEST_CASE("float16.inf") {
          std::errc::result_out_of_range);
   verify("3.5028234666e38", std::numeric_limits<std::float16_t>::infinity(),
          std::errc::result_out_of_range);
+  // overflow in the fast path
+  verify("656e2", std::numeric_limits<std::float16_t>::infinity(),
+         std::errc::result_out_of_range);
+  verify("-656e2", -std::numeric_limits<std::float16_t>::infinity(),
+         std::errc::result_out_of_range);
+  verify("7e4", std::numeric_limits<std::float16_t>::infinity(),
+         std::errc::result_out_of_range);
+  verify("2048e4", std::numeric_limits<std::float16_t>::infinity(),
+         std::errc::result_out_of_range);
+  verify("655e2", 0x1.ffcp+15f16); // 65500 rounds to max
+  // max + ulp/2 rounds to even
+  verify("6552e1", std::numeric_limits<std::float16_t>::infinity(),
+         std::errc::result_out_of_range);
+  verify("65519", 0x1.ffcp+15f16);
 }
 
 TEST_CASE("float16.general") {
@@ -1851,6 +1951,22 @@ TEST_CASE("float16.general") {
   // -denorm_min
   verify("-0.000000059604644775390625", -0x1p-24f16);
   verify("-5.9604644775390625e-8", -0x1p-24f16);
+
+  // subnormal ties round to even
+  verify("2.98023223876953125e-8", 0.0f16, std::errc::result_out_of_range);
+  verify("0.0000000298023223876953125", 0.0f16, std::errc::result_out_of_range);
+  verify("-2.98023223876953125e-8", -0.0f16, std::errc::result_out_of_range);
+  verify("8.94069671630859375e-8", 0x1p-23f16);
+  verify("1.490116119384765625e-7", 0x1p-23f16);
+  verify("9.834766387939453125e-7", 0x1p-20f16);
+  // just above or below a tie
+  verify("2.980232238769531251e-8", 0x1p-24f16);
+  verify("2.980232238769531249e-8", 0.0f16, std::errc::result_out_of_range);
+  verify("1.4901161193847656251e-7", 0x1.8p-23f16);
+  verify("1.4901161193847656249e-7", 0x1p-23f16);
+  // more than 19 digits
+  verify("2.9802322387695312500e-8", 0.0f16, std::errc::result_out_of_range);
+  verify("1.4901161193847656250000e-7", 0x1p-23f16);
 
   verify("-1e-999", -0.0f16, std::errc::result_out_of_range);
   verify("6.0975551605224609375", 0x1.864p+2f16);
@@ -2247,6 +2363,38 @@ void verify_integer_times_pow10(Int mantissa, int decimal_exponent) {
 }
 } // namespace all_supported_types
 
+#if defined(__SIZEOF_INT128__)
+template <typename Int, typename = void>
+struct has_integer_times_pow10 : std::false_type {};
+
+template <typename Int>
+struct has_integer_times_pow10<
+    Int, std::void_t<decltype(fast_float::integer_times_pow10(Int{}, 0))>>
+    : std::true_type {};
+
+template <typename Float, typename Int, typename = void>
+struct has_typed_integer_times_pow10 : std::false_type {};
+
+template <typename Float, typename Int>
+struct has_typed_integer_times_pow10<
+    Float, Int,
+    std::void_t<decltype(fast_float::integer_times_pow10<Float>(Int{}, 0))>>
+    : std::true_type {};
+
+TEST_CASE("integer_times_pow10 rejects integers wider than 64 bits") {
+  CHECK(has_integer_times_pow10<int64_t>::value);
+  CHECK(has_integer_times_pow10<uint64_t>::value);
+  CHECK(has_typed_integer_times_pow10<float, int64_t>::value);
+  CHECK(has_typed_integer_times_pow10<double, uint64_t>::value);
+  CHECK_FALSE(has_integer_times_pow10<__int128_t>::value);
+  CHECK_FALSE(has_integer_times_pow10<__uint128_t>::value);
+  CHECK_FALSE(has_typed_integer_times_pow10<float, __int128_t>::value);
+  CHECK_FALSE(has_typed_integer_times_pow10<float, __uint128_t>::value);
+  CHECK_FALSE(has_typed_integer_times_pow10<double, __int128_t>::value);
+  CHECK_FALSE(has_typed_integer_times_pow10<double, __uint128_t>::value);
+}
+#endif
+
 TEST_CASE("integer_times_pow10") {
   /* explicitly verifying API with different types of integers */
   // double (the "default" overload)
@@ -2449,6 +2597,10 @@ TEST_CASE("integer_times_pow10") {
     all::verify_integer_times_pow10(12345678901234567890ull, -42);
     all::verify_integer_times_pow10(std::numeric_limits<int64_t>::max(), 42);
     all::verify_integer_times_pow10(std::numeric_limits<int64_t>::max(), -42);
+    // the most negative int64_t has no positive counterpart to negate into
+    all::verify_integer_times_pow10(std::numeric_limits<int64_t>::min(), 0);
+    all::verify_integer_times_pow10(std::numeric_limits<int64_t>::min(), 42);
+    all::verify_integer_times_pow10(std::numeric_limits<int64_t>::min(), -42);
     all::verify_integer_times_pow10(std::numeric_limits<uint64_t>::max(), 42);
     all::verify_integer_times_pow10(std::numeric_limits<uint64_t>::max(), -42);
   }

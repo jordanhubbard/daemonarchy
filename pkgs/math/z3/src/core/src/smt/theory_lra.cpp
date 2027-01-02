@@ -33,6 +33,9 @@
 #include "util/scoped_timer.h"
 #include "util/nat_set.h"
 #include "ast/ast_pp.h"
+#include "ast/proofs/proof_checker.h"
+#include "ast/proofs/lp_proof.h"
+#include "ast/rewriter/th_rewriter.h"
 #include "model/numeral_factory.h"
 #include "smt/smt_theory.h"
 #include "smt/smt_context.h"
@@ -40,6 +43,7 @@
 #include "smt/theory_lra.h"
 #include "smt/smt_model_generator.h"
 #include "smt/arith_eq_adapter.h"
+#include "ast/rewriter/arith_swine.h"
 #include "util/nat_set.h"
 #include "ast/converters/generic_model_converter.h"
 #include "ast/ast_pp.h"
@@ -76,11 +80,13 @@ class theory_lra::imp {
     public:
         resource_limit(imp& i): m_imp(i) { }
         bool get_cancel_flag() override { return !m_imp.m.inc(); }
+        bool get_cancel_flag(unsigned cost) override { return !m_imp.m.inc(cost); }
     };
 
     theory_lra&                  th;
     ast_manager&                 m;
     arith_util                   a;
+    arith_swine                  m_swine;
     arith_eq_adapter             m_arith_eq_adapter;
     vector<rational>             m_columns;
       
@@ -217,6 +223,7 @@ class theory_lra::imp {
     resource_limit               m_resource_limit;
     lp_bounds                    m_new_bounds;
     symbol                       m_farkas;
+    symbol                       m_bound;
     vector<parameter>            m_bound_params;
     vector<parameter>            m_implied_eq_params;
     std_vector<lp::implied_bound>   m_implied_bounds;
@@ -317,13 +324,13 @@ class theory_lra::imp {
             n = a.mk_mod(x, a.mk_int(0));
             e = a.mk_mod0(x, a.mk_int(0));
         }
-        else if (a.is_power(n, x, y)) {                
-            e = a.mk_power0(x, y);
-        }
         if (e) {
             literal lit = th.mk_eq(e, n, false);
-            ctx().mark_as_relevant(lit);
-            ctx().assign(lit, nullptr);
+            ctx().add_relevancy_dependency(n, ctx().bool_var2expr(lit.var()));
+            if (proofs_enabled())
+                ctx().mk_th_axiom(get_id(), lit);
+            else
+                ctx().assign(lit, nullptr);
         }
 
     }
@@ -587,7 +594,7 @@ class theory_lra::imp {
                     if (m_nla)
                         m_nla->add_pi(register_theory_var_in_lar_solver(v));
                 }
-                else if (!a.is_div0(n)) {
+                else if (!a.is_div0(n) && !a.is_real_part(n) && !a.is_imag_part(n)) {
                     found_unsupported(n);
                 }
                 else {
@@ -713,7 +720,8 @@ class theory_lra::imp {
 
 
     bool reflect(app* n) const {
-        return params().m_arith_reflect || a.is_underspecified(n);          
+        return params().m_arith_reflect || a.is_underspecified(n) ||
+            a.is_complex(n) || a.is_real_part(n) || a.is_imag_part(n);
     }
 
     bool has_var(expr* n) {
@@ -747,9 +755,6 @@ class theory_lra::imp {
     bool has_int() const { return lp().has_int_var(); }
     
     lpvar register_theory_var_in_lar_solver(theory_var v) {
-        lpvar lpv = lp().external_to_local(v);
-        if (lpv != lp::null_lpvar)
-            return lpv;
         return lp().add_var(v, is_int(v));
     }
         
@@ -849,6 +854,7 @@ class theory_lra::imp {
 
     void updt_unassigned_bounds(theory_var v, int inc) {
         TRACE(arith_verbose, tout << "v" << v << " " << m_unassigned_bounds[v] << " += " << inc << "\n";);
+        SASSERT(inc > 0 || m_unassigned_bounds[v] > 0);
         ctx().push_trail(vector_value_trail<unsigned, false>(m_unassigned_bounds, v));
         m_unassigned_bounds[v] += inc;            
     }
@@ -932,7 +938,8 @@ class theory_lra::imp {
 public:
     imp(theory_lra& th, ast_manager& m): 
         th(th), m(m), 
-        a(m), 
+        a(m),
+        m_swine(m),
         m_arith_eq_adapter(th, a),            
         m_internalize_head(0),
         m_one_var(UINT_MAX),
@@ -946,7 +953,9 @@ public:
         m_solver(nullptr),
         m_resource_limit(*this),
         m_farkas("farkas"),
+        m_bound("bound"),
         m_bp(*this, m_implied_bounds),
+        m_lp_proof(m),
         m_bounded_range_idx(0),
         m_bounded_range_lit(null_literal),
         m_bound_terms(m),
@@ -970,7 +979,7 @@ public:
         if (m_solver) return;
 
         m_model_is_initialized = false;
-        m_solver = alloc(lp::lar_solver); 
+        m_solver = alloc(lp::lar_solver, proofs_enabled());
         // initialize 0, 1 variables:
         get_one(true);
         get_one(false);
@@ -981,6 +990,9 @@ public:
         lp().updt_params(ctx().get_params());
         lp().settings().set_resource_limit(m_resource_limit);
         lp().settings().bound_propagation() = bound_prop_mode::BP_NONE != propagation_mode();
+        // the logic-specific setup (smt_setup) may override the arith.propagate_eqs default,
+        // e.g. it is off for QF_LRA and QF_LIA; lp settings only see the raw parameters
+        lp().settings().propagate_eqs() = params().m_arith_propagate_eqs;
         lp().settings().set_random_seed(ctx().get_fparams().m_random_seed);
         m_lia = alloc(lp::int_solver, *m_solver.get());
     }
@@ -1051,6 +1063,10 @@ public:
     }
         
     bool internalize_term(app * term) {
+        if (a.is_complex(term)) {
+            internalize_complex(term);
+            return true;
+        }
         if (ctx().e_internalized(term) && th.is_attached_to_var(ctx().get_enode(term))) {
             // skip
         }
@@ -1060,11 +1076,49 @@ public:
         return true;
     }
 
+    void internalize_complex(expr* term) {
+        if (ctx().e_internalized(term) && th.is_attached_to_var(get_enode(term)))
+            return;
+        if (!ctx().e_internalized(term)) {
+            for (expr* arg : *to_app(term))
+                ctx().internalize(arg, false);
+            ctx().mk_enode(to_app(term), false, false, true);
+        }
+        mk_var(term);
+        expr_ref re(a.mk_real_part(term), m);
+        expr_ref im(a.mk_imag_part(term), m);
+        internalize_term(to_app(re));
+        internalize_term(to_app(im));
+        if (a.is_complex_constructor(term)) {
+            for (unsigned i = 0; i < 2; ++i) {
+                expr* p = i ? im.get() : re.get();
+                expr* v = to_app(term)->get_arg(i);
+                mk_axiom(mk_literal(m.mk_eq(p, v)));
+            }
+        }
+        else {
+            expr_ref value(term, m);
+            ctx().get_rewriter()(value);
+            if (value == term)
+                value = a.mk_complex(re, im);
+            mk_axiom(mk_literal(m.mk_eq(term, value)));
+        }
+    }
+
     bool is_arith(enode* n) {
         return n && n->get_th_var(get_id()) != null_theory_var;
     }
         
     void internalize_eq_eh(app * atom, bool_var) {
+        if (a.is_complex(atom->get_arg(0))) {
+            expr_ref rhs(atom, m);
+            ctx().get_rewriter()(rhs);
+            literal lhs = ctx().get_literal(atom);
+            literal r = mk_literal(rhs);
+            mk_axiom(~lhs, r);
+            mk_axiom(lhs, ~r);
+            return;
+        }
         if (!ctx().get_fparams().m_arith_eager_eq_axioms)
             return;
         expr* lhs = nullptr, *rhs = nullptr;
@@ -1079,6 +1133,9 @@ public:
     void assign_eh(bool_var v, bool is_true) {
         TRACE(arith, tout << "assign p" << literal(v, !is_true) << ": " << bpp(ctx().bool_var2expr(v)) << "\n";);
         m_asserted_atoms.push_back(delayed_atom(v, is_true));
+        api_bound* b = m_bool_var2bound.get(v, nullptr);
+        if (b)
+            updt_unassigned_bounds(b->get_var(), -1);
     }
 
     lbool get_phase(bool_var v) {
@@ -1123,12 +1180,16 @@ public:
     }
 
     void new_diseq_eh(theory_var v1, theory_var v2) {
+        if (a.is_complex(get_enode(v1)->get_expr()))
+            return;
         TRACE(arith, tout << "v" << v1 << " != " << "v" << v2 << "\n";);
         ++m_stats.m_assert_diseq;
         m_arith_eq_adapter.new_diseq_eh(v1, v2);
     }
 
     void apply_sort_cnstr(enode* n, sort*) {
+        if (a.is_complex(n->get_expr()))
+            internalize_complex(n->get_expr());
         TRACE(arith, tout << "sort constraint: " << pp(n) << "\n";);
 #if 0
         if (!th.is_attached_to_var(n)) 
@@ -1213,33 +1274,12 @@ public:
     }
 
     void mk_power_axiom(expr* p, expr* x, expr* y) {
-        rational r;
-        // r > 0 => r^y > 0
-        if (a.is_extended_numeral(x, r) && r > 0) {
-            expr_ref zero(a.mk_real(0), m);
-            mk_axiom(~mk_literal(a.mk_le(p, zero)));
-        }
-        if (a.is_extended_numeral(y, r) && r > 0) {
-            // r is 1/n then x >= 0 => x = p^n
-            if (numerator(r) == 1 && denominator(r) > 1) {
-                expr_ref x_ge_0(a.mk_ge(x, a.mk_real(0)), m);
-                expr_ref x_eq_pn(a.mk_eq(x, a.mk_power(p, a.mk_real(denominator(r)))), m);
-                literal ge = mk_literal(x_ge_0);
-                literal eq = mk_literal(x_eq_pn);
-                mk_axiom(~ge, eq);
-            }
-        }
-        bool can_be_underspecified = false;
-        if (a.is_numeral(x, r) && r == 0 && (!a.is_numeral(y, r) || r == 0))
-            can_be_underspecified = true;
-        if (!a.is_extended_numeral(x, r) && 
-            !a.is_extended_numeral(y, r)) 
-            can_be_underspecified = true;
-        if (can_be_underspecified) {
-            literal lit = th.mk_eq(p, a.mk_power0(x, y), false);
-            ctx().mark_as_relevant(lit);
-            ctx().assign(lit, nullptr);
-        }
+        if (a.is_int(p))
+            return;
+        expr_ref_vector lemmas(m);
+        m_swine.real_power_axioms(p, x, y, lemmas);
+        for (expr* lemma : lemmas)
+            mk_axiom(mk_literal(lemma));
     }
 
     //  n < 0 || rem(a, n) =  mod(a, n)
@@ -1583,6 +1623,21 @@ public:
         m_num_conflicts = 0;
     }
 
+    void add_theory_assumptions(expr_ref_vector& assumptions) {
+        ptr_vector<expr> powers;
+        for (expr* e : m_not_handled)
+            if (a.is_power(e) && a.is_int(e))
+                powers.push_back(e);
+        expr_ref_vector lemmas(m);
+        m_swine.add_assumptions(powers, assumptions, lemmas);
+        for (expr* lemma : lemmas)
+            mk_axiom(mk_literal(lemma));
+    }
+
+    bool should_research(expr_ref_vector& core) {
+        return m_swine.should_research(core);
+    }
+
     bool can_get_value(theory_var v) const {
         return is_registered_var(v) && m_model_is_initialized;
     }
@@ -1591,13 +1646,14 @@ public:
         return v != null_theory_var && lp().external_is_used(v);
     }
 
-    void ensure_column(enode* n) {
-        ensure_column(n->get_th_var(get_id()));
+    lpvar ensure_column(enode* n) {
+        return ensure_column(n->get_th_var(get_id()));
     }
 
-    void ensure_column(theory_var v) {
-        if (!lp().external_is_used(v) && v != null_theory_var) 
-            register_theory_var_in_lar_solver(v);
+    lpvar ensure_column(theory_var v) {
+        if (v == null_theory_var || a.is_complex(get_enode(v)->get_expr()))
+            return lp::null_lpvar;
+        return register_theory_var_in_lar_solver(v);
     }
 
     mutable vector<std::pair<lp::lpvar, rational>> m_todo_terms;
@@ -1631,11 +1687,14 @@ public:
         theory_var sz = static_cast<theory_var>(th.get_num_vars());
         for (theory_var v = 0; v < sz; ++v) {
             enode * n1 = get_enode(v);
-            if (!th.is_relevant_and_shared(n1)) {
+            if (a.is_complex(n1->get_expr()))
+                continue;
+            // Projections are the shared interface to pair-valued Complex terms.
+            if (!th.is_relevant_and_shared(n1) &&
+                !a.is_real_part(n1->get_expr()) && !a.is_imag_part(n1->get_expr())) {
                 continue;
             }
-            ensure_column(v);
-            lp::lpvar vj = lp().external_to_local(v);
+            lp::lpvar vj = ensure_column(v);
             SASSERT(vj != lp::null_lpvar);
             theory_var other = m_model_eqs.insert_if_not_there(v);
             if (other == v) {
@@ -1681,10 +1740,12 @@ public:
         for (theory_var i = 0; i < sz; ++i) {
             theory_var v = (i + start) % sz;
             enode* n1 = get_enode(v);
-            if (!th.is_relevant_and_shared(n1))                   
+            if (a.is_complex(n1->get_expr()))
                 continue;
-            ensure_column(v);
-            if (!is_registered_var(v))
+            if (!th.is_relevant_and_shared(n1) &&
+                !a.is_real_part(n1->get_expr()) && !a.is_imag_part(n1->get_expr()))
+                continue;
+            if (ensure_column(v) == lp::null_lpvar)
                 continue;            
             theory_var other = m_model_eqs.insert_if_not_there(v);
             if (other == v) 
@@ -1734,31 +1795,107 @@ public:
         return !m_asserted_atoms.empty();
     }
 
-    final_check_status eval_power(expr* e) {
-        expr* x = nullptr, * y = nullptr;
-        rational r;
-        VERIFY(a.is_power(e, x, y));
-        if (a.is_numeral(x, r) && r == 0 && a.is_numeral(y, r) && r == 0)
-            return FC_DONE;
-        if (!m_nla)
-            return FC_GIVEUP;
-        switch (m_nla->check_power(get_lpvar(e), get_lpvar(x), get_lpvar(y))) {
+    bool get_power_value(expr* e, rational& value) {
+        SASSERT(a.is_int(e));
+        if (a.is_numeral(e, value))
+            return true;
+        bool nra_model = use_nra_model();
+        // NRA values do not require LP model initialization.
+        if (!nra_model && !m_model_is_initialized)
+            return false;
+        if (!ctx().e_internalized(e))
+            return false;
+        enode* n = ctx().get_enode(e);
+        if (!n)
+            return false;
+        theory_var v = n->get_th_var(get_id());
+        if (!is_registered_var(v))
+            return false;
+        if (nra_model) {
+            auto& am = m_nla->am();
+            auto const& av = nl_value(v, m_nla->tmp1());
+            return am.to_rational(av, value) && value.is_int();
+        }
+        value = get_value(v);
+        return value.is_int();
+    }
+
+    final_check_status check_integer_powers() {
+        ptr_vector<expr> powers;
+        for (expr* e : m_not_handled)
+            if (a.is_power(e) && a.is_int(e) && ctx().is_relevant(e))
+                powers.push_back(e);
+        expr_ref_vector lemmas(m);
+        auto value = [&](expr* e, rational& v) { return get_power_value(e, v); };
+        switch (m_swine.check(powers, value, lemmas)) {
         case l_true:
             return FC_DONE;
         case l_false:
-            add_lemmas();
+            for (expr* lemma : lemmas)
+                mk_axiom(mk_literal(lemma));
             return FC_CONTINUE;
-        case l_undef:
+        default:
             return FC_GIVEUP;
+        }
+    }
+
+    bool get_real_power_value(expr* e, expr_ref& value) {
+        if (a.is_numeral(e) || a.is_irrational_algebraic_numeral(e)) {
+            value = e;
+            return true;
+        }
+        bool nra_model = use_nra_model();
+        if (!nra_model && !m_model_is_initialized)
+            return false;
+        if (!ctx().e_internalized(e))
+            return false;
+        enode* n = ctx().get_enode(e);
+        if (!n || !is_registered_var(n->get_th_var(get_id())))
+            return false;
+        theory_var v = n->get_th_var(get_id());
+        if (nra_model)
+            value = a.mk_numeral(m_nla->am(), nl_value(v, m_nla->tmp1()), false);
+        else
+            value = a.mk_real(get_value(v));
+        return true;
+    }
+
+    final_check_status eval_power(expr* e) {
+        expr* x = nullptr, * y = nullptr;
+        VERIFY(a.is_power(e, x, y));
+        if (m_nla) {
+            switch (m_nla->check_power(get_lpvar(e), get_lpvar(x), get_lpvar(y))) {
+            case l_true:
+                return FC_DONE;
+            case l_false:
+                add_lemmas();
+                return FC_CONTINUE;
+            default:
+                break;
+            }
+        }
+        expr_ref xv(m), yv(m), rv(m);
+        if (get_real_power_value(x, xv) && get_real_power_value(y, yv) && get_real_power_value(e, rv)) {
+            expr_ref_vector lemmas(m);
+            switch (m_swine.check_real_power(e, xv, yv, rv, lemmas)) {
+            case l_true:
+                return FC_DONE;
+            case l_false:
+                for (expr* lemma : lemmas)
+                    mk_axiom(mk_literal(lemma));
+                return FC_CONTINUE;
+            default:
+                break;
+            }
         }
         return FC_GIVEUP;
     }
 
     final_check_status eval_unsupported(expr* e) {
+        if (a.is_power(e) && a.is_int(e))
+            return FC_DONE;
         if (a.is_power(e)) 
             return eval_power(e);        
-        if (a.is_power0(e)) 
-            return FC_DONE;
         return FC_GIVEUP;
     }
 
@@ -1848,6 +1985,9 @@ public:
 
             switch (check_nla(level)) {
             case FC_DONE:
+                // Nonlinear bound optimization may invalidate integer feasibility.
+                if (!use_nra_model() && lp().has_inf_int())
+                    return FC_CONTINUE;
                 break;
             case FC_CONTINUE:
                 return FC_CONTINUE;
@@ -1867,6 +2007,15 @@ public:
             
             if (!m_not_handled.empty())
                 init_variable_values();
+            switch (check_integer_powers()) {
+            case FC_CONTINUE:
+                return FC_CONTINUE;
+            case FC_GIVEUP:
+                st = FC_GIVEUP;
+                break;
+            default:
+                break;
+            }
             for (expr* e : m_not_handled) {
                 if (!ctx().is_relevant(e))
                     continue;
@@ -2234,7 +2383,7 @@ public:
             auto lit = mk_literal(ineq);
             core.push_back(~lit);
         }
-        set_conflict_or_lemma(core, false);
+        set_conflict_or_lemma(core, false, &l);
     }
 
     void assume_literal(nla::ineq const& i) {
@@ -2492,6 +2641,18 @@ public:
         }
     }
 
+    // m_unassigned_bounds[v] counts the atoms of v that are not assigned yet:
+    // it is incremented when an atom is created and decremented in assign_eh,
+    // both through the context trail, so it is exact at every scope level.
+    bool column_is_interesting(unsigned vi) const {
+        theory_var v = lp().local_to_external(vi);
+        if (v == null_theory_var)
+            return false;
+        if (should_refine_bounds())
+            return true;
+        return static_cast<unsigned>(v) < m_unassigned_bounds.size() && m_unassigned_bounds[v] > 0;
+    }
+
     bool bound_is_interesting(unsigned vi, lp::lconstraint_kind kind, const rational & bval) const {
         theory_var v = lp().local_to_external(vi);
         if (v == null_theory_var) 
@@ -2500,7 +2661,7 @@ public:
         if (should_refine_bounds()) 
             return true;
 
-        if (static_cast<unsigned>(v) < m_bounds.size()) 
+        if (static_cast<unsigned>(v) < m_bounds.size() && m_unassigned_bounds[v] > 0) 
             for (api_bound* b : m_bounds[v]) 
                 if (ctx().get_assignment(b->get_lit()) == l_undef &&
                     null_literal != is_bound_implied(kind, bval, *b)) 
@@ -2592,11 +2753,10 @@ public:
                 first = false;
                 reset_evidence();
                 m_explanation.clear();
-                lp().explain_implied_bound(be, m_bp);
-                set_proof_params("bound", true);
+                m_explanation.set_evidence(lp().explain_implied_bound(be, m_bp));
+                set_proof_params(m_bound, true);
             }
             CTRACE(arith, m_unassigned_bounds[v] == 0, tout << "missed bound\n";);
-            updt_unassigned_bounds(v, -1);
             TRACE(arith,
                   ctx().display_literals_verbose(tout, m_core);
                   tout << "\n --> ";
@@ -2653,14 +2813,14 @@ public:
         ++m_stats.m_bound_propagations1;
         reset_evidence();
         m_explanation.clear();
-        lp().explain_implied_bound(be, m_bp);
-        set_proof_params("bound", true);
+        m_explanation.set_evidence(lp().explain_implied_bound(be, m_bp));
+        set_proof_params(m_bound, true);
         ctx().mark_as_relevant(bound);
         assign(bound, m_core, m_eqs, m_params);              
     }
 
     bool add_eq(lpvar u, lpvar v, lp::explanation const& e, bool is_fixed) {
-        if (ctx().inconsistent())
+        if (ctx().inconsistent() || !propagate_eqs())
             return false;
         theory_var uv = lp().local_to_external(u); // variables that are returned should have external representations
         theory_var vv = lp().local_to_external(v); // so maybe better to have them already transformed to external form
@@ -3245,7 +3405,6 @@ public:
             if (sign)
                 lit2.neg();
         }
-        updt_unassigned_bounds(v, -1);
         ++m_stats.m_bound_propagations2;
         reset_evidence();
         m_core.push_back(lit1);
@@ -3431,6 +3590,12 @@ public:
     bool assert_bound(bool_var bv, bool is_true, api_bound& b) {
         TRACE(arith, tout << b << "\n";);
         lp::constraint_index ci = b.get_constraint(is_true);
+        // A bound that is weaker than the current bound of its column changes nothing:
+        // it would not become the bound witness, so it never appears in an explanation.
+        if (lp().constraint_is_redundant(ci)) {
+            ++m_stats.m_assert_redundant;
+            return !is_infeasible();
+        }
         lp().activate(ci);
         if (is_true && b.has_infinitesimal()) {
             ctx().push_trail(push_back_vector(m_active_inf_eps_constraints));
@@ -3445,9 +3610,11 @@ public:
         else {
             ++m_stats.m_assert_upper;
         }
-        inf_rational value = b.get_value(is_true);
-        if (propagate_eqs() && value.is_rational()) 
-            propagate_eqs(b.column_index(), ci, k, b, value.get_rational());
+        if (propagate_eqs()) {
+            inf_rational value = b.get_value(is_true);
+            if (value.is_rational())
+                propagate_eqs(b.column_index(), ci, k, b, value.get_rational());
+        }
         return true;
 #if 0
         if (should_propagate())
@@ -3761,26 +3928,89 @@ public:
     literal_vector      m_core;
     svector<enode_pair> m_eqs;
     vector<parameter>   m_params;
+    proof_ref          m_lp_proof;
 
     void reset_evidence() {
         m_core.reset();
         m_eqs.reset();
         m_params.reset();
+        m_lp_proof = nullptr;
     }
 
-    // Record the Farkas coefficients of m_explanation as th-lemma parameters
-    // for the proof object: the hint name, one coefficient per literal of
+    proof_ref mk_lp_proof(lp::evidence_manager::proof_expression const& evidence) {
+        expr_ref_vector variables(m);
+        variables.resize(evidence.variables.size());
+        auto const& deps = lp().dep_manager();
+        for (unsigned j = 0; j < deps.num_current_variables(); ++j) {
+            unsigned v = lp().local_to_external(j);
+            if (v != lp::null_lpvar && v < th.get_num_vars())
+                variables[deps.variable_id(j)] = get_expr(v);
+        }
+        for (unsigned i = 0; i < evidence.variables.size(); ++i) {
+            auto const& v = evidence.variables[i];
+            if (variables.get(i))
+                continue;
+            if (v.definition.empty()) {
+                variables[i] = m.mk_fresh_const("lp", v.is_int ? a.mk_int() : a.mk_real());
+                continue;
+            }
+            expr_ref_vector terms(m);
+            for (auto const& [c, j] : v.definition) {
+                if (j >= i)
+                    return proof_ref(m);
+                expr_ref t(variables.get(j), m);
+                if (!v.is_int && a.is_int(t))
+                    t = a.mk_to_real(t);
+                terms.push_back(a.mk_mul(a.mk_numeral(c, v.is_int), t));
+            }
+            variables[i] = a.mk_add(terms);
+        }
+        proof_ref_vector premises(m), inputs(m);
+        for (auto lit : m_core) {
+            expr_ref fact(m);
+            ctx().literal2expr(lit, fact);
+            premises.push_back(m.mk_hypothesis(fact));
+        }
+        for (auto const& [n1, n2] : m_eqs)
+            premises.push_back(m.mk_hypothesis(m.mk_eq(n1->get_expr(), n2->get_expr())));
+        if (!lp::bind_evidence_inputs(m, evidence, variables, premises, inputs))
+            return proof_ref(m);
+        proof_ref result = lp::mk_evidence_proof(m, evidence, variables, inputs);
+        if (result && !m.is_false(m.get_fact(result)))
+            result = nullptr;
+        return result;
+    }
+
+    // Export the LP derivation when possible. Otherwise record the Farkas
+    // coefficients of m_explanation as th-lemma parameters:
+    // the hint name, one coefficient per literal of
     // m_core, one per equality of m_eqs (the order in which the justification
     // lists its premises), and 1 for a propagated consequent. Call it after
     // set_evidence has filled m_core and m_eqs from exactly this explanation
     // (set_evidence skips the same constraint indices). Without coefficients
     // a proof consumer cannot replay the step.
-    void set_proof_params(char const* hint, bool with_consequent) {
+    void set_proof_params(symbol const& hint, bool with_consequent) {
         m_params.reset();
         if (!proofs_enabled())
             return;
+        if (hint == m_farkas) {
+            vector<std::pair<lp::constraint_index, lp::mpq>> coefficients;
+            lp::evidence_manager::proof_expression proof;
+            lp().dep_manager().reconstruct(m_explanation.evidence(), proof);
+            if (proof.check()) {
+                m_lp_proof = mk_lp_proof(proof);
+                if (m_lp_proof)
+                    return;
+            }
+            if (!m_explanation.evidence() ||
+                !lp().dep_manager().linearize_coefficients(m_explanation.evidence(), lp::mpq(1), coefficients) ||
+                !proof.check()) {
+                m_params.push_back(parameter(symbol("unsupported")));
+                return;
+            }
+        }
         vector<parameter> eq_params;
-        m_params.push_back(parameter(symbol(hint)));
+        m_params.push_back(parameter(hint));
         for (auto ev : m_explanation) {
             if (ev.ci() == UINT_MAX)
                 continue;
@@ -3789,7 +4019,7 @@ public:
                 m_params.push_back(parameter(abs(ev.coeff())));
                 break;
             case equality_source:
-                eq_params.push_back(parameter(abs(ev.coeff())));
+                eq_params.push_back(parameter(ev.coeff()));
                 break;
             default:
                 break;
@@ -3799,6 +4029,44 @@ public:
         if (with_consequent)
             m_params.push_back(parameter(rational(1)));
         SASSERT(m_params.size() == 1 + m_core.size() + m_eqs.size() + (with_consequent ? 1 : 0));
+        if (hint == m_farkas && !check_farkas_conflict()) {
+            m_params.reset();
+            m_params.push_back(parameter(symbol("unsupported")));
+        }
+    }
+
+    bool check_farkas_conflict() {
+        proof_checker checker(m);
+        expr_ref sum(m), fact(m);
+        bool strict = false;
+        rational scale(1);
+        for (unsigned i = 1; i < m_params.size(); ++i)
+            scale = lcm(scale, denominator(m_params[i].get_rational()));
+        unsigned index = 1;
+        for (auto lit : m_core) {
+            rational coefficient = scale * m_params[index++].get_rational();
+            if (coefficient.is_zero())
+                continue;
+            ctx().literal2expr(lit, fact);
+            if (!is_app(fact) ||
+                !checker.check_arith_literal(true, to_app(fact), coefficient, sum, strict))
+                return false;
+        }
+        for (auto const& [n1, n2] : m_eqs) {
+            rational coefficient = scale * m_params[index++].get_rational();
+            if (coefficient.is_zero())
+                continue;
+            fact = m.mk_eq(n1->get_expr(), n2->get_expr());
+            if (!checker.check_arith_literal(true, to_app(fact), coefficient, sum, strict))
+                return false;
+        }
+        if (!sum)
+            return false;
+        expr_ref zero(a.mk_numeral(rational(0), sum->get_sort()), m);
+        fact = strict ? a.mk_lt(sum, zero) : a.mk_le(sum, zero);
+        th_rewriter rw(m);
+        rw(fact);
+        return m.is_false(fact);
     }
 
     // lp::constraint_index const null_constraint_index = UINT_MAX; // not sure what a correct fix is
@@ -3851,7 +4119,7 @@ public:
         set_conflict_or_lemma(core, true);
     }
 
-    void set_conflict_or_lemma(literal_vector const& core, bool is_conflict) {
+    void set_conflict_or_lemma(literal_vector const& core, bool is_conflict, nla::lemma const* lemma = nullptr) {
         reset_evidence();
         for (literal lit : core) {
             m_core.push_back(lit);
@@ -3862,7 +4130,23 @@ public:
         for (auto ev : m_explanation)
             set_evidence(ev.ci(), m_core, m_eqs);
         if (is_conflict && core.empty())
-            set_proof_params("farkas", false);
+            set_proof_params(m_farkas, false);
+        if (proofs_enabled() && lemma) {
+            if (lemma->nlsat_assumed()) {
+                m_params.push_back(parameter(symbol("assumed")));
+                m_params.push_back(parameter(symbol("nlsat")));
+            }
+            else if (lemma->certificate()) {
+                m_params.push_back(parameter(symbol("nla")));
+                std::ostringstream certificate;
+                lemma->certificate()->display(certificate);
+                m_params.push_back(parameter(symbol(certificate.str())));
+            }
+            else {
+                m_params.push_back(parameter(symbol("unsupported")));
+                m_params.push_back(parameter(symbol("nla")));
+            }
+        }
         TRACE(arith_conflict,
               tout << "@" << ctx().get_scope_level() << (is_conflict ? " conflict":" lemma");
               for (auto const& p : m_params) tout << " " << p;
@@ -3880,7 +4164,7 @@ public:
                     ext_theory_conflict_justification(
                         get_id(), ctx(),  
                         m_core.size(), m_core.data(), 
-                        m_eqs.size(), m_eqs.data(), m_params.size(), m_params.data())));
+                        m_eqs.size(), m_eqs.data(), m_params.size(), m_params.data(), m_lp_proof)));
         }
         else {
             for (auto const& [n1, n2] : m_eqs) {
@@ -3893,7 +4177,7 @@ public:
                     return;
             }
             TRACE(arith, ctx().display_literals_verbose(tout, m_core) << "\n";);
-            ctx().mk_th_axiom(get_id(), m_core.size(), m_core.data());
+            ctx().mk_th_axiom(get_id(), m_core.size(), m_core.data(), m_params.size(), m_params.data());
         }
     }
 
@@ -3903,6 +4187,7 @@ public:
 
     void reset_eh() {
         m_arith_eq_adapter.reset_eh();
+        m_swine.reset();
         m_solver = nullptr;
         m_internalize_head = 0;
         m_not_handled.reset();
@@ -3972,6 +4257,20 @@ public:
     model_value_proc * mk_value(enode * n, model_generator & mg) {
         theory_var v = n->get_th_var(get_id());
         expr* o = n->get_expr();
+        if (a.is_complex(o)) {
+            expr_ref re(a.mk_real_part(o), m);
+            expr_ref im(a.mk_imag_part(o), m);
+            auto component = [&](expr* p) -> expr* {
+                enode* pn = get_enode(p);
+                theory_var pv = pn->get_th_var(get_id());
+                if (use_nra_model() && is_registered_var(pv))
+                    return a.mk_numeral(m_nla->am(), nl_value(pv, m_nla->tmp1()), false);
+                return a.mk_real(get_value(pv));
+            };
+            expr_ref rv(component(re), m);
+            expr_ref iv(component(im), m);
+            return alloc(expr_wrapper_proc, a.mk_complex(rv, iv));
+        }
         if (use_nra_model() && lp().external_to_local(v) != lp::null_lpvar) {
             anum const& an = nl_value(v, m_nla->tmp1());
             if (a.is_int(o) && !m_nla->am().is_int(an)) {
@@ -4017,7 +4316,6 @@ public:
         return 
             a.is_div0(f) ||
             a.is_idiv0(f) ||
-            a.is_power0(f) ||
             a.is_rem0(f) ||
             a.is_mod0(f);        
     }
@@ -4316,7 +4614,9 @@ public:
         vi = get_lpvar(v);
         u_dependency* dep = nullptr;
         bool dual = upper && m_nla;
-        auto st = lp().maximize_term(vi, term_max, /*fix_int_cols*/ true, dual ? &dep : nullptr);
+        // Integer repair may replace the LP optimum with a stale feasible value.
+        // For linear real objectives, retain the hint and let opt_solver validate integrality.
+        auto st = lp().maximize_term(vi, term_max, /*fix_int_cols*/ m_nla || is_int(v), dual ? &dep : nullptr);
         bool is_global;
         if (dual && st == lp::lp_status::OPTIMAL && !m.limit().is_canceled() && bound_premises(dep, is_global)) {
             // The exact reduced costs prove this upper bound. Dropping a
@@ -4679,6 +4979,7 @@ public:
     }
 
     void collect_statistics(::statistics & st) const {
+        m_swine.collect_statistics(st);
         m_arith_eq_adapter.collect_statistics(st);
         m_stats.collect_statistics(st);
         lp().settings().stats().collect_statistics(st);
@@ -4797,6 +5098,12 @@ void theory_lra::relevant_eh(expr* e) {
 void theory_lra::init_search_eh() {
     m_imp->init_search_eh();
 }
+void theory_lra::add_theory_assumptions(expr_ref_vector& assumptions) {
+    m_imp->add_theory_assumptions(assumptions);
+}
+bool theory_lra::should_research(expr_ref_vector& core) {
+    return m_imp->should_research(core);
+}
 final_check_status theory_lra::final_check_eh(unsigned level) {
     return m_imp->final_check_eh(level);
 }
@@ -4889,5 +5196,5 @@ lbool theory_lra::check_lp_feasible(vector<std::pair<bool, expr_ref>>& ineqs, li
 template  class lp::lp_bound_propagator<smt::theory_lra::imp>;
 template void lp::lar_solver::propagate_bounds_for_touched_rows<smt::theory_lra::imp>(lp::lp_bound_propagator<smt::theory_lra::imp>&);
 template void lp::lar_solver::check_missed_propagations<smt::theory_lra::imp>(lp::lp_bound_propagator<smt::theory_lra::imp>&);
-template void lp::lar_solver::explain_implied_bound<smt::theory_lra::imp>(const lp::implied_bound&, lp::lp_bound_propagator<smt::theory_lra::imp>&);
+template u_dependency* lp::lar_solver::explain_implied_bound<smt::theory_lra::imp>(const lp::implied_bound&, lp::lp_bound_propagator<smt::theory_lra::imp>&);
 template unsigned lp::lar_solver::calculate_implied_bounds_for_row<smt::theory_lra::imp>(unsigned, lp::lp_bound_propagator<smt::theory_lra::imp>&);

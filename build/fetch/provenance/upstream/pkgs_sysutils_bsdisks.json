@@ -1,11 +1,11 @@
 {
- "url": "https://foss.heptapod.net/bsdutils/bsdisks/-/archive/0.41/bsdisks-0.41.tar.bz2",
- "version": "0.41",
+ "url": "https://foss.heptapod.net/bsdutils/bsdisks/-/archive/0.42/bsdisks-0.42.tar.bz2",
+ "version": "0.42",
  "license": "BSD-3-Clause",
  "origin": "sysutils/bsdisks",
  "package": "//pkgs/sysutils/bsdisks",
- "tarball_sha256": "86025ac5ea4d2f183ffa7c84fce755b43ac6b102a5770741e0fa41db4feb086d",
+ "tarball_sha256": "c3b936220988162ff547f69b403a91f836b3ae9142bc79e2954e7424b45bae21",
  "imported_patches": [],
- "result_digest": "0eba7b6cd57aa290c44553ad124dfcb4aa6f46ec8c1c2013418737a73fdc0323",
+ "result_digest": "2173ebba3bc821e87f27547c2927f559555c25e4026a816e58ca998532acb0fe",
  "dropped_build_files": []
 }

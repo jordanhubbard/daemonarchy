@@ -89,6 +89,7 @@ const family_id last_builtin_family_id = 4;
 
 const family_id arith_family_id = 5;
 const family_id poly_family_id = 6;
+const family_id bv_family_id = 7;
 
 // -----------------------------------
 //
@@ -489,11 +490,14 @@ protected:
 #endif
 
     void inc_ref() {
-        SASSERT(m_ref_count < UINT_MAX);
-        m_ref_count ++;
+        if (m_ref_count == UINT_MAX)
+            return;        
+        ++m_ref_count;
     }
 
     void dec_ref() {
+        if (m_ref_count == UINT_MAX)
+            return;
         SASSERT(m_ref_count > 0);
         --m_ref_count;
     }
@@ -1062,8 +1066,12 @@ public:
 struct builtin_name {
     decl_kind m_kind;
     symbol    m_name;
-    builtin_name(char const * name, decl_kind k) : m_kind(k), m_name(name) {}
-    builtin_name(const std::string &name, decl_kind k) : m_kind(k), m_name(name) {}
+    // Optional plugin-owned declaration selecting a fixed overload.
+    func_decl* m_decl;
+    builtin_name(char const * name, decl_kind k, func_decl* decl = nullptr) :
+        m_kind(k), m_name(name), m_decl(decl) {}
+    builtin_name(const std::string &name, decl_kind k, func_decl* decl = nullptr) :
+        m_kind(k), m_name(name), m_decl(decl) {}
 };
 
 /**
@@ -1251,10 +1259,10 @@ protected:
     func_decl * m_iff_oeq_decl = nullptr;
     func_decl * m_skolemize_decl = nullptr;
     func_decl * m_mp_oeq_decl = nullptr;
-    func_decl * m_assumption_add_decl = nullptr;
-    func_decl * m_lemma_add_decl = nullptr;
-    func_decl * m_th_assumption_add_decl = nullptr;
-    func_decl * m_th_lemma_add_decl = nullptr;
+    ptr_vector<func_decl> m_assumption_add_decls;
+    ptr_vector<func_decl> m_lemma_add_decls;
+    ptr_vector<func_decl> m_th_assumption_add_decls;
+    ptr_vector<func_decl> m_th_lemma_add_decls;
     func_decl * m_redundant_del_decl = nullptr;
     ptr_vector<func_decl> m_apply_def_decls;
     ptr_vector<func_decl> m_nnf_pos_decls;
@@ -2114,6 +2122,8 @@ public:
     [[nodiscard]] quantifier * update_quantifier(quantifier * q, expr * new_body);
 
     quantifier * update_quantifier_weight(quantifier * q, int new_weight);
+
+    quantifier * update_quantifier_skid(quantifier * q, symbol const & new_skid);
 
     quantifier * update_quantifier(quantifier * q, quantifier_kind new_kind, expr * new_body);
 

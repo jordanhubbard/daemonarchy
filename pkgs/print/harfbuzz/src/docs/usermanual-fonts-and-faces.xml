@@ -80,6 +80,19 @@ hb_face_t* face = hb_face_create(blob, 0);
 hb_font_t* hb_font = hb_font_create(hb_face);
 </programlisting>
     <para>
+      Clients that install their own font functions can use
+      <function>hb_font_create_without_funcs_or_fail()</function> to avoid
+      the overhead of setting up the default font functions first. It
+      initializes the font's scale and variation coordinates as usual,
+      but leaves its font functions empty. It returns <literal>NULL</literal>
+      if allocation fails.
+    </para>
+<programlisting language="C">
+hb_font_t *hb_font = hb_font_create_without_funcs_or_fail(hb_face);
+if (hb_font)
+  hb_font_set_funcs(hb_font, custom_funcs, font_data, destroy_font_data);
+</programlisting>
+    <para>
       After creating a font, there are a few properties you should
       set. Many fonts enable and disable hints based on the size it
       is used at, so setting this is important for font
@@ -495,8 +508,8 @@ hb_font_set_variations(font, variation_data, variation_count);
     <para>
       Fonts may provide pre-rendered images for glyphs instead of or in addition to
       outlines. This is most common for fonts that contain colored glyphs, such as
-      Emoji. To access these images, use <function>hb_ot_color_reference_png()</function>
-      or <function>hb_ot_color_reference_svg()</function>.
+      Emoji. To access these images, use <function>hb_ot_color_glyph_reference_png()</function>
+      or <function>hb_ot_color_glyph_reference_svg()</function>.
     </para>
     <para>
       Another way in which fonts provide colored glyphs is via paint graphs that
@@ -507,7 +520,7 @@ hb_font_set_variations(font, variation_data, variation_count);
       access glyph data in this form.
     </para>
     <para>
-      In the general case, you have to use <function>hb_font_paint_or_fail_glyph()</function>
+      In the general case, you have to use <function>hb_font_paint_glyph_or_fail()</function>
       and pass a <type>hb_paint_funcs_t</type> struct with callbacks to obtain paint
       color glyphs, either graphs or image glyphs.
       The <function>hb_font_paint_glyph()</function> API is higher level and can handle

@@ -13,6 +13,7 @@
 #include "udp-private.h"
 #include "transport-private.h"
 #include "log-private.h"
+#include "program-selection.h"
 #include "proto/rist_time.h"
 #include "crypto/psk.h"
 #include "cjson/cJSON.h"
@@ -176,16 +177,23 @@ int rist_adv_send_nack_range(struct rist_peer *peer,
  *   | Padding (n * 32 bits) |
  * -------------------------------------------------------------------------- */
 
-int rist_adv_send_rtt_echo_request(struct rist_peer *peer)
+int rist_adv_send_rtt_echo_request(struct rist_peer *peer, size_t udp_target, uint64_t *sent_ntp)
 {
 	struct rist_common_ctx *ctx = get_cctx(peer);
 	uint8_t pkt[RIST_MAX_PACKET_SIZE];
-	uint8_t ctrl[4 + 16]; /* CI(2) + Len(2) + 4 words */
+	/* CI(2) + Len(2) + body(16) + probe pad; the AP header adds 16 bytes */
+	uint8_t ctrl[4 + 16 + 1500];
 	size_t off = 0;
+	size_t pad = 0;
+	if (udp_target > 36) {
+		pad = (udp_target - 36) & ~(size_t)3; /* keep the length a multiple of 4 */
+		if (pad > 1500)
+			pad = 1500;
+	}
 
 	ctrl[off++] = (RIST_ADV_CI_RTT_ECHO_REQ >> 8) & 0xFF;
 	ctrl[off++] = RIST_ADV_CI_RTT_ECHO_REQ & 0xFF;
-	uint16_t body_len = 16;
+	uint16_t body_len = (uint16_t)(16 + pad);
 	ctrl[off++] = (body_len >> 8) & 0xFF;
 	ctrl[off++] = body_len & 0xFF;
 
@@ -211,6 +219,10 @@ int rist_adv_send_rtt_echo_request(struct rist_peer *peer)
 
 	/* Processing delay = 0 for request */
 	ctrl[off++] = 0; ctrl[off++] = 0; ctrl[off++] = 0; ctrl[off++] = 0;
+	if (pad) {
+		memset(&ctrl[off], 0, pad);
+		off += pad;
+	}
 
 	uint32_t seq = ctx->adv_seq_unprotected++;
 	uint32_t ts = timestampRTP_u32(1, ntp);
@@ -222,6 +234,8 @@ int rist_adv_send_rtt_echo_request(struct rist_peer *peer)
 	ssize_t ret = rist_transport_sendto(peer, pkt, (size_t)total, 0);
 	if (ret < 0)
 		_librist_log_send_error(peer, errno, (size_t)total, "adv-rtt-echo-req sendto");
+	if (ret > 0 && sent_ntp)
+		*sent_ntp = ntp;
 
 	return (ret > 0) ? 0 : -1;
 }
@@ -310,14 +324,24 @@ int rist_adv_send_keepalive(struct rist_peer *peer)
 	 *   | Capabilities (4 bytes, with C/G/I bits) |
 	 *   | JSON (optional, variable) |
 	 *
-	 * We encode it as CI(2) + Len(2) + MAC(6) + Capabilities(4) = 14 body bytes
+	 * We encode it as CI(2) + Len(2) + MAC(6) + Capabilities(4) [+ JSON].
 	 */
-	uint8_t ctrl[4 + 6 + 4];
+	uint8_t ctrl[4 + 6 + 4 + 1500];
 	size_t off = 0;
+	size_t json_len = 0;
+	/* Copy under peer_lock: the application may replace the selection
+	 * at any time. */
+	pthread_mutex_lock(&peer->peer_lock);
+	if (peer->content_selection_json && peer->content_selection_json_len > 0 &&
+	    peer->content_selection_json_len <= sizeof(ctrl) - (4 + 6 + 4)) {
+		json_len = peer->content_selection_json_len;
+		memcpy(&ctrl[4 + 6 + 4], peer->content_selection_json, json_len);
+	}
+	pthread_mutex_unlock(&peer->peer_lock);
 
 	ctrl[off++] = (RIST_ADV_CI_KEEPALIVE >> 8) & 0xFF;
 	ctrl[off++] = RIST_ADV_CI_KEEPALIVE & 0xFF;
-	uint16_t body_len = 10; /* MAC(6) + Capabilities(4) */
+	uint16_t body_len = (uint16_t)(10 + json_len);
 	ctrl[off++] = (body_len >> 8) & 0xFF;
 	ctrl[off++] = body_len & 0xFF;
 
@@ -331,6 +355,8 @@ int rist_adv_send_keepalive(struct rist_peer *peer)
 	ctrl[off++] = (caps >> 16) & 0xFF;
 	ctrl[off++] = (caps >> 8) & 0xFF;
 	ctrl[off++] = caps & 0xFF;
+
+	off += json_len;
 
 	uint32_t seq = ctx->adv_seq_unprotected++;
 	uint64_t ntp = timestampNTP_u64();
@@ -601,6 +627,11 @@ int rist_adv_recv_control(struct rist_peer *peer,
 	 * Mirror the Main-profile rule (rist_sender_recv_nack): state-changing
 	 * messages are honored only from peers that completed the (SDES or
 	 * EAP) handshake. Discovery/diagnostic traffic stays pre-auth. */
+	if (ci == RIST_ADV_CI_RTT_ECHO_RESP && body_len >= 12)
+		rist_peer_source_echoed(peer,
+			(uint64_t)body[4] << 56 | (uint64_t)body[5] << 48 | (uint64_t)body[6] << 40 | (uint64_t)body[7] << 32 |
+			(uint64_t)body[8] << 24 | (uint64_t)body[9] << 16 | (uint64_t)body[10] << 8 | body[11]);
+
 	switch (ci) {
 	case RIST_ADV_CI_NACK_BITMASK:
 	case RIST_ADV_CI_NACK_RANGE:
@@ -676,6 +707,7 @@ int rist_adv_recv_control(struct rist_peer *peer,
 		(void)req_ssrc;
 
 		uint64_t orig_ntp = ((uint64_t)orig_msw << 32) | orig_lsw;
+		rist_pmtu_probe_match(peer, orig_ntp);
 		rist_peer_rtt_update(peer,
 			calculate_rtt_delay(orig_ntp, timestampNTP_u64(), proc_delay));
 		rist_log_priv(ctx, RIST_LOG_DEBUG,
@@ -697,6 +729,31 @@ int rist_adv_recv_control(struct rist_peer *peer,
 		rist_log_priv(ctx, RIST_LOG_DEBUG,
 			"Advanced Keep-Alive: caps=0x%08x (I=%d)\n",
 			caps, peer->remote_supports_advanced);
+
+		size_t json_len = (size_t)body_len - 10;
+		if (json_len > 0 && json_len <= 65536) {
+			const char *json = (const char *)&body[10];
+			bool changed = !(peer->rx_content_selection_json &&
+				strlen(peer->rx_content_selection_json) == json_len &&
+				memcmp(peer->rx_content_selection_json, json, json_len) == 0);
+			if (changed) {
+				char *copy = malloc(json_len + 1);
+				if (copy) {
+					memcpy(copy, json, json_len);
+					copy[json_len] = '\0';
+					if (program_selection_add_peer((uintptr_t)peer, copy) == 0) {
+						free(peer->rx_content_selection_json);
+						peer->rx_content_selection_json = copy;
+					} else {
+						free(copy);
+					}
+				}
+			}
+		} else if (peer->rx_content_selection_json) {
+			program_selection_remove_peer((uintptr_t)peer);
+			free(peer->rx_content_selection_json);
+			peer->rx_content_selection_json = NULL;
+		}
 		return 0;
 	}
 

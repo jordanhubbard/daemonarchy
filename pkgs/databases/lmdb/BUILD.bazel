@@ -1,4 +1,4 @@
-# lmdb 0.9.36 (plain make in libraries/liblmdb).
+# lmdb 0.9.38 (plain make in libraries/liblmdb).
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -31,7 +31,7 @@ includedir=${prefix}/include
 Name: lmdb
 Description: Lightning Memory-Mapped Database
 URL: https://symas.com/lmdb/
-Version: 0.9.36
+Version: 0.9.38
 Libs: -L${libdir} -llmdb
 Cflags: -I${includedir}
 PC
@@ -41,5 +41,5 @@ PC
     pname = "lmdb",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
-    version = "0.9.36",
+    version = "0.9.38",
 )

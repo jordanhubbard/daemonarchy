@@ -1,3 +1,46 @@
+2026-10-28 Hyphen 2.8.10:
+  - pkg-config hyphen.pc file (Resolves #29). A package that installs
+    selected make targets needs install-pkgconfigDATA for it
+  - hyph_en_US.dic is now built from Gerard Kuiken's ushyphmax.tex,
+    with local corrections for nihilism and democrat (#25)
+  - substrings.pl keeps the first rule after the comments (hunspell #217),
+    and rejects a pattern with two hyphenation values in a row
+  - correct two replacement starts in tests/conv.pat (Resolves #1)
+  - hnj_hyphen_hyphenate2 and hnj_hyphen_hyphenate3 fail for an empty
+    word
+  - memory-safety fixes for malformed dictionaries and adversarial word
+    input, in the replacement and compound paths
+  - hyphenation fixes in the compound and replacement paths: a part
+    keeps its hyphenation points after a replacement at a compound
+    boundary, digits are restored as dots, a replacement with no cut
+    counts its characters without the dots, and the work spent
+    splitting compound parts again is bounded
+  - a NOHYPHEN entry at the end of its line applies in a dictionary
+    with CRLF line ends, which changes Catalan and Mongolian
+    hyphenation at the typographic apostrophe
+  - the hyphen.c helpers that hyphen.h never declared are no longer
+    exported from the shared library
+  - security policy in SECURITY.md, and the fuzz harness in fuzz/ is
+    now in the tarball
+  - building from the tarball uses the shipped hyph_en_US.dic and no
+    longer needs perl, and make check runs with a POSIX sh, not bash
+  - VALGRIND=memcheck make check runs the tests under valgrind again
+
+2026-05-15 Hyphen 2.8.9:
+  - new public API: hnj_hyphen_load_data, loads a dictionary from a
+    raw memory buffer (Resolves #4, contributed by Roman "SBKarr"
+    Katuntsev). Useful for Android, embedded systems, and any caller
+    holding dict bytes in memory.
+  - Windows long-path support via _wfopen (fdo#48017, originally from
+    LibreOffice)
+  - many memory-safety fixes for malformed dictionaries and adversarial
+    word input, found via libFuzzer + ASan + LSan: crashes
+    in the rep-application loop, lhmin/rhmin loops, hyphword/norm
+    compaction; infinite-recursion guards in the compound hyphenation
+    path; leak fixes in the dict parser and in every site that writes
+    into the (*rep)/(*pos)/(*cut) arrays
+  - fuzz harness (fuzz/) shipping with the source
+
 2014-09-18 Hyphen 2.8.8:
   - remove last coverity warning, 0 remaining
 

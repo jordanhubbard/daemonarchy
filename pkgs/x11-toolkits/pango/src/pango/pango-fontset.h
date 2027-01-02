@@ -42,7 +42,7 @@ G_BEGIN_DECLS
 
 
 PANGO_AVAILABLE_IN_ALL
-GType pango_fontset_get_type (void) G_GNUC_CONST;
+GType pango_fontset_get_type (void);
 
 typedef struct _PangoFontset        PangoFontset;
 typedef struct _PangoFontsetClass   PangoFontsetClass;
@@ -128,6 +128,7 @@ void                    pango_fontset_foreach           (PangoFontset           
                                                          PangoFontsetForeachFunc         func,
                                                          gpointer                        data);
 
+G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoFontset, g_object_unref)
 
 G_END_DECLS
 

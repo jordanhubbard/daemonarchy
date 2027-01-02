@@ -1,20 +1,16 @@
 {
  "kind": "tarball",
- "url": "https://codeload.github.com/facebookresearch/faiss/tar.gz/v1.15.1",
- "sha256": "7b583010cc3c0a778b909a1beecbc5a4bd42f415d82af734b2c05d5eaaca0ffa",
- "strip_prefix": "faiss-1.15.1",
- "version": "v1.15.1",
+ "url": "https://codeload.github.com/facebookresearch/faiss/tar.gz/v1.16.1",
+ "sha256": "a52b76b2648c129c0d771ec281d5e3c9ecb8e91ea27b4169ec6845e748557d6d",
+ "strip_prefix": "faiss-1.16.1",
+ "version": "v1.16.1",
  "license": "MIT",
  "origin": "math/faiss",
  "vendored": "src",
  "patch_strip": 0,
- "patches": [
-  "patches/ffc5c9a500b7a854c5ad6a3e77fabd31ec0a9300.patch",
-  "patches/patch-perf__tests_CMakeLists.txt",
-  "patches/patch-tests_CMakeLists.txt"
- ],
+ "patches": [],
  "dropped_build_files": [],
- "result_digest": "8d69c66e0df36be20d05d1cbbae3a525539ebe65824f4ca7f7313bec154502e6",
+ "result_digest": "9e4a7ad7317e07f36406de0b2ac006796f0f6af4d68261373cda403b4a31f333",
  "dropped_files": [
   ".gitignore"
  ]

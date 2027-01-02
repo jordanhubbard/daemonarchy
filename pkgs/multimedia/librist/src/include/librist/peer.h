@@ -88,7 +88,7 @@ enum librist_merge_mode
 	LIBRIST_MERGE_MODE_AUTO  = 2,
 };
 
-#define RIST_PEER_CONFIG_VERSION (6)
+#define RIST_PEER_CONFIG_VERSION (7)
 
 /* Advanced-profile recovery depth: the base-2 exponent of the retransmission
  * ring size. The ring holds (65536 << depth) packets, i.e. 2^depth times the
@@ -230,6 +230,10 @@ struct rist_peer_config
 	uint32_t rtt_restore;      /* restore low-water; 0 = derive as 80% of rtt_drop */
 	uint32_t rtt_drop_settle;  /* dwell before muting (rejoin waits longer) */
 	uint32_t rtt_drop_trickle; /* 1-in-N redundant duplicate on a muted leg; 0 = hard mute */
+
+	/* EAP-SRP (Version 7+): 0 = a peer with a passphrase accepts only EAP
+	 * Version 4 (default), 1 = it may fall back to Version 3. */
+	int eap_allow_v3;
 };
 
 /**
@@ -383,6 +387,44 @@ RIST_API uint32_t rist_peer_get_id(const struct rist_peer *peer);
  * @return the length of the cname string
  */
 RIST_API uint32_t rist_peer_get_cname(const struct rist_peer *peer, const char **cname);
+
+/**
+ * @brief Learned path-MTU ceiling for a peer, in wire bytes
+ *
+ * Returns the current learned path-MTU ceiling for the peer, or 0 when no
+ * ceiling has been learned yet. The library learns it from local EMSGSIZE
+ * send failures (and, on Linux, the exact MTU the kernel reports on the
+ * error queue).
+ *
+ * @param peer The peer to query
+ * @return the learned ceiling in bytes, or 0 if unknown.
+ */
+RIST_API uint32_t rist_peer_get_path_mtu(const struct rist_peer *peer);
+
+/**
+ * @brief Path-MTU ceiling change callback
+ *
+ * Invoked whenever a peer's learned path-MTU ceiling changes.
+ *
+ * @param ctx RIST context the peer belongs to
+ * @param peer The peer whose ceiling changed
+ * @param old_mtu previous ceiling (0 if none was known)
+ * @param new_mtu new ceiling in wire bytes
+ * @param arg user data set via rist_ctx_set_pmtu_callback
+ * @return void.
+ */
+typedef void (*rist_pmtu_cb)(struct rist_ctx *ctx, struct rist_peer *peer,
+		uint32_t old_mtu, uint32_t new_mtu, void *arg);
+
+/**
+ * @brief Set the path-MTU ceiling change callback
+ *
+ * @param ctx RIST context
+ * @param cb Callback invoked on every ceiling change (NULL clears it)
+ * @param arg extra arguments for callback function
+ * @return 0 on success, -1 in case of error.
+ */
+RIST_API int rist_ctx_set_pmtu_callback(struct rist_ctx *ctx, rist_pmtu_cb cb, void *arg);
 
 #if HAVE_SRP_SUPPORT
 /*

@@ -1,11 +1,11 @@
 {
- "url": "https://codeload.github.com/daemonless/cni-epair/tar.gz/v1.1.3",
- "version": "v1.1.3",
+ "url": "https://codeload.github.com/daemonless/cni-epair/tar.gz/v1.3.2",
+ "version": "v1.3.2",
  "license": "BSD2CLAUSE",
  "origin": "sysutils/cni-epair",
  "package": "//pkgs/sysutils/cni-epair",
- "tarball_sha256": "e3a1b8f554eeaa9745b74d8171df6ec3d3465d585ed1e705936964258f2f44fb",
+ "tarball_sha256": "cb0a2e135fae0d1df14aa8afceec263b0ea19a344d4c2b358062d8443e48509e",
  "imported_patches": [],
- "result_digest": "672585b2f8411b335992936fabeb27c0bf0e9b8a0ebcde7f058d3a72b03a94bf",
+ "result_digest": "bfe21fc4ba6935fd4c1495dca4e9498696b1eda3f5b2ab60089564cbbbeea950",
  "dropped_build_files": []
 }

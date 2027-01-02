@@ -1,55 +1,39 @@
-#define HAVE_CASPER 1
-
 #include <err.h>
 #include <errno.h>
 #include <ifaddrs.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 #include <net/if.h>
-#include <net/if_dl.h>
 #include <net/if_var.h>
-#include <net/route.h>
 #include <netinet/in.h>
+#include <netlink/netlink.h>
+#include <netlink/netlink_route.h>
+#include <netlink/netlink_snl.h>
+#include <netlink/netlink_snl_route.h>
+#include <netlink/netlink_snl_route_parsers.h>
 #include <sys/capsicum.h>
+#include <sys/event.h>
 #include <sys/ioctl.h>
+#include <sys/linker.h>
+#include <sys/module.h>
 #include <sys/socket.h>
 #include <sys/sysctl.h>
 #include <sys/types.h>
-#include <libcasper.h>
-#include <casper/cap_sysctl.h>
 
 #include "config.h"
 
 typedef struct cap_result {
   int *sockets;
-  cap_channel_t *capifname;
+  struct snl_state command;
+  struct snl_state event;
 } cap_result_t;
 
 
 static int fibs = 0;
 static int protocol = 0;
-static int mib[] = {
-  CTL_NET,
-  PF_ROUTE,
-  0,             /* protocol */
-  0,             /* wildcard address family */
-  NET_RT_IFLISTL,/* extra fields for extensible msghdr structs */
-  0              /* no flags */
-};
-static u_int miblen = sizeof(mib) / sizeof(mib[0]);
-static const u_char masktolen[256] = {
-  [0xff] = 8 + 1,
-  [0xfe] = 7 + 1,
-  [0xfc] = 6 + 1,
-  [0xf8] = 5 + 1,
-  [0xf0] = 4 + 1,
-  [0xe0] = 3 + 1,
-  [0xc0] = 2 + 1,
-  [0x80] = 1 + 1,
-  [0x00] = 0 + 1,
-};
 static cap_result_t *cap;
 
 static void
@@ -57,12 +41,9 @@ usage(FILE *output, const char *program) {
   fprintf(output, "Usage: %s [-p 4/6]\n", program);
 }
 
-const char *
-inet_ntop(int af, const void *src, char *dst, socklen_t size);
-
 
 static char *
-version() {
+version(void) {
   char *ver = malloc(16 * sizeof(char));
   snprintf(ver, 16, "%d.%d.%d", major, minor, patch);
   return ver;
@@ -70,7 +51,7 @@ version() {
 
 
 static int
-getfibs() {
+getfibs(void) {
   int value, rc;
   size_t valsize = sizeof(value);
   rc = sysctlbyname("net.fibs", &value, &valsize, NULL, 0);
@@ -81,48 +62,8 @@ getfibs() {
 }
 
 
-static bool
-default_v4(struct sockaddr *addr) {
-  struct sockaddr_in *destination = (struct sockaddr_in *)((char *)addr + SA_SIZE(addr) * RTAX_DST);
-  struct sockaddr_in *mask = (struct sockaddr_in *)((char *)addr + SA_SIZE(addr) * RTAX_NETMASK);
-  if(destination->sin_addr.s_addr == INADDR_ANY && mask->sin_addr.s_addr == 0) {
-    return true;
-  }
-  return false;
-}
-
-
-static bool
-default_v6(struct sockaddr *addr) {
-  u_char *p, *lim;
-  u_char masklen;
-  int i;
-  bool illegal = false;
-  struct sockaddr_in6 *destination = (struct sockaddr_in6 *)((char *)addr + SA_SIZE(addr) * RTAX_DST);
-  struct sockaddr_in6 *mask = (struct sockaddr_in6 *)((char *)addr + SA_SIZE(addr) * RTAX_NETMASK);
-
-  if (mask) {
-    p = (u_char *)&mask->sin6_addr;
-    for (masklen = 0, lim = p + 16; p < lim; p++) {
-      if (masktolen[*p] > 0) {
-        /* -1 is required. */
-        masklen += (masktolen[*p] - 1);
-      } else
-        illegal = true;
-    }
-  } else {
-    masklen = 128;
-  }
-
-  if (masklen == 0 && IN6_IS_ADDR_UNSPECIFIED(&destination->sin6_addr)) {
-    return true;
-  }
-  return false;
-}
-
-
 static char *
-egress_name(const char *name, int inet, int fib) {
+egress_name(int inet, int fib) {
   if (inet != 4 && inet != 6) {
     return NULL;
   }
@@ -148,7 +89,7 @@ static int
 set_egress(const char *name, int inet, int fib) {
   int s = cap->sockets[fib];
   struct ifgroupreq ifgr;
-  char *egress = egress_name(name, inet, fib);
+  char *egress = egress_name(inet, fib);
   if (!egress) {
     return -1;
   }
@@ -169,7 +110,10 @@ static int
 unset_egress(const char *name, int inet, int fib) {
   int s = cap->sockets[fib];
   struct ifgroupreq ifgr;
-  char *egress = egress_name(name, inet, fib);
+  char *egress = egress_name(inet, fib);
+  if (!egress) {
+    return -1;
+  }
   int namelen = strlen(name) + 1;
   int egresslen = strlen(egress) + 1;
   strlcpy(ifgr.ifgr_name, name, namelen);
@@ -184,270 +128,212 @@ unset_egress(const char *name, int inet, int fib) {
 
 
 static void
-tag(struct sockaddr *data, char *name, int fib) {
-  switch(data->sa_family) {
-    case AF_INET: {
-      if (default_v4(data)) {
-        int rc = set_egress(name, 4, fib);
-        if (rc < 0) {
-          perror("set_egress");
-        }
-      }
-      break;
+nl_init_socket(struct snl_state *ss) {
+  if (snl_init(ss, NETLINK_ROUTE)) {
+    return;
+  }
+  if (modfind("netlink") == -1 && errno == ENOENT) {
+    if (kldload("netlink") == -1) {
+      err(1, "netlink is not loaded and load attempt failed");
     }
-    case AF_INET6: {
-      if (default_v6(data)) {
-        int rc = set_egress(name, 6, fib);
-        if (rc < 0) {
-          perror("set_egress");
-        }
-      }
-      break;
+    if (snl_init(ss, NETLINK_ROUTE)) {
+      return;
     }
   }
-}
-
-
-static void
-untag(struct sockaddr *data, char *name, int fib) {
-  switch(data->sa_family) {
-    case AF_INET: {
-      if (default_v4(data)) {
-        int rc = unset_egress(name, 4, fib);
-        if (rc < 0) {
-          perror("unset_egress");
-        }
-      }
-      break;
-    }
-    case AF_INET6: {
-      if (default_v6(data)) {
-        int rc = unset_egress(name, 6, fib);
-        if (rc < 0) {
-          perror("unset_egress");
-        }
-      }
-      break;
-    }
-  }
+  err(1, "unable to open netlink socket");
 }
 
 
 static char *
-ifname(cap_channel_t *capifname, int index) {
-  size_t needed;
-  char *buf;
-  char *next;
-  struct rt_msghdr *rtm;
-  struct if_msghdrl *ifm;
+ifname(int index) {
+  struct snl_writer nw;
+  struct snl_state *ss = &cap->command;
+  struct snl_parsed_link_simple link = {};
+  struct nlmsghdr *hdr;
+  char *name = NULL;
 
-  if (cap_sysctl(capifname, mib, miblen, NULL, &needed, NULL, 0) < 0) {
-    perror("cap_sysctl reading needed");
+  snl_clear_lb(ss);
+  snl_init_writer(ss, &nw);
+  hdr = snl_create_msg_request(&nw, RTM_GETLINK);
+  struct ifinfomsg *ifmsg = snl_reserve_msg_object(&nw, struct ifinfomsg);
+  if (ifmsg == NULL) {
     return NULL;
   }
-  if ((buf = malloc(needed)) == NULL) {
-    return NULL;
-  }
-  if (cap_sysctl(capifname, mib, miblen, buf, &needed, NULL, 0) < 0) {
-    perror("cap_sysctl reading mib");
-    free(buf);
+  ifmsg->ifi_index = index;
+  hdr = snl_finalize_msg(&nw);
+  if (hdr == NULL || !snl_send_message(ss, hdr)) {
     return NULL;
   }
 
-  for (next = buf; next < buf + needed; next += rtm->rtm_msglen) {
-    rtm = (struct rt_msghdr *)next;
-    if (rtm->rtm_version != RTM_VERSION) {
-      continue;
-    }
-    switch (rtm->rtm_type) {
-      case RTM_IFINFO: {
-        ifm = (struct if_msghdrl *)rtm;
-        if (ifm->ifm_addrs & RTA_IFP && ifm->ifm_index == index) {
-          struct sockaddr_dl *dl = (struct sockaddr_dl *)IF_MSGHDRL_RTA(ifm);
-          int len = dl->sdl_nlen + 1;
-          char *name = malloc(len + 1);
-          strlcpy(name, dl->sdl_data, len);
-          free(buf);
-          return name;
-        }
-        break;
-      }
-    }
+  hdr = snl_read_reply(ss, hdr->nlmsg_seq);
+  if (hdr != NULL && hdr->nlmsg_type == RTM_NEWLINK &&
+      snl_parse_nlmsg(ss, hdr, &snl_rtm_link_parser_simple, &link) &&
+      link.ifla_ifname != NULL) {
+    name = strdup(link.ifla_ifname);
   }
-  free(buf);
-
-  return NULL;
+  snl_clear_lb(ss);
+  return name;
 }
 
 
-static struct msghdr *
-init_msg() {
-  size_t msgsize = sizeof(struct msghdr);
-  size_t hdsize = sizeof(struct rt_msghdr);
-  size_t iovsize = sizeof(struct iovec) * 2;
-  size_t restsize = 1024;
-
-  struct msghdr *msg = malloc(msgsize);
-  struct rt_msghdr *hd = malloc(hdsize);
-  struct iovec *iov = malloc(iovsize);
-
-  memset(msg, 0, msgsize);
-  memset(hd, 0, hdsize);
-  memset(iov, 0, iovsize);
-
-  iov[0].iov_base = hd;
-  iov[0].iov_len = hdsize;
-  iov[1].iov_base = malloc(restsize);
-  iov[1].iov_len = restsize;
-  msg->msg_iov = iov;
-  msg->msg_iovlen = 2;
-
-  return msg;
+static bool
+selected_default(struct snl_parsed_route *route) {
+  if (route->rtm_dst_len != 0) {
+    return false;
+  }
+  if (protocol != 0 && route->rtm_family != protocol) {
+    return false;
+  }
+  return route->rtm_family == AF_INET || route->rtm_family == AF_INET6;
 }
 
 
 static void
-sock_init(int fibs, struct kevent *events) {
+update_egress(int index, int inet, int fib, bool add) {
+  char *name = ifname(index);
   int rc;
-  void *limit;
-  cap_channel_t *capcas;
-  unsigned long *commands = malloc(sizeof(unsigned long) * 2);
-  cap_rights_t *r = malloc(sizeof(cap_rights_t));
 
-  commands[0] = SIOCAIFGROUP;
-  commands[1] = SIOCDIFGROUP;
-
-  cap_rights_init(r, CAP_READ, CAP_WRITE, CAP_EVENT, CAP_SOCK_CLIENT, CAP_IOCTL);
-  for (int i = 0; i < fibs; ++i) {
-    EV_SET(events+i, cap->sockets[i], EVFILT_READ, EV_ADD | EV_CLEAR, NOTE_READ, 0, NULL);
-    if (cap_rights_limit(cap->sockets[i], r) < 0) {
-      perror("cap_rights_limit");
-      exit(1);
+  if (name == NULL) {
+    return;
+  }
+  if (add) {
+    rc = set_egress(name, inet, fib);
+    if (rc < 0) {
+      perror("set_egress");
+    }
+  } else {
+    rc = unset_egress(name, inet, fib);
+    if (rc < 0) {
+      perror("unset_egress");
     }
   }
+  free(name);
+}
 
-  capcas = cap_init();
-  if (capcas == NULL) {
-    perror("cap_init");
-    exit(1);
-  }
 
-  rc = chroot("/var/empty");
-  if (rc < 0) {
-    perror("chroot");
-    exit(1);
-  }
+static void
+handle_route(struct nlmsghdr *hdr, struct snl_parsed_route *route) {
+  bool add = hdr->nlmsg_type == RTM_NEWROUTE;
+  int inet = route->rtm_family == AF_INET ? 4 : 6;
+  int fib = route->rta_table;
+#if __FreeBSD_version >= 1600000
+  uint32_t num_nhops = route->rta_multipath.count;
+  struct rta_mpath_nh **nhops =
+      (struct rta_mpath_nh **)route->rta_multipath.items;
+#else
+  uint32_t num_nhops = route->rta_multipath.num_nhops;
+  struct rta_mpath_nh **nhops = route->rta_multipath.nhops;
+#endif
 
-  if (cap_enter() < 0) {
-    perror("cap_enter");
-    exit(1);
+  if (!selected_default(route) || fib < 0 || fib >= fibs) {
+    return;
   }
-  cap->capifname = cap_service_open(capcas, "system.sysctl");
-  if (cap->capifname == NULL) {
-    perror("cap_service_open");
-    exit(1);
-  }
-  cap_close(capcas);
-
-  limit = cap_sysctl_limit_init(cap->capifname);
-  cap_sysctl_limit_mib(limit, mib, miblen, CAP_SYSCTL_READ);
-  if (cap_sysctl_limit(limit) < 0) {
-    perror("cap_sysctl_limit");
-    exit(1);
-  }
-  for (int i = 0; i < fibs; ++i) {
-    if (cap_ioctls_limit(cap->sockets[i], commands, 2) < 0) {
-      perror("cap_ioctl_limit");
-      exit(1);
+  if (num_nhops != 0) {
+    for (uint32_t i = 0; i < num_nhops; i++) {
+      update_egress(nhops[i]->ifindex, inet, fib, add);
     }
+  } else if (route->rta_oif != 0) {
+    update_egress(route->rta_oif, inet, fib, add);
   }
-
-  free(commands);
-  free(r);
 }
 
 
 static void
 setup(int fib) {
-  size_t needed;
-  char *buf;
-  char *next;
-  char *lim;
-  struct rt_msghdr *rtm;
-  struct sockaddr *sa;
-  struct if_msghdrl *ifm;
-  struct sockaddr_dl *dl;
-  struct ifaddrs *ifa;
-  struct ifaddrs *ifap;
-  bool ipv4default = false;
-  bool ipv6default = false;
-  int ifindex;
-  int mib[] = {
-    CTL_NET,
-    PF_ROUTE,
-    0,
-    0,
-    NET_RT_DUMP,
-    0,
-    fib
-  };
-  u_int miblen = sizeof(mib) / sizeof(mib[0]);
+  struct snl_state ss = {};
+  struct snl_writer nw;
+  struct snl_errmsg_data error = {};
+  struct nlmsghdr *hdr;
+  uint32_t seq;
 
-  if (sysctl(mib, miblen, NULL, &needed, NULL, 0) < 0) {
-    err(1, "getting size for routing table on %d", fib);
+  nl_init_socket(&ss);
+  snl_init_writer(&ss, &nw);
+  hdr = snl_create_msg_request(&nw, RTM_GETROUTE);
+  hdr->nlmsg_flags |= NLM_F_DUMP;
+  struct rtmsg *rtm = snl_reserve_msg_object(&nw, struct rtmsg);
+  rtm->rtm_family = protocol;
+  snl_add_msg_attr_u32(&nw, RTA_TABLE, fib);
+  hdr = snl_finalize_msg(&nw);
+  if (hdr == NULL || !snl_send_message(&ss, hdr)) {
+    err(1, "requesting routing table on %d", fib);
   }
-  if ((buf = malloc(needed)) == NULL) {
-    errx(2, "malloc(%lu)", (unsigned long)needed);
-  }
-  if (sysctl(mib, miblen, buf, &needed, NULL, 0) < 0) {
-    err(1, "getting routing table on %d", fib);
-  }
-  lim = buf + needed;
+  seq = hdr->nlmsg_seq;
 
-  if (getifaddrs(&ifap) != 0) {
-    err(1, "getifaddrs");
+  while ((hdr = snl_read_reply_multi(&ss, seq, &error)) != NULL) {
+    struct snl_parsed_route route = {};
+    if (hdr->nlmsg_type == RTM_NEWROUTE &&
+        snl_parse_nlmsg(&ss, hdr, &snl_rtm_route_parser, &route)) {
+      handle_route(hdr, &route);
+    }
+    snl_clear_lb(&ss);
   }
-  for (next = buf; next < lim; next += rtm->rtm_msglen) {
-    rtm = (struct rt_msghdr *)next;
-    if (rtm->rtm_version != RTM_VERSION) {
-      continue;
-    }
-    sa = (struct sockaddr *)(rtm + 1);
-    if (sa->sa_family == AF_INET) {
-      ipv4default = default_v4(sa);
-    } 
-    if (sa->sa_family == AF_INET6) {
-      ipv6default = default_v6(sa);
-    }
-    for (ifa = ifap; ifa; ifa = ifa->ifa_next) {
-      dl = (struct sockaddr_dl *)ifa->ifa_addr;
-      ifindex = dl->sdl_index;
-      if (rtm->rtm_index == ifindex) {
-        if (ipv4default) {
-          set_egress(ifa->ifa_name, 4, fib);
-        }
-        if (ipv6default) {
-          set_egress(ifa->ifa_name, 6, fib);
-        }
-      }
+  if (error.error != 0) {
+    errc(1, error.error, "getting routing table on %d", fib);
+  }
+  snl_free(&ss);
+}
+
+
+static void
+subscribe(void) {
+  int groups[2];
+  int ngroups = 0;
+
+  if (protocol == 0 || protocol == AF_INET) {
+    groups[ngroups++] = RTNLGRP_IPV4_ROUTE;
+  }
+  if (protocol == 0 || protocol == AF_INET6) {
+    groups[ngroups++] = RTNLGRP_IPV6_ROUTE;
+  }
+  for (int i = 0; i < ngroups; i++) {
+    if (setsockopt(cap->event.fd, SOL_NETLINK, NETLINK_ADD_MEMBERSHIP,
+        &groups[i], sizeof(groups[i])) == -1) {
+      err(1, "subscribing to route notifications");
     }
   }
-  freeifaddrs(ifap);
-  free(buf);
+}
+
+
+static void
+sock_init(struct kevent *event) {
+  cap_rights_t rights;
+  unsigned long commands[] = { SIOCAIFGROUP, SIOCDIFGROUP };
+
+  cap_rights_init(&rights, CAP_READ, CAP_WRITE, CAP_EVENT, CAP_SOCK_CLIENT,
+      CAP_IOCTL);
+  for (int i = 0; i < fibs; ++i) {
+    if (cap_rights_limit(cap->sockets[i], &rights) < 0) {
+      err(1, "cap_rights_limit");
+    }
+  }
+  if (cap_rights_limit(cap->command.fd, &rights) < 0 ||
+      cap_rights_limit(cap->event.fd, &rights) < 0) {
+    err(1, "cap_rights_limit netlink");
+  }
+
+  if (chroot("/var/empty") < 0) {
+    err(1, "chroot");
+  }
+  if (cap_enter() < 0) {
+    err(1, "cap_enter");
+  }
+  for (int i = 0; i < fibs; ++i) {
+    if (cap_ioctls_limit(cap->sockets[i], commands, 2) < 0) {
+      err(1, "cap_ioctl_limit");
+    }
+  }
+  EV_SET(event, cap->event.fd, EVFILT_READ, EV_ADD | EV_CLEAR, 0, 0, NULL);
 }
 
 
 int
 main(int argc, char **argv) {
   char *ver;
-  int rc;
-  int n;
   int fib;
   int kq;
   int o;
-  struct msghdr *msg;
-  struct rt_msghdr *hd;
-  struct kevent *events;
+  int rc;
+  struct kevent event;
   struct kevent tevent;
   struct ifaddrs *ifa;
   struct ifaddrs *ifap;
@@ -479,19 +365,36 @@ main(int argc, char **argv) {
     exit(1);
   }
 
-  cap = malloc(sizeof(cap_result_t));
+  cap = calloc(1, sizeof(cap_result_t));
   cap->sockets = malloc(sizeof(int) * fibs);
   for (fib = 0; fib < fibs; ++fib) {
     setfib(fib);
     cap->sockets[fib] = socket(PF_ROUTE, SOCK_RAW, 0);
   }
+  nl_init_socket(&cap->command);
+  nl_init_socket(&cap->event);
+  subscribe();
+
   if (getifaddrs(&ifap) != 0) {
     err(1, "getifaddrs");
   }
   for (fib = 0; fib < fibs; ++fib) {
     for (ifa = ifap; ifa; ifa = ifa->ifa_next) {
-      unset_egress(ifa->ifa_name, 4, fib);
-      unset_egress(ifa->ifa_name, 6, fib);
+      struct ifaddrs *previous;
+      for (previous = ifap; previous != ifa; previous = previous->ifa_next) {
+        if (strcmp(previous->ifa_name, ifa->ifa_name) == 0) {
+          break;
+        }
+      }
+      if (previous != ifa) {
+        continue;
+      }
+      if (protocol == 0 || protocol == AF_INET) {
+        unset_egress(ifa->ifa_name, 4, fib);
+      }
+      if (protocol == 0 || protocol == AF_INET6) {
+        unset_egress(ifa->ifa_name, 6, fib);
+      }
     }
     setup(fib);
   }
@@ -499,72 +402,42 @@ main(int argc, char **argv) {
 
   kq = kqueue();
   if (kq == -1) {
-    perror("kqueue");
-    exit(1);
+    err(1, "kqueue");
   }
-
-  events = malloc(sizeof(struct kevent) * fibs);
-
-  msg = init_msg();
-  hd = msg->msg_iov[0].iov_base;
-  sock_init(fibs, events);
-  rc = kevent(kq, events, fibs, NULL, 0, NULL);
-  if (rc < 0) {
-    perror("kevent");
-    exit(1);
+  sock_init(&event);
+  if (kevent(kq, &event, 1, NULL, 0, NULL) < 0) {
+    err(1, "kevent");
   }
 
   printf("egress-monitor(%s): started\n", ver);
   for (;;) {
-    rc = kevent(kq, NULL, 0, &tevent, 1, NULL);
-    if (rc == -1 || tevent.data == 0) {
-      perror("kevent");
-      break;
-    }
-    for (fib = 0; fib < fibs; ++fib) {
-      if (cap->sockets[fib] == tevent.ident) {
+    if (cap->event.off == cap->event.datalen) {
+      rc = kevent(kq, NULL, 0, &tevent, 1, NULL);
+      if (rc == -1) {
+        if (errno == EINTR) {
+          continue;
+        }
+        perror("kevent");
         break;
       }
     }
-    if (fib == fibs) {
-      fprintf(stderr, "Can not find the FIB that emited the event!\n");
-      continue;
+    struct nlmsghdr *hdr = snl_read_message(&cap->event);
+    if (hdr == NULL) {
+      perror("snl_read_message");
+      break;
     }
-    n = recvmsg(tevent.ident, msg, 0);
-    if (n < 0) {
-      perror("recvmsg failed");
-      continue;
-    }
-    struct sockaddr *data = msg->msg_iov[1].iov_base;
-    if (protocol != 0 && data->sa_family != protocol) {
-      continue;
-    }
-    if (hd->rtm_index) {
-      char *name = ifname(cap->capifname, hd->rtm_index);
-      if (!name) {
-        continue;
+    if (hdr->nlmsg_type == RTM_NEWROUTE || hdr->nlmsg_type == RTM_DELROUTE) {
+      struct snl_parsed_route route = {};
+      if (snl_parse_nlmsg(&cap->event, hdr, &snl_rtm_route_parser, &route)) {
+        handle_route(hdr, &route);
       }
-      switch(hd->rtm_type) {
-        case RTM_ADD: {
-          tag(data, name, fib);
-          break;
-        }
-        case RTM_DELETE: {
-          untag(data, name, fib);
-          break;
-        }
-      }
-      free(name);
     }
+    snl_clear_lb(&cap->event);
   }
+  snl_free(&cap->event);
+  snl_free(&cap->command);
   free(cap->sockets);
-  free(cap->capifname);
   free(cap);
-  free(msg->msg_iov[0].iov_base);
-  free(msg->msg_iov[1].iov_base);
-  free(msg->msg_iov);
-  free(msg);
-  free(events);
   printf("egress-monitor(%s): stopped\n", ver);
   free(ver);
 

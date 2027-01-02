@@ -21,7 +21,7 @@ END-INFO-DIR-ENTRY
 
 File: aspell.info,  Node: Top,  Next: Introduction,  Up: (dir)
 
-GNU Aspell 0.60.8.2
+GNU Aspell 0.60.8.3
 *******************
 
 This is the user’s manual for Aspell
@@ -3575,6 +3575,19 @@ File: aspell.info,  Node: ChangeLog,  Next: Authors,  Prev: Installing,  Up: Top
 Appendix C ChangeLog
 ********************
 
+Changes from 0.60.8.2 to 0.60.8.3 (October 28, 2026)
+====================================================
+
+   • Fix CVE-2026-75818, CVE-2026-75819 and CVE-2026-75820.  All of
+     which were identified by Michał Majchrowicz and Marcin
+     Wyczechowski, members of the AFINE Team.
+   • Fix CVE-2026-103658 identified by Anthropic and validated by Ada
+     Logics.
+   • Fix various other memory problems.  Most of which were fixed by
+     Arshiya Tabasum.
+   • Fix various typos in documentation.
+   • Remove unused MySpell example code.
+
 Changes from 0.60.8.1 to 0.60.8.2 (January 27, 2026)
 ====================================================
 
@@ -4686,7 +4699,7 @@ File: aspell.info,  Node: Authors,  Next: Copying,  Prev: ChangeLog,  Up: Top
 Appendix D Authors
 ******************
 
-The following people or companies have contributed a non-trival amount
+The following people or companies have contributed a non-trivial amount
 of code to Aspell and thus own the Copyright to part of Aspell.
 
 Jose Da Silva
@@ -4745,7 +4758,7 @@ Michael Kuhn
      enhancements to the original algorithm.  He also released his work
      into the Public Domain.
 
-Geoff Kuenning (and contributers)
+Geoff Kuenning (and contributors)
      The authors of Ispell.  Many of the ideas used in Aspell,
      especially with the affix code, were taken from Ispell.  However
      none of the original Ispell code is used in Aspell.
@@ -5798,10 +5811,10 @@ Node: Upgrading from a Pre-0.50 snapshot144327
 Node: WIN32 Notes144851
 Ref: Win32-Directories150215
 Node: ChangeLog151738
-Node: Authors194489
-Node: Copying196772
-Node: GNU Free Documentation License197833
-Node: GNU Lesser General Public License220409
+Node: Authors195038
+Node: Copying197322
+Node: GNU Free Documentation License198383
+Node: GNU Lesser General Public License220959
 
 End Tag Table
 

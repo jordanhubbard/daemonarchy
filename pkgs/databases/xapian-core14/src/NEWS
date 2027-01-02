@@ -1,3 +1,67 @@
+Xapian-core 1.4.33 (2026-12-02):
+
+testsuite:
+
+* Fix bug in testharness testname filter, which seems to be latent in practice.
+
+* unittest: Testcase serialisedouble1 now fails if serialise_double() then
+  unserialise_double() doesn't give the original value back.  Previously it
+  just wrote a message to stdout and the test would still have passed.
+
+* Backport new testcase for positional query percentages from 2.x.  This is a
+  regression test for a bug introduced in 2.0.0.  1.4.x is unaffected, but
+  backporting the testcase provides some useful additional test coverage.
+
+matcher:
+
+* Fix bugs in optimisation of a term indexing all docs.  If a query has such a
+  term in a situation where we don't need its wdfs, and the used docids don't
+  form a contiguous range starting at 1, then we use an alldocs PostList
+  instead.  We call set_term() on this so it knows the real term name, but
+  unfortunately this termname was then getting used in ways that it shouldn't
+  be.  For glass this could result in DatabaseCorruptError being thrown when
+  the database wasn't actually corrupt.  For both glass and chert it meant some
+  operations such as skip_to() could cause us to switch to the real postlist
+  for the term (which doesn't affect correctness, but is less efficient).
+  Fixes #855, reported by Dan Callaghan.
+
+build system:
+
+* Avoid including zlib.h from config.h.  We only did this for MSVC (and maybe
+  mingw32, but that's pretty much obsolete now).  This means we don't need
+  to pass any `-I` option needed to find zlib.h to every C++ compile when
+  building xapian-core.
+
+* Fix bug in macro for probing compiler/linker flags.  The macro was failing to
+  add the flags to the specified variable if the test result was already
+  cached.  This bug was latent unless the configure option --config-cache (or
+  -C) was used.  For xapian-core this bug affected probing for:
+
+  + -Wl,-Bsymbolic-functions
+  + -fno-semantic-interposition
+  + -fno-math-errno
+
+* We've probed for the GCC option -fno-semantic-interposition since 1.4.19.
+  We were adding it to XAPIAN_LDFLAGS, but it's actually a compile-time
+  flag so was probably having no effect. Now we add it to XAPIAN_CXXFLAGS
+  instead.
+
+* If -fno-math-errno is probed as supported, we now add it to AM_CXXFLAGS not
+  CXXFLAGS, since CXXFLAGS should be left available for the user to override.
+
+documentation:
+
+* INSTALL: Correct documentation for how to suppress use of
+  -Bsymbolic-functions.  The name of the cache variable to override was wrong
+  (it probably used to be correct before the macros got rewritten).
+
+* INSTALL: Update note about building zlib with MSVC.  The problematic
+  `-base:0x5A4C0000` option used in zlib's Makefile.msc causes a linker error
+  (not just a warning) on ARM64.  It's also been removed in the recently
+  released zlib 1.4.
+
+* NEWS: Fix some minor typos.
+
 Xapian-core 1.4.32 (2026-08-13):
 
 API:
@@ -8,8 +72,9 @@ API:
   are empty, which is atypical usage in a web context (because highlighting
   search terms in snippets is very widespread and so expected by users), and
   searching FOSS code we didn't find any vulnerable usage.  An attacker would
-  also need to be able to supply content to the system, or find suitable content
-  already in the system.  Reported by Arpit Jain on the xapian-devel list.
+  also need to be able to supply content to the system, or find suitable
+  content already in the system.  Reported by Arpit Jain on the xapian-devel
+  list.
 
 documentation:
 
@@ -3694,7 +3759,7 @@ API:
 * The Snipper class has been replaced with a new MSet::snippet() method.
   The implementation has also been redone - the existing implementation was
   slower than ideal, and didn't directly consider the query so would sometimes
-  selects a snippet which doesn't contain any of the query terms (which users
+  select a snippet which doesn't contain any of the query terms (which users
   quite reasonably found surprising).  The new implementation is faster, will
   always prefer snippets containing query terms, and also understands exact
   phrases and wildcards.  Fixes #211.

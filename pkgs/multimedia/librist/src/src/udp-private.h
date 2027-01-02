@@ -33,7 +33,7 @@ RIST_PRIV int rist_receiver_periodic_rtcp(struct rist_peer *peer);
 RIST_PRIV void rist_sender_periodic_rtcp(struct rist_peer *peer);
 RIST_PRIV int rist_respond_echoreq(struct rist_peer *peer, const uint64_t echo_request_time, uint32_t ssrc);
 RIST_PRIV int rist_request_echo(struct rist_peer *peer);
-RIST_PRIV int rist_send_common_rtcp(struct rist_peer *p, uint8_t payload_type, uint8_t *payload, size_t payload_len, uint64_t source_time, uint16_t src_port, uint16_t dst_port, uint32_t seq_rtp, uint16_t ts_null_bytes);
+RIST_PRIV int rist_send_common_rtcp(struct rist_peer *p, uint8_t payload_type, uint8_t *payload, size_t payload_len, uint64_t source_time, uint16_t src_port, uint16_t dst_port, uint32_t seq_rtp, uint16_t ts_null_bytes, uint8_t frag_count);
 RIST_PRIV void rist_sender_send_data_balanced(struct rist_sender *ctx, struct rist_buffer *buffer);
 RIST_PRIV int rist_sender_enqueue(struct rist_sender *ctx, const void *data, size_t len, uint64_t datagram_time, uint16_t src_port, uint16_t dst_port, uint32_t seq_rtp);
 RIST_PRIV void rist_retry_enqueue(struct rist_sender *ctx, uint32_t seq, struct rist_peer *peer);
@@ -48,5 +48,25 @@ RIST_PRIV size_t rist_get_sender_retry_queue_size(struct rist_sender *ctx);
  * Windows) captured immediately after the failing send call. */
 RIST_PRIV void _librist_log_send_error(struct rist_peer *p, int sock_errno,
                                        size_t attempted, const char *origin);
+
+/* Record a path-MTU event on the peer: bump pmtu_drops and lower the
+ * learned ceiling (exact MTU from the kernel error queue, else the wire
+ * size attempted minus one). */
+RIST_PRIV void _librist_peer_pmtu_error(struct rist_peer *p, size_t attempted);
+RIST_PRIV void rist_pmtu_drain_errqueue(struct rist_peer *peer);
+
+/* Set a peer's path-MTU ceiling (wire bytes): store, log, fire the
+ * ceiling-change callback. */
+RIST_PRIV void rist_pmtu_set_ceiling(struct rist_peer *peer, uint32_t new_bytes);
+/* Padded-probe scheduler, called from the peer periodic loop. */
+RIST_PRIV void rist_pmtu_probe_periodic(struct rist_peer *peer, uint64_t now);
+/* Correlate an echo response with the outstanding acknowledged probe. */
+RIST_PRIV bool rist_pmtu_probe_match(struct rist_peer *peer, uint64_t ntp);
+RIST_PRIV const char *rist_pmtu_probe_state_str(const struct rist_peer *peer);
+/* GRE encapsulation overhead in bytes for a peer (hdr + seq + key + vsf). */
+RIST_PRIV size_t rist_pmtu_gre_overhead(const struct rist_peer *peer);
+/* Main/Simple reactive pair split: 1 = split in halves, 0 = send whole,
+ * -1 = drop (ceiling too small for halves). */
+RIST_PRIV int rist_sender_reactive_split_decide(struct rist_sender *ctx, size_t payload_len, bool is_ts, uint64_t now);
 
 #endif

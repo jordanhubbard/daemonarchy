@@ -1,14 +1,14 @@
 {
  "kind": "tarball",
- "url": "http://distcache.freebsd.org/ports-distfiles/libimobiledevice-glue-1.3.2.tar.bz2",
- "sha256": "6489a3411b874ecd81c87815d863603f518b264a976319725e0ed59935546774",
- "strip_prefix": "libimobiledevice-glue-1.3.2",
- "version": "1.3.2",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libimobiledevice-glue-1.4.0.tar.bz2",
+ "sha256": "45904c8efa24e94f2dec1a13bb157daf894c76719d791b9ec12767eb1487a23b",
+ "strip_prefix": "libimobiledevice-glue-1.4.0",
+ "version": "1.4.0",
  "license": "LGPL21+",
  "origin": "comms/libimobiledevice-glue",
  "vendored": "src",
  "patch_strip": 0,
  "patches": [],
  "dropped_build_files": [],
- "result_digest": "f26fc0397c3efc1b4debb2f425400aa41cc671f2171fed6330db55fddf9be6e1"
+ "result_digest": "9a7981176b91cfb2302de730dbbcf65a36f91a54a75986d05d9596c12ce991a3"
 }

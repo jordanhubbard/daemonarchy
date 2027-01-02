@@ -193,6 +193,11 @@ FcDirCacheBasenameMD5 (FcConfig *config, const FcChar8 *dir, FcChar8 cache_base[
 	size_t sl = strlen ((const char *)salt);
 
 	key = (FcChar8 *)malloc (dl + sl + 1);
+	if (!key) {
+	    if (mapped_dir)
+		FcStrFree (mapped_dir);
+	    return NULL;
+	}
 	memcpy (key, dir, dl);
 	memcpy (key + dl, salt, sl + 1);
 	key[dl + sl] = 0;
@@ -285,7 +290,10 @@ FcDirCacheUnlink (const FcChar8 *dir, FcConfig *config)
 	return FcFalse;
     sysroot = FcConfigGetSysRoot (config);
 
-    FcDirCacheBasenameMD5 (config, dir, cache_base);
+    if (!FcDirCacheBasenameMD5 (config, dir, cache_base)) {
+	ret = FcFalse;
+	goto bail;
+    }
 #ifndef _WIN32
     FcDirCacheBasenameUUID (config, dir, uuid_cache_base);
 #endif
@@ -380,7 +388,8 @@ FcDirCacheProcess (FcConfig *config, const FcChar8 *dir,
     }
     FcStrFree (d);
 
-    FcDirCacheBasenameMD5 (config, dir, cache_base);
+    if (!FcDirCacheBasenameMD5 (config, dir, cache_base))
+	return FcFalse;
 
     list = FcStrListCreate (config->cacheDirs);
     if (!list)
@@ -889,11 +898,20 @@ FcCacheOffsetsValid (FcCache *cache)
 
     fs = FcCacheSet (cache);
     if (fs) {
-	if (fs->nfont > (end - (char *)fs) / sizeof (FcPattern))
+	if (fs->nfont < 0 || fs->nfont > (end - (char *)fs) / sizeof (FcPattern))
 	    return FcFalse;
 
 	if (!FcIsEncodedOffset (fs->fonts))
 	    return FcFalse;
+
+	if (fs->nfont > 0) {
+	    FcPattern **fonts = FcFontSetFonts (fs);
+
+	    if ((char *)fonts < base ||
+	        (char *)fonts > end ||
+	        fs->nfont > (end - (char *)fonts) / sizeof (FcPattern *))
+		return FcFalse;
+	}
 
 	for (i = 0; i < fs->nfont; i++) {
 	    FcPattern       *font = FcFontSetFont (fs, i);
@@ -905,36 +923,66 @@ FcCacheOffsetsValid (FcCache *cache)
 	    const FcChar8   *s;
 
 	    if ((char *)font < base ||
-	        (char *)font > end - sizeof (FcFontSet) ||
+	        (char *)font > end - sizeof (FcPattern) ||
 	        font->elts_offset < 0 ||
 	        font->elts_offset > end - (char *)font ||
+	        font->num < 0 ||
 	        font->num > (end - (char *)font - font->elts_offset) / sizeof (FcPatternElt) ||
 	        !FcRefIsConst (&font->ref))
 		return FcFalse;
 
 	    e = FcPatternElts (font);
-	    if (e->values != 0 && !FcIsEncodedOffset (e->values))
-		return FcFalse;
 
 	    for (j = 0; j < font->num; j++) {
+		if (e[j].values != 0 && !FcIsEncodedOffset (e[j].values))
+		    return FcFalse;
 		last_offset = (char *)font + font->elts_offset;
 		for (l = FcPatternEltValues (&e[j]); l; l = FcValueListNext (l)) {
 		    if ((char *)l < last_offset || (char *)l > end - sizeof (*l) ||
 		        (l->next != NULL && !FcIsEncodedOffset (l->next)))
 			return FcFalse;
+		    /* The checks below are driven by the type stored in the
+		     * value, whereas the users of a pattern pick the accessor
+		     * for a value by the object it belongs to. Reject values
+		     * whose type doesn't match the type registered for the
+		     * object, otherwise e.g. an integer stored for FC_FAMILY
+		     * would be accepted here without validating the union,
+		     * but dereferenced as a string later on.
+		     */
+		    if (!FcObjectValidType (e[j].object, l->value.type)) {
+			if (FcDebug() & FC_DBG_CACHE) {
+			    fprintf (stderr, "Fontconfig warning: invalid cache: value of type %d doesn't match the type of object %d\n",
+			             l->value.type, e[j].object);
+			}
+			return FcFalse;
+		    }
 		    switch (l->value.type) {
 		    case FcTypeVoid:
 		    case FcTypeInteger:
 		    case FcTypeDouble:
 		    case FcTypeBool:
+			break; /* nop */
 		    case FcTypeMatrix:
 		    case FcTypeFTFace:
-			break; /* nop */
+			/* FcValueListSerialize never serializes FcMatrix or
+			 * FT_Face pointers; reject caches carrying them.
+			 */
+			if (FcDebug() & FC_DBG_CACHE) {
+			    fprintf (stderr, "Fontconfig warning: invalid cache: unserializable value type %d\n",
+			             l->value.type);
+			}
+			return FcFalse;
 		    case FcTypeString:
+			if (!FcIsEncodedOffset (l->value.u.s)) {
+			    if (FcDebug() & FC_DBG_CACHE) {
+				fprintf (stderr, "Fontconfig warning: invalid cache: broken string pointer\n");
+			    }
+			    return FcFalse;
+			}
 			s = FcValueString (&l->value);
-			if ((intptr_t)s < (intptr_t)&e[j] ||
-			    (intptr_t)&l->value > (intptr_t)end - sizeof (*l) ||
-			    !FcIsEncodedOffset (l->value.u.s)) {
+			if ((char *)s < (char *)&e[j] ||
+			    (char *)s >= end ||
+			    memchr (s, '\0', end - (char *)s) == NULL) {
 			    if (FcDebug() & FC_DBG_CACHE) {
 				fprintf (stderr, "Fontconfig warning: invalid cache: broken string pointer\n");
 			    }
@@ -952,12 +1000,60 @@ FcCacheOffsetsValid (FcCache *cache)
 			    }
 			    return FcFalse;
 			}
+			{
+			    const FcCharSet *cs = FcValueCharSet (&l->value);
+			    intptr_t *leaves;
+			    int k;
+
+			    if ((char *)cs < base || (char *)cs > end - sizeof (FcCharSet) ||
+			        !FcRefIsConst (&cs->ref)) {
+				if (FcDebug() & FC_DBG_CACHE) {
+				    fprintf (stderr, "Fontconfig warning: invalid cache: non-constant or out-of-bounds charset\n");
+				}
+				return FcFalse;
+			    }
+			    if (cs->num < 0)
+				return FcFalse;
+			    if (cs->num > 0) {
+				if (cs->leaves_offset < 0 ||
+				    cs->leaves_offset > end - (char *)cs ||
+				    cs->num > (end - (char *)cs - cs->leaves_offset) / sizeof (intptr_t)) {
+				    if (FcDebug() & FC_DBG_CACHE) {
+					fprintf (stderr, "Fontconfig warning: invalid cache: broken charset leaves offset\n");
+				    }
+				    return FcFalse;
+				}
+				if (cs->numbers_offset < 0 ||
+				    cs->numbers_offset > end - (char *)cs ||
+				    cs->num > (end - (char *)cs - cs->numbers_offset) / sizeof (FcChar16)) {
+				    if (FcDebug() & FC_DBG_CACHE) {
+					fprintf (stderr, "Fontconfig warning: invalid cache: broken charset numbers offset\n");
+				    }
+				    return FcFalse;
+				}
+				leaves = FcCharSetLeaves (cs);
+				for (k = 0; k < cs->num; k++) {
+				    if (leaves[k] < -((char *)leaves - base) ||
+				        leaves[k] > end - (char *)leaves - (ptrdiff_t) sizeof (FcCharLeaf)) {
+					if (FcDebug() & FC_DBG_CACHE) {
+					    fprintf (stderr, "Fontconfig warning: invalid cache: broken charset leaf offset\n");
+					}
+					return FcFalse;
+				    }
+				}
+			    }
+			}
 			break;
 		    case FcTypeLangSet:
+			if (!FcIsEncodedOffset (l->value.u.l)) {
+			    if (FcDebug() & FC_DBG_CACHE) {
+				fprintf (stderr, "Fontconfig warning: invalid cache: broken langset\n");
+			    }
+			    return FcFalse;
+			}
 			ls = FcValueLangSet (&l->value);
-			if ((intptr_t)ls < (intptr_t)&e[j] ||
-			    (intptr_t)&l->value > (intptr_t)end - sizeof (*l) ||
-			    !FcIsEncodedOffset (l->value.u.l)) {
+			if ((char *)ls < (char *)&e[j] ||
+			    (char *)ls > end - sizeof (*ls)) {
 			    if (FcDebug() & FC_DBG_CACHE) {
 				fprintf (stderr, "Fontconfig warning: invalid cache: broken langset\n");
 			    }
@@ -972,10 +1068,15 @@ FcCacheOffsetsValid (FcCache *cache)
 			}
 			break;
 		    case FcTypeRange:
+			if (!FcIsEncodedOffset (l->value.u.r)) {
+			    if (FcDebug() & FC_DBG_CACHE) {
+				fprintf (stderr, "Fontconfig warning: invalid cache: broken range\n");
+			    }
+			    return FcFalse;
+			}
 			r = FcValueRange (&l->value);
-			if ((intptr_t)r < (intptr_t)&e[j] ||
-			    (intptr_t)&l->value > (intptr_t)end - sizeof (*l) ||
-			    !FcIsEncodedOffset (l->value.u.r)) {
+			if ((char *)r < (char *)&e[j] ||
+			    (char *)r > end - sizeof (*r)) {
 			    if (FcDebug() & FC_DBG_CACHE) {
 				fprintf (stderr, "Fontconfig warning: invalid cache: broken range\n");
 			    }
@@ -1483,7 +1584,10 @@ FcDirCacheWrite (FcCache *cache, FcConfig *config)
     if (!cache_dir)
 	return FcFalse;
 
-    FcDirCacheBasenameMD5 (config, dir, cache_base);
+    if (!FcDirCacheBasenameMD5 (config, dir, cache_base)) {
+	FcStrFree (cache_dir);
+	return FcFalse;
+    }
     cache_hashed = FcStrBuildFilename (cache_dir, cache_base, NULL);
     if (!cache_hashed) {
 	FcStrFree (cache_dir);
@@ -1682,6 +1786,13 @@ FcDirCacheClean (const FcChar8 *cache_dir, FcBool verbose)
 		s = FcStrBuildFilename (sysroot, target_dir, NULL);
 	    else
 		s = FcStrCopy (target_dir);
+	    if (!s) {
+		fprintf (stderr, "Fontconfig error: %s: allocation failure\n", dir);
+		ret = FcFalse;
+		FcDirCacheUnload (cache);
+		FcStrFree (file_name);
+		break;
+	    }
 	    if (stat ((char *)s, &target_stat) < 0) {
 		if (verbose || FcDebug() & FC_DBG_CACHE)
 		    printf ("%s: %s: missing directory: %s \n",
@@ -1720,7 +1831,8 @@ FcDirCacheLock (const FcChar8 *dir,
     const FcChar8 *sysroot = FcConfigGetSysRoot (config);
     int            fd = -1;
 
-    FcDirCacheBasenameMD5 (config, dir, cache_base);
+    if (!FcDirCacheBasenameMD5 (config, dir, cache_base))
+	return -1;
     list = FcStrListCreate (config->cacheDirs);
     if (!list)
 	return -1;

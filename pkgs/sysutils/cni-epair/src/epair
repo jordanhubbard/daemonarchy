@@ -7,7 +7,10 @@
 #
 # Config options (in CNI config JSON):
 #   bridge: name of bridge to attach to (required)
-#   mtu: MTU for interface (optional, default: 1500)
+#   mtu: MTU for both ends of the epair (optional, 576-65535; default: the bridge's)
+#   vlan: untagged VLAN ID on a vlanfilter bridge (optional, 1-4094)
+#   taggedVlans: VLANs allowed tagged, ifconfig's list syntax (optional, "3,4", "10-20")
+#   leaseDns: true to return the DHCP lease's DNS server (optional; default: not returned)
 #
 # IPAM must provide:
 #   ips[].address: IP address with prefix (e.g., "192.168.86.8/24")
@@ -30,14 +33,26 @@ log() {
 
 die() {
     log "ERROR: $1"
-    cat <<EOF
-{
-  "cniVersion": "1.0.0",
-  "code": 100,
-  "msg": "$1"
-}
-EOF
+    # Escaped, or a message quoting an example ("3,4") is not JSON and the
+    # runtime reports a parse error instead of the reason.
+    local msg
+    msg=$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g')
+    printf '{\n  "cniVersion": "1.0.0",\n  "code": 100,\n  "msg": "%s"\n}\n' "$msg"
     exit 1
+}
+
+# ipam_plugin <type> -- the IPAM binary, from CNI_PATH as the runtime sets it,
+# then the FreeBSD default.
+ipam_plugin() {
+    local dir search="${CNI_PATH:+$CNI_PATH:}/usr/local/libexec/cni"
+    local IFS=:
+    for dir in $search; do
+        if [ -n "$dir" ] && [ -x "$dir/$1" ]; then
+            echo "$dir/$1"
+            return 0
+        fi
+    done
+    return 1
 }
 
 # Read entire stdin
@@ -55,6 +70,18 @@ is_v6() {
 # Extract JSON value using simple parsing (no jq dependency)
 json_get() {
     echo "$1" | sed -n "s/.*\"$2\"[[:space:]]*:[[:space:]]*\"\([^\"]*\)\".*/\1/p" | head -1
+}
+
+# Like json_get, but also takes a bare number ("vlan": 2 as well as "vlan": "2")
+json_get_scalar() {
+    local v=$(json_get "$1" "$2")
+    [ -n "$v" ] || v=$(echo "$1" | sed -n "s/.*\"$2\"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p" | head -1)
+    echo "$v"
+}
+
+# True if the config has the key at all, whatever its value
+json_has() {
+    echo "$1" | grep -q "\"$2\"[[:space:]]*:"
 }
 
 # Extract nested value like prevResult.interfaces[0].name
@@ -81,25 +108,187 @@ get_jail_id() {
     echo "$jid"
 }
 
-# Track epair for cleanup
+# Track epair and installed default routes for cleanup and multi-network runs
 save_epair() {
-    local container_id="$1"
-    local epair_a="$2"
+    local container_id="$1" ifname="$2" epair_a="$3"
     local state_dir="${CNI_EPAIR_STATE:-/var/run/cni/freebsd-epair}"
+    local file="$state_dir/$container_id" tmp=""
     mkdir -p "$state_dir"
-    echo "$epair_a" > "$state_dir/$container_id"
+    if [ -f "$file" ]; then
+        tmp=$(awk -v iface="$ifname" 'NF >= 2 && $1 == iface { next } { print }' "$file" 2>/dev/null || true)
+    fi
+    {
+        [ -n "$tmp" ] && printf '%s\n' "$tmp"
+        printf '%s %s\n' "$ifname" "$epair_a"
+    } > "$file"
 }
 
 get_epair() {
-    local container_id="$1"
+    local container_id="$1" ifname="${2:-}"
     local state_dir="${CNI_EPAIR_STATE:-/var/run/cni/freebsd-epair}"
-    cat "$state_dir/$container_id" 2>/dev/null
+    local file="$state_dir/$container_id"
+    [ -f "$file" ] || return 0
+    if [ -n "$ifname" ]; then
+        awk -v iface="$ifname" '
+            NF >= 2 && $1 == iface { print $2; found=1; exit }
+            END { if (!found) exit 1 }
+        ' "$file" 2>/dev/null ||
+            awk 'NF == 1 { print $1; exit }' "$file" 2>/dev/null || true
+    else
+        awk '{ print (NF >= 2 ? $2 : $1) }' "$file" 2>/dev/null || true
+    fi
+}
+
+remove_epair_entry() {
+    local container_id="$1" ifname="${2:-}" net_name="${3:-}"
+    local state_dir="${CNI_EPAIR_STATE:-/var/run/cni/freebsd-epair}"
+    local file="$state_dir/$container_id" gw_file="$state_dir/$container_id.gw"
+    local tmp="" gw_tmp=""
+    if [ -f "$file" ]; then
+        if [ -n "$ifname" ]; then
+            tmp=$(awk -v iface="$ifname" '
+                { lines[NR] = $0; nf[NR] = NF; if (NF >= 2 && $1 == iface) match_i = NR }
+                END {
+                    if (!match_i) {
+                        for (i = 1; i <= NR; i++) if (nf[i] == 1) { match_i = i; break }
+                    }
+                    for (i = 1; i <= NR; i++) if (i != match_i) print lines[i]
+                }
+            ' "$file" 2>/dev/null || true)
+        fi
+        if [ -n "$tmp" ]; then
+            printf '%s\n' "$tmp" > "$file"
+        else
+            rm -f "$file" 2>/dev/null || true
+        fi
+    fi
+    if [ -f "$gw_file" ]; then
+        if [ ! -f "$file" ]; then
+            rm -f "$gw_file" 2>/dev/null || true
+        elif [ -n "$net_name" ]; then
+            gw_tmp=$(awk -v n="$net_name" '$4 != n' "$gw_file" 2>/dev/null || true)
+            if [ -n "$gw_tmp" ]; then
+                printf '%s\n' "$gw_tmp" > "$gw_file"
+            else
+                rm -f "$gw_file" 2>/dev/null || true
+            fi
+        fi
+    fi
+}
+
+save_gateway() {
+    local container_id="$1" jail_id="$2" fam="$3" gw="$4" net_name="${5:-}"
+    local state_dir="${CNI_EPAIR_STATE:-/var/run/cni/freebsd-epair}"
+    local file="$state_dir/$container_id.gw" tmp=""
+    mkdir -p "$state_dir"
+    if [ -f "$file" ]; then
+        tmp=$(awk -v j="$jail_id" -v f="$fam" '!($1 == j && $2 == f)' "$file" 2>/dev/null || true)
+    fi
+    {
+        [ -n "$tmp" ] && printf '%s\n' "$tmp"
+        printf '%s %s %s %s\n' "$jail_id" "$fam" "$gw" "$net_name"
+    } > "$file"
+}
+
+has_own_gateway() {
+    local container_id="$1" jail_id="$2" fam="$3" gw="$4"
+    local state_dir="${CNI_EPAIR_STATE:-/var/run/cni/freebsd-epair}"
+    [ -f "$state_dir/$container_id.gw" ] &&
+        awk -v j="$jail_id" -v f="$fam" -v g="$gw" \
+            '$1 == j && $2 == f && $3 == g { found=1; exit } END { exit !found }' \
+            "$state_dir/$container_id.gw" 2>/dev/null
+}
+
+own_gateway_info() {
+    local container_id="$1" jail_id="$2" fam="$3"
+    local state_dir="${CNI_EPAIR_STATE:-/var/run/cni/freebsd-epair}"
+    [ -f "$state_dir/$container_id.gw" ] &&
+        awk -v j="$jail_id" -v f="$fam" '$1 == j && $2 == f { print $3, $4; exit }' \
+            "$state_dir/$container_id.gw" 2>/dev/null
+}
+
+get_epair_exact() {
+    local container_id="$1" ifname="$2"
+    local state_dir="${CNI_EPAIR_STATE:-/var/run/cni/freebsd-epair}"
+    local file="$state_dir/$container_id"
+    [ -f "$file" ] && [ -n "$ifname" ] || return 0
+    awk -v iface="$ifname" 'NF >= 2 && $1 == iface { print $2; exit }' "$file" 2>/dev/null || true
+}
+
+# Fallback lookup by interface description when /var/run state is missing.
+# Tags are set on epair_a at ADD time as "cni-epair:<container_id>:<ifname>".
+find_epair_by_desc() {
+    local container_id="$1" ifname="${2:-}"
+    local iface desc want_prefix="cni-epair:${container_id}:"
+    local want_exact="${want_prefix}${ifname}"
+    for iface in $(ifconfig -g epair 2>/dev/null || true); do
+        case "$iface" in
+            *a) ;;
+            *) continue ;;
+        esac
+        desc=$(ifconfig "$iface" 2>/dev/null | sed -n 's/^[[:space:]]*description: //p' | head -1)
+        [ -n "$desc" ] || continue
+        if [ -n "$ifname" ]; then
+            if [ "$desc" = "$want_exact" ]; then
+                printf '%s\n' "$iface"
+                return 0
+            fi
+        else
+            case "$desc" in
+                "${want_prefix}"*) printf '%s\n' "$iface" ;;
+            esac
+        fi
+    done
 }
 
 del_epair() {
     local container_id="$1"
     local state_dir="${CNI_EPAIR_STATE:-/var/run/cni/freebsd-epair}"
-    rm -f "$state_dir/$container_id" 2>/dev/null
+    rm -f "$state_dir/$container_id" "$state_dir/$container_id.gw" 2>/dev/null
+}
+
+# set_default_route <container_id> <jail_id> <inet|inet6> <gateway> <net_name>
+# Replaces any default route that epair did not install itself (such as a
+# private bridge network's gateway). When an earlier epair network already
+# installed a default for this family:
+# - netavark mode (CNI_EPAIR_NETAVARK=1): keep the first attached default
+# - CNI mode: keep whichever network name sorts first alphabetically so
+#   Podman's CNI Go-map iteration order cannot flip the default across starts.
+set_default_route() {
+    local container_id="$1" jail_id="$2" fam="$3" gw="$4" net_name="${5:-}"
+    local flag="" have_own="" cur cur_info="" cur_gw="" cur_net=""
+    [ "$fam" = "inet6" ] && flag="-inet6"
+
+    for cur in $(netstat -j "$jail_id" -rn -f "$fam" 2>/dev/null | awk '$1 == "default" { print $2 }'); do
+        if has_own_gateway "$container_id" "$jail_id" "$fam" "$cur"; then
+            have_own=yes
+        else
+            route -j "$jail_id" delete $flag default "$cur" >/dev/null 2>&1 ||
+                route -j "$jail_id" delete $flag default >/dev/null 2>&1 || true
+        fi
+    done
+
+    if [ -z "$have_own" ]; then
+        if route -j "$jail_id" add $flag default "$gw" >/dev/null 2>&1; then
+            save_gateway "$container_id" "$jail_id" "$fam" "$gw" "$net_name"
+        fi
+    elif [ "${CNI_EPAIR_NETAVARK:-}" != "1" ] && [ -n "$net_name" ]; then
+        cur_info=$(own_gateway_info "$container_id" "$jail_id" "$fam" || true)
+        cur_gw=${cur_info%% *}
+        cur_net=${cur_info#* }
+        [ "$cur_info" = "$cur_gw" ] && cur_net=""
+        if LC_ALL=C awk -v a="$net_name" -v b="$cur_net" 'BEGIN { exit !(a != "" && (b == "" || a < b)) }'; then
+            if [ "$gw" != "$cur_gw" ]; then
+                route -j "$jail_id" delete $flag default "$cur_gw" >/dev/null 2>&1 ||
+                    route -j "$jail_id" delete $flag default >/dev/null 2>&1 || true
+                if route -j "$jail_id" add $flag default "$gw" >/dev/null 2>&1; then
+                    save_gateway "$container_id" "$jail_id" "$fam" "$gw" "$net_name"
+                fi
+            else
+                save_gateway "$container_id" "$jail_id" "$fam" "$gw" "$net_name"
+            fi
+        fi
+    fi
 }
 
 mask2prefix() {
@@ -139,15 +328,17 @@ dhcp_hostname() {
 # Prints "<address>/<prefix> <gateway> <dns>"; empty on failure.
 dhcp_lease() {
     local iface="$1"
-    local dir="${CNI_EPAIR_RUN:-/var/run}/cni-epair-dhcp.$$"
+    DHCP_DIR="${CNI_EPAIR_RUN:-/var/run}/cni-epair-dhcp.$$"
+    DHCP_PID=""
+    DHCP_LEASE=""
     local wait_max="${CNI_EPAIR_DHCP_TIMEOUT:-20}"
-    mkdir -p "$dir" || return 1
+    mkdir -p "$DHCP_DIR" || { DHCP_DIR=""; return 1; }
 
     # The output path is baked into the script rather than passed in the
     # environment: dhclient builds the script's environment itself and does not
     # pass ours through, so an exported variable never arrives.
-    printf '#!/bin/sh\nLEASE_OUT=%s\n' "$dir/result" > "$dir/script"
-    cat >> "$dir/script" <<'EOS'
+    printf '#!/bin/sh\nLEASE_OUT=%s\n' "$DHCP_DIR/result" > "$DHCP_DIR/script"
+    cat >> "$DHCP_DIR/script" <<'EOS'
 case "$reason" in
 BOUND|RENEW|REBIND|REBOOT)
     printf '%s %s %s %s\n' "$new_ip_address" "$new_subnet_mask" \
@@ -156,34 +347,34 @@ BOUND|RENEW|REBIND|REBOOT)
 esac
 exit 0
 EOS
-    chmod 0755 "$dir/script"
-    echo "interface \"$iface\" { send host-name \"$(dhcp_hostname)\"; script \"$dir/script\"; }" > "$dir/conf"
+    chmod 0755 "$DHCP_DIR/script"
+    echo "interface \"$iface\" { send host-name \"$(dhcp_hostname)\"; script \"$DHCP_DIR/script\"; }" > "$DHCP_DIR/conf"
 
-    dhclient -d -c "$dir/conf" -l "$dir/lease" -p "$dir/pid" "$iface" \
+    dhclient -d -c "$DHCP_DIR/conf" -l "$DHCP_DIR/lease" -p "$DHCP_DIR/pid" "$iface" \
         >>"$LOG_FILE" 2>&1 &
-    local dhpid=$!
+    DHCP_PID=$!
 
     local waited=0
-    while [ ! -s "$dir/result" ] && [ "$waited" -lt "$wait_max" ]; do
-        kill -0 "$dhpid" 2>/dev/null || break
+    while [ ! -s "$DHCP_DIR/result" ] && [ "$waited" -lt "$wait_max" ]; do
+        kill -0 "$DHCP_PID" 2>/dev/null || break
         sleep 1
         waited=$((waited + 1))
     done
-    kill "$dhpid" 2>/dev/null || true
-    wait "$dhpid" 2>/dev/null || true
-    if [ -f "$dir/pid" ]; then
-        kill "$(cat "$dir/pid" 2>/dev/null)" 2>/dev/null || true
+    kill "$DHCP_PID" 2>/dev/null || true
+    wait "$DHCP_PID" 2>/dev/null || true
+    DHCP_PID=""
+    if [ -f "$DHCP_DIR/pid" ]; then
+        kill "$(cat "$DHCP_DIR/pid" 2>/dev/null)" 2>/dev/null || true
     fi
 
-    local out=""
-    if [ -s "$dir/result" ]; then
+    if [ -s "$DHCP_DIR/result" ]; then
         local addr mask routers dns
-        read -r addr mask routers dns < "$dir/result"
+        read -r addr mask routers dns < "$DHCP_DIR/result"
         [ -n "$mask" ] || mask=255.255.255.0
-        out="$addr/$(mask2prefix "$mask") ${routers%% *} ${dns%% *}"
+        DHCP_LEASE="$addr/$(mask2prefix "$mask") ${routers%% *} ${dns%% *}"
     fi
-    rm -rf "$dir"
-    echo "$out"
+    rm -rf "$DHCP_DIR"
+    DHCP_DIR=""
 }
 
 cmd_add() {
@@ -193,10 +384,46 @@ cmd_add() {
     log "ADD: config=$config"
 
     # Parse config - podman uses "master" for parent interface
+    local net_name=$(json_get_nested "$config" "name")
     local bridge=$(json_get "$config" "master")
     [ -z "$bridge" ] && bridge=$(json_get "$config" "bridge")
-    local mtu=$(json_get "$config" "mtu")
-    [ -z "$mtu" ] && mtu=1500
+    # Both spellings ("mtu": 9000 and "mtu": "9000"); unset takes the bridge's
+    # once it is known to exist.
+    local mtu=$(json_get_scalar "$config" "mtu")
+    json_has "$config" "mtu" && [ -z "$mtu" ] &&
+        die "mtu must be a number like 9000"
+    if [ -n "$mtu" ]; then
+        case "$mtu" in *[!0-9]*) die "mtu must be a number, got '$mtu'" ;; esac
+        [ "$mtu" -ge 576 ] && [ "$mtu" -le 65535 ] || die "mtu must be 576-65535, got $mtu"
+    fi
+
+    # VLAN membership on a vlanfilter bridge. Checked here, before anything is
+    # created: the values land unquoted on the addm command line.
+    local vlan=$(json_get_scalar "$config" "vlan")
+    local tagged=$(json_get_scalar "$config" "taggedVlans")
+    # A key the parser can't read (an array, say) would otherwise drop silently
+    json_has "$config" "vlan" && [ -z "$vlan" ] &&
+        die "vlan must be a number like 2"
+    json_has "$config" "taggedVlans" && [ -z "$tagged" ] &&
+        die "taggedVlans must be a string like \"3,4\" or \"10-20\""
+    local addm_opts=""
+    if [ -n "$vlan" ]; then
+        case "$vlan" in *[!0-9]*) die "vlan must be a number, got '$vlan'" ;; esac
+        [ "$vlan" -ge 1 ] && [ "$vlan" -le 4094 ] || die "vlan must be 1-4094, got $vlan"
+        addm_opts="untagged $vlan"
+    fi
+    if [ -n "$tagged" ]; then
+        case "$tagged" in
+            all|none) ;;
+            *[!0-9,-]*) die "taggedVlans must be a list like 3,4 or 10-20, got '$tagged'" ;;
+        esac
+        addm_opts="$addm_opts tagged $tagged"
+    fi
+    # Without vlanfilter the bridge accepts the VLAN options and passes every VLAN
+    if [ -n "$addm_opts" ] && ifconfig "$bridge" >/dev/null 2>&1 &&
+        ! ifconfig "$bridge" | grep -q 'bridge flags=.*VLANFILTER'; then
+        die "$bridge has no vlanfilter, so vlan/taggedVlans would not isolate anything; run: ifconfig $bridge vlanfilter"
+    fi
 
     # Check for static IP and MAC in CNI_ARGS first (from podman --ip and --mac-address flags)
     local ip=""
@@ -231,6 +458,10 @@ cmd_add() {
         if [ -n "$mac" ]; then
             log "ADD: Using MAC from CNI_ARGS: $mac"
         fi
+        # A caller that knows the segment's routers says so, in place of the
+        # .1 guess above (the netavark mode does).
+        [ -n "$ip" ] && [ -n "$CNI_EPAIR_GATEWAY" ] && gateway="$CNI_EPAIR_GATEWAY"
+        [ -n "$ip6" ] && [ -n "$CNI_EPAIR_GATEWAY6" ] && gateway6="$CNI_EPAIR_GATEWAY6"
     fi
 
     # Ask IPAM for whichever family the args did not supply. Gating this on
@@ -249,7 +480,9 @@ cmd_add() {
             # is no /usr/local/libexec/cni/dhcp on FreeBSD to exec.
             [ -z "$ip" ] && use_dhcp=yes
         elif [ -n "$ipam_type" ] && [ "$ipam_type" != "none" ] && [ "$ipam_type" != "static" ]; then
-            local ipam_result=$(echo "$config" | CNI_COMMAND=ADD /usr/local/libexec/cni/"$ipam_type" 2>/dev/null)
+            local ipam_bin
+            ipam_bin=$(ipam_plugin "$ipam_type") || die "IPAM plugin $ipam_type not found"
+            local ipam_result=$(echo "$config" | CNI_COMMAND=ADD "$ipam_bin" 2>/dev/null)
             log "ADD: ipam_result=$ipam_result"
             # Every address, not just the first: host-local answers a
             # dual-stack conflist with one entry per family, and taking the
@@ -286,20 +519,41 @@ cmd_add() {
         die "bridge $bridge does not exist"
     fi
 
+    # Unset: the bridge's. FreeBSD takes a 1500 member on a 9000 bridge without
+    # a word, and large frames then die at the epair.
+    if [ -z "$mtu" ]; then
+        mtu=$(ifconfig "$bridge" 2>/dev/null | sed -n '1s/.* mtu \([0-9]*\).*/\1/p')
+        [ "$mtu" = 1500 ] && mtu=""
+    fi
+
     # Get jail ID
     local jail_id=$(get_jail_id "$CNI_CONTAINERID")
     [ -z "$jail_id" ] && die "Could not find jail for container $CNI_CONTAINERID"
     log "ADD: jail_id=$jail_id"
+
+    local ifname="${CNI_IFNAME:-eth0}"
 
     # No lock: the kernel hands out the unit, so parallel creates never collide.
     local epair_a
     epair_a=$(ifconfig epair create) || die "could not create an epair"
 
     local epair_b=$(echo "$epair_a" | sed 's/a$/b/')
-    log "ADD: created $epair_a / $epair_b"
+    log "ADD: created $epair_a / $epair_b for $ifname"
+
+    # If ADD is re-run for the exact same (container, ifname), destroy the
+    # prior host end before replacing the state line so it cannot leak.
+    local prev_epair
+    prev_epair=$(get_epair_exact "$CNI_CONTAINERID" "$ifname")
+    if [ -n "$prev_epair" ] && [ "$prev_epair" != "$epair_a" ]; then
+        ifconfig "$prev_epair" destroy 2>/dev/null || true
+        log "ADD: destroyed previous $prev_epair for $ifname before replacing"
+    fi
+
+    # Tag host end with container+ifname so DEL can recover if /var/run state is lost.
+    ifconfig "$epair_a" description "cni-epair:${CNI_CONTAINERID}:${ifname}" 2>/dev/null || true
 
     # Save for cleanup
-    save_epair "$CNI_CONTAINERID" "$epair_a"
+    save_epair "$CNI_CONTAINERID" "$ifname" "$epair_a"
 
     # From here on a failure must not be reported as success: podman would
     # believe the container holds $ip while it has no working interface at all,
@@ -307,16 +561,56 @@ cmd_add() {
     # step that actually builds the network is checked, and the epair we already
     # created is destroyed before bailing out so a failed ADD leaves nothing
     # behind on the bridge.
-    fail_add() {
-        log "ADD: FAILED: $1"
+    cleanup_add_state() {
+        if [ -n "${DHCP_PID:-}" ]; then
+            kill "$DHCP_PID" 2>/dev/null || true
+            DHCP_PID=""
+        fi
+        if [ -n "${DHCP_DIR:-}" ]; then
+            if [ -f "$DHCP_DIR/pid" ]; then
+                kill "$(cat "$DHCP_DIR/pid" 2>/dev/null)" 2>/dev/null || true
+            fi
+            rm -rf "$DHCP_DIR" 2>/dev/null || true
+            DHCP_DIR=""
+        fi
         ifconfig "$epair_a" destroy 2>/dev/null || true
-        del_epair "$CNI_CONTAINERID"
+        remove_epair_entry "$CNI_CONTAINERID" "$ifname" ""
+    }
+
+    fail_add() {
+        trap - INT TERM HUP
+        log "ADD: FAILED: $1"
+        cleanup_add_state
         die "$1"
     }
 
+    cleanup_add_on_signal() {
+        local sig="$1"
+        trap - INT TERM HUP
+        log "ADD: interrupted by SIG$sig; cleaning up $epair_a ($ifname)"
+        cleanup_add_state
+        case "$sig" in
+            HUP) exit 129 ;;
+            INT) exit 130 ;;
+            *)   exit 143 ;;
+        esac
+    }
+    trap 'cleanup_add_on_signal INT' INT
+    trap 'cleanup_add_on_signal TERM' TERM
+    trap 'cleanup_add_on_signal HUP' HUP
+
+    # Both ends, before the bridge sees the member and before the move.
+    if [ -n "$mtu" ]; then
+        ifconfig "$epair_a" mtu "$mtu" 2>/dev/null ||
+            fail_add "could not set MTU $mtu on $epair_a"
+        ifconfig "$epair_b" mtu "$mtu" 2>/dev/null ||
+            fail_add "could not set MTU $mtu on $epair_b"
+    fi
+
     # Configure host side
-    ifconfig "$bridge" addm "$epair_a" 2>/dev/null ||
-        fail_add "could not add $epair_a to bridge $bridge"
+    # $addm_opts unquoted on purpose: it is zero or more validated words.
+    ifconfig "$bridge" addm "$epair_a" $addm_opts 2>/dev/null ||
+        fail_add "could not add $epair_a to bridge $bridge${addm_opts:+ with $addm_opts}"
     ifconfig "$epair_a" up 2>/dev/null ||
         fail_add "could not bring up $epair_a"
 
@@ -332,7 +626,8 @@ cmd_add() {
     if [ -n "$use_dhcp" ]; then
         ifconfig "$epair_b" up 2>/dev/null ||
             fail_add "could not bring up $epair_b for DHCP"
-        local lease=$(dhcp_lease "$epair_b")
+        dhcp_lease "$epair_b"
+        local lease="$DHCP_LEASE"
         log "ADD: dhcp lease=$lease"
         [ -z "$lease" ] && fail_add "no DHCP response on $bridge for $epair_b"
         ip=$(echo "$lease" | awk '{print $1}')
@@ -345,8 +640,7 @@ cmd_add() {
         fail_add "could not move $epair_b into jail $jail_id"
 
     # Configure jail side (redirect output to avoid polluting stdout)
-    local ifname="${CNI_IFNAME:-eth0}"
-    jexec "$jail_id" ifconfig "$epair_b" name "$ifname" >/dev/null 2>&1 ||
+    ifconfig -j "$jail_id" "$epair_b" name "$ifname" >/dev/null 2>&1 ||
         fail_add "could not rename $epair_b to $ifname in jail $jail_id"
 
     # MAC was applied host-side before the move (see above).
@@ -354,39 +648,41 @@ cmd_add() {
     if [ -n "$mac" ]; then
         actual_mac="$mac"
     else
-        actual_mac=$(jexec "$jail_id" ifconfig "$ifname" 2>/dev/null | grep ether | awk '{print $2}')
+        actual_mac=$(ifconfig -j "$jail_id" "$ifname" 2>/dev/null | grep ether | awk '{print $2}')
     fi
 
     # Configure IP -- the one step whose failure makes the whole result a lie.
     if [ -n "$ip" ]; then
-        jexec "$jail_id" ifconfig "$ifname" inet "$ip" >/dev/null 2>&1 ||
+        ifconfig -j "$jail_id" "$ifname" inet "$ip" >/dev/null 2>&1 ||
             fail_add "could not set $ip on $ifname in jail $jail_id"
     fi
     if [ -n "$ip6" ]; then
         # -ifdisabled first: FreeBSD leaves IPv6 off on an interface until
         # something asks for it, and the address is silently refused otherwise.
-        jexec "$jail_id" ifconfig "$ifname" inet6 -ifdisabled >/dev/null 2>&1 || true
-        jexec "$jail_id" ifconfig "$ifname" inet6 "$ip6" >/dev/null 2>&1 ||
+        ifconfig -j "$jail_id" "$ifname" inet6 -ifdisabled >/dev/null 2>&1 || true
+        ifconfig -j "$jail_id" "$ifname" inet6 "$ip6" >/dev/null 2>&1 ||
             fail_add "could not set $ip6 on $ifname in jail $jail_id"
     fi
 
-    # Add gateway route
+    # Replace any foreign default route (from a private bridge) while keeping
+    # epair-owned defaults according to backend rules.
     if [ -n "$gateway" ]; then
-        jexec "$jail_id" route add default "$gateway" >/dev/null 2>&1 || true
+        set_default_route "$CNI_CONTAINERID" "$jail_id" inet "$gateway" "$net_name"
     fi
     if [ -n "$gateway6" ]; then
         # A link-local gateway is ambiguous without the interface it is on:
         # `route add -inet6 default fe80::1` fails, fe80::1%eth0 works. Routers
-        # commonly advertise exactly this.
-        case "$gateway6" in
-            fe80:*|FE80:*) [ "${gateway6#*%}" = "$gateway6" ] && gateway6="$gateway6%$ifname" ;;
+        # commonly advertise exactly this. Keep $gateway6 zone-free for CNI JSON.
+        local gw6_route="$gateway6"
+        case "$gw6_route" in
+            fe80:*|FE80:*) [ "${gw6_route#*%}" = "$gw6_route" ] && gw6_route="$gw6_route%$ifname" ;;
         esac
-        jexec "$jail_id" route add -inet6 default "$gateway6" >/dev/null 2>&1 || true
+        set_default_route "$CNI_CONTAINERID" "$jail_id" inet6 "$gw6_route" "$net_name"
     fi
 
     # Configure loopback
-    jexec "$jail_id" ifconfig lo0 inet 127.0.0.1/8 >/dev/null 2>&1 || true
-    jexec "$jail_id" ifconfig lo0 inet6 ::1/128 >/dev/null 2>&1 || true
+    ifconfig -j "$jail_id" lo0 inet 127.0.0.1/8 >/dev/null 2>&1 || true
+    ifconfig -j "$jail_id" lo0 inet6 ::1/128 >/dev/null 2>&1 || true
 
     # Get host-side MAC before we output results
     local host_mac=$(ifconfig "$epair_a" 2>/dev/null | grep ether | awk '{print $2}')
@@ -417,28 +713,54 @@ cmd_add() {
         printf '%s\n    {"address": "%s", "gateway": "%s", "interface": 1}' "$sep" "$ip6" "$gateway6"
     fi
     printf '\n  '
-)]
+)]$(
+    # The lease's DNS server, the one thing a DHCP network knows that the
+    # runtime does not.
+    # Only where the network asks ("leaseDns": true): the runtime writes
+    # every network's servers into resolv.conf in no fixed order, and on a
+    # container that is also on a network with name resolution this one
+    # can come first and answer "no such name" for the other containers.
+    [ -n "$dns" ] && echo "$config" | grep -q '"leaseDns"[[:space:]]*:[[:space:]]*"\{0,1\}true' &&
+        printf ',\n  "dns": {"nameservers": ["%s"]}' "$dns"
+)
 }
 EOF
+    trap - INT TERM HUP
     log "ADD: completed output"
     exit 0
 }
 
 cmd_del() {
     local config="$1"
+    local ifname="${CNI_IFNAME:-}"
+    local net_name=$(json_get_nested "$config" "name")
 
-    log "DEL: CNI_CONTAINERID=$CNI_CONTAINERID"
+    log "DEL: CNI_CONTAINERID=$CNI_CONTAINERID CNI_IFNAME=$ifname"
 
-    # Get saved epair
-    local epair_a=$(get_epair "$CNI_CONTAINERID")
-
-    if [ -n "$epair_a" ]; then
-        # Destroy epair (destroys both ends)
-        ifconfig "$epair_a" destroy 2>/dev/null || true
-        log "DEL: destroyed $epair_a"
+    local epair_a
+    if [ -n "$ifname" ]; then
+        epair_a=$(get_epair "$CNI_CONTAINERID" "$ifname")
+        if [ -z "$epair_a" ]; then
+            epair_a=$(find_epair_by_desc "$CNI_CONTAINERID" "$ifname")
+        fi
+        if [ -n "$epair_a" ]; then
+            ifconfig "$epair_a" destroy 2>/dev/null || true
+            log "DEL: destroyed $epair_a ($ifname)"
+        fi
+        remove_epair_entry "$CNI_CONTAINERID" "$ifname" "$net_name"
+    else
+        local epairs
+        epairs=$(get_epair "$CNI_CONTAINERID")
+        if [ -z "$epairs" ]; then
+            epairs=$(find_epair_by_desc "$CNI_CONTAINERID")
+        fi
+        for epair_a in $epairs; do
+            [ -n "$epair_a" ] || continue
+            ifconfig "$epair_a" destroy 2>/dev/null || true
+            log "DEL: destroyed $epair_a"
+        done
+        del_epair "$CNI_CONTAINERID"
     fi
-
-    del_epair "$CNI_CONTAINERID"
 
     # Hand the addresses back. ADD delegates allocation to the IPAM plugin, and
     # DEL never told it the container was gone -- so host-local kept every
@@ -452,8 +774,9 @@ cmd_del() {
     case "$ipam_type" in
         ""|none|static|dhcp) ;; # nothing was allocated by a plugin
         *)
-            if [ -x /usr/local/libexec/cni/"$ipam_type" ]; then
-                echo "$config" | CNI_COMMAND=DEL /usr/local/libexec/cni/"$ipam_type" >/dev/null 2>&1 ||
+            local ipam_bin
+            if ipam_bin=$(ipam_plugin "$ipam_type"); then
+                echo "$config" | CNI_COMMAND=DEL "$ipam_bin" >/dev/null 2>&1 ||
                     log "DEL: ipam $ipam_type returned an error, addresses may stay reserved"
                 log "DEL: released addresses via $ipam_type"
             fi
@@ -478,7 +801,7 @@ cmd_check() {
         die "Container not running"
     fi
 
-    if ! jexec "$jail_id" ifconfig "$ifname" >/dev/null 2>&1; then
+    if ! ifconfig -j "$jail_id" "$ifname" >/dev/null 2>&1; then
         die "Interface $ifname not found in jail"
     fi
 
@@ -494,6 +817,7 @@ EOF
 # the VERSION reply: that schema is CNI's, not ours.
 cmd_features() {
     echo "dhcp"
+    echo "vlan"
 }
 
 cmd_version() {
@@ -504,6 +828,147 @@ cmd_version() {
 }
 EOF
 }
+
+# ---------------------------------------------------------------------------
+# netavark plugin mode
+#
+# The same file installed in a netavark plugin directory is a network driver
+# for podman's netavark backend: `podman network create -d epair
+# --interface-name <bridge> --ipam-driver none <name>`. netavark calls it as
+# `epair info|create|setup <container>|teardown <container>` with JSON on
+# stdin. setup and teardown translate to the CNI ADD and DEL above, so both
+# backends get the same epair, MAC, VLAN, MTU and DHCP behaviour.
+#
+# Addresses: the ones podman passes (--ip, or its own pool when the network
+# has a subnet) are used as given; with none, the segment's DHCP server is
+# asked.
+# ---------------------------------------------------------------------------
+
+nv_die() {
+    log "netavark ERROR: $1"
+    printf '{"error":"%s"}\n' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g')"
+    exit 1
+}
+
+# nv_str <json> <key> -- the first "key":"value"
+nv_str() {
+    printf '%s' "$1" | grep -o "\"$2\"[[:space:]]*:[[:space:]]*\"[^\"]*\"" | head -1 | sed 's/.*"\([^"]*\)"$/\1/'
+}
+
+# nv_list <json> <key> -- every "key":"value", one per line
+nv_list() {
+    printf '%s' "$1" | grep -o "\"$2\"[[:space:]]*:[[:space:]]*\"[^\"]*\"" | sed 's/.*"\([^"]*\)"$/\1/'
+}
+
+nv_bridge() {
+    local b=$(nv_str "$1" network_interface)
+    [ -n "$b" ] || b=$(nv_str "$1" bridge)
+    [ -n "$b" ] || b=$(nv_str "$1" parent)
+    echo "$b"
+}
+
+nv_create() {
+    local in="$1"
+    [ -n "$(nv_bridge "$in")" ] ||
+        nv_die "name the bridge to join: podman network create -d epair --interface-name <bridge> ..."
+    printf '%s\n' "$in"
+}
+
+nv_setup() {
+    local id="$1" in="$2"
+    [ -n "$id" ] || nv_die "setup needs the container id"
+    local bridge=$(nv_bridge "$in")
+    [ -n "$bridge" ] || nv_die "the network names no bridge"
+    local ifname=$(nv_str "$in" interface_name)
+    local name=$(nv_str "$in" container_name)
+    local mac=$(nv_str "$in" static_mac)
+    local mtu=$(nv_str "$in" mtu)
+    local vlan=$(nv_str "$in" vlan)
+    local tagged=$(nv_str "$in" taggedVlans)
+
+    # The segment, per family, from the network's subnets.
+    local pfx4=24 pfx6=64 gw4="" gw6="" v
+    for v in $(nv_list "$in" subnet); do
+        if is_v6 "$v"; then pfx6="${v##*/}"; else pfx4="${v##*/}"; fi
+    done
+    for v in $(nv_list "$in" gateway); do
+        if is_v6 "$v"; then gw6="$v"; else gw4="$v"; fi
+    done
+
+    local args="K8S_POD_NAME=$name" ipam=dhcp
+    [ -n "$mac" ] && args="$args;MAC=$mac"
+    for v in $(printf '%s' "$in" | grep -o '"static_ips"[[:space:]]*:[[:space:]]*\[[^]]*\]' | grep -o '"[0-9a-fA-F:.]*"' | tr -d '"'); do
+        if is_v6 "$v"; then
+            args="$args;IP=$v/$pfx6"
+            ipam=static
+        else
+            args="$args;IP=$v/$pfx4"
+            ipam=static
+        fi
+    done
+
+    local conf="{\"cniVersion\":\"1.0.0\",\"name\":\"$(nv_str "$in" name)\",\"type\":\"epair\",\"master\":\"$bridge\""
+    [ -n "$mtu" ] && conf="$conf,\"mtu\":\"$mtu\""
+    [ -n "$vlan" ] && conf="$conf,\"vlan\":\"$vlan\""
+    [ -n "$tagged" ] && conf="$conf,\"taggedVlans\":\"$tagged\""
+    [ "$(nv_str "$in" lease_dns)" = true ] && conf="$conf,\"leaseDns\":true"
+    conf="$conf,\"ipam\":{\"type\":\"$ipam\"}}"
+
+    local out rc
+    out=$(printf '%s' "$conf" | CNI_COMMAND=ADD CNI_CONTAINERID="$id" CNI_NETNS="$id" \
+        CNI_IFNAME="${ifname:-eth0}" CNI_ARGS="$args" \
+        CNI_EPAIR_NETAVARK=1 CNI_EPAIR_GATEWAY="$gw4" CNI_EPAIR_GATEWAY6="$gw6" "$0")
+    rc=$?
+    if [ "$rc" -ne 0 ]; then
+        local msg=$(nv_str "$out" msg)
+        nv_die "${msg:-the epair plugin failed}"
+    fi
+
+    # The CNI result, as netavark's status block. The container's interface is
+    # the second one listed.
+    local cmac=$(nv_list "$out" mac | sed -n 2p)
+    # The lease's DNS server, where the network asked for it
+    # (--opt lease_dns=true); see leaseDns above for why not always.
+    local dns=$(printf '%s' "$out" | tr -d '\n' | grep -o '"nameservers"[[:space:]]*:[[:space:]]*\[[^]]*\]' | grep -o '"[0-9a-fA-F:.]*"' | head -1)
+    local subnets="" sep="" addr gw
+    for addr in $(nv_list "$out" address); do
+        if is_v6 "$addr"; then gw=$(nv_list "$out" gateway | grep : | head -1); else gw=$(nv_list "$out" gateway | grep -v : | grep . | head -1); fi
+        subnets="$subnets$sep{\"ipnet\":\"$addr\"${gw:+,\"gateway\":\"$gw\"}}"
+        sep=","
+    done
+    printf '{"dns_search_domains":[],"dns_server_ips":[%s],"interfaces":{"%s":{"mac_address":"%s","subnets":[%s]}}}\n' \
+        "$dns" "${ifname:-eth0}" "$cmac" "$subnets"
+}
+
+nv_teardown() {
+    local id="$1" in="$2"
+    [ -n "$id" ] || nv_die "teardown needs the container id"
+    local ifname=$(nv_str "$in" interface_name)
+    local net_name=$(nv_str "$in" name)
+    printf '{"cniVersion":"1.0.0","name":"%s","type":"epair","ipam":{"type":"none"}}\n' "$net_name" |
+        CNI_COMMAND=DEL CNI_CONTAINERID="$id" CNI_IFNAME="${ifname:-eth0}" "$0" >/dev/null
+}
+
+case "${1:-}" in
+    info)
+        echo '{"version":"0.4.0","api_version":"1.0.0"}'
+        exit 0
+        ;;
+    create)
+        nv_create "$(read_config)"
+        exit 0
+        ;;
+    setup)
+        log "netavark: setup $2"
+        nv_setup "$2" "$(read_config)"
+        exit 0
+        ;;
+    teardown)
+        log "netavark: teardown $2"
+        nv_teardown "$2" "$(read_config)"
+        exit 0
+        ;;
+esac
 
 # Main
 log "Called: CNI_COMMAND=$CNI_COMMAND"

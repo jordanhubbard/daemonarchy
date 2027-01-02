@@ -1,4 +1,4 @@
-AC_INIT(GNU Aspell, 0.60.8.2)
+AC_INIT(GNU Aspell, 0.60.8.3)
 AC_CONFIG_SRCDIR(prog/aspell.cpp)
 AC_CANONICAL_SYSTEM
 AM_INIT_AUTOMAKE
@@ -430,7 +430,7 @@ then
      if test "$enable_wide_curses" != "no"
      then
 
-       AC_MSG_CHECKING(for wide character support in curses libraray)
+       AC_MSG_CHECKING(for wide character support in curses library)
        if test -n "$have_mblen"
        then
          AC_TRY_LINK(
@@ -440,7 +440,7 @@ then
            [wchar_t wch = 0;
             addnwstr(&wch, 1);],
            [AC_MSG_RESULT(yes)
-            AC_DEFINE(HAVE_WIDE_CURSES, 1, [Defined if curses libraray includes wide character support])],
+            AC_DEFINE(HAVE_WIDE_CURSES, 1, [Defined if curses library includes wide character support])],
            [
 
          AC_TRY_LINK(
@@ -499,7 +499,7 @@ then
 	AC_DEFINE(HAVE_LIBCURSES, 1, [])
         posix_termios=t
 	AC_DEFINE(CURSES_INCLUDE_WORKAROUND_1, 1, 
-                  [Defined if special Wordaround I is need for Curses headers])],
+                  [Defined if special Workaround I is needed for Curses headers])],
        [AC_MSG_RESULT(no)
 
      dnl else if
@@ -605,6 +605,6 @@ AC_CONFIG_FILES([Makefile gen/Makefile common/Makefile lib/Makefile data/Makefil
 		 interfaces/Makefile interfaces/cc/Makefile
 		 scripts/Makefile examples/Makefile
 		 prog/Makefile manual/Makefile po/Makefile.in m4/Makefile
-                 modules/filter/Makefile myspell/Makefile lib5/Makefile
+                 modules/filter/Makefile lib5/Makefile
                  ])
 AC_OUTPUT

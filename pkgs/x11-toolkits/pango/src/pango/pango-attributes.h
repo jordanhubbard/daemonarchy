@@ -81,6 +81,8 @@ typedef struct _PangoAttrFontFeatures PangoAttrFontFeatures;
  * @PANGO_ATTR_SENTENCE: override segmentation to classify the range of the attribute as a single sentence ([struct@Pango.AttrInt]). Since 1.50
  * @PANGO_ATTR_BASELINE_SHIFT: baseline displacement ([struct@Pango.AttrInt]). Since 1.50
  * @PANGO_ATTR_FONT_SCALE: font-relative size change ([struct@Pango.AttrInt]). Since 1.50
+ * @PANGO_ATTR_WIDTH: font width ([struct@Pango.AttrInt]). Since: 1.58
+ * @PANGO_ATTR_SKIP_INK: whether to skip glyph ink when drawing underlines and overlines ([struct@Pango.AttrInt]). Since: 1.59
  *
  * The `PangoAttrType` distinguishes between different types of attributes.
  *
@@ -129,6 +131,8 @@ typedef enum
   PANGO_ATTR_SENTENCE,          /* PangoAttrInt */
   PANGO_ATTR_BASELINE_SHIFT,    /* PangoAttrSize */
   PANGO_ATTR_FONT_SCALE,        /* PangoAttrInt */
+  PANGO_ATTR_WIDTH,             /* PangoAttrInt */
+  PANGO_ATTR_SKIP_INK,          /* PangoAttrInt */
 } PangoAttrType;
 
 /**
@@ -498,7 +502,7 @@ struct _PangoAttrFontFeatures
 };
 
 PANGO_AVAILABLE_IN_ALL
-GType                   pango_attribute_get_type                (void) G_GNUC_CONST;
+GType                   pango_attribute_get_type                (void);
 
 PANGO_AVAILABLE_IN_ALL
 PangoAttrType           pango_attr_type_register                (const char                 *name);
@@ -609,6 +613,10 @@ PANGO_AVAILABLE_IN_1_50
 PangoAttribute *        pango_attr_line_height_new_absolute     (int                          height);
 PANGO_AVAILABLE_IN_1_50
 PangoAttribute *        pango_attr_text_transform_new           (PangoTextTransform transform);
+PANGO_AVAILABLE_IN_1_58
+PangoAttribute *        pango_attr_width_new                    (PangoWidth                  width);
+PANGO_AVAILABLE_IN_1_59
+PangoAttribute *        pango_attr_skip_ink_new                 (PangoSkipInk                 skip_ink);
 
 PANGO_AVAILABLE_IN_1_50
 PangoAttrString       * pango_attribute_as_string               (PangoAttribute              *attr);
@@ -637,7 +645,7 @@ typedef struct _PangoAttrIterator PangoAttrIterator;
 #define PANGO_TYPE_ATTR_LIST pango_attr_list_get_type ()
 
 /**
- * PangoAttrIterator:
+ * PangoAttrIterator: (copy-func pango_attr_iterator_copy) (free-func pango_attr_iterator_destroy)
  *
  * A `PangoAttrIterator` is used to iterate through a `PangoAttrList`.
  *
@@ -665,7 +673,7 @@ typedef struct _PangoAttrIterator PangoAttrIterator;
  */
 
 PANGO_AVAILABLE_IN_ALL
-GType                   pango_attr_list_get_type        (void) G_GNUC_CONST;
+GType                   pango_attr_list_get_type        (void);
 
 PANGO_AVAILABLE_IN_ALL
 PangoAttrList *         pango_attr_list_new             (void);
@@ -713,7 +721,7 @@ PANGO_AVAILABLE_IN_1_50
 PangoAttrList *         pango_attr_list_from_string     (const char            *text);
 
 PANGO_AVAILABLE_IN_1_44
-GType                   pango_attr_iterator_get_type    (void) G_GNUC_CONST;
+GType                   pango_attr_iterator_get_type    (void);
 
 PANGO_AVAILABLE_IN_ALL
 PangoAttrIterator *     pango_attr_list_get_iterator    (PangoAttrList         *list);

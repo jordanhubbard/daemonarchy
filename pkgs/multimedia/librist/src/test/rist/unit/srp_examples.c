@@ -519,6 +519,33 @@ static void test_srp_compat_mismatch_auth_legacy_client_pad(void **state) {
 	assert_int_not_equal(srp_run_exchange(true, false), 0);
 }
 
+/* TR-06-2 D.2: public values must satisfy 0 < A,B < N. */
+static void test_srp_public_value_range(void **state) {
+	struct srp_test_state *s = *state;
+	uint8_t n[256];
+	assert_int_equal(strlen(s->n), 2 * sizeof(n));
+	hexstr_to_uint(s->n, n, sizeof(n));
+	uint8_t zero[256] = {0};
+	uint8_t above[256];
+	memset(above, 0xFF, sizeof(above));
+
+	struct librist_crypto_srp_authenticator_ctx *auth =
+		librist_crypto_srp_authenticator_ctx_create(s->n, s->g, s->correct_hash_verifier, s->verifier_len, s->salt, s->salt_len, true, false);
+	assert_true(auth != NULL);
+	assert_int_not_equal(librist_crypto_srp_authenticator_handle_A(auth, zero, sizeof(zero)), 0);
+	assert_int_not_equal(librist_crypto_srp_authenticator_handle_A(auth, n, sizeof(n)), 0);
+	assert_int_not_equal(librist_crypto_srp_authenticator_handle_A(auth, above, sizeof(above)), 0);
+	librist_crypto_srp_authenticator_ctx_free(auth);
+
+	struct librist_crypto_srp_client_ctx *client =
+		librist_crypto_srp_client_ctx_create(true, NULL, 0, NULL, 0, s->salt, s->salt_len, true, false);
+	assert_true(client != NULL);
+	assert_int_not_equal(librist_crypto_srp_client_handle_B(client, zero, sizeof(zero), "rist", "mainprofile"), 0);
+	assert_int_not_equal(librist_crypto_srp_client_handle_B(client, n, sizeof(n), "rist", "mainprofile"), 0);
+	assert_int_not_equal(librist_crypto_srp_client_handle_B(client, above, sizeof(above), "rist", "mainprofile"), 0);
+	librist_crypto_srp_client_ctx_free(client);
+}
+
 int main(void) {
 	const struct CMUnitTest tests[] = {
 		cmocka_unit_test(test_hash_func),
@@ -545,6 +572,7 @@ int main(void) {
 		cmocka_unit_test(test_srp_compat_both_legacy),
 		cmocka_unit_test(test_srp_compat_mismatch_auth_pad_client_legacy),
 		cmocka_unit_test(test_srp_compat_mismatch_auth_legacy_client_pad),
+		cmocka_unit_test(test_srp_public_value_range),
 	};
 
     return cmocka_run_group_tests(tests, srp_test_state_setup, srp_test_state_teardown);

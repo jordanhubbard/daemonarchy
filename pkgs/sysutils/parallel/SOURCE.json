@@ -1,9 +1,9 @@
 {
  "kind": "tarball",
- "url": "http://distcache.freebsd.org/ports-distfiles/parallel-20260822.tar.bz2",
- "sha256": "1d38a7258796015a92a5a6eee293340b924e4ff68e4e8e845b8bdbb5f4f7d9e8",
- "strip_prefix": "parallel-20260822",
- "version": "20260822",
+ "url": "http://distcache.freebsd.org/ports-distfiles/parallel-20261122.tar.bz2",
+ "sha256": "95d3f68a482561c68fbc1a136b7e10098b7068493451b53380b322388403aa6f",
+ "strip_prefix": "parallel-20261122",
+ "version": "20261122",
  "license": "GPLv3+",
  "origin": "sysutils/parallel",
  "vendored": "src",
@@ -12,5 +12,5 @@
   "patches/patch-src-parallel"
  ],
  "dropped_build_files": [],
- "result_digest": "437de5e679c18c904fe3f62ee26d262d1edab8e8bcbaedd7b795e6c14082b944"
+ "result_digest": "17b56c8e5ba831734d7eb6fc6b222d6a407ceb0f4d502641815be8c6488b4b60"
 }

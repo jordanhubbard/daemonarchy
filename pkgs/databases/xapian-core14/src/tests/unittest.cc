@@ -203,11 +203,11 @@ DEFINE_TESTCASE(resolverelativepath1) {
 static void
 check_double_serialisation(double u)
 {
-    // Commonly C++ string implementations keep the string nul-terminated, and
-    // encoded.data() returns a pointer to a buffer including the nul (the same
-    // as encoded.c_str()).  This means that valgrind won't catch a read one
-    // past the end of the serialised value, so we copy just the serialised
-    // value into a temporary buffer.
+    // Since C++11, std::string::data() is specified to return a pointer to a
+    // buffer including a terminating nul (the same as encoded.c_str()).  This
+    // means that valgrind won't catch a read one past the end of the
+    // serialised value, so we copy just the serialised value into a temporary
+    // buffer with uninitialised space after it.
     char buf[16];
     string encoded = serialise_double(u);
     TEST(encoded.size() < sizeof(buf));
@@ -218,11 +218,11 @@ check_double_serialisation(double u)
     const char * ptr[3] = { NULL, buf, NULL };
     const char * end = ptr[1] + encoded.size();
     double v = unserialise_double(&(ptr[1]), end);
-    if (ptr[1] != end || u != v) {
-	cout << u << " -> " << v << ", difference = " << v - u << '\n';
-	cout << "FLT_RADIX = " << FLT_RADIX << '\n';
-	cout << "DBL_MAX_EXP = " << DBL_MAX_EXP << '\n';
-    }
+    tout.str(string());
+    tout << u << " -> " << v << ", difference = " << v - u << '\n';
+    tout << "FLT_RADIX = " << FLT_RADIX << '\n';
+    tout << "DBL_MAX_EXP = " << DBL_MAX_EXP << '\n';
+    TEST_EQUAL(u, v);
     TEST_EQUAL(static_cast<const void*>(ptr[1]), static_cast<const void*>(end));
 }
 

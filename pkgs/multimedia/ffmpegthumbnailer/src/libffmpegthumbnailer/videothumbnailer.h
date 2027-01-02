@@ -17,10 +17,10 @@
 #ifndef VIDEO_THUMBNAILER_H
 #define VIDEO_THUMBNAILER_H
 
-#include <cinttypes>
+#include <cstdint>
 #include <functional>
-#include <map>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "ffmpegthumbnailertypes.h"
@@ -62,6 +62,9 @@ public:
     void setMaintainAspectRatio(bool enabled);
     void setPreferEmbeddedMetadata(bool enabled);
     void setSmartFrameSelection(bool enabled);
+    // FFmpeg protocol whitelist (default: ALL). Empty denies all protocols.
+    // Does not restrict caller-supplied AVFormatContext instances or filesystem paths.
+    void setAllowedProtocols(std::string_view protocols);
     void addFilter(IFilter* pFilter);
     void removeFilter(IFilter* pFilter);
     void clearFilters();
@@ -70,13 +73,13 @@ public:
 
 private:
     VideoFrameInfo generateThumbnail(const std::string& videoFile, ImageWriter& imageWriter, AVFormatContext* pAvContext = nullptr);
-    void generateSmartThumbnail(MovieDecoder& movieDecoder, VideoFrame& videoFrame);
+    void generateSmartThumbnail(MovieDecoder& movieDecoder, VideoFrame& videoFrame) const;
     void writeImage(const std::string& videoFile, ImageWriter& imageWriter, const VideoFrame& videoFrame, int duration, std::vector<uint8_t*>& rowPointers);
 
-    std::string getMimeType(const std::string& videoFile);
-    std::string getExtension(const std::string& videoFilename);
+    std::string getMimeType(const std::string& videoFile) const;
+    std::string getExtension(const std::string& videoFilename) const;
 
-    int getBestThumbnailIndex(std::vector<VideoFrame>& videoFrames, const std::vector<Histogram<int>>& histograms);
+    int getBestThumbnailIndex(std::vector<VideoFrame>& videoFrames, const std::vector<Histogram<int>>& histograms) const;
     void applyFilters(VideoFrame& frameData);
 
     void TraceMessage(ThumbnailerLogLevel lvl, const std::string& msg);
@@ -93,6 +96,7 @@ private:
     std::vector<IFilter*> m_Filters;
 
     std::function<void(ThumbnailerLogLevel, const std::string&)> m_LogCb;
+    std::string m_AllowedProtocols = "ALL";
 };
 
 }

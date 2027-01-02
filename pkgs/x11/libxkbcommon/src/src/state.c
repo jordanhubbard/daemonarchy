@@ -28,6 +28,8 @@
 #include "xkbcommon/xkbcommon.h"
 #include "keymap.h"
 #include "keysym.h"
+#include "state-priv.h"
+#include "text.h"
 #include "utf8.h"
 
 struct xkb_filter {
@@ -38,7 +40,23 @@ struct xkb_filter {
                  struct xkb_filter *filter,
                  const struct xkb_key *key,
                  enum xkb_key_direction direction);
-    int refcnt;
+    /**
+     * Counter of #key unbalanced presses.
+     *
+     * A normal input is a balanced stream of key press/release, so this
+     * counter is not expected to grow much. Two stream characteristics
+     * are considered bogus:
+     * 1. A high number of key presses before their corresponding release,
+     *    resulting in the counter overflowing.
+     * 2. An unbalanced stream may leave e.g. a modifier or a group stuck.
+     *
+     * Mitigating 1) requires a counter with a big capacity, while 2) cannot be
+     * mitigated: the library cannot know when the final release will arrive.
+     *
+     * Thus overflow is rejected via `xkb_filter_refcount_try_inc`: the excess
+     * press is consumed and the filter is released.
+     */
+    uint32_t refcnt;
 };
 
 struct state_components {
@@ -78,7 +96,7 @@ struct xkb_state {
      */
     int16_t mod_key_count[XKB_MAX_MODS];
 
-    int refcnt;
+    unsigned int refcnt;
     darray(struct xkb_filter) filters;
     struct xkb_keymap *keymap;
 };
@@ -223,6 +241,37 @@ enum xkb_filter_result {
     XKB_FILTER_CONTINUE,
 };
 
+static void NOINLINE COLD
+xkb_filter_refcount_saturated_report(struct xkb_state *state,
+                                     struct xkb_filter *filter)
+{
+    log_err(state->keymap->ctx,
+            XKB_ERROR_UNBALANCED_KEY_EVENT_STREAM,
+            "Unbalanced key event stream: reference counter of a %s filter "
+            "saturated; the key press is consumed and the filter released.\n",
+            ActionTypeText(filter->action.type));
+}
+
+/**
+ * Try to increment the filter’s ref counter.
+ *
+ * @returns Whether the counter was incremented or not.
+ * If not, then the caller must release the filter.
+ */
+static bool
+xkb_filter_refcount_try_inc(struct xkb_state *state,
+                            struct xkb_filter *filter)
+{
+    filter->refcnt++;
+    if (likely(filter->refcnt))
+        return true;
+
+    /* Saturated reference counter: clamp */
+    filter->refcnt--;
+    xkb_filter_refcount_saturated_report(state, filter);
+    return false;
+}
+
 /* Modify a group component, depending on the ACTION_ABSOLUTE_SWITCH flag */
 #define apply_group_delta(filter_, state_, component_)                   \
     if ((filter_)->action.group.flags & ACTION_ABSOLUTE_SWITCH)          \
@@ -250,12 +299,15 @@ xkb_filter_group_set_func(struct xkb_state *state,
         return XKB_FILTER_CONTINUE;
     }
 
-    if (direction == XKB_KEY_DOWN) {
-        filter->refcnt++;
+    switch(direction) {
+    case XKB_KEY_DOWN:
+        if (!xkb_filter_refcount_try_inc(state, filter))
+            break;
         return XKB_FILTER_CONSUME;
-    }
-    else if (--filter->refcnt > 0) {
-        return XKB_FILTER_CONSUME;
+    case XKB_KEY_UP:
+    default:
+        if (--filter->refcnt)
+            return XKB_FILTER_CONSUME;
     }
 
     static_assert(sizeof(state->components.base_group) == sizeof(filter->priv),
@@ -266,7 +318,7 @@ xkb_filter_group_set_func(struct xkb_state *state,
         state->components.locked_group = 0;
 
     filter->func = NULL;
-    return XKB_FILTER_CONTINUE;
+    return XKB_FILTER_CONSUME;
 }
 
 static void
@@ -306,12 +358,16 @@ xkb_filter_group_lock_func(struct xkb_state *state,
         return XKB_FILTER_CONTINUE;
     }
 
-    if (direction == XKB_KEY_DOWN) {
-        filter->refcnt++;
+    switch(direction) {
+    case XKB_KEY_DOWN:
+        if (!xkb_filter_refcount_try_inc(state, filter))
+            break;
         return XKB_FILTER_CONSUME;
+    case XKB_KEY_UP:
+    default:
+        if (--filter->refcnt)
+            return XKB_FILTER_CONSUME;
     }
-    if (--filter->refcnt > 0)
-        return XKB_FILTER_CONSUME;
 
     if (filter->action.group.flags & ACTION_LOCK_ON_RELEASE) {
         /*
@@ -324,7 +380,7 @@ xkb_filter_group_lock_func(struct xkb_state *state,
         /* Lock on key press: do nothing on key release. */
     }
     filter->func = NULL;
-    return XKB_FILTER_CONTINUE;
+    return XKB_FILTER_CONSUME;
 }
 
 static bool
@@ -558,12 +614,15 @@ xkb_filter_mod_set_func(struct xkb_state *state,
         return XKB_FILTER_CONTINUE;
     }
 
-    if (direction == XKB_KEY_DOWN) {
-        filter->refcnt++;
+    switch(direction) {
+    case XKB_KEY_DOWN:
+        if (!xkb_filter_refcount_try_inc(state, filter))
+            break;
         return XKB_FILTER_CONSUME;
-    }
-    else if (--filter->refcnt > 0) {
-        return XKB_FILTER_CONSUME;
+    case XKB_KEY_UP:
+    default:
+        if (--filter->refcnt)
+            return XKB_FILTER_CONSUME;
     }
 
     state->clear_mods |= (xkb_mod_mask_t) filter->priv;
@@ -573,7 +632,7 @@ xkb_filter_mod_set_func(struct xkb_state *state,
         state->components.locked_mods &= ~filter->action.mods.mods.mask;
 
     filter->func = NULL;
-    return XKB_FILTER_CONTINUE;
+    return XKB_FILTER_CONSUME;
 }
 
 static void
@@ -609,19 +668,23 @@ xkb_filter_mod_lock_func(struct xkb_state *state,
     if (key != filter->key)
         return XKB_FILTER_CONTINUE;
 
-    if (direction == XKB_KEY_DOWN) {
-        filter->refcnt++;
+    switch(direction) {
+    case XKB_KEY_DOWN:
+        if (!xkb_filter_refcount_try_inc(state, filter))
+            break;
         return XKB_FILTER_CONSUME;
+    case XKB_KEY_UP:
+    default:
+        if (--filter->refcnt)
+            return XKB_FILTER_CONSUME;
     }
-    if (--filter->refcnt > 0)
-        return XKB_FILTER_CONSUME;
 
     state->clear_mods |= filter->action.mods.mods.mask;
     if (!(filter->action.mods.flags & ACTION_LOCK_NO_UNLOCK))
         state->components.locked_mods &= ~filter->priv;
 
     filter->func = NULL;
-    return XKB_FILTER_CONTINUE;
+    return XKB_FILTER_CONSUME;
 }
 
 static void
@@ -813,6 +876,22 @@ static const struct {
                                   xkb_filter_group_lock_func },
 };
 
+size_t
+xkb_filter_saturate_all(struct xkb_state *state)
+{
+    struct xkb_filter *filter;
+    size_t count = 0;
+    darray_foreach(filter, state->filters) {
+        if (!filter->func)
+            continue;
+
+        filter->refcnt = (__typeof__(filter->refcnt))-1;
+        count++;
+    }
+
+    return count;
+}
+
 /**
  * Applies any relevant filters to the key, first from the list of filters
  * that are currently active, then if no filter has claimed the key, possibly
@@ -885,25 +964,55 @@ xkb_state_new(struct xkb_keymap *keymap)
     return state;
 }
 
+static_assert(HAS_TYPE(((struct xkb_state*)0)->refcnt, unsigned int),
+              "refcnt must be unsigned int so that REFCOUNT_MAX is UINT_MAX");
+#define STATE_REFCOUNT_MAX UINT_MAX
+
 struct xkb_state *
 xkb_state_ref(struct xkb_state *state)
 {
-    assert(state->refcnt > 0);
-    state->refcnt++;
+    assert(state->refcnt);
+    if (state->refcnt < STATE_REFCOUNT_MAX) {
+        state->refcnt++;
+        if (state->refcnt == STATE_REFCOUNT_MAX) {
+            log_err_func1(state->keymap->ctx,
+                          XKB_ERROR_SATURATED_REFERENCE_COUNTER,
+                          "Saturated reference counter; "
+                          "xkb_state object will not be freed\n");
+        }
+    }
     return state;
 }
 
 void
 xkb_state_unref(struct xkb_state *state)
 {
-    assert(!state || state->refcnt > 0);
-    if (!state || --state->refcnt > 0)
+    assert(!state || state->refcnt);
+    if (!state || state->refcnt == STATE_REFCOUNT_MAX)
+        return;
+    if (--state->refcnt)
         return;
 
     xkb_keymap_unref(state->keymap);
     darray_free(state->filters);
     free(state);
 }
+
+#undef STATE_REFCOUNT_MAX
+
+unsigned int
+xkb_state_get_refcnt(struct xkb_state *state)
+{
+    return state->refcnt;
+}
+
+void
+xkb_state_set_refcnt(struct xkb_state *state, unsigned int refcnt)
+{
+    assert(refcnt);
+    state->refcnt = refcnt;
+}
+
 
 struct xkb_keymap *
 xkb_state_get_keymap(struct xkb_state *state)

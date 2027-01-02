@@ -1,13 +1,13 @@
 {
-  "kind": "tarball",
-  "url": "http://distcache.freebsd.org/ports-distfiles/PHPMailer-PHPMailer-v7.1.1_GH0.tar.gz",
-  "sha256": "6c8210a20f2bdca42f398ea688042a17c572a52369449e80f5bf6ec7fbfce3e5",
-  "strip_prefix": "PHPMailer-7.1.1",
-  "version": "7.1.1",
-  "license": "LGPL-2.1-only",
-  "origin": "mail/phpmailer7",
-  "patch_strip": 0,
-  "patches": [],
-  "result_digest": "a0fd9556ccc5b2bf3b1fef9c0c5977cbf6fcc4d3e6643a98908402d4859cf821",
-  "bazel_archive": true
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/PHPMailer-PHPMailer-v7.5.3_GH0.tar.gz",
+ "sha256": "d36db720332bcde6b91b705ca2c03da340e9374504081af4f1d2600bb75af778",
+ "strip_prefix": "PHPMailer-7.5.3",
+ "version": "7.5.3",
+ "license": "LGPL-2.1-only",
+ "origin": "mail/phpmailer7",
+ "patch_strip": 0,
+ "patches": [],
+ "result_digest": "90eca6250ef47e686579d8cb5150bc0119ba9468d756afd6c2e3bb78c306e460",
+ "bazel_archive": true
 }

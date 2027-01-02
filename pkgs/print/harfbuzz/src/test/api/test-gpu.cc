@@ -251,6 +251,24 @@ test_budget (void)
 }
 
 static void
+test_budget_cubic (void)
+{
+  hb_gpu_draw_t *draw = hb_gpu_draw_create_or_fail ();
+  hb_draw_funcs_t *draw_funcs = hb_gpu_draw_get_funcs (draw);
+  hb_draw_state_t draw_state = HB_DRAW_STATE_DEFAULT;
+
+  /* A cubic that fits no quadratic at any depth must not be subdivided
+   * once the budget is spent; the subdivision itself is charged. */
+  g_assert_true (hb_draw_set_budget (draw_funcs, draw, 0));
+  hb_draw_move_to (draw_funcs, draw, &draw_state, 0.f, 0.f);
+  hb_draw_cubic_to (draw_funcs, draw, &draw_state,
+		    1e9f, 3e8f, 1e9f, -7e8f, 3.f, 3e9f);
+  g_assert_cmpint (hb_draw_get_budget_remaining (draw_funcs, draw), ==, -1);
+
+  hb_gpu_draw_destroy (draw);
+}
+
+static void
 test_draw_funcs (void)
 {
   hb_draw_funcs_t *funcs = hb_gpu_draw_get_funcs (nullptr);
@@ -361,6 +379,59 @@ test_recycle_blob (void)
   g_assert_nonnull (blob2);
   g_assert_cmpuint (hb_blob_get_length (blob2), >, first_length);
 
+  hb_blob_destroy (blob2);
+  hb_gpu_draw_destroy (draw);
+}
+
+static void
+test_recycle_blob_immutable (void)
+{
+  /* A sub-blob makes its parent immutable.  Recycling such a blob
+   * must not let the next encode overwrite or free its data. */
+  hb_gpu_draw_t *draw = hb_gpu_draw_create_or_fail ();
+  g_assert_nonnull (draw);
+
+  hb_draw_funcs_t *funcs = hb_gpu_draw_get_funcs (draw);
+  hb_draw_state_t st = HB_DRAW_STATE_DEFAULT;
+
+  hb_draw_move_to (funcs, draw, &st, 0.f, 0.f);
+  hb_draw_line_to (funcs, draw, &st, 1.f, 0.f);
+  hb_draw_line_to (funcs, draw, &st, 0.f, 1.f);
+  hb_draw_close_path (funcs, draw, &st);
+
+  hb_blob_t *blob = hb_gpu_draw_encode (draw, nullptr);
+  g_assert_nonnull (blob);
+  unsigned first_length = hb_blob_get_length (blob);
+  g_assert_cmpuint (first_length, >, 0);
+  char *copy = (char *) g_malloc (first_length);
+  memcpy (copy, hb_blob_get_data (blob, nullptr), first_length);
+
+  hb_blob_t *kept = hb_blob_create_sub_blob (blob, 0, first_length);
+  g_assert_true (hb_blob_is_immutable (blob));
+
+  hb_gpu_draw_recycle_blob (draw, blob);
+
+  for (unsigned i = 0; i < 8; i++)
+  {
+    float x = 3.f * i;
+    hb_draw_move_to (funcs, draw, &st, x, 0.f);
+    hb_draw_line_to (funcs, draw, &st, x + 2.f, 0.f);
+    hb_draw_quadratic_to (funcs, draw, &st, x + 3.f, 1.f, x + 2.f, 2.f);
+    hb_draw_line_to (funcs, draw, &st, x, 2.f);
+    hb_draw_close_path (funcs, draw, &st);
+  }
+  hb_blob_t *blob2 = hb_gpu_draw_encode (draw, nullptr);
+  g_assert_nonnull (blob2);
+  g_assert_true (blob2 != blob);
+  g_assert_cmpuint (hb_blob_get_length (blob2), >, first_length);
+
+  unsigned kept_length;
+  const char *kept_data = hb_blob_get_data (kept, &kept_length);
+  g_assert_cmpuint (kept_length, ==, first_length);
+  g_assert_true (0 == memcmp (kept_data, copy, first_length));
+
+  g_free (copy);
+  hb_blob_destroy (kept);
   hb_blob_destroy (blob2);
   hb_gpu_draw_destroy (draw);
 }
@@ -703,6 +774,53 @@ test_paint_recycle_blob (void)
 
 
 static void
+test_paint_group_depth_reset (void)
+{
+  /* Groups left open by an abandoned paint must not count against
+   * the group-depth limit of the next encode, whether the encoder
+   * was reset, cleared, or auto-cleared by a successful encode. */
+  hb_face_t *face = hb_test_open_font_file (FONT_FILE);
+  hb_font_t *font = hb_font_create (face);
+  hb_codepoint_t gid;
+  g_assert_true (hb_font_get_nominal_glyph (font, 'a', &gid));
+
+  for (unsigned mode = 0; mode < 3; mode++)
+  {
+    hb_gpu_paint_t *p = hb_gpu_paint_create_or_fail ();
+    g_assert_nonnull (p);
+    hb_paint_funcs_t *pf = hb_gpu_paint_get_funcs (p);
+
+    /* Leave three groups open. */
+    for (unsigned i = 0; i < 3; i++)
+      hb_paint_push_group (pf, p);
+    hb_gpu_paint_glyph (p, font, gid);
+
+    if (mode == 0)
+      hb_gpu_paint_reset (p);
+    else if (mode == 1)
+      hb_gpu_paint_clear (p);
+    else
+      hb_blob_destroy (hb_gpu_paint_encode (p, nullptr));
+
+    /* Two balanced groups are within the limit. */
+    for (unsigned i = 0; i < 2; i++)
+      hb_paint_push_group (pf, p);
+    hb_gpu_paint_glyph (p, font, gid);
+    for (unsigned i = 0; i < 2; i++)
+      hb_paint_pop_group (pf, p, HB_PAINT_COMPOSITE_MODE_SRC_OVER);
+    hb_blob_t *blob = hb_gpu_paint_encode (p, nullptr);
+    g_assert_nonnull (blob);
+    g_assert_cmpuint (hb_blob_get_length (blob), >, 0);
+    hb_blob_destroy (blob);
+
+    hb_gpu_paint_destroy (p);
+  }
+
+  hb_font_destroy (font);
+  hb_face_destroy (face);
+}
+
+static void
 test_paint_clip_path_depth_overflow (void)
 {
   /* push_clip_path_end must honor the same clip-depth cap as
@@ -739,6 +857,96 @@ test_paint_clip_path_depth_overflow (void)
   g_assert_null (blob);
 
   hb_gpu_paint_destroy (p);
+}
+
+static void
+test_paint_clip_rectangle_pop_balance (void)
+{
+  /* Rectangle clips are not encoded, but their pop_clip must not
+   * pop the glyph clip below them.  COLRv1 emits such a pair around
+   * every PaintColrGlyph that has a ClipBox; when that sits inside a
+   * PaintGlyph, an unbalanced pop un-clipped (or dropped) the sibling
+   * layers that followed. */
+  hb_face_t *face = hb_test_open_font_file (FONT_FILE);
+  g_assert_nonnull (face);
+  hb_font_t *font = hb_font_create (face);
+
+  hb_gpu_paint_t *p = hb_gpu_paint_create_or_fail ();
+  g_assert_nonnull (p);
+  hb_gpu_paint_set_scale (p, 1000, 1000);
+
+  hb_paint_funcs_t *pf = hb_gpu_paint_get_funcs (p);
+
+  hb_codepoint_t gid;
+  g_assert_true (hb_font_get_nominal_glyph (font, 'a', &gid));
+
+  hb_paint_push_clip_glyph (pf, p, gid, font);
+  hb_paint_push_clip_rectangle (pf, p, 0.f, 0.f, 100.f, 100.f);
+  hb_paint_pop_clip (pf, p);
+
+  /* Still inside the glyph clip: this layer must be emitted. */
+  hb_paint_color (pf, p, false, HB_COLOR (0, 0, 255, 255));
+
+  hb_paint_pop_clip (pf, p);
+
+  /* Outside every clip: this layer must be dropped. */
+  hb_paint_color (pf, p, false, HB_COLOR (255, 0, 0, 255));
+
+  hb_blob_t *blob = hb_gpu_paint_encode (p, nullptr);
+  g_assert_nonnull (blob);
+  unsigned texel_count;
+  const hb_gpu_test_texel_t *texels = blob_as_texels (blob, &texel_count);
+  g_assert_cmpuint (texel_count, >, 0);
+  /* Header texel 0 .r holds num_ops. */
+  g_assert_cmpint (texels[0].r, ==, 1);
+  hb_blob_destroy (blob);
+
+  hb_gpu_paint_destroy (p);
+  hb_font_destroy (font);
+  hb_face_destroy (face);
+}
+
+static void
+test_paint_layers_under_shared_clip (void)
+{
+  /* Layers painted under an already-encoded clip cost the encoder a
+   * cached index and 24 bytes of op stream each, but the fragment
+   * shader walks every clip outline again for every layer in every
+   * fragment.  A COLRv1 font can paint tens of thousands of layers
+   * under a few nested PaintGlyph clips; the encoder must bound the
+   * product of layers and clip size, not just each factor. */
+  hb_face_t *face = hb_test_open_font_file (FONT_FILE);
+  hb_font_t *font = hb_font_create (face);
+  hb_codepoint_t gid;
+  g_assert_true (hb_font_get_nominal_glyph (font, 'a', &gid));
+
+  hb_gpu_paint_t *paint = hb_gpu_paint_create_or_fail ();
+  hb_paint_funcs_t *paint_funcs = hb_gpu_paint_get_funcs (paint);
+
+  /* A modest number of layers under three nested clips encodes. */
+  for (unsigned i = 0; i < 3; i++)
+    hb_paint_push_clip_glyph (paint_funcs, paint, gid, font);
+  for (unsigned i = 0; i < 100; i++)
+    hb_paint_color (paint_funcs, paint, false, HB_COLOR (0, 0, 0, 255));
+  for (unsigned i = 0; i < 3; i++)
+    hb_paint_pop_clip (paint_funcs, paint);
+  hb_blob_t *blob = hb_gpu_paint_encode (paint, nullptr);
+  g_assert_nonnull (blob);
+  g_assert_cmpuint (hb_blob_get_length (blob), >, 0);
+  hb_blob_destroy (blob);
+
+  /* As many layers as the op count allows does not. */
+  for (unsigned i = 0; i < 3; i++)
+    hb_paint_push_clip_glyph (paint_funcs, paint, gid, font);
+  for (unsigned i = 0; i < 0x7fff; i++)
+    hb_paint_color (paint_funcs, paint, false, HB_COLOR (0, 0, 0, 255));
+  for (unsigned i = 0; i < 3; i++)
+    hb_paint_pop_clip (paint_funcs, paint);
+  g_assert_null (hb_gpu_paint_encode (paint, nullptr));
+
+  hb_gpu_paint_destroy (paint);
+  hb_font_destroy (font);
+  hb_face_destroy (face);
 }
 
 static unsigned
@@ -808,6 +1016,111 @@ test_paint_gradient_overflow_transform (void)
   hb_blob_destroy (blob);
 
   hb_gpu_paint_destroy (p);
+}
+
+static void
+test_paint_empty_clip (void)
+{
+  /* A clip glyph with no ink (a space, or a glyf glyph with zero
+   * contours) draws fine but encodes to the empty blob.  No layer op
+   * may be emitted under it: a zero-length sub-blob gets the texel
+   * offset of whatever follows it, and the shader would decode that
+   * -- the next sub-blob, or texels past the end of the blob -- as
+   * the clip outline. */
+  hb_face_t *face = hb_test_open_font_file ("fonts/OpenSans-Regular.ttf");
+  g_assert_nonnull (face);
+  hb_font_t *font = hb_font_create (face);
+
+  hb_codepoint_t space, a;
+  g_assert_true (hb_font_get_nominal_glyph (font, ' ', &space));
+  g_assert_true (hb_font_get_nominal_glyph (font, 'a', &a));
+
+  hb_gpu_paint_t *p = hb_gpu_paint_create_or_fail ();
+  g_assert_nonnull (p);
+  hb_paint_funcs_t *pf = hb_gpu_paint_get_funcs (p);
+
+  /* No ink at all: the empty blob and zero extents, like
+   * hb_gpu_draw_encode(). */
+  hb_gpu_paint_glyph (p, font, space);
+  hb_glyph_extents_t ext = {1, 2, 3, 4};
+  hb_blob_t *blob = hb_gpu_paint_encode (p, &ext);
+  g_assert_nonnull (blob);
+  g_assert_cmpuint (hb_blob_get_length (blob), ==, 0);
+  g_assert_cmpint (ext.x_bearing, ==, 0);
+  g_assert_cmpint (ext.y_bearing, ==, 0);
+  g_assert_cmpint (ext.width, ==, 0);
+  g_assert_cmpint (ext.height, ==, 0);
+  hb_blob_destroy (blob);
+
+  /* Same when only group ops are left after the layers are skipped. */
+  hb_paint_push_group (pf, p);
+  hb_paint_push_clip_glyph (pf, p, space, font);
+  hb_paint_color (pf, p, false, HB_COLOR (0, 0, 255, 255));
+  hb_paint_pop_clip (pf, p);
+  hb_paint_pop_group (pf, p, HB_PAINT_COMPOSITE_MODE_SRC_OVER);
+  ext = {1, 2, 3, 4};
+  blob = hb_gpu_paint_encode (p, &ext);
+  g_assert_nonnull (blob);
+  g_assert_cmpuint (hb_blob_get_length (blob), ==, 0);
+  g_assert_cmpint (ext.width, ==, 0);
+  g_assert_cmpint (ext.height, ==, 0);
+  hb_blob_destroy (blob);
+
+  /* Next to a layer with ink, only that layer is encoded: one op, and
+   * the extents are the inked glyph's. */
+  hb_color_line_t cl = {};
+  cl.get_color_stops = repro_color_stops;
+  cl.get_extend = repro_color_extend;
+
+  hb_paint_push_clip_glyph (pf, p, space, font);
+  hb_paint_color (pf, p, false, HB_COLOR (0, 0, 255, 255));
+  hb_paint_linear_gradient (pf, p, &cl, 0.f, 0.f, 1.f, 0.f, 0.f, 1.f);
+  hb_paint_radial_gradient (pf, p, &cl, 0.f, 0.f, 1.f, 0.f, 0.f, 2.f);
+  hb_paint_sweep_gradient (pf, p, &cl, 0.f, 0.f, 0.f, 1.f);
+  hb_paint_pop_clip (pf, p);
+
+  /* A path clip with nothing drawn into it is empty too. */
+  void *draw_data = nullptr;
+  g_assert_nonnull (hb_paint_push_clip_path_start (pf, p, &draw_data));
+  hb_paint_push_clip_path_end (pf, p);
+  hb_paint_color (pf, p, false, HB_COLOR (0, 0, 255, 255));
+  hb_paint_linear_gradient (pf, p, &cl, 0.f, 0.f, 1.f, 0.f, 0.f, 1.f);
+  hb_paint_pop_clip (pf, p);
+
+  /* Popping an empty clip must leave the slot usable for ink. */
+  hb_paint_push_clip_glyph (pf, p, a, font);
+  hb_paint_color (pf, p, false, HB_COLOR (255, 0, 0, 255));
+  hb_paint_pop_clip (pf, p);
+
+  hb_glyph_extents_t a_ext;
+  g_assert_true (hb_font_get_glyph_extents (font, a, &a_ext));
+
+  blob = hb_gpu_paint_encode (p, &ext);
+  g_assert_nonnull (blob);
+  unsigned texel_count;
+  const hb_gpu_test_texel_t *texels = blob_as_texels (blob, &texel_count);
+  g_assert_cmpuint (texel_count, >, 6);
+  g_assert_cmpint (texels[0].r, ==, 1); /* num_ops */
+  g_assert_cmpint (texels[3].r, ==, 0); /* LAYER_SOLID */
+  /* The layer references a real outline after the op stream. */
+  unsigned clip_offset = (uint16_t) texels[3].a;
+  g_assert_cmpuint (clip_offset, ==, 6);
+  g_assert_cmpuint (clip_offset + 2, <, texel_count);
+  g_assert_cmpint (texels[clip_offset + 1].r, >, 0); /* horizontal bands */
+  g_assert_cmpint (texels[clip_offset + 1].g, >, 0); /* vertical bands */
+  hb_blob_t *outline = hb_blob_create_sub_blob (blob, clip_offset * 8,
+                                              (texel_count - clip_offset) * 8);
+  assert_band_membership (outline);
+  hb_blob_destroy (outline);
+  g_assert_cmpint (ext.x_bearing, ==, a_ext.x_bearing);
+  g_assert_cmpint (ext.y_bearing, ==, a_ext.y_bearing);
+  g_assert_cmpint (ext.width, ==, a_ext.width);
+  g_assert_cmpint (ext.height, ==, a_ext.height);
+  hb_blob_destroy (blob);
+
+  hb_gpu_paint_destroy (p);
+  hb_font_destroy (font);
+  hb_face_destroy (face);
 }
 
 
@@ -909,11 +1222,13 @@ main (int argc, char **argv)
   hb_test_add (test_encode_glyph);
   hb_test_add (test_reset);
   hb_test_add (test_budget);
+  hb_test_add (test_budget_cubic);
   hb_test_add (test_draw_funcs);
   hb_test_add (test_shader_sources);
   hb_test_add (test_encode_quantizes_extents_outward);
   hb_test_add (test_encode_preserves_touching_contours);
   hb_test_add (test_recycle_blob);
+  hb_test_add (test_recycle_blob_immutable);
   hb_test_add (test_encode_band_membership);
   hb_test_add (test_extents_saturate_overflow);
   hb_test_add (test_shapes);
@@ -927,8 +1242,12 @@ main (int argc, char **argv)
   hb_test_add (test_paint_auto_clear_on_encode);
   hb_test_add (test_paint_reset);
   hb_test_add (test_paint_recycle_blob);
+  hb_test_add (test_paint_group_depth_reset);
   hb_test_add (test_paint_clip_path_depth_overflow);
+  hb_test_add (test_paint_clip_rectangle_pop_balance);
+  hb_test_add (test_paint_layers_under_shared_clip);
   hb_test_add (test_paint_gradient_overflow_transform);
+  hb_test_add (test_paint_empty_clip);
 
   return hb_test_run ();
 }

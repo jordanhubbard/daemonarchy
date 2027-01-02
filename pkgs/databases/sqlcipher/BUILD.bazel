@@ -1,7 +1,7 @@
 load("//build/nix:defs.bzl", "nix_pkg")
 load("//build/rules:pkg.bzl", "upstream_build")
 
-# sqlcipher 4.19.0 from the port databases/sqlcipher as a reference component: SOURCE.json here (pinned by sha256),
+# sqlcipher 4.22.0 from the port databases/sqlcipher as a reference component: SOURCE.json here (pinned by sha256),
 # built with gnu_configure against the dependency roots, staged under /usr.
 package(default_visibility = ["//visibility:public"])
 
@@ -57,7 +57,7 @@ if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe mu
     pname = "sqlcipher",
     srcs = ["@source_refs//:pkgs_databases_sqlcipher_archive", "//build/rules:dep_env.sh"] + glob(["patches/*"]),
     stratum = "app",
-    version = "4.19.0",
+    version = "4.22.0",
     deps = [],
 )
 

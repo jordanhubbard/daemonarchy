@@ -467,7 +467,10 @@ RIST_PRIV int rist_adv_send_nack_bitmask(struct rist_peer *peer,
 RIST_PRIV int rist_adv_send_nack_range(struct rist_peer *peer,
                                         uint32_t media_ssrc,
                                         uint32_t pss, uint32_t nalp);
-RIST_PRIV int rist_adv_send_rtt_echo_request(struct rist_peer *peer);
+/* udp_target > 0 pads the request (TR-06-3 5.3.4 Padding) so the UDP
+ * payload reaches udp_target bytes; sent_ntp returns the request's NTP
+ * timestamp for probe correlation. */
+RIST_PRIV int rist_adv_send_rtt_echo_request(struct rist_peer *peer, size_t udp_target, uint64_t *sent_ntp);
 RIST_PRIV int rist_adv_send_rtt_echo_response(struct rist_peer *peer,
                                                uint32_t requester_ssrc,
                                                uint32_t orig_msw,

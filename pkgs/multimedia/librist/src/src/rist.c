@@ -11,6 +11,7 @@
 #include "rist-private.h"
 #include "log-private.h"
 #include "udp-private.h"
+#include "program-selection.h"
 #include "vcs_version.h"
 #include "rist-thread.h"
 #include "proto/rist_time.h"
@@ -95,6 +96,8 @@ int rist_receiver_create(struct rist_ctx **_ctx, enum rist_profile profile,
 		rist_log_priv(&ctx->common, RIST_LOG_ERROR, "Error %d calling pthread_mutex_init\n", ret);
 		goto fail;
 	}
+
+	rist_receiver_sync_init(ctx);
 
 	*_ctx = rist_ctx;
 
@@ -270,6 +273,41 @@ int rist_receiver_data_notify_fd_set(struct rist_ctx *rist_ctx, int fd)
 	}
 	struct rist_receiver *ctx = rist_ctx->receiver_ctx;
 	ctx->receiver_data_ready_notify_fd = fd;
+	return 0;
+}
+
+int rist_receiver_set_content_selection(struct rist_ctx *rist_ctx,
+                                        struct rist_peer *peer,
+                                        const char *json_str)
+{
+	if (!rist_ctx || rist_ctx->mode != RIST_RECEIVER_MODE || !rist_ctx->receiver_ctx)
+		return -1;
+
+	struct rist_common_ctx *cctx = &rist_ctx->receiver_ctx->common;
+	if (peer) {
+		pthread_mutex_lock(&peer->peer_lock);
+		free(peer->content_selection_json);
+		peer->content_selection_json = json_str ? strdup(json_str) : NULL;
+		peer->content_selection_json_len = peer->content_selection_json ? strlen(json_str) : 0;
+		bool ok = peer->content_selection_json || !json_str;
+		pthread_mutex_unlock(&peer->peer_lock);
+		return ok ? 0 : -1;
+	}
+
+	pthread_mutex_lock(&cctx->peerlist_lock);
+	for (struct rist_peer *p = cctx->PEERS; p; p = p->next) {
+		pthread_mutex_lock(&p->peer_lock);
+		free(p->content_selection_json);
+		p->content_selection_json = json_str ? strdup(json_str) : NULL;
+		p->content_selection_json_len = p->content_selection_json ? strlen(json_str) : 0;
+		bool ok = p->content_selection_json || !json_str;
+		pthread_mutex_unlock(&p->peer_lock);
+		if (!ok) {
+			pthread_mutex_unlock(&cctx->peerlist_lock);
+			return -1;
+		}
+	}
+	pthread_mutex_unlock(&cctx->peerlist_lock);
 	return 0;
 }
 
@@ -504,6 +542,8 @@ int rist_sender_create(struct rist_ctx **_ctx, enum rist_profile profile,
 	}
 
 	ctx->sender_initialized = true;
+	rist_sender_sync_init(ctx);
+	program_selection_init();
 
 	*_ctx = rist_ctx;
 	return 0;
@@ -637,8 +677,26 @@ int rist_sender_data_write(struct rist_ctx *rist_ctx, const struct rist_data_blo
 		return -1;
 	}
 
+	const uint8_t *payload_to_send = data_block->payload;
+	size_t payload_len = data_block->payload_len;
+	uint64_t ts_ntp = data_block->ts_ntp == 0 ? timestampNTP_u64() : data_block->ts_ntp;
+
+	/* Main/Simple reactive pair split from the learned path-MTU ceiling
+	 * (TS payloads only); an explicit split= setting wins over it. */
+	bool reactive_split = false;
+	if (ctx->split_mode == LIBRIST_SPLIT_MODE_OFF &&
+	    ctx->common.profile != RIST_PROFILE_ADVANCED) {
+		bool is_ts = payload_len >= 2 * 188 && payload_len % 188 == 0 &&
+			payload_to_send[0] == 0x47;
+		int rs = rist_sender_reactive_split_decide(ctx, payload_len, is_ts,
+			timestampNTP_u64());
+		if (rs < 0)
+			return -1;
+		reactive_split = (rs == 1);
+	}
+
 	if (RIST_UNLIKELY((data_block->flags & RIST_DATA_FLAGS_USE_SEQ) &&
-	                  ctx->split_mode != LIBRIST_SPLIT_MODE_OFF)) {
+	                  (ctx->split_mode != LIBRIST_SPLIT_MODE_OFF || reactive_split))) {
 		rist_log_priv(&ctx->common, RIST_LOG_ERROR,
 			"RIST_DATA_FLAGS_USE_SEQ cannot be used with split mode; "
 			"the library must control the wire sequence for pair "
@@ -646,16 +704,20 @@ int rist_sender_data_write(struct rist_ctx *rist_ctx, const struct rist_data_blo
 		return -1;
 	}
 
-	uint64_t ts_ntp = data_block->ts_ntp == 0 ? timestampNTP_u64() : data_block->ts_ntp;
+	if (RIST_UNLIKELY((data_block->flags & RIST_DATA_FLAGS_USE_SEQ) &&
+	                  ctx->common.profile == RIST_PROFILE_ADVANCED && ctx->frag_active)) {
+		rist_log_priv(&ctx->common, RIST_LOG_ERROR,
+			"RIST_DATA_FLAGS_USE_SEQ cannot be used while path-MTU "
+			"fragmentation is engaged; the library must control the "
+			"wire sequence for fragment numbering.\n");
+		return -1;
+	}
 
-	const uint8_t *payload_to_send = data_block->payload;
-	size_t payload_len = data_block->payload_len;
-
-	bool actually_split = (ctx->split_mode != LIBRIST_SPLIT_MODE_OFF);
+	bool actually_split = (ctx->split_mode != LIBRIST_SPLIT_MODE_OFF) || reactive_split;
 	size_t first_len = 0;
 	size_t last_len = 0;
 	if (actually_split) {
-		if (ctx->split_mode == LIBRIST_SPLIT_MODE_AUTO) {
+		if (ctx->split_mode == LIBRIST_SPLIT_MODE_AUTO || reactive_split) {
 			const uint8_t *p = payload_to_send;
 			if (payload_len >= 2 * 188 && payload_len % 188 == 0 && p[0] == 0x47) {
 				size_t ts_count = payload_len / 188;
@@ -991,6 +1053,26 @@ uint32_t rist_peer_get_cname(const struct rist_peer *peer, const char **cname)
 		return 0;
 }
 
+uint32_t rist_peer_get_path_mtu(const struct rist_peer *peer)
+{
+	if (!peer)
+		return 0;
+	return atomic_load(&peer->pmtu_bytes);
+}
+
+int rist_ctx_set_pmtu_callback(struct rist_ctx *ctx, rist_pmtu_cb cb, void *arg)
+{
+	struct rist_common_ctx *cctx = rist_struct_get_common(ctx);
+	if (!cctx) {
+		rist_log_priv3(RIST_LOG_ERROR, "ctx is null on rist_ctx_set_pmtu_callback call!\n");
+		return -1;
+	}
+	cctx->pmtu_cb = cb;
+	cctx->pmtu_cb_ctx = ctx;
+	cctx->pmtu_cb_arg = arg;
+	return 0;
+}
+
 int rist_peer_config_free(const struct rist_peer_config **peer_config)
 {
   return rist_peer_config_free2((struct rist_peer_config **)peer_config);
@@ -1193,6 +1275,8 @@ int rist_peer_config_defaults_set_versioned(struct rist_peer_config *peer_config
 			peer_config->rtt_drop_settle = RIST_DEFAULT_RTT_DROP_SETTLE;
 			peer_config->rtt_drop_trickle = RIST_DEFAULT_RTT_DROP_TRICKLE;
 		}
+		if (version >= 7)
+			peer_config->eap_allow_v3 = 0;
 		return 0;
 	}
 	else
