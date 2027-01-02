@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/eps-1.7.tar.gz",
+ "sha256": "8eb7ebb0331a8a604d4f3d029b9ec90debef40be4a4b71a7364cfec4c4175bd5",
+ "strip_prefix": "eps-1.7",
+ "version": "1.7",
+ "license": "",
+ "origin": "mail/eps",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "099f8d5be137ec5f221e6b020e21d885a8bd3cd47a3e0613a14ad2dac38f123a"
+}

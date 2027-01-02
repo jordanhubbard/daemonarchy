@@ -1,0 +1,464 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Class Data: shared and const</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Classes and Objects"
+HREF="classes.html"><LINK
+REL="PREVIOUS"
+TITLE="Defining Classes and Creating Objects"
+HREF="classes275.html"><LINK
+REL="NEXT"
+TITLE="Routine definitions"
+HREF="classes453.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="classes275.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 2. Classes and Objects</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="classes453.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="AEN382"
+>2.3. Class Data: shared and const</A
+></H1
+><P
+>In addition to object attributes, a class definition may also contain 'shared' data, which is shared by all the objects of that class.</P
+><H2
+><A
+NAME="AEN385"
+>2.3.1. Shared  Attributes - Restricted global variables</A
+></H2
+><P
+>Shared attributes are similar to object attributes, but are shared between all the instances of a class.  They are essentially  global variables that reside within a class namespace.  They can be accessed and modified by any instance of the class.  Shareds can have the same private and readonly  restrictions that regular attributes have
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>private shared i,j:INT;
+readonly shared c:CHAR := 'x'</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Unlike regular attributes, when only a single shared attribute is defined, a constant  initializing expression may be provided.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>shared s:STR := "name";
+-- ILLEGAL shared s,p:STR := "name";
+-- cannot use initializing expression if two shareds are
+-- declared at the same time</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>If no initializing expression is provided, the shared is initialized to the value <TT
+CLASS="LITERAL"
+>'void'</TT
+>.</P
+><H2
+><A
+NAME="AEN393"
+>2.3.2. Class Constants</A
+></H2
+><P
+>Constants are accessible by all objects in a class and may not be assigned to - they must  have an initializing expression from which their value is determined at compile time (there is an exception when no type is specified, as descrbed in the next subsection).  If a type is specified, then the construct defines a single constant attribute which  must be initialized  to a  constant expression.  Constant expressions are recursively  composed out of a combination of literals, function calls on literals, and references to other constants. More precisely, legal assignments are to</P
+><P
+><P
+></P
+><UL
+><LI
+><P
+>a character, boolean, string, integer or floating point literal</P
+></LI
+><LI
+><P
+>a <TT
+CLASS="LITERAL"
+>void</TT
+> or <TT
+CLASS="LITERAL"
+>void</TT
+> test expression</P
+></LI
+><LI
+><P
+>an <TT
+CLASS="LITERAL"
+>and</TT
+> or <TT
+CLASS="LITERAL"
+>or</TT
+> expression, each of whose components is a constant expression</P
+></LI
+><LI
+><P
+>an array literal, each of whose components is a constant expression</P
+></LI
+><LI
+><P
+>a routine call applied to a constant expression, each of whose arguments is a constant expression <I
+CLASS="EMPHASIS"
+>other than void</I
+>.  This caveat is imporant, since <TT
+CLASS="LITERAL"
+>create</TT
+> routines are called on void.  Thus the following is illegal:<A
+NAME="AEN414"
+HREF="#FTN.AEN414"
+>[1]</A
+>
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>-- ILLEGAL const  a:POINT := #POINT(3,3);
+const a:POINT := void;
+-- The only legal kind of constant POINT is void</PRE
+></TD
+></TR
+></TABLE
+></P
+><BLOCKQUOTE
+CLASS="FOOTNOTES"
+><P
+><A
+NAME="FTN.AEN414"
+HREF="classes382.html#AEN414"
+>[1]</A
+> Implementation Note: The compiler currently does not always detect this illegal case.</P
+></BLOCKQUOTE
+></LI
+><LI
+><P
+>a reference to another constant in the same class or in another class using the <TT
+CLASS="LITERAL"
+>'::'</TT
+> notation.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>const r:FLT:=45.6;
+-- Reader routine is private r:FLT;
+private const a,b,c;
+private const d:=4,e,f
+const bar:BOOL := r &#62; 10;
+-- Function call on constants
+const foo:ARRAY{INT} := |1,2,4,5,6|;
+-- Sather arrays are explained later
+const  baz ::= BAR::foz ;
+-- foz must be a constant expression in foz</PRE
+></TD
+></TR
+></TABLE
+></P
+></LI
+></UL
+></P
+><BLOCKQUOTE
+CLASS="FOOTNOTES"
+><P
+><A
+NAME="FTN.AEN414"
+HREF="classes382.html#AEN414"
+>[1]</A
+> Implementation Note: The compiler currently does not always detect this illegal case.</P
+></BLOCKQUOTE
+><H2
+>Integer constants and Enumerated Types</H2
+><P
+>If a type specifier is not provided, then no initializing expression is required and  the construct defines one or more successive integer constants. The first identifier is assigned the value zero by default;  its value may also be specified by a constant  expression of type <TT
+CLASS="LITERAL"
+>INT</TT
+>. The remaining identifiers are assigned successive integer values.  This is the way to do enumeration types in Sather.  It is an error if no type is specified and there is an assignment that is not of type <TT
+CLASS="LITERAL"
+>INT</TT
+>.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>const a;
+-- a is of type INT and gets the value 0
+const c,d;
+-- c gets 0 and d gets 1
+const e := 3;
+-- e is also of type INT</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+>Points to note</H2
+><P
+><P
+></P
+><UL
+><LI
+><P
+>There must not be cyclic dependencies among constant initializers.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class FOO is
+   const b:INT := BAR::c;
+
+class BAR is
+   const c:INT := BAZ::d;
+
+class BAZ is
+-- ILLEGAL!  const d:INT := FOO::b;
+-- Introduces a cycle between b, c and d</PRE
+></TD
+></TR
+></TABLE
+></P
+></LI
+><LI
+><P
+>Since constant initialization involves permits operations on the built-in types, the operations on the built-in types are designed so that no observable side-effects can occur during constant initialization. </P
+></LI
+><LI
+><P
+>The prefix readonly cannot be applied to constants, since constants cannot be modified in any case.</P
+></LI
+><LI
+><P
+>Due to their definition, constants are only useful for the basic classes such as numbers, booleans and characters.  All other constants can only be assigned to be void!
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class FOO is
+   const a:BAR := void;
+   -- only legal value</PRE
+></TD
+></TR
+></TABLE
+></P
+></LI
+></UL
+></P
+><H2
+><A
+NAME="AEN439"
+>2.3.3. Accessing Class Data - the :: notation</A
+></H2
+><P
+>It is possible to directly access the class data or features using the :: notation.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class FOO is
+   const a:INT := 3;
+   private const b:INT := 5;
+   readonly shared c:INT := 6;
+   shared d:INT := 7;
+   attr f:INT;
+
+   create(i:INT):SAME is
+      res:SAME := new;
+      res.f := i;
+      return res;
+   end;
+
+   method1:INT is
+      return d+a;
+   end;
+
+   method2:INT is
+      return f+a;
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The shared and const class data can then be accessed using the :: notation
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>#OUT+ FOO::a+"\n";
+FOO::d := 3;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>When a method is called using the <TT
+CLASS="LITERAL"
+>'::'</TT
+> notation, it is equivalent to calling the method on a void object.  Calling a method on a void object makes sense if the feature only makes use of shared data and local state.  If the method makes use of object data, a run-time error will result.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>#OUT+FOO::method1;
+-- Prints out d+a = 10
+#OUT+FOO::method2;
+-- Tries to print out self.f+a
+-- However, self (the object) is void, so trying to access 'f'
+-- results in a run-time error - Attribute access of void</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+><P
+></P
+><UL
+><LI
+><P
+>The usual privacy and modification restrictions are maintained
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a_copy:INT := FOO::a;
+-- ILLEGAL FOO::c :=3; -- c is readonly
+-- FOO::a := 7;  -- a is a constant</PRE
+></TD
+></TR
+></TABLE
+></P
+></LI
+></UL
+></P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="classes275.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="classes453.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Defining Classes and Creating Objects</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="classes.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Routine definitions</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

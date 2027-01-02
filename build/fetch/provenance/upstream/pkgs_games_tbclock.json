@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/tbclock-1.10.tar.gz",
+ "version": "1.10",
+ "license": "",
+ "origin": "games/tbclock",
+ "package": "//pkgs/games/tbclock",
+ "tarball_sha256": "4ef1c93762f77feb6adeef6fdaeff3574d7f89753e1ac1eca3419011c7678f21",
+ "imported_patches": [],
+ "result_digest": "97e3afdcf8d1eea317b8abf790c7a85eadaf0d6280bf9a85af4d3c286b9f3548",
+ "dropped_build_files": []
+}

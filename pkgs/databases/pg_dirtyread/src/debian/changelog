@@ -1,0 +1,134 @@
+pg-dirtyread (2.8-1) unstable; urgency=medium
+
+  * Support PostgreSQL 19: default toast compression is lz4 now.
+
+ -- Christoph Berg <myon@debian.org>  Tue, 02 Jun 2026 23:21:16 +0200
+
+pg-dirtyread (2.7-3) unstable; urgency=medium
+
+  * Upload for PostgreSQL 18. (Closes: #1117276)
+  * Add ${postgresql:Breaks}.
+  * debian/tests: Depend on postgresql-common-dev instead of 'make'.
+
+ -- Christoph Berg <myon@debian.org>  Wed, 08 Oct 2025 16:11:45 +0200
+
+pg-dirtyread (2.7-2) unstable; urgency=medium
+
+  * Upload for PostgreSQL 17.
+  * Restrict to 64-bit architectures.
+  * Mark postgresql-all as <!nocheck>.
+
+ -- Christoph Berg <myon@debian.org>  Fri, 13 Sep 2024 18:13:17 +0200
+
+pg-dirtyread (2.7-1) unstable; urgency=medium
+
+  * Set SO_TYPE_SEQSCAN in heap_beginscan() to support PG17.
+  * Exercise toast in tests.
+
+ -- Christoph Berg <myon@debian.org>  Wed, 12 Jun 2024 18:03:05 +0200
+
+pg-dirtyread (2.6-2) unstable; urgency=medium
+
+  * Upload for PostgreSQL 16.
+  * Use ${postgresql:Depends}.
+
+ -- Christoph Berg <myon@debian.org>  Sun, 17 Sep 2023 19:01:39 +0200
+
+pg-dirtyread (2.6-1) unstable; urgency=medium
+
+  * Update test output for PG16.
+
+ -- Christoph Berg <myon@debian.org>  Mon, 03 Jul 2023 20:06:54 +0200
+
+pg-dirtyread (2.5-1) unstable; urgency=medium
+
+  * Upload for PostgreSQL 15.
+  * New upstream version.
+  * debian/watch: Look at GitHub tags instead of releases.
+
+ -- Christoph Berg <myon@debian.org>  Fri, 21 Oct 2022 10:36:40 +0200
+
+pg-dirtyread (2.4-1) unstable; urgency=medium
+
+  * New upstream version with support for PostgreSQL 14.
+  * Update package URLs.
+
+ -- Christoph Berg <myon@debian.org>  Tue, 16 Nov 2021 19:07:15 +0100
+
+pg-dirtyread (2.3-2) unstable; urgency=medium
+
+  * Upload for PostgreSQL 13.
+  * Use dh --with pgxs.
+  * R³: no.
+  * DH 13.
+  * debian/tests: Use 'make' instead of postgresql-server-dev-all.
+
+ -- Christoph Berg <myon@debian.org>  Mon, 19 Oct 2020 11:11:52 +0200
+
+pg-dirtyread (2.3-1) unstable; urgency=medium
+
+  * Support PostgreSQL 13.
+
+ -- Christoph Berg <myon@debian.org>  Thu, 21 May 2020 23:06:52 +0200
+
+pg-dirtyread (2.2-1) unstable; urgency=medium
+
+  * New upstream version, upload for PostgreSQL 12.
+    + regress: Try reading from an index.
+    + Contrib: Add function to read all good tuples from a table, skipping
+      over all tuples that trigger an error, add function to return ctids of
+      all tuples in a table that trigger an error.
+    + README: Fix instructions on setting PG_CONFIG.
+
+ -- Christoph Berg <myon@debian.org>  Fri, 25 Oct 2019 13:18:47 +0200
+
+pg-dirtyread (2.1-1) unstable; urgency=medium
+
+  * Support PostgreSQL 12.
+
+ -- Christoph Berg <myon@debian.org>  Fri, 14 Jun 2019 15:43:03 +0200
+
+pg-dirtyread (2.0-3) unstable; urgency=medium
+
+  * Update PostgreSQL Maintainers address.
+
+ -- Christoph Berg <myon@debian.org>  Thu, 07 Feb 2019 11:26:25 +0100
+
+pg-dirtyread (2.0-2) unstable; urgency=medium
+
+  * Upload for PostgreSQL 11.
+  * Update watch file to ignore debian/ tags.
+
+ -- Christoph Berg <myon@debian.org>  Fri, 12 Oct 2018 12:54:36 +0200
+
+pg-dirtyread (2.0-1) unstable; urgency=medium
+
+  * Change pg_dirtyread to take regclass as argument.
+  * Add watch file, change source format to 3.0 (quilt).
+
+ -- Christoph Berg <myon@debian.org>  Mon, 23 Jul 2018 22:44:04 +0200
+
+pg-dirtyread (1.3) unstable; urgency=medium
+
+  * Upload for PostgreSQL 10.
+  * Use TupleDescAttr to access tuple descriptor attributes.
+
+ -- Christoph Berg <myon@debian.org>  Sat, 23 Sep 2017 22:59:08 +0200
+
+pg-dirtyread (1.2) unstable; urgency=medium
+
+  * Refuse to return the "dead" pseudo column during recovery,
+    because GetOldestXmin() asserts !RecoveryInProgress().
+    Spotted by Andreas Seltenreich, thanks!
+
+ -- Christoph Berg <myon@debian.org>  Sun, 06 Aug 2017 16:57:41 +0200
+
+pg-dirtyread (1.1) unstable; urgency=medium
+
+  * Initial release.
+  * Changes from 1.0:
+    + Fix some crashes.
+    + Add ability to retrieve system columns such as xmax and ctid.
+    + Add "dead" column to allow identification of removed rows
+
+ -- Christoph Berg <myon@debian.org>  Sun, 23 Jul 2017 12:47:01 +0200

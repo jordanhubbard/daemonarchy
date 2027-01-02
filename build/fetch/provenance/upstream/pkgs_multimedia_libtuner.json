@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libtuner-1.1.5.tar.gz",
+ "version": "1.1.5",
+ "license": "BSD2CLAUSE MIT",
+ "origin": "multimedia/libtuner",
+ "package": "//pkgs/multimedia/libtuner",
+ "tarball_sha256": "3769b46782fd3a21d383645bacdd04c270127cd2afcddc58a7dcc488215353bd",
+ "imported_patches": [],
+ "result_digest": "08b902215a7889b9daaf831deca737ca34b8f1ad1188f0d0558c7640665beefe",
+ "dropped_build_files": []
+}

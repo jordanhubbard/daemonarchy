@@ -1,0 +1,49 @@
+.TH KBANNER 1 "15 Oct 1993" Local
+.SH NAME
+kbanner \- display kanji files in large letters
+.SH SYNOPSYS
+.B kbanner
+[
+.B \-l
+|
+.BI \- n
+]
+[
+.B \-s
+]
+[
+.B \-m
+]
+[
+.IR filename .\|.\|.
+]
+.SH DESCRIPTION
+.PP
+.I Kbanner
+reads each
+.I filename
+in sequence and displays it in large letters on the standard output.
+JIS, EUC, and Shifted-JIS codes are available for kanji code.
+.SH OPTIONS
+.PP
+.TP 8
+.B \-l
+Display in landscape.
+.TP 8
+.BI \- n
+.IR n -column
+output.
+.TP 8
+.B \-s
+Display in small banner.
+.TP 8
+.B \-m
+Translate MIME encodings.
+.SH BUGS
+Shifted-JIS is often misjudged as EUC.
+Only ISO-2022-JP is available for MIME.
+.SH "SEE ALSO"
+.PP
+banner(6).
+.SH AUTHOR
+Koichi Yasuoka

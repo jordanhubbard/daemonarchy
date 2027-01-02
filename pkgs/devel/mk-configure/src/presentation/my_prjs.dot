@@ -1,0 +1,57 @@
+digraph FSA {
+ graph [ ratio=compress layout=dot rankdir=UB ratio=0.4 ];
+
+ node [ shape = hexagon style=filled fontsize=20 ];
+
+   "mk-configure" [ fillcolor = grey60, fontcolor = white ];
+   "lmdbg";
+   "paexec";
+   "distbb";
+   "pkg_online";
+   "runawk";
+   "pkg_summary-utils";
+   "nih";
+   "pipestatus";
+   "herisvm";
+   "nbase";
+   "jrep";
+
+ node [ shape = oval style=solid ];
+
+   "dictd";
+   "dictem";
+
+ node [ shape = box ];
+
+   "runawk"            -> "pkg_summary-utils";
+   "runawk"            -> "lmdbg";
+   "runawk"            -> "paexec";
+   "runawk"            -> "distbb";
+   "runawk"            -> "nih";
+   "pkg_summary-utils" -> "distbb";
+   "paexec"            -> "distbb";
+   "dictd"             -> "dictem";
+   "pkg_summary-utils" -> "pkg_online";
+   "pkg_summary-utils" -> "pkg_conflicts";
+   "pkg_summary-utils" -> "nih";
+   "pkg_online"        -> "nih";
+
+   "pkg_summary-utils";
+   "pkg_conflicts";
+
+ node [ shape = oval style=solid ];
+
+   "dictd" -> "pkg_online";
+   "pipestatus" -> "pkg_summary-utils";
+
+ node [ shape = hexagon style=filled fontsize=20 ];
+   "lua-alt-getopt";
+   "judyhash";
+
+ node [ shape = hexagon style=filled fontsize=20 ];
+   "herisvm";
+   "nbase";
+   "jrep";
+   "libmaa";
+
+}

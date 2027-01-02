@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/tetradraw-2.0.2.tar.gz",
+ "version": "2.0.2",
+ "license": "GPLv2",
+ "origin": "editors/tetradraw",
+ "package": "//pkgs/editors/tetradraw",
+ "tarball_sha256": "c47553d23c3d583d835655bb588a4bdbd8ea87b87e5b401c8f4352723f7d4866",
+ "imported_patches": [
+  "patches/patch-src_Makefile.in"
+ ],
+ "result_digest": "8ea9be12cadaf8f74c5711f397e54999cc765dafa8bf7feecdd68887b376db19",
+ "dropped_build_files": []
+}

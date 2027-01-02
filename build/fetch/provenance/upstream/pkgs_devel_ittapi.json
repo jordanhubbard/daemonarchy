@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/intel/ittapi/tar.gz/v3.26.1",
+ "version": "v3.26.1",
+ "license": "BSD3CLAUSE GPLv2",
+ "origin": "devel/ittapi",
+ "package": "//pkgs/devel/ittapi",
+ "tarball_sha256": "e070b01293cd9ebaed8e5dd1dd0a662735637b1d144bbdcb6ba18fd90683accf",
+ "imported_patches": [],
+ "result_digest": "4caa0655e7044ac0f33ac59b8ea067175787e8907b1adf946e86a96b4d288dcc",
+ "dropped_build_files": []
+}

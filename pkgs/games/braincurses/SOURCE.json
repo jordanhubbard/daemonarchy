@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/bderrly/braincurses/tar.gz/v1.1.0",
+ "sha256": "ed045ff7fdeab7e1627d56c84f4fe50c8a0043a1440efabb325a420593d99023",
+ "strip_prefix": "braincurses-1.1.0",
+ "version": "v1.1.0",
+ "license": "GPLv2",
+ "origin": "games/braincurses",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "d99a90cf0d1e1a484a1758fc805878f700bb10619eb0665452753f2f509a6e00",
+ "dropped_files": [
+  ".gitignore",
+  ".gitmodules",
+  "tests/.gitignore"
+ ]
+}

@@ -1,0 +1,133 @@
+ap-utils-1.4 => ap-utils-1.4.1
+	* Decreaset timeouts in SNMP engine;
+	* updates to build on Solaris, also now ap-utils works with SysV curses lib;
+	* many bugfixes;
+ 	* Ukrainian and French translation updates.
+
+ap-utils-1.3.3 => ap-utils-1.4
+	* ap-gl: added new utility for ATMEL410 AP with 1.4k.1 firmware and support for RADIUS auth, wireless clients isolation, Repeater mode, connected APs extended info (MAC, IP, RSSI, LQ, Status, Port);
+	* big internal code movement for future easy adding new utilites to common engine;
+	* many fixes and minor feature additions.
+
+ap-utils-1.3.2 => ap-utils-1.3.3
+	* many new options and better support for ATMEL12350 devices;
+	* added AP type autodetection;
+	* added option to choose AP to connect from AP search result;
+	* user interface improvements;
+	* many internal improvements to avoid memory leaks;
+	* BSD compile fixes;
+	* bigendian fixes;
+	* added Romanian and Dutch translation.
+
+ap-utils-1.3.1 => ap-utils-1.3.2
+	* added support for new AP type - new revision Netgear ME102 and compatible;
+	* many small bugfixes for 64bit archs such as the alpha and big endian machines.
+	* vi-like keys to menu movement;
+	* some updates for more faster screen handling.
+
+ap-utils-1.3 => ap-utils-1.3.1
+	* connect option for many APs can be stored in options file;
+	* fixes to build on OpenBSD;
+	* documentation updates;
+	* many small bugfixes and code improvements.
+
+ap-utils-1.2 => ap-utils-1.3
+	* QNX RTOS supported;
+	* updates to support CC&C Technologies APs;
+	* RSSI (Signal Strenght) now returned in dBm in ap-mrtg and ap-config (ATMEL mode);
+	* polish localization added, other localization updated;
+	* added HOWTO use ap-utils with Ovislink hardware;
+	* FreeBSD building fixes;
+	* new internal functions added;
+	* additional check for data correctness added;
+	* documentation updates and spell checking;
+	* small bugfixes in ap-mrtg and ap-config.
+
+ap-utils-1.1.1 => ap-utils-1.2
+	* ap-nwn and ap-atmel merged to one utility ap-config;
+	* getting SNMP data drom AP optimization;
+	* FreeBSD and NetBSD fixes;
+	* added support for Smartbridges airBrige speciffic mib;
+	* added option to disable saving connect options to file;
+	* updated ukrainian and french translations;
+	* many documentation updates.
+
+ap-utils-1.1 => ap-utils-1.1.1
+* small fixes to build on MacOS-X, and under Linux on arm, powerpc and s390.
+* ap-atmel: after fixes WEP encryption works fine; added Repeater mode to 
+Brige modes; now after setting master AP from displated list of Known APs 
+also setted mode to AP client and ESSID to master AP ESSID, also now AP 
+resets when getting stat only if brige mode = Access Point.
+* ap-nwn: now possible to define 4 WEP keys and choose default key; added some 
+advanced options to optimize long range links and antenna tuning; added 
+option to reset AP, display refreshing fixes.
+ * ap-trapd: updated traps list with new traps from 1.4j.1 firmware; small log 
+format changes.
+* ap-mrtg: fixes about link quality/ signal strenght values displaying without 
+modyfication.
+* documentation: new traps description (ap-trapd.8); andvanced options 
+description (ap-nwn.8); new supported hardware (README).
+
+
+
+ap-utils-1.0.5 => ap-utils-1.1
+	a lot of big-endian updates;
+	fixes for APs under Spain and France regulatory domain;
+	ap-nwn getting stations code rewriten to support D-Link DWL 1000AP;
+	build system rewrited to use macros from autoconf and support IBM C compiler under AIX;
+	in ap-atmel utility added option to connect to one of the known APs;
+	ap-mrtg now has option to reset AP when getting link quality stats;
+	many small bug-fixes, user interface improvements, localization and documentation updates, code cleanups.
+
+ap-utils-1.0.4 => ap-utils-1.0.5
+	updates to normally run on big-endian processors;
+	ap-trapd, ap-mrtg - rewriten to use getopt(), added new options, changed synopsys (!!!) see man-pages;
+	ap-atmel, ap-nwn - user interface when program react to neutral keys fixed;
+	ap-atmel - testmode fallback procedure updated;
+	french localization added.
+
+ap-utils-1.0.3 => ap-utils-1.0.4
+	added man-pages to all utilites;
+	added manufacturer definition using OUI value;
+	bus error running on Sparc fix;
+	compile time option to disable regulation domain restriction;
+	documentation spelling and updates.
+
+ap-utils-1.0.2 => ap-utils-1.0.3
+	gettext internalization support;
+	ukrainian localization added;
+	a lot of internal code rewrites;
+	small interface improvements and bugfixes.
+
+ap-utils-1.0.1 => ap-utils-1.0.2
+	changed package name to Wireless Access Point Utilites for Unix;
+	added port to FreeBSD;
+	fixes in additional info from traps logging by ap-trapd;
+	fixes in error messages in ap-nwn utulity.
+
+ap-utils-1.0 => ap-utils-1.0.1
+	errors procesing procedure updates;
+	package building moved to autoconf;
+	compile time warnings and small bugfixes fixed.
+
+ap-utils-0.9.6 => ap-utils-1.0
+ap-atmel:
+	added warnings about potentially dangerous options;
+	added floating dropdown menus for choose from the list of options;
+	fixed number of minor bugs.
+ap-nwn:
+	added options: basic rates choose, WEP key setting;
+	added floating dropdown menus for choose from the list of options;
+	added option to find IP of connected APs;
+	fixed number of non critical bugs;
+	documentation updates.
+ap-trapd:
+	option to bind listening for traps on a specific interface added;
+	rewriten to log shorter messages without informative data lost;
+	documentation updates;
+	bugfixes.
+ap-mrtg:
+	option to get Link Quality/Signal Strenght stat from AP in client mode added;
+	documentation updates.
+SNMP engine:
+	memory leaks fixes when parsing received packets.

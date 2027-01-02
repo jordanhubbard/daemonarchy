@@ -1,0 +1,369 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Type Bounds</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Parametrized Classes and Arrays"
+HREF="parameterized.html"><LINK
+REL="PREVIOUS"
+TITLE="Support for Arrays"
+HREF="arrays.html"><LINK
+REL="NEXT"
+TITLE="Parametrized Abstract Classes"
+HREF="parameterized1792.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="arrays.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 6. Parametrized Classes and Arrays</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="parameterized1792.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="AEN1751"
+>6.3. Type Bounds</A
+></H1
+><P
+>When writing more complex parametrized classes, it is frequently useful to be able to perform operations on variables which are of the type of the parameter. For instance, in writing a sorting algorithm for arrays, you might want to make use of the "less than" operator on the array elements.If a parameter declaration is followed by a type constraint clause ('<TT
+CLASS="LITERAL"
+>&#60;</TT
+>' followed by a type specifier), then the parameter can only be replaced by subtypes of the constraining type. If a type constraint is not explicitly specified, then '<TT
+CLASS="LITERAL"
+>&#60; $OB</TT
+>' is taken as the constraint. A type constraint specifier may not refer to <TT
+CLASS="LITERAL"
+>SAME</TT
+>'. The body of a parameterized class must be type-correct when the parameters are replaced by any subtype of their constraining types this allows type-safe independent compilation.</P
+><P
+>For our example, we will return to employees and managers. Recall that the employee abstraction was defined as:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $EMPLOYEE is
+   name:STR;
+   id:INT;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>We can now build a container class that holds employees. The container class makes use of a standard library class, a LIST, which is also parametrized over the types of things being held.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class EMPLOYEE_REGISTER{ETP &#60; $EMPLOYEE} is
+   private attr emps:LIST{ETP};
+
+   create:SAME is
+      res ::= new;
+      res.emps := #;
+      return res;
+   end;
+
+   add_employee(e:ETP) is
+      emps.append(e);
+   end;
+
+   n_employees:INT is
+      return emps.size;
+   end;
+
+   longest_name:INT is
+    -- Return the length of the longest employee name
+      i:INT := 0;
+      cur_longest:INT := 0;
+      loop
+         until!(i=n_employees);
+         employee:ETP := emps[i];
+         name:STR := employee.name;
+         -- The type-bound has the ".name" routine
+         if name.size &#62; cur_longest then
+            cur_longest := name.size;
+         end;
+      end;
+      return cur_longest;
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The  routine of interest is "longest_name". The use of this routine is not important, but we can imagine that such a routine might be useful in formatting some printout of employee data. In this routine we go through all employees in the list, and for each employee we look at the "name". With the typebound on <TT
+CLASS="LITERAL"
+>ETP</TT
+>, we know that <TT
+CLASS="LITERAL"
+>ETP</TT
+> must be a subtype of <TT
+CLASS="LITERAL"
+>$EMPLOYEE</TT
+>. Hence, it must have a routine "name" which returns a <TT
+CLASS="LITERAL"
+>STR</TT
+>.</P
+><P
+>If we did not have the typebound (there is an implicit typebound of <TT
+CLASS="LITERAL"
+>$OB</TT
+>), we could not do anything with the resulting "employee"; all we could assume is that it was a <TT
+CLASS="LITERAL"
+>$OB</TT
+>, which is not very useful.</P
+><H2
+><A
+NAME="AEN1769"
+>6.3.1. Why have typebounds?</A
+></H2
+><P
+>The purpose of the type bound is to permit type checking of a parametrized class over all possible instantiations. Note that the current compiler does not do this, thus permitting some possibly illegal code to go unchecked until an instantiation is attempted.</P
+><H2
+><A
+NAME="SUPERTYPING-TYPEBOUNDS"
+>6.3.2. Supertyping and Type Bounds</A
+></H2
+><P
+>The need for supertyping clauses arises from our definitition of type-bounds in parametrized types.   The parameters can only  be instantiated by subtypes of their type bounds. </P
+><P
+>You may, however, wish to create a parametrized type which is instantiated with classes from an existing library   which are  not   under the typebound you require. For instance, suppose you want to create a class PRINTABLE_ SET, whose parameters must support both hash and the standard string printing routine <TT
+CLASS="LITERAL"
+>str</TT
+>. The library contains the following abstract classes.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $HASH &#60; $IS_EQ is
+   hash:INT;
+end;
+
+abstract class $STR is
+   str:STR;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>However, our PRINTABLE_SET{T}  must take all kinds of objects that support both $HASH and $STR, such as integers, floating point numbers etc.  How do we support this, without modifying the distributed library?
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $HASH_AND_STR &#62; INT, FLT, STR is
+   hash:INT;
+   str:STR;
+end;
+
+class PRINTABLE_SET{T &#60; $HASH_AND_STR} is
+   -- Set whose elements can be printed
+
+   str:STR is
+      res:STR := "";
+      loop
+         res := res + ",".separate!(elt!.str);
+      end;
+      return res;
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The PRINTABLE_SET class can now be instantiated using  integers, floating point  numbers and strings.  Thus, supertyping provides a way of creating supertypes without modifying the original classes (which is not possible if the original types are in a different library).</P
+><P
+>Note that this is only useful if the original classes cannot be modified.  In general, it is usually far simpler and easier to understand if standard subtyping is used.</P
+><P
+>A more complicated example arises if we want to create a sorted set, whose elements must be hashable and comparable.  From the library we have.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $HASH &#60; $IS_EQ is
+   hash:INT;
+end;
+
+abstract class $IS_LT{T} &#60; $IS_EQ is  -- comparable values
+   is_lt(elt:T):BOOL;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>However, our SORTABLE_SET{T}  must only take  objects that support both $HASH and $IS_LT{T}
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $ORDERED_HASH{T} &#60; $HASH, $IS_LT{T} is
+end;
+
+class ORDERED_SET{T &#60; $ORDERED_HASH{T}} is
+   -- Set whose elements can be sorted
+
+   sort is
+      -- ... uses the &#60; routine on elements which are of type T
+   end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The above definition works in a straightforward way  for user  classes.  For instance, a POINT class as defined below, can be used in a ORDERED_SET{POINT}
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class POINT &#60; $ORDERED_HASH{POINT} is ...
+   -- define hash:INT and is_lt(POINT):BOOL</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>But how can you create an ordered set of integers, for instance?  The solution is somewhat laborious.  You have to create dummy classes that specify the subtyping link for each different parametrization of $ORDERED_HASH
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $DUMMY_INT &#62; INT &#60; $ORDERED_HASH{INT} is end;
+abstract class $DUMMY_STR &#62; STR &#60; $ORDERED_HASH{STR} is end;
+abstract class $DUMMY_FLT &#62; FLT &#60; $ORDERED_HASH{FLT} is end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Note that the above classes are only needed because we are not directly modifying INT and FLT to subtype from $ORDRED_HASH{T}.  In the following diagram , recall that since there is no relationship between different  class parametrizations, it is necessary to think of them as separate types.</P
+><P
+><IMG
+SRC="rem-8.png"
+ALIGN="CENTER"
+ALT=""></P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="arrays.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="parameterized1792.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Support for Arrays</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="parameterized.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Parametrized Abstract Classes</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

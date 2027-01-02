@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/ised-2.7.1.tar.bz2",
+ "sha256": "abaecf32194c40b9198ee19b3a6ab96f16079e48e7f586adca784ec88351103a",
+ "strip_prefix": "ised-2.7.1",
+ "version": "2.7.1",
+ "license": "GPLv3+",
+ "origin": "math/ised",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-src_ised.cpp",
+  "patches/patch-src_vm.h"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "49354de609003775614b34c44fa792b6a17763e9c110bfba0626dbdf11380e9e"
+}

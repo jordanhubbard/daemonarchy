@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libx86-1.1.tar.gz",
+ "version": "1.1",
+ "license": "MIT",
+ "origin": "devel/libx86",
+ "package": "//pkgs/devel/libx86",
+ "tarball_sha256": "5bf13104cb327472b5cb65643352a9138646becacc06763088d83001d832d048",
+ "imported_patches": [
+  "patches/patch-thunk.c"
+ ],
+ "result_digest": "8978cd235b26645d2976e657a4e93705f66df5a0df7b9232e01ca36a441eb73d",
+ "dropped_build_files": []
+}

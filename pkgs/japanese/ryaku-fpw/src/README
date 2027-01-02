@@ -1,0 +1,78 @@
+			   
+			    K's Bookshelfの
+			    『略語辞典』を
+	      FreePWINGでJIS X 4081形式にするスクリプト
+
+		    志村 拓(nishimura@takuya.com)
+
+このディレクトリには，小林芳雄氏による略語辞典を，JIS X 4081 形式に変換
+するためのFreePWING用のPerlスクリプトが収められています。
+
+==============================
+0. 元データ
+==============================
+
+変換元データは，以下のURLから入手できます。AからZまで別々になっている，
+RyakugoA.htm，RyakugoB.htmなどのHTMLファイルを，変換スクリプトと同じディ
+レクトリにダウンロードしてください。和文，数字を含む略語のRyakugoAA.htm
+とRyakugo9.htm必要です。
+
+http://www.inv.co.jp/~yoshio/
+
+==============================
+1. 準備するソフトウェア
+==============================
+
+HTMLファイルをJIS X 4081形式に変換するには，以下のソフトウェアを，あらか
+じめインストールしておく必要があります。
+
+(1) FreePWING --- JIS X 4081形式データ作成用 Perl モジュール
+
+  http://www.sra.co.jp/people/m-kasahr/freepwing/ から入手可能
+
+  (*) Perl5 (バージョン 5.005以上)が必要です。Unix系OSか，Windowsで
+  Unix互換環境を実現するCygwinなどで動作します。テストはFreeBSD 3.2およ
+  びDebian GNU/Linux2.1でのみ行なっています。
+
+(2) EPWUTIL --- EPWINGユーテリティ (catdumpコマンドを利用)
+
+  ftp://ftp.nerimadors.or.jp/pub/epwutil/ から入手可能
+
+(3) jcode.pl --- Perl用日本語ライブラリ
+
+  ftp://ftp.iij.ad.jp/pub/IIJ/dist/utashiro/perl/ から入手可能
+
+==============================
+2. 生成方法
+==============================
+
+Ryakugo-1.0-src.tar.gz を展開します。
+
+	% gunzip -c Ryakugo-1.0-src.tar.gz | tar xf -
+
+Ryakugo-1.0 というディレクトリに移動します。
+
+	% cd Ryakugo-1.0
+
+fpwmake を実行して JIS X 4081 形式のファイル (honmon) を作成します。
+
+	% fpwmake
+
+カタログファイル (catalogs) を作成します。
+
+	% fpwmake catalogs
+
+==============================
+3. ライセンス
+==============================
+
+(1) 本アーカイブに含まれる変換スクリプトのライセンスは，GPL(GNU
+General Public License 2)に従うものとします。
+
+(2) JIS X 4081形式に変換後の辞書データの著作権も小林芳雄氏にありますが，
+著作権の表示や内容を改変しない限りにおいて自由に再配布可能です。詳しくは，
+元データを作成した小林芳雄氏のページをご覧下さい。
+
+K's Bookshelf
+http://www.inv.co.jp/~yoshio/
+

@@ -1,0 +1,189 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Operator Redefinition</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="PREVIOUS"
+TITLE="Overloading"
+HREF="parameterized-overloading.html"><LINK
+REL="NEXT"
+TITLE="Operator expressions"
+HREF="operator-expressions.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="parameterized-overloading.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+></TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="operator-expressions.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="OPERATORS"
+>Chapter 7. Operator Redefinition</A
+></H1
+><DIV
+CLASS="TOC"
+><DL
+><DT
+><B
+>Table of Contents</B
+></DT
+><DT
+>7.1. <A
+HREF="operators.html#AEN1833"
+>Method Names for Operators</A
+></DT
+><DT
+>7.2. <A
+HREF="operator-expressions.html"
+>Operator expressions</A
+></DT
+><DT
+>7.3. <A
+HREF="operators1882.html"
+>Array Access Routines</A
+></DT
+></DL
+></DIV
+><H1
+><A
+NAME="AEN1833"
+>7.1. Method Names for Operators</A
+></H1
+><P
+>It is possible to define operators such as + and * to work with objects of arbitrary classes.  These operators are transformed into standard routine calls in the class. Thus, if a class defines the routine 'plus'  you can then apply the + operator to objects from that class.  For instance, the complex number class POINT could define the plus routine to mean pairwise addition
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class POINT is
+   readonly attr x,y:INT;
+   create(x,y:INT):SAME is ... -- same as before
+   plus(s:POINT):POINT is
+      return #POINT(x + s.x, y + s.y);
+   end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>we can now use the plus routine on two points
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>p1:POINT := #POINT(3,5);
+p2:POINT := #POINT(4,6);
+p3:POINT := p1 + p2;  --  p3 is set to the point 7,11</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Most of the standard operators may be redefined; in some cases, redefining one operator such as the &#60; operator implicitly redefines the associated &#62;,  &#62;= and &#60;= operators.  These operators are meant to be used together in a consistent manner to indicate the mathematical notion of complete or partial ordering.  They are not intended to be used as a convenient short-hand for other purposes.</P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="parameterized-overloading.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="operator-expressions.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Overloading</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+>&nbsp;</TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Operator expressions</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/muellan/clipp/tar.gz/v1.2.3",
+ "sha256": "73da8e3d354fececdea99f7deb79d0343647349563ace3eafb7f4cca6e86e90b",
+ "strip_prefix": "clipp-1.2.3",
+ "version": "v1.2.3",
+ "license": "MIT",
+ "origin": "devel/clipp",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-include-clipp.h"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "4fd86bea3a184233826b517eabef80acd5d7eaf2e14e28d526ca7ca50b5cb376",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

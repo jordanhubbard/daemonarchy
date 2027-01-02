@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/libretro/snes9x2010/tar.gz/d8b10c4cd7606ed58f9c562864c986bc960faaaf",
+ "version": "0.20230220",
+ "license": "PS",
+ "origin": "games/libretro-snes9x2010",
+ "package": "//pkgs/games/libretro-snes9x2010",
+ "tarball_sha256": "7faf4243226cfed3a2926ef78d7db74905947ecda8770575a81b1792b2345302",
+ "imported_patches": [],
+ "result_digest": "c40a84516f3169c8cb1fdd47c40ba77738499f76c150d641aab850063769b739",
+ "dropped_build_files": []
+}

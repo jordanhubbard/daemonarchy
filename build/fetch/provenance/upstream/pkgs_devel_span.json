@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/tcbrindle/span/tar.gz/836dc6a",
+ "version": "0.0.0.g20220615",
+ "license": "BSL",
+ "origin": "devel/span",
+ "package": "//pkgs/devel/span",
+ "tarball_sha256": "e5888f78d583642848a12bc382f3956c0acc2ad9eb99bac509aa866e1e112144",
+ "imported_patches": [],
+ "result_digest": "bbb33e4a9b8fd80ccf4d17b2bc79b2ad8fe230610c282af35587f5c95016106f",
+ "dropped_build_files": []
+}

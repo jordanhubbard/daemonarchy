@@ -1,0 +1,13 @@
+
+*** 0.2.0 ***
+
+Added daemon mode: quaqut keeps querying the server at user-definable intervals.
+Added logging: quaqut can write information to a file instead of printing to standard output.
+Changed command-line syntax: look at README or man page for more information.
+Wrote better parsing and error checking of command-line syntax.
+Added quaqut man page.
+
+
+*** 0.1.0 ***
+
+First version, no changelog available.

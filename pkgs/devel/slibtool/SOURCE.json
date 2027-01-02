@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/slibtool-0.7.4.tar.xz",
+ "sha256": "2e7a4ae528c49c82743ae91260d3fa24bee3d91d9a87066e3491a24ba745a948",
+ "strip_prefix": "slibtool-0.7.4",
+ "version": "0.7.4",
+ "license": "MIT",
+ "origin": "devel/slibtool",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "13eefbab8e7be90a1678a9232f91508c7fbb45dba208c43eb63ba1f1c90f8c51",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

@@ -1,0 +1,228 @@
+prefix (1.2.10-1) unstable; urgency=medium
+
+  * New version with PG16 support.
+
+ -- Christoph Berg <myon@debian.org>  Wed, 05 Jul 2023 15:15:08 +0200
+
+prefix (1.2.9-5) unstable; urgency=medium
+
+  * Upload for PostgreSQL 15.
+  * debian/watch: Look at GitHub tags instead of releases.
+
+ -- Christoph Berg <myon@debian.org>  Mon, 24 Oct 2022 16:59:28 +0200
+
+prefix (1.2.9-4) unstable; urgency=medium
+
+  * Upload for PostgreSQL 14.
+
+ -- Christoph Berg <myon@debian.org>  Thu, 21 Oct 2021 11:54:51 +0200
+
+prefix (1.2.9-3) unstable; urgency=medium
+
+  [ Debian Janitor ]
+  * Trim trailing whitespace.
+  * Bump debhelper from deprecated 9 to 10.
+  * Set upstream metadata fields: Bug-Database, Bug-Submit, Repository,
+    Repository-Browse.
+  * Use secure URI in Vcs control header Vcs-Git.
+  * Remove unnecessary XS-Testsuite field in debian/control.
+  * Update standards version to 4.5.0, no changes needed.
+
+  [ Christoph Berg ]
+  * Upload for PostgreSQL 13.
+  * Use dh --with pgxs.
+  * DH 13.
+  * R³: no.
+  * debian/tests: Use 'make' instead of postgresql-server-dev-all.
+
+ -- Christoph Berg <myon@debian.org>  Mon, 19 Oct 2020 22:16:06 +0200
+
+prefix (1.2.9-2) unstable; urgency=medium
+
+  * Upload for PostgreSQL 12.
+
+ -- Christoph Berg <myon@debian.org>  Thu, 31 Oct 2019 11:13:12 +0100
+
+prefix (1.2.9-1) unstable; urgency=medium
+
+  * New upstream version with PG12 support.
+
+ -- Christoph Berg <myon@debian.org>  Mon, 03 Jun 2019 16:10:31 +0200
+
+prefix (1.2.8-3) unstable; urgency=medium
+
+  * Update PostgreSQL Maintainers address.
+
+ -- Christoph Berg <christoph.berg@credativ.de>  Thu, 07 Feb 2019 11:52:25 +0100
+
+prefix (1.2.8-2) unstable; urgency=medium
+
+  * Upload for PostgreSQL 11.
+
+ -- Christoph Berg <myon@debian.org>  Sat, 13 Oct 2018 22:46:04 +0200
+
+prefix (1.2.8-1) unstable; urgency=medium
+
+  * New upstream version with PG11 support.
+
+ -- Christoph Berg <myon@debian.org>  Tue, 29 May 2018 22:13:10 +0200
+
+prefix (1.2.7-1) unstable; urgency=medium
+
+  * New upstream version, removing support for 8.x and fixing compatibility
+    with 10.x.
+
+ -- Christoph Berg <christoph.berg@credativ.de>  Mon, 05 Feb 2018 15:11:51 +0100
+
+prefix (1.2.6-1) unstable; urgency=medium
+
+  * New upstream version.
+  * Upload to Debian with PostgreSQL 10 support.
+  * Bump DH compat to 9.
+
+ -- Christoph Berg <myon@debian.org>  Tue, 26 Sep 2017 22:36:02 +0200
+
+prefix (1.2.5-1) unstable; urgency=medium
+
+  * New upstream version with 9.6 support.
+
+ -- Christoph Berg <myon@debian.org>  Sat, 24 Sep 2016 13:48:13 +0200
+
+prefix (1.2.4-1) unstable; urgency=medium
+
+  * New upstream version with 9.5 support.
+
+ -- Christoph Berg <myon@debian.org>  Sat, 09 Jan 2016 10:23:24 +0100
+
+prefix (1.2.3-3) unstable; urgency=medium
+
+  * Upload to unstable for 9.4.
+
+ -- Christoph Berg <myon@debian.org>  Sun, 27 Jul 2014 11:10:10 +0200
+
+prefix (1.2.3-2) experimental; urgency=medium
+
+  * B-D on pg-common 158 to build against 9.3 and 9.4.
+  * Remove needs-root restriction from tests.
+
+ -- Christoph Berg <myon@debian.org>  Sat, 05 Jul 2014 23:45:42 +0200
+
+prefix (1.2.3-1) unstable; urgency=medium
+
+  * Update expected/explain_1.out (9.0 variant) for the latest changes.
+  * Use pg_buildext installcheck.
+  * Set team as maintainer.
+
+ -- Christoph Berg <myon@debian.org>  Sun, 15 Jun 2014 17:35:19 +0200
+
+prefix (1.2.2-1) unstable; urgency=medium
+
+  * New upstream release
+    + Allows building on 9.4+.
+    + Regression test updates.
+  * Add make to the test dependencies.
+
+ -- Christoph Berg <myon@debian.org>  Sun, 26 Jan 2014 18:13:59 +0100
+
+prefix (1.2.1-1) unstable; urgency=low
+
+  * debian/rules: Use "pg_buildext loop".
+  * Use "all" in debian/pgversions and B-D on pg-server-dev >= 148.
+  * Add regression tests and run them using autopkgtest.
+  * Add watch file.
+  * Add myself to Uploaders.
+
+ -- Christoph Berg <myon@debian.org>  Tue, 26 Feb 2013 20:24:08 +0100
+
+prefix (1.2.0-1) experimental; urgency=low
+
+  [ Dimitri Fontaine ]
+  * Fix GiST consisten function in non-leaf nodes (Closes: #690160)
+  * Refactors as a real PostgreSQL Extension
+  * Add explicit compatibility with PostgreSQL 9.2 and 9.3devel
+
+  [ Christoph Berg ]
+  * Add Vcs headers
+  * Upload to experimental
+
+ -- Dimitri Fontaine <dim@tapoueh.org>  Mon, 15 Oct 2012 11:52:44 +0200
+
+prefix (1.1.1-1) unstable; urgency=low
+
+  * Test against 9.0 and 9.1
+  * Package now supports 8.3 8.4 9.0 and 9.1 out of the box (Closes: #639479)
+  * Fix README to ORDER BY length DESC
+  * Fix a bug in intersect code, so that 123 & 123[4-5] is 123[4-5]
+
+ -- Dimitri Fontaine <dim@tapoueh.org>  Fri, 12 Mar 2010 11:19:42 +0100
+
+prefix (1.1.0-2) unstable; urgency=low
+
+  * Support pgversions and pgxs_debian_control (Closes: #559610)
+
+ -- Dimitri Fontaine <dim@tapoueh.org>  Mon, 11 Jan 2010 12:28:34 +0100
+
+prefix (1.1.0-1) unstable; urgency=high
+
+  * Fix Btree opclass for supporting sub-ranges
+
+ -- Dimitri Fontaine <dim@tapoueh.org>  Mon, 30 Nov 2009 10:02:40 +0100
+
+prefix (1.0.0-1) unstable; urgency=low
+
+  * Release 1.0.0
+  * unset DEBUG in prefix.c
+  * penalty only barfs about non digit if DEBUG_PENALTY is set
+
+ -- Dimitri Fontaine <dim@tapoueh.org>  Tue, 06 Oct 2009 10:43:21 +0200
+
+prefix (1.0~rc2-1) unstable; urgency=low
+
+  * Fix debian packaging of multiple binary from same source, using VPATH build
+
+ -- Dimitri Fontaine <dim@tapoueh.org>  Wed, 08 Jul 2009 10:25:42 +0200
+
+prefix (1.0~rc1-1) unstable; urgency=low
+
+  * Some more documentation (operators)
+  * Fix (again) the < and > operators for BTree support, refactor the code
+
+ -- Dimitri Fontaine <dim@tapoueh.org>  Tue, 23 Jun 2009 09:41:07 +0200
+
+prefix (1.0~dev1-1) unstable; urgency=low
+
+  * Change prefix_range_out to stop displaying useless and confusing []
+  * Added support for GiST index lookups for operators <@, =, &&
+  * Added detection of version 8.1 of PostgreSQL, similar to ip4r
+  * Fixed wrong build dependancy to README.html
+  * Support new 8.4 consistent function signature, handle recheck in the C code
+
+ -- Dimitri Fontaine <dim@tapoueh.org>  Thu, 04 Jun 2009 14:49:51 +0200
+
+prefix (0.4-1~dev2) unstable; urgency=low
+
+  * Support for PostgreSQL 8.4 (beta1 is released)
+  * Clean (at long last) pg_qsort function pointer argument type (warning free)
+
+ -- Dimitri Fontaine <dim@tapoueh.org>  Wed, 13 May 2009 10:25:19 +0200
+
+prefix (0.4-1~dev1) unstable; urgency=low
+
+  * Support for PostgreSQL 8.1 (missing build support --- detection)
+  * Add commutator/negator etc. for BTree involved operators
+  * Improve the weak ordering of < and > for values sharing a common prefix
+
+ -- Dimitri Fontaine <dim@tapoueh.org>  Tue, 28 Apr 2009 18:01:57 +0200
+
+prefix (0.3-1) unstable; urgency=low
+
+  * Cleanup: text based prefix indexing is no more needed
+  * Debian packaging and ITP (Closes: #492692)
+
+ -- Dimitri Fontaine <dim@tapoueh.org>  Mon, 28 Jul 2008 11:06:35 +0200
+
+prefix (0.2-1) unstable; urgency=low
+
+  * Initial release
+
+ -- Dimitri Fontaine <dim@tapoueh.org>  Tue, 22 Apr 2008 11:42:09 +0200

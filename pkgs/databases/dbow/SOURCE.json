@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/dbow-0.7.tar.gz",
+ "sha256": "0856455ab670a2f65d98e39193cbd5af302b0f2892f9fcadea43186b168f2219",
+ "strip_prefix": "dbow-0.7",
+ "version": "0.7",
+ "license": "",
+ "origin": "databases/dbow",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-doc__Makefile",
+  "patches/patch-lib__Makefile",
+  "patches/patch-m4__Makefile",
+  "patches/patch-src__Makefile"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "80b612720caee633bb7e41f5e2172b02c44346a8e7f7d4f8e10597a8baf0763e"
+}

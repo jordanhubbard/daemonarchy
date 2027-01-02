@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/eif-1.3.4.tar.gz",
+ "version": "1.3.4",
+ "license": "",
+ "origin": "games/eif",
+ "package": "//pkgs/games/eif",
+ "tarball_sha256": "ce47d5bdbe7fefeae61d4589e057447bdf11c437dc53349a894d2f6affb078a9",
+ "imported_patches": [
+  "patches/patch-src_games.c"
+ ],
+ "result_digest": "3c2122e4a2aaadc3f5bcbde072b8c841d6b8874c397856a462b4c3b9be1557a1",
+ "dropped_build_files": []
+}

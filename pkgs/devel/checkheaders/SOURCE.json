@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/anastmag/checkheaders/tar.gz/1.0.1",
+ "sha256": "675e2dff6deb5aea269eefa77595aea48b4dde2a2d302c7d07e6a49ff18576eb",
+ "strip_prefix": "checkheaders-1.0.1",
+ "version": "1.0.1",
+ "license": "GPLv3",
+ "origin": "devel/checkheaders",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "0a2fa66d26bd8fdbbdac8b2802b876124b5fa7bb2a7ff156db79ad9121a616ed"
+}

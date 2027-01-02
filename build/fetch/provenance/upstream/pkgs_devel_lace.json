@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/trolando/lace/tar.gz/v2.4.0",
+ "version": "v2.4.0",
+ "license": "APACHE20",
+ "origin": "devel/lace",
+ "package": "//pkgs/devel/lace",
+ "tarball_sha256": "f930bf1174c9a5fe716ef396a54af65280c42c9f3181d9aef32a86f3cd682002",
+ "imported_patches": [],
+ "result_digest": "d7f81995c30d9c2cb05476ad040e5cac783278db041b02365237a15fb5897629",
+ "dropped_build_files": []
+}

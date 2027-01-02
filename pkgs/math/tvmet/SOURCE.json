@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/tvmet-1.7.2.tar.bz2",
+ "sha256": "ca4a1e72afb70ca34bbd7cb0500a159003f5c270903f1b303af48a883dbe13ae",
+ "strip_prefix": "tvmet-1.7.2",
+ "version": "1.7.2",
+ "license": "LGPL21+",
+ "origin": "math/tvmet",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "124d5c7fe214747e93b7d9c61088ab1f8bd920146c0c465dfb3add8ff31b8042"
+}

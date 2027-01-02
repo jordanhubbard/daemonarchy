@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/giftool-1.0.tgz",
+ "version": "1.0",
+ "license": "giftool",
+ "origin": "graphics/giftool",
+ "package": "//pkgs/graphics/giftool",
+ "tarball_sha256": "fdf0e818839a3997ead856db7232e49fff4ba1eb3ec2d4a46c52826708e29b44",
+ "imported_patches": [],
+ "result_digest": "4106c657f083d30fb3af2be02b5a4592d94207c5c7b8ad7e821e023a8a5fb8c4",
+ "dropped_build_files": []
+}

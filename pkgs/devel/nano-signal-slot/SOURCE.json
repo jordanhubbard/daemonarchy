@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/NoAvailableAlias/nano-signal-slot/tar.gz/v2.0.1-19-g982b5ed",
+ "sha256": "4d518e6d9d888363cf54ef8d4dd2815668a982612364da6aa618b31e61540ab3",
+ "strip_prefix": "nano-signal-slot-2.0.1-19-g982b5ed",
+ "version": "v2.0.1-19-g982b5ed",
+ "license": "MIT",
+ "origin": "devel/nano-signal-slot",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "25ab6573d07ce82f586b48ae00f10dbb8bd834c7ee27a632aeae293f8ae7703f"
+}

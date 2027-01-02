@@ -1,0 +1,1058 @@
+.\"
+.\" Man page for ised2
+.\"
+.\" Copyright (c) 2007-2014, Simon Copar
+.\"
+.\"
+.TH ised 1 "May 1, 2014"
+.LO 1
+.SH NAME
+ised \- generating integer and floating point sequences
+.SH SYNOPSIS
+.B ised 
+.RB [ \-\-m ]
+.RB [ \-\-p ]
+.RB [ \-\-n ]
+.RB [ \-\-f
+.IR input_file ]
+.RB [ \-\-a
+.IR load_file ]
+.RB [ \-\-l 
+.IR apply_to_file ]
+.RB [ \-\-x
+.IR modify_file ]
+.RB [ \-\-k
+.IR awk_file ]
+.RB [ \-\-o
+.IR output_file ]
+.RB [ \-\-t
+.IR code_line ]
+.RB [ \-\-d
+.IR delimiter ]
+.RB [ \-\-D
+.IR int_format ]
+.RB [ \-\-F
+.IR float_format ]
+.I "code ..."
+
+.SH DESCRIPTION
+.B ised
+processes arithmetic expressions involving arrays and returns output array of
+values. Options and code lines are processed in order of appearance. If \fBised\fR
+is called without arguments, it reads from standard input. Press \fB^D\fR
+(EOF) or enter a single \fBq\fR to exit when in interactive mode.
+
+When input consists only of arrays of length one (scalars), \fBised\fR
+behaves as an ordinary calculator.
+
+Options can also be used from command line in interactive mode or in files,
+invoked by \fB\-\-f\fR.
+
+.SH OPTIONS
+.TP
+.B \-\-f " input_file"
+Reads and processes
+.I input_file
+one line at a time, equivalent to giving every line as separate command line
+argument.
+
+.B ised --f -
+is not equivalent to running it without arguments, as the latter also
+invokes interactive GNU
+.I readline
+prompt.
+
+.TP
+.B \-\-a " load_file"
+Loads
+.I load_file
+into memory. Every line has it's own memory slot, starting at
+.I $1\fR.
+At the end, line count is saved in memory slot
+.I $0\fR. All lines are evaluated before saving.
+
+.TP
+\fB\-\-l apply_to_file { \fIcode\fR | \fB\-\-f\fI file\fB }
+.I code
+or
+.I file
+is applied on every line of
+.I apply_to_file\fR.
+Each line is loaded into memory slot
+.I $1
+while line number is in
+.I $0\fR.
+
+.TP
+\fB\-\-x modify_file { \fIcode\fR | \fB\-\-f\fI file\fB }
+Similar to \fB\-\-l\fR, but instead of direct evaluation
+of lines in \fI modify_file\fR, it splits the line into numbers and
+strings. The numbers are read and stored into
+.I $1\fR, then the
+.I code
+or
+.I file
+is applied. The output has the same form as the input, with the numbers
+replaced with those returned by the
+.I code
+or \fI file\fR. The \fI$0\fR memory slot contains the current line number.
+
+.TP
+\fB\-\-k awk_file { \fIcode\fR | \fB\-\-f\fI file\fB }
+Similar to \fB\-\-x\fR, but instead of smartly finding the numbers and
+storing them all into the same array, it splits each input line at delimiters
+and stores each column into a separate memory slot, starting with \fI$1\fR. Non-numeric
+fields are preserved in the output without warning. Changes to the memory slots by the
+user are reflected in the output. The output is delimited by the delimiter,
+provided by \fB\-\-d\fR. If \fIcode\fR is not terminated by a semicolon, the return
+value of \fIcode\fR or \fIfile\fB is appended to the rest of the output.
+
+
+.TP
+.B \-\-o output_file
+Sets the file where standard output is redirected to. Everything after
+this call will be redirected to \fIoutput_file\fR, until the next call
+to \fB--o\fR.  Calling \fB--o -\fR reverts back to the standard
+output.
+
+.TP
+.B \-\-t code_line
+\fIcode_line\fR is evaluated as usual, but results of every
+semicolon-terminated substatement are printed as columns. Essentially
+this is a transposed version of \fB--p\fR option. If \fIcode_line\fR
+contains only one statement, the result is similar to setting delimiter to
+\fInewline (\\n)\fR. If \fIcode_line\fR is to be appled line-by-line to a file, both \fB--x\fR and \fB--k\fR behave as \fB--l\fR.
+
+.TP
+.B \-\-d " delimiter"
+string
+.I delimiter
+is used to delimit values of output array. Default is space.
+
+.TP
+.B \-\-D " int_format"
+format for
+.I printf
+function for integers. Default: \fB%d\fR.
+
+.TP
+.B \-\-F " float_format"
+format for
+.I printf
+function for floating point values. Default: \fB%g\fR.
+
+
+.TP
+.B \-\-m
+dump memory page.
+
+.TP
+.BR \-\-p ,  \-\-n
+\fB\-\-p\fR forces \fBised\fR to print results even when suppressed by
+semicolon. Every semicolon-terminated substatement is output with terminating
+newline, so this can be used to split lines when in \fB\-\-l\fR mode. This
+option persists until it is turned off with \fB\-\-n\fR.
+
+
+.TP
+.B \-\-v
+show program version and license disclaimer.
+
+.SH COMMANDS
+
+.B ised
+operators all work on arrays of values. Even single values are treated as
+arrays with length of one. Spacing between operators and values is optional.
+Values can be either floating point or integers and retain information 
+about their type unless changed. Same operators behave differently for each
+type.
+
+In general, operators starting with \fIcolon (:)\fR mean component-wise
+evaluation.
+
+Behaviour in case of illegal arithmetic output (such as division by
+zero or root of negative values) is uncertain and may return either
+\fInan\fR, zero or some other non-standard result. This should not be
+relied upon as it may change in future releases.  The case of integer
+overflows is to be avoided by user as the program does not issue a
+warning and the output is wrong and unpredictable. The same holds for
+conversion of floats to integers. Since version \fI2.2.3\fR, integer
+overflows are handled by implicit conversion into floating point type
+if compiled for \fBx86-64\fR architecture, but caution is still
+advised, as the handling may not catch all the problematic cases.
+
+.SS Comments
+Lines are considered as comments if preceded by \fI#!\fR. If \fI#!\fR
+appears in the middle of the line, everything behind it is commented out.
+Completely blank lines are also ignored, but lines with whitespace
+characters will be treated normally. This way user can seperate several
+blocks of output by empty lines.
+
+Scripts can be made executable and evaluated without invoking \fBised\fR explicitly.
+This is done by including declaration
+
+.B #!/usr/local/bin/ised --f
+
+in the first line of the script. This line is obviously treated as comment.
+
+In \fIapply-to-file\fR mode, comments and blank lines are preserved in
+input, but don't count as active lines and therefore don't increment line
+counter. If a file contains mixed data, it can still be processed
+line-by-line if non-numerical data is commented out.
+
+
+.SS "Arrays and Separators"
+Values, separated by \fIcommas (,)\fR of \fIspaces ( )\fR are treated as
+components of an array. Array separation has lowest precedence, so any
+operators are evaluated before the array is collected. Nested arrays are
+flattened before further evaluation. Arrays are enclosed in braces \fB{}\fR,
+outermost braces are optional.
+.P
+Output to terminal and history is suppressed by semicolon \fB;\fR which can
+occur any number of times in every line (putting it at the end suppreses all
+output, but still evaluates memory operations, if they're present).
+
+.P
+Examples:
+
+.B {1 2 {3 4} 5,6} = {1 2 3 4 5 6}
+
+.B {1 2+3 4 5*6+7} = {1 5 4 37}
+
+.B 1 5 1+1 = {1 5 2}
+
+.SS "Array Constructors"
+
+.TP
+\fB[\fIn\fB]
+generates sequence \fI0..n-1\fR
+
+.TP
+\fB[\fIn1 n2\fB]
+generates sequence \fIn1..n2\fR with increment 1. If \fIn2<n1\fR, sequence is
+descending.
+
+.TP
+\fB[\fIn1 m1..mi n2\fB]
+generates sequence between \fIn1\fR, \fIn2\fR, but with cycling increments,
+given as \fIm1..mi\fR.
+
+Example: \fB [0 1 2 10]={0 1 3 4 6 7 9}
+
+.TP
+\fB(\fIx\fB)
+repeats number \fIx\fR. This way parentheses can be used for evaluation
+precedence or for function arguments in scalar context.
+
+.TP
+\fB(\fIx n\fB)
+generates array of \fIn\fR repetitions of number \fIx\fR.
+
+.TP
+\fB(\fIx m1..mi n\fB)
+generates sequence of length \fIn\fR, starting at \fIx\fR with cycling
+increments \fIm1..mi\fR.
+
+If \fIn\fR is negative, the increments are used \fI|n|\fR times, so for
+\fIi\fR increments, the output sequence has \fI|n|*i+1\fR elements.
+
+Examples:
+
+.B (0 1 2 10)={0 1 3 4 6 7 9 10 12 13}
+
+.B (0 [1 5] -1)={0 1 3 6 10 15}
+
+.TP
+\fB{\fIx1..xi\fB}
+array grouping
+
+.SS "Component-wise Operators"
+
+.TP
+.RB x ":+" "y   x" ":-" "y   x" ":*" "y   x" ":/" "y   x" ":%" "y   x" ":^" y
+result is an array, where each component is e.g. a sum (or other binary
+operations above) of corresponding
+components of \fIx\fR and \fIy\fR. In case of different lengths of arrays,
+smaller length is used. Operations coresponding to above operators are:
+.IR addition ,
+.IR substraction ,
+.IR multiplication ,
+.IR division ,
+.IR modulo ,
+.IR exponentiation .
+Note that modulo works for both
+integer and non\-integer values. Modulo always satisfies this equation: \fB
+i{x/dy}*y+x%y=x\fR
+
+.SS "Scalar-producing Operators"
+
+.TP
+.BR "@+" x
+returns \fIsum\fR of components of \fIx\fR.
+
+.TP
+.BR "@*" x
+returns \fIproduct\fR of components of \fIx\fR.
+
+.TP
+.RB x "+*" y
+returns a result of alternating addition and subtraction, in the form
+.B ((x_0+y_0)*x_1+y_1)*x_2+y_2+...
+
+If \fIx\fR is shorter than \fIy\fR, the elements of \fIx\fR are cyclically reused from the beginning of the array. If \fIy\fR is shorter than \fIx\fR, it is padded with zeroes. This way, a scalar \fIx\fR can be used to evaluate a polynomial with unit leading coefficient.
+
+.TP
+.B gcd lcm
+return \fIgreatest common divisor\fR and \fIleast common multiple\fR
+of the numbers in the array, respectively.
+If the array includes noninteger numbers, a warning is issued and
+an empty array is returned. The result of \fBgcd\fR is negative if an odd
+number of the array are negative.
+
+.TP
+.B avg var
+
+return linear average and variance (mean square dispersion). \fBavg{x}\fR is
+shorter notation for \fB@+x/d#x\fR and doesn't require inputting the array
+twice or storing it in memory.
+
+Example:
+.B avg{0 1.5 3}={1.5}
+
+.TP
+.BR nrm " x y"
+returns generalized \fIx\fR-norm of vector \fIy\fR. If \fIx\fR is a vector, the result
+contains all specified norms. \fIx=2\fR corresponds to Pythagoras' theorem,
+which is available also as operator \fB@=\fR.
+
+Examples:
+
+.B nrm2{1 1 1}={sqrt3}
+
+.B nrm{1 3}{1 1}={2. cbrt2}
+
+
+.SS "Function Maps"
+
+.TP
+.B sin cos tan atn asn acs abs exp sqt cbt log
+evaluates a function on every element of array, e.g. \fBsin{1 2 3}={sin1
+sin2 sin3}\fR. Functions corresponding to above operators are
+.IR sine ,
+.IR cosine ,
+.IR tangent ,
+.IR "arc tangent" ,
+.IR "arc sine" ,
+.IR "arc cosine" ,
+.IR "magnitude" ,
+.IR "exponential" ,
+.IR "square root" ,
+.IR "cubic root" ,
+.IR "natural logarithm" .
+Long operators \fBatan asin acos sqrt cbrt\fR are also valid. Exponential function is also available as \fBe^\fR, but has a lower precedence (the same as the operator \fB^\fR). The unary \fB/\fR prefix is also a function map: \fB/x=1.0/x\fR.
+
+.TP
+.RB x !
+evaluates \fIfactorial\fR on every element of array \fIx\fR. For floating
+point values it evaluates \fBgamma(x+1)\fR. For negative integers, it
+returns \fB1\fR.
+
+.TP
+.B r f i d
+prefixes that modify values of array elements.
+.RS
+
+.TP
+.B r
+rounds values to closest integer.
+.TP
+.B f
+returns fractional part of values. It is always in range 0..1 and represents
+distance to downwards rounded integer, even for negative values.
+.TP
+.B i
+returns integer part of values. Expression \fBfx+ix=x\fR always holds.
+.TP
+.B d
+converts values to floating point. For example, \fB1/2=0\fR but \fB1/d2=0.5\fR.
+.RE
+
+.TP
+.B ran
+randomizes elements of array. For integers, it returns random integers
+strictly smaller than given value. For floating values it returns real numbers.
+
+.TP
+.B phi
+calculates the Euler totient function for positive integers. The nonpositive
+and noninteger values are skipped.
+
+.TP
+.BR bj " x y   " by " x y"
+
+applies \fIx\fR-th Bessel function of first/second kind to array \fIy\fR.
+\fIx\fR should be one or more integers. Floating point values are cast to
+integers and a warning is issued.
+
+.SS "Tensor Operators"
+
+.TP
+.RB x + "y   x" - "y   x" * "y   x" / "y   x" % "y   x" ^ y
+evaluate corresponding operations on every possible pair between elements
+of \fIx\fR and \fIy\fR. Most useful when one of the arguments is a scalar.
+Beware, the division operator \fB/\fR acts as an unary operator (inversion) when it has no left operand, or has a space on the left, but not on the right. For instance, \fB/3\fR is equivalent to \fB1.0/3\fR.
+
+Examples:
+
+.B  {1 2 3 4}*{1 -1}={1 -1 2 -2 3 -3 4 -4}
+
+.B  {2 3 -5}*2={4 6 -10}
+
+.TP
+.RB x e y
+operator for exponential notation. Useful mostly in scalar context, e.g.
+\fB1.3e-5\fR, but can be used in general for evaluating exponential notation
+for all combinations.
+
+.TP
+.RB x c y
+evaluates binomial symbol (\fIx\fR over \fIy\fR). It supports floating point
+values.
+
+Example:
+.B 3c{0 1 2 3}={1 3 3 1}
+
+.SS "Polynomial Operators"
+The following set of operators treat arrays as
+polynomial coefficients. First element corresponds to zero-order term, and
+so on, e.g. \fB {1 2 3} <=> 3x^2 + 2x + 1\fR.
+
+.TP
+.RB x ++ "y   x" -- y
+polynomial addition and substraction. This is similar to operators \fB:+
+:-\fR, but the length of output array is equal to length of the larger
+array.
+
+.TP
+.RB x ** y
+computes product of two polynomials. It terms of arrays, this evaluates to
+the convolution of \fIx\fR and \fIy\fR.
+
+.TP
+.RB x // "y   x" %% y
+computes quotient and remainder in long polynomial division. Returned arrays
+always contain floating point values, regardless the input. Leading zeroes
+are trimmed from the output.
+
+.TP
+.RB px " x y"
+evaluates polynomial \fIx\fR in points, given in array \fIy\fR.
+
+.TP
+.RB pd " x"
+computes derivative of polynomial \fIx\fR. Equivalent to \fB{x<<-1}:*[1 #x]\fR.
+
+.TP
+.RB pz " x"
+returns all real roots of polynomial \fIx\fR. Resulting array is not
+guaranteed to be sorted in any way.
+
+This operator uses \fBSturm's sequence\fR to isolate the roots, and
+proceeds with \fBNewton-Raphson\fR iteration. It works quite well for
+well-behaved polynomials. Accuracy is questionable if there are roots
+with multiplicity \fI3\fR or higher.
+
+The algorithms outputs warning messages if the accuracy is questionable,
+or if the iteration fails to converge to a result.
+
+.TP
+.RB zp " x"
+is the inverse of the \fBpz\fR operator. It takes the set of roots and returns
+the minimal polynomial with given roots, with the leading coefficient normalized to \fI1\fR.
+
+\fBpzzp\fR should return the same array as on the input, up to a
+reordering of elements (excepting the numerical errors in root
+finding, especially if there are multiple roots). Conversely,
+\fBzppz\fR does not necessarily return the initial array, as it
+ignores the normalization factor and irreducible factors that don't
+have any real roots.
+
+.TP
+.RB F " x"
+returns the prime factorization of \fIx\fR. If \fIx\fR has many components,
+the factors are concatenated in a way that makes the product of the output
+array equal to the product of the input array. That makes the negative
+integer to produce an additional \fI-1\fR factor, while floating point
+input numbers stay intact.
+
+.SS "Vector Operators"
+
+.TP
+.RB x "@:" y
+returns \fBdot product\fR of vectors \fIx\fR and \fIy\fR. In case of
+different array lengths, overhead is discarded.
+
+.TP
+.RB x "@^" y
+returns \fBcross product\fR of vectors \fIx\fR and \fIy\fR, if the vectors
+are three-dimensional. In general case, it returns components
+\fBz_i=x_{i+1}*y_{i+2}-x_{i+2}*y_{i+1}\fR.
+
+This generalization is useful for
+polygon geometry. For polygon with coordinates \fB{x_i,y_i}\fR, the area of
+the polygon is \fB0.5*@+{x@^y}\fR. Similar formulas exist for polygon center
+and other expressions.
+
+.TP
+.BR "@!" x
+normalizes vector \fIx\fR.
+
+.TP
+.BR "@=" x
+returns length of vector \fIx\fR. Shoter notation of general norm:
+\fB{@=x}={nrm2x}\fR.
+
+.SS "Set Operators"
+
+.TP
+.RB x & y
+returns elements that are in both \fIx\fR and \fIy\fR.
+
+.TP
+.RB x | y
+concatenates arrays \fIx\fR and \fIy\fR. Produces the same result as \fB{\fRx y\fB}\fR.
+
+.I [deprecated] This operator is an unnecessary waste of notation. It should have had the interleaving effect, now represented by \fBY\fR.
+
+.TP
+.RB x \e y
+returns elements of \fIx\fR that are not present in \fIy\fR.
+
+.TP
+.RB x "|&" y
+is the \fBxor\fR operation on arrays. Returns elements, present in only one of the
+arrays.
+
+.TP
+.RB x Y y
+interleaves the arrays \fIx\fR and \fIy\fR.
+
+.TP
+.BR ~ x
+reverses order of array \fIx\fR.
+
+.TP
+.BR S x
+sorts array in ascending order.
+
+.TP
+.BR # x
+returns number of elements in array.
+
+.TP
+.BR "#_" "xy"
+counts occurences of elements of \fIx\fR in \fIy\fR. This is selective
+variant of \fI#\fR operator.
+
+Example:
+.B #_{0 1 4}{1 2 3 4 4 1}={0 2 2}
+
+.TP
+.BR "#__" "xy"
+distributes elements of \fIy\fR into a histogram where elements of
+\fIx\fR divide the real numbers into bins. The size of the output is
+one element more than the size of \fIx\fR. The first bin extends from
+negative infinity to the first element of \fIx\fR and the last extends
+to the positive infinity. \fIx\fR is expected to be in ascending
+order.
+
+
+.TP
+.BR ? x
+returns indices of nonzero elements of \fIx\fR. Only integer zero counts as
+zero.
+
+This operator is intended for use with \fIindex\fR operator (\fB_\fR), to select elements that
+satisfy some logical test. For example, \fBx_?{x<1000}\fR returns only
+elements, smaller than 1000.
+
+To skip an entire array if it doesn't satisfy a condition, use \fB?\fR operator
+in combination with \fB+\fR. For example, \fBx+?{#x==3}\fR prints \fIx\fR only if its length
+equals \fI3\fR. This functionality relies on the fact that tensor summation
+with empty array returns empty array.
+
+.TP
+.BR ?_ "x y"
+returns the indices of elements of \fIx\fR in the array \fIy\fR. If the element is found more than once, only the first index is returned. If the element is not present in \fIy\fR, a value \fB-1\fR is returned.
+
+.TP
+.BR S_ x
+returns the indices that would sort the array \fIx\fR. It's always true that \fBSx=x_S_x\fR.
+
+.TP
+.RB x "=" y
+returns 1 if arrays are equal, 0 otherwise.
+
+.SS "Element Selection Operators"
+
+.TP
+.RB x << y
+for positive values of \fIy\fR, returns first \fIy\fR values of \fIx\fR (as
+unix utility \fBhead\fR). For negative values, it returns everything except
+first \fIy\fR values. If \fIy\fR is an array, it concatenates all results.
+\fIy\fR should be array of integers.
+Useful for array cycling: \fB{1 2 3 4}<<{-2 2}={3 4 1 2}\fR.
+
+.TP
+.RB x >> y
+same as above, except it works from the back of the array.
+
+.TP
+.RB x _ y
+returns elements of \fIx\fR at indices \fIy\fR. It interpolates for
+noninteger indices and wraps around for indices out of range.
+
+.TP
+.B U P N O E I D X
+conditional selectors. Return elements that satisfy a certain condition.
+.RS
+
+.TP
+.B U
+unique, deletes duplicate elements
+.TP
+.B P
+positive
+.TP
+.B N
+negative
+.TP
+.B O
+odd
+.TP
+.B E
+even
+.TP
+.B I
+integers
+.TP
+.B D
+floating point values
+.TP
+.B X
+prime numbers
+
+.RE
+
+.TP
+.B min max
+return the smallest and the largest component of the array respectively.
+
+.TP
+.BR Z x
+`zilch` returns an empty array. This operator is useful for suppressing output from functions with side-effects, such as the \fB@\fR operator.
+
+
+.SS "Constants"
+
+.TP
+.B pi
+returns \fB 3.14159265358979323846264
+
+.TP
+.B deg
+returns the value of angular degree in radians, \fB 0.017453292519943295769
+
+.TP
+.B emc
+returns Euler-Mascheroni constant, \fB 0.57721566490153286
+
+.TP
+.B pm mp
+plus/minus and minus/plus constants. They output arrays \fB{1,-1}\fR and
+\fB{-1,1}\fR respectively. They can be used to compute results of
+multivalued formulas simultaneously, for example \fIquadratic equation\fR.
+
+.SS "Memory Operators"
+Memory slots are enumerated by integers. For floating point values, integer
+part is used. This may change in future versions.
+
+.P
+Named variables can be used instead of integer enumeration with the use of
+backticks.
+
+.TP
+\fB@\fRxy
+puts array \fIy\fR into memory slots, enumerated by elements of \fIx\fR.
+\fIx\fR should be integers. Floating point numbers are cast to integers
+and warning is issued.
+
+.TP
+.BR $ x
+concatenates arrays found at memory slots, enumerated by \fIx\fR. For
+negative values, it returns array from history instead of memory, \fI$-1\fR being
+most recent entry. \fIx\fR should be integers.
+
+.TP
+\fB@`\fR<name>\fB`\fRy
+puts array \fIy\fR into the memory slot, represented by the given \fI<name>\fR.
+
+.TP
+\fB$`\fR<name>\fB`\fR
+retrieves the variable, named by the given \fI<name>\fR.
+
+
+.P
+\fBised\fR manages memory as hashed map, so a memory position can be
+every positive integer. Saving array to slot $100 doesn't allocate any
+more memory than saving to slot $1. Results are added to history for
+input lines from files (\fB--f\fR option) or interactive mode, unless
+the line terminates with a semicolon. Negative slots are reserved for
+internal use by the named variable system and are not accessible by
+direct dereference. Instead, history is accessed by the negative
+arguments of the \fB$\fR operator.
+
+.SS "Comparison and Equality operators" 
+For logical evaluation, \fBised\fR provides comparison operators. Result of
+comparison is 1 for \fBtrue\fR and 0 for \fBfalse\fR. Equality and
+inequality operators also check if types of both values are equal.
+
+For boolean analysis of resulting arrays, use \fBmultiplication\fR for
+\fBand\fR operator and \fBsummation\fR for \fBor\fR operator. Incorporating
+additional operators for this functionality would be redundant, as the
+result is equivalent. But beware, multiplication and summation have higher
+precedence than comparison operators, so use grouping operator \fB{}\fR to
+achieve desirable effect.
+
+
+.TP
+.RB x :< "y   x" :> "y   x" :<= "y   x" :>= "y   x" :== "y   x" :<> y
+Comparison and equality, evaluated component-wise. Result is an array with
+size of the shorter of the input arrays.
+
+.TP
+.RB x < "y   x" > "y   x" <= "y   x" >= "y   x" == "y   x" <> y
+Same as above, but evaluated on every possible pair of values. Size of the
+output array is product of input sizes (see \fBTensor operators\fR for
+details and example).
+
+.SS "Function definitions"
+
+\fBised\fR implements a rudimentary mechanism for function
+definitions. It enables storing an expression and evaluate it later
+upon command. The functions are stored in a map structure and are
+accessed via integer function ids. A function id is returned when the
+function is declared. No particular order of the function ids should
+be assumed. The zero (0) function id is reserved to for an identity
+function (no-op).
+
+The functions may include memory manipulation, which makes them as
+versatile as functions in any programming language. They can
+be designed as procedures ignoring input and output and operate on
+memory, plain-old-functions that take an argument and return
+a result, or any combination of both.
+
+.TP
+.BR "{:" expression ":}"
+Function declaration. The expression is parsed, stored into the
+function memory and its unique id is returned. The id is guarranteed
+to be nonzero. The returned id may be stored in memory and used later.
+Within the function, operator \fBx\fR is used to refer to the
+function's argument. The function is not evaluated at this point.
+
+.TP
+.RB f :: x
+Function evaluation. \fIf\fR is an array of function ids, which are
+applied sequentially to the array \fIx\fR, left-to-right. It should be
+understood as composition of function; the result from the previous
+function is passed to the next as its argument.
+
+.TP
+.RB f ::: x
+Function iteration. Array of function ids \fIf\fR is evaluated
+repeatedly on the argument \fIx\fR. The iteration stops when the
+argument no longer changes or maximum number of iterations is
+reached. The maximum number of iterations is \fI65536\fR by default,
+but can be queried and changed using system call \fBQ{105 ...}\fR (see
+the section on \fIsystem calls\fR). This operator can be emulated by
+the ordinary function evaluation and system call for setting the
+instruction pointer, \fBQ{103 ...}\fR, but the implementation is quite
+complex. As functional iteration until convergence is common in math,
+this operator is a valuable shortcut.
+
+.TP
+.RB f @:: x
+Function map. Array of function ids \fIf\fR is evaluated
+on each element of the array \fIx\fR. This is meant to allow creation
+of user functions that don't have to handle the array nature of the
+argument themselves.
+
+.TP
+.B x
+This operator evaluates to the
+argument supplied to the function. In case of nested functions, it
+refers to the innermost function's argument. Outside a function, it
+has the value of the current line (when used with \fB--l\fR or \fB--x\fR),
+or invalid otherwise.
+
+.P
+The function evaluation operator (\fB::\fR) is enough to implement all
+basic control structures. \fBised\fR is therefore a \fITuring
+complete\fR language.
+
+.TP
+function call:
+.B {fun}::{arg}
+.TP
+conditional execution (if-statement):
+.B {{false-fun true-fun}_{condition}}::{arg}
+.TP
+switch statement:
+.B {{fun1 fun2 fun3 fun4 ...}_switch}::{arg}
+.TP
+static repetition (for-statement):
+.B (fun n)::{arg}
+.TP
+recursion:
+.B {@mem {:do-something-with $mem::x :}}::{arg}
+The implementation of the function must be carefully devised,
+otherwise the execution might get stuck in an infinite recursion.
+.TP
+general loop (while-statement):
+.B { body-fun jump-test }::{arg}
+
+Such simple implementation has the loop contents in \fBbody-fun\fR and
+implements \fBjump-fun\fR such that its argument unchanged, but sets
+the program counter to zero if a condition is met. The program counter
+is set via system call operator \fBQ{103 n}\fR where \fIn\fR is simply
+which function in left-hand side of the operator \fB::\fR is evaluated
+next.  For example,
+.B { {:x+1:} {:x Q{103 -{x>10}}:} }::{arg}
+increments the argument by one until it becomes greater than 10. In
+that case, the system call sets the program counter to -1, which
+is out of range and the evaluation stops.
+
+More complex flow control is possible, as the operator \fBQ{103 n}\fR
+can be used exactly like a \fIgoto\fR statement. \fBQ{102}\fR can be
+used to find the current program counter and calculate relative jumps.
+
+.SS "System calls"
+
+The internal state of \fBised\fR can be accessed and modified using
+the system call operator \fBQ\fRx. The argument \fIx\fR is an array, where
+the first component is system call id number and the rest are optional
+arguments to the system call. The list of system calls will be expanded
+in future versions of \fBised\fR.
+
+Example: use
+.B ised --l load_file '$1 Q{$1>3}'
+to output the specified file, but terminate as soon as it encounters a number greater than 3.
+
+.P
+The system call ids are available as named variables, specified between
+the backticks as \fB`\fR<name>\fB`\fR. For instance, a call \fBQ{`EXIT` 42}\fR terminates the program with a return value of 42.
+
+
+The list of system call numbers and names:
+.TP
+.B 0 [NOP]: no-op
+.TP
+.B 1 [EXIT]: exit
+Exits with return value \fI0\fR or the value specified as an optional argument.
+.TP
+.B 100 [BREAK]: break
+Interrupts the loading of files by commands \fB--f\fR, \fB--l\fR, \fB--a\fR or \fB--x\fR
+and aborts evaluation of the current line.
+.TP
+.B 101 [CONT]: continue
+Aborts evaluation of the current line and proceeds to the next line in the file.
+.TP
+.B 102 [PC]: get program counter
+Returns the index of currently evaluated function in innermost evaluation operator \fB::\fR.
+.TP
+.B 103 [PCSET]: set program counter
+Sets the index of next evaluated function in innermost operator \fB::\fR. If argument is
+out of bounds, it terminates the evaluation. If without arguments, it does nothing.
+.TP
+.B 104 [STACKDEPTH]: get stack depth
+Return the number of nested functions around the call. If not in a function, it returns 0.
+.TP
+.B 105 [MAXITER]: get/set iteration limit
+Without argument, the iteration limit for operator \fB:::\fR is returned. With argument, it is changed to the given (nonnegative) value.
+.TP
+.B 1000 [HISTORY_COUNT]: get history count
+Returns the number of history entries, or \fI-1\fR if history is disabled.
+.TP
+.B 1001 [HISTORY_ENABLE]: disable history
+Disables remembering previous results or enables it, if called with a nonzero argument.
+.TP
+.B 1002 [HISTORY_CLEAR]: clear history
+Clears the history.
+.TP
+.B 2000 [MEM_INDEX]: get/set indexing memory slot
+Without arguments, it sets the memory slot where current line number is stored (default is \fI0\fR). With argument, it sets it.
+.TP
+.B 2001 [MEM_INPUT]: get/set input memory slot
+Same as \fB2000\fR, but for the memory slot where the current input line is stored (default \fI1\fR).
+.TP
+.B 2002 [MEM_OFFSET]: get/set file loading offset
+Same as \fB2000\fR, but for the memory slot where \fB--a\fR continues loading lines to. At startup, this is \fI0\fR so the first memory slot filled is \fI$1\fR and is advanced with each loaded line.
+.TP
+.B 2003 [MEM_CLEAR]: delete from memory
+Clear entire contents of memory if called without arguments. The optional argument is a list of memory slots to delete.
+.TP
+.B 2004 [MEM_LIST]: get memory list
+Lists the occupied memory slots.
+.TP
+.B 2050 [FUN_CLEAR]: delete function
+Clears all the functions if called without arguments.  The optional argument is a list of function ids to delete.
+.TP
+.B 2051 [FUN_LIST]: get function list
+Lists the occupied function ids.
+.TP
+.B 3000 [VERSION]: ised version
+Returns the array, containing the version number \fI{major,minor,revision}\fR.
+.TP
+.B 3001 [SIZEOF_INT]: int size
+Returns the size of integer type in bytes.
+.TP
+.B 3002 [SIZEOF_FLOAT]: float size
+Returns the size of float type in bytes.
+.TP
+.B 3003 [DEBUG]: debug level
+Returns the debugging level, set at compile-time.
+.TP
+.B 3004 [READLINE_STATUS]: readline status
+Returns the array indicating if various \fIlibreadline\fR functionalities are enabled (use \fB--v\fR for details).
+.TP
+.B 3005 [OVERFLOW_STATUS]: overflow enabled
+Returns \fI1\fR if overflow handling was enabled at compile-time and \fI0\fR otherwise.
+.TP
+.B 5000 [TIME]: system time
+Returns unix time in seconds if called without arguments. The arguments can be list of values, which specify the time fields to output:
+.RS
+.TP
+.B 0 [TIME.EPOCH]\fR = epoch
+.TP
+.B 1 [TIME.SEC]\fR = sec
+.TP
+.B 2 [TIME.MIN]\fR = min
+.TP
+.B 3 [TIME.HOUR]\fR = hour
+.TP
+.B 4 [TIME.MONTHDAY]\fR = month-day
+.TP
+.B 5 [TIME.MONTH]\fR = month
+.TP
+.B 6 [TIME.YEAR]\fR = year
+.TP
+.B 7 [TIME.WEEKDAY]\fR = week-day
+.TP
+.B 8 [TIME.YEARDAY]\fR = year-day
+
+.RE
+
+For instance, a call \fBQ{`TIME` `TIME.YEAR` `TIME.MONTH` `TIME.DAY`}\fR may return the array \fB{2013 10 31}\fR.
+
+.TP
+.B 5001 [PROCESS_TIME]: process time
+Returns array containing \fIreal time\fR, \fIuser time\fR and \fIsystem time\fR in seconds.
+.TP
+.B 5002 [SLEEP]: sleep
+Sleep for the amount of seconds specified in the argument.
+.TP
+.B 5050 [PID]: pid
+Return the PID of this process.
+
+.SH EXAMPLES
+
+.TP
+.B ised '@0[2 100];$0\e{$0*$0}'
+returns all prime numbers up to 100. It utilises memory to prevent code
+repetition.
+
+.TP
+.B ised '(0 (1 2 10) 10)'
+generates squares of numbers up to 10, by using nested constructors. Inner
+constructor generates increments for outer constructor.
+
+.TP
+.B ised --l file '$0 ~$1'
+reverses lines of \fIfile\fR and prepends line numbers.
+
+.TP
+.B ised '@0 {0.5*{1+sqt5}};r{{$0^[1 20]:-(-$0)^-[1 20]}/sqt5}'
+generates \fBFibonacci\fR sequence using direct exponential formula.
+
+.TP
+.B ised --d '\en' '[0 1/d5 10]'
+generates evenly spaced values between 0 and 10, separated by a
+newline. Same functionality as
+
+\fBseq 0 0.2 10\fR
+
+.TP
+.B ised --d '\en' '[0 pi/100 pi]' | ised --F '%+12.6f' --l - 'd{$1 sin$1 cos$1 tan$1 exp$1 $1^2}'
+generates nicely formatted table of several functions in range between
+0 and pi. Note the use of placeholder \fB-\fR for standard input.
+
+.TP
+.B ised --o tmp_file --t '[0 pi/100 pi]' --o - --F '%+12.6f' --l tmp_file 'd{$1 sin$1 cos$1 tan$1 exp$1 $1^2}'
+previous example, achieved in one pass using a temporary intermediate
+file. Note the use of placeholder \fB-\fR for standard output.
+
+.TP
+.B ised '{1.4^[11]}@:{1./[11]!} exp1.4'
+calculation of exp(1.4) by summation of series, compared to exact value.
+
+.TP
+.B ised '@1 60;@2 72;@3[1 $1];{$1%$3==0}:*{$2%$3==0}:*$3\e0'
+returns list of common divisors of 60 and 72. Numbers 60 and 72 are first
+stored in memory, together with list of possible divisors, for easier
+readability. Note the use of multiplication for boolean \fBand\fR evaluation.
+The same can be achieved more elegantly with operator \fB?\fR:
+
+.B ised '@1 60;@2 72;@3[1 $1];$3_?{{$1%$3==0}:*{$2%$3==0}}'
+
+.TP
+.B ised '@1 60;@2 72;{$1*[1 $2]&$2*[1 $1]}_0'
+returns least common multiple of 60 and 72.
+
+.TP
+.B ised --d '+' '2^[10]' | ised
+illustration how changing output format can produce useful input for other
+programs, in this case, \fIised\fR itself. This is useful for easier input
+of operator repetition, for example the power tower:
+
+.B ised --d '^' '(1/sqt2 10)' | ised --l - '-$1'
+this outputs solution of equation \fI2^x=x^2\fR.
+
+.TP
+.B ised '@1{2}@2{3}@3{-5};{-$2+pm*sqt{$2^2-4*$1*$3}}/{2*$1}'
+solves quadratic equation \fI2x^2+3x-5\fR. Capability of handling
+arrays is exploited to give both solutions at once. \fIpm\fR operator
+is shorthand for array \fI{1,-1}\fR.
+
+The same can be achieved with built-in polynomial solver:
+
+\fBised '@1{2}@2{3}@3{-5};pz{$3 $2 $1}'\fR
+
+Note that the intermediate variables \fI$1,$2,$3\fR were only used to make the expression
+more readable.
+
+.TP
+.B yes 0 | ised '@2{145}' --l - '@2{{$2/2 3*$2+1}_{$2%2}} Q{100 $2==1}'
+outputs the \fBHailstone\fI sequence for the number \fI145\fR. It uses GNU
+core utility \fIyes\fR to produce an infinite loop and terminates
+using a conditional system call \fI100 (break)\fR.
+
+.TP
+.B ised --D '%02d' --d ':' 'Q{5002 60-Q{5000 1}};Q{5000 3 2 1}'
+Waits for the minute to change and then displays the current time, so
+that the seconds will be zero. It uses the time-related system call
+utilities \fI5000 (system time)\fR and \fI5002 (sleep)\fR.
+
+.SH AUTHOR
+Simon Copar
+.SH "SEE ALSO"
+seq(1)

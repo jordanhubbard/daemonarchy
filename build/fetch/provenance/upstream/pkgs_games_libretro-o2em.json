@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/libretro/libretro-o2em/tar.gz/44fe5f306033242f7d74144105e19a7d4939477e",
+ "version": "0.20231019",
+ "license": "ART20",
+ "origin": "games/libretro-o2em",
+ "package": "//pkgs/games/libretro-o2em",
+ "tarball_sha256": "0aaf148c82347827fcbcb2c66b5456d6eb021af218dd3e445ee08056320de28b",
+ "imported_patches": [
+  "patches/patch-libretro-common_features_features__cpu.c"
+ ],
+ "result_digest": "4b0a811a32c3430907264b52ff3707fadb5fd206ddd5f742f767fe39dd83365c",
+ "dropped_build_files": []
+}

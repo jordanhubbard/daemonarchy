@@ -1,0 +1,23 @@
+{
+    "## Comment" = "Do NOT change this file, Gorm maintains it";
+    Document = {
+	Actions = (
+	    "resize:",
+	    "zoomImage:"
+	);
+	Outlets = (
+	    imageView,
+	    scrollView,
+	    matrix,
+	    popUp
+	);
+	Super = NSDocument;
+    };
+    ImageView = {
+	Actions = (
+	);
+	Outlets = (
+	);
+	Super = NSImageView;
+    };
+}

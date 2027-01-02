@@ -1,0 +1,271 @@
+.Dd July 25, 2021
+.Dt ZAP 1
+.Os
+.Sh NAME
+.Nm zap
+.Nd "maintain and replicate ZFS snapshots"
+.Sh SYNOPSIS
+.Nm
+.Ar snap Ns | Ns Ar snapshot
+.Op Fl DLSv
+.Ar TTL
+.Oo Op Fl r
+.Ar dataset Oc Ns ...
+.Nm
+.Ar rep Ns | Ns Ar replicate
+.Op Fl CDFLSv
+.Op Fl h Ar host
+.Oo Oo Op Ar user Ns @ Oc Ns Ar host Ns : Ns
+.Ar parent_dataset
+.Op Fl r
+.Ar dataset
+.Oo Op Fl r
+.Ar dataset Oc Ns ... Oc
+.Nm
+.Ar destroy
+.Op Fl Dlsv
+.Op Ar host Ns Oo , Ns Ar host Oc Ns ...
+.Nm
+.Fl v Ns | Ns Fl version Ns | Ns Fl -version
+.Sh DESCRIPTION
+.Nm
+automates the management of zfs snapshots.  With a few simple crontab entries,
+it can be used to create a comprehensive zfs backup system.  There are no
+configuration files.  All parameters are supplied on the command line or in zfs
+properties and all snapshot information is stored in snapshot names.
+.Pp
+.Nm
+will not interfere with manually created snapshots or snapshots from other
+tools.  It will only operate on snapshots it creates.
+.Pp
+If the pool is in a DEGRADED state, then snapshots will still be created,
+replicated, and destroyed unless
+.Fl D
+is used.  If the pool is being resilvered or scrubbed, then snapshots will still
+created and replicated, but not destroyed.  Use
+.Fl L ,
+.Fl l ,
+.Fl S ,
+and
+.Fl s
+to change this behaviour.
+.Pp
+.Sh SUBCOMMANDS
+.Ss Ar snap Ns | Ns Ar snapshot
+Use the
+.Ar snap
+subcommand to create snapshots that will expire after
+.Ar TTL
+(time to live) has elapsed.  An expired snapshot will be destroyed the next time
+.Nm
+.Ar destroy
+is run.
+.Ar TTL
+takes the form
+.Bo 0-9 Bc Ns Bro 1,4 Brc Ns Bo dwmy Bc Ns .
+That is, one to four digits followed by a character to represent the time unit
+(day, week, month, or year). If datasets are not not supplied on the command
+line, snapshots will be created for datasets with the property
+.Sy zap:snap
+set to
+.Sy on Ns .
+.Pp
+.Ss Ar rep Ns | Ns Ar replicate
+Use the
+.Ar rep
+subcommand to replicate datasets.  If a destination and datasets are not
+supplied on the command line, datasets with a destination set in the
+.Sy zap:rep
+user property are replicated.  If the destination does not contain a
+.Sy host
+.Ns , or if the supplied host is
+.Sy localhost
+.Ns ,
+.Sy 127.x.x.x
+.Ns , or
+.Sy ::1
+.Ns , then any
+.Sy user@
+is ignored and ssh is not used.  If the
+.Sy canmount
+property of the local dataset is set to
+.Sy on Ns ,
+after replication an attempt is made to set
+.Sy canmount
+to
+.Sy noauto
+on the remote side.  This is done to prevent mountpoint collisions. By default,
+snapshots originating from the local host (as returned by
+.Ic hostname -s Ns
+) are replicated, but
+.Ic -h host
+can be used to replicate snapshots originating from
+.Ic host Ns .
+Set the ZAP_FILTER environment variable to a command to filter the transfer.
+For example, ZAP_FILTER="mbuffer -s 128k -m 10M" will filter the transfer
+through mbuffer.
+Note that the filter command must be available on both the sending and receiving
+hosts.
+.Pp
+.Ss Ar destroy
+Use the
+.Ar destroy
+subcommand to destroy expired snapshots.  By default, only snapshots originating
+from the local host are destroyed.  If a comma separated list of hosts are
+specified, then only destroy snapshots originating from those hosts. Hosts are
+specified without any domain information, that is, as returned by
+.Ic hostname -s Ns .
+.Sh OPTIONS
+.Bl -tag -width "12345678"
+.It Fl C
+Do not supply
+.Ic -c
+to
+.Ar zfs send Ns
+\&.  This option is unsupported on some systems, such as Debian 9 and NetBSD 9.
+.It Fl D
+Do not operate on snapshots when the pool is in a DEGRADED state.
+.It Fl F
+Supply
+.Ic -F
+to
+.Ar zfs receive Ns
+, which destroys remote changes that do not exist on the sending side.
+.It Fl h Ar host
+Replicate snapshots originating from
+.Ic host
+instead of those originating from the local host (as returned by
+.Ic hostname -s Ns
+).
+.It Fl L
+Do not operate on snapshots if the pool has a resilver in progress.  This is the
+default for the
+.Ar destroy
+subcommand.
+.It Fl l
+Operate on snapshots, even if the pool has a resilver in progress.  This is the
+default for the
+.Ar snap
+and
+.Ar rep
+subcommands.
+.It Fl S
+Do not operate on snapshots if the pool is being scrubbed.  This is the default
+for the
+.Ar destroy
+subcommand.
+.It Fl s
+Operate on snapshots, even if the pool is being scrubbed.  This is the default
+for the
+.Ar snap
+and
+.Ar rep
+subcommands.
+.It Fl r
+Recursively create or replicate snapshots of all descendants.
+.It Fl v
+Be verbose.
+.El
+.Sh ENVIRONMENT
+The following environment variable affects the execution of
+.Nm :
+.Bl -tag -width ".Ev CLICOLOR_FORCE"
+.It Ev ZAP_FILTER
+Filter
+.Ar rep
+through the command contained in the variable.  For example, a value of "mbuffer
+-s 128k -m 10M" will filter the transfer through mbuffer.  Note that the filter
+command must be available on both the sending and receiving hosts.
+.El
+.Sh EXAMPLES
+Create snapshots that will expire after three weeks.
+.Bd -literal -offset indent
+zfs set zap:snap=on zroot/usr/home/nox zroot/var/
+zfs set zap:snap=off zroot/var/crash zroot/var/tmp zroot/var/mail
+zap snap 3w
+.Ed
+.Pp
+Create snapshots specifying the datasets on the command line.
+.Bd -literal -offset indent
+zap snap 3w zroot/usr/home/nox -r zroot/var
+.Ed
+.Pp
+Recursively create snapshots that will expire after one day.  Be verbose.
+.Bd -literal -offset indent
+zfs set zap:snap=on zroot/usr/home
+zap snap -v 1d
+.Ed
+.Pp
+Replicate datasets to the remote host bravo, under the zback/phe dataset. If you
+use a non-default ssh port, specify it in ~/.ssh/config.
+.Bd -literal -offset indent
+zfs set zap:rep='zap@bravo:zback/phe' zroot/ROOT zroot/usr/home/jrm
+zap rep -v
+.Ed
+.Pp
+Replicate datasets (recursively for zroot/ROOT) to the remote host bravo, under
+the rback/phe dataset, but this time specify the datasets on the command
+line. If you use a non-default ssh port, specify it in ~/.ssh/config.
+.Bd -literal -offset indent
+zap rep zap@bravo:rback/phe -r zroot/ROOT zroot/usr/home/jrm
+.Ed
+.Pp
+Replicate datasets originating from awarnach to the remote host bravo, under the
+zback/phe dataset. If you use a non-default ssh port, specify it in
+~/.ssh/config.  Filter the transfer through mbuffer by setting the ZAP_FILTER
+environment variable.  Note that mbuffer must be available on both the sending
+and receiving hosts.
+.Bd -literal -offset indent
+zfs set zap:rep='zap@bravo:zback/phe' zroot/ROOT zroot/usr/home/jrm
+zap rep -v -h awarnach
+.Ed
+.Pp
+Destroy expired snapshots.  Be verbose.
+.Bd -literal -offset indent
+zap destroy -v
+.Ed
+.Pp
+Destroy expired snapshots that originated on either the host awarnach or the
+host gly. Be verbose.
+.Bd -literal -offset indent
+zap destroy -v awarnach,gly
+.Ed
+.Pp
+Example crontab entries for rolling snapshots and remote replication.  Taking
+snapshots is normally cheap, so do it often. Destroying snapshots can thrash
+disks, so only do it every 24 hours.
+.Pp
+.Bd -literal -offset indent
+#minute	hour	mday	month	wday	command
+
+# take snapshots
+*/5	*	*	*	*	zap snap 1d
+14	*/4	*	*	*	zap snap 1w
+14	00	*	*	1	zap snap 1m
+
+# destroy snapshots
+44	04	*	*	*	zap destroy
+
+# replicate datasets
+54	*/1	*	*	*	zap rep -v
+.Ed
+.Sh SEE ALSO
+.Bl -tag -compact -width "12345678"
+.It Lk http://github.com/jehops/zap GitHub Page
+.It Lk http://ftfl.ca/blog/2016-12-27-zfs-replication.html Replication strategy
+.It Lk http://www.zfsnap.org/ Related tool
+.It Xr crontab 5 , Xr zfs 8 , Xr zpool 8
+.El
+.Sh AUTHOR AND CONTRIBUTORS
+.Bl -tag -compact -width "12345678"
+.It An Joseph Mingrone Mt jrm@ftfl.ca
+.It An Tobias Kortkamp Mt t@tobik.me
+.It An David Samms Mt dsamms@nw-ds.com
+.It An Victor Naumov Mt vicnaumov@gmail.com
+.It An Dries Michiels Mt driesm.michiels@gmail.com
+.It An Louis Kowolowski Mt louisk@cryptomonkeys.org
+.It An Maxime Soul\('e
+.It An sevmonster
+.El
+.Sh BUGS
+.Lk http://github.com/jehops/zap/issues Issue tracker

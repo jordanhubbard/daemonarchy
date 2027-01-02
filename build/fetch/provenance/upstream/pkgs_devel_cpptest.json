@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/cpptest/cpptest/tar.gz/2.0.0",
+ "version": "2.0.0",
+ "license": "LGPL3",
+ "origin": "devel/cpptest",
+ "package": "//pkgs/devel/cpptest",
+ "tarball_sha256": "09d35d6ecc0e801925579b18efa0adfaa18e8fed19b2f4f743ec7a53f510e409",
+ "imported_patches": [],
+ "result_digest": "3446b72f579c2c59b4add33d89cebfabc3ad4adc7659845d04016a9c97af450e",
+ "dropped_build_files": []
+}

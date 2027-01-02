@@ -1,0 +1,22 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/ElectricFence-2.2.2.tar.gz",
+ "sha256": "e5be3a38a0d2b71ba558eb310a2db44ea6e7c208e16d4fd907dc6ed11c46b1a7",
+ "strip_prefix": "ElectricFence-2.2.2",
+ "version": "2.2.2",
+ "license": "",
+ "origin": "devel/ElectricFence",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile",
+  "patches/patch-ef.sh",
+  "patches/patch-efence.c",
+  "patches/patch-longjmp",
+  "patches/patch-mmap-size",
+  "patches/patch-page.c",
+  "patches/patch-vaarg"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "ab341f92dffd5cd6718e8acd5e0e953aab77435754abe2b02e651689ccb38db3"
+}

@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/sfsexp-1.4.1.tar.gz",
+ "sha256": "15e9a18bb0d5c3c5093444a9003471c2d25ab611b4219ef1064f598668723681",
+ "strip_prefix": "sfsexp-1.4.1",
+ "version": "1.4.1",
+ "license": "LGPL21+",
+ "origin": "devel/sfsexp",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "66f3b6c49ba4344ddc9fbece93495d28351e3dad9b0e6ca44088e3b222bcf15a"
+}

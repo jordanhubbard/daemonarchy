@@ -1,0 +1,14 @@
+#!/bin/sh
+
+namespace=cdb
+
+mkdir -p doc/man
+
+pandoc --standalone --to man --metadata title=$namespace --metadata section=3 < doc/"$namespace".md | sed 's/^    //' > doc/man/"$namespace".3
+
+for cmd in get dump make make-12 make-sv stats test
+do
+  pandoc --standalone --to man --metadata title=$namespace --metadata section=1 < doc/"$namespace""$cmd".md | sed 's/^    //' > doc/man/"$namespace""$cmd".1
+  rm -f doc/man/"$namespace"64"$cmd".1
+  ln -s "$namespace""$cmd".1 doc/man/"$namespace"64"$cmd".1
+done

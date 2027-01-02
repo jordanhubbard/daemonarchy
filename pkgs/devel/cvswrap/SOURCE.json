@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/cvswrap-0.2.tar.gz",
+ "sha256": "4418d07968492de6709aba4867477c7274423a7a83205fd414e3d1399b4893c8",
+ "strip_prefix": "cvswrap-0.2",
+ "version": "0.2",
+ "license": "",
+ "origin": "devel/cvswrap",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-cvswrap.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "67a6cb558ead3a288e75619add2b0d95f98a9dd9e13bb71ba6f1cd760368067f"
+}

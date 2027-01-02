@@ -1,0 +1,18 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/df7cb/pg_dirtyread/tar.gz/2.8",
+ "sha256": "774727c8e3f63908c272f68fefd3d6a113d2b732cee56ddd9de198f695b67a50",
+ "strip_prefix": "pg_dirtyread-2.8",
+ "version": "2.8",
+ "license": "BSD3CLAUSE",
+ "origin": "databases/pg_dirtyread",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "cb4d6aac388fc7840a0331830d4724eab3f4383789f06d46029b6d8ae1f2cc6c",
+ "dropped_files": [
+  ".gitignore",
+  "debian/.gitignore"
+ ]
+}

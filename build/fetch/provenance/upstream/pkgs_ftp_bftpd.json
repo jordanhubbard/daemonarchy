@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/bftpd-6.1.tar.gz",
+ "version": "6.1",
+ "license": "GPLv2",
+ "origin": "ftp/bftpd",
+ "package": "//pkgs/ftp/bftpd",
+ "tarball_sha256": "9721d0614e1a5d0fe6b80c9a8a04ada8efd42cbdfddd239e95a8059ae283aa6f",
+ "imported_patches": [],
+ "result_digest": "989455661a8584bc93efbd160a67c0fe0c1544a5e892cb514229fac88c15545b",
+ "dropped_build_files": []
+}

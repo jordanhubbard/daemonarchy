@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libsieve-2.3.1.tar.gz",
+ "version": "2.3.1",
+ "license": "LGPL21",
+ "origin": "mail/libsieve",
+ "package": "//pkgs/mail/libsieve",
+ "tarball_sha256": "92c1550d97c74a3724e6fe4c9ac50593afa2e5240da539703388d505138594be",
+ "imported_patches": [],
+ "result_digest": "d1307b28b28ba3609cc1bff637d627b403cca36a6273d54084586f3a92dd99d2",
+ "dropped_build_files": []
+}

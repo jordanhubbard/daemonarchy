@@ -1,0 +1,3 @@
+gcc -O2 -Wall -fwrapv -fno-delete-null-pointer-checks -fno-strict-aliasing -fno-strict-overflow
+
+This will be used to compile .c files.

@@ -1,0 +1,21 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/selmf/unarr/tar.gz/v1.1.1",
+ "sha256": "fa0ebf6d9b420d34171b1b6100949edce708c7933e7cfd2cedd03eae998d1c53",
+ "strip_prefix": "unarr-1.1.1",
+ "version": "v1.1.1",
+ "license": "LGPL3",
+ "origin": "archivers/unarr",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt",
+  "patches/patch-lzmasdk_CpuArch.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "d47624063cc86dbae243ff71b9f85ae978611c4472a76792b7b5fa13b9bc6470",
+ "dropped_files": [
+  ".gitattributes",
+  ".gitignore"
+ ]
+}

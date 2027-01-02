@@ -1,0 +1,16 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/nbench-byte-2.2.3.tar.gz",
+ "version": "2.2.3",
+ "license": "",
+ "origin": "benchmarks/nbench",
+ "package": "//pkgs/benchmarks/nbench",
+ "tarball_sha256": "723dd073f80e9969639eb577d2af4b540fc29716b6eafdac488d8f5aed9101ac",
+ "imported_patches": [
+  "patches/patch-Makefile",
+  "patches/patch-nbench1.h",
+  "patches/patch-sysinfo.sh",
+  "patches/patch-sysspec.h"
+ ],
+ "result_digest": "f498882b52c3c95c8c34d17d9495a6e3c34245d50b5d528773bf07094a8c6ffd",
+ "dropped_build_files": []
+}

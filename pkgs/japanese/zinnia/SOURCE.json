@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/zinnia-0.06.tar.gz",
+ "sha256": "ece3af93f937282971634fd81d3e997f848e8cfa958220e26a4564ca064ac20b",
+ "strip_prefix": "zinnia-0.06",
+ "version": "0.06",
+ "license": "BSD3CLAUSE",
+ "origin": "japanese/zinnia",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-svm.cpp",
+  "patches/patch-trainer.cpp"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "5570f57dba568049a5119fc8dec8f38cee5eedae684e64306bd8c752e8e8bbcd"
+}

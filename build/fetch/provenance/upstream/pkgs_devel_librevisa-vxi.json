@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/vxi-0.0.20121221.tar.gz",
+ "version": "0.0.20121221",
+ "license": "",
+ "origin": "devel/librevisa-vxi",
+ "package": "//pkgs/devel/librevisa-vxi",
+ "tarball_sha256": "12b04dbc8f8538dfebb062c16fbaa8fdf11a3ca110e8ffabdeba60363e3af8d8",
+ "imported_patches": [
+  "patches/patch-Makefile_in"
+ ],
+ "result_digest": "34e9c38c66afda8af791bc1bc1f804a5a1d2ea23b998197b5b7af5d029f1f800",
+ "dropped_build_files": []
+}

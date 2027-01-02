@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/str-0.9.12.tar.gz",
+ "sha256": "201396c1093010e62534f0dc525034b11eb23a819a39a128bf4ec59594af89a0",
+ "strip_prefix": "str-0.9.12",
+ "version": "0.9.12",
+ "license": "",
+ "origin": "devel/str",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "3d6392f585d72243685b4701d822bfa28dee5f3fac0055417e035d4fdd2414d9"
+}

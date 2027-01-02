@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/libretro/beetle-bsnes-libretro/tar.gz/d770563",
+ "sha256": "9a297fc58135e4ae1892cbea620efc6ef14e75b453d21563fc03e50fbd204831",
+ "strip_prefix": "beetle-bsnes-libretro-d770563",
+ "version": "0.20220406",
+ "license": "GPLv2",
+ "origin": "games/libretro-mednafen_bsnes",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "1158d81c2b14dd28eeb8647680126783cb9bb2fe561b28abb136b8bdeec6b047",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

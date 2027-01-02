@@ -1,0 +1,56 @@
+#!/bin/sh
+#
+#	trafsave	Copyright (c)1993 CAD lab
+#			Copyleft (c)2001 Grumbler
+#
+#	backup(append) all records to /var/log/trafd.$iface
+#	and restart collect network traffic again
+#
+# usage: trafsave interfaces...
+#        trafsave all
+#        trafsave       (using enviroment variable IFF_LISTEN)
+#
+
+OS=`uname`
+
+PATH=/bin:/usr/bin:/sbin:/usr/sbin:/usr/local/bin
+WHERE_PID=/var/run/trafd.
+LOG_FILE=/var/log/trafd.log
+
+if [ $# = 0 ]; then
+  if [ "_$IFF_LISTEN"="_" ]; then
+	echo trafsave - save tcp/udp network data traffic
+	echo usage:
+	echo "      trafsave interface1 [interface2 ...]"
+	echo "      trafsave all"
+	echo "or set the enviroment variable IFF_LISTEN to interface name"
+	echo "and run without parameters"
+	exit 1
+  else
+	ifaces="$IFF_LISTEN"	
+  fi
+else
+  if [ "$1_" = "all_" ] ; then
+     	if [ "x$OS" = 'xLinux' ] ; then
+	   ifaces="`ifconfig | egrep '^[a-z]{2,3}[0-9]+ .*' | cut -d ' ' -f1 | sed s/lo0//`"
+	else
+	   ifaces="`ifconfig -lu | /usr/bin/sed s/lo0//`"
+	fi
+  else
+	ifaces="$*"
+  fi
+fi
+
+for iface in $ifaces ; do
+	PID_FILE=$WHERE_PID$iface
+	if [ -f $PID_FILE ]; then
+		kill -INT `cat $PID_FILE`
+		if [ $? = 0 ]; then
+			echo `date +"%b %e %H:%M:%S"` `hostname -s` trafsave: \
+'('$iface')' signaling to backup >> $LOG_FILE
+		fi
+	else
+	   echo `date +"%b %e %H:%M:%S"` `hostname -s` trafsave '('$iface')': \
+file $PID_FILE not found "(trafd don't" listen interface $iface')' >> $LOG_FILE
+	fi
+done

@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/FozzTexx/tcpser/tar.gz/95f4b51",
+ "version": "g20210425",
+ "license": "GPLv2+",
+ "origin": "comms/tcpser",
+ "package": "//pkgs/comms/tcpser",
+ "tarball_sha256": "98fc2ff2424f1e0bc35532e170f9d766e7242be757b6d55a51ddad3701209701",
+ "imported_patches": [
+  "patches/patch-Makefile"
+ ],
+ "result_digest": "6290f63848b41a9fb9275890698be45689795df1b9f422cf457ceca7979879e4",
+ "dropped_build_files": []
+}

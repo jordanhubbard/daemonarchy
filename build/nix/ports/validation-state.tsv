@@ -19,3 +19,478 @@ audio/codec2	aarch64	yes		yes		2nd pass on arm64-lyf, fresh output root, no uplo
 audio/faad	aarch64	yes		yes		2nd pass on arm64-lyf, fresh output root, no upload: 25012 processes, 24153 remote cache hit, 35 local, build ok (batch 1, 5ab339b7c5)	2026-12-29
 audio/fdk-aac	aarch64	yes		yes		2nd pass on arm64-lyf, fresh output root, no upload: 25012 processes, 24153 remote cache hit, 35 local, build ok (batch 1, 5ab339b7c5)	2026-12-29
 audio/fluidsynth	aarch64	yes		yes		2nd pass on arm64-lyf, fresh output root, no upload: 25012 processes, 24153 remote cache hit, 35 local, build ok (batch 1, 5ab339b7c5)	2026-12-29
+accessibility/yasr	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+archivers/arc	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+archivers/bzip3	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+archivers/gzip-hpp	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+archivers/lbzip2	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+archivers/libarc	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+archivers/liblzxcomp	aarch64				build failed: no install target (custom do-install)	farm build of bec4375799fa on lyf	2027-01-02
+archivers/lzip	aarch64				build failed: make dialect (bmake Makefile under gmake or reverse)	farm build of bec4375799fa on lyf	2027-01-02
+archivers/lzsa	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+archivers/mscompress	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+archivers/packddir	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+archivers/pixz	aarch64				build failed: configure: missing dependency/tool	farm build of bec4375799fa on lyf	2027-01-02
+archivers/rzip	aarch64				build failed: installs outside DESTDIR / permission	farm build of bec4375799fa on lyf	2027-01-02
+archivers/streamvbyte	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+archivers/ucl	aarch64				build failed: empty stage (exit 71)	farm build of bec4375799fa on lyf	2027-01-02
+archivers/unarr	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+archivers/unrar	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+archivers/xdms	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+archivers/zstr	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+astro/erfa	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+astro/starfetch	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+audio/aften	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+audio/aumix	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+audio/cd-discid	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+audio/checkmate	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+audio/cutmp3	aarch64				build failed: missing header (undeclared dependency)	farm build of bec4375799fa on lyf	2027-01-02
+audio/freealut	aarch64				build failed: configure: missing dependency/tool	farm build of bec4375799fa on lyf	2027-01-02
+audio/id3mtag	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+audio/libao	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+audio/libebur128	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+audio/liblo	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+audio/libsidplay	aarch64				build failed: configure-arch-variable	farm build of bec4375799fa on lyf	2027-01-02
+audio/midisharelight	aarch64				build failed: configure: missing dependency/tool	farm build of bec4375799fa on lyf	2027-01-02
+audio/mp3val	aarch64				build failed: no rule to make target	farm build of bec4375799fa on lyf	2027-01-02
+audio/tap-plugins	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+audio/umix	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+audio/voipong	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+audio/webrtc-audio-processing0	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+benchmarks/cpipe	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+benchmarks/filebench	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+benchmarks/interbench	aarch64				build failed: compile error	farm build of bec4375799fa on lyf	2027-01-02
+benchmarks/ipc-bench	aarch64				build failed: empty stage (exit 71)	farm build of bec4375799fa on lyf	2027-01-02
+benchmarks/nbench	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+benchmarks/pathrate	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+benchmarks/postal	aarch64				build failed: compile error	farm build of bec4375799fa on lyf	2027-01-02
+benchmarks/scimark4c	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+benchmarks/ttcp	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+biology/R-cran-BiocGenerics	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+biology/bifrost	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+biology/biosoup	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+biology/fastahack	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+biology/fluctuate	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+biology/mafft	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+biology/pooler	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+biology/sam2pairwise	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+biology/slclust	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+cad/archimedes	aarch64				build failed: compile error	farm build of bec4375799fa on lyf	2027-01-02
+cad/gdscpp	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+cad/libgdsii	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+cad/qmls	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+chinese/autoconvert	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+chinese/fortunetw	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+chinese/lunar	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+chinese/rime-emoji	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+comms/airspyhf	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+comms/bluez-firmware	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+comms/dfu-util	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+comms/hidapi	aarch64				build failed: install dir missing	farm build of bec4375799fa on lyf	2027-01-02
+comms/libfap	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+comms/lrzsz	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+comms/nmealib	aarch64				build failed: missing library	farm build of bec4375799fa on lyf	2027-01-02
+comms/qrq	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+comms/splat	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+comms/tcpser	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+comms/vrflash	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+converters/R-cran-base64enc	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+converters/ascii2binary	aarch64				build failed: configure: missing dependency/tool	farm build of bec4375799fa on lyf	2027-01-02
+converters/bmfdec	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+converters/cocot	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+converters/fondu	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+converters/mimelib	aarch64				build failed: configure: missing dependency/tool	farm build of bec4375799fa on lyf	2027-01-02
+converters/o3read	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+converters/uulib	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+databases/cdb	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+databases/dbow	aarch64				build failed: missing header (undeclared dependency)	farm build of bec4375799fa on lyf	2027-01-02
+databases/iowow	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+databases/libmemcache	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+databases/lmdb0	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+databases/mysqldump-secure	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+databases/pg_dirtyread	aarch64				build failed: missing header (undeclared dependency)	farm build of bec4375799fa on lyf	2027-01-02
+databases/pg_hashids	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+databases/pg_similarity	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+databases/pgdbf	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+databases/pldebugger	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+databases/postgresql-mysql_fdw	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+databases/postgresql-prefix	aarch64				build failed: no rule to make target	farm build of bec4375799fa on lyf	2027-01-02
+databases/postgresql-wal2json	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+databases/sqlcached	aarch64				build failed: missing header (undeclared dependency)	farm build of bec4375799fa on lyf	2027-01-02
+databases/trilogy	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+deskutils/appwrapper	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+deskutils/calendar-data	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+deskutils/ljclive	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+deskutils/systempreferences	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+devel/ElectricFence	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/R-cran-R6	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+devel/R-cran-S7	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+devel/R-cran-bit	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+devel/R-cran-chron	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+devel/R-cran-crayon	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+devel/R-cran-fansi	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+devel/R-cran-gbm	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+devel/R-cran-globals	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+devel/R-cran-iterators	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+devel/R-cran-magrittr	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+devel/R-cran-parsedate	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+devel/R-cran-rappdirs	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+devel/R-cran-remotes	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+devel/R-cran-sfsmisc	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+devel/R-cran-testit	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+devel/R-cran-whisker	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+devel/acme	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+devel/aml	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/arduino-sevseg	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/args	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/astyle	aarch64				build failed: unexpanded make variable in recipe	farm build of bec4375799fa on lyf	2027-01-02
+devel/avra	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/bcc	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+devel/bitsery	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/bnf	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/boxfort	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/c-stdaux	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/cdk	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/checkheaders	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/clipp	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/cmake-modules-webos	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/concurrencpp	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/cppcodec	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/cpptest	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/ctre	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/cvsps	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/cvswrap	aarch64				build failed: installs outside DESTDIR / permission	farm build of bec4375799fa on lyf	2027-01-02
+devel/cxref	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/deforaos-libsystem	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/dmalloc	aarch64				build failed: compile error	farm build of bec4375799fa on lyf	2027-01-02
+devel/dxa65	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/ecgi	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/expected	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/fifechan	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/fmake	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/frozen	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/fxdiv	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/genht	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/gradle-completion	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/hcs12mem	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/hexcompare	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/hp48cc	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+devel/htable	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/ittapi	aarch64				build failed: configure: missing dependency/tool	farm build of bec4375799fa on lyf	2027-01-02
+devel/jech-dht	aarch64				build failed: compile error	farm build of bec4375799fa on lyf	2027-01-02
+devel/lace	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/libac	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/libassa	aarch64				build failed: compile error	farm build of bec4375799fa on lyf	2027-01-02
+devel/libcidr	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/libcuckoo	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/libdisasm	aarch64				build failed: compile error	farm build of bec4375799fa on lyf	2027-01-02
+devel/libds	aarch64				build failed: empty stage (exit 71)	farm build of bec4375799fa on lyf	2027-01-02
+devel/libestr	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/libfigpar	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/libg19	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/libhtp	aarch64				build failed: configure: missing dependency/tool	farm build of bec4375799fa on lyf	2027-01-02
+devel/liblockfile	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/libmowgli2	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/libnfc	aarch64				build failed: configure: missing dependency/tool	farm build of bec4375799fa on lyf	2027-01-02
+devel/libpo6	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/libqsbr	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/librevisa-vxi	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/libshhmsg	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+devel/libsimdpp	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/libtai	aarch64				build failed: no rule to make target	farm build of bec4375799fa on lyf	2027-01-02
+devel/libtpl	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/libukcprog	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/libvanessa_logger	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/libx86	aarch64				build failed: compile error	farm build of bec4375799fa on lyf	2027-01-02
+devel/lldb-mi	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/lockfree-malloc	aarch64				build failed: compile error	farm build of bec4375799fa on lyf	2027-01-02
+devel/log4shib	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/lwgrp	aarch64				build failed: missing header (undeclared dependency)	farm build of bec4375799fa on lyf	2027-01-02
+devel/magic_enum	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/mdds	aarch64				build failed: compile error	farm build of bec4375799fa on lyf	2027-01-02
+devel/mk-configure	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/msgpuck	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/nano-signal-slot	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/opentelemetry-proto	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/pcc-libs	aarch64				build failed: configure: missing dependency/tool	farm build of bec4375799fa on lyf	2027-01-02
+devel/pegtl	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/picojson	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/pit	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/premake4	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+devel/pthsem	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/rang	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/rcs57	aarch64				build failed: no install target (custom do-install)	farm build of bec4375799fa on lyf	2027-01-02
+devel/reflection-cpp	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/reproc	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/robin-hood-hashing	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/ros-urdfdom_headers	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/rvi	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/serdisplib	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/sfsexp	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/shtk	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/slibtool	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/smv	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+devel/span	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/st	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+devel/str	aarch64				build failed: installs outside DESTDIR / permission	farm build of bec4375799fa on lyf	2027-01-02
+devel/sv	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/termbox2	aarch64				build failed: compile error	farm build of bec4375799fa on lyf	2027-01-02
+devel/testsweeper	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/tpasm	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/ucpp	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/ut	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/wizardkit	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+devel/xmake	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+devel/xxl	aarch64				build failed: compile error	farm build of bec4375799fa on lyf	2027-01-02
+devel/zycore-c	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+dns/dns2tcp	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+dns/hostdb	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+dns/mdnsd	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+dns/nsnotifyd	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+dns/pdnsd	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+dns/totd	aarch64				build failed: installs outside DESTDIR / permission	farm build of bec4375799fa on lyf	2027-01-02
+editors/aee	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+editors/bitedit	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+editors/chexedit	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+editors/ecce	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+editors/hexedit	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+editors/jove	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+editors/libreoffice-brx	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+editors/libreoffice-fa	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+editors/libreoffice-gug	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+editors/libreoffice-kn	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+editors/libreoffice-lb	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+editors/libreoffice-mni	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+editors/libreoffice-nr	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+editors/libreoffice-sat	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+editors/libreoffice-st	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+editors/libreoffice-tn	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+editors/libreoffice-uz	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+editors/libreoffice-xh	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+editors/puff	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+editors/sted	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+editors/tetradraw	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+emulators/cpmtools	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+emulators/ods2reader	aarch64				build failed: compile error	farm build of bec4375799fa on lyf	2027-01-02
+emulators/vmsbackup	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+filesystems/bindfs	aarch64				build failed: configure: missing dependency/tool	farm build of bec4375799fa on lyf	2027-01-02
+filesystems/fatsort	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+filesystems/mhddfs	aarch64				build failed: missing header (undeclared dependency)	farm build of bec4375799fa on lyf	2027-01-02
+filesystems/nbd-client-kmod	aarch64				build failed: no rule to make target	farm build of bec4375799fa on lyf	2027-01-02
+filesystems/zap	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+filesystems/zisofs-tools	aarch64				build failed: installs outside DESTDIR / permission	farm build of bec4375799fa on lyf	2027-01-02
+finance/expense	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+ftp/bftpd	aarch64				build failed: empty stage (exit 71)	farm build of bec4375799fa on lyf	2027-01-02
+ftp/freebsd-ftpd	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+ftp/ftpproxy	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+ftp/netdumpd	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+ftp/pftpd	aarch64				build failed: configure: missing dependency/tool	farm build of bec4375799fa on lyf	2027-01-02
+ftp/tnftpd	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+games/CaribbeanStud	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+games/avanor	aarch64				build failed: compile error	farm build of bec4375799fa on lyf	2027-01-02
+games/braincurses	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+games/cmatrix	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+games/dMagnetic	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+games/eif	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+games/fortunate	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+games/frotz	aarch64				build failed: empty stage (exit 71)	farm build of bec4375799fa on lyf	2027-01-02
+games/gnustep-sudoku	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+games/gshisen	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+games/jigsaw	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+games/lapispuzzle	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+games/libretro-core-info	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+games/libretro-mednafen_bsnes	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+games/libretro-mednafen_ngp	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+games/libretro-o2em	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+games/libretro-px68k	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+games/libretro-snes9x2010	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+games/masterserver	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+games/nInvaders	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+games/nextgo	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+games/oldrunner	aarch64				build failed: empty stage (exit 71)	farm build of bec4375799fa on lyf	2027-01-02
+games/powwow	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+games/qqwing	aarch64				build failed: compile error	farm build of bec4375799fa on lyf	2027-01-02
+games/quaqut	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+games/slump	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+games/starlanes	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+games/tbclock	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+games/tornado	aarch64				build failed: missing header (undeclared dependency)	farm build of bec4375799fa on lyf	2027-01-02
+games/tsito	aarch64				build failed: compile error	farm build of bec4375799fa on lyf	2027-01-02
+games/wanderer	aarch64				build failed: installs outside DESTDIR / permission	farm build of bec4375799fa on lyf	2027-01-02
+games/xlennart	aarch64				build failed: configure: missing dependency/tool	farm build of bec4375799fa on lyf	2027-01-02
+german/jdictionary-ger-hun	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+graphics/R-cran-RColorBrewer	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+graphics/R-cran-gridBase	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+graphics/R-cran-plotrix	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+graphics/ampasACES-container	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+graphics/cal3d	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+graphics/exiftags	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+graphics/giftool	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+graphics/graphos	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+graphics/icc-profiles-openicc	aarch64				build failed: unclassified	farm build of bec4375799fa on lyf	2027-01-02
+graphics/jpeginfo	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+graphics/laternamagica	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+graphics/libboard	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+graphics/libpcd	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+graphics/libvisual	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+graphics/multican	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+graphics/opengl-man	aarch64				build failed: empty stage (exit 71)	farm build of bec4375799fa on lyf	2027-01-02
+graphics/pikchr	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+graphics/pngcheck	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+graphics/preview	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+graphics/s10sh	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+graphics/squish	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+graphics/ttyplot	aarch64				build failed: compile error	farm build of bec4375799fa on lyf	2027-01-02
+hungarian/aspell	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+irc/dancer	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+irc/ii	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+irc/libircclient	aarch64				build failed: compile error	farm build of bec4375799fa on lyf	2027-01-02
+irc/ratbox-respond	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+japanese/ajaxzip2-core	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+japanese/celrw	aarch64				build failed: make dialect (bmake Makefile under gmake or reverse)	farm build of bec4375799fa on lyf	2027-01-02
+japanese/epwutil	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+japanese/kbanner	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+japanese/ne	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+japanese/ryaku-fpw	aarch64				build failed: empty stage (exit 71)	farm build of bec4375799fa on lyf	2027-01-02
+japanese/zinnia	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+java/jlint	aarch64				build failed: compile error	farm build of bec4375799fa on lyf	2027-01-02
+korean/hcode	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+lang/atlast	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+lang/cbmbasic	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+lang/emacs-lisp-intro	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+lang/hs-unlambda	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+lang/lci	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+lang/mixal	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+lang/sather-tutorial	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+lang/squirrel	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+mail/abook	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+mail/bmf	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+mail/cyrus2courier	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+mail/eps	aarch64				build failed: compile error	farm build of bec4375799fa on lyf	2027-01-02
+mail/gubby	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+mail/ifile	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+mail/jmba	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+mail/libsieve	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+mail/libsrs_alt	aarch64				build failed: compile error	farm build of bec4375799fa on lyf	2027-01-02
+mail/milter-regex	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+mail/mls	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+mail/nbsmtp	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+mail/opensmtpd-table-postgres	aarch64				build failed: configure: missing dependency/tool	farm build of bec4375799fa on lyf	2027-01-02
+mail/pathalias	aarch64				build failed: compile error	farm build of bec4375799fa on lyf	2027-01-02
+mail/poppwd	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+mail/raysfilter	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+mail/renattach	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+mail/sendok	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+mail/smfsav-devel	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+mail/sortmail	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+mail/spfval	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+mail/squirrelmail-change_ldappass-plugin	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+mail/squirrelmail-email_footer-plugin	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+mail/squirrelmail-multilogin-plugin	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+mail/squirrelmail-password_forget-plugin	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+mail/squirrelmail-secure_login-plugin	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+mail/squirrelmail-vlogin-plugin	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+mail/tarpitd	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+mail/whoson	aarch64				build failed: compile error	farm build of bec4375799fa on lyf	2027-01-02
+math/R-cran-DEoptimR	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+math/R-cran-KFAS	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+math/R-cran-MatrixModels	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+math/R-cran-SparseM	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+math/R-cran-assertthat	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+math/R-cran-coda	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+math/R-cran-conf.design	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+math/R-cran-exactRankTests	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+math/R-cran-gower	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+math/R-cran-inline	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+math/R-cran-labeling	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+math/R-cran-metabook	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+math/R-cran-nnls	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+math/R-cran-polyclip	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+math/R-cran-proxy	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+math/R-cran-scatterplot3d	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+math/R-cran-sm	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+math/R-cran-truncnorm	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+math/add	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+math/annoy	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+math/bitwise	aarch64				build failed: compile error	farm build of bec4375799fa on lyf	2027-01-02
+math/cliquer	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+math/colpack	aarch64				build failed: configure: missing dependency/tool	farm build of bec4375799fa on lyf	2027-01-02
+math/edenmath	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+math/flexfloat	aarch64				build failed: empty stage (exit 71)	farm build of bec4375799fa on lyf	2027-01-02
+math/gf2x	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+math/hptt	aarch64				build failed: compile error	farm build of bec4375799fa on lyf	2027-01-02
+math/ised	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+math/libbraiding	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+math/librdata	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+math/ltl2ba	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+math/minisat	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+math/munkres-cpp	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+math/ndiff	aarch64				build failed: installs outside DESTDIR / permission	farm build of bec4375799fa on lyf	2027-01-02
+math/octave-forge-automatic-differentiation	aarch64				build failed: no install target (custom do-install)	farm build of bec4375799fa on lyf	2027-01-02
+math/octave-forge-cgi	aarch64				build failed: no install target (custom do-install)	farm build of bec4375799fa on lyf	2027-01-02
+math/octave-forge-dataframe	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+math/octave-forge-fl-core	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+math/octave-forge-general	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+math/octave-forge-gnuplot	aarch64				build failed: no install target (custom do-install)	farm build of bec4375799fa on lyf	2027-01-02
+math/octave-forge-image	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+math/octave-forge-integration	aarch64				build failed: empty stage (exit 71)	farm build of bec4375799fa on lyf	2027-01-02
+math/octave-forge-irsa	aarch64				build failed: empty stage (exit 71)	farm build of bec4375799fa on lyf	2027-01-02
+math/octave-forge-lssa	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+math/octave-forge-miscellaneous	aarch64				build failed: compile error	farm build of bec4375799fa on lyf	2027-01-02
+math/octave-forge-mysql	aarch64				build failed: compile error	farm build of bec4375799fa on lyf	2027-01-02
+math/octave-forge-nnet	aarch64				build failed: no install target (custom do-install)	farm build of bec4375799fa on lyf	2027-01-02
+math/octave-forge-octave_tar	aarch64				build failed: no install target (custom do-install)	farm build of bec4375799fa on lyf	2027-01-02
+math/octave-forge-optiminterp	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+math/octave-forge-pkg-octave-doc	aarch64				build failed: no install target (custom do-install)	farm build of bec4375799fa on lyf	2027-01-02
+math/octave-forge-prompt	aarch64				build failed: no install target (custom do-install)	farm build of bec4375799fa on lyf	2027-01-02
+math/octave-forge-secs2d	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+math/octave-forge-symband	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+math/pcalc	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+math/picosat	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+math/primegen	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+math/prng	aarch64				build failed: compile error	farm build of bec4375799fa on lyf	2027-01-02
+math/reed-solomon	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+math/symmetrica	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+math/tinymt	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+math/tvmet	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+math/wide-integer	aarch64				build failed: compile error	farm build of bec4375799fa on lyf	2027-01-02
+misc/R-cran-xfun	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+misc/bbjd	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+misc/binbloom	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+misc/bogosort	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+misc/clex	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+misc/cstream	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+misc/deco	aarch64				build failed: install dir missing	farm build of bec4375799fa on lyf	2027-01-02
+misc/digitemp	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+misc/edflib	aarch64				build failed: empty stage (exit 71)	farm build of bec4375799fa on lyf	2027-01-02
+misc/geekcode	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+misc/granulate	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+misc/histring	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+misc/libartnet	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+misc/libpri	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+misc/logsurfer	aarch64				build failed: installs outside DESTDIR / permission	farm build of bec4375799fa on lyf	2027-01-02
+misc/meshoptimizer	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+misc/ondir	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+misc/ptsort	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+misc/retry	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+misc/seq2	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+misc/since	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+misc/termatrix	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+misc/tudu	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+misc/vifm-colors	aarch64				build failed: install dir missing	farm build of bec4375799fa on lyf	2027-01-02
+misc/window	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+multimedia/atomicparsley	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+multimedia/dvbsnoop	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+multimedia/gmp-api	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+multimedia/libdcadec	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+multimedia/libdvdread	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+multimedia/libtuner	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+multimedia/mkvalidator	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+multimedia/mxflib	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+multimedia/pwcbsd	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+multimedia/vcdgear	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+net-im/icmpchat	aarch64				build failed: other	farm build of bec4375799fa on lyf	2027-01-02
+net-mgmt/ap-utils	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+net-mgmt/bpft	aarch64				build failed: installs outside DESTDIR / permission	farm build of bec4375799fa on lyf	2027-01-02
+net-mgmt/bsnmp-ucd	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02
+net-mgmt/cdpsnarf	aarch64	yes				farm build of bec4375799fa on lyf (Nix package target)	2027-01-02

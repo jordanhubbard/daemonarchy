@@ -1,0 +1,18 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/quaqut-0.2.0.tar.gz",
+ "sha256": "0eb16c36599922c316ccf690428408ec6a0e2c0d1060e01d192d2faf98d4c1e1",
+ "strip_prefix": "quaqut-0.2.0",
+ "version": "0.2.0",
+ "license": "GPLv2",
+ "origin": "games/quaqut",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-src_display.c",
+  "patches/patch-src_network.c",
+  "patches/patch-src_quaqut.h"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "e4a1cde4aa88ccae827c073363e80146927b4087fce0158fb7a620498f67b96b"
+}

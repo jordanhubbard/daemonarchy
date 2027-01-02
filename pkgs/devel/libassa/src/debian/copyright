@@ -1,0 +1,18 @@
+This package was debianized by Miriam Ruiz <little_miry@yahoo.es> on
+Wed,  1 Jun 2005 19:41:39 +0000.
+
+It was downloaded from http://libassa.sourceforge.net/
+
+Copyright: (c) 1997-2006 Vladislav Grinchenko
+
+Upstream Author: Vladislav Grinchenko <vlg@users.sourceforge.net>
+
+License:
+
+    This library is free software; you can redistribute it and/or
+    modify it under the terms of the GNU Library General Public
+    License as published by the Free Software Foundation; either
+    version 2 of the License, or (at your option) any later version.
+
+On Debian GNU/Linux systems, the complete text of the GNU Library
+General Public License can be found in `/usr/share/common-licenses/LGPL'.

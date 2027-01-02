@@ -1,0 +1,1594 @@
+# Wireless Access Point Utilites for Unix ukrainian translation
+# Copyright (x) 2002-2004 Roman Festchook
+# This file is distributed under the same license as the ap-utils package.
+# Roman Festchook <roma@polesye.net>, 2002-2004.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: ap-utils 1.4.1\n"
+"POT-Creation-Date: 2004-05-16 16:46+0300\n"
+"PO-Revision-Date: 2004-02-27 00:44+0200\n"
+"Last-Translator: Roman Festchook <roma@polesye.net>\n"
+"Language-Team: UK <roma@polesye.net>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=koi8-u\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Report-Msgid-Bugs-To: \n"
+
+#: ap-gl/ap-gl.c:47 ap-gl/bridge.c:179 src/ap-config.c:46 src/bridge.c:222
+msgid "Bridging"
+msgstr "Мост"
+
+#: ap-gl/ap-gl.c:47 src/ap-config.c:46
+msgid "Set bridging and IP-related options"
+msgstr "Встановити опц╕╖ моста та ╤Р протоколу"
+
+#: ap-gl/ap-gl.c:49 ap-gl/ap-gl.c:85 ap-gl/bridge.c:133 src/ap-config.c:48
+#: src/ap-config.c:118 src/ap-config.c:127 src/bridge.c:135 src/bridge.c:139
+msgid "Wireless"
+msgstr "Рад╕о"
+
+#: ap-gl/ap-gl.c:49 src/ap-config.c:48
+msgid "Set wireless options"
+msgstr "Встановити параметри рад╕омереж╕"
+
+#: ap-gl/ap-gl.c:50 src/ap-config.c:49 src/ap-config.c:61
+msgid "Privacy"
+msgstr "Шифрування"
+
+#: ap-gl/ap-gl.c:51 src/ap-config.c:50 src/ap-config.c:62
+msgid "MAC auth"
+msgstr "МАС доступ"
+
+#: ap-gl/ap-gl.c:52 src/ap-config.c:51 src/ap-config.c:63
+msgid "Community"
+msgstr "Ком'юн╕т╕"
+
+#: ap-gl/ap-gl.c:53 src/ap-config.c:52
+msgid "Radio"
+msgstr "Передавач"
+
+#: ap-gl/ap-gl.c:53 src/ap-config.c:52
+msgid "Set radio signal power and antenna options"
+msgstr "Встановити потужн╕сть передавача та антени"
+
+#: ap-gl/ap-gl.c:66 src/ap-config.c:83
+msgid "Upload"
+msgstr "Завантажити"
+
+#: ap-gl/ap-gl.c:66 src/ap-config.c:83
+msgid "Make current configuration active"
+msgstr "Зробити поточну конф╕гурац╕ю активною"
+
+#: ap-gl/ap-gl.c:67 src/ap-config.c:84
+msgid "Defaults"
+msgstr "Фабр╕чн╕"
+
+#: ap-gl/ap-gl.c:67 src/ap-config.c:84
+msgid "Restore factory default settings"
+msgstr "В╕дновити фабр╕чн╕ настройки."
+
+#: ap-gl/ap-gl.c:69 src/ap-config.c:86 src/ap-config.c:94
+msgid "Reset"
+msgstr "Рестарт"
+
+#: ap-gl/ap-gl.c:70 src/ap-config.c:87
+msgid "Reset AP. All not uploaded configuration will be lost"
+msgstr "Перезавантажити АР. Неактив╕зован╕ зм╕ни у конф╕гурац╕╖ буда втрачено."
+
+#: ap-gl/ap-gl.c:72 src/ap-config.c:89
+msgid "TestMode"
+msgstr "Тест"
+
+#: ap-gl/ap-gl.c:72 src/ap-config.c:89
+msgid "Put Access Point in test mode"
+msgstr "Поставити АР у тестовий режим"
+
+#: ap-gl/ap-gl.c:83 src/ap-config.c:116 src/ap-config.c:126
+msgid "SysInfo"
+msgstr "Система"
+
+#: ap-gl/ap-gl.c:84 ap-gl/bridge.c:132 src/ap-config.c:117 src/bridge.c:134
+#: src/bridge.c:138
+msgid "Ethernet"
+msgstr "Езернет"
+
+#: ap-gl/ap-gl.c:84 src/ap-config.c:117
+msgid "Get ethernet port statistics"
+msgstr "Отримати статистику езернет порту"
+
+#: ap-gl/ap-gl.c:86 src/ap-config.c:119 src/ap-config.c:128
+msgid "Stations"
+msgstr "Станц╕╖"
+
+#: ap-gl/ap-gl.c:88 src/ap-config.c:121
+msgid "KnownAPs"
+msgstr "В╕дом╕Точки"
+
+#: ap-gl/ap-gl.c:88 src/ap-config.c:121
+msgid "Get info about known Access Points"
+msgstr "Отримати ╕нформацию про в╕дом╕ Точки Доступу"
+
+#: ap-gl/ap-gl.c:105 src/ap-config.c:154
+msgid "Info"
+msgstr "╤нформац╕я"
+
+#: ap-gl/ap-gl.c:106 src/ap-config.c:155
+msgid "Config"
+msgstr "Установки"
+
+#: ap-gl/ap-gl.c:107 src/ap-config.c:156
+msgid "Commands"
+msgstr "Команди"
+
+#: ap-gl/ap-gl.c:107 src/ap-config.c:156
+msgid "Execute commands on Access Point"
+msgstr "Виконати команди на АР"
+
+#: ap-gl/ap-gl.c:109 src/ap-config.c:158
+msgid "Connect"
+msgstr "З'╓днання"
+
+#: ap-gl/ap-gl.c:110 src/ap-config.c:159
+msgid "Search"
+msgstr "Пошук"
+
+#: ap-gl/ap-gl.c:111 lib/common.c:52 src/ap-config.c:160
+msgid "About"
+msgstr "Програма"
+
+#: ap-gl/ap-gl.c:112 src/ap-config.c:161
+msgid "Shell"
+msgstr "Оболонка"
+
+#: ap-gl/ap-gl.c:113 src/ap-config.c:162
+msgid "Exit"
+msgstr "Вих╕д"
+
+#: ap-gl/ap-gl.c:162 src/ap-config.c:211
+#, c-format
+msgid "Wireless Access Point Configurator ver. %s"
+msgstr "Конф╕гуратор точки доступу рад╕омереж╕ вер. %s"
+
+#: ap-gl/auth_mac.c:28 src/auth_mac.c:28
+msgid "AuthorizedMacTableString packet error"
+msgstr "Помилковий пакет AuthorizedMacTableString"
+
+#: ap-gl/auth_mac.c:30 src/auth_mac.c:30
+msgid "[A] MAC authorization: "
+msgstr "[A] MАС авторизац╕я: "
+
+#: ap-gl/auth_mac.c:31 src/auth_mac.c:31
+msgid "Enter MAC: "
+msgstr "Введ╕ть МАС:"
+
+#: ap-gl/auth_mac.c:32 src/auth_mac.c:32
+msgid "Delete Num: "
+msgstr "Видалити номер:"
+
+#: ap-gl/auth_mac.c:33 src/auth_mac.c:33
+msgid "Authorized MAC addresses"
+msgstr "Авторизован╕ МАС адреси"
+
+#: ap-gl/auth_mac.c:34 src/auth_mac.c:34
+msgid "NUM       MAC address"
+msgstr "#         МАС адреса"
+
+#: ap-gl/auth_mac.c:35 src/auth_mac.c:35
+msgid "A - auth; N - new; D - del; arrows - scroll; W - write conf; Q - quit"
+msgstr ""
+"A авторизац╕я; N нова; D видалити; стр╕лки перегляд; W записати; Q вийти"
+
+#: ap-gl/auth_mac.c:36
+msgid "A - auth; IPSTF - set; W - write conf; Q - quit"
+msgstr "A - aвторизац╕я; IPSTF - встановити;W - записати; Q - вийти"
+
+#: ap-gl/auth_mac.c:37
+msgid "A - auth; W - write conf; Q - quit"
+msgstr "A - aвторизац╕я; W - записати; Q - вийти"
+
+#: ap-gl/auth_mac.c:39
+msgid "[I] RADIUS SERVER IP: "
+msgstr "[I] ╤Р адреса RADIUS сервера: "
+
+#: ap-gl/auth_mac.c:40
+msgid "[P] RADIUS SERVER PORT: "
+msgstr "[P] Порт RADIUS сервера: "
+
+#: ap-gl/auth_mac.c:41
+msgid "[S] RADIUS SERVER SECRET: "
+msgstr "[S] Пароль RADIUS сервера: "
+
+#: ap-gl/auth_mac.c:42
+msgid "[T] REAUTHORIZATION TIME: "
+msgstr "[T] Час переавторизац╕╖: "
+
+#: ap-gl/auth_mac.c:43
+msgid "[F] RADIUS SOURCE PORT: "
+msgstr "[F] Вих╕дний порт RADIUS пакет╕в: "
+
+#: ap-gl/auth_mac.c:88
+msgid "Internal"
+msgstr "Внутр╕шня таблиця"
+
+#: ap-gl/auth_mac.c:96
+msgid "<hidden>"
+msgstr "<приховано>"
+
+#: ap-gl/bridge.c:27 src/bridge.c:27
+msgid "[I] IP: "
+msgstr "[I] ╤Р: "
+
+#: ap-gl/bridge.c:28 src/bridge.c:28
+msgid "[N] Netmask: "
+msgstr "[N] Маска: "
+
+#: ap-gl/bridge.c:29 src/bridge.c:29
+msgid "[G] Gateway: "
+msgstr "[G] Шлюз: "
+
+#: ap-gl/bridge.c:30 src/bridge.c:30
+msgid "[F] Filter non-IP traffic: "
+msgstr "[F] Ф╕льтрувати не-╤Р траф╕к: "
+
+#: ap-gl/bridge.c:31 src/bridge.c:31
+msgid "[P] Primary port: "
+msgstr "[P] Головн╕й порт: "
+
+#: ap-gl/bridge.c:32 src/bridge.c:32
+msgid "Attached station MAC: "
+msgstr "П╕д'╓днана станц╕я: "
+
+#: ap-gl/bridge.c:33 src/bridge.c:33
+msgid "[D] DHCP client: "
+msgstr "[D] DHCP кл╕╓нт: "
+
+#: ap-gl/bridge.c:34 src/bridge.c:34
+msgid "[O] Operational mode: "
+msgstr "[O] Режим роботи: "
+
+#: ap-gl/bridge.c:35 src/bridge.c:35
+msgid "[M] Preferred BSSID (remote MAC addr.): "
+msgstr "[M] В╕ддалений MАС: "
+
+#: ap-gl/bridge.c:37 src/bridge.c:37
+msgid "[T] Trap-sending port(s): "
+msgstr "[T] Порт в╕дправки трап╕в: "
+
+#: ap-gl/bridge.c:38 src/bridge.c:38
+msgid "[R] Forward broadcast traffic: "
+msgstr "[R] Передача броадкастових пакунк╕в: "
+
+#: ap-gl/bridge.c:40
+msgid "[U] Isolate wireless clients: "
+msgstr "[U] ╤золювати рад╕окл╕╓нт╕в: "
+
+#: ap-gl/bridge.c:41 src/bridge.c:41
+msgid "INGFPDOMSCTRBU - set; W - write conf; Q - quit to menu"
+msgstr "INGFPDOMSCTRBU - встановити; W - записати; Q - вийти"
+
+#: ap-gl/bridge.c:125 src/bridge.c:127
+msgid "Wireless Bridge Point to MultiPoint"
+msgstr "Рад╕омост точка-багатоточка"
+
+#: ap-gl/bridge.c:126 src/bridge.c:128
+msgid "Access Point"
+msgstr "Базова станц╕я"
+
+#: ap-gl/bridge.c:127 src/bridge.c:129
+msgid "Access Point client"
+msgstr "Кл╕╓нтська станц╕я"
+
+#: ap-gl/bridge.c:128 src/bridge.c:130
+msgid "Wireless Bridge Point to Point"
+msgstr "Рад╕омост точка-точка"
+
+#: ap-gl/bridge.c:129 src/bridge.c:131
+msgid "Repeater"
+msgstr "Повторювач"
+
+#: ap-gl/stations.c:31 src/stations.c:29
+msgid "Associated Stations"
+msgstr "Асоц╕йован╕ станц╕╖"
+
+#: ap-gl/stations.c:83 src/stations.c:87
+msgid "AP now in AP Client Mode and don't has any associated stations"
+msgstr "Нема╓ п╕д'╓днаних станц╕й - Точка Доступу у режим╕ кл╕╓нта"
+
+#: ap-gl/stations.c:109
+msgid "#  MAC          LQ    RSSI   Status Port IP"
+msgstr "#  MAC          LQ    RSSI   Стат   Порт IP"
+
+#: ap-gl/stations.c:135 src/stations.c:139
+msgid "AssociatedSTAsInfo packet error"
+msgstr "Помилковий пакет AssociatedSTAsInfo."
+
+#: ap-gl/stations.c:164 src/stations.c:161 src/stations.c:313
+msgid "Arrows - scroll; S - save to file; Q - quit to menu."
+msgstr "Стр╕лки - прокрутка; S - зберегти у файл; Q - вийти в меню."
+
+#: lib/aps.c:128
+msgid "Your Access Point is not in \"AP client\" mode => getting"
+msgstr "Ваша точка доступу не у режим╕ Кл╕╓нта, отримання данних"
+
+#: lib/aps.c:131
+msgid "up-to-date \"Known APs\" info requires your AP to be"
+msgstr "про в╕дом╕ точки доступу вимага╓ тимчасового конф╕гурування"
+
+#: lib/aps.c:134
+msgid "temporarily configured into \"AP client\" mode and rebooted."
+msgstr "у режим Кл╕╓нта та перезавантаження."
+
+#: lib/aps.c:137
+msgid "Your AP will be reconfigured back to original mode by this"
+msgstr "Вашу точку доступу буде повернено до початкового стану коли"
+
+#: lib/aps.c:140
+msgid "utility once you quit the \"KnownAP\" view. This, in turn, may"
+msgstr "Ви вийдете з режиму \"В╕дом╕Точки\". ╤нколи, це може спричинити"
+
+#: lib/aps.c:143
+msgid "cause loss of Access Point's current configuration."
+msgstr "втрату поточно╖ конф╕гурац╕╖ Вашо╖ Точки Доступу"
+
+#: lib/aps.c:147
+msgid "Do NOT answer \"Yes\" if you're connected to the Access Point"
+msgstr "Не в╕дпов╕дайте Так якщо Ви п╕д'╓днан╕ до точки доступу"
+
+#: lib/aps.c:150
+msgid "via its wireless port."
+msgstr "через ╖╖ рад╕опорт."
+
+#: lib/aps.c:152 lib/cmd.c:49 lib/cmd.c:92 lib/test.c:93
+msgid "Do you want to continue? "
+msgstr "Бажа╓те продовжити? "
+
+#: lib/aps.c:154
+msgid "(Y - Yes; N - No (it's safer to answer No)"
+msgstr "(Y - так; N - н╕ (безпечн╕ше в╕дпов╕сти н╕)"
+
+#: lib/aps.c:202
+msgid "Known Access Points"
+msgstr "В╕дом╕ точки доступу"
+
+#: lib/aps.c:217
+msgid "NetworkType"
+msgstr "Тип мереж╕"
+
+#: lib/aps.c:293
+msgid "Infrastructure"
+msgstr "╤нфраструктура"
+
+#: lib/aps.c:352 lib/aps.c:360 lib/aps.c:368
+msgid "CN: Channel Name; P: Preambule Type (S: Short; L: Long);"
+msgstr "CN: Канал; P: Тип преамбули (S: Коротка; L: Довга)"
+
+#: lib/aps.c:354
+msgid "RSSI: Radio Signal Strength Indicator [%];"
+msgstr "RSSI: ╤ндикатор потужност╕ сигналу [%];"
+
+#: lib/aps.c:356 lib/aps.c:364
+msgid "LQ: Link Quality [%]"
+msgstr "LQ: Як╕сть з'╓днання [%]"
+
+#: lib/aps.c:362
+msgid "RSSI: Radio Signal Strength Indicator [dBm];"
+msgstr "RSSI: ╤ндикатор потужност╕ сигналу [dBm];"
+
+#: lib/aps.c:370
+msgid "RSSI: Radio Signal Strength Indicator [raw];"
+msgstr "RSSI: ╤ндикатор потужност╕ сигналу [необроблене];"
+
+#: lib/aps.c:372
+msgid "LQ: Link Quality [raw]"
+msgstr "LQ: Як╕сть з'╓днання [необроблене]"
+
+#: lib/aps.c:378
+msgid ""
+"# con. to this AP; R refresh with reset; S refresh w/o reset; T toggle; Q "
+"quit"
+msgstr ""
+"# при╓днатися до АР; R перезавантажити; S поновити; T перемкнути; Q вийти"
+
+#: lib/aps.c:380
+msgid ""
+"# con. to this AP; R initiate AP scan; S refresh view; T toggle view; Q quit"
+msgstr ""
+"# при╓днатися до АР; R запустити пошук; S поновити; T перемкнути; Q вийти"
+
+#: lib/aps.c:509 lib/ap_search.c:153
+#, c-format
+msgid "Failure in sendto(): %s. Press any key."
+msgstr "Невiрний sendto: %s. Будь яка клав╕ша для продовження."
+
+#: lib/aps.c:518
+msgid "You have just initiated the AP scan. Be advised that it may"
+msgstr "Ви запустили сканування для пошуку точок доступу. Це може"
+
+#: lib/aps.c:521
+msgid "take a few seconds for your Access Point to find out some"
+msgstr "зайняти дек╕лька секунд доки ваша точка доступу знайде"
+
+#: lib/aps.c:524
+msgid "values, so expect finishing the scan in about 5 seconds."
+msgstr ""
+"необх╕дн╕ данн╕, тож разраховуйте на завершенн╕ сканування за 5 секунд."
+
+#: lib/aps.c:527
+msgid "Also note that your Access Point stops forwarding the network"
+msgstr "Такж зауважте, що Ваша точка доступу припиня╓ передавати"
+
+#: lib/aps.c:530
+msgid "traffic while the scan is in progress, but restores itself"
+msgstr "мережевий траф╕к при скануванн╕, та в╕дновлю╓ себе у нормальний"
+
+#: lib/aps.c:533
+msgid "to normal operation in time ranging up to 1 minute."
+msgstr "режим работи приблизно за хвилину."
+
+#: lib/aps.c:536
+msgid "Hence, if you are connected to target Access Point via its"
+msgstr "Також, якщо Ви п╕д'╓днан╕ до ц╕ольово╖ точки доступу через ╖╖"
+
+#: lib/aps.c:539
+msgid "wireless port, you need to wait a bit longer"
+msgstr "рад╕о порт, то Вам потр╕бно заждати трохи довше "
+
+#: lib/aps.c:542
+msgid "after pressing 'S'."
+msgstr "п╕сля натискання 'S'."
+
+#: lib/ap_search.c:50
+msgid "#       Type              IP          Description"
+msgstr "#       Тип               IP          Опис"
+
+#: lib/ap_search.c:89
+msgid "Please wait while scanning, or press 'Q' to quit."
+msgstr "Зачекайте поки йде пошук або натисн╕ть 'Q' для виходу. "
+
+#: lib/ap_search.c:105
+msgid "Can't set broadcast option on socket. Press any key."
+msgstr ""
+"Не можу встановити броадкастовий сокет. Будь яка клав╕ша для продовження."
+
+#: lib/ap_search.c:114
+msgid "Can't set multicast membership on socket. Press any key."
+msgstr "Не можу встановити мультикастовий сокет. Продовження будь яка клав╕ша."
+
+#: lib/ap_search.c:120
+msgid "Scanning via network interface:"
+msgstr "Шука╓мо через мережевий ╕нтерфейс:"
+
+#: lib/ap_search.c:121
+#, c-format
+msgid "  Index: %i"
+msgstr "  ╤ндекс: %i"
+
+#: lib/ap_search.c:123
+#, c-format
+msgid "  Name: %s"
+msgstr "  ╤м'я: %s"
+
+#: lib/ap_search.c:125
+#, c-format
+msgid "  IP: %s"
+msgstr "  IP: %s"
+
+#: lib/ap_search.c:134
+#, c-format
+msgid "Scanning for AP type: %s"
+msgstr "Визначаю тип АР: %s"
+
+#: lib/ap_search.c:312
+msgid "Access Points Search"
+msgstr "Пошук точок доступу"
+
+#: lib/ap_search.c:329
+msgid "realloc() error."
+msgstr "Помилка realloc()."
+
+#: lib/ap_search.c:341
+msgid "Network interface discovery error."
+msgstr "Помилка визначення мережевих ╕нтерфейс╕в."
+
+#: lib/ap_search.c:416
+msgid "No local network interfaces found. Press any key."
+msgstr "Не знайдено мережевих ╕нтерфейс╕в. Будь яка клав╕ша для продовження."
+
+#: lib/ap_search.c:418
+msgid "No directly reachable Access Points found. Press any key."
+msgstr "Не знайдено доступних напряму АР. Будь яка клав╕ша для продовження."
+
+#: lib/ap_search.c:422
+msgid "Program-hardcoded maximum number of APs found."
+msgstr "Знайдено максимальну для програми к╕льк╕сть АР."
+
+#: lib/ap_search.c:426
+msgid "# - connect to AP; Q - quit"
+msgstr "# - п╕д'╓днатися до AP; Q - вийти"
+
+#: lib/ap-utils.h:74
+msgid "MAC address: "
+msgstr "MAC адреса: "
+
+#: lib/ap-utils.h:75
+msgid "[S] SNMP traps: "
+msgstr "[S] SNMP трапи: "
+
+#: lib/ap-utils.h:77
+msgid "[C] Frequency channel: "
+msgstr "[C] Частотний канал: "
+
+#: lib/ap-utils.h:79
+msgid "Receive  antenna:"
+msgstr "Приймаюча антена:"
+
+#: lib/ap-utils.h:80
+msgid "[U] Left"
+msgstr "[U] Л╕ва"
+
+#: lib/ap-utils.h:81
+msgid "[I] Right"
+msgstr "[I] Права"
+
+#: lib/ap-utils.h:82
+msgid "Transmit antenna:"
+msgstr "Передаюча антена:"
+
+#: lib/ap-utils.h:83
+msgid "[O] Left"
+msgstr "[O] Л╕ва"
+
+#: lib/ap-utils.h:84
+msgid "[P] Right"
+msgstr "[P] Права"
+
+#: lib/ap-utils.h:85
+msgid "Diversity select:"
+msgstr "Виб╕р антени:"
+
+#: lib/ap-utils.h:86
+msgid "[T] Left"
+msgstr "[T] Л╕ва"
+
+#: lib/ap-utils.h:87
+msgid "[Y] Right"
+msgstr "[Y] Права"
+
+#: lib/ap-utils.h:89
+msgid "Yes"
+msgstr "Так"
+
+#: lib/ap-utils.h:90
+msgid "No"
+msgstr "Н╕"
+
+#: lib/ap-utils.h:92
+msgid "On"
+msgstr "Так"
+
+#: lib/ap-utils.h:93
+msgid "Off"
+msgstr "Н╕"
+
+#: lib/ap-utils.h:95
+msgid "Basic"
+msgstr "Основний"
+
+#: lib/ap-utils.h:97
+msgid "Press any key to continue."
+msgstr "Будь яка клав╕ша для продовження."
+
+#: lib/ap-utils.h:99
+msgid "Unable to write data to AP. Press any key to continue."
+msgstr "Не можу записати данн╕ в АР. Будь яка клав╕ша для продовження."
+
+#: lib/ap-utils.h:100
+msgid "Unable to retrieve data from AP. Press any key to continue."
+msgstr "Не можу отримати данн╕ з АР. Будь яка клав╕ша для продовження."
+
+#: lib/ap-utils.h:101
+msgid "Retrieving data from AP. Please wait..."
+msgstr "Отримую данн╕ - зажд╕ть будь ласка..."
+
+#: lib/ap-utils.h:102
+msgid "Writing data to AP. Please wait..."
+msgstr "Записую данн╕ - зажд╕ть будь ласка..."
+
+#: lib/ap-utils.h:103
+msgid "Configuration written to the AP. Press any key to continue."
+msgstr "Конф╕гурац╕ю записано в АР. Будь яка клав╕ша для продовження."
+
+#: lib/ap-utils.h:105
+msgid "Create socket error. Press any key."
+msgstr "Помилка створення сокету. Будь яка клав╕ша для продовження"
+
+#: lib/ap-utils.h:106
+msgid "Bind socket error. Press any key."
+msgstr "Помилка прив`язки сокету. Будь яка клав╕ша для продовження"
+
+#: lib/ap-utils.h:108
+msgid "Back to main menu"
+msgstr "Повернутися до меню"
+
+#: lib/ap-utils.h:109
+msgid "Exit program"
+msgstr "Вийти з програми"
+
+#: lib/ap-utils.h:110
+msgid "Run subshell. To return type 'exit'."
+msgstr "Запустити шелл. Для повернення набер╕ть 'exit'."
+
+#: lib/ap-utils.h:111
+msgid "Short info about program"
+msgstr "Про программу"
+
+#: lib/ap-utils.h:112
+msgid "Find connected Access Points"
+msgstr "Знайти п╕дключен╕ АР"
+
+#: lib/ap-utils.h:113
+msgid "Set connection options: ip and community"
+msgstr "Встановити параметри з`╓днання"
+
+#: lib/ap-utils.h:114
+msgid "Set encryption; edit WEP keys"
+msgstr "Встановити шифрування, редагувати WEP ключ╕"
+
+#: lib/ap-utils.h:115
+msgid "Set MAC authorization; edit MAC authorization table"
+msgstr "Встановити МАС авторизац╕ю; редагувати таблицю авторизац╕╖"
+
+#: lib/ap-utils.h:116
+msgid "Set SNMP community/password for access to the AP"
+msgstr "Встановити SNMP ком'юн╕т╕/пароль для доступу до АР"
+
+#: lib/ap-utils.h:117
+msgid "Get info about AP hardware and firmware"
+msgstr "Отримати ╕нформац╕ю про апаратне та програмне забезпечення"
+
+#: lib/ap-utils.h:118
+msgid "Get wireless port statistics"
+msgstr "Отримати статистику рад╕о порту"
+
+#: lib/ap-utils.h:119
+msgid "Get list of currently associated stations (Access Point clients)"
+msgstr "Отримати перел╕к асоц╕йованих станц╕й (кл╕╓нт╕в АР)"
+
+#: lib/ap-utils.h:120
+msgid "Get info and statistics from AP"
+msgstr "Отримати ╕нформац╕ю та статистику з АР"
+
+#: lib/ap-utils.h:121
+msgid "Set various configuration options"
+msgstr "Встановити параметри конф╕гурац╕╖"
+
+#: lib/cmd.c:25
+msgid ""
+"(Y - Yes; N - No (it's safer to answer No, unless you really need this.)"
+msgstr "(Y - так; N - н╕ (безпечн╕ше в╕дпов╕сти н╕, якщо вам це не потр╕бно.)"
+
+#: lib/cmd.c:44
+msgid "Restore factory default configuration"
+msgstr "В╕дновлення фабр╕чно╖ конф╕гурац╕╖"
+
+#: lib/cmd.c:47
+msgid "After restoring factory defaults your current configuration."
+msgstr "П╕сля в╕дновлення фабр╕чно╖ конф╕гурац╕╖ поточну конф╕гурац╕ю"
+
+#: lib/cmd.c:48
+msgid "will be lost."
+msgstr "буде втрачено."
+
+#: lib/cmd.c:79
+msgid "Factory default settings loaded. Press any key to continue."
+msgstr "Фабр╕чн╕ параметри в╕дновлено. Будь яка клав╕ша для продовження."
+
+#: lib/cmd.c:88
+msgid "Reset Access Point"
+msgstr "Перезавантажити АР"
+
+#: lib/cmd.c:91
+msgid "By reset you'll lose all non-uploaded configuration."
+msgstr "При перезавантаженн╕ ви втратите ус╕ неактив╕зован╕ зм╕ни."
+
+#: lib/cmd.c:113
+msgid "Access Point reset. Press any key to continue."
+msgstr "Перезавантаження виконано. Будь яка клав╕ша для продовження."
+
+#: lib/cmd.c:146
+msgid "Upload configuration"
+msgstr "Актив╕зувати зм╕ни"
+
+#: lib/cmd.c:149
+msgid "You need to upload the configuration only if you've changed"
+msgstr "Актив╕зац╕я потр╕бна якщо зм╕нено як╕сь параметри."
+
+#: lib/cmd.c:152
+msgid "some option values before. Using this option may cause loss"
+msgstr "Використання ц╕╓╖ команди може мати насл╕дком втрату"
+
+#: lib/cmd.c:153
+msgid "of your current configuration."
+msgstr "Вашо╖ поточно╖ конф╕гурац╕╖."
+
+#: lib/cmd.c:176
+msgid "Configuration uploaded. Press any key to continue."
+msgstr "Конф╕гурац╕ю актив╕зовано. Будь яка клав╕ша для продовження."
+
+#: lib/common.c:30
+msgid "Autodetect AP type? "
+msgstr "Автоматично визначити тип АР? "
+
+#: lib/common.c:31
+msgid "Access Point IP-address: "
+msgstr "╤Р адреса АР: "
+
+#: lib/common.c:32
+msgid "Password (community): "
+msgstr "Пароль (ком`юн╕т╕): "
+
+#: lib/common.c:33
+msgid "AP type: "
+msgstr "Тип АР: "
+
+#: lib/common.c:34
+msgid "Save connect-settings: "
+msgstr "Зберегти ц╕ параметри: "
+
+#: lib/common.c:69
+#, c-format
+msgid "From %s"
+msgstr "з %s"
+
+#: lib/common.c:71
+#, c-format
+msgid "Version %s"
+msgstr "Верс╕я %s"
+
+#: lib/common.c:74
+msgid "Written by Roman Festchook roma@polesye.net"
+msgstr "Автор Роман Фещук roma@polesye.net"
+
+#: lib/common.c:76
+msgid "Copyright (c) Roman Festchook 2001-2004"
+msgstr "Copyright (c) Роман Фещук 2001-2004"
+
+#: lib/common.c:79
+msgid "This program is distributed under the terms"
+msgstr "Ця програма розповсюджу╓ться на умовах"
+
+#: lib/common.c:81
+msgid "of the GNU General Public License version 2."
+msgstr "GNU Загально╖ Публ╕чно╖ Л╕ценз╕╖ верс╕╖ 2"
+
+#: lib/common.c:83
+msgid "See the included COPYING file for details."
+msgstr "для ╕нформац╕╖ див╕ться файл COPYING"
+
+#: lib/common.c:135
+msgid "Connect options"
+msgstr "Опц╕╖ з'╓днання"
+
+#: lib/common.c:143
+msgid "Enter IP address of your Access Point."
+msgstr "Введ╕ть ╤Р адресу точки доступу."
+
+#: lib/common.c:148
+msgid "Entered characters will not be displayed for security reason."
+msgstr "Введен╕ символи не в╕дображуються з м╕ркуван╕ безпеки."
+
+#: lib/common.c:171
+msgid "Determining AP type. Please wait..."
+msgstr "Визначаю тип АР - зажд╕ть будь ласка..."
+
+#: lib/common.c:196
+msgid "Unable to determine AP type (no response). Press any key."
+msgstr ""
+"Не можу визначити тип АР (не в╕дпов╕да╓). Будь яка клав╕ша для продовження"
+
+#: lib/file.c:176
+msgid "NUM       IP ADDRESS   TYPE"
+msgstr "  #       IP АДРЕСА    ТИП"
+
+#: lib/file.c:177
+msgid "Choose an AP to connect to"
+msgstr "Вибер╕ть АР для з`╓днання"
+
+#: lib/file.c:182
+msgid "1-9,C: connect; N: new; D: delete; W: save; Q: quit; arrows: scroll"
+msgstr ""
+"1-9,C з`╓днання; N новий; D видалити; W зберегти; Q вийти; стр╕лки прокрутка"
+
+#: lib/file.c:225
+msgid "Connect to AP num:"
+msgstr "З`эднатися з АР #:"
+
+#: lib/file.c:250
+msgid "Delete num:"
+msgstr "Видалити #:"
+
+#: lib/input.c:31
+msgid "Invalid value. Press any key to continue."
+msgstr "Нев╕рне значення. Будь яка клав╕ша для продовження."
+
+#: lib/input.c:32
+#, c-format
+msgid "Value must be in range %i - %i. Press any key to continue."
+msgstr ""
+"Значення ма╓ бути у диапазон╕ %i - %i. Будь яка клав╕ша для продовження"
+
+#: lib/oui.c:6052
+msgid "Unknown or Private"
+msgstr "Нев╕домий або приватний"
+
+#: lib/radio.c:27
+msgid ""
+"[key] - power level; UIOP or LR - antenna; W - write config; Q - quit to menu"
+msgstr "# - потужн╕сть; UIOPLR - антена; W - зберегти; Q - вийти"
+
+#: lib/radio.c:29
+msgid "Antenna:"
+msgstr "Антена:"
+
+#: lib/radio.c:30
+msgid "[L] Left:"
+msgstr "[L] Л╕ва"
+
+#: lib/radio.c:31
+msgid "[R] Right:"
+msgstr "[R] Права"
+
+#: lib/radio.c:114
+msgid "Radio Configuration"
+msgstr "Конф╕гурац╕я рад╕опередавача"
+
+#: lib/radio.c:115
+msgid "Output RF signal power level (CR31 register values)"
+msgstr "Р╕вень вих╕дного рад╕осигналу (значення рег╕стру CR31)"
+
+#: lib/radio.c:117
+msgid "Key Channel Level"
+msgstr "#  канал   р╕вень"
+
+#: lib/radio.c:273
+msgid ""
+"You can't disable both antennas; unable to save antenna-config. Press any "
+"key."
+msgstr "Ви не можете вимкнути обидв╕ антени. Будь яка клав╕ша для продовження."
+
+#: lib/scr.c:134
+#, c-format
+msgid "Current AP: %s Type: %s"
+msgstr "Поточний пристр╕й: %s Тип: %s"
+
+#: lib/set_community.c:28
+msgid "Set community/password"
+msgstr "Встановити ком`юн╕т╕/пароль"
+
+#: lib/set_community.c:29
+msgid "Key Access level"
+msgstr "#   Р╕вень доступу"
+
+#: lib/set_community.c:30
+msgid "Community/Password"
+msgstr "Ком'юн╕т╕/Пароль"
+
+#: lib/set_community.c:31
+msgid "[U] User"
+msgstr "[U] Користувач"
+
+#: lib/set_community.c:32
+msgid "[A] Administrator"
+msgstr "[A] Адм╕н╕стратор"
+
+#: lib/set_community.c:33
+msgid ""
+"[key] - set community/password; W - write config to AP; Q - quit to menu"
+msgstr "# - встановити ком`юн╕т╕/пароль; W - записати установки; Q - вих╕д"
+
+#: lib/set_community.c:80
+msgid "[M] Manufacturer"
+msgstr "[M] Виробник"
+
+#: lib/stat.c:29
+msgid "Unable to get data from AP. Press Q to continue."
+msgstr "Не можу отримати данн╕ з АР. Натисн╕ть Q для виходу"
+
+#: lib/stat.c:30 lib/stat.c:428
+msgid "Q - quit to menu."
+msgstr "Q - вийти в меню"
+
+#: lib/stat.c:31
+msgid "pipe error. Press any key."
+msgstr "Помилка виконання pipe. Будь яка клав╕ша для продовження."
+
+#: lib/stat.c:32
+msgid "fcntl error. Press any key."
+msgstr "Помилка виконання fcntl. Будь яка клав╕ша для продовження."
+
+#: lib/stat.c:33
+msgid "fork error. Press any key."
+msgstr "Помилка виконання fork. Будь яка клав╕ша для продовження."
+
+#: lib/stat.c:72
+msgid "Ethernet Statistics"
+msgstr "Статистика езернет порту"
+
+#: lib/stat.c:108
+msgid "EthRxStat packet error. Press Q to continue."
+msgstr "Помилковий пакет EthRxStat. Натисн╕ть Q для виходу."
+
+#: lib/stat.c:120
+msgid "EthTxStat packet error. Press Q to continue."
+msgstr "Помилковий пакет EthTxStat. Натисн╕ть Q для виходу."
+
+#: lib/stat.c:123
+msgid "Received:"
+msgstr "Прийнято:"
+
+#: lib/stat.c:124
+msgid "Transmitted:"
+msgstr "Передано:"
+
+#: lib/stat.c:251 lib/stat.c:427
+msgid "Wireless Statistics"
+msgstr "Статистика рад╕опорту"
+
+#: lib/stat.c:282
+msgid "WirelessStat packet error. Press Q to continue."
+msgstr "Помилковий пакет WirelessStat. Натисн╕ть Q для виходу."
+
+#: lib/stat.c:419
+msgid "pipe error. Press any key"
+msgstr "Помилка виконання pipe. Будь яка клав╕ша для продовження"
+
+#: lib/stat.c:424
+msgid "fcntl error. Press any key"
+msgstr "Помилка виконання fcntl. Будь яка клав╕ша для продовження"
+
+#: lib/stat.c:433
+msgid "fork error. Press any key"
+msgstr "Помилка виконання fork. Будь яка клав╕ша для продовження"
+
+#: lib/sysinfo.c:31
+msgid "System Description: "
+msgstr "Опис системи:"
+
+#: lib/sysinfo.c:93 lib/sysinfo.c:277
+msgid "System Info"
+msgstr "Системна ╕нформац╕я"
+
+#: lib/sysinfo.c:95
+msgid "Device hardware/software/name info:"
+msgstr "╤нформац╕я про пристр╕й апаратура/програма/назва:"
+
+#: lib/sysinfo.c:130
+msgid "Product name:"
+msgstr "╤м`я продукту:"
+
+#: lib/sysinfo.c:135
+#, c-format
+msgid "Product type: %u"
+msgstr "Тип продукту: %u"
+
+#: lib/sysinfo.c:138
+#, c-format
+msgid "Hardware revision: %u"
+msgstr "Апаратна верс╕я: %u"
+
+#: lib/sysinfo.c:141
+msgid "OEM name:"
+msgstr "OEM ╤м`я:"
+
+#: lib/sysinfo.c:149
+#, c-format
+msgid "Regulation domain: %s [%d]"
+msgstr "Регуляторн╕ обмеження: %s [%d]"
+
+#: lib/sysinfo.c:150 lib/sysinfo.c:337
+msgid "FCC (USA)"
+msgstr "FCC (США)"
+
+#: lib/sysinfo.c:151 lib/sysinfo.c:338
+msgid "DOC (Canada)"
+msgstr "DOC (Канада)"
+
+#: lib/sysinfo.c:152 lib/sysinfo.c:339
+msgid "ETSI (Europe)"
+msgstr "ETSI (╢вропа)"
+
+#: lib/sysinfo.c:153 lib/sysinfo.c:340
+msgid "Spain"
+msgstr "╤спан╕я"
+
+#: lib/sysinfo.c:154 lib/sysinfo.c:341
+msgid "France"
+msgstr "Франц╕я"
+
+#: lib/sysinfo.c:155 lib/sysinfo.c:342
+msgid "MKK (Japan)"
+msgstr "MKK (Япон╕я)"
+
+#: lib/sysinfo.c:155 lib/sysinfo.c:236 lib/sysinfo.c:342
+msgid "unknown"
+msgstr "нев╕домий"
+
+#: lib/sysinfo.c:158
+#, c-format
+msgid "Info structure version: %u"
+msgstr "Верс╕я структури: %u"
+
+#: lib/sysinfo.c:161 lib/sysinfo.c:299
+#, c-format
+msgid "Manufacturer OUI: %02X %02X %02X (%s)"
+msgstr "OUI виробника: %02X %02X %02X (%s)"
+
+#: lib/sysinfo.c:233
+msgid "FHSS 2.4 GHz"
+msgstr "FHSS 2.4 ГГц"
+
+#: lib/sysinfo.c:233
+msgid "DSSS 2.4 GHz"
+msgstr "ШПС 2.4 ГГц"
+
+#: lib/sysinfo.c:233
+msgid "IR Baseband"
+msgstr "╤нфрачервоний"
+
+#: lib/sysinfo.c:234
+msgid "Commercial range 0..40 C"
+msgstr "Комерц╕йний д╕апазон 0..40 C"
+
+#: lib/sysinfo.c:235
+msgid "Industrial range -30..70 C"
+msgstr "╤ндустр╕альний д╕апазон -30..70 C"
+
+#: lib/sysinfo.c:238
+msgid "manual"
+msgstr "вручну"
+
+#: lib/sysinfo.c:238
+msgid "notsupported"
+msgstr "не п╕дтриму╓ться"
+
+#: lib/sysinfo.c:238
+msgid "dynamic"
+msgstr "д╕нам╕чно"
+
+#: lib/sysinfo.c:287
+msgid "Manufacturer:"
+msgstr "Виробник:"
+
+#: lib/sysinfo.c:293
+msgid "Manufacturer ID:"
+msgstr "ID виробника:"
+
+#: lib/sysinfo.c:305
+msgid "Product Name:"
+msgstr "╤м`я продукту:"
+
+#: lib/sysinfo.c:312
+msgid "Product ID:"
+msgstr "ID продукту:"
+
+#: lib/sysinfo.c:318
+msgid "Product Version:"
+msgstr "Верс╕я продукту:"
+
+#: lib/sysinfo.c:326
+#, c-format
+msgid "PHYType: %s"
+msgstr "Тип PHY: %s"
+
+#: lib/sysinfo.c:329
+#, c-format
+msgid "Temperature: %s"
+msgstr "Температура: %s"
+
+#: lib/sysinfo.c:336
+#, c-format
+msgid "Regulation Domain: %s"
+msgstr "Регуляторн╕ обмеження: %s"
+
+#: lib/sysinfo.c:345
+#, c-format
+msgid "Transmit Power: %u mW"
+msgstr "Потужн╕сть: %u мВт"
+
+#: lib/sysinfo.c:375
+#, c-format
+msgid "WEP inplemented: %s"
+msgstr "П╕дтримка WEP: %s"
+
+#: lib/sysinfo.c:378
+#, c-format
+msgid "Diversity: %s"
+msgstr "Виб╕р антени: %s"
+
+#: lib/sysinfo.c:406
+#, c-format
+msgid "Uptime: %u:%02u:%02u.%02u"
+msgstr "Напрацьовано: %u:%02u:%02u.%02u"
+
+#: lib/sysinfo.c:422
+#, c-format
+msgid "IP  Address: %s"
+msgstr "IP адреса: %s"
+
+#: lib/test.c:27
+msgid "[T] Test mode: "
+msgstr "[T] Тестовий режим: "
+
+#: lib/test.c:28
+msgid "[A] Antenna: "
+msgstr "[A] Антена: "
+
+#: lib/test.c:29
+msgid "[S] Signal level: "
+msgstr "[S] Р╕вень сигналу: "
+
+#: lib/test.c:30
+msgid "[R] Rate: "
+msgstr "[R] Швидк╕сть: "
+
+#: lib/test.c:31
+msgid "[F] TxFiler: "
+msgstr "[F] Заповнювач передач╕: "
+
+#: lib/test.c:32
+msgid "[O] Command: "
+msgstr "[O] Команда: "
+
+#: lib/test.c:33
+msgid "T - Test mode On/Off; CASRFO - set options; Q - quit to menu"
+msgstr "T - режим тесту так/н╕; CASRFO - встановити параметр; Q - вийти в меню"
+
+#: lib/test.c:71
+msgid "Left"
+msgstr "Л╕ва"
+
+#: lib/test.c:71
+msgid "Right"
+msgstr "Права"
+
+#: lib/test.c:88
+msgid "Test mode"
+msgstr "Тестовий режим"
+
+#: lib/test.c:91
+msgid "Using the \"Test mode\" may cause loss of your current"
+msgstr "Використання тестового режиму може призвести до втрати"
+
+#: lib/test.c:92
+msgid "configuration."
+msgstr "поточно╖ конф╕гурац╕╖."
+
+#: lib/test.c:95
+msgid "(Y - Yes; N - No (it's safer to answer No.)"
+msgstr "(Y - Так; N - Н╕ (безпечн╕ше в╕дпов╕сти Н╕.)"
+
+#: lib/test.c:118
+msgid "Options:"
+msgstr "Параметри:"
+
+#: lib/test.c:144
+msgid "Statistics:"
+msgstr "Статистика:"
+
+#: lib/test.c:145
+msgid "Success Frames: 0 Failed Frames: 0"
+msgstr "Вдалих в╕кон: 0 Невдалих в╕кон: 0"
+
+#: lib/test.c:207
+#, c-format
+msgid "Success Frames: %lu Failed Frames: %lu"
+msgstr "Вдалих в╕кон: %lu Невдалих в╕кон: %lu"
+
+#: lib/wep.c:29
+msgid "[E] Standard encryption mechanism: "
+msgstr "[E] Стандартне шифрування: "
+
+#: lib/wep.c:30
+msgid "[A] Allow unencrypted: "
+msgstr "[A] Дозволити нешифрован╕: "
+
+#: lib/wep.c:31
+msgid "[K] Default WEP key: "
+msgstr "[K] WEP ключ по замовчуванню: "
+
+#: lib/wep.c:32
+msgid "[P] Public key: "
+msgstr "[P] Публ╕чний ключ: "
+
+#: lib/wep.c:85
+msgid "EK1234 - set; W - write conf; Q - quit to menu"
+msgstr ""
+"EK1234 - встановити параметр; W - записати конф╕гурац╕ю; Q - вийти в меню."
+
+#: lib/wep.c:87 lib/wep.c:249
+msgid "Privacy Settings"
+msgstr "Параметри шифрування"
+
+#: lib/wep.c:94 lib/wep.c:263
+msgid "Key  WEP"
+msgstr "#   WEP"
+
+#: lib/wep.c:101
+msgid "Hint! Confused by WEP key values? See man ap-config for info..."
+msgstr "Порада! Дивують значення WEP-ключ╕в? Дивись man ap-config..."
+
+#: lib/wep.c:247
+msgid "AEPK1234 - set options; W - write conf; Q - quit to menu"
+msgstr "AEPK1234 - встановити; W - записати; Q - вийти"
+
+#: lib/wlan.c:28
+msgid "[E] ESSID: "
+msgstr "[E] ESSID (╕м'я мереж╕): "
+
+#: lib/wlan.c:29
+msgid "[N] AP name: "
+msgstr "[N] ╤м`я AP: "
+
+#: lib/wlan.c:31
+msgid "[K] AP contact: "
+msgstr "[K] Контактна персона: "
+
+#: lib/wlan.c:32
+msgid "[L] AP location: "
+msgstr "[L] М╕сцерозташування: "
+
+#: lib/wlan.c:34
+msgid "[R] RTS threshold: "
+msgstr "[R] Межа RTS: "
+
+#: lib/wlan.c:35
+msgid "[F] Fragmentation threshold: "
+msgstr "[F] Межа фрагментац╕╖: "
+
+#: lib/wlan.c:36
+msgid "[P] Preambule type: "
+msgstr "[P] Тип преамбули: "
+
+#: lib/wlan.c:37
+msgid "[A] Auth type: "
+msgstr "[A] Авторизац╕я: "
+
+#: lib/wlan.c:38
+msgid "Open system"
+msgstr "В╕дкрита система"
+
+#: lib/wlan.c:39
+msgid "Shared key"
+msgstr "Сп╕льний ключ"
+
+#: lib/wlan.c:40
+msgid "Both types"
+msgstr "Обидва"
+
+#: lib/wlan.c:41
+msgid "[U] Auto rate fallback: "
+msgstr "[U] Автоматично перевстановлювати швидк╕сть: "
+
+#: lib/wlan.c:42
+msgid "[S] Insert ESSID in broadcast packets: "
+msgstr "[S] Вставляти ESSID до броадкастових пакет╕в: "
+
+#: lib/wlan.c:43
+msgid "Basic and Supported rates:"
+msgstr "Основн╕ та п╕дтримуван╕ швидкост╕:"
+
+#: lib/wlan.c:44
+msgid "Key   Rate  Status"
+msgstr "#   Швидк╕сть Стан"
+
+#: lib/wlan.c:46
+msgid "[I] International roaming: "
+msgstr "[I] М╕жнародний роум╕нг: "
+
+#: lib/wlan.c:47
+msgid "[B] Beacon period (msec): "
+msgstr "[B] Пер╕од бекон╕в (мсек): "
+
+#: lib/wlan.c:48
+msgid "[D] DTIM sending interval (beacons): "
+msgstr "[D] ╤нтервал в╕дправки DTIM (бекони): "
+
+#: lib/wlan.c:49
+msgid "[key] - set option; W - write conf; Q - quit to menu"
+msgstr "# - встановити параметр; W - записати конф╕гурац╕ю; Q - вийти в меню"
+
+#: lib/wlan.c:140
+msgid "Short"
+msgstr "коротка"
+
+#: lib/wlan.c:140
+msgid "Long"
+msgstr "довга"
+
+#: lib/wlan.c:265
+msgid "Wireless Settings"
+msgstr "Параметри рад╕омереж╕"
+
+#: lib/wlan.c:753
+msgid "Antenna Configuration:"
+msgstr "Конф╕гурац╕я антен:"
+
+#: lib/wlan.c:770
+msgid "General Options"
+msgstr "Загальн╕ параметри"
+
+#: lib/wlan.c:772
+msgid ""
+"UIOPTY - antenna; SCANLEDFR1234 - options; W - write conf; Q - quit to menu"
+msgstr "UIOPTY - антена; SCANLEDFR1234 - встановити; W - записати; Q - вийти"
+
+#: src/ap-config.c:59
+msgid "General"
+msgstr "Головн╕"
+
+#: src/ap-config.c:59
+msgid "Set general options"
+msgstr "Встановити загальн╕ параметри"
+
+#: src/ap-config.c:60
+msgid "Advanced"
+msgstr "Спец╕альн╕"
+
+#: src/ap-config.c:60
+msgid "Set advanced options"
+msgstr "Встановити спец╕альн╕ параметри"
+
+#: src/ap-config.c:94
+msgid "Reset AP."
+msgstr "Рестарт"
+
+#: src/ap-config.c:129
+msgid "Latest"
+msgstr "Под╕╖"
+
+#: src/ap-config.c:129
+msgid "Get info about latest events"
+msgstr "Отримати ╕нформац╕ю про останн╕ под╕╖"
+
+#: src/ap-mrtg.c:42
+msgid ""
+"\n"
+"Usage:\n"
+msgstr ""
+"\n"
+"Використання:\n"
+
+#: src/ap-mrtg.c:44
+msgid ""
+"\tap-mrtg -i ip -c community -t type [-b bssid] [-n name] [-a aptype] [-v] [-"
+"h] [-r]\n"
+"\n"
+msgstr ""
+"\tap-mrtg -i ip -c ком`юн╕т╕ -t тип [-b bssid] [-n name] [-a aptype] [-v] [-"
+"h] [-r]\n"
+"\n"
+
+#: src/ap-mrtg.c:46
+msgid ""
+"Get stats from AP and return it in MRTG parsable format\n"
+"\n"
+msgstr ""
+"Отриму╓ данн╕ з точки доступу та поверта╓ ╖х у MRTG формат╕\n"
+"\n"
+
+#: src/ap-mrtg.c:47
+msgid "-i ip        - AP ip address\n"
+msgstr "-i ip        - ip адреса точки доступу\n"
+
+#: src/ap-mrtg.c:48
+msgid "-c community - SNMP community string\n"
+msgstr "-c ком`юн╕т╕ - SNMP ком'юн╕т╕\n"
+
+#: src/ap-mrtg.c:50
+msgid ""
+"-t type      - statistics type <w>ireless, <e>thernet, associated <s>tations "
+"or <l>ink quality in client mode\n"
+msgstr ""
+"-t тип       - тип статистики w - рад╕о, e - езернет, s - асоц╕йован╕ "
+"станц╕╖ або l - як╕сть каналу у режим╕ кл╕ента\n"
+
+#: src/ap-mrtg.c:52
+msgid ""
+"-b bssid     - mac address of the AP to which get link quality, only if "
+"type=l\n"
+msgstr ""
+"-b bssid     - мак-адреса базово╖ станц╕╖ до яко╖ визначати як╕сть "
+"л╕нкувикористовуйте т╕льк╕ лише, якщо тип=l\n"
+
+#: src/ap-mrtg.c:53
+msgid "-n name     - AP name - for check only\n"
+msgstr "-n назва     - назва точки доступу (лише для перев╕рки)\n"
+
+#: src/ap-mrtg.c:54
+msgid ""
+"-a aptype        - AP type - 410 (default) or 510 for ATMEL12350's, like the "
+"ME-102\n"
+msgstr ""
+"-a тип           - тип точки доступу - 410 (по замовчуванню) або 510 для "
+"ATMEL12350, як МЕ-102\n"
+
+#: src/ap-mrtg.c:56
+msgid "-v           - report MRTG about problems connecting to AP\n"
+msgstr ""
+"-v           - пов╕домляти MRTG про помилки з`╓днання з точкою доступу\n"
+
+#: src/ap-mrtg.c:57
+msgid "-r           - reset AP when getting LinkQuality stats\n"
+msgstr ""
+"-r           - рестартувати точку доступу при отриманн╕ данних про як╕сть "
+"л╕нку\n"
+
+#: src/ap-mrtg.c:58
+msgid ""
+"-h           - print this help screen\n"
+"\n"
+msgstr ""
+"-h           - надрукувати цей екран допомоги\n"
+"\n"
+
+#: src/ap-mrtg.c:59
+#, c-format
+msgid ""
+"ap-mrtg %s Copyright (c) 2002-2003 Roman Festchook\n"
+"\n"
+msgstr ""
+"ap-mrtg %s Copyright (c) 2002-2003 Роман Фещук\n"
+"\n"
+
+#: src/ap-mrtg.c:143
+msgid "Invalid IP-address\n"
+msgstr "Нев╕рна ╤Р адреса\n"
+
+#: src/ap-mrtg.c:188
+#, c-format
+msgid "Invalid AP-Type '%s' - valid types are 510 or 410\n"
+msgstr "Нев╕рний тип '%s' - дозволен╕ типи 510 та 410\n"
+
+#: src/ap-mrtg.c:207
+msgid "Create socket error"
+msgstr "Помилка створення сокету"
+
+#: src/ap-mrtg.c:211
+msgid "Bind socket error"
+msgstr "Помилка прив`язки сокету"
+
+#: src/ap-trapd.c:148
+#, c-format
+msgid "ap-trapd %s started%s%s."
+msgstr "ap-trapd %s стартовано%s%s."
+
+#: src/ap-trapd.c:149
+msgid " on "
+msgstr " на "
+
+#: src/ap-trapd.c:155
+msgid "Unable to fork. Exiting."
+msgstr "Не можу виконати fork. Виходжу."
+
+#: src/ap-trapd.c:159
+msgid "Can't create socket. Exiting."
+msgstr "Не можу створити сокет. Виходжу."
+
+#: src/ap-trapd.c:165
+msgid "Can't bind socket. Exiting."
+msgstr "Не можу прив`язати сокет. Виходжу."
+
+#: src/ap-trapd.c:172
+#, c-format
+msgid "Can't bind to device %s. Exiting."
+msgstr "Не можу прив`язатися до пристрою %s. Виходжу."
+
+#: src/ap-trapd.c:183
+#, c-format
+msgid "Unable to process username %s. Error: %m."
+msgstr "Не можу обробити лог╕н %s. Помилка: %m."
+
+#: src/ap-trapd.c:188
+#, c-format
+msgid "Unable to change to uid %d."
+msgstr "Не можу перезапуститись п╕д uid %d. "
+
+#: src/ap-trapd.c:235
+#, c-format
+msgid ""
+"Received unknown SNMP ver %d trap. From %s:%d. Agent: %s. Community: %s."
+msgstr ""
+"Отримано нев╕домий SNMP вер %d трап. З %s:%d. Агент: %s. Ком`юн╕т╕: %s."
+
+#: src/ap-trapd.c:307
+#, c-format
+msgid "Agent:v%d %s (%s@%s:%d) %s%s%s. SysUptime %d:%02d:%02d.%02d"
+msgstr "Агент:v%d %s (%s@%s:%d) %s%s%s. Напрацьовано %d:%02d:%02d.%02d"
+
+#: src/bridge.c:36
+msgid "[C] Configuration-enabled port(s): "
+msgstr "[C] Порт конф╕гурування: "
+
+#: src/bridge.c:39
+msgid "[B] Isolate wireless clients (broadcast traffic): "
+msgstr "[B] ╤золювати рад╕окл╕╓нт╕в (броадкастов╕ пакунки): "
+
+#: src/bridge.c:40
+msgid "[U] Isolate wireless clients (unicast traffic): "
+msgstr "[U] ╤золювати рад╕окл╕╓нт╕в (ун╕кастов╕ пакунки): "
+
+#: src/bridge.c:137
+msgid "Both"
+msgstr "Обидва"
+
+#: src/nwn_advanced.c:61
+#, c-format
+msgid "[D] DB Station Timeout: %d"
+msgstr "[D] Поновлення Станц╕й: %d"
+
+#: src/nwn_advanced.c:63
+#, c-format
+msgid "[A] ACK Window: %d"
+msgstr "[A] В╕кно ACK : %d"
+
+#: src/nwn_advanced.c:66
+msgid "Advanced Options"
+msgstr "Спец╕альн╕ параметри"
+
+#: src/nwn_advanced.c:67
+msgid "DA - options; W - write conf; Q - quit to menu"
+msgstr "DA - встановити; W - записати; Q - вийти"
+
+#: src/nwn_latest.c:31
+#, c-format
+msgid "Reason: %u Station: %02X%02X%02X%02X%02X%02X"
+msgstr "Прив╕д: %u Станц╕я: %02X%02X%02X%02X%02X%02X"
+
+#: src/nwn_latest.c:89
+msgid "Latest Events"
+msgstr "Останн╕ под╕╖"
+
+#: src/nwn_latest.c:90
+msgid "Disassociate:"
+msgstr "Деасоц╕ац╕я:"
+
+#: src/nwn_latest.c:97
+msgid "Deauthenticate:"
+msgstr "Деаутентиф╕кац╕я:"
+
+#: src/nwn_latest.c:104
+msgid "Authenticate Fail:"
+msgstr "Невдала аутентиф╕кац╕я:"
+
+#: src/nwn_latest.c:110
+msgid "Last error:"
+msgstr "Остання помилка:"
+
+#: src/nwn_latest.c:111
+msgid "Error:"
+msgstr "Помилка:"
+
+#: src/stations.c:113
+msgid "Id       MAC address"
+msgstr "#       MAC адреса"
+
+#: src/stations.c:223 src/stations.c:307
+msgid "Associated stations"
+msgstr "Асоц╕йован╕ станц╕╖"
+
+#: src/stations.c:225
+msgid "Id       MAC address     Quality  Age  RSSI"
+msgstr "#        MAC адреса      Як╕сть Безд╕я Сила сигналу"
+
+#~ msgid "[B] Send back broadcast traffic: "
+#~ msgstr "[B] В╕дправка броадкастових пакунк╕в: "
+
+#~ msgid "[U] Send back unicast traffic: "
+#~ msgstr "[U] В╕дправка ун╕кастових пакунк╕в: "
+
+#~ msgid "Wireless Access Point Configurator"
+#~ msgstr "Конф╕гуратор точки доступу рад╕омереж╕"
+
+#~ msgid "; LQ: Link Q. [raw]"
+#~ msgstr "; LQ: Як╕сть л╕нку [необроблене]"

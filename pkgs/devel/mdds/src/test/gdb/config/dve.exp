@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 1998 2007-2012 Free Software Foundation, Inc.
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+load_lib ../config/monitor.exp
+set timeout 1000
+verbose "Timeout is now $timeout seconds" 2
+

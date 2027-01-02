@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/muellan/clipp/tar.gz/v1.2.3",
+ "version": "v1.2.3",
+ "license": "MIT",
+ "origin": "devel/clipp",
+ "package": "//pkgs/devel/clipp",
+ "tarball_sha256": "73da8e3d354fececdea99f7deb79d0343647349563ace3eafb7f4cca6e86e90b",
+ "imported_patches": [
+  "patches/patch-include-clipp.h"
+ ],
+ "result_digest": "4fd86bea3a184233826b517eabef80acd5d7eaf2e14e28d526ca7ca50b5cb376",
+ "dropped_build_files": []
+}

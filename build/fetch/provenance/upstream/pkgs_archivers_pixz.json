@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/pixz-1.0.7.tar.xz",
+ "version": "1.0.7",
+ "license": "BSD2CLAUSE",
+ "origin": "archivers/pixz",
+ "package": "//pkgs/archivers/pixz",
+ "tarball_sha256": "e5e32c6eb0bf112b98e74a5da8fb63b9f2cae71800f599d97ce540e150c8ddc5",
+ "imported_patches": [],
+ "result_digest": "063d0bfc0377fe4b050d0ac5fd202ebe2172236dd070031750b56969c949c8ca",
+ "dropped_build_files": []
+}

@@ -1,0 +1,213 @@
+.\" @(#)  /u/des/src/sortmail/recomposemail.man  1.2  98/09/12  15:36:25
+.\" Copyright (c) 1998, Daniel E. Singer
+.\" All Rights Reserved
+.\" view this document using [tn]roff with the -man option
+.TH recomposemail 1 "12 September 1998" "Toolman"
+.\" ------------------------------------------------------------------------
+.\" define string D to be a dash appropriate for nroff or troff
+.if n .ds D -
+.if t .ds D \-
+.SH NAME
+recomposemail \*D recompose email message files into mailboxes
+.SH SYNOPSIS
+.BR recomposemail " [ " \*Dahkv " ] [ "
+.BR \*Dm "|" M " ] [ "
+.BR \*Dy "|" Y " ] [ "
+.IR base_name... " ]"
+.br
+.\" ------------------------------------------------------------------------
+.SH DESCRIPTION
+.B recomposemail
+takes a group of individual email message files as created by
+.BR decomposemail (1),
+reassembles them into new mailboxes sorted by date/time,
+and groups them according to selected options.
+.\" ------------------------------------------------------------------------
+.SH OPTIONS
+The following options are supported:
+.TP 10
+.B \*Da
+Append messages to any existing file named the base name, ignored with
+.BR \*Dm ,
+.BR \*DM ,
+.BR \*Dy ,
+or
+.BR \*DY .
+.TP
+.BR \*Dh
+Help, just print an informational message, and exit.
+.TP
+.BR \*Dk
+Keep the individual message files.
+Normally they would be removed as they are copied.
+.TP
+.BR \*Dm
+Combine message files to monthly mailboxes of type
+.IR mbox.YYMM ,
+sorted by date/time.
+.TP
+.BR \*DM
+Combine message files to monthly mailboxes of type
+.IR YYMM/mbox ,
+sorted by date/time.
+.TP
+.BR \*Dy
+Combine message files to yearly mailboxes of type
+.IR mbox.YYYY ,
+sorted by date/time.
+.TP
+.BR \*DY
+Combine message files to yearly mailboxes of type
+.IR YYYY/mbox ,
+sorted by date/time.
+With 
+.BR \*Dm ,
+combine to monthly mailboxes of type
+.IR YYYY/mbox.MM .
+With 
+.BR \*DM ,
+combine to monthly mailboxes of type
+.IR YYYY/MM/mbox .
+.TP
+.BR \*Dv
+Verbose, provide more feedback.
+.\" ------------------------------------------------------------------------
+.SH OPERANDS
+The following operands are supported:
+.TP 10
+.IR base_name
+The base name (minus the \*(lq.YYYYMMDD.hhmmss.nnnnn\*(rq suffix) of
+the individual message files to reassemble into 
+standard Internet style mailbox files.
+If no such arguments are given,
+.B recomposemail
+searches the current directory for any file names matching the message
+file name pattern, and acts on these files.
+.\" ------------------------------------------------------------------------
+.SH USAGE
+.B recomposemail
+is used with
+.BR decomposemail (1)
+\*D or by
+.BR sortmail (1)
+\*D to sort standard Internet style mailbox files into new
+mailbox files such that the messages are sorted by date/time.
+.B recomposemail
+takes the individual email message files produced by
+.BR decomposemail (1),
+and reassembles them into the new mailboxes.
+.PP
+In the absense of any of the
+.BR \*Da ,
+.BR \*Dm ,
+.BR \*DM ,
+.BR \*Dy ,
+or
+.BR \*DY
+options, if a file by the name of the base name already exists,
+a new file with a unique name will be created by appending a dot
+followed by a number, e.g., \*(lqmbox.1\*(rq.
+.PP
+With
+.BR \*Dm ,
+.BR \*DM ,
+.BR \*Dy ,
+or
+.BR \*DY ,
+message files are appended to files with names such as
+\*(lqmbox.9801\*(rq, \*(lq9801/mbox\*(rq,
+\*(lqmbox.1998\*(rq, or \*(lq1998/mbox\*(rq, respectively,
+where \*(lq9801\*(rq is the year and the month, and
+\*(lq1998\*(rq is the year.
+The files and/or directories are created as needed.
+.PP
+If
+.B \*DY
+is combined with
+.BR \*Dm " or " \*DM ,
+message files are appended to files with names such as
+\*(lq1998/mbox.01\*(rq or \*(lq1998/01/mbox\*(rq, respectively,
+where \*(lq1998\*(rq is the year, and \*(lq01\*(rq is the month.
+.PP
+In all cases, the individual message files are removed as they
+are copied, except when
+.B \*Dk
+is specified.
+.\" ------------------------------------------------------------------------
+.SH EXAMPLES
+Combine the email messages in the files with base name \*(lqtcl-list\*(rq
+in the current directory
+into a mailbox file with that name.  If a file by that name already exists,
+a new file with a unique name such as \*(lqtcl-list.1\*(rq will be created:
+.PP
+	\fBrecomposemail tcl-list\fR
+.PP
+Combine the email messages in the current directory that match the
+mail file suffix pattern into mailbox files per each unique base name.
+The messages will be appended to any such pre-existing files.
+The individual message files will not be deleted.
+Progress will be verbosely reported:
+.PP
+	\fBrecomposemail \*Dakv\fR
+.PP
+Combine the email messages in the files with base names
+\*(lqbart\*(rq and \*(lqsally\*(rq
+into monthly mailbox files per base name, such as
+\*(lqbart.9801\*(rq and \*(lqsally.9801\*(rq.
+If any such files already exist, they will be appended:
+.PP
+	\fBrecomposemail \*Dm bart sally\fR
+.PP
+Combine the email messages in the files with base name
+\*(lqALERT\*(rq
+into monthly mailbox files in subdirectories, such as
+\*(lq9801/ALERT\*(rq, \*(lq9802/ALERT\*(rq, etc.
+If any such files already exist, they will be appended:
+.PP
+	\fBrecomposemail \*DM ALERT\fR
+.PP
+Combine the email messages in the files with base name
+\*(lqyomama\*(rq
+into monthly mailbox files in yearly subdirectories, such as
+\*(lq1998/yomama.01\*(rq, \*(lq1998/yomama.02\*(rq, etc.
+If any such files already exist, they will be appended:
+.PP
+	\fBrecomposemail \*DYm yomama\fR
+.\" ------------------------------------------------------------------------
+.SH FILES
+.TP 14
+.I mbox.YYYYMMDD.hhmmss.nnnnn
+Serialized individual email message files,
+where
+\*(lqmbox\*(rq is the name of the mailbox, 
+\*(lqYYYYMMDD\*(rq is the year, month, and day,
+\*(lqhhmmss\*(rq is the hour, minute, and second, and
+\*(lqnnnnn\*(rq is a serial number.
+.\" ------------------------------------------------------------------------
+.SH DIAGNOSTICS
+Returns \fB0\fR if no problems encountered.
+.br
+Returns \fBnon-zero\fR for any errors encountered.
+.\" ------------------------------------------------------------------------
+.SH BUGS
+\fBrecomposemail\fP is slow.
+.PP
+Due to command line length and argument limitations (implementation
+dependent),
+some of the system commands used in the script might fail when used
+with extremely large numbers of message files.
+.PP
+Mailbox date divisions other than monthly and yearly, such as daily, etc.,
+are currently not supported.
+.\" ------------------------------------------------------------------------
+.SH "SEE ALSO"
+.BR decomposemail (1),
+.BR sh (1),
+.BR sortmail (1),
+.br
+\*(lqToolman:  Sorting and Archiving Email\*(rq,
+\fI;login:\fR magazine (USENIX Association), August 1998.
+.\" ------------------------------------------------------------------------
+.SH AUTHOR
+\fBsortmail\fR was written by Daniel E. Singer (a.k.a. Toolman)
+at the Department of Computer Science, Duke University.

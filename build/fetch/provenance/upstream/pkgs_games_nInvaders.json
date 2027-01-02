@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/ninvaders-0.1.1.tar.gz",
+ "version": "0.1.1",
+ "license": "GPLv2",
+ "origin": "games/nInvaders",
+ "package": "//pkgs/games/nInvaders",
+ "tarball_sha256": "bfbc5c378704d9cf5e7fed288dac88859149bee5ed0850175759d310b61fd30b",
+ "imported_patches": [],
+ "result_digest": "691d3e00062e17c9dff2f9e2617839961ac7d2dd6470657bcb4b3732a5840b89",
+ "dropped_build_files": []
+}

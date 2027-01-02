@@ -1,0 +1,14 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/mafft-7.267-without-extensions-src.tgz",
+ "version": "7.267",
+ "license": "BSD2CLAUSE",
+ "origin": "biology/mafft",
+ "package": "//pkgs/biology/mafft",
+ "tarball_sha256": "60526e38d3faf3e8d96d9a2e2ecfc9662f0e61c71ed2bc35d07c769703ee86f6",
+ "imported_patches": [
+  "patches/patch-core_Makefile",
+  "patches/patch-core_mltaln.h"
+ ],
+ "result_digest": "110faee6da2100e23ddaafbd542b8e54ba9d0fd075afc227a70938049b3ea251",
+ "dropped_build_files": []
+}

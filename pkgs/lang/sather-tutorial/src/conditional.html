@@ -1,0 +1,603 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Conditional Execution</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Classes and Objects"
+HREF="classes.html"><LINK
+REL="PREVIOUS"
+TITLE="Routine definitions"
+HREF="classes453.html"><LINK
+REL="NEXT"
+TITLE="Attribute Accessor Routines"
+HREF="classes715.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="classes453.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 2. Classes and Objects</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="classes715.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="CONDITIONAL"
+>2.5. Conditional Execution</A
+></H1
+><P
+>Sather supports the standard constructs for conditional execution - if statements and multi-way case statements</P
+><H2
+><A
+NAME="IF"
+>2.5.1. <I
+CLASS="EMPHASIS"
+>if</I
+> statements</A
+></H2
+><P
+><I
+CLASS="EMPHASIS"
+>if statements</I
+> are used to conditionally execute statement lists according to the value of a boolean expression. In this form, the <I
+CLASS="EMPHASIS"
+>if</I
+> keyword is followed by a boolean expression, the keyword <I
+CLASS="EMPHASIS"
+>then</I
+>, a list of statements and the final keyword <I
+CLASS="EMPHASIS"
+>end</I
+>. When the statement is executed, the boolean expression is evaluated and if the result is <I
+CLASS="EMPHASIS"
+>true</I
+> the statements in the statement list are executed. If it is <I
+CLASS="EMPHASIS"
+>false</I
+>,then control passes directly to the end of the <I
+CLASS="EMPHASIS"
+>if</I
+> statement.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>i:INT := -15;
+if i &#60; 0 then
+   i:=-i;
+end;
+#OUT + i;                  -- Prints out 15
+j:INT := 15;
+if j &#60; 0 then
+   j:=-j;
+end;
+#OUT + j;                  -- Prints out 15</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>It often happens that one wishes to perform a sequence of tests, executing only the statements which correspond to the first test in the sequence which evaluates to <TT
+CLASS="LITERAL"
+>true</TT
+>. For example, we may want to produce a integer value <TT
+CLASS="LITERAL"
+>'y'</TT
+> from an integer value <TT
+CLASS="LITERAL"
+>'x'</TT
+> which has the shape of a triangular bump. It should be zero when <TT
+CLASS="LITERAL"
+>'x&#60;0'</TT
+>, equal to <TT
+CLASS="LITERAL"
+>'x'</TT
+> when <TT
+CLASS="LITERAL"
+>'0&#60;=x&#60;100'</TT
+>, equal to <TT
+CLASS="LITERAL"
+>'200-x'</TT
+> when '<TT
+CLASS="LITERAL"
+>100 &#60;= x&#60;200'</TT
+>, and equal to <TT
+CLASS="LITERAL"
+>'0'</TT
+> when <TT
+CLASS="LITERAL"
+>'x&#62;=200'</TT
+>. This can be accomplished with a nested series of <I
+CLASS="EMPHASIS"
+>if</I
+> statements:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>if x &#60; 0 then
+   y := 0;
+else
+   if x &#60; 100 then
+      y := x;
+   else
+      if x &#60; 200 then 
+         y := 200 - x;
+      else
+         y := 0;
+      end;
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Because this kind of construct is so common and the deeply nested <TT
+CLASS="LITERAL"
+>if</TT
+> statements can get confusing, Sather provides a special form for it. A series of <TT
+CLASS="LITERAL"
+>elsif</TT
+> clauses may appear after the statements following the <TT
+CLASS="LITERAL"
+>then</TT
+> keyword:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>if x &#60; 0 then 
+   y := 0;
+elsif x &#60; 100 then
+   y := x;
+elsif x &#60; 200 then
+   y := 200 - x;
+else
+   y := 0;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>There may be an arbitrary number of such <I
+CLASS="EMPHASIS"
+>elsif</I
+> clauses. Each is evaluated in turn until one returns true. The statement list following this clause is evaluated and the statement finishes. If none of the expressions is true, the statements following the final <TT
+CLASS="LITERAL"
+>else</TT
+> clause are evaluated.</P
+><H2
+><A
+NAME="CASE"
+>2.5.2. <I
+CLASS="EMPHASIS"
+>case</I
+> statements</A
+></H2
+><P
+>Multi-way branches are implemented by <I
+CLASS="EMPHASIS"
+>case statements</I
+>. There may be an arbitrary number of <I
+CLASS="EMPHASIS"
+>when</I
+> clauses and an optional <I
+CLASS="EMPHASIS"
+>else</I
+> clause. The initial construct is evaluated first and may have a return value of any type.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>i:INT := 7;
+switch i
+when 1,2,3 then
+   j := 3;
+when 4,5,6 then
+   j := 4;
+when 7,8,9 then
+   j := 5;
+else
+   j := 10;
+end;
+#OUT + j;           -- Prints out 5</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>This type must define one or more routines named <TT
+CLASS="LITERAL"
+>'is_eq'</TT
+> with a single argument and a boolean return value.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class POINT is
+   attr x,y:INT;
+
+   create(x,y:INT):POINT is
+      res:POINT := new; res.x := x; res.y := y; return res;
+   end;
+
+   is_eq(point2:POINT):BOOL is
+      -- In Sather,= is short hand for a call on 'is_eq'
+      return x = point2.x and y = point2.y;
+   end;
+
+   str:STR is return "X=" + x + " Y=" + y; end
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Points can then be used in a case statement as shown below
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>p:POINT := #POINT(3,4);
+zero_point:POINT := #POINT(0,0);
+
+case p
+when zero_point then
+   #OUT + "Zero point\n";
+when #POINT(1,1), #POINT(1,-1),#POINT(-1,-1), #POINT(-1,1) then
+   #OUT + "Unit point: " + p.str + "\n";
+else
+   #OUT + "Some other point\n";
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Note that the equal sign is really short hand for the routine <TT
+CLASS="LITERAL"
+>is_eq.</TT
+> The case statement is equivalent to an <TT
+CLASS="LITERAL"
+>if</TT
+> statement, each of whose branches tests a call of <TT
+CLASS="LITERAL"
+>is_eq</TT
+>. Thus the above case is equvalent to
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>if p = zero_point then
+   #OUT + "Zero point\n";
+elsif p = #POINT(1,1) or p = #POINT(1,-1) or ... etc. then
+   #OUT + "Unit point:" + p.str + "\n";
+else
+   #OUT + "Some other point\n";
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The expressions tested in the branches of the <TT
+CLASS="LITERAL"
+>if</TT
+> statement are the  expressions of successive <TT
+CLASS="LITERAL"
+>when</TT
+> lists. The first one of these calls to returns <TT
+CLASS="LITERAL"
+>true</TT
+> causes the corresponding statement list to be executed and control passed to the statement following the <I
+CLASS="EMPHASIS"
+>case</I
+> statement. If none of the <TT
+CLASS="LITERAL"
+>when</TT
+> expressions matches and an <I
+CLASS="EMPHASIS"
+>else</I
+> clause is present, then the statement list following the <I
+CLASS="EMPHASIS"
+>else</I
+> clause is executed</P
+><P
+>There is one difference between the <I
+CLASS="EMPHASIS"
+>case</I
+> statement and the equivalent <I
+CLASS="EMPHASIS"
+>if</I
+> statement.  If none of the branches of an <I
+CLASS="EMPHASIS"
+>if</I
+> statement match and no <I
+CLASS="EMPHASIS"
+>else</I
+> clause is present, then execution just continues onto the next statement after the <I
+CLASS="EMPHASIS"
+>if</I
+> statement.  However, if none of the branches of the <I
+CLASS="EMPHASIS"
+>case</I
+> statement matches and there is no <I
+CLASS="EMPHASIS"
+>else</I
+> clause, then a fatal run-time error will result.</P
+><H2
+>Points to note</H2
+><P
+><P
+></P
+><UL
+><LI
+><P
+>It is a fatal error if no branch matches and there is no <I
+CLASS="EMPHASIS"
+>else</I
+> clause for <I
+CLASS="EMPHASIS"
+>case</I
+> statements but not for <I
+CLASS="EMPHASIS"
+>if</I
+> statements.</P
+></LI
+></UL
+></P
+><H2
+><A
+NAME="AEN683"
+>2.5.3. Short circuit boolean expressions: <I
+CLASS="EMPHASIS"
+>and</I
+> and <I
+CLASS="EMPHASIS"
+>or</I
+></A
+></H2
+><P
+><I
+CLASS="EMPHASIS"
+>and expressions</I
+> compute the conjunction of two boolean expressions and return boolean values. The first expression is evaluated and if <TT
+CLASS="LITERAL"
+>false</TT
+>, <TT
+CLASS="LITERAL"
+>false</TT
+> is immediately returned as the result. Otherwise, the second expression is evaluated and its value returned. <I
+CLASS="EMPHASIS"
+>or expressions</I
+> compute the disjunction of two boolean expressions and return boolean values. The first expression is evaluated and if <TT
+CLASS="LITERAL"
+>true</TT
+>, <TT
+CLASS="LITERAL"
+>true</TT
+> is immediately returned as the result. Otherwise, the second expression is evaluated and its value returned.  </P
+><P
+>Consider the code
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>p: POINT;
+if p.x &#62; 3 then
+   #OUT + p.x;
+end;
+ -- Runtime error if p is void</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The above block of code will work if <TT
+CLASS="LITERAL"
+>p</TT
+> is not void. If it is void, however, the test <TT
+CLASS="LITERAL"
+>p.x &#62;3</TT
+> will result in a runtime error, since it is attempting to dot into a void reference type.  We can catch this problem by using the following piece of code, and the semantics of the short-circuit and
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>if ~void(p) and p.x &#62; 3 then
+   -- The ~ symbol indicates logical negation
+   #OUT + p.x;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The above piece of code will not generate an error, even if <TT
+CLASS="LITERAL"
+>p</TT
+> is void.  The first part of the and expression tests for whether <TT
+CLASS="LITERAL"
+>p</TT
+> is void.  If it is void, then the void test returns true and the <I
+CLASS="EMPHASIS"
+>not</I
+> turns this into a false.  The <I
+CLASS="EMPHASIS"
+>and</I
+> therefore fails before trying to evaluate the dotted expression <TT
+CLASS="LITERAL"
+>p.x</TT
+>.</P
+><P
+>A similar behavior can be seen with the short-circuit <I
+CLASS="EMPHASIS"
+>or</I
+> statement, where the second expression is not examine if the first expression evaluates to true
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a:INT := 15;
+p:POINT;
+if a&#62;10 or p.x &#60; 10 then
+   -- Since a&#62;10 is true, the second expression is not evaluated</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+><P
+></P
+><UL
+><LI
+><P
+>Note that booleans also define an <TT
+CLASS="LITERAL"
+>and_rout</TT
+> routine, which does not have the same short-circuit behavior:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>if ~void(p).and_rout(p.x &#62; 3) then
+-- May generate a run-time error, when 'p' is void
+-- The argument to the 'and_rout' routine (p.x) is evaluated
+-- even when the first condition, ~void(p) fails.
+-- Hence, if 'p' is void, p.x is still evaluated and generates a
+-- run-time error (attribute access of void)</PRE
+></TD
+></TR
+></TABLE
+></P
+></LI
+></UL
+></P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="classes453.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="classes715.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Routine definitions</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="classes.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Attribute Accessor Routines</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/venglin/tarpitd/tar.gz/v1.1.0",
+ "version": "v1.1.0",
+ "license": "BSD2CLAUSE",
+ "origin": "mail/tarpitd",
+ "package": "//pkgs/mail/tarpitd",
+ "tarball_sha256": "3025ca6d37c98d177e4be69cbad1eb760c77603da09141024f748d94813bb3d6",
+ "imported_patches": [],
+ "result_digest": "d860de2d859326fe79eab2732f2c15be014f3ee19496ee39b9c850a1f4dd7924",
+ "dropped_build_files": []
+}

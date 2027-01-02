@@ -1,0 +1,126 @@
+Name cpipe
+
+Usage {copy stdin to stdout while counting bytes and reporting progress}
+
+
+Int -b bsize {buffer size in kB} \
+    range=1,oo \
+    default=128
+
+Flag -vt vt {show throughput}
+
+Flag -vr vr {show read-times}
+
+Flag -vw vw {show write-times}
+
+Flag -ngr ngr {non-greedy read. Don't enforce a full buffer
+on read before starting to write}
+
+Double -s speed {throughput speed limit in kB/s} -r 1 oo
+
+Description {
+.B Cpipe 
+copies its standard input to its standard output while measuring the
+time it takes to read an input buffer and write an output buffer. If
+one or more of the 
+.BI -v x
+options is given, statistics of average throughput and the total
+amount of bytes copied are printed to the standard error output.
+
+.SS Non Greedy Read
+Normally, cpipe does its best to totally fill its buffer (option
+.BR -b )
+before it starts writing. In some situations however, e.g. if you talk
+to an interactive 
+program via cpipe, this deadlocks the communication: said program
+waits for input which it will never see, because the input is stuck
+in cpipe's buffer. But cpipe itself will not see more input before the
+program does not respond.
+
+To get around this, try using 
+.BR -ngr . 
+When issuing a read call, cpipe is then satisfied as soon as it gets at
+least one byte. Instead of filling the buffer, it stops reading and
+writes whatever it got to the output. Note, however, that the
+throughput measurements will be less exact if the number of bytes
+transferred in one read/write pair becomes small, because cpipe will
+spent relatively more time working on every byte.
+
+
+.SS Limiting Throughput 
+If a throughput limit is specified with option
+.BR -s ,
+.B cpipe
+calls 
+.BR usleep (3)
+in between copying buffers, thereby artificially extending the duration 
+of a read/write-cycle. Since on most systems 
+there is a certain minimum time usleep() sleeps, e.g. 0.01s, it is
+impossible to reach high limits with a small buffer size. In this case 
+increasing the buffer size (option
+.BR -b )
+might help. However, keep in mind that this limits the throughput only 
+on the average. Every single buffer is copied as fast as possible.
+
+.SH EXAMPLE
+The command
+.nf
+  tar cCf / - usr | cpipe -vr -vw -vt > /dev/null
+.fi
+results in an output like
+.nf
+  ...
+    in:  19.541ms at    6.4MB/s (   4.7MB/s avg)    2.0MB
+   out:   0.004ms at   30.5GB/s (  27.1GB/s avg)    2.0MB
+  thru:  19.865ms at    6.3MB/s (   4.6MB/s avg)    2.0MB
+  ...
+.fi
+The
+.I first column
+shows the times it takes to handle one buffer of data (128kB by default).
+The read-call took 19.541ms, the write-call to /dev/null took just
+0.004ms and from the start of the read to the end of write, it took
+19.865ms. 
+
+The
+.I second column
+shows the result of dividing the buffer size (128kB by default) by the 
+times in the first column.
+
+The
+.I "third column"
+contains the average over all measured values from the start of the
+program.
+
+Finally, the
+.I "last column"
+shows the total number of bytes transferred, which is of course the
+same for reading and writing.
+
+
+.SH BUGS
+This program uses precious processor cycles. Consequently the measured
+times will be different from the transfer rates possible without it.
+
+Instead of just non-greedy reading, full non-blocking I/O and use of
+select(2) should be used to make sure that no deadlocks occur when
+communicating with interactive programs.
+
+
+.SH CREDITS
+Peter Astrand <astrand@lysator.liu.se> recommended the speed limit.
+
+Ivo De Decker <ivo@zeus.rug.ac.be> asked for deadlock prevention,
+which is (hopefully) sufficiently covered by the non-greedy read.
+
+.SH AUTHOR
+Bug reports, beer and postcards go to 
+.IR pifpafpuf@gmx.de . 
+New versions will show up on
+.br
+.IR http://cpipe.berlios.de/ .
+
+}
+
+set in [open .version r]; set v [read $in]; close $in
+Version [lindex $v 2]

@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libmemcache-1.4.0.rc2.tar.bz2",
+ "version": "1.4.0.rc2",
+ "license": "MIT",
+ "origin": "databases/libmemcache",
+ "package": "//pkgs/databases/libmemcache",
+ "tarball_sha256": "f496d41092c697384a7180720689da6a85d7c6ea2283eca69c8aaff2b58bebbf",
+ "imported_patches": [
+  "patches/patch-fix-inline"
+ ],
+ "result_digest": "8a3a1088412667949dce0f098159fa04c71055532b8c05e9833499bdc2445309",
+ "dropped_build_files": []
+}

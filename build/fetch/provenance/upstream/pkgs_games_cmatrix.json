@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/abishekvashok/cmatrix/tar.gz/v2.0",
+ "version": "v2.0",
+ "license": "GPLv3",
+ "origin": "games/cmatrix",
+ "package": "//pkgs/games/cmatrix",
+ "tarball_sha256": "ad93ba39acd383696ab6a9ebbed1259ecf2d3cf9f49d6b97038c66f80749e99a",
+ "imported_patches": [],
+ "result_digest": "13a5e11a5d18b31fa0a5a1676182016ba2eda818020ea69bb5142027855fe90f",
+ "dropped_build_files": []
+}

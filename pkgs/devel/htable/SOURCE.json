@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/htable-1.2.tar.gz",
+ "sha256": "8c190ac133ed9a8bf365c76288d128421b11dfcc11046f23c4ea511ca4b82d22",
+ "strip_prefix": "htable",
+ "version": "1.2",
+ "license": "BSD2CLAUSE",
+ "origin": "devel/htable",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "1213afd95bc169ec2ced93ac637651dd66dcba73b49e118879b900d2fe3da9f0"
+}

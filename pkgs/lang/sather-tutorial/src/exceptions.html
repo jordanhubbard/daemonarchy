@@ -1,0 +1,317 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Exceptions</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="PREVIOUS"
+TITLE="Further Examples of Closures"
+HREF="closures2064.html"><LINK
+REL="NEXT"
+TITLE="A more elaborate example"
+HREF="exceptions2144.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="closures2064.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+></TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="exceptions2144.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="EXCEPTIONS"
+>Chapter 10. Exceptions</A
+></H1
+><DIV
+CLASS="TOC"
+><DL
+><DT
+><B
+>Table of Contents</B
+></DT
+><DT
+>10.1. <A
+HREF="exceptions.html#AEN2098"
+>Throwing and Catching Exceptions</A
+></DT
+><DT
+>10.2. <A
+HREF="exceptions2144.html"
+>A more elaborate example</A
+></DT
+></DL
+></DIV
+><P
+>Exceptions are used to escape from method calls under unusual circumstances.  For example, a robust numerical application may wish to provide an alternate means of solving a problem under unusual circumstances such as ill conditioning.  Exceptions bypass the ordinary way of returning from methods and may be used to skip over multiple callers until a suitable handler is found.</P
+><H1
+><A
+NAME="AEN2098"
+>10.1. Throwing and Catching Exceptions</A
+></H1
+><P
+>There are two aspects to indicating errors using exceptions - how the error is indicated at the point where it occurs.  This is usually referred to as throwing the exception. The other aspect of exceptions is how the error message is handled, which is referred to as catching the exception.  </P
+><H2
+><A
+NAME="AEN2101"
+>10.1.1. Throwing Exceptions with <I
+CLASS="EMPHASIS"
+>raise</I
+></A
+></H2
+><P
+>Exceptions are explicitly raised by <I
+CLASS="EMPHASIS"
+>raise statements</I
+>. The raise statement specifies an expression, which is evaluated to obtain the exception object.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>add_if_positive(i:INT) is
+   if i &#60; 0 then
+      raise "Negative value:" + i + "\n";
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>In the example above, the object happens to be a string that indicates the problem. In general, the exception object must provide enough information for the error handling mechanism.  Since the error handling mechanism can discriminate between different objects of different types, it is standard practice to use the type of the exception object to indicate the type of the error that occurred.</P
+><H2
+><A
+NAME="PROTECT"
+>10.1.2. Catching Exceptions with <I
+CLASS="EMPHASIS"
+>protect</I
+></A
+></H2
+><P
+>Exceptions are passed to higher contexts until a handler is found and the exception is caught.  Exceptions are caught using protect statements.  The protect statement surrounds a piece of code, and provides an appropriate method of handling any exceptions that might occur when executing that piece of code.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>protect
+   foo;
+when $STR then
+   #ERR + "An error in foo!:" + exception.str;
+when INT then 
+   #ERR + "INT error=" + exception; -- 'exception' of type INT
+else
+   -- Some other error handling
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>When there is an uncaught exception in a protect statement, the system finds the first type specifier listed in the '<TT
+CLASS="LITERAL"
+>when</TT
+>' lists which is a supertype of the exception object type. The statement list following this specifier is executed and then control passes to the statement following the <TT
+CLASS="LITERAL"
+>protect</TT
+> statement.   </P
+><P
+>In the protect clause, the exception raised may be referred to by the built in expression <TT
+CLASS="LITERAL"
+>'exception'</TT
+><A
+NAME="AEN2118"
+HREF="#FTN.AEN2118"
+>[1]</A
+>, which refers to the exception object.  The type of the exception object can be used to categorize the exception and to discriminate between exceptions when they are actually caught.  In fact, the <TT
+CLASS="LITERAL"
+>when</TT
+> clauses may be viewed as a <TT
+CLASS="LITERAL"
+>typecase</TT
+> (see <A
+HREF="typecase.html"
+>unnamedlink</A
+>) on the exception object.  </P
+><BLOCKQUOTE
+CLASS="FOOTNOTES"
+><P
+><A
+NAME="FTN.AEN2118"
+HREF="exceptions.html#AEN2118"
+>[1]</A
+> In fact, you can look at the tail half of the protect as a typecase on the exception object.</P
+></BLOCKQUOTE
+><H2
+>Points to note</H2
+><P
+><P
+></P
+><UL
+><LI
+><P
+>No statements may follow a <TT
+CLASS="LITERAL"
+>raise</TT
+> statement in a statement list because they can never be executed.</P
+></LI
+><LI
+><P
+>If there is no <TT
+CLASS="LITERAL"
+>else</TT
+> clause in a <TT
+CLASS="LITERAL"
+>protect</TT
+> statement, and none of the types in the <TT
+CLASS="LITERAL"
+>when</TT
+> branches matches the type of the exception object,  then the exception is passed to the next higher protect statement</P
+></LI
+></UL
+></P
+><H2
+><A
+NAME="AEN2134"
+>10.1.3. Usage to avoid</A
+></H2
+><P
+>Exceptions can be significantly slower than ordinary routine calls, so they should be avoided except for truly exceptional (unexpected) cases.  Using exceptions to implement normal control flow may be tempting, but should be avoided. For instance, in the <TT
+CLASS="LITERAL"
+>STR_CURSOR</TT
+> class, we can make use of exceptions for parsing. It might be tempting to write code like the following
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>test_bool:BOOL is
+   protect
+      current_state ::= save_state;
+      b ::= get_bool;
+      restore_state(current_state);
+   when STR_CURSOR_EX then
+      return(false);
+   end;
+   return(true);
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The above code determines whether a boolean is present in the string by trying to read one and treating  an error state as evidence that there is no boolean.  While it is perfectly correct code,   this is an example of what you should not do.  The implementation of a function should not rely on exceptions for its normal functioning.  Doing so is extremely inefficient and can result in an unnecessarily complicated flow of control.</P
+><H2
+><A
+NAME="AEN2140"
+>10.1.4. Alternatives to Exceptions</A
+></H2
+><P
+>The alternative to using exceptions is to use a sticky error flag in the class, as is done by IEEE exceptions and the current <TT
+CLASS="LITERAL"
+>FILE</TT
+> classes. This has problems such as the fact that the outermost error is logged, not the most immediate one, and it is very easy to forget to test for  the error. However, this method has a much lower overhead and is suitable in certain cases.</P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="closures2064.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="exceptions2144.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Further Examples of Closures</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+>&nbsp;</TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>A more elaborate example</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

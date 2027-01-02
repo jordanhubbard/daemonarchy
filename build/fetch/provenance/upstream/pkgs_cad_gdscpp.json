@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/judefdiv/gdscpp/tar.gz/20018e1",
+ "version": "g20200611",
+ "license": "MIT",
+ "origin": "cad/gdscpp",
+ "package": "//pkgs/cad/gdscpp",
+ "tarball_sha256": "45578dc125db5da8104299951a22b688885d1fea8a9ec697fa3bd63ba6c174ec",
+ "imported_patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "result_digest": "72d20791e3d538f116f0a08bb2edbfe688da1e6fccf0d29760b410eae69ad99c",
+ "dropped_build_files": []
+}

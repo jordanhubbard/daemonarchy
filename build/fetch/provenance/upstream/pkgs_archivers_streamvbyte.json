@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/lemire/streamvbyte/tar.gz/v3.0.0",
+ "version": "v3.0.0",
+ "license": "APACHE20",
+ "origin": "archivers/streamvbyte",
+ "package": "//pkgs/archivers/streamvbyte",
+ "tarball_sha256": "6f1fcd6b3e2e0d301d8c8691be12290f7c10611f43075c8e6c53dc5c2131fe89",
+ "imported_patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "result_digest": "a8804c309862219976cbbd3cf9eb2259855cd8e76b3ec2711dc75e0a99b71921",
+ "dropped_build_files": []
+}

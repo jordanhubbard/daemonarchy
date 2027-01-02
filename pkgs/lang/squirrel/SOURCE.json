@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/albertodemichelis/squirrel/tar.gz/v3.2",
+ "sha256": "02805414cfadd5bbb921891d3599b83375a40650abd6404a8ab407dc5e86a996",
+ "strip_prefix": "squirrel-3.2",
+ "version": "v3.2",
+ "license": "MIT",
+ "origin": "lang/squirrel",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "f5d6e384bceaff769003743ee922f23f2d01b4a2f393389c7cd72e0c9be7eadb",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

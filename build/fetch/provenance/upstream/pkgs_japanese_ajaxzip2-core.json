@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/ajaxzip2-20081102-core.zip",
+ "version": "20081102",
+ "license": "",
+ "origin": "japanese/ajaxzip2-core",
+ "package": "//pkgs/japanese/ajaxzip2-core",
+ "tarball_sha256": "f628f8441d50eb8c17e942be156f042ace52f403550abbaceb6769fdbd6be917",
+ "imported_patches": [],
+ "result_digest": "6219e0604476b902cc81a7e03455dbd3019f3828c8f988097938e9c898727b4e",
+ "dropped_build_files": []
+}

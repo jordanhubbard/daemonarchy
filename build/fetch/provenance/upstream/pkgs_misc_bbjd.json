@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/bbjd-1.01.tar.gz",
+ "version": "1.01",
+ "license": "",
+ "origin": "misc/bbjd",
+ "package": "//pkgs/misc/bbjd",
+ "tarball_sha256": "37033f55e3f1b5a1fe6e2305c8ecf3d5efe90e65a13474189e0919919cc97007",
+ "imported_patches": [
+  "patches/patch-Makefile"
+ ],
+ "result_digest": "9a5b4942d24585ae77d2220338c78706bf2781652839454b0cde2da9c320d561",
+ "dropped_build_files": []
+}

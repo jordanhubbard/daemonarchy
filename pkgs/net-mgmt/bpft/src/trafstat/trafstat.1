@@ -1,0 +1,122 @@
+.\" Copyleft 2001 Stas Degteff <g@grumbler.org>
+.\"
+.\" $Id: trafstat.1,v 1.2 2002/10/18 03:28:28 stas_degteff Exp $
+.\"
+.Dd November 11, 2001
+.Dt TRAFSTAT 1
+.Os
+
+.Sh NAME
+.Pp
+.Nm trafstat
+.Nd grab current traffic statistics from daemon
+
+.Sh SYNOPSIS
+.Pp
+.Nm trafstat
+.Op Fl V
+.Nm trafstat
+.Op Fl i Ar iface
+.Op Fl b | Fl fnN
+.Op host Op port
+
+.Sh DESCRIPTION
+.Pp
+.Nm trafstat
+show current traffic statistic collected in
+.Nm trafd
+internal buffer (see
+.Xr trafd 8 ) .
+.Pp
+Output formatted to 7 columns: 
+.Bl -tag -width 11n -enum
+.It From
+packet's source address
+.It (from) Port
+packet's source port (for tcp or udp)
+.It To
+packet's destination address
+.It (to) Port
+packet's destination port (for tcp or udp)
+.It Proto
+protocol (see
+.Xr protocols 5
+and 
+.Pa /etc/protocols )
+.It Data
+size of the packet data frame
+.It All
+full size of the IP packet (traffic value)
+.El
+
+.Sh OPTIONS
+.Pp
+.Bl -tag -width 8n
+.It Fl V
+Print version number and exit.
+.It Fl i Ar iface
+Interface name, which trafd listen traffic
+.It Fl A
+Resolve local network and broadcast adresses (default not resolved)
+.It Fl b
+Binary output (use for save to file)
+.It Fl f
+Resolve addresses only for hosts in local network.
+.It Fl n
+Don't resolve addresses to host names.
+.It Fl N
+Output only host names (without domain name).
+.It host
+Request traffic statistic from remote host (traffic server).
+.It port
+Remote traffic server port.
+.El
+
+.Sh EXIT STATUS
+.Pp
+.Bl -tag -width 3n
+.It Sy 1
+Error (see log)
+.It Sy 0
+Success.
+.El
+
+.Sh FILES
+.Pp
+.Pa /var/log/trafstat.log
+.Dl log file.
+
+.Sh COMPATIBILITY
+Tested on:
+BSDI BSD/386 1.0 (BPFT versions 1.0-2.0),
+.Fx 2.2.8
+(BPFT version 2.0),
+.Fx 3.0
+and above,
+.Fx 4.0
+and above (BPFT version 3.0 and above).
+.Pp
+BPFT versions 3.*, 4.* work only on
+.Fx 3.0
+and above: requred library
+.Nm pcap
+(see
+.Xr pcap 3 )
+not included into previous versions of the
+.Fx
+
+.Sh SEE ALSO
+.Xr trafstatd 8 ,
+.Xr trafd 8 ,
+.Xr traflog 1 ,
+.Xr trafshow 1 ,
+.Xr bpf 4 ,
+.Xr pcap 3 .
+
+.Sh AUTHORS
+.An Vladimir Vorobyev Aq bob@turbo.nsk.su
+.Dl autor of the BPFT project, versions 1.0..2.0
+.An Vitaly V. Belekhov Aq vitaly@riss-telecom.ru
+.Dl 3.0 release
+.An Stas Degteff Aq g@grumbler.org
+.Dl 4.0 release, man pages

@@ -1,0 +1,14 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/totd-1.5.1.tar.gz",
+ "version": "1.5.1",
+ "license": "",
+ "origin": "dns/totd",
+ "package": "//pkgs/dns/totd",
+ "tarball_sha256": "1a09ef6dcf382beea3546eec3138eadfbaeec198a6f921c96e8937e91a1e06fa",
+ "imported_patches": [
+  "patches/patch-Makefile.in",
+  "patches/patch-totd.c"
+ ],
+ "result_digest": "f8a20f4a8deba3127b709501e9ec2baaf1fd4d45eee9b88e052cb5c04d43884b",
+ "dropped_build_files": []
+}

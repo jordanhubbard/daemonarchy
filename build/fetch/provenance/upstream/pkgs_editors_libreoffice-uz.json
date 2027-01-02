@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libreoffice/i18n/LibreOffice_26.8.1_Linux_x86-64_deb_langpack_uz.tar.gz",
+ "version": "",
+ "license": "",
+ "origin": "editors/libreoffice-uz",
+ "package": "//pkgs/editors/libreoffice-uz",
+ "tarball_sha256": "5955418b2f2bff10f8fd9048f9c5308bfb74b8349a8181ac46d73779f08ce74d",
+ "imported_patches": [],
+ "result_digest": "fa3274dce7b9969446c89919550fb090b09e568d3352e66a30565b391cd5ca38",
+ "dropped_build_files": []
+}

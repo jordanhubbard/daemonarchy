@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/gradle/gradle-completion/tar.gz/v1.4.1",
+ "sha256": "5d77f0c739fe983cfa86078a615f43be9be0e3ce05a3a7b70cb813a1ebd1ceef",
+ "strip_prefix": "gradle-completion-1.4.1",
+ "version": "v1.4.1",
+ "license": "MIT",
+ "origin": "devel/gradle-completion",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "04dbe9e1e5b94962ffaece06be6e891703d4a2a6c4e5d1c32b2f059c5e57821d"
+}

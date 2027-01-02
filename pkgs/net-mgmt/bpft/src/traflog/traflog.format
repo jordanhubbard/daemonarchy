@@ -1,0 +1,44 @@
+#
+#	BPFT: User defined descriptions of the traflog output format.
+#
+#	Keyword		Description		Argument type
+#	-----------------------------------------------------
+# 	from		source address		printf string
+# 	to		destination address	printf string
+#	sport		source port		printf string
+#	dport		destination port	printf string
+#	proto		service protocol	printf string
+#	bytes		number of data bytes	printf digit
+#	psize		number of all bytes	printf digit
+#	ftime		first time		strftime
+#	ltime		last time		strftime
+#
+
+#
+# like default output format
+#
+default {
+
+from:"%-18.18s " sport:"%-6.6s "	to:"%-18.18s " dport:"%-6.6s "
+		proto:"%-4.4s " bytes:"%9lu " psize:"%10lu\n"
+
+};
+
+#
+# the same as above, but show configuration file facility
+#
+facility
+{
+	from address "%-18.18s " and source sport "%-6.6s "
+	to address "%-18.18s " and destination dport "%-6.6s "
+	with use protocol "%-4.4s " was passed data bytes "%9lu "
+	or in full packets size (psize) "%10lu\n"
+} ;
+
+#
+# mailacct output format
+#
+mailacct {
+	from:"[%s]" sport:"!%s" proto:"/%s" to:"\t[%s]" dport:"!%s" proto:"/%s"
+		psize:"\t%lu" ftime:"\t%d.%m.%y %T\n"
+};

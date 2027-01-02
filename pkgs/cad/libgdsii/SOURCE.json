@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libgdsii-0.21.tar.gz",
+ "sha256": "31c90a4fb699746d051c0c597ef0543889c9f17b2a711fed398756ac4f1b1f4c",
+ "strip_prefix": "libgdsii-0.21",
+ "version": "0.21",
+ "license": "GPLv3",
+ "origin": "cad/libgdsii",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "4c7fe100ecb56354cef7a62bafa580b9e0099e643dfd0e8cc99e514c676e790f"
+}

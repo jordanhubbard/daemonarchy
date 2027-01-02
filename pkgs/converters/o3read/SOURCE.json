@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/o3read-0.0.4.tar.gz",
+ "sha256": "3704b448099d3396bec4cf503c298628c815703aae12bfcddbac4444bc786430",
+ "strip_prefix": "o3read-0.0.4",
+ "version": "0.0.4",
+ "license": "GPLv2+",
+ "origin": "converters/o3read",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "b40d2b254dff80661df29fb3b0f6a5ec4bdded1032f39b9eaeb526f21cd8202a"
+}

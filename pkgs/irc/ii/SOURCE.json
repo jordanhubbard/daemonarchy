@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/ii-2.0.tar.gz",
+ "sha256": "4f67afcd208c07939b88aadbf21497a702ad0a07f9b5a6ce861f9f39ffe5425b",
+ "strip_prefix": "ii-2.0",
+ "version": "2.0",
+ "license": "MIT",
+ "origin": "irc/ii",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "b9d7b10c29515f6814c5225dea15382c290e0561cb359dd4012d2b13bb00d50c"
+}

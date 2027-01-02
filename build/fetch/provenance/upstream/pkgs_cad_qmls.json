@@ -1,0 +1,15 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/qmls-0.2.tar.gz",
+ "version": "0.2",
+ "license": "",
+ "origin": "cad/qmls",
+ "package": "//pkgs/cad/qmls",
+ "tarball_sha256": "5350954aa78cd4145eacd7a1462a6fac6698ad6eab796d49ab3451bc3e5a3827",
+ "imported_patches": [
+  "patches/patch-mccluskey.cpp",
+  "patches/patch-qmls_cdl.cpp",
+  "patches/patch-quinegroup.cpp"
+ ],
+ "result_digest": "ac28328da55290c63c40721111cefa6c2f38cc879ecbfa4498f165dfa9330f9b",
+ "dropped_build_files": []
+}

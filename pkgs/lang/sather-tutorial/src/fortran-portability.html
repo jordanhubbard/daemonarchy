@@ -1,0 +1,207 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Portability Issues</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Interfacing with Fortran"
+HREF="fortran.html"><LINK
+REL="PREVIOUS"
+TITLE="Parameter Passing"
+HREF="fortran-parameters.html"><LINK
+REL="NEXT"
+TITLE="Interfacing with ANSI C"
+HREF="c.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="fortran-parameters.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 13. Interfacing with Fortran</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="c.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="FORTRAN-PORTABILITY"
+>13.5. Portability Issues</A
+></H1
+><P
+>This section discusses the portability of the Sather/Fortran interface. See <A
+HREF="fortran-names.html"
+>unnamedlink</A
+> about Various name binding portability issues. Issues relevant to code portability are addressed here.</P
+><H2
+><A
+NAME="AEN2981"
+>13.5.1. Portability of the Interface Implementation Code</A
+></H2
+><P
+>It is important to distinguish between portability of the Sather compiler module that implements the Sather/Fortran interface and the portability of the code it generates. The Fortran 77 interface module is written entirely in Sather and is integrated with the ICSI Sather compiler. The Fortran interface should be available on all platforms where the ICSI Sather compiler is available. In particular, it is available on most UNIX platforms.</P
+><H2
+><A
+NAME="AEN2984"
+>13.5.2. Portability of the Generated Code</A
+></H2
+><P
+>The Fortran 77 standards says that all Fortran 77 types except for COMPLEX, DOUBLE PRECISION, and CHARACTER of any flavor occupy a single "unit" of storage space. COMPLEX and DOUBLE PRECISION types take two "units" of storage. This may need to be adjusted accordingly when porting the Sather compiler to a different platform. A modification to "System/Common/fortran.h" may be necessary. "System/Common/fortran.h" contains a set of definitions for Fortran storage types used by the Sather/Fortran interface:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>typedef long int    F_INTEGER;
+typedef long int    F_LOGICAL;
+typedef float       F_REAL;
+typedef double      F_DOUBLE;
+typedef char        F_CHARACTER;
+typedef long int    F_LENGTH;
+typedef struct {
+   F_REAL re, im;
+} F_COMPLEX_struct;
+typedef F_COMPLEX_struct F_COMPLEX;
+...</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>This proves to be adequate for most UNIX platforms. On the Cray, however, both float and double types occupy the same storage, and to conform to Fortran 77 specification, fortran.h needs to be edited to define F_DOUBLE as "long double". For the Macintosh, however, it should be defined as "short double."</P
+><P
+>This is a full set of C types that are used by the interface as return and argument types:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>F_INTEGER
+F_LOGICAL
+F_REAL
+F_DOUBLE
+F_CHARACTER
+F_STRING
+F_LENGTH
+F_COMPLEX
+F_HANDLER
+F_ROUT
+integer or integer*4
+logical
+real
+double
+character or character*1
+character*n
+string length (same as F_INTEGER)
+complex
+call argument for a subroutine with alternate returns
+a routine passed as argument</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Array types are represented as pointer to corresponding scalar types.</P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="fortran-parameters.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="c.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Parameter Passing</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="fortran.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Interfacing with ANSI C</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

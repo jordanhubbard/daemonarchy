@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/vancegroup/freealut/tar.gz/8abb420",
+ "sha256": "229f33367404c61fb6341398c5a7e74dbecea886b4acc3d59d42a09c669b83fe",
+ "strip_prefix": "freealut-8abb420",
+ "version": "1.1.0.20240801",
+ "license": "GPLv2",
+ "origin": "audio/freealut",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "152dab07fae99a4a2f92da45e88ef90b59aa060803a7c693be990774a4c83f65",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

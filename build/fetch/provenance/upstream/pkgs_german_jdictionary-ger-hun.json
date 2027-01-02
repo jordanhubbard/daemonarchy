@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/SmartGerHun-1_4.jar",
+ "version": "1.4",
+ "license": "",
+ "origin": "german/jdictionary-ger-hun",
+ "package": "//pkgs/german/jdictionary-ger-hun",
+ "tarball_sha256": "69512507fb2e77c2c013a8af2be793932f5500308b742aeb54d9161e4b4dbb56",
+ "imported_patches": [],
+ "result_digest": "d8658709ea4cf6f3bcb657cccca10350e3a75ade9f2074310b5bcf058c5a1e06",
+ "dropped_build_files": []
+}

@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/nmealib-0.5.3.zip",
+ "version": "0.5.3",
+ "license": "LGPL21",
+ "origin": "comms/nmealib",
+ "package": "//pkgs/comms/nmealib",
+ "tarball_sha256": "41e9fbb8fd5cb1836ff727355b3debe98662b39beb7493af9b78bc4bd4a2ad7d",
+ "imported_patches": [
+  "patches/patch-Makefile"
+ ],
+ "result_digest": "f1c27584915e5f15deb4e4c90782276964c62caeb0439d84b181cf4af4bdd7f4",
+ "dropped_build_files": []
+}

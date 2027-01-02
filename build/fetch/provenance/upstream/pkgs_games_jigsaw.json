@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/Jigsaw-0.8.tar.gz",
+ "version": "0.8",
+ "license": "GPLv2+",
+ "origin": "games/jigsaw",
+ "package": "//pkgs/games/jigsaw",
+ "tarball_sha256": "35aaddd5582edb07c302496f9a70bc9c344755c321eebf30feb540d0c993e6c3",
+ "imported_patches": [],
+ "result_digest": "79eefc4072eb7ba21bb150a4a508dacad3424f135e06c4e1da107da924366e30",
+ "dropped_build_files": []
+}

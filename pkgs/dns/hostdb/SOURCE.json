@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/TomOnTime/hostdb/tar.gz/fb23e67642514f5",
+ "sha256": "d5114c245a743d84ea9ad2efa018b686f7248cda3bcb0b0cef8ded114088d02b",
+ "strip_prefix": "hostdb-fb23e67642514f5",
+ "version": "1.004",
+ "license": "GPLv2",
+ "origin": "dns/hostdb",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-bin.diff"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "807b6cd1ae17572f6aec00c4de7e17334aa2d8fcfb305f4883643928705a4010"
+}

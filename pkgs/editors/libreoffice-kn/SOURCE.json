@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libreoffice/i18n/LibreOffice_26.8.1_Linux_x86-64_deb_langpack_kn.tar.gz",
+ "sha256": "2f768e5042dcdce68eeb798dedb42e9d7d7e57002d252dbe81f8967db3bd1e4b",
+ "strip_prefix": "LibreOffice_26.8.1.1_Linux_x86-64_deb_langpack_kn",
+ "version": "",
+ "license": "",
+ "origin": "editors/libreoffice-kn",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "823029c50586fbeaee1056de2a5becc0200528584186603090b42d8a0dd00440"
+}

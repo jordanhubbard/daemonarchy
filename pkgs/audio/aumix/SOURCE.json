@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/aumix-2.9.1.tar.bz2",
+ "sha256": "d2ce43d532ef75072c8d4e7922e3bc06be6d97765a508d9ceb0d1766bbe70e29",
+ "strip_prefix": "aumix-2.9.1",
+ "version": "2.9.1",
+ "license": "GPLv2",
+ "origin": "audio/aumix",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "f2260f8f6ab99b5a7ead1fe55ca19e29ad79b8e7c652b303e3cfd4d01f181d52"
+}

@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/multican-0.0.5.tar.gz",
+ "sha256": "66f92c4a8afcf91dbe5081613db5c9da2b7e5222b64d935e64928e0265d5748a",
+ "strip_prefix": "multican-0.0.5",
+ "version": "0.0.5",
+ "license": "GPLv2+",
+ "origin": "graphics/multican",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-usbio.c",
+  "patches/patch-usbio.h"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "4a0bae12fbe07eccab7eabd86891ec1cb727617dd01037c0428b4ba7366867ac"
+}

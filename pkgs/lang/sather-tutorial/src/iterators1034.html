@@ -1,0 +1,359 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Iterator Examples</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Loops and Iterators"
+HREF="iterators.html"><LINK
+REL="PREVIOUS"
+TITLE="Defining Iterators"
+HREF="iterators873.html"><LINK
+REL="NEXT"
+TITLE="Code Inclusion and Partial Classes"
+HREF="inclusion.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="iterators873.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 3. Loops and Iterators</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="inclusion.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="AEN1034"
+>3.3. Iterator Examples</A
+></H1
+><P
+>Some of the following examples make use of arrays, which will be introduced in the chapter on Parametrized Classes</P
+><P
+>Because they are so useful, the '<TT
+CLASS="LITERAL"
+>while!</TT
+>', '<TT
+CLASS="LITERAL"
+>until!</TT
+>' and '<TT
+CLASS="LITERAL"
+>break!</TT
+>' iterators are built into the language.  Here's how '<TT
+CLASS="LITERAL"
+>while!</TT
+>' could be written if it were not a primitive
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>while!(pred:BOOL) is
+   -- Yields as long as 'pred' is true
+   loop
+      if pred then
+         yield;
+      else
+         quit;
+      end;
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The built-in class '<TT
+CLASS="LITERAL"
+>INT</TT
+>' defines some useful iterators.  Here's the definition of '<TT
+CLASS="LITERAL"
+>upto!</TT
+>'.  Unlike the argument '<TT
+CLASS="LITERAL"
+>pred</TT
+>' used above, '<TT
+CLASS="LITERAL"
+>i</TT
+>' here is declared to be '<TT
+CLASS="LITERAL"
+>once</TT
+>'; when '<TT
+CLASS="LITERAL"
+>upto!</TT
+>' is called, the argument is only evaluated once, the first time the iterator is called in the loop.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>upto!(once i:SAME):SAME is
+   -- Yield successive integers from self to `i' inclusive.
+   r ::= self;
+   loop
+      until!(r &#62; i);
+      yield r;
+      r := r + 1
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>To add up the integers 1 through 10, one might say
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>sum:INT := 0;
+loop
+   sum := sum + 1.upto!(10);
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Or, using the library iterator '<TT
+CLASS="LITERAL"
+>sum!</TT
+>' like this.  '<TT
+CLASS="LITERAL"
+>x</TT
+>' needs to be declared (but not initialized) outside the loop, so its value is available after the loop terminates.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>x:INT;
+loop
+   x := INT::sum!(1.upto!(10));
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Some of the most common uses of iters are with container objects.  Arrays, lists, sets, trees, strings, and vectors all have iterators to yield all their elements.  Here we print all the elements of some container '<TT
+CLASS="LITERAL"
+>a</TT
+>'
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a:ARRAY{INT} := |1,2,7|;
+loop
+   #OUT + a.elt!.str + '\n';
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>This doubles the elements of array '<TT
+CLASS="LITERAL"
+>a</TT
+>'
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>loop
+   a.set!(a.elt! * 2);
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>This computes the dot product of two vectors '<TT
+CLASS="LITERAL"
+>a</TT
+>' and '<TT
+CLASS="LITERAL"
+>b</TT
+>'.  There is also a built-in method '<TT
+CLASS="LITERAL"
+>dot</TT
+>' to do this.  '<TT
+CLASS="LITERAL"
+>x</TT
+>' needs to be declared (but not initialized) before the loop.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>loop
+   x := sum!(a.elt! * b.elt!);
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+>Separating elements of a list</H2
+><P
+>When printing out the elements of a container, or other kinds of lists, it is usually appropriate to insert a separator between all the elements (but, of course, not after the last element).  There is a convenient iterator in the string class that does exactly this:.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a:ARRAY{INT} := |1,2,3|;
+loop
+   #OUT + ",".separate!(a.elt!.str);
+end;
+-- Prints out 1,2,3</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The <TT
+CLASS="LITERAL"
+>separate!</TT
+> iterator is called on the string which you wish to use to separate components of the list.  In this case, the list elements will be separated by a comma. The definition of this iterator is as shown below
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class STR is
+   ...
+   separate!(s: STR): STR is
+      -- On the first iteration just outputs `s', on later iterations
+      -- it outputs self followed by `s'.
+      yield s.str;
+      loop
+         yield self + s.str;
+      end;
+   end;
+   ...
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Note that the argument to the iterator is not a <TT
+CLASS="LITERAL"
+>once</TT
+> argument, and will be evaluated each time the iterator is called.</P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="iterators873.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="inclusion.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Defining Iterators</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="iterators.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Code Inclusion and Partial Classes</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

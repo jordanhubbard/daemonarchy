@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/DeanIsMe/SevSeg/tar.gz/v3.7.0",
+ "version": "v3.7.0",
+ "license": "MIT",
+ "origin": "devel/arduino-sevseg",
+ "package": "//pkgs/devel/arduino-sevseg",
+ "tarball_sha256": "141ef854d89657f73b5fd4211e21521d91b6d7415d7f1c8e8fbc361f5b90633a",
+ "imported_patches": [],
+ "result_digest": "0825edd6ff26777ccc7fb94fbfc07c3288a24210d506b3e4d9f26b709e466316",
+ "dropped_build_files": []
+}

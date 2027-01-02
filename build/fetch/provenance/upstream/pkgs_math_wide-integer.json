@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/ckormanyos/wide-integer/tar.gz/v1.01",
+ "version": "v1.01",
+ "license": "BSL",
+ "origin": "math/wide-integer",
+ "package": "//pkgs/math/wide-integer",
+ "tarball_sha256": "d295c92a6c70b89f8901f31bcc3f0e8128b5ff5e60e549f4063196b0b3bc9603",
+ "imported_patches": [],
+ "result_digest": "8e5cf81d7d65f1ef09095e767a843b8059ada105057350a91e4e3d6ca293eb4d",
+ "dropped_build_files": []
+}

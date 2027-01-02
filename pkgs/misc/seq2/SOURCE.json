@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/seq2-0.2.tar.gz",
+ "sha256": "cb7f3de867de66a8020b1012b96eb1be2a3225a09e47c1c13fbf652cf394e553",
+ "strip_prefix": "seq2-0.2",
+ "version": "0.2",
+ "license": "GPLv2",
+ "origin": "misc/seq2",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile.in",
+  "patches/patch-src-info.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "70ed38cebc807e8ec3e59ecdad1d4edb467b5f6f12e31dbf526e69d04c75d720"
+}

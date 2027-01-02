@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/filebench/filebench/tar.gz/1.5-alpha3-27-g22620e6",
+ "sha256": "d220dacdb460fc77b4a756098cf9716c9d2a8464b8231476040d9551570f0bbf",
+ "strip_prefix": "filebench-1.5-alpha3-27-g22620e6",
+ "version": "1.5-alpha3-27-g22620e6",
+ "license": "CDDL",
+ "origin": "benchmarks/filebench",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "3a16e4bbd635e4ceb3f3e4b4cd3ebc92a4278ddf6260a6ca8e8455a1c240cafb",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

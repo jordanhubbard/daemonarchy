@@ -1,0 +1,14 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/epwutil-1.1.tar.gz",
+ "version": "1.1",
+ "license": "",
+ "origin": "japanese/epwutil",
+ "package": "//pkgs/japanese/epwutil",
+ "tarball_sha256": "a45c4998a7b4fc0c3c9ad5eeadc24faa3517432bec46d9980b0fe691504ae9fb",
+ "imported_patches": [
+  "patches/patch-catdump.c",
+  "patches/patch-makefile.unx"
+ ],
+ "result_digest": "a72a6eb1f4861a9a896ba843166bf00ae4910959f2a3d43629c07e1f4fc55495",
+ "dropped_build_files": []
+}

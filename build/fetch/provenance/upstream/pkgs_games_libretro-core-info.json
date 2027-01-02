@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/libretro/libretro-core-info/tar.gz/v1.22.2",
+ "version": "v1.22.2",
+ "license": "MIT",
+ "origin": "games/libretro-core-info",
+ "package": "//pkgs/games/libretro-core-info",
+ "tarball_sha256": "91b543fe636b4a0dc320c258b04f7b5f76cc26637e8f81cb9658536e8979b563",
+ "imported_patches": [],
+ "result_digest": "372dd99d8f1f19a8dfade4db6d7106566041f82ccbbafad3b92d28605b87fb33",
+ "dropped_build_files": []
+}

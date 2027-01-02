@@ -1,0 +1,559 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Defining Classes and Creating Objects</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Classes and Objects"
+HREF="classes.html"><LINK
+REL="PREVIOUS"
+TITLE="Classes and Objects"
+HREF="classes.html"><LINK
+REL="NEXT"
+TITLE="Class Data: shared and const"
+HREF="classes382.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="classes.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 2. Classes and Objects</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="classes382.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="AEN275"
+>2.2. Defining Classes and Creating Objects</A
+></H1
+><P
+>Objects are usually models of conceptual or real-world entities; they consist of a combination of data, which models the state of the entity and operations which model the behavior of the entity. The body of a  Sather class consists of a list of features which define the data and behavior of the class. A class defines a new type and may be used to create object instances of that type.<A
+NAME="AEN278"
+HREF="#FTN.AEN278"
+>[1]</A
+></P
+><BLOCKQUOTE
+CLASS="FOOTNOTES"
+><P
+><A
+NAME="FTN.AEN278"
+HREF="classes275.html#AEN278"
+>[1]</A
+> This is only true for reference, immutable and some kinds of external classes. Abstract a, partial and most external classes cannot  have instances.</P
+></BLOCKQUOTE
+><P
+>We will start by describing the data elements and then move on to the operations. In subsequent sections, we will describe the definition of object behavior in the form of routines.  We will then point out that Sather provides a level of abstraction, which permits the state and behavior of the object to be treated in a uniform manner.  Finally,  we will describe the somewhat unusual meaning of assignment in Sather that makes this uniformity possible.</P
+><H2
+><A
+NAME="POINT"
+>2.2.1. Defining Simple Classes</A
+></H2
+><P
+>The state of a class is defined by attributes, which are have the prefix <TT
+CLASS="LITERAL"
+>attr</TT
+>:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class POINT is
+   attr x:INT;
+   attr y:INT;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The <TT
+CLASS="LITERAL"
+>POINT</TT
+> class above defines an <TT
+CLASS="LITERAL"
+>'x'</TT
+> and a <TT
+CLASS="LITERAL"
+>'y'</TT
+> attribute both of which are integers. This class is useless, as it stands, since it provides no way to create instances of itself.</P
+><H2
+>Object Creation: <TT
+CLASS="LITERAL"
+>create</TT
+> and <TT
+CLASS="LITERAL"
+>new</TT
+></H2
+><P
+>To make objects of the <TT
+CLASS="LITERAL"
+>POINT</TT
+> class, we have to introduce a <TT
+CLASS="LITERAL"
+>create</TT
+> routine
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class POINT is
+   attr x, y:INT;
+
+   create(xvalue,yvalue:INT):POINT is
+      res:POINT := new;
+      res.x := xvalue;
+      res.y := yvalue;
+      return res;
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The <TT
+CLASS="LITERAL"
+>create</TT
+> routine first calls the special expression <TT
+CLASS="LITERAL"
+>'new'</TT
+>.  <TT
+CLASS="LITERAL"
+>'new'</TT
+>  creates a new uninitialized instance of the <TT
+CLASS="LITERAL"
+>POINT</TT
+> class and returns it.  All the attributes in the new instance have default 'void' values. It then assigns the  <TT
+CLASS="LITERAL"
+>'x'</TT
+> and <TT
+CLASS="LITERAL"
+>'y'</TT
+> attributes of this new instance to <TT
+CLASS="LITERAL"
+>xvalue</TT
+> and <TT
+CLASS="LITERAL"
+>yvalue</TT
+> respectively.  Instances of the <TT
+CLASS="LITERAL"
+>POINT</TT
+> class can then be created as shown below
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>p:POINT := POINT::create(3,5);</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Since creation is such a common operation, Sather provides a special shorthand  for calls to the routine <TT
+CLASS="LITERAL"
+>'create'</TT
+>.  The <TT
+CLASS="LITERAL"
+>'create'</TT
+> routine shown could be invoked with the # sign as shown below
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>point:POINT := #POINT(3,5);</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Expressions using the <TT
+CLASS="LITERAL"
+>#</TT
+> sign are referred to as <I
+CLASS="EMPHASIS"
+>creation expressions</I
+>,  and are a convenient shorthand used for creating new objects and initializing their attributes. </P
+><H2
+>Attribute access</H2
+><P
+>When an object of the class <TT
+CLASS="LITERAL"
+>POINT</TT
+> is created, the <TT
+CLASS="LITERAL"
+>'x'</TT
+> and <TT
+CLASS="LITERAL"
+>'y'</TT
+> attributes may be accessed by 'dotting' into the object.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a:POINT := #POINT(3,5);
+-- Create a new point
+#OUT + a.x ;
+-- Prints out the value of 'x', which is 3
+a.x := 5;
+-- Sets the value of the 'x' attribute to 5</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+>Points to note</H2
+><P
+><P
+></P
+><UL
+><LI
+><P
+>The semantics of a class is independent of the textual order of its class elements.  In particular, the actual attribute layout used by a Sather implementation is invisible to a programmer.</P
+></LI
+><LI
+><P
+>The scope of feature names is the class body</P
+></LI
+><LI
+><P
+>Feature names may be either lower or upper case.</P
+></LI
+><LI
+><P
+>Class names must be all upper case letters (underscores and digits are permitted except as the first character).</P
+></LI
+><LI
+><P
+>The feature namespace is separate from the class namespace.  </P
+></LI
+><LI
+><P
+>The scope of class names is the entire program; no two classes can have the same name (unless they have different number of parameters, which will be explained in the chapter on class parametrization).</P
+></LI
+><LI
+><P
+>You have to explicitly call <TT
+CLASS="LITERAL"
+>'new'</TT
+> in the create routine.  The following code exhibits a common error:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class POINT is
+   attr x,y:INT;
+
+   create(xval, yval:INT):POINT is
+      x := xval;
+      -- Run time error! We have no object as yet!
+      y := yval;
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+></LI
+></UL
+></P
+><H2
+><A
+NAME="AEN340"
+>2.2.2. Checking whether an object has been created</A
+></H2
+><P
+>Before a variable is assigned to an object, the variable has the void value. The expression <TT
+CLASS="LITERAL"
+>'void'</TT
+> may be used to determine whether a value is void or not.</P
+><P
+>The following example will print out the string "a is void!" since a <TT
+CLASS="LITERAL"
+>POINT</TT
+> is a reference class and <TT
+CLASS="LITERAL"
+>'a'</TT
+> has not been created.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a:POINT;
+
+if void(a) then 
+   #OUT + "a is void!";
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>In the second version, the string "a is not void!" will be printed since an object has been assigned to the variable <TT
+CLASS="LITERAL"
+>'a'</TT
+>:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a:POINT := #POINT(3,5);
+
+if void(a) then  
+   #OUT + "a is void!"
+else
+   #OUT + "a is not void!"
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Note that the above test will not work in the same way for some of the built-in classes such as integers and booleans<A
+NAME="AEN352"
+HREF="#FTN.AEN352"
+>[2]</A
+>.</P
+><BLOCKQUOTE
+CLASS="FOOTNOTES"
+><P
+><A
+NAME="FTN.AEN352"
+HREF="classes275.html#AEN352"
+>[2]</A
+> The void test returns true for all integers with a value of 0 and booleans with a value of false.  In general, the void test is not useful for immutable classes.</P
+></BLOCKQUOTE
+><H2
+><A
+NAME="AEN354"
+>2.2.3. Types Introduced</A
+></H2
+><P
+>Each Sather variable and object has an associated type.  The type of the object indicates the class that was used to create the object.  In the following example, both '<TT
+CLASS="LITERAL"
+>a</TT
+>' and '<TT
+CLASS="LITERAL"
+>b</TT
+>' have the type <TT
+CLASS="LITERAL"
+>POINT</TT
+>, indicating that they are associated with instances of the <TT
+CLASS="LITERAL"
+>POINT</TT
+> class.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a:POINT := #POINT(2,3);
+b:POINT := #POINT(4,5);</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>In this example, the type of the variable <TT
+CLASS="LITERAL"
+>'a'</TT
+> is the same as the type of the object to which it is assigned.  This is always the case with the reference classes we have seen so far. </P
+><P
+>When we introduce abstract classes (<A
+HREF="abstract.html"
+>unnamedlink</A
+>),  we will see that some Sather variables can hold objects of many different types. In this case, it is useful to distinguish between the type of the variable (called the declared type) and the type of the object that it holds (called the actual type or the concrete type).</P
+><H2
+><A
+NAME="AEN366"
+>2.2.4. Hiding features: private and readonly</A
+></H2
+><P
+>A fundamental feature of object oriented programming languages is that they permit an object to hide certain features which are for internal use only.  Attributes may be completely hidden by marking them <TT
+CLASS="LITERAL"
+>private</TT
+>.  Routines may likewise be marked private, meaning that they cannot be accessed outside the original class.  Attributes can also be hidden so that they can be read but not modified from outside the class, by marking them <TT
+CLASS="LITERAL"
+>readonly</TT
+>.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class POINT2 is
+   private attr x:INT;
+   -- x cannot be seen from outside
+   readonly attr y:INT;
+   -- y cannot be changed from outside
+   create(xvalue,yvalue:INT):POINT is
+      res:POINT := new;
+      res.x := xvalue;
+      res.y := yvalue;
+      return res
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>This restricts external access to the attributes in the object
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>foo is
+   -- some other piece of code
+   a:POINT2 := #POINT2(3,5);     -- Create a new POINT2
+   #OUT + a.y;                   -- Print out '5'
+   -- Illegal: #OUT + a.x;
+   -- Illegal: a.y := 10;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+>Points to note</H2
+><P
+><P
+></P
+><UL
+><LI
+><P
+>Privacy is on a per-class  basis,  rather than on a  per-object basis. Thus, an object can access the private features of other objects of the same class.  We actually use this fact in the <TT
+CLASS="LITERAL"
+>create</TT
+> routine of the class <TT
+CLASS="LITERAL"
+>POINT2</TT
+> above.  Assignments to the attributes of <TT
+CLASS="LITERAL"
+>res</TT
+> are being done outside the object being returned.</P
+></LI
+></UL
+></P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="classes.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="classes382.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Classes and Objects</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="classes.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Class Data: shared and const</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

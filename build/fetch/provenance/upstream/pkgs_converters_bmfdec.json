@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/pali/bmfdec/tar.gz/3c19ef7",
+ "version": "g20211007",
+ "license": "GPLv2",
+ "origin": "converters/bmfdec",
+ "package": "//pkgs/converters/bmfdec",
+ "tarball_sha256": "b6c167df83e99887f516009fa07d63a7799639def77800ccd569f70dc88b85d1",
+ "imported_patches": [],
+ "result_digest": "bc5b725a0d516896b47ec6ed205b57b37f0fb48443093a89b03660d150dc2569",
+ "dropped_build_files": []
+}

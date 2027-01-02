@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/c-util/c-stdaux/tar.gz/v1.6.0",
+ "version": "v1.6.0",
+ "license": "",
+ "origin": "devel/c-stdaux",
+ "package": "//pkgs/devel/c-stdaux",
+ "tarball_sha256": "2ee2b7604a18b919f97f4357e61219520ec0b6e73f4d64ed9902cf1b5af047df",
+ "imported_patches": [],
+ "result_digest": "81c85562c817f0645e0b5d23d8576c16a9771b529388abc6d31b9ce2b58bd242",
+ "dropped_build_files": []
+}

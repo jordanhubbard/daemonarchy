@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/any1/aml/tar.gz/v1.0.0",
+ "sha256": "b2b8f743213af39f40e8bc611147d69e2ea9e010b9b19cb65246582338f28d96",
+ "strip_prefix": "aml-1.0.0",
+ "version": "v1.0.0",
+ "license": "ISCL",
+ "origin": "devel/aml",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "b57e2a50badbf954f036764d69fd7319314264e9c35a71b02ae8cd34fd7895b9",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

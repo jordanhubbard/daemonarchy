@@ -1,0 +1,67 @@
+dnl Process this file with autoconf to produce a configure script.
+
+AC_INIT(yasr, 0.6.9, mgorse@alum.wpi.edu)
+AM_INIT_AUTOMAKE()
+AM_CONFIG_HEADER(config.h)
+
+AC_ISC_POSIX
+AC_PROG_CC
+AM_PROG_CC_STDC
+AC_HEADER_STDC
+AC_PROG_INSTALL
+dnl Checks for libraries.
+AC_CHECK_LIB(util, openpty)
+
+dnl Checks for header files.
+AC_HEADER_STDC
+AC_CHECK_HEADERS(fcntl.h sys/ioctl.h sys/time.h unistd.h utmpx.h locale.h)
+AC_CHECK_HEADERS(pty.h util.h libutil.h,break)
+
+dnl Checks for typedefs, structures, and compiler characteristics.
+AC_C_CONST
+AC_TYPE_PID_T
+AC_HEADER_TIME
+
+dnl Checks for library functions.
+AC_PROG_GCC_TRADITIONAL
+AC_TYPE_SIGNAL
+AC_CHECK_FUNCS(select strdup strtol inet_pton)
+AC_REPLACE_FUNCS(openpty forkpty login_tty cfmakeraw)
+
+dnl Check for network libraries.
+AC_CHECK_FUNC(socket,,[AC_CHECK_LIB(socket,socket)])
+AC_CHECK_FUNC(gethostbyname,,[AC_CHECK_LIB(nsl,gethostbyname)])
+
+dnl Add the languages which your application supports here.
+ALL_LINGUAS=""
+
+AC_CANONICAL_HOST
+case "$host" in
+*-*-solaris*)   yasr_type_sun=true;;
+*)                  yasr_type_sun=false;;
+esac
+AM_CONDITIONAL(YASR_SUN, $yasr_type_sun)
+
+dnl Set PACKAGE_SOURCE_DIR in config.h.
+packagesrcdir=`cd $srcdir && pwd`
+AC_DEFINE_UNQUOTED(PACKAGE_SOURCE_DIR, "${packagesrcdir}")
+
+dnl Use -Wall if we have gcc.
+changequote(,)dnl
+if test "x$GCC" = "xyes"; then
+  case " $CFLAGS " in
+  *[\ \	]-Wall[\ \	]*) ;;
+  *) CFLAGS="$CFLAGS -Wall" ;;
+  esac
+fi
+changequote([,])dnl
+
+AM_GNU_GETTEXT(external)
+AM_GNU_GETTEXT_VERSION([0.17])
+
+AC_OUTPUT([ m4/Makefile 
+Makefile
+yasr/Makefile
+acclogin/Makefile
+po/Makefile.in
+])

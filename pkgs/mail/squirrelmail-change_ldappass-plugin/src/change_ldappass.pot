@@ -1,0 +1,206 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2007-07-19 13:32+0300\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=CHARSET\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: functions.php:32 options.php:60
+msgid "PHP LDAP extension is not available."
+msgstr ""
+
+#: functions.php:35
+msgid "You must type in your old password."
+msgstr ""
+
+#: functions.php:38
+msgid "You must type in a new password."
+msgstr ""
+
+#: functions.php:42
+msgid "You must also type in your new password in the verify box."
+msgstr ""
+
+#: functions.php:46
+msgid "Your new password doesn't match the verify password."
+msgstr ""
+
+#: functions.php:52
+msgid "Passwords can only contain the following characters:"
+msgstr ""
+
+#: functions.php:59
+msgid "PHP Crack extension is not available."
+msgstr ""
+
+#: functions.php:66
+msgid "Please choose stronger password."
+msgstr ""
+
+#: functions.php:70
+#, c-format
+msgid "Could not open crack dictionary: %s"
+msgstr ""
+
+#: functions.php:102
+msgid "Can't connect to Directory Server, please try later!"
+msgstr ""
+
+#: functions.php:108
+msgid "Unable to set LDAP bind protocol version."
+msgstr ""
+
+#: functions.php:123 functions.php:198
+msgid "LDAP bind failed."
+msgstr ""
+
+#: functions.php:124 functions.php:150 functions.php:353
+#, c-format
+msgid "Error: %s"
+msgstr ""
+
+#: functions.php:149
+msgid "LDAP search failed."
+msgstr ""
+
+#: functions.php:160
+msgid "Duplicate login entries detected, cannot change password!"
+msgstr ""
+
+#: functions.php:168
+msgid ""
+"Your login account was not found in the LDAP database, cannot change "
+"password!"
+msgstr ""
+
+#. if we can't bind as the user then the old passwd must be wrong
+#: functions.php:181 functions.php:293
+msgid "Your old password is not correct."
+msgstr ""
+
+#: functions.php:222
+msgid "We could not retrieve your old password from the LDAP server."
+msgstr ""
+
+#: functions.php:253 functions.php:257 functions.php:261 functions.php:270
+#: functions.php:276
+msgid "Password type is"
+msgstr ""
+
+#: functions.php:264 functions.php:279
+msgid ""
+"Unsupported password schema. Insufficient PHP version or PHP mhash extension "
+"is not available."
+msgstr ""
+
+#. could not generate ntlm passwords
+#: functions.php:350
+msgid "Could not generate NTLM password hashes!"
+msgstr ""
+
+#: functions.php:414
+msgid "Password changed successfully"
+msgstr ""
+
+#: functions.php:421
+msgid "SMB Password change was not successful, so LDAP not changed!"
+msgstr ""
+
+#: functions.php:423
+msgid ""
+"Due to numerous password modification errors your LDAP and SMB passwords are "
+"out of sync. Please contact your administrator."
+msgstr ""
+
+#: functions.php:428
+msgid "LDAP Password change was not successful!"
+msgstr ""
+
+#: functions.php:429
+msgid "LDAP ERROR => "
+msgstr ""
+
+#: functions.php:596
+msgid "Password is too short."
+msgstr ""
+
+#: functions.php:599
+msgid "New password is too simplistic/systematic."
+msgstr ""
+
+#. password looks like personal identification number used
+#. in UK's social security system (aa000000a).
+#: functions.php:604
+msgid "New password looks like a National Insurance number."
+msgstr ""
+
+#: functions.php:607
+msgid "New password contains only whitespace."
+msgstr ""
+
+#: functions.php:610
+msgid "New password does not contain enough DIFFERENT characters."
+msgstr ""
+
+#: functions.php:613
+msgid "New password is based on a dictionary word."
+msgstr ""
+
+#: functions.php:616
+msgid "New password is based on a (reversed) dictionary word."
+msgstr ""
+
+#: functions.php:619
+msgid "You are not registered in the password file."
+msgstr ""
+
+#: functions.php:622
+msgid "New password is based on your username."
+msgstr ""
+
+#. combines five error messages.
+#. password is derivable/derived/based upon your password entry
+#: functions.php:631
+msgid "New password is similar to your current password entry."
+msgstr ""
+
+#: options.php:70
+msgid "Please create plugin configuration file."
+msgstr ""
+
+#: options.php:80 setup.php:28
+msgid "Change Password"
+msgstr ""
+
+#: options.php:99
+msgid "Old Password:"
+msgstr ""
+
+#: options.php:103
+msgid "New Password:"
+msgstr ""
+
+#: options.php:107
+msgid "Verify New Password:"
+msgstr ""
+
+#: options.php:121
+msgid "Sync with local network password"
+msgstr ""
+
+#: setup.php:30
+msgid ""
+"This connects to your local Password Server to change your login password "
+"for all services."
+msgstr ""

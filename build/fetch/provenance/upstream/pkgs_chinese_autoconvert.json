@@ -1,0 +1,15 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/zh-autoconvert-0.3.16.tar.gz",
+ "version": "0.3.16",
+ "license": "GPLv2 GPLv3",
+ "origin": "chinese/autoconvert",
+ "package": "//pkgs/chinese/autoconvert",
+ "tarball_sha256": "9fe3df9864c63854dc3012d8e3f9ba94bc4e611d410ed1897fc94b612925cf76",
+ "imported_patches": [
+  "patches/patch-Makefile",
+  "patches/patch-autogb.c",
+  "patches/patch-hzconvert-Makefile"
+ ],
+ "result_digest": "83ef56517ccf6d668b54a3325eccdb4dbbf55038a89de0aecd0dd4d2bf30cd95",
+ "dropped_build_files": []
+}

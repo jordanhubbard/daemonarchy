@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libpri-1.6.1.tar.gz",
+ "sha256": "d4d1a62766695455f1b616f5f7603458e6d23df787ebabc31ffda1c6298d0509",
+ "strip_prefix": "libpri-1.6.1",
+ "version": "1.6.1",
+ "license": "GPLv2",
+ "origin": "misc/libpri",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "15f599da041d34c8d48fc87e2a233965640ef78200c1da3aa3716483e40d7eed",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/granulate-0.2.tar.gz",
+ "sha256": "34c4eecb08c42e691a260306830a695b3c4b39a16e55c7009c721b2e5177e872",
+ "strip_prefix": "granulate-0.2",
+ "version": "0.2",
+ "license": "GPLv2",
+ "origin": "misc/granulate",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "2fa2371bd793f3ba1432cdf5f4e1cab6409b3e2504762e4dbf62efc5d0b7e56b"
+}

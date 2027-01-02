@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/EdenMath_GNUstep-1.1.1.tar.gz",
+ "sha256": "fb149a898bae0f08cb86efa388f2847c1ddfe6a6738f4ee6de7eeaa2c9cc444f",
+ "strip_prefix": "EdenMath_GNUstep-1.1.1",
+ "version": "1.1.1",
+ "license": "GPLv2",
+ "origin": "math/edenmath",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "243fae2e3d285761ea1a8525c002161510bb922f94488ae214a0e660139334f5"
+}

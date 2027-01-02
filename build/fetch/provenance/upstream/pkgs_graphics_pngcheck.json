@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/pngcheck-3.0.3.tar.gz",
+ "version": "3.0.3",
+ "license": "GPLv2+ MIT",
+ "origin": "graphics/pngcheck",
+ "package": "//pkgs/graphics/pngcheck",
+ "tarball_sha256": "c36a4491634af751f7798ea421321642f9590faa032eccb0dd5fb4533609dee6",
+ "imported_patches": [],
+ "result_digest": "0bd105d85aa8fee9a652f9b74019a824575449c3330d626739975df299c0dfa1",
+ "dropped_build_files": []
+}

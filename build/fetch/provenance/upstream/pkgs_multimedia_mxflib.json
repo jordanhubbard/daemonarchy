@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/mxflib-1.0.1.tar.gz",
+ "version": "1.0.1",
+ "license": "",
+ "origin": "multimedia/mxflib",
+ "package": "//pkgs/multimedia/mxflib",
+ "tarball_sha256": "dcd49c772b3084d2d85b9298248215e9d799d537ed82e02422c8b347b86ef32a",
+ "imported_patches": [
+  "patches/patch-mxflib_smartptr.h"
+ ],
+ "result_digest": "858fcbfdcb4cc6167f9cacdb9bf10fa88b06e42432dd03b38c070df228a2e2d2",
+ "dropped_build_files": []
+}

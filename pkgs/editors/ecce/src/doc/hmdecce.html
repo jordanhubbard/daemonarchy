@@ -1,0 +1,2359 @@
+<html><head>
+<meta http-equiv="content-type" content="text/html; charset=ISO-8859-1"></head><body><pre>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                    E   C   C   E
+
+
+
+                                    E d i n b u r g h
+
+                                    C o m p a t i b l e
+
+                                    C o n t e x t
+
+                                    E d i t o r
+
+
+
+
+                               revised specification 1982
+
+
+
+
+
+
+                                      Hamish  Dewar
+
+                              Department of Computer Science
+
+                                   Edinburgh University
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+               The  original  design  of  ECCE  dates  from  1968  and   its   first
+            implementations  were  for  the  DEC  PDP-9  and  the  ICL  System  4/75
+            computers.   The principal aim of the design was to  produce  a  context
+            editor  which  would  be powerful enough to be a convenient and flexible
+            tool, but also simple enough to be readily implementable on a wide range
+            of different systems.   In this way it was hoped to make it  easier  for
+            users  to  switch  from  one  system  to another by providing a familiaq
+            editing environment on each, and in the event ECCE has been  implemented
+            on  more  than  a  dozen  different  systems at Edinburgh and elsewhere.
+            Extensions have, naturally, been made to suit local requirements, mostly
+            in the spirit of the overall design philosophy.
+
+               Apart from the aim of remaining free of operating system and terminal
+            device dependencies, some of the distinctive features of ECCE are:
+
+                   simple primitive commands with means of composition;
+                   uniform interpretation of numeric parameters;
+                   specification of a failure condition for each command;
+                   design of commands to be usefully repeatable;
+                   use of Regular Expressions to provide programmed commands;
+                   the Substitute command.
+
+               The need to revise several local implementations  in  order  to  take
+            fuller advantage of the capabilities of video terminals has provided the
+            opportunity  to  include  in  the  basic  specification  some additional
+            features which  I  and  others  have  experimented  with  in  particular
+            versions.
+
+               I  am  grateful to a number of colleagues, past and present, who have
+            contributed to the  development  of  ECCE.   Alan  Freeman's  paper-tape
+            editor for the PDP-8 introduced me to the concept of context-editing and
+            Chris   Whitfield   made   many   helpful   comments   on  the  original
+            specification.   More recently, Paul  McLellan,  John  Murison,  Douglas
+            Buchanan   and  Richard  Marshall  have  been  a  source  of  ideas  for
+            improvement.   Lee Smith was responsible for  the  first  proper  users'
+            manual, which I have drawn on in preparing the present document.
+
+
+                                                 Hamish Dewar
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                    C O N T E N T S
+
+
+
+                  1.  INTRODUCTION
+                       -- text editing and text files
+                       -- the file pointer
+                       -- feedback - video and hard-copy
+                       -- editing modes - command and data-entry
+                       -- control keys
+                       -- learning to use the Editor
+
+
+                  2.  CALLING THE EDITOR
+                       -- system variations
+                       -- old and new files
+                       -- secondary input
+                       -- file-names and options
+                       -- example calling formats
+
+                  3.  COMMAND FORMATS
+                       -- types of command
+                       -- individual command formats
+                       -- case distinctions
+                       -- multiple commands
+                       -- syntactic errors
+                       -- failure conditions
+                       -- repetition numbers and command repetition
+
+                  4.  EDITING COMMANDS
+
+
+                  5.  OPTIONS
+                      -- list of options
+                      -- environment command (%E)
+                      -- display command (%D)
+
+                  6.  COMMAND AND TEXT MACROS
+                      -- general
+                      -- enquiry facility (%Q)
+                      -- key definition facility (%K)
+                      -- nominating command file (%G)
+                      -- saving key definitions (%P)
+
+                  7.  PROGRAMMED COMMANDS
+                       -- command sequences
+                       -- alternatives
+                       -- inverted failure condition
+                       -- cancelled failure condition
+                       -- example commands
+
+                  8.  COMMAND CHECKLISTS
+
+
+
+
+
+
+
+
+            1.                  I N T R O D U C T I O N
+
+               ECCE is a text editor.   Under the control of commands entered from a
+            terminal keyboard, it carries out modifications to a body of  text  held
+            in  a  computer  file.   This  text  file  may be, for example, a source
+            program in some high-level language, or tables of results generated by a
+            statistical package, or data intended as input to a user's  program;  it
+            may  simply  be  material  which  is  held in the computer filing system
+            solely for the purposes of editing and listing.  The differences between
+            these kinds of text  files  are  not  in  any  way  significant  to  the
+            operation  of  the Editor.   What ECCE cannot do is edit files which are
+            not composed of lines of text, such as executable code files.
+
+               A text file consists of a number of lines,  each  line  containing  a
+            number  of  characters.   The  characters  making  up  a line are either
+            printing characters or space characters.   There is no need when  typing
+            in  lines  on  a  computer  terminal,  any  more  than on a conventional
+            typewriter, to 'space' after the last printing character on a  line,  in
+            order  to pad lines out to a particular fixed length; RETURN suffices to
+            mark the end of the line.  The Editor regards lines as being of variable
+            length, usually ending with the last printing character.   Hence 'white'
+            space  at  the  right-hand end of a line is not part of the line, in the
+            way that space at the left or within the  line  is,  being  made  up  of
+            individual   space  characters  (corresponding  to  depressions  of  the
+            space-bar).   Although these make no impact on the printed page or video
+            screen,  they  are  just as significant for editing as other characters.
+            For example, the line:
+
+               longing   for those  wide open      spaces
+
+            would look like this if the spaces were replaced by ampersands:
+
+            &amp;&amp;&amp;longing&amp;&amp;&amp;for&amp;those&amp;&amp;wide&amp;open&amp;&amp;&amp;&amp;&amp;&amp;spaces
+
+               A blank line is an empty line; that is, it  contains  no  characters,
+            not  even  spaces.   Blank  lines are just as significant for editing as
+            other lines.
+
+               The main function of the Editor is to enable  the  terminal  user  to
+            make  alterations  to a file held within the computer system, but it may
+            also be used to create a new file from scratch or simply  to  inspect  a
+            file without altering it.
+
+
+            <em>The file pointer</em>
+
+               The operation of the Editor is directed by a series of commands which
+            are  carried out one after the other in the order typed.   The effect of
+            most commands depends partly on the position of a notional pointer which
+            identifies the 'current position reached' in the  file.   Initially  the
+            file  pointer  is positioned at the start of the first line in the file.
+            It may be moved along lines and down from one line to the next.   It may
+            be  positioned at the start of any line, between any two characters on a
+            line, or at the end of a line.   It may also be positioned at  the  very
+            end of the file, that is, after the last line of text.
+
+
+
+
+
+
+
+               Many  commands  have  no effect other than that of re-positioning the
+            file pointer.   The usual direction of movement is  forwards,  that  is,
+            from left to right along a line and downwards from one line to the next,
+            but  there  are  also  commands  which move the pointer backwards in the
+            file.  Commands which simply move the file pointer around will be called
+            <em>location</em> commands; commands which actually change the  material  in  the
+            file will be called <em>alteration</em> commands.   The typical pattern of use of
+            the Editor is to go  progressively  through  the  file,  using  whatever
+            location commands are most convenient to reach the next point at which a
+            correction  is required, and then use one or more alteration commands to
+            effect the correction.
+
+
+            <em>Feedback</em>
+
+               ECCE commands are usually typed  on-line,  that  is,  in  interactive
+            mode.   After  the  execution of each complete command, some feedback is
+            provided to the user.   This enables the user  to  confism  whether  the
+            command has had the effect intended, before issuing the next command.
+
+               The  nature  of  the  feedback depends on whether the Editor is being
+            used from a hard-copy (printing) device or from a  video  terminal.   As
+            editors  are increasingly being accessed in the latter way, the emphasis
+            in most of this document is on that case.   It is hoped  that  users  of
+            hard-copy  devices (or videos used as hard-copy devices) will be able to
+            ignore or re-interpret parts of the description which are  not  relevant
+            to this mode of access.
+
+
+            <em>Video feedback</em>
+
+               In  the  case  of  videos,  feedback  is  in  the  form of a 'window'
+            displaying a group of consecutive lines  in  the  file.   As  successive
+            commands  are executed, the window is updated so that it always includes
+            the current line and so that the position of the pointer  is  indicated.
+            Unfortunately  video  terminals  vary  considerably  in  terms  of their
+            capabilities and the  way  they  are  controlled.   In  consequence  the
+            fashion  in  which  the  window  is updated and the pointer is displayed
+            varies from terminal to terminal, and a particular implementation of the
+            Editor will support only a  particular  selection  of  video  terminals;
+            others may have to be used as if they were hard-copy devices.
+
+               The  size  of  the  window  used  for video feedback varies between a
+            minimum and maximum number of lines, within a screen region which may be
+            specified by the user.   Whenever editing moves to a fresh site  in  the
+            file,  the display is completely re-written, with a minimum size window.
+            Moving off the bottom or top of the  window  causes  the  window  to  be
+            extended, when this is possible.
+
+               A  line  which  exceeds  the  window  width  is truncated rather than
+            wrapped round on the display.   The invisible characters  can  still  be
+            edited.
+
+               For  purposes of printing or display, the end of the file is shown as
+            an extra line, beyond the last genuine line, in the form:
+                            **END**
+            This line does not actually exist in the file and  therefore  cannot  be
+            edited.
+
+
+
+
+            <em>Hard-copy feedback</em>
+
+               In  the  case  of  printing  terminals  (or  videos used as hard-copy
+            devices), the feedback consists of printing out the current  line,  with
+            the  position of the file pointer indicated by insertion of a circumflex
+            character (up-arrow on some terminals).   However, this extra  character
+            is not included when the pointer is at the start of the line.
+
+            Thus:      here the file pointer is splitting ha^irs
+            and:       here it is at the end of the line^
+            but:       here it is at the start of the line
+
+            With slow terminals, it can be excessively time-consuming if the current
+            line  is  printed  out  after  every  command  is executed and there are
+            options which may be selected to reduce the frequency of output.
+
+
+            <em>Editing modes</em>
+
+               There are two modes in which the Editor may  be  used  from  a  video
+            terminal, and the user may switch freely between them.  They are <em>command</em>
+            <em>mode</em>  and <em>data-entry</em> <em>mode</em>.   In command mode, the ordinary printing keys
+            are used to enter strings of characters to  be  interpreted  as  editing
+            commands;  in data-entry mode, these keys are used to enter text as part
+            of the file.   In the latter mode, the actual video cursor indicates the
+            position  of  the  Editor's  file pointer, by highlighting the character
+            immediately to the right of it.
+
+               However, in command mode (in most implementations), the actual  video
+            cursor  is  pre-empted for use in the command region of the screen and a
+            variety of alternative means are used to indicate the  position  of  the
+            Editor's  file pointer within the file region.   This may be in the same
+            form as  the  video  cursor  but  the  choice  is  limited  by  terminal
+            capabilities.   Often  reduced or increased intensity has to be used; in
+            this case, a vertical bar is displayed if the character to the right  of
+            the  pointer  is a space or the pointer is at the end of the line.   For
+            terminals lacking the capability to  highlight  an  arbitrary  character
+            position  in  any  way,  the  pointer is shown as a circumflex (or other
+            marker character) temporarily overwriting the character to the  left  of
+            the  pointer,  and an extra column is added at the left of each line for
+            use when the pointer is at the start of the line.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+            <em>Control keys</em>
+
+               It is part of the philosophy of ECCE that all  the  editing  commands
+            should be accessible from any terminal, using just conventional printing
+            characters and the line-terminator RETURN.   No assumption is made about
+            the availability of special control keys on the terminal keyboard.
+
+               However, where a terminal is fitted with special keys, such as cursor
+            controls, function keys, or  switchable  numeric  pad,  these  keys  are
+            usually  available  as  more  convenient  ways  of  entering  frequently
+            required commands.  Alphabetic keys used in conjunction with the CONTROL
+            shift available on most terminals may also be used  in  this  way.   All
+            such  keys,  or  key  combinations, will be referred to as <em>control</em> keys.
+            The particular advantage of control keys is that they are  immediate  in
+            their effect; they do not require a following RETURN.
+
+               Technically,  these  keys  are  <em>command</em>  <em>macros</em>.   Command macros are
+            described in Section 6 but the basic principle is that a single key  can
+            be made to stand for an arbitrary command or command sequence.   Initial
+            definitions for some of the keys are pre-set on entry to the Editor; the
+            interpretation of these may be freely altered, and  others  defined,  at
+            any time.  This is part of a general capability to extend the repertoire
+            of the Editor by means of user-defined commands.
+
+               Because  of  the  fact that the interpretation of control keys is not
+            fixed and because of the considerable variation in what is available  on
+            different  terminals,  it is not possible in this document to provide an
+            enumeration of their functions, despite the fact that they often provide
+            the most convenient access to certain editing facilities.   One  control
+            key  which  is  always available is RETURN, which when used <em>by</em> <em>itself</em> in
+            command mode is defined to cause a Move to the next line  in  the  file.
+            The  definition  of this key cannot be altered.   If cursor control keys
+            are available, these will in  general  be  associated  with  the  Editor
+            commands Cursor Up, Cursor Down, Cursor Left and Cursor Right.   In many
+            implementations the LF key is defined to cause repetition  of  the  last
+            command and the TAB key to cause a move to the next word in the file.
+
+               It  should  be noted that the possibility of using particular control
+            keys depends on appropriate support being  avai||able  in  the  terminal
+            handling  software,  so  that  they  may  not  be usable in all modes of
+            connection.  In addition, some control keys have a reserved significance
+            for the operating system and it is advisable to find out what these  are
+            sooner rather than later.
+
+               One  function  which,  as an exception to the general rule, cannot be
+            invoked except by a control key is that  of  switching  between  command
+            mode  and data-entry mode.   The restriction is solely to ensure that if
+            data-entry mode can be entered, it can be left, since in this mode, none
+            of the printing characters has a command significance.
+
+               The key enquiry command (%Q) which is described in Section 6 provides
+            a means of investigating the significance of both control  and  ordinary
+            keys.
+
+
+
+
+
+
+
+
+
+            <em>Learning to use the Editor</em>
+
+               To  begin  with, the Editor will seem a clumsy tool, particularly for
+            those with limited typing experience.   Changes which could be marked up
+            on  a  document  in  no  time take an age to translate into sequences of
+            editing commands to achieve the  desired  effect.   Fluency  comes  with
+            practice, although editing remains a fiddling business, and mistakes are
+            inevitable.  Happily most mistakes are easily recovered from, and in the
+            exceptional  case  where  an  edit  goes disastrously wrong (for example
+            unintentionally scrambling half  the  file),  the  editing  session  can
+            always  be  abandoned without losing the original file, so that only the
+            editing time is wasted.
+
+               With experience, it becomes quite straightforward, and  habitual,  to
+            edit  a  file  'sight  unseen'.   However,  for  initial learning, it is
+            sensible to use as test data a file with known contents.   The following
+            procedure is a possible learning programme:
+
+            (a)  Beg or borrow a copy of some text file for experimentation.
+                 A suitable length is 30 to 100 lines of text.
+
+            (b)  Obtain a printer listing of the file.
+
+            (c)  At  the terminal give the appropriate command to call the Editor to
+                 edit the test file (see next sEction).
+
+            (d)  Use the %Q command to explore the significance  of  the  individual
+                 keys, particularly any control keys.
+
+            (e)  Initially  use  only  the  location commands to move about the file
+                 without altering it in order to gain familiarity with the effect of
+                 these commands in detail.
+
+            (f)  Mark up the listing of the file with a few typical 'corrections'.
+
+            (g)  Move back to the top of the file and start applying the corrections
+                 one by one from beginning to end.
+
+            (h)  When all the corrections have been applied, close off the edit.
+
+            (i)  Obtain a printer listing of the revised file for re-assurance  that
+                 the corrections have really taken effect.
+
+               There are quite a number of individual commands in ECCE, and each has
+            some  utility  in  particular cases.   But there are only seven or eight
+            which have a high frequency of use and indeed all editing can be done in
+            terms of these.   To begin with it  is  recommended  that  attention  is
+            confined to the following commands:
+                      Move (and Move back)   \
+                      cursor movement         \ or control key
+                      Get and Kill            /    equivalents
+                      Insert and Erase       /
+                      Find
+                      Substitute
+
+            When  these have been mastered, others can be added to the repertoire as
+            the need for them is felt.   There are often several ways  of  achieving
+            the  same effect with the Editor.   The experienced user usually chooses
+            one that involves least typing, but agonising over the choice can  waste
+            more time than is saved.
+
+
+            2.             C A L L I N G   T H E   E D I T O R
+
+               In  order to use ECCE on a particular system, it is necessary to gain
+            access to that system,  by  finding  a  terminal  and  logging  in,  for
+            example.   The  details  of  the procedures involved vary from system to
+            system, and it is assumed that the user is familiar with these.
+
+               Obviously, ECCE is only one among many utility programs which may  be
+            used or called on a given system.  The way in which this is done depends
+            both  on  the particular system and on the implementation of the Editor.
+            The system documentation will provide  information  about  how  to  call
+            programs  and about the filing system, in particular the conventions for
+            naming files.   Beyond this, what the intending user needs to  find  out
+            is:
+                 whether  any  preliminary  commands  have  to  be given to make the
+                 Editor available for the first time
+                 the name by which the Editor is known  (maybe  "ECCE",  maybe  just
+                 "E")
+                 how  to  indicate in calling the Editor what file or files it is to
+                 operate on and what options are to be selected.
+            For the sake of definiteness,  example  formats  are  shown  below,  but
+            details may vary in other systems, and are liable to change from time to
+            time.
+
+               Once  the  Editor has been called, the commands described in the rest
+            of this document are available for use.  To terminate an editing session
+            in normal fashion, the Close command (%C) is typed.
+
+
+            <em>Old and new files</em>
+
+               While it is natural to speak of using the Editor to alter or modify a
+            file, it is important for some purposes to understand  that  the  Editor
+            does  not literally modify an existing file.   What it does is produce a
+            completely new file from the old one.   Each editing session  creates  a
+            fresh  file,  though  in  most  cases  the bulk of the material in it is
+            copied verbatim from the old one.   Very typically, at the conclusion of
+            an editing session, the new file created supersedes the old one, so that
+            the  file-name  which  previously designated the old file now designates
+            the new one.
+
+               In this typical case, the effect is similar to what would  happen  if
+            the  Editor  did  actually  alter the old file.   However, the following
+            consequences indicate why it is necessary to make the distinction:
+
+                (a) if an editing session is abandoned, rather than being
+                    terminated normally, no new file is created and the
+                    old file remains unaltered;
+
+                (b) the Editor can be called in such a way that the new file
+                    is given a different name from the old file so that the
+                    old also continues in existence at the end of the editing
+                    session;
+
+                (c) on systems which automatically preserve earlier generations
+                    of like-named files, the old file also survives (though an
+                    earlier version may be purged).
+
+
+
+
+
+            <em>Secondary input file</em>
+
+               The requirement often arises to incorporate into one file part or all
+            of another file.   Many computer systems provide a command to handle the
+            particular  case  of  concatenating  complete  files, either through the
+            provision of a special utility program or as an option within a Copy  or
+            Transfer utility.   The secondary input facility in ECCE provides a more
+            general capability.
+
+               In general terms the facility permits the user  to  switch  from  the
+            main  file to an alternative file and there select portions of that file
+            to be incorporated into the file being edited.
+
+               The file to be used for secondary input is nominated at the time  the
+            Editor is called, along with the old and new file-names.  Alternatively,
+            the file to be used can be specified in the course of the edit, by means
+            of the "%S" command.
+
+
+            <em>File-names and options</em>
+
+               Up to three file-names may be given when calling the Editor: the name
+            of  the  file  to be edited, the name of a secondary input file, and the
+            name to be given to the edited file when the editing session is  closed.
+            These  parameters  have to be presented in the call command in the order
+            just given.
+
+               In addition it is possible when calling the Editor to select a number
+            of <em>options</em> which control or qualify the  fashion  in  which  the  Editor
+            operates,  for example, what size of display window it is to use.   Some
+            option parameters have variable  values  (such  as  the  height  of  the
+            window)   and   others   are   simply   selectors   (such   as   whether
+            case-distinctions are to be treated as significant when matching letters
+            of the alphabet).   Options are introduced by a qualifier symbol  and  a
+            keyword;  for  a parameter with a variable value, this is followed by an
+            equals-sign and a value.   Examples of complete  option  specifications,
+            assuming  the dash (minus) as the qualifier symbol, are "-MINWIN=12" and
+            "-MATCH".  Some of these options may also be varied during the course of
+            the edit by means of the Environment command ("%E").  Fuller information
+            about options is given in Section 5.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+            <em>Example calling formats</em>
+
+               The examples which follow are (perhaps with  appropriate  preliminary
+            operations)  valid  system  commands on several implementations of ECCE.
+            They pre-suppose that the Editor is known as "E" so  that  each  command
+            starts with "E" followed by a space, and then the name(s) of the file(s)
+            to  be  operated  on.   On  these systems an oblique stroke is used as a
+            separator between input file names and output file names.
+
+               (a) To edit an existing file called "CURTEXT" so that  the  new  file
+                   created will also be called "CURTEXT":
+
+                           E CURTEXT
+
+                   This is the standard updating procedure.
+
+
+               (b) To  edit  an  existing  file called "OLDTEXT" in such a way as to
+                   create a new file called "NEWTEXT":
+
+                           E OLDTEXT/NEWTEXT
+
+               (c) To create a new file called "PROG34" from scratch:
+
+                           E .N/PROG34
+
+                   The ".N" stands for a null file, so that technically  this  is  a
+                   special  case of (b) above starting with an empty old file.   The
+                   first editing command when creating a new file would normally  be
+                   "G*" (see Get below)
+
+
+               (d) To inspect an existing file called "RESULTS" without altering it:
+
+                           E RESULTS/.N
+
+                   Again  this  is  a  special  case  of  (b)  with a null new file.
+                   Alteration commands are dis-allowed in this mode of operation.
+
+
+               (e) To edit an existing file "PROG" together with a  secondary  input
+                   file "SPECS" in order to create a new file "FULLPROG":
+
+                           E PROG,SPECS/FULLPROG
+
+
+               In all cases where reference is made to a new file being created, the
+               effect  is  to  supersede any existing file of the same name, whether
+               that file has been specified as an input to the Editor  or  not.   On
+               systems  which do not automatically maintain several generations of a
+               file, the existing file is lost.
+
+               (f) examples including option specifiers:
+
+                           E CURTEXT-MINWIN=12-WTOP=6
+
+                           E CURTEXT-NOMATCH-PRE=WPCOMMANDS
+
+
+
+
+
+            3.                C O M M A N D   F O R M A T S
+
+               When the Editor is called, it positions its file pointer at the start
+            of the first line in the file to be  edited  and  presents  the  initial
+            display.  At the outset, it is in command mode and expects command input
+            to  be  typed  on the command line.   The response may take one of three
+            forms:
+                    typing a command line followed by RETURN
+                    typing a Special command followed by RETURN
+                    pressing a control key (including plain RETURN)
+
+               A <em>command</em> <em>line</em> consists of one or more editing  commands,  optionally
+            separated by spaces.   A command line is terminated by RETURN and errors
+            noticed while typing it may be cancelled by means of the  DEL  key,  and
+            any other universal line-correction facilities provided by the system.
+
+               <em>Special</em>  <em>commands</em>  are distinguished by starting with one of a number
+            of  prefix  characters.   The  prefix  "%"  (percent-sign)  is  used  to
+            introduce  a Special command within the Editor's defined repertoire; the
+            prefix "!" (exclamation-mark) is used to introduce a system  command  to
+            be  called from the Editor. (Note that the latter symbol has a different
+            significance  when  used  within  a  command).   Only  the  percent-sign
+            commands  are  described  here,  since  the  others  are, by definition,
+            system-dependent.   These commands consist of a percent-sign followed by
+            a  letter  and are used to select options and set modes which modify the
+            effect of subsequent  editing  commands.   The  most  essential  Special
+            command  is  the Close command "%C" which is used to close off the edit.
+            In  many  implementations,  the  Special  command  "%H"  (for  Help)  is
+            available, to provide general Help information on the Editor and its use
+            (see  also  the  "%Q" command).   The remaining Special commands of this
+            type are described in Sections 5 and 6.
+
+               The effect of pressing a <em>control</em> <em>key</em> is effectively the  same  as  if
+            the command sequence for which the key stands had been typed in followed
+            by  RETURN.   Note,  however,  the  important difference mentioned under
+            'repetition'.   RETURN by itself counts as a control key with the  fixed
+            significance of M (Move).
+
+               One  control key has the effect of switching between command mode and
+            data-entry mode.   In data-entry  mode,  only  control  keys  (including
+            RETURN)  are interpreted as commands; any printing characters and spaces
+            typed in this mode are treated as data to go into the file,  overwriting
+            any text already present at the current position.
+
+
+            <em>Individual editing commands</em>
+
+               There  are  just two formats for individual editing commands, one for
+            those commands which are accompanied by a text string as  <em>parameter</em>  and
+            one for those which are not.
+
+               A  command  which  has  no  text parameter takes the form of a single
+            character or a single character followed by  a  minus  sign.   For  most
+            commands  the  single  character  is  a letter, which is mnemonic for an
+            imperative verb.  For example, the Move command is denoted simply by "M"
+            (or "m") and the Move back command by "M-" (or "m-").
+
+
+
+
+
+
+               A command with a text parameter takes the form of a single letter (or
+            letter followed by minus) followed by whatever string of characters  the
+            user  wants  to  specify,  enclosed  within  delimiter characters.   For
+            example, "F/cat/" is an instance of the Find command with "cat"  as  its
+            parameter,  and  "S.dog."  is an instance of the Substitute command with
+            "dog" as its parameter.  The user has a choice of several characters for
+            use as delimiters; the oblique stroke and the period  illustrated  above
+            are  popular  because of typing convenience, but any character which has
+            no defined significance to the Editor may  be  used.   The  opening  and
+            closing  delimiter  for  any  one  parameter  must  be the same, and the
+            dulimiter must be chosen to be distinct from any of the characters which
+            require to be included in the text  string.   Strings  may  include  any
+            printing characters and spaces, but not line-breaks.
+
+               The  commands  which  take  a  text  parameter  fall into two groups:
+            text-matching commands  and  text-insertion  commands.   There  is  some
+            relaxation  of  the  format  rules  for  the  parameters  for the latter
+            (Insert, Overwrite, Substitute  and  Get);  details  are  given  in  the
+            description of the Insert command.
+
+               There  are  a  number  of  alternative  ways  of  specifying  a  text
+            parameter:
+                by one of the six text macro letters (X,Y,Z,x,y,z);
+                by the ditto symbol(");
+                by the exclamation-mark (!).
+            The first of these is described in  the  section  on  Command  and  Text
+            Macros.
+            The  <em>ditto</em>  <em>symbol</em> indicates that the text string to be used is the same
+            as the last string used in a command of  the  same  group  (matching  or
+            insertion).
+            Using  an  <em>exclamation-mark</em> in place of a text string indicates that the
+            actual text to be used is not provided within the command, but is to  be
+            requested  at the time the command is executed.   In this case, when the
+            text is requested, it should be typed without delimiters and  terminated
+            by  RETURN.  (For  the interpretation of exclamation-mark within command
+            macro sequences, see Section 6).
+
+
+            <em>Case distinctions</em>
+
+               In  <em>commands</em>,  the  upper-case  letters  'A'  to  'W'  have  a  fixed
+            significance  as  basic  editing  commands.   Initially  the  lower-case
+            letters  'a'  to  'w'  have  the  same  meaning  as   their   upper-case
+            counterparts,  but this is not fixed and may be changed by re-definition
+            as command macros.   The letters 'X' to 'Z' and 'x' to 'z' have no fixed
+            significance  to  the Editor and are available for definition as text or
+            command macros.
+               Within <em>text</em> <em>strings</em>, case distinctions  are  always  significant  for
+            insertions,  but  are  normally  ignored  for text matching purposes, so
+            that, for example, the string "the" would be considered to  match  "The"
+            as well as "the" (not to mention "tHe" and so on).  However, there is an
+            option  to  select whether or not case distinctions are to be treated as
+            significant for matching.
+
+
+            <em>Multiple commands</em>
+
+               When more than one command is typed on a line, they may be, but  need
+            not  be,  separated by spaces.   The commands are executed in order from
+            left to right.   One point of putting several commands on one line is to
+
+
+            control the frequency of feedback.   Another is to produce a useful unit
+            for repetition.
+
+
+            <em>Syntactic errors</em>
+
+               Before proceeding to execute a command line, the Editor  checks  that
+            the  <em>format</em>  of  each command in it is correct, for example, that a text
+            matching command is accompanied by a text parameter.   If not, an  error
+            report is made indicating the nature of the error and no attempt is made
+            to  execute  any of the commands making up the line.   Note the contrast
+            between the treatment of this kind of error and the effect  of  failures
+            in <em>executing</em> well-formed commands.
+
+
+            <em>Failure conditions</em>
+
+               The  following  pages provide a detailed description of the effect of
+            the various commands.   This defines not  only  what  happens  when  the
+            command  is carried out but the condition under which the command cannot
+            be carried out -- the failure condition.   In the simple case, a failure
+            in  command  execution  counts  as  an error and a report is made.   Any
+            subsequent commands in a command sequence  are  not  executed,  but  the
+            effect  of any earlier commands in a command sequence is not undone, nor
+            that of successfully completed cases of a repeated command.   There  may
+            also  be  partial execution of the failing command itself, as defined in
+            the individual descriptions which follow.   Failure  conditions  can  be
+            utilised  to control command execution in a number of ways, of which the
+            most important is mentioned in the next paragraph.
+               For a few commands, mainly those represented  by  a  character  other
+            than a letter, there is no failure condition.
+
+
+            <em>Repetition numbers</em>
+
+               Any  command  may  be  followed  by  a  repetition  number (a decimal
+            integer) indicating that the command is to be  repeated  the  number  of
+            times specified.   For example, "M5" means Move five times, and "I/ /20"
+            means Insert a space twenty times, that is,  in  effect,  insert  twenty
+            spaces.   An  asterisk  may be used in place of a repetition number with
+            the significance:  repeat  the  command  until  it  fails.   For  typing
+            convenience,  the  digit  zero  may be employed in place of an asterisk.
+            For example, the command "E*" (or "E0") means Erase repeatedly until the
+            failure condition for Erase is met, that is, Erase up to the end of  the
+            line.
+
+
+            <em>Repetition of last command</em>
+
+               Instead of typing in a new command at any point, the user may instead
+            type  simply a repetition number.   This causes the last genuine command
+            line to be executed again the number  of  times  specified.   The  whole
+            command  line,  which  may consist of a sequence of several commands, is
+            repeated.   In this context, neither Special commands  nor  control  key
+            commands  count  as  genuine  command  lines, nor do they cause the last
+            genuine command to be lost (although some Special commands may cause the
+            record of it to be erased from the screen).
+
+
+
+
+
+            4.              E D I T I N G   C O M M A N D S
+
+
+            M      Move (forward one line)
+
+             The Move command causes the file pointer to be moved from its
+             current position to the start of the following line.
+                   Attaching a repetition number to a Move command provides a  means
+                   of  moving  forward  a  fixed number of lines.   For example, the
+                   command "M99" issued at the start of the file, causes the pointer
+                   to be moved to the start of the hundredth line in the file.
+
+             The command fails if the file pointer is at the very  end  of
+             the file, that is, beyond the last line of text.
+                   It  is  legitimate to Move from the last line in the file to the
+                   end-of-file position, but then further Moves will fail.
+
+
+            M-     Move back (one line)
+
+             This command causes the file pointer to  be  moved  from  its
+             current position to the start of the previous line.
+
+             The  command  fails  if the current line is the first line in
+             the file, the pointer being moved nonetheless to the start of
+             this line.
+                   In some implementations in which only a limited part of the file
+                   can be retained for editing, the Move back command also fails if
+                   an attempt is made to go back past the  start  of  the  retained
+                   section.
+
+
+            }      (right brace) Cursor Down
+
+             This  command is similar to the Move command, except that the
+             pointer is moved to the column position in the following line
+             corresponding to its position in the current line.
+                   The command is typically the definition of a cursor control key.
+                   With this and the other cursor movement commands, the  resulting
+                   line position may be beyond the end of the line (that is, to the
+                   right  of  the  last  printing  character).   This  is  often  a
+                   temporary state en route to another position, and  so  the  fact
+                   that  the  cursor  is  out in space does not of itself imply any
+                   extension of the line, but  if  any  text  is  entered  in  this
+                   situation,  the gap between the existing end of the line and the
+                   file pointer is first filled with spaces.
+
+             The command fails when the file pointer is on (or beyond) the
+             last line of the file.
+
+
+
+
+
+
+
+
+
+
+
+
+
+            {      (left brace) Cursor Up
+
+             This command is similar to the Move Back command, except that
+             the pointer is moved to the column position in  the  previous
+             line corresponding to its position in the current line.
+                   See the notes on Cursor Down
+
+             The  command fails when the file pointer is on the first line
+             of the file, and the pointer does not move.
+
+
+            R      Right-shift (one character position)
+
+             This command causes the file pointer to be  moved  right  one
+             character position.
+
+             The command fails if the file pointer is at or beyond the end
+             of the current line.
+                   Hence  "R*"  takes  the pointer from anywhere within the line to
+                   the right hand end of the line.
+
+
+            L      Left-shift (one character position)
+
+             This command causes the file pointer to  be  moved  left  one
+             character position.
+
+             The  command fails if the file pointer is at the start of the
+             current line.
+                   Hence "L*" takes the pointer from any position to the  start  of
+                   the line.
+
+
+            &gt;      Cursor Right
+
+             This  command  is  similar  to the Right-shift command except
+             that it permits the file pointer to be moved beyond  the  end
+             of  the  line, that is, beyond the rightmost character on the
+             line.
+                   See the notes on Cursor Down.
+
+                   The Cursor Right command fails if the file  pointer  is
+                   at or beyond the maximum line length defined by WIDTH.
+
+
+            &lt;      Cursor Left
+
+             The  Cursor  Left  command  is  identical  in  effect  to the
+             left-shift command.  It is provided for reasons of symmetry.
+
+
+
+
+
+
+
+
+
+
+
+
+
+            F/.../ Find TEXT
+
+             The Find command causes the Editor to search forward  in  the
+             file  for(e  first  occurrence  of the specified text string.
+             The search  starts  at  the  current  position  of  the  file
+             pointer,  except  that an occurrence just at the file pointer
+             which has already been matched, either by Find or by  Uncover
+             or Verify, is ignored.
+                   For  example, adding a repetition count to a Find command, as in
+                   "F/cat/3", will locate the  third  occurrence  of  the  sequence
+                   "cat".   The  repetition  does  not  have to be in the form of a
+                   count attached to the original command.   For example, it  is  a
+                   common  experience  to  discover, after a Find has been executed
+                   once, that the character sequence chosen in fact appears earlier
+                   in the file than the intended position.   In this case the  Find
+                   command  can  simply  be  repeated,  by typing 0 as a repetition
+                   command, until the desired occurrence is reached.
+             By default the search continues to the end of the file.   The
+             <em>scope</em>  of the search may, however, be limited to a particular
+             number of lines counting from (|!|Mnd including) the  current
+             line,  by  specifying the number of lines between the command
+             letter and the quoted text.
+                   For example, "F9/cat/" limits the scope of  the  search  to  the
+                   current line and the next eight.
+
+             The  command fails if there is no occurrence of the specified
+             sequence of characters within the scope of the search.  Where
+             the scope is more than one line, the file pointer is moved to
+             the start of the last line searched (end-of-file in the  case
+             of  unlimited scope).   Where the scope is one line, the file
+             pointer is not moved.
+
+
+            F-/.../Find back TEXT
+
+             The Find back command is similar in  effect  to  Find  except
+             that  the  search  proceeds backwards through the file.   The
+             number of lines to be searched may be specified  between  the
+             minus and the text parameter; by default the search continues
+             to the start of the file.
+
+             The  command fails if there is no occurrence of the specified
+             text within the scope of the search, the file pointer  ending
+             up at the start of the last line searched.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+            T/.../ Traverse TEXT
+
+             The  Traverse  command  causes  the  first  occurrence of the
+             specified text to be located and the pointer to be positioned
+             at the right of the occurrence, rather than at the  start  as
+             with  Find.   The search proceeds as for Find except that the
+             default scope is confined to the current  line  and  that  an
+             occurrence of text already matched is not ignored.
+
+             The  command  fails  if  there  is  no occurrence of the text
+             string within the scope of the search.   Pointer movement  in
+             the case of failure is exactly as for Find.
+
+
+            V/.../ Verify TEXT
+
+             The  Verify command neither moves the file pointer nor alters
+             the content of the file.   It succeeds  if  the  sequence  of
+             characters  immediately  to  the  right  of  the file pointer
+             matches the text specified; otherwise it fails.
+                   The Verify command only has a use in conjunction with programmed
+                   commands (see Section 7).
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+            I/.../ Insert TEXT
+
+             This command has the effect of inserting the  text  specified
+             to  the  left of the file pointer.   The text parameter which
+             follows the letter "I" may take any of the forms described in
+             Section 3:
+                quoted text between delimiter characters;
+                text macro letter ('X'-'Z' or 'x'-'z');
+                the ditto character;
+                the exclamation-mark.
+             The  last-mentioned  case  ("I!")  provides  a   direct-entry
+             capability  for  inserting a text string within a line.   The
+             text to be inserted is requested when the Insert  command  is
+             executed,  with  the video cursor at the position of the file
+             pointer.   The normal way of terminating  the  text  is  with
+             RETURN;  if any other control key is used as a terminator, it
+             causes the command sequence currently being  executed  to  be
+             abandoned and the control key to be treated as a new command.
+             This  applies  also  to  the  use  of this form for the other
+             insertion commands (Overwrite, Substitute, and Get).
+                   For the direct-entry form, in most  implementations,  a  certain
+                   amount of space is opened up at the position of the file pointer
+                   to  permit  the text to be typed in.   Then when the terminating
+                   key  is  pressed,  the  line  is  closed  up  again.    In  some
+                   implementations,   no   space   is   opened  up,  and  the  line
+                   automatically accommodates each character as it is typed.
+             For typing  convenience,  the  Editor  relaxes  some  of  the
+             syntactic  rules  for  all  the  insertion  commands (Insert,
+             Overwrite, Substitute and Get), but not for the text matching
+             commands.   The closing delimiter in the case of quoted  text
+             may  be  omitted  if  the  text string is the last thing in a
+             command  line  and  the   exclamation-mark   indicating   the
+             direct-entry  case  may be omitted provided that no ambiguity
+             could arise (that  is,  provided  the  immediately  following
+             character is not one of the text macro letters).
+                   Specifiying  a  repetition count with Insert is a convenient way
+                   of inserting multiple characters, typically spaces.
+
+             Insert fails if adding the text would cause the part  of  the
+             line  to  the  left of the pointer to exceed the maximum line
+             length (as defined by WIDTH).
+
+
+            O/.../ Overwrite with TEXT
+
+             The Overwrite command provides a means of replacing  existing
+             text  on  a  one-for-one basis by new text.   It differs from
+             Insert in that one character is deleted  from  the  file  for
+             each  character  added, except that if the end of the line is
+             reached, it functions identically to insertion.
+                   The possible forms of text parameter are  as  for  Insert.   The
+                   exclamation-mark  form  ("O!"  or  just  "O")  again  provides a
+                   direct-entry capability for a  single  piece  of  text.   It  is
+                   useful only in command mode, since data-entry mode provides that
+                   capability all the time.
+
+             The failure condition is the same as for Insert.
+
+
+
+
+
+            S/.../ Substitute TEXT
+
+             The  Substitute command causes the text matched by an earlier
+             Find (or Uncover or  Verify)  to  be  deleted  and  the  text
+             specified as parameter following the "S" to be inserted.
+                   The  operation of substitution involves two text strings, one to
+                   be removed, the other to be inserted.   In  ECCE  the  first  of
+                   these  is  established by one command, typically a Find, and the
+                   second is specified as the parameter to Substitute.   Thus,  for
+                   example,  "F/this/  S/these/" will alter the first occurrence of
+                   "this" to "these".   One advantage  of  splitting  the  function
+                   between  two  commands  is that they can be issued independently
+                   and the effect of the Find checked before giving the Substitute.
+
+             Substitute fails if the last positioning  action  was  not  a
+             Find,  Uncover or Verify, or the effect of inserting the text
+             would exceed the maximum line length permitted by the Editor.
+
+
+            G/.../ Get TEXT (as complete line)
+
+             The Get command causes the text specified to be inserted as a
+             complete line above the current line.   The file  pointer  is
+             moved  to  the start of the current line if it is not already
+             there, but this remains the current line.
+                   The Get command is the way in which complete lines are  inserted
+                   in a file.   The most frequently used form is "G!" (or "G").  In
+                   this case the text is not embedded in  the  command  as  a  text
+                   string, but is requested when the Get is executed by the Editor.
+                   A repeated Get expects a fresh line each time; it does not cause
+                   the first line typed to be inserted again.  Thus "G!5" (or "G5")
+                   causes  five  lines  to  be requested and inserted, in the order
+                   typed, above the current line.
+
+             The Get command fails if the line  typed  in  starts  with  a
+             colon.
+                   The  failure  condition is an arbitrary convention, which may be
+                   sed to cause a repeated Get to  terminate.   In  particular,  it
+                   permits  the  use  of  "G!*"  (or  "G*") to insert an indefinite
+                   number of lines (which it  would  be  inconvenient  to  have  to
+                   count).
+                   An  obvious  consequence  of  the  convention  is that it is not
+                   possible using Get to insert a line  of  data  starting  with  a
+                   colon.   Ingenuity  will suggest a variety of ways in which this
+                   restriction may be overcome if the situation should  arise  (for
+                   example,  typing  a  space in front of the colon and removing it
+                   later).
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+            K      Kill (complete line)
+
+             The Kill command causes the whole of the current line  to  be
+             deleted.  The file pointer is left positioned at the start of
+             the following line.
+                   Kill  does not simply erase all the characters on a line leaving
+                   it blank; it removes the line altogether.   Kill followed by Get
+                   (eg  "KG" or "K2G3") is a common command sequence when replacing
+                   a number of complete lines by other complete lines.
+
+             The command fails if the file pointer is at the  end  of  the
+             file.
+
+
+            K-     Kill back (complete line)
+
+             This  command causes the whole of the line before the current
+             line to be deleted.   The file pointer is moved to the  start
+             of the current line.
+
+             The  command  fails  if the current line is the first line in
+             the file, the pointer being moved nonetheless to the start of
+             this line.
+
+
+            D/.../ Delete TEXT
+
+             The  Delete  command  causes  the  first  occurrence  of  the
+             specified  text  to  be located and then deleted, leaving the
+             file pointer  at  the  site  of  the  deletion.   The  search
+             proceeds  as  for  Find,  except  that  the  default scope is
+             confined to the current line, rather than  the  rest  of  the
+             file,  and  an  occurrence  of  text  already  matched is not
+             ignored.
+
+             The command fails if there is no occurrence of the  specified
+             text  within  the scope of the command.   Pointer movement in
+             cases of failure is exactly as for Find.
+
+
+            E      Erase (one character)
+
+             This command causes the character immediately to the right of
+             the file pointer to be deleted
+
+             The command fails if the file pointer is at or beyond the end
+             of the current line.
+                   Hence "E*" erases all characters on the line to the right of the
+                   pointer.
+
+
+            E-     Erase back (one character)
+
+             This command causes the character immediately to the left  of
+             the file pointer to be deleted
+
+             The command fails if the pointer is at the start of the line.
+                   Hence "E-*" erases all characters to the left of the pointer.
+
+
+
+
+            C      Case-change (one character)
+
+             If the character immediately to the right of the file pointer
+             is  a  letter of the alphabet, the Case-change command alters
+             it to the corresponding letter in the  other  case,  so  that
+             upper  is  mapped  to lower and lower to upper.   Whether the
+             character is a letter  or  not,  the  pointer  is  moved  one
+             position to the right.
+
+             The  command  fails if the pointer is at or beyond the end of
+             the current line.
+                   Hence "C*" changes the case of all letters to the right  of  the
+                   pointer on the current line.
+
+
+            C-     Case-change back (one character)
+
+             If  the character immediately to the left of the file pointer
+             is |!|M letter, it is mapped to the other case.   Whether  it
+             is a letter or not, the pointer is moved left one position.
+
+             The  command  fails  if  the  pointer  is at the start of the
+             current line.
+
+
+            U/.../ Uncover TEXT
+
+             The Uncover command causes the first (or next) occurrence  of
+             the specified text to be located and all the material <em>between</em>
+             the  position of the file pointer at the start of the command
+             and the occurrence of the  text  to  be  deleted.   The  text
+             itself  is  not  deleted.   The  search proceeds as for Find,
+             except that the default scope  is  confined  to  the  current
+             line.
+                   The Uncover command is applicable where it is most convenient to
+                   specify a deletion as 'up to' a particular character or sequence
+                   of characters.   With an explicit scope, Uncover can delete part
+                   of the starting line, a number of complete lines, and an initial
+                   part of the line in which the string is located.
+
+             The command fails if there  is  no  occurrence  of  the  text
+             string  within  the scope of the search.   In the case of the
+             default scope (current line only), the pointer is  not  moved
+             and  the  line  is not changed.   In the case of a multi-line
+             search, failure results in deletion of all  material  between
+             the initial position of the pointer and the start of the last
+             line searched, which is where the pointer ends up.
+                   An unlimited search can be specified by means of "U*".
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+            B      Break (current line in two)
+
+             This  command  causes  the current line to be split in two at
+             the position of the file pointer; the second part becomes the
+             current line.
+                   Break creates two lines from one.   One of its uses is to  split
+                   lines  which  may  have  become  undesirably long as a result of
+                   insertions.
+                   Break with the pointer at the start of a line  creates  a  blank
+                   line above the current line.
+
+             There  is  no  natural  failure  condition  for this command;
+             implementations generally impose an upper limit on the number
+             of times it may be repeated.
+
+
+            J      Join (delete line-break)
+
+             This command causes the following line to be appended to  the
+             current line, that is, it creates one line from two.
+
+             The  command  fails  if  the current line already exceeds the
+             length defined as the maximum line width.   In  the  case  of
+             failure  the  pointer is positioned at the end of the current
+             line.
+
+
+            I-     Insert back
+            G-     Get back
+
+             The commands "I-" and "G-" re-introduce  material  which  has
+             been  deleted from the file at the position at which they are
+             executed, which may or may not be the position at  which  the
+             material  was  deleted.   All complete lines deleted from the
+             file at any time in the course of the edit are available  for
+             recovery,  as  is  the  most  recent  deletion, even if not a
+             complete line.   The order of recovery is the reverse of  the
+             order  of  deletion,  and,  in tune with this, these commands
+             leave the file pointer in front of, rather  than  after,  the
+             newly inserted material.
+
+             The  command  "I-"  restores a single deleted character.   It
+             fails if there are no further deleted characters, or  if  the
+             last  deletion  was  of  a  line break.   The sequence "ERI-"
+             (Erase, Right, Insert back) reverses the order of a  pair  of
+             characters.
+
+             The  command  "G-"  restores  a  complete  deleted  line,  or
+             part-line if appropriate.   It fails if there are no  further
+             deletions to be restored.  THe use of the Get back command at
+             a  different site from that at which data has been deleted is
+             the basic technique in ECCE for moving blocks  of  text  from
+             one  place to another.   For example, "KMG-" (Kill, Move, Get
+             back) reverses the order of a pair of lines.
+
+
+
+
+
+
+
+
+            O-     Overwrite back
+
+             The command "O-" is an 'undo' command which can both  restore
+             material just deleted and remove material just inserted.   It
+             operates  at  the  last  alteration   site   in   the   file,
+             irrespective  of the position of the file pointer at the time
+             the "O-" is  executed.   The  last  alteration  site  is  the
+             position  in  the  file  at  which  a  sequence of contiguous
+             insertions and deletions  was  last  carried  out.   All  the
+             material  deleted  at this site is eligible for re-insertion,
+             and all the inserted material is eligible for removal.
+             Each execution of the "O-" command removes a single  inserted
+             character  or  line  break  and/or  restores a single deleted
+             character or line  break.   It  fails  if  neither  of  these
+             operations  is  possible.   Hence "O-*" removes the effect of
+             all the alterations at the site.
+
+
+            P      Print
+
+             The Print command is used solely to achieve feedback from the
+             Editor.   It causes the current line to be displayed, and, if
+             repeated, causes a Move to the following line.
+
+
+            N      Next word
+
+             This command locates the next 'word' in the file to the right
+             of  the file pointer where a word is defined as a sequence of
+             alphanumeric characters (letters or digits) not  preceded  by
+             an  alphanumeric character.   The file pointer ends up at the
+             start of the word, which is regarded as having  been  matched
+             by a text search (so that Substitute is valid, for example).
+
+                   As with Find, an already matched text sequence is ignored.
+
+             The  command  fails if there is no word before the end of the
+             file.
+
+
+            N-     Next word backwards
+
+             This command locates the previous word in the  file,  a  word
+             being defined as above.
+
+             It  fails  if  there  is  no word before the beginning of the
+             file.
+
+
+            Q      Query Form
+
+             The Query Form command is used to invoke a check on the  form
+             of  the  text  starting  at  the current position of the file
+             pointer.   The range of checks which are available and  their
+             exact  nature depend on the implementation of the Editor.   A
+             typical example for a document text is a  check  whether  the
+             next word is in a spelling dictionary or not.
+
+
+
+
+
+             The  command fails if the check fails.   In general, repeated
+             execution implies advancing to the next  unit  for  checking.
+             Hence  the  command  "Q*" causes the check to be performed on
+             successive units until one fails.
+
+
+            A      Adjust line length
+
+             The Adjust command  is  provided  to  simplify  the  task  of
+             maintaining  a  reasonably uniform line length within running
+             text.   In brief, it has the effect of  breaking  over-length
+             lines  and  extending under-length lines by bringing up words
+             from succeeding lines.  The line length applied is as defined
+             by the parameter WIDTH, and the left  margin  as  defined  by
+             MARGIN
+
+                   The  detailed  specification which follows is quite complicated.
+                   The main points to note are:
+                   a single Adjust will make the current line an acceptable  length
+                   and leave the file pointer at the start of the (perhaps revised)
+                   following line;
+                   A*  will  (try  to)  produce  adjusted  lines up to the end of a
+                   paragraph, a paragraph being  understood  to  terminate  with  a
+                   blank line (or end of file).
+
+             (a)  If  the  end  of  the file has been reached, the command
+             fails with no effect.
+
+             (b) If the current line (to  the  right  of  any  margin)  is
+             blank, it is not changed and the file pointer is moved to the
+             start of the following line.
+
+             (c)  If  the  length  of the current line exceeds the defined
+             maximum line length, the line  is  broken  at  the  rightmost
+             space character to the right of the file pointer which leaves
+             a  line  not  exceeding the maximum length, and a new line is
+             formed from the latter part of the  original  line,  with  an
+             added  margin  of  spaces  if  MARGIN is non-zero.   The file
+             pointer is left at the effective start of the new line.   The
+             command  fails  if there is no space character satisfying the
+             condition specified.
+
+             (d) If the length of the current line is not greater than the
+             maximum length, 'words' from succeeding lines are appended to
+             the current line until  either  doing  so  would  exceed  the
+             maximum  length  or a line which is blank to the right of the
+             margin (or end of file) is reached.   The latter  case  is  a
+             failure  condition, but in all cases the file pointer ends up
+             at the start of the line following the adjusted line.
+
+                   For the purposes of Adjust, a word is defined to be any sequence
+                   of characters terminated by a space or end of line.  Appending a
+                   word implies inserting a space plus the word at the end  of  the
+                   first  line,  and  removing  the word plus its terminating space
+                   from the second line (removing the whole line in the  case  that
+                   the word is the only word on the line).
+
+
+
+
+
+
+            @n     At column position &lt;n&gt;
+
+             The  purpose  of  the  'at'  command  is to enable text to be
+             aligned to a particular column position.   The effect is that
+             the part of the current line to the right of the file pointer
+             is aligned to the column position specified by &lt;n&gt;.   This is
+             achieved by the insertion or deletion of spaces to  the  left
+             of  the  file  pointer.   In  the  event that aligning to the
+             column position specified would cause the length of the  line
+             to  exceed the defined maximum line length, &lt;n&gt; is reduced to
+             prevent this.
+                   Columns are numbered from zero upwards, so  that,  for  example,
+                   @40  has  the  natural  interpretation  of placing text half-way
+                   along an 80-column line.   Spaces  to  the  <em>right</em>  of  the  file
+                   pointer  are  not  affected  by  this  command,  and  only space
+                   characters <em>immediately</em> to the  left  of  the  file  pointer  are
+                   removed in seeking to align leftwards.
+                   Using  "@" with a large &lt;n&gt; has the effect of right-aligning the
+                   text following the pointer.
+
+             The @n command  fails  if  space-deletion  fails  to  achieve
+             correct alignment.
+                   Note that the number &lt;n&gt; is not a repetition count.
+
+
+            ^      Set Marker
+
+             Execution  of  the  Set  Marker  command  causes  the current
+             position  of  the  file  pointer  to  "e  noted  for   future
+             reference.   It also has the effect of clearing any record of
+             the last alteration site.
+             The marker set by this command may be utilised by any of the following
+             commands (defined below):
+                 the Revert to Marker command
+                 the Define Macro command
+                 the Switch Inputs command
+             Only one marker may be set at any time, so that setting a  new  marker
+             supersedes any existing one.  The marker is also cancelled if the text
+             surrounding it is deleted from the file.
+
+
+            =      Revert to Marker
+
+             The  Revert  command  ("=") has the property of restoring the
+             file pointer to the position established by the last executed
+             Set Marker.  The marker is cancelled.
+             The sequence Set Marker followed by Revert to Marker (ie "^=") may  be
+             used  to  scrub  an  unwanted  marker  without  altering  the  current
+             position.
+
+             The command fails if there is no marker set.
+
+
+
+
+
+
+
+
+
+
+
+            :&lt;l&gt;   Define Macro letter &lt;l&gt;
+
+             The Define Macro command (":" followed by one of the  letters
+             "X"-"Z"  or  "x"-"z")  has  the effect of defining the letter
+             cited to stand for the  sequence  of  text  between  the  set
+             marker and the current position, or, if no marker is set, the
+             text  just matched by a text matching command.   Any existing
+             definition of the letter is lost.
+                   Although explicitly typed text parameters cannot, for  syntactic
+                   reasons,  contain  line  breaks, there is no such restriction on
+                   the definition of  macro  letters  by  means  of  this  command,
+                   subject  to  an  overall  limit  imposed  by the implementation.
+                   However,  multi-line  text  strings  are  valid  only  for   the
+                   insertion group of commands, not for the text matching group.
+                   It  is  immaterial  whether  the  marker is ahead of the current
+                   position or vice versa.
+
+             The command fails if no marker is set and the file pointer is
+             not at a matched text position.
+
+
+            $      Switch Inputs
+
+             This command is used to switch from  the  main  file  to  the
+             secondary input or back again.   Having switched to secondary
+             input, any of the location commands may be used to move about
+             within that file, but alteration commands are not valid.  The
+             current position in the  two  files  is  independent  and  is
+             preserved  when a switch is made between the two.   When this
+             facility is used, a separate window is  created  out  of  the
+             screen region used for file display, to show the current part
+             of the secondary input file.
+
+                Apart  from  providing  the  facility  simply  to  inspect
+             another file while editing, the main use of  secondary  input
+             is to enable material from the second file to be incorporated
+             in the first.  One way of doing this is to Define text macros
+             to  represent  pieces  of  text in the secondary file and use
+             these as parameters for Insert after switching  back  to  the
+             main file.
+
+                To  provide  a  more  convenient  way of handling the most
+             common requirements, the convention is also adopted that if a
+             set  marker  is  outstanding  when  a  switch  is  made  from
+             secondary  input to the main file, the text from the position
+             of the marker up to the current position within the secondary
+             file is immediately inserted in the main file.
+
+                For example, incorporating the whole of a  secondary  file
+             in the main file can be achieved by moving to the appropriate
+             point   in  the  main  file  and  then  giving  the  commands
+             (separately or as one command line):
+                           $ ^ M* $
+             that is, Switch to secondary input, Set Marker, Move  to  end
+             of file, Switch back to main file.
+
+             Any  marker set in the main file is cancelled on switching to
+             secondary input.
+
+
+            5.                 O P T I O N S
+
+               This section describes the various options which may be selected  to
+            control  or  qualify  the  operation  of  the  Editor.   The list given
+            includes those available  in  a  number  of  implementations  of  ECCE;
+            particular versions may have more or less extensive lists.  The initial
+            parameters in the list marked with an asterisk can be specified only in
+            the  command line when the Editor is called; that is, once established,
+            they cannot be changed.   The others may be freely altered at any time,
+            by means of the Environment command described below.
+
+
+            * PRE -- Pre-definition file      Default: null
+
+             This  parameter  is  provided to make it possible to specify a file of
+             editing commands which are to be obeyed at the outset of  the  editing
+             session.   Its main use is to permit frequently used definitions to be
+             recovered from a file, but the file may contain any  editing  commands
+             and may in fact comprise a complete edit ending with the Close command
+             ("%C").  Values for this parameter must be valid file-names.  Although
+             PRE  may  be  specified  at the outset only, the %G (Get commands from
+             file) is available at any time.
+
+
+            * TTYPE -- terminal type     Default: (see text)   Range: 1-30
+
+             The parameter TTYPE  informs  the  Editor  what  type  of  interactive
+             terminal is being used and hence defines the terminal characteristics,
+             including  the  screen  length  and  scbeen  width.   Values  for this
+             parameter are numbers in the encoding used  generally  on  the  system
+             (ERCC   enumeration   at   Edinburgh);   the   default  value  is  the
+             system-defined  TERMINALTYPE,  and   in   general   this   should   be
+             appropriate.
+
+
+            * WTOP  -- window top      Default: 0        Range: 0..VROWS-1
+            * WROWS -- window rows     Default: VROWS-2  Range: 1..VROWS-2
+            * WLEFT -- window left     Default: 0        Range: 0..VCOLS
+            * WCOLS -- window columns  Default: VCOLS    Range: 0..VCOLS
+            * CTOP  -- command top     Default: WROWS    Range: 0..VROWS-2
+            * CLEFT -- command left    Default: 0        Range: 0..39
+            * CCOLS -- command columns Default: VCOLS    Range: 40..VCOLS
+
+             These  parameters  define  the  two  screen  regions to be used by the
+             Editor.   The 'top' values are in terms of row  numbers  ranging  from
+             zero  at  the top of the actual screen to VROWS-1 at the bottom; VROWS
+             is typically 24.   The 'left' values relate to columns, numbered  from
+             zero  at  the left of the actual screen to VCOLS-1 at the right; VCOLS
+             is typically 80.
+
+             The first four define the total extent of the screen region to be used
+             for displaying the file being edited.   The window height, as  defined
+             by  WROWS,  may  be anything from one row up to the full screen height
+             less two rows.   A one row window obviously gives a  rather  blinkered
+             view  of the file.   The width of the window, as defined by WCOLS, may
+             be anything from one column to the full screen  size.   A  one  column
+             window is obviously daft.
+
+
+
+
+
+             The  parameters CTOP, CLEFT and CCOLS define the position and width of
+             the two-row region used for commands and reports.   CTOP specifies the
+             first  of the two rows.   The minimum width for the command region, as
+             defined by CCOLS, is 40.
+
+             Usually when the Editor is called directly by  the  user  from  system
+             command  level,  it is appropriate for these two regions to occupy the
+             full screen, but when the Editor is called from within another package
+             or if the user wants to preserve other information on  the  screen,  a
+             smaller  effective  screen area may be specified.   The Editor neither
+             clears nor wittingly modifies areas outside the regions  specified  by
+             these parameters.
+
+             With the default values, the command region occupies the last two rows
+             on the screen and the file window the remainder.
+
+
+            MINWIN -- minimum window    Default: ?    Range: 1:WROWS
+
+             The  purpose  of  this parameter is to make it possible to control the
+             volume of text which is transferred to the screen at any one  time  to
+             show  the state of the file.   The principle is that when the focus of
+             editing moves to a completely new site in the file, only  MINWIN  rows
+             are displayed in the lower part of the available window area.   During
+             local manoeuvres, this minimum display is extended as  appropriate  up
+             to  the  full available window area. (What operations permit extension
+             depends on the video characteristics and the position and width of the
+             window).
+
+             When a secondary input file is being processed, it has its own varying
+             size window at the top of the overall file display region  defined  by
+             WTOP and WROWS.  There is a separate MINWIN value for secondary input,
+             and when a new MINWIN value is specified it alters the secondary input
+             value if secondary input is selected at the time, rather than the main
+             file  MINWIN value.   Whenever an increased MINWIN value is specified,
+             this has the effect of constraining the  <em>maximum</em>  size  of  the  <em>other</em>
+             file's effective window.
+
+             Where  there  are no performance restrictions imposed by communication
+             or processing systems,  the  upper  limit  value  (WROWS)  is  usually
+             appropriate for MINWIN.   The default value is chosen according to the
+             system.
+
+             In hard-copy mode, MINWIN is used to control the number of lines to be
+             printed  as  feedback  after  command  execution.   A  value  of  zero
+             suppresses feedback.
+
+
+            WIDTH -- text line width   Default: 80   Range: 5:256
+
+             The  parameter  WIDTH  specifies the maximum line length to be used in
+             connection  with  the  Adjust  and  'At'  commands  (and  for  failure
+             conditions  in  the  case of Insert and Join).   The customary initial
+             default value is 80.
+
+
+
+
+
+
+
+
+            MARGIN -- text line width   Default: 0   Range: 0:WIDTH-1
+
+             The parameter MARGIN specifies a left margin position,  which  defines
+             the  effective  start  of  the  line.   This determines where the file
+             pointer is placed following a Move or Move back command, and  is  also
+             relevant to the operation of the Adjust command.
+
+
+            MATCH/NOMATCH -- ignore/heed case differences   Default: MATCH
+
+             When  matching  text  strings  in  the  course of executing any of the
+             commands Find, Delete, Traverse, Uncover or Verify, the Editor may  or
+             may  not  ignore  case  distinctions  between letters.   By default it
+             ignores them.   This mode of matching may be switched off by selecting
+             the  option  "NOMATCH" and re-established by selecting the alternative
+             option "MATCH".   When it is switched off, letters in text  parameters
+             are matched exactly as typed against letters in the file.
+             The  setting  of  this  mode  does  not affect text parameters for the
+             insertion commands, which are always inserted exactly as typed.
+
+
+            HILIGHT/MARK -- show file pointer by highlight/marker
+
+             This parameter controls how the current position of the  file  pointer
+             is displayed when the Editor is in command mode.   HILIGHT implies use
+             of whatever  capability  a  video  has  for  distinguishing  arbitrary
+             characters, for example, reduced or increased intensity, underline, or
+             (preferably)  reverse  video.   Its  use may require particular switch
+             settings or intensity adjustments on the terminal.
+             MARK implies the technique of overwriting the character immediately to
+             the left of  the  current  position  with  a  distinguished  character
+             (splodge or tilde).  An additional column is inserted at the beginning
+             of  each  line  in  this  mode,  for  use  when  the pointer is at the
+             beginning of the line.   MARK is appropriate for terminals which  have
+             no means of highlighting individual character positions.
+
+
+            EARLY/LATE -- update window on reaching/passing bottom line
+
+             The default strategy for updating the window is to do so only when the
+             material  in  it  is  changed or the file pointer is moved outside it.
+             Selecting EARLY causes the window to be extended or refreshed when the
+             bottom line is reached rather than when it is passed.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+            %E             Environment command
+
+                The Environment command switches the Editor into a  mode  in  which
+             the  various  options  described  above  may  be modified.   It cycles
+             through the list of modifiable options displaying  the  current  value
+             and permitting an alternative value to be specifed.  The RETURN key is
+             used to move on to the next in the list and colon is used to return to
+             editing.   For  a  numeric option, a number must be typed to specify a
+             new value; for a yes/no option any response other than RETURN or colon
+             is sufficient to alter the setting.
+
+
+            %Dn             Display size &lt;n&gt;
+
+                This command provides  an  alternative  means  of  setting  MINWIN,
+             without  entering  Environment setting mode.   When used by itself, it
+             leaves MINWIN un-altered but re-writes the display.  It should be used
+             if for any reason the  window  has  been  corrupted  (by  an  operator
+             message, for example).
+
+
+            %Ln             Line width &lt;n&gt;
+            %Mn             Margin &lt;n&gt;
+
+                These  commands  provide  an alternative means of setting WIDTH and
+             MARGIN.
+
+
+            %S file-name    Secondary input definition
+
+                As an alternative to specifying a secondary input file at the  time
+             of  calling  the  Editor,  a  command  of  the form "%S" followed by a
+             file-name may be given during the course of editing.  This establishes
+             the named file as  the  secondary  input  and  switches  to  it.   Any
+             existing  secondary  file is discarded.   In some implementations, the
+             amount of information which can be added from a file specified in this
+             way may be limited, compared  with  what  can  be  inserted  when  the
+             secondary input file is specified at the outset.
+
+
+            %G file-name    Get commands from file
+
+                The parameter PRE noted above permits an initial set of commands to
+             be  read  from  a  file.   The  %G command allows a command file to be
+             nominated at any time during the course of editing,  for  example,  to
+             allow  a  different set of macros to be set up, or to invoke a complex
+             but stereotyped sequence of editing operations.
+
+
+            %P file-name    Put key definitions to file
+
+                This command allows all the key definitions which  have  been  made
+             since  the  start  of  the  current  editing  session to be saved in a
+             specified file for subsequent recall (as PRE or via %G).   Definitions
+             of  control  keys are represented in a coded form, using only printing
+             characters.
+
+
+
+
+
+
+            6.        C O M M A N D   A N D   T E X T   M A C R O S
+
+               The upper-case letters "A" to "W" and the punctuation symbols have a
+            fixed significance to  ECCE.   All  the  lower-case  letters,  and  the
+            upper-case  letters "X" to "Z", are available for definition as <em>macros</em>,
+            that is as abbreviations for sequences of characters.   So also are the
+            control keys.
+
+               Any  of  the  keys mentioned, once defined, may be used as a <em>command</em>
+            <em>macro</em>, that is, in a position in which a command sequence is  required.
+            In  data-entry  mode, of course, text typed directly is treated as data
+            so that only the control keys have  a  command  significance.   Command
+            macros  can  be  defined by the %K command described below, and in many
+            implementations  an  initial  set  of  definitions  are  provided   for
+            particular control keys on particular terminals.
+
+               The  letters  'X'  to  'Z'  and  'x'  to  'z'  have  two  additional
+            properties: first, they  may  be  used  in  a  position  where  a  <em>text</em>
+            parameter  is required; and, second, they may be defined to stand for a
+            text sequence appearing in the file  being  edited,  or  the  secondary
+            input file, using the Define Macro (":") command.
+
+               Initially  the  lower-case  letters  "a"  to  "w"  are defined to be
+            equivalent to their  upper-case  equivalents.   Where  command  letters
+            appear  within a macro definition, it is sensible to use the upper-case
+            form if it is intended to utilise the basic  meaning  of  that  command
+            letter, lest the lower-case form should have been re-defined.
+
+               Note  that  the  content of a command macro is interpreted, not when
+            the  definition  is  made,  but  when  the  macro  is  used.   When  an
+            exclamation-mark is used in place of a text parameter within a sequence
+            invoked  as  a  command  macro,  the effect is to cause the actual text
+            parameter to be sought at the point following  the  macro  call.   Here
+            again  any  of  the  forms  of text parameter -- delimited string, text
+            macro letter, ditto, or exclamation mark -- are valid.
+
+
+            %Q                 Key enquiry command
+
+               The Special command %Q is provided as  a  way  of  finding  out  the
+            current significance of any key.   It may be used as a one-shot command
+            or to cause entry to Enquiry mode.  The first involves pressing the key
+            about  which  information  is  required  immediately  after  the   "%Q"
+            (followed by RETURN if not a control key).   The second is indicated by
+            typing just "%Q" followed by RETURN.  In this case the Editor continues
+            to prompt for keys to be explained until a colon is typed; as before an
+            immediate-action key does not require a following RETURN.
+
+               For any basic editing command letter,  a  brief  indication  of  the
+            meaning  of  the  letter  is given.   For a key defined as a macro, the
+            current definition of that macro  is  printed  out;  for  a  multi-line
+            sequence, only the first line is printed out.
+
+
+
+
+
+
+
+
+
+
+            %K                 Key definition command
+
+               The  Special  command %K is used to define or re-define keys.   Like
+            %Q, it may be used as a one-shot command or to enter  a  Key-definition
+            mode.  In the first case, a single definition is entered along with the
+            "%K",  while in the definition mode, the Editor continues to prompt for
+            definitions until a colon is typed.
+
+               Each definition takes the form of the key to be defined followed  by
+            an  equals sign followed by the text making up the definition.   When a
+            control key is being defined, depression of the control key  causes  an
+            asterisk to be echoed.
+
+               To  cover  the  case  where it is realised after typing in a command
+            that it could usefully have been defined as  a  macro,  an  alternative
+            form  of definition is provided to define the key to be the text of the
+            last explicitly typed  command  line.   This  is:  key  to  be  defined
+            followed by the ditto symbol (").
+
+
+            <em>Use of command macros</em>
+
+               After the definitions
+                    %K x=F/basically/
+                    %K y=MR*I/  :
+            the following equivalences would apply
+                    xS/actually/      -&gt;    F/basically/S/actually/
+                    M-10 x T/y/ I/,/  -&gt;    M-10 F/basically/ T/y/ I/,/
+                    ycomment/         -&gt;    MR*I/  :comment/
+
+            A  command  macro  letter  may abbreviate any initial part of a command
+            sequence; the last example illustrates a case  where  it  includes  the
+            opening  delimiter  for  a  text string and a fixed initial part.   The
+            effect of typing a macro character (letter or control  key)  is  always
+            literal substitution of the sequence of characters for which it stands.
+            Where  a  macro letter is defined to be a complete group of two or more
+            commands  it  is  always  sensible  to  include  parentheses   in   the
+            definition,   as   in  "%K  z=(F.error.I.**.)"  rather  than  just  "%K
+            z=F.error.I.**.", so that if a repetition  count  is  attached  to  the
+            macro letter, it will apply to the whole sequence and not just the last
+            component (see next Section).
+
+               The  definition of one macro may include a reference to another, but
+            any form of circular definition is invalid and an occurrence of any  of
+            the macro letters <em>within</em> text delimiters always stands for itself.  One
+            common  case  where temporary macros can be useful is when some but not
+            all occurrences of a text string, say "max",  have  to  be  changed  to
+            something  else,  say  "count",  inspection being required to determine
+            which.  With the two definitions
+                     %K x=F/max/
+                     %K y=S/count/x
+            "x" can be used to find the first occurrence of  "max"  and  thereafter
+            "y" or "x" depending on whether a change is required or not.
+
+               Macro  definitions persevere until the end of the editing session or
+            until the relevant key is re-defined.
+
+
+
+
+
+
+            7.              P R O G R A M M E D   C O M M A N D S
+
+               This section describes facilities  for  constructing  more  powerful
+            commands  from  simple  commands.   So  far,  the only form of compound
+            command structure introduced has been the facility to  type  more  than
+            one command in a single command line, with the consequential capability
+            of  repeating the complete sequence by subsequently typing a repetition
+            number instead of another command.
+
+               The structuring facilities described in the following paragraphs can
+            be used to carry out some quite complicated  operations,  but  commands
+            making heavy use of them tend to become rather difficult to understand.
+            It  is  not  sensible  to  try  to  devise  a programmed command of any
+            significant complexity while working at the terminal.  Contemplation in
+            tranquillity is required.   Some users note in a log-book  those  which
+            they have found useful in the past.
+
+
+            <em>Command sequences</em>
+
+               Any  sequence of commands may be enclosed in parentheses and treated
+            as a single command.   In particular this permits a repetition count to
+            be  attached  to  a  sequence  of  commands.   For example, the command
+            "(F.integer.I.%.)3" has the effect of inserting a percent sign in front
+            of the next three occurrences of "integer".  Compare "F.integer. i.%.3"
+            which inserts three percent signs in front of the first  occurrence  of
+            "integer" only, and "F.integer.3 i.%.3" which does the same in front of
+            the third occurrence only.  For this simple case, it would be almost as
+            convenient  to  type the pair of commands as one command line, and then
+            type a 2 to repeat it twice more, but that option would not cover cases
+            where the bracketed sequence is just part of a complete command line.
+
+               A command sequence fails when any component of it fails, so that  an
+            asterisk  attached to a bracketed command sequence specifies indefinite
+            repetition until one of the  contained  commands  fails.   As  a  check
+            against  infinite  looping,  a limit of 10,000 iterations is applied to
+            the repetition of bracketed commands.
+
+
+            <em>Alternative command sequences</em>
+
+               Another form of compound  command  is  one  providing  a  number  of
+            alternatives.   This  consists  of  two  or more individual commands or
+            command sequences separated by commas.  Execution starts with the first
+            command and if that alternative is completed without failure, the other
+            alternatives are ignored.   If any of the commands making up the  first
+            alternative  fails,  then  the  second alternative (following the first
+            comma) is executed, and so forth.  Only if a failure occurs on the last
+            alternative is the whole compound command considered  to  have  failed.
+            For  example, it might be required to include, as a component of a more
+            complex command, an instruction to position the  pointer  at  the  next
+            space  on  the  line, or at the end of the line if there is no space to
+            the right of the pointer.   The command "(F1/ /, R*)" could be used for
+            the purpose.
+
+
+
+
+
+
+
+
+               Consider  also  the  problem  of interchanging two text strings, say
+            "basically" and "actually", throughout a complete file.  Obviously, the
+            commands
+                 (F/basically/S/actually/)*
+                 M-*
+                 (F/actually/S/basically/)*
+            would  end  up  with  all  occurrences  of  both  words  converted   to
+            "basically".   One  solution would be to convert all occurrences of the
+            word "basically" to some unique sequence of characters, make the  other
+            change  through  the  file,  and  finally  convert the unique character
+            sequences to "actually".   A  preferable  approach,  using  alternative
+            sequences,  permits  this  kind  of  edit to be made progressively on a
+            single pass through the file.   First consider  the  sequence  "(R,M)".
+            Right-shift  fails  only  when  the pointer is at the end of a line, so
+            that this sequence performs a Right-shift except at the end of a  line,
+            when  it  performs  a Move.   The Move, and hence the compound command,
+            fails only at the end of the file.  Accordingly this is a command which
+            makes it possible to 'inch' through a file on a character by  character
+            basis.   The  case under consideration can be handled by expanding this
+            sequence to include alternatives to test for the two text  strings  and
+            make the necessary change, leading to:
+                (V/basically/S/actually/, V/actually/S/basically/, R, M)*
+            This  framework,  using  a  set  of  Verify  commands together with the
+            'inching' sequence "R,M", is one that can be  used  for  a  variety  of
+            different requirements.
+
+
+            <em>Inverted failure condition</em>
+
+               If  a  command,  simple or bracketed, is followed by the symbol '\',
+            the failure condition for the command is inverted  so  that  successful
+            execution  causes a failure and unsuccessful execution does not.   This
+            in no way alters what the Editor attempts to do by way of carrying  out
+            the  command, which has its customary effect, if any, except that it is
+            deemed to have failed when it has not, and  conversely.   This  curious
+            effect  is  sometimes  useful,  most obviously with the Verify command.
+            For example, "V.+." makes it possible (in effect) to make the following
+            command conditional on there being a plus-sign immediately to the right
+            of the pointer; "V.+.\" to make the following  command  conditional  on
+            there <em>not</em> being a plus-sign immediately to the right of the pointer.
+
+
+            <em>Cancelled failure condition</em>
+
+               If  a  command,  simple or bracketed, is followed by the symbol '?',
+            any failure condition arising  in  the  execution  of  the  command  is
+            cancelled,  that  is, any further action is taken on the basis that the
+            command succeeded.  As with inversion, this in no way alters the effect
+            of the command itself.   For example, suppose it was required to insert
+            an  ampersand  in  front  of  each  line in a file which started with a
+            exclamation-mark.   The sequence "(V/!/ I/&amp;/ M)*" is not adequate since
+            the  part  within  brackets  will fail on any line not starting with an
+            exclamation mark and cause termination of the whole  sequence.   It  is
+            only  the  failure  of  the  Move  which  should  cause  failure of the
+            sequence.   Bracketing the  Verify  and  the  Insert  and  appending  a
+            question-mark achieves the desired effect:
+                 ( (V/!/ I/&amp;/)? M)*
+
+
+
+
+
+            <em>Further examples</em>
+
+               The  examples  which  follow either might be useful in themselves or
+            illustrate general techniques.   Many such commands are  not  rigorous,
+            but  depend on the originator of the document maintaining a consistency
+            of style in terms of such matters  as  the  inclusion  or  omission  of
+            spaces.
+
+
+            (a)   (MR)*              Find first blank line
+                  (MR\)*             Find first non-blank line
+
+                The command Right-shift fails at the end of the line.   Immediately
+             after a Move, it will fail only if the line  is  blank.   Hence  (MR)*
+             causes  Moves  to  be  executed  until either the end of the file or a
+             blank line is reached.   Inverting the failure condition on R  locates
+             the  first  non-blank line, but note that a final L is required if the
+             pointer is to end up at the start of the line.
+
+
+            (b)   (RI. .)* E-        Double-space a line
+
+                This sequence inserts  a  space  to  the  right  of  each  existing
+             character  (including  spaces) on the line.   The final E- removes the
+             last space inserted, because  trailing  spaces  can  be  a  source  of
+             confusion.
+
+
+            (c)  (R* (L D/ /)* M)*   Delete trailing spaces
+
+                This command will eliminate any trailing spaces that may have crept
+             into the file.  On each line, the pointer is moved to the end and then
+             successive attempts are made to Left-shift and Delete a space.
+
+
+            (d)  ( (RLI/ /4)? M)0    Create left margin (of 4 spaces)
+
+                The obvious command would be simply "(I/ /4M)0", but that would add
+             spaces to blank lines, which is undesirable.   Hence the "RL" to check
+             that the line is not blank.
+
+
+            (e)  F.sin.(V.sin(.,S.evil.)   Replace selected occurrences
+
+                The form of this command illustrates the case where it is  required
+             to  pick  out  certain  occurrences  of  a word for alteration but not
+             others.   A programmer has inadvertently employed "sin" as a  variable
+             in  a  program  which  also  makes  use  of  the mathematical function
+             "sin(...)".  The command sequence locates an occurrence of "sin", then
+             verifies that it is followed by a left  parenthesis  by  "V.sin(."  or
+             else changes it to "evil".
+
+
+
+
+
+
+
+
+
+
+
+            8.         C O M M A N D   C H E C K L I S T
+
+                A           Adjust line length
+
+                B           Break line in two at pointer position
+
+                C           Case-change with right-shift
+                C-          Case-change with left-shift
+
+                D/.../      Delete first occurrence of &lt;text&gt;
+                D-/.../     Delete prior occurrence of &lt;text&gt;
+
+                E           Erase character to right of pointer
+                E-          Erase character to left of pointer
+
+                F/.../      Find first/next occurrence of &lt;text&gt;
+                F-/.../     Find prior occurrence of &lt;text&gt;
+
+                G/.../      Get (insert) &lt;text&gt; as complete line above current line
+
+                I/.../      Insert &lt;text&gt; to left of pointer
+
+                J           Join next line to current
+
+                K           Kill (delete) current line
+                K-          Kill (delete) previous line
+
+                L           Left-shift one character position
+                &lt;           Cursor Left
+
+                M           Move forward one line
+                }           Cursor down
+                M-          Move back one line
+                {           Cursor up
+
+                N           Next -- locate next word
+                N-          Next back  -- locate previous word
+
+                O/.../      Overwrite existing text with &lt;text&gt;
+
+                P           Print line on terminal
+
+                Q           Query Form (check spelling)
+
+                R           Right-shift one character position
+                &gt;           Cursor Right
+
+                S/.../      Substitute &lt;text&gt; for text last found
+
+                T/.../      Traverse first occurrence of &lt;text&gt;
+
+                U/.../      Uncover first/next occurrence of &lt;text&gt;
+
+                V/.../      Verify presence of &lt;text&gt; at pointer position
+
+
+
+
+
+
+
+
+
+            @n  Align  to  column n $ Switch Inputs ^ Set Marker = Revert to Marker
+            :X,:Y,...  Define Macro letter
+
+
+
+            <em>Reserved symbols</em>
+
+                (  )             command grouping parentheses
+
+                ,                separator for alternatives
+
+                \                suffmx to invert failure condition
+
+                ?                suffix to cancel failure condition
+
+                "                ditto text indicator
+
+                !  initial       prefix for system command
+                   non-initial   direct-entry text indicator
+
+                %                prefix for Special command
+
+
+
+
+            <em>Special commands</em>
+
+
+                %A               Abandon edit without updating file
+
+                %C               Close edit normally
+
+                %D               re-write Display
+                %Dn              set minimum Display (MINWIN) to &lt;n&gt; and re-write
+
+                %E               alter Environment options
+
+                %G file-name     Get commands from file
+
+                %H               obtain Help information
+
+                %K               Key definition
+
+                %Ln              set Line width (WIDTH) to &lt;n&gt;
+
+                %Mn              set left Margin (MARGIN) to &lt;n&gt;
+
+                %P file-name     Put key definitions to file
+
+                %Q               Query key definitions
+
+                %S file-name     define Secondary input file
+
+
+
+
+
+
+
+
+
+
+</pre></body></html>

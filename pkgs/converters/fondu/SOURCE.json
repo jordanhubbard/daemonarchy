@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/fondu_src-051010.tgz",
+ "sha256": "7d95d3afccb97eb3def1bed49581c2eceaae68d83d40f6030f4b0724f325bbc3",
+ "strip_prefix": "fondu",
+ "version": "051010",
+ "license": "BSD3CLAUSE",
+ "origin": "converters/fondu",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "466ec94f4b027021e8af3973882012f2e0ded76dee09b6e61bb6d51ce58d057f"
+}

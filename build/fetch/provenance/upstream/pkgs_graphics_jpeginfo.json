@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/jpeginfo-1.7.1.tar.gz",
+ "version": "1.7.1",
+ "license": "GPLv3+",
+ "origin": "graphics/jpeginfo",
+ "package": "//pkgs/graphics/jpeginfo",
+ "tarball_sha256": "274f6be23fd089bd9e8715b67643a66ca2f63a503028bdea3e571228d50b669e",
+ "imported_patches": [],
+ "result_digest": "1685f640fe5da2827e877d4af3cd07eef639562f1cf3592ccd45d2fc4d03ec43",
+ "dropped_build_files": []
+}

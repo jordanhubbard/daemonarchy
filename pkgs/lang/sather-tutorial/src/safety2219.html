@@ -1,0 +1,234 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Invariants</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Safety Features"
+HREF="safety.html"><LINK
+REL="PREVIOUS"
+TITLE="Assertions"
+HREF="safety2208.html"><LINK
+REL="NEXT"
+TITLE="Built-in classes"
+HREF="builtin.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="safety2208.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 11. Safety Features</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="builtin.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="AEN2219"
+>11.4. Invariants</A
+></H1
+><P
+>A class invariant is a condition that should never be violated in any object, after it has been created.  Invariants have not proven to be as widely used as pre- and post- conditions, which are quite ubiquitous in Sather code. </P
+><H2
+><A
+NAME="AEN2222"
+>11.4.1. The  <I
+CLASS="EMPHASIS"
+>invariant</I
+> routine</A
+></H2
+><P
+>If a routine with the signature '<TT
+CLASS="LITERAL"
+>invariant:BOOL</TT
+>', appears in a class, it defines a class invariant. It is a fatal error for it to evaluate to <TT
+CLASS="LITERAL"
+>false</TT
+> after any public method of the class returns, yields, or quits.</P
+><P
+>Consider a class with a list (we use the library class A_LIST) whose size must always be at least 1. Such a situtation could arise  if the array usually contains the same sort of elements and we want to use the first element of the array as a prototypical element)
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class PROTO_LIST is
+   private attr l:A_LIST{FOO};
+
+   create(first_elt:FOO):SAME is
+      res ::= new;
+      res.l := #;
+      res.l.append(first_elt);
+      return res;
+   end;
+
+   invariant:BOOL is
+      return l.size &#62; 0
+   end;
+
+   delete_last:FOO is
+      return l.delete_elt(l.size-1);
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>If the 'delete_last' operation is called on the last element, then the assertion will be violated and an error will result.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>proto:FOO := #;   -- Some FOO object
+a:PROTO_LIST := #(FOO);
+last:FOO := a.delete_last;
+   -- At runtime, an invariant violation will occur
+   -- for trying to remove the last element.</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The invariant is checked at the end of every public method.  However, the invariant  is not checked after a private routine.  If we have the additional routines
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>delete_and_add is
+   res ::= internal_delete_last;
+   l.append(res);
+   return res;
+end;
+
+private internal_delete_last:FOO is
+   return l.delete_elt(l.size-1);
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Now we can call 'delete_and_add'
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>proto:FOO := #;
+a:PROTO_LIST := #(FOO);
+last:FOO := a.delete_and_add;  -- does not violate the class invariant</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The private call to 'internal_delete_last'  does violate the invariant, but it is not checked, since it is a private routine.</P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="safety2208.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="builtin.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Assertions</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="safety.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Built-in classes</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

@@ -1,0 +1,22 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/kazuho/picojson/tar.gz/288074e",
+ "sha256": "7a8dd8c30cab56fce201d6c5833b4fa21d02e896bbbe4b8dc222fd3e4d7d516e",
+ "strip_prefix": "picojson-288074e",
+ "version": "1.3.1.20210117",
+ "license": "BSD2CLAUSE",
+ "origin": "devel/picojson",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt",
+  "patches/patch-picojson-config.cmake.in",
+  "patches/patch-picojson.pc.in"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "516cc2b66d8aef1033faea812f5d66b683a2872a125b95a81828617779801dfe",
+ "dropped_files": [
+  ".gitignore",
+  ".gitmodules"
+ ]
+}

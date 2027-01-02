@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/mapbox/gzip-hpp/tar.gz/v0.1.0-1-g7546b35",
+ "sha256": "b369a96eac6294cb7d2f499caa0b09c90b1e894c79ff65681f14f00ad81c527f",
+ "strip_prefix": "gzip-hpp-0.1.0-1-g7546b35",
+ "version": "v0.1.0-1-g7546b35",
+ "license": "BSD2CLAUSE",
+ "origin": "archivers/gzip-hpp",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "b154465f79f8dc7bc4a7785c3fdcaf84922e70ebf5ca66e4487f8723974f73b8",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

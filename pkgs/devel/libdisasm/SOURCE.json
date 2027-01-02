@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libdisasm-0.23.tar.gz",
+ "sha256": "de3e578aa582af6e1d7729f39626892fb72dc6573658a221e0905f42a65433da",
+ "strip_prefix": "libdisasm-0.23",
+ "version": "0.23",
+ "license": "ART10",
+ "origin": "devel/libdisasm",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "2be09964e874759c67fdc5103939ea8011d2ff25a6f74c4d8e7cadbd77eaa152"
+}

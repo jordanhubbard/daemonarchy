@@ -1,0 +1,20 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/jlint-3.1.2.tar.gz",
+ "sha256": "e36a25250e31c4caa99818b7f651d400c26eb05c41cf9b824f1c3de2de8206f5",
+ "strip_prefix": "jlint-3.1.2",
+ "version": "3.1.2",
+ "license": "GPLv2",
+ "origin": "java/jlint",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile",
+  "patches/patch-jlint.cc",
+  "patches/patch-jlint.d",
+  "patches/patch-method__desc.cc",
+  "patches/patch-method__desc.hh"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "1d9765cc5e5175b46026182f811262b39e315b2dc27289ab64f1a511e782da03"
+}

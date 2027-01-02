@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/hsoft/avra/tar.gz/1.4.2",
+ "sha256": "cc56837be973d1a102dc6936a0b7235a1d716c0f7cd053bf77e0620577cff986",
+ "strip_prefix": "avra-1.4.2",
+ "version": "1.4.2",
+ "license": "GPLv2+",
+ "origin": "devel/avra",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "16403518dc05a3e6330016836f7e6b83608b399d27305a20776dbdaa1b5dd6be",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

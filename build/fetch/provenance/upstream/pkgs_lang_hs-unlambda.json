@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/cabal/unlambda-0.1.4.2/unlambda-0.1.4.2.tar.gz",
+ "version": "0.1.4.2",
+ "license": "GPLv2",
+ "origin": "lang/hs-unlambda",
+ "package": "//pkgs/lang/hs-unlambda",
+ "tarball_sha256": "523f0ea20464fc6fc055526c3fe6f9de03826ae89fb96a8fa68bd56cddfcfeaa",
+ "imported_patches": [],
+ "result_digest": "a8be53335ab1c91105f2f455319a1146f6f5bce955a9187ec12b2b17c7e2c9b4",
+ "dropped_build_files": []
+}

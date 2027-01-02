@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/spfval-0.0.1.tar.bz2",
+ "sha256": "a81fcc44b5c9bb967702d68226f8836d1cc52f7d56098c343d9da8846af6ac38",
+ "strip_prefix": "spfval-0.0.1",
+ "version": "0.0.1",
+ "license": "",
+ "origin": "mail/spfval",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-src_spfval_spfval.c",
+  "patches/patch-src_spfval_util.h"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "97ccd1cc6dfbde69ef66841b5883c954afe8510b2f46c2b1800f20e20467b4d9"
+}

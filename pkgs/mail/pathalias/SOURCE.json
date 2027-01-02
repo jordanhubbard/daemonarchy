@@ -1,0 +1,29 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/pathalias-9.16.tar.Z",
+ "sha256": "7bdfe25a458cea88bc3e2d0358f64f6bf1084be4a832b78233ad8dd7b9f90051",
+ "strip_prefix": "pathalias-9.16",
+ "version": "9.16",
+ "license": "PD",
+ "origin": "mail/pathalias",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile",
+  "patches/patch-addlink.c",
+  "patches/patch-addnode.c",
+  "patches/patch-config.h",
+  "patches/patch-def.h",
+  "patches/patch-domain.c",
+  "patches/patch-local.c",
+  "patches/patch-main.c",
+  "patches/patch-makedb.c",
+  "patches/patch-mapaux.c",
+  "patches/patch-mapit.c",
+  "patches/patch-mem.c",
+  "patches/patch-parse.y",
+  "patches/patch-printit.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "5d4d8807f1114956276822238dfabc04e9449e324fc820106fcde30a3f2344de"
+}

@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/slump-0.003.02.tar.bz2",
+ "version": "0.003.02",
+ "license": "GPLv2+",
+ "origin": "games/slump",
+ "package": "//pkgs/games/slump",
+ "tarball_sha256": "7bc08ba36f13282a4f2735005c701b972c013cd5c7335101a2faa3466995bf5f",
+ "imported_patches": [],
+ "result_digest": "9ed150467c7e86e7b1a2bd421dc09c6fe3ea5b83f5439ceb7b0e16641fc3c029",
+ "dropped_build_files": []
+}

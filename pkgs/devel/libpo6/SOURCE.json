@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libpo6-0.8.0.tar.gz",
+ "sha256": "5aedaf96326fe76f6b71bcc7713a741fcdeb694a8c818ca240c74b61de4e4b0d",
+ "strip_prefix": "libpo6-0.8.0",
+ "version": "0.8.0",
+ "license": "BSD3CLAUSE",
+ "origin": "devel/libpo6",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-errno.cc"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "c9c044a32b1cbc330be1ad8462a177f452e7555bec7017514b533d734e0b49a9"
+}

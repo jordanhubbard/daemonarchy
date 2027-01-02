@@ -1,0 +1,19 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/hcode2.1-mailpatch3.tar.gz",
+ "version": "2.1.3",
+ "license": "",
+ "origin": "korean/hcode",
+ "package": "//pkgs/korean/hcode",
+ "tarball_sha256": "081040c3a740798a9c13d60f98826532293362ce2a97b33a8b1d85ca7a356453",
+ "imported_patches": [
+  "patches/patch-Makefile",
+  "patches/patch-conv.c",
+  "patches/patch-h2Bcode.h",
+  "patches/patch-h4Bcode.h",
+  "patches/patch-hcode.c",
+  "patches/patch-mail.c",
+  "patches/patch-out.c"
+ ],
+ "result_digest": "15720faa5c97d348db53fc031f4108625df0cfaebb77cc53c50a1c00ae0a72e1",
+ "dropped_build_files": []
+}

@@ -1,0 +1,14 @@
+{
+ "url": "https://codeload.github.com/tarantool/msgpuck/tar.gz/e3af562",
+ "version": "2.0",
+ "license": "BSD2CLAUSE",
+ "origin": "devel/msgpuck",
+ "package": "//pkgs/devel/msgpuck",
+ "tarball_sha256": "5071f6614370a5d77acb176b770f3e63bd2596362a35d96742f2b687fee85aba",
+ "imported_patches": [
+  "patches/patch-CMakeLists.txt",
+  "patches/patch-test-CMakeLists.txt"
+ ],
+ "result_digest": "b845845ceef9f05d88b58c1e13c93478b21d51a45f26db8f8f92a504cc56a52a",
+ "dropped_build_files": []
+}

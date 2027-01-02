@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libsidplay_1.36.60.orig.tar.bz2",
+ "sha256": "1729beb5b54e7486e0b2b83dc0e02130e753a8dcd6fe03677217dbe358941396",
+ "strip_prefix": "libsidplay-1.36.60",
+ "version": "1.36.60",
+ "license": "GPLv2",
+ "origin": "audio/libsidplay",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-src_pp__.cpp",
+  "patches/patch-src_samples.cpp",
+  "patches/patch-src_sidtune.cpp",
+  "patches/patch-src_smart.h"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "174c588df5b6423bd906343e5061fa39ed6b09edcd6706377b4497e4453e0249"
+}

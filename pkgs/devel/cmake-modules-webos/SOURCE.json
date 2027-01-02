@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/FreeWebOS/cmake-modules-webos/tar.gz/submissions/19",
+ "sha256": "2d4e23eb4c18180e6117cd05cb5447ae6e10882af7298d85ac8d0a6b5dcc8e08",
+ "strip_prefix": "cmake-modules-webos-submissions-19",
+ "version": "1.0b",
+ "license": "APACHE20",
+ "origin": "devel/cmake-modules-webos",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "b9dfce1f0cda98adfb93fbcd057ef2b792cf2df4f5454ef5088eb1db91e62427",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

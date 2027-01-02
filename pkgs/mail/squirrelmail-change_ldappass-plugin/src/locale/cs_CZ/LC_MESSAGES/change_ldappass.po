@@ -1,0 +1,126 @@
+# Czech Squirrelmail plugin for changing user passwords in an LDAP-directory.
+# Copyright (C) 2004
+# This file is distributed under the same license as the change_ldappass package.
+# Toams Drbohlav <tomas.drbohlav@mff.cuni.cz>, 2004.
+# $Id: change_ldappass.po,v 1.1 2006/10/06 10:41:30 tokul Exp $
+msgid ""
+msgstr ""
+"Project-Id-Version: change_ldappass\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2004-12-22 14:54+0100\n"
+"PO-Revision-Date: 2004-12-25 22:51+0100\n"
+"Last-Translator: Tomas Drbohlav <tomas.drbohlav@mff.cuni.cz>\n"
+"Language-Team: czech <tomas.drbohlav@mff.cuni.cz>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=iso-8859-2\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: options.php:81 options.php:109 setup.php:17
+msgid "Change Password"
+msgstr "Zmìna hesla"
+
+#: options.php:97 options.php:273
+msgid "Old Password:"
+msgstr "Staré heslo:"
+
+#: options.php:101 options.php:298
+msgid "New Password:"
+msgstr "Nové heslo:"
+
+#: options.php:105
+msgid "Verify New Password:"
+msgstr "Ovìøení nového hesla:"
+
+#: options.php:128
+msgid "You must type in your old password."
+msgstr "Staré heslo není zadáno."
+
+#: options.php:129
+msgid "You must type in a new password."
+msgstr "Nové heslo není zadáno."
+
+#: options.php:130
+msgid "You must also type in your new password in the verify box."
+msgstr "Zadejte do políèka \"ovìøení\" znovu Va¹e nové heslo."
+
+#: options.php:131
+msgid "Your new password doesn't match the verify password."
+msgstr "Va¹e nové heslo a heslo zadané pro ovìøení spolu nesouhlasí."
+
+# options.php:143
+#: options.php:132
+msgid "Passwords can only contain the following characters:"
+msgstr "Heslo smí obsahovat pouze tyto znaky:"
+
+#: options.php:146
+msgid "Connecting to LDAP Server"
+msgstr "Pøipojuji se k LDAP serveru"
+
+#: options.php:150
+msgid "Can't connect to Directory Server, please try later!"
+msgstr "Nelze se pøipojit k severu s hesly, zkuste to prosím pozdìji!"
+
+#: options.php:155 options.php:185 options.php:200
+msgid "LDAP bind failed."
+msgstr "Navázání LDAP se nezdaøilo."
+
+#: options.php:160 options.php:191 options.php:205
+msgid "LDAP bind successful."
+msgstr "Navázání LDAP probìhlo úspì¹nì."
+
+#: options.php:168
+msgid "Duplicate login entries detected, cannot change password!"
+msgstr ""
+"Nalezeno nìkolik záznamù odpovídajících stejnému loginu, heslo nelze zmìnit!"
+
+#: options.php:172
+msgid ""
+"Your login account was not found in the LDAP database, cannot change "
+"password!"
+msgstr "Vá¹ login nebyl v LDAP databázi nalezen, heslo nelze zmìnit!"
+
+#: options.php:183 options.php:272
+msgid "Your old password is not correct."
+msgstr "Staré heslo není platné."
+
+#: options.php:215
+msgid "We could not retrieve your old password from the LDAP server."
+msgstr "Nepodaøilo se naèíst Va¹e pùvodní heslo."
+
+#: options.php:242 options.php:246 options.php:250 options.php:254
+#: options.php:260
+msgid "Password type is"
+msgstr "Typ hesla je"
+
+#: options.php:273
+msgid "Stored Password:"
+msgstr "Ulo¾ené heslo:"
+
+#: options.php:311 options.php:352
+msgid "SMB Password change was not successful, so LDAP not changed!"
+msgstr "SMB heslo se nepodaøilo zmìnit, tak¾e nebylo zmìnìno ani LDAP heslo!"
+
+#: options.php:330
+msgid "Password changed for user"
+msgstr "Zmìnìno heslo u¾ivatele"
+
+#: options.php:344
+msgid "Password changed successfully"
+msgstr "Zmìna hesla probìhla úspì¹nì"
+
+#: options.php:356
+msgid "LDAP Password change was not successful!"
+msgstr "Heslo se nepodaøilo zmìnit!"
+
+#: options.php:357
+msgid "LDAP ERROR => "
+msgstr "Chyba LDAP =>"
+
+#: setup.php:19
+msgid ""
+"This connects to your local Password Server to change your login password "
+"for all services."
+msgstr "Zde si mù¾ete zmìnit heslo pro pøihla¹ování."
+
+#~ msgid "New Password: $newpass"
+#~ msgstr "Nové heslo: $newpass"

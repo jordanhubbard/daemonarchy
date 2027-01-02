@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/pathrate.tar.gz",
+ "sha256": "ae247a88e09bcb86ad14d8784dca5912006aa342e074078f32f5b9dc3599668b",
+ "strip_prefix": "pathrate_2.4.1",
+ "version": "2.4.1",
+ "license": "GPLv2",
+ "origin": "benchmarks/pathrate",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "adca73ced8169ce2fd3079f662240bc6298f85d91d384d78c3a147e68f074fb8"
+}

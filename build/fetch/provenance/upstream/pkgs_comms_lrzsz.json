@@ -1,0 +1,18 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/lrzsz-0.12.20.tar.gz",
+ "version": "0.12.20",
+ "license": "GPLv2+",
+ "origin": "comms/lrzsz",
+ "package": "//pkgs/comms/lrzsz",
+ "tarball_sha256": "c28b36b14bddb014d9e9c97c52459852f97bd405f89113f30bee45ed92728ff1",
+ "imported_patches": [
+  "patches/patch-Makefile.in",
+  "patches/patch-Makefile.in.in",
+  "patches/patch-lrz.c",
+  "patches/patch-lsz.c",
+  "patches/patch-rbsb.c",
+  "patches/patch-zm.c"
+ ],
+ "result_digest": "1ea3cd985b5451078e110b2a92aaaade0d7acc7f6336020b9c9d8954c6936c51",
+ "dropped_build_files": []
+}

@@ -1,0 +1,954 @@
+Configuring Login Manager ("Vlogin")
+====================================
+
+Below are a "Quick Start" guide as well as detailed 
+information about all the available plugin configuration 
+settings.  Please be sure to carefully review any custom
+settings you need to make to suit your environment.
+
+
+
+Quick Start
+===========
+
+   Since Vlogin has an extensive and somewhat intimidating configuration
+   set, there are a few ways to use this plugin without having to wade
+   through the entire configuration file.  There are both some "meta-
+   configuration" sets offered as well as several example configuration 
+   files that can help ease installation and setup.  Vlogin will also
+   work without any configuration whatsoever, if its default behavior
+   suits your needs.
+
+   Please note that all references to configuration files for Vlogin
+   assume you are looking in the plugins/vlogin/data/ directory, although
+   they can also be placed in the main SquirrelMail configuration
+   directory - specifically in config/config_vlogin.
+
+   If you install Vlogin without doing any configuration, its default
+   behavior is to assume your IMAP usernames are to be in the format
+   "username@example.net" and that the domain (in this case "example.net")
+   is determined by looking at the domain used to come to the login
+   page (so users only need to type in the "username" part of their 
+   login).  The settings used come directly from the default configuration
+   file "config_default.php" (which is a copy of "config_example_typical.php").
+   If your desired functionality is very similar to this, it is advised
+   to copy "config_example_typical.php" to "config.php" and modify that
+   file as needed (perhaps by adding some domain-specific login image
+   to the $virtualDomains array or changing the value of
+   $numberOfDotSections or $removeDomainIfGiven, etc.  See below for
+   more tips on common variations of this configuration.
+
+   There are some pre-configured "meta-configuration" sets that are 
+   a very easy way to make use of a small subset of Vlogin's functionality.
+   Currently, the following "meta-configuration" options are available,
+   although more may be added depending on user feedback.
+
+     $strip_domain_only
+     ------------------
+     turns on the settings needed to make sure user logins
+     have any domain stripped off of them if given.  That
+     is, "jamie@example.net" is changed to "jamie".
+
+     $add_default_domain_only
+     ------------------------
+     turns on the settings needed to make sure that user
+     logins always have the default SquirrelMail domain
+     applied to them.
+
+   To activate any of these, the file "meta_config_example.php" should
+   be copied to "meta_config.php" and then the one "meta configuration
+   set" therein should be turned on.
+
+   Also, if a regular "config.php" custom Vlogin configuration file
+   is found *IN ADDITION* to one of the "meta configuration sets",
+   the configuration settings in "config.php" will override the "meta
+   configuration" settings, thus allowing you to fine-tune the "meta
+   configuration set" behavior as needed.
+   
+   Finally, Vlogin also comes with some example configuration files
+   for use in some specific situations.  Whereas "config_example.php"
+   contains an exhaustive listing of all possible configuration settings,
+   "config_example_per_user_functions_only.php" is a suggested configuration
+   set for environments where only the per-user settings functionality
+   is desired (see $perUserSettingsFile setting explanation below).  The 
+   "config_example_service_level_functions_only.php" file is a suggested 
+   configuration when only per-user group ("service level") functionality 
+   is desired (see $serviceLevelBackend and associated setting 
+   explanations below).  And the "config_example_typical.php" file mentioned 
+   above is also available.  To make use of any of these example 
+   configuration sets, simply copy one of them to "config.php" (in the 
+   plugins/vlogin/data/ or config/config_vlogin directory of course) and
+   adjust the settings therein as needed.
+
+   One semi-frequent variation on the settings in "config_example_typical.php"
+   is to turn on $dontUseHostName (and possibly $removeDomainIfGiven) if 
+   usernames are of the format "username" (with no domain portion).  This 
+   would allow, for example, different logos to be displayed on the login 
+   page for different domains, but for local usernames to be used to login.
+   You may want to watch out for the need to use 
+   $smHostIsDomainThatUserLoggedInWith in this situation.
+
+   Also, if you want to leave usernames completely unmolested and only
+   do something like show a different image on the login page for each
+   of your domains, make a copy of "config_example_typical.php" and turn
+   on $dontUseHostName and then add your domain customizations to the
+   $virtualDomains array.
+
+   Remember, using $vlogin_debug will help show how the username is 
+   (or is not) being manipluated and is recommended to help fine-tune
+   your configuration before asking for help.
+
+
+
+Configuration
+=============
+
+   Vlogin configuration can be complex, but most applications of this plugin
+   require little to no modification of the example config.php file.  Please
+   see the "Quick Start" section above for information about the most 
+   common and easiest Vlogin settings.  
+
+   The config_example.php file contains documentation for each configuration
+   setting, but please also read below to understand how they work.  Also, 
+   turn on the $vlogin_debug flag if you're having trouble configuring the 
+   plugin.
+
+   All on/off settings should be set to 1 to turn on and 0 (zero) to turn off.
+
+   When using Vlogin to append some form of the login page's URL to the 
+   username, the host portion of the URL is taken and manipulated in any
+   number of ways, and then combined with the username given on the login 
+   page.  How the host name is manipulated and combined with the username 
+   is highly configurable.  Most of these configuration parameters can be 
+   used in conjunction with one another, but some are best not combined - use 
+   the comments below (along with common sense) to determine the settings 
+   that you need to make.  Also, refer to the file config_example_typical.php 
+   for one standard implementation.
+
+   Note that if the user logs in with a full username that includes a host name
+   (detected by sensing the presence of an @ sign, or whatever you set the $at
+   setting to) such as "paul@example.com", then unless you specifically strip
+   the domain off of the usernames, Vlogin by default will assume they know 
+   what they are doing and not attempt to do any host name manipulation at all 
+   (what is given is what is passed to IMAP).  Again, this is default behavior,
+   which can be changed by using $removeDomainIfGiven if needed.
+
+   Note that instead of keeping all of your per-domain settings in this one
+   configuration file, you may also create multiple configuration files - one
+   for each domain - in the plugins/vlogin/data/domains or
+   config/config_vlogin/domains directory.  Each file is named:
+
+      <domain name>.vlogin.config.php
+
+   where <domain name> is the host name as it will look AFTER vlogin has 
+   manipulated it per the settings below (as such, you'll probably only want to 
+   include the $virtualDomains setting in that file (but feel free to experiment
+   otherwise - one global setting that will work in this file is $vlogin_debug)).
+
+
+   $useDomainFromVirtDomainsArray
+   ------------------------------
+   indicates that vlogin should use the "domain" setting from the 
+   $virtualDomains array (see below) for the hostname portion of the login 
+   username instead of using the parsed domain from the login URL (which will 
+   still be used if "domain" is not given in the relevant $virtualDomains 
+   section).  This makes many settings below obsolete as long as you always 
+   specify a "domain" in all of your $virtualDomain entries.  Set this to
+   zero only if you want to ensure that vlogin always uses the parsed login 
+   URL for constructing and appending the domain portion of the user's login.
+
+   $useDomainFromServerEnvironment
+   -------------------------------
+   indicates that vlogin should use the domain directly from the web server
+   environment for the hostname portion of the login username instead of
+   using the parsed domain from the login URL.  This makes many settings 
+   below obsolete.  The value of this setting should be the name of the server
+   environment variable to be used ("SERVER_NAME" is probably the most common).
+   Set to a blank string to turn off.  
+
+   $numberOfDotSections
+   --------------------
+   dictates the size (given in "dot sections") that the hostname should be.  
+   Thus, "dot sections" are removed from the host name until it only contains 
+   said number of sections.
+
+   $removeFromFront 
+   ----------------
+   determines if, in order to reach the size given by $numberOfDotSections, 
+   "dot sections" will be taken off the beginning of the host name (or, if 
+   set to zero, the host name will be trimmed from the end).
+
+   For example, with $numberOfDotSections = 2 and $removeFromFront = 1, these
+   logins will be constructed:
+      webmail.foo.com         ==>     username@foo.com
+      server.webmail.foo.com  ==>     username@foo.com
+
+   or with $numberOfDotSections = 2 and $removeFromFront = 0
+      webmail.foo.com         ==>     username@webmail.foo
+      server.webmail.foo.com  ==>     username@server.webmail
+
+   $chopOffDotSectionsFromLeft
+   ---------------------------
+   indicates that a set number of "dot sections" should be removed from the
+   front of the host name.  This is done after the host name is pruned by
+   $numberOfDotSections, so be careful using it in conjunction with 
+   $chopOffDotSectionsFromLeft.
+
+   $chopOffDotSectionsFromRight
+   ----------------------------
+   indicates that a set number of "dot sections" should be removed from the 
+   end of the host name.  This is done after the host name is pruned by
+   $numberOfDotSections, so be careful using it in conjunction with 
+   $chopOffDotSectionsFromRight.
+
+   For example, with $chopOffDotSectionsFromLeft = 1, these logins will be 
+   constructed:
+      webmail.foo.com         ==>     username@foo.com
+      server.webmail.foo.com  ==>     username@webmail.foo.com
+   or with $chopOffDotSectionsFromLeft = 2
+      webmail.foo.com         ==>     username@com
+      server.webmail.foo.com  ==>     username@foo.com
+   or with $chopOffDotSectionsFromRight = 1
+      webmail.foo.com         ==>     username@webmail.foo
+      server.webmail.foo.com  ==>     username@server.webmail.foo
+   or with $chopOffDotSectionsFromRight = 2
+      webmail.foo.com         ==>     username@webmail
+      server.webmail.foo.com  ==>     username@server.webmail
+   or with $chopOffDotSectionsFromLeft = 1 and $chopOffDotSectionsFromRight = 1
+      webmail.foo.com         ==>     username@foo
+      server.webmail.foo.com  ==>     username@webmail.foo
+
+   $reverseDotSectionOrder 
+   -----------------------
+   forces the host name to be inverted by dot section.  For example, 
+   www.domain.com would become com.domain.www (it is important to 
+   note that this is done before any of the other vlogin settings are
+   applied to the host name).
+
+   $checkByExcludeList 
+   -------------------
+   indicates that any "dot sections" in the host name that match those given in
+   the $notPartOfDomainName should be removed.
+
+   $notPartOfDomainName
+   --------------------
+   is an array of "dot sections" that should be removed from the host name when
+   $checkByExcludeList is set to 1.  Add to it as needed.
+
+   For example, with $checkByExcludeList = 1 and $notPartOfDomainName 
+   containing 'www' and 'mail', these logins will be constructed:
+      www.foo.com       ==>     username@foo.com
+      foo.mail.com      ==>     username@foo.com
+      www.foo.mail.com  ==>     username@foo.com
+
+   $always_prepend
+   ---------------
+   allows a static text string to be prepended to the user domain.  The
+   given text will be prepended after all other rules have been applied
+   (except hostname mapping or Qmail virtual domain unaliasing).
+
+   $always_append
+   --------------
+   allows a static text string to be appended to the user domain.  The
+   given text will be appended after all other rules have been applied
+   (except hostname mapping or Qmail virtual domain unaliasing).
+
+   $at and $dot
+   ------------
+   can be used when your IMAP logins use different characters where an
+   "@" or "." are typically used in a standard email address.  Specify 
+   replacement characters as needed.
+
+   For example, with $at = '.',  these logins will be constructed:
+      www.foo.com       ==>     username.foo.com
+   or with $at = '.' and $dot = '-'
+      www.foo.com       ==>     username.foo-com
+
+   $atConversion
+   -------------
+   is useful if your users tend to confuse '@' and '%' in their email
+   addresses.  You can specify a list of characters here that will, if 
+   found in the user name, all be converted to whatever you have specified 
+   for the $at setting.
+
+   $forceLowercase
+   ---------------
+   makes sure that everything is done in lowercase, including the host
+   name and the username.  Many IMAP servers are not case sensitive, so
+   this setting can usually be ignored.  Please do not confuse this with
+   the SquirrelMail $force_username_lowercase setting, although this 
+   setting may have the same ultimate effect.
+
+   $replacements
+   -------------
+   is a list of characters or character sequences that you may specify
+   to be replaced in or removed from the host name.  Each item in this 
+   list should have an associated replacement value or an empty string 
+   in the case that it should be removed from the host name.  Note that 
+   these replacements are done in the order given.  See the example
+   configuration file for examples.
+
+   $alwaysAddHostName
+   ------------------
+   forces the host name to be added to the given user name, no matter
+   what.  You'll probably only need to turn this on if you convert
+   your "@" sign into a character that is also present in your usernames
+   (such as ".").  You should try to avoid using this setting if possible.
+
+   $putHostNameOnFrontOfUsername
+   -----------------------------
+   indicates that when the username and host name are combined together,
+   the host name should be prepended to the username, instead of default
+   behavior, which is to append it to the end of the username.  In both
+   cases, the $at setting separates the two values.
+
+   For example, with $putHostNameOnFrontOfUsername = 1 and $at = '.',
+   these logins will be constructed:
+      www.foo.com  ==>     www.foo.com.username
+
+   $dontUseHostName
+   ----------------
+   allows you to turn off all host name manipulation and simply log in 
+   with whatever the user typed into the login field.  This allows 
+   you to use the other functionalities of the plugin such as specifying
+   IMAP servers or login page images per domain (or user) without touching
+   the login information.
+
+   $dontUseHostnameUserList
+   ------------------------
+   allows you to specify a list of users for whom you'd like 
+   $dontUseHostName to be turned on; all other users will get the value 
+   as set for $dontUseHostName elsewhere in the configuration file.  
+   The username used to log in must exactly match the usernames in this
+   list to activate $dontUseHostName.
+
+   $smHostIsDomainThatUserLoggedInWith
+   -----------------------------------
+   typically only used when $dontUseHostName is set to 1, this setting 
+   is a way to avoid changing the username but at the same time grabbing
+   the host name from the login URL and making sure the user's email
+   domain is such (otherwise it will default to whatever is specified in 
+   the main SquirrelMail configuration for ALL users -- but usually only
+   when you turn on $dontUseHostName).  This is also useful if users tend
+   to address emails to other users on the same system without putting
+   a domain on the end of destination addresses; this will ensure that
+   the domain that is appended will be the same as the user's domain.
+
+   $rawLoginIsOutgoingEmailAddress
+   -------------------------------
+   can be used if the original login usernames for your system are the
+   correct outgoing email addresses, but for purposes of IMAP login
+   are mapped to something else.  Turning this setting on preserves the
+   original "raw" username and sets the users' outgoing email addresses
+   as such.  Turn off the ability to edit personal identity in the main
+   SquirrelMail configuration or users will be able to override this
+   at will.  Also, use this with caution, since it trusts that the 
+   original unmodified username input is a valid outgoing email address,
+   so can possibly be a SECURITY LEAK.  There are probably other ways
+   to configure Vlogin to get the desired behavior, or use one of the
+   following plugins:
+      Retrieve User Data
+      http://www.squirrelmail.org/plugin_view.php?id=11
+      Ask User Info
+      http://www.squirrelmail.org/plugin_view.php?id=142
+      New User Wizard
+      http://www.squirrelmail.org/plugin_view.php?id=181
+
+   $appendDomainToOutgoingEmailAddress
+   -----------------------------------
+   tells Vlogin to add the contents of $at and then the user's domain
+   to the end of the raw login value when using it to set the outgoing
+   email address by using $rawLoginIsOutgoingEmailAddress.  That is,
+   it will add something like "@exmaple.org" after whatever is given
+   for the username login value.
+
+   $removeDomainIfGiven
+   --------------------
+   will strip off any domain information from the username if it was
+   given as a full email address.  That is, if a user logs in with 
+   "jose@domain.com", it will strip off "@domain.com".  The domain
+   that is parsed from the URL by this plugin will be added back to
+   the username unless you are using the $dontUseHostName functionality.
+   This is a good way to force users to log into the domain that they
+   used to access the login screen; thus they cannot trick Vlogin.
+   It can also be used in the case that your usernames never include
+   domain information but some users think (erroneously) that they 
+   need to log in with their full email address.
+
+   $usernameDomainIsHost
+   ---------------------
+   is a way to trust the user (careful!) that the hostname portion of
+   the login username is the correct domain to use to determine all
+   virtual domain settings for the user's login session.  Usually this
+   is zero, since you usually want to keep users from logging in from
+   the wrong domain.
+
+   $virtualDomainDataDir
+   ---------------------
+   is an override of the SquirrelMail data directory specification, and
+   is useful in that it allows you to insert the virtual domain name 
+   and/or user name into that path (use the strings "###VIRTUAL_DOMAIN###" 
+   and "###USERNAME###" respectively anywhere in this setting to do so).
+   Note that another way to accomplish this is to override the data
+   directory for any one (or more) domain(s) inside of the $virtualDomains
+   array below.
+
+   $allVirtualDomainsAreUnderOneHost
+   ---------------------------------
+   is a setting that indicates that the virtual domain host name will
+   be part of the URI somewhere after the actual host, for sites that 
+   host all of their virtual domains off of the same tree (usually for 
+   reasons having to do with SSL certificate limitations).
+
+   This setting's value must be a regular expression that will capture
+   the domain portion of the URI in the first group (set of parenthesis).
+   Leave as an empty string to turn this functionality off.
+
+   For example, when the URI of the login page is something like:
+
+      "http://www.onedomain.com/virtualdomain.com/mail",
+
+   and the regular expression is '/[\/]+(.*?)(\/|$)/', the IMAP login 
+   will be constructed as "username@virtualdomain.com".  Likewise, use
+   '/domain=(.*?)(&|$)/' to parse the domain out of URIs like this:
+
+      http://www.onedomain.com/mail/webmail.php?domain=virtualdomain.com
+
+   $securePort
+   -----------
+   is the port that HTTPS is served over.  You should not need to 
+   change this value.
+
+   $stripDomainFromUserSubstitution
+   --------------------------------
+   removes the domain portion (if present) of the username given
+   by the user ONLY when replacing values in the $virtualDomains
+   array and $virtualDomainDataDir.  This setting has no effect 
+   on how the username is handled anywhere else by this plugin.  
+   Set to zero to leave the username as is.
+
+   $usernameReplacements
+   ---------------------
+   is a list of characters or character sequences that you may specify
+   to be replaced in or removed from the user name as given by the user.  
+   Each item in this list should have an associated replacement value or 
+   an empty string in the case that it should be removed from the user 
+   name.  Note that these replacements are done in the order given and
+   that they are done prior to the lookup for $sendmailVirtualUserTable, 
+   in case you are also using that.  See the example configuration file 
+   for examples.
+
+   $sendmailVirtualUserTable
+   -------------------------
+   is a string that specifies the full path to a sendmail-style virtual 
+   user table which is used to remap user logins as specified in that file. 
+   The table will be consulted after any host name manipulation has been 
+   done and can be used in non sendmail environments as well.
+
+   For example, if the virtual user table looks like:
+      @mydomain.com              jose
+      kobayashi@mydomain.com     masaki
+      info@domain2.com          info@domain3.org
+
+   Then someone who logs in as "kobayashi" (or "kobayashi@mydomain.com" as
+   the case may be) will be logged in to IMAP as the user "masaki", and
+   anyone else who logs in to the virtual domain "mydomain.com" (for example,
+   "mike@mydomain.com") will be logged in to IMAP as user "jose".  
+   "info@domain2.com" will be logged in to IMAP using "info@domain3.org".
+
+   $virtualUserTableDBFlavor
+   -------------------------
+   indicates that the virtual user table specified in 
+   $sendmailVirtualUserTable is a database file (Berkeley/dbm style).  
+   This setting indicates what the database format/type is - for exmaple, 
+   Postfix files such as aliases.db might be in "db4" format, or Qmail 
+   might use "cdb" database files.  If the plugin does not correctly 
+   access keys and values in the database, a NULL character might need to 
+   be manually added to keys and values - to force this functionality, 
+   append ":null" to the end of this setting - for example, "db4:null".  
+   Make sure to leave this empty when using a plain text virtual user table.
+  
+   NOTE: to use this feature, you must have the dba extension compiled into 
+   PHP (--enable-dba) and the database type you specify here must also be 
+   one of the available handlers.  See: http://php.net/manual/ref.dba.php
+
+   $postProcessingPattern
+   $postProcessingReplacement
+   --------------------------
+   are two strings or arrays of regular expression pattern/replacements
+   that are applied to the fully-resolved IMAP username before handing
+   it over to the IMAP server for login.  This allows a final, arbitrary
+   pattern search and replace on submitted usernames (which will include
+   the hostname portion of the username if that is how this plugin is
+   configured).
+
+   The $postProcessingPattern must specify a full regular expression 
+   pattern (including delimiters and modifiers), or an array thereof.
+   $postProcessingReplacement should specify a replacement string or 
+   array thereof, or be left blank, in which case all patterns will be 
+   removed.  These two values are plugged directly into preg_replace(), 
+   so the documentation here applies:
+
+      http://www.php.net/manual/function.preg-replace.php
+
+   See the example configuration file for examples.
+
+   $translateHostnameTable
+   -----------------------
+   is a string that specifies the full path to a host name translation 
+   table which is used to remap the domain host name that your users 
+   use to log in.  Most users of this plugin should leave this as an
+   empty string, since they will not need this functionality.  This 
+   functionality might be necessary if your web services are provided 
+   at a different location than your MX (email server) is.
+
+   For example, if all users log in to SquirrelMail at 
+   "www.companywebdomain.com/mail", but have email accounts in the 
+   form "user@companyemail.com", then it'd be helpful to remap 
+   "companywebdomain.com" to "companyemail.com".  
+
+   Also, source host names can contain the wildcards * and ?
+   which indicate "any number of (or zero) characters" and "one
+   alphanumeric character" respectively.
+
+   An example translation table should look like:
+      companywebdomain.com      companyemail.com
+      mywebhost.*               myemailhost.org
+
+   See the file hostmap_example.php for more information and examples.
+  
+   Finally, note that all host translation is done after any pre-
+   processing (per other settings such as $numberOfDotSections or
+   $checkByExcludeList, etc) of the initial host name to give you
+   maximum flexibility in dealing with what you get from the URI
+   used by the user.
+
+   $pathToQmail
+   ------------
+   is a string that should contain the installation path for 
+   Qmail *if and only if* you are using Qmail/Vpopmail aliased
+   domains and want to prevent users of aliased domains from 
+   logging in to a domain alias and/or the actual domain, thus
+   accidentally creting more than one preferences (and address
+   book, etc) files for themselves.  Otherwise, please leave this
+   as an empty string.
+
+   Also, when using this functionality, please verify that the user 
+   you run httpd with is able to read the file ~qmail/users/assign
+
+   $default_org_logo
+   -----------------
+   allows an "org_logo" to be used as a fallback in case an org_logo
+   setting for one of your domains does not actually exist.  Vlogin 
+   does NOT check that $default_org_logo exists, however.  Leave as
+   an empty string to always use the org_logo as given for each domain.
+
+   $perUserSettingsFile
+   --------------------
+   is a string that specifies the full path to a file containing per-user
+   setting overrides for any of the settings available in the main config
+   file (usually you'll want to override SquirrelMail settings such as IMAP
+   server address, etc.).  Any number of users may have their settings 
+   individually changed, using the following format in that file (see 
+   users_example.php for an example):
+
+   One user per line - username (as per their actual IMAP login) comes
+   first, then any settings are given by specifying the setting name 
+   and the desired value, separated by an equal sign - all fields are
+   separated by commas (and optional whitespace).  For example:
+
+      username@full.imap.login, imapServerAddress=localhost, imapPort=143
+
+   When an array of values needs to be specified for a single setting,
+   such as a list of plugins to be enabled for one user, the values
+   are to be separated with a double comma.  For example:
+
+      username@full.imap.login, domain=abc.com, enable_plugins=debugger,,username, imapPort=143
+
+   Also note that usernames can contain the wildcards * and ? which
+   indicate "any number of (or zero) characters" and "one alphanumeric 
+   character" respectively.  
+
+   For example, the username "jose_r*@domain.com" would match the 
+   username "jose_rodriguez@domain.com" as well as "jose_riviera@domain.com".
+   "jose?@domain.com" would match "jose5@domain.com", but not 
+   "jose@domain.com", although the pattern "jose*@domain.com" would 
+   match both "jose5@domain.com" and "jose@domain.com".  
+
+   Finally, note that if a username listed in this file also matches 
+   one or more username patterns, the exact match takes precedence, 
+   so you may provide patterns with special overrides.
+
+   $IMAPServerRules
+   ----------------
+   provides a mechanism to apply the same rules described elsewhere
+   in this document to the user's domain in order to determine the
+   correct IMAP server address for the user.  This is an array of 
+   settings that mirror the configuration items: notPartOfDomainName,
+   chopOffDotSectionsFromRight, chopOffDotSectionsFromLeft,
+   numberOfDotSections, checkByExcludeList, at, dot, replacements,
+   removeFromFront, translateHostnameTable, pathToQmail,
+   reverseDotSectionOrder, always_prepend, and always_append.  For
+   an explanation of how each of these behaves, see their analogues
+   elsewhere in this document.  If any of these settings is contained
+   in the $IMAPServerRules array, the user's IMAP server is 
+   determined from those rules and used instead of the default 
+   SquirrelMail IMAP server address.  NOTE that these rules are 
+   applied to the domain part of the username given by the user, or
+   if not given, to the domain name as determined from the URL.
+
+   $SMTPServerRules
+   ----------------
+   provides a mechanism to apply the same rules described elsewhere
+   in this document to the user's domain in order to determine the
+   correct SMTP server address for the user.  This is an array of 
+   settings that mirror the configuration items: notPartOfDomainName,
+   chopOffDotSectionsFromRight, chopOffDotSectionsFromLeft,
+   numberOfDotSections, checkByExcludeList, at, dot, replacements,
+   removeFromFront, translateHostnameTable, pathToQmail,
+   reverseDotSectionOrder, always_prepend, and always_append.  For
+   an explanation of how each of these behaves, see their analogues
+   elsewhere in this document.  If any of these settings is contained
+   in the $SMTPServerRules array, the user's SMTP server is 
+   determined from those rules and used instead of the default 
+   SquirrelMail SMTP server address.  NOTE that these rules are 
+   applied to the domain part of the username given by the user, or
+   if not given, to the domain name as determined from the URL.
+
+   $useSessionBased
+   ----------------
+   tells vlogin if it can store its configuration settings in the user's
+   PHP session, which helps boost performance and ensures that custom
+   settings are applied in all circumstances.  To use this setting, you
+   need to install the Multilogin plugin (and, if using SquirrelMail
+   1.5.1 or lower, the patch included with that plugin (quite simple, 
+   don't worry)).  You need not enable Multilogin in conf.pl unless you 
+   are also using it; just having it in place in the plugins directory 
+   is all that is required.  Otherwise, leave this setting turned off, 
+   and the old (deprecated) functionality will be used.
+
+   NOTE: as of 1.5.2, because no source patch is required to turn this
+   setting on, and because of the performance and stability it provides,
+   this setting is highly recommended.  Just download and unpack the
+   Multilogin plugin and set $useSessionBased to 1 and that's it.
+
+   $virtualDomains
+   ---------------
+   is an array that lets you override any SquirrelMail or VLogin settings
+   on a per-domain basis.  Most any of the attributes you see when you run 
+   SquirrelMail's config/conf.pl configuration script can be overridden, 
+   as well as most of the settings found in the vlogin config file itself.  
+   For help with the format of this array, see any of the example config 
+   files.  Only those settings that you want to override need to be 
+   listed; and there need not be any consistency between domains.  Note 
+   that each domain is specified in this array by any string that is 
+   unique to the virtual host name (not necessarily the whole host 
+   name -- "mydomain" is probably enough to represent "mydomain.com").  
+   See the example configuration file for examples.
+
+   It is possible to specify a global (or default) virtual domain by 
+   using the name '*'.  If used, any domain not specified here will
+   inherit the attributes specified in the global virtual domain.  Note
+   that you MUST put this domain at the top of the list, or vlogin will
+   complain very loudly.
+
+   You may use the string "###VIRTUAL_DOMAIN###" (without the quotes) to
+   insert the virtual domain name into any of these settings (such as 
+   org_name, etc.)
+
+   You may use the string "###USERNAME###" (without the quotes) to
+   insert the user name into any of these settings (such as org_name, etc.)
+
+   It is also possible to embed PHP code in many of the settings in the
+   $virtualDomains array, but you must tell vlogin which ones you have 
+   done so with.  Do so by defining a special "settingsWithEmbeddedPHP"
+   setting for each domain.  This setting should be an array contianing
+   the names of all settings that contain embedded PHP code.  Note that 
+   in order to embed the PHP code, you need to wrap the entire value in 
+   single quotes.  See the examples for "org_title" in the example 
+   configuration files.  Note that some settings can also use raw PHP 
+   (not embedded), which will be evaluated much earlier than embedded 
+   code - raw PHP may be slightly faster but embedded code may be 
+   necessary depending on the availability of the variables you may be 
+   using in your code at the time of evaluation.  See the examples of 
+   both methods with the "motd" setting in the example configuration files.
+
+   Note that you may enable or disable individual plugins for a given domain
+   by adding the keywords "enable_plugins" and "disable_plugins" to this 
+   array.  Each of these keywords should have as its associated value an
+   array listing the targeted plugin names.  The names in each list should 
+   match the exact plugin name (same as the directory it redsides in).
+   If the disable_plugins list contains "*", then ALL plugins will be 
+   disabled, and only those in the enable_plugins list will be enabled.  
+   Of course, as with most other vlogin configuration options, these settings
+   are completely optional.  See the config_example.php file for a syntax 
+   example.  (NOTE: as explained in "Plugin Installation Order" above, if
+   using SquirrelMail 1.4.x, Vlogin should be installed AFTER any plugins
+   in the "disable_plugins" array.)
+
+   It is also possible to disable options page items for a domain (also
+   in the per-user config file) by adding the keyword "disable_options"
+   to this array.  This keyword should have an array as its value.  
+   That array should be a list of option names (enclosed in quotes) that 
+   should be removed from any of the options pages you desire (Display 
+   Preferences, Folder Preferences, Personal Information, Compose
+   Preferences).  This functionality is a good compliment to the Forced
+   Preferences plugin or a good way to disallow a user from entering a
+   fake email address on the Personal Information screen.  See the
+   config_example.php file for an example.  The options you may currently
+   disable follow, but this is ever-changing, so check the source code
+   for the most up-to-date list.
+
+      Display Preferences
+         chosen_theme   
+         custom_css
+         language
+         javascript_setting
+         js_autodetect_results
+         show_num
+         alt_index_colors
+         page_selector
+         page_selector_max
+         show_full_date
+         wrap_at
+         editor_size
+         editor_height
+         location_of_buttons
+         use_javascript_addr_book
+         show_html_default
+         enable_forward_as_attachment
+         forward_cc
+         include_self_reply_all
+         show_xmailer_default
+         attachment_common_show_images
+         pf_cleandisplay
+         mdn_user_support
+         compose_new_win
+         compose_width
+         compose_height
+         sig_first
+         reply_focus
+         internal_date_sort
+         sort_by_ref
+         
+      Folder Preferences
+         folder_prefix
+         trash_folder
+         sent_folder
+         draft_folder
+         location_of_bar
+         left_size
+         left_refresh
+         unseen_notify
+         unseen_type
+         collapse_folders
+         unseen_cum
+         date_format
+         hour_format
+         search_memory
+         mailbox_select_style
+         
+      Personal Preferences
+         full_name
+         email_address
+         reply_to
+         signature
+         identities_link
+         timezone
+         reply_citation_style
+         reply_citation_start
+         reply_citation_end
+         use_signature
+         prefix_sig
+
+   Alternatively, you may also disable access to entire option pages
+   for a domain (or in the per-user config file) by adding the keyword
+   "disable_option_pages" to this array.  Its value should be an array
+   which itself is a list of numbers of the pages to be disabled.  In
+   some environments where administrators want to prevent personalization
+   of the webmail experience, this is the most comprehensive way to do
+   so.  See the config_example.php file for an example.  The numbers of
+   the option pages you may disable are as follows.
+
+      In SquirrelMail 1.4.x, these are applicable:
+ 
+      0 = Personal Information
+      1 = Display Preferences
+      2 = Message Highlighting
+      3 = Folder Preferences
+      4 = Index Order
+ 
+      From 5 onward are plugin blocks - you should use
+      "disable_plugins" (see above) instead.
+ 
+      In SquirrelMail 1.5.x, these are applicable:
+ 
+      0 = Personal Information
+      1 = Display Preferences
+      2 = Message Highlighting
+      3 = Folder Preferences
+      4 = Index Order
+      5 = Compose Preferences
+
+      From 6 onward are plugin blocks - you should use
+      "disable_plugins" (see above) instead.
+
+   Also, be aware that you do not need to put anything in this
+   $virtualDomains array for vlogin to work.  If you only need user
+   name reconstruction and no other per-domain customization, then
+   you can leave it empty (or only include those domains that require
+   any customization).
+
+   NOTE - A few settings such as IMAP server might not work by just making
+          the setting in $virtualDomains.  In this case, you should make sure
+          you are using $useSessionBased and have the Multilogin plugin (and
+          applied the Multilogin source patch if using SquirrelMail versions 
+          less than 1.5.2).
+
+   Other plugins may make use of the $virtualDomains array by simply 
+   accessing it in the global scope and using unique setting names 
+   appropriate for the plugin.  For example, the email_footer plugin 
+   can add a different outgoing footer to emails for any domain if
+   you add "email_footer" and/or "email_footer_HTML" to the $virtualDomains
+   array.  See the documentation for other plugins for information about
+   the settings names they expect here.
+
+   Finally, keep in mind that you can split out the $virtualDomains array
+   into a separate file for each of your domains if desired, as explained
+   at the top of this document (in the vlogin/data/domains directory or
+   config/config_vlogin/domains directory).
+
+   $serviceLevelBackend
+   --------------------
+   When different user classes exist, you can define them using
+   "service levels" and attach different sets of SquirrelMail
+   settings to each one.  The $serviceLevelBackend setting turns
+   on the "service level" functionality and tells where and how 
+   to determine what service level group the current user belongs 
+   to.  Currently, you may choose from:
+
+      0 = off, not in use
+      1 = internal (see $internalServiceLevelFile)
+      2 = SQL (see $sqlServiceLevelDSN and $sqlServiceLevelQuery)
+
+   Whatever back end to the "service level" functionality you choose,
+   the back end is expected to return the name of a service level
+   for the current user (or an empty value if no service level is
+   found for the user).  The names of the service levels are arbitrary
+   and may be defined as needed, as long as a corresponding settings
+   file is found in either the config/config_vlogin/service_levels or
+   plugins/vlogin/data/service_levels directory (file names should be
+   in the form <service level name>.php).  See the example "premium"
+   settings file in that directory for an example.  Note that that file
+   should contain any settings you want to override for the service
+   level, most of which will usually be in the $virtualDomains array.
+   Even if you do not use the $virtualDomains functionality in vlogin,
+   you should still use it in this context, and simply use the default
+   domain key of "*".  However, you are also free to use domain names
+   in this context to define service levels differently for any
+   domains you host.
+
+   Note that because of the way some settings are initialized in
+   the SquirrelMail core, there may be some settings that cannot
+   be changed in this manner.  Trial and error is the best way to
+   determine which ones work the best.
+   
+   $internalServiceLevelFile
+   -------------------------
+   When using Vlogin's internally supplied service level file, specify 
+   the path to it here.  More details about this file are available in 
+   the provided example file vlogin/data/service_levels_example.php
+
+   $sqlServiceLevelQuery
+   ---------------------
+   When using a SQL database to specify user service levels, this 
+   setting must be a valid SQL query that extracts ONLY the service 
+   level value for the given user.
+  
+      %1 in this query will be replaced with the user name
+
+   An example is included in the example configuration file.
+
+   $SQLDatabaseDomainLookup
+   $SQLDatabaseUserLookup
+   $SQLDatabaseServiceLevelLookup
+   -------------------------------
+   indicate that Vlogin settings can be found in a SQL database backend.
+   These setting's values should be the queries used to look up those settings 
+   in the database.  
+ 
+      %1 in each query will be replaced with the user name, domain or
+         service level when looking for per-user, per-domain or per-
+         service level settings
+
+   The queries should return a set of setting names and their values (two 
+   columns per row).  Also, please make sure that $vlogin_dsn has been 
+   correctly configured.  An example Vlogin settings table DDL is as follows 
+   (MySQL, easily converted to other database syntax):
+
+      CREATE TABLE squirrelmail_settings (
+         username      varchar(128) default '',
+         domain        varchar(128) default '',
+         service_level varchar(128) default '',
+         setting_name  varchar(128) NOT NULL,
+         setting_value varchar(255) default '',
+         PRIMARY KEY (username, domain, service_level, setting_name),
+         UNIQUE KEY squirrelmailm_setting (username, domain, service_level, setting_name),
+         KEY username (username),
+         KEY domain (domain),
+         KEY service_level (service_level)
+      ) TYPE=MyISAM;
+
+   An example set of queries that can be used against this DDL might look like:
+
+      $SQLDatabaseUserLookup = 
+         'SELECT setting_name, setting_value FROM squirrelmail_settings WHERE username = "%1"';
+      $SQLDatabaseDomainLookup = 
+         'SELECT setting_name, setting_value FROM squirrelmail_settings WHERE domain = "%1"';
+      $SQLDatabaseServiceLevelLookup = 
+         'SELECT setting_name, setting_value FROM squirrelmail_settings WHERE service_level = "%1"';
+
+   Note that with this kind of setup, you can streamline the definition 
+   of settings that are the same for some users, domains or service
+   levels (although this may also be too confusing to manage) by having
+   the user, domain and/or service level columns for the same row non-null.
+
+   Of course, if you have a separate table with all your domain settings,
+   you can simply change the $SQLDatabaseDomainLookup query to reference
+   that table, etc.
+
+   Setting values of "true" and "false" (case insensitive) will be turned
+   into their corresponding boolean values.  Values that should be 
+   reconstructed as arrays should have their keys and values separated by
+   equal signs (key and equal sign are optional) and their array elements 
+   separated with double commas.  For example:  1=red,,2=green,,3=yellow
+   Or this syntax is also acceptable:  red,,green,,yellow
+   If an array only has one element, be sure to add a double comma to the
+   end of the value like this:  1=red,,
+
+   Note that all settings found in the database will override those found
+   in any of the file-based configuration files (actual load order and 
+   (inverse) precendence should be file-based per-domain, SQL per-domain, 
+   file-based service level, SQL service level, file-based per-user, SQL 
+   per-user).  If one of these settings is empty, no SQL database 
+   functionality will be used to look up Vlogin settings for the 
+   corresponding group (users, domains or service levels).
+
+   $vlogin_dsn
+   -----------
+   When using a SQL database to specify user service levels or any
+   other Vlogin settings, this must be a valid DSN that connects to 
+   the database with enough permission to read the appropriate table.
+   Theoretically, any SQL database supported by Pear should be supported
+   here.  A MySQL example is included in the example configuration file.  
+   For more details about DSN syntax and list of supported database types, 
+   please see:
+      http://pear.php.net/manual/en/package.database.db.intro-dsn.php
+
+   $vlogin_debug
+   -------------
+   allows you to view the IMAP login that is being constructed for you.
+   Set to 1 to see why the damn plugin isn't working.  ;>
+
+
+

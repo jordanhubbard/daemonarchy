@@ -1,0 +1,6 @@
+# This an example script how the automatic currency fetching could be done.
+# Change the paths to fit _your_ needs.
+#
+# Try a crontab entry similar to (the rightmost string is the output result):
+0 0 * * * /full/path/to/urlfetcher http://www.fts.frontec.se/~dast/currency/rates.cgi >/full/path/to/destination/rates/file
+#

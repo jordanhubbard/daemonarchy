@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/nbsmtp-1.00.tar.gz",
+ "sha256": "23aa84b70d6b478f4465a01a4eb095f6d9d24022d7fdb25145b54a682f125fa7",
+ "strip_prefix": "nbsmtp-1.00",
+ "version": "1.00",
+ "license": "GPLv2",
+ "origin": "mail/nbsmtp",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-configure"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "24a4bf91811c97dce2e8f0127528193ca26277bfc24d4cc8d44b6c323ef767f8"
+}

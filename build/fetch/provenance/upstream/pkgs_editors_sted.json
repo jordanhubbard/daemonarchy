@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/sted-0.2.2.tar.gz",
+ "version": "0.2.2",
+ "license": "GPLv2+",
+ "origin": "editors/sted",
+ "package": "//pkgs/editors/sted",
+ "tarball_sha256": "0cb961f6020e8dcf666b795b4a291bda8fc2554f5879f8130dbdbec298cff46f",
+ "imported_patches": [
+  "patches/patch-sted.c"
+ ],
+ "result_digest": "6ce588d662d4ed28f4e65613fe7b2cf3319cf9d99e555acc6bb1752e968807af",
+ "dropped_build_files": []
+}

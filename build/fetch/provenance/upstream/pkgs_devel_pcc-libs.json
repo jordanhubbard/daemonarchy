@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/pcc-libs-1.1.0.tgz",
+ "version": "1.1.0",
+ "license": "BSDCOMPATIBLE BSD2CLAUSE BSD3CLAUSE",
+ "origin": "devel/pcc-libs",
+ "package": "//pkgs/devel/pcc-libs",
+ "tarball_sha256": "dd4cb124da0b2edcda6ceb823c3ca8fc05919d35c89c34dec617517afe6bbfee",
+ "imported_patches": [
+  "patches/patch-configure"
+ ],
+ "result_digest": "9ca0bb8063ce8f0ac15f28ccb67cf352c868500a66e0e5540b99ccefb944e53b",
+ "dropped_build_files": []
+}

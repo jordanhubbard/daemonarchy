@@ -1,0 +1,22 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libtai-0.60.tar.gz",
+ "sha256": "06dc42ccb77aee681fbd0e0754fc2180e1e9aeaa650838e9d74933d447a3d219",
+ "strip_prefix": "libtai-0.60",
+ "version": "0.60",
+ "license": "UNLICENSE",
+ "origin": "devel/libtai",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile",
+  "patches/patch-conf-ccso",
+  "patches/patch-leadsecs_read.c",
+  "patches/patch-leapsecs.3",
+  "patches/patch-make-compile.sh",
+  "patches/patch-make-makelibso.sh",
+  "patches/patch-yearcal.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "5627f0c5428200b38bb2a20bced20c27d09237b1b32999deefc50a98bc344710"
+}

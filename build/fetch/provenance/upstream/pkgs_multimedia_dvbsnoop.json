@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/dvbsnoop-1.4.50.tar.gz",
+ "version": "1.4.50",
+ "license": "",
+ "origin": "multimedia/dvbsnoop",
+ "package": "//pkgs/multimedia/dvbsnoop",
+ "tarball_sha256": "7658498b26a5d2a0242e81f0cfafa0e43a2bec56f8674e7ac197dfc310866ec6",
+ "imported_patches": [
+  "patches/patch-src-dvbsnoop.h"
+ ],
+ "result_digest": "22482960fea96a45b0bf63f8ea5eef95564d1d6a871b3e58f34f7d3253a6b896",
+ "dropped_build_files": []
+}

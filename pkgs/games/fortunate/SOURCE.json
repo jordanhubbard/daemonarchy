@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/fortunate-3.1.tar.gz",
+ "sha256": "4e1818e5b8dc4452c22a471b4856fff8f65e6b2254227d2de91ee89d1ea5700d",
+ "strip_prefix": "fortunate-3.1",
+ "version": "3.1",
+ "license": "",
+ "origin": "games/fortunate",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "5bd0bc0c4b7ce402d8a456c060b4b75a4700d9a9ac81cb5f338cf06d19a895bd"
+}

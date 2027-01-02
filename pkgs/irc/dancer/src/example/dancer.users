@@ -1,0 +1,8 @@
+# Userlist
+#
+# <nick> <level> (<realname and email>)
+# !<account>
+#
+breese 242 (Bjorn Reese <breese@imada.ou.dk>)
+!breese@*.imada.ou.dk
+!breese@130.225.128.*

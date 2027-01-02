@@ -1,0 +1,14 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/NeXTGo-3.0.tar.gz",
+ "version": "3.0",
+ "license": "GPLv1",
+ "origin": "games/nextgo",
+ "package": "//pkgs/games/nextgo",
+ "tarball_sha256": "47ae54f0b71b72e7250e3ae97b420fe56ae80ec9b1db7ea272983eeb33ccb146",
+ "imported_patches": [
+  "patches/patch-GNUmakefile",
+  "patches/patch-smartgo.h"
+ ],
+ "result_digest": "54b1682a647c644528b455a87f7b3d7c73a30e7c23ff26296c52c419bc1bc553",
+ "dropped_build_files": []
+}

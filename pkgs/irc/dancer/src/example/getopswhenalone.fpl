@@ -1,0 +1,17 @@
+
+export void onleave()
+{
+  /* output this for debugging purposes only:
+  Output(sprintf("chanop %d guests %d\n",
+        BotInfo("chanop"), ChanInfo("guests")));
+   */
+  if(!BotInfo("chanop") && /* we aren't opped */
+     (2 == ChanInfo("guests"))) { /* we're alone */
+    Leave(); /* leave the channel */
+    Join(); /* re-join the channel! */
+  }
+}
+
+Hook("kick", "", "onleave();");
+Hook("leave", "", "onleave();");
+Hook("signoff", "", "onleave();");

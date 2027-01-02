@@ -1,0 +1,226 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>When Covariance Ails You</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Abstract Classes and Subtyping"
+HREF="abstract.html"><LINK
+REL="PREVIOUS"
+TITLE="The Overloading Rule"
+HREF="overloading.html"><LINK
+REL="NEXT"
+TITLE="Parametrized Classes and Arrays"
+HREF="parameterized.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="overloading.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 5. Abstract Classes and Subtyping</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="parameterized.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="AEN1606"
+>5.8. When Covariance Ails You</A
+></H1
+><P
+>In some cases, however, one type can substitute for the other type but with a few exceptions. There are several ways to deal with this problem when it occurs.</P
+><P
+>[This section attempts to provide some insight into dealing with covariance.   It is not essential to understanding the language, but might help in the design of your  type hierarchy.]</P
+><H2
+><A
+NAME="AEN1610"
+>5.8.1. But don't animals eat food?</A
+></H2
+><P
+>We will consider the definition of an animal class, where both herbivores and carnivores are animals.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $ANIMAL is
+   eat(food:$FOOD);
+...
+
+abstract class $HERBIVORE &#60; $ANIMAL is ...
+abstract class $CARNIVORE &#60; $ANIMAL is ...</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The problem is similar to that in the previous section, but is different in certain ways that lead to the need for different solutions</P
+><H2
+><A
+NAME="AEN1615"
+>5.8.2. Solution 1: Refactor the type hierarchy</A
+></H2
+><P
+>The ideal solution would be to do what we did in the previous section - realize the conceptual problem and rearrange the type hierarchy to be more accurate.   There is a difference in this case, though. When considering omnivores, the 'eat' operation was central to the definition of the subtyping relationship.  In the case of animals, the eat operation is not nearly as central - the subtyping relationship is determined by many other features, completely unrelated to eating.  It would be unreasonable to force animals to be subtypes of carnivores or herbivores.</P
+><H2
+><A
+NAME="AEN1618"
+>5.8.3. Solution 2: Eliminate the offending method</A
+></H2
+><P
+>A simple solution would be to determine whether we really need the 'eat' routine in the animal class. In human categories, it appears that higher level categories often contain features that are present, but vary greatly in the sub-categories.  The feature in the higher level category is not "operational" in the sense that it is never used directly with the higher level category. It merely denotes the presence of the feature in all sub-categories.</P
+><P
+>Since we do not know the kind of food a general animal can eat, it may be reasonable to just omit the 'eat' signature from the definition of $ANIMAL. We would thus have:</P
+><P
+><IMG
+SRC="rem-7.png"
+ALIGN="CENTER"
+ALT=""></P
+><H2
+><A
+NAME="AEN1623"
+>5.8.4. Solution 3:  Dynamically Determine the Type</A
+></H2
+><P
+>Another solution, that should be adopted with care, is to permit the 'eat($FOOD)' routine in the animal class, and define the subclasses to also eat any food.  However, each subclass dynamically determines whether it wants to eat a particular kind of food.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $ANIMAL is
+   eat(arg:$FOOD);
+...
+
+abstract class $HERBIVORE &#60; $ANIMAL is ... -- supports eat(f:$FOOD);
+
+class COW &#60; $HERBIVORE is
+   eat(arg:$FOOD) is
+      typecase arg
+      when $PLANT then ... -- eat it!
+      else raise "Cows only eat plants!"; end;
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The 'eat' routine in the COW class accepts all food, but then dynamically determines whether the food is appropriate i.e. whether it is a plant.</P
+><P
+>This approach carries the danger that if a cow is fed some non-plant food, the error may only be discovered at run-time, when the routine is actually called.  Furthermore, such errors may be discovered after an arbitrarily long time, when the incorrect call to the 'eat' routine actually occurs during execution.</P
+><P
+>This loss of static type-safety is inherent in languages that support co-variance, such as Eiffel.  The problem can be somewhat ameliorated though the use of type-inference, but there will always be cases where type-inference cannot prove that a certain call is type-safe.  </P
+><P
+>Sather permits the user to break type-safety, but only through the use of a typecase on the arguments.  Such case of type un-safety uses are clearly visible in the code and are far from the default in user code.</P
+><H2
+><A
+NAME="AEN1631"
+>5.8.5. Solution 4: Parametrize by the Argument Type</A
+></H2
+><P
+>Another typesafe solution is to parametrize the animal abstraction by the kind of food the animal eats.  </P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="overloading.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="parameterized.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>The Overloading Rule</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="abstract.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Parametrized Classes and Arrays</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

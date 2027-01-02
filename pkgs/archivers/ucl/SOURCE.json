@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/ucl-1.03.tar.gz",
+ "sha256": "b865299ffd45d73412293369c9754b07637680e5c826915f097577cd27350348",
+ "strip_prefix": "ucl-1.03",
+ "version": "1.03",
+ "license": "GPLv2+",
+ "origin": "archivers/ucl",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "33c977f7788847becdfa8dcf8bda951bf394759176ea2dbed1be04ae163acf79"
+}

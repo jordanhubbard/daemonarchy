@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/acme-0.97.r447.tar.xz",
+ "version": "0.97.r447",
+ "license": "GPLv2",
+ "origin": "devel/acme",
+ "package": "//pkgs/devel/acme",
+ "tarball_sha256": "fe309dad552b44157fa2cd499db17522dcb2441b82ae8fa950970b3aa88691eb",
+ "imported_patches": [],
+ "result_digest": "35a5d28eb352d86c41eb1af1671e780191dd44bf1e7d55b4917c0426215629a3",
+ "dropped_build_files": []
+}

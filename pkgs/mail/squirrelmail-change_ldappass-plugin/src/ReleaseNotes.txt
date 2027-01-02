@@ -1,0 +1,20 @@
+
+    *******************************
+    * Change LDAP Password plugin *
+    *        Release Notes        *
+    *        Version: 2.2         *
+    *******************************
+
+This plugin version adds PHP Crack support and includes various fixes in code
+working with Samba passwords.
+
+Plugin adds $ldapsmb_object, $lcp_crack_dict and $force_smb_sync configuration
+variables. Most of new features are backwards compatible with 1.4-2.1 
+configuration files. There is one exception. Default $ldapsmb_object value 
+works only with Samba 3.x.x LDAP schema. If plugin is used in Samba 2.2.x LDAP 
+setup, setting must be changed or Samba passwords won't be synchronized with
+mail user password.
+
+This version adds lots of new translatable strings. Existing translations must 
+be updated in order to display crack messages and some other strings in 
+selected language.

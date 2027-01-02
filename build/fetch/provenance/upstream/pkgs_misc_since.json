@@ -1,0 +1,14 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/since-1.1.tar.gz",
+ "version": "1.1",
+ "license": "GPLv3",
+ "origin": "misc/since",
+ "package": "//pkgs/misc/since",
+ "tarball_sha256": "739b7f161f8a045c1dff184e0fc319417c5e2deb3c7339d323d4065f7a3d0f45",
+ "imported_patches": [
+  "patches/patch-Makefile",
+  "patches/patch-since.1"
+ ],
+ "result_digest": "9d7556b918675ed765744e492c4ff4149a5ff3f247101d64d9cc50ee085772d0",
+ "dropped_build_files": []
+}

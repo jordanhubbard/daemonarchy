@@ -1,0 +1,198 @@
+<HTML>
+
+<TITLE>Ray's Mail Filter - Configuration</TITLE>
+</HEAD>
+
+<BODY>
+<TABLE BORDER=0 CELLSPACING=5 CELLPADDING=5 WIDTH="100%">
+   <TR>
+      <TD VALIGN="TOP" COLSPAN=2>
+         <H1>Ray's Mail Filter - Configuration</H1>
+         <B>Version 1.04/1.14</B>
+      </TD>
+      <TD WIDTH="10%">
+      </TD>
+      <TD WIDTH="100" ALIGN="RIGHT" VALIGN="TOP" ROWSPAN=2>
+         <IMG SRC="http://www.sbu.ac.uk/graphics/sbu_logo.gif">
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP">
+         On this page:-<BR>
+         <HR>
+         <A HREF="#config_files">Configuration Files</A><BR>
+      </TD>
+      <TD VALIGN="TOP">
+         Other pages:-<BR>
+         <HR>
+         <A HREF="rays-filter.html">Home Page</A><BR>
+         <A HREF="install.html">Installation</A><BR>
+         <A HREF="operate.html">Operation</A><BR>
+         <A HREF="utilities.html">Utilities</A><BR>  
+      </TD>
+   </TR>
+</TABLE>
+
+<P><BR>
+<A NAME="config_files"></A>
+<H3>Configuration Files</H3>
+
+The configuration files,<TT> header-list.conf </TT>and<TT> string-list.conf 
+</TT>control which message headers the filter examines and what strings it looks 
+for in those headers.  The filter will look for <B>all</B> of
+the specified strings in <B>all</B> of the specified headers.
+<P>
+The configuration files can be changed while the filter is running.  
+The<TT> <A HREF="operate.html#re-config">mail-filter reset</A> </TT> command is 
+then used to signal the program to re-read the files.
+<P>
+For both files:
+<UL>
+<LI>Entries are treated as basic regular expressions, but
+    are not case-sensitive.
+<LI>Lines beginning with <TT>#</TT> are comments, ignored by the program.
+<LI>Blank lines and leading and trailing white space are ignored.
+</UL>
+<P>
+(Different rules apply to the third configuration file,<TT> mail-filter.conf. </TT>
+See the relevant part of the <A HREF="install.html#mail_filter_conf">Installation 
+instructions</A> for details.)
+<P><BR>
+<TT><BIG><B>header-list.conf</B></BIG></TT>
+<P>
+This file contains the names of the message headers and MIME "attachment" headers 
+that are to be examined to see if they contain suspect text strings.  There must be
+only one header name on each line, and the ':' that usually appears after the 
+header name <B>must not</B> be included here. For example:
+<P>
+<BLOCKQUOTE>
+<TT>
+Subject<BR>
+Content-Type<BR>
+Content-Disposition<BR>
+</TT>
+</BLOCKQUOTE>
+<P>
+This list will cause the filter to examine the <I>Subject</I> and <I>Content-Type</I>
+headers of the main message and the <I>Content-Type</I> and <I>Content-Disposition</I> 
+headers at the start of each MIME attachment.  These entries are treated as regular 
+expressions so, for example:
+<P>
+<BLOCKQUOTE>
+<TT>Content-.*</TT>
+</BLOCKQUOTE>
+<P>
+could be included make the filter examine the <I>Content-Type, Content-Disposition,
+Content-Location, Content-Transfer-Encoding, etc...</I>  Checking all of these 
+headers is probably a waste of time, so in general it is probably best simply to 
+list the ones which need to be checked.
+<P><BR>
+<TT><BIG><B>string-list.conf</B></BIG></TT>
+<P>
+This file contains a list of suspect text strings that are to be searched for
+in the specified headers.  Only the 'body' text of the header is searched (after
+the header name and ':').  Regular expressions are more useful here. For example:
+<P>
+<BLOCKQUOTE>
+<TT>
+ILOVEYOU<BR>
+\.vbs<BR>
+name=\".*\.com\"<BR>
+Fwd: *Joke<BR>
+Win *a *holiday<BR>
+^ *California *$<BR>
+</TT>
+</BLOCKQUOTE>
+<P> 
+<TABLE BORDER=0 CELLSPACING=5 CELLPADDING=10>
+   <TR>
+      <TD VALIGN="TOP"><TT>ILOVEYOU</TT></TD>
+      <TD>
+         Matches any header text which contains the word "ILOVEYOU" anywhere
+         within it.
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP"><TT>\.vbs</TT></TD>
+      <TD>
+         Matches any header text which contains the charcter string ".vbs" anywhere
+         within it.
+         (The full stop has a special meaning in a regular expression - matching 
+         <I>any</I> character.  If it is meant to be taken literally, as here, it 
+         has to be "escaped" using the '\' character.)
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP"><TT>name=\".*\.com\"</TT></TD>
+      <TD>
+         Matches any header text which contains a phrase of the following form:
+         <BLOCKQUOTE> 
+         <TT>name="<I>anything</I>.com"</TT>
+         </BLOCKQUOTE>
+         This is the recommended way to check for attachments with a specific
+         filename extension.  A pattern of this sort will match the 
+         <I>Content-Type</I> and <I>Content-Disposition</I> headers associated 
+         with attached files, but will not match "innocent" occurrences of the
+         extension, in <I>Subject</I> headers and boundary strings for instance
+         (".com" in particular is very common in both of those places).
+         <P>
+         (Note that one of the full stops and the quotes are "escaped" to cancel
+         their special meanings in a regular expression.  The combination 
+         <TT>.*</TT> matches any number of any characters.)
+      </TD>
+   </TR>
+
+   <TR>
+      <TD VALIGN="TOP"><TT>Fwd: *Joke</TT></TD>
+      <TD>
+         In this example '*' means <I>any number (or none) of the preceding 
+         character,</I> which in this case is a space. This pattern therefore 
+         matches any header text which contains the word "Fwd:", followed by any 
+         number of spaces (or none), followed by the word "Joke".  The phrase can
+         occur anywhere within the header text.
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP"><TT>Win *a *holiday</TT></TD>
+      <TD>
+         Similar to the previous example, matches any header text which contains 
+         the phrase "Win a holiday", in which the words are separated by any number 
+         of spaces (or none). The phrase can occur anywhere within the header 
+         text.
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP"><TT>^ *California *$</TT></TD>
+      <TD>
+         In this example '^' means the beginning of the text, '$' means the
+         end of the text and '*' again means any number of the previous character.
+         This pattern matches a header which contains the word "California", 
+         preceded and/or followed by zero or more spaces, but nothing else.  
+         It will therefore <B>not</B> match headers such as "Governor of 
+         California" or "California Institute of Technology"
+      </TD>
+   </TR>
+</TABLE>
+
+<P><BR>
+<A HREF="rays-filter.html">
+<IMG SRC="http://www.sbu.ac.uk/graphics/backbutton.gif" BORDER=0 ALIGN="MIDDLE">
+Ray's Mail Filter Home Page</A><BR>
+<A HREF="install.html">
+<IMG SRC="http://www.sbu.ac.uk/graphics/backbutton.gif" BORDER=0 ALIGN="MIDDLE">
+Installing the Filter</A><BR>
+<A HREF="operate.html">
+<IMG SRC="http://www.sbu.ac.uk/graphics/nextbutton.gif" BORDER=0 ALIGN="MIDDLE">
+Running the Filter</A><BR>
+<A HREF="utilities.html">
+<IMG SRC="http://www.sbu.ac.uk/graphics/nextbutton.gif" BORDER=0 ALIGN="MIDDLE">
+Utilities</A><BR>
+
+<P>
+<HR>
+<ADDRESS>butlerra@sbu.ac.uk</ADDRESS>
+08 March 2001<BR>
+
+</BODY>
+</HTML>
+

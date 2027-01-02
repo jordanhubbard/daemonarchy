@@ -1,0 +1,10 @@
+# trafd configuration file
+
+# interfaces to proceed
+#IFF_LISTEN="eth0 eth1"
+IFF_LISTEN="eth0"
+
+# options for trafd (-pr - default options)
+# Don't use "-i" here !
+eth0_opts="-pr"
+#eth1_opts="-r -m0"

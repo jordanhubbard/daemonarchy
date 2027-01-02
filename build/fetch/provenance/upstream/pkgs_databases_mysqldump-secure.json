@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/cytopia/mysqldump-secure/tar.gz/0.16.5",
+ "version": "0.16.5",
+ "license": "MIT",
+ "origin": "databases/mysqldump-secure",
+ "package": "//pkgs/databases/mysqldump-secure",
+ "tarball_sha256": "16a780223bf0e80f26225be63b9551dc0e5b8a01cbc85fd28a64684385b9ff9d",
+ "imported_patches": [],
+ "result_digest": "888af4ed27f9289280dc2cee332c92bf3f6b98f6fc24f9eb610c843f1eee1718",
+ "dropped_build_files": []
+}

@@ -1,0 +1,18 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/umix-1.0.2.tar.gz",
+ "sha256": "ee5425f8f08f6b34fa8785f14a100682b05b8ad8a86c7aec5329c594300d7055",
+ "strip_prefix": "umix-1.0.2",
+ "version": "1.0.2",
+ "license": "",
+ "origin": "audio/umix",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-src_driver__oss.c",
+  "patches/patch-src_error.c",
+  "patches/patch-src_error.h"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "0ebb02f21c810bfbd85f8702ca7b8404d53e63bc4681476701a8c769fbc100c7"
+}

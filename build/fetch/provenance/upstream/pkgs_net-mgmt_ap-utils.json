@@ -1,0 +1,14 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/ap-utils-1.4.1.tar.bz2",
+ "version": "1.4.1",
+ "license": "",
+ "origin": "net-mgmt/ap-utils",
+ "package": "//pkgs/net-mgmt/ap-utils",
+ "tarball_sha256": "2fc07e0603d745f169b686ddb5101b31942dc6aa0a2f994f2685e5e249ef0f26",
+ "imported_patches": [
+  "patches/patch-configure",
+  "patches/patch-lib__ap_search.c"
+ ],
+ "result_digest": "0626fa15c40749f638ca531dafcacebae996bd4db0f483684338f0afd311fb89",
+ "dropped_build_files": []
+}

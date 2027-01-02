@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/squirrelmail/secure_login-1.4-1.2.8.tar.gz",
+ "sha256": "b6ede807a79c9b5300b43565c920570c583a1cc4d339bcea715c32196518837e",
+ "strip_prefix": "secure_login",
+ "version": "1.4",
+ "license": "GPLv2",
+ "origin": "mail/squirrelmail-secure_login-plugin",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "c58cefd9c4ea4d51fc1f86111923febc6e2c86c0edc3e97157a470098e280db5"
+}

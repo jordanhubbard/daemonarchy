@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/cstream-4.0.0.tar.gz",
+ "version": "4.0.0",
+ "license": "MIT",
+ "origin": "misc/cstream",
+ "package": "//pkgs/misc/cstream",
+ "tarball_sha256": "6bc06d7c4386fb98d3a91713434c315d9e6d425c91c886281beaa254c0e096e3",
+ "imported_patches": [],
+ "result_digest": "8829c2b0cfc1ec9e2d3cd11f0e5a8f83781c07eee71844f0694002b587e94ce8",
+ "dropped_build_files": []
+}

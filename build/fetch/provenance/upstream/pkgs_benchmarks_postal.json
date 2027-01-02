@@ -1,0 +1,21 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/postal-0.76.tgz",
+ "version": "0.76",
+ "license": "GPLv3",
+ "origin": "benchmarks/postal",
+ "package": "//pkgs/benchmarks/postal",
+ "tarball_sha256": "0cc13df48d7e3355289088fbe9ce01fb80ba16fca309d54918c36223b84bf0df",
+ "imported_patches": [
+  "patches/patch-basictcp.cpp",
+  "patches/patch-basictcp.h",
+  "patches/patch-bhm.cpp",
+  "patches/patch-bhmusers.cpp",
+  "patches/patch-bhmusers.h",
+  "patches/patch-smtp.cpp",
+  "patches/patch-smtp.h",
+  "patches/patch-tcp.cpp",
+  "patches/patch-tcp.h"
+ ],
+ "result_digest": "7d2bd9344b9cd6bcaf63b41dfd9a28bbed0138d04305d1a7d85eca786f86f137",
+ "dropped_build_files": []
+}

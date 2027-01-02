@@ -1,0 +1,24 @@
+export void timereport(string to, string what)
+{
+  Send(to, "Time's up: %s", what);
+}
+
+export void timercmd(string who, string line)
+{
+  string command;
+  string time;
+  string what;
+  int secs;
+  if(2 == sscanf(line, "%s %[^\n]", time, what)) {
+    secs = TimeToSecs(time);
+    command = sprintf("timereport(\"%s\", \"%s\");", who, what);
+    TimerAdd(secs, command);
+  }
+  else {
+    Send(who, "illegal syntax");
+  }
+}
+
+CmdAdd("TIMER", 10, "<time> <explanation>", "Alarm-clock like timer. Make the"
+       " bot tell you something after a specified time.", "public",
+       "timercmd(\"%u\", \"%i\");");

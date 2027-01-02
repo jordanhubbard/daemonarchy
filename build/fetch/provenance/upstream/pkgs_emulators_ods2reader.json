@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/ODS-2-READER.ZIP",
+ "version": "19930601",
+ "license": "",
+ "origin": "emulators/ods2reader",
+ "package": "//pkgs/emulators/ods2reader",
+ "tarball_sha256": "d981d70167b5c29793ef0344468ffa81e0a45dc3a5d1af2c116b0fff28655202",
+ "imported_patches": [],
+ "result_digest": "496e749b93357290909619138d3a0431da460c3008151177e1b0d881bcd63e1e",
+ "dropped_build_files": []
+}

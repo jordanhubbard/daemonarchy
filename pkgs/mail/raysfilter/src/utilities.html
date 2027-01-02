@@ -1,0 +1,308 @@
+<HTML>
+
+<TITLE>Ray's Mail Filter - Utilities</TITLE>
+</HEAD>
+
+<BODY>
+<TABLE BORDER=0 CELLSPACING=5 CELLPADDING=5 WIDTH="100%">
+   <TR>
+      <TD VALIGN="TOP" COLSPAN=2>
+         <H1>Ray's Mail Filter - Utilities</H1>
+         <B>Version 1.04/1.14</B>
+      </TD>
+      <TD WIDTH="10%">
+      </TD>
+      <TD WIDTH="100" ALIGN="RIGHT" VALIGN="TOP" ROWSPAN=2>
+         <IMG SRC="http://www.sbu.ac.uk/graphics/sbu_logo.gif">
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP">
+         On this page:-<BR>
+         <HR>
+         <A HREF="#mf-archive">Archiving Utility</A><BR>
+         <A HREF="#mf-analyze">Analysis Utility</A><BR>
+         <A HREF="#mf-memory">Memory Monitoring Utility</A>
+      </TD>
+      <TD VALIGN="TOP">
+         Other pages:-<BR>
+         <HR>
+         <A HREF="rays-filter.html">Home Page</A><BR>
+         <A HREF="install.html">Installation</A><BR>
+         <A HREF="configure.html">Configuration</A><BR>
+         <A HREF="operate.html">Operation</A><BR> 
+      </TD>
+   </TR>
+</TABLE>
+<P>
+The utilities described here are not essential for running the filter,
+but may be found useful.
+
+<P><BR>
+<A NAME="mf-archive"></A>
+<H3>Archiving Utility</H3>
+
+<TABLE BORDER=1 CELLSPACING=1 CELLPADDING=10>
+   <TR>
+      <TD VALIGN="TOP"><B>Command</B></TD>
+      <TD VALIGN="TOP"><TT>/usr/local/bin/<B>mf-archive</B></TT>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP"><B>Description</B></TD>
+      <TD>A simple utility for organising the storage and disposal
+          of rejected messages.</TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP"><B>Requirements</B></TD>
+      <TD>
+         Rejected messages to be saved in<TT> <I>WORK_DIR</I>/rejects</TT>
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP"><B>Input</B></TD>
+      <TD>
+         <TT>/usr/local/etc/mail-filter/mail-filter.conf<BR>
+         <I>WORK_DIR</I>/rejects/*</TT><BR>
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP"><B>Output</B></TD>
+      <TD>
+         <TT><I>WORK_DIR</I>/mf-archive.log<BR>
+         <I>WORK_DIR</I>/rejects/Arc*</TT><BR>
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP"><B>Method</B></TD>
+      <TD>
+         On its first invocation, the utility creates a set of subdirectories
+         within<TT> <I>WORK_DIR</I>/rejects </TT>as follows:
+<PRE>
+                         <I>WORK_DIR</I>
+                            |
+                         rejects
+                            |   
+      +---------+---------+-------- - - - --------+
+      |         |         |                       |
+Arc-yesterday   |         |                       |
+          Arc-2-days-ago  |                       |
+                    Arc-3-days-ago                |
+                                   .......        |
+                                            Arc-7-days-ago
+</PRE>
+         Then, and on every subsequent invocation, it -
+         <BLOCKQUOTE>
+         Deletes any files in<TT> Arc-7-days-ago;</TT><BR>
+         Moves any files in<TT> Arc-6-days-ago </TT>into<TT> Arc-7-days-ago;</TT><BR>
+         Moves any files in<TT> Arc-5-days-ago </TT>into<TT> Arc-6-days-ago;</TT><BR>
+         <I>etc...</I><BR>
+         Moves any files in<TT> Arc-yesterday </TT>into<TT> Arc-2-days-ago;</TT><BR>
+         Moves any non-zero-size files<SUP>1</SUP>
+         in<TT> rejects </TT>into<TT> Arc-yesterday.</TT><BR>
+         </BLOCKQUOTE>
+      <TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP"><B>Recommended Use</B></TD>
+      <TD>
+         Run once every 24 hours (e.g. as a "cron" job), at a time when the 
+         volume of mail traffic is likely to be low.
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP"><B>Notes</B></TD>
+      <TD>
+         <OL>
+            <LI>Files representing messages in progress are likely to have zero size,
+                unless the message length exceeds 64kB.  In the latter case, it is
+                possible that a file could be moved while it is being written to.
+                If this results in a disk write failure, it will be noted in the 
+                system log file, unless the message is rejected, in which case the 
+                usual "Rejected message" record will appear.
+            <P>
+            <LI>The maximum size of the log file<TT> mf-archive.log </TT>is 
+                regulated by the<TT> MAX_LOG </TT>variable in the script 
+                (500 lines as supplied).
+         </OL>
+      </TD>
+   </TR>
+</TABLE>
+
+
+
+<P><BR>
+<A NAME="mf-analyze"></A>
+<H3>Analysis Utility</H3>
+
+<TABLE BORDER=1 CELLSPACING=1 CELLPADDING=10>
+   <TR>
+      <TD VALIGN="TOP"><B>Command</B></TD>
+      <TD VALIGN="TOP"><TT>/usr/local/bin/<B>mf-analyze</B></TT>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP"><B>Description</B></TD>
+      <TD>Analyzes the previous day's rejected messages and produces a report 
+          showing the number of times each suspect text string<SUP>1</SUP> 
+          caused a message to be rejected.
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP"><B>Requirements</B></TD>
+      <TD>
+         The utility requires:
+         <UL>
+            <LI>The previous day's rejected messages to be saved in the 
+                directory<TT> rejects/Arc-yesterday </TT>(as done by the
+                <A HREF="#mf-archive">Archiving Utility</A>).
+            <P>
+            <LI>An<TT> analysis </TT>directory in which to save its reports.
+         </UL>
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP"><B>Input</B></TD>
+      <TD>
+         <TT>/usr/local/etc/mail-filter/mail-filter.conf<BR>
+         <I>WORK_DIR</I>/rejects/Arc-yesterday/*</TT><BR>
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP"><B>Output</B></TD>
+      <TD>
+         <TT><I>WORK_DIR</I>/analysis/analysis.<I>date</I></TT><BR>
+      </TD>
+   </TR>
+
+   <TR>
+      <TD VALIGN="TOP"><B>Method</B></TD>
+      <TD>
+         The filter program inserts 
+         <A HREF="rays-filter.html#reject_files">annotations</A>
+         into the rejected messages, showing which suspect string pattern(s) 
+         have caused them to be rejected.  This utility -
+         <UL>
+            <LI>Reads the list of suspect text patterns from<TT> string-list.conf.</TT>
+            <P>
+            <LI>Scans the saved messages, counting the number of times each pattern
+            occurs, preceded by the token<TT> ":_", </TT>at the beginning of a line 
+            (i.e. in a note inserted by the filter program<SUP>2</SUP>).
+            <P>
+            <LI>Saves a report in a file such as<TT> analysis.20-Jul-2000</TT>
+         </UL>
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP"><B>Recommended Use</B></TD>
+      <TD>
+         Run once every 24 hours (e.g. as a "cron" job), after running the 
+         Archiving Utility.
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP"><B>Notes</B></TD>
+      <TD>
+         <OL>
+            <LI>This utility will not count messages that have been rejected
+                because of a suspiciously long <I>Date</I> header.
+            <P>
+                A suspect string matching a pattern such 
+                as<TT> name=\".*\.vbs\" </TT>will often occur twice in a message, 
+                once in a <I>Content-Type</I> header and once in a <I>Content-
+                Disposition</I> header.  The utility will count both of these.  
+                A note warning of this is included in the report.
+            <P>
+            <LI>It is of course possible, though unlikely, that the ":_" 
+                token, followed by text matching a  "literal" pattern like 
+                "Jokes", could occur by chance at the beginning of a line in 
+                a message which has been rejected for some other reason.
+                The utility would count this and give a slightly misleading 
+                report.
+            <P>
+         </OL>
+      </TD>
+   </TR>
+</TABLE>
+      
+
+
+<P><BR>
+<H4></H4>
+<P><BR>
+<A NAME="mf-memory"></A>
+<H3>Memory Monitoring Utility</H3>
+
+<TABLE BORDER=1 CELLSPACING=1 CELLPADDING=10>
+   <TR>
+      <TD VALIGN="TOP"><B>Command</B></TD>
+      <TD VALIGN="TOP"><TT>/usr/local/bin/<B>mf-memory</B></TT>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP"><B>Description</B></TD>
+      <TD>Records the filter's memory usage.</TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP"><B>Requirements</B></TD>
+      <TD>
+         None.
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP"><B>Input</B></TD>
+      <TD>
+         <TT>/usr/local/etc/mail-filter/mail-filter.conf<BR>
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP"><B>Output</B></TD>
+      <TD>
+         <TT><I>WORK_DIR</I>/mf-memory.log<BR>
+      </TD>
+   </TR>
+
+   <TR>
+      <TD VALIGN="TOP"><B>Method</B></TD>
+      <TD>
+         Runs the Unix "ps" command and uses awk to extract the memory
+         usage field.  Appends the date and time and writes the data
+         into a log file.
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP"><B>Recommended Use</B></TD>
+      <TD>
+         Run as a background process as required.
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP"><B>Notes</B></TD>
+      <TD>
+         The maximum size of the log file<TT> mf-memory.log </TT>is 
+         regulated by the<TT> MAX_LOG </TT>variable in the script 
+         (500 lines as supplied).
+      </TD>
+   </TR>
+</TABLE>
+
+
+<P><BR>
+<A HREF="rays-filter.html">
+<IMG SRC="http://www.sbu.ac.uk/graphics/backbutton.gif" BORDER=0 ALIGN="MIDDLE">
+Ray's Mail Filter Home Page</A><BR>
+<A HREF="install.html">
+<IMG SRC="http://www.sbu.ac.uk/graphics/backbutton.gif" BORDER=0 ALIGN="MIDDLE">
+Installing the Filter</A><BR>
+<A HREF="configure.html">
+<IMG SRC="http://www.sbu.ac.uk/graphics/backbutton.gif" BORDER=0 ALIGN="MIDDLE">
+Configuring the Filter</A><BR>
+<A HREF="operate.html">
+<IMG SRC="http://www.sbu.ac.uk/graphics/backbutton.gif" BORDER=0 ALIGN="MIDDLE">
+Running the Filter</A><BR>
+
+<P>
+<HR>
+<ADDRESS>butlerra@sbu.ac.uk</ADDRESS>
+08 March 2001<BR>
+
+</BODY>
+</HTML>
+

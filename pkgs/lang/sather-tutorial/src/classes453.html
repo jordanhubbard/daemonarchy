@@ -1,0 +1,771 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Routine definitions</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Classes and Objects"
+HREF="classes.html"><LINK
+REL="PREVIOUS"
+TITLE="Class Data: shared and const"
+HREF="classes382.html"><LINK
+REL="NEXT"
+TITLE="Conditional Execution"
+HREF="conditional.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="classes382.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 2. Classes and Objects</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="conditional.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="AEN453"
+>2.4. Routine definitions</A
+></H1
+><P
+>The behavior of a class is specified by routines in the class body.   Routines may take arguments and may return a value.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class CALCULATOR is
+   attr running_sum:INT;
+
+   create:CALCULATOR is
+      res:CALCULATOR := new;
+      res.running_sum := 0;
+      return res;
+   end;
+
+   add(x:INT):INT is
+      res:INT := running_sum + x;
+      return res;
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>A routine definition may begin with the keyword '<TT
+CLASS="LITERAL"
+>private</TT
+>' to indicate that the routine may be called from within the class but is not visible from outside the class.  The methods that are visible from outside the class are referred to as the class interface.  </P
+><P
+>The body of a routine  is a list of statements, separated by semicolons. In a routine with a return value, the final statement along each execution path must be a <TT
+CLASS="LITERAL"
+>return</TT
+> statement. Thus, the following is not legal:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>scale_x(x:INT):INT is
+   -- Illegal routine - the else clause has no return value
+   if x &#62; 0 then
+      return 15;
+   else
+      #OUT + "Error!";
+      -- last statement on this branch is not return
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>A <TT
+CLASS="LITERAL"
+>raise</TT
+> statement raises an exception, and can be used wherever  a return statement might be required. (See <A
+HREF="exceptions.html"
+>unnamedlink</A
+> for more details) For now, we merely note that the following version of the routine '<TT
+CLASS="LITERAL"
+>scale_x</TT
+>' does not return a value in the second branch of the if statement, but  raises an exception instead, which is perfectly legal.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>scale_x(x:INT):INT is
+   if x &#62; 0 then
+      return 15;
+   else
+      raise "An error occurred!";
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+>Using the return value</H2
+><P
+>Note that, unlike most other languages, Sather forces you to make use of  the return value. This may be considered an extension of strong typing - the presence or absence of a return value is a part of the signature that should not be ignored.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>new_x:INT := scale_x(15);
+-- Legal, the return value used
+scale_x(15);
+-- ILLEGAL! Return value unused</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The return value can also be used as part of an expression.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a := scale_x(15) + 3;</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+><A
+NAME="AEN472"
+>2.4.1. Routine Arguments and Modes</A
+></H2
+><P
+>The arguments to a routine are specified as a comma-separated list.  Each argument   must provide a  name and type. The types of consecutive arguments may be declared with  a single type specifier.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>create(x,y:INT):POINT ...</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The scope of method arguments is the entire body of the method, and also shadows methods and attributes in the class.  If a routine has a return value, it is declared by a colon and a specifier for the return type.  You can get around this restriction by using the <TT
+CLASS="LITERAL"
+>self</TT
+> expression explicitly
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class POINT is
+   attr x,y:INT;
+   add_x(x:INT) is
+      self.x := self.x + x;
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Each argument also has a <I
+CLASS="EMPHASIS"
+>mode</I
+> which determines how that argument is treated when the routine is called.  If no mode is explicitly stated, the argument mode is <TT
+CLASS="LITERAL"
+>in</TT
+>.  That means it is simply a value sent into the routine. The other possible modes are <TT
+CLASS="LITERAL"
+>out</TT
+>, <TT
+CLASS="LITERAL"
+>inout</TT
+> and <TT
+CLASS="LITERAL"
+>once</TT
+> (which will be described in the section on iterators).  </P
+><H2
+>Multiple return values and <TT
+CLASS="LITERAL"
+>out</TT
+> arguments</H2
+><P
+>An out argument is really like an extra return value.  An <TT
+CLASS="LITERAL"
+>out</TT
+> argument is not set when the routine is called; rather, it is filled in by the routine itself.  Consider an integer division function that returns both the divident and remainder of the two integer arguments
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>divide(x,y, out dividend, out remainder:INT) is
+   -- Note that the 'INT' type specifier applies to  multiple
+   -- arguments while the mode qualifiers apply to only one
+   -- argument.
+   dividend := x/y;
+   -- Integer division result
+   remainder := x - y*(x/y);
+   -- Remainder after the division.
+   -- Could also use x.mod(y)
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The divide routine may be used as shown below:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a:INT := 15;
+b:INT := 10;
+div, rem:INT;
+-- These are defined but not assigned
+divide(a,b,out div, out rem);
+#OUT + "Divident=" + div + " Remainder=" + rem + "\n";
+-- Prints out "Divident=1 Remainder=5"</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Note that the <TT
+CLASS="LITERAL"
+>out </TT
+> argument has to be marked both where the method is defined (i.e. as a marker of the formal parameter) and at the point of call, or the compiler will complain (<TT
+CLASS="LITERAL"
+>once</TT
+> and <TT
+CLASS="LITERAL"
+>in</TT
+> arguments need not be mentioned at the point of call)</P
+><H2
+><TT
+CLASS="LITERAL"
+>inout</TT
+> arguments</H2
+><P
+><TT
+CLASS="LITERAL"
+>inout</TT
+> arguments are a combination of <TT
+CLASS="LITERAL"
+>in</TT
+> and <TT
+CLASS="LITERAL"
+>out</TT
+> arguments.  They take a value into the function and return a value out of the function.  We can thus write the swap function compactly as:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>swap(inout x, inout y:INT) is
+   tmp:INT := x;
+   x := y;
+   y := tmp;
+end;
+
+a:INT := 5;
+b:INT := 10;
+-- a and b have an initial value
+swap(inout a,inout b);
+#OUT + "a=" + a + " b=" + b;
+-- Prints "a=10 b=5"</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The list below describes the argument modes in more detail:</P
+><P
+><P
+></P
+><DL
+><DT
+><TT
+CLASS="LITERAL"
+>in</TT
+></DT
+><DD
+><P
+>All arguments are 'in' by default; there is no 'in' keyword.  'In' arguments pass a copy of the argument from the caller to the called method.  With reference types, this is a copy of the reference to an object; the called method sees the same object as the caller.</P
+></DD
+><DT
+><TT
+CLASS="LITERAL"
+>out</TT
+></DT
+><DD
+><P
+>An '<TT
+CLASS="LITERAL"
+>out</TT
+>' argument is passed from the called method to the caller when the called method returns.  It is a fatal error for the called method to examine the value of the '<TT
+CLASS="LITERAL"
+>out</TT
+>' argument before assigning to it.  The value of an '<TT
+CLASS="LITERAL"
+>out</TT
+>' argument may only be used after it has appeared on the left side of an assignment.</P
+></DD
+><DT
+><TT
+CLASS="LITERAL"
+>inout</TT
+></DT
+><DD
+><P
+>An '<TT
+CLASS="LITERAL"
+>inout</TT
+>' argument is passed to the called method and then back to the caller when the method returns.  It is not passed by reference; modifications by the called method are not observed until the method returns (value-result).</P
+></DD
+><DT
+><TT
+CLASS="LITERAL"
+>once</TT
+></DT
+><DD
+><P
+>Once parameters are discussed in detail in the chapter on Loops and Iterators (See <A
+HREF="iterators.html"
+>unnamedlink</A
+>).  Only iterators may have '<TT
+CLASS="LITERAL"
+>once</TT
+>' arguments.  Such arguments are evaluated exactly once, the first time the iterator is encountered in the containing loop.  '<TT
+CLASS="LITERAL"
+>once</TT
+>' arguments otherwise behave as 'in' arguments, and are not marked at the point of call.</P
+></DD
+></DL
+></P
+><H2
+><A
+NAME="AEN533"
+>2.4.2. Local Variables - Scoping and Shadowing</A
+></H2
+><P
+>Declaration Statements are used to declare the type of one or more local variables. The scope of a local variable declaration begins at the declaration and continues to the end of the statement list in which the declaration occurs.   Local variables shadow routines (including  the accessor routines of attributes) in the class which have the same name and no arguments.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>... in the POINT class ...
+swap_x_y is
+   temp:INT;
+   temp := x;
+   x := y;
+   y := temp;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Within the scope of a local variable it is illegal to declare another local variable with the same name.</P
+><H2
+>Points to note</H2
+><P
+><P
+></P
+><UL
+><LI
+><P
+>Local variables are initialized to <TT
+CLASS="LITERAL"
+>void</TT
+>  when the containing method is called.</P
+></LI
+><LI
+><P
+>Local variables are <I
+CLASS="EMPHASIS"
+>not re-initialized</I
+> when the declaration is encountered in the flow of control.  This is particularly relevant in loop statements, which are discussed in the next chapter. The integer <TT
+CLASS="LITERAL"
+>'a'</TT
+> is initialized to zero when the function <TT
+CLASS="LITERAL"
+>'compute'</TT
+> is entered.  It is not initialized every time through the loop.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>compute is
+   loop 3.times!;
+      a:INT;
+      a := a + 3;
+      #OUT + a + "\n"; -- Prints out successively 3, 6, 9
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+></LI
+><LI
+><P
+>Note that explicit initialization (in this case <TT
+CLASS="LITERAL"
+>'a:=15'</TT
+> ) is performed every time it is encountered
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>compute is
+   loop 3.times!;
+      a:INT := 15
+      a := a + 3;
+      #OUT + a + "\n"; -- Prints out successively 18, 18, 18
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+></LI
+></UL
+></P
+><H2
+><A
+NAME="AEN554"
+>2.4.3. Routine calls</A
+></H2
+><P
+>The most common expressions in Sather programs are method calls<A
+NAME="AEN557"
+HREF="#FTN.AEN557"
+>[1]</A
+>.   A routine call usually takes the form of a 'dotted' expression such as <TT
+CLASS="LITERAL"
+>a.foo(b). </TT
+> The object on which the routine is being called (<TT
+CLASS="LITERAL"
+>'a'</TT
+> in this example) is determined by what precedes the dot.  If no object name precedes the 'dot', the <TT
+CLASS="LITERAL"
+>self</TT
+> object i.e. the current object, is assumed. We use the following definition of the POINT class to
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class POINT is
+
+   attr x,y:INT;
+
+   create(x,y:INT):POINT is
+      res:POINT := new; res.x := x;  res.y := y;  return res;
+   end;
+
+   add(xval,yval:INT):POINT is
+      xsum:INT := x + xval;
+      ysum:INT := y + yval;
+      res:POINT := #POINT(xsum, ysum);
+      return res;
+   end;
+
+   offset_by(val:INT):POINT is
+      return add(val,val);    -- short for 'return self.add(val,val);'
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><BLOCKQUOTE
+CLASS="FOOTNOTES"
+><P
+><A
+NAME="FTN.AEN557"
+HREF="classes453.html#AEN557"
+>[1]</A
+> We use the term 'method' here to indicate that the same description is applicable to both iterators, which have not yet been introduced, and routines.</P
+></BLOCKQUOTE
+><P
+>illustrate different kinds of routine calls</P
+><P
+><P
+></P
+><UL
+><LI
+><P
+>If nothing precedes the method name, then the form is syntactic sugar for a call on <TT
+CLASS="LITERAL"
+>self</TT
+>  If the method name is preceded by an expression and a dot '<TT
+CLASS="LITERAL"
+>.</TT
+>', then the method is called on the object returned by the expression. In the following example,  pair (3,7) is first added to <TT
+CLASS="LITERAL"
+>p1</TT
+> and the pair (4,9) is  added to that result. Note that the intermediate point that is created after the first 3,7 is added is not accessible from any variable and will be garbage collected.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>p1:POINT := #POINT(3,5);
+p2:POINT := p1.add(3,7).add(4,9);</PRE
+></TD
+></TR
+></TABLE
+></P
+></LI
+><LI
+><P
+>If the method name  is preceded by a type specifier and a double colon '<TT
+CLASS="LITERAL"
+>::</TT
+>' it is presumed to be a call on a <TT
+CLASS="LITERAL"
+>void</TT
+> object of the specified class (<TT
+CLASS="LITERAL"
+>POINT</TT
+> in the case below)
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a:POINT := POINT::create(3,5);</PRE
+></TD
+></TR
+></TABLE
+></P
+></LI
+></UL
+></P
+><P
+>This works for the <TT
+CLASS="LITERAL"
+>create</TT
+> routine, since it creates a new object, <TT
+CLASS="LITERAL"
+>res,</TT
+> and then makes use of it.   However, this will not work for a call on, say, <TT
+CLASS="LITERAL"
+>add</TT
+>
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>res:POINT := POINT::add(4,7);
+-- Runtime Error!</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Since <TT
+CLASS="LITERAL"
+>xsum := x + xval;</TT
+> is actually equivalent to saying <TT
+CLASS="LITERAL"
+>xsum := self.x + xval;</TT
+> the routine accesses <TT
+CLASS="LITERAL"
+>self</TT
+>,  which is void and cannot be accessed.</P
+><H2
+><A
+NAME="AEN587"
+>2.4.4. Simple Overloading - Selecting a routine to call</A
+></H2
+><P
+>Sather supports routine  <I
+CLASS="EMPHASIS"
+>overloading</I
+>.     We will present a simplified  version of the overloading here, as it applies to the simple reference classes we have discussed.  The full overloading rule will be described in more detail lateron (See <A
+HREF="overloading.html"
+>unnamedlink</A
+>).</P
+><P
+>Two routines in a class may have the same name provided they differ in at least one of the following aspect:</P
+><P
+><P
+></P
+><UL
+><LI
+><P
+>the number of arguments</P
+></LI
+><LI
+><P
+>the presence or absence of a return value</P
+></LI
+><LI
+><P
+>the type of one of the arguments (provided the types are not abstract).</P
+></LI
+></UL
+></P
+><P
+>Here are some examples of  properly overloaded routines
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>foo(a:INT, b:INT);
+foo(a:INT);            -- Different number of arguments
+foo(a:INT,b:INT):INT;  -- Has a return value</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>All of the above routines could co-exist in a single class interface.  The right one would be selected at the point of call.   The following two routines, however cannot co-exist in the same interface
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>foo(a:INT,b:INT):INT;
+-- foo(a:INT,b:INT):BOOL
+-- differs only in return type, cannot overload 'foo'</PRE
+></TD
+></TR
+></TABLE
+></P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="classes382.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="conditional.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Class Data: shared and const</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="classes.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Conditional Execution</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

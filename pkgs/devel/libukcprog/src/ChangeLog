@@ -1,0 +1,139 @@
+2003-10-12 Sunday 15:46  tdb
+
+	* Makefile.am (1.4), configure.in (1.9) (utags: LIBUKCPROG_1_0_2):
+
+	Unbodge the pkgconfig stuff.
+	
+2003-10-09 Thursday 22:01  tdb
+
+	* src/Makefile.am (1.3, LIBUKCPROG_1_0_2):
+
+	Catch up the shared library version that should have been updated in
+	the last release.
+	
+2003-10-09 Thursday 20:17  tdb
+
+	* NEWS (1.3, LIBUKCPROG_1_0_2), configure.in (1.8):
+
+	New minor release that just has a pkgconfig file.
+	
+2003-10-09 Thursday 11:43  tdb
+
+	* Makefile.am (1.3), configure.in (1.7):
+
+	Allow user to specify a different pkgconfig directory.
+	
+2003-10-04 Saturday 18:07  tdb
+
+	* README.CVS (1.3), autogen.sh (1.1) (utags: LIBUKCPROG_1_0_2):
+
+	Add autogen.sh, a script to run automake/autoconf/etc. This is used
+	to build the build system when the package is checked out of CVS.
+	
+	Updated README.CVS files accordingly.
+	
+2003-09-26 Friday 22:22  tdb
+
+	* AUTHORS (1.2, LIBUKCPROG_1_0_2), README (1.2, LIBUKCPROG_1_0_2),
+	README.CVS (1.2), doc/Makefile.am (1.2, LIBUKCPROG_1_0_2),
+	src/Makefile.am (1.2):
+
+	Update some old URL's etc.
+	
+2003-09-26 Friday 22:17  tdb
+
+	* Makefile.am (1.2), configure.in (1.6), libukcprog.pc.in (1.1,
+	LIBUKCPROG_1_0_2):
+
+	Add pkg-config file for libukcprog.
+	
+2003-08-22 Friday 16:00  tdb
+
+	* NEWS (1.2), configure.in (1.5) (utags: LIBUKCPROG_1_0_1):
+
+	libukcprog 1.0.1 :-)
+	
+2003-08-21 Thursday 22:53  tdb
+
+	* src/formf.c (1.4, LIBUKCPROG_1_0_2, LIBUKCPROG_1_0_1):
+
+	Further to bug #8 - restore errno at the end of the function.
+	
+2003-08-21 Thursday 22:46  tdb
+
+	* src/formf.c (1.3):
+
+	Fix bug #8 using patch given by Adam Sampson.
+	"sys_errlist is deprecated; strerror() should be used instead."
+	
+2003-08-21 Thursday 22:44  tdb
+
+	* configure.in (1.4):
+
+	AC_CANONICAL_HOST is already done by one of the preceding macros.
+	
+2003-08-21 Thursday 22:27  tdb
+
+	* src/formf.c (1.2):
+
+	Fix bug #9 using patch given by Adam Sampson.
+	"handle shorts correctly in varargs"
+	
+2003-08-21 Thursday 21:48  tdb
+
+	* configure.in (1.3):
+
+	Bug reporting address is now bugs@i-scream.org.
+	
+2003-05-03 Saturday 14:14  tdb
+
+	* configure.in (1.2, LIBUKCPROG_1_0):
+
+	Make the library be linked with -lnsl and -lsocket on solaris. This helps
+	people using libukcprog, without it they need to add those every time they
+	use this library.
+	
+2003-03-29 Saturday 16:36  tdb
+
+	* doc/ukcprog.3 (1.2, LIBUKCPROG_1_0_2, LIBUKCPROG_1_0_1,
+	LIBUKCPROG_1_0):
+
+	Make very minor modifications to the man page. The e-mail addresses in
+	it were no longer valid, so I've added a more current contact address.
+	
+2003-03-29 Saturday 16:30  tdb
+
+	* AUTHORS (1.1, LIBUKCPROG_1_0_1, LIBUKCPROG_1_0), Makefile.am
+	(1.1, LIBUKCPROG_1_0_1, LIBUKCPROG_1_0), NEWS (1.1,
+	LIBUKCPROG_1_0), README (1.1, LIBUKCPROG_1_0_1, LIBUKCPROG_1_0),
+	README.CVS (1.1, LIBUKCPROG_1_0_1, LIBUKCPROG_1_0), configure.in
+	(1.1), doc/Makefile.am (1.1, LIBUKCPROG_1_0_1, LIBUKCPROG_1_0),
+	doc/ukcprog.3 (1.1), src/Makefile.am (1.1, LIBUKCPROG_1_0_1,
+	LIBUKCPROG_1_0), src/alloc.c (1.1, LIBUKCPROG_1_0_2,
+	LIBUKCPROG_1_0_1, LIBUKCPROG_1_0), src/config.c (1.1,
+	LIBUKCPROG_1_0_2, LIBUKCPROG_1_0_1, LIBUKCPROG_1_0), src/e_malloc.c
+	(1.1, LIBUKCPROG_1_0_2, LIBUKCPROG_1_0_1, LIBUKCPROG_1_0),
+	src/e_realloc.c (1.1, LIBUKCPROG_1_0_2, LIBUKCPROG_1_0_1,
+	LIBUKCPROG_1_0), src/ebuf.c (1.1, LIBUKCPROG_1_0_2,
+	LIBUKCPROG_1_0_1, LIBUKCPROG_1_0), src/errf.c (1.1,
+	LIBUKCPROG_1_0_2, LIBUKCPROG_1_0_1, LIBUKCPROG_1_0), src/formf.c
+	(1.1, LIBUKCPROG_1_0), src/fpgetline.c (1.1, LIBUKCPROG_1_0_2,
+	LIBUKCPROG_1_0_1, LIBUKCPROG_1_0), src/ip.c (1.1, LIBUKCPROG_1_0_2,
+	LIBUKCPROG_1_0_1, LIBUKCPROG_1_0), src/logf.c (1.1,
+	LIBUKCPROG_1_0_2, LIBUKCPROG_1_0_1, LIBUKCPROG_1_0), src/panic.c
+	(1.1, LIBUKCPROG_1_0_2, LIBUKCPROG_1_0_1, LIBUKCPROG_1_0),
+	src/sccsdata.c (1.1, LIBUKCPROG_1_0_2, LIBUKCPROG_1_0_1,
+	LIBUKCPROG_1_0), src/ssplit.c (1.1, LIBUKCPROG_1_0_2,
+	LIBUKCPROG_1_0_1, LIBUKCPROG_1_0), src/strf.c (1.1,
+	LIBUKCPROG_1_0_2, LIBUKCPROG_1_0_1, LIBUKCPROG_1_0), src/strnf.c
+	(1.1, LIBUKCPROG_1_0_2, LIBUKCPROG_1_0_1, LIBUKCPROG_1_0),
+	src/strsave.c (1.1, LIBUKCPROG_1_0_2, LIBUKCPROG_1_0_1,
+	LIBUKCPROG_1_0), src/strtol.c (1.1, LIBUKCPROG_1_0_2,
+	LIBUKCPROG_1_0_1, LIBUKCPROG_1_0), src/ukcprog.h (1.1,
+	LIBUKCPROG_1_0_2, LIBUKCPROG_1_0_1, LIBUKCPROG_1_0):
+
+	libukcprog is now a seperate package. I doubt this will be much use to
+	anyone other than us, but I see no reason why we can't package it up
+	and distribute it. Obviously we can't attach the GPL to this, as we
+	don't own it.
+	

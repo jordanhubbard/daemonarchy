@@ -1,0 +1,56 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<html>
+  <HEAD>
+	<STYLE TYPE="text/css">
+	  <!--
+	  .darkrow, .darkrow TD, .darkrow TH
+	  {
+	  background-color:#F5F5DC;
+	  color:black;
+	  }
+	  -->
+	</STYLE>
+
+    <TITLE>RELEASE NOTES v3.5.x</TITLE>
+    <!-- Changed by: , 28-Jun-2001 -->
+	<!-- Changed by: Vladislav Grinchenko, 02-Jun-2004 -->
+  </HEAD>
+
+  <BODY BGCOLOR="WHITE">
+    <CENTER><H1>Release Notes for v3.5.x</H1></CENTER>
+
+	<hr></hr>
+	<!-- --------------------------------------------- -->
+	<p>
+	  There was no API/BI changes between the latest 3.4.2 and new 3.5.x interface.
+	  The API/ABI compatability was broken between the very first release of 3.4.2-1 and
+	  3.4.2-2. Thus, 3.5.x is a *catch-up* release.
+	</p>
+
+	<!-- --------------------------------------------- -->
+	<p>
+	  If you use automake tools, modify your <tt>configure.in</tt>
+	  (or <tt>configure.ac</tt>) accordingly:
+	</p>
+	<pre>
+dnl -----------------------------
+dnl Pick up ASSA library flags.
+dnl -----------------------------
+
+PKG_CHECK_MODULES(ASSA, assa-3.5 >= 3.5.0)
+
+AC_SUBST(ASSA_CFLAGS)
+AC_SUBST(ASSA_LIBS)
+	</pre>
+	<!-- --------------------------------------------- -->
+	<p></p>
+    <HR></HR>
+    <address>
+      <a href="mailto:vlg@users.sourceforge.net">Vladislav Grinchenko</a></address>
+    <!-- Created: Wed Jan 26 09:24:51 EST 2000 -->
+    <!-- hhmts start -->
+Last modified: Thu May 10 15:59:47 EDT 2007
+<!-- hhmts end -->
+
+  </BODY>
+</HTML>

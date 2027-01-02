@@ -1,0 +1,79 @@
+=========== all ============
+/objdir/Makefile
+/objdir/_mkc_cc_type.err
+/objdir/_mkc_cc_type.res
+/objdir/_mkc_cxx_type.err
+/objdir/_mkc_cxx_type.res
+/objdir/_mkc_funclib_dummy.c
+/objdir/_mkc_funclib_dummy.err
+/objdir/_mkc_funclib_dummy.res
+/objdir/_mkc_prog_cxx.err
+/objdir/_mkc_prog_cxx.res
+/objdir/dummy.o
+/objdir/dummy.op
+/objdir/dummy.os
+/objdir/expect.out
+/objdir/hello_msg1.o
+/objdir/hello_msg1.op
+/objdir/hello_msg1.os
+/objdir/hello_msg2.o
+/objdir/hello_msg2.op
+/objdir/hello_msg2.os
+/objdir/libcxxlib.a
+/objdir/libcxxlib.so.1.0.5
+/objdir/libcxxlib_p.a
+/objdir/mkprofilelib.done
+/objdir/mkprofilelib.test.out.tmp
+========= install ==========
+/objdir/prefix
+/objdir/prefix/include
+/objdir/prefix/include/hello_msg.h
+/objdir/prefix/include/impl
+/objdir/prefix/include/impl/hello_msg1.h
+/objdir/prefix/include/impl/hello_msg2.h
+/objdir/prefix/lib
+/objdir/prefix/lib/libcxxlib.a
+/objdir/prefix/lib/libcxxlib.so
+/objdir/prefix/lib/libcxxlib.so.1
+/objdir/prefix/lib/libcxxlib.so.1.0.5
+/objdir/prefix/lib/libcxxlib_p.a
+======== uninstall =========
+========== clean ===========
+/objdir/Makefile
+/objdir/_mkc_cc_type.err
+/objdir/_mkc_cc_type.res
+/objdir/_mkc_cxx_type.err
+/objdir/_mkc_cxx_type.res
+/objdir/_mkc_funclib_dummy.c
+/objdir/_mkc_funclib_dummy.err
+/objdir/_mkc_funclib_dummy.res
+/objdir/_mkc_prog_cxx.err
+/objdir/_mkc_prog_cxx.res
+/objdir/expect.out
+/objdir/mkprofilelib.test.out.tmp
+======= CLEANFILES ==========
+*.done
+*.o
+*.op
+*.os
+/objdir/mkprofilelib.test.out
+libcxxlib.a
+libcxxlib.so
+libcxxlib.so.1
+libcxxlib.so.1.0
+libcxxlib.so.1.0.5
+libcxxlib_p.a
+libcxxlib_pic.a
+======= UNINSTALLFILES ==========
+/prefix/include/hello_msg.h
+/prefix/include/impl/hello_msg1.h
+/prefix/include/impl/hello_msg2.h
+/prefix/lib/libcxxlib.a
+/prefix/lib/libcxxlib.so
+/prefix/lib/libcxxlib.so.1
+/prefix/lib/libcxxlib.so.1.0.5
+/prefix/lib/libcxxlib_p.a
+======= cleandir ==========
+/objdir/Makefile
+/objdir/expect.out
+/objdir/mkprofilelib.test.out.tmp

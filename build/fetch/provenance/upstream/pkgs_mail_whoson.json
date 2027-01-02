@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/whoson-2.05.tar.gz",
+ "version": "2.05",
+ "license": "PD OpenSSL",
+ "origin": "mail/whoson",
+ "package": "//pkgs/mail/whoson",
+ "tarball_sha256": "d691cc40920ce5d001f7d2c74dc989a53ca018bf125027b67f3cc42db6b80ba5",
+ "imported_patches": [
+  "patches/patch-Makefile.in"
+ ],
+ "result_digest": "b2e0b5c76de52b8dd511c9ff12279c63217840f2fc2645e6f9506f1b3e6fe0bb",
+ "dropped_build_files": []
+}

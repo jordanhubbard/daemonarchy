@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/netdumpd-20220406.tar.gz",
+ "version": "20220406",
+ "license": "BSD2CLAUSE",
+ "origin": "ftp/netdumpd",
+ "package": "//pkgs/ftp/netdumpd",
+ "tarball_sha256": "79aa2aa093b49ff0f26eaa89d7885ddde10ee1deeab4c7aaa729a7d923c9bd2c",
+ "imported_patches": [],
+ "result_digest": "19969ec785c2d272c86ba9bded753d97fec5d86970e3d257ef325be85f1a4c6d",
+ "dropped_build_files": []
+}

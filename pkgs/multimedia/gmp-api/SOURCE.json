@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/mozilla/gmp-api/tar.gz/Firefox135",
+ "sha256": "939be3596292ff445bf3cd5454a03041f68258444f7fff023a0bac17b238b40f",
+ "strip_prefix": "gmp-api-Firefox135",
+ "version": "Firefox135",
+ "license": "APACHE20 BSD3CLAUSE",
+ "origin": "multimedia/gmp-api",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "ea7cddbdf5a2ff450306eafbc4c4788b8c688847951128ec2a9e20a2e3cca141"
+}

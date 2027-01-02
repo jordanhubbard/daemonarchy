@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/lbzip2-2.5.tar.bz2",
+ "version": "2.5",
+ "license": "GPLv3+",
+ "origin": "archivers/lbzip2",
+ "package": "//pkgs/archivers/lbzip2",
+ "tarball_sha256": "eec4ff08376090494fa3710649b73e5412c3687b4b9b758c93f73aa7be27555b",
+ "imported_patches": [],
+ "result_digest": "924a6c589e52a1567107f03d89850f6f59f915b93f8113554b83202b60e5f856",
+ "dropped_build_files": []
+}

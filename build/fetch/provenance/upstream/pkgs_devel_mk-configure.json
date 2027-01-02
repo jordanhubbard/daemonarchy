@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/mk-configure-0.40.0.tar.gz",
+ "version": "0.40.0",
+ "license": "BSD2CLAUSE",
+ "origin": "devel/mk-configure",
+ "package": "//pkgs/devel/mk-configure",
+ "tarball_sha256": "2a422f78752d25f37800cdfe5e96f1d081066837feefb8c8109db4e1daf51d4d",
+ "imported_patches": [],
+ "result_digest": "afc1b2d380f5bd447ef62f876d49cd88d5aabad086f8da8ce69e719fa1c82014",
+ "dropped_build_files": []
+}

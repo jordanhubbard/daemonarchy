@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/hexcompare-1.0.4.tar.gz",
+ "version": "1.0.4",
+ "license": "GPLv3",
+ "origin": "devel/hexcompare",
+ "package": "//pkgs/devel/hexcompare",
+ "tarball_sha256": "a9609b28099d7578228f359a460a06f7fc1ae8cde614ea10e525b88eb04a9451",
+ "imported_patches": [],
+ "result_digest": "4aaa953298fdef950714d093252dfe9430772dafc61f57eeed257d243e85c339",
+ "dropped_build_files": []
+}

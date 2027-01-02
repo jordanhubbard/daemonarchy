@@ -1,0 +1,196 @@
+********WARNING********경고******************************
+
+   hcode 2.1-mailpatch2나 그 이전 판은 보안상 심각한 결함을 하나 가지고
+있었습니다.  이제 mailpatch3에서 그 결함을 제거했습니다.  이 결함은
+지청권 <bluesky@gurum.comtec.re.kr>님이  한글 sendmail 8.8.8h1의 결함을
+보고한 후에 서상용 박사<sysuh@kigam.re.kr> 님이 지청권 님이 보고하지
+않은 또 다른 결함에 대해 지적한 것을 바탕으로 hcode의 소스 코드를 검토한
+결과 밝혀졌습니다. 지청원 님이 보고한 종류의 결함은 hcode에는 존재하지
+않았습니다. 하지만, 서 박사 님이 지적한 두번째 종류의 결함은 hcode에도
+존재했습니다. 이것은 hcode나 sendmail 8.6.9h1,8.6.12h1, 8.8.8h1이 모두
+1990년대 초반에 쓰인 헤더 디코딩 루틴을 그대로 가져와서 쓰고 있었기
+때문에 생긴 일입니다. 이 문제에 대한 주의를 환기시켜 주셔서
+버그를 찾을 수 있도록 해 주신 지청권 님과 서상용 박사 님께
+감사 드립니다.
+
+   문제를 없애기 위해 최선을 다 했지만,아직도 모든 보안상 결함이
+없어졌는지에 대해서는 100% 자신할 수 없습니다.  따라서, hcode를 system
+전체의 procmailrc 파일이나 system 전체의 alias에서 사용 하시려면, 그에
+따른 잠재적  위험을 감수하실 각오를 하시기 바랍니다.  (후자가 필요한
+경우는 거의 없습니다. mailing list 등의 처리를 위한  보다 안전한 방법은
+오래 전부터 아래의 웹 페이지에 나와 있었고, 뉴스 그룹에서 소개한 적도
+있습니다) 물론, 이런 위험은 procmail을 suid to root로 설치한 경우에만
+해당합니다.  하지만, 그렇게 설치하지 않으면 procmail의 동작이 원활하지
+않으므로, procmail의 suid to root를 제거하는 것은 그리 좋은 해결책이
+아닙니다.  또, 개인 procmailrc에 쓰실 경우에도 자신의 계정의 권한을 악성
+해커가 획득할 가능성이 있으므로 대단히 조심하시기 바랍니다.
+
+  자세한 것은 <URL:http://pantheon.yale.edu/~jshin/faq/procmail.html>과
+<URL:http://pantheon.yale.edu/~jshin/faq/hmail.html>을 참고하십시오.
+
+   이런 보안상 문제 이외에도 hcode의 RFC 2047 디코딩은 대단히
+불완전합니다.(불완전할 수 밖에 없습니다)  formail을 같이 사용해서 가장
+큰 단점(본래 한 줄인 헤더를 여러 줄로 나눠 버리는 문제)은 제거할 수
+있습니다(위 웹 페이지의 recipe는 오래 전부터 이 점을  반영하고
+있습니다). 하지만,  RFC 2184를 지원하지 않고, encoded word 사이의 공백을
+무시하지 않는 문제를 여전히 지니고 있습니다(처음부터 새로 쓰지 않는 한
+이 부분은 고치기가 여간 힘든 것이 아닙니다).  그 밖에도 RFC
+822/2047/2184의 복잡한 여러 가지 규정을 따르지 않는 부분이 많이
+있습니다. 하지만, RFC 822/2047/2184를 완전히 지원하는 것은 결코 이런
+간단한 프로그램이나 MTA의 일부를 수정해서 할 수 있는 성질이 아니므로,
+hcode를 더 수정해서 그 문제를  해결할 생각은 없습니다.
+
+
+  제가 강력하게 권하는 이 문제의 궁극적인 해결책은 가능한 한 모든
+사용자에게 MIME(RFC 2045-2049 참고)을 지원하는 메일 프로그램을 쓰도록
+하는 것입니다. 그러면, sendmail과 같은 MTA(Mail Transport Agent)나
+procmail과 같은 MDA(Mail Delivery Agent) 혹은 그 procmail이 부르는
+hcode와 같은 프로그램이 RFC 2047 헤더 인코딩과 같은 MUA가 해야할 일을
+굳이 수행하지 않아도 아무런 불편이 없습니다.  단, procmailrc에서는
+hmconv로 ISO-2022-KR 본문을 EUC-KR 본문으로 바꾸는 일은 계속
+하도록 해야 합니다.
+
+
+  MIME을 지원하는 MUA는 Unix에서 Pine, Mutt, Netscape-Mail(이외에도
+수없이 많습니다. 심지어 /bin/mail과 같은 아주 오래된 프로그램도 MIME을
+지원하도록 패치할 수 있습니다. metamail의 저자가 mailers.txt에 설명해
+놓은 것을 참고하십시오) 등이 있고, Mac OS나 MS-Windows에서 Netscape, MS
+Outlook 등이 있습니다.  Eudora는 MacOS에서는 한국어를 지원하지만,
+MS-Windows 버전은 지원하지 않으므로 쓰지 않는 것이 좋습니다.
+
+                     1998년 3월
+
+                      신정식 <jshin@pantheon.yale.edu>
+
+*********WARNING*********************************************
+
+
+*** For information on Hangul mail exchange, see 
+    http://pantheon.yale.edu/~jshin/faq/hmail.html and
+    reference therein. 
+
+*** For your convenience, README.pine and README.elm are
+included in the package. See the URL aforementioned for
+info. on Hangul mail with other MUA including mail/mailx.
+
+*** Summary of patches by Jungshik Shin to hcode 2.1
+=====================================================
+
+-  A little bug fix in rmprolog() to make it work with 
+    ISO-2022-KR file with the designator not followed by '\n' as
+    produced by Hangul MS-Exchange
+-  '-dk' option now can change header information ( charset and 
+     content-transfer encoding : iso-2022-kr -> euc-kr, 7bit -> 8bit )
+-  '-ki' is made to be fully compliant to RFC 1557
+    The designator is put at the beginning of the line
+    before the first occurrence of KSC 5601 instead of
+    in the middle of the line where KSC 5601 appears for
+    the first time. ( ks2iso() borrowed from hmconv)
+    Please, note that conversion to ISO-2022-KR from codes other KSC has
+    still problem with the position of the designator so that
+    it has to be converted to KS C 5601 first to get ISO-2022-KR
+    output fully compliant to RFC 1557. ( i.e.
+    'hcode -xk | hcode -ki' is to be used where 'x' is other than 
+    'k' and 'i')
+-  'hcode -ki | hcode -ki' is now harmless. (no more redudant SO )
+-  Add '-m' and '-?' options. With '-m', hcode always returns '0' on exit
+   to work with mail filter like Procmail and as a filter/pipe in
+   Pine. '-?' displays the usage.
+
+   July, 18, 1996
+
+---------------------
+
+-  For the sake of portability, I changed type of 'c' in
+   rmprolog () to 'unsigned char' and get EOF cast by
+  'unsigned char' in 'while' loop of rmprolog() in mail.c as in hcode.c
+
+-  In AIX 4.1(and in perhaps some other Unixen as well), compiler 
+   complains about redefinition of 'u_long' in mail.c. You can safely 
+   comment out the line to get hcode compiled in that case.
+
+typedef unsigned long u_long; 
+
+-  It's not yet 100% compliant to RFC 1557 when converting
+   KSC 5601 to ISO-2022-KR. I haven't figured out how to
+   fix it without losing elegance of the program.
+
+    July 11, 1996
+-------------
+
+-  I changed '-dk' option to work on header-only document, i.e.
+    the header not followed by a new line(and body) which is used 
+    as the delimeter between the header and the body by 'hcode'.
+    It's necessary to use 'hcode -dk' in decoding message header
+    in Rmail(in emacs)-style mailbox where the delimeter is not a new line.
+
+- '-dk' option now decodes Q as well as B encoding in the header with
+   charset name 'iso-8859-1','iso-2022-kr', and 'euc-kr',
+   regardless of case.
+
+
+     June, 1996
+
+----------
+-  After releasing this patch, I found another problem
+in hcode related to Hangul mail exchange code. 
+Its handling of Hangul header is not conformant
+to RFC 1522. The part of the code in question
+was borrowed from sdn2ks and ks2sdn which also mishandled 
+B encoded header. This glitch along with another
+problem mentioned below was addressed and fixed
+in source that comes with this document. 
+For your reference, patch to original hcode 2.10,  
+mailpatch.diff is included. With this patch,
+'hcode -dk' can decode 'B encoded' Hangul header
+as well as ISO-2022-KR encoded message body to
+KSC 5601. For further information on use of
+'hcode' as a mail filter, see README by the 
+author of hcode and see my Hangul and Internet in Korea FAQ 
+at http://pantheon.cis.yale.edu/~jshin/faq/hmail.html.
+
+
+   April, 1996
+
+   Jungshik Shin (jshin@minerva.cis.yale.edu)
+
+
+
+--------------
+-  hcode as of 2.1 has a slight incompatibility with ISO-2022-KR described
+in RFC 1557, which states that 'escape sequence' signifying
+that a file is in ISO-2022-KR is to be put at the begining of 
+a line. hcode currently puts the escape sequence right before
+the first occurence of Hangul. Due to this incompatibilty, 
+Hangul mail manually encoded by hcode (with -ki option) 
+is not recognized as encoded in ISO-2022-KR by Hangul 
+Sendmail widely used in Korea and has to be manually 
+dncoded back to KSC 5601 even if Hangul Sendmail is installed. 
+
+  I informed this problem of the author of 'hcode', Dr. Lee,June-Yup and 
+the author of RFC 1557, Choi,Woohyung. I expect Dr. Lee will fix it
+sooner or later. For the time being, I came up with 
+following 'quick and dirty' patch. 
+
+  In 'out.c', change line 52 as following.
+
+    Before change
+
+    51          if ( prstat == PRENG && (outCode==IS||outCode==SD) ) {
+    52                  fputs("\033$)C\n",fpout);
+    53                  putc(StartC,fpout);
+
+    After change
+
+
+    51          if ( prstat == PRENG && (outCode==IS||outCode==SD) ) {
+    52                  fputs("\n\033$)C\n",fpout);
+    53                  putc(StartC,fpout);
+
+
+
+--------------------
+
+          Dec. 1995
+
+          Jungshik Shin(jshin@pantheon.cis.yale.edu)

@@ -1,0 +1,28 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/celrw-0.16.tar.bz2",
+ "sha256": "a3a14d9b3657587340fb2478f0b392ec43feafa93356d7e9a9f207371081afed",
+ "strip_prefix": "celrw-0.16",
+ "version": "0.16",
+ "license": "",
+ "origin": "japanese/celrw",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "9c25e097cb434f543d5a2c59364e259cd9280a9bf33e346a1fd3e8a27e5ab69c",
+ "dropped_symlinks": [
+  [
+   "config.guess",
+   "/usr/share/libtool/config.guess"
+  ],
+  [
+   "config.sub",
+   "/usr/share/libtool/config.sub"
+  ],
+  [
+   "install.sh",
+   "/usr/share/libtool/install.sh"
+  ]
+ ]
+}

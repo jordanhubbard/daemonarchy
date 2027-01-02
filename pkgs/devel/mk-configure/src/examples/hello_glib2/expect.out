@@ -1,0 +1,53 @@
+Hello World!
+glib_major_version=N
+glib_minor_version=N
+glib_micro_version=N
+=========== all ============
+/objdir/Makefile
+/objdir/_mkc_cc_type.err
+/objdir/_mkc_cc_type.res
+/objdir/_mkc_pkgconfig_glib-2.0_ge_2.1.err
+/objdir/_mkc_pkgconfig_glib-2.0_ge_2.1.res
+/objdir/_mkc_pkgconfig_glib-2.0_ge_2.1_cflags.err
+/objdir/_mkc_pkgconfig_glib-2.0_ge_2.1_cflags.res
+/objdir/_mkc_pkgconfig_glib-2.0_ge_2.1_libs.err
+/objdir/_mkc_pkgconfig_glib-2.0_ge_2.1_libs.res
+/objdir/_mkc_prog_cc.err
+/objdir/_mkc_prog_cc.res
+/objdir/_mkc_prog_pkg-config.err
+/objdir/_mkc_prog_pkg-config.res
+/objdir/expect.out
+/objdir/hello_glib2
+/objdir/hello_glib2.c
+/objdir/hello_glib2.o
+/objdir/hello_glib2.test.out.tmp
+/objdir/test.mk
+========= install ==========
+/objdir/prefix
+/objdir/prefix/bin
+/objdir/prefix/bin/hello_glib2
+======== uninstall =========
+========== clean ===========
+/objdir/Makefile
+/objdir/_mkc_cc_type.err
+/objdir/_mkc_cc_type.res
+/objdir/_mkc_pkgconfig_glib-2.0_ge_2.1.err
+/objdir/_mkc_pkgconfig_glib-2.0_ge_2.1.res
+/objdir/_mkc_pkgconfig_glib-2.0_ge_2.1_cflags.err
+/objdir/_mkc_pkgconfig_glib-2.0_ge_2.1_cflags.res
+/objdir/_mkc_pkgconfig_glib-2.0_ge_2.1_libs.err
+/objdir/_mkc_pkgconfig_glib-2.0_ge_2.1_libs.res
+/objdir/_mkc_prog_cc.err
+/objdir/_mkc_prog_cc.res
+/objdir/_mkc_prog_pkg-config.err
+/objdir/_mkc_prog_pkg-config.res
+/objdir/expect.out
+/objdir/hello_glib2.c
+/objdir/hello_glib2.test.out.tmp
+/objdir/test.mk
+======= cleandir ==========
+/objdir/Makefile
+/objdir/expect.out
+/objdir/hello_glib2.c
+/objdir/hello_glib2.test.out.tmp
+/objdir/test.mk

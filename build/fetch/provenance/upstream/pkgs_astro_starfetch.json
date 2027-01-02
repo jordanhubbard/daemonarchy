@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/starfetch-0.0.4.tar.gz",
+ "version": "0.0.4",
+ "license": "GPLv3",
+ "origin": "astro/starfetch",
+ "package": "//pkgs/astro/starfetch",
+ "tarball_sha256": "10899d964db3f8cdf91f26e6e4ee60f558ab6c8a6c7778f64f5395affbf3de2b",
+ "imported_patches": [],
+ "result_digest": "8b36f851a0f1cbda4e389f7e0bbf95bc50dce4a756ec74ec686dbf96ee9a77f8",
+ "dropped_build_files": []
+}

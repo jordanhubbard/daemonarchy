@@ -1,0 +1,155 @@
+.\" Copyleft 2001 Stas Degteff <g@grumbler.org>
+.\"
+.\" $Id: trafstatd.8,v 1.4 2003/01/10 08:49:02 stas_degteff Exp $
+.\"
+.Dd September 8, 2001
+.Dt TRAFSTATD 8
+.Os
+
+.Sh NAME
+.Pp
+.Nm trafstatd
+.Nd ip traffic statistics daemon.
+
+.Sh SYNOPSIS
+.Pp
+.Nm trafstatd
+.Op Fl V
+.Op Fl L Ar logfile
+
+.Sh DESCRIPTION
+.Pp
+.Nm TrafStatD
+daemon allow remote requests of the current traffic statistic, collected via
+.Nm trafd
+(see
+.Xr trafd 8 ) .
+.Pp
+Client program for trafstatd is named
+.Nm trafstat
+(see
+.Xr trafstat 1 ) .
+The
+.Nm telnet
+program (see
+.Xr telnet 1 )
+can use as an alternative client.
+.Ss Usage
+Trafstatd is normally invoked by the internet 
+server (see 
+.Xr inetd 8 )
+for requests to connect to the selected port (for example, 150) as indicated by the
+.Pa /etc/services
+file (see
+.Xr services 5 ) .
+If you run trafstatd manually, it display error message.
+Run trafstatd with 
+.Em -V
+option for display version number.
+.Ss Installation
+After compilation and installation BPFT programs do following steps:
+.Bl -enum
+.It
+Add line to 
+.Pa /etc/services
+for use some (not used by other application) tcp port for incoming connections
+to trafstatd, for example:
+.Pp
+.Bd -offset left
+.Li trafstat 150/tcp # network traffic statistic
+.Be
+.It
+Add line to 
+.Pa /etc/inetd.conf
+for invoke trafstatd from
+.Nm inetd
+for incoming connections to trafstat tcp port, for example:
+.Pp
+.Bd -offset left
+.Li trafstat stream tcp nowait root /usr/local/sbin/trafstatd trafstatd
+.Be
+.It
+Force \fBinetd\fP to re-read config file:
+.Pp
+.Bd -offset left
+.Cm killall -HUP inetd
+.Be
+.Pp
+(or \fBkill -1\fP with the \fIPID\fP number of the \fBinetd\fP)
+.El
+.Ss Retrieve current traffic statistic.
+Run the
+.Cm trafstat
+program 
+(see 
+.Xr trafstat 1 )
+for connect to trafstat port or run the
+.Do
+.Cm telnet Ar host port
+.Dc
+(see
+.Xr telnet 1 )
+and put the string of command line parameters to remote trafstat.
+
+.Sh OPTIONS
+.Bl -tag -width 11n
+.It Fl L Ar logfile
+Write log messages to file
+.Pa logfile
+.It Fl V
+Print version number and exit.
+.El
+
+.Sh EXIT STATUS
+.Bl -tag -width 3n
+.It Sy -1
+error (run not from inetd, trafstat not found, call error or illegal
+command line  parameter)
+.It Sy 1
+Normal return where called from \fBinetd\fP
+.It Sy 0
+Normal return where called vith
+.Fl V
+option from command line.
+.El
+
+.Sh FILES
+.Pa /var/log/trafstat.log
+.Dl log file.
+.Pp
+.Pa /usr/local/bin/trafstat
+.Dl program for show traffic statistic, called from trafstatd.
+
+.Sh COMPATIBILITY
+Tested on:
+BSDI BSD/386 1.0 (BPFT versions 1.0-2.0),
+.Fx 2.2.8
+(BPFT version 2.0),
+.Fx 3.0
+and above,
+.Fx 4.0
+and above (BPFT version 3.0 and above).
+.Pp
+BPFT versions 3.*, 4.* work only on
+.Fx 3.0
+and above: requred library
+.Nm pcap
+(see
+.Xr pcap 3 )
+don't present in previous versions of the
+.Fx
+
+.Sh SEE ALSO
+.Xr trafstat 1 ,
+.Xr trafd 8 ,
+.Xr traflog 1 ,
+.Xr trafshow 1 ,
+.Xr bpf 4 .
+
+.Sh AUTHORS
+.An Vladimir Vorobyev Aq bob@turbo.nsk.su
+.Dl autor of the BPFT project, versions 1.0..2.0
+.An Vitaly V. Belekhov Aq vitaly@riss-telecom.ru
+.Dl 3.0 release
+.An Stas Degteff Aq g@grumbler.org
+.Dl 4.0 release, man pages

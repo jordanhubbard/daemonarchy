@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/masterserver-0.4.1.tar.bz2",
+ "sha256": "42be9f767dae53435d8c18bd978ca37d93840d168eaca0b6106ecb2bfffd8d43",
+ "strip_prefix": "masterserver-0.4.1",
+ "version": "0.4.1",
+ "license": "GPLv2+",
+ "origin": "games/masterserver",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-common.mk",
+  "patches/patch-plugins__Makefile"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "a1199855a9c96c908d773d1799cf17ec2105bb433ea7044324d5be07edc127e7"
+}

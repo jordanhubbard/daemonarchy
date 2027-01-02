@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/fluctuate1.4.src.doc.tar.gz",
+ "version": "1.40",
+ "license": "",
+ "origin": "biology/fluctuate",
+ "package": "//pkgs/biology/fluctuate",
+ "tarball_sha256": "920ce06de2a02e18c149a803f9c5f32657948b88c0c97c5297371949f0cde109",
+ "imported_patches": [
+  "patches/patch-Makefile"
+ ],
+ "result_digest": "0a88ff573cacb456cfd7df6f7ea810c35e6d3f2ca7ab4f26d4436469627b4354",
+ "dropped_build_files": []
+}

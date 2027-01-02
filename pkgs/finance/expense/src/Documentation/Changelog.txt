@@ -1,0 +1,14 @@
+Tue Nov 11 13:22:35 UTC 2003
+	
+	LedgerModel.m/h, Expdocument.m/h - update to support a daily 
+		average, and localization of the strings in ExpDocument.gorm
+	English.lproj/ExpDocumnt.gorm - modifications for localization, and daily
+		average
+
+Tue Nov 11 11:01:40 UTC 2003
+
+	ExpDocument.m - made table header strings localizable and 
+		fixed a font problem for the "Date" header.
+	English.lproj/Localizable.strings - generated
+	Thai.lproj/Localizable.strings - generated, and translated
+	

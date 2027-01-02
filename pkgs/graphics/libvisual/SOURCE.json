@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libvisual-0.2.0.tar.gz",
+ "sha256": "a440254208bd4bd13e0e77789ff5fc07cd64f4c9022ff43c6c64ec29a2aa03aa",
+ "strip_prefix": "libvisual-0.2.0",
+ "version": "0.2.0",
+ "license": "LGPL21+",
+ "origin": "graphics/libvisual",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-libvisual-lv_cpu.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "2334f357404b473bb8efc6ab87cc70d31b3f0dd0641c944bd2085a8b8c1edc9c"
+}

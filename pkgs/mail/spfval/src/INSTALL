@@ -1,0 +1,40 @@
+
+File: INSTALL
+Date: November 18, 2004
+
+                                .o88o.                       oooo
+                                888 `"                       `888
+            .oooo.o oo.ooooo.  o888oo  oooo    ooo  .oooo.    888
+           d88(  "8  888' `88b  888     `88.  .8'  `P  )88b   888
+           `"Y88b.   888   888  888      `88..8'    .oP"888   888
+           o.  )88b  888   888  888       `888'    d8(  888   888
+           8""888P'  888bod8P' o888o       `8'     `Y888""8o o888o
+                     888
+                    o888o
+
+--------------------------------------------------------------------------------
+             An ANSI C Sender Policy Framework record validator
+--------------------------------------------------------------------------------
+
+If you are wondering where 'configure' and 'make' are, run 'bewm.sh' from
+the build_tools directory to create them assuming that you have the
+appropriate autotools binaries on your system.  AutoConf 2.59 is required.
+
+./configure && make && make install
+
+alternatively you can ./configure using --enable-debug to get extensive 
+debugging output although this is likely unnecessary.
+
+Binaries will be located in the newly created 'bin' directory in the
+'spfval' root directory (hint: the directory created when you unpacked
+the tarball).
+
+To clean up:
+
+make clean
+
+To REALLY clean up:
+
+make distclean 
+
+# EOF

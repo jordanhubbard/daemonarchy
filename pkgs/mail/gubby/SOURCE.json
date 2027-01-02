@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/gubby-0.5.5.tar.gz",
+ "sha256": "8534fc70e15bc173dc8668368d210123b191548804fe5dd6ad3340708e65c7f7",
+ "strip_prefix": "gubby-0.5.5",
+ "version": "0.5.5",
+ "license": "",
+ "origin": "mail/gubby",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-include_die.h",
+  "patches/patch-include_grep.h",
+  "patches/patch-include_guess.h",
+  "patches/patch-include_initcurs.h"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "fccf3b72150adbffd61b44cf283081ad6a07ba87ed0c0bbf78487ac4a65105e4"
+}

@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/s10sh-0.2.2.tar.gz",
+ "sha256": "51aec853e9b32baeb28dafbd11d58cbdcd6588009148cdbc7c8acecd03a102b8",
+ "strip_prefix": "s10sh-0.2.2",
+ "version": "0.2.2",
+ "license": "GPLv2",
+ "origin": "graphics/s10sh",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-bytesex.h"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "187ab9ff4a8f3509f661e806baf2f7f00f24fb0fd4375197eaaf2b8cf4626b2c"
+}

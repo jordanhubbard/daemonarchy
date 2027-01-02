@@ -1,0 +1,17 @@
+export void report(string me)
+{
+  int pub;
+  pub = LabelRead("PUBLIX");
+  Say(sprintf("%s has said 'test' %d times", me, pub));
+}
+
+export void countpublic()
+{
+  int count = LabelRead("PUBLIX");
+  LabelSet("PUBLIX", ++count);
+}
+
+CmdAdd("REPORT", 10, "", "reports",
+       "public", "report(\"%u\");");
+
+LabelDefine("PUBLIX", "save", 0);

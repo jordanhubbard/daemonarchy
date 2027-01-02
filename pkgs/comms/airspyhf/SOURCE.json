@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/airspy/airspyhf/tar.gz/24fe8ffc",
+ "sha256": "c2db026a1d2f44b97d465e1e805b65db010c965a38cb42d6cbff54ec408b2ffc",
+ "strip_prefix": "airspyhf-24fe8ffc",
+ "version": "1.6.8-7",
+ "license": "BSD3CLAUSE",
+ "origin": "comms/airspyhf",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-libairspyhf_src_airspyhf.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "bdc14af60f7ce72281c4ed096167db7e3f200ca9e8bc0445541a8d3c7c9dc66b"
+}

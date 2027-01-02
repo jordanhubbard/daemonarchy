@@ -1,0 +1,51 @@
+`emacs-lisp-intro-2.04.tar' contains:
+
+        size  filename
+
+        2101  INSTALL
+        1416  MANIFEST
+       10172  Makefile
+         231  Makefile.am
+       10092  Makefile.in
+        5642  README
+        3542  aclocal.m4
+         888  config.cache
+         514  config.log
+        5109  config.status
+       36057  configure
+         142  configure.in
+        7129  cons-1.eps
+       12136  cons-2.eps
+       12523  cons-2a.eps
+       12420  cons-3.eps
+       12984  cons-4.eps
+       12986  cons-5.eps
+       13866  drawers.eps
+      499531  emacs-lisp-intro-2.04.tar.gz
+       10711  emacs-lisp-intro.info
+       49911  emacs-lisp-intro.info-1
+       47786  emacs-lisp-intro.info-10
+       47033  emacs-lisp-intro.info-11
+       46184  emacs-lisp-intro.info-12
+       50407  emacs-lisp-intro.info-13
+       45724  emacs-lisp-intro.info-14
+       49517  emacs-lisp-intro.info-15
+       48023  emacs-lisp-intro.info-2
+       50424  emacs-lisp-intro.info-3
+       50389  emacs-lisp-intro.info-4
+       50167  emacs-lisp-intro.info-5
+       47005  emacs-lisp-intro.info-6
+       47773  emacs-lisp-intro.info-7
+       50448  emacs-lisp-intro.info-8
+       45650  emacs-lisp-intro.info-9
+      772051  emacs-lisp-intro.texi
+        5584  install-sh
+       10252  lambda-1.eps
+       10278  lambda-2.eps
+       10275  lambda-3.eps
+        4650  missing
+         732  mkinstalldirs
+      207383  texinfo.tex
+
+###
+

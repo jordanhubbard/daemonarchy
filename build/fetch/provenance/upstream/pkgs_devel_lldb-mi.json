@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/lldb-tools/lldb-mi/tar.gz/31ed003a15a4a8e44881401d065217dfb2642406",
+ "version": "g20250923",
+ "license": "APACHE20",
+ "origin": "devel/lldb-mi",
+ "package": "//pkgs/devel/lldb-mi",
+ "tarball_sha256": "65e0e8871df73ea081ea25a1dd1aa8b4ea626945a97a951ad1940f459363fdae",
+ "imported_patches": [],
+ "result_digest": "b9f3b4b1511f55d2e00dc6dac6143806d342707987bce9e026909b4aa19c95fb",
+ "dropped_build_files": []
+}

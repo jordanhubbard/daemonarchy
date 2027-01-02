@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/dancer-4.16.tar.gz",
+ "version": "4.16",
+ "license": "",
+ "origin": "irc/dancer",
+ "package": "//pkgs/irc/dancer",
+ "tarball_sha256": "b61d754811a8cdb0ee0eb3ea50bae5d257f7eb070d5a94febfe7ba11728c1dca",
+ "imported_patches": [
+  "patches/patch-src__list.h"
+ ],
+ "result_digest": "be85e95c17691e6ad8c63be8d193fd53e478040217f4db638a0c63f6bc2e37f5",
+ "dropped_build_files": []
+}

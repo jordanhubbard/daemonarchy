@@ -1,0 +1,285 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Parametrized Classes and Arrays</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="PREVIOUS"
+TITLE="When Covariance Ails You"
+HREF="abstract1606.html"><LINK
+REL="NEXT"
+TITLE="Support for Arrays"
+HREF="arrays.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="abstract1606.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+></TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="arrays.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="PARAMETERIZED"
+>Chapter 6. Parametrized Classes and Arrays</A
+></H1
+><DIV
+CLASS="TOC"
+><DL
+><DT
+><B
+>Table of Contents</B
+></DT
+><DT
+>6.1. <A
+HREF="parameterized.html#PAIR"
+>Parametrized concrete types</A
+></DT
+><DT
+>6.2. <A
+HREF="arrays.html"
+>Support for Arrays</A
+></DT
+><DT
+>6.3. <A
+HREF="parameterized1751.html"
+>Type Bounds</A
+></DT
+><DT
+>6.4. <A
+HREF="parameterized1792.html"
+>Parametrized Abstract Classes</A
+></DT
+><DT
+>6.5. <A
+HREF="parameterized-overloading.html"
+>Overloading</A
+></DT
+></DL
+></DIV
+><P
+>All Sather classes may be parametrized by one or more type parameters. Type parameters are essentially placeholders for actual types; the actual type is only  known when the class is actually used. The array class, which we have already seen, is an example of a parametrized class.Whenever a parameterized type is referred to, its parameters are specified by type specifiers. The class behaves like a non-parameterized version whose body is a textual copy of the original class in which each parameter occurrence is replaced by its specified type. </P
+><H1
+><A
+NAME="PAIR"
+>6.1. Parametrized concrete types</A
+></H1
+><P
+>As an example of a parametrized class, consider the class PAIR, which can hold two objects of arbitrary types.  We will refer to the types as T1 and T2:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class PAIR{T1,T2} is
+   readonly attr first:T1;
+   readonly attr second:T2;
+
+   create(a_first:T1, a_second:T2):SAME is
+      res ::= new;
+      res.first := a_first;
+      res.second := a_second;
+      return res;
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>We can use this class to hold a pair of integers or a pair of an integer and a real etc.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>c ::= #PAIR{INT,INT}(5,5);     -- Holds a  pair of integers
+d ::= #PAIR{INT,FLT}(5,5.0);   -- Holds an integer and a FLT
+e ::= #PAIR{STR,INT}("this",5);-- A string and an integer
+f:INT := e.second;
+g:FLT := d.second;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Thus, instead of defining a new class for each different type of pair, we can just parametrize the PAIR class with different parameters. </P
+><H2
+><A
+NAME="AEN1644"
+>6.1.1. Why Parametrize?</A
+></H2
+><P
+>Parametrization is normally presented as a mechanism for achieving efficiency by specializing code to use particular types.    However,  parametrization plays an even more important conceptual role in a language with strong typing like Sather.</P
+><P
+>For instance, we could define a pair to hold $OBs
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class OB_PAIR is
+   readonly attr first,second:$OB;
+
+   create(a_first, a_second:$OB):SAME is
+      res ::= new;
+      res.first := a_first;
+      res.second := a_second;
+      return res;
+   end;
+end; -- class OB_PAIR</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>There is no problem with defining OB_PAIR objects; in fact, it looks a little simpler.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>c ::= #OB_PAIR(5,5);     -- Holds a  pair of integers
+d ::= #OB_PAIR(5,5.0);   -- Holds an integer and a FLT</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>However, when the time comes to extract the components of the pair, we are in trouble:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>-- f:INT := e.second; ILLEGAL! second is declared to be a $OB</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>We can typecase on the return value:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>f_ob:$OB := e.second;
+f:INT;
+typecase f_ob
+when INT then f := f_ob;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The above code has the desired effect, but is extremely cumbersome. Imagine if you had to do this every time you removed an INT from an ARRAY{INT}! Note that the above code would raise an error if the branch in the typecase does not match.</P
+><P
+>The parametrized version of the pair container gets around all these problems by essentially annotating the type of the container with the types of the objects it contains; the types of the contained objects are the type parameter.</P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="abstract1606.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="arrays.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>When Covariance Ails You</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+>&nbsp;</TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Support for Arrays</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

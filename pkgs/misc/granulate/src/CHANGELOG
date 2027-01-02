@@ -1,0 +1,6 @@
+granulate 0.0
+	initial release
+
+granulate 0.1
+	added trap for invalid seg_size
+ 

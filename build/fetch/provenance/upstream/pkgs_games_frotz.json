@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/DavidGriffith-frotz-73eec90ebb159ed687b74cbaf81e135c3e7e390b_GL0.tar.gz",
+ "version": "2.51",
+ "license": "GPLv2+",
+ "origin": "games/frotz",
+ "package": "//pkgs/games/frotz",
+ "tarball_sha256": "0528d5343b610744a2fd4d3233bd63f832ded9f4c8924b9c7bf1c5e00311d81d",
+ "imported_patches": [
+  "patches/patch-Makefile"
+ ],
+ "result_digest": "c95b9a8e1e63cbc6fa2cf5dee4f6abb790e746d562e5d7b7fa917349a102e807",
+ "dropped_build_files": []
+}

@@ -1,0 +1,51 @@
+#!/bin/sh -login
+#
+# Save trafic info to the DB 
+#
+
+
+iface=eth0
+
+TRAF_HOME=/opt/net/bpft
+pid_file=/var/run/trafd.
+
+DBSAVER=$TRAF_HOME/bin/savetopostgres
+SAVE=$TRAF_HOME/bin/trafsave
+
+RETVAL=0
+
+
+pid_filename=$pid_file$iface
+
+
+if [ -f $pid_filename ]; then
+
+  #We should save to db last log before sending singnal to make new log savings	
+  $DBSAVER
+  if [ $? = 0 ]; then
+    /bin/echo "Done!" 
+  else
+    /bin/echo "Ups! We have the problems. I can't to print the log"	
+    RETVAL=-1
+    exit $RETVAL
+  fi
+
+
+
+  $SAVE $iface
+  if [ $? = 0 ]; then
+    /bin/echo `date +"%b %e %H:%M:%S"` `hostname -s` trafd: '('$iface')' data was saved 
+  else
+    /bin/echo `date +"%b %e %H:%M:%S"` `hostname -s` trafd: '('stop')' warning: $pid_filename not found 
+    RETVAL=-1
+    exit $RETVAL
+  fi
+  
+
+  
+else
+  /bin/echo "You should to start trafd first!"
+  RETVAL=-1
+fi	
+
+exit $RETVAL

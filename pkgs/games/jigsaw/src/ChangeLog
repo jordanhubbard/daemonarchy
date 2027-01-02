@@ -1,0 +1,23 @@
+2011-07-13 Sebastian Reitenbach
+
+	* BTree.h
+	* BTree.m
+	* Document.m
+	* PieceView.m
+	* main.m
+	gcc 2.95 and warning fixes
+
+2011-06-28 Riccardo Mottola <rm@gnu.org>
+
+	* Document.m
+	Fixed crash with no image.
+
+2011-06-10 Riccardo Mottola <rm@gnu.org>
+
+	* BTree.m
+	Fixed init methods.
+
+2011-06-08 Riccardo Mottola <rm@gnu.org>
+
+	* Document.m:
+	Fix init methods to be less fragile

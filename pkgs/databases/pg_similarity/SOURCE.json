@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/eulerto/pg_similarity/tar.gz/be1a8b0",
+ "sha256": "6c990a211c6bc9f477fd401f5ecce102743b3e4811db73c233cdc79cc187ace9",
+ "strip_prefix": "pg_similarity-be1a8b0",
+ "version": "20160917",
+ "license": "BSD3CLAUSE",
+ "origin": "databases/pg_similarity",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "a454ac687440bb27af301494d145b3b685f601db083ecc8f61fd62c2411a112d",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

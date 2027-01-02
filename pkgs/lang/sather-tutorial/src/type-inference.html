@@ -1,0 +1,241 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Static Type Inference</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Classes and Objects"
+HREF="classes.html"><LINK
+REL="PREVIOUS"
+TITLE="Attribute Accessor Routines"
+HREF="classes715.html"><LINK
+REL="NEXT"
+TITLE="Class Parameters"
+HREF="classes771.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="classes715.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 2. Classes and Objects</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="classes771.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="TYPE-INFERENCE"
+>2.7. Static Type Inference</A
+></H1
+><P
+>For the sake of convenience, Sather provides a mechanism for statically inferring the type of a variable from the context. This type-inference takes place in different situations, where the type is available from the context.</P
+><H2
+><A
+NAME="AEN752"
+>2.7.1. Creation Expressions</A
+></H2
+><P
+>In a creation expression, it is tedious to have to repeat the type of a class on both sides of a creation expression and assignment.  Hence, the # symbol may infer its type from the context.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a:POINT;
+a := #(3,4);
+-- Equivalent to a := #POINT(3,4);</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+><A
+NAME="AEN756"
+>2.7.2. Assignments and ::=</A
+></H2
+><P
+>Type inference can also take place in a declaration, if it is combined with an assignment.  Since the declared type of the right hand side of the assignment is known, its type is used as  the type of the variable.  This combination of declaration and assignment is extremely common in Sather code.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a ::= 3;                     -- Equivalent to a:INT := 3;
+p1:POINT := #POINT(3,5);
+p2:POINT := #POINT(4,5);
+p3 ::= p1.add(p2);           -- 'p3' is of type POINT.
+-- Assumes the function 'add' in POINT i.e. POINT::add(POINT,POINT);</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>When an assignment is associated with a creation, we can make use of either form of type inference
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a ::= #POINT(3,4);  -- Equivalent to a:POINT := #POINT(3,4);
+a:POINT := #(3,4);  -- Means the same</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+><A
+NAME="AEN762"
+>2.7.3. Arguments to a function call</A
+></H2
+><P
+>The type of the arguments to a function call are also known and can be used to infer the type of a creation expression in a call to the function.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>foo(a:POINT) is  ...
+
+foo(#(3,5));
+-- The create expression infers its type
+-- from the type of the argument that 'foo' is expecting</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>This form of type inference may be used for closure creation expressions as well, which will be discussed in the chapter on Closures
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>apply(arg:ROUT{INT}:INT) is ....
+apply(bind(3.plus(_));</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>If the plus routine in the INT class is overloaded, then the appropriate routine is chosen based on the declared type of the argument to 'apply' i.e. ROUT{INT}:INT.  Note that if both the 'apply' routine and the 'plus' routine are overloaded,  type inference may not be able to determine the type and it might be necessary to create a temporary variable with the right type
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>r:ROUT{INT}:INT := bind(3.plus(_));
+apply(r);</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>In any case, we strongly  recommend that static type inference not be used in cases where confusion might result; the extra typing is  usually worthwhile!</P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="classes715.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="classes771.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Attribute Accessor Routines</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="classes.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Class Parameters</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

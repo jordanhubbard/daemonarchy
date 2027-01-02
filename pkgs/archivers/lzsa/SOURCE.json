@@ -1,0 +1,21 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/emmanuel-marty/lzsa/tar.gz/1.4.1",
+ "sha256": "c65ca1e6a43696f4ca5edc2c98229fba1044806bd21bc2a8ce4b867dc9cfc45c",
+ "strip_prefix": "lzsa-1.4.1",
+ "version": "1.4.1",
+ "license": "CC0-1.0 ZLIB",
+ "origin": "archivers/lzsa",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "1765277905d0a570125e443fae33d6ffc3e5655301a7ce3f95aff108022eea91",
+ "dropped_files": [
+  ".gitignore",
+  "VS2017/.gitignore",
+  "src/libdivsufsort/.gitignore"
+ ]
+}

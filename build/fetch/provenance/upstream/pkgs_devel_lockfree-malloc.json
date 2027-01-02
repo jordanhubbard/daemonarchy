@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/lockfree-malloc-0.0.20120802.tar.bz2",
+ "version": "0.0.20120802",
+ "license": "LGPL3",
+ "origin": "devel/lockfree-malloc",
+ "package": "//pkgs/devel/lockfree-malloc",
+ "tarball_sha256": "5b4ba8683fd0d02f1415d785d7fa04a41b1e3def8a1b690f434877d3931b16ea",
+ "imported_patches": [],
+ "result_digest": "d974a728210728d0d5d58c2ebf9c451cf0db0cd7543c3f8648c272a35ad2685a",
+ "dropped_build_files": []
+}

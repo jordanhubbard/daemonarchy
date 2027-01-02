@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/sather-tutorial-000328.html.tar.gz",
+ "sha256": "cb7415dfe4a144c71f315267837db09fb6d7555e4ae8cd2bd210b24f42ccab72",
+ "strip_prefix": "tutorial.html",
+ "version": "000328",
+ "license": "",
+ "origin": "lang/sather-tutorial",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "f4610db728a417869962aedf60eb3eade319173a29b9178cd92b5e5f8632415f"
+}

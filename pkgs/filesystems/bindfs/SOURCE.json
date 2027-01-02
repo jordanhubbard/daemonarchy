@@ -1,0 +1,18 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/bindfs-1.18.3.tar.gz",
+ "sha256": "178a723d7039bae3ab1cef2fc93e5e8693c4184f52519c0e9a1deee93b838df1",
+ "strip_prefix": "bindfs-1.18.3",
+ "version": "1.18.3",
+ "license": "GPLv2",
+ "origin": "filesystems/bindfs",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "c32e2625b24d0b9400bdcf7e4c4b9578c2e248b40600759f06b9bda2d14ec727",
+ "dropped_files": [
+  ".gitignore",
+  "releasescript/.gitignore"
+ ]
+}

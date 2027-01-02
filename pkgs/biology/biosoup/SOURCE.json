@@ -1,0 +1,18 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/rvaser/biosoup/tar.gz/0.11.0",
+ "sha256": "e4addc3965ca9291535a131c07ef958a98e779ef1375d38d354536df66e16cd4",
+ "strip_prefix": "biosoup-0.11.0",
+ "version": "0.11.0",
+ "license": "MIT",
+ "origin": "biology/biosoup",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "9fb5a42fa789a381cea729910b2532ebeb3ce6b7ea2e45fa12822518dd36550f",
+ "dropped_files": [
+  ".gitignore",
+  ".gitmodules"
+ ]
+}

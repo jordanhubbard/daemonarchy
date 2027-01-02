@@ -1,0 +1,257 @@
+2004-10-07 23:11  fabiob
+
+	* debian/control: Removed dot in package description.
+
+2004-01-13 17:50  fabiob
+
+	* lists.c, log.h, upackddir.1, upackddir.c: Updated/fixed
+	  copyrights.
+
+2004-01-12 18:52  fabiob
+
+	* upackddir.c: Deal with incorrect headers.
+
+2004-01-08 00:08  fabiob
+
+	* debian/control: Updated package's description.
+
+2003-12-03 01:05  fabiob
+
+	* upackddir.c: Document -x in --help.
+
+2003-12-03 00:58  fabiob
+
+	* Makefile: Don't remove ChangeLog*.
+
+2003-12-03 00:50  fabiob
+
+	* debian/changelog: Version is 0.0.6-1, not 0.0.6. Matters for
+	  dh_installchangelogs.
+
+2003-12-03 00:34  fabiob
+
+	* Makefile, debian/rules: Install ChangeLog.
+
+2003-12-03 00:14  fabiob
+
+	* debian/changelog: 0.0.6 is here, Debian flavour.
+
+2003-12-03 00:09  fabiob
+
+	* upackddir.c: 0.0.6 is here.
+
+2003-12-03 00:09  fabiob
+
+	* upackddir.1: Documented -x switch.
+
+2003-12-03 00:06  fabiob
+
+	* lists.c, lists.h, upackddir.c: Support extracting specific files,
+	  with -x
+
+2003-12-02 22:53  fabiob
+
+	* upackddir.c: Renamed extract_file() to packfile_extract_file().
+
+2003-12-02 22:52  fabiob
+
+	* upackddir.c: Renamed extract_pack() to packfile_extract() and
+	  create_pack() to packfile_create().
+
+2003-12-02 22:46  fabiob
+
+	* upackddir.c: Introduced packfile_open().
+
+2003-12-02 22:09  fabiob
+
+	* upackddir.c: Removed useless structure definition.
+
+2003-12-02 21:58  fabiob
+
+	* upackddir.c: Doubled buffer.
+
+2003-12-02 21:57  fabiob
+
+	* utils.c: Inlined functions.
+
+2003-12-02 21:13  fabiob
+
+	* Makefile: Removed .o, caused object files to be $foo.o.o.  I
+	  wonder why it worked before (and why it doesn't work anymore).
+
+2003-12-02 20:58  fabiob
+
+	* upackddir.c: Don't use LOG() for printing extracted file, could
+	  be annoying for whoever wants to parse the output.
+
+2003-12-02 20:56  fabiob
+
+	* upackddir.c: I said: Use LOG() for non-formatted messages.
+
+2003-12-02 20:55  fabiob
+
+	* upackddir.c: Use LOG() for non-formatted messages.
+
+2003-12-02 20:54  fabiob
+
+	* log.h: Oops, we need LOG() too.
+
+2003-12-02 20:53  fabiob
+
+	* upackddir.c: Use LOGF(), without loglevels.
+
+2003-12-02 20:53  fabiob
+
+	* log.h: Don't use loglevels for now.
+
+2003-12-02 20:46  fabiob
+
+	* log.h: Added and tweaked log.h from libopennap, a trivial log
+	  facility.
+
+2003-12-02 20:32  fabiob
+
+	* upackddir.1: Document stdin support
+
+2003-12-02 20:29  fabiob
+
+	* upackddir.c: Support extracting from stdin and be more verbose in
+	  an error message.
+
+2003-12-02 20:26  fabiob
+
+	* Makefile: Target upackddir depends on upackddir.c
+
+2003-12-02 19:44  fabiob
+
+	* upackddir.c: Be more verbose on error when creating pack and
+	  input files don't exist. Cleanup.
+
+2003-12-02 08:44  fabiob
+
+	* upackddir.c: Removed the arbitrary limit on number of files in a
+	  PackdDir archive.
+
+2003-12-02 07:33  fabiob
+
+	* upackddir.c: Thou shall not exceed 80 columns.
+
+2003-12-02 07:31  fabiob
+
+	* upackddir.c: Removed useless pack_s
+
+2003-11-11 20:46  fabiob
+
+	* upackddir.c: Removed MAX_QPATH as we don't use it
+
+2003-11-11 20:42  fabiob
+
+	* upackddir.c: Commented a couple of functions.
+
+2003-10-12 22:02  fabiob
+
+	* AUTHORS: Added AUTHORS file.
+
+2003-09-26 14:54  fabiob
+
+	* upackddir.c: Write dir name on opendir() failure.
+
+2003-09-26 14:48  fabiob
+
+	* upackddir.c: Write filenames on fopen() failure.
+
+2003-09-26 01:06  fabiob
+
+	* upackddir.c, debian/changelog: Ask for confirmation when trying
+	  to overwrite a file.
+
+	  Debian package 0.0.5.
+
+2003-09-24 14:53  fabiob
+
+	* upackddir.c: Jumping to version 0.0.5.
+
+2003-09-24 14:50  fabiob
+
+	* upackddir.c, utils.c, utils.h: Endianess fixes, now it should
+	  work properly on big endian boxes. I promise.
+
+2003-07-25 18:46  fabiob
+
+	* utils.c, utils.h: Added utils for endianess.
+
+2003-07-25 18:41  fabiob
+
+	* Makefile, lists.c, upackddir.c, debian/changelog: upackddir
+	  should now work on big endian machines too
+
+2003-07-25 01:17  fabiob
+
+	* upackddir.c: Use an int for returned value of getopt_long.
+
+2003-07-25 01:15  fabiob
+
+	* upackddir.c: Don't prefix "./" to packed files when adding from
+	  current directory.
+
+2003-07-14 19:32  fabiob
+
+	* Makefile, lists.c, lists.h, upackddir.1, upackddir.c,
+	  debian/changelog: Version 0.0.3.  We can create PackdDir files,
+	  now.
+
+2003-07-13 20:43  fabiob
+
+	* Makefile, lists.c, lists.h, upackddir.c: Added simple functions
+	  for handling lists.  Added the comment for extract_file.
+
+2003-07-13 20:39  fabiob
+
+	* debian/: changelog, compat, control, copyright, dirs, docs,
+	  rules: Added Debian files.
+
+2003-07-12 19:42  fabiob
+
+	* upackddir.c: Version 0.0.2
+
+2003-07-12 19:40  fabiob
+
+	* upackddir.1, upackddir.c: Various fixes.
+
+2003-06-19 21:46  fabiob
+
+	* upackddir.1, upackddir.c: Added -t option, use getopt_long
+	  properly and various fixes.
+
+2003-06-19 01:23  fabiob
+
+	* upackddir.c: Forgot a couple of '\n'
+
+2003-06-19 00:38  fabiob
+
+	* Makefile, upackddir.c: Make it compile without warning with
+	  --Wall.
+
+	  Added make install and clean.
+
+2003-06-19 00:29  fabiob
+
+	* upackddir.1: Adapt manpage to the new options.
+
+2003-06-19 00:28  fabiob
+
+	* Makefile, upackddir.1, upackddir.c: Added --help and --version,
+	  using getopt_long(3).
+
+2003-06-18 16:20  fabiob
+
+	* upackddir.1: Initial excuse for a manpage.
+
+2003-06-18 16:11  fabiob
+
+	* upackddir.c: Minor string fixes, documented extract_pack.
+
+2003-06-18 16:00  fabiob
+
+	* COPYING, Makefile, upackddir.c: Initial commit.
+

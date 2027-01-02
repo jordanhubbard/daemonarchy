@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/tornado-1.4.tar.gz",
+ "sha256": "d0506377c9b80581a6167a9d97233638678943bbc0a32fb714e09cf0e918b791",
+ "strip_prefix": "tornado-1.4",
+ "version": "1.4",
+ "license": "GPLv2+",
+ "origin": "games/tornado",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-po_no.po",
+  "patches/patch-po_pt.po"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "f11f9972873f67d7491c0eba280b9c6b7185c206e8bf0743789504b9c39f11f5"
+}

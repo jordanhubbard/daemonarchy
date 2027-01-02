@@ -1,0 +1,12 @@
+	- File system information -
+Device:					/tmp/fatsort-tc_pos_print_fs_info_exfat-fs.img
+Type:					exFAT 1.0
+Sector size:				512 bytes
+FAT size:				1526 sectors (781312 bytes)
+Number of FATs:				1 
+Cluster size:				512 bytes
+Max. cluster chain length:		4294967295 clusters
+Data clusters (total / used / bad):	193658 / 65 / 2
+FS size:				95.37 MiBytes
+Root directory cluster:			62 (at 0xd6400)
+Allocation Bitmap cluster:		2 (at 0xcec00)

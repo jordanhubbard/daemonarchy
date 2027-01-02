@@ -1,0 +1,45 @@
+   _        ___  ____ ____  ____        _        
+  |_|_ _   / _ \/ ___/ ___||  _ \   ___| |_ _ __ 
+  _|_||_| | | | \___ \___ \| |_) | / __| __| '__|
+ |_||_|_| | |_| |___) |__) |  __/  \__ \ |_| |   
+  |_|_|_|  \___/|____/____/|_|     |___/\__|_|   
+
+  OSSP str - String Handling
+  ____________________________________________________________________
+
+  AUTHORS
+
+  This is a list of authors who have written or edited parts of
+  the Str sources.
+
+  o  Str (as a whole)
+     Written by: Ralf S. Engelschall
+     Parts   by: Ralf S. Engelschall
+     Edited  by: Ralf S. Engelschall
+
+  o  str.pod:
+     Written by: Ralf S. Engelschall
+     Parts   by: University of California Berkeley
+     Edited  by: Ralf S. Engelschall
+
+  o  str_token.c:
+     Written by: Ralf S. Engelschall
+     Parts   by: William Deich <will@surya.caltech.edu>
+     Edited  by: Ralf S. Engelschall
+
+  o  str_format.c
+     Written by: Panos Tsirigotis <panos@alumni.cs.colorado.edu>
+     Parts   by: Apache Software Foundation (ASF)
+     Edited  by: Ralf S. Engelschall
+
+  o  str_pcre.*
+     Written by: Philip Hazel <ph10@cam.ac.uk>
+     Parts   by: Philip Hazel <ph10@cam.ac.uk>
+     Edited  by: Ralf S. Engelschall
+
+  o  str_base64.c:
+     Written by: Ralf S. Engelschall
+     Parts   by: Internet Software Consortium (ISC),
+                 International Business Machines (IBM)
+     Edited  by: Ralf S. Engelschall
+

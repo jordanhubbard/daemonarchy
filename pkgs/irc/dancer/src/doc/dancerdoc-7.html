@@ -1,0 +1,2267 @@
+<HTML>
+<HEAD>
+<TITLE>Dancer - An IRC bot: Commands</TITLE>
+</HEAD>
+<BODY>
+<A HREF="dancerdoc-6.html">Previous</A>
+Next
+<A HREF="dancerdoc.html#toc7">Table of Contents</A>
+<HR>
+<H2><A NAME="s7">7. Commands</A></H2>
+
+
+<P>This section describes the individual commands that Dancer understands.
+It is possible to add customized commands via the FPL interface -- such
+commands are not described here.</P>
+<P>The commands are described in the following format</P>
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>(level) command [options] arguments</P>
+<P><EM>level</EM> shows the default level of a command. This can be
+changed with the CHGCMDLEV command, so to find the actual level of a
+command use &quot;<CODE>CMD &lt;command></CODE>&quot;.</P>
+<DT><B>Description</B><DD><P>Verbose description of the command.</P>
+<DT><B>Options</B><DD><P>Describes options.
+Please note that <EM>options</EM> must always start with a hyphen
+(-) and must be placed before the any of the <EM>arguments</EM></P>
+<DT><B>Settings</B><DD><P>Describes which settings this command is dependent on.</P>
+<DT><B>See also</B><DD><P>References to other relevant commands.</P>
+<DT><B>Examples</B><DD><P>Actual examples of the usage of the command.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+<H2><A NAME="ss7.1">7.1 ALIAS</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (0) ALIAS &lt;command&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Lists all possible aliases for a command. For example, <CODE>WHEREIS</CODE>
+is an alias for <CODE>COUNTRY</CODE>, <CODE>WHOIS</CODE> for <CODE>SVIEW</CODE>. The aliases
+are not listed in this documentation.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+
+<H2><A NAME="ss7.2">7.2 BACKLOG</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (200) BACKLOG
+ (200) BACKLOG &lt;amount&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Shows the last &lt;amount> executed commands. If no &lt;amount>
+is specified, it shows the last 5.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+
+<H2><A NAME="ss7.3">7.3 BAN</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (50) BAN &lt;nick&gt; [&lt;time&gt;] [&lt;reason&gt;]
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Bans a person from the channel for the specified time.
+Prepend a '*' to the nick to make a siteban.
+If &lt;time&gt; is 0 the ban is permanent.</P>
+<P>The format of &lt;time&gt; is [[HH:]MM:]SS.
+<UL>
+<LI>1 = 1 second</LI>
+<LI>1:2:3 = 1 hour, 2 minutes, and 3 seconds = 3723 seconds</LI>
+<LI>44: = 44 minutes = 2640 seconds</LI>
+<LI>3::4 = 3 hours and 4 seconds = 10804 seconds</LI>
+</UL>
+
+&lt;time&gt; and &lt;reason&gt; may be omitted, but it is
+recommended that they are specified anyway.</P>
+<DT><B>Options</B><DD><P><B>-E</B> = Enforce. The ban will be enforced, ie. if someone
+with insufficient privileges removes it it will be put back on.</P>
+<P><B>-K</B> = Kick all. Kicks all users matching a specified pattern.</P>
+<DT><B>See also</B><DD><P>BANLIST, CHBAN, UNBAN</P>
+<DT><B>Examples</B><DD><P>To put a ban for default bot ban time on <EM>foobar</EM> without a
+reason the bot select
+<BLOCKQUOTE><CODE>
+BAN foobar
+</CODE></BLOCKQUOTE>
+
+To put a ban on <EM>foobar</EM> for 30 minutes without a reason
+<BLOCKQUOTE><CODE>
+BAN foobar 30:
+</CODE></BLOCKQUOTE>
+
+To put a ban on <EM>foobar</EM> for 1 hour and 5 seconds with the
+reason &quot;Don't drink and irc&quot;
+<BLOCKQUOTE><CODE>
+BAN foobar 1::5 Don't drink and irc
+</CODE></BLOCKQUOTE>
+
+To put an enforced permanent ban on all from the site where
+<EM>foobar</EM> comes from, with the reason &quot;Get out&quot;
+<BLOCKQUOTE><CODE>
+BAN -e *foobar Get out
+</CODE></BLOCKQUOTE>
+</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+
+<H2><A NAME="ss7.4">7.4 BANLIST</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (50) BANLIST [&lt;ban number&gt;]
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>List the bans. If a number is specified, only that ban is displayed.</P>
+<DT><B>Options</B><DD><P><B>-A</B> = All. More detail will be listed (how long ago the ban
+was set, the reason, etc.)
+<B>-U</B> = Unban. Includes the latest bans that has been removed.</P>
+<DT><B>See also</B><DD><P>BAN, CHBAN, UNBAN</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+
+<H2><A NAME="ss7.5">7.5 BUG</A></H2>
+
+
+<H2><A NAME="ss7.6">7.6 CALC</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (10) CALC &lt;expression&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Arbitrary-precision arithmetic language. Can be used as a simple
+calculator. If the result is bigger than 3 lines, only the first
+3 lines will be shown.</P>
+<P>This is really just a frontend to the Unix 'bc' command.</P>
+<DT><B>Settings</B><DD><P>EXECPROTECT must be off.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+
+<H2><A NAME="ss7.7">7.7 CHAT</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (50) CHAT
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Enter or leave the on-line chat facility on the bot.
+This is like a &quot;channel-within-the-bot&quot;.
+Once you enter this chat mode you have some extra special
+commands available to you. These must be prepended by an
+exclaimation mark (!). &quot;<CODE>!help</CODE>&quot; gives you
+a list of all of these commands.</P>
+<P>When you are in chat mode all existing commands must be
+prepended with a dot (.).</P>
+<P>This only works though a DCC connection.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.8">7.8 CHBAN</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (50) CHBAN &lt;ban number&gt; &lt;new time&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Change the banning period of a specific ban. If &lt;new time> is
+-1 the ban is removed; 0 makes the ban permanent.</P>
+<DT><B>Options</B><DD><P><B>-E</B> = Enforce. Make the ban enforced.</P>
+<P><B>-R</B> = Rewrite. Make a new ban message.</P>
+<P><B>-U</B> = Undo. Remove enforcement.</P>
+<DT><B>See also</B><DD><P>BAN, BANLIST, UNBAN</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.9">7.9 CHGCMDLEV</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (242) CHGCMDLEV &lt;command&gt; &lt;level&gt;
+ (242) CHGCMDLEV &lt;command&gt; -
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Changes the level of a command. Specifying - as &lt;level>
+restores the level of the command to the original level.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.10">7.10 CKEY</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (100) CKEY &lt;key&gt;
+ (100) CKEY -
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Locks a channel key. Specifying - as &lt;key> removes the key.</P>
+<DT><B>Settings</B><DD><P>KEY must be on.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.11">7.11 CLIENTLIST</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (100) CLIENTLIST
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Lists all users who have an active /dcc chat connection with the bot.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.12">7.12 CMD</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (0) CMD
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Show a list of available commands. Some commands have [&lt;code>]
+appended. The code means
+<UL>
+<LI>* = requires authentication by password before use</LI>
+<LI>P = can be issued in public (ie. on a channel)</LI>
+<LI>S = output of command can be redirected to another user
+with the SHOW command.</LI>
+</UL>
+</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.13">7.13 CMODE</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (100) CMODE
+ (100) CMODE &lt;modes&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Locks a set of channel modes on a channel. If someone changes
+the channel modes, the bot will restore the modes specified by
+this command. If &lt;modes> is omitted, no modes will be enforced.</P>
+<P>This is equivalent to &quot;<CODE>SET CMODE &lt;modes></CODE>&quot;.</P>
+<DT><B>Settings</B><DD><P>MODE must be on.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.14">7.14 COMMENT</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (10) COMMENT &lt;text&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Sets the comment field of your database entry. Only usable for
+registered users.</P>
+<DT><B>Settings</B><DD><P>If COMMENT is enabled, the &lt;text> will be displayed as
+a welcomming message when the user joins.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.15">7.15 CONVERT</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (10) CONVERT &lt;value&gt; &lt;unit&gt;
+ (10) CONVERT &lt;value&gt; &lt;unit&gt; &lt;number of decimals&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Converts length, weight, volume, area, and temperature of different
+units. Unit may be prepended by a prefix.</P>
+<P>Supported units are:
+<UL>
+<LI>Length: meters, miles, yards, feet,
+inches, naut.mi., chains, rods, fanthoms</LI>
+<LI>Weight: grams, pounds, ounces</LI>
+<LI>Volume: liter, gallons, us gallons, floz, pints, cups,
+tablespoons, teaspoons, quarts, bushels, pecks,
+cumeter, cuyards, cufeet, cuinches</LI>
+<LI>Area: sqmeter, sqkm, hectares, acres, sqmiles, sqyards,
+sqfeet, sqinches</LI>
+<LI>Temperature: celsius, fahrenheit, kelvin</LI>
+</UL>
+
+&lt;unit> can be prepended by own of the following prefixes
+<UL>
+<LI> atto (E-18), femto (E-15),
+pico (E-12), nano (E-9), micro (E-6), milli (E-3), centi (E-2),
+deci (E-1), hecto (E2), kilo (E3), mega (E6), giga (E9), tera (E12),
+penta (E15).</LI>
+</UL>
+</P>
+<DT><B>Examples</B><DD><P>To convert 33.2 meters into other lenght units
+<BLOCKQUOTE><CODE>
+CONVERT 33.2 meters
+</CODE></BLOCKQUOTE>
+
+To convert 0.0552 kilograms into other weight units
+<BLOCKQUOTE><CODE>
+CONVERT 55.2e-3 kilograms
+</CODE></BLOCKQUOTE>
+</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.16">7.16 CUT</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+  (10) CUT
+ (242) CUT [ &lt;nick&gt; ]
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Disconnects a dcc chat connection.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.17">7.17 DEFPASS</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (200) DEFPASS &lt;nick&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Install default password for &lt;nick>. This should only be
+used at the request of &lt;nick>.</P>
+<DT><B>See also</B><DD><P>PASS, NEWPASS</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.18">7.18 COUNTRY</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (10) COUNTRY .&lt;country-code&gt;
+ (10) COUNTRY &lt;nick&gt;
+ (10) COUNTRY &lt;country&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Show which country &lt;nick&gt; is from. If the argument starts
+with a dot (.) it looks for the country-code. If not preceeded by
+a dot and nickname is not found on the channel, it assumes that
+the argument is the name of a country and tries to find the closest
+match.</P>
+<DT><B>Examples</B><DD><P>To show the name of the country which has the country-code <EM>.dk</EM>
+<BLOCKQUOTE><CODE>
+COUNTRY .dk
+</CODE></BLOCKQUOTE>
+
+To show which country <EM>foobar</EM> is from
+<BLOCKQUOTE><CODE>
+COUNTRY foobar
+</CODE></BLOCKQUOTE>
+
+To show the information on the country <EM>China</EM>
+<BLOCKQUOTE><CODE>
+COUNTRY china
+</CODE></BLOCKQUOTE>
+</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.19">7.19 DEBUGADD</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (200) DEBUGADD
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Receive debugging information through a dcc connection.</P>
+<DT><B>See also</B><DD><P>DEBUGDEL</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.20">7.20 DEBUGDEL</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (200) DEBUGDEL
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Stop receiving debugging information.</P>
+<DT><B>See also</B><DD><P>DEBUGADD</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.21">7.21 DO</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (200) DO &lt;raw irc command&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>The bot sends the &lt;raw irc cmd&gt; to the server. See
+<A HREF="http://sunsite.auc.dk/RFC/rfc.cgi?number=1459">RFC 1459</A></P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.22">7.22 EMAIL</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (10) EMAIL &lt;nick&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Shows the email address of the &lt;nick>, if it has been set.</P>
+<DT><B>See also</B><DD><P>SETEMAIL</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.23">7.23 EXCHANGE</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (10) EXCHANGE LIST
+ (10) EXCHANGE &lt;currency&gt;
+ (10) EXCHANGE &lt;amount&gt; &lt;from currency&gt; &lt;to currency&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Converts between various currencies. ISO 4217 abbreviations are used.</P>
+<P>The actual currencies are
+dependent on which the external scripts are able to download.
+Use &quot;<CODE>LIST</CODE>&quot; to see a list of currently known
+currencies.</P>
+<P>If only &lt;currency> is used, it will show a description of
+of the currency. In some cases a country-code can be used.</P>
+<P>The last format converts &lt;amount> units of &lt;from currency>
+into &lt;to currency>.</P>
+<DT><B>Settings</B><DD><P>EXECPROTECT must be off.</P>
+<P>External scripts and files must be installed. See the <CODE>currency</CODE> directory.</P>
+<DT><B>See also</B><DD><P>COUNTRY</P>
+<DT><B>Examples</B><DD><P>To show a list of all available currencies
+<BLOCKQUOTE><CODE>
+EXCHANGE list
+</CODE></BLOCKQUOTE>
+
+To show a description of the <CODE>USD</CODE> currency
+<BLOCKQUOTE><CODE>
+EXCHANGE usd
+</CODE></BLOCKQUOTE>
+
+To find out what currency is used in Sweden
+<BLOCKQUOTE><CODE>
+EXCHANGE Sweden
+</CODE></BLOCKQUOTE>
+
+To convert 11.5 UK pounds into German marks
+<BLOCKQUOTE><CODE>
+EXCHANGE 11.5 ukp dem
+</CODE></BLOCKQUOTE>
+
+To convert 4 US dollars into whatever currency is used in Denmark
+<BLOCKQUOTE><CODE>
+EXCHANGE 4 USD Denmark
+</CODE></BLOCKQUOTE>
+
+<BLOCKQUOTE><CODE>
+EXCHANGE 4 USD .dk
+</CODE></BLOCKQUOTE>
+</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.24">7.24 EXPADD</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (200) EXPADD &lt;word&gt; &lt;explaination&gt;
+ (200) EXPADD &lt;word&gt; = &lt;explaination&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Adds an explaination, which can be displayed with the EXPLAIN
+command. &lt;word&gt; must be seperated from &lt;explaination&gt;
+with a '=' or a whitespace.</P>
+<DT><B>See also</B><DD><P>EXPDEL, EXPLAIN</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.25">7.25 EXPDEL</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (10) EXPDEL &lt;word&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Removes the word and its attached explanation.</P>
+<DT><B>See also</B><DD><P>EXPADD, EXPLAIN</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.26">7.26 EXPLAIN</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (10) EXPLAIN &lt;subject&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Shows an explaination to a subject. Question mark (?) and
+asterisk (*) may be used as wildcards in &lt;subject>.</P>
+<DT><B>Options</B><DD><P><B>-S</B> = Search through bodies of each explaination.</P>
+<DT><B>See also</B><DD><P>EXPADD, EXPDEL</P>
+<DT><B>Examples</B><DD><P>To show the explaination on <EM>foobar</EM>
+<BLOCKQUOTE><CODE>
+EXPLAIN foobar
+</CODE></BLOCKQUOTE>
+
+To show all explainations that contain the word <EM>foobar</EM>
+<BLOCKQUOTE><CODE>
+EXPLAIN -s foobar
+</CODE></BLOCKQUOTE>
+
+To show all words in the vocabulary that starts with the
+letter 'b'
+<BLOCKQUOTE><CODE>
+EXPLAIN b*
+</CODE></BLOCKQUOTE>
+
+To show all words in the vocabulary
+<BLOCKQUOTE><CODE>
+EXPLAIN *
+</CODE></BLOCKQUOTE>
+</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.27">7.27 FIND</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (10) FIND &lt;regexp&gt;
+ (10) FIND &lt;regexp&gt; &lt;matches&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Find a line in an index file. Regular expressions may be
+used for the search. &lt;matches> specifies the maximal number
+of matches we are interested in. This defaults to 3. No more
+than 20 matches (5 matches in public commands) will be shown,
+no matter what.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.28">7.28 FINGER</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (50) FINGER &lt;nick&gt;
+ (50) FINGER &lt;hostname&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Retrieve remote information about a user. This is basically
+a front-end for the Unix 'finger' command.</P>
+<DT><B>Options</B><DD><P>Options are passed on to the Unix 'finger' command.</P>
+<DT><B>Settings</B><DD><P>EXECPROTECT must on off.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.29">7.29 GUESTLIST</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (100) GUESTLIST
+ (100) GUESTLIST &lt;match&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Shows all people on the channel. Wildcards (* and ?) can be used
+in &lt;match>. <CODE>XXX</CODE> in the level field means yours or higher
+level.</P>
+<DT><B>Options</B><DD><P><B>-I</B> = Internal. Shows additional debugging info. (This is
+only for level 242.)</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.30">7.30 HELP</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (0) HELP
+ (0) HELP &lt;command&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>If no arguments are passed this command shows a general help.
+If the argument is the name of a command, it shows a short
+description of that particular command.</P>
+<DT><B>See also</B><DD><P>SYNTAX</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.31">7.31 HOST</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (50) HOST &lt;nick&gt;
+ (50) HOST &lt;hostname&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Query nameserver about domain names and zones.
+This is basically a front-end for the Unix 'host' command.</P>
+<DT><B>Options</B><DD><P>Options are passed on to the Unix 'host' command.</P>
+<DT><B>Settings</B><DD><P>EXECPROTECT must on off.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.32">7.32 JOIN</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (50) JOIN &lt;channel&gt;
+ (50) JOIN &lt;channel&gt; &lt;key&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Joins a channel. If the channel has a channel key it can be
+added as well. If the bot already is on a channel it leaves
+this first.</P>
+<DT><B>See also</B><DD><P>LEAVE</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.33">7.33 INVITE</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (20) INVITE &lt;password&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Get an invitation from the bot if it is on an invite-only
+(+i) channel.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.34">7.34 KICK</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (50) KICK &lt;nick&gt; [reason]
+ (50) KICK &lt;pattern&gt; [reason]
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Kicks a certain nick or all people matching a pattern off
+the channel. If &lt;nick> is prepended by an asterisk (*)
+everybody from the same site will be kicked.</P>
+<DT><B>Options</B><DD><P><B>-K</B> = Kick all. Kicks all with matching user account.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.35">7.35 KICKLIST</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (20) KICKLIST
+ (20) KICKLIST &lt;match&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Shows the most recent kicks. Wildcards (* and ?) can be used
+in &lt;match>.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.36">7.36 LAG</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (20) LAG
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Shows the last ping time between the bot and its server.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.37">7.37 LANGUAGE</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (10) LANGUAGE &lt;language&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Changes your default language. This causes the bot to answer
+in that language if possible.</P>
+<P>&lt;language> can either be the native name of the language,
+or an abbreviation. Currently supported languages are
+<UL>
+<LI>EN = English</LI>
+<LI>DK = Dansk (Danish)</LI>
+<LI>SE = Svenska (Swedish)</LI>
+<LI>NO = Norsk (Norwegian)</LI>
+<LI>DU = Nederlands (Dutch)</LI>
+<LI>FR = Français (French)</LI>
+</UL>
+</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.38">7.38 LEAVE</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (50) LEAVE
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Leaves the current channel.</P>
+<DT><B>See also</B><DD><P>JOIN</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.39">7.39 LOG</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (242) LOG
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>missing...</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.40">7.40 ME</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (20) ME &lt;phrase&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Let the bot make a public action.</P>
+<DT><B>See also</B><DD><P>SAY</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.41">7.41 MUTE</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (100) MUTE ...
+ 
+</PRE>
+</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.42">7.42 MYNICK</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (10) MYNICK &lt;nick&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>This is an exotic command which you probably never have to use.</P>
+<P>There are two types of authentication. One for /dcc chat connections
+and one for normal /msg. Normally, this distinction is unrelevant,
+because when you authenticate both types gets authenticated at the
+same time.</P>
+<P>If the bot cannot see you on the channel (either because you aren't
+on the channel or you are on the other side of a netsplit) you loose
+the /msg authentication. If you don't change your nick the /dcc chat
+authentication gets transfered to the /msg authentication when it
+sees you again.</P>
+<P>However, if you change your nick while the bot cannot see you, the
+/msg doesn't get authenticated automatically. Use this command to
+make the bot aware of your new nick.</P>
+<DT><B>Examples</B><DD><P>If we assume that your new nick is <EM>foobar</EM>, send this though
+the /dcc chat connection.
+<BLOCKQUOTE><CODE>
+MYNICK foobar
+</CODE></BLOCKQUOTE>
+</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.43">7.43 NEWPASS</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (10) NEWPASS &lt;password&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>This command changes your password. You must already be
+authenticated with PASS before you can use this command.
+The password is stored in an encrypted format, and therefore
+not possible for the bot owner to see it.</P>
+<P>If you forget your password, you can ask the bot owner to
+install a new one with DEFPASS.</P>
+<P>If you forget the password and you are the bot  owner, you are
+in trouble (you'll have to copy the encrypted string from
+dancer.h to your entry in the dancer.users file.)</P>
+<P>Arguments to PASS and NEWPASS are hidden both for spylinks
+and the logfile, to ensure privacy.</P>
+<DT><B>See also</B><DD><P>DEFPASS, PASS</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.44">7.44 NEWSADD</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (50) NEWSADD ...
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>missing...</P>
+<DT><B>See also</B><DD><P>NEWSDEL, NEWSLIST, TELLME</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.45">7.45 NEWSDEL</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (50) NEWSDEL ...
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>missing...</P>
+<DT><B>See also</B><DD><P>NEWSADD, NEWSLIST, TELLME</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.46">7.46 NEWSLIST</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (10) NEWSLIST ...
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>missing...</P>
+<DT><B>See also</B><DD><P>NEWSADD, NEWSDEL, TELLME</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.47">7.47 NICK</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (50) NICK &lt;newnick&gt;
+ (50) NICK +
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Changes nickname to &lt;newnick&gt; or if the argument is '+'
+the next nick specified by the nickmask is choosen.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.48">7.48 OP</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (20) OP
+ (20) OP &lt;password&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Grants chanop status to you. If an argument is provided
+it is assumed to be your password, and PASS is called before
+OP.</P>
+<DT><B>See also</B><DD><P>PASS</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.49">7.49 QUIET</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (20) QUIET
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Makes the bot silent.</P>
+<DT><B>See also</B><DD><P>TALK</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.50">7.50 QUIT</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (242) QUIT
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Makes the bot give up its virtual life.</P>
+<DT><B>See also</B><DD><P>SHUTDOWN</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.51">7.51 RELOAD</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (242) RELOAD
+ (242) RELOAD &lt;userfile&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Reloads the userfile.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.52">7.52 REPORTADD</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (20) REPORTADD
+ 
+</PRE>
+</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.53">7.53 REPORTDEL</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (20) REPORTDEL
+ 
+</PRE>
+</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.54">7.54 RULES</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (0) RULES
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Shows the rules as defined in the config file.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.55">7.55 SAY</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (20) SAY &lt;phrase&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Let the bot say a phrase in public.</P>
+<DT><B>See also</B><DD><P>ME</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.56">7.56 SEEN</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+  (0) SEEN &lt;nick&gt;
+ (20) SEEN &lt;host&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Reports when the bot last has seen someone. Unregistered users
+can only use &lt;nick>. Chanops may also use &lt;host>, which
+can contain wildcards (asterisks and questionmarks.)</P>
+<DT><B>Options</B><DD><P>Options can only be used by level 20 and above, and not
+in public requests.</P>
+<P><B>-A</B> = All. Shows everybody having used &lt;nick></P>
+<P><B>-M</B> = Most used. Shows the most often use of &lt;nick></P>
+<P><B>-R</B> = Recent. Shows the most recent use of &lt;nick> (this
+is default behaviour)</P>
+<DT><B>See also</B><DD><P>USED</P>
+<DT><B>Examples</B><DD><P>To show when the nick <EM>foobar</EM> last was seen
+<BLOCKQUOTE><CODE>
+SEEN foobar
+</CODE></BLOCKQUOTE>
+
+To show all occurences of nick <EM>foobar</EM>
+<BLOCKQUOTE><CODE>
+SEEN -a foobar
+</CODE></BLOCKQUOTE>
+
+To show when the user <EM>foobar</EM> last was seen from any
+machine in the <EM>unsigned.int</EM> domain
+<BLOCKQUOTE><CODE>
+SEEN foobar@*.unsigned.int
+</CODE></BLOCKQUOTE>
+
+To show when anyone from <EM>unsigned.int</EM> last was seen
+<BLOCKQUOTE><CODE>
+SEEN *.unsigned.int
+</CODE></BLOCKQUOTE>
+</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.57">7.57 SERVER</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (200) SERVER
+ (200) SERVER &lt;server&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Changes to another server. If no arguments is supplied it returns the
+name of the server it is currently using.</P>
+<DT><B>See also</B><DD><P>SERVERADD, SERVERDEL, SERVERLIST, SERVERSTAT</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.58">7.58 SERVERADD</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (200) SERVERADD &lt;server&gt;
+ (200) SERVERADD &lt;server&gt; &lt;port&gt;
+ (200) SERVERADD &lt;server&gt; &lt;port&gt; &lt;password&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Adds the specified server with the optional options to the bot's list
+of servers.</P>
+<DT><B>See also</B><DD><P>SERVER, SERVERDEL, SERVERLIST, SERVERSTAT</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.59">7.59 SERVERDEL</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (200) SERVERDEL &lt;server&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Removes the specified server from the list. The specified parameter
+can be the ID shown in the SERVERLIST command. If the server was added
+in the bots .config file, it can't be removed completely, but will only
+get disabled.</P>
+<DT><B>See also</B><DD><P>SERVER, SERVERADD, SERVERLIST, SERVERSTAT</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.60">7.60 SERVERLIST</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (200) SERVERLIST
+ (200) SERVERLIST &lt;pattern&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Displays all, or the matching servers from the serverlist. It also shows
+port number, if a password is used, a unique ID (that can be used with
+SERVERSTAT or SERVERDEL) and if the server is currently disabled.</P>
+<DT><B>See also</B><DD><P>SERVER, SERVERADD, SERVERDEL, SERVERSTAT</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.61">7.61 SERVERSTAT</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (200) SERVERSTAT
+ (200) SERVERSTAT &lt;server&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Without argument, it shows the status of the current server (if it exists
+in the serverlist). With a server specified, it shows the selected server's
+status.</P>
+<DT><B>Options</B><DD><P><B>-E</B> = Enable the server</P>
+<P><B>-D</B> = Disable the server</P>
+<DT><B>See also</B><DD><P>SERVER, SERVERADD, SERVERDEL, SERVERLIST</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.62">7.62 SET</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (100) SET
+ (100) SET &lt;item&gt;
+ (100) SET &lt;group&gt;
+ (100) SET &lt;group&gt;.&lt;item&gt;
+ (100) SET &lt;item&gt; &lt;value&gt;
+ (100) SET &lt;group&gt;.&lt;item&gt; &lt;value&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Sets the value of a certain item. See the &quot;Setting&quot; chapter.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.63">7.63 SETEMAIL</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (10) SETEMAIL &lt;address&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Sets your own email field in the bot's user database.</P>
+<DT><B>See also</B><DD><P>EMAIL, SET, SVIEW</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.64">7.64 SHOW</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (0) SHOW &lt;nick&gt; &lt;command&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Redirect all output (except error messages) to &lt;nick> (can also
+be a channel.)</P>
+<DT><B>Examples</B><DD><P>To show <EM>foobar</EM> the output of &quot;<CODE>EXPLAIN xyz</CODE>&quot;
+<BLOCKQUOTE><CODE>
+SHOW foobar EXPLAIN xyz
+</CODE></BLOCKQUOTE>
+</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.65">7.65 SHUTDOWN</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (242) SHUTDOWN &lt;time&gt;
+ (242) SHUTDOWN &lt;time&gt; &lt;reason&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Broadcasts &lt;reason> to all connected clients, waits for
+&lt;time> and then quits. During the shutdown process no
+further commands (except those issued through a dcc connection)
+and no further dcc requests are accepted.</P>
+<DT><B>Options</B><DD><P><B>-C</B> = Cancel. Cancels the shutdown process.</P>
+<DT><B>See also</B><DD><P>QUIT</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.66">7.66 SPELL</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (10) SPELL &lt;sentence&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Checks the spelling of each word in the sentence.</P>
+<P>This command is basically a front-end to the Unix 'ispell' command.</P>
+<DT><B>Settings</B><DD><P>EXECPROTECT must be off</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.67">7.67 SPLIT</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (0) SPLIT
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Reports about the latest netsplits.</P>
+<DT><B>See also</B><DD><P>WHOLEFT</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.68">7.68 SPYADD</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (200) SPYADD
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Establishes a spylink. A spylink relays all commands sent to the bot.
+All passwords and other private information (for example the contents
+of SEEN and TELL) are hidden before being sent to the spylink.</P>
+<DT><B>See also</B><DD><P>SPYDEL, SPYLIST</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.69">7.69 SPYDEL</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (200) SPYDEL
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Removes a spylink.</P>
+<DT><B>See also</B><DD><P>SPYADD, SPYLIST</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.70">7.70 SPYLIST</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (200) SPYLIST
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Lists all users who have an active spylink.</P>
+<DT><B>See also</B><DD><P>SPYADD, SPYDEL</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.71">7.71 STATUS</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (100) STATUS
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Returns various information (including uptime.)</P>
+<DT><B>Options</B><DD><P><B>-A</B> = All. Return as much information as possible.</P>
+<DT><B>See also</B><DD><P>UPTIME</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.72">7.72 SVIEW</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+  (0) SVIEW
+ (20) SVIEW &lt;nick&gt;
+ 
+</PRE>
+</P>
+<DT><B>Options</B><DD><P><B>-A</B> = Accounts.</P>
+<P><B>-R</B> = Registered user.</P>
+<P><B>-S</B> = Short.</P>
+<DT><B>See also</B><DD><P>UPTIME</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.73">7.73 SYNTAX</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (0) SYNTAX &lt;command&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Shows a synopsis of the syntax of a command (a bit like these entries.)</P>
+<DT><B>See also</B><DD><P>HELP</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.74">7.74 TALK</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (20) TALK
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Make the bot talkative. It will (with a certain percentage probability)
+reply to certain public patterns.</P>
+<DT><B>See also</B><DD><P>MUTE, QUIET</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.75">7.75 TELL</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (10) TELL &lt;nick&gt; &lt;message&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Leave a &lt;message> for &lt;nick>, who will receive it the next
+time (s)he joins. Although you specify a nickname, the bot wil do the
+recognition by host.</P>
+<DT><B>See also</B><DD><P>TELLDEL, TELLLIST, TELLME</P>
+<DT><B>Examples</B><DD><P>To leave the message 'just do it' for <EM>foobar</EM>
+<BLOCKQUOTE><CODE>
+TELL foobar just do it
+</CODE></BLOCKQUOTE>
+</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.76">7.76 TELLDEL</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (10) TELLDEL &lt;who&gt;
+ (10) TELLDEL &lt;tell ID&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Removes a message previously stored by you.</P>
+<DT><B>See also</B><DD><P>TELL, TELLLIST, TELLME</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.77">7.77 TELLLIST</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (10) TELLLIST
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Shows all messages that you have stored for other people.</P>
+<DT><B>See also</B><DD><P>TELL, TELLDEL, TELLME</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.78">7.78 TELLME</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (0) TELLME
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Relays the first unread message stored for you.</P>
+<DT><B>Options</B><DD><P><B>-A</B> = All. Relay all messages at once.</P>
+<DT><B>See also</B><DD><P>TELL, TELLDEL, TELLLIST</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.79">7.79 TOP</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (10) TOP
+ 
+</PRE>
+</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.80">7.80 TOPIC</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (20) TOPIC
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Shows when and by whom the topic was set.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.81">7.81 TZ</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (10) TZ
+ (10) TZ list
+ (10) TZ [ now | &lt;time&gt; ] &lt;country&gt;
+ (10) TZ &lt;country 1&gt; &lt;country 2&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Converts between different timezones, or shows the current time
+in a specific timezone.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.82">7.82 UNBAN</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (50) UNBAN &lt;nick&gt;
+ (50) UNBAN &lt;pattern&gt;
+ (50) UNBAN &lt;ban ID&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Removes a ban from the banlist.</P>
+<DT><B>See also</B><DD><P>BAN, BANLIST, CHBAN</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.83">7.83 UPTIME</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (0) UPTIME
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Returns how long ago the bot was started.</P>
+<DT><B>See also</B><DD><P>STATUS</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.84">7.84 USED</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (242) USED
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Experimental...</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.85">7.85 USERADD</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (200) USERADD
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>This command adds the specified user to the bots database. A user must
+have certain fields of information. They are
+<UL>
+<LI>A registered nick name</LI>
+<LI>A host pattern that the user must match</LI>
+<LI>A status level</LI>
+</UL>
+
+By default, the
+person will get his/hers current nick as registered, and the host pattern
+the user is currently using will be set as recognized pattern.</P>
+<P>Or you can change the users properties after the user has been added
+with the &quot;<CODE>USERMOD command</CODE>&quot;.</P>
+<DT><B>Options</B><DD><P><B>-P</B> = Pattern.</P>
+<P><B>-Q</B> = Quiet</P>
+<P><B>-R</B> = Registered nick.</P>
+<DT><B>See also</B><DD><P>USERDEL, USERMOD, USERLIST</P>
+<DT><B>Examples</B><DD><P>
+<BLOCKQUOTE><CODE>
+USERADD foobar 10 foo@unsigned.int
+</CODE></BLOCKQUOTE>
+
+If the defaults aren't what you want, you may change them with the flags
+when adding
+<BLOCKQUOTE><CODE>
+USERADD -r FooBarbar -p foo@*.const.int foobar 10 foo@unsigned.int
+</CODE></BLOCKQUOTE>
+</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.86">7.86 USERDEL</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (200) USERDEL
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>missing...</P>
+<DT><B>See also</B><DD><P>USERADD, USERMOD, USERLIST</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.87">7.87 USERMOD</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (200) USERMOD
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>missing...</P>
+<DT><B>See also</B><DD><P>USERADD, USERDEL, USERLIST</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.88">7.88 USERLIST</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (20) USERLIST
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Shows the list of registered users and their level.</P>
+<DT><B>Options</B><DD><P><B>-A</B> = Accounts. Shows all registered accounts for each user.</P>
+<DT><B>See also</B><DD><P>USERADD, USERDEL, USERMOD</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.89">7.89 VRFY</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (50) VRFY &lt;nick&gt;
+ (50) VRFY &lt;address&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Used to verify an email address.</P>
+<P>This is a front-end to the Unix 'vrfy' command.</P>
+<DT><B>Settings</B><DD><P>EXECPROTECT must be off.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.90">7.90 WALL</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (242) WALL &lt;phrase&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Broadcasts a message (Write ALL) to all active dcc clients.
+This can also be used to remove dead connections.</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.91">7.91 WARNADD</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (100) WARNADD &lt;nick&gt; &lt;description&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Adds a warning. If &lt;nick> is prepended with an asterisk (*) then
+the entire domain will match the warning.</P>
+<DT><B>See also</B><DD><P>WARNDEL, WARNLIST</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.92">7.92 WARNDEL</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (100) WARNDEL &lt;warn number&gt;
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Removes a warning.</P>
+<DT><B>See also</B><DD><P>WARNADD, WARNLIST</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.93">7.93 WARNLIST</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (20) WARNLIST
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Shows the warnings.</P>
+<DT><B>See also</B><DD><P>WARNADD, WARNDEL</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<H2><A NAME="ss7.94">7.94 WHOLEFT</A></H2>
+
+<P>
+<DL>
+<P>
+<DL>
+<DT><B>Synopsis</B><DD><P>
+<PRE>
+ (0) WHOLEFT
+ 
+</PRE>
+</P>
+<DT><B>Description</B><DD><P>Lists the people are on the other side of a netsplit.</P>
+<DT><B>Options</B><DD><P><B>-A</B> = Accounts. Shows the accounts of the splitted users.</P>
+<DT><B>See also</B><DD><P>SPLIT</P>
+</DL>
+</P>
+</DL>
+</P>
+
+
+<HR>
+<A HREF="dancerdoc-6.html">Previous</A>
+Next
+<A HREF="dancerdoc.html#toc7">Table of Contents</A>
+</BODY>
+</HTML>

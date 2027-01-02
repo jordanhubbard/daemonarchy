@@ -1,0 +1,272 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Partial Classes and Stub routines</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Code Inclusion and Partial Classes"
+HREF="inclusion.html"><LINK
+REL="PREVIOUS"
+TITLE="Code Inclusion and Partial Classes"
+HREF="inclusion.html"><LINK
+REL="NEXT"
+TITLE="Abstract Classes and Subtyping"
+HREF="abstract.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="inclusion.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 4. Code Inclusion and Partial Classes</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="abstract.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="AEN1161"
+>4.2. Partial Classes and Stub routines</A
+></H1
+><P
+>Partial classes have no associated type and contain code that may only be included by other classes.  Partial classes may not be instantiated: no routine calls from another class into a partial class are allowed, and no variables may be declared in another class of such a type.</P
+><P
+>A stub feature may only be present in a partial class.  They have no body and are used to reserve a signature for redefinition by an including class.  If code in a partial class contains calls to an unimplemented method, that method must be explicitly provided as a stub.  The following class is a stub debugging class which checks on the value of a boolean and then prints out a debugging message (preceeding by the class name of 'self')
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>partial class DEBUG_MSG is
+   stub debug:BOOL;
+
+   debug_msg(msg:STR) is
+   -- Prints out the type of "self" and a debugging message
+      if not debug then
+         -- Don't print out the message if the debug flag is false
+         return;
+      end;
+      type_str:STR;
+      -- Declared here since used in both branches of the if
+      if ~void(self) then
+         type_id:INT := SYS::tp(self);
+         -- SYS::tp will not work if self is void!
+         type_str:STR := SYS::str_for_tp(type_id);
+      else
+         type_str := "VOID SELF";
+      end;
+      #OUT + "Debug in class:" + type_str + " " + msg + "\n";
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>This class can be used by some other class - for instance, a main routine that wants to print out all the arguments to main.  The stub routine 'debug' must be filled in using either an attribute (a constant, in this case) or a routine.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class MAIN is
+   include DEBUG_MSG;
+
+   const debug:BOOL := true;           -- Fill in the stub.
+
+   main(args:ARRAY{STR}) is
+      loop
+         arg:STR := args.elt!
+         debug_msg("Argument:"+arg);    -- Print out the argument
+      end;
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+>Points to note</H2
+><P
+><P
+></P
+><UL
+><LI
+><P
+>Partial classes cannot be used to instantiate parameters of a parametrized class. For example, 'ARRAY{DEBUG_MSG}' would not be legal.</P
+></LI
+><LI
+><P
+>Create cannot be called on  a partial class, nor can a partial class occur as the type of a variable or attribute.</P
+></LI
+></UL
+></P
+><H2
+><A
+NAME="AEN1175"
+>4.2.1. Mixins: A Prompt Example</A
+></H2
+><P
+>This  code demonstrates the use of partial classes.  Each <TT
+CLASS="LITERAL"
+>MIXIN</TT
+> class provides a different way of prompting the user; each can be combined with <TT
+CLASS="LITERAL"
+>COMPUTE</TT
+> to make a complete program.  The stub in <TT
+CLASS="LITERAL"
+>COMPUTE</TT
+> allows that class to be type checked without needing either mix-in class.  Only <TT
+CLASS="LITERAL"
+>COMPUTE_A</TT
+> and <TT
+CLASS="LITERAL"
+>COMPUTE_B</TT
+> may actually be instantiated.</P
+><P
+>Now suppose that we have a 'COMPUTE' class that requires a prompt for some input data.  It can leave the prompt routine as a stub, which will later be filled in by some prompt class
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>partial class COMPUTE is
+   stub prompt_user:STR;
+
+   main is
+      res ::= prompt_user;
+      -- Convert it to an integer and do something with it
+      i:INT := res.cursor.get_int;
+      #OUT + "I'm going to compute with this number, now:" + i + "\n";
+      ...
+   end;
+end; -- partial class COMPUTE</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>We can now create different computation classes by mixing an arbitrary prompt style with the main computation partial class.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class COMPUTE_A is
+   include COMPUTE;
+   include PROMPT_STYLE_A;
+end; -- class COMPUTE_A
+
+class COMPUTE_B is
+   include COMPUTE;
+   include PROMPT_STYLE_B;
+end; -- class COMPUTE_B</PRE
+></TD
+></TR
+></TABLE
+></P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="inclusion.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="abstract.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Code Inclusion and Partial Classes</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="inclusion.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Abstract Classes and Subtyping</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

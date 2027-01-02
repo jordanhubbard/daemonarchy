@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/aften-0.0.8.tar.bz2",
+ "version": "0.0.8",
+ "license": "",
+ "origin": "audio/aften",
+ "package": "//pkgs/audio/aften",
+ "tarball_sha256": "87cc847233bb92fbd5bed49e2cdd6932bb58504aeaefbfd20ecfbeb9532f0c0a",
+ "imported_patches": [
+  "patches/patch-libaften_cpu__caps.h"
+ ],
+ "result_digest": "bee19a9cfe859ab2e81726bca2953248edb4b3cfb3a6a9e27bc30b40ebee27c0",
+ "dropped_build_files": []
+}

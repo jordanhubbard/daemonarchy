@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/atlesn/libartnet/tar.gz/v1.2.0",
+ "version": "v1.2.0",
+ "license": "LGPL21",
+ "origin": "misc/libartnet",
+ "package": "//pkgs/misc/libartnet",
+ "tarball_sha256": "f528d971808348bc574ecf8d7192a8fea179e7e41201b1ab48890834c7fd52be",
+ "imported_patches": [],
+ "result_digest": "e5ef3f11d0921f95bc91be55f4535803d775282e43b2093e187648f3a296c6bf",
+ "dropped_build_files": []
+}

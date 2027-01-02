@@ -1,0 +1,15 @@
+{
+ "url": "https://codeload.github.com/saebyn/munkres-cpp/tar.gz/v1.0.0-6-g61086fc",
+ "version": "v1.0.0-6-g61086fc",
+ "license": "GPLv2",
+ "origin": "math/munkres-cpp",
+ "package": "//pkgs/math/munkres-cpp",
+ "tarball_sha256": "608d2032b0fe1592085df501248b9e46c5da6a3de863092daafa64f2cb8b46d3",
+ "imported_patches": [
+  "patches/patch-CMakeLists.txt",
+  "patches/patch-tests_CMakeLists.txt",
+  "patches/patch-tests_adapters_std__2d__arraytest.cpp"
+ ],
+ "result_digest": "31b0fb93b0dafb7d10d82a382708f6f26fb42c4311c0f1cd2fd74192d8c03b3a",
+ "dropped_build_files": []
+}

@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/sqlcached-r6.tgz",
+ "sha256": "43e4c8852fa0854494f0f0fe12a523701208eabd8b7fd0dedc79d1bb45c952ed",
+ "strip_prefix": "sqlcached",
+ "version": "r6",
+ "license": "",
+ "origin": "databases/sqlcached",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "553c3826e92a5049efffb59a585645fed5c7bbc9cf506a381531abd5e8b939a0"
+}

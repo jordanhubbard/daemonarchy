@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/starlanes-1.2.2.tar.gz",
+ "sha256": "0ce2db991e8a707c65eeb7799cbe4d6c39c623b86c1a9999b0146076194d612a",
+ "strip_prefix": "starlanes-1.2.2",
+ "version": "1.2.2",
+ "license": "",
+ "origin": "games/starlanes",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "38c79ec0043f635a5bd07f626fb2a23e9342aa01f7d9f1969310f28e9f69a129"
+}

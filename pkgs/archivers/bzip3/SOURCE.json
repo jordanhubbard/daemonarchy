@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/bzip3-1.5.4.tar.xz",
+ "sha256": "fac65d7f39ae73c1c9221a97075eebeb27696299b02ad1e01ec039ab0eca9fca",
+ "strip_prefix": "bzip3-1.5.4",
+ "version": "1.5.4",
+ "license": "APACHE20 BSD2CLAUSE LGPL3+",
+ "origin": "archivers/bzip3",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "41d139c19efd0ace45f2b407308103b2c672b069db5b1721437108ff3963c960"
+}

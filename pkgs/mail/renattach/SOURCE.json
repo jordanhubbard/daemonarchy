@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/renattach-1.2.4.tar.gz",
+ "sha256": "05b6a7dfde17165a35cdb60a7909899bc8060cbc3468f06ce31745e285153155",
+ "strip_prefix": "renattach-1.2.4",
+ "version": "1.2.4",
+ "license": "GPLv2+",
+ "origin": "mail/renattach",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "4a6a76baa94596601b2cc3d234b4b997867ea3c0ba0bec081bcd06c54d8d186c"
+}

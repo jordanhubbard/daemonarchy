@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/bindfs-1.18.3.tar.gz",
+ "version": "1.18.3",
+ "license": "GPLv2",
+ "origin": "filesystems/bindfs",
+ "package": "//pkgs/filesystems/bindfs",
+ "tarball_sha256": "178a723d7039bae3ab1cef2fc93e5e8693c4184f52519c0e9a1deee93b838df1",
+ "imported_patches": [],
+ "result_digest": "c32e2625b24d0b9400bdcf7e4c4b9578c2e248b40600759f06b9bda2d14ec727",
+ "dropped_build_files": []
+}

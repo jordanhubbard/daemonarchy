@@ -1,0 +1,14 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/cal3d/cal3d-20060720.tar.bz2",
+ "version": "0.11.1",
+ "license": "",
+ "origin": "graphics/cal3d",
+ "package": "//pkgs/graphics/cal3d",
+ "tarball_sha256": "c40071e14b9b1f71e36b36d29796bd7de41a1d32b1de6307ffdb334cb39418de",
+ "imported_patches": [
+  "patches/patch-src_cal3d_loader.cpp",
+  "patches/patch-src_cal3d_platform.h"
+ ],
+ "result_digest": "faa28b03ee16c16e6a06a7b2ed2dd68e249b6a055da5a61e79825b5a45f6961a",
+ "dropped_build_files": []
+}

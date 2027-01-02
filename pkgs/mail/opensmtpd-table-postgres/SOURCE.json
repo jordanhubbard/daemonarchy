@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/opensmtpd/table-postgres/tar.gz/1.1.1",
+ "sha256": "d2f55e30736cdd1490d978091151aeca50a451169a5efd077f2e5a809cb2a979",
+ "strip_prefix": "table-postgres-1.1.1",
+ "version": "1.1.1",
+ "license": "ISCL",
+ "origin": "mail/opensmtpd-table-postgres",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile.am"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "85297f3ec3ee7f37dccb35128d2c663e02f25d103acb6e25b5b83b51bcc8dbaa",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

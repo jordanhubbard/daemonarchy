@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/icc-profiles-openicc-1.3.1.tar.bz2",
+ "sha256": "a6a8b3b1153faa3a84e71ed81206b19335902fae5f7dee5427a381f4983c217d",
+ "strip_prefix": "icc-profiles-openicc-1.3.1",
+ "version": "1.3.1",
+ "license": "ZLIB",
+ "origin": "graphics/icc-profiles-openicc",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "f3aa5b6e98f31cf1da5e7906e6b4f2f08d747b5c28927d343ed69bbb917b7e3e"
+}

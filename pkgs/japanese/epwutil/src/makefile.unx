@@ -1,0 +1,22 @@
+# EPWUTIL Makefile for UNIX/gcc
+
+CC	?= cc
+CFLAGS	?= -O -pipe
+CFLAGS	+= -DUNIX -DEUC
+
+.c.o:
+	$(CC) -c $(CFLAGS) $*.c
+
+all: catdump bookinfo squeeze
+
+catdump: catdump.o
+	$(CC) $(CFLAGS) -o catdump catdump.o 
+
+bookinfo: bookinfo.o bread.o epw.h
+	$(CC) $(CFLAGS) -o bookinfo bookinfo.o bread.o
+
+squeeze: squeeze.o bread.o bwrite.o epw.h
+	$(CC) $(CFLAGS) -o squeeze squeeze.o bread.o bwrite.o
+
+clean:
+	-rm catdump bookinfo squeeze *.o

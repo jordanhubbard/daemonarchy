@@ -1,0 +1,46 @@
+ main homepage     Psychosis
+      provider
+
+inspiration of     Gilligan         (disk space check)
+      features     MACKerMD         (CD-i bumper + more)
+                   PinkFuzz         (overlapped i/o)
+                   pUSSHEAD         (CD-i bumper)
+                   Riznick          (track manipulation)
+                   Sam2000          (Nero image extraction)
+                   X69              (CD-i bumper)
+                   [ryan]           (mode-1 image check)
+		   
+    additional     Heiko Eissfeldt  (Reed-Solomon routines)
+      features
+      
+  code porters     CISC             (AmigaOS)
+                   Darrell Walisser (MacOS)
+                   David Weinehall  (AIX, SunOS, IRIX)
+                   Guardian         (OS/2)
+                   hvr              (HPUX, IRIX, Linux)
+                   NiB              (BeOS)
+
+   bug hunters     AnimalRob
+& beta testers     Emerald Phoenix
+                   Link Phoenix
+                   liquidmetal
+                   motaman
+                   oj`
+                   phix
+                   Sam2000
+                   X69
+                   |Zanatos|
+
+    additional     Cooj
+        thanks     DiEKennY
+    and greets     Entil
+                   Ramze
+
+                   All who dedicated their time creating 
+                   a GUI for users running the non-GUI 
+                   versions of VCDGear
+
+                   Ops and users of 
+                   #pcdvd
+
+                   Anyone else who I might have missed

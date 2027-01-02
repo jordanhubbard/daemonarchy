@@ -1,0 +1,59 @@
+foobar
+=========== all ============
+/objdir/Makefile
+/objdir/_mkc_pkgconfig_lua.err
+/objdir/_mkc_pkgconfig_lua.res
+/objdir/_mkc_prog_pkg-config.err
+/objdir/_mkc_prog_pkg-config.res
+/objdir/bar.lua
+/objdir/expect.out
+/objdir/foo.lua
+/objdir/foobar
+/objdir/foobar.in
+/objdir/hello_lua2.test.out.tmp
+/objdir/test.mk
+========= install ==========
+/objdir/prefix/bin/foobar
+/objdir/prefix/share/lua/X.Y/bar.lua
+/objdir/prefix/share/lua/X.Y/foo.lua
+======== uninstall =========
+========== clean ===========
+/objdir/Makefile
+/objdir/_mkc_pkgconfig_lua.err
+/objdir/_mkc_pkgconfig_lua.res
+/objdir/_mkc_prog_pkg-config.err
+/objdir/_mkc_prog_pkg-config.res
+/objdir/bar.lua
+/objdir/expect.out
+/objdir/foo.lua
+/objdir/foobar.in
+/objdir/hello_lua2.test.out.tmp
+/objdir/test.mk
+======= cleandir ==========
+/objdir/Makefile
+/objdir/bar.lua
+/objdir/expect.out
+/objdir/foo.lua
+/objdir/foobar.in
+/objdir/hello_lua2.test.out.tmp
+/objdir/test.mk
+========= install2 ==========
+/objdir
+/objdir/Makefile
+/objdir/bar.lua
+/objdir/expect.out
+/objdir/foo.lua
+/objdir/foobar
+/objdir/foobar.in
+/objdir/hello_lua2.test.out.tmp
+/objdir/home
+/objdir/home/cheusov
+/objdir/home/cheusov/local
+/objdir/home/cheusov/local/bin
+/objdir/home/cheusov/local/bin/foobar
+/objdir/home/cheusov/local/share
+/objdir/home/cheusov/local/share/lua
+/objdir/home/cheusov/local/share/lua/X.Y
+/objdir/home/cheusov/local/share/lua/X.Y/bar.lua
+/objdir/home/cheusov/local/share/lua/X.Y/foo.lua
+/objdir/test.mk

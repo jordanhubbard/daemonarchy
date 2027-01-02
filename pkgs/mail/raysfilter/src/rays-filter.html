@@ -1,0 +1,555 @@
+<HTML>
+
+<TITLE>Ray's Mail Filter</TITLE>
+</HEAD>
+
+<BODY>
+<TABLE BORDER=0 CELLSPACING=5 CELLPADDING=5 WIDTH="100%">
+   <TR>
+      <TD VALIGN="TOP" COLSPAN=2>
+         <H1>Ray's Mail Filter</H1>
+         <B>Version 1.04/1.14</B>
+      </TD>
+      <TD WIDTH="10%">
+      </TD>
+      <TD WIDTH="100" ALIGN="RIGHT" VALIGN="TOP" ROWSPAN=2>
+      <IMG SRC="http://www.sbu.ac.uk/graphics/sbu_logo.gif">
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP">
+         On this page:-<BR>
+         <HR>
+         <A HREF="#description">Description</A><BR>
+         <A HREF="#platform">Platform</A><BR>
+         <A HREF="#licence">Copyright and Licence</A><BR>
+         <A HREF="#requirements">Requirements</A><BR>
+         <A HREF="#rationale">Rationale</A><BR>
+         <A HREF="#theory">Theory</A><BR>
+         <A HREF="#method">Method</A><BR>
+         <A HREF="#reject_files">Rejected Message Files</A><BR>
+         <A HREF="#smtp_reply">SMTP reply</A><BR>
+         <A HREF="#log_files">Log files</A><BR>
+         <A HREF="#known_bugs">Known Bugs</A><BR>
+         <A HREF="#other_sw">Interaction with Other Software</A><BR>
+         <A HREF="#rel_notes">Release Notes</A><BR> 
+      </TD>
+      <TD VALIGN="TOP">
+         Other pages:-<BR>
+         <HR>
+         <A HREF="install.html">Installation</A><BR>
+         <A HREF="configure.html">Configuration</A><BR>
+         <A HREF="operate.html">Operation</A><BR> 
+         <A HREF="utilities.html">Utilities</A><BR>
+      </TD>
+   </TR>
+</TABLE>
+
+<P><BR>
+<A NAME="description"></A>
+<H3>Description</H3>
+
+Ray's Mail Filter is a mail message filter for use on mail servers that run
+<A HREF="http://www.sendmail.org/">Sendmail</A> 
+versions <B>8.10.1</B> onwards.
+<P> 
+The filter examines messages being processed by Sendmail, and accepts or 
+rejects them on the basis of their header contents.  In addition to the  
+main message headers, the filter examines the MIME part headers within a   
+multipart message.  It can therefore be used to reject messages containing  
+attachments with particular filenames or filename extensions.
+<P>
+Rejection criteria are controlled by <A HREF="configure.html">configuration 
+files</A>, and can be changed without having to re-start the filter.  Using
+the configuration files as supplied, the filter will reject any message that 
+has an attachment of a type that is listed as "unsafe" in the
+<A HREF="http://support.microsoft.com/support/kb/articles/Q262/6/17.ASP">
+Microsoft Outlook E-mail Security Update</A> (Article ID: Q262617).
+<P>
+As a partial defence against malicious exploitation of the 
+<A HREF="http://www.microsoft.com/technet/security/bulletin/ms00-043.asp">
+buffer overrun problem</A> in certain versions of Microsoft Outlook, the filter
+will also reject messages whose <I>Date</I> header is more than 60 characters
+in length.
+<P>
+Rejected messages are saved in <A HREF="#reject_files">message files</A>, 
+annotated to show the reason for rejection.
+A <A HREF="#log_files">log</A> is kept of all messages processed by the filter.
+
+<P><BR>
+<A NAME="platform"></A>
+<H2>Platform</H2>
+
+Rays Mail Filter has been run on the following platforms:
+<P>
+<TABLE BORDER=1 CELLSPACING=1 CELLPADDING=5>
+   <TR>
+      <TD><B>H/W</B></TD><TD><B>O/S</B></TD>
+      <TD><B>Sendmail<BR>version</B></TD><TD><B>Remarks</B></TD>
+   </TR>
+   <TR VALIGN="TOP">
+      <TD>Dec Alpha</TD>
+      <TD>Digital Unix V4.0F</TD>
+      <TD>8.10.1<BR>8.11.0.Beta1<BR>8.11.0</TD>
+      <TD>Development machine.</TD>
+   </TR>
+   <TR VALIGN="TOP">
+      <TD>i686</TD>
+      <TD>Linux (Red Hat 6.1)</TD>
+      <TD>8.10.1</TD>
+      <TD>&nbsp;</TD>
+   </TR>
+   <TR VALIGN="TOP">
+      <TD>i686</TD>
+      <TD>Linux (Red Hat 6.2)</TD>
+      <TD>8.11.0</TD>
+      <TD>&nbsp;</TD>
+   </TR>
+</TABLE>
+
+
+<P><BR>
+<A NAME="licence"></A>
+<H2>Copyright and Licence</H2>
+
+Copyright on Ray's Mail Filter is held by 
+<A HREF="http://www.sbu.ac.uk/">South Bank University</A>, London, UK.
+<P>  
+The software is distributed under the terms of the 
+<A HREF="http://www.fsf.org/copyleft/gpl.html">GNU General Public Licence</A>.
+
+
+<P><BR>
+<A NAME="requirements"></A>
+<H2>Requirements</H2>
+
+<UL>
+<LI>An ANSI-compatible C compiler is required to compile the program.
+<P>
+<LI>The filter program has to be linked with the Sendmail Mail Filter API ("Milter"), 
+    which is distributed with Sendmail version 8.10.1 onwards.
+<P>
+<LI>The Unix Syslog utility  is used to keep a log of all messages processed.
+<P>
+<LI>The shell scripts provided to start, stop and reset the filter require awk.
+<P>
+<LI>The optional utility provided to analyze rejected messages requires perl.
+</UL>
+
+
+<P><BR>
+<A NAME="rationale"></A>
+<H3>Rationale</H3>
+
+Executable entities (Visual Basic scripts, Windows Shell Scrap files, ".EXE" 
+files, etc.) may be included as "attachments" in multipart, MIME format e-mail 
+messages. Some of these attachments may be harmful viruses, such as the recently 
+prevalent "ILOVEYOU" and "Life Stages" viruses.  It was considered desirable 
+to filter out and reject all messages which have such attachments, on the 
+grounds that they may be viruses.
+
+<P><BR>
+<A NAME="theory"></A>
+<H3>Theory</H3>
+
+Within a multipart MIME message, the "parts" (main message and "attachments") are 
+delimited by a string of characters known as a <I>boundary.</I>  The boundary is 
+defined in the <I>Content-Type</I> header of the main message. The following is 
+an example:
+<BLOCKQUOTE>
+<PRE>
+Content-Type: multipart/mixed;
+        boundary="----_=_NextPart_000_01BFB5AF.795C3FBA"
+</PRE>
+</BLOCKQUOTE>
+Within the body of the message, each occurrence of the boundary is followed by 
+a number of headers relating specifically to that part. An "attachment" part 
+containing a Visual Basic script, for example, can be identified by the presence 
+of a file name with an extension such as ".vbs" in its <I>Content-Type</I> and 
+<I>Content-Disposition</I> headers. For instance, the "ILOVEYOU" virus was 
+contained in an attachment which began with the following boundary and headers:
+
+<BLOCKQUOTE>
+<PRE>
+------_=_NextPart_000_01BFB5AF.795C3FBA
+Content-Type: application/octet-stream;
+	name="LOVE-LETTER-FOR-YOU.TXT.vbs"
+Content-Transfer-Encoding: quoted-printable
+Content-Disposition: attachment;
+	filename="LOVE-LETTER-FOR-YOU.TXT.vbs"
+</PRE>
+</BLOCKQUOTE>
+
+The Sendmail Mail Filter API allows third-party programs access to mail 
+messages as they are being processed, in order to filter meta-information and 
+content. This allowed a filter to be developed which can scan a message for 
+the presence of characteristic text strings (e.g. 'name="<I>xxxxx</I>.vbs"') in 
+certain specified headers (e.g. "Content-Type"), and reject the message if 
+such a string is found.
+<P>
+As the filter can scan all the message headers, it can also be configured to 
+reject messages where, for example, the <I>Subject</I> header of the main message
+contains text which suggests the possible presence of a virus. 
+
+<P><BR>
+<A NAME="method"></A>
+<H3>Method</H3>
+
+On startup (or on receipt of a USR1 signal), the program reads a set of header names 
+and suspect text strings from <A HREF="configure.html">configuration files</A>. 
+Regular expressions, like those used with the Unix 'grep'command, are used to 
+specify both the headers and the suspect strings.
+<P>
+Then, for each message received by Sendmail, the filter performs the following tasks:
+<UL>
+   <LI>Reads each of the message headers.  If the header name matches one of those
+       in the configuration file, the header text (after the ':') is examined to see 
+       whether it contains any of the suspect text strings. The message is flagged 
+       for rejection if a match is found.  If a <I>Date</I> header is found, it is 
+       checked for length.  The message is flagged for rejection if the <I>Date</I> 
+       header is more than 60 characters in length.  If a <I>Content-Type</I> header 
+       is found, the program looks in it for the definition of a <I>boundary</I>.
+
+<P><LI>If a boundary definition is found, the filter program scans the body of the 
+       message looking for occurrences of that boundary (this is done even if the
+       message has already been flagged for rejection, so that all the possible
+       causes of rejection are found). Whenever it finds a boundary, 
+       the program reads the subsequent MIME part headers, and subjects each one 
+       to the same test as the main message headers. Again, the message is flagged 
+       for rejection if a match is found.
+       <P>
+       (If the body of the message is longer than 65,535 characters, Sendmail 
+       passes it to the filter in "chunks" of no more than that size.  When scanning
+       the message body, the filter "overlaps" adjacent chunks in order to detect 
+       boundaries and suspect text strings which would otherwise be split between 
+       chunks.)
+
+<P><LI>While a message is being processed it is stored in a "temporary" file.
+       If the message is rejected, this file is renamed and  made permanent. 
+       The name of this file then incorporates the <I>username</I> part of the 
+       sender's e-mail address.  The file contains the complete text of the 
+       message, annotated to identify each string which caused the message 
+       to be rejected and the header in which it occurred.
+
+<P><LI>If a message is rejected, the filter provides Sendmail with an 
+       <A HREF="#smtp_reply">SMTP reply</A> to return to the sender,
+       informing them that the message could not be delivered and giving 
+       the reason.
+
+<P><LI>Acceptance or rejection of the message is recorded in the <A HREF="#log_files">
+       system log</A>.
+</UL>
+
+<P><BR>
+<A NAME="reject_files"></A>
+<H3>Rejected Message Files</H3>
+
+A rejected message will be saved in a file.  
+<P>
+The name of the file will consist of
+the "username" part of the sender's e-mail address and a "random" string of
+characters.  For example, a rejected message from A.N.Other@some.co.uk may be saved
+as "A.N.Other.aawfiA". 
+<P>
+The file contains the text of the message, annotated as follows:-
+<UL>
+<LI>A diagnostic note will appear at the end of the message or, in a long
+    message, at the end of each "chunk" of 65,535 characters, e.g.
+<PRE>
+=====================================================
+Note inserted by Ray's Mail Filter
+-----------------------------------------------------
+This chunk (bodylen):    65535
+Overlap from previous:       0
+Buffer contains:         65535
+Overlap to next chunk:    1024
+=====================================================
+</PRE>
+<P>
+<LI>If a suspect string occurs in one of the main message headers, (or the 
+    <I>Date</I> header is found to be suspiciously long), a note is inserted 
+    into the file immediately after the offending header, e.g.
+<PRE>
+Message-ID: <20000626101717.2799.qmail@ab.cdefg.com>
+From: lists@wxyz.com
+To: A.Student@sbu.ac.uk
+Subject: Mail from Jokes Online
+-----------------------------------------------------
+Ray's Mail Filter found the following pattern:
+:_ Jokes
+in this header:
+Subject: Mail from Jokes Online
+-----------------------------------------------------
+Reply-to: lists@wxyz.com
+X-Mailer: WXYZ-Mailing List Service
+</PRE>
+<P>
+<LI>If a suspect string occurs in a MIME header, it will be reported
+     in the diagnostic note at the end of the 64kB chunk in which the
+     MIME header occurs, e.g.
+<PRE>
+=====================================================
+Note inserted by Ray's Mail Filter
+-----------------------------------------------------
+This chunk (bodylen):    65535
+Overlap from previous:       0
+Buffer contains:         65535
+-----------------------------------------------------
+Ray's Mail Filter found the following pattern:
+:_ name=\".*\.exe\"
+in this header:
+Content-Type: application/octet-stream;
+        name="Beckham.exe"
+
+-----------------------------------------------------
+Overlap to next chunk:    1024
+=====================================================
+</PRE>
+</UL>
+<I>Note:</I> The token<TT> ":_" </TT> is not part of the suspect string.  It is
+included in these notes for the benefit of the 
+<A HREF="utilities.html#mf-analyze">Analysis Utility</A>
+<P><BR>
+<A NAME="smtp_reply"></A>
+<H3>SMTP reply</H3>
+
+The filter program specifies an SMTP reply for Sendmail to return in response
+to a rejected message.  For example:
+<P>
+<BLOCKQUOTE>
+554 5.7.1 Message was rejected because it contains signs of a possible virus (name=\".*\.vbs\")
+
+</BLOCKQUOTE>
+<P>
+This consists of the following components:-
+<P>
+<UL>
+<LI>The <A HREF="http://www.faqs.org/rfcs/rfc821.html">RFC 821</A>
+    three-digit reply code 554 (Transaction failed)
+<P>
+<LI>The <A HREF="http://www.faqs.org/rfcs/rfc1893.html">RFC 1893</A> /
+    <A HREF="http://www.faqs.org/rfcs/rfc2034.html">RFC 2034</A>
+    extended reply code 5.7.1:-
+    <UL>
+        <LI>5 = Permanent failure;
+        <LI>7 = Security or policy status; 
+        <LI>1 = Delivery not authorised, message refused.
+    </UL>
+<P>
+<LI>A text message which can be specified at compile time (default message
+    shown above).
+<P>
+<LI>The suspect string(s) which caused the message to be rejected are appended 
+    to the text message as a comma-separated list in brackets.
+</UL>
+
+<P><BR>
+<A NAME="log_files"></A>
+<H3>Log files</H3>
+
+The filter program keeps its own log file,<TT> mail-filter.log </TT>in its 
+working directory, and also makes entries in a system log file.
+<P>
+<TT>mail-filter.log </TT>records when the filter is started, stopped or signalled to
+re-read its configuration files, e.g.
+<BLOCKQUOTE>
+<PRE>
+21-Jun-2000 11:19:46 : Starting rays-filter; FAIL_COUNT = 0
+28-Jun-2000 14:35:17 : Signalling rays-filter to read configuration files
+04-Jul-2000 16:31:49 : Stopping rays-filter; WAIT = 6
+</PRE>
+</BLOCKQUOTE>
+<P>
+The filter makes entries in the system log file using the following function calls:
+<BLOCKQUOTE>
+<PRE>
+openlog("rays-filter", LOG_PID, LOG_USER);
+
+syslog(LOG_INFO, "<I>text</I>");
+</PRE>
+</BLOCKQUOTE>
+The following are typical examples of system log entries:-
+<BLOCKQUOTE>
+<TT>
+Program starting<P>
+Read 3 header names from /usr/local/src/mail-filters/header_list.conf<P>
+Read 48 strings from /usr/local/src/mail-filters/string_list.conf<P>
+Accepted message:  From: &lt;a.n.other@sbu.ac.uk&gt;  To: &lt;some.body@talk21.com&gt;  
+Subject: medical stories<P>
+*Rejected message:  From: &lt;some.one@somewhere.ac.uk&gt;  
+To: &lt;butlerra@sbu.ac.uk&gt;  
+Subject: Test
+</TT>
+</BLOCKQUOTE>
+
+<P><BR>
+<A NAME="known_bugs"></A>
+<H3>Known Bugs</H3>
+
+<TABLE BORDER=1 CELLSPACING=1 CELLPADDING=10>
+   <TR>
+      <TD><B>H/W</B></TD>
+      <TD><B>O/S</B></TD>
+      <TD><B>Sendmail<BR>version</B></TD>
+      <TD><B>Observations</B></TD>
+   </TR>
+   <TR VALIGN="TOP">
+      <TD>Dec Alpha</TD>
+      <TD>Digital Unix V4.0F</TD>
+      <TD>*</TD>
+      <TD>
+          The program will save up to 32 rejected messages from any one user. 
+          After this, messages from that user which meet the rejection 
+          criteria will continue to be rejected, but will not be saved.  
+          Rejected messages from other users will continue to be saved.
+      </TD>
+   </TR>
+   <TR VALIGN="TOP">
+      <TD>Dec Alpha</TD>
+      <TD>Digital Unix V4.0F</TD>
+      <TD>8.11.0.Beta1</TD>
+      <TD>
+          If an "internet" type <A HREF="install.html#mail_filter_conf">socket</A>
+          is used, the filter will accept a telnet connection on the specified 
+          port from a user on the same host.
+      </TD>
+   </TR>
+   <TR VALIGN="TOP">
+      <TD>i686</TD>
+      <TD>Linux (Red Hat 6.1)</TD>
+      <TD>8.10.1</TD>
+      <TD>
+          If an "file" type <A HREF="install.html#mail_filter_conf">socket</A>
+          is used, the filter must be run by root.  A non-root user may run the
+          filter if an "internet" type socket is used.
+      </TD>
+   </TR>
+</TABLE>
+
+<P><BR>
+<A NAME="other_sw"></A>
+<H3>Interaction with Other Software</H3>
+
+<TABLE BORDER=1 CELLSPACING=1 CELLPADDING=10>
+   <TR>
+      <TD><B>S/W</B></TD>
+      <TD><B>Version</B></TD>
+      <TD><B>Observations</B></TD>
+   </TR>
+   <TR VALIGN="TOP">
+      <TD>Netscape</TD>
+      <TD>4.61 (Linux)<BR>
+          4.73 (Win32)</TD>
+      <TD>Displays the RFC 1893/2034 reply code and text part of the  
+          <A HREF="#smtp_reply">SMTP reply</A> returned by the filter.
+   </TR>
+   <TR VALIGN="TOP">
+      <TD>Pegasus Mail</TD>
+      <TD>2.55 (Win32)</TD>
+      <TD>Displays the whole of the  
+          <A HREF="#smtp_reply">SMTP reply</A> returned by the filter.
+   </TR>
+   <TR VALIGN="TOP">
+      <TD>Eudora</TD>
+      <TD>&nbsp;</TD>
+      <TD>Displays the text part of the  
+          <A HREF="#smtp_reply">SMTP reply</A> returned by the filter.</TD>
+   </TR>
+   <TR VALIGN="TOP">
+      <TD>Outlook 97</TD>
+      <TD>&nbsp;</TD>
+      <TD>Displays: "Mail could not be delivered to the Mail Server.  Be sure
+          you entered the correct server name, or specify a new server."</TD>
+   </TR>
+   <TR VALIGN="TOP">
+      <TD>Outlook 97</TD>
+      <TD>8.04.5619</TD>
+      <TD>Returns a message with the subject "Undeliverable: <I>subject</I>",
+          with contents as follows:
+          <BLOCKQUOTE>
+          The following recipients could not be reached:<BR>
+          '<I>user</I>@<I>address</I>' on <I>date</I><BR>
+          No transport provider was available for delivery to this recipient.
+          </BLOCKQUOTE></TD>
+   </TR>
+   <TR VALIGN="TOP">
+      <TD>Internet Mail Service (Microsoft Exchange)</TD>
+      <TD>5.5.2650.21</TD>
+      <TD>Does not respond as anticipated to the 
+          <A HREF="#smtp_reply">SMTP reply</A> returned by the filter.  
+          Continues to re-send the rejected message at 20-minute intervals 
+          until it times out (several days later).</TD>
+   </TR>
+
+</TABLE>
+
+<P><BR>
+<A NAME="rel_notes"></A>
+<H3>Release Notes</H3>
+
+<TABLE BORDER=1 CELLSPACING=1 CELLPADDING=10>
+   <TR>
+      <TD><B>Version</B></TD><TD><B>Date</B></TD><TD><B>Notes</B></TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP">1.04/1.14</TD>
+      <TD VALIGN="TOP">08-Mar-2001</TD>
+      <TD>Fixed a bug which would have prevented disk write failures 
+          from being recorded by<TT> syslog. </TT> (Thanks to Rich Jones,
+          University of Western Ontario, for reporting this).  
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP">1.12</TD>
+      <TD VALIGN="TOP">25-Sep-2000</TD>
+      <TD>Conditional compilation of 'bool' type definition and 
+          TRUE/FALSE values in<TT> rays-filter.c. </TT>Fixes a problem 
+          encountered when compiling with gcc version
+          egcs-2.91.66 19990314/Linux (egcs-1.1.2 release)
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP">1.01/1.11</TD>
+      <TD VALIGN="TOP">08-Aug-2000</TD>
+      <TD>Improved scripts for more reliable recovery after
+          crash or re-boot.  
+          Any <A HREF="install.html#mail_filter_conf">socket</A>
+          file left behind by a previous run, which would prevent the
+          binary from running, will be removed automatically.</TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP">1.1</TD>
+      <TD VALIGN="TOP">04-Aug-2000</TD>
+      <TD>Version for Sendmail version 8.11.0</TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP">1.0</TD>
+      <TD VALIGN="TOP">02-Aug-2000</TD>
+      <TD>Version for Sendmail versions 8.10.* to 8.11.0.Beta*</TD>
+   </TR>
+</TABLE>
+
+
+
+<P><BR>
+<A HREF="install.html">
+<IMG SRC="http://www.sbu.ac.uk/graphics/nextbutton.gif" BORDER=0 ALIGN="MIDDLE">
+Installing the Filter</A><BR>
+<A HREF="configure.html">
+<IMG SRC="http://www.sbu.ac.uk/graphics/nextbutton.gif" BORDER=0 ALIGN="MIDDLE">
+Filter Configuration</A><BR>
+<A HREF="operate.html">
+<IMG SRC="http://www.sbu.ac.uk/graphics/nextbutton.gif" BORDER=0 ALIGN="MIDDLE">
+Running the Filter</A><BR>
+<A HREF="utilities.html">
+<IMG SRC="http://www.sbu.ac.uk/graphics/nextbutton.gif" BORDER=0 ALIGN="MIDDLE">
+Utilities</A><BR>
+
+<P>
+<HR>
+<ADDRESS>butlerra@sbu.ac.uk</ADDRESS>
+08 March 2001<BR>
+
+</BODY>
+</HTML>
+

@@ -1,0 +1,30 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/trilogy-libraries/trilogy/tar.gz/v2.13.0",
+ "sha256": "0ca4299b14985f5d7af39dc326b344b847df07aa7fed20395d64ff3b0b9d1722",
+ "strip_prefix": "trilogy-2.13.0",
+ "version": "v2.13.0",
+ "license": "MIT",
+ "origin": "databases/trilogy",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "54fd2919c9d19ad06fbf611649d27e4a8e804400923ada2bd156abe74a0f12b9",
+ "dropped_files": [
+  ".gitignore",
+  "contrib/ruby/.gitignore"
+ ],
+ "dropped_symlinks": [
+  [
+   "contrib/ruby/ext/trilogy-ruby/inc",
+   "../../../../inc"
+  ],
+  [
+   "contrib/ruby/ext/trilogy-ruby/src",
+   "../../../../src"
+  ]
+ ]
+}

@@ -1,0 +1,154 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Object Finalization: <TT
+CLASS="LITERAL"
+>$FINALIZE</TT
+></TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Built-in classes"
+HREF="builtin.html"><LINK
+REL="PREVIOUS"
+TITLE="The SYS Class"
+HREF="sys.html"><LINK
+REL="NEXT"
+TITLE="Basic Classes and Literal Forms"
+HREF="builtin2347.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="sys.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 12. Built-in classes</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="builtin2347.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="AEN2339"
+>12.4. Object Finalization: <TT
+CLASS="LITERAL"
+>$FINALIZE</TT
+></A
+></H1
+><P
+><TT
+CLASS="LITERAL"
+>$FINALIZE</TT
+> defines the single routine <TT
+CLASS="LITERAL"
+>finalize</TT
+>.  Any class whose objects need to perform special operations before they are garbage collected should subtype from <TT
+CLASS="LITERAL"
+>$FINALIZE</TT
+>.  The <TT
+CLASS="LITERAL"
+>finalize</TT
+> routine will be called once on such objects before the program terminates.  This may happen at any time, even concurrently with other code, and no guarantee is made about the order of finalization of objects which refer to each other.  Finalization will only occur once, even if new references are created to the object during finalization.  Because few guarantees can be made about the environment in which finalization occurs, finalization is considered dangerous and should only be used in the rare cases that conventional coding will not suffice.</P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="sys.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="builtin2347.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>The <TT
+CLASS="LITERAL"
+>SYS</TT
+> Class</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="builtin.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Basic Classes and Literal Forms</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

@@ -1,0 +1,109 @@
+<HTML>
+<HEAD>
+<TITLE>Dancer - An IRC bot: Configuration</TITLE>
+</HEAD>
+<BODY>
+<A HREF="dancerdoc-4.html">Previous</A>
+<A HREF="dancerdoc-6.html">Next</A>
+<A HREF="dancerdoc.html#toc5">Table of Contents</A>
+<HR>
+<H2><A NAME="s5">5. Configuration</A></H2>
+
+<H2><A NAME="ss5.1">5.1 Nickpattern</A></H2>
+
+<P>Dancer uses a flexible nickname resolver. Alternative nicknames are
+userdefined.
+<BLOCKQUOTE><CODE>
+robot[|_|A|2|two]
+</CODE></BLOCKQUOTE>
+
+gives 'robot'. If this nick is in use it tries 'robot_', then 'robotA',
+'robot2', 'robottwo', and then starts again from the beginning.
+<BLOCKQUOTE><CODE>
+r[o|o|y|a]b[o|er||bi]t
+</CODE></BLOCKQUOTE>
+
+gives 'robot', 'robert', 'rybt', and 'rabbit'.</P>
+
+<H2><A NAME="ss5.2">5.2 Syncronizing</A></H2>
+
+<p>As of version 4.16 Dancer supports dynamic reloading of configuration files
+trigged via SIGHUP. This lets bot maintainers distribute user and config files
+between bots independently of IRC, and it even lets you write any kind of user
+interface you want to edit the files, as long as you send Dancer a SIGHUP to
+let it know when to reload.
+
+<p>Reloading is not a critical event, so it may take place up to 5 seconds
+after the SIGHUP is recieved.
+
+<p>If Dancer is installed in <tt>~/bot</tt> on your system, you may send it a
+SIGHUP as such:
+
+<p><pre>
+$ kill -HUP `cat ~/bot/.pid`
+</pre>
+
+<p>or, if your platform supports it, by executing
+
+<p><pre>
+$ killall -HUP dancer
+</pre>
+
+<p>If you wish to avail of this feature, you need to consider security on your
+systems. The feature itself is not a security risk, however the practises used
+to update your Dancer config may become one. We will try to identify as many
+possible, so you can make an educated decision on if or how to use this. You
+should always adhere to your system's security policy.
+
+<p>There are two parts to using this feature in a useful manner. One is a
+transport mechanism for the configuration files, and the other is the actual
+sending of SIGHUP. In addition, all the Dancers on your channel may be run by
+one person with multiple accounts, or they may be run by multiple people who
+may not trust each other 100%. We can only provide you with guidelines and
+examples. You must do the rest.
+
+<p>In a push model, the transport can be done via ftp upload, remote copy
+(rcp), secure copy (scp) to name a few. In a pull model, the transport can be
+via the same ways, and via a HTTP download. If you want this process to be
+automated, it must forego password authentication and similar.
+
+<p>As described above, you may send a SIGHUP signal using the kill command.
+This can be done, either from a cron job, or from some form of remote execution
+like remote shell (rsh) or secure shell (ssh). We recommend the latter.
+
+<p>An ssh RSA key with no password and restricted access is often a good choice
+for these kind of tasks, but you may prefer a different solution.
+
+<H2><A NAME="ss5.3">5.3 Undernet Channel Service</A></H2>
+
+<p>As of version 4.16, Dancer supports the new Undernet channel service. This
+feature can be enabled at compile time, by defining UNDERNET in config.h.
+
+<p>The configuration is done using 3 new keywords.
+
+<dl>
+<dt><tt>unetnick</tt>
+<dd>The nick with which the bot has been registered and added to your channel.
+This does not have to be the bot's real nick.
+<dt><tt>unetpasswd</tt>
+<dd>The password assigned to the account in Undernet's system.
+<dt><tt>unetserv</tt>
+<dd>Service name of Undernet's channel service for always sending messages
+securely. Defaults to x@channels.undernet.org.
+</dl>
+
+<h2><a name="ss5.4">5.4 Dalnet Channel Service</a></h2>
+
+<p>Lack of tracking prior to my involvement with Dancer prevents me from
+stating with certainty when support for the Dalnet service was implemented.
+
+<p>Support can be enabled at compile time by defining NICKSERV in config.h,
+and using the configuration keyword 'nickpasswd' to supply Dancer with the 
+password chosen to authenticate against NickServ.
+
+<HR>
+<A HREF="dancerdoc-4.html">Previous</A>
+<A HREF="dancerdoc-6.html">Next</A>
+<A HREF="dancerdoc.html#toc5">Table of Contents</A>
+</BODY>
+</HTML>

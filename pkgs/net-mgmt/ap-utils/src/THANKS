@@ -1,0 +1,45 @@
+CONTRIBUTORS
+Contributions to the project are not limited just to the source code
+and bugfixes - addititional contributions include (but are not limited to)
+reporting bugs, documentation, test results, helpful and enlightening
+discussions, kind words and feedback from users as well as commercial
+support and promoting the project.
+Below are some of the contributors to the project.  Contributions are
+being made quite often, therefore, the list can never be considered
+"current" enough - it even lags behind the most current release
+of the project. ;-)
+
+Companies:
+Engineering and industrial company "VECTOR" [http://www.vector.kharkov.ua] - free hardware samples
+
+Personals:
+Ivan Korshun <2002_ivan at mail dot ru> - some info about Atmel APs
+Charles Henderson <charles at bellcore dot net> - some spelling suggestion
+Ryan Veety <ryan at ryanspc dot com>
+Evgeni Gechev <etg at setcom dot bg>
+Dominique Muller <hb9hli at bluewin dot ch>
+Rudy Zijlstra <rudy at edsons dot demon dot nl>
+David M Reiger <dreiger at activedataX dot com>
+Kucherak Sergij <sirco at Juice dot bit dot te dot ua> - ukrainian translation of some docs
+Erik Rossen <rossen at freesurf dot ch> - bugfixes, big-endian port suggestions and patches
+Scott L. Thomas <slthomas at thomas-consulting dot com> - Link Quality stats in client mode for MRTG
+Dan Pelleg <daniel at pelleg dot org> - BSD port
+Lenny Cartier <lenny at mandrakesoft dot com> - Mandrake RPM/SRPM packages
+thisplanetsux <thisplanetsux AT yahoo.com> - NetBSD package
+Michel Robitaille <robitail AT IRO.UMontreal.CA> - french localization
+Andy Igoshin <ai at vsu.ru> - AIX 4.3.3 and AIX native compiler port, a lot of big_endian and code fixes
+Rahul G <rahul at smartbridges.com> - sources to encode object identifiers
+Wojciech Puchar <wojtek at tensor.3miasto.net> - polish localization, hardware for testing
+Jan Rafaj <jr-aputils at cedric.vabo.cz> - spelling fixes, bugfixes, functionality enhancements, Q/A
+Ashley Gittins <ap-utils at purple dot dropbear dot id dot au> - ap-mrtg changes to support ATMEL12350/ME-102
+Daniel E. Eisenbud <eisenbud at cbio dot mskcc dot org> - MacOS X and Solaris porting
+
+
+Many, many more.
+If I've overlooked you and you want to be listed here, 
+send me e-mail and I'll fix it.
+
+Thanks to all contributors and users!
+Have Fun!
+Roman Festchook <roma at polesye dot net>
+

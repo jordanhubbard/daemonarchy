@@ -1,0 +1,62 @@
+File:       README
+Purpose:    README file for Ray's Mail Filter
+Written by: R. Butler <butlerra@sbu.ac.uk>
+Date:       02-Aug-2000
+
+Copyright (C) 2000 South Bank University, London
+
+This program is free software; you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation; either version 2 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program; if not, write to the Free Software
+Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
+
+The distribution comprises the 21 files listed below.
+
+1. Shell scripts
+
+build
+mail-filter
+mf-reset
+mf-start
+mf-stop
+
+2. C source files
+
+rays-filter.c
+rays-filter.h
+
+3. Sample configuration files
+
+header-list.conf
+mail-filter.conf
+string-list.conf
+
+4. Utilities
+
+mf-archive
+mf-analyze
+mf-memory
+
+5. HTML documents
+
+rays-filter.html
+install.html
+configure.html
+operate.html
+utilities.html
+
+5. Licence & Copyright Text files
+
+GNU-public-licence.txt
+copyright.txt 
+README (this file)
+

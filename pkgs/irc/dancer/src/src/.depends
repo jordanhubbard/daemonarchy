@@ -1,0 +1,63 @@
+dancer.o: dancer.c dancer.h config.h language.h servfunc.h list.h \
+ version.h trio.h strio.h setup.h server.h netstuff.h user.h \
+ function.h explain.h seen.h country.h convert.h bans.h transfer.h \
+ parse.h link.h ibcp.h regex.h tell.h news.h files.h fplrun.h \
+ stacktrace.c
+function.o: function.c dancer.h config.h language.h servfunc.h list.h \
+ version.h trio.h strio.h regex.h function.h transfer.h user.h
+server.o: server.c dancer.h config.h language.h servfunc.h list.h \
+ version.h trio.h strio.h numeric.h function.h user.h command.h \
+ ctcp.h transfer.h seen.h server.h bans.h link.h ibcp.h fplrun.h \
+ server_gperf.c
+command.o: command.c dancer.h config.h language.h servfunc.h list.h \
+ version.h trio.h strio.h function.h user.h bans.h explain.h seen.h \
+ country.h transfer.h command.h server.h parse.h flood.h link.h ibcp.h \
+ convert.h news.h netstuff.h
+ctcp.o: ctcp.c dancer.h config.h language.h servfunc.h list.h \
+ version.h trio.h strio.h function.h user.h transfer.h flood.h \
+ netstuff.h ctcp.h ibcp.h fplrun.h link.h
+netstuff.o: netstuff.c dancer.h config.h language.h servfunc.h list.h \
+ version.h trio.h strio.h function.h user.h server.h transfer.h \
+ netstuff.h link.h ibcp.h
+user.o: user.c dancer.h config.h language.h servfunc.h list.h \
+ version.h trio.h strio.h function.h user.h tell.h seen.h transfer.h \
+ flood.h ourcrypt.h link.h ibcp.h bans.h
+explain.o: explain.c dancer.h config.h language.h servfunc.h list.h \
+ version.h trio.h strio.h explain.h function.h
+seen.o: seen.c dancer.h config.h language.h servfunc.h list.h \
+ version.h trio.h strio.h function.h user.h transfer.h seen.h
+country.o: country.c dancer.h config.h language.h servfunc.h list.h \
+ version.h trio.h strio.h function.h user.h transfer.h country.h
+regex.o: regex.c config.h regex.h
+bans.o: bans.c dancer.h config.h language.h servfunc.h list.h \
+ version.h trio.h strio.h function.h transfer.h user.h seen.h bans.h \
+ flood.h fplrun.h
+transfer.o: transfer.c dancer.h config.h language.h servfunc.h list.h \
+ version.h trio.h strio.h function.h user.h transfer.h netstuff.h \
+ seen.h link.h ibcp.h flood.h bans.h command.h ctcp.h
+setup.o: setup.c dancer.h config.h language.h servfunc.h list.h \
+ version.h trio.h strio.h function.h setup.h user.h command.h files.h
+tell.o: tell.c dancer.h config.h language.h servfunc.h list.h \
+ version.h trio.h strio.h function.h user.h transfer.h tell.h news.h
+list.o: list.c list.h
+language.o: language.c dancer.h config.h language.h servfunc.h list.h \
+ version.h trio.h strio.h transfer.h user.h
+parse.o: parse.c dancer.h config.h language.h servfunc.h list.h \
+ version.h trio.h strio.h parse.h function.h transfer.h user.h \
+ command.h
+flood.o: flood.c dancer.h config.h language.h servfunc.h list.h \
+ version.h trio.h strio.h transfer.h user.h flood.h bans.h
+ourcrypt.o: ourcrypt.c
+link.o: link.c dancer.h config.h language.h servfunc.h list.h \
+ version.h trio.h strio.h user.h transfer.h link.h ibcp.h command.h \
+ function.h
+servfunc.o: servfunc.c dancer.h config.h language.h servfunc.h list.h \
+ version.h trio.h strio.h function.h fplrun.h
+fplrun.o: fplrun.c config.h
+convert.o: convert.c dancer.h config.h language.h servfunc.h list.h \
+ version.h trio.h strio.h function.h transfer.h user.h country.h \
+ convert.h
+news.o: news.c dancer.h config.h language.h servfunc.h list.h \
+ version.h trio.h strio.h user.h news.h
+strio.o: strio.c strio.h
+trio.o: trio.c trio.h strio.h

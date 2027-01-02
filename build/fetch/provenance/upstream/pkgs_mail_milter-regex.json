@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/milter-regex-2.7.tar.gz",
+ "version": "2.7",
+ "license": "BSD2CLAUSE",
+ "origin": "mail/milter-regex",
+ "package": "//pkgs/mail/milter-regex",
+ "tarball_sha256": "030417d302a7eadf1963a2b8b5f8e56870704b4327f780bed1dff41c0dc95bdc",
+ "imported_patches": [
+  "patches/patch-foreground"
+ ],
+ "result_digest": "b3f532acb1bc6963f45d49526d27e52551e15691e502f8f968191a4b951a680a",
+ "dropped_build_files": []
+}

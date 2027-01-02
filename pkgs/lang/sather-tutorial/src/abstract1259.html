@@ -1,0 +1,305 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Subtyping</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Abstract Classes and Subtyping"
+HREF="abstract.html"><LINK
+REL="PREVIOUS"
+TITLE="Abstract Class Definitions"
+HREF="abstract1223.html"><LINK
+REL="NEXT"
+TITLE="Supertyping"
+HREF="abstract1308.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="abstract1223.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 5. Abstract Classes and Subtyping</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="abstract1308.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="AEN1259"
+>5.3. Subtyping</A
+></H1
+><P
+>As promised, here is the other half of inheritance, subtyping. A subtyping clause (<TT
+CLASS="LITERAL"
+>'&#60;'</TT
+> followed by type specifiers) indicates that the  abstract signatures of all types listed in the subtyping clause are included in the interface of the type being defined.  In the example, the subtyping clause is
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $SHIPPING_CRATE &#60; $CRATE is ...</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The interface of an abstract type consists of any explicitly specified signatures along with those introduced by the subtyping clause. </P
+><H2
+>Points to note about  subtyping:</H2
+><P
+><P
+></P
+><UL
+><LI
+><P
+>Every type is automatically a subtype of <TT
+CLASS="LITERAL"
+>$OB</TT
+></P
+></LI
+><LI
+><P
+>Only abstract types can be mentioned in the subtyping clause</P
+></LI
+><LI
+><P
+>When a subtyping clause is used in a partial class, it enforces the basic subtyping rule using the stub routine.</P
+></LI
+><LI
+><P
+>There must be no cycle of abstract types such that each appears in the subtype list of the next, ignoring the values of any type parameters but not their number. </P
+></LI
+><LI
+><P
+>A subtyping clause may not refer to <TT
+CLASS="LITERAL"
+>SAME</TT
+>. </P
+></LI
+><LI
+><P
+><TT
+CLASS="LITERAL"
+>SAME</TT
+> is only permitted as a return type or on <TT
+CLASS="LITERAL"
+>out</TT
+> arguments in abstract class signatures.</P
+></LI
+></UL
+></P
+><H2
+><A
+NAME="AEN1284"
+>5.3.1. The Type Graph</A
+></H2
+><P
+>We frequently refer to the Sather type graph, which is a graph whose nodes represent Sather types and whose edges represent subtyping relationships between sather types. Subtyping clauses introduce edges into  the type graph.  There is an edge in the type graph from each type in the subtyping clause to the type being defined.   The type graph is acyclic, and may be viewed as a  tree with cross edges (the root of the tree is <TT
+CLASS="LITERAL"
+>$OB</TT
+>, which is an implicit supertype of all other types).
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>abstract class $TRANSPORT is ...
+abstract class $FAST is ...
+abstract class $ROAD_TRANSPORT &#60; $TRANSPORT is ...
+abstract class $AIR_TRANSPORT &#60; $TRANSPORT, $FAST is ...
+class CAR &#60; $ROAD_TRANSPORT is ...
+class DC10 &#60; $AIR_TRANSPORT is ...</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Since it  is never possible to subtype from a concrete class (a reference, immutable or external class), these classes,  CAR and DC10  form the leaf nodes of the type graph.</P
+><P
+><IMG
+SRC="rem-1.png"
+ALIGN="CENTER"
+ALT=""></P
+><H2
+><A
+NAME="AEN1291"
+>5.3.2. Dynamic Dispatch and  Subtyping</A
+></H2
+><P
+>Once we have introduced a typing relationship between a parent and a child class, we can use a variable of the type of the parent class to hold an object with the type of the child. Sather supports dynamic dispatch - when a function is called on a variable of an abstract type, it will be dispatched to the type of the object actually held by the variable.  Thus, subtyping provides polymorphism.  </P
+><H2
+>An example: Generalizing Employees</H2
+><P
+>To illustrate the use of dispatching, let us consider a system in which variables denote abstract employees which can be either <TT
+CLASS="LITERAL"
+>MANAGER</TT
+> or <TT
+CLASS="LITERAL"
+>EMPLOYEE</TT
+> objects. Recall the defintions of manager and employee
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class EMPLOYEE &#60; $EMPLOYEE is ...
+   -- Employee, as defined earlier
+
+class MANAGER &#60; $EMPLOYEE is ...
+   -- Manager as defined earlier</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>For the definition of these classes, see <A
+HREF="inclusion.html"
+>unnamedlink</A
+></P
+><P
+>The above defintions can then be used to write code that deals with any employee, regardless of whether it is a manager or not
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class TESTEMPLOYEE is
+   main is
+      employees:ARRAY{$EMPLOYEE} := #ARRAY{$EMPLOYEE}(3);
+      -- employees is a 3 element array of employees
+      i:INT := 0;
+      wage:INT := 0;
+      loop
+         until!(i = employees.size);
+         emp:$EMPLOYEE := employees[i];
+         emp_wage:INT := emp.wage;
+         -- emp.wage is a dispatched call on "'age'
+         wage := wage + emp_wage;
+      end;
+      #OUT + wage + "\n";
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The main program shows that we can create an array that holds either regular employees or managers. We can then perform any action on this array that is applicable to both types of employees. The <TT
+CLASS="LITERAL"
+>wage</TT
+> routine is said to be <TT
+CLASS="LITERAL"
+>dispatched</TT
+>. At compile time, we don't know which wage routine will be called. At run time, the actual class of the object held by the <TT
+CLASS="LITERAL"
+>emp</TT
+> variable is determined and the <TT
+CLASS="LITERAL"
+>wage</TT
+> routine in that class is called.</P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="abstract1223.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="abstract1308.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Abstract Class Definitions</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="abstract.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Supertyping</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

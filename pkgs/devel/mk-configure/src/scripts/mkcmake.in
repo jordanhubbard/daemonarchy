@@ -1,0 +1,5 @@
+#!/bin/sh
+
+BMAKE=${MKC_BMAKE-@BMAKE@}
+
+$BMAKE -D MKCMAKE -m @mkfilesdir@ "$@"

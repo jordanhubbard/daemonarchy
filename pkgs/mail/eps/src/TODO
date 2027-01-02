@@ -1,0 +1,22 @@
+*BEFORE RELEASE CHECK AND RESOLVE ALL XXX COMMENTS*
+
+Make more shit const
+Add last line from email to eps_t
+Boundary code needs some fixing up
+Fix the ugly linked list code where first link is always empty
+
+* Change unsigned long inside line_t to size_t
+* Quoted-Printable encoder
+* Finally decide upon an autoconf configuration
+* Look into 'encoded-words'.  Do MUAs/MTAs actually care about/use this?
+* Handling of the mailbox formatting line
+* Convert content-types, etc, into enums
+
+----------------------------------------------------------------------------
+Send patches/requests to vol@inter7.com, or subscribe
+to the EPS mailing list by sending a blank email to
+eps-subscribe@inter7.com
+
+Support open-source!
+<vol@inter7.com>
+----------------------------------------------------------------------------

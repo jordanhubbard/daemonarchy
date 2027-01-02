@@ -1,0 +1,20 @@
+nice you're reading INSTAL
+I can't believe it :)
+
+btw to install it do:
+$./configure.1 (for help do ./confugure.1 --help)
+$make
+$su -c "make install"
+
+Makefile features:
+make install-strip
+make uninstall
+make clean
+make distclean
+make veryclean
+make ultraclean
+make uninstall
+
+have fun!
+cappa <cappa@referee.at>
+

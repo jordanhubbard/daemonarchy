@@ -1,0 +1,23 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/mellowcandle/bitwise/tar.gz/v0.50",
+ "sha256": "624e2aeb6be0f577c2849e1909553e9221abf8f1a6d1ab160a88f70883f1a1f1",
+ "strip_prefix": "bitwise-0.50",
+ "version": "v0.50",
+ "license": "GPLv3",
+ "origin": "math/bitwise",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "06a739944245f7849bc892c43d915e5b1070f2f601a2f57b7632f901b1a906ec",
+ "dropped_files": [
+  ".gitignore"
+ ],
+ "dropped_symlinks": [
+  [
+   "README",
+   "README.md"
+  ]
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/fondu_src-051010.tgz",
+ "version": "051010",
+ "license": "BSD3CLAUSE",
+ "origin": "converters/fondu",
+ "package": "//pkgs/converters/fondu",
+ "tarball_sha256": "7d95d3afccb97eb3def1bed49581c2eceaae68d83d40f6030f4b0724f325bbc3",
+ "imported_patches": [],
+ "result_digest": "466ec94f4b027021e8af3973882012f2e0ded76dee09b6e61bb6d51ce58d057f",
+ "dropped_build_files": []
+}

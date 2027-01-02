@@ -1,0 +1,38 @@
+this is a clone of unix `seq` program.
+i'm gonna implement more features soon!
+
+for installing read INSTALL
+
+sample:
+$ seq2 -f 2 -l -s -20 -e 200 -i 13 -t "counting " -o /tmp/blah
+output (in file "/tmp/blah"):
+counting  -20
+counting  -7
+counting  06
+counting  19
+counting  32
+counting  45
+counting  58
+counting  71
+counting  84
+counting  97
+counting  110
+counting  123
+counting  136
+counting  149
+counting  162
+counting  175
+counting  188
+
+
+supported: 
+output file, negative numbers, own text, start, end numbers, leading zero etc..
+
+todo:
+executing programs, for & while etc..
+
+this software is originally written by cappa <cappa@referee.at>
+and stands under GPL (see http://www.fsf.org)
+have fun buddy
+cappa
+

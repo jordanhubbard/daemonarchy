@@ -1,0 +1,18 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/tplgy/cppcodec/tar.gz/v0.2-11-g8019b8b",
+ "sha256": "78475e1eb214bb97ec25c40237cd8ba129445907f4c75bc75430bd67ba1a14cd",
+ "strip_prefix": "cppcodec-0.2-11-g8019b8b",
+ "version": "v0.2-11-g8019b8b",
+ "license": "MIT",
+ "origin": "devel/cppcodec",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "874b31cd58e56057514d193f065bf89d8dc204738a9ca71887c4510f2d6b5038",
+ "dropped_files": [
+  ".gitignore",
+  ".gitmodules"
+ ]
+}

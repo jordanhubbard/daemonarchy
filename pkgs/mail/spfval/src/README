@@ -1,0 +1,31 @@
+File: README
+Date: November 18, 2004
+
+                                .o88o.                       oooo
+                                888 `"                       `888
+            .oooo.o oo.ooooo.  o888oo  oooo    ooo  .oooo.    888
+           d88(  "8  888' `88b  888     `88.  .8'  `P  )88b   888
+           `"Y88b.   888   888  888      `88..8'    .oP"888   888
+           o.  )88b  888   888  888       `888'    d8(  888   888
+           8""888P'  888bod8P' o888o       `8'     `Y888""8o o888o
+                     888
+                    o888o
+
+--------------------------------------------------------------------------------
+             An ANSI C Sender Policy Framework record validator
+--------------------------------------------------------------------------------
+
+This tool was written expressly for spfTools.net and was more than likely
+obtained from http://spfTools.net.  If you did not obtain this archive 
+from this site, it is recommended that you do so in order to properly 
+validate that the code you have here is good, in addition to alternatively
+look for an updated version.
+
+Remember kids, you can't trust Microsoft.  They like lawyers, always get
+paid, so be careful when you play with fire.
+
+If you are wondering where 'configure' and 'make' are, run 'bewm.sh' from
+the build_tools directory to create them assuming that you have the 
+appropriate autotools binaries on your system.  AutoConf 2.59 is required.
+
+# EOF

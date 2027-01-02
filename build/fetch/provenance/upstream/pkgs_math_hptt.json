@@ -1,0 +1,14 @@
+{
+ "url": "https://codeload.github.com/springer13/hptt/tar.gz/v1.0.5-18-g9425386",
+ "version": "v1.0.5-18-g9425386",
+ "license": "BSD3CLAUSE",
+ "origin": "math/hptt",
+ "package": "//pkgs/math/hptt",
+ "tarball_sha256": "00cc170a88bd7d3b18a02d6750a9475f34b2f1a9b9bf387e373e712282c4d556",
+ "imported_patches": [
+  "patches/patch-CMakeLists.txt",
+  "patches/patch-testframework_Makefile"
+ ],
+ "result_digest": "66b176b6527072d926b29a2b93be4b1bf2cc75d81185b5ffa3dbfb416aa1c86b",
+ "dropped_build_files": []
+}

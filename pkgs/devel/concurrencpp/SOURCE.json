@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/David-Haim/concurrencpp/tar.gz/v.0.1.7",
+ "sha256": "049f3e83ad1828e0b8b518652de1a3160d5849fdff03d521d0a5af0167338e89",
+ "strip_prefix": "concurrencpp-v.0.1.7",
+ "version": "v.0.1.7",
+ "license": "MIT",
+ "origin": "devel/concurrencpp",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "9054f201fdd789f1d4a0bafe2d243ec996ec5228f21b9da0c1ee20023d00eee8",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

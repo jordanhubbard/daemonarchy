@@ -1,0 +1,756 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Defining Iterators</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Loops and Iterators"
+HREF="iterators.html"><LINK
+REL="PREVIOUS"
+TITLE="Loops and Iterators"
+HREF="iterators.html"><LINK
+REL="NEXT"
+TITLE="Iterator Examples"
+HREF="iterators1034.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="iterators.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 3. Loops and Iterators</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="iterators1034.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="AEN873"
+>3.2. Defining Iterators</A
+></H1
+><H2
+><A
+NAME="AEN875"
+>3.2.1. <I
+CLASS="EMPHASIS"
+>yield</I
+> statements</A
+></H2
+><P
+>Iterator definitions are similar to routine definitions, except that we need to indicate when control should be transferred back to the calling point.  In a routine, this transfer of control is indicated by a <TT
+CLASS="LITERAL"
+>return</TT
+> statement, which terminates the routine.  An iterator, however, can return control in two different ways.  It can either</P
+><P
+><P
+></P
+><UL
+><LI
+><P
+>Temporarily yield control to the callig point, ready to continue the next time it is encountered. This yield of control is done by a <TT
+CLASS="LITERAL"
+>yield</TT
+> statement</P
+></LI
+><LI
+><P
+>Permanently yield control to the calling loop, terminating the loop in the process. This termination of the enclosing loop is achieved by a <TT
+CLASS="LITERAL"
+>quit</TT
+> statemen or by reaching the end of the iteratort.</P
+></LI
+></UL
+></P
+><P
+>The <TT
+CLASS="LITERAL"
+>yield</TT
+> must return a value (of the appropriate type), if the iterator has a return value.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>range!(min, max:INT):INT is
+   i:INT := min;
+   loop until!(i &#62; max);
+      yield i;
+      i := i + 1;
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>This iterator can be used to add up all the numbers in a particular integer range
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>sum: INT := 0;
+loop
+   sum := sum + range!(1,10);
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+><A
+NAME="AEN893"
+>3.2.2. Explicitly leaving an iterator using <I
+CLASS="EMPHASIS"
+>quit</I
+></A
+></H2
+><P
+>When an iterator has yielded as many times as needed, it can either reach the end of it's statement list or explicitly call a quit statement. <I
+CLASS="EMPHASIS"
+>quit statements</I
+> are used to terminate loops and may only appear in iterator definitions. No value is returned from an iterator when it quits.   No statements may follow a <TT
+CLASS="LITERAL"
+>quit</TT
+> statement in a statement list. The following definition of 'range!' is equivalent to the preceeding definition:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>range!(min, max:INT):INT is
+   x:INT := min;
+   loop
+      if x &#62; max then
+         quit;
+      end;
+      yield x;
+      x := x + 1;
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+><A
+NAME="AEN900"
+>3.2.3. Control flow within an iterator</A
+></H2
+><P
+>The following figures  illustrate the control flow between an interator and its calling loop.</P
+><P
+>When the iterator is first called,  control goes into the iterator and then returns to the outer loop, when the iterator yields in step [7]</P
+><P
+><IMG
+SRC="iterator-1.png"
+ALIGN="CENTER"
+ALT=""></P
+><P
+>After the first yield, control continues in the outer loop until  the iterator is encountered again in step [11] and control is again transferred to the iterator, right after the point of the yield, in step [12]</P
+><P
+><IMG
+SRC="iterator-2.png"
+ALIGN="CENTER"
+ALT=""></P
+><P
+><IMG
+SRC="iterator-3.png"
+ALIGN="CENTER"
+ALT=""></P
+><P
+>The above sequence will continue until the <TT
+CLASS="LITERAL"
+>if</TT
+> statement is true and  the <TT
+CLASS="LITERAL"
+>quit</TT
+> statement is encountered in the iterator.  Control is then transferred to the end of the enclosing loop.  The iterator calling  context keeps track of the internal state of the iterator from the last yield. </P
+><H2
+><A
+NAME="AEN911"
+>3.2.4. The <I
+CLASS="EMPHASIS"
+>once</I
+> argument mode</A
+></H2
+><P
+>One problem with the above definition of <TT
+CLASS="LITERAL"
+>'range!'</TT
+> is that the arguments to the function will be evaluated each time through the loop. Consider the following loop
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>sum:INT := 0;
+max:INT := 5;
+loop
+   sum := sum + range!(3,max);
+   max := max+2;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>This, somewhat silly, example will go into an infinite loop, since the argument <TT
+CLASS="LITERAL"
+>'max'</TT
+> increases each time through the loop. </P
+><P
+>Iterator argument are <I
+CLASS="EMPHASIS"
+>hot</I
+> by default. This means that the arguments will be re-evaluated and passed to the iterator each time through the loop. When the arguments to the iterator are constant, it is not important whether they are re evaluated or not. However, in many cases it is important to ensure that the argument is only evaluated the first time through the loop.</P
+><P
+>This happens to <TT
+CLASS="LITERAL"
+>once-</TT
+>arguments. Arguments which are marked with the mode  '<TT
+CLASS="LITERAL"
+>once</TT
+> are only evaluated the first time they are encountered during a loop execution.  Thus, the correct definition of the 'range' iterator is:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>range!(once min, once max:INT):INT is
+   i:INT := min;
+   loop
+      until!(i &#62; max);
+      yield i
+      i := i + 1;
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Note that <TT
+CLASS="LITERAL"
+>'once'</TT
+> arguments are only marked at the point of definition, not at the point of call.  Thus, invoking the loop will look the same as before
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>sum:INT := 0;
+loop
+   sum := sum + range!(3,5);
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The <TT
+CLASS="LITERAL"
+>'self'</TT
+> parameter (i.e. the object on which the iterator is being called) is <I
+CLASS="EMPHASIS"
+>always</I
+> a once parameter.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>i:INT := 5;
+loop
+   #OUT + i.upto!(11)! + ' ';
+   i := 1;
+end;
+-- The above loop prints out 5 6 7 8 9 10 11</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>In the above example, though the value of <TT
+CLASS="LITERAL"
+>'i'</TT
+> changes the second time through the loop, the change is ignored - the first value of <TT
+CLASS="LITERAL"
+>'i'</TT
+> is used.  </P
+><P
+>The  following more complex example will sum up some of the elements of the first row although the variable <TT
+CLASS="LITERAL"
+>row</TT
+> will contain different rows in consecutive loop iterations.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>loop  -- Sum up some of the elements of the first row!
+   row := matrix.row!;
+   sum := sum + row.elt!;
+   -- row is only evaluated at the first iteration!
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+><A
+NAME="AEN938"
+>3.2.5. <I
+CLASS="EMPHASIS"
+>out</I
+> and <I
+CLASS="EMPHASIS"
+>inout</I
+> argument modes</A
+></H2
+><P
+>Yield causes assignment to <TT
+CLASS="LITERAL"
+>out</TT
+> and <TT
+CLASS="LITERAL"
+>inout</TT
+> rguments in the caller i.e. these arguments are assigned each time when the iterator yields..
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>range!(once min, once max:INT, out val:INT) is
+   i:INT := min;
+   loop until!(i &#62; max);
+      val := i;
+      yield;
+      i := i + 1;
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Which may be used by:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>sum:INT := 0;
+loop
+   res:INT;
+   range2!(3,5, out res);
+   sum := sum + res;
+end;
+#OUT + sum + '\n'; -- Prints out 12</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Note that no assignment to <TT
+CLASS="LITERAL"
+>out</TT
+> and <TT
+CLASS="LITERAL"
+>inout</TT
+> arguments takes place when an iterator quits. </P
+><H2
+><A
+NAME="AEN951"
+>3.2.6. <I
+CLASS="EMPHASIS"
+>pre</I
+> and <I
+CLASS="EMPHASIS"
+>post</I
+> conditions in iterators</A
+></H2
+><P
+>The behavior of pre- and post- conditions in iterator definitions is a natural extension of their behavior in routine definitions.  The <TT
+CLASS="LITERAL"
+>pre</TT
+> clause must be true each time the iterator is called and the <TT
+CLASS="LITERAL"
+>post</TT
+> clause must be true each time it yields. The <TT
+CLASS="LITERAL"
+>post</TT
+> clause is not evaluated when an iterator quits.</P
+><H2
+><A
+NAME="AEN959"
+>3.2.7. Argument evaluation in iterators</A
+></H2
+><P
+>At a more technical level, when an iterator is first called in a loop, the expressions for <TT
+CLASS="LITERAL"
+>self</TT
+> and for each <TT
+CLASS="LITERAL"
+>once</TT
+> argument are evaluated left to right. Then the expressions for arguments which are not <TT
+CLASS="LITERAL"
+>once</TT
+> (<TT
+CLASS="LITERAL"
+>in</TT
+> or <TT
+CLASS="LITERAL"
+>inout</TT
+> before the call, <TT
+CLASS="LITERAL"
+>out</TT
+> or <TT
+CLASS="LITERAL"
+>inout</TT
+> after the call) are evaluated left to right. On subsequent calls, only the expressions for arguments which are not <TT
+CLASS="LITERAL"
+>once</TT
+> are re-evaluated.  <TT
+CLASS="LITERAL"
+>self</TT
+> and any <TT
+CLASS="LITERAL"
+>once</TT
+> arguments retain their earlier values.</P
+><H2
+><A
+NAME="AEN972"
+>3.2.8. Points to note</A
+></H2
+><H2
+>Iterator usage</H2
+><P
+><P
+></P
+><UL
+><LI
+><P
+>Iterators may only be called within <TT
+CLASS="LITERAL"
+>loop</TT
+> statements.</P
+></LI
+><LI
+><P
+><TT
+CLASS="LITERAL"
+>once</TT
+> mode arguments are only marked at the point of definition, not at the point of call, unlike <TT
+CLASS="LITERAL"
+>out</TT
+> and <TT
+CLASS="LITERAL"
+>inout</TT
+> arguments.  <TT
+CLASS="LITERAL"
+>out</TT
+> and <TT
+CLASS="LITERAL"
+>inout</TT
+> arguments cannot be <TT
+CLASS="LITERAL"
+>once</TT
+> arguments as well.</P
+></LI
+><LI
+><P
+>Each textual instance of an iterator in a loop is distinct. The following loop prints out  [2,2] [3,3] [4,4] (and not [2,3])
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>loop
+   a:INT := range!(2,4);
+   b:INT := range!(2,4);
+   #OUT + "[" + a + "," + b + "]";
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+></LI
+><LI
+><P
+>Not all iterators reach their end or quit - execution may be terminated because some other iterator in the same loop quit.  See the next point.</P
+></LI
+><LI
+><P
+>Iterator instances in a conditional statement are evaluated every time they are encountered.  The following loop prints out [2,2] [3,2] [4,3] and then is terminated when the first iterator quits, even though the second iterator is not yet complete
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>b: INT := 0;
+loop
+   a:INT := range!(2,4);
+   if a.is_even then
+      b := range!(2,4);
+   end;
+   #OUT + "[" + a + "," + b + "]";
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+></LI
+><LI
+><P
+>The expressions for <TT
+CLASS="LITERAL"
+>self</TT
+> and for <TT
+CLASS="LITERAL"
+>once</TT
+> arguments may not themselves contain iterator calls. (Such iter calls would not be useful anyway, since they would only execute their first iteration.) Thus, the following code is illegal, even though the 'times!' iterator is a perfectly valid iterator on integers.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>loop
+   a:INT := range!(3,4).times!;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+></LI
+><LI
+><P
+>Iterators may call themselves recursively as routines do. As iterators are normally supposed to yield more than once, one should not forget to define a loop within the iterator to catch all of these results
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class BINARY_TREE is
+   attr left,right:SAME; -- subtrees
+   attr data:INT;
+   elt!:INT is
+      if void(self) then
+         quit;
+      end;
+      yield data;
+      loop
+         yield left.elt!;
+      end; -- yield data in the left subtree.
+      loop
+         yield right.elt!;
+      end;
+   end; -- elt!
+end; -- class BINARY_TREE</PRE
+></TD
+></TR
+></TABLE
+></P
+></LI
+><LI
+><P
+>If an iterator in complex expression quits, the surrounding expression might not be fully evaluated.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>loop
+   #OUT + "(" + c.elt! + ")\n"
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+></LI
+></UL
+></P
+><P
+><P
+></P
+><DL
+><DT
+></DT
+><DD
+><P
+>When the iterator elt! terminates the surrounding loop, an opening bracket has already been printed. The expression producing the matching closing bracket will not be evaluated, hence the algorithm will always print a bogus closing bracket in the end. The standard solution looks as follows:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>loop
+   #OUT + ( "(" + c.elt! + ")\n" );
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+></DD
+><DT
+></DT
+><DD
+><P
+>The extra paratheses force the whole line to be evaluated first. As this evaluation will be aborted by the quit of the iterator the printing evaluation will not happen for the last iterator call.</P
+></DD
+></DL
+></P
+><H2
+>Iterator definitions</H2
+><P
+><P
+></P
+><UL
+><LI
+><P
+>Iterator names always end with an exclamation mark '<TT
+CLASS="LITERAL"
+>!</TT
+>'.</P
+></LI
+><LI
+><P
+>Yield is not permitted within a protect statement (see the Chapter on Exceptions)</P
+></LI
+><LI
+><P
+>Iterators enjoy the same access options as routines. Just as with routine definitions, iterator definintions may be marked private.</P
+></LI
+><LI
+><P
+>Iterator overloading and conformance rules are the same as those for routines.</P
+></LI
+><LI
+><P
+>An iter argument may have only one mode. Thus, it is neither possible nor meaningful to have '<TT
+CLASS="LITERAL"
+>once inout</TT
+>' or '<TT
+CLASS="LITERAL"
+>once out</TT
+>' arguments.</P
+></LI
+></UL
+></P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="iterators.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="iterators1034.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Loops and Iterators</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="iterators.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Iterator Examples</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

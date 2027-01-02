@@ -1,0 +1,14 @@
+{
+ "url": "https://codeload.github.com/ampas/aces_container/tar.gz/7a4e21e",
+ "version": "1.0.2",
+ "license": "AMPAS",
+ "origin": "graphics/ampasACES-container",
+ "package": "//pkgs/graphics/ampasACES-container",
+ "tarball_sha256": "2560bf54d307a026456053bad747fb5e0643004c887fe7751246acb4055ba096",
+ "imported_patches": [
+  "patches/patch-CMakeLists.txt",
+  "patches/patch-aces__formatter.cpp"
+ ],
+ "result_digest": "14c423c9db1a91db3c46958fcbd14560ed761b9001ee3537d6c0d13744a392c3",
+ "dropped_build_files": []
+}

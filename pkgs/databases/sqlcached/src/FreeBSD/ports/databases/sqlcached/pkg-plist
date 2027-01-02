@@ -1,0 +1,5 @@
+bin/sqlcached
+etc/rc.d/sqlcached
+share/doc/sqlcached/sqlcached.txt
+share/doc/sqlcached/sqlcached.html
+@dirrm share/doc/sqlcached

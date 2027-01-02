@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/aspell6-hu-0.99.4.2-0.tar.bz2",
+ "sha256": "3335a7b45cf9774bccf03740fbddeb7ec4752dd87178fa93f92d4c71e3f236b5",
+ "strip_prefix": "aspell6-hu-0.99.4.2-0",
+ "version": "",
+ "license": "",
+ "origin": "hungarian/aspell",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "a16a4c53538c9a1d67c2216d1ee168bd6d80ed0227517ed64864520c3f00727b"
+}

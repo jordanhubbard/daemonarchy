@@ -1,0 +1,192 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Array Access Routines</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Operator Redefinition"
+HREF="operators.html"><LINK
+REL="PREVIOUS"
+TITLE="Operator expressions"
+HREF="operator-expressions.html"><LINK
+REL="NEXT"
+TITLE="Immutable Classes"
+HREF="immutable.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="operator-expressions.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 7. Operator Redefinition</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="immutable.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="AEN1882"
+>7.3. Array Access Routines</A
+></H1
+><P
+>Sather supports the standard array access syntax of square brackets.  For instance:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a:ARRAY{INT} := |1,2,3|;
+a[2] := 5;             -- Sets the third element of the array to 5
+#OUT + a[0];           -- Prints out '1'
+c:ARRAY2{INT} := ||1,2,3|,|4,5,6|,|7,8,9||;
+#OUT + c[2,2];         -- Prints out '9'</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>However, the array bracket notation is not built into the array class. It is just a short hand for the routines <TT
+CLASS="LITERAL"
+>aget</TT
+> and <TT
+CLASS="LITERAL"
+>aset</TT
+>
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a[2] := 5;   -- equivalent to a.aset(2,5);
+#OUT + a[1]; -- equivalent to #OUT+a.aget(1);</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Thus, classes which are not arrays can make use of the array notation as they please:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class INT is
+   -- The standard integer class
+   aget(i:INT):BOOL is -- returns the 'i'th bit of the integer
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>In order for a class to actually have an array portion, it must inherit from <TT
+CLASS="LITERAL"
+>AREF{T}</TT
+>  (if it is a reference class) or <TT
+CLASS="LITERAL"
+>AVAL{T}</TT
+> if it is a value class.  The array setting notation is not as useful for immutable classes,  since any modification of an immutable class must return a whole new object.</P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="operator-expressions.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="immutable.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Operator expressions</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="operators.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Immutable Classes</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

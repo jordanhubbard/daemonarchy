@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/erfa-2.0.1.tar.xz",
+ "sha256": "45111f0addf6ef69345aaf093bd054705b41ac2db7541dd3f0e105362c8e20e4",
+ "strip_prefix": "erfa-2.0.1",
+ "version": "2.0.1",
+ "license": "BSD3CLAUSE",
+ "origin": "astro/erfa",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "acc6e993412c71e10eb56f9f3f834991b3617ce01235fafdada16efa005fb931",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

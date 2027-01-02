@@ -1,0 +1,26 @@
+#!/bin/sh
+#
+# PROVIDE: sqlcached
+# REQUIRE: DAEMON NETWORKING
+#
+# Add the following lines to /etc/rc.conf to run sqlcached:
+#
+# sqlcached_enable (bool):	Set it to "YES" to enable sqlcached.
+#				Default is "NO".
+# sqlcached_flags (flags):	Set extra flags here. More options in sqlcached(1)
+#				Default is empty "".
+
+. /etc/rc.subr
+
+name="sqlcached"
+rcvar=${name}_enable
+
+load_rc_config ${name}
+
+: ${sqlcached_enable="NO"}
+: ${sqlcached_user="nobody"}
+
+command=/usr/local/bin/sqlcached
+command_args=""
+
+run_rc_command "$1"

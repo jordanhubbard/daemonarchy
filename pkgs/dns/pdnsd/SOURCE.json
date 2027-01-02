@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/pdnsd-1.2.9a-par.tar.gz",
+ "sha256": "bb5835d0caa8c4b31679d6fd6a1a090b71bdf70950db3b1d0cea9cf9cb7e2a7b",
+ "strip_prefix": "pdnsd-1.2.9a",
+ "version": "1.2.9a",
+ "license": "GPLv3",
+ "origin": "dns/pdnsd",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "225ee620442eca357b85a518503c5d9a73584c8e72edcaa210f4d7545c6d599c"
+}

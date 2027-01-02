@@ -1,0 +1,27 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/deco39.tgz",
+ "sha256": "30d4cfa1ed2eb318c6e31fd6c5bc2fe4831d7ba6e0325e08d34783d043e00c65",
+ "strip_prefix": "deco39",
+ "version": "3.9",
+ "license": "",
+ "origin": "misc/deco",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile.in",
+  "patches/patch-cmd.c",
+  "patches/patch-configure",
+  "patches/patch-dir.c",
+  "patches/patch-env.h",
+  "patches/patch-ex.c",
+  "patches/patch-help.c",
+  "patches/patch-rec.h",
+  "patches/patch-run.c",
+  "patches/patch-scr.c",
+  "patches/patch-tty.c",
+  "patches/patch-view.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "6fdc48260bd5293a759d746d0b66d35157a7a129ccdab8c794c4f2f49f049e23"
+}

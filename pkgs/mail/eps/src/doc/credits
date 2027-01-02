@@ -1,0 +1,11 @@
+Developer:
+  <vol@inter7.com>
+
+Sean C Truman <sean.truman@prodigysolutions.com> - Found eps_rewind() failure
+Daniel Richard G. <skunk@alum.mit.edu> - Many suggestions; very helpful
+Ronald Roth <rroth@imsa.edu> - INTERFACE_BUFFER suggestion
+Various Bogofilter guys - Pointed out some misc. weirdness in EPS
+Clint Adams <schizo@debian.org> - automake
+F J Franklin <F.J.Franklin@sheffield.ac.uk> - Patches/Suggestions/automake
+David Relson <relson@osagesoftware.com> - Bogofilter guy; Very helpful
+Jonathan Walther <krooger@debian.org> - Some heads-up on 'roll' vs. 'fold' terminology/Patches

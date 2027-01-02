@@ -1,0 +1,28 @@
+   _        ___  ____ ____  ____        _        
+  |_|_ _   / _ \/ ___/ ___||  _ \   ___| |_ _ __ 
+  _|_||_| | | | \___ \___ \| |_) | / __| __| '__|
+ |_||_|_| | |_| |___) |__) |  __/  \__ \ |_| |   
+  |_|_|_|  \___/|____/____/|_|     |___/\__|_|   
+
+  OSSP str - String Handling
+  ____________________________________________________________________
+
+  THANKS
+
+  Credit has to be given to the following people who contributed ideas,
+  stuff, bugfixes, hints etc. (in alphabetical order):
+
+  o Vasil Dimov              <vd@datamax.bg>
+  o Brian T. Egleston        <brian@egleston.com>
+  o Dean Gaudet              <dgaudet@arctic.org>
+  o Ed Griffiths             <edgrif@sanger.ac.uk>
+  o Joseph Heenan            <joseph@picsel.com>
+  o Thomas Lotterer          <thomas.lotterer@cw.com>
+  o Kai Poitschke            <kai.poitschke@computer.org>
+  o Alfred Reibenschuh       <alfred.reibenschu@chello.at>
+  o Lukas Schroeder          <lukas@edeal.de>
+  o Peter Simons             <simons@cryp.to>
+  o Fritz Zaucker            <zaucker@ee.ethz.ch>
+
+  ...and all other OSSP str users who gave me feedback but I've forgot...
+

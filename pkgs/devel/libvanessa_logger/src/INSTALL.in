@@ -1,0 +1,79 @@
+INSTALL
+
+vanessa_logger
+Generic logging layer
+Copyright (C) 2000-2008  Simon Horman <horms@verge.net.au>
+----------------------------------------------------------------------
+
+To install vanessa_logger 
+-------------------------
+
+tar zxf vanessa_logger-@VERSION@.tar.gz
+cd vanessa_logger-@VERSION@
+./autogen.sh [--prefix=/usr]
+make
+make install
+
+
+To build RPMS
+-------------
+
+rpmbuild -ta vanessa_logger-@VERSION@.tar.gz
+
+or
+
+cd vanessa_logger-@VERSION@
+./autogen.sh --prefix=/usr
+make distcheck
+rpmbuild -ta vanessa_logger-@VERSION@.tar.gz
+
+N.B: If you have an older version of rpm you may need to use
+     the "rpm" command instead of "rpmbuild". The command line
+     options should be the same.
+
+
+To Build Debian Packages
+------------------------
+
+cd vanessa_logger-@VERSION@
+dpkg-buildpackage [-uc] [-us]
+
+
+To install on Solaris 8
+-----------------------
+
+You may need to set some envirnoment variables to aid the build process.
+The following worked for me using a bourne shell. Make apropriate
+adjustments if you are using a C shell.
+
+CPPFLAGS="-I/usr/local/include/"
+export CPPFLAGS
+LDFLAGS="-L/usr/local/lib/"
+export LDFLAGS
+
+cd vanessa_logger-@VERSION@
+./configure [--prefix=/usr]
+make
+make install
+
+
+To install on FreeBSD 4.2-RELEASE
+---------------------------------
+
+You may need to set some envirnoment variables to aid the build process.
+The following worked for me using a bourne shell. Make apropriate
+adjustments if you are using a C shell.
+
+CPPFLAGS="-I/usr/local/include/"
+export CPPFLAGS
+LDFLAGS="-L/usr/local/lib/"
+export LDFLAGS
+
+The Makefiles that are generated may not work with make so use
+gmake instead.
+
+cd vanessa_logger-@VERSION@
+./configure [--prefix=/usr]
+gmake
+gmake install
+

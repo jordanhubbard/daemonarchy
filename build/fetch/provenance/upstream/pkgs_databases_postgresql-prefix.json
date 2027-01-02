@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/dimitri/prefix/tar.gz/v1.2.10",
+ "version": "v1.2.10",
+ "license": "PostgreSQL",
+ "origin": "databases/postgresql-prefix",
+ "package": "//pkgs/databases/postgresql-prefix",
+ "tarball_sha256": "4342f251432a5f6fb05b8597139d3ccde8dcf87e8ca1498e7ee931ca057a8575",
+ "imported_patches": [
+  "patches/patch-Makefile"
+ ],
+ "result_digest": "e9f065e05096beb14d6944db8da7997aaae5cfb53caf97d32c1417f44aea8fbb",
+ "dropped_build_files": []
+}

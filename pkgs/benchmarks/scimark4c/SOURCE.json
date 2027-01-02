@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/scimark4c.zip",
+ "sha256": "91c839bca629d01efe6c2fc298530efed330c5ff6aea7bee16fd2f452cb731b1",
+ "strip_prefix": "scimark4",
+ "version": "4",
+ "license": "PD",
+ "origin": "benchmarks/scimark4c",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile",
+  "patches/patch-scimark4.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "8007258896735d706288b5e3b1342ea7f27060d0a1268c1ee3a49c01e3dba56d"
+}

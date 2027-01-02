@@ -1,0 +1,18 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/tnftpd-20231001.tar.gz",
+ "version": "20231001",
+ "license": "BSD2CLAUSE BSD3CLAUSE",
+ "origin": "ftp/tnftpd",
+ "package": "//pkgs/ftp/tnftpd",
+ "tarball_sha256": "24a51bd2e5818ddb8c2479df9c8175a78dd8a5ef49ee3ab09f5f39c35069826e",
+ "imported_patches": [
+  "patches/patch-ls_ls.c",
+  "patches/patch-src-Makefile.am",
+  "patches/patch-src-ftpd.c",
+  "patches/patch-src-logutmp.c",
+  "patches/patch-src-logwtmp.c",
+  "patches/patch-tnftpd.h"
+ ],
+ "result_digest": "9f3bb384c989c026ce55d10a154066dc64004992e28401e044e9dd0444c1fab7",
+ "dropped_build_files": []
+}

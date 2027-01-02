@@ -1,0 +1,27 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/rcs-5.7.tar.gz",
+ "version": "5.7",
+ "license": "GPLv2",
+ "origin": "devel/rcs57",
+ "package": "//pkgs/devel/rcs57",
+ "tarball_sha256": "97b50630e308320ea91e2a4f35f648d5e95e1de121ff64d2f19b571c512169e4",
+ "imported_patches": [
+  "patches/patch-configure.in",
+  "patches/patch-man_Makefile.in",
+  "patches/patch-src-conf.sh",
+  "patches/patch-src_Makefile.in",
+  "patches/freebsd-src-ident.c",
+  "patches/freebsd-src-maketime.c",
+  "patches/freebsd-src-rcsbase.h",
+  "patches/freebsd-src-rcsedit.c",
+  "patches/freebsd-src-rcsfnms.c",
+  "patches/freebsd-src-rcskeep.c",
+  "patches/freebsd-src-rcskeys.c",
+  "patches/freebsd-src-rcsrev.c",
+  "patches/freebsd-src-rcsutil.c",
+  "patches/freebsd-src-rcsdiff.c",
+  "patches/freebsd-src-rlog.c"
+ ],
+ "result_digest": "a1f9ffd1f013f23797cc5ae454e52b4d74f3812be30c5da09ef04198de0649aa",
+ "dropped_build_files": []
+}

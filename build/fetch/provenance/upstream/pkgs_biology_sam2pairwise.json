@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/mlafave/sam2pairwise/tar.gz/v1.0.0",
+ "version": "v1.0.0",
+ "license": "MIT",
+ "origin": "biology/sam2pairwise",
+ "package": "//pkgs/biology/sam2pairwise",
+ "tarball_sha256": "899d3db071cc248870bbedbdb39784de4c54c9a7888bc408022e809ace47ec0e",
+ "imported_patches": [
+  "patches/patch-Makefile"
+ ],
+ "result_digest": "aa6ecef06ddd63b202145a6d8b2fa8c75343c1711dba075dddcd9c7e17c00f4f",
+ "dropped_build_files": []
+}

@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/ptsort-1.20240913.tar.gz",
+ "sha256": "6f90f57046acd0f2d9c47ee73a8dd9e35e051a7412b4e33f9af1bac20319eaf7",
+ "strip_prefix": "ptsort-1.20240913",
+ "version": "1.20240913",
+ "license": "BSD3CLAUSE",
+ "origin": "misc/ptsort",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "49f412b386393cb725f8018a15a60f00f9db9e8b0dcdb7e5d20e9c162890a17c"
+}

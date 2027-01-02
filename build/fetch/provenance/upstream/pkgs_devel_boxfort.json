@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/Snaipe/BoxFort/tar.gz/v0.1.4",
+ "version": "v0.1.4",
+ "license": "MIT",
+ "origin": "devel/boxfort",
+ "package": "//pkgs/devel/boxfort",
+ "tarball_sha256": "67129d585722739e78af766a9ce5fb91f1359740e3b12a2ac0c2f8d7049be66b",
+ "imported_patches": [
+  "patches/patch-src_meson.build"
+ ],
+ "result_digest": "2b15763f3f3c01d0e43a79b350751afa1de6b58248c616d2b1caa57f8e72a6dd",
+ "dropped_build_files": []
+}

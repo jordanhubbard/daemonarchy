@@ -1,0 +1,20 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/taocpp/PEGTL/tar.gz/4.0.1",
+ "sha256": "ebc930bd9e3c37fd40771304cd3f318623ed87fe2880d17f514c080d16a12965",
+ "strip_prefix": "PEGTL-4.0.1",
+ "version": "4.0.1",
+ "license": "BSL",
+ "origin": "devel/pegtl",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "eb2555c7b369089260b3036da03d0c0bef3a43c21d0ab04c4ea2892e64ddee10",
+ "dropped_files": [
+  ".gitignore",
+  "src/test/file_\u00e4\u00f6\u00fc\ud834\udd1e_data.txt"
+ ]
+}

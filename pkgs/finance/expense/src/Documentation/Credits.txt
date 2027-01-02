@@ -1,0 +1,12 @@
+Expense contains some source files taken from other GPL and LGPL software.
+
+
+SwitchTableView.h
+SwitchTableView.m
+ExtendedTableColumn.h
+ExtendedTableColumn.m
+
+Author - Pierre-Yves Rivaille <pyrivail@ens-lyon.fr>
+Taken from GNUMail
+
+

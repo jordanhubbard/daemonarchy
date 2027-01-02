@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/poppwd-2.0.tar.gz",
+ "sha256": "97fc47bdeded70b965642855acd87a3a1d25695b1e18ed06ea920e8d74c37042",
+ "strip_prefix": "poppwd",
+ "version": "2.0",
+ "license": "",
+ "origin": "mail/poppwd",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "0861ded986329fe3e64bb3d9531feac44c49443770ee017f0db1ccb41d8c1327"
+}

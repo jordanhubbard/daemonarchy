@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/tap-plugins-0.7.2.tar.gz",
+ "version": "0.7.2",
+ "license": "GPLv2",
+ "origin": "audio/tap-plugins",
+ "package": "//pkgs/audio/tap-plugins",
+ "tarball_sha256": "1a484bd8084260448ed3ea6a8edeb61b9e70df9e88036f4b35741fc23be79ee0",
+ "imported_patches": [],
+ "result_digest": "550830733fc31bba18a8fa1814a118ac50fe593e50d4fa2ed4f6ade9ea19fc51",
+ "dropped_build_files": []
+}

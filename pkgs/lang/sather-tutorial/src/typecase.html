@@ -1,0 +1,287 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>The <TT
+CLASS="LITERAL"
+>typecase</TT
+> statement</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Abstract Classes and Subtyping"
+HREF="abstract.html"><LINK
+REL="PREVIOUS"
+TITLE="Type Conformance"
+HREF="type-conformance.html"><LINK
+REL="NEXT"
+TITLE="The Overloading Rule"
+HREF="overloading.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="type-conformance.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 5. Abstract Classes and Subtyping</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="overloading.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="TYPECASE"
+>5.6. The <TT
+CLASS="LITERAL"
+>typecase</TT
+> statement</A
+></H1
+><P
+>It is sometimes necessary to bypass the  abstraction and make use of information about the actual type of the object to perform a particular action.  Given  a variable of an abstract type,  we might like  to make use of the actual type of the object it refers to, in order to determine whether it  either has a particular implementation or supports other abstractions.</P
+><P
+>The <TT
+CLASS="LITERAL"
+>typecase</TT
+> statement provides us with the ability to make use of the actual type of an object held by a variable of an abstract type.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a:$OB := 5;
+... some other code...
+res:STR;
+
+typecase a
+when INT then                -- 'a' is of type INT in this branch
+   #OUT + "Integer result: " + a;
+when FLT then                -- 'a' is of type FLT in this branch
+   #OUT + "Real result: " + a;
+when $STR then               -- 'a' is $STR and supports '.str'
+   #OUT + "Other printable result: " + a.str;
+else
+   #OUT + "Non printable result";
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The typecase must act on a local variable or an argument of a method.On execution, each successive type specifier is tested for being a supertype of the type of the object held by the variable. The statement list following the first matching type specifier is executed and control passes to the statement following the <TT
+CLASS="LITERAL"
+>typecase</TT
+>.  </P
+><H2
+>Points to note</H2
+><P
+><P
+></P
+><UL
+><LI
+><P
+>It is not legal to assign to the <TT
+CLASS="LITERAL"
+>typecase</TT
+> variable within the statement lists. </P
+></LI
+><LI
+><P
+>If the object's type is not a subtype of any of the type specifiers and an <TT
+CLASS="LITERAL"
+>else</TT
+> clause is present, then the statement list following it is executed.</P
+></LI
+><LI
+><P
+>It is a fatal error for no branch to match in the absence of an <TT
+CLASS="LITERAL"
+>else</TT
+> clause. </P
+></LI
+><LI
+><P
+>If the value of the variable is <TT
+CLASS="LITERAL"
+>void</TT
+> when the <TT
+CLASS="LITERAL"
+>typecase</TT
+> is executed, then its type is taken to be the declared type of the variable.  In the above example, the declared type of <TT
+CLASS="LITERAL"
+>a</TT
+>  is <TT
+CLASS="LITERAL"
+>$OB</TT
+> , which does not match any of the branches, so the <TT
+CLASS="LITERAL"
+>else </TT
+> clause is taken</P
+></LI
+><LI
+><P
+>The variable of the typecase must be a local variable or a method argument.</P
+></LI
+><LI
+><P
+>If the <TT
+CLASS="LITERAL"
+>typecase</TT
+> appears in an iterator, then the mode of the argument must be <TT
+CLASS="LITERAL"
+>once</TT
+>; otherwise, the type of object that such an argument holds could change.</P
+></LI
+><LI
+><P
+>The typecase does not search for the branch with the tightest match - it goes down the first branch that matches.</P
+></LI
+><LI
+><P
+>After a branch has been selected, the typecase tries to cast the variable to as narrow a type as possible - if the declared type of the variable is actually stronger than (a subtype of) the chosen branch, then the variable will keep the stronger, declared type.  For instance
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a:$SET{INT};
+typecase a
+when INT then ... -- a will never get here, INT is not &#60; $SET{INT}
+when $OB then ...
+   -- a has the type of $SET{INT} which is stronger than $OB</PRE
+></TD
+></TR
+></TABLE
+></P
+></LI
+></UL
+></P
+><H2
+>Typecase Example</H2
+><P
+>For instance, suppose we want to know the total number of subordinates in an array of general employees.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>peter ::= #EMPLOYEE("Peter",1);      -- Name = "Peter", id = 1
+paul  ::= #MANAGER("Paul",12,10);    -- id = 12,10 subordinates
+mary  ::= #MANAGER("Mary",15,11);    -- id = 15,11 subordinates
+employees: ARRAY{$EMPLOYEE} := |peter,paul,mary|;
+totalsubs: INT := 0;
+loop employee:$EMPLOYEE := employees.elt!; -- yields array elements
+   typecase employee
+   when MANAGER then
+      totalsubs := totalsubs + employee.numsubordinates;
+   else
+   end;
+end;
+#OUT + "Number of subordinates: " + totalsubs + "\n";</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Within each branch of the typecase, the variable has the type of that branch (or a more restrictive type, if the declared type of the variable is a subtype of the type of that branch).</P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="type-conformance.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="overloading.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Type Conformance</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="abstract.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>The Overloading Rule</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/tsito-0.8.4.tar.gz",
+ "sha256": "627fc7c56ee3e72dbbee45043d977289a8d62123cf598b8e1c099e83e257b886",
+ "strip_prefix": "tsito-0.8.4",
+ "version": "0.8.4",
+ "license": "MIT",
+ "origin": "games/tsito",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-src-Interface.cpp"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "1da851296d324fb7473e270ca47876a23eb3059d1ba58c6de64b9ebc53231374"
+}

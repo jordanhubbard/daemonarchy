@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/vapier/pcalc/tar.gz/v5",
+ "version": "v5",
+ "license": "GPLv2",
+ "origin": "math/pcalc",
+ "package": "//pkgs/math/pcalc",
+ "tarball_sha256": "6a557bdb315ae4552e58efd80b94b372e4e10199e80148fe796dc325750302c8",
+ "imported_patches": [
+  "patches/patch-Makefile"
+ ],
+ "result_digest": "609e0331f64482bc38c1098b2ad2115a5f313462917a863ebfb36d7c01de68d5",
+ "dropped_build_files": []
+}

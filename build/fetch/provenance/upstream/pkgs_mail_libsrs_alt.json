@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libsrs_alt-1.0.tar.bz2",
+ "version": "1.0",
+ "license": "GPLv2",
+ "origin": "mail/libsrs_alt",
+ "package": "//pkgs/mail/libsrs_alt",
+ "tarball_sha256": "1883066e285b518c504bb7a949d7b409e6fe050525f0bb0c5cdf069eb9d2165d",
+ "imported_patches": [
+  "patches/patch-srs.c"
+ ],
+ "result_digest": "246c2d1850eeb7a246597c544a2e55015e95476155cd367113f2a641b39926ee",
+ "dropped_build_files": []
+}

@@ -1,0 +1,21 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/pftpd-1.0.3.tar.gz",
+ "sha256": "2e60df82de5302d904823287931ac6b001bee0fea0de3155fadc0b70cfbf444e",
+ "strip_prefix": "pftpd-1.0.3",
+ "version": "1.0.3",
+ "license": "",
+ "origin": "ftp/pftpd",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-plib-support.c",
+  "patches/patch-plib_dirlist.c",
+  "patches/patch-plib_safeio.c",
+  "patches/patch-plib_server.c",
+  "patches/patch-plib_timeout.c",
+  "patches/patch-src_rpa.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "95c0d457dd2a3bec2f8599bb08f150bd0b0019c66b6fc30f7dc926fd3bb022f8"
+}

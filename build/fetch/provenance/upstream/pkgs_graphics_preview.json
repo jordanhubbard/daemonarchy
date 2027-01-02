@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/Preview-0.8.5.tar.gz",
+ "version": "0.8.5",
+ "license": "GPLv2+",
+ "origin": "graphics/preview",
+ "package": "//pkgs/graphics/preview",
+ "tarball_sha256": "ddee5ae39ade5b5820e9af6492fb6b84f7c80e5dac6c026e17ae1f2dd44a62f4",
+ "imported_patches": [
+  "patches/patch-Document.m"
+ ],
+ "result_digest": "f998a88a5759f18440f82834cbdba86dacc2b2d3058bd883cd720b59a4881eec",
+ "dropped_build_files": []
+}

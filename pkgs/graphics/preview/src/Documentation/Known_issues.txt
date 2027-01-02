@@ -1,0 +1,7 @@
+* Max Size should use NSScreen visibleFrame: method (check this method)
+* implement a cascading placement ?
+* Help does not work ( GNUstep does not impement it ? )
+* PrintPanel : scale is not set properly (GNUstep bug ?)
+
+
+Please send bug repport and patch at  <fabien.vallon@fr.alcove.com>

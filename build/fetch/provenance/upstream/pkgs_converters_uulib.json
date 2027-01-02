@@ -1,0 +1,17 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/uudeview-0.5.20.tar.gz",
+ "version": "0.5.20",
+ "license": "GPLv2+",
+ "origin": "converters/uulib",
+ "package": "//pkgs/converters/uulib",
+ "tarball_sha256": "e49a510ddf272022af204e96605bd454bb53da0b3fe0be437115768710dae435",
+ "imported_patches": [
+  "patches/patch-Makefile.in",
+  "patches/patch-uulib_Makefile.in",
+  "patches/patch-uulib_fptools.c",
+  "patches/patch-uulib_uunconc.c",
+  "patches/patch-uulib_uuscan.c"
+ ],
+ "result_digest": "f24aa1cff886243e192910b63c84efa559089dae1b3b563a9144fd2d1d82d67c",
+ "dropped_build_files": []
+}

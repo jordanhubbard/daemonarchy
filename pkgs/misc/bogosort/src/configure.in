@@ -1,0 +1,111 @@
+dnl $Id: configure.in,v 1.10 2003/06/30 21:59:13 qha Exp $
+dnl Process this file with autoconf to produce a configure script.
+
+dnl this is from autoproject
+AC_INIT(bogosort.c)
+dnl This is the only place where the package version appears
+dnl except for bogosort.texinfo
+AM_INIT_AUTOMAKE(bogosort, 0.4.2)
+dnl this is mine
+AM_CONFIG_HEADER(config.h)
+
+dnl this is from autoproject
+AC_SUBST(VERSION)
+
+ISODATE=`date +%Y-%m-%d`
+AC_SUBST(ISODATE)
+
+AC_CANONICAL_HOST
+
+dnl Checks for programs.
+dnl this is from autoproject
+AC_PROG_INSTALL
+AC_PROG_CC
+dnl this is mine
+AC_PROG_LN_S
+
+dnl Checks for libraries.
+
+dnl Checks for header files.
+dnl this is from autoproject
+AC_HEADER_STDC
+AC_CHECK_HEADERS(unistd.h)
+dnl and this is mine
+AC_CHECK_HEADERS(getopt.h error.h)
+
+dnl Checks for typedefs, structures, and compiler characteristics.
+dnl this is mine
+AC_C_CONST
+AC_TYPE_SIZE_T
+
+dnl Checks for types of variables
+dnl this is mine
+dnl FIXME: the AC_MSG_RESULTs below should output the [ and ]...
+found_sys_errlist=0
+AC_MSG_CHECKING(declaration of sys_errlist[])
+AC_TRY_COMPILE([#include <stdio.h>],
+	[extern char *sys_errlist[]],
+dnl	AC_MSG_RESULT(extern char *sys_errlist[])
+	AC_MSG_RESULT(done)
+	found_sys_errlist=1
+	AC_DEFINE(HAVE_BSD_STYLE_SYS_ERRLIST))
+if test $found_sys_errlist -eq 0
+then
+AC_TRY_COMPILE([#include <stdio.h>],
+	[extern const char *const sys_errlist[]],
+dnl	AC_MSG_RESULT(extern const char *const sys_errlist[])
+	AC_MSG_RESULT(done)
+	AC_DEFINE(HAVE_GNU_STYLE_SYS_ERRLIST),
+	AC_MSG_ERROR([unexpected declaration of sys_errlist.
+Please notify the maintainer of bogosort.]))
+fi
+
+dnl Checks for library functions.
+dnl this is mine
+AC_CHECK_FUNCS(strchr error strerror strerror_r)
+
+
+dnl where is this?
+dnl AC_REPLACE_GNU_GETOPT
+
+AC_CHECK_FUNCS(getopt_long,,[LIBOBJS="getopt.o getopt1.o $LIBOBJS"])
+AC_CHECK_FUNCS(error,,[LIBOBJS="error.o $LIBOBJS"])
+AC_SUBST(LIBOBJS)
+
+dnl Checks for files
+dnl this is mine
+
+dnl AC_CHECK_FILE(/dev/random, AC_DEFINE(HAVE__DEV_RANDOM))
+dnl AC_CHECK_FILE(/dev/urandom, AC_DEFINE(HAVE__DEV_URANDOM))
+
+dnl Checks for options
+dnl this is mine
+
+touched_random=0
+
+AC_ARG_ENABLE(urandom,
+[  --enable-urandom	  include support for /dev/urandom, this is the
+			  default.],
+	touched_random=1
+	if test $enableval != "no"
+	then AC_DEFINE(WANT__DEV_URANDOM, 1)
+	fi)
+
+AC_ARG_ENABLE(random,
+[  --enable-random	  include support for /dev/random
+			  you should not enable or disable more than one of
+			  random and urandom],
+	touched_random=1
+	if test $enableval != "no"
+	then AC_DEFINE(WANT__DEV_RANDOM, 1)
+	fi)
+
+dnl This is the default
+if test $touched_random -eq 0
+then AC_DEFINE(WANT__DEV_URANDOM, 1)
+fi
+
+dnl this is from autoproject
+AC_OUTPUT(Makefile bogosort.lsm bogosort.spec)
+
+touch maintainer-targets

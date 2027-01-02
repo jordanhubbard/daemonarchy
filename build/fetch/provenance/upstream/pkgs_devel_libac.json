@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/cloudflare/lua-aho-corasick/tar.gz/6e12872",
+ "version": "g20240916",
+ "license": "BSD3CLAUSE",
+ "origin": "devel/libac",
+ "package": "//pkgs/devel/libac",
+ "tarball_sha256": "25cd9ada6048769eba2cd5ed21855874ab6ae3aeffda877af80ceefa4382cc8f",
+ "imported_patches": [
+  "patches/patch-Makefile"
+ ],
+ "result_digest": "e265f509086da478d50ff439428d204c73b779ae1a7cf3e70ac424716acd9164",
+ "dropped_build_files": []
+}

@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/jiixyj/libebur128/tar.gz/v1.2.6",
+ "sha256": "baa7fc293a3d4651e244d8022ad03ab797ca3c2ad8442c43199afe8059faa613",
+ "strip_prefix": "libebur128-1.2.6",
+ "version": "v1.2.6",
+ "license": "MIT",
+ "origin": "audio/libebur128",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "c06ef0eba7ca803cd225298ba3f249c3d28ec9364b9534f550176542ca3a8a79",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

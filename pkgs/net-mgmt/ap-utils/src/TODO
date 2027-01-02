@@ -1,0 +1,20 @@
+TODO for ap-utils:
+
+* translations (ALWAYS)
+* porting to other Unix'es and platforms (ALWAYS)
+* support new AP's (ALWAYS)
+
+* try to not rely on actually configured subnet information on each
+  network interface in ap scan
+* perhaps implement better way to distinguish between ATMEL410 and
+  ATMEL12350 APs - see TODO comment in ap_search.c
+* patch test.c so that it works with ATMEL12350 devices
+* adding access for editing feature values in sysinfo.c [by a hidden key,
+  with a big warning, since this would be a _very_ dangerous option]
+* add 802.1X support for ATMEL12350 Tellus APs
+* update manpages
+* add S Search key in get_opts that would allow - instead of connecting - searching for APs first
+* move updates from ap-gl to ap-config
+* increase/disable knownAPs limit
+* use iptraf like ethernet.desc file to store stations description
+* add per client LQ and RSSI stats to ap-mrtg

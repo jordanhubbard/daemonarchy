@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/retry-1.0.5.tar.bz2",
+ "version": "1.0.5",
+ "license": "APACHE20",
+ "origin": "misc/retry",
+ "package": "//pkgs/misc/retry",
+ "tarball_sha256": "68e241d10f0e2d784a165634bb2eb12b7baf0a9fd9d27c4d54315382597d892e",
+ "imported_patches": [],
+ "result_digest": "ff235a3b60017af49825f2f0a80182b1c156d7a8929ffeb5fbeb2fa5aa502fe9",
+ "dropped_build_files": []
+}

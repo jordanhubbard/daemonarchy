@@ -1,0 +1,62 @@
+#!/bin/sh
+#
+#	trafstop	Copyright (c)1993 CAD lab
+#			Copyleft (c)2001 Grumbler
+#
+#	dump all records to /var/tmp/trafd.$iface
+#	and shutdown network traffic collector
+#
+# usage: trafstop interfaces...
+#        trafstop all
+#        trafstop       (use enviroment variable IFF_LISTEN)
+#
+OS=`uname`
+
+PATH=/bin:/usr/bin:/sbin:/usr/sbin:/usr/local/bin
+WHERE_PID=/var/run/trafd.
+LOG_FILE=/var/log/trafd.log
+
+if [ "x$OS" = 'xLinux' ] ; then
+   PROGRAM='/usr/sbin/trafd'
+else
+   PROGRAM='/usr/local/sbin/trafd'
+fi
+
+if [ $# = 0 ]; then
+  if [ "_$IFF_LISTEN"="_" ]; then
+	echo trafstop - shutdown tcp/udp network data traffic collector
+	echo usage:
+	echo "      trafstop interface1 [interface2 ...]"
+	echo "      trafstop all"
+	echo "or set the enviroment variable IFF_LISTEN to interface name"
+	echo "and run without parameters"
+	exit 1
+  else
+	ifaces="$IFF_LISTEN"	
+  fi
+else
+  if [ "$1_" = "all_" ] ; then
+     	if [ "x$OS" = 'xLinux' ] ; then
+	   ifaces="`ifconfig | egrep '^[a-z]{2,3}[0-9]+ .*' | cut -d ' ' -f1 | sed s/lo0//`"
+	else
+	   # all ifaces except loopback (lo0)
+	   ifaces="`ifconfig -lu | /usr/bin/sed s/lo0//`"
+	fi
+  else
+	ifaces="$*"
+  fi
+fi
+
+for iface in $ifaces; do
+	PID_FILE=$WHERE_PID$iface
+	if [ -f $PID_FILE ]; then
+		PID="`cat $PID_FILE`"
+		kill -HUP ${PID}
+		kill -TERM ${PID}
+		if [ $? = 0 ]; then
+			echo `date +"%b %e %H:%M:%S"` `hostname -s` trafstop: '('$iface')' signaling to shutdown >> $LOG_FILE
+		fi
+	else
+		echo `date +"%b %e %H:%M:%S"` `hostname -s` trafstop: error: $PID_FILE not found | tee -a $LOG_FILE
+	fi
+done

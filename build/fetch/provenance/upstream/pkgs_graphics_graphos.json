@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/Graphos-0.7.tar.gz",
+ "version": "0.7",
+ "license": "GPLv2",
+ "origin": "graphics/graphos",
+ "package": "//pkgs/graphics/graphos",
+ "tarball_sha256": "d2a2567d244787a56572733cc91ca02ceb1030dfbd54401aa86e26650c34810b",
+ "imported_patches": [],
+ "result_digest": "16e853176c9193765092df1cd04c9fdc279ce195117f8af3525c18052d981b1f",
+ "dropped_build_files": []
+}

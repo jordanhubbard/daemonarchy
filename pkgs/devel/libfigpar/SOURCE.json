@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/freebsd/dpv/tar.gz/0.20260629",
+ "sha256": "dee41610b613ec26c8726ab1e854e88eac51934804df64fd305f9ea478e11268",
+ "strip_prefix": "dpv-0.20260629",
+ "version": "0.20260629",
+ "license": "BSD2CLAUSE",
+ "origin": "devel/libfigpar",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "0432e26d48a8bea5867c74399d90e817e5556ddd37c4016adea477f79deff9dc"
+}

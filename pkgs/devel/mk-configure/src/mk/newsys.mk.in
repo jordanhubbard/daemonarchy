@@ -1,0 +1,91 @@
+# This file is a system-wide default configuration file for mk-configure.
+#
+# Example is below:
+#
+# CC           ?= /usr/bin/cc
+# CXX          ?= /usr/bin/CC
+# YACC         ?= /usr/sfw/bin/bison -y
+# LEX          ?= /usr/sfw/bin/flex
+# INSTALL      ?= /usr/ucb/install
+# STRIP        ?= /usr/ccs/bin/strip
+# LD           ?= /usr/ccs/bin/ld
+# AR           ?= /usr/ccs/bin/ar
+# AS           ?= /usr/ccs/bin/as
+# LORDER       ?= /usr/ccs/bin/lorder
+# RANLIB       ?= /usr/ccs/bin/ranlib
+# LUA_LMODDIR  ?= /usr/share/lua/5.1
+# LUA_CMODDIR  ?= /usr/lib/lua/5.1
+# ...
+
+#.SHELL: name=sh path=@SH@
+
+MKC_VERSION   ?=	@version@
+
+BUILTINSDIR   ?=	@syscustomdir@
+
+.ifdef MK_C_PROJECT
+# for mk-configure testing only
+CHECK_COMMON_SH_DIR  =	${MK_C_PROJECT}/scripts
+EXPORT_VARNAMES     +=	CHECK_COMMON_SH_DIR
+_BUILTINSDIR         =	${MK_C_PROJECT}/builtins
+.endif
+FEATURESDIR    ?=	@featuresdir@
+MKFILESDIR      =	@mkfilesdir@
+MKC_LIBEXECDIR ?=	@mkc_libexecdir@
+MKC_SYSCONFDIR ?=	@sysconfdir@
+
+MKDEP         ?=	@mkdep_cmd@
+MKDEP_TYPE    ?=	@mkdep_type@
+MAKEDEPEND    ?=	@makedepend_cmd@
+
+NM        ?=	@NM@
+ID        ?=	@ID@
+LORDER    ?=	lorder
+
+MKDIR     ?=	mkdir
+
+INSTALL       ?=	@install@
+INSTALL_FLAGS ?=	-c
+
+SHELL     ?=	sh
+
+SIZE      ?=	size
+
+TSORT     ?=	tsort -q
+
+TAR       ?=	tar
+GZIP      ?=	gzip
+BZIP2     ?=	bzip2
+ZIP       ?=	zip
+
+OBJCOPY   ?=    objcopy
+
+OBJDUMP   ?=    objdump
+
+STRIP     ?=	strip
+STRIPFLAG ?=	-s
+
+RM        ?=	rm
+
+YACC      ?=	yacc
+YFLAGS    ?=
+
+LEX       ?=	lex
+LFLAGS    ?=
+LPREFIX ?=	yy
+LEXLIB ?=	-ll
+
+AR         ?=	ar
+ARFLAGS    ?=	rl
+RANLIB     ?=	ranlib
+
+AS        ?=	as
+
+CC         ?=	@CC@
+CXX        ?=	@CXX@
+CPP        ?=	@CPP@
+
+CLEANFILES_CMD ?=	${RM} -f
+CLEANDIRS_CMD ?=	${RM} -rf
+
+UNINSTALL  ?=	${RM} -f

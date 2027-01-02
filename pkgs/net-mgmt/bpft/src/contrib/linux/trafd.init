@@ -1,0 +1,119 @@
+#!/bin/sh
+# Startup script for trafd
+#
+# chkconfig: 2345 20 20
+#
+# description: trafd is traffic collector daemon
+#
+# Script Author:  Ed V. Bartosh <ed@sam-solutions.net>
+#
+# probe: true
+# processname : trafd
+# pidfile     : /var/run/trafd.{$ifname}
+# config      : /etc/sysconfig/trafd
+
+# Source function library.
+. /etc/init.d/functions
+
+# Source networking configuration.
+# Check that networking is up.
+SourceIfNotEmpty /etc/sysconfig/network &&
+	[ "$NETWORKING" != no ] &&
+	[ -s /etc/trafd/trafd.conf ] ||
+	exit
+
+pid_file=/var/run/trafd.
+# Get config.
+SourceIfNotEmpty /etc/trafd/trafd.conf
+
+EXE=/usr/sbin/trafd
+LOG_FILE=/var/log/trafd.log
+LOCKFILE=/var/lock/subsys/trafd.
+
+RETVAL=0
+
+# Interface for traffic accounting
+
+[ -z "$ifaces" ] && ifaces=`ifconfig | egrep '^[a-z]{2,3}[0-9]+ .*' | cut -d ' ' -f1`
+
+if [ ! "${ifaces}" ] ; then
+	echo "No active interfaces!"
+	exit 1
+fi
+
+start()
+{
+	for iface in $ifaces; do
+	    eval cmd=\$${iface}_cmd_param 
+	    eval filter=\$${iface}_filter
+	    action "Starting trafd on interface $iface:" $EXE "$OPTS" -i "$iface" $filter
+	    if [ $? -eq 0 ] ; then
+		touch "${LOCKFILE}${iface}"
+	    else
+		RETVAL=1
+	    fi
+	done
+
+	echo
+	
+	return $RETVAL
+}
+
+stop()
+{
+	for iface in $ifaces; do
+	    echo -n "Stopping trafd on interface $iface:"
+	    pid_filename=$pid_file$iface
+	    if [ -f $pid_filename ]; then
+		kill -QUIT `head -1 $pid_filename`
+		if [ $? = 0 ]; then
+		    echo `date +"%b %e %H:%M:%S"` `hostname -s` trafd: '('$iface')' signaling to shutdown >> $log_filename
+		    echo_success
+		else
+		    echo `date +"%b %e %H:%M:%S"` `hostname -s` trafd: '('stop')' warning: $pid_filename not found >> $log_filename
+		    echo_failure
+		    RETVAL=-1
+		fi
+		rm -f "$pid_filename"
+	    else
+		if [ ! -d $LOG_FILE -a -w $LOG_FILE ]; then
+		    echo "`date +"%b %e %H:%M:%S"` `hostname -s` trafd: (stop) error: $PID_FILE not found" | tee -a $LOG_FILE
+		else
+		    echo "`date +"%b %e %H:%M:%S"` `hostname -s` trafd: (stop) warning: $PID_FILE not found"
+		fi
+		echo_failure
+		RETVAL=-1
+	    fi
+	    rm -f "$LOCKFILE"
+	done
+	return $RETVAL
+}
+
+restart()
+{
+    stop
+    start
+}   
+
+
+# See how we were called.
+case "$1" in
+	start)
+		start
+		;;
+	stop)
+		stop
+		;;
+	restart)
+		restart
+		;;
+	status)
+		status "$EXE"
+		RETVAL=$?
+		;;
+	*)
+		echo "Usage: ${0##*/} {start|stop|status|restart}"
+		RETVAL=1
+esac
+
+exit $RETVAL

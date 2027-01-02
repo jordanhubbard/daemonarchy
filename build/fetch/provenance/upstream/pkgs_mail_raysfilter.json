@@ -1,0 +1,16 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/rays-filter-1.14.tar.gz",
+ "version": "1.14",
+ "license": "GPLv2+",
+ "origin": "mail/raysfilter",
+ "package": "//pkgs/mail/raysfilter",
+ "tarball_sha256": "2bb344c00ed4e405d20dbb094f18fd3fa678d0b3b32a16955ec02584ce511637",
+ "imported_patches": [
+  "patches/patch-mf-reset",
+  "patches/patch-mf-start",
+  "patches/patch-mf-stop",
+  "patches/patch-rays-filter.c"
+ ],
+ "result_digest": "33d9a18ef234b15648051dbea9fcd0c8d63c95c79e9ed4aa3d9579a5680c21a6",
+ "dropped_build_files": []
+}

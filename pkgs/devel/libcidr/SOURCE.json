@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libcidr-1.2.3.tar.xz",
+ "sha256": "afbe266a9839775a21091b0e44daaf890a46ea4c2d3f5126b3048d82b9bfbbc4",
+ "strip_prefix": "libcidr-1.2.3",
+ "version": "1.2.3",
+ "license": "BSD2CLAUSE",
+ "origin": "devel/libcidr",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "fa247d9d1fb16aeb31012b35fb8b815d0f0b1f1cda5926e45e0f520ee136cc53"
+}

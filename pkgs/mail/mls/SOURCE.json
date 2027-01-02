@@ -1,0 +1,20 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/marki555/MailListStat/tar.gz/v1.4b1",
+ "sha256": "3ce849892a5bf2a22210234690e8ea71409f0c739ab4022bf3cb97cdcd9a98da",
+ "strip_prefix": "MailListStat-1.4b1",
+ "version": "v1.4b1",
+ "license": "GPLv2",
+ "origin": "mail/mls",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile",
+  "patches/patch-mls.c",
+  "patches/patch-mls.h",
+  "patches/patch-mls__mime.h",
+  "patches/patch-mls_text.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "5b60657144c3ec4619a78f051aae5958421398d8d63e7427c1c5f4f268019c02"
+}

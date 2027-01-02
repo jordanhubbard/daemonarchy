@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/agauniyal/rang/tar.gz/v3.3",
+ "sha256": "e835f79e71e1befb0b0c2906cfaa5cb07e12c6f88789931cd3c86c80c852453a",
+ "strip_prefix": "rang-3.3",
+ "version": "v3.3",
+ "license": "PD",
+ "origin": "devel/rang",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "da9571ec701bdda6f381db7f3e90a29e54734998a0620b546543d074844b487c",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

@@ -1,0 +1,268 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Built-in classes</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="PREVIOUS"
+TITLE="Invariants"
+HREF="safety2219.html"><LINK
+REL="NEXT"
+TITLE="Tuples"
+HREF="builtin2276.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="safety2219.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+></TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="builtin2276.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="BUILTIN"
+>Chapter 12. Built-in classes</A
+></H1
+><DIV
+CLASS="TOC"
+><DL
+><DT
+><B
+>Table of Contents</B
+></DT
+><DT
+>12.1. <A
+HREF="builtin.html#AEN2240"
+>Fundamental Classes</A
+></DT
+><DT
+>12.2. <A
+HREF="builtin2276.html"
+>Tuples</A
+></DT
+><DT
+>12.3. <A
+HREF="sys.html"
+>The <TT
+CLASS="LITERAL"
+>SYS</TT
+> Class</A
+></DT
+><DT
+>12.4. <A
+HREF="builtin2339.html"
+>Object Finalization: <TT
+CLASS="LITERAL"
+>$FINALIZE</TT
+></A
+></DT
+><DT
+>12.5. <A
+HREF="builtin2347.html"
+>Basic Classes and Literal Forms</A
+></DT
+><DT
+>12.6. <A
+HREF="builtin2503.html"
+>Library Conventions</A
+></DT
+></DL
+></DIV
+><P
+>This section provides a short description of classes that are a part of every Sather implementation and which may not be modified. The detailed semantics and precise interface are specified in the class library documentation.</P
+><H1
+><A
+NAME="AEN2240"
+>12.1. Fundamental Classes</A
+></H1
+><P
+>There are a handful of classes that are specially recognized by the compiler and  are implicitly and explicitly used in most Sather code.</P
+><H2
+><A
+NAME="AEN2243"
+>12.1.1. <I
+CLASS="EMPHASIS"
+>$OB</I
+></A
+></H2
+><P
+><TT
+CLASS="LITERAL"
+>'$OB'</TT
+> is automatically a supertype of every type. Variables declared to be of  this type may hold any object. It has no features.</P
+><H2
+><A
+NAME="AEN2248"
+>12.1.2. Array support</A
+></H2
+><P
+>Sather objects may have an array portion, which is specified by including  either the primitive reference of value array</P
+><P
+><P
+></P
+><UL
+><LI
+><P
+><TT
+CLASS="LITERAL"
+>'AREF{T}'</TT
+> is a reference array class. Any reference class which includes it obtains an array of elements of type <TT
+CLASS="LITERAL"
+>T</TT
+> in addition to any attributes it has defined. In such classes, <TT
+CLASS="LITERAL"
+>new</TT
+> has a single integer argument that specifies the size of the array portion. It defines routines and iters named: '<TT
+CLASS="LITERAL"
+>asize</TT
+>', '<TT
+CLASS="LITERAL"
+>aget</TT
+>', '<TT
+CLASS="LITERAL"
+>aset</TT
+>', '<TT
+CLASS="LITERAL"
+>aclear</TT
+>', '<TT
+CLASS="LITERAL"
+>acopy</TT
+>', '<TT
+CLASS="LITERAL"
+>aelt!</TT
+>', '<TT
+CLASS="LITERAL"
+>aset!</TT
+>', and '<TT
+CLASS="LITERAL"
+>aind!</TT
+>'. Array indices start at zero.  </P
+></LI
+><LI
+><P
+>'<TT
+CLASS="LITERAL"
+>ARRAY{T}</TT
+>' includes from '<TT
+CLASS="LITERAL"
+>AREF</TT
+>' and defines general purpose array objects. They may be directly constructed by array  creation expressions.</P
+></LI
+><LI
+><P
+>'<TT
+CLASS="LITERAL"
+>AVAL{T}</TT
+>' is the immutable class analog of '<TT
+CLASS="LITERAL"
+>AREF</TT
+>'. Classes which include '<TT
+CLASS="LITERAL"
+>AVAL</TT
+>' must define <TT
+CLASS="LITERAL"
+>asize</TT
+> as an integer constant which determines the size of the array portion.</P
+></LI
+></UL
+></P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="safety2219.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="builtin2276.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Invariants</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+>&nbsp;</TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Tuples</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

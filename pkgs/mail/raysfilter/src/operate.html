@@ -1,0 +1,248 @@
+<HTML>
+
+<TITLE>Ray's Mail Filter - Operation</TITLE>
+</HEAD>
+
+<BODY>
+<TABLE BORDER=0 CELLSPACING=5 CELLPADDING=5 WIDTH="100%">
+   <TR>
+      <TD VALIGN="TOP" COLSPAN=2>
+         <H1>Ray's Mail Filter - Operation</H1>
+         <B>Version 1.04/1.14</B>
+      </TD>
+      <TD WIDTH="10%">
+      </TD>
+      <TD WIDTH=100 ROWSPAN=2>
+      <TD WIDTH="100" ALIGN="RIGHT" VALIGN="TOP" ROWSPAN=2>
+         <IMG SRC="http://www.sbu.ac.uk/graphics/sbu_logo.gif">
+      </TD>
+   </TR>
+   <TR>
+      <TD VALIGN="TOP">
+         On this page:-<BR>
+         <HR>
+         <A HREF="#start">Starting the Filter</A><BR>
+         <A HREF="#re-config">Re-reading the Configuration Files</A><BR>
+         <A HREF="#stop">Stopping the Filter</A><BR>
+      </TD>
+      <TD VALIGN="TOP">
+         Other pages:-<BR>
+         <HR>
+         <A HREF="rays-filter.html">Home Page</A><BR>
+         <A HREF="install.html">Installation</A><BR> 
+         <A HREF="configure.html">Configuration</A><BR>
+         <A HREF="utilities.html">Utilities</A><BR> 
+      </TD>
+   </TR>
+</TABLE>  
+
+<P><BR>
+The mail filter should be started <I>before</I> Sendmail is started, and stopped 
+<I>after</I> Sendmail is stopped.  The filter can be stopped and re-started while 
+Sendmail is running, but Sendmail will either reject or temporarily fail (depending 
+on the entry in<TT> sendmail.cf</TT>) all messages it receives while the filter is 
+not available.
+<P>
+The mail filter does not have to be run by the root user, but the user who runs the
+filter must have sufficient rights to the relevant files in<TT> /usr/local/bin, 
+/usr/local/etc/mail-filter </TT>and the filter's working directory.  See the 
+<A HREF="install.html">Installation page</A> for details. (See also the remarks 
+about sockets in the table of <A HREF="rays-filter.html#known_bugs">known bugs</A>.)
+<P>
+A set of shell scripts are provided, which provide a convenient 
+set of commands for stopping and starting the filter, and making a running filter 
+re-read its configuration files.  (Alternative ways of performing these actions
+are described in the <A HREF="#note_1">notes</A> at the end of this page.)   
+ If the <TT> /usr/local/bin </TT>directory is not included in the user's PATH, 
+then<TT> <B>/usr/local/bin/</B> </TT>must be prefixed to the following commands.
+
+<P><BR>
+<A NAME="start"></A>
+<H3>Starting the Filter</H3>
+
+To start the filter, type the command:
+<BLOCKQUOTE>
+<TT>% <B>mail-filter start</B></TT>
+</BLOCKQUOTE>
+This runs the<TT> mf-start </TT>script with the appropriate command-line 
+arguments. The<TT> mf-start </TT>script checks for the existence of an old 
+socket file (left over from a previous crash or re-boot) and deletes it
+if found.  The script then runs the<TT> rays-filter </TT>binary 
+(<A HREF="#note_1">note 1</A>).
+<P>
+If<TT> rays-filter </TT>crashes,<TT> mf-start </TT>will re-start it after a 
+few seconds.  If<TT> rays-filter </TT> crashes more than 10 times, after running 
+for less than 30 seconds each time,<TT> mf-start </TT>will 
+exit.<TT> mf-start </TT>records all its actions in<TT> mail-filter.log, </TT>e.g.:
+<P>
+<TT>29-Jun-2000 11:19:46 : Starting rays-filter; FAIL_COUNT = 0</TT>
+<P>
+The following messages should appear in the system log file:
+<PRE>
+rays-filter[<I>999</I>]: Program starting
+rays-filter[<I>999</I>]: Read 3 header names from /usr/local/src/mail-filters/header_list.conf
+rays-filter[<I>999</I>]: Read 48 strings from /usr/local/src/mail-filters/string_list.conf
+</PRE>
+<P>
+The Unix<TT> ps </TT>command can also be used to verify that the two 
+processes,<TT> mf-start </TT>and<TT> rays-filter, </TT> are running:
+<BLOCKQUOTE>
+<TT>
+% <B>ps -ef | grep mf-start</B><BR>
+% <B>ps -ef | grep rays-filter</B>
+</TT>
+</BLOCKQUOTE>
+
+<P><BR>
+<A NAME="re-config"></A>
+<H3>Re-reading the Configuration Files</H3>
+
+If the configuration files are changed while the filter is running, the filter must
+be instructed to re-read the files for the changes to take effect.  To do this, type
+the following command:
+<BLOCKQUOTE>
+<TT>% <B>mail-filter reset</B></TT>
+</BLOCKQUOTE>
+This runs the<TT> mf-reset </TT>script with the appropriate command-line argument, 
+which determines the filter's process ID and sends it a USR1 signal 
+(<A HREF="#note_2">note 2</A>).  It also makes an 
+entry in<TT> mail-filter.log </TT>as follows:
+<P>
+<TT>03-Jul-2000 12:35:45 : Signalling rays-filter to read configuration files</TT>
+<P>
+The following messages should appear in the system log file:
+<PRE>
+rays-filter[<I>999</I>]: Received SIGUSR1; reading configuration files 
+rays-filter[<I>999</I>]: Read 3 header names from /usr/local/src/mail-filters/header_list.conf
+rays-filter[<I>999</I>]: Read 48 strings from /usr/local/src/mail-filters/string_list.conf
+</PRE>
+
+
+<P><BR>
+<A NAME="stop"></A>
+<H3>Stopping the Filter</H3>
+
+To stop the filter, type the command:
+<BLOCKQUOTE>
+<TT>% <B>mail-filter stop</B></TT>
+</BLOCKQUOTE>
+This runs the<TT> mf-stop </TT>script with the appropriate command-line arguments
+(<A HREF="#note_3">note 3</A>).
+This in turn carries out the following:-
+<P>
+<UL>
+   <LI>Shuts down<TT> mf-start </TT>to stop it from re-starting<TT>
+       rays-filter</TT>
+   <P>
+   <LI>Shuts down<TT> rays-filter. </TT>The script works on the basis that if 
+       there are any<TT> msg.* </TT>files in the<TT> rejects </TT>directory, 
+       then message processing is in progress.  It therefore checks that directory
+       once a second for up to 15 seconds, waiting for all such files to disappear 
+       before killing the filter process.  If successful, a line will be written 
+       to<TT> mail-filter.log </TT>as follows:
+       <P>
+       <TT>29-Jun-2000 11:31:49 : Stopping rays-filter; WAIT = 6</TT>
+       <P>
+       If there are still any<TT> msg.* </TT>files in existence 
+       after 15 seconds, the script kills the filter process anyway, and any messages
+       in progress are "dropped".  This will be shown in the log file as:
+       <P>
+       <TT>29-Jun-2000 15:51:05 : Stopping rays-filter; WAIT = 15, messages dropped</TT>
+       <P>
+   <P>
+   <LI>If a file ("unix" or "local") socket has been used, the file is deleted.
+</UL>
+<P>
+The Unix<TT> ps </TT>command can be used to verify that the two 
+processes,<TT> mf-start </TT>and<TT> rays-filter, </TT> have stopped:
+<BLOCKQUOTE>
+<TT>
+% <B>ps -ef | grep mf-start</B><BR>
+% <B>ps -ef | grep rays-filter</B>
+</TT>
+</BLOCKQUOTE>
+
+<P>
+<HR>
+<A NAME="note_1"></A>
+<H3>Notes</H3>
+<OL>
+<LI>
+<PRE>
+<B>mail-filter start</B>
+<I>runs</I> <B>mf-start rays-filter <I>socket</I></B>
+<I>which runs</I> <B>rays-filter -p <I>socket</I> -d <I>work_dir</I></B></PRE>
+If you try to run<TT> mf-start </TT>directly, it will politely refuse.
+If you can't or don't want to use the<TT> mail-filter </TT>script, then
+first check for the existence of a previously-used socket file and, if
+it exists, delete it:
+<PRE>
+% rm -f <I>socket-file</I>
+</PRE>
+Then run the binary directly using the<TT> -p </TT>switch to specify the
+socket and<TT> -d </TT> to specify the working directory:
+<PRE>
+rays-filter -p <I>socket</I> -d <I>work_dir</I>
+</PRE>
+<P>
+<A NAME="note_2"></A>
+<LI>
+<PRE>
+<B>mail-filter reset</B>
+<I>runs</I> <B>mf-reset rays-filter</B></PRE>
+If you try to run<TT> mf-reset </TT>directly, it will politely refuse.
+If you can't or don't want to use the<TT> mail-filter </TT>script, the filter 
+process id may be obtained by inspecting the output of a command such as
+<PRE>
+% ps -ef | grep rays-filter</PRE>
+The filter can then be made to re-read its configuration files 
+by sending it a "USR1" signal:
+<PRE>
+% kill -USR1 <I>process_id</I></PRE>
+Re-configuring the filter by this last method will <I>not</I> be recorded 
+in<TT> mail-filter.log.</TT>
+<P>
+<A NAME="note_3"></A>
+<LI>
+<PRE>
+<B>mail-filter stop</B>
+<I>runs</I> <B>mf-stop rays-filter <I>socket</I></B></PRE>
+If you try to run<TT> mf-stop </TT>directly, it will politely refuse.
+If you can't or don't want to use the<TT> mail-filter </TT>script, then
+obtain the process id's of the<TT> mf-start </TT>and<TT> rays-filter </TT>
+processes by inspecting the output from
+<PRE>
+% ps -ef | grep mf-start
+% ps -ef | grep rays-filter</PRE>
+Then send a "KILL" signal to each process, starting 
+with<TT> mf-start, </TT>followed by the<TT> rays-filter </TT>process(es).
+<PRE>
+% kill -KILL <I>process_id</I></PRE>
+Finally, if a file socket has been used, delete the file.
+<PRE>
+% rm -f <I>socket-file</I></PRE>
+</OL>
+
+
+<P><BR>
+<A HREF="rays-filter.html">
+<IMG SRC="http://www.sbu.ac.uk/graphics/backbutton.gif" BORDER=0 ALIGN="MIDDLE">
+Ray's Mail Filter Home Page</A><BR>
+<A HREF="install.html">
+<IMG SRC="http://www.sbu.ac.uk/graphics/backbutton.gif" BORDER=0 ALIGN="MIDDLE">
+Installing the Filter</A><BR>
+<A HREF="configure.html">
+<IMG SRC="http://www.sbu.ac.uk/graphics/backbutton.gif" BORDER=0 ALIGN="MIDDLE">
+Filter Configuration</A><BR>
+<A HREF="utilities.html">
+<IMG SRC="http://www.sbu.ac.uk/graphics/nextbutton.gif" BORDER=0 ALIGN="MIDDLE">
+Utilities</A><BR>
+
+<P>
+<HR>
+<ADDRESS>butlerra@sbu.ac.uk</ADDRESS>
+08 March 2001<BR>
+
+</BODY>
+</HTML>
+

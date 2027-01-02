@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/squirrelmail/vlogin-3.10.2-1.2.7.tar.gz",
+ "sha256": "5ef49e8882a837583309290ae5ebac7a81b8d4ae3e2475c43f0ce61bd44be4f0",
+ "strip_prefix": "vlogin",
+ "version": "3.10.2",
+ "license": "",
+ "origin": "mail/squirrelmail-vlogin-plugin",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "90e8d3bc4a36726d4a9502d8dbe3210b161f9a59adeb3ddf797ad656ee5b5fdd"
+}

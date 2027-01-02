@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/zyantific/zycore-c/tar.gz/v1.5.2",
+ "version": "v1.5.2",
+ "license": "MIT",
+ "origin": "devel/zycore-c",
+ "package": "//pkgs/devel/zycore-c",
+ "tarball_sha256": "943f91eb9ab2a8cc01ab9f8b785e769a273502071e0ee8011cdfcaad93947cec",
+ "imported_patches": [],
+ "result_digest": "c1e0f953aadc45e07f558e2590ccb1fa69fe4f4ccac671e584fec44a569c85fc",
+ "dropped_build_files": []
+}

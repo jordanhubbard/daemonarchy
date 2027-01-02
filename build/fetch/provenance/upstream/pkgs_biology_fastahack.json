@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/ekg/fastahack/tar.gz/v1.0.0",
+ "version": "v1.0.0",
+ "license": "GPLv2",
+ "origin": "biology/fastahack",
+ "package": "//pkgs/biology/fastahack",
+ "tarball_sha256": "cc1c04729b0c8ba3647cbb7e15e2b490ce701d73773f30f5892d68c36a1dceae",
+ "imported_patches": [],
+ "result_digest": "22e3d56a993088066b1ba711553103d473c940ea7cbdd308c057cf3d984d5709",
+ "dropped_build_files": []
+}

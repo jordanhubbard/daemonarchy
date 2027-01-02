@@ -1,0 +1,85 @@
+
+                       ____    PROJECT
+                      |  _ \  __ _ _ __   ___ ___ _ __ 
+                      | | | |/ _` | '_ \ / __/ _ \ '__|
+                      | |_| | (_| | | | | (_|  __/ |   
+                      |____/ \__,_|_| |_|\___\___|_|   the IRC bot
+
+
+
+INTRO
+
+19980401 Chris Larsen <darth@vader.dk>
+
+This is the accompanying readme.win32 file to the Dancer project.
+
+Dancer was ported using cygnus b19 Gnu-c compiler (http://www.cygnus.com)
+
+A few minor modifications where made so it would compile cleanly
+
+It has been tested on NT 4.0 + US Service pack #3
+
+This is to be considered a beta 'port' of the original dancer version 4.9
+
+
+Lack of features:
+* FPL is definetely not working yet, i am working on it.
+* Calls to external scripts
+* Other stuff not working, you tell me !!
+
+
+* Since NT has no way of running 'nohup' programs after logout, i have supplied a small 
+  program 'DancerSvc.exe' so you are able to install Dancer.exe as a service, and control
+  it from the service manager.
+
+
+I would very much like to get feedback on this :-)
+
+
+INSTALLATION
+
+Sorry, but as of yet there is no fancy install script, or install/setup program.
+
+Unzip the zip file to a directory, ie. C:\Dancer
+
+Edit the 'dancer.config' and 'dancer.users' file to reflect your settings,
+especially the bot name, irc server and channel name to join should be edited in
+dancer.config, and insert your own nick and hostmask in the dancer.users
+
+You may test the bot by executing 'dancer.exe'. Ctrl+C breaks it and stops the bot.
+
+If you are running NT (I am not saying this source wont run on Win95, but i haven't
+tried, and i don't intend to, please feel free to experiment ;-> ), you can install the bot 
+as a service by doing the following.
+(still assuming you unzipped into C:\Dancer)
+
+"
+C:\Dancer>DancerSvc -conf
+Configuring service.
+
+Enter working directory:c:\dancer
+Enter command line, including program name:c:\dancer\dancer.exe
+Enter name of log file:c:\dancer\dancer.log
+Configuration successfully saved.
+
+C:\Dancer>DancerSvc -install
+Installing service...
+Service successfully installed.
+You may now start it manually, or set it for automatic startup.
+
+C:\Dancer>NET START DancerSvc
+"
+
+And you should be up and running..
+Remember to set the service to start automatic on boot.
+
+Thats it.. please report bugs on the win32 port to me, and other bugs, well read the 
+other documentation accompanying this zip distribution.
+
+
+LEGAL ISSUES
+
+read the 'readme' file, same legislation applies to this port.
+Cygwin19.dll is also covered by GPL
+
+

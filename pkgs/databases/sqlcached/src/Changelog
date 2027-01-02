@@ -1,0 +1,17 @@
+sqlcached-cvs:
+	*	Compatibility shims that allow sqlcached to be compiled with
+		sqlite3 (not advisable but some distributions have discontinued
+		sqlite2), added a startup script for RHEL
+
+sqlcached-r4:
+	*	Smaller bug fixes, startup script for FreeBSD
+
+sqlcached-r3:
+	*	Many bug fixes in the client and the server protocol handling
+	    (protocol compatibility with the old version has been dropped!)
+	*	Enhanced clients
+	*	rc.d startup script for FreeBSD
+
+sqlcached-r2:
+	*	Tweaks to make it compile on FC 4
+

@@ -1,0 +1,15 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/umix-1.0.2.tar.gz",
+ "version": "1.0.2",
+ "license": "",
+ "origin": "audio/umix",
+ "package": "//pkgs/audio/umix",
+ "tarball_sha256": "ee5425f8f08f6b34fa8785f14a100682b05b8ad8a86c7aec5329c594300d7055",
+ "imported_patches": [
+  "patches/patch-src_driver__oss.c",
+  "patches/patch-src_error.c",
+  "patches/patch-src_error.h"
+ ],
+ "result_digest": "0ebb02f21c810bfbd85f8702ca7b8404d53e63bc4681476701a8c769fbc100c7",
+ "dropped_build_files": []
+}

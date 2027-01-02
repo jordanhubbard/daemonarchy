@@ -1,0 +1,1581 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Sather - A Language Tutorial</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="NEXT"
+TITLE="Introduction"
+HREF="intro.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="BOOK"
+><H1
+CLASS="TITLE"
+><A
+NAME="SATHER-TUTORIAL"
+>Sather - A Language Tutorial</A
+></H1
+><SPAN
+CLASS="COLLABNAME"
+>    Ben Gomes, David Stoutamire, Boris Vaysman, Holger Klawitter
+  </SPAN
+><H4
+CLASS="EDITEDBY"
+>Edited by</H4
+><H3
+CLASS="EDITOR"
+>Norbert Nemec</H3
+><P
+CLASS="COPYRIGHT"
+>Copyright © 199x by <SPAN
+CLASS="HOLDER"
+>International Computer Science Institute</SPAN
+></P
+><P
+CLASS="COPYRIGHT"
+>Copyright © 1999 by <SPAN
+CLASS="HOLDER"
+>Free Software Fondation Inc.</SPAN
+></P
+><DIV
+CLASS="LEGALNOTICE"
+><P
+></P
+><P
+>    This file is part of the GNU Sather package. It is free software; you may
+    redistribute  and/or modify it under the terms of the  GNU General Public
+    License (GPL) as  published  by the  Free  Software  Foundation;  either
+    version 2 of the license, or (at your option) any later version. ***
+    This file is distributed in the  hope that it will  be  useful, but 
+    WITHOUT ANY WARRANTY without even the implied warranty of MERCHANTABILITY 
+    or FITNESS FOR A PARTICULAR PURPOSE. See Doc/GPL for more details. ***
+    The license text is also available from:  Free Software Foundation, Inc.,
+    59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
+    </P
+><P
+></P
+></DIV
+><HR><DIV
+CLASS="TOC"
+><DL
+><DT
+><B
+>Table of Contents</B
+></DT
+><DT
+>1. <A
+HREF="intro.html"
+>Introduction</A
+></DT
+><DD
+><DL
+><DT
+>1.1. <A
+HREF="intro.html#AEN36"
+>Acknowledgements</A
+></DT
+><DT
+>1.2. <A
+HREF="intro41.html"
+>How to read this Document</A
+></DT
+><DT
+>1.3. <A
+HREF="intro44.html"
+>Sources of Information</A
+></DT
+><DT
+>1.4. <A
+HREF="intro53.html"
+>Obtaining the Compiler</A
+></DT
+><DD
+><DL
+><DT
+>1.4.1. <A
+HREF="intro53.html#AEN73"
+>How do I ask questions?</A
+></DT
+></DL
+></DD
+><DT
+>1.5. <A
+HREF="intro79.html"
+>Summary of Features</A
+></DT
+><DD
+><DL
+><DT
+>1.5.1. <A
+HREF="intro79.html#AEN82"
+>Basic Concepts</A
+></DT
+><DT
+>1.5.2. <A
+HREF="intro79.html#AEN109"
+>Garbage Collection and Checking</A
+></DT
+><DT
+>1.5.3. <A
+HREF="intro79.html#AEN114"
+>No Implicit Calls</A
+></DT
+><DT
+>1.5.4. <A
+HREF="intro79.html#AEN132"
+>Separation of Subtyping and Code Inclusion</A
+></DT
+><DT
+>1.5.5. <A
+HREF="intro79.html#AEN144"
+>Iterators</A
+></DT
+><DT
+>1.5.6. <A
+HREF="intro79.html#AEN157"
+>Closures</A
+></DT
+><DT
+>1.5.7. <A
+HREF="intro79.html#AEN161"
+>Immutable and Reference Objects</A
+></DT
+><DT
+>1.5.8. <A
+HREF="intro79.html#AEN174"
+>IEEE Floating-Point</A
+></DT
+><DT
+>1.5.9. <A
+HREF="intro79.html#AEN188"
+>pSather</A
+></DT
+></DL
+></DD
+><DT
+>1.6. <A
+HREF="intro202.html"
+>History</A
+></DT
+><DD
+><DL
+><DT
+>1.6.1. <A
+HREF="intro202.html#AEN219"
+>The Name</A
+></DT
+><DT
+>1.6.2. <A
+HREF="intro202.html#AEN223"
+>Sather's Antecedents</A
+></DT
+></DL
+></DD
+></DL
+></DD
+><DT
+>2. <A
+HREF="classes.html"
+>Classes and Objects</A
+></DT
+><DD
+><DL
+><DT
+>2.1. <A
+HREF="classes.html#AEN233"
+>Preliminaries</A
+></DT
+><DD
+><DL
+><DT
+>2.1.1. <A
+HREF="classes.html#AEN236"
+>Some basic classes - INT, FLT and STR</A
+></DT
+><DT
+>2.1.2. <A
+HREF="classes.html#AEN249"
+>Printing output</A
+></DT
+><DT
+>2.1.3. <A
+HREF="classes.html#AEN256"
+>Sather source files</A
+></DT
+><DT
+>2.1.4. <A
+HREF="classes.html#AEN263"
+>Hello World</A
+></DT
+></DL
+></DD
+><DT
+>2.2. <A
+HREF="classes275.html"
+>Defining Classes and Creating Objects</A
+></DT
+><DD
+><DL
+><DT
+>2.2.1. <A
+HREF="classes275.html#POINT"
+>Defining Simple Classes</A
+></DT
+><DT
+>2.2.2. <A
+HREF="classes275.html#AEN340"
+>Checking whether an object has been created</A
+></DT
+><DT
+>2.2.3. <A
+HREF="classes275.html#AEN354"
+>Types Introduced</A
+></DT
+><DT
+>2.2.4. <A
+HREF="classes275.html#AEN366"
+>Hiding features: private and readonly</A
+></DT
+></DL
+></DD
+><DT
+>2.3. <A
+HREF="classes382.html"
+>Class Data: shared and const</A
+></DT
+><DD
+><DL
+><DT
+>2.3.1. <A
+HREF="classes382.html#AEN385"
+>Shared  Attributes - Restricted global variables</A
+></DT
+><DT
+>2.3.2. <A
+HREF="classes382.html#AEN393"
+>Class Constants</A
+></DT
+><DT
+>2.3.3. <A
+HREF="classes382.html#AEN439"
+>Accessing Class Data - the :: notation</A
+></DT
+></DL
+></DD
+><DT
+>2.4. <A
+HREF="classes453.html"
+>Routine definitions</A
+></DT
+><DD
+><DL
+><DT
+>2.4.1. <A
+HREF="classes453.html#AEN472"
+>Routine Arguments and Modes</A
+></DT
+><DT
+>2.4.2. <A
+HREF="classes453.html#AEN533"
+>Local Variables - Scoping and Shadowing</A
+></DT
+><DT
+>2.4.3. <A
+HREF="classes453.html#AEN554"
+>Routine calls</A
+></DT
+><DT
+>2.4.4. <A
+HREF="classes453.html#AEN587"
+>Simple Overloading - Selecting a routine to call</A
+></DT
+></DL
+></DD
+><DT
+>2.5. <A
+HREF="conditional.html"
+>Conditional Execution</A
+></DT
+><DD
+><DL
+><DT
+>2.5.1. <A
+HREF="conditional.html#IF"
+><I
+CLASS="EMPHASIS"
+>if</I
+> statements</A
+></DT
+><DT
+>2.5.2. <A
+HREF="conditional.html#CASE"
+><I
+CLASS="EMPHASIS"
+>case</I
+> statements</A
+></DT
+><DT
+>2.5.3. <A
+HREF="conditional.html#AEN683"
+>Short circuit boolean expressions: <I
+CLASS="EMPHASIS"
+>and</I
+> and <I
+CLASS="EMPHASIS"
+>or</I
+></A
+></DT
+></DL
+></DD
+><DT
+>2.6. <A
+HREF="classes715.html"
+>Attribute Accessor Routines</A
+></DT
+><DD
+><DL
+><DT
+>2.6.1. <A
+HREF="classes715.html#ATTRIB-ASSIGN"
+>Attribute assignment</A
+></DT
+></DL
+></DD
+><DT
+>2.7. <A
+HREF="type-inference.html"
+>Static Type Inference</A
+></DT
+><DD
+><DL
+><DT
+>2.7.1. <A
+HREF="type-inference.html#AEN752"
+>Creation Expressions</A
+></DT
+><DT
+>2.7.2. <A
+HREF="type-inference.html#AEN756"
+>Assignments and ::=</A
+></DT
+><DT
+>2.7.3. <A
+HREF="type-inference.html#AEN762"
+>Arguments to a function call</A
+></DT
+></DL
+></DD
+><DT
+>2.8. <A
+HREF="classes771.html"
+>Class Parameters</A
+></DT
+><DD
+><DL
+><DT
+>2.8.1. <A
+HREF="classes771.html#AEN785"
+>Arrays</A
+></DT
+></DL
+></DD
+><DT
+>2.9. <A
+HREF="employee.html"
+>A Running Example: Employees</A
+></DT
+></DL
+></DD
+><DT
+>3. <A
+HREF="iterators.html"
+>Loops and Iterators</A
+></DT
+><DD
+><DL
+><DT
+>3.1. <A
+HREF="iterators.html#AEN829"
+>Using iterators</A
+></DT
+><DD
+><DL
+><DT
+>3.1.1. <A
+HREF="iterators.html#AEN831"
+><I
+CLASS="EMPHASIS"
+>loop</I
+> statements</A
+></DT
+><DT
+>3.1.2. <A
+HREF="iterators.html#AEN839"
+>Built-in iterators</A
+></DT
+></DL
+></DD
+><DT
+>3.2. <A
+HREF="iterators873.html"
+>Defining Iterators</A
+></DT
+><DD
+><DL
+><DT
+>3.2.1. <A
+HREF="iterators873.html#AEN875"
+><I
+CLASS="EMPHASIS"
+>yield</I
+> statements</A
+></DT
+><DT
+>3.2.2. <A
+HREF="iterators873.html#AEN893"
+>Explicitly leaving an iterator using <I
+CLASS="EMPHASIS"
+>quit</I
+></A
+></DT
+><DT
+>3.2.3. <A
+HREF="iterators873.html#AEN900"
+>Control flow within an iterator</A
+></DT
+><DT
+>3.2.4. <A
+HREF="iterators873.html#AEN911"
+>The <I
+CLASS="EMPHASIS"
+>once</I
+> argument mode</A
+></DT
+><DT
+>3.2.5. <A
+HREF="iterators873.html#AEN938"
+><I
+CLASS="EMPHASIS"
+>out</I
+> and <I
+CLASS="EMPHASIS"
+>inout</I
+> argument modes</A
+></DT
+><DT
+>3.2.6. <A
+HREF="iterators873.html#AEN951"
+><I
+CLASS="EMPHASIS"
+>pre</I
+> and <I
+CLASS="EMPHASIS"
+>post</I
+> conditions in iterators</A
+></DT
+><DT
+>3.2.7. <A
+HREF="iterators873.html#AEN959"
+>Argument evaluation in iterators</A
+></DT
+><DT
+>3.2.8. <A
+HREF="iterators873.html#AEN972"
+>Points to note</A
+></DT
+></DL
+></DD
+><DT
+>3.3. <A
+HREF="iterators1034.html"
+>Iterator Examples</A
+></DT
+></DL
+></DD
+><DT
+>4. <A
+HREF="inclusion.html"
+>Code Inclusion and Partial Classes</A
+></DT
+><DD
+><DL
+><DT
+>4.1. <A
+HREF="inclusion.html#AEN1080"
+>Include Clauses</A
+></DT
+><DD
+><DL
+><DT
+>4.1.1. <A
+HREF="inclusion.html#AEN1119"
+>Renaming</A
+></DT
+><DT
+>4.1.2. <A
+HREF="inclusion.html#AEN1145"
+>Multiple Inclusion</A
+></DT
+><DT
+>4.1.3. <A
+HREF="inclusion.html#AEN1155"
+>Resolving conflicts</A
+></DT
+></DL
+></DD
+><DT
+>4.2. <A
+HREF="inclusion1161.html"
+>Partial Classes and Stub routines</A
+></DT
+><DD
+><DL
+><DT
+>4.2.1. <A
+HREF="inclusion1161.html#AEN1175"
+>Mixins: A Prompt Example</A
+></DT
+></DL
+></DD
+></DL
+></DD
+><DT
+>5. <A
+HREF="abstract.html"
+>Abstract Classes and Subtyping</A
+></DT
+><DD
+><DL
+><DT
+>5.1. <A
+HREF="abstract.html#AEN1191"
+>Abstracting over Implementations</A
+></DT
+><DD
+><DL
+><DT
+>5.1.1. <A
+HREF="abstract.html#AEN1194"
+>Implementing a Stack using an Array</A
+></DT
+><DT
+>5.1.2. <A
+HREF="abstract.html#CALCULATOR"
+>A Stack Calculator</A
+></DT
+><DT
+>5.1.3. <A
+HREF="abstract.html#AEN1204"
+>A Linked List Representation of a Stack</A
+></DT
+><DT
+>5.1.4. <A
+HREF="abstract.html#AEN1210"
+>Switching Representations:Polymorphism</A
+></DT
+></DL
+></DD
+><DT
+>5.2. <A
+HREF="abstract1223.html"
+>Abstract Class Definitions</A
+></DT
+><DT
+>5.3. <A
+HREF="abstract1259.html"
+>Subtyping</A
+></DT
+><DD
+><DL
+><DT
+>5.3.1. <A
+HREF="abstract1259.html#AEN1284"
+>The Type Graph</A
+></DT
+><DT
+>5.3.2. <A
+HREF="abstract1259.html#AEN1291"
+>Dynamic Dispatch and  Subtyping</A
+></DT
+></DL
+></DD
+><DT
+>5.4. <A
+HREF="abstract1308.html"
+>Supertyping</A
+></DT
+><DD
+><DL
+><DT
+>5.4.1. <A
+HREF="abstract1308.html#AEN1315"
+>Using supertyping</A
+></DT
+></DL
+></DD
+><DT
+>5.5. <A
+HREF="type-conformance.html"
+>Type Conformance</A
+></DT
+><DD
+><DL
+><DT
+>5.5.1. <A
+HREF="type-conformance.html#AEN1322"
+>Contravariant conformance</A
+></DT
+><DT
+>5.5.2. <A
+HREF="type-conformance.html#AEN1379"
+>Subtyping = substitutability</A
+></DT
+></DL
+></DD
+><DT
+>5.6. <A
+HREF="typecase.html"
+>The <TT
+CLASS="LITERAL"
+>typecase</TT
+> statement</A
+></DT
+><DT
+>5.7. <A
+HREF="overloading.html"
+>The Overloading Rule</A
+></DT
+><DD
+><DL
+><DT
+>5.7.1. <A
+HREF="overloading.html#AEN1433"
+>Extending Overloading</A
+></DT
+><DT
+>5.7.2. <A
+HREF="overloading.html#AEN1503"
+>Permissible overloading</A
+></DT
+><DT
+>5.7.3. <A
+HREF="overloading.html#AEN1546"
+>Overloading as Statically resolved Multi-Methods</A
+></DT
+><DT
+>5.7.4. <A
+HREF="overloading.html#AEN1552"
+>Conflicts when subtyping</A
+></DT
+><DT
+>5.7.5. <A
+HREF="overloading.html#INCLUSION-CONFLICTS"
+>Conflicts during code inclusion</A
+></DT
+><DT
+>5.7.6. <A
+HREF="overloading.html#AEN1583"
+>Points to note</A
+></DT
+><DT
+>5.7.7. <A
+HREF="overloading.html#AEN1597"
+>Overloading in Parametrized Classes</A
+></DT
+><DT
+>5.7.8. <A
+HREF="overloading.html#AEN1601"
+>Why not use the return type to resolve conflicts?</A
+></DT
+></DL
+></DD
+><DT
+>5.8. <A
+HREF="abstract1606.html"
+>When Covariance Ails You</A
+></DT
+><DD
+><DL
+><DT
+>5.8.1. <A
+HREF="abstract1606.html#AEN1610"
+>But don't animals eat food?</A
+></DT
+><DT
+>5.8.2. <A
+HREF="abstract1606.html#AEN1615"
+>Solution 1: Refactor the type hierarchy</A
+></DT
+><DT
+>5.8.3. <A
+HREF="abstract1606.html#AEN1618"
+>Solution 2: Eliminate the offending method</A
+></DT
+><DT
+>5.8.4. <A
+HREF="abstract1606.html#AEN1623"
+>Solution 3:  Dynamically Determine the Type</A
+></DT
+><DT
+>5.8.5. <A
+HREF="abstract1606.html#AEN1631"
+>Solution 4: Parametrize by the Argument Type</A
+></DT
+></DL
+></DD
+></DL
+></DD
+><DT
+>6. <A
+HREF="parameterized.html"
+>Parametrized Classes and Arrays</A
+></DT
+><DD
+><DL
+><DT
+>6.1. <A
+HREF="parameterized.html#PAIR"
+>Parametrized concrete types</A
+></DT
+><DD
+><DL
+><DT
+>6.1.1. <A
+HREF="parameterized.html#AEN1644"
+>Why Parametrize?</A
+></DT
+></DL
+></DD
+><DT
+>6.2. <A
+HREF="arrays.html"
+>Support for Arrays</A
+></DT
+><DD
+><DL
+><DT
+>6.2.1. <A
+HREF="arrays.html#ARRAY-ACCESS"
+>Array Access</A
+></DT
+><DT
+>6.2.2. <A
+HREF="arrays.html#AEN1681"
+>Array Classes: Including <I
+CLASS="EMPHASIS"
+>AREF</I
+> and calling <I
+CLASS="EMPHASIS"
+>new()</I
+>;</A
+></DT
+><DT
+>6.2.3. <A
+HREF="arrays.html#AEN1701"
+>Standard Arrays: ARRAY{T}</A
+></DT
+><DT
+>6.2.4. <A
+HREF="arrays.html#AEN1741"
+>Multi-dimensional Arrays</A
+></DT
+></DL
+></DD
+><DT
+>6.3. <A
+HREF="parameterized1751.html"
+>Type Bounds</A
+></DT
+><DD
+><DL
+><DT
+>6.3.1. <A
+HREF="parameterized1751.html#AEN1769"
+>Why have typebounds?</A
+></DT
+><DT
+>6.3.2. <A
+HREF="parameterized1751.html#SUPERTYPING-TYPEBOUNDS"
+>Supertyping and Type Bounds</A
+></DT
+></DL
+></DD
+><DT
+>6.4. <A
+HREF="parameterized1792.html"
+>Parametrized Abstract Classes</A
+></DT
+><DT
+>6.5. <A
+HREF="parameterized-overloading.html"
+>Overloading</A
+></DT
+><DD
+><DL
+><DT
+>6.5.1. <A
+HREF="parameterized-overloading.html#AEN1806"
+>Overloading In the Parametrized Class Interface</A
+></DT
+><DT
+>6.5.2. <A
+HREF="parameterized-overloading.html#AEN1813"
+>Overloading Resolution within the Parametrized Class</A
+></DT
+></DL
+></DD
+></DL
+></DD
+><DT
+>7. <A
+HREF="operators.html"
+>Operator Redefinition</A
+></DT
+><DD
+><DL
+><DT
+>7.1. <A
+HREF="operators.html#AEN1833"
+>Method Names for Operators</A
+></DT
+><DT
+>7.2. <A
+HREF="operator-expressions.html"
+>Operator expressions</A
+></DT
+><DD
+><DL
+><DT
+>7.2.1. <A
+HREF="operator-expressions.html#AEN1855"
+>Operator precedence</A
+></DT
+></DL
+></DD
+><DT
+>7.3. <A
+HREF="operators1882.html"
+>Array Access Routines</A
+></DT
+></DL
+></DD
+><DT
+>8. <A
+HREF="immutable.html"
+>Immutable Classes</A
+></DT
+><DD
+><DL
+><DT
+>8.1. <A
+HREF="immutable.html#AEN1900"
+>Defining Immutable Classes</A
+></DT
+><DD
+><DL
+><DT
+>8.1.1. <A
+HREF="immutable.html#AEN1903"
+>Immutable Class Example</A
+></DT
+><DT
+>8.1.2. <A
+HREF="immutable.html#AEN1909"
+>Creating a new object</A
+></DT
+><DT
+>8.1.3. <A
+HREF="immutable.html#AEN1912"
+>Initial value of immutable objects</A
+></DT
+><DT
+>8.1.4. <A
+HREF="immutable.html#IMMUTABLE-ATTRIB-ACCESS"
+>Attribute access routines</A
+></DT
+><DT
+>8.1.5. <A
+HREF="immutable.html#AEN1926"
+>Points to note</A
+></DT
+></DL
+></DD
+><DT
+>8.2. <A
+HREF="immutable1937.html"
+>Using Immutable Classes</A
+></DT
+></DL
+></DD
+><DT
+>9. <A
+HREF="closures.html"
+>Closures</A
+></DT
+><DD
+><DL
+><DT
+>9.1. <A
+HREF="closures.html#AEN1966"
+>Creating and Calling Closures</A
+></DT
+><DD
+><DL
+><DT
+>9.1.1. <A
+HREF="closures.html#AEN1968"
+>Creating a closure</A
+></DT
+><DT
+>9.1.2. <A
+HREF="closures.html#AEN1988"
+>Calling a closure</A
+></DT
+><DT
+>9.1.3. <A
+HREF="closures.html#AEN2006"
+>Binding overloaded routines</A
+></DT
+><DT
+>9.1.4. <A
+HREF="closures.html#AEN2027"
+>Points to note</A
+></DT
+><DT
+>9.1.5. <A
+HREF="closures.html#AEN2035"
+>Binding some arguments</A
+></DT
+><DT
+>9.1.6. <A
+HREF="closures.html#AEN2046"
+>Leaving <I
+CLASS="EMPHASIS"
+>self</I
+> unbound</A
+></DT
+></DL
+></DD
+><DT
+>9.2. <A
+HREF="closures2064.html"
+>Further Examples of Closures</A
+></DT
+><DD
+><DL
+><DT
+>9.2.1. <A
+HREF="closures2064.html#AEN2067"
+>Closures for Applicative Programming</A
+></DT
+><DT
+>9.2.2. <A
+HREF="closures2064.html#AEN2075"
+>Menu Structures</A
+></DT
+><DT
+>9.2.3. <A
+HREF="closures2064.html#AEN2088"
+>Iterator closures</A
+></DT
+></DL
+></DD
+></DL
+></DD
+><DT
+>10. <A
+HREF="exceptions.html"
+>Exceptions</A
+></DT
+><DD
+><DL
+><DT
+>10.1. <A
+HREF="exceptions.html#AEN2098"
+>Throwing and Catching Exceptions</A
+></DT
+><DD
+><DL
+><DT
+>10.1.1. <A
+HREF="exceptions.html#AEN2101"
+>Throwing Exceptions with <I
+CLASS="EMPHASIS"
+>raise</I
+></A
+></DT
+><DT
+>10.1.2. <A
+HREF="exceptions.html#PROTECT"
+>Catching Exceptions with <I
+CLASS="EMPHASIS"
+>protect</I
+></A
+></DT
+><DT
+>10.1.3. <A
+HREF="exceptions.html#AEN2134"
+>Usage to avoid</A
+></DT
+><DT
+>10.1.4. <A
+HREF="exceptions.html#AEN2140"
+>Alternatives to Exceptions</A
+></DT
+></DL
+></DD
+><DT
+>10.2. <A
+HREF="exceptions2144.html"
+>A more elaborate example</A
+></DT
+></DL
+></DD
+><DT
+>11. <A
+HREF="safety.html"
+>Safety Features</A
+></DT
+><DD
+><DL
+><DT
+>11.1. <A
+HREF="safety.html#AEN2160"
+>Preconditions</A
+></DT
+><DT
+>11.2. <A
+HREF="safety2172.html"
+>Postconditions</A
+></DT
+><DD
+><DL
+><DT
+>11.2.1. <A
+HREF="safety2172.html#AEN2183"
+><TT
+CLASS="LITERAL"
+>initial</TT
+> expressions</A
+></DT
+><DT
+>11.2.2. <A
+HREF="safety2172.html#AEN2194"
+><I
+CLASS="EMPHASIS"
+>result</I
+> expressions</A
+></DT
+><DT
+>11.2.3. <A
+HREF="safety2172.html#AEN2204"
+>Example</A
+></DT
+></DL
+></DD
+><DT
+>11.3. <A
+HREF="safety2208.html"
+>Assertions</A
+></DT
+><DD
+><DL
+><DT
+>11.3.1. <A
+HREF="safety2208.html#AEN2211"
+><I
+CLASS="EMPHASIS"
+>assert</I
+> statements</A
+></DT
+></DL
+></DD
+><DT
+>11.4. <A
+HREF="safety2219.html"
+>Invariants</A
+></DT
+><DD
+><DL
+><DT
+>11.4.1. <A
+HREF="safety2219.html#AEN2222"
+>The  <I
+CLASS="EMPHASIS"
+>invariant</I
+> routine</A
+></DT
+></DL
+></DD
+></DL
+></DD
+><DT
+>12. <A
+HREF="builtin.html"
+>Built-in classes</A
+></DT
+><DD
+><DL
+><DT
+>12.1. <A
+HREF="builtin.html#AEN2240"
+>Fundamental Classes</A
+></DT
+><DD
+><DL
+><DT
+>12.1.1. <A
+HREF="builtin.html#AEN2243"
+><I
+CLASS="EMPHASIS"
+>$OB</I
+></A
+></DT
+><DT
+>12.1.2. <A
+HREF="builtin.html#AEN2248"
+>Array support</A
+></DT
+></DL
+></DD
+><DT
+>12.2. <A
+HREF="builtin2276.html"
+>Tuples</A
+></DT
+><DT
+>12.3. <A
+HREF="sys.html"
+>The <TT
+CLASS="LITERAL"
+>SYS</TT
+> Class</A
+></DT
+><DT
+>12.4. <A
+HREF="builtin2339.html"
+>Object Finalization: <TT
+CLASS="LITERAL"
+>$FINALIZE</TT
+></A
+></DT
+><DT
+>12.5. <A
+HREF="builtin2347.html"
+>Basic Classes and Literal Forms</A
+></DT
+><DD
+><DL
+><DT
+>12.5.1. <A
+HREF="builtin2347.html#AEN2404"
+>Booleans and the BOOL class</A
+></DT
+><DT
+>12.5.2. <A
+HREF="builtin2347.html#AEN2415"
+>Characters and the CHAR class</A
+></DT
+><DT
+>12.5.3. <A
+HREF="builtin2347.html#AEN2455"
+>The string class, STR</A
+></DT
+><DT
+>12.5.4. <A
+HREF="builtin2347.html#AEN2464"
+>Integers and the INT class</A
+></DT
+><DT
+>12.5.5. <A
+HREF="builtin2347.html#AEN2475"
+>Infinite precision integers and the INTI class</A
+></DT
+><DT
+>12.5.6. <A
+HREF="builtin2347.html#AEN2480"
+>Floating point numbers: the FLT and FLTD classes</A
+></DT
+></DL
+></DD
+><DT
+>12.6. <A
+HREF="builtin2503.html"
+>Library Conventions</A
+></DT
+><DD
+><DL
+><DT
+>12.6.1. <A
+HREF="builtin2503.html#AEN2550"
+>Object Identity</A
+></DT
+><DT
+>12.6.2. <A
+HREF="builtin2503.html#AEN2577"
+>Nil and void</A
+></DT
+></DL
+></DD
+></DL
+></DD
+><DT
+>13. <A
+HREF="fortran.html"
+>Interfacing with Fortran</A
+></DT
+><DD
+><DL
+><DT
+>13.1. <A
+HREF="fortran.html#FORTRAN-OVERVIEW"
+>Overview</A
+></DT
+><DD
+><DL
+><DT
+>13.1.1. <A
+HREF="fortran.html#AEN2619"
+>External Fortran Call Example</A
+></DT
+><DT
+>13.1.2. <A
+HREF="fortran.html#AEN2630"
+>Overall Organization</A
+></DT
+></DL
+></DD
+><DT
+>13.2. <A
+HREF="fortran-names.html"
+>Name Binding</A
+></DT
+><DD
+><DL
+><DT
+>13.2.1. <A
+HREF="fortran-names.html#AEN2654"
+>Difficulties</A
+></DT
+><DT
+>13.2.2. <A
+HREF="fortran-names.html#AEN2671"
+>Implementation</A
+></DT
+></DL
+></DD
+><DT
+>13.3. <A
+HREF="fortran-datatypes.html"
+>Datatype Mapping</A
+></DT
+><DD
+><DL
+><DT
+>13.3.1. <A
+HREF="fortran-datatypes.html#AEN2796"
+>Scalar Types</A
+></DT
+><DT
+>13.3.2. <A
+HREF="fortran-datatypes.html#AEN2838"
+>Fortran Array Classes</A
+></DT
+><DT
+>13.3.3. <A
+HREF="fortran-datatypes.html#AEN2858"
+>F_ROUT and F_HANDLER Types</A
+></DT
+></DL
+></DD
+><DT
+>13.4. <A
+HREF="fortran-parameters.html"
+>Parameter Passing</A
+></DT
+><DD
+><DL
+><DT
+>13.4.1. <A
+HREF="fortran-parameters.html#AEN2916"
+>Return Types</A
+></DT
+><DT
+>13.4.2. <A
+HREF="fortran-parameters.html#AEN2926"
+>Argument Types</A
+></DT
+><DT
+>13.4.3. <A
+HREF="fortran-parameters.html#AEN2947"
+>OUT and INOUT Arguments</A
+></DT
+></DL
+></DD
+><DT
+>13.5. <A
+HREF="fortran-portability.html"
+>Portability Issues</A
+></DT
+><DD
+><DL
+><DT
+>13.5.1. <A
+HREF="fortran-portability.html#AEN2981"
+>Portability of the Interface Implementation Code</A
+></DT
+><DT
+>13.5.2. <A
+HREF="fortran-portability.html#AEN2984"
+>Portability of the Generated Code</A
+></DT
+></DL
+></DD
+></DL
+></DD
+><DT
+>14. <A
+HREF="c.html"
+>Interfacing with ANSI C</A
+></DT
+><DD
+><DL
+><DT
+>14.1. <A
+HREF="c.html#C-OVERVIEW"
+>Overall Organization</A
+></DT
+><DT
+>14.2. <A
+HREF="c-builtin.html"
+>Built-in C classes</A
+></DT
+><DT
+>14.3. <A
+HREF="c-user-types.html"
+>User-defined External C types</A
+></DT
+><DD
+><DL
+><DT
+>14.3.1. <A
+HREF="c-user-types.html#AEN3024"
+>Constants and C binding names</A
+></DT
+><DT
+>14.3.2. <A
+HREF="c-user-types.html#AEN3048"
+>Attributes and C structs</A
+></DT
+><DT
+>14.3.3. <A
+HREF="c-user-types.html#AEN3059"
+>Shared Attributes and C globals</A
+></DT
+></DL
+></DD
+><DT
+>14.4. <A
+HREF="c-parameters.html"
+>Parameter Passing</A
+></DT
+><DT
+>14.5. <A
+HREF="c-inline.html"
+>Inlining C Code</A
+></DT
+></DL
+></DD
+><DT
+>15. <A
+HREF="catalogue.html"
+>Statement and Expression Catalogue</A
+></DT
+><DD
+><DL
+><DT
+>15.1. <A
+HREF="catalogue.html#AEN3084"
+>Statements</A
+></DT
+><DD
+><DL
+><DT
+>15.1.1. <A
+HREF="catalogue.html#AEN3086"
+>Assignment statements</A
+></DT
+><DT
+>15.1.2. <A
+HREF="catalogue.html#AEN3109"
+><TT
+CLASS="LITERAL"
+>case</TT
+> statements</A
+></DT
+><DT
+>15.1.3. <A
+HREF="catalogue.html#AEN3135"
+><TT
+CLASS="LITERAL"
+>if</TT
+> statements</A
+></DT
+><DT
+>15.1.4. <A
+HREF="catalogue.html#AEN3147"
+><TT
+CLASS="LITERAL"
+>protect</TT
+> statements</A
+></DT
+><DT
+>15.1.5. <A
+HREF="catalogue.html#AEN3172"
+><TT
+CLASS="LITERAL"
+>loop</TT
+> statements</A
+></DT
+><DT
+>15.1.6. <A
+HREF="catalogue.html#AEN3196"
+><TT
+CLASS="LITERAL"
+>return</TT
+> statements</A
+></DT
+><DT
+>15.1.7. <A
+HREF="catalogue.html#AEN3210"
+><TT
+CLASS="LITERAL"
+>typecase</TT
+> statements</A
+></DT
+><DT
+>15.1.8. <A
+HREF="catalogue.html#AEN3230"
+><TT
+CLASS="LITERAL"
+>yield</TT
+> statements</A
+></DT
+><DT
+>15.1.9. <A
+HREF="catalogue.html#AEN3243"
+><TT
+CLASS="LITERAL"
+>quit</TT
+> statements</A
+></DT
+></DL
+></DD
+><DT
+>15.2. <A
+HREF="catalogue3249.html"
+>Expressions</A
+></DT
+><DD
+><DL
+><DT
+>15.2.1. <A
+HREF="catalogue3249.html#AEN3256"
+><TT
+CLASS="LITERAL"
+>void</TT
+> expressions</A
+></DT
+><DT
+>15.2.2. <A
+HREF="catalogue3249.html#AEN3303"
+><TT
+CLASS="LITERAL"
+>void</TT
+> test expressions</A
+></DT
+><DT
+>15.2.3. <A
+HREF="catalogue3249.html#SHORT-CIRCUIT"
+>Short circuit boolean expressions: <TT
+CLASS="LITERAL"
+>and</TT
+> and <TT
+CLASS="LITERAL"
+>or</TT
+></A
+></DT
+><DT
+>15.2.4. <A
+HREF="catalogue3249.html#AEN3328"
+><TT
+CLASS="LITERAL"
+>exception</TT
+> expressions</A
+></DT
+></DL
+></DD
+></DL
+></DD
+></DL
+></DIV
+></DIV
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>&nbsp;</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+>&nbsp;</TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="intro.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>&nbsp;</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+>&nbsp;</TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Introduction</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

@@ -1,0 +1,1060 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Datatype Mapping</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Interfacing with Fortran"
+HREF="fortran.html"><LINK
+REL="PREVIOUS"
+TITLE="Name Binding"
+HREF="fortran-names.html"><LINK
+REL="NEXT"
+TITLE="Parameter Passing"
+HREF="fortran-parameters.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="fortran-names.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 13. Interfacing with Fortran</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="fortran-parameters.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="FORTRAN-DATATYPES"
+>13.3. Datatype Mapping</A
+></H1
+><P
+>The extended Sather 1.1 library provides a set of built-in classes interfacing to Fortran. These types are "binary" compatible with their Fortran 77 counterparts. Only these built-in classes may be used in signatures of routines implemented in Fortran or Sather routines called from Fortran. Fortran scalar types can be used alone or as parametrizations for built-in Fortran array classes. Sather also provides a convenient way for packaging Sather routines and passing them to Fortran functions or subroutines that expect externally defined subroutines as arguments.</P
+><H2
+>Built-in Scalar Types</H2
+><P
+><P
+></P
+><DL
+><DT
+><I
+CLASS="EMPHASIS"
+>Fortran 77 -&#62; Sather class</I
+></DT
+><DD
+><P
+><I
+CLASS="EMPHASIS"
+>Features</I
+></P
+></DD
+><DT
+><TT
+CLASS="LITERAL"
+>integer</TT
+> -&#62; <TT
+CLASS="LITERAL"
+>F_INTEGER</TT
+></DT
+><DD
+><P
+>binary compatible with Fortran 77 integers and can be used whenever Fortran integer type is expected. Supports arithmetic and relational operations, construction from and convention to INT</P
+></DD
+><DT
+><TT
+CLASS="LITERAL"
+>real</TT
+> -&#62; <TT
+CLASS="LITERAL"
+>F_REAL</TT
+></DT
+><DD
+><P
+>represents Fortran 77 reals and can be used whenever Fortran real type is expected. Supports arithmetic and relational operations, construction from and convention to FLT</P
+></DD
+><DT
+><TT
+CLASS="LITERAL"
+>logical</TT
+> -&#62; <TT
+CLASS="LITERAL"
+>F_LOGICAL</TT
+></DT
+><DD
+><P
+>binary compatible with Fortran 77 logical. Supports logical operations and constructors from Sather BOOL type.</P
+></DD
+><DT
+><TT
+CLASS="LITERAL"
+>double precision</TT
+> -&#62; <TT
+CLASS="LITERAL"
+>F_DOUBLE</TT
+></DT
+><DD
+><P
+>binary compatible with Fortran 77 double precision type. Supports a set of features simialr to F_REAL</P
+></DD
+><DT
+><TT
+CLASS="LITERAL"
+>complex</TT
+> -&#62; <TT
+CLASS="LITERAL"
+>F_COMPLEX</TT
+></DT
+><DD
+><P
+>binary compatible with Fortran 77 complex type. Supports arithmetic operations and creation from Sather CPX type (although the binary representation is quite different from CPX)</P
+></DD
+><DT
+><TT
+CLASS="LITERAL"
+>double complex</TT
+> -&#62; <TT
+CLASS="LITERAL"
+>F_DOUBLE_COMPLEX</TT
+></DT
+><DD
+><P
+>binary compatible with Fortran 77 double complex type. Supports a set of features similar to F_COMPLEX, but uses double precision arithmetic.</P
+></DD
+><DT
+><TT
+CLASS="LITERAL"
+>character,character*1</TT
+> -&#62; <TT
+CLASS="LITERAL"
+>F_CHARACTER</TT
+></DT
+><DD
+><P
+>binary compatible with both Fortran 77 character and character*1 types. As an optimizations, inside Sather space it is represented by a single byte and is, therefore, more efficient than corresponding Fortran 77 types.</P
+></DD
+><DT
+><TT
+CLASS="LITERAL"
+>character*n</TT
+> -&#62; <TT
+CLASS="LITERAL"
+>F_STRING</TT
+></DT
+><DD
+><P
+>binary compatible with Fortran 77 character*n type (including character*1). Intra Sather calls are slightly more efficient than corresponding Fortran/Fortran, Sather/Fortran or Fortran/Sather calls.</P
+></DD
+></DL
+></P
+><H2
+>Array Types</H2
+><P
+><P
+></P
+><DL
+><DT
+><I
+CLASS="EMPHASIS"
+>Fortran 77 -&#62; Sather Types</I
+></DT
+><DD
+><P
+><I
+CLASS="EMPHASIS"
+>Features</I
+></P
+></DD
+><DT
+>Various array types -&#62; <TT
+CLASS="LITERAL"
+>F_ARRAYn{T&#60;$F_SCALAR}</TT
+> where n = 1,2,..</DT
+><DD
+><P
+>Can be parametrized by any scalar Fortran types, binary compatible with the corresponding Fortran 77 arrays: use the same layout. Can be constructed using Sather arrays, matrix and vector classes. arr:F_ARRAY{F_INTEGER} corresponds to INTEGER arrr(*) in Fortran.</P
+></DD
+></DL
+></P
+><H2
+>Fortran Routine and Exception Handler Types</H2
+><P
+><P
+></P
+><DL
+><DT
+><I
+CLASS="EMPHASIS"
+>Fortran 77 -&#62; Sather Type</I
+></DT
+><DD
+><P
+><I
+CLASS="EMPHASIS"
+>Features</I
+></P
+></DD
+><DT
+>External subroutines passed as arguments -&#62; <TT
+CLASS="LITERAL"
+>F_ROUT{}</TT
+></DT
+><DD
+><P
+>Used to bind Fortran routines, strongly type checked. Can be passed as arguments to external Fortran routines that expect externally defined subroutines as parameters.</P
+></DD
+><DT
+>Alternate returns (exception handling) -&#62; <TT
+CLASS="LITERAL"
+>F_HANDLER</TT
+></DT
+><DD
+><P
+>Implements Fortran exception handling in Sather. Can be passed as an arguments to Fortran subroutines with alternate returns (Fortran's way to handle exceptional or abnormal conditions.)</P
+></DD
+></DL
+></P
+><P
+>There is also a facility for Sather to provide exception handlers for Fortran subroutines with alternate returns (Fortran's way to handle exceptional or abnormal conditions).</P
+><H2
+><A
+NAME="AEN2796"
+>13.3.1. Scalar Types</A
+></H2
+><P
+>There are eight built-in scalar types: F_INTEGER, F_REAL, F_LOGICAL, F_DOUBLE, F_COMPLEX, F_DOUBLE_COMPLEX, F_CHARACTER, and F_STRING. They correspond to Fortran 77 types as shown in the table. All scalar Fortran types are subtypes of $F_SCALAR ($F_SCALAR is used as a bound for array parametrizations to ensure that arrays are parameterized with scalar types only).</P
+><P
+>It is important to distinguish between external Fortran interface types and "regular" Sather types with similar semantics. For example, Sather type INT is different from Fortran F_INTEGER, although both abstract the meaning of integers. There is no sub- or super-typing relationship between INT and F_INTEGER and these types cannot be used interchangeably. No assumption could be made about the relative amounts of memory the Sather and Fortran types need. This is defined differently by Sather and Fortran 77 language specifications. For instance, the only relevant Fortran 77 rule guarantees that integer, logical, and real Fortran types occupy the same amount of memory, and double precision and complex types occupy twice as much (the language does not specify the absolute amounts). Sather, on the other hand, does not specifically support these assumptions.</P
+><H2
+>F_INTEGER</H2
+><P
+>F_INTEGER is a Sather 1.1 class representing Fortran 77 integer type. It can be used whenever a Fortran 77 integer is expected: calls to routines implemented in Fortran, Fortran array parametrizations, etc. The Sather 1.1 library defines the following features for F_INTEGER
+
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class F_INTEGER is
+   create(x:INT):F_INTEGER is ...  -- construct from INT
+   int:INT is ...                  -- INT version of self
+   str:STR is ...                  -- string representation
+   zero:SAME is ...                -- zero and
+   nil:SAME is ...                 -- nil values
+   is_nil:BOOL is ...              -- true if self is nil
+   plus(i:SAME):SAME is ...
+   minus(i:SAME):SAME is ...
+   times(i:SAME):SAME is ...
+   div(i:SAME):SAME is ...
+   is_eq(i:SAME):BOOL is ...
+   is_lt(i:SAME):BOOL is ...
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>F_INTEGER could be created using a Sather INT type. An existing F_INTEGER could also yield a corresponding Sather INT value. Although the intended use for F_INTEGER variables is to be passed as arguments to and from external Fortran routines, some simple operations on F_INTEGER variables are built-in and could be performed in Sather directly without going through Fortran. Such operations are the regular arithmetic operations (+ -* /) and logical operations. Syntactic sugar and operator precedence rules are same as those for Sather types.</P
+><P
+>This example uses an external function defined in Fortran to implement a factorial function missing in the F_INTEGER interface:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>*     A Fortran function that implements factorial of N
+      INTEGER FUNCTION FACTORIAL(N)
+      INTEGER N
+      FACTORIAL = 1
+      DO 10, I=1,N
+         FACTORIAL = FACTORIAL * I
+ 10   CONTINUE
+      END
+
+external FORTRAN class USEFUL_FUNCTIONS is
+   factorial(i:F_INTEGER):F_INTEGER;
+   -- a function implemented in Fortran that returns factorial of i
+end;
+
+class MAIN is
+   main is
+      i:F_INTEGER := #(4);
+      a:F_INTEGER := USEFUL_FUNCTIONS::factorial(i);
+      #OUT + "This " + a.str + " should be 24\n";
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+>F_REAL</H2
+><P
+>F_INTEGER, F_REAL represents Fortran 77 real type.
+
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class F_REAL is
+   create(x:FLT):F_REAL is ...  -- construct from FLT
+   flt:INT is ...               -- FLT version of self
+   str:STR is ...               -- string representation
+   zero:SAME is ...             -- zero and
+   nil:SAME is ...              -- nil values
+   is_nil:BOOL is ...           -- true if self is nil
+   plus(i:SAME):SAME is ...
+   minus(i:SAME):SAME is ...
+   times(i:SAME):SAME is ...
+   div(i:SAME):SAME is ...
+   is_eq(i:SAME):BOOL is ...
+   is_lt(i:SAME):BOOL is ...
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Sather syntactic sugar for arithmetic and relational operations and operator precedence rules apply to F_REAL. Now, we can extend USEFUL_FUNCTIONS class with a power routine for F_REAL:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>external FORTRAN class USEFUL_FUNCTIONS is
+   -- external Fortran function that raises x to power y
+   power(x:F_REAL,y:F_REAL):F_REAL;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+>F_DOUBLE</H2
+><P
+>F_DOUBLE represents Fortran 77 double type.
+
+
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class F_REAL is
+   create(x:FLTD):F_REAL is ...       -- construct from FLTD
+   fltd:INT is ...                    -- FLTD version of self
+   str:STR is ...                     -- string representation
+   zero:SAME is ...                   -- zero and
+   nil:SAME is ...                    -- nil values
+   is_nil:BOOL is ...                 -- true if self is nil
+   plus(i:SAME):SAME is ...
+   minus(i:SAME):SAME is ...
+   times(i:SAME):SAME is ...
+   div(i:SAME):SAME is ...
+   is_eq(i:SAME):BOOL is ...
+   is_lt(i:SAME):BOOL is ...
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Sather syntactic sugar for arithmetic and relational operations and operator precedence rules apply to F_DOUBLE. </P
+><H2
+>F_LOGICAL</H2
+><P
+>F_LOGICAL is a Sather class representing Fortran 77 logical type. It is "binary" compatible with Fortran's "logical" type (Sather BOOL has a vastly different representation in ICSI 1.1 compiler). In particular, F_LOGICAL occupies the same amount of space as Fortran integer and real types to conform to Fortran 77 rules.
+
+
+
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class F_LOGICAL is
+   create(x:BOOL):F_LOGICAL is ...  -- construct from INT
+   bool:BOOL is ...                 -- INT version of self
+   str:STR is ...                   -- string representation
+   not:SAME is ...
+   is_eq(B:SAME):BOOL is ...
+   f_or(b:SAME):SAME is ...
+   f_and(b:SAME):SAME is ...
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Logical operations are called f_or and f_and to avoid name collisions with short-circuited Sather operators <TT
+CLASS="LITERAL"
+>'and'</TT
+> and <TT
+CLASS="LITERAL"
+>'or'</TT
+>. The following function implementing exclusive or can be added to USEFUL_FUNCTIONS
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>xor(a:F_LOGICAL,b:F_LOGICAL):F_LOGICAL is
+   return (a.not.f_and(b)).f_or(a.f_and(b.not));
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+>F_COMPLEX</H2
+><P
+>F_COMPLEX is a Sather class binary compatible with Fortran 77 COMPLEX type. Although F_COMPLEX provides a constructor that accepts a variable of Sather CPX type, F_COMPLEX has a binary representation quite different from that of CPX. F_COMPLEX provides a set of features for setting and returning the values of the real and imaginary parts. It also provides useful constructors and supports a set of arithmetic operations.
+
+
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class F_COMPLEX is
+   re:F_REAL is ...             -- return real part
+   re(x:F_REAL) is ...          -- set real part
+   im:F_REAL is ...             -- return imaginary part
+   im(x:F_REAL) is ...          -- set imaginary part
+   create(c:CPX):SAME is ...    -- create new and
+                                -- initialize to value of c
+   create(re:F_REAL,im:F_REAL):SAME is ...
+   create(re:FLT,im:FLT):SAME is ...
+   create(fc:F_COMPLEX):SAME is ...
+   cpx:CPX is ...               -- Sather comlplex type
+   str:STR is ...               -- string representation
+   zero:SAME is ...             -- zero and
+   nil:SAME is ...              -- nil value
+   is_nil:BOOL is ...           -- true if self is nil
+   plus(c:SAME):SAME is ...
+   minus(c:SAME):SAME is ...
+   times(c:SAME):SAME is ...
+   div(c:SAME):SAME is ...
+   is_eq(c:SAME):BOOL is ...
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>This is a possible implementation of  addition of F_COMPLEX numbers:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>plus(c:F_COMPLEX):F_COMPLEX is
+   return #F_COMPLEX(re+c.re,im+c.im);
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+>F_DOUBLE_COMPLEX</H2
+><P
+>Similar to F_COMPLEX, F_DOUBLE_COMPLEX is a Sather class binary compatible with the Fortran double complex type. Double complex type is an extension to Fortran 77 supported by many F77 compiler. F_DOUBLE_COMPLEX class provides functionality similar to F_COMPLEX, but works with double precision floating point representations.
+
+
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class F_DOUBLE_COMPLEX is
+   re:F_DOUBLE is ...           -- return real part
+   re(x:F_DOUBLE) is ...        -- set real part
+   im:F_DOUBLE is ...           -- return imagianry part
+   im(x:F_DOUBLE) is ...        -- set imaginary part
+   create(c:CPXD):SAME is ...   -- create new and
+                                -- initialize to value of c
+   create(re:F_DOUBLE,im:F_DOUBLE):SAME is ...
+   create(re:FLTD,im:FLTD):SAME is ...
+   create(fc:F_DOUBLE_COMPLEX):SAME is ...
+   cpxd:CPXD is ...             -- CPXD version of self
+   str:STR is ...               -- string representation
+   zero:SAME is ...             -- zero and
+   nil:SAME is ...              -- nil value
+   is_nil:BOOL is ...           -- true if self is nil
+   plus(c:SAME):SAME is ...
+   minus(c:SAME):SAME is ...
+   times(c:SAME):SAME is ...
+   div(c:SAME):SAME is ...
+   is_eq(c:SAME):BOOL is ...
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+>F_CHARACTER</H2
+><P
+>F_CHARACTER is binary compatible with Fortran 77 types character and character*1. Fortran 77 character and character*1 types are, in fact, instances of character*n types with n set to 1. In Sather terms, they are strings with size always set to one. For parameter passing purposes, Fortran character and character*1 variables behave exactly as generic character*n types (the length of the string which is always one is passed as an extra parameter for each character or character*1 argument). Since the goal for F_CHARACTER is binary compatibility with Fortran, this is how F_CHARACTER class behave when a call crosses the language boundary. However, as long as F_CHARACTER variables stay within the Sather space, they are represented and passed to routines more efficiently, as a single byte. As a result, simple character operations performed on F_CHARACTER class in Sather are more efficient than their Fortran versions!
+
+
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class F_CHARACTER is
+   create(c:CHAR):SAME is ...  -- create new and
+                               -- initialize to value of c
+   char:CHAR is ...            -- CHAR version of self
+   str:STR is ...              -- STR version of self
+   zero:SAME is ...            -- zero
+   is_eq(c:SAME):BOOL is ...
+   is_lt(c:SAME):BOOL is ...
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+>F_STRING</H2
+><P
+>F_STRING is binary compatible with Fortran 77 character*n types. Note, that both F_CHARACTER and F_STRING can be used to interface with Fortran character*1 type, but F_CHARACTER yields better performance for computations performed in Sather.</P
+><P
+>F_STRING is internally represented by a tuple: the first field points to the string itself, and the second records the string length. An inter-language call requires that both be passed as separate arguments. In <A
+HREF="fortran-parameters.html"
+>unnamedlink</A
+> you find more information on this. Inside Sather however (calls using the Sather parameter passing convention), F_STRING is passed as a whole, which is slightly more efficient than the Fortran calls.
+
+
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class F_STRING is
+   create(s:STR):SAME is ...   -- create new and
+                               -- initialize to value of s
+   create(n:INT):SAME is ...   -- new of size n
+   create(c:CHAR):SAME is ...  -- create from c
+   address:C_CHAR_PTR is ...   -- the "string" part
+   size:INT is ...             -- string length
+   str:STR is ...              -- STR version of self
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+><A
+NAME="AEN2838"
+>13.3.2. Fortran Array Classes</A
+></H2
+><P
+>Providing a convenient array interface is an important goal for Sather/Fortran interoperability. A set of parametrized classes F_ARRAY{T&#60;$F_SCALAR}, and F_ARRAYn{T&#60;$F_SCALAR}, where n=2,3... are used for this purpose. Array classes can be parametrized by any of the scalar types. For example, F_ARRAY{F_INTEGER} corresponds to a Fortran 77 integer array type. Similarly, F_ARRAY2{F_REAL} represents a Fortran 77 two-dimensional array of real numbers.</P
+><P
+>F_ARRAY classes must be binary compatible with the Fortran 77 arrays and therefore they conform to the Fortran array layouts. For instance, this requires that in a two dimensional arrays successive elements of a column are in a contiguous memory locations (i.e. column major layout.)  Note that regular Sather arrays (ARRAY{}, ARRAY2{}, etc.) support C-like row-major layout. Thus, creation of Fortran arrays based on Sather arrays may require a layout change. On the other hand, matrix classes provided by the Sather Math library have the same layout as Fortran arrays. F_ARRAY2 classes provide constructors from MAT classes that have reference semantics - thus the creation procedure is fairly inexpensive.</P
+><P
+>Combining materials from this chapter, and using Fortran array types, we can construct a simple Sather interface to standard Fortran BLAS single precision matrix multiplication routine as follows:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>    SUBROUTINE SGEMM (TRANSA,TRANSB,M,N,K,ALPHA,A,LDA,B,LDB,BETA,C,LDC)
+    CHARACTER*1        TRANSA, TRANSB
+    INTEGER            M, N, K, LDA, LDB, LDC
+    REAL               ALPHA, BETA
+    REAL               A( LDA, * ), B( LDB, * ), C( LDC, * )</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+><TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>external FORTRAN class BLAS is
+   sgemm(transa:F_CHARACTER, transb:F_CHARACTER, m,n,k:F_INTEGER,
+         alpha:F_REAL, a:F_ARRAY2{F_REAL}, lda:F_INTEGER,
+         b:F_ARRAY2{F_REAL}, ldb:F_INTEGER,beta:F_REAL,
+         C:F_ARRAY2{F_REAL},ldc:F_INTEGER);
+   -- this corresponds to the fortran BLAS signature
+end;
+
+class TEST_BLAS is
+   main is
+      fa,fb,fc:F_ARRAY2{F_REAL};
+      sa,sb,sc:MAT;
+      initialize(sa,sb,sc);
+      fa := #(sa);  -- these creations has "reference" semantics
+      fb := #(sb);
+      fc := #(sc);
+      dim:F_INTEGER := #(fa.size);
+      TEST_BLAS::sgemm(#('N'),#('N'),#(sa.nr),#(sb.nc),#(sa.nc),#(1.0),
+                       fa,#(sa.size1),fb,#(sb.size1),#(0.0),fc,#(sc.size1));
+      -- at this point, both fc and sc have a multiplication result
+   end;
+
+   initialize(sa:MAT,sb:MAT,sc:MAT) is
+       -- initialization code ...
+   end;
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>We can go one step father and hide the details of Fortran implementation of sgemm entirely from the user:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class MAT is
+   ...
+   various methods from MAT class
+   ...
+   times(m:SAME):SAME is
+      -- multiply self by m and return the resulting matrix
+      -- For efficiency, uses high-performance Fortran 77 BLAS sgemm
+      res:MAT := #(nr,m.nc); -- storage for result
+      fa,fb,fc:F_ARRAY2{F_REAL};
+      fa := #(self);
+      fb := #(m);
+      fc := #(res);
+      -- now, call the Fortran BLAS sgemm
+      TEST_BLAS::sgemm(#('N'),#('N'),#(nr),#(m.nc),#(nc),#(1.0),
+      fa,#(size1),fb,#(m.size1),#(0.0),fc,#(res.size1));
+      -- at this point, both fc and res have a multiplication result
+      return res;
+   end;
+end;
+
+-- now it is really easy to multiply matrices!
+a,b,c:MAT;
+c := a*b;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>This code shows that using high-performance Fortran BLAS in Sather is, in fact, much easier than in Fortran! The internal workings of BLAS could be buried in the libraries. As a result, matrix multiplication is expressed as easily as "a*b" in the example. If the code is compiled with compiler optimizations on, the Sather inlining stage eliminates an extra routine call, and the end result will be as efficient as calling "sgemm" from Fortran directly. However, we get away with not specifying about a dozen parameters in the most general case.</P
+><P
+>In the given example, the space for the multiplication result '<TT
+CLASS="LITERAL"
+>fc</TT
+>' needs to be allocated in Sather (Fortran 77 has no means for a dynamic memory allocation). This is also necessary even when Fortran arrays are returned by functions.</P
+><H2
+>Points to note</H2
+><P
+><P
+></P
+><UL
+><LI
+><P
+>Fortran arrays have a different layout from standard Sather arrays. In particular, in F_ARRAY2, consecutive elements in array columns occupy consecutive storage, while ARRAY2 has a row-major layout. </P
+></LI
+><LI
+><P
+>MAT classes have the same layout as Fortran arrays, and conversion from MAT to F_ARRAY2 is very light-weight (reference semantics)</P
+></LI
+></UL
+></P
+><H2
+><A
+NAME="AEN2858"
+>13.3.3. F_ROUT and F_HANDLER Types</A
+></H2
+><H2
+>Passing Routines as Arguments, F_ROUT{}</H2
+><P
+>Fortran 77 supports passing procedures as arguments to subroutines and functions. It is desirable to be able to package a Sather routine and pass it as an argument to Fortran code. It may prove necessary for example, when Fortran numerical code expects a differentiation or integration function to be passed as an argument. Since we would like to exploit Sather flexibility and development speed whenever possible, a natural thing to do is to write such integration routines in Sather and pass them to numerical Fortran code.</P
+><P
+>Sather 1.1 provides a way to bundle any routine in the External class that supports the Fortran parameter passing convention and pass it as a functional argument to Fortran code that expects external procedures as parameters. A Fortran routine type F_ROUT{} serves this purpose. In many ways, F_ROUTs are similar to Sather routine closures. Just as routine closures, they are strongly typed and provide similar creation facilities. However, unlike routine closures, all arguments in the Fortran routine used for creation must be left unbound. This is necessary to adhere to Fortran semantics and for performance considerations.</P
+><P
+>'#F_ROUT(...)' is a creation expression that surrounds a Fortran calls with all arguments replaced by the underscore character '_'. For example, this code may be used to compute a distance between two points on the plane whose coordinates are represented by Fortran complex numbers:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>external FORTRAN class STAT is
+   distance(point1:F_COMPLEX, point2:F_COMPLEX,res:F_REAL) is
+      -- this routine is compiled using the Fortran parameter
+      -- passing convention and name binding. It could be called
+      -- from either Sather or Fortran
+      x1:FLT := point1.re.flt; y1:FLT := point1.im.flt;
+      x2:FLT := point2.re.flt; y2:FLT := point2.im.flt;
+      res := #F_REAL(((x1-x2).square + (y1-y2).square).sqrt);
+   end;
+
+   -- this routine is implemented externally in Fortran
+   process_points(array1:F_ARRAY{F_COMPLEX}, array2:F_ARRAY{F_COMPLEX},
+                  func:F_ROUT{F_COMPLEX,F_COMPLEX,F_REAL),size:F_INTEGER);
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>In the above example, an externally implemented Fortran subroutine process_points expects two arrays of complex numbers and a function that will be applied to corresponding elements in the arrays:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>    SUBROUTINE PROCESS_POINTS(ARRAY1,ARRAY2,FUNC,SIZE)
+    COMPLEX ARRAY1(*), ARRAY2(*)
+    EXTERNAL FUNC
+    INTEGER SIZE
+
+    REAL RES
+    DO 10 I=1,SIZE
+      CALL FUNC(ARRAY1(I),ARRAY2(I),RES)
+      PRINT *, RES
+10  CONTINUE
+    END</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>We can pass a routine defined in Sather to Fortran subroutine process_points the following way:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>-- This code appears in some STAT feature
+array1, array2:F_ARRAY{F_COMPLEX}
+-- some code to initialize array1 and array2
+
+rout:F_ROUT{F_COMPLEX,F_COMPLEX,F_REAL} := #F_ROUT(distance(_,_,_));
+process_points(array1,array2,rout); -- call Fortran code</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Variables of F_ROUT type behave similarly to ROUT variables. It is possible to assign to such variables, pass them as parameters, etc.:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>rout:F_ROUT{F_COMPLEX,F_COMPLEX,F_REAL} := #F_ROUT(distance(_,_,_));
+
+rout1:F_ROUT{F_COMPLEX,F_COMPLEX,F_REAL);
+rout1 := rout;  -- F_ROUT assignment: lhs and rhs types are the same</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+>Points to note</H2
+><P
+><P
+></P
+><UL
+><LI
+><P
+>F_ROUT type specifiers are very similar to routine closure type specifiers, but all types inside F_ROUT{} must be Fortran types.</P
+></LI
+><LI
+><P
+>All call arguments in #F_ROUT() must remain unbound (Fortran 77 does not support binding subroutine or function arguments)</P
+></LI
+><LI
+><P
+>F_ROUT variables could be assigned to just like other Sather variables. The types of the right-hand side and the left-hand sides of such assignments are strongly checked the same way as for other assignments.</P
+></LI
+><LI
+><P
+>Unlike Sather routine closures, there may be no subtyping relationship between different F_ROUT types (this is because all Fortran types are concrete). Assignments or calls are possible only when the types are exactly the same.</P
+></LI
+><LI
+><P
+>#F_ROUT() could be used just as well to bind externally defined Fortran routines (routines without bodies). These could be passed back to Fortran or used in Sather without restrictions.</P
+></LI
+><LI
+><P
+>Type inferencing for F_ROUT creations works exactly as that for closure creation expressions.</P
+></LI
+><LI
+><P
+>F_ROUT arguments cannot be passed as <TT
+CLASS="LITERAL"
+>"out"</TT
+> or <TT
+CLASS="LITERAL"
+>"inout"</TT
+> arguments.</P
+></LI
+></UL
+></P
+><H2
+>Exceptional Condition Handling, F_HANDLER</H2
+><P
+>It is possible in Fortran to anticipate exceptional conditions and have different flow paths depending on whether the called subroutine has terminated properly, or has detected abnormal circumstances. This is achieved using the alternate RETURN facility.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>*       A call to a subroutine with "alternate returns"
+*       This is a Fortran's way to handle exceptional conditions
+*       If, for some reason, FOO detects an abnormality
+*       it can choose to return to exception handlers
+*       (passed as labels 100 and 200), rather than to the caller
+        CALL FOO(I,J,*100,*200)
+1       ....
+
+*       Handle exceptions
+*       Exception Handler 1
+100     ....
+        GO TO 1
+200     Exception Handler 2
+        ....
+        GO TO 1
+
+*       A subroutine with alternate returns
+*       Two exception handlers are passed in (marked by *)
+*       RETURN 1 transfers control to the first handler, and
+*       RETURN 2 transfers control to the second handler
+*       "Normal" RETURN transfers control to the caller
+        SUBROUTINE FOO(I,J,*,*)
+        ...
+*       Detect abnormal conditions and transfer control to
+        the appropriate exception handlers
+        IF (I.EQ.0) RETURN 1
+        IF (J.EQ.0) RETURN 2
+        END</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>In the given example, the argument list of the call to subroutine FOO includes 2 labels corresponding to the exception handler entries. If an exceptional condition of some sort arises, FOO will transfer control to the appropriate exception handler (passed as an argument) rather than the caller. For example, if the value of argument I is 0, the control is transferred to exception handler 1, if J is 0, exception handler 2 handles the exception. The exception handlers are indicated by the dummy asterisk arguments in the subroutine argument list. Only subroutines are allowed to have such arguments.</P
+><P
+>Since alternate returns are a part of Fortran, they may be present in the interfaces provided by the Fortran libraries. It is, therefore, desirable to call such subroutines from Sather and provide exception handlers written in Sather for such calls.</P
+><P
+>The F_HANDLER class captures the essence of the Fortran exception handlers and could be passed in as an argument to a subroutine with alternate returns. F_HANDLER provides a single constructor create(rout:ROUT):SAME. The argument is a bound routine with no arguments since Fortran handlers do not have any arguments. Now, we will call the Fortran subroutine FOO, but supply Sather exception handlers at the moment of the call.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class HANDLERS is
+   h(i:INT) is
+      #OUT + "Sather handler for Fortran exception " + i.str + "\n";
+   end;
+
+   create:SAME is
+      return new;
+   end;
+end;
+
+external FORTRAN class FOO is
+   foo(i:F_INTEGER,j:F_INTEGER,handler1:F_HANDLER, handler2:F_HANDLER);
+   -- note that foo can't have a return value - this is a Fortran
+   -- restriction on subroutine with alternate returns
+end;
+
+-- code that calls Fortran FOO
+handlers:HANDLERS := #;
+handler1:F_HANDLER := #(bind(handlers.h(1))); -- create first handler
+handler2:F_HANDLER := #(bind(handlers.h(2))); -- create second handler
+FOO::foo(#(1),#(0),handler1,handler2);</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>When this code is executed, it prints: "Sather handler for Fortran exception 2".</P
+><P
+>F_HANDLER mechanism allows to integrate Fortran and Sather exceptions even more closely. For example, we can use Sather exception handlers that catch Fortran exceptions to raise standard Sather exceptions that are caught by the  Sather protect mechanism. Essentially, this turns Fortran exception into regular Sather exceptions:
+
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class HANDLERS is
+   r_h(i:INT) is
+      raise "FORTRAN-&#62;Sather exception redirected by handler #" + i.str;
+   end;
+   create:SAME is return new; end;
+end;
+
+external FORTRAN class FOO is
+   foo(i:F_INTEGER,j:F_INTEGER,handler1:F_HANDLER, handler2:F_HANDLER);
+   -- note that foo can't have a return value - this is a Fortran
+   -- restriction on subroutine with alternate returns
+end;
+
+-- code that calls Fortran FOO
+handlers:HANDLERS := #;
+redirect_handler1:F_HANDLER := #(bind(handlers.r_h(1)));
+redirect_handler2:F_HANDLER := #(bind(handlers.r_h(2)));
+protect
+   FOO::foo(#(1),#(0),redirect_handler1,redirect_handler2);
+when STR then
+   #OUT + "Sather exception for "+exception+\n";
+end</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>This code produces: "Sather exception for FORTRAN-&#62;Sather exception redirected by handler 2"</P
+><H2
+>Points to note</H2
+><P
+><P
+></P
+><UL
+><LI
+><P
+>Only routines that have no return value can have F_HANDLER arguments. This is a Fortran restriction: only subroutines (not functions) can have alternate returns.</P
+></LI
+><LI
+><P
+>F_HANDLER can be created from a standard closure with no arguments or return value: ROUT. An attempt to use closures of other types (like ROUT{INT}) is reported as an error. This restriction is also necessitated by the semantics of alternate returns in Fortran. Fortran exception handlers do not permit arguments.</P
+></LI
+><LI
+><P
+>F_HANDLER types cannot be passed as "<TT
+CLASS="LITERAL"
+>out"</TT
+> or "<TT
+CLASS="LITERAL"
+>inout"</TT
+> arguments.</P
+></LI
+></UL
+></P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="fortran-names.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="fortran-parameters.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Name Binding</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="fortran.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Parameter Passing</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

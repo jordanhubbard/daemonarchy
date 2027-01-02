@@ -1,0 +1,9 @@
+bnf-1.6.10
+==========
+* removed compiler warnings and incorporated freebsd ports patches.
+* updated autoconf build files.
+
+bnf-1.6.9
+=========
+* modified the built-in function `commentchars' so that comments now
+  can contain tab characters.

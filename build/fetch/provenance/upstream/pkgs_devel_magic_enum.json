@@ -1,0 +1,22 @@
+{
+ "url": "https://codeload.github.com/Neargye/magic_enum/tar.gz/v0.9.8",
+ "version": "v0.9.8",
+ "license": "MIT",
+ "origin": "devel/magic_enum",
+ "package": "//pkgs/devel/magic_enum",
+ "tarball_sha256": "1e54959a3f3cb675938d858603ad69d0f3f7c82439fc2bf86d7232daec2bd10e",
+ "imported_patches": [],
+ "result_digest": "79e5caee02a5d6473984e4412ecb952ad9c6fd25d47eb682e25c58ec67998ec0",
+ "dropped_build_files": [
+  ".bazelignore",
+  ".bazelrc",
+  ".bazelversion",
+  "BUILD.bazel",
+  "MODULE.bazel",
+  "WORKSPACE.bazel",
+  "test/.bazelrc",
+  "test/BUILD.bazel",
+  "test/MODULE.bazel",
+  "test/WORKSPACE.bazel"
+ ]
+}

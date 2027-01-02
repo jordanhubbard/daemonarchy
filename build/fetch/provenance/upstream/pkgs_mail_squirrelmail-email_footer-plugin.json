@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/squirrelmail/email_footer-0.6-1.4.2.tar.gz",
+ "version": "0.6",
+ "license": "GPLv2",
+ "origin": "mail/squirrelmail-email_footer-plugin",
+ "package": "//pkgs/mail/squirrelmail-email_footer-plugin",
+ "tarball_sha256": "8a79fadcb1c5e8a25055263c92f728cc82ab61d7dc08e867f9c7072e41dcccbe",
+ "imported_patches": [],
+ "result_digest": "79f818e7d95f5564904afdfe48b85f2ec851d315efd3fb05ca4e792823e46201",
+ "dropped_build_files": []
+}

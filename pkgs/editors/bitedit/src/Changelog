@@ -1,0 +1,38 @@
+03-05-13 21:04:35 0.9.4
+	Added command line option support (change setfont)
+	Repeat commands n times
+	Command line option to change the test font command
+	Print anything printable in the current locale
+	More extensive help (with wrap around bug when you press '4')
+	Rewrote all changes after laptop lost disk data
+	Added version number from the Makefile to the program output
+	Removed -DDISABLE_SETFONT
+	Made xfonttest.sh for testing a pcf font in an xterm
+	Declared it version 0.9.4, just in case it gets released
+
+02-08-02 10:31:14 0.9.3
+	Version clarification release - no meaningful code changes
+	
+02-07-25 11:31:21 0.9.2
+	You can add make DEFINES=-DDISABLE_SETFONT if you don't have a useful
+	setfont program.
+
+02-07-19 09:37:08 0.9.1
+	FreeBSD seems to like us (wow) so we'll make some mods for them.
+	Version declared to be 0.9.1 (0.9.0 was invented by ... er .. someone)
+	Makefile compatibility
+	setfont program is #defined ... getopt some other day ..
+	don't load files larger than INT_MAX bytes
+
+Thu Feb 14 14:57:44 SAST 2002 
+	Added source code to the tarball ... oops
+
+Fri Sep 21 15:31:25 SAST 2001
+	You can now press `M' to get the bits to mirror ...
+
+Sat Sep  8 19:11:42 SAST 2001
+	It's Saturday, and I wanted to edit the sun12x22 font, because the
+	serifs and the romanesque look suddenly bothered me.  So I did.  Hence
+	the new, and incredibly incomplete sans12x22.psfu (based on
+	suse12x22.psfu) and also this program.
+

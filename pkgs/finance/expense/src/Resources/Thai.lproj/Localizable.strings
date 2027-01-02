@@ -1,0 +1,25 @@
+/***
+Thai.lproj/Localizable.strings
+updated by make_strings 2003-11-11 19:21:54 +0700
+add comments above this one
+***/
+
+
+/*** Strings from ../ExpDocument.m ***/
+/* File: ../ExpDocument.m:171 */
+"Amount" = "\u0e23\u0e32\u0e04\u0e32";
+/* File: ../ExpDocument.m:145 */
+"Category" = "\u0e1b\u0e23\u0e30\u0e40\u0e20\u0e17";
+/* File: ../ExpDocument.m:182 */
+"Daily Average"
+= "\u0e04\u0e48\u0e32\u0e40\u0e09\u0e25\u0e35\u0e22\u0e23\u0e32\u0e22\u0e27\u0e31\u0e19";
+/* File: ../ExpDocument.m:139 */
+"Date" = "\u0e27\u0e31\u0e19\u0e17\u0e48\u0e35";
+/* File: ../ExpDocument.m:152 */
+"Item"
+= "\u0e23\u0e32\u0e22\u0e01\u0e32\u0e23\u0e43\u0e19\u0e1a\u0e31\u0e0d\u0e0a\u0e35";
+/* File: ../ExpDocument.m:183 */
+"Set Default Date"
+= "\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e27\u0e31\u0e19\u0e17\u0e48\u0e35";
+/* File: ../ExpDocument.m:181 */
+"Total" = "\u0e17\u0e49\u0e31\u0e07\u0e2b\u0e21\u0e14";

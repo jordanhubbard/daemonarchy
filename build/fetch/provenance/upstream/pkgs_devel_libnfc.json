@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libnfc-1.8.0.tar.bz2",
+ "version": "1.8.0",
+ "license": "LGPL3+",
+ "origin": "devel/libnfc",
+ "package": "//pkgs/devel/libnfc",
+ "tarball_sha256": "6d9ad31c86408711f0a60f05b1933101c7497683c2e0d8917d1611a3feba3dd5",
+ "imported_patches": [
+  "patches/patch-libnfc_drivers_acr122__usb.c"
+ ],
+ "result_digest": "0ebd38ad6860b11352c0e8a7821d8606990459211ebad21e2d7cb2755cfd225b",
+ "dropped_build_files": []
+}

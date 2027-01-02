@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/qrq-0.3.5.tar.gz",
+ "sha256": "3b068c960d06b254dca5a48c7813f1653fc53cb6f5ced641e007091a7ec08d4f",
+ "strip_prefix": "qrq-0.3.5",
+ "version": "0.3.5",
+ "license": "GPLv2",
+ "origin": "comms/qrq",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile",
+  "patches/patch-qrq.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "0b57cb8572b11c833c5425c25ff358dbd6f6a0b8d85588a499ca7fa5f1e44f1e"
+}

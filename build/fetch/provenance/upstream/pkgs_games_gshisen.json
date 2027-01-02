@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/GShisen-1.3.0.tar.gz",
+ "version": "1.3.0",
+ "license": "GPLv2+",
+ "origin": "games/gshisen",
+ "package": "//pkgs/games/gshisen",
+ "tarball_sha256": "f904621f70cccc2efa70698c21a78049870fb4305775f9a04ecf7f7a7f4a5dfe",
+ "imported_patches": [],
+ "result_digest": "ce7836e764ffc0d55fed571b18d9df1a9d3931ea2e6c3bd73bae889a01135559",
+ "dropped_build_files": []
+}

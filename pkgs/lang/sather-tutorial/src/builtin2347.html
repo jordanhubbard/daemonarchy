@@ -1,0 +1,587 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Basic Classes and Literal Forms</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="UP"
+TITLE="Built-in classes"
+HREF="builtin.html"><LINK
+REL="PREVIOUS"
+TITLE="Object Finalization: $FINALIZE"
+HREF="builtin2339.html"><LINK
+REL="NEXT"
+TITLE="Library Conventions"
+HREF="builtin2503.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="builtin2339.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+>Chapter 12. Built-in classes</TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="builtin2503.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="AEN2347"
+>12.5. Basic Classes and Literal Forms</A
+></H1
+><P
+>The basic Sather classes such as integers and booleans are not treated specially  by the compiler.  However, they do have language support in the form of convenient literal forms that permit easy specification of values.    These literal forms all have a concrete type derived from the syntax; typing of literals is not dependent on context. Each of these basic classes  also has a default void initial value.</P
+><P
+><P
+></P
+><DL
+><DT
+><I
+CLASS="EMPHASIS"
+>Type</I
+></DT
+><DD
+><P
+><I
+CLASS="EMPHASIS"
+>Description</I
+></P
+></DD
+><DT
+><TT
+CLASS="LITERAL"
+>BOOL</TT
+></DT
+><DD
+><P
+>Initial Value: <TT
+CLASS="LITERAL"
+>false</TT
+> - Immutable objects which represent boolean values.</P
+></DD
+><DT
+><TT
+CLASS="LITERAL"
+>CHAR</TT
+></DT
+><DD
+><P
+>Initial Value: <TT
+CLASS="LITERAL"
+>'\0'</TT
+> - Immutable objects which represent characters.  The number of bits in a '<TT
+CLASS="LITERAL"
+>CHAR</TT
+>' object is less than or equal to the number in an '<TT
+CLASS="LITERAL"
+>INT</TT
+>' object.</P
+></DD
+><DT
+><TT
+CLASS="LITERAL"
+>STR</TT
+></DT
+><DD
+><P
+>Initial Value: <TT
+CLASS="LITERAL"
+>""</TT
+> (= <TT
+CLASS="LITERAL"
+>void</TT
+>) - Reference objects which represent strings for characters.  '<TT
+CLASS="LITERAL"
+>void</TT
+>' is a representation for the null string.</P
+></DD
+><DT
+><TT
+CLASS="LITERAL"
+>INT</TT
+></DT
+><DD
+><P
+>Initial Value: <TT
+CLASS="LITERAL"
+>0</TT
+> - Immutable objects which represent efficient integers. The size is defined by the  implementation but must be at least 32 bits.  Bit operations are supported in addition to numerical operations.</P
+></DD
+><DT
+><TT
+CLASS="LITERAL"
+>INTI</TT
+></DT
+><DD
+><P
+>Initial Value: <TT
+CLASS="LITERAL"
+>0i</TT
+> - Reference objects which represent infinite precision integers.</P
+></DD
+><DT
+><TT
+CLASS="LITERAL"
+>FLT</TT
+></DT
+><DD
+><P
+>Initial Value: <TT
+CLASS="LITERAL"
+>0.0</TT
+> - Immutable objects which represent single precision floating point values as defined by the IEEE-754-1985 standard.</P
+></DD
+><DT
+><TT
+CLASS="LITERAL"
+>FLTD</TT
+></DT
+><DD
+><P
+>Initial Value: <TT
+CLASS="LITERAL"
+>0.0d</TT
+> - Immutable objects for  double precision floating point values.</P
+></DD
+></DL
+></P
+><H2
+><A
+NAME="AEN2404"
+>12.5.1. Booleans and the BOOL class</A
+></H2
+><P
+>Examples:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a:BOOL := true;
+b ::= false;
+c:BOOL := a.and(b);
+if a.and(b).or(d) then
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+><TT
+CLASS="LITERAL"
+>BOOL</TT
+> objects represent boolean values (See also <A
+HREF="conditional.html"
+>unnamedlink</A
+>). The two possible values are represented by the <I
+CLASS="EMPHASIS"
+>boolean literal expressions</I
+>: '<TT
+CLASS="LITERAL"
+>true</TT
+>' and '<TT
+CLASS="LITERAL"
+>false</TT
+>'.  Boolean objects support the standard logical operations.  Note that these logical operations are evaluated in the standard way, and not short-circuited.  The Sather expressions "and" and "or" provide a short circuit logical operations.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>if b.has_value and b.get_value &#62; 3 then
+   -- The short circuit and will only evaluate b.get_value
+   -- if b.has_value is true
+end;</PRE
+></TD
+></TR
+></TABLE
+></P
+><H2
+><A
+NAME="AEN2415"
+>12.5.2. Characters and the CHAR class</A
+></H2
+><P
+>Examples:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>c:CHAR := 'a';
+new_line:CHAR := '\n';
+code_16:CHAR := '\016';</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+><TT
+CLASS="LITERAL"
+>CHAR</TT
+> objects represent characters. <I
+CLASS="EMPHASIS"
+>Character literal expressions</I
+> begin and end with single quote marks. These may enclose either any single ISO-Latin-1 printing character except single quote or backslash or an escape code starting with a backslash.</P
+><P
+><P
+></P
+><UL
+><LI
+><P
+><TT
+CLASS="LITERAL"
+>'\a'</TT
+> is an alert such as a bell</P
+></LI
+><LI
+><P
+><TT
+CLASS="LITERAL"
+>'\b'</TT
+> is the backspace character</P
+></LI
+><LI
+><P
+><TT
+CLASS="LITERAL"
+>'\f'</TT
+> is the form feed character</P
+></LI
+><LI
+><P
+><TT
+CLASS="LITERAL"
+>'\n'</TT
+> is the newline character</P
+></LI
+><LI
+><P
+><TT
+CLASS="LITERAL"
+>'\r'</TT
+> is the carriage return character</P
+></LI
+><LI
+><P
+><TT
+CLASS="LITERAL"
+>'\t'</TT
+> is the horizontal tab character</P
+></LI
+><LI
+><P
+><TT
+CLASS="LITERAL"
+>'\v'</TT
+> is the vertical tab character</P
+></LI
+><LI
+><P
+><TT
+CLASS="LITERAL"
+>'\\'</TT
+> is the backslash character</P
+></LI
+><LI
+><P
+><TT
+CLASS="LITERAL"
+>'\''</TT
+> is the single quote character</P
+></LI
+><LI
+><P
+><TT
+CLASS="LITERAL"
+>'\"'</TT
+> is the double quote character</P
+></LI
+></UL
+></P
+><P
+>A backslash followed by one or more octal digits represents the character whose octal representation is given. A backslash followed by any other character is that character. The mapping of escape codes to other characters is defined by the Sather implementation.</P
+><H2
+><A
+NAME="AEN2455"
+>12.5.3. The string class, STR</A
+></H2
+><P
+>Examples:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>s:STR := "a string literal"
+d:STR := "concat" "enation\015"
+         -- d  is  "concatenation\015"</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+><TT
+CLASS="LITERAL"
+>STR</TT
+> objects represent strings. <I
+CLASS="EMPHASIS"
+>String literal expressions</I
+> begin and end with double quote marks.  A backslash starts an escape sequence as with character literals. All successive octal digits following a backslash are taken to define a single character.  Individual string literals  may not extend beyond a single line, but successive string literals are concated together. Thus, a break in a string literal can also be used to force the end of an octal encoded character. For example: <TT
+CLASS="LITERAL"
+>"\0367"</TT
+> is a one character string, while <TT
+CLASS="LITERAL"
+>"\03""67"</TT
+> is a three character string. Such segments may be separated by comments and whitespace.</P
+><H2
+><A
+NAME="AEN2464"
+>12.5.4. Integers and the INT class</A
+></H2
+><P
+>Examples:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>a:INT := 14;
+b:INT := -4532;
+c:INT := 39_8322_983_298;
+binary:INT := 0b101011;
+bin:INT := -0b_101010_1010;
+octal:ITN := 0o37323;
+hex_num:INT:= 0x_ea_75_67;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+><TT
+CLASS="LITERAL"
+>INT</TT
+> objects represent machine integers.  Integer literals can be represented in four bases: binary is base 2, octal is base 8, decimal is base 10 and hexadecimal is base 16. These are indicated by the prefixes: '<TT
+CLASS="LITERAL"
+>0b</TT
+>', '<TT
+CLASS="LITERAL"
+>0o</TT
+>', nothing, and '<TT
+CLASS="LITERAL"
+>0x</TT
+>' respectively. Underscores may be used within integer literals to improve readability and are ignored. <TT
+CLASS="LITERAL"
+>INT</TT
+> literals are only legal if they are in the representable range of the Sather implementation, which is at least 32 bits.</P
+><P
+>Underscores may be used to separate the digits of an integer to improve readability - this may be particularly useful for very long binary numbers.</P
+><H2
+><A
+NAME="AEN2475"
+>12.5.5. Infinite precision integers and the INTI class</A
+></H2
+><P
+>Examples:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>b:INTI := -4532i;
+infinite_hex:INTI := 0o373254i;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Infinite precision integers are are implemetned by the INTI class and supported by a literal form which is essentially the same as that of integers, but with a trailing 'i'.  All the standard arithmetic operations are defined on infinite precision integers.</P
+><H2
+><A
+NAME="AEN2480"
+>12.5.6. Floating point numbers: the FLT and FLTD classes</A
+></H2
+><P
+>Examples:
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>f:FLT := 12.34;
+fd:FLTD := 3.498_239e-8d;</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Syntax:</P
+><P
+>flt_literal_expression ==&#62; [<TT
+CLASS="LITERAL"
+>-</TT
+>] decimal_int <TT
+CLASS="LITERAL"
+>.</TT
+> decimal_int [<TT
+CLASS="LITERAL"
+>e</TT
+> [<TT
+CLASS="LITERAL"
+>-</TT
+>] decimal_int]  [ <TT
+CLASS="LITERAL"
+>d</TT
+> ] </P
+><P
+><TT
+CLASS="LITERAL"
+>FLT</TT
+> and <TT
+CLASS="LITERAL"
+>FLTD</TT
+> objects represent floating point numbers according to the single and double representations defined by the IEEE-754-1985 standard).  A floating point literal is of type <TT
+CLASS="LITERAL"
+>FLT</TT
+> unless  suffixed by 'd' designating  a <TT
+CLASS="LITERAL"
+>FLTD</TT
+> literal. The optional '<TT
+CLASS="LITERAL"
+>e</TT
+>' portion is used to specify a power of 10 by which to multiply the decimal value. Underscores may be used within floating point literals to improve readability and are ignored. Literal values are only legal if they are within the range specified by the IEEE standard.</P
+><P
+>Sather does not do implicit type coercions (such as promoting an integer to floating point when used in a floating point context.)  Types must instead be promoted explicitly by the programmer.  This avoids a number of portability and precision issues (for example, when an integer can't be represented by the floating point representation.</P
+><P
+>The following  two expressions are equivalent.  In the first, the '<TT
+CLASS="LITERAL"
+>d</TT
+>' is a literal suffix denoting the type.  In the second, '<TT
+CLASS="LITERAL"
+>3.14</TT
+>' is the literal and '<TT
+CLASS="LITERAL"
+>.fltd</TT
+>' is an explicit conversion.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>3.14d      -- A double precision literal
+3.14.fltd  -- Single, but converted</PRE
+></TD
+></TR
+></TABLE
+></P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="builtin2339.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="builtin2503.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>Object Finalization: <TT
+CLASS="LITERAL"
+>$FINALIZE</TT
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="builtin.html"
+>Up</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Library Conventions</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

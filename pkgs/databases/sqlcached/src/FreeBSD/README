@@ -1,0 +1,5 @@
+The file 'sqlcached' is a startup script for FreeBSD
+which needs to be placed in /usr/local/etc/rc.d.
+
+The 'ports' directory tree contains FreeBSD port speciication
+for sqlcached.

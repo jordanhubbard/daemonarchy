@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libds-2.2.tar.gz",
+ "sha256": "cf2a8f4b4a754f43c91cbb9cdd26b355a4ab3c0d87e7fa9ade6532d5566aea57",
+ "strip_prefix": "libds-2.2",
+ "version": "2.2",
+ "license": "BSD4CLAUSE",
+ "origin": "devel/libds",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "b7b5a4244bb2a779551392e7b42e87466406cba9ed5276fbe29b6981037dcf14"
+}

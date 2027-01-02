@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/bpft4-2004-05-06.tgz",
+ "sha256": "68d16d9142928749b4b1afd3577d2701a0b61095805b45da086a2078d3b151ac",
+ "strip_prefix": "bpft",
+ "version": "4.20040506",
+ "license": "GPLv2+",
+ "origin": "net-mgmt/bpft",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "8b6b377bba90b1578d83f890234750874462d1c85560eb099a7ef429c00e7231"
+}

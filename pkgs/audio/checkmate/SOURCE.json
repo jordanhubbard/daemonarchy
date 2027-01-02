@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/checkmate-0.21.tar.gz",
+ "sha256": "a27b4843ec06b069a46363836efda3e56e1daaf193a73a4da875e77f0945dd7a",
+ "strip_prefix": "checkmate-0.21",
+ "version": "0.21",
+ "license": "GPLv2",
+ "origin": "audio/checkmate",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "4c0f3db15ae82613d32a6c350a0b646faee19c67c7fb17a3fe8e13568572451f"
+}

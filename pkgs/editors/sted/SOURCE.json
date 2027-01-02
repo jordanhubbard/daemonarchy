@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/sted-0.2.2.tar.gz",
+ "sha256": "0cb961f6020e8dcf666b795b4a291bda8fc2554f5879f8130dbdbec298cff46f",
+ "strip_prefix": "sted",
+ "version": "0.2.2",
+ "license": "GPLv2+",
+ "origin": "editors/sted",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-sted.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "6ce588d662d4ed28f4e65613fe7b2cf3319cf9d99e555acc6bb1752e968807af"
+}

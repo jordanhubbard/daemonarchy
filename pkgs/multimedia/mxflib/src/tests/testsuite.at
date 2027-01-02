@@ -1,0 +1,14 @@
+# Process this file with autom4te to create testsuite. -*- Autotest -*-
+m4_version_prereq([2.52g])
+
+AT_INIT(mxflib)
+
+m4_include([types.at])
+
+m4_include([mxfdump.at])
+
+m4_include([mxfsplit.at])
+
+m4_include([mxfwrap.at])
+
+m4_include([simplewrap.at])

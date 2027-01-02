@@ -1,0 +1,4 @@
+FILES    =	../README.md INSTALL.md NEWS TODO LICENSE FAQ NOTES
+FILESDIR =	${DOCDIR}
+
+.include <mkc.mk>

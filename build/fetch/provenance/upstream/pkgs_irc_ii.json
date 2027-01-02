@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/ii-2.0.tar.gz",
+ "version": "2.0",
+ "license": "MIT",
+ "origin": "irc/ii",
+ "package": "//pkgs/irc/ii",
+ "tarball_sha256": "4f67afcd208c07939b88aadbf21497a702ad0a07f9b5a6ce861f9f39ffe5425b",
+ "imported_patches": [],
+ "result_digest": "b9d7b10c29515f6814c5225dea15382c290e0561cb359dd4012d2b13bb00d50c",
+ "dropped_build_files": []
+}

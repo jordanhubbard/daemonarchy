@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/Sven-Dawitz/ecgi/tar.gz/v0.6.4",
+ "sha256": "e951c761782e1f813beeeecfa4493e494ad1349cbaf8138ca9b23de109168f94",
+ "strip_prefix": "ecgi-0.6.4",
+ "version": "v0.6.4",
+ "license": "BSD3CLAUSE",
+ "origin": "devel/ecgi",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "633d93147bd04cb39eea325878f6d20e2b42b6c0f3fb19b48c16ae25d168a44e",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

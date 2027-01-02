@@ -1,0 +1,226 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN">
+<HTML
+><HEAD
+><TITLE
+>Safety Features</TITLE
+><META
+NAME="GENERATOR"
+CONTENT="Modular DocBook HTML Stylesheet version 1.13"><LINK
+REL="HOME"
+TITLE="Sather - A Language Tutorial"
+HREF="sather-tutorial.html"><LINK
+REL="PREVIOUS"
+TITLE="A more elaborate example"
+HREF="exceptions2144.html"><LINK
+REL="NEXT"
+TITLE="Postconditions"
+HREF="safety2172.html"><LINK
+REL="stylesheet"
+TYPE="text/css"
+HREF="style.css"></HEAD
+><BODY
+BGCOLOR="#FFFFFF"
+TEXT="#000000"
+><DIV
+CLASS="NAVHEADER"
+><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TH
+COLSPAN="3"
+ALIGN="center"
+>Sather - A Language Tutorial</TH
+></TR
+><TR
+><TD
+WIDTH="10%"
+ALIGN="left"
+VALIGN="bottom"
+><A
+HREF="exceptions2144.html"
+>Prev</A
+></TD
+><TD
+WIDTH="80%"
+ALIGN="center"
+VALIGN="bottom"
+></TD
+><TD
+WIDTH="10%"
+ALIGN="right"
+VALIGN="bottom"
+><A
+HREF="safety2172.html"
+>Next</A
+></TD
+></TR
+></TABLE
+><HR
+ALIGN="LEFT"
+WIDTH="100%"></DIV
+><H1
+><A
+NAME="SAFETY"
+>Chapter 11. Safety Features</A
+></H1
+><DIV
+CLASS="TOC"
+><DL
+><DT
+><B
+>Table of Contents</B
+></DT
+><DT
+>11.1. <A
+HREF="safety.html#AEN2160"
+>Preconditions</A
+></DT
+><DT
+>11.2. <A
+HREF="safety2172.html"
+>Postconditions</A
+></DT
+><DT
+>11.3. <A
+HREF="safety2208.html"
+>Assertions</A
+></DT
+><DT
+>11.4. <A
+HREF="safety2219.html"
+>Invariants</A
+></DT
+></DL
+></DIV
+><P
+>Methods definitions may include optional pre-  and post-conditions.  Together with '<TT
+CLASS="LITERAL"
+>assert</TT
+>' and these features allow the earnest programmer to annotate the intention of code.  The Sather compiler provides facilities for turning on or off the runtime checking these safety features imply.  Classes may also define a routine named '<TT
+CLASS="LITERAL"
+>invariant</TT
+>', which is a post condition that applies to all public methods.</P
+><P
+>These safety features are associated with the notion of programming contracts.  The precondition of a method is the contract that the method requires the caller to fulfill.  It is a statement of the condition of the world that the method needs to find, in order to work correctly. The postcondition is a contract that the method guarantees, if its precondition has been met.  It is a statement of the state the method will leave the world in, when it is finished executing.  These programming contracts are very important in the creation of robust, reusable code.  </P
+><P
+>In addition to providing a level of checking, these safety features are also an invaluable form of documentation.  Since preconditions and postconditions must actually execute,  they can be trusted to be accurate and up-to-date, unlike method comments which may easily fall out of sync with the code.</P
+><H1
+><A
+NAME="AEN2160"
+>11.1. Preconditions</A
+></H1
+><P
+>A precondition states the assumptions that a method makes.  It is the contract that the caller must fullfil in order for the routine to work properly.  Preconditions frequently include checks that an argument is non-zero or non-void.  </P
+><P
+>The optional '<TT
+CLASS="LITERAL"
+>pre</TT
+>' construct of method definitions contains a boolean expression which must evaluate to <TT
+CLASS="LITERAL"
+>true</TT
+> whenever the method is called; it is a fatal error if it evaluates to <TT
+CLASS="LITERAL"
+>false</TT
+>.The expression may refer to <TT
+CLASS="LITERAL"
+>self</TT
+> and to the routine's arguments.  For iterators, pre and post conditions are checked before and after every invocation  of the iterator (not just the first or last time the iterator is called).
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>class POSITIVE_INTERVAL is
+   readonly attr start, finish:INT;
+   create(start, finish:INT)
+    -- Ensure that the interval is positive on positive numbers
+   pre start &#62; 0 and finish &#62; 0 and finish-start &#62;= 0
+   is
+      res ::= new;
+      res.start := start;
+      res.finish := finish;
+      return res;
+   end;
+end; -- class POSITIVE_INTERVAL</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>Note that it is usually  not  appropriate to place conditions on the internal state in the precondition.  This is an inappropriate conduct, since it may be impossible for the caller to determine whether the conduct can be properly fulfilled.
+<TABLE
+CLASS="verbatim"
+><TR
+><TD
+><PRE
+CLASS="PROGRAMLISTING"
+>move_by(i:INT)
+pre start &#62; 0
+is ...</PRE
+></TD
+></TR
+></TABLE
+></P
+><P
+>The test on 'start' is actually verifying something about the internal state of the object, and has nothing to do with the caller of the routine.  Tests such as the one above are more appropriately placed in assertions.</P
+><DIV
+CLASS="NAVFOOTER"
+><HR
+ALIGN="LEFT"
+WIDTH="100%"><TABLE
+WIDTH="100%"
+BORDER="0"
+CELLPADDING="0"
+CELLSPACING="0"
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+><A
+HREF="exceptions2144.html"
+>Prev</A
+></TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+><A
+HREF="sather-tutorial.html"
+>Home</A
+></TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+><A
+HREF="safety2172.html"
+>Next</A
+></TD
+></TR
+><TR
+><TD
+WIDTH="33%"
+ALIGN="left"
+VALIGN="top"
+>A more elaborate example</TD
+><TD
+WIDTH="34%"
+ALIGN="center"
+VALIGN="top"
+>&nbsp;</TD
+><TD
+WIDTH="33%"
+ALIGN="right"
+VALIGN="top"
+>Postconditions</TD
+></TR
+></TABLE
+></DIV
+></BODY
+></HTML
+>

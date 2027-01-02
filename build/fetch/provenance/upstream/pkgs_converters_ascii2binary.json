@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/ascii2binary-2.14.tar.bz2",
+ "version": "2.14",
+ "license": "GPLv3",
+ "origin": "converters/ascii2binary",
+ "package": "//pkgs/converters/ascii2binary",
+ "tarball_sha256": "2635184f3281c8871298be037dbba2a294b97e30784b0374d2ebdeda58778935",
+ "imported_patches": [],
+ "result_digest": "075d3af7ed5930f14321a23a1f64c03a0a27943e23a5b8b0bd9d12514d90840c",
+ "dropped_build_files": []
+}
