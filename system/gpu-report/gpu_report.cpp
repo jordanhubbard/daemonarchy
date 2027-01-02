@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-2-Clause
 #include "gpu_report.hpp"
+#include "pi_report.hpp"
 
 #include <fcntl.h>
 #include <poll.h>
@@ -39,7 +40,11 @@ const char* const USAGE =
     "session renders on hardware or a virtual GPU, 2 it fell back to software, 3 nothing\n"
     "could be determined. --from DIR reads saved outputs (pciconf.txt, kldstat.txt,\n"
     "eglinfo-default.txt, eglinfo-wayland.txt, glxinfo.txt, nvidia-smi.csv) instead of\n"
-    "running the commands; missing files are skipped. Read-only; it opens no window.\n";
+    "running the commands; missing files are skipped. Read-only; it opens no window.\n"
+    "\n"
+    "On a Raspberry Pi, run without arguments, it instead logs each step towards GPU\n"
+    "acceleration, to /var/log/daemonarchy-gpu.log and GPULOG.TXT on the EFI partition.\n"
+    "On a Pi 5 it loads v3dprobe.ko and reads the VideoCore identification registers.\n";
 
 void Fields::set(const std::string& key, const std::string& value) {
   for (auto& kv : items)
@@ -403,9 +408,8 @@ std::string to_json(const Report& r) {
   return o;
 }
 
-namespace {
 // Run argv, capture stdout (and stderr for eglinfo/glxinfo, appended after stdout); "" on any failure or after 30 seconds.
-std::string run(const std::vector<std::string>& argv, int timeout_s = 30) {
+std::string run_command(const std::vector<std::string>& argv, int timeout_s) {
   int po[2], pe[2];
   if (pipe(po) != 0) return "";
   if (pipe(pe) != 0) { close(po[0]); close(po[1]); return ""; }
@@ -447,17 +451,18 @@ std::string run(const std::vector<std::string>& argv, int timeout_s = 30) {
   if (timed_out) return "";
   return argv[0] == "eglinfo" || argv[0] == "glxinfo" ? out + err : out;
 }
+namespace {
 std::string env(const char* name) { const char* v = std::getenv(name); return v ? v : ""; }
 }  // namespace
 
 Inputs collect_live() {
   Inputs in;
-  in["pciconf"] = run({"pciconf", "-lv"});
-  in["kldstat"] = run({"kldstat"});
-  in["eglinfo-default"] = run({"eglinfo", "-B"});
-  in["nvidia-smi"] = run({"nvidia-smi", "--query-gpu=index,name,driver_version,pci.bus_id", "--format=csv"});
-  if (!env("WAYLAND_DISPLAY").empty() && !env("XDG_RUNTIME_DIR").empty()) in["eglinfo-wayland"] = run({"eglinfo", "-B", "-p", "wayland"});
-  if (!env("DISPLAY").empty()) in["glxinfo"] = run({"glxinfo", "-B"});
+  in["pciconf"] = run_command({"pciconf", "-lv"});
+  in["kldstat"] = run_command({"kldstat"});
+  in["eglinfo-default"] = run_command({"eglinfo", "-B"});
+  in["nvidia-smi"] = run_command({"nvidia-smi", "--query-gpu=index,name,driver_version,pci.bus_id", "--format=csv"});
+  if (!env("WAYLAND_DISPLAY").empty() && !env("XDG_RUNTIME_DIR").empty()) in["eglinfo-wayland"] = run_command({"eglinfo", "-B", "-p", "wayland"});
+  if (!env("DISPLAY").empty()) in["glxinfo"] = run_command({"glxinfo", "-B"});
   return in;
 }
 
@@ -490,6 +495,8 @@ int run_main(int argc, char** argv, std::string* out, std::string* err) {
   }
   for (auto& a : args)
     if (a != "--json" && a != "--from" && !(have_source && a == source)) { *err = USAGE; return 3; }
+  // On a Raspberry Pi the plain command collects the board's own log (docs/aarch64.md, "VideoCore on the Pi 5").
+  if (args.empty() && run_command({"kenv", "-q", "smbios.system.product"}).find("Raspberry Pi") != std::string::npos) return run_pi();
   Report r = build_report(have_source ? collect_saved(source) : collect_live());
   *out = (json ? to_json(r) : render(r)) + "\n";
   return exit_status(r);

@@ -60,3 +60,8 @@ and for applications that request it. The software device is listed but unused.
 
 The report does not measure frame rates. `glmark2` is a FreeBSD package for amd64 and
 aarch64 and is not part of the default image; install it to benchmark the GPU.
+
+## Raspberry Pi
+
+On a Raspberry Pi, `daemonarchy-gpu-report` without arguments instead writes the board's step-by-step log to `/var/log/daemonarchy-gpu.log`
+and `GPULOG.TXT` on the EFI partition; see [VideoCore on the Pi 5](aarch64.md#videocore-on-the-pi-5).

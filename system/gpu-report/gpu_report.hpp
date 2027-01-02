@@ -53,6 +53,8 @@ std::string render(const Report& report);
 std::string to_json(const Report& report);
 Inputs collect_saved(const std::string& directory);
 Inputs collect_live();
+// stdout of argv (with stderr appended for eglinfo and glxinfo), "" when it cannot run or takes longer than timeout_s.
+std::string run_command(const std::vector<std::string>& argv, int timeout_s = 30);
 int exit_status(const Report& report);
 extern const char* const USAGE;
 int run_main(int argc, char** argv, std::string* out, std::string* err);
