@@ -74,6 +74,7 @@ mktemp() {
 
 : "${SOURCE_DATE_EPOCH:=946684800}"
 export SOURCE_DATE_EPOCH PYTHONHASHSEED=0
+export CCACHE_DISABLE=1   # meson takes a worker's ccache when it has one: an object cache the action does not declare
 export PYTHONPYCACHEPREFIX="$TMPDIR/pycache"   # compiled modules of the sources' own scripts are object files too
 # '#' keeps clang quiet about the added options. Clang only; it adds to every compile, whatever CFLAGS the recipe or its build system sets.
 export CCC_OVERRIDE_OPTIONS="#+-ffile-prefix-map=$RECIPE_EXECROOT=/build +-ffile-prefix-map=$RECIPE_TMP=/tmp/build +-Wno-unused-command-line-argument"
