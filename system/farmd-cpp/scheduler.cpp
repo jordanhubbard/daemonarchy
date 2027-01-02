@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdlib>
 
 namespace farmd {
 
@@ -47,6 +48,7 @@ std::optional<Rejection> Scheduler::admit(const TaskPtr& t) {
   if (ratio_full() && !would_run(u.max)) {
     r.code = "backlog_full"; r.status = 429; r.reason = "queued tasks reached this node's capacity per running task"; return r;
   }
+  t->enqueued = clock_();
   queue_.push_back(t);
   sort();
   return std::nullopt;
@@ -76,6 +78,25 @@ bool Scheduler::fits(const TaskPtr& t) {
   return mem_ok && cpu_ok;
 }
 
+static int label_int(const TaskPtr& t, const char* key) {
+  auto it = t->labels.find(key);
+  return it == t->labels.end() ? 0 : std::max(0, std::atoi(it->second.c_str()));
+}
+
+int Scheduler::share_grant(const TaskPtr& t, double now) {
+  const int asked = label_int(t, kShareSlots);
+  if (asked == 0) return -1;
+  const int slots = std::min(256, cfg_.build_slots > 0 ? cfg_.build_slots : asked);
+  if (now - t->enqueued < cfg_.share_settle) return 0;
+  int used = 0, waiting = 0;
+  for (const auto& r : running_) if (label_int(r, kShareSlots) > 0) used += std::max(1, label_int(r, kShareTokens));
+  for (const auto& q : queue_) if (label_int(q, kShareSlots) > 0) waiting++;
+  const int free = slots - used;
+  if (free < 1) return 0;
+  const int most = std::max(1, slots - (slots >= 3 ? cfg_.build_reserve : 0));
+  return std::max(1, std::min(most, free / std::max(1, waiting)));
+}
+
 std::vector<TaskPtr> Scheduler::pump(const std::function<void(const TaskPtr&)>& start, const std::function<void(const TaskPtr&)>& drop) {
   std::vector<TaskPtr> started;
   std::lock_guard<std::recursive_mutex> g(mu_);
@@ -87,6 +108,8 @@ std::vector<TaskPtr> Scheduler::pump(const std::function<void(const TaskPtr&)>& 
     double now = clock_();
     if (last_start_ && now - *last_start_ < cfg_.start_settle) break;
     TaskPtr head = queue_[i];
+    const int share = share_grant(head, now);
+    if (share == 0) { i++; continue; }   // its tokens are taken (or it has just arrived): what does not share the node may still start
     if (gate_) {
       int v = gate_(head, cfg_.max_running - static_cast<int>(running_.size()));
       if (v == 2) { queue_.erase(queue_.begin() + static_cast<long>(i)); if (drop) drop(head); continue; }
@@ -96,6 +119,10 @@ std::vector<TaskPtr> Scheduler::pump(const std::function<void(const TaskPtr&)>& 
     queue_.erase(queue_.begin() + static_cast<long>(i));
     running_.push_back(head);
     last_start_ = now;
+    if (share > 0) {
+      head->labels[kShareTokens] = std::to_string(share);
+      if (cfg_.build_slots > 0) head->labels[kShareSlots] = std::to_string(std::min(256, cfg_.build_slots));
+    }
     started.push_back(head);
     start(head);
   }
@@ -107,7 +134,7 @@ void Scheduler::finished(const std::string& id) {
   running_.erase(std::remove_if(running_.begin(), running_.end(), [&](const TaskPtr& t) { return t->id == id; }), running_.end());
 }
 
-void Scheduler::add_queued(const TaskPtr& t) { std::lock_guard<std::recursive_mutex> g(mu_); queue_.push_back(t); sort(); }
+void Scheduler::add_queued(const TaskPtr& t) { std::lock_guard<std::recursive_mutex> g(mu_); t->enqueued = clock_(); queue_.push_back(t); sort(); }
 
 void Scheduler::add_running(const TaskPtr& t) { std::lock_guard<std::recursive_mutex> g(mu_); running_.push_back(t); }
 

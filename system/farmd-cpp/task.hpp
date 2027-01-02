@@ -20,6 +20,7 @@ struct Task {
   std::vector<std::string> host_packages;   // "requires": what the host must have installed before this may start (package_gate.hpp)
   int priority = 0;
   std::map<std::string, std::string> labels;
+  double enqueued = 0;          // when the scheduler queued it, on its clock (not persisted)
   Limits res;
   double created = 0, started = 0, finished = 0;
   long long seq = 0;

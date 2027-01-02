@@ -584,7 +584,9 @@ struct ReleaseBuildRunner {
   Progress prog;
   RateTracker rates;
 
-  std::map<std::string, std::set<std::string>> seeded;
+  std::map<std::string, std::set<std::string>> seeded;               // manifest targets an earlier run built, by ABI
+  std::map<std::string, std::set<std::string>> ledger_built;         // every node the ledger records as built on this commit, by ABI
+  std::unique_ptr<Heartbeat> beat;                                   // declared after prog: stops before it is destroyed
   size_t seeded_n = 0;
   std::map<std::string, std::vector<std::string>> label_manifests;
   std::set<std::string> excluded_logged, ledgered, early;
@@ -917,6 +919,15 @@ struct ReleaseBuildRunner {
     return true;
   }
 
+  std::set<std::string> cache_urls() const {   // the remote caches this run's workers fill and read
+    std::set<std::string> out;
+    for (const auto& w : cfg.workers) {
+      const std::string& u = w.cache_url.empty() ? cfg.cache_url : w.cache_url;
+      if (!u.empty()) out.insert(u);
+    }
+    return out;
+  }
+
   bool init_ledger_and_progress(int* exit_code) {
     // The report is rewritten as the run goes; the ledger records every event as it happens, so a run that is killed leaves both. A --report DIR keeps
     // release.json, release.ledger.jsonl and the logs release.out and release.err together; a restart into it appends to all of them.
@@ -961,6 +972,7 @@ struct ReleaseBuildRunner {
       if (a.has("component")) base["component"] = a.get("component");
       base["started"] = static_cast<long long>(std::time(nullptr));
       prog.open(pp, base);
+      beat.reset(new Heartbeat(prog));   // the end-of-run disk clean-up can take minutes with nothing else to report
       const char* fu = getenv("FARM_FLEET_URL");
       const char* ft = getenv("FARM_FLEET_TOKEN_FILE");
       prog.set_fleet(a.has("fleet-url") ? a.get("fleet-url") : std::string(fu ? fu : ""), a.has("fleet-token-file") ? a.get("fleet-token-file") : std::string(ft ? ft : ""));
@@ -972,9 +984,15 @@ struct ReleaseBuildRunner {
       if (lstate0.commit != commit && !lstate0.commit.empty())
         env.log("resume: the ledger " + resume_ledger + " is for commit " + lstate0.commit.substr(0, 12) + ", this run is on " + commit.substr(0, 12) +
                 ": nothing is taken as built; the remote cache answers for what did not change");
-      for (const auto& p : plans) for (const auto& kv : p.targets) {
-        std::set<std::string> b = lstate0.built_for(commit, kv.first);
-        for (const auto& l : kv.second) if (b.count(l) && seeded[kv.first].insert(l).second) seeded_n++;
+      // A node is "built" because its outputs are in the remote cache. A run that uses none of the caches the earlier runs filled cannot get them, so
+      // it takes nothing as built. (A ledger from before caches were recorded is trusted; an entry evicted since is simply rebuilt by whatever needs it.)
+      const std::set<std::string>& filled = lstate0.caches[commit];
+      bool obtainable = filled.empty();
+      for (const auto& u : cache_urls()) obtainable = obtainable || filled.count(u) != 0;
+      if (!obtainable) env.log("resume: this run uses none of the remote caches that the earlier runs filled: nothing is taken as built");
+      else for (const auto& p : plans) for (const auto& kv : p.targets) {
+        ledger_built[kv.first] = lstate0.built_for(commit, kv.first);
+        for (const auto& l : kv.second) if (ledger_built[kv.first].count(l) && seeded[kv.first].insert(l).second) seeded_n++;
       }
       env.log(fmt("resume: %zu nodes already built on %s per %s (%zu runs, %zu events%s)", seeded_n, commit.substr(0, 12).c_str(), resume_ledger.c_str(), lstate0.runs, lstate0.events,
                   lstate0.torn ? fmt(", %zu damaged lines skipped", lstate0.torn).c_str() : ""));
@@ -984,6 +1002,7 @@ struct ReleaseBuildRunner {
       Json j = Json::object();
       j["command"] = sub; j["commit"] = commit; j["pid"] = static_cast<long long>(getpid());
       j["resumed"] = ledger_resume; j["already_built"] = static_cast<long long>(seeded_n);
+      { Json cl = Json::array(); for (const auto& u : cache_urls()) cl.push(u); j["caches"] = cl; }
       j["farm"] = config_path.empty() ? "local" : config_path;
       Json wl = Json::array();
       for (const auto& w : cfg.workers) wl.push(w.name);
@@ -1234,8 +1253,9 @@ struct ReleaseBuildRunner {
             env.log(fmt("graph [%s]: cycle of %zu nodes:%s%s", abi.c_str(), cy.size(), m.c_str(), cy.size() > 12 ? " ..." : ""));
           }
           if (!gfeed->add_abi(abi, deps, closure_of(deps, blocking_abi[abi]), &cyc)) { *exit_code = fail("the dependency graph has a cycle, nothing was built: " + cyc); return false; }
-          if (seeded.count(abi)) {
-            std::vector<std::string> sl(seeded[abi].begin(), seeded[abi].end());
+          if (ledger_built.count(abi)) {   // every node the ledger records, not only the manifests' targets: the dependencies are not walked again either
+            std::vector<std::string> sl;
+            for (const auto& l : ledger_built[abi]) if (deps.count(l)) { sl.push_back(l); ledgered.insert("b|" + abi + "|" + l); }   // not recorded a second time
             size_t n = gfeed->sched[abi]->seed_built(sl);
             env.log(fmt("graph [%s]: %zu nodes already built (ledger)", abi.c_str(), n));
           }

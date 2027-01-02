@@ -95,6 +95,7 @@ bool replay_ledger(const std::string& path, LedgerState* out, std::string* err) 
         mm.name = m.get("name").str(); mm.gate = m.get("gate").str(); mm.background = m.get("background").as_bool(false);
         out->manifests.push_back(mm);
       }
+      for (const auto& c : j.get("caches").arr()) out->caches[out->commit].insert(c.str());
       out->ended = false;
     } else if (ev == "run_end") {
       out->ended = true;

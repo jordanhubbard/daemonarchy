@@ -29,6 +29,7 @@
 #include "package_gate.hpp"
 #include "steps.hpp"
 #include "farm_reap.hpp"
+#include "scheduler.hpp"
 
 namespace farmd {
 namespace drv {
@@ -188,9 +189,11 @@ std::vector<std::string> parse_targets_text(const std::string& text, const std::
 std::string build_script(const FarmConfig& c, const Profile& p, const Worker& w, const std::string& c12, const std::string& label, int idx, const std::string& abi,
                          const std::vector<std::string>& targets, const std::string& base, long long budget_mib) {
   std::string cache = !w.cache_url.empty() ? w.cache_url : c.cache_url;
-  long long s = slots(w);
+  // The chunk's share of the worker is decided there, when the task starts (farmd: FARMD_SHARE_TOKENS of FARMD_SHARE_SLOTS, scheduler.hpp): a chunk alone
+  // gets most of the jobs and memory, many get one token each. A farmd that does not say gives every chunk one token of the static number of slots.
+  const std::string share = fmt("n=${FARMD_SHARE_SLOTS:-%lld}; k=${FARMD_SHARE_TOKENS:-1}; j=$((%lld*k/n)); [ $j -ge 1 ] || j=1; m=$((1000+700*k/n)); ", slots(w), bazel_jobs(w, p));
   std::vector<std::string> flags = {"--config=" + p.config + "-" + abi, "--keep_going", "--skip_incompatible_explicit_targets", "--curses=no", "--color=no", "--show_progress_rate_limit=10",
-                                    fmt("--jobs=%lld", std::max(1LL, bazel_jobs(w, p) / s)), fmt("--local_resources=memory=HOST_RAM*%.3f", 0.7 / static_cast<double>(s))};
+                                    "--jobs=$j", "--local_resources=memory=HOST_RAM*0.${m#1}"};
   if (!cache.empty()) { flags.push_back("--remote_cache=" + cache); flags.push_back("--remote_upload_local_results"); }
   // farm.chunk_flags: extra Bazel flags for every chunk, e.g. --remote_download_minimal (a chunk's own outputs are not downloaded to a worker nobody reads them on:
   // inputs of an action that does run there still are) or --remote_cache_compression. Nothing is added by default.
@@ -203,7 +206,7 @@ std::string build_script(const FarmConfig& c, const Profile& p, const Worker& w,
   std::string root = d.second + "/" + (base.empty() ? label + std::to_string(idx) : base);
   // UTF-8 for the Bazel client and its JVM: with no UTF-8 locale the JVM reads file names as ISO-8859-1 and a source tree with names like
   // "utf8-test-ßµ™∃" or "这" fails on every worker ("error reading file"). JVM arguments are startup options, so they come before the verb.
-  return "mkdir -p " + root + "; rm -f " + root + "/steps.out " + root + "/steps.events " + root + "/events.json; "
+  return share + "mkdir -p " + root + "; rm -f " + root + "/steps.out " + root + "/steps.events " + root + "/events.json; "
          "cd " + d.first + " && export PATH=$HOME/bz/bin:$PATH LANG=C.UTF-8 LC_ALL=C.UTF-8 && { w=$(pwd -P); ob=" + root + "/$(printf %s \"$w\" | md5 -q 2>/dev/null || printf %s \"$w\" | md5sum | cut -c1-32); mkdir -p $ob; printf '0\\t@\\t%s\\n' " + label + "-" + abi + "-" + std::to_string(idx) + " >$ob/steps.events; : >$ob/steps.out; ln -sfn $ob/steps.events " + root + "/steps.events; ln -sfn $ob/steps.out " + root + "/steps.out; } && bazel --host_jvm_args=-Dfile.encoding=UTF-8 --host_jvm_args=-Dsun.jnu.encoding=UTF-8 "
          "--output_user_root=" + root + " build " + join(flags, " ") + " --build_event_publish_all_actions --build_event_json_file=" + root + "/events.json " + join(targets, " ") + "; rc=$?; "
          "bazel --output_user_root=" + root + " shutdown >/dev/null 2>&1; " +
@@ -685,6 +688,11 @@ struct FanoutRunner {
     }
   }
 
+  static std::map<std::string, std::string> with_share(std::map<std::string, std::string> labels, const Worker& w) {
+    labels[kShareSlots] = std::to_string(slots(w));   // the worker's configured slots; its farmd divides them among the chunks it runs
+    return labels;
+  }
+
   // Submits a chunk to a worker: 1 placed, 0 not now, -1 failed for good. `claim` is the pool claim (labels for the worker's farmd), if any.
   int submit_chunk(Chunk* ck, const Worker* w, const std::map<std::string, std::string>& claim,
                    std::map<const Worker*, long long>& rooms) {
@@ -707,7 +715,7 @@ struct FanoutRunner {
     }
     Submitted s = env.submit_requiring(*w, fmt("%s-%s-%s-%d-a%d", label.c_str(), c12.c_str(), ck->abi.c_str(), ck->idx, ck->attempt), 28800, "fanout", "1",
                                      build_script(c, p, *w, c12, label, ck->idx, ck->abi, ck->targets, base, hooks ? hooks->base_budget_mib : 6144),
-                                     feed ? ck->priority : hooks ? hooks->priority : 0, claim, requires_of(ck));
+                                     feed ? ck->priority : hooks ? hooks->priority : 0, with_share(claim, *w), requires_of(ck));
     if (s.kind == Sub::Error) {
       ck->attempt--;
       ck->state = "failed";

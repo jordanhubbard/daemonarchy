@@ -327,4 +327,14 @@ TEST(a_component_build_says_what_it_builds_and_is_not_a_release) {
   CHECK_EQ(r.get("kind").str(), std::string("release"));
 }
 
+TEST(a_heartbeat_rewrites_the_snapshot_while_the_driver_reports_nothing) {
+  tu::TmpDir td;
+  Progress p;
+  const std::string path = td.path + "/hb.json";
+  p.open(std::vector<std::string>{path}, Json(Json::Obj{{"run_id", Json("hb")}}));
+  Heartbeat beat(p, 0.05);
+  std::remove(path.c_str());
+  CHECK(tu::wait_for([&] { return std::ifstream(path).good(); }, 5));
+}
+
 TEST_MAIN()
