@@ -83,7 +83,7 @@ cc_library(
         "s3.hpp",
     ],
     copts = COPTS,
-    deps = [":http", ":json", ":sha256"],
+    deps = [":http", ":json", ":sha256", "//system/common:posix"],
 )
 
 cc_library(

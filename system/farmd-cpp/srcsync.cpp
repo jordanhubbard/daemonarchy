@@ -24,6 +24,7 @@
 #include "farm_exec.hpp"
 #include "http.hpp"
 #include "sha256.hpp"
+#include "system/common/posix.hpp"
 
 namespace farmd {
 namespace srcsync {
@@ -404,8 +405,10 @@ class DirStore : public Store {
   explicit DirStore(std::string p) : path_(std::move(p)) { if (!mkdir_p(path_)) fail("cannot create " + path_); }
   bool exists(const std::string& key) override { struct stat st; return stat(p(key).c_str(), &st) == 0; }
   void put(const std::string& key, const std::string& body) override {
-    std::string f = p(key), tmp = f + ".tmp" + std::to_string(getpid());
-    if (!write_whole(tmp, body) || rename(tmp.c_str(), f.c_str()) != 0) fail("put " + key + ": " + errno_text());
+    dposix::WriteOptions wopt;
+    wopt.fsync_file = false;
+    std::string werr;
+    if (!dposix::write_file_atomic(p(key), body, wopt, &werr)) fail("put " + key + ": " + werr);
   }
   std::string get(const std::string& key) override {
     std::string b;
@@ -1213,10 +1216,11 @@ Json extend_tree(const Json& manifest, const FetchOptions& opt) {
     }
     have[path] = sha;
     added++;
-    std::string tmp = opt.dest + "/.shards.json.new";   // after every shard: a crash keeps what is whole
     std::vector<std::string> held;   // every shard the tree has, not only those this request names
     for (const auto& kv : have) held.push_back(kv.first);
-    if (!write_whole(tmp, shards_json(held, have)) || rename(tmp.c_str(), (opt.dest + "/.shards.json").c_str()) != 0) fail("cannot write " + opt.dest + "/.shards.json");
+    dposix::WriteOptions wopt;
+    wopt.fsync_file = false;
+    if (!dposix::write_file_atomic(opt.dest + "/.shards.json", shards_json(held, have), wopt)) fail("cannot write " + opt.dest + "/.shards.json");
   }
   // a request that carries only the entries it needs says how many shards the commit has ("total"); the tree is whole when it holds that many
   size_t total = manifest.has("total") ? static_cast<size_t>(manifest.get("total").as_int()) : shards.size();

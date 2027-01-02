@@ -18,6 +18,8 @@
 #include <sstream>
 #include <sys/stat.h>
 
+#include "system/common/posix.hpp"
+
 namespace farmd {
 namespace drv {
 namespace release {
@@ -208,13 +210,12 @@ void Progress::write_locked() {
   j_["updated"] = static_cast<long long>(std::time(nullptr));
   summarize(&j_);
   std::string text = j_.dump() + "\n";
+  dposix::WriteOptions wopt;
+  wopt.fsync_file = false;
   for (const auto& p : paths_) {
     std::error_code ec;
     fs::create_directories(fs::path(p).parent_path(), ec);
-    std::string tmp = p + ".tmp" + std::to_string(getpid());
-    { std::ofstream f(tmp, std::ios::binary); f << text; if (!f) { fs::remove(tmp, ec); continue; } }
-    fs::rename(tmp, p, ec);
-    if (ec) fs::remove(tmp, ec);
+    (void)dposix::write_file_atomic(p, text, wopt);
   }
 }
 

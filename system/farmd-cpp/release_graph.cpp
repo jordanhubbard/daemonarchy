@@ -11,6 +11,7 @@
 
 #include "release_verify.hpp"
 #include "sha256.hpp"
+#include "system/common/posix.hpp"
 
 namespace farmd {
 namespace drv {
@@ -251,21 +252,23 @@ bool acquire_graph(Env& env, const FarmConfig& cfg, const Profile& prof, const s
   if (closure) for (const auto& l : sorted) if (!rules.count(l)) out->unresolved.insert(l);
   for (const auto& kv : out->deps) out->edges += kv.second.size();
   mkdir_p(dir);
-  std::ofstream f(path + ".tmp");
-  for (const auto& e : out->query_errors) f << "#error\t" << e << '\n';
-  if (!out->unresolved.empty()) { f << "#unresolved"; for (const auto& l : out->unresolved) f << '\t' << l; f << '\n'; }
-  for (const auto& kv : out->deps) { f << kv.first; for (const auto& y : kv.second) f << '\t' << y; f << '\n'; }
-  f.close();
-  rename((path + ".tmp").c_str(), path.c_str());
+  dposix::WriteOptions wopt;
+  wopt.fsync_file = false;
+  {
+    std::ostringstream f;
+    for (const auto& e : out->query_errors) f << "#error\t" << e << '\n';
+    if (!out->unresolved.empty()) { f << "#unresolved"; for (const auto& l : out->unresolved) f << '\t' << l; f << '\n'; }
+    for (const auto& kv : out->deps) { f << kv.first; for (const auto& y : kv.second) f << '\t' << y; f << '\n'; }
+    (void)dposix::write_file_atomic(path, f.str(), wopt);
+  }
   out->file = path;
   if (out->shard_map) {
     std::set<std::string> ns;
     for (const auto& kv : out->deps) ns.insert(kv.first);
     out->shards = shard_closures(raw, ns, *out->shard_map, &rules, &loads);
-    std::ofstream pf(shards_path + ".tmp");
+    std::ostringstream pf;
     for (const auto& kv : out->shards) { pf << kv.first; for (const auto& y : kv.second) pf << '\t' << y; pf << '\n'; }
-    pf.close();
-    rename((shards_path + ".tmp").c_str(), shards_path.c_str());
+    (void)dposix::write_file_atomic(shards_path, pf.str(), wopt);
   }
   return true;
 }

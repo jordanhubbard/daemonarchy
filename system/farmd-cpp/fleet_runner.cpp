@@ -16,6 +16,7 @@
 
 #include "config_file.hpp"
 #include "farm_exec.hpp"
+#include "system/common/posix.hpp"
 
 namespace farmd {
 namespace {
@@ -69,16 +70,13 @@ bool mkdir_p(const std::string& dir) {
 bool write_json_atomic(const std::string& path, const Json& j, std::string* err) {
   size_t sl = path.rfind('/');
   if (sl != std::string::npos && sl > 0) mkdir_p(path.substr(0, sl));
-  std::string tmp = path + ".tmp." + std::to_string(getpid()), body = j.dump() + "\n";
-  int fd = open(tmp.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0600);
-  if (fd < 0 || write(fd, body.data(), body.size()) != static_cast<ssize_t>(body.size())) {
-    if (fd >= 0) close(fd);
-    unlink(tmp.c_str());
-    *err = "cannot write " + path;
+  dposix::WriteOptions opt;
+  opt.mode = 0600;
+  std::string werr;
+  if (!dposix::write_file_atomic(path, j.dump() + "\n", opt, &werr)) {
+    *err = "cannot write " + path + ": " + werr;
     return false;
   }
-  close(fd);
-  if (rename(tmp.c_str(), path.c_str()) != 0) { unlink(tmp.c_str()); *err = "cannot replace " + path; return false; }
   return true;
 }
 bool is_lua(const std::string& p) { return p.size() > 4 && p.compare(p.size() - 4, 4, ".lua") == 0; }
