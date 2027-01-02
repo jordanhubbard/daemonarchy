@@ -1,7 +1,7 @@
 load("//build:lib.bzl", "freebsd_lib")
 
 # lib/liblutok/Makefile, read by hand: LIB_CXX=lutok, INTERNALLIB (a static archive that usr.bin/kyua links, so no shared object), LIBADD=lua,
-# SRCS c_gate.cpp debug.cpp exceptions.cpp operations.cpp stack_cleaner.cpp state.cpp of contrib/lutok (.PATH), CXXFLAGS -I contrib/lutok/include
+# SRCS c_gate.cpp debug.cpp exceptions.cpp operations.cpp stack_cleaner.cpp state.cpp of contrib/lutok (.PATH), CXXFLAGS -I contrib/lutok
 # -I lib/liblua -I contrib/lua/src, CXXSTD gnu++20, WARNS=3. liblua is linked in by the program through this library's deps.
 freebsd_lib(
     name = "lutok",
@@ -17,11 +17,11 @@ freebsd_lib(
     textual_hdrs = ["//pkgs/devel/lutok:headers"],
     copts = [
         "-w",
-        "-Ipkgs/devel/lutok/include",
+        "-Ipkgs/devel/lutok",
         "-Ipkgs/toolchain/liblua",
         "-Ipkgs/lang/lua/src",
         "-std=gnu++20",
     ],
-    includes = ["../../devel/lutok/include"],
+    includes = ["../../devel/lutok"],
     deps = ["//pkgs/toolchain/liblua:lua"],
 )
