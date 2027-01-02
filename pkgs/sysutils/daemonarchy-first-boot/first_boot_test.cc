@@ -23,7 +23,7 @@ static void put(const std::string &p, const std::string &d) {
 int main() {
   std::string root = "/tmp/first_boot_test." + std::to_string(getpid());
   std::vector<std::vector<std::string>> cmds;
-  std::string said;
+  std::string said, cues;
   time_t clock_now = 2000000000;
   auto mk = [&] {
     Env e;
@@ -31,6 +31,7 @@ int main() {
     e.run = [&](const std::vector<std::string> &a) { cmds.push_back(a); return 0; };
     e.say = [&](const std::string &l) { said += l + "\n"; };
     e.now = [&] { return clock_now; };
+    e.cue = [&](const std::string &c) { cues += c + " "; };
     return e;
   };
   // the answers file round trip; no quoting, no expansion
@@ -99,6 +100,21 @@ int main() {
     put(root + "/" + ANSWERS_FILE, bad.render());
     CHECK(apply(e) == 2 && cmds.empty() && has(said, "not a keymap file") && has(said, "not a UTF-8 locale"));
   }
+  // start: the first boot greets (through apply's welcome), every later one plays the boot chime; the sound choice round-trips
+  {
+    Env e = mk();
+    Answers a;
+    a.sound = "quiet";
+    CHECK(Answers::parse(a.render()).sound == "quiet" && Answers::parse(Answers().render()).sound.empty());
+    put(root + "/" + ANSWERS_FILE, a.render());
+    cues.clear();
+    start(e);
+    CHECK(cues == "welcome ");
+    cues.clear();
+    start(e);
+    CHECK(cues == "boot ");
+  }
+  set_sound("nonsense");                                                      // ignored, never throws
   play_cue("welcome");                                                        // the shared call exists and does not fail
   std::string cmd = "rm -rf " + root;
   if (system(cmd.c_str())) {}

@@ -21,6 +21,9 @@ cc_library(
     visibility = ["//visibility:public"],
 )
 
+# The cue script is part of the installed package (build/nix/world/comp_hand.bzl).
+exports_files(["sound-cues.lua"], visibility = ["//visibility:public"])
+
 cc_library(
     name = "sound",
     srcs = ["sound.cc"],

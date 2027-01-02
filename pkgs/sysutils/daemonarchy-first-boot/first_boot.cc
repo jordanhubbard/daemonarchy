@@ -60,11 +60,11 @@ bool plain_word(const std::string &s, const char *extra = "") {
 }  // namespace
 
 Env::Env()
-    : run(run_real), say([](const std::string &l) { fprintf(stderr, "%s\n", l.c_str()); }), now([] { return time(nullptr); }) {}
+    : run(run_real), say([](const std::string &l) { fprintf(stderr, "%s\n", l.c_str()); }), now([] { return time(nullptr); }), cue(play_cue) {}
 
 std::string Answers::render() const {
   return "# Written by the Daemonarchy installer; read once by daemonarchy-first-boot.\nkeymap=" + keymap + "\nxkb_layout=" + xkb_layout + "\nlocale=" + locale +
-         "\nuser=" + user + "\nhostname=" + hostname + "\nssh_enable=" + (ssh_enable ? "yes" : "no") + "\n";
+         "\nuser=" + user + "\nhostname=" + hostname + "\nssh_enable=" + (ssh_enable ? "yes" : "no") + "\n" + (sound.empty() ? "" : "sound=" + sound + "\n");
 }
 
 Answers Answers::parse(const std::string &text) {
@@ -82,6 +82,7 @@ Answers Answers::parse(const std::string &text) {
     else if (k == "user") a.user = v;
     else if (k == "hostname") a.hostname = v;
     else if (k == "ssh_enable") a.ssh_enable = v == "yes";
+    else if (k == "sound") a.sound = v;
   }
   return a;
 }
@@ -166,8 +167,16 @@ int apply(Env &env) {
   if (a.ssh_enable) step("sshd in rc.conf", set_rc_var(env.root, "sshd_enable", "YES"));
   rename(path.c_str(), join(env.root, DONE_FILE).c_str());      // once: a failed step is reported, not retried at every boot
   env.say(welcome_text(a));
-  play_cue("welcome");
+  env.cue("welcome");
   return failed;
+}
+
+void start(Env &env) {
+  struct stat st;
+  const bool first = stat(join(env.root, ANSWERS_FILE).c_str(), &st) == 0;
+  clock_start(env);
+  apply(env);
+  if (!first) env.cue("boot");
 }
 
 }  // namespace dfb

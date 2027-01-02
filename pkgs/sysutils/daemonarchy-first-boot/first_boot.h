@@ -20,6 +20,7 @@ struct Answers {
   std::string locale;      // "de_DE.UTF-8", empty: leave the login classes
   std::string user, hostname;
   bool ssh_enable = false;
+  std::string sound;       // the installer's sound choice (on, quiet, off), empty: automatic; daemonarchy.sound in loader.conf.local carries it
   std::string render() const;
   static Answers parse(const std::string &text);    // unknown lines are ignored; values are plain text (no quoting, no expansion)
 };
@@ -30,6 +31,7 @@ struct Env {
   std::function<int(const std::vector<std::string> &)> run;      // exit status; 127: cannot run
   std::function<void(const std::string &)> say;                  // a line for the console
   std::function<time_t()> now;
+  std::function<void(const std::string &)> cue;                   // a sound cue (chime.h)
   Env();                                                          // the real system
 };
 
@@ -39,6 +41,8 @@ int clock_start(Env &env);
 int clock_save(Env &env);
 // The one-time answers; a no-op when there is no answers file. The file is renamed to DONE_FILE, so this runs once. Returns the number of steps that failed.
 int apply(Env &env);
+// The rc.d `start`: the clock floor, the one-time answers (their welcome plays the greeting), and on every later boot the boot chime.
+void start(Env &env);
 // The text printed on the console at the end of the first boot's apply.
 std::string welcome_text(const Answers &a);
 

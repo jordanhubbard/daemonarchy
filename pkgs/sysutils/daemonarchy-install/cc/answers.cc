@@ -70,9 +70,9 @@ Json parse_answers(const std::string &text, std::vector<std::string> *notes, con
       throw ConfigError(std::string("answers: not valid JSON: ") + e.what());
     }
   }
-  // the 1.6.x keys this installer reads and ignores: the wireless and CUDA steps, the sound setting and the like are other programs' now
+  // the 1.6.x keys this installer reads and ignores: the wireless and CUDA steps and the like are other programs' now
   static const std::set<std::string> ignored = {"email_address", "wifi_enterprise_profile", "net_dns_source", "apple_firmware_stage",
-                                                "install_cuda", "sound", "disk_snapshot", "efi_index", "free_start", "install_size_mib", "partition_index", "password_confirmation"};
+                                                "install_cuda", "disk_snapshot", "efi_index", "free_start", "install_size_mib", "partition_index", "password_confirmation"};
   std::map<std::string, std::string> kv;
   std::vector<std::string> ssh_keys;
   std::istringstream in(text);
@@ -106,6 +106,7 @@ Json parse_answers(const std::string &text, std::vector<std::string> *notes, con
     c.set("swap_mib", jint(std::stoll(*v)));
   }
   if (const std::string *v = take("ssh_enable")) c.set("ssh_enable", jbool(truth(*v, "ssh_enable")));
+  if (const std::string *v = take("sound"); v && !v->empty()) c.set("sound", jstr(*v));   // parse_config checks the word
   if (const std::string *v = take("encrypt_installation")) {
     if (truth(*v, "encrypt_installation")) throw ConfigError("encrypt_installation: disk encryption is not available in this installer yet");
   }
@@ -169,7 +170,7 @@ Json parse_answers(const std::string &text, std::vector<std::string> *notes, con
   cr.set("install_failures", jbool(take("crash_install_failures") ? truth(*take("crash_install_failures"), "crash_install_failures") : false));
   cr.set("platform_success", jbool(take("crash_platform_success") ? truth(*take("crash_platform_success"), "crash_platform_success") : false));
   c.set("crash_reporting", cr);
-  static const std::set<std::string> read_keys = {"disk", "profile", "keyboard", "locale", "timezone", "hostname", "manifest", "swap_mib", "ssh_enable", "encrypt_installation",
+  static const std::set<std::string> read_keys = {"disk", "profile", "keyboard", "locale", "timezone", "hostname", "manifest", "swap_mib", "ssh_enable", "sound", "encrypt_installation",
                                                   "install_mode", "password_hash", "password", "username", "full_name", "root_password_hash", "root_password", "net_mode",
                                                   "net_if", "net_addr", "net_gw", "net_dns", "wifi_ssid", "wifi_psk", "wifi_country", "wifi_hidden", "install_src", "install_ports", "crash_install_failures", "crash_platform_success"};
   for (auto &p : kv) {

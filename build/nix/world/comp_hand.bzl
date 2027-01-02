@@ -29,6 +29,18 @@ _GAME_FILES = {
 ]
 
 COMPONENTS = [
+    # system/installer-ui: the installer's screens and sound player, and the cue script the player loads (without it every cue is silent).
+    {
+        "dir": "system/installer-ui",
+        "files": {
+            "//system/installer-ui:charm_cli": "usr/bin:555",
+            "//system/installer-ui:debug_events": "usr/bin:555",
+            "//system/installer-ui:progress_dashboard": "usr/bin:555",
+            "//system/installer-ui:progress_model_cli": "usr/bin:555",
+            "//system/installer-ui:sound_player": "usr/bin:555",
+            "//system/installer-ui:sound-cues.lua": "usr/local/share/daemonarchy-installer:444",
+        },
+    },
     {
         "dir": "usr.sbin/daemonarchy-trace",
         "files": {

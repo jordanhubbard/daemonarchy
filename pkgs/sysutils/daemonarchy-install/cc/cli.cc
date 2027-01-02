@@ -18,6 +18,7 @@
 
 #include "apply.h"
 #include "frontend.h"
+#include "pkgs/sysutils/daemonarchy-first-boot/chime.h"
 #include "answers.h"
 #include "interview.h"
 #include "job.h"
@@ -329,6 +330,7 @@ InstallConfig prepare_interactive_config(const InstallCliOpts &opts, const std::
     answers.set("confirm_unverified_manifest", jbool(true));
   }
   InstallConfig cfg = parse_config(answers);
+  if (!cfg.sound.empty()) dfb::set_sound(cfg.sound);   // an answers file's choice (unattended installs are silent without one)
   *answers_text = answers.pretty() + "\n";
   if (!opts.save_config.empty()) write_private_config(opts.save_config, *answers_text);
   return cfg;

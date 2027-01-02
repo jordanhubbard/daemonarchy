@@ -17,6 +17,7 @@
 
 namespace dainstall::sound {
 
+constexpr const char *kPlayerPath = "/usr/bin/sound_player";   // where the installer-ui package puts it
 constexpr int kRate = 22050;
 constexpr int kVolumeDefault = 70, kVolumeStep = 10;
 using Env = std::map<std::string, std::string>;

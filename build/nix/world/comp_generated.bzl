@@ -6169,16 +6169,6 @@ COMPONENTS = [
         },
     },
     {
-        "dir": "system/installer-ui",
-        "files": {
-            "//system/installer-ui:charm_cli": "usr/bin:555",
-            "//system/installer-ui:debug_events": "usr/bin:555",
-            "//system/installer-ui:progress_dashboard": "usr/bin:555",
-            "//system/installer-ui:progress_model_cli": "usr/bin:555",
-            "//system/installer-ui:sound_player": "usr/bin:555",
-        },
-    },
-    {
         "dir": "system/platform-boot",
         "files": {
             "//system/platform-boot:platform-boot": "usr/bin:555",

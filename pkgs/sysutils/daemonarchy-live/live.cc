@@ -12,6 +12,7 @@
 #include <signal.h>
 #include <sys/ioctl.h>
 #include <sys/wait.h>
+#include <termios.h>
 #include <unistd.h>
 
 #ifdef __FreeBSD__
@@ -85,6 +86,16 @@ void own_terminal() {
 #endif
 }
 
+// A sound cue of the installer (system/installer-ui); the player decides whether this console and machine may make sound.
+void cue(const char *name) { run({"sound_player", "play", name}); }
+
+// vt(4) keeps an 8x16 font, which on a high-resolution panel is hundreds of unreadable columns: the base system's Terminus 32 instead (1.6.x launch).
+void console_font() {
+  const char *t = ttyname(0);
+  struct winsize w;
+  if (t && strncmp(t, "/dev/ttyv", 9) == 0 && ioctl(0, TIOCGWINSZ, &w) == 0 && w.ws_col > 200) run({"vidcontrol", "-f", "terminus-b32"});
+}
+
 // A drive labelled CIDATA (MS-DOS, ISO 9660 or UFS: the cloud-init NoCloud label) holds daemonarchy-install.conf: the install then asks nothing.
 bool cidata_present() {
   for (const char *p : {"/dev/msdosfs/CIDATA", "/dev/iso9660/CIDATA", "/dev/ufs/CIDATA", "/dev/gpt/CIDATA"}) if (access(p, F_OK) == 0) return true;
@@ -116,10 +127,10 @@ std::string menu(const std::string &title, const std::string &text, const std::v
 // automatic bring-up (DHCP on whatever has a link); when that finds nothing, daemonarchy-net's screens (wired, USB tethering, Wi-Fi with scan and WPA2/WPA3, a static
 // address, the country prompt). The serial console gets the plain prompts, the screen the dialogs.
 void network(bool ask_always = false) {
-  if (!ask_always && run({"daemonarchy-net", "up"}) == 0) return;
+  if (!ask_always && run({"daemonarchy-net", "up"}) == 0) { cue("net_ok"); return; }
   const char *t = ttyname(0);
   bool serial = t && strncmp(t, "/dev/ttyu", 9) == 0;
-  run({"daemonarchy-net", "up", "--interactive", serial ? "--plain" : "--screens"});
+  cue(run({"daemonarchy-net", "up", "--interactive", serial ? "--plain" : "--screens"}) == 0 ? "net_ok" : "net_fail");
 }
 
 }  // namespace
@@ -164,6 +175,9 @@ int main(int argc, char **argv) {
   sa.sa_handler = on_int;   // no SA_RESTART: a wait is interrupted and the child told
   sigaction(SIGINT, &sa, nullptr);
   bool unattended = cidata_present();
+  if (unattended) setenv("DAEMONARCHY_UNATTENDED", "1", 1);   // silent unless the answers or the loader ask for sound
+  console_font();
+  cue("boot");
   if (!unattended) {   // the welcome screen: the logo, one button
     try {
       dtui::Terminal t(0, 1, dtui::Options::from_environment());
@@ -192,10 +206,10 @@ int main(int argc, char **argv) {
       shell();
     }
     if (rc == 0) {
-      printf("\nINSTALL SUCCEEDED. Remove the installation medium, then press Enter to restart.\n");
+      printf("\nINSTALL SUCCEEDED. Remove the installation medium, then press Enter to restart.\n(p and Enter powers the machine off instead.)\n");
       fflush(stdout);
       char b[64];
-      if (!fgets(b, sizeof b, stdin)) {}
+      if (fgets(b, sizeof b, stdin) && (b[0] == 'p' || b[0] == 'P')) execlp("shutdown", "shutdown", "-p", "now", (char *)nullptr);
       execlp("reboot", "reboot", (char *)nullptr);
       shell();
     }

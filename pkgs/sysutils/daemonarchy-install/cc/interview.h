@@ -94,6 +94,7 @@ struct InterviewEnv {
   std::function<void(const std::string &keymap)> load_keymap;            // default: kbdcontrol -l (the live preview of the keyboard screen)
   std::function<bool()> console_is_vt;                                    // default: standard input is a vt(4) console (/dev/ttyv*); only there is a layout tried live
   std::function<void(const std::string &)> cue;                          // default: play_cue
+  std::function<void(const std::string &mode)> set_sound;                // default: set_sound (chime.h)
 };
 
 // Ask what the install needs, one screen after another with Back: keyboard (tried live), language, time zone (region, then zone), account (password
