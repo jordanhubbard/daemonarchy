@@ -17,6 +17,7 @@ alias(
 upstream_build(
     name = "chromium",
     build_system = "gn",
+    job_mem_gib = 4,  # a clang job peaks near 2-3 GiB, links near 12
     cmd = """
 set -eu
 export LC_ALL=C.UTF-8 LANG=C.UTF-8
