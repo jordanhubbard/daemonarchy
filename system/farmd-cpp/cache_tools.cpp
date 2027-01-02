@@ -19,6 +19,7 @@
 #include <sstream>
 
 #include "sha256.hpp"
+#include "system/common/posix.hpp"
 
 namespace farmd {
 
@@ -198,10 +199,9 @@ int upstream_get(const std::string& upstream, const std::string& path, std::stri
 }
 
 bool store_blob(const std::string& file, const std::string& body) {
-  std::string tmp = file + ".tmp." + std::to_string(getpid());
-  { std::ofstream f(tmp, std::ios::binary | std::ios::trunc); f << body; if (!f) { unlink(tmp.c_str()); return false; } }
-  if (rename(tmp.c_str(), file.c_str()) != 0) { unlink(tmp.c_str()); return false; }
-  return true;
+  dposix::WriteOptions opt;
+  opt.fsync_file = false;
+  return dposix::write_file_atomic(file, body, opt);
 }
 
 }  // namespace

@@ -10,6 +10,7 @@
 #include <stdexcept>
 
 #include "sha256.hpp"
+#include "system/common/posix.hpp"
 
 namespace farmd {
 namespace {
@@ -22,13 +23,6 @@ std::string random_token() {
   std::string s;
   for (unsigned char c : b) s.push_back(tbl[c & 63]);
   return s;
-}
-bool write_private(const std::string& path, const std::string& data, bool excl) {
-  int fd = open(path.c_str(), O_WRONLY | O_CREAT | (excl ? O_EXCL : O_TRUNC), 0600);
-  if (fd < 0) return false;
-  bool ok = write(fd, data.data(), data.size()) == static_cast<ssize_t>(data.size());
-  close(fd);
-  return ok;
 }
 }  // namespace
 
@@ -124,15 +118,17 @@ std::string Auth::create_token(const std::string& path, const std::string& name,
   for (const auto& k : kinds) ks.push(k);
   rec["scopes"] = sc; rec["kinds"] = ks;
   data["tokens"].push(rec);
-  std::string tmp = path + ".new";
-  if (!write_private(tmp, data.dump(), false) || rename(tmp.c_str(), path.c_str()) != 0) throw std::runtime_error("cannot write " + path);
+  dposix::WriteOptions opt;
+  opt.mode = 0600;
+  if (!dposix::write_file_atomic(path, data.dump(), opt)) throw std::runtime_error("cannot write " + path);
   return tok;
 }
 
 std::string Auth::create_shared_token(const std::string& path) {
   std::string tok = random_token();
-  if (!write_private(path, tok + "\n", false)) throw std::runtime_error("cannot write " + path);
-  chmod(path.c_str(), 0600);
+  dposix::WriteOptions opt;
+  opt.mode = 0600;
+  if (!dposix::write_file_atomic(path, tok + "\n", opt)) throw std::runtime_error("cannot write " + path);
   return tok;
 }
 

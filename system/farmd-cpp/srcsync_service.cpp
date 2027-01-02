@@ -13,6 +13,7 @@
 #include "mesh.hpp"
 #include "sha256.hpp"
 #include "srcsync.hpp"
+#include "system/common/posix.hpp"
 
 namespace farmd {
 namespace {
@@ -110,9 +111,10 @@ void SrcService::record(const Job& j) {
   Json l = Json::array();
   for (const auto& s : j.log) l.push(Json(s));
   o["log"] = l;
-  std::string f = dir_ + "/" + j.id + ".json", tmp = f + ".tmp";
-  { std::ofstream out(tmp, std::ios::trunc); out << o.dump(); }
-  rename(tmp.c_str(), f.c_str());
+  std::string f = dir_ + "/" + j.id + ".json";
+  dposix::WriteOptions wopt;
+  wopt.fsync_file = false;
+  (void)dposix::write_file_atomic(f, o.dump(), wopt);
 }
 
 Json SrcService::start(const std::string& kind, const Json& body, const std::string& forced_id, int resumed) {
