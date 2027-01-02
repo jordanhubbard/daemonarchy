@@ -21,7 +21,7 @@ namespace portgen {
 static const char* const kEcosystem[] = {
     "python", "perl5", "cargo", "go", "gnome", "qt", "kde", "ruby", "gem", "lua", "php", "java",
     "mono", "dotnet", "elixir", "erlang", "node", "npm", "tcl", "tk", "fortran", "ocaml", "haskell",
-    "dlang", "zig", "scons", "waf", "qmake", "sdl", "gl", "xorg", "gtk"};
+    "dlang", "zig", "scons", "waf", "qmake", "sdl", "gl", "xorg", "gtk", "cran", "octaveforge"};
 
 static std::vector<std::pair<std::string, std::string>> read_distinfo(const std::string& path) {
   std::vector<std::pair<std::string, std::string>> out;
