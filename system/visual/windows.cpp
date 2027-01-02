@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: BSD-2-Clause
 #include "windows.hpp"
+#include "system/common/posix.hpp"
 
 #include <fcntl.h>
 #include <poll.h>
-#include <signal.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/un.h>
-#include <sys/wait.h>
 #include <unistd.h>
 
 #include <algorithm>
@@ -81,12 +80,7 @@ void InlineBackend::compose(Canvas& canvas, const std::vector<const Window*>& wi
 }
 
 // ---- tmux ----
-static std::string shell_quote(const std::string& s) {
-  if (!s.empty() && std::all_of(s.begin(), s.end(), [](unsigned char c) { return std::isalnum(c) || std::strchr("@%+=:,./-_", c); })) return s;
-  std::string out = "'";
-  for (char c : s) out += c == '\'' ? std::string("'\"'\"'") : std::string(1, c);
-  return out + "'";
-}
+static std::string shell_quote(const std::string& s) { return dposix::shell_quote(s); }
 
 TmuxBackend::TmuxBackend(std::string tmux, std::string socket_name, std::string session, std::string viewer)
     : tmux_(std::move(tmux)), socket_(std::move(socket_name)), session_(std::move(session)), viewer_(std::move(viewer)) {}
@@ -96,46 +90,17 @@ std::pair<int, std::string> TmuxBackend::run(const std::vector<std::string>& arg
   std::vector<std::string> argv = {tmux_};
   if (!socket_.empty()) { argv.push_back("-L"); argv.push_back(socket_); }
   argv.insert(argv.end(), args.begin(), args.end());
-  int p[2];
-  if (pipe(p) != 0) return {1, ""};
-  pid_t pid = fork();
-  if (pid < 0) { ::close(p[0]); ::close(p[1]); return {1, ""}; }
-  if (pid == 0) {
-    int dn = ::open("/dev/null", O_RDWR);
-    if (dn >= 0) { dup2(dn, 0); dup2(dn, 2); }
-    dup2(p[1], 1);
-    ::close(p[0]); ::close(p[1]);
-    std::vector<char*> a;
-    for (auto& s : argv) a.push_back(const_cast<char*>(s.c_str()));
-    a.push_back(nullptr);
-    execvp(a[0], a.data());
-    _exit(127);
-  }
-  ::close(p[1]);
-  std::string out;
-  auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(timeout_s);
-  bool timed_out = false;
-  for (;;) {
-    auto left = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now()).count();
-    if (left <= 0) { timed_out = true; break; }
-    struct pollfd pf = {p[0], POLLIN, 0};
-    int r = ::poll(&pf, 1, static_cast<int>(left));
-    if (r < 0 && errno == EINTR) continue;
-    if (r <= 0) { timed_out = true; break; }
-    char buf[4096];
-    ssize_t n = ::read(p[0], buf, sizeof buf);
-    if (n <= 0) break;
-    out.append(buf, static_cast<size_t>(n));
-  }
-  ::close(p[0]);
-  if (timed_out) kill(pid, SIGKILL);
-  int st = 0;
-  waitpid(pid, &st, 0);
-  if (timed_out || !WIFEXITED(st)) return {1, ""};
+  dposix::ProcessOptions opt;
+  opt.timeout_ms = timeout_s > 0 ? timeout_s * 1000 : 0;
+  opt.merge_stderr = false;
+  opt.new_pgroup = true;
+  dposix::ProcessResult r = dposix::run_process(argv, opt);
+  if (r.timed_out || !r.exited) return {1, ""};
+  std::string out = std::move(r.out);
   while (!out.empty() && std::isspace(static_cast<unsigned char>(out.back()))) out.pop_back();
   size_t b = 0;
   while (b < out.size() && std::isspace(static_cast<unsigned char>(out[b]))) ++b;
-  return {WEXITSTATUS(st), out.substr(b)};
+  return {r.exit_code, out.substr(b)};
 }
 
 std::vector<std::string> TmuxBackend::target() const {

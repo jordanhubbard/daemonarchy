@@ -327,18 +327,24 @@ void source_steps(const InstallConfig &config, const std::string &pool, const st
       .argv = {"sh", mount + "/tools/mkviews/mkviews.sh", "--root", mount, "--as", SOURCE_MOUNT, "--src", base + USR_SRC, "--ports", base + USR_PORTS};
 }
 
-Plan build_plan(const InstallConfig &config, const Disk &disk, const std::vector<Profile> &profiles, const SetInfo &set_info, const std::string &arch,
-                int64_t ram_bytes, const std::string &altroot, const SetInfo *source_info) {
-  const std::string ALTROOT = altroot, ESP_MOUNT = altroot + "/boot/efi";
+namespace {
+
+struct PlanInputs {
+  Profile profile;
+  Layout layout;
+  std::vector<std::string> warnings;
+};
+
+PlanInputs validate_plan_inputs(const InstallConfig &config, const Disk &disk, const std::vector<Profile> &profiles,
+                                const SetInfo &set_info, const std::string &arch, int64_t ram_bytes,
+                                const SetInfo *source_info) {
   if (std::find(arches().begin(), arches().end(), arch) == arches().end())
     throw PlanError("unsupported architecture '" + arch + "'; 1.7 supports amd64 and aarch64");
-  Profile profile;
-  std::vector<std::string> warnings;
-  Layout layout;
+  PlanInputs in;
   try {
-    profile = select_profile(profiles, config.profile, arch);
-    warnings = check_set(config, profile, set_info, arch, ram_bytes);
-    layout = plan_layout(config, disk, profile.min_disk);
+    in.profile = select_profile(profiles, config.profile, arch);
+    in.warnings = check_set(config, in.profile, set_info, arch, ram_bytes);
+    in.layout = plan_layout(config, disk, in.profile.min_disk);
   } catch (const CatalogError &e) {
     throw PlanError(e.what());
   } catch (const LayoutError &e) {
@@ -350,38 +356,39 @@ Plan build_plan(const InstallConfig &config, const Disk &disk, const std::vector
     if (source_info->signature != "verified" && !(source_info->signature == "unsigned-dev" && config.allow_unsigned_dev))
       throw PlanError("the source set's signature was not verified (" + source_info->signature + "); install only a source set signed by a trusted key");
     if (source_info->signature == "unsigned-dev")
-      warnings.push_back("DEVELOPMENT INSTALL: the source set is not signed; it is accepted only because allow_unsigned_dev is set");
+      in.warnings.push_back("DEVELOPMENT INSTALL: the source set is not signed; it is accepted only because allow_unsigned_dev is set");
   } else if (config.source == "git") {
-    warnings.push_back("the monorepo is cloned from " + config.source_git + ": git content is NOT signature-checked");
+    in.warnings.push_back("the monorepo is cloned from " + config.source_git + ": git content is NOT signature-checked");
   }
   int64_t extra = (config.source == "set" && source_info) ? source_info->nar_bytes : 0;
   int64_t need = (set_info.nar_bytes + extra) * 2 + 4 * GIB;
   if (pool_room < need)
-    throw PlanError(fmt("the set unpacks to %.1f GiB; with working space the pool needs %.1f GiB and %s leaves %.1f GiB", (double)set_info.nar_bytes / GIB,
-                        (double)need / GIB, disk.name.c_str(), (double)pool_room / GIB));
-  warnings.insert(warnings.end(), layout.warnings.begin(), layout.warnings.end());
-  const std::string &d = disk.name, &pool = config.pool, &be = config.boot_environment;
-  const std::string root_ds = pool + "/ROOT/" + be;
-  Plan plan;
-  std::vector<Step> &steps = plan.steps;
-  auto add = [&](const std::string &id, const std::string &title, const std::string &phase, const std::string &stage) -> Step & {
-    steps.emplace_back();
-    Step &s = steps.back();
-    s.id = id; s.title = title; s.phase = phase; s.stage = stage;
-    return s;
-  };
-  auto action = [&](Step &s, const std::string &name, Json params) { s.kind = "action"; s.name = name; s.params = std::move(params); };
+    throw PlanError(fmt("the set unpacks to %.1f GiB; with working space the pool needs %.1f GiB and %s leaves %.1f GiB",
+                        (double)set_info.nar_bytes / GIB, (double)need / GIB, disk.name.c_str(), (double)pool_room / GIB));
+  in.warnings.insert(in.warnings.end(), in.layout.warnings.begin(), in.layout.warnings.end());
+  return in;
+}
 
+void set_action(Step &s, const std::string &name, Json params) {
+  s.kind = "action";
+  s.name = name;
+  s.params = std::move(params);
+}
+
+void add_disk_and_pool_steps(const InstallConfig &config, const Disk &disk, const Profile &profile, const Layout &layout,
+                             const SetInfo &set_info, const std::string &arch, const std::string &altroot,
+                             const std::string &esp_mount, const std::string &root_ds, const Adder &add) {
+  const std::string &d = disk.name, &pool = config.pool;
   {
     Json p = jobj();
     p.set("arch", jstr(arch)); p.set("disk", jstr(d)); p.set("profile", jstr(profile.id)); p.set("set", jstr(set_info.digest));
-    action(add("preflight", "Check the machine, the disk and the set", "start", "partition"), "preflight", p);
+    set_action(add("preflight", "Check the machine, the disk and the set", "start", "partition"), "preflight", p);
   }
   {
     Json p = jobj();
     p.set("disk", jstr(d)); p.set("size", jint(disk.size));
     Step &s = add("capacity", "Check that the disk really has its stated size", "disk", "partition");
-    action(s, "capacity-check", p);
+    set_action(s, "capacity-check", p);
     s.destructive = true;
   }
   {
@@ -403,7 +410,7 @@ Plan build_plan(const InstallConfig &config, const Disk &disk, const std::vector
   add("esp-format", "Format the EFI system partition", "disk", "partition").argv = {"newfs_msdos", "-F", "32", "-c", "1", "-L", "DAEMONARCHY", part_dev(d, 1)};
   {
     Step &s = add("pool", "Create the ZFS pool " + pool, "disk", "pool");
-    s.argv = {"zpool", "create", "-f", "-o", "altroot=" + ALTROOT, "-o", "autoexpand=on", "-o", "ashift=12", "-O", "compression=" + config.compression,
+    s.argv = {"zpool", "create", "-f", "-o", "altroot=" + altroot, "-o", "autoexpand=on", "-o", "ashift=12", "-O", "compression=" + config.compression,
               "-O", "atime=off", "-O", "mountpoint=none", "-O", "canmount=off", pool, part_dev(d, 3)};
     s.undo = {{"zpool", "destroy", "-f", pool}};
   }
@@ -421,30 +428,35 @@ Plan build_plan(const InstallConfig &config, const Disk &disk, const std::vector
     s.argv = {"zfs", "mount", full};
     s.undo = {{"zfs", "unmount", "-f", full}};
   }
-  add("esp-mountpoint", "Make the ESP mount point", "disk", "pool").argv = {"mkdir", "-p", ESP_MOUNT};
+  add("esp-mountpoint", "Make the ESP mount point", "disk", "pool").argv = {"mkdir", "-p", esp_mount};
   {
     Step &s = add("esp-mount", "Mount the EFI system partition", "disk", "pool");
-    s.argv = {"mount", "-t", "msdosfs", part_dev(d, 1), ESP_MOUNT};
-    s.undo = {{"umount", ESP_MOUNT}};
+    s.argv = {"mount", "-t", "msdosfs", part_dev(d, 1), esp_mount};
+    s.undo = {{"umount", esp_mount}};
   }
-  action(add("fetch-set", "Fetch the manifests of " + set_info.name + " " + set_info.version + " and verify its signatures", "fetch", "fetch"), "fetch-set",
-         fetch_params(set_info.digest, config, ALTROOT));
+}
+
+void add_package_and_boot_steps(const InstallConfig &config, const Profile &profile, const SetInfo &set_info,
+                                const std::string &arch, const std::string &altroot, const std::string &esp_mount,
+                                const std::string &root_ds, const SetInfo *source_info, const Adder &add) {
+  set_action(add("fetch-set", "Fetch the manifests of " + set_info.name + " " + set_info.version + " and verify its signatures", "fetch", "fetch"),
+             "fetch-set", fetch_params(set_info.digest, config, altroot));
   {
     Json p = jobj();
-    p.set("set", jstr(set_info.digest)); p.set("sources", jarr(config.sources)); p.set("target", jstr(ALTROOT)); p.set("paths", jint(set_info.paths));
-    action(add("unpack-set", "Download and unpack " + std::to_string(set_info.paths) + " packages into /nix/store", "install", "packages"), "unpack-set", p);
+    p.set("set", jstr(set_info.digest)); p.set("sources", jarr(config.sources)); p.set("target", jstr(altroot)); p.set("paths", jint(set_info.paths));
+    set_action(add("unpack-set", "Download and unpack " + std::to_string(set_info.paths) + " packages into /nix/store", "install", "packages"), "unpack-set", p);
   }
   {
     Json p = jobj();
-    p.set("set", jstr(set_info.digest)); p.set("target", jstr(ALTROOT));
-    action(add("layout-files", "Lay the packages out in the file system", "install", "packages"), "layout-files", p);
+    p.set("set", jstr(set_info.digest)); p.set("target", jstr(altroot));
+    set_action(add("layout-files", "Lay the packages out in the file system", "install", "packages"), "layout-files", p);
   }
   {
     Json p = jobj();
-    p.set("set", jstr(set_info.digest)); p.set("target", jstr(ALTROOT)); p.set("profile", jstr(profile.id)); p.set("generation", jint(1));
-    action(add("generation", "Create the system profile and generation 1", "install", "packages"), "create-generation", p);
+    p.set("set", jstr(set_info.digest)); p.set("target", jstr(altroot)); p.set("profile", jstr(profile.id)); p.set("generation", jint(1));
+    set_action(add("generation", "Create the system profile and generation 1", "install", "packages"), "create-generation", p);
   }
-  if (config.source != "none") source_steps(config, pool, ALTROOT, source_info, add);
+  if (config.source != "none") source_steps(config, config.pool, altroot, source_info, add);
   BootEntry entry;
   entry.profile = profile.id;
   entry.generation = 1;
@@ -456,73 +468,103 @@ Plan build_plan(const InstallConfig &config, const Disk &disk, const std::vector
   entry.check();
   {
     Json p = jobj();
-    p.set("esp", jstr(ESP_MOUNT)); p.set("entry_path", jstr(entry.path())); p.set("entry", jstr(entry.render())); p.set("default_file", jstr(DEFAULT_FILE));
-    p.set("default", jstr(entry.name())); p.set("target", jstr(ALTROOT)); p.set("kernel_required", jbool(true));
-    action(add("boot-entry", "Write the boot entry for generation 1 (format provisional until BOOT-001 P0)", "loader", "loader"), "write-boot-entry", p);
+    p.set("esp", jstr(esp_mount)); p.set("entry_path", jstr(entry.path())); p.set("entry", jstr(entry.render())); p.set("default_file", jstr(DEFAULT_FILE));
+    p.set("default", jstr(entry.name())); p.set("target", jstr(altroot)); p.set("kernel_required", jbool(true));
+    set_action(add("boot-entry", "Write the boot entry for generation 1 (format provisional until BOOT-001 P0)", "loader", "loader"), "write-boot-entry", p);
   }
   {
     Json p = jobj();
-    p.set("source", jstr(INTERIM_LOADER_SOURCE)); p.set("dest", jstr(ESP_MOUNT + "/" + LOADER_NAMES(arch))); p.set("bootfs", jstr(root_ds));
-    action(add("interim-loader", "Install the loader on the ESP (EFI/BOOT, the removable-media path the firmware falls back to)", "loader", "loader"), "install-interim-loader", p);
+    p.set("source", jstr(INTERIM_LOADER_SOURCE)); p.set("dest", jstr(esp_mount + "/" + LOADER_NAMES(arch))); p.set("bootfs", jstr(root_ds));
+    set_action(add("interim-loader", "Install the loader on the ESP (EFI/BOOT, the removable-media path the firmware falls back to)", "loader", "loader"),
+               "install-interim-loader", p);
   }
   // The fallback path alone is not a boot setup: a firmware that already has a boot order (another operating system's boot manager) uses
   // the fallback only when every entry of that order fails. The NVRAM entry is created now, active and first in BootOrder, from the mounted ESP.
   add("uefi-boot-entry", "Create the UEFI boot entry and put it first in the boot order", "loader", "loader").argv =
-      {"efibootmgr", "-c", "-a", "-L", "Daemonarchy", "-l", ESP_MOUNT + "/" + LOADER_NAMES(arch)};
+      {"efibootmgr", "-c", "-a", "-L", "Daemonarchy", "-l", esp_mount + "/" + LOADER_NAMES(arch)};
+}
+
+void add_config_and_finish_steps(const InstallConfig &config, const Profile &profile, const SetInfo &set_info,
+                                 const std::string &altroot, const std::string &esp_mount, const Adder &add) {
   {
     Json rec = jobj();
     rec.set("format", jstr("daemonarchy-distribution/1")); rec.set("profile", jstr(profile.id)); rec.set("set", jstr(set_info.digest));
     rec.set("manifest", jstr(set_info.manifest)); rec.set("name", jstr(set_info.name)); rec.set("version", jstr(set_info.version));
     Json p = jobj();
-    p.set("target", jstr(ALTROOT)); p.set("hostname", jstr(config.hostname)); p.set("timezone", jstr(config.timezone)); p.set("locale", jstr(config.locale));
+    p.set("target", jstr(altroot)); p.set("hostname", jstr(config.hostname)); p.set("timezone", jstr(config.timezone)); p.set("locale", jstr(config.locale));
     p.set("network", jstr(config.network.mode)); p.set("interface", jstr(config.network.interface));
-    p.set("swap", jstr(config.swap_mib ? SWAP_LABEL : "")); p.set("esp", jstr(ESP_LABEL)); p.set("pool", jstr(pool)); p.set("record", rec);
-    action(add("configure", "Configure the system", "config", "config"), "write-config", p);
+    p.set("swap", jstr(config.swap_mib ? SWAP_LABEL : "")); p.set("esp", jstr(ESP_LABEL)); p.set("pool", jstr(config.pool)); p.set("record", rec);
+    set_action(add("configure", "Configure the system", "config", "config"), "write-config", p);
   }
-  action(add("first-boot", "Leave the first-boot answers (keyboard, locale, ssh) for the running system", "config", "config"), "write-first-boot",
-         first_boot_params(config, ALTROOT));
+  set_action(add("first-boot", "Leave the first-boot answers (keyboard, locale, ssh) for the running system", "config", "config"), "write-first-boot",
+             first_boot_params(config, altroot));
   {
     Json p = jobj();
-    p.set("target", jstr(ALTROOT)); p.set("install_failures", jbool(config.crash_reporting.install_failures));
+    p.set("target", jstr(altroot)); p.set("install_failures", jbool(config.crash_reporting.install_failures));
     p.set("platform_success", jbool(config.crash_reporting.platform_success));
-    action(add("crash-settings", "Record the crash-report choices (CRASH-001; nothing is filed)", "config", "config"), "write-crash-settings", p);
+    set_action(add("crash-settings", "Record the crash-report choices (CRASH-001; nothing is filed)", "config", "config"), "write-crash-settings", p);
   }
-  action(add("wifi", "Write the installed system's Wi-Fi configuration if the live session joined a network", "config", "config"), "write-wifi",
-         wifi_params(config, ALTROOT));      // decided when it runs: no saved profile and no wifi answers, nothing to write
+  set_action(add("wifi", "Write the installed system's Wi-Fi configuration if the live session joined a network", "config", "config"), "write-wifi",
+             wifi_params(config, altroot));      // decided when it runs: no saved profile and no wifi answers, nothing to write
   {
     Json p = jobj();
-    p.set("target", jstr(ALTROOT));
-    action(add("debug-grant", "Keep a retained remote-debug grant and host key on the installed system", "config", "config"), "export-debug-grant", p);
+    p.set("target", jstr(altroot));
+    set_action(add("debug-grant", "Keep a retained remote-debug grant and host key on the installed system", "config", "config"), "export-debug-grant", p);
   }
   {
     std::vector<std::string> names;
     for (auto &a : config.accounts) names.push_back(a.name);
     Json p = jobj();
-    p.set("target", jstr(ALTROOT)); p.set("accounts", jarr(names)); p.set("root_password", jbool(!config.root_password_hash.empty()));
-    action(add("accounts", "Create the accounts", "user", "account"), "create-accounts", p);
+    p.set("target", jstr(altroot)); p.set("accounts", jarr(names)); p.set("root_password", jbool(!config.root_password_hash.empty()));
+    set_action(add("accounts", "Create the accounts", "user", "account"), "create-accounts", p);
   }
-  rescue_steps(config, ALTROOT, add);   // slice H: the recovery console
+  rescue_steps(config, altroot, add);   // slice H: the recovery console
   {
     Json p = jobj();
-    p.set("target", jstr(ALTROOT)); p.set("set", jstr(set_info.digest));
-    action(add("verify", "Verify the installed system", "finish", "finish"), "verify-install", p);
+    p.set("target", jstr(altroot)); p.set("set", jstr(set_info.digest));
+    set_action(add("verify", "Verify the installed system", "finish", "finish"), "verify-install", p);
   }
-  add("esp-unmount", "Unmount the EFI system partition", "finish", "finish").argv = {"umount", ESP_MOUNT};
-  add("pool-export", "Export the pool", "finish", "finish").argv = {"zpool", "export", pool};
+  add("esp-unmount", "Unmount the EFI system partition", "finish", "finish").argv = {"umount", esp_mount};
+  add("pool-export", "Export the pool", "finish", "finish").argv = {"zpool", "export", config.pool};
+}
+
+Json build_plan_summary(const InstallConfig &config, const Disk &disk, const Profile &profile, const SetInfo &set_info,
+                        const std::string &arch, const SetInfo *source_info, const std::vector<Step> &steps) {
   std::vector<std::string> destructive;
   for (auto &s : steps) if (s.destructive) destructive.push_back(s.id);
   Json sum = jobj();
-  sum.set("disk", jstr(d)); sum.set("arch", jstr(arch)); sum.set("profile", jstr(profile.id)); sum.set("set", jstr(set_info.digest));
+  sum.set("disk", jstr(disk.name)); sum.set("arch", jstr(arch)); sum.set("profile", jstr(profile.id)); sum.set("set", jstr(set_info.digest));
   sum.set("set_signature", jstr(set_info.signature)); sum.set("packages", jint(set_info.paths)); sum.set("unpacked_bytes", jint(set_info.nar_bytes));
-  sum.set("pool", jstr(pool)); sum.set("boot_environment", jstr(be)); sum.set("destructive", jarr(destructive)); sum.set("steps", jint((int64_t)steps.size()));
+  sum.set("pool", jstr(config.pool)); sum.set("boot_environment", jstr(config.boot_environment));
+  sum.set("destructive", jarr(destructive)); sum.set("steps", jint((int64_t)steps.size()));
   sum.set("boot", jstr("loader on the ESP (EFI/BOOT) and a UEFI boot entry first in the boot order; boot entry file written for the BOOT-001 loader"));
   sum.set("source", jstr(config.source == "none" ? "none" : config.source == "set" ? "monorepo from set " + head(source_info ? source_info->digest : "", 12)
                                                                                     : "monorepo cloned from " + config.source_git));
+  return sum;
+}
+
+}  // namespace
+
+Plan build_plan(const InstallConfig &config, const Disk &disk, const std::vector<Profile> &profiles, const SetInfo &set_info, const std::string &arch,
+                int64_t ram_bytes, const std::string &altroot, const SetInfo *source_info) {
+  PlanInputs in = validate_plan_inputs(config, disk, profiles, set_info, arch, ram_bytes, source_info);
+  const std::string esp_mount = altroot + "/boot/efi";
+  const std::string root_ds = config.pool + "/ROOT/" + config.boot_environment;
+  Plan plan;
+  Adder add = [&](const std::string &id, const std::string &title, const std::string &phase, const std::string &stage) -> Step & {
+    plan.steps.emplace_back();
+    Step &s = plan.steps.back();
+    s.id = id; s.title = title; s.phase = phase; s.stage = stage;
+    return s;
+  };
+  add_disk_and_pool_steps(config, disk, in.profile, in.layout, set_info, arch, altroot, esp_mount, root_ds, add);
+  add_package_and_boot_steps(config, in.profile, set_info, arch, altroot, esp_mount, root_ds, source_info, add);
+  add_config_and_finish_steps(config, in.profile, set_info, altroot, esp_mount, add);
   plan.arch = arch;
-  plan.profile = profile;
-  plan.disk = d;
-  plan.warnings = warnings;
-  plan.summary = sum;
+  plan.profile = in.profile;
+  plan.disk = disk.name;
+  plan.warnings = std::move(in.warnings);
+  plan.summary = build_plan_summary(config, disk, in.profile, set_info, arch, source_info, plan.steps);
   return plan;
 }
 

@@ -261,199 +261,154 @@ struct Collected {
   bool sources = false, report_failures = true, report_success = false;
 };
 
-}  // namespace
-
-Json interview(Prompter &p, const std::vector<Disk> &disks, const std::vector<Profile> &profiles, const std::string &arch, const std::vector<std::string> &sources,
-               const std::vector<std::string> &trusted_keys, const Profile *chosen, const HashRun &run, const InterviewEnv &env_in) {
-  InterviewEnv env = env_in;
-  if (!env.user_exists) env.user_exists = system_user_exists;
-  if (!env.kenv) env.kenv = system_kenv;
-  if (!env.load_keymap) env.load_keymap = system_load_keymap;
-  if (!env.console_is_vt) env.console_is_vt = system_console_is_vt;
-  if (!env.cue) env.cue = [](const std::string &n) { dfb::play_cue(n); };
-  int64_t ram = env.ram;
-  if (ram <= 0) {
-    try { ram = machine_ram(); } catch (const std::exception &) { ram = 0; }
+void ask_keyboard(Prompter &p, Collected &a, const InterviewEnv &env) {
+  std::vector<std::pair<std::string, std::string>> items;
+  for (auto &k : keyboards()) items.push_back({k.code, k.label});
+  for (;;) {
+    a.keyboard = p.choose_from("Keyboard layout", items, a.keyboard);
+    const Keyboard *k = find_keyboard(a.keyboard);
+    std::string map = k ? keyboard_vt_map(*k, env.keymaps) : "";
+    if (map.empty()) { p.say("The console has no keymap for this layout; it stays as it is until the system is installed."); return; }
+    if (!env.console_is_vt()) return;                          // a serial line or a remote shell has no console keymap to try
+    env.load_keymap(map);                                      // live: the console uses it from now on, so the password is typed on it
+    p.ask("Try the layout: type a few letters, digits and symbols here. Nothing is saved", "");
+    if (p.yesno("Keep the layout " + k->label, true)) return;
   }
-  if (ram <= 0) ram = 4 * GIB;
+}
 
-  std::vector<Profile> mine;
-  for (auto &pr : profiles) if (pr.arch == arch) mine.push_back(pr);
-  if (mine.empty()) throw Cancelled("the catalog has no profile for " + arch);
-  std::string pid, ptitle;
-  if (chosen) { pid = chosen->id; ptitle = chosen->title; }
-  else {
-    std::vector<std::pair<std::string, std::string>> items;
-    for (auto &pr : mine) items.push_back({pr.id, pr.title + ": " + (pr.description.empty() ? pr.id : pr.description)});
-    pid = p.choose("Profile", items);
-    for (auto &pr : mine) if (pr.id == pid) ptitle = pr.title;
-  }
-  std::vector<Disk> free_disks;
-  for (auto &d : disks) if (!d.in_use() && !d.is_install_medium) free_disks.push_back(d);
-  if (free_disks.empty()) throw Cancelled("no disk is free to install on (every disk is mounted, in a pool, or the install medium)");
+void ask_language(Prompter &p, Collected &a) {
+  std::vector<std::pair<std::string, std::string>> items;
+  std::string def = "en_US.UTF-8";
+  if (const Keyboard *k = find_keyboard(a.keyboard)) if (!k->locale.empty()) def = k->locale + ".UTF-8";
+  for (auto &l : locales()) items.push_back({l.code, l.label + "  " + l.code});
+  a.locale = p.choose_from("Language and locale", items, a.locale == "en_US.UTF-8" || a.locale.empty() ? def : a.locale);
+}
 
-  Collected a;
-  a.hostname = "daemonarchy";
-  const int64_t esp_mib = 1024;
-
-  // ---- the screens, each one a function that asks and keeps its answers in `a`
-  auto keyboard = [&] {
-    std::vector<std::pair<std::string, std::string>> items;
-    for (auto &k : keyboards()) items.push_back({k.code, k.label});
-    for (;;) {
-      a.keyboard = p.choose_from("Keyboard layout", items, a.keyboard);
-      const Keyboard *k = find_keyboard(a.keyboard);
-      std::string map = k ? keyboard_vt_map(*k, env.keymaps) : "";
-      if (map.empty()) { p.say("The console has no keymap for this layout; it stays as it is until the system is installed."); return; }
-      if (!env.console_is_vt()) return;                          // a serial line or a remote shell has no console keymap to try
-      env.load_keymap(map);                                      // live: the console uses it from now on, so the password is typed on it
-      p.ask("Try the layout: type a few letters, digits and symbols here. Nothing is saved", "");
-      if (p.yesno("Keep the layout " + k->label, true)) return;
-    }
-  };
-  auto language = [&] {
-    std::vector<std::pair<std::string, std::string>> items;
-    std::string def = "en_US.UTF-8";
-    if (const Keyboard *k = find_keyboard(a.keyboard)) if (!k->locale.empty()) def = k->locale + ".UTF-8";
-    for (auto &l : locales()) items.push_back({l.code, l.label + "  " + l.code});
-    a.locale = p.choose_from("Language and locale", items, a.locale == "en_US.UTF-8" || a.locale.empty() ? def : a.locale);
-  };
-  auto timezone = [&] {
-    ZoneList z = load_zones(env.zoneinfo);
-    std::string guess = a.zone.empty() ? default_zone_for_locale(a.locale) : a.zone;
-    std::string gregion = guess.substr(0, guess.find('/'));
-    if (guess.find('/') == std::string::npos) gregion = "UTC";
-    std::vector<std::pair<std::string, std::string>> regions;
-    for (auto &r : z.regions) regions.push_back({r, r == "UTC" ? "UTC (no region)" : r});
-    for (;;) {
-      std::string region = p.choose_from("Time zone: where are you? (the region)", regions, a.region.empty() ? gregion : a.region);
-      if (region == "UTC") { a.region = region; a.zone = "UTC"; return; }
-      std::vector<std::pair<std::string, std::string>> zones;
-      for (auto &n : z.zones[region]) zones.push_back({n, n.substr(region.size() + 1)});
-      try {
-        a.zone = p.choose_from("Time zone in " + region, zones, a.zone.rfind(region + "/", 0) == 0 ? a.zone : guess);
-        a.region = region;
-        return;
-      } catch (const GoBack &) {                    // back from the zone list to the region list, not to the previous screen
-      }
-    }
-  };
-  auto account = [&] {
-    for (;;) {
-      a.user = p.ask("Your account name", a.user);
-      if (!valid_username(a.user)) p.say("An account name is lower case letters, digits, _ and -, starting with a letter or _, at most 32 characters.");
-      else if (reserved_username(a.user) || env.user_exists(a.user)) p.say("The name " + a.user + " is taken by the system. Choose another.");
-      else break;
-    }
-    a.full_name = p.ask("Your full name (optional)", a.full_name);
-    a.password_hash = confirmed_password(p, a.user, run, a.user);
-    a.root_same = p.yesno("Use the same password for the root account", true);
-    a.root_hash = a.root_same ? a.password_hash : confirmed_password(p, "root", run);
-    for (;;) {
-      a.ssh_key = p.ask("SSH public key for remote login (optional: paste one line, or leave empty)", a.ssh_key);
-      if (a.ssh_key.empty() || valid_ssh_public_key(a.ssh_key)) break;
-      p.say("That is not a public key line (ssh-ed25519 AAAA... name). A private key must never be pasted here.");
-      a.ssh_key.clear();
-    }
-    a.ssh_enable = p.yesno("Turn on SSH logins (remote access to this computer)", !a.ssh_key.empty());
-  };
-  auto hostname = [&] {
-    std::string def = a.hostname == "daemonarchy" || a.hostname.empty()
-                          ? suggest_hostname(a.user, env.kenv("smbios.system.maker"), env.kenv("smbios.system.product"), env.kenv("smbios.system.version"))
-                          : a.hostname;
-    for (;;) {
-      a.hostname = p.ask("Host name", def);
-      if (valid_hostname(a.hostname)) return;
-      p.say("A host name is letters, digits and - (and dots between names), not starting or ending with -.");
-      def = "daemonarchy";
-    }
-  };
-  auto network = [&] {
-    a.network = Json();
-    a.static_net = !p.yesno("Use DHCP for the network", true);
-    if (!a.static_net) return;
-    Json net = jobj();
-    net.set("mode", jstr("static"));
-    net.set("interface", jstr(p.ask("Interface")));
-    net.set("address", jstr(p.ask("Address (e.g. 192.0.2.10/24)")));
-    net.set("gateway", jstr(p.ask("Gateway")));
-    std::vector<std::string> dns;
-    std::string line = p.ask("DNS servers (space separated)");
-    size_t i = 0;
-    while (i < line.size()) {
-      while (i < line.size() && isspace((unsigned char)line[i])) i++;
-      size_t j = i;
-      while (j < line.size() && !isspace((unsigned char)line[j])) j++;
-      if (j > i) dns.push_back(line.substr(i, j - i));
-      i = j;
-    }
-    net.set("dns", jarr(dns));
-    a.network = net;
-  };
-  auto disk = [&] {
-    std::vector<std::pair<std::string, std::string>> items;
-    for (auto &d : free_disks) {
-      char sz[32];
-      snprintf(sz, sizeof sz, "%.0f", (double)d.size / (double)GIB);
-      items.push_back({d.name, d.name + "  " + sz + " GiB  " + d.model});
-    }
-    for (;;) {
-      a.disk = p.choose_from("Install on which WHOLE DISK? Every partition on it, including any other operating system, will be ERASED. The installer makes its own EFI system partition on that disk and puts its boot entry first in the firmware's boot order", items, a.disk);
-      const Disk *d = nullptr;
-      for (auto &x : free_disks) if (x.name == a.disk) d = &x;
-      std::vector<std::pair<std::string, std::string>> sw;
-      for (auto &c : swap_choices(ram, d->size, esp_mib)) sw.push_back({std::to_string(c.mib), c.label});
-      std::string cur = a.swap_mib >= 0 ? std::to_string(a.swap_mib) : std::to_string(default_swap_mib(ram));
-      bool fits = false;
-      for (auto &c : sw) if (c.first == cur) fits = true;
-      std::string pick = p.choose_from("Swap space on " + a.disk + " (virtual memory the system can use when memory is short)", sw, fits ? cur : sw.back().first);
-      a.swap_mib = std::stoll(pick);
-      p.say(disk_summary(*d, esp_mib, a.swap_mib, ptitle));
-      if (auto n = disk_notices().find(a.disk); n != disk_notices().end()) p.say("Notice: " + n->second);   // e.g. which operating system the disk holds
-      std::string typed = p.ask("Type the disk name (" + a.disk + ") to confirm that everything on it will be erased");
-      if (typed == a.disk) return;
-      p.say("The name did not match. Nothing was changed.");
-    }
-  };
-  auto repository = [&] {
-    // One dialog. Yes means: the monorepo goes into /opt/daemonarchy, in a dataset the installer creates for it, and /usr/src and /usr/ports are
-    // views of it (symlink trees with shim Makefiles). Where it comes from is not asked: the signed set of the chosen profile when it has one,
-    // else a clone of the public repository.
-    a.sources = p.yesno("Install daemonarchy sources", false);
-  };
-  auto reports = [&] {
-    p.say(PRIVACY);
-    a.report_failures = p.yesno("Offer to file an issue if the installation fails");
-    a.report_success = p.yesno("Also offer to file an issue when this hardware installs successfully");
-  };
-  struct Screen { const char *title; std::function<void()> ask; };
-  std::vector<Screen> screens = {{"Keyboard", keyboard}, {"Language", language}, {"Time zone", timezone}, {"Account", account}, {"Host name", hostname},
-                                 {"Network", network}, {"Disk", disk}, {"Sources", repository}, {"Reports", reports}};
-  const size_t review = screens.size();
-  auto summary = [&] {
-    std::string t = "Keyboard: " + (find_keyboard(a.keyboard) ? find_keyboard(a.keyboard)->label : a.keyboard) + "\nLanguage: " + a.locale + "\nTime zone: " + a.zone +
-                    "\nAccount: " + a.user + (a.full_name.empty() ? "" : " (" + a.full_name + ")") + (a.ssh_key.empty() ? "" : ", ssh key") +
-                    "\nRemote login (ssh): " + (a.ssh_enable ? "on" : "off") + "\nHost name: " + a.hostname + "\nNetwork: " + (a.static_net ? "fixed address" : "DHCP") +
-                    "\nDisk: " + a.disk + " (erased), swap " + plain_size(a.swap_mib) + "\nInstall: " + ptitle + "\nSources in /opt/daemonarchy: " + (a.sources ? "yes" : "no");
-    return t;
-  };
-
-  size_t i = 0;
-  while (i <= review) {
-    p.step((int)i + 1, (int)review + 1, i == review ? "Review" : screens[i].title);
+void ask_timezone(Prompter &p, Collected &a, const InterviewEnv &env) {
+  ZoneList z = load_zones(env.zoneinfo);
+  std::string guess = a.zone.empty() ? default_zone_for_locale(a.locale) : a.zone;
+  std::string gregion = guess.substr(0, guess.find('/'));
+  if (guess.find('/') == std::string::npos) gregion = "UTC";
+  std::vector<std::pair<std::string, std::string>> regions;
+  for (auto &r : z.regions) regions.push_back({r, r == "UTC" ? "UTC (no region)" : r});
+  for (;;) {
+    std::string region = p.choose_from("Time zone: where are you? (the region)", regions, a.region.empty() ? gregion : a.region);
+    if (region == "UTC") { a.region = region; a.zone = "UTC"; return; }
+    std::vector<std::pair<std::string, std::string>> zones;
+    for (auto &n : z.zones[region]) zones.push_back({n, n.substr(region.size() + 1)});
     try {
-      if (i < review) { screens[i].ask(); i++; continue; }
-      std::vector<std::pair<std::string, std::string>> items = {{"install", "Install now"}};
-      for (size_t k = 0; k < review; k++) if (std::string(screens[k].title) != "Reports") items.push_back({std::to_string(k), std::string("Change: ") + screens[k].title});
-      std::string pick = p.choose("Review your choices, then install:\n\n" + summary(), items);
-      if (pick == "install") { env.cue("commit"); break; }
-      i = (size_t)std::stoul(pick);
-    } catch (const GoBack &) {
-      if (i == 0) throw Cancelled("cancelled");
-      i--;
+      a.zone = p.choose_from("Time zone in " + region, zones, a.zone.rfind(region + "/", 0) == 0 ? a.zone : guess);
+      a.region = region;
+      return;
+    } catch (const GoBack &) {                    // back from the zone list to the region list, not to the previous screen
     }
   }
+}
 
+void ask_account(Prompter &p, Collected &a, const InterviewEnv &env, const HashRun &run) {
+  for (;;) {
+    a.user = p.ask("Your account name", a.user);
+    if (!valid_username(a.user)) p.say("An account name is lower case letters, digits, _ and -, starting with a letter or _, at most 32 characters.");
+    else if (reserved_username(a.user) || env.user_exists(a.user)) p.say("The name " + a.user + " is taken by the system. Choose another.");
+    else break;
+  }
+  a.full_name = p.ask("Your full name (optional)", a.full_name);
+  a.password_hash = confirmed_password(p, a.user, run, a.user);
+  a.root_same = p.yesno("Use the same password for the root account", true);
+  a.root_hash = a.root_same ? a.password_hash : confirmed_password(p, "root", run);
+  for (;;) {
+    a.ssh_key = p.ask("SSH public key for remote login (optional: paste one line, or leave empty)", a.ssh_key);
+    if (a.ssh_key.empty() || valid_ssh_public_key(a.ssh_key)) break;
+    p.say("That is not a public key line (ssh-ed25519 AAAA... name). A private key must never be pasted here.");
+    a.ssh_key.clear();
+  }
+  a.ssh_enable = p.yesno("Turn on SSH logins (remote access to this computer)", !a.ssh_key.empty());
+}
+
+void ask_hostname(Prompter &p, Collected &a, const InterviewEnv &env) {
+  std::string def = a.hostname == "daemonarchy" || a.hostname.empty()
+                        ? suggest_hostname(a.user, env.kenv("smbios.system.maker"), env.kenv("smbios.system.product"), env.kenv("smbios.system.version"))
+                        : a.hostname;
+  for (;;) {
+    a.hostname = p.ask("Host name", def);
+    if (valid_hostname(a.hostname)) return;
+    p.say("A host name is letters, digits and - (and dots between names), not starting or ending with -.");
+    def = "daemonarchy";
+  }
+}
+
+void ask_network(Prompter &p, Collected &a) {
+  a.network = Json();
+  a.static_net = !p.yesno("Use DHCP for the network", true);
+  if (!a.static_net) return;
+  Json net = jobj();
+  net.set("mode", jstr("static"));
+  net.set("interface", jstr(p.ask("Interface")));
+  net.set("address", jstr(p.ask("Address (e.g. 192.0.2.10/24)")));
+  net.set("gateway", jstr(p.ask("Gateway")));
+  std::vector<std::string> dns;
+  std::string line = p.ask("DNS servers (space separated)");
+  size_t i = 0;
+  while (i < line.size()) {
+    while (i < line.size() && isspace((unsigned char)line[i])) i++;
+    size_t j = i;
+    while (j < line.size() && !isspace((unsigned char)line[j])) j++;
+    if (j > i) dns.push_back(line.substr(i, j - i));
+    i = j;
+  }
+  net.set("dns", jarr(dns));
+  a.network = net;
+}
+
+void ask_disk(Prompter &p, Collected &a, const std::vector<Disk> &free_disks, int64_t ram, int64_t esp_mib, const std::string &ptitle) {
+  std::vector<std::pair<std::string, std::string>> items;
+  for (auto &d : free_disks) {
+    char sz[32];
+    snprintf(sz, sizeof sz, "%.0f", (double)d.size / (double)GIB);
+    items.push_back({d.name, d.name + "  " + sz + " GiB  " + d.model});
+  }
+  for (;;) {
+    a.disk = p.choose_from("Install on which WHOLE DISK? Every partition on it, including any other operating system, will be ERASED. The installer makes its own EFI system partition on that disk and puts its boot entry first in the firmware's boot order", items, a.disk);
+    const Disk *d = nullptr;
+    for (auto &x : free_disks) if (x.name == a.disk) d = &x;
+    std::vector<std::pair<std::string, std::string>> sw;
+    for (auto &c : swap_choices(ram, d->size, esp_mib)) sw.push_back({std::to_string(c.mib), c.label});
+    std::string cur = a.swap_mib >= 0 ? std::to_string(a.swap_mib) : std::to_string(default_swap_mib(ram));
+    bool fits = false;
+    for (auto &c : sw) if (c.first == cur) fits = true;
+    std::string pick = p.choose_from("Swap space on " + a.disk + " (virtual memory the system can use when memory is short)", sw, fits ? cur : sw.back().first);
+    a.swap_mib = std::stoll(pick);
+    p.say(disk_summary(*d, esp_mib, a.swap_mib, ptitle));
+    if (auto n = disk_notices().find(a.disk); n != disk_notices().end()) p.say("Notice: " + n->second);   // e.g. which operating system the disk holds
+    std::string typed = p.ask("Type the disk name (" + a.disk + ") to confirm that everything on it will be erased");
+    if (typed == a.disk) return;
+    p.say("The name did not match. Nothing was changed.");
+  }
+}
+
+void ask_repository(Prompter &p, Collected &a) {
+  // One dialog. Yes means: the monorepo goes into /opt/daemonarchy, in a dataset the installer creates for it, and /usr/src and /usr/ports are
+  // views of it (symlink trees with shim Makefiles). Where it comes from is not asked: the signed set of the chosen profile when it has one,
+  // else a clone of the public repository.
+  a.sources = p.yesno("Install daemonarchy sources", false);
+}
+
+void ask_reports(Prompter &p, Collected &a) {
+  p.say(PRIVACY);
+  a.report_failures = p.yesno("Offer to file an issue if the installation fails");
+  a.report_success = p.yesno("Also offer to file an issue when this hardware installs successfully");
+}
+
+std::string format_review_summary(const Collected &a, const std::string &ptitle) {
+  return "Keyboard: " + (find_keyboard(a.keyboard) ? find_keyboard(a.keyboard)->label : a.keyboard) + "\nLanguage: " + a.locale +
+         "\nTime zone: " + a.zone + "\nAccount: " + a.user + (a.full_name.empty() ? "" : " (" + a.full_name + ")") +
+         (a.ssh_key.empty() ? "" : ", ssh key") + "\nRemote login (ssh): " + (a.ssh_enable ? "on" : "off") + "\nHost name: " + a.hostname +
+         "\nNetwork: " + (a.static_net ? "fixed address" : "DHCP") + "\nDisk: " + a.disk + " (erased), swap " + plain_size(a.swap_mib) +
+         "\nInstall: " + ptitle + "\nSources in /opt/daemonarchy: " + (a.sources ? "yes" : "no");
+}
+
+Json build_interview_json(const Collected &a, const std::string &pid, const std::vector<std::string> &sources,
+                          const std::vector<std::string> &trusted_keys, const Profile *chosen) {
   Json out = jobj();
   out.set("disk", jstr(a.disk));
   out.set("profile", jstr(pid));
@@ -489,6 +444,72 @@ Json interview(Prompter &p, const std::vector<Disk> &disks, const std::vector<Pr
   cr.set("platform_success", jbool(a.report_success));
   out.set("crash_reporting", cr);
   return out;
+}
+
+}  // namespace
+
+Json interview(Prompter &p, const std::vector<Disk> &disks, const std::vector<Profile> &profiles, const std::string &arch, const std::vector<std::string> &sources,
+               const std::vector<std::string> &trusted_keys, const Profile *chosen, const HashRun &run, const InterviewEnv &env_in) {
+  InterviewEnv env = env_in;
+  if (!env.user_exists) env.user_exists = system_user_exists;
+  if (!env.kenv) env.kenv = system_kenv;
+  if (!env.load_keymap) env.load_keymap = system_load_keymap;
+  if (!env.console_is_vt) env.console_is_vt = system_console_is_vt;
+  if (!env.cue) env.cue = [](const std::string &n) { dfb::play_cue(n); };
+  int64_t ram = env.ram;
+  if (ram <= 0) {
+    try { ram = machine_ram(); } catch (const std::exception &) { ram = 0; }
+  }
+  if (ram <= 0) ram = 4 * GIB;
+
+  std::vector<Profile> mine;
+  for (auto &pr : profiles) if (pr.arch == arch) mine.push_back(pr);
+  if (mine.empty()) throw Cancelled("the catalog has no profile for " + arch);
+  std::string pid, ptitle;
+  if (chosen) { pid = chosen->id; ptitle = chosen->title; }
+  else {
+    std::vector<std::pair<std::string, std::string>> items;
+    for (auto &pr : mine) items.push_back({pr.id, pr.title + ": " + (pr.description.empty() ? pr.id : pr.description)});
+    pid = p.choose("Profile", items);
+    for (auto &pr : mine) if (pr.id == pid) ptitle = pr.title;
+  }
+  std::vector<Disk> free_disks;
+  for (auto &d : disks) if (!d.in_use() && !d.is_install_medium) free_disks.push_back(d);
+  if (free_disks.empty()) throw Cancelled("no disk is free to install on (every disk is mounted, in a pool, or the install medium)");
+
+  Collected a;
+  a.hostname = "daemonarchy";
+  const int64_t esp_mib = 1024;
+  struct Screen { const char *title; std::function<void()> ask; };
+  std::vector<Screen> screens = {
+      {"Keyboard", [&] { ask_keyboard(p, a, env); }},
+      {"Language", [&] { ask_language(p, a); }},
+      {"Time zone", [&] { ask_timezone(p, a, env); }},
+      {"Account", [&] { ask_account(p, a, env, run); }},
+      {"Host name", [&] { ask_hostname(p, a, env); }},
+      {"Network", [&] { ask_network(p, a); }},
+      {"Disk", [&] { ask_disk(p, a, free_disks, ram, esp_mib, ptitle); }},
+      {"Sources", [&] { ask_repository(p, a); }},
+      {"Reports", [&] { ask_reports(p, a); }},
+  };
+  const size_t review = screens.size();
+
+  size_t i = 0;
+  while (i <= review) {
+    p.step((int)i + 1, (int)review + 1, i == review ? "Review" : screens[i].title);
+    try {
+      if (i < review) { screens[i].ask(); i++; continue; }
+      std::vector<std::pair<std::string, std::string>> items = {{"install", "Install now"}};
+      for (size_t k = 0; k < review; k++) if (std::string(screens[k].title) != "Reports") items.push_back({std::to_string(k), std::string("Change: ") + screens[k].title});
+      std::string pick = p.choose("Review your choices, then install:\n\n" + format_review_summary(a, ptitle), items);
+      if (pick == "install") { env.cue("commit"); break; }
+      i = (size_t)std::stoul(pick);
+    } catch (const GoBack &) {
+      if (i == 0) throw Cancelled("cancelled");
+      i--;
+    }
+  }
+  return build_interview_json(a, pid, sources, trusted_keys, chosen);
 }
 
 Json migrate_interview(Prompter &p, const std::vector<std::string> &sources, const std::vector<std::string> &trusted_keys) {
